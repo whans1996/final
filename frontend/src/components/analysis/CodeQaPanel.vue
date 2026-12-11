@@ -230,11 +230,13 @@ function touchThread(answer, isNew) {
     loadThreads()
     return
   }
+  // 목록을 이미 답 저장 뒤에 받았으면(마지막 질문 시각이 이 답 이후) 턴 수를 다시 더하지 않는다 (이슈 453)
+  const counted = old?.lastAskedAt != null && old.lastAskedAt >= answer.createdAt
   threads.value = [
     {
       conversationId: answer.conversationId,
       title: old?.title ?? answer.question,
-      turns: (old?.turns ?? 0) + 1,
+      turns: (old?.turns ?? 0) + (counted ? 0 : 1),
       lastAskedAt: answer.createdAt,
     },
     ...rest,
@@ -278,7 +280,8 @@ async function send() {
       retryTurns()
       return
     }
-    turns.value = [...turns.value, answer]
+    // 돌아와 부른 조회가 답 저장 뒤에 끝나 이미 이 턴을 담았으면 다시 붙이지 않는다 (이슈 453)
+    if (!turns.value.some((t) => t.id === answer.id)) turns.value = [...turns.value, answer]
     shown.value = answer.conversationId
     if (conversationId == null) emit('select-conversation', answer.conversationId)
   } catch (e) {
