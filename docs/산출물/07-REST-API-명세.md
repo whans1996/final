@@ -6137,7 +6137,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `피드백 생성이 중단되었습니다. 다시 시도해 주세요.` |
 | `feedback` | (복합 스키마) | 선택 | AI 피드백. DONE이 아니면 null | - |
 | `feedbackAt` | string(date-time) · null 가능 | 선택 | 피드백이 만들어진 시각. DONE이 아니면 null | `2026-12-03T10:12:18+09:00` |
-| `followUpKeyPoints` | string[] | 선택 | 꼬리 답이면 채점한 꼬리 질문의 핵심 포인트 (#460, coveredPoints·missedPoints가 이 번호다). 비었으면 포인트 없이 등급만 매겼다. 원래 답과 #460 전에 만든 꼬리 답(원래 질문 포인트로 채점)은 null | - |
+| `followUpKeyPoints` | string[] · null 가능 | 선택 | 꼬리 답이면 채점한 꼬리 질문의 핵심 포인트 (#460, coveredPoints·missedPoints가 이 번호다). 비었으면 포인트 없이 등급만 매겼다. 원래 답과 #460 전에 만든 꼬리 답(원래 질문 포인트로 채점)은 null | `["체크 예외는 기본으로 롤백하지 않는다"]` |
 | `followUpOf` | integer(int64) · null 가능 | 선택 | 꼬리 질문 답이면 원래 답 ID | `900` |
 | `followUpQuestion` | string · null 가능 | 선택 | 꼬리 질문 답이면 그 꼬리 질문 글 | `중간에 실패하면 어떻게 되나요?` |
 | `id` | integer(int64) | 필수 | 답 ID | `901` |

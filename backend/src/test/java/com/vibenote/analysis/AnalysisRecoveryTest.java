@@ -133,7 +133,10 @@ class AnalysisRecoveryTest extends AnalysisTestSupport {
         assertThat(analysisRow(appending).get("quiz_status")).isEqualTo("READY");
     }
 
-    /** I-1a AC10: 생성 중(PENDING)이던 면접 질문을 FAILED·ANALYSIS_500으로 바꾸고 이전 질문을 지운다. DONE은 그대로다. */
+    /**
+     * I-1a AC10: 생성 중(PENDING)이던 면접 질문을 FAILED·ANALYSIS_500으로 바꾼다. #460부터 이전 질문(다시 만들기 전 묶음)은 남는다.
+     * DONE은 그대로다.
+     */
     @Test
     void I1a_AC10_PENDING_면접_질문을_FAILED_ANALYSIS_500으로_바꾼다() {
         long userId = createUser("i1aac10", "JUNIOR");
@@ -162,7 +165,7 @@ class AnalysisRecoveryTest extends AnalysisTestSupport {
         Map<String, Object> failed = jdbc.queryForMap(sql, pending);
         assertThat(failed.get("status")).isEqualTo("FAILED");
         assertThat(failed.get("error_code")).isEqualTo("ANALYSIS_500");
-        assertThat(((Number) failed.get("questions")).intValue()).isZero();
+        assertThat(((Number) failed.get("questions")).intValue()).isEqualTo(1);
         Map<String, Object> kept = jdbc.queryForMap(sql, done);
         assertThat(kept.get("status")).isEqualTo("DONE");
         assertThat(((Number) kept.get("questions")).intValue()).isEqualTo(1);

@@ -40,20 +40,7 @@ const submitting = ref(false)
 const timedOut = ref(false)
 let pendingPolls = 0
 
-watch(
-  () => interview.value?.status,
-  (status, previous) => {
-    if (status) emit('status', status)
-    // 다시 만들기가 끝나면 사용량을 다시 부른다 (F-28a, Codex P2). 이슈 460부터 답은 지우지 않고 보관하지만
-    // 면접 질문 만들기 자체의 사용량이 바뀌므로 그대로 둔다
-    if (previous === 'PENDING' && status && status !== 'PENDING') {
-      aiUsage.refresh()
-      archives.value = null
-    }
-  },
-)
-
-// 이슈 460: 보관한 지난 묶음 (펼칠 때 한 번 부른다. 다시 만들기가 끝나면 비워 다시 부르게 한다)
+// 이슈 460: 보관한 지난 묶음 (펼칠 때 한 번 부른다. 다시 만들기가 끝나면 비우고, 펼쳐 둔 채면 바로 다시 부른다)
 const archivesOpen = ref(false)
 const archives = ref(null)
 const archivesLoading = ref(false)
@@ -74,6 +61,20 @@ async function loadArchives() {
 watch(archivesOpen, (open) => {
   if (open && archives.value == null && !archivesLoading.value) loadArchives()
 })
+
+watch(
+  () => interview.value?.status,
+  (status, previous) => {
+    if (status) emit('status', status)
+    // 만들기·다시 만들기가 끝나면 사용량을 다시 부른다 (F-28a, Codex P2). 이슈 460부터 답은 지우지 않고 보관해
+    // 피드백 횟수는 그대로지만, 질문 생성이 LLM 하루 예산을 써서 "AI 잠시 멈춤"(aiAvailable)이 바뀔 수 있다
+    if (previous === 'PENDING' && status && status !== 'PENDING') {
+      aiUsage.refresh()
+      archives.value = null
+      if (archivesOpen.value) loadArchives()
+    }
+  },
+)
 
 function archivedLabel(at) {
   return new Date(at).toLocaleString('ko-KR', {

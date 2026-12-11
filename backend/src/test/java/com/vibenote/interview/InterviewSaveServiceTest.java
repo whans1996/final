@@ -57,7 +57,7 @@ class InterviewSaveServiceTest extends InterviewTestSupport {
     }
 
     @Test
-    void 이슈460_다시_만들기가_성공해도_이전_묶음의_답은_남는다() {
+    void AC6_이슈460_다시_만들기가_성공해도_이전_묶음의_답은_남는다() {
         long userId = createUser("save4");
         long analysisId = analysis(userId, "DONE", "JUNIOR");
         long fileId = fileIds(analysisId).get(0);
@@ -99,7 +99,7 @@ class InterviewSaveServiceTest extends InterviewTestSupport {
     }
 
     @Test
-    void 이슈460_실패하면_이전_질문을_그대로_두고_FAILED다() {
+    void AC6_이슈460_실패하면_이전_질문을_그대로_두고_FAILED다() {
         long userId = createUser("save3");
         long analysisId = analysis(userId, "DONE", "JUNIOR");
         long fileId = fileIds(analysisId).get(0);

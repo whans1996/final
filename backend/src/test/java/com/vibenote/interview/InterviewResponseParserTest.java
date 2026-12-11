@@ -197,7 +197,7 @@ class InterviewResponseParserTest {
     }
 
     @Test
-    void 이슈460_꼭_있어야_하는_범주가_빠지면_형식_오류다() {
+    void AC3_이슈460_꼭_있어야_하는_범주가_빠지면_형식_오류다() {
         // TECH_CHOICE(사다리 L3 "왜")가 없는 6개
         List<Object> noWhy = new ArrayList<>();
         for (String category :

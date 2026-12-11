@@ -271,7 +271,7 @@ class InterviewFeedbackPromptsTest {
     }
 
     @Test
-    void 이슈460_꼬리_답이면_질문_칸이_꼬리_질문_글이고_포인트는_꼬리_질문_것이다() {
+    void AC35_이슈460_꼬리_답이면_질문_칸이_꼬리_질문_글이고_포인트는_꼬리_질문_것이다() {
         InterviewQuestionRow question = new InterviewQuestionRow();
         question.setId(1L);
         question.setCategory(InterviewCategory.FLOW);
@@ -296,12 +296,19 @@ class InterviewFeedbackPromptsTest {
         assertThat(input.keyPoints()).isEqualTo("1. 롤백 범위\n2. 체크 예외");
         assertThat(input.keyPointCount()).isEqualTo(2);
 
-        // 포인트 없는 옛 꼬리 질문: 포인트 없이 등급만
+        // 꼬리 포인트가 없던 피드백에서 나온 꼬리 질문(빈 목록): 포인트 없이 등급만
+        InterviewFeedbackPrompts.Input empty =
+                InterviewFeedbackPrompts.input(
+                        question, List.of(), List.of(), "답", "중간에 실패하면?", List.of(), PROPS);
+        assertThat(empty.keyPointCount()).isZero();
+        assertThat(empty.keyPoints()).doesNotContain("포인트");
+
+        // #460 전에 만든 꼬리 답(null)을 다시 시도하면 전처럼 원래 질문 포인트로 채점해 화면(원래 포인트 ✓·✗)과 맞춘다
         InterviewFeedbackPrompts.Input legacy =
                 InterviewFeedbackPrompts.input(
                         question, List.of(), List.of(), "답", "중간에 실패하면?", null, PROPS);
-        assertThat(legacy.keyPointCount()).isZero();
-        assertThat(legacy.keyPoints()).doesNotContain("포인트");
+        assertThat(legacy.keyPoints()).isEqualTo("1. 포인트");
+        assertThat(legacy.keyPointCount()).isEqualTo(1);
     }
 
     /** V-3 AC19: 근거 코드와 답에 가짜 끝 구분자·지시를 넣어도 근거·답 블록의 열기·닫기 수가 같고, 넣은 구분자는 바뀐 형태로만 남는다. */

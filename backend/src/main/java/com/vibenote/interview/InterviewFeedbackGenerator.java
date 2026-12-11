@@ -67,7 +67,7 @@ public class InterviewFeedbackGenerator {
             Optional<AnalysisInterview> interview =
                     question.flatMap(q -> mapper.findById(q.getInterviewId()));
             if (question.isEmpty() || interview.isEmpty()) {
-                // 다시 만들기·분석 삭제로 질문이 지워졌으면 답도 CASCADE로 지워졌다
+                // 분석 삭제로 질문이 지워졌으면 답도 CASCADE로 지워졌다 (다시 만들기는 #460부터 지우지 않고 보관한다)
                 return;
             }
             long analysisId = interview.get().getAnalysisId();

@@ -550,6 +550,39 @@ describe('InterviewTab 이전 묶음·지난 묶음 (이슈 460)', () => {
     expect(set.find('[data-message="no-answer"]').exists()).toBe(true)
   })
 
+  it('지난 묶음을 펼친 채 다시 만들기가 끝나면 지난 묶음을 다시 불러온다', async () => {
+    vi.useFakeTimers()
+    try {
+      interviewsApi.fetchInterview.mockResolvedValueOnce(
+        interview({
+          status: 'PENDING',
+          questions: [question({ id: 301 })],
+          archivedSetCount: 1,
+        }),
+      )
+      interviewsApi.fetchInterviewArchives.mockResolvedValue([
+        {
+          generation: 1,
+          archivedAt: '2026-12-11T15:20:00+09:00',
+          questions: [question({ id: 201 })],
+        },
+      ])
+      const wrapper = await mountTab()
+      await wrapper.find('[data-section="archives"] button').trigger('click')
+      await flushPromises()
+      expect(interviewsApi.fetchInterviewArchives).toHaveBeenCalledTimes(1)
+
+      interviewsApi.fetchInterview.mockResolvedValue(doneInterview({ archivedSetCount: 2 }))
+      await advance(3000)
+      await flushPromises()
+
+      expect(interviewsApi.fetchInterviewArchives).toHaveBeenCalledTimes(2)
+      expect(wrapper.find('[data-archive="1"]').exists()).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('보관한 묶음이 없으면 지난 질문 묶음을 보이지 않는다', async () => {
     interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
     const wrapper = await mountTab()

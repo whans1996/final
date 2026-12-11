@@ -96,8 +96,9 @@ public final class InterviewFeedbackPrompts {
 
     /**
      * @param followUpQuestion 꼬리 질문 답이면 그 꼬리 질문 글 (WP-9 AC35). 질문 칸을 이 글로 바꾼다. 아니면 null
-     * @param followUpKeyPoints 꼬리 답이면 꼬리 질문의 핵심 포인트 (#460 I-1). 원래 질문 포인트로 채점하지 않는다. 없으면(옛 꼬리 질문)
-     *     포인트 없이 등급만. 개념·근거는 원래 질문 것을 쓴다
+     * @param followUpKeyPoints 꼬리 답이면 꼬리 질문의 핵심 포인트 (#460 I-1). 원래 질문 포인트로 채점하지 않는다. 빈 목록(꼬리 포인트가
+     *     없던 피드백에서 나온 꼬리 질문)이면 포인트 없이 등급만, null(#460 전에 만든 꼬리 답)이면 전처럼 원래 질문 포인트. 개념·근거는 원래 질문 것을
+     *     쓴다
      */
     public static Input input(
             InterviewQuestionRow question,
@@ -108,9 +109,9 @@ public final class InterviewFeedbackPrompts {
             List<String> followUpKeyPoints,
             InterviewFeedbackProperties props) {
         List<String> points =
-                followUpQuestion == null
+                followUpQuestion == null || followUpKeyPoints == null
                         ? List.of(question.getKeyPoints())
-                        : Objects.requireNonNullElse(followUpKeyPoints, List.of());
+                        : followUpKeyPoints;
         StringBuilder keyPoints = new StringBuilder();
         for (int i = 0; i < points.size(); i++) {
             if (i > 0) {

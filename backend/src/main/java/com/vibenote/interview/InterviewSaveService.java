@@ -13,8 +13,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 면접 질문 생성 결과 기록 (I-1a AC1·AC4·AC6·AC10·AC11). LLM 호출과 분리한 짧은 트랜잭션으로, 상태가 PENDING일 때만 바꾼다. FAILED는
- * 질문 행이 없다.
+ * 면접 질문 생성 결과 기록 (I-1a AC1·AC4·AC6·AC10·AC11). LLM 호출과 분리한 짧은 트랜잭션으로, 상태가 PENDING일 때만 바꾼다. 처음 생성이
+ * 실패한 FAILED는 질문 행이 없고, 다시 만들기가 실패한 FAILED는 이전 묶음이 그대로 남는다 (#460).
  */
 @Service
 public class InterviewSaveService {

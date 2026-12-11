@@ -156,7 +156,7 @@ class InterviewFeedbackParserTest {
     }
 
     @Test
-    void 이슈460_답에_없는_인용은_버리고_바로잡기만_남긴다_공백은_하나로_본다() {
+    void AC3_이슈460_답에_없는_인용은_버리고_바로잡기만_남긴다_공백은_하나로_본다() {
         InterviewFeedbackPrompts.Input input =
                 new InterviewFeedbackPrompts.Input(
                         "q",
@@ -186,7 +186,7 @@ class InterviewFeedbackParserTest {
     }
 
     @Test
-    void 이슈460_꼬리_질문이_있으면_꼬리_질문_포인트를_3개까지_담고_없으면_비운다() {
+    void AC35_이슈460_꼬리_질문이_있으면_꼬리_질문_포인트를_3개까지_담고_없으면_비운다() {
         InterviewFeedbackParser.Parsed p =
                 InterviewFeedbackParser.parse(
                         json(
@@ -204,7 +204,7 @@ class InterviewFeedbackParserTest {
     }
 
     @Test
-    void 이슈460_포인트가_없는_꼬리_답은_개념_오류로만_등급을_매긴다() {
+    void AC35_이슈460_포인트가_없는_꼬리_답은_개념_오류로만_등급을_매긴다() {
         assertThat(InterviewFeedbackParser.grade(0, 0, 0)).isEqualTo(FeedbackGrade.GOOD);
         assertThat(InterviewFeedbackParser.grade(0, 0, 1)).isEqualTo(FeedbackGrade.PARTIAL);
     }

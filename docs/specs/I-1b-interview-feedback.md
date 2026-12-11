@@ -233,7 +233,7 @@ LLM은 테스트에서 실제로 부르지 않는다. `@MockitoBean LlmClient`�
 | AC5 | `interview/InterviewFeedbackSaveServiceTest` (A·B·C·D 네 경우, 사유 INTERVIEW, 답이 지워졌으면 복습 없음) + `reviewplan/ReviewPlanServiceTest` 기존 통과 | 통합 |
 | AC6, AC7, AC9, AC10 | `interview/InterviewAnswerControllerTest` (400·401·404·409, 동시 2개 → 202 하나·409 하나·LLM 1회, 다른 질문 동시 PENDING, 재시도, 숨김 카드 이름 null, `answeredQuestionCount`) | MockMvc 통합 |
 | AC8 | `interview/InterviewServiceTest#AC8_PENDING_답이_있으면_다시_만들기는_409` | 통합 |
-| AC11 | `analysis/AnalysisRecoveryTest#AC11_…`, `InterviewAnswerServiceTest#AC11_큐_거부면_FAILED`, `InterviewSaveServiceTest#AC11_다시_만들면_답이_지워진다`, `InterviewServiceTest#AC11_분석_삭제면_답도_지워진다` | 통합 |
+| AC11 | `analysis/AnalysisRecoveryTest#AC11_…`, `InterviewAnswerServiceTest#AC11_큐_거부면_FAILED`, `InterviewSaveServiceTest#AC6_이슈460_다시_만들기가_성공해도_이전_묶음의_답은_남는다`·`#AC6_이슈460_실패하면_이전_질문을_그대로_두고_FAILED다`, `InterviewAnswerControllerTest#AC11_이슈460_질문을_다시_만들면_…`, `InterviewServiceTest#AC11_분석_삭제면_답도_지워진다` | 통합 |
 | AC12~AC14 | `components/interview/__tests__/InterviewAnswerBox.spec.js`, `InterviewFeedback.spec.js`, `InterviewAnswerHistory.spec.js`, `InterviewTab.spec.js`(경고·비활성), `InterviewQuestionCard.spec.js` | Vitest |
 | AC15 | `components/reviewplan/__tests__/ReviewPlanItem.spec.js` | Vitest |
 | AC16, AC17 | `views/interview/__tests__/InterviewHomeView.spec.js`, `ProjectInterviewView.spec.js`(기본 분석 고르기·query 유지·남의 id 무시·빈 상태·404), `views/project/__tests__/ProjectDetailView.spec.js`(버튼), `latestRequestAdoption.spec.js` 등록 | Vitest |
