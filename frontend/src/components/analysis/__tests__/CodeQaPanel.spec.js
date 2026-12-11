@@ -12,7 +12,7 @@ vi.mock('@/api/aiUsage', () => ({ fetchAiUsage: vi.fn() }))
 function usage(remaining = 18) {
   return {
     date: '2026-12-10',
-    resetsAt: '2026-12-11T00:00:00+09:00',
+    resetsAt: '2099-01-01T00:00:00+09:00',
     aiAvailable: true,
     items: [{ kind: 'QA', limit: 20, used: 20 - remaining, remaining }],
   }
