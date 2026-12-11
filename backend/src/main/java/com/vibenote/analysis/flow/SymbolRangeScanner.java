@@ -17,7 +17,11 @@ import java.util.regex.Pattern;
 final class SymbolRangeScanner {
 
     private static final Pattern IDENT = Pattern.compile("[A-Za-z_$][\\w$]*");
-    private static final Set<String> JS_EXT = Set.of("js", "mjs", "ts", "vue");
+    private static final Set<String> JS_EXT = Set.of("js", "mjs", "ts", "vue", "jsx", "tsx");
+
+    /** JSX 요소를 지울 확장자 (#432). 그 밖의 JS 계열에서 {@code <}는 비교·제네릭이다. */
+    private static final Set<String> JSX_EXT = Set.of("jsx", "tsx");
+
     private static final String XML_TAGS = "select|insert|update|delete|sql|resultMap";
     // Java에서 `키워드 create(`는 호출이다
     private static final Set<String> JAVA_CALL_WORDS =
@@ -104,19 +108,12 @@ final class SymbolRangeScanner {
                     "instanceof");
 
     /**
-     * JS 계열·Java 파일의 함수·메서드 선언 목록 (WP-5 AC16). 그 밖의 확장자는 빈 목록이다. .jsx·.tsx도 목록만은 JS·TS 규칙으로 찾는다
-     * (Codex #438 P1: React 파일의 메서드 단계). 흐름 단계 줄 범위({@link #supports})는 JSX 마스킹을 FE와 같은 fixture로
-     * 검증하기 전까지(#432) 그대로 뺀다: 목록은 틀려도 이름 하나가 빠질 뿐이지만 줄 범위는 근거 등급(■)이 된다.
+     * JS 계열·Java 파일의 함수·메서드 선언 목록 (WP-5 AC16). 그 밖의 확장자는 빈 목록이다. .jsx·.tsx는 JSX 요소를 지운 뒤 JS·TS 규칙으로
+     * 찾는다 (Codex #438 P1, #432: 흐름 단계 줄 범위도 FE와 같은 fixture로 검증해 지원한다).
      */
     static List<FileSymbol> list(String content, String ext, int max) {
-        String scanExt =
-                switch (ext) {
-                    case "jsx" -> "js";
-                    case "tsx" -> "ts";
-                    default -> ext;
-                };
-        if (scanExt.equals("java") || JS_EXT.contains(scanExt)) {
-            return new Scan(content, scanExt).list(max);
+        if (ext.equals("java") || JS_EXT.contains(ext)) {
+            return new Scan(content, ext).list(max);
         }
         return List.of();
     }
@@ -193,8 +190,18 @@ final class SymbolRangeScanner {
     // ---------- 지우기 (주석·문자열 → 공백) ----------
 
     static String maskCode(String src, boolean jsRegex) {
+        return maskCode(src, jsRegex, false);
+    }
+
+    /**
+     * 주석·문자열(JS 계열은 정규식 리터럴도)을 공백으로 지운다. {@code jsx}면 식이 올 자리의 {@code <태그}부터 짝이 맞는 닫는 태그까지 JSX 요소를
+     * 통째로 지운다 (#432, FE {@code maskCode}와 같다): JSX 글의 {@code '}(Don't)·{@code {'}'}}가 문자열·블록 판정을
+     * 흔들지 않게. 한 번 읽지 못하면 그 파일은 예전처럼 둔다.
+     */
+    static String maskCode(String src, boolean jsRegex, boolean jsx) {
         char[] out = src.toCharArray();
         int n = src.length();
+        boolean jsxOk = jsx;
         int i = 0;
         boolean regexOk = true;
         int noRegexBefore = -1;
@@ -247,6 +254,18 @@ final class SymbolRangeScanner {
                 regexOk = !afterDot && REGEX_AFTER_WORDS.contains(word);
                 afterDot = false;
                 i = j;
+            } else if (c == '<' && regexOk && jsxOk && isJsxStart(d)) {
+                int j = jsxEnd(src, i);
+                if (j == NOT_JSX) {
+                    i++;
+                } else if (j < 0) {
+                    jsxOk = false;
+                    i++;
+                } else {
+                    blank(out, i, j);
+                    i = j;
+                    regexOk = false;
+                }
             } else if (c == '/' && regexOk && i >= noRegexBefore) {
                 int j = regexEnd(src, i);
                 if (j < 0) {
@@ -266,6 +285,150 @@ final class SymbolRangeScanner {
             }
         }
         return new String(out);
+    }
+
+    // ---------- JSX (#432, FE symbolRange.js와 같은 규칙) ----------
+
+    /** 제네릭이라 JSX가 아님 (읽기 실패 -1과 달리 그 파일의 JSX 지우기를 끄지 않는다). */
+    private static final int NOT_JSX = -2;
+
+    private static final Pattern JSX_TAG = Pattern.compile("[A-Za-z_$][\\w$.:-]*");
+
+    /** 식 안에서 JSX가 올 수 있는 앞 글자 (그 밖이면 {@code <}는 비교). */
+    private static final String JSX_BEFORE = "({[,?:&|=>!";
+
+    private static boolean isJsxStart(char c) {
+        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '>';
+    }
+
+    /** {@code <}에서 시작한 JSX 요소의 끝(닫는 {@code >} 다음). 제네릭이면 {@link #NOT_JSX}, 읽지 못하면 -1. */
+    static int jsxEnd(String src, int i) {
+        int n = src.length();
+        int j = i + 1;
+        if (at(src, j) == '>') {
+            return jsxChildren(src, j + 1);
+        }
+        Matcher tag = JSX_TAG.matcher(src).region(Math.min(j, n), n);
+        if (!tag.lookingAt()) {
+            return -1;
+        }
+        j = tag.end();
+        // TSX 제네릭 화살표 `<T,>`·`<T extends U>`는 JSX가 아니다
+        int k = skipSpace(src, j);
+        if (at(src, k) == ',' || (src.startsWith("extends", k) && !isWordChar(at(src, k + 7)))) {
+            return NOT_JSX;
+        }
+        while (j < n) {
+            char c = src.charAt(j);
+            if (c == '/' && at(src, j + 1) == '>') {
+                return j + 2;
+            }
+            if (c == '>') {
+                return jsxChildren(src, j + 1);
+            }
+            if (c == '"' || c == '\'') {
+                int e = src.indexOf(c, j + 1);
+                if (e < 0) {
+                    return -1;
+                }
+                j = e + 1;
+            } else if (c == '{') {
+                j = jsxExprEnd(src, j);
+                if (j < 0) {
+                    return -1;
+                }
+            } else if (c == '<') {
+                return -1;
+            } else {
+                j++;
+            }
+        }
+        return -1;
+    }
+
+    /** 여는 태그 뒤 자식들: 글은 건너뛰고 {@code {식}}·자식 요소를 읽은 뒤 닫는 태그 다음 오프셋. */
+    private static int jsxChildren(String src, int j) {
+        int n = src.length();
+        while (j < n) {
+            char c = src.charAt(j);
+            if (c == '{') {
+                j = jsxExprEnd(src, j);
+                if (j < 0) {
+                    return -1;
+                }
+            } else if (c == '<') {
+                if (at(src, j + 1) == '/') {
+                    int e = src.indexOf('>', j + 2);
+                    return e < 0 ? -1 : e + 1;
+                }
+                j = jsxEnd(src, j);
+                if (j < 0) {
+                    return -1;
+                }
+            } else {
+                j++;
+            }
+        }
+        return -1;
+    }
+
+    /** {@code {}에서 짝이 맞는 {@code }} 다음 오프셋. 문자열·주석을 건너뛰고 안의 JSX 요소도 읽는다. */
+    private static int jsxExprEnd(String src, int j) {
+        int n = src.length();
+        int depth = 0;
+        char prev = '{';
+        for (int k = j; k < n; k++) {
+            char c = src.charAt(k);
+            if (c == '"' || c == '\'' || c == '`') {
+                int e = k + 1;
+                while (e < n && src.charAt(e) != c) {
+                    e += src.charAt(e) == '\\' ? 2 : 1;
+                }
+                if (e >= n) {
+                    return -1;
+                }
+                k = e;
+                prev = c;
+                continue;
+            }
+            if (c == '/' && at(src, k + 1) == '/') {
+                int e = src.indexOf('\n', k);
+                if (e < 0) {
+                    return -1;
+                }
+                k = e;
+                continue;
+            }
+            if (c == '/' && at(src, k + 1) == '*') {
+                int e = src.indexOf("*/", k + 2);
+                if (e < 0) {
+                    return -1;
+                }
+                k = e + 1;
+                continue;
+            }
+            if (c == '<'
+                    && isJsxStart(at(src, k + 1))
+                    && (JSX_BEFORE.indexOf(prev) >= 0
+                            || prevToken(src, k).word().equals("return"))) {
+                int e = jsxEnd(src, k);
+                if (e < 0) {
+                    return -1;
+                }
+                k = e - 1;
+                prev = ')';
+                continue;
+            }
+            if (c == '{') {
+                depth++;
+            } else if (c == '}' && --depth == 0) {
+                return k + 1;
+            }
+            if (!Character.isWhitespace(c)) {
+                prev = c;
+            }
+        }
+        return -1;
     }
 
     /** 정규식 리터럴의 끝(플래그 다음). 줄이 끝나거나 REGEX_MAX를 넘으면 멈춘 자리를 음수로. */
@@ -409,7 +572,7 @@ final class SymbolRangeScanner {
         Scan(String content, String ext) {
             this.src = ext.equals("vue") ? onlyScript(content) : content;
             this.isJava = ext.equals("java");
-            this.masked = maskCode(src, !isJava);
+            this.masked = maskCode(src, !isJava, JSX_EXT.contains(ext));
             this.lines = new Lines(masked);
         }
 
@@ -600,6 +763,14 @@ final class SymbolRangeScanner {
             int i = skipSpace(masked, after + 1);
             if (masked.startsWith("async", i) && !isWordChar(at(masked, i + 5))) {
                 i = skipSpace(masked, i + 5);
+            }
+            // create = <T,>(…) => · create = <T extends U>(…) => (TS 제네릭 화살표, #432)
+            if (at(masked, i) == '<') {
+                int close = matchPair(masked, i, '<', '>', lines.nearEnd(idx));
+                if (close < 0) {
+                    return null;
+                }
+                i = skipSpace(masked, close + 1);
             }
             if (masked.startsWith("function", i) && !isWordChar(at(masked, i + 8))) {
                 int paren = masked.indexOf('(', i);

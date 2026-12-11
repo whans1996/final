@@ -269,6 +269,7 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
 
 - 없음 (12-08 사용자 결정 8개를 1.2절에 반영)
 - (12-08 PR② 구현 중 판단, PR 본문에서 확인 요청) #432(.tsx·.jsx 흐름 단계 줄 범위)는 PR②에 흡수하지 않는다: JSX 태그 안 `/`를 정규식으로 잘못 지우는 마스킹 위험이 있어 FE·BE 공용 fixture로 따로 검증해야 하고, AC16 메서드 목록도 지금 JS 규칙(.js·.mjs·.ts·.vue)만 쓴다. 기능 사이 `feature/issue-432`로 처리한다
+- (12-12 #432) .tsx·.jsx 흐름 단계 줄 범위·메서드 목록을 지원한다. 식이 올 자리의 `<태그`부터 짝이 맞는 닫는 태그까지 JSX 요소를 통째로 지운 뒤 JS·TS 규칙으로 찾는다(JSX 글의 `'`·`{'}'}`·`/>`가 문자열·정규식·블록 판정을 흔들지 않게). TSX 제네릭 화살표 `<T,>`·`<T extends U>`는 JSX가 아니고 선언 찾기도 건너뛴다. JSX를 읽지 못하면 그 파일은 예전 지우기로 둔다. FE `symbolRange.js`·BE `SymbolRangeScanner`가 공용 fixture `symbols/cases.json`(`TodoPanel.tsx`·`TodoForm.jsx`)로 같은 범위를 낸다
 - (12-08 PR② reviewer 지적 6) AC19 Express 라우터는 같은 파일 `app.use` 접두만 붙인다(2.2절 그대로). 다른 파일에서 붙이는 라우터의 접두 찾기와 접두를 모르는 라우트를 HTTP 간선 후보에서 빼는 일은 follow-up #436
 - (12-08 PR② reviewer 지적 2) scope=all 계산이 예산을 다 쓰면 결과를 60초 동안 다시 쓴다(`StructureCache.BRIEF`): 주인이 탭을 열 때마다 큰 저장소 전체를 다시 계산해 동시 계산 자리를 잡지 않게
 - (12-08 PR③ 구현 중 판단) 실패 경로를 찾지 못해 단계 0개로 DONE인 흐름은 WP-6 수준 전환 단위에서 뺀다 (`AnalysisFlow.hasSteps`, 바꿀 단계가 없어 실패 단위로 세지 않게)

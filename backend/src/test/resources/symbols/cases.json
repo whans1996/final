@@ -1,5 +1,5 @@
 {
-  "description": "WP-5 AC1 흐름 단계 symbol → 줄 범위 공용 fixture. FE utils/symbolRange.js(symbolRange.spec.js)와 BE SymbolLocator(SymbolLocatorTest)가 같은 입력에 같은 범위를 내는지 본다. 코드는 직접 쓴 것이다 (eval 데이터 금지, 절대 규칙 11). expected null은 찾지 못함.",
+  "description": "WP-5 AC1 흐름 단계 symbol → 줄 범위 공용 fixture. FE utils/symbolRange.js(symbolRange.spec.js)와 BE SymbolLocator(SymbolLocatorTest)가 같은 입력에 같은 범위를 내는지 본다. 코드는 직접 쓴 것이다 (eval 데이터 금지, 절대 규칙 11). expected null은 찾지 못함. .tsx·.jsx는 JSX 글 속 따옴표·중괄호를 지운 뒤 찾는다 (#432).",
   "cases": [
     { "file": "TodoService.java", "symbol": "TodoService.create", "expected": { "start": 13, "end": 19 } },
     { "file": "TodoService.java", "symbol": "TodoService#create(TodoRequest)", "expected": { "start": 13, "end": 19 } },
@@ -20,6 +20,13 @@
     { "file": "TodoMapper.xml", "symbol": "TodoMapper.findAll", "expected": { "start": 4, "end": 7 } },
     { "file": "TodoMapper.xml", "symbol": "TodoMapper.insert", "expected": { "start": 9, "end": 9 } },
     { "file": "TodoMapper.xml", "symbol": "TodoMapper.delete", "expected": { "start": 11, "end": 13 } },
-    { "file": "TodoMapper.xml", "symbol": "TodoMapper.update", "expected": null }
+    { "file": "TodoMapper.xml", "symbol": "TodoMapper.update", "expected": null },
+    { "file": "TodoPanel.tsx", "symbol": "TodoPanel", "expected": { "start": 5, "end": 15 } },
+    { "file": "TodoPanel.tsx", "symbol": "TodoRow", "expected": { "start": 17, "end": 19 } },
+    { "file": "TodoPanel.tsx", "symbol": "first", "expected": { "start": 21, "end": 23 } },
+    { "file": "TodoPanel.tsx", "symbol": "countDone", "expected": { "start": 25, "end": 27 } },
+    { "file": "TodoForm.jsx", "symbol": "TodoForm", "expected": { "start": 3, "end": 15 } },
+    { "file": "TodoForm.jsx", "symbol": "submit", "expected": { "start": 5, "end": 8 } },
+    { "file": "TodoForm.jsx", "symbol": "reset", "expected": { "start": 19, "end": 21 } }
   ]
 }
