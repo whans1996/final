@@ -134,7 +134,9 @@ describe('AnalysisStructureTab (F-21a)', () => {
     expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42, { scope: 'all' })
     // 이슈463: 범례가 간선 종류(색·HTTP 라벨)와 확인 등급(실선·점선)을 나눠 설명한다
     const legend = wrapper.find('[data-role="legend"]').text()
-    expect(legend).toContain('종류: 회색 = 코드 참조 · 강조색 + HTTP = API 호출')
+    expect(legend).toContain(
+      '종류: 회색 선·닫힌 화살촉 = 코드 참조 · 진한 선·열린 화살촉 + HTTP = API 호출',
+    )
     expect(legend).toContain('확인: 실선 = 코드에서 확정')
     expect(legend).not.toContain('점선 = API 호출')
 

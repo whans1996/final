@@ -31,15 +31,20 @@ export function initialLevel(available, viewerLevel) {
   return order.find((level) => available.includes(level)) ?? null
 }
 
-/** 공통 본문 "## 주의" 절의 목록 항목 ("- ..." 줄). 절이 없으면 빈 배열 */
+/**
+ * 공통 본문 "## 주의" 절의 항목. 목록 줄("- ...")은 기호를 떼고, 문단 꼴 주의(시드 14장)는 그 줄을 그대로 항목으로 본다.
+ * "더 읽기:" 링크 줄은 주의가 아니라 뺀다. 절이 없으면 빈 배열
+ */
 function cautionItems(body) {
   const lines = body.split(/\r?\n/)
   const start = lines.findIndex((line) => line.trim() === '## 주의')
   if (start < 0) return []
   const items = []
-  for (const line of lines.slice(start + 1)) {
-    if (/^#{1,6}\s/.test(line.trim())) break
-    if (/^[-*]\s+/.test(line.trim())) items.push(line.trim().replace(/^[-*]\s+/, ''))
+  for (const raw of lines.slice(start + 1)) {
+    const line = raw.trim()
+    if (/^#{1,6}\s/.test(line)) break
+    if (line === '' || /^더 읽기\s*:/.test(line)) continue
+    items.push(line.replace(/^[-*]\s+/, ''))
   }
   return items
 }

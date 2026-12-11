@@ -272,7 +272,7 @@ describe('DashboardView (F-16 SC-04)', () => {
     )
   })
 
-  it('WP-7 AC26 기록이 없으면 세 단계가 모두 □이고 분석 요청 링크가 있다', async () => {
+  it('WP-7 AC26 기록이 없으면 두 단계가 모두 □이고 분석 요청 링크가 있다', async () => {
     learningApi.fetchLearningSummary.mockResolvedValue(
       learningSummary({ onboarding: { analyzed: false, quizzed: false, reviewed: false } }),
     )

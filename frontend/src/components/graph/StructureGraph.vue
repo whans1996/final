@@ -337,7 +337,13 @@ const flowEdges = computed(() => [
       style: count > 1 ? { strokeWidth: Math.min(8, 1.5 + Math.log2(count) * 1.5) } : undefined,
       labelStyle: { fill: 'var(--color-text-muted)', fontSize: '11px' },
       labelBgStyle: { fill: 'var(--color-surface)' },
-      markerEnd: { type: MarkerType.ArrowClosed, color, width: 16, height: 16 },
+      // 이슈463: API 호출은 열린 화살촉(+ HTTP 라벨)으로 코드 참조(닫힌 화살촉)와 모양으로도 나눈다 (노드를 골라 둘 다 진해져도 구분)
+      markerEnd: {
+        type: api ? MarkerType.Arrow : MarkerType.ArrowClosed,
+        color,
+        width: 16,
+        height: 16,
+      },
       class: [
         'structure-edge',
         api ? 'is-api' : 'is-code',

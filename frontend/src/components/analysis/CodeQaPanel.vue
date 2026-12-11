@@ -80,6 +80,8 @@ const attachPath = ref('')
 const deleting = ref(null)
 const deleteBusy = ref(false)
 const threadsRequest = useLatestRequest()
+/** 대화마다 서버 목록이 준 마지막 질문 시각. 화면이 고친 값과 섞지 않아야 같은 초의 두 질문을 모두 센다 (이슈 453 리뷰) */
+const serverAskedAt = new Map()
 const turnsRequest = useLatestRequest()
 
 const length = computed(() => [...draft.value.trim()].length)
@@ -124,6 +126,7 @@ async function loadThreads({ more = false } = {}) {
   try {
     const result = await fetchConversations(props.analysisId, { page }, { signal: request.signal })
     if (!request.isCurrent()) return
+    for (const t of result.items) serverAskedAt.set(t.conversationId, t.lastAskedAt)
     if (more) {
       const known = new Set(threads.value.map((t) => t.conversationId))
       threads.value = [
@@ -230,8 +233,11 @@ function touchThread(answer, isNew) {
     loadThreads()
     return
   }
-  // 목록을 이미 답 저장 뒤에 받았으면(마지막 질문 시각이 이 답 이후) 턴 수를 다시 더하지 않는다 (이슈 453)
-  const counted = old?.lastAskedAt != null && old.lastAskedAt >= answer.createdAt
+  // 목록을 이미 답 저장 뒤에 받았으면(서버가 준 마지막 질문 시각이 이 답 이후) 턴 수를 다시 더하지 않는다 (이슈 453)
+  const serverLast = serverAskedAt.get(answer.conversationId)
+  const counted = old != null && serverLast != null && serverLast >= answer.createdAt
+  // 한 번 센 답은 다음 비교에서 이미 센 것으로 본다
+  serverAskedAt.delete(answer.conversationId)
   threads.value = [
     {
       conversationId: answer.conversationId,

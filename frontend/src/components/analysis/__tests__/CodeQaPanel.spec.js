@@ -462,6 +462,29 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     expect(wrapper.vm.$.setupState.threads[0].turns).toBe(3)
   })
 
+  it('이슈453 같은 대화에 같은 초로 두 번 물어도 턴 수를 둘 다 센다 (서버가 준 시각과만 비교)', async () => {
+    const wrapper = await mountPanel({ conversationId: 70 })
+    const at = '2026-12-10T14:10:00'
+    analysesApi.askQuestion.mockResolvedValueOnce({
+      ...answered,
+      id: 79,
+      conversationId: 70,
+      createdAt: at,
+    })
+    await type(wrapper, '첫 질문')
+    await submit(wrapper)
+    analysesApi.askQuestion.mockResolvedValueOnce({
+      ...answered,
+      id: 80,
+      conversationId: 70,
+      createdAt: at,
+    })
+    await type(wrapper, '둘째 질문')
+    await submit(wrapper)
+
+    expect(wrapper.vm.$.setupState.threads[0].turns).toBe(4)
+  })
+
   it('AC15 대화를 못 불러왔으면 이어 묻지 않고 다시 시도할 수 있다 (Codex 리뷰)', async () => {
     analysesApi.fetchConversation.mockRejectedValueOnce(
       apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
