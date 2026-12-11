@@ -20,6 +20,7 @@ import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { useAiUsageStore } from '@/stores/aiUsage'
+import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 
 const POLL_INTERVAL_MS = 3000
 const MAX_FLOWS = 6
@@ -145,6 +146,12 @@ function isDisabled(api, scenario) {
   )
 }
 
+// 이슈 458: 만들던 흐름이 FAILED로 끝났다 (FAILED는 하루 한도에서 빠지므로 남은 횟수가 바뀐다)
+function hasNewFailed(before, after) {
+  const pending = new Set(before.filter((f) => f.status === 'PENDING').map((f) => f.id))
+  return after.some((f) => f.status === 'FAILED' && pending.has(f.id))
+}
+
 function hasNewDone(before, after) {
   const done = new Set(before.filter((f) => f.status === 'DONE').map((f) => f.id))
   return after.some((f) => f.status === 'DONE' && !done.has(f.id))
@@ -162,6 +169,7 @@ async function poll(isCurrent) {
       levelStore.refreshOriginal(props.analysisId)
       emit('flows-done')
     }
+    if (!props.readonly && hasNewFailed(before ?? [], result)) aiUsage.refresh()
     return hasPending(result)
   } catch (error) {
     if (isCurrent()) loadError.value = errorMessage(error)
@@ -185,6 +193,8 @@ async function submit(endpoints) {
     const result = await requestAnalysisFlows(props.analysisId, endpoints)
     if (hasNewDone(flows.value ?? [], result)) emit('flows-done')
     flows.value = result
+    // 이슈 458: 흐름 하루 사용량이 늘었다
+    aiUsage.refresh()
     loadError.value = ''
     const made = new Set(result.map(flowKey))
     selected.value = selected.value.filter((k) => !made.has(k))
@@ -198,6 +208,8 @@ async function submit(endpoints) {
       await aiUsage.refresh()
       if (aiUsage.isPaused()) requestError.value = ''
     }
+    // 이슈 458: 하루 한도를 다 썼다. 사용량을 다시 불러 버튼을 끄고 남은 횟수 줄에 안내한다
+    if (errorCode(error) === 'ANALYSIS_032') aiUsage.refresh()
     // 400(한도·apis에 없음)·409는 목록이 바뀌었을 수 있으므로 다시 불러 남은 개수를 맞춘다
     const status = error.response?.status
     if (status >= 400 && status < 500) polling.start()
@@ -205,6 +217,9 @@ async function submit(endpoints) {
     submitting.value = false
   }
 }
+
+// 이슈 458: 흐름 하루 한도를 다 썼거나 AI를 멈췄으면 새로 만들기를 끈다
+const flowBlocked = computed(() => aiUsage.isBlocked('FLOW'))
 
 // 멈춘 동안 FAILED 흐름을 다시 보내는 "다시 시도"는 끈다 (WP-2b, 카드의 다시 만들기와 같은 규칙)
 function retryBlocked() {
@@ -339,11 +354,13 @@ async function confirmDelete() {
           <BaseButton
             class="self-start"
             data-action="request-flows"
-            :disabled="selected.length === 0 || submitting"
+            :disabled="selected.length === 0 || submitting || flowBlocked"
+            aria-describedby="flow-usage-note"
             @click="requestSelected"
           >
             실행 흐름 만들기 ({{ selected.length }}개)
           </BaseButton>
+          <AiRemainingNote id="flow-usage-note" kind="FLOW" />
         </template>
 
         <div v-if="requestError" class="flex flex-wrap items-center gap-3">
@@ -384,7 +401,7 @@ async function confirmDelete() {
             :level-state="shownFlows.get(group.shown.id)?.levelState ?? 'original'"
             :level="levelStore.shownLevel ?? 'JUNIOR'"
             :analysis-id="analysisId"
-            :busy="submitting || remaining <= 0"
+            :busy="submitting || remaining <= 0 || aiUsage.isExhausted('FLOW')"
             :paused="aiUsage.isPaused()"
             :readonly="readonly"
             :replay-step="group.shown.id === flowId ? step : null"

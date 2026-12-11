@@ -3,6 +3,7 @@ package com.vibenote.analysis.structure;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.vibenote.analysis.AnalysisDeletedEvent;
+import com.vibenote.analysis.AnalysisFileSelectionChangedEvent;
 import com.vibenote.analysis.structure.StructureCache.Computed;
 import java.time.Duration;
 import java.util.List;
@@ -65,5 +66,23 @@ class StructureCacheTest {
         StructureCache cache = new StructureCache(PROPERTIES, Duration.ofHours(1));
         cache.get(2, StructureScope.SELECTED, () -> new Computed(EMPTY, false));
         assertThat(cache.contains(2, StructureScope.SELECTED)).isFalse();
+    }
+
+    @Test
+    void 이슈439_계산_중에_비우기가_끼어들면_그_결과는_캐시에_넣지_않는다() {
+        StructureCache cache = new StructureCache(PROPERTIES, Duration.ofHours(1));
+
+        cache.get(
+                3,
+                StructureScope.SELECTED,
+                () -> {
+                    // 옛 선별을 읽은 뒤 파일 선택이 바뀌어 커밋 뒤 비우기가 먼저 돈다
+                    cache.evict(new AnalysisFileSelectionChangedEvent(3));
+                    return new Computed(EMPTY, true);
+                });
+
+        assertThat(cache.contains(3, StructureScope.SELECTED)).isFalse();
+        cache.get(3, StructureScope.SELECTED, () -> new Computed(EMPTY, true));
+        assertThat(cache.contains(3, StructureScope.SELECTED)).isTrue();
     }
 }

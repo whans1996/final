@@ -63,6 +63,7 @@ public class AiUsageService {
             case COVER_LETTER -> limits.coverLetter();
             case SELF_EXPLANATION -> limits.selfExplanation();
             case QA -> limits.qa();
+            case FLOW -> limits.flow();
         };
     }
 
@@ -73,11 +74,16 @@ public class AiUsageService {
      * <p>그보다 먼저 비상 스위치·서비스 전체 하루 상한이면 503 {@code LLM_001}로 거절해 행을 만들지 않는다 (WP-2 AC21).
      */
     public void checkAvailable(User user, AiLimitKind kind) {
+        checkAvailable(user, kind, 1);
+    }
+
+    /** 한 요청이 {@code needed}회를 한꺼번에 쓸 때 (#458 흐름 여러 개). 남은 횟수가 모자라면 요청 전체를 거절한다. */
+    public void checkAvailable(User user, AiLimitKind kind, int needed) {
         if (!llmBudget.available()) {
             throw new BusinessException(ErrorCode.LLM_001);
         }
         int limit = limitFor(user, kind);
-        if (counter(kind).countSince(user.getId(), startOfToday()) >= limit) {
+        if (counter(kind).countSince(user.getId(), startOfToday()) + needed > limit) {
             ErrorCode code = errorCode(kind);
             throw new BusinessException(
                     code, code.message().replace("{limit}", String.valueOf(limit)), null);
@@ -132,6 +138,7 @@ public class AiUsageService {
             case COVER_LETTER -> ErrorCode.COVER_LETTER_429;
             case SELF_EXPLANATION -> ErrorCode.CONCEPT_004;
             case QA -> ErrorCode.QA_429;
+            case FLOW -> ErrorCode.ANALYSIS_032;
         };
     }
 

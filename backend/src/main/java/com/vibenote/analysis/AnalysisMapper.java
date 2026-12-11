@@ -110,6 +110,9 @@ public interface AnalysisMapper {
      */
     List<AnalysisFile> findControllerFiles(long analysisId);
 
+    /** #462 전역 예외 처리기로 보이는 Java 파일 (선별 밖 포함, content 포함). */
+    List<AnalysisFile> findAdviceFiles(long analysisId);
+
     /**
      * 분석의 파일 중 id가 주어진 것(선별 여부와 상관없음, content 포함), id 오름차순. 실행 흐름 단계의 줄 범위를 찾는다 (WP-5 AC1·AC31:
      * 분석에서 뺀 파일도 흐름 근거는 그대로).

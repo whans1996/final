@@ -1764,8 +1764,8 @@ DONE인 내 분석에서 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31).
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 | 409 | 분석이 아직 DONE이 아님 (ANALYSIS_409) | [ErrorResponse](#errorresponse) |
-| 429 | FAILED 흐름의 다시 시도 3회를 모두 씀 (ANALYSIS_019, WP-2) | [ErrorResponse](#errorresponse) |
-| 503 | 비상 스위치·서비스 전체 하루 상한이라 FAILED 흐름 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b). 요청 전체를 거절한다 | [ErrorResponse](#errorresponse) |
+| 429 | FAILED 흐름의 다시 시도 3회를 모두 씀 (ANALYSIS_019, WP-2) / 오늘 실행 흐름 하루 한도(새 흐름 + 다시 시도) 소진 (ANALYSIS_032, #458). 요청 전체를 거절한다 | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·서비스 전체 하루 상한이라 새 흐름·FAILED 흐름 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b·#458). 요청 전체를 거절한다 | [ErrorResponse](#errorresponse) |
 
 #### `DELETE` /api/analyses/{id}/flows/{flowId}
 
@@ -6259,7 +6259,7 @@ API 하나 (개요 apis의 method·path 그대로)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `kind` | string: ANALYSIS · INTERVIEW_FEEDBACK · FILE_EXPLANATION · SELF_EXPLANATION · WRONG_EXPLANATION · RECOMMENDATION · COVER_LETTER · QA | 필수 | 종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다 | `ANALYSIS` |
+| `kind` | string: ANALYSIS · INTERVIEW_FEEDBACK · FILE_EXPLANATION · SELF_EXPLANATION · WRONG_EXPLANATION · RECOMMENDATION · COVER_LETTER · QA · FLOW | 필수 | 종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다 | `ANALYSIS` |
 | `limit` | integer(int32) | 필수 | 하루 한도 (시연 계정은 늘어난 값) | `5` |
 | `remaining` | integer(int64) | 필수 | 남은 횟수. max(0, limit − used) (범위 0~) | `2` |
 | `used` | integer(int64) | 필수 | 오늘 쓴 횟수 (실패한 요청 제외) | `3` |
@@ -8694,7 +8694,7 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 |---|---|---|---|---|
 | `concepts` | [WebConcept](#webconcept)[] | 필수 | 연결한 개념 카드 (0~2개) | - |
 | `evidence` | [WebEvidence](#webevidence)[] | 필수 | 코드 근거 (1~3개) | - |
-| `key` | string: BROWSER_EVENT · FE_CALL · HTTP_REQUEST · FILTER · DISPATCHER · TX_COMMIT · JSON_SERIALIZE · HTTP_RESPONSE · SCREEN_UPDATE | 필수 | 단계 종류. 화면이 이 값으로 고정 템플릿 글을 고른다 | `DISPATCHER` |
+| `key` | string: BROWSER_EVENT · FE_CALL · HTTP_REQUEST · FILTER · DISPATCHER · TX_COMMIT · TX_ROLLBACK · JSON_SERIALIZE · ERROR_HANDLER · HTTP_RESPONSE · SCREEN_UPDATE | 필수 | 단계 종류. 화면이 이 값으로 고정 템플릿 글을 고른다 | `DISPATCHER` |
 | `moreEvidence` | integer(int32) | 필수 | evidence에 싣지 못한 근거 수 | `0` |
 
 ### WithdrawRequest

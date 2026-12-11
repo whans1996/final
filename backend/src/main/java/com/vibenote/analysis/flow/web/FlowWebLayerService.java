@@ -60,6 +60,9 @@ public class FlowWebLayerService {
 
     private final Map<Long, CompletableFuture<FlowFacts>> running = new ConcurrentHashMap<>();
 
+    /** 비우기 세대 (#439, {@code StructureCache}와 같은 방식). cache를 잡고 다룬다. */
+    private long generation;
+
     /**
      * 분석 하나의 근거 (캐시 항목).
      *
@@ -152,6 +155,7 @@ public class FlowWebLayerService {
                                     WebLayerBuilder.build(
                                             response.method(),
                                             response.path(),
+                                            response.scenario(),
                                             controllers.get(
                                                     response.method() + " " + response.path()),
                                             steps,
@@ -275,12 +279,18 @@ public class FlowWebLayerService {
             // 첫 확인과 등록 사이에 다른 요청이 계산을 마쳤을 수 있다
             FlowFacts facts = cached(analysisId);
             if (facts == null) {
+                long started;
+                synchronized (cache) {
+                    started = generation;
+                }
                 AnalysisStructureResponse structure =
                         structureService.forDoneAnalysis(analysisId, overview);
                 WebFacts web = null;
                 if (overview != null && overview.apis() != null) {
                     List<AnalysisFile> files = new ArrayList<>(selected.get());
                     files.addAll(analysisService.findControllerFiles(analysisId));
+                    // #462: 실패 흐름의 "오류 응답" 단계 근거 (선별 밖이어도 경로·줄)
+                    files.addAll(analysisService.findAdviceFiles(analysisId));
                     web = WebFactsReader.read(files, structure.httpCalls());
                 }
                 // 작업 예산을 다 쓴 구조는 간선·FE 호출을 덜 찾았을 수 있어 이어짐을 모르는 것으로 본다 (WP-5 AC2)
@@ -290,7 +300,10 @@ public class FlowWebLayerService {
                 // 그런 구조로 만든 근거는 시간에 따라 달라지므로 캐시하지 않는다 (구조 캐시와 같은 기준)
                 if (!structure.budgetExhausted()) {
                     synchronized (cache) {
-                        cache.put(analysisId, facts);
+                        // #439: 계산 중에 비우기가 있었으면 옛 선별로 만든 근거라 넣지 않는다
+                        if (generation == started) {
+                            cache.put(analysisId, facts);
+                        }
                     }
                 }
             }
@@ -309,19 +322,27 @@ public class FlowWebLayerService {
      * 파일을 분석에 넣거나 빼면 구조 간선(흐름 단계 등급, WP-5 AC2)이 바뀌므로 커밋 뒤 비운다 (WP-5 AC30). 줄 범위는 선별 여부와 상관없이 원문으로
      * 찾으므로 그대로 둔다 (AC31).
      */
+    // #439 리뷰: 구조 캐시(0)를 웹 근거 캐시(10)보다 먼저 비워, 새 웹 근거 계산이 옛 구조를 받지 않게 한다
+    @org.springframework.core.annotation.Order(10)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisFileSelectionChangedEvent event) {
         synchronized (cache) {
+            generation++;
             cache.remove(event.analysisId());
         }
+        running.remove(event.analysisId());
     }
 
     /** 삭제가 커밋되면 비운다. 그 전에 시작한 계산이 뒤늦게 넣어도 열람 확인이 404로 막고, 크기 상한이 결국 밀어낸다. */
+    // #439 리뷰: 구조 캐시(0)를 웹 근거 캐시(10)보다 먼저 비워, 새 웹 근거 계산이 옛 구조를 받지 않게 한다
+    @org.springframework.core.annotation.Order(10)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisDeletedEvent event) {
         synchronized (cache) {
+            generation++;
             cache.remove(event.analysisId());
         }
+        running.remove(event.analysisId());
         synchronized (rangeCache) {
             rangeCache.remove(event.analysisId());
         }

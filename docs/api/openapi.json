@@ -4392,7 +4392,7 @@
         "properties" : {
           "kind" : {
             "description" : "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
-            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA" ],
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA", "FLOW" ],
             "example" : "ANALYSIS",
             "type" : "string"
           },
@@ -11351,7 +11351,7 @@
           },
           "key" : {
             "description" : "단계 종류. 화면이 이 값으로 고정 템플릿 글을 고른다",
-            "enum" : [ "BROWSER_EVENT", "FE_CALL", "HTTP_REQUEST", "FILTER", "DISPATCHER", "TX_COMMIT", "JSON_SERIALIZE", "HTTP_RESPONSE", "SCREEN_UPDATE" ],
+            "enum" : [ "BROWSER_EVENT", "FE_CALL", "HTTP_REQUEST", "FILTER", "DISPATCHER", "TX_COMMIT", "TX_ROLLBACK", "JSON_SERIALIZE", "ERROR_HANDLER", "HTTP_RESPONSE", "SCREEN_UPDATE" ],
             "example" : "DISPATCHER",
             "type" : "string"
           },
@@ -14914,7 +14914,7 @@
                 }
               }
             },
-            "description" : "FAILED 흐름의 다시 시도 3회를 모두 씀 (ANALYSIS_019, WP-2)"
+            "description" : "FAILED 흐름의 다시 시도 3회를 모두 씀 (ANALYSIS_019, WP-2) / 오늘 실행 흐름 하루 한도(새 흐름 + 다시 시도) 소진 (ANALYSIS_032, #458). 요청 전체를 거절한다"
           },
           "503" : {
             "content" : {
@@ -14924,7 +14924,7 @@
                 }
               }
             },
-            "description" : "비상 스위치·서비스 전체 하루 상한이라 FAILED 흐름 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b). 요청 전체를 거절한다"
+            "description" : "비상 스위치·서비스 전체 하루 상한이라 새 흐름·FAILED 흐름 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b·#458). 요청 전체를 거절한다"
           }
         },
         "summary" : "실행 흐름 요청",
