@@ -5220,7 +5220,7 @@
         "description" : "수준 하나의 설명 상태",
         "properties" : {
           "doneUnits" : {
-            "description" : "이 수준에서 만든 단위 수 (개요·파일·흐름 하나씩)",
+            "description" : "이 수준에서 만든 단위 수 (개요·파일·흐름 하나씩). DONE이면 지금 기준이라 끝난 뒤 생긴 단위가 있으면 totalUnits보다 작다 (#465)",
             "example" : 3,
             "format" : "int32",
             "type" : "integer"
@@ -5259,7 +5259,7 @@
             "type" : "string"
           },
           "totalUnits" : {
-            "description" : "전체 단위 수 = 1(개요) + 원래 수준 설명이 있는 파일 수 + DONE 흐름 수",
+            "description" : "전체 단위 수 = 1(개요) + 원래 수준 설명이 있는 파일 수 + DONE 흐름 수. DONE이면 지금 기준 (#465)",
             "example" : 12,
             "format" : "int32",
             "type" : "integer"
