@@ -56,22 +56,26 @@ public final class SecretRedactor {
     /**
      * 설정 파일 밖 대입 (#456). group 1: 식별자, group 2: 여는 따옴표, group 3: 값. 식별자 뒤 따옴표({@code "password":
      * "x"}), {@code = : := =>}와 타입 표기({@code apiKey: string = "x"}, {@code val password: String =
-     * "x"})를 받는다. 소유 수량자와 앞 글자 검사로 긴 줄에서도 선형 시간이다. 비밀 식별자인지는 매칭 뒤 {@link #isSecretIdentifier}로 본다.
+     * "x"})를 받는다. 값은 연 따옴표와 같은 따옴표 전까지다(다른 종류 따옴표는 값의 일부, PR #469 Codex). 소유 수량자와 앞 글자 검사로 긴 줄에서도
+     * 선형 시간이다. 비밀 식별자인지는 매칭 뒤 {@link #isSecretIdentifier}로 본다.
      */
     private static final Pattern ASSIGNMENT =
             Pattern.compile(
                     "(?<![\\w$])([A-Za-z_$][\\w$]{0,128}+)['\"]?[ \\t]*+"
                             // 타입 표기 (TS·Kotlin·Python). 안 맞으면 ':' 단독 대입으로 돌아간다
                             + "(?::[ \\t]*+[\\w$.<>\\[\\]|? ]{1,64}+=|=>|:=|=|:)[ \\t]*+"
-                            + "([\"'\u0060])([^\"'\u0060\\s]{1,4096}+)\\2");
+                            + "([\"'\u0060])((?:(?!\\2)\\S){1,4096}+)\\2");
 
-    /** XML 속성 쌍 {@code name="password" value="x"} (한 태그 안). group 2: 이름, group 4: 값. */
+    /**
+     * XML 속성 쌍 {@code name="password" value="x"} (한 태그 안). group 2: 이름, group 4: 값의 여는 따옴표, group
+     * 5: 값(같은 따옴표 전까지, PR #469 Codex).
+     */
     private static final Pattern XML_NAME_VALUE =
             Pattern.compile(
                     "(\\bname[ \\t]*+=[ \\t]*+[\"'])([^\"'<>\\n"
                             + "]{1,128}+)([\"'][^<>\\n"
-                            + "]{0,256}?\\bvalue[ \\t]*+=[ \\t]*+[\"'])([^\"'<>\\n"
-                            + "]{1,4096}+)(?=[\"'])");
+                            + "]{0,256}?\\bvalue[ \\t]*+=[ \\t]*+)([\"'])((?:(?!\\4)[^<>\\n"
+                            + "]){1,4096}+)(?=\\4)");
 
     /** XML 요소 {@code <secretKey>x</secretKey>}. group 1: 요소 이름, group 2: 값. */
     private static final Pattern XML_ELEMENT =
@@ -250,10 +254,11 @@ public final class SecretRedactor {
                                 m ->
                                         Matcher.quoteReplacement(
                                                 isSecretIdentifier(m.group(2))
-                                                                && looksLikeSecretValue(m.group(4))
+                                                                && looksLikeSecretValue(m.group(5))
                                                         ? m.group(1)
                                                                 + m.group(2)
                                                                 + m.group(3)
+                                                                + m.group(4)
                                                                 + REDACTED
                                                         : m.group()));
         return XML_ELEMENT

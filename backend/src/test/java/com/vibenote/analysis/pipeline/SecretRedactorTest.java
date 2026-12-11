@@ -886,4 +886,21 @@ class SecretRedactorTest {
                     SecretRedactor.redact("a.js", url);
                 });
     }
+
+    @Test
+    void 이슈456_값_안에_다른_종류_따옴표가_있어도_연_따옴표까지_가린다() {
+        // PR #469 Codex P1: 값에서 세 따옴표를 모두 빼면 닫는 따옴표에 닿지 못해 그대로 남았다
+        assertThat(SecretRedactor.redact("src/A.java", "String password = \"abc'def123\";"))
+                .isEqualTo("String password = \"[REDACTED]\";");
+        assertThat(SecretRedactor.redact("src/a.js", "const token = 'abc\u0060def123';"))
+                .isEqualTo("const token = '[REDACTED]';");
+        assertThat(
+                        SecretRedactor.redact(
+                                "config/beans.xml",
+                                "<property name=\"password\" value=\"abc'def123\"/>"))
+                .isEqualTo("<property name=\"password\" value=\"[REDACTED]\"/>");
+        // 이어 붙인 문자열은 첫 문자열만 값이다
+        assertThat(SecretRedactor.redact("src/a.js", "const apiKey = \"abc\" + \"def\";"))
+                .isEqualTo("const apiKey = \"[REDACTED]\" + \"def\";");
+    }
 }
