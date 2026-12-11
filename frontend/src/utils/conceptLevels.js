@@ -31,10 +31,35 @@ export function initialLevel(available, viewerLevel) {
   return order.find((level) => available.includes(level)) ?? null
 }
 
-/** 탭 내용: 수준 요약 + 수준 본문, 수준 본문이 없으면 공통 본문 (AC3·AC4) */
+/** 공통 본문 "## 주의" 절의 목록 항목 ("- ..." 줄). 절이 없으면 빈 배열 */
+function cautionItems(body) {
+  const lines = body.split(/\r?\n/)
+  const start = lines.findIndex((line) => line.trim() === '## 주의')
+  if (start < 0) return []
+  const items = []
+  for (const line of lines.slice(start + 1)) {
+    if (/^#{1,6}\s/.test(line.trim())) break
+    if (/^[-*]\s+/.test(line.trim())) items.push(line.trim().replace(/^[-*]\s+/, ''))
+  }
+  return items
+}
+
+const squash = (text) => text.replace(/\s+/g, '')
+
+/**
+ * 탭 내용: 수준 요약 + 수준 본문, 수준 본문이 없으면 공통 본문 (AC3·AC4).
+ * 수준 본문이 있으면 사람이 다듬은 공통 본문의 "## 주의" 항목 중 수준 본문에 없는 것을
+ * "## 놓치기 쉬운 점"으로 뒤에 붙인다 (이슈 461: 공통 본문이 한 번도 보이지 않았다)
+ */
 export function levelContent(levels, level, body) {
   const item = findLevel(levels, level)
   const summary = hasText(item?.summary) ? item.summary : null
   const levelBody = hasText(item?.body) ? item.body : null
-  return { summary, body: levelBody ?? (hasText(body) ? body : null) }
+  const common = hasText(body) ? body : null
+  if (levelBody === null || common === null) return { summary, body: levelBody ?? common }
+  const known = squash(levelBody)
+  const missing = cautionItems(common).filter((text) => !known.includes(squash(text)))
+  if (missing.length === 0) return { summary, body: levelBody }
+  const extra = ['## 놓치기 쉬운 점', ...missing.map((text) => `- ${text}`)].join('\n')
+  return { summary, body: `${levelBody.trimEnd()}\n\n${extra}` }
 }

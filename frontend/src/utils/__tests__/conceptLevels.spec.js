@@ -84,6 +84,26 @@ describe('levelContent', () => {
     expect(levelContent(levels, 'JUNIOR', '')).toEqual({ summary: '주니어 요약', body: null })
   })
 
+  it('이슈461 공통 본문의 "## 주의" 항목 중 수준 본문에 없는 것을 "놓치기 쉬운 점"으로 붙인다', () => {
+    const common =
+      '## 핵심\n- 서비스 메서드에 붙인다.\n\n## 주의\n- 같은 클래스 안 호출은 프록시를 거치지 않는다.\n- checked 예외는 롤백하지 않는다.\n'
+    const junior = levels3(
+      [null, null],
+      [null, '## 핵심\n- 본문\n\n## 주의\n- checked 예외는 롤백하지 않는다.'],
+      [null, null],
+    )
+
+    expect(levelContent(junior, 'JUNIOR', common).body).toBe(
+      '## 핵심\n- 본문\n\n## 주의\n- checked 예외는 롤백하지 않는다.\n\n## 놓치기 쉬운 점\n- 같은 클래스 안 호출은 프록시를 거치지 않는다.',
+    )
+  })
+
+  it('이슈461 공통 "## 주의" 항목이 모두 수준 본문에 있거나 주의 절이 없으면 붙이지 않는다', () => {
+    const same = levels3([null, '## 주의\n- A 주의'], [null, null], [null, null])
+    expect(levelContent(same, 'BEGINNER', '## 주의\n- A 주의').body).toBe('## 주의\n- A 주의')
+    expect(levelContent(same, 'BEGINNER', '## 핵심\n- 핵심만').body).toBe('## 주의\n- A 주의')
+  })
+
   it('AC1 levels가 깨졌거나 수준이 없으면 공통 본문만', () => {
     expect(levelContent(null, 'JUNIOR', '공통')).toEqual({ summary: null, body: '공통' })
   })
