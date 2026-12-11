@@ -827,6 +827,50 @@ describe('AnalysisDetailView 분석 관리·공개 분석 (F-19)', () => {
     expect(ask.attributes('href')).toBe('/community/write?analysisId=42')
   })
 
+  it('이슈 467 관리·공유는 접혀 있다가 버튼으로 열고, Esc로 닫으면 포커스가 버튼으로 돌아온다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+
+    const { wrapper } = await mountAt(AnalysisDetailView, '/analyses/42', {
+      beforeNavigate: login,
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const toggle = wrapper.find('[data-action="toggle-manage"]')
+    const region = wrapper.find('#analysis-manage')
+    expect(toggle.text()).toContain('관리·공유')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(toggle.attributes('aria-controls')).toBe('analysis-manage')
+    expect(region.isVisible()).toBe(false)
+    // 공유 범위 설명·내보내기·커뮤니티 질문은 메뉴 안에 그대로 있다 (AC4)
+    expect(region.find('[aria-label="분석 관리"]').exists()).toBe(true)
+    expect(region.find('[data-action="ask-community"]').exists()).toBe(true)
+    // 첫 화면에서 탭 줄이 관리 항목보다 먼저 보이게: 접힌 동안 관리 패널은 보이지 않는다
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(true)
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(region.isVisible()).toBe(true)
+
+    await region.find('[data-action="ask-community"]').trigger('keydown', { key: 'Escape' })
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(region.isVisible()).toBe(false)
+    expect(document.activeElement).toBe(toggle.element)
+    wrapper.unmount()
+  })
+
+  it('이슈 467 남의 분석에는 관리·공유 버튼이 없다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ mine: false, owner: { id: 7, nickname: 'vibecoder' } }),
+    )
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('[data-action="toggle-manage"]').exists()).toBe(false)
+  })
+
   it('#211 내 분석이 DONE이면 진행 중인 분석 챌린지 달성도를 보여 준다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
