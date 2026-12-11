@@ -3,6 +3,7 @@ package com.vibenote.quiz;
 import static com.vibenote.analysis.explain.ExplainPrompts.escapeDelimiters;
 
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
+import com.vibenote.quiz.domain.QuestionType;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -40,6 +41,10 @@ public final class QuizCheck {
             }
             out.append("<<<QUESTION no=").append(i + 1).append(">>>\n");
             StringBuilder body = new StringBuilder("질문: ").append(q.question()).append('\n');
+            // #464 AC4: O/X는 보기가 2개라 프롬프트의 O/X 판정 규칙을 쓰도록 유형을 알린다
+            if (q.type() == QuestionType.OX) {
+                body.append("유형: OX (보기 2개)\n");
+            }
             // WP-7 AC18: 코드 빈칸은 코드 없이는 정답 유일을 판정할 수 없다 (Codex P2)
             if (q.code() != null) {
                 body.append("코드:\n").append(q.code()).append('\n');
@@ -54,7 +59,8 @@ public final class QuizCheck {
     }
 
     /**
-     * 응답에서 뺄 문항 번호(1부터)를 고른다. 범위 밖 번호와 두 번 이상 나온 번호의 판정은 무시하고, 판정이 없는 문항은 남긴다.
+     * 응답에서 뺄 문항 번호(1부터)를 고른다. 범위 밖 번호의 판정은 무시한다. 두 번 이상 나온 번호와 판정이 없는 번호는 정답이 하나인지 확인하지 못한 것이라 뺀다
+     * (#464 AC3, fail-closed).
      *
      * @param count 점검에 넣은 문항 수
      * @return {@code UNIQUE}가 아닌 판정을 받은 번호 → 판정 이유 (로그용)
@@ -86,12 +92,16 @@ public final class QuizCheck {
             }
         }
         Map<Integer, String> rejected = new HashMap<>();
-        verdicts.forEach(
-                (n, line) -> {
-                    if (!duplicated.contains(n) && !line.startsWith(Verdict.UNIQUE.name())) {
-                        rejected.put(n, line);
-                    }
-                });
+        for (int n = 1; n <= count; n++) {
+            String line = verdicts.get(n);
+            if (line == null) {
+                rejected.put(n, "MISSING 판정 없음");
+            } else if (duplicated.contains(n)) {
+                rejected.put(n, "DUPLICATE 판정이 둘 이상");
+            } else if (!line.startsWith(Verdict.UNIQUE.name())) {
+                rejected.put(n, line);
+            }
+        }
         return rejected;
     }
 

@@ -255,7 +255,13 @@ public class QuizService {
         Map<Long, QuizCompletion> completed =
                 reviewPlanService.completeByQuiz(userId, correctConcepts, now, grades);
         // WP-7 AC22: learning_days 행은 복습 계획 행 잠금 뒤에 잠근다 (평가·되돌리기와 같은 순서, 교착 방지)
-        learningDayService.recordQuizAnswers(userId, now.toLocalDate(), answers.size());
+        // #464 AC1: 그날 이미 답한 문항(다시 풀기)은 다시 세지 않는다
+        LocalDateTime dayStart = now.toLocalDate().atStartOfDay();
+        learningDayService.recordQuizAnswers(
+                userId,
+                now.toLocalDate(),
+                mapper.countFirstAnswersOfDay(
+                        userId, attempt.getId(), dayStart, dayStart.plusDays(1)));
 
         List<QuizResultItem> results = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {

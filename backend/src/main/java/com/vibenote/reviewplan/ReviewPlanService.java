@@ -611,7 +611,7 @@ public class ReviewPlanService {
                 date ->
                         challengeProgressService.refresh(
                                 userId, ChallengeGoalType.REVIEW_COUNT, date));
-        learningDayService.recordReviews(userId, doneAt.toLocalDate(), completed.size()); // AC22
+        // #464 AC2: 퀴즈로 끝낸 복습은 그 답이 이미 퀴즈 수에 들어가므로 복습 수에 다시 더하지 않는다 (하루 목표 이중 집계)
         return completed;
     }
 
@@ -784,7 +784,10 @@ public class ReviewPlanService {
         LocalDateTime doneAt = plan.getDoneAt();
         mapper.revertGrade(userId, planId);
         refreshChallenges(userId, doneAt);
-        learningDayService.undoReview(userId, doneAt.toLocalDate()); // WP-7 AC22
+        // WP-7 AC22. 퀴즈로 끝낸 계획은 복습 수에 더하지 않았으므로 빼지도 않는다 (#464 AC2)
+        if (plan.getDoneVia() != ReviewPlanDoneVia.QUIZ) {
+            learningDayService.undoReview(userId, doneAt.toLocalDate());
+        }
         plan.setStatus(ReviewPlanStatus.TODO);
         plan.setDoneAt(null);
         plan.setDoneVia(null);
