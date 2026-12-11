@@ -289,7 +289,7 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
     }
 
     @Test
-    void AC11_질문을_다시_만들면_성공이든_실패든_답이_지워지고_복습_계획은_남는다() {
+    void AC11_이슈460_질문을_다시_만들면_성공이든_실패든_답이_남고_복습_계획도_남는다() {
         long card = concept("남음", "PUBLISHED");
         Fixture f = done("an10", card);
         insertAnswer(f.questionId(), f.userId(), "DONE", null, "WEAK", null);
@@ -303,7 +303,8 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
 
         interviewSaveService.complete(f.interviewId(), List.of(), List.of());
 
-        assertThat(answerCount(f.questionId())).isZero();
+        // AC11 개정 (#460 I-4): 성공하면 이전 묶음을 보관하고 답은 남는다
+        assertThat(answerCount(f.questionId())).isEqualTo(1);
         assertThat(
                         jdbc.queryForObject(
                                 "SELECT COUNT(*) FROM review_plans WHERE user_id = ?",
@@ -317,7 +318,8 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
                 "UPDATE analysis_interviews SET status = 'PENDING' WHERE id = ?", g.interviewId());
         interviewSaveService.markFailed(
                 g.interviewId(), com.vibenote.common.exception.ErrorCode.LLM_502);
-        assertThat(answerCount(g.questionId())).isZero();
+        // 실패하면 이전 묶음이 그대로 지금 묶음이다
+        assertThat(answerCount(g.questionId())).isEqualTo(1);
     }
 
     @Test
@@ -445,7 +447,7 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
     }
 
     @Test
-    void WP9_AC35_꼬리_답이_있어도_질문을_다시_만들면_원래_답과_꼬리_답이_함께_지워진다() {
+    void WP9_AC35_꼬리_답이_있어도_질문이_지워지면_원래_답과_꼬리_답이_함께_지워진다() {
         Fixture f = done("an35d");
         long parent =
                 insertAnswer(
@@ -465,8 +467,9 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
                         FEEDBACK_WITHOUT_FOLLOW_UP);
         markFollowUp(child, parent);
 
-        // 다시 만들기가 질문을 지우는 경로 (V54 자기 참조 FK SET NULL과 질문 FK CASCADE가 함께 돈다, 리뷰 반영)
-        interviewMapper.deleteQuestions(f.interviewId());
+        // 질문이 지워지는 경로 (V54 자기 참조 FK SET NULL과 질문 FK CASCADE가 함께 돈다, 리뷰 반영).
+        // #460부터 다시 만들기는 질문을 보관하고, 지우는 것은 분석 삭제(면접 행 CASCADE)뿐이다
+        jdbc.update("DELETE FROM interview_questions WHERE interview_id = ?", f.interviewId());
 
         assertThat(
                         jdbc.queryForObject(
@@ -552,5 +555,174 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
         assertThat(answerRow(created).get("follow_up_question")).isEqualTo("중간에 실패하면 어떻게 되나요?");
         assertThat(((Number) answerRow(created).get("elapsed_seconds")).intValue()).isEqualTo(95);
         verify(feedbackGenerator, timeout(2000)).generate(created);
+    }
+
+    // ── #460 꼬리 포인트·이전 묶음 보관 ──
+
+    @Test
+    void AC35_이슈460_꼬리_답은_원래_답_피드백의_꼬리_포인트를_복사해_그것으로_채점한다() throws Exception {
+        Fixture f = done("an460a");
+        long parent =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        "{\"coveredPoints\":[1],\"missedPoints\":[],\"conceptErrors\":[],"
+                                + "\"advice\":\"보완\",\"review\":[],"
+                                + "\"followUp\":\"중간에 실패하면?\","
+                                + "\"followUpKeyPoints\":[\"롤백 범위\",\"체크 예외\"]}");
+        long legacy =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        FEEDBACK_WITH_FOLLOW_UP);
+
+        submit(f.questionId(), f.userId(), followUpBody(parent, null))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.followUpKeyPoints[0]").value("롤백 범위"))
+                .andExpect(jsonPath("$.followUpKeyPoints.length()").value(2));
+        jdbc.update(
+                "UPDATE interview_answers SET status = 'DONE' WHERE question_id = ? AND status ="
+                        + " 'PENDING'",
+                f.questionId());
+        // 꼬리 포인트가 없는 옛 피드백의 꼬리 답은 빈 목록 (포인트 없이 등급만)
+        submit(f.questionId(), f.userId(), followUpBody(legacy, null))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.followUpKeyPoints.length()").value(0));
+        // 원래 답은 null
+        mockMvc.perform(
+                        get("/api/interview-answers/" + parent)
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(jsonPath("$.followUpKeyPoints").value(nullValue()));
+    }
+
+    @Test
+    void AC6_이슈460_다시_만들기가_실패해도_이전_질문과_답이_보이고_성공하면_지난_묶음으로_볼_수_있다() throws Exception {
+        Fixture f = done("an460b");
+        long answer =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "GOOD",
+                        FEEDBACK_WITHOUT_FOLLOW_UP);
+        long failedAnswer = insertAnswer(f.questionId(), f.userId(), "FAILED", "LLM_503");
+        jdbc.update(
+                "UPDATE analysis_interviews SET status = 'PENDING' WHERE id = ?", f.interviewId());
+
+        // 다시 만드는 중에도 이전 묶음이 보인다
+        mockMvc.perform(
+                        get("/api/analyses/" + f.analysisId() + "/interview")
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.questions[0].answers[1].id").value(answer));
+
+        interviewSaveService.markFailed(
+                f.interviewId(), com.vibenote.common.exception.ErrorCode.LLM_502);
+        mockMvc.perform(
+                        get("/api/analyses/" + f.analysisId() + "/interview")
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(jsonPath("$.status").value("FAILED"))
+                .andExpect(jsonPath("$.questions[0].id").value(f.questionId()))
+                .andExpect(jsonPath("$.questions[0].answers[1].id").value(answer))
+                .andExpect(jsonPath("$.answeredQuestionCount").value(1))
+                .andExpect(jsonPath("$.archivedSetCount").value(0));
+        // FAILED에서는 이전 묶음이 보여도 답을 받지 않는다 (DONE만)
+        submit(f.questionId(), f.userId(), body(VALID_ANSWER))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INTERVIEW_001"));
+
+        // 다시 만들기 성공: 이전 묶음은 보관하고 지난 묶음 API로 답까지 본다
+        jdbc.update(
+                "UPDATE analysis_interviews SET status = 'PENDING' WHERE id = ?", f.interviewId());
+        interviewSaveService.complete(
+                f.interviewId(),
+                List.of(
+                        new GeneratedQuestion(
+                                1,
+                                InterviewCategory.STRUCTURE,
+                                "새 질문",
+                                List.of("새 포인트"),
+                                List.of(),
+                                List.of())),
+                List.of());
+        mockMvc.perform(
+                        get("/api/analyses/" + f.analysisId() + "/interview")
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(jsonPath("$.status").value("DONE"))
+                .andExpect(jsonPath("$.questions.length()").value(1))
+                .andExpect(jsonPath("$.questions[0].question").value("새 질문"))
+                .andExpect(jsonPath("$.questions[0].answers.length()").value(0))
+                .andExpect(jsonPath("$.answeredQuestionCount").value(0))
+                .andExpect(jsonPath("$.archivedSetCount").value(1));
+        mockMvc.perform(
+                        get("/api/analyses/" + f.analysisId() + "/interview/archives")
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].generation").value(1))
+                .andExpect(jsonPath("$[0].archivedAt").isNotEmpty())
+                .andExpect(jsonPath("$[0].questions[0].id").value(f.questionId()))
+                .andExpect(jsonPath("$[0].questions[0].answers.length()").value(2));
+
+        // 보관한 묶음 질문에는 답할 수 없고, 그 묶음의 실패한 답도 다시 시도할 수 없다
+        submit(f.questionId(), f.userId(), body(VALID_ANSWER))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("INTERVIEW_404"));
+        mockMvc.perform(
+                        post("/api/interview-answers/" + failedAnswer + "/retry")
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("INTERVIEW_404"));
+
+        // 한 번 더 성공하면 묶음 3이 지금 묶음이고 지난 묶음은 최근 것(2) 먼저
+        jdbc.update(
+                "UPDATE analysis_interviews SET status = 'PENDING' WHERE id = ?", f.interviewId());
+        interviewSaveService.complete(
+                f.interviewId(),
+                List.of(
+                        new GeneratedQuestion(
+                                1,
+                                InterviewCategory.STRUCTURE,
+                                "세 번째 질문",
+                                List.of("포인트"),
+                                List.of(),
+                                List.of())),
+                List.of());
+        mockMvc.perform(
+                        get("/api/analyses/" + f.analysisId() + "/interview")
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(jsonPath("$.questions[0].question").value("세 번째 질문"))
+                .andExpect(jsonPath("$.archivedSetCount").value(2));
+        mockMvc.perform(
+                        get("/api/analyses/" + f.analysisId() + "/interview/archives")
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].generation").value(2))
+                .andExpect(jsonPath("$[0].questions[0].question").value("새 질문"))
+                .andExpect(jsonPath("$[1].generation").value(1))
+                .andExpect(jsonPath("$[1].questions[0].answers.length()").value(2));
+    }
+
+    @Test
+    void AC6_이슈460_지난_묶음은_남의_분석이면_404이고_면접이_없으면_빈_배열이다() throws Exception {
+        Fixture f = done("an460c");
+        long other = createUser("an460d");
+        mockMvc.perform(
+                        get("/api/analyses/" + f.analysisId() + "/interview/archives")
+                                .header("Authorization", bearer(other)))
+                .andExpect(status().isNotFound());
+        long empty = analysis(other, "DONE", "JUNIOR");
+        mockMvc.perform(
+                        get("/api/analyses/" + empty + "/interview/archives")
+                                .header("Authorization", bearer(other)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 }

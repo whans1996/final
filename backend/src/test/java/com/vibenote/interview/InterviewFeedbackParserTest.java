@@ -56,7 +56,9 @@ class InterviewFeedbackParserTest {
                                  "missedConceptIds":[8,8,99,"7"],"advice":"a"}
                                 """
                                         .formatted(quote, correction)),
-                        INPUT);
+                        // 인용은 답 원문에 있어야 남는다 (#460 I-2)
+                        new InterviewFeedbackPrompts.Input(
+                                "q", "p", "c", "e", "a", 3, Set.of(7L, 8L), quote + " b c d"));
         assertThat(p.conceptErrors()).hasSize(3);
         assertThat(p.conceptErrors().get(0).quote()).hasSize(200);
         assertThat(p.conceptErrors().get(0).correction()).hasSize(300);
@@ -151,5 +153,59 @@ class InterviewFeedbackParserTest {
                         INPUT);
         assertThat(edge.hint()).hasSize(150);
         assertThat(edge.followUp()).hasSize(200);
+    }
+
+    @Test
+    void AC3_이슈460_답에_없는_인용은_버리고_바로잡기만_남긴다_공백은_하나로_본다() {
+        InterviewFeedbackPrompts.Input input =
+                new InterviewFeedbackPrompts.Input(
+                        "q",
+                        "p",
+                        "c",
+                        "e",
+                        "escaped",
+                        3,
+                        Set.of(7L),
+                        "트랜잭션이   걸려 있으면\n어떤 예외든 모두 되돌아갑니다. 그래서 안전합니다.");
+        InterviewFeedbackParser.Parsed p =
+                InterviewFeedbackParser.parse(
+                        json(
+                                """
+                                {"advice":"보완","conceptErrors":[
+                                  {"quote":"트랜잭션이 걸려 있으면 어떤 예외든 모두 되돌아갑니다","correction":"체크 예외는 아니다"},
+                                  {"quote":"롤백은 항상 된다","correction":"바꿔 쓴 문장"},
+                                  {"quote":"  ","correction":"인용 없음"}]}
+                                """),
+                        input);
+        assertThat(p.conceptErrors())
+                .extracting(StoredFeedback.ConceptError::quote)
+                .containsExactly("트랜잭션이 걸려 있으면 어떤 예외든 모두 되돌아갑니다", null, null);
+        assertThat(p.conceptErrors())
+                .extracting(StoredFeedback.ConceptError::correction)
+                .containsExactly("체크 예외는 아니다", "바꿔 쓴 문장", "인용 없음");
+    }
+
+    @Test
+    void AC35_이슈460_꼬리_질문이_있으면_꼬리_질문_포인트를_3개까지_담고_없으면_비운다() {
+        InterviewFeedbackParser.Parsed p =
+                InterviewFeedbackParser.parse(
+                        json(
+                                """
+                                {"advice":"보완","followUp":"체크 예외면?",
+                                 "followUpKeyPoints":[" 롤백 규칙 ",1,"","rollbackFor","세 번째","네 번째"]}
+                                """),
+                        INPUT);
+        assertThat(p.followUpKeyPoints()).containsExactly("롤백 규칙", "rollbackFor", "세 번째");
+
+        InterviewFeedbackParser.Parsed noFollowUp =
+                InterviewFeedbackParser.parse(
+                        json("{\"advice\":\"보완\",\"followUpKeyPoints\":[\"a\"]}"), INPUT);
+        assertThat(noFollowUp.followUpKeyPoints()).isEmpty();
+    }
+
+    @Test
+    void AC35_이슈460_포인트가_없는_꼬리_답은_개념_오류로만_등급을_매긴다() {
+        assertThat(InterviewFeedbackParser.grade(0, 0, 0)).isEqualTo(FeedbackGrade.GOOD);
+        assertThat(InterviewFeedbackParser.grade(0, 0, 1)).isEqualTo(FeedbackGrade.PARTIAL);
     }
 }

@@ -2,13 +2,14 @@
 // SC-07 "면접 준비" 탭 (I-1a AC12~AC14). 주인 + DONE 분석에서만 보인다 (부모가 정한다).
 // NONE이면 안내 + 만들기, PENDING이면 3초마다 다시 조회해 끝나면 멈춘다 (탭을 떠나면 unmount로 멈춤).
 // 120회(6분) 넘게 PENDING이면 멈추고 "상태 다시 확인"을 보인다. 조회는 useLatestRequest로 늦은 응답을 버린다.
-// 질문마다 내 답·피드백(I-1b)이 붙는다. 답이 있으면 다시 만들기 전에 "답이 지워진다"를 먼저 보이고(AC14),
+// 질문마다 내 답·피드백(I-1b)이 붙는다. 답이 있으면 다시 만들기 전에 "지난 묶음으로 보관된다"를 먼저 보이고(AC14, 이슈 460),
+// 다시 만드는 중·실패한 뒤에도 이전 묶음을 읽기 전용으로 보인다. 보관한 지난 묶음은 접힌 "지난 질문 묶음"에서 연다.
 // 피드백을 만드는 중인 답이 있으면 다시 만들기를 막는다. 프로젝트 면접 화면(SC-31)도 이 탭을 그대로 쓴다.
 // 상태가 바뀌면 부모에 알린다 (SC-31 면접 질문 갱신 안내, I-2 AC17).
 // 탭을 열 때 남은 피드백 횟수를 한 번 다시 불러온다: 탭을 떠난 사이 실패한 피드백은 세지 않아 횟수가 돌아왔을 수 있다.
 // 질문 카드(InterviewAnswerBox)들은 load()로 이 값을 함께 쓴다 (F-28a AC12, Codex P2).
 import { computed, onBeforeMount, onMounted, reactive, ref, watch } from 'vue'
-import { fetchInterview, requestInterview } from '@/api/interviews'
+import { fetchInterview, fetchInterviewArchives, requestInterview } from '@/api/interviews'
 import { errorCode, errorMessage } from '@/api/http'
 import { PAUSED_NOTE } from '@/utils/aiUsageText'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -17,6 +18,7 @@ import { usePolling } from '@/composables/usePolling'
 import { groupByCategory } from '@/utils/interviewFormat'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import InterviewQuestionCard from '@/components/interview/InterviewQuestionCard.vue'
 
@@ -38,13 +40,56 @@ const submitting = ref(false)
 const timedOut = ref(false)
 let pendingPolls = 0
 
+// 이슈 460: 보관한 지난 묶음 (펼칠 때 한 번 부른다. 다시 만들기가 끝나면 비우고, 펼쳐 둔 채면 바로 다시 부른다)
+const archivesOpen = ref(false)
+const archives = ref(null)
+const archivesLoading = ref(false)
+const archivesError = ref('')
+
+async function loadArchives() {
+  archivesLoading.value = true
+  archivesError.value = ''
+  try {
+    archives.value = await fetchInterviewArchives(props.analysisId)
+  } catch (error) {
+    archivesError.value = errorMessage(error)
+  } finally {
+    archivesLoading.value = false
+  }
+}
+
+watch(archivesOpen, (open) => {
+  if (open && archives.value == null && !archivesLoading.value) loadArchives()
+})
+
 watch(
   () => interview.value?.status,
   (status, previous) => {
     if (status) emit('status', status)
-    // 다시 만들기는 성공이든 실패든 이전 답을 지워(I-1b AC11) 피드백 사용량이 줄어든다 (F-28a, Codex P2)
-    if (previous === 'PENDING' && status && status !== 'PENDING') aiUsage.refresh()
+    // 만들기·다시 만들기가 끝나면 사용량을 다시 부른다 (F-28a, Codex P2). 이슈 460부터 답은 지우지 않고 보관해
+    // 피드백 횟수는 그대로지만, 질문 생성이 LLM 하루 예산을 써서 "AI 잠시 멈춤"(aiAvailable)이 바뀔 수 있다
+    if (previous === 'PENDING' && status && status !== 'PENDING') {
+      aiUsage.refresh()
+      archives.value = null
+      if (archivesOpen.value) loadArchives()
+    }
   },
+)
+
+function archivedLabel(at) {
+  return new Date(at).toLocaleString('ko-KR', {
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+// 이슈 460: 다시 만드는 중·실패해도 남아 있는 이전 묶음
+const previousShown = computed(
+  () =>
+    (interview.value?.status === 'PENDING' || interview.value?.status === 'FAILED') &&
+    (interview.value?.questions?.length ?? 0) > 0,
 )
 
 const groups = computed(() => groupByCategory(interview.value?.questions ?? []))
@@ -248,17 +293,17 @@ onMounted(reload)
             data-confirm="regenerate"
           >
             <p class="text-sm">
-              작성한 답 {{ answerTotal }}개와 피드백이 지워집니다. 복습에 넣은 계획은 남아요.
+              작성한 답 {{ answerTotal }}개와 피드백은 지우지 않고 "지난 질문 묶음"에 보관해요. 다시
+              만들기가 실패하면 지금 질문이 그대로 남아요.
             </p>
             <div class="flex flex-wrap gap-2">
               <BaseButton
-                variant="danger"
                 size="sm"
                 :loading="submitting"
                 data-action="confirm-regenerate"
                 @click="regenerate"
               >
-                지우고 다시 만들기
+                보관하고 다시 만들기
               </BaseButton>
               <BaseButton
                 variant="secondary"
@@ -308,6 +353,73 @@ onMounted(reload)
             />
           </section>
         </template>
+
+        <!-- 이슈 460: 다시 만드는 중·실패한 뒤에도 이전 묶음과 내 답을 읽기 전용으로 보인다 -->
+        <template v-if="previousShown">
+          <p class="text-sm text-text-muted" data-message="previous-set">
+            {{
+              interview.status === 'PENDING'
+                ? '새 질문을 만드는 동안 이전 질문과 내 답을 그대로 볼 수 있어요.'
+                : '다시 만들기에 실패해 이전 질문과 내 답을 그대로 두었어요.'
+            }}
+          </p>
+          <section
+            v-for="group in groups"
+            :key="group.category"
+            class="flex flex-col gap-3"
+            :data-category="group.category"
+            data-previous
+          >
+            <h3 class="text-lg">{{ group.label }}</h3>
+            <InterviewQuestionCard
+              v-for="q in group.items"
+              :key="q.id"
+              :question="q"
+              :analysis-id="analysisId"
+              readonly
+            />
+          </section>
+        </template>
+
+        <!-- 이슈 460: 보관한 지난 묶음 (다시 만들기 성공 때 이전 묶음을 지우지 않고 남긴다) -->
+        <BaseDisclosure
+          v-if="interview.archivedSetCount > 0"
+          v-model:open="archivesOpen"
+          :label="`지난 질문 묶음 (${interview.archivedSetCount})`"
+          data-section="archives"
+        >
+          <p v-if="archivesLoading" role="status" class="text-sm text-text-muted">불러오는 중…</p>
+          <div v-else-if="archivesError" class="flex flex-col items-start gap-2" role="alert">
+            <p class="text-sm text-danger">{{ archivesError }}</p>
+            <BaseButton
+              variant="secondary"
+              size="sm"
+              data-action="retry-archives"
+              @click="loadArchives"
+            >
+              다시 시도
+            </BaseButton>
+          </div>
+          <div v-else-if="archives" class="flex flex-col gap-6">
+            <section
+              v-for="set in archives"
+              :key="set.generation"
+              class="flex flex-col gap-3"
+              :data-archive="set.generation"
+            >
+              <h3 class="text-base">
+                {{ set.generation }}번째 묶음 · {{ archivedLabel(set.archivedAt) }} 보관
+              </h3>
+              <InterviewQuestionCard
+                v-for="q in set.questions"
+                :key="q.id"
+                :question="q"
+                :analysis-id="analysisId"
+                readonly
+              />
+            </section>
+          </div>
+        </BaseDisclosure>
       </template>
     </AsyncState>
   </div>

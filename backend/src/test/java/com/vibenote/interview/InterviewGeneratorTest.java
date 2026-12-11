@@ -47,13 +47,16 @@ class InterviewGeneratorTest extends InterviewTestSupport {
         return new LlmResponse(content, "fake", 10, 20);
     }
 
+    /** 꼭 있어야 하는 네 범주 (#460 I-3). 질문 i번은 CORE[(i-1) % 4]. */
+    private static final List<String> CORE = InterviewResponseParserTest.CORE;
+
     /** 근거가 파일 1의 L1-L2인 정상 질문 n개. */
     private String questions(int n) {
         List<Map<String, Object>> list = new ArrayList<>();
         for (int i = 1; i <= n; i++) {
             list.add(
                     Map.of(
-                            "category", "FLOW",
+                            "category", CORE.get((i - 1) % CORE.size()),
                             "question", "질문 " + i,
                             "keyPoints", List.of("포인트 " + i),
                             "evidence", List.of(Map.of("fileNo", 1, "lines", "L1-L2")),
@@ -252,7 +255,7 @@ class InterviewGeneratorTest extends InterviewTestSupport {
         for (int i = 1; i <= 5; i++) {
             list.add(
                     Map.of(
-                            "category", "FLOW",
+                            "category", CORE.get((i - 1) % CORE.size()),
                             "question", "질문 " + i,
                             "keyPoints", List.of("포인트"),
                             "evidence", List.of(Map.of("fileNo", 1, "lines", "L1-L2")),
@@ -375,7 +378,7 @@ class InterviewGeneratorTest extends InterviewTestSupport {
         for (int i = 1; i <= 5; i++) {
             list.add(
                     Map.of(
-                            "category", "FLOW",
+                            "category", CORE.get((i - 1) % CORE.size()),
                             "question", "질문 " + i,
                             "keyPoints", List.of("포인트"),
                             "evidence", List.of(Map.of("fileNo", 1, "lines", "L1-L2")),

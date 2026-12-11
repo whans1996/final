@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 216개 · 스키마 335개
+> WayCode API v1 · 엔드포인트 217개 · 스키마 336개
 
 ## 공통 규칙
 
@@ -110,6 +110,7 @@
 | `DELETE` | /api/analyses/{id}/flows/{flowId} | 실행 흐름 삭제 | 로그인 |
 | `GET` | /api/analyses/{id}/interview | 면접 예상 질문 조회 | 로그인 |
 | `POST` | /api/analyses/{id}/interview | 면접 예상 질문 요청 | 로그인 |
+| `GET` | /api/analyses/{id}/interview/archives | 지난 면접 질문 묶음 조회 | 로그인 |
 | `GET` | /api/analyses/{id}/job-focus | 분석의 직무별 강조 | 공개 |
 | `GET` | /api/analyses/{id}/levels | 분석의 수준별 설명 상태 | 공개 |
 | `POST` | /api/analyses/{id}/levels/{level} | 다른 수준 설명 요청 (수준 전환) | 로그인 |
@@ -1792,7 +1793,7 @@ DONE인 내 분석에서 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31).
 
 **면접 예상 질문 조회** · 권한: 로그인
 
-내 분석의 면접 질문. 요청한 적이 없으면 status NONE. DONE이 아니면 questions는 null. 관련 카드는 지금 숨김이 아닌 카드만 준다. 화면은 PENDING이면 3초마다 다시 부른다.
+내 분석의 면접 질문. 요청한 적이 없으면 status NONE. DONE이면 지금 묶음, PENDING·FAILED면 이전 묶음이 남아 있을 때만 그 질문·답을 주고 없으면 questions는 null (#460). 관련 카드는 지금 숨김이 아닌 카드만 준다. 화면은 PENDING이면 3초마다 다시 부른다.
 
 **파라미터**
 
@@ -1830,6 +1831,26 @@ DONE인 내 분석에서 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31).
 | 409 | 분석이 DONE이 아님, 이미 만드는 중(PENDING), 피드백을 만드는 중인 답이 있음(I-1b) (INTERVIEW_409) | [ErrorResponse](#errorresponse) |
 | 429 | DONE 다시 만들기 횟수를 모두 씀 (INTERVIEW_429), FAILED 다시 시도 3회를 모두 씀 (INTERVIEW_003, WP-2) | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·서비스 전체 하루 상한이라 FAILED 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/interview/archives
+
+**지난 면접 질문 묶음 조회** · 권한: 로그인
+
+다시 만들기로 보관한 지난 질문 묶음과 그때 쓴 답·피드백 (#460, 읽기 전용). 최근 묶음 먼저. 보관한 묶음이 없거나 면접을 요청한 적이 없으면 빈 배열.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [InterviewArchivedSet](#interviewarchivedset)[] |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/job-focus
 
@@ -6116,12 +6137,23 @@ API 하나 (개요 apis의 method·path 그대로)
 | `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `피드백 생성이 중단되었습니다. 다시 시도해 주세요.` |
 | `feedback` | (복합 스키마) | 선택 | AI 피드백. DONE이 아니면 null | - |
 | `feedbackAt` | string(date-time) · null 가능 | 선택 | 피드백이 만들어진 시각. DONE이 아니면 null | `2026-12-03T10:12:18+09:00` |
+| `followUpKeyPoints` | string[] · null 가능 | 선택 | 꼬리 답이면 채점한 꼬리 질문의 핵심 포인트 (#460, coveredPoints·missedPoints가 이 번호다). 비었으면 포인트 없이 등급만 매겼다. 원래 답과 #460 전에 만든 꼬리 답(원래 질문 포인트로 채점)은 null | `["체크 예외는 기본으로 롤백하지 않는다"]` |
 | `followUpOf` | integer(int64) · null 가능 | 선택 | 꼬리 질문 답이면 원래 답 ID | `900` |
 | `followUpQuestion` | string · null 가능 | 선택 | 꼬리 질문 답이면 그 꼬리 질문 글 | `중간에 실패하면 어떻게 되나요?` |
 | `id` | integer(int64) | 필수 | 답 ID | `901` |
 | `questionId` | integer(int64) | 필수 | 질문 ID | `301` |
 | `status` | string: PENDING · DONE · FAILED | 필수 | 피드백 생성 상태 | `DONE` |
 | `version` | integer(int32) | 필수 | 버전: 그 질문의 내 답 중 만든 순 번호(1부터). 꼬리 답은 같은 원래 답의 꼬리 답끼리 센다 | `2` |
+
+### InterviewArchivedSet
+
+보관한 지난 질문 묶음 (#460)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `archivedAt` | string(date-time) | 필수 | 보관한 시각 (다음 묶음이 만들어진 때) | `2026-12-11T15:20:00+09:00` |
+| `generation` | integer(int32) | 필수 | 묶음 번호 (면접마다 1부터, 클수록 최근) | `1` |
+| `questions` | [InterviewQuestion](#interviewquestion)[] | 필수 | 그 묶음의 질문과 내 답 (no 오름차순, 읽기 전용) | - |
 
 ### InterviewConceptError
 
@@ -6131,7 +6163,7 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `concept` | (복합 스키마) | 선택 | 관련 카드. 없거나 지금 숨김이면 null | - |
 | `correction` | string | 필수 | 바로잡기 (300자 이내) | `@Transactional은 기본으로 RuntimeException일 때만 되돌립니다.` |
-| `quote` | string | 필수 | 내 답에서 틀린 부분 (200자 이내) | `중간에 실패하면 둘 다 되돌아갑니다` |
+| `quote` | string · null 가능 | 선택 | 내 답에서 틀린 부분 (200자 이내). 답 원문에 그대로 있을 때만, 아니면 null (#460) | `중간에 실패하면 둘 다 되돌아갑니다` |
 
 ### InterviewConceptRef
 
@@ -6190,12 +6222,13 @@ API 하나 (개요 apis의 method·path 그대로)
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `41` |
-| `answeredQuestionCount` | integer(int32) | 필수 | 답이 1개 이상인 질문 수 (I-1b). DONE이 아니면 0 | `2` |
+| `answeredQuestionCount` | integer(int32) | 필수 | 답이 1개 이상인 질문 수 (I-1b). questions가 null이면 0 | `2` |
+| `archivedSetCount` | integer(int32) | 필수 | 보관한 지난 묶음 수 (#460). 다시 만들기가 성공하면 이전 묶음을 지우지 않고 보관한다. GET .../interview/archives로 본다 | `1` |
 | `errorCode` | string: ANALYSIS_500 · LLM_502 · LLM_503 · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null | `LLM_503` |
 | `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.` |
 | `generatedAt` | string(date-time) · null 가능 | 선택 | 마지막으로 DONE이 된 시각. DONE이 아니면 null | `2026-11-30T14:05:00+09:00` |
 | `ownedPaths` | string[] · null 가능 | 선택 | 이 질문을 만들 때 쓴 담당 폴더 (T-1b, 팀 프로젝트에서 고른 내 담당). 담당 없이 만들었거나 DONE이 아니면 null | `["frontend/src/views"]` |
-| `questions` | [InterviewQuestion](#interviewquestion)[] · null 가능 | 선택 | 질문 (no 오름차순, 5~12개). DONE이 아니면 null | - |
+| `questions` | [InterviewQuestion](#interviewquestion)[] · null 가능 | 선택 | 지금 묶음 질문 (no 오름차순, 5~12개). DONE이면 지금 묶음이고, PENDING(다시 만드는 중)·FAILED(다시 만들기 실패)여도 이전 묶음이 남아 있으면 그 질문·답을 준다 (#460). 묶음이 없으면 null. 답은 DONE일 때만 보낼 수 있다 | - |
 | `regenerationsLeft` | integer(int32) | 필수 | 남은 다시 만들기 횟수 (DONE 기준, 최소 0) | `1` |
 | `status` | string: NONE · PENDING · DONE · FAILED | 필수 | 생성 상태. NONE은 요청한 적 없음 | `DONE` |
 | `teamProject` | boolean | 필수 | 팀 프로젝트 분석인지 (WP-9 T4: 내가 멤버인 팀이 같은 저장소 주소를 팀 프로젝트로 등록함). false면 화면이 담당 폴더 안내를 보이지 않는다 | `true` |

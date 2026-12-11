@@ -11,6 +11,7 @@ import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -66,7 +67,7 @@ public class InterviewFeedbackGenerator {
             Optional<AnalysisInterview> interview =
                     question.flatMap(q -> mapper.findById(q.getInterviewId()));
             if (question.isEmpty() || interview.isEmpty()) {
-                // 다시 만들기·분석 삭제로 질문이 지워졌으면 답도 CASCADE로 지워졌다
+                // 분석 삭제로 질문이 지워졌으면 답도 CASCADE로 지워졌다 (다시 만들기는 #460부터 지우지 않고 보관한다)
                 return;
             }
             long analysisId = interview.get().getAnalysisId();
@@ -112,6 +113,9 @@ public class InterviewFeedbackGenerator {
                         conceptService.findForQuiz(analysisId),
                         answer.getAnswer(),
                         answer.getFollowUpQuestion(),
+                        answer.getFollowUpKeyPoints() == null
+                                ? null
+                                : List.of(answer.getFollowUpKeyPoints()),
                         properties);
         String prompt =
                 templates.render(

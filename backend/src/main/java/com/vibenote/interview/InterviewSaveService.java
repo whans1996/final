@@ -13,8 +13,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 면접 질문 생성 결과 기록 (I-1a AC1·AC4·AC6·AC10·AC11). LLM 호출과 분리한 짧은 트랜잭션으로, 상태가 PENDING일 때만 바꾼다. FAILED는
- * 질문 행이 없다.
+ * 면접 질문 생성 결과 기록 (I-1a AC1·AC4·AC6·AC10·AC11). LLM 호출과 분리한 짧은 트랜잭션으로, 상태가 PENDING일 때만 바꾼다. 처음 생성이
+ * 실패한 FAILED는 질문 행이 없고, 다시 만들기가 실패한 FAILED는 이전 묶음이 그대로 남는다 (#460).
  */
 @Service
 public class InterviewSaveService {
@@ -34,7 +34,8 @@ public class InterviewSaveService {
     }
 
     /**
-     * 이전 질문을 새 질문으로 바꾸고 DONE으로 (AC6). 그 사이 복구 등으로 이미 끝났으면 아무것도 바꾸지 않는다.
+     * 이전 질문을 보관하고 새 묶음을 지금 묶음으로, DONE으로 (AC6, #460: 이전 묶음·답은 지우지 않는다). 그 사이 복구 등으로 이미 끝났으면 아무것도 바꾸지
+     * 않는다.
      *
      * @param ownedPaths 만들 때 쓴 담당 폴더 (T-1b AC5). 비었으면 {@code owned_paths}를 NULL로
      */
@@ -44,19 +45,20 @@ public class InterviewSaveService {
         if (mapper.complete(interviewId, now(), ownedPaths.isEmpty() ? null : ownedPaths) != 1) {
             return false;
         }
-        mapper.deleteQuestions(interviewId);
+        mapper.archiveQuestions(interviewId, now());
         if (!questions.isEmpty()) {
-            mapper.insertQuestions(interviewId, questions);
+            mapper.insertQuestions(interviewId, mapper.nextGeneration(interviewId), questions);
         }
         return true;
     }
 
-    /** PENDING을 FAILED로 바꾸고 이전 질문을 지운다. 커밋 이후 콜백(AFTER_COMMIT)에서도 불리므로 새 트랜잭션으로 쓴다. */
+    /**
+     * PENDING을 FAILED로. 이전 묶음(다시 만들기 전 질문·답)은 그대로 둔다 (#460 I-4). 커밋 이후 콜백(AFTER_COMMIT)에서도 불리므로 새
+     * 트랜잭션으로 쓴다.
+     */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(long interviewId, ErrorCode code) {
-        if (mapper.markFailed(interviewId, code.name(), now()) == 1) {
-            mapper.deleteQuestions(interviewId);
-        }
+        mapper.markFailed(interviewId, code.name(), now());
     }
 
     /** PENDING을 모두 FAILED·ANALYSIS_500으로 (서버 재시작, AC10). 바꾼 수를 돌려준다. */
@@ -68,7 +70,7 @@ public class InterviewSaveService {
     /** 그 시각보다 오래 멈춘 것만 FAILED·ANALYSIS_500으로 (WP-2 AC25 감시). {@code null}이면 모두. */
     @Transactional
     public int failInterrupted(LocalDateTime before) {
-        mapper.deleteQuestionsOfPending(before);
+        // #460: 다시 만들기 중이던 면접의 이전 묶음은 지우지 않는다
         return mapper.failAllPending(ErrorCode.ANALYSIS_500.name(), now(), before);
     }
 

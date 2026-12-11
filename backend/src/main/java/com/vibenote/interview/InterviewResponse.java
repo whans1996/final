@@ -5,7 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/** 분석 하나의 면접 예상 질문 (I-1a 3절). DONE이 아니면 questions·generatedAt이 null. */
+/** 분석 하나의 면접 예상 질문 (I-1a 3절). DONE이 아니면 generatedAt이 null, questions는 이전 묶음이 남아 있을 때만 있다 (#460). */
 @Schema(description = "면접 예상 질문")
 public record InterviewResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "분석 ID", example = "41")
@@ -52,11 +52,42 @@ public record InterviewResponse(
                 boolean teamProject,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "답이 1개 이상인 질문 수 (I-1b). DONE이 아니면 0",
+                        description = "답이 1개 이상인 질문 수 (I-1b). questions가 null이면 0",
                         example = "2")
                 int answeredQuestionCount,
-        @Schema(description = "질문 (no 오름차순, 5~12개). DONE이 아니면 null", nullable = true)
-                List<Question> questions) {
+        @Schema(
+                        description =
+                                "지금 묶음 질문 (no 오름차순, 5~12개). DONE이면 지금 묶음이고, PENDING(다시 만드는"
+                                    + " 중)·FAILED(다시 만들기 실패)여도 이전 묶음이 남아 있으면 그 질문·답을 준다 (#460). 묶음이"
+                                    + " 없으면 null. 답은 DONE일 때만 보낼 수 있다",
+                        nullable = true)
+                List<Question> questions,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "보관한 지난 묶음 수 (#460). 다시 만들기가 성공하면 이전 묶음을 지우지 않고 보관한다."
+                                        + " GET .../interview/archives로 본다",
+                        example = "1")
+                int archivedSetCount) {
+
+    @Schema(name = "InterviewArchivedSet", description = "보관한 지난 질문 묶음 (#460)")
+    public record ArchivedSet(
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "묶음 번호 (면접마다 1부터, 클수록 최근)",
+                            example = "1")
+                    int generation,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "보관한 시각 (다음 묶음이 만들어진 때)",
+                            example = "2026-12-11T15:20:00+09:00")
+                    OffsetDateTime archivedAt,
+            @ArraySchema(
+                            arraySchema =
+                                    @Schema(
+                                            requiredMode = Schema.RequiredMode.REQUIRED,
+                                            description = "그 묶음의 질문과 내 답 (no 오름차순, 읽기 전용)"))
+                    List<Question> questions) {}
 
     @Schema(name = "InterviewQuestion", description = "면접 질문 하나")
     public record Question(

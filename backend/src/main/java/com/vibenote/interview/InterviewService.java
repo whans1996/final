@@ -148,15 +148,19 @@ public class InterviewService {
                     null,
                     ownershipReader.isTeamProject(analysisId),
                     0,
-                    null);
+                    null,
+                    0);
         }
         AnalysisInterview interview = found.get();
         boolean done = interview.getStatus() == InterviewStatus.DONE;
         boolean failed = interview.getStatus() == InterviewStatus.FAILED;
         String errorCode = failed ? interview.getErrorCode() : null;
-        Map<Long, String> visible = done ? visibleConcepts(interview.getAnalysisId()) : Map.of();
+        // #460 I-4: 다시 만들기 중(PENDING)·실패(FAILED)여도 이전 묶음이 남아 있으면 그 질문·답을 그대로 보인다
+        List<InterviewQuestionRow> current = mapper.findQuestions(interview.getId());
+        boolean shown = done || !current.isEmpty();
+        Map<Long, String> visible = shown ? visibleConcepts(interview.getAnalysisId()) : Map.of();
         Map<Long, List<InterviewAnswerResponse>> answers =
-                done ? answerService.answersByQuestion(interview.getId(), visible) : Map.of();
+                shown ? answerService.answersByQuestion(interview.getId(), visible) : Map.of();
         return new InterviewResponse(
                 analysisId,
                 interview.getStatus(),
@@ -171,7 +175,41 @@ public class InterviewService {
                         : null,
                 ownershipReader.isTeamProject(analysisId),
                 answers.size(),
-                done ? questions(interview, visible, answers) : null);
+                shown ? questions(current, visible, answers) : null,
+                mapper.countArchivedSets(interview.getId()));
+    }
+
+    /** 보관한 질문 묶음 (#460 I-4, D20). 최근 묶음 먼저. 내 미삭제 분석만. */
+    @Transactional(readOnly = true)
+    public List<InterviewResponse.ArchivedSet> archives(long userId, long analysisId) {
+        analysisService.checkOwned(userId, analysisId);
+        Optional<AnalysisInterview> found = mapper.findByAnalysis(analysisId);
+        if (found.isEmpty()) {
+            return List.of();
+        }
+        long interviewId = found.get().getId();
+        Map<Long, String> visible = visibleConcepts(analysisId);
+        Map<Long, List<InterviewAnswerResponse>> answers =
+                answerService.answersByQuestion(interviewId, visible, true);
+        Map<Integer, List<InterviewQuestionRow>> byGeneration =
+                mapper.findArchivedQuestions(interviewId).stream()
+                        .collect(
+                                Collectors.groupingBy(
+                                        InterviewQuestionRow::getGeneration,
+                                        java.util.LinkedHashMap::new,
+                                        Collectors.toList()));
+        return byGeneration.entrySet().stream()
+                .map(
+                        e ->
+                                new InterviewResponse.ArchivedSet(
+                                        e.getKey(),
+                                        e.getValue()
+                                                .getFirst()
+                                                .getArchivedAt()
+                                                .atZone(ClockConfig.ZONE)
+                                                .toOffsetDateTime(),
+                                        questions(e.getValue(), visible, answers)))
+                .toList();
     }
 
     /** 분석에 연결된 카드 중 지금 숨김이 아닌 것 (id → 이름). 질문의 관련 카드와 답 피드백의 카드 이름이 함께 쓴다. */
@@ -182,11 +220,11 @@ public class InterviewService {
                                 LinkedConcept::conceptId, LinkedConcept::name, (a, b) -> a));
     }
 
-    private List<InterviewResponse.Question> questions(
-            AnalysisInterview interview,
+    private static List<InterviewResponse.Question> questions(
+            List<InterviewQuestionRow> rows,
             Map<Long, String> visible,
             Map<Long, List<InterviewAnswerResponse>> answers) {
-        return mapper.findQuestions(interview.getId()).stream()
+        return rows.stream()
                 .map(
                         q ->
                                 new InterviewResponse.Question(

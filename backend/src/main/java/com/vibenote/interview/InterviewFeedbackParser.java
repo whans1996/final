@@ -21,6 +21,8 @@ public final class InterviewFeedbackParser {
     static final int MAX_ADVICE = 600;
     static final int MAX_HINT = 150;
     static final int MAX_FOLLOW_UP = 200;
+    static final int MAX_FOLLOW_UP_KEY_POINTS = 3;
+    static final int MAX_FOLLOW_UP_KEY_POINT_CHARS = 200;
 
     private InterviewFeedbackParser() {}
 
@@ -33,7 +35,29 @@ public final class InterviewFeedbackParser {
             String advice,
             FeedbackGrade grade,
             String hint,
-            String followUp) {
+            String followUp,
+            List<String> followUpKeyPoints) {
+
+        public Parsed(
+                List<Integer> coveredPoints,
+                List<Integer> missedPoints,
+                List<StoredFeedback.ConceptError> conceptErrors,
+                List<Long> missedConceptIds,
+                String advice,
+                FeedbackGrade grade,
+                String hint,
+                String followUp) {
+            this(
+                    coveredPoints,
+                    missedPoints,
+                    conceptErrors,
+                    missedConceptIds,
+                    advice,
+                    grade,
+                    hint,
+                    followUp,
+                    List.of());
+        }
 
         /** 복습에 넣을 개념: 빠진 개념 ∪ 개념 오류의 카드 (id 오름차순). */
         public Set<Long> reviewConceptIds() {
@@ -70,6 +94,7 @@ public final class InterviewFeedbackParser {
         }
 
         List<StoredFeedback.ConceptError> errors = new ArrayList<>();
+        String answer = normalize(input.answerText());
         for (JsonNode n : array(root, "conceptErrors")) {
             if (errors.size() >= MAX_CONCEPT_ERRORS) {
                 break;
@@ -86,9 +111,13 @@ public final class InterviewFeedbackParser {
                     id != null && id.isIntegralNumber() && input.conceptIds().contains(id.asLong())
                             ? id.asLong()
                             : null;
+            // #460 I-2: 답에 없는 인용은 사용자 말처럼 보이지 않게 버리고 바로잡기만 남긴다
+            String quote = string(n, "quote");
+            String normalized = normalize(quote);
+            boolean inAnswer = !normalized.isEmpty() && answer.contains(normalized);
             errors.add(
                     new StoredFeedback.ConceptError(
-                            LlmJsonCall.cut(string(n, "quote"), MAX_QUOTE),
+                            inAnswer ? LlmJsonCall.cut(quote, MAX_QUOTE) : null,
                             LlmJsonCall.cut(correction, MAX_CORRECTION),
                             conceptId));
         }
@@ -100,6 +129,7 @@ public final class InterviewFeedbackParser {
             }
         }
 
+        String followUp = optional(root, "followUp", MAX_FOLLOW_UP);
         return new Parsed(
                 List.copyOf(covered),
                 List.copyOf(missed),
@@ -108,7 +138,29 @@ public final class InterviewFeedbackParser {
                 LlmJsonCall.cut(advice, MAX_ADVICE),
                 grade(covered.size(), points, errors.size()),
                 optional(root, "hint", MAX_HINT),
-                optional(root, "followUp", MAX_FOLLOW_UP));
+                followUp,
+                followUp == null ? List.of() : followUpKeyPoints(root));
+    }
+
+    /**
+     * 꼬리 질문의 핵심 포인트 (#460 I-1). 문자열만 {@value #MAX_FOLLOW_UP_KEY_POINTS}개까지, 길면 자른다. 없어도 형식 오류가 아니다.
+     */
+    private static List<String> followUpKeyPoints(JsonNode root) {
+        List<String> points = new ArrayList<>();
+        for (JsonNode n : array(root, "followUpKeyPoints")) {
+            if (points.size() >= MAX_FOLLOW_UP_KEY_POINTS) {
+                break;
+            }
+            if (n.isString() && !n.asString().isBlank()) {
+                points.add(LlmJsonCall.cut(n.asString().strip(), MAX_FOLLOW_UP_KEY_POINT_CHARS));
+            }
+        }
+        return List.copyOf(points);
+    }
+
+    /** 공백(줄바꿈 포함)을 한 칸으로 줄이고 앞뒤를 뗀다. 인용 비교용. */
+    static String normalize(String text) {
+        return text == null ? "" : text.replaceAll("\\s+", " ").strip();
     }
 
     /**
@@ -123,10 +175,16 @@ public final class InterviewFeedbackParser {
         return value;
     }
 
-    /** 모든 포인트를 짚고 개념 오류가 없으면 GOOD, 짚은 포인트가 있으면 PARTIAL, 없으면 WEAK (AC3). */
+    /**
+     * 모든 포인트를 짚고 개념 오류가 없으면 GOOD, 짚은 포인트가 있으면 PARTIAL, 없으면 WEAK (AC3). 포인트가 없는 꼬리 답(#460 이전에 만든 꼬리
+     * 질문)은 개념 오류가 없으면 GOOD, 있으면 PARTIAL이다.
+     */
     static FeedbackGrade grade(int covered, int points, int errors) {
         if (covered == points && errors == 0) {
             return FeedbackGrade.GOOD;
+        }
+        if (points == 0) {
+            return FeedbackGrade.PARTIAL;
         }
         return covered > 0 ? FeedbackGrade.PARTIAL : FeedbackGrade.WEAK;
     }

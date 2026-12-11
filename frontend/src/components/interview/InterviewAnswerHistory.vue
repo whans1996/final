@@ -167,7 +167,11 @@ function statusLabel(answer) {
           <InterviewFeedback
             v-if="answer.status === 'DONE' && answer.feedback"
             :feedback="answer.feedback"
-            :key-points="keyPoints"
+            :key-points="
+              answer.followUpOf != null && answer.followUpKeyPoints
+                ? answer.followUpKeyPoints
+                : keyPoints
+            "
           />
           <p v-else-if="answer.status === 'FAILED'" class="text-sm text-danger">
             {{ answer.errorMessage }}
