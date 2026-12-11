@@ -697,10 +697,118 @@ class SecretRedactorTest {
                 .isEqualTo(properties);
     }
 
-    @Test
-    void AC6_설정_파일이_아니면_키_이름_규칙은_적용하지_않는다() {
-        String code = "String password = \"hunter2\";";
+    // ---- #456 설정 파일 밖 대입·URL 계정 정보·추가 키 형식 ----
 
-        assertThat(SecretRedactor.redact("src/A.java", code)).isEqualTo(code);
+    @Test
+    void 이슈456_AC1_코드_파일에서_비밀_키워드_식별자에_대입한_문자열을_가린다() {
+        String java =
+                "String password = \"hunter2\";\n"
+                        + "private static final String API_KEY = \"abc123XYZ\";";
+        String js =
+                "const apiKey = 'k-12345678';\n"
+                        + "export default { clientSecret: \"s3cr3t!\", token: `t0k3n` }";
+        String vue = "<script>\nconst DB_PASSWORD = \"pa55\"\n</script>";
+        String xml =
+                "<property name=\"password\" value=\"dbpass\"/>\n"
+                        + "<property name=\"url\" value=\"jdbc:h2:mem\"/>\n"
+                        + "<secretKey>xyz987</secretKey>";
+
+        assertThat(SecretRedactor.redact("src/A.java", java))
+                .isEqualTo(
+                        "String password = \"[REDACTED]\";\n"
+                                + "private static final String API_KEY = \"[REDACTED]\";");
+        assertThat(SecretRedactor.redact("src/a.js", js))
+                .doesNotContain("k-12345678", "s3cr3t!", "t0k3n")
+                .contains("const apiKey = '[REDACTED]'", "clientSecret: \"[REDACTED]\"");
+        assertThat(SecretRedactor.redact("src/A.vue", vue))
+                .isEqualTo("<script>\nconst DB_PASSWORD = \"[REDACTED]\"\n</script>");
+        assertThat(SecretRedactor.redact("config/beans.xml", xml))
+                .isEqualTo(
+                        "<property name=\"password\" value=\"[REDACTED]\"/>\n"
+                                + "<property name=\"url\" value=\"jdbc:h2:mem\"/>\n"
+                                + "<secretKey>[REDACTED]</secretKey>");
+    }
+
+    @Test
+    void 이슈456_AC2_URL_계정_정보와_password_쿼리_값을_가린다() {
+        String text =
+                "url = \"jdbc:mysql://localhost:3306/db?user=root&password=rootpw&useSSL=false\"\n"
+                        + "REDIS=redis://admin:redispw@cache:6379/0\n"
+                        + "see https://example.com/docs?page=2";
+
+        assertThat(SecretRedactor.redact("src/Db.java", text))
+                .isEqualTo(
+                        "url ="
+                            + " \"jdbc:mysql://localhost:3306/db?user=root&password=[REDACTED]&useSSL=false\"\n"
+                            + "REDIS=redis://admin:[REDACTED]@cache:6379/0\n"
+                            + "see https://example.com/docs?page=2");
+        String yml = "spring:\n  datasource:\n    url: mongodb://u:mongopw@db/x\n";
+        assertThat(SecretRedactor.redact("application.yml", yml))
+                .isEqualTo("spring:\n  datasource:\n    url: mongodb://u:[REDACTED]@db/x\n");
+    }
+
+    @Test
+    void 이슈456_AC3_추가_키_형식_8종을_가린다() {
+        String stripe = "sk_" + "live_" + "a".repeat(24);
+        String restricted = "rk_" + "test_" + "b".repeat(24);
+        String slack = "xox" + "b-" + "1234567890-abcdefABCDEF";
+        String jwt =
+                "eyJ" + "hbGciOiJIUzI1NiJ9" + ".eyJ" + "zdWIiOiIxMjM0In0" + "." + "c".repeat(20);
+        String awsTemp = "ASIA" + "F".repeat(16);
+        String googleOauth = "GOCSPX-" + "d".repeat(28);
+        String gitlab = "glpat-" + "e".repeat(20);
+        String npm = "npm_" + "f".repeat(36);
+        String sendgrid = "SG." + "g".repeat(22) + "." + "h".repeat(43);
+        String code =
+                String.join(
+                        "\n",
+                        "a(" + stripe + ")",
+                        "b(" + restricted + ")",
+                        "c(" + slack + ")",
+                        "d(" + jwt + ")",
+                        "e(" + awsTemp + ")",
+                        "f(" + googleOauth + ")",
+                        "g(" + gitlab + ")",
+                        "h(" + npm + ")",
+                        "i(" + sendgrid + ")");
+
+        assertThat(SecretRedactor.redact("src/keys.ts", code))
+                .isEqualTo(
+                        String.join(
+                                "\n",
+                                "a([REDACTED])",
+                                "b([REDACTED])",
+                                "c([REDACTED])",
+                                "d([REDACTED])",
+                                "e([REDACTED])",
+                                "f([REDACTED])",
+                                "g([REDACTED])",
+                                "h([REDACTED])",
+                                "i([REDACTED])"));
+    }
+
+    @Test
+    void 이슈456_AC4_키가_아닌_문자열과_문구는_그대로_둔다() {
+        String code =
+                String.join(
+                        "\n",
+                        "const id = 'task-list-" + "x".repeat(24) + "';",
+                        "const tokenType = 'Bearer';",
+                        "label: { password: '비밀번호', token: 'Enter your token' }",
+                        "String passwordHint = \"\";",
+                        "if (password == \"\") return;",
+                        "const secretPath = process.env.SECRET_PATH;",
+                        "<input name=\"password\" type=\"password\">",
+                        "see http://example.com/a?b=c");
+
+        assertThat(SecretRedactor.redact("src/a.vue", code)).isEqualTo(code);
+    }
+
+    @Test
+    void 이슈456_대입_규칙은_긴_줄에서도_선형_시간에_끝난다() {
+        String longLine = "password = \"" + "a".repeat(200_000) + "\n" + "token=".repeat(50_000);
+
+        assertTimeoutPreemptively(
+                LINEAR_LIMIT, () -> SecretRedactor.redact("src/A.java", longLine));
     }
 }
