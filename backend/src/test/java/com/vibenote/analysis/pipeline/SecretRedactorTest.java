@@ -1021,4 +1021,70 @@ class SecretRedactorTest {
         assertThat(SecretRedactor.redact("README.md", "Bearer authentication uses tokens."))
                 .isEqualTo("Bearer authentication uses tokens.");
     }
+
+    @Test
+    void 이슈456_SQL_이스케이프_따옴표와_빈_문자열이_낀_연결식도_끝까지_가린다() {
+        // PR #469 Codex 4차 P1
+        assertThat(
+                        SecretRedactor.redact(
+                                "db/init.sql",
+                                "CREATE USER 'app'@'%' IDENTIFIED BY 'abc''def123';"))
+                .isEqualTo("CREATE USER 'app'@'%' IDENTIFIED BY '[REDACTED]';");
+        assertThat(SecretRedactor.redact("db/init.sql", "ALTER ROLE web PASSWORD 'a\\'b123';"))
+                .isEqualTo("ALTER ROLE web PASSWORD '[REDACTED]';");
+        assertThat(
+                        SecretRedactor.redact(
+                                "src/a.js", "const password = \"\" + \"realSecret123456\";"))
+                .isEqualTo("const password = \"\" + \"[REDACTED]\";");
+        assertThat(SecretRedactor.redact("src/a.js", "const password = 'abc' + '' + 'def123';"))
+                .isEqualTo("const password = '[REDACTED]' + '' + '[REDACTED]';");
+        // 빈 값만이면 그대로
+        assertThat(SecretRedactor.redact("src/a.js", "let password = '';"))
+                .isEqualTo("let password = '';");
+    }
+
+    @Test
+    void 이슈456_XML_요소_속성_줄바꿈_CDATA_key_속성과_Gradle_괄호_없는_호출_Basic_토큰도_가린다() {
+        // Codex 4차 뒤 자체 점검: 남은 재리뷰가 한 번이라 같은 종류를 한꺼번에 막는다
+        String xml =
+                "<password>\n  s3cretValue\n</password>\n"
+                        + "<secretKey type=\"text\">abc123xyz</secretKey>\n"
+                        + "<password><![CDATA[s3cret]]></password>\n"
+                        + "<entry key=\"password\">pa55word</entry>\n"
+                        + "<property name=\"password\" value=\"a>b123\"/>\n"
+                        + "<entry key=\"theme\">dark</entry>";
+        assertThat(SecretRedactor.redact("config/app.xml", xml))
+                .isEqualTo(
+                        "<password>\n  [REDACTED]\n</password>\n"
+                                + "<secretKey type=\"text\">[REDACTED]</secretKey>\n"
+                                + "<password><![CDATA[[REDACTED]]]></password>\n"
+                                + "<entry key=\"password\">[REDACTED]</entry>\n"
+                                + "<property name=\"password\" value=\"[REDACTED]\"/>\n"
+                                + "<entry key=\"theme\">dark</entry>");
+        assertThat(
+                        SecretRedactor.redact(
+                                "build.gradle",
+                                "credentials {\n"
+                                        + "    username 'deploy'\n"
+                                        + "    password 'realSecret123'\n"
+                                        + "}"))
+                .isEqualTo("credentials {\n    username 'deploy'\n    password '[REDACTED]'\n}");
+        assertThat(
+                        SecretRedactor.redact(
+                                "src/a.js", "headers.Authorization = 'Basic dXNlcjpwYXNz'"))
+                .isEqualTo("headers.Authorization = 'Basic [REDACTED]'");
+        assertThat(SecretRedactor.redact("README.md", "Basic Authentication and Basic auth"))
+                .isEqualTo("Basic Authentication and Basic auth");
+    }
+
+    @Test
+    void 이슈456_XML_요소_규칙도_긴_입력에서_선형_시간에_끝난다() {
+        String many = "<a x='" + "<".repeat(30_000);
+        String deep = "<password " + "a=\"b\" ".repeat(10_000);
+        long started = System.nanoTime();
+        SecretRedactor.redact("config/a.xml", many);
+        SecretRedactor.redact("config/b.xml", deep);
+        assertThat(java.time.Duration.ofNanos(System.nanoTime() - started))
+                .isLessThan(java.time.Duration.ofSeconds(2));
+    }
 }
