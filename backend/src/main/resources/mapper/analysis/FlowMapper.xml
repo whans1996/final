@@ -59,6 +59,23 @@
         VALUES (#{analysisId}, #{endpoint}, #{scenario}, #{status}, #{createdAt}, #{updatedAt})
     </insert>
 
+    <!-- #458 접수 기록. 같은 흐름의 기록이 이미 있으면(다시 시도) 더하지 않는다 -->
+    <insert id="recordRequest">
+        INSERT INTO flow_requests (user_id, analysis_id, flow_id, created_at)
+        SELECT #{userId}, #{analysisId}, #{flowId}, #{now}
+        FROM DUAL
+        WHERE NOT EXISTS (SELECT 1 FROM flow_requests WHERE flow_id = #{flowId})
+    </insert>
+
+    <!-- #458 하루 사용량. 흐름이 지금 FAILED면 빼고, 지운 흐름(행 없음)은 센다 -->
+    <select id="countRequestsSince" resultType="long">
+        SELECT COUNT(*)
+        FROM flow_requests r
+        LEFT JOIN analysis_flows f ON f.id = r.flow_id
+        WHERE r.user_id = #{userId} AND r.created_at &gt;= #{since}
+          AND (f.id IS NULL OR f.status &lt;&gt; 'FAILED')
+    </select>
+
     <!-- WP-5 AC27: 흐름 삭제. 그 흐름의 다른 수준 설명(WP-6)도 지운다. PENDING은 지우지 않는다 (0행이면 그 사이 다시 시도된 것) -->
     <delete id="deleteLevelExplanations">
         DELETE FROM analysis_level_explanations
