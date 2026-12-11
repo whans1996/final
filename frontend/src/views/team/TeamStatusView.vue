@@ -206,7 +206,12 @@ function onProjectChange(event) {
           </div>
         </template>
         <template #questions>
-          <PeerQuestionPanel :team-id="teamId" :members="others" :draft="questionDraft" />
+          <PeerQuestionPanel
+            :team-id="teamId"
+            :members="others"
+            :draft="questionDraft"
+            :initial-box="route.query.box === 'sent' ? 'sent' : 'received'"
+          />
         </template>
       </BaseTabs>
     </AsyncState>

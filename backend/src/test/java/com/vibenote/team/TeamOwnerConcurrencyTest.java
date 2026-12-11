@@ -3,6 +3,7 @@ package com.vibenote.team;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -217,6 +218,38 @@ class TeamOwnerConcurrencyTest extends TeamTestSupport {
     }
 
     /** T1이 body를 실행하고 잠금을 쥔 채, T2(action)가 시작해 잠금을 기다릴 때까지 커밋을 미룬다. */
+    @Test
+    void 이슈422_받는_사람이_떠나는_중에_질문을_보내도_교착_없이_TEAM_005다() throws Exception {
+        long u = insertUser("wp3cqu");
+        long v = insertUser("wp3cqv");
+        long team = insertTeam(u, "wp3c-질문", "WP3C0Q01", BASE);
+        addMember(team, v, BASE.plusMinutes(1));
+
+        // T1: V의 떠나기처럼 V 회원 행 → (U의 요청이 기다리기 시작한 뒤) 팀 행을 잠그고 V를 지운다.
+        // 옛 순서(보낸 사람 → 팀 → INSERT가 받는 사람 행 공유 락)면 서로 기다려 한쪽이 교착으로 롤백된다
+        runWhileWaitingThen(
+                s -> jdbc.queryForList("SELECT id FROM users WHERE id = ? FOR UPDATE", v),
+                s -> {
+                    jdbc.queryForList("SELECT id FROM teams WHERE id = ? FOR UPDATE", team);
+                    jdbc.update(
+                            "DELETE FROM team_members WHERE team_id = ? AND user_id = ?", team, v);
+                },
+                () ->
+                        perform(
+                                        post("/api/teams/{id}/peer-questions", team),
+                                        u,
+                                        "{\"toUserId\":" + v + ",\"question\":\"떠나는 중?\"}")
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.code").value("TEAM_005")));
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM team_peer_questions WHERE team_id = ?",
+                                Long.class,
+                                team))
+                .isZero();
+    }
+
     private void runWhileWaiting(TxBody body, Action action) throws Exception {
         runWhileWaitingThen(body, s -> {}, action);
     }

@@ -101,6 +101,43 @@ describe('PeerQuestionPanel 피어 질문 (WP-10 AC26)', () => {
     expect(wrapper.find('[data-question="1"] textarea').exists()).toBe(false)
   })
 
+  it('이슈422 initialBox가 sent면 보낸 함으로 열고, 나중에 sent로 바뀌어도 보낸 함으로 옮긴다', async () => {
+    teamsApi.fetchPeerQuestions.mockResolvedValue([])
+    const wrapper = mountPanel({ initialBox: 'sent' })
+    await flushPromises()
+    expect(teamsApi.fetchPeerQuestions).toHaveBeenCalledWith(12, 'sent', expect.anything())
+    expect(wrapper.find('[data-box="sent"]').attributes('aria-pressed')).toBe('true')
+
+    const other = mountPanel()
+    await flushPromises()
+    await other.setProps({ initialBox: 'sent' })
+    await flushPromises()
+    expect(teamsApi.fetchPeerQuestions).toHaveBeenLastCalledWith(12, 'sent', expect.anything())
+    expect(other.find('[data-box="sent"]').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('이슈422 답을 저장하는 사이 다른 질문의 답을 쓰기 시작했으면 그 초안을 지우지 않는다', async () => {
+    teamsApi.fetchPeerQuestions.mockResolvedValue([question(1), question(2)])
+    let resolveSave
+    teamsApi.answerPeerQuestion.mockReturnValue(new Promise((r) => (resolveSave = r)))
+    const wrapper = mountPanel()
+    await flushPromises()
+
+    await wrapper.find('[data-question="1"] [data-action="write-answer"]').trigger('click')
+    await wrapper.find('[data-question="1"] textarea[name="answer"]').setValue('첫 답')
+    await wrapper.find('[data-question="1"] [data-action="save-answer"]').trigger('click')
+    await wrapper.find('[data-question="2"] [data-action="write-answer"]').trigger('click')
+    await wrapper.find('[data-question="2"] textarea[name="answer"]').setValue('쓰는 중')
+
+    resolveSave(question(1, { answer: '첫 답', answeredAt: '2026-12-07T11:00:00+09:00' }))
+    await flushPromises()
+
+    expect(wrapper.find('[data-question="1"] [data-role="answer"]').text()).toBe('첫 답')
+    expect(wrapper.find('[data-question="2"] textarea[name="answer"]').element.value).toBe(
+      '쓰는 중',
+    )
+  })
+
   it('AC26 답 저장에 실패하면 서버 메시지를 보이고 쓴 글은 그대로다', async () => {
     teamsApi.fetchPeerQuestions.mockResolvedValue([question(1)])
     teamsApi.answerPeerQuestion.mockRejectedValue(

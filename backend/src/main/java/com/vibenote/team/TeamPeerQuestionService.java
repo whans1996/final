@@ -11,6 +11,7 @@ import com.vibenote.team.dto.AnswerPeerQuestionRequest;
 import com.vibenote.team.dto.CreatePeerQuestionRequest;
 import com.vibenote.team.dto.PeerQuestionCreatedResponse;
 import com.vibenote.team.dto.PeerQuestionResponse;
+import com.vibenote.user.UserMapper;
 import com.vibenote.user.UserService;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -42,6 +43,7 @@ public class TeamPeerQuestionService {
     private final TeamProjectMapper teamProjectMapper;
     private final TeamPeerQuestionMapper questionMapper;
     private final UserService userService;
+    private final UserMapper userMapper;
     private final NotificationService notificationService;
     private final Validator validator;
     private final Clock clock;
@@ -51,6 +53,7 @@ public class TeamPeerQuestionService {
             TeamProjectMapper teamProjectMapper,
             TeamPeerQuestionMapper questionMapper,
             UserService userService,
+            UserMapper userMapper,
             NotificationService notificationService,
             Validator validator,
             Clock clock) {
@@ -58,6 +61,7 @@ public class TeamPeerQuestionService {
         this.teamProjectMapper = teamProjectMapper;
         this.questionMapper = questionMapper;
         this.userService = userService;
+        this.userMapper = userMapper;
         this.notificationService = notificationService;
         this.validator = validator;
         this.clock = clock;
@@ -66,16 +70,16 @@ public class TeamPeerQuestionService {
     /**
      * 질문을 보낸다 (AC21·AC22). 보낸 사람 행을 잠가 같은 사람의 동시 요청이 상한(답을 기다리는 질문 10개)을 함께 넘지 못하게 한다. 받은 사람에게
      * PEER_QUESTION 알림.
+     *
+     * <p>잠금 순서 (#422): 잠그지 않고 검증(TEAM_404 → 400 → TEAM_005 → TEAM_016)한 뒤 보낸 사람·받는 사람 회원 행을 id 순으로
+     * 잠그고 팀 행을 잠근 다음, 두 사람이 아직 멤버인지 다시 본다. INSERT가 받는 사람 행에 FK 공유 락을 잡으므로, 받는 사람의 떠나기(자기 회원 행 → 팀
+     * 행)와 순서가 엇갈리면 교착이 난다.
      */
     @Transactional
     public PeerQuestionCreatedResponse create(
             long teamId, long userId, CreatePeerQuestionRequest request) {
-        userService.lockActiveMember(userId);
-        // 팀 행을 잠가 받는 사람의 떠나기·내보내기(팀 행 잠금 후 질문 정리)와 줄 세운다. 순서는 leave와 같이 회원 → 팀
-        if (teamMapper.findByIdForUpdate(teamId) == null
-                || teamMapper.findRole(teamId, userId) == null) {
-            throw new BusinessException(ErrorCode.TEAM_404);
-        }
+        userService.getActiveMember(userId);
+        requireMember(teamId, userId);
         validate(request);
         long toUserId = request.toUserId();
         if (toUserId == userId) {
@@ -87,6 +91,21 @@ public class TeamPeerQuestionService {
         Long projectId = request.projectId();
         if (projectId != null && teamProjectMapper.findInTeam(teamId, projectId) == null) {
             throw new BusinessException(ErrorCode.TEAM_016);
+        }
+        // 회원 행(작은 id → 큰 id) → 팀 행. 잠근 뒤의 조회는 잠금 읽기라 기다린 사이 떠난 것을 본다
+        if (userId < toUserId) {
+            userService.lockActiveMember(userId);
+            userMapper.findByIdForUpdate(toUserId);
+        } else {
+            userMapper.findByIdForUpdate(toUserId);
+            userService.lockActiveMember(userId);
+        }
+        if (teamMapper.findByIdForUpdate(teamId) == null
+                || teamMapper.lockRole(teamId, userId) == null) {
+            throw new BusinessException(ErrorCode.TEAM_404);
+        }
+        if (teamMapper.lockRole(teamId, toUserId) == null) {
+            throw new BusinessException(ErrorCode.TEAM_005);
         }
         if (questionMapper.countPending(teamId, userId) >= MAX_PENDING) {
             throw new BusinessException(ErrorCode.TEAM_019);
@@ -142,7 +161,7 @@ public class TeamPeerQuestionService {
                     NotificationType.PEER_ANSWER,
                     userId,
                     QUESTION_ANSWERED,
-                    link(teamId));
+                    link(teamId) + "&box=sent");
         }
         return PeerQuestionResponse.of(requireQuestion(teamId, questionId));
     }
@@ -159,6 +178,7 @@ public class TeamPeerQuestionService {
         questionMapper.delete(questionId);
     }
 
+    /** 질문 탭 (받은 함). 답 알림은 질문한 사람이 보낸 함에서 보도록 {@code &box=sent}를 붙인다 (#422). */
     private static String link(long teamId) {
         return "/teams/" + teamId + "/status?tab=questions";
     }

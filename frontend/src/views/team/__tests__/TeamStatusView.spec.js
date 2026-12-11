@@ -280,6 +280,19 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
       expect(wrapper.find('[data-role="team-summary"]').exists()).toBe(true)
     })
 
+    it('이슈422 답 알림 링크(?tab=questions&box=sent)로 오면 보낸 함을 연다', async () => {
+      teamsApi.fetchTeamStatus.mockResolvedValue(status({ projects: [] }))
+      teamsApi.fetchPeerQuestions.mockResolvedValue([])
+      await mountView('/teams/12/status?tab=questions&box=sent')
+
+      expect(teamsApi.fetchPeerQuestions).toHaveBeenCalledWith(12, 'sent', expect.anything())
+      expect(teamsApi.fetchPeerQuestions).not.toHaveBeenCalledWith(
+        12,
+        'received',
+        expect.anything(),
+      )
+    })
+
     it('AC26 담당 지도에서 질문하기를 누르면 질문 탭에 받는 사람·프로젝트·폴더가 채워진 쓰기 창이 열린다', async () => {
       teamsApi.fetchTeamStatus.mockResolvedValue(
         status({
