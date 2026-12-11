@@ -1,5 +1,6 @@
 package com.vibenote.analysis.flow.web;
 
+import com.vibenote.analysis.flow.FlowScenario;
 import com.vibenote.analysis.flow.FlowStep;
 import com.vibenote.analysis.flow.web.WebConceptNames.Frontend;
 import com.vibenote.analysis.flow.web.WebFacts.FileFacts;
@@ -8,10 +9,8 @@ import com.vibenote.analysis.flow.web.WebFacts.FilterKind;
 import com.vibenote.analysis.structure.HttpCallSite;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /** 흐름 하나의 웹 바깥 층을 고정 표(W-1 5.2절)대로 조립한다. 순수 함수다. 코드 근거가 있는 단계만 싣고, 글은 화면의 고정 템플릿이 맡는다. */
 public final class WebLayerBuilder {
@@ -35,6 +34,22 @@ public final class WebLayerBuilder {
             List<FlowStep> steps,
             WebFacts facts,
             Map<String, Long> conceptIds) {
+        return build(method, path, FlowScenario.NORMAL, controllerFileId, steps, facts, conceptIds);
+    }
+
+    /**
+     * 시나리오별 바깥 층 (#462). FAILURE면 뒤쪽이 "롤백 → 전역 예외 처리기가 오류 응답 → HTTP 응답 → 화면"이다(커밋·JSON 직렬화 없음). 예외
+     * 처리기 단계는 분석에 {@code @RestControllerAdvice}·{@code @ControllerAdvice} 파일이 있을 때만 싣는다.
+     */
+    public static FlowWebLayer build(
+            String method,
+            String path,
+            FlowScenario scenario,
+            Long controllerFileId,
+            List<FlowStep> steps,
+            WebFacts facts,
+            Map<String, Long> conceptIds) {
+        boolean failure = scenario == FlowScenario.FAILURE;
         List<WebEvidence> callers = callers(method, path, facts);
         Frontend frontend = callers.isEmpty() ? Frontend.OTHER : Frontend.of(callers.get(0).path());
         FileFacts controller =
@@ -68,12 +83,18 @@ public final class WebLayerBuilder {
         before.add(WebStepKey.DISPATCHER, controllerEvidence);
 
         Steps after = new Steps(frontend, security, conceptIds);
-        after.add(WebStepKey.TX_COMMIT, transactional(controllerFileId, steps, facts));
-        after.add(
-                WebStepKey.JSON_SERIALIZE,
-                controller == null || controller.jsonLine() == null
-                        ? List.of()
-                        : List.of(evidence(controller, controller.jsonLine())));
+        List<WebEvidence> tx = transactional(controllerFileId, steps, facts);
+        if (failure) {
+            after.add(WebStepKey.TX_ROLLBACK, tx);
+            after.add(WebStepKey.ERROR_HANDLER, advices(facts));
+        } else {
+            after.add(WebStepKey.TX_COMMIT, tx);
+            after.add(
+                    WebStepKey.JSON_SERIALIZE,
+                    controller == null || controller.jsonLine() == null
+                            ? List.of()
+                            : List.of(evidence(controller, controller.jsonLine())));
+        }
         after.add(WebStepKey.HTTP_RESPONSE, controllerEvidence);
         after.add(WebStepKey.SCREEN_UPDATE, callers);
         return new FlowWebLayer(before.list, after.list);
@@ -97,23 +118,57 @@ public final class WebLayerBuilder {
         return out;
     }
 
-    /** 흐름 단계 파일과 controller 중 @Transactional이 있는 파일 (AC5). fileId 오름차순. */
+    /**
+     * 트랜잭션 근거 (AC5, #462). 단계마다 그 단계 메서드({@code Class.method}의 method)에 붙은 줄 → 없으면 그 파일의 클래스 줄 순으로
+     * 찾는다. 같은 클래스의 다른 메서드에만 붙은 줄은 가리키지 않는다. controller 파일이 단계에 없으면 클래스 줄만 본다. 파일마다 하나, fileId 오름차순.
+     */
     private static List<WebEvidence> transactional(
             Long controllerFileId, List<FlowStep> steps, WebFacts facts) {
-        Set<Long> ids = new LinkedHashSet<>();
-        if (controllerFileId != null) {
-            ids.add(controllerFileId);
-        }
+        Map<Long, Integer> lines = new java.util.TreeMap<>();
         for (FlowStep step : steps == null ? List.<FlowStep>of() : steps) {
-            if (step.fileId() != null) {
-                ids.add(step.fileId());
+            FileFacts file = step.fileId() == null ? null : facts.files().get(step.fileId());
+            if (file == null || lines.containsKey(file.fileId())) {
+                continue;
+            }
+            Integer line = file.methodTransactionalLines().get(methodOf(step.symbol()));
+            if (line == null) {
+                line = file.transactionalLine();
+            }
+            if (line != null) {
+                lines.put(file.fileId(), line);
             }
         }
-        return ids.stream()
-                .sorted()
-                .map(id -> facts.files().get(id))
-                .filter(f -> f != null && f.transactionalLine() != null)
-                .map(f -> evidence(f, f.transactionalLine()))
+        FileFacts controller =
+                controllerFileId == null ? null : facts.files().get(controllerFileId);
+        if (controller != null
+                && !lines.containsKey(controller.fileId())
+                && controller.transactionalLine() != null) {
+            lines.put(controller.fileId(), controller.transactionalLine());
+        }
+        return lines.entrySet().stream()
+                .map(e -> evidence(facts.files().get(e.getKey()), e.getValue()))
+                .toList();
+    }
+
+    /**
+     * 단계 symbol의 메서드 이름. {@code Class.method}·{@code Class.method()}·{@code Class#method}·{@code
+     * Class::method}를 같게 본다 ({@code SymbolRangeScanner.split}과 같은 규칙, 리뷰 권장 1). 없으면 빈 글자.
+     */
+    static String methodOf(String symbol) {
+        if (symbol == null) {
+            return "";
+        }
+        String trimmed = symbol.strip().replaceFirst("(?s)\\(.*\\)\\s*$", "");
+        String[] parts = trimmed.split("::|#|\\.");
+        return parts.length == 0 ? "" : parts[parts.length - 1];
+    }
+
+    /** 전역 예외 처리기 파일 (#462). WebFactsReader가 흐름 입력과 같은 하나에만 줄을 둔다. */
+    private static List<WebEvidence> advices(WebFacts facts) {
+        return facts.files().values().stream()
+                .filter(f -> f.adviceLine() != null)
+                .sorted(Comparator.comparingLong(FileFacts::fileId))
+                .map(f -> evidence(f, f.adviceLine()))
                 .toList();
     }
 

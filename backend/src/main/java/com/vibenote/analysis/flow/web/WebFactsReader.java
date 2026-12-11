@@ -30,6 +30,22 @@ public final class WebFactsReader {
             Pattern.compile("@" + QUALIFIER + "(?:Rest)?Controller\\b");
     private static final Pattern RESPONSE_BODY =
             Pattern.compile("@" + QUALIFIER + "ResponseBody\\b");
+    private static final Pattern ADVICE =
+            Pattern.compile("@" + QUALIFIER + "(?:Rest)?ControllerAdvice\\b");
+
+    /** {@code @Transactional} 뒤에 이어지는 다른 어노테이션 하나 (#462). */
+    private static final Pattern NEXT_ANNOTATION = Pattern.compile("\\s*@" + QUALIFIER + "[\\w$]+");
+
+    /** 어노테이션 뒤가 타입 선언이면 클래스 수준이다. */
+    private static final Pattern TYPE_DECLARATION =
+            Pattern.compile(
+                    "\\s*(?:(?:public|protected|private|abstract|final|static|sealed|non-sealed|strictfp)\\s+)*"
+                        + "(?:class|interface|record|enum)\\b");
+
+    private static final Pattern METHOD_NAME = Pattern.compile("([\\w$]+)\\s*\\(");
+
+    /** 메서드 선언 머리를 찾는 범위 (반환형 제네릭 포함). */
+    private static final int MAX_DECLARATION_HEAD = 400;
 
     private static final Pattern FILTER_EXTENDS =
             Pattern.compile(
@@ -52,6 +68,11 @@ public final class WebFactsReader {
     public static WebFacts read(List<AnalysisFile> files, List<HttpCallSite> httpCalls) {
         Map<Long, FileFacts> facts = new LinkedHashMap<>();
         List<FilterFact> filters = new ArrayList<>();
+        // 예외 처리기 근거는 흐름 입력과 같은 하나만 (PR #471 Codex)
+        Long errorAdviceId =
+                com.vibenote.analysis.flow.FlowContextBuilder.pickErrorAdvice(files)
+                        .map(AnalysisFile::getId)
+                        .orElse(null);
         for (AnalysisFile file : files) {
             if (file.getId() == null || facts.containsKey(file.getId())) {
                 continue;
@@ -64,15 +85,20 @@ public final class WebFactsReader {
             }
             String code = blank(file.getContent());
             Integer rest = firstLine(code, REST_CONTROLLER);
+            Transactional tx = transactional(code);
             facts.put(
                     id,
                     new FileFacts(
                             id,
                             path,
                             file.isSelected(),
-                            firstLine(code, TRANSACTIONAL),
+                            tx.classLine(),
                             firstLine(code, CONTROLLER),
-                            rest != null ? rest : firstLine(code, RESPONSE_BODY)));
+                            rest != null ? rest : firstLine(code, RESPONSE_BODY),
+                            tx.methodLines(),
+                            Long.valueOf(id).equals(errorAdviceId)
+                                    ? firstLine(code, ADVICE)
+                                    : null));
             if (file.isSelected()) {
                 filter(code)
                         .ifPresent(
@@ -130,6 +156,71 @@ public final class WebFactsReader {
             }
         }
         return hits.stream().min(Comparator.comparingInt(Hit::index));
+    }
+
+    private record Transactional(Integer classLine, Map<String, Integer> methodLines) {}
+
+    /**
+     * {@code @Transactional}마다 이어지는 선언을 본다 (#462): 다른 어노테이션(인자 포함)을 건너뛰고 타입 선언이면 클래스 수준, 아니면 선언 머리({@code
+     * {}·{@code ;}·{@code =} 전)의 첫 {@code 이름(}을 메서드로 본다. 주석·문자열은 이미 비웠다.
+     */
+    private static Transactional transactional(String code) {
+        Integer classLine = null;
+        Map<String, Integer> methods = new LinkedHashMap<>();
+        Matcher m = TRANSACTIONAL.matcher(code);
+        while (m.find()) {
+            int line = lineOf(code, m.start());
+            int at = skipArguments(code, m.end());
+            Matcher next = NEXT_ANNOTATION.matcher(code);
+            while (true) {
+                next.region(at, code.length());
+                if (!next.lookingAt()) {
+                    break;
+                }
+                at = skipArguments(code, next.end());
+            }
+            Matcher type = TYPE_DECLARATION.matcher(code).region(at, code.length());
+            if (type.lookingAt()) {
+                if (classLine == null) {
+                    classLine = line;
+                }
+                continue;
+            }
+            int end = Math.min(code.length(), at + MAX_DECLARATION_HEAD);
+            for (int i = at; i < end; i++) {
+                char c = code.charAt(i);
+                if (c == '{' || c == ';' || c == '=') {
+                    end = i;
+                    break;
+                }
+            }
+            Matcher name = METHOD_NAME.matcher(code).region(at, end);
+            if (name.find()) {
+                methods.putIfAbsent(name.group(1), line);
+            }
+        }
+        return new Transactional(classLine, methods);
+    }
+
+    /** 공백 뒤 '('면 짝이 맞는 ')' 뒤를, 아니면 받은 위치를 돌려준다. */
+    private static int skipArguments(String code, int from) {
+        int i = from;
+        while (i < code.length() && Character.isWhitespace(code.charAt(i))) {
+            i++;
+        }
+        if (i >= code.length() || code.charAt(i) != '(') {
+            return from;
+        }
+        int depth = 0;
+        for (; i < code.length(); i++) {
+            char c = code.charAt(i);
+            if (c == '(') {
+                depth++;
+            } else if (c == ')' && --depth == 0) {
+                return i + 1;
+            }
+        }
+        return code.length();
     }
 
     private static Hit hit(String code, int index, FilterKind kind) {

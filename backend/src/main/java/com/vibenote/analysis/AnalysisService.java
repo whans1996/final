@@ -530,6 +530,11 @@ public class AnalysisService {
         return ids.isEmpty() ? List.of() : analysisMapper.findFilesByIds(analysisId, ids);
     }
 
+    /** 전역 예외 처리기로 보이는 Java 파일(선별 밖 포함, content 포함). 실패 흐름 바깥 층의 "오류 응답" 근거다 (#462). */
+    public List<AnalysisFile> findAdviceFiles(long analysisId) {
+        return analysisMapper.findAdviceFiles(analysisId);
+    }
+
     /** controller 파일 전체(선별 밖 포함, content 포함). 구조 계산이 개요 API의 잘림·중복을 다시 훑는다 (F-26b AC10). */
     public List<AnalysisFile> findControllerFiles(long analysisId) {
         return analysisMapper.findControllerFiles(analysisId);

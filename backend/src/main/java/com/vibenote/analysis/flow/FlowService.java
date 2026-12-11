@@ -5,9 +5,12 @@ import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.ApiEndpoint;
+import com.vibenote.analysis.usage.AiLimitKind;
+import com.vibenote.analysis.usage.AiUsageService;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
-import com.vibenote.llm.LlmBudget;
+import com.vibenote.user.UserService;
+import com.vibenote.user.domain.User;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -34,7 +37,8 @@ public class FlowService {
     private final AnalysisService analysisService;
     private final FlowProperties properties;
     private final ApplicationEventPublisher events;
-    private final LlmBudget llmBudget;
+    private final UserService userService;
+    private final AiUsageService aiUsageService;
     private final Clock clock;
 
     public FlowService(
@@ -42,13 +46,15 @@ public class FlowService {
             AnalysisService analysisService,
             FlowProperties properties,
             ApplicationEventPublisher events,
-            LlmBudget llmBudget,
+            UserService userService,
+            AiUsageService aiUsageService,
             Clock clock) {
         this.flowMapper = flowMapper;
         this.analysisService = analysisService;
         this.properties = properties;
         this.events = events;
-        this.llmBudget = llmBudget;
+        this.userService = userService;
+        this.aiUsageService = aiUsageService;
         this.clock = clock;
     }
 
@@ -68,6 +74,8 @@ public class FlowService {
                         ErrorCode.COMMON_400, Map.of("endpoints", DUPLICATE_ENDPOINT));
             }
         }
+        // #458: 회원 → 분석 순으로 잠가(파일 설명 요청과 같은 순서) 같은 회원의 동시 요청이 하루 한도를 함께 넘지 못한다
+        User user = userService.lockActiveMember(userId);
         AnalysisDetail analysis =
                 flowMapper
                         .lockOwnedAnalysis(analysisId, userId)
@@ -107,9 +115,11 @@ public class FlowService {
             throw new BusinessException(ErrorCode.ANALYSIS_003);
         }
 
-        // WP-2b (#383): 비상 스위치·하루 상한이면 다시 시도가 섞인 요청 전체를 접수하지 않는다 (행·횟수 그대로)
-        if (!retried.isEmpty() && !llmBudget.available()) {
-            throw new BusinessException(ErrorCode.LLM_001);
+        // WP-2b (#383)·#458: 비상 스위치·하루 상한이면 새 흐름·다시 시도가 섞인 요청 전체를 접수하지 않는다(행·횟수 그대로).
+        // 회원 하루 한도는 새 흐름과 다시 시도를 합쳐 본다 (FAILED는 세지 않았으므로 다시 시도는 다시 센다)
+        int needed = created.size() + retried.size();
+        if (needed > 0) {
+            aiUsageService.checkAvailable(user, AiLimitKind.FLOW, needed);
         }
 
         LocalDateTime now = now();
@@ -124,12 +134,14 @@ public class FlowService {
                                 .replace("{limit}", String.valueOf(properties.maxRetries())),
                         null);
             }
+            flowMapper.recordRequest(userId, analysisId, flow.getId(), now);
             started.add(flow.getId());
         }
         for (CreateFlowsRequest.Endpoint e : created) {
             AnalysisFlow flow =
                     AnalysisFlow.pending(analysisId, e.endpoint(), e.scenarioOrNormal(), now);
             flowMapper.insert(flow);
+            flowMapper.recordRequest(userId, analysisId, flow.getId(), now);
             started.add(flow.getId());
         }
         if (!started.isEmpty()) {

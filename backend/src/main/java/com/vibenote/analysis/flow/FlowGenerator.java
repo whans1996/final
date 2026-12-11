@@ -140,7 +140,7 @@ public class FlowGenerator {
             FlowSource source, ApiEndpoint api, FlowScenario scenario, List<AnalysisFile> files) {
         boolean failure = scenario == FlowScenario.FAILURE;
         List<AnalysisFile> input =
-                FlowContextBuilder.inputFiles(files, api.fileId(), properties.maxFiles());
+                FlowContextBuilder.inputFiles(files, api.fileId(), properties.maxFiles(), failure);
         if (input.isEmpty()) {
             throw new IllegalStateException("controller 파일 없음: " + api.fileId());
         }

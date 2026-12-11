@@ -18,7 +18,7 @@ class WebConceptNamesTest {
                         Path.of("src/main/resources/db/migration/R__seed_concepts.sql"),
                         StandardCharsets.UTF_8);
 
-        assertThat(WebConceptNames.all()).hasSize(17);
+        assertThat(WebConceptNames.all()).hasSize(20);
         for (String name : WebConceptNames.all()) {
             assertThat(seed).as(name).contains("('" + name.replace("'", "''") + "', '");
         }

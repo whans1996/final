@@ -9,7 +9,7 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 import { NO_CHARGE_NOTE, PAUSED_NOTE } from '@/utils/aiUsageText'
 
 const props = defineProps({
-  /** 'ANALYSIS' | 'INTERVIEW_FEEDBACK' | 'FILE_EXPLANATION' | 'SELF_EXPLANATION' | 'COVER_LETTER' | 'QA' */
+  /** 'ANALYSIS' | 'INTERVIEW_FEEDBACK' | 'FILE_EXPLANATION' | 'SELF_EXPLANATION' | 'COVER_LETTER' | 'QA' | 'FLOW' */
   kind: { type: String, required: true },
   /** 버튼의 aria-describedby가 가리킬 id */
   id: { type: String, required: true },
@@ -44,6 +44,11 @@ const TEXT = {
   QA: {
     remaining: (i) => `오늘 남은 질문 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
     exhausted: '오늘 코드 질문 횟수를 모두 썼어요. 내일 다시 물을 수 있어요.',
+  },
+  // 이슈 458: 실행 흐름 만들기·다시 만들기 (지운 흐름도 센다)
+  FLOW: {
+    remaining: (i) => `오늘 남은 실행 흐름 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
+    exhausted: '오늘 실행 흐름 만들기 횟수를 모두 썼어요. 내일 다시 만들 수 있어요.',
   },
 }
 

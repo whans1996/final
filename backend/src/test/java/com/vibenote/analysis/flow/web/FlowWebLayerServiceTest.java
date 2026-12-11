@@ -140,6 +140,25 @@ class FlowWebLayerServiceTest {
     }
 
     @Test
+    void 이슈439_근거_계산_중에_비우기가_끼어들면_그_결과는_캐시에_넣지_않는다() {
+        when(structureService.forDoneAnalysis(anyLong(), any()))
+                .thenAnswer(
+                        invocation -> {
+                            service.evict(
+                                    new com.vibenote.analysis.AnalysisFileSelectionChangedEvent(7));
+                            return structure(false);
+                        })
+                .thenReturn(structure(false));
+
+        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+
+        // 첫 결과는 넣지 않아 두 번째가 다시 계산하고, 그 결과는 캐시되어 세 번째는 계산하지 않는다
+        verify(structureService, times(2)).forDoneAnalysis(anyLong(), any());
+    }
+
+    @Test
     void AC10_분석을_지우면_근거_캐시를_비운다() {
         when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(false));
 

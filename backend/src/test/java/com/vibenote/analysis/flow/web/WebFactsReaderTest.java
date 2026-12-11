@@ -192,8 +192,16 @@ class WebFactsReaderTest {
                                 101, "src/main/java/a/TodoController.java", true, null, 3, 3));
         assertThat(facts.files().get(102L))
                 .isEqualTo(
+                        // #462: 메서드에 붙은 @Transactional은 메서드별 줄로, 클래스 줄은 없다
                         new FileFacts(
-                                102, "src/main/java/a/TodoService.java", true, 5, null, null));
+                                102,
+                                "src/main/java/a/TodoService.java",
+                                true,
+                                null,
+                                null,
+                                null,
+                                java.util.Map.of("list", 5, "create", 7),
+                                null));
         assertThat(facts.files().get(103L))
                 .isEqualTo(
                         new FileFacts(
@@ -210,5 +218,83 @@ class WebFactsReaderTest {
         List<HttpCallSite> calls = List.of(new HttpCallSite(131, 42, "POST", "/api/todos"));
 
         assertThat(WebFactsReader.read(List.of(), calls).httpCalls()).isEqualTo(calls);
+    }
+
+    @Test
+    void 이슈462_AC4_트랜잭션_근거는_메서드별_줄과_클래스_줄을_따로_찾는다() {
+        AnalysisFile methodOnly =
+                file(
+                        21,
+                        "src/main/java/a/TodoService.java",
+                        "service",
+                        """
+                        @Service
+                        public class TodoService {
+                            public Todo create(TodoRequest req) { return null; }
+
+                            @Transactional(readOnly = true)
+                            @Deprecated
+                            public List<Todo> findAll() { return List.of(); }
+                        }
+                        """);
+        AnalysisFile classLevel =
+                file(
+                        22,
+                        "src/main/java/a/UserService.java",
+                        "service",
+                        """
+                        @Service
+                        @Transactional
+                        public class UserService {
+                            @Transactional(propagation = Propagation.REQUIRES_NEW)
+                            public void join() {}
+                        }
+                        """);
+        AnalysisFile advice =
+                file(
+                        23,
+                        "src/main/java/a/GlobalExceptionHandler.java",
+                        "other",
+                        "package a;\n\n@RestControllerAdvice\nclass GlobalExceptionHandler {\n"
+                                + "  @ExceptionHandler(Exception.class) void h() {}\n}\n");
+        AnalysisFile bodyAdvice =
+                file(
+                        24,
+                        "src/main/java/a/Wrap.java",
+                        "other",
+                        "@ControllerAdvice\nclass Wrap implements ResponseBodyAdvice<Object> {}\n");
+
+        // id가 더 작은 @ControllerAdvice 처리기와 테스트 레이어 처리기가 있어도 흐름 입력과 같은 하나(@RestControllerAdvice)만 근거다
+        // (PR #471 Codex)
+        AnalysisFile older =
+                file(
+                        20,
+                        "src/main/java/a/OldHandler.java",
+                        "other",
+                        "@ControllerAdvice\nclass OldHandler { @ExceptionHandler void h() {} }\n");
+        AnalysisFile testAdvice =
+                file(
+                        19,
+                        "src/test/java/a/TestAdvice.java",
+                        "test",
+                        "@RestControllerAdvice\n"
+                                + "class TestAdvice { @ExceptionHandler void h() {} }\n");
+
+        WebFacts facts =
+                read(List.of(methodOnly, classLevel, advice, bodyAdvice, older, testAdvice));
+
+        FileFacts todo = facts.files().get(21L);
+        assertThat(todo.transactionalLine()).isNull();
+        assertThat(todo.methodTransactionalLines())
+                .containsExactly(java.util.Map.entry("findAll", 5));
+        FileFacts user = facts.files().get(22L);
+        assertThat(user.transactionalLine()).isEqualTo(2);
+        assertThat(user.methodTransactionalLines()).containsExactly(java.util.Map.entry("join", 4));
+        assertThat(facts.files().get(23L).adviceLine()).isEqualTo(3);
+        assertThat(todo.adviceLine()).isNull();
+        // 오류 응답을 만들지 않는 advice는 예외 처리기 근거가 아니다 (리뷰 권장 2)
+        assertThat(facts.files().get(24L).adviceLine()).isNull();
+        assertThat(facts.files().get(20L).adviceLine()).isNull();
+        assertThat(facts.files().get(19L).adviceLine()).isNull();
     }
 }
