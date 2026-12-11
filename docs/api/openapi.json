@@ -8877,12 +8877,16 @@
             "type" : "integer"
           },
           "choices" : {
-            "description" : "선택지 (4개)",
+            "description" : "선택지 (MCQ·CODE_BLANK 4개, OX 2개)",
             "items" : {
               "example" : "CityMapper.findByState",
               "type" : "string"
             },
             "type" : "array"
+          },
+          "code" : {
+            "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null",
+            "type" : [ "string", "null" ]
           },
           "conceptId" : {
             "description" : "연결된 개념 카드 ID. 카드가 지워졌으면 null",
@@ -8905,9 +8909,15 @@
             "description" : "질문",
             "example" : "CityMapper.xml의 <select id=\"findByState\">는 어느 메서드와 연결되나요?",
             "type" : "string"
+          },
+          "type" : {
+            "description" : "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
+            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "example" : "MCQ",
+            "type" : "string"
           }
         },
-        "required" : [ "answerIndex", "choices", "id", "question" ],
+        "required" : [ "answerIndex", "choices", "id", "question", "type" ],
         "type" : "object"
       },
       "SampleQuizResponse" : {
