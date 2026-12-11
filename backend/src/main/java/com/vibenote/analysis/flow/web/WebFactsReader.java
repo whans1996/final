@@ -68,6 +68,11 @@ public final class WebFactsReader {
     public static WebFacts read(List<AnalysisFile> files, List<HttpCallSite> httpCalls) {
         Map<Long, FileFacts> facts = new LinkedHashMap<>();
         List<FilterFact> filters = new ArrayList<>();
+        // 예외 처리기 근거는 흐름 입력과 같은 하나만 (PR #471 Codex)
+        Long errorAdviceId =
+                com.vibenote.analysis.flow.FlowContextBuilder.pickErrorAdvice(files)
+                        .map(AnalysisFile::getId)
+                        .orElse(null);
         for (AnalysisFile file : files) {
             if (file.getId() == null || facts.containsKey(file.getId())) {
                 continue;
@@ -91,7 +96,7 @@ public final class WebFactsReader {
                             firstLine(code, CONTROLLER),
                             rest != null ? rest : firstLine(code, RESPONSE_BODY),
                             tx.methodLines(),
-                            com.vibenote.analysis.flow.FlowContextBuilder.isErrorAdvice(code)
+                            Long.valueOf(id).equals(errorAdviceId)
                                     ? firstLine(code, ADVICE)
                                     : null));
             if (file.isSelected()) {

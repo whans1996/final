@@ -264,7 +264,24 @@ class WebFactsReaderTest {
                         "other",
                         "@ControllerAdvice\nclass Wrap implements ResponseBodyAdvice<Object> {}\n");
 
-        WebFacts facts = read(List.of(methodOnly, classLevel, advice, bodyAdvice));
+        // id가 더 작은 @ControllerAdvice 처리기와 테스트 레이어 처리기가 있어도 흐름 입력과 같은 하나(@RestControllerAdvice)만 근거다
+        // (PR #471 Codex)
+        AnalysisFile older =
+                file(
+                        20,
+                        "src/main/java/a/OldHandler.java",
+                        "other",
+                        "@ControllerAdvice\nclass OldHandler { @ExceptionHandler void h() {} }\n");
+        AnalysisFile testAdvice =
+                file(
+                        19,
+                        "src/test/java/a/TestAdvice.java",
+                        "test",
+                        "@RestControllerAdvice\n"
+                                + "class TestAdvice { @ExceptionHandler void h() {} }\n");
+
+        WebFacts facts =
+                read(List.of(methodOnly, classLevel, advice, bodyAdvice, older, testAdvice));
 
         FileFacts todo = facts.files().get(21L);
         assertThat(todo.transactionalLine()).isNull();
@@ -277,5 +294,7 @@ class WebFactsReaderTest {
         assertThat(todo.adviceLine()).isNull();
         // 오류 응답을 만들지 않는 advice는 예외 처리기 근거가 아니다 (리뷰 권장 2)
         assertThat(facts.files().get(24L).adviceLine()).isNull();
+        assertThat(facts.files().get(20L).adviceLine()).isNull();
+        assertThat(facts.files().get(19L).adviceLine()).isNull();
     }
 }

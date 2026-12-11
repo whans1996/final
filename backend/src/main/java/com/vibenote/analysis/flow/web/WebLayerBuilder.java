@@ -163,7 +163,7 @@ public final class WebLayerBuilder {
         return parts.length == 0 ? "" : parts[parts.length - 1];
     }
 
-    /** 전역 예외 처리기 파일 (#462). fileId 오름차순. */
+    /** 전역 예외 처리기 파일 (#462). WebFactsReader가 흐름 입력과 같은 하나에만 줄을 둔다. */
     private static List<WebEvidence> advices(WebFacts facts) {
         return facts.files().values().stream()
                 .filter(f -> f.adviceLine() != null)

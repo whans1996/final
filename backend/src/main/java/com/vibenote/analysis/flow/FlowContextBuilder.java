@@ -78,18 +78,10 @@ public final class FlowContextBuilder {
                                                 .thenComparing(AnalysisFile::getId))
                                 .toList());
         if (failure) {
-            // 하나만: 처리기가 여럿이면 글자 상한 때문에 실패가 실제로 나는 service·mapper가 빠진다 (리뷰 권장 2)
-            files.stream()
-                    .filter(f -> !picked.contains(f) && isErrorAdvice(f))
-                    .min(
-                            Comparator.comparing(
-                                            (AnalysisFile f) ->
-                                                    !REST_ADVICE
-                                                            .matcher(
-                                                                    JavaComments.strip(
-                                                                            f.getContent()))
-                                                            .find())
-                                    .thenComparing(AnalysisFile::getId))
+            // 하나만: 처리기가 여럿이면 글자 상한 때문에 실패가 실제로 나는 service·mapper가 빠진다 (리뷰 권장 2).
+            // 웹 바깥 층 근거(WebFactsReader)와 같은 것을 고른다 (PR #471 Codex). 이미 단계 파일이면 더하지 않는다
+            pickErrorAdvice(files)
+                    .filter(advice -> !picked.contains(advice))
                     .ifPresent(advice -> ordered.add(Math.min(1, ordered.size()), advice));
         }
         return ordered.stream().limit(maxFiles).toList();
@@ -107,6 +99,23 @@ public final class FlowContextBuilder {
     private static final Pattern ERROR_HANDLING =
             Pattern.compile(
                     "@(?:\\w+\\.)*ExceptionHandler\\b|\\bextends\\s+(?:\\w+\\.)*ResponseEntityExceptionHandler\\b");
+
+    /**
+     * 실패 흐름의 전역 예외 처리기 하나 (#462): 테스트 레이어가 아닌 처리기 중 {@code @RestControllerAdvice} 먼저, 그다음 id 순. LLM
+     * 입력과 웹 바깥 층 근거가 같은 파일을 쓴다.
+     */
+    public static java.util.Optional<AnalysisFile> pickErrorAdvice(
+            java.util.Collection<AnalysisFile> files) {
+        return files.stream()
+                .filter(f -> f.getId() != null && isErrorAdvice(f))
+                .min(
+                        Comparator.comparing(
+                                        (AnalysisFile f) ->
+                                                !REST_ADVICE
+                                                        .matcher(JavaComments.strip(f.getContent()))
+                                                        .find())
+                                .thenComparing(AnalysisFile::getId));
+    }
 
     private static boolean isErrorAdvice(AnalysisFile file) {
         return file.getContent() != null
