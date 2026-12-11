@@ -164,7 +164,7 @@
         SELECT a.id AS analysis_id, a.title, a.project_name, a.level,
                a.user_id AS shared_by_user_id, u.nickname AS shared_by_nickname, ta.shared_at, ta.content_open,
                z.id AS quiz_id,
-               (SELECT COUNT(*) FROM quiz_questions q WHERE q.quiz_id = z.id) AS question_count,
+               (SELECT COUNT(*) FROM quiz_questions q WHERE q.quiz_id = z.id AND q.hidden_at IS NULL) AS question_count,
                (SELECT COUNT(DISTINCT qa.user_id)
                 FROM quiz_attempts qa
                 JOIN team_members tm ON tm.user_id = qa.user_id AND tm.team_id = ta.team_id
@@ -237,14 +237,15 @@
         </constructor>
     </resultMap>
 
-    <!-- 모듈 = 문항 개념 → 그 분석의 analysis_concepts.file_id → analysis_files.layer (PK가 (analysis_id, concept_id)라 많아야 1행) -->
+    <!-- 모듈 = 문항 개념 → 그 분석의 analysis_concepts.file_id → analysis_files.layer (PK가 (analysis_id, concept_id)라 많아야 1행).
+         숨긴 문항은 뺀다: 아무도 답할 수 없어 100%에 닿지 못하고, 숨기기 전 답도 이 목록에 없으면 계산기가 거른다 (#417) -->
     <select id="findQuestionLayers" resultMap="questionLayer">
         SELECT q.id AS question_id, f.layer
         FROM quiz_questions q
         JOIN quizzes z ON z.id = q.quiz_id
         LEFT JOIN analysis_concepts ac ON ac.analysis_id = z.analysis_id AND ac.concept_id = q.concept_id
         LEFT JOIN analysis_files f ON f.id = ac.file_id
-        WHERE q.quiz_id = #{quizId}
+        WHERE q.quiz_id = #{quizId} AND q.hidden_at IS NULL
         ORDER BY q.id
     </select>
 

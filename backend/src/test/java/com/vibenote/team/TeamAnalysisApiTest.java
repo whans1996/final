@@ -452,6 +452,28 @@ class TeamAnalysisApiTest extends TeamTestSupport {
                 .andExpect(jsonPath("$.members[2].modules", hasSize(0)));
     }
 
+    @Test
+    void 이슈417_숨긴_문항은_문항_수와_모듈별_정답률에서_빠진다() throws Exception {
+        Example e = example();
+        long quiz = quizOf(e.analysis());
+        // 숨기기 전에 푼 답도 숨긴 문항(service)은 계산에서 뺀다
+        insertAttempt(quiz, e.u(), BASE.plusHours(1), answers(e.q(), true, false, false, true));
+        jdbc.update("UPDATE quiz_questions SET hidden_at = NOW() WHERE id = ?", e.q().get(2));
+
+        perform(get(UNDERSTANDING, e.team(), e.analysis()), e.u())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questionCount").value(3))
+                .andExpect(jsonPath("$.modules", hasSize(2)))
+                .andExpect(jsonPath("$.modules[0].layer").value("controller"))
+                .andExpect(jsonPath("$.modules[0].correctRate").value(50))
+                .andExpect(jsonPath("$.modules[1].layer").value("other"))
+                .andExpect(jsonPath("$.modules[1].correctRate").value(100))
+                .andExpect(jsonPath("$.members[0].modules", hasSize(2)));
+        perform(get(ANALYSES, e.team()), e.u())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].questionCount").value(3));
+    }
+
     // ── AC7 ──
 
     @Test
