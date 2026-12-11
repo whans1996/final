@@ -40,6 +40,8 @@
       내가 손댄(열 수 있는 문항이 있거나, 복습을 완료했거나, 맞힌 적이 있는) 개념마다
       concept_id, quiz_required(열 수 있는 문항 있음), learned(학습함), read_only(읽음).
       - 퀴즈 필요: 푼 문항이 있고 푼 문항의 마지막 답이 모두 정답이면 학습함
+      - (#464 AC5) 숨긴 문항의 마지막 답이 오답이면, 그보다 늦은 확인(퀴즈 필요면 보이는 문항의 마지막 답, 아니면 복습 완료·정답)이 있어야 학습함.
+        틀린 문항을 숨겨 학습함을 만들 수 없게 한다
       - 퀴즈 필요 아님: 복습 완료나 맞힌 기록(삭제한 분석 포함)이 있으면 학습함
       - 읽음: 퀴즈 필요이고 복습을 완료했지만 학습함이 아님
       wrong_count는 열 수 있는 문항 중 마지막 답이 오답인 수 (= 오답 노트에 있는 그 개념의 문항 수, K-2b).
@@ -70,26 +72,52 @@
             WHERE ec_t.user_id = #{userId}
             GROUP BY ec_q.concept_id
         ),
+        ls_hidden_wrong AS (
+            SELECT hw_q.concept_id, MAX(hw_la.answered_at) AS hidden_wrong_at
+            FROM quiz_questions hw_q
+            JOIN quizzes hw_z ON hw_z.id = hw_q.quiz_id
+            JOIN analyses hw_a ON hw_a.id = hw_z.analysis_id AND hw_a.deleted_at IS NULL
+            JOIN (<include refid="com.vibenote.learning.LearningMapper.lastAnswers"/>) hw_la
+                 ON hw_la.question_id = hw_q.id AND NOT hw_la.is_correct
+            WHERE hw_q.concept_id IS NOT NULL AND hw_q.hidden_at IS NOT NULL
+              AND (hw_a.user_id = #{userId}
+                   OR EXISTS (SELECT 1
+                              FROM team_analyses hw_ta
+                              JOIN team_members hw_tm ON hw_tm.team_id = hw_ta.team_id AND hw_tm.user_id = #{userId}
+                              WHERE hw_ta.analysis_id = hw_a.id))
+            GROUP BY hw_q.concept_id
+        ),
         ls_touched AS (
             SELECT concept_id FROM ls_quiz
             UNION SELECT concept_id FROM ls_checked
             UNION SELECT concept_id FROM ls_correct
         )
-        SELECT tc.concept_id,
-               qc.concept_id IS NOT NULL AS quiz_required,
-               CASE WHEN qc.concept_id IS NOT NULL THEN qc.answered &gt; 0 AND qc.wrong = 0
-                    ELSE ch.concept_id IS NOT NULL OR ec.concept_id IS NOT NULL END AS learned,
-               qc.concept_id IS NOT NULL AND ch.concept_id IS NOT NULL
-                   AND NOT (qc.answered &gt; 0 AND qc.wrong = 0) AS read_only,
-               COALESCE(qc.wrong, 0) AS wrong_count,
-               CASE WHEN qc.concept_id IS NOT NULL
-                         THEN CASE WHEN qc.answered &gt; 0 AND qc.wrong = 0 THEN qc.last_answered_at END
-                    ELSE GREATEST(COALESCE(ch.last_done_at, ec.last_correct_at),
-                                  COALESCE(ec.last_correct_at, ch.last_done_at)) END AS learned_at
-        FROM ls_touched tc
-        LEFT JOIN ls_quiz qc ON qc.concept_id = tc.concept_id
-        LEFT JOIN ls_checked ch ON ch.concept_id = tc.concept_id
-        LEFT JOIN ls_correct ec ON ec.concept_id = tc.concept_id
+        SELECT s.concept_id, s.quiz_required,
+               CASE WHEN s.quiz_required THEN s.quiz_ok ELSE s.free_ok END AS learned,
+               s.quiz_required AND s.checked AND NOT s.quiz_ok AS read_only,
+               s.wrong_count,
+               CASE WHEN s.quiz_required THEN CASE WHEN s.quiz_ok THEN s.last_answered_at END
+                    WHEN s.free_ok THEN s.free_at END AS learned_at
+        FROM (
+            SELECT tc.concept_id,
+                   qc.concept_id IS NOT NULL AS quiz_required,
+                   ch.concept_id IS NOT NULL AS checked,
+                   COALESCE(qc.wrong, 0) AS wrong_count,
+                   qc.last_answered_at,
+                   GREATEST(COALESCE(ch.last_done_at, ec.last_correct_at),
+                            COALESCE(ec.last_correct_at, ch.last_done_at)) AS free_at,
+                   COALESCE(qc.answered &gt; 0 AND qc.wrong = 0
+                            AND (hw.hidden_wrong_at IS NULL OR qc.last_answered_at &gt; hw.hidden_wrong_at), FALSE) AS quiz_ok,
+                   (ch.concept_id IS NOT NULL OR ec.concept_id IS NOT NULL)
+                       AND (hw.hidden_wrong_at IS NULL
+                            OR GREATEST(COALESCE(ch.last_done_at, ec.last_correct_at),
+                                        COALESCE(ec.last_correct_at, ch.last_done_at)) &gt; hw.hidden_wrong_at) AS free_ok
+            FROM ls_touched tc
+            LEFT JOIN ls_quiz qc ON qc.concept_id = tc.concept_id
+            LEFT JOIN ls_checked ch ON ch.concept_id = tc.concept_id
+            LEFT JOIN ls_correct ec ON ec.concept_id = tc.concept_id
+            LEFT JOIN ls_hidden_wrong hw ON hw.concept_id = tc.concept_id
+        ) s
     </sql>
 
     <resultMap id="state" type="com.vibenote.learning.domain.ConceptLearningState">
