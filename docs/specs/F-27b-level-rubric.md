@@ -30,7 +30,7 @@ EV-1 기준선(11-27, `docs/산출물/08-외부API-생성형AI-활용.md` 3차 �
 | AC5 | 로그인한 사용자가 볼 수 있는 분석의 파일에 대해 | `GET /api/analyses/{id}/files/{fileId}`를 부르면 | 응답에 `whyThisWay`·`commonMisconception`(nullable)이 더해진다. V21 전에 만든 분석·설명 실패 파일은 둘 다 null. 목록 `GET /api/analyses/{id}/files`는 바뀌지 않는다. 권한·404 규칙은 지금과 같다 |
 | AC6 | 파일 탭(`AnalysisFilesTab`)에서 파일을 열면 | 상세에 두 필드가 있으면 | 설명 아래에 "왜 이렇게 썼나요"·"흔한 오해" 소제목과 본문을 순서대로 보인다. 값이 null이면 그 칸(소제목 포함)을 숨기고, 둘 다 null이면 지금 화면과 같다. 라이트·다크 모두 읽힌다 |
 | AC7 | 퀴즈를 만들 때 선별 파일 중 프롬프트 코드에 들어간 파일에 흔한 오해가 있으면 | `QuizPrompts.input`이 입력을 만들면 | quiz 템플릿의 `{{misconceptions}}`에 `- <경로>: <오해 한 줄>`을 코드에 넣은 순서로 최대 10줄 넣는다 (줄바꿈은 공백으로, 구분자 이스케이프). 코드 상한에 걸려 빠진 파일의 오해는 넣지 않는다. 하나도 없으면 `(없음)`. 개념 목록 상한·코드 상한 계산은 이 조각 길이를 빼고 한다 |
-| AC8 | 퀴즈 응답이 형식 검사(F-14)를 통과하면 | `QuizGenerator.generate`가 이어서 | `QUIZ_CHECK` 단계를 **1회** 부른다. 입력은 문항 번호·질문·보기 4개·정답 위치와 퀴즈 생성에 넣은 것과 같은 코드다. 응답 `checks[]`에서 `verdict`가 `UNIQUE`가 아닌 문항(`AMBIGUOUS` 정답이 둘 이상 / `WRONG` 표시된 정답이 틀림)을 빼고, 남은 문항의 순서를 유지해 돌려준다. 응답에 없는 번호·범위 밖 번호·중복 번호의 판정은 무시한다(없는 번호의 문항은 유지) |
+| AC8 | 퀴즈 응답이 형식 검사(F-14)를 통과하면 | `QuizGenerator.generate`가 이어서 | `QUIZ_CHECK` 단계를 **1회** 부른다. 입력은 문항 번호·질문·보기 4개·정답 위치와 퀴즈 생성에 넣은 것과 같은 코드다. 응답 `checks[]`에서 `verdict`가 `UNIQUE`가 아닌 문항(`AMBIGUOUS` 정답이 둘 이상 / `WRONG` 표시된 정답이 틀림)을 빼고, 남은 문항의 순서를 유지해 돌려준다. 범위 밖 번호의 판정은 무시한다. 판정이 없거나 둘 이상인 문항은 뺀다(fail-closed, #464 AC3, 12-12 개정. 전에는 유지·무시). O/X 문항은 입력에 `유형: OX (보기 2개)` 줄을 붙이고 프롬프트가 O/X 판정 규칙을 따로 준다(#464 AC4) |
 | AC9 | 점검 호출이 형식 오류를 두 번 내거나 LLM이 응답하지 못하면 (`LlmJsonCall` 1회 재시도 규칙) | `generate`는 | 점검 없이 생성한 문항을 그대로 돌려주고 경고 로그를 남긴다. 분석은 지금처럼 DONE이다 |
 | AC10 | 점검이 문항을 뺀 결과가 | 0개이면 / 1개 이상이면 | 0개면 퀴즈 생성 실패와 같게 빈 목록(퀴즈 없음, L-1a 재생성 버튼이 보임). 1개 이상이면 `min-questions`(5)보다 적어도 그대로 저장한다 (`min-questions`는 생성 응답 형식 검사에만 쓴다) |
 | AC11 | 분석 파이프라인, L-1a 재생성(`QuizRegenerationRunner`), 평가 러너(`EvalPipeline` quiz 단계)가 | 퀴즈를 만들면 | 모두 같은 `QuizGenerator.generate`를 거쳐 점검이 적용된다. 평가 보고서 quiz 결과에는 점검으로 뺀 문항 수(`checkRemoved`)와 점검 실패 여부(`checkFailed`)가 남는다. 파일 결과 행에는 `whyThisWay`·`commonMisconception`이 더해진다. 수준 구분 판정(`LevelJudge`) 입력은 기준선과 비교할 수 있게 지금처럼 `role`+`explanation`만 쓴다 |
@@ -181,7 +181,7 @@ ALTER TABLE analysis_files
 | AC5 | `AnalysisControllerTest#AC5_*` + `docs/api/openapi.json` | MockMvc 통합 |
 | AC6 | `frontend/src/components/analysis/__tests__/AnalysisFilesTab.spec.js` (두 칸 표시·숨김) + ui-verifier 데스크톱·모바일·다크 | Vitest + 화면 |
 | AC7 | `QuizPromptsTest#AC7_*` (10줄 상한, 코드에서 빠진 파일 제외, 없음) | 단위 |
-| AC8 | `QuizGeneratorTest#AC8_*` (스텁 LLM: AMBIGUOUS·WRONG 제거, 없는 번호 유지, 범위 밖·중복 무시) | 단위 |
+| AC8 | `QuizGeneratorTest#AC8_*` (스텁 LLM: AMBIGUOUS·WRONG 제거, 범위 밖 무시), `#이슈464_AC3_*`(판정 누락·중복 제거), `QuizCheckFormatTest#이슈464_AC4_*`(O/X 유형 줄) | 단위 |
 | AC9 | `QuizGeneratorTest#AC9_*` (점검 형식 오류 2회·LLM 실패 → 원래 문항) | 단위 |
 | AC10 | `QuizGeneratorTest#AC10_*` (전부 제거 → 빈 목록, 3개 남음 → 3개) | 단위 |
 | AC11 | `QuizRegenerationRunnerTest` 점검 호출 확인, `EvalPipelineTest#AC11_*` (`checkRemoved`·`checkFailed`, 파일 행 새 필드, `LevelJudge` 입력 불변) | 단위·통합 |

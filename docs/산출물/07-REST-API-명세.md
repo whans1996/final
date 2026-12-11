@@ -6998,7 +6998,7 @@ NCS 능력단위 요약
 | `owners` | [TeamMemberRefResponse](#teammemberrefresponse)[] | 필수 | 이 폴더를 담당으로 고른 멤버 (팀장 → 가입 순) | - |
 | `path` | string | 필수 | 폴더 경로 | `backend/team` |
 | `understoodBy` | [TeamMemberRefResponse](#teammemberrefresponse)[] | 필수 | 이해한 멤버 가운데 이름이 보이는 멤버 (본인·DETAIL) | - |
-| `understoodCount` | integer(int32) | 필수 | 이 폴더를 이해한 멤버 수: 참여를 켠 멤버의 기준 분석 퀴즈 최근 풀이에서 이 폴더 아래 문항 정답률이 60% 이상 (공개 수준 HIDDEN 제외) | `2` |
+| `understoodCount` | integer(int32) · null 가능 | 선택 | 이 폴더를 이해한 멤버 수: 참여를 켠 멤버의 기준 분석 퀴즈 최근 풀이에서 이 폴더 아래 문항 정답률이 60% 이상 (공개 수준 HIDDEN 제외). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이라 그 멤버가 이해했는지 알 수 있으면 null (#454) | `2` |
 
 ### OwnershipMapResponse
 
@@ -7758,10 +7758,10 @@ NCS 능력단위 요약
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `action` | string: ADDED · ALREADY_PLANNED · CARD_PENDING · NO_CARD · COMPLETED · RESET | 필수 | ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음, COMPLETED 정답으로 학습함이 되어 TODO를 완료함, RESET 확신하고 틀려 그 카드 TODO를 내일·단계 0으로 당김(WP-7) | `ADDED` |
+| `action` | string: ADDED · ALREADY_PLANNED · CARD_PENDING · NO_CARD · COMPLETED · RESET · RECHECK | 필수 | ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음, COMPLETED 정답으로 학습함이 되어 TODO를 완료함, RESET 확신하고 틀려 그 카드 TODO를 내일·단계 0으로 당김(WP-7), RECHECK 학습함이 됐지만 같은 날 그 개념을 틀린 적이 있어 TODO를 끝내지 않고 내일(빈 날)로 옮김(#464) | `ADDED` |
 | `grade` | string: AGAIN · HARD · GOOD · EASY · null 가능 | 필수 | COMPLETED일 때 복습 평가 (확신하고 맞히면 GOOD, 아니면 HARD, WP-7 AC5). 아니면 null | `GOOD` |
 | `nextPlanDate` | string(date) · null 가능 | 필수 | COMPLETED일 때 평가로 생긴 다음 복습 날짜 (WP-7 AC5). 아니면 null | `2026-11-23` |
-| `planDate` | string(date) · null 가능 | 필수 | 관련 복습 계획 날짜 (Asia/Seoul). NO_CARD면 null | `2026-11-20` |
+| `planDate` | string(date) · null 가능 | 필수 | 관련 복습 계획 날짜 (Asia/Seoul). RECHECK면 옮긴 날짜. NO_CARD면 null | `2026-11-20` |
 
 ### ReviewPlanBulkRequest
 
@@ -7834,11 +7834,13 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `answerIndex` | integer(int32) | 필수 | 정답 선택지 번호 (0부터) | `0` |
-| `choices` | string[] | 필수 | 선택지 (4개) | - |
+| `choices` | string[] | 필수 | 선택지 (MCQ·CODE_BLANK 4개, OX 2개) | - |
+| `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null | - |
 | `conceptId` | integer(int64) · null 가능 | 선택 | 연결된 개념 카드 ID. 카드가 지워졌으면 null | `31` |
 | `explanation` | string · null 가능 | 선택 | 해설 | `MyBatis는 namespace + id로 매퍼 인터페이스 메서드와 연결합니다.` |
 | `id` | integer(int64) | 필수 | 문항 ID | `301` |
 | `question` | string | 필수 | 질문 | `CityMapper.xml의 <select id="findByState">는 어느 메서드와 연결되나요?` |
+| `type` | string: MCQ · OX · CODE_BLANK | 필수 | 문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
 
 ### SampleQuizResponse
 
@@ -8315,6 +8317,7 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `ncsUnits` | [TeamProjectNcsUnitResponse](#teamprojectncsunitresponse)[] | 필수 | NCS 능력단위별 이해도 (문항 → 개념 → 연결 능력단위, 정답률 낮은 순, 같으면 문항 많은 순·코드 순, K-2b) | - |
 | `solvedMemberCount` | integer(int32) | 필수 | 기준 분석 퀴즈를 푼 멤버 수 | `2` |
 | `sourceUrl` | string | 필수 | 정규화한 저장소 주소 | `https://github.com/demo/study-mate` |
+| `totalsHidden` | boolean | 필수 | 팀 합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계로 그 멤버 값을 역산할 수 있어 레이어(modules)·능력단위(ncsUnits) 합계를 빈 배열로 준다 | `false` |
 
 ### TeamProjectMeResponse
 
@@ -8432,15 +8435,16 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `achievedChallengeCount` | integer(int32) | 필수 | 진행 중 팀 목표 가운데 지금 달성한 수 | `1` |
-| `analysisCount` | integer(int32) | 필수 | 기간 안에 만든 삭제하지 않은 완료 분석 수 | `1` |
+| `analysisCount` | integer(int32) · null 가능 | 선택 | 기간 안에 만든 삭제하지 않은 완료 분석 수. 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null | `1` |
 | `countedMemberCount` | integer(int32) | 필수 | 합계에 들어간 멤버 수 (공개 수준 HIDDEN 제외) | `3` |
 | `memberCount` | integer(int32) | 필수 | 지금 멤버 수 | `4` |
 | `ongoingChallengeCount` | integer(int32) | 필수 | 진행 중 팀 목표 수 | `2` |
-| `quizCount` | integer(int32) | 필수 | 기간 안 퀴즈 풀이 수 (learning_days) | `9` |
-| `reviewCount` | integer(int32) | 필수 | 기간 안 복습 수 (learning_days) | `3` |
-| `reviewDone` | integer(int32) | 필수 | 그 가운데 완료한 수 | `3` |
-| `reviewDoneRate` | integer(int32) · null 가능 | 선택 | 복습 완료율 % (반올림). 복습 계획이 없으면 null | `60` |
-| `reviewDue` | integer(int32) | 필수 | 기간 안(오늘까지) 날짜의 복습 계획 수 | `5` |
+| `quizCount` | integer(int32) · null 가능 | 선택 | 기간 안 퀴즈 풀이 수 (learning_days). 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null | `9` |
+| `reviewCount` | integer(int32) · null 가능 | 선택 | 기간 안 복습 수 (learning_days). 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null | `3` |
+| `reviewDone` | integer(int32) · null 가능 | 선택 | 그 가운데 완료한 수. 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null | `3` |
+| `reviewDoneRate` | integer(int32) · null 가능 | 선택 | 복습 완료율 % (반올림). 복습 계획이 없거나 합계를 숨기면(#454) null | `60` |
+| `reviewDue` | integer(int32) · null 가능 | 선택 | 기간 안(오늘까지) 날짜의 복습 계획 수. 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null | `5` |
+| `totalsHidden` | boolean | 필수 | 합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계에서 그 멤버 값을 역산할 수 있어 분석·퀴즈·복습 합계와 완료율을 null로 준다 | `false` |
 
 ### TeamUnderstandingResponse
 
@@ -8457,6 +8461,7 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `sharedBy` | [SharedByResponse](#sharedbyresponse) | 필수 | 공유한 사람 | - |
 | `solvedMemberCount` | integer(int32) | 필수 | 푼 멤버 수 | `2` |
 | `title` | string | 선택 | 분석 제목 (없으면 null) | `spring-realworld` |
+| `totalsHidden` | boolean | 필수 | 팀 합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계로 그 멤버 값을 역산할 수 있어 모듈 정답률(correctRate)을 null로 준다 | `false` |
 
 ### TodayReviewItem
 
