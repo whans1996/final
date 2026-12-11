@@ -167,6 +167,7 @@ erDiagram
     analyses ||--o{ cover_letter_checks : "검증한 분석 (CASCADE, WP-9)"
     users ||--o{ cover_letter_usages : "자소서 하루 사용 기록 (CASCADE, V55)"
     cover_letter_checks |o--o| cover_letter_usages : "검증 (지우면 SET NULL, V55)"
+    users ||--o{ flow_requests : "실행 흐름 하루 사용 기록 (CASCADE, #458 V61)"
     users ||--o{ code_questions : "코드 질문 (CASCADE, WP-11 V58)"
     analyses ||--o{ code_questions : "질문한 분석 (CASCADE, 서비스가 삭제 때 지움)"
     users ||--o{ code_question_usages : "코드 질문 하루 사용 기록 (CASCADE, V58)"
@@ -431,6 +432,13 @@ erDiagram
         text answer
         json citations "검증한 출처 fileId·path·줄"
         datetime created_at
+    }
+    flow_requests {
+        bigint id PK
+        bigint user_id FK
+        bigint analysis_id "FK 없음"
+        bigint flow_id "FK 없음, 흐름을 지워도 남음"
+        datetime created_at "하루 한도 집계"
     }
     code_question_usages {
         bigint id PK
@@ -697,6 +705,7 @@ erDiagram
 | cover_letter_checks | 자소서 검증·쓸 거리 찾기(V53, WP-9 L1~L7). 모드 CHECK(자소서 문장마다 코드 근거 라벨·면접 질문·빠진 강점)·MATERIAL(자소서 없이 소재·빈칸 질문·STAR 뼈대). 원문은 처리 중에만 두고 "원문 저장"을 끄면(기본) DONE·FAILED 저장 때 지운다. 결과 JSON에는 원문 문장 대신 AI가 요약한 주장만 둔다. 본인만 읽고, 분석을 지우면 서비스가 함께 지운다(분석은 soft delete) | users 1:N, analyses 1:N | WP-9 |
 | cover_letter_usages | 자소서 하루 한도(5회) 사용 기록(V55, WP-9 AC8). 원문·결과 없이 요청 시각만 둔다. 검증을 지워도 남아(`check_id` NULL) 확인·삭제를 되풀이해 한도를 넘기지 못한다. FAILED는 세지 않는다 | users 1:N, cover_letter_checks 1:0..1 | WP-9 |
 | code_questions | 분석 코드에 한 질문과 답(V58, WP-11 K2). 답은 근거 출처(`citations` JSON, 프롬프트에 넣은 조각 안의 파일·줄 범위만)와 함께 저장하고 질문한 회원 본인만 본다. PENDING(답을 만드는 중)·DONE·FAILED(LLM 실패, 목록에 안 보임). 분석을 지우면 서비스가 함께 지우고(분석은 soft delete), 회원 탈퇴 때 남의 분석에 한 질문도 지운다. `file_id`는 FK 없음(출처의 `path`가 정본). `thread_id`(V59, WP-15)는 대화 id로 그 대화 첫 질문의 id이고(첫 질문은 자기 id, V59 전 질문은 1턴 대화), 대화 삭제가 이 값으로 행을 지운다 | analyses 1:N, users 1:N | WP-11, WP-15 |
+| flow_requests | 실행 흐름 회원 하루 한도(20회) 접수 기록(V61, #458). 흐름을 지워도 남아 "만들기 → 지우기" 반복도 센다. 지금 FAILED인 흐름의 기록은 세지 않고, 다시 시도는 그 흐름의 기록이 없을 때만 남긴다 | users 1:N | WP-5 (#458) |
 | code_question_usages | 코드 질문 하루 한도(20회) 사용 기록(V58, WP-11 AC25). 질문을 지워도 남아(`question_id` NULL) 분석 삭제로 횟수를 되돌리지 못한다. LLM 실패면 행을 지워 세지 않는다 | users 1:N, code_questions 1:0..1 | WP-11 |
 | code_chunk_embeddings | 코드 조각 임베딩 벡터(V58, WP-11 AC23). 조각 원문 SHA-256과 모델이 키라 같은 내용이면 다른 분석·회원과 함께 쓴다. 원문은 두지 않는다(`file_blobs`에만) | - | WP-11 |
 | interview_answers | 면접 질문에 쓴 내 답과 AI 피드백(V24, I-1b). 질문마다 여러 번 답할 수 있고(최신순으로 보인다), 질문마다 피드백을 만드는 중(PENDING) 답은 하나다. 피드백은 요청 시 비동기 생성이고 DONE이면 등급(GOOD·PARTIAL·WEAK, 짚은 포인트 수·개념 오류로 서버가 정함)과 `feedback` JSON(짚은·빠진 포인트 번호, 개념 오류 0~3개, 보완 방향, 복습 추가 결과)을 둔다. 개념 이름은 저장하지 않고 조회 때 지금 숨김이 아닌 카드만 채운다. 질문을 다시 만들거나 분석을 지우면 FK CASCADE로 함께 지워지고(이미 넣은 복습 계획은 남는다), F-28a 면접 피드백 하루 한도는 `user_id`·`requested_at`(보냄·다시 시도 때 지금 시각, V29)으로 FAILED가 아닌 답을 센다 . 꼬리 질문 답은 원래 답 id(`follow_up_of`, 깊이 1)와 꼬리 질문 글을 두고, 버전은 같은 질문·같은 원래 답 안의 순번으로 조회 때 센다. 타이머를 켜면 걸린 초(`elapsed_seconds`)를 둔다(V54, WP-9 K4·I6) | interview_questions 1:N, users 1:N, 자기 참조 | I-1b, WP-9 |
@@ -784,6 +793,7 @@ erDiagram
 | V56 | `self_explanations`(V44)에 `level`(요청 때 회원 수준)·`error_code`·`deleted_at`, `text` NULL 허용(지우면 글·결과를 비우고 행은 하루 한도용으로 남김), 인덱스 `(concept_id, user_id, requested_at)`·`status` | WP-7b AC32·AC33 |
 | V57 | `analysis_flows.scenario`(NORMAL 기본)·유일 키 `(analysis_id, endpoint, scenario)`, `analyses.focus`·`concept_status`·`concept_reruns`, `file_blobs.line_count` STORED 생성 열(#433) | WP-5 AC23·AC32·AC34·AC35 |
 | V58 | `code_questions`(인덱스 `(analysis_id, user_id, created_at)`·`(user_id, created_at)`, 분석·회원 FK CASCADE)·`code_question_usages`(UK `question_id`, 질문 FK SET NULL)·`code_chunk_embeddings`(PK `(chunk_hash, model)`) | WP-11 K2 |
+| V61 | `flow_requests`(인덱스 `(user_id, created_at)`, 회원 FK CASCADE, `flow_id`·`analysis_id` FK 없음) | WP-5 (#458) |
 | V59 | `code_questions.thread_id`(NULL 허용, 인덱스 `(thread_id, created_at)`), 기존 행은 `thread_id = id` | WP-15 |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |

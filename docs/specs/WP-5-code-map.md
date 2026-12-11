@@ -130,6 +130,8 @@ spec은 하나, PR은 셋이다. PR①·② 본문은 `Roadmap: WP-5 (일부)`, 
 
 요청 `{"endpoints":[{"method":"POST","path":"/api/todos","scenario":"FAILURE"}]}` — `scenario`: `NORMAL`(기본)·`FAILURE`. 에러는 지금 + `ANALYSIS_003` 문구(6개).
 
+**#458 (12-11) 회원 하루 흐름 한도**: `AiLimitKind.FLOW`(`ai-limits.flow`, 기본 20, 시연 계정은 `exempt-limit`). 접수 기록 `flow_requests`(V61)로 세며 지금 FAILED인 흐름은 빼고 지운 흐름은 센다. 한 요청의 새 흐름 + FAILED 다시 시도 수가 남은 횟수보다 많으면 요청 전체를 429 `ANALYSIS_032`("오늘 실행 흐름 생성 횟수({limit}회)를 모두 썼습니다.")로 거절하고 행을 만들지 않는다. 비상 스위치·전역 하루 상한이면 새 흐름도 503 `LLM_001`이다(#383의 "처음 만들기는 막지 않음"을 바꿈). 회원 → 분석 순으로 잠근다. 사용량 API(`/api/users/me/ai-usage`)에 `FLOW` 항목, FE 대시보드 `AiUsagePanel`과 흐름 탭 `AiRemainingNote kind="FLOW"`(다 쓰면 만들기·다시 만들기 끔).
+
 ### `DELETE /api/analyses/{id}/flows/{flowId}` (새, PR③)
 
 - 권한: 로그인, 분석 주인. 응답 `204`
@@ -204,6 +206,8 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
   - `analyses`: `focus VARCHAR(200) NULL`, `concept_status VARCHAR(20) NULL`, `concept_reruns TINYINT NOT NULL DEFAULT 0`
 - 사용 테이블: `analyses`, `analysis_files`(selected), `file_blobs`, `analysis_flows`, `analysis_level_runs`(흐름 삭제 시), `analysis_concepts`
 - 산출물 03 ERD·`Schema.sql`을 PR③에서 고친다
+- #458 (12-11): `V61__flow_requests.sql` — `flow_requests(user_id FK CASCADE, analysis_id, flow_id FK 없음, created_at)`, 인덱스 `(user_id, created_at)`. 다시 시도는 그 흐름의 기록이 없을 때만 남긴다
+- #439 (12-11): 구조·웹 근거 캐시는 비우기 세대 카운터를 두어, 계산 중에 선별 변경·삭제로 비워졌으면 그 결과를 캐시에 넣지 않는다 (`StructureCache`·`FlowWebLayerService`)
 
 ## 5. 프론트엔드
 

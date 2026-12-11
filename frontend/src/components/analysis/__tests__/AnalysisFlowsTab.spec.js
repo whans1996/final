@@ -619,6 +619,37 @@ describe('AnalysisFlowsTab AI 잠시 멈춤 (WP-2b #383)', () => {
   const failed = () =>
     flow({ status: 'FAILED', errorCode: 'LLM_503', errorMessage: '실패했습니다.' })
 
+  it('#458 흐름 하루 한도를 다 쓰면 만들기·다시 만들기를 끄고 남은 횟수 안내를 보인다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ flow: 0 }))
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])
+
+    const wrapper = await mountTab()
+    await checkbox(wrapper, 'GET /api/todos').setValue(true)
+
+    expect(wrapper.find('[data-action="request-flows"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('#flow-usage-note').text()).toBe(
+      '오늘 실행 흐름 만들기 횟수를 모두 썼어요. 내일 다시 만들 수 있어요.',
+    )
+  })
+
+  it('#458 남은 횟수가 있으면 안내하고, 만들면 사용량을 다시 불러온다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ flow: 3 }))
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.requestAnalysisFlows.mockResolvedValue([
+      flow({ method: 'GET', path: '/api/todos' }),
+    ])
+
+    const wrapper = await mountTab()
+    expect(wrapper.find('#flow-usage-note').text()).toContain('오늘 남은 실행 흐름 3/20회')
+    const before = aiUsageApi.fetchAiUsage.mock.calls.length
+    await checkbox(wrapper, 'GET /api/todos').setValue(true)
+    await wrapper.find('[data-action="request-flows"]').trigger('click')
+    await flushPromises()
+
+    expect(aiUsageApi.fetchAiUsage.mock.calls.length).toBe(before + 1)
+  })
+
   it('WP-2b aiAvailable=false면 FAILED 흐름의 다시 만들기를 끄고 안내를 보인다', async () => {
     aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ aiAvailable: false }))
     analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])

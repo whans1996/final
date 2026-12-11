@@ -120,6 +120,8 @@ ai-limits:
   self-explanation: 20
   # 코드 질문 (WP-11 AC25, LLM 실패 제외·지운 질문 포함)
   qa: 20
+  # 실행 흐름 생성·다시 시도 (#458, 지금 FAILED인 흐름 제외·지운 흐름 포함)
+  flow: 20
   # 시연 계정 회원 ID(쉼표 구분). 이 계정은 종류별 한도가 exempt-limit이다 (기획서 7.6절, WP-2 AC16).
   # 이메일 문자열은 가입만으로 같은 값을 만들 수 있어 쓰지 않는다 (R17). 옛 키 AI_LIMITS_EXEMPT_EMAILS는 prod 가드가 거부한다
   exempt-user-ids: ${AI_LIMITS_EXEMPT_USER_IDS:}
