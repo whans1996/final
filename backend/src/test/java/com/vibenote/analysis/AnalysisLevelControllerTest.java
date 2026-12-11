@@ -11,11 +11,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.analysis.level.ExplanationTarget;
+import com.vibenote.analysis.level.LevelContent;
+import com.vibenote.analysis.level.LevelMapper;
+import com.vibenote.analysis.level.LevelRun;
 import com.vibenote.analysis.level.LevelRunJob;
+import com.vibenote.analysis.level.LevelRunService;
+import com.vibenote.common.Level;
 import com.vibenote.common.TestBlobs;
 import java.time.LocalDateTime;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -29,6 +36,10 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class AnalysisLevelControllerTest extends AnalysisTestSupport {
 
     @MockitoBean LevelRunJob job;
+
+    @Autowired AnalysisService analysisService;
+    @Autowired LevelRunService levelRunService;
+    @Autowired LevelMapper levelMapper;
 
     /** 원래 수준 JUNIOR인 DONE 분석. 개요 요약 "할 일 앱". */
     private long doneAnalysis(long userId, boolean isPublic) {
@@ -217,6 +228,12 @@ class AnalysisLevelControllerTest extends AnalysisTestSupport {
         long other = createUser("wp6ac5o", "JUNIOR");
         long id = doneAnalysis(userId, true);
         insertRun(id, userId, "BEGINNER", "DONE", 3);
+        // #465: DONE은 지금 단위 수로 답하므로 개요 1 + 설명 있는 파일 2개를 모두 만든 상태로 둔다
+        long a = insertFile(id, "src/A.java", true, "A 설명");
+        long b = insertFile(id, "src/B.java", true, "B 설명");
+        insertExplanation(id, "BEGINNER", "OVERVIEW", id, "{\"summary\":\"입문 개요\"}");
+        insertExplanation(id, "BEGINNER", "FILE", a, "{\"summary\":\"입문 A\"}");
+        insertExplanation(id, "BEGINNER", "FILE", b, "{\"summary\":\"입문 B\"}");
 
         perform(get("/api/analyses/{id}/levels", id), userId)
                 .andExpect(status().isOk())
@@ -555,6 +572,8 @@ class AnalysisLevelControllerTest extends AnalysisTestSupport {
                 "UPDATE analysis_level_runs SET status = 'DONE' WHERE analysis_id = ? AND level ="
                         + " 'BEGINNER'",
                 id);
+        // #465: 빠진 단위가 없는 DONE만 015 (단위는 개요 1개)
+        insertExplanation(id, "BEGINNER", "OVERVIEW", id, "{\"summary\":\"입문 개요\"}");
         requestLevel(id, "BEGINNER", userId, null)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ANALYSIS_015"));
@@ -621,5 +640,138 @@ class AnalysisLevelControllerTest extends AnalysisTestSupport {
                 a); // 어제 요청은 안 셈
 
         assertThat(analysisUsed(userId)).isEqualTo(3 + 1 + 1);
+    }
+
+    // ───────────── #457 분석 삭제 때 수준 설명·고친 글·메모 정리 ─────────────
+
+    private void insertNote(long analysisId, String level, String type, long targetId) {
+        jdbc.update(
+                "INSERT INTO explanation_notes (analysis_id, level, target_type, target_id, field,"
+                        + " edited_text, memo, updated_at) VALUES (?, ?, ?, ?, 'summary', '고친 글',"
+                        + " '메모', NOW())",
+                analysisId,
+                level,
+                type,
+                targetId);
+    }
+
+    private long countOf(String table, long analysisId) {
+        return jdbc.queryForObject(
+                "SELECT COUNT(*) FROM " + table + " WHERE analysis_id = ?", Long.class, analysisId);
+    }
+
+    @Test
+    void 이슈457_AC1_분석을_삭제하면_수준_설명과_고친_글_메모를_지우고_작업_행은_한도용으로_남긴다() throws Exception {
+        long userId = createUser("i457a", "JUNIOR");
+        long id = doneAnalysis(userId, false);
+        long a = insertFile(id, "src/A.java", true, "A 설명");
+        insertRun(id, userId, "SENIOR", "DONE", 2);
+        insertExplanation(id, "SENIOR", "OVERVIEW", id, "{\"summary\":\"숙련 개요\"}");
+        insertExplanation(id, "SENIOR", "FILE", a, "{\"summary\":\"숙련 A\"}");
+        insertNote(id, "SENIOR", "FILE", a);
+        insertNote(id, "JUNIOR", "OVERVIEW", id);
+        long other = doneAnalysis(userId, false);
+        insertExplanation(other, "SENIOR", "OVERVIEW", other, "{\"summary\":\"남는 개요\"}");
+        insertNote(other, "JUNIOR", "OVERVIEW", other);
+
+        perform(delete("/api/analyses/{id}", id), userId).andExpect(status().isNoContent());
+
+        assertThat(countOf("analysis_level_explanations", id)).isZero();
+        assertThat(countOf("explanation_notes", id)).isZero();
+        // 작업 행에는 코드·글이 없고 하루 한도(countChargedSince)를 센다: 지우면 삭제로 한도를 되돌릴 수 있다
+        assertThat(countOf("analysis_level_runs", id)).isEqualTo(1);
+        assertThat(countOf("analysis_level_explanations", other)).isEqualTo(1);
+        assertThat(countOf("explanation_notes", other)).isEqualTo(1);
+    }
+
+    @Test
+    void 이슈457_AC2_회원_탈퇴_경로도_수준_설명과_메모를_지운다() {
+        long userId = createUser("i457b", "JUNIOR");
+        long id = doneAnalysis(userId, false);
+        insertExplanation(id, "SENIOR", "OVERVIEW", id, "{\"summary\":\"숙련 개요\"}");
+        insertNote(id, "SENIOR", "OVERVIEW", id);
+
+        analysisService.deleteAllOf(userId);
+
+        assertThat(countOf("analysis_level_explanations", id)).isZero();
+        assertThat(countOf("explanation_notes", id)).isZero();
+    }
+
+    @Test
+    void 이슈457_AC4_삭제_뒤_진행_중이던_수준_작업의_늦은_저장은_0행() throws Exception {
+        long userId = createUser("i457c", "JUNIOR");
+        long id = doneAnalysis(userId, false);
+        insertRun(id, userId, "SENIOR", "RUNNING", 0);
+        LevelRun run = levelMapper.findRun(id, Level.SENIOR).orElseThrow();
+
+        perform(delete("/api/analyses/{id}", id), userId).andExpect(status().isNoContent());
+        boolean saved =
+                levelRunService.saveUnit(
+                        run,
+                        ExplanationTarget.OVERVIEW,
+                        id,
+                        new LevelContent("늦은 개요", null, null, null, null, null, null, null));
+
+        assertThat(saved).isFalse();
+        assertThat(countOf("analysis_level_explanations", id)).isZero();
+    }
+
+    // ───────────── #465 DONE 뒤 생긴 단위 마저 만들기 ─────────────
+
+    @Test
+    void 이슈465_AC1_DONE_뒤_파일_설명이_늘면_목록은_빠진_수를_주고_요청은_그_단위만_만든다() throws Exception {
+        long userId = createUser("i465a", "JUNIOR");
+        long id = doneAnalysis(userId, false);
+        long a = insertFile(id, "src/A.java", true, "A 설명");
+        insertRun(id, userId, "SENIOR", "DONE", 2);
+        jdbc.update(
+                "UPDATE analysis_level_runs SET total_units = 2, requested_at = ? WHERE analysis_id"
+                        + " = ?",
+                LocalDateTime.now(KST).minusDays(1),
+                id);
+        insertExplanation(id, "SENIOR", "OVERVIEW", id, "{\"summary\":\"숙련 개요\"}");
+        insertExplanation(id, "SENIOR", "FILE", a, "{\"summary\":\"숙련 A\"}");
+        long runId = (Long) runRow(id, "SENIOR").get("id");
+        // DONE 뒤 F-28b로 선별 밖 파일 설명이 하나 생겼다
+        insertFile(id, "src/util/B.java", false, "요청 시 설명");
+        long before = analysisUsed(userId);
+
+        perform(get("/api/analyses/{id}/levels", id), userId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.levels[2].status").value("DONE"))
+                .andExpect(jsonPath("$.levels[2].doneUnits").value(2))
+                .andExpect(jsonPath("$.levels[2].totalUnits").value(3));
+
+        requestLevel(id, "SENIOR", userId, null)
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.doneUnits").value(2))
+                .andExpect(jsonPath("$.totalUnits").value(3));
+
+        Map<String, Object> row = runRow(id, "SENIOR");
+        assertThat(row.get("id")).isEqualTo(runId);
+        verify(job, timeout(2000).times(1)).run(runId);
+        assertThat(analysisUsed(userId)).isEqualTo(before + 1);
+    }
+
+    @Test
+    void 이슈465_AC3_AC4_다른_수준이_진행_중이면_016_한도를_넘으면_429() throws Exception {
+        long userId = createUser("i465b", "JUNIOR");
+        long id = doneAnalysis(userId, false);
+        insertRun(id, userId, "SENIOR", "DONE", 0);
+        insertRun(id, userId, "BEGINNER", "RUNNING", 0);
+
+        requestLevel(id, "SENIOR", userId, null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_016"));
+
+        jdbc.update(
+                "DELETE FROM analysis_level_runs WHERE analysis_id = ? AND level = 'BEGINNER'", id);
+        for (int i = 0; i < 5; i++) {
+            insertAnalysis(userId, "DONE", null, false, "used" + i);
+        }
+        requestLevel(id, "SENIOR", userId, null)
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_429"));
     }
 }

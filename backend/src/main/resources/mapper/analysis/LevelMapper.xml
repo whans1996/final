@@ -91,6 +91,15 @@
         WHERE analysis_id = #{analysisId} AND status IN ('PENDING', 'RUNNING')
     </update>
 
+    <!-- #457 분석 삭제 때 수준별 설명·고친 글·메모를 지운다 (작업 행은 한도용으로 남긴다) -->
+    <delete id="deleteExplanationsOf">
+        DELETE FROM analysis_level_explanations WHERE analysis_id = #{analysisId}
+    </delete>
+
+    <delete id="deleteNotesOf">
+        DELETE FROM explanation_notes WHERE analysis_id = #{analysisId}
+    </delete>
+
     <update id="failInterrupted">
         UPDATE analysis_level_runs SET status = 'FAILED', error_code = #{errorCode}, finished_at = #{now}
         WHERE status IN ('PENDING', 'RUNNING')

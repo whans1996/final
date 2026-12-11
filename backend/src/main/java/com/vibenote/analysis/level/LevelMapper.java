@@ -20,6 +20,12 @@ public interface LevelMapper {
 
     Optional<LevelRun> findRunById(long id);
 
+    /** #457 분석 삭제: 그 분석의 수준별 설명 전부. */
+    int deleteExplanationsOf(@Param("analysisId") long analysisId);
+
+    /** #457 분석 삭제: 그 분석에 주인이 단 고친 글·메모 전부. */
+    int deleteNotesOf(@Param("analysisId") long analysisId);
+
     void insertRun(LevelRun run);
 
     /** 다시 요청 (AC9): 같은 행을 PENDING으로 되돌리고 요청 시각·단위 수를 새로 쓰며 attempt를 +1 한다. */

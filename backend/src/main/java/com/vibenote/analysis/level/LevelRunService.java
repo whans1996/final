@@ -87,22 +87,29 @@ public class LevelRunService {
         }
         List<LevelRun> runs = levelMapper.findRuns(analysisId);
         Optional<LevelRun> existing = runs.stream().filter(r -> r.getLevel() == level).findFirst();
-        if (existing.isPresent()
-                && (existing.get().getStatus() == LevelRunStatus.DONE
-                        || existing.get().getStatus().inProgress())) {
+        if (existing.isPresent() && existing.get().getStatus().inProgress()) {
+            throw new BusinessException(ErrorCode.ANALYSIS_015);
+        }
+        Units units = units(analysisId, level);
+        // #465: DONE 뒤 생긴 단위(선별 밖 파일 설명·나중에 넣은 파일·새 흐름)가 있으면 빠진 단위만 다시 만든다
+        boolean done = existing.isPresent() && existing.get().getStatus() == LevelRunStatus.DONE;
+        if (done && units.done() >= units.total()) {
             throw new BusinessException(ErrorCode.ANALYSIS_015);
         }
         if (runs.stream().anyMatch(r -> r.getStatus().inProgress())) {
             throw new BusinessException(ErrorCode.ANALYSIS_016);
         }
-        Units units = units(analysisId, level);
         if (focusFileId != null && !units.fileIds().contains(focusFileId)) {
             throw new BusinessException(ErrorCode.COMMON_400, Map.of("focusFileId", FOCUS_INVALID));
         }
         LocalDateTime now = LocalDateTime.now(clock);
         // 같은 날 만든 단위가 있는 취소를 다시 요청하면 그 차감을 이어 간다. 0으로 되돌리면 다시 요청 → 바로 취소로 앞의 차감이 사라진다
+        // #465: 같은 날 끝낸 DONE을 마저 만들 때도 앞의 차감을 이어 간다
         int carried =
-                existing.filter(r -> r.getStatus() == LevelRunStatus.CANCELED)
+                existing.filter(
+                                r ->
+                                        r.getStatus() == LevelRunStatus.CANCELED
+                                                || r.getStatus() == LevelRunStatus.DONE)
                         .filter(r -> r.getRequestedAt().toLocalDate().equals(now.toLocalDate()))
                         .map(LevelRun::getMadeUnits)
                         .orElse(0);
@@ -178,7 +185,7 @@ public class LevelRunService {
                                         l == analysis.getLevel()
                                                 ? LevelRunResponse.original(l)
                                                 : Optional.ofNullable(runs.get(l))
-                                                        .map(LevelRunResponse::from)
+                                                        .map(r -> current(analysisId, r))
                                                         .orElseGet(() -> LevelRunResponse.none(l)))
                         .toList();
         boolean canRequest =
@@ -186,6 +193,18 @@ public class LevelRunService {
                         && analysis.getStatus() == AnalysisStatus.DONE
                         && aiUsageService.hasRemaining(viewer.userId(), AiLimitKind.ANALYSIS);
         return new LevelsResponse(analysis.getLevel(), canRequest, levels);
+    }
+
+    /**
+     * DONE 수준은 지금 단위 수로 답한다 (#465). 끝난 뒤 생긴 파일 설명·흐름이 있으면 doneUnits &lt; totalUnits라 화면이 "마저 만들기"를
+     * 보인다. 진행 중·실패·취소는 작업 행 그대로다.
+     */
+    private LevelRunResponse current(long analysisId, LevelRun run) {
+        if (run.getStatus() != LevelRunStatus.DONE) {
+            return LevelRunResponse.from(run);
+        }
+        Units units = units(analysisId, run.getLevel());
+        return LevelRunResponse.from(run).withUnits(units.done(), units.total());
     }
 
     /** 경로의 수준 글자. 틀리면 COMMON_400. */
