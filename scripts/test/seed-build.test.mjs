@@ -117,7 +117,7 @@ function ncsIo(dir, codes = [...new Set(Object.values(JSON.parse(readFileSync(jo
   const snapshot = join(dir, 'ncs-units.json');
   const units = codes.map((code) => ({ code, name: code, level: 5, definition: '정의', largeClass: '정보통신', middleClass: '정보기술', smallClass: '정보기술개발', subClass: '응용SW엔지니어링', sourceLinkedOn: null }));
   writeFileSync(snapshot, JSON.stringify({ source: { fetchedAt: '2026-12-02T07:30:00.000Z' }, units }));
-  return ['--ncs-out', join(dir, 'R__seed_ncs.sql'), '--ncs-snapshot', snapshot];
+  return ['--ncs-out', join(dir, 'R__seed_ncs.sql'), '--ncs-snapshot', snapshot, '--prereq-out', join(dir, 'R__seed_prereqs.sql')];
 }
 
 test('AC3_check는_생성본이_원본과_다르면_종료_코드_1', () => {
@@ -235,4 +235,23 @@ test('K1_AC13_INSERT와_ON_DUPLICATE_KEY_UPDATE에_6칸이_들어가고_절이_�
   assert.match(rowA, /\n NULL, '## 주니어', NULL,\n/);
   const rowB = sql.slice(sql.indexOf('-- data/seed/concepts/java/b.md'));
   assert.equal((rowB.match(/NULL, NULL, NULL,/g) ?? []).length, 2);
+});
+
+test('WP7_AC12_prereq_out을_빼고_out만_주면_선수_개념_SQL은_out_옆에_쓰고_진짜_생성본은_그대로', () => {
+  const real = join(ROOT, 'backend/src/main/resources/db/migration/R__seed_prereqs.sql');
+  const before = readFileSync(real, 'utf8');
+  const dir = mkdtempSync(join(tmpdir(), 'seed-build-'));
+  try {
+    const src = join(dir, 'concepts');
+    mkdirSync(join(src, 'java'), { recursive: true });
+    writeFileSync(join(src, 'java', 'a.md'), renderCard(row(), [{ lang: 'java', code: 'int a = 1;' }]));
+    const io = ncsIo(dir).slice(0, 4); // --prereq-out 없이
+    const r = runBuild(['--src', src, '--out', join(dir, 'R__seed.sql'), ...io]);
+
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(readFileSync(join(dir, 'R__seed_prereqs.sql'), 'utf8'), /DELETE cp FROM concept_prerequisites/);
+    assert.equal(readFileSync(real, 'utf8'), before);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

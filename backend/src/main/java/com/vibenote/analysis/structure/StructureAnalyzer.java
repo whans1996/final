@@ -131,7 +131,13 @@ public final class StructureAnalyzer {
                 edges.subList(0, Math.min(edges.size(), maxEdges)),
                 unresolved.subList(0, Math.min(unresolved.size(), maxUnresolved)),
                 edges.size() > maxEdges || budget.exhausted(),
-                unresolved.size() > maxUnresolved);
+                unresolved.size() > maxUnresolved,
+                links.httpCalls().stream()
+                        .sorted(
+                                Comparator.comparingLong(HttpCallSite::fromFileId)
+                                        .thenComparingInt(HttpCallSite::line))
+                        .toList(),
+                budget.exhausted());
     }
 
     private static StructureNode node(AnalysisFile file) {
@@ -141,7 +147,10 @@ public final class StructureAnalyzer {
                 path,
                 path.substring(path.lastIndexOf('/') + 1),
                 file.getLayer(),
-                file.getRole());
+                file.getRole(),
+                file.getSummary(),
+                List.of(),
+                file.isSelected());
     }
 
     private static String extension(AnalysisFile file) {

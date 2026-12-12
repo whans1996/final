@@ -3,7 +3,8 @@
 <mapper namespace="com.vibenote.reviewplan.ReviewPlanMapper">
 
     <sql id="columns">
-        id, user_id, concept_id, plan_date, status, reason, done_at, done_via, created_at
+        id, user_id, concept_id, plan_date, status, reason, done_at, done_via, created_at, step, grade,
+        source_plan_id, review_counted
     </sql>
 
     <select id="existsTodo" resultType="boolean">
@@ -55,6 +56,12 @@
         FOR UPDATE
     </select>
 
+    <select id="findOwnedNoLock" resultType="com.vibenote.reviewplan.domain.ReviewPlan">
+        SELECT <include refid="columns"/>
+        FROM review_plans
+        WHERE id = #{planId} AND user_id = #{userId}
+    </select>
+
     <select id="findByDate" resultType="com.vibenote.reviewplan.domain.ReviewPlan">
         SELECT <include refid="columns"/>
         FROM review_plans
@@ -62,7 +69,9 @@
     </select>
 
     <update id="updateStatus">
-        UPDATE review_plans SET status = #{status}, done_at = #{doneAt}, done_via = #{doneVia}
+        UPDATE review_plans SET status = #{status}, done_at = #{doneAt}, done_via = #{doneVia},
+            <!-- 체크박스로 바꾸면 4버튼 평가는 지운다 (WP-7 PR 리뷰: TODO로 되돌린 행에 grade가 남지 않게) -->
+            grade = NULL
         WHERE id = #{planId} AND user_id = #{userId}
     </update>
 
@@ -129,4 +138,76 @@
         WHERE l.ncs_code = #{code}
         ORDER BY (c.difficulty = #{level}) DESC, c.wish_count DESC, c.avg_rating DESC, c.id ASC
     </select>
+
+    <!-- ── WP-7 간격 복습 ── -->
+
+    <!-- insertIgnoringDuplicate와 같은 이유로 INSERT IGNORE (UNIQUE 날짜·회원당 TODO 하나) -->
+    <insert id="insertNext">
+        INSERT IGNORE INTO review_plans (user_id, concept_id, plan_date, status, reason, step, source_plan_id, created_at)
+        VALUES (#{userId}, #{conceptId}, #{planDate}, 'TODO', #{reason}, #{step}, #{sourcePlanId}, #{createdAt})
+    </insert>
+
+    <update id="markGraded">
+        UPDATE review_plans
+        SET status = 'DONE', grade = #{grade}, done_at = #{doneAt}, done_via = #{doneVia},
+            review_counted = #{reviewCounted}
+        WHERE id = #{planId} AND user_id = #{userId} AND status = 'TODO'
+    </update>
+
+    <update id="revertGrade">
+        UPDATE review_plans
+        SET status = 'TODO', grade = NULL, done_at = NULL, done_via = NULL, review_counted = TRUE
+        WHERE id = #{planId} AND user_id = #{userId}
+    </update>
+
+    <select id="findNextOf" resultType="com.vibenote.reviewplan.domain.ReviewPlan">
+        SELECT <include refid="columns"/>
+        FROM review_plans
+        WHERE user_id = #{userId} AND source_plan_id = #{planId}
+        ORDER BY id
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <select id="findDue" resultType="com.vibenote.reviewplan.domain.ReviewPlan">
+        SELECT <include refid="columns"/>
+        FROM review_plans
+        WHERE user_id = #{userId} AND plan_date &lt;= #{today} AND status = 'TODO'
+        ORDER BY plan_date, id
+    </select>
+
+    <select id="countDue" resultType="int">
+        SELECT COUNT(*)
+        FROM review_plans rp
+        JOIN concepts c ON c.id = rp.concept_id AND c.status = 'PUBLISHED'
+        WHERE rp.user_id = #{userId} AND rp.plan_date &lt;= #{today} AND rp.status = 'TODO'
+    </select>
+
+    <!-- NT-2 AC5: countDue와 같은 조건을 활성 회원별로 -->
+    <select id="findDueCounts" resultType="com.vibenote.reviewplan.domain.DueCount">
+        SELECT rp.user_id, COUNT(*) AS count
+        FROM review_plans rp
+        JOIN concepts c ON c.id = rp.concept_id AND c.status = 'PUBLISHED'
+        JOIN users u ON u.id = rp.user_id AND u.status = 'ACTIVE'
+        WHERE rp.plan_date &lt;= #{today} AND rp.status = 'TODO'
+        GROUP BY rp.user_id
+        ORDER BY rp.user_id
+    </select>
+
+    <select id="countTodoBefore" resultType="int">
+        SELECT COUNT(*)
+        FROM review_plans rp
+        JOIN concepts c ON c.id = rp.concept_id AND c.status = 'PUBLISHED'
+        WHERE rp.user_id = #{userId} AND rp.plan_date &lt; #{before} AND rp.status = 'TODO'
+    </select>
+
+    <update id="resetTodo">
+        UPDATE review_plans SET step = 0, plan_date = #{planDate}
+        WHERE id = #{planId} AND user_id = #{userId} AND status = 'TODO'
+    </update>
+
+    <update id="updatePlanDate">
+        UPDATE review_plans SET plan_date = #{planDate}
+        WHERE id = #{planId} AND user_id = #{userId} AND status = 'TODO'
+    </update>
 </mapper>

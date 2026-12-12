@@ -7,6 +7,7 @@ import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.flow.AnalysisFlow;
 import com.vibenote.analysis.flow.FlowStep;
+import com.vibenote.analysis.flow.FlowStepScope;
 import com.vibenote.analysis.level.LevelContent.StepText;
 import com.vibenote.analysis.level.dto.ExplanationParagraph;
 import com.vibenote.analysis.level.dto.ExplanationsResponse;
@@ -108,6 +109,7 @@ public class LevelExplanationService {
                         .filter(f -> owner || f.isSelected())
                         .toList();
         List<AnalysisFlow> flows = levelMapper.findDoneFlows(analysisId);
+        scopeSteps(analysisId, flows, owner);
         if (level == analysis.getLevel()) {
             return original(analysis, files, flows, paragraphs);
         }
@@ -262,6 +264,18 @@ public class LevelExplanationService {
                 flow.getEndpoint(),
                 paragraphs.of(ExplanationTarget.FLOW, flow.getId(), "summary", summary),
                 items);
+    }
+
+    /** 흐름 단계의 파일 정보를 보는 사람에 맞춘다 (#468, {@link FlowStepScope}). 읽어 온 사본만 바꾼다. */
+    private void scopeSteps(long analysisId, List<AnalysisFlow> flows, boolean owner) {
+        if (flows.stream().allMatch(f -> flowSteps(f).isEmpty())) {
+            return;
+        }
+        List<AnalysisFile> refs = analysisService.findFileRefs(analysisId);
+        for (AnalysisFlow flow : flows) {
+            flow.setSteps(
+                    FlowStepScope.apply(flowSteps(flow), owner, refs).toArray(FlowStep[]::new));
+        }
     }
 
     private static List<FlowStep> flowSteps(AnalysisFlow flow) {

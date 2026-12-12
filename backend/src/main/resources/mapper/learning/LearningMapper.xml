@@ -16,7 +16,7 @@
         FROM quiz_questions oq_q
         JOIN quizzes oq_z ON oq_z.id = oq_q.quiz_id
         JOIN analyses oq_a ON oq_a.id = oq_z.analysis_id AND oq_a.deleted_at IS NULL
-        WHERE oq_q.concept_id IS NOT NULL
+        WHERE oq_q.concept_id IS NOT NULL AND oq_q.hidden_at IS NULL
           AND (oq_a.user_id = #{userId}
                OR EXISTS (SELECT 1
                           FROM team_analyses oq_ta
@@ -24,10 +24,10 @@
                           WHERE oq_ta.analysis_id = oq_a.id))
     </sql>
 
-    <!-- 문항마다 내 마지막 답 (풀이 시각 → 풀이 id 내림차순 첫 행, L-1b 오답 노트와 같은 순서) -->
+    <!-- 문항마다 내 마지막 답 (풀이 시각 → 풀이 id 내림차순 첫 행, L-1b 오답 노트와 같은 순서). answered_at = 그 풀이 시각 (WP-7 AC8) -->
     <sql id="lastAnswers">
-        SELECT la_r.question_id, la_r.is_correct
-        FROM (SELECT la_ans.question_id, la_ans.is_correct,
+        SELECT la_r.question_id, la_r.is_correct, la_r.answered_at
+        FROM (SELECT la_ans.question_id, la_ans.is_correct, la_t.created_at AS answered_at,
                      ROW_NUMBER() OVER (PARTITION BY la_ans.question_id
                                         ORDER BY la_t.created_at DESC, la_t.id DESC) AS rn
               FROM quiz_attempts la_t
@@ -40,47 +40,85 @@
       내가 손댄(열 수 있는 문항이 있거나, 복습을 완료했거나, 맞힌 적이 있는) 개념마다
       concept_id, quiz_required(열 수 있는 문항 있음), learned(학습함), read_only(읽음).
       - 퀴즈 필요: 푼 문항이 있고 푼 문항의 마지막 답이 모두 정답이면 학습함
+      - (#464 AC5) 숨긴 문항의 마지막 답이 오답이면, 그보다 늦은 확인(퀴즈 필요면 보이는 문항의 마지막 답, 아니면 복습 완료·정답)이 있어야 학습함.
+        틀린 문항을 숨겨 학습함을 만들 수 없게 한다
       - 퀴즈 필요 아님: 복습 완료나 맞힌 기록(삭제한 분석 포함)이 있으면 학습함
       - 읽음: 퀴즈 필요이고 복습을 완료했지만 학습함이 아님
       wrong_count는 열 수 있는 문항 중 마지막 답이 오답인 수 (= 오답 노트에 있는 그 개념의 문항 수, K-2b).
+      learned_at은 학습함이 된 마지막 확인 시각 (WP-7 AC8): 퀴즈 필요면 열 수 있는 문항의 마지막 답들 중 가장 늦은 풀이 시각,
+      아니면 가장 늦은 복습 완료·정답 시각. 학습함이 아니면 NULL.
     -->
     <sql id="conceptStates">
-        WITH ls_quiz AS (
+        WITH ls_last AS (
+            <include refid="com.vibenote.learning.LearningMapper.lastAnswers"/>
+        ),
+        ls_quiz AS (
             SELECT oq.concept_id,
                    SUM(la.question_id IS NOT NULL) AS answered,
-                   SUM(la.question_id IS NOT NULL AND NOT la.is_correct) AS wrong
+                   SUM(la.question_id IS NOT NULL AND NOT la.is_correct) AS wrong,
+                   MAX(la.answered_at) AS last_answered_at
             FROM (<include refid="com.vibenote.learning.LearningMapper.openableQuestions"/>) oq
-            LEFT JOIN (<include refid="com.vibenote.learning.LearningMapper.lastAnswers"/>) la
-                   ON la.question_id = oq.question_id
+            LEFT JOIN ls_last la ON la.question_id = oq.question_id
             GROUP BY oq.concept_id
         ),
         ls_checked AS (
-            SELECT DISTINCT concept_id FROM review_plans
+            SELECT concept_id, MAX(done_at) AS last_done_at FROM review_plans
             WHERE user_id = #{userId} AND status = 'DONE'
+            GROUP BY concept_id
         ),
         ls_correct AS (
-            SELECT DISTINCT ec_q.concept_id
+            SELECT ec_q.concept_id, MAX(ec_t.created_at) AS last_correct_at
             FROM quiz_attempts ec_t
             JOIN quiz_answers ec_ans ON ec_ans.attempt_id = ec_t.id AND ec_ans.is_correct
             JOIN quiz_questions ec_q ON ec_q.id = ec_ans.question_id AND ec_q.concept_id IS NOT NULL
             WHERE ec_t.user_id = #{userId}
+            GROUP BY ec_q.concept_id
+        ),
+        ls_hidden_wrong AS (
+            SELECT hw_q.concept_id, MAX(hw_la.answered_at) AS hidden_wrong_at
+            FROM quiz_questions hw_q
+            JOIN quizzes hw_z ON hw_z.id = hw_q.quiz_id
+            JOIN analyses hw_a ON hw_a.id = hw_z.analysis_id AND hw_a.deleted_at IS NULL
+            JOIN ls_last hw_la ON hw_la.question_id = hw_q.id AND NOT hw_la.is_correct
+            WHERE hw_q.concept_id IS NOT NULL AND hw_q.hidden_at IS NOT NULL
+              AND (hw_a.user_id = #{userId}
+                   OR EXISTS (SELECT 1
+                              FROM team_analyses hw_ta
+                              JOIN team_members hw_tm ON hw_tm.team_id = hw_ta.team_id AND hw_tm.user_id = #{userId}
+                              WHERE hw_ta.analysis_id = hw_a.id))
+            GROUP BY hw_q.concept_id
         ),
         ls_touched AS (
             SELECT concept_id FROM ls_quiz
             UNION SELECT concept_id FROM ls_checked
             UNION SELECT concept_id FROM ls_correct
         )
-        SELECT tc.concept_id,
-               qc.concept_id IS NOT NULL AS quiz_required,
-               CASE WHEN qc.concept_id IS NOT NULL THEN qc.answered &gt; 0 AND qc.wrong = 0
-                    ELSE ch.concept_id IS NOT NULL OR ec.concept_id IS NOT NULL END AS learned,
-               qc.concept_id IS NOT NULL AND ch.concept_id IS NOT NULL
-                   AND NOT (qc.answered &gt; 0 AND qc.wrong = 0) AS read_only,
-               COALESCE(qc.wrong, 0) AS wrong_count
-        FROM ls_touched tc
-        LEFT JOIN ls_quiz qc ON qc.concept_id = tc.concept_id
-        LEFT JOIN ls_checked ch ON ch.concept_id = tc.concept_id
-        LEFT JOIN ls_correct ec ON ec.concept_id = tc.concept_id
+        SELECT s.concept_id, s.quiz_required,
+               CASE WHEN s.quiz_required THEN s.quiz_ok ELSE s.free_ok END AS learned,
+               s.quiz_required AND s.checked AND NOT s.quiz_ok AS read_only,
+               s.wrong_count,
+               CASE WHEN s.quiz_required THEN CASE WHEN s.quiz_ok THEN s.last_answered_at END
+                    WHEN s.free_ok THEN s.free_at END AS learned_at
+        FROM (
+            SELECT tc.concept_id,
+                   qc.concept_id IS NOT NULL AS quiz_required,
+                   ch.concept_id IS NOT NULL AS checked,
+                   COALESCE(qc.wrong, 0) AS wrong_count,
+                   qc.last_answered_at,
+                   GREATEST(COALESCE(ch.last_done_at, ec.last_correct_at),
+                            COALESCE(ec.last_correct_at, ch.last_done_at)) AS free_at,
+                   COALESCE(qc.answered &gt; 0 AND qc.wrong = 0
+                            AND (hw.hidden_wrong_at IS NULL OR qc.last_answered_at &gt; hw.hidden_wrong_at), FALSE) AS quiz_ok,
+                   (ch.concept_id IS NOT NULL OR ec.concept_id IS NOT NULL)
+                       AND (hw.hidden_wrong_at IS NULL
+                            OR GREATEST(COALESCE(ch.last_done_at, ec.last_correct_at),
+                                        COALESCE(ec.last_correct_at, ch.last_done_at)) &gt; hw.hidden_wrong_at) AS free_ok
+            FROM ls_touched tc
+            LEFT JOIN ls_quiz qc ON qc.concept_id = tc.concept_id
+            LEFT JOIN ls_checked ch ON ch.concept_id = tc.concept_id
+            LEFT JOIN ls_correct ec ON ec.concept_id = tc.concept_id
+            LEFT JOIN ls_hidden_wrong hw ON hw.concept_id = tc.concept_id
+        ) s
     </sql>
 
     <resultMap id="state" type="com.vibenote.learning.domain.ConceptLearningState">
@@ -96,6 +134,25 @@
         SELECT s.concept_id, s.quiz_required, s.learned, s.read_only
         FROM (<include refid="conceptStates"/>) s
         WHERE s.concept_id IN
+        <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <resultMap id="learningTime" type="com.vibenote.learning.domain.ConceptLearningTime">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="learned_at" javaType="java.time.LocalDateTime"/>
+            <arg column="next_plan_id" javaType="java.lang.Long"/>
+            <arg column="next_plan_date" javaType="java.time.LocalDate"/>
+        </constructor>
+    </resultMap>
+
+    <!-- WP-7 AC8: 개념마다 학습함이 된 마지막 확인 시각과 TODO 복습 날짜 (TODO는 회원·카드에 하나, V27) -->
+    <select id="findLearningTimes" resultMap="learningTime">
+        SELECT c.id AS concept_id, s.learned_at, p.id AS next_plan_id, p.plan_date AS next_plan_date
+        FROM concepts c
+        LEFT JOIN (<include refid="conceptStates"/>) s ON s.concept_id = c.id
+        LEFT JOIN review_plans p ON p.user_id = #{userId} AND p.concept_id = c.id AND p.status = 'TODO'
+        WHERE c.id IN
         <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
     </select>
 
@@ -163,7 +220,7 @@
         JOIN quizzes z ON z.analysis_id = a.id
         LEFT JOIN projects p ON p.id = a.project_id
         WHERE a.user_id = #{userId} AND a.status = 'DONE' AND a.deleted_at IS NULL
-          AND EXISTS (SELECT 1 FROM quiz_questions q WHERE q.quiz_id = z.id)
+          AND EXISTS (SELECT 1 FROM quiz_questions q WHERE q.quiz_id = z.id AND q.hidden_at IS NULL)
           AND NOT EXISTS (SELECT 1 FROM quiz_attempts t WHERE t.quiz_id = z.id AND t.user_id = #{userId})
     </sql>
 
@@ -181,7 +238,7 @@
         SELECT a.id AS analysis_id,
                COALESCE(NULLIF(TRIM(a.title), ''), NULLIF(TRIM(p.name), '')) AS analysis_title,
                z.id AS quiz_id,
-               (SELECT COUNT(*) FROM quiz_questions q WHERE q.quiz_id = z.id) AS question_count,
+               (SELECT COUNT(*) FROM quiz_questions q WHERE q.quiz_id = z.id AND q.hidden_at IS NULL) AS question_count,
                a.created_at AS analysis_created_at
         <include refid="unsolvedQuizzes"/>
         ORDER BY a.created_at DESC, a.id DESC
@@ -195,5 +252,19 @@
     <!-- F-03 정답률과 같은 식: 전체 풀이의 맞힌 문항 / 전체 문항. 풀이가 없으면 NULL -->
     <select id="findQuizAccuracy" resultType="java.lang.Integer">
         SELECT ROUND(100 * SUM(score) / NULLIF(SUM(total), 0)) FROM quiz_attempts WHERE user_id = #{userId}
+    </select>
+
+    <!-- WP-7 AC26 처음 시작 단계 -->
+    <select id="hasAnalysis" resultType="boolean">
+        <!-- 이슈 466: 끝난(DONE) 분석만 센다. 실패·진행 중은 아직 안 한 것. 지운 DONE 분석은 센다 (한 번 끝낸 처음 시작 절이 다시 뜨지 않게, WP-7 AC26) -->
+        SELECT EXISTS (SELECT 1 FROM analyses WHERE user_id = #{userId} AND status = 'DONE')
+    </select>
+
+    <select id="hasQuizAttempt" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM quiz_attempts WHERE user_id = #{userId})
+    </select>
+
+    <select id="hasReviewPlan" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM review_plans WHERE user_id = #{userId})
     </select>
 </mapper>

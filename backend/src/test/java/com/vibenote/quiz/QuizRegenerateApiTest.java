@@ -95,7 +95,8 @@ class QuizRegenerateApiTest extends QuizTestSupport {
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.analysisId").value(id))
                 .andExpect(jsonPath("$.quizStatus").value("GENERATING"))
-                .andExpect(jsonPath("$.quizRegenerationsLeft").value(1));
+                .andExpect(jsonPath("$.quizRegenerationsLeft").value(1))
+                .andExpect(jsonPath("$.mode").value("CREATE"));
 
         assertThat(awaitQuizStatus(id)).isEqualTo("READY");
         Map<String, Object> row = row(id);

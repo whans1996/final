@@ -27,6 +27,16 @@ public record ProjectDetailResponse(
                         nullable = true)
                 String sourceUrl,
         @Schema(
+                        description = "분석할 브랜치 (WP-4 AC23). 기본 브랜치·ZIP이면 null",
+                        example = "dev",
+                        nullable = true)
+                String sourceRef,
+        @Schema(
+                        description = "분석할 하위 폴더 (WP-4 AC23). 전체·ZIP이면 null",
+                        example = "backend",
+                        nullable = true)
+                String sourceSubdir,
+        @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "만든 시각",
                         example = "2026-11-27T10:00:00+09:00")

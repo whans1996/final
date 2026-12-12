@@ -37,7 +37,7 @@ INSERT INTO demo_user (email, nickname, level, bio, joined_at) VALUES
     ('bear@example.com',        '코딩하는곰',   'BEGINNER', '비전공 개발 입문 3개월 차. 매일 카드 한 장씩 읽어요.', '2026-11-05 20:00:00'),
     ('vuekid@example.com',      '뷰린이',       'BEGINNER', 'Vue로 첫 사이드 프로젝트를 만드는 중이에요.', '2026-11-06 21:00:00'),
     ('springlover@example.com', '스프링러버',   'JUNIOR',   '주니어 백엔드 개발자. 트랜잭션과 테스트에 관심이 많아요.', '2026-11-07 19:00:00'),
-    ('challenge@example.com',   '챌린지매니저', 'SENIOR',   '바이브노트 학습 챌린지를 여는 운영자 계정이에요.', '2026-11-01 09:00:00');
+    ('challenge@example.com',   '챌린지매니저', 'SENIOR',   '왜이코드 학습 챌린지를 여는 운영자 계정이에요.', '2026-11-01 09:00:00');
 
 UPDATE users u
 JOIN demo_user s ON s.email = u.email
@@ -226,7 +226,7 @@ FROM (VALUES
         '목록 20개를 불러오면 참여자 수 조회가 20번 더 나갑니다. MyBatis에서 한 번에 가져오려면 어떻게 하나요?',
         'N+1 쿼리 문제', '2026-11-28 19:30:00'),
     ROW('review-team', 'minjun@example.com', 'REVIEW', '스터디메이트 v1을 만들고 나서',
-        '세 명이 폴더를 나눠 AI와 함께 만들었더니 빠르긴 했지만, 서로의 코드를 설명하지 못하는 순간이 많았어요. 바이브노트로 인증 부분을 수준별로 다시 읽고 팀원에게 설명할 수 있게 됐습니다.',
+        '세 명이 폴더를 나눠 AI와 함께 만들었더니 빠르긴 했지만, 서로의 코드를 설명하지 못하는 순간이 많았어요. 왜이코드로 인증 부분을 수준별로 다시 읽고 팀원에게 설명할 수 있게 됐습니다.',
         NULL, '2026-11-26 10:00:00'),
     ROW('review-pinia', 'jiho@example.com', 'REVIEW', 'Pinia로 로그인 상태 관리하기 후기',
         '토큰을 localStorage와 스토어에 같이 두다가 꼬였는데, 스토어 하나로 모으고 나니 화면 코드가 훨씬 짧아졌어요.',
@@ -400,6 +400,15 @@ SELECT team_id, user_id, role, joined_at FROM demo_team_member;
 UPDATE team_members m
 JOIN demo_team_member d ON d.team_id = m.team_id AND d.user_id = m.user_id
 SET m.share_level = 'DETAIL';
+
+-- WP-8 AC20: 장면 6 팀 화면의 직무 분포가 비지 않게 팀원 희망 직무를 넣는다 (세 직무). 주인공은 비워 두어 시연에서 직접 고른다
+UPDATE users u
+JOIN (VALUES
+    ROW('minjun@example.com',  'SECURITY'),
+    ROW('seoyeon@example.com', 'DB'),
+    ROW('jiho@example.com',    'UI_UX')
+) AS v (email, job) ON v.email = u.email
+SET u.desired_job = v.job;
 
 DROP TEMPORARY TABLE IF EXISTS demo_user, demo_follow, demo_wish, demo_review, demo_post, demo_comment,
     demo_challenge, demo_participant, demo_team_member;

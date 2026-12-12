@@ -1,5 +1,6 @@
 package com.vibenote.analysis.flow;
 
+import com.vibenote.analysis.flow.web.FlowWebLayer;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.ErrorCode;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -21,6 +22,13 @@ public record FlowResponse(
                         description = "경로",
                         example = "/api/todos")
                 String path,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "시나리오 (WP-5 AC23): NORMAL 정상 경로, FAILURE 검증 실패·예외 경로. FAILURE는 코드에서"
+                                        + " 그런 경로를 찾지 못하면 DONE이어도 steps가 빈 배열",
+                        example = "NORMAL")
+                FlowScenario scenario,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "생성 상태",
@@ -47,7 +55,45 @@ public record FlowResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "요청 시각",
                         example = "2026-12-09T10:00:00+09:00")
-                OffsetDateTime createdAt) {
+                OffsetDateTime createdAt,
+        @Schema(
+                        description =
+                                "웹 바깥 층 (W-1). 내 코드 단계 앞뒤의 브라우저·HTTP·프레임워크 단계 중 코드 근거가 있는 것만. DONE이"
+                                        + " 아니거나 계산하지 못하면 null",
+                        nullable = true)
+                FlowWebLayer webLayer) {
+
+    /** 단계를 바꾼 사본 (WP-5 AC1·AC2 근거를 붙인 단계). */
+    public FlowResponse withSteps(List<FlowStep> newSteps) {
+        return new FlowResponse(
+                id,
+                method,
+                path,
+                scenario,
+                status,
+                errorCode,
+                errorMessage,
+                summary,
+                newSteps,
+                createdAt,
+                webLayer);
+    }
+
+    /** 웹 바깥 층을 붙인 사본 (W-1 5.3절). */
+    public FlowResponse withWebLayer(FlowWebLayer layer) {
+        return new FlowResponse(
+                id,
+                method,
+                path,
+                scenario,
+                status,
+                errorCode,
+                errorMessage,
+                summary,
+                steps,
+                createdAt,
+                layer);
+    }
 
     /** 흐름은 실패 메시지를 저장하지 않아 재시작·큐 거부·예기치 못한 오류를 구분할 수 없으므로 공통 문구를 쓴다 (AC11, 11-19 결정). */
     static final String INTERRUPTED_MESSAGE = "실행 흐름 생성이 중단되었습니다. 다시 요청해 주세요.";
@@ -60,12 +106,14 @@ public record FlowResponse(
                 flow.getId(),
                 endpoint.substring(0, space),
                 endpoint.substring(space + 1),
+                flow.getScenario(),
                 flow.getStatus(),
                 flow.getErrorCode(),
                 errorMessage(flow.getErrorCode()),
                 done ? flow.getSummary() : null,
                 done && flow.getSteps() != null ? List.of(flow.getSteps()) : null,
-                flow.getCreatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime());
+                flow.getCreatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime(),
+                null);
     }
 
     private static String errorMessage(String errorCode) {

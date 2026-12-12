@@ -84,6 +84,12 @@ const stopped = computed(() =>
       )
     : [],
 )
+// 다 만든 뒤 생긴 단위(선별 밖 파일 설명·나중에 넣은 파일·새 흐름)가 있는 수준 (#465): 빠진 것만 마저 만든다
+const missing = computed(() =>
+  props.mine
+    ? (store.levels?.levels ?? []).filter((l) => l.status === 'DONE' && l.doneUnits < l.totalUnits)
+    : [],
+)
 // 보이는 수준 설명을 불러오지 못함 (#379). 원래 수준도 문단 메타(고친 글·메모·신고) 때문에 읽는다 (PR②)
 const explainError = computed(() =>
   store.shownLevel ? (store.explainErrors[store.shownLevel] ?? '') : '',
@@ -259,6 +265,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         @click="request(entry.level)"
       >
         이어서 만들기
+      </BaseButton>
+    </p>
+
+    <p
+      v-for="entry in missing"
+      :key="entry.level"
+      class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
+      data-message="level-missing"
+    >
+      {{ labelOf(entry.level) }} 설명 {{ entry.totalUnits - entry.doneUnits }}개 없음
+      <BaseButton
+        v-if="canRetry"
+        variant="secondary"
+        size="sm"
+        data-action="complete-level"
+        @click="request(entry.level)"
+      >
+        마저 만들기
       </BaseButton>
     </p>
 

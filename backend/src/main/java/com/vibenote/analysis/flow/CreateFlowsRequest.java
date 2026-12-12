@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
-/** 실행 흐름 요청 (F-07 AC8). 중복 (method, path)는 FlowService가 COMMON_400으로 막는다. */
+/** 실행 흐름 요청 (F-07 AC8). 중복 (method, path, scenario)는 FlowService가 COMMON_400으로 막는다. */
 @Schema(description = "실행 흐름 요청")
 public record CreateFlowsRequest(
         @ArraySchema(
@@ -36,10 +36,32 @@ public record CreateFlowsRequest(
                             description = "경로",
                             example = "/api/todos")
                     @NotBlank(message = "path를 입력하세요.")
-                    String path) {
+                    String path,
+            @Schema(
+                            description =
+                                    "시나리오 (WP-5 AC23). NORMAL 정상 경로(기본), FAILURE 검증 실패·예외 경로. 같은"
+                                            + " API의 둘은 따로 만들 수 있다",
+                            example = "NORMAL",
+                            nullable = true)
+                    FlowScenario scenario) {
 
-        String key() {
+        public Endpoint(String method, String path) {
+            this(method, path, null);
+        }
+
+        /** 빠지면 NORMAL. */
+        public FlowScenario scenarioOrNormal() {
+            return scenario == null ? FlowScenario.NORMAL : scenario;
+        }
+
+        /** 개요 apis와 맞춰 보는 키 ({@code "POST /api/todos"}). */
+        String endpoint() {
             return method + " " + path;
+        }
+
+        /** 중복 검사 키 ({@code "POST /api/todos FAILURE"}, {@link AnalysisFlow#key()}와 같다). */
+        String key() {
+            return endpoint() + " " + scenarioOrNormal();
         }
     }
 }

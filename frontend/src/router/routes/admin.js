@@ -3,6 +3,7 @@
 // 사이드 메뉴는 자식의 meta.adminNav = { label, order }로 만든다 (utils/navItems.js adminNavItems)
 import { adminChildren as analysisAdmin } from './analysis'
 import { adminChildren as challengeAdmin } from './challenge'
+import { adminChildren as communityAdmin } from './community'
 import { adminChildren as conceptAdmin } from './concept'
 
 export default [
@@ -10,6 +11,7 @@ export default [
     path: '/admin',
     component: () => import('@/layouts/AdminLayout.vue'),
     meta: {
+      title: '관리자',
       requiresAuth: true,
       requiresAdmin: true,
       nav: { label: '관리자', order: 90, show: 'admin' },
@@ -18,11 +20,20 @@ export default [
       {
         path: '',
         name: 'admin-home',
+        meta: { title: '관리자' },
         component: () => import('@/views/admin/AdminHomeView.vue'),
       },
       ...conceptAdmin,
       ...challengeAdmin,
       ...analysisAdmin,
+      ...communityAdmin,
+      {
+        // 가입 초대 코드 목록·만들기·취소 (O-1a AC13~AC15, #448). 승격은 웹에 두지 않는다 (deploy/admin.sh, 결정 ㉘)
+        path: 'signup-invites',
+        name: 'admin-signup-invites',
+        meta: { title: '가입 초대', adminNav: { label: '가입 초대', order: 50 } },
+        component: () => import('@/views/admin/AdminSignupInvitesView.vue'),
+      },
     ],
   },
 ]

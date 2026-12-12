@@ -64,11 +64,13 @@ public class UserController {
 
     @Operation(
             summary = "내 프로필 수정",
-            description = "닉네임·소개·학습 수준 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개를 빈 문자열로 보내면 지운다.")
+            description =
+                    "닉네임·소개·학습 수준·희망 직무(WP-8) 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개·희망 직무를 빈 문자열로"
+                            + " 보내면 지운다.")
     @ApiResponse(responseCode = "200", description = "수정 성공. 수정된 내 프로필")
     @ApiResponse(
             responseCode = "400",
-            description = "검증 실패 (COMMON_400, details에 필드별 사유)",
+            description = "검증 실패 (COMMON_400, details에 필드별 사유. 희망 직무가 6종 밖이면 details.desiredJob)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",

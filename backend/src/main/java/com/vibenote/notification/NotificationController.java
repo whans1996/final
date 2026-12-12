@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -37,7 +38,9 @@ public class NotificationController {
 
     @Operation(
             summary = "내 알림 목록",
-            description = "내가 받은 알림을 최신순(같으면 id 내림차순)으로 페이지 조회한다. actor는 일으킨 회원의 지금 닉네임이다.")
+            description =
+                    "내가 받은 알림을 최신순(같으면 id 내림차순)으로 페이지 조회한다. actor는 일으킨 회원의 지금 닉네임이다. unread=true면 안"
+                            + " 읽은 알림만, total도 안 읽은 수다 (WP-13b AC15).")
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
             responseCode = "400",
@@ -49,8 +52,12 @@ public class NotificationController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping
     public PageResponse<NotificationResponse> list(
-            @AuthenticationPrincipal AuthUser user, @Valid @ParameterObject PageQuery page) {
-        return notificationService.list(user.id(), page);
+            @AuthenticationPrincipal AuthUser user,
+            @Valid @ParameterObject PageQuery page,
+            @Parameter(description = "true면 안 읽은 알림만", example = "false")
+                    @RequestParam(defaultValue = "false")
+                    boolean unread) {
+        return notificationService.list(user.id(), page, unread);
     }
 
     @Operation(summary = "안 읽은 알림 수", description = "헤더 종 배지에 쓰는 안 읽은 알림 수.")

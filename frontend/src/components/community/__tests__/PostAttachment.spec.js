@@ -59,6 +59,20 @@ describe('PostAttachment (F-17 AC15)', () => {
     expect(link.text()).toContain('서버가 서명한 토큰')
   })
 
+  it('WP-12a AC23 카테고리·난이도 칩은 bg-bg 상자 안에서도 보이는 1px 선 칩이다', () => {
+    const wrapper = mountAttachment({
+      concept: { id: 12, viewable: true, name: 'JWT', category: 'security', difficulty: 'JUNIOR' },
+    })
+    const chips = wrapper.findAll('[data-chip]')
+    expect(chips.map((c) => c.text())).toEqual(['Security', '주니어'])
+    for (const chip of chips) {
+      expect(chip.classes()).toEqual(
+        expect.arrayContaining(['border', 'border-border', 'rounded-sm']),
+      )
+      expect(chip.classes().filter((c) => c.startsWith('bg-'))).toEqual([])
+    }
+  })
+
   it('AC15 볼 수 없는 카드는 안내만, 첨부가 없으면 아무것도 보여 주지 않는다', () => {
     const hidden = mountAttachment({
       concept: {

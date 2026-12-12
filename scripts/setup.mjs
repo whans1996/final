@@ -56,7 +56,7 @@ if (evalBlockedFor(ownerKey(pc.id)) && isGitRepo()) {
 const rows = await runChecks();
 saveFullCheck(pc.id, rows);
 
-console.log(`\n바이브노트 개발 환경 점검 — ${pc.label} (${pc.id}) · ${ROOT}\n`);
+console.log(`\n왜이코드 개발 환경 점검 — ${pc.label} (${pc.id}) · ${ROOT}\n`);
 console.log(rows.map((r) => `${icon(r.status)} ${r.item.padEnd(18)} ${r.detail}`).join('\n'));
 if (pc.notes?.length) console.log(`\n이 PC의 주의 사항 (scripts/lib/pcs.json):\n${pc.notes.map((n) => `  - ${n}`).join('\n')}`);
 const failed = rows.filter((r) => r.status === 'fail').length;

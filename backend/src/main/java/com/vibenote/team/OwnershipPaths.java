@@ -9,8 +9,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 담당 폴더 경로 정리·검증·포함 판정 (T-1a AC5·AC6·AC7). 저장소를 압축 파일로 받아 git 기록이 없으므로 실제 폴더인지는 보지 않고 형식만 본다. DB를
- * 보지 않는 순수 계산이다.
+ * 담당 폴더 경로 정리·검증·포함 판정 (T-1a AC5·AC6·AC7). 여기서는 형식만 본다. 실제 폴더인지는 기준 분석이 있을 때 {@link
+ * TeamProjectService}가 그 분석의 파일 목록으로 본다 (WP-10 T7). DB를 보지 않는 순수 계산이다.
  */
 public final class OwnershipPaths {
 
@@ -20,6 +20,9 @@ public final class OwnershipPaths {
     static final String REQUIRED = "담당 폴더 목록(paths)을 보내 주세요.";
     static final String TOO_MANY = "담당 폴더는 최대 10개까지 고를 수 있습니다.";
     static final String INVALID = "폴더 경로 형식이 올바르지 않습니다.";
+
+    /** 기준 분석이 있을 때 그 분석에 아래 파일이 없는 폴더 (WP-10 T7 AC8). 뒤에 폴더를 쉼표로 잇는다. */
+    static final String NOT_IN_ANALYSIS = "기준 분석에 없는 폴더예요: ";
 
     private OwnershipPaths() {}
 

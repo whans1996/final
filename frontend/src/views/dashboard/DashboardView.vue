@@ -1,5 +1,5 @@
 <script setup>
-// SC-04 대시보드 (F-16 AC8, F-25 AC14, L-1c AC14). 오늘 복습할 카드·최근 분석·참여 중 챌린지·학습 현황과 이어서 학습·맞춤 추천을
+// SC-04 대시보드 (F-16 AC8, F-25 AC14, L-1c AC14, WP-8 AC22 직무 역량 지도, WP-7 AC27 오늘 할 일·학습 달력). 오늘 복습할 카드·최근 분석·참여 중 챌린지·학습 현황과 이어서 학습·맞춤 추천을
 // 절마다 따로 불러온다 (한 절이 실패해도 나머지는 보인다).
 // "오늘"은 복습 계획 응답의 today로 판단한다 (브라우저 시계를 쓰지 않는다).
 // "오늘 AI 사용량"은 AiUsagePanel이 직접 불러온다 (F-28a AC13).
@@ -17,9 +17,13 @@ import RecommendationList from '@/components/recommendation/RecommendationList.v
 import MyChallengeList from '@/components/challenge/MyChallengeList.vue'
 import LearningSummaryPanel from '@/components/dashboard/LearningSummaryPanel.vue'
 import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
+import OnboardingSteps from '@/components/dashboard/OnboardingSteps.vue'
+import TodayPanel from '@/components/dashboard/TodayPanel.vue'
+import JobMapPanel from '@/components/job/JobMapPanel.vue'
 import AiUsagePanel from '@/components/usage/AiUsagePanel.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { STATUS_LABELS } from '@/utils/analysisStatus'
+import { onboardingDone } from '@/utils/onboarding'
 import { todayInSeoul } from '@/utils/seoulDate'
 
 const TODAY_LIMIT = 5
@@ -73,6 +77,10 @@ const todayTitle = computed(() =>
   today.data.value ? `오늘 복습할 카드 ${todayPlans.value.length}개` : '오늘 복습할 카드',
 )
 
+/** 처음 시작 절 (WP-7 AC26): 학습 현황의 onboarding이 다 끝나지 않았을 때만 */
+const onboarding = computed(() => learning.data.value?.onboarding ?? null)
+const showOnboarding = computed(() => !onboardingDone(onboarding.value))
+
 const analyses = computed(() => recent.data.value?.items ?? [])
 const myChallenges = computed(() => challenges.data.value?.items ?? [])
 // D-n은 서버가 쓰는 서울 날짜 기준이다 (F-25 AC16)
@@ -96,6 +104,22 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
   <section class="mx-auto flex max-w-[960px] flex-col gap-4">
     <h1>대시보드</h1>
 
+    <OnboardingSteps
+      v-if="showOnboarding"
+      :onboarding="onboarding"
+      :continue-quiz="learning.data.value?.continueQuizzes?.[0] ?? null"
+    />
+
+    <!-- WP-7 AC27 오늘 할 일: 학습 현황과 같은 응답을 쓰고, 달력은 스스로 불러온다 -->
+    <BaseCard as="section" :class="PANEL" data-section="today-panel">
+      <TodayPanel
+        :summary="learning.data.value"
+        :loading="learning.loading.value"
+        :error="learning.error.value"
+        @retry="learning.load"
+      />
+    </BaseCard>
+
     <!-- 이전 전 배치를 지키려고 720px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
     <div class="grid grid-cols-1 gap-4 min-[721px]:grid-cols-2">
       <BaseCard as="section" :class="PANEL" data-section="today">
@@ -115,9 +139,12 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
             다시 시도
           </BaseButton>
         </div>
-        <p v-else-if="todayPlans.length === 0" class="text-text-muted">
-          오늘 복습할 카드가 없습니다.
-        </p>
+        <div v-else-if="todayPlans.length === 0" class="flex flex-col items-start gap-2">
+          <p class="text-text-muted">오늘 복습할 카드가 없습니다.</p>
+          <BaseButton variant="secondary" size="sm" to="/concepts" data-action="browse-concepts">
+            개념 카드 둘러보기
+          </BaseButton>
+        </div>
         <template v-else>
           <ul class="m-0 flex list-none flex-col gap-3 p-0">
             <li v-for="item in todayShown" :key="item.id">
@@ -127,6 +154,9 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
           <p v-if="todayMore > 0" class="text-text-muted" data-message="more">
             외 {{ todayMore }}개
           </p>
+          <BaseButton size="sm" class="self-start" to="/review" data-action="start-review">
+            오늘 복습 시작
+          </BaseButton>
         </template>
       </BaseCard>
 
@@ -214,6 +244,11 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
         :error="ncsProgress.error.value"
         @retry="ncsProgress.load"
       />
+    </BaseCard>
+
+    <!-- WP-8 AC22·AC23·AC26 직무 역량 지도 (스스로 불러오고 실패해도 다른 절은 그대로) -->
+    <BaseCard as="section" :class="PANEL" data-section="job-map-card">
+      <JobMapPanel />
     </BaseCard>
 
     <BaseCard as="section" :class="PANEL" data-section="recommendations">

@@ -13,6 +13,7 @@ import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
+import com.vibenote.llm.LlmMarkers;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
 import java.util.List;
@@ -34,6 +35,12 @@ import org.springframework.stereotype.Component;
 public class FlowGenerator {
 
     private static final Logger log = LoggerFactory.getLogger(FlowGenerator.class);
+
+    /**
+     * 실패 경로 흐름의 프롬프트 줄 (WP-5 AC23, 템플릿 {@code {{scenarioInstruction}}}). 정상 경로는 빈 문자열. Mock LLM은 이
+     * 줄로 실패 경로 fixture를 고른다.
+     */
+    public static final String FAILURE_INSTRUCTION = LlmMarkers.FLOW_FAILURE;
 
     private final FlowService flowService;
     private final AnalysisService analysisService;
@@ -58,31 +65,33 @@ public class FlowGenerator {
     }
 
     public void generate(long flowId) {
+        Integer attempt = null;
         try {
             Optional<AnalysisFlow> pending = flowService.findPending(flowId);
             if (pending.isEmpty()) {
                 return;
             }
+            attempt = pending.get().getAttempt();
             Optional<FlowResult> result = call(pending.get());
             if (result.isPresent()) {
-                flowService.complete(flowId, result.get());
+                flowService.complete(flowId, result.get(), attempt);
             } else {
                 log.warn("흐름 {}: 형식 오류가 두 번 나 FAILED", flowId);
-                markFailed(flowId, ErrorCode.LLM_502);
+                markFailed(flowId, ErrorCode.LLM_502, attempt);
             }
         } catch (BusinessException e) {
             log.warn("흐름 {}: LLM 실패로 FAILED ({})", flowId, e.getErrorCode());
-            markFailed(flowId, e.getErrorCode());
+            markFailed(flowId, e.getErrorCode(), attempt);
         } catch (RuntimeException e) {
             log.error("흐름 {}: 예기치 못한 오류로 FAILED", flowId, e);
-            markFailed(flowId, ErrorCode.ANALYSIS_500);
+            markFailed(flowId, ErrorCode.ANALYSIS_500, attempt);
         }
     }
 
     /** PENDING일 때만 바꾸므로 흐름을 읽기 전에 실패해도 부를 수 있다. 기록 실패는 재시작 복구(AC11)가 정리한다. */
-    private void markFailed(long flowId, ErrorCode code) {
+    private void markFailed(long flowId, ErrorCode code, Integer attempt) {
         try {
-            flowService.markFailed(flowId, code);
+            flowService.markFailed(flowId, code, attempt);
         } catch (RuntimeException e) {
             log.error("흐름 {}: FAILED 기록 실패 ({})", flowId, code, e);
         }
@@ -104,12 +113,14 @@ public class FlowGenerator {
         return create(
                 new FlowSource(
                         analysis.getProjectName(),
+                        analysis.getStackSummary(),
                         analysis.getLevel(),
                         analysis.getOverview().summary(),
                         analysis.getOverview().metaphor(),
                         analysis.getUserId(),
                         analysis.getId()),
                 api,
+                flow.getScenario(),
                 analysisService.findApiAndFlowFiles(analysis.getId()));
     }
 
@@ -123,8 +134,15 @@ public class FlowGenerator {
      */
     public Optional<FlowResult> create(
             FlowSource source, ApiEndpoint api, List<AnalysisFile> files) {
+        return create(source, api, FlowScenario.NORMAL, files);
+    }
+
+    /** 시나리오를 고른 흐름 (WP-5 AC23). FAILURE면 프롬프트에 {@link #FAILURE_INSTRUCTION}을 넣고 단계 0개를 받는다. */
+    public Optional<FlowResult> create(
+            FlowSource source, ApiEndpoint api, FlowScenario scenario, List<AnalysisFile> files) {
+        boolean failure = scenario == FlowScenario.FAILURE;
         List<AnalysisFile> input =
-                FlowContextBuilder.inputFiles(files, api.fileId(), properties.maxFiles());
+                FlowContextBuilder.inputFiles(files, api.fileId(), properties.maxFiles(), failure);
         if (input.isEmpty()) {
             throw new IllegalStateException("controller 파일 없음: " + api.fileId());
         }
@@ -133,19 +151,24 @@ public class FlowGenerator {
                         LlmStage.FLOW,
                         source.level(),
                         Map.of(
+                                "stack",
+                                ExplainPrompts.stack(source.stackSummary()),
                                 "projectName",
-                                        ExplainPrompts.escapeDelimiters(source.projectName()),
-                                "endpoint", ExplainPrompts.escapeDelimiters(FlowService.key(api)),
+                                ExplainPrompts.escapeDelimiters(source.projectName()),
+                                "endpoint",
+                                ExplainPrompts.escapeDelimiters(FlowService.key(api)),
                                 "overviewSummary",
-                                        ExplainPrompts.escapeDelimiters(
-                                                Objects.requireNonNullElse(
-                                                        source.overviewSummary(), "")),
-                                "projectMetaphor", ExplainPrompts.metaphor(source.metaphor()),
+                                ExplainPrompts.escapeDelimiters(
+                                        Objects.requireNonNullElse(source.overviewSummary(), "")),
+                                "projectMetaphor",
+                                ExplainPrompts.metaphor(source.metaphor()),
+                                "scenarioInstruction",
+                                failure ? FAILURE_INSTRUCTION : "",
                                 "files",
-                                        FlowContextBuilder.render(
-                                                input,
-                                                explainProperties.maxFileChars(),
-                                                properties.maxChars())));
+                                FlowContextBuilder.render(
+                                        input,
+                                        explainProperties.maxFileChars(),
+                                        properties.maxChars())));
         List<AnalysisFile> selected = files.stream().filter(AnalysisFile::isSelected).toList();
         LlmRequest request =
                 new LlmRequest(
@@ -157,15 +180,17 @@ public class FlowGenerator {
         return LlmJsonCall.call(
                 llm,
                 request,
-                root -> FlowResponseParser.parse(root, selected, properties.maxSteps()));
+                root -> FlowResponseParser.parse(root, selected, properties.maxSteps(), failure));
     }
 
     /**
-     * 흐름 프롬프트에 들어가는 분석 정보. 평가 러너는 {@code userId}·{@code analysisId}를 null로 둔다. {@code metaphor}는 입문
-     * 개요의 비유(WP-6 AC16, 없으면 null)로 입문 템플릿만 쓴다.
+     * 흐름 프롬프트에 들어가는 분석 정보. 평가 러너는 {@code userId}·{@code analysisId}를 null로 둔다. {@code
+     * stackSummary}는 감지한 스택(WP-4 AC25, 없으면 null). {@code metaphor}는 입문 개요의 비유(WP-6 AC16, 없으면 null)로
+     * 입문 템플릿만 쓴다.
      */
     public record FlowSource(
             String projectName,
+            String stackSummary,
             Level level,
             String overviewSummary,
             AnalysisOverview.Metaphor metaphor,

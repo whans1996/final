@@ -5,8 +5,12 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 
 import com.vibenote.analysis.AnalysisService;
+import com.vibenote.analysis.qa.CodeQuestionService;
 import com.vibenote.auth.AuthService;
 import com.vibenote.common.Level;
+import com.vibenote.concept.myquestion.MyQuestionService;
+import com.vibenote.concept.note.ConceptNoteService;
+import com.vibenote.concept.selfexplain.SelfExplanationService;
 import com.vibenote.follow.FollowService;
 import com.vibenote.notification.NotificationService;
 import com.vibenote.team.TeamService;
@@ -26,7 +30,8 @@ class UserWithdrawalServiceTest {
         UserService userService = mock(UserService.class);
         User user = User.newMember("user@example.com", "hashed", "코딩초보", Level.BEGINNER);
         user.setId(1L);
-        given(userService.getActiveMember(1L)).willReturn(user);
+        // WP-3 Codex 리뷰: 첫 회원 조회부터 잠금 읽기라 스냅샷이 잠금 뒤에 잡힌다
+        given(userService.lockActiveMember(1L)).willReturn(user);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
         given(encoder.matches("vibe1234", "hashed")).willReturn(true);
         AuthService authService = mock(AuthService.class);
@@ -34,6 +39,10 @@ class UserWithdrawalServiceTest {
         TeamService teamService = mock(TeamService.class);
         AnalysisService analysisService = mock(AnalysisService.class);
         NotificationService notificationService = mock(NotificationService.class);
+        ConceptNoteService conceptNoteService = mock(ConceptNoteService.class);
+        MyQuestionService myQuestionService = mock(MyQuestionService.class);
+        SelfExplanationService selfExplanationService = mock(SelfExplanationService.class);
+        CodeQuestionService codeQuestionService = mock(CodeQuestionService.class);
 
         new UserWithdrawalService(
                         userService,
@@ -43,6 +52,10 @@ class UserWithdrawalServiceTest {
                         teamService,
                         analysisService,
                         notificationService,
+                        conceptNoteService,
+                        myQuestionService,
+                        selfExplanationService,
+                        codeQuestionService,
                         new DemoProperties(java.util.List.of(), null))
                 .withdraw(1L, "vibe1234");
 
@@ -53,7 +66,12 @@ class UserWithdrawalServiceTest {
                         followService,
                         teamService,
                         analysisService,
-                        notificationService);
+                        notificationService,
+                        conceptNoteService,
+                        myQuestionService,
+                        selfExplanationService,
+                        codeQuestionService);
+        order.verify(userService).lockActiveMember(1L);
         order.verify(userService).markWithdrawn(1L);
         order.verify(authService).revokeAll(1L);
         order.verify(followService).removeAllOf(1L);
@@ -63,5 +81,12 @@ class UserWithdrawalServiceTest {
         order.verify(analysisService).deleteAllOf(1L);
         // NT-1 AC9: 받은 알림 삭제도 users 행을 잠근 뒤에 한다
         order.verify(notificationService).removeAllOf(1L);
+        // WP-13a AC7: 카드 메모 삭제도 users 행을 잠근 뒤에 한다
+        order.verify(conceptNoteService).removeAllOf(1L);
+        order.verify(myQuestionService).removeAllOf(1L);
+        // WP-7b AC32: 내 말로 쓴 설명도 남에게 보이지 않는 개인 기록이라 지운다 (reviewer)
+        order.verify(selfExplanationService).removeAllOf(1L);
+        // WP-11 K2: 남의 분석에 한 코드 질문과 사용 기록도 지운다
+        order.verify(codeQuestionService).removeAllOf(1L);
     }
 }

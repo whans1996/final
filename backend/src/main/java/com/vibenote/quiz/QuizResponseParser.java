@@ -1,6 +1,7 @@
 package com.vibenote.quiz;
 
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
+import com.vibenote.quiz.domain.QuestionType;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -19,6 +20,13 @@ public final class QuizResponseParser {
     static final int MAX_CHOICE = 300;
     static final int MAX_EXPLANATION = 1000;
     static final int CHOICES = 4;
+
+    /** OX 문항 선지 (WP-7 AC18). 섞지 않는다. */
+    static final List<String> OX_CHOICES = List.of("맞다", "아니다");
+
+    static final String BLANK = "____";
+    static final int MAX_CODE_LINES = 30;
+    static final int MAX_CODE = 3000;
 
     private QuizResponseParser() {}
 
@@ -56,29 +64,81 @@ public final class QuizResponseParser {
         if (!item.isObject()) {
             return null;
         }
+        QuestionType type = type(item.get("type"));
         String question = text(item.get("question"), MAX_QUESTION);
         String explanation = text(item.get("explanation"), MAX_EXPLANATION);
-        List<String> choices = choices(item.get("choices"));
         JsonNode answer = item.get("answerIndex");
-        if (question == null
+        if (type == null
+                || question == null
                 || explanation == null
-                || choices == null
                 || answer == null
                 || !answer.isIntegralNumber()
-                || !answer.canConvertToInt()
-                || answer.asInt() < 0
-                || answer.asInt() >= CHOICES) {
+                || !answer.canConvertToInt()) {
+            return null;
+        }
+        Long conceptId = conceptId(item.get("conceptId"), conceptIds);
+        if (type == QuestionType.OX) {
+            // 선지는 늘 ["맞다","아니다"]로 두고 섞지 않는다 (LLM이 쓴 선지 문구는 쓰지 않는다)
+            int index = answer.asInt();
+            return index == 0 || index == 1
+                    ? new GeneratedQuestion(
+                            conceptId, question, OX_CHOICES, index, explanation, type, null)
+                    : null;
+        }
+        String code = null;
+        if (type == QuestionType.CODE_BLANK) {
+            code = code(item.get("code"));
+            if (code == null) {
+                return null;
+            }
+        }
+        List<String> choices = choices(item.get("choices"));
+        if (choices == null || answer.asInt() < 0 || answer.asInt() >= CHOICES) {
             return null;
         }
         String correct = choices.get(answer.asInt());
         // LLM이 정답을 한 위치에 몰아 두는 경향을 없애고, 같은 입력이면 같은 결과가 나오게 한다
         Collections.shuffle(choices, new Random(analysisId * 31 + k));
         return new GeneratedQuestion(
-                conceptId(item.get("conceptId"), conceptIds),
+                conceptId,
                 question,
                 List.copyOf(choices),
                 choices.indexOf(correct),
-                explanation);
+                explanation,
+                type,
+                code);
+    }
+
+    /** 없거나 null이면 MCQ (옛 응답), 목록 밖이면 null (WP-7 AC18). */
+    private static QuestionType type(JsonNode value) {
+        if (value == null || value.isNull()) {
+            return QuestionType.MCQ;
+        }
+        if (!value.isString()) {
+            return null;
+        }
+        try {
+            return QuestionType.valueOf(value.asString().strip());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** CODE_BLANK 코드: 빈칸 {@code ____}이 정확히 1번, 30줄 이하, 3,000자 이하. 아니면 null. */
+    private static String code(JsonNode value) {
+        if (value == null || !value.isString()) {
+            return null;
+        }
+        String code = value.asString().strip();
+        int first = code.indexOf(BLANK);
+        if (code.isEmpty()
+                || code.length() > MAX_CODE
+                || first < 0
+                || code.indexOf(BLANK, first + BLANK.length()) >= 0
+                || code.lines().count() > MAX_CODE_LINES) {
+            return null;
+        }
+        return code;
     }
 
     /** 문자열이면 앞뒤 공백을 뗀 값. 없거나, 비거나, {@code max}를 넘으면 null. */

@@ -26,6 +26,10 @@ public final class StructureLinks {
 
     private final Map<EdgeKey, StructureEdge> edges = new LinkedHashMap<>();
     private final TreeSet<UnresolvedLink> unresolved = new TreeSet<>(UNRESOLVED_ORDER);
+
+    private record CallKey(long from, String method, String path) {}
+
+    private final Map<CallKey, HttpCallSite> httpCalls = new LinkedHashMap<>();
     private final int keepUnresolved;
 
     /** 상한 없이 모은다 (읽기 단계 단위 테스트용). */
@@ -48,6 +52,18 @@ public final class StructureLinks {
                     new StructureEdge(from, to, type, line),
                     (a, b) -> a.line() <= b.line() ? a : b);
         }
+    }
+
+    /** 받는 API가 하나로 정해진 FE 호출 (W-1 AC3). 같은 (파일, API)는 가장 작은 줄 하나로 합친다. */
+    public void httpCall(long from, int line, String method, String path) {
+        httpCalls.merge(
+                new CallKey(from, method, path),
+                new HttpCallSite(from, line, method, path),
+                (a, b) -> a.line() <= b.line() ? a : b);
+    }
+
+    public List<HttpCallSite> httpCalls() {
+        return new ArrayList<>(httpCalls.values());
     }
 
     public void unresolved(

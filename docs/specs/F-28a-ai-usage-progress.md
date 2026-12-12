@@ -130,7 +130,7 @@ ai-limits:
 
 | 클래스 | 역할 |
 |---|---|
-| `AiLimitKind` | `ANALYSIS`, `INTERVIEW_FEEDBACK`, `WRONG_EXPLANATION` |
+| `AiLimitKind` | `ANALYSIS`, `INTERVIEW_FEEDBACK`, `WRONG_EXPLANATION` (뒤에 더한 종류: `FILE_EXPLANATION`·`SELF_EXPLANATION`·`RECOMMENDATION`·`COVER_LETTER`·`QA`·`FLOW`(#458, 12-11)) |
 | `AiLimitProperties` | `ai-limits.*` (record, `@DefaultValue`) |
 | `AiUsageCounter` | 종류 하나의 사용 횟수를 그 기능의 도메인이 센다(다른 도메인 Mapper를 직접 부르지 않게). 구현: `analysis.usage.AnalysisUsageCounter`(`AnalysisMapper.countRequestedSince`), `interview.InterviewFeedbackUsageCounter`(`InterviewMapper.countFeedbackSince` — `requested_at` 기준, status ≠ FAILED). F-31은 오답 해설 카운터를 더한다 |
 | `AiUsageService` | `limitFor(User, kind)`(exempt면 exempt-limit), `checkAvailable(User, kind)`(카운터로 오늘 사용량을 세어 소진이면 종류별 에러: ANALYSIS → `ANALYSIS_429`, INTERVIEW_FEEDBACK → `INTERVIEW_002`), `todayUsage(userId)`(카운터가 있는 종류만) |

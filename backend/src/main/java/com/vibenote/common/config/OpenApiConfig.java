@@ -35,10 +35,10 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(
                         new Info()
-                                .title("VibeNote API")
+                                .title("WayCode API")
                                 .version("v1")
                                 .description(
-                                        "AI가 쓴 코드를 수준별 설명 → 개념 카드 → 퀴즈·복습으로 이해하게 돕는 학습 플랫폼 바이브노트의"
+                                        "AI가 쓴 코드를 수준별 설명 → 개념 카드 → 퀴즈·복습으로 이해하게 돕는 학습 플랫폼 왜이코드의"
                                                 + " REST API"))
                 .components(
                         new Components()

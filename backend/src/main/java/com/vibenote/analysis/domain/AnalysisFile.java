@@ -10,11 +10,19 @@ import com.vibenote.analysis.pipeline.SelectedFile;
 public class AnalysisFile {
 
     private Long id;
+
+    /** 실행 번호 (#386). 다시 시도·다시 만들기 때 1 늘고, 작업은 시작 때 읽은 번호로만 저장한다. */
+    private int explainAttempt;
+
     private long analysisId;
     private String path;
     private String layer;
     private boolean selected = true;
     private Integer importance;
+
+    /** 전역 예외 처리기 후보 (#470). 저장할 때 {@code AnalysisService#saveFiles}가 채운다. */
+    private boolean errorAdvice;
+
     private String role;
     private String content;
     private String summary;
@@ -22,6 +30,17 @@ public class AnalysisFile {
     private String commonMisconception;
     private boolean explanationReused;
     private String explainStatus;
+
+    /** 원문 길이(UTF-16 단위, {@code String.length()}와 같음). 선별 파일 목록에서만 채운다 (WP-4 AC18). */
+    private Integer contentLength;
+
+    public Integer getContentLength() {
+        return contentLength != null ? contentLength : content != null ? content.length() : null;
+    }
+
+    public void setContentLength(Integer contentLength) {
+        this.contentLength = contentLength;
+    }
 
     public static AnalysisFile of(long analysisId, SelectedFile file) {
         AnalysisFile row = new AnalysisFile();
@@ -66,6 +85,14 @@ public class AnalysisFile {
 
     public void setSelected(boolean selected) {
         this.selected = selected;
+    }
+
+    public boolean isErrorAdvice() {
+        return errorAdvice;
+    }
+
+    public void setErrorAdvice(boolean errorAdvice) {
+        this.errorAdvice = errorAdvice;
     }
 
     public Integer getImportance() {
@@ -148,5 +175,13 @@ public class AnalysisFile {
 
     public void setContent(String content) {
         this.content = content;
+    }
+
+    public int getExplainAttempt() {
+        return explainAttempt;
+    }
+
+    public void setExplainAttempt(int explainAttempt) {
+        this.explainAttempt = explainAttempt;
     }
 }

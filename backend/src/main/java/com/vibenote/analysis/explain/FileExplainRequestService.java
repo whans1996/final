@@ -1,5 +1,6 @@
 package com.vibenote.analysis.explain;
 
+import com.vibenote.analysis.AnalysisFileExplainedEvent;
 import com.vibenote.analysis.AnalysisMapper;
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.domain.AnalysisDetail;
@@ -31,6 +32,7 @@ public class FileExplainRequestService {
     private final UserService userService;
     private final AiUsageService aiUsageService;
     private final ApplicationEventPublisher events;
+    private final ExplainProperties explainProperties;
     private final Clock clock;
 
     FileExplainRequestService(
@@ -38,11 +40,13 @@ public class FileExplainRequestService {
             UserService userService,
             AiUsageService aiUsageService,
             ApplicationEventPublisher events,
+            ExplainProperties explainProperties,
             Clock clock) {
         this.analysisMapper = analysisMapper;
         this.userService = userService;
         this.aiUsageService = aiUsageService;
         this.events = events;
+        this.explainProperties = explainProperties;
         this.clock = clock;
     }
 
@@ -68,24 +72,37 @@ public class FileExplainRequestService {
             throw new BusinessException(ErrorCode.ANALYSIS_010);
         }
         if (PENDING.equals(file.getExplainStatus())) {
-            return AnalysisFileResponse.from(file);
+            return AnalysisFileResponse.from(file, explainProperties.maxFileChars());
         }
         aiUsageService.checkAvailable(user, AiLimitKind.FILE_EXPLANATION);
         analysisMapper.startFileExplain(fileId, LocalDateTime.now(clock));
         file.setExplainStatus(PENDING);
         events.publishEvent(new FileExplainRequestedEvent(fileId));
-        return AnalysisFileResponse.from(file);
+        return AnalysisFileResponse.from(file, explainProperties.maxFileChars());
     }
 
-    /** PENDING이면 설명을 저장하고 DONE (AC3). */
+    /** PENDING이면 설명을 저장하고 DONE (AC3). 커밋 뒤 구조 캐시가 그 분석을 비운다 (WP-5 AC4 노드 요약, Codex #434). */
     @Transactional
-    public void markDone(FileExplanation explanation) {
-        analysisMapper.finishFileExplain(
-                explanation.fileId(),
-                explanation.role(),
-                explanation.summary(),
-                explanation.whyThisWay(),
-                explanation.commonMisconception());
+    public void markDone(long analysisId, FileExplanation explanation) {
+        markDone(analysisId, explanation, null);
+    }
+
+    /**
+     * @param attempt 시작 때 읽은 실행 번호 (#386). 다시 시도로 번호가 바뀌었으면 저장하지 않는다. null이면 번호를 보지 않는다(접수 직후 실행기
+     *     거절)
+     */
+    @Transactional
+    public void markDone(long analysisId, FileExplanation explanation, Integer attempt) {
+        if (analysisMapper.finishFileExplain(
+                        explanation.fileId(),
+                        explanation.role(),
+                        explanation.summary(),
+                        explanation.whyThisWay(),
+                        explanation.commonMisconception(),
+                        attempt)
+                == 1) {
+            events.publishEvent(new AnalysisFileExplainedEvent(analysisId));
+        }
     }
 
     /**
@@ -94,7 +111,16 @@ public class FileExplainRequestService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(long fileId) {
-        analysisMapper.failFileExplain(fileId);
+        markFailed(fileId, null);
+    }
+
+    /**
+     * @param attempt 시작 때 읽은 실행 번호 (#386). 다시 시도로 번호가 바뀌었으면 저장하지 않는다. null이면 번호를 보지 않는다(접수 직후 실행기
+     *     거절)
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markFailed(long fileId, Integer attempt) {
+        analysisMapper.failFileExplain(fileId, attempt);
     }
 
     /** 재시작으로 중단된 요청 시 설명을 FAILED로 (AC10). */

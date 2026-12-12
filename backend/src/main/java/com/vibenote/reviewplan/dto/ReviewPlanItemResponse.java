@@ -2,6 +2,8 @@ package com.vibenote.reviewplan.dto;
 
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
+import com.vibenote.learning.dto.MyLearningResponse;
+import com.vibenote.reviewplan.ReviewGrade;
 import com.vibenote.reviewplan.ReviewPlanDoneVia;
 import com.vibenote.reviewplan.ReviewPlanReason;
 import com.vibenote.reviewplan.ReviewPlanStatus;
@@ -54,10 +56,28 @@ public record ReviewPlanItemResponse(
                         example = "true")
                 boolean quizRequired,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "카드 요약")
-                ConceptSummaryResponse concept) {
+                ConceptSummaryResponse concept,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "간격 단계 0~4 (1·3·7·14·30일, WP-7)",
+                        example = "2")
+                int step,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description = "복습 평가 (평가로 완료했을 때만, WP-7). 체크·퀴즈 완료 전 계획이면 null",
+                        example = "GOOD")
+                ReviewGrade grade,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "그 카드의 내 학습 시각 (학습함이 된 때, TODO 복습 날짜, WP-7 AC8)")
+                MyLearningResponse myLearning) {
 
     public static ReviewPlanItemResponse of(
-            ReviewPlan plan, ConceptSummaryResponse concept, boolean quizRequired) {
+            ReviewPlan plan,
+            ConceptSummaryResponse concept,
+            boolean quizRequired,
+            MyLearningResponse myLearning) {
         return new ReviewPlanItemResponse(
                 plan.getId(),
                 plan.getPlanDate(),
@@ -68,6 +88,9 @@ public record ReviewPlanItemResponse(
                         : plan.getDoneAt().atZone(ClockConfig.ZONE).toOffsetDateTime(),
                 plan.getDoneVia(),
                 quizRequired,
-                concept);
+                concept,
+                plan.getStep(),
+                plan.getGrade(),
+                myLearning == null ? MyLearningResponse.NONE : myLearning);
     }
 }

@@ -480,4 +480,131 @@ class ZipArchiveReaderTest {
                 ErrorCode.ANALYSIS_415,
                 "분석할 수 있는 코드가 없습니다");
     }
+
+    @Test
+    void AC19_지원하지_않는_파일을_확장자별로_개수_순_최대_5개_센다() throws IOException {
+        Map<String, String> map = new LinkedHashMap<>();
+        map.put("p/src/App.java", "class App {}");
+        for (int i = 0; i < 12; i++) {
+            map.put("p/tools/s" + i + ".py", "x");
+        }
+        for (int i = 0; i < 3; i++) {
+            map.put("p/cmd/m" + i + ".go", "x");
+        }
+        // 세지 않는다: 무시 폴더·숨은 폴더·생성물·비밀 파일·이미지·글꼴·바이너리·점 파일·확장자 없는 파일
+        map.put("p/node_modules/x/a.py", "x");
+        map.put("p/.github/ci.py", "x");
+        map.put("p/static/app.min.js", "x");
+        map.put("p/certs/a.pem", "x");
+        map.put("p/.env", "x");
+        map.put("p/img/logo.png", "x");
+        map.put("p/img/icon.svg", "x");
+        map.put("p/fonts/a.woff2", "x");
+        map.put("p/gradle/wrapper/gradle-wrapper.jar", "x");
+        map.put("p/.gitignore", "x");
+        map.put("p/Dockerfile", "x");
+
+        IndexResult result = reader.read(zip(map));
+
+        assertThat(result.unsupported().count()).isEqualTo(15);
+        assertThat(result.unsupported().extensions())
+                .extracting(UnsupportedFiles.Extension::ext, UnsupportedFiles.Extension::count)
+                .containsExactly(tuple("py", 12), tuple("go", 3));
+    }
+
+    @Test
+    void AC19_확장자는_개수_순으로_5개까지만_두고_개수는_전부_센다() throws IOException {
+        IndexResult result =
+                reader.read(
+                        zip(
+                                entries(
+                                        "a.java",
+                                        "class A {}",
+                                        "b.py",
+                                        "x",
+                                        "c.py",
+                                        "x",
+                                        "d.go",
+                                        "x",
+                                        "e.rb",
+                                        "x",
+                                        "f.rs",
+                                        "x",
+                                        "g.kt",
+                                        "x",
+                                        "h.css",
+                                        "x")));
+
+        assertThat(result.unsupported().count()).isEqualTo(7);
+        assertThat(result.unsupported().extensions()).hasSize(5);
+        assertThat(result.unsupported().extensions().get(0))
+                .isEqualTo(new UnsupportedFiles.Extension("py", 2));
+    }
+
+    @Test
+    void AC19_지원하지_않는_파일이_없으면_0개다() throws IOException {
+        IndexResult result = reader.read(zip(entries("p/A.java", "class A {}")));
+
+        assertThat(result.unsupported()).isEqualTo(UnsupportedFiles.NONE);
+    }
+
+    @Test
+    void AC22_하위_폴더를_주면_그_아래만_폴더_기준_상대_경로로_담는다() throws IOException {
+        Path zip =
+                zip(
+                        entries(
+                                "repo/backend/src/A.java", "class A {}",
+                                "repo/backend/pom.xml", "<project/>",
+                                "repo/frontend/src/main.js", "1",
+                                "repo/backend-old/B.java", "class B {}",
+                                "repo/backend/tool.py", "x",
+                                "repo/frontend/tool.py", "x"));
+
+        IndexResult result = reader.read(zip, "backend");
+
+        assertThat(paths(result)).containsExactlyInAnyOrder("src/A.java", "pom.xml");
+        // 지원 밖 파일도 그 폴더 안만 센다
+        assertThat(result.unsupported().count()).isEqualTo(1);
+    }
+
+    @Test
+    void AC22_여러_조각_폴더와_빈_값을_다룬다() throws IOException {
+        Path zip =
+                zip(
+                        entries(
+                                "repo/apps/api/A.java", "class A {}",
+                                "repo/apps/web/main.js", "1"));
+
+        assertThat(paths(reader.read(zip, "apps/api"))).containsExactly("A.java");
+        assertThat(paths(reader.read(zip, "")))
+                .containsExactlyInAnyOrder("apps/api/A.java", "apps/web/main.js");
+    }
+
+    @Test
+    void AC22_폴더에_코드_파일이_없으면_코드_파일이_없을_때와_같다() throws IOException {
+        Path zip = zip(entries("repo/src/A.java", "class A {}"));
+
+        assertThatThrownBy(() -> reader.read(zip, "docs"))
+                .isInstanceOfSatisfying(
+                        AnalysisFailedException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.ANALYSIS_415));
+    }
+
+    @Test
+    void AC22_무시_폴더나_숨은_폴더를_하위_폴더로_골라도_읽지_않는다() throws IOException {
+        Path zip =
+                zip(
+                        entries(
+                                "repo/node_modules/react/index.js", "1",
+                                "repo/.github/scripts/release.js", "1",
+                                "repo/src/A.java", "class A {}"));
+
+        for (String subdir : List.of("node_modules/react", ".github", ".github/scripts")) {
+            assertThatThrownBy(() -> reader.read(zip, subdir))
+                    .as(subdir)
+                    .isInstanceOfSatisfying(
+                            AnalysisFailedException.class,
+                            e -> assertThat(e.code()).isEqualTo(ErrorCode.ANALYSIS_415));
+        }
+    }
 }

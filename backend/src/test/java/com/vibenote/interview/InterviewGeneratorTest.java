@@ -47,13 +47,16 @@ class InterviewGeneratorTest extends InterviewTestSupport {
         return new LlmResponse(content, "fake", 10, 20);
     }
 
+    /** 꼭 있어야 하는 네 범주 (#460 I-3). 질문 i번은 CORE[(i-1) % 4]. */
+    private static final List<String> CORE = InterviewResponseParserTest.CORE;
+
     /** 근거가 파일 1의 L1-L2인 정상 질문 n개. */
     private String questions(int n) {
         List<Map<String, Object>> list = new ArrayList<>();
         for (int i = 1; i <= n; i++) {
             list.add(
                     Map.of(
-                            "category", "FLOW",
+                            "category", CORE.get((i - 1) % CORE.size()),
                             "question", "질문 " + i,
                             "keyPoints", List.of("포인트 " + i),
                             "evidence", List.of(Map.of("fileNo", 1, "lines", "L1-L2")),
@@ -252,7 +255,7 @@ class InterviewGeneratorTest extends InterviewTestSupport {
         for (int i = 1; i <= 5; i++) {
             list.add(
                     Map.of(
-                            "category", "FLOW",
+                            "category", CORE.get((i - 1) % CORE.size()),
                             "question", "질문 " + i,
                             "keyPoints", List.of("포인트"),
                             "evidence", List.of(Map.of("fileNo", 1, "lines", "L1-L2")),
@@ -284,7 +287,10 @@ class InterviewGeneratorTest extends InterviewTestSupport {
         assertThat(requests().get(0).prompt())
                 .contains("1. " + CONTROLLER_PATH + " [controller] (내 담당)")
                 .contains("2. src/main/java/todo/TodoService.java [service] (팀원)")
-                .contains("담당 폴더:\n- " + CONTROLLER_PATH + "\n팀원이 만든 파일(코드 있음): 2");
+                .contains("담당 폴더:\n- " + CONTROLLER_PATH + "\n팀원이 만든 파일(코드 있음): 2")
+                // WP-9 AC19: 담당이 유효하면 절과 NOT_MINE 규칙이 지금처럼 있다
+                .contains("## 지원자의 담당 (팀 프로젝트)\n\n담당 폴더:")
+                .contains("(규칙) `NOT_MINE` 질문을 2~3개 만들고");
         Map<String, Object> row = interviewRow(analysisId);
         assertThat(row.get("status")).isEqualTo("DONE");
         assertThat(objectMapper.readTree((String) row.get("owned_paths")).get(0).asString())
@@ -296,7 +302,7 @@ class InterviewGeneratorTest extends InterviewTestSupport {
     }
 
     @Test
-    void T1b_AC5_담당이_없으면_담당_절이_없음이고_owned_paths는_NULL이다() {
+    void T1b_AC5_WP9_AC19_담당이_없으면_담당_절과_NOT_MINE_규칙이_통째로_없고_owned_paths는_NULL이다() {
         doReturn(response(withNotMine())).when(llmClient).complete(any());
         long userId = createUser("gen10");
         long analysisId = analysis(userId, "DONE", "JUNIOR");
@@ -305,7 +311,9 @@ class InterviewGeneratorTest extends InterviewTestSupport {
         generator.generate(interviewId);
 
         assertThat(requests().get(0).prompt())
-                .contains("## 지원자의 담당 (팀 프로젝트)\n\n(없음)")
+                // WP-9 AC19(T5): "(없음)" 절을 넣던 것을 절째로 빼도록 바꿨다
+                .doesNotContain("## 지원자의 담당 (팀 프로젝트)")
+                .doesNotContain("팀원이 만든 파일")
                 .contains("1. src/main/java/todo/TodoController.java [controller]\n")
                 .doesNotContain("[controller] (내 담당)");
         Map<String, Object> row = interviewRow(analysisId);
@@ -370,7 +378,7 @@ class InterviewGeneratorTest extends InterviewTestSupport {
         for (int i = 1; i <= 5; i++) {
             list.add(
                     Map.of(
-                            "category", "FLOW",
+                            "category", CORE.get((i - 1) % CORE.size()),
                             "question", "질문 " + i,
                             "keyPoints", List.of("포인트"),
                             "evidence", List.of(Map.of("fileNo", 1, "lines", "L1-L2")),

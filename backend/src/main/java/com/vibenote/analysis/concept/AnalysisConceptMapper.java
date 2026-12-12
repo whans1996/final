@@ -1,5 +1,6 @@
 package com.vibenote.analysis.concept;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -15,10 +16,40 @@ public interface AnalysisConceptMapper {
      */
     int insertAll(@Param("analysisId") long analysisId, @Param("links") List<LinkRow> links);
 
+    /** 파이프라인 추출 결과를 남긴다 (WP-5 AC34): 실패면 FAILED, 아니면 숨기지 않은 연결이 있으면 READY, 없으면 EMPTY. */
+    void markExtracted(@Param("analysisId") long analysisId, @Param("failed") boolean failed);
+
+    /** 다시 뽑기 접수: RUNNING으로 두고 횟수를 1 늘린다 (WP-5 AC35). 호출자가 분석 행을 잠근 뒤 부른다. */
+    void startRerun(@Param("analysisId") long analysisId);
+
+    /** RUNNING인 미삭제 분석 행을 잠근다. 아니면 empty (그 사이 삭제·재시작 정리). */
+    java.util.Optional<Long> lockRerunning(@Param("analysisId") long analysisId);
+
+    /** RUNNING이면 끝낸다: 실패면 FAILED, 아니면 READY·EMPTY (WP-5 AC35). */
+    int finishRerun(@Param("analysisId") long analysisId, @Param("failed") boolean failed);
+
+    /** RUNNING인 다시 뽑기를 모두 FAILED로 (서버 재시작). */
+    int failRunningReruns();
+
+    /** 이 분석에 연결된 카드 id 전체 (숨긴 연결·손으로 단 연결 포함, WP-5 AC35). */
+    List<Long> findLinkedConceptIds(@Param("analysisId") long analysisId);
+
     /**
      * 분석의 연결 전체와 카드 상태·파일 경로. 파일이 있는 것 먼저 {@code file_id} 오름차순, 그다음 {@code concept_id} 오름차순 (AC7).
      */
     List<LinkRow> findByAnalysis(@Param("analysisId") long analysisId);
+
+    /** 연결 숨기기·되살리기 (WP-7 AC28). {@code hiddenAt}이 null이면 되살린다. 연결이 없으면 0. */
+    int updateHidden(
+            @Param("analysisId") long analysisId,
+            @Param("conceptId") long conceptId,
+            @Param("hiddenAt") LocalDateTime hiddenAt);
+
+    /** 주인이 직접 연결 (source MANUAL, WP-7 AC28). 이미 있으면 {@code DuplicateKeyException}. */
+    int insertManual(
+            @Param("analysisId") long analysisId,
+            @Param("conceptId") long conceptId,
+            @Param("fileId") Long fileId);
 
     /** 퀴즈 프롬프트의 개념 목록 (F-14 AC2). HIDDEN 카드는 빼고 {@code concept_id} 오름차순. */
     List<LinkedConcept> findForQuiz(@Param("analysisId") long analysisId);
@@ -28,6 +59,9 @@ public interface AnalysisConceptMapper {
      *
      * @param status 조회 때만 채운다 ({@code concepts.status})
      * @param filePath 조회 때만 채운다
+     * @param source 연결 출처 AI·MANUAL (조회 때만 채운다, WP-7 AC28)
+     * @param hidden 주인이 숨긴 연결 (조회 때만 채운다, WP-7 AC28)
+     * @param lineCount 연결 파일의 줄 수 (조회 때만 채운다, 파일이 없으면 null, WP-5 AC3)
      */
     record LinkRow(
             long conceptId,
@@ -35,10 +69,14 @@ public interface AnalysisConceptMapper {
             String lineHint,
             String contextNote,
             String status,
-            String filePath) {
+            String filePath,
+            String source,
+            boolean hidden,
+            Integer lineCount) {
 
         static LinkRow of(long conceptId, Long fileId, String lineHint, String contextNote) {
-            return new LinkRow(conceptId, fileId, lineHint, contextNote, null, null);
+            return new LinkRow(
+                    conceptId, fileId, lineHint, contextNote, null, null, null, false, null);
         }
     }
 }

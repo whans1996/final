@@ -3,6 +3,7 @@
 // 읽는 순서·API의 파일 링크는 같은 화면의 쿼리(?tab=files&file=id)로 이동해 파일 탭에서 그 파일을 고른다 (보던 수준 ?level=은 남긴다).
 // 다른 수준을 보고 있으면 요약·레이어 역할·읽는 순서를 그 수준 글로 바꾸고, 만드는 중이면 원래 글을 흐리게, 빠졌으면 안내를 보인다 (WP-6 AC13·AC14).
 // 기술 스택·API 목록은 수준과 무관해 늘 원래 값이다.
+// 서버가 빌드 파일로 감지한 스택 칩(WP-4 AC25)과 읽지 않은 지원 밖 파일 안내(AC19)를 기술 스택 옆에 둔다.
 // 요약은 문단 컴포넌트로 그려 고치기·틀렸어요를 붙이고, 입문 개요의 비유가 있으면 요약 아래 인용 상자로 보인다 (WP-6 AC17·AC20·AC24).
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -13,11 +14,18 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
 import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
+import EvidenceMark from '@/components/common/EvidenceMark.vue'
 
 const props = defineProps({
   overview: { type: Object, default: null },
   /** 수준 전환 store에서 이 분석의 글을 찾을 때 쓴다 (없으면 늘 원래 글) */
   analysisId: { type: Number, default: null },
+  /** 서버가 감지한 스택 (WP-4 AC25). 이전 분석이면 null */
+  stackSummary: { type: String, default: null },
+  /** 읽지 않은 지원 밖 파일 { count, extensions: [{ ext, count }] } (WP-4 AC19) */
+  unsupportedFiles: { type: Object, default: null },
+  /** 내 분석 (이슈 468): 주인은 선별 밖 파일도 연다 (F-28b) */
+  mine: { type: Boolean, default: false },
 })
 
 const route = useRoute()
@@ -44,6 +52,12 @@ const metaphor = computed(() => {
   if (levelView.value.state === 'original') return props.overview?.metaphor ?? null
   return null
 })
+const unsupportedNotice = computed(() => {
+  const u = props.unsupportedFiles
+  if (!u || !u.count) return ''
+  const exts = (u.extensions ?? []).map((e) => `.${e.ext} ${e.count}`).join(', ')
+  return `지원하지 않는 파일 ${u.count}개는 읽지 않았어요${exts ? ` (${exts})` : ''}`
+})
 const paragraphActive = computed(() => ['original', 'level'].includes(levelView.value.state))
 
 // 표 칸 공통 모양 (예전 th·td 규칙)
@@ -66,7 +80,11 @@ function fileLink(fileId) {
       이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
     </p>
     <section data-section="summary" :class="{ 'opacity-60': dimmed }">
-      <h2 class="mb-2 text-base">프로젝트 요약</h2>
+      <h2 class="mb-2 flex flex-wrap items-baseline gap-2 text-base">
+        프로젝트 요약
+        <!-- WP-5 AC8: 개요는 코드로 확인하지 않은 AI 글이다 -->
+        <EvidenceMark kind="ai" class="text-sm font-normal" data-e2e="summary-grade" />
+      </h2>
       <ExplanationParagraph
         :analysis-id="analysisId"
         target-type="OVERVIEW"
@@ -97,6 +115,15 @@ function fileLink(fileId) {
         </li>
       </ul>
     </section>
+
+    <section v-if="stackSummary" data-section="detected-stack">
+      <h2 class="mb-2 text-base">감지한 스택</h2>
+      <BaseBadge data-chip="stack">{{ stackSummary }}</BaseBadge>
+    </section>
+
+    <p v-if="unsupportedNotice" class="text-sm text-text-muted" data-notice="unsupported">
+      {{ unsupportedNotice }}
+    </p>
 
     <section v-if="layers.length" data-section="layers" :class="{ 'opacity-60': dimmed }">
       <h2 class="mb-2 text-base">레이어별 역할</h2>
@@ -152,8 +179,9 @@ function fileLink(fileId) {
               </td>
               <td :class="CELL" class="font-mono wrap-anywhere">{{ api.path }}</td>
               <td :class="CELL" class="whitespace-nowrap">
-                <!-- F-26b AC13: 선별 밖 파일은 상세가 404라 링크를 걸지 않는다. 값이 없는 옛 개요는 선별로 본다 -->
-                <span v-if="api.fileSelected === false" class="text-text-muted"
+                <!-- F-26b AC13·F-28b·이슈 468: 선별 밖 파일은 남에게 열리지 않아 링크를 걸지 않는다(주인은 연다).
+                     값이 없는 옛 개요는 선별로 본다 -->
+                <span v-if="api.fileSelected === false && !mine" class="text-text-muted"
                   >설명 대상 아님</span
                 >
                 <RouterLink

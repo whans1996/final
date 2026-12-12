@@ -17,6 +17,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
@@ -34,6 +35,9 @@ public class InterviewAnswerService {
 
     /** 서버 재시작·큐 거부·예기치 못한 오류 (AC11). */
     static final String INTERRUPTED_MESSAGE = "피드백 생성이 중단되었습니다. 다시 시도해 주세요.";
+
+    /** 걸린 시간 상한 (AC35, 1시간). */
+    static final int MAX_ELAPSED_SECONDS = 3600;
 
     /** 공통 LLM_502 문구 대신 면접 답에 보이는 문구 (AC4). */
     static final String INVALID_RESPONSE_MESSAGE = "AI 응답 형식이 올바르지 않아 피드백을 만들지 못했습니다. 다시 시도해 주세요.";
@@ -74,20 +78,71 @@ public class InterviewAnswerService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public InterviewAnswerResponse submit(long userId, long questionId, String rawAnswer) {
-        String answer = validate(rawAnswer);
+        return submit(userId, questionId, new InterviewAnswerRequest(rawAnswer, null, null));
+    }
+
+    /**
+     * 꼬리 질문 답·걸린 시간까지 받는다 (WP-9 AC35). 판단 순서: 400(답·걸린 시간) → 404(질문) → 400(원래 답) → 409 → 503·429.
+     * 꼬리 답도 같은 질문의 답이라 PENDING 판정·하루 피드백 한도에 함께 센다.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public InterviewAnswerResponse submit(
+            long userId, long questionId, InterviewAnswerRequest request) {
+        String answer = validate(request.answer());
+        Integer elapsed = request.elapsedSeconds();
+        if (elapsed != null && (elapsed < 0 || elapsed > MAX_ELAPSED_SECONDS)) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400,
+                    Map.of("elapsedSeconds", "걸린 시간은 0~" + MAX_ELAPSED_SECONDS + "초여야 해요."));
+        }
         AnswerTarget target =
                 mapper.findQuestionTarget(questionId, userId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
         User user = userService.lockActiveMember(userId);
         lockAndCheck(userId, target);
+        StoredFeedback parentFeedback =
+                request.followUpOf() == null
+                        ? null
+                        : followUpParent(userId, questionId, request.followUpOf());
+        String followUpQuestion = parentFeedback == null ? null : parentFeedback.followUp();
         if (mapper.countPendingAnswersOfQuestion(questionId) > 0) {
             throw new BusinessException(ErrorCode.INTERVIEW_001);
         }
         aiUsageService.checkAvailable(user, AiLimitKind.INTERVIEW_FEEDBACK);
         InterviewAnswer created = InterviewAnswer.pending(questionId, userId, answer, now());
+        if (followUpQuestion != null) {
+            created.setFollowUpOf(request.followUpOf());
+            created.setFollowUpQuestion(followUpQuestion);
+            // #460 I-1: 꼬리 답은 꼬리 질문의 포인트로 채점한다 (원래 답 피드백에서 복사, 없으면 빈 목록 = 등급만)
+            created.setFollowUpKeyPoints(
+                    Objects.requireNonNullElse(
+                                    parentFeedback.followUpKeyPoints(), List.<String>of())
+                            .toArray(String[]::new));
+        }
+        created.setElapsedSeconds(elapsed);
         mapper.insertAnswer(created);
         events.publishEvent(new InterviewFeedbackRequestedEvent(created.getId()));
         return response(mapper.findAnswer(created.getId()).orElseThrow(), Map.of());
+    }
+
+    /**
+     * 꼬리 질문을 낳은 원래 답의 꼬리 질문 글 (AC35). 같은 질문의 내 원래 답(꼬리 답이 아님, 깊이 1)이고 피드백이 DONE이며 {@code followUp}이
+     * 있어야 한다. 아니면 400 {@code details.followUpOf} (남의 답·없는 답도 같다).
+     */
+    private StoredFeedback followUpParent(long userId, long questionId, long parentId) {
+        return mapper.findAnswer(parentId)
+                .filter(p -> p.getUserId() == userId && p.getQuestionId() == questionId)
+                .filter(p -> p.getFollowUpOf() == null)
+                .filter(p -> p.getStatus() == InterviewAnswerStatus.DONE && p.getFeedback() != null)
+                .map(InterviewAnswer::getFeedback)
+                .filter(f -> f.followUp() != null && !f.followUp().isBlank())
+                .orElseThrow(
+                        () ->
+                                new BusinessException(
+                                        ErrorCode.COMMON_400,
+                                        Map.of(
+                                                "followUpOf",
+                                                "꼬리 질문이 있는 이 질문의 내 답에만 이어서 답할 수 있어요.")));
     }
 
     /** FAILED 답을 같은 답으로 다시 만든다 (AC10). 잠금 뒤 판정이 최신 커밋을 보게 READ COMMITTED ({@link #submit}). */
@@ -132,7 +187,13 @@ public class InterviewAnswerService {
     @Transactional(readOnly = true)
     public Map<Long, List<InterviewAnswerResponse>> answersByQuestion(
             long interviewId, Map<Long, String> visible) {
-        return mapper.findAnswersOfInterview(interviewId).stream()
+        return answersByQuestion(interviewId, visible, false);
+    }
+
+    /** archived면 보관한 묶음 질문의 답 (#460). */
+    public Map<Long, List<InterviewAnswerResponse>> answersByQuestion(
+            long interviewId, Map<Long, String> visible, boolean archived) {
+        return mapper.findAnswersOfInterview(interviewId, archived).stream()
                 .collect(
                         Collectors.groupingBy(
                                 InterviewAnswer::getQuestionId,
@@ -141,7 +202,10 @@ public class InterviewAnswerService {
                                         a -> response(a, visible), Collectors.toList())));
     }
 
-    /** 분석 잠금 → 면접 DONE·질문이 아직 있는지 (AC7). 잠금은 다시 만들기(I-1a)와 같은 행이라 둘이 차례로 판정된다. */
+    /**
+     * 분석 잠금 → 면접이 다시 만드는 중(PENDING)이 아니고(#473부터 FAILED도 받는다) 질문이 지금 묶음에 있는지 (AC7). 잠금은 다시
+     * 만들기(I-1a)와 같은 행이라 둘이 차례로 판정된다.
+     */
     private void lockAndCheck(long userId, AnswerTarget target) {
         analysisService
                 .lockOwnedDetail(userId, target.analysisId())
@@ -150,10 +214,14 @@ public class InterviewAnswerService {
         if (interview.isEmpty()) {
             throw new BusinessException(ErrorCode.INTERVIEW_404);
         }
-        if (interview.get().getStatus() != InterviewStatus.DONE) {
+        // #473: FAILED여도 지금 묶음에는 답할 수 있다 (다시 만드는 중 PENDING만 막는다)
+        if (interview.get().getStatus() == InterviewStatus.PENDING) {
             throw new BusinessException(ErrorCode.INTERVIEW_001);
         }
-        if (mapper.findQuestion(target.questionId()).isEmpty()) {
+        // #460: 보관한 묶음 질문에는 답하지 않는다 (지금 묶음만)
+        if (mapper.findQuestion(target.questionId())
+                .filter(q -> q.getArchivedAt() == null)
+                .isEmpty()) {
             throw new BusinessException(ErrorCode.INTERVIEW_404);
         }
     }
@@ -197,7 +265,15 @@ public class InterviewAnswerService {
                 failed ? errorMessage(errorCode) : null,
                 offset(a.getCreatedAt()),
                 done ? offset(a.getFeedbackAt()) : null,
-                done ? feedback(a.getGrade(), a.getFeedback(), visible) : null);
+                done ? feedback(a.getGrade(), a.getFeedback(), visible) : null,
+                a.getVersion(),
+                a.getFollowUpOf(),
+                a.getFollowUpQuestion(),
+                // 옛 꼬리 답(#460 전, 원래 질문 포인트로 채점)은 null이라 화면이 원래 포인트를 쓴다
+                a.getFollowUpOf() == null || a.getFollowUpKeyPoints() == null
+                        ? null
+                        : List.of(a.getFollowUpKeyPoints()),
+                a.getElapsedSeconds());
     }
 
     private static InterviewAnswerResponse.Feedback feedback(
@@ -229,7 +305,9 @@ public class InterviewAnswerService {
                                                 visible.get(r.conceptId()),
                                                 r.action(),
                                                 r.planDate()))
-                        .toList());
+                        .toList(),
+                f.hint(),
+                f.followUp());
     }
 
     static String errorMessage(String errorCode) {

@@ -34,7 +34,8 @@ class HttpNcsClientTest {
     private HttpNcsClient client(String key) {
         return new HttpNcsClient(
                 builder,
-                new NcsProperties(BASE, key, 1000, Duration.ofSeconds(5), Duration.ofSeconds(30)));
+                new NcsProperties(
+                        BASE, key, 1000, Duration.ofSeconds(5), Duration.ofSeconds(30), null));
     }
 
     private static String url(String encodedKey, int pageNo) {
@@ -218,7 +219,8 @@ class HttpNcsClientTest {
     @Test
     void 설정_toString은_키를_가린다() {
         NcsProperties props =
-                new NcsProperties(BASE, KEY, 1000, Duration.ofSeconds(5), Duration.ofSeconds(30));
+                new NcsProperties(
+                        BASE, KEY, 1000, Duration.ofSeconds(5), Duration.ofSeconds(30), null);
         assertThat(props.toString()).doesNotContain(KEY).contains("****");
     }
 }

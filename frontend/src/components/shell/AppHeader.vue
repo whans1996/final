@@ -7,12 +7,15 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Search, X } from 'lucide-vue-next'
+import CommandPaletteButton from './CommandPaletteButton.vue'
 import HeaderSearch from './HeaderSearch.vue'
 import ThemeToggle from './ThemeToggle.vue'
 
 const props = defineProps({
   /** 검색 줄을 헤더 안에 펼치기 시작하는 폭: 'sm'(640) | 'lg'(1024) */
   inlineSearchFrom: { type: String, default: 'sm' },
+  /** 회원 셸(AppShell)이면 true: 헤더 검색에 "내 분석" 대상이 더해진다 (WP-11 U6 AC5) */
+  member: { type: Boolean, default: false },
 })
 
 const searchOpen = ref(false)
@@ -33,11 +36,11 @@ const iconButton =
         to="/"
         class="shrink-0 rounded-sm text-lg font-bold whitespace-nowrap text-primary no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        바이브노트
+        왜이코드
       </RouterLink>
       <slot name="nav" />
       <div :class="[inlineClass, 'max-w-xl min-w-0 flex-1']">
-        <HeaderSearch />
+        <HeaderSearch :member="member" />
       </div>
       <div class="ml-auto flex shrink-0 items-center gap-1">
         <button
@@ -51,6 +54,8 @@ const iconButton =
           <X v-if="searchOpen" class="size-5" aria-hidden="true" />
           <Search v-else class="size-5" aria-hidden="true" />
         </button>
+        <!-- 명령창 (WP-12b AC9, 640 이상) -->
+        <CommandPaletteButton />
         <slot name="notifications" />
         <ThemeToggle />
         <slot name="account" />
@@ -61,7 +66,7 @@ const iconButton =
       id="mobile-search"
       :class="['border-t border-border px-3 py-2', compactOnly]"
     >
-      <HeaderSearch @searched="searchOpen = false" />
+      <HeaderSearch stacked :member="member" @searched="searchOpen = false" />
     </div>
   </header>
 </template>

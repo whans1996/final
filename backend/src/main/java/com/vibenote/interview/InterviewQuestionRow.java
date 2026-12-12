@@ -5,6 +5,8 @@ public class InterviewQuestionRow {
 
     private Long id;
     private long interviewId;
+    private int generation;
+    private java.time.LocalDateTime archivedAt;
     private int no;
     private InterviewCategory category;
     private String question;
@@ -74,5 +76,22 @@ public class InterviewQuestionRow {
 
     public void setConceptIds(Long[] conceptIds) {
         this.conceptIds = conceptIds;
+    }
+
+    public int getGeneration() {
+        return generation;
+    }
+
+    public void setGeneration(int generation) {
+        this.generation = generation;
+    }
+
+    /** 보관한 묶음이면 보관 시각 (#460). 지금 묶음이면 null. */
+    public java.time.LocalDateTime getArchivedAt() {
+        return archivedAt;
+    }
+
+    public void setArchivedAt(java.time.LocalDateTime archivedAt) {
+        this.archivedAt = archivedAt;
     }
 }

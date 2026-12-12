@@ -1,0 +1,167 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import PeopleView from '@/views/community/PeopleView.vue'
+import * as usersApi from '@/api/users'
+import * as followsApi from '@/api/follows'
+import { useAuthStore } from '@/stores/auth'
+import { authGuard, routes } from '@/router'
+import { apiError, mountAt } from '@/views/__tests__/viewTestUtils'
+
+vi.mock('@/api/users')
+vi.mock('@/api/follows')
+
+function person(id, partial) {
+  return {
+    id,
+    nickname: `회원${id}`,
+    level: 'JUNIOR',
+    bio: `소개 ${id}`,
+    followerCount: 3,
+    following: false,
+    ...partial,
+  }
+}
+
+const RECOMMENDED = {
+  items: [
+    person(31, {
+      reason: 'FOLLOWED_BY_FOLLOWING',
+      mutualCount: 3,
+      via: { id: 12, nickname: '스프링러버' },
+    }),
+    person(32, {
+      reason: 'FOLLOWED_BY_FOLLOWING',
+      mutualCount: 1,
+      via: { id: 12, nickname: '스프링러버' },
+    }),
+    person(5, { reason: 'POPULAR', mutualCount: 0, via: null, followerCount: 20 }),
+  ],
+}
+
+function login() {
+  useAuthStore().setSession({
+    accessToken: 'access-1',
+    user: { id: 1, nickname: '나', level: 'JUNIOR', role: 'USER' },
+  })
+}
+
+let mounted
+async function mountPeople(path = '/people') {
+  mounted = await mountAt(PeopleView, path, { beforeNavigate: login })
+  await flushPromises()
+  return mounted
+}
+
+const rows = (wrapper) => wrapper.findAll('[data-person-id]')
+
+describe('PeopleView (WP-13b AC19)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    usersApi.fetchRecommendations.mockResolvedValue(RECOMMENDED)
+  })
+
+  afterEach(() => {
+    mounted?.wrapper.unmount()
+    vi.useRealTimers()
+  })
+
+  it('AC19 회원 메뉴 "함께하는 사람"(함께 묶음)이고 비회원은 로그인 화면으로 간다', () => {
+    const route = routes.find((r) => r.path === '/people')
+    expect(route.meta.nav).toMatchObject({
+      label: '함께하는 사람',
+      show: 'user',
+      group: 'together',
+    })
+    expect(route.meta.requiresAuth).toBe(true)
+    expect(authGuard({ meta: route.meta, fullPath: '/people' }, { isLoggedIn: false })).toEqual({
+      name: 'login',
+      query: { redirect: '/people' },
+    })
+  })
+
+  it('AC19 검색어가 없으면 추천 목록과 이유 문구를 보인다', async () => {
+    const { wrapper } = await mountPeople()
+
+    expect(usersApi.fetchRecommendations).toHaveBeenCalledTimes(1)
+    expect(usersApi.searchUsers).not.toHaveBeenCalled()
+    expect(wrapper.find('h2').text()).toBe('추천')
+    expect(rows(wrapper).map((r) => r.find('[data-role="reason"]').text())).toEqual([
+      '스프링러버님 외 2명이 팔로우해요',
+      '스프링러버님이 팔로우해요',
+      '팔로워가 많은 회원',
+    ])
+    const first = rows(wrapper)[0]
+    expect(first.find('a').attributes('href')).toBe('/users/31')
+    expect(first.text()).toContain('주니어')
+    expect(first.text()).toContain('소개 31')
+    expect(first.text()).toContain('팔로워 3')
+  })
+
+  it('AC19 입력하고 300ms 뒤 쿼리 q를 바꿔 검색하고, 20명씩 "더 보기"로 붙인다', async () => {
+    vi.useFakeTimers()
+    const firstPage = Array.from({ length: 20 }, (_, i) => person(100 + i))
+    usersApi.searchUsers
+      .mockResolvedValueOnce({ items: firstPage, page: 1, size: 20, total: 21 })
+      .mockResolvedValueOnce({ items: [person(200)], page: 2, size: 20, total: 21 })
+    const { wrapper, router } = await mountPeople()
+
+    await wrapper.find('input[type="search"]').setValue('스프링')
+    expect(usersApi.searchUsers).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+
+    expect(router.currentRoute.value.query.q).toBe('스프링')
+    expect(usersApi.searchUsers).toHaveBeenCalledWith('스프링', 1)
+    expect(rows(wrapper)).toHaveLength(20)
+    expect(wrapper.find('[data-role="reason"]').exists()).toBe(false)
+
+    await wrapper.find('[data-action="more-people"]').trigger('click')
+    await flushPromises()
+    expect(usersApi.searchUsers).toHaveBeenLastCalledWith('스프링', 2)
+    expect(rows(wrapper)).toHaveLength(21)
+  })
+
+  it('AC19 ?q=로 들어오면 그 검색어로 검색하고, 결과가 없으면 안내한다', async () => {
+    usersApi.searchUsers.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+    const { wrapper } = await mountPeople('/people?q=없는사람')
+
+    expect(wrapper.find('input[type="search"]').element.value).toBe('없는사람')
+    expect(usersApi.searchUsers).toHaveBeenCalledWith('없는사람', 1)
+    expect(wrapper.find('[data-empty]').text()).toBe("'없는사람'와 맞는 회원이 없어요")
+  })
+
+  it('AC19 팔로우 버튼은 바로 바뀌고 실패하면 되돌리고 알린다', async () => {
+    followsApi.follow.mockResolvedValueOnce({ following: true, followerCount: 4 })
+    followsApi.unfollow.mockRejectedValueOnce(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+    const { wrapper } = await mountPeople()
+    const button = () => rows(wrapper)[0].find('[data-action="toggle-follow"]')
+
+    expect(button().text()).toBe('팔로우')
+    await button().trigger('click')
+    expect(button().text()).toBe('팔로잉')
+    await flushPromises()
+    expect(followsApi.follow).toHaveBeenCalledWith(31)
+    expect(rows(wrapper)[0].text()).toContain('팔로워 4')
+
+    await button().trigger('click')
+    await flushPromises()
+    expect(followsApi.unfollow).toHaveBeenCalledWith(31)
+    expect(button().text()).toBe('팔로잉')
+    expect(rows(wrapper)[0].find('[role="alert"]').text()).toContain('서버 오류')
+  })
+
+  it('AC19 추천을 못 불러오면 오류와 다시 시도를 보인다', async () => {
+    usersApi.fetchRecommendations.mockReset()
+    usersApi.fetchRecommendations
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '서버 오류' }))
+      .mockResolvedValueOnce(RECOMMENDED)
+    const { wrapper } = await mountPeople()
+
+    expect(wrapper.find('[role="alert"]').text()).toContain('서버 오류')
+    await wrapper.find('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(rows(wrapper)).toHaveLength(3)
+  })
+})

@@ -1,0 +1,104 @@
+<script setup>
+// 코드 상자 (WP-13b J1 AC13): 언어 이름 · 가로 스크롤 · 복사 버튼. 흐름 재생(replay/ShikiCode)과 별개다.
+// lang이 Shiki가 아는 언어면 토큰을 <span>으로 그려 색을 칠하고(v-html 없음), 모르거나 못 불러오면 색 없이 글자 그대로 보인다.
+import { onBeforeUnmount, ref, watch } from 'vue'
+import { useShiki } from '@/composables/useShiki'
+import { useLatestRequest } from '@/composables/useLatestRequest'
+
+const props = defineProps({
+  code: { type: String, required: true },
+  /** Shiki 언어 (utils/shikiLang.js·postBlocks fenceLang 결과). null이면 색 없음 */
+  lang: { type: String, default: null },
+  /** 머리에 보일 언어 이름 */
+  label: { type: String, default: '' },
+})
+
+const COPIED_MS = 2000
+
+const { tokenize } = useShiki()
+const latest = useLatestRequest()
+const rows = ref(null)
+const copied = ref(false)
+const failed = ref(false)
+let timer = null
+let warned = false
+
+watch(
+  [() => props.code, () => props.lang],
+  async ([code, lang]) => {
+    rows.value = null
+    if (!lang || !code) {
+      latest.invalidate()
+      return
+    }
+    const req = latest.begin()
+    try {
+      const result = await tokenize(code, lang)
+      if (req.isCurrent()) rows.value = result
+    } catch (error) {
+      if (!req.isCurrent() || warned) return
+      warned = true
+      console.warn('[CodeBlock] 문법 색을 불러오지 못해 평문으로 보여 줍니다.', error)
+    }
+  },
+  { immediate: true },
+)
+
+async function copy() {
+  failed.value = false
+  try {
+    await navigator.clipboard.writeText(props.code)
+    copied.value = true
+    clearTimeout(timer)
+    timer = setTimeout(() => (copied.value = false), COPIED_MS)
+  } catch {
+    copied.value = false
+    failed.value = true
+  }
+}
+
+onBeforeUnmount(() => clearTimeout(timer))
+</script>
+
+<template>
+  <div class="min-w-0 rounded-sm border border-border bg-code-bg text-code-text">
+    <div class="flex items-center gap-2 border-b border-border px-3 py-1.5 text-sm">
+      <span class="me-auto font-mono text-xs text-text-muted" data-role="code-lang">
+        {{ label || '코드' }}
+      </span>
+      <span v-if="failed" class="text-danger" role="alert">복사하지 못했어요.</span>
+      <button
+        type="button"
+        class="cursor-pointer rounded-sm border border-border bg-surface px-2 py-0.5 text-xs text-text hover:bg-bg"
+        data-action="copy-code"
+        @click="copy"
+      >
+        {{ copied ? '복사됨' : '복사' }}
+      </button>
+    </div>
+    <pre
+      class="m-0 overflow-x-auto p-3 font-mono text-sm leading-relaxed whitespace-pre"
+    ><code><template v-if="rows"><span
+      v-for="(row, r) in rows"
+      :key="r"
+      class="block"
+    ><span
+      v-for="(token, t) in row"
+      :key="t"
+      class="code-token"
+      data-token
+      :style="token.htmlStyle"
+    >{{ token.content }}</span><template v-if="row.length === 0">{{ ' ' }}</template></span></template><template v-else>{{ code }}</template></code></pre>
+  </div>
+</template>
+
+<style scoped>
+/* 코드 하이라이트는 토큰으로 안 되어 scoped 예외 (frontend/CLAUDE.md). 색은 Shiki 토큰 변수를 .dark에서 바꿔 쓴다 */
+.code-token {
+  color: var(--shiki-light);
+}
+
+:root.dark .code-token {
+  color: var(--shiki-dark);
+}
+</style>

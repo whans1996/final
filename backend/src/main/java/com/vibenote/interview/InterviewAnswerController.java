@@ -37,7 +37,10 @@ public class InterviewAnswerController {
     @ApiResponse(responseCode = "202", description = "접수됨 (status PENDING)")
     @ApiResponse(
             responseCode = "400",
-            description = "답이 없거나 앞뒤 공백을 뗀 뒤 10자 미만·2,000자 초과 (COMMON_400, details.answer)",
+            description =
+                    "답이 없거나 앞뒤 공백을 뗀 뒤 10자 미만·2,000자 초과 (details.answer), elapsedSeconds가 0~3600"
+                            + " 밖 (details.elapsedSeconds), followUpOf가 꼬리 질문이 있는 이 질문의 내 원래 답이 아님"
+                            + " (details.followUpOf) (COMMON_400)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
@@ -65,7 +68,7 @@ public class InterviewAnswerController {
             @AuthenticationPrincipal AuthUser user,
             @PathVariable long questionId,
             @RequestBody InterviewAnswerRequest request) {
-        return answerService.submit(user.id(), questionId, request.answer());
+        return answerService.submit(user.id(), questionId, request);
     }
 
     @Operation(

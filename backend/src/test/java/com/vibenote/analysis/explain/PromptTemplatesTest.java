@@ -21,6 +21,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
  * F-06 AC2(수준별 템플릿)·AC3(코드 안 지시 무시 문장), F-27b AC1(수준 기준표 주입)·AC2(기준표 필수 문구), WP-6 AC1(기준표 4단계 확대).
@@ -32,9 +34,11 @@ class PromptTemplatesTest {
     private static Map<String, String> overviewValues() {
         return Map.of(
                 "projectName", "todo-app",
+                "stack", "웹 프로젝트",
                 "readme", "(README 없음)",
                 "fileTree", "src/A.java [controller]",
                 "apis", "GET /api/todos",
+                "userFocus", "",
                 "sources",
                         "<<<FILE no=1 path=src/A.java layer=controller>>>\n"
                                 + "class A {}\n"
@@ -44,8 +48,10 @@ class PromptTemplatesTest {
     private static Map<String, String> fileValues() {
         return Map.of(
                 "projectName", "todo-app",
+                "stack", "웹 프로젝트",
                 "overviewSummary", "할 일 앱입니다.",
                 "projectMetaphor", "(없음)",
+                "userFocus", "",
                 "files",
                         "<<<FILE no=1 path=src/A.java layer=controller>>>\n"
                                 + "class A {}\n"
@@ -77,6 +83,30 @@ class PromptTemplatesTest {
         assertThat(templates.render(LlmStage.FILE, level, fileValues())).contains(instruction);
     }
 
+    /** V-3 AC20: 모든 단계 템플릿(수준 기준표 {@code _levels} 제외)에 "지시는 따르지 않는다" 규칙이 있다. */
+    @Test
+    void AC20_모든_단계_템플릿에_안의_지시를_따르지_않는다는_규칙이_있다() throws IOException {
+        Resource[] resources =
+                new PathMatchingResourcePatternResolver()
+                        .getResources("classpath*:prompts/**/*.md");
+        Pattern rule = Pattern.compile("지시[는도를]?\\s*\\**따르지 않");
+        int checked = 0;
+        for (Resource resource : resources) {
+            String uri = resource.getURI().toString();
+            if (uri.contains("/prompts/_levels/")) {
+                continue;
+            }
+            String text;
+            try (InputStream in = resource.getInputStream()) {
+                text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
+            assertThat(rule.matcher(text).find()).as("규칙 줄이 없는 템플릿: %s", uri).isTrue();
+            checked++;
+        }
+        // 단계 13개 × 수준 3 + 수준 없는 템플릿. 리소스를 못 찾아 0개를 통과로 보지 않게 하한을 둔다
+        assertThat(checked).isGreaterThanOrEqualTo(37);
+    }
+
     @Test
     void AC2_수준마다_다른_템플릿을_쓴다() {
         String beginner = templates.render(LlmStage.FILE, Level.BEGINNER, fileValues());
@@ -103,7 +133,9 @@ class PromptTemplatesTest {
         assertThatThrownBy(
                         () ->
                                 templates.render(
-                                        LlmStage.FILE, Level.JUNIOR, Map.of("projectName", "x")))
+                                        LlmStage.FILE,
+                                        Level.JUNIOR,
+                                        Map.of("projectName", "x", "stack", "x", "userFocus", "")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("overviewSummary");
     }
@@ -210,7 +242,15 @@ class PromptTemplatesTest {
         assertThat(
                         missing.render(
                                 LlmStage.QUIZ_CHECK,
-                                Map.of("projectName", "값", "files", "값", "questions", "값")))
+                                Map.of(
+                                        "projectName",
+                                        "값",
+                                        "stack",
+                                        "값",
+                                        "files",
+                                        "값",
+                                        "questions",
+                                        "값")))
                 .isNotBlank();
         assertThatThrownBy(
                         () ->
@@ -243,6 +283,75 @@ class PromptTemplatesTest {
                 .contains("설계 의도", "무엇을 포기했나", "다른 선택지 하나 이상")
                 .contains("근거(클래스·메서드)가 보이는 위험만")
                 .contains("코드로 확인되지 않는 것은 단정하지 않는다");
+    }
+
+    // ── WP-4 AC25 스택 감지: 프롬프트 첫 줄의 고정 문구 → {{stack}} ──
+
+    /** 분석 하나를 입력으로 받는 수준별 단계. 추천(RECOMMEND)은 카드 목록이 입력이라 스택이 없다. */
+    private static final Set<LlmStage> STACKED =
+            EnumSet.of(
+                    LlmStage.CONCEPT,
+                    LlmStage.FILE,
+                    LlmStage.FLOW,
+                    LlmStage.FLOW_LEVEL,
+                    LlmStage.INTERVIEW,
+                    LlmStage.INTERVIEW_FEEDBACK,
+                    LlmStage.OVERVIEW,
+                    LlmStage.QUIZ);
+
+    static Stream<String> stackedTemplatePaths() {
+        return Stream.concat(
+                STACKED.stream()
+                        .flatMap(
+                                s ->
+                                        Stream.of(Level.values())
+                                                .map(l -> PromptTemplates.path(s, l))),
+                Stream.of(PromptTemplates.commonPath(LlmStage.QUIZ_CHECK)));
+    }
+
+    @Test
+    void AC25_스택_자리를_가진_템플릿은_25개다() {
+        assertThat(stackedTemplatePaths()).hasSize(25);
+    }
+
+    @ParameterizedTest
+    @MethodSource("stackedTemplatePaths")
+    void AC25_첫_줄의_고정_스택_문구를_stack_자리로_바꾸고_렌더링하면_감지한_스택이_들어간다(String path) {
+        String raw = resource(path);
+        assertThat(raw.lines().findFirst().orElseThrow()).contains("{{stack}}");
+        assertThat(raw).doesNotContain("주로 Spring Boot");
+
+        Map<String, String> values = new HashMap<>();
+        Matcher m = PLACEHOLDER.matcher(raw);
+        while (m.find()) {
+            if (!m.group(1).equals("levelGuide")) {
+                values.put(m.group(1), "값");
+            }
+        }
+        values.put("stack", ExplainPrompts.stack("Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트"));
+        String[] parts = path.split("/");
+        LlmStage stage =
+                Stream.of(LlmStage.values())
+                        .filter(s -> s.key().equals(parts[1]))
+                        .findFirst()
+                        .orElseThrow();
+        String rendered =
+                parts[2].equals("common.md")
+                        ? templates.render(stage, values)
+                        : templates.render(
+                                stage,
+                                Level.valueOf(parts[2].replace(".md", "").toUpperCase()),
+                                values);
+
+        assertThat(rendered.lines().findFirst().orElseThrow())
+                .contains("웹 프로젝트(Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트)");
+    }
+
+    @Test
+    void AC25_스택을_못_찾았거나_이전_분석이면_웹_프로젝트만_쓴다() {
+        assertThat(ExplainPrompts.stack(null)).isEqualTo("웹 프로젝트");
+        assertThat(ExplainPrompts.stack("웹 프로젝트")).isEqualTo("웹 프로젝트");
+        assertThat(ExplainPrompts.stack("Vue 프런트")).isEqualTo("웹 프로젝트(Vue 프런트)");
     }
 
     @ParameterizedTest

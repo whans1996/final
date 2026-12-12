@@ -5,7 +5,7 @@ import AppBottomTabs from '@/components/shell/AppBottomTabs.vue'
 import { withoutTabs } from '@/components/shell/bottomTabs'
 
 const Blank = { template: '<div />' }
-const paths = ['/dashboard', '/analyses', '/analyses/:id', '/review-plans', '/concepts']
+const paths = ['/dashboard', '/analyses', '/analyses/:id', '/review', '/review-plans', '/concepts']
 
 async function mountTabs(path) {
   const router = createRouter({
@@ -27,7 +27,7 @@ describe('AppBottomTabs (F-29b AC5)', () => {
     expect(wrapper.findAll('a').map((a) => [a.text(), a.attributes('href')])).toEqual([
       ['대시보드', '/dashboard'],
       ['분석', '/analyses'],
-      ['복습', '/review-plans'],
+      ['복습', '/review'],
       ['카드', '/concepts'],
     ])
     expect(wrapper.find('button').text()).toBe('더보기')

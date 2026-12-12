@@ -13,7 +13,7 @@ import ThemeToggle from '@/components/shell/ThemeToggle.vue'
         to="/"
         class="shrink-0 rounded-sm text-lg font-bold whitespace-nowrap text-primary no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        바이브노트
+        왜이코드
       </RouterLink>
       <nav aria-label="주 메뉴" class="hidden sm:flex">
         <RouterLink

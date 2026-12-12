@@ -73,11 +73,18 @@ public class FileExplainer {
                         LlmStage.FILE,
                         level,
                         Map.of(
+                                "stack",
+                                ExplainPrompts.stack(analysis.getStackSummary()),
                                 "projectName",
-                                        ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
-                                "overviewSummary", ExplainPrompts.escapeDelimiters(overviewSummary),
-                                "projectMetaphor", ExplainPrompts.metaphor(metaphor),
-                                "files", ExplainPrompts.files(batch, properties.maxFileChars())));
+                                ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
+                                "overviewSummary",
+                                ExplainPrompts.escapeDelimiters(overviewSummary),
+                                "projectMetaphor",
+                                ExplainPrompts.metaphor(metaphor),
+                                "files",
+                                ExplainPrompts.files(batch, properties.maxFileChars()),
+                                "userFocus",
+                                ExplainPrompts.userFocus(analysis.getFocus())));
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.FILE, level, prompt, analysis.getUserId(), analysis.getId());

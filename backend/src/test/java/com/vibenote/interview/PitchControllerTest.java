@@ -6,8 +6,10 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -15,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.vibenote.common.TestProjects;
 import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -22,6 +25,16 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class PitchControllerTest extends PitchTestSupport {
 
     @MockitoBean PitchGenerator generator;
+
+    /** WP-2b: 비상 스위치·하루 상한을 테스트마다 바꾼다. 기본은 쓸 수 있음. */
+    @MockitoBean com.vibenote.llm.LlmBudget llmBudget;
+
+    @BeforeEach
+    void llmAvailable() {
+        // #404 (WP-9 AC43): 앞 테스트가 접수한 비동기 생성 호출 기록을 지우고 시작한다. never() 검증은 그래도 이 테스트의 id로 좁힌다
+        org.mockito.Mockito.reset(generator);
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(true);
+    }
 
     private String url(long analysisId) {
         return "/api/analyses/" + analysisId + "/pitch";
@@ -320,5 +333,145 @@ class PitchControllerTest extends PitchTestSupport {
         jdbc.update("UPDATE analysis_pitches SET retry_count = 2 WHERE id = ?", pitchId);
         mockMvc.perform(post(url(analysisId)).header("Authorization", bearer(userId)))
                 .andExpect(status().isAccepted());
+    }
+
+    // ── WP-2b (#383): 비상 스위치·하루 상한이면 FAILED 다시 시도도 접수에서 거절 ──
+
+    @Test
+    void WP2b_비상_스위치면_FAILED_소개_자료_다시_시도는_503_LLM_001이고_retry_count가_그대로() throws Exception {
+        long userId = createUser("wp2bp");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long id = insertPitch(analysisId, "FAILED", 1, "LLM_503");
+        jdbc.update("UPDATE analysis_pitches SET retry_count = 1 WHERE id = ?", id);
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(false);
+
+        mockMvc.perform(post(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("LLM_001"))
+                .andExpect(jsonPath("$.message").value("AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요."));
+
+        java.util.Map<String, Object> row =
+                jdbc.queryForMap(
+                        "SELECT status, retry_count, regenerations FROM analysis_pitches WHERE id ="
+                                + " ?",
+                        id);
+        assertThat(row.get("status")).isEqualTo("FAILED");
+        assertThat(((Number) row.get("retry_count")).intValue()).isEqualTo(1);
+        assertThat(((Number) row.get("regenerations")).intValue()).isEqualTo(1);
+        // 앞 테스트가 접수한 비동기 생성이 늦게 같은 목에 닿을 수 있어 이 행 id로만 본다 (#404)
+        org.mockito.Mockito.verify(generator, org.mockito.Mockito.never()).generate(id);
+    }
+
+    @Test
+    void WP2b_범위_밖_비상_스위치여도_처음_만들기와_DONE_다시_만들기는_202로_접수한다() throws Exception {
+        long userId = createUser("wp2bp2");
+        long none = analysis(userId, "DONE", "JUNIOR");
+        long done = analysis(userId, "DONE", "JUNIOR");
+        insertPitch(done, "DONE", 0, null, contentJson(fileIds(done).get(0), null));
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(false);
+
+        // #383 결정: 처음 만들기·DONE 다시 만들기는 막지 않는다 (FAILED 다시 시도만)
+        mockMvc.perform(post(url(none)).header("Authorization", bearer(userId)))
+                .andExpect(status().isAccepted());
+        mockMvc.perform(post(url(done)).header("Authorization", bearer(userId)))
+                .andExpect(status().isAccepted());
+    }
+
+    // ── WP-9 나중 I7: 소개 글 고치기 (AC32·AC33) ──
+
+    private org.springframework.test.web.servlet.ResultActions putScript(
+            long userId, long analysisId, String shortScript, String longScript) throws Exception {
+        return mockMvc.perform(
+                put(url(analysisId) + "/script")
+                        .header("Authorization", bearer(userId))
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(
+                                "{\"shortScript\":"
+                                        + (shortScript == null ? "null" : "\"" + shortScript + "\"")
+                                        + ",\"longScript\":"
+                                        + (longScript == null ? "null" : "\"" + longScript + "\"")
+                                        + "}"));
+    }
+
+    @Test
+    void WP9_AC32_고친_글을_저장하면_editedScript가_있고_AI_원본은_그대로고_지우면_null이다() throws Exception {
+        long userId = createUser("pc32");
+        long other = createUser("pc32o");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        insertPitch(analysisId, "DONE", 0, null, contentJson(fileIds(analysisId).get(0), null));
+
+        putScript(userId, analysisId, "내가 고친 30초", "내가 고친 2분")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.editedScript.shortScript").value("내가 고친 30초"))
+                .andExpect(jsonPath("$.editedScript.longScript").value("내가 고친 2분"))
+                .andExpect(jsonPath("$.editedScript.editedAt").isNotEmpty())
+                .andExpect(jsonPath("$.content.shortScript").value("30초 소개"))
+                .andExpect(jsonPath("$.editedBeforeRegeneration").value(false));
+        mockMvc.perform(get(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(jsonPath("$.editedScript.shortScript").value("내가 고친 30초"))
+                .andExpect(jsonPath("$.content.longScript").value("2분 소개"));
+
+        // 길이·빈 값 400, 남의 분석 404
+        putScript(userId, analysisId, "가".repeat(601), "b")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.shortScript").isNotEmpty());
+        putScript(userId, analysisId, "a", "  ")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.longScript").isNotEmpty());
+        putScript(userId, analysisId, "a", "가".repeat(3001))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.longScript").isNotEmpty());
+        putScript(other, analysisId, "a", "b")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+        mockMvc.perform(delete(url(analysisId) + "/script").header("Authorization", bearer(other)))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(delete(url(analysisId) + "/script").header("Authorization", bearer(userId)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(jsonPath("$.editedScript").value(nullValue()))
+                .andExpect(jsonPath("$.content.shortScript").value("30초 소개"));
+        assertThat(pitchRow(analysisId).get("edited_short_script")).isNull();
+
+        // 소개 자료가 DONE이 아니면 409
+        long pending = analysis(userId, "DONE", "JUNIOR");
+        insertPitch(pending, "PENDING", 0, null);
+        putScript(userId, pending, "a", "b")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PITCH_001"));
+        mockMvc.perform(delete(url(pending) + "/script").header("Authorization", bearer(userId)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void WP9_AC33_포트폴리오는_고친_글을_쓰고_다시_만들어도_고친_글이_남아_editedBeforeRegeneration이다() throws Exception {
+        long userId = createUser("pc33");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        insertPitch(analysisId, "DONE", 0, null, contentJson(fileIds(analysisId).get(0), null));
+        putScript(userId, analysisId, "내가 고친 30초", "내가 고친 2분").andExpect(status().isOk());
+
+        String body =
+                mockMvc.perform(
+                                get(portfolioUrl(analysisId))
+                                        .header("Authorization", bearer(userId)))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(StandardCharsets.UTF_8);
+        assertThat(body)
+                .contains("## 30초 소개\n\n내가 고친 30초")
+                .contains("## 2분 소개\n\n내가 고친 2분")
+                .doesNotContain("## 30초 소개\n\n30초 소개");
+
+        // 다시 만들어 DONE이 되면(generated_at이 고친 뒤) 고친 글은 남고 editedBeforeRegeneration
+        jdbc.update(
+                "UPDATE analysis_pitches SET edited_at = ?, generated_at = ? WHERE analysis_id = ?",
+                java.time.LocalDateTime.now(KST).minusHours(1).withNano(0),
+                java.time.LocalDateTime.now(KST).withNano(0),
+                analysisId);
+        mockMvc.perform(get(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(jsonPath("$.editedScript.shortScript").value("내가 고친 30초"))
+                .andExpect(jsonPath("$.editedBeforeRegeneration").value(true));
     }
 }

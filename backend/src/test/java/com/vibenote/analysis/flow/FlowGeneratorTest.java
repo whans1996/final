@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -44,6 +45,33 @@ class FlowGeneratorTest extends FlowTestSupport {
     }
 
     @Test
+    void WP4_AC25_흐름_프롬프트_첫_줄에_분석의_감지한_스택이_들어간다() {
+        long userId = createUser("gen25");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos"));
+        jdbc.update(
+                "UPDATE analyses SET stack_summary = 'Spring Boot·MyBatis 백엔드' WHERE id = ?",
+                analysisId);
+        long flowId = insertFlow(analysisId, "POST /api/todos", "PENDING", null);
+
+        generator.generate(flowId);
+
+        assertThat(requests().get(0).prompt().lines().findFirst().orElseThrow())
+                .contains("웹 프로젝트(Spring Boot·MyBatis 백엔드)");
+    }
+
+    @Test
+    void 이슈386_생성기는_시작_때_읽은_실행_번호로_저장한다() {
+        long userId = createUser("gen386");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos"));
+        long flowId = insertFlow(analysisId, "POST /api/todos", "PENDING", null);
+        jdbc.update("UPDATE analysis_flows SET attempt = 4 WHERE id = ?", flowId);
+
+        generator.generate(flowId);
+
+        verify(flowService).complete(eq(flowId), any(), eq(4));
+    }
+
+    @Test
     void AC1_PENDING_흐름을_수준별_프롬프트로_1회_불러_DONE으로_저장한다() {
         long userId = createUser("gen1");
         long analysisId = analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos"));
@@ -76,6 +104,67 @@ class FlowGeneratorTest extends FlowTestSupport {
         assertThat(steps.get(0).get("fileId").isNull()).isTrue();
         assertThat(row.get("error_code")).isNull();
         assertThat(row.get("updated_at")).isNotNull();
+    }
+
+    @Test
+    void WP5_AC23_FAILURE_흐름은_실패_경로_줄을_넣어_부르고_Mock은_실패_경로_fixture를_준다() {
+        long userId = createUser("gen23f");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos"));
+        long flowId = insertFlow(analysisId, "POST /api/todos", "FAILURE", "PENDING", null);
+
+        generator.generate(flowId);
+
+        assertThat(requests().get(0).prompt()).contains(FlowGenerator.FAILURE_INSTRUCTION);
+        Map<String, Object> row = flowRow(flowId);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        JsonNode steps = objectMapper.readTree((String) row.get("steps"));
+        assertThat(steps.size()).isEqualTo(3);
+        assertThat(steps.get(1).get("title").asString()).isEqualTo("입력 검사 실패");
+    }
+
+    @Test
+    void WP5_AC23_NORMAL_흐름_프롬프트에는_실패_경로_줄이_없다() {
+        long userId = createUser("gen23n");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos"));
+        long flowId = insertFlow(analysisId, "POST /api/todos", "PENDING", null);
+
+        generator.generate(flowId);
+
+        assertThat(requests().get(0).prompt())
+                .doesNotContain(FlowGenerator.FAILURE_INSTRUCTION)
+                .doesNotContain("{{scenarioInstruction}}");
+    }
+
+    @Test
+    void WP5_AC23_FAILURE_흐름은_steps가_비어도_DONE이고_NORMAL은_형식_오류로_FAILED다() {
+        String empty =
+                new String(
+                        readFixture("llm-fixtures/flow/failure-empty.json"),
+                        java.nio.charset.StandardCharsets.UTF_8);
+        doReturn(response(empty)).when(llmClient).complete(any());
+        long userId = createUser("gen23e");
+        long analysisId =
+                analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos", "GET /api/todos"));
+        long failure = insertFlow(analysisId, "POST /api/todos", "FAILURE", "PENDING", null);
+        long normal = insertFlow(analysisId, "GET /api/todos", "PENDING", null);
+
+        generator.generate(failure);
+        generator.generate(normal);
+
+        Map<String, Object> row = flowRow(failure);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat((String) row.get("summary")).contains("찾지 못했습니다");
+        assertThat(objectMapper.readTree((String) row.get("steps")).size()).isZero();
+        assertThat(flowRow(normal).get("status")).isEqualTo("FAILED");
+        assertThat(flowRow(normal).get("error_code")).isEqualTo("LLM_502");
+    }
+
+    private static byte[] readFixture(String path) {
+        try (var in = new org.springframework.core.io.ClassPathResource(path).getInputStream()) {
+            return in.readAllBytes();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     @Test

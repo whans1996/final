@@ -2,6 +2,7 @@ package com.vibenote.analysis.dto;
 
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.SourceType;
+import com.vibenote.analysis.concept.ConceptStatus;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.common.Level;
@@ -9,6 +10,8 @@ import com.vibenote.common.config.ClockConfig;
 import com.vibenote.quiz.QuizStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
+import java.util.Arrays;
+import java.util.List;
 
 /** 분석 상세 (F-06 AC9). 결과 화면(SC-07)이 DONE이 되면 한 번 불러온다. 공개 분석은 다른 회원도 본다 (F-19 AC9). */
 @Schema(description = "분석 상세 (개요 포함)")
@@ -108,11 +111,16 @@ public record AnalysisDetailResponse(
                         example = "2",
                         minimum = "0")
                 int quizRegenerationsLeft,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "붙은 프로젝트 (P-1a)")
+        @Schema(
+                        nullable = true,
+                        description =
+                                "붙은 프로젝트 (P-1a). 주인이 아니면(mine = false) null (주인의 프로젝트 이름·id, #468)")
                 AnalysisProjectRefResponse project,
         @Schema(
                         nullable = true,
-                        description = "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null")
+                        description =
+                                "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null. 주인이"
+                                        + " 아니면(mine = false) null (커밋 sha·메시지, #468)")
                 AnalysisVersionRefResponse version,
         @Schema(
                         description =
@@ -120,15 +128,87 @@ public record AnalysisDetailResponse(
                                         + " null. 주인에게는 \"바뀐 부분\" 탭을 보이는 기준이다",
                         example = "1",
                         nullable = true)
-                Integer baseVersionNumber) {
+                Integer baseVersionNumber,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "읽지 않은 지원 밖 파일 (WP-4 C4). 다른 언어 코드·문서 등. 무시 폴더·생성물·비밀 파일·이미지는 세지"
+                                        + " 않는다. 없으면 count 0")
+                UnsupportedFilesResponse unsupportedFiles,
+        @Schema(
+                        description =
+                                "같은 프로젝트·커밋·수준의 이전 DONE 분석 ID (WP-4 C6). 바뀐 파일이 없어 설명을 재사용했다는 안내용."
+                                    + " 간이 모드로 끝난 분석은 세지 않는다. 수준이 다르거나 ZIP이거나 주인이 아니거나 없으면 null",
+                        example = "41",
+                        nullable = true)
+                Long sameCommitAnalysisId,
+        @Schema(
+                        description = "감지한 스택 (WP-4 D3). 프롬프트 첫 줄에 쓴다. 선별 전·이전 분석이면 null",
+                        example = "Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트",
+                        nullable = true)
+                String stackSummary,
+        @Schema(description = "분석한 브랜치 (WP-4 D2). 기본 브랜치면 null", example = "dev", nullable = true)
+                String sourceRef,
+        @Schema(description = "분석한 하위 폴더 (WP-4 D2). 전체면 null", example = "backend", nullable = true)
+                String sourceSubdir,
+        @Schema(
+                        description =
+                                "요청 때 적은 중점 (WP-5 AC32). 없거나 주인이 아니면(mine = false) null (메모처럼 주인만"
+                                        + " 본다)",
+                        example = "로그인과 JWT 인증 흐름",
+                        nullable = true)
+                String focus,
+        @Schema(
+                        description =
+                                "개념 추출 결과 (WP-5 AC34): READY 연결 있음, EMPTY 연결 0개, FAILED 추출 실패,"
+                                        + " RUNNING 다시 뽑는 중. 추출 전이거나 이전 분석이면 null",
+                        example = "READY",
+                        nullable = true)
+                ConceptStatus conceptStatus,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "남은 개념 다시 뽑기 횟수 (WP-5 AC35, 분석당 analysis.concept.max-reruns)",
+                        example = "2")
+                int conceptRerunsLeft,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "같은 프로젝트에 이 분석보다 먼저 끝낸 내 분석이 있어 \"바뀐 부분\"에서 비교할 수 있는지 (WP-11"
+                                        + " AC17). 수준·버전 번호와 관계없다. 주인이 아니면 false",
+                        example = "true")
+                boolean canCompare) {
+
+    /** 지원 밖 파일 수와 확장자별 개수 (WP-4 AC19). */
+    @Schema(description = "지원 밖 파일")
+    public record UnsupportedFilesResponse(
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "전체 개수",
+                            example = "15")
+                    int count,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "확장자별 개수. 많은 순 최대 5개")
+                    List<ExtensionCount> extensions) {}
+
+    @Schema(description = "확장자별 지원 밖 파일 수")
+    public record ExtensionCount(
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "점 없는 소문자 확장자",
+                            example = "py")
+                    String ext,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "개수", example = "12")
+                    int count) {}
 
     /**
      * viewerId가 주인이 아니면 메모를 숨긴다 (F-19 AC9). 비회원이면 viewerId가 null이다 (WP-1 AC4).
      *
      * @param maxRegenerations 분석당 퀴즈 재생성 상한 ({@code quiz.max-regenerations})
+     * @param maxConceptReruns 분석당 개념 다시 뽑기 상한 ({@code analysis.concept.max-reruns})
      */
     public static AnalysisDetailResponse from(
-            AnalysisDetail a, Long viewerId, int maxRegenerations) {
+            AnalysisDetail a, Long viewerId, int maxRegenerations, int maxConceptReruns) {
         boolean mine = viewerId != null && viewerId.equals(a.getUserId());
         return new AnalysisDetailResponse(
                 a.getId(),
@@ -154,8 +234,11 @@ public record AnalysisDetailResponse(
                 a.getOverview(),
                 a.getQuizStatus(),
                 Math.max(0, maxRegenerations - a.getQuizRegenerations()),
-                new AnalysisProjectRefResponse(a.getProjectId(), a.getProjectRefName()),
-                a.getProjectVersionId() == null
+                // #468: 주인의 프로젝트 이름·id와 커밋 sha·메시지는 주인에게만 준다
+                mine
+                        ? new AnalysisProjectRefResponse(a.getProjectId(), a.getProjectRefName())
+                        : null,
+                !mine || a.getProjectVersionId() == null
                         ? null
                         : new AnalysisVersionRefResponse(
                                 a.getProjectVersionId(),
@@ -167,6 +250,27 @@ public record AnalysisDetailResponse(
                                         : a.getVersionCommittedAt()
                                                 .atZone(ClockConfig.ZONE)
                                                 .toOffsetDateTime()),
-                a.getBaseVersionNumber());
+                a.getBaseVersionNumber(),
+                new UnsupportedFilesResponse(
+                        a.getUnsupportedFileCount(),
+                        a.getUnsupportedExtensions() == null
+                                ? List.of()
+                                : Arrays.stream(a.getUnsupportedExtensions())
+                                        .map(e -> new ExtensionCount(e.ext(), e.count()))
+                                        .toList()),
+                // 이전 분석은 주인의 것(비공개일 수 있다)이라 주인에게만 준다
+                mine ? a.getSameCommitAnalysisId() : null,
+                a.getStackSummary(),
+                emptyToNull(a.getSourceRef()),
+                emptyToNull(a.getSourceSubdir()),
+                mine ? a.getFocus() : null,
+                a.getConceptStatus(),
+                Math.max(0, maxConceptReruns - a.getConceptReruns()),
+                // 이전 분석은 주인의 것(비공개일 수 있다)이라 주인에게만 알린다
+                mine && a.isHasEarlierAnalyses());
+    }
+
+    private static String emptyToNull(String value) {
+        return value == null || value.isEmpty() ? null : value;
     }
 }

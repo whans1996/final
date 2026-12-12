@@ -47,7 +47,10 @@ public class ExplanationFeedbackService {
     @Transactional
     public ExplanationParagraph saveNote(
             long userId, long analysisId, ExplanationNoteRequest request) {
-        analysisService.checkOwned(userId, analysisId);
+        // 분석 행을 잠가 삭제(#457, 분석 행 → 메모 삭제)와 차례로 돈다. 잠그지 않으면 삭제 직전에 확인을 통과한 저장이 지운 분석에 메모를 다시 만든다
+        analysisService
+                .lockOwnedDetail(userId, analysisId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
         ParagraphKey key =
                 ParagraphKey.parse(
                         request.level(), request.targetType(), request.targetId(), request.field());

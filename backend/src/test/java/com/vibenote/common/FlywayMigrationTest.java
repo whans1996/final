@@ -42,6 +42,7 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "analyses",
                         "analysis_files",
                         "analysis_flows",
+                        "flow_requests",
                         "analysis_concepts",
                         "quizzes",
                         "quiz_questions",
@@ -72,11 +73,24 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "team_projects",
                         "team_project_ownerships",
                         "team_project_participants",
+                        // WP-10 P13 피어 질문 (V49)
+                        "team_peer_questions",
+                        // WP-9 자소서 검증 (V53)
+                        "cover_letter_checks",
+                        // WP-9 자소서 하루 한도 사용 기록 (V55)
+                        "cover_letter_usages",
+                        // WP-11 K2 코드 Q&A (V58)
+                        "code_questions",
+                        "code_question_usages",
+                        "code_chunk_embeddings",
                         // WP-1 P11 비밀 링크 (V32)
                         "analysis_share_links",
                         // WP-6 F3 수준 전환 (V33)
                         "analysis_level_runs",
                         "analysis_level_explanations",
+                        // WP-3 가입 초대 코드·알림 끄기 (V38)
+                        "signup_invites",
+                        "notification_mutes",
                         // WP-6 I3·C5 설명 고치기·신고 (V35)
                         "explanation_notes",
                         "explanation_reports",
@@ -85,7 +99,32 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "interview_answers",
                         // K-2a NCS 능력단위·카드 연결 (V25)
                         "ncs_units",
-                        "concept_ncs_units");
+                        "concept_ncs_units",
+                        // WP-13a I8 카드 메모 (V40)
+                        "concept_notes",
+                        // WP-13b A2 커뮤니티 신고 (V43)
+                        "community_reports",
+                        // WP-7 학습 루프 (V44)
+                        "learning_days",
+                        "learning_reads",
+                        "concept_prerequisites",
+                        "user_questions",
+                        "self_explanations",
+
+                        // WP-4 추천 이유 LLM 호출 기록 (V45)
+                        "recommendation_llm_calls");
+    }
+
+    @Test
+    void WP13b_댓글에_대댓글_컬럼이_있다() {
+        List<String> columns =
+                jdbc.queryForList(
+                        "SELECT column_name FROM information_schema.columns WHERE table_schema ="
+                                + " DATABASE() AND table_name = 'comments' AND column_name IN"
+                                + " ('parent_id', 'reply_to_user_id', 'deleted_at')",
+                        String.class);
+        assertThat(columns)
+                .containsExactlyInAnyOrder("parent_id", "reply_to_user_id", "deleted_at");
     }
 
     @Test

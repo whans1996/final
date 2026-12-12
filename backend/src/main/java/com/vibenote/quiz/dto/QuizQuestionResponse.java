@@ -1,5 +1,6 @@
 package com.vibenote.quiz.dto;
 
+import com.vibenote.quiz.domain.QuestionType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
@@ -20,8 +21,17 @@ public record QuizQuestionResponse(
                 String question,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "선택지 4개",
+                        description = "선택지 (MCQ·CODE_BLANK 4개, OX 2개)",
                         example =
                                 "[\"작성자인지 확인한다\", \"slug를 바꾼다\", \"토큰을 새로 발급한다\","
                                         + " \"글을 지우고 다시 만든다\"]")
-                List<String> choices) {}
+                List<String> choices,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
+                        example = "MCQ",
+                        allowableValues = {"MCQ", "OX", "CODE_BLANK"})
+                QuestionType type,
+        @Schema(description = "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null", nullable = true)
+                String code) {}

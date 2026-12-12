@@ -1,40 +1,84 @@
 import http from '@/api/http'
-import { SHARE_TOKEN_HEADER } from '@/api/shareToken'
+import { SHARE_TOKEN_HEADER, shareTokenOf } from '@/api/shareToken'
+import { filenameFromDisposition } from '@/api/pitches'
 
 // 분석 요청(ZIP F-05a·저장소 URL F-05b)·목록·진행 상태 (docs/specs/F-05a-analysis-request-zip.md·F-05b 3절)
 
 // 10MB 업로드는 느린 회선에서 기본 15초를 넘길 수 있다
 const UPLOAD_TIMEOUT_MS = 60000
+// 코드 질문은 서버가 임베딩·답 생성(LLM 60초, 형식 오류면 1회 더, GMS 실패면 폴백)을 기다린 뒤 답한다 (WP-11 AC30, PR #444 Codex P1)
+const QA_TIMEOUT_MS = 180_000
 
 /**
  * multipart로 `file` 또는 `sourceUrl` 파트 하나와 `level`·`consent` 파트를 보낸다. file이 있으면 file을,
  * 없으면 sourceUrl을 보낸다. level을 생략하면 서버가 내 프로필 수준을 쓴다.
  * projectId가 있으면 그 프로젝트의 새 버전으로 분석한다 (P-1a AC1·AC4·AC5, 잘못되면 400 COMMON_400·404 PROJECT_404).
+ * branch·subdir가 비어 있지 않으면 그 파트를 보낸다: 그 브랜치의 최신 커밋, 그 폴더 아래만 분석한다 (WP-4 AC22,
+ * 형식이 틀리면 400 COMMON_400 details.branch·details.subdir).
+ * onUploadProgress(percent 0~100)를 주면 올리는 동안 부른다 (WP-4 AC10). 접수 직후 status는 QUEUED (WP-4 AC6).
+ * focus(WP-5 AC32, 200자 이하, 넘으면 400 COMMON_400 details.focus)가 비어 있지 않으면 `focus` 파트로 보낸다.
  * @returns {Promise<{ analysisId: number, status: string, projectId: number }>} 202
  */
-export function createAnalysis({ file, sourceUrl, level, consent, projectId }) {
+export function createAnalysis(
+  { file, sourceUrl, level, consent, projectId, branch, subdir, focus },
+  { onUploadProgress } = {},
+) {
   const form = new FormData()
   if (file) form.append('file', file)
   else form.append('sourceUrl', sourceUrl)
   if (level) form.append('level', level)
   form.append('consent', String(consent))
   if (projectId != null) form.append('projectId', String(projectId))
-  return http.post('/analyses', form, { timeout: UPLOAD_TIMEOUT_MS }).then((res) => res.data)
+  if (branch) form.append('branch', branch)
+  if (subdir) form.append('subdir', subdir)
+  if (focus) form.append('focus', focus)
+  const config = { timeout: UPLOAD_TIMEOUT_MS }
+  if (onUploadProgress) {
+    config.onUploadProgress = (event) => {
+      if (event.total)
+        onUploadProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)))
+    }
+  }
+  return http.post('/analyses', form, config).then((res) => res.data)
 }
 
-/** 내 분석 목록 (최신순). 항목에 memo(F-19)·hasQuiz(T-1a, 퀴즈 유무)가 있다. @returns {Promise<{ items: object[], page: number, size: number, total: number }>} */
-export function fetchAnalyses({ page, size }, { signal } = {}) {
-  return http.get('/analyses', { params: { page, size }, signal }).then((res) => res.data)
+/**
+ * 최근 끝난 분석 20개의 소요 시간 중앙값 (WP-4 AC21). 표본이 3개 미만이면 typicalSeconds가 null이다.
+ * @returns {Promise<{ typicalSeconds: number|null, sampleSize: number }>}
+ */
+export function fetchAnalysisEstimate() {
+  return http.get('/analyses/estimate').then((res) => res.data)
+}
+
+/**
+ * 내 분석 목록 (최신순). 항목에 memo(F-19)·hasQuiz(T-1a, 퀴즈 유무)가 있다.
+ * keyword(제목·메모·프로젝트 이름, 50자까지)·status(DONE·RUNNING·FAILED 묶음)는 있을 때만 보낸다 (WP-11 U6 AC1~AC3).
+ * @returns {Promise<{ items: object[], page: number, size: number, total: number }>}
+ */
+export function fetchAnalyses({ page, size, keyword, status }, { signal } = {}) {
+  const params = { page, size }
+  if (keyword) params.keyword = keyword
+  if (status) params.status = status
+  return http.get('/analyses', { params, signal }).then((res) => res.data)
 }
 
 /**
  * 진행 상태. 없거나 볼 수 없는 분석이면 404 ANALYSIS_404.
  * sourceUrl은 URL 분석의 저장소 주소이고 ZIP 분석이면 null이다 (FAILED 화면의 "저장소 보기", F-19 AC12).
  * overviewReady·selectedFileCount·explainedFileCount는 진행 단계 표시용이다 (F-28a AC7, 개수는 상세의 fileCount·explainedFileCount와 같은 정의).
- * @returns {Promise<{ analysisId: number, status: string, progress: number, errorCode: string|null, errorMessage: string|null, sourceUrl: string|null, updatedAt: string, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, overviewReady: boolean, selectedFileCount: number, explainedFileCount: number }>}
+ * queuePosition은 QUEUED일 때 대기 순번(아니면 null), recentFiles는 설명이 저장된 파일 경로(저장 순, 최대 30개)다 (WP-4 AC6·AC7).
+ * @returns {Promise<{ analysisId: number, status: string, progress: number, errorCode: string|null, errorMessage: string|null, sourceUrl: string|null, updatedAt: string, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, overviewReady: boolean, selectedFileCount: number, explainedFileCount: number, queuePosition: number|null, recentFiles: string[] }>}
  */
 export function fetchAnalysisStatus(id) {
   return http.get(`/analyses/${id}/status`).then((res) => res.data)
+}
+
+/**
+ * 진행 중(QUEUED~QUIZ)인 내 분석을 취소한다 (WP-4 AC9). 200과 상태 응답(status FAILED, errorCode ANALYSIS_021)을 준다.
+ * 이미 끝났으면 409 ANALYSIS_020, 남의 것·없음이면 404 ANALYSIS_404.
+ */
+export function cancelAnalysis(id) {
+  return http.post(`/analyses/${id}/cancel`).then((res) => res.data)
 }
 
 // 결과 조회 (F-06, docs/specs/F-06-overview-explanation.md 3절). 내 분석과 공개·완료된 남의 분석을 볼 수 있고 (F-19),
@@ -45,8 +89,10 @@ export function fetchAnalysisStatus(id) {
  * sourceUrl은 URL 분석의 정규화한 저장소 주소이고 ZIP 분석이면 null이다 (F-05b AC12).
  * mine은 내 분석인지, owner는 주인 `{ id, nickname }`, memo는 주인에게만 온다 (남이면 null, F-19 AC9·AC11).
  * project는 묶인 프로젝트 `{ id, name }`, version은 버전 `{ id, number, commitSha, commitMessage, committedAt }`이고
- * 아직 버전이 없으면(FETCHING·FAILED) null이다 (P-1a AC12). indexedFileCount·droppedFileCount는 커버리지이고 F-26a 이전 분석이면 null (F-28a AC7).
- * @returns {Promise<{ id: number, title: string|null, memo: string|null, mine: boolean, owner: { id: number, nickname: string }, project: { id: number, name: string }, version: object|null, projectName: string|null, sourceType: string, sourceUrl: string|null, level: string, status: string, progress: number, isPublic: boolean, errorCode: string|null, errorMessage: string|null, createdAt: string, fileCount: number, explainedFileCount: number, indexedFileCount: number|null, droppedFileCount: number|null, overview: { summary: string, techStack: string[], layers: object[], readingOrder: object[], apis: { method: string, path: string, fileId: number, fileSelected?: boolean|null }[] }|null, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, quizRegenerationsLeft: number }>}
+ * 아직 버전이 없으면(FETCHING·FAILED) null이다 (P-1a AC12). 남의 분석이면 project·version 모두 null이다 (이슈 468). indexedFileCount·droppedFileCount는 커버리지이고 F-26a 이전 분석이면 null (F-28a AC7).
+ * WP-5 AC32·AC34: focus(요청 때 적은 중점, 없으면 null), conceptStatus(개념 추출 결과 READY·EMPTY·FAILED·RUNNING, 이전 분석은 null),
+ * conceptRerunsLeft(개념 다시 뽑기 남은 횟수).
+ * @returns {Promise<{ focus: string|null, conceptStatus: 'READY'|'EMPTY'|'FAILED'|'RUNNING'|null, conceptRerunsLeft: number, id: number, title: string|null, memo: string|null, mine: boolean, owner: { id: number, nickname: string }, project: { id: number, name: string }|null, version: object|null, projectName: string|null, sourceType: string, sourceUrl: string|null, level: string, status: string, progress: number, isPublic: boolean, errorCode: string|null, errorMessage: string|null, createdAt: string, fileCount: number, explainedFileCount: number, indexedFileCount: number|null, droppedFileCount: number|null, overview: { summary: string, techStack: string[], layers: object[], readingOrder: object[], apis: { method: string, path: string, fileId: number, fileSelected?: boolean|null }[] }|null, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, quizRegenerationsLeft: number }>}
  */
 export function fetchAnalysis(id, { signal } = {}) {
   return http.get(`/analyses/${id}`, { signal }).then((res) => res.data)
@@ -81,33 +127,87 @@ export function requestFileExplanation(id, fileId) {
   return http.post(`/analyses/${id}/files/${fileId}/explanation`).then((res) => res.data)
 }
 
+/**
+ * 끝난 내 분석에 파일을 넣거나(true) 뺀다(false) (WP-5 AC30·AC31, 주인·DONE만). 200과 목록 항목 형식의 파일을 준다.
+ * 넣을 때 설명이 없으면 서버가 설명을 요청해 explainStatus PENDING이다. 409 ANALYSIS_025(이미 30개)·ANALYSIS_026(마지막 1개)·
+ * ANALYSIS_009(DONE 아님), 429 ANALYSIS_011(오늘 파일 설명 한도), 503 LLM_001, 404 ANALYSIS_404·ANALYSIS_001.
+ * @returns {Promise<{ id: number, path: string, layer: string, role: string|null, summary: string|null, selected: boolean, explainStatus: string|null }>}
+ */
+export function updateFileSelected(id, fileId, selected) {
+  return http.patch(`/analyses/${id}/files/${fileId}`, { selected }).then((res) => res.data)
+}
+
 // 실행 흐름 (F-07, docs/specs/F-07-execution-flow.md 3절). 생성은 비동기라 PENDING이 있으면 목록을 다시 불러 확인한다.
 
 /**
  * 이 분석의 흐름 전체 (id 오름차순). DONE이 아니면 summary·steps가 null.
- * @returns {Promise<{ id: number, method: string, path: string, status: 'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, summary: string|null, steps: object[]|null, createdAt: string }[]>}
+ * WP-5 AC1·AC2: 단계의 줄 범위(startLine·endLine, 못 찾으면 null)와 근거 등급(grade, 예전 응답에는 없을 수 있음)은 조회 때 붙는다.
+ * 이슈 468: 남에게는 선별 밖 파일 단계의 path·symbol·fileId·layer가 null이고, 주인에게는 그 단계에도 fileId가 붙는다.
+ * WP-5 AC23: scenario는 NORMAL(정상)·FAILURE(실패 경로). 실패 경로를 코드에서 못 찾으면 DONE이고 steps가 빈 배열이다 (AC25).
+ * @returns {Promise<{ id: number, method: string, path: string, scenario: 'NORMAL'|'FAILURE', status: 'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, summary: string|null, steps: { no: number, layer: string|null, fileId: number|null, path: string|null, symbol: string|null, title: string, description: string, startLine: number|null, endLine: number|null, grade: 'CODE'|'AI'|null }[]|null, webLayer: object|null, createdAt: string }[]>}
  */
 export function fetchAnalysisFlows(id) {
   return http.get(`/analyses/${id}/flows`).then((res) => res.data)
 }
 
 /**
- * 개요 apis에서 고른 API(1~3개)의 흐름 생성을 요청한다. 202로 흐름 전체를 돌려준다.
- * 400 COMMON_400·ANALYSIS_002·ANALYSIS_003, 409 ANALYSIS_409, 404 ANALYSIS_404.
- * @param {{ method: string, path: string }[]} endpoints
+ * 개요 apis에서 고른 API의 흐름 생성을 요청한다. 202로 흐름 전체를 돌려준다.
+ * WP-5 AC23·AC24: scenario는 NORMAL(정상, 빼면 이것)·FAILURE(실패 경로)이고 흐름 항목에도 scenario가 붙는다. 분석당 6개(FAILED 제외).
+ * 400 COMMON_400·ANALYSIS_002·ANALYSIS_003, 409 ANALYSIS_409, 404 ANALYSIS_404, 429 ANALYSIS_019(FAILED 다시 시도 3회), 503 LLM_001.
+ * @returns {Promise<object[]>} 흐름 전체 (fetchAnalysisFlows와 같은 형식, webLayer 포함)
+ * @param {{ method: string, path: string, scenario?: 'NORMAL'|'FAILURE' }[]} endpoints
  */
 export function requestAnalysisFlows(id, endpoints) {
   return http.post(`/analyses/${id}/flows`, { endpoints }).then((res) => res.data)
+}
+
+/**
+ * 내 분석의 DONE·FAILED 흐름을 지운다 (204, WP-5 AC27). 상한 칸이 빈다.
+ * PENDING이면 409 ANALYSIS_027, 그 분석의 흐름이 아니면 404 ANALYSIS_028, 없는·남의 분석 404 ANALYSIS_404.
+ */
+export function deleteFlow(id, flowId) {
+  return http.delete(`/analyses/${id}/flows/${flowId}`).then(() => undefined)
 }
 
 // 개념 카드 (F-08, docs/specs/F-08-concept-extraction.md 3절). 없거나 남의 분석이면 404 ANALYSIS_404.
 
 /**
  * 분석 코드에 쓰인 공개 카드와 위치. 검수 전 AI 초안은 수만 준다. 추출 전이면 빈 목록.
- * @returns {Promise<{ items: { concept: object, fileId: number|null, filePath: string|null, lineHint: string|null, contextNote: string|null }[], pendingCount: number }>}
+ * WP-7 AC28: 항목마다 source(AI·MANUAL), 주인에게만 hiddenConcepts(숨긴 연결, 아니면 빈 배열).
+ * @returns {Promise<{ items: { concept: object, fileId: number|null, filePath: string|null, lineHint: string|null, contextNote: string|null, source: 'AI'|'MANUAL', startLine: number|null, endLine: number|null, grade: 'CODE'|'AI' }[], pendingCount: number, hiddenConcepts: { conceptId: number, name: string }[] }>}
  */
 export function fetchAnalysisConcepts(id) {
   return http.get(`/analyses/${id}/concepts`).then((res) => res.data)
+}
+
+/**
+ * 개념 추출이 실패(FAILED)·0개(EMPTY)였던 내 DONE 분석에서 개념만 다시 뽑는다 (202, WP-5 AC35). 끝났는지는 fetchAnalysis로 본다.
+ * 분석당 2회를 넘으면 429 ANALYSIS_029, READY·RUNNING·null이면 409 ANALYSIS_030, DONE 아님 409 ANALYSIS_009, 503 LLM_001.
+ * @returns {Promise<{ conceptStatus: 'RUNNING', conceptRerunsLeft: number }>}
+ */
+export function rerunConcepts(id) {
+  return http.post(`/analyses/${id}/concepts/extract`).then((res) => res.data)
+}
+
+/**
+ * 내 분석의 개념 연결 숨기기(true)·되살리기(false) (WP-7 AC28). 응답은 바뀐 개념 탭이다.
+ * 주인이 아니면 404 ANALYSIS_404, 그 분석에 없는 연결이면 404 CONCEPT_404.
+ * @param {number} id 분석 id
+ * @param {number} conceptId
+ * @param {boolean} hidden
+ */
+export function hideConceptLink(id, conceptId, hidden) {
+  return http.patch(`/analyses/${id}/concepts/${conceptId}`, { hidden }).then((res) => res.data)
+}
+
+/**
+ * 끝난 내 분석에 공개 카드를 직접 연결한다 (201, WP-7 AC28). 응답은 바뀐 개념 탭이다.
+ * 이미 연결됐으면 409 ANALYSIS_023, 끝나지 않은 분석이면 409 ANALYSIS_024, 공개 카드가 아니면 404 CONCEPT_404.
+ * @param {number} id 분석 id
+ * @param {{ conceptId: number, fileId?: number }} body
+ */
+export function linkConcept(id, { conceptId, fileId }) {
+  return http.post(`/analyses/${id}/concepts`, { conceptId, fileId }).then((res) => res.data)
 }
 
 /**
@@ -116,10 +216,115 @@ export function fetchAnalysisConcepts(id) {
  *   summary: { added: number, modified: number, removed: number, unchanged: number, reusedExplanations: number, newExplanations: number },
  *   files: { fileId: number, path: string, change: 'ADDED'|'MODIFIED', selected: boolean, explanationReused: boolean, role: string|null }[],
  *   removedPaths: string[], removedPathsTruncated: boolean,
- *   newConcepts: { conceptId: number, name: string, category: string, fileId: number|null, lineHint: string|null, contextNote: string|null }[] }>}
+ *   newConcepts: { conceptId: number, name: string, category: string, fileId: number|null, lineHint: string|null, contextNote: string|null }[],
+ *   bases: { analysisId: number, versionNumber: number|null, level: 'BEGINNER'|'JUNIOR'|'SENIOR', createdAt: string }[] }>}
+ * base(WP-11 AC16)를 주면 그 이전 분석과 비교한다. 고를 수 없는 base면 400 CHANGES_400.
  */
-export function fetchAnalysisChanges(id, { signal } = {}) {
-  return http.get(`/analyses/${id}/changes`, { signal }).then((res) => res.data)
+export function fetchAnalysisChanges(id, { base, signal } = {}) {
+  const params = base != null ? { base } : undefined
+  return http.get(`/analyses/${id}/changes`, { params, signal }).then((res) => res.data)
+}
+
+/**
+ * 바뀐 파일 하나의 줄 차이 (WP-11 AC17, 주인만). base가 없으면 저장한 기준 분석과 비교한다.
+ * 기준이 없거나 고를 수 없는 base면 400 CHANGES_400, 어느 쪽에도 없는 path면 404 ANALYSIS_404. 파일당 2,000줄까지(넘으면 truncated).
+ * @returns {Promise<{ path: string, hunks: { oldStart: number, newStart: number, lines: { type: 'CONTEXT'|'ADDED'|'REMOVED', text: string }[] }[], truncated: boolean }>}
+ */
+export function fetchFileDiff(id, { path, base }, { signal } = {}) {
+  const params = { path }
+  if (base != null) params.base = base
+  return http.get(`/analyses/${id}/changes/diff`, { params, signal }).then((res) => res.data)
+}
+
+/**
+ * 분석 안 코드 검색 (WP-11 AC12·AC13). 경로·줄 내용에 q가 들어간 곳(대소문자 무시, 글자 그대로). 주인은 인덱스 전체, 그 밖은 선정 파일만.
+ * q 2~50자가 아니면 400 COMMON_400, 진행 중이면 409 ANALYSIS_031. 파일당 5줄·전체 50곳까지(넘으면 truncated).
+ * @returns {Promise<{ query: string, hits: { fileId: number, path: string, line: number|null, preview: string|null }[], truncated: boolean }>}
+ */
+export function searchAnalysisCode(id, q, { signal } = {}) {
+  return http.get(`/analyses/${id}/search`, { params: { q }, signal }).then((res) => res.data)
+}
+
+/**
+ * 분석 코드에 묻는다 (WP-11 K2 AC18·AC27·AC31). 주인은 인덱스 전체, 주인이 아니면(공개·비밀 링크) 선정 파일만 근거로 쓴다.
+ * 비밀 링크로 연 분석이면 그 토큰을 헤더로 보낸다 (http 인터셉터는 GET에만 붙인다).
+ * conversationId를 주면 그 대화의 다음 턴으로 이어 묻는다 (WP-15 AC8). 응답 conversationId는 새 대화면 이 질문 id.
+ * 400 COMMON_400(대화 DONE 턴 10개면 details.conversationId), 404 ANALYSIS_404(없는·남의 대화 포함), 409 ANALYSIS_031·QA_409(같은 대화에 답을 기다리는 질문),
+ * 429 QA_429, 502 QA_502(횟수 차감 없음), 503 LLM_001.
+ * @param {{ question: string, conversationId?: number|null, fileId?: number|null, startLine?: number|null, endLine?: number|null, presetKey?: 'entry'|'storage'|'errors'|null }} body
+ * @returns {Promise<{ id: number, conversationId: number, question: string, answer: string, found: boolean, citations: { fileId: number, path: string, startLine: number, endLine: number }[], presetKey: string|null, createdAt: string }>}
+ */
+export function askQuestion(id, body, { signal } = {}) {
+  const token = shareTokenOf(id)
+  return http
+    .post(`/analyses/${id}/questions`, body, {
+      signal,
+      timeout: QA_TIMEOUT_MS,
+      headers: token ? { [SHARE_TOKEN_HEADER]: token } : undefined,
+    })
+    .then((res) => res.data)
+}
+
+/**
+ * 그 분석에 내가 한 질문 (WP-11 AC29, 최신순, 쪽당 20).
+ * @returns {Promise<{ items: object[], page: number, size: number, total: number }>}
+ */
+export function fetchQuestions(id, { page = 1, size = 20 } = {}, { signal } = {}) {
+  return http
+    .get(`/analyses/${id}/questions`, { params: { page, size }, signal })
+    .then((res) => res.data)
+}
+
+/**
+ * 그 분석의 내 코드 질문 대화 (WP-15 AC13, 마지막 질문 최신순, 쪽당 20). 답을 받은 턴이 없는 대화는 빠진다.
+ * 401 AUTH_401, 404 ANALYSIS_404.
+ * @returns {Promise<{ items: { conversationId: number, title: string, turns: number, lastAskedAt: string }[], page: number, size: number, total: number }>}
+ */
+export function fetchConversations(id, { page = 1, size = 20 } = {}, { signal } = {}) {
+  return http
+    .get(`/analyses/${id}/conversations`, { params: { page, size }, signal })
+    .then((res) => res.data)
+}
+
+/**
+ * 내 대화 하나의 답을 받은 턴 전부, 오래된 순 (WP-15 AC14). 없는·남의 대화는 404 ANALYSIS_404.
+ * @returns {Promise<object[]>} askQuestion 응답과 같은 모양의 목록
+ */
+export function fetchConversation(id, conversationId, { signal } = {}) {
+  return http
+    .get(`/analyses/${id}/conversations/${conversationId}`, { signal })
+    .then((res) => res.data)
+}
+
+/**
+ * 내 대화를 지운다 (WP-15 AC14, 204). 오늘 쓴 질문 횟수는 돌아오지 않는다. 없는·남의 대화는 404 ANALYSIS_404,
+ * 답을 기다리는 질문이 있으면 409 QA_409.
+ * @returns {Promise<void>}
+ */
+export function deleteConversation(id, conversationId) {
+  // 비밀 링크로 연 분석이면 토큰을 직접 붙인다 (http 인터셉터는 GET에만 붙인다, PR 리뷰)
+  const token = shareTokenOf(id)
+  return http
+    .delete(`/analyses/${id}/conversations/${conversationId}`, {
+      headers: token ? { [SHARE_TOKEN_HEADER]: token } : undefined,
+    })
+    .then(() => undefined)
+}
+
+/**
+ * 분석을 Markdown 파일로 받는다 (WP-11 AC15, 주인만). 진행 중이면 409 ANALYSIS_031.
+ * 에러 본문(JSON)은 http.js 인터셉터가 객체로 바꿔 두므로 errorMessage가 서버 문구를 꺼낸다.
+ * @returns {Promise<{ blob: Blob, filename: string }>}
+ */
+export async function downloadAnalysisMarkdown(id, { level } = {}) {
+  const res = await http.get(`/analyses/${id}/export`, {
+    params: level ? { level } : undefined,
+    responseType: 'blob',
+  })
+  return {
+    blob: res.data,
+    filename: filenameFromDisposition(res.headers?.['content-disposition']) ?? `analysis-${id}.md`,
+  }
 }
 
 // 분석 관리 (F-19, docs/specs/F-19-analysis-manage.md 3절). 주인만 되고, 남의 분석·삭제·없음은 404 ANALYSIS_404.
@@ -193,10 +398,25 @@ export function deleteAnalysis(id) {
 
 /**
  * 파일 의존 그래프. 간선은 코드에서 확정한 연결만 오고, 확정하지 못한 연결은 unresolved에 사유와 함께 온다.
- * @returns {Promise<{ nodes: { fileId: number, path: string, name: string, layer: string, role: string|null }[], edges: { from: number, to: number, type: 'IMPORT'|'MYBATIS'|'HTTP', line: number }[], unresolved: { fileId: number, line: number, kind: string, reason: string, detail: string }[], edgesTruncated: boolean, unresolvedTruncated: boolean }>}
+ * WP-5 AC15: scope 'all'이면 주인에게 인덱스 파일 전체(선별 밖은 selected=false)를 주고, 남의 분석은 선별 파일만 준다.
+ * 잘못된 scope는 400 COMMON_400.
+ * @param {number} id
+ * @param {{ scope?: 'selected'|'all' }} [options]
+ * @returns {Promise<{ nodes: { fileId: number, path: string, name: string, layer: string, role: string|null, summary: string|null, tags: string[], selected: boolean }[], edges: { from: number, to: number, type: 'IMPORT'|'MYBATIS'|'HTTP', line: number, grade: 'CODE'|'AI' }[], unresolved: { fileId: number, line: number, kind: string, reason: string, detail: string }[], edgesTruncated: boolean, unresolvedTruncated: boolean, nodesTruncated: boolean }>}
  */
-export function fetchAnalysisStructure(id) {
-  return http.get(`/analyses/${id}/structure`).then((res) => res.data)
+export function fetchAnalysisStructure(id, { scope } = {}) {
+  const url = `/analyses/${id}/structure`
+  const request = scope ? http.get(url, { params: { scope } }) : http.get(url)
+  return request.then((res) => res.data)
+}
+
+/**
+ * 파일의 함수·메서드 선언 목록 (WP-5 AC16, 코드 지도 메서드 단계). 권한은 파일 하나 조회와 같다
+ * (없거나 볼 수 없는 분석 404 ANALYSIS_404, 그 분석 파일이 아니거나 남에게 선별 밖 파일 404 ANALYSIS_001).
+ * @returns {Promise<{ symbols: { name: string, kind: 'METHOD'|'CONSTRUCTOR'|'FUNCTION', startLine: number, endLine: number }[] }>}
+ */
+export function fetchFileSymbols(id, fileId) {
+  return http.get(`/analyses/${id}/files/${fileId}/symbols`).then((res) => res.data)
 }
 
 // 실패 분석 재실행 (L-1a, docs/specs/L-1a-rerun-quiz-regenerate.md 3절). 주인만 되고, 남의 분석·삭제·없음은 404 ANALYSIS_404.

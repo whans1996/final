@@ -77,7 +77,7 @@ describe('AnalysisManagePanel (F-19 AC13)', () => {
   it('AC13 공개 토글은 DONE일 때만 켜지고 안내 문구를 보여 준다', () => {
     expect(mountPanel().find('[data-action="visibility"]').attributes('disabled')).toBeUndefined()
     expect(mountPanel().find('[data-message="visibility-hint"]').text()).toBe(
-      '공개하면 팔로워 피드와 게시글 첨부에서 보이고, 로그인하지 않은 사람도 주소로 이 분석의 설명과 선별한 파일의 코드를 읽을 수 있어요.',
+      '공개하면 팔로워 피드와 게시글 첨부에서 보이고, 로그인하지 않은 사람도 주소로 이 분석의 설명과 고른 파일의 코드를 읽을 수 있어요.',
     )
     expect(
       mountPanel({ status: 'FAILED' }).find('[data-action="visibility"]').attributes('disabled'),
@@ -185,7 +185,7 @@ describe('AnalysisManagePanel 공개 확인 창 (WP-1 AC8)', () => {
     expect(items[1].textContent).toContain('가린 값 2개')
     expect(dialog().querySelector('[data-preview="redacted"]').textContent).toContain('2개')
     expect(dialog().querySelector('[data-preview="hidden"]').textContent).toContain(
-      '선별 밖 5개 파일은 남에게 보이지 않아요',
+      '설명하지 않은 5개 파일은 남에게 보이지 않아요',
     )
   })
 

@@ -40,6 +40,14 @@ public enum ErrorCode {
     USER_002(HttpStatus.BAD_REQUEST, "자기 자신은 팔로우할 수 없습니다."),
     /** demo 프로필의 데모 회원 탈퇴 (WP-2 AC14, R16). */
     USER_003(HttpStatus.FORBIDDEN, "시연 계정은 탈퇴할 수 없습니다."),
+    /** 가입 초대 코드 없음·틀림·만료·취소·사용 수 소진. 구분하지 않는다. details.inviteCode (WP-3 AC2). */
+    USER_004(HttpStatus.BAD_REQUEST, "초대 코드가 올바르지 않거나 만료되었습니다."),
+    /** 데모 회원의 비밀번호 변경 (WP-3 AC17). */
+    USER_005(HttpStatus.FORBIDDEN, "시연 계정은 비밀번호를 바꿀 수 없습니다."),
+
+    // ── INVITE (A WP-3 가입 초대 코드) ──
+    /** 관리자 초대 코드 취소: 없는 id (WP-3 AC6). */
+    INVITE_404(HttpStatus.NOT_FOUND, "초대 코드를 찾을 수 없습니다."),
 
     // ── ANALYSIS (A F-05~07·F-19) ──
     /** 없는 분석, 다른 회원의 분석, soft delete된 분석. 존재 여부를 드러내지 않으려고 403 대신 404 (F-05a). */
@@ -72,7 +80,7 @@ public enum ErrorCode {
     /** 실행 흐름을 요청한 API가 개요 apis에 없음 (F-07 AC8). */
     ANALYSIS_002(HttpStatus.BAD_REQUEST, "탐지된 API가 아닙니다. 개요의 API 목록에서 골라 주세요."),
     /** 요청 후 FAILED가 아닌 흐름이 분석당 상한(3개)을 넘음 (F-07 AC7). */
-    ANALYSIS_003(HttpStatus.BAD_REQUEST, "실행 흐름은 분석 하나에 3개까지 만들 수 있습니다."),
+    ANALYSIS_003(HttpStatus.BAD_REQUEST, "실행 흐름은 분석 하나에 6개까지 만들 수 있습니다."),
     /** 분석이 DONE이 아닐 때 실행 흐름 요청 (F-07 AC9). */
     ANALYSIS_409(HttpStatus.CONFLICT, "분석이 끝난 뒤에 실행 흐름을 요청할 수 있습니다."),
     /** 진행 중(FETCHING~QUIZ)인 분석 삭제 (F-19 AC7). */
@@ -95,7 +103,7 @@ public enum ErrorCode {
     ANALYSIS_013(HttpStatus.NOT_FOUND, "공유 링크를 찾을 수 없습니다."),
     /** 수준 전환은 DONE 분석만 (WP-6 AC10). */
     ANALYSIS_014(HttpStatus.CONFLICT, "분석이 끝난 뒤에 다른 수준 설명을 요청할 수 있습니다."),
-    /** 원래 수준이거나 이미 DONE·진행 중인 수준 (WP-6 AC10). */
+    /** 원래 수준이거나 진행 중인 수준, 또는 빠진 단위가 없는 DONE 수준 (WP-6 AC10, #465). */
     ANALYSIS_015(HttpStatus.CONFLICT, "이미 있거나 만드는 중인 수준입니다."),
     /** 같은 분석의 다른 수준이 진행 중 (WP-6 AC10). */
     ANALYSIS_016(HttpStatus.CONFLICT, "다른 수준 설명을 만드는 중입니다. 끝난 뒤 다시 요청해 주세요."),
@@ -105,10 +113,42 @@ public enum ErrorCode {
     ANALYSIS_018(HttpStatus.NOT_FOUND, "설명 문단을 찾을 수 없습니다."),
     /** 실행 흐름 FAILED 다시 시도 횟수(analysis.flow.max-retries) 소진 (WP-2 AC23, R24). {limit}은 서비스가 채운다. */
     ANALYSIS_019(HttpStatus.TOO_MANY_REQUESTS, "이 실행 흐름의 다시 시도 횟수({limit}회)를 모두 썼습니다."),
+    /** 이미 끝난(DONE·FAILED) 분석을 취소 (WP-4 AC9). */
+    ANALYSIS_020(HttpStatus.CONFLICT, "진행 중인 분석만 취소할 수 있습니다."),
+    /** 주인이 취소한 분석의 FAILED 사유 (WP-4 AC9). 상태 응답 errorCode로만 나온다 (잘못 던져도 200이 되지 않게 409). */
+    ANALYSIS_021(HttpStatus.CONFLICT, "분석을 취소했습니다."),
+    /** 저장소는 있는데 고른 브랜치가 없음 (WP-4 AC22). 분석이 FAILED가 될 때 errorCode로 남는다. */
+    ANALYSIS_022(HttpStatus.NOT_FOUND, "브랜치를 찾을 수 없습니다. 이름을 확인해 주세요."),
+    /**
+     * 그 분석에 이미 연결된 카드(숨긴 연결 포함)를 직접 연결함 (WP-7 AC28. spec의 ANALYSIS_012는 비밀 링크가, 022는 WP-4 브랜치 없음이
+     * 먼저 써서 번호만 바꿈).
+     */
+    ANALYSIS_023(HttpStatus.CONFLICT, "이미 연결된 카드입니다."),
+    /** 끝나지 않은 분석에 카드를 직접 연결함 (WP-7 AC28. 파이프라인의 개념 저장과 겹치지 않게). */
+    ANALYSIS_024(HttpStatus.CONFLICT, "분석이 끝난 뒤에 카드를 연결할 수 있습니다."),
+    /** 분석 파일 넣기인데 선별이 이미 상한 (WP-5 AC31) */
+    ANALYSIS_025(HttpStatus.CONFLICT, "분석 파일은 30개까지 고를 수 있어요. 다른 파일을 먼저 빼 주세요."),
+    /** 분석 파일 빼기인데 하나 남음 (WP-5 AC31) */
+    ANALYSIS_026(HttpStatus.CONFLICT, "분석 파일을 모두 뺄 수는 없어요."),
+    /** PENDING 흐름 삭제 (WP-5 AC27) */
+    ANALYSIS_027(HttpStatus.CONFLICT, "만드는 중인 실행 흐름은 지울 수 없습니다."),
+    /** 그 분석의 흐름이 아님 (WP-5 AC27) */
+    ANALYSIS_028(HttpStatus.NOT_FOUND, "실행 흐름을 찾을 수 없습니다."),
+    /** 개념 다시 뽑기 횟수 소진 (WP-5 AC35, analysis.concept.max-reruns) */
+    ANALYSIS_029(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 개념 다시 뽑기 횟수({limit}회)를 모두 썼습니다."),
+    /** 개념 상태가 READY·RUNNING·null이라 다시 뽑을 수 없음 (WP-5 AC35) */
+    ANALYSIS_030(HttpStatus.CONFLICT, "지금은 개념을 다시 뽑을 수 없습니다."),
+    // WP-11 코드 검색·내보내기·코드 질문 (AC13·AC15·AC26)
+    ANALYSIS_031(HttpStatus.CONFLICT, "분석이 끝난 뒤에 쓸 수 있습니다."),
+
+    /** 실행 흐름 회원 하루 한도 (#458, {@code ai-limits.flow}). 한 요청의 새 흐름·다시 시도를 합쳐 남은 횟수보다 많으면 전체를 거절한다. */
+    ANALYSIS_032(HttpStatus.TOO_MANY_REQUESTS, "오늘 실행 흐름 생성 횟수({limit}회)를 모두 썼습니다."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */
     PROJECT_404(HttpStatus.NOT_FOUND, "프로젝트를 찾을 수 없습니다."),
+    // WP-11 U16 프로젝트 삭제·합치기 (AC7)
+    PROJECT_409(HttpStatus.CONFLICT, "진행 중인 분석이 있어 지우거나 합칠 수 없습니다."),
 
     // ── CONCEPT (A F-08 · B F-09~13) ──
     /** 없는 카드, 또는 PUBLISHED가 아닌 카드(DRAFT·HIDDEN)를 일반 사용자가 조회 (F-00b, NF-04). */
@@ -121,6 +161,12 @@ public enum ErrorCode {
     CONCEPT_002(HttpStatus.CONFLICT, "같은 이름의 개념 카드가 이미 있습니다."),
     /** PUBLISHED·HIDDEN 카드를 DRAFT로 되돌리거나 삭제 (F-13 AC8·AC10). 찜·리뷰 CASCADE 삭제를 막는다. */
     CONCEPT_003(HttpStatus.CONFLICT, "공개되었거나 숨긴 카드는 검수 대기로 되돌리거나 삭제할 수 없습니다."),
+    /** 오늘(Asia/Seoul) 내 말로 설명하기 하루 한도 소진 (WP-7 AC33). {limit}은 AiUsageService가 채운다. */
+    CONCEPT_004(HttpStatus.TOO_MANY_REQUESTS, "오늘 설명 피드백 횟수({limit}회)를 모두 썼습니다. 내일 다시 받을 수 있어요."),
+    /** 카드마다 내 문항 상한 (WP-7 AC13). */
+    CONCEPT_005(HttpStatus.CONFLICT, "카드마다 내 문항은 20개까지 만들 수 있어요."),
+    /** 내 설명이 없음·남의 것·지운 것 (WP-7 AC32, WP-7b 구현 중 추가). */
+    CONCEPT_006(HttpStatus.NOT_FOUND, "설명 기록을 찾을 수 없습니다."),
 
     // ── NCS (A K-2a) ──
     /** 없는 능력단위 코드 (K-2a AC6). */
@@ -167,15 +213,40 @@ public enum ErrorCode {
     /** 소개 자료 FAILED 다시 시도 횟수(pitch.max-retries) 소진 (WP-2 AC23, R24). {limit}은 서비스가 채운다. */
     PITCH_002(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 소개 자료 다시 시도 횟수({limit}회)를 모두 썼습니다."),
 
+    // ── 자소서 (WP-9) ──
+    /** 없는 검증, 다른 회원의 검증 (관리자도 같다, R5) (WP-9 AC10). */
+    COVER_LETTER_404(HttpStatus.NOT_FOUND, "자소서 확인 기록을 찾을 수 없습니다."),
+    /** 분석이 DONE이 아니거나 이 분석에 처리 중인 내 검증이 있음, 복습 추가 대상이 DONE CHECK가 아님 (WP-9 AC7·AC28). */
+    COVER_LETTER_409(HttpStatus.CONFLICT, "지금은 자소서를 확인할 수 없습니다. 분석이 끝났는지, 이미 확인하는 중인지 봐 주세요."),
+    /** 오늘(Asia/Seoul) 자소서 확인 하루 한도 소진 (WP-9 AC8). {limit}은 AiUsageService가 채운다. */
+    COVER_LETTER_429(
+            HttpStatus.TOO_MANY_REQUESTS, "오늘 자소서 확인 횟수({limit}회)를 모두 사용했습니다. 내일 다시 시도해 주세요."),
+
     // ── CHANGES (A P-1b) ──
     /** 분석이 DONE이 아닐 때 이번 버전에서 바뀐 부분 조회 (P-1b AC9). */
     CHANGES_409(HttpStatus.CONFLICT, "분석이 끝난 뒤에 바뀐 부분을 볼 수 있습니다."),
+    // WP-11 K3 고른 이전 버전과 비교 (AC16)
+    CHANGES_400(HttpStatus.BAD_REQUEST, "비교할 수 없는 버전입니다."),
+
+    // ── QA (A WP-11 K2 코드 Q&A) ──
+    /** 오늘(Asia/Seoul) 코드 질문 하루 한도 소진 (WP-11 AC25). {limit}은 AiUsageService가 채운다. */
+    QA_429(HttpStatus.TOO_MANY_REQUESTS, "오늘 코드 질문 횟수({limit}회)를 모두 썼습니다"),
+    /** LLM 실패(시간 초과·형식 오류). 질문은 FAILED로 남고 한도에 세지 않는다 (WP-11 AC28). */
+    QA_502(HttpStatus.BAD_GATEWAY, "답을 만들지 못했어요. 횟수는 차감되지 않았어요"),
+    /** 같은 대화에 답을 기다리는 질문이 있음 (WP-15 AC12). 하루 한도를 쓰지 않는다. */
+    QA_409(HttpStatus.CONFLICT, "앞 질문의 답을 기다리는 중이에요"),
 
     // ── REVIEW_PLAN (A F-15) ──
     /** 없는 계획, 다른 회원의 계획, PUBLISHED가 아닌 카드의 계획 (F-15 AC7). */
     REVIEW_PLAN_404(HttpStatus.NOT_FOUND, "복습 계획을 찾을 수 없습니다."),
     /** 그 카드의 TODO 계획이 이미 있음, 같은 날짜의 계획이 있음, DONE→TODO인데 다른 TODO가 있음 (F-15 AC5·AC6). */
     REVIEW_PLAN_409(HttpStatus.CONFLICT, "이미 복습 계획에 있는 카드입니다."),
+
+    /** 이미 평가한 복습을 다시 평가, 평가로 끝내지 않은 계획을 되돌림, 다음 회차가 이미 평가됨 (WP-7 AC2·AC4). */
+    REVIEW_PLAN_002(HttpStatus.CONFLICT, "이미 평가한 복습입니다. 화면을 새로 고쳐 주세요."),
+
+    /** 날짜가 아직 오지 않은 복습을 평가 (WP-7 PR 리뷰: 미래 회차를 연달아 평가해 간격을 올리는 것을 막는다). */
+    REVIEW_PLAN_003(HttpStatus.CONFLICT, "아직 복습할 날이 아닙니다. 그날 오늘 복습에서 평가해 주세요."),
 
     // ── POST (B F-17·F-18) ──
     /** 없는 글의 상세·수정·삭제 (F-17 AC4·AC11). */
@@ -190,6 +261,8 @@ public enum ErrorCode {
     POST_003(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다."),
     /** 남의 댓글 수정·삭제 (F-18 AC9). 글 작성자여도 같고, 형식 검증(400)보다 먼저 판단한다. */
     POST_004(HttpStatus.FORBIDDEN, "본인이 쓴 댓글만 수정·삭제할 수 있습니다."),
+    /** 내 글·댓글 신고 (WP-13b AC23). */
+    POST_005(HttpStatus.BAD_REQUEST, "본인 글·댓글은 신고할 수 없습니다."),
 
     // ── TEAM (B F-20) ──
     /** 없는 팀, 내가 멤버가 아닌 팀. 남의 팀은 존재 여부를 드러내지 않는다 (F-20a AC4). */
@@ -204,9 +277,7 @@ public enum ErrorCode {
     TEAM_002(HttpStatus.CONFLICT, "팀 인원이 가득 찼습니다. (최대 10명)"),
     /** 5개 팀에 속한 회원의 생성·가입 (F-20a AC6). TEAM_002보다 먼저 본다. */
     TEAM_003(HttpStatus.CONFLICT, "더 이상 팀에 속할 수 없습니다. (최대 5개)"),
-    /** 팀장의 탈퇴·자기 내보내기 (F-20a AC8). */
-    TEAM_004(HttpStatus.BAD_REQUEST, "팀장은 팀을 떠날 수 없습니다. 팀을 삭제해 주세요."),
-    /** 내보낼 대상이 그 팀 멤버가 아님 (F-20a AC8). */
+    /** 내보내거나 팀장을 넘길 대상이 그 팀 멤버가 아님 (F-20a AC8, WP-3 AC12). */
     TEAM_005(HttpStatus.NOT_FOUND, "팀원을 찾을 수 없습니다."),
     /** 그 팀에 공유되지 않은 분석, soft delete된 공유 분석 (F-20b AC4·AC7). */
     TEAM_006(HttpStatus.NOT_FOUND, "팀에 공유된 분석을 찾을 수 없습니다."),
@@ -230,6 +301,20 @@ public enum ErrorCode {
     TEAM_015(HttpStatus.CONFLICT, "팀 프로젝트는 최대 3개까지 등록할 수 있습니다."),
     /** 없는 팀 프로젝트, 다른 팀의 팀 프로젝트 (T-1a AC4·AC6·AC8). */
     TEAM_016(HttpStatus.NOT_FOUND, "팀 프로젝트를 찾을 수 없습니다."),
+    /** 만료된 팀 초대 코드로 가입 (WP-3 AC26, J6). */
+    TEAM_017(HttpStatus.BAD_REQUEST, "만료된 초대 코드입니다. 팀장에게 새 코드를 받으세요."),
+    /** 공유한 사람이 아닌 멤버(팀장 포함)가 내용 공개를 바꿈 (WP-10 AC18). */
+    TEAM_018(HttpStatus.FORBIDDEN, "공유한 사람만 내용 공개를 바꿀 수 있습니다."),
+    /** 그 팀에서 답을 기다리는 내 질문이 이미 10개 (WP-10 AC22). */
+    TEAM_019(HttpStatus.CONFLICT, "답을 기다리는 질문은 최대 10개입니다."),
+    /** 받은 사람이 아닌 멤버가 답함 (WP-10 AC23). */
+    TEAM_020(HttpStatus.FORBIDDEN, "받은 사람만 답할 수 있습니다."),
+    /** 없는 질문이거나 다른 팀의 질문 (WP-10 AC23·AC24). */
+    TEAM_021(HttpStatus.NOT_FOUND, "질문을 찾을 수 없습니다."),
+    /** 보낸 사람이 아닌 멤버가 지움 (WP-10 AC24). */
+    TEAM_022(HttpStatus.FORBIDDEN, "보낸 사람만 지울 수 있습니다."),
+    /** 공개 수준이 DETAIL이 아닌 남의 상세 현황 (WP-10 AC27). */
+    TEAM_023(HttpStatus.FORBIDDEN, "이 팀원은 자세한 현황을 공개하지 않았어요."),
 
     // ── NOTIFICATION (B NT-1) ──
     /** 없는 알림이거나 남의 알림. 둘을 구분하지 않는다 (NT-1 AC5). */

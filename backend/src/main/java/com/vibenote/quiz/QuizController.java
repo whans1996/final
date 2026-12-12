@@ -2,10 +2,12 @@ package com.vibenote.quiz;
 
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
+import com.vibenote.quiz.dto.QuestionHiddenRequest;
 import com.vibenote.quiz.dto.QuizAttemptDetailResponse;
 import com.vibenote.quiz.dto.QuizAttemptRequest;
 import com.vibenote.quiz.dto.QuizAttemptResponse;
 import com.vibenote.quiz.dto.QuizAttemptSummaryResponse;
+import com.vibenote.quiz.dto.QuizMoreRequest;
 import com.vibenote.quiz.dto.QuizRegenerationResponse;
 import com.vibenote.quiz.dto.QuizResponse;
 import com.vibenote.quiz.dto.WrongNoteResponse;
@@ -19,6 +21,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -66,12 +69,49 @@ public class QuizController {
     }
 
     @Operation(
-            summary = "퀴즈 다시 만들기",
+            summary = "퀴즈 문항 숨기기·다시 보이기",
             description =
-                    "생성에 실패한(quizStatus = FAILED) 내 완료 분석의 퀴즈를 같은 입력으로 다시 만든다. 바로 202를 주고 생성은"
-                        + " 백그라운드에서 하며, 결과는 /api/analyses/{id}/status의 quizStatus(READY·FAILED)로"
-                        + " 확인한다. 분석당 3회까지이고 실패해도 횟수는 돌아오지 않는다.")
+                    "내 분석 퀴즈의 문항을 숨기거나 다시 보인다. 숨긴 문항은 모든 사람의 퀴즈 조회·채점·오답 노트·학습함 판정에서 빠지고 지난"
+                            + " 풀이 기록에는 남는다. 응답은 바뀐 퀴즈다 (WP-7 AC19).")
+    @ApiResponse(responseCode = "200", description = "바뀐 퀴즈")
+    @ApiResponse(
+            responseCode = "400",
+            description = "hidden 없음 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "내 분석이 아님 (ANALYSIS_404), 퀴즈나 그 퀴즈의 문항이 없음 (QUIZ_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "보이는 문항이 하나뿐인데 숨기려 함 (QUIZ_409, details.hidden)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PatchMapping("/analyses/{id:\\d+}/quiz/questions/{questionId:\\d+}")
+    public QuizResponse setQuestionHidden(
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable long id,
+            @PathVariable long questionId,
+            @Valid @RequestBody QuestionHiddenRequest request) {
+        return quizService.setQuestionHidden(user.id(), id, questionId, request.hidden());
+    }
+
+    @Operation(
+            summary = "퀴즈 다시 만들기·문항 더 만들기",
+            description =
+                    "생성에 실패한(quizStatus = FAILED) 내 완료 분석의 퀴즈를 같은 입력으로 다시 만든다. 퀴즈가 READY면 지금 문항과"
+                        + " 겹치지 않는 문항 count개(3~10, 기본 5)를 difficulty(EASY·NORMAL·HARD, 기본 NORMAL)로"
+                        + " 덧붙인다 (지금 풀이·오답 기록은 그대로, 실패해도 READY, WP-7 AC20). 바로 202를 주고 생성은 백그라운드에서"
+                        + " 하며, 결과는 /api/analyses/{id}/status의 quizStatus로 확인한다. 둘 다 분석당 3회까지이고"
+                        + " 실패해도 횟수는 돌아오지 않는다.")
     @ApiResponse(responseCode = "202", description = "접수됨 (quizStatus = GENERATING)")
+    @ApiResponse(
+            responseCode = "400",
+            description = "count가 3~10 밖이거나 difficulty가 목록 밖 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
             description = "토큰 없음·만료 (AUTH_401)",
@@ -82,7 +122,9 @@ public class QuizController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "분석이 DONE이 아니거나 퀴즈가 이미 있거나 만드는 중 (QUIZ_409)",
+            description =
+                    "분석이 DONE이 아니거나 만드는 중이거나 퀴즈 상태가 맞지 않음, 덧붙이면 문항이 30개를 넘음 (QUIZ_409,"
+                            + " details.count)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "429",
@@ -91,8 +133,11 @@ public class QuizController {
     @PostMapping("/analyses/{id:\\d+}/quiz")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public QuizRegenerationResponse regenerate(
-            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        return quizRegenerationService.request(user.id(), id);
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable long id,
+            @Valid @RequestBody(required = false) QuizMoreRequest more) {
+        return quizRegenerationService.request(
+                user.id(), id, more == null ? new QuizMoreRequest(null, null) : more);
     }
 
     @Operation(

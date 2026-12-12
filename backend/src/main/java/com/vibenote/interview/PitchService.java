@@ -8,9 +8,11 @@ import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.llm.LlmBudget;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -37,6 +39,7 @@ public class PitchService {
     private final AnalysisConceptService conceptService;
     private final PitchProperties properties;
     private final ApplicationEventPublisher events;
+    private final LlmBudget llmBudget;
     private final Clock clock;
 
     public PitchService(
@@ -46,6 +49,7 @@ public class PitchService {
             AnalysisConceptService conceptService,
             PitchProperties properties,
             ApplicationEventPublisher events,
+            LlmBudget llmBudget,
             Clock clock) {
         this.mapper = mapper;
         this.interviewMapper = interviewMapper;
@@ -53,6 +57,7 @@ public class PitchService {
         this.conceptService = conceptService;
         this.properties = properties;
         this.events = events;
+        this.llmBudget = llmBudget;
         this.clock = clock;
     }
 
@@ -81,6 +86,10 @@ public class PitchService {
             pitchId = pitch.getId();
             switch (pitch.getStatus()) {
                 case FAILED -> {
+                    // WP-2b (#383): 비상 스위치·하루 상한이면 다시 시도를 접수하지 않는다 (행·횟수 그대로)
+                    if (!llmBudget.available()) {
+                        throw new BusinessException(ErrorCode.LLM_001);
+                    }
                     // WP-2 AC23: FAILED 다시 시도 상한
                     if (mapper.resetFailed(pitchId, properties.maxRetries(), now) != 1) {
                         throw new BusinessException(
@@ -159,10 +168,20 @@ public class PitchService {
                                 analysis.getSourceUrl(),
                                 analysis.getLevel(),
                                 pitch.getGeneratedAt(),
-                                pitch.getContent(),
+                                withEditedScript(pitch),
                                 questions));
         return new Portfolio(
                 PortfolioMarkdown.filename(name, analysis.getVersionNumber()), markdown);
+    }
+
+    /** 고친 글이 있으면 30초·2분 소개만 그 글로 바꾼다 (AC33). 기술 선택 이유는 AI 원본 그대로. */
+    private static PitchContent withEditedScript(AnalysisPitch pitch) {
+        PitchContent content = pitch.getContent();
+        if (pitch.getEditedAt() == null) {
+            return content;
+        }
+        return new PitchContent(
+                pitch.getEditedShortScript(), pitch.getEditedLongScript(), content.techChoices());
     }
 
     private PitchResponse response(long analysisId) {
@@ -175,7 +194,9 @@ public class PitchService {
                     null,
                     properties.maxRegenerations(),
                     null,
-                    null);
+                    null,
+                    null,
+                    false);
         }
         AnalysisPitch pitch = found.get();
         boolean done = pitch.getStatus() == InterviewStatus.DONE && pitch.getContent() != null;
@@ -190,7 +211,68 @@ public class PitchService {
                 done && pitch.getGeneratedAt() != null
                         ? pitch.getGeneratedAt().atZone(ClockConfig.ZONE).toOffsetDateTime()
                         : null,
-                done ? content(pitch.getContent(), visibleConcepts(analysisId)) : null);
+                done ? content(pitch.getContent(), visibleConcepts(analysisId)) : null,
+                edited(pitch),
+                done
+                        && pitch.getEditedAt() != null
+                        && pitch.getGeneratedAt() != null
+                        && pitch.getGeneratedAt().isAfter(pitch.getEditedAt()));
+    }
+
+    private static PitchResponse.EditedScript edited(AnalysisPitch pitch) {
+        if (pitch.getEditedAt() == null) {
+            return null;
+        }
+        return new PitchResponse.EditedScript(
+                pitch.getEditedShortScript(),
+                pitch.getEditedLongScript(),
+                pitch.getEditedAt().atZone(ClockConfig.ZONE).toOffsetDateTime());
+    }
+
+    static final int SHORT_SCRIPT_MAX = 600;
+    static final int LONG_SCRIPT_MAX = 3000;
+
+    /**
+     * 내가 고친 30초·2분 소개를 저장한다 (WP-9 AC32, I7). AI 원본은 그대로 두고 따로 남긴다. 판단 순서: 404(분석) → 400(길이) →
+     * 409(소개 자료가 DONE이 아님, PITCH_001).
+     */
+    @Transactional
+    public PitchResponse saveScript(long userId, long analysisId, PitchScriptRequest request) {
+        analysisService.checkOwned(userId, analysisId);
+        Map<String, String> details = new LinkedHashMap<>();
+        String shortScript =
+                script(request.shortScript(), SHORT_SCRIPT_MAX, "shortScript", details);
+        String longScript = script(request.longScript(), LONG_SCRIPT_MAX, "longScript", details);
+        if (!details.isEmpty()) {
+            throw new BusinessException(ErrorCode.COMMON_400, details);
+        }
+        if (mapper.saveScript(analysisId, shortScript, longScript, now()) != 1) {
+            throw new BusinessException(ErrorCode.PITCH_001);
+        }
+        return response(analysisId);
+    }
+
+    /** 고친 글을 지워 AI 원본으로 되돌린다 (AC32). 소개 자료가 DONE이 아니면 409 PITCH_001. */
+    @Transactional
+    public void resetScript(long userId, long analysisId) {
+        analysisService.checkOwned(userId, analysisId);
+        boolean done =
+                mapper.findByAnalysis(analysisId)
+                        .map(p -> p.getStatus() == InterviewStatus.DONE)
+                        .orElse(false);
+        if (!done) {
+            throw new BusinessException(ErrorCode.PITCH_001);
+        }
+        mapper.clearScript(analysisId);
+    }
+
+    private static String script(String raw, int max, String field, Map<String, String> details) {
+        String value = raw == null ? "" : raw.strip();
+        int length = value.codePointCount(0, value.length());
+        if (length < 1 || length > max) {
+            details.put(field, "1~" + max + "자로 써 주세요.");
+        }
+        return value;
     }
 
     private static PitchResponse.Content content(PitchContent content, Map<Long, String> visible) {

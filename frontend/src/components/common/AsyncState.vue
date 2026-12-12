@@ -16,14 +16,8 @@ const emit = defineEmits(['retry'])
 <template>
   <template v-if="loading">
     <slot name="skeleton">
-      <div role="status" class="flex items-center justify-center gap-2 py-8 text-text-muted">
-        <span
-          data-spinner
-          aria-hidden="true"
-          class="size-5 animate-spin rounded-full border-2 border-current border-t-transparent"
-        />
-        불러오는 중…
-      </div>
+      <!-- 스피너·깜빡이 없이 한 줄 (WP-12a AC19) -->
+      <p role="status" class="py-8 text-center text-text-muted">불러오는 중…</p>
     </slot>
   </template>
   <div

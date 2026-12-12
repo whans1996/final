@@ -33,6 +33,9 @@ describe('utils/interviewFormat (I-1a)', () => {
   it('AC15 parseLines는 범위와 한 줄을 읽고 틀린 형식·0·역순은 null이다', () => {
     expect(parseLines('12-30')).toEqual({ start: 12, end: 30 })
     expect(parseLines('7')).toEqual({ start: 7, end: 7 })
+    // WP-5 AC10: 근거 칩 모양(L12-L30)도 받는다
+    expect(parseLines('L12-L30')).toEqual({ start: 12, end: 30 })
+    expect(parseLines('L7')).toEqual({ start: 7, end: 7 })
     for (const bad of ['abc', '30-12', '0', '0-3', '', '1-', '-3', '1.5', undefined, null]) {
       expect(parseLines(bad)).toBeNull()
     }

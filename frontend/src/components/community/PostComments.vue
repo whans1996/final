@@ -1,7 +1,10 @@
 <script setup>
 // SC-15 "댓글" 절 (F-18 AC11~AC13). 최근 200개를 오래된순으로 + 작성 폼/로그인 링크 (#208).
 // 작성·수정·삭제가 끝나면 댓글 목록만 다시 받는다 (글을 다시 부르면 조회수가 오른다).
-import { computed, ref, watch } from 'vue'
+// WP-13b AC12: 서버가 최상위 + 그 답글 순으로 평평하게 준다. "답글"을 누르면 그 묶음 끝에 답글 입력창을 연다 (한 번에 하나).
+// 알림 링크 #comment-{id}로 들어오면 받은 목록에서 그 댓글로 스크롤하고 잠깐 강조한다.
+// 같은 글을 보는 중 해시만 바뀌면(종 드롭다운의 같은 글 알림) 댓글을 다시 받아 그 댓글로 간다 (#408).
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { createComment, fetchComments } from '@/api/posts'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
@@ -12,6 +15,8 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const props = defineProps({
   postId: { type: Number, required: true },
+  // 상세 화면의 route.hash. #comment-{id}면 그 댓글로 스크롤·강조한다
+  hash: { type: String, default: '' },
 })
 // 목록을 받을 때마다 댓글 수를 알린다 (글 삭제 확인 문구, #210)
 const emit = defineEmits(['count'])
@@ -30,8 +35,30 @@ const formError = ref('')
 // 수정 중인 댓글 id (한 번에 하나)
 const editingId = ref(null)
 
-// 서버가 최근 200개만 보내므로 안 보이는 것은 오래된 댓글이다 (#208)
-const hiddenCount = computed(() => Math.max(0, total.value - items.value.length))
+// 답글 대상 { comment, rootId } (한 번에 하나)
+const replying = ref(null)
+const replyDraft = ref('')
+const replySaving = ref(false)
+const replyFieldError = ref('')
+const replyError = ref('')
+
+// 서버가 최근 200개만 보내므로 안 보이는 것은 오래된 댓글이다 (#208). total은 자리표시를 빼고 센다 (WP-13b AC10)
+const hiddenCount = computed(() =>
+  Math.max(0, total.value - items.value.filter((c) => !c.deleted).length),
+)
+
+// 답글 입력창을 놓을 자리: 대상 묶음(최상위 + 그 답글)의 마지막 댓글 뒤
+const replyAfterId = computed(() => {
+  if (!replying.value) return null
+  const { rootId } = replying.value
+  const thread = items.value.filter((c) => c.id === rootId || c.parentId === rootId)
+  return thread.at(-1)?.id ?? replying.value.comment.id
+})
+
+const highlightedId = ref(null)
+let highlightTimer = null
+// 이 해시를 이미 처리했으면 목록을 다시 받아도(댓글 작성 등) 다시 스크롤하지 않는다
+let hashHandled = false
 const loginLink = computed(() => ({
   path: '/login',
   query: { redirect: `/community/${props.postId}` },
@@ -51,6 +78,9 @@ async function load() {
     total.value = result.total
     loadError.value = ''
     emit('count', result.total)
+    // 목록이 그려진 뒤 찾도록 로딩을 먼저 끈다 (글을 바꿀 때는 로딩 중 문구만 있다, #408)
+    loading.value = false
+    focusHashTarget()
   } catch (error) {
     if (!request.isCurrent()) return
     loadError.value = errorMessage(error)
@@ -67,10 +97,83 @@ watch(
     loading.value = true
     loadError.value = ''
     editingId.value = null
+    replying.value = null
+    hashHandled = false
     load()
   },
   { immediate: true },
 )
+
+// 같은 글에서 해시가 바뀌면 새 답글이 있을 수 있으니 다시 받고 그 댓글로 간다 (#408)
+watch(
+  () => props.hash,
+  (hash) => {
+    if (!/^#comment-\d+$/.test(hash)) return
+    hashHandled = false
+    load()
+  },
+)
+
+/** 해시마다 한 번만: #comment-{id}가 받은 목록에 있으면 스크롤하고 2초 강조 (AC12). */
+async function focusHashTarget() {
+  if (hashHandled) return
+  hashHandled = true
+  const match = /^#comment-(\d+)$/.exec(props.hash)
+  if (!match) return
+  const id = Number(match[1])
+  if (!items.value.some((c) => c.id === id)) return
+  await nextTick()
+  document.getElementById(`comment-${id}`)?.scrollIntoView?.({ block: 'center' })
+  highlightedId.value = id
+  clearTimeout(highlightTimer)
+  highlightTimer = setTimeout(() => (highlightedId.value = null), 2000)
+}
+
+onBeforeUnmount(() => clearTimeout(highlightTimer))
+
+function onReply(comment) {
+  editingId.value = null
+  replyDraft.value = ''
+  replyFieldError.value = ''
+  replyError.value = ''
+  replySaving.value = false
+  replying.value = { comment, rootId: comment.parentId ?? comment.id }
+}
+
+async function onCreateReply() {
+  // 저장 중에 다른 댓글의 답글 창을 열거나 닫으면 응답은 그 창·초안을 건드리지 않는다 (#408)
+  const target = replying.value
+  const isCurrent = () => replying.value === target
+  replySaving.value = true
+  replyFieldError.value = ''
+  replyError.value = ''
+  try {
+    await createComment(props.postId, {
+      content: replyDraft.value,
+      parentId: target.comment.id,
+    })
+    if (isCurrent()) {
+      replying.value = null
+      replyDraft.value = ''
+    }
+    await load()
+  } catch (error) {
+    // 답할 댓글이 그사이 지워졌으면(POST_003) 목록을 다시 받는다
+    if (errorCode(error) === 'POST_003') load()
+    if (!isCurrent()) {
+      // 그사이 다른 답글 창을 열거나 닫아 초안이 사라졌으니 댓글 절 공통 오류로 알린다 (#408 reviewer)
+      formError.value = `이전 답글을 등록하지 못했어요. ${errorMessage(error)}`
+      return
+    }
+    if (errorCode(error) === 'COMMON_400') {
+      replyFieldError.value = errorDetails(error).content ?? errorMessage(error)
+    } else {
+      replyError.value = errorMessage(error)
+    }
+  } finally {
+    if (isCurrent()) replySaving.value = false
+  }
+}
 
 async function onCreate() {
   saving.value = true
@@ -94,6 +197,11 @@ async function onCreate() {
 function onChanged() {
   editingId.value = null
   load()
+}
+
+function onEdit(id) {
+  replying.value = null
+  editingId.value = id
 }
 </script>
 
@@ -136,17 +244,42 @@ function onChanged() {
         이전 댓글 {{ hiddenCount }}개는 보이지 않습니다
       </p>
       <ul class="m-0 list-none p-0" data-role="comment-list">
-        <CommentItem
-          v-for="comment in items"
-          :key="comment.id"
-          :comment="comment"
-          :post-id="postId"
-          :mine="isMine(comment)"
-          :editing="editingId === comment.id"
-          @edit="editingId = comment.id"
-          @cancel="editingId = null"
-          @changed="onChanged"
-        />
+        <template v-for="comment in items" :key="comment.id">
+          <CommentItem
+            :comment="comment"
+            :post-id="postId"
+            :mine="isMine(comment)"
+            :editing="editingId === comment.id"
+            :replyable="auth.isLoggedIn && !comment.deleted"
+            :admin="auth.isAdmin && !isMine(comment) && !comment.deleted"
+            :reportable="auth.isLoggedIn && !isMine(comment) && !comment.deleted"
+            :highlighted="highlightedId === comment.id"
+            @edit="onEdit(comment.id)"
+            @cancel="editingId = null"
+            @changed="onChanged"
+            @reply="onReply(comment)"
+          />
+          <li
+            v-if="replyAfterId === comment.id"
+            class="border-b border-border py-3 ps-6"
+            data-role="reply-form"
+          >
+            <CommentForm
+              v-model="replyDraft"
+              submit-label="답글 등록"
+              cancellable
+              :placeholder="`@${replying.comment.authorNickname}에게 답글`"
+              :label="`${replying.comment.authorNickname}에게 답글`"
+              :saving="replySaving"
+              :field-error="replyFieldError"
+              @submit="onCreateReply"
+              @cancel="replying = null"
+            />
+            <p v-if="replyError" class="mt-2 mb-0 text-danger" role="alert" data-role="reply-error">
+              {{ replyError }}
+            </p>
+          </li>
+        </template>
       </ul>
     </template>
   </section>

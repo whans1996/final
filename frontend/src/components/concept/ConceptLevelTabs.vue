@@ -68,7 +68,7 @@ const fallbackNotice = computed(() => {
           <p
             v-if="contents[item.value].summary"
             data-role="level-summary"
-            class="m-0 self-start rounded-sm bg-highlight px-1 font-semibold text-text [overflow-wrap:anywhere]"
+            class="m-0 self-start rounded-sm bg-highlight px-1 font-semibold text-on-highlight [overflow-wrap:anywhere]"
           >
             {{ contents[item.value].summary }}
           </p>

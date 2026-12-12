@@ -51,9 +51,10 @@ public class AnalysisLevelController {
     @Operation(
             summary = "다른 수준 설명 요청 (수준 전환)",
             description =
-                    "내 DONE 분석의 개요·파일·흐름 설명을 다른 수준으로 백그라운드에서 만든다. 개요 → focusFileId 파일 → 나머지 파일 →"
-                            + " 흐름 순으로 만들고 단위마다 바로 저장한다. 오늘 분석 한도를 1회 쓰고, 만든 단위가 0으로 끝나면(실패·취소)"
-                            + " 한도에서 빠진다. FAILED·CANCELED 수준을 다시 요청하면 빠진 단위만 만든다.")
+                    "내 DONE 분석의 개요·파일·흐름 설명을 다른 수준으로 백그라운드에서 만든다. 개요 → focusFileId 파일 → 나머지 파일 → 흐름"
+                        + " 순으로 만들고 단위마다 바로 저장한다. 오늘 분석 한도를 1회 쓰고, 만든 단위가 0으로 끝나면(실패·취소) 한도에서 빠진다."
+                        + " FAILED·CANCELED 수준이나 끝난 뒤 단위가 늘어 빠진 단위가 있는 DONE 수준을 다시 요청하면 빠진 단위만 만든다"
+                        + " (#465).")
     @ApiResponse(responseCode = "202", description = "접수됨 (status PENDING)")
     @ApiResponse(
             responseCode = "400",
@@ -70,8 +71,8 @@ public class AnalysisLevelController {
     @ApiResponse(
             responseCode = "409",
             description =
-                    "분석이 DONE이 아님 (ANALYSIS_014), 원래 수준이거나 이미 있거나 만드는 중 (ANALYSIS_015), 다른 수준이"
-                            + " 진행 중 (ANALYSIS_016)",
+                    "분석이 DONE이 아님 (ANALYSIS_014), 원래 수준이거나 만드는 중이거나 빠진 단위가 없는 DONE (ANALYSIS_015),"
+                            + " 다른 수준이 진행 중 (ANALYSIS_016)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "429",

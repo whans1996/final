@@ -71,4 +71,23 @@ describe('BaseTabs (F-29a AC11)', () => {
     })
     expect(tabs().map((t) => t.text())).toEqual(['쉬움!', '보통!', '어려움!'])
   })
+
+  it('AC18 v2 글자 탭: 지금 탭은 잉크 글자·2px 잉크 밑줄·굵게, 나머지는 흐린 글자이고 상자·바탕색이 없다', () => {
+    mountTabs('normal')
+    for (const tab of tabs()) {
+      const c = tab.classes()
+      expect(c).toEqual(
+        expect.arrayContaining([
+          'border-b-2',
+          'border-transparent',
+          'text-text-muted',
+          'data-[state=active]:border-text',
+          'data-[state=active]:text-text',
+          'data-[state=active]:font-bold',
+        ]),
+      )
+      expect(c.filter((x) => /(?:^|:)(?:bg-|rounded|shadow)/.test(x))).toEqual([])
+    }
+    expect(wrapper.find('[role="tablist"]').classes()).toContain('border-b')
+  })
 })

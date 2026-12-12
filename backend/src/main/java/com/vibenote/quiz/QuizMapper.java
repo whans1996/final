@@ -4,6 +4,8 @@ import com.vibenote.quiz.domain.Quiz;
 import com.vibenote.quiz.domain.QuizAttempt;
 import com.vibenote.quiz.domain.QuizQuestion;
 import com.vibenote.quiz.domain.WrongNoteRow;
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
@@ -27,8 +29,29 @@ public interface QuizMapper {
     /** 미삭제 분석의 퀴즈와 분석 주인 id({@code ownerId}). 없거나 분석이 삭제됐으면 empty. 권한은 호출자가 본다 (F-20b AC5). */
     Optional<Quiz> findActive(@Param("quizId") long quizId);
 
-    /** id 오름차순. */
+    /** 숨기지 않은 문항, id 오름차순 (WP-7 AC19). 풀이·채점·조회는 이것만 쓴다. */
     List<QuizQuestion> findQuestions(@Param("quizId") long quizId);
+
+    /** 숨긴 문항까지 모두, id 오름차순. 지난 풀이 기록이 그때 문항을 그대로 보이게 쓴다. */
+    List<QuizQuestion> findAllQuestions(@Param("quizId") long quizId);
+
+    /** 숨긴 문항, id 오름차순 (주인에게만 보인다, WP-7 AC19). */
+    List<QuizQuestion> findHiddenQuestions(@Param("quizId") long quizId);
+
+    /** 그 퀴즈 행을 잠근다 (문항 숨김을 줄 세워 보이는 문항이 0개가 되지 않게). */
+    Long lockQuiz(@Param("quizId") long quizId);
+
+    /** 그 퀴즈 문항의 숨김 여부를 바꾼다. 바뀐 행 수(그 퀴즈 문항이 아니면 0). */
+    int updateHidden(
+            @Param("quizId") long quizId,
+            @Param("questionId") long questionId,
+            @Param("hiddenAt") LocalDateTime hiddenAt);
+
+    /** 그 퀴즈 문항 수 (숨김 포함, WP-7 AC20 분석당 상한). */
+    int countAllQuestions(@Param("quizId") long quizId);
+
+    /** 그 문항이 그 퀴즈에 있는지(숨김 포함). */
+    boolean existsQuestion(@Param("quizId") long quizId, @Param("questionId") long questionId);
 
     /** 그 퀴즈 문항이 다루는 검수 중(DRAFT) 카드 id (L-1c AC6). */
     List<Long> findDraftConceptIds(@Param("quizId") long quizId);
@@ -63,5 +86,19 @@ public interface QuizMapper {
             @Param("attemptId") long attemptId, @Param("answers") List<AnswerRow> answers);
 
     /** quiz_answers 행. */
-    record AnswerRow(long questionId, int selectedIndex, boolean correct) {}
+    record AnswerRow(long questionId, int selectedIndex, boolean correct, boolean confident) {}
+
+    /** #464 AC1: 이 풀이의 답 가운데 [from, to)에 같은 회원이 다른 풀이로 답하지 않은 문항 수. */
+    int countFirstAnswersOfDay(
+            @Param("userId") long userId,
+            @Param("attemptId") long attemptId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
+
+    /** #464 AC7: {@code conceptIds} 가운데 [from, to)에 그 회원이 한 번이라도 틀린 개념 id. */
+    List<Long> findConceptsAnsweredWrong(
+            @Param("userId") long userId,
+            @Param("conceptIds") Collection<Long> conceptIds,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
 }

@@ -408,6 +408,21 @@ test('K3c_AC8_수준별_절이_빠지면_①_경고로_알린다', () => {
   }
 });
 
+test('WP7_AC37_html·css_예제는_오류가_아니라_검사_안_함으로_보고한다', () => {
+  const f = fixture([['html/landmark.md', row({ name: 'HTML 카드', category: 'html' }), [
+    { lang: 'html', code: '<main><h1>왜이코드</h1></main>' },
+    { lang: 'css', code: 'main { display: grid; }' },
+  ]]]);
+  try {
+    const r = f.run();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(r.json().totals.errors, 0, r.stdout);
+    assert.deepEqual(r.json().unchecked.map((u) => u.lang).sort(), ['css', 'html']);
+  } finally {
+    f.cleanup();
+  }
+});
+
 test('K3c_AC9_dockerfile_예제는_오류가_아니라_검사_안_함으로_보고한다', () => {
   const f = fixture([['java/docker.md', row({ name: '도커 카드' }), [{ lang: 'dockerfile', code: 'FROM eclipse-temurin:21-jre\nCOPY app.jar /app.jar' }]]]);
   try {

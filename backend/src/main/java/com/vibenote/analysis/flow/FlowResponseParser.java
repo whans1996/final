@@ -29,6 +29,14 @@ public final class FlowResponseParser {
      * @param maxSteps 앞에서 이만큼만 남긴다. 버리는 항목은 검증하지 않는다
      */
     public static FlowResult parse(JsonNode root, List<AnalysisFile> files, int maxSteps) {
+        return parse(root, files, maxSteps, false);
+    }
+
+    /**
+     * @param allowEmpty 단계 0개를 받는다. 실패 경로(FAILURE) 흐름은 코드에 그런 경로가 없으면 steps를 비우라고 시킨다 (WP-5 AC23)
+     */
+    public static FlowResult parse(
+            JsonNode root, List<AnalysisFile> files, int maxSteps, boolean allowEmpty) {
         if (!root.isObject()) {
             throw new InvalidResponseException("객체가 아님");
         }
@@ -37,7 +45,7 @@ public final class FlowResponseParser {
             throw new InvalidResponseException("summary가 비었음");
         }
         JsonNode items = root.get("steps");
-        if (items == null || !items.isArray() || items.isEmpty()) {
+        if (items == null || !items.isArray() || (items.isEmpty() && !allowEmpty)) {
             throw new InvalidResponseException("steps가 1개 이상인 배열이 아님");
         }
         Map<String, AnalysisFile> byPath = new HashMap<>();

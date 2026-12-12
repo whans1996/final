@@ -41,7 +41,10 @@ public record AdminConceptRequest(
                             "tooling",
                             "typescript",
                             "react",
-                            "cs"
+                            "cs",
+                            "html",
+                            "css",
+                            "jpa"
                         },
                         example = "spring")
                 @NotBlank(message = "카테고리를 고르세요.")
@@ -49,8 +52,8 @@ public record AdminConceptRequest(
                         regexp = CATEGORY_REGEX,
                         message =
                                 "카테고리는 java, spring, web, security, mybatis, vue, database,"
-                                        + " javascript, tooling, typescript, react, cs 중 하나여야"
-                                        + " 합니다.")
+                                        + " javascript, tooling, typescript, react, cs, html, css,"
+                                        + " jpa 중 하나여야 합니다.")
                 String category,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
@@ -111,9 +114,11 @@ public record AdminConceptRequest(
                 @Size(max = 3, message = "수준별 요약·본문은 3개까지입니다.")
                 List<@NotNull(message = "수준별 항목이 비었습니다.") @Valid AdminConceptLevelRequest> levels) {
 
-    /** {@code ConceptCategories.ALL}과 같은 12종 (K-1 AC5, FE utils/conceptCategories.js). */
+    /**
+     * {@code ConceptCategories.ALL}과 같은 15종 (K-1 AC5·WP-7b AC37, FE utils/conceptCategories.js).
+     */
     static final String CATEGORY_REGEX =
-            "java|spring|web|security|mybatis|vue|database|javascript|tooling|typescript|react|cs";
+            "java|spring|web|security|mybatis|vue|database|javascript|tooling|typescript|react|cs|html|css|jpa";
 
     public AdminConceptRequest {
         name = strip(name);

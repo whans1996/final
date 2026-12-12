@@ -33,7 +33,8 @@ class LlmConfigTest {
                 Arguments.of(null, "Guarded(Logging(Mock))"),
                 Arguments.of("mock", "Guarded(Logging(Mock))"),
                 Arguments.of("ollama", "Guarded(Fallback(Logging(Ollama)))"),
-                Arguments.of("gms", "Guarded(Fallback(Logging(Gms), Logging(Ollama)))"),
+                // WP-15 AC1: gms 기본은 Spring AI 클라이언트 (llm.gms.client=spring-ai)
+                Arguments.of("gms", "Guarded(Fallback(Logging(SpringAiGms), Logging(Ollama)))"),
                 Arguments.of("gemini", "Guarded(Fallback(Logging(Gemini)))"));
     }
 
@@ -140,6 +141,83 @@ class LlmConfigTest {
                             assertThat(context.getBean(LlmProperties.class).gms().stageModels())
                                     .containsExactly(java.util.Map.entry("quiz", "model-b"));
                         });
+    }
+
+    @ParameterizedTest(name = "client={0}")
+    @org.junit.jupiter.params.provider.CsvSource(
+            delimiter = '|',
+            value = {
+                "spring-ai| Guarded(Fallback(Logging(SpringAiGms), Logging(Ollama)))",
+                "SPRING-AI| Guarded(Fallback(Logging(SpringAiGms), Logging(Ollama)))",
+                "rest| Guarded(Fallback(Logging(Gms), Logging(Ollama)))"
+            })
+    void AC1_WP15_gms_client로_Spring_AI와_RestClient를_고른다(String client, String expected) {
+        runner.withPropertyValues(
+                        "llm.provider=gms", "llm.gms.api-key=test-key", "llm.gms.client=" + client)
+                .run(
+                        context ->
+                                assertThat(shape(context.getBean(LlmClient.class)))
+                                        .isEqualTo(expected));
+    }
+
+    @Test
+    void AC1_WP15_gms_client가_다른_값이면_쓸_수_있는_값만_적고_기동_실패() {
+        runner.withPropertyValues(
+                        "llm.provider=gms",
+                        "llm.gms.api-key=test-key-SECRET",
+                        "llm.gms.client=openai-sdk")
+                .run(
+                        context -> {
+                            assertThat(context).hasFailed();
+                            assertThat(context.getStartupFailure())
+                                    .rootCause()
+                                    .isInstanceOf(IllegalStateException.class)
+                                    .hasMessageContaining("GMS_CLIENT")
+                                    .hasMessageContaining("spring-ai, rest")
+                                    .hasMessageContaining("openai-sdk")
+                                    .hasMessageNotContaining("test-key-SECRET");
+                        });
+    }
+
+    @ParameterizedTest(name = "client={0}")
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"spring-ai", "rest"})
+    void AC1_WP15_두_클라이언트_모두_키_검사를_그대로_한다(String client) {
+        runner.withPropertyValues(
+                        "llm.provider=gms", "llm.gms.api-key=", "llm.gms.client=" + client)
+                .run(
+                        context ->
+                                assertThat(context.getStartupFailure())
+                                        .rootCause()
+                                        .hasMessageContaining("GMS_API_KEY"));
+        runner.withPropertyValues(
+                        "llm.provider=gms",
+                        "llm.gms.api-key=k",
+                        "llm.gms.client=" + client,
+                        "llm.gms.stage-models.nope=m")
+                .run(
+                        context ->
+                                assertThat(context.getStartupFailure())
+                                        .rootCause()
+                                        .hasMessageContaining("nope"));
+    }
+
+    @Test
+    void AC4_WP15_mock이면_OpenAiChatModel이_없고_자동_구성_모듈도_없다() {
+        // starter·autoconfigure를 넣지 않았으니 Spring AI 자동 구성 클래스가 classpath에 없다
+        assertThat(
+                        org.springframework.util.ClassUtils.isPresent(
+                                "org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration",
+                                null))
+                .isFalse();
+        runner.run(
+                context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(
+                                    context.getBeansOfType(
+                                            org.springframework.ai.openai.OpenAiChatModel.class))
+                            .isEmpty();
+                    assertThat(shape(context.getBean(LlmClient.class))).doesNotContain("SpringAi");
+                });
     }
 
     @Test

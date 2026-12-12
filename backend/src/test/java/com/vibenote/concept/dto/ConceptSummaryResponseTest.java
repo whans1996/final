@@ -16,7 +16,7 @@ class ConceptSummaryResponseTest {
     private final JsonMapper mapper = JsonMapper.builder().build();
 
     @Test
-    void AC4_요약_필드만_나오고_avgRating은_숫자다() {
+    void AC4_요약_필드만_나오고_avgRating은_숫자다_회원_기준_필드는_null() {
         Concept concept = new Concept();
         concept.setId(12L);
         concept.setName("JWT 인증");
@@ -40,10 +40,17 @@ class ConceptSummaryResponseTest {
                         "difficulty",
                         "summary",
                         "avgRating",
-                        "wishCount");
+                        "wishCount",
+                        "learningStatus",
+                        "wished",
+                        "hasNote");
         assertThat(json.get("avgRating").isNumber()).isTrue();
         assertThat(json.get("avgRating").asDouble()).isEqualTo(4.5);
         assertThat(json.get("wishCount").asInt()).isEqualTo(12);
         assertThat(json.get("difficulty").asString()).isEqualTo("JUNIOR");
+        // WP-13a: 회원 기준 필드는 카드 목록에서만 채우고 다른 API(찜 목록 등)는 null이다
+        assertThat(json.get("learningStatus").isNull()).isTrue();
+        assertThat(json.get("wished").isNull()).isTrue();
+        assertThat(json.get("hasNote").isNull()).isTrue();
     }
 }

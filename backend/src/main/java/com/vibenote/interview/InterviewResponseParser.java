@@ -4,6 +4,7 @@ import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -26,6 +27,14 @@ public final class InterviewResponseParser {
     static final int MAX_CONCEPTS = 3;
 
     private static final Pattern LINES = Pattern.compile("^L(\\d{1,9})(?:-L(\\d{1,9}))?$");
+
+    /** 1개 이상 있어야 하는 범주 (#460 I-3). */
+    static final Set<InterviewCategory> REQUIRED_CATEGORIES =
+            EnumSet.of(
+                    InterviewCategory.STRUCTURE,
+                    InterviewCategory.TECH_CHOICE,
+                    InterviewCategory.FLOW,
+                    InterviewCategory.LIMITATION);
 
     private InterviewResponseParser() {}
 
@@ -55,6 +64,13 @@ public final class InterviewResponseParser {
         if (result.size() < props.minQuestions()) {
             throw new InvalidResponseException(
                     "유효한 질문 " + result.size() + "개 (최소 " + props.minQuestions() + "개)");
+        }
+        // #460 I-3: 구조·기술 선택 이유·핵심 흐름·한계와 개선은 1개 이상 (사다리 L3 "왜"가 빠지지 않게).
+        // NOT_MINE은 근거가 팀원 파일이어야 남아 강제하면 묶음 전체가 실패할 수 있어 강제하지 않는다
+        Set<InterviewCategory> missing = EnumSet.copyOf(REQUIRED_CATEGORIES);
+        result.forEach(q -> missing.remove(q.category()));
+        if (!missing.isEmpty()) {
+            throw new InvalidResponseException("범주가 빠짐: " + missing);
         }
         return List.copyOf(result);
     }
@@ -100,7 +116,7 @@ public final class InterviewResponseParser {
     }
 
     /** 공백을 다듬은 문자열. 문자열이 아니거나 비었으면 null. */
-    static String string(JsonNode node) {
+    public static String string(JsonNode node) {
         if (node == null || !node.isString()) {
             return null;
         }
@@ -126,7 +142,7 @@ public final class InterviewResponseParser {
     }
 
     /** {@code notMineOnly}면 담당 밖 파일({@link InterviewPrompts.Input#notMineFileNos()}) 근거만 남긴다. */
-    static List<InterviewEvidence> evidence(
+    public static List<InterviewEvidence> evidence(
             JsonNode node, InterviewPrompts.Input input, boolean notMineOnly) {
         List<InterviewEvidence> result = new ArrayList<>();
         if (node == null || !node.isArray()) {
@@ -174,7 +190,7 @@ public final class InterviewResponseParser {
         return new InterviewEvidence(file.getId(), file.getPath(), start, end);
     }
 
-    static List<Long> conceptIds(JsonNode node, Set<Long> allowed) {
+    public static List<Long> conceptIds(JsonNode node, Set<Long> allowed) {
         Set<Long> ids = new LinkedHashSet<>();
         if (node == null || !node.isArray()) {
             return List.of();

@@ -1,5 +1,5 @@
 @startuml usecase
-' 바이브노트 Use-Case Diagram (소스). 렌더링 명령은 02-유스케이스.md 머리에 있다 → docs/산출물/diagrams/usecase.png
+' 왜이코드 Use-Case Diagram (소스). 렌더링 명령은 02-유스케이스.md 머리에 있다 → docs/산출물/diagrams/usecase.png
 ' smetana 배치 엔진이라 Graphviz 없이 JDK만으로 렌더링된다
 !pragma layout smetana
 left to right direction
@@ -15,7 +15,7 @@ actor "GitHub·GitLab\n(공개 저장소)" as Repo <<system>>
 Member -|> Guest
 Admin -|> Member
 
-rectangle "바이브노트" {
+rectangle "왜이코드" {
   package "회원" {
     usecase "회원가입\n(학습 수준 선택)" as UC01
     usecase "로그인·로그아웃" as UC02

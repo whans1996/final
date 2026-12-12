@@ -168,6 +168,25 @@ describe('FlowReplay 재생 패널 (U-1a AC7)', () => {
     await button(wrapper, 'replay-close').trigger('click')
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
+
+  it('WP5_AC26 stepNo로 시작 단계를 받고, 단계를 옮기면 update:stepNo, stepNo가 바뀌면 그 단계로 간다', async () => {
+    const wrapper = mount(FlowReplay, {
+      props: { analysisId: 3, flow: FLOW, stepNo: 3 },
+      attachTo: document.body,
+    })
+    wrappers.push(wrapper)
+    await flushPromises()
+    expect(progress(wrapper)).toBe('3 / 4')
+    expect(wrapper.emitted('update:stepNo')).toBeUndefined()
+
+    await button(wrapper, 'replay-next').trigger('click')
+    expect(wrapper.emitted('update:stepNo')).toEqual([[4]])
+
+    await wrapper.setProps({ stepNo: 1 })
+    expect(progress(wrapper)).toBe('1 / 4')
+    await wrapper.setProps({ stepNo: 99 })
+    expect(progress(wrapper)).toBe('4 / 4')
+  })
 })
 
 describe('FlowReplay 단계 이동 (U-1a AC8)', () => {
@@ -428,5 +447,23 @@ describe('FlowReplay 접근성 (U-1a AC13)', () => {
     for (const el of wrapper.findAll('button')) {
       expect(el.attributes('aria-label')).toBeTruthy()
     }
+  })
+
+  it('WP5_AC9 단계에 startLine이 있으면 BE 범위로 칠하고 ■□ 표시를 붙인다', async () => {
+    const steps = FLOW.steps.map((s, i) =>
+      i === 0 ? { ...s, startLine: 2, endLine: 3, grade: 'CODE' } : { ...s, grade: 'AI' },
+    )
+    const wrapper = mountReplay({ ...FLOW, steps })
+    await flushPromises()
+    // FE findSymbolRange는 3~5줄이지만 BE가 준 2~3줄을 쓴다
+    expect(highlightedLines(wrapper)).toEqual([2, 3])
+    const mark = wrapper.get('[data-e2e="grade-mark"]')
+    expect(mark.attributes('data-grade')).toBe('CODE')
+    expect(mark.text()).toContain('■')
+    expect(mark.text()).toContain('TodoController.create L2-3 · 코드에서 찾았어요')
+
+    await button(wrapper, 'replay-next').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-e2e="grade-mark"]').text()).toContain('□')
   })
 })

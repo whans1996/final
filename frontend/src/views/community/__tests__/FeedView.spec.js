@@ -139,6 +139,40 @@ describe('FeedView (F-04 AC11)', () => {
 
     const { wrapper } = await open()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('서버에서 오류가 발생했습니다.')
+    expect(wrapper.find('[role="alert"] p').text()).toBe('서버에서 오류가 발생했습니다.')
+  })
+
+  it('WP-12b AC22 처음 불러오기가 실패하면 "다시 시도"로 다시 불러 피드를 보인다', async () => {
+    feedApi.fetchFeed
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '서버 오류입니다.' }))
+      .mockResolvedValueOnce(page([activity(5)]))
+    const { wrapper } = await open()
+
+    await wrapper.find('[role="alert"] button').trigger('click')
+    await flushPromises()
+
+    expect(feedApi.fetchFeed).toHaveBeenLastCalledWith(1)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(ids(wrapper)).toEqual([5])
+  })
+
+  it('WP-12b AC22 "더 보기"가 실패하면 보이던 활동은 두고 그 자리에서 같은 쪽을 다시 부른다', async () => {
+    const first = Array.from({ length: 20 }, (_, i) => activity(100 - i))
+    feedApi.fetchFeed
+      .mockResolvedValueOnce(page(first, { total: 22 }))
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '서버 오류입니다.' }))
+      .mockResolvedValueOnce(page([activity(80), activity(79)], { page: 2, total: 22 }))
+    const { wrapper } = await open()
+
+    await wrapper.find('[data-action="more"]').trigger('click')
+    await flushPromises()
+    expect(ids(wrapper)).toHaveLength(20)
+    expect(wrapper.find('[data-action="more"]').exists()).toBe(false)
+    await wrapper.find('[role="alert"] button').trigger('click')
+    await flushPromises()
+
+    expect(feedApi.fetchFeed).toHaveBeenLastCalledWith(2)
+    expect(ids(wrapper)).toHaveLength(22)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 })

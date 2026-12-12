@@ -23,4 +23,10 @@ public class TeamOwnershipReader {
     public List<String> findOwnedPaths(long analysisId) {
         return List.copyOf(new LinkedHashSet<>(mapper.findOwnedPathsForAnalysis(analysisId)));
     }
+
+    /** 분석 주인이 멤버인 팀이 그 분석의 저장소 주소를 팀 프로젝트로 등록했는지 (WP-9 T4, T-1a 연결 규칙). 담당을 골랐는지와 무관하다. */
+    @Transactional(readOnly = true)
+    public boolean isTeamProject(long analysisId) {
+        return mapper.countTeamProjectsForAnalysis(analysisId) > 0;
+    }
 }

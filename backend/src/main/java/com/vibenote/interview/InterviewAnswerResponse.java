@@ -45,7 +45,26 @@ public record InterviewAnswerResponse(
                         example = "2026-12-03T10:12:18+09:00",
                         nullable = true)
                 OffsetDateTime feedbackAt,
-        @Schema(description = "AI 피드백. DONE이 아니면 null", nullable = true) Feedback feedback) {
+        @Schema(description = "AI 피드백. DONE이 아니면 null", nullable = true) Feedback feedback,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "버전: 그 질문의 내 답 중 만든 순 번호(1부터). 꼬리 답은 같은 원래 답의 꼬리 답끼리 센다",
+                        example = "2")
+                int version,
+        @Schema(description = "꼬리 질문 답이면 원래 답 ID", example = "900", nullable = true)
+                Long followUpOf,
+        @Schema(description = "꼬리 질문 답이면 그 꼬리 질문 글", example = "중간에 실패하면 어떻게 되나요?", nullable = true)
+                String followUpQuestion,
+        @Schema(
+                        description =
+                                "꼬리 답이면 채점한 꼬리 질문의 핵심 포인트 (#460, coveredPoints·missedPoints가 이"
+                                    + " 번호다). 비었으면 포인트 없이 등급만 매겼다. 원래 답과 #460 전에 만든 꼬리 답(원래 질문 포인트로"
+                                    + " 채점)은 null",
+                        example = "[\"체크 예외는 기본으로 롤백하지 않는다\"]",
+                        nullable = true)
+                List<String> followUpKeyPoints,
+        @Schema(description = "답을 쓰는 데 걸린 초. 타이머를 끄고 보냈으면 null", example = "95", nullable = true)
+                Integer elapsedSeconds) {
 
     @Schema(name = "InterviewFeedback", description = "답 피드백")
     public record Feedback(
@@ -84,14 +103,24 @@ public record InterviewAnswerResponse(
                                     @Schema(
                                             requiredMode = Schema.RequiredMode.REQUIRED,
                                             description = "빠지거나 틀린 개념의 복습 추가 결과 (개념 id 오름차순)"))
-                    List<Review> review) {}
+                    List<Review> review,
+            @Schema(
+                            description = "힌트: 핵심 포인트를 직접 말하지 않고 생각할 방향만 (150자 이내). 없으면 null",
+                            example = "글 저장과 태그 연결이 어떤 순서로 일어나는지 떠올려 보세요.",
+                            nullable = true)
+                    String hint,
+            @Schema(
+                            description = "꼬리 질문: 답에서 이어지는 질문 하나 (200자 이내). 없으면 null",
+                            example = "태그 연결이 실패하면 글 저장은 어떻게 되나요?",
+                            nullable = true)
+                    String followUp) {}
 
     @Schema(name = "InterviewConceptError", description = "답의 개념 오류")
     public record ConceptError(
             @Schema(
-                            requiredMode = Schema.RequiredMode.REQUIRED,
-                            description = "내 답에서 틀린 부분 (200자 이내)",
-                            example = "중간에 실패하면 둘 다 되돌아갑니다")
+                            description = "내 답에서 틀린 부분 (200자 이내). 답 원문에 그대로 있을 때만, 아니면 null (#460)",
+                            example = "중간에 실패하면 둘 다 되돌아갑니다",
+                            nullable = true)
                     String quote,
             @Schema(
                             requiredMode = Schema.RequiredMode.REQUIRED,

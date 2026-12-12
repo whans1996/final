@@ -2,7 +2,9 @@
 // 새 아이콘은 이 맵에 한 줄 더한다. 맵에 없는 이름은 Circle로 그린다.
 import {
   BookOpen,
+  CalendarCheck,
   Circle,
+  Compass,
   FilePlus2,
   FileSearch,
   FolderGit2,
@@ -12,7 +14,9 @@ import {
   NotebookPen,
   RotateCcw,
   Rss,
+  LayoutGrid,
   Trophy,
+  UserSearch,
   Users,
 } from 'lucide-vue-next'
 
@@ -22,6 +26,7 @@ export const NAV_ICONS = {
   FileSearch,
   FolderGit2,
   RotateCcw,
+  CalendarCheck,
   NotebookPen,
   BookOpen,
   Users,
@@ -29,6 +34,9 @@ export const NAV_ICONS = {
   MessagesSquare,
   Rss,
   Mic,
+  LayoutGrid,
+  Compass,
+  UserSearch,
 }
 
 /** 아이콘 이름을 Lucide 컴포넌트로 바꾼다. 모르는 이름·빈 값은 Circle */

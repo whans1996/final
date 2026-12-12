@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibenote.user.invite.SignupInviteMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO signup_invites (code_hash, label, max_uses, used_count, expires_at, created_by, created_at)
+        VALUES (#{codeHash}, #{label}, #{maxUses}, 0, #{expiresAt}, #{createdBy}, #{createdAt})
+    </insert>
+
+    <resultMap id="invite" type="com.vibenote.user.invite.SignupInviteMapper$SignupInvite">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="code_hash" javaType="java.lang.String"/>
+            <arg column="label" javaType="java.lang.String"/>
+            <arg column="max_uses" javaType="_int"/>
+            <arg column="used_count" javaType="_int"/>
+            <arg column="expires_at" javaType="java.time.LocalDateTime"/>
+            <arg column="revoked_at" javaType="java.time.LocalDateTime"/>
+            <arg column="created_by" javaType="java.lang.Long"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="columns">id, code_hash, label, max_uses, used_count, expires_at, revoked_at, created_by, created_at</sql>
+
+    <select id="findAll" resultMap="invite">
+        SELECT <include refid="columns"/> FROM signup_invites ORDER BY created_at DESC, id DESC
+    </select>
+
+    <select id="findById" resultMap="invite">
+        SELECT <include refid="columns"/> FROM signup_invites WHERE id = #{id}
+    </select>
+
+    <!-- 행을 잠근 뒤 조건을 보므로 남은 사용 수가 1인 코드로 동시에 가입해도 하나만 통과한다 (AC3) -->
+    <select id="lockUsableByHash" resultType="java.lang.Long">
+        SELECT id FROM signup_invites
+        WHERE code_hash = #{codeHash}
+          AND revoked_at IS NULL
+          AND expires_at &gt;= NOW()
+          AND used_count &lt; max_uses
+        FOR UPDATE
+    </select>
+
+    <update id="incrementUsed">
+        UPDATE signup_invites SET used_count = used_count + 1 WHERE id = #{id}
+    </update>
+
+    <update id="revoke">
+        UPDATE signup_invites SET revoked_at = #{revokedAt} WHERE id = #{id} AND revoked_at IS NULL
+    </update>
+</mapper>

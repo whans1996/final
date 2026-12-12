@@ -1,15 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { reviewLabel } from '@/utils/quizFormat'
 import { flushPromises } from '@vue/test-utils'
 import QuizView from '@/views/QuizView.vue'
 import QuizQuestion from '@/components/quiz/QuizQuestion.vue'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import * as quizzesApi from '@/api/quizzes'
 import * as challengesApi from '@/api/challenges'
+import * as reviewPlansApi from '@/api/reviewPlans'
+import * as learningApi from '@/api/learning'
 import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
 import { apiError, deferred, mountAt } from './viewTestUtils'
+import { useAuthStore } from '@/stores/auth'
 
 vi.mock('@/api/quizzes')
 vi.mock('@/api/challenges')
+vi.mock('@/api/reviewPlans')
+vi.mock('@/api/learning')
 
 const QUESTIONS = [
   { id: 21, no: 1, question: '첫 질문\n둘째 줄', choices: ['a1', 'b1', 'c1', 'd1'] },
@@ -119,14 +125,14 @@ describe('QuizView (F-14 SC-08)', () => {
     await submitButton(wrapper).trigger('click')
 
     expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledWith(3, [
-      { questionId: 21, selectedIndex: 0 },
-      { questionId: 22, selectedIndex: 3 },
+      { questionId: 21, selectedIndex: 0, confident: false },
+      { questionId: 22, selectedIndex: 3, confident: false },
     ])
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
     resolve(attempt())
     await flushPromises()
 
-    expect(wrapper.find('[data-message="score"]').text()).toBe('1/2')
+    expect(wrapper.find('[data-message="score"]').text()).toBe('2문항 중 1문항 맞혔어요')
     const results = wrapper.findAll('[data-question]')
     expect(results[0].find('[data-result]').text()).toBe('정답')
     expect(results[1].find('[data-result]').text()).toBe('오답')
@@ -235,8 +241,9 @@ describe('QuizView (F-14 SC-08)', () => {
 
   it('AC10 제출이 실패하면 서버 message를 보여 주고 고른 답을 유지한다', async () => {
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    // QUIZ_400(문항이 바뀜)은 다시 불러오기로 따로 다룬다 (WP-7b) → 일반 실패는 서버 오류로 본다
     quizzesApi.submitQuizAttempt.mockRejectedValue(
-      apiError(400, { code: 'QUIZ_400', message: '모든 문항에 한 번씩 답해 주세요.' }),
+      apiError(500, { code: 'COMMON_500', message: '서버 오류가 발생했습니다.' }),
     )
     const { wrapper } = await mountQuiz()
     await choose(wrapper, 21, 2)
@@ -245,7 +252,7 @@ describe('QuizView (F-14 SC-08)', () => {
     await submitButton(wrapper).trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('모든 문항에 한 번씩 답해 주세요.')
+    expect(wrapper.find('[role="alert"]').text()).toBe('서버 오류가 발생했습니다.')
     expect(wrapper.find('input[name="q-21"][value="2"]').element.checked).toBe(true)
     expect(wrapper.find('input[name="q-22"][value="1"]').element.checked).toBe(true)
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
@@ -371,8 +378,8 @@ describe('QuizView (F-14 SC-08)', () => {
       await flushPromises()
 
       expect(quizzesApi.submitQuizAttempt).toHaveBeenLastCalledWith(3, [
-        { questionId: 21, selectedIndex: 0 },
-        { questionId: 22, selectedIndex: 3 },
+        { questionId: 21, selectedIndex: 0, confident: false },
+        { questionId: 22, selectedIndex: 3, confident: false },
       ])
       const result = wrapper.find('[data-question="22"]')
       const shown = result.findAll('[data-choice]')
@@ -483,9 +490,9 @@ describe('QuizView (F-14 SC-08)', () => {
       return wrapper
     }
 
-    it('AC4 점수 요소는 처음부터 최종 점수를 글자로 갖는다', async () => {
+    it('WP-7 AC15 점수 문장은 늘 있는 role=status 안에 한 번에 들어간다', async () => {
       const wrapper = await submittedWith(attempt())
-      expect(wrapper.find('[data-message="score"]').text()).toBe('1/2')
+      expect(wrapper.find('[data-message="score"]').text()).toBe('2문항 중 1문항 맞혔어요')
     })
 
     it('AC5 정답 문항에만 문항 순서대로 80ms 간격 튀기 지연을 준다', async () => {
@@ -544,7 +551,7 @@ describe('QuizView (F-14 SC-08)', () => {
       await choose(wrapper, 22, 3)
       await submitButton(wrapper).trigger('click')
       await flushPromises()
-      expect(wrapper.find('[data-message="score"]').text()).toBe('1/2')
+      expect(wrapper.find('[data-message="score"]').text()).toBe('2문항 중 1문항 맞혔어요')
       expect(wrapper.find('[data-message="celebration"]').exists()).toBe(false)
     })
 
@@ -573,5 +580,286 @@ describe('QuizView (F-14 SC-08)', () => {
       expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
       expect(wrapper.find('[data-burst]').exists()).toBe(true)
     })
+  })
+})
+
+describe('QuizView WP-7 학습 루프', () => {
+  function result(questionId, correct, review = null, concept = null) {
+    const base = attempt().results.find((r) => r.questionId === questionId)
+    return { ...base, correct, review, concept }
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    challengesApi.fetchMyChallenges.mockResolvedValue(page([]))
+    reviewPlansApi.fetchTodayReview.mockResolvedValue({ today: '2026-11-19', total: 0, items: [] })
+    learningApi.fetchLearningSummary.mockResolvedValue({ continueQuizzes: [] })
+  })
+
+  async function submitWith(value, { confidentOn = [] } = {}) {
+    quizzesApi.submitQuizAttempt.mockResolvedValue(value)
+    const { wrapper } = await mountQuiz()
+    await choose(wrapper, 21, 0)
+    await choose(wrapper, 22, 3)
+    for (const id of confidentOn) {
+      await wrapper.find(`[data-question="${id}"] [data-confident]`).setValue(true)
+    }
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+    return wrapper
+  }
+
+  it('WP-7 AC5 확신해요를 체크한 문항은 confident true로 보낸다', async () => {
+    await submitWith(attempt(), { confidentOn: [22] })
+
+    expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledWith(3, [
+      { questionId: 21, selectedIndex: 0, confident: false },
+      { questionId: 22, selectedIndex: 3, confident: true },
+    ])
+  })
+
+  it('WP-7 AC14 RESET이면 "확신했는데 틀려서 … 다시 볼게요"(이미 밀린 복습이면 오늘 복습), COMPLETED면 다음 복습 날짜를 붙인다', async () => {
+    // 오늘 = 서울 2026-11-19 (Date만 고정)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-19T10:00:00+09:00'))
+    const wrapper = await submitWith(
+      attempt({
+        results: [
+          result(
+            21,
+            true,
+            {
+              action: 'COMPLETED',
+              planDate: '2026-11-19',
+              grade: 'GOOD',
+              nextPlanDate: '2026-11-22',
+            },
+            CONCEPT,
+          ),
+          result(
+            22,
+            false,
+            { action: 'RESET', planDate: '2026-11-20', grade: null, nextPlanDate: null },
+            CONCEPT,
+          ),
+        ],
+        reviewAdded: [],
+      }),
+    )
+
+    expect(wrapper.find('[data-review="COMPLETED"]').text()).toBe(
+      '복습을 마쳤어요 (학습함) · 11월 22일에 다시 볼게요',
+    )
+    expect(wrapper.find('[data-review="RESET"]').text()).toBe(
+      '확신했는데 틀려서 11월 20일에 다시 볼게요',
+    )
+    // 이미 밀린 복습(11-17)이면 날짜는 그대로라 지난 날짜 대신 오늘 복습으로 안내한다
+    expect(reviewLabel({ action: 'RESET', planDate: '2026-11-17' })).toBe(
+      '확신했는데 틀려서 오늘 복습에 넣어 두었어요',
+    )
+    vi.useRealTimers()
+  })
+
+  it('이슈464 AC7 RECHECK면 같은 날 틀린 뒤 맞혀서 복습을 내일 다시 확인한다고 알린다', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-19T08:30:00Z'))
+    expect(reviewLabel({ action: 'RECHECK', planDate: '2026-11-20' })).toBe(
+      '오늘 틀렸던 개념이라 11월 20일에 한 번 더 확인할게요',
+    )
+    vi.useRealTimers()
+  })
+
+  it('WP-7 AC14 점수 아래 "다음에 할 일": 틀린 문항만 다시 풀기·오늘 복습·다른 분석의 이어서 풀 퀴즈', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue({
+      todayReviewCount: 4,
+      continueQuizzes: [
+        { analysisId: 42, analysisTitle: '지금 분석', quizId: 3 },
+        { analysisId: 8, analysisTitle: 'todo-app', quizId: 5 },
+      ],
+    })
+    const wrapper = await submitWith(attempt())
+
+    const next = wrapper.find('[data-next-actions]')
+    expect(next.find('[data-next="wrong"]').text()).toBe('틀린 1문항만 다시 풀기')
+    expect(next.find('[data-next="wrong"]').attributes('href')).toBe('/analyses/42/quiz?only=22')
+    // #403: 오늘 복습 본문 전체를 받지 않고 요약의 수를 쓴다
+    expect(reviewPlansApi.fetchTodayReview).not.toHaveBeenCalled()
+    expect(next.find('[data-next="review"]').text()).toBe('오늘 복습 4개 시작')
+    expect(next.find('[data-next="review"]').attributes('href')).toBe('/review')
+    expect(next.find('[data-next="quiz"]').text()).toBe('다음 퀴즈: todo-app')
+    expect(next.find('[data-next="quiz"]').attributes('href')).toBe('/analyses/8/quiz')
+  })
+
+  it('이슈466_AC2 오답·오늘 복습·다음 퀴즈가 모두 없으면 면접 준비·다른 분석을 권한다 (막다른 길 없음)', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue({ todayReviewCount: 0, continueQuizzes: [] })
+    const base = attempt()
+    const allRight = attempt({
+      score: 2,
+      results: base.results.map((r) => ({ ...r, selectedIndex: r.answerIndex, correct: true })),
+      reviewAdded: [],
+    })
+    const wrapper = await submitWith(allRight)
+
+    const next = wrapper.find('[data-next-actions]')
+    expect(next.exists()).toBe(true)
+    expect(next.find('[data-next="interview"]').attributes('href')).toBe('/interview')
+    expect(next.find('[data-next="analyses"]').attributes('href')).toBe('/analyses')
+    expect(next.find('[data-next="wrong"]').exists()).toBe(false)
+  })
+
+  it('WP-7 AC15 점수는 올라가는 숫자 없이 role=status 안의 문장이다', async () => {
+    const wrapper = await submitWith(attempt())
+
+    const score = wrapper.get('[data-message="score"]')
+    expect(score.text()).toBe('2문항 중 1문항 맞혔어요')
+    expect(score.element.parentElement.getAttribute('role')).toBe('status')
+    expect(score.element.parentElement.getAttribute('aria-live')).toBe('polite')
+  })
+})
+
+describe('QuizView WP-7 틀린 문항만 다시 풀기·풀이 보존 (AC16·AC17)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    sessionStorage.clear()
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    challengesApi.fetchMyChallenges.mockResolvedValue(page([]))
+    learningApi.fetchLearningSummary.mockResolvedValue({ continueQuizzes: [] })
+  })
+
+  it('AC16 ?only=22면 그 문항만 보이고 partial로 제출한다', async () => {
+    quizzesApi.submitQuizAttempt.mockResolvedValue(
+      attempt({ score: 1, total: 1, results: [{ ...attempt().results[1], correct: true }] }),
+    )
+    const { wrapper } = await mountAt(QuizView, '/analyses/42/quiz?only=22,999')
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-question]').map((q) => q.attributes('data-question'))).toEqual([
+      '22',
+    ])
+    expect(wrapper.find('[data-message="progress"]').text()).toContain('0/1 답함')
+    await choose(wrapper, 22, 1)
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledWith(
+      3,
+      [{ questionId: 22, selectedIndex: 1, confident: false }],
+      { partial: true },
+    )
+    expect(wrapper.find('[data-message="score"]').text()).toBe('1문항 중 1문항 맞혔어요')
+  })
+
+  it('AC16 only의 문항이 퀴즈에 하나도 없으면 전체 문항이다', async () => {
+    const { wrapper } = await mountAt(QuizView, '/analyses/42/quiz?only=abc,999')
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-question]')).toHaveLength(2)
+  })
+
+  it('AC16 결과의 "틀린 n문항만 다시 풀기"를 누르면 그 문항만 남은 새 풀이가 된다', async () => {
+    quizzesApi.submitQuizAttempt.mockResolvedValue(attempt())
+    const { wrapper, router } = await mountQuiz()
+    await choose(wrapper, 21, 0)
+    await choose(wrapper, 22, 3)
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+
+    await router.push(wrapper.find('[data-next="wrong"]').attributes('href'))
+    await flushPromises()
+
+    expect(wrapper.find('[data-message="score"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-question]').map((q) => q.attributes('data-question'))).toEqual([
+      '22',
+    ])
+  })
+
+  it('AC17 고른 답·확신 체크는 sessionStorage에 남아 다시 열면 돌아오고, 제출하면 지운다', async () => {
+    const first = await mountQuiz()
+    await choose(first.wrapper, 21, 2)
+    await first.wrapper.find('[data-question="21"] [data-confident]').setValue(true)
+    expect(JSON.parse(sessionStorage.getItem('vibenote.quiz.0.3'))).toEqual({
+      answers: { 21: 2 },
+      confident: { 21: true },
+    })
+    first.wrapper.unmount()
+
+    quizzesApi.submitQuizAttempt.mockResolvedValue(attempt())
+    const { wrapper } = await mountQuiz()
+    expect(wrapper.find('input[name="q-21"][value="2"]').element.checked).toBe(true)
+    expect(wrapper.find('[data-question="21"] [data-confident]').element.checked).toBe(true)
+    expect(wrapper.find('[data-message="progress"]').text()).toContain('1/2 답함')
+
+    await choose(wrapper, 22, 3)
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(sessionStorage.getItem('vibenote.quiz.0.3')).toBeNull()
+  })
+
+  it('AC17 하나라도 답했고 제출 전에 다른 화면으로 가면 "푼 답이 사라져요"로 묻고, 머물기면 남는다', async () => {
+    const { wrapper, router } = await mountQuiz()
+    await choose(wrapper, 21, 0)
+
+    router.push('/dashboard')
+    await flushPromises()
+
+    const dialog = document.body.querySelector('[role="alertdialog"], [role="dialog"]')
+    expect(dialog?.textContent).toContain('푼 답이 사라져요')
+    const stayButton = [...dialog.querySelectorAll('button')].find((b) =>
+      b.textContent.includes('머물기'),
+    )
+    stayButton.click()
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/analyses/42/quiz')
+    wrapper.unmount()
+  })
+
+  it('AC17·AC19 제출이 QUIZ_400(문항이 바뀜)이면 퀴즈를 다시 불러오고 안내한다', async () => {
+    quizzesApi.submitQuizAttempt.mockRejectedValue(
+      apiError(400, { code: 'QUIZ_400', message: '모든 문항에 한 번씩 답해 주세요.' }),
+    )
+    const { wrapper } = await mountQuiz()
+    await choose(wrapper, 21, 0)
+    await choose(wrapper, 22, 1)
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(quizzesApi.fetchAnalysisQuiz).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain('문항이 바뀌었어요')
+    expect(wrapper.find('input[name="q-21"][value="0"]').element.checked).toBe(true)
+  })
+
+  it('AC16 ?only=로 푼 문항을 또 틀려 같은 주소의 "틀린 문항만 다시 풀기"를 눌러도 새 풀이가 된다 (Codex P1)', async () => {
+    quizzesApi.submitQuizAttempt.mockResolvedValue(
+      attempt({ score: 0, total: 1, results: [attempt().results[1]] }),
+    )
+    const { wrapper } = await mountAt(QuizView, '/analyses/42/quiz?only=22')
+    await flushPromises()
+    await choose(wrapper, 22, 3)
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+    const link = wrapper.find('[data-next="wrong"]')
+    expect(link.attributes('href')).toBe('/analyses/42/quiz?only=22')
+
+    await link.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-message="score"]').exists()).toBe(false)
+    expect(wrapper.find('[data-message="progress"]').text()).toContain('0/1 답함')
+  })
+
+  it('AC17 보존본은 로그인 사용자별로 나뉜다 (Codex P2)', async () => {
+    const { wrapper } = await mountAt(QuizView, '/analyses/42/quiz', {
+      beforeNavigate: () =>
+        useAuthStore().setSession({
+          accessToken: 'a',
+          user: { id: 7, nickname: 'n', level: 'JUNIOR', role: 'USER' },
+        }),
+    })
+    await flushPromises()
+    await choose(wrapper, 21, 2)
+
+    expect(sessionStorage.getItem('vibenote.quiz.7.3')).not.toBeNull()
+    expect(sessionStorage.getItem('vibenote.quiz.0.3')).toBeNull()
   })
 })

@@ -98,6 +98,30 @@ public final class QuizPrompts {
         return escapeDelimiters(line);
     }
 
+    /**
+     * 문항 더 만들기 지시 (WP-7 AC20). 기본 퀴즈 프롬프트 뒤에 붙인다: 기본 프롬프트 파일을 바꾸지 않아 분석 파이프라인·평가(EV-3)의 입력은 그대로다.
+     * 지금 문항의 질문은 데이터 구획으로 넣는다.
+     */
+    public static String moreSection(
+            int count, QuizDifficulty difficulty, List<String> existingQuestions) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("\n\n## 문항 더 만들기\n");
+        sb.append("이미 있는 문항과 겹치지 않는 새 문항을 정확히 ")
+                .append(count)
+                .append("개 만든다. 난이도: ")
+                .append(difficulty.label())
+                .append(". 아래 지금 문항의 질문·정답을 다시 묻지 않는다.\n");
+        sb.append("<existing_questions>\n");
+        for (int i = 0; i < existingQuestions.size(); i++) {
+            sb.append(i + 1)
+                    .append(". ")
+                    .append(escapeDelimiters(oneLine(existingQuestions.get(i))));
+            sb.append('\n');
+        }
+        sb.append("</existing_questions>\n");
+        return sb.toString();
+    }
+
     private static String oneLine(String value) {
         return value.strip().replaceAll("\\R", " ");
     }

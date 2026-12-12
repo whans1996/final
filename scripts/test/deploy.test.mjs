@@ -1,6 +1,7 @@
 // WP-2 배포 파일 검사 (docs/specs/WP-2-deploy-base.md AC1·AC3·AC4·AC5·AC8·AC10·AC15).
 // compose·Caddyfile·dockerignore·이미지 워크플로·admin.sh를 텍스트로 본다 (루트에 YAML 파서 의존성을 두지 않는다).
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -200,6 +201,60 @@ test('AC15 admin.sh는 숫자 회원 ID만 받고 확인 뒤 ACTIVE 회원만 �
   assert.doesNotMatch(script, /email\s*=/);
 });
 
+// ───────────── WP-3 AC7 가입 초대 코드 (docs/specs/WP-3-account-notice.md) ─────────────
+
+/** ADMIN_SH_DRY_RUN=1로 admin.sh를 돌린다 (SQL을 실행하지 않고 출력만). */
+const adminSh = (...args) =>
+  spawnSync('bash', [join(ROOT, 'deploy/admin.sh'), ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, ADMIN_SH_DRY_RUN: '1' },
+  });
+
+test('WP3 AC7 invite create는 백엔드와 같은 형식·해시로 코드를 만들고 원문을 한 번 출력한다', () => {
+  const r = adminSh('invite', 'create', "12/24 발표 청중's", '50', '14');
+  assert.equal(r.status, 0, r.stderr);
+  const code = r.stdout.match(/초대 코드[^:]*: ([A-Z0-9-]+)/)[1];
+  // SignupInviteCodes.ALPHABET: 0·O·1·I·L 없음
+  assert.match(code, /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}$/);
+  const hash = createHash('sha256').update(code.replaceAll('-', '')).digest('hex');
+  const sql = r.stdout.split(/\r?\n/).find((line) => line.startsWith('SQL: '));
+  assert.ok(sql.includes(`'${hash}'`), '정규화한 12자의 SHA-256만 SQL에 들어간다');
+  assert.ok(!sql.includes(code.replaceAll('-', '')), '원문은 SQL에 들어가지 않는다');
+  // 이름표는 따옴표가 있어도 hex로만 들어간다
+  const labelHex = Buffer.from("12/24 발표 청중's", 'utf8').toString('hex');
+  assert.ok(sql.includes(`UNHEX('${labelHex}')`));
+  assert.doesNotMatch(sql, /청중's/);
+  assert.match(sql, /max_uses, expires_at\) VALUES \('[0-9a-f]{64}', CONVERT\(UNHEX\('[0-9a-f]+'\) USING utf8mb4\), 50, TIMESTAMP\(CURDATE\(\) \+ INTERVAL 14 DAY, '23:59:59'\)\)/);
+  assert.match(sql, /SET time_zone = '\+09:00'/);
+});
+
+test('WP3 AC7 숫자 인자가 숫자가 아니거나 범위 밖이면 SQL을 실행하지 않는다', () => {
+  for (const args of [
+    ['invite', 'create', 'x', 'abc', '3'],
+    ['invite', 'create', 'x', '0', '3'],
+    ['invite', 'create', 'x', '501', '3'],
+    ['invite', 'create', 'x', '5', '31'],
+    ['invite', 'create', 'x', '5', '1;DROP'],
+    ['invite', 'create', '', '5', '3'],
+    ['invite', 'create', 'x'.repeat(51), '5', '3'],
+    ['invite', 'revoke', '1 OR 1=1'],
+    ['invite', 'nope'],
+  ]) {
+    const r = adminSh(...args);
+    assert.equal(r.status, 2, `${args.join(' ')} → ${r.status}`);
+    assert.doesNotMatch(r.stdout, /SQL:/, args.join(' '));
+  }
+});
+
+test('WP3 AC7 invite list·revoke는 숫자 ID로만 SQL을 만든다', () => {
+  const list = adminSh('invite', 'list');
+  assert.equal(list.status, 0, list.stderr);
+  assert.match(list.stdout, /FROM signup_invites ORDER BY created_at DESC, id DESC/);
+  const revoke = adminSh('invite', 'revoke', '3');
+  assert.equal(revoke.status, 0, revoke.stderr);
+  assert.match(revoke.stdout, /UPDATE signup_invites SET revoked_at = NOW\(\) WHERE id = 3 AND revoked_at IS NULL/);
+});
+
 // ───────────── /pr-review 리뷰 반영 (12-05) ─────────────
 
 test('리뷰 prod 프로필은 .env로 뺄 수 없다 (SPRING_PROFILES_INCLUDE 고정값)', () => {
@@ -234,4 +289,206 @@ test('리뷰 backup.sh는 umask를 폴더보다 먼저, 임시 이름으로 쓴 
   assert.match(backup, /--add-drop-database/);
   const restore = read('deploy/restore.sh');
   assert.match(restore, /DROP DATABASE IF EXISTS vibenote/);
+});
+
+// ── WP-12b (docs/specs/WP-12b-shell.md AC17·AC30) ──
+
+/** Caddyfile에서 `<머리> {`로 시작하는 블록 본문 (중괄호 짝 맞춤). 없으면 null. */
+function caddyBlock(caddy, head) {
+  const start = caddy.indexOf(`${head} {`);
+  if (start < 0) return null;
+  let depth = 0;
+  for (let i = caddy.indexOf('{', start); i < caddy.length; i++) {
+    if (caddy[i] === '{') depth++;
+    else if (caddy[i] === '}' && --depth === 0) return caddy.slice(start, i + 1);
+  }
+  return null;
+}
+
+/** Caddy 봇 matcher의 User-Agent 정규식 (Go RE2의 (?i)는 JS 플래그로 바꾼다). */
+function botRegex(block) {
+  const m = block.match(/header_regexp \w+ User-Agent \(\?i\)(\S+)/);
+  return m ? new RegExp(m[1], 'i') : null;
+}
+
+const BOTS = [
+  'facebookexternalhit/1.1',
+  'Facebot',
+  'Twitterbot/1.0',
+  'Slackbot-LinkExpanding 1.0',
+  'Mozilla/5.0 (compatible; Discordbot/2.0)',
+  'kakaotalk-scrap/1.0',
+  'LinkedInBot/1.0',
+  'TelegramBot (like TwitterBot)',
+  'WhatsApp/2.23',
+  'Mattermost-Bot/1.1',
+  'Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)',
+  'Mozilla/5.0 (compatible; Googlebot/2.1)',
+  'Mozilla/5.0 (compatible; bingbot/2.0)',
+];
+
+test('WP12b AC17 해시가 붙은 /assets/*는 파일이 있을 때만 1년 immutable, SPA 주소(index.html)는 no-cache', () => {
+  const caddy = read('deploy/Caddyfile');
+  const assets = caddyBlock(caddy, 'handle /assets/*');
+  assert.ok(assets, 'handle /assets/* 블록이 있어야 한다');
+  assert.match(assets, /@asset file/);
+  assert.match(assets, /header @asset Cache-Control "public, max-age=31536000, immutable"/);
+  assert.doesNotMatch(assets, /try_files/, '없는 조각을 index.html로 바꾸면 안 된다 (AC16 새로고침이 먹지 않음)');
+
+  const spa = caddy.slice(caddy.lastIndexOf('\thandle {'));
+  assert.match(spa, /header Cache-Control "no-cache"/);
+  assert.match(spa, /try_files \{path\} \/index\.html/);
+});
+
+test('WP12b AC30 봇 User-Agent(대소문자 무시)만 OG로 보내고 일반 브라우저는 SPA 그대로', () => {
+  const caddy = read('deploy/Caddyfile');
+  const blocks = ['@ogAnalysis', '@ogUser', '@ogSite'].map((name) => caddyBlock(caddy, name));
+  blocks.forEach((b, i) => assert.ok(b, `${['@ogAnalysis', '@ogUser', '@ogSite'][i]} matcher가 있어야 한다`));
+  const regexes = blocks.map(botRegex);
+  assert.ok(regexes.every(Boolean), '세 matcher 모두 header_regexp User-Agent (?i)… 이어야 한다');
+  assert.ok(regexes.every((r) => r.source === regexes[0].source), '세 matcher의 봇 목록이 같아야 한다');
+
+  for (const ua of BOTS) {
+    assert.ok(regexes[0].test(ua), `봇으로 잡아야 한다: ${ua}`);
+    assert.ok(regexes[0].test(ua.toUpperCase()), `대소문자 무시: ${ua}`);
+  }
+  for (const ua of [
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0 Safari/537.36',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/604.1',
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0',
+  ]) {
+    assert.ok(!regexes[0].test(ua), `일반 브라우저는 봇이 아니다: ${ua}`);
+  }
+});
+
+test('WP12b AC30 봇 경로: 공개 분석·프로필은 각 OG, 그 밖 화면은 사이트 기본, /api·/assets·/uploads는 그대로', () => {
+  const caddy = read('deploy/Caddyfile');
+  const analysis = caddyBlock(caddy, '@ogAnalysis');
+  const user = caddyBlock(caddy, '@ogUser');
+  const site = caddyBlock(caddy, '@ogSite');
+  assert.match(analysis, /path_regexp analysis \^\/analyses\/\(\\d\+\)\$/);
+  assert.match(user, /path_regexp user \^\/users\/\(\\d\+\)\$/);
+  assert.match(caddyBlock(caddy, 'handle @ogAnalysis'), /rewrite \* \/api\/og\/analyses\/\{re\.analysis\.1\}[\s\S]*reverse_proxy backend:8080/);
+  assert.match(caddyBlock(caddy, 'handle @ogUser'), /rewrite \* \/api\/og\/users\/\{re\.user\.1\}[\s\S]*reverse_proxy backend:8080/);
+  assert.match(caddyBlock(caddy, 'handle @ogSite'), /rewrite \* \/api\/og\/site[\s\S]*reverse_proxy backend:8080/);
+  // 사이트 기본은 다른 두 matcher와 경로로 겹치지 않고 /api·/assets·/uploads·/actuator를 뺀다
+  assert.match(site, /not path \/api\/\* \/assets\/\* \/uploads\/\* \/actuator\*/);
+  assert.match(site, /not path_regexp \^\/\(analyses\|users\)\/\\d\+\$/);
+  // SPA 블록보다 앞에 있다 (일반 브라우저는 아래 SPA로 간다)
+  assert.ok(caddy.indexOf('handle @ogSite') < caddy.lastIndexOf('\thandle {'));
+});
+
+test('WP12b AC30 봇이 받아 가는 대표 이미지·파비콘 같은 정적 파일(확장자 있음)은 OG HTML로 바꾸지 않는다 (PR 리뷰)', () => {
+  const caddy = read('deploy/Caddyfile');
+  const site = caddyBlock(caddy, '@ogSite');
+  const m = site.match(/not path_regexp (?:\w+ )?(\S+)\s*$/m);
+  const exts = [...site.matchAll(/not path_regexp (?:\w+ )?(\S+)/g)].map((x) => new RegExp(x[1]));
+  assert.ok(m, '@ogSite에 not path_regexp가 있어야 한다');
+  for (const path of ['/og-image.png', '/favicon.ico', '/robots.txt', '/fonts/a.woff2']) {
+    assert.ok(exts.some((re) => re.test(path)), `${path}는 봇이어도 그대로 파일이어야 한다`);
+  }
+  for (const path of ['/', '/concepts', '/concepts/12', '/community/3', '/help']) {
+    assert.ok(!exts.some((re) => re.test(path)), `${path}는 봇이면 사이트 기본 OG`);
+  }
+});
+
+test('WP12b AC30 같은 주소가 User-Agent에 따라 OG·SPA로 갈리므로 Vary: User-Agent를 단다 (PR 리뷰)', () => {
+  const caddy = read('deploy/Caddyfile');
+  for (const head of ['handle @ogAnalysis', 'handle @ogUser', 'handle @ogSite']) {
+    assert.match(caddyBlock(caddy, head), /header Vary User-Agent/, `${head}에 Vary`);
+  }
+  const spa = caddy.slice(caddy.lastIndexOf('\thandle {'));
+  assert.match(spa, /header Vary User-Agent/, 'SPA handle에 Vary');
+});
+
+// ── O-1a 시험 배포 (docs/specs/O-1a-trial-deploy.md AC1·AC2) ──
+
+/** 배포 backend가 읽는 설정 파일 (prod·demo 프로필). local은 배포에서 켜지지 않는다. */
+const DEPLOY_APP_CONFIGS = [
+  'backend/src/main/resources/application.yml',
+  'backend/src/main/resources/application-prod.yml',
+  'backend/src/main/resources/application-demo.yml',
+];
+
+/** 배포 compose가 일부러 넘기지 않는 키와 이유. 새 키를 더하면 compose에 넣거나 여기에 이유를 적는다. */
+const NOT_PASSED_TO_BACKEND = {
+  GMS_BASE_URL: 'GMS 주소는 application.yml 기본값 하나뿐이다',
+  GMS_MODEL: '모델은 코드 기본값으로 고정한다 (평가 EV-3 기준과 같게)',
+  GEMINI_MODEL: '배포 공급자는 gms다. Gemini는 K2 임베딩만 쓴다',
+  GEMINI_EMBEDDING_MODEL: '임베딩 모델은 코드 기본값으로 고정한다',
+  OLLAMA_BASE_URL: '배포 VM(4GB)에는 Ollama를 넣지 않는다 (#391)',
+  OLLAMA_MODEL: '배포 VM(4GB)에는 Ollama를 넣지 않는다 (#391)',
+  SIGNUP_INVITE_REQUIRED: '배포는 초대 코드 가입만 연다 (결정 ㉞). .env로 끌 수 없게 기본값 true를 쓴다',
+};
+
+/** 설정 파일들의 `${KEY` 환경변수 이름. */
+function appConfigEnvKeys() {
+  const keys = new Set();
+  for (const path of DEPLOY_APP_CONFIGS) {
+    for (const m of read(path).matchAll(/\$\{([A-Z][A-Z0-9_]*)/g)) keys.add(m[1]);
+  }
+  return keys;
+}
+
+/** compose backend `environment:`의 키 이름. */
+function backendEnvKeys() {
+  const backend = services(read('deploy/compose.yml')).backend;
+  const env = backend.split(/^ {4}environment:\s*$/m)[1].split(/^ {4}\S/m)[0];
+  return new Set([...env.matchAll(/^ {6}([A-Z][A-Z0-9_]*):/gm)].map((m) => m[1]));
+}
+
+test('O1a AC1 설정 파일의 환경변수는 compose backend에 있거나 이유를 적은 넘기지 않는 키다', () => {
+  const passed = backendEnvKeys();
+  const missing = [...appConfigEnvKeys()].filter(
+    (key) => !passed.has(key) && !(key in NOT_PASSED_TO_BACKEND),
+  );
+  assert.deepEqual(missing, [], `compose backend environment에 넣거나 넘기지 않는 이유를 적으세요: ${missing.join(', ')}`);
+});
+
+test('O1a AC1 넘기지 않는 키 목록은 실제로 쓰이고 compose에 없다 (목록이 낡지 않게)', () => {
+  const used = appConfigEnvKeys();
+  const passed = backendEnvKeys();
+  for (const key of Object.keys(NOT_PASSED_TO_BACKEND)) {
+    assert.ok(used.has(key), `${key}는 설정 파일에서 쓰지 않는다. 목록에서 빼세요`);
+    assert.ok(!passed.has(key), `${key}는 compose에 있다. 목록에서 빼세요`);
+  }
+});
+
+test('O1a AC2 backend가 GEMINI_API_KEY·WORK24_RECRUIT_AUTH_KEY를 받고 .env.example에 설명과 빈 값으로 있다', () => {
+  const backend = services(read('deploy/compose.yml')).backend;
+  const example = read('deploy/.env.example').split('\n');
+  for (const key of ['GEMINI_API_KEY', 'WORK24_RECRUIT_AUTH_KEY']) {
+    assert.match(backend, new RegExp(`^\\s+${key}: \\$\\{${key}:-\\}\\s*$`, 'm'), `${key}가 compose backend에 빈 기본값으로 없다`);
+    const at = example.indexOf(`${key}=`);
+    assert.ok(at > 0, `${key}는 .env.example에 값 없이 있어야 한다`);
+    assert.match(example[at - 1], /^# /, `${key} 바로 위에 설명 주석이 있어야 한다`);
+  }
+});
+
+/** `100s`·`30s`·`500ms` 같은 Spring Duration 문자열을 초로. */
+function seconds(text) {
+  const m = String(text).match(/^(\d+)(ms|s|m)$/);
+  assert.ok(m, `알 수 없는 시간 형식: ${text}`);
+  return Number(m[1]) / { ms: 1000, s: 1, m: 1 / 60 }[m[2]];
+}
+
+test('O1a AC10 NCS 전체 마감은 FE 대기보다 짧고 한 쪽 상한(연결 + 읽기)보다 길다 (#327, PR 리뷰)', () => {
+  const props = read('backend/src/main/java/com/vibenote/concept/ncs/sync/NcsProperties.java');
+  const yml = read('backend/src/main/resources/application.yml').split(/^ncs:\s*$/m)[1].split(/^\S/m)[0];
+  const value = (key) => {
+    const fromYml = yml.match(new RegExp(`^ {2}${key}:\\s*(\\S+)\\s*$`, 'm'));
+    if (fromYml) return seconds(fromYml[1]);
+    const camel = key.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+    const fromDefault = props.match(new RegExp(`@DefaultValue\\("([^"]+)"\\) Duration ${camel}\\b`));
+    assert.ok(fromDefault, `ncs.${key}가 application.yml에도 NcsProperties 기본값에도 없다`);
+    return seconds(fromDefault[1]);
+  };
+  const total = value('total-timeout');
+  const onePage = value('connect-timeout') + value('read-timeout');
+  const fe = read('frontend/src/api/adminConcepts.js').match(/NCS_SYNC_TIMEOUT_MS = ([\d_]+)/);
+  assert.ok(fe, 'frontend/src/api/adminConcepts.js에 NCS_SYNC_TIMEOUT_MS가 없다');
+  const feSeconds = Number(fe[1].replaceAll('_', '')) / 1000;
+  // 서버는 남은 시간이 한 쪽 상한보다 짧으면 받지 않으므로 마감 안에 끝난다. 마감 + 저장 시간이 FE 대기 안에 들어와야 한다
+  assert.ok(total + 10 <= feSeconds, `NCS 마감 ${total}초 + 저장 여유 10초가 FE 대기 ${feSeconds}초를 넘는다`);
+  assert.ok(onePage < total, `한 쪽 상한 ${onePage}초가 마감 ${total}초보다 길면 한 쪽도 받지 못한다`);
 });

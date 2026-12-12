@@ -66,9 +66,10 @@ class PitchServiceTest extends PitchTestSupport {
         long userId = createUser("pit2");
         long analysisId = analysis(userId, "DONE", "JUNIOR");
         insertPitch(analysisId, "PENDING", 0, null);
+        long pitchId = (Long) pitchRow(analysisId).get("id");
 
         assertThat(code(() -> pitchService.request(userId, analysisId))).isEqualTo("PITCH_409");
-        verify(generator, after(300).never()).generate(anyLong());
+        verify(generator, after(300).never()).generate(pitchId);
     }
 
     @Test
@@ -194,7 +195,7 @@ class PitchServiceTest extends PitchTestSupport {
         Map<String, Object> row = pitchRow(analysisId);
         assertThat(row.get("status")).isEqualTo("FAILED");
         assertThat(row.get("error_code")).isEqualTo("ANALYSIS_500");
-        verify(generator, never()).generate(anyLong());
+        verify(generator, never()).generate(pitchId);
         PitchResponse response = pitchService.get(userId, analysisId);
         assertThat(response.errorCode()).isEqualTo("ANALYSIS_500");
         assertThat(response.errorMessage()).isEqualTo("소개 자료 생성이 중단되었습니다. 다시 요청해 주세요.");

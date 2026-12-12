@@ -6,6 +6,10 @@ import java.time.LocalDateTime;
 public class AnalysisInterview {
 
     private Long id;
+
+    /** 실행 번호 (#386). 다시 시도·다시 만들기 때 1 늘고, 작업은 시작 때 읽은 번호로만 저장한다. */
+    private int attempt;
+
     private long analysisId;
     private InterviewStatus status;
     private String errorCode;
@@ -97,5 +101,13 @@ public class AnalysisInterview {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public int getAttempt() {
+        return attempt;
+    }
+
+    public void setAttempt(int attempt) {
+        this.attempt = attempt;
     }
 }

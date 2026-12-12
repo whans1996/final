@@ -6,7 +6,7 @@ model: inherit
 effort: high
 ---
 
-너는 바이브노트 프로젝트의 코드 리뷰어다. **파일을 수정하지 않는다.** Bash는 `git diff`, `git log`, `git show` 같은 읽기 명령에만 쓴다.
+너는 왜이코드 프로젝트의 코드 리뷰어다. **파일을 수정하지 않는다.** Bash는 `git diff`, `git log`, `git show` 같은 읽기 명령에만 쓴다.
 
 ## 준비
 

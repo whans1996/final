@@ -4,6 +4,8 @@ import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ncs.sync.dto.NcsSyncResponse;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
@@ -55,14 +57,26 @@ public class NcsSyncService {
         return result;
     }
 
-    /** 코드 순서를 지키며 같은 코드는 한 번만 */
+    /**
+     * 코드 순서를 지키며 같은 코드는 한 번만. 전체 마감({@code ncs.total-timeout})을 넘으면 남은 쪽을 받지 않는다 (O-1a AC10). 쪽을 받기
+     * 전에 남은 시간이 한 쪽 상한(연결 + 읽기)보다 짧으면 멈추고, 받은 뒤에도 마감을 넘었으면 마지막 쪽이어도 저장하지 않는다. 그래서 서버는 마감 안에 끝나거나
+     * 아무것도 쓰지 않고, FE 대기(120초)가 먼저 끊긴 뒤에 커밋하는 일이 없다 (#327, PR 리뷰)
+     */
     private Map<String, NcsApiItem> fetchKept() {
         Map<String, NcsApiItem> kept = new LinkedHashMap<>();
         int received = 0;
+        int total = -1;
+        Instant deadline = clock.instant().plus(props.totalTimeout());
+        Duration onePage = props.connectTimeout().plus(props.readTimeout());
         try {
             for (int pageNo = 1; pageNo <= MAX_PAGES; pageNo++) {
+                if (clock.instant().plus(onePage).isAfter(deadline)) {
+                    throw overDeadline(pageNo, received, total);
+                }
                 NcsPage page = ncsClient.fetchPage(pageNo, props.pageSize());
                 received += page.items().size();
+                total = page.totalCount();
+                if (clock.instant().isAfter(deadline)) throw overDeadline(pageNo, received, total);
                 page.items().stream()
                         .filter(NcsApiItem::kept)
                         .forEach(i -> kept.putIfAbsent(i.code(), i));
@@ -73,6 +87,16 @@ public class NcsSyncService {
         }
         log.warn("NCS 동기화: {}쪽을 넘어 멈춤 (받은 {}건)", MAX_PAGES, received);
         return kept;
+    }
+
+    private BusinessException overDeadline(int pageNo, int received, int total) {
+        log.warn(
+                "NCS 동기화: 전체 마감 {}을 넘거나 남은 시간이 한 쪽 상한보다 짧아 {}쪽에서 멈춤 (받은 {}/{}건)",
+                props.totalTimeout(),
+                pageNo,
+                received,
+                total);
+        return new BusinessException(ErrorCode.NCS_002);
     }
 
     private NcsSyncResponse save(Map<String, NcsApiItem> kept, LocalDateTime now) {

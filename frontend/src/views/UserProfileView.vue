@@ -10,12 +10,15 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import UserWishes from '@/components/concept/UserWishes.vue'
 import FollowSummary from '@/components/follow/FollowSummary.vue'
 import UserChallenges from '@/components/challenge/UserChallenges.vue'
+import UserPublicAnalyses from '@/components/user/UserPublicAnalyses.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { usePageTitle } from '@/composables/usePageTitle'
 
 const route = useRoute()
 const auth = useAuthStore()
 
 const profile = ref(null)
+usePageTitle(() => profile.value?.nickname) // WP-12b AC14 탭 제목
 const stats = ref(null)
 const loading = ref(true)
 const notFound = ref(false)
@@ -109,6 +112,7 @@ watch(userId, load, { immediate: true })
         </li>
       </ul>
 
+      <UserPublicAnalyses :user-id="userId" :is-me="isMe" />
       <UserWishes :user-id="userId" :is-me="isMe" />
       <UserChallenges :user-id="userId" :is-me="isMe" />
     </template>

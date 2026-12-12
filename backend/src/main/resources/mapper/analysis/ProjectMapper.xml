@@ -3,14 +3,14 @@
 <mapper namespace="com.vibenote.analysis.project.ProjectMapper">
 
     <sql id="columns">
-        id, user_id, source_type, source_url, name, latest_commit_sha, latest_commit_message,
+        id, user_id, source_type, source_url, source_ref, source_subdir, name, latest_commit_sha, latest_commit_message,
         latest_committed_at, latest_checked_at, created_at
     </sql>
 
     <!-- created_at·updated_at은 DB 세션 시간대의 기본값 대신 서비스 Clock 값(Asia/Seoul)으로 쓴다 -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO projects (user_id, source_type, source_url, name, created_at, updated_at)
-        VALUES (#{userId}, #{sourceType}, #{sourceUrl}, #{name}, #{createdAt}, #{createdAt})
+        INSERT INTO projects (user_id, source_type, source_url, source_ref, source_subdir, name, created_at, updated_at)
+        VALUES (#{userId}, #{sourceType}, #{sourceUrl}, #{sourceRef}, #{sourceSubdir}, #{name}, #{createdAt}, #{createdAt})
     </insert>
 
     <select id="lockOwned" resultType="com.vibenote.analysis.project.Project">
@@ -23,10 +23,12 @@
         SELECT id FROM projects WHERE id = #{id} FOR UPDATE
     </select>
 
-    <!-- uk_projects_user_url. 열 정렬(utf8mb4_0900_ai_ci)이 대소문자를 구분하지 않아 경로 대소문자만 다른 주소는 같은 프로젝트다 -->
+    <!-- uk_projects_user_scope (V50·V52, WP-4 AC23). 주소 열 정렬(utf8mb4_0900_ai_ci)은 대소문자를 구분하지 않아 경로 대소문자만 다른 주소는
+         같은 프로젝트다. 브랜치·폴더(ascii_bin)는 git처럼 대소문자를 구분한다 -->
     <select id="findByUrl" resultType="com.vibenote.analysis.project.Project">
         SELECT <include refid="columns"/> FROM projects
         WHERE user_id = #{userId} AND source_url = #{sourceUrl}
+          AND source_ref = #{sourceRef} AND source_subdir = #{sourceSubdir}
     </select>
 
     <!-- 버전 조회·번호 계산은 프로젝트 행 잠금 뒤에 부르고, 잠금 읽기(FOR UPDATE)로 최신 커밋을 본다. REPEATABLE READ에서 일반 SELECT는
@@ -112,5 +114,59 @@
         SET latest_commit_sha = #{sha}, latest_commit_message = #{message},
             latest_committed_at = #{committedAt}, latest_checked_at = #{checkedAt}
         WHERE id = #{id}
+    </update>
+
+    <!-- ── WP-11 U16 삭제·합치기 (AC6~AC10). 회원·프로젝트 행 잠금 뒤에 부른다 ── -->
+
+    <select id="findLiveAnalysisIds" resultType="long">
+        SELECT id FROM analyses WHERE project_id = #{projectId} AND deleted_at IS NULL ORDER BY id
+    </select>
+
+    <select id="countRunningAnalyses" resultType="long">
+        SELECT COUNT(*) FROM analyses
+        WHERE project_id = #{projectId} AND deleted_at IS NULL AND status NOT IN ('DONE', 'FAILED')
+    </select>
+
+    <select id="findAllVersions" resultType="com.vibenote.analysis.project.ProjectVersion">
+        SELECT id, project_id, number, commit_sha, commit_message, committed_at, created_at
+        FROM project_versions WHERE project_id = #{projectId} ORDER BY number
+    </select>
+
+    <update id="moveVersion">
+        UPDATE project_versions SET project_id = #{projectId}, number = number + #{offset} WHERE id = #{versionId}
+    </update>
+
+    <update id="repointVersion">
+        UPDATE analyses
+        SET project_version_id = IF(project_version_id = #{fromId}, #{toId}, project_version_id),
+            base_version_id = IF(base_version_id = #{fromId}, #{toId}, base_version_id)
+        WHERE project_version_id = #{fromId} OR base_version_id = #{fromId}
+    </update>
+
+    <delete id="deleteVersion">
+        DELETE FROM project_versions WHERE id = #{versionId}
+    </delete>
+
+    <update id="moveAnalyses">
+        UPDATE analyses SET project_id = #{toId} WHERE project_id = #{fromId}
+    </update>
+
+    <update id="offsetVersionNumbers">
+        UPDATE project_versions SET number = number + #{offset} WHERE project_id = #{projectId}
+    </update>
+
+    <update id="renumberVersions">
+        UPDATE project_versions v
+        JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY created_at, id) AS rn
+              FROM project_versions WHERE project_id = #{projectId}) r ON r.id = v.id
+        SET v.number = r.rn
+    </update>
+
+    <delete id="deleteProject">
+        DELETE FROM projects WHERE id = #{id}
+    </delete>
+
+    <update id="touch">
+        UPDATE projects SET updated_at = #{updatedAt} WHERE id = #{id}
     </update>
 </mapper>

@@ -1,7 +1,9 @@
 package com.vibenote.concept.dto;
 
 import com.vibenote.common.Level;
+import com.vibenote.concept.LearningStatus;
 import com.vibenote.concept.domain.Concept;
+import com.vibenote.learning.dto.MyLearningResponse;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
@@ -56,7 +58,7 @@ public record ConceptDetailResponse(
                 int wishCount,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "내가 찜했는지 (F-12). 비로그인·깨진 토큰이면 false",
+                        description = "내가 찜했는지 (F-12). 비로그인·탈퇴 회원이면 false (깨진 토큰은 401, #376)",
                         example = "false")
                 boolean wished,
         @Schema(
@@ -81,7 +83,9 @@ public record ConceptDetailResponse(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         nullable = true,
-                        description = "로그인 회원의 수준 (users.level). 비로그인·깨진 토큰이면 null (K-1)",
+                        description =
+                                "로그인 회원의 수준 (users.level). 비로그인·탈퇴 회원이면 null (깨진 토큰은 401, #376)"
+                                        + " (K-1)",
                         example = "JUNIOR")
                 Level viewerLevel,
         @ArraySchema(
@@ -102,7 +106,23 @@ public record ConceptDetailResponse(
                                         description =
                                                 "이 카드가 연결된 NCS 능력단위 (코드 순, K-2a). 연결이 없으면 빈 배열. 출처는"
                                                         + " 한국산업인력공단 NCS, 공공데이터포털"))
-                List<ConceptNcsUnitResponse> ncsUnits) {
+                List<ConceptNcsUnitResponse> ncsUnits,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description = "내 학습 상태 (WP-13a G4, 카드 목록과 같은 규칙). 처음이거나 비로그인이면 null",
+                        allowableValues = {"WRONG", "PLANNED", "LEARNED", "READ"},
+                        example = "PLANNED")
+                LearningStatus learningStatus,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description = "내 학습 시각 (학습함이 된 때, 다음 복습 날짜, WP-7 AC8). 비로그인이면 null")
+                MyLearningResponse myLearning,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "선수 개념 (공개 카드, 이름순, WP-7 AC12). 비로그인이면 learned는 모두 false")
+                List<PrerequisiteItem> prerequisites) {
 
     public static ConceptDetailResponse of(
             Concept concept,
@@ -110,7 +130,10 @@ public record ConceptDetailResponse(
             List<ConceptAppearanceResponse> appearances,
             List<ConceptSummaryResponse> related,
             Level viewerLevel,
-            List<ConceptNcsUnitResponse> ncsUnits) {
+            List<ConceptNcsUnitResponse> ncsUnits,
+            LearningStatus learningStatus,
+            MyLearningResponse myLearning,
+            List<PrerequisiteItem> prerequisites) {
         return new ConceptDetailResponse(
                 concept.getId(),
                 concept.getName(),
@@ -127,6 +150,9 @@ public record ConceptDetailResponse(
                 related,
                 viewerLevel,
                 ConceptLevelResponse.listOf(concept),
-                ncsUnits);
+                ncsUnits,
+                learningStatus,
+                myLearning,
+                prerequisites);
     }
 }

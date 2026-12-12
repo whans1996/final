@@ -2,16 +2,21 @@
 // 개념 카드 요약 (F-00b AC10). 카드 목록(F-09)·찜(F-12)·추천(F-16) 등이 BE ConceptSummaryResponse를 그대로 넘긴다.
 // 상세 화면(/concepts/{id})은 F-10이 만든다.
 // 카드 전체가 링크다 (루트 a). 테두리·바탕은 BaseCard, 키보드 포커스 링은 링크에 둔다 (CD-1a).
+// WP-13a: 이름 옆에 학습 상태 배지(learningStatus가 null이면 없음), marks면 찜·메모 표시(내 카드 탭 AC10).
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { LEVELS } from '@/utils/authValidation'
 import { categoryLabel } from '@/utils/conceptCategories'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import LearningStatusBadge from '@/components/concept/LearningStatusBadge.vue'
+import { Heart, NotebookPen } from 'lucide-vue-next'
 
 const props = defineProps({
-  /** { id, name, category, difficulty, summary, avgRating, wishCount } */
+  /** { id, name, category, difficulty, summary, avgRating, wishCount, learningStatus?, wished?, hasNote? } */
   concept: { type: Object, required: true },
+  /** 내 찜·내 메모 표시 (WP-13a AC10 내 카드 탭) */
+  marks: { type: Boolean, default: false },
 })
 
 const difficultyLabel = computed(
@@ -31,7 +36,18 @@ const rating = computed(() => Number(props.concept.avgRating ?? 0).toFixed(1))
         <BaseBadge data-field="category">{{ categoryLabel(concept.category) }}</BaseBadge>
         <BaseBadge data-field="difficulty">{{ difficultyLabel }}</BaseBadge>
       </span>
-      <strong class="[overflow-wrap:anywhere]" data-field="name">{{ concept.name }}</strong>
+      <span class="flex flex-wrap items-center gap-2">
+        <strong class="[overflow-wrap:anywhere]" data-field="name">{{ concept.name }}</strong>
+        <LearningStatusBadge :status="concept.learningStatus ?? null" />
+        <template v-if="marks">
+          <span v-if="concept.wished" class="inline-flex text-text-muted" data-mark="wished">
+            <Heart :size="14" aria-hidden="true" /><span class="sr-only">찜한 카드</span>
+          </span>
+          <span v-if="concept.hasNote" class="inline-flex text-text-muted" data-mark="note">
+            <NotebookPen :size="14" aria-hidden="true" /><span class="sr-only">메모 있음</span>
+          </span>
+        </template>
+      </span>
       <p class="m-0 line-clamp-2 text-sm text-text-muted" data-field="summary">
         {{ concept.summary }}
       </p>

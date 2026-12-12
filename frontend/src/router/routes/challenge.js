@@ -5,11 +5,15 @@ export default [
     path: '/challenges',
     name: 'challenge-list',
     component: () => import('@/views/challenge/ChallengeListView.vue'),
-    meta: { nav: { label: '챌린지', order: 9, show: 'all', group: 'together', icon: 'Trophy' } },
+    meta: {
+      title: '챌린지',
+      nav: { label: '챌린지', order: 9, show: 'all', group: 'together', icon: 'Trophy' },
+    },
   },
   {
     path: '/challenges/:id(\\d+)',
     name: 'challenge-detail',
+    meta: { title: '챌린지' },
     component: () => import('@/views/challenge/ChallengeDetailView.vue'),
   },
 ]
@@ -20,16 +24,18 @@ export const adminChildren = [
     path: 'challenges',
     name: 'admin-challenges',
     component: () => import('@/views/admin/challenge/AdminChallengeListView.vue'),
-    meta: { adminNav: { label: '챌린지', order: 20 } },
+    meta: { title: '챌린지 관리', adminNav: { label: '챌린지', order: 20 } },
   },
   {
     path: 'challenges/new',
     name: 'admin-challenge-new',
+    meta: { title: '챌린지 만들기' },
     component: () => import('@/views/admin/challenge/AdminChallengeEditView.vue'),
   },
   {
     path: 'challenges/:id(\\d+)/edit',
     name: 'admin-challenge-edit',
+    meta: { title: '챌린지 수정' },
     component: () => import('@/views/admin/challenge/AdminChallengeEditView.vue'),
   },
 ]

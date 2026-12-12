@@ -36,7 +36,9 @@ class InterviewFeedbackSaveServiceTest extends InterviewAnswerTestSupport {
                         : List.of(new StoredFeedback.ConceptError("내 답", "바로잡기", errorConcept)),
                 missed,
                 "보완하세요",
-                FeedbackGrade.PARTIAL);
+                FeedbackGrade.PARTIAL,
+                null,
+                null);
     }
 
     private void todo(long userId, long conceptId, LocalDate date) {

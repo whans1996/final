@@ -10,8 +10,8 @@ public record CreateAnalysisResponse(
                 long analysisId,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "현재 상태 (접수 직후 FETCHING)",
-                        example = "FETCHING")
+                        description = "현재 상태 (접수 직후 QUEUED, WP-4 AC6)",
+                        example = "QUEUED")
                 AnalysisStatus status,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,

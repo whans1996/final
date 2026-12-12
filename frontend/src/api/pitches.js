@@ -7,7 +7,7 @@ import http from './http'
  * @typedef {{ fileId: number, path: string, startLine: number, endLine: number }} Evidence
  * @typedef {{ name: string, role: string, alternatives: string[], tradeoff: string, evidence: Evidence[], concepts: { id: number, name: string }[] }} TechChoice
  * @typedef {{ shortScript: string, longScript: string, techChoices: TechChoice[] }} PitchContent
- * @typedef {{ analysisId: number, status: 'NONE'|'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, regenerationsLeft: number, generatedAt: string|null, content: PitchContent|null }} Pitch
+ * @typedef {{ analysisId: number, status: 'NONE'|'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, regenerationsLeft: number, generatedAt: string|null, content: PitchContent|null, editedScript: { shortScript: string, longScript: string, editedAt: string }|null, editedBeforeRegeneration: boolean }} Pitch
  */
 
 /**
@@ -62,4 +62,20 @@ export async function downloadPortfolio(analysisId) {
     blob: res.data,
     filename: filenameFromDisposition(res.headers?.['content-disposition']) ?? DEFAULT_FILENAME,
   }
+}
+
+/**
+ * 내가 고친 30초·2분 소개를 저장한다 (WP-9 AC32). AI 원본(content)은 그대로 두고 editedScript로 따로 준다.
+ * 400 COMMON_400(details.shortScript 1~600자·longScript 1~3000자), 409 PITCH_001(소개 자료가 DONE이 아님).
+ * @param {number} analysisId
+ * @param {{ shortScript: string, longScript: string }} body
+ * @returns {Promise<Pitch>}
+ */
+export function saveScript(analysisId, body) {
+  return http.put(`/analyses/${analysisId}/pitch/script`, body).then((res) => res.data)
+}
+
+/** 고친 글을 지워 AI 원본으로 되돌린다 (204). 409 PITCH_001. */
+export function resetScript(analysisId) {
+  return http.delete(`/analyses/${analysisId}/pitch/script`).then(() => undefined)
 }

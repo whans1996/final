@@ -1,4 +1,4 @@
-# 바이브노트 (VibeNote)
+# 왜이코드 (WayCode)
 
 > AI로 개인·팀 프로젝트를 만드는 개발자 지망생과 주니어가, AI가 쓴 코드를 **내 수준에 맞는 설명·개념 카드·퀴즈**로 진짜 내 지식으로 만들고, **(팀이라면 팀원과 함께) 내 프로젝트를 근거를 들어 설명할 수 있게** 되는 코드 이해 학습 플랫폼
 
@@ -8,7 +8,7 @@ SSAFY Final Project (Java Track, 자율 주제) · 2026-11-17 ~ 2026-12-24
 
 ## 서비스 소개
 
-| 문제 | 바이브노트의 해결 |
+| 문제 | 왜이코드의 해결 |
 |---|---|
 | AI가 만든 코드가 동작해도 구조·흐름·설계 의도를 모른다 | 저장소 URL이나 ZIP을 올리면 **수준(입문·주니어·숙련)에 맞춘** 개요, 파일별 설명, API 실행 흐름을 보여 준다 |
 | 설명을 들어도 일회성으로 끝난다 | 코드에서 추출한 **개념 카드**가 쌓이고, 내 코드로 만든 **퀴즈·복습 계획·맞춤 추천·학습 챌린지**로 이어진다 |
@@ -19,7 +19,7 @@ SSAFY Final Project (Java Track, 자율 주제) · 2026-11-17 ~ 2026-12-24
 | 구분 | 기술 |
 |---|---|
 | Back-End | Java 21, Spring Boot 4, Spring Security + JWT, MyBatis, MySQL 8, Flyway, Swagger(springdoc-openapi), JavaParser(구조 분석) |
-| Front-End | Vue 3, Vite, Pinia, Vue Router, Axios, Tailwind CSS v4, Reka UI, Lucide, Vue Flow(구조 그래프), mermaid(흐름 다이어그램, F-21b 재사용), GSAP(랜딩 스크롤 연출) |
+| Front-End | Vue 3, Vite, Pinia, Vue Router, Axios, Tailwind CSS v4, Reka UI, Lucide, Vue Flow(구조 그래프), mermaid(흐름 다이어그램, F-21b 재사용) |
 | AI | SSAFY GMS (기본, OpenAI 호환) → Ollama (간이 모드 폴백), Gemini (평가 비교용), Mock (개발·테스트) |
 | 테스트·품질 | JUnit 5, MockMvc, Testcontainers(MySQL), Vitest, Playwright, GitHub Actions |
 | 협업·개발 도구 | GitHub(개발), lab.ssafy.com GitLab(제출), Claude Code 하네스 |
@@ -82,3 +82,7 @@ npm run dev   # http://localhost:5173 (/api는 8080으로 프록시)
 | 서브에이전트 | verifier, reviewer, contract-checker, ui-verifier, prompt-evaluator |
 
 자세한 내용과 사례: [외부 API 및 생성형 AI 활용 3절](docs/산출물/08-외부API-생성형AI-활용.md)
+
+## 라이선스
+
+학습 프로젝트이며 이 저장소의 코드에는 라이선스를 부여하지 않았습니다 (모든 권리 보유). 사용한 오픈소스와 글꼴은 앱의 `/licenses` 화면과 [NOTICE](NOTICE)에 있습니다.

@@ -60,6 +60,10 @@ const ADOPTED = [
   'components/team/TeamAnalysisList.vue',
   'views/team/TeamUnderstandingView.vue',
   'views/reviewplan/ReviewPlanView.vue',
+  // A 영역 (WP-8)
+  'components/job/JobMapPanel.vue',
+  'components/job/DesiredJobForm.vue',
+  'components/job/useJobFocus.js',
 ]
 
 // 직접 쓴 순번 가드: `let lastRequest = 0` / `++lastHead` / `request !== lastSearch`, 주소 id 비교

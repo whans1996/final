@@ -14,6 +14,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param cacheSize DONE 분석 결과 캐시에 둘 분석 수 (LRU, 5.3절 4)
  * @param maxConcurrent 동시에 계산하는 요청 수 상한 (5.3절 4)
  * @param queueTimeout 동시 계산 자리를 기다리는 시간. 지나면 ANALYSIS_007 (503)
+ * @param allMaxNodes {@code scope=all} 응답 노드 상한. 넘으면 선별·선별과 이어진 파일 먼저 경로순으로 자르고 nodesTruncated
+ *     (WP-5 AC15)
+ * @param allMaxEdges {@code scope=all} 응답 간선 상한. 넘으면 edgesTruncated
  */
 @ConfigurationProperties("analysis.structure")
 public record StructureProperties(
@@ -23,4 +26,6 @@ public record StructureProperties(
         @DefaultValue("3s") Duration maxWorkTime,
         @DefaultValue("64") int cacheSize,
         @DefaultValue("2") int maxConcurrent,
-        @DefaultValue("10s") Duration queueTimeout) {}
+        @DefaultValue("10s") Duration queueTimeout,
+        @DefaultValue("400") int allMaxNodes,
+        @DefaultValue("600") int allMaxEdges) {}

@@ -44,7 +44,7 @@ describe('ProjectListView (P-1a AC14)', () => {
   it('AC14 메뉴에 "프로젝트" 항목이 있다', () => {
     const route = routes.find((r) => r.path === '/projects')
 
-    expect(route.meta.nav).toMatchObject({ label: '프로젝트', show: 'user', group: 'learn' })
+    expect(route.meta.nav).toMatchObject({ label: '프로젝트', show: 'user', group: 'code' }) // WP-12b AC8 내 코드
   })
 
   it('AC14 프로젝트 카드에 이름·저장소 표시·버전 수·최신 버전·수준 배지가 있고 상세로 간다', async () => {

@@ -11,6 +11,7 @@ import { useMoreList } from '@/composables/useMoreList'
 import { isKnownFeedType } from '@/components/feed/feedTypes'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import RowList from '@/components/common/RowList.vue'
 import FeedItem from '@/components/feed/FeedItem.vue'
 
 const auth = useAuthStore()
@@ -42,6 +43,12 @@ async function load() {
 }
 
 onMounted(load)
+
+// 실패한 곳에서 다시 시도한다 (WP-12b AC22): 이미 보인 활동이 있으면 "더 보기"(같은 다음 쪽), 없으면 처음부터
+function retry() {
+  if (list.items.value.length > 0) list.more()
+  else load()
+}
 </script>
 
 <template>
@@ -53,9 +60,12 @@ onMounted(load)
     </ul>
 
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-    <p v-else-if="list.error.value" class="text-danger" role="alert">
-      {{ errorMessage(list.error.value) }}
-    </p>
+    <RowList
+      v-else-if="list.error.value"
+      :error="errorMessage(list.error.value)"
+      class="mt-2"
+      @retry="retry"
+    />
     <template v-else-if="list.total.value === 0">
       <EmptyState v-if="followingCount === 0" message="아직 팔로우한 사람이 없어요">
         <template #action>
@@ -65,7 +75,10 @@ onMounted(load)
       <EmptyState v-else message="새 활동이 없습니다" />
     </template>
 
-    <div v-if="list.hasMore.value && !loading" class="mt-4 flex justify-center">
+    <div
+      v-if="list.hasMore.value && !loading && !list.error.value"
+      class="mt-4 flex justify-center"
+    >
       <BaseButton variant="secondary" data-action="more" @click="list.more()">더 보기</BaseButton>
     </div>
   </section>

@@ -1,11 +1,11 @@
 <script setup>
 // SC-01 랜딩 (LP-1). 로그아웃 상태 전용(guestOnly, 로그인 상태면 가드가 대시보드로 보낸다), 셸 없이(bare) 전체 폭.
 // 셸이 없으므로 "본문으로 건너뛰기"와 <main id="main">을 이 화면이 직접 단다 (AC1).
-// 절 순서: 히어로 → 샘플 분석(코드·설명·개념·퀴즈·코드 지도) → 학습 흐름 → 공개 카드 → 마무리.
-// 샘플은 고정 JSON이라 실패하지 않고, 서버를 부르는 공개 카드 절이 실패해도 다른 절은 그대로다.
-// 스크롤 연출 (U-1d): 히어로 형광펜 + 첫 화면 아래 절(data-reveal)이 한 번 떠오른다. reduced-motion이나
-// ?motion=off(ui-check 스크린샷용)면 꺼지고 GSAP도 받지 않는다. 히어로는 연출 대상이 아니다.
-import { computed, nextTick, ref } from 'vue'
+// 절 순서: 히어로(글 + 샘플 코드 지도 자동 투어) → 분석할 수 있는 코드 → 샘플 분석(코드·설명·개념·퀴즈·코드 지도)
+// → 학습 흐름 → 공개 카드 → 마무리. 샘플은 고정 JSON이라 실패하지 않고, 서버를 부르는 공개 카드 절이 실패해도 다른 절은 그대로다.
+// 절 떠오름(U-1d data-reveal·GSAP)은 지웠다 (WP-12b AC6, 금지 목록 "모든 구역의 fade-up"). 움직임은 히어로 투어의 선로·형광펜뿐이고
+// ?motion=off(ui-check 스크린샷용)면 투어가 1단계에서 멈춘 채 나온다 (AC5).
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
@@ -15,27 +15,18 @@ import LandingHero from './LandingHero.vue'
 import LandingPopularConcepts from './LandingPopularConcepts.vue'
 import LandingSample from './LandingSample.vue'
 import LandingSteps from './LandingSteps.vue'
+import LandingSupportedStacks from './LandingSupportedStacks.vue'
 import LandingTopBar from './LandingTopBar.vue'
 import { SIGNUP_TO } from './links'
-import { useLandingMotion } from './useLandingMotion'
 
 const route = useRoute()
 const reduced = useReducedMotion()
-const root = ref(null)
-const motionEnabled = computed(() => !reduced.value && route.query.motion !== 'off')
-const {
-  active: motionActive,
-  revealNow,
-  refresh: refreshMotion,
-} = useLandingMotion(root, { enabled: motionEnabled })
+const still = computed(() => route.query.motion === 'off')
 const sampleSection = ref(null)
 const sampleTitle = ref(null)
 
-// "샘플 분석 보기" (AC3): 샘플 절로 스크롤하고(reduced-motion이면 즉시) 제목에 포커스를 옮긴다.
-// 숨겨 둔 샘플 절은 스크롤을 기다리지 않고 먼저 보이게 한다 (U-1d AC5)
-async function showSample() {
-  revealNow(sampleSection.value)
-  await nextTick()
+// "샘플 분석 보기" (LP-1 AC3): 샘플 절로 스크롤하고(reduced-motion이면 즉시) 제목에 포커스를 옮긴다
+function showSample() {
   sampleSection.value?.scrollIntoView?.({
     behavior: reduced.value ? 'auto' : 'smooth',
     block: 'start',
@@ -47,12 +38,16 @@ const container = 'mx-auto w-full max-w-[1080px] px-4 sm:px-6'
 </script>
 
 <template>
-  <div ref="root" class="flex min-h-screen flex-col bg-bg text-text" data-view="landing">
+  <div class="flex min-h-screen flex-col bg-bg text-text" data-view="landing">
     <SkipLink />
     <LandingTopBar />
     <main id="main" tabindex="-1" class="flex flex-1 flex-col gap-20 pb-20 outline-none">
       <div :class="container">
-        <LandingHero :motion="motionActive" @show-sample="showSample" />
+        <LandingHero :still="still" @show-sample="showSample" />
+      </div>
+
+      <div :class="container">
+        <LandingSupportedStacks />
       </div>
 
       <div class="border-y border-border bg-surface py-12 sm:py-16">
@@ -62,7 +57,7 @@ const container = 'mx-auto w-full max-w-[1080px] px-4 sm:px-6'
           :class="[container, 'flex scroll-mt-16 flex-col gap-6']"
           aria-labelledby="landing-sample-title"
         >
-          <div class="flex flex-col gap-2" data-reveal>
+          <div class="flex flex-col gap-2">
             <h2 id="landing-sample-title" ref="sampleTitle" tabindex="-1" class="m-0 outline-none">
               샘플 분석 결과를 직접 눌러 보세요
             </h2>
@@ -71,19 +66,19 @@ const container = 'mx-auto w-full max-w-[1080px] px-4 sm:px-6'
               분석한 실제 결과예요. 개념을 누르면 그 개념이 나온 코드 줄에 형광펜이 칠해져요.
             </p>
           </div>
-          <LandingSample data-reveal />
+          <LandingSample />
         </section>
       </div>
 
-      <div :class="container" data-reveal>
+      <div :class="container">
         <LandingSteps />
       </div>
 
-      <div :class="container" data-reveal>
-        <LandingPopularConcepts @settled="refreshMotion" />
+      <div :class="container">
+        <LandingPopularConcepts />
       </div>
 
-      <div :class="container" data-reveal>
+      <div :class="container">
         <section
           class="flex flex-col items-start gap-4 rounded-md border border-border bg-surface p-6 shadow-1 sm:flex-row sm:items-center sm:justify-between sm:p-8"
           aria-labelledby="landing-closing-title"

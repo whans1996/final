@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -44,6 +45,13 @@ public class MockLlmClient implements LlmClient {
     /** RECOMMEND 프롬프트 카드 줄의 맨 앞 {@code id |} ({@code RecommendationPrompts.cards}). */
     private static final Pattern RECOMMEND_CARD_LINE = Pattern.compile("(?m)^(\\d+) \\|");
 
+    /** 자소서 블록 (WP-9). 그 안의 {@code [n] } 줄이 나눈 문장이다. */
+    private static final Pattern COVER_LETTER_BLOCK =
+            Pattern.compile("<<<COVER_LETTER>>>\n(.*?)\n<<<END COVER_LETTER>>>", Pattern.DOTALL);
+
+    private static final Pattern COVER_LETTER_SENTENCE =
+            Pattern.compile("^\\[(\\d+)] ", Pattern.MULTILINE);
+
     /** FLOW_LEVEL 프롬프트 단계 머리 줄 ({@code FlowLevelExplainer.steps}, WP-6). */
     private static final Pattern FLOW_LEVEL_STEP = Pattern.compile("<<<STEP no=(\\d+)");
 
@@ -54,10 +62,17 @@ public class MockLlmClient implements LlmClient {
     private static final Pattern FEEDBACK_CONCEPT =
             Pattern.compile("## 관련 개념[^\\n]*\\n+(\\d+) \\| ");
 
+    /** QA 프롬프트 조각 머리 줄 ({@code <<<CHUNK 1 path=... lines=41-100>>>}, WP-11 K2). */
+    private static final Pattern QA_CHUNK =
+            Pattern.compile("<<<CHUNK (\\d+) path=[^\\n]*? lines=(\\d+)-(\\d+)>>>");
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** fixture 경로({@code llm-fixtures/...json}) → 내용. 없으면 null. */
     private final Function<String, String> fixtures;
+
+    /** 실패 경로 흐름 fixture (WP-5 AC23). 단계 0개 응답은 테스트가 {@code flow/failure-empty.json}으로 바꿔 쓴다. */
+    static final String FLOW_FAILURE_FIXTURE = "llm-fixtures/flow/failure.json";
 
     public MockLlmClient() {
         this(MockLlmClient::read);
@@ -71,7 +86,12 @@ public class MockLlmClient implements LlmClient {
     @Override
     public LlmResponse complete(LlmRequest request) {
         String content = fixture(request.stage(), request.level());
-        if (request.stage() == LlmStage.CONCEPT) {
+        if (request.stage() == LlmStage.FLOW
+                && request.prompt() != null
+                && request.prompt().contains(LlmMarkers.FLOW_FAILURE)) {
+            // WP-5 AC23: 실패 경로 흐름 (수준 공통 fixture 하나, 없으면 정상 경로 fixture)
+            content = Objects.requireNonNullElse(fixtures.apply(FLOW_FAILURE_FIXTURE), content);
+        } else if (request.stage() == LlmStage.CONCEPT) {
             content = linkConceptNames(content, request.prompt());
         } else if (request.stage() == LlmStage.QUIZ) {
             content = linkQuizConceptNames(content, request.prompt());
@@ -83,6 +103,10 @@ public class MockLlmClient implements LlmClient {
             content = fillMissedConcept(content, request.prompt());
         } else if (request.stage() == LlmStage.FLOW_LEVEL) {
             content = fillFlowLevelSteps(content, request.prompt());
+        } else if (request.stage() == LlmStage.COVER_LETTER) {
+            content = fillCoverLetterSentences(content, request.prompt());
+        } else if (request.stage() == LlmStage.QA) {
+            content = fillQaCitations(content, request.prompt());
         }
         return new LlmResponse(content, MODEL, 0, 0);
     }
@@ -151,6 +175,71 @@ public class MockLlmClient implements LlmClient {
             steps.add(step);
         }
         obj.set("steps", steps);
+        return JSON.writeValueAsString(obj);
+    }
+
+    /**
+     * qa fixture의 출처를 프롬프트 첫 조각의 줄 범위 안으로 맞춘다 (WP-11 K2): 조각 1번, 그 조각 첫 줄부터 5줄. 조각이 없으면 {@code
+     * found: false}. 고정 응답이어도 출처 검증(AC21)을 통과해 로컬에서 출처 이동까지 보이게 한다.
+     */
+    public static String fillQaCitations(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        if (!(root instanceof ObjectNode obj)) {
+            return fixture;
+        }
+        ArrayNode citations = JSON.createArrayNode();
+        Matcher m = QA_CHUNK.matcher(prompt == null ? "" : prompt);
+        if (m.find()) {
+            int start = Integer.parseInt(m.group(2));
+            int end = Integer.parseInt(m.group(3));
+            ObjectNode citation = citations.addObject();
+            citation.put("chunk", Integer.parseInt(m.group(1)));
+            citation.put("startLine", start);
+            citation.put("endLine", Math.min(end, start + 4));
+        } else {
+            obj.put("found", false);
+            obj.put("answer", "");
+        }
+        obj.set("citations", citations);
+        return JSON.writeValueAsString(obj);
+    }
+
+    /**
+     * cover_letter fixture의 문장을 본보기로 프롬프트 자소서 블록의 문장 번호마다 하나씩 만든다 (WP-9). n번 문장은 본보기 {@code
+     * sentences[(n-1) % 개수]}를 쓰므로 라벨이 섞여 보인다. 질문의 문장 번호는 1..n 안으로 돌린다.
+     *
+     * @param fixture cover_letter 단계 fixture JSON
+     * @param prompt COVER_LETTER 프롬프트
+     */
+    public static String fillCoverLetterSentences(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode samples = root.path("sentences");
+        if (!(root instanceof ObjectNode obj) || !samples.isArray() || samples.isEmpty()) {
+            return fixture;
+        }
+        Matcher block = COVER_LETTER_BLOCK.matcher(prompt == null ? "" : prompt);
+        int count = 0;
+        ArrayNode sentences = JSON.createArrayNode();
+        if (block.find()) {
+            Matcher m = COVER_LETTER_SENTENCE.matcher(block.group(1));
+            while (m.find()) {
+                int no = Integer.parseInt(m.group(1));
+                ObjectNode sentence =
+                        ((ObjectNode) samples.get((no - 1) % samples.size())).deepCopy();
+                sentence.put("no", no);
+                sentences.add(sentence);
+                count = Math.max(count, no);
+            }
+        }
+        obj.set("sentences", sentences);
+        if (count > 0 && root.path("questions") instanceof ArrayNode questions) {
+            int i = 0;
+            for (JsonNode q : questions) {
+                if (q instanceof ObjectNode question) {
+                    question.put("sentenceNo", (i++ % count) + 1);
+                }
+            }
+        }
         return JSON.writeValueAsString(obj);
     }
 

@@ -16,6 +16,7 @@ public class TeamAnalysis {
     private Long sharedByUserId;
     private String sharedByNickname;
     private LocalDateTime sharedAt;
+    private boolean contentOpen;
     private Long quizId;
     private int questionCount;
     private int solvedMemberCount;
@@ -54,6 +55,11 @@ public class TeamAnalysis {
 
     public Long getQuizId() {
         return quizId;
+    }
+
+    /** 팀 멤버에게 내용(설명·개념·선별 파일)도 공개하는지 (WP-10 K5). */
+    public boolean isContentOpen() {
+        return contentOpen;
     }
 
     public int getQuestionCount() {

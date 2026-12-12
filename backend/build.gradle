@@ -4,6 +4,7 @@ plugins {
     id 'org.springframework.boot' version '4.1.2'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'com.diffplug.spotless' version '8.11.0'
+    id 'jacoco'
 }
 
 group = 'com.vibenote'
@@ -29,6 +30,7 @@ ext {
     mybatisVersion = '4.1.0'
     springdocVersion = '3.2.0'
     jjwtVersion = '0.13.0'
+    springAiVersion = '2.0.3'
 }
 
 dependencies {
@@ -45,6 +47,14 @@ dependencies {
     implementation "io.jsonwebtoken:jjwt-api:${jjwtVersion}"
     // 구조 시각화(F-21a): Java 소스 AST. Apache 2.0·LGPL 이중 라이선스 중 Apache 2.0으로 사용
     implementation 'com.github.javaparser:javaparser-core:3.28.2'
+    // 버전 비교 줄 차이(WP-11 AC17). Apache 2.0
+    implementation 'io.github.java-diff-utils:java-diff-utils:4.15'
+    // Spring AI (WP-15, 강사 필수 12-10): GMS ChatModel·ChatClient·RAG advisor. starter·autoconfigure는 넣지 않는다
+    // (mock 기동에 자동 구성이 끼지 않게, 빈은 LlmConfig가 직접 만든다. docs/specs/WP-15-spring-ai-chat.md AC4)
+    implementation platform("org.springframework.ai:spring-ai-bom:${springAiVersion}")
+    implementation 'org.springframework.ai:spring-ai-openai'
+    implementation 'org.springframework.ai:spring-ai-client-chat'
+    implementation 'org.springframework.ai:spring-ai-rag'
     runtimeOnly "io.jsonwebtoken:jjwt-impl:${jjwtVersion}"
     runtimeOnly "io.jsonwebtoken:jjwt-jackson:${jjwtVersion}"
     runtimeOnly 'com.mysql:mysql-connector-j'
@@ -67,6 +77,8 @@ dependencies {
 // @Tag("live")·@Tag("prompt-eval")·@Tag("seed-source")는 실제 LLM·외부 문서를 부르므로 test(CI·git hook·verify)에서 뺀다 (F-00 AC9)
 // @Tag("seed-example")(시드 예제 컴파일·MySQL 실행, 약 2분 30초)은 seedExampleTest로 따로 돈다: 카드·검사기가 바뀐 push와 CI에서만 (F-26b, 12-01)
 tasks.named('test') {
+    // 기본 512MB면 Spring 테스트 컨텍스트 캐시가 쌓여 전체 실행 끝 무렵 아무 테스트나 'Java heap space'로 컨텍스트를 못 띄웠다 (12-07 WP-7b push)
+    maxHeapSize = '1536m'
     useJUnitPlatform {
         excludeTags 'live', 'prompt-eval', 'seed-source', 'seed-example'
     }
@@ -76,6 +88,62 @@ tasks.named('test') {
     }
     // SeedConceptsTest가 읽는 시드 카드. 카드만 바뀌어도 UP-TO-DATE로 건너뛰지 않게 입력으로 둔다
     inputs.dir(rootProject.file('../data/seed')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('seedCards')
+}
+
+// BE 커버리지 (V-3 AC1~AC3, docs/specs/V-3-e2e-coverage-injection.md). test가 끝나면 보고서를 만들고, verify be(전체)·CI가
+// jacocoTestCoverageVerification으로 줄 커버리지 하한을 본다. 요약은 node scripts/coverage-summary.mjs
+jacoco {
+    toolVersion = '0.8.13'
+}
+
+// 집계에서 뺀다: 기동 클래스, 설정(config 패키지·*Config), DTO record(dto 패키지)
+def coverageExcludes = [
+    'com/vibenote/VibeNoteApplication*',
+    // config 패키지 전체가 아니라 Spring 설정 클래스(*Config)만 뺀다: ProdProfileGuard(운영 기동 보안 검사)는 셈에 넣는다
+    'com/vibenote/**/*Config.class',
+    'com/vibenote/**/*Config$*.class',
+    'com/vibenote/**/dto/**',
+]
+def coverageClasses = files(sourceSets.main.output.classesDirs.files.collect { dir ->
+    fileTree(dir: dir, excludes: coverageExcludes)
+})
+
+// 줄 커버리지 하한 (AC2): 12-07 실측 96.3%(분기 84.8%)에서 2%p 내려 정수로 내림. 올리거나 내리면 spec 9절에 실측과 함께 적는다
+ext.minLineCoverage = 0.94
+
+tasks.named('test') {
+    finalizedBy 'jacocoTestReport'
+}
+
+// 일부만 도는 실행(--tests: verify.mjs be --tests, 커밋 hook의 관련 테스트)은 보고서를 만들지 않는다.
+// 부분 결과가 전체 보고서를 덮어써 coverage-summary가 부분 숫자를 전체처럼 보이지 않게 한다 (V-3 리뷰)
+def partialTestRun = gradle.startParameter.taskRequests.any { req ->
+    req.args.any { it == '--tests' || it.startsWith('--tests=') }
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn 'test'
+    onlyIf { !partialTestRun }
+    classDirectories.setFrom(coverageClasses)
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = false
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn 'test'
+    classDirectories.setFrom(coverageClasses)
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = minLineCoverage
+            }
+        }
+    }
 }
 
 // 시드 카드 예제 검사 (K-3a AC7·AC8: SeedExampleTest·SeedExampleCheckerTest). node scripts/verify.mjs seed, seed-check.mjs --be, CI가 부른다
@@ -169,6 +237,8 @@ tasks.register('promptGrade', Test) {
 spotless {
     java {
         target 'src/**/*.java'
+        // WP-5 AC1 공용 fixture는 FE와 같은 줄 번호를 봐야 하므로 손으로 쓴 그대로 둔다
+        targetExclude 'src/test/resources/symbols/**'
         // 버전을 고정한다. 기본 버전은 Gradle을 실행하는 JVM(로컬 JAVA_HOME 17, CI 21)에 따라 달라져 CI에서만 포맷 위반이 난다.
         // 1.29+는 실행 JVM 21이 필요하므로 JAVA_HOME 17인 PC에서도 도는 1.28.0을 쓴다.
         googleJavaFormat('1.28.0').aosp().reflowLongStrings()

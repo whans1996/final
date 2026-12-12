@@ -219,6 +219,19 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
     expect(section.text()).toContain('프록시 때문이에요')
   })
 
+  it('WP-13b AC12 #408 같은 글에서 #comment-{id}로 이동하면 글은 다시 부르지 않고 댓글만 다시 받는다', async () => {
+    postsApi.fetchPost.mockResolvedValue(detail())
+    const { router } = await mountDetail()
+    expect(postsApi.fetchPost).toHaveBeenCalledTimes(1)
+    expect(postsApi.fetchComments).toHaveBeenCalledTimes(1)
+
+    await router.push('/community/42#comment-101')
+    await flushPromises()
+
+    expect(postsApi.fetchPost).toHaveBeenCalledTimes(1)
+    expect(postsApi.fetchComments).toHaveBeenCalledTimes(2)
+  })
+
   it('F-18 AC11 글이 404면 댓글 절을 보여 주지 않고 댓글도 부르지 않는다', async () => {
     postsApi.fetchPost.mockRejectedValue(
       apiError(404, { code: 'POST_404', message: '게시글을 찾을 수 없습니다.' }),
@@ -294,5 +307,79 @@ describe('PostDetailView 늦은 응답 (V-4 AC6·AC7)', () => {
     await flushPromises()
     expect(vm.post).toBeNull()
     expect(vm.loading).toBe(true)
+  })
+})
+
+describe('PostDetailView 관리자 삭제·신고 (WP-13b AC22·AC23)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    postsApi.fetchComments.mockResolvedValue({ items: [], total: 0 })
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  const asAdmin = () =>
+    useAuthStore().setSession({
+      accessToken: 'access-1',
+      user: { id: 99, nickname: '운영자', level: 'SENIOR', role: 'ADMIN' },
+    })
+  const dialog = () => document.querySelector('[role="dialog"]')
+  const dialogButton = (label) =>
+    [...dialog().querySelectorAll('button')].find((b) => b.textContent.trim() === label)
+
+  it('AC22 관리자는 남의 글에 "삭제(관리자)"가 있고 위험 확인창으로 물은 뒤 지운다', async () => {
+    postsApi.fetchPost.mockResolvedValue(detail())
+    postsApi.deletePost.mockResolvedValue()
+    const { wrapper, router } = await mountAt(PostDetailView, '/community/42', {
+      beforeNavigate: asAdmin,
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-action="edit"]').exists()).toBe(false)
+    const remove = wrapper.find('[data-action="admin-delete"]')
+    expect(remove.text()).toBe('삭제(관리자)')
+    await remove.trigger('click')
+    await flushPromises()
+    expect(dialog().textContent).toContain('관리자 권한으로')
+    dialogButton('삭제').click()
+    await flushPromises()
+
+    expect(postsApi.deletePost).toHaveBeenCalledWith(42)
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/community'))
+    wrapper.unmount()
+  })
+
+  it('AC23 회원은 남의 글을 사유를 골라 신고하고 "신고했어요"를 본다. 내 글·비회원에게는 신고가 없다', async () => {
+    postsApi.fetchPost.mockResolvedValue(detail())
+    postsApi.reportPost.mockResolvedValue()
+    const { wrapper } = await mountAt(PostDetailView, '/community/42', {
+      beforeNavigate: loginAs(5),
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    await wrapper.find('[data-action="report-post"]').trigger('click')
+    await flushPromises()
+    const radios = [...dialog().querySelectorAll('input[type="radio"]')].map((r) => r.value)
+    expect(radios).toEqual(['SPAM', 'ABUSE', 'PRIVACY', 'OTHER'])
+    dialog().querySelector('input[value="ABUSE"]').click()
+    await flushPromises()
+    dialogButton('신고하기').click()
+    await flushPromises()
+
+    expect(postsApi.reportPost).toHaveBeenCalledWith(42, 'ABUSE')
+    expect(dialog()).toBeNull()
+    expect(wrapper.find('[data-message="reported"]').text()).toBe('신고했어요')
+    wrapper.unmount()
+
+    const mine = await mountDetail('/community/42', { beforeNavigate: loginAs(7) })
+    expect(mine.wrapper.find('[data-action="report-post"]').exists()).toBe(false)
+    mine.wrapper.unmount()
+    const guest = await mountDetail('/community/42')
+    expect(guest.wrapper.find('[data-action="report-post"]').exists()).toBe(false)
+    guest.wrapper.unmount()
   })
 })

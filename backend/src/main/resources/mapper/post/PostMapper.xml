@@ -7,7 +7,7 @@
         p.id, p.user_id, p.board_type, p.title, p.analysis_id, p.concept_id, p.view_count,
         p.created_at, p.updated_at,
         u.nickname AS author_nickname, u.status AS author_status,
-        (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count
+        (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.deleted_at IS NULL) AS comment_count
     </sql>
 
     <!-- keyword는 PostService가 LIKE 와일드카드를 '!'로 이스케이프해 넘긴다 -->

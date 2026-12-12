@@ -28,7 +28,6 @@ const steps = [
       <li
         v-for="(step, index) in steps"
         :key="step.title"
-        data-reveal-item
         class="flex flex-col gap-3 rounded-md border border-border bg-surface p-5"
       >
         <span class="flex items-center gap-3">

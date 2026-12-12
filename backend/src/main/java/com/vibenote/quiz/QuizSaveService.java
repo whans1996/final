@@ -29,6 +29,10 @@ public class QuizSaveService {
     /** QUIZ 단계: 문항이 있으면 quizzes 1행과 문항을 넣고 READY, 비었으면 FAILED를 같은 트랜잭션으로 기록한다. */
     @Transactional
     public void save(long analysisId, List<GeneratedQuestion> questions) {
+        // WP-4 AC9: 그사이 취소·중단·삭제됐으면 퀴즈를 남기지 않는다
+        if (!analysisService.lockInProgress(analysisId)) {
+            return;
+        }
         analysisService.updateQuizStatus(
                 analysisId, questions.isEmpty() ? QuizStatus.FAILED : QuizStatus.READY);
         insert(analysisId, questions);
@@ -43,6 +47,18 @@ public class QuizSaveService {
         QuizStatus status = questions.isEmpty() ? QuizStatus.FAILED : QuizStatus.READY;
         if (analysisService.finishQuizRegeneration(analysisId, status)) {
             insert(analysisId, questions);
+        }
+    }
+
+    /**
+     * 문항 더 만들기 결과 (WP-7 AC20). 아직 GENERATING이고 삭제되지 않았을 때만 READY로 돌리고, 문항이 있으면 지금 퀴즈에 덧붙인다 (빈 결과여도
+     * 지금 문항이 있으니 READY).
+     */
+    @Transactional
+    public void saveMore(long analysisId, long quizId, List<GeneratedQuestion> questions) {
+        if (analysisService.finishQuizRegeneration(analysisId, QuizStatus.READY)
+                && !questions.isEmpty()) {
+            mapper.insertQuestions(quizId, questions);
         }
     }
 

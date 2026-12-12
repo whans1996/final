@@ -1,6 +1,7 @@
 package com.vibenote.interview;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -68,6 +69,15 @@ abstract class InterviewAnswerTestSupport extends InterviewTestSupport {
 
     Map<String, Object> answerRow(long answerId) {
         return jdbc.queryForMap("SELECT * FROM interview_answers WHERE id = ?", answerId);
+    }
+
+    /**
+     * 그 회원의 답 id 전체. 비동기 피드백 생성은 앞 테스트가 접수한 것이 늦게 공유 목에 닿을 수 있어 {@code never()} 검증을 이 테스트의 답 id로 좁힐
+     * 때 쓴다 (#404, WP-9 AC43).
+     */
+    List<Long> answerIdsOf(long userId) {
+        return jdbc.queryForList(
+                "SELECT id FROM interview_answers WHERE user_id = ?", Long.class, userId);
     }
 
     int answerCount(long questionId) {

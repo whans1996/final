@@ -126,7 +126,7 @@ export function renderApiDoc(api) {
   const count = groups.reduce((n, g) => n + g.ops.length, 0);
   const schemas = Object.entries(api.components?.schemas ?? {}).sort(([a], [b]) => cmp(a, b));
   const parts = [
-    '# REST API 명세 — 바이브노트',
+    '# REST API 명세 — 왜이코드',
     '',
     '> **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).',
     '> **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).',

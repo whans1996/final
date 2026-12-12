@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MY_LANE, ROOT, localPcId, ownerKey, readStdinJson } from '../../scripts/lib/common.mjs';
 
-let out = '[바이브노트]';
+let out = '[왜이코드]';
 try {
   const { loadPcs } = await import('../../scripts/lib/env-check.mjs');
   const { seoulToday } = await import('../../scripts/lib/roadmap.mjs');

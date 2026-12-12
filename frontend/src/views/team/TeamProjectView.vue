@@ -11,13 +11,16 @@ import { fetchTeamProject, joinTeamProject, leaveTeamProject } from '@/api/teams
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ModuleUnderstandingBars from '@/components/team/ModuleUnderstandingBars.vue'
+import { TOTALS_HIDDEN_NOTE } from '@/components/team/teamLabels'
 import NcsUnderstandingBars from '@/components/team/NcsUnderstandingBars.vue'
 import OwnershipPicker from '@/components/team/OwnershipPicker.vue'
 import TeamProjectMembersTable from '@/components/team/TeamProjectMembersTable.vue'
+import TeamJobDistribution from '@/components/team/TeamJobDistribution.vue'
 import { levelLabel, safeSourceLink } from '@/components/project/projectLabels'
 
 const route = useRoute()
@@ -53,6 +56,11 @@ const layers = computed(() => {
   }
   return result
 })
+
+// WP-8 AC25 직무 이름 (멤버 행 희망 직무 배지)
+const jobNames = computed(() =>
+  Object.fromEntries((project.value?.jobs ?? []).map((j) => [j.code, j.name])),
+)
 
 function layerLink(layer) {
   if (myAnalysisId.value === null || layer === 'other') return null
@@ -203,6 +211,10 @@ async function onOwnershipSaved() {
                     : '켜면 이 저장소의 내 최신 분석으로 팀 이해도에 참여해요.'
                 }}
               </p>
+              <!-- WP-4 AC26: ZIP·다른 브랜치·폴더 분석은 팀 프로젝트에 연결되지 않는다 -->
+              <p class="m-0 text-sm text-text-muted" data-role="url-only">
+                저장소 주소로 분석한 것만 연결돼요
+              </p>
               <p
                 v-if="participationError"
                 class="m-0 text-sm text-danger"
@@ -267,9 +279,20 @@ async function onOwnershipSaved() {
                   <li
                     v-for="path in me.ownedPaths"
                     :key="path"
-                    class="rounded-sm bg-code-bg px-2 py-0.5 font-mono text-sm text-code-text wrap-anywhere"
+                    class="flex flex-wrap items-center gap-2"
+                    :data-owned-path="path"
                   >
-                    {{ path }}/
+                    <span
+                      class="rounded-sm bg-code-bg px-2 py-0.5 font-mono text-sm text-code-text wrap-anywhere"
+                      >{{ path }}/</span
+                    >
+                    <!-- WP-10 T7 AC14: 담당으로 고른 뒤 다시 분석해 기준 분석에 없어진 폴더 -->
+                    <BaseBadge
+                      v-if="(me.missingPaths ?? []).includes(path)"
+                      tone="warning"
+                      data-role="missing-path"
+                      >지금 분석에 없는 폴더예요</BaseBadge
+                    >
                   </li>
                 </ul>
                 <p
@@ -318,7 +341,14 @@ async function onOwnershipSaved() {
         <section class="flex flex-col gap-3" data-section="layers">
           <h2 class="text-lg">레이어별 이해도</h2>
           <p
-            v-if="project.modules.length === 0"
+            v-if="project.totalsHidden"
+            class="m-0 text-sm text-text-muted"
+            data-role="totals-hidden"
+          >
+            {{ TOTALS_HIDDEN_NOTE }}
+          </p>
+          <p
+            v-else-if="project.modules.length === 0"
             class="m-0 rounded-md border border-dashed border-border px-4 py-5 text-center text-sm text-text-muted"
             data-role="no-solves"
           >
@@ -343,6 +373,7 @@ async function onOwnershipSaved() {
               :layers="layers"
               :members="project.members"
               :me-id="project.me.userId"
+              :job-names="jobNames"
             />
           </template>
         </section>
@@ -355,6 +386,8 @@ async function onOwnershipSaved() {
           <h2 class="text-lg">능력단위별 이해도</h2>
           <NcsUnderstandingBars :units="project.ncsUnits" />
         </section>
+
+        <TeamJobDistribution :jobs="project.jobs ?? []" />
       </template>
     </AsyncState>
   </section>

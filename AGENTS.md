@@ -1,6 +1,6 @@
 # AGENTS.md
 
-바이브노트(VibeNote) 저장소다. 프로젝트 규칙의 정본은 `CLAUDE.md`, `backend/CLAUDE.md`, `frontend/CLAUDE.md`, `docs/conventions.md`이다. 이 파일은 Codex PR 리뷰가 그 규칙과 같은 기준으로 심각도를 매기도록 요점만 적는다.
+왜이코드(WayCode) 저장소다. 프로젝트 규칙의 정본은 `CLAUDE.md`, `backend/CLAUDE.md`, `frontend/CLAUDE.md`, `docs/conventions.md`이다. 이 파일은 Codex PR 리뷰가 그 규칙과 같은 기준으로 심각도를 매기도록 요점만 적는다.
 
 ## Review guidelines
 

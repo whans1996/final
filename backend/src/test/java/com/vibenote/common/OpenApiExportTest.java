@@ -33,7 +33,7 @@ class OpenApiExportTest extends IntegrationTestBase {
         ObjectMapper sorted =
                 JsonMapper.builder().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).build();
         Map<?, ?> tree = sorted.readValue(body, Map.class);
-        assertThat(tree.get("info")).asString().contains("VibeNote API");
+        assertThat(tree.get("info")).asString().contains("WayCode API");
 
         // 운영체제와 상관없이 LF 줄바꿈으로 저장해야 Windows와 CI(Linux)의 결과가 같다.
         // `"key" : value` 구분자는 Jackson 2 기본 형식을 명시해 라이브러리가 바뀌어도 파일 전체 diff가 생기지 않게 한다.

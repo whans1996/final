@@ -51,7 +51,7 @@ vi.mock('@vue-flow/core', async () => {
     VueFlow,
     Handle: defineComponent({ name: 'HandleStub', render: () => null }),
     Position: { Left: 'left', Right: 'right' },
-    MarkerType: { ArrowClosed: 'arrowclosed' },
+    MarkerType: { Arrow: 'arrow', ArrowClosed: 'arrowclosed' },
     useVueFlow: () => ({
       fitView,
       zoomIn,
@@ -116,6 +116,28 @@ const STRUCTURE = {
   unresolvedTruncated: false,
 }
 
+// 간선에 닿은 노드 5개: 미니맵을 그리는 최소 수 (#382)
+const STRUCTURE_5 = {
+  ...STRUCTURE,
+  nodes: [
+    ...STRUCTURE.nodes,
+    {
+      fileId: 5,
+      name: 'UserService.java',
+      path: 'src/UserService.java',
+      layer: 'service',
+      role: null,
+    },
+  ],
+  edges: [...STRUCTURE.edges, { from: 1, to: 5, type: 'IMPORT', line: 4 }],
+}
+// 노드 2개: 작은 분석 (#382)
+const STRUCTURE_2 = {
+  ...STRUCTURE,
+  nodes: STRUCTURE.nodes.slice(0, 2),
+  edges: [{ from: 1, to: 2, type: 'IMPORT', line: 3 }],
+}
+
 let media
 function setMedia({ reduce = false, wide = true } = {}) {
   media = { '(prefers-reduced-motion: reduce)': reduce, '(min-width: 640px)': wide }
@@ -166,7 +188,7 @@ const flowEdge = (w, id) =>
     .find((e) => e.id === id)
 
 describe('StructureGraph', () => {
-  it('AC5 파일 이름·레이어 라벨 노드와 경로 title, code 실선·api 점선 HTTP 라벨 간선을 그린다', () => {
+  it('AC5 파일 이름·레이어 라벨 노드와 경로 title, code 회색·api 진한 선 열린 화살촉 HTTP 라벨 실선 간선을 그린다 (이슈463)', () => {
     const w = mountGraph()
     const btn = nodeButton(w, 'f1')
     expect(btn.text()).toContain('TodoController.java')
@@ -183,6 +205,10 @@ describe('StructureGraph', () => {
     const api = flowEdge(w, 'e4-1-HTTP')
     expect(api.class).toContain('is-api')
     expect(api.label).toBe('HTTP')
+    // 이슈463: 확정 HTTP 간선은 점선이 아니라 강조색 실선 (점선은 AI 선로에만)
+    expect(api.markerEnd.color).toBe('var(--color-accent)')
+    expect(api.markerEnd.type).toBe('arrow')
+    expect(code.markerEnd.color).toBe('var(--color-text-muted)')
   })
 
   it('AC5 노드가 준비되면 fitView로 전체를 보인다', async () => {
@@ -400,8 +426,8 @@ describe('StructureGraph', () => {
     expect(fitView).toHaveBeenCalledWith(expect.objectContaining({ duration: 300 }))
   })
 
-  it('AC9 640px 이상이면 미니맵(끌기 가능, 레이어 색 클래스)과 점 배경을 그린다', () => {
-    const w = mountGraph()
+  it('AC9 640px 이상이고 노드가 5개 이상이면 미니맵(끌기 가능, 레이어 색 클래스)과 점 배경을 그린다', () => {
+    const w = mountGraph(STRUCTURE_5)
     const minimap = w.findComponent({ name: 'MiniMap' })
     expect(minimap.exists()).toBe(true)
     expect(minimap.props('pannable')).toBe(true)
@@ -413,8 +439,32 @@ describe('StructureGraph', () => {
 
   it('AC9 640px 미만이면 미니맵을 그리지 않는다', () => {
     setMedia({ wide: false })
-    const w = mountGraph()
+    const w = mountGraph(STRUCTURE_5)
     expect(w.findComponent({ name: 'MiniMap' }).exists()).toBe(false)
+  })
+
+  it('#382 노드가 4개 이하면 640px 이상이어도 미니맵을 그리지 않는다 (작은 그래프를 가리지 않게)', () => {
+    expect(mountGraph(STRUCTURE).findComponent({ name: 'MiniMap' }).exists()).toBe(false)
+    expect(mountGraph(STRUCTURE_2).findComponent({ name: 'MiniMap' }).exists()).toBe(false)
+    expect(mountGraph(STRUCTURE_5).findComponent({ name: 'MiniMap' }).exists()).toBe(true)
+  })
+
+  it('#382 미니맵 기준은 그려진 전체 노드 수라 필터로 노드를 숨겨도 미니맵이 사라지지 않는다', async () => {
+    const w = mountGraph(STRUCTURE_5)
+    await w.find('[data-layer-chip="service"]').trigger('click')
+    expect(flow(w).props('nodes').length).toBeLessThan(5)
+    expect(w.findComponent({ name: 'MiniMap' }).exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('#382 처음 전체 보기·전체 보기 버튼은 1배보다 크게 확대하지 않는다', async () => {
+    const w = mountGraph(STRUCTURE_2)
+    flow(w).vm.$emit('nodesInitialized')
+    expect(fitView).toHaveBeenLastCalledWith(expect.objectContaining({ maxZoom: 1 }))
+    await w.find('[data-action="fit-view"]').trigger('click')
+    expect(fitView).toHaveBeenLastCalledWith(expect.objectContaining({ maxZoom: 1 }))
+    expect(fitView).toHaveBeenCalledTimes(2)
+    w.unmount()
   })
 
   it('AC10 휠은 페이지에 두고 Ctrl·⌘ + 휠·핀치로만 확대하며 0.2~2배, 상자 높이는 고정이다', () => {
@@ -540,5 +590,138 @@ describe('StructureGraph', () => {
     expect(inner.scrollTop).toBe(0)
     expect(inner.scrollLeft).toBe(0)
     w.unmount()
+  })
+
+  it('WP5_AC6 흐름을 겹치면 단계 배지·선로(CODE 실선·AI 점선)가 붙고 흐름 밖 노드는 흐리지만 누를 수 있다', async () => {
+    const overlay = {
+      steps: new Map([
+        [1, [1]],
+        [2, [2]],
+        [3, [3]],
+      ]),
+      rails: [
+        { from: 1, to: 2, grade: 'CODE', no: 2 },
+        { from: 2, to: 3, grade: 'AI', no: 3 },
+        // 그래프에 없는 파일로 가는 선로는 그리지 않는다
+        { from: 3, to: 99, grade: 'AI', no: 4 },
+      ],
+    }
+    const w = mountGraph(STRUCTURE, { overlay })
+
+    expect(nodeButton(w, 'f1').find('[data-step-badge]').text()).toBe('1')
+    expect(nodeButton(w, 'f1').attributes('aria-label')).toContain('흐름 1단계')
+    expect(nodeButton(w, 'f4').find('[data-step-badge]').exists()).toBe(false)
+    expect(nodeButton(w, 'f4').attributes('data-dimmed')).toBe('true')
+    expect(nodeButton(w, 'f1').attributes('data-dimmed')).toBe('false')
+    expect(flowEdge(w, 'rail-2').class).toContain('structure-rail is-code')
+    expect(flowEdge(w, 'rail-3').class).toContain('structure-rail is-ai')
+    expect(flowEdge(w, 'rail-4')).toBeUndefined()
+
+    await nodeButton(w, 'f4').trigger('click')
+    expect(nodeButton(w, 'f4').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('WP5_AC6 겹치지 않으면 지금 그래프 그대로다', () => {
+    const w = mountGraph()
+    expect(w.find('[data-step-badge]').exists()).toBe(false)
+    expect(
+      flow(w)
+        .props('edges')
+        .some((e) => e.id.startsWith('rail-')),
+    ).toBe(false)
+    expect(nodeButton(w, 'f4').attributes('data-dimmed')).toBe('false')
+  })
+
+  it('WP5_AC7 고른 파일 패널에 이어진 간선의 근거 줄이 나오고 누르면 그 줄로 간다', async () => {
+    const w = mountGraph()
+    await nodeButton(w, 'f1').trigger('click')
+    const items = w.findAll('[data-evidence-item]')
+    expect(items.map((i) => i.text())).toEqual([
+      expect.stringContaining('TodoService.java'),
+      expect.stringContaining('TodoView.vue'),
+    ])
+    const links = w.findAll('[data-action="open-line"]')
+    // 1 → 2 IMPORT는 1번 파일 3줄, 4 → 1 HTTP는 4번 파일 12줄
+    expect(JSON.parse(links[0].attributes('data-to'))).toEqual({
+      query: { tab: 'files', file: '1', lines: '3' },
+    })
+    expect(JSON.parse(links[1].attributes('data-to'))).toEqual({
+      query: { tab: 'files', file: '4', lines: '12' },
+    })
+  })
+
+  describe('WP-5 AC17·AC22 확대 단계', () => {
+    const ZOOM = {
+      nodes: [
+        {
+          fileId: -1,
+          path: 'src/api',
+          name: 'src/api',
+          layer: 'folder',
+          layerLabel: '폴더',
+          kind: 'folder',
+          folder: 'src/api',
+          fileCount: 3,
+          selectedCount: 2,
+        },
+        {
+          fileId: 9,
+          path: 'README.md',
+          name: 'README.md',
+          layer: 'other',
+          role: null,
+          selected: false,
+        },
+        { fileId: 10, path: 'Alone.md', name: 'Alone.md', layer: 'other', role: null },
+      ],
+      edges: [{ from: 9, to: -1, type: 'IMPORT', line: null, count: 4 }],
+      unresolved: [],
+    }
+
+    it('WP5_AC17 keepIsolated면 간선 없는 노드도 그리고, 합친 선은 수만큼 굵고 수를 라벨로 단다', () => {
+      const w = mountGraph(ZOOM, { keepIsolated: true, zoomable: true })
+      expect(nodeButton(w, 'f10').exists()).toBe(true)
+      const edge = flowEdge(w, 'e9--1-IMPORT')
+      expect(edge.label).toBe('4')
+      expect(edge.style.strokeWidth).toBeGreaterThan(1.5)
+      expect(edge.ariaLabel).toContain('4개')
+    })
+
+    it('WP5_AC17 폴더 노드를 누르면 enter(폴더 data), 파일 노드는 고르고 더블클릭이면 enter', async () => {
+      const w = mountGraph(ZOOM, { keepIsolated: true, zoomable: true })
+      await nodeButton(w, 'f-1').trigger('click')
+      expect(w.emitted('enter')[0][0]).toMatchObject({ kind: 'folder', folder: 'src/api' })
+      expect(w.find('[data-role="node-panel"] h3').exists()).toBe(false)
+
+      await nodeButton(w, 'f9').trigger('click')
+      expect(w.find('[data-role="node-panel"] h3').text()).toBe('README.md')
+      await nodeButton(w, 'f9').trigger('dblclick')
+      expect(w.emitted('enter')[1][0]).toMatchObject({ kind: 'file', fileId: 9, unselected: true })
+      await nodeButton(w, 'f9').trigger('keydown', { key: '-' })
+      expect(w.emitted('up')).toHaveLength(1)
+    })
+
+    it('WP5_AC22 zoomable이 아니면(랜딩) 640px 미만에서도 패널을 시트로 띄우지 않는다', async () => {
+      setMedia({ wide: false })
+      const w = mountGraph(ZOOM, { keepIsolated: true })
+      await nodeButton(w, 'f9').trigger('click')
+      expect(w.find('[data-role="node-panel"]').classes()).not.toContain('fixed')
+    })
+
+    it('WP5_AC17 zoomable이 아니면(랜딩) 폴더도 고르기만 하고 enter를 내지 않는다', async () => {
+      const w = mountGraph(ZOOM, { keepIsolated: true })
+      await nodeButton(w, 'f-1').trigger('click')
+      await nodeButton(w, 'f9').trigger('dblclick')
+      expect(w.emitted('enter')).toBeUndefined()
+    })
+
+    it('WP5_AC22 640px 미만에서 고른 노드 패널은 하단 탭(z-30) 위 아래 시트로 연다', async () => {
+      setMedia({ wide: false })
+      const w = mountGraph(ZOOM, { keepIsolated: true, zoomable: true })
+      const panel = () => w.find('[data-role="node-panel"]')
+      expect(panel().classes()).not.toContain('fixed')
+      await nodeButton(w, 'f9').trigger('click')
+      expect(panel().classes()).toEqual(expect.arrayContaining(['fixed', 'bottom-0', 'z-40']))
+    })
   })
 })

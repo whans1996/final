@@ -49,10 +49,10 @@ const difficultyLabel = computed(
       <span class="text-text-muted">{{ ATTACHMENT_ICONS.CONCEPT }} 개념 카드</span>
       <strong class="group-hover:underline">{{ concept.name }}</strong>
       <span class="flex gap-2">
-        <span class="rounded-sm bg-surface px-2 text-xs text-text-muted">{{
+        <span data-chip class="rounded-sm border border-border px-2 text-xs text-text-muted">{{
           categoryLabel(concept.category)
         }}</span>
-        <span class="rounded-sm bg-surface px-2 text-xs text-text-muted">{{
+        <span data-chip class="rounded-sm border border-border px-2 text-xs text-text-muted">{{
           difficultyLabel
         }}</span>
       </span>

@@ -26,6 +26,7 @@ class AnalysisRecoveryTest extends AnalysisTestSupport {
         Map<String, Long> ids = new LinkedHashMap<>();
         for (String status :
                 List.of(
+                        "QUEUED",
                         "FETCHING",
                         "FILTERING",
                         "SELECTING",
@@ -51,7 +52,14 @@ class AnalysisRecoveryTest extends AnalysisTestSupport {
         recovery.recover();
 
         for (String status :
-                List.of("FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ")) {
+                List.of(
+                        "QUEUED",
+                        "FETCHING",
+                        "FILTERING",
+                        "SELECTING",
+                        "EXPLAINING",
+                        "EXTRACTING",
+                        "QUIZ")) {
             Map<String, Object> row = analysisRow(ids.get(status));
             assertThat(row.get("status")).as(status).isEqualTo("FAILED");
             assertThat(row.get("error_code")).as(status).isEqualTo("ANALYSIS_500");
@@ -112,9 +120,25 @@ class AnalysisRecoveryTest extends AnalysisTestSupport {
         assertThat(analysisRow(ready).get("quiz_status")).isEqualTo("READY");
     }
 
-    /** I-1a AC10: 생성 중(PENDING)이던 면접 질문을 FAILED·ANALYSIS_500으로 바꾸고 이전 질문을 지운다. DONE은 그대로다. */
+    /** WP-7 AC20: 문항 더 만들기(퀴즈 행 있음) 중 재시작되면 FAILED가 아니라 READY로 돌려 다시 요청할 수 있게 한다 (Codex P2). */
     @Test
-    void I1a_AC10_PENDING_면접_질문을_FAILED_ANALYSIS_500으로_바꾼다() {
+    void WP7_AC20_덧붙이던_퀴즈는_재시작_뒤_READY로_돌아간다() {
+        long userId = createUser("wp7ac20r", "JUNIOR");
+        long appending = insertAnalysis(userId, "DONE", null, false, "appending");
+        jdbc.update("UPDATE analyses SET quiz_status = 'GENERATING' WHERE id = ?", appending);
+        jdbc.update("INSERT INTO quizzes (analysis_id, created_at) VALUES (?, NOW())", appending);
+
+        recovery.recover();
+
+        assertThat(analysisRow(appending).get("quiz_status")).isEqualTo("READY");
+    }
+
+    /**
+     * I-1a AC10: 생성 중(PENDING)이던 면접 질문을 FAILED·ANALYSIS_500으로 바꾼다. #460부터 이전 질문(다시 만들기 전 묶음)은 남는다.
+     * DONE은 그대로다.
+     */
+    @Test
+    void I1a_AC10_이슈473_다시_만들기_중_재시작되면_이전_묶음이_있어_DONE으로_돌아오고_ANALYSIS_500을_남긴다() {
         long userId = createUser("i1aac10", "JUNIOR");
         long pending = insertAnalysis(userId, "DONE", null, false, "pending");
         long done = insertAnalysis(userId, "DONE", null, false, "done");
@@ -139,9 +163,11 @@ class AnalysisRecoveryTest extends AnalysisTestSupport {
                         + " q.interview_id = i.id) AS questions FROM analysis_interviews i WHERE"
                         + " i.analysis_id = ?";
         Map<String, Object> failed = jdbc.queryForMap(sql, pending);
-        assertThat(failed.get("status")).isEqualTo("FAILED");
+        // #473: 이전 묶음이 있으면 FAILED 대신 DONE (실패는 error_code로만). 묶음 없는 처음 만들기는
+        // InterviewSaveServiceTest
+        assertThat(failed.get("status")).isEqualTo("DONE");
         assertThat(failed.get("error_code")).isEqualTo("ANALYSIS_500");
-        assertThat(((Number) failed.get("questions")).intValue()).isZero();
+        assertThat(((Number) failed.get("questions")).intValue()).isEqualTo(1);
         Map<String, Object> kept = jdbc.queryForMap(sql, done);
         assertThat(kept.get("status")).isEqualTo("DONE");
         assertThat(((Number) kept.get("questions")).intValue()).isEqualTo(1);

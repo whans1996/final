@@ -403,7 +403,7 @@ class TeamApiTest extends TeamTestSupport {
     }
 
     @Test
-    void AC8_팀장은_떠날_수_없고_대상이_아니면_TEAM_005_팀원은_내보낼_수_없다() throws Exception {
+    void AC8_자기_자신은_내보낼_수_없고_대상이_아니면_TEAM_005_팀원은_내보낼_수_없다() throws Exception {
         long owner = insertUser("f20owner");
         long v = insertUser("f20v");
         long w = insertUser("f20w");
@@ -412,13 +412,11 @@ class TeamApiTest extends TeamTestSupport {
         addMember(team, v, BASE);
         addMember(team, w, BASE);
 
-        perform(delete(LEAVE, team), owner)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("TEAM_004"))
-                .andExpect(jsonPath("$.message").value("팀장은 팀을 떠날 수 없습니다. 팀을 삭제해 주세요."));
+        // WP-3: TEAM_004를 없앴다. 팀장 떠나기는 위임(TeamOwnerTransferTest), 자기 자신 내보내기는 COMMON_400
         perform(delete(MEMBER, team, owner), owner)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("TEAM_004"));
+                .andExpect(jsonPath("$.code").value("COMMON_400"))
+                .andExpect(jsonPath("$.details.userId").exists());
         perform(delete(MEMBER, team, stranger), owner)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("TEAM_005"))

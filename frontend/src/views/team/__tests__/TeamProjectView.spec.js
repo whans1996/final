@@ -138,6 +138,21 @@ describe('TeamProjectView SC-29 (T-1a AC13)', () => {
     expect(find(wrapper, '[data-action="open-my-layer"]').exists()).toBe(false)
   })
 
+  it('이슈454 합계를 숨겼으면 레이어 막대·풀이 없음 안내 대신 이유 한 줄을 보이고 멤버별 표는 그대로다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({ modules: [], ncsUnits: [], totalsHidden: true }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    expect(find(wrapper, '[data-role="totals-hidden"]').text()).toContain(
+      '인원이 적어 팀 합계를 숨겼어요',
+    )
+    expect(find(wrapper, '[data-role="no-solves"]').exists()).toBe(false)
+    expect(find(wrapper, '[data-section="ncs-units"]').exists()).toBe(false)
+    expect(find(wrapper, '[data-role="members-table"]').exists()).toBe(true)
+  })
+
   it('AC13 아무도 풀지 않았으면 표 대신 안내를 보여 준다', async () => {
     const unsolved = { ...ME, lastAttempt: null, modules: [], mine: null, notMine: null }
     teamsApi.fetchTeamProject.mockResolvedValue(
@@ -230,6 +245,56 @@ describe('TeamProjectView 담당 폴더 (T-1a AC14)', () => {
     expect(teamsApi.updateMyOwnership).toHaveBeenCalledWith(12, 7, ['frontend'])
     expect(teamsApi.fetchTeamProject).toHaveBeenCalledTimes(2)
     expect(find(wrapper, '[data-role="ownership-picker"]').exists()).toBe(false)
+  })
+
+  it('WP-10 AC14 기준 분석에 없는 내 담당 폴더 칩에 배지를 보인다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({
+        members: [
+          {
+            ...ME,
+            ownedPaths: ['frontend/src/views', 'backend/old'],
+            missingPaths: ['backend/old'],
+          },
+          OTHER,
+        ],
+      }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    const chips = wrapper.findAll('[data-role="owned-paths"] [data-owned-path]')
+    expect(chips.map((c) => c.attributes('data-owned-path'))).toEqual([
+      'frontend/src/views',
+      'backend/old',
+    ])
+    expect(chips[0].find('[data-role="missing-path"]').exists()).toBe(false)
+    expect(chips[1].find('[data-role="missing-path"]').text()).toBe('지금 분석에 없는 폴더예요')
+  })
+
+  it('WP-10 AC14 저장이 400이면 details.paths 문구를 고르기 아래에 보인다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisFiles.mockResolvedValue([
+      { id: 1, path: 'frontend/src/views/Login.vue', layer: 'vue' },
+    ])
+    teamsApi.updateMyOwnership.mockRejectedValue(
+      apiError(400, {
+        code: 'COMMON_400',
+        message: '입력값이 올바르지 않습니다.',
+        details: { paths: '기준 분석에 없는 폴더예요: backend/old' },
+      }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    await find(wrapper, '[data-action="pick-ownership"]').trigger('click')
+    await flushPromises()
+    await find(wrapper, '[data-action="save-ownership"]').trigger('click')
+    await flushPromises()
+
+    expect(find(wrapper, '[data-error="save-ownership"]').text()).toBe(
+      '기준 분석에 없는 폴더예요: backend/old',
+    )
   })
 
   it('K-2b AC11 능력단위별 이해도 막대, 첫 항목에 가장 약한 능력단위 칩, 카드 보기 링크', async () => {
@@ -327,6 +392,15 @@ describe('TeamProjectView 내 분석 연결·공개 수준 (WP-1 AC14)', () => {
     expect(find(wrapper, '[data-role="not-connected"]').exists()).toBe(true)
     expect(find(wrapper, '[data-role="not-analyzed"]').exists()).toBe(false)
     expect(find(wrapper, '[data-action="analyze"]').exists()).toBe(true)
+  })
+
+  it('WP-4 AC26 "내 분석 연결" 근처에 저장소 주소로 분석한 것만 연결된다고 알린다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(notConnected())
+    await mountAttached()
+
+    expect(find(wrapper, '[data-section="participation"] [data-role="url-only"]').text()).toBe(
+      '저장소 주소로 분석한 것만 연결돼요',
+    )
   })
 
   it('AC14 켜면 바로 연결하지 않고 확인 문구를 보인 뒤 "연결하기"를 눌러야 PUT하고 다시 불러온다', async () => {
@@ -434,5 +508,56 @@ describe('TeamProjectView 내 분석 연결·공개 수준 (WP-1 AC14)', () => {
     const cells = rows[0].findAll('[data-cell="layer"]')
     expect(cells).toHaveLength(2)
     expect(cells.map((c) => c.text())).toEqual(['1/2', '1/1'])
+  })
+})
+
+describe('TeamProjectView 직무 분포 (WP-8 AC25)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  const JOBS = [
+    { code: 'APP_SW', name: '응용SW 개발자', memberCount: 0, conceptCount: 9 },
+    { code: 'DB', name: 'DB 엔지니어', memberCount: 1, conceptCount: 4 },
+    { code: 'SECURITY', name: '보안 엔지니어', memberCount: 0, conceptCount: 0 },
+    { code: 'UI_UX', name: '프론트엔드 개발자', memberCount: 0, conceptCount: 0 },
+    { code: 'ARCHITECTURE', name: 'SW 아키텍트', memberCount: 0, conceptCount: 0 },
+    { code: 'TEST', name: 'QA 엔지니어', memberCount: 0, conceptCount: 0 },
+  ]
+
+  it('AC25 jobs로 "직무 분포" 절을 그리고 멤버 행에 희망 직무 배지(값이 있을 때만)를 붙인다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({
+        jobs: JOBS,
+        members: [
+          { ...ME, desiredJob: 'DB' },
+          { ...OTHER, desiredJob: null },
+        ],
+      }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    const section = find(wrapper, '[data-section="job-distribution"]')
+    expect(section.text()).toContain('직무 분포')
+    expect(section.findAll('[data-job]')).toHaveLength(6)
+    expect(section.find('[data-job="APP_SW"] [data-role="no-members"]').exists()).toBe(true)
+    const rows = wrapper.findAll('[data-member-row]')
+    expect(rows[0].find('[data-role="desired-job"]').text()).toBe('DB 엔지니어')
+    expect(rows[1].find('[data-role="desired-job"]').exists()).toBe(false)
+  })
+
+  it('AC25 코드 개념이 모두 0이거나 jobs가 없으면 절을 그리지 않는다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({ jobs: JOBS.map((j) => ({ ...j, conceptCount: 0 })) }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+    expect(find(wrapper, '[data-section="job-distribution"]').exists()).toBe(false)
+
+    teamsApi.fetchTeamProject.mockResolvedValue(detail())
+    const second = await mountView()
+    await flushPromises()
+    expect(find(second.wrapper, '[data-section="job-distribution"]').exists()).toBe(false)
   })
 })

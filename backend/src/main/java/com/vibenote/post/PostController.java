@@ -137,7 +137,9 @@ public class PostController {
         return postService.update(postId, user.id(), request);
     }
 
-    @Operation(summary = "게시글 삭제", description = "내 글과 그 댓글을 지운다.")
+    @Operation(
+            summary = "게시글 삭제",
+            description = "내 글과 그 댓글을 지운다. ADMIN은 남의 글도 지울 수 있다(수정은 못 한다). 글과 그 댓글의 신고도 함께 지워진다.")
     @ApiResponse(responseCode = "204", description = "삭제 성공", content = @Content)
     @ApiResponse(
             responseCode = "401",
@@ -145,7 +147,7 @@ public class PostController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "403",
-            description = "남의 글 (POST_403)",
+            description = "남의 글이고 ADMIN도 아님 (POST_403)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "404",
@@ -156,6 +158,6 @@ public class PostController {
     public void delete(
             @Parameter(description = "글 ID", example = "42") @PathVariable long postId,
             @AuthenticationPrincipal AuthUser user) {
-        postService.delete(postId, user.id());
+        postService.delete(postId, user.id(), "ADMIN".equals(user.role()));
     }
 }

@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 public final class PortfolioMarkdown {
 
     static final String FOOTER =
-            "바이브노트(VibeNote)로 만든 문서입니다. 설명은 AI가 코드를 읽고 만든 것이니 근거 코드와 함께 확인해 주세요.";
+            "왜이코드(WayCode)로 만든 문서입니다. 설명은 AI가 코드를 읽고 만든 것이니 근거 코드와 함께 확인해 주세요.";
 
     private static final Pattern GITHUB =
             Pattern.compile("^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$");
@@ -124,7 +124,7 @@ public final class PortfolioMarkdown {
         out.add(
                 "- 설명 수준: "
                         + levelLabel(in.level())
-                        + " · 바이브노트 분석 "
+                        + " · 왜이코드 분석 "
                         + (in.generatedAt() == null ? "" : in.generatedAt().toLocalDate()));
 
         PitchContent content = in.content();

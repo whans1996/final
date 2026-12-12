@@ -102,7 +102,7 @@ class AnalysisControllerTest extends AnalysisTestSupport {
                                         .part(part("consent", "true")))
                         .andExpect(status().isAccepted())
                         .andExpect(jsonPath("$.analysisId").isNumber())
-                        .andExpect(jsonPath("$.status").value("FETCHING"))
+                        .andExpect(jsonPath("$.status").value("QUEUED"))
                         .andReturn();
         long id =
                 objectMapper
@@ -117,7 +117,7 @@ class AnalysisControllerTest extends AnalysisTestSupport {
         assertThat(row.get("project_name")).isEqualTo("todo-app");
         assertThat(row.get("title")).isEqualTo("todo-app");
         assertThat(row.get("level")).isEqualTo("JUNIOR");
-        assertThat(row.get("status")).isEqualTo("FETCHING");
+        assertThat(row.get("status")).isEqualTo("QUEUED");
         assertThat(((Number) row.get("progress")).intValue()).isZero();
         assertThat(row.get("is_public")).isEqualTo(false);
         assertThat(tempZip(id)).exists().hasBinaryContent(sampleZip());
@@ -436,7 +436,7 @@ class AnalysisControllerTest extends AnalysisTestSupport {
                                         .part(part("consent", "true")))
                         .andExpect(status().isAccepted())
                         .andExpect(jsonPath("$.analysisId").isNumber())
-                        .andExpect(jsonPath("$.status").value("FETCHING"))
+                        .andExpect(jsonPath("$.status").value("QUEUED"))
                         .andReturn();
         return objectMapper
                 .readTree(result.getResponse().getContentAsString())
@@ -470,7 +470,7 @@ class AnalysisControllerTest extends AnalysisTestSupport {
         assertThat(row.get("project_name")).isEqualTo("todo-app");
         assertThat(row.get("title")).isEqualTo("todo-app");
         assertThat(row.get("level")).isEqualTo("JUNIOR");
-        assertThat(row.get("status")).isEqualTo("FETCHING");
+        assertThat(row.get("status")).isEqualTo("QUEUED");
         assertThat(((Number) row.get("progress")).intValue()).isZero();
         assertThat(tempFiles()).isEqualTo(tempFilesBefore);
         verify(pipeline, timeout(2000).times(1)).run(id);

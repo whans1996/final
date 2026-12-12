@@ -198,7 +198,8 @@ final class TsTypeEraser {
                                 token.start(),
                                 token.end(),
                                 token.quasis(),
-                                List.copyOf(parts));
+                                List.copyOf(parts),
+                                token.endLine());
             }
             out.add(token);
         }
@@ -603,7 +604,7 @@ final class TsTypeEraser {
         if (lastKept == enclosing[i] || prev.is(";") || prev.is("}")) {
             return true;
         }
-        return prev.line() < t.get(i).line() && !continues(prev);
+        return prev.endLine() < t.get(i).line() && !continues(prev);
     }
 
     // ---- 함수·매개변수 ----
@@ -831,7 +832,7 @@ final class TsTypeEraser {
 
     /** 식 뒤 non-null {@code !}: 앞이 같은 줄의 값이고 뒤가 멤버·호출·닫는 괄호·구분자·줄 끝이다. */
     private boolean nonNull(int i) {
-        if (!valueEnd(lastKept, false) || t.get(lastKept).line() != t.get(i).line()) {
+        if (!valueEnd(lastKept, false) || t.get(lastKept).endLine() != t.get(i).line()) {
             return false;
         }
         if (i + 1 >= t.size() || t.get(i + 1).line() != t.get(i).line()) {
@@ -1091,20 +1092,20 @@ final class TsTypeEraser {
         if (prev.is(";") || prev.is("{") || prev.is("}")) {
             return true;
         }
-        return prev.line() < t.get(i).line() && !continues(prev);
+        return prev.endLine() < t.get(i).line() && !continues(prev);
     }
 
     /** j가 앞 토큰과 다른 줄에서 새 문장을 시작하는지 (앞 토큰이 식을 잇지 않고 j도 이어 붙는 토큰이 아님). */
     private boolean newStatementLine(int j) {
         JsToken prev = t.get(j - 1);
         JsToken tk = t.get(j);
-        return prev.line() < tk.line()
+        return prev.endLine() < tk.line()
                 && !continues(prev)
                 && !(tk.kind() == Kind.PUNCT && !tk.is("(") && !tk.is("[") && !tk.is("{"));
     }
 
     private boolean sameLine(int j) {
-        return j > 0 && t.get(j - 1).line() == t.get(j).line();
+        return j > 0 && t.get(j - 1).endLine() == t.get(j).line();
     }
 
     /** 이 토큰 뒤에서 식이 다음 줄로 이어지는지. */

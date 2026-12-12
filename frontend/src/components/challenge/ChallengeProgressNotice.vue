@@ -121,7 +121,7 @@ watch(() => [props.goalType, props.refreshKey], load, { immediate: true })
         <ChallengeProgressBar :progress="c.progress" :goal-value="c.goalValue" />
         <RewardPop v-if="celebrated.has(c.id)" :play="c.id">
           <span
-            class="rounded-full bg-highlight px-2 text-sm font-bold whitespace-nowrap text-text"
+            class="rounded-full bg-highlight px-2 text-sm font-bold whitespace-nowrap text-on-highlight"
             data-badge="just-completed"
             >방금 달성!</span
           >

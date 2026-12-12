@@ -48,6 +48,15 @@ public class ConceptQueryService {
                 .toList();
     }
 
+    /** ids 중 PUBLISHED 카드 전체(수준별 요약·본문·예제 포함), id → 카드 (WP-7 오늘 복습). */
+    public Map<Long, Concept> findPublishedFull(List<Long> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return conceptMapper.findPublishedFullByIds(List.copyOf(new LinkedHashSet<>(ids))).stream()
+                .collect(Collectors.toMap(Concept::getId, Function.identity()));
+    }
+
     /** PUBLISHED 카드 전체의 요약, id 오름차순 (F-16 추천 후보). */
     public List<ConceptSummaryResponse> findAllPublishedSummaries() {
         return conceptMapper.findAllPublishedSummaries().stream()

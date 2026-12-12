@@ -5,17 +5,19 @@ let warned = false
 
 <script setup>
 // 문법 색이 칠해진 코드 상자 (U-1a AC5·AC6). 줄 구조는 analysis/CodeViewer와 같다 (data-line, 줄 번호 aria-hidden,
-// 범위 줄 data-highlighted + bg-highlight). 토큰은 span으로 그리고 v-html을 쓰지 않는다.
+// 범위 줄 data-highlighted + bg-highlight-line). 토큰은 span으로 그리고 v-html을 쓰지 않는다.
 // 색은 Shiki 토큰의 --shiki-light·--shiki-dark 변수를 .dark에서 바꿔 쓴다 (아래 scoped 스타일).
 // Shiki를 아직 못 불러왔거나 실패하면 같은 구조의 평문으로 그리고, 형광펜·스크롤은 그대로 한다.
 // CodeViewer와 달리 상자 안에서 세로로도 스크롤하고(max-h), 범위 첫 줄을 상자 가운데로 옮긴다.
 // animate가 true면 형광펜을 0.3초 동안 왼쪽에서 오른쪽으로 칠하고 smooth로 스크롤한다 (reduced-motion이면 부르는 쪽이 false).
 // foldLines가 N(>0)이면 1~N줄(라이선스 머리 주석)을 한 줄 버튼으로 접는다 (LP-1 AC5). 줄 번호는 원문 그대로이고,
 // 다른 내용으로 바뀌면 다시 접으며, 형광펜 범위가 접힌 줄과 겹치면 자동으로 펼친다. 원문 내용은 지우지 않는다.
+// WP-5 AC13(N14): 1,500줄을 넘으면 Shiki를 부르지 않고 평문으로, 3,000줄을 넘으면 앞 3,000줄(또는 형광펜 첫 줄 앞뒤 1,500줄)만 그린다.
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useShiki } from '@/composables/useShiki'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { shikiLang } from '@/utils/shikiLang'
+import { codeWindow, plainOnly } from '@/utils/codeWindow'
 
 const props = defineProps({
   content: { type: String, default: '' },
@@ -71,10 +73,12 @@ watch(
   { immediate: true },
 )
 
+const view = computed(() => codeWindow(lines.value.length, range.value?.start ?? null))
+
 // 그릴 줄 (원문 줄 번호 no). 접혀 있으면 머리 주석 줄을 뺀다
 const shown = computed(() => {
-  const from = folded.value ? foldCount.value : 0
-  return lines.value.slice(from).map((text, i) => ({ no: from + i + 1, text }))
+  const from = Math.max(folded.value ? foldCount.value : 0, view.value.from - 1)
+  return lines.value.slice(from, view.value.to).map((text, i) => ({ no: from + i + 1, text }))
 })
 
 function highlighted(lineNo) {
@@ -86,7 +90,7 @@ watch(
   async ([content, path]) => {
     tokens.value = null
     const lang = shikiLang(path)
-    if (!lang || !content) {
+    if (!lang || !content || plainOnly(lines.value.length)) {
       latest.invalidate()
       return
     }
@@ -141,6 +145,13 @@ watch(
       <span aria-hidden="true">{{ folded ? '▸' : '▾' }}</span>
       <span>라이선스 머리 주석 {{ foldCount }}줄{{ folded ? '' : ' 접기' }}</span>
     </button>
+    <p
+      v-if="view.notice"
+      class="m-0 border-b border-border px-4 py-1.5 font-mono text-xs text-text-muted"
+      data-message="code-window"
+    >
+      {{ view.notice }}
+    </p>
     <pre
       :id="foldId"
       class="m-0 py-3 font-mono text-sm leading-relaxed break-normal whitespace-pre"
@@ -149,7 +160,7 @@ watch(
       :key="line.no"
       class="block pr-4"
       :class="{
-        'bg-highlight': highlighted(line.no),
+        'bg-highlight-line': highlighted(line.no),
         'replay-sweep': animate && highlighted(line.no),
       }"
       :data-line="line.no"
@@ -179,7 +190,7 @@ watch(
 
 .replay-sweep {
   background-color: transparent;
-  background-image: linear-gradient(var(--color-highlight), var(--color-highlight));
+  background-image: linear-gradient(var(--color-highlight-line), var(--color-highlight-line));
   background-repeat: no-repeat;
   background-size: 100% 100%;
   animation: replay-sweep 0.3s ease-out both;

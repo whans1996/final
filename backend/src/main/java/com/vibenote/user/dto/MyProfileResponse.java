@@ -4,6 +4,7 @@ import com.vibenote.common.Level;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.user.domain.User;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 /** 내 프로필 (F-03). 본인에게만 주므로 email·role을 포함한다. */
@@ -29,6 +30,19 @@ public record MyProfileResponse(
                         example = "BEGINNER")
                 Level level,
         @Schema(
+                        description = "희망 직무 (WP-8). 정하지 않았으면 null",
+                        example = "DB",
+                        nullable = true,
+                        allowableValues = {
+                            "APP_SW",
+                            "DB",
+                            "SECURITY",
+                            "UI_UX",
+                            "ARCHITECTURE",
+                            "TEST"
+                        })
+                String desiredJob,
+        @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "권한",
                         example = "USER",
@@ -38,7 +52,17 @@ public record MyProfileResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "가입 시각",
                         example = "2026-11-18T10:30:00+09:00")
-                OffsetDateTime createdAt) {
+                OffsetDateTime createdAt,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "하루 목표량 (WP-7 G8, 기본 3)",
+                        example = "3")
+                int dailyGoal,
+        @Schema(
+                        description = "면접일·목표일 (WP-7 P7). 없으면 null",
+                        example = "2026-12-15",
+                        nullable = true)
+                LocalDate targetDate) {
 
     public static MyProfileResponse from(User user) {
         return new MyProfileResponse(
@@ -47,7 +71,10 @@ public record MyProfileResponse(
                 user.getNickname(),
                 user.getBio(),
                 user.getLevel(),
+                user.getDesiredJob(),
                 user.getRole(),
-                user.getCreatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime());
+                user.getCreatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime(),
+                user.getDailyGoal(),
+                user.getTargetDate());
     }
 }

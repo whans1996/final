@@ -19,7 +19,7 @@ describe('AppHeader (F-29b AC2·AC9·AC12)', () => {
   it('AC2 로고·검색·다크 토글을 그리고 계정 자리는 슬롯으로 받는다', async () => {
     const wrapper = await mountHeader({ account: '<span id="acc">계정</span>' })
 
-    expect(wrapper.find('a[href="/"]').text()).toBe('바이브노트')
+    expect(wrapper.find('a[href="/"]').text()).toBe('왜이코드')
     expect(wrapper.findAll('form[role="search"]')).toHaveLength(1)
     expect(wrapper.find('button[aria-label^="테마:"]').exists()).toBe(true)
     expect(wrapper.find('#acc').exists()).toBe(true)
@@ -62,5 +62,13 @@ describe('AppHeader (F-29b AC2·AC9·AC12)', () => {
     expect(guest.find('button[aria-controls="mobile-search"]').classes()).toContain('lg:hidden')
     expect(member.find('form[role="search"]').element.parentElement.className).toContain('sm:flex')
     expect(member.find('button[aria-controls="mobile-search"]').classes()).toContain('sm:hidden')
+  })
+
+  it('WP-12b AC24 🔍로 펼친 검색 줄은 두 줄(stacked) 검색을 쓰고, 헤더 안 검색은 한 줄이다', async () => {
+    const wrapper = await mountHeader()
+    await wrapper.find('button[aria-controls="mobile-search"]').trigger('click')
+
+    expect(wrapper.find('#mobile-search [data-row="query"]').exists()).toBe(true)
+    expect(wrapper.findAll('form[role="search"]')[0].find('[data-row]').exists()).toBe(false)
   })
 })

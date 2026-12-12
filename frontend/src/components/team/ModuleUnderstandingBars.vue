@@ -11,6 +11,8 @@ const props = defineProps({
   weakestLabel: { type: String, default: '가장 약한 모듈' },
   /** (layer) => RouteLocation | null */
   linkFor: { type: Function, default: null },
+  /** 팀 합계를 숨겼는지 (#454). 참이면 정답률이 없는 모듈을 "풀이 없음" 대신 "합계 숨김"으로 쓴다 */
+  totalsHidden: { type: Boolean, default: false },
 })
 
 const weakest = computed(() => {
@@ -56,7 +58,9 @@ const count = (m) => m.questionCount ?? m.total
         </div>
         <span class="min-w-12 text-right">{{ m.correctRate }}%</span>
       </div>
-      <span v-else class="text-sm text-text-muted">풀이 없음</span>
+      <span v-else class="text-sm text-text-muted">{{
+        totalsHidden ? '합계 숨김' : '풀이 없음'
+      }}</span>
     </li>
   </ul>
 </template>

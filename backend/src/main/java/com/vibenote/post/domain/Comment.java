@@ -2,7 +2,10 @@ package com.vibenote.post.domain;
 
 import java.time.LocalDateTime;
 
-/** comments 행 + 작성자 닉네임·상태(users JOIN). Controller 응답으로 직접 내보내지 않는다 (F-18). */
+/**
+ * comments 행 + 작성자 닉네임·상태(users JOIN). Controller 응답으로 직접 내보내지 않는다 (F-18). WP-13b J7: 답글은 최상위 댓글
+ * 하나를 parentId로 가리키고(1단계), 답을 받은 회원을 replyToUserId에 둔다. deletedAt이 있으면 답글이 남은 자리표시다.
+ */
 public class Comment {
 
     private Long id;
@@ -11,8 +14,13 @@ public class Comment {
     private String content;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private Long parentId;
+    private Long replyToUserId;
+    private LocalDateTime deletedAt;
     private String authorNickname;
     private String authorStatus;
+    private String replyToNickname;
+    private String replyToStatus;
 
     public Comment() {}
 
@@ -23,6 +31,28 @@ public class Comment {
         this.content = content;
         this.createdAt = createdAt;
         this.updatedAt = createdAt;
+    }
+
+    /** 답글 (WP-13b AC7). parentId·replyToUserId는 Service가 정한다. */
+    public Comment(
+            long postId,
+            long userId,
+            String content,
+            Long parentId,
+            Long replyToUserId,
+            LocalDateTime createdAt) {
+        this(postId, userId, content, createdAt);
+        this.parentId = parentId;
+        this.replyToUserId = replyToUserId;
+    }
+
+    /** 답글이 남아 행만 남긴 자리표시인지 (WP-13b AC10). */
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    public boolean isReplyToWithdrawn() {
+        return "WITHDRAWN".equals(replyToStatus);
     }
 
     public boolean isAuthorWithdrawn() {
@@ -96,5 +126,45 @@ public class Comment {
 
     public void setAuthorStatus(String authorStatus) {
         this.authorStatus = authorStatus;
+    }
+
+    public Long getParentId() {
+        return parentId;
+    }
+
+    public void setParentId(Long parentId) {
+        this.parentId = parentId;
+    }
+
+    public Long getReplyToUserId() {
+        return replyToUserId;
+    }
+
+    public void setReplyToUserId(Long replyToUserId) {
+        this.replyToUserId = replyToUserId;
+    }
+
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(LocalDateTime deletedAt) {
+        this.deletedAt = deletedAt;
+    }
+
+    public String getReplyToNickname() {
+        return replyToNickname;
+    }
+
+    public void setReplyToNickname(String replyToNickname) {
+        this.replyToNickname = replyToNickname;
+    }
+
+    public String getReplyToStatus() {
+        return replyToStatus;
+    }
+
+    public void setReplyToStatus(String replyToStatus) {
+        this.replyToStatus = replyToStatus;
     }
 }

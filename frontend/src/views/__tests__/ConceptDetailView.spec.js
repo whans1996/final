@@ -6,6 +6,7 @@ import { routes } from '@/router'
 import ConceptDetailView from '@/views/concept/ConceptDetailView.vue'
 import * as conceptsApi from '@/api/concepts'
 import { useAuthStore } from '@/stores/auth'
+import { registeredHotkeys } from '@/composables/useHotkeys'
 import { apiError, deferred, mountAt } from './viewTestUtils'
 
 vi.mock('@/api/concepts')
@@ -266,19 +267,93 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/concepts?keyword=jwt&page=2')
   })
 
-  it.each([
-    ['직접 진입', null],
-    ['다른 카드 상세에서 진입', '/concepts/58'],
-    ['다른 화면에서 진입', '/analyses/3'],
-  ])('AC12 %s이면 /concepts로 간다', async (_, back) => {
+  it('AC12 직접 진입이면 /concepts로 간다', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(detail())
     conceptsApi.fetchConcepts.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
-    const { wrapper, router } = await mountWithBack(back)
+    const { wrapper, router } = await mountWithBack(null)
 
     await wrapper.find('[data-action="back-to-list"]').trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.fullPath).toBe('/concepts')
+  })
+
+  // ── WP-12b AC18 (U5): 앱 안에서 왔으면 "← 돌아가기"(+Esc), 직접 열었으면 "← 개념 카드 목록" ──
+
+  it.each([
+    ['다른 카드 상세', '/concepts/58'],
+    ['분석 화면', '/analyses/3'],
+    ['복습 화면', '/review'],
+  ])(
+    'WP-12b AC18 %s에서 왔으면 "← 돌아가기"이고 누르면 직전 화면으로 돌아간다',
+    async (_, back) => {
+      conceptsApi.fetchConcept.mockResolvedValue(detail())
+      const { wrapper, router } = await mountWithBack(back)
+      const backSpy = vi.spyOn(router, 'back')
+
+      const button = wrapper.find('[data-action="back-to-list"]')
+      expect(button.text()).toBe('← 돌아가기')
+      await button.trigger('click')
+
+      expect(backSpy).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    },
+  )
+
+  it('WP-12b AC18 직접 열었으면 "← 개념 카드 목록"이다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+    const { wrapper } = await mountWithBack(null)
+
+    expect(wrapper.find('[data-action="back-to-list"]').text()).toBe('← 개념 카드 목록')
+    // 하는 일이 없는 Esc는 단축키 도움말(?)에 보이지 않는다 (PR 리뷰)
+    expect(registeredHotkeys().map((h) => h.label)).not.toContain('직전 화면으로 돌아가기')
+    wrapper.unmount()
+  })
+
+  it('WP-12b AC18 앱 안에서 왔으면 Esc로 직전 화면으로 돌아간다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+    const { wrapper, router } = await mountWithBack('/analyses/3')
+    const backSpy = vi.spyOn(router, 'back')
+    expect(registeredHotkeys().map((h) => h.label)).toContain('직전 화면으로 돌아가기')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+
+    expect(backSpy).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('WP-12b AC18 대화상자·입력창 안에서 누른 Esc와 직접 연 화면의 Esc는 돌아가지 않는다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+    const { wrapper, router } = await mountWithBack('/analyses/3')
+    const backSpy = vi.spyOn(router, 'back')
+    const dialog = document.createElement('div')
+    dialog.setAttribute('role', 'dialog')
+    const inner = document.createElement('button')
+    dialog.appendChild(inner)
+    document.body.appendChild(dialog)
+
+    inner.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true }),
+    )
+    expect(backSpy).not.toHaveBeenCalled()
+    dialog.remove()
+
+    const textarea = document.createElement('textarea')
+    document.body.appendChild(textarea)
+    textarea.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true }),
+    )
+    expect(backSpy).not.toHaveBeenCalled() // 리뷰를 쓰다 Esc를 눌러도 떠나지 않는다
+    textarea.remove()
+    wrapper.unmount()
+
+    const direct = await mountWithBack(null)
+    const directSpy = vi.spyOn(direct.router, 'back')
+    const pushSpy = vi.spyOn(direct.router, 'push')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    expect(directSpy).not.toHaveBeenCalled()
+    expect(pushSpy).not.toHaveBeenCalled()
+    direct.wrapper.unmount()
   })
 
   // ── AC13 ──
@@ -627,5 +702,117 @@ describe('ConceptDetailView NCS 능력단위 절 (K-2a AC15)', () => {
     const { wrapper } = await mountDetail()
 
     expect(section(wrapper, 'ncs').exists()).toBe(false)
+  })
+
+  it('WP-12b AC14 카드를 불러오면 탭 제목이 "{카드 이름} · 왜이코드"다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+
+    await mountDetail()
+
+    expect(document.title).toBe('JWT 기반 인증 · 왜이코드')
+  })
+})
+
+describe('ConceptDetailView (WP-13a AC4·AC9·AC14 배지·메모·확인 문항 절)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    window.scrollTo = vi.fn()
+    conceptsApi.fetchReviews.mockResolvedValue({ items: [], page: 1, size: 10, total: 0 })
+    conceptsApi.fetchConceptNote.mockResolvedValue({ content: null, updatedAt: null })
+    conceptsApi.fetchConceptCheck.mockResolvedValue({
+      conceptId: 57,
+      question: "다음 중 'JWT 기반 인증'을 설명한 것은?",
+      choices: [
+        { conceptId: 57, name: 'JWT 기반 인증', text: '○○는 서명한 토큰이다.' },
+        { conceptId: 58, name: '세션', text: '○○은 서버에 상태를 둔다.' },
+      ],
+    })
+  })
+
+  function login() {
+    useAuthStore().setSession({
+      accessToken: 'access-1',
+      user: { id: 1, nickname: '코딩초보', level: 'JUNIOR', role: 'USER' },
+    })
+  }
+
+  it('WP-13a AC4 제목 옆에 학습 상태 배지가 있고 null이면 없다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail({ learningStatus: 'PLANNED' }))
+    const { wrapper } = await mountDetail()
+    expect(wrapper.find('header [data-field="learning-status"]').text()).toBe('복습 예정')
+
+    conceptsApi.fetchConcept.mockResolvedValue(detail({ learningStatus: null }))
+    const second = await mountDetail()
+    expect(second.wrapper.find('[data-field="learning-status"]').exists()).toBe(false)
+  })
+
+  it('WP-7b AC8 학습함이면 제목 옆에 학습한 날을 보이고 null이면 없다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({
+        learningStatus: 'LEARNED',
+        myLearning: {
+          learnedAt: '2026-12-03T21:15:00+09:00',
+          nextPlanId: null,
+          nextPlanDate: null,
+        },
+      }),
+    )
+    const { wrapper } = await mountDetail()
+    expect(wrapper.find('header [data-field="learned-at"]').text()).toBe('12월 3일 학습함')
+
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({ myLearning: { learnedAt: null, nextPlanId: null, nextPlanDate: null } }),
+    )
+    const second = await mountDetail()
+    expect(second.wrapper.find('[data-field="learned-at"]').exists()).toBe(false)
+  })
+
+  it('WP-7b AC12 학습하지 않은 선수 개념이 있으면 요약 아래 "먼저 보면 좋은 카드"가 보인다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({ prerequisites: [{ id: 12, name: 'HTTP 헤더', learned: false }] }),
+    )
+    const { wrapper } = await mountDetail()
+    const line = wrapper.find('header [data-role="prerequisites"]')
+    expect(line.text()).toContain('먼저 보면 좋은 카드')
+    expect(line.find('a').attributes('href')).toBe('/concepts/12')
+
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({ prerequisites: [{ id: 12, name: 'HTTP 헤더', learned: true }] }),
+    )
+    const second = await mountDetail()
+    expect(second.wrapper.find('[data-role="prerequisites"]').exists()).toBe(false)
+  })
+
+  it('WP-7b AC13 회원에게만 내 문항 절이 있다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+    conceptsApi.fetchMyQuestions.mockResolvedValue({ items: [] })
+    const guest = await mountDetail()
+    expect(guest.wrapper.find('[data-section="my-questions"]').exists()).toBe(false)
+
+    const member = await mountAt(ConceptDetailView, '/concepts/57', { beforeNavigate: login })
+    await flushPromises()
+    expect(member.wrapper.find('[data-section="my-questions"]').exists()).toBe(true)
+    expect(conceptsApi.fetchMyQuestions).toHaveBeenCalledWith(57)
+  })
+
+  it('WP-13a AC14 확인 문항 절이 본문 뒤에 있다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+    const { wrapper } = await mountDetail()
+
+    const order = wrapper.findAll('[data-section]').map((s) => s.attributes('data-section'))
+    expect(order.indexOf('check')).toBeGreaterThan(order.indexOf('body'))
+    expect(conceptsApi.fetchConceptCheck).toHaveBeenCalledWith(57)
+  })
+
+  it('WP-13a AC9 회원에게만 내 메모 절이 있다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+    const guest = await mountDetail()
+    expect(section(guest.wrapper, 'note').exists()).toBe(false)
+    expect(conceptsApi.fetchConceptNote).not.toHaveBeenCalled()
+
+    const member = await mountAt(ConceptDetailView, '/concepts/57', { beforeNavigate: login })
+    await flushPromises()
+    expect(section(member.wrapper, 'note').exists()).toBe(true)
+    expect(conceptsApi.fetchConceptNote).toHaveBeenCalledWith(57)
   })
 })

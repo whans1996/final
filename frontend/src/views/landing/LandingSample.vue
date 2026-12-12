@@ -252,6 +252,11 @@ const sectionTitle = 'm-0 text-lg'
       />
     </section>
 
+    <!-- 서버에 미리 만든 샘플 분석 둘러보기 (WP-4 AC16, B3·P1) -->
+    <RouterLink :to="{ name: 'samples' }" class="self-start font-semibold" data-action="samples">
+      샘플 분석 둘러보기 →
+    </RouterLink>
+
     <div
       class="flex flex-col gap-1 border-t border-border pt-4 text-xs text-text-muted"
       data-role="source"

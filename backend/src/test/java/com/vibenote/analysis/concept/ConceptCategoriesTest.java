@@ -7,11 +7,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** K-1 AC5(카테고리 12종)·AC8(별칭 정규화). */
+/** K-1 AC5(카테고리, WP-7b AC37로 12종 → 15종)·AC8(별칭 정규화). */
 class ConceptCategoriesTest {
 
     @Test
-    void AC5_카테고리는_12종이고_순서가_정해져_있다() {
+    void AC5_WP7_AC37_카테고리는_15종이고_새_3종은_끝에_붙는다() {
         assertThat(ConceptCategories.ORDERED)
                 .containsExactly(
                         "java",
@@ -25,7 +25,10 @@ class ConceptCategoriesTest {
                         "tooling",
                         "typescript",
                         "react",
-                        "cs");
+                        "cs",
+                        "html",
+                        "css",
+                        "jpa");
         assertThat(ConceptCategories.ALL)
                 .containsExactlyInAnyOrderElementsOf(ConceptCategories.ORDERED);
     }
@@ -47,7 +50,14 @@ class ConceptCategoriesTest {
         "React.js, react",
         "MySQL, database",
         "SQL, database",
-        "JPA, database",
+        "JPA, jpa",
+        "Hibernate, jpa",
+        "Spring Data JPA, jpa",
+        "HTML5, html",
+        "CSS3, css",
+        "SCSS, css",
+        "Sass, css",
+        "Axios, javascript",
         "JDBC, database",
         "RDBMS, database",
         "Docker, tooling",
@@ -64,7 +74,7 @@ class ConceptCategoriesTest {
     }
 
     @Test
-    void AC8_12종과_별칭_밖이면_빈_값이다() {
+    void AC8_15종과_별칭_밖이면_빈_값이다() {
         for (String raw : List.of("kotlin", "python", "", "   ", "java script x")) {
             assertThat(ConceptCategories.normalize(raw)).as(raw).isEmpty();
         }

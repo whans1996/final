@@ -14,9 +14,11 @@ describe('AsyncState (F-29a AC9)', () => {
     expect(wrapper.find('[data-content]').exists()).toBe(false)
   })
 
-  it('AC9 skeleton 슬롯이 없으면 스피너와 "불러오는 중…"을 보인다', () => {
+  it('AC9 AC19 skeleton 슬롯이 없으면 스피너 없이 "불러오는 중…" 한 줄을 보인다', () => {
     const wrapper = mountState({ loading: true })
-    expect(wrapper.find('[data-spinner]').exists()).toBe(true)
+    expect(wrapper.find('[data-spinner]').exists()).toBe(false)
+    expect(wrapper.html()).not.toContain('animate-spin')
+    expect(wrapper.find('[role="status"]').text()).toBe('불러오는 중…')
     expect(wrapper.text()).toContain('불러오는 중…')
     expect(wrapper.find('[role="status"]').exists()).toBe(true)
   })

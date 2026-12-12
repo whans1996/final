@@ -2,6 +2,13 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import * as authApi from '@/api/auth'
 
+/** 로그인한 탭의 재발급이 AUTH_002면 이만큼 기다린 뒤 한 번 더 시도한다 (WP-3 AC24, 다른 탭이 먼저 회전한 경우). */
+export const REFRESH_RETRY_DELAY_MS = 500
+
+const isAuth002 = (error) => error?.response?.data?.code === 'AUTH_002'
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
 /**
  * 로그인 상태, Access 토큰, 사용자 수준(level)을 관리한다 (F-02).
  *
@@ -64,6 +71,9 @@ export const useAuthStore = defineStore('auth', () => {
 
   /**
    * 새 Access 토큰을 받아 돌려준다. 동시에 여러 번 불러도 서버 호출은 한 번이다 (F-02 AC9).
+   * 여러 탭이 같은 쿠키로 동시에 재발급하면 늦은 탭은 AUTH_002를 받는다. 로그인 상태였던 탭이면 그 사이 먼저 탭이 받은 새 쿠키로
+   * 한 번만 다시 시도하고, 또 실패하면 로그아웃 처리한다 (WP-3 AC24). 세션이 없던 탭(앱 시작 restore, 비회원)은 다시 시도하지 않는다:
+   * 쿠키가 없어도 AUTH_002라 비회원 첫 화면마다 500ms와 요청 하나가 더 든다 (리뷰). 기다리는 동안 로그아웃·clear되었으면 시도하지 않는다.
    * 실패하면 상태를 비우고 에러를 던진다. 로그아웃 중이면 시작하지 않고, 도착한 결과도 버린다.
    * 기다리는 동안 clear(탈퇴 등)되었으면 도착한 결과를 버린다.
    */
@@ -71,8 +81,15 @@ export const useAuthStore = defineStore('auth', () => {
     if (loggingOut && !refreshing) return Promise.reject(new Error('로그아웃 중입니다.'))
     if (!refreshing) {
       const epoch = sessionEpoch
+      const hadSession = !!accessToken.value
       refreshing = authApi
         .refresh()
+        .catch(async (error) => {
+          if (!hadSession || !isAuth002(error)) throw error
+          await wait(REFRESH_RETRY_DELAY_MS)
+          if (loggingOut || epoch !== sessionEpoch) throw error
+          return authApi.refresh()
+        })
         .then((session) => {
           if (loggingOut) throw new Error('로그아웃 중입니다.')
           if (epoch !== sessionEpoch) throw new Error('세션이 종료되었습니다.')

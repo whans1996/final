@@ -1,4 +1,4 @@
-// CI changes job의 be·fe 판정 보정 (HP-4 AC8, #224). git·gh 호출 없이 계산하는 부분이다 (scripts/test/ci-changes.test.mjs).
+// CI changes job의 be·fe·e2e 판정 보정 (HP-4 AC8, #224). git·gh 호출 없이 계산하는 부분이다 (scripts/test/ci-changes.test.mjs).
 // paths-filter는 PR 전체 diff로 판별하므로, BE 변경이 있는 PR에 NOW·작업로그만 push해도 Backend·Frontend를 처음부터 다시 돌렸다.
 // 직전에 성공한 실행(head S) 이후 바뀐 파일이 문서뿐이면 S의 검증 결과가 그대로 유효하므로 건너뛴다 (skipped = 필수 체크 통과).
 
@@ -20,18 +20,18 @@ export function lastSuccessSha(runs, headSha) {
 }
 
 /**
- * 최종 be·fe. filter는 paths-filter 결과, compare는 GitHub compare API(S...head)의 { status, files, truncated } (실패면 null).
- * pull_request synchronize에서만, S가 head의 조상(status 'ahead')이고 그 사이가 문서뿐일 때 둘 다 false로 바꾼다.
+ * 최종 be·fe·e2e(V-3 E2E 스모크). filter는 paths-filter 결과, compare는 GitHub compare API(S...head)의 { status, files, truncated } (실패면 null).
+ * pull_request synchronize에서만, S가 head의 조상(status 'ahead')이고 그 사이가 문서뿐일 때 모두 false로 바꾼다.
  * 그 밖(push·opened·reopened, 직전 성공 없음, 브랜치 재작성, 문서 밖 변경, 비교 실패·잘림)은 filter 그대로.
  */
 export function decideChanges({ event, action, filter, lastSuccess, compare }) {
-  const keep = (reason) => ({ be: !!filter.be, fe: !!filter.fe, reason });
+  const keep = (reason) => ({ be: !!filter.be, fe: !!filter.fe, e2e: !!filter.e2e, reason });
   if (event !== 'pull_request' || action !== 'synchronize') return keep(`${event}${action ? ` ${action}` : ''}: PR 전체 diff로 판별`);
-  if (!filter.be && !filter.fe) return keep('BE·FE 변경 없음');
+  if (!filter.be && !filter.fe && !filter.e2e) return keep('BE·FE·E2E 변경 없음');
   if (!lastSuccess) return keep('직전 성공 실행 없음: PR 전체 diff로 판별');
   const s = lastSuccess.slice(0, 7);
   if (!compare) return keep(`직전 성공 ${s}와 비교 실패: PR 전체 diff로 판별`);
   if (compare.status !== 'ahead') return keep(`직전 성공 ${s}가 head의 조상이 아님(${compare.status}): PR 전체 diff로 판별`);
   if (compare.truncated || !isDocsOnly(compare.files || [])) return keep(`직전 성공 ${s} 이후 문서 밖 파일도 변경: PR 전체 diff로 판별`);
-  return { be: false, fe: false, reason: `직전 성공 ${s} 이후 문서만 변경 (${compare.files.length}개): Backend·Frontend 건너뜀` };
+  return { be: false, fe: false, e2e: false, reason: `직전 성공 ${s} 이후 문서만 변경 (${compare.files.length}개): Backend·Frontend·E2E 건너뜀` };
 }

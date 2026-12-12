@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import DashboardView from '@/views/dashboard/DashboardView.vue'
 import * as reviewPlansApi from '@/api/reviewPlans'
@@ -11,12 +11,15 @@ import { recommendation } from '@/components/recommendation/__tests__/fixtures'
 import { apiError, mountAt } from './viewTestUtils'
 import * as aiUsageApi from '@/api/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
+import * as jobsApi from '@/api/jobs'
+import { jobMap, jobs } from '@/components/job/__tests__/fixtures'
 
 vi.mock('@/api/reviewPlans')
 vi.mock('@/api/analyses')
 vi.mock('@/api/recommendations')
 vi.mock('@/api/challenges')
 vi.mock('@/api/learning')
+vi.mock('@/api/jobs')
 
 function learningSummary(partial = {}) {
   return {
@@ -48,6 +51,13 @@ function learningSummary(partial = {}) {
       },
     ],
     continueTotal: 5,
+    todayReviewCount: 2,
+    dailyGoal: 3,
+    todayCount: 2,
+    streak: 4,
+    milestone: null,
+    targetDate: null,
+    plansBeforeTarget: null,
     ...partial,
   }
 }
@@ -134,6 +144,74 @@ describe('DashboardView (F-16 SC-04)', () => {
     })
     learningApi.fetchLearningSummary.mockResolvedValue(learningSummary())
     learningApi.fetchNcsProgress.mockResolvedValue([])
+    learningApi.fetchLearningCalendar.mockResolvedValue({
+      month: '2026-12',
+      dailyGoal: 3,
+      todayCount: 2,
+      streak: 4,
+      freezesLeft: 2,
+      milestone: null,
+      hasPrevious: false,
+      days: [{ date: '2026-12-01', count: 3, status: 'MET' }],
+    })
+  })
+
+  describe('WP-7 오늘 할 일', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('AC27 처음 시작 다음에 오늘 복습 수와 시작, 목표량 진행, 연속, 이번 달 달력이 보인다', async () => {
+      const { wrapper } = await mountView()
+
+      const panel = section(wrapper, 'today-panel')
+      expect(panel.find('h2').text()).toBe('오늘 할 일')
+      expect(panel.find('[data-today-review]').text()).toContain('오늘 복습 2개')
+      expect(panel.find('[data-action="start-today"]').attributes('href')).toBe('/review')
+      expect(panel.find('[data-goal]').text()).toContain('□ 2 / 3')
+      expect(panel.find('[data-goal]').text()).toContain('4일')
+      expect(learningApi.fetchLearningCalendar).toHaveBeenCalledTimes(1)
+      expect(panel.find('table').exists()).toBe(true)
+      expect(panel.find('[data-milestone]').exists()).toBe(false)
+      expect(panel.find('[data-target]').exists()).toBe(false)
+      // 학습 현황과 같은 요청을 쓴다
+      expect(learningApi.fetchLearningSummary).toHaveBeenCalledTimes(1)
+    })
+
+    it('AC27 오늘 복습이 없으면 시작 버튼이 없고 목표를 채웠으면 ■', async () => {
+      learningApi.fetchLearningSummary.mockResolvedValue(
+        learningSummary({ todayReviewCount: 0, todayCount: 3 }),
+      )
+      const { wrapper } = await mountView()
+
+      const panel = section(wrapper, 'today-panel')
+      expect(panel.find('[data-action="start-today"]').exists()).toBe(false)
+      expect(panel.find('[data-goal]').text()).toContain('■ 3 / 3')
+    })
+
+    it('AC24 연속 7일이 된 날은 글자 배지 한 줄이 보인다', async () => {
+      learningApi.fetchLearningSummary.mockResolvedValue(
+        learningSummary({ streak: 7, todayCount: 3, milestone: 7 }),
+      )
+      const { wrapper } = await mountView()
+
+      const badge = section(wrapper, 'today-panel').find('[data-milestone]')
+      expect(badge.text()).toBe('7일 연속 학습했어요')
+      expect(badge.find('[data-tone]').exists()).toBe(true)
+    })
+
+    it('AC25 면접일이 있으면 D-n과 그날까지 복습 수가 보인다', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-07T03:00:00Z'))
+      learningApi.fetchLearningSummary.mockResolvedValue(
+        learningSummary({ targetDate: '2026-12-15', plansBeforeTarget: 5 }),
+      )
+      const { wrapper } = await mountView()
+
+      expect(section(wrapper, 'today-panel').find('[data-target]').text()).toBe(
+        '면접까지 D-8 · 그날까지 복습 5개',
+      )
+    })
   })
 
   it('AC8 제목과 세 절을 각각 불러온다', async () => {
@@ -158,6 +236,73 @@ describe('DashboardView (F-16 SC-04)', () => {
       '102',
     ])
     expect(today.find('a[href="/review-plans"]').text()).toBe('복습 계획 보기')
+  })
+
+  it('WP-7 AC26·이슈466_AC5 처음 시작은 분석 요청 → 퀴즈(최근 퀴즈로 바로) 순서를 ■□로 보이고 카드 둘러보기는 선택이다', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue(
+      learningSummary({
+        onboarding: { analyzed: true, quizzed: false, reviewed: false },
+        continueQuizzes: [{ analysisId: 7, analysisTitle: 'todo-app', quizId: 3 }],
+      }),
+    )
+    const { wrapper } = await mountView()
+
+    const onboarding = section(wrapper, 'onboarding')
+    expect(onboarding.find('h2').text()).toBe('처음 오셨네요')
+    expect(onboarding.find('[data-step="analyze"]').text()).toBe('■1.내 코드 분석 요청 (했어요)')
+    const quiz = onboarding.find('[data-step="quiz"]')
+    expect(quiz.text()).toBe('□2.퀴즈 풀고 복습 시작')
+    expect(quiz.find('a').attributes('href')).toBe('/analyses/7/quiz')
+    const browse = onboarding.find('[data-step="browse"]')
+    expect(browse.text()).toBe('선택 · 개념 카드 둘러보기')
+    expect(browse.find('a').attributes('href')).toBe('/concepts')
+  })
+
+  it('이슈466_AC5 풀 퀴즈가 아직 없으면 퀴즈 단계는 내 분석 목록으로 간다', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue(
+      learningSummary({
+        onboarding: { analyzed: true, quizzed: false, reviewed: false },
+        continueQuizzes: [],
+      }),
+    )
+    const { wrapper } = await mountView()
+
+    expect(section(wrapper, 'onboarding').find('[data-step="quiz"] a').attributes('href')).toBe(
+      '/analyses',
+    )
+  })
+
+  it('WP-7 AC26 기록이 없으면 두 단계가 모두 □이고 분석 요청 링크가 있다', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue(
+      learningSummary({ onboarding: { analyzed: false, quizzed: false, reviewed: false } }),
+    )
+    const { wrapper } = await mountView()
+
+    const onboarding = section(wrapper, 'onboarding')
+    expect(onboarding.findAll('[data-done]')).toHaveLength(0)
+    expect(onboarding.find('[data-step="analyze"] a').attributes('href')).toBe('/analyses/new')
+  })
+
+  it('WP-7 AC26 분석과 퀴즈를 끝냈으면 처음 시작 절이 없다', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue(
+      learningSummary({ onboarding: { analyzed: true, quizzed: true, reviewed: false } }),
+    )
+    const { wrapper } = await mountView()
+
+    expect(section(wrapper, 'onboarding').exists()).toBe(false)
+  })
+
+  it('WP-7 AC26 오늘 복습 절은 다음 행동 버튼이 있다: 복습이 있으면 /review, 없으면 카드 둘러보기', async () => {
+    const { wrapper } = await mountView()
+    expect(section(wrapper, 'today').find('[data-action="start-review"]').attributes('href')).toBe(
+      '/review',
+    )
+
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue({ ...plans(), overdue: [], items: [] })
+    const empty = await mountView()
+    expect(
+      section(empty.wrapper, 'today').find('[data-action="browse-concepts"]').attributes('href'),
+    ).toBe('/concepts')
   })
 
   it('AC13(L-1b) 오늘 복습 절에 오답 노트 링크가 있다', async () => {
@@ -427,5 +572,36 @@ describe('DashboardView (F-16 SC-04)', () => {
       await flushPromises()
       expect(section(again, 'ncs-progress').find('[role="alert"]').exists()).toBe(false)
     })
+  })
+})
+
+describe('DashboardView 직무 역량 지도 (WP-8 AC22)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    learningApi.fetchNcsProgress.mockResolvedValue([])
+    jobsApi.fetchJobs.mockResolvedValue(jobs())
+    jobsApi.fetchJobMap.mockResolvedValue(jobMap())
+  })
+
+  it('AC22 능력단위별 이해도 아래에 직무 역량 지도 절이 있다', async () => {
+    const { wrapper } = await mountView()
+
+    const sections = wrapper.findAll('[data-section]').map((s) => s.attributes('data-section'))
+    expect(sections.indexOf('job-map-card')).toBeGreaterThan(sections.indexOf('ncs-progress'))
+    const card = section(wrapper, 'job-map-card')
+    expect(card.find('h2').text()).toBe('직무 역량 지도')
+    expect(card.findAll('[data-station]')).toHaveLength(4)
+  })
+
+  it('AC22 직무 지도가 실패해도 다른 절은 그대로 보인다', async () => {
+    jobsApi.fetchJobMap.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(plans())
+
+    const { wrapper } = await mountView()
+
+    expect(section(wrapper, 'job-map-card').find('[role="alert"]').text()).toContain('서버 오류')
+    expect(section(wrapper, 'today').find('[role="alert"]').exists()).toBe(false)
   })
 })

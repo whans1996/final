@@ -71,11 +71,15 @@ class CommentAuthApiTest extends PostApiTestBase {
     }
 
     @Test
-    void AC10_목록은_토큰이_깨져_있어도_200이다() throws Exception {
+    void AC10_이슈376_목록은_토큰이_없으면_200이고_깨진_토큰이면_401이다() throws Exception {
+        perform(get(COMMENTS, post), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1));
+        // #376: 공개 GET도 깨진 토큰이면 비회원으로 내리지 않고 401 → FE가 재발급·재시도
         for (String authorization : List.of(expiredBearer(me), "Bearer not-a-jwt")) {
             perform(get(COMMENTS, post), authorization)
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.total").value(1));
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("AUTH_401"));
         }
     }
 }

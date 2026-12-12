@@ -1,5 +1,6 @@
 package com.vibenote.reviewplan;
 
+import com.vibenote.reviewplan.domain.DueCount;
 import com.vibenote.reviewplan.domain.NcsCandidate;
 import com.vibenote.reviewplan.domain.ReviewPlan;
 import java.time.LocalDate;
@@ -46,6 +47,10 @@ public interface ReviewPlanMapper {
      * 있다.
      */
     Optional<ReviewPlan> findOwned(@Param("userId") long userId, @Param("planId") long planId);
+
+    /** 내 계획 하나를 잠그지 않고 읽는다 (WP-7 평가 미리보기). */
+    Optional<ReviewPlan> findOwnedNoLock(
+            @Param("userId") long userId, @Param("planId") long planId);
 
     /** (회원, 개념, 날짜)로 계획 하나 (UNIQUE V2). 방금 넣은 행을 다시 읽을 때 쓴다. */
     Optional<ReviewPlan> findByDate(
@@ -104,5 +109,62 @@ public interface ReviewPlanMapper {
             @Param("userId") long userId,
             @Param("code") String code,
             @Param("level") String level,
+            @Param("planDate") LocalDate planDate);
+
+    // ── WP-7 간격 복습 ──
+
+    /** 평가로 생긴 다음 회차 TODO를 넣는다. 같은 (회원, 개념, 날짜) 행이 있으면 넣지 않는다. @return 넣었으면 1 */
+    int insertNext(
+            @Param("userId") long userId,
+            @Param("conceptId") long conceptId,
+            @Param("planDate") LocalDate planDate,
+            @Param("reason") String reason,
+            @Param("step") int step,
+            @Param("sourcePlanId") long sourcePlanId,
+            @Param("createdAt") LocalDateTime createdAt);
+
+    /**
+     * TODO 계획을 평가로 완료한다. {@code reviewCounted}는 하루 복습 수에 셌는지 (#464 AC2, V64: 퀴즈 제출로 끝내면 false).
+     *
+     * @return 바꿨으면 1 (이미 DONE이면 0)
+     */
+    int markGraded(
+            @Param("userId") long userId,
+            @Param("planId") long planId,
+            @Param("grade") ReviewGrade grade,
+            @Param("doneAt") LocalDateTime doneAt,
+            @Param("doneVia") ReviewPlanDoneVia doneVia,
+            @Param("reviewCounted") boolean reviewCounted);
+
+    /** 평가를 되돌려 TODO로 (AC4). */
+    int revertGrade(@Param("userId") long userId, @Param("planId") long planId);
+
+    /** 그 계획의 평가로 생긴 다음 회차 (AC4). 잠금 읽기. */
+    Optional<ReviewPlan> findNextOf(@Param("userId") long userId, @Param("planId") long planId);
+
+    /** 오늘 이전·오늘의 TODO, 날짜·id 오름차순 (AC9). */
+    List<ReviewPlan> findDue(@Param("userId") long userId, @Param("today") LocalDate today);
+
+    /** 공개 카드의 밀린·오늘 TODO 수 (WP-7 AC27, 오늘 복습 목록과 같은 범위). */
+    int countDue(@Param("userId") long userId, @Param("today") LocalDate today);
+
+    /** 활성 회원별 {@link #countDue}가 0보다 큰 것만, 회원 id 순 (NT-2 AC5 복습 알림). */
+    List<DueCount> findDueCounts(@Param("today") LocalDate today);
+
+    /** 공개 카드의 TODO 중 {@code before} 전날까지의 수 (WP-7 AC25 "그날까지 복습 n개"). */
+    int countTodoBefore(@Param("userId") long userId, @Param("before") LocalDate before);
+
+    /** 확신하고 틀린 개념의 TODO를 단계 0·그 날짜로 당긴다 (AC5). 호출자가 그 날짜에 행이 없는지 먼저 본다. */
+    int resetTodo(
+            @Param("userId") long userId,
+            @Param("planId") long planId,
+            @Param("planDate") LocalDate planDate);
+
+    /**
+     * TODO 계획의 날짜만 바꾼다 (WP-7 AC7). 같은 카드·같은 날 행이 있으면 {@code uk_review_plans_user_concept_date} 위반.
+     */
+    int updatePlanDate(
+            @Param("userId") long userId,
+            @Param("planId") long planId,
             @Param("planDate") LocalDate planDate);
 }

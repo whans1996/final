@@ -24,10 +24,25 @@ public interface NotificationMapper {
             @Param("type") NotificationType type,
             @Param("actorId") long actorId);
 
+    /** {@code since} 이후 만든 그 종류 알림이 있는지 (A NT-2 AC6·AC10). */
+    boolean existsSince(
+            @Param("recipientId") long recipientId,
+            @Param("type") NotificationType type,
+            @Param("since") LocalDateTime since);
+
+    /** {@code before} 전에 만든 그 종류의 안 읽은 알림을 읽음으로 (A NT-2 AC7). 바꾼 행 수. */
+    int markReadBefore(
+            @Param("recipientId") long recipientId,
+            @Param("type") NotificationType type,
+            @Param("before") LocalDateTime before,
+            @Param("readAt") LocalDateTime readAt);
+
     long countByRecipient(long recipientId);
 
+    /** unreadOnly면 안 읽은 알림만 (WP-13b AC15). */
     List<NotificationRow> findPage(
             @Param("recipientId") long recipientId,
+            @Param("unreadOnly") boolean unreadOnly,
             @Param("size") int size,
             @Param("offset") long offset);
 
@@ -44,6 +59,19 @@ public interface NotificationMapper {
     int markAllRead(@Param("recipientId") long recipientId, @Param("readAt") LocalDateTime readAt);
 
     int deleteByRecipient(long recipientId);
+
+    // ── 알림 종류별 끄기 (WP-3 AC27·AC28) ──
+
+    List<String> findMutedTypes(long userId);
+
+    void insertMute(
+            @Param("userId") long userId,
+            @Param("type") NotificationType type,
+            @Param("createdAt") LocalDateTime createdAt);
+
+    void deleteMute(@Param("userId") long userId, @Param("type") NotificationType type);
+
+    void deleteMutesOf(long userId);
 
     int deleteCreatedBefore(LocalDateTime cutoff);
 }

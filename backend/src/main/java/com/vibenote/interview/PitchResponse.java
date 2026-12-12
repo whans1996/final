@@ -35,7 +35,26 @@ public record PitchResponse(
                         example = "2026-12-04T15:20:00+09:00",
                         nullable = true)
                 OffsetDateTime generatedAt,
-        @Schema(description = "소개 자료. DONE이 아니면 null", nullable = true) Content content) {
+        @Schema(description = "소개 자료. DONE이 아니면 null", nullable = true) Content content,
+        @Schema(description = "내가 고친 30초·2분 소개 (I7). 고친 적이 없거나 되돌렸으면 null", nullable = true)
+                EditedScript editedScript,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "고친 뒤에 AI 원본을 다시 만들었는지 (DONE이고 generatedAt > editedAt)",
+                        example = "false")
+                boolean editedBeforeRegeneration) {
+
+    @Schema(name = "PitchEditedScript", description = "내가 고친 소개 스크립트. AI 원본(content)과 따로 둔다")
+    public record EditedScript(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "고친 30초 소개")
+                    String shortScript,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "고친 2분 소개")
+                    String longScript,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "고친 시각",
+                            example = "2026-12-08T11:02:00+09:00")
+                    OffsetDateTime editedAt) {}
 
     @Schema(name = "PitchContent", description = "소개 스크립트와 기술 선택 이유")
     public record Content(

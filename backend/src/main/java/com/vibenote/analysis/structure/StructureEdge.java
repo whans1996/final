@@ -1,5 +1,6 @@
 package com.vibenote.analysis.structure;
 
+import com.vibenote.analysis.EvidenceGrade;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -28,4 +29,15 @@ public record StructureEdge(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "근거가 처음 나온 from 파일의 줄 번호 (1부터)",
                         example = "18")
-                int line) {}
+                int line,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "근거 등급 (WP-5 AC4). 구조 간선은 모두 코드에서 확정해 언제나 CODE",
+                        example = "CODE")
+                EvidenceGrade grade) {
+
+    /** 코드에서 확정한 간선 (등급은 언제나 CODE). */
+    public StructureEdge(long from, long to, EdgeType type, int line) {
+        this(from, to, type, line, EvidenceGrade.CODE);
+    }
+}

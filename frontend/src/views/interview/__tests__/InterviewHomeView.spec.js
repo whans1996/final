@@ -28,14 +28,14 @@ describe('InterviewHomeView (I-1b AC16)', () => {
     vi.resetAllMocks()
   })
 
-  it('AC16 옆 메뉴 "준비" 그룹에 "면접 준비"가 있고 /interview로 간다', () => {
+  it('AC16 옆 메뉴 "내 코드" 그룹(WP-12b AC8)에 "면접 준비"가 있고 /interview로 간다', () => {
     const route = routes.find((r) => r.name === 'interview-home')
     expect(route.path).toBe('/interview')
     expect(route.meta.requiresAuth).toBe(true)
-    const prepare = navGroups(routes, { isLoggedIn: true, isAdmin: false }).find(
-      (g) => g.key === 'prepare',
+    const code = navGroups(routes, { isLoggedIn: true, isAdmin: false }).find(
+      (g) => g.key === 'code',
     )
-    expect(prepare.items.map((i) => i.label)).toContain('면접 준비')
+    expect(code.items.map((i) => i.label)).toContain('면접 준비')
   })
 
   it('AC16 내 프로젝트 카드를 보이고 누르면 그 프로젝트의 면접 준비로 간다', async () => {

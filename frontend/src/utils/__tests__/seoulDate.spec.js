@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysBetween, dDayLabel, todayInSeoul } from '@/utils/seoulDate'
+import { addDays, daysBetween, dDayLabel, todayInSeoul } from '@/utils/seoulDate'
 
 describe('seoulDate (F-25 AC16, #99)', () => {
   it('AC16 브라우저 시간이 UTC 2026-11-24 15:00:01이면 서울 오늘은 2026-11-25다', () => {
@@ -20,5 +20,13 @@ describe('seoulDate (F-25 AC16, #99)', () => {
   it('AC13 D-n은 남은 일수, 0이면 D-day다', () => {
     expect(dDayLabel('2026-11-24', '2026-11-30')).toBe('D-6')
     expect(dDayLabel('2026-11-24', '2026-11-24')).toBe('D-day')
+  })
+})
+
+describe('addDays (WP-7b AC7 날짜 바꾸기 상한)', () => {
+  it('WP-7b AC7 달·해를 넘겨 더하고 윤년 2월을 센다', () => {
+    expect(addDays('2026-12-07', 365)).toBe('2027-12-07')
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addDays('2028-02-28', 1)).toBe('2028-02-29')
   })
 })

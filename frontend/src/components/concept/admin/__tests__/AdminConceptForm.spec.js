@@ -37,7 +37,7 @@ describe('AdminConceptForm (F-13 AC14·AC15)', () => {
     })
   })
 
-  it('AC14 K-1 AC12 카테고리·난이도 선택지는 12종·3종이고 선택 전에는 빈 값이다', () => {
+  it('AC14 K-1 AC12 카테고리·난이도 선택지는 15종(WP-7b AC37)·3종이고 선택 전에는 빈 값이다', () => {
     const wrapper = mountForm({ modelValue: { ...VALUES, category: '', difficulty: '' } })
 
     const values = (name) => wrapper.findAll(`[name="${name}"] option`).map((o) => o.element.value)
@@ -55,6 +55,9 @@ describe('AdminConceptForm (F-13 AC14·AC15)', () => {
       'typescript',
       'react',
       'cs',
+      'html',
+      'css',
+      'jpa',
     ])
     expect(values('difficulty')).toEqual(['', 'BEGINNER', 'JUNIOR', 'SENIOR'])
   })

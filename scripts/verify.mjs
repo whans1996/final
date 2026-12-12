@@ -5,7 +5,7 @@
 // 사용법: node scripts/verify.mjs [be|fe|harness|seed|all] [--fix] [--staged]
 //        node scripts/verify.mjs be --tests <패턴> [--tests <패턴>…]
 //        node scripts/verify.mjs harness --tests scripts/test/<이름>.test.mjs [--tests …]  (pre-push가 하네스 데이터 문서만 바뀐 push에 쓴다, #302)
-//   be       backend: (spotlessCheck | --fix면 spotlessApply) → test (시드 예제 검사 제외)
+//   be       backend: (spotlessCheck | --fix면 spotlessApply) → test (시드 예제 검사 제외) → JaCoCo 줄 커버리지 하한(전체 검사만, V-3)
 //   fe       frontend: lint → test:unit/test (--run) → build
 //   harness  scripts/test 단위 테스트
 //   seed     시드 카드 예제 검사 (Gradle seedExampleTest). pre-push는 카드·검사기·build.gradle이 바뀐 push에서만, CI는 항상
@@ -22,6 +22,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { ROOT, git, isWin } from './lib/common.mjs';
+import { REPORT_XML, minLineCoverage, oneLine, parseJacoco } from './lib/coverage.mjs';
 import { acquireLock } from './lib/lock.mjs';
 import { HARNESS_DATA_FILES, SEED_CATEGORIES, SEED_DATA_PATHS, SEED_EXAMPLE_PATHS, areasOf, isSeedData, frontendCodeFiles, relatedBackendTests, relatedHarnessTests } from './lib/related.mjs';
 import { logsToPrune, parseVerifyArgs, shouldRecord } from './lib/verify.mjs';
@@ -140,12 +141,29 @@ function verifyBackend() {
         if (!fix) return; // 포맷 실패면 테스트까지 갈 필요 없음
       }
     }
-    if (!staged) return void run('be', 'test', `${base} test`, dir);
+    if (!staged) {
+      // 전체 검사: 테스트 뒤 JaCoCo 줄 커버리지 하한 (V-3 AC2)과 한 줄 요약 (AC3).
+      // 보고서(jacocoTestReport)는 test의 finalizer라 test가 UP-TO-DATE여도 지금 테스트 결과(exec)와 같다
+      run('be', 'test + 커버리지 하한', `${base} test jacocoTestCoverageVerification`, dir);
+      const line = coverageLine();
+      if (line) results.at(-1).summary = [line, ...results.at(-1).summary];
+      return;
+    }
     const tests = relatedBackendTests(stagedFiles, listFiles(join(dir, 'src', 'test'), /\.java$/));
     if (!tests.length) return void run('be', 'compileTestJava (관련 테스트 없음)', `${base} compileTestJava`, dir);
     run('be', `관련 테스트 ${tests.length}개`, `${base} test ${tests.map((t) => `--tests ${t}`).join(' ')}`, dir);
   } finally {
     release();
+  }
+}
+
+/** JaCoCo 보고서의 한 줄 요약. 보고서가 없으면 null */
+function coverageLine() {
+  try {
+    if (!existsSync(REPORT_XML)) return null;
+    return oneLine(parseJacoco(readFileSync(REPORT_XML, 'utf8')), minLineCoverage());
+  } catch {
+    return null;
   }
 }
 

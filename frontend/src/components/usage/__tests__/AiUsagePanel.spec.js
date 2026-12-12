@@ -50,6 +50,7 @@ describe('AiUsagePanel (F-28a AC13)', () => {
       'ANALYSIS',
       'INTERVIEW_FEEDBACK',
       'FILE_EXPLANATION',
+      'COVER_LETTER', // WP-9 AC8
     ])
     expect(rows[2].text()).toContain('파일 설명')
     expect(rows[2].text()).toContain('7/20회')
@@ -85,5 +86,16 @@ describe('AiUsagePanel (F-28a AC13)', () => {
     const wrapper = await mountPanel()
     expect(wrapper.find('[data-usage]').exists()).toBe(false)
     expect(wrapper.find('[aria-busy="true"], [role="status"]').exists()).toBe(true)
+  })
+
+  it('WP-4 AC3 추천 이유(RECOMMENDATION) 사용량을 이름과 함께 보인다', async () => {
+    const data = usage()
+    data.items.push({ kind: 'RECOMMENDATION', limit: 20, used: 3, remaining: 17 })
+    aiUsageApi.fetchAiUsage.mockResolvedValue(data)
+    const wrapper = await mountPanel()
+
+    const item = wrapper.find('[data-usage="RECOMMENDATION"]')
+    expect(item.text()).toContain('추천 이유')
+    expect(item.text()).toContain('3/20회')
   })
 })

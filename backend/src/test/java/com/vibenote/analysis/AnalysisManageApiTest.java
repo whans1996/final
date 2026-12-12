@@ -326,7 +326,13 @@ class AnalysisManageApiTest extends AnalysisTestSupport {
         long u = createUser("f19ac7", "JUNIOR");
         for (String stage :
                 new String[] {
-                    "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ"
+                    "QUEUED",
+                    "FETCHING",
+                    "FILTERING",
+                    "SELECTING",
+                    "EXPLAINING",
+                    "EXTRACTING",
+                    "QUIZ"
                 }) {
             long id = insertAnalysis(u, stage, null, false, "running");
             jdbc.update(

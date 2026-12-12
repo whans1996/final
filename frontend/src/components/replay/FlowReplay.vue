@@ -16,6 +16,8 @@ import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { findSymbolRange } from '@/utils/symbolRange'
+import { stepGradeReason } from '@/utils/flowEvidence'
+import GradeMark from '@/components/analysis/GradeMark.vue'
 import { layerLabel } from '@/utils/layers'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
@@ -24,9 +26,11 @@ import ShikiCode from '@/components/replay/ShikiCode.vue'
 const props = defineProps({
   analysisId: { type: Number, required: true },
   flow: { type: Object, required: true },
+  // WP-5 AC26: 지금 단계(1부터, 주소 ?step=). 바뀌면 그 단계로 가고, 패널에서 옮기면 update:stepNo를 낸다
+  stepNo: { type: Number, default: 1 },
 })
 
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'update:stepNo'])
 
 const reduced = useReducedMotion()
 const root = ref(null)
@@ -50,8 +54,13 @@ const status = computed(() => {
 const range = computed(() => {
   if (status.value !== 'done') return null
   const { file } = entry.value
+  // WP-5 AC9: BE가 준 줄 범위가 있으면 그것을, 없을 때만 FE가 찾는다
+  if (step.value.startLine != null) {
+    return { start: step.value.startLine, end: step.value.endLine ?? step.value.startLine }
+  }
   return findSymbolRange(file.content, step.value.symbol, step.value.path || file.path)
 })
+const stepIndex = computed(() => (step.value ? steps.value.indexOf(step.value) : -1))
 
 function ensureFile(fileId) {
   if (fileId == null) return
@@ -95,6 +104,16 @@ function clearTimer() {
 function go(next) {
   index.value = Math.min(Math.max(next, 0), Math.max(steps.value.length - 1, 0))
 }
+
+// WP-5 AC26: 주소의 단계로 시작·이동하고, 패널에서 옮긴 단계를 올린다 (같은 값이면 내지 않는다)
+go(props.stepNo - 1)
+watch(
+  () => props.stepNo,
+  (value) => go(value - 1),
+)
+watch(index, (value) => {
+  if (value + 1 !== props.stepNo) emit('update:stepNo', value + 1)
+})
 
 // 이전·다음 버튼은 자동 재생을 멈춘다. 칩·키는 멈추지 않고 그 단계부터 다시 센다
 function stepBy(delta) {
@@ -220,9 +239,18 @@ onBeforeUnmount(clearTimer)
       <p class="m-0 flex flex-wrap items-baseline gap-2">
         <strong>{{ step.title }}</strong>
         <code v-if="step.symbol" class="text-sm [overflow-wrap:anywhere]">{{ step.symbol }}</code>
+        <GradeMark
+          v-if="step.grade"
+          :grade="step.grade"
+          :reason="stepGradeReason(step, stepIndex > 0 ? steps[stepIndex - 1] : null)"
+        />
       </p>
       <p class="m-0 [overflow-wrap:anywhere]">{{ step.description }}</p>
-      <p class="m-0 text-sm text-text-muted"><FilePath :path="step.path" /></p>
+      <p class="m-0 text-sm text-text-muted">
+        <FilePath v-if="step.path" :path="step.path" />
+        <!-- 이슈 468: 남에게는 선별 밖 파일 단계의 경로를 가린다 -->
+        <span v-else data-step-hidden>공개하지 않는 파일</span>
+      </p>
     </div>
 
     <p v-if="status === 'none'" class="m-0 text-text-muted">
@@ -252,7 +280,7 @@ onBeforeUnmount(clearTimer)
         :path="step.path || entry.file.path"
         :highlight="range"
         :animate="!reduced"
-        :label="`${step.path} 코드`"
+        :label="`${step.path || entry.file.path} 코드`"
       />
     </template>
   </section>

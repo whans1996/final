@@ -56,7 +56,6 @@ describe('BaseButton (F-29a AC7)', () => {
     const button = wrapper.find('button')
     expect(button.attributes('aria-busy')).toBe('true')
     expect(button.attributes('disabled')).toBeDefined()
-    expect(wrapper.find('[data-spinner]').exists()).toBe(true)
     expect(wrapper.text()).toContain('저장')
     await button.trigger('click')
     expect(wrapper.emitted('click')).toBeUndefined()
@@ -82,4 +81,31 @@ describe('BaseButton (F-29a AC7)', () => {
       expect(wrapper.emitted('click')).toBeUndefined()
     },
   )
+
+  it('AC19 loading이면 스피너 없이 글자만 "처리 중…"으로 바뀌고 원래 글자는 자리만 지킨다 (폭 그대로)', () => {
+    const wrapper = mountButton({ loading: true })
+    expect(wrapper.find('[data-spinner]').exists()).toBe(false)
+    expect(wrapper.html()).not.toContain('animate-spin')
+    const label = wrapper.find('[data-loading-label]')
+    expect(label.text()).toBe('처리 중…')
+    // 두 글자를 grid 같은 칸에 쌓아 폭은 둘 중 긴 쪽 (짧은 "삭제"가 "처리 중…"으로 바뀌어도 넘치지 않음, PR 리뷰)
+    const content = wrapper.find('[data-content]')
+    expect(content.text()).toBe('저장')
+    expect(content.classes()).toEqual(expect.arrayContaining(['invisible', '[grid-area:1/1]']))
+    expect(label.classes()).toContain('[grid-area:1/1]')
+    expect(label.element.parentElement).toBe(content.element.parentElement)
+    expect(label.element.parentElement.classList.contains('grid')).toBe(true)
+  })
+
+  it('AC19 loadingLabel로 바뀌는 글자를 정한다', () => {
+    const wrapper = mountButton({ loading: true, loadingLabel: '올리는 중…' })
+    expect(wrapper.find('[data-loading-label]').text()).toBe('올리는 중…')
+  })
+
+  it('AC19 loading이 아니면 바뀌는 글자가 없고 원래 글자가 보인다', () => {
+    const wrapper = mountButton()
+    expect(wrapper.find('[data-loading-label]').exists()).toBe(false)
+    expect(wrapper.find('[data-content]').classes()).not.toContain('invisible')
+    expect(wrapper.find('button').text()).toBe('저장')
+  })
 })

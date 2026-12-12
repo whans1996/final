@@ -219,7 +219,7 @@ test('동시 세션 레인 NOW (#373): 내 브랜치 목록과 상대 NOW 요약
   // 목록 줄에 레인을 보인다
   assert.match(myBranchLines(mine, 'develop').lines.join('\n'), /origin\/feature\/WP-4-request \(레인 wp-4\)/);
 
-  const peer = latestPeerNow('js', { cwd: me });
+  const peer = latestPeerNow('js', { cwd: me, timeoutMs: SLOW.gitTimeoutMs });
   assert.equal(peer.source, 'origin/feature/WP-12-feed');
   assert.equal(peer.rel, 'docs/handoff/NOW-js.wp-12.md');
   assert.match(peer.text, /WP-12 피드/);
@@ -309,7 +309,7 @@ test('상대 NOW는 원격 브랜치마다 보고 갱신 시각이 늦은 것을
   const last = sh(me, 'log', '--remotes=origin', '-1', '--format=%H', '--', JS);
   assert.match(sh(me, 'show', `${last}:${JS}`), /F-08 옛 작업/);
 
-  const picked = latestPeerNow('js', { cwd: me });
+  const picked = latestPeerNow('js', { cwd: me, timeoutMs: SLOW.gitTimeoutMs });
   assert.equal(picked.source, 'origin/feature/F-09-cards');
   assert.match(picked.text, /F-09 카드 목록/);
   // 세션 시작 예산이 바닥나면(timeoutMs 0) git을 부르지 않고 작업 트리의 NOW만 본다 (H-5, reviewer)
@@ -355,7 +355,7 @@ test('peer-watch 사람용 알림: 상대 변화와 자동 동기화 결과를 �
   const long = `- 김준섭 PR #230 ${'가'.repeat(200)}`;
   const text = peerWatchBanner([long, '- 김준섭 NOW 갱신 (origin/x): F-20 / 다음: y'], ['- ✅ origin/develop의 새 커밋 2개를 자동으로 합쳤습니다.']);
   const lines = text.split('\n');
-  assert.match(lines[0], /^\[바이브노트\] 📣 상대 작업 변화/);
+  assert.match(lines[0], /^\[왜이코드\] 📣 상대 작업 변화/);
   assert.match(lines[1], /^📣 김준섭 PR #230 가+…$/);
   assert.ok(lines[1].length <= 113);
   assert.match(lines[2], /^📣 김준섭 NOW 갱신/);

@@ -86,7 +86,7 @@ if (key) {
 }
 
 const pc = currentPc();
-console.log(`\n바이브노트 doctor — ${pc.label || '미등록 PC'} (${pc.id || '?'}) · ${ROOT}\n`);
+console.log(`\n왜이코드 doctor — ${pc.label || '미등록 PC'} (${pc.id || '?'}) · ${ROOT}\n`);
 console.log(rows.map((r) => `${icon(r.status)} ${r.item.padEnd(18)} ${r.detail}`).join('\n'));
 const failed = rows.filter((r) => r.status === 'fail').length;
 const warned = rows.filter((r) => r.status === 'warn').length;

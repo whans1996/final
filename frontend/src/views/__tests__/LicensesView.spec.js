@@ -57,6 +57,10 @@ describe('LicensesView (#291 참고 문서와 라이선스)', () => {
     const intro = wrapper.find('[data-role="intro"]').text()
     expect(intro).toContain('새로 쓴')
     expect(intro).toContain('관리자가 검토')
+    // WP-7 AC36 (R22): 기본 카드는 AI와 함께 새로 쓴 글, 검사기로 원문 인용을 막고 위험군은 다시 써서 원문과 대조
+    expect(intro).toContain(
+      '기본 카드는 팀이 AI(Claude Code)와 함께 공식 문서를 읽고 새로 쓴 글입니다. 원문 문장을 그대로 옮기지 않도록 검사기로 막고, 저작권 위험이 큰 출처(Oracle Java·MDN·MySQL 문서)의 카드는 원문 문장·예제를 옮기지 않고 다시 쓴 뒤 원문과 대조해 검수했습니다. 출처 링크는 더 읽을 곳입니다.',
+    )
     expect(intro).toContain('Adapted from')
     expect(intro).toContain('출처')
     expect(wrapper.find('a[href="/concepts"]').exists()).toBe(true)
@@ -173,5 +177,44 @@ describe('pickOpenData (K-2a AC16)', () => {
         ],
       }),
     ).toThrow(/DS-10/)
+  })
+})
+
+describe('LicensesView 사용한 소프트웨어·글꼴 (WP-3 AC11)', () => {
+  it('WP-3 AC11 package.json dependencies의 모든 패키지와 BE 주요 의존성을 이름·라이선스·주소로 보인다', async () => {
+    const pkg = JSON.parse(
+      readFileSync(
+        resolve(dirname(fileURLToPath(import.meta.url)), '../../../package.json'),
+        'utf8',
+      ),
+    )
+    const wrapper = await mountView()
+
+    expect(wrapper.find('[data-role="oss-heading"]').text()).toBe('사용한 소프트웨어·글꼴')
+    const shown = wrapper.findAll('[data-role="oss"]').map((li) => ({
+      name: li.find('[data-role="oss-name"]').text(),
+      license: li.find('[data-role="oss-license"]').text(),
+      href: li.find('[data-role="oss-name"]').attributes('href'),
+    }))
+    const missing = Object.keys(pkg.dependencies).filter(
+      (dep) => !shown.some((item) => item.name === dep),
+    )
+    expect(missing).toEqual([])
+    for (const be of [
+      'Spring Boot',
+      'MyBatis',
+      'JJWT',
+      'MySQL Connector/J',
+      'springdoc',
+      'Flyway',
+    ]) {
+      expect(shown.some((item) => item.name.includes(be))).toBe(true)
+    }
+    // 지운 의존성이 목록에 남지 않는다 (WP-12b AC6에서 gsap 제거, PR 리뷰)
+    expect(shown.some((item) => item.name === 'gsap')).toBe(false)
+    shown.forEach((item) => {
+      expect(item.license).not.toBe('')
+      expect(item.href).toMatch(/^https:\/\//)
+    })
   })
 })

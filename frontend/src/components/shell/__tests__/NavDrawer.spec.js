@@ -7,6 +7,11 @@ import NavDrawer from '@/components/shell/NavDrawer.vue'
 const Blank = { template: '<div />' }
 const groups = [
   {
+    key: 'home',
+    label: '',
+    items: [{ label: '대시보드', to: '/dashboard', icon: 'LayoutDashboard' }],
+  },
+  {
     key: 'learn',
     label: '학습',
     items: [{ label: '분석 요청', to: '/analyses/new', icon: 'FilePlus2' }],
@@ -18,7 +23,10 @@ const groups = [
 async function mountHost() {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['/', '/analyses/new', '/teams', '/me'].map((path) => ({ path, component: Blank })),
+    routes: ['/', '/dashboard', '/analyses/new', '/teams', '/me'].map((path) => ({
+      path,
+      component: Blank,
+    })),
   })
   router.push('/')
   await router.isReady()
@@ -51,7 +59,7 @@ describe('NavDrawer (F-29b AC5·AC6·AC14)', () => {
     document.body.innerHTML = ''
   })
 
-  it('AC5 열면 그룹별 메뉴와 슬롯 항목이 보이고 포커스가 드로어 안으로 들어간다', async () => {
+  it('AC5 열면 그룹별 메뉴와 슬롯 항목이 보이고 포커스가 드로어 안으로 들어간다 (WP-12b AC8 제목 없는 첫 묶음)', async () => {
     const { wrapper } = await mountHost()
 
     expect(dialog()).not.toBeNull()
@@ -60,6 +68,7 @@ describe('NavDrawer (F-29b AC5·AC6·AC14)', () => {
       '함께',
     ])
     expect([...dialog().querySelectorAll('a')].map((a) => a.textContent.trim())).toEqual([
+      '대시보드',
       '분석 요청',
       '팀',
       '프로필',

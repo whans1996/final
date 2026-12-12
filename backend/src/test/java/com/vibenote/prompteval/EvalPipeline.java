@@ -26,6 +26,7 @@ import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.pipeline.SourceFile;
 import com.vibenote.analysis.pipeline.ZipArchiveReader;
+import com.vibenote.analysis.stack.StackDetector;
 import com.vibenote.analysis.structure.AnalysisStructureResponse;
 import com.vibenote.analysis.structure.StructureAnalyzer;
 import com.vibenote.analysis.structure.StructureProperties;
@@ -191,6 +192,13 @@ final class EvalPipeline {
             List<AnalysisFile> files) {
         Analysis analysis = Analysis.newZip(0L, fixture.name(), level, LocalDateTime.now());
         analysis.setId(0L);
+        // 실제 파이프라인 SELECTING과 같이 인덱스 전체의 빌드 파일로 스택을 정한다 (WP-4 AC25, 프롬프트 첫 줄)
+        analysis.setStackSummary(
+                StackDetector.detect(
+                        index.stream()
+                                .filter(f -> f.getContent() != null)
+                                .map(f -> new SourceFile(f.getPath(), f.getContent()))
+                                .toList()));
         Map<String, Object> result = new LinkedHashMap<>();
         Map<String, String> skipped = new LinkedHashMap<>();
         Map<String, String> errors = new LinkedHashMap<>();
@@ -275,6 +283,7 @@ final class EvalPipeline {
                 FlowSource source =
                         new FlowSource(
                                 fixture.name(),
+                                analysis.getStackSummary(),
                                 level,
                                 overview.summary(),
                                 overview.metaphor(),
@@ -364,6 +373,9 @@ final class EvalPipeline {
                     Map<String, Object> row = new LinkedHashMap<>();
                     row.put("conceptName", q.conceptId() == null ? null : names.get(q.conceptId()));
                     row.put("question", q.question());
+                    // WP-7 AC18: 유형·코드 빈칸 (MCQ면 code null)
+                    row.put("type", q.type().name());
+                    row.put("code", q.code());
                     row.put("choices", q.choices());
                     row.put("answerIndex", q.answerIndex());
                     row.put("explanation", q.explanation());
@@ -590,8 +602,17 @@ final class EvalPipeline {
                 Set.of(Layer.CONTROLLER.value(), Layer.SERVICE.value(), Layer.MAPPER.value());
         List<AnalysisFile> result =
                 new ArrayList<>(index.stream().filter(AnalysisFile::isSelected).toList());
+        // #462: 전역 예외 처리기 후보 (앱 쿼리의 content LIKE '%ControllerAdvice%'와 같다)
         index.stream()
-                .filter(f -> !f.isSelected() && layers.contains(f.getLayer()))
+                .filter(
+                        f ->
+                                !f.isSelected()
+                                        && (layers.contains(f.getLayer())
+                                                || (!Layer.TEST.value().equals(f.getLayer())
+                                                        && f.getPath().endsWith(".java")
+                                                        && f.getContent() != null
+                                                        && f.getContent()
+                                                                .contains("ControllerAdvice"))))
                 .forEach(result::add);
         return result;
     }

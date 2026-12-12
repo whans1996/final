@@ -1,0 +1,56 @@
+{
+  "sentences": [
+    {
+      "no": 1,
+      "claim": "할 일 등록 API를 직접 만듦",
+      "kind": "CODE",
+      "support": "FULL",
+      "firstPerson": true,
+      "evidence": [{ "fileNo": 1, "lines": "L1-L3" }],
+      "conceptIds": []
+    },
+    {
+      "no": 2,
+      "claim": "서비스에서 트랜잭션으로 저장을 묶음",
+      "kind": "CODE",
+      "support": "PARTIAL",
+      "firstPerson": true,
+      "evidence": [{ "fileNo": 2, "lines": "L1-L2" }],
+      "conceptIds": []
+    },
+    {
+      "no": 3,
+      "claim": "팀원과 매일 코드 리뷰",
+      "kind": "NOT_CODE",
+      "support": "NONE",
+      "firstPerson": true,
+      "evidence": [],
+      "conceptIds": []
+    }
+  ],
+  "questions": [
+    {
+      "sentenceNo": 1,
+      "question": "등록 요청이 컨트롤러에 들어온 뒤 어떤 순서로 저장되나요?",
+      "intent": "요청 처리 흐름을 코드로 설명할 수 있는지"
+    },
+    {
+      "sentenceNo": 2,
+      "question": "@Transactional을 서비스 메서드에 둔 이유는 무엇인가요?",
+      "intent": "트랜잭션 경계를 정한 이유"
+    },
+    {
+      "sentenceNo": 1,
+      "question": "요청 본문을 검증하지 않으면 어떤 문제가 생기나요?",
+      "intent": "입력 검증의 필요성"
+    }
+  ],
+  "missingStrengths": [
+    {
+      "title": "레이어를 나눈 구조",
+      "detail": "컨트롤러는 요청만 받고 저장 규칙은 서비스가 맡도록 나눴습니다.",
+      "evidence": [{ "fileNo": 1, "lines": "L1-L2" }],
+      "conceptIds": []
+    }
+  ]
+}

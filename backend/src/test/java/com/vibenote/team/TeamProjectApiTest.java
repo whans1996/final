@@ -415,6 +415,26 @@ class TeamProjectApiTest extends TeamProjectTestSupport {
     // ── AC8 ──
 
     @Test
+    void 이슈417_숨긴_문항은_팀_프로젝트_이해도에서_빠진다() throws Exception {
+        long[] s = ac7();
+        long team = s[0], p = s[1], w = s[4], a1 = s[5];
+        // q1(controller, U가 맞힘)을 숨기면 controller는 q2(U 틀림)·q5(V 틀림)만 남는다
+        long q1 =
+                jdbc.queryForObject(
+                        "SELECT MIN(q.id) FROM quiz_questions q JOIN quizzes z ON z.id = q.quiz_id"
+                                + " WHERE z.analysis_id = ?",
+                        Long.class,
+                        a1);
+        jdbc.update("UPDATE quiz_questions SET hidden_at = NOW() WHERE id = ?", q1);
+
+        perform(get(PROJECT, team, p), w)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0].layer").value("controller"))
+                .andExpect(jsonPath("$.modules[0].correct").value(0))
+                .andExpect(jsonPath("$.modules[0].total").value(2));
+    }
+
+    @Test
     void AC8_DONE이_아니거나_삭제했거나_주소가_다른_분석은_기준이_아니다() throws Exception {
         long[] s = ac7();
         long team = s[0], p = s[1], u = s[2], a1 = s[5];
@@ -718,5 +738,81 @@ class TeamProjectApiTest extends TeamProjectTestSupport {
         }
         assertThat(teamProjectCount(team)).isEqualTo(1);
         assertThat(count("SELECT COUNT(*) FROM team_project_ownerships")).isZero();
+    }
+
+    // ── WP-10 T7 담당 폴더 확인 ──
+
+    @Test
+    void WP10_AC8_기준_분석이_있으면_그_분석에_없는_폴더는_400이다() throws Exception {
+        long u = insertUser("wp10t7u");
+        long team = insertTeam(u, "팀", "TEAM0T01", BASE);
+        long project = insertTeamProject(team, u, URL, BASE);
+        participate(project, u);
+        long analysis = urlAnalysis(u, URL, "JUNIOR", "DONE", BASE);
+        insertFile(analysis, "backend/team/X.java", "service");
+        insertFile(analysis, "Backend/Other.java", "service");
+
+        perform(
+                        put(OWNERSHIP, team, project),
+                        u,
+                        "{\"paths\":[\"backend/team\",\"nope/dir\",\"backend/other\"]}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON_400"))
+                .andExpect(
+                        jsonPath("$.details.paths")
+                                .value("기준 분석에 없는 폴더예요: nope/dir, backend/other"));
+        assertThat(ownedPaths(project, u)).isEmpty();
+
+        perform(put(OWNERSHIP, team, project), u, "{\"paths\":[\"backend/team\"]}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths[0]").value("backend/team"));
+    }
+
+    @Test
+    void WP10_AC8_참여를_끄면_기준_분석이_없어_형식만_본다() throws Exception {
+        long u = insertUser("wp10t7n");
+        long team = insertTeam(u, "팀", "TEAM0T02", BASE);
+        long project = insertTeamProject(team, u, URL, BASE);
+        long analysis = urlAnalysis(u, URL, "JUNIOR", "DONE", BASE);
+        insertFile(analysis, "backend/team/X.java", "service");
+
+        perform(put(OWNERSHIP, team, project), u, "{\"paths\":[\"nope/dir\"]}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths[0]").value("nope/dir"));
+    }
+
+    @Test
+    void WP10_AC9_새_기준_분석에_없는_담당_폴더는_missingPaths로_알린다() throws Exception {
+        long u = insertUser("wp10t9u");
+        long v = insertUser("wp10t9v");
+        long team = insertTeam(u, "팀", "TEAM0T03", BASE);
+        addMember(team, v, BASE.plusHours(1));
+        long project = insertTeamProject(team, u, URL, BASE);
+        participate(project, u);
+        own(project, u, "backend/team", "backend/old");
+        own(project, v, "frontend");
+        long old = urlAnalysis(u, URL, "JUNIOR", "DONE", BASE);
+        insertFile(old, "backend/old/Y.java", "service");
+        long latest = urlAnalysis(u, URL, "JUNIOR", "DONE", BASE.plusDays(1));
+        insertFile(latest, "backend/team/X.java", "service");
+
+        perform(get(PROJECT, team, project), u)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.members[0].missingPaths", hasSize(1)))
+                .andExpect(jsonPath("$.members[0].missingPaths[0]").value("backend/old"))
+                // 기준 분석이 없는 담당자는 모른다
+                .andExpect(jsonPath("$.members[1].missingPaths", hasSize(0)));
+        // 남이 봐도 담당 폴더처럼 보인다
+        perform(get(PROJECT, team, project), v)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.members[0].missingPaths[0]").value("backend/old"));
+        perform(get("/api/teams/{id}/status", team).param("projectId", String.valueOf(project)), u)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.map.folders[0].path").value("backend/old"))
+                .andExpect(jsonPath("$.map.folders[0].missing").value(true))
+                .andExpect(jsonPath("$.map.folders[1].path").value("backend/team"))
+                .andExpect(jsonPath("$.map.folders[1].missing").value(false))
+                .andExpect(jsonPath("$.map.folders[2].path").value("frontend"))
+                .andExpect(jsonPath("$.map.folders[2].missing").value(false));
     }
 }

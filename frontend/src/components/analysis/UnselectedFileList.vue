@@ -2,8 +2,10 @@
 // SC-07 파일 탭 "분석에서 고르지 않은 파일" (F-28b AC11). 접힌 채로 두고 처음 펼칠 때 한 번 선별 밖 목록을 불러온다.
 // 경로로 찾기(대소문자 무시 부분 일치), 레이어별 묶음, 설명이 있는 파일엔 "설명 있음" 배지. 누르면 부모에 select를 알린다.
 // 요청 설명이 끝나면 부모가 updateItem(file)으로 항목의 역할·설명 여부를 고친다.
+// WP-5 AC30: 주인(mine)에게 항목마다 "분석에 넣기"를 보인다. 넣으면 목록에서 빼고 included(바뀐 파일)를 알린다.
+// 거절(30개 409 ANALYSIS_025·하루 한도 429 ANALYSIS_011·비상 스위치 503 LLM_001)은 서버 문구를 보인다.
 import { computed, ref, useId, watch } from 'vue'
-import { fetchAnalysisFiles } from '@/api/analyses'
+import { fetchAnalysisFiles, updateFileSelected } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { groupByLayer } from '@/utils/layers'
@@ -15,9 +17,29 @@ const props = defineProps({
   /** 선별 밖 파일 수 (상세의 indexedFileCount - fileCount) */
   count: { type: Number, required: true },
   selectedFileId: { type: Number, default: null },
+  /** 내 분석 (분석에 넣기, WP-5 AC30) */
+  mine: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select'])
+const emit = defineEmits(['select', 'included'])
+
+const includingId = ref(null)
+const includeError = ref('')
+
+async function include(item) {
+  if (includingId.value != null) return
+  includingId.value = item.id
+  includeError.value = ''
+  try {
+    const updated = await updateFileSelected(props.analysisId, item.id, true)
+    files.value = (files.value ?? []).filter((f) => f.id !== item.id)
+    emit('included', updated)
+  } catch (e) {
+    includeError.value = errorMessage(e)
+  } finally {
+    includingId.value = null
+  }
+}
 
 const open = ref(false)
 const files = ref(null)
@@ -74,6 +96,7 @@ watch(
     loading.value = false
     error.value = ''
     query.value = ''
+    includeError.value = ''
   },
 )
 
@@ -117,13 +140,16 @@ defineExpose({ updateItem })
             data-input="unselected-query"
           />
           <p v-if="!filtered.length" class="text-sm text-text-muted">맞는 파일이 없습니다.</p>
+          <p v-if="includeError" class="m-0 text-sm text-danger" role="alert" data-error="include">
+            {{ includeError }}
+          </p>
           <section v-for="group in groups" :key="group.layer" :data-unselected-layer="group.layer">
             <h4 class="mb-1 text-sm text-text-muted">{{ group.label }}</h4>
             <ul class="flex list-none flex-col gap-1 ps-0">
-              <li v-for="item in group.items" :key="item.id">
+              <li v-for="item in group.items" :key="item.id" class="flex items-start gap-2">
                 <button
                   type="button"
-                  class="flex w-full cursor-pointer flex-col rounded-sm border px-3 py-2 text-left hover:border-border hover:bg-bg"
+                  class="flex min-w-0 flex-1 cursor-pointer flex-col rounded-sm border px-3 py-2 text-left hover:border-border hover:bg-bg"
                   :class="
                     item.id === selectedFileId
                       ? 'border-primary bg-primary-soft'
@@ -145,6 +171,20 @@ defineExpose({ updateItem })
                     </span>
                   </span>
                 </button>
+                <BaseButton
+                  v-if="mine"
+                  variant="secondary"
+                  size="sm"
+                  class="mt-1 flex-none"
+                  :loading="includingId === item.id"
+                  loading-label="넣는 중…"
+                  :disabled="includingId != null && includingId !== item.id"
+                  :data-include-file="item.id"
+                  :aria-label="`${item.path} 분석에 넣기`"
+                  @click="include(item)"
+                >
+                  분석에 넣기
+                </BaseButton>
               </li>
             </ul>
           </section>

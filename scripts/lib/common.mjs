@@ -466,7 +466,7 @@ export function sessionBanner({ pc, branch, envBad = [], receivedLines = [], war
     const place = pc.owner && label.startsWith(pc.owner) ? label.slice(pc.owner.length).trim() : label;
     who = `👤 ${pc.owner ?? '?'} · 🖥️ ${place || pc.id} (${pc.id})`;
   }
-  const lines = [`[바이브노트] ${who} · 🌿 ${branch ?? '?'}`];
+  const lines = [`[왜이코드] ${who} · 🌿 ${branch ?? '?'}`];
   lines.push(envBad.length ? `환경: ${envBad.join(', ')}` : '환경 ✅');
   // 나에게 넘어온 것 (#314, roadmap.mjs receivedLines): 받는 쪽이 놓치지 않게 경고보다 먼저 보인다
   for (const r of receivedLines) lines.push(cut(r, 150));

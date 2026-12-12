@@ -66,7 +66,7 @@ try {
 }
 
 const input = readStdinJson();
-const parts = ['# 바이브노트 세션 컨텍스트 (SessionStart hook 자동 주입)'];
+const parts = ['# 왜이코드 세션 컨텍스트 (SessionStart hook 자동 주입)'];
 const warnings = [];
 let synced = [];
 

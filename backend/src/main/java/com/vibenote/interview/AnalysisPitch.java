@@ -8,6 +8,10 @@ import java.time.LocalDateTime;
 public class AnalysisPitch {
 
     private Long id;
+
+    /** 실행 번호 (#386). 다시 시도·다시 만들기 때 1 늘고, 작업은 시작 때 읽은 번호로만 저장한다. */
+    private int attempt;
+
     private long analysisId;
     private InterviewStatus status;
     private String errorCode;
@@ -16,6 +20,9 @@ public class AnalysisPitch {
     private LocalDateTime generatedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private String editedShortScript;
+    private String editedLongScript;
+    private LocalDateTime editedAt;
 
     public static AnalysisPitch pending(long analysisId, LocalDateTime now) {
         AnalysisPitch row = new AnalysisPitch();
@@ -96,5 +103,37 @@ public class AnalysisPitch {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getEditedShortScript() {
+        return editedShortScript;
+    }
+
+    public void setEditedShortScript(String editedShortScript) {
+        this.editedShortScript = editedShortScript;
+    }
+
+    public String getEditedLongScript() {
+        return editedLongScript;
+    }
+
+    public void setEditedLongScript(String editedLongScript) {
+        this.editedLongScript = editedLongScript;
+    }
+
+    public LocalDateTime getEditedAt() {
+        return editedAt;
+    }
+
+    public void setEditedAt(LocalDateTime editedAt) {
+        this.editedAt = editedAt;
+    }
+
+    public int getAttempt() {
+        return attempt;
+    }
+
+    public void setAttempt(int attempt) {
+        this.attempt = attempt;
     }
 }

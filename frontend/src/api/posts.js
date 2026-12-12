@@ -61,7 +61,7 @@ export function updatePost(id, { boardType, title, content, analysisId, conceptI
 }
 
 /**
- * 내 글 삭제 (204). 403 POST_403, 404 POST_404.
+ * 내 글 삭제 (204, ADMIN은 남의 글도 WP-13b AC22). 403 POST_403, 404 POST_404.
  * @param {number} id
  * @returns {Promise<void>}
  */
@@ -72,11 +72,12 @@ export function deletePost(id) {
 // ── 댓글 (F-18, docs/specs/F-18-comments.md 3절). 목록은 로그인 없이 부를 수 있다 ──
 
 /**
- * @typedef {{ id: number, content: string, authorId: number|null, authorNickname: string, edited: boolean, createdAt: string, updatedAt: string }} PostComment
+ * @typedef {{ id: number, content: string, authorId: number|null, authorNickname: string|null, edited: boolean, createdAt: string, updatedAt: string, parentId: number|null, replyToNickname: string|null, deleted: boolean }} PostComment
  */
 
 /**
- * 글의 댓글 (최근 200개를 오래된순으로, #208). total이 items 수보다 크면 오래된 댓글은 빠진 것이다. 없는 글이면 404 POST_404.
+ * 글의 댓글 (최근 200개, #208). 최상위 작성순 + 각 최상위 바로 뒤에 그 답글 작성순 (WP-13b AC11). total은 자리표시를 뺀 수라
+ * 자리표시가 아닌 items 수보다 크면 오래된 댓글은 빠진 것이다. 없는 글이면 404 POST_404.
  * @param {number} postId
  * @returns {Promise<{ items: PostComment[], total: number }>}
  */
@@ -85,13 +86,14 @@ export function fetchComments(postId) {
 }
 
 /**
- * 댓글 작성 (201). 400 COMMON_400(details.content), 404 POST_404.
+ * 댓글·답글 작성 (201). parentId를 주면 답글 (WP-13b AC7, 답글에 답하면 서버가 그 최상위 아래에 붙인다).
+ * 400 COMMON_400(details.content), 404 POST_404·POST_003(답할 댓글 없음·자리표시).
  * @param {number} postId
- * @param {{ content: string }} body
+ * @param {{ content: string, parentId?: number }} body
  * @returns {Promise<PostComment>}
  */
-export function createComment(postId, { content }) {
-  return http.post(`/posts/${postId}/comments`, { content }).then((res) => res.data)
+export function createComment(postId, { content, parentId }) {
+  return http.post(`/posts/${postId}/comments`, { content, parentId }).then((res) => res.data)
 }
 
 /**
@@ -106,11 +108,23 @@ export function updateComment(postId, commentId, { content }) {
 }
 
 /**
- * 내 댓글 삭제 (204). 403 POST_004, 404 POST_404·POST_003.
+ * 내 댓글 삭제 (204, ADMIN은 남의 댓글도 WP-13b AC22). 403 POST_004, 404 POST_404·POST_003.
  * @param {number} postId
  * @param {number} commentId
  * @returns {Promise<void>}
  */
 export function deleteComment(postId, commentId) {
   return http.delete(`/posts/${postId}/comments/${commentId}`).then(() => undefined)
+}
+
+/** 글 신고 (WP-13b AC23, 204·멱등). 400 COMMON_400(details.reason)·POST_005(내 글), 404 POST_404. */
+export function reportPost(postId, reason) {
+  return http.post(`/posts/${postId}/reports`, { reason }).then(() => undefined)
+}
+
+/** 댓글 신고 (WP-13b AC23, 204·멱등). 400 COMMON_400·POST_005, 404 POST_404·POST_003. */
+export function reportComment(postId, commentId, reason) {
+  return http
+    .post(`/posts/${postId}/comments/${commentId}/reports`, { reason })
+    .then(() => undefined)
 }

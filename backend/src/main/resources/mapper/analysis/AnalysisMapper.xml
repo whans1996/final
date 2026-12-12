@@ -3,13 +3,16 @@
 <mapper namespace="com.vibenote.analysis.AnalysisMapper">
 
     <sql id="columns">
-        id, user_id, project_id, project_version_id, source_type, source_url, project_name, title, memo, level, status, progress, is_public,
-        error_code, error_message, created_at, updated_at, quiz_status, quiz_regenerations
+        id, user_id, project_id, project_version_id, source_type, source_url, source_ref, source_subdir, stack_summary,
+        project_name, title, memo, level, status, progress, is_public,
+        error_code, error_message, created_at, updated_at, quiz_status, quiz_regenerations,
+        focus, concept_status, concept_reruns
     </sql>
 
     <!-- F-19 "볼 수 있는 분석": 미삭제 AND (내 분석 OR 공개·DONE이고 주인이 ACTIVE).
          WP-1 B9: 비회원이면 userId가 NULL이라 공개 분석만 (AC4).
-         WP-1 P11: 활성 비밀 링크 해시(shareTokenHash)가 맞으면 비공개여도 공개 분석과 같은 조건(DONE·주인 ACTIVE)으로 (AC18) -->
+         WP-1 P11: 활성 비밀 링크 해시(shareTokenHash)가 맞으면 비공개여도 공개 분석과 같은 조건(DONE·주인 ACTIVE)으로 (AC18).
+         WP-10 K5: 내용 공개(content_open)로 공유된 팀의 지금 멤버도 같은 조건으로 (AC19). 범위(선별 파일만)는 주인 여부로 Service가 정한다 -->
     <sql id="viewable">
         a.id = #{id} AND a.deleted_at IS NULL
         AND ((#{userId} IS NOT NULL AND a.user_id = #{userId})
@@ -17,22 +20,46 @@
                   OR (#{shareTokenHash} IS NOT NULL
                       AND EXISTS (SELECT 1 FROM analysis_share_links l
                                   WHERE l.analysis_id = a.id AND l.token_hash = #{shareTokenHash}
-                                    AND l.revoked_at IS NULL AND l.expires_at &gt; #{now})))
+                                    AND l.revoked_at IS NULL AND l.expires_at &gt; #{now}))
+                  OR (#{userId} IS NOT NULL
+                      AND EXISTS (SELECT 1 FROM team_analyses ta
+                                  JOIN team_members tm ON tm.team_id = ta.team_id AND tm.user_id = #{userId}
+                                  WHERE ta.analysis_id = a.id AND ta.content_open = TRUE)))
                  AND a.status = 'DONE'
                  AND EXISTS (SELECT 1 FROM users u WHERE u.id = a.user_id AND u.status = 'ACTIVE')))
     </sql>
 
+    <!-- WP-4 AC20: 분석 a와 같은 프로젝트·버전(같은 커밋이면 같은 버전 행, P-1a versionFor)·수준의 이전 DONE 분석(미삭제) 중 가장 최근.
+         커밋 정보 없는 버전과 ZIP(커밋 없음)은 제외한다. 간이 모드로 끝난 분석은 증분 기준(VersionCompareMapper findBase)이 아니라
+         설명을 재사용하지 않으므로 뺀다 -->
+    <sql id="sameCommitAnalysisId">
+        (SELECT MAX(p.id) FROM analyses p
+         JOIN project_versions v ON v.id = p.project_version_id AND v.commit_sha IS NOT NULL
+         WHERE a.source_type = 'URL' AND p.project_version_id = a.project_version_id
+           AND p.project_id = a.project_id AND p.level = a.level AND p.id &lt; a.id
+           AND p.status = 'DONE' AND p.deleted_at IS NULL
+           AND NOT EXISTS (SELECT 1 FROM llm_usage_logs l
+                           WHERE l.analysis_id = p.id AND l.provider = 'ollama' AND l.success = TRUE))
+    </sql>
+
+    <select id="findSameCommitAnalysisId" resultType="long">
+        SELECT <include refid="sameCommitAnalysisId"/> FROM analyses a WHERE a.id = #{id}
+    </select>
+
     <!-- updated_at은 DB 세션 시간대의 기본값·ON UPDATE 대신 서비스 Clock 값(Asia/Seoul)으로 쓴다 -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO analyses (user_id, project_id, project_version_id, source_type, source_url, project_name, title, memo,
-                              level, status, created_at, updated_at)
-        VALUES (#{userId}, #{projectId}, #{projectVersionId}, #{sourceType}, #{sourceUrl}, #{projectName}, #{title}, #{memo}, #{level}, #{status}, #{createdAt}, #{createdAt})
+        INSERT INTO analyses (user_id, project_id, project_version_id, source_type, source_url, source_ref, source_subdir,
+                              project_name, title, memo, focus, level, status, created_at, updated_at)
+        VALUES (#{userId}, #{projectId}, #{projectVersionId}, #{sourceType}, #{sourceUrl}, #{sourceRef}, #{sourceSubdir},
+                #{projectName}, #{title}, #{memo}, #{focus}, #{level}, #{status}, #{createdAt}, #{createdAt})
     </insert>
 
-    <!-- idx_analyses_user_created. deleted_at 조건 없음: 삭제해도 한도는 돌아오지 않는다 (V2 주석) -->
+    <!-- idx_analyses_user_created. deleted_at 조건 없음: 삭제해도 한도는 돌아오지 않는다 (V2 주석).
+         WP-4 AC9: 취소는 EXPLAINING(진행률 40) 전이면 세지 않고, 그 뒤면 LLM을 썼으므로 센다 -->
     <select id="countRequestedSince" resultType="long">
         SELECT COUNT(*) FROM analyses
-        WHERE user_id = #{userId} AND created_at &gt;= #{since} AND status &lt;&gt; 'FAILED'
+        WHERE user_id = #{userId} AND created_at &gt;= #{since}
+          AND (status &lt;&gt; 'FAILED' OR (error_code = 'ANALYSIS_021' AND progress &gt;= 40))
     </select>
 
     <!-- version_number: 붙은 버전 번호 (P-1a AC12, 없으면 NULL). has_quiz: 퀴즈 행이 있는지 (T-1a AC10, #201) -->
@@ -42,13 +69,32 @@
                EXISTS(SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id) AS has_quiz
         FROM analyses a
         WHERE user_id = #{userId} AND deleted_at IS NULL
+        <include refid="searchMine"/>
         ORDER BY created_at DESC, id DESC
         LIMIT #{size} OFFSET #{offset}
     </select>
 
     <select id="countByUser" resultType="long">
-        SELECT COUNT(*) FROM analyses WHERE user_id = #{userId} AND deleted_at IS NULL
+        SELECT COUNT(*) FROM analyses a WHERE user_id = #{userId} AND deleted_at IS NULL
+        <include refid="searchMine"/>
     </select>
+
+    <!-- WP-11 U6: keyword는 AnalysisService가 LIKE 와일드카드를 '!'로 이스케이프해 넘긴다. 대소문자 무시는 열 콜레이션(ci)을 따른다.
+         프로젝트 이름은 요청 때 이름(a.project_name)과 지금 프로젝트 이름(이름 바꾸기·합치기 뒤, projects.name)을 모두 본다 (리뷰) -->
+    <sql id="searchMine">
+        <if test="keyword != null">
+            AND (a.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+                 OR a.memo LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+                 OR a.project_name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+                 OR EXISTS (SELECT 1 FROM projects p
+                            WHERE p.id = a.project_id
+                              AND p.name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'))
+        </if>
+        <if test="statuses != null">
+            AND a.status IN
+            <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        </if>
+    </sql>
 
     <select id="findOwned" resultType="com.vibenote.analysis.domain.Analysis">
         SELECT <include refid="columns"/> FROM analyses
@@ -67,6 +113,8 @@
 
     <update id="updateStage">
         UPDATE analyses SET status = #{status}, progress = #{progress}, updated_at = #{now}
+        <!-- WP-4 AC21: DONE이 될 때만 완료 시각을 남긴다 (updated_at은 수정·공개 전환에도 바뀐다) -->
+        <if test="status.name() == 'DONE'">, completed_at = #{now}</if>
         WHERE id = #{id} AND status NOT IN ('DONE', 'FAILED')
     </update>
 
@@ -80,14 +128,33 @@
     </insert>
 
     <insert id="insertFiles">
-        INSERT INTO analysis_files (analysis_id, path, layer, selected, importance, content_hash) VALUES
+        INSERT INTO analysis_files (analysis_id, path, layer, selected, importance, error_advice, content_hash) VALUES
         <foreach collection="files" item="f" separator=",">
-            (#{f.analysisId}, #{f.path}, #{f.layer}, #{f.selected}, #{f.importance}, #{f.contentHash})
+            (#{f.analysisId}, #{f.path}, #{f.layer}, #{f.selected}, #{f.importance}, #{f.errorAdvice}, #{f.contentHash})
         </foreach>
     </insert>
 
     <update id="updateIndexCounts">
         UPDATE analyses SET indexed_files = #{indexedFiles}, dropped_files = #{droppedFiles}
+        WHERE id = #{id}
+    </update>
+
+    <!-- WP-4 AC21: 최근 DONE 분석의 소요 시간(초). 전체 회원·재실행·삭제 포함, idx_analyses_completed 역순 -->
+    <select id="findRecentDurations" resultType="long">
+        SELECT GREATEST(TIMESTAMPDIFF(SECOND, created_at, completed_at), 0) FROM analyses
+        WHERE status = 'DONE' AND completed_at IS NOT NULL
+        ORDER BY completed_at DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- WP-4 AC19·AC25 -->
+    <update id="updateIndexSummary">
+        UPDATE analyses
+        SET stack_summary = #{stackSummary},
+            unsupported_file_count = #{unsupportedFileCount},
+            unsupported_extensions = #{unsupportedExtensions,
+                                       javaType=[Lcom.vibenote.analysis.pipeline.UnsupportedFiles$Extension;,
+                                       typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
         WHERE id = #{id}
     </update>
 
@@ -98,6 +165,13 @@
         FROM analysis_files
         JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE analysis_id = #{analysisId} AND selected = TRUE ORDER BY id
+    </select>
+
+    <!-- #468: 흐름 단계를 보는 사람에 맞추는 파일 참조 (원문 없음, 선별 여부와 상관없음) -->
+    <select id="findFileRefs" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, layer, selected
+        FROM analysis_files
+        WHERE analysis_id = #{analysisId} ORDER BY id
     </select>
 
     <!-- F-26a 5.5절: 인덱스 전체 (선별 여부와 상관없음). 개요 입력의 README·파일 목록용이라 내용은 루트 README.md만 읽는다 -->
@@ -115,8 +189,19 @@
         FROM analysis_files
         JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE analysis_id = #{analysisId}
-          AND (selected = TRUE OR layer IN ('controller', 'service', 'mapper'))
+          AND (selected = TRUE OR layer IN ('controller', 'service', 'mapper')
+               OR error_advice = TRUE)
         ORDER BY selected DESC, id
+    </select>
+
+    <!-- WP-5 AC1·AC31: 흐름 단계 파일 (선별 밖 포함). ids는 비어 있지 않다 -->
+    <select id="findFilesByIds" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, layer, selected, content
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE analysis_id = #{analysisId}
+          AND id IN <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY id
     </select>
 
     <!-- F-26b AC10: 구조 계산이 API를 다시 훑는 controller 파일 (선별 밖 포함) -->
@@ -128,9 +213,32 @@
         ORDER BY id
     </select>
 
+    <!-- #462: 실패 흐름 입력·바깥 층의 전역 예외 처리기 후보. #470: 원문 LIKE 대신 저장할 때 계산한 error_advice로 고른다
+         (테스트 레이어 제외는 그 계산이 한다, PR #471 Codex. V65 전 행은 넓은 후보라 코드가 pickErrorAdvice에서 다시 판정한다) -->
+    <select id="findAdviceFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, layer, selected, content
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE analysis_id = #{analysisId} AND error_advice = TRUE
+        ORDER BY id
+    </select>
+
+    <!-- WP-5 AC15: 구조 그래프 scope=all. 인덱스 파일 전체 -->
+    <select id="findStructureFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, layer, role, summary, selected, content
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE analysis_id = #{analysisId}
+        ORDER BY id
+    </select>
+
     <!-- F-28b AC1: selected=false는 선별 밖 파일을 경로순으로 (열 콜레이션 utf8mb4_0900_ai_ci라 대소문자 무시) -->
     <select id="findFileSummaries" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, summary, selected, explain_status
+        <!-- WP-4 AC18: 선별 파일만 원문 길이를 UTF-16 단위로 센다 (Java String.length()와 같게). 선별 밖 목록은 최대 2,000개라 세지 않는다 -->
+        <if test="selected">
+            , (SELECT LENGTH(CONVERT(b.content USING utf16)) DIV 2 FROM file_blobs b WHERE b.hash = analysis_files.content_hash) AS content_length
+        </if>
         FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = #{selected}
         <choose>
             <when test="selected">ORDER BY id</when>
@@ -159,6 +267,15 @@
         ORDER BY id
     </select>
 
+    <!-- WP-5 AC30·AC31: 넣기·빼기 상한. 호출자가 lockOwnedDetail로 분석 행을 잠근 뒤 부른다 -->
+    <select id="countSelectedFiles" resultType="int">
+        SELECT COUNT(*) FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = TRUE
+    </select>
+
+    <update id="updateFileSelected">
+        UPDATE analysis_files SET selected = #{selected} WHERE id = #{fileId}
+    </update>
+
     <select id="countUnselectedFiles" resultType="int">
         SELECT COUNT(*) FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = FALSE
     </select>
@@ -175,7 +292,7 @@
     <!-- F-28b: 요청 시 파일 설명 작업이 읽는다 -->
     <select id="findFileById" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, content, summary, why_this_way, common_misconception,
-               selected, explain_status
+               selected, explain_status, explain_attempt
         FROM analysis_files
         JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE id = #{fileId}
@@ -189,7 +306,8 @@
     </select>
 
     <update id="startFileExplain">
-        UPDATE analysis_files SET explain_status = 'PENDING', explain_requested_at = #{now} WHERE id = #{fileId}
+        UPDATE analysis_files SET explain_status = 'PENDING', explain_requested_at = #{now}, explain_attempt = explain_attempt + 1
+        WHERE id = #{fileId}
     </update>
 
     <update id="finishFileExplain">
@@ -197,10 +315,12 @@
         SET role = #{role}, summary = #{summary}, why_this_way = #{whyThisWay},
             common_misconception = #{commonMisconception}, explain_status = 'DONE'
         WHERE id = #{fileId} AND explain_status = 'PENDING'
+          <if test="attempt != null">AND explain_attempt = #{attempt}</if>
     </update>
 
     <update id="failFileExplain">
         UPDATE analysis_files SET explain_status = 'FAILED' WHERE id = #{fileId} AND explain_status = 'PENDING'
+          <if test="attempt != null">AND explain_attempt = #{attempt}</if>
     </update>
 
     <update id="failInterruptedFileExplains">
@@ -211,6 +331,9 @@
     <resultMap id="analysisDetail" type="com.vibenote.analysis.domain.AnalysisDetail" autoMapping="true">
         <result column="overview" property="overview"
                 javaType="com.vibenote.analysis.explain.AnalysisOverview"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        <result column="unsupported_extensions" property="unsupportedExtensions"
+                javaType="[Lcom.vibenote.analysis.pipeline.UnsupportedFiles$Extension;"
                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
     </resultMap>
 
@@ -240,6 +363,7 @@
          lite_mode는 성공한 Ollama(간이 모드) 호출이 있는지 (F-27 AC10, idx_llm_usage_logs_analysis) -->
     <select id="findViewableDetail" resultMap="analysisDetail">
         SELECT <include refid="columns"/>, overview, indexed_files, dropped_files,
+               unsupported_file_count, unsupported_extensions,
                (SELECT COUNT(*) FROM analysis_files f WHERE f.analysis_id = a.id AND f.selected = TRUE) AS file_count,
                (SELECT COUNT(*) FROM analysis_files f
                 WHERE f.analysis_id = a.id AND f.selected = TRUE AND f.summary IS NOT NULL) AS explained_file_count,
@@ -251,7 +375,14 @@
                (SELECT v.commit_sha FROM project_versions v WHERE v.id = a.project_version_id) AS version_commit_sha,
                (SELECT v.commit_message FROM project_versions v WHERE v.id = a.project_version_id) AS version_commit_message,
                (SELECT v.committed_at FROM project_versions v WHERE v.id = a.project_version_id) AS version_committed_at,
-               (SELECT bv.number FROM project_versions bv WHERE bv.id = a.base_version_id) AS base_version_number
+               (SELECT bv.number FROM project_versions bv WHERE bv.id = a.base_version_id) AS base_version_number,
+               <include refid="sameCommitAnalysisId"/> AS same_commit_analysis_id,
+               <!-- WP-11 AC17: VersionCompareMapper.findBaseCandidates와 같은 조건 (바뀐 부분 탭을 보일지) -->
+               EXISTS (SELECT 1 FROM analyses b
+                       WHERE b.project_id = a.project_id AND b.user_id = a.user_id AND b.id &lt;&gt; a.id
+                         AND b.status = 'DONE' AND b.deleted_at IS NULL
+                         AND (b.created_at &lt; a.created_at OR (b.created_at = a.created_at AND b.id &lt; a.id)))
+                   AS has_earlier_analyses
         FROM analyses a
         WHERE <include refid="viewable"/>
     </select>
@@ -294,6 +425,21 @@
           AND status = 'DONE' AND quiz_status = 'FAILED' AND quiz_regenerations &lt; #{max}
     </update>
 
+    <!-- WP-7 AC20 문항 더 만들기. 시작 조건만 READY로 다르다 -->
+    <update id="startQuizAppend">
+        UPDATE analyses
+        SET quiz_status = 'GENERATING', quiz_regenerations = quiz_regenerations + 1
+        WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
+          AND status = 'DONE' AND quiz_status = 'READY' AND quiz_regenerations &lt; #{max}
+    </update>
+
+    <!-- L-1a AC6·WP-7 AC20. 덧붙이기(퀴즈 행 있음)가 실패하면 문항은 그대로라 READY로 돌린다 -->
+    <update id="failQuizRegeneration">
+        UPDATE analyses a
+        SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED')
+        WHERE a.id = #{id} AND a.quiz_status = 'GENERATING' AND a.deleted_at IS NULL
+    </update>
+
     <!-- L-1a AC5·AC6·AC8. 재생성 중이고 삭제되지 않았을 때만 결과를 기록한다 -->
     <update id="finishQuizRegeneration">
         UPDATE analyses SET quiz_status = #{quizStatus}
@@ -306,9 +452,12 @@
         WHERE id = #{id} AND quiz_status = 'GENERATING' AND deleted_at IS NULL
     </select>
 
-    <!-- L-1a AC8. 재시작 때 재생성 중이던 퀴즈를 모두 실패로 (삭제된 분석 포함) -->
+    <!-- L-1a AC8. 재시작 때 재생성 중이던 퀴즈를 모두 실패로 (삭제된 분석 포함).
+         WP-7 AC20: 덧붙이던 것(퀴즈 행 있음)은 문항이 그대로라 READY로 돌린다 (FAILED면 startQuizAppend가 영영 409) -->
     <update id="failInterruptedQuizRegenerations">
-        UPDATE analyses SET quiz_status = 'FAILED' WHERE quiz_status = 'GENERATING'
+        UPDATE analyses a
+        SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED')
+        WHERE a.quiz_status = 'GENERATING'
     </update>
 
     <!-- P-1a AC2·AC3. 호출자가 lockInProgress로 행을 잠근 뒤 부른다 -->
@@ -372,15 +521,44 @@
     <update id="updateFileExplanation">
         UPDATE analysis_files
         SET role = #{role}, summary = #{summary},
-            why_this_way = #{whyThisWay}, common_misconception = #{commonMisconception}
+            why_this_way = #{whyThisWay}, common_misconception = #{commonMisconception},
+            explained_at = #{now}
         WHERE id = #{fileId} AND analysis_id = #{analysisId}
     </update>
 
+    <!-- WP-4 AC6: 전체 회원의 대기 분석 중 나보다 먼저 접수한 것 -->
+    <select id="countQueuedBefore" resultType="int">
+        SELECT COUNT(*) FROM analyses WHERE status = 'QUEUED' AND deleted_at IS NULL AND id &lt; #{id}
+    </select>
+
+    <!-- WP-4 AC7: 진행 기록. 기준 분석에서 복사한 설명도 explained_at이 있다 -->
+    <select id="findRecentExplainedPaths" resultType="string">
+        SELECT path FROM analysis_files
+        WHERE analysis_id = #{analysisId} AND selected = TRUE AND summary IS NOT NULL
+        ORDER BY explained_at IS NULL, explained_at, id
+        LIMIT 30
+    </select>
+
+    <!-- WP-4 AC9 -->
+    <update id="cancel">
+        UPDATE analyses
+        SET status = 'FAILED', error_code = #{errorCode}, error_message = #{errorMessage}, updated_at = #{now}
+        WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL AND status NOT IN ('DONE', 'FAILED')
+    </update>
+
     <!-- 삭제된 분석은 그대로 둔다 (AC11). before가 있으면 그보다 오래 멈춘 것만 (WP-2 AC25 감시) -->
+    <select id="findInterrupted" resultType="com.vibenote.analysis.domain.Analysis">
+        SELECT <include refid="columns"/> FROM analyses
+        WHERE status NOT IN ('DONE', 'FAILED') AND deleted_at IS NULL
+          <if test="before != null">AND updated_at &lt; #{before}</if>
+        ORDER BY user_id, id
+    </select>
+
+    <!-- NT-2 AC4: findInterrupted로 고른 행을 같은 조건으로 하나씩 (그사이 끝났거나 움직였으면 0행) -->
     <update id="failInterrupted">
         UPDATE analyses
         SET status = 'FAILED', error_code = #{errorCode}, error_message = #{errorMessage}, updated_at = #{now}
-        WHERE status NOT IN ('DONE', 'FAILED') AND deleted_at IS NULL
+        WHERE id = #{id} AND status NOT IN ('DONE', 'FAILED') AND deleted_at IS NULL
           <if test="before != null">AND updated_at &lt; #{before}</if>
     </update>
 </mapper>

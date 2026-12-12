@@ -42,6 +42,8 @@ describe('AnalysisOverviewTab (F-06 AC13)', () => {
     const { wrapper } = await mountTab({ overview })
 
     expect(wrapper.find('[data-section="summary"]').text()).toContain('Todo 웹 서비스')
+    // WP-5 AC8: 개요는 □ AI 해석
+    expect(wrapper.get('[data-e2e="summary-grade"]').text()).toContain('□')
     const chips = wrapper.findAll('[data-section="tech-stack"] li').map((li) => li.text())
     expect(chips).toEqual(['Spring Boot', 'MyBatis', 'Vue 3'])
   })
@@ -102,6 +104,20 @@ describe('AnalysisOverviewTab (F-06 AC13)', () => {
     // fileSelected가 없는 옛 개요는 선별 파일로 본다
     expect(rows[2].find('a').attributes('href')).toBe('/analyses/42?tab=files&file=101')
     expect(rows[2].text()).not.toContain('설명 대상 아님')
+  })
+
+  it('이슈 468 주인에게는 선별 밖 파일의 API도 "코드 보기" 링크다', async () => {
+    const { wrapper } = await mountTab({
+      mine: true,
+      overview: {
+        ...overview,
+        apis: [{ method: 'POST', path: '/api/admin/notices', fileId: 233, fileSelected: false }],
+      },
+    })
+
+    const row = wrapper.find('[data-section="apis"] tbody tr')
+    expect(row.find('a').attributes('href')).toBe('/analyses/42?tab=files&file=233')
+    expect(row.text()).not.toContain('설명 대상 아님')
   })
 
   it('AC13 API가 비면 "탐지된 API가 없습니다"를 보여 준다', async () => {
@@ -219,5 +235,50 @@ describe('AnalysisOverviewTab 프로젝트 비유 (WP-6 F2 AC17)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-section="metaphor"]').text()).toContain('식당')
+  })
+})
+
+describe('AnalysisOverviewTab 감지한 스택·지원 밖 파일 (WP-4 AC19·AC25)', () => {
+  it('AC25 감지한 스택 칩을 보여 준다', async () => {
+    const { wrapper } = await mountTab({
+      overview,
+      stackSummary: 'Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트',
+    })
+
+    const section = wrapper.find('[data-section="detected-stack"]')
+    expect(section.find('h2').text()).toBe('감지한 스택')
+    expect(section.find('[data-chip="stack"]').text()).toBe(
+      'Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트',
+    )
+  })
+
+  it('AC25 스택이 없는 이전 분석이면 칩이 없다', async () => {
+    const { wrapper } = await mountTab({ overview, stackSummary: null })
+
+    expect(wrapper.find('[data-section="detected-stack"]').exists()).toBe(false)
+  })
+
+  it('AC19 지원하지 않는 파일이 있으면 개수와 확장자별 개수를 알린다', async () => {
+    const { wrapper } = await mountTab({
+      overview,
+      unsupportedFiles: {
+        count: 15,
+        extensions: [
+          { ext: 'py', count: 12 },
+          { ext: 'go', count: 3 },
+        ],
+      },
+    })
+
+    expect(wrapper.find('[data-notice="unsupported"]').text()).toBe(
+      '지원하지 않는 파일 15개는 읽지 않았어요 (.py 12, .go 3)',
+    )
+  })
+
+  it('AC19 0개거나 값이 없으면 안내가 없다', async () => {
+    const zero = await mountTab({ overview, unsupportedFiles: { count: 0, extensions: [] } })
+    expect(zero.wrapper.find('[data-notice="unsupported"]').exists()).toBe(false)
+    const none = await mountTab({ overview })
+    expect(none.wrapper.find('[data-notice="unsupported"]').exists()).toBe(false)
   })
 })

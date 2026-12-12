@@ -3,6 +3,7 @@
 //   헤더: meta.nav = { label, order, show: 'all' | 'guest' | 'user' | 'admin', group?, icon? }
 //         (all은 로그인 여부와 상관없이 모두에게, user는 ADMIN에게도 보인다)
 //         group은 NAV_GROUPS의 key, icon은 utils/navIcons.js의 Lucide 이름 (F-29b 옆 메뉴)
+//         새 메뉴는 group만 달면 묶음에 들어간다: 내 코드로 만드는 것(자소서 WP-9 등)은 'code', 날마다 하는 학습은 'learn'
 //   관리자 사이드 메뉴: /admin 자식 route의 meta.adminNav = { label, order }
 
 const byOrder = (a, b) => a.order - b.order
@@ -24,12 +25,15 @@ export function navItems(routes, auth) {
     .map(({ label, to }) => ({ label, to }))
 }
 
-/** 옆 메뉴 그룹 순서·제목 (F-29b 5.1). 프로젝트(P-1)·면접 준비(I-1)는 route가 생길 때 group만 단다 */
+/**
+ * 옆 메뉴·드로어 묶음 순서·제목 (WP-12b AC8, 12-05 사용자 결정). 맨 위 home은 제목 없이 대시보드 한 줄이다(label '' → 셸이 제목을 그리지 않는다).
+ * 내 코드(분석 요청·내 분석·프로젝트·면접 준비) · 오늘 할 학습(복습·오답 노트·개념 카드) · 함께(커뮤니티·피드·팀·챌린지)
+ */
 export const NAV_GROUPS = [
-  { key: 'dashboard', label: '대시보드' },
-  { key: 'learn', label: '학습' },
+  { key: 'home', label: '' },
+  { key: 'code', label: '내 코드' },
+  { key: 'learn', label: '오늘 할 학습' },
   { key: 'together', label: '함께' },
-  { key: 'prepare', label: '준비' },
 ]
 
 /**

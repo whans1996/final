@@ -191,13 +191,14 @@ describe('NotificationBell (NT-1 AC13~AC16)', () => {
     wrapper.unmount()
   })
 
-  it('AC15 로딩 중 스켈레톤, 0개면 안내', async () => {
+  it('AC15 로딩 중 "불러오는 중" 한 줄(WP-12a AC21 깜빡이 뼈대 없음), 0개면 안내', async () => {
     let resolve
     api.fetchNotifications.mockReturnValue(new Promise((r) => (resolve = r)))
     const { wrapper } = await mountBell()
 
     await openPanel(wrapper)
-    expect(document.querySelectorAll('[data-testid="notification-skeleton"]').length).toBe(3)
+    expect(panel().querySelector('[role="status"]').textContent).toBe('알림 불러오는 중…')
+    expect(panel().innerHTML).not.toContain('animate-pulse')
 
     resolve(page([]))
     await flushPromises()
@@ -242,6 +243,28 @@ describe('NotificationBell (NT-1 AC13~AC16)', () => {
     expect(api.fetchNotifications).toHaveBeenLastCalledWith({ page: 2, size: 20 })
     expect(items()).toHaveLength(22)
     expect(document.querySelector('[data-testid="notification-more"]')).toBeNull()
+    wrapper.unmount()
+  })
+
+  // ── WP-13b AC16 ──
+
+  it('WP-13b AC16 목록 아래에 "모든 알림 보기"·"알림 설정" 링크가 있고 누르면 닫고 이동한다', async () => {
+    api.fetchNotifications.mockResolvedValue(page([notification(5)]))
+    const { wrapper, router } = await mountBell({ count: 1 })
+
+    await openPanel(wrapper)
+    const all = panel().querySelector('[data-testid="notification-all"]')
+    const settings = panel().querySelector('[data-testid="notification-settings"]')
+    expect(all.getAttribute('href')).toBe('/notifications')
+    expect(all.textContent.trim()).toBe('모든 알림 보기')
+    expect(settings.getAttribute('href')).toBe('/me/settings#notifications')
+    expect(settings.textContent.trim()).toBe('알림 설정')
+
+    all.click()
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/notifications')
+    expect(panel()).toBeNull()
     wrapper.unmount()
   })
 

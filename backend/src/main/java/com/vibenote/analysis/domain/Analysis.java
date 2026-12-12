@@ -2,7 +2,9 @@ package com.vibenote.analysis.domain;
 
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.SourceType;
+import com.vibenote.analysis.concept.ConceptStatus;
 import com.vibenote.analysis.fetch.RepositoryUrl;
+import com.vibenote.analysis.fetch.SourceScope;
 import com.vibenote.common.Level;
 import com.vibenote.quiz.QuizStatus;
 import java.time.LocalDateTime;
@@ -21,6 +23,16 @@ public class Analysis {
 
     private SourceType sourceType;
     private String sourceUrl;
+
+    /** 브랜치 (WP-4 AC22). 빈 값 = 기본 브랜치. */
+    private String sourceRef = "";
+
+    /** 하위 폴더 (WP-4 AC22). 빈 값 = 전체. */
+    private String sourceSubdir = "";
+
+    /** 감지한 스택 (WP-4 AC25). SELECTING 전·이전 분석은 null. */
+    private String stackSummary;
+
     private String projectName;
     private String title;
     private String memo;
@@ -39,7 +51,16 @@ public class Analysis {
     /** 퀴즈 재생성 요청 수 (L-1a AC5). */
     private int quizRegenerations;
 
-    /** 막 접수된 ZIP 분석 (FETCHING, progress 0, 비공개). 제목은 프로젝트 이름으로 시작한다. */
+    /** 사용자가 적은 중점 (WP-5 AC32, 200자 이하). 없으면 null */
+    private String focus;
+
+    /** 개념 추출 결과 (WP-5 AC34): READY·EMPTY·FAILED·RUNNING. F-26a 이전·진행 중 분석은 null */
+    private ConceptStatus conceptStatus;
+
+    /** 개념 다시 뽑기 횟수 (WP-5 AC35) */
+    private int conceptReruns;
+
+    /** 막 접수된 ZIP 분석 (QUEUED, progress 0, 비공개, WP-4 AC6). 제목은 프로젝트 이름으로 시작한다. */
     public static Analysis newZip(
             long userId, String projectName, Level level, LocalDateTime createdAt) {
         Analysis analysis = new Analysis();
@@ -48,7 +69,7 @@ public class Analysis {
         analysis.projectName = projectName;
         analysis.title = projectName;
         analysis.level = level;
-        analysis.status = AnalysisStatus.FETCHING;
+        analysis.status = AnalysisStatus.QUEUED;
         analysis.createdAt = createdAt;
         return analysis;
     }
@@ -56,22 +77,65 @@ public class Analysis {
     /** 막 접수된 저장소 URL 분석 (F-05b AC1). 주소는 정규화한 값, 이름은 마지막 조각이다. */
     public static Analysis newUrl(
             long userId, RepositoryUrl repository, Level level, LocalDateTime createdAt) {
-        Analysis analysis = newZip(userId, repository.name(), level, createdAt);
+        return newUrl(userId, repository, SourceScope.EMPTY, level, createdAt);
+    }
+
+    /** 브랜치·폴더 범위가 있는 저장소 분석 (WP-4 AC22·AC23). 이름은 {@code repo (dev) / backend}처럼 조합을 보인다. */
+    public static Analysis newUrl(
+            long userId,
+            RepositoryUrl repository,
+            SourceScope scope,
+            Level level,
+            LocalDateTime createdAt) {
+        Analysis analysis = newZip(userId, scope.label(repository.name()), level, createdAt);
         analysis.sourceType = SourceType.URL;
         analysis.sourceUrl = repository.normalized();
+        analysis.sourceRef = scope.ref();
+        analysis.sourceSubdir = scope.subdir();
         return analysis;
     }
 
-    /** 실패한 URL 분석을 같은 설정으로 다시 실행할 새 분석 (L-1a AC1). 주소·이름·수준·제목·메모를 그대로 쓰고 비공개·FETCHING으로 시작한다. */
+    /**
+     * 실패한 URL 분석을 같은 설정으로 다시 실행할 새 분석 (L-1a AC1). 주소·이름·수준·제목·메모를 그대로 쓰고 비공개·QUEUED로 시작한다 (WP-4
+     * AC6).
+     */
     public static Analysis rerunOf(Analysis failed, LocalDateTime createdAt) {
         Analysis analysis = newZip(failed.userId, failed.projectName, failed.level, createdAt);
         analysis.sourceType = SourceType.URL;
         analysis.sourceUrl = failed.sourceUrl;
+        // WP-4 AC23: 재실행은 같은 브랜치·폴더 조합을 쓴다
+        analysis.sourceRef = failed.sourceRef;
+        analysis.sourceSubdir = failed.sourceSubdir;
         analysis.title = failed.title;
         analysis.memo = failed.memo;
+        analysis.focus = failed.focus;
         // 같은 프로젝트에 붙고 버전은 FETCHING에서 다시 정한다 (P-1a AC12)
         analysis.projectId = failed.projectId;
         return analysis;
+    }
+
+    public String getFocus() {
+        return focus;
+    }
+
+    public void setFocus(String focus) {
+        this.focus = focus;
+    }
+
+    public ConceptStatus getConceptStatus() {
+        return conceptStatus;
+    }
+
+    public void setConceptStatus(ConceptStatus conceptStatus) {
+        this.conceptStatus = conceptStatus;
+    }
+
+    public int getConceptReruns() {
+        return conceptReruns;
+    }
+
+    public void setConceptReruns(int conceptReruns) {
+        this.conceptReruns = conceptReruns;
     }
 
     public Long getId() {
@@ -112,6 +176,30 @@ public class Analysis {
 
     public void setSourceType(SourceType sourceType) {
         this.sourceType = sourceType;
+    }
+
+    public String getSourceRef() {
+        return sourceRef;
+    }
+
+    public void setSourceRef(String sourceRef) {
+        this.sourceRef = sourceRef == null ? "" : sourceRef;
+    }
+
+    public String getSourceSubdir() {
+        return sourceSubdir;
+    }
+
+    public void setSourceSubdir(String sourceSubdir) {
+        this.sourceSubdir = sourceSubdir == null ? "" : sourceSubdir;
+    }
+
+    public String getStackSummary() {
+        return stackSummary;
+    }
+
+    public void setStackSummary(String stackSummary) {
+        this.stackSummary = stackSummary;
     }
 
     public String getSourceUrl() {

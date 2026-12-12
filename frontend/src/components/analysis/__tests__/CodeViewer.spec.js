@@ -84,4 +84,63 @@ describe('CodeViewer (F-06 6절, I-1a AC15)', () => {
 
     expect(marked(wrapper)).toEqual(['5'])
   })
+
+  it('WP5_AC10 강조한 줄에 왼쪽 3px 줄을 긋고 포커스를 첫 줄로 옮긴다', async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    const wrapper = mount(CodeViewer, {
+      props: { content: CONTENT, highlight: { start: 12, end: 14 } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    const first = wrapper.get('[data-line="12"]')
+    expect(first.classes()).toContain('border-l-[3px]')
+    expect(wrapper.get('[data-line="11"]').classes()).not.toContain('border-l-[3px]')
+    expect(document.activeElement).toBe(first.element)
+    wrapper.unmount()
+  })
+
+  it('WP5_AC13 3,001줄 이상은 앞 3,000줄만 그리고 안내하며, 강조가 그 뒤면 앞뒤 1,500줄 창을 그린다', async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    const content = Array.from({ length: 5000 }, (_, i) => `x${i + 1}`).join('\n')
+    const head = mount(CodeViewer, { props: { content } })
+    expect(head.findAll('[data-line]')).toHaveLength(3000)
+    expect(head.get('[data-message="code-window"]').text()).toBe(
+      '앞 3,000줄만 보여요 (전체 5,000줄)',
+    )
+
+    const tail = mount(CodeViewer, { props: { content, highlight: { start: 4000, end: 4002 } } })
+    await flushPromises()
+    const lines = tail.findAll('[data-line]')
+    expect(lines[0].attributes('data-line')).toBe('2500')
+    expect(lines.at(-1).attributes('data-line')).toBe('5000')
+    expect(marked(tail)).toEqual(['4000', '4001', '4002'])
+
+    const short = mount(CodeViewer, {
+      props: { content: 'a\nb' },
+    })
+    expect(short.find('[data-message="code-window"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC10 같은 범위로 새 highlight 객체가 와도(다른 주소 변경) 스크롤·포커스를 다시 하지 않는다', async () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    const wrapper = mount(CodeViewer, {
+      props: { content: CONTENT, highlight: { start: 12, end: 14 } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    expect(scroll).toHaveBeenCalledTimes(1)
+    document.activeElement.blur()
+
+    await wrapper.setProps({ highlight: { start: 12, end: 14 } })
+    await flushPromises()
+    expect(scroll).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).not.toBe(wrapper.get('[data-line="12"]').element)
+
+    await wrapper.setProps({ highlight: { start: 20, end: 20 } })
+    await flushPromises()
+    expect(scroll).toHaveBeenCalledTimes(2)
+    expect(document.activeElement).toBe(wrapper.get('[data-line="20"]').element)
+    wrapper.unmount()
+  })
 })

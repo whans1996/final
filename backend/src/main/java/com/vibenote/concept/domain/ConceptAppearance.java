@@ -12,6 +12,16 @@ public class ConceptAppearance {
     private String filePath;
     private String lineHint;
     private String contextNote;
+    private Integer lineCount;
+
+    /** 등장 파일의 줄 수 (WP-5 AC3 줄 판정용). 파일이 없으면 null. */
+    public Integer getLineCount() {
+        return lineCount;
+    }
+
+    public void setLineCount(Integer lineCount) {
+        this.lineCount = lineCount;
+    }
 
     public long getAnalysisId() {
         return analysisId;

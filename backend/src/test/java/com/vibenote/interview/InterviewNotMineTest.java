@@ -301,16 +301,19 @@ class InterviewNotMineTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"beginner", "junior", "senior"})
-    void AC7_템플릿에_담당_절과_NOT_MINE_규칙이_있다(String level) throws IOException {
+    void AC7_WP9_AC19_템플릿은_담당_절을_ownershipSection_하나로_받고_NOT_MINE은_그_절이_있을_때만이다(String level)
+            throws IOException {
         String template =
                 Files.readString(
                         Path.of("src/main/resources/prompts/interview/" + level + ".md"),
                         StandardCharsets.UTF_8);
 
+        // WP-9 AC19(T5): 담당 절과 NOT_MINE 규칙은 InterviewPrompts.ownershipSection이 담당이 유효할 때만 채운다
         assertThat(template)
-                .contains("{{ownership}}")
+                .contains("{{ownershipSection}}")
+                .doesNotContain("{{ownership}}")
+                .doesNotContain("## 지원자의 담당 (팀 프로젝트)")
                 .contains("`NOT_MINE`")
-                .contains("팀원이 만든 파일")
-                .contains("\"(없음)\"이면");
+                .contains("\"지원자의 담당 (팀 프로젝트)\" 절이 있을 때만 만들고");
     }
 }

@@ -57,4 +57,62 @@ describe('StructureNodePanel', () => {
     expect(w.find('[data-action="open-code"]').exists()).toBe(false)
     expect(w.find('[data-action="clear-selection"]').exists()).toBe(true)
   })
+
+  it('WP5_AC7 설명 요약은 앞 3문장, 없으면 "설명 없음"이고 코드 보기는 파일 탭으로 간다', () => {
+    const w = mount(StructureNodePanel, {
+      props: { node: { ...NODE, summary: '하나. 둘. 셋. 넷.' } },
+      global: { stubs },
+    })
+    expect(w.find('[data-field="summary"]').text()).toBe('하나. 둘. 셋.')
+    expect(w.find('[data-action="open-file"]').text()).toBe('코드 보기')
+    const empty = mount(StructureNodePanel, { props: { node: NODE }, global: { stubs } })
+    expect(empty.find('[data-field="summary"]').text()).toBe('설명 없음')
+    expect(empty.find('[data-section="code-evidence"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC7 ■ 코드로 확인 목록: 랜딩 샘플(openableFileIds)에서는 줄을 링크 없이 보인다', () => {
+    const evidence = [
+      {
+        id: 'e',
+        direction: 'out',
+        otherName: 'B.java',
+        typeLabel: '코드 참조',
+        fileId: 7,
+        line: 18,
+      },
+    ]
+    const w = mount(StructureNodePanel, {
+      props: { node: NODE, evidence, openableFileIds: [7] },
+      global: { stubs },
+    })
+    expect(w.find('[data-section="code-evidence"]').text()).toContain('■')
+    expect(w.find('[data-section="code-evidence"]').text()).toContain('코드로 확인')
+    expect(w.find('[data-evidence-item]').text()).toContain('B.java · 코드 참조 · L18')
+    expect(w.find('[data-action="open-line"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC17 선별 밖 파일은 설명 없음과 "이 파일 설명 받기"(파일 탭), 확대 화면이면 "메서드 보기"가 enter를 낸다', async () => {
+    const node = { ...NODE, unselected: true }
+    const w = mount(StructureNodePanel, { props: { node, zoomable: true }, global: { stubs } })
+    expect(w.find('[data-field="role"]').exists()).toBe(false)
+    expect(w.find('[data-field="summary"]').text()).toBe('설명 없음')
+    expect(JSON.parse(w.find('[data-action="request-explain"]').attributes('data-to'))).toEqual({
+      query: { tab: 'files', file: '7' },
+    })
+    await w.find('[data-action="open-methods"]').trigger('click')
+    expect(w.emitted('enter')).toEqual([[node]])
+
+    const plain = mount(StructureNodePanel, { props: { node: NODE }, global: { stubs } })
+    expect(plain.find('[data-action="request-explain"]').exists()).toBe(false)
+    expect(plain.find('[data-action="open-methods"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC29 actions 슬롯은 고른 파일(node)을 받아 패널 아래에 그리고, 선택이 없으면 그리지 않는다', () => {
+    const slots = { actions: ({ node }) => `동작 ${node.fileId}` }
+    const w = mount(StructureNodePanel, { props: { node: NODE }, slots, global: { stubs } })
+    const empty = mount(StructureNodePanel, { props: { node: null }, slots, global: { stubs } })
+
+    expect(w.text()).toContain('동작 7')
+    expect(empty.text()).not.toContain('동작')
+  })
 })

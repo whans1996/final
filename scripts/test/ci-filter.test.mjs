@@ -69,3 +69,23 @@ test('HP-4 AC7: 필터의 scripts 항목은 실행하는 파일만 나열하고 
   assert.ok(matches(be, 'backend/src/main/java/A.java') && matches(be, 'data/seed/concepts/java/x.md') && matches(be, 'data/datasets.json'));
   assert.ok(matches(fe, 'frontend/src/A.vue') && matches(fe, 'data/seed/concepts/java/x.md') && matches(fe, 'backend/src/main/java/com/vibenote/analysis/concept/ConceptCategories.java'));
 });
+
+// V-3 AC14: E2E 스모크 job은 앱 코드 + demo.mjs import 닫힘 + 시연 데이터가 바뀌면 돈다 (be·fe 필터와 따로)
+const E2E_RUNS = importClosure(['scripts/demo.mjs']);
+const E2E_DATA = ['scripts/lib/demo/cover-letter.txt'];
+
+test('V-3 AC14: e2e 필터 = 앱 코드·시연 데이터 + demo.mjs import 닫힘', () => {
+  const { e2e } = ciFilters();
+  assert.ok(e2e?.length, 'ci.yml에서 e2e 필터를 찾지 못함');
+  for (const f of E2E_RUNS) assert.ok(matches(e2e, f), `e2e 필터에 없음: ${f}`);
+  const scripts = e2e.filter((p) => p.startsWith('scripts/'));
+  assert.deepEqual([...scripts].sort(), [...E2E_RUNS, ...E2E_DATA].sort(), 'e2e: scripts 항목 = import 닫힘 + 시연 자소서');
+  for (const f of ['backend/src/main/java/A.java', 'frontend/src/A.vue', 'data/demo/team-repo/build.mjs', 'data/seed/concepts/java/x.md', '.github/workflows/ci.yml']) {
+    assert.ok(matches(e2e, f), `e2e 필터에 없음: ${f}`);
+  }
+  for (const f of HARNESS_ONLY) assert.ok(!matches(e2e, f), `e2e 필터가 하네스 전용 파일을 포함: ${f}`);
+  const yml = read('.github/workflows/ci.yml');
+  assert.match(yml, /e2e: \$\{\{ steps\.decide\.outputs\.e2e \}\}/, 'changes job 출력 e2e');
+  assert.match(yml, /E2E: \$\{\{ steps\.filter\.outputs\.e2e \}\}/, 'decide 단계에 e2e 필터 결과 전달');
+  assert.match(yml, /if: needs\.changes\.outputs\.e2e == 'true'/, 'e2e job 조건');
+});

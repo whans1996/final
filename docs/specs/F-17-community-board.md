@@ -37,7 +37,7 @@ AI로 코딩하는 학습자가 **코드 이해 Q&A·학습 후기·자유** 게
 | AC9 | U가 쓴 글 P(조회수 7)가 있을 때 | U가 `PUT /api/posts/{P}`에 `{boardType:"FREE", title:"바뀐 제목", content:"바뀐 본문", conceptId: C}`를 보내면 | 200과 바뀐 `PostDetailResponse`를 받는다. 게시판·제목·본문·첨부를 요청 값으로 **통째로 바꾼다**(분석 첨부를 빼고 카드로 바꾸기, 첨부 없애기 포함). `id`·`createdAt`·`viewCount`(7)는 그대로이고 `updatedAt`이 바뀐다. 활동은 새로 생기지 않는다. 검증·첨부 규칙은 AC7·AC8과 같다. 다만 지금 첨부된 분석을 **그대로 두면** 공개 여부는 보지 않는다 (첨부 뒤 비공개로 바꾼 글도 고쳐 저장할 수 있다. 내 분석·DONE·삭제 안 됨은 계속 본다, #206) |
 | AC10 | U가 쓴 글 P에 댓글이 있을 때 | U가 `DELETE /api/posts/{P}`를 보내면 | 204를 받고 글과 그 댓글이 지워진다(`comments` FK CASCADE). 이후 `GET /api/posts/{P}`는 404 `POST_404`다. `POST` 활동 행은 지우지 않는다 (F-04 피드가 `posts`와 JOIN해 거른다) |
 | AC11 | V가 쓴 글 P가 있을 때 | U가 P를 `PUT`·`DELETE`하면 / 없는 id를 `PUT`·`DELETE`하면 | 403 `POST_403` "본인이 쓴 글만 수정·삭제할 수 있습니다." / 404 `POST_404`를 받고 P는 바뀌지 않는다. 403·404 판단은 검증(400)보다 먼저다(남의 글에 잘못된 본문을 보내도 403) |
-| AC12 | 토큰 없음·만료·형식 오류이거나, 탈퇴한 회원의 남은 Access 토큰일 때 | 작성·수정·삭제를 요청하면 | 401 `AUTH_401`이고 아무것도 바뀌지 않는다. 목록·상세 조회는 토큰이 깨져 있어도 200이다 (공개 경로). 유효한 토큰으로 상세를 보면 AC5의 "분석 주인" 판단에 그 회원을 쓴다 |
+| AC12 | 토큰 없음·만료·형식 오류이거나, 탈퇴한 회원의 남은 Access 토큰일 때 | 작성·수정·삭제를 요청하면 | 401 `AUTH_401`이고 아무것도 바뀌지 않는다. 목록·상세 조회는 공개 경로다. (12-12 #376 개정) 토큰이 없으면 200이고, 보낸 토큰이 만료·위조면 비회원으로 내리지 않고 401 `AUTH_401`이다(FE가 재발급·재시도, 재발급도 실패하면 GET은 토큰 없이 다시 요청). 유효한 토큰으로 상세를 보면 AC5의 "분석 주인" 판단에 그 회원을 쓴다 |
 
 ### 프론트엔드
 
@@ -198,7 +198,7 @@ AI로 코딩하는 학습자가 **코드 이해 Q&A·학습 후기·자유** 게
 | AC4, AC5 | `PostDetailApiTest#AC4_...`, `#AC5_...` (공개·비공개×주인·남·비로그인·삭제된 분석·탈퇴한 주인, DRAFT 카드) | MockMvc 통합 |
 | AC6~AC8 | `PostWriteApiTest#AC6_...`~`#AC8_...` (활동 행, 경계 100·101·5000·5001, 첨부 둘 다, 첨부 실패 4종·2종) | MockMvc 통합 |
 | AC9~AC11 | `PostWriteApiTest#AC9_...`~`#AC11_...` (통째 교체·조회수 유지·활동 없음, 댓글 CASCADE·활동 유지, 403이 400보다 먼저) | MockMvc 통합 |
-| AC12 | `PostAuthApiTest#AC12_...` (토큰 없음·만료·형식 오류·탈퇴 회원 토큰, 공개 경로에 깨진 토큰) | MockMvc 통합 |
+| AC12 | `PostAuthApiTest#AC12_...` (토큰 없음·만료·형식 오류·탈퇴 회원 토큰, 공개 경로에 깨진 토큰은 #376부터 401) | MockMvc 통합 |
 | keyword 이스케이프 | `PostServiceTest#keyword_이스케이프` | 단위 |
 | AC13, AC14 | `views/community/__tests__/PostListView.spec.js`, `components/community/__tests__/PostRow.spec.js` | Vitest |
 | AC15, AC16 | `views/community/__tests__/PostDetailView.spec.js`, `components/community/__tests__/PostAttachment.spec.js` | Vitest |

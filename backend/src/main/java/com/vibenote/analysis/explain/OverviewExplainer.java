@@ -100,12 +100,20 @@ public class OverviewExplainer {
                         LlmStage.OVERVIEW,
                         level,
                         Map.of(
+                                "stack",
+                                ExplainPrompts.stack(analysis.getStackSummary()),
                                 "projectName",
-                                        ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
-                                "readme", input.readme(),
-                                "fileTree", input.fileTree(),
-                                "apis", input.apis(),
-                                "sources", input.sources()));
+                                ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
+                                "readme",
+                                input.readme(),
+                                "fileTree",
+                                input.fileTree(),
+                                "apis",
+                                input.apis(),
+                                "sources",
+                                input.sources(),
+                                "userFocus",
+                                ExplainPrompts.userFocus(analysis.getFocus())));
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.OVERVIEW, level, prompt, analysis.getUserId(), analysis.getId());

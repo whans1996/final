@@ -1,11 +1,18 @@
 <script setup>
 // SC-10 개념 카드 상세 (F-10 AC9~AC13, F-11 리뷰 절 AC13~AC18, F-12 찜 버튼 AC12~AC14, F-17 AC18 글쓰기 버튼). 공개 화면. 로그인하면 응답의 appearances(내 코드 등장 위치)가 채워진다.
-import { computed, ref, watch } from 'vue'
+// WP-13a: 제목 옆 학습 상태 배지(AC4), 본문 뒤 확인 문항 절(AC14), 회원만 내 메모 절(AC9).
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchConcept } from '@/api/concepts'
 import { errorCode, errorMessage } from '@/api/http'
 import CodeBlock from '@/components/concept/CodeBlock.vue'
 import ConceptAppearances from '@/components/concept/ConceptAppearances.vue'
+import ConceptCheckQuiz from '@/components/concept/ConceptCheckQuiz.vue'
+import ConceptNoteSection from '@/components/concept/ConceptNoteSection.vue'
+import MyQuestionsPanel from '@/components/concept/MyQuestionsPanel.vue'
+import LearningStatusBadge from '@/components/concept/LearningStatusBadge.vue'
+import PrerequisiteLine from '@/components/concept/PrerequisiteLine.vue'
+import SelfExplainPanel from '@/components/concept/SelfExplainPanel.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import ConceptLevelTabs from '@/components/concept/ConceptLevelTabs.vue'
 import ConceptNcsUnits from '@/components/concept/ConceptNcsUnits.vue'
@@ -19,13 +26,17 @@ import { useAuthStore } from '@/stores/auth'
 import { LEVELS } from '@/utils/authValidation'
 import { categoryLabel } from '@/utils/conceptCategories'
 import { availableLevels } from '@/utils/conceptLevels'
+import { planDateLabel } from '@/utils/quizFormat'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useHotkeys } from '@/composables/useHotkeys'
+import { usePageTitle } from '@/composables/usePageTitle'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
 const concept = ref(null)
+usePageTitle(() => concept.value?.name) // WP-12b AC14 탭 제목
 const loading = ref(true)
 const notFound = ref(false)
 const loadError = ref('')
@@ -99,18 +110,48 @@ function writePost() {
   else router.push({ path: '/login', query: { redirect: target } })
 }
 
-/** 직전 화면이 목록(/concepts, 쿼리 포함)이면 뒤로 가서 검색 조건을 살리고, 아니면 목록 첫 화면으로 (AC12) */
-function backToList() {
-  const back = router.options.history.state?.back
-  if (typeof back === 'string' && /^\/concepts(\?|$)/.test(back)) router.back()
+// 앱 안 다른 화면에서 왔는지 (WP-12b AC18 U5). 웹 히스토리의 state.back은 앱 안 이동에만 채워진다.
+// history.state는 반응형이 아니라 route가 바뀔 때 다시 읽는다 (관련 카드로 이동하면 직전 카드가 back)
+const cameFromApp = computed(() => {
+  void route.fullPath
+  return typeof router.options.history.state?.back === 'string'
+})
+
+/** 앱 안에서 왔으면 직전 화면으로(검색 조건·스크롤 복원, F-10 AC12 목록 쿼리 포함), 직접 열었으면 목록 첫 화면으로 */
+function goBack() {
+  if (cameFromApp.value) router.back()
   else router.push('/concepts')
 }
+
+// Esc는 앱 안에서 왔을 때만 등록한다 (직접 연 화면의 단축키 도움말에 하는 일 없는 Esc가 보이지 않게, PR 리뷰).
+// 대화상자·팝오버 안의 Esc는 useHotkeys가 그쪽에 넘기고, 리뷰 입력창 안의 Esc는 쓰던 글을 잃지 않게 무시한다
+const TYPING = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]'
+let disposeEsc = null
+watch(
+  cameFromApp,
+  (on) => {
+    disposeEsc?.()
+    disposeEsc = on
+      ? useHotkeys(
+          {
+            Escape: (event) => {
+              if (event.target instanceof Element && event.target.closest(TYPING)) return
+              router.back()
+            },
+          },
+          { label: '직전 화면으로 돌아가기' },
+        )
+      : null
+  },
+  { immediate: true },
+)
+onScopeDispose(() => disposeEsc?.())
 </script>
 
 <template>
   <article class="mx-auto min-w-0 max-w-[760px] py-8">
-    <BaseButton variant="ghost" size="sm" data-action="back-to-list" @click="backToList">
-      ← 목록으로
+    <BaseButton variant="ghost" size="sm" data-action="back-to-list" @click="goBack">
+      {{ cameFromApp ? '← 돌아가기' : '← 개념 카드 목록' }}
     </BaseButton>
 
     <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
@@ -132,6 +173,13 @@ function backToList() {
       <header class="mt-4 grid gap-2">
         <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 class="m-0 [overflow-wrap:anywhere]">{{ concept.name }}</h1>
+          <LearningStatusBadge :status="concept.learningStatus ?? null" />
+          <span
+            v-if="concept.myLearning?.learnedAt"
+            class="text-sm text-text-muted"
+            data-field="learned-at"
+            >{{ planDateLabel(concept.myLearning.learnedAt) }} 학습함</span
+          >
           <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
             <WishButton
               :concept-id="concept.id"
@@ -152,7 +200,8 @@ function backToList() {
           <BaseBadge>{{ difficultyLabel }}</BaseBadge>
         </span>
         <p class="m-0 text-text-muted [overflow-wrap:anywhere]">{{ concept.summary }}</p>
-        <ReviewPlanAddButton :concept-id="concept.id" />
+        <PrerequisiteLine :prerequisites="concept.prerequisites ?? []" />
+        <ReviewPlanAddButton :concept-id="concept.id" :my-learning="concept.myLearning ?? null" />
         <BaseButton variant="secondary" class="mt-3" data-action="write-post" @click="writePost">
           이 카드로 글쓰기
         </BaseButton>
@@ -193,6 +242,28 @@ function backToList() {
           <RouterLink to="/licenses">참고 문서와 라이선스</RouterLink>에 있습니다.
         </p>
       </section>
+
+      <!-- 본문 뒤 확인 문항 (WP-13a AC14). 카드가 바뀌면 처음 상태로 다시 부른다 -->
+      <ConceptCheckQuiz
+        :key="`check-${concept.id}`"
+        :concept-id="concept.id"
+        :summary="concept.summary"
+      />
+      <ConceptNoteSection
+        v-if="auth.isLoggedIn"
+        :key="`note-${concept.id}`"
+        :concept-id="concept.id"
+      />
+      <SelfExplainPanel
+        v-if="auth.isLoggedIn"
+        :key="`self-explain-${concept.id}`"
+        :concept-id="concept.id"
+      />
+      <MyQuestionsPanel
+        v-if="auth.isLoggedIn"
+        :key="`my-questions-${concept.id}`"
+        :concept-id="concept.id"
+      />
 
       <section v-if="concept.ncsUnits?.length" :class="SECTION" data-section="ncs">
         <h2 :class="SECTION_TITLE">NCS 능력단위</h2>

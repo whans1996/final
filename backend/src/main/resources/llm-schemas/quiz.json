@@ -1,20 +1,60 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["questions"],
+  "required": [
+    "questions"
+  ],
   "properties": {
     "questions": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["conceptId", "question", "choices", "answerIndex", "explanation"],
+        "required": [
+          "conceptId",
+          "type",
+          "question",
+          "code",
+          "choices",
+          "answerIndex",
+          "explanation"
+        ],
         "properties": {
-          "conceptId": { "type": ["integer", "null"] },
-          "question": { "type": "string" },
-          "choices": { "type": "array", "items": { "type": "string" } },
-          "answerIndex": { "type": "integer" },
-          "explanation": { "type": "string" }
+          "conceptId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MCQ",
+              "OX",
+              "CODE_BLANK"
+            ]
+          },
+          "question": {
+            "type": "string"
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "answerIndex": {
+            "type": "integer"
+          },
+          "explanation": {
+            "type": "string"
+          }
         }
       }
     }

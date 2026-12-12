@@ -1,5 +1,5 @@
 // 구조 그래프 → Vue Flow 노드·간선 (docs/specs/U-1b-structure-graph-flow.md AC1~AC4). 순수 함수만 둔다.
-// 간선 정리 규칙은 F-21a AC14(utils/mermaid.js buildStructureMermaid)와 같다. 배치는 레이어 행(위→아래) + 무게중심 한 번(dagre·elk 없음).
+// 간선 정리 규칙은 F-21a AC14와 같다 (mermaid 그림은 이슈 468에서 지웠다). 배치는 레이어 행(위→아래) + 무게중심 한 번(dagre·elk 없음).
 import { LAYER_ORDER, layerLabel } from '@/utils/layers'
 
 // 같은 줄 노드 간격(노드 폭 200 + 40), 한 레이어 안 줄 간격, 레이어 사이 간격, 한 줄 최대 노드 수
@@ -8,16 +8,19 @@ export const ROW_GAP = 72
 export const LAYER_GAP = 140
 export const ROW_SIZE = 3
 
-/** 레이어 → 색 토큰 이름 (`var(--color-{token})`·`bg-{token}`). 모르는 레이어는 `other`. */
+/**
+ * 레이어 → 색 토큰 이름 (`var(--color-{token})`·`bg-{token}`). 모르는 레이어는 `other`.
+ * v2(UV-1)는 primary·accent가 같은 잉크라 service는 회색(text-muted), 가장 덜 중요한 other는 선 색(border)으로 나눈다.
+ */
 export const LAYER_COLOR_TOKENS = {
   controller: 'primary',
-  service: 'accent',
+  service: 'text-muted',
   mapper: 'warning',
   vue: 'success',
   js: 'info',
   config: 'highlight',
   domain: 'danger',
-  other: 'text-muted',
+  other: 'border',
 }
 
 export function layerColorToken(layer) {
@@ -95,8 +98,10 @@ export function layoutGraph(graph) {
 /**
  * AC1 F-21a 응답 `{ nodes, edges }` → `{ nodes, edges }` (Vue Flow 모양, AC2 위치 포함).
  * 양 끝이 없는 간선은 버리고 같은 (from, to, type)은 처음 것만 두며, 간선이 있는 파일만 노드로 만든다.
+ * WP-5 AC17: keepIsolated면 간선 없는 노드도 둔다(코드 지도 확대 단계). 폴더 노드(utils/structureZoom.js)의
+ * kind·fileCount·selectedCount·folder와 선별 밖 여부(unselected), 합친 선의 count를 data에 싣는다.
  */
-export function buildGraph({ nodes = [], edges = [] } = {}) {
+export function buildGraph({ nodes = [], edges = [] } = {}, { keepIsolated = false } = {}) {
   const files = new Map(nodes.map((n) => [n.fileId, n]))
   const kept = new Map()
   for (const e of edges) {
@@ -108,12 +113,12 @@ export function buildGraph({ nodes = [], edges = [] } = {}) {
       source: nodeId(e.from),
       target: nodeId(e.to),
       kind: edgeKind(e.type),
-      data: { type: e.type, line: e.line },
+      data: { type: e.type, line: e.line, count: e.count ?? 1 },
     })
   }
   const linked = new Set([...kept.values()].flatMap((e) => [e.source, e.target]))
   const graphNodes = [...files.values()]
-    .filter((n) => linked.has(nodeId(n.fileId)))
+    .filter((n) => keepIsolated || linked.has(nodeId(n.fileId)))
     .sort((a, b) => a.fileId - b.fileId)
     .map((n) => ({
       id: nodeId(n.fileId),
@@ -122,8 +127,16 @@ export function buildGraph({ nodes = [], edges = [] } = {}) {
         name: n.name,
         path: n.path,
         layer: n.layer,
-        layerLabel: layerLabel(n.layer),
+        layerLabel: n.layerLabel ?? layerLabel(n.layer),
         role: n.role ?? null,
+        // WP-5 AC4·AC7: 파일 설명 요약 (없으면 null, 랜딩 sample.json에는 없다)
+        summary: n.summary ?? null,
+        // WP-5 AC15·AC17: 선별 밖 파일·폴더 노드 (data.selected는 그래프에서 고른 노드 표시라 이름을 달리 한다)
+        unselected: n.selected === false,
+        kind: n.kind ?? 'file',
+        folder: n.folder ?? null,
+        fileCount: n.fileCount ?? null,
+        selectedCount: n.selectedCount ?? null,
       },
     }))
   return layoutGraph({ nodes: graphNodes, edges: [...kept.values()] })
@@ -157,4 +170,47 @@ export function filterGraph(graph, { hiddenLayers = [], hiddenKinds = [] } = {})
     (e) => !kinds.has(e.kind) && visible.has(e.source) && visible.has(e.target),
   )
   return { nodes, edges }
+}
+
+/**
+ * WP-5 AC6 흐름 겹치기. 흐름 단계(fileId 있는 것)를 파일별 단계 번호와, 이어진 두 단계 사이 선로로 바꾼다.
+ * 선로 등급은 뒤 단계의 grade(앞 단계와 이어졌는지까지 본 판정, BE AC2)를 따른다. 같은 파일에 머무는 단계는 선로가 없다.
+ * 그래프에 없는 파일(연결 없는 파일)은 그리는 쪽이 건너뛴다.
+ * @param {{ steps?: Array<{ no: number, fileId: number|null, grade?: string }> } | null} flow
+ * @returns {{ steps: Map<number, number[]>, rails: Array<{ from: number, to: number, grade: 'CODE'|'AI', no: number }> } | null}
+ */
+export function flowOverlay(flow) {
+  if (!flow || !Array.isArray(flow.steps)) return null
+  const steps = new Map()
+  const rails = []
+  let previous = null
+  for (const step of flow.steps) {
+    if (step.fileId == null) {
+      previous = null
+      continue
+    }
+    if (!steps.has(step.fileId)) steps.set(step.fileId, [])
+    steps.get(step.fileId).push(step.no)
+    if (previous != null && previous !== step.fileId) {
+      rails.push({
+        from: previous,
+        to: step.fileId,
+        grade: step.grade === 'CODE' ? 'CODE' : 'AI',
+        no: step.no,
+      })
+    }
+    previous = step.fileId
+  }
+  return { steps, rails }
+}
+
+/** WP-5 AC7 설명 요약의 앞 n문장 (마침표·물음표·느낌표·줄바꿈 기준). 없으면 빈 문자열. */
+export function firstSentences(text, n = 3) {
+  if (typeof text !== 'string') return ''
+  const parts = text.trim().match(/[^.!?\n]+(?:[.!?]+|\n|$)/g) ?? []
+  return parts
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .slice(0, n)
+    .join(' ')
 }

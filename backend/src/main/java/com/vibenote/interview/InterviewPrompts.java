@@ -52,6 +52,20 @@ public final class InterviewPrompts {
                 .collect(Collectors.joining("\n"));
     }
 
+    /**
+     * "지원자의 담당 (팀 프로젝트)" 절과 NOT_MINE 규칙 전체 (WP-9 AC19, T5). 담당이 유효하지 않으면(개인 프로젝트 포함) 빈 문자열이라 절이 통째로
+     * 빠진다.
+     */
+    public static String ownershipSection(Input input) {
+        if (input.ownedPaths().isEmpty()) {
+            return "";
+        }
+        return "## 지원자의 담당 (팀 프로젝트)\n\n"
+                + input.ownership()
+                + "\n\n(규칙) `NOT_MINE` 질문을 2~3개 만들고, 그 근거(evidence)의 fileNo는 \"팀원이 만든 파일\" 번호에서만"
+                + " 쓴다. 파일 목록의 \"(내 담당)\"은 지원자가 만든 파일, \"(팀원)\"은 다른 팀원이 만든 파일이다.\n\n";
+    }
+
     /** 잘린 코드의 마지막 줄이 번호 접두사까지 보이는지 ({@code 12: }). */
     private static final Pattern NUMBERED_LINE = Pattern.compile("^\\d+: .*");
 

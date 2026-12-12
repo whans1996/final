@@ -64,4 +64,42 @@ describe('StructureNode', () => {
       ['source', 'bottom'],
     ])
   })
+
+  it('WP5_AC17 폴더 노드는 폴더 아이콘·파일 수·설명 수, 선별 밖 파일은 점선 테두리·설명 없음', () => {
+    const folder = mount(StructureNode, {
+      props: {
+        id: 'f-1',
+        data: { ...DATA, kind: 'folder', name: 'src/api', fileCount: 4, selectedCount: 1 },
+      },
+    })
+    expect(folder.text()).toContain('파일 4개 · 설명 1개')
+    expect(folder.find('[data-role="layer-stripe"]').exists()).toBe(false)
+    expect(folder.find('button').attributes('aria-label')).toBe(
+      'src/api 폴더, 파일 4개, 설명한 파일 1개',
+    )
+
+    const outside = mount(StructureNode, {
+      props: { id: 'f2', data: { ...DATA, unselected: true } },
+    })
+    const button = outside.find('button')
+    expect(button.classes()).toContain('border-dashed')
+    expect(button.attributes('data-unselected')).toBe('true')
+    expect(outside.text()).toContain('서비스 · 설명 없음')
+  })
+
+  it('WP5_AC17 더블클릭·+는 enter, -는 up을 내고, 확대 화면이 아니면 +·-를 막지 않는다', async () => {
+    const plain = mount(StructureNode, { props: { id: 'f1', data: DATA } })
+    const keyEvent = new KeyboardEvent('keydown', { key: '-', cancelable: true })
+    plain.find('button').element.dispatchEvent(keyEvent)
+    expect(keyEvent.defaultPrevented).toBe(false)
+    expect(plain.emitted('up')).toBeUndefined()
+
+    const w = mount(StructureNode, { props: { id: 'f1', data: { ...DATA, zoomable: true } } })
+    const button = w.find('button')
+    await button.trigger('dblclick')
+    await button.trigger('keydown', { key: '+' })
+    await button.trigger('keydown', { key: '-' })
+    expect(w.emitted('enter')).toEqual([['f1'], ['f1']])
+    expect(w.emitted('up')).toHaveLength(1)
+  })
 })

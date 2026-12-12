@@ -27,10 +27,25 @@ function page(items, { page = 1, total = items.length } = {}) {
   return { items, page, size: 20, total }
 }
 
+const mountedWrappers = []
 async function mountList(path = '/admin/challenges') {
   const mounted = await mountAt(AdminChallengeListView, path)
+  mountedWrappers.push(mounted.wrapper)
   await flushPromises()
   return mounted
+}
+
+// 삭제 확인은 ConfirmDialog(Reka 포털)라 body에서 찾는다 (WP-12a AC24)
+const dialog = () => document.querySelector('[role="dialog"]')
+const dialogButton = (label) =>
+  [...dialog().querySelectorAll('button')].find((b) => b.textContent.trim() === label)
+async function askDelete(wrapper) {
+  await wrapper.find('[data-action="delete"]').trigger('click')
+  await flushPromises()
+}
+async function clickInDialog(label) {
+  dialogButton(label).click()
+  await flushPromises()
 }
 
 const lastCall = () => adminApi.fetchAdminChallenges.mock.calls.at(-1)[0]
@@ -44,6 +59,7 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    mountedWrappers.splice(0).forEach((w) => w.unmount())
   })
 
   it('AC11 관리자 사이드 메뉴에 개념 카드 다음으로 "챌린지"가 있다', () => {
@@ -191,20 +207,19 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
     const { wrapper } = await mountList()
     const callsBefore = adminApi.fetchAdminChallenges.mock.calls.length
 
-    await wrapper.find('[data-action="delete"]').trigger('click')
+    await askDelete(wrapper)
 
-    const dialog = wrapper.find('[role="dialog"]')
-    expect(dialog.exists()).toBe(true)
-    expect(dialog.text()).toContain('참여자 2명의 참여 기록도 함께 지워집니다')
+    expect(dialog()).not.toBeNull()
+    expect(dialog().textContent).toContain('챌린지를 삭제할까요?')
+    expect(dialog().textContent).toContain('참여자 2명의 참여 기록도 함께 지워집니다')
     expect(confirmSpy).not.toHaveBeenCalled()
     expect(adminApi.deleteAdminChallenge).not.toHaveBeenCalled()
 
-    await dialog.find('[data-action="confirm-delete"]').trigger('click')
-    await flushPromises()
+    await clickInDialog('삭제')
 
     expect(adminApi.deleteAdminChallenge).toHaveBeenCalledWith(3)
     expect(adminApi.fetchAdminChallenges.mock.calls.length).toBe(callsBefore + 1)
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(dialog()).toBeNull()
     expect(wrapper.find('[role="status"]').text()).toContain('삭제했습니다')
   })
 
@@ -214,11 +229,10 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
     )
     const { wrapper } = await mountList()
 
-    await wrapper.find('[data-action="delete"]').trigger('click')
+    await askDelete(wrapper)
 
-    const dialog = wrapper.find('[role="dialog"]')
-    expect(dialog.text()).toContain('참여자가 없어 이 챌린지만 지워집니다')
-    expect(dialog.text()).not.toContain('참여 기록도 함께 지워집니다')
+    expect(dialog().textContent).toContain('참여자가 없어 이 챌린지만 지워집니다')
+    expect(dialog().textContent).not.toContain('참여 기록도 함께 지워집니다')
   })
 
   it('AC12 대화상자의 경고 문구를 aria-describedby로 연결해 스크린리더가 읽게 한다', async () => {
@@ -228,14 +242,14 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
       )
       const { wrapper } = await mountList()
 
-      await wrapper.find('[data-action="delete"]').trigger('click')
+      await askDelete(wrapper)
 
-      const dialog = wrapper.find('[role="dialog"]')
-      const describedBy = dialog.attributes('aria-describedby')
+      const describedBy = dialog().getAttribute('aria-describedby')
       expect(describedBy).toBeTruthy()
-      const description = dialog.find(`#${describedBy}`)
-      expect(description.exists()).toBe(true)
-      expect(description.text()).toContain('되돌릴 수 없습니다')
+      const description = document.getElementById(describedBy)
+      expect(dialog().contains(description)).toBe(true)
+      expect(description.textContent).toContain('되돌릴 수 없습니다')
+      mountedWrappers.splice(mountedWrappers.indexOf(wrapper), 1)
       wrapper.unmount()
     }
   })
@@ -243,10 +257,10 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
   it('AC12 대화상자에서 취소하면 지우지 않는다', async () => {
     const { wrapper } = await mountList()
 
-    await wrapper.find('[data-action="delete"]').trigger('click')
-    await wrapper.find('[data-action="cancel-delete"]').trigger('click')
+    await askDelete(wrapper)
+    await clickInDialog('취소')
 
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(dialog()).toBeNull()
     expect(adminApi.deleteAdminChallenge).not.toHaveBeenCalled()
   })
 
@@ -256,14 +270,25 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
     )
     const { wrapper } = await mountList()
 
-    await wrapper.find('[data-action="delete"]').trigger('click')
-    await wrapper.find('[data-action="confirm-delete"]').trigger('click')
-    await flushPromises()
+    await askDelete(wrapper)
+    await clickInDialog('삭제')
 
     expect(wrapper.find('[data-testid="action-error"]').text()).toContain(
       '챌린지를 찾을 수 없습니다.',
     )
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(dialog()).toBeNull()
     expect(wrapper.findAll('tbody tr')).toHaveLength(1)
+  })
+
+  it('WP-12a AC24 삭제 확인창은 ConfirmDialog라 처음 포커스가 "취소"이고 Esc로 닫혀 지우지 않는다', async () => {
+    const { wrapper } = await mountList()
+    await askDelete(wrapper)
+    expect(document.activeElement).toBe(dialogButton('취소'))
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    )
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    expect(adminApi.deleteAdminChallenge).not.toHaveBeenCalled()
   })
 })

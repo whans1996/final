@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class AdminConceptRequestTest {
 
     @Test
-    void K1_AC5_카테고리_regex는_ConceptCategories_ORDERED와_같은_12종이다() {
+    void K1_AC5_카테고리_regex는_ConceptCategories_ORDERED와_같은_15종이다() {
         assertThat(List.of(AdminConceptRequest.CATEGORY_REGEX.split("\\|")))
                 .containsExactlyElementsOf(ConceptCategories.ORDERED);
         assertThat(Set.of(AdminConceptRequest.CATEGORY_REGEX.split("\\|")))

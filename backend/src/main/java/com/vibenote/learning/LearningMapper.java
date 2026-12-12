@@ -1,6 +1,7 @@
 package com.vibenote.learning;
 
 import com.vibenote.learning.domain.ConceptLearningState;
+import com.vibenote.learning.domain.ConceptLearningTime;
 import com.vibenote.learning.domain.LearningCounts;
 import com.vibenote.learning.domain.NcsProgressRow;
 import com.vibenote.learning.domain.UnsolvedQuizRow;
@@ -15,6 +16,10 @@ public interface LearningMapper {
 
     /** 그 개념들 중 내가 손댄 개념의 상태. 손대지 않은 개념은 행이 없다. {@code conceptIds}는 비어 있으면 안 된다. */
     List<ConceptLearningState> findStates(
+            @Param("userId") long userId, @Param("conceptIds") Collection<Long> conceptIds);
+
+    /** 그 개념들의 학습함 시각·TODO 날짜 (WP-7 AC8). 없는 개념은 행이 없다. {@code conceptIds}는 비어 있으면 안 된다. */
+    List<ConceptLearningTime> findLearningTimes(
             @Param("userId") long userId, @Param("conceptIds") Collection<Long> conceptIds);
 
     /** 학습함인 개념 id (카드 상태 무관). */
@@ -35,6 +40,15 @@ public interface LearningMapper {
             @Param("userId") long userId, @Param("limit") int limit);
 
     int countUnsolvedQuizzes(@Param("userId") long userId);
+
+    /** 분석을 한 번이라도 요청했는지, 지운 분석 포함 (WP-7 AC26). */
+    boolean hasAnalysis(@Param("userId") long userId);
+
+    /** 퀴즈를 한 번이라도 풀었는지 (WP-7 AC26). */
+    boolean hasQuizAttempt(@Param("userId") long userId);
+
+    /** 복습 계획이 한 번이라도 생겼는지, 지금 남은 행 기준 (WP-7 AC26). */
+    boolean hasReviewPlan(@Param("userId") long userId);
 
     /** 퀴즈 정답률(%, 정수). 풀이가 없으면 null (F-03과 같은 식). */
     Integer findQuizAccuracy(@Param("userId") long userId);

@@ -1,6 +1,7 @@
 <script setup>
 // 관리자 공통 레이아웃 (F-00b AC9). 사이드 메뉴는 /admin 자식 route의 meta.adminNav로 만든다.
 // 375px 같은 좁은 폭에서는 메뉴가 본문 위 가로 메뉴로 접힌다 (AC12).
+// 가로 스크롤 줄이면 뒤쪽 탭(지금 화면 포함)이 화면 밖에 숨어서 여러 줄로 감는다 (#449).
 import { computed } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { adminNavItems } from '@/utils/navItems'
@@ -19,7 +20,10 @@ const items = computed(() => adminNavItems(route.matched[0]))
       class="self-start rounded-sm border border-border bg-surface p-2 sm:p-4"
       aria-label="관리 메뉴"
     >
-      <ul v-if="items.length > 0" class="m-0 flex list-none gap-2 overflow-x-auto p-0 sm:flex-col">
+      <ul
+        v-if="items.length > 0"
+        class="m-0 flex list-none flex-wrap gap-1 p-0 sm:flex-col sm:flex-nowrap sm:gap-2"
+      >
         <li v-for="item in items" :key="item.to.name">
           <RouterLink
             :to="item.to"

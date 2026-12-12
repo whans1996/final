@@ -3,10 +3,11 @@
 import { computed } from 'vue'
 
 const props = defineProps({
-  path: { type: String, required: true },
+  // 남에게 가린 선별 밖 파일 단계는 경로가 없다 (이슈 468). 그때는 아무것도 그리지 않는다
+  path: { type: String, default: null },
 })
 
-const parts = computed(() => props.path.split('/'))
+const parts = computed(() => (props.path ? props.path.split('/') : []))
 </script>
 
 <template>

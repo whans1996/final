@@ -1,7 +1,8 @@
 <script setup>
-// SC-16 글쓰기·수정 (F-17 AC17·AC18). /community/write(새 글, ?conceptId=·?analysisId=로 첨부 미리 채움)와
+// SC-16 글쓰기·수정 (F-17 AC17·AC18). /community/write(새 글, ?conceptId=·?analysisId=로 첨부 미리 채움,
+// ?board=로 게시판 미리 고름 WP-12b AC20)와
 // /community/:id/edit(내 글 수정)이 같은 화면을 쓴다. 로그인 필요(라우트 meta.requiresAuth).
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { createPost, fetchPost, updatePost } from '@/api/posts'
 import { fetchAnalysis } from '@/api/analyses'
@@ -9,14 +10,43 @@ import { fetchConcept } from '@/api/concepts'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import BaseTabs from '@/components/common/BaseTabs.vue'
 import FormField from '@/components/common/FormField.vue'
+import PostBody from '@/components/community/PostBody.vue'
+import { insertCodeFence } from '@/components/community/postBlocks'
 import AttachmentPicker from '@/components/community/AttachmentPicker.vue'
-import { BOARD_TYPES, DEFAULT_BOARD_TYPE, analysisLabel } from '@/components/community/boardTypes'
+import {
+  BOARD_TYPES,
+  DEFAULT_BOARD_TYPE,
+  analysisLabel,
+  isBoardType,
+} from '@/components/community/boardTypes'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useLeaveGuard } from '@/composables/useLeaveGuard'
 
 const TITLE_MAX = 100
 const CONTENT_MAX = 5000
-const LEAVE_MESSAGE = '작성 중인 내용이 사라집니다. 이 화면을 나갈까요?'
+
+// WP-13b AC14: 본문 쓰기·미리보기 탭과 "코드 블록 넣기"
+const CONTENT_TABS = [
+  { value: 'write', label: '쓰기' },
+  { value: 'preview', label: '미리보기' },
+]
+const contentTab = ref('write')
+const contentInput = ref(null)
+
+/** 커서 자리(고른 글이 있으면 감싸)에 ``` 울타리를 넣고 커서를 안에 둔다. 글자 수 한도를 넘으면 넣지 않는다. */
+async function insertCodeBlock() {
+  const el = contentInput.value
+  if (!el) return
+  const { value, caret } = insertCodeFence(form.content, el.selectionStart, el.selectionEnd)
+  if (value.length > CONTENT_MAX) return
+  form.content = value
+  await nextTick()
+  el.focus()
+  el.setSelectionRange(caret, caret)
+}
 const PREFILL_FAILED = '첨부할 수 없는 항목이라 빼고 열었습니다.'
 const NOT_MINE = '본인이 쓴 글만 수정할 수 있습니다.'
 const ATTACHMENT_ERROR_CODES = ['POST_001', 'POST_002']
@@ -28,7 +58,10 @@ const auth = useAuthStore()
 const isEdit = route.name === 'post-edit'
 const postId = isEdit ? Number(route.params.id) : null
 
-const form = reactive({ boardType: DEFAULT_BOARD_TYPE, title: '', content: '' })
+// 새 글은 ?board=(허용 값만, 예: 도움말 "문의·피드백 남기기" → FREE)로 게시판을 미리 고른다 (WP-12b AC20).
+// 기준 상태(initial)에 들어가므로 손대지 않고 떠나면 묻지 않는다
+const queryBoard = !isEdit && isBoardType(route.query.board) ? route.query.board : null
+const form = reactive({ boardType: queryBoard ?? DEFAULT_BOARD_TYPE, title: '', content: '' })
 const attachment = ref(null)
 
 // 글 불러오기·첨부 미리 채우기와 기준 상태(initial) 설정이 끝날 때까지 폼을 열지 않는다.
@@ -134,24 +167,14 @@ onMounted(async () => {
   loading.value = false
 })
 
-// 이 화면을 떠나는 이동만 확인한다. 등록·저장 성공 뒤 이동과 남의 글 돌려보내기는 묻지 않는다
-const removeLeaveGuard = router.beforeEach((to, from) => {
-  if (submitted || !dirty.value) return true
-  if (from.name !== 'post-write' && from.name !== 'post-edit') return true
-  return window.confirm(LEAVE_MESSAGE)
-})
-
-function onBeforeUnload(event) {
-  if (submitted || !dirty.value) return
-  event.preventDefault()
-  event.returnValue = ''
-}
-window.addEventListener('beforeunload', onBeforeUnload)
-
-onUnmounted(() => {
-  removeLeaveGuard()
-  window.removeEventListener('beforeunload', onBeforeUnload)
-})
+// 입력이 바뀐 채로 떠나면 확인창, 새로고침·탭 닫기는 브라우저 경고 (WP-12a AC16·AC17, useLeaveGuard).
+// 등록·저장 성공 뒤 이동과 남의 글 돌려보내기(입력 전)는 묻지 않는다
+const {
+  open: leaveOpen,
+  stay,
+  leave,
+  dialog: leaveDialog,
+} = useLeaveGuard(() => !submitted && dirty.value)
 
 async function onSubmit() {
   if (!canSubmit.value) return
@@ -243,17 +266,44 @@ async function onSubmit() {
         :error="fieldErrors.content"
         data-field="content"
       >
-        <textarea
-          :id="id"
-          v-model="form.content"
-          name="content"
-          rows="12"
-          :maxlength="CONTENT_MAX"
-          placeholder="이해가 안 되는 코드나 배운 점을 적어 주세요"
-          :aria-describedby="describedBy"
-          :aria-invalid="invalid"
-          class="resize-y box-border w-full rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
-        />
+        <BaseTabs v-model="contentTab" :items="CONTENT_TABS" label="본문 쓰기와 미리보기">
+          <template #write>
+            <div class="flex flex-col gap-2">
+              <BaseButton
+                variant="secondary"
+                size="sm"
+                class="self-end"
+                data-action="insert-code-block"
+                @click="insertCodeBlock"
+              >
+                코드 블록 넣기
+              </BaseButton>
+              <textarea
+                :id="id"
+                ref="contentInput"
+                v-model="form.content"
+                name="content"
+                rows="12"
+                :maxlength="CONTENT_MAX"
+                placeholder="이해가 안 되는 코드나 배운 점을 적어 주세요. 코드는 ``` 줄로 감싸면 코드 상자로 보여요"
+                :aria-describedby="describedBy"
+                :aria-invalid="invalid"
+                class="resize-y box-border w-full rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
+              />
+            </div>
+          </template>
+          <template #preview>
+            <PostBody
+              v-if="form.content.trim()"
+              :content="form.content"
+              class="min-h-40 leading-[1.7]"
+              data-role="content-preview"
+            />
+            <p v-else class="m-0 min-h-40 text-text-muted" data-role="content-preview">
+              미리 볼 본문이 없어요
+            </p>
+          </template>
+        </BaseTabs>
       </FormField>
       <p class="m-0 text-end text-xs text-text-muted" data-role="content-count">
         {{ form.content.length }}/{{ CONTENT_MAX }}
@@ -272,5 +322,6 @@ async function onSubmit() {
         </BaseButton>
       </div>
     </form>
+    <ConfirmDialog v-model:open="leaveOpen" v-bind="leaveDialog" @confirm="leave" @cancel="stay" />
   </section>
 </template>

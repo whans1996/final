@@ -4,16 +4,32 @@
 // ?projectId=가 있으면 그 프로젝트의 새 버전으로 분석한다: 프로젝트를 불러와 입력 방식(저장소 프로젝트는 주소까지)을
 // 고정하고 projectId를 함께 보낸다 (P-1a AC15).
 // 제출 버튼 근처에 오늘 남은 분석 횟수를 보이고, 다 썼으면 제출을 막는다. 202·429 뒤에는 사용량을 다시 불러온다 (F-28a AC11).
-import { computed, nextTick, ref, watch } from 'vue'
+// 버튼이 비활성이면 아래에 빠진 것만 목록으로 보이고(버튼이 aria-describedby로 가리킴), ZIP을 올리는 동안 버튼 글자에
+// 진행률을 쓴다. "분석할 수 있는 코드"는 공통 supportedStacks.js 값을 한 줄 펼침으로 보인다 (WP-4 AC10·AC13).
+// 저장소 주소 방식은 "고급: 브랜치·하위 폴더" 펼침에서 범위를 받고 형식을 먼저 검사한다. 프로젝트로 들어왔으면 그 조합을 고정한다 (AC24).
+// 제출 근처에 "보통 약 n분 걸려요"(AC21), ZIP 방식이면 팀 프로젝트에 연결되지 않는다는 안내(AC26),
+// 프로젝트의 최신 커밋을 이미 같은 수준으로 분석했으면 요청 전에 같은 커밋 안내(AC20)를 보인다.
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useAiUsageStore } from '@/stores/aiUsage'
-import { createAnalysis } from '@/api/analyses'
-import { fetchProject } from '@/api/projects'
+import { createAnalysis, fetchAnalysisEstimate } from '@/api/analyses'
+import { fetchLatestCommit, fetchProject } from '@/api/projects'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { LEVELS } from '@/utils/authValidation'
+import { isRepositoryUrl } from '@/utils/repositoryUrl'
+import { branchError, normalizeSubdir, subdirError } from '@/utils/sourceScope'
+import {
+  MAX_ZIP_MB,
+  PRIVATE_REPO_NOTE,
+  REPO_HOSTS,
+  STRUCTURE_STACKS,
+  SUMMARY_ONLY,
+  UNREAD_NOTE,
+} from '@/utils/supportedStacks'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 
 // 서버 multipart 한도와 같다 (backend application.yml max-file-size)
@@ -38,6 +54,20 @@ const consent = ref(false)
 const submitting = ref(false)
 const formError = ref('')
 const fieldErrors = ref({})
+// 분석 범위 (WP-4 AC24). 빈 값 = 기본 브랜치·저장소 전체
+const branch = ref('')
+const subdir = ref('')
+const advancedOpen = ref(false)
+// WP-5 AC32 중점 (선택, 200자). 비우면 보내지 않는다
+const FOCUS_MAX = 200
+const focus = ref('')
+const focusId = useId()
+// 최근 분석 소요 시간 중앙값(초, AC21). 없거나 표본이 적으면 null
+const typicalSeconds = ref(null)
+// ?projectId= 프로젝트의 최신 커밋 비교 (AC20 사전 안내)
+const latestCommit = ref(null)
+// ZIP 업로드 진행률 (0~100). 주소 요청이거나 아직 진행 이벤트가 없으면 null
+const uploadPercent = ref(null)
 
 // ?projectId= 프로젝트 (P-1a AC15)
 const project = ref(null)
@@ -54,14 +84,80 @@ const fileError = computed(() => (fileTooLarge.value ? FILE_TOO_LARGE : fieldErr
 const hasSource = computed(() =>
   isUrl.value ? !!trimmedUrl.value : !!file.value && !fileTooLarge.value,
 )
+// 프로젝트로 고정한 주소는 서버가 준 값이라 다시 검사하지 않는다. 최종 판정은 서버다
+const urlFormatOk = computed(
+  () => !isUrl.value || locked.value || isRepositoryUrl(trimmedUrl.value),
+)
+// 프로젝트로 고정한 조합은 서버 값이라 다시 검사하지 않는다
+const branchFormatError = computed(() =>
+  isUrl.value && !locked.value ? branchError(branch.value) : '',
+)
+const subdirFormatError = computed(() =>
+  isUrl.value && !locked.value ? subdirError(subdir.value) : '',
+)
+const branchMessage = computed(() => branchFormatError.value || fieldErrors.value.branch)
+const subdirMessage = computed(() => subdirFormatError.value || fieldErrors.value.subdir)
+const scopeOk = computed(() => !branchFormatError.value && !subdirFormatError.value)
+const estimateLabel = computed(() =>
+  typicalSeconds.value == null
+    ? ''
+    : `보통 약 ${Math.max(1, Math.round(typicalSeconds.value / 60))}분 걸려요`,
+)
+// 최신 커밋을 이미 분석했고 그 커밋의 마지막 DONE 분석이 지금 고른 수준이면 그 분석 id (AC20)
+const sameCommitAnalysisId = computed(() => {
+  const p = project.value
+  const c = latestCommit.value
+  if (!p || c?.status !== 'UP_TO_DATE' || !c.analyzedSha) return null
+  const version = (p.versions ?? []).find((v) => v.commitSha === c.analyzedSha)
+  if (!version) return null
+  const last = (p.analyses ?? [])
+    .filter((a) => a.versionId === version.id && a.status === 'DONE')
+    .sort((a, b) => b.id - a.id)[0]
+  return last && last.level === level.value ? last.id : null
+})
 // projectId로 들어왔으면 프로젝트를 불러온 뒤에만 보낼 수 있다 (못 찾으면 새 프로젝트로 몰래 보내지 않는다)
 const canSubmit = computed(
   () =>
     hasSource.value &&
+    urlFormatOk.value &&
+    scopeOk.value &&
     consent.value &&
     !submitting.value &&
     !aiUsage.isBlocked('ANALYSIS') &&
     (!hasProjectQuery.value || locked.value),
+)
+
+// 버튼이 비활성인 이유 (WP-4 AC13). 요청 중이면 목록 대신 버튼 글자로 알린다
+const missing = computed(() => {
+  if (submitting.value) return []
+  const items = []
+  if (!hasSource.value) {
+    items.push(
+      fileTooLarge.value && !isUrl.value
+        ? FILE_TOO_LARGE
+        : 'ZIP 파일을 고르거나 저장소 주소를 입력하세요',
+    )
+  } else if (!urlFormatOk.value) {
+    items.push('저장소 주소 형식이 아니에요 (예: https://github.com/owner/repo)')
+  }
+  if (!scopeOk.value) items.push('브랜치·폴더 형식을 확인해 주세요 (고급 칸)')
+  if (!consent.value) items.push('외부 AI 전송에 동의해 주세요')
+  if (aiUsage.isBlocked('ANALYSIS')) {
+    items.push('오늘 분석 횟수를 모두 썼어요 (KST 자정에 다시 열려요)')
+  }
+  if (hasProjectQuery.value && !locked.value) {
+    // 버튼이 프로젝트 때문에 꺼진 이유도 목록에 남긴다 (리뷰 반영)
+    if (projectLoading.value) items.push('프로젝트를 불러오는 중이에요')
+    else if (projectNotFound.value) items.push('프로젝트를 찾을 수 없어요')
+    else if (projectError.value) items.push('프로젝트를 불러오지 못했어요 (위에서 다시 시도)')
+  }
+  return items
+})
+const submitDescribedBy = computed(() =>
+  missing.value.length ? 'missing-list ai-remaining-analysis' : 'ai-remaining-analysis',
+)
+const submitLoadingLabel = computed(() =>
+  uploadPercent.value == null ? '요청 중…' : `올리는 중 ${uploadPercent.value}%`,
 )
 
 // 방식을 바꾸면 다른 방식의 입력값과 그 필드 오류를 비운다 (ZIP 칸은 v-if로 다시 그려져 선택이 사라진다).
@@ -70,7 +166,15 @@ watch(source, () => {
   if (locked.value) return
   file.value = null
   sourceUrl.value = ''
-  fieldErrors.value = { ...fieldErrors.value, file: undefined, sourceUrl: undefined }
+  branch.value = ''
+  subdir.value = ''
+  fieldErrors.value = {
+    ...fieldErrors.value,
+    file: undefined,
+    sourceUrl: undefined,
+    branch: undefined,
+    subdir: undefined,
+  }
 })
 
 const projectRequest = useLatestRequest()
@@ -81,6 +185,7 @@ function unlock() {
   projectLoading.value = false
   projectError.value = ''
   projectNotFound.value = false
+  latestCommit.value = null
   if (wasLocked) source.value = 'ZIP' // watch(source)가 입력값을 비운다
 }
 
@@ -99,7 +204,10 @@ async function loadProject(raw) {
     source.value = result.sourceType === 'URL' ? 'URL' : 'ZIP'
     file.value = null
     sourceUrl.value = result.sourceType === 'URL' ? (result.sourceUrl ?? '') : ''
+    branch.value = result.sourceRef ?? ''
+    subdir.value = result.sourceSubdir ?? ''
     fieldErrors.value = {}
+    if (result.sourceType === 'URL') loadLatestCommit(result.id, request)
   } catch (error) {
     if (!request.isCurrent()) return
     if (errorCode(error) === 'PROJECT_404') projectNotFound.value = true
@@ -108,6 +216,27 @@ async function loadProject(raw) {
     if (request.isCurrent()) projectLoading.value = false
   }
 }
+
+// 사전 안내용이라 실패하면 안내만 빠진다 (AC20)
+async function loadLatestCommit(id, request) {
+  try {
+    const result = await fetchLatestCommit(id, { signal: request.signal })
+    if (request.isCurrent()) latestCommit.value = result ?? null
+  } catch {
+    // 안내 없이 둔다
+  }
+}
+
+// 예상 시간은 참고용이라 실패하면 보이지 않는다 (AC21)
+async function loadEstimate() {
+  try {
+    const result = await fetchAnalysisEstimate()
+    typicalSeconds.value = result?.typicalSeconds ?? null
+  } catch {
+    typicalSeconds.value = null
+  }
+}
+loadEstimate()
 
 // 같은 화면에서 쿼리만 바뀌는 경우(프로젝트 → 메뉴의 "분석 요청")도 따라간다. 다른 화면으로 떠나는 중이면 건드리지 않는다
 watch(
@@ -151,25 +280,43 @@ function onUrlInput() {
   fieldErrors.value = { ...fieldErrors.value, sourceUrl: undefined }
 }
 
+function onScopeInput(name) {
+  fieldErrors.value = { ...fieldErrors.value, [name]: undefined }
+}
+
 async function onSubmit() {
   if (!canSubmit.value) return
   formError.value = ''
   fieldErrors.value = {}
   submitting.value = true
+  uploadPercent.value = null
   try {
     const payload = isUrl.value
       ? { sourceUrl: trimmedUrl.value, level: level.value, consent: true }
       : { file: file.value, level: level.value, consent: true }
     if (locked.value) payload.projectId = project.value.id
-    const { analysisId } = await createAnalysis(payload)
+    if (isUrl.value) {
+      const ref = branch.value.trim()
+      const dir = normalizeSubdir(subdir.value)
+      if (ref) payload.branch = ref
+      if (dir) payload.subdir = dir
+    }
+    const focusText = focus.value.trim()
+    if (focusText) payload.focus = focusText
+    const options = isUrl.value
+      ? {}
+      : { onUploadProgress: (percent) => (uploadPercent.value = percent) }
+    const { analysisId } = await createAnalysis(payload, options)
     aiUsage.refresh()
     await router.push({ name: 'analysis-detail', params: { id: analysisId } })
   } catch (error) {
     formError.value = errorMessage(error)
     fieldErrors.value = errorDetails(error)
+    if (fieldErrors.value.branch || fieldErrors.value.subdir) advancedOpen.value = true
     if (['ANALYSIS_429', 'LLM_001'].includes(errorCode(error))) aiUsage.refresh()
   } finally {
     submitting.value = false
+    uploadPercent.value = null
   }
 }
 
@@ -215,11 +362,24 @@ const choiceClass =
         프로젝트의 새 버전으로 분석해요.
         <span class="text-text-muted">
           {{
-            project.sourceType === 'URL'
-              ? '기본 브랜치의 최신 커밋을 받아요.'
-              : '같은 프로젝트의 새 ZIP 파일을 올려 주세요.'
+            project.sourceType !== 'URL'
+              ? '같은 프로젝트의 새 ZIP 파일을 올려 주세요.'
+              : project.sourceRef
+                ? `${project.sourceRef} 브랜치의 최신 커밋을 받아요.`
+                : '기본 브랜치의 최신 커밋을 받아요.'
           }}
+          <template v-if="project.sourceSubdir">{{ project.sourceSubdir }} 폴더만 봐요.</template>
         </span>
+      </p>
+      <p
+        v-if="sameCommitAnalysisId != null"
+        class="mt-2 text-sm text-text-muted"
+        data-message="same-commit"
+      >
+        이전 분석과 같은 커밋·같은 수준이에요. 바뀐 파일이 없어 설명은 재사용했어요.
+        <RouterLink :to="{ name: 'analysis-detail', params: { id: sameCommitAnalysisId } }"
+          >이전 분석 보기</RouterLink
+        >
       </p>
     </div>
 
@@ -271,16 +431,65 @@ const choiceClass =
           {{ fieldErrors.sourceUrl }}
         </small>
         <small class="text-sm font-normal text-text-muted">
-          공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석합니다. 저장소 주소만
-          입력하세요.
+          공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석합니다 (다른 브랜치·폴더는 아래
+          고급 칸). 저장소 주소만 입력하세요.
         </small>
         <small class="text-sm font-normal text-text-muted">
-          하루 5회 · 지원 스택 Java/Spring/MyBatis/JavaScript/Vue · 저장소 아카이브 30MB 이하 · 큰
-          저장소는 중요한 파일 30개를 골라 설명합니다
+          하루 5회 · 저장소 아카이브 30MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명합니다
         </small>
       </label>
 
-      <label v-else class="flex flex-col gap-1 font-semibold">
+      <BaseDisclosure
+        v-if="isUrl"
+        v-model:open="advancedOpen"
+        label="고급: 브랜치·하위 폴더"
+        data-section="advanced-scope"
+      >
+        <div class="flex flex-col gap-3">
+          <label class="flex flex-col gap-1 font-semibold">
+            <span>브랜치</span>
+            <input
+              v-model="branch"
+              name="branch"
+              type="text"
+              autocomplete="off"
+              maxlength="100"
+              placeholder="비우면 기본 브랜치"
+              :class="inputClass"
+              :readonly="locked"
+              :aria-invalid="!!branchMessage"
+              @input="onScopeInput('branch')"
+            />
+            <small v-if="branchMessage" class="text-sm font-normal text-danger" data-error="branch">
+              {{ branchMessage }}
+            </small>
+          </label>
+          <label class="flex flex-col gap-1 font-semibold">
+            <span>하위 폴더</span>
+            <input
+              v-model="subdir"
+              name="subdir"
+              type="text"
+              autocomplete="off"
+              maxlength="200"
+              placeholder="비우면 저장소 전체 (예: backend)"
+              :class="inputClass"
+              :readonly="locked"
+              :aria-invalid="!!subdirMessage"
+              @input="onScopeInput('subdir')"
+            />
+            <small v-if="subdirMessage" class="text-sm font-normal text-danger" data-error="subdir">
+              {{ subdirMessage }}
+            </small>
+          </label>
+          <p class="m-0 text-sm font-normal text-text-muted">
+            주소·브랜치·폴더 조합마다 프로젝트가 따로 생겨요. 팀 프로젝트에는 기본 브랜치·전체로
+            분석한 것만 연결돼요.
+          </p>
+        </div>
+      </BaseDisclosure>
+
+      <label v-if="!isUrl" class="flex flex-col gap-1 font-semibold">
         <span>프로젝트 ZIP 파일</span>
         <input
           name="file"
@@ -294,10 +503,32 @@ const choiceClass =
           {{ fileError }}
         </small>
         <small v-else class="text-sm font-normal text-text-muted">
-          하루 5회 · 지원 스택 Java/Spring/MyBatis/JavaScript/Vue · ZIP 10MB 이하 · 큰 프로젝트는
-          중요한 파일 30개를 골라 설명합니다
+          하루 5회 · ZIP {{ MAX_ZIP_MB }}MB 이하 · 큰 프로젝트는 중요한 파일 30개를 골라 설명합니다
         </small>
+        <small class="text-sm font-normal text-text-muted" data-message="zip-team"
+          >ZIP 분석은 팀 프로젝트에 연결되지 않아요. 팀과 함께 보려면 저장소 주소로
+          분석하세요.</small
+        >
       </label>
+
+      <BaseDisclosure label="분석할 수 있는 코드" data-section="supported-stacks">
+        <div class="flex flex-col gap-2 text-sm">
+          <p class="m-0">구조와 실행 흐름까지 봐요</p>
+          <ul class="m-0 flex flex-col gap-1 ps-5">
+            <li v-for="stack in STRUCTURE_STACKS" :key="stack.name">
+              {{ stack.name }} <span class="text-text-muted">{{ stack.files.join(' ') }}</span>
+            </li>
+          </ul>
+          <p class="m-0">
+            설명·요약만 해요 <span class="text-text-muted">{{ SUMMARY_ONLY.join(' ') }}</span>
+          </p>
+          <p class="m-0 text-text-muted">{{ UNREAD_NOTE }}</p>
+          <p class="m-0 text-text-muted">
+            ZIP {{ MAX_ZIP_MB }}MB 이하 · 주소는 {{ REPO_HOSTS.join('·') }} 공개 저장소.
+            {{ PRIVATE_REPO_NOTE }}
+          </p>
+        </div>
+      </BaseDisclosure>
 
       <fieldset class="flex flex-col gap-2">
         <legend class="mb-2 font-semibold">설명 수준</legend>
@@ -321,11 +552,43 @@ const choiceClass =
         </small>
       </fieldset>
 
+      <!-- WP-5 AC32: 무엇을 중점으로 볼지 (선택, 200자) -->
+      <label class="flex flex-col gap-1 font-semibold">
+        <span>중점 (선택)</span>
+        <input
+          v-model="focus"
+          name="focus"
+          type="text"
+          autocomplete="off"
+          :maxlength="FOCUS_MAX"
+          placeholder="예: 로그인과 권한 처리 위주로"
+          :class="inputClass"
+          :aria-invalid="!!fieldErrors.focus"
+          :aria-describedby="`${focusId}-count`"
+          @input="onScopeInput('focus')"
+        />
+        <small
+          :id="`${focusId}-count`"
+          class="text-sm font-normal text-text-muted"
+          data-role="focus-count"
+        >
+          {{ focus.length }}/{{ FOCUS_MAX }}자 · 적으면 이 부분을 먼저 골라 설명해요
+        </small>
+        <small v-if="fieldErrors.focus" class="text-sm font-normal text-danger" data-error="focus">
+          {{ fieldErrors.focus }}
+        </small>
+      </label>
+
       <div class="flex flex-col gap-2 rounded-sm bg-bg p-4 text-sm">
-        <p>
-          분석을 위해 주요 파일이 SSAFY GMS(교육용 AI 게이트웨이)를 거쳐 외부 AI 모델로 전송됩니다.
-          GMS를 쓸 수 없을 때는 서버의 로컬 AI로 간이 분석하며, 이때는 외부로 전송되지 않습니다.
-          비공개·민감한 코드는 올리지 마세요. <code>.env</code>와 키 패턴은 전송 전에 지웁니다.
+        <!-- WP-3 AC10: 사용자에게는 내부 이름(SSAFY GMS) 대신 "교육용 AI 게이트웨이"로 쓴다 -->
+        <p data-role="transfer-notice">
+          분석을 위해 선정한 주요 파일이 교육용 AI 게이트웨이를 거쳐 외부 AI 모델(OpenAI)로
+          전송됩니다. 게이트웨이를 쓸 수 없을 때 서버에 로컬 AI가 있으면 그것으로 간이 분석하며,
+          이때는 외부로 전송되지 않습니다. 비공개·민감한 코드는 올리지 마세요. <code>.env</code>와
+          키 패턴은 전송 전에 지웁니다.
+          <RouterLink :to="{ name: 'terms' }" target="_blank" data-role="terms-link"
+            >이용 안내·개인정보 처리 방침</RouterLink
+          >
         </p>
         <label class="flex items-start gap-2 font-semibold">
           <input v-model="consent" type="checkbox" name="consent" class="mt-1" />
@@ -341,11 +604,23 @@ const choiceClass =
           type="submit"
           :disabled="!canSubmit"
           :loading="submitting"
-          aria-describedby="ai-remaining-analysis"
+          :loading-label="submitLoadingLabel"
+          :aria-describedby="submitDescribedBy"
         >
-          {{ submitting ? '요청 중…' : '분석 요청' }}
+          분석 요청
         </BaseButton>
+        <ul
+          v-if="missing.length"
+          id="missing-list"
+          class="m-0 flex flex-col gap-1 ps-5 text-sm text-text-muted"
+          data-section="missing"
+        >
+          <li v-for="item in missing" :key="item">{{ item }}</li>
+        </ul>
         <AiRemainingNote id="ai-remaining-analysis" kind="ANALYSIS" fresh />
+        <p v-if="estimateLabel" class="m-0 text-sm text-text-muted" data-message="estimate">
+          {{ estimateLabel }}
+        </p>
       </div>
     </form>
   </section>

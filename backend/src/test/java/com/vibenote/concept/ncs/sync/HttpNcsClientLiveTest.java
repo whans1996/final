@@ -26,7 +26,8 @@ class HttpNcsClientLiveTest {
                         key,
                         3,
                         Duration.ofSeconds(5),
-                        Duration.ofSeconds(30));
+                        Duration.ofSeconds(30),
+                        null);
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(props.connectTimeout());
         factory.setReadTimeout(props.readTimeout());

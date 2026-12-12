@@ -127,6 +127,43 @@ class NotificationControllerTest extends NotificationTestSupport {
                 .andExpect(jsonPath("$.count").value(2));
     }
 
+    // ── WP-13b AC15 ──
+
+    @Test
+    void WP13b_AC15_unread가_true면_안_읽은_알림만_최신순이고_total도_안_읽은_수다() throws Exception {
+        long a = insertUser("nt15a");
+        long b = insertUser("nt15b");
+        long oldUnread = insertNotification(a, FIXED_NOW.minusMinutes(3), null);
+        insertNotification(a, FIXED_NOW.minusMinutes(2), FIXED_NOW);
+        long newUnread = insertNotification(a, FIXED_NOW.minusMinutes(1), null);
+        insertNotification(b, FIXED_NOW, null);
+
+        mockMvc.perform(
+                        get(LIST)
+                                .param("unread", "true")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(a)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].id").value(newUnread))
+                .andExpect(jsonPath("$.items[1].id").value(oldUnread));
+    }
+
+    @Test
+    void WP13b_AC15_unread가_없거나_false면_전체_목록이다() throws Exception {
+        long a = insertUser("nt15c");
+        insertNotification(a, FIXED_NOW.minusMinutes(2), null);
+        insertNotification(a, FIXED_NOW.minusMinutes(1), FIXED_NOW);
+
+        mockMvc.perform(
+                        get(LIST)
+                                .param("unread", "false")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(a)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items.length()").value(2));
+    }
+
     // ── AC3 ──
 
     @Test

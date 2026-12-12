@@ -16,7 +16,29 @@ const sources = import.meta.glob(
     '../components/concept/ReviewForm.vue',
     '../components/concept/StarRating.vue',
     '../components/concept/UserWishes.vue',
+    // WP-13a 카드 학습·공개 분석
+    '../components/concept/LearningStatusBadge.vue',
+    '../components/concept/ConceptStatusChips.vue',
+    '../components/concept/ConceptScopeTabs.vue',
+    '../components/concept/ConceptNoteSection.vue',
+    '../components/concept/ConceptCheckQuiz.vue',
+    '../components/showcase/PublicAnalysisRow.vue',
+    '../components/user/UserPublicAnalyses.vue',
+    '../views/showcase/ShowcaseView.vue',
     '../components/concept/WishButton.vue',
+    // WP-13b: 가입·설정 화면 부품
+    '../components/common/PasswordInput.vue',
+    '../components/settings/PasswordChangeSection.vue',
+    '../components/settings/SessionSection.vue',
+    '../components/settings/NotificationSettingsSection.vue',
+    '../components/community/PostBody.vue',
+    '../views/NotificationsView.vue',
+    '../views/community/PeopleView.vue',
+    '../components/people/PersonRow.vue',
+    '../components/community/ReportDialog.vue',
+    '../views/admin/AdminCommunityReportsView.vue',
+    // O-1a AC13~AC15 (#448) 관리자 가입 초대
+    '../views/admin/AdminSignupInvitesView.vue',
     // CD-1b: B 나머지 화면 24개 + 공통 셸 3개
     '../views/LoginView.vue',
     '../views/SignupView.vue',
@@ -60,8 +82,9 @@ const sources = import.meta.glob(
     '../components/analysis/AnalysisOverviewTab.vue',
     '../components/analysis/AnalysisStatusBadge.vue',
     '../components/analysis/AnalysisStructureTab.vue',
+    '../components/analysis/CodeQaPanel.vue',
+    '../components/analysis/CodeQaThreadList.vue',
     '../components/analysis/FilePath.vue',
-    '../components/analysis/MermaidDiagram.vue',
     '../components/analysis/MethodBadge.vue',
     '../components/challenge/ChallengeCard.vue',
     '../components/challenge/ChallengeJoinPanel.vue',
@@ -88,6 +111,14 @@ const sources = import.meta.glob(
     '../views/reviewplan/ReviewPlanView.vue',
     '../views/team/TeamListView.vue',
     '../views/team/TeamUnderstandingView.vue',
+    // WP-10 팀 현황 (SC-41)
+    '../views/team/TeamStatusView.vue',
+    '../components/team/TeamStatusSummary.vue',
+    '../components/team/TeamMemberStatusList.vue',
+    '../components/team/OwnershipMap.vue',
+    '../components/team/PeerQuestionPanel.vue',
+    '../components/team/PeerQuestionForm.vue',
+    '../components/team/MemberStatusDrawer.vue',
     // AM-1: 기능 PR에서 이미 옮긴 A 파일 45개 (AC2, 회귀 방지)
     '../views/AnalysisDetailView.vue',
     '../views/AnalysisListView.vue',
@@ -113,6 +144,16 @@ const sources = import.meta.glob(
     '../views/admin/AdminExplanationReportsView.vue',
     '../components/dashboard/LearningSummaryPanel.vue',
     '../components/dashboard/NcsProgressPanel.vue',
+    '../components/coverletter/CoverLetterEvidencePanel.vue',
+    '../components/coverletter/CoverLetterHistory.vue',
+    '../components/coverletter/CoverLetterInput.vue',
+    '../components/coverletter/CoverLetterJobMatch.vue',
+    '../components/coverletter/CoverLetterMaterial.vue',
+    '../components/coverletter/CoverLetterQuestions.vue',
+    '../components/coverletter/CoverLetterResult.vue',
+    '../components/coverletter/CoverLetterSentence.vue',
+    '../components/coverletter/CoverLetterStrengths.vue',
+    '../components/coverletter/CoverLetterTab.vue',
     '../components/interview/EvidenceLinks.vue',
     '../components/interview/InterviewAnswerBox.vue',
     '../components/interview/InterviewAnswerHistory.vue',
@@ -139,6 +180,22 @@ const sources = import.meta.glob(
     '../components/team/TeamShareLevelPicker.vue',
     '../components/usage/AiRemainingNote.vue',
     '../components/usage/AiUsagePanel.vue',
+    // WP-8 직무 (새 화면 조각)
+    '../components/job/JobPicker.vue',
+    '../components/job/JobMapPanel.vue',
+    '../components/job/JobFocusNote.vue',
+    '../components/job/JobBadge.vue',
+    '../components/job/DesiredJobForm.vue',
+    '../components/team/TeamJobDistribution.vue',
+    // WP-7 학습 루프
+    '../views/reviewplan/TodayReviewView.vue',
+    '../components/reviewplan/GradeButtons.vue',
+    '../components/quiz/QuizNextActions.vue',
+    '../components/dashboard/OnboardingSteps.vue',
+    '../components/dashboard/TodayPanel.vue', // WP-7b AC27
+    '../components/dashboard/LearningCalendar.vue',
+    '../components/settings/LearningGoalSection.vue', // WP-7b AC25
+    '../components/quiz/QuizQuestionManager.vue', // WP-7b AC19
   ],
   { query: '?raw', import: 'default', eager: true },
 )
@@ -173,8 +230,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6 대상 131개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(131)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15 대상 182개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(182)
   })
 
   for (const [path, source] of Object.entries(sources)) {

@@ -185,4 +185,117 @@ describe('CommentItem (F-18 AC11·AC13)', () => {
     )
     expect(wrapper.emitted('changed')).toBeUndefined()
   })
+
+  it('WP-13b AC12 회원에게만 "답글" 버튼이 있고 누르면 reply를 보낸다', async () => {
+    expect(mountItem().find('[data-action="reply-comment"]').exists()).toBe(false)
+
+    const wrapper = mountItem({ replyable: true })
+    await wrapper.find('[data-action="reply-comment"]').trigger('click')
+
+    expect(wrapper.emitted('reply')).toHaveLength(1)
+  })
+
+  it('WP-13b AC12 답글은 들여쓰고 "@닉네임"을 앞에 붙이며 #comment-{id}로 찾을 수 있다', () => {
+    const wrapper = mountItem({
+      comment: comment({ id: 140, parentId: 101, replyToNickname: '코딩새싹', content: '저도요' }),
+      replyable: true,
+    })
+
+    const li = wrapper.find('li')
+    expect(li.attributes('id')).toBe('comment-140')
+    expect(li.attributes('data-reply')).toBe('true')
+    expect(li.classes()).toContain('ps-6')
+    expect(wrapper.find('[data-role="reply-to"]').text()).toBe('@코딩새싹')
+    expect(wrapper.find('[data-role="comment-content"]').text()).toContain('저도요')
+  })
+
+  it('WP-13b AC12 자리표시 댓글은 "삭제된 댓글입니다"만 보이고 버튼이 없다', () => {
+    const wrapper = mountItem({
+      comment: comment({ content: '', authorId: null, authorNickname: null, deleted: true }),
+      mine: false,
+      replyable: true,
+    })
+
+    expect(wrapper.text()).toBe('삭제된 댓글입니다')
+    expect(wrapper.findAll('button')).toHaveLength(0)
+    expect(wrapper.find('[data-role="comment-author"]').exists()).toBe(false)
+  })
+})
+
+describe('CommentItem 관리자 삭제·신고 (WP-13b AC22·AC23)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  const mountAttached = (props) =>
+    mount(CommentItem, {
+      props: { comment: comment(), postId: 42, mine: false, editing: false, ...props },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+      attachTo: document.body,
+    })
+  const dialog = () => document.querySelector('[role="dialog"]')
+  const dialogButton = (label) =>
+    [...dialog().querySelectorAll('button')].find((b) => b.textContent.trim() === label)
+
+  it('AC22 관리자는 남의 댓글을 확인창으로 물은 뒤 지우고 changed를 보낸다', async () => {
+    postsApi.deleteComment.mockResolvedValue()
+    const wrapper = mountAttached({ admin: true, reportable: true })
+
+    expect(wrapper.find('[data-action="edit-comment"]').exists()).toBe(false)
+    await wrapper.find('[data-action="admin-delete-comment"]').trigger('click')
+    await flushPromises()
+    dialogButton('삭제').click()
+    await flushPromises()
+
+    expect(postsApi.deleteComment).toHaveBeenCalledWith(42, 101)
+    expect(wrapper.emitted('changed')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('AC23 남의 댓글은 신고할 수 있고 실패하면 확인창 안에 알린다', async () => {
+    postsApi.reportComment
+      .mockRejectedValueOnce(
+        apiError(400, { code: 'POST_005', message: '본인 글·댓글은 신고할 수 없습니다.' }),
+      )
+      .mockResolvedValueOnce()
+    const wrapper = mountAttached({ reportable: true })
+
+    await wrapper.find('[data-action="report-comment"]').trigger('click')
+    await flushPromises()
+    dialogButton('신고하기').click()
+    await flushPromises()
+    expect(dialog().querySelector('[role="alert"]').textContent).toContain('사유를 골라 주세요')
+    expect(postsApi.reportComment).not.toHaveBeenCalled()
+
+    dialog().querySelector('input[value="SPAM"]').click()
+    await flushPromises()
+    dialogButton('신고하기').click()
+    await flushPromises()
+    expect(dialog().querySelector('[role="alert"]').textContent).toContain('본인 글·댓글은')
+
+    dialogButton('신고하기').click()
+    await flushPromises()
+    expect(postsApi.reportComment).toHaveBeenLastCalledWith(42, 101, 'SPAM')
+    expect(dialog()).toBeNull()
+    expect(wrapper.find('[data-message="reported"]').text()).toBe('신고했어요')
+    wrapper.unmount()
+  })
+
+  it('AC23 내 댓글·자리표시에는 신고·관리자 삭제가 없다', () => {
+    expect(
+      mountItem({ mine: true, reportable: false, admin: true })
+        .find('[data-action="report-comment"]')
+        .exists(),
+    ).toBe(false)
+    const placeholder = mountItem({
+      comment: comment({ deleted: true, content: '', authorId: null, authorNickname: null }),
+      admin: true,
+      reportable: true,
+    })
+    expect(placeholder.findAll('button')).toHaveLength(0)
+  })
 })

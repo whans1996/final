@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -14,6 +15,16 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class InterviewControllerTest extends InterviewTestSupport {
 
     @MockitoBean InterviewGenerator generator;
+
+    /** WP-2b: 비상 스위치·하루 상한을 테스트마다 바꾼다. 기본은 쓸 수 있음. */
+    @MockitoBean com.vibenote.llm.LlmBudget llmBudget;
+
+    @BeforeEach
+    void llmAvailable() {
+        // #404 (WP-9 AC43): 앞 테스트가 접수한 비동기 생성 호출 기록을 지우고 시작한다. never() 검증은 그래도 이 테스트의 id로 좁힌다
+        org.mockito.Mockito.reset(generator);
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(true);
+    }
 
     private String url(long analysisId) {
         return "/api/analyses/" + analysisId + "/interview";
@@ -182,6 +193,22 @@ class InterviewControllerTest extends InterviewTestSupport {
     }
 
     @Test
+    void AC9_이슈473_다시_만들기가_실패해_DONE으로_돌아왔으면_질문과_함께_오류_코드와_문구를_준다() throws Exception {
+        long userId = createUser("ctl473");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long interviewId = insertInterview(analysisId, "DONE", 0, "LLM_503");
+        insertQuestion(interviewId, 1, fileIds(analysisId).get(0), "[]");
+
+        mockMvc.perform(get(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DONE"))
+                .andExpect(jsonPath("$.errorCode").value("LLM_503"))
+                .andExpect(jsonPath("$.errorMessage").value("AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요."))
+                .andExpect(jsonPath("$.questions.length()").value(1))
+                .andExpect(jsonPath("$.generatedAt").isNotEmpty());
+    }
+
+    @Test
     void AC4_LLM_502로_FAILED면_면접_질문_전용_문구를_준다() throws Exception {
         // 공통 LLM_502 문구는 "설명을 만들지 못했습니다"라 면접 탭에 맞지 않는다 (reviewer 권장, 결정로그 11-28)
         long userId = createUser("ctl7");
@@ -272,5 +299,83 @@ class InterviewControllerTest extends InterviewTestSupport {
                                 Integer.class,
                                 interviewId))
                 .isEqualTo(2);
+    }
+
+    // ── WP-2b (#383): 비상 스위치·하루 상한이면 FAILED 다시 시도도 접수에서 거절 ──
+
+    @Test
+    void WP2b_비상_스위치면_FAILED_면접_질문_다시_시도는_503_LLM_001이고_retry_count가_그대로() throws Exception {
+        long userId = createUser("wp2bi");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long id = insertInterview(analysisId, "FAILED", 1, "LLM_503");
+        jdbc.update("UPDATE analysis_interviews SET retry_count = 1 WHERE id = ?", id);
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(false);
+
+        mockMvc.perform(post(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("LLM_001"))
+                .andExpect(jsonPath("$.message").value("AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요."));
+
+        java.util.Map<String, Object> row =
+                jdbc.queryForMap(
+                        "SELECT status, retry_count, regenerations FROM analysis_interviews WHERE"
+                                + " id = ?",
+                        id);
+        assertThat(row.get("status")).isEqualTo("FAILED");
+        assertThat(((Number) row.get("retry_count")).intValue()).isEqualTo(1);
+        assertThat(((Number) row.get("regenerations")).intValue()).isEqualTo(1);
+        // 앞 테스트가 접수한 비동기 생성이 늦게 같은 목에 닿을 수 있어 이 행 id로만 본다 (#404)
+        org.mockito.Mockito.verify(generator, org.mockito.Mockito.never()).generate(id);
+    }
+
+    @Test
+    void WP2b_범위_밖_비상_스위치여도_처음_만들기와_DONE_다시_만들기는_202로_접수한다() throws Exception {
+        long userId = createUser("wp2bi2");
+        long none = analysis(userId, "DONE", "JUNIOR");
+        long done = analysis(userId, "DONE", "JUNIOR");
+        insertInterview(done, "DONE", 0, null);
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(false);
+
+        // #383 결정: 처음 만들기·DONE 다시 만들기는 막지 않는다 (FAILED 다시 시도만)
+        mockMvc.perform(post(url(none)).header("Authorization", bearer(userId)))
+                .andExpect(status().isAccepted());
+        mockMvc.perform(post(url(done)).header("Authorization", bearer(userId)))
+                .andExpect(status().isAccepted());
+    }
+
+    // ── WP-9 AC21 (T4): 팀 프로젝트 분석인지 ──
+
+    @Test
+    void WP9_AC21_팀_프로젝트_분석이면_담당_없이도_teamProject는_true_개인_프로젝트는_false() throws Exception {
+        long userId = createUser("wp9t4");
+        long team = analysis(userId, "DONE", "JUNIOR");
+        own(userId, team);
+        long personal = analysis(userId, "DONE", "JUNIOR");
+        insertInterview(team, "DONE", 0, null);
+
+        mockMvc.perform(get(url(team)).header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.teamProject").value(true))
+                .andExpect(jsonPath("$.ownedPaths").value(nullValue()));
+        mockMvc.perform(get(url(personal)).header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("NONE"))
+                .andExpect(jsonPath("$.teamProject").value(false));
+
+        // WP-4 AC23과 같은 규칙: 같은 주소라도 브랜치·하위 폴더 분석은 팀 프로젝트로 보지 않는다 (담당도 못 찾으므로, 리뷰 반영)
+        long branch = analysis(userId, "DONE", "JUNIOR");
+        jdbc.update(
+                "INSERT INTO projects (user_id, source_type, source_url, source_ref, source_subdir,"
+                        + " name) VALUES (?, 'URL', 'https://github.com/demo/todo-app', 'dev', '',"
+                        + " 'todo-app')",
+                userId);
+        jdbc.update(
+                "UPDATE analyses SET project_id = (SELECT id FROM projects WHERE user_id = ? AND"
+                        + " source_ref = 'dev') WHERE id = ?",
+                userId,
+                branch);
+        mockMvc.perform(get(url(branch)).header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.teamProject").value(false));
     }
 }

@@ -5,8 +5,10 @@ import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisStatusCounts;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.quiz.QuizStatus;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 /** 분석 진행 상태 (F-05a AC13). 화면이 2초마다 폴링한다. */
 @Schema(description = "분석 진행 상태")
@@ -25,8 +27,10 @@ public record AnalysisStatusResponse(
                 int progress,
         @Schema(
                         description =
-                                "실패 사유 코드. FAILED가 아니면 null. ANALYSIS_413은 저장소 아카이브 크기 초과(URL"
-                                        + " 분석)에서만 나오고, 코드 파일 수·합계로는 실패하지 않는다",
+                                "실패 사유 코드. FAILED가 아니면 null. ANALYSIS_021은 주인이 취소함 (WP-4 AC9),"
+                                    + " ANALYSIS_022는 저장소는 있는데 고른 브랜치가 없음 (WP-4 AC22)."
+                                    + " ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는"
+                                    + " 실패하지 않는다",
                         example = "ANALYSIS_413",
                         nullable = true,
                         allowableValues = {
@@ -34,6 +38,8 @@ public record AnalysisStatusResponse(
                             "ANALYSIS_400",
                             "ANALYSIS_413",
                             "ANALYSIS_415",
+                            "ANALYSIS_021",
+                            "ANALYSIS_022",
                             "ANALYSIS_500",
                             "ANALYSIS_502",
                             "ANALYSIS_503",
@@ -81,9 +87,49 @@ public record AnalysisStatusResponse(
                                 "설명이 저장된 선별 파일 수 (상세의 explainedFileCount와 같다). 진행 화면의 \"파일 설명"
                                         + " n/m\"",
                         example = "6")
-                int explainedFileCount) {
+                int explainedFileCount,
+        @Schema(
+                        description =
+                                "QUEUED일 때 대기 순번 (내 앞에서 기다리는 분석 수 + 1, 전체 회원 기준). 그 밖에는 null (WP-4"
+                                        + " AC6)",
+                        example = "2",
+                        nullable = true)
+                Integer queuePosition,
+        @ArraySchema(
+                        arraySchema =
+                                @Schema(
+                                        requiredMode = Schema.RequiredMode.REQUIRED,
+                                        description =
+                                                "설명이 저장된 선별 파일 경로, 저장 순서로 최대 30개 (WP-4 AC7 진행 기록)."
+                                                    + " 기준 분석에서 재사용한 설명 포함. EXPLAINING 전·대기 중·끝난"
+                                                    + " 분석은 빈 배열"),
+                        schema =
+                                @Schema(
+                                        example =
+                                                "src/main/java/sample/mybatis/xml/SampleXmlApplication.java"))
+                List<String> recentFiles,
+        @Schema(
+                        description =
+                                "남은 예상 시간(초) = round(최근 DONE 20개 소요 시간 중앙값 × (100 − 진행률) / 100)"
+                                        + " (WP-4 AC21). 표본이 3개 미만이거나 대기 중·끝난 분석이면 null",
+                        example = "126",
+                        nullable = true)
+                Integer estimatedSecondsLeft,
+        @Schema(
+                        description =
+                                "같은 프로젝트·커밋·수준의 이전 DONE 분석 ID (WP-4 AC20). 바뀐 파일이 없어 설명을 재사용했다는"
+                                        + " 안내용. 간이 모드로 끝난 분석은 세지 않고, 주인이 아니거나 없으면 null",
+                        example = "41",
+                        nullable = true)
+                Long sameCommitAnalysisId) {
 
-    public static AnalysisStatusResponse from(Analysis analysis, AnalysisStatusCounts counts) {
+    public static AnalysisStatusResponse from(
+            Analysis analysis,
+            AnalysisStatusCounts counts,
+            Integer queuePosition,
+            List<String> recentFiles,
+            Integer estimatedSecondsLeft,
+            Long sameCommitAnalysisId) {
         return new AnalysisStatusResponse(
                 analysis.getId(),
                 analysis.getStatus(),
@@ -95,6 +141,10 @@ public record AnalysisStatusResponse(
                 analysis.getQuizStatus(),
                 counts.overviewReady(),
                 counts.selectedFileCount(),
-                counts.explainedFileCount());
+                counts.explainedFileCount(),
+                queuePosition,
+                recentFiles,
+                estimatedSecondsLeft,
+                sameCommitAnalysisId);
     }
 }

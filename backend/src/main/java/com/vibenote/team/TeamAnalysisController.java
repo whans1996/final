@@ -3,9 +3,11 @@ package com.vibenote.team;
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
 import com.vibenote.team.dto.ShareTeamAnalysisRequest;
+import com.vibenote.team.dto.TeamAnalysisContentResponse;
 import com.vibenote.team.dto.TeamAnalysisResponse;
 import com.vibenote.team.dto.TeamAnalysisSharedResponse;
 import com.vibenote.team.dto.TeamUnderstandingResponse;
+import com.vibenote.team.dto.UpdateTeamAnalysisRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -42,7 +45,9 @@ public class TeamAnalysisController {
 
     @Operation(
             summary = "팀에 분석 공유",
-            description = "내 완료(DONE)·퀴즈 있는 분석을 팀에 공유한다. 팀원은 그 퀴즈만 풀 수 있다. 팀당 최대 10개.")
+            description =
+                    "내 완료(DONE)·퀴즈 있는 분석을 팀에 공유한다. 팀원은 그 퀴즈만 풀 수 있다. 팀당 최대 10개. openContent를"
+                            + " 켜면(WP-10 K5) 팀원이 설명·개념·선별 파일도 읽는다.")
     @ApiResponse(responseCode = "201", description = "공유 성공")
     @ApiResponse(
             responseCode = "400",
@@ -111,6 +116,37 @@ public class TeamAnalysisController {
             @Parameter(description = "분석 ID", example = "42") @PathVariable long analysisId,
             @AuthenticationPrincipal AuthUser user) {
         teamAnalysisService.unshare(id, user.id(), analysisId);
+    }
+
+    @Operation(
+            summary = "팀 공유 분석 내용 공개 바꾸기",
+            description =
+                    "공유한 사람만 openContent를 켜고 끈다 (WP-10 K5). 켜면 비공개 분석이어도 지금 팀원이 공개 분석을 남이 볼 때와"
+                            + " 같은 범위(선별 파일만)로 읽는다. 쓰기는 여전히 주인만.")
+    @ApiResponse(responseCode = "200", description = "변경 성공")
+    @ApiResponse(
+            responseCode = "400",
+            description = "openContent 없음 (COMMON_400, details.openContent)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = UNAUTHORIZED,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "403",
+            description = "공유한 사람이 아님, 팀장 포함 (TEAM_018)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = TEAM_NOT_FOUND + ", 팀에 공유되지 않았거나 삭제된 분석 (TEAM_006)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PutMapping("/api/teams/{id}/analyses/{analysisId:\\d+}")
+    public TeamAnalysisContentResponse updateTeamAnalysis(
+            @Parameter(description = "팀 ID", example = "12") @PathVariable long id,
+            @Parameter(description = "분석 ID", example = "42") @PathVariable long analysisId,
+            @AuthenticationPrincipal AuthUser user,
+            @RequestBody UpdateTeamAnalysisRequest request) {
+        return teamAnalysisService.updateContent(id, user.id(), analysisId, request);
     }
 
     @Operation(

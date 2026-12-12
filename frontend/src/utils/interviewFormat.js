@@ -28,12 +28,12 @@ export function groupByCategory(questions) {
 }
 
 /**
- * 주소의 줄 범위(`12-30`·`7`)를 읽는다. 형식이 틀리거나 0·역순이면 null.
+ * 주소의 줄 범위(`12-30`·`7`, WP-5 AC10부터 `L12-L30`·`L7`도)를 읽는다. 형식이 틀리거나 0·역순이면 null.
  * @returns {{ start: number, end: number } | null}
  */
 export function parseLines(value) {
   if (typeof value !== 'string') return null
-  const match = /^(\d{1,9})(?:-(\d{1,9}))?$/.exec(value)
+  const match = /^L?(\d{1,9})(?:-L?(\d{1,9}))?$/.exec(value)
   if (!match) return null
   const start = Number(match[1])
   const end = match[2] === undefined ? start : Number(match[2])
@@ -82,4 +82,26 @@ export function doneAnalyses(project) {
         (b.versionNumber ?? -1) - (a.versionNumber ?? -1) ||
         (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : b.id - a.id),
     )
+}
+
+/** 걸린 시간 (WP-9 AC39·AC42): 95 → '1분 35초', 60 → '1분', 42 → '42초'. 없으면 ''. */
+export function elapsedLabel(seconds) {
+  if (seconds == null) return ''
+  const minutes = Math.floor(seconds / 60)
+  const rest = seconds % 60
+  if (minutes === 0) return `${rest}초`
+  return rest === 0 ? `${minutes}분` : `${minutes}분 ${rest}초`
+}
+
+/**
+ * 두 버전의 짚은 포인트 변화 (WP-9 AC39). 새로 짚음 = 나중 버전만 짚은 번호, 놓침 = 앞 버전은 짚었는데 나중 버전이 놓친 번호.
+ * @returns {{ gained: number[], lost: number[] }}
+ */
+export function pointChange(before, after) {
+  const was = new Set(before?.coveredPoints ?? [])
+  const now = new Set(after?.coveredPoints ?? [])
+  return {
+    gained: [...now].filter((n) => !was.has(n)).sort((a, b) => a - b),
+    lost: [...was].filter((n) => !now.has(n)).sort((a, b) => a - b),
+  }
 }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
+import com.vibenote.quiz.domain.QuestionType;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -214,5 +215,93 @@ class QuizResponseParserTest {
                 .isInstanceOf(InvalidResponseException.class);
         assertThatThrownBy(() -> parse("{}")).isInstanceOf(InvalidResponseException.class);
         assertThatThrownBy(() -> parse("[1]")).isInstanceOf(InvalidResponseException.class);
+    }
+
+    // ── WP-7 AC18 문항 유형 (G11) ──
+
+    private static String ox(int answer) {
+        return """
+        {"conceptId": 3, "type": "OX", "question": "참거짓 질문", "code": null,
+         "choices": ["Yes", "No"], "answerIndex": %d, "explanation": "해설"}\
+        """
+                .formatted(answer);
+    }
+
+    private static String blank(String code) {
+        return """
+        {"conceptId": null, "type": "CODE_BLANK", "question": "빈칸에 들어갈 것은?", "code": %s,
+         "choices": ["@Service", "@Controller", "@Mapper", "@Entity"], "answerIndex": 0,
+         "explanation": "해설"}\
+        """
+                .formatted(code == null ? "null" : "\"" + code + "\"");
+    }
+
+    private static List<String> withExtra(String... extra) {
+        List<String> items = new java.util.ArrayList<>(valid(5));
+        items.addAll(List.of(extra));
+        return items;
+    }
+
+    @Test
+    void WP7_AC18_OX는_선지를_맞다_아니다로_두고_섞지_않는다() {
+        List<GeneratedQuestion> result = parse(questions(withExtra(ox(1))));
+
+        GeneratedQuestion q = result.get(5);
+        assertThat(q.type()).isEqualTo(QuestionType.OX);
+        assertThat(q.choices()).containsExactly("맞다", "아니다");
+        assertThat(q.answerIndex()).isEqualTo(1);
+        assertThat(q.code()).isNull();
+        assertThat(q.conceptId()).isEqualTo(3L);
+    }
+
+    @Test
+    void WP7_AC18_CODE_BLANK는_빈칸이_정확히_하나인_30줄_이하_코드와_4지다() {
+        List<GeneratedQuestion> result =
+                parse(questions(withExtra(blank("____\\nclass TodoService {}"))));
+
+        GeneratedQuestion q = result.get(5);
+        assertThat(q.type()).isEqualTo(QuestionType.CODE_BLANK);
+        assertThat(q.code()).isEqualTo("____\nclass TodoService {}");
+        assertThat(q.choices()).hasSize(4);
+        assertThat(correct(q)).isEqualTo("@Service");
+    }
+
+    @Test
+    void WP7_AC18_형식이_틀린_OX_CODE_BLANK와_모르는_유형은_버린다() {
+        String thirtyOne = "____" + "\\nline".repeat(30);
+        List<GeneratedQuestion> result =
+                parse(
+                        questions(
+                                withExtra(
+                                        ox(2),
+                                        blank(null),
+                                        blank("class A {}"),
+                                        blank("____ ____"),
+                                        blank(thirtyOne),
+                                        item(9, "null")
+                                                .replace(
+                                                        "{\"conceptId\"",
+                                                        "{\"type\": \"ESSAY\", \"conceptId\""))));
+
+        assertThat(result).hasSize(5);
+        assertThat(result).allMatch(q -> q.type() == QuestionType.MCQ);
+    }
+
+    @Test
+    void WP7_AC18_type이_없거나_null이면_MCQ() {
+        List<GeneratedQuestion> result =
+                parse(
+                        questions(
+                                List.of(
+                                        item(1, "null")
+                                                .replace(
+                                                        "{\"conceptId\"",
+                                                        "{\"type\": null, \"conceptId\""),
+                                        item(2, "null"),
+                                        item(3, "null"),
+                                        item(4, "null"),
+                                        item(5, "null"))));
+
+        assertThat(result).allMatch(q -> q.type() == QuestionType.MCQ && q.code() == null);
     }
 }

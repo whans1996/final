@@ -2,18 +2,26 @@ package com.vibenote.analysis;
 
 import com.vibenote.analysis.concept.AnalysisConceptService;
 import com.vibenote.analysis.concept.AnalysisConceptsResponse;
+import com.vibenote.analysis.concept.ConceptLinkCreateRequest;
+import com.vibenote.analysis.concept.ConceptLinkHideRequest;
+import com.vibenote.analysis.concept.ConceptRerunResponse;
+import com.vibenote.analysis.concept.ConceptRerunService;
 import com.vibenote.analysis.dto.AnalysisDetailResponse;
+import com.vibenote.analysis.dto.AnalysisEstimateResponse;
 import com.vibenote.analysis.dto.AnalysisFileResponse;
 import com.vibenote.analysis.dto.AnalysisFileSummaryResponse;
+import com.vibenote.analysis.dto.AnalysisSearchRequest;
 import com.vibenote.analysis.dto.AnalysisStatusResponse;
 import com.vibenote.analysis.dto.AnalysisSummaryResponse;
 import com.vibenote.analysis.dto.CreateAnalysisRequest;
 import com.vibenote.analysis.dto.CreateAnalysisResponse;
 import com.vibenote.analysis.dto.UpdateAnalysisRequest;
+import com.vibenote.analysis.dto.UpdateFileSelectionRequest;
 import com.vibenote.analysis.dto.UpdateVisibilityRequest;
 import com.vibenote.analysis.dto.VisibilityPreviewResponse;
 import com.vibenote.analysis.dto.VisibilityResponse;
 import com.vibenote.analysis.explain.FileExplainRequestService;
+import com.vibenote.analysis.explain.FileSelectionService;
 import com.vibenote.analysis.share.ShareTokens;
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.page.PageQuery;
@@ -59,14 +67,20 @@ public class AnalysisController {
     private final AnalysisService analysisService;
     private final AnalysisConceptService analysisConceptService;
     private final FileExplainRequestService fileExplainRequestService;
+    private final FileSelectionService fileSelectionService;
+    private final ConceptRerunService conceptRerunService;
 
     public AnalysisController(
             AnalysisService analysisService,
             AnalysisConceptService analysisConceptService,
-            FileExplainRequestService fileExplainRequestService) {
+            FileExplainRequestService fileExplainRequestService,
+            FileSelectionService fileSelectionService,
+            ConceptRerunService conceptRerunService) {
         this.analysisService = analysisService;
         this.analysisConceptService = analysisConceptService;
         this.fileExplainRequestService = fileExplainRequestService;
+        this.fileSelectionService = fileSelectionService;
+        this.conceptRerunService = conceptRerunService;
     }
 
     @Operation(
@@ -79,7 +93,9 @@ public class AnalysisController {
     @ApiResponse(responseCode = "202", description = "접수됨")
     @ApiResponse(
             responseCode = "400",
-            description = "검증 실패 (COMMON_400, details.file·sourceUrl·consent·level·projectId)",
+            description =
+                    "검증 실패 (COMMON_400,"
+                            + " details.file·sourceUrl·consent·level·projectId·branch·subdir)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
@@ -143,9 +159,36 @@ public class AnalysisController {
                                             + " ZIP만 보낼 수 있다",
                             schema = @Schema(type = "string", example = "12"))
                     @RequestPart(value = "projectId", required = false)
-                    String projectId) {
+                    String projectId,
+            @Parameter(
+                            description =
+                                    "분석할 브랜치 (WP-4 AC22, 저장소 주소만). 영문·숫자·. _ / -, 100자 이하. 생략하면 기본"
+                                            + " 브랜치. 없는 브랜치면 분석이 FAILED ANALYSIS_022",
+                            schema = @Schema(type = "string", maxLength = 100, example = "dev"))
+                    @RequestPart(value = "branch", required = false)
+                    String branch,
+            @Parameter(
+                            description =
+                                    "이 폴더 아래만 분석 (WP-4 AC22). 저장소 안 상대 경로, 조각은 영문·숫자·. _ -, 200자"
+                                            + " 이하. 앞뒤 /는 뗀다. 생략하면 전체",
+                            schema = @Schema(type = "string", maxLength = 200, example = "backend"))
+                    @RequestPart(value = "subdir", required = false)
+                    String subdir,
+            @Parameter(
+                            description =
+                                    "중점 (WP-5 AC32, 선택, 200자 이하). 경로에 중점 낱말이 든 파일을 더 고르고 개요·파일 설명에"
+                                            + " 참고로 넣는다. 넘으면 COMMON_400",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            maxLength = 200,
+                                            example = "로그인과 JWT 인증 흐름"))
+                    @RequestPart(value = "focus", required = false)
+                    String focus) {
         return analysisService.request(
-                user.id(), CreateAnalysisRequest.of(file, sourceUrl, level, consent, projectId));
+                user.id(),
+                CreateAnalysisRequest.of(
+                        file, sourceUrl, level, consent, projectId, branch, subdir, focus));
     }
 
     @Operation(
@@ -182,11 +225,15 @@ public class AnalysisController {
         return analysisService.rerun(user.id(), id);
     }
 
-    @Operation(summary = "내 분석 목록", description = "삭제하지 않은 내 분석을 요청 시각 최신순으로 준다.")
+    @Operation(
+            summary = "내 분석 목록·검색",
+            description =
+                    "삭제하지 않은 내 분석을 요청 시각 최신순으로 준다. keyword는 제목·메모·프로젝트 이름 부분 일치(대소문자 무시),"
+                            + " status는 DONE·RUNNING(QUEUED~QUIZ)·FAILED 묶음 (WP-11 U6).")
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
             responseCode = "400",
-            description = "page·size 범위 밖 (COMMON_400)",
+            description = "page·size 범위 밖, 검색어 50자 초과, 모르는 status (COMMON_400)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
@@ -194,8 +241,25 @@ public class AnalysisController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping
     public PageResponse<AnalysisSummaryResponse> list(
-            @AuthenticationPrincipal AuthUser user, @Valid @ParameterObject PageQuery query) {
-        return analysisService.listMine(user.id(), query);
+            @AuthenticationPrincipal AuthUser user,
+            @Valid @ParameterObject AnalysisSearchRequest search,
+            @Valid @ParameterObject PageQuery query) {
+        return analysisService.listMine(user.id(), search, query);
+    }
+
+    @Operation(
+            summary = "분석 예상 소요 시간",
+            description =
+                    "최근 DONE 분석 20개(전체 회원, 재실행 포함)의 소요 시간(완료 시각 − 접수 시각) 중앙값 (WP-4 AC21). 요청 화면이"
+                            + " \"보통 약 n분 걸려요\"로 보인다. 표본이 3개 미만이면 typicalSeconds가 null이다.")
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/estimate")
+    public AnalysisEstimateResponse estimate() {
+        return analysisService.estimate();
     }
 
     @Operation(
@@ -214,6 +278,30 @@ public class AnalysisController {
     public AnalysisStatusResponse getStatus(
             @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
         return analysisService.getStatus(user.id(), id);
+    }
+
+    @Operation(
+            summary = "분석 취소",
+            description =
+                    "진행 중(QUEUED~QUIZ)인 내 분석을 취소한다 (WP-4 AC9). FAILED·ANALYSIS_021이 되고 파이프라인은 다음 단계"
+                            + " 경계나 저장 시점에서 멈춘다. EXPLAINING 전(진행률 40 미만)에 취소하면 하루 한도에 세지 않는다.")
+    @ApiResponse(responseCode = "200", description = "취소함. 상태 응답과 같은 모양")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 분석, 삭제된 분석, 다른 회원의 분석 (ANALYSIS_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "이미 끝난(DONE·FAILED) 분석 (ANALYSIS_020)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/{id:\\d+}/cancel")
+    public AnalysisStatusResponse cancel(
+            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return analysisService.cancel(user.id(), id);
     }
 
     @Operation(
@@ -331,6 +419,82 @@ public class AnalysisController {
     }
 
     @Operation(
+            summary = "개념 다시 뽑기",
+            description =
+                    "개념 추출이 실패(FAILED)했거나 연결이 0개(EMPTY)인 내 DONE 분석에서 개념 추출 단계만 다시 돌린다 (WP-5 AC35)."
+                        + " 접수하면 202와 RUNNING이고 끝나면 상세의 conceptStatus가 READY·EMPTY·FAILED가 된다. 손으로"
+                        + " 단 연결·숨긴 연결은 그대로 두고 AI 연결만 더한다. 분석당 2회.")
+    @ApiResponse(responseCode = "202", description = "접수됨 (RUNNING, 남은 횟수)")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 분석·삭제된 분석·남의 분석 (ANALYSIS_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "분석이 DONE이 아님 (ANALYSIS_009), 개념 상태가 READY·RUNNING·없음 (ANALYSIS_030)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "분석당 다시 뽑기 횟수 소진 (ANALYSIS_029)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "503",
+            description = "비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/{id:\\d+}/concepts/extract")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public ConceptRerunResponse rerunConcepts(
+            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return conceptRerunService.request(user.id(), id);
+    }
+
+    @Operation(
+            summary = "분석 파일 넣기·빼기",
+            description =
+                    "DONE인 내 분석에서 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31). 넣는 파일에 설명이 없으면 요청 시 파일 설명과 같이"
+                        + " 설명을 요청하고(오늘 파일 설명 횟수 1회, explainStatus PENDING) 이미 있으면 선별만 바꾼다. 선별은"
+                        + " 30개까지이고 모두 뺄 수는 없다. 빼도 설명·개념 연결·흐름은 지우지 않는다. 이미 그 상태면 바꾸지 않고 200이다.")
+    @ApiResponse(responseCode = "200", description = "바뀐 파일 (파일 목록 항목과 같은 형식)")
+    @ApiResponse(
+            responseCode = "400",
+            description = "selected 없음 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 분석·삭제된 분석·남의 분석(공개여도) (ANALYSIS_404), 그 분석의 파일이 아님 (ANALYSIS_001)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description =
+                    "분석이 DONE이 아님 (ANALYSIS_009), 넣기인데 이미 30개 (ANALYSIS_025), 빼기인데 하나 남음"
+                            + " (ANALYSIS_026)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "넣기에 설명이 필요한데 오늘 파일 설명 횟수 소진 (ANALYSIS_011). 선별은 바뀌지 않는다",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "503",
+            description = "넣기에 설명이 필요한데 비상 스위치·서비스 전체 하루 상한 (LLM_001). 선별은 바뀌지 않는다",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PatchMapping("/{id:\\d+}/files/{fileId:\\d+}")
+    public AnalysisFileSummaryResponse updateFileSelection(
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable long id,
+            @PathVariable long fileId,
+            @Valid @RequestBody UpdateFileSelectionRequest request) {
+        return fileSelectionService.update(user.id(), id, fileId, request.selected());
+    }
+
+    @Operation(
             summary = "분석의 개념 카드",
             description =
                     "내 분석 또는 공개·완료된 남의 분석의 코드에 쓰인 공개 개념 카드와 위치(파일·줄·맥락). 검수 전 AI 초안은"
@@ -351,6 +515,64 @@ public class AnalysisController {
                     String shareToken,
             @PathVariable long id) {
         return analysisConceptService.getConcepts(AnalysisViewer.of(user, shareToken), id);
+    }
+
+    @Operation(
+            summary = "개념 연결 숨기기·되살리기",
+            description =
+                    "내 분석의 개념 연결을 숨기거나(hidden true) 되살린다. 숨긴 연결은 개념 탭·카드 상세 등장 위치·직무 강조·NCS"
+                            + " 만남에서 빠지고 주인만 hiddenConcepts로 본다 (WP-7 AC28). 응답은 바뀐 개념 탭이다.")
+    @ApiResponse(responseCode = "200", description = "변경 성공")
+    @ApiResponse(
+            responseCode = "400",
+            description = "hidden 없음 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "내 미삭제 분석이 아님 (ANALYSIS_404), 그 분석에 없는 연결 (CONCEPT_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PatchMapping("/{id:\\d+}/concepts/{conceptId:\\d+}")
+    public AnalysisConceptsResponse hideConceptLink(
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable long id,
+            @PathVariable long conceptId,
+            @Valid @RequestBody ConceptLinkHideRequest request) {
+        return analysisConceptService.setHidden(user.id(), id, conceptId, request.hidden());
+    }
+
+    @Operation(
+            summary = "카드 직접 연결",
+            description = "끝난 내 분석에 공개 카드를 직접 연결한다(source MANUAL, WP-7 AC28). 응답은 바뀐 개념 탭이다.")
+    @ApiResponse(responseCode = "201", description = "연결 성공")
+    @ApiResponse(
+            responseCode = "400",
+            description = "conceptId 없음 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description =
+                    "내 미삭제 분석이 아님 (ANALYSIS_404), 공개 카드가 아님 (CONCEPT_404), 이 분석의 파일이 아님"
+                            + " (ANALYSIS_001)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "이미 연결된 카드, 숨긴 연결 포함 (ANALYSIS_023), 끝나지 않은 분석 (ANALYSIS_024)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/{id:\\d+}/concepts")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AnalysisConceptsResponse linkConcept(
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable long id,
+            @Valid @RequestBody ConceptLinkCreateRequest request) {
+        return analysisConceptService.link(user.id(), id, request.conceptId(), request.fileId());
     }
 
     @Operation(

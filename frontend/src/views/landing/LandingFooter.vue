@@ -1,5 +1,5 @@
 <script setup>
-// 랜딩 푸터 (LP-1 AC1). 서비스 한 줄과 공개 화면 링크(개념 카드·커뮤니티·챌린지·참고 문서와 라이선스 #291). 샘플 코드 출처는 샘플 절(LandingSample)에 있다.
+// 랜딩 푸터 (LP-1 AC1). 서비스 한 줄과 공개 화면 링크(개념 카드·커뮤니티·챌린지·도움말 WP-12b AC21·참고 문서와 라이선스 #291·이용 안내 WP-13b AC6). 샘플 코드 출처는 샘플 절(LandingSample)에 있다.
 import { RouterLink } from 'vue-router'
 </script>
 
@@ -9,13 +9,15 @@ import { RouterLink } from 'vue-router'
       class="mx-auto flex max-w-[1080px] flex-col gap-2 px-4 py-8 text-sm text-text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6"
     >
       <p class="m-0">
-        <span class="font-semibold text-text">바이브노트</span> · AI가 쓴 코드를 내 지식으로
+        <span class="font-semibold text-text">왜이코드</span> · AI가 쓴 코드를 내 지식으로
       </p>
-      <nav aria-label="바닥 메뉴" class="flex gap-4">
+      <nav aria-label="바닥 메뉴" class="flex flex-wrap gap-x-4 gap-y-2">
         <RouterLink to="/concepts" class="text-text-muted">개념 카드</RouterLink>
         <RouterLink to="/community" class="text-text-muted">커뮤니티</RouterLink>
         <RouterLink to="/challenges" class="text-text-muted">챌린지</RouterLink>
+        <RouterLink to="/help" class="text-text-muted">도움말</RouterLink>
         <RouterLink to="/licenses" class="text-text-muted">참고 문서와 라이선스</RouterLink>
+        <RouterLink to="/terms" class="text-text-muted">이용 안내·개인정보 처리 방침</RouterLink>
       </nav>
     </div>
   </footer>

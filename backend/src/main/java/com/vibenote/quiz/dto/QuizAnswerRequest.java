@@ -20,4 +20,17 @@ public record QuizAnswerRequest(
                 @NotNull(message = "선택지를 골라 주세요.")
                 @Min(value = 0, message = "선택지는 0~3 중 하나입니다.")
                 @Max(value = 3, message = "선택지는 0~3 중 하나입니다.")
-                Integer selectedIndex) {}
+                Integer selectedIndex,
+        @Schema(
+                        description =
+                                "확신해요 체크 (생략하면 false). 확신하고 틀리면 그 카드 복습을 '다시'(내일·단계 0)로, 확신하고 맞히면"
+                                        + " '알았음'으로 평가한다 (WP-7 AC5)",
+                        example = "true",
+                        nullable = true)
+                Boolean confident) {
+
+    /** 확신 체크 여부 (null이면 false). */
+    public boolean isConfident() {
+        return Boolean.TRUE.equals(confident);
+    }
+}

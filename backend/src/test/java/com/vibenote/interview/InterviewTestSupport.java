@@ -230,9 +230,19 @@ abstract class InterviewTestSupport extends IntegrationTestBase {
                 analysisId);
     }
 
+    /** 지금 묶음 질문 (#460: 보관한 묶음은 빼고). */
     List<Map<String, Object>> questionRows(long interviewId) {
         return jdbc.queryForList(
-                "SELECT * FROM interview_questions WHERE interview_id = ? ORDER BY no",
+                "SELECT * FROM interview_questions WHERE interview_id = ? AND archived_at IS NULL"
+                        + " ORDER BY no",
+                interviewId);
+    }
+
+    /** 보관한 묶음 질문 (#460). */
+    List<Map<String, Object>> archivedQuestionRows(long interviewId) {
+        return jdbc.queryForList(
+                "SELECT * FROM interview_questions WHERE interview_id = ? AND archived_at IS NOT"
+                        + " NULL ORDER BY generation, no",
                 interviewId);
     }
 }

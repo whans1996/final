@@ -94,6 +94,8 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
     const detail = wrapper.find('[data-section="file-detail"]')
     expect(detail.text()).toContain('src/TodoController.java')
     expect(detail.text()).toContain('@RestController가 붙어 있어')
+    // WP-5 AC8: 파일 설명은 □ AI 해석
+    expect(detail.get('[data-e2e="summary-grade"]').text()).toContain('□')
     const lines = detail.findAll('[data-line]')
     expect(lines.map((l) => l.attributes('data-line'))).toEqual(['1', '2', '3'])
     expect(lines[2].text()).toContain('class TodoController {}')
@@ -668,5 +670,182 @@ describe('AnalysisFilesTab 수준 전환 (WP-6 AC13·AC14)', () => {
     expect(note.find('[data-action="level-original"]').attributes('href')).toBe(
       '/analyses/42?tab=files&file=101',
     )
+  })
+})
+
+describe('AnalysisFilesTab 직무 배지 (WP-8 AC24)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('AC24 내 직무와 이어지는 파일 행에만 "내 직무" 배지를 붙인다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+
+    const wrapper = await mountTab({ jobFileIds: [102] })
+
+    expect(wrapper.find('[data-file-id="102"] [data-job-badge]').text()).toContain('내 직무')
+    expect(wrapper.find('[data-file-id="101"] [data-job-badge]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-job-badge]')).toHaveLength(1)
+  })
+})
+
+describe('AnalysisFilesTab 앞부분만 읽음 (WP-4 AC18)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('AC18 truncated인 파일은 목록에 "앞부분만 읽음" 배지가 있고 아닌 파일은 없다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue([
+      { ...files[0], truncated: true, aiReadChars: 6000 },
+      { ...files[1], truncated: false, aiReadChars: null },
+    ])
+
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-file-id="101"] [data-badge="truncated"]').text()).toBe(
+      '앞부분만 읽음',
+    )
+    expect(wrapper.find('[data-file-id="102"] [data-badge="truncated"]').exists()).toBe(false)
+  })
+
+  it('AC18 truncated인 파일 상세는 배지와 "AI는 앞 6,000자만 읽고 설명했어요"를 보여 준다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ truncated: true, aiReadChars: 6000 }))
+
+    const wrapper = await mountTab({ selectedFileId: 101 })
+
+    const detail = wrapper.find('[data-section="file-detail"]')
+    expect(detail.find('[data-badge="truncated"]').text()).toBe('앞부분만 읽음')
+    expect(detail.find('[data-notice="truncated"]').text()).toBe(
+      'AI는 앞 6,000자만 읽고 설명했어요',
+    )
+  })
+
+  it('AC18 잘리지 않은 파일 상세에는 안내가 없다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ truncated: false, aiReadChars: null }))
+
+    const wrapper = await mountTab({ selectedFileId: 101 })
+
+    expect(wrapper.find('[data-notice="truncated"]').exists()).toBe(false)
+    expect(wrapper.find('[data-section="file-detail"] [data-badge="truncated"]').exists()).toBe(
+      false,
+    )
+  })
+})
+
+describe('AnalysisFilesTab 분석에 넣기·빼기 (WP-5 AC30·AC31)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ file: 13 }))
+    analysesApi.fetchAnalysisFiles.mockImplementation((id, options) =>
+      Promise.resolve(options?.selected === false ? unselected : files),
+    )
+  })
+
+  async function openUnselected(wrapper) {
+    await wrapper.find('[data-action="toggle-unselected"]').trigger('click')
+    await flushPromises()
+  }
+
+  it('WP5_AC30 고르지 않은 파일의 "분석에 넣기"는 PATCH(true) 뒤 목록을 다시 불러 그 파일을 열고 selection-changed를 낸다', async () => {
+    const updated = { ...unselected[0], selected: true, explainStatus: 'PENDING' }
+    analysesApi.updateFileSelected.mockResolvedValue(updated)
+    const wrapper = await mountTab({ unselectedCount: 5, mine: true })
+    await openUnselected(wrapper)
+    const before = analysesApi.fetchAnalysisFiles.mock.calls.length
+
+    await wrapper.find('[data-include-file="301"]').trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.updateFileSelected).toHaveBeenCalledWith(42, 301, true)
+    expect(analysesApi.fetchAnalysisFiles.mock.calls.length).toBe(before + 1)
+    expect(analysesApi.fetchAnalysisFiles).toHaveBeenLastCalledWith(42)
+    expect(wrapper.emitted('select')).toEqual([[301]])
+    expect(wrapper.emitted('selection-changed')).toEqual([[updated]])
+  })
+
+  it('WP5_AC30 넣기가 거절되면(30개·하루 한도) 서버 메시지를 보이고 목록은 그대로다', async () => {
+    analysesApi.updateFileSelected.mockRejectedValue(
+      apiError(409, {
+        code: 'ANALYSIS_025',
+        message: '분석 파일은 30개까지 고를 수 있어요. 다른 파일을 먼저 빼 주세요.',
+      }),
+    )
+    const wrapper = await mountTab({ unselectedCount: 5, mine: true })
+    await openUnselected(wrapper)
+
+    await wrapper.find('[data-include-file="301"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-error="include"]').text()).toBe(
+      '분석 파일은 30개까지 고를 수 있어요. 다른 파일을 먼저 빼 주세요.',
+    )
+    expect(wrapper.find('[data-include-file="301"]').exists()).toBe(true)
+    expect(wrapper.emitted('selection-changed')).toBeUndefined()
+  })
+
+  it('WP5_AC31 분석에 든 파일의 "분석에서 빼기"는 확인 창 뒤 PATCH(false)하고 목록을 다시 불러 selection-changed를 낸다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ selected: true }))
+    analysesApi.updateFileSelected.mockResolvedValue({ ...files[0], selected: false })
+    const wrapper = await mountTab({ selectedFileId: 101, mine: true, unselectedCount: 5 })
+    const dialog = wrapper.findComponent({ name: 'ConfirmDialog' })
+
+    await wrapper.find('[data-action="exclude-file"]').trigger('click')
+    expect(dialog.props('open')).toBe(true)
+    expect(analysesApi.updateFileSelected).not.toHaveBeenCalled()
+    dialog.vm.$emit('confirm')
+    await flushPromises()
+
+    expect(analysesApi.updateFileSelected).toHaveBeenCalledWith(42, 101, false)
+    expect(analysesApi.fetchAnalysisFiles).toHaveBeenCalledTimes(2)
+    expect(wrapper.emitted('selection-changed')).toHaveLength(1)
+    expect(dialog.props('open')).toBe(false)
+    expect(wrapper.find('[data-action="exclude-file"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC31 마지막 1개면 서버 메시지를 보인다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ selected: true }))
+    analysesApi.updateFileSelected.mockRejectedValue(
+      apiError(409, { code: 'ANALYSIS_026', message: '분석 파일을 모두 뺄 수는 없어요.' }),
+    )
+    const wrapper = await mountTab({ selectedFileId: 101, mine: true })
+
+    await wrapper.find('[data-action="exclude-file"]').trigger('click')
+    wrapper.findComponent({ name: 'ConfirmDialog' }).vm.$emit('confirm')
+    await flushPromises()
+
+    expect(wrapper.find('[data-error="exclude"]').text()).toBe('분석 파일을 모두 뺄 수는 없어요.')
+  })
+
+  it('WP5_AC36 내 분석의 설명 없는 파일에는 목록에 "설명 없음"을 단다', async () => {
+    const mineTab = await mountTab({ mine: true })
+    const others = await mountTab({ mine: false })
+
+    expect(mineTab.findAll('[data-badge="no-summary"]')).toHaveLength(1)
+    expect(mineTab.find('[data-file-id="108"] [data-badge="no-summary"]').text()).toBe('설명 없음')
+    expect(others.find('[data-badge="no-summary"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC36 방금 넣어 설명을 만드는 중(PENDING)인 파일에는 "설명 없음"을 달지 않는다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(
+      files.map((f) => (f.id === 108 ? { ...f, explainStatus: 'PENDING' } : f)),
+    )
+    const mineTab = await mountTab({ mine: true })
+
+    expect(mineTab.find('[data-badge="no-summary"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC31 남의 분석이거나 고르지 않은 파일에는 "분석에서 빼기"가 없다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ selected: true }))
+    const others = await mountTab({ selectedFileId: 101, mine: false })
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ id: 301, selected: false }))
+    const outside = await mountTab({ selectedFileId: 301, mine: true })
+
+    expect(others.find('[data-action="exclude-file"]').exists()).toBe(false)
+    expect(outside.find('[data-action="exclude-file"]').exists()).toBe(false)
   })
 })

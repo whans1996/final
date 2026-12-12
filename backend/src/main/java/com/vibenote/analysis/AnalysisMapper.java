@@ -6,6 +6,7 @@ import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.domain.AnalysisListItem;
 import com.vibenote.analysis.domain.AnalysisStatusCounts;
 import com.vibenote.analysis.explain.AnalysisOverview;
+import com.vibenote.analysis.pipeline.UnsupportedFiles;
 import com.vibenote.quiz.QuizStatus;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -26,11 +27,21 @@ public interface AnalysisMapper {
     /** since 이후 만든 분석 중 FAILED가 아닌 것의 수. 일일 한도용이라 soft delete된 분석도 센다 (V2 규칙). */
     long countRequestedSince(@Param("userId") long userId, @Param("since") LocalDateTime since);
 
-    /** 내 미삭제 분석, created_at 최신순(같으면 id 내림차순). 붙은 버전 번호를 함께 준다 (P-1a AC12). */
+    /**
+     * 내 미삭제 분석, created_at 최신순(같으면 id 내림차순). 붙은 버전 번호를 함께 준다 (P-1a AC12). keyword(LIKE 이스케이프됨)는
+     * 제목·메모·프로젝트 이름, statuses는 상태 목록 (둘 다 null이면 조건 없음, WP-11 U6).
+     */
     List<AnalysisListItem> findByUser(
-            @Param("userId") long userId, @Param("size") int size, @Param("offset") long offset);
+            @Param("userId") long userId,
+            @Param("keyword") String keyword,
+            @Param("statuses") List<String> statuses,
+            @Param("size") int size,
+            @Param("offset") long offset);
 
-    long countByUser(long userId);
+    long countByUser(
+            @Param("userId") long userId,
+            @Param("keyword") String keyword,
+            @Param("statuses") List<String> statuses);
 
     /** 본인의 미삭제 분석. 없거나 남의 것이거나 삭제됐으면 empty. */
     Optional<Analysis> findOwned(@Param("id") long id, @Param("userId") long userId);
@@ -65,6 +76,19 @@ public interface AnalysisMapper {
             @Param("indexedFiles") int indexedFiles,
             @Param("droppedFiles") int droppedFiles);
 
+    /** 같은 프로젝트·커밋·수준의 이전 DONE 분석 ID (WP-4 AC20). 없으면 null. */
+    Long findSameCommitAnalysisId(@Param("id") long id);
+
+    /** 최근 DONE 분석 {@code limit}개의 소요 시간(초), 완료 시각 역순 (WP-4 AC21). */
+    List<Long> findRecentDurations(@Param("limit") int limit);
+
+    /** 감지한 스택(WP-4 AC25)과 지원 밖 파일(AC19). 호출자가 lockInProgress로 행을 잠근 뒤 부른다. */
+    void updateIndexSummary(
+            @Param("id") long id,
+            @Param("stackSummary") String stackSummary,
+            @Param("unsupportedFileCount") int unsupportedFileCount,
+            @Param("unsupportedExtensions") UnsupportedFiles.Extension[] unsupportedExtensions);
+
     /** 분석의 선별 파일 전체(content 포함), id 오름차순 = 선별 우선순위. 파이프라인 내부용. */
     List<AnalysisFile> findFiles(long analysisId);
 
@@ -73,6 +97,9 @@ public interface AnalysisMapper {
      * null이다 (인덱스 합계 최대 30MB를 다시 읽지 않기 위해).
      */
     List<AnalysisFile> findIndexFiles(long analysisId);
+
+    /** 분석 파일 전체의 id·path·layer·selected (원문 없음, id 오름차순). 흐름 단계를 보는 사람에 맞출 때 쓴다 (#468). */
+    List<AnalysisFile> findFileRefs(long analysisId);
 
     /**
      * API 탐지·실행 흐름 입력 (F-26b 5.5절): 선별 파일 + 선별 밖 controller·service·mapper layer 파일(content 포함), 선별
@@ -85,6 +112,21 @@ public interface AnalysisMapper {
      * AC10).
      */
     List<AnalysisFile> findControllerFiles(long analysisId);
+
+    /** #462 전역 예외 처리기로 보이는 Java 파일 (선별 밖 포함, content 포함). */
+    List<AnalysisFile> findAdviceFiles(long analysisId);
+
+    /**
+     * 분석의 파일 중 id가 주어진 것(선별 여부와 상관없음, content 포함), id 오름차순. 실행 흐름 단계의 줄 범위를 찾는다 (WP-5 AC1·AC31:
+     * 분석에서 뺀 파일도 흐름 근거는 그대로).
+     */
+    List<AnalysisFile> findFilesByIds(
+            @Param("analysisId") long analysisId, @Param("ids") java.util.Collection<Long> ids);
+
+    /**
+     * 구조 그래프 scope=all 입력 (WP-5 AC15): 인덱스 파일 전체(선별 여부와 상관없음, content·selected·역할·요약 포함), id 오름차순.
+     */
+    List<AnalysisFile> findStructureFiles(long analysisId);
 
     /**
      * 분석의 파일 목록(content 제외, F-06 AC10). selected면 선별 파일 id 오름차순, 아니면 선별 밖 파일 경로 오름차순(열 콜레이션이라 대소문자
@@ -112,10 +154,11 @@ public interface AnalysisMapper {
             @Param("role") String role,
             @Param("summary") String summary,
             @Param("whyThisWay") String whyThisWay,
-            @Param("commonMisconception") String commonMisconception);
+            @Param("commonMisconception") String commonMisconception,
+            @Param("attempt") Integer attempt);
 
     /** PENDING인 파일을 FAILED로 바꾼다 (F-28b AC5). 바꾼 행 수. */
-    int failFileExplain(long fileId);
+    int failFileExplain(@Param("fileId") long fileId, @Param("attempt") Integer attempt);
 
     /**
      * PENDING인 요청 시 설명을 모두 FAILED로 바꾼다 (재시작 복구, F-28b AC10). 바꾼 행 수. {@code before}가 있으면 그 시각보다 오래
@@ -139,6 +182,12 @@ public interface AnalysisMapper {
     /** 선별 파일과 각 파일 내용의 marker({@code [REDACTED]}) 수, id 순 (WP-1 AC7). */
     List<PreviewFileRow> findPreviewFiles(
             @Param("analysisId") long analysisId, @Param("marker") String marker);
+
+    /** 선별 파일 수 (WP-5 AC30·AC31). */
+    int countSelectedFiles(@Param("analysisId") long analysisId);
+
+    /** 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31). */
+    void updateFileSelected(@Param("fileId") long fileId, @Param("selected") boolean selected);
 
     /** 선별 밖 파일 수 (WP-1 AC7). */
     int countUnselectedFiles(@Param("analysisId") long analysisId);
@@ -185,6 +234,15 @@ public interface AnalysisMapper {
     int startQuizRegeneration(
             @Param("id") long id, @Param("userId") long userId, @Param("max") int max);
 
+    /**
+     * 내 미삭제 DONE 분석의 퀴즈가 READY이고 재생성 횟수가 max 미만이면 GENERATING으로 바꾸고 횟수를 1 늘린다 (WP-7 AC20 문항 더 만들기).
+     * 바꾼 행 수.
+     */
+    int startQuizAppend(@Param("id") long id, @Param("userId") long userId, @Param("max") int max);
+
+    /** 재생성 실패로 끝낸다: 퀴즈 행이 있으면(덧붙이기) READY, 없으면 FAILED (L-1a AC6, WP-7 AC20). 바꾼 행 수. */
+    int failQuizRegeneration(@Param("id") long id);
+
     /** 재생성 중(GENERATING)이고 삭제되지 않은 분석의 퀴즈 상태를 바꾼다 (L-1a AC5·AC6·AC8). 바꾼 행 수. */
     int finishQuizRegeneration(@Param("id") long id, @Param("quizStatus") QuizStatus quizStatus);
 
@@ -223,19 +281,37 @@ public interface AnalysisMapper {
 
     void updateOverview(@Param("id") long id, @Param("overview") AnalysisOverview overview);
 
+    /** 실행기를 기다리는 미삭제 분석 중 id가 이것보다 작은 것의 수 (WP-4 AC6 대기 순번 = 이 값 + 1). */
+    int countQueuedBefore(long id);
+
+    /** 설명이 저장된 선별 파일 경로, 저장 순서(explained_at, id)로 최대 30개 (WP-4 AC7 진행 기록). */
+    List<String> findRecentExplainedPaths(long analysisId);
+
+    /** 주인의 진행 중 미삭제 분석을 FAILED·취소 사유로 바꾼다 (WP-4 AC9, progress는 그대로). 바꾼 행 수. */
+    int cancel(
+            @Param("id") long id,
+            @Param("userId") long userId,
+            @Param("errorCode") String errorCode,
+            @Param("errorMessage") String errorMessage,
+            @Param("now") LocalDateTime now);
+
     void updateFileExplanation(
             @Param("analysisId") long analysisId,
             @Param("fileId") long fileId,
             @Param("role") String role,
             @Param("summary") String summary,
             @Param("whyThisWay") String whyThisWay,
-            @Param("commonMisconception") String commonMisconception);
+            @Param("commonMisconception") String commonMisconception,
+            @Param("now") LocalDateTime now);
 
     /**
-     * 진행 중인 미삭제 분석을 모두 FAILED로 바꾼다 (progress는 그대로, 재시작 복구). {@code before}가 있으면 그 시각보다 오래 멈춘 것만
-     * (WP-2 AC25 감시).
+     * 진행 중인 미삭제 분석을 FAILED로 바꾼다 (progress는 그대로, 재시작 복구). {@code before}가 있으면 그 시각보다 오래 멈춘 것만 (WP-2
+     * AC25 감시). {@link #findInterrupted}로 고른 뒤 같은 조건으로 한 행씩 바꾼다 (NT-2 AC4: 바꾼 분석마다 알림).
      */
+    List<Analysis> findInterrupted(@Param("before") LocalDateTime before);
+
     int failInterrupted(
+            @Param("id") long id,
             @Param("errorCode") String errorCode,
             @Param("errorMessage") String errorMessage,
             @Param("now") LocalDateTime now,

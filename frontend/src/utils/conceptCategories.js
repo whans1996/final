@@ -1,4 +1,4 @@
-// 개념 카드 카테고리 12종 (K-1 AC5, 결정로그 11-27). BE에는 목록 API가 없어 FE 상수로 둔다 (F-09 2절).
+// 개념 카드 카테고리 15종 (K-1 AC5, 결정로그 11-27. WP-7b AC37로 html·css·jpa를 끝에 더함). BE에는 목록 API가 없어 FE 상수로 둔다 (F-09 2절).
 // 값과 순서는 BE ConceptCategories.ORDERED와 같다 (conceptCategories.spec.js가 BE 파일을 읽어 확인한다).
 export const CONCEPT_CATEGORIES = [
   { value: 'java', label: 'Java' },
@@ -13,6 +13,9 @@ export const CONCEPT_CATEGORIES = [
   { value: 'typescript', label: 'TypeScript' },
   { value: 'react', label: 'React' },
   { value: 'cs', label: 'CS' },
+  { value: 'html', label: 'HTML' },
+  { value: 'css', label: 'CSS' },
+  { value: 'jpa', label: 'JPA' },
 ]
 
 /** 카테고리 값의 화면 표시명. 모르는 값은 원문 그대로 (#204) */

@@ -1,0 +1,42 @@
+<script setup>
+// 자소서에 없는 강점 (WP-9 AC26, L4). 코드 근거가 있는 것만 최대 3개 온다. 자소서 문장을 대신 써 주지 않고 소재만 보인다.
+import { RouterLink } from 'vue-router'
+import EvidenceLinks from '@/components/interview/EvidenceLinks.vue'
+
+defineProps({
+  strengths: { type: Array, required: true },
+  analysisId: { type: Number, required: true },
+})
+</script>
+
+<template>
+  <section class="flex flex-col gap-2" data-section="strengths">
+    <h3 class="m-0 text-lg">자소서에 없는 강점</h3>
+    <p v-if="strengths.length === 0" class="m-0 text-text-muted" data-message="no-strengths">
+      코드에서 자소서에 없는 강점을 찾지 못했어요.
+    </p>
+    <ul v-else class="m-0 flex list-none flex-col p-0">
+      <li
+        v-for="(s, index) in strengths"
+        :key="index"
+        class="flex flex-col gap-2 border-b border-border py-3"
+        data-strength
+      >
+        <span class="font-semibold wrap-anywhere">{{ s.title }}</span>
+        <span class="text-sm wrap-anywhere">{{ s.detail }}</span>
+        <EvidenceLinks :evidence="s.evidence" :analysis-id="analysisId" />
+        <div v-if="s.concepts.length" class="flex flex-wrap items-center gap-2">
+          <span class="text-sm text-text-muted">관련 카드</span>
+          <RouterLink
+            v-for="concept in s.concepts"
+            :key="concept.id"
+            :to="{ name: 'concept-detail', params: { id: concept.id } }"
+            class="rounded-sm border border-border px-2 py-0.5 text-xs font-semibold text-text no-underline hover:bg-primary-soft"
+            :data-concept="concept.id"
+            >{{ concept.name }}</RouterLink
+          >
+        </div>
+      </li>
+    </ul>
+  </section>
+</template>

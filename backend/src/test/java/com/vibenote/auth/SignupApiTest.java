@@ -1,6 +1,7 @@
 package com.vibenote.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 class SignupApiTest extends IntegrationTestBase {
 
     private static final String URL = "/api/auth/signup";
+    static final String TERMS_VERSION = "2026-12-07";
 
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder passwordEncoder;
@@ -43,6 +45,10 @@ class SignupApiTest extends IntegrationTestBase {
         body.put("password", password);
         body.put("nickname", nickname);
         body.put("level", level);
+        // WP-3 AC4: 동의·고지 버전 (이 테스트는 초대 코드를 끈 설정이다)
+        body.put("agreeTerms", true);
+        body.put("ageOver14", true);
+        body.put("termsVersion", TERMS_VERSION);
         return body;
     }
 
@@ -156,5 +162,60 @@ class SignupApiTest extends IntegrationTestBase {
             result.andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("COMMON_400"));
         }
+    }
+
+    // ── WP-3 동의·고지 버전·signup-options (docs/specs/WP-3-account-notice.md AC4·AC5) ──
+
+    static Stream<Arguments> missingConsent() {
+        return Stream.of(
+                Arguments.of("agreeTerms", false),
+                Arguments.of("agreeTerms", null),
+                Arguments.of("ageOver14", false),
+                Arguments.of("ageOver14", null));
+    }
+
+    @ParameterizedTest(name = "{0}={1}")
+    @MethodSource("missingConsent")
+    void WP3_AC4_동의나_만_14세_확인이_true가_아니면_400_COMMON_400이고_그_필드를_알린다(String field, Boolean value)
+            throws Exception {
+        int countBefore = jdbc.queryForObject("SELECT COUNT(*) FROM users", Integer.class);
+        Map<String, Object> body = valid();
+        body.put(field, value);
+
+        signup(body)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON_400"))
+                .andExpect(jsonPath("$.details." + field).exists());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM users", Integer.class))
+                .isEqualTo(countBefore);
+    }
+
+    @Test
+    void WP3_AC4_고지_버전이_다르면_400_COMMON_400과_새로고침_안내() throws Exception {
+        Map<String, Object> body = valid();
+        body.put("termsVersion", "2026-01-01");
+
+        signup(body)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON_400"))
+                .andExpect(
+                        jsonPath("$.details.termsVersion").value("고지가 바뀌었습니다. 새로고침 후 다시 확인해 주세요."));
+    }
+
+    @Test
+    void WP3_AC5_초대_코드를_끈_설정이면_signup_options가_false를_주고_보낸_코드는_무시한다() throws Exception {
+        mockMvc.perform(get("/api/auth/signup-options"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inviteRequired").value(false))
+                .andExpect(jsonPath("$.termsVersion").value(TERMS_VERSION));
+
+        Map<String, Object> body = valid();
+        body.put("inviteCode", "AAAA-BBBB-CCCC");
+        signup(body).andExpect(status().isCreated());
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT terms_version FROM users WHERE email = 'user@example.com'",
+                                String.class))
+                .isEqualTo(TERMS_VERSION);
     }
 }
