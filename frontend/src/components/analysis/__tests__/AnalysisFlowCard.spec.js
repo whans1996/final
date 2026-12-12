@@ -242,6 +242,24 @@ describe('AnalysisFlowCard 시나리오 (WP-5 AC23·AC25)', () => {
     expect(copied).not.toContain(done.summary)
   })
 
+  it('이슈380 흐름 재생 패널도 주인이 고친 단계 글(지금 수준 문단)을 받는다', async () => {
+    const store = useAnalysisExplanationsStore()
+    vi.spyOn(store, 'paragraph').mockImplementation((id, target) =>
+      id === 3 && target.targetId === 7 && target.field === 'steps.0'
+        ? { text: '고친 단계 설명', edited: true, aiText: '원문' }
+        : null,
+    )
+    const done = flow()
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: done, analysisId: 3 } })
+
+    await wrapper.get('[data-action="open-replay"]').trigger('click')
+    await flushPromises()
+
+    const replayed = wrapper.findComponent({ name: 'FlowReplay' }).props('flow')
+    expect(replayed.steps[0].description).toBe('고친 단계 설명')
+    expect(replayed.steps[1].description).toBe(done.steps[1].description)
+  })
+
   it('WP5_AC28 클립보드를 쓸 수 없으면 복사하지 못했다고 알리고, PENDING·FAILED에는 버튼이 없다', async () => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
     const wrapper = mount(AnalysisFlowCard, { props: { flow: flow() } })

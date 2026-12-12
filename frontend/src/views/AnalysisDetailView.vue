@@ -797,6 +797,7 @@ watch(
           :mine="mine"
           :quiz-status="analysis.quizStatus ?? null"
           :refresh-key="flowsDoneTick"
+          :project-id="analysis.project?.id ?? null"
         />
         <p
           v-if="coverage && coverage.dropped > 0"

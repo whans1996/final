@@ -6973,7 +6973,7 @@ NCS 능력단위 요약
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `analyzed` | boolean | 필수 | 분석을 한 번이라도 요청했는지 | `true` |
+| `analyzed` | boolean | 필수 | 끝난(DONE) 분석이 하나라도 있는지 (지운 것 포함, 실패·진행 중은 세지 않음) | `true` |
 | `quizzed` | boolean | 필수 | 퀴즈를 한 번이라도 풀었는지 | `false` |
 | `reviewed` | boolean | 필수 | 복습 계획이 한 번이라도 생겼는지 | `false` |
 
@@ -7727,7 +7727,7 @@ NCS 능력단위 요약
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `body` | string · null 가능 | 필수 | 본문 Markdown (내 수준, 없으면 공통) | - |
+| `body` | string · null 가능 | 필수 | 본문 Markdown (내 수준, 없으면 공통). 내 수준 본문이면 공통 본문 '## 주의' 중 빠진 항목을 '## 놓치기 쉬운 점'으로 붙인다 | - |
 | `category` | string | 필수 | 카테고리 | `security` |
 | `difficulty` | string | 필수 | 난이도 | `JUNIOR` |
 | `exampleCode` | string · null 가능 | 필수 | 예제 코드 | - |
