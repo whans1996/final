@@ -20,6 +20,8 @@ const emit = defineEmits(['retry-wrong'])
 
 const todayTotal = ref(0)
 const nextQuiz = ref(null)
+/** 요약을 한 번 읽었는지. 할 일이 하나도 없으면 막다른 길 대신 면접 준비·다른 분석을 권한다 (이슈 466) */
+const loaded = ref(false)
 const latest = useLatestRequest()
 
 async function load() {
@@ -27,11 +29,13 @@ async function load() {
   try {
     const summary = await fetchLearningSummary()
     if (!req.isCurrent()) return
+    loaded.value = true
     todayTotal.value = summary?.todayReviewCount ?? 0
     nextQuiz.value =
       (summary?.continueQuizzes ?? []).find((q) => q.analysisId !== props.analysisId) ?? null
   } catch {
     if (!req.isCurrent()) return
+    loaded.value = true
     todayTotal.value = 0
     nextQuiz.value = null
   }
@@ -43,7 +47,7 @@ const hasAny = computed(() => props.wrongCount > 0 || todayTotal.value > 0 || ne
 </script>
 
 <template>
-  <div v-if="hasAny" class="flex flex-col gap-1" data-next-actions>
+  <div v-if="hasAny || loaded" class="flex flex-col gap-1" data-next-actions>
     <p class="text-sm font-semibold text-text">다음에 할 일</p>
     <ul class="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm">
       <li v-if="wrongCount > 0">
@@ -62,6 +66,14 @@ const hasAny = computed(() => props.wrongCount > 0 || todayTotal.value > 0 || ne
           >다음 퀴즈: {{ nextQuiz.analysisTitle }}</RouterLink
         >
       </li>
+      <template v-if="!hasAny">
+        <li>
+          <RouterLink to="/interview" data-next="interview">면접 질문에 답해 보기</RouterLink>
+        </li>
+        <li>
+          <RouterLink to="/analyses" data-next="analyses">다른 분석 보기</RouterLink>
+        </li>
+      </template>
     </ul>
   </div>
 </template>

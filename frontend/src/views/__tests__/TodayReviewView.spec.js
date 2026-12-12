@@ -222,6 +222,20 @@ describe('TodayReviewView (WP-7 AC10)', () => {
     expect(link.attributes('href')).toBe('/analyses/7/quiz')
   })
 
+  it('이슈466_AC2 빈 오늘 복습은 이어서 풀 퀴즈가 없으면 분석 목록 대신 면접 준비와 복습 계획을 권한다', async () => {
+    vi.mocked(reviewPlansApi.fetchTodayReview).mockResolvedValue({
+      today: '2026-12-07',
+      total: 0,
+      items: [],
+    })
+    vi.mocked(learningApi.fetchLearningSummary).mockResolvedValue({ continueQuizzes: [] })
+    await open()
+
+    expect(wrapper.find('[data-action="continue-quiz"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="empty-interview"]').attributes('href')).toBe('/interview')
+    expect(wrapper.find('[data-action="review-plans"]').attributes('href')).toBe('/review-plans')
+  })
+
   it('WP-7 AC10 불러오기에 실패하면 오류와 다시 시도를 보인다', async () => {
     vi.mocked(reviewPlansApi.fetchTodayReview).mockRejectedValue(
       apiError(500, { message: '서버 오류' }),

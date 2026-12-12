@@ -2,12 +2,12 @@ package com.vibenote.learning.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** 처음 온 회원의 세 단계 진행 (WP-7 AC26, B7). 지운 분석도 "해 봤음"으로 센다. */
+/** 처음 온 회원의 시작 단계 진행 (WP-7 AC26, B7). 끝난(DONE) 분석은 지웠어도 "해 봤음"으로 센다 (이슈 466). */
 @Schema(description = "처음 시작 단계 진행")
 public record OnboardingResponse(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "분석을 한 번이라도 요청했는지",
+                        description = "끝난(DONE) 분석이 하나라도 있는지 (지운 것 포함, 실패·진행 중은 세지 않음)",
                         example = "true")
                 boolean analyzed,
         @Schema(

@@ -80,6 +80,11 @@ const attachPath = ref('')
 const deleting = ref(null)
 const deleteBusy = ref(false)
 const threadsRequest = useLatestRequest()
+/**
+ * 대화 목록을 서버에서 받은 횟수. 보내는 동안 목록을 다시 받았으면 그 목록이 이 답을 담았는지 시각으로는 알 수 없어(같은 초)
+ * 턴 수를 더하지 않고 목록을 새로 받는다. 받지 않았으면 목록은 답 저장 전 것이라 1을 더한다 (이슈 453, Codex 리뷰)
+ */
+let threadsVersion = 0
 const turnsRequest = useLatestRequest()
 
 const length = computed(() => [...draft.value.trim()].length)
@@ -124,6 +129,7 @@ async function loadThreads({ more = false } = {}) {
   try {
     const result = await fetchConversations(props.analysisId, { page }, { signal: request.signal })
     if (!request.isCurrent()) return
+    threadsVersion += 1
     if (more) {
       const known = new Set(threads.value.map((t) => t.conversationId))
       threads.value = [
@@ -223,7 +229,11 @@ function startNew() {
  * 보낸 턴을 목록 맨 위로 올린다. 새 대화면 맨 위에 새로 만든다 (AC15).
  * 이어 물은 대화가 아직 받지 않은 쪽에 있으면 제목·턴 수를 모르므로 지어내지 않고 첫 쪽을 다시 받는다 (Codex 리뷰)
  */
-function touchThread(answer, isNew) {
+function touchThread(answer, isNew, listVersion) {
+  if (listVersion !== threadsVersion) {
+    loadThreads()
+    return
+  }
   const rest = threads.value.filter((t) => t.conversationId !== answer.conversationId)
   const old = threads.value.find((t) => t.conversationId === answer.conversationId)
   if (!old && !isNew) {
@@ -260,11 +270,12 @@ async function send() {
   }
   const analysisId = props.analysisId
   const conversationId = props.conversationId
+  const listVersion = threadsVersion
   try {
     const answer = await askQuestion(analysisId, body)
     // 보내는 사이 다른 분석·다른 대화로 옮겼으면 지금 화면에 넣지 않는다 (목록만 고친다)
     if (analysisId !== props.analysisId) return
-    touchThread(answer, conversationId == null)
+    touchThread(answer, conversationId == null, listVersion)
     // 보내는 사이 입력창에 새 글을 썼으면 지우지 않는다 (PR 리뷰)
     if (draft.value.trim() === question) {
       draft.value = ''
@@ -278,7 +289,8 @@ async function send() {
       retryTurns()
       return
     }
-    turns.value = [...turns.value, answer]
+    // 돌아와 부른 조회가 답 저장 뒤에 끝나 이미 이 턴을 담았으면 다시 붙이지 않는다 (이슈 453)
+    if (!turns.value.some((t) => t.id === answer.id)) turns.value = [...turns.value, answer]
     shown.value = answer.conversationId
     if (conversationId == null) emit('select-conversation', answer.conversationId)
   } catch (e) {

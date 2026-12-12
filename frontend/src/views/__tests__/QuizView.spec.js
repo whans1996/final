@@ -682,6 +682,23 @@ describe('QuizView WP-7 학습 루프', () => {
     expect(next.find('[data-next="quiz"]').attributes('href')).toBe('/analyses/8/quiz')
   })
 
+  it('이슈466_AC2 오답·오늘 복습·다음 퀴즈가 모두 없으면 면접 준비·다른 분석을 권한다 (막다른 길 없음)', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue({ todayReviewCount: 0, continueQuizzes: [] })
+    const base = attempt()
+    const allRight = attempt({
+      score: 2,
+      results: base.results.map((r) => ({ ...r, selectedIndex: r.answerIndex, correct: true })),
+      reviewAdded: [],
+    })
+    const wrapper = await submitWith(allRight)
+
+    const next = wrapper.find('[data-next-actions]')
+    expect(next.exists()).toBe(true)
+    expect(next.find('[data-next="interview"]').attributes('href')).toBe('/interview')
+    expect(next.find('[data-next="analyses"]').attributes('href')).toBe('/analyses')
+    expect(next.find('[data-next="wrong"]').exists()).toBe(false)
+  })
+
   it('WP-7 AC15 점수는 올라가는 숫자 없이 role=status 안의 문장이다', async () => {
     const wrapper = await submitWith(attempt())
 

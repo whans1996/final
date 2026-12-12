@@ -227,7 +227,8 @@
 
     <!-- WP-7 AC26 처음 시작 단계 -->
     <select id="hasAnalysis" resultType="boolean">
-        SELECT EXISTS (SELECT 1 FROM analyses WHERE user_id = #{userId})
+        <!-- 이슈 466: 끝난(DONE) 분석만 센다. 실패·진행 중은 아직 안 한 것. 지운 DONE 분석은 센다 (한 번 끝낸 처음 시작 절이 다시 뜨지 않게, WP-7 AC26) -->
+        SELECT EXISTS (SELECT 1 FROM analyses WHERE user_id = #{userId} AND status = 'DONE')
     </select>
 
     <select id="hasQuizAttempt" resultType="boolean">

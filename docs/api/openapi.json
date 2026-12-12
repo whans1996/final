@@ -6400,7 +6400,7 @@
         "description" : "처음 시작 단계 진행",
         "properties" : {
           "analyzed" : {
-            "description" : "분석을 한 번이라도 요청했는지",
+            "description" : "끝난(DONE) 분석이 하나라도 있는지 (지운 것 포함, 실패·진행 중은 세지 않음)",
             "example" : true,
             "type" : "boolean"
           },
@@ -8590,7 +8590,7 @@
         "description" : "오늘 복습 카드",
         "properties" : {
           "body" : {
-            "description" : "본문 Markdown (내 수준, 없으면 공통)",
+            "description" : "본문 Markdown (내 수준, 없으면 공통). 내 수준 본문이면 공통 본문 '## 주의' 중 빠진 항목을 '## 놓치기 쉬운 점'으로 붙인다",
             "type" : [ "string", "null" ]
           },
           "category" : {
