@@ -341,7 +341,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
   - NCS 기본 연결: html→화면 구현(2001020225_23v6), css→화면 구현·UI 제작(2001020712_25v4), jpa→데이터 입출력 구현(2001020205_23v6)·서버프로그램 구현(2001020211_23v6)
   - 예제 언어: `html`·`css`를 허용하되 실행하지 않는다("검사 안 함"으로 보고, dockerfile과 같은 처리). css 카드 예제는 가능하면 `vue` SFC(`<style scoped>`)로 써서 컴파일 검사를 받는다
   - 새 출처(DS-01): Spring Data JPA Reference(Apache-2.0 + 문서 고지)·Axios 문서(`axios.rest`, MIT. 옛 `axios-http.com`은 이리로 옮겨 감). html·css는 MDN(R22 위험군과 같은 조건: 글 각색 금지라 직접 쓰고 원문과 대조 검수)
-  - (12-12, #429) jpa 카드 2장(연관관계 매핑·영속성 컨텍스트)은 본문이 JPA 표준 동작이라 Spring Data JPA 문서가 뒷받침하지 않아, DS-01에 Hibernate ORM 7 User Guide(7.0부터 Apache-2.0)를 더하고 reference를 그 절(`#associations`·`#pc`)로 바꿨다
+  - (12-12, #429) jpa 카드 2장(연관관계 매핑·영속성 컨텍스트)은 본문이 JPA 표준 동작이라 Spring Data JPA 문서가 뒷받침하지 않아, DS-01에 Hibernate ORM 7 User Guide(7.0부터 Apache-2.0)를 더하고 reference를 그 절(`#associations`·`#pc-managed-state`)로 바꿨다
   - 카드 20장은 작성 에이전트 4개가 쓰고, 쓴 에이전트와 다른 에이전트가 reference 원문과 대조해 번역체·문단 순서·예제 옮김·사실 오류를 고쳤다. `SeedConceptsTest.K3d_AC1`은 220장(처음 12종은 그대로, 새 3종 5장씩, javascript 15 → 20)
   - 검수 결과 (12-07, 카테고리마다 다른 검수 에이전트, 20장 모두 고침): 원문 문장·구조를 거의 그대로 옮긴 곳 html 2·css 4·jpa 2·axios 1곳과 문서 예제와 같은 줄 axios 3곳을 새로 씀. 사실 오류 고침: html(header 랜드마크 조건, section 이름, charset 위치, X의 Open Graph 대체 범위, maxlength, `</body>` 앞 스크립트), css(`fr`과 box-sizing, `flex: 1` 같은 폭 조건, 예제 영역 순서, 대체값 조건), jpa(isNew와 `@Version`, Spring Data 3 인터페이스 계층, OSIV 단서, orphanRemoval은 플러시 때, fetch join은 `left join fetch`, 컬렉션 fetch join 페이지 경고), axios(왜이코드 `http.js`·`errorMessage` 설명, 대괄호 인코딩, 예제 도착 순서). 예제는 javac(누락 import 1곳 고침)·FE 검사·axios 1.21.1 실행으로 확인
 - (WP-7b 구현 중 정함, 12-08 김준섭 · 2.6 묶음 AC32·AC33) A에게 확인 요청:

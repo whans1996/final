@@ -19209,7 +19209,7 @@ class QuizAttemptService {
         return members.findById(memberId).orElseThrow().getPoint();
     }
 }',
- 'PUBLISHED', 'SEED', 'https://docs.hibernate.org/orm/7.0/userguide/html_single/Hibernate_User_Guide.html#pc'),
+ 'PUBLISHED', 'SEED', 'https://docs.hibernate.org/orm/7.0/userguide/html_single/Hibernate_User_Guide.html#pc-managed-state'),
 
 -- data/seed/concepts/jpa/spring-data-repository.md
 ('Spring Data JPA 리포지토리와 쿼리 메서드', 'jpa', 'BEGINNER',
