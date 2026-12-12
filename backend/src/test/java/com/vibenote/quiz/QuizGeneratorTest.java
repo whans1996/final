@@ -194,17 +194,42 @@ class QuizGeneratorTest {
     }
 
     @Test
-    void AC8_없는_번호는_유지하고_범위_밖_번호와_중복_번호의_판정은_무시한다() {
+    void 이슈464_AC3_판정이_겹치거나_빠진_문항은_남기지_않고_범위_밖_번호는_무시한다() {
         FakeLlmClient llm =
                 new FakeLlmClient()
                         .answer(ok())
-                        .answer(checks("1:AMBIGUOUS", "0:WRONG", "6:WRONG", "2:WRONG", "2:UNIQUE"));
+                        .answer(
+                                checks(
+                                        "1:AMBIGUOUS",
+                                        "0:WRONG",
+                                        "6:WRONG",
+                                        "2:WRONG",
+                                        "2:UNIQUE",
+                                        "3:UNIQUE",
+                                        "4:UNIQUE"));
 
         QuizGenerator.Result result = generateChecked(llm);
 
-        assertThat(questionTexts(result.questions()))
-                .containsExactly("질문 2", "질문 3", "질문 4", "질문 5");
-        assertThat(result.checkRemoved()).isEqualTo(1);
+        // 1 AMBIGUOUS, 2 판정이 둘(어느 쪽인지 모름), 5 판정 없음 → 뺀다 (fail-closed)
+        assertThat(questionTexts(result.questions())).containsExactly("질문 3", "질문 4");
+        assertThat(result.checkRemoved()).isEqualTo(3);
+    }
+
+    @Test
+    void 이슈464_AC3_리뷰_범위_안_판정이_하나도_없으면_형식_오류로_다시_묻고_또_없으면_문항을_유지한다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(ok())
+                        .answer("{\"checks\":[]}")
+                        .answer(checks("9:WRONG"));
+
+        QuizGenerator.Result result = generateChecked(llm);
+
+        assertThat(result.questions()).hasSize(5);
+        assertThat(result.checkFailed()).isTrue();
+        assertThat(llm.requests)
+                .extracting(r -> r.stage())
+                .containsExactly(LlmStage.QUIZ, LlmStage.QUIZ_CHECK, LlmStage.QUIZ_CHECK);
     }
 
     @Test

@@ -20,5 +20,7 @@ public enum AiLimitKind {
     /** 자소서 검증·쓸 거리 찾기 (WP-9 AC8, {@code ai-limits.cover-letter}, FAILED 제외). */
     COVER_LETTER,
     /** 코드 질문 (WP-11 AC25, {@code ai-limits.qa}, LLM 실패 제외·지운 질문 포함). */
-    QA
+    QA,
+    /** 실행 흐름 생성·다시 시도 (#458, {@code ai-limits.flow}, 지금 FAILED인 흐름 제외·지운 흐름 포함). */
+    FLOW
 }

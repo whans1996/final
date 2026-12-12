@@ -12,6 +12,8 @@ import InterviewAnswerBox from '@/components/interview/InterviewAnswerBox.vue'
 const props = defineProps({
   question: { type: Object, required: true },
   analysisId: { type: Number, required: true },
+  // 이슈 460: 다시 만드는 중·실패한 뒤의 이전 묶음, 보관한 지난 묶음은 읽기만 (답 쓰기 없음)
+  readonly: { type: Boolean, default: false },
 })
 
 defineEmits(['answers-change'])
@@ -68,6 +70,10 @@ const pointsId = `interview-points-${props.question.id}`
       </ul>
     </div>
 
-    <InterviewAnswerBox :question="question" @change="$emit('answers-change', $event)" />
+    <InterviewAnswerBox
+      :question="question"
+      :readonly="readonly"
+      @change="$emit('answers-change', $event)"
+    />
   </article>
 </template>

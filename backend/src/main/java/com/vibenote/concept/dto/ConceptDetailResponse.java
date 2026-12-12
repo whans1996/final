@@ -58,7 +58,7 @@ public record ConceptDetailResponse(
                 int wishCount,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "내가 찜했는지 (F-12). 비로그인·깨진 토큰이면 false",
+                        description = "내가 찜했는지 (F-12). 비로그인·탈퇴 회원이면 false (깨진 토큰은 401, #376)",
                         example = "false")
                 boolean wished,
         @Schema(
@@ -83,7 +83,9 @@ public record ConceptDetailResponse(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         nullable = true,
-                        description = "로그인 회원의 수준 (users.level). 비로그인·깨진 토큰이면 null (K-1)",
+                        description =
+                                "로그인 회원의 수준 (users.level). 비로그인·탈퇴 회원이면 null (깨진 토큰은 401, #376)"
+                                        + " (K-1)",
                         example = "JUNIOR")
                 Level viewerLevel,
         @ArraySchema(

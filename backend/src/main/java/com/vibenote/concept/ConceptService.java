@@ -55,8 +55,8 @@ public class ConceptService {
     }
 
     /**
-     * 공개 카드 목록 (F-09). userId가 있고 활성 회원이면 기본 정렬이 내 수준 먼저다 (K-2a AC8). 비로그인·깨진 토큰·탈퇴 회원은 수준을 모르므로
-     * POPULAR.
+     * 공개 카드 목록 (F-09). userId가 있고 활성 회원이면 기본 정렬이 내 수준 먼저다 (K-2a AC8). 비로그인·탈퇴 회원(깨진 토큰은 #376부터
+     * 401)은 수준을 모르므로 POPULAR.
      */
     public PageResponse<ConceptSummaryResponse> search(
             ConceptSearchRequest search, PageQuery page, Long userId) {
@@ -97,9 +97,9 @@ public class ConceptService {
     }
 
     /**
-     * 공개 카드 상세 (F-10). userId가 null(비로그인·깨진 토큰)이면 등장 위치는 빈 배열이고 찜 여부는 false, 내 수준은 null이다 (F-12
-     * AC7, K-1 AC2), 학습 상태도 null이다 (WP-13a AC3). 없거나 비공개 카드면 CONCEPT_404 (AC2). 활성 회원이 열면 그날 읽기로 센다
-     * (WP-7 AC22). 그래서 이 메서드만 쓰기 트랜잭션이다.
+     * 공개 카드 상세 (F-10). userId가 null(비로그인·탈퇴 회원. 깨진 토큰은 #376부터 401)이면 등장 위치는 빈 배열이고 찜 여부는 false, 내
+     * 수준은 null이다 (F-12 AC7, K-1 AC2), 학습 상태도 null이다 (WP-13a AC3). 없거나 비공개 카드면 CONCEPT_404 (AC2). 활성
+     * 회원이 열면 그날 읽기로 센다 (WP-7 AC22). 그래서 이 메서드만 쓰기 트랜잭션이다.
      */
     @Transactional
     public ConceptDetailResponse getDetail(long id, Long userId) {

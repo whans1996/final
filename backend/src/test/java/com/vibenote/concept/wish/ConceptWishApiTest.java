@@ -376,10 +376,14 @@ class ConceptWishApiTest extends IntegrationTestBase {
         perform(get("/api/concepts/{id}", d), bearer(me))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.wished").value(false));
-        for (String auth : new String[] {null, "Bearer not-a-jwt", expiredBearer(me)}) {
+        perform(get("/api/concepts/{id}", c), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.wished").value(false));
+        // #376: 깨진·만료 토큰이면 남 시점(wished false)으로 내리지 않고 401 → FE가 재발급해 내 찜 여부를 다시 받는다
+        for (String auth : new String[] {"Bearer not-a-jwt", expiredBearer(me)}) {
             perform(get("/api/concepts/{id}", c), auth)
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.wished").value(false));
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("AUTH_401"));
         }
     }
 
@@ -486,7 +490,7 @@ class ConceptWishApiTest extends IntegrationTestBase {
     // ── AC11 ──
 
     @Test
-    void AC11_토큰이_없거나_깨지면_찜_해제는_401이고_공개_경로는_200() throws Exception {
+    void AC11_토큰이_없거나_깨지면_찜_해제는_401이고_공개_경로는_토큰_없을_때만_200() throws Exception {
         long me = insertUser("f12ac11");
         long c = published();
 
@@ -497,8 +501,10 @@ class ConceptWishApiTest extends IntegrationTestBase {
             perform(delete(WISH, c), auth)
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.code").value("AUTH_401"));
-            perform(get(WISHES, me), auth).andExpect(status().isOk());
-            perform(get("/api/concepts/{id}", c), auth).andExpect(status().isOk());
+            // #376: 공개 경로도 깨진 토큰을 보내면 401 (토큰이 없으면 200)
+            int expected = auth == null ? 200 : 401;
+            perform(get(WISHES, me), auth).andExpect(status().is(expected));
+            perform(get("/api/concepts/{id}", c), auth).andExpect(status().is(expected));
         }
         assertThat(wishRows(me, c)).isZero();
     }

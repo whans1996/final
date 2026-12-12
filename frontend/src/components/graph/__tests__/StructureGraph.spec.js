@@ -51,7 +51,7 @@ vi.mock('@vue-flow/core', async () => {
     VueFlow,
     Handle: defineComponent({ name: 'HandleStub', render: () => null }),
     Position: { Left: 'left', Right: 'right' },
-    MarkerType: { ArrowClosed: 'arrowclosed' },
+    MarkerType: { Arrow: 'arrow', ArrowClosed: 'arrowclosed' },
     useVueFlow: () => ({
       fitView,
       zoomIn,
@@ -188,7 +188,7 @@ const flowEdge = (w, id) =>
     .find((e) => e.id === id)
 
 describe('StructureGraph', () => {
-  it('AC5 파일 이름·레이어 라벨 노드와 경로 title, code 실선·api 점선 HTTP 라벨 간선을 그린다', () => {
+  it('AC5 파일 이름·레이어 라벨 노드와 경로 title, code 회색·api 진한 선 열린 화살촉 HTTP 라벨 실선 간선을 그린다 (이슈463)', () => {
     const w = mountGraph()
     const btn = nodeButton(w, 'f1')
     expect(btn.text()).toContain('TodoController.java')
@@ -205,6 +205,10 @@ describe('StructureGraph', () => {
     const api = flowEdge(w, 'e4-1-HTTP')
     expect(api.class).toContain('is-api')
     expect(api.label).toBe('HTTP')
+    // 이슈463: 확정 HTTP 간선은 점선이 아니라 강조색 실선 (점선은 AI 선로에만)
+    expect(api.markerEnd.color).toBe('var(--color-accent)')
+    expect(api.markerEnd.type).toBe('arrow')
+    expect(code.markerEnd.color).toBe('var(--color-text-muted)')
   })
 
   it('AC5 노드가 준비되면 fitView로 전체를 보인다', async () => {

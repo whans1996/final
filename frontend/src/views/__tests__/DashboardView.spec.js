@@ -238,22 +238,41 @@ describe('DashboardView (F-16 SC-04)', () => {
     expect(today.find('a[href="/review-plans"]').text()).toBe('복습 계획 보기')
   })
 
-  it('WP-7 AC26 처음 시작 단계가 남았으면 맨 위에 "처음 오셨네요"를 ■□로 보인다', async () => {
+  it('WP-7 AC26·이슈466_AC5 처음 시작은 분석 요청 → 퀴즈(최근 퀴즈로 바로) 순서를 ■□로 보이고 카드 둘러보기는 선택이다', async () => {
     learningApi.fetchLearningSummary.mockResolvedValue(
-      learningSummary({ onboarding: { analyzed: true, quizzed: false, reviewed: false } }),
+      learningSummary({
+        onboarding: { analyzed: true, quizzed: false, reviewed: false },
+        continueQuizzes: [{ analysisId: 7, analysisTitle: 'todo-app', quizId: 3 }],
+      }),
     )
     const { wrapper } = await mountView()
 
     const onboarding = section(wrapper, 'onboarding')
     expect(onboarding.find('h2').text()).toBe('처음 오셨네요')
-    expect(onboarding.find('[data-step="browse"]').text()).toBe('■1.개념 카드 둘러보기 (했어요)')
-    expect(onboarding.find('[data-step="analyze"]').text()).toBe('■2.내 코드 분석 요청 (했어요)')
+    expect(onboarding.find('[data-step="analyze"]').text()).toBe('■1.내 코드 분석 요청 (했어요)')
     const quiz = onboarding.find('[data-step="quiz"]')
-    expect(quiz.text()).toBe('□3.퀴즈 풀고 복습 시작')
-    expect(quiz.find('a').attributes('href')).toBe('/analyses')
+    expect(quiz.text()).toBe('□2.퀴즈 풀고 복습 시작')
+    expect(quiz.find('a').attributes('href')).toBe('/analyses/7/quiz')
+    const browse = onboarding.find('[data-step="browse"]')
+    expect(browse.text()).toBe('선택 · 개념 카드 둘러보기')
+    expect(browse.find('a').attributes('href')).toBe('/concepts')
   })
 
-  it('WP-7 AC26 기록이 없으면 세 단계가 모두 □이고 분석 요청 링크가 있다', async () => {
+  it('이슈466_AC5 풀 퀴즈가 아직 없으면 퀴즈 단계는 내 분석 목록으로 간다', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue(
+      learningSummary({
+        onboarding: { analyzed: true, quizzed: false, reviewed: false },
+        continueQuizzes: [],
+      }),
+    )
+    const { wrapper } = await mountView()
+
+    expect(section(wrapper, 'onboarding').find('[data-step="quiz"] a').attributes('href')).toBe(
+      '/analyses',
+    )
+  })
+
+  it('WP-7 AC26 기록이 없으면 두 단계가 모두 □이고 분석 요청 링크가 있다', async () => {
     learningApi.fetchLearningSummary.mockResolvedValue(
       learningSummary({ onboarding: { analyzed: false, quizzed: false, reviewed: false } }),
     )

@@ -24,6 +24,8 @@ const props = defineProps({
   members: { type: Array, required: true },
   /** 쓰기 창에 채울 값 { toUserId, projectId, path }. 바뀌면 쓰기 창을 연다 */
   draft: { type: Object, default: null },
+  /** 처음 열 함 ('received' | 'sent'). 답 알림 링크 ?box=sent로 보낸 함을 연다 (#422) */
+  initialBox: { type: String, default: 'received' },
 })
 
 const BOXES = [
@@ -31,7 +33,7 @@ const BOXES = [
   { value: 'sent', label: '보낸 질문', empty: '아직 보낸 질문이 없어요' },
 ]
 
-const box = ref('received')
+const box = ref(props.initialBox === 'sent' ? 'sent' : 'received')
 const items = ref([])
 const loading = ref(true)
 const loadError = ref('')
@@ -75,6 +77,11 @@ function pickBox(value) {
 }
 
 watch(() => props.teamId, load, { immediate: true })
+// 질문 탭을 보던 중 답 알림을 눌러 ?box만 바뀌어도 그 함으로 옮긴다
+watch(
+  () => props.initialBox,
+  (value) => pickBox(value === 'sent' ? 'sent' : 'received'),
+)
 
 watch(
   () => props.draft,
@@ -122,9 +129,11 @@ async function saveAnswer(item) {
   try {
     const updated = await answerPeerQuestion(props.teamId, item.id, answerText.value.trim())
     items.value = items.value.map((q) => (q.id === updated.id ? updated : q))
-    closeAnswer()
+    // 저장하는 사이 다른 질문의 "답하기"를 눌러 쓰기 시작했으면 그 초안은 두고 닫지 않는다 (#422)
+    if (editingId.value === item.id) closeAnswer()
   } catch (error) {
-    answerError.value = errorMessage(error)
+    // 저장하는 사이 다른 질문으로 옮겼으면 이 오류를 그 질문 아래에 보이지 않는다 (#422 리뷰)
+    if (editingId.value === item.id) answerError.value = errorMessage(error)
   } finally {
     saving.value = false
   }

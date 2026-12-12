@@ -11,6 +11,7 @@ import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -56,47 +57,49 @@ public class InterviewFeedbackGenerator {
     }
 
     public void generate(long answerId) {
+        Integer attempt = null;
         try {
             Optional<InterviewAnswer> pending = saveService.findPending(answerId);
             if (pending.isEmpty()) {
                 return;
             }
+            attempt = pending.get().getAttempt();
             InterviewAnswer answer = pending.get();
             Optional<InterviewQuestionRow> question = mapper.findQuestion(answer.getQuestionId());
             Optional<AnalysisInterview> interview =
                     question.flatMap(q -> mapper.findById(q.getInterviewId()));
             if (question.isEmpty() || interview.isEmpty()) {
-                // 다시 만들기·분석 삭제로 질문이 지워졌으면 답도 CASCADE로 지워졌다
+                // 분석 삭제로 질문이 지워졌으면 답도 CASCADE로 지워졌다 (다시 만들기는 #460부터 지우지 않고 보관한다)
                 return;
             }
             long analysisId = interview.get().getAnalysisId();
             Optional<InterviewFeedbackParser.Parsed> parsed =
                     call(answer, question.get(), analysisId);
             if (parsed.isPresent()) {
-                saveService.complete(answerId, analysisId, parsed.get());
+                saveService.complete(answerId, analysisId, parsed.get(), attempt);
             } else {
                 log.warn("면접 답 {}: 형식 오류가 두 번 나 FAILED", answerId);
-                markFailed(answerId, ErrorCode.LLM_502);
+                markFailed(answerId, ErrorCode.LLM_502, attempt);
             }
         } catch (BusinessException e) {
             log.warn("면접 답 {}: LLM 실패로 FAILED ({})", answerId, e.getErrorCode());
-            markFailed(answerId, e.getErrorCode());
+            markFailed(answerId, e.getErrorCode(), attempt);
         } catch (RuntimeException e) {
             log.error("면접 답 {}: 예기치 못한 오류로 FAILED", answerId, e);
-            markFailed(answerId, ErrorCode.ANALYSIS_500);
+            markFailed(answerId, ErrorCode.ANALYSIS_500, attempt);
         } catch (Error e) {
             // PENDING으로 남으면 재시작 전까지 같은 질문에 답을 보낼 수 없어 FAILED로 바꾸고 스레드에는 그대로 알린다
             // (InterviewGenerator와 같음)
             log.error("면접 답 {}: 치명적 오류로 FAILED", answerId, e);
-            markFailed(answerId, ErrorCode.ANALYSIS_500);
+            markFailed(answerId, ErrorCode.ANALYSIS_500, attempt);
             throw e;
         }
     }
 
     /** PENDING일 때만 바꾸므로 답을 읽기 전에 실패해도 부를 수 있다. 기록 실패는 재시작 복구(AC11)가 정리한다. */
-    private void markFailed(long answerId, ErrorCode code) {
+    private void markFailed(long answerId, ErrorCode code, Integer attempt) {
         try {
-            saveService.markFailed(answerId, code);
+            saveService.markFailed(answerId, code, attempt);
         } catch (RuntimeException e) {
             log.error("면접 답 {}: FAILED 기록 실패 ({})", answerId, code, e);
         }
@@ -112,6 +115,9 @@ public class InterviewFeedbackGenerator {
                         conceptService.findForQuiz(analysisId),
                         answer.getAnswer(),
                         answer.getFollowUpQuestion(),
+                        answer.getFollowUpKeyPoints() == null
+                                ? null
+                                : List.of(answer.getFollowUpKeyPoints()),
                         properties);
         String prompt =
                 templates.render(

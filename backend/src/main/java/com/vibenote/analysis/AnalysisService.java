@@ -21,6 +21,7 @@ import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ExplainProperties;
 import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
+import com.vibenote.analysis.flow.FlowContextBuilder;
 import com.vibenote.analysis.level.LevelMapper;
 import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
@@ -411,11 +412,17 @@ public class AnalysisService {
                     chunk.stream().map(f -> AnalysisFile.of(analysisId, f)).toList());
         }
         for (List<SelectedFile> chunk : chunks(files)) {
-            analysisMapper.insertFiles(
-                    chunk.stream().map(f -> AnalysisFile.of(analysisId, f)).toList());
+            analysisMapper.insertFiles(chunk.stream().map(f -> fileRow(analysisId, f)).toList());
         }
         analysisMapper.updateIndexCounts(analysisId, files.size(), droppedFiles);
         versionCompareService.compare(analysisId);
+    }
+
+    /** 저장할 행. 전역 예외 처리기 표시를 여기서 계산해 흐름·API 탐지 쿼리가 원문을 훑지 않게 한다 (#470). */
+    private static AnalysisFile fileRow(long analysisId, SelectedFile file) {
+        AnalysisFile row = AnalysisFile.of(analysisId, file);
+        row.setErrorAdvice(FlowContextBuilder.isErrorAdvice(row));
+        return row;
     }
 
     /** 감지한 스택(WP-4 AC25)과 지원 밖 파일(AC19)을 저장한다 (SELECTING). 그사이 중단·삭제됐으면 저장하지 않는다. */
@@ -507,6 +514,11 @@ public class AnalysisService {
         return analysisMapper.findFiles(analysisId);
     }
 
+    /** 분석 파일 전체의 id·path·layer·selected (원문 없음). 흐름 단계를 보는 사람에 맞출 때 쓴다 (#468). */
+    public List<AnalysisFile> findFileRefs(long analysisId) {
+        return analysisMapper.findFileRefs(analysisId);
+    }
+
     /** 저장된 인덱스 전체 (id 오름차순, content는 루트 README만). 개요 입력의 README·파일 목록에만 쓴다 (F-26a 5.5절). */
     public List<AnalysisFile> findIndexFiles(long analysisId) {
         return analysisMapper.findIndexFiles(analysisId);
@@ -528,6 +540,11 @@ public class AnalysisService {
     /** id가 주어진 파일(선별 밖 포함, content 포함, id 오름차순). 실행 흐름 단계의 줄 범위 입력이다 (WP-5 AC1·AC31). */
     public List<AnalysisFile> findFilesByIds(long analysisId, java.util.Collection<Long> ids) {
         return ids.isEmpty() ? List.of() : analysisMapper.findFilesByIds(analysisId, ids);
+    }
+
+    /** 전역 예외 처리기로 보이는 Java 파일(선별 밖 포함, content 포함). 실패 흐름 바깥 층의 "오류 응답" 근거다 (#462). */
+    public List<AnalysisFile> findAdviceFiles(long analysisId) {
+        return analysisMapper.findAdviceFiles(analysisId);
     }
 
     /** controller 파일 전체(선별 밖 포함, content 포함). 구조 계산이 개요 API의 잘림·중복을 다시 훑는다 (F-26b AC10). */
@@ -730,6 +747,12 @@ public class AnalysisService {
     private void deleteChildren(long analysisId) {
         // 진행 중인 수준 전환 작업은 취소해 다음 단위부터 LLM을 부르지 않게 한다 (WP-6 AC8)
         levelMapper.cancelRunsOf(analysisId, now());
+        // #457: 수준별 설명과 주인이 고친 글·메모도 지운다 (soft delete라 V33·V35의 ON DELETE CASCADE가 돌지 않는다).
+        // 작업 행(analysis_level_runs)은 코드·글이 없고 하루 한도를 세므로 남긴다. 신고(explanation_reports)는 관리자 지표용으로
+        // 남긴다.
+        // 늦게 끝난 작업의 저장은 이 트랜잭션이 잡은 분석 행 잠금을 기다린 뒤 취소된 작업이라 버려진다 (LevelRunService.saveUnit)
+        levelMapper.deleteExplanationsOf(analysisId);
+        levelMapper.deleteNotesOf(analysisId);
         // analysis_concepts.file_id가 analysis_files를 참조하므로 개념 연결을 먼저 지운다
         analysisMapper.deleteConceptLinks(analysisId);
         analysisMapper.deleteFlows(analysisId);

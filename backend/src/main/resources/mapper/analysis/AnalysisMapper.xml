@@ -128,9 +128,9 @@
     </insert>
 
     <insert id="insertFiles">
-        INSERT INTO analysis_files (analysis_id, path, layer, selected, importance, content_hash) VALUES
+        INSERT INTO analysis_files (analysis_id, path, layer, selected, importance, error_advice, content_hash) VALUES
         <foreach collection="files" item="f" separator=",">
-            (#{f.analysisId}, #{f.path}, #{f.layer}, #{f.selected}, #{f.importance}, #{f.contentHash})
+            (#{f.analysisId}, #{f.path}, #{f.layer}, #{f.selected}, #{f.importance}, #{f.errorAdvice}, #{f.contentHash})
         </foreach>
     </insert>
 
@@ -167,6 +167,13 @@
         WHERE analysis_id = #{analysisId} AND selected = TRUE ORDER BY id
     </select>
 
+    <!-- #468: 흐름 단계를 보는 사람에 맞추는 파일 참조 (원문 없음, 선별 여부와 상관없음) -->
+    <select id="findFileRefs" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, layer, selected
+        FROM analysis_files
+        WHERE analysis_id = #{analysisId} ORDER BY id
+    </select>
+
     <!-- F-26a 5.5절: 인덱스 전체 (선별 여부와 상관없음). 개요 입력의 README·파일 목록용이라 내용은 루트 README.md만 읽는다 -->
     <select id="findIndexFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, selected, importance, role,
@@ -182,7 +189,8 @@
         FROM analysis_files
         JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE analysis_id = #{analysisId}
-          AND (selected = TRUE OR layer IN ('controller', 'service', 'mapper'))
+          AND (selected = TRUE OR layer IN ('controller', 'service', 'mapper')
+               OR error_advice = TRUE)
         ORDER BY selected DESC, id
     </select>
 
@@ -202,6 +210,16 @@
         FROM analysis_files
         JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE analysis_id = #{analysisId} AND layer = 'controller'
+        ORDER BY id
+    </select>
+
+    <!-- #462: 실패 흐름 입력·바깥 층의 전역 예외 처리기 후보. #470: 원문 LIKE 대신 저장할 때 계산한 error_advice로 고른다
+         (테스트 레이어 제외는 그 계산이 한다, PR #471 Codex. V65 전 행은 넓은 후보라 코드가 pickErrorAdvice에서 다시 판정한다) -->
+    <select id="findAdviceFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, layer, selected, content
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE analysis_id = #{analysisId} AND error_advice = TRUE
         ORDER BY id
     </select>
 
@@ -274,7 +292,7 @@
     <!-- F-28b: 요청 시 파일 설명 작업이 읽는다 -->
     <select id="findFileById" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, content, summary, why_this_way, common_misconception,
-               selected, explain_status
+               selected, explain_status, explain_attempt
         FROM analysis_files
         JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE id = #{fileId}
@@ -288,7 +306,8 @@
     </select>
 
     <update id="startFileExplain">
-        UPDATE analysis_files SET explain_status = 'PENDING', explain_requested_at = #{now} WHERE id = #{fileId}
+        UPDATE analysis_files SET explain_status = 'PENDING', explain_requested_at = #{now}, explain_attempt = explain_attempt + 1
+        WHERE id = #{fileId}
     </update>
 
     <update id="finishFileExplain">
@@ -296,10 +315,12 @@
         SET role = #{role}, summary = #{summary}, why_this_way = #{whyThisWay},
             common_misconception = #{commonMisconception}, explain_status = 'DONE'
         WHERE id = #{fileId} AND explain_status = 'PENDING'
+          <if test="attempt != null">AND explain_attempt = #{attempt}</if>
     </update>
 
     <update id="failFileExplain">
         UPDATE analysis_files SET explain_status = 'FAILED' WHERE id = #{fileId} AND explain_status = 'PENDING'
+          <if test="attempt != null">AND explain_attempt = #{attempt}</if>
     </update>
 
     <update id="failInterruptedFileExplains">

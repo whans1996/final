@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -56,6 +57,18 @@ class FlowGeneratorTest extends FlowTestSupport {
 
         assertThat(requests().get(0).prompt().lines().findFirst().orElseThrow())
                 .contains("웹 프로젝트(Spring Boot·MyBatis 백엔드)");
+    }
+
+    @Test
+    void 이슈386_생성기는_시작_때_읽은_실행_번호로_저장한다() {
+        long userId = createUser("gen386");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos"));
+        long flowId = insertFlow(analysisId, "POST /api/todos", "PENDING", null);
+        jdbc.update("UPDATE analysis_flows SET attempt = 4 WHERE id = ?", flowId);
+
+        generator.generate(flowId);
+
+        verify(flowService).complete(eq(flowId), any(), eq(4));
     }
 
     @Test

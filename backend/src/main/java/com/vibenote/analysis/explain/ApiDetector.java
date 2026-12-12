@@ -5,11 +5,13 @@ import com.vibenote.analysis.pipeline.JavaComments;
 import com.vibenote.analysis.pipeline.Layer;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -54,13 +56,68 @@ public final class ApiDetector {
      *     받을 수 있다 (F-21a 5.3절 5)
      * @param duplicates apis에 남긴 API와 method+path가 같지만 다른 파일에 있어 목록에서 뺀 매핑. params·headers 등 매핑 조건만
      *     다르면 Spring은 요청마다 다른 파일로 보내므로 구조 그래프는 이것도 후보로 본다 (#122)
+     * @param unprefixed 접두를 정하지 못한 Express 라우터의 라우트 (#436, apis·duplicates에 접두 없이 들어 있다). 실제 URL과
+     *     다를 수 있어 구조 그래프는 HTTP 간선 후보로 쓰지 않는다 ({@link #edgeCandidates})
      */
     public record Detection(
-            List<ApiEndpoint> apis, boolean incomplete, List<ApiEndpoint> duplicates) {}
+            List<ApiEndpoint> apis,
+            boolean incomplete,
+            List<ApiEndpoint> duplicates,
+            List<ApiEndpoint> unprefixed) {
+
+        /** apis 중 HTTP 간선 후보 (접두를 모르는 라우트를 뺀다, #436). */
+        public List<ApiEndpoint> edgeCandidates() {
+            return withoutUnprefixed(apis);
+        }
+
+        /** 저장된 목록에서 접두를 모르는 라우트(method·path·파일이 같은 것)를 뺀다 (#436). */
+        public List<ApiEndpoint> withoutUnprefixed(List<ApiEndpoint> list) {
+            if (unprefixed.isEmpty() || list == null) {
+                return list;
+            }
+            Set<String> keys = new HashSet<>();
+            unprefixed.forEach(api -> keys.add(key(api)));
+            return list.stream().filter(api -> !keys.contains(key(api))).toList();
+        }
+
+        private static String key(ApiEndpoint api) {
+            return api.method() + " " + api.path() + " " + api.fileId();
+        }
+    }
 
     public static Detection scan(List<AnalysisFile> files) {
         List<ApiEndpoint> found = new ArrayList<>();
+        List<ApiEndpoint> unprefixed = new ArrayList<>();
         boolean[] skipped = {false};
+        // WP-5 AC19·#436: Express·Next 라우트는 다른 파일의 app.use 접두를 찾으려고 JS 라우트 파일을 한 번에 본다
+        List<AnalysisFile> jsFiles =
+                files.stream()
+                        .filter(f -> Layer.CONTROLLER.value().equals(f.getLayer()))
+                        .filter(f -> !f.getPath().toLowerCase(Locale.ROOT).endsWith(".java"))
+                        .filter(f -> JsApiRoutes.supports(f.getPath()))
+                        .toList();
+        List<List<JsApiRoutes.Found>> jsRoutes =
+                JsApiRoutes.detectAll(
+                        jsFiles.stream()
+                                .map(f -> new JsApiRoutes.Source(f.getPath(), f.getContent()))
+                                .toList());
+        for (int i = 0; i < jsFiles.size(); i++) {
+            AnalysisFile file = jsFiles.get(i);
+            for (JsApiRoutes.Found route : jsRoutes.get(i)) {
+                String full = normalize(route.route().path());
+                if (full.length() > MAX_PATH_LENGTH) {
+                    skipped[0] = true;
+                    continue;
+                }
+                ApiEndpoint api =
+                        new ApiEndpoint(
+                                route.route().method(), full, file.getId(), file.isSelected());
+                found.add(api);
+                if (!route.prefixKnown()) {
+                    unprefixed.add(api);
+                }
+            }
+        }
         for (AnalysisFile file : files) {
             if (!Layer.CONTROLLER.value().equals(file.getLayer())) {
                 continue;
@@ -72,18 +129,6 @@ public final class ApiDetector {
                                 file.isSelected(),
                                 JavaComments.strip(file.getContent()),
                                 skipped));
-            } else if (JsApiRoutes.supports(file.getPath())) {
-                // WP-5 AC19: Express·Next 라우트
-                for (JsApiRoutes.Route route :
-                        JsApiRoutes.detect(file.getPath(), file.getContent())) {
-                    String full = normalize(route.path());
-                    if (full.length() > MAX_PATH_LENGTH) {
-                        skipped[0] = true;
-                        continue;
-                    }
-                    found.add(
-                            new ApiEndpoint(route.method(), full, file.getId(), file.isSelected()));
-                }
             }
         }
         Map<String, ApiEndpoint> unique = new LinkedHashMap<>();
@@ -92,6 +137,8 @@ public final class ApiDetector {
         found.stream()
                 .sorted(
                         Comparator.comparing(ApiDetector::outsideSelection)
+                                // #436 리뷰: 같은 method+path면 접두를 아는 라우트가 남고 모르는 것이 중복으로 간다
+                                .thenComparing(unprefixed::contains)
                                 .thenComparing(ApiEndpoint::path)
                                 .thenComparing(ApiEndpoint::method)
                                 .thenComparing(
@@ -118,7 +165,8 @@ public final class ApiDetector {
                                             new ApiEndpoint(
                                                     api.method(), api.path(), fileId, selected)));
         }
-        return new Detection(apis, skipped[0] || unique.size() > MAX_APIS, duplicates);
+        return new Detection(
+                apis, skipped[0] || unique.size() > MAX_APIS, duplicates, List.copyOf(unprefixed));
     }
 
     /** 선별 밖 파일의 API면 true (정렬에서 선별 파일 API 뒤로 보낸다). */

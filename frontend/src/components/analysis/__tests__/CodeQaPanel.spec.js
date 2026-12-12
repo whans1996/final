@@ -26,7 +26,7 @@ const answered = {
   found: true,
   citations: [{ fileId: 4120, path: 'src/order/OrderService.java', startLine: 41, endLine: 55 }],
   presetKey: null,
-  createdAt: '2026-12-10T14:03:11',
+  createdAt: '2026-12-10T14:06:00',
 }
 
 const notFound = {
@@ -425,6 +425,94 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
       '78',
       '79',
     ])
+  })
+
+  it('이슈453 보내는 사이 다른 대화에 갔다 돌아온 조회가 이미 답을 담았으면 같은 턴을 두 번 붙이지 않는다', async () => {
+    let resolveAsk
+    analysesApi.askQuestion.mockReturnValue(new Promise((r) => (resolveAsk = r)))
+    const wrapper = await mountPanel({ conversationId: 70 })
+    await type(wrapper, '그럼 롤백은요?')
+    await submit(wrapper)
+
+    analysesApi.fetchConversation.mockResolvedValueOnce([])
+    await wrapper.setProps({ conversationId: 80 })
+    await flushPromises()
+    const saved = { ...answered, id: 79, conversationId: 70, createdAt: '2026-12-10T14:10:00' }
+    // 서버가 답을 저장한 뒤 A 조회가 먼저 끝난다
+    analysesApi.fetchConversation.mockResolvedValueOnce([firstTurn, notFound, saved])
+    await wrapper.setProps({ conversationId: 70 })
+    await flushPromises()
+    analysesApi.fetchConversations.mockResolvedValueOnce({
+      items: [{ ...threads[0], turns: 3, lastAskedAt: saved.createdAt }],
+      page: 1,
+      size: 20,
+      total: 1,
+    })
+    await wrapper.vm.$.setupState.loadThreads()
+    await flushPromises()
+    // 보내는 사이 목록을 받았으므로 답을 받은 뒤 목록을 새로 받는다 (시각으로 짐작하지 않는다, Codex 리뷰)
+    analysesApi.fetchConversations.mockResolvedValueOnce({
+      items: [{ ...threads[0], turns: 3, lastAskedAt: saved.createdAt }],
+      page: 1,
+      size: 20,
+      total: 1,
+    })
+    const listCalls = analysesApi.fetchConversations.mock.calls.length
+
+    resolveAsk(saved)
+    await flushPromises()
+    expect(analysesApi.fetchConversations.mock.calls.length).toBe(listCalls + 1)
+
+    expect(wrapper.findAll('[data-question]').map((q) => q.attributes('data-question'))).toEqual([
+      '70',
+      '78',
+      '79',
+    ])
+    expect(wrapper.vm.$.setupState.threads[0].turns).toBe(3)
+  })
+
+  it('이슈453 보내기 전에 받은 목록에 같은 초의 앞 질문이 있어도 새 답은 센다 (Codex 리뷰)', async () => {
+    const at = '2026-12-10T14:10:00'
+    analysesApi.fetchConversations.mockResolvedValue({
+      items: [{ ...threads[0], turns: 2, lastAskedAt: at }],
+      page: 1,
+      size: 20,
+      total: 1,
+    })
+    const wrapper = await mountPanel({ conversationId: 70 })
+    analysesApi.askQuestion.mockResolvedValueOnce({
+      ...answered,
+      id: 79,
+      conversationId: 70,
+      createdAt: at,
+    })
+    await type(wrapper, '같은 초 질문')
+    await submit(wrapper)
+
+    expect(wrapper.vm.$.setupState.threads[0].turns).toBe(3)
+  })
+
+  it('이슈453 같은 대화에 같은 초로 두 번 물어도 턴 수를 둘 다 센다', async () => {
+    const wrapper = await mountPanel({ conversationId: 70 })
+    const at = '2026-12-10T14:10:00'
+    analysesApi.askQuestion.mockResolvedValueOnce({
+      ...answered,
+      id: 79,
+      conversationId: 70,
+      createdAt: at,
+    })
+    await type(wrapper, '첫 질문')
+    await submit(wrapper)
+    analysesApi.askQuestion.mockResolvedValueOnce({
+      ...answered,
+      id: 80,
+      conversationId: 70,
+      createdAt: at,
+    })
+    await type(wrapper, '둘째 질문')
+    await submit(wrapper)
+
+    expect(wrapper.vm.$.setupState.threads[0].turns).toBe(4)
   })
 
   it('AC15 대화를 못 불러왔으면 이어 묻지 않고 다시 시도할 수 있다 (Codex 리뷰)', async () => {

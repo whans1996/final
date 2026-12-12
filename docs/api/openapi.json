@@ -815,8 +815,12 @@
             "type" : "integer"
           },
           "project" : {
-            "$ref" : "#/components/schemas/AnalysisProjectRefResponse",
-            "description" : "붙은 프로젝트 (P-1a)"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AnalysisProjectRefResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "붙은 프로젝트 (P-1a). 주인이 아니면(mine = false) null (주인의 프로젝트 이름·id, #468)"
           },
           "projectName" : {
             "description" : "프로젝트 이름",
@@ -889,10 +893,10 @@
             }, {
               "type" : "null"
             } ],
-            "description" : "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null"
+            "description" : "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null. 주인이 아니면(mine = false) null (커밋 sha·메시지, #468)"
           }
         },
-        "required" : [ "canCompare", "conceptRerunsLeft", "createdAt", "explainedFileCount", "fileCount", "id", "isPublic", "level", "liteMode", "mine", "owner", "progress", "project", "quizRegenerationsLeft", "sourceType", "status", "unsupportedFiles" ],
+        "required" : [ "canCompare", "conceptRerunsLeft", "createdAt", "explainedFileCount", "fileCount", "id", "isPublic", "level", "liteMode", "mine", "owner", "progress", "quizRegenerationsLeft", "sourceType", "status", "unsupportedFiles" ],
         "type" : "object"
       },
       "AnalysisEstimateResponse" : {
@@ -2295,7 +2299,7 @@
             "type" : "string"
           },
           "viewerLevel" : {
-            "description" : "로그인 회원의 수준 (users.level). 비로그인·깨진 토큰이면 null (K-1)",
+            "description" : "로그인 회원의 수준 (users.level). 비로그인·탈퇴 회원이면 null (깨진 토큰은 401, #376) (K-1)",
             "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
             "example" : "JUNIOR",
             "type" : [ "string", "null" ]
@@ -2307,7 +2311,7 @@
             "type" : "integer"
           },
           "wished" : {
-            "description" : "내가 찜했는지 (F-12). 비로그인·깨진 토큰이면 false",
+            "description" : "내가 찜했는지 (F-12). 비로그인·탈퇴 회원이면 false (깨진 토큰은 401, #376)",
             "example" : false,
             "type" : "boolean"
           }
@@ -3635,7 +3639,7 @@
             "type" : [ "integer", "null" ]
           },
           "fileId" : {
-            "description" : "파일 ID. 분석에 없는 경로면 null",
+            "description" : "파일 ID. 분석에 없는 경로면 null. 조회 때 주인에게는 선별 밖 파일에도 붙고, 남에게는 선별 밖 파일이면 null (#468)",
             "example" : 101,
             "format" : "int64",
             "type" : [ "integer", "null" ]
@@ -3659,9 +3663,9 @@
             "type" : "integer"
           },
           "path" : {
-            "description" : "파일 경로",
+            "description" : "파일 경로. 저장된 값에는 늘 있고, 조회 때 남(주인이 아닌 사람·비회원)에게는 선별 밖 파일 단계면 null (#468)",
             "example" : "src/main/java/com/example/todo/TodoController.java",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "startLine" : {
             "description" : "symbol 선언 블록의 첫 줄 (1부터). symbol·fileId가 없거나 코드에서 찾지 못하면 null (WP-5)",
@@ -3680,7 +3684,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "description", "no", "path", "title" ],
+        "required" : [ "description", "no", "title" ],
         "type" : "object"
       },
       "FlowStepExplanation" : {
@@ -3691,7 +3695,7 @@
             "description" : "단계 설명 문단"
           },
           "fileId" : {
-            "description" : "파일 ID. 분석에 없는 경로면 null",
+            "description" : "파일 ID. 분석에 없는 경로면 null. 주인에게는 선별 밖 파일에도 붙고, 남에게는 선별 밖 파일이면 null (#468)",
             "example" : 101,
             "format" : "int64",
             "type" : [ "integer", "null" ]
@@ -3708,9 +3712,9 @@
             "type" : "integer"
           },
           "path" : {
-            "description" : "파일 경로",
+            "description" : "파일 경로. 남(주인이 아닌 사람·비회원)에게는 선별 밖 파일 단계면 null (#468)",
             "example" : "src/main/java/com/example/todo/TodoController.java",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "symbol" : {
             "description" : "클래스.메서드",
@@ -3723,7 +3727,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "description", "no", "path", "title" ],
+        "required" : [ "description", "no", "title" ],
         "type" : "object"
       },
       "FlowWebLayer" : {
@@ -4000,6 +4004,14 @@
             "format" : "date-time",
             "type" : [ "string", "null" ]
           },
+          "followUpKeyPoints" : {
+            "description" : "꼬리 답이면 채점한 꼬리 질문의 핵심 포인트 (#460, coveredPoints·missedPoints가 이 번호다). 비었으면 포인트 없이 등급만 매겼다. 원래 답과 #460 전에 만든 꼬리 답(원래 질문 포인트로 채점)은 null",
+            "example" : [ "체크 예외는 기본으로 롤백하지 않는다" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
           "followUpOf" : {
             "description" : "꼬리 질문 답이면 원래 답 ID",
             "example" : 900,
@@ -4039,6 +4051,32 @@
         "required" : [ "answer", "createdAt", "id", "questionId", "status", "version" ],
         "type" : "object"
       },
+      "InterviewArchivedSet" : {
+        "description" : "보관한 지난 질문 묶음 (#460)",
+        "properties" : {
+          "archivedAt" : {
+            "description" : "보관한 시각 (다음 묶음이 만들어진 때)",
+            "example" : "2026-12-11T15:20:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "generation" : {
+            "description" : "묶음 번호 (면접마다 1부터, 클수록 최근)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "questions" : {
+            "description" : "그 묶음의 질문과 내 답 (no 오름차순, 읽기 전용)",
+            "items" : {
+              "$ref" : "#/components/schemas/InterviewQuestion"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "archivedAt", "generation", "questions" ],
+        "type" : "object"
+      },
       "InterviewConceptError" : {
         "description" : "답의 개념 오류",
         "properties" : {
@@ -4056,12 +4094,12 @@
             "type" : "string"
           },
           "quote" : {
-            "description" : "내 답에서 틀린 부분 (200자 이내)",
+            "description" : "내 답에서 틀린 부분 (200자 이내). 답 원문에 그대로 있을 때만, 아니면 null (#460)",
             "example" : "중간에 실패하면 둘 다 되돌아갑니다",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "correction", "quote" ],
+        "required" : [ "correction" ],
         "type" : "object"
       },
       "InterviewConceptRef" : {
@@ -4241,19 +4279,25 @@
             "type" : "integer"
           },
           "answeredQuestionCount" : {
-            "description" : "답이 1개 이상인 질문 수 (I-1b). DONE이 아니면 0",
+            "description" : "답이 1개 이상인 질문 수 (I-1b). questions가 null이면 0",
             "example" : 2,
             "format" : "int32",
             "type" : "integer"
           },
+          "archivedSetCount" : {
+            "description" : "보관한 지난 묶음 수 (#460). 다시 만들기가 성공하면 이전 묶음을 지우지 않고 보관한다. GET .../interview/archives로 본다",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
           "errorCode" : {
-            "description" : "실패 사유 코드. FAILED가 아니면 null",
+            "description" : "실패 사유 코드. FAILED이거나, 다시 만들기가 실패해 이전 묶음으로 DONE에 돌아왔을 때(#473) 있다. 그 밖에는 null",
             "enum" : [ "ANALYSIS_500", "LLM_502", "LLM_503" ],
             "example" : "LLM_503",
             "type" : [ "string", "null" ]
           },
           "errorMessage" : {
-            "description" : "사용자에게 보여 줄 실패 사유. FAILED가 아니면 null",
+            "description" : "사용자에게 보여 줄 실패 사유. errorCode가 없으면 null",
             "example" : "AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.",
             "type" : [ "string", "null" ]
           },
@@ -4272,14 +4316,14 @@
             "type" : [ "array", "null" ]
           },
           "questions" : {
-            "description" : "질문 (no 오름차순, 5~12개). DONE이 아니면 null",
+            "description" : "지금 묶음 질문 (no 오름차순, 5~12개). DONE이면 지금 묶음이고, PENDING(다시 만드는 중)·FAILED(다시 만들기 실패)여도 이전 묶음이 남아 있으면 그 질문·답을 준다 (#460). 묶음이 없으면 null. 답은 PENDING(다시 만드는 중)이 아니면 보낼 수 있다 (#473)",
             "items" : {
               "$ref" : "#/components/schemas/InterviewQuestion"
             },
             "type" : [ "array", "null" ]
           },
           "regenerationsLeft" : {
-            "description" : "남은 다시 만들기 횟수 (DONE 기준, 최소 0)",
+            "description" : "남은 다시 만들기 횟수 (DONE 기준, 최소 0). 다시 만들기가 인프라 실패(LLM_503·ANALYSIS_500)로 끝나면 쓴 횟수를 돌려준다 (#473)",
             "example" : 1,
             "format" : "int32",
             "type" : "integer"
@@ -4296,7 +4340,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "analysisId", "answeredQuestionCount", "regenerationsLeft", "status", "teamProject" ],
+        "required" : [ "analysisId", "answeredQuestionCount", "archivedSetCount", "regenerationsLeft", "status", "teamProject" ],
         "type" : "object"
       },
       "InterviewReviewOutcome" : {
@@ -4352,7 +4396,7 @@
         "properties" : {
           "kind" : {
             "description" : "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
-            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA" ],
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA", "FLOW" ],
             "example" : "ANALYSIS",
             "type" : "string"
           },
@@ -4670,7 +4714,7 @@
             "type" : "string"
           },
           "items" : {
-            "description" : "마감 전 공고, 마감일 빠른 순 최대 5건",
+            "description" : "마감 전 공고 최대 5건. 제목에 직무 키워드가 있는 공고 먼저, 그 안에서 마감일 빠른 순",
             "items" : {
               "$ref" : "#/components/schemas/JobPostingResponse"
             },
@@ -5220,7 +5264,7 @@
         "description" : "수준 하나의 설명 상태",
         "properties" : {
           "doneUnits" : {
-            "description" : "이 수준에서 만든 단위 수 (개요·파일·흐름 하나씩)",
+            "description" : "이 수준에서 만든 단위 수 (개요·파일·흐름 하나씩). DONE이면 지금 기준이라 끝난 뒤 생긴 단위가 있으면 totalUnits보다 작다 (#465)",
             "example" : 3,
             "format" : "int32",
             "type" : "integer"
@@ -5259,7 +5303,7 @@
             "type" : "string"
           },
           "totalUnits" : {
-            "description" : "전체 단위 수 = 1(개요) + 원래 수준 설명이 있는 파일 수 + DONE 흐름 수",
+            "description" : "전체 단위 수 = 1(개요) + 원래 수준 설명이 있는 파일 수 + DONE 흐름 수. DONE이면 지금 기준 (#465)",
             "example" : 12,
             "format" : "int32",
             "type" : "integer"
@@ -6360,7 +6404,7 @@
         "description" : "처음 시작 단계 진행",
         "properties" : {
           "analyzed" : {
-            "description" : "분석을 한 번이라도 요청했는지",
+            "description" : "끝난(DONE) 분석이 하나라도 있는지 (지운 것 포함, 실패·진행 중은 세지 않음)",
             "example" : true,
             "type" : "boolean"
           },
@@ -6439,13 +6483,13 @@
             "type" : "array"
           },
           "understoodCount" : {
-            "description" : "이 폴더를 이해한 멤버 수: 참여를 켠 멤버의 기준 분석 퀴즈 최근 풀이에서 이 폴더 아래 문항 정답률이 60% 이상 (공개 수준 HIDDEN 제외)",
+            "description" : "이 폴더를 이해한 멤버 수: 참여를 켠 멤버의 기준 분석 퀴즈 최근 풀이에서 이 폴더 아래 문항 정답률이 60% 이상 (공개 수준 HIDDEN 제외). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이라 그 멤버가 이해했는지 알 수 있으면 null (#454)",
             "example" : 2,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "missing", "owners", "path", "understoodBy", "understoodCount" ],
+        "required" : [ "missing", "owners", "path", "understoodBy" ],
         "type" : "object"
       },
       "OwnershipMapResponse" : {
@@ -8550,7 +8594,7 @@
         "description" : "오늘 복습 카드",
         "properties" : {
           "body" : {
-            "description" : "본문 Markdown (내 수준, 없으면 공통)",
+            "description" : "본문 Markdown (내 수준, 없으면 공통). 내 수준 본문이면 공통 본문 '## 주의' 중 빠진 항목을 '## 놓치기 쉬운 점'으로 붙인다",
             "type" : [ "string", "null" ]
           },
           "category" : {
@@ -8622,8 +8666,8 @@
         "description" : "이 문항의 복습 처리. 처리가 없으면(맞혔는데 완료할 TODO가 없음, 지난 풀이 상세) 필드 자체가 null",
         "properties" : {
           "action" : {
-            "description" : "ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음, COMPLETED 정답으로 학습함이 되어 TODO를 완료함, RESET 확신하고 틀려 그 카드 TODO를 내일·단계 0으로 당김(WP-7)",
-            "enum" : [ "ADDED", "ALREADY_PLANNED", "CARD_PENDING", "NO_CARD", "COMPLETED", "RESET" ],
+            "description" : "ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음, COMPLETED 정답으로 학습함이 되어 TODO를 완료함, RESET 확신하고 틀려 그 카드 TODO를 내일·단계 0으로 당김(WP-7), RECHECK 학습함이 됐지만 같은 날 그 개념을 틀린 적이 있어 TODO를 끝내지 않고 내일(빈 날)로 옮김(#464)",
+            "enum" : [ "ADDED", "ALREADY_PLANNED", "CARD_PENDING", "NO_CARD", "COMPLETED", "RESET", "RECHECK" ],
             "example" : "ADDED",
             "type" : "string"
           },
@@ -8640,7 +8684,7 @@
             "type" : [ "string", "null" ]
           },
           "planDate" : {
-            "description" : "관련 복습 계획 날짜 (Asia/Seoul). NO_CARD면 null",
+            "description" : "관련 복습 계획 날짜 (Asia/Seoul). RECHECK면 옮긴 날짜. NO_CARD면 null",
             "example" : "2026-11-20",
             "format" : "date",
             "type" : [ "string", "null" ]
@@ -8837,12 +8881,16 @@
             "type" : "integer"
           },
           "choices" : {
-            "description" : "선택지 (4개)",
+            "description" : "선택지 (MCQ·CODE_BLANK 4개, OX 2개)",
             "items" : {
               "example" : "CityMapper.findByState",
               "type" : "string"
             },
             "type" : "array"
+          },
+          "code" : {
+            "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null",
+            "type" : [ "string", "null" ]
           },
           "conceptId" : {
             "description" : "연결된 개념 카드 ID. 카드가 지워졌으면 null",
@@ -8865,9 +8913,15 @@
             "description" : "질문",
             "example" : "CityMapper.xml의 <select id=\"findByState\">는 어느 메서드와 연결되나요?",
             "type" : "string"
+          },
+          "type" : {
+            "description" : "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
+            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "example" : "MCQ",
+            "type" : "string"
           }
         },
-        "required" : [ "answerIndex", "choices", "id", "question" ],
+        "required" : [ "answerIndex", "choices", "id", "question", "type" ],
         "type" : "object"
       },
       "SampleQuizResponse" : {
@@ -10289,9 +10343,14 @@
             "description" : "정규화한 저장소 주소",
             "example" : "https://github.com/demo/study-mate",
             "type" : "string"
+          },
+          "totalsHidden" : {
+            "description" : "팀 합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계로 그 멤버 값을 역산할 수 있어 레이어(modules)·능력단위(ncsUnits) 합계를 빈 배열로 준다",
+            "example" : false,
+            "type" : "boolean"
           }
         },
-        "required" : [ "analyzedMemberCount", "createdAt", "id", "jobs", "me", "memberCount", "members", "modules", "name", "ncsUnits", "solvedMemberCount", "sourceUrl" ],
+        "required" : [ "analyzedMemberCount", "createdAt", "id", "jobs", "me", "memberCount", "members", "modules", "name", "ncsUnits", "solvedMemberCount", "sourceUrl", "totalsHidden" ],
         "type" : "object"
       },
       "TeamProjectMeResponse" : {
@@ -10645,10 +10704,10 @@
             "type" : "integer"
           },
           "analysisCount" : {
-            "description" : "기간 안에 만든 삭제하지 않은 완료 분석 수",
+            "description" : "기간 안에 만든 삭제하지 않은 완료 분석 수. 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 1,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "countedMemberCount" : {
             "description" : "합계에 들어간 멤버 수 (공개 수준 HIDDEN 제외)",
@@ -10669,37 +10728,42 @@
             "type" : "integer"
           },
           "quizCount" : {
-            "description" : "기간 안 퀴즈 풀이 수 (learning_days)",
+            "description" : "기간 안 퀴즈 풀이 수 (learning_days). 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 9,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "reviewCount" : {
-            "description" : "기간 안 복습 수 (learning_days)",
+            "description" : "기간 안 복습 수 (learning_days). 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 3,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "reviewDone" : {
-            "description" : "그 가운데 완료한 수",
+            "description" : "그 가운데 완료한 수. 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 3,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "reviewDoneRate" : {
-            "description" : "복습 완료율 % (반올림). 복습 계획이 없으면 null",
+            "description" : "복습 완료율 % (반올림). 복습 계획이 없거나 합계를 숨기면(#454) null",
             "example" : 60,
             "format" : "int32",
             "type" : [ "integer", "null" ]
           },
           "reviewDue" : {
-            "description" : "기간 안(오늘까지) 날짜의 복습 계획 수",
+            "description" : "기간 안(오늘까지) 날짜의 복습 계획 수. 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 5,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
+          },
+          "totalsHidden" : {
+            "description" : "합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계에서 그 멤버 값을 역산할 수 있어 분석·퀴즈·복습 합계와 완료율을 null로 준다",
+            "example" : false,
+            "type" : "boolean"
           }
         },
-        "required" : [ "achievedChallengeCount", "analysisCount", "countedMemberCount", "memberCount", "ongoingChallengeCount", "quizCount", "reviewCount", "reviewDone", "reviewDue" ],
+        "required" : [ "achievedChallengeCount", "countedMemberCount", "memberCount", "ongoingChallengeCount", "totalsHidden" ],
         "type" : "object"
       },
       "TeamUnderstandingResponse" : {
@@ -10756,9 +10820,14 @@
             "description" : "분석 제목 (없으면 null)",
             "example" : "spring-realworld",
             "type" : "string"
+          },
+          "totalsHidden" : {
+            "description" : "팀 합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계로 그 멤버 값을 역산할 수 있어 모듈 정답률(correctRate)을 null로 준다",
+            "example" : false,
+            "type" : "boolean"
           }
         },
-        "required" : [ "analysisId", "memberCount", "members", "modules", "projectName", "questionCount", "sharedBy", "solvedMemberCount" ],
+        "required" : [ "analysisId", "memberCount", "members", "modules", "projectName", "questionCount", "sharedBy", "solvedMemberCount", "totalsHidden" ],
         "type" : "object"
       },
       "TodayReviewItem" : {
@@ -11272,7 +11341,7 @@
         "description" : "웹 단계의 코드 근거 위치",
         "properties" : {
           "fileId" : {
-            "description" : "파일 ID. 선별 밖 파일이면 null (파일 탭 링크 없음)",
+            "description" : "파일 ID (선별 밖 파일 근거는 주인에게만 실린다, #468). 옛 응답과의 호환으로 null일 수 있다",
             "example" : 131,
             "format" : "int64",
             "type" : [ "integer", "null" ]
@@ -11311,7 +11380,7 @@
           },
           "key" : {
             "description" : "단계 종류. 화면이 이 값으로 고정 템플릿 글을 고른다",
-            "enum" : [ "BROWSER_EVENT", "FE_CALL", "HTTP_REQUEST", "FILTER", "DISPATCHER", "TX_COMMIT", "JSON_SERIALIZE", "HTTP_RESPONSE", "SCREEN_UPDATE" ],
+            "enum" : [ "BROWSER_EVENT", "FE_CALL", "HTTP_REQUEST", "FILTER", "DISPATCHER", "TX_COMMIT", "TX_ROLLBACK", "JSON_SERIALIZE", "ERROR_HANDLER", "HTTP_RESPONSE", "SCREEN_UPDATE" ],
             "example" : "DISPATCHER",
             "type" : "string"
           },
@@ -14874,7 +14943,7 @@
                 }
               }
             },
-            "description" : "FAILED 흐름의 다시 시도 3회를 모두 씀 (ANALYSIS_019, WP-2)"
+            "description" : "FAILED 흐름의 다시 시도 3회를 모두 씀 (ANALYSIS_019, WP-2) / 오늘 실행 흐름 하루 한도(새 흐름 + 다시 시도) 소진 (ANALYSIS_032, #458). 요청 전체를 거절한다"
           },
           "503" : {
             "content" : {
@@ -14884,7 +14953,7 @@
                 }
               }
             },
-            "description" : "비상 스위치·서비스 전체 하루 상한이라 FAILED 흐름 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b). 요청 전체를 거절한다"
+            "description" : "비상 스위치·서비스 전체 하루 상한이라 새 흐름·FAILED 흐름 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b·#458). 요청 전체를 거절한다"
           }
         },
         "summary" : "실행 흐름 요청",
@@ -14953,7 +15022,7 @@
     },
     "/api/analyses/{id}/interview" : {
       "get" : {
-        "description" : "내 분석의 면접 질문. 요청한 적이 없으면 status NONE. DONE이 아니면 questions는 null. 관련 카드는 지금 숨김이 아닌 카드만 준다. 화면은 PENDING이면 3초마다 다시 부른다.",
+        "description" : "내 분석의 면접 질문. 요청한 적이 없으면 status NONE. DONE이면 지금 묶음, PENDING·FAILED면 이전 묶음이 남아 있을 때만 그 질문·답을 주고 없으면 questions는 null (#460). 관련 카드는 지금 숨김이 아닌 카드만 준다. 화면은 PENDING이면 3초마다 다시 부른다.",
         "operationId" : "getInterview",
         "parameters" : [ {
           "in" : "path",
@@ -15074,6 +15143,58 @@
           }
         },
         "summary" : "면접 예상 질문 요청",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/interview/archives" : {
+      "get" : {
+        "description" : "다시 만들기로 보관한 지난 질문 묶음과 그때 쓴 답·피드백 (#460, 읽기 전용). 최근 묶음 먼저. 보관한 묶음이 없거나 면접을 요청한 적이 없으면 빈 배열.",
+        "operationId" : "getInterviewArchives",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/InterviewArchivedSet"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "지난 면접 질문 묶음 조회",
         "tags" : [ "분석" ]
       }
     },
@@ -15264,7 +15385,7 @@
         "tags" : [ "분석" ]
       },
       "post" : {
-        "description" : "내 DONE 분석의 개요·파일·흐름 설명을 다른 수준으로 백그라운드에서 만든다. 개요 → focusFileId 파일 → 나머지 파일 → 흐름 순으로 만들고 단위마다 바로 저장한다. 오늘 분석 한도를 1회 쓰고, 만든 단위가 0으로 끝나면(실패·취소) 한도에서 빠진다. FAILED·CANCELED 수준을 다시 요청하면 빠진 단위만 만든다.",
+        "description" : "내 DONE 분석의 개요·파일·흐름 설명을 다른 수준으로 백그라운드에서 만든다. 개요 → focusFileId 파일 → 나머지 파일 → 흐름 순으로 만들고 단위마다 바로 저장한다. 오늘 분석 한도를 1회 쓰고, 만든 단위가 0으로 끝나면(실패·취소) 한도에서 빠진다. FAILED·CANCELED 수준이나 끝난 뒤 단위가 늘어 빠진 단위가 있는 DONE 수준을 다시 요청하면 빠진 단위만 만든다 (#465).",
         "operationId" : "requestLevel",
         "parameters" : [ {
           "in" : "path",
@@ -15343,7 +15464,7 @@
                 }
               }
             },
-            "description" : "분석이 DONE이 아님 (ANALYSIS_014), 원래 수준이거나 이미 있거나 만드는 중 (ANALYSIS_015), 다른 수준이 진행 중 (ANALYSIS_016)"
+            "description" : "분석이 DONE이 아님 (ANALYSIS_014), 원래 수준이거나 만드는 중이거나 빠진 단위가 없는 DONE (ANALYSIS_015), 다른 수준이 진행 중 (ANALYSIS_016)"
           },
           "429" : {
             "content" : {
@@ -19055,7 +19176,7 @@
     },
     "/api/jobs/{code}/postings" : {
       "get" : {
-        "description" : "고용24 공채속보(한국고용정보원, 공공누리 제4유형)에서 그 직무 직종의 마감 전 공고를 마감일 빠른 순으로 최대 5건 준다. 받은 값을 고치지 않고 DB에 저장하지 않는다(직무별 메모리 캐시: 성공 1시간·실패 5분). 키가 없거나 조회가 실패하면 available=false와 검색 주소만 준다 (WP-8 H5).",
+        "description" : "고용24 공채속보(한국고용정보원, 공공누리 제4유형)에서 그 직무 직종의 마감 전 공고를 최대 5건 준다. 제목에 직무 키워드가 있는 공고를 먼저, 그 안에서 마감일 빠른 순 (#396). 받은 값을 고치지 않고 DB에 저장하지 않는다(직무별 메모리 캐시: 성공 1시간·실패 5분). 키가 없거나 조회가 실패하면 available=false와 검색 주소만 준다 (WP-8 H5).",
         "operationId" : "postings",
         "parameters" : [ {
           "description" : "직무 코드",

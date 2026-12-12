@@ -98,6 +98,8 @@ function shownText(field, fallback) {
   const target = { targetType: 'FLOW', targetId: props.flow.id, field }
   return explanations.paragraph(props.analysisId, target)?.text ?? fallback
 }
+// 재생 패널(B 파일 FlowReplay)도 목록처럼 고친 단계 글·수준 단계 글을 보이게, 보이는 글로 바꾼 사본을 넘긴다 (이슈 380)
+const replayFlow = computed(() => shownFlow())
 function shownFlow() {
   const flow = props.flow
   return {
@@ -194,7 +196,7 @@ const noFailurePath = computed(
       <FlowReplay
         v-if="canReplay && replaying"
         :analysis-id="analysisId"
-        :flow="flow"
+        :flow="replayFlow"
         :step-no="replayStep ?? 1"
         @update:step-no="(step) => emit('replay', step)"
         @close="closeReplay"
@@ -261,7 +263,9 @@ const noFailurePath = computed(
                   >:{{ shortLines(step.startLine, step.endLine) }}</span
                 >
               </button>
-              <FilePath v-else :path="step.path" />
+              <FilePath v-else-if="step.path" :path="step.path" />
+              <!-- 이슈 468: 남에게는 선별 밖 파일 단계의 경로를 가린다 (단계 글은 그대로) -->
+              <span v-else data-step-hidden>공개하지 않는 파일</span>
             </p>
             <ExplanationParagraph
               :analysis-id="analysisId"

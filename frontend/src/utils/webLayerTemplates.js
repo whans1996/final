@@ -69,6 +69,18 @@ export const WEB_STEP_TEMPLATES = {
         '커밋은 메서드가 반환된 뒤 프록시에서 일어나요. 같은 클래스 안 호출에는 적용되지 않고, 체크 예외는 기본으로 롤백하지 않아요. 커밋 뒤 작업은 @TransactionalEventListener로 나눠요.',
     },
   },
+  // #462 실패 흐름: 커밋 대신 롤백
+  TX_ROLLBACK: {
+    title: '트랜잭션 롤백',
+    text: {
+      BEGINNER:
+        '중간에 문제가 생겨서 장부에 적던 내용을 모두 없던 일로 지워요. 절반만 저장되는 일은 없어요.',
+      JUNIOR:
+        '@Transactional 메서드에서 RuntimeException이 밖으로 나가면 프록시가 롤백해요. 그 안에서 실행한 INSERT·UPDATE가 모두 취소돼요.',
+      SENIOR:
+        '체크 예외는 기본으로 롤백하지 않으니 rollbackFor를 정하고, 예외를 안에서 잡아 삼키면 커밋돼요. 롤백 전용으로 표시된 트랜잭션은 바깥에서 UnexpectedRollbackException이 나요.',
+    },
+  },
   JSON_SERIALIZE: {
     title: '반환값을 JSON으로',
     text: {
@@ -77,6 +89,18 @@ export const WEB_STEP_TEMPLATES = {
         '@RestController의 반환 객체를 Jackson이 JSON으로 바꿔 응답 본문에 써요(HttpMessageConverter). getter·record 필드가 JSON 키가 돼요.',
       SENIOR:
         '직렬화는 트랜잭션이 끝난 뒤라 지연 로딩·순환 참조에서 실패할 수 있어요. 엔티티 대신 응답 DTO를 돌려주고 날짜 형식·null 처리를 정해 두세요.',
+    },
+  },
+  // #462 실패 흐름: JSON 직렬화 자리에서 전역 예외 처리기가 오류 응답을 만든다
+  ERROR_HANDLER: {
+    title: '예외 처리기가 오류 응답을 만듦',
+    text: {
+      BEGINNER:
+        '문제가 생기면 고객 상담 창구(예외 처리기)가 받아서 "무엇이 잘못됐는지" 적은 안내문을 만들어 돌려줘요.',
+      JUNIOR:
+        '@RestControllerAdvice 클래스의 @ExceptionHandler 메서드가 던져진 예외를 받아 상태 코드(400·404·409…)와 오류 본문을 만들어요. 컨트롤러마다 try·catch를 쓰지 않아도 돼요.',
+      SENIOR:
+        '처리기가 없는 예외는 500과 기본 오류 본문이 되니, 오류 코드·메시지 형식(ProblemDetail 등)을 한곳에서 정하고 내부 메시지·스택이 응답에 새지 않게 하세요.',
     },
   },
   HTTP_RESPONSE: {

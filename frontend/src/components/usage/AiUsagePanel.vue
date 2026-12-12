@@ -11,6 +11,7 @@ const NAMES = {
   SELF_EXPLANATION: '설명 피드백', // WP-7 AC33
   COVER_LETTER: '자소서 확인', // WP-9 AC8
   QA: '코드 질문', // WP-11 AC25
+  FLOW: '실행 흐름', // 이슈 458
   WRONG_EXPLANATION: '오답 해설',
   // WP-4 AC3 추천 이유 LLM 호출 (한도를 넘으면 규칙 이유로 답하고 막지 않는다)
   RECOMMENDATION: '추천 이유',

@@ -98,6 +98,9 @@ public interface AnalysisMapper {
      */
     List<AnalysisFile> findIndexFiles(long analysisId);
 
+    /** 분석 파일 전체의 id·path·layer·selected (원문 없음, id 오름차순). 흐름 단계를 보는 사람에 맞출 때 쓴다 (#468). */
+    List<AnalysisFile> findFileRefs(long analysisId);
+
     /**
      * API 탐지·실행 흐름 입력 (F-26b 5.5절): 선별 파일 + 선별 밖 controller·service·mapper layer 파일(content 포함), 선별
      * 파일 먼저(id 오름차순) 그다음 선별 밖(id 오름차순). {@code selected}를 채운다.
@@ -109,6 +112,9 @@ public interface AnalysisMapper {
      * AC10).
      */
     List<AnalysisFile> findControllerFiles(long analysisId);
+
+    /** #462 전역 예외 처리기로 보이는 Java 파일 (선별 밖 포함, content 포함). */
+    List<AnalysisFile> findAdviceFiles(long analysisId);
 
     /**
      * 분석의 파일 중 id가 주어진 것(선별 여부와 상관없음, content 포함), id 오름차순. 실행 흐름 단계의 줄 범위를 찾는다 (WP-5 AC1·AC31:
@@ -148,10 +154,11 @@ public interface AnalysisMapper {
             @Param("role") String role,
             @Param("summary") String summary,
             @Param("whyThisWay") String whyThisWay,
-            @Param("commonMisconception") String commonMisconception);
+            @Param("commonMisconception") String commonMisconception,
+            @Param("attempt") Integer attempt);
 
     /** PENDING인 파일을 FAILED로 바꾼다 (F-28b AC5). 바꾼 행 수. */
-    int failFileExplain(long fileId);
+    int failFileExplain(@Param("fileId") long fileId, @Param("attempt") Integer attempt);
 
     /**
      * PENDING인 요청 시 설명을 모두 FAILED로 바꾼다 (재시작 복구, F-28b AC10). 바꾼 행 수. {@code before}가 있으면 그 시각보다 오래

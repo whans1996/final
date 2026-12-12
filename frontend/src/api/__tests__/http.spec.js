@@ -153,6 +153,40 @@ describe('http 401 처리 (F-02 AC9)', () => {
     await expect(http.get('/users/me')).rejects.toThrow('status 401')
 
     expect(useAuthStore().isLoggedIn).toBe(false)
+    // 이슈 376: GET이라 먼저 비회원으로 한 번 더(soft), 그 요청도 401이라 로그인 화면으로
+    expect(onUnauthorized).toHaveBeenCalledTimes(2)
+    expect(onUnauthorized).toHaveBeenNthCalledWith(1, { soft: true })
+    expect(onUnauthorized).toHaveBeenLastCalledWith()
+  })
+
+  it('이슈 376 GET은 refresh가 실패하면 토큰 없이 한 번 더 요청해 비회원 응답을 보인다 (공개 화면)', async () => {
+    useAuthStore().setSession(session('expired'))
+    authApi.refresh.mockRejectedValue(new Error('AUTH_002'))
+    const calls = respondWith((config) =>
+      config.headers.Authorization
+        ? { status: 401, data: AUTH_401 }
+        : { status: 200, data: { guest: true } },
+    )
+
+    const response = await http.get('/posts/7')
+
+    expect(response.data).toEqual({ guest: true })
+    expect(calls).toHaveLength(2)
+    expect(calls[1].headers.Authorization).toBeUndefined()
+    expect(useAuthStore().isLoggedIn).toBe(false)
+    // 로그인 화면 이동이 아니라 "비회원으로 바뀜" 알림 (보호 화면이면 main.js가 로그인으로, 공개 화면이면 셸만 바꾼다)
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+    expect(onUnauthorized).toHaveBeenCalledWith({ soft: true })
+  })
+
+  it('이슈 376 GET이 아닌 요청은 refresh가 실패하면 토큰 없이 다시 보내지 않고 로그인 화면으로 보낸다', async () => {
+    useAuthStore().setSession(session('expired'))
+    authApi.refresh.mockRejectedValue(new Error('AUTH_002'))
+    const calls = respondWith(() => ({ status: 401, data: AUTH_401 }))
+
+    await expect(http.post('/posts', {})).rejects.toThrow('status 401')
+
+    expect(calls).toHaveLength(1)
     expect(onUnauthorized).toHaveBeenCalledTimes(1)
   })
 

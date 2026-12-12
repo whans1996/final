@@ -42,6 +42,7 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "analyses",
                         "analysis_files",
                         "analysis_flows",
+                        "flow_requests",
                         "analysis_concepts",
                         "quizzes",
                         "quiz_questions",

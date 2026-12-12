@@ -136,4 +136,19 @@ class LearningSummaryApiTest extends QuizTestSupport {
                 .andExpect(jsonPath("$.onboarding.quizzed").value(true))
                 .andExpect(jsonPath("$.onboarding.reviewed").value(true));
     }
+
+    @Test
+    void 이슈466_AC4_첫_분석이_FAILED이거나_진행_중이면_분석_요청_단계는_미완료다() throws Exception {
+        long u = createUser("i466on");
+        long failed = insertAnalysis(u, false);
+        jdbc.update("UPDATE analyses SET status = 'FAILED', progress = 0 WHERE id = ?", failed);
+        long running = insertAnalysis(u, false);
+        jdbc.update(
+                "UPDATE analyses SET status = 'EXPLAINING', progress = 40 WHERE id = ?", running);
+
+        summary(u).andExpect(jsonPath("$.onboarding.analyzed").value(false));
+
+        insertAnalysis(u, false);
+        summary(u).andExpect(jsonPath("$.onboarding.analyzed").value(true));
+    }
 }

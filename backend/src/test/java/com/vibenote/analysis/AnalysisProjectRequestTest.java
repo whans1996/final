@@ -301,7 +301,8 @@ class AnalysisProjectRequestTest extends AnalysisTestSupport {
     }
 
     @Test
-    void AC12_공개_분석을_보는_다른_회원에게도_같은_프로젝트_버전을_준다() throws Exception {
+    /** #468(결정 D13)이 바꿨다: 주인의 프로젝트 이름·id와 커밋 정보는 주인에게만 준다. */
+    void AC12_이슈468_공개_분석을_보는_다른_회원에게는_프로젝트_버전을_주지_않는다() throws Exception {
         long me = createUser("p1ac12owner", "JUNIOR");
         long viewer = createUser("p1ac12viewer", "JUNIOR");
         JsonNode body = accepted(url(me, TODO));
@@ -316,6 +317,10 @@ class AnalysisProjectRequestTest extends AnalysisTestSupport {
         detail(viewer, analysisId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mine").value(false))
+                .andExpect(jsonPath("$.project").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.version").value(org.hamcrest.Matchers.nullValue()));
+        detail(me, analysisId)
+                .andExpect(jsonPath("$.mine").value(true))
                 .andExpect(jsonPath("$.project.id").value(projectId))
                 .andExpect(jsonPath("$.project.name").value("todo-app"))
                 .andExpect(jsonPath("$.version.id").value(versionId))

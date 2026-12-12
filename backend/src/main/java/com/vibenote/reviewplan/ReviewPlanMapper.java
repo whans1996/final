@@ -123,13 +123,18 @@ public interface ReviewPlanMapper {
             @Param("sourcePlanId") long sourcePlanId,
             @Param("createdAt") LocalDateTime createdAt);
 
-    /** TODO 계획을 평가로 완료한다. @return 바꿨으면 1 (이미 DONE이면 0) */
+    /**
+     * TODO 계획을 평가로 완료한다. {@code reviewCounted}는 하루 복습 수에 셌는지 (#464 AC2, V64: 퀴즈 제출로 끝내면 false).
+     *
+     * @return 바꿨으면 1 (이미 DONE이면 0)
+     */
     int markGraded(
             @Param("userId") long userId,
             @Param("planId") long planId,
             @Param("grade") ReviewGrade grade,
             @Param("doneAt") LocalDateTime doneAt,
-            @Param("doneVia") ReviewPlanDoneVia doneVia);
+            @Param("doneVia") ReviewPlanDoneVia doneVia,
+            @Param("reviewCounted") boolean reviewCounted);
 
     /** 평가를 되돌려 TODO로 (AC4). */
     int revertGrade(@Param("userId") long userId, @Param("planId") long planId);

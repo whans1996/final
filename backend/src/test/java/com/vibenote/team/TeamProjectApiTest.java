@@ -415,6 +415,26 @@ class TeamProjectApiTest extends TeamProjectTestSupport {
     // ── AC8 ──
 
     @Test
+    void 이슈417_숨긴_문항은_팀_프로젝트_이해도에서_빠진다() throws Exception {
+        long[] s = ac7();
+        long team = s[0], p = s[1], w = s[4], a1 = s[5];
+        // q1(controller, U가 맞힘)을 숨기면 controller는 q2(U 틀림)·q5(V 틀림)만 남는다
+        long q1 =
+                jdbc.queryForObject(
+                        "SELECT MIN(q.id) FROM quiz_questions q JOIN quizzes z ON z.id = q.quiz_id"
+                                + " WHERE z.analysis_id = ?",
+                        Long.class,
+                        a1);
+        jdbc.update("UPDATE quiz_questions SET hidden_at = NOW() WHERE id = ?", q1);
+
+        perform(get(PROJECT, team, p), w)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0].layer").value("controller"))
+                .andExpect(jsonPath("$.modules[0].correct").value(0))
+                .andExpect(jsonPath("$.modules[0].total").value(2));
+    }
+
+    @Test
     void AC8_DONE이_아니거나_삭제했거나_주소가_다른_분석은_기준이_아니다() throws Exception {
         long[] s = ac7();
         long team = s[0], p = s[1], u = s[2], a1 = s[5];

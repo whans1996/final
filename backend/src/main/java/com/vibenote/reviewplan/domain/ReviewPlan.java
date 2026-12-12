@@ -18,6 +18,7 @@ public class ReviewPlan {
     private ReviewPlanReason reason;
     private LocalDateTime doneAt;
     private ReviewPlanDoneVia doneVia;
+    private boolean reviewCounted = true;
     private LocalDateTime createdAt;
     private int step;
     private ReviewGrade grade;
@@ -112,6 +113,15 @@ public class ReviewPlan {
 
     public void setDoneAt(LocalDateTime doneAt) {
         this.doneAt = doneAt;
+    }
+
+    /** 평가 완료가 하루 복습 수에 들어갔는지 (#464 AC2, V64). TODO면 늘 true. */
+    public boolean isReviewCounted() {
+        return reviewCounted;
+    }
+
+    public void setReviewCounted(boolean reviewCounted) {
+        this.reviewCounted = reviewCounted;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -34,6 +34,15 @@ public final class FlowContextBuilder {
      */
     public static List<AnalysisFile> inputFiles(
             List<AnalysisFile> files, long controllerFileId, int maxFiles) {
+        return inputFiles(files, controllerFileId, maxFiles, false);
+    }
+
+    /**
+     * 실패 흐름(#462)이면 {@code @RestControllerAdvice}·{@code @ControllerAdvice} 파일을 controller 바로 다음에
+     * 넣는다. 실패 지시가 요구하는 "예외 처리" 단계의 근거이고, 합계 길이 상한에 잘리지 않게 앞에 둔다.
+     */
+    public static List<AnalysisFile> inputFiles(
+            List<AnalysisFile> files, long controllerFileId, int maxFiles, boolean failure) {
         AnalysisFile controller =
                 files.stream()
                         .filter(f -> f.getId() != null && f.getId() == controllerFileId)
@@ -59,12 +68,70 @@ public final class FlowContextBuilder {
                 picked.addAll(referenced(f, candidates));
             }
         }
-        return picked.stream()
-                .sorted(
-                        Comparator.comparingInt((AnalysisFile f) -> LAYERS.indexOf(f.getLayer()))
-                                .thenComparing(AnalysisFile::getId))
-                .limit(maxFiles)
-                .toList();
+        List<AnalysisFile> ordered =
+                new ArrayList<>(
+                        picked.stream()
+                                .sorted(
+                                        Comparator.comparingInt(
+                                                        (AnalysisFile f) ->
+                                                                LAYERS.indexOf(f.getLayer()))
+                                                .thenComparing(AnalysisFile::getId))
+                                .toList());
+        if (failure) {
+            // 하나만: 처리기가 여럿이면 글자 상한 때문에 실패가 실제로 나는 service·mapper가 빠진다 (리뷰 권장 2).
+            // 웹 바깥 층 근거(WebFactsReader)와 같은 것을 고른다 (PR #471 Codex). 이미 단계 파일이면 더하지 않는다
+            pickErrorAdvice(files)
+                    .filter(advice -> !picked.contains(advice))
+                    .ifPresent(advice -> ordered.add(Math.min(1, ordered.size()), advice));
+        }
+        return ordered.stream().limit(maxFiles).toList();
+    }
+
+    private static final Pattern ADVICE =
+            Pattern.compile("@(?:\\w+\\.)*(?:Rest)?ControllerAdvice\\b");
+    private static final Pattern REST_ADVICE =
+            Pattern.compile("@(?:\\w+\\.)*RestControllerAdvice\\b");
+
+    /**
+     * 오류 응답을 만드는 처리기: {@code @ExceptionHandler} 메서드가 있거나 {@code ResponseEntityExceptionHandler}를
+     * 상속한다.
+     */
+    private static final Pattern ERROR_HANDLING =
+            Pattern.compile(
+                    "@(?:\\w+\\.)*ExceptionHandler\\b|\\bextends\\s+(?:\\w+\\.)*ResponseEntityExceptionHandler\\b");
+
+    /**
+     * 실패 흐름의 전역 예외 처리기 하나 (#462): 테스트 레이어가 아닌 처리기 중 {@code @RestControllerAdvice} 먼저, 그다음 id 순. LLM
+     * 입력과 웹 바깥 층 근거가 같은 파일을 쓴다.
+     */
+    public static java.util.Optional<AnalysisFile> pickErrorAdvice(
+            java.util.Collection<AnalysisFile> files) {
+        return files.stream()
+                .filter(f -> f.getId() != null && isErrorAdvice(f))
+                .min(
+                        Comparator.comparing(
+                                        (AnalysisFile f) ->
+                                                !REST_ADVICE
+                                                        .matcher(JavaComments.strip(f.getContent()))
+                                                        .find())
+                                .thenComparing(AnalysisFile::getId));
+    }
+
+    /** 테스트 레이어가 아닌 .java 전역 예외 처리기인지 (#462). 저장할 때 {@code error_advice}도 이것으로 계산한다 (#470). */
+    public static boolean isErrorAdvice(AnalysisFile file) {
+        return file.getContent() != null
+                && !"test".equals(file.getLayer())
+                && file.getPath() != null
+                && file.getPath().endsWith(".java")
+                && isErrorAdvice(JavaComments.strip(file.getContent()));
+    }
+
+    /**
+     * 전역 예외 처리기인지 (#462): {@code @RestControllerAdvice}·{@code @ControllerAdvice}가 있고 오류 응답을 만든다.
+     * {@code ResponseBodyAdvice}·{@code @InitBinder}만 있는 advice는 아니다 (리뷰 권장 2). 주석을 지운 코드를 받는다.
+     */
+    public static boolean isErrorAdvice(String code) {
+        return ADVICE.matcher(code).find() && ERROR_HANDLING.matcher(code).find();
     }
 
     /**

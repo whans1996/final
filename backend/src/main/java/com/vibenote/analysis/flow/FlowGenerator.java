@@ -65,31 +65,33 @@ public class FlowGenerator {
     }
 
     public void generate(long flowId) {
+        Integer attempt = null;
         try {
             Optional<AnalysisFlow> pending = flowService.findPending(flowId);
             if (pending.isEmpty()) {
                 return;
             }
+            attempt = pending.get().getAttempt();
             Optional<FlowResult> result = call(pending.get());
             if (result.isPresent()) {
-                flowService.complete(flowId, result.get());
+                flowService.complete(flowId, result.get(), attempt);
             } else {
                 log.warn("흐름 {}: 형식 오류가 두 번 나 FAILED", flowId);
-                markFailed(flowId, ErrorCode.LLM_502);
+                markFailed(flowId, ErrorCode.LLM_502, attempt);
             }
         } catch (BusinessException e) {
             log.warn("흐름 {}: LLM 실패로 FAILED ({})", flowId, e.getErrorCode());
-            markFailed(flowId, e.getErrorCode());
+            markFailed(flowId, e.getErrorCode(), attempt);
         } catch (RuntimeException e) {
             log.error("흐름 {}: 예기치 못한 오류로 FAILED", flowId, e);
-            markFailed(flowId, ErrorCode.ANALYSIS_500);
+            markFailed(flowId, ErrorCode.ANALYSIS_500, attempt);
         }
     }
 
     /** PENDING일 때만 바꾸므로 흐름을 읽기 전에 실패해도 부를 수 있다. 기록 실패는 재시작 복구(AC11)가 정리한다. */
-    private void markFailed(long flowId, ErrorCode code) {
+    private void markFailed(long flowId, ErrorCode code, Integer attempt) {
         try {
-            flowService.markFailed(flowId, code);
+            flowService.markFailed(flowId, code, attempt);
         } catch (RuntimeException e) {
             log.error("흐름 {}: FAILED 기록 실패 ({})", flowId, code, e);
         }
@@ -140,7 +142,7 @@ public class FlowGenerator {
             FlowSource source, ApiEndpoint api, FlowScenario scenario, List<AnalysisFile> files) {
         boolean failure = scenario == FlowScenario.FAILURE;
         List<AnalysisFile> input =
-                FlowContextBuilder.inputFiles(files, api.fileId(), properties.maxFiles());
+                FlowContextBuilder.inputFiles(files, api.fileId(), properties.maxFiles(), failure);
         if (input.isEmpty()) {
             throw new IllegalStateException("controller 파일 없음: " + api.fileId());
         }

@@ -67,38 +67,40 @@ public class InterviewGenerator {
     }
 
     public void generate(long interviewId) {
+        Integer attempt = null;
         try {
             Optional<AnalysisInterview> pending = saveService.findPending(interviewId);
             if (pending.isEmpty()) {
                 return;
             }
+            attempt = pending.get().getAttempt();
             Optional<Generated> result = call(pending.get());
             if (result.isPresent()) {
                 saveService.complete(
-                        interviewId, result.get().questions(), result.get().ownedPaths());
+                        interviewId, result.get().questions(), result.get().ownedPaths(), attempt);
             } else {
                 log.warn("면접 {}: 형식 오류가 두 번 나 FAILED", interviewId);
-                markFailed(interviewId, ErrorCode.LLM_502);
+                markFailed(interviewId, ErrorCode.LLM_502, attempt);
             }
         } catch (BusinessException e) {
             log.warn("면접 {}: LLM 실패로 FAILED ({})", interviewId, e.getErrorCode());
-            markFailed(interviewId, e.getErrorCode());
+            markFailed(interviewId, e.getErrorCode(), attempt);
         } catch (RuntimeException e) {
             log.error("면접 {}: 예기치 못한 오류로 FAILED", interviewId, e);
-            markFailed(interviewId, ErrorCode.ANALYSIS_500);
+            markFailed(interviewId, ErrorCode.ANALYSIS_500, attempt);
         } catch (Error e) {
             // PENDING으로 남으면 재시작 전까지 다시 요청이 409라 FAILED로 바꾸고 스레드에는 그대로 알린다 (QuizRegenerationRunner와
             // 같음)
             log.error("면접 {}: 치명적 오류로 FAILED", interviewId, e);
-            markFailed(interviewId, ErrorCode.ANALYSIS_500);
+            markFailed(interviewId, ErrorCode.ANALYSIS_500, attempt);
             throw e;
         }
     }
 
     /** PENDING일 때만 바꾸므로 면접을 읽기 전에 실패해도 부를 수 있다. 기록 실패는 재시작 복구(AC10)가 정리한다. */
-    private void markFailed(long interviewId, ErrorCode code) {
+    private void markFailed(long interviewId, ErrorCode code, Integer attempt) {
         try {
-            saveService.markFailed(interviewId, code);
+            saveService.markFailed(interviewId, code, attempt);
         } catch (RuntimeException e) {
             log.error("면접 {}: FAILED 기록 실패 ({})", interviewId, code, e);
         }

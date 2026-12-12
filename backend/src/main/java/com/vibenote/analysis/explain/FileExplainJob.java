@@ -32,15 +32,18 @@ public class FileExplainJob {
     }
 
     public void run(long fileId) {
+        Integer attempt = null;
         try {
             Optional<AnalysisFile> file = analysisMapper.findFileById(fileId);
             if (file.isEmpty() || !"PENDING".equals(file.get().getExplainStatus())) {
                 return;
             }
+            // #386: 시작 때 읽은 번호로만 저장한다 (감시 FAILED 뒤 다시 요청한 새 시도를 옛 스레드가 덮지 않게)
+            attempt = file.get().getExplainAttempt();
             Optional<AnalysisDetail> analysis =
                     analysisMapper.findDetailById(file.get().getAnalysisId());
             if (analysis.isEmpty()) {
-                requestService.markFailed(fileId);
+                requestService.markFailed(fileId, attempt);
                 return;
             }
             AnalysisDetail detail = analysis.get();
@@ -55,13 +58,13 @@ public class FileExplainJob {
                             detail.getOverview() == null ? null : detail.getOverview().metaphor(),
                             List.of(file.get()));
             if (result.isEmpty()) {
-                requestService.markFailed(fileId);
+                requestService.markFailed(fileId, attempt);
             } else {
-                requestService.markDone(detail.getId(), result.get(0));
+                requestService.markDone(detail.getId(), result.get(0), attempt);
             }
         } catch (RuntimeException e) {
             log.warn("파일 {} 설명 요청 실패", fileId, e);
-            requestService.markFailed(fileId);
+            requestService.markFailed(fileId, attempt);
         }
     }
 }

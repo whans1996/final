@@ -188,6 +188,14 @@ class TeamPeerQuestionControllerTest extends TeamProjectTestSupport {
                 .andExpect(jsonPath("$.answer").value("동시 가입 때문에"))
                 .andExpect(jsonPath("$.answeredAt").value(notNullValue()));
         assertThat(notifications(s.u(), "PEER_ANSWER")).isEqualTo(1);
+        // 이슈422: 답을 받은 사람(질문한 사람)은 보낸 함을 본다
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT link FROM notifications WHERE recipient_id = ? AND type ="
+                                        + " 'PEER_ANSWER'",
+                                String.class,
+                                s.u()))
+                .isEqualTo("/teams/" + s.team() + "/status?tab=questions&box=sent");
 
         perform(put(ANSWER, s.team(), q), s.v(), body("answer", "고친 답"))
                 .andExpect(status().isOk())

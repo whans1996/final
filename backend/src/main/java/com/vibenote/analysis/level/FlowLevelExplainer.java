@@ -99,7 +99,13 @@ public class FlowLevelExplainer {
                                 steps(steps),
                                 "files",
                                 FlowContextBuilder.render(
-                                        inputFiles(files, api, steps),
+                                        inputFiles(
+                                                files,
+                                                api,
+                                                steps,
+                                                flow.getScenario()
+                                                        == com.vibenote.analysis.flow.FlowScenario
+                                                                .FAILURE),
                                         explainProperties.maxFileChars(),
                                         properties.maxChars())));
         LlmRequest request =
@@ -133,10 +139,12 @@ public class FlowLevelExplainer {
 
     /** 원래 흐름 생성과 같은 입력 파일. API를 찾지 못하면 단계의 파일을 단계 순서로 쓴다. */
     private List<AnalysisFile> inputFiles(
-            List<AnalysisFile> files, ApiEndpoint api, List<FlowStep> steps) {
+            List<AnalysisFile> files, ApiEndpoint api, List<FlowStep> steps, boolean failure) {
         if (api != null) {
+            // 실패 흐름이면 생성 때처럼 예외 처리기 파일도 넣는다 (#462 리뷰 권장 3)
             List<AnalysisFile> input =
-                    FlowContextBuilder.inputFiles(files, api.fileId(), properties.maxFiles());
+                    FlowContextBuilder.inputFiles(
+                            files, api.fileId(), properties.maxFiles(), failure);
             if (!input.isEmpty()) {
                 return input;
             }

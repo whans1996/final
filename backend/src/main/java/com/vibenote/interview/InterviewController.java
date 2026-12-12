@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -69,8 +70,9 @@ public class InterviewController {
     @Operation(
             summary = "면접 예상 질문 조회",
             description =
-                    "내 분석의 면접 질문. 요청한 적이 없으면 status NONE. DONE이 아니면 questions는 null. 관련 카드는 지금 숨김이"
-                            + " 아닌 카드만 준다. 화면은 PENDING이면 3초마다 다시 부른다.")
+                    "내 분석의 면접 질문. 요청한 적이 없으면 status NONE. DONE이면 지금 묶음, PENDING·FAILED면 이전 묶음이 남아"
+                        + " 있을 때만 그 질문·답을 주고 없으면 questions는 null (#460). 관련 카드는 지금 숨김이 아닌 카드만 준다."
+                        + " 화면은 PENDING이면 3초마다 다시 부른다.")
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
             responseCode = "401",
@@ -84,5 +86,25 @@ public class InterviewController {
     public InterviewResponse getInterview(
             @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
         return interviewService.get(user.id(), id);
+    }
+
+    @Operation(
+            summary = "지난 면접 질문 묶음 조회",
+            description =
+                    "다시 만들기로 보관한 지난 질문 묶음과 그때 쓴 답·피드백 (#460, 읽기 전용). 최근 묶음 먼저. 보관한 묶음이 없거나"
+                            + " 면접을 요청한 적이 없으면 빈 배열.")
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/archives")
+    public List<InterviewResponse.ArchivedSet> getInterviewArchives(
+            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return interviewService.archives(user.id(), id);
     }
 }

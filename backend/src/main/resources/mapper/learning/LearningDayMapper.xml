@@ -3,6 +3,12 @@
 <!-- 하루 학습 기록 (WP-7 AC22). 날짜는 서비스가 Clock(KST)으로 정한다. 같은 회원의 동시 요청은 upsert 한 문장이라 수를 잃지 않는다 -->
 <mapper namespace="com.vibenote.learning.LearningDayMapper">
 
+    <!-- 행이 있어도 ON DUPLICATE KEY UPDATE가 그 행에 배타 잠금을 잡는다 -->
+    <insert id="lockDay">
+        INSERT INTO learning_days (user_id, day) VALUES (#{userId}, #{day})
+        ON DUPLICATE KEY UPDATE user_id = user_id
+    </insert>
+
     <insert id="addQuiz">
         INSERT INTO learning_days (user_id, day, quiz_count)
         VALUES (#{userId}, #{day}, #{count})

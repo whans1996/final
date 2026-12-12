@@ -146,6 +146,17 @@ const queueAhead = computed(() =>
 )
 
 // 관리 영역은 상세를 불러온 뒤의 상태 변화(진행 중 → DONE·FAILED)를 따라야 하므로 폴링한 상태를 덮어쓴다
+// 이슈 467: 관리·공유(제목·메모, 공개, 삭제, 비밀 링크, 내보내기, 커뮤니티 질문)는 접어 두어 학습 내용(수준·탭)이 첫 화면에 오게 한다.
+// Esc로 닫으면 포커스를 버튼으로 돌린다. 삭제 확인 창은 body로 옮겨 그려져 그 안의 Esc는 여기 오지 않는다
+const manageOpen = ref(false)
+const manageToggle = ref(null)
+
+function closeManage() {
+  if (!manageOpen.value) return
+  manageOpen.value = false
+  nextTick(() => manageToggle.value?.focus())
+}
+
 const manageDetail = computed(() =>
   analysis.value && status.value ? { ...analysis.value, status: status.value.status } : null,
 )
@@ -679,22 +690,44 @@ watch(
       저장소 보기
     </a>
 
-    <div v-if="mine && manageDetail" class="mt-3 flex flex-col items-start gap-2">
-      <AnalysisManagePanel
-        :detail="manageDetail"
-        class="self-stretch"
-        @updated="onUpdated"
-        @deleted="onDeleted"
-      />
-      <AnalysisExportButton v-if="isDone" :analysis-id="analysis.id" :level="displayLevel" />
-      <RouterLink
-        v-if="isDone"
-        :to="{ name: 'post-write', query: { analysisId: String(analysis.id) } }"
-        class="font-semibold"
-        data-action="ask-community"
+    <div
+      v-if="mine && manageDetail"
+      class="mt-3 flex flex-col items-start gap-2"
+      @keydown.esc="closeManage"
+    >
+      <button
+        ref="manageToggle"
+        type="button"
+        class="inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
+        :aria-expanded="manageOpen ? 'true' : 'false'"
+        aria-controls="analysis-manage"
+        data-action="toggle-manage"
+        @click="manageOpen = !manageOpen"
       >
-        커뮤니티에 질문하기
-      </RouterLink>
+        <span aria-hidden="true" class="font-mono">{{ manageOpen ? '▾' : '▸' }}</span>
+        관리·공유
+      </button>
+      <div
+        v-show="manageOpen"
+        id="analysis-manage"
+        class="flex flex-col items-start gap-2 self-stretch"
+      >
+        <AnalysisManagePanel
+          :detail="manageDetail"
+          class="self-stretch"
+          @updated="onUpdated"
+          @deleted="onDeleted"
+        />
+        <AnalysisExportButton v-if="isDone" :analysis-id="analysis.id" :level="displayLevel" />
+        <RouterLink
+          v-if="isDone"
+          :to="{ name: 'post-write', query: { analysisId: String(analysis.id) } }"
+          class="font-semibold"
+          data-action="ask-community"
+        >
+          커뮤니티에 질문하기
+        </RouterLink>
+      </div>
     </div>
     <ChallengeProgressNotice v-if="mine && isDone" goal-type="ANALYSIS_COUNT" class="mt-2" />
 
@@ -764,6 +797,7 @@ watch(
           :mine="mine"
           :quiz-status="analysis.quizStatus ?? null"
           :refresh-key="flowsDoneTick"
+          :project-id="analysis.project?.id ?? null"
         />
         <p
           v-if="coverage && coverage.dropped > 0"
@@ -854,6 +888,7 @@ watch(
                   :analysis-id="analysis.id"
                   :stack-summary="analysis.stackSummary ?? null"
                   :unsupported-files="analysis.unsupportedFiles ?? null"
+                  :mine="mine"
                 />
                 <AnalysisStructureTab
                   v-else-if="activeTab === 'structure'"

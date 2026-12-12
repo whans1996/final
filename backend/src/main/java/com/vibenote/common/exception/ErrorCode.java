@@ -103,7 +103,7 @@ public enum ErrorCode {
     ANALYSIS_013(HttpStatus.NOT_FOUND, "공유 링크를 찾을 수 없습니다."),
     /** 수준 전환은 DONE 분석만 (WP-6 AC10). */
     ANALYSIS_014(HttpStatus.CONFLICT, "분석이 끝난 뒤에 다른 수준 설명을 요청할 수 있습니다."),
-    /** 원래 수준이거나 이미 DONE·진행 중인 수준 (WP-6 AC10). */
+    /** 원래 수준이거나 진행 중인 수준, 또는 빠진 단위가 없는 DONE 수준 (WP-6 AC10, #465). */
     ANALYSIS_015(HttpStatus.CONFLICT, "이미 있거나 만드는 중인 수준입니다."),
     /** 같은 분석의 다른 수준이 진행 중 (WP-6 AC10). */
     ANALYSIS_016(HttpStatus.CONFLICT, "다른 수준 설명을 만드는 중입니다. 끝난 뒤 다시 요청해 주세요."),
@@ -140,6 +140,9 @@ public enum ErrorCode {
     ANALYSIS_030(HttpStatus.CONFLICT, "지금은 개념을 다시 뽑을 수 없습니다."),
     // WP-11 코드 검색·내보내기·코드 질문 (AC13·AC15·AC26)
     ANALYSIS_031(HttpStatus.CONFLICT, "분석이 끝난 뒤에 쓸 수 있습니다."),
+
+    /** 실행 흐름 회원 하루 한도 (#458, {@code ai-limits.flow}). 한 요청의 새 흐름·다시 시도를 합쳐 남은 횟수보다 많으면 전체를 거절한다. */
+    ANALYSIS_032(HttpStatus.TOO_MANY_REQUESTS, "오늘 실행 흐름 생성 횟수({limit}회)를 모두 썼습니다."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */

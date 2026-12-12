@@ -4,7 +4,7 @@
 
     <sql id="columns">
         id, user_id, concept_id, plan_date, status, reason, done_at, done_via, created_at, step, grade,
-        source_plan_id
+        source_plan_id, review_counted
     </sql>
 
     <select id="existsTodo" resultType="boolean">
@@ -149,13 +149,14 @@
 
     <update id="markGraded">
         UPDATE review_plans
-        SET status = 'DONE', grade = #{grade}, done_at = #{doneAt}, done_via = #{doneVia}
+        SET status = 'DONE', grade = #{grade}, done_at = #{doneAt}, done_via = #{doneVia},
+            review_counted = #{reviewCounted}
         WHERE id = #{planId} AND user_id = #{userId} AND status = 'TODO'
     </update>
 
     <update id="revertGrade">
         UPDATE review_plans
-        SET status = 'TODO', grade = NULL, done_at = NULL, done_via = NULL
+        SET status = 'TODO', grade = NULL, done_at = NULL, done_via = NULL, review_counted = TRUE
         WHERE id = #{planId} AND user_id = #{userId}
     </update>
 

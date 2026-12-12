@@ -110,4 +110,35 @@ class SecurityConfigTest extends IntegrationTestBase {
         mockMvc.perform(get(ADMIN_PROBE).header("Authorization", "Bearer " + token))
                 .andExpect(status().isNotFound());
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(
+            strings = {
+                "/api/challenges",
+                "/api/ncs-units",
+                "/api/jobs",
+                "/api/samples",
+                "/api/public-analyses",
+                "/api/users/1",
+                "/api/users/1/followers",
+                "/api/concepts",
+                "/api/posts"
+            })
+    void 이슈376_공개_GET도_깨진_토큰을_보내면_비회원으로_내리지_않고_401_AUTH_401(String path) throws Exception {
+        mockMvc.perform(get(path).header("Authorization", "Bearer not-a-jwt"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_401"));
+        mockMvc.perform(get(path))
+                .andExpect(
+                        result ->
+                                org.assertj.core.api.Assertions.assertThat(
+                                                result.getResponse().getStatus())
+                                        .isNotEqualTo(401));
+    }
+
+    @Test
+    void 이슈376_봇용_OG_HTML은_깨진_토큰이어도_401이_아니다() throws Exception {
+        mockMvc.perform(get("/api/og/site").header("Authorization", "Bearer not-a-jwt"))
+                .andExpect(status().isOk());
+    }
 }

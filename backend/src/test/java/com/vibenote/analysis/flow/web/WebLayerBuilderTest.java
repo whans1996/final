@@ -199,7 +199,8 @@ class WebLayerBuilderTest {
     }
 
     @Test
-    void AC7_선별_밖_controller_근거는_fileId가_null이고_FE_확장자로_카드가_갈린다() {
+    /** #468이 바꿨다: 근거는 늘 fileId를 달고, 남에게는 {@link WebLayerBuilder#scope}가 선별 밖 근거를 뺀다. */
+    void AC7_이슈468_선별_밖_controller_근거는_주인에게만_실리고_FE_확장자로_카드가_갈린다() {
         FileFacts tsx = new FileFacts(140, "web/src/TodoList.tsx", true, null, null, null);
         FileFacts plain = new FileFacts(141, "web/src/api.ts", true, null, null, null);
         WebFacts react =
@@ -219,7 +220,12 @@ class WebLayerBuilderTest {
                 WebLayerBuilder.build("POST", "/api/todos", 101L, steps(), other, allConcepts());
 
         assertThat(find(r, WebStepKey.HTTP_REQUEST).evidence())
-                .containsExactly(new WebEvidence(null, CONTROLLER, 12));
+                .containsExactly(new WebEvidence(101L, CONTROLLER, 12));
+        assertThat(WebLayerBuilder.scope(r, true, react)).isEqualTo(r);
+        FlowWebLayer forOthers = WebLayerBuilder.scope(r, false, react);
+        assertThat(keys(forOthers.before())).doesNotContain(WebStepKey.HTTP_REQUEST);
+        assertThat(forOthers.before().stream().flatMap(s -> s.evidence().stream()))
+                .noneMatch(e -> CONTROLLER.equals(e.path()));
         assertThat(names(find(r, WebStepKey.BROWSER_EVENT)))
                 .containsExactly(WebConceptNames.REACT_EVENT);
         assertThat(names(find(r, WebStepKey.SCREEN_UPDATE)))
@@ -245,5 +251,146 @@ class WebLayerBuilderTest {
         assertThat(find(layer, WebStepKey.DISPATCHER).concepts())
                 .containsExactly(new WebConcept(9L, WebConceptNames.REST_CONTROLLER));
         assertThat(find(layer, WebStepKey.HTTP_REQUEST).concepts()).isEmpty();
+    }
+
+    // ───────────── #462 실패 흐름·메서드별 트랜잭션 근거 ─────────────
+
+    private static final FileFacts ADVICE =
+            new FileFacts(
+                    140,
+                    "src/main/java/a/GlobalExceptionHandler.java",
+                    false,
+                    null,
+                    null,
+                    null,
+                    Map.of(),
+                    7);
+
+    private static List<FlowStep> symbolSteps(String serviceSymbol) {
+        return List.of(
+                new FlowStep(1, "controller", 101L, CONTROLLER, "TodoController.create", "t", "d"),
+                new FlowStep(2, "service", 102L, SERVICE, serviceSymbol, "t", "d"));
+    }
+
+    @Test
+    void 이슈462_AC1_실패_흐름은_커밋_대신_롤백과_오류_응답_단계를_싣는다() {
+        WebFacts facts =
+                new WebFacts(
+                        files(controller(true, 12), SERVICE_TX, VIEW_FILE, ADVICE),
+                        List.of(),
+                        List.of(new HttpCallSite(131, 42, "POST", "/api/todos")));
+
+        FlowWebLayer failure =
+                WebLayerBuilder.build(
+                        "POST",
+                        "/api/todos",
+                        com.vibenote.analysis.flow.FlowScenario.FAILURE,
+                        101L,
+                        steps(),
+                        facts,
+                        allConcepts());
+
+        assertThat(keys(failure.after()))
+                .containsExactly(
+                        WebStepKey.TX_ROLLBACK,
+                        WebStepKey.ERROR_HANDLER,
+                        WebStepKey.HTTP_RESPONSE,
+                        WebStepKey.SCREEN_UPDATE);
+        assertThat(find(failure, WebStepKey.TX_ROLLBACK).evidence())
+                .containsExactly(new WebEvidence(102L, SERVICE, 20));
+        // 선별 밖 처리기도 fileId를 단다. 남에게는 scope가 그 단계를 뺀다 (#468)
+        WebEvidence advice = find(failure, WebStepKey.ERROR_HANDLER).evidence().get(0);
+        assertThat(advice.path()).isEqualTo("src/main/java/a/GlobalExceptionHandler.java");
+        assertThat(advice.line()).isEqualTo(7);
+        assertThat(advice.fileId()).isNotNull();
+        assertThat(keys(WebLayerBuilder.scope(failure, false, facts).after()))
+                .doesNotContain(WebStepKey.ERROR_HANDLER);
+        assertThat(names(find(failure, WebStepKey.TX_ROLLBACK)))
+                .containsExactly(WebConceptNames.TRANSACTIONAL, WebConceptNames.TX_ROLLBACK_RULES);
+        assertThat(names(find(failure, WebStepKey.ERROR_HANDLER)))
+                .containsExactly(WebConceptNames.GLOBAL_EXCEPTION, WebConceptNames.PROBLEM_DETAIL);
+
+        // AC2: NORMAL은 지금과 같다 (처리기가 있어도 오류 응답 단계 없음)
+        FlowWebLayer normal =
+                WebLayerBuilder.build("POST", "/api/todos", 101L, steps(), facts, allConcepts());
+        assertThat(keys(normal.after()))
+                .containsExactly(
+                        WebStepKey.TX_COMMIT,
+                        WebStepKey.JSON_SERIALIZE,
+                        WebStepKey.HTTP_RESPONSE,
+                        WebStepKey.SCREEN_UPDATE);
+    }
+
+    @Test
+    void 이슈462_AC4_트랜잭션_근거는_단계_메서드_다음_클래스_순이고_다른_메서드_줄은_가리키지_않는다() {
+        FileFacts methodTx =
+                new FileFacts(
+                        102,
+                        SERVICE,
+                        true,
+                        null,
+                        null,
+                        null,
+                        Map.of("findAll", 30, "create", 25),
+                        null);
+        FileFacts otherOnly =
+                new FileFacts(102, SERVICE, true, null, null, null, Map.of("findAll", 30), null);
+        FileFacts classAndMethod =
+                new FileFacts(102, SERVICE, true, 3, null, null, Map.of("findAll", 30), null);
+
+        assertThat(
+                        find(
+                                        WebLayerBuilder.build(
+                                                "POST",
+                                                "/api/todos",
+                                                101L,
+                                                symbolSteps("TodoService.create"),
+                                                new WebFacts(
+                                                        files(controller(true, 12), methodTx),
+                                                        List.of(),
+                                                        List.of()),
+                                                allConcepts()),
+                                        WebStepKey.TX_COMMIT)
+                                .evidence())
+                .containsExactly(new WebEvidence(102L, SERVICE, 25));
+        assertThat(
+                        find(
+                                WebLayerBuilder.build(
+                                        "POST",
+                                        "/api/todos",
+                                        101L,
+                                        symbolSteps("TodoService.create"),
+                                        new WebFacts(
+                                                files(controller(true, 12), otherOnly),
+                                                List.of(),
+                                                List.of()),
+                                        allConcepts()),
+                                WebStepKey.TX_COMMIT))
+                .isNull();
+        assertThat(
+                        find(
+                                        WebLayerBuilder.build(
+                                                "POST",
+                                                "/api/todos",
+                                                101L,
+                                                symbolSteps("TodoService.create"),
+                                                new WebFacts(
+                                                        files(controller(true, 12), classAndMethod),
+                                                        List.of(),
+                                                        List.of()),
+                                                allConcepts()),
+                                        WebStepKey.TX_COMMIT)
+                                .evidence())
+                .containsExactly(new WebEvidence(102L, SERVICE, 3));
+    }
+
+    @Test
+    void 이슈462_리뷰_symbol_형식이_달라도_메서드_이름을_같게_본다() {
+        assertThat(WebLayerBuilder.methodOf("TodoService.create")).isEqualTo("create");
+        assertThat(WebLayerBuilder.methodOf("TodoService.create()")).isEqualTo("create");
+        assertThat(WebLayerBuilder.methodOf("TodoService#create(TodoRequest req)"))
+                .isEqualTo("create");
+        assertThat(WebLayerBuilder.methodOf("a.b.TodoService::create")).isEqualTo("create");
+        assertThat(WebLayerBuilder.methodOf(null)).isEmpty();
     }
 }

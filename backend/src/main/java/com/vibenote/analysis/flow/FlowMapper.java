@@ -32,6 +32,16 @@ public interface FlowMapper {
     /** 생성된 id를 {@code flow.id}에 채운다. */
     void insert(AnalysisFlow flow);
 
+    /** #458 접수 기록 (흐름마다 하나). 다시 시도면 기록 시각을 지금으로 옮긴다 (V62, 날짜를 넘긴 다시 시도도 오늘 센다). */
+    void recordRequest(
+            @Param("userId") long userId,
+            @Param("analysisId") long analysisId,
+            @Param("flowId") long flowId,
+            @Param("now") LocalDateTime now);
+
+    /** #458 하루 사용량: since 이후 기록 중 흐름이 지금 FAILED가 아닌 것 (지운 흐름 포함). */
+    long countRequestsSince(@Param("userId") long userId, @Param("since") LocalDateTime since);
+
     /** 흐름의 다른 수준 설명 (WP-5 AC27). */
     int deleteLevelExplanations(@Param("analysisId") long analysisId, @Param("flowId") long flowId);
 
@@ -49,13 +59,15 @@ public interface FlowMapper {
             @Param("id") long id,
             @Param("summary") String summary,
             @Param("steps") FlowStep[] steps,
-            @Param("now") LocalDateTime now);
+            @Param("now") LocalDateTime now,
+            @Param("attempt") Integer attempt);
 
     /** PENDING 흐름을 FAILED로. 이미 끝났으면 0. */
     int markFailed(
             @Param("id") long id,
             @Param("errorCode") String errorCode,
-            @Param("now") LocalDateTime now);
+            @Param("now") LocalDateTime now,
+            @Param("attempt") Integer attempt);
 
     /**
      * PENDING 흐름을 모두 FAILED로 (서버 재시작, AC11). {@code before}가 있으면 그 시각보다 오래 멈춘 것만 (WP-2 AC25 감시).
