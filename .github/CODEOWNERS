@@ -109,6 +109,8 @@
 /backend/src/test/resources/prompt-eval/     @whans1996
 # WP-5 AC1 symbol 줄 범위 공용 fixture (BE SymbolLocatorTest·FE symbolRange.spec.js가 함께 읽는다)
 /backend/src/test/resources/symbols/         @whans1996
+# WP-4 AC22 분석 범위(브랜치·폴더) 형식 공용 예시 (BE CreateAnalysisRequestTest·FE sourceScope.spec.js가 함께 읽는다, #420)
+/backend/src/test/resources/scope/           @whans1996
 # 시드 카드 원본·검수 (K-3 기간 A, 11-26 합의. 생성본 R__seed_concepts.sql은 db/ 공통 규칙 그대로)
 /data/seed/                                  @whans1996
 /backend/src/test/resources/seed/            @whans1996
