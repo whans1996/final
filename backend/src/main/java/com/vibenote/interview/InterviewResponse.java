@@ -31,7 +31,8 @@ public record InterviewResponse(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description =
-                                "남은 다시 만들기 횟수 (DONE 기준, 최소 0). 다시 만들기가 실패하면 쓴 횟수를 돌려준다 (#473)",
+                                "남은 다시 만들기 횟수 (DONE 기준, 최소 0). 다시 만들기가 인프라"
+                                        + " 실패(LLM_503·ANALYSIS_500)로 끝나면 쓴 횟수를 돌려준다 (#473)",
                         example = "1")
                 int regenerationsLeft,
         @Schema(

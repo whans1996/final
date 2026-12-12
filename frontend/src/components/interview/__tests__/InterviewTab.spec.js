@@ -521,26 +521,33 @@ describe('InterviewTab 이전 묶음·지난 묶음 (이슈 460)', () => {
     expect(wrapper.find('[data-previous] [data-action="answer-again"]').exists()).toBe(true)
   })
 
-  it('이슈 473 다시 만들기가 실패해 DONE으로 돌아왔으면 실패 사유와 횟수를 돌려줬다는 안내를 보인다', async () => {
-    interviewsApi.fetchInterview.mockResolvedValue(
-      doneInterview({
-        errorCode: 'LLM_503',
-        errorMessage: 'AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.',
-      }),
-    )
+  it('이슈 473 다시 만들기를 지켜보다 실패해 DONE으로 돌아오면 실패 사유와 횟수를 돌려줬다는 안내를 보인다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const failed = doneInterview({
+      errorCode: 'LLM_503',
+      errorMessage: 'AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    })
+    interviewsApi.fetchInterview
+      .mockResolvedValueOnce({ ...failed, status: 'PENDING', errorCode: null, errorMessage: null })
+      .mockResolvedValue(failed)
     const wrapper = await mountTab()
+    await advance(10_000)
+    vi.useRealTimers()
 
     expect(wrapper.find('[data-state="done"]').exists()).toBe(true)
     const note = wrapper.find('[data-message="regenerate-failed"]')
     expect(note.text()).toContain('AI 응답을 받지 못했습니다')
-    expect(note.text()).toContain('지금 질문을 그대로 두고 다시 만들기 횟수를 돌려 드렸어요')
+    expect(note.text()).toContain('지금 질문을 그대로 두었어요. 다시 만들기 횟수는 돌려 드렸어요.')
     expect(note.attributes('role')).toBe('status')
   })
 
-  it('이슈 473 DONE에 errorCode가 없으면 실패 안내가 없다', async () => {
-    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+  it('이슈 473 처음 열 때 이미 DONE이면 지난 실패 errorCode가 있어도 안내를 다시 보이지 않는다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(
+      doneInterview({ errorCode: 'LLM_503', errorMessage: 'AI 응답을 받지 못했습니다.' }),
+    )
     const wrapper = await mountTab()
 
+    expect(wrapper.find('[data-state="done"]').exists()).toBe(true)
     expect(wrapper.find('[data-message="regenerate-failed"]').exists()).toBe(false)
   })
 

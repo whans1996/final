@@ -80,6 +80,7 @@ http.interceptors.response.use(
         // GET이면 토큰 없이 한 번 더, 아니면 아래에서 로그인 화면으로 보낸다
         if ((config.method ?? 'get').toLowerCase() === 'get') {
           auth.clear()
+          unauthorizedHandler({ soft: true })
           config.retried = true
           delete config.headers.Authorization
           return http(config)

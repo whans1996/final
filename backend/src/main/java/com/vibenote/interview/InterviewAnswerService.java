@@ -202,7 +202,10 @@ public class InterviewAnswerService {
                                         a -> response(a, visible), Collectors.toList())));
     }
 
-    /** 분석 잠금 → 면접 DONE·질문이 아직 있는지 (AC7). 잠금은 다시 만들기(I-1a)와 같은 행이라 둘이 차례로 판정된다. */
+    /**
+     * 분석 잠금 → 면접이 다시 만드는 중(PENDING)이 아니고(#473부터 FAILED도 받는다) 질문이 지금 묶음에 있는지 (AC7). 잠금은 다시
+     * 만들기(I-1a)와 같은 행이라 둘이 차례로 판정된다.
+     */
     private void lockAndCheck(long userId, AnswerTarget target) {
         analysisService
                 .lockOwnedDetail(userId, target.analysisId())

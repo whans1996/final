@@ -2299,7 +2299,7 @@
             "type" : "string"
           },
           "viewerLevel" : {
-            "description" : "로그인 회원의 수준 (users.level). 비로그인·깨진 토큰이면 null (K-1)",
+            "description" : "로그인 회원의 수준 (users.level). 비로그인·탈퇴 회원이면 null (깨진 토큰은 401, #376) (K-1)",
             "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
             "example" : "JUNIOR",
             "type" : [ "string", "null" ]
@@ -2311,7 +2311,7 @@
             "type" : "integer"
           },
           "wished" : {
-            "description" : "내가 찜했는지 (F-12). 비로그인·깨진 토큰이면 false",
+            "description" : "내가 찜했는지 (F-12). 비로그인·탈퇴 회원이면 false (깨진 토큰은 401, #376)",
             "example" : false,
             "type" : "boolean"
           }
@@ -4323,7 +4323,7 @@
             "type" : [ "array", "null" ]
           },
           "regenerationsLeft" : {
-            "description" : "남은 다시 만들기 횟수 (DONE 기준, 최소 0). 다시 만들기가 실패하면 쓴 횟수를 돌려준다 (#473)",
+            "description" : "남은 다시 만들기 횟수 (DONE 기준, 최소 0). 다시 만들기가 인프라 실패(LLM_503·ANALYSIS_500)로 끝나면 쓴 횟수를 돌려준다 (#473)",
             "example" : 1,
             "format" : "int32",
             "type" : "integer"

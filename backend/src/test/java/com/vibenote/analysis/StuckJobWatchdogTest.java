@@ -315,6 +315,7 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
                 .isFalse();
         pitchSaveService.markFailed(
                 pitchId, com.vibenote.common.exception.ErrorCode.LLM_503, oldPitch);
+        assertThat(pitchSaveService.complete(pitchId, null, oldPitch)).isFalse();
         assertThat(status("analysis_interviews", interviewId)).isEqualTo("PENDING");
         assertThat(status("analysis_pitches", pitchId)).isEqualTo("PENDING");
 
@@ -323,6 +324,8 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
                                 interviewId, List.of(), List.of(), oldInterview + 1))
                 .isTrue();
         assertThat(status("analysis_interviews", interviewId)).isEqualTo("DONE");
+        assertThat(pitchSaveService.complete(pitchId, null, oldPitch + 1)).isTrue();
+        assertThat(status("analysis_pitches", pitchId)).isEqualTo("DONE");
     }
 
     @Test
@@ -333,6 +336,15 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
         jdbc.update("UPDATE analysis_interviews SET status = 'DONE' WHERE id = ?", interviewId);
         long answerId = answer(userId, interviewId, 1, minutesAgo(20));
         long fileId = fileExplain(analysisId, "Retry.java", minutesAgo(20));
+        // 복습에 넣을 공개 카드 (옛 시도의 늦은 저장이면 복습 계획도 넣지 않아야 한다)
+        jdbc.update(
+                "INSERT INTO concepts (name, category, difficulty, summary, status, source) VALUES"
+                        + " ('이슈386 카드', 'spring', 'JUNIOR', '요약', 'PUBLISHED', 'SEED')");
+        long concept = lastId("concepts");
+        jdbc.update(
+                "INSERT INTO analysis_concepts (analysis_id, concept_id) VALUES (?, ?)",
+                analysisId,
+                concept);
         int oldAnswer = attempt("interview_answers", "attempt", answerId);
         int oldFile = attempt("analysis_files", "explain_attempt", fileId);
         watchdog.sweep();
@@ -346,13 +358,19 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
                         List.of(1),
                         List.of(),
                         List.of(),
-                        List.of(),
+                        List.of(concept),
                         "옛 조언",
                         com.vibenote.interview.FeedbackGrade.GOOD,
                         null,
                         null,
                         List.of());
         assertThat(feedbackSaveService.complete(answerId, analysisId, parsed, oldAnswer)).isFalse();
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM review_plans WHERE user_id = ?",
+                                Integer.class,
+                                userId))
+                .isZero();
         feedbackSaveService.markFailed(
                 answerId, com.vibenote.common.exception.ErrorCode.LLM_503, oldAnswer);
         fileExplainService.markDone(

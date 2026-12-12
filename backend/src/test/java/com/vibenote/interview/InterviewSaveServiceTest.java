@@ -99,7 +99,7 @@ class InterviewSaveServiceTest extends InterviewTestSupport {
     }
 
     @Test
-    void AC6_이슈473_다시_만들기가_실패하면_이전_묶음으로_DONE에_돌아오고_오류와_다시_만들기_횟수를_남긴다() {
+    void AC6_이슈473_다시_만들기가_실패하면_이전_묶음으로_DONE에_돌아오고_오류를_남기며_형식_오류면_횟수는_그대로다() {
         long userId = createUser("save3");
         long analysisId = analysis(userId, "DONE", "JUNIOR");
         long fileId = fileIds(analysisId).get(0);
@@ -115,11 +115,26 @@ class InterviewSaveServiceTest extends InterviewTestSupport {
         Map<String, Object> row = interviewRow(analysisId);
         assertThat(row.get("status")).isEqualTo("DONE");
         assertThat(row.get("error_code")).isEqualTo("LLM_502");
-        assertThat(row.get("regenerations")).isEqualTo(0);
+        // 형식 오류는 같은 분석에서 되풀이될 수 있어 횟수를 돌려주지 않는다 (팀 공용 하루 LLM 상한 보호, 리뷰)
+        assertThat(row.get("regenerations")).isEqualTo(1);
         assertThat(row.get("generated_at")).isEqualTo(generatedAt);
         assertThat(row.get("owned_paths")).isNotNull();
         // #460 I-4: 이전 묶음·답이 그대로 남는다
         assertThat(questionRows(interviewId)).hasSize(1);
+    }
+
+    @Test
+    void AC6_이슈473_인프라_실패면_다시_만들기_횟수를_돌려준다() {
+        long userId = createUser("save8");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long interviewId = insertInterview(analysisId, "PENDING", 2, null);
+        insertQuestion(interviewId, 1, fileIds(analysisId).get(0), "[]");
+
+        saveService.markFailed(interviewId, ErrorCode.LLM_503);
+
+        Map<String, Object> row = interviewRow(analysisId);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat(row.get("regenerations")).isEqualTo(1);
     }
 
     @Test

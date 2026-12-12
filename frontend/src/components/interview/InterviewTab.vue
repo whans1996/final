@@ -3,7 +3,7 @@
 // NONE이면 안내 + 만들기, PENDING이면 3초마다 다시 조회해 끝나면 멈춘다 (탭을 떠나면 unmount로 멈춤).
 // 120회(6분) 넘게 PENDING이면 멈추고 "상태 다시 확인"을 보인다. 조회는 useLatestRequest로 늦은 응답을 버린다.
 // 질문마다 내 답·피드백(I-1b)이 붙는다. 답이 있으면 다시 만들기 전에 "지난 묶음으로 보관된다"를 먼저 보이고(AC14, 이슈 460),
-// 다시 만드는 중·실패한 뒤에도 이전 묶음을 읽기 전용으로 보인다. 보관한 지난 묶음은 접힌 "지난 질문 묶음"에서 연다.
+// 다시 만드는 중에는 이전 묶음을 읽기 전용으로 보이고, FAILED로 남은 이전 묶음에는 답할 수 있다(이슈 473). 보관한 지난 묶음은 접힌 "지난 질문 묶음"에서 연다.
 // 피드백을 만드는 중인 답이 있으면 다시 만들기를 막는다. 프로젝트 면접 화면(SC-31)도 이 탭을 그대로 쓴다.
 // 상태가 바뀌면 부모에 알린다 (SC-31 면접 질문 갱신 안내, I-2 AC17).
 // 탭을 열 때 남은 피드백 횟수를 한 번 다시 불러온다: 탭을 떠난 사이 실패한 피드백은 세지 않아 횟수가 돌아왔을 수 있다.
@@ -116,12 +116,16 @@ function regenerate() {
   create()
 }
 const latest = useLatestRequest()
+const regenerateFailed = ref(false)
 
 async function poll(isCurrent) {
   const request = latest.begin()
   try {
     const result = await fetchInterview(props.analysisId, { signal: request.signal })
     if (!request.isCurrent() || !isCurrent()) return false
+    // 이슈 473: 다시 만드는 중(PENDING)을 지켜보다 실패로 DONE에 돌아온 때만 안내한다 (지난 실패 안내가 매번 남지 않게)
+    regenerateFailed.value =
+      interview.value?.status === 'PENDING' && result.status === 'DONE' && !!result.errorCode
     interview.value = result
     loadError.value = ''
     if (result.status !== 'PENDING') return false
@@ -288,12 +292,14 @@ onMounted(reload)
           </div>
           <!-- 이슈 473: 다시 만들기가 실패해 이전 묶음으로 돌아온 경우 (상태는 DONE, 실패는 errorCode로만 온다) -->
           <p
-            v-if="interview.errorCode"
+            v-if="regenerateFailed && interview.errorCode"
             class="rounded-md border border-warning/30 bg-warning-soft px-4 py-3 text-sm"
             role="status"
             data-message="regenerate-failed"
           >
-            {{ interview.errorMessage }} 지금 질문을 그대로 두고 다시 만들기 횟수를 돌려 드렸어요.
+            {{ interview.errorMessage }} 지금 질문을 그대로 두었어요.{{
+              interview.errorCode === 'LLM_502' ? '' : ' 다시 만들기 횟수는 돌려 드렸어요.'
+            }}
           </p>
           <div
             v-if="confirmingRegenerate && !feedbackPending"
@@ -363,7 +369,7 @@ onMounted(reload)
           </section>
         </template>
 
-        <!-- 이슈 460: 다시 만드는 중·실패한 뒤에도 이전 묶음과 내 답을 읽기 전용으로 보인다 -->
+        <!-- 이슈 460: 다시 만드는 중에는 이전 묶음과 내 답을 읽기 전용으로, FAILED로 남았으면 답할 수 있게 보인다 (이슈 473) -->
         <template v-if="previousShown">
           <p class="text-sm text-text-muted" data-message="previous-set">
             {{

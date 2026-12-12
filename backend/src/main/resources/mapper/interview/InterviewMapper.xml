@@ -63,14 +63,16 @@
 
     <!--
       #473: 다시 만들기가 실패했고 지금 묶음(보관 안 한 질문)이 있으면 DONE으로 되돌리고 실패는 error_code로만 알린다.
-      쓴 다시 만들기 횟수는 돌려준다 (사용자 탓이 아니다. LLM 비용은 하루 상한이 막는다). 묶음이 없으면(처음 만들기) 예전대로 FAILED.
+      쓴 다시 만들기 횟수는 인프라 실패(LLM_503·ANALYSIS_500)일 때만 돌려준다. 형식 오류(LLM_502)는 같은 분석에서 되풀이될 수 있어
+      돌려주면 한 사람이 팀 공용 하루 LLM 상한을 계속 쓸 수 있다 (리뷰). 묶음이 없으면(처음 만들기) 예전대로 FAILED.
       SET은 왼쪽부터 적용되므로 status를 마지막에 바꾼다 (앞 식들이 바뀌기 전 status·묶음 여부를 본다)
     -->
     <sql id="failOrRevert">
         error_code = #{errorCode},
         updated_at = #{now},
         owned_paths = IF(<include refid="hasCurrentSet"/>, owned_paths, NULL),
-        regenerations = IF(<include refid="hasCurrentSet"/>, GREATEST(regenerations - 1, 0), regenerations),
+        regenerations = IF(<include refid="hasCurrentSet"/> AND #{errorCode} IN ('LLM_503', 'ANALYSIS_500'),
+                           GREATEST(regenerations - 1, 0), regenerations),
         status = IF(<include refid="hasCurrentSet"/>, 'DONE', 'FAILED')
     </sql>
 

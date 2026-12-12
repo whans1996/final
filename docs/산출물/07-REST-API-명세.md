@@ -5517,9 +5517,9 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `referenceUrl` | string · null 가능 | 필수 | 공식 문서 출처 링크 | `https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html` |
 | `related` | [ConceptSummaryResponse](#conceptsummaryresponse)[] | 필수 | 관련 카드 최대 4개 (함께 등장한 횟수순, 모자라면 같은 카테고리 인기순) | - |
 | `summary` | string | 필수 | 한 줄 요약 | `JWT는 사용자 정보와 만료 시간을 담고 서명한 토큰이다.` |
-| `viewerLevel` | string: BEGINNER · JUNIOR · SENIOR · null 가능 | 필수 | 로그인 회원의 수준 (users.level). 비로그인·깨진 토큰이면 null (K-1) | `JUNIOR` |
+| `viewerLevel` | string: BEGINNER · JUNIOR · SENIOR · null 가능 | 필수 | 로그인 회원의 수준 (users.level). 비로그인·탈퇴 회원이면 null (깨진 토큰은 401, #376) (K-1) | `JUNIOR` |
 | `wishCount` | integer(int32) | 필수 | 찜 수 | `12` |
-| `wished` | boolean | 필수 | 내가 찜했는지 (F-12). 비로그인·깨진 토큰이면 false | `false` |
+| `wished` | boolean | 필수 | 내가 찜했는지 (F-12). 비로그인·탈퇴 회원이면 false (깨진 토큰은 401, #376) | `false` |
 
 ### ConceptLevelResponse
 
@@ -6229,7 +6229,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | `generatedAt` | string(date-time) · null 가능 | 선택 | 마지막으로 DONE이 된 시각. DONE이 아니면 null | `2026-11-30T14:05:00+09:00` |
 | `ownedPaths` | string[] · null 가능 | 선택 | 이 질문을 만들 때 쓴 담당 폴더 (T-1b, 팀 프로젝트에서 고른 내 담당). 담당 없이 만들었거나 DONE이 아니면 null | `["frontend/src/views"]` |
 | `questions` | [InterviewQuestion](#interviewquestion)[] · null 가능 | 선택 | 지금 묶음 질문 (no 오름차순, 5~12개). DONE이면 지금 묶음이고, PENDING(다시 만드는 중)·FAILED(다시 만들기 실패)여도 이전 묶음이 남아 있으면 그 질문·답을 준다 (#460). 묶음이 없으면 null. 답은 PENDING(다시 만드는 중)이 아니면 보낼 수 있다 (#473) | - |
-| `regenerationsLeft` | integer(int32) | 필수 | 남은 다시 만들기 횟수 (DONE 기준, 최소 0). 다시 만들기가 실패하면 쓴 횟수를 돌려준다 (#473) | `1` |
+| `regenerationsLeft` | integer(int32) | 필수 | 남은 다시 만들기 횟수 (DONE 기준, 최소 0). 다시 만들기가 인프라 실패(LLM_503·ANALYSIS_500)로 끝나면 쓴 횟수를 돌려준다 (#473) | `1` |
 | `status` | string: NONE · PENDING · DONE · FAILED | 필수 | 생성 상태. NONE은 요청한 적 없음 | `DONE` |
 | `teamProject` | boolean | 필수 | 팀 프로젝트 분석인지 (WP-9 T4: 내가 멤버인 팀이 같은 저장소 주소를 팀 프로젝트로 등록함). false면 화면이 담당 폴더 안내를 보이지 않는다 | `true` |
 
