@@ -180,4 +180,17 @@ class SymbolLocatorTest {
         assertThat(SymbolLocator.locate("def a():\n  pass\n", "a", "a.py")).isNull();
         assertThat(SymbolLocator.locate("class A {}", "A.a b", "A.java")).isNull();
     }
+
+    @Test
+    void 이슈432_리뷰_JSX가_아주_깊게_중첩돼도_스택이_넘치지_않고_뒤_선언을_찾는다() {
+        String deep =
+                "const x = "
+                        + "<a>".repeat(5000)
+                        + "</a>".repeat(5000)
+                        + "\n"
+                        + "export function after() {\n  return 1\n}\n";
+
+        assertThat(SymbolLocator.locate(deep, "after", "src/Deep.tsx"))
+                .isEqualTo(new SymbolRange(2, 4));
+    }
 }

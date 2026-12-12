@@ -56,6 +56,210 @@ class JsApiRoutesTest {
                         new ApiEndpoint("POST", "/login", 4L), new ApiEndpoint("ANY", "/ping", 4L));
     }
 
+    // ---- #436: 다른 파일의 app.use 접두 ----
+
+    private static final String TODOS_ROUTER =
+            """
+            const express = require('express');
+            const router = express.Router();
+            router.get('/', list);
+            router.get('/:id', one);
+            module.exports = router;
+            """;
+
+    private static final String AUTH_ROUTER =
+            """
+            import { Router } from 'express';
+            const router = Router();
+            router.post('/login', login);
+            export default router;
+            """;
+
+    @Test
+    void 이슈436_다른_파일의_app_use가_require_import한_라우터에_접두를_붙인다() {
+        String app =
+                """
+                const express = require('express');
+                const todosRouter = require('./routes/todos');
+                const app = express();
+                const api = express.Router();
+                app.use('/api/todos', todosRouter);
+                app.use('/api', api);
+                api.use('/auth', require('./routes/auth'));
+                app.listen(3000);
+                """;
+
+        ApiDetector.Detection detection =
+                ApiDetector.scan(
+                        List.of(
+                                file(1, "server/app.js", "controller", app),
+                                file(2, "server/routes/todos.js", "controller", TODOS_ROUTER),
+                                file(3, "server/routes/auth.ts", "controller", AUTH_ROUTER)));
+
+        assertThat(detection.apis())
+                .containsExactlyInAnyOrder(
+                        new ApiEndpoint("GET", "/api/todos", 2L),
+                        new ApiEndpoint("GET", "/api/todos/{id}", 2L),
+                        new ApiEndpoint("POST", "/api/auth/login", 3L));
+        assertThat(detection.unprefixed()).isEmpty();
+        // 라우터를 붙이기만 하는 진입 파일도 라우트 파일(controller)이다: 그래야 API 탐지 입력에 들어온다
+        assertThat(FileSelector.layer("server/app.js", app)).isEqualTo(Layer.CONTROLLER);
+    }
+
+    @Test
+    void 이슈436_리뷰_경로_없이_붙인_라우터는_접두가_없는_것으로_정해진다() {
+        String sameFile =
+                """
+                const express = require('express');
+                const app = express();
+                const router = express.Router();
+                router.get('/api/health', health);
+                app.use(express.json());
+                app.use(router);
+                """;
+        String full =
+                """
+                const express = require('express');
+                const router = express.Router();
+                router.get('/api/todos', list);
+                module.exports = router;
+                """;
+        String app =
+                """
+                const express = require('express');
+                const todos = require('./routes/todos');
+                const app = express();
+                app.use(cors());
+                app.use(todos);
+                app.use(require('./routes/auth'));
+                """;
+
+        ApiDetector.Detection detection =
+                ApiDetector.scan(
+                        List.of(
+                                file(1, "a/server.js", "controller", sameFile),
+                                file(2, "server/app.js", "controller", app),
+                                file(3, "server/routes/todos.js", "controller", full),
+                                file(4, "server/routes/auth.ts", "controller", AUTH_ROUTER)));
+
+        assertThat(detection.apis())
+                .containsExactlyInAnyOrder(
+                        new ApiEndpoint("GET", "/api/health", 1L),
+                        new ApiEndpoint("GET", "/api/todos", 3L),
+                        new ApiEndpoint("POST", "/login", 4L));
+        assertThat(detection.unprefixed()).isEmpty();
+        // 라우터를 붙이기만 하는 진입 파일은 라우트 파일이다 (리뷰 권장 6)
+        assertThat(JsApiRoutes.isRouteFile("server/app.js", app)).isTrue();
+    }
+
+    @Test
+    void 이슈436_리뷰_같은_method_path면_접두를_아는_라우트가_목록에_남는다() {
+        String app =
+                """
+                const express = require('express');
+                const app = express();
+                app.get('/api/x', x);
+                """;
+        String orphan =
+                """
+                const express = require('express');
+                const router = express.Router();
+                router.get('/api/x', y);
+                """;
+
+        ApiDetector.Detection detection =
+                ApiDetector.scan(
+                        List.of(
+                                file(5, "server/app.js", "controller", app),
+                                file(2, "server/routes/orphan.js", "controller", orphan)));
+
+        assertThat(detection.apis()).containsExactly(new ApiEndpoint("GET", "/api/x", 5L));
+        assertThat(detection.edgeCandidates())
+                .containsExactly(new ApiEndpoint("GET", "/api/x", 5L));
+        assertThat(detection.withoutUnprefixed(detection.duplicates())).isEmpty();
+    }
+
+    @Test
+    void 이슈436_ESM_import와_index_파일도_따라간다() {
+        String app =
+                """
+                import express from 'express';
+                import todos from './routes';
+                const app = express();
+                app.use('/v1/todos', todos);
+                """;
+
+        assertThat(
+                        ApiDetector.scan(
+                                        List.of(
+                                                file(1, "src/app.ts", "controller", app),
+                                                file(
+                                                        2,
+                                                        "src/routes/index.js",
+                                                        "controller",
+                                                        TODOS_ROUTER)))
+                                .apis())
+                .containsExactlyInAnyOrder(
+                        new ApiEndpoint("GET", "/v1/todos", 2L),
+                        new ApiEndpoint("GET", "/v1/todos/{id}", 2L));
+    }
+
+    @Test
+    void 이슈436_접두를_정하지_못한_라우터_라우트는_접두_없이_남기고_따로_알린다() {
+        // 두 곳에 다른 접두로 붙었다
+        String app =
+                """
+                const express = require('express');
+                const todos = require('./routes/todos');
+                const app = express();
+                app.use('/a', todos);
+                app.use('/b', todos);
+                app.get('/health', health);
+                """;
+
+        ApiDetector.Detection detection =
+                ApiDetector.scan(
+                        List.of(
+                                file(1, "server/app.js", "controller", app),
+                                file(2, "server/routes/todos.js", "controller", TODOS_ROUTER),
+                                file(3, "server/routes/auth.ts", "controller", AUTH_ROUTER)));
+
+        assertThat(detection.apis())
+                .containsExactlyInAnyOrder(
+                        new ApiEndpoint("GET", "/health", 1L),
+                        new ApiEndpoint("GET", "/", 2L),
+                        new ApiEndpoint("GET", "/{id}", 2L),
+                        new ApiEndpoint("POST", "/login", 3L));
+        // 두 곳에 붙은 todos와 아무도 붙이지 않은 auth는 접두를 모른다. express() 앱의 라우트는 안다
+        assertThat(detection.unprefixed())
+                .containsExactlyInAnyOrder(
+                        new ApiEndpoint("GET", "/", 2L),
+                        new ApiEndpoint("GET", "/{id}", 2L),
+                        new ApiEndpoint("POST", "/login", 3L));
+    }
+
+    @Test
+    void 이슈436_require한_이름이_라우터가_아니거나_경로가_없는_파일이면_접두를_붙이지_않는다() {
+        String app =
+                """
+                const express = require('express');
+                const todos = require('./routes/missing');
+                const app = express();
+                app.use('/api/todos', todos);
+                """;
+
+        ApiDetector.Detection detection =
+                ApiDetector.scan(
+                        List.of(
+                                file(1, "server/app.js", "controller", app),
+                                file(2, "server/routes/todos.js", "controller", TODOS_ROUTER)));
+
+        assertThat(detection.apis())
+                .containsExactlyInAnyOrder(
+                        new ApiEndpoint("GET", "/", 2L), new ApiEndpoint("GET", "/{id}", 2L));
+        assertThat(detection.unprefixed()).hasSize(2);
+    }
+
     @Test
     void WP5_AC19_express를_쓰지_않는_파일의_get_호출은_라우트가_아니다() {
         String code =

@@ -21,6 +21,7 @@ import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ExplainProperties;
 import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
+import com.vibenote.analysis.flow.FlowContextBuilder;
 import com.vibenote.analysis.level.LevelMapper;
 import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
@@ -411,11 +412,17 @@ public class AnalysisService {
                     chunk.stream().map(f -> AnalysisFile.of(analysisId, f)).toList());
         }
         for (List<SelectedFile> chunk : chunks(files)) {
-            analysisMapper.insertFiles(
-                    chunk.stream().map(f -> AnalysisFile.of(analysisId, f)).toList());
+            analysisMapper.insertFiles(chunk.stream().map(f -> fileRow(analysisId, f)).toList());
         }
         analysisMapper.updateIndexCounts(analysisId, files.size(), droppedFiles);
         versionCompareService.compare(analysisId);
+    }
+
+    /** 저장할 행. 전역 예외 처리기 표시를 여기서 계산해 흐름·API 탐지 쿼리가 원문을 훑지 않게 한다 (#470). */
+    private static AnalysisFile fileRow(long analysisId, SelectedFile file) {
+        AnalysisFile row = AnalysisFile.of(analysisId, file);
+        row.setErrorAdvice(FlowContextBuilder.isErrorAdvice(row));
+        return row;
     }
 
     /** 감지한 스택(WP-4 AC25)과 지원 밖 파일(AC19)을 저장한다 (SELECTING). 그사이 중단·삭제됐으면 저장하지 않는다. */
@@ -505,6 +512,11 @@ public class AnalysisService {
     /** 저장된 선별 파일 전체 (content·importance 포함, id 오름차순). EXPLAINING 이후 단계의 입력이다. */
     public List<AnalysisFile> findFiles(long analysisId) {
         return analysisMapper.findFiles(analysisId);
+    }
+
+    /** 분석 파일 전체의 id·path·layer·selected (원문 없음). 흐름 단계를 보는 사람에 맞출 때 쓴다 (#468). */
+    public List<AnalysisFile> findFileRefs(long analysisId) {
+        return analysisMapper.findFileRefs(analysisId);
     }
 
     /** 저장된 인덱스 전체 (id 오름차순, content는 루트 README만). 개요 입력의 README·파일 목록에만 쓴다 (F-26a 5.5절). */

@@ -221,7 +221,7 @@ public class ImportanceRanker {
         AnalysisStructureResponse structure =
                 analyzer.analyze(
                         graph,
-                        detection.apis(),
+                        detection.edgeCandidates(),
                         ContextPathReader.read(graph),
                         detection.incomplete(),
                         budget);

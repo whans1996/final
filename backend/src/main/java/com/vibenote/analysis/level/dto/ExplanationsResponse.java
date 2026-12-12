@@ -112,11 +112,16 @@ public record ExplanationsResponse(
                             example = "1")
                     int no,
             @Schema(description = "파일 layer", example = "controller", nullable = true) String layer,
-            @Schema(description = "파일 ID. 분석에 없는 경로면 null", example = "101", nullable = true)
+            @Schema(
+                            description =
+                                    "파일 ID. 분석에 없는 경로면 null. 주인에게는 선별 밖 파일에도 붙고, 남에게는 선별 밖 파일이면"
+                                            + " null (#468)",
+                            example = "101",
+                            nullable = true)
                     Long fileId,
             @Schema(
-                            requiredMode = Schema.RequiredMode.REQUIRED,
-                            description = "파일 경로",
+                            nullable = true,
+                            description = "파일 경로. 남(주인이 아닌 사람·비회원)에게는 선별 밖 파일 단계면 null (#468)",
                             example = "src/main/java/com/example/todo/TodoController.java")
                     String path,
             @Schema(description = "클래스.메서드", example = "TodoController.create", nullable = true)

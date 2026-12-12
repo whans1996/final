@@ -4,6 +4,7 @@ import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.domain.AnalysisDetail;
+import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.ApiEndpoint;
 import com.vibenote.analysis.usage.AiLimitKind;
 import com.vibenote.analysis.usage.AiUsageService;
@@ -147,7 +148,7 @@ public class FlowService {
         if (!started.isEmpty()) {
             events.publishEvent(new FlowRequestedEvent(started));
         }
-        return responses(analysisId);
+        return responses(analysisId, true);
     }
 
     /**
@@ -181,8 +182,8 @@ public class FlowService {
     /** 비회원도 받는 공개 GET (WP-1 AC4). */
     @Transactional(readOnly = true)
     public List<FlowResponse> list(AnalysisViewer viewer, long analysisId) {
-        analysisService.checkViewable(viewer, analysisId);
-        return responses(analysisId);
+        var analysis = analysisService.checkViewable(viewer, analysisId);
+        return responses(analysisId, viewer.isOwnerOf(analysis.getUserId()));
     }
 
     /** 아직 PENDING인 흐름 (생성기 입력). 이미 끝났거나 없으면 empty. */
@@ -220,8 +221,20 @@ public class FlowService {
         return flowMapper.failAllPending(ErrorCode.ANALYSIS_500.name(), now(), before);
     }
 
-    private List<FlowResponse> responses(long analysisId) {
-        return flowMapper.findByAnalysis(analysisId).stream().map(FlowResponse::from).toList();
+    /**
+     * 흐름 전체. 단계의 파일 정보는 보는 사람에 맞춘다 (#468, {@link FlowStepScope}): 주인은 선별 밖 파일 단계에도 fileId가 붙고, 남에게는
+     * 선별 밖 파일 단계의 경로·symbol이 없다.
+     */
+    private List<FlowResponse> responses(long analysisId, boolean owner) {
+        List<FlowResponse> responses =
+                flowMapper.findByAnalysis(analysisId).stream().map(FlowResponse::from).toList();
+        if (responses.stream().allMatch(r -> r.steps() == null || r.steps().isEmpty())) {
+            return responses;
+        }
+        List<AnalysisFile> files = analysisService.findFileRefs(analysisId);
+        return responses.stream()
+                .map(r -> r.withSteps(FlowStepScope.apply(r.steps(), owner, files)))
+                .toList();
     }
 
     /** 흐름 endpoint 문자열 ({@code "{METHOD} {path}"}). 수준 전환(WP-6)도 같은 규칙으로 API를 찾는다. */

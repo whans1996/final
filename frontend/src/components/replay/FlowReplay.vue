@@ -246,7 +246,11 @@ onBeforeUnmount(clearTimer)
         />
       </p>
       <p class="m-0 [overflow-wrap:anywhere]">{{ step.description }}</p>
-      <p class="m-0 text-sm text-text-muted"><FilePath :path="step.path" /></p>
+      <p class="m-0 text-sm text-text-muted">
+        <FilePath v-if="step.path" :path="step.path" />
+        <!-- 이슈 468: 남에게는 선별 밖 파일 단계의 경로를 가린다 -->
+        <span v-else data-step-hidden>공개하지 않는 파일</span>
+      </p>
     </div>
 
     <p v-if="status === 'none'" class="m-0 text-text-muted">
@@ -276,7 +280,7 @@ onBeforeUnmount(clearTimer)
         :path="step.path || entry.file.path"
         :highlight="range"
         :animate="!reduced"
-        :label="`${step.path} 코드`"
+        :label="`${step.path || entry.file.path} 코드`"
       />
     </template>
   </section>

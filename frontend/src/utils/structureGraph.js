@@ -1,5 +1,5 @@
 // 구조 그래프 → Vue Flow 노드·간선 (docs/specs/U-1b-structure-graph-flow.md AC1~AC4). 순수 함수만 둔다.
-// 간선 정리 규칙은 F-21a AC14(utils/mermaid.js buildStructureMermaid)와 같다. 배치는 레이어 행(위→아래) + 무게중심 한 번(dagre·elk 없음).
+// 간선 정리 규칙은 F-21a AC14와 같다 (mermaid 그림은 이슈 468에서 지웠다). 배치는 레이어 행(위→아래) + 무게중심 한 번(dagre·elk 없음).
 import { LAYER_ORDER, layerLabel } from '@/utils/layers'
 
 // 같은 줄 노드 간격(노드 폭 200 + 40), 한 레이어 안 줄 간격, 레이어 사이 간격, 한 줄 최대 노드 수

@@ -82,6 +82,18 @@ describe('AnalysisFlowCard (F-07)', () => {
     expect(wrapper.findAll('[data-step]')[1].text()).toContain('src/Unknown.java')
   })
 
+  it('이슈 468 남에게 가린 선별 밖 파일 단계는 경로 대신 "공개하지 않는 파일"이고 글은 보인다', () => {
+    const hidden = flow().steps.map((s, i) =>
+      i === 1 ? { ...s, path: null, symbol: null, fileId: null, layer: null } : s,
+    )
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: flow({ steps: hidden }) } })
+
+    const step = wrapper.findAll('[data-step]')[1]
+    expect(step.find('[data-step-hidden]').text()).toBe('공개하지 않는 파일')
+    expect(step.text()).toContain('알 수 없는 단계')
+    expect(step.find('[data-action="open-file"]').exists()).toBe(false)
+  })
+
   it('AC15 PENDING이면 생성 중 문구를 보여 준다', () => {
     const wrapper = mount(AnalysisFlowCard, {
       props: { flow: flow({ status: 'PENDING', summary: null, steps: null }) },

@@ -89,10 +89,10 @@ export function cancelAnalysis(id) {
  * sourceUrl은 URL 분석의 정규화한 저장소 주소이고 ZIP 분석이면 null이다 (F-05b AC12).
  * mine은 내 분석인지, owner는 주인 `{ id, nickname }`, memo는 주인에게만 온다 (남이면 null, F-19 AC9·AC11).
  * project는 묶인 프로젝트 `{ id, name }`, version은 버전 `{ id, number, commitSha, commitMessage, committedAt }`이고
- * 아직 버전이 없으면(FETCHING·FAILED) null이다 (P-1a AC12). indexedFileCount·droppedFileCount는 커버리지이고 F-26a 이전 분석이면 null (F-28a AC7).
+ * 아직 버전이 없으면(FETCHING·FAILED) null이다 (P-1a AC12). 남의 분석이면 project·version 모두 null이다 (이슈 468). indexedFileCount·droppedFileCount는 커버리지이고 F-26a 이전 분석이면 null (F-28a AC7).
  * WP-5 AC32·AC34: focus(요청 때 적은 중점, 없으면 null), conceptStatus(개념 추출 결과 READY·EMPTY·FAILED·RUNNING, 이전 분석은 null),
  * conceptRerunsLeft(개념 다시 뽑기 남은 횟수).
- * @returns {Promise<{ focus: string|null, conceptStatus: 'READY'|'EMPTY'|'FAILED'|'RUNNING'|null, conceptRerunsLeft: number, id: number, title: string|null, memo: string|null, mine: boolean, owner: { id: number, nickname: string }, project: { id: number, name: string }, version: object|null, projectName: string|null, sourceType: string, sourceUrl: string|null, level: string, status: string, progress: number, isPublic: boolean, errorCode: string|null, errorMessage: string|null, createdAt: string, fileCount: number, explainedFileCount: number, indexedFileCount: number|null, droppedFileCount: number|null, overview: { summary: string, techStack: string[], layers: object[], readingOrder: object[], apis: { method: string, path: string, fileId: number, fileSelected?: boolean|null }[] }|null, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, quizRegenerationsLeft: number }>}
+ * @returns {Promise<{ focus: string|null, conceptStatus: 'READY'|'EMPTY'|'FAILED'|'RUNNING'|null, conceptRerunsLeft: number, id: number, title: string|null, memo: string|null, mine: boolean, owner: { id: number, nickname: string }, project: { id: number, name: string }|null, version: object|null, projectName: string|null, sourceType: string, sourceUrl: string|null, level: string, status: string, progress: number, isPublic: boolean, errorCode: string|null, errorMessage: string|null, createdAt: string, fileCount: number, explainedFileCount: number, indexedFileCount: number|null, droppedFileCount: number|null, overview: { summary: string, techStack: string[], layers: object[], readingOrder: object[], apis: { method: string, path: string, fileId: number, fileSelected?: boolean|null }[] }|null, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, quizRegenerationsLeft: number }>}
  */
 export function fetchAnalysis(id, { signal } = {}) {
   return http.get(`/analyses/${id}`, { signal }).then((res) => res.data)
@@ -142,8 +142,9 @@ export function updateFileSelected(id, fileId, selected) {
 /**
  * 이 분석의 흐름 전체 (id 오름차순). DONE이 아니면 summary·steps가 null.
  * WP-5 AC1·AC2: 단계의 줄 범위(startLine·endLine, 못 찾으면 null)와 근거 등급(grade, 예전 응답에는 없을 수 있음)은 조회 때 붙는다.
+ * 이슈 468: 남에게는 선별 밖 파일 단계의 path·symbol·fileId·layer가 null이고, 주인에게는 그 단계에도 fileId가 붙는다.
  * WP-5 AC23: scenario는 NORMAL(정상)·FAILURE(실패 경로). 실패 경로를 코드에서 못 찾으면 DONE이고 steps가 빈 배열이다 (AC25).
- * @returns {Promise<{ id: number, method: string, path: string, scenario: 'NORMAL'|'FAILURE', status: 'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, summary: string|null, steps: { no: number, layer: string|null, fileId: number|null, path: string, symbol: string|null, title: string, description: string, startLine: number|null, endLine: number|null, grade: 'CODE'|'AI'|null }[]|null, webLayer: object|null, createdAt: string }[]>}
+ * @returns {Promise<{ id: number, method: string, path: string, scenario: 'NORMAL'|'FAILURE', status: 'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, summary: string|null, steps: { no: number, layer: string|null, fileId: number|null, path: string|null, symbol: string|null, title: string, description: string, startLine: number|null, endLine: number|null, grade: 'CODE'|'AI'|null }[]|null, webLayer: object|null, createdAt: string }[]>}
  */
 export function fetchAnalysisFlows(id) {
   return http.get(`/analyses/${id}/flows`).then((res) => res.data)

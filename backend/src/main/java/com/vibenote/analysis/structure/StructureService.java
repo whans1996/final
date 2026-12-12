@@ -168,15 +168,19 @@ public class StructureService {
         if (apis != null) {
             ApiDetector.Detection detection = ApiDetector.scan(apiFiles);
             incomplete = detection.incomplete();
-            if (!detection.duplicates().isEmpty()) {
-                // 저장된 개요에 같은 method+path가 있을 때만 덧붙인다. 없으면 중복만 유일한 후보가 되어 틀린 간선을 확정한다
+            if (!detection.duplicates().isEmpty() || !detection.unprefixed().isEmpty()) {
+                // 저장된 개요에 같은 method+path가 있을 때만 덧붙인다. 없으면 중복만 유일한 후보가 되어 틀린 간선을 확정한다.
+                // #436 리뷰: 다시 훑은 목록(접두를 아는 라우트가 남는다)도 같이 합친 뒤 접두를 모르는 것을 뺀다. 저장된 목록이 접두를
+                // 모르는 라우트를 남겼어도 같은 method+path의 맞는 라우트가 사라지지 않는다
                 Set<String> keys = new HashSet<>();
                 apis.forEach(api -> keys.add(api.method() + " " + api.path()));
-                List<ApiEndpoint> merged = new ArrayList<>(apis);
-                detection.duplicates().stream()
+                java.util.LinkedHashSet<ApiEndpoint> merged = new java.util.LinkedHashSet<>(apis);
+                java.util.stream.Stream.concat(
+                                detection.apis().stream(), detection.duplicates().stream())
                         .filter(d -> keys.contains(d.method() + " " + d.path()))
                         .forEach(merged::add);
-                apis = merged;
+                // 접두를 정하지 못한 Express 라우터의 라우트는 실제 URL과 달라 HTTP 간선 후보로 쓰지 않는다 (목록에는 남는다)
+                apis = detection.withoutUnprefixed(new ArrayList<>(merged));
             }
         }
         return analyzer.analyze(files, apis, contextPath, incomplete, budget);

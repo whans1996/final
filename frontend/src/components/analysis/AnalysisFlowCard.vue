@@ -263,7 +263,9 @@ const noFailurePath = computed(
                   >:{{ shortLines(step.startLine, step.endLine) }}</span
                 >
               </button>
-              <FilePath v-else :path="step.path" />
+              <FilePath v-else-if="step.path" :path="step.path" />
+              <!-- 이슈 468: 남에게는 선별 밖 파일 단계의 경로를 가린다 (단계 글은 그대로) -->
+              <span v-else data-step-hidden>공개하지 않는 파일</span>
             </p>
             <ExplanationParagraph
               :analysis-id="analysisId"
