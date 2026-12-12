@@ -154,10 +154,11 @@ public interface AnalysisMapper {
             @Param("role") String role,
             @Param("summary") String summary,
             @Param("whyThisWay") String whyThisWay,
-            @Param("commonMisconception") String commonMisconception);
+            @Param("commonMisconception") String commonMisconception,
+            @Param("attempt") Integer attempt);
 
     /** PENDING인 파일을 FAILED로 바꾼다 (F-28b AC5). 바꾼 행 수. */
-    int failFileExplain(long fileId);
+    int failFileExplain(@Param("fileId") long fileId, @Param("attempt") Integer attempt);
 
     /**
      * PENDING인 요청 시 설명을 모두 FAILED로 바꾼다 (재시작 복구, F-28b AC10). 바꾼 행 수. {@code before}가 있으면 그 시각보다 오래

@@ -292,7 +292,7 @@
     <!-- F-28b: 요청 시 파일 설명 작업이 읽는다 -->
     <select id="findFileById" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, content, summary, why_this_way, common_misconception,
-               selected, explain_status
+               selected, explain_status, explain_attempt
         FROM analysis_files
         JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE id = #{fileId}
@@ -306,7 +306,8 @@
     </select>
 
     <update id="startFileExplain">
-        UPDATE analysis_files SET explain_status = 'PENDING', explain_requested_at = #{now} WHERE id = #{fileId}
+        UPDATE analysis_files SET explain_status = 'PENDING', explain_requested_at = #{now}, explain_attempt = explain_attempt + 1
+        WHERE id = #{fileId}
     </update>
 
     <update id="finishFileExplain">
@@ -314,10 +315,12 @@
         SET role = #{role}, summary = #{summary}, why_this_way = #{whyThisWay},
             common_misconception = #{commonMisconception}, explain_status = 'DONE'
         WHERE id = #{fileId} AND explain_status = 'PENDING'
+          <if test="attempt != null">AND explain_attempt = #{attempt}</if>
     </update>
 
     <update id="failFileExplain">
         UPDATE analysis_files SET explain_status = 'FAILED' WHERE id = #{fileId} AND explain_status = 'PENDING'
+          <if test="attempt != null">AND explain_attempt = #{attempt}</if>
     </update>
 
     <update id="failInterruptedFileExplains">

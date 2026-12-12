@@ -42,7 +42,21 @@ public class InterviewSaveService {
     @Transactional
     public boolean complete(
             long interviewId, List<GeneratedQuestion> questions, List<String> ownedPaths) {
-        if (mapper.complete(interviewId, now(), ownedPaths.isEmpty() ? null : ownedPaths) != 1) {
+        return complete(interviewId, questions, ownedPaths, null);
+    }
+
+    /**
+     * @param attempt 시작 때 읽은 실행 번호 (#386). 다시 시도로 번호가 바뀌었으면 저장하지 않는다. null이면 번호를 보지 않는다(접수 직후 실행기
+     *     거절)
+     */
+    @Transactional
+    public boolean complete(
+            long interviewId,
+            List<GeneratedQuestion> questions,
+            List<String> ownedPaths,
+            Integer attempt) {
+        if (mapper.complete(interviewId, now(), ownedPaths.isEmpty() ? null : ownedPaths, attempt)
+                != 1) {
             return false;
         }
         mapper.archiveQuestions(interviewId, now());
@@ -58,7 +72,16 @@ public class InterviewSaveService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(long interviewId, ErrorCode code) {
-        mapper.markFailed(interviewId, code.name(), now());
+        markFailed(interviewId, code, null);
+    }
+
+    /**
+     * @param attempt 시작 때 읽은 실행 번호 (#386). 다시 시도로 번호가 바뀌었으면 저장하지 않는다. null이면 번호를 보지 않는다(접수 직후 실행기
+     *     거절)
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markFailed(long interviewId, ErrorCode code, Integer attempt) {
+        mapper.markFailed(interviewId, code.name(), now(), attempt);
     }
 
     /** PENDING을 모두 FAILED·ANALYSIS_500으로 (서버 재시작, AC10). 바꾼 수를 돌려준다. */

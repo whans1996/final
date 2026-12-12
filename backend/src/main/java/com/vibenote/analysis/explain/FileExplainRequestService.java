@@ -84,13 +84,25 @@ public class FileExplainRequestService {
     /** PENDING이면 설명을 저장하고 DONE (AC3). 커밋 뒤 구조 캐시가 그 분석을 비운다 (WP-5 AC4 노드 요약, Codex #434). */
     @Transactional
     public void markDone(long analysisId, FileExplanation explanation) {
-        analysisMapper.finishFileExplain(
-                explanation.fileId(),
-                explanation.role(),
-                explanation.summary(),
-                explanation.whyThisWay(),
-                explanation.commonMisconception());
-        events.publishEvent(new AnalysisFileExplainedEvent(analysisId));
+        markDone(analysisId, explanation, null);
+    }
+
+    /**
+     * @param attempt 시작 때 읽은 실행 번호 (#386). 다시 시도로 번호가 바뀌었으면 저장하지 않는다. null이면 번호를 보지 않는다(접수 직후 실행기
+     *     거절)
+     */
+    @Transactional
+    public void markDone(long analysisId, FileExplanation explanation, Integer attempt) {
+        if (analysisMapper.finishFileExplain(
+                        explanation.fileId(),
+                        explanation.role(),
+                        explanation.summary(),
+                        explanation.whyThisWay(),
+                        explanation.commonMisconception(),
+                        attempt)
+                == 1) {
+            events.publishEvent(new AnalysisFileExplainedEvent(analysisId));
+        }
     }
 
     /**
@@ -99,7 +111,16 @@ public class FileExplainRequestService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(long fileId) {
-        analysisMapper.failFileExplain(fileId);
+        markFailed(fileId, null);
+    }
+
+    /**
+     * @param attempt 시작 때 읽은 실행 번호 (#386). 다시 시도로 번호가 바뀌었으면 저장하지 않는다. null이면 번호를 보지 않는다(접수 직후 실행기
+     *     거절)
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markFailed(long fileId, Integer attempt) {
+        analysisMapper.failFileExplain(fileId, attempt);
     }
 
     /** 재시작으로 중단된 요청 시 설명을 FAILED로 (AC10). */

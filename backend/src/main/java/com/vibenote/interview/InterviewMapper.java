@@ -30,13 +30,15 @@ public interface InterviewMapper {
     int complete(
             @Param("id") long id,
             @Param("now") LocalDateTime now,
-            @Param("ownedPaths") List<String> ownedPaths);
+            @Param("ownedPaths") List<String> ownedPaths,
+            @Param("attempt") Integer attempt);
 
     /** PENDING을 FAILED로. 이미 끝났으면 0. */
     int markFailed(
             @Param("id") long id,
             @Param("errorCode") String errorCode,
-            @Param("now") LocalDateTime now);
+            @Param("now") LocalDateTime now,
+            @Param("attempt") Integer attempt);
 
     /** PENDING을 모두 FAILED로 (서버 재시작, AC10). {@code before}가 있으면 그 시각보다 오래 멈춘 것만 (WP-2 AC25 감시). */
     int failAllPending(
@@ -109,13 +111,15 @@ public interface InterviewMapper {
             @Param("id") long id,
             @Param("grade") FeedbackGrade grade,
             @Param("feedback") StoredFeedback feedback,
-            @Param("now") LocalDateTime now);
+            @Param("now") LocalDateTime now,
+            @Param("attempt") Integer attempt);
 
     /** PENDING을 FAILED로. 이미 끝났으면 0. */
     int markAnswerFailed(
             @Param("id") long id,
             @Param("errorCode") String errorCode,
-            @Param("now") LocalDateTime now);
+            @Param("now") LocalDateTime now,
+            @Param("attempt") Integer attempt);
 
     /** FAILED를 PENDING으로 되돌리고 실패 코드를 비운다 (AC10). */
     int resetAnswerFailed(@Param("id") long id, @Param("now") LocalDateTime now);

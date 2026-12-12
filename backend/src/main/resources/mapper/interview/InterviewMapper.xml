@@ -21,7 +21,7 @@
     </resultMap>
 
     <sql id="interviewColumns">
-        id, analysis_id, status, error_code, regenerations, generated_at, owned_paths, created_at, updated_at
+        id, analysis_id, status, error_code, regenerations, generated_at, owned_paths, attempt, created_at, updated_at
     </sql>
 
     <select id="findByAnalysis" resultMap="interview">
@@ -41,13 +41,14 @@
     <!-- FAILED 다시 시도. retry_count가 max 미만일 때만 1 늘린다 (WP-2 AC23). 0행이면 횟수 소진 -->
     <update id="resetFailed">
         UPDATE analysis_interviews
-        SET status = 'PENDING', error_code = NULL, updated_at = #{now}, retry_count = retry_count + 1
+        SET status = 'PENDING', error_code = NULL, updated_at = #{now}, retry_count = retry_count + 1, attempt = attempt + 1
         WHERE id = #{id} AND status = 'FAILED' AND retry_count &lt; #{max}
     </update>
 
     <update id="startRegeneration">
         UPDATE analysis_interviews
-        SET status = 'PENDING', regenerations = regenerations + 1, error_code = NULL, updated_at = #{now}
+        SET status = 'PENDING', regenerations = regenerations + 1, error_code = NULL, updated_at = #{now},
+            attempt = attempt + 1
         WHERE id = #{id} AND status = 'DONE' AND regenerations &lt; #{max}
     </update>
 
@@ -57,6 +58,7 @@
         SET status = 'DONE', error_code = NULL, generated_at = #{now}, updated_at = #{now}, retry_count = 0,
             owned_paths = #{ownedPaths, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
         WHERE id = #{id} AND status = 'PENDING'
+          <if test="attempt != null">AND attempt = #{attempt}</if>
     </update>
 
     <!--
@@ -80,6 +82,7 @@
         UPDATE analysis_interviews
         SET <include refid="failOrRevert"/>
         WHERE id = #{id} AND status = 'PENDING'
+          <if test="attempt != null">AND attempt = #{attempt}</if>
     </update>
 
     <update id="failAllPending">
@@ -155,7 +158,7 @@
     <sql id="answerColumns">
         ans.id, ans.question_id, ans.user_id, ans.answer, ans.status, ans.error_code, ans.grade, ans.feedback,
         ans.feedback_at, ans.created_at, ans.updated_at, ans.follow_up_of, ans.follow_up_question, ans.follow_up_key_points,
-        ans.elapsed_seconds,
+        ans.elapsed_seconds, ans.attempt,
         (SELECT COUNT(*) FROM interview_answers v
          WHERE v.question_id = ans.question_id AND v.follow_up_of &lt;=&gt; ans.follow_up_of AND v.id &lt;= ans.id) AS version
     </sql>
@@ -232,17 +235,19 @@
             feedback = #{feedback, javaType=com.vibenote.interview.StoredFeedback, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
             feedback_at = #{now}, updated_at = #{now}
         WHERE id = #{id} AND status = 'PENDING'
+          <if test="attempt != null">AND attempt = #{attempt}</if>
     </update>
 
     <update id="markAnswerFailed">
         UPDATE interview_answers
         SET status = 'FAILED', error_code = #{errorCode}, updated_at = #{now}
         WHERE id = #{id} AND status = 'PENDING'
+          <if test="attempt != null">AND attempt = #{attempt}</if>
     </update>
 
     <update id="resetAnswerFailed">
         UPDATE interview_answers
-        SET status = 'PENDING', error_code = NULL, requested_at = #{now}, updated_at = #{now}
+        SET status = 'PENDING', error_code = NULL, requested_at = #{now}, updated_at = #{now}, attempt = attempt + 1
         WHERE id = #{id} AND status = 'FAILED'
     </update>
 

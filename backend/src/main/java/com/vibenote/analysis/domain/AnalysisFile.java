@@ -10,6 +10,10 @@ import com.vibenote.analysis.pipeline.SelectedFile;
 public class AnalysisFile {
 
     private Long id;
+
+    /** 실행 번호 (#386). 다시 시도·다시 만들기 때 1 늘고, 작업은 시작 때 읽은 번호로만 저장한다. */
+    private int explainAttempt;
+
     private long analysisId;
     private String path;
     private String layer;
@@ -171,5 +175,13 @@ public class AnalysisFile {
 
     public void setContent(String content) {
         this.content = content;
+    }
+
+    public int getExplainAttempt() {
+        return explainAttempt;
+    }
+
+    public void setExplainAttempt(int explainAttempt) {
+        this.explainAttempt = explainAttempt;
     }
 }

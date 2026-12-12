@@ -9,7 +9,7 @@
     </resultMap>
 
     <sql id="flowColumns">
-        id, analysis_id, endpoint, scenario, status, summary, steps, error_code, created_at, updated_at
+        id, analysis_id, endpoint, scenario, status, summary, steps, error_code, attempt, created_at, updated_at
     </sql>
 
     <!-- F-07 AC7. 같은 분석의 동시 요청을 차례로 세려고 analyses 행을 잠근다 -->
@@ -96,7 +96,7 @@
     <update id="resetFailed">
         UPDATE analysis_flows
         SET status = 'PENDING', summary = NULL, steps = NULL, error_code = NULL, updated_at = #{now},
-            retry_count = retry_count + 1
+            retry_count = retry_count + 1, attempt = attempt + 1
         WHERE id = #{id} AND status = 'FAILED' AND retry_count &lt; #{max}
     </update>
 
@@ -107,12 +107,14 @@
                       typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
             updated_at = #{now}
         WHERE id = #{id} AND status = 'PENDING'
+          <if test="attempt != null">AND attempt = #{attempt}</if>
     </update>
 
     <update id="markFailed">
         UPDATE analysis_flows
         SET status = 'FAILED', error_code = #{errorCode}, updated_at = #{now}
         WHERE id = #{id} AND status = 'PENDING'
+          <if test="attempt != null">AND attempt = #{attempt}</if>
     </update>
 
     <update id="failAllPending">
