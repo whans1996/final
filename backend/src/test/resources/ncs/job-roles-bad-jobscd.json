@@ -3,7 +3,7 @@
   "searchUrlTemplate": "https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?srcKeyword={query}",
   "roles": [
     {
-      "code": "APP_SW",
+      "code": "APP_SW", "titleKeywords": ["개발"],
       "name": "응용SW 개발자",
       "subClass": "응용SW엔지니어링",
       "description": "요구사항에 맞춰 서버·화면 프로그램을 구현하고 테스트·배포해요.",
@@ -18,7 +18,7 @@
       ]
     },
     {
-      "code": "DB",
+      "code": "DB", "titleKeywords": ["개발"],
       "name": "DB 엔지니어",
       "subClass": "DB엔지니어링",
       "description": "데이터 모델을 설계하고 SQL로 데이터를 다루며 성능과 품질을 관리해요.",
@@ -31,7 +31,7 @@
       "work24JobsCd": []
     },
     {
-      "code": "SECURITY",
+      "code": "SECURITY", "titleKeywords": ["개발"],
       "name": "보안 엔지니어",
       "subClass": "보안엔지니어링",
       "description": "시스템과 SW의 취약점을 찾고 보안 기능을 설계·구축해요.",
@@ -46,7 +46,7 @@
       ]
     },
     {
-      "code": "UI_UX",
+      "code": "UI_UX", "titleKeywords": ["개발"],
       "name": "UI/UX 개발자",
       "subClass": "UI/UX엔지니어링",
       "description": "사용자 화면을 설계하고 쓰기 쉬운 인터페이스를 만들어요.",
@@ -62,7 +62,7 @@
       ]
     },
     {
-      "code": "ARCHITECTURE",
+      "code": "ARCHITECTURE", "titleKeywords": ["개발"],
       "name": "SW 아키텍트",
       "subClass": "SW아키텍처",
       "description": "시스템 구조를 설계하고 기술 요소를 골라 개발 방향을 정해요.",
@@ -77,7 +77,7 @@
       ]
     },
     {
-      "code": "TEST",
+      "code": "TEST", "titleKeywords": ["개발"],
       "name": "QA·테스트 엔지니어",
       "subClass": "IT테스트",
       "description": "테스트를 설계·실행해 SW 품질을 확인하고 결함을 관리해요.",

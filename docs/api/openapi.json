@@ -4714,7 +4714,7 @@
             "type" : "string"
           },
           "items" : {
-            "description" : "마감 전 공고, 마감일 빠른 순 최대 5건",
+            "description" : "마감 전 공고 최대 5건. 제목에 직무 키워드가 있는 공고 먼저, 그 안에서 마감일 빠른 순",
             "items" : {
               "$ref" : "#/components/schemas/JobPostingResponse"
             },
@@ -19176,7 +19176,7 @@
     },
     "/api/jobs/{code}/postings" : {
       "get" : {
-        "description" : "고용24 공채속보(한국고용정보원, 공공누리 제4유형)에서 그 직무 직종의 마감 전 공고를 마감일 빠른 순으로 최대 5건 준다. 받은 값을 고치지 않고 DB에 저장하지 않는다(직무별 메모리 캐시: 성공 1시간·실패 5분). 키가 없거나 조회가 실패하면 available=false와 검색 주소만 준다 (WP-8 H5).",
+        "description" : "고용24 공채속보(한국고용정보원, 공공누리 제4유형)에서 그 직무 직종의 마감 전 공고를 최대 5건 준다. 제목에 직무 키워드가 있는 공고를 먼저, 그 안에서 마감일 빠른 순 (#396). 받은 값을 고치지 않고 DB에 저장하지 않는다(직무별 메모리 캐시: 성공 1시간·실패 5분). 키가 없거나 조회가 실패하면 available=false와 검색 주소만 준다 (WP-8 H5).",
         "operationId" : "postings",
         "parameters" : [ {
           "description" : "직무 코드",

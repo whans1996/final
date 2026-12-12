@@ -102,6 +102,25 @@ class FlowStepScopeApiTest extends FlowTestSupport {
     }
 
     @Test
+    void 이슈468_Codex_흐름을_만든_뒤_주인이_선별에_더한_파일의_단계는_남에게도_보인다() throws Exception {
+        long owner = createUser("i468s");
+        long other = createUser("i468so");
+        long id = publicAnalysis(owner);
+        // 만들 때는 선별 밖이라 단계 JSON에 fileId가 없다. 주인이 나중에 설명 대상으로 더한다
+        jdbc.update("UPDATE analysis_files SET selected = TRUE WHERE id = ?", adminController);
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/flows", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(other)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].steps[1].fileId").value(adminController))
+                .andExpect(
+                        jsonPath("$[0].steps[1].path")
+                                .value("src/main/java/admin/AdminNoticeController.java"))
+                .andExpect(jsonPath("$[0].steps[1].symbol").value("AdminNoticeController.create"));
+    }
+
+    @Test
     void 이슈468_AC2_주인에게는_선별_밖_파일_단계에도_fileId와_줄_범위가_붙는다() throws Exception {
         long owner = createUser("i468c");
         long id = publicAnalysis(owner);

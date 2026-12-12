@@ -30,7 +30,7 @@ public record JobPostingsResponse(
                 String searchUrl,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "마감 전 공고, 마감일 빠른 순 최대 5건")
+                        description = "마감 전 공고 최대 5건. 제목에 직무 키워드가 있는 공고 먼저, 그 안에서 마감일 빠른 순")
                 List<JobPostingResponse> items) {
 
     public static final String SOURCE = "고용24 공채속보";

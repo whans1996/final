@@ -529,7 +529,7 @@ TODO 계획을 4버튼 평가로 완료하고 다음 회차 TODO를 만든다. �
 
 **직무별 공채속보** · 권한: 로그인
 
-고용24 공채속보(한국고용정보원, 공공누리 제4유형)에서 그 직무 직종의 마감 전 공고를 마감일 빠른 순으로 최대 5건 준다. 받은 값을 고치지 않고 DB에 저장하지 않는다(직무별 메모리 캐시: 성공 1시간·실패 5분). 키가 없거나 조회가 실패하면 available=false와 검색 주소만 준다 (WP-8 H5).
+고용24 공채속보(한국고용정보원, 공공누리 제4유형)에서 그 직무 직종의 마감 전 공고를 최대 5건 준다. 제목에 직무 키워드가 있는 공고를 먼저, 그 안에서 마감일 빠른 순 (#396). 받은 값을 고치지 않고 DB에 저장하지 않는다(직무별 메모리 캐시: 성공 1시간·실패 5분). 키가 없거나 조회가 실패하면 available=false와 검색 주소만 준다 (WP-8 H5).
 
 **파라미터**
 
@@ -6371,7 +6371,7 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `available` | boolean | 필수 | 공채를 받아 왔는지 | `true` |
 | `fetchedAt` | string(date-time) | 필수 | 조회 시각 (캐시면 처음 받은 시각) | `2026-12-06T10:00:00+09:00` |
-| `items` | [JobPostingResponse](#jobpostingresponse)[] | 필수 | 마감 전 공고, 마감일 빠른 순 최대 5건 | - |
+| `items` | [JobPostingResponse](#jobpostingresponse)[] | 필수 | 마감 전 공고 최대 5건. 제목에 직무 키워드가 있는 공고 먼저, 그 안에서 마감일 빠른 순 | - |
 | `searchUrl` | string | 필수 | 그 직무의 고용24 채용정보 검색 주소 | `https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?srcKeyword=%EB%B0%B1%EC%97%94%EB%93%9C%20%EA%B0%9C%EB%B0%9C%EC%9E%90` |
 | `source` | string | 필수 | 출처 | `고용24 공채속보` |
 
