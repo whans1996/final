@@ -107,6 +107,79 @@ class JsApiRoutesTest {
     }
 
     @Test
+    void 이슈436_리뷰_경로_없이_붙인_라우터는_접두가_없는_것으로_정해진다() {
+        String sameFile =
+                """
+                const express = require('express');
+                const app = express();
+                const router = express.Router();
+                router.get('/api/health', health);
+                app.use(express.json());
+                app.use(router);
+                """;
+        String full =
+                """
+                const express = require('express');
+                const router = express.Router();
+                router.get('/api/todos', list);
+                module.exports = router;
+                """;
+        String app =
+                """
+                const express = require('express');
+                const todos = require('./routes/todos');
+                const app = express();
+                app.use(cors());
+                app.use(todos);
+                app.use(require('./routes/auth'));
+                """;
+
+        ApiDetector.Detection detection =
+                ApiDetector.scan(
+                        List.of(
+                                file(1, "a/server.js", "controller", sameFile),
+                                file(2, "server/app.js", "controller", app),
+                                file(3, "server/routes/todos.js", "controller", full),
+                                file(4, "server/routes/auth.ts", "controller", AUTH_ROUTER)));
+
+        assertThat(detection.apis())
+                .containsExactlyInAnyOrder(
+                        new ApiEndpoint("GET", "/api/health", 1L),
+                        new ApiEndpoint("GET", "/api/todos", 3L),
+                        new ApiEndpoint("POST", "/login", 4L));
+        assertThat(detection.unprefixed()).isEmpty();
+        // 라우터를 붙이기만 하는 진입 파일은 라우트 파일이다 (리뷰 권장 6)
+        assertThat(JsApiRoutes.isRouteFile("server/app.js", app)).isTrue();
+    }
+
+    @Test
+    void 이슈436_리뷰_같은_method_path면_접두를_아는_라우트가_목록에_남는다() {
+        String app =
+                """
+                const express = require('express');
+                const app = express();
+                app.get('/api/x', x);
+                """;
+        String orphan =
+                """
+                const express = require('express');
+                const router = express.Router();
+                router.get('/api/x', y);
+                """;
+
+        ApiDetector.Detection detection =
+                ApiDetector.scan(
+                        List.of(
+                                file(5, "server/app.js", "controller", app),
+                                file(2, "server/routes/orphan.js", "controller", orphan)));
+
+        assertThat(detection.apis()).containsExactly(new ApiEndpoint("GET", "/api/x", 5L));
+        assertThat(detection.edgeCandidates())
+                .containsExactly(new ApiEndpoint("GET", "/api/x", 5L));
+        assertThat(detection.withoutUnprefixed(detection.duplicates())).isEmpty();
+    }
+
+    @Test
     void 이슈436_ESM_import와_index_파일도_따라간다() {
         String app =
                 """

@@ -137,6 +137,8 @@ public final class ApiDetector {
         found.stream()
                 .sorted(
                         Comparator.comparing(ApiDetector::outsideSelection)
+                                // #436 리뷰: 같은 method+path면 접두를 아는 라우트가 남고 모르는 것이 중복으로 간다
+                                .thenComparing(unprefixed::contains)
                                 .thenComparing(ApiEndpoint::path)
                                 .thenComparing(ApiEndpoint::method)
                                 .thenComparing(

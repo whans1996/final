@@ -292,6 +292,9 @@ final class SymbolRangeScanner {
     /** 제네릭이라 JSX가 아님 (읽기 실패 -1과 달리 그 파일의 JSX 지우기를 끄지 않는다). */
     private static final int NOT_JSX = -2;
 
+    /** 중첩 상한. 넘으면 읽지 못한 것으로 보고 그 파일은 JSX 지우기를 끈다 (깊은 입력에서 스택이 넘치지 않게, 리뷰). */
+    private static final int MAX_JSX_DEPTH = 200;
+
     private static final Pattern JSX_TAG = Pattern.compile("[A-Za-z_$][\\w$.:-]*");
 
     /** 식 안에서 JSX가 올 수 있는 앞 글자 (그 밖이면 {@code <}는 비교). */
@@ -303,10 +306,17 @@ final class SymbolRangeScanner {
 
     /** {@code <}에서 시작한 JSX 요소의 끝(닫는 {@code >} 다음). 제네릭이면 {@link #NOT_JSX}, 읽지 못하면 -1. */
     static int jsxEnd(String src, int i) {
+        return jsxEnd(src, i, 0);
+    }
+
+    private static int jsxEnd(String src, int i, int depth) {
+        if (depth > MAX_JSX_DEPTH) {
+            return -1;
+        }
         int n = src.length();
         int j = i + 1;
         if (at(src, j) == '>') {
-            return jsxChildren(src, j + 1);
+            return jsxChildren(src, j + 1, depth);
         }
         Matcher tag = JSX_TAG.matcher(src).region(Math.min(j, n), n);
         if (!tag.lookingAt()) {
@@ -318,13 +328,23 @@ final class SymbolRangeScanner {
         if (at(src, k) == ',' || (src.startsWith("extends", k) && !isWordChar(at(src, k + 7)))) {
             return NOT_JSX;
         }
+        // 타입 제네릭 `<T = X>`(이름 뒤 바로 `=`는 JSX 속성이 아니다)·`<T>(…)`(한 글자 대문자 타입 인자 뒤 매개변수)
+        if (at(src, k) == '=') {
+            return NOT_JSX;
+        }
+        if (at(src, k) == '>'
+                && tag.group().length() == 1
+                && Character.isUpperCase(tag.group().charAt(0))
+                && at(src, skipSpace(src, k + 1)) == '(') {
+            return NOT_JSX;
+        }
         while (j < n) {
             char c = src.charAt(j);
             if (c == '/' && at(src, j + 1) == '>') {
                 return j + 2;
             }
             if (c == '>') {
-                return jsxChildren(src, j + 1);
+                return jsxChildren(src, j + 1, depth);
             }
             if (c == '"' || c == '\'') {
                 int e = src.indexOf(c, j + 1);
@@ -333,7 +353,7 @@ final class SymbolRangeScanner {
                 }
                 j = e + 1;
             } else if (c == '{') {
-                j = jsxExprEnd(src, j);
+                j = jsxExprEnd(src, j, depth);
                 if (j < 0) {
                     return -1;
                 }
@@ -347,12 +367,12 @@ final class SymbolRangeScanner {
     }
 
     /** 여는 태그 뒤 자식들: 글은 건너뛰고 {@code {식}}·자식 요소를 읽은 뒤 닫는 태그 다음 오프셋. */
-    private static int jsxChildren(String src, int j) {
+    private static int jsxChildren(String src, int j, int depth) {
         int n = src.length();
         while (j < n) {
             char c = src.charAt(j);
             if (c == '{') {
-                j = jsxExprEnd(src, j);
+                j = jsxExprEnd(src, j, depth);
                 if (j < 0) {
                     return -1;
                 }
@@ -361,7 +381,7 @@ final class SymbolRangeScanner {
                     int e = src.indexOf('>', j + 2);
                     return e < 0 ? -1 : e + 1;
                 }
-                j = jsxEnd(src, j);
+                j = jsxEnd(src, j, depth + 1);
                 if (j < 0) {
                     return -1;
                 }
@@ -373,7 +393,7 @@ final class SymbolRangeScanner {
     }
 
     /** {@code {}에서 짝이 맞는 {@code }} 다음 오프셋. 문자열·주석을 건너뛰고 안의 JSX 요소도 읽는다. */
-    private static int jsxExprEnd(String src, int j) {
+    private static int jsxExprEnd(String src, int j, int nest) {
         int n = src.length();
         int depth = 0;
         char prev = '{';
@@ -411,7 +431,7 @@ final class SymbolRangeScanner {
                     && isJsxStart(at(src, k + 1))
                     && (JSX_BEFORE.indexOf(prev) >= 0
                             || prevToken(src, k).word().equals("return"))) {
-                int e = jsxEnd(src, k);
+                int e = jsxEnd(src, k, nest + 1);
                 if (e < 0) {
                     return -1;
                 }
@@ -424,7 +444,8 @@ final class SymbolRangeScanner {
             } else if (c == '}' && --depth == 0) {
                 return k + 1;
             }
-            if (!Character.isWhitespace(c)) {
+            // FE `/\s/`와 같은 공백 판정 (리뷰 권장 3)
+            if (!isSpace(c)) {
                 prev = c;
             }
         }

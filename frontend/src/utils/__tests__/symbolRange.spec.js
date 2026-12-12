@@ -477,3 +477,14 @@ describe('findSymbolRange 공용 fixture (WP-5 AC1)', () => {
     expect(findSymbolRange(content, symbol, `src/${file}`)).toEqual(expected)
   })
 })
+
+describe('findSymbolRange JSX 깊이 (이슈 432 리뷰)', () => {
+  it('JSX가 아주 깊게 중첩돼도 스택이 넘치지 않고 뒤 선언을 찾는다', () => {
+    const deep =
+      'const x = ' +
+      '<a>'.repeat(5000) +
+      '</a>'.repeat(5000) +
+      '\nexport function after() {\n  return 1\n}\n'
+    expect(findSymbolRange(deep, 'after', 'src/Deep.tsx')).toEqual({ start: 2, end: 4 })
+  })
+})

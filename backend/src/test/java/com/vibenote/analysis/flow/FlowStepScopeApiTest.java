@@ -128,6 +128,40 @@ class FlowStepScopeApiTest extends FlowTestSupport {
     }
 
     @Test
+    void 이슈468_리뷰_웹_바깥_층_근거도_남에게는_선별_밖_파일을_빼고_주인에게는_fileId를_붙인다() throws Exception {
+        long owner = createUser("i468e");
+        long other = createUser("i468eo");
+        long id = publicAnalysis(owner);
+        jdbc.update(
+                "INSERT INTO analysis_flows (analysis_id, endpoint, status, summary, steps,"
+                        + " created_at) VALUES (?, 'POST /api/admin/notices', 'DONE', '요약', ?, ?)",
+                id,
+                "[{\"no\":1,\"layer\":null,\"fileId\":null,\"path\":\"src/main/java/admin/AdminNoticeController.java\",\"symbol\":\"AdminNoticeController.create\",\"title\":\"받기\",\"description\":\"받는다\"}]",
+                LocalDateTime.now(KST).withNano(0));
+
+        String forOther =
+                mockMvc.perform(
+                                get("/api/analyses/{id}/flows", id)
+                                        .header(HttpHeaders.AUTHORIZATION, bearer(other)))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        org.assertj.core.api.Assertions.assertThat(forOther)
+                .doesNotContain("AdminNoticeController");
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/flows", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                .andExpect(
+                        jsonPath("$[1].webLayer.before[0].evidence[0].fileId")
+                                .value(adminController))
+                .andExpect(
+                        jsonPath("$[1].webLayer.before[0].evidence[0].path")
+                                .value("src/main/java/admin/AdminNoticeController.java"));
+    }
+
+    @Test
     void 이슈468_AC3_남에게_가는_상세_응답에는_프로젝트와_커밋_정보가_없다() throws Exception {
         long owner = createUser("i468d");
         long other = createUser("i468do");

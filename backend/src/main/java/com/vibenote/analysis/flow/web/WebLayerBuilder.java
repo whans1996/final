@@ -172,8 +172,41 @@ public final class WebLayerBuilder {
                 .toList();
     }
 
+    /** 근거는 늘 fileId를 단다. 선별 밖 파일 근거를 남에게 가리는 일은 {@link #scope}가 한다 (#468). */
     private static WebEvidence evidence(FileFacts file, int line) {
-        return new WebEvidence(file.selected() ? file.fileId() : null, file.path(), line);
+        return new WebEvidence(file.fileId(), file.path(), line);
+    }
+
+    /**
+     * 보는 사람에 맞춘 웹 바깥 층 (#468, 결정 D13). 주인이면 그대로(선별 밖 파일도 연다, F-28b). 남이면 지금 선별 파일이 아닌 근거를 빼고, 근거가
+     * 남지 않은 단계는 싣지 않는다 (근거가 없으면 단계를 싣지 않는 규칙과 같다).
+     */
+    public static FlowWebLayer scope(FlowWebLayer layer, boolean owner, WebFacts facts) {
+        if (layer == null || owner) {
+            return layer;
+        }
+        return new FlowWebLayer(visible(layer.before(), facts), visible(layer.after(), facts));
+    }
+
+    private static List<WebStep> visible(List<WebStep> steps, WebFacts facts) {
+        List<WebStep> out = new ArrayList<>();
+        for (WebStep step : steps) {
+            List<WebEvidence> kept =
+                    step.evidence().stream()
+                            .filter(
+                                    e -> {
+                                        FileFacts f =
+                                                e.fileId() == null
+                                                        ? null
+                                                        : facts.files().get(e.fileId());
+                                        return f != null && f.selected();
+                                    })
+                            .toList();
+            if (!kept.isEmpty()) {
+                out.add(new WebStep(step.key(), kept, step.moreEvidence(), step.concepts()));
+            }
+        }
+        return out;
     }
 
     private static final class Steps {

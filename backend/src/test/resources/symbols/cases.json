@@ -27,6 +27,9 @@
     { "file": "TodoPanel.tsx", "symbol": "countDone", "expected": { "start": 25, "end": 27 } },
     { "file": "TodoForm.jsx", "symbol": "TodoForm", "expected": { "start": 3, "end": 15 } },
     { "file": "TodoForm.jsx", "symbol": "submit", "expected": { "start": 5, "end": 8 } },
-    { "file": "TodoForm.jsx", "symbol": "reset", "expected": { "start": 19, "end": 21 } }
+    { "file": "TodoForm.jsx", "symbol": "reset", "expected": { "start": 19, "end": 21 } },
+    { "file": "generics.tsx", "symbol": "identity", "expected": { "start": 3, "end": 5 } },
+    { "file": "generics.tsx", "symbol": "wrap", "expected": { "start": 7, "end": 9 } },
+    { "file": "generics.tsx", "symbol": "Badge", "expected": { "start": 11, "end": 13 } }
   ]
 }

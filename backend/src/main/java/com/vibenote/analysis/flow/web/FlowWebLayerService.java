@@ -100,22 +100,27 @@ public class FlowWebLayerService {
     /**
      * DONE 흐름마다 웹 바깥 층을 붙인 응답. DONE 흐름이 없으면 아무것도 계산하지 않는다. 열람 권한은 호출자가 이미 확인했다.
      *
+     * <p>#468: 웹 근거는 보는 사람에 맞춘다. 주인에게는 선별 밖 파일 근거에도 fileId가 있고, 남(비회원 포함)에게는 선별 밖 파일 근거를 빼며 근거가 남지
+     * 않은 단계는 싣지 않는다. 캐시(분석 단위)는 보는 사람과 무관한 값만 둔다.
+     *
+     * @param viewerId 보는 회원 id. 비회원이면 null
      * @return 같은 순서의 응답. 계산하지 못하면 받은 그대로
      */
-    public List<FlowResponse> attach(long analysisId, List<FlowResponse> responses) {
+    public List<FlowResponse> attach(long analysisId, Long viewerId, List<FlowResponse> responses) {
         if (responses.stream().noneMatch(FlowWebLayerService::done)) {
             return responses;
         }
         AnalysisOverview overview = null;
         FlowFacts facts = null;
+        boolean owner = false;
         // 이 조회에서 선별 파일 원문은 한 번만 읽는다 (웹 근거). 줄 범위는 단계 파일만 따로 읽는다 (AC31)
         SelectedFiles files = new SelectedFiles(analysisId);
         try {
-            overview =
-                    flowMapper
-                            .findAnalysis(analysisId)
-                            .map(AnalysisDetail::getOverview)
-                            .orElse(null);
+            Optional<AnalysisDetail> analysis = flowMapper.findAnalysis(analysisId);
+            overview = analysis.map(AnalysisDetail::getOverview).orElse(null);
+            owner =
+                    viewerId != null
+                            && analysis.map(a -> viewerId.equals(a.getUserId())).orElse(false);
             facts = facts(analysisId, overview, files);
         } catch (RuntimeException e) {
             // AC9: 구조 계산 자리 없음(ANALYSIS_007)·예상하지 못한 오류여도 흐름 조회는 그대로 준다 (근거 등급은 이어짐을 모르는 AI)
@@ -152,15 +157,20 @@ public class FlowWebLayerService {
                 try {
                     graded =
                             graded.withWebLayer(
-                                    WebLayerBuilder.build(
-                                            response.method(),
-                                            response.path(),
-                                            response.scenario(),
-                                            controllers.get(
-                                                    response.method() + " " + response.path()),
-                                            steps,
-                                            web,
-                                            conceptIds));
+                                    WebLayerBuilder.scope(
+                                            WebLayerBuilder.build(
+                                                    response.method(),
+                                                    response.path(),
+                                                    response.scenario(),
+                                                    controllers.get(
+                                                            response.method()
+                                                                    + " "
+                                                                    + response.path()),
+                                                    steps,
+                                                    web,
+                                                    conceptIds),
+                                            owner,
+                                            web));
                 } catch (RuntimeException e) {
                     log.warn(
                             "웹 바깥 층을 만들지 못함 analysisId={} flowId={}: {}",
@@ -185,7 +195,10 @@ public class FlowWebLayerService {
         }
     }
 
-    /** 이 조회의 DONE 흐름 단계가 가리키는 파일(선별 여부와 상관없음). 분석에서 뺀 파일도 흐름 근거는 그대로 보인다 (WP-5 AC31). */
+    /**
+     * 이 조회의 DONE 흐름 단계가 가리키는 파일(선별 여부와 상관없음). 주인에게는 분석에서 뺀 파일도 흐름 근거가 그대로 보인다 (WP-5 AC31, 남에게는
+     * FlowStepScope가 그 단계의 fileId를 지운다, #468).
+     */
     private List<AnalysisFile> stepFiles(long analysisId, List<FlowResponse> responses) {
         java.util.Set<Long> ids = new java.util.TreeSet<>();
         for (FlowResponse response : responses) {

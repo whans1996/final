@@ -199,7 +199,8 @@ class WebLayerBuilderTest {
     }
 
     @Test
-    void AC7_선별_밖_controller_근거는_fileId가_null이고_FE_확장자로_카드가_갈린다() {
+    /** #468이 바꿨다: 근거는 늘 fileId를 달고, 남에게는 {@link WebLayerBuilder#scope}가 선별 밖 근거를 뺀다. */
+    void AC7_이슈468_선별_밖_controller_근거는_주인에게만_실리고_FE_확장자로_카드가_갈린다() {
         FileFacts tsx = new FileFacts(140, "web/src/TodoList.tsx", true, null, null, null);
         FileFacts plain = new FileFacts(141, "web/src/api.ts", true, null, null, null);
         WebFacts react =
@@ -219,7 +220,12 @@ class WebLayerBuilderTest {
                 WebLayerBuilder.build("POST", "/api/todos", 101L, steps(), other, allConcepts());
 
         assertThat(find(r, WebStepKey.HTTP_REQUEST).evidence())
-                .containsExactly(new WebEvidence(null, CONTROLLER, 12));
+                .containsExactly(new WebEvidence(101L, CONTROLLER, 12));
+        assertThat(WebLayerBuilder.scope(r, true, react)).isEqualTo(r);
+        FlowWebLayer forOthers = WebLayerBuilder.scope(r, false, react);
+        assertThat(keys(forOthers.before())).doesNotContain(WebStepKey.HTTP_REQUEST);
+        assertThat(forOthers.before().stream().flatMap(s -> s.evidence().stream()))
+                .noneMatch(e -> CONTROLLER.equals(e.path()));
         assertThat(names(find(r, WebStepKey.BROWSER_EVENT)))
                 .containsExactly(WebConceptNames.REACT_EVENT);
         assertThat(names(find(r, WebStepKey.SCREEN_UPDATE)))
@@ -292,10 +298,13 @@ class WebLayerBuilderTest {
                         WebStepKey.SCREEN_UPDATE);
         assertThat(find(failure, WebStepKey.TX_ROLLBACK).evidence())
                 .containsExactly(new WebEvidence(102L, SERVICE, 20));
-        // 선별 밖 처리기는 경로·줄만 (fileId 없음)
-        assertThat(find(failure, WebStepKey.ERROR_HANDLER).evidence())
-                .containsExactly(
-                        new WebEvidence(null, "src/main/java/a/GlobalExceptionHandler.java", 7));
+        // 선별 밖 처리기도 fileId를 단다. 남에게는 scope가 그 단계를 뺀다 (#468)
+        WebEvidence advice = find(failure, WebStepKey.ERROR_HANDLER).evidence().get(0);
+        assertThat(advice.path()).isEqualTo("src/main/java/a/GlobalExceptionHandler.java");
+        assertThat(advice.line()).isEqualTo(7);
+        assertThat(advice.fileId()).isNotNull();
+        assertThat(keys(WebLayerBuilder.scope(failure, false, facts).after()))
+                .doesNotContain(WebStepKey.ERROR_HANDLER);
         assertThat(names(find(failure, WebStepKey.TX_ROLLBACK)))
                 .containsExactly(WebConceptNames.TRANSACTIONAL, WebConceptNames.TX_ROLLBACK_RULES);
         assertThat(names(find(failure, WebStepKey.ERROR_HANDLER)))

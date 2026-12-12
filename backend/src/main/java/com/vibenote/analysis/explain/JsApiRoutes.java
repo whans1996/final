@@ -102,6 +102,9 @@ public final class JsApiRoutes {
             Pattern.compile(
                     "(?<![\\w$.])([A-Za-z_$][\\w$]*)\\s*\\.\\s*(get|post|put|patch|delete|all|use)\\s*\\(\\s*(['\"`])");
     private static final Pattern IDENT = Pattern.compile("[A-Za-z_$][\\w$]*");
+    // 경로 없이 붙이기: app.use(router) · app.use(require('./x')) (리뷰: 접두 ""로 정해진다)
+    private static final Pattern EXPRESS_USE_BARE =
+            Pattern.compile("(?<![\\w$.])([A-Za-z_$][\\w$]*)\\s*\\.\\s*use\\s*\\(\\s*");
     private static final Pattern EXPRESS_PARAM =
             Pattern.compile(":([A-Za-z_$][\\w$]*)(?:\\([^)/]*\\))?\\??");
     private static final Pattern NEXT_PARAM = Pattern.compile("\\[([^\\].]+)\\]");
@@ -518,7 +521,37 @@ public final class JsApiRoutes {
             }
             calls.add(new Call(receiver, verb, path));
         }
+        Matcher bare = EXPRESS_USE_BARE.matcher(masked);
+        while (bare.find()) {
+            String receiver = bare.group(1);
+            int arg = bare.end();
+            if (!receivers.contains(receiver)) {
+                continue;
+            }
+            Matcher inline = INLINE_REQUIRE.matcher(code).region(arg, code.length());
+            Matcher id = IDENT.matcher(masked).region(arg, masked.length());
+            if (inline.lookingAt()) {
+                if (closesArgs(masked, inline.end())) {
+                    external.add(new ExternalMount(receiver, "", inline.group(2)));
+                }
+            } else if (id.lookingAt()
+                    && !id.group().equals("require")
+                    && closesArgs(masked, id.end())) {
+                mounts.computeIfAbsent(id.group(), k -> new LinkedHashSet<>())
+                        .add(new Mount(receiver, ""));
+                String specifier = imported.get(id.group());
+                if (specifier != null && !receivers.contains(id.group())) {
+                    external.add(new ExternalMount(receiver, "", specifier));
+                }
+            }
+        }
         return new Express(routers, calls, mounts, external);
+    }
+
+    /** i 뒤(공백 건너뜀)가 인자 끝 {@code ,}·{@code )}인가. */
+    private static boolean closesArgs(String masked, int i) {
+        int after = skipSpace(masked, i);
+        return after < masked.length() && ",)".indexOf(masked.charAt(after)) >= 0;
     }
 
     private static int skipSpace(String s, int i) {

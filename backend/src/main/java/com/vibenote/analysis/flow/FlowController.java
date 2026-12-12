@@ -87,7 +87,8 @@ public class FlowController {
             @PathVariable long id,
             @Valid @RequestBody CreateFlowsRequest request) {
         // 웹 바깥 층(W-1)은 접수 트랜잭션이 끝난 뒤 붙인다 (CPU 계산 동안 DB 커넥션을 잡지 않게)
-        return webLayerService.attach(id, flowService.request(user.id(), id, request.endpoints()));
+        return webLayerService.attach(
+                id, user.id(), flowService.request(user.id(), id, request.endpoints()));
     }
 
     @Operation(
@@ -138,6 +139,8 @@ public class FlowController {
                     String shareToken,
             @PathVariable long id) {
         return webLayerService.attach(
-                id, flowService.list(AnalysisViewer.of(user, shareToken), id));
+                id,
+                user == null ? null : user.id(),
+                flowService.list(AnalysisViewer.of(user, shareToken), id));
     }
 }

@@ -197,12 +197,15 @@ const JSX_BEFORE = new Set(['(', '{', '[', ',', '?', ':', '&', '|', '=', '>', '!
 
 // 제네릭이라 JSX가 아님 (읽기 실패 -1과 달리 그 파일의 JSX 지우기를 끄지 않는다)
 const NOT_JSX = -2
+// 중첩 상한: 넘으면 읽지 못한 것으로 보고 그 파일은 JSX 지우기를 끈다 (깊은 입력에서 스택이 넘치지 않게, 리뷰)
+const MAX_JSX_DEPTH = 200
 
 // `<`에서 시작한 JSX 요소의 끝(닫는 `>` 다음) 오프셋. 제네릭이면 NOT_JSX, 읽지 못하면 -1
-function jsxEnd(src, i) {
+function jsxEnd(src, i, depth = 0) {
+  if (depth > MAX_JSX_DEPTH) return -1
   const n = src.length
   let j = i + 1
-  if (src[j] === '>') return jsxChildren(src, j + 1)
+  if (src[j] === '>') return jsxChildren(src, j + 1, depth)
   JSX_TAG.lastIndex = j
   const tag = JSX_TAG.exec(src)
   if (!tag) return -1
@@ -212,16 +215,19 @@ function jsxEnd(src, i) {
   if (src[k] === ',' || (src.startsWith('extends', k) && !isWordChar(src[k + 7] ?? ''))) {
     return NOT_JSX
   }
+  // 타입 제네릭 `<T = X>`(이름 뒤 바로 `=`는 JSX 속성이 아니다)·`<T>(…)`(한 글자 대문자 타입 인자 뒤 매개변수)
+  if (src[k] === '=') return NOT_JSX
+  if (src[k] === '>' && /^[A-Z]$/.test(tag[0]) && src[skipSpace(src, k + 1)] === '(') return NOT_JSX
   while (j < n) {
     const c = src[j]
     if (c === '/' && src[j + 1] === '>') return j + 2
-    if (c === '>') return jsxChildren(src, j + 1)
+    if (c === '>') return jsxChildren(src, j + 1, depth)
     if (c === '"' || c === "'") {
       const e = src.indexOf(c, j + 1)
       if (e < 0) return -1
       j = e + 1
     } else if (c === '{') {
-      j = jsxExprEnd(src, j)
+      j = jsxExprEnd(src, j, depth)
       if (j < 0) return -1
     } else if (c === '<') {
       return -1
@@ -231,19 +237,19 @@ function jsxEnd(src, i) {
 }
 
 // 여는 태그 뒤 자식들: 글은 건너뛰고 `{식}`·자식 요소를 읽은 뒤 닫는 태그 `</…>` 다음 오프셋
-function jsxChildren(src, j) {
+function jsxChildren(src, j, depth) {
   const n = src.length
   while (j < n) {
     const c = src[j]
     if (c === '{') {
-      j = jsxExprEnd(src, j)
+      j = jsxExprEnd(src, j, depth)
       if (j < 0) return -1
     } else if (c === '<') {
       if (src[j + 1] === '/') {
         const e = src.indexOf('>', j + 2)
         return e < 0 ? -1 : e + 1
       }
-      j = jsxEnd(src, j)
+      j = jsxEnd(src, j, depth + 1)
       if (j < 0) return -1
     } else j++
   }
@@ -251,7 +257,7 @@ function jsxChildren(src, j) {
 }
 
 // `{`에서 짝이 맞는 `}` 다음 오프셋. 문자열·주석을 건너뛰고 안의 JSX 요소도 읽는다
-function jsxExprEnd(src, j) {
+function jsxExprEnd(src, j, nest) {
   const n = src.length
   let depth = 0
   let prev = '{'
@@ -282,7 +288,7 @@ function jsxExprEnd(src, j) {
       /[A-Za-z>]/.test(src[k + 1] ?? '') &&
       (JSX_BEFORE.has(prev) || prevToken(src, k).word === 'return')
     ) {
-      const e = jsxEnd(src, k)
+      const e = jsxEnd(src, k, nest + 1)
       if (e < 0) return -1
       k = e - 1
       prev = ')'

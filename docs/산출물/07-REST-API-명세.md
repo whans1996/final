@@ -8682,7 +8682,7 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `fileId` | integer(int64) · null 가능 | 선택 | 파일 ID. 선별 밖 파일이면 null (파일 탭 링크 없음) | `131` |
+| `fileId` | integer(int64) · null 가능 | 선택 | 파일 ID (선별 밖 파일 근거는 주인에게만 실린다, #468). 옛 응답과의 호환으로 null일 수 있다 | `131` |
 | `line` | integer(int32) | 필수 | 근거가 처음 나온 줄 (1부터) | `42` |
 | `path` | string | 필수 | 파일 경로 | `frontend/src/views/TodoList.vue` |
 
