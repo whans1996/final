@@ -1,28 +1,28 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-08 16:29 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-416-wrongnote-code
+갱신: 2026-12-13 02:36 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/common-progress-1213
 
 ## 현재 기능
 
-**#416 오답 노트에 코드 빈칸 문항의 코드 보이기** (`feature/issue-416-wrongnote-code`, head b791dff, push 전) · 이슈 #416 (area:B) · WP-7b 후속. 직전 #431은 PR #435로 12/08 머지
+**W4 주간 점검 `/progress` — PR #481 (docs) · CI 대기** (`feature/common-progress-1213`). 직전 #416 오답 노트 코드는 PR #437로 12/13 02:21 머지, 이슈 닫힘
 
 ## 진행
-- ✅ 7be99a0 BE `QuizMapper.xml` wrongNotes `q.type, q.code`·`WrongNoteRow`·`WrongNoteItemResponse`·`WrongNoteService.item()`, FE `WrongNoteItem.vue` CodeBlock, openapi.json, WP-7 spec AC18 메모·화면설계서 SC-27 행
-- ✅ `/pr-review`: verifier all 통과(7be99a0, 커버리지 95.9%) · reviewer 반드시 0, 권장 3 모두 반영 · contract 불일치 1(L-1b spec 예시) 반영
-- ✅ 582aa29 테스트 이름 `AC18_issue416_…`·FE 픽스처 type·code, b791dff L-1b spec API 계약에 type·code
-- ✅ PR 설명 `.harness/pr-issue-416.md` (스크린샷 칸 `SCREENSHOTS_PLACEHOLDER`만 남음)
-- 🟡 ui-verifier SC-27 스크린샷 중: 오답 노트 API를 가로채 CODE_BLANK·OX 항목 → `.harness/screens/issue416_{desktop,mobile}_wrong_notes_code.png` (BE 8080·FE 5173은 이 트리에서 이미 실행 중, BE는 변경 전 빌드)
+- ✅ weekly.mjs, 로드맵 판정으로 `docs/진행현황.md` 덮어쓰기: spec 93 DONE · T0 30/32(WP-14·O-1b) · T1 37/38(EV-3) · 동결 12/14 그대로
+- ✅ WBS 실적(O-1a·WP-9·WP-11·PL-1·WP-4 깨진 행·ST-1 🟡)·간트(WP-10 done·ST-1 active), 작업로그 W3 보관, 07·Schema.sql(V66) 재생성
+- ⏭ 노션 대시보드: B 계정 노션 연결로는 페이지 접근 불가(object_not_found) → 건너뜀
 
 ## 바로 다음 할 일
-1. 스크린샷을 `docs/산출물/screens/SC-27-wrong-notes-code-blank-{desktop,mobile}.png`로 복사 → `06-화면설계서.md` SC-27 절에 `<img>` → 커밋 `docs(WP-7b): 오답 노트 코드 빈칸 스크린샷 (SC-27)`
-2. push(`TMPDIR=… git push -u origin feature/issue-416-wrongnote-code`, timeout 600000) → `node scripts/pr-screens.mjs SC-27`로 PLACEHOLDER 교체 → 사용자 확인 후 `gh pr create --base develop --title "fix(WP-7b): 오답 노트에 코드 빈칸 문항의 코드 보이기 (#416)" --body-file .harness/pr-issue-416.md`
-3. Codex 루프 `node scripts/codex-review.mjs <PR> --request --wait --status` (background) → 완료 뒤 #429
+1. `gh pr checks 481` 초록 → 사람이 GitHub에서 머지 (docs 예외, Codex 루프 생략)
+2. #451 O-1a 시험 배포: 김동환에게 초대 코드 받아 `https://waycode-app.duckdns.org` 가입(코드·비밀번호 저장소에 안 씀), ST-1(12/15~)에서 B 화면 확인 → ST-1 PR에 `Closes #451`
+3. EV-3(12/15~12/16): 새 GMS 키 확인(재발급 기록 없음) → `git switch feature/EV-3-v3-eval && git merge origin/develop`(600커밋 넘게 뒤) → spec `docs/specs/EV-3-v3-eval.md` APPROVED 이어서
+4. ST-1 B 산출물: 03 ERD 머리말("V1~V28 반영" → V66)·최종 이미지, 06 재촬영, 09 EV-3 기록
 
 ## 막힌 점 / 결정 필요
-- 없음
+- 새 GMS 키 (사람)
 
 ## 주의
+- 로컬 `feature/issue-416-wrongnote-code`에 push 안 된 NOW 커밋 1개(머지 뒤라 버려도 됨)
+- 레인 `final-v1` detached·NOW 없음 → 필요 없으면 `node scripts/lane.mjs done final-v1 --abandon`
 - 커밋·push는 `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())")`를 붙인다
 - 실제 LLM 호출 금지(mock만)
-- 레인 `final-v1` detached
