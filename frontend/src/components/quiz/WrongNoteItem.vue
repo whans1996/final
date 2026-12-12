@@ -1,7 +1,9 @@
 <script setup>
 // SC-27 오답 노트의 문항 하나 (L-1b AC12). 질문, 선택지(내 마지막 답은 오답 표시, 정답 표시), 해설, 틀린 횟수,
 // 분석 제목과 "이 문항 다시 풀기"(그 문항만, ?from=wrong-notes&only=, WP-7 AC16)를 보여 준다. 선택지는 저장된 순서다.
+// 코드 빈칸(CODE_BLANK, WP-7 AC18) 문항은 질문 아래에 코드 상자(빈칸 ____)를 보인다 (#416).
 import BaseButton from '@/components/common/BaseButton.vue'
+import CodeBlock from '@/components/common/CodeBlock.vue'
 import { attemptTime } from '@/utils/quizFormat'
 
 defineProps({
@@ -18,6 +20,7 @@ defineProps({
     <p class="whitespace-pre-wrap break-words font-semibold" data-part="question">
       {{ item.question }}
     </p>
+    <CodeBlock v-if="item.type === 'CODE_BLANK' && item.code" :code="item.code" data-part="code" />
     <ol class="m-0 flex min-w-0 list-none flex-col gap-2 p-0">
       <li
         v-for="(choice, index) in item.choices"
