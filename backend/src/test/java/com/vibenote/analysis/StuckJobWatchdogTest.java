@@ -336,10 +336,12 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
         jdbc.update("UPDATE analysis_interviews SET status = 'DONE' WHERE id = ?", interviewId);
         long answerId = answer(userId, interviewId, 1, minutesAgo(20));
         long fileId = fileExplain(analysisId, "Retry.java", minutesAgo(20));
-        // 복습에 넣을 공개 카드 (옛 시도의 늦은 저장이면 복습 계획도 넣지 않아야 한다)
+        // 복습에 넣을 공개 카드 (옛 시도의 늦은 저장이면 복습 계획도 넣지 않아야 한다).
+        // source는 SEED가 아니게 둔다: DB를 같이 쓰는 시드 검사(SeedConceptsTest·NcsUnitSeedTest)에 섞이지 않게
+        jdbc.update("DELETE FROM concepts WHERE name = '이슈386 카드'");
         jdbc.update(
                 "INSERT INTO concepts (name, category, difficulty, summary, status, source) VALUES"
-                        + " ('이슈386 카드', 'spring', 'JUNIOR', '요약', 'PUBLISHED', 'SEED')");
+                        + " ('이슈386 카드', 'spring', 'JUNIOR', '요약', 'PUBLISHED', 'AI')");
         long concept = lastId("concepts");
         jdbc.update(
                 "INSERT INTO analysis_concepts (analysis_id, concept_id) VALUES (?, ?)",
