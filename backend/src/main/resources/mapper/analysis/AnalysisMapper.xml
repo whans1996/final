@@ -167,6 +167,13 @@
         WHERE analysis_id = #{analysisId} AND selected = TRUE ORDER BY id
     </select>
 
+    <!-- #468: 흐름 단계를 보는 사람에 맞추는 파일 참조 (원문 없음, 선별 여부와 상관없음) -->
+    <select id="findFileRefs" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, layer, selected
+        FROM analysis_files
+        WHERE analysis_id = #{analysisId} ORDER BY id
+    </select>
+
     <!-- F-26a 5.5절: 인덱스 전체 (선별 여부와 상관없음). 개요 입력의 README·파일 목록용이라 내용은 루트 README.md만 읽는다 -->
     <select id="findIndexFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, selected, importance, role,

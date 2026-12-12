@@ -514,6 +514,11 @@ public class AnalysisService {
         return analysisMapper.findFiles(analysisId);
     }
 
+    /** 분석 파일 전체의 id·path·layer·selected (원문 없음). 흐름 단계를 보는 사람에 맞출 때 쓴다 (#468). */
+    public List<AnalysisFile> findFileRefs(long analysisId) {
+        return analysisMapper.findFileRefs(analysisId);
+    }
+
     /** 저장된 인덱스 전체 (id 오름차순, content는 루트 README만). 개요 입력의 README·파일 목록에만 쓴다 (F-26a 5.5절). */
     public List<AnalysisFile> findIndexFiles(long analysisId) {
         return analysisMapper.findIndexFiles(analysisId);

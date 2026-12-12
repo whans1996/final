@@ -111,11 +111,16 @@ public record AnalysisDetailResponse(
                         example = "2",
                         minimum = "0")
                 int quizRegenerationsLeft,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "붙은 프로젝트 (P-1a)")
+        @Schema(
+                        nullable = true,
+                        description =
+                                "붙은 프로젝트 (P-1a). 주인이 아니면(mine = false) null (주인의 프로젝트 이름·id, #468)")
                 AnalysisProjectRefResponse project,
         @Schema(
                         nullable = true,
-                        description = "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null")
+                        description =
+                                "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null. 주인이"
+                                        + " 아니면(mine = false) null (커밋 sha·메시지, #468)")
                 AnalysisVersionRefResponse version,
         @Schema(
                         description =
@@ -229,8 +234,11 @@ public record AnalysisDetailResponse(
                 a.getOverview(),
                 a.getQuizStatus(),
                 Math.max(0, maxRegenerations - a.getQuizRegenerations()),
-                new AnalysisProjectRefResponse(a.getProjectId(), a.getProjectRefName()),
-                a.getProjectVersionId() == null
+                // #468: 주인의 프로젝트 이름·id와 커밋 sha·메시지는 주인에게만 준다
+                mine
+                        ? new AnalysisProjectRefResponse(a.getProjectId(), a.getProjectRefName())
+                        : null,
+                !mine || a.getProjectVersionId() == null
                         ? null
                         : new AnalysisVersionRefResponse(
                                 a.getProjectVersionId(),

@@ -19,12 +19,6 @@ export const OSS_LICENSES = [
   { name: 'reka-ui', license: 'MIT', url: 'https://github.com/unovue/reka-ui', group: 'frontend' },
   { name: 'lucide-vue-next', license: 'ISC', url: 'https://lucide.dev/', group: 'frontend' },
   { name: 'shiki', license: 'MIT', url: 'https://github.com/shikijs/shiki', group: 'frontend' },
-  {
-    name: 'mermaid',
-    license: 'MIT',
-    url: 'https://github.com/mermaid-js/mermaid',
-    group: 'frontend',
-  },
   { name: '@vue-flow/core', license: 'MIT', url: 'https://vueflow.dev/', group: 'frontend' },
   {
     name: '@vue-flow/background',

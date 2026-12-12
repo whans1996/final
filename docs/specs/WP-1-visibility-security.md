@@ -48,7 +48,7 @@ spec은 하나, PR은 둘이다. PR① 본문은 `Roadmap: WP-1 (일부)`(머지
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC3 | 회원 O의 공개·DONE 분석 A에 선별 파일 f1과 선별 밖 파일 f2가 있을 때 | 남 또는 비회원이 `GET /api/analyses/A/files/f2`를 요청하면 / `GET /api/analyses/A/files?selected=false`를 요청하면 | f2는 404 `ANALYSIS_001`(그 분석의 파일이 아님과 같은 응답)이고, 선별 밖 목록은 200 `[]`이다. f1은 200이다. **O 본인**은 f2·선별 밖 목록을 지금처럼 받는다 (F-28b AC1·AC2 유지) |
+| AC3 | 회원 O의 공개·DONE 분석 A에 선별 파일 f1과 선별 밖 파일 f2가 있을 때 | 남 또는 비회원이 `GET /api/analyses/A/files/f2`를 요청하면 / `GET /api/analyses/A/files?selected=false`를 요청하면 | f2는 404 `ANALYSIS_001`(그 분석의 파일이 아님과 같은 응답)이고, 선별 밖 목록은 200 `[]`이다. f1은 200이다. **O 본인**은 f2·선별 밖 목록을 지금처럼 받는다 (F-28b AC1·AC2 유지). (12-12 #468, 결정 D13) 파생 정보도 같다: 남·비회원이 받는 `GET /flows`·`/explanations`의 흐름 단계 중 지금 선별 파일이 아닌 것은 `path`·`symbol`·`fileId`·`layer`·줄 범위가 null이다(단계 이름·설명은 그대로). O 본인에게는 만들 때 fileId가 붙지 않은 선별 밖 파일 단계에도 경로로 찾은 `fileId`·`layer`·줄 범위가 붙는다. 상세 `GET /api/analyses/A`의 `project`(프로젝트 이름·id)·`version`(커밋 sha·메시지)은 O 본인에게만 주고 남에게는 null이다 |
 | AC4 | 비회원이 (토큰 없이) | 공개·DONE 분석 A의 `GET /api/analyses/A`, `/files`, `/files/{선별 파일}`, `/concepts`, `/flows`, `/structure`를 요청하면 | 모두 200이고 내용은 로그인한 남이 보는 것과 같다(메모 `null`). 비공개·진행 중·삭제·주인 탈퇴 분석이면 **404 `ANALYSIS_404`**(401이 아님)다 |
 | AC5 | 비회원이 | 분석의 쓰기·주인 전용 API(`POST /flows`, `POST /files/{id}/explanation`, `PATCH /visibility`, `PATCH`, `DELETE`, `GET /status`, `GET /changes`, `GET /quiz`, `GET /api/analyses` 목록)를 요청하면 | 401 `AUTH_401`이다 (공개 GET 경로를 넓히지 않았음을 확인) |
 | AC6 | 비회원이 | FE `/analyses/:id`를 열면 | 로그인 화면으로 보내지 않고 공개 분석을 보여 준다. 관리 패널·흐름 생성·파일 설명 요청·퀴즈 풀기 버튼은 보이지 않고, 상단에 "가입하고 내 코드로 분석하기" 안내가 있다. 404면 "볼 수 없는 분석이에요" 안내와 로그인 버튼을 보여 준다. 흐름 단계가 가리키는 파일이 선별 밖이라 `ANALYSIS_001`이면 "공개 범위 밖 파일이에요"를 보여 준다 |

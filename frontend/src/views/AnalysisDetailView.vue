@@ -887,6 +887,7 @@ watch(
                   :analysis-id="analysis.id"
                   :stack-summary="analysis.stackSummary ?? null"
                   :unsupported-files="analysis.unsupportedFiles ?? null"
+                  :mine="mine"
                 />
                 <AnalysisStructureTab
                   v-else-if="activeTab === 'structure'"

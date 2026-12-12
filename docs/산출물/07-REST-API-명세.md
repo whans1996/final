@@ -5065,7 +5065,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `overview` | (복합 스키마) | 선택 | 프로젝트 개요. 개요 생성 전·실패 시 null | - |
 | `owner` | [AnalysisOwnerResponse](#analysisownerresponse) | 필수 | 분석 주인 | - |
 | `progress` | integer(int32) | 필수 | 진행률 (0~100) | `100` |
-| `project` | [AnalysisProjectRefResponse](#analysisprojectrefresponse) | 필수 | 붙은 프로젝트 (P-1a) | - |
+| `project` | (복합 스키마) | 선택 | 붙은 프로젝트 (P-1a). 주인이 아니면(mine = false) null (주인의 프로젝트 이름·id, #468) | - |
 | `projectName` | string · null 가능 | 선택 | 프로젝트 이름 | `todo-app` |
 | `quizRegenerationsLeft` | integer(int32) | 필수 | 퀴즈 다시 만들기 남은 횟수 (분석당 3회 − 사용, 최소 0, L-1a) (범위 0~) | `2` |
 | `quizStatus` | string: GENERATING · READY · FAILED · null 가능 | 선택 | 퀴즈 상태. GENERATING 재생성 중, READY 퀴즈 있음, FAILED 생성 실패(다시 만들 수 있음). QUIZ 단계를 끝내기 전이면 null (L-1a) | `READY` |
@@ -5078,7 +5078,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `status` | string: QUEUED · FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `DONE` |
 | `title` | string · null 가능 | 선택 | 제목 | `todo-app` |
 | `unsupportedFiles` | [UnsupportedFilesResponse](#unsupportedfilesresponse) | 필수 | 읽지 않은 지원 밖 파일 (WP-4 C4). 다른 언어 코드·문서 등. 무시 폴더·생성물·비밀 파일·이미지는 세지 않는다. 없으면 count 0 | - |
-| `version` | (복합 스키마) | 선택 | 붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null | - |
+| `version` | (복합 스키마) | 선택 | 붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null. 주인이 아니면(mine = false) null (커밋 sha·메시지, #468) | - |
 
 ### AnalysisEstimateResponse
 
@@ -6011,11 +6011,11 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `description` | string | 필수 | 단계 설명 (600자 이내) | `@PostMapping이 붙은 create 메서드가 JSON 본문을 @RequestBody로 받습니다.` |
 | `endLine` | integer(int32) · null 가능 | 선택 | symbol 선언 블록의 끝 줄 (최대 80줄 범위). startLine이 null이면 null | `52` |
-| `fileId` | integer(int64) · null 가능 | 선택 | 파일 ID. 분석에 없는 경로면 null | `101` |
+| `fileId` | integer(int64) · null 가능 | 선택 | 파일 ID. 분석에 없는 경로면 null. 조회 때 주인에게는 선별 밖 파일에도 붙고, 남에게는 선별 밖 파일이면 null (#468) | `101` |
 | `grade` | string: CODE · AI · null 가능 | 선택 | 근거 등급 (WP-5 AC2). 코드에서 symbol을 찾았고 1단계이거나 앞 단계 파일과 구조 간선으로 이어지면 CODE, 그 밖은 AI. 저장된 값에는 없고 조회 때 붙는다 | `CODE` |
 | `layer` | string: controller · service · mapper · vue · js · config · domain · other · null 가능 | 선택 | 파일 layer. 분석에 없는 경로면 null | `controller` |
 | `no` | integer(int32) | 필수 | 단계 번호 (1부터) | `1` |
-| `path` | string | 필수 | 파일 경로 | `src/main/java/com/example/todo/TodoController.java` |
+| `path` | string · null 가능 | 선택 | 파일 경로. 저장된 값에는 늘 있고, 조회 때 남(주인이 아닌 사람·비회원)에게는 선별 밖 파일 단계면 null (#468) | `src/main/java/com/example/todo/TodoController.java` |
 | `startLine` | integer(int32) · null 가능 | 선택 | symbol 선언 블록의 첫 줄 (1부터). symbol·fileId가 없거나 코드에서 찾지 못하면 null (WP-5) | `40` |
 | `symbol` | string · null 가능 | 선택 | 클래스.메서드 (100자 이내) | `TodoController.create` |
 | `title` | string | 필수 | 단계 이름 (60자 이내) | `요청 받기` |
@@ -6027,10 +6027,10 @@ API 하나 (개요 apis의 method·path 그대로)
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `description` | [ExplanationParagraph](#explanationparagraph) | 필수 | 단계 설명 문단 | - |
-| `fileId` | integer(int64) · null 가능 | 선택 | 파일 ID. 분석에 없는 경로면 null | `101` |
+| `fileId` | integer(int64) · null 가능 | 선택 | 파일 ID. 분석에 없는 경로면 null. 주인에게는 선별 밖 파일에도 붙고, 남에게는 선별 밖 파일이면 null (#468) | `101` |
 | `layer` | string · null 가능 | 선택 | 파일 layer | `controller` |
 | `no` | integer(int32) | 필수 | 단계 번호 (1부터) | `1` |
-| `path` | string | 필수 | 파일 경로 | `src/main/java/com/example/todo/TodoController.java` |
+| `path` | string · null 가능 | 선택 | 파일 경로. 남(주인이 아닌 사람·비회원)에게는 선별 밖 파일 단계면 null (#468) | `src/main/java/com/example/todo/TodoController.java` |
 | `symbol` | string · null 가능 | 선택 | 클래스.메서드 | `TodoController.create` |
 | `title` | string | 필수 | 단계 이름 | `요청 받기` |
 

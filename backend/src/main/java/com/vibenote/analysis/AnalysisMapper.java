@@ -98,6 +98,9 @@ public interface AnalysisMapper {
      */
     List<AnalysisFile> findIndexFiles(long analysisId);
 
+    /** 분석 파일 전체의 id·path·layer·selected (원문 없음, id 오름차순). 흐름 단계를 보는 사람에 맞출 때 쓴다 (#468). */
+    List<AnalysisFile> findFileRefs(long analysisId);
+
     /**
      * API 탐지·실행 흐름 입력 (F-26b 5.5절): 선별 파일 + 선별 밖 controller·service·mapper layer 파일(content 포함), 선별
      * 파일 먼저(id 오름차순) 그다음 선별 밖(id 오름차순). {@code selected}를 채운다.

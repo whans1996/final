@@ -815,8 +815,12 @@
             "type" : "integer"
           },
           "project" : {
-            "$ref" : "#/components/schemas/AnalysisProjectRefResponse",
-            "description" : "붙은 프로젝트 (P-1a)"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AnalysisProjectRefResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "붙은 프로젝트 (P-1a). 주인이 아니면(mine = false) null (주인의 프로젝트 이름·id, #468)"
           },
           "projectName" : {
             "description" : "프로젝트 이름",
@@ -889,10 +893,10 @@
             }, {
               "type" : "null"
             } ],
-            "description" : "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null"
+            "description" : "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null. 주인이 아니면(mine = false) null (커밋 sha·메시지, #468)"
           }
         },
-        "required" : [ "canCompare", "conceptRerunsLeft", "createdAt", "explainedFileCount", "fileCount", "id", "isPublic", "level", "liteMode", "mine", "owner", "progress", "project", "quizRegenerationsLeft", "sourceType", "status", "unsupportedFiles" ],
+        "required" : [ "canCompare", "conceptRerunsLeft", "createdAt", "explainedFileCount", "fileCount", "id", "isPublic", "level", "liteMode", "mine", "owner", "progress", "quizRegenerationsLeft", "sourceType", "status", "unsupportedFiles" ],
         "type" : "object"
       },
       "AnalysisEstimateResponse" : {
@@ -3635,7 +3639,7 @@
             "type" : [ "integer", "null" ]
           },
           "fileId" : {
-            "description" : "파일 ID. 분석에 없는 경로면 null",
+            "description" : "파일 ID. 분석에 없는 경로면 null. 조회 때 주인에게는 선별 밖 파일에도 붙고, 남에게는 선별 밖 파일이면 null (#468)",
             "example" : 101,
             "format" : "int64",
             "type" : [ "integer", "null" ]
@@ -3659,9 +3663,9 @@
             "type" : "integer"
           },
           "path" : {
-            "description" : "파일 경로",
+            "description" : "파일 경로. 저장된 값에는 늘 있고, 조회 때 남(주인이 아닌 사람·비회원)에게는 선별 밖 파일 단계면 null (#468)",
             "example" : "src/main/java/com/example/todo/TodoController.java",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "startLine" : {
             "description" : "symbol 선언 블록의 첫 줄 (1부터). symbol·fileId가 없거나 코드에서 찾지 못하면 null (WP-5)",
@@ -3680,7 +3684,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "description", "no", "path", "title" ],
+        "required" : [ "description", "no", "title" ],
         "type" : "object"
       },
       "FlowStepExplanation" : {
@@ -3691,7 +3695,7 @@
             "description" : "단계 설명 문단"
           },
           "fileId" : {
-            "description" : "파일 ID. 분석에 없는 경로면 null",
+            "description" : "파일 ID. 분석에 없는 경로면 null. 주인에게는 선별 밖 파일에도 붙고, 남에게는 선별 밖 파일이면 null (#468)",
             "example" : 101,
             "format" : "int64",
             "type" : [ "integer", "null" ]
@@ -3708,9 +3712,9 @@
             "type" : "integer"
           },
           "path" : {
-            "description" : "파일 경로",
+            "description" : "파일 경로. 남(주인이 아닌 사람·비회원)에게는 선별 밖 파일 단계면 null (#468)",
             "example" : "src/main/java/com/example/todo/TodoController.java",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "symbol" : {
             "description" : "클래스.메서드",
@@ -3723,7 +3727,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "description", "no", "path", "title" ],
+        "required" : [ "description", "no", "title" ],
         "type" : "object"
       },
       "FlowWebLayer" : {
