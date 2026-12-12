@@ -2,6 +2,7 @@ package com.vibenote.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -256,7 +257,7 @@ class AnalysisExtractingPipelineTest extends AnalysisTestSupport {
         long id = prepare(createUser("f08ac6d", "JUNIOR"), "JUNIOR");
         doThrow(new DataIntegrityViolationException("boom"))
                 .when(conceptLinkService)
-                .save(anyLong(), any(), any());
+                .save(anyLong(), any(), any(), anyBoolean());
 
         pipeline.run(id);
 

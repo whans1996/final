@@ -23,8 +23,12 @@ public record WebFacts(
     /**
      * 파일 하나의 근거. 줄 번호는 1부터, 없으면 null (Java 파일이 아니면 모두 null).
      *
+     * @param transactionalLine 클래스에 붙은 {@code @Transactional} 줄 (#462: 메서드에만 붙은 것은 넣지 않는다)
      * @param controllerLine {@code @RestController}·{@code @Controller} 첫 줄
      * @param jsonLine {@code @RestController} 첫 줄, 없으면 {@code @ResponseBody} 첫 줄
+     * @param methodTransactionalLines 메서드 이름 → 그 메서드에 붙은 {@code @Transactional} 줄 (#462, 같은 이름은 첫
+     *     것)
+     * @param adviceLine {@code @RestControllerAdvice}·{@code @ControllerAdvice} 첫 줄 (#462)
      */
     public record FileFacts(
             long fileId,
@@ -32,7 +36,36 @@ public record WebFacts(
             boolean selected,
             Integer transactionalLine,
             Integer controllerLine,
-            Integer jsonLine) {}
+            Integer jsonLine,
+            Map<String, Integer> methodTransactionalLines,
+            Integer adviceLine) {
+
+        public FileFacts {
+            methodTransactionalLines =
+                    methodTransactionalLines == null
+                            ? Map.of()
+                            : Map.copyOf(methodTransactionalLines);
+        }
+
+        /** 메서드별 트랜잭션·예외 처리기 근거가 없는 파일. */
+        public FileFacts(
+                long fileId,
+                String path,
+                boolean selected,
+                Integer transactionalLine,
+                Integer controllerLine,
+                Integer jsonLine) {
+            this(
+                    fileId,
+                    path,
+                    selected,
+                    transactionalLine,
+                    controllerLine,
+                    jsonLine,
+                    Map.of(),
+                    null);
+        }
+    }
 
     public enum FilterKind {
         FILTER,

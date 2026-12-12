@@ -80,7 +80,7 @@ public enum ErrorCode {
     /** 실행 흐름을 요청한 API가 개요 apis에 없음 (F-07 AC8). */
     ANALYSIS_002(HttpStatus.BAD_REQUEST, "탐지된 API가 아닙니다. 개요의 API 목록에서 골라 주세요."),
     /** 요청 후 FAILED가 아닌 흐름이 분석당 상한(3개)을 넘음 (F-07 AC7). */
-    ANALYSIS_003(HttpStatus.BAD_REQUEST, "실행 흐름은 분석 하나에 3개까지 만들 수 있습니다."),
+    ANALYSIS_003(HttpStatus.BAD_REQUEST, "실행 흐름은 분석 하나에 6개까지 만들 수 있습니다."),
     /** 분석이 DONE이 아닐 때 실행 흐름 요청 (F-07 AC9). */
     ANALYSIS_409(HttpStatus.CONFLICT, "분석이 끝난 뒤에 실행 흐름을 요청할 수 있습니다."),
     /** 진행 중(FETCHING~QUIZ)인 분석 삭제 (F-19 AC7). */
@@ -103,7 +103,7 @@ public enum ErrorCode {
     ANALYSIS_013(HttpStatus.NOT_FOUND, "공유 링크를 찾을 수 없습니다."),
     /** 수준 전환은 DONE 분석만 (WP-6 AC10). */
     ANALYSIS_014(HttpStatus.CONFLICT, "분석이 끝난 뒤에 다른 수준 설명을 요청할 수 있습니다."),
-    /** 원래 수준이거나 이미 DONE·진행 중인 수준 (WP-6 AC10). */
+    /** 원래 수준이거나 진행 중인 수준, 또는 빠진 단위가 없는 DONE 수준 (WP-6 AC10, #465). */
     ANALYSIS_015(HttpStatus.CONFLICT, "이미 있거나 만드는 중인 수준입니다."),
     /** 같은 분석의 다른 수준이 진행 중 (WP-6 AC10). */
     ANALYSIS_016(HttpStatus.CONFLICT, "다른 수준 설명을 만드는 중입니다. 끝난 뒤 다시 요청해 주세요."),
@@ -126,10 +126,29 @@ public enum ErrorCode {
     ANALYSIS_023(HttpStatus.CONFLICT, "이미 연결된 카드입니다."),
     /** 끝나지 않은 분석에 카드를 직접 연결함 (WP-7 AC28. 파이프라인의 개념 저장과 겹치지 않게). */
     ANALYSIS_024(HttpStatus.CONFLICT, "분석이 끝난 뒤에 카드를 연결할 수 있습니다."),
+    /** 분석 파일 넣기인데 선별이 이미 상한 (WP-5 AC31) */
+    ANALYSIS_025(HttpStatus.CONFLICT, "분석 파일은 30개까지 고를 수 있어요. 다른 파일을 먼저 빼 주세요."),
+    /** 분석 파일 빼기인데 하나 남음 (WP-5 AC31) */
+    ANALYSIS_026(HttpStatus.CONFLICT, "분석 파일을 모두 뺄 수는 없어요."),
+    /** PENDING 흐름 삭제 (WP-5 AC27) */
+    ANALYSIS_027(HttpStatus.CONFLICT, "만드는 중인 실행 흐름은 지울 수 없습니다."),
+    /** 그 분석의 흐름이 아님 (WP-5 AC27) */
+    ANALYSIS_028(HttpStatus.NOT_FOUND, "실행 흐름을 찾을 수 없습니다."),
+    /** 개념 다시 뽑기 횟수 소진 (WP-5 AC35, analysis.concept.max-reruns) */
+    ANALYSIS_029(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 개념 다시 뽑기 횟수({limit}회)를 모두 썼습니다."),
+    /** 개념 상태가 READY·RUNNING·null이라 다시 뽑을 수 없음 (WP-5 AC35) */
+    ANALYSIS_030(HttpStatus.CONFLICT, "지금은 개념을 다시 뽑을 수 없습니다."),
+    // WP-11 코드 검색·내보내기·코드 질문 (AC13·AC15·AC26)
+    ANALYSIS_031(HttpStatus.CONFLICT, "분석이 끝난 뒤에 쓸 수 있습니다."),
+
+    /** 실행 흐름 회원 하루 한도 (#458, {@code ai-limits.flow}). 한 요청의 새 흐름·다시 시도를 합쳐 남은 횟수보다 많으면 전체를 거절한다. */
+    ANALYSIS_032(HttpStatus.TOO_MANY_REQUESTS, "오늘 실행 흐름 생성 횟수({limit}회)를 모두 썼습니다."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */
     PROJECT_404(HttpStatus.NOT_FOUND, "프로젝트를 찾을 수 없습니다."),
+    // WP-11 U16 프로젝트 삭제·합치기 (AC7)
+    PROJECT_409(HttpStatus.CONFLICT, "진행 중인 분석이 있어 지우거나 합칠 수 없습니다."),
 
     // ── CONCEPT (A F-08 · B F-09~13) ──
     /** 없는 카드, 또는 PUBLISHED가 아닌 카드(DRAFT·HIDDEN)를 일반 사용자가 조회 (F-00b, NF-04). */
@@ -206,6 +225,16 @@ public enum ErrorCode {
     // ── CHANGES (A P-1b) ──
     /** 분석이 DONE이 아닐 때 이번 버전에서 바뀐 부분 조회 (P-1b AC9). */
     CHANGES_409(HttpStatus.CONFLICT, "분석이 끝난 뒤에 바뀐 부분을 볼 수 있습니다."),
+    // WP-11 K3 고른 이전 버전과 비교 (AC16)
+    CHANGES_400(HttpStatus.BAD_REQUEST, "비교할 수 없는 버전입니다."),
+
+    // ── QA (A WP-11 K2 코드 Q&A) ──
+    /** 오늘(Asia/Seoul) 코드 질문 하루 한도 소진 (WP-11 AC25). {limit}은 AiUsageService가 채운다. */
+    QA_429(HttpStatus.TOO_MANY_REQUESTS, "오늘 코드 질문 횟수({limit}회)를 모두 썼습니다"),
+    /** LLM 실패(시간 초과·형식 오류). 질문은 FAILED로 남고 한도에 세지 않는다 (WP-11 AC28). */
+    QA_502(HttpStatus.BAD_GATEWAY, "답을 만들지 못했어요. 횟수는 차감되지 않았어요"),
+    /** 같은 대화에 답을 기다리는 질문이 있음 (WP-15 AC12). 하루 한도를 쓰지 않는다. */
+    QA_409(HttpStatus.CONFLICT, "앞 질문의 답을 기다리는 중이에요"),
 
     // ── REVIEW_PLAN (A F-15) ──
     /** 없는 계획, 다른 회원의 계획, PUBLISHED가 아닌 카드의 계획 (F-15 AC7). */

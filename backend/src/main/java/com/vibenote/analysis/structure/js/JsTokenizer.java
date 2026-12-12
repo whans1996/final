@@ -453,7 +453,7 @@ public final class JsTokenizer {
                 if (op.equals("!")) {
                     postfixBang =
                             !tokens.isEmpty()
-                                    && tokens.getLast().line() == line
+                                    && tokens.getLast().endLine() == line
                                     && !regexAllowed(
                                             tokens, closedCondition, closedObject, postfixBang);
                 }
@@ -876,7 +876,8 @@ public final class JsTokenizer {
                 start,
                 pos,
                 List.of(),
-                List.of());
+                List.of(),
+                line);
     }
 
     private JsToken template() {
@@ -923,7 +924,8 @@ public final class JsTokenizer {
                 start,
                 pos,
                 List.copyOf(quasis),
-                List.copyOf(parts));
+                List.copyOf(parts),
+                line);
     }
 
     /** 문자열·템플릿 안 이스케이프 하나를 풀어 붙인다. pos는 백슬래시에 있다. */

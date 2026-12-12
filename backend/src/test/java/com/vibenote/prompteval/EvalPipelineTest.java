@@ -517,17 +517,32 @@ class EvalPipelineTest {
                 .containsEntry("ok", true);
     }
 
+    /** 프롬프트의 문항마다 판정을 주되 1번만 WRONG (#464 AC3: 판정이 빠진 문항은 빠지므로 모두 준다). */
+    private static String oneWrongChecks(String prompt) {
+        StringBuilder checks = new StringBuilder("{\"checks\":[");
+        java.util.regex.Matcher m =
+                java.util.regex.Pattern.compile("<<<QUESTION no=(\\d+)>>>").matcher(prompt);
+        boolean first = true;
+        while (m.find()) {
+            int no = Integer.parseInt(m.group(1));
+            checks.append(first ? "" : ",")
+                    .append("{\"no\":")
+                    .append(no)
+                    .append(",\"verdict\":\"")
+                    .append(no == 1 ? "WRONG" : "UNIQUE")
+                    .append("\",\"reason\":\"x\"}");
+            first = false;
+        }
+        return checks.append("]}").toString();
+    }
+
     @Test
     void F27b_AC11_점검이_뺀_문항_수를_남기고_퀴즈_단위의_첫_통과는_생성_호출로_판단한다() throws IOException {
         LlmClient mock = fake();
         LlmClient llm =
                 request ->
                         request.stage() == LlmStage.QUIZ_CHECK
-                                ? new LlmResponse(
-                                        "{\"checks\":[{\"no\":1,\"verdict\":\"WRONG\",\"reason\":\"x\"}]}",
-                                        "fake",
-                                        1,
-                                        1)
+                                ? new LlmResponse(oneWrongChecks(request.prompt()), "fake", 1, 1)
                                 : mock.complete(request);
         Map<String, Object> plain =
                 level(

@@ -49,6 +49,8 @@ async function parseBlobErrorBody(response) {
  * Access 만료(401 AUTH_401) → refresh 1회 → 원 요청 재시도 (F-02 AC9, docs/conventions.md 4절).
  * 로그인 없이 부르는 /auth 요청(로그인 실패 AUTH_001, 재발급 실패 AUTH_002 등)은 재시도하지 않는다.
  * 로그인이 필요한 /auth/password·/auth/logout-all(WP-3)은 다른 보호 API처럼 재시도한다 (Codex 리뷰).
+ * 이슈 376: 공개 GET도 깨진 토큰이면 401이라 위처럼 재발급한다. 재발급까지 실패하면 GET은 로그인 상태를 지우고 토큰 없이
+ * 한 번 더 요청해 공개 화면을 비회원으로 보인다. 그 요청도 401(로그인이 필요한 GET)이면 그때 로그인 화면으로 보낸다.
  */
 const NO_REFRESH_AUTH_PATHS = new Set([
   '/auth/login',
@@ -75,7 +77,14 @@ http.interceptors.response.use(
         config.headers.Authorization = `Bearer ${token}`
         return http(config)
       } catch {
-        // 아래에서 로그인 화면으로 보낸다
+        // GET이면 토큰 없이 한 번 더, 아니면 아래에서 로그인 화면으로 보낸다
+        if ((config.method ?? 'get').toLowerCase() === 'get') {
+          auth.clear()
+          unauthorizedHandler({ soft: true })
+          config.retried = true
+          delete config.headers.Authorization
+          return http(config)
+        }
       }
     }
     auth.clear()

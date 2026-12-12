@@ -16,6 +16,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ModuleUnderstandingBars from '@/components/team/ModuleUnderstandingBars.vue'
+import { TOTALS_HIDDEN_NOTE } from '@/components/team/teamLabels'
 import NcsUnderstandingBars from '@/components/team/NcsUnderstandingBars.vue'
 import OwnershipPicker from '@/components/team/OwnershipPicker.vue'
 import TeamProjectMembersTable from '@/components/team/TeamProjectMembersTable.vue'
@@ -340,7 +341,14 @@ async function onOwnershipSaved() {
         <section class="flex flex-col gap-3" data-section="layers">
           <h2 class="text-lg">레이어별 이해도</h2>
           <p
-            v-if="project.modules.length === 0"
+            v-if="project.totalsHidden"
+            class="m-0 text-sm text-text-muted"
+            data-role="totals-hidden"
+          >
+            {{ TOTALS_HIDDEN_NOTE }}
+          </p>
+          <p
+            v-else-if="project.modules.length === 0"
             class="m-0 rounded-md border border-dashed border-border px-4 py-5 text-center text-sm text-text-muted"
             data-role="no-solves"
           >

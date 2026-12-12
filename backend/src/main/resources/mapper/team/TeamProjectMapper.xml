@@ -41,6 +41,10 @@
         ORDER BY tp.created_at DESC, tp.id DESC
     </select>
 
+    <select id="lockInTeam" resultType="boolean">
+        SELECT COUNT(*) &gt; 0 FROM team_projects WHERE id = #{id} AND team_id = #{teamId} FOR SHARE
+    </select>
+
     <select id="findInTeam" resultType="com.vibenote.team.domain.TeamProject">
         SELECT <include refid="columns"/>
         FROM team_projects tp
@@ -71,14 +75,14 @@
         WHERE x.rn = 1
     </select>
 
-    <!-- 문항 → 개념 → 그 분석에서 개념이 연결된 파일 (F-20b findQuestionLayers와 같은 규칙) + 경로 -->
+    <!-- 문항 → 개념 → 그 분석에서 개념이 연결된 파일 (F-20b findQuestionLayers와 같은 규칙, 숨긴 문항 제외 #417) + 경로 -->
     <select id="findQuestionFiles" resultType="com.vibenote.team.domain.QuestionFile">
         SELECT q.quiz_id, q.id AS question_id, f.layer, f.path
         FROM quiz_questions q
         JOIN quizzes z ON z.id = q.quiz_id
         LEFT JOIN analysis_concepts ac ON ac.analysis_id = z.analysis_id AND ac.concept_id = q.concept_id
         LEFT JOIN analysis_files f ON f.id = ac.file_id
-        WHERE q.quiz_id IN
+        WHERE q.hidden_at IS NULL AND q.quiz_id IN
         <foreach collection="quizIds" item="quizId" open="(" separator="," close=")">#{quizId}</foreach>
         ORDER BY q.quiz_id, q.id
     </select>

@@ -106,6 +106,20 @@ describe('AnalysisOverviewTab (F-06 AC13)', () => {
     expect(rows[2].text()).not.toContain('설명 대상 아님')
   })
 
+  it('이슈 468 주인에게는 선별 밖 파일의 API도 "코드 보기" 링크다', async () => {
+    const { wrapper } = await mountTab({
+      mine: true,
+      overview: {
+        ...overview,
+        apis: [{ method: 'POST', path: '/api/admin/notices', fileId: 233, fileSelected: false }],
+      },
+    })
+
+    const row = wrapper.find('[data-section="apis"] tbody tr')
+    expect(row.find('a').attributes('href')).toBe('/analyses/42?tab=files&file=233')
+    expect(row.text()).not.toContain('설명 대상 아님')
+  })
+
   it('AC13 API가 비면 "탐지된 API가 없습니다"를 보여 준다', async () => {
     const { wrapper } = await mountTab({ overview: { ...overview, apis: [] } })
 

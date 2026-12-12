@@ -9,7 +9,10 @@ const Blank = { template: '<div />' }
 async function mountSearch(props = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['/', '/concepts', '/community'].map((path) => ({ path, component: Blank })),
+    routes: ['/', '/concepts', '/community', '/analyses'].map((path) => ({
+      path,
+      component: Blank,
+    })),
   })
   router.push('/')
   await router.isReady()
@@ -75,11 +78,25 @@ describe('HeaderSearch (F-29b AC8·AC9)', () => {
     const { wrapper } = await mountSearch()
     const options = wrapper.findAll('select[aria-label="검색 대상"] option')
 
-    expect(SEARCH_TARGETS.map((t) => t.key)).toEqual(['concepts', 'posts'])
+    // WP-11 U6: "내 분석"은 회원에게만 (auth 대상). 비회원 헤더는 개념 카드·커뮤니티뿐이다
+    expect(SEARCH_TARGETS.map((t) => t.key)).toEqual(['concepts', 'posts', 'analyses'])
     expect(options.map((o) => [o.attributes('value'), o.text()])).toEqual([
       ['concepts', '개념 카드'],
       ['posts', '커뮤니티'],
     ])
+  })
+
+  it('AC5 (WP-11) 회원 헤더는 "내 분석"으로 검색하면 /analyses?keyword=… 로 간다', async () => {
+    const { wrapper, router } = await mountSearch({ member: true })
+    const options = wrapper.findAll('select[aria-label="검색 대상"] option')
+    expect(options.map((o) => o.text())).toEqual(['개념 카드', '커뮤니티', '내 분석'])
+
+    await wrapper.find('select[aria-label="검색 대상"]').setValue('analyses')
+    await wrapper.find('input[type="search"]').setValue(' 결제 ')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/analyses?keyword=%EA%B2%B0%EC%A0%9C')
   })
 
   it('AC9 searchLocation: 모르는 대상은 첫 대상으로, 대상에 없는 필터는 버린다', () => {

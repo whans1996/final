@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue'
 import * as analysesApi from '@/api/analyses'
 import { apiError } from '@/views/__tests__/viewTestUtils'
 
 vi.mock('@/api/analyses')
+// WP-5 AC29: stub 그래프가 노드 패널 동작 슬롯(node-actions)을 그릴 때 쓸 "고른 노드"
+const panel = vi.hoisted(() => ({ node: null }))
 // U-1b: 그래프는 StructureGraphLoader가 동적 import하는 StructureGraph다. 여기서는 구조를 넘겨받는 stub으로 바꾼다.
 // 준비 중·실패·다시 시도(AC14·AC15)는 components/graph/__tests__/StructureGraphLoader.spec.js가 본다
 vi.mock('@/components/graph/StructureGraph.vue', async () => {
@@ -14,18 +16,31 @@ vi.mock('@/components/graph/StructureGraph.vue', async () => {
     __esModule: true,
     default: defineComponent({
       name: 'StructureGraph',
-      props: { structure: Object, overlay: Object },
-      setup: (props) => () =>
-        h(
-          'div',
-          {
-            'data-role': 'structure-graph',
-            'data-overlay': props.overlay
-              ? props.overlay.rails.map((r) => `${r.from}-${r.to}-${r.grade}`).join(',')
-              : 'none',
-          },
-          String(props.structure.edges.length),
-        ),
+      props: { structure: Object, overlay: Object, keepIsolated: Boolean, zoomable: Boolean },
+      emits: ['enter', 'up'],
+      setup:
+        (props, { slots }) =>
+        () =>
+          h(
+            'div',
+            {
+              'data-role': 'structure-graph',
+              'data-nodes': props.structure.nodes.map((n) => n.name).join(','),
+              'data-overlay': props.overlay
+                ? props.overlay.rails.map((r) => `${r.from}-${r.to}-${r.grade}`).join(',')
+                : 'none',
+            },
+            [
+              String(props.structure.edges.length),
+              panel.node && slots['node-actions']
+                ? h(
+                    'div',
+                    { 'data-role': 'panel-actions' },
+                    slots['node-actions']({ node: panel.node }),
+                  )
+                : null,
+            ],
+          ),
     }),
   }
 })
@@ -73,6 +88,11 @@ function mountTab(props = {}) {
   })
 }
 
+async function enterFolder(wrapper, folder) {
+  wrapper.findComponent({ name: 'StructureGraph' }).vm.$emit('enter', { kind: 'folder', folder })
+  await flushPromises()
+}
+
 function fileLink(fileId) {
   return { query: { tab: 'files', file: String(fileId) } }
 }
@@ -90,7 +110,8 @@ describe('AnalysisStructureTab (F-21a)', () => {
       expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
     )
     const loader = wrapper.find('[data-role="graph-loader"]')
-    expect(loader.find('[data-role="structure-graph"]').text()).toBe('3')
+    // WP-5 AC17: 처음은 폴더 단계라 폴더 사이(frontend/src → src/main/…/todo) HTTP 선 하나만 그린다
+    expect(loader.find('[data-role="structure-graph"]').text()).toBe('1')
     for (const selector of [
       '[data-role="legend"]',
       'details[data-section="edges"]',
@@ -110,10 +131,14 @@ describe('AnalysisStructureTab (F-21a)', () => {
       expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
     )
 
-    expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42)
-    expect(wrapper.find('[data-role="legend"]').text()).toBe(
-      '실선 = 코드 참조 · 점선 = API 호출 · 코드에서 확정한 연결만 그립니다',
+    expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42, { scope: 'all' })
+    // 이슈463: 범례가 간선 종류(색·HTTP 라벨)와 확인 등급(실선·점선)을 나눠 설명한다
+    const legend = wrapper.find('[data-role="legend"]').text()
+    expect(legend).toContain(
+      '종류: 회색 선·닫힌 화살촉 = 코드 참조 · 진한 선·열린 화살촉 + HTTP = API 호출',
     )
+    expect(legend).toContain('확인: 실선 = 코드에서 확정')
+    expect(legend).not.toContain('점선 = API 호출')
 
     const isolated = wrapper.find('details[data-section="isolated"]')
     expect(isolated.attributes('open')).toBeUndefined()
@@ -124,14 +149,41 @@ describe('AnalysisStructureTab (F-21a)', () => {
     expect(wrapper.find('[data-message="edges-truncated"]').exists()).toBe(false)
   })
 
-  it('AC14 간선이 잘렸으면 150개까지만 보여 준다고 알린다', async () => {
+  it('WP5_AC15 연결 없는 파일 목록에는 선별 밖 파일(scope=all)을 넣지 않는다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(
+      structure({
+        nodes: [
+          ...NODES,
+          {
+            fileId: 999,
+            path: 'src/test/java/com/example/todo/TodoTest.java',
+            name: 'TodoTest.java',
+            layer: 'test',
+            role: null,
+            selected: false,
+          },
+        ],
+      }),
+    )
+
+    const wrapper = mountTab()
+    await vi.waitFor(() =>
+      expect(wrapper.find('details[data-section="isolated"]').exists()).toBe(true),
+    )
+
+    expect(wrapper.find('details[data-section="isolated"] summary').text()).toBe(
+      '연결 없는 파일 1개',
+    )
+  })
+
+  it('AC14 간선이 잘렸으면 일부만 보여 준다고 알린다', async () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure({ edgesTruncated: true }))
 
     const wrapper = mountTab()
     await flushPromises()
 
     expect(wrapper.find('[data-message="edges-truncated"]').text()).toBe(
-      '연결이 많아 150개까지만 보여 줍니다.',
+      '연결이 많아 일부만 보여 줍니다.',
     )
   })
 
@@ -174,19 +226,22 @@ describe('AnalysisStructureTab (F-21a)', () => {
     expect(empty.find('details[data-section="unresolved"]').exists()).toBe(false)
   })
 
-  it('AC15 간선이 0개면 그림 대신 안내와 레이어별 파일 목록을 보여 주고 확인하지 못한 연결은 그대로 둔다', async () => {
+  it('AC15·WP5_AC17 간선이 0개여도 지도(경로 표시줄·확대)를 그리고 안내와 레이어별 파일 목록을 함께 두며 확인하지 못한 연결은 그대로 둔다', async () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure({ edges: [] }))
 
     const wrapper = mountTab()
-    await flushPromises()
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
+    )
 
     expect(wrapper.find('[data-message="no-edges"]').text()).toBe(
       '파일 사이 연결을 찾지 못했습니다.',
     )
-    expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(false)
-    expect(wrapper.find('[data-message="graph-loading"]').exists()).toBe(false)
-    expect(wrapper.find('[data-role="legend"]').exists()).toBe(false)
+    // Codex #438 P1: 연결이 없는 분석도 폴더 → 파일 → 메서드로 들어갈 수 있다
+    expect(wrapper.find('[data-role="map-trail"]').exists()).toBe(true)
+    expect(wrapper.find('[data-role="legend"]').exists()).toBe(true)
     expect(wrapper.find('details[data-section="edges"]').exists()).toBe(false)
+    expect(wrapper.find('details[data-section="isolated"]').exists()).toBe(false)
     const groups = wrapper.findAll('[data-layer-group]')
     expect(groups.map((g) => g.find('h3').text())).toEqual([
       '컨트롤러',
@@ -244,10 +299,13 @@ describe('AnalysisStructureTab (F-21a)', () => {
       const select = w.find('[data-e2e="flow-overlay"]')
       expect(select.findAll('option').map((o) => o.text())).toEqual([
         '겹치지 않음',
-        'POST /api/todos',
-        'GET /api/todos',
+        'POST /api/todos (정상)',
+        'GET /api/todos (정상)',
       ])
       expect(select.element.value).toBe('9')
+      // 폴더 단계에서는 두 단계가 같은 폴더라 선로가 없고, 그 폴더로 들어가면 파일 사이 선로가 보인다 (WP-5 AC17)
+      expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('')
+      await enterFolder(w, 'src/main/java/com/example/todo')
       expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('101-102-AI')
       expect(w.find('[data-role="legend"]').text()).toContain('굵은 선 = 흐름')
 
@@ -291,6 +349,33 @@ describe('AnalysisStructureTab (F-21a)', () => {
       expect(w.find('[data-role="legend"]').text()).not.toContain('굵은 선')
     })
 
+    it('WP5_AC26 같은 API의 실패 경로 흐름은 따로 고르고, 단계가 없는 실패 경로는 겹치기 목록에서 뺀다', async () => {
+      analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+      analysesApi.fetchAnalysisFlows.mockResolvedValue([
+        FLOWS[0],
+        { ...FLOWS[0], id: 13, scenario: 'FAILURE' },
+        {
+          id: 14,
+          method: 'GET',
+          path: '/api/todos',
+          scenario: 'FAILURE',
+          status: 'DONE',
+          steps: [],
+        },
+      ])
+      const w = mountTab({ flowId: 9 })
+      await flushPromises()
+
+      const select = w.find('[data-e2e="flow-overlay"]')
+      expect(select.findAll('option').map((o) => o.text())).toEqual([
+        '겹치지 않음',
+        'POST /api/todos (정상)',
+        'POST /api/todos (실패 경로)',
+      ])
+      await select.setValue('13')
+      expect(w.emitted('select-flow')).toEqual([[13]])
+    })
+
     it('WP5_AC6 흐름 목록을 못 받아도 지도는 그대로다', async () => {
       analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
       analysesApi.fetchAnalysisFlows.mockRejectedValue(apiError(500, 'COMMON_500', '오류'))
@@ -300,5 +385,253 @@ describe('AnalysisStructureTab (F-21a)', () => {
       expect(w.find('[data-section="flow-overlay"]').exists()).toBe(false)
       expect(w.find('[data-role="structure-graph"]').exists()).toBe(true)
     })
+  })
+})
+
+describe('AnalysisStructureTab 코드 지도 확대 (WP-5 AC17·AC18)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+  })
+
+  it('WP5_AC17 처음은 폴더 단계이고 폴더로 들어가면 파일, 경로 표시줄·− 위로로 돌아온다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    const w = mountTab()
+    await flushPromises()
+
+    const graph = () => w.find('[data-role="structure-graph"]')
+    expect(graph().attributes('data-nodes')).toBe('frontend/src,src/main/java/com/example/todo')
+    expect(w.findComponent({ name: 'StructureGraph' }).props()).toMatchObject({
+      keepIsolated: true,
+      zoomable: true,
+    })
+    expect(w.find('[data-action="zoom-up"]').exists()).toBe(false)
+
+    await enterFolder(w, 'src/main/java/com/example/todo')
+    expect(graph().attributes('data-nodes')).toBe(
+      'TodoController.java,TodoService.java,TodoDto.java',
+    )
+    const crumbs = w.findAll('[data-crumb]')
+    expect(crumbs.map((c) => c.text())).toEqual(['전체', 'src/main/java/com/example/todo'])
+    expect(crumbs[1].attributes('aria-current')).toBe('location')
+
+    await w.find('[data-action="zoom-up"]').trigger('click')
+    expect(graph().attributes('data-nodes')).toBe('frontend/src,src/main/java/com/example/todo')
+
+    await enterFolder(w, 'frontend/src')
+    await w.find('[data-crumb="0"]').trigger('click')
+    expect(graph().attributes('data-nodes')).toBe('frontend/src,src/main/java/com/example/todo')
+  })
+
+  it('WP5_AC17 선별 밖 파일이 잘렸으면 몇 개만 보이는지 알린다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure({ nodesTruncated: true }))
+    const w = mountTab()
+    await flushPromises()
+
+    expect(w.find('[data-message="nodes-truncated"]').text()).toBe('파일이 많아 5개만 보여요.')
+  })
+
+  it('WP5_AC18 파일에서 한 단계 더 들어가면 메서드 목록이고 메서드는 그 줄 범위로 파일 탭을 연다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    analysesApi.fetchFileSymbols.mockResolvedValue({
+      symbols: [
+        { name: 'create', kind: 'METHOD', startLine: 40, endLine: 52 },
+        { name: 'TodoService', kind: 'CONSTRUCTOR', startLine: 12, endLine: 12 },
+      ],
+    })
+    const w = mountTab()
+    await flushPromises()
+    await enterFolder(w, 'src/main/java/com/example/todo')
+
+    w.findComponent({ name: 'StructureGraph' }).vm.$emit('enter', {
+      kind: 'file',
+      fileId: 102,
+      name: 'TodoService.java',
+      path: 'src/main/java/com/example/todo/TodoService.java',
+    })
+    await flushPromises()
+
+    expect(analysesApi.fetchFileSymbols).toHaveBeenCalledWith(42, 102)
+    expect(w.find('[data-role="structure-graph"]').exists()).toBe(false)
+    const links = w
+      .findAll('[data-action="open-symbol"]')
+      .map((l) => l.findComponent(RouterLinkStub))
+    expect(links.map((l) => l.props('to'))).toEqual([
+      { query: { tab: 'files', file: '102', lines: '40-52' } },
+      { query: { tab: 'files', file: '102', lines: '12' } },
+    ])
+    expect(w.find('[data-section="methods"]').text()).toContain('메서드 · L40-52')
+
+    await w.find('[data-action="zoom-up"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-role="structure-graph"]').attributes('data-nodes')).toBe(
+      'TodoController.java,TodoService.java,TodoDto.java',
+    )
+  })
+
+  it('WP5_AC18 메서드가 없으면 안내, 실패하면 다시 시도', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    analysesApi.fetchFileSymbols
+      .mockRejectedValueOnce(
+        apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' }),
+      )
+      .mockResolvedValueOnce({ symbols: [] })
+    const w = mountTab()
+    await flushPromises()
+    w.findComponent({ name: 'StructureGraph' }).vm.$emit('enter', {
+      kind: 'file',
+      fileId: 105,
+      name: 'todoApi.js',
+      path: 'frontend/src/api/todoApi.js',
+    })
+    await flushPromises()
+
+    expect(w.find('[role="alert"]').text()).toBe('파일을 찾을 수 없습니다.')
+    await w.find('[data-action="retry-symbols"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-message="no-symbols"]').text()).toContain('메서드를 찾지 못했어요')
+  })
+})
+
+describe('AnalysisStructureTab 여기서 시작 (WP-5 AC29)', () => {
+  const APIS = [
+    { method: 'GET', path: '/api/todos', fileId: 101 },
+    { method: 'POST', path: '/api/todos', fileId: 101 },
+  ]
+  const SERVICE = { fileId: 102, name: 'TodoService.java', path: NODES[1].path }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    panel.node = SERVICE
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+  })
+
+  afterEach(() => {
+    panel.node = null
+    vi.useRealTimers()
+  })
+
+  async function startFrom(w, api, scenario = 'NORMAL') {
+    if (!w.find('[data-section="start-here"]').exists()) {
+      await w.get('[data-action="start-here"]').trigger('click')
+    }
+    await w.get(`[data-start-api="${api}"]`).setValue(true)
+    await w.get(`[data-start-scenario="${scenario}"]`).setValue(true)
+    await w.get('[data-action="start-flow"]').trigger('click')
+    await flushPromises()
+  }
+
+  it('WP5_AC29 서비스 파일에서 간선을 거꾸로 따라 컨트롤러의 API를 보이고, 이미 DONE 흐름이면 요청 없이 겹친다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([
+      {
+        id: 9,
+        method: 'POST',
+        path: '/api/todos',
+        status: 'DONE',
+        steps: [{ no: 1, fileId: 101 }],
+      },
+    ])
+    const w = mountTab({ mine: true, apis: APIS })
+    await flushPromises()
+
+    await w.get('[data-action="start-here"]').trigger('click')
+    expect(w.findAll('[data-start-api]').map((el) => el.attributes('data-start-api'))).toEqual([
+      'GET /api/todos',
+      'POST /api/todos',
+    ])
+    await startFrom(w, 'POST /api/todos')
+
+    expect(analysesApi.requestAnalysisFlows).not.toHaveBeenCalled()
+    expect(w.emitted('select-flow')).toEqual([[9]])
+  })
+
+  it('WP5_AC29 없는 흐름이면 시나리오와 함께 만들기를 요청하고, DONE이 되면 겹친다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchAnalysisFlows.mockResolvedValueOnce([])
+    const pending = {
+      id: 20,
+      method: 'GET',
+      path: '/api/todos',
+      scenario: 'FAILURE',
+      status: 'PENDING',
+    }
+    analysesApi.requestAnalysisFlows.mockResolvedValue([pending])
+    const w = mountTab({ mine: true, apis: APIS })
+    await flushPromises()
+
+    await startFrom(w, 'GET /api/todos', 'FAILURE')
+    expect(analysesApi.requestAnalysisFlows).toHaveBeenCalledWith(42, [
+      { method: 'GET', path: '/api/todos', scenario: 'FAILURE' },
+    ])
+    expect(w.get('[data-message="start-flow"]').text()).toContain('만드는 중')
+
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([
+      { ...pending, status: 'DONE', steps: [{ no: 1, fileId: 101 }] },
+    ])
+    await vi.advanceTimersByTimeAsync(3000)
+    await flushPromises()
+
+    expect(w.emitted('select-flow')).toEqual([[20]])
+    expect(w.find('[data-message="start-flow"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC29 요청이 거절되면 서버 메시지를 보인다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.requestAnalysisFlows.mockRejectedValue(
+      apiError(400, {
+        code: 'ANALYSIS_003',
+        message: '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
+      }),
+    )
+    const w = mountTab({ mine: true, apis: APIS })
+    await flushPromises()
+
+    await startFrom(w, 'GET /api/todos')
+
+    expect(w.get('[data-error="start-flow"]').text()).toBe(
+      '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
+    )
+  })
+
+  it('WP5_AC30 지도에서 고르지 않은 파일을 분석에 넣으면 구조를 다시 받고 selection-changed를 낸다', async () => {
+    panel.node = { ...SERVICE, unselected: true }
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    const updated = { id: 102, selected: true, explainStatus: 'PENDING' }
+    analysesApi.updateFileSelected.mockResolvedValue(updated)
+    const w = mountTab({ mine: true, apis: APIS })
+    await flushPromises()
+
+    await w.get('[data-action="include-file"]').trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.updateFileSelected).toHaveBeenCalledWith(42, 102, true)
+    expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledTimes(2)
+    expect(w.emitted('selection-changed')).toEqual([[updated]])
+    expect(w.get('[data-message="include"]').text()).toContain('파일 탭에서 만들어지고 있어요')
+  })
+
+  it('WP5_AC30 지도에서 넣기가 거절되면 서버 메시지를 보인다', async () => {
+    panel.node = { ...SERVICE, unselected: true }
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.updateFileSelected.mockRejectedValue(
+      apiError(429, { code: 'ANALYSIS_011', message: '오늘 받을 수 있는 설명을 다 썼어요.' }),
+    )
+    const w = mountTab({ mine: true, apis: APIS })
+    await flushPromises()
+
+    await w.get('[data-action="include-file"]').trigger('click')
+    await flushPromises()
+
+    expect(w.get('[data-error="include"]').text()).toBe('오늘 받을 수 있는 설명을 다 썼어요.')
+    expect(w.emitted('selection-changed')).toBeUndefined()
+  })
+
+  it('WP5_AC29 남의 분석에서는 "여기서 시작"이 없다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    const w = mountTab({ mine: false, apis: APIS })
+    await flushPromises()
+
+    expect(w.find('[data-role="structure-graph"]').exists()).toBe(true)
+    expect(w.find('[data-action="start-here"]').exists()).toBe(false)
   })
 })

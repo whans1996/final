@@ -468,6 +468,26 @@ class LevelRunJobTest extends AnalysisTestSupport {
         assertThat(explanationKeys(f.analysisId())).isEmpty();
     }
 
+    @Test
+    void WP5_AC27_LLM을_기다리는_사이_지운_흐름의_단위는_세되_설명은_남기지_않는다() {
+        long userId = createUser("wp5lvl27", "JUNIOR");
+        Fixture f = analysis(userId);
+        long runId = pendingRun(f.analysisId(), userId, null, 0);
+        jdbc.update("UPDATE analysis_level_runs SET status = 'RUNNING' WHERE id = ?", runId);
+        LevelRun run = levelMapper.findRunById(runId).orElseThrow();
+
+        boolean counted =
+                levelRunService.saveUnit(
+                        run,
+                        ExplanationTarget.FLOW,
+                        987_654L,
+                        new LevelContent("지운 흐름", null, null, null, null, null, null, null));
+
+        assertThat(counted).isTrue();
+        assertThat(run(runId).get("done_units")).isEqualTo(1);
+        assertThat(explanationKeys(f.analysisId())).isEmpty();
+    }
+
     private static void awaitQuietly(CountDownLatch latch) {
         try {
             latch.await(10, TimeUnit.SECONDS);
@@ -520,6 +540,30 @@ class LevelRunJobTest extends AnalysisTestSupport {
         assertThat(calls.get(0).prompt())
                 .contains("저장된 숙련 개요")
                 .doesNotContain("TodoController.java");
+    }
+
+    @Test
+    void 이슈465_이미_만든_단위가_있는_작업은_이번에_모두_실패해도_DONE과_실패_수로_닫는다() {
+        long userId = createUser("wp6job465", "JUNIOR");
+        Fixture f = analysis(userId);
+        jdbc.update(
+                "INSERT INTO analysis_level_explanations (analysis_id, level, target_type,"
+                        + " target_id, content, created_at) VALUES (?, 'SENIOR', 'OVERVIEW', ?,"
+                        + " '{\"summary\":\"저장된 숙련 개요\"}', NOW())",
+                f.analysisId(),
+                f.analysisId());
+        long runId = pendingRun(f.analysisId(), userId, null, 1);
+        doThrow(new BusinessException(ErrorCode.LLM_503))
+                .when(llmClient)
+                .complete(argThat(r -> r != null));
+
+        job.run(runId);
+
+        Map<String, Object> row = run(runId);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat(row.get("done_units")).isEqualTo(1);
+        assertThat(row.get("failed_units")).isEqualTo(4);
+        assertThat(row.get("error_code")).isNull();
     }
 
     // ───────────── AC11 ─────────────

@@ -7,6 +7,7 @@ import { fetchSampleQuiz } from '@/api/samples'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import BaseButton from '@/components/common/BaseButton.vue'
+import CodeBlock from '@/components/common/CodeBlock.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -88,36 +89,43 @@ watch(() => props.analysisId, load, { immediate: true })
         >
           <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
             <legend class="mb-1 font-semibold wrap-anywhere">{{ qi + 1 }}. {{ q.question }}</legend>
-            <label
-              v-for="(choice, ci) in q.choices"
-              :key="ci"
-              class="flex cursor-pointer items-start gap-2 rounded-sm border border-border px-3 py-2 has-[:checked]:border-text has-[:checked]:font-semibold"
-              :data-choice="ci"
-              :data-result="
-                graded
-                  ? ci === q.answerIndex
-                    ? 'answer'
-                    : answers[q.id] === ci
-                      ? 'wrong'
-                      : undefined
-                  : undefined
-              "
+            <!-- 유형 (WP-7 AC18, #415): CODE_BLANK는 코드 상자, OX는 두 칸을 한 줄에 (QuizQuestion.vue와 같은 모양) -->
+            <CodeBlock v-if="q.type === 'CODE_BLANK' && q.code" :code="q.code" data-part="code" />
+            <div
+              :class="q.type === 'OX' ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-2'"
+              data-choices
             >
-              <input
-                type="radio"
-                class="mt-1"
-                :name="`sample-q-${q.id}`"
-                :value="ci"
-                :checked="answers[q.id] === ci"
-                :disabled="graded"
-                @change="choose(q.id, ci)"
-              />
-              <span class="wrap-anywhere">
-                {{ choice }}
-                <template v-if="graded && ci === q.answerIndex"> · 정답</template>
-                <template v-else-if="graded && answers[q.id] === ci"> · 내 답</template>
-              </span>
-            </label>
+              <label
+                v-for="(choice, ci) in q.choices"
+                :key="ci"
+                class="flex cursor-pointer items-start gap-2 rounded-sm border border-border px-3 py-2 has-[:checked]:border-text has-[:checked]:font-semibold"
+                :data-choice="ci"
+                :data-result="
+                  graded
+                    ? ci === q.answerIndex
+                      ? 'answer'
+                      : answers[q.id] === ci
+                        ? 'wrong'
+                        : undefined
+                    : undefined
+                "
+              >
+                <input
+                  type="radio"
+                  class="mt-1"
+                  :name="`sample-q-${q.id}`"
+                  :value="ci"
+                  :checked="answers[q.id] === ci"
+                  :disabled="graded"
+                  @change="choose(q.id, ci)"
+                />
+                <span class="wrap-anywhere">
+                  {{ choice }}
+                  <template v-if="graded && ci === q.answerIndex"> · 정답</template>
+                  <template v-else-if="graded && answers[q.id] === ci"> · 내 답</template>
+                </span>
+              </label>
+            </div>
           </fieldset>
           <p
             v-if="graded"

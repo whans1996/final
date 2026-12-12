@@ -53,6 +53,7 @@ class FlowWebLayerServiceTest {
                 id,
                 "POST",
                 "/api/todos",
+                com.vibenote.analysis.flow.FlowScenario.NORMAL,
                 status,
                 null,
                 null,
@@ -100,7 +101,7 @@ class FlowWebLayerServiceTest {
     void AC10_DONE_흐름이_없으면_아무것도_계산하지_않는다() {
         List<FlowResponse> in = List.of(flow(1, FlowStatus.PENDING), flow(2, FlowStatus.FAILED));
 
-        assertThat(service.attach(7, in)).isSameAs(in);
+        assertThat(service.attach(7, null, in)).isSameAs(in);
         verifyNoInteractions(structureService, analysisService, flowMapper);
     }
 
@@ -108,8 +109,8 @@ class FlowWebLayerServiceTest {
     void AC10_두_번째_조회부터는_근거를_다시_계산하지_않는다() {
         when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(false));
 
-        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
-        List<FlowResponse> second = service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+        service.attach(7, null, List.of(flow(1, FlowStatus.DONE)));
+        List<FlowResponse> second = service.attach(7, null, List.of(flow(1, FlowStatus.DONE)));
 
         assertThat(second.get(0).webLayer()).isNotNull();
         verify(structureService, times(1)).forDoneAnalysis(anyLong(), any());
@@ -120,8 +121,8 @@ class FlowWebLayerServiceTest {
     void AC10_작업_예산을_다_쓴_구조로_만든_근거는_캐시하지_않는다() {
         when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(true));
 
-        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
-        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+        service.attach(7, null, List.of(flow(1, FlowStatus.DONE)));
+        service.attach(7, null, List.of(flow(1, FlowStatus.DONE)));
 
         verify(structureService, times(2)).forDoneAnalysis(anyLong(), any());
     }
@@ -131,20 +132,39 @@ class FlowWebLayerServiceTest {
         // 간선 상한(150개) 초과는 화면 표시용 자르기라 httpCalls는 온전하다 (reviewer)
         when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(true, false));
 
-        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
-        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+        service.attach(7, null, List.of(flow(1, FlowStatus.DONE)));
+        service.attach(7, null, List.of(flow(1, FlowStatus.DONE)));
 
         verify(structureService, times(1)).forDoneAnalysis(anyLong(), any());
         verify(analysisService, times(1)).findFiles(7);
     }
 
     @Test
+    void 이슈439_근거_계산_중에_비우기가_끼어들면_그_결과는_캐시에_넣지_않는다() {
+        when(structureService.forDoneAnalysis(anyLong(), any()))
+                .thenAnswer(
+                        invocation -> {
+                            service.evict(
+                                    new com.vibenote.analysis.AnalysisFileSelectionChangedEvent(7));
+                            return structure(false);
+                        })
+                .thenReturn(structure(false));
+
+        service.attach(7, null, List.of(flow(1, FlowStatus.DONE)));
+        service.attach(7, null, List.of(flow(1, FlowStatus.DONE)));
+        service.attach(7, null, List.of(flow(1, FlowStatus.DONE)));
+
+        // 첫 결과는 넣지 않아 두 번째가 다시 계산하고, 그 결과는 캐시되어 세 번째는 계산하지 않는다
+        verify(structureService, times(2)).forDoneAnalysis(anyLong(), any());
+    }
+
+    @Test
     void AC10_분석을_지우면_근거_캐시를_비운다() {
         when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(false));
 
-        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+        service.attach(7, null, List.of(flow(1, FlowStatus.DONE)));
         service.evict(new AnalysisDeletedEvent(7));
-        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+        service.attach(7, null, List.of(flow(1, FlowStatus.DONE)));
 
         verify(structureService, times(2)).forDoneAnalysis(anyLong(), any());
     }
@@ -169,10 +189,10 @@ class FlowWebLayerServiceTest {
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
             Future<List<FlowResponse>> first =
-                    pool.submit(() -> service.attach(7, List.of(flow(1, FlowStatus.DONE))));
+                    pool.submit(() -> service.attach(7, null, List.of(flow(1, FlowStatus.DONE))));
             assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
             Future<List<FlowResponse>> second =
-                    pool.submit(() -> service.attach(7, List.of(flow(1, FlowStatus.DONE))));
+                    pool.submit(() -> service.attach(7, null, List.of(flow(1, FlowStatus.DONE))));
 
             assertThat(first.get(5, TimeUnit.SECONDS).get(0).webLayer()).isNotNull();
             assertThat(second.get(5, TimeUnit.SECONDS).get(0).webLayer()).isNotNull();
@@ -189,7 +209,7 @@ class FlowWebLayerServiceTest {
                 .thenThrow(new BusinessException(ErrorCode.ANALYSIS_007));
         List<FlowResponse> in = List.of(flow(1, FlowStatus.DONE), flow(2, FlowStatus.PENDING));
 
-        List<FlowResponse> out = service.attach(7, in);
+        List<FlowResponse> out = service.attach(7, null, in);
 
         // WP-5 AC2: 구조를 모르면 webLayer 없이, 단계 근거는 이어짐을 확인하지 못한 채로 준다
         assertThat(out).hasSize(2);
@@ -205,8 +225,8 @@ class FlowWebLayerServiceTest {
                 .thenReturn(structure(false));
         List<FlowResponse> in = List.of(flow(1, FlowStatus.DONE));
 
-        assertThat(service.attach(7, in).get(0).webLayer()).isNull();
-        assertThat(service.attach(7, in).get(0).webLayer()).isNotNull();
+        assertThat(service.attach(7, null, in).get(0).webLayer()).isNull();
+        assertThat(service.attach(7, null, in).get(0).webLayer()).isNotNull();
         verify(structureService, times(2)).forDoneAnalysis(anyLong(), any());
     }
 
@@ -218,12 +238,13 @@ class FlowWebLayerServiceTest {
         file.setId(101L);
         file.setPath("C.java");
         file.setContent("class C {\n    void run() {\n    }\n}\n");
-        when(analysisService.findFiles(7)).thenReturn(List.of(file));
+        when(analysisService.findFilesByIds(7, java.util.Set.of(101L))).thenReturn(List.of(file));
         FlowResponse in =
                 new FlowResponse(
                         1,
                         "POST",
                         "/api/todos",
+                        com.vibenote.analysis.flow.FlowScenario.NORMAL,
                         FlowStatus.DONE,
                         null,
                         null,
@@ -232,14 +253,48 @@ class FlowWebLayerServiceTest {
                         NOW,
                         null);
 
-        FlowStep first = service.attach(7, List.of(in)).get(0).steps().get(0);
-        FlowStep again = service.attach(7, List.of(in)).get(0).steps().get(0);
+        FlowStep first = service.attach(7, null, List.of(in)).get(0).steps().get(0);
+        FlowStep again = service.attach(7, null, List.of(in)).get(0).steps().get(0);
 
         assertThat(first.startLine()).isEqualTo(2);
         assertThat(first.endLine()).isEqualTo(3);
         assertThat(first.grade()).isEqualTo(EvidenceGrade.CODE);
         assertThat(again.startLine()).isEqualTo(2);
-        verify(analysisService, times(1)).findFiles(7);
+        verify(analysisService, times(1)).findFilesByIds(anyLong(), any());
+    }
+
+    @Test
+    void WP5_AC31_분석에서_뺀_파일도_단계_줄_범위를_찾고_선별이_바뀌어도_원문을_다시_읽지_않는다() {
+        when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(false));
+        AnalysisFile file = new AnalysisFile();
+        file.setId(101L);
+        file.setPath("C.java");
+        file.setContent("class C {\n    void run() {\n    }\n}\n");
+        // 선별 파일에는 없다 (분석에서 뺌)
+        when(analysisService.findFiles(7)).thenReturn(List.of());
+        when(analysisService.findFilesByIds(7, java.util.Set.of(101L))).thenReturn(List.of(file));
+        FlowResponse in =
+                new FlowResponse(
+                        1,
+                        "POST",
+                        "/api/todos",
+                        com.vibenote.analysis.flow.FlowScenario.NORMAL,
+                        FlowStatus.DONE,
+                        null,
+                        null,
+                        "요약",
+                        List.of(new FlowStep(1, "controller", 101L, "C.java", "C.run", "t", "d")),
+                        NOW,
+                        null);
+
+        FlowStep excluded = service.attach(7, null, List.of(in)).get(0).steps().get(0);
+        service.evict(new com.vibenote.analysis.AnalysisFileSelectionChangedEvent(7));
+        FlowStep again = service.attach(7, null, List.of(in)).get(0).steps().get(0);
+
+        assertThat(excluded.startLine()).isEqualTo(2);
+        assertThat(excluded.endLine()).isEqualTo(3);
+        assertThat(again.startLine()).isEqualTo(2);
+        verify(analysisService, times(1)).findFilesByIds(anyLong(), any());
     }
 
     @Test
@@ -248,7 +303,7 @@ class FlowWebLayerServiceTest {
         when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(false));
         when(flowMapper.findPublishedConcepts(any())).thenThrow(new IllegalStateException("db"));
 
-        List<FlowResponse> out = service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+        List<FlowResponse> out = service.attach(7, null, List.of(flow(1, FlowStatus.DONE)));
 
         assertThat(out).hasSize(1);
         assertThat(out.get(0).webLayer()).isNull();
@@ -260,7 +315,8 @@ class FlowWebLayerServiceTest {
         when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(false));
 
         List<FlowResponse> out =
-                service.attach(7, List.of(flow(1, FlowStatus.DONE), flow(2, FlowStatus.PENDING)));
+                service.attach(
+                        7, null, List.of(flow(1, FlowStatus.DONE), flow(2, FlowStatus.PENDING)));
 
         assertThat(out.get(0).webLayer()).isNotNull();
         assertThat(out.get(1).webLayer()).isNull();

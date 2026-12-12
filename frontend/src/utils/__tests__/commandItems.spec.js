@@ -71,9 +71,21 @@ describe('commandItems (WP-12b AC10)', () => {
 
     expect(labels(byKey(sections, 'screens'))).toEqual(['API 문서'])
     const search = byKey(sections, 'search')
-    expect(labels(search)).toEqual(["개념 카드에서 'api' 검색", "커뮤니티에서 'api' 검색"])
+    // WP-11 U6: 회원에게는 "내 분석" 대상이 더해진다 (AC5)
+    expect(labels(search)).toEqual([
+      "개념 카드에서 'api' 검색",
+      "커뮤니티에서 'api' 검색",
+      "내 분석에서 'api' 검색",
+    ])
     expect(search.items[0].to).toEqual({ path: '/concepts', query: { keyword: 'api' } })
     expect(search.items[1].to).toEqual({ path: '/community', query: { keyword: 'api' } })
+    expect(search.items[2].to).toEqual({ path: '/analyses', query: { keyword: 'api' } })
+  })
+
+  it('AC5 (WP-11) 비회원 검색 묶음에는 "내 분석"이 없다', () => {
+    const search = byKey(commandSections(routes, guest, '결제'), 'search')
+
+    expect(labels(search)).toEqual(["개념 카드에서 '결제' 검색", "커뮤니티에서 '결제' 검색"])
   })
 
   it('AC10 검색 묶음의 검색어는 목록 API 한도(50자)까지만 넘긴다 (Codex 리뷰)', () => {
@@ -96,6 +108,6 @@ describe('commandItems (WP-12b AC10)', () => {
     const ids = items.map((i) => i.id)
 
     expect(new Set(ids).size).toBe(ids.length)
-    expect(items.map((i) => i.kind)).toEqual(['screen', 'search', 'search'])
+    expect(items.map((i) => i.kind)).toEqual(['screen', 'search', 'search', 'search'])
   })
 })

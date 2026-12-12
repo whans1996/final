@@ -10,7 +10,10 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *
  * @param analysis 분석·수준 전환이 이보다 오래 진행 중이면 멈춘 것으로 본다 (분석은 마지막 단계 갱신, 수준 전환은 요청 시각부터)
  * @param task 실행 흐름·면접 질문·소개 자료·면접 답 피드백·파일 설명이 이보다 오래 PENDING이면 멈춘 것으로 본다
+ * @param question 코드 질문(요청 때 동기로 답함)이 이보다 오래 PENDING이면 멈춘 것으로 본다 (O-1a AC7, LLM 대기 상한 + 여유)
  */
 @ConfigurationProperties("jobs.stuck")
 public record StuckJobProperties(
-        @DefaultValue("30m") Duration analysis, @DefaultValue("15m") Duration task) {}
+        @DefaultValue("30m") Duration analysis,
+        @DefaultValue("15m") Duration task,
+        @DefaultValue("10m") Duration question) {}

@@ -216,17 +216,21 @@ public class TeamStatusService {
                 teamChallengeService.list(teamId, userId, null).stream()
                         .filter(c -> c.status() == TeamChallengeStatus.ONGOING)
                         .toList();
+        boolean hidden =
+                TeamTotals.reversible(
+                        teamMembers, userId, TeamMember::getUserId, TeamMember::getShareLevel);
         return new TeamStatusSummaryResponse(
                 teamMembers.size(),
                 counted,
-                analyses,
-                quizzes,
-                reviews,
-                due,
-                done,
-                due == 0 ? null : (int) Math.round(done * 100.0 / due),
+                hidden ? null : analyses,
+                hidden ? null : quizzes,
+                hidden ? null : reviews,
+                hidden ? null : due,
+                hidden ? null : done,
+                hidden || due == 0 ? null : (int) Math.round(done * 100.0 / due),
                 ongoing.size(),
-                (int) ongoing.stream().filter(TeamChallengeResponse::achieved).count());
+                (int) ongoing.stream().filter(TeamChallengeResponse::achieved).count(),
+                hidden);
     }
 
     private static TeamMemberStatusResponse row(

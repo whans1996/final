@@ -104,7 +104,11 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
   <section class="mx-auto flex max-w-[960px] flex-col gap-4">
     <h1>대시보드</h1>
 
-    <OnboardingSteps v-if="showOnboarding" :onboarding="onboarding" />
+    <OnboardingSteps
+      v-if="showOnboarding"
+      :onboarding="onboarding"
+      :continue-quiz="learning.data.value?.continueQuizzes?.[0] ?? null"
+    />
 
     <!-- WP-7 AC27 오늘 할 일: 학습 현황과 같은 응답을 쓰고, 달력은 스스로 불러온다 -->
     <BaseCard as="section" :class="PANEL" data-section="today-panel">

@@ -24,13 +24,20 @@ import org.springframework.web.multipart.MultipartFile;
  * @param level 분석 수준. null이면 내 프로필 수준
  * @param projectId 붙일 내 프로젝트 (P-1a AC4·AC5). null이면 저장소는 주소+범위로 찾거나 만들고, ZIP은 새로 만든다
  * @param scope 브랜치·하위 폴더 (WP-4 AC22). 없으면 {@link SourceScope#EMPTY}. ZIP은 폴더만 있다
+ * @param focus 중점 (WP-5 AC32, 앞뒤 공백을 뗀 200자 이하). 비었으면 null
  */
 public record CreateAnalysisRequest(
         MultipartFile file,
         RepositoryUrl repository,
         Level level,
         Long projectId,
-        SourceScope scope) {
+        SourceScope scope,
+        String focus) {
+
+    /** 중점 글자 수 상한 (analyses.focus VARCHAR(200)). */
+    public static final int FOCUS_MAX = 200;
+
+    public static final String FOCUS_TOO_LONG = "중점은 200자 이하로 적어 주세요.";
 
     public static final String SOURCE_REQUIRED = "ZIP 파일을 올리거나 저장소 주소를 입력하세요.";
     public static final String SOURCE_BOTH = "ZIP 파일과 저장소 주소 중 하나만 보내세요.";
@@ -64,6 +71,18 @@ public record CreateAnalysisRequest(
             String projectId,
             String branch,
             String subdir) {
+        return of(file, sourceUrl, level, consent, projectId, branch, subdir, null);
+    }
+
+    public static CreateAnalysisRequest of(
+            MultipartFile file,
+            String sourceUrl,
+            String level,
+            String consent,
+            String projectId,
+            String branch,
+            String subdir,
+            String focus) {
         Map<String, String> details = new LinkedHashMap<>();
         RepositoryUrl repository = null;
         if (file != null && sourceUrl != null) {
@@ -112,11 +131,22 @@ public record CreateAnalysisRequest(
         if (!SourceScope.validSubdir(subdir)) {
             details.put("subdir", SourceScope.SUBDIR_INVALID);
         }
+        String parsedFocus = focus == null || focus.isBlank() ? null : focus.strip();
+        // 코드 포인트로 센다 (DB VARCHAR(200)은 글자 수, 이모지도 한 글자)
+        if (parsedFocus != null
+                && parsedFocus.codePointCount(0, parsedFocus.length()) > FOCUS_MAX) {
+            details.put("focus", FOCUS_TOO_LONG);
+        }
         if (!details.isEmpty()) {
             throw new BusinessException(ErrorCode.COMMON_400, details);
         }
         return new CreateAnalysisRequest(
-                file, repository, parsedLevel, parsedProjectId, SourceScope.of(branch, subdir));
+                file,
+                repository,
+                parsedLevel,
+                parsedProjectId,
+                SourceScope.of(branch, subdir),
+                parsedFocus);
     }
 
     private static boolean hasZipName(MultipartFile file) {

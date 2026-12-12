@@ -155,6 +155,17 @@ public class AnalysisDetail extends Analysis {
 
     private Long sameCommitAnalysisId;
 
+    /** 같은 프로젝트에 이 분석보다 먼저 만든 내 DONE 분석이 있는지 (WP-11 AC17, 바뀐 부분 탭) */
+    private boolean hasEarlierAnalyses;
+
+    public boolean isHasEarlierAnalyses() {
+        return hasEarlierAnalyses;
+    }
+
+    public void setHasEarlierAnalyses(boolean hasEarlierAnalyses) {
+        this.hasEarlierAnalyses = hasEarlierAnalyses;
+    }
+
     public Long getSameCommitAnalysisId() {
         return sameCommitAnalysisId;
     }

@@ -42,7 +42,10 @@ public final class WebConceptNames {
     public static final String REST_CONTROLLER = "@RestController와 요청 매핑";
     public static final String TRANSACTIONAL = "@Transactional 선언적 트랜잭션";
     public static final String TX_BASICS = "트랜잭션 기본 (START TRANSACTION·COMMIT·ROLLBACK)";
+    public static final String TX_ROLLBACK_RULES = "트랜잭션 전파와 롤백 규칙";
     public static final String JACKSON = "JSON 직렬화 (Jackson)";
+    public static final String GLOBAL_EXCEPTION = "전역 예외 처리 (@RestControllerAdvice)";
+    public static final String PROBLEM_DETAIL = "ProblemDetail 오류 응답 (RFC 9457)";
     public static final String STATUS_CODES = "HTTP 상태 코드 (2xx·4xx·5xx)";
     public static final String RESPONSE_ENTITY = "ResponseEntity와 HTTP 상태 코드";
     public static final String VUE_REACTIVITY = "반응성 (ref·reactive)";
@@ -66,7 +69,9 @@ public final class WebConceptNames {
                             : List.of(FILTER_INTERCEPTOR);
             case DISPATCHER -> List.of(DISPATCHER, REST_CONTROLLER);
             case TX_COMMIT -> List.of(TRANSACTIONAL, TX_BASICS);
+            case TX_ROLLBACK -> List.of(TRANSACTIONAL, TX_ROLLBACK_RULES);
             case JSON_SERIALIZE -> List.of(JACKSON);
+            case ERROR_HANDLER -> List.of(GLOBAL_EXCEPTION, PROBLEM_DETAIL);
             case HTTP_RESPONSE -> List.of(STATUS_CODES, RESPONSE_ENTITY);
             case SCREEN_UPDATE ->
                     switch (frontend) {

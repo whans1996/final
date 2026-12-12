@@ -133,9 +133,12 @@ class AnalysisRecoveryTest extends AnalysisTestSupport {
         assertThat(analysisRow(appending).get("quiz_status")).isEqualTo("READY");
     }
 
-    /** I-1a AC10: 생성 중(PENDING)이던 면접 질문을 FAILED·ANALYSIS_500으로 바꾸고 이전 질문을 지운다. DONE은 그대로다. */
+    /**
+     * I-1a AC10: 생성 중(PENDING)이던 면접 질문을 FAILED·ANALYSIS_500으로 바꾼다. #460부터 이전 질문(다시 만들기 전 묶음)은 남는다.
+     * DONE은 그대로다.
+     */
     @Test
-    void I1a_AC10_PENDING_면접_질문을_FAILED_ANALYSIS_500으로_바꾼다() {
+    void I1a_AC10_이슈473_다시_만들기_중_재시작되면_이전_묶음이_있어_DONE으로_돌아오고_ANALYSIS_500을_남긴다() {
         long userId = createUser("i1aac10", "JUNIOR");
         long pending = insertAnalysis(userId, "DONE", null, false, "pending");
         long done = insertAnalysis(userId, "DONE", null, false, "done");
@@ -160,9 +163,11 @@ class AnalysisRecoveryTest extends AnalysisTestSupport {
                         + " q.interview_id = i.id) AS questions FROM analysis_interviews i WHERE"
                         + " i.analysis_id = ?";
         Map<String, Object> failed = jdbc.queryForMap(sql, pending);
-        assertThat(failed.get("status")).isEqualTo("FAILED");
+        // #473: 이전 묶음이 있으면 FAILED 대신 DONE (실패는 error_code로만). 묶음 없는 처음 만들기는
+        // InterviewSaveServiceTest
+        assertThat(failed.get("status")).isEqualTo("DONE");
         assertThat(failed.get("error_code")).isEqualTo("ANALYSIS_500");
-        assertThat(((Number) failed.get("questions")).intValue()).isZero();
+        assertThat(((Number) failed.get("questions")).intValue()).isEqualTo(1);
         Map<String, Object> kept = jdbc.queryForMap(sql, done);
         assertThat(kept.get("status")).isEqualTo("DONE");
         assertThat(((Number) kept.get("questions")).intValue()).isEqualTo(1);

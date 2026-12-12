@@ -7,14 +7,23 @@ import http from './http'
  * 분석 하나의 면접 질문. 요청한 적이 없으면 status NONE, DONE이 아니면 questions가 null.
  * @param {number} analysisId
  * @param {{ signal?: AbortSignal }} [options]
- * @returns {Promise<{ analysisId: number, status: 'NONE'|'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, regenerationsLeft: number, generatedAt: string|null, ownedPaths: string[]|null, teamProject: boolean, answeredQuestionCount: number, questions: object[]|null }>}
+ * @returns {Promise<{ analysisId: number, status: 'NONE'|'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, regenerationsLeft: number, generatedAt: string|null, ownedPaths: string[]|null, teamProject: boolean, answeredQuestionCount: number, archivedSetCount: number, questions: object[]|null }>}
  */
 export function fetchInterview(analysisId, { signal } = {}) {
   return http.get(`/analyses/${analysisId}/interview`, { signal }).then((res) => res.data)
 }
 
 /**
+ * 다시 만들기로 보관한 지난 질문 묶음과 그때 쓴 답·피드백 (이슈 460, 읽기 전용). 최근 묶음 먼저.
+ * @returns {Promise<Array<{generation: number, archivedAt: string, questions: Array}>>}
+ */
+export function fetchInterviewArchives(analysisId) {
+  return http.get(`/analyses/${analysisId}/interview/archives`).then((res) => res.data)
+}
+
+/**
  * 처음 만들기·FAILED 다시 시도·DONE 다시 만들기를 요청한다. 202로 PENDING 응답을 준다.
+ * 이슈 473: 다시 만들기가 실패하면 이전 묶음으로 DONE에 돌아오고 errorCode·errorMessage만 남는다 (DONE이어도 errorCode가 있을 수 있다).
  * 409 INTERVIEW_409(분석 미완료·이미 만드는 중), 429 INTERVIEW_429(다시 만들기 횟수 소진).
  * @param {number} analysisId
  */

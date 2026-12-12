@@ -44,6 +44,7 @@
 /frontend/src/api/**/adminConcepts.*         @whans1996 @JoonseobKim
 /frontend/src/api/**/ncsUnits.*              @whans1996 @JoonseobKim
 /frontend/src/api/**/feed.*                  @whans1996 @JoonseobKim
+/frontend/src/api/**/adminSignupInvites.*     @whans1996 @JoonseobKim
 /frontend/src/utils/**/conceptCategories.*   @whans1996 @JoonseobKim
 /frontend/src/utils/**/conceptLevels.*       @whans1996 @JoonseobKim
 /frontend/src/utils/**/authValidation.*      @whans1996 @JoonseobKim
@@ -103,9 +104,13 @@
 /backend/src/test/resources/llm-fixtures/    @whans1996
 # V-3 프롬프트 인젝션 회귀 fixture (PromptInjectionRegressionTest, DS-06)
 /backend/src/test/resources/fixtures/injection/ @whans1996
+# WP-5 AC33 중점 인젝션 fixture (injection/ 아래는 통째로 분석 ZIP이 되므로 옆에 둔다)
+/backend/src/test/resources/fixtures/injection-focus.txt @whans1996
 /backend/src/test/resources/prompt-eval/     @whans1996
 # WP-5 AC1 symbol 줄 범위 공용 fixture (BE SymbolLocatorTest·FE symbolRange.spec.js가 함께 읽는다)
 /backend/src/test/resources/symbols/         @whans1996
+# WP-4 AC22 분석 범위(브랜치·폴더) 형식 공용 예시 (BE CreateAnalysisRequestTest·FE sourceScope.spec.js가 함께 읽는다, #420)
+/backend/src/test/resources/scope/           @whans1996
 # 시드 카드 원본·검수 (K-3 기간 A, 11-26 합의. 생성본 R__seed_concepts.sql은 db/ 공통 규칙 그대로)
 /data/seed/                                  @whans1996
 /backend/src/test/resources/seed/            @whans1996
@@ -138,8 +143,12 @@
 /frontend/src/utils/**/mermaid.*             @whans1996
 /frontend/src/utils/**/webLayerTemplates.*     @whans1996
 /frontend/src/utils/**/flowEvidence.*        @whans1996
+/frontend/src/utils/**/structureZoom.*        @whans1996
 /frontend/src/utils/**/codeWindow.*          @whans1996
 /frontend/src/utils/**/flowOverlay.*         @whans1996
+/frontend/src/utils/**/flowScenario.*        @whans1996
+/frontend/src/utils/**/flowMarkdown.*        @whans1996
+/frontend/src/utils/**/flowStart.*           @whans1996
 /frontend/src/utils/**/quizFormat.*          @whans1996
 /frontend/src/utils/**/quizShuffle.*         @whans1996
 /frontend/src/views/**/Analysis*             @whans1996
@@ -223,7 +232,7 @@
 /frontend/src/components/community/          @JoonseobKim
 /frontend/src/components/people/             @JoonseobKim
 /frontend/src/router/routes/community.js     @JoonseobKim
-# 헤더 알림 기반 (NT-1, B). A는 NT-2에서 NotificationType 상수와 notify 호출만 더한다 (spec 3절)
+# 헤더 알림 기반 (NT-1, B). A는 NT-2에서 NotificationType 상수와 notify 호출, 일괄 작업용 notifyOnceSince·Mapper 2개(existsSince·markReadBefore)를 더한다 (NT-1 spec 3절, NT-2 spec 4절)
 **/vibenote/notification/                    @JoonseobKim
 /backend/src/main/resources/mapper/notification/ @JoonseobKim
 /frontend/src/api/**/notifications.*         @JoonseobKim

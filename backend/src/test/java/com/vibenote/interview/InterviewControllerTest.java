@@ -193,6 +193,22 @@ class InterviewControllerTest extends InterviewTestSupport {
     }
 
     @Test
+    void AC9_이슈473_다시_만들기가_실패해_DONE으로_돌아왔으면_질문과_함께_오류_코드와_문구를_준다() throws Exception {
+        long userId = createUser("ctl473");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long interviewId = insertInterview(analysisId, "DONE", 0, "LLM_503");
+        insertQuestion(interviewId, 1, fileIds(analysisId).get(0), "[]");
+
+        mockMvc.perform(get(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DONE"))
+                .andExpect(jsonPath("$.errorCode").value("LLM_503"))
+                .andExpect(jsonPath("$.errorMessage").value("AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요."))
+                .andExpect(jsonPath("$.questions.length()").value(1))
+                .andExpect(jsonPath("$.generatedAt").isNotEmpty());
+    }
+
+    @Test
     void AC4_LLM_502로_FAILED면_면접_질문_전용_문구를_준다() throws Exception {
         // 공통 LLM_502 문구는 "설명을 만들지 못했습니다"라 면접 탭에 맞지 않는다 (reviewer 권장, 결정로그 11-28)
         long userId = createUser("ctl7");

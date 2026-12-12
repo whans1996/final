@@ -2,6 +2,7 @@ package com.vibenote.analysis.sample;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -157,6 +158,42 @@ class SampleApiTest extends IntegrationTestBase {
         mockMvc.perform(get("/api/analyses/900001/quiz")).andExpect(status().isUnauthorized());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM quiz_attempts", Long.class))
                 .isEqualTo(attemptsBefore);
+    }
+
+    @Test
+    void 이슈415_숨긴_문항은_빼고_OX와_코드_빈칸은_유형과_코드를_준다() throws Exception {
+        long owner = createUser("wp4s4");
+        analysis(900001, owner, "sample", true, "DONE");
+        fill(900001);
+        long quizId =
+                jdbc.queryForObject(
+                        "SELECT id FROM quizzes WHERE analysis_id = 900001", Long.class);
+        jdbc.update("UPDATE quiz_questions SET hidden_at = NOW() WHERE question = '질문1'");
+        jdbc.update(
+                "INSERT INTO quiz_questions (quiz_id, question, choices, answer_index, type)"
+                        + " VALUES (?, 'OX 질문', '[\"맞다\", \"아니다\"]', 0, 'OX')",
+                quizId);
+        jdbc.update(
+                "INSERT INTO quiz_questions (quiz_id, question, choices, answer_index, type, code)"
+                        + " VALUES (?, '빈칸 질문', '[\"a\", \"b\", \"c\", \"d\"]', 2,"
+                        + " 'CODE_BLANK', 'int x = ____;')",
+                quizId);
+
+        mockMvc.perform(get("/api/samples"))
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$[?(@.analysisId == 900001)].quizQuestionCount")
+                                .value(contains(3)));
+        mockMvc.perform(get("/api/samples/900001/quiz"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions.length()").value(3))
+                .andExpect(jsonPath("$.questions[0].question").value("질문0"))
+                .andExpect(jsonPath("$.questions[0].type").value("MCQ"))
+                .andExpect(jsonPath("$.questions[0].code").value(nullValue()))
+                .andExpect(jsonPath("$.questions[1].type").value("OX"))
+                .andExpect(jsonPath("$.questions[1].choices").value(contains("맞다", "아니다")))
+                .andExpect(jsonPath("$.questions[2].type").value("CODE_BLANK"))
+                .andExpect(jsonPath("$.questions[2].code").value("int x = ____;"));
     }
 
     @Test

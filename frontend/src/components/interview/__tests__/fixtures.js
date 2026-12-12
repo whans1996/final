@@ -29,6 +29,7 @@ export function interview(partial = {}) {
     teamProject: false, // WP-9 AC21
     answeredQuestionCount: 0,
     questions: null,
+    archivedSetCount: 0, // 이슈 460
     ...partial,
   }
 }
@@ -85,6 +86,7 @@ export function answer(partial = {}) {
     version: 1,
     followUpOf: null,
     followUpQuestion: null,
+    followUpKeyPoints: null, // 이슈 460: 꼬리 답이면 채점한 꼬리 질문 포인트
     elapsedSeconds: null,
     ...partial,
   }

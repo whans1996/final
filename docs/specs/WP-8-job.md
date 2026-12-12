@@ -64,7 +64,7 @@ WP-8은 **희망 직무 = NCS 세분류 하나**로 정하고(H1), 그 직무의
 
 - 워크넷 채용정보 데이터(data.go.kr 3038225, 고용24 연결)는 공공누리 **제4유형**(출처표시·상업적 이용금지·변경금지)이다. 공채속보의 이용 조건은 구현 때 고용24 서비스 소개 페이지에서 다시 확인하고 `data/datasets.json` DS-11에 적는다. 화면은 받은 값을 고치지 않고 보여 주며(변경금지), 출처와 원문 링크를 붙인다.
 - 신청 화면 안내(12-05 사람이 확인): "개인회원으로 채용정보 API 신청시 채용행사, 공채속보, 공채기업정보 API만 이용하실 수 있으며, 채용정보목록, 채용정보상세 API는 이용이 불가능합니다." → 채용정보 API를 신청하면 공채속보를 쓸 수 있다.
-- 구현 때 확인(12-06, 공식 명세·실측): 목록 `https://www.work24.go.kr/cm/openApi/call/wk/callOpenApiSvcInfo210L21.do?authKey=&callTp=L&returnType=XML&startPage=1&display=100&jobsCd=`, 응답 `dhsOpenEmpInfoList/dhsOpenEmpInfo`(`empWantedTitle`·`empBusiNm`·`empWantedStdt`·`empWantedEndt`(YYYYMMDD)·`empWantedHomepgDetail`). 오류도 HTTP 200이고 본문이 `<GO24><error>…</error></GO24>`다. 지역·키워드 필터와 마감순 정렬은 없어 서버가 마감 전·마감일 순으로 자른다. `jobsCd`는 고용24 직종 중분류 3자리(하위 6자리 직종 포함)로 거른다: 023 컴퓨터시스템, 024 소프트웨어(응용SW·웹·IT QA), 025 네트워크·정보보안, 026 데이터·웹 운영, 056 UX/UI 디자이너. 여러 값 지원이 문서에 없어 코드마다 따로 부른다. 웹 검색 링크의 검색어 파라미터는 `srcKeyword`다(`keyword`는 무시됨).
+- 구현 때 확인(12-06, 공식 명세·실측): 목록 `https://www.work24.go.kr/cm/openApi/call/wk/callOpenApiSvcInfo210L21.do?authKey=&callTp=L&returnType=XML&startPage=1&display=100&jobsCd=`, 응답 `dhsOpenEmpInfoList/dhsOpenEmpInfo`(`empWantedTitle`·`empBusiNm`·`empWantedStdt`·`empWantedEndt`(YYYYMMDD)·`empWantedHomepgDetail`). 오류도 HTTP 200이고 본문이 `<GO24><error>…</error></GO24>`다. 지역·키워드 필터와 마감순 정렬은 없어 서버가 마감 전·마감일 순으로 자른다(#396부터 제목 키워드 공고를 먼저). `jobsCd`는 고용24 직종 중분류 3자리(하위 6자리 직종 포함)로 거른다: 023 컴퓨터시스템, 024 소프트웨어(응용SW·웹·IT QA), 025 네트워크·정보보안, 026 데이터·웹 운영, 056 UX/UI 디자이너. 여러 값 지원이 문서에 없어 코드마다 따로 부른다. 웹 검색 링크의 검색어 파라미터는 `srcKeyword`다(`keyword`는 무시됨).
 - 고용24 저작권정책에 "세부화면(서브도메인)으로 링크시키는 것은 사전 허락" 조항이 있다. 검색 결과 링크(AC16)를 그대로 둘지 사람이 정한다 (PR 본문에 적음, 9절).
 - 키는 사람이 고용24 개인 회원으로 신청한다 (고객센터 → OPEN-API → 서비스 소개 및 신청 → 오픈 API 신청 → 기관구분 개인, 사용 API 채용정보·공통코드. 12-05 둘 다 자동승인됨). 키는 `~/.vibenote/.env`의 `WORK24_RECRUIT_AUTH_KEY`와 배포 환경변수로만 둔다 (절대 규칙 5, 채팅·커밋에 남기지 않는다). 장기 미사용 키는 회수된다는 공지가 있으므로 12/24까지 쓰는지 확인한다.
 
@@ -112,7 +112,7 @@ WP-8은 **희망 직무 = NCS 세분류 하나**로 정하고(H1), 그 직무의
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC16 | 아무나 | `GET /api/jobs` | 직무마다 `jobSearch = {provider:"고용24", url}`. `url`은 `https://www.work24.go.kr`의 채용정보 검색 화면에 그 직무 `채용 검색어`(1.3절 표)를 URL 인코딩해 넣은 주소다 (형식은 구현 때 고용24 화면에서 확인해 `job-roles.json`의 템플릿 한 줄로 둔다). 공고 데이터를 받거나 저장하지 않는다 |
-| AC17 | `WORK24_RECRUIT_AUTH_KEY`가 있고 고용24 공채속보가 직무 DB의 직종코드(`job-roles.json` `work24JobsCd`, 구현 때 공통코드 API로 정한 1~3개)로 공고 8건을 돌려줄 때 | 회원이 `GET /api/jobs/DB/postings` | 200 `{available:true, source:"고용24 공채속보", fetchedAt, searchUrl, items:[…5건]}`. 항목은 `{title, company, startDate, endDate, url}`이고 **받은 값을 고치지 않는다** (앞뒤 공백만 뺀다). 마감일 빠른 순 최대 5건, 마감이 지난 공고는 뺀다. `url`이 `http(s)://`가 아니면 그 항목의 `url`은 `null`이다. DB에 저장하지 않는다 |
+| AC17 | `WORK24_RECRUIT_AUTH_KEY`가 있고 고용24 공채속보가 직무 DB의 직종코드(`job-roles.json` `work24JobsCd`, 구현 때 공통코드 API로 정한 1~3개)로 공고 8건을 돌려줄 때 | 회원이 `GET /api/jobs/DB/postings` | 200 `{available:true, source:"고용24 공채속보", fetchedAt, searchUrl, items:[…5건]}`. 항목은 `{title, company, startDate, endDate, url}`이고 **받은 값을 고치지 않는다** (앞뒤 공백만 뺀다). 최대 5건, 마감이 지난 공고는 뺀다. 순서는 제목에 직무 키워드(`job-roles.json` `titleKeywords`, 대소문자 무시)가 있는 공고를 먼저, 그 안에서 마감일 빠른 순이다 (12-12 #396: 중분류가 넓어 UI_UX에 HR·영업 공고가 섞였다. 값은 고치지 않고 순서만) `url`이 `http(s)://`가 아니면 그 항목의 `url`은 `null`이다. DB에 저장하지 않는다 |
 | AC18 | AC17 직후 | 같은 직무를 다시 요청 | 1시간 안에는 고용24를 다시 부르지 않고 같은 결과를 준다 (직무별 메모리 캐시, `fetchedAt` 같음). 다른 직무는 따로 부른다 |
 | AC19 | 키가 비어 있거나, 고용24가 3초 안에 답하지 않거나, 오류(인증 실패·HTTP 5xx·형식 오류)를 돌려줄 때 | 같은 요청 | 200 `{available:false, items:[], searchUrl}` (에러로 바꾸지 않는다). 실패는 WARN 로그 한 줄로 남기되 **로그·응답 어디에도 키 값이 없다** (테스트로 확인). 실패 결과는 5분만 캐시한다. `code`가 6종 밖이면 400 `COMMON_400`(`details.code`), 비로그인 401 `AUTH_401` |
 
@@ -270,7 +270,7 @@ ALTER TABLE users
 | AC9~AC11 | `AnalysisJobFocusApiTest#AC9_…~AC11_…` | MockMvc 통합 |
 | AC12·AC13 | `JobRecommendationApiTest#AC12_…`·`AC13_…` | MockMvc 통합 |
 | AC14·AC15 | `team/TeamProjectJobsApiTest#AC14_…`·`AC15_…` | MockMvc 통합 |
-| AC17~AC19 | `JobPostingApiTest#AC19_…`(키 없음·400·401), `JobPostingServiceTest#AC17_…~AC19_…`(선택·캐시·자정 만료·동시 요청·직무 단위 시간 상한·로그에 키 없음, 가짜 클라이언트), `work24/Work24ClientTest`(`MockRestServiceServer`로 XML 파싱·요청 주소·오류 본문·5xx·시간초과·DOCTYPE 거부·키 미노출). 실제 고용24 호출 테스트는 두지 않는다 | MockMvc 통합 + 단위 |
+| AC17~AC19 | `JobPostingApiTest#AC19_…`(키 없음·400·401), `JobPostingServiceTest#AC17_…~AC19_…`·`#이슈396_…`(선택·키워드 우선 순서·캐시·자정 만료·동시 요청·직무 단위 시간 상한·로그에 키 없음, 가짜 클라이언트), `work24/Work24ClientTest`(`MockRestServiceServer`로 XML 파싱·요청 주소·오류 본문·5xx·시간초과·DOCTYPE 거부·키 미노출). 실제 고용24 호출 테스트는 두지 않는다 | MockMvc 통합 + 단위 |
 | AC20 | `DemoDataTest#WP8_AC20_…` (기존 demo 시드 테스트에 추가) | 통합 |
 | AC21~AC26 | `JobPicker.spec.js`, `JobMapPanel.spec.js`, `JobFocusNote.spec.js`, `TeamJobDistribution.spec.js`, 각 View spec | Vitest |
 | 화면 | ui-verifier: `/dashboard`, `/me/settings`, `/analyses/{id}`, 팀 프로젝트 (데스크톱·375px) | Playwright |

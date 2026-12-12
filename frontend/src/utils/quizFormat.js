@@ -40,6 +40,9 @@ export function reviewLabel(review) {
       return review.planDate && review.planDate <= todayInSeoul()
         ? '확신했는데 틀려서 오늘 복습에 넣어 두었어요'
         : `확신했는데 틀려서 ${date}에 다시 볼게요`
+    case 'RECHECK':
+      // #464 AC7: 해설을 본 직후 맞힌 것이라 복습을 끝내지 않고 내일 다시 확인한다
+      return `오늘 틀렸던 개념이라 ${date}에 한 번 더 확인할게요`
     default:
       return ''
   }

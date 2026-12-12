@@ -1,6 +1,7 @@
 package com.vibenote.analysis.sample.dto;
 
 import com.vibenote.analysis.sample.SampleQuestion;
+import com.vibenote.quiz.domain.QuestionType;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
@@ -33,7 +34,7 @@ public record SampleQuizResponse(
                             arraySchema =
                                     @Schema(
                                             requiredMode = Schema.RequiredMode.REQUIRED,
-                                            description = "선택지 (4개)"),
+                                            description = "선택지 (MCQ·CODE_BLANK 4개, OX 2개)"),
                             schema = @Schema(example = "CityMapper.findByState"))
                     List<String> choices,
             @Schema(
@@ -47,7 +48,17 @@ public record SampleQuizResponse(
                             nullable = true)
                     String explanation,
             @Schema(description = "연결된 개념 카드 ID. 카드가 지워졌으면 null", example = "31", nullable = true)
-                    Long conceptId) {
+                    Long conceptId,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description =
+                                    "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈"
+                                            + " 것",
+                            example = "MCQ",
+                            allowableValues = {"MCQ", "OX", "CODE_BLANK"})
+                    QuestionType type,
+            @Schema(description = "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null", nullable = true)
+                    String code) {
 
         static Question from(SampleQuestion q) {
             return new Question(
@@ -56,7 +67,9 @@ public record SampleQuizResponse(
                     List.of(q.choices()),
                     q.answerIndex(),
                     q.explanation(),
-                    q.conceptId());
+                    q.conceptId(),
+                    q.type(),
+                    q.code());
         }
     }
 

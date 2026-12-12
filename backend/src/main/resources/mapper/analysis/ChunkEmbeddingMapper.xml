@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-11 AC23 조각 임베딩 재사용 (조각 원문 SHA-256 + 모델) -->
+<mapper namespace="com.vibenote.analysis.qa.ChunkEmbeddingMapper">
+
+    <resultMap id="storedVector" type="com.vibenote.analysis.qa.ChunkEmbeddingMapper$StoredVector">
+        <constructor>
+            <arg column="chunk_hash" javaType="java.lang.String"/>
+            <arg column="vector" javaType="_byte[]"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findVectors" resultMap="storedVector">
+        SELECT chunk_hash, vector FROM code_chunk_embeddings
+        WHERE model = #{model} AND chunk_hash IN
+        <foreach collection="hashes" item="h" open="(" separator="," close=")">#{h}</foreach>
+    </select>
+
+    <insert id="insertIgnore">
+        INSERT IGNORE INTO code_chunk_embeddings (chunk_hash, model, dims, vector)
+        VALUES (#{hash}, #{model}, #{dims}, #{vector})
+    </insert>
+</mapper>

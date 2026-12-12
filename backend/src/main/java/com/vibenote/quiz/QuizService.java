@@ -252,10 +252,23 @@ public class QuizService {
                         grades.put(
                                 id,
                                 unsureCorrect.contains(id) ? ReviewGrade.HARD : ReviewGrade.GOOD));
+        // #464 AC7: 같은 날 이미 틀린 개념은 학습함이 돼도 TODO를 끝내지 않고 내일 다시 확인한다 (해설 직후 재시도)
+        LocalDateTime today = now.toLocalDate().atStartOfDay();
+        Set<Long> recheck =
+                correctConcepts.isEmpty()
+                        ? Set.of()
+                        : new HashSet<>(
+                                mapper.findConceptsAnsweredWrong(
+                                        userId, correctConcepts, today, today.plusDays(1)));
         Map<Long, QuizCompletion> completed =
-                reviewPlanService.completeByQuiz(userId, correctConcepts, now, grades);
+                reviewPlanService.completeByQuiz(userId, correctConcepts, now, grades, recheck);
         // WP-7 AC22: learning_days 행은 복습 계획 행 잠금 뒤에 잠근다 (평가·되돌리기와 같은 순서, 교착 방지)
-        learningDayService.recordQuizAnswers(userId, now.toLocalDate(), answers.size());
+        // #464 AC1: 그날 이미 답한 문항(다시 풀기)은 다시 세지 않는다. 그날 행을 잠근 뒤 세서 동시 제출이 같은 문항을 두 번 세지 않게 한다
+        long attemptId = attempt.getId();
+        learningDayService.recordFirstQuizAnswers(
+                userId,
+                now.toLocalDate(),
+                () -> mapper.countFirstAnswersOfDay(userId, attemptId, today, today.plusDays(1)));
 
         List<QuizResultItem> results = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
@@ -309,6 +322,9 @@ public class QuizService {
             Map<Long, QuizCompletion> completed) {
         if (correct) {
             QuizCompletion done = conceptId == null ? null : completed.get(conceptId);
+            if (done != null && done.recheck()) {
+                return new ReviewOutcome(ReviewAction.RECHECK, done.planDate(), null, null);
+            }
             return done == null
                     ? null
                     : new ReviewOutcome(

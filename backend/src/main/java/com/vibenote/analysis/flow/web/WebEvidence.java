@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "웹 단계의 코드 근거 위치")
 public record WebEvidence(
         @Schema(
-                        description = "파일 ID. 선별 밖 파일이면 null (파일 탭 링크 없음)",
+                        description = "파일 ID (선별 밖 파일 근거는 주인에게만 실린다, #468). 옛 응답과의 호환으로 null일 수 있다",
                         example = "131",
                         nullable = true)
                 Long fileId,

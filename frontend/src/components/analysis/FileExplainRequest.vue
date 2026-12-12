@@ -104,7 +104,14 @@ onMounted(() => {
       data-action="request-explanation"
       @click="request"
     >
-      {{ status === 'FAILED' ? '다시 시도' : 'AI 설명 받기' }}
+      <!-- WP-5 AC36: 분석에 든 파일인데 설명이 없으면 분석 때 설명을 만들지 못한 파일이다 -->
+      {{
+        status === 'FAILED'
+          ? '다시 시도'
+          : file.selected === true
+            ? '다시 설명 받기'
+            : 'AI 설명 받기'
+      }}
     </BaseButton>
     <!-- 컴포넌트가 사는 동안 한 번만 마운트해 마운트 때만 새로 부른다 (PENDING 뒤 다시 마운트되며 두 번 부르지 않게) -->
     <AiRemainingNote

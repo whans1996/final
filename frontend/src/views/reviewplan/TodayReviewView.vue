@@ -178,8 +178,10 @@ load()
   <section class="mx-auto max-w-2xl">
     <header class="mb-4 flex items-baseline justify-between gap-3">
       <h1 class="text-2xl font-bold text-text">오늘 복습</h1>
-      <p v-if="total && !finished" class="text-sm text-text-muted" data-position>
-        {{ index + 1 }} / {{ total }}
+      <p class="m-0 flex items-baseline gap-3 text-sm text-text-muted">
+        <span v-if="total && !finished" data-position>{{ index + 1 }} / {{ total }}</span>
+        <!-- 이슈 466: 하단 탭 "복습"이 이 화면으로 오므로 계획 목록은 여기서 연다 -->
+        <RouterLink to="/review-plans" data-action="review-plans">복습 계획</RouterLink>
       </p>
     </header>
 
@@ -199,8 +201,9 @@ load()
         >
           퀴즈 이어서 풀기 · {{ continueQuiz.analysisTitle }}
         </BaseButton>
-        <BaseButton v-else variant="secondary" to="/analyses" data-action="continue-quiz">
-          내 분석에서 퀴즈 풀기
+        <!-- 이슈 466: 풀 퀴즈도 없으면 분석 목록(→ 상세 → 다시 여기)으로 돌리지 않고 면접 준비를 권한다 -->
+        <BaseButton v-else variant="secondary" to="/interview" data-action="empty-interview">
+          면접 질문에 답해 보기
         </BaseButton>
       </template>
 

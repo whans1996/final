@@ -452,6 +452,50 @@ class TeamAnalysisApiTest extends TeamTestSupport {
                 .andExpect(jsonPath("$.members[2].modules", hasSize(0)));
     }
 
+    @Test
+    void 이슈417_숨긴_문항은_문항_수와_모듈별_정답률에서_빠진다() throws Exception {
+        Example e = example();
+        long quiz = quizOf(e.analysis());
+        // 숨기기 전에 푼 답도 숨긴 문항(service)은 계산에서 뺀다
+        insertAttempt(quiz, e.u(), BASE.plusHours(1), answers(e.q(), true, false, false, true));
+        jdbc.update("UPDATE quiz_questions SET hidden_at = NOW() WHERE id = ?", e.q().get(2));
+
+        perform(get(UNDERSTANDING, e.team(), e.analysis()), e.u())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questionCount").value(3))
+                .andExpect(jsonPath("$.modules", hasSize(2)))
+                .andExpect(jsonPath("$.modules[0].layer").value("controller"))
+                .andExpect(jsonPath("$.modules[0].correctRate").value(50))
+                .andExpect(jsonPath("$.modules[1].layer").value("other"))
+                .andExpect(jsonPath("$.modules[1].correctRate").value(100))
+                .andExpect(jsonPath("$.members[0].modules", hasSize(2)));
+        perform(get(ANALYSES, e.team()), e.u())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].questionCount").value(3));
+    }
+
+    @Test
+    void 이슈454_보는_사람과_DETAIL을_빼면_SUMMARY가_한_명이면_모듈_정답률을_숨긴다() throws Exception {
+        Example e = example();
+        long quiz = quizOf(e.analysis());
+        insertAttempt(quiz, e.u(), BASE.plusHours(1), answers(e.q(), true, true, true, true));
+        insertAttempt(quiz, e.w(), BASE.plusHours(1), answers(e.q(), false, false, false, false));
+        jdbc.update(
+                "UPDATE team_members SET share_level = 'SUMMARY' WHERE team_id = ? AND user_id = ?",
+                e.team(),
+                e.w());
+
+        perform(get(UNDERSTANDING, e.team(), e.analysis()), e.u())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalsHidden").value(true))
+                .andExpect(jsonPath("$.modules", hasSize(3)))
+                .andExpect(jsonPath("$.modules[0].questionCount").value(2))
+                .andExpect(jsonPath("$.modules[0].correctRate").value(nullValue()))
+                .andExpect(jsonPath("$.modules[2].correctRate").value(nullValue()))
+                // 내 행은 그대로 보인다
+                .andExpect(jsonPath("$.members[0].lastAttempt.score").value(4));
+    }
+
     // ── AC7 ──
 
     @Test
@@ -483,6 +527,8 @@ class TeamAnalysisApiTest extends TeamTestSupport {
         insertAttempt(quiz, v, BASE.plusHours(1), answers(q, true, false)); // 주인
         insertAttempt(quiz, u, BASE.plusHours(1), answers(q, true, true)); // 주인 아닌 멤버
         insertAttempt(quiz, left, BASE.plusHours(1), answers(q, false, false)); // 멤버 아님
+        // #454: 2인 팀에서 V가 SUMMARY면 합계로 V 값이 나와 숨기므로 DETAIL로 둔다
+        jdbc.update("UPDATE team_members SET share_level = 'DETAIL' WHERE team_id = ?", team);
 
         perform(get(UNDERSTANDING, team, a), u)
                 .andExpect(status().isOk())

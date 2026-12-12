@@ -50,6 +50,32 @@ describe('AnalysisNextAction (WP-5 AC11)', () => {
     expect(link(failed).text()).toBe('오늘 복습하기 →')
   })
 
+  it('이슈466_AC1 퀴즈를 끝낸 내 분석의 다음 행동 끝에 개념 카드·이 프로젝트 면접 준비 링크가 붙는다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([{ id: 1, status: 'DONE' }])
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue({ quizId: 3, lastAttempt: { attemptId: 9 } })
+    const w = await mountAction({ mine: true, quizStatus: 'READY', projectId: 5 })
+    expect(w.find('[data-next-extra]').exists()).toBe(true)
+    const links = w.findAllComponents(RouterLinkStub)
+    expect(links.map((l) => l.props('to'))).toEqual([
+      '/review',
+      { query: { tab: 'concepts' } },
+      '/projects/5/interview',
+    ])
+
+    const noProject = await mountAction({ mine: true, quizStatus: 'READY' })
+    expect(noProject.findAllComponents(RouterLinkStub).map((l) => l.props('to'))).toEqual([
+      '/review',
+      { query: { tab: 'concepts' } },
+    ])
+  })
+
+  it('이슈466_AC1 흐름·퀴즈가 남은 단계에서는 끝 단계 링크를 붙이지 않는다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([{ id: 1, status: 'DONE' }])
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue({ quizId: 3, lastAttempt: null })
+    const w = await mountAction({ mine: true, quizStatus: 'READY', projectId: 5 })
+    expect(w.findAllComponents(RouterLinkStub)).toHaveLength(1)
+  })
+
   it('WP5_AC11 남의 공개 분석은 "코드 지도 보기 →"만 보이고 아무것도 부르지 않는다', async () => {
     const w = await mountAction({ mine: false })
     expect(link(w).text()).toBe('코드 지도 보기 →')

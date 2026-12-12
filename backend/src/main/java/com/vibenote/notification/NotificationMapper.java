@@ -24,6 +24,19 @@ public interface NotificationMapper {
             @Param("type") NotificationType type,
             @Param("actorId") long actorId);
 
+    /** {@code since} 이후 만든 그 종류 알림이 있는지 (A NT-2 AC6·AC10). */
+    boolean existsSince(
+            @Param("recipientId") long recipientId,
+            @Param("type") NotificationType type,
+            @Param("since") LocalDateTime since);
+
+    /** {@code before} 전에 만든 그 종류의 안 읽은 알림을 읽음으로 (A NT-2 AC7). 바꾼 행 수. */
+    int markReadBefore(
+            @Param("recipientId") long recipientId,
+            @Param("type") NotificationType type,
+            @Param("before") LocalDateTime before,
+            @Param("readAt") LocalDateTime readAt);
+
     long countByRecipient(long recipientId);
 
     /** unreadOnly면 안 읽은 알림만 (WP-13b AC15). */

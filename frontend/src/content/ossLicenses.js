@@ -19,12 +19,6 @@ export const OSS_LICENSES = [
   { name: 'reka-ui', license: 'MIT', url: 'https://github.com/unovue/reka-ui', group: 'frontend' },
   { name: 'lucide-vue-next', license: 'ISC', url: 'https://lucide.dev/', group: 'frontend' },
   { name: 'shiki', license: 'MIT', url: 'https://github.com/shikijs/shiki', group: 'frontend' },
-  {
-    name: 'mermaid',
-    license: 'MIT',
-    url: 'https://github.com/mermaid-js/mermaid',
-    group: 'frontend',
-  },
   { name: '@vue-flow/core', license: 'MIT', url: 'https://vueflow.dev/', group: 'frontend' },
   {
     name: '@vue-flow/background',
@@ -86,6 +80,13 @@ export const OSS_LICENSES = [
     name: 'Flyway',
     license: 'Apache License 2.0',
     url: 'https://github.com/flyway/flyway',
+    group: 'backend',
+  },
+  {
+    // WP-11 K3 바뀐 부분 줄 차이
+    name: 'java-diff-utils',
+    license: 'Apache License 2.0',
+    url: 'https://github.com/java-diff-utils/java-diff-utils',
     group: 'backend',
   },
 ]

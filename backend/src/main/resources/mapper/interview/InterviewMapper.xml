@@ -21,7 +21,7 @@
     </resultMap>
 
     <sql id="interviewColumns">
-        id, analysis_id, status, error_code, regenerations, generated_at, owned_paths, created_at, updated_at
+        id, analysis_id, status, error_code, regenerations, generated_at, owned_paths, attempt, created_at, updated_at
     </sql>
 
     <select id="findByAnalysis" resultMap="interview">
@@ -41,61 +41,96 @@
     <!-- FAILED 다시 시도. retry_count가 max 미만일 때만 1 늘린다 (WP-2 AC23). 0행이면 횟수 소진 -->
     <update id="resetFailed">
         UPDATE analysis_interviews
-        SET status = 'PENDING', error_code = NULL, updated_at = #{now}, retry_count = retry_count + 1
+        SET status = 'PENDING', error_code = NULL, updated_at = #{now}, retry_count = retry_count + 1, attempt = attempt + 1
         WHERE id = #{id} AND status = 'FAILED' AND retry_count &lt; #{max}
     </update>
 
     <update id="startRegeneration">
         UPDATE analysis_interviews
-        SET status = 'PENDING', regenerations = regenerations + 1, error_code = NULL, updated_at = #{now}
+        SET status = 'PENDING', regenerations = regenerations + 1, error_code = NULL, updated_at = #{now},
+            attempt = attempt + 1
         WHERE id = #{id} AND status = 'DONE' AND regenerations &lt; #{max}
     </update>
 
+    <!-- #473: 성공하면 다시 시도 횟수를 0으로 되돌린다 (다음 실패 때 다시 3번 시도할 수 있게) -->
     <update id="complete">
         UPDATE analysis_interviews
-        SET status = 'DONE', error_code = NULL, generated_at = #{now}, updated_at = #{now},
+        SET status = 'DONE', error_code = NULL, generated_at = #{now}, updated_at = #{now}, retry_count = 0,
             owned_paths = #{ownedPaths, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
         WHERE id = #{id} AND status = 'PENDING'
+          <if test="attempt != null">AND attempt = #{attempt}</if>
     </update>
+
+    <!--
+      #473: 다시 만들기가 실패했고 지금 묶음(보관 안 한 질문)이 있으면 DONE으로 되돌리고 실패는 error_code로만 알린다.
+      쓴 다시 만들기 횟수는 인프라 실패(LLM_503·ANALYSIS_500)일 때만 돌려준다. 형식 오류(LLM_502)는 같은 분석에서 되풀이될 수 있어
+      돌려주면 한 사람이 팀 공용 하루 LLM 상한을 계속 쓸 수 있다 (리뷰). 묶음이 없으면(처음 만들기) 예전대로 FAILED.
+      SET은 왼쪽부터 적용되므로 status를 마지막에 바꾼다 (앞 식들이 바뀌기 전 status·묶음 여부를 본다)
+    -->
+    <sql id="failOrRevert">
+        error_code = #{errorCode},
+        updated_at = #{now},
+        owned_paths = IF(<include refid="hasCurrentSet"/>, owned_paths, NULL),
+        regenerations = IF(<include refid="hasCurrentSet"/> AND #{errorCode} IN ('LLM_503', 'ANALYSIS_500'),
+                           GREATEST(regenerations - 1, 0), regenerations),
+        status = IF(<include refid="hasCurrentSet"/>, 'DONE', 'FAILED')
+    </sql>
+
+    <sql id="hasCurrentSet">
+        EXISTS (SELECT 1 FROM interview_questions q WHERE q.interview_id = analysis_interviews.id AND q.archived_at IS NULL)
+    </sql>
 
     <update id="markFailed">
         UPDATE analysis_interviews
-        SET status = 'FAILED', error_code = #{errorCode}, owned_paths = NULL, updated_at = #{now}
+        SET <include refid="failOrRevert"/>
         WHERE id = #{id} AND status = 'PENDING'
+          <if test="attempt != null">AND attempt = #{attempt}</if>
     </update>
-
-    <delete id="deleteQuestionsOfPending">
-        DELETE q FROM interview_questions q
-        JOIN analysis_interviews i ON i.id = q.interview_id
-        WHERE i.status = 'PENDING'
-          <if test="before != null">AND i.updated_at &lt; #{before}</if>
-    </delete>
 
     <update id="failAllPending">
         UPDATE analysis_interviews
-        SET status = 'FAILED', error_code = #{errorCode}, owned_paths = NULL, updated_at = #{now}
+        SET <include refid="failOrRevert"/>
         WHERE status = 'PENDING'
           <if test="before != null">AND updated_at &lt; #{before}</if>
     </update>
 
-    <delete id="deleteQuestions">
-        DELETE FROM interview_questions WHERE interview_id = #{interviewId}
-    </delete>
+    <!-- #460: 지금 묶음을 보관한다 (지우지 않는다. 답·피드백이 남는다) -->
+    <update id="archiveQuestions">
+        UPDATE interview_questions SET archived_at = #{now}
+        WHERE interview_id = #{interviewId} AND archived_at IS NULL
+    </update>
+
+    <select id="nextGeneration" resultType="int">
+        SELECT COALESCE(MAX(generation), 0) + 1 FROM interview_questions WHERE interview_id = #{interviewId}
+    </select>
 
     <insert id="insertQuestions">
-        INSERT INTO interview_questions (interview_id, no, category, question, key_points, evidence, concept_ids) VALUES
+        INSERT INTO interview_questions (interview_id, generation, no, category, question, key_points, evidence, concept_ids) VALUES
         <foreach collection="questions" item="q" separator=",">
-            (#{interviewId}, #{q.no}, #{q.category}, #{q.question},
+            (#{interviewId}, #{generation}, #{q.no}, #{q.category}, #{q.question},
              #{q.keyPoints, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
              #{q.evidence, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
              #{q.conceptIds, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler})
         </foreach>
     </insert>
 
+    <!-- 지금 묶음 (#460: 보관한 묶음은 빼고) -->
     <select id="findQuestions" resultMap="question">
-        SELECT id, interview_id, no, category, question, key_points, evidence, concept_ids
-        FROM interview_questions WHERE interview_id = #{interviewId}
+        SELECT id, interview_id, generation, no, category, question, key_points, evidence, concept_ids, archived_at
+        FROM interview_questions WHERE interview_id = #{interviewId} AND archived_at IS NULL
         ORDER BY no
+    </select>
+
+    <select id="countArchivedSets" resultType="int">
+        SELECT COUNT(DISTINCT generation) FROM interview_questions
+        WHERE interview_id = #{interviewId} AND archived_at IS NOT NULL
+    </select>
+
+    <!-- #460: 보관한 묶음 (최근 묶음 먼저, 묶음 안은 no 순) -->
+    <select id="findArchivedQuestions" resultMap="question">
+        SELECT id, interview_id, generation, no, category, question, key_points, evidence, concept_ids, archived_at
+        FROM interview_questions WHERE interview_id = #{interviewId} AND archived_at IS NOT NULL
+        ORDER BY generation DESC, no
     </select>
 
     <delete id="deleteByAnalysis">
@@ -116,12 +151,16 @@
         <result column="feedback" property="feedback"
                 javaType="com.vibenote.interview.StoredFeedback"
                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        <result column="follow_up_key_points" property="followUpKeyPoints"
+                javaType="[Ljava.lang.String;"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
     </resultMap>
 
     <!-- WP-9 AC31: version = 그 질문에서 같은 원래 답(follow_up_of, 원래 답이면 NULL)을 가진 답 중 만든 순 번호 -->
     <sql id="answerColumns">
         ans.id, ans.question_id, ans.user_id, ans.answer, ans.status, ans.error_code, ans.grade, ans.feedback,
-        ans.feedback_at, ans.created_at, ans.updated_at, ans.follow_up_of, ans.follow_up_question, ans.elapsed_seconds,
+        ans.feedback_at, ans.created_at, ans.updated_at, ans.follow_up_of, ans.follow_up_question, ans.follow_up_key_points,
+        ans.elapsed_seconds, ans.attempt,
         (SELECT COUNT(*) FROM interview_answers v
          WHERE v.question_id = ans.question_id AND v.follow_up_of &lt;=&gt; ans.follow_up_of AND v.id &lt;= ans.id) AS version
     </sql>
@@ -144,15 +183,16 @@
     </select>
 
     <select id="findQuestion" resultMap="question">
-        SELECT id, interview_id, no, category, question, key_points, evidence, concept_ids
+        SELECT id, interview_id, generation, no, category, question, key_points, evidence, concept_ids, archived_at
         FROM interview_questions WHERE id = #{questionId}
     </select>
 
     <!-- created_at·updated_at은 서비스 Clock 값(Asia/Seoul)으로 넣는다 (#17) -->
     <insert id="insertAnswer" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO interview_answers (question_id, user_id, answer, status, follow_up_of, follow_up_question,
-                                       elapsed_seconds, requested_at, created_at, updated_at)
+                                       follow_up_key_points, elapsed_seconds, requested_at, created_at, updated_at)
         VALUES (#{questionId}, #{userId}, #{answer}, #{status}, #{followUpOf}, #{followUpQuestion},
+                #{followUpKeyPoints, javaType=[Ljava.lang.String;, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
                 #{elapsedSeconds}, #{createdAt}, #{createdAt}, #{updatedAt})
     </insert>
 
@@ -181,11 +221,13 @@
         WHERE q.interview_id = #{interviewId} AND ans.status = 'PENDING'
     </select>
 
+    <!-- archived: false면 지금 묶음 질문의 답, true면 보관한 묶음 질문의 답 (#460) -->
     <select id="findAnswersOfInterview" resultMap="answer">
         SELECT <include refid="answerColumns"/>
         FROM interview_answers ans
         JOIN interview_questions q ON q.id = ans.question_id
         WHERE q.interview_id = #{interviewId}
+          AND q.archived_at IS <if test="archived">NOT</if> NULL
         ORDER BY ans.question_id, ans.id DESC
     </select>
 
@@ -195,17 +237,19 @@
             feedback = #{feedback, javaType=com.vibenote.interview.StoredFeedback, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
             feedback_at = #{now}, updated_at = #{now}
         WHERE id = #{id} AND status = 'PENDING'
+          <if test="attempt != null">AND attempt = #{attempt}</if>
     </update>
 
     <update id="markAnswerFailed">
         UPDATE interview_answers
         SET status = 'FAILED', error_code = #{errorCode}, updated_at = #{now}
         WHERE id = #{id} AND status = 'PENDING'
+          <if test="attempt != null">AND attempt = #{attempt}</if>
     </update>
 
     <update id="resetAnswerFailed">
         UPDATE interview_answers
-        SET status = 'PENDING', error_code = NULL, requested_at = #{now}, updated_at = #{now}
+        SET status = 'PENDING', error_code = NULL, requested_at = #{now}, updated_at = #{now}, attempt = attempt + 1
         WHERE id = #{id} AND status = 'FAILED'
     </update>
 

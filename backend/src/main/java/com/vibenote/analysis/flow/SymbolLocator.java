@@ -126,7 +126,7 @@ public final class SymbolLocator {
         return found.map(c -> range((CallableDeclaration<?>) c)).orElse(null);
     }
 
-    private static SymbolRange range(CallableDeclaration<?> c) {
+    static SymbolRange range(CallableDeclaration<?> c) {
         int start = c.getName().getBegin().map(p -> p.line).orElse(-1);
         if (start < 0) {
             return null;

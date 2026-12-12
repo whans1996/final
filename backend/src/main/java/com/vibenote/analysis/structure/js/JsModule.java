@@ -225,25 +225,32 @@ public final class JsModule {
     }
 
     private Set<JsDecl> findReassigned() {
+        // 템플릿 ${} 안의 식도 실행되고 그 안에서도 이름을 선언·대입한다 (WP-5 AC21, #121). 토큰 목록마다 따로 훑는다
+        List<List<JsToken>> lists = new ArrayList<>();
+        collectTokenLists(tokens, lists);
         Set<Integer> notWrites = new HashSet<>(declaratorNames);
-        Map<Integer, Integer> indexByStart = new HashMap<>();
-        budget.spend(tokens.size());
-        for (int i = 0; i < tokens.size(); i++) {
-            indexByStart.put(tokens.get(i).start(), i);
+        Map<Integer, int[]> indexByStart = new HashMap<>();
+        for (int l = 0; l < lists.size(); l++) {
+            List<JsToken> list = lists.get(l);
+            budget.spend(list.size());
+            for (int i = 0; i < list.size(); i++) {
+                indexByStart.put(list.get(i).start(), new int[] {l, i});
+            }
         }
         for (JsFunction fn : functions) {
-            Integer at = indexByStart.get(fn.start());
+            int[] at = indexByStart.get(fn.start());
             if (at == null) {
                 continue;
             }
-            if (!tokens.get(at).is("(")) {
+            List<JsToken> list = lists.get(at[0]);
+            if (!list.get(at[1]).is("(")) {
                 notWrites.add(fn.start());
                 continue;
             }
             int depth = 0;
-            for (int i = at; i < tokens.size(); i++) {
+            for (int i = at[1]; i < list.size(); i++) {
                 budget.spend();
-                JsToken token = tokens.get(i);
+                JsToken token = list.get(i);
                 if (token.is("(")) {
                     depth++;
                 } else if (token.is(")") && --depth == 0) {
@@ -255,23 +262,25 @@ public final class JsModule {
         }
         // 선언은 record라 해시가 초기값 토큰 전체를 훑는다. 같은 선언 객체인지만 본다
         Set<JsDecl> out = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (int i = 0; i < tokens.size(); i++) {
-            budget.spend();
-            JsToken token = tokens.get(i);
-            if (token.kind() != JsToken.Kind.IDENT
-                    || notWrites.contains(token.start())
-                    || JsTokens.isPropertyName(tokens, i)) {
-                continue;
-            }
-            boolean write =
-                    (i + 1 < tokens.size()
-                                    && (ASSIGN_OPS.contains(tokens.get(i + 1).text())
-                                            || tokens.get(i + 1).is("++")
-                                            || tokens.get(i + 1).is("--")))
-                            || (i > 0
-                                    && (tokens.get(i - 1).is("++") || tokens.get(i - 1).is("--")));
-            if (write) {
-                lookup(token.text(), token.start()).ifPresent(out::add);
+        for (List<JsToken> list : lists) {
+            for (int i = 0; i < list.size(); i++) {
+                budget.spend();
+                JsToken token = list.get(i);
+                if (token.kind() != JsToken.Kind.IDENT
+                        || notWrites.contains(token.start())
+                        || JsTokens.isPropertyName(list, i)) {
+                    continue;
+                }
+                boolean write =
+                        (i + 1 < list.size()
+                                        && (ASSIGN_OPS.contains(list.get(i + 1).text())
+                                                || list.get(i + 1).is("++")
+                                                || list.get(i + 1).is("--")))
+                                || (i > 0
+                                        && (list.get(i - 1).is("++") || list.get(i - 1).is("--")));
+                if (write) {
+                    lookup(token.text(), token.start()).ifPresent(out::add);
+                }
             }
         }
         for (JsToken token : patternWrites) {
@@ -279,6 +288,18 @@ public final class JsModule {
             lookup(token.text(), token.start()).ifPresent(out::add);
         }
         return out;
+    }
+
+    /** 토큰 목록과 그 안 템플릿 ${} 토큰 목록들 (중첩은 토크나이저가 64단계로 막는다). */
+    private void collectTokenLists(List<JsToken> list, List<List<JsToken>> out) {
+        out.add(list);
+        for (JsToken token : list) {
+            if (token.kind() == JsToken.Kind.TEMPLATE) {
+                for (List<JsToken> part : token.parts()) {
+                    collectTokenLists(part, out);
+                }
+            }
+        }
     }
 
     /** 파일 최상위 선언 중 먼저 나온 것. */

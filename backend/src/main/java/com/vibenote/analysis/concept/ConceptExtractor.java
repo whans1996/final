@@ -12,6 +12,7 @@ import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -44,6 +45,12 @@ public class ConceptExtractor {
      * @return 저장할 항목. 실패하면 빈 목록
      */
     public List<ExtractedConcept> extract(
+            Analysis analysis, List<Concept> concepts, List<AnalysisFile> files) {
+        return tryExtract(analysis, concepts, files).orElseGet(List::of);
+    }
+
+    /** {@link #extract}와 같고, 실패(형식 오류 두 번·LLM 실패)를 empty로 알린다 (WP-5 AC34: 실패와 연결 0개를 구분). */
+    public Optional<List<ExtractedConcept>> tryExtract(
             Analysis analysis, List<Concept> concepts, List<AnalysisFile> files) {
         ConceptPrompts.Input input =
                 ConceptPrompts.input(analysis.getId(), concepts, files, properties);
@@ -82,14 +89,14 @@ public class ConceptExtractor {
                                             properties.maxLinks(),
                                             properties.maxDrafts(),
                                             analysis.getId()))
-                    .orElseGet(
+                    .or(
                             () -> {
                                 log.warn("분석 {} 개념 추출: 형식 오류로 연결 없이 계속", analysis.getId());
-                                return List.of();
+                                return Optional.empty();
                             });
         } catch (BusinessException e) {
             log.warn("분석 {} 개념 추출: LLM 실패로 연결 없이 계속 ({})", analysis.getId(), e.getErrorCode());
-            return List.of();
+            return Optional.empty();
         }
     }
 }

@@ -2,7 +2,7 @@
 name: 연관관계 매핑 (@ManyToOne·@OneToMany)
 category: jpa
 difficulty: JUNIOR
-reference: https://docs.spring.io/spring-data/jpa/reference/repositories/query-methods-details.html#repositories.query-methods.query-property-expressions
+reference: https://docs.hibernate.org/orm/7.0/userguide/html_single/Hibernate_User_Guide.html#associations
 prereq: 엔티티 매핑 (@Entity·@Id·@GeneratedValue), 기본 키와 외래 키
 ---
 

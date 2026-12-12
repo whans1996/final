@@ -138,6 +138,21 @@ describe('TeamProjectView SC-29 (T-1a AC13)', () => {
     expect(find(wrapper, '[data-action="open-my-layer"]').exists()).toBe(false)
   })
 
+  it('이슈454 합계를 숨겼으면 레이어 막대·풀이 없음 안내 대신 이유 한 줄을 보이고 멤버별 표는 그대로다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({ modules: [], ncsUnits: [], totalsHidden: true }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    expect(find(wrapper, '[data-role="totals-hidden"]').text()).toContain(
+      '인원이 적어 팀 합계를 숨겼어요',
+    )
+    expect(find(wrapper, '[data-role="no-solves"]').exists()).toBe(false)
+    expect(find(wrapper, '[data-section="ncs-units"]').exists()).toBe(false)
+    expect(find(wrapper, '[data-role="members-table"]').exists()).toBe(true)
+  })
+
   it('AC13 아무도 풀지 않았으면 표 대신 안내를 보여 준다', async () => {
     const unsolved = { ...ME, lastAttempt: null, modules: [], mine: null, notMine: null }
     teamsApi.fetchTeamProject.mockResolvedValue(

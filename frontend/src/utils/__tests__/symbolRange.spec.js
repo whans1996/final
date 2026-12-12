@@ -182,8 +182,9 @@ describe('findSymbolRange 깨진 큰 입력 (U-1a AC4, reviewer)', () => {
     ['async 뒤 공백 5만 개', 'async' + ' '.repeat(50000) + 'create', 'a.js'],
     ['닫히지 않은 정규식 /[ 반복 한 줄 (#272)', '(/['.repeat(100000), 'a.js'],
     ['닫히지 않은 반환 타입 { 반복 한 줄 (#272)', 'function create(): {'.repeat(50000), 'a.ts'],
-  ])('AC4 %s 도 금방 끝난다 (1초 안)', (_, content, path) => {
-    expect(quick(content, 'A.create', path)).toBeLessThan(1000)
+  ])('AC4 %s 도 금방 끝난다 (3초 안)', (_, content, path) => {
+    // 이차 이상으로 늘어나면 수십 초가 걸린다. 1초는 같은 PC에서 BE 테스트가 함께 돌 때 1.1초로 흔들려(12-08 pre-push) 3초로 둔다
+    expect(quick(content, 'A.create', path)).toBeLessThan(3000)
   })
 })
 
@@ -474,5 +475,16 @@ describe('findSymbolRange 공용 fixture (WP-5 AC1)', () => {
   it.each(cases)('WP5_AC1 $file $symbol', ({ file, symbol, expected }) => {
     const content = readFileSync(resolve(dir, file), 'utf8')
     expect(findSymbolRange(content, symbol, `src/${file}`)).toEqual(expected)
+  })
+})
+
+describe('findSymbolRange JSX 깊이 (이슈 432 리뷰)', () => {
+  it('JSX가 아주 깊게 중첩돼도 스택이 넘치지 않고 뒤 선언을 찾는다', () => {
+    const deep =
+      'const x = ' +
+      '<a>'.repeat(5000) +
+      '</a>'.repeat(5000) +
+      '\nexport function after() {\n  return 1\n}\n'
+    expect(findSymbolRange(deep, 'after', 'src/Deep.tsx')).toEqual({ start: 2, end: 4 })
   })
 })

@@ -24,7 +24,16 @@ const MAX_PENDING_POLLS = 120
 const props = defineProps({
   /** 면접 질문 (id·keyPoints·answers 최신순) */
   question: { type: Object, required: true },
+  /** 이슈 460: 이전·지난 묶음이면 답 쓰기·다시 시도·꼬리 질문 없이 기록만 */
+  readonly: { type: Boolean, default: false },
 })
+
+// 이슈 460: 꼬리 답은 꼬리 질문의 포인트로 채점한다. 옛 꼬리 답(followUpKeyPoints null)은 원래 질문 포인트
+function keyPointsOf(answer) {
+  return answer?.followUpOf != null && answer.followUpKeyPoints
+    ? answer.followUpKeyPoints
+    : props.question.keyPoints
+}
 
 const emit = defineEmits(['change'])
 
@@ -260,7 +269,10 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col gap-3 border-t border-border pt-3" data-section="answer">
-    <div class="flex flex-col gap-1">
+    <p v-if="readonly && !latestAnswer" class="text-sm text-text-muted" data-message="no-answer">
+      이 질문에는 답을 쓰지 않았어요.
+    </p>
+    <div v-if="!readonly" class="flex flex-col gap-1">
       <div
         v-if="followUp"
         class="flex flex-col items-start gap-1 rounded-sm border border-border px-3 py-2"
@@ -390,15 +402,16 @@ onMounted(() => {
       <InterviewFeedback
         v-else-if="latestAnswer.status === 'DONE' && latestAnswer.feedback"
         :feedback="latestAnswer.feedback"
-        :key-points="question.keyPoints"
-        summary-first
-        :can-follow-up="latestAnswer.followUpOf == null"
+        :key-points="keyPointsOf(latestAnswer)"
+        :summary-first="!readonly"
+        :can-follow-up="!readonly && latestAnswer.followUpOf == null"
         @answer-again="answerAgain"
         @follow-up="startFollowUp"
       />
       <div v-else-if="latestAnswer.status === 'FAILED'" class="flex flex-col items-start gap-2">
         <p class="text-sm text-danger" data-error="failed">{{ latestAnswer.errorMessage }}</p>
         <BaseButton
+          v-if="!readonly"
           variant="secondary"
           size="sm"
           :loading="sending"

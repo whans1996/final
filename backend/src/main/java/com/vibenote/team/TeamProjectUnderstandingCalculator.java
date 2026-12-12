@@ -43,7 +43,8 @@ final class TeamProjectUnderstandingCalculator {
             int solvedMemberCount,
             List<TeamProjectModuleResponse> modules,
             List<TeamProjectMemberResponse> members,
-            List<TeamProjectNcsUnitResponse> ncsUnits) {}
+            List<TeamProjectNcsUnitResponse> ncsUnits,
+            boolean totalsHidden) {}
 
     private TeamProjectUnderstandingCalculator() {}
 
@@ -70,7 +71,8 @@ final class TeamProjectUnderstandingCalculator {
 
     /**
      * WP-1 T1 (AC13): {@code viewerId}가 아닌 멤버는 DETAIL일 때만 개인 값(기준 분석·풀이·레이어·내 담당)을 주고, 아니면 닉네임·역할·
-     * 공개 수준·담당 폴더만 준다. 팀 합계(분석·푼 멤버 수, 레이어, 능력단위)는 보는 사람과 관계없이 HIDDEN만 뺀다.
+     * 공개 수준·담당 폴더만 준다. 팀 합계(분석·푼 멤버 수, 레이어, 능력단위)는 보는 사람과 관계없이 HIDDEN만 뺀다. 합계로 SUMMARY 멤버 한 명의
+     * 레이어·능력단위 값을 역산할 수 있으면 둘 다 빈 목록으로 둔다 (#454).
      */
     static Result calculate(
             List<Member> members,
@@ -99,6 +101,7 @@ final class TeamProjectUnderstandingCalculator {
         List<TeamProjectMemberResponse> results = new ArrayList<>(members.size());
         int analyzed = 0;
         int solved = 0;
+        List<Member> summed = new ArrayList<>(); // 합계에 실제로 든 멤버 (#454 리뷰)
         for (Member member : members) {
             BaseAnalysis base = baseByUser.get(member.userId());
             List<String> owned = ownedByUser.getOrDefault(member.userId(), List.of());
@@ -146,6 +149,7 @@ final class TeamProjectUnderstandingCalculator {
             }
             if (counts) {
                 solved++;
+                summed.add(member);
             }
             Map<Long, Boolean> correctByQuestion = new HashMap<>();
             for (MemberAnswer a : rows) {
@@ -214,6 +218,11 @@ final class TeamProjectUnderstandingCalculator {
                             null));
         }
 
+        boolean hidden =
+                TeamTotals.reversible(summed, viewerId, Member::userId, Member::shareLevel);
+        if (hidden) {
+            return new Result(analyzed, solved, List.of(), results, List.of(), true);
+        }
         List<TeamProjectModuleResponse> modules = new ArrayList<>();
         for (int i = 0; i < teamTotal.length; i++) {
             if (teamTotal[i] == 0) continue;
@@ -235,7 +244,7 @@ final class TeamProjectUnderstandingCalculator {
                                                         .reversed())
                                         .thenComparing(TeamProjectNcsUnitResponse::code))
                         .toList();
-        return new Result(analyzed, solved, modules, results, ncsUnits);
+        return new Result(analyzed, solved, modules, results, ncsUnits, false);
     }
 
     /** 능력단위 하나의 정오 합. */

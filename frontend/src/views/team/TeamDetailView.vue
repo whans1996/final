@@ -100,6 +100,7 @@ async function loadSummary(id) {
 const summaryLine = computed(() => {
   const s = weekSummary.value
   if (!s) return ''
+  if (s.totalsHidden) return '이번 주 팀 합계는 인원이 적어 숨겼어요'
   const rate = s.reviewDoneRate == null ? '-' : `${s.reviewDoneRate}%`
   return `이번 주 팀 퀴즈 ${s.quizCount}개 · 복습 완료율 ${rate}`
 })

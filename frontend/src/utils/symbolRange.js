@@ -6,7 +6,9 @@
 
 const MAX_LINES = 80
 const IDENT = /^[A-Za-z_$][\w$]*$/
-const JS_EXT = new Set(['js', 'mjs', 'ts', 'vue'])
+const JS_EXT = new Set(['js', 'mjs', 'ts', 'vue', 'jsx', 'tsx'])
+// JSX 요소를 지울 확장자 (#432). 그 밖의 JS 계열에서 `<`는 비교·제네릭이다
+const JSX_EXT = new Set(['jsx', 'tsx'])
 const XML_TAGS = 'select|insert|update|delete|sql|resultMap'
 // Java에서 `키워드 create(`는 호출이다
 const JAVA_CALL_WORDS = new Set(['new', 'return', 'throw', 'else', 'case', 'yield', 'await'])
@@ -102,10 +104,13 @@ function blank(chars, from, to) {
 }
 
 // JS 계열(jsRegex)은 정규식 리터럴도 지운다 (#272). `/`가 나눗셈인지는 앞 토큰으로 가른다:
-// 값(이름·숫자·`)`·`]`·문자열) 뒤면 나눗셈, 연산자·여는 괄호·`return` 같은 키워드 뒤면 정규식
-function maskCode(src, jsRegex = false) {
+// 값(이름·숫자·`)`·`]`·문자열) 뒤면 나눗셈, 연산자·여는 괄호·`return` 같은 키워드 뒤면 정규식.
+// jsx면 같은 자리(식이 올 자리)의 `<태그`부터 짝이 맞는 닫는 태그까지 JSX 요소를 통째로 지운다 (#432):
+// JSX 글의 `'`(Don't)·`{'}'}`가 문자열·블록 판정을 흔들지 않게. 한 번 읽지 못하면 그 파일은 예전처럼 둔다
+function maskCode(src, jsRegex = false, jsx = false) {
   const out = src.split('')
   const n = src.length
+  let jsxOk = jsx
   let i = 0
   let regexOk = true
   let noRegexBefore = -1
@@ -151,6 +156,18 @@ function maskCode(src, jsRegex = false) {
       regexOk = !afterDot && REGEX_AFTER_WORDS.has(word)
       afterDot = false
       i += word.length
+    } else if (c === '<' && regexOk && jsxOk && /[A-Za-z>]/.test(d ?? '')) {
+      const j = jsxEnd(src, i)
+      if (j === NOT_JSX) {
+        i++
+      } else if (j < 0) {
+        jsxOk = false
+        i++
+      } else {
+        blank(out, i, j)
+        i = j
+        regexOk = false
+      }
     } else if (c === '/' && regexOk && i >= noRegexBefore) {
       const j = regexEnd(src, i)
       if (j < 0) {
@@ -170,6 +187,118 @@ function maskCode(src, jsRegex = false) {
     }
   }
   return out.join('')
+}
+
+// ---------- JSX (#432, BE SymbolRangeScanner와 같은 규칙) ----------
+
+const JSX_TAG = /[A-Za-z_$][\w$.:-]*/y
+// 식 안에서 JSX가 올 수 있는 앞 글자 (그 밖이면 `<`는 비교)
+const JSX_BEFORE = new Set(['(', '{', '[', ',', '?', ':', '&', '|', '=', '>', '!'])
+
+// 제네릭이라 JSX가 아님 (읽기 실패 -1과 달리 그 파일의 JSX 지우기를 끄지 않는다)
+const NOT_JSX = -2
+// 중첩 상한: 넘으면 읽지 못한 것으로 보고 그 파일은 JSX 지우기를 끈다 (깊은 입력에서 스택이 넘치지 않게, 리뷰)
+const MAX_JSX_DEPTH = 200
+
+// `<`에서 시작한 JSX 요소의 끝(닫는 `>` 다음) 오프셋. 제네릭이면 NOT_JSX, 읽지 못하면 -1
+function jsxEnd(src, i, depth = 0) {
+  if (depth > MAX_JSX_DEPTH) return -1
+  const n = src.length
+  let j = i + 1
+  if (src[j] === '>') return jsxChildren(src, j + 1, depth)
+  JSX_TAG.lastIndex = j
+  const tag = JSX_TAG.exec(src)
+  if (!tag) return -1
+  j += tag[0].length
+  // TSX 제네릭 화살표 `<T,>`·`<T extends U>`는 JSX가 아니다
+  const k = skipSpace(src, j)
+  if (src[k] === ',' || (src.startsWith('extends', k) && !isWordChar(src[k + 7] ?? ''))) {
+    return NOT_JSX
+  }
+  // 타입 제네릭 `<T = X>`(이름 뒤 바로 `=`는 JSX 속성이 아니다)·`<T>(…)`(한 글자 대문자 타입 인자 뒤 매개변수)
+  if (src[k] === '=') return NOT_JSX
+  if (src[k] === '>' && /^[A-Z]$/.test(tag[0]) && src[skipSpace(src, k + 1)] === '(') return NOT_JSX
+  while (j < n) {
+    const c = src[j]
+    if (c === '/' && src[j + 1] === '>') return j + 2
+    if (c === '>') return jsxChildren(src, j + 1, depth)
+    if (c === '"' || c === "'") {
+      const e = src.indexOf(c, j + 1)
+      if (e < 0) return -1
+      j = e + 1
+    } else if (c === '{') {
+      j = jsxExprEnd(src, j, depth)
+      if (j < 0) return -1
+    } else if (c === '<') {
+      return -1
+    } else j++
+  }
+  return -1
+}
+
+// 여는 태그 뒤 자식들: 글은 건너뛰고 `{식}`·자식 요소를 읽은 뒤 닫는 태그 `</…>` 다음 오프셋
+function jsxChildren(src, j, depth) {
+  const n = src.length
+  while (j < n) {
+    const c = src[j]
+    if (c === '{') {
+      j = jsxExprEnd(src, j, depth)
+      if (j < 0) return -1
+    } else if (c === '<') {
+      if (src[j + 1] === '/') {
+        const e = src.indexOf('>', j + 2)
+        return e < 0 ? -1 : e + 1
+      }
+      j = jsxEnd(src, j, depth + 1)
+      if (j < 0) return -1
+    } else j++
+  }
+  return -1
+}
+
+// `{`에서 짝이 맞는 `}` 다음 오프셋. 문자열·주석을 건너뛰고 안의 JSX 요소도 읽는다
+function jsxExprEnd(src, j, nest) {
+  const n = src.length
+  let depth = 0
+  let prev = '{'
+  for (let k = j; k < n; k++) {
+    const c = src[k]
+    if (c === '"' || c === "'" || c === '`') {
+      let e = k + 1
+      while (e < n && src[e] !== c) e += src[e] === '\\' ? 2 : 1
+      if (e >= n) return -1
+      k = e
+      prev = c
+      continue
+    }
+    if (c === '/' && src[k + 1] === '/') {
+      const e = src.indexOf('\n', k)
+      if (e < 0) return -1
+      k = e
+      continue
+    }
+    if (c === '/' && src[k + 1] === '*') {
+      const e = src.indexOf('*/', k + 2)
+      if (e < 0) return -1
+      k = e + 1
+      continue
+    }
+    if (
+      c === '<' &&
+      /[A-Za-z>]/.test(src[k + 1] ?? '') &&
+      (JSX_BEFORE.has(prev) || prevToken(src, k).word === 'return')
+    ) {
+      const e = jsxEnd(src, k, nest + 1)
+      if (e < 0) return -1
+      k = e - 1
+      prev = ')'
+      continue
+    }
+    if (c === '{') depth++
+    else if (c === '}' && --depth === 0) return k + 1
+    if (!/\s/.test(c)) prev = c
+  }
+  return -1
 }
 
 // 정규식 리터럴의 끝(플래그 다음) 오프셋. `[...]` 안의 `/`와 `\` 이스케이프를 건너뛴다.
@@ -264,7 +393,7 @@ function prevToken(text, idx) {
 
 function findCode(content, parts, ext) {
   const src = ext === 'vue' ? onlyScript(content) : content
-  const masked = maskCode(src, ext !== 'java')
+  const masked = maskCode(src, ext !== 'java', JSX_EXT.has(ext))
   typeScan = { src, failedBefore: -1 }
   const lineOf = lineIndex(masked)
   const isJava = ext === 'java'
@@ -376,6 +505,12 @@ function jsBody(masked, lineOf, idx, name) {
   let i = skipSpace(masked, after + 1)
   if (masked.startsWith('async', i) && !/[\w$]/.test(masked[i + 5] ?? ''))
     i = skipSpace(masked, i + 5)
+  // create = <T,>(…) => · create = <T extends U>(…) => (TS 제네릭 화살표, #432)
+  if (masked[i] === '<') {
+    const close = matchPair(masked, i, '<', '>', nearEnd(lineOf, idx))
+    if (close < 0) return null
+    i = skipSpace(masked, close + 1)
+  }
   if (masked.startsWith('function', i) && !/[\w$]/.test(masked[i + 8] ?? '')) {
     const paren = masked.indexOf('(', i)
     return paren < 0 ? null : afterParams(masked, lineOf, paren)

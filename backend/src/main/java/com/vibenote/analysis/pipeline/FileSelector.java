@@ -1,5 +1,6 @@
 package com.vibenote.analysis.pipeline;
 
+import com.vibenote.analysis.explain.JsApiRoutes;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -142,6 +143,9 @@ public final class FileSelector {
         String code = lower.endsWith(".java") && content != null ? JavaComments.strip(content) : "";
         if (name.endsWith("Controller.java") || CONTROLLER_ANNOTATION.matcher(code).find()) {
             return Layer.CONTROLLER;
+        }
+        if (JsApiRoutes.isRouteFile(path, content)) {
+            return Layer.CONTROLLER; // WP-5 AC19: Express 라우트·Next API 파일
         }
         if (name.endsWith("Service.java")
                 || name.endsWith("ServiceImpl.java")

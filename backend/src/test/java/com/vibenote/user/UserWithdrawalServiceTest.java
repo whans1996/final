@@ -5,6 +5,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 
 import com.vibenote.analysis.AnalysisService;
+import com.vibenote.analysis.qa.CodeQuestionService;
 import com.vibenote.auth.AuthService;
 import com.vibenote.common.Level;
 import com.vibenote.concept.myquestion.MyQuestionService;
@@ -41,6 +42,7 @@ class UserWithdrawalServiceTest {
         ConceptNoteService conceptNoteService = mock(ConceptNoteService.class);
         MyQuestionService myQuestionService = mock(MyQuestionService.class);
         SelfExplanationService selfExplanationService = mock(SelfExplanationService.class);
+        CodeQuestionService codeQuestionService = mock(CodeQuestionService.class);
 
         new UserWithdrawalService(
                         userService,
@@ -53,6 +55,7 @@ class UserWithdrawalServiceTest {
                         conceptNoteService,
                         myQuestionService,
                         selfExplanationService,
+                        codeQuestionService,
                         new DemoProperties(java.util.List.of(), null))
                 .withdraw(1L, "vibe1234");
 
@@ -66,7 +69,8 @@ class UserWithdrawalServiceTest {
                         notificationService,
                         conceptNoteService,
                         myQuestionService,
-                        selfExplanationService);
+                        selfExplanationService,
+                        codeQuestionService);
         order.verify(userService).lockActiveMember(1L);
         order.verify(userService).markWithdrawn(1L);
         order.verify(authService).revokeAll(1L);
@@ -82,5 +86,7 @@ class UserWithdrawalServiceTest {
         order.verify(myQuestionService).removeAllOf(1L);
         // WP-7b AC32: 내 말로 쓴 설명도 남에게 보이지 않는 개인 기록이라 지운다 (reviewer)
         order.verify(selfExplanationService).removeAllOf(1L);
+        // WP-11 K2: 남의 분석에 한 코드 질문과 사용 기록도 지운다
+        order.verify(codeQuestionService).removeAllOf(1L);
     }
 }

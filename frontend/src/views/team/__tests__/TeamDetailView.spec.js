@@ -933,6 +933,18 @@ describe('TeamDetailView 이번 주 팀 요약 (WP-10 AC13)', () => {
     )
   })
 
+  it('이슈454 합계를 숨겼으면 숫자 대신 숨긴 이유를 한 줄로 보인다', async () => {
+    teamsApi.fetchTeam.mockResolvedValue(team())
+    teamsApi.fetchTeamStatus.mockResolvedValue({
+      summary: { quizCount: null, reviewDoneRate: null, totalsHidden: true },
+    })
+    const { wrapper } = await mountDetail()
+
+    const line = wrapper.find('[data-role="week-summary"]')
+    expect(line.text()).toContain('이번 주 팀 합계는 인원이 적어 숨겼어요')
+    expect(line.text()).not.toContain('null')
+  })
+
   it('AC13 요약 요청이 실패해도 팀 상세는 그대로 보인다', async () => {
     teamsApi.fetchTeam.mockResolvedValue(team())
     teamsApi.fetchTeamStatus.mockRejectedValue(

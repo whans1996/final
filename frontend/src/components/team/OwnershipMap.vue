@@ -23,6 +23,8 @@ function askTarget(folder) {
 }
 
 function warning(folder) {
+  // 수를 숨겼으면(#454, null) 경고도 하지 않는다
+  if (folder.understoodCount == null) return ''
   if (folder.understoodCount === 0) return '아직 설명할 수 있는 팀원이 없어요'
   if (folder.understoodCount === 1) return '이 폴더는 1명만 설명할 수 있어요'
   return ''
@@ -63,7 +65,10 @@ function warning(folder) {
           <span v-else class="text-text-muted" data-role="no-owner">담당 없음</span>
         </div>
         <p class="m-0 text-sm" data-role="understood">
-          이해한 팀원 {{ folder.understoodCount }}명
+          <template v-if="folder.understoodCount == null"
+            >이해한 팀원 수는 인원이 적어 숨겼어요</template
+          >
+          <template v-else>이해한 팀원 {{ folder.understoodCount }}명</template>
           <span v-if="folder.understoodBy.length > 0" class="text-text-muted">
             ({{ folder.understoodBy.map((m) => m.nickname).join(', ') }})
           </span>

@@ -26294,6 +26294,513 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "jpa/association-mapping" : {
+      "reference" : "https://docs.hibernate.org/orm/7.0/userguide/html_single/Hibernate_User_Guide.html#associations",
+      "finalUrl" : "https://docs.hibernate.org/orm/7.0/userguide/html_single/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 1179766
+      },
+      "cardHash" : "826f7443bb623f8e",
+      "pageHash" : "71c77f83fe71efa1",
+      "model" : "gemini-3.5-flash-lite",
+      "respondedModel" : "gemini-3.5-flash-lite",
+      "promptVersion" : "seed-source-v3",
+      "judgedAt" : "2026-12-12",
+      "sentences" : [ {
+        "section" : "summary",
+        "no" : 1,
+        "text" : "연관관계 매핑은 외래 키로 이어진 두 테이블을 엔티티끼리 객체 참조로 잇는 JPA 설정이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 4 ],
+        "reason" : "엔티티 간 관계를 데이터베이스 조인 의미론에 기반하여 형성한다고 설명한다."
+      }, {
+        "section" : "summary",
+        "no" : 2,
+        "text" : "외래 키를 가진 쪽에 `@ManyToOne`을 두어 관계의 주인으로 삼고, 반대쪽 목록은 `@OneToMany(mappedBy = ...)`로 읽기용 거울처럼 선언한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30, 31 ],
+        "reason" : "자식 쪽에 @ManyToOne, 부모 쪽에 @OneToMany(mappedBy)를 둔다."
+      }, {
+        "section" : "summary",
+        "no" : 3,
+        "text" : "외래 키 값은 주인 쪽 필드만 보고 정해진다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30 ],
+        "reason" : "관계의 주인인 자식 쪽이 외래 키를 관리한다."
+      }, {
+        "section" : "body",
+        "no" : 4,
+        "text" : "`@ManyToOne` + `@JoinColumn(name = \"member_id\")`은 \"분석 여러 개가 회원 한 명에 속한다\"를 뜻하고, 그 엔티티 테이블의 외래 키 컬럼과 짝이 된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 6, 8, 9 ],
+        "reason" : "@ManyToOne과 @JoinColumn을 통해 외래 키 컬럼과 짝이 된다."
+      }, {
+        "section" : "body",
+        "no" : 5,
+        "text" : "양방향으로 만들려면 반대쪽에 `@OneToMany(mappedBy = \"member\")`를 둔다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 32 ],
+        "reason" : "반대쪽에 mappedBy 설정으로 양방향 관계를 만든다."
+      }, {
+        "section" : "body",
+        "no" : 6,
+        "text" : "`mappedBy`는 \"외래 키는 상대 엔티티의 `member` 필드가 관리한다\"는 표시다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30 ],
+        "reason" : "mappedBy는 상대 엔티티가 외래 키를 관리함을 뜻한다."
+      }, {
+        "section" : "body",
+        "no" : 7,
+        "text" : "관계의 주인은 외래 키가 있는 쪽(`@ManyToOne`)이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30 ],
+        "reason" : "관계의 주인은 외래 키가 있는 자식 쪽이다."
+      }, {
+        "section" : "body",
+        "no" : 8,
+        "text" : "목록 쪽 컬렉션에만 추가하고 주인 쪽 필드를 비워 두면 외래 키가 저장되지 않는다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "주인 쪽 필드를 비울 때의 저장 여부는 문서에서 직접 찾을 수 없다."
+      }, {
+        "section" : "body",
+        "no" : 9,
+        "text" : "기본 로딩 방식은 `@ManyToOne`이 즉시(EAGER), `@OneToMany`가 지연(LAZY)이다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "기본 로딩 방식에 대한 설명은 문서에 없다."
+      }, {
+        "section" : "body",
+        "no" : 10,
+        "text" : "필요할 때만 읽도록 `@ManyToOne(fetch = FetchType.LAZY)`로 바꿔 두는 방식을 권한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "지연 로딩으로 바꾸는 방식을 권장하는 학습 조언이다."
+      }, {
+        "section" : "body",
+        "no" : 11,
+        "text" : "부모가 자식의 생명주기를 맡는 관계(분석과 분석 파일)에는 `cascade = CascadeType.ALL`과 `orphanRemoval = true`를 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 32 ],
+        "reason" : "cascade와 orphanRemoval 설정을 사용한다."
+      }, {
+        "section" : "body",
+        "no" : 12,
+        "text" : "부모를 저장·삭제하면 자식도 따라가고, 목록에서 뺀 자식은 플러시 때 삭제된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 25, 40 ],
+        "reason" : "부모 저장·삭제 시 전파되며 고아 객체는 삭제된다."
+      }, {
+        "section" : "body",
+        "no" : 13,
+        "text" : "양방향 관계에서 `toString`이나 JSON 변환이 서로를 계속 따라가면 무한 반복이 된다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "무한 반복에 대한 일반적인 주의 사항이다."
+      }, {
+        "section" : "body",
+        "no" : 14,
+        "text" : "응답은 DTO로 옮겨서 내보낸다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "DTO 응답 처리에 관한 개발 권장 사항이다."
+      }, {
+        "section" : "body",
+        "no" : 15,
+        "text" : "여러 부모가 함께 쓰는 엔티티(회원)에는 삭제 전파(`REMOVE`)를 걸지 않는다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "공유되는 엔티티에 대한 설계 조언이다."
+      }, {
+        "section" : "summary-beginner",
+        "no" : 16,
+        "text" : "연관관계 매핑은 \"이 분석은 저 회원 것\"처럼 두 표의 연결을 자바 객체끼리의 연결로 바꿔 주는 설정이에요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 4 ],
+        "reason" : "두 표의 연결을 객체 참조로 잇는 설정이다."
+      }, {
+        "section" : "summary-beginner",
+        "no" : 17,
+        "text" : "`analysis.getMember()`로 바로 회원 객체를 꺼낼 수 있게 돼요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15 ],
+        "reason" : "양방향 관계로 네비게이트할 수 있다."
+      }, {
+        "section" : "summary-junior",
+        "no" : 18,
+        "text" : "외래 키 쪽 엔티티에 `@ManyToOne`·`@JoinColumn`을 두어 관계의 주인으로 삼고, 필요하면 반대쪽에 `@OneToMany(mappedBy)`를 둔다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 31, 32 ],
+        "reason" : "@ManyToOne과 @JoinColumn, @OneToMany(mappedBy)를 사용한다."
+      }, {
+        "section" : "summary-junior",
+        "no" : 19,
+        "text" : "`@ManyToOne`은 지연 로딩으로 바꾸고, 양방향은 편의 메서드로 두 쪽을 함께 맞춘다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 34, 35, 51 ],
+        "reason" : "편의 메서드로 양쪽을 동기화한다."
+      }, {
+        "section" : "summary-senior",
+        "no" : 20,
+        "text" : "연관관계 매핑은 테이블의 외래 키 하나를 객체 쪽 참조 두 개로 펼친다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 29 ],
+        "reason" : "데이터베이스 외래 키 하나에 도메인 모델은 두 양방향 참조를 가진다."
+      }, {
+        "section" : "summary-senior",
+        "no" : 21,
+        "text" : "이 비대칭 때문에 주인 쪽만 외래 키를 정하고, 로딩 시점·전파·고아 삭제 규칙이 쿼리 수와 데이터 생명주기를 결정한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30, 40 ],
+        "reason" : "주인 쪽이 외래 키를 관리하고 생명주기와 쿼리에 영향을 준다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 22,
+        "text" : "반 출석부와 학생 명찰을 떠올려 볼게요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "이해를 돕기 위한 비유 문장이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 23,
+        "text" : "학생 명찰에는 \"3반\"이라고 반 번호가 적혀 있어요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "이해를 돕기 위한 비유 문장이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 24,
+        "text" : "반 출석부에는 학생 목록이 있지만, 학생이 몇 반인지 정하는 건 명찰에 적힌 번호예요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "이해를 돕기 위한 비유 문장이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 25,
+        "text" : "DB도 같아요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "이해를 돕기 위한 비유 문장이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 26,
+        "text" : "분석 표의 `member_id` 칸(외래 키)이 이 분석이 누구 것인지 정해요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 33 ],
+        "reason" : "외래 키 컬럼이 관계를 정한다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 27,
+        "text" : "JPA에서는 분석 클래스에 `@ManyToOne`으로 회원을 연결하는데, 이게 명찰이에요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 6 ],
+        "reason" : "@ManyToOne으로 회원을 연결한다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 28,
+        "text" : "회원 클래스에 분석 목록을 `@OneToMany`로 둘 수도 있지만, 이건 출석부처럼 보여 주기만 할 뿐 소속을 정하지는 않아요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30 ],
+        "reason" : "반대쪽 @OneToMany는 inverse/mappedBy 쪽이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 29,
+        "text" : "그래서 새 분석을 만들 때는 반드시 분석 쪽에 회원을 넣어 줘야 저장이 제대로 돼요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "분석 쪽에 회원을 반드시 넣어야 저장이 된다는 표현은 문서에 없다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 30,
+        "text" : "연관관계: 두 엔티티가 서로를 가리키는 연결이에요",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 4 ],
+        "reason" : "두 엔티티가 관계를 형성하는 연결을 설명한다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 31,
+        "text" : "외래 키: 다른 표의 기본 키를 가리키는 칸이에요",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "공식 문서 단락에서 외래 키의 정의를 찾을 수 없다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 32,
+        "text" : "관계의 주인: 외래 키 값을 정하는 쪽이에요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30 ],
+        "reason" : "자식 쪽인 @ManyToOne 쪽이 관계를 제어한다고 설명한다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 33,
+        "text" : "보통 `@ManyToOne`이 있는 쪽이에요",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30 ],
+        "reason" : "소유 측이 @ManyToOne 쪽이라고 명시되어 있다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 34,
+        "text" : "양방향: 두 엔티티가 서로를 필드로 가진 관계예요",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15 ],
+        "reason" : "양방향 관계는 개발자가 양쪽 끝에서 탐색할 수 있다고 설명한다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 35,
+        "text" : "지연 로딩: 연결된 객체를 실제로 쓸 때 DB에서 읽어 오는 방식이에요",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "지연 로딩의 구체적 동작 방식이 단락에 나와 있지 않다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 36,
+        "text" : "AI가 만든 JPA 코드(`spring-boot-starter-data-jpa`)에서 게시글·댓글, 주문·주문 상품 같은 엔티티를 열면 `@ManyToOne`과 `@OneToMany`를 보게 돼요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "AI 코드 예시나 특정 엔티티 조합은 단락에 없다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 37,
+        "text" : "왜이코드는 MyBatis를 써서, 같은 연결을 `resultMap`의 `<association>`·`<collection>`으로 직접 매핑해요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "MyBatis나 resultMap 관련 내용은 단락에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 38,
+        "text" : "`Analysis.member`에 `@ManyToOne(fetch = FetchType.LAZY)`와 `@JoinColumn(name = \"member_id\")`를 붙인다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "Analysis 엔티티와 특정 필드 코드는 단락에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 39,
+        "text" : "분석 테이블의 `member_id` 외래 키가 이 필드와 짝이 되고, 회원은 실제로 쓸 때 읽는다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "분석 테이블과 member_id에 대한 설명은 단락에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 40,
+        "text" : "`Analysis.files`는 `@OneToMany(mappedBy = \"analysis\")`다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "Analysis.files 관련 코드는 단락에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 41,
+        "text" : "외래 키는 `AnalysisFile.analysis` 필드가 정한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "AnalysisFile.analysis 필드에 대한 내용은 단락에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 42,
+        "text" : "`cascade = CascadeType.ALL`이라 분석을 저장하면 목록의 파일도 함께 저장되고, `orphanRemoval = true`라 목록에서 뺀 파일은 플러시 때 삭제된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 25, 31, 32 ],
+        "reason" : "cascade와 orphanRemoval 속성의 동작을 설명한다."
+      }, {
+        "section" : "body-junior",
+        "no" : 43,
+        "text" : "`addFile`은 편의 메서드다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "편의 메서드 구현에 대한 학습 조언이다."
+      }, {
+        "section" : "body-junior",
+        "no" : 44,
+        "text" : "목록에 넣는 일과 `file.assignTo(this)`로 주인 쪽 필드를 채우는 일을 한 번에 해서, 둘 중 하나를 빠뜨리는 실수를 막는다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "편의 메서드의 목적을 설명하는 조언이다."
+      }, {
+        "section" : "body-junior",
+        "no" : 45,
+        "text" : "리포지토리의 `findByMember_Id`는 `member` 연관을 따라가 회원 키로 거른다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "findByMember_Id 쿼리 메서드는 단락에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 46,
+        "text" : "밑줄은 \"여기서 연관 필드로 들어간다\"는 경계 표시다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "메서드 이름의 밑줄 의미는 단락에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 47,
+        "text" : "쿼리 메서드 이름은 연관 필드를 따라 들어갈 수 있다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "쿼리 메서드 이름 규칙은 단락에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 48,
+        "text" : "이름이 겹쳐 경로를 잘못 해석할 수 있을 때는 `findByMember_Nickname`처럼 밑줄로 경계를 직접 정한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "밑줄로 경계를 정하는 규칙은 단락에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 49,
+        "text" : "단방향 `@OneToMany`만 두고 `mappedBy`도 `@JoinColumn`도 없으면 Hibernate는 두 테이블을 잇는 별도 연결 테이블이 있다고 보고 매핑한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15, 17 ],
+        "reason" : "mappedBy나 JoinColumn이 없는 단방향 @OneToMany는 연결 테이블을 쓴다."
+      }, {
+        "section" : "body-junior",
+        "no" : 50,
+        "text" : "의도와 다른 스키마가 되기 쉽다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "의도와 다른 스키마가 되기 쉽다는 주의 조언이다."
+      }, {
+        "section" : "body-junior",
+        "no" : 51,
+        "text" : "지연 로딩 필드는 처음에 대리 객체(프록시)로 채워진다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "프록시 대리 객체에 대한 내용은 단락에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 52,
+        "text" : "영속성 컨텍스트가 닫힌 뒤(OSIV를 껐다면 트랜잭션이 끝난 뒤) 처음 접근하면 `LazyInitializationException`이 난다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "LazyInitializationException 예외는 단락에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 53,
+        "text" : "컬렉션 필드는 선언과 동시에 빈 목록으로 초기화해 `null` 확인을 없앤다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "컬렉션 초기화 권장 조언이다."
+      }, {
+        "section" : "body-senior",
+        "no" : 54,
+        "text" : "테이블은 외래 키 한 곳으로 관계를 표현하지만, 객체는 양쪽에서 서로를 가리킬 수 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 29 ],
+        "reason" : "객체는 양쪽에서 가리키지만 데이터베이스는 외래 키 하나만 쓴다고 설명한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 55,
+        "text" : "JPA는 이 차이를 \"주인 한 쪽만 외래 키를 쓴다\"는 규칙으로 정리했다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30 ],
+        "reason" : "소유 측 한 곳만 외래 키를 쓴다는 규칙을 설명한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 56,
+        "text" : "반대쪽은 탐색 편의를 위한 읽기 전용 경로라서, 같은 관계를 두 번 UPDATE하는 일을 막는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30 ],
+        "reason" : "반대쪽은 mappedBy로 지정된 읽기 전용 탐색 경로임을 설명한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 57,
+        "text" : "양방향은 메모리의 두 참조를 개발자가 맞춰야 한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 34 ],
+        "reason" : "개발자가 양쪽을 동기화해야 한다고 설명한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 58,
+        "text" : "편의 메서드 없이 한쪽만 고치면 같은 트랜잭션 안에서 객체 그래프와 DB가 어긋난다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 34, 35 ],
+        "reason" : "동기화하지 않으면 어긋날 수 있음을 설명한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 59,
+        "text" : "연관을 따라가는 코드는 짧지만 SQL 수가 보이지 않는다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "연관 탐색 코드와 SQL 수에 대한 학습 조언이다."
+      }, {
+        "section" : "body-senior",
+        "no" : 60,
+        "text" : "목록을 돌며 `getMember()`를 부르면 행마다 조회가 더 나갈 수 있으므로, 목록 조회는 fetch join 같은 방법으로 필요한 연관을 미리 읽는다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "N+1 문제 방지를 위한 fetch join 권장 조언이다."
+      }, {
+        "section" : "body-senior",
+        "no" : 61,
+        "text" : "꼭 필요한 방향만 둔다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "학습 조언 및 설계 원칙에 관한 내용이다."
+      }, {
+        "section" : "body-senior",
+        "no" : 62,
+        "text" : "회원 → 분석 목록 탐색이 없다면 `@ManyToOne` 단방향으로 충분하고, 목록은 `findByMember_Id` 같은 쿼리로 가져온다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15 ],
+        "reason" : "자식 쪽에 단방향 @ManyToOne을 두어 탐색할 수 있음을 설명한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 63,
+        "text" : "다른 집합(회원과 분석처럼 생명주기가 다른 묶음)은 객체 참조 대신 키 값(`Long memberId`)만 들고 있게 해 결합을 낮추기도 한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "생명주기가 다른 집합에 대한 설계 관점의 조언이다."
+      }, {
+        "section" : "body-senior",
+        "no" : 64,
+        "text" : "`@ManyToOne`에 `CascadeType.REMOVE`·`ALL`을 걸면 분석 하나를 지울 때 회원까지 지우려 한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 25 ],
+        "reason" : "@OneToMany에서 부모 제거 시 자식 제거가 전파되는 것을 설명한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 65,
+        "text" : "전파는 부모 → 자식 방향에만 둔다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 21 ],
+        "reason" : "부모 측에서만 자식으로 상태 전파가 일어난다고 설명한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 66,
+        "text" : "`orphanRemoval`은 목록에서 빠진 자식을 다음 플러시 때 DELETE한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 25, 40 ],
+        "reason" : "orphanRemoval이 컬렉션에서 제거된 자식의 삭제를 유발한다고 설명한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 67,
+        "text" : "다른 부모로 옮기려고 목록에서 먼저 뺀 자식도 고아로 보고 지울 수 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 32, 40 ],
+        "reason" : "부모를 변경하기 위해 자식을 분리하면 삭제가 트리거됨을 설명한다."
+      } ],
+      "flag" : true,
+      "flagReasons" : [ "근거 없음 17/51" ]
+    },
+    "jpa/persistence-context" : {
+      "reference" : "https://docs.hibernate.org/orm/7.0/userguide/html_single/Hibernate_User_Guide.html#pc-managed-state",
+      "finalUrl" : "https://docs.hibernate.org/orm/7.0/userguide/html_single/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 1179766
+      },
+      "cardHash" : "c8d53a4f964e583a",
+      "pageHash" : "71c77f83fe71efa1",
+      "model" : "gemini-3.5-flash-lite",
+      "respondedModel" : "gemini-3.5-flash-lite",
+      "promptVersion" : "seed-source-v3",
+      "judgedAt" : "2026-12-12",
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "판정 실패: 조각 1/3: sentences 배열 없음" ]
+    },
     "mybatis/annotation-mapper" : {
       "reference" : "https://mybatis.org/mybatis-3/ko/java-api.html",
       "finalUrl" : "https://mybatis.org/mybatis-3/ko/java-api.html",

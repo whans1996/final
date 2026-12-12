@@ -36,7 +36,7 @@
 | AC8 | 회원 U가 카드 15개를 찜했고 그중 1개가 `HIDDEN`, 1개가 `DRAFT`가 되었을 때 | 누구나(비로그인) `GET /api/users/{U}/wishes?page=1&size=12`를 요청하면 | 200과 페이지 응답 `{items, page:1, size:12, total:13}`. `items`는 `PUBLISHED` 카드만 **찜한 시각 최신순**(`concept_wishes.created_at DESC, concept_id DESC`)으로 12개, 항목은 `ConceptSummaryResponse`. `page=2`면 나머지 1개, 범위를 넘은 page면 `items: []`·`total: 13`. 찜이 없으면 `items: []`·`total: 0` |
 | AC9 | 없는 회원 id(`999999`)나 탈퇴한 회원(`users.status='WITHDRAWN'`)일 때 | `GET /api/users/{id}/wishes`를 요청하면 | 404 `USER_404`다 (F-03 공개 프로필과 같다) |
 | AC10 | 카드가 `DRAFT`·`HIDDEN`이거나 없는 id(`999999`)일 때 | `POST`·`DELETE .../wish`를 보내면 | 404 `CONCEPT_404`. 숨겨진 카드에 남아 있던 찜 행과 `wish_count`는 바뀌지 않는다 |
-| AC11 | 토큰 없음·만료·형식 오류이거나 탈퇴한 회원의 남은 토큰일 때 | `POST`·`DELETE .../wish`를 보내면 | 401 `AUTH_401`. `GET /api/users/{id}/wishes`와 카드 상세는 토큰이 깨져 있어도 200이다 (공개 경로) |
+| AC11 | 토큰 없음·만료·형식 오류이거나 탈퇴한 회원의 남은 토큰일 때 | `POST`·`DELETE .../wish`를 보내면 | 401 `AUTH_401`. `GET /api/users/{id}/wishes`와 카드 상세는 공개 경로다. (12-12 #376 개정) 토큰이 없으면 200이고, 보낸 토큰이 만료·위조면 비회원으로 내리지 않고 401 `AUTH_401`이다(FE가 재발급·재시도, 재발급도 실패하면 GET은 토큰 없이 다시 요청) |
 
 ### 프론트엔드
 

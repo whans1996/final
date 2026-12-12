@@ -1,7 +1,7 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["coveredPoints", "conceptErrors", "missedConceptIds", "advice", "hint", "followUp"],
+  "required": ["coveredPoints", "conceptErrors", "missedConceptIds", "advice", "hint", "followUp", "followUpKeyPoints"],
   "properties": {
     "coveredPoints": { "type": "array", "items": { "type": "integer" } },
     "conceptErrors": {
@@ -20,6 +20,7 @@
     "missedConceptIds": { "type": "array", "items": { "type": "integer" } },
     "advice": { "type": "string" },
     "hint": { "type": ["string", "null"] },
-    "followUp": { "type": ["string", "null"] }
+    "followUp": { "type": ["string", "null"] },
+    "followUpKeyPoints": { "type": "array", "items": { "type": "string" } }
   }
 }

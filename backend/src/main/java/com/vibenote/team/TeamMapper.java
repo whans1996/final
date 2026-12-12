@@ -31,6 +31,9 @@ public interface TeamMapper {
     /** 팀 행을 배타 잠금으로 읽는다. 가입의 "인원 세기 → 넣기"와 팀장 작업이 겹치지 않게 한다. 없으면 null. */
     Team findByIdForUpdate(long teamId);
 
+    /** 알림 문장에 넣을 분석 제목 (NT-2 AC11·AC12). */
+    String findAnalysisTitle(long analysisId);
+
     /** 코드로 팀 행을 배타 잠금으로 읽는다 (가입). 없으면 null. */
     Team findByInviteCodeForUpdate(String inviteCode);
 

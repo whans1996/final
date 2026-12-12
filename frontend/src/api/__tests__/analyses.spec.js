@@ -13,7 +13,15 @@ import {
   fetchAnalysisConcepts,
   fetchAnalysisChanges,
   fetchAnalysisEstimate,
+  deleteFlow,
+  updateFileSelected,
+  rerunConcepts,
+  askQuestion,
+  deleteConversation,
+  fetchConversation,
+  fetchConversations,
 } from '@/api/analyses'
+import { saveShareToken } from '@/api/shareToken'
 
 // API 계약(docs/specs/F-05a-analysis-request-zip.md 3절)과 URL·메서드·파트 이름이 같은지 확인한다
 function capture(data = {}) {
@@ -248,5 +256,91 @@ describe('api/analyses (WP-4 PR②)', () => {
 
     expect(calls[0].method).toBe('get')
     expect(calls[0].url).toBe('/analyses/estimate')
+  })
+})
+
+describe('api/analyses (WP-5 PR③)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('WP5_AC23 requestAnalysisFlows는 endpoints의 scenario를 그대로 보낸다', async () => {
+    const calls = capture([])
+    const endpoints = [{ method: 'POST', path: '/api/todos', scenario: 'FAILURE' }]
+
+    await requestAnalysisFlows(42, endpoints)
+
+    expect(JSON.parse(calls[0].data)).toEqual({ endpoints })
+  })
+
+  it('WP5_AC27 deleteFlow는 DELETE /api/analyses/{id}/flows/{flowId}', async () => {
+    const calls = capture('')
+
+    await expect(deleteFlow(42, 9)).resolves.toBeUndefined()
+
+    expect(`${calls[0].method} ${calls[0].url}`).toBe('delete /analyses/42/flows/9')
+  })
+
+  it('WP5_AC30 updateFileSelected는 PATCH /api/analyses/{id}/files/{fileId}에 selected를 보낸다', async () => {
+    const file = { id: 188, path: 'a.js', selected: true, explainStatus: 'PENDING' }
+    const calls = capture(file)
+
+    await expect(updateFileSelected(42, 188, true)).resolves.toEqual(file)
+
+    expect(`${calls[0].method} ${calls[0].url}`).toBe('patch /analyses/42/files/188')
+    expect(JSON.parse(calls[0].data)).toEqual({ selected: true })
+  })
+
+  it('WP5_AC35 rerunConcepts는 POST /api/analyses/{id}/concepts/extract', async () => {
+    const body = { conceptStatus: 'RUNNING', conceptRerunsLeft: 1 }
+    const calls = capture(body)
+
+    await expect(rerunConcepts(42)).resolves.toEqual(body)
+
+    expect(`${calls[0].method} ${calls[0].url}`).toBe('post /analyses/42/concepts/extract')
+  })
+
+  it('WP5_AC32 focus가 있으면 focus 파트를 보내고, 비었으면 보내지 않는다', async () => {
+    const calls = capture({ analysisId: 1, status: 'QUEUED' })
+
+    await createAnalysis({ file: new File(['PK'], 'a.zip'), consent: true, focus: '로그인 흐름' })
+    await createAnalysis({ file: new File(['PK'], 'a.zip'), consent: true, focus: '' })
+
+    expect(calls[0].data.get('focus')).toBe('로그인 흐름')
+    expect(calls[1].data.has('focus')).toBe(false)
+  })
+
+  it('WP-11 AC30 askQuestion은 서버가 답을 만드는 시간(LLM 60초·형식 재시도·폴백)을 기다려 180초 동안 끊지 않는다', async () => {
+    const calls = capture({ id: 1 })
+
+    await askQuestion(42, { question: 'q' })
+
+    // 기본 15초에 끊으면 서버는 답을 저장하고 횟수를 쓰는데 화면은 실패로 보인다 (PR #444 Codex P1)
+    expect(calls[0].method).toBe('post')
+    expect(calls[0].url).toBe('/analyses/42/questions')
+    expect(calls[0].timeout).toBe(180_000)
+  })
+
+  it('WP-15 AC13·AC14 대화 목록·조회·삭제는 계약 주소로, 비밀 링크면 삭제에도 토큰 헤더를 붙인다', async () => {
+    const calls = capture({ items: [], page: 1, size: 20, total: 0 })
+    sessionStorage.clear()
+
+    await fetchConversations(42, { page: 2 })
+    await fetchConversation(42, 70)
+    await deleteConversation(42, 70)
+    saveShareToken(43, 'secret-token')
+    await deleteConversation(43, 71)
+
+    expect(calls.map((c) => [c.method, c.url])).toEqual([
+      ['get', '/analyses/42/conversations'],
+      ['get', '/analyses/42/conversations/70'],
+      ['delete', '/analyses/42/conversations/70'],
+      ['delete', '/analyses/43/conversations/71'],
+    ])
+    expect(calls[0].params).toEqual({ page: 2, size: 20 })
+    expect(calls[2].headers['X-Share-Token']).toBeUndefined()
+    // http 인터셉터는 GET에만 토큰을 붙이므로 DELETE는 함수가 직접 붙인다 (PR 리뷰)
+    expect(calls[3].headers['X-Share-Token']).toBe('secret-token')
+    sessionStorage.clear()
   })
 })

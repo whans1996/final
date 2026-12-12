@@ -114,6 +114,47 @@ describe('SampleQuiz', () => {
     expect(wrapper.find('[data-message="score"]').exists()).toBe(false)
   })
 
+  it('이슈415 코드 빈칸 문항은 코드 상자를, O/X 문항은 두 칸을 한 줄에 보인다', async () => {
+    samplesApi.fetchSampleQuiz.mockResolvedValue({
+      analysisId: 9,
+      questions: [
+        {
+          id: 5,
+          question: '빈칸에 들어갈 것은?',
+          choices: ['a', 'b', 'c', 'd'],
+          answerIndex: 2,
+          explanation: null,
+          conceptId: null,
+          type: 'CODE_BLANK',
+          code: 'int x = ____;',
+        },
+        {
+          id: 6,
+          question: '맞나요?',
+          choices: ['맞다', '아니다'],
+          answerIndex: 0,
+          explanation: null,
+          conceptId: null,
+          type: 'OX',
+          code: null,
+        },
+        { ...quiz.questions[0], type: 'MCQ', code: null },
+      ],
+    })
+    const wrapper = mountQuiz()
+    await flushPromises()
+
+    expect(wrapper.find('[data-question-id="5"] [data-part="code"]').text()).toContain(
+      'int x = ____;',
+    )
+    expect(wrapper.find('[data-question-id="6"] [data-part="code"]').exists()).toBe(false)
+    expect(wrapper.find('[data-question-id="6"] [data-choices]').classes()).toContain('grid-cols-2')
+    expect(wrapper.find('[data-question-id="1"] [data-choices]').classes()).not.toContain(
+      'grid-cols-2',
+    )
+    expect(wrapper.find('[data-question-id="1"] [data-part="code"]').exists()).toBe(false)
+  })
+
   it('AC16 불러오기 실패면 메시지와 다시 시도를 보인다', async () => {
     samplesApi.fetchSampleQuiz.mockRejectedValueOnce(
       Object.assign(new Error('x'), {

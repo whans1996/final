@@ -118,6 +118,10 @@ ai-limits:
   cover-letter: 5
   # 내 말로 설명하기 피드백 (WP-7 AC33, FAILED 제외·지운 것 포함)
   self-explanation: 20
+  # 코드 질문 (WP-11 AC25, LLM 실패 제외·지운 질문 포함)
+  qa: 20
+  # 실행 흐름 생성·다시 시도 (#458, 지금 FAILED인 흐름 제외·지운 흐름 포함)
+  flow: 20
   # 시연 계정 회원 ID(쉼표 구분). 이 계정은 종류별 한도가 exempt-limit이다 (기획서 7.6절, WP-2 AC16).
   # 이메일 문자열은 가입만으로 같은 값을 만들 수 있어 쓰지 않는다 (R17). 옛 키 AI_LIMITS_EXEMPT_EMAILS는 prod 가드가 거부한다
   exempt-user-ids: ${AI_LIMITS_EXEMPT_USER_IDS:}
@@ -168,7 +172,7 @@ analysis:
   flow:
     max-chars: 24000
     max-files: 8
-    max-per-analysis: 3
+    max-per-analysis: 6 # WP-5 AC24: 정상·실패 경로 시나리오가 따로 세져 3 → 6
     max-steps: 12
     # 흐름 하나의 FAILED 다시 시도 상한 (WP-2 AC23, R24). 넘으면 429 ANALYSIS_019
     max-retries: 3
@@ -182,6 +186,8 @@ analysis:
     max-chars: 24000
     max-links: 15
     max-drafts: 5
+    # 개념 추출이 실패·연결 0개일 때 분석당 다시 뽑기 횟수 (WP-5 AC35). 넘으면 429 ANALYSIS_029
+    max-reruns: 2
   # 구조 그래프 (docs/specs/F-21a-structure-graph.md 5.1·5.3절): 응답 간선·확인하지 못한 연결 상한, 요청 하나의 작업 예산, DONE 결과 캐시 수·동시 계산 수·자리 대기 시간
   structure:
     max-edges: 150
@@ -191,6 +197,9 @@ analysis:
     cache-size: 64
     max-concurrent: 2
     queue-timeout: 10s
+    # WP-5 AC15 scope=all (인덱스 전체) 노드·간선 상한
+    all-max-nodes: 400
+    all-max-edges: 600
 
 # NCS 능력단위 관리자 동기화 (docs/specs/K-2a-ncs-catalog.md AC10·AC11, concept.ncs.sync.NcsProperties).
 # 공공데이터포털 15150267 상세 API. 호스트는 여기서만 정한다(사용자 입력 주소 없음). 키가 없으면 동기화는 503 NCS_001
@@ -208,6 +217,9 @@ challenge:
 # 90일 지난 알림 정리 (NT-1 AC8, notification.NotificationPurgeJob). Asia/Seoul 기준, "-"면 끈다
 notification:
   purge-cron: "0 30 3 * * *"
+  # NT-2 AC5 오늘 복습할 카드 (매일 08:00), AC9 개인 주간 요약 (월요일 08:00). "-"이면 끈다
+  review-due-cron: "0 0 8 * * *"
+  weekly-summary-cron: "0 0 8 * * MON"
 
 # 멈춘 작업 감시 (WP-2 AC25, analysis.StuckJobWatchdog). Asia/Seoul 기준 5분마다, "-"면 끈다.
 # 분석·수준 전환은 analysis, 실행 흐름·면접 질문·소개 자료·면접 답 피드백·파일 설명은 task보다 오래 진행 중이면 FAILED
@@ -216,6 +228,11 @@ jobs:
     cron: "0 */5 * * * *"
     analysis: 30m
     task: 15m
+    question: 10m
+
+# 코드 질문 후보 파일 상한 (O-1a AC9, #443, analysis.qa.CodeQuestionService). 원문을 읽는 파일 수. 경로 일치 → 선정 파일 → 일치 낱말 수 순
+qa:
+  candidate-files: 200
 
 # QUIZ 단계 (docs/specs/F-14-code-quiz.md 5절): 저장할 문항 수 범위, 프롬프트 입력 상한
 quiz:
@@ -271,13 +288,17 @@ llm:
     api-key: ${GMS_API_KEY:}
     base-url: ${GMS_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
     model: ${GMS_MODEL:gpt-4.1-mini}
-    # 단계별 모델 (키는 overview|file|flow|concept|quiz|recommend|interview|seed_source, 없는 키는 기동 실패). 예: quiz: gpt-4.1 (값은 F-27b)
+    # 단계별 모델 (키는 LlmStage.key(): overview|file|flow|concept|quiz|recommend|interview|seed_source|qa 등, 없는 키는 기동 실패). 예: quiz: gpt-4.1 (값은 F-27b)
     stage-models: {}
     timeout: 60s
+    # GMS를 부르는 방식 (WP-15): spring-ai(기본, Spring AI OpenAiChatModel) | rest(되돌리기, RestClient 직접 호출). 다른 값이면 기동 실패
+    client: ${GMS_CLIENT:spring-ai}
   gemini:
     api-key: ${GEMINI_API_KEY:}
     # 평가 비교·판정 전용 (김동환 결제 Tier 1, 12-01). 11월 무료 등급 때 고른 안정 모델 (gemini-2.5-flash는 deprecated)
     model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+    # WP-11 K2 코드 Q&A 지연 임베딩 (서비스에서도 쓴다). 키가 없거나 provider=mock이면 임베딩 없이 키워드 순서로 답한다
+    embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
     base-url: https://generativelanguage.googleapis.com
     timeout: 60s
   ollama:

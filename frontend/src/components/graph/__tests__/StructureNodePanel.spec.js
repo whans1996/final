@@ -90,4 +90,29 @@ describe('StructureNodePanel', () => {
     expect(w.find('[data-evidence-item]').text()).toContain('B.java · 코드 참조 · L18')
     expect(w.find('[data-action="open-line"]').exists()).toBe(false)
   })
+
+  it('WP5_AC17 선별 밖 파일은 설명 없음과 "이 파일 설명 받기"(파일 탭), 확대 화면이면 "메서드 보기"가 enter를 낸다', async () => {
+    const node = { ...NODE, unselected: true }
+    const w = mount(StructureNodePanel, { props: { node, zoomable: true }, global: { stubs } })
+    expect(w.find('[data-field="role"]').exists()).toBe(false)
+    expect(w.find('[data-field="summary"]').text()).toBe('설명 없음')
+    expect(JSON.parse(w.find('[data-action="request-explain"]').attributes('data-to'))).toEqual({
+      query: { tab: 'files', file: '7' },
+    })
+    await w.find('[data-action="open-methods"]').trigger('click')
+    expect(w.emitted('enter')).toEqual([[node]])
+
+    const plain = mount(StructureNodePanel, { props: { node: NODE }, global: { stubs } })
+    expect(plain.find('[data-action="request-explain"]').exists()).toBe(false)
+    expect(plain.find('[data-action="open-methods"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC29 actions 슬롯은 고른 파일(node)을 받아 패널 아래에 그리고, 선택이 없으면 그리지 않는다', () => {
+    const slots = { actions: ({ node }) => `동작 ${node.fileId}` }
+    const w = mount(StructureNodePanel, { props: { node: NODE }, slots, global: { stubs } })
+    const empty = mount(StructureNodePanel, { props: { node: null }, slots, global: { stubs } })
+
+    expect(w.text()).toContain('동작 7')
+    expect(empty.text()).not.toContain('동작')
+  })
 })

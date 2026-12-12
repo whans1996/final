@@ -87,6 +87,50 @@ class ImportanceRankerTest {
     }
 
     @Test
+    void WP5_AC20_주석_밖_Entity가_있는_domain은_가중치_5를_받는다() {
+        List<RankedFile> ranked =
+                ranker.rank(
+                        List.of(
+                                file(
+                                        "src/main/java/a/domain/Todo.java",
+                                        "import jakarta.persistence.Entity;\n"
+                                                + "@Entity\n"
+                                                + "public class Todo {}"),
+                                file(
+                                        "src/main/java/a/domain/Memo.java",
+                                        "@jakarta.persistence.Entity(name = \"memo\")\n"
+                                                + "public class Memo {}")),
+                        30);
+
+        Map<String, RankedFile> rows = byPath(ranked);
+        assertThat(rows.get("src/main/java/a/domain/Todo.java").layer()).isEqualTo(Layer.DOMAIN);
+        assertThat(rows.get("src/main/java/a/domain/Todo.java").importance()).isEqualTo(5);
+        assertThat(rows.get("src/main/java/a/domain/Memo.java").importance()).isEqualTo(5);
+    }
+
+    @Test
+    void WP5_AC20_Table만_있거나_Entity가_주석_안이면_domain_가중치_3_그대로다() {
+        List<RankedFile> ranked =
+                ranker.rank(
+                        List.of(
+                                file(
+                                        "src/main/java/a/domain/Tag.java",
+                                        "@Table(name = \"tags\")\npublic class Tag {}"),
+                                file(
+                                        "src/main/java/a/domain/Note.java",
+                                        "// @Entity 로 바꿀 예정\n/* @Entity */\npublic class Note {}"),
+                                file(
+                                        "src/main/java/a/domain/EntityId.java",
+                                        "@EntityListeners(X.class)\npublic class EntityId {}")),
+                        30);
+
+        Map<String, RankedFile> rows = byPath(ranked);
+        assertThat(rows.get("src/main/java/a/domain/Tag.java").importance()).isEqualTo(3);
+        assertThat(rows.get("src/main/java/a/domain/Note.java").importance()).isEqualTo(3);
+        assertThat(rows.get("src/main/java/a/domain/EntityId.java").importance()).isEqualTo(3);
+    }
+
+    @Test
     void AC5_점수가_같으면_경로_오름차순이고_결과가_항상_같다() {
         List<SourceFile> files =
                 List.of(

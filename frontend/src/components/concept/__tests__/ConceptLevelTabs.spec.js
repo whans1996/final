@@ -31,6 +31,22 @@ describe('ConceptLevelTabs (CD-1a)', () => {
     expect(panel.text()).not.toContain('공통 본문')
   })
 
+  it('이슈461 어느 수준 탭이든 공통 본문 "## 주의" 중 빠진 항목을 "놓치기 쉬운 점"으로 보인다', async () => {
+    const wrapper = mountTabs({
+      body: '## 주의\n- 같은 클래스 안 호출은 프록시를 거치지 않는다.',
+      viewerLevel: 'BEGINNER',
+      levels: [lv('BEGINNER', null, '입문 본문'), lv('SENIOR', null, '시니어 본문')],
+    })
+    expect(activePanel(wrapper).text()).toContain('놓치기 쉬운 점')
+    expect(activePanel(wrapper).text()).toContain('같은 클래스 안 호출은 프록시를 거치지 않는다.')
+
+    await tabs(wrapper)[1].trigger('mousedown', { button: 0 })
+    await tabs(wrapper)[1].trigger('click')
+    await flushPromises()
+    expect(activePanel(wrapper).text()).toContain('시니어 본문')
+    expect(activePanel(wrapper).text()).toContain('같은 클래스 안 호출은 프록시를 거치지 않는다.')
+  })
+
   it('AC4 수준 본문이 없으면 요약 아래 공통 본문, 공통 본문도 없으면 요약만', async () => {
     const wrapper = mountTabs({ levels: [lv('BEGINNER', '입문 요약')] })
     expect(activePanel(wrapper).find('[data-role="level-summary"]').text()).toBe('입문 요약')

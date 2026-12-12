@@ -20,6 +20,21 @@ public interface LevelMapper {
 
     Optional<LevelRun> findRunById(long id);
 
+    /** 단위 수 세기용 (#465 PR 리뷰): 원래 수준 설명이 있는 파일 id (글은 읽지 않는다). */
+    List<Long> findExplainedFileIds(@Param("analysisId") long analysisId);
+
+    /** 단위 수 세기용: 단계가 있는 DONE 흐름 id (steps JSON을 파싱하지 않는다). */
+    List<Long> findDoneFlowIdsWithSteps(@Param("analysisId") long analysisId);
+
+    /** 단위 수 세기용: 모든 수준의 만든 단위 (content를 읽지 않는다). */
+    List<ExplanationKey> findExplanationKeys(@Param("analysisId") long analysisId);
+
+    /** #457 분석 삭제: 그 분석의 수준별 설명 전부. */
+    int deleteExplanationsOf(@Param("analysisId") long analysisId);
+
+    /** #457 분석 삭제: 그 분석에 주인이 단 고친 글·메모 전부. */
+    int deleteNotesOf(@Param("analysisId") long analysisId);
+
     void insertRun(LevelRun run);
 
     /** 다시 요청 (AC9): 같은 행을 PENDING으로 되돌리고 요청 시각·단위 수를 새로 쓰며 attempt를 +1 한다. */
@@ -35,6 +50,9 @@ public interface LevelMapper {
 
     /** 분석 행 공유 잠금. 단위 저장이 취소·삭제와 같은 순서(분석 → 작업)로 잠그게 한다. */
     Optional<Long> lockAnalysisShared(long analysisId);
+
+    /** 그 분석에 흐름이 아직 있는가. 수준 전환 중 지운 흐름(WP-5 AC27)의 설명을 다시 넣지 않게 한다. */
+    boolean existsFlow(@Param("analysisId") long analysisId, @Param("flowId") long flowId);
 
     /** 그 attempt가 아직 RUNNING인가. 아니면 작업은 멈춘다 (AC8). */
     boolean isCurrent(@Param("id") long id, @Param("attempt") int attempt);

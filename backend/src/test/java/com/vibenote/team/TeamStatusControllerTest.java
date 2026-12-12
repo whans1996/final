@@ -186,6 +186,8 @@ class TeamStatusControllerTest extends TeamProjectTestSupport {
     @Test
     void AC1_팀_멤버가_팀_현황을_요청하면_200과_숨김_멤버를_뺀_요약을_받는다() throws Exception {
         Ac1 t = ac1Team("01");
+        // #454: SUMMARY가 S 하나면 합계를 숨기므로 합을 보는 테스트는 S를 DETAIL로 둔다 (합은 같다)
+        shareLevel(t.team(), t.s(), "DETAIL");
 
         perform(get(STATUS, t.team()), t.u())
                 .andExpect(status().isOk())
@@ -202,6 +204,61 @@ class TeamStatusControllerTest extends TeamProjectTestSupport {
                 .andExpect(jsonPath("$.summary.reviewDoneRate").value(60))
                 .andExpect(jsonPath("$.summary.ongoingChallengeCount").value(2))
                 .andExpect(jsonPath("$.summary.achievedChallengeCount").value(1));
+    }
+
+    @Test
+    void 이슈454_AC1_보는_사람과_DETAIL을_빼면_SUMMARY가_한_명이면_합계를_숨긴다() throws Exception {
+        Ac1 t = ac1Team("41");
+
+        // U·V는 DETAIL, S만 SUMMARY: 합계 − U − V = S라 숨긴다. 본인이 HIDDEN이어도 같다
+        for (long viewer : new long[] {t.u(), t.h()}) {
+            perform(get(STATUS, t.team()), viewer)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.summary.totalsHidden").value(true))
+                    .andExpect(jsonPath("$.summary.countedMemberCount").value(3))
+                    .andExpect(jsonPath("$.summary.analysisCount").value(nullValue()))
+                    .andExpect(jsonPath("$.summary.quizCount").value(nullValue()))
+                    .andExpect(jsonPath("$.summary.reviewCount").value(nullValue()))
+                    .andExpect(jsonPath("$.summary.reviewDue").value(nullValue()))
+                    .andExpect(jsonPath("$.summary.reviewDone").value(nullValue()))
+                    .andExpect(jsonPath("$.summary.reviewDoneRate").value(nullValue()))
+                    .andExpect(jsonPath("$.summary.ongoingChallengeCount").value(2));
+        }
+    }
+
+    @Test
+    void 이슈454_AC2_보는_사람이_그_SUMMARY_멤버면_남은_SUMMARY가_없어_합계를_보인다() throws Exception {
+        Ac1 t = ac1Team("42");
+
+        perform(get(STATUS, t.team()), t.s())
+                .andExpect(jsonPath("$.summary.totalsHidden").value(false))
+                .andExpect(jsonPath("$.summary.quizCount").value(9));
+    }
+
+    @Test
+    void 이슈454_AC3_SUMMARY가_둘이면_역산할_수_없어_합계를_보인다() throws Exception {
+        Ac1 t = ac1Team("43");
+        // 같은 트랜잭션의 MyBatis 캐시를 피하려고 요청 전에 바꾼다. 퀴즈 U 3·V 2·S 4·H 5
+        shareLevel(t.team(), t.h(), "SUMMARY");
+
+        perform(get(STATUS, t.team()), t.u())
+                .andExpect(jsonPath("$.summary.totalsHidden").value(false))
+                .andExpect(jsonPath("$.summary.quizCount").value(14));
+    }
+
+    @Test
+    void 이슈454_AC2_SUMMARY가_DETAIL로_바꾸면_합계를_보인다() throws Exception {
+        Ac1 t = ac1Team("44");
+        shareLevel(t.team(), t.s(), "DETAIL");
+
+        perform(get(STATUS, t.team()), t.u())
+                .andExpect(jsonPath("$.summary.totalsHidden").value(false))
+                .andExpect(jsonPath("$.summary.quizCount").value(9))
+                .andExpect(jsonPath("$.summary.reviewDoneRate").value(60));
+        // 보는 사람이 HIDDEN이어도 자기 값은 합계에 들지 않는다
+        perform(get(STATUS, t.team()), t.h())
+                .andExpect(jsonPath("$.summary.totalsHidden").value(false))
+                .andExpect(jsonPath("$.summary.quizCount").value(9));
     }
 
     @Test
@@ -265,13 +322,16 @@ class TeamStatusControllerTest extends TeamProjectTestSupport {
                 .andExpect(jsonPath("$.members[3].quizCount").value(5))
                 .andExpect(jsonPath("$.members[3].lastStudyDate").value("2026-12-08"))
                 .andExpect(jsonPath("$.members[2].quizCount").value(nullValue()))
-                // 본인이 숨김이어도 합계에서는 빠진다
-                .andExpect(jsonPath("$.summary.quizCount").value(9));
+                // 본인이 숨김이어도 합계에서는 빠진다 (U·V DETAIL, S SUMMARY 하나라 숨긴 합계, #454)
+                .andExpect(jsonPath("$.summary.totalsHidden").value(true))
+                .andExpect(jsonPath("$.summary.countedMemberCount").value(3));
     }
 
     @Test
     void AC3_30일이면_30일_기준으로_다시_센다() throws Exception {
         Ac1 t = ac1Team("05");
+        // #454: SUMMARY가 S 하나면 합계를 숨기므로 합을 보는 테스트는 S를 DETAIL로 둔다 (합은 같다)
+        shareLevel(t.team(), t.s(), "DETAIL");
 
         perform(get(STATUS, t.team()).param("days", "30"), t.u())
                 .andExpect(status().isOk())
@@ -377,20 +437,31 @@ class TeamStatusControllerTest extends TeamProjectTestSupport {
                         jsonPath("$.map.folders[0].owners[*].userId")
                                 .value(contains((int) t.u(), (int) t.v())))
                 .andExpect(jsonPath("$.map.folders[0].owners[0].nickname").value("wp10pu01"))
-                .andExpect(jsonPath("$.map.folders[0].understoodCount").value(2))
+                // #454: U가 보면 U·V(DETAIL)를 뺀 SUMMARY가 S 하나라 이해한 수를 숨긴다 (이름은 그대로)
+                .andExpect(jsonPath("$.map.folders[0].understoodCount").value(nullValue()))
                 .andExpect(
                         jsonPath("$.map.folders[0].understoodBy[*].userId")
                                 .value(contains((int) t.u())))
                 .andExpect(jsonPath("$.map.folders[0].missing").value(false))
-                .andExpect(jsonPath("$.map.folders[1].understoodCount").value(0))
+                .andExpect(jsonPath("$.map.folders[1].understoodCount").value(nullValue()))
                 .andExpect(jsonPath("$.map.folders[1].understoodBy", hasSize(0)))
                 // S의 기준 분석에 docs 아래 파일이 없다 (AC9 규칙)
                 .andExpect(jsonPath("$.map.folders[1].missing").value(true))
-                .andExpect(jsonPath("$.map.folders[2].understoodCount").value(1))
+                .andExpect(jsonPath("$.map.folders[2].understoodCount").value(nullValue()))
                 .andExpect(
                         jsonPath("$.map.folders[2].understoodBy[*].userId")
                                 .value(contains((int) t.v())))
                 .andExpect(jsonPath("$.map.folders[2].missing").value(false));
+
+        // S가 보면 남은 SUMMARY가 없어 수를 보인다: backend/team은 U·S(V 50%, H 숨김 제외), frontend는 V
+        perform(get(STATUS, t.team()).param("projectId", String.valueOf(t.project())), t.s())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.map.folders[0].understoodCount").value(2))
+                .andExpect(
+                        jsonPath("$.map.folders[0].understoodBy[*].userId")
+                                .value(contains((int) t.u(), (int) t.s())))
+                .andExpect(jsonPath("$.map.folders[1].understoodCount").value(0))
+                .andExpect(jsonPath("$.map.folders[2].understoodCount").value(1));
     }
 
     @Test

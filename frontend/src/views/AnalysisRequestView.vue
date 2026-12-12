@@ -9,7 +9,7 @@
 // 저장소 주소 방식은 "고급: 브랜치·하위 폴더" 펼침에서 범위를 받고 형식을 먼저 검사한다. 프로젝트로 들어왔으면 그 조합을 고정한다 (AC24).
 // 제출 근처에 "보통 약 n분 걸려요"(AC21), ZIP 방식이면 팀 프로젝트에 연결되지 않는다는 안내(AC26),
 // 프로젝트의 최신 커밋을 이미 같은 수준으로 분석했으면 요청 전에 같은 커밋 안내(AC20)를 보인다.
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useAiUsageStore } from '@/stores/aiUsage'
@@ -58,6 +58,10 @@ const fieldErrors = ref({})
 const branch = ref('')
 const subdir = ref('')
 const advancedOpen = ref(false)
+// WP-5 AC32 중점 (선택, 200자). 비우면 보내지 않는다
+const FOCUS_MAX = 200
+const focus = ref('')
+const focusId = useId()
 // 최근 분석 소요 시간 중앙값(초, AC21). 없거나 표본이 적으면 null
 const typicalSeconds = ref(null)
 // ?projectId= 프로젝트의 최신 커밋 비교 (AC20 사전 안내)
@@ -297,6 +301,8 @@ async function onSubmit() {
       if (ref) payload.branch = ref
       if (dir) payload.subdir = dir
     }
+    const focusText = focus.value.trim()
+    if (focusText) payload.focus = focusText
     const options = isUrl.value
       ? {}
       : { onUploadProgress: (percent) => (uploadPercent.value = percent) }
@@ -545,6 +551,33 @@ const choiceClass =
           {{ fieldErrors.level }}
         </small>
       </fieldset>
+
+      <!-- WP-5 AC32: 무엇을 중점으로 볼지 (선택, 200자) -->
+      <label class="flex flex-col gap-1 font-semibold">
+        <span>중점 (선택)</span>
+        <input
+          v-model="focus"
+          name="focus"
+          type="text"
+          autocomplete="off"
+          :maxlength="FOCUS_MAX"
+          placeholder="예: 로그인과 권한 처리 위주로"
+          :class="inputClass"
+          :aria-invalid="!!fieldErrors.focus"
+          :aria-describedby="`${focusId}-count`"
+          @input="onScopeInput('focus')"
+        />
+        <small
+          :id="`${focusId}-count`"
+          class="text-sm font-normal text-text-muted"
+          data-role="focus-count"
+        >
+          {{ focus.length }}/{{ FOCUS_MAX }}자 · 적으면 이 부분을 먼저 골라 설명해요
+        </small>
+        <small v-if="fieldErrors.focus" class="text-sm font-normal text-danger" data-error="focus">
+          {{ fieldErrors.focus }}
+        </small>
+      </label>
 
       <div class="flex flex-col gap-2 rounded-sm bg-bg p-4 text-sm">
         <!-- WP-3 AC10: 사용자에게는 내부 이름(SSAFY GMS) 대신 "교육용 AI 게이트웨이"로 쓴다 -->

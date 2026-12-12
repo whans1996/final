@@ -536,9 +536,16 @@ class ConceptReviewApiTest extends IntegrationTestBase {
                 result.andExpect(status().isUnauthorized())
                         .andExpect(jsonPath("$.code").value("AUTH_401"));
             }
-            perform(get(REVIEWS, c), auth)
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.total").value(1));
+            // #376: 목록은 토큰이 없을 때만 200. 깨진 토큰을 보내면 비회원으로 내리지 않고 401 (FE가 재발급·재시도)
+            if (auth == null) {
+                perform(get(REVIEWS, c), auth)
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.total").value(1));
+            } else {
+                perform(get(REVIEWS, c), auth)
+                        .andExpect(status().isUnauthorized())
+                        .andExpect(jsonPath("$.code").value("AUTH_401"));
+            }
         }
         assertThat(reviewCount(c)).isEqualTo(1);
     }

@@ -25,6 +25,12 @@ class TeamStatusCalculatorTest {
     private static final Member B = new Member(2, "b", TeamRole.MEMBER, ShareLevel.DETAIL);
     private static final Member C = new Member(3, "c", TeamRole.MEMBER, ShareLevel.SUMMARY);
 
+    /**
+     * 담당 폴더 밖 문항만 푼 SUMMARY 멤버. C와 함께 기준 분석 퀴즈를 풀었으면 합계에 든 SUMMARY가 둘이라 이해한 수를 숨기지 않는다 (#454, 리뷰:
+     * 풀지 않은 멤버는 세지 않는다).
+     */
+    private static final Member E = new Member(5, "e", TeamRole.MEMBER, ShareLevel.SUMMARY);
+
     private static BaseAnalysis base(long userId, Long quizId) {
         BaseAnalysis base = new BaseAnalysis();
         ReflectionTestUtils.setField(base, "userId", userId);
@@ -67,13 +73,18 @@ class TeamStatusCalculatorTest {
         solve(1, 21, "be/team/A.java", 5, 3, questions, answers);
         solve(2, 22, "be/team/B.java", 2, 1, questions, answers);
         solve(3, 23, "be/team/sub/C.java", 1, 1, questions, answers);
+        solve(5, 25, "docs/E.md", 1, 1, questions, answers);
 
         List<OwnershipFolderResponse> folders =
                 TeamStatusCalculator.folders(
-                        List.of(A, B, C),
+                        List.of(A, B, C, E),
                         1L,
                         Map.of(1L, List.of("be/team"), 2L, List.of("be/team", "fe")),
-                        Map.of(1L, base(1, 21L), 2L, base(2, 22L), 3L, base(3, 23L)),
+                        Map.of(
+                                1L, base(1, 21L),
+                                2L, base(2, 22L),
+                                3L, base(3, 23L),
+                                5L, base(5, 25L)),
                         questions,
                         answers,
                         Map.of());
@@ -88,6 +99,50 @@ class TeamStatusCalculatorTest {
         assertThat(team.understoodCount()).isEqualTo(2); // A 3/5, C 1/1 (B 1/2 아님)
         assertThat(team.understoodBy()).containsExactly(new TeamMemberRefResponse(1, "a"));
         assertThat(folders.get(1).understoodCount()).isZero();
+    }
+
+    @Test
+    void 이슈454_리뷰_기준_분석_퀴즈를_풀지_않은_SUMMARY는_세지_않아_이해한_수를_숨긴다() {
+        List<QuestionFile> questions = new ArrayList<>();
+        List<MemberAnswer> answers = new ArrayList<>();
+        solve(1, 21, "be/team/A.java", 5, 3, questions, answers);
+        solve(3, 23, "be/team/sub/C.java", 1, 1, questions, answers);
+
+        // E는 SUMMARY지만 풀지 않아 합계에 없다. 합계에 든 SUMMARY는 C 하나라 A가 보면 C의 결과가 드러난다
+        List<OwnershipFolderResponse> folders =
+                TeamStatusCalculator.folders(
+                        List.of(A, C, E),
+                        1L,
+                        Map.of(1L, List.of("be/team")),
+                        Map.of(1L, base(1, 21L), 3L, base(3, 23L)),
+                        questions,
+                        answers,
+                        Map.of());
+
+        assertThat(folders.get(0).understoodCount()).isNull();
+    }
+
+    @Test
+    void 이슈454_보는_사람과_DETAIL을_빼면_SUMMARY가_하나면_이해한_수를_숨긴다() {
+        List<QuestionFile> questions = new ArrayList<>();
+        List<MemberAnswer> answers = new ArrayList<>();
+        solve(1, 21, "be/team/A.java", 5, 3, questions, answers);
+        solve(3, 23, "be/team/sub/C.java", 1, 1, questions, answers);
+
+        List<OwnershipFolderResponse> folders =
+                TeamStatusCalculator.folders(
+                        List.of(A, B, C),
+                        1L,
+                        Map.of(1L, List.of("be/team")),
+                        Map.of(1L, base(1, 21L), 3L, base(3, 23L)),
+                        questions,
+                        answers,
+                        Map.of());
+
+        // 이해한 수 2 − 보이는 이름 A = C가 이해했음을 알 수 있어 숨긴다. 이름은 그대로 준다
+        assertThat(folders.get(0).understoodCount()).isNull();
+        assertThat(folders.get(0).understoodBy())
+                .containsExactly(new TeamMemberRefResponse(1, "a"));
     }
 
     @Test

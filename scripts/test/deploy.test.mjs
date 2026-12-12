@@ -400,3 +400,95 @@ test('WP12b AC30 같은 주소가 User-Agent에 따라 OG·SPA로 갈리므로 V
   const spa = caddy.slice(caddy.lastIndexOf('\thandle {'));
   assert.match(spa, /header Vary User-Agent/, 'SPA handle에 Vary');
 });
+
+// ── O-1a 시험 배포 (docs/specs/O-1a-trial-deploy.md AC1·AC2) ──
+
+/** 배포 backend가 읽는 설정 파일 (prod·demo 프로필). local은 배포에서 켜지지 않는다. */
+const DEPLOY_APP_CONFIGS = [
+  'backend/src/main/resources/application.yml',
+  'backend/src/main/resources/application-prod.yml',
+  'backend/src/main/resources/application-demo.yml',
+];
+
+/** 배포 compose가 일부러 넘기지 않는 키와 이유. 새 키를 더하면 compose에 넣거나 여기에 이유를 적는다. */
+const NOT_PASSED_TO_BACKEND = {
+  GMS_BASE_URL: 'GMS 주소는 application.yml 기본값 하나뿐이다',
+  GMS_MODEL: '모델은 코드 기본값으로 고정한다 (평가 EV-3 기준과 같게)',
+  GEMINI_MODEL: '배포 공급자는 gms다. Gemini는 K2 임베딩만 쓴다',
+  GEMINI_EMBEDDING_MODEL: '임베딩 모델은 코드 기본값으로 고정한다',
+  OLLAMA_BASE_URL: '배포 VM(4GB)에는 Ollama를 넣지 않는다 (#391)',
+  OLLAMA_MODEL: '배포 VM(4GB)에는 Ollama를 넣지 않는다 (#391)',
+  SIGNUP_INVITE_REQUIRED: '배포는 초대 코드 가입만 연다 (결정 ㉞). .env로 끌 수 없게 기본값 true를 쓴다',
+};
+
+/** 설정 파일들의 `${KEY` 환경변수 이름. */
+function appConfigEnvKeys() {
+  const keys = new Set();
+  for (const path of DEPLOY_APP_CONFIGS) {
+    for (const m of read(path).matchAll(/\$\{([A-Z][A-Z0-9_]*)/g)) keys.add(m[1]);
+  }
+  return keys;
+}
+
+/** compose backend `environment:`의 키 이름. */
+function backendEnvKeys() {
+  const backend = services(read('deploy/compose.yml')).backend;
+  const env = backend.split(/^ {4}environment:\s*$/m)[1].split(/^ {4}\S/m)[0];
+  return new Set([...env.matchAll(/^ {6}([A-Z][A-Z0-9_]*):/gm)].map((m) => m[1]));
+}
+
+test('O1a AC1 설정 파일의 환경변수는 compose backend에 있거나 이유를 적은 넘기지 않는 키다', () => {
+  const passed = backendEnvKeys();
+  const missing = [...appConfigEnvKeys()].filter(
+    (key) => !passed.has(key) && !(key in NOT_PASSED_TO_BACKEND),
+  );
+  assert.deepEqual(missing, [], `compose backend environment에 넣거나 넘기지 않는 이유를 적으세요: ${missing.join(', ')}`);
+});
+
+test('O1a AC1 넘기지 않는 키 목록은 실제로 쓰이고 compose에 없다 (목록이 낡지 않게)', () => {
+  const used = appConfigEnvKeys();
+  const passed = backendEnvKeys();
+  for (const key of Object.keys(NOT_PASSED_TO_BACKEND)) {
+    assert.ok(used.has(key), `${key}는 설정 파일에서 쓰지 않는다. 목록에서 빼세요`);
+    assert.ok(!passed.has(key), `${key}는 compose에 있다. 목록에서 빼세요`);
+  }
+});
+
+test('O1a AC2 backend가 GEMINI_API_KEY·WORK24_RECRUIT_AUTH_KEY를 받고 .env.example에 설명과 빈 값으로 있다', () => {
+  const backend = services(read('deploy/compose.yml')).backend;
+  const example = read('deploy/.env.example').split('\n');
+  for (const key of ['GEMINI_API_KEY', 'WORK24_RECRUIT_AUTH_KEY']) {
+    assert.match(backend, new RegExp(`^\\s+${key}: \\$\\{${key}:-\\}\\s*$`, 'm'), `${key}가 compose backend에 빈 기본값으로 없다`);
+    const at = example.indexOf(`${key}=`);
+    assert.ok(at > 0, `${key}는 .env.example에 값 없이 있어야 한다`);
+    assert.match(example[at - 1], /^# /, `${key} 바로 위에 설명 주석이 있어야 한다`);
+  }
+});
+
+/** `100s`·`30s`·`500ms` 같은 Spring Duration 문자열을 초로. */
+function seconds(text) {
+  const m = String(text).match(/^(\d+)(ms|s|m)$/);
+  assert.ok(m, `알 수 없는 시간 형식: ${text}`);
+  return Number(m[1]) / { ms: 1000, s: 1, m: 1 / 60 }[m[2]];
+}
+
+test('O1a AC10 NCS 전체 마감은 FE 대기보다 짧고 한 쪽 상한(연결 + 읽기)보다 길다 (#327, PR 리뷰)', () => {
+  const props = read('backend/src/main/java/com/vibenote/concept/ncs/sync/NcsProperties.java');
+  const yml = read('backend/src/main/resources/application.yml').split(/^ncs:\s*$/m)[1].split(/^\S/m)[0];
+  const value = (key) => {
+    const fromYml = yml.match(new RegExp(`^ {2}${key}:\\s*(\\S+)\\s*$`, 'm'));
+    if (fromYml) return seconds(fromYml[1]);
+    const camel = key.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+    const fromDefault = props.match(new RegExp(`@DefaultValue\\("([^"]+)"\\) Duration ${camel}\\b`));
+    assert.ok(fromDefault, `ncs.${key}가 application.yml에도 NcsProperties 기본값에도 없다`);
+    return seconds(fromDefault[1]);
+  };
+  const total = value('total-timeout');
+  const onePage = value('connect-timeout') + value('read-timeout');
+  const fe = read('frontend/src/api/adminConcepts.js').match(/NCS_SYNC_TIMEOUT_MS = ([\d_]+)/);
+  assert.ok(fe, 'frontend/src/api/adminConcepts.js에 NCS_SYNC_TIMEOUT_MS가 없다');
+  const feSeconds = Number(fe[1].replaceAll('_', '')) / 1000;
+  // 서버는 남은 시간이 한 쪽 상한보다 짧으면 받지 않으므로 마감 안에 끝난다. 마감 + 저장 시간이 FE 대기 안에 들어와야 한다
+  assert.ok(total + 10 <= feSeconds, `NCS 마감 ${total}초 + 저장 여유 10초가 FE 대기 ${feSeconds}초를 넘는다`);
+  assert.ok(onePage < total, `한 쪽 상한 ${onePage}초가 마감 ${total}초보다 길면 한 쪽도 받지 못한다`);
+});

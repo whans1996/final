@@ -7,21 +7,24 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search } from 'lucide-vue-next'
 import { CONCEPT_CATEGORIES } from '@/utils/conceptCategories'
-import { SEARCH_TARGETS, searchLocation } from '@/utils/searchTargets'
+import { searchLocation, searchTargetsFor } from '@/utils/searchTargets'
 
 const props = defineProps({
   stacked: { type: Boolean, default: false },
+  /** 회원 셸이면 true. 비회원에게는 "내 분석" 대상을 숨긴다 (WP-11 U6 AC5) */
+  member: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['searched'])
 const router = useRouter()
 
-const targetKey = ref(SEARCH_TARGETS[0].key)
+const targets = computed(() => searchTargetsFor(props.member))
+const targetKey = ref(targets.value[0].key)
 const category = ref('')
 const keyword = ref('')
 
 const hasCategory = computed(() =>
-  (SEARCH_TARGETS.find((t) => t.key === targetKey.value)?.filters ?? []).includes('category'),
+  (targets.value.find((t) => t.key === targetKey.value)?.filters ?? []).includes('category'),
 )
 
 async function onSubmit() {
@@ -64,7 +67,7 @@ const ui = computed(() =>
   <form role="search" :class="ui.form" @submit.prevent="onSubmit">
     <div :data-row="stacked ? 'pick' : undefined" :class="ui.pickRow">
       <select v-model="targetKey" aria-label="검색 대상" :class="ui.select">
-        <option v-for="target in SEARCH_TARGETS" :key="target.key" :value="target.key">
+        <option v-for="target in targets" :key="target.key" :value="target.key">
           {{ target.label }}
         </option>
       </select>

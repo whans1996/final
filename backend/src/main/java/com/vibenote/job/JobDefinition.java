@@ -8,6 +8,7 @@ import java.util.List;
  *
  * @param searchQuery 고용24 채용 검색어 (H5)
  * @param work24JobsCd 고용24 공채속보 직종코드 3자리 중분류 (H5, 1개 이상. 여럿이면 모두 불러 합친다)
+ * @param titleKeywords 공채 제목에 이 말이 있으면 앞에 보인다 (#396, 1개 이상. 중분류가 넓어 직무와 먼 공고가 섞이므로 순서만 바꾼다)
  */
 public record JobDefinition(
         JobRole role,
@@ -16,11 +17,13 @@ public record JobDefinition(
         String description,
         List<String> related,
         String searchQuery,
-        List<String> work24JobsCd) {
+        List<String> work24JobsCd,
+        List<String> titleKeywords) {
 
     public JobDefinition {
         related = List.copyOf(related);
         work24JobsCd = List.copyOf(work24JobsCd);
+        titleKeywords = List.copyOf(titleKeywords);
     }
 
     /** 이 능력단위가 M(J)에 드는가 (본선이거나 환승역). */

@@ -58,4 +58,11 @@ public record TeamProjectDetailResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description =
                                 "직무별 희망 멤버 수·코드 개념 수 (6개, 코드 개념 많은 순, 같으면 고정 순서. 숨김 멤버 제외, WP-8)")
-                List<TeamJobResponse> jobs) {}
+                List<TeamJobResponse> jobs,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "팀 합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계로 그 멤버"
+                                        + " 값을 역산할 수 있어 레이어(modules)·능력단위(ncsUnits) 합계를 빈 배열로 준다",
+                        example = "false")
+                boolean totalsHidden) {}

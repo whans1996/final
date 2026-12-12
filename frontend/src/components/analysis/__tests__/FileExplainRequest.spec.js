@@ -225,6 +225,13 @@ describe('FileExplainRequest AI 잠시 멈춤 (WP-2 AC24)', () => {
     setActivePinia(createPinia())
   })
 
+  it('WP5_AC36 분석에 든 파일(selected)의 설명이 없으면 "다시 설명 받기"다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage())
+    const wrapper = await mountRequest({ selected: true })
+
+    expect(button(wrapper).text()).toBe('다시 설명 받기')
+  })
+
   it('AC24 aiAvailable=false면 버튼을 끄고 잠시 멈춤 안내를 보인다', async () => {
     aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ aiAvailable: false }))
     const wrapper = await mountRequest()

@@ -37,6 +37,8 @@ const sources = import.meta.glob(
     '../components/people/PersonRow.vue',
     '../components/community/ReportDialog.vue',
     '../views/admin/AdminCommunityReportsView.vue',
+    // O-1a AC13~AC15 (#448) 관리자 가입 초대
+    '../views/admin/AdminSignupInvitesView.vue',
     // CD-1b: B 나머지 화면 24개 + 공통 셸 3개
     '../views/LoginView.vue',
     '../views/SignupView.vue',
@@ -80,8 +82,9 @@ const sources = import.meta.glob(
     '../components/analysis/AnalysisOverviewTab.vue',
     '../components/analysis/AnalysisStatusBadge.vue',
     '../components/analysis/AnalysisStructureTab.vue',
+    '../components/analysis/CodeQaPanel.vue',
+    '../components/analysis/CodeQaThreadList.vue',
     '../components/analysis/FilePath.vue',
-    '../components/analysis/MermaidDiagram.vue',
     '../components/analysis/MethodBadge.vue',
     '../components/challenge/ChallengeCard.vue',
     '../components/challenge/ChallengeJoinPanel.vue',
@@ -227,8 +230,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9 대상 178개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(180)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15 대상 182개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(182)
   })
 
   for (const [path, source] of Object.entries(sources)) {

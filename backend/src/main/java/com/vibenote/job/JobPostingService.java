@@ -37,8 +37,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * 직무별 공채 (WP-8 H5 AC17~AC19, DS-11). 고용24 공채속보를 직무의 직종코드마다 불러 마감 전 공고를 마감일 순으로 최대 {@value #LIMIT}건
- * 준다. DB에 저장하지 않고 직무별로 메모리에만 캐시한다(성공 1시간·실패 5분). 키가 없거나 실패하면 available=false로 검색 링크만 준다.
+ * 직무별 공채 (WP-8 H5 AC17~AC19, DS-11). 고용24 공채속보를 직무의 직종코드마다 불러 마감 전 공고를 최대 {@value #LIMIT}건 준다 (제목에
+ * 직무 키워드가 있는 공고 먼저, 그 안에서 마감일 순, #396). DB에 저장하지 않고 직무별로 메모리에만 캐시한다(성공 1시간·실패 5분). 키가 없거나 실패하면
+ * available=false로 검색 링크만 준다.
  */
 @Service
 public class JobPostingService {
@@ -123,7 +124,7 @@ public class JobPostingService {
                             JobPostingsResponse.SOURCE,
                             offset(now),
                             jobRoles.searchUrl(def),
-                            select(fetchAll(def), now.toLocalDate()));
+                            select(fetchAll(def), now.toLocalDate(), def.titleKeywords()));
             // 마감일 필터는 받을 때 한 번 하므로 자정을 넘겨 어제 마감한 공고가 남지 않게 한다
             LocalDateTime midnight = now.toLocalDate().plusDays(1).atStartOfDay();
             expiresAt = min(now.plus(props.successTtl()), midnight);
@@ -186,8 +187,12 @@ public class JobPostingService {
         return a.isBefore(b) ? a : b;
     }
 
-    /** 마감 전(오늘 마감 포함) 공고를 마감일 빠른 순으로 {@value #LIMIT}건. 마감일을 읽을 수 없는 공고는 뺀다. 같은 공고는 한 번. */
-    static List<JobPostingResponse> select(List<Work24Posting> postings, LocalDate today) {
+    /**
+     * 마감 전(오늘 마감 포함) 공고 {@value #LIMIT}건. 제목에 직무 키워드가 있는 공고를 먼저, 그 안에서 마감일 빠른 순 (#396: 직종 중분류가 넓어
+     * 직무와 먼 공고가 섞이므로 순서만 바꾸고 값은 고치지 않는다). 마감일을 읽을 수 없는 공고는 뺀다. 같은 공고는 한 번.
+     */
+    static List<JobPostingResponse> select(
+            List<Work24Posting> postings, LocalDate today, List<String> titleKeywords) {
         Set<String> seen = new HashSet<>();
         return postings.stream()
                 .filter(p -> p.title() != null)
@@ -202,10 +207,20 @@ public class JobPostingService {
                                         safeUrl(p.url())))
                 .filter(p -> p.endDate() != null && !p.endDate().isBefore(today))
                 .sorted(
-                        Comparator.comparing(JobPostingResponse::endDate)
+                        Comparator.comparing(
+                                        (JobPostingResponse p) ->
+                                                !matches(p.title(), titleKeywords))
+                                .thenComparing(JobPostingResponse::endDate)
                                 .thenComparing(JobPostingResponse::title))
                 .limit(LIMIT)
                 .toList();
+    }
+
+    /** 제목에 키워드가 하나라도 있는가 (대소문자 무시). */
+    static boolean matches(String title, List<String> keywords) {
+        String lower = title.toLowerCase(java.util.Locale.ROOT);
+        return keywords.stream()
+                .anyMatch(k -> lower.contains(k.toLowerCase(java.util.Locale.ROOT)));
     }
 
     static String safeUrl(String url) {

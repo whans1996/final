@@ -1,5 +1,6 @@
 package com.vibenote.reviewplan;
 
+import com.vibenote.reviewplan.domain.DueCount;
 import com.vibenote.reviewplan.domain.NcsCandidate;
 import com.vibenote.reviewplan.domain.ReviewPlan;
 import java.time.LocalDate;
@@ -122,13 +123,18 @@ public interface ReviewPlanMapper {
             @Param("sourcePlanId") long sourcePlanId,
             @Param("createdAt") LocalDateTime createdAt);
 
-    /** TODO 계획을 평가로 완료한다. @return 바꿨으면 1 (이미 DONE이면 0) */
+    /**
+     * TODO 계획을 평가로 완료한다. {@code reviewCounted}는 하루 복습 수에 셌는지 (#464 AC2, V64: 퀴즈 제출로 끝내면 false).
+     *
+     * @return 바꿨으면 1 (이미 DONE이면 0)
+     */
     int markGraded(
             @Param("userId") long userId,
             @Param("planId") long planId,
             @Param("grade") ReviewGrade grade,
             @Param("doneAt") LocalDateTime doneAt,
-            @Param("doneVia") ReviewPlanDoneVia doneVia);
+            @Param("doneVia") ReviewPlanDoneVia doneVia,
+            @Param("reviewCounted") boolean reviewCounted);
 
     /** 평가를 되돌려 TODO로 (AC4). */
     int revertGrade(@Param("userId") long userId, @Param("planId") long planId);
@@ -141,6 +147,9 @@ public interface ReviewPlanMapper {
 
     /** 공개 카드의 밀린·오늘 TODO 수 (WP-7 AC27, 오늘 복습 목록과 같은 범위). */
     int countDue(@Param("userId") long userId, @Param("today") LocalDate today);
+
+    /** 활성 회원별 {@link #countDue}가 0보다 큰 것만, 회원 id 순 (NT-2 AC5 복습 알림). */
+    List<DueCount> findDueCounts(@Param("today") LocalDate today);
 
     /** 공개 카드의 TODO 중 {@code before} 전날까지의 수 (WP-7 AC25 "그날까지 복습 n개"). */
     int countTodoBefore(@Param("userId") long userId, @Param("before") LocalDate before);

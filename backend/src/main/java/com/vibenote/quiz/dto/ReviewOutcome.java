@@ -15,13 +15,14 @@ public record ReviewOutcome(
                                 "ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중"
                                     + " 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음, COMPLETED 정답으로"
                                     + " 학습함이 되어 TODO를 완료함, RESET 확신하고 틀려 그 카드 TODO를 내일·단계 0으로"
-                                    + " 당김(WP-7)",
+                                    + " 당김(WP-7), RECHECK 학습함이 됐지만 같은 날 그 개념을 틀린 적이 있어 TODO를 끝내지 않고"
+                                    + " 내일(빈 날)로 옮김(#464)",
                         example = "ADDED")
                 ReviewAction action,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         nullable = true,
-                        description = "관련 복습 계획 날짜 (Asia/Seoul). NO_CARD면 null",
+                        description = "관련 복습 계획 날짜 (Asia/Seoul). RECHECK면 옮긴 날짜. NO_CARD면 null",
                         example = "2026-11-20")
                 LocalDate planDate,
         @Schema(

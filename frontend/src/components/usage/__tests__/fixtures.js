@@ -7,6 +7,8 @@ export function usage({
   feedback = 7,
   file = 13,
   coverLetter = 4,
+  // #458 실행 흐름. 넘길 때만 항목을 넣는다 (기존 패널 테스트의 행 수를 바꾸지 않게)
+  flow,
   resetsAt,
   aiAvailable = true,
 } = {}) {
@@ -21,6 +23,9 @@ export function usage({
       { kind: 'FILE_EXPLANATION', limit: 20, used: 20 - file, remaining: file },
       // WP-9 AC8
       { kind: 'COVER_LETTER', limit: 5, used: 5 - coverLetter, remaining: coverLetter },
+      ...(flow === undefined
+        ? []
+        : [{ kind: 'FLOW', limit: 20, used: 20 - flow, remaining: flow }]),
     ],
   }
 }

@@ -220,6 +220,32 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
     expect(wrapper.find('[data-message="level-stopped"]').exists()).toBe(false)
   })
 
+  it('#465 끝난 수준에 뒤에 생긴 단위가 있으면 주인에게 n개 없음 · 마저 만들기를 보인다', async () => {
+    api.requestLevel.mockResolvedValue({ level: 'SENIOR', status: 'PENDING' })
+    const missing = levelsResponse({
+      statuses: { SENIOR: ['DONE', { doneUnits: 4, totalUnits: 6 }] },
+    })
+    const { wrapper } = await mountSwitcher({ levels: missing })
+
+    const line = wrapper.find('[data-message="level-missing"]')
+    expect(line.text()).toContain('숙련 설명 2개 없음')
+    await line.find('[data-action="complete-level"]').trigger('click')
+    await flushPromises()
+    expect(api.requestLevel).toHaveBeenCalledWith(7, 'SENIOR', { focusFileId: null })
+
+    wrapper.unmount()
+    useAnalysisExplanationsStore().leave()
+    const other = await mountSwitcher({ levels: missing, props: { mine: false } })
+    expect(other.wrapper.find('[data-message="level-missing"]').exists()).toBe(false)
+  })
+
+  it('#465 끝난 수준에 빠진 단위가 없으면 마저 만들기가 없다', async () => {
+    const { wrapper } = await mountSwitcher({
+      levels: levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 6, totalUnits: 6 }] } }),
+    })
+    expect(wrapper.find('[data-message="level-missing"]').exists()).toBe(false)
+  })
+
   it('#379 보는 수준 설명을 불러오지 못하면 다시 시도로 다시 읽는다', async () => {
     const levels = levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 3 }] } })
     const { wrapper, store } = await mountSwitcher({ levels })

@@ -17,8 +17,14 @@ const pinia = createPinia()
 app.use(pinia)
 
 // 재발급까지 실패하면 로그인 화면으로 보내고, 로그인 후 지금 주소로 돌아온다 (F-02 AC9)
-setUnauthorizedHandler(() => {
+// soft: GET을 비회원으로 다시 요청하는 경우(이슈 376). 로그인이 필요한 화면이면 로그인 화면으로, 공개 화면이면 그 자리에서
+// 같은 주소로 다시 이동해 셸(App.vue afterEach)이 비회원 셸로 바뀌게 한다
+setUnauthorizedHandler(({ soft = false } = {}) => {
   const current = router.currentRoute.value
+  if (soft && !current.matched.some((r) => r.meta.requiresAuth)) {
+    router.replace(current.fullPath)
+    return
+  }
   if (current.name !== 'login') {
     router.push({ name: 'login', query: { redirect: current.fullPath } })
   }

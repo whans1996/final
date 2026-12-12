@@ -591,3 +591,42 @@ describe('InterviewAnswerBox 버전·힌트·꼬리 질문·타이머 (WP-9 AC39
     expect(wrapper.find('[data-input="timer"]').element.value).toBe('120')
   })
 })
+
+describe('InterviewAnswerBox 꼬리 답 포인트 (이슈 460)', () => {
+  it('꼬리 답은 꼬리 질문의 포인트로 ✓·✗을 보이고, 옛 꼬리 답은 원래 질문 포인트를 쓴다', async () => {
+    const followUp = answer({
+      id: 905,
+      followUpOf: 901,
+      followUpQuestion: '체크 예외면?',
+      followUpKeyPoints: ['롤백 규칙', 'rollbackFor'],
+      feedback: feedback({ coveredPoints: [2], missedPoints: [1], conceptErrors: [] }),
+    })
+    const wrapper = await mountBox(question({ answers: [followUp, answer({ id: 901 })] }))
+    await wrapper.find('[data-latest] [data-action="toggle-feedback"]').trigger('click')
+
+    const points = wrapper.findAll('[data-latest] [data-point]')
+    expect(points.map((p) => p.text())).toEqual(['✗롤백 규칙', '✓rollbackFor'])
+
+    const legacy = await mountBox(
+      question({
+        answers: [answer({ id: 906, followUpOf: 901, followUpKeyPoints: null }), answer()],
+      }),
+    )
+    await legacy.find('[data-latest] [data-action="toggle-feedback"]').trigger('click')
+    expect(legacy.findAll('[data-latest] [data-point]')[0].text()).toContain(
+      '컨트롤러는 요청 검증만 한다',
+    )
+  })
+
+  it('읽기 전용이면 답 쓰기·다시 시도가 없다', async () => {
+    const wrapper = mount(InterviewAnswerBox, {
+      props: {
+        question: question({ answers: [answer({ status: 'FAILED', feedback: null })] }),
+        readonly: true,
+      },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-input="answer"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="retry-answer"]').exists()).toBe(false)
+  })
+})

@@ -65,12 +65,14 @@ public class SecurityConfig {
         "/api/analyses/{id:\\d+}",
         "/api/analyses/{id:\\d+}/files",
         "/api/analyses/{id:\\d+}/files/{fileId:\\d+}",
+        "/api/analyses/{id:\\d+}/files/{fileId:\\d+}/symbols", // WP-5 AC16 메서드 목록 (파일 조회와 같은 범위)
         "/api/analyses/{id:\\d+}/concepts",
         "/api/analyses/{id:\\d+}/job-focus", // WP-8 H3 직무별 강조 (concepts와 같은 범위)
         "/api/analyses/{id:\\d+}/flows",
         "/api/analyses/{id:\\d+}/structure",
         "/api/analyses/{id:\\d+}/levels", // WP-6 수준 상태. POST·DELETE /levels/{level}은 인증 필요
         "/api/analyses/{id:\\d+}/explanations", // WP-6 수준별 설명
+        "/api/analyses/{id:\\d+}/search", // WP-11 K3 코드 검색 (주인은 인덱스 전체, 그 밖은 선정 파일만)
         "/api/share-links/current", // WP-1 P11 비밀 링크 확인. 토큰은 X-Share-Token 헤더로만 받는다
         "/api/samples", // WP-4 B3·P1 샘플 체험 목록 (설정 ID 중 공개·DONE만)
         "/api/samples/{analysisId:\\d+}/quiz", // WP-4 샘플 퀴즈 (샘플 목록에 있는 분석만, 저장 없음)
@@ -107,15 +109,13 @@ public class SecurityConfig {
     };
 
     /**
-     * 공개 GET 중 토큰을 보냈는데 만료·위조면 비회원으로 내리지 않고 401을 주는 경로: WP-1에서 연 분석 GET (주인이 만료 토큰으로 남 취급을 받지 않게,
-     * PR #374)과 본인·남에 따라 분석 수가 달라지는 프로필 통계 (AC21, PR②). 다른 공개 GET은 지금처럼 비회원으로 처리한다 (#376).
+     * 공개 GET 중 토큰을 보냈는데 만료·위조면 비회원으로 내리지 않고 401을 주는 경로 (#376, PR #374에서 분석 GET부터 시작): 공개 GET 전체.
+     * 로그인한 회원이 Access 만료 뒤 남 시점 응답(내 글 수정 버튼·찜 여부·내 프로필 통계가 사라짐)을 받지 않고 FE가 재발급 → 재시도하게 한다. 재발급도
+     * 실패하면 FE가 토큰 없이 다시 요청해 비회원 화면을 보인다 (api/http.js). 봇용 OG HTML({@code /api/og/**})은 토큰을 보지 않는다.
      */
     static final String[] REJECT_INVALID_TOKEN_GET_PATHS =
             Arrays.stream(PUBLIC_GET_PATHS)
-                    .filter(
-                            path ->
-                                    path.startsWith("/api/analyses/")
-                                            || path.equals("/api/users/{id:\\d+}/stats"))
+                    .filter(path -> !path.startsWith("/api/og/"))
                     .toArray(String[]::new);
 
     @Bean

@@ -38,6 +38,7 @@ class PromptTemplatesTest {
                 "readme", "(README 없음)",
                 "fileTree", "src/A.java [controller]",
                 "apis", "GET /api/todos",
+                "userFocus", "",
                 "sources",
                         "<<<FILE no=1 path=src/A.java layer=controller>>>\n"
                                 + "class A {}\n"
@@ -50,6 +51,7 @@ class PromptTemplatesTest {
                 "stack", "웹 프로젝트",
                 "overviewSummary", "할 일 앱입니다.",
                 "projectMetaphor", "(없음)",
+                "userFocus", "",
                 "files",
                         "<<<FILE no=1 path=src/A.java layer=controller>>>\n"
                                 + "class A {}\n"
@@ -133,7 +135,7 @@ class PromptTemplatesTest {
                                 templates.render(
                                         LlmStage.FILE,
                                         Level.JUNIOR,
-                                        Map.of("projectName", "x", "stack", "x")))
+                                        Map.of("projectName", "x", "stack", "x", "userFocus", "")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("overviewSummary");
     }

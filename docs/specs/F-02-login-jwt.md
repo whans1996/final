@@ -42,7 +42,7 @@ CSRF: Refresh 쿠키는 `SameSite=Strict` + `Path=/api/auth`라 다른 사이트
 | AC6 | 로그인한 상태에서 | `POST /api/auth/logout` 하면 | 204, 그 쿠키의 DB 행 삭제, 쿠키 삭제 헤더. 이후 그 쿠키로 refresh하면 AUTH_002. 쿠키 없이 logout해도 204 (멱등) |
 | AC7 | 토큰 없이 | `/api/auth/signup`·`/login`·`/refresh`·`/logout`을 호출하면 인증 필터를 통과하고, 그 밖의 `/api/auth/**` 주소(예: `/api/auth/__probe__`)는 | 401 `AUTH_401`을 받는다 (`PUBLIC_PATHS` 와일드카드 → 명시 나열) |
 | AC8 | 비회원이 `/login` 화면에서 | 로그인하면 | 성공 시 store에 accessToken·user가 들어가고 `redirect` 쿼리 또는 홈으로 이동. `AUTH_001`이면 폼 상단에 메시지, 입력 유지. 로그인 상태에서 로그아웃하면 `logout` 호출 후 store를 비우고 홈으로. 앱 시작 시 `restore()`가 refresh로 세션을 복원한다 (새로고침해도 로그인 유지) |
-| AC9 | 로그인 상태에서 Access가 만료되어 | API가 401 `AUTH_401`을 주면 | `http.js` 인터셉터가 `/api/auth/refresh`를 **1회** 호출하고 원 요청을 새 토큰으로 재시도한다. 동시에 여러 요청이 401이면 refresh는 한 번만 호출된다. refresh가 실패하거나 재시도한 요청도 401이면 store를 비운 뒤 `/login?redirect=<현재 주소>`로 보낸다. 401 코드가 `AUTH_401`이 아니거나 `/api/auth/*` 요청 자체의 401(예: 로그인 실패 `AUTH_001`)은 재시도·이동 없이 에러를 그대로 호출한 쪽에 돌려준다. `authGuard`의 비로그인 이동 대상도 `login`이다 |
+| AC9 | 로그인 상태에서 Access가 만료되어 | API가 401 `AUTH_401`을 주면 | `http.js` 인터셉터가 `/api/auth/refresh`를 **1회** 호출하고 원 요청을 새 토큰으로 재시도한다. 동시에 여러 요청이 401이면 refresh는 한 번만 호출된다. refresh가 실패하거나 재시도한 요청도 401이면 store를 비운 뒤 `/login?redirect=<현재 주소>`로 보낸다. (12-12 #376 개정) refresh가 실패한 요청이 GET이면 store를 비우고 토큰 없이 한 번 더 요청해 공개 화면은 비회원으로 보이며(로그인이 필요한 화면에 있었으면 로그인 화면으로), 그 요청도 401이거나 GET이 아니면 위처럼 로그인 화면으로 보낸다. 401 코드가 `AUTH_401`이 아니거나 `/api/auth/*` 요청 자체의 401(예: 로그인 실패 `AUTH_001`)은 재시도·이동 없이 에러를 그대로 호출한 쪽에 돌려준다. `authGuard`의 비로그인 이동 대상도 `login`이다 |
 
 ## 3. API 계약
 

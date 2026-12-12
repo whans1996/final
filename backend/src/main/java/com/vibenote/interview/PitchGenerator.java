@@ -60,36 +60,38 @@ public class PitchGenerator {
     }
 
     public void generate(long pitchId) {
+        Integer attempt = null;
         try {
             Optional<AnalysisPitch> pending = saveService.findPending(pitchId);
             if (pending.isEmpty()) {
                 return;
             }
+            attempt = pending.get().getAttempt();
             Optional<PitchContent> result = call(pending.get());
             if (result.isPresent()) {
-                saveService.complete(pitchId, result.get());
+                saveService.complete(pitchId, result.get(), attempt);
             } else {
                 log.warn("소개 자료 {}: 형식 오류가 두 번 나 FAILED", pitchId);
-                markFailed(pitchId, ErrorCode.LLM_502);
+                markFailed(pitchId, ErrorCode.LLM_502, attempt);
             }
         } catch (BusinessException e) {
             log.warn("소개 자료 {}: LLM 실패로 FAILED ({})", pitchId, e.getErrorCode());
-            markFailed(pitchId, e.getErrorCode());
+            markFailed(pitchId, e.getErrorCode(), attempt);
         } catch (RuntimeException e) {
             log.error("소개 자료 {}: 예기치 못한 오류로 FAILED", pitchId, e);
-            markFailed(pitchId, ErrorCode.ANALYSIS_500);
+            markFailed(pitchId, ErrorCode.ANALYSIS_500, attempt);
         } catch (Error e) {
             // PENDING으로 남으면 재시작 전까지 다시 요청이 409라 FAILED로 바꾸고 스레드에는 그대로 알린다 (InterviewGenerator와 같음)
             log.error("소개 자료 {}: 치명적 오류로 FAILED", pitchId, e);
-            markFailed(pitchId, ErrorCode.ANALYSIS_500);
+            markFailed(pitchId, ErrorCode.ANALYSIS_500, attempt);
             throw e;
         }
     }
 
     /** PENDING일 때만 바꾸므로 자료를 읽기 전에 실패해도 부를 수 있다. 기록 실패는 재시작 복구(AC10)가 정리한다. */
-    private void markFailed(long pitchId, ErrorCode code) {
+    private void markFailed(long pitchId, ErrorCode code, Integer attempt) {
         try {
-            saveService.markFailed(pitchId, code);
+            saveService.markFailed(pitchId, code, attempt);
         } catch (RuntimeException e) {
             log.error("소개 자료 {}: FAILED 기록 실패 ({})", pitchId, code, e);
         }

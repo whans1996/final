@@ -294,7 +294,7 @@ class ConceptDetailApiTest extends IntegrationTestBase {
     // ── AC5 ──
 
     @Test
-    void AC5_깨지거나_만료된_토큰이면_200이고_등장_위치는_비어_있다() throws Exception {
+    void AC5_이슈376_깨지거나_만료된_토큰이면_비회원으로_내리지_않고_401이다() throws Exception {
         long me = insertUser("f10ac5");
         long c = published("f10-ac5 카드", "f10-ac5");
         link(doneAnalysis(me, BASE), c);
@@ -310,12 +310,13 @@ class ConceptDetailApiTest extends IntegrationTestBase {
                                         jwtProperties.secret().getBytes(StandardCharsets.UTF_8)))
                         .compact();
 
+        // #376: 공개 GET도 토큰을 보냈는데 깨졌으면 401 → FE가 재발급·재시도 (재발급도 실패하면 토큰 없이 다시 요청)
         for (String auth : new String[] {"Bearer not-a-jwt", "Bearer " + expired}) {
             detail(c, auth)
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.id").value(c))
-                    .andExpect(jsonPath("$.appearances", empty()));
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("AUTH_401"));
         }
+        detail(c).andExpect(status().isOk()).andExpect(jsonPath("$.appearances", empty()));
         // 같은 회원의 정상 토큰이면 나온다 (위 결과가 데이터 문제로 비지 않았음을 확인)
         detail(c, bearer(me)).andExpect(jsonPath("$.appearances", hasSize(1)));
     }
@@ -462,7 +463,7 @@ class ConceptDetailApiTest extends IntegrationTestBase {
     }
 
     @Test
-    void K1_AC2_비로그인_깨진_토큰_탈퇴_회원이면_viewerLevel은_null이고_levels는_같다() throws Exception {
+    void K1_AC2_비로그인_탈퇴_회원이면_viewerLevel은_null이고_levels는_같다() throws Exception {
         long id = published("k1-ac2 공개", "cs");
         jdbc.update("UPDATE concepts SET summary_senior = '시니어 요약' WHERE id = ?", id);
         long withdrawn = insertUser("k1ac2w");
@@ -471,7 +472,7 @@ class ConceptDetailApiTest extends IntegrationTestBase {
         for (ResultActions res :
                 List.of(
                         detail(id),
-                        detail(id, "Bearer not-a-jwt"),
+                        // #376: 깨진 토큰은 이제 401 (AC5_이슈376_*)
                         detail(id, bearer(withdrawn)))) {
             res.andExpect(status().isOk())
                     .andExpect(jsonPath("$.viewerLevel").value(nullValue()))

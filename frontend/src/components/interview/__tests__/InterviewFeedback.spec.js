@@ -68,3 +68,22 @@ describe('InterviewFeedback (I-1b AC13)', () => {
     expect(empty.find('[data-section="review"]').exists()).toBe(false)
   })
 })
+
+describe('InterviewFeedback 인용·꼬리 포인트 (이슈 460)', () => {
+  it('인용이 없는 개념 오류는 "내 답"을 보이지 않고 바로잡기만 보인다', async () => {
+    const wrapper = await mountFeedback(
+      feedback({
+        conceptErrors: [{ quote: null, correction: '바로잡기만', concept: null }],
+      }),
+    )
+    const error = wrapper.find('[data-concept-error]')
+    expect(error.find('[data-quote]').exists()).toBe(false)
+    expect(error.text()).toContain('바로잡기만')
+  })
+
+  it('포인트가 없으면(포인트 없는 꼬리 질문) 안내 한 줄을 보인다', async () => {
+    const wrapper = await mountFeedback(feedback({ coveredPoints: [], missedPoints: [] }), [])
+    expect(wrapper.find('[data-message="no-points"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-point]')).toHaveLength(0)
+  })
+})

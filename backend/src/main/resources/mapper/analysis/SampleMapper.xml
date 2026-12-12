@@ -13,7 +13,7 @@
                (SELECT COUNT(*) FROM analysis_files f WHERE f.analysis_id = a.id AND f.selected = TRUE) AS file_count,
                (SELECT COUNT(*) FROM analysis_concepts c WHERE c.analysis_id = a.id) AS concept_count,
                (SELECT COUNT(*) FROM quizzes q JOIN quiz_questions qq ON qq.quiz_id = q.id
-                WHERE q.analysis_id = a.id) AS quiz_question_count
+                WHERE q.analysis_id = a.id AND qq.hidden_at IS NULL) AS quiz_question_count
         FROM analyses a
         WHERE a.id IN
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
@@ -29,14 +29,17 @@
             <arg column="answer_index" javaType="_int"/>
             <arg column="explanation" javaType="string"/>
             <arg column="concept_id" javaType="java.lang.Long"/>
+            <arg column="type" javaType="com.vibenote.quiz.domain.QuestionType"/>
+            <arg column="code" javaType="string"/>
         </constructor>
     </resultMap>
 
+    <!-- 주인이 숨긴 문항은 뺀다 (WP-7b AC19, #415) -->
     <select id="findQuizQuestions" resultMap="sampleQuestion">
-        SELECT qq.id, qq.question, qq.choices, qq.answer_index, qq.explanation, qq.concept_id
+        SELECT qq.id, qq.question, qq.choices, qq.answer_index, qq.explanation, qq.concept_id, qq.type, qq.code
         FROM analyses a
         JOIN quizzes q ON q.analysis_id = a.id
-        JOIN quiz_questions qq ON qq.quiz_id = q.id
+        JOIN quiz_questions qq ON qq.quiz_id = q.id AND qq.hidden_at IS NULL
         WHERE a.id = #{analysisId} AND a.quiz_status = 'READY' AND <include refid="showable"/>
         ORDER BY qq.id
     </select>

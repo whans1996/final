@@ -178,6 +178,11 @@ public final class ApiPathMatcher {
         Candidate best = candidates.stream().min(MOST_SPECIFIC).orElseThrow();
         List<Candidate> top =
                 candidates.stream().filter(c -> MOST_SPECIFIC.compare(c, best) == 0).toList();
+        if (HEAD.equalsIgnoreCase(request.method())
+                && top.stream().anyMatch(c -> HEAD.equalsIgnoreCase(c.api().method()))) {
+            // 경로가 같은 구체성이면 명시한 HEAD 매핑이 GET·ANY 매핑보다 먼저다 (Spring 메서드 조건 비교)
+            top = top.stream().filter(c -> HEAD.equalsIgnoreCase(c.api().method())).toList();
+        }
         List<Long> files = top.stream().map(Candidate::fileId).distinct().toList();
         if (files.size() != 1) {
             return Resolved.of(ApiMatch.AMBIGUOUS);
@@ -187,11 +192,17 @@ public final class ApiPathMatcher {
                 ApiMatch.matched(files.get(0)), top.size() == 1 ? top.get(0).api() : null);
     }
 
+    /**
+     * Spring은 GET 매핑이 HEAD 요청도 받는다 (WP-5 AC21, #121). 같은 구체성이면 명시한 HEAD 매핑이 이긴다 ({@link #resolve}).
+     */
     private static boolean methodMatches(String apiMethod, String requestMethod) {
         return requestMethod == null
                 || "ANY".equals(apiMethod)
-                || requestMethod.equalsIgnoreCase(apiMethod);
+                || requestMethod.equalsIgnoreCase(apiMethod)
+                || (HEAD.equalsIgnoreCase(requestMethod) && "GET".equalsIgnoreCase(apiMethod));
     }
+
+    private static final String HEAD = "HEAD";
 
     private static List<ApiSegment> parse(String path) {
         List<ApiSegment> segments = new ArrayList<>();

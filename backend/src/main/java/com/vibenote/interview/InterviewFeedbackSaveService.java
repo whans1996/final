@@ -63,10 +63,26 @@ public class InterviewFeedbackSaveService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public boolean complete(long answerId, long analysisId, InterviewFeedbackParser.Parsed parsed) {
+        return complete(answerId, analysisId, parsed, null);
+    }
+
+    /**
+     * @param attempt 시작 때 읽은 실행 번호 (#386). 다시 시도로 번호가 바뀌었으면 저장하지 않는다. null이면 번호를 보지 않는다(접수 직후 실행기
+     *     거절). 번호가 다르면 복습 계획도 넣지 않는다
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public boolean complete(
+            long answerId,
+            long analysisId,
+            InterviewFeedbackParser.Parsed parsed,
+            Integer attempt) {
         if (mapper.lockPendingAnswer(answerId).isEmpty()) {
             return false;
         }
         InterviewAnswer answer = mapper.findAnswer(answerId).orElseThrow();
+        if (attempt != null && answer.getAttempt() != attempt) {
+            return false;
+        }
         LocalDateTime now = now();
         List<StoredFeedback.ReviewItem> review =
                 addReviews(answer.getUserId(), analysisId, parsed.reviewConceptIds(), now);
@@ -78,8 +94,9 @@ public class InterviewFeedbackSaveService {
                         parsed.advice(),
                         review,
                         parsed.hint(),
-                        parsed.followUp());
-        return mapper.completeAnswer(answerId, parsed.grade(), feedback, now) == 1;
+                        parsed.followUp(),
+                        parsed.followUpKeyPoints());
+        return mapper.completeAnswer(answerId, parsed.grade(), feedback, now, attempt) == 1;
     }
 
     /**
@@ -125,7 +142,16 @@ public class InterviewFeedbackSaveService {
     /** PENDING을 FAILED로. 커밋 이후 콜백(AFTER_COMMIT)에서도 불리므로 새 트랜잭션으로 쓴다. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(long answerId, ErrorCode code) {
-        mapper.markAnswerFailed(answerId, code.name(), now());
+        markFailed(answerId, code, null);
+    }
+
+    /**
+     * @param attempt 시작 때 읽은 실행 번호 (#386). 다시 시도로 번호가 바뀌었으면 저장하지 않는다. null이면 번호를 보지 않는다(접수 직후 실행기
+     *     거절)
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markFailed(long answerId, ErrorCode code, Integer attempt) {
+        mapper.markAnswerFailed(answerId, code.name(), now(), attempt);
     }
 
     /** PENDING 답을 모두 FAILED·ANALYSIS_500으로 (서버 재시작, AC11). 바꾼 수를 돌려준다. */

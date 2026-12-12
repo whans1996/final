@@ -34,7 +34,7 @@
 | AC7 | U가 P에 쓴 댓글 C(작성 시각 T)가 있을 때 | U가 `PUT /api/posts/{P}/comments/{C}` `{content:"고친 내용"}`을 보내면 | 200과 바뀐 `CommentResponse`를 받는다. `content`는 앞뒤 공백을 뺀 값, `id`·`createdAt`(T)은 그대로이고 `updatedAt`이 T보다 뒤라 `edited: true`다 (테스트는 `created_at`을 과거로 넣어 둔다). 같은 내용으로 보내도 200이고 `edited`는 바뀌지 않는다 |
 | AC8 | U가 P에 쓴 댓글 C가 있을 때 | U가 `DELETE /api/posts/{P}/comments/{C}`를 보내면 | 204를 받고 C가 지워진다. 이후 목록에 C가 없고 `commentCount`가 1 줄어든다. 글 P와 다른 댓글은 그대로다 |
 | AC9 | V가 쓴 댓글 C가 P에 있을 때 | U가 C를 `PUT`·`DELETE`하면 / 없는 댓글 id나 **다른 글의** 댓글 id를 P 경로로 `PUT`·`DELETE`하면 | 403 `POST_004` "본인이 쓴 댓글만 수정·삭제할 수 있습니다." / 404 `POST_003` "댓글을 찾을 수 없습니다."를 받고 C는 바뀌지 않는다. `PUT`의 판단 순서는 401 → 글(POST_404) → 댓글(POST_003) → 작성자(POST_004) → 형식 검증(400)이다 (남의 댓글에 빈 내용을 보내도 403). 글 작성자라도 남의 댓글은 수정·삭제할 수 없다 |
-| AC10 | 토큰 없음·만료·형식 오류이거나, 탈퇴한 회원의 남은 Access 토큰일 때 | 작성·수정·삭제를 요청하면 | 401 `AUTH_401`이고 아무것도 바뀌지 않는다. 목록 조회는 토큰이 깨져 있어도 200이다 (공개 경로) |
+| AC10 | 토큰 없음·만료·형식 오류이거나, 탈퇴한 회원의 남은 Access 토큰일 때 | 작성·수정·삭제를 요청하면 | 401 `AUTH_401`이고 아무것도 바뀌지 않는다. 목록 조회는 공개 경로다. (12-12 #376 개정) 토큰이 없으면 200이고, 보낸 토큰이 만료·위조면 비회원으로 내리지 않고 401 `AUTH_401`이다(FE가 재발급·재시도, 재발급도 실패하면 GET은 토큰 없이 다시 요청) |
 
 ### 프론트엔드
 
@@ -149,7 +149,7 @@
 | AC1~AC3 | `CommentListApiTest#AC1_...`~`#AC3_...` (오래된순·다른 글 제외·0건, 201개 중 최근 200개(가장 오래된 1개 제외)·total·같은 시각 동점은 id로, 탈퇴 작성자·edited) | MockMvc + Testcontainers 통합 |
 | AC4 | `CommentListApiTest#AC4_...`, `CommentWriteApiTest#AC4_...` (없는 글에 목록·작성·수정·삭제) | MockMvc 통합 |
 | AC5~AC9 | `CommentWriteApiTest#AC5_...`~`#AC9_...` (trim·활동 없음·commentCount, 경계 500·501·공백·null, 수정 edited·같은 내용, 삭제, 403·404·다른 글 댓글·403이 400보다 먼저·글 작성자도 403) | MockMvc 통합 |
-| AC10 | `CommentAuthApiTest#AC10_...` (토큰 없음·만료·형식 오류·탈퇴 회원 토큰, 공개 목록에 깨진 토큰) | MockMvc 통합 |
+| AC10 | `CommentAuthApiTest#AC10_...` (토큰 없음·만료·형식 오류·탈퇴 회원 토큰, 공개 목록에 깨진 토큰은 #376부터 401) | MockMvc 통합 |
 | AC11~AC13 | `components/community/__tests__/PostComments.spec.js`, `CommentItem.spec.js`, `CommentForm.spec.js`, `views/__tests__/PostDetailView.spec.js`(댓글 절 표시·404면 숨김) | Vitest |
 | AC11~AC13 화면 | ui-verifier: SC-15 댓글 있음·없음·내 댓글 수정 중, 데스크톱·375px, 콘솔 에러 없음 | Playwright |
 | API 계약 | contract-checker: spec ↔ `openapi.json` ↔ `src/api/posts.js` | 정적 |

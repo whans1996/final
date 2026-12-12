@@ -269,7 +269,7 @@ class MainFixturesTest {
                 ConceptPrompts.input(
                         concepts,
                         files,
-                        new ConceptExtractProperties(6000, 6000, 3000, 24000, 15, 5));
+                        new ConceptExtractProperties(6000, 6000, 3000, 24000, 15, 5, 2));
         // .java 선별 파일이라 java 스택과 공통 카테고리 카드만 들어가고(K-2a AC18), 그 카드는 상한에 잘리지 않고 모두 들어간다
         Set<String> categories =
                 ConceptCatalogFilter.categoriesFor(

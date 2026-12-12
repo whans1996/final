@@ -27,9 +27,10 @@
 | AC2 | 그 API를 부르는 FE 호출이 없을 때 (FE 파일이 없거나, 호출 URL을 알 수 없거나, 다른 API로 판정됐을 때) | 조회하면 | `BROWSER_EVENT`·`FE_CALL`·`SCREEN_UPDATE`가 없다. `HTTP_REQUEST`·`DISPATCHER`·`HTTP_RESPONSE`는 controller 파일을 근거로 그대로 있다 |
 | AC3 | FE 호출의 method가 정해지지 않았거나(`fetch(url)`), 같은 경로·같은 구체성의 API가 둘 이상이라 **이 API 하나로 정해지지 않을 때** / 더 구체적인 다른 API(`/api/todos/stats` 대 `/api/todos/{id}`)와 맞을 때 | 구조를 계산하면 | 그 호출은 이 흐름의 FE 근거가 아니다 (엔드포인트 단위 기록은 하나로 정해진 경우만, 5.1절). 기존 구조 응답(`nodes`·`edges`·`unresolved`)과 openapi의 구조 스키마는 바뀌지 않는다 |
 | AC4 | 선별 파일에 필터·인터셉터·보안 설정이 있을 때: `extends OncePerRequestFilter`·`extends GenericFilterBean`·`implements Filter`(`jakarta.servlet.Filter` 포함)·`@WebFilter` / `implements HandlerInterceptor` / `SecurityFilterChain 이름(` 빈 메서드 | 조회하면 | `FILTER` 단계가 있고 근거는 그 파일들(`fileId` 오름차순, 앞 3개, 나머지는 `moreEvidence`)이며 줄은 처음 맞은 줄이다. 주석(`//`, `/* */`) 안에만 있는 것은 세지 않는다. 하나도 없으면 `FILTER` 단계가 없다 |
-| AC5 | 흐름 단계 파일(`fileId`가 있는 단계)과 controller 파일 중 주석 밖 `@Transactional`이 있는 파일이 있을 때 / 없을 때 | 조회하면 | `TX_COMMIT` 단계가 있고 근거는 그 파일·처음 맞은 줄(앞 3개) / 없다. 흐름에 들지 않은 파일의 `@Transactional`은 세지 않는다 |
+| AC5 | 흐름 단계 파일(`fileId`가 있는 단계)과 controller 파일 중 주석 밖 `@Transactional`이 있는 파일이 있을 때 / 없을 때 | 조회하면 | `TX_COMMIT` 단계가 있고 근거는 그 파일·처음 맞은 줄(앞 3개) / 없다. 흐름에 들지 않은 파일의 `@Transactional`은 세지 않는다. **#462 (12-11) 개정**: 근거 줄은 단계마다 그 단계 메서드(`symbol`의 `Class.method`)에 붙은 `@Transactional` → 없으면 그 클래스에 붙은 것 순으로 찾고, 같은 클래스의 다른 메서드에만 붙은 줄은 가리키지 않는다(없으면 단계 없음). controller가 단계에 없으면 클래스 줄만 본다 |
+| AC5b | (#462, 12-11) `scenario: FAILURE`인 DONE 흐름 | 조회하면 | 뒤쪽이 `TX_ROLLBACK`(근거는 AC5와 같은 줄, 카드 `@Transactional 선언적 트랜잭션`·`트랜잭션 전파와 롤백 규칙`) → `ERROR_HANDLER`(분석에 주석 밖 `@RestControllerAdvice`·`@ControllerAdvice` Java 파일 중 `@ExceptionHandler`가 있거나 `ResponseEntityExceptionHandler`를 상속한 것이 있으면 그 줄. 테스트 레이어는 빼고, 여럿이면 `@RestControllerAdvice` 먼저·id 순 하나(PR #471 리뷰), 선별 밖이면 `fileId` 없이 경로·줄(12-12 #468 개정: AC7처럼 주인에게만 실린다), 카드 `전역 예외 처리 (@RestControllerAdvice)`·`ProblemDetail 오류 응답 (RFC 9457)`) → `HTTP_RESPONSE` → `SCREEN_UPDATE`이고 `TX_COMMIT`·`JSON_SERIALIZE`가 없다. `NORMAL`은 지금과 같다. FAILURE 흐름 LLM 입력(F-07, 수준 전환 포함)에도 같은 기준의 예외 처리기 파일 하나를 controller 바로 다음에 넣는다. (#470, 12-12) 후보는 원문 LIKE 대신 파일을 저장할 때 같은 기준으로 계산한 `analysis_files.error_advice`(V65)로 고른다 (V65 전 분석은 예전 조건으로 채운 넓은 후보를 코드가 다시 판정) |
 | AC6 | controller 파일에 주석 밖 `@RestController`나 `@ResponseBody`가 있을 때 / `@Controller`만 있을 때 | 조회하면 | `JSON_SERIALIZE` 단계가 있고 근거는 그 줄 / 없다. `DISPATCHER` 근거는 `@RestController`·`@Controller` 줄, `HTTP_REQUEST`·`HTTP_RESPONSE` 근거는 controller 파일 같은 줄이다 |
-| AC7 | controller가 선별 밖(`overview.apis[].fileSelected = false`, F-26b AC9)일 때 / FE 호출 파일 확장자가 `.vue` · `.jsx`·`.tsx` · 그 밖(`.js`·`.ts`)일 때 | 조회하면 | 선별 밖 파일 근거는 `fileId: null`(경로·줄은 있음, 파일 탭 링크 없음) / `BROWSER_EVENT`·`SCREEN_UPDATE` 카드가 Vue 카드 · React 카드 · (이벤트 없음, 화면 갱신은 `브라우저 렌더링 과정`)이다 (5.2절 표) |
+| AC7 | controller가 선별 밖(`overview.apis[].fileSelected = false`, F-26b AC9)일 때 / FE 호출 파일 확장자가 `.vue` · `.jsx`·`.tsx` · 그 밖(`.js`·`.ts`)일 때 | 조회하면 | 선별 밖 파일 근거는 `fileId: null`(경로·줄은 있음, 파일 탭 링크 없음). (12-12 #468 개정, 결정 D13) 주인에게는 선별 밖 파일 근거도 `fileId`가 붙어 열 수 있고, 남·비회원에게는 지금 선별 파일이 아닌 근거를 빼며 근거가 남지 않은 단계는 싣지 않는다(`WebLayerBuilder.scope`) / `BROWSER_EVENT`·`SCREEN_UPDATE` 카드가 Vue 카드 · React 카드 · (이벤트 없음, 화면 갱신은 `브라우저 렌더링 과정`)이다 (5.2절 표) |
 | AC8 | 5.2절 표의 카드 이름이 시드에 `PUBLISHED`로 있을 때 / 관리자가 숨겼거나(`HIDDEN`) 없을 때 | 조회하면 | `concepts`에 `{id, name}`이 표 순서로 들어간다 / 그 카드만 빠진다 (단계는 남는다). 표의 모든 카드 이름은 `R__seed_concepts.sql`에 있다 (테스트가 파일을 읽어 확인) |
 | AC9 | 흐름이 `PENDING`·`FAILED`일 때 / 구조 계산 자리를 얻지 못하거나(`ANALYSIS_007`) 예상하지 못한 예외가 날 때 | 조회하면 | 그 흐름의 `webLayer`는 `null` / 모든 흐름의 `webLayer`가 `null`이고 응답은 200 그대로다 (흐름 조회를 막지 않는다). 다음 조회에서 다시 계산한다 |
 | AC10 | `DONE` 흐름이 하나 이상인 분석을 3초 폴링 등으로 다시 조회할 때 | 두 번째 조회부터 | 웹 근거(파일 내용 스캔·FE 호출)를 다시 계산하지 않고 분석 id별 메모리 캐시를 쓴다 (`analysis.flow.web-cache-size`, 기본 50, LRU). `DONE` 흐름이 없으면 계산하지 않는다. 공개 분석의 다른 회원·비회원 조회(F-19, WP-1)도 같은 `webLayer`를 받는다 |
@@ -162,7 +163,9 @@
 | `FILTER` | 앞 | 선별 파일 중 필터·인터셉터·`SecurityFilterChain` (AC4) | `필터와 인터셉터`, (보안 설정이 근거에 있으면) `SecurityFilterChain` |
 | `DISPATCHER` | 앞 | controller 파일 (`HTTP_REQUEST`와 같은 줄) | `DispatcherServlet 요청 처리 흐름`, `@RestController와 요청 매핑` |
 | `TX_COMMIT` | 뒤 | 흐름 단계 파일·controller 중 `@Transactional` (AC5) | `@Transactional 선언적 트랜잭션`, `트랜잭션 기본 (START TRANSACTION·COMMIT·ROLLBACK)` |
+| `TX_ROLLBACK` | 뒤 (FAILURE만, #462) | `TX_COMMIT`과 같은 근거 (AC5b) | `@Transactional 선언적 트랜잭션`, `트랜잭션 전파와 롤백 규칙` |
 | `JSON_SERIALIZE` | 뒤 | controller의 `@RestController`·`@ResponseBody` (AC6) | `JSON 직렬화 (Jackson)` |
+| `ERROR_HANDLER` | 뒤 (FAILURE만, #462) | 분석의 `@RestControllerAdvice`·`@ControllerAdvice` 파일 (AC5b) | `전역 예외 처리 (@RestControllerAdvice)`, `ProblemDetail 오류 응답 (RFC 9457)` |
 | `HTTP_RESPONSE` | 뒤 | controller 파일 | `HTTP 상태 코드 (2xx·4xx·5xx)`, `ResponseEntity와 HTTP 상태 코드` |
 | `SCREEN_UPDATE` | 뒤 | 이 API의 FE 호출이 있음 | `.vue`: `반응성 (ref·reactive)` · `.jsx`·`.tsx`: `useState 상태` · 그 밖: `브라우저 렌더링 과정` |
 
@@ -201,6 +204,7 @@
 | AC1, AC2, AC7 | `analysis/flow/web/WebLayerBuilderTest#AC1_*`·`AC2_*`·`AC7_*`, `WebConceptNamesTest#AC7_*`(.vue·.jsx·.tsx·그 밖) | 단위 |
 | AC3 | `analysis/structure/http/ApiPathMatcherTest#W1_AC3_*`, `structure/StructureAnalyzerTest#W1_AC3_*`(httpCalls 기록·구조 JSON에 없음) | 단위 |
 | AC4, AC5, AC6 | `analysis/flow/web/WebFactsReaderTest#AC4_*`·`AC5_*`·`AC6_*`, `WebLayerBuilderTest#AC5_*` (흐름 밖 파일 제외) | 단위 |
+| AC5 개정·AC5b (#462) | `WebFactsReaderTest#이슈462_AC4_*`, `WebLayerBuilderTest#이슈462_AC1_*`·`이슈462_AC4_*`, `FlowContextBuilderTest#이슈462_AC3_*`, FE `webLayerTemplates.spec.js` (11개 단계) | 단위 |
 | AC8 | `analysis/flow/web/WebConceptNamesTest#AC8_*` (R__seed_concepts.sql 읽기), `flow/FlowWebLayerApiTest#W1_AC8_*` (Testcontainers 시드, HIDDEN 제외) | 단위 + 통합 |
 | AC1, AC2, AC9, AC10 | `analysis/flow/FlowWebLayerApiTest#W1_AC1_*`·`W1_AC2_*`, `flow/web/FlowWebLayerServiceTest#AC9_*`·`AC10_*` (캐시 적중, 간선만 잘린 구조는 캐시, 예산 소진은 캐시 안 함, 삭제 시 비움, 동시 조회 1회 계산, DONE 없으면 계산 안 함, ANALYSIS_007·일반 예외 → null 뒤 다시 계산) | MockMvc 통합 + 단위 |
 | AC10 (공개) | `FlowWebLayerApiTest#W1_AC10_공개_분석은_비회원도_webLayer를_받는다` | MockMvc 통합 |

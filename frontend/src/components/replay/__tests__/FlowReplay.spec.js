@@ -168,6 +168,25 @@ describe('FlowReplay 재생 패널 (U-1a AC7)', () => {
     await button(wrapper, 'replay-close').trigger('click')
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
+
+  it('WP5_AC26 stepNo로 시작 단계를 받고, 단계를 옮기면 update:stepNo, stepNo가 바뀌면 그 단계로 간다', async () => {
+    const wrapper = mount(FlowReplay, {
+      props: { analysisId: 3, flow: FLOW, stepNo: 3 },
+      attachTo: document.body,
+    })
+    wrappers.push(wrapper)
+    await flushPromises()
+    expect(progress(wrapper)).toBe('3 / 4')
+    expect(wrapper.emitted('update:stepNo')).toBeUndefined()
+
+    await button(wrapper, 'replay-next').trigger('click')
+    expect(wrapper.emitted('update:stepNo')).toEqual([[4]])
+
+    await wrapper.setProps({ stepNo: 1 })
+    expect(progress(wrapper)).toBe('1 / 4')
+    await wrapper.setProps({ stepNo: 99 })
+    expect(progress(wrapper)).toBe('4 / 4')
+  })
 })
 
 describe('FlowReplay 단계 이동 (U-1a AC8)', () => {

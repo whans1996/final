@@ -266,4 +266,95 @@ describe('AnalysisListView 프로젝트 진입 (P-1a 5절)', () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.find('[data-analysis-id="80"]').exists()).toBe(true)
   })
+
+  describe('WP-11 U6 검색·상태·쪽을 주소에 (AC4)', () => {
+    async function mountQuery(path) {
+      const mounted = await mountAt(AnalysisListView, path, { beforeNavigate: login })
+      await flushPromises()
+      return mounted
+    }
+
+    it('AC4 주소의 검색어·상태·쪽으로 부르고 입력칸에 채운다', async () => {
+      analysesApi.fetchAnalyses.mockResolvedValue(page([item({ id: 7 })], { page: 2, total: 21 }))
+
+      const { wrapper } = await mountQuery('/analyses?keyword=결제&status=DONE&page=2')
+
+      expect(analysesApi.fetchAnalyses).toHaveBeenCalledWith(
+        { page: 2, size: 20, keyword: '결제', status: 'DONE' },
+        { signal: expect.any(AbortSignal) },
+      )
+      expect(wrapper.find('input[name="keyword"]').element.value).toBe('결제')
+      expect(wrapper.find('select[name="status"]').element.value).toBe('DONE')
+    })
+
+    it('AC4 검색하면 주소에 조건을 쓰고 1쪽부터 부른다', async () => {
+      analysesApi.fetchAnalyses.mockResolvedValue(page([item({ id: 7 })]))
+      const { wrapper, router } = await mountQuery('/analyses?page=3')
+
+      await wrapper.find('input[name="keyword"]').setValue('  결제  ')
+      await wrapper.find('form[role="search"]').trigger('submit')
+      await flushPromises()
+
+      expect(router.currentRoute.value.query).toEqual({ keyword: '결제' })
+      expect(analysesApi.fetchAnalyses).toHaveBeenLastCalledWith(
+        { page: 1, size: 20, keyword: '결제' },
+        { signal: expect.any(AbortSignal) },
+      )
+
+      await wrapper.find('select[name="status"]').setValue('FAILED')
+      await flushPromises()
+      expect(router.currentRoute.value.query).toEqual({ keyword: '결제', status: 'FAILED' })
+    })
+
+    it('AC4 쪽을 옮기면 주소에 남고, 상세에 갔다 뒤로 오면 같은 조건·쪽으로 다시 부른다', async () => {
+      const first = Array.from({ length: 20 }, (_, i) => item({ id: 100 - i }))
+      analysesApi.fetchAnalyses
+        .mockResolvedValueOnce(page(first, { page: 1, total: 21 }))
+        .mockResolvedValue(page([item({ id: 80 })], { page: 2, total: 21 }))
+      const { wrapper, router } = await mountQuery('/analyses?status=RUNNING')
+
+      await wrapper.find('button[data-action="next"]').trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.query).toEqual({ status: 'RUNNING', page: '2' })
+
+      await router.push('/analyses/80')
+      await router.back()
+      await flushPromises()
+      await new Promise((r) => setTimeout(r, 0))
+      await flushPromises()
+      expect(analysesApi.fetchAnalyses).toHaveBeenLastCalledWith(
+        { page: 2, size: 20, status: 'RUNNING' },
+        { signal: expect.any(AbortSignal) },
+      )
+    })
+
+    it('AC4 주소의 쪽이 마지막 쪽을 넘으면 마지막 쪽으로 옮긴다 (리뷰)', async () => {
+      analysesApi.fetchAnalyses
+        .mockResolvedValueOnce(page([], { page: 5, total: 21 }))
+        .mockResolvedValue(page([item({ id: 80 })], { page: 2, total: 21 }))
+      const { wrapper, router } = await mountQuery('/analyses?status=DONE&page=5')
+      await flushPromises()
+
+      expect(router.currentRoute.value.query).toEqual({ status: 'DONE', page: '2' })
+      expect(analysesApi.fetchAnalyses).toHaveBeenLastCalledWith(
+        { page: 2, size: 20, status: 'DONE' },
+        { signal: expect.any(AbortSignal) },
+      )
+      expect(wrapper.findAll('[data-analysis-id]')).toHaveLength(1)
+    })
+
+    it('AC4 조건에 맞는 분석이 없으면 안내와 조건 지우기를 보이고, 누르면 조건을 지운다', async () => {
+      analysesApi.fetchAnalyses.mockResolvedValue(page([]))
+      const { wrapper, router } = await mountQuery('/analyses?keyword=없음')
+
+      expect(wrapper.find('[data-section="no-match"]').text()).toContain(
+        '조건에 맞는 분석이 없어요',
+      )
+      expect(wrapper.find('[data-action="first-request"]').exists()).toBe(false)
+
+      await wrapper.find('[data-action="clear-filters"]').trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.query).toEqual({})
+    })
+  })
 })

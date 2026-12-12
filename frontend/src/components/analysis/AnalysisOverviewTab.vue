@@ -24,6 +24,8 @@ const props = defineProps({
   stackSummary: { type: String, default: null },
   /** 읽지 않은 지원 밖 파일 { count, extensions: [{ ext, count }] } (WP-4 AC19) */
   unsupportedFiles: { type: Object, default: null },
+  /** 내 분석 (이슈 468): 주인은 선별 밖 파일도 연다 (F-28b) */
+  mine: { type: Boolean, default: false },
 })
 
 const route = useRoute()
@@ -177,8 +179,9 @@ function fileLink(fileId) {
               </td>
               <td :class="CELL" class="font-mono wrap-anywhere">{{ api.path }}</td>
               <td :class="CELL" class="whitespace-nowrap">
-                <!-- F-26b AC13: 선별 밖 파일은 상세가 404라 링크를 걸지 않는다. 값이 없는 옛 개요는 선별로 본다 -->
-                <span v-if="api.fileSelected === false" class="text-text-muted"
+                <!-- F-26b AC13·F-28b·이슈 468: 선별 밖 파일은 남에게 열리지 않아 링크를 걸지 않는다(주인은 연다).
+                     값이 없는 옛 개요는 선별로 본다 -->
+                <span v-if="api.fileSelected === false && !mine" class="text-text-muted"
                   >설명 대상 아님</span
                 >
                 <RouterLink

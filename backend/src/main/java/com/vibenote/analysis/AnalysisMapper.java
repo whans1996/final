@@ -27,11 +27,21 @@ public interface AnalysisMapper {
     /** since 이후 만든 분석 중 FAILED가 아닌 것의 수. 일일 한도용이라 soft delete된 분석도 센다 (V2 규칙). */
     long countRequestedSince(@Param("userId") long userId, @Param("since") LocalDateTime since);
 
-    /** 내 미삭제 분석, created_at 최신순(같으면 id 내림차순). 붙은 버전 번호를 함께 준다 (P-1a AC12). */
+    /**
+     * 내 미삭제 분석, created_at 최신순(같으면 id 내림차순). 붙은 버전 번호를 함께 준다 (P-1a AC12). keyword(LIKE 이스케이프됨)는
+     * 제목·메모·프로젝트 이름, statuses는 상태 목록 (둘 다 null이면 조건 없음, WP-11 U6).
+     */
     List<AnalysisListItem> findByUser(
-            @Param("userId") long userId, @Param("size") int size, @Param("offset") long offset);
+            @Param("userId") long userId,
+            @Param("keyword") String keyword,
+            @Param("statuses") List<String> statuses,
+            @Param("size") int size,
+            @Param("offset") long offset);
 
-    long countByUser(long userId);
+    long countByUser(
+            @Param("userId") long userId,
+            @Param("keyword") String keyword,
+            @Param("statuses") List<String> statuses);
 
     /** 본인의 미삭제 분석. 없거나 남의 것이거나 삭제됐으면 empty. */
     Optional<Analysis> findOwned(@Param("id") long id, @Param("userId") long userId);
@@ -88,6 +98,9 @@ public interface AnalysisMapper {
      */
     List<AnalysisFile> findIndexFiles(long analysisId);
 
+    /** 분석 파일 전체의 id·path·layer·selected (원문 없음, id 오름차순). 흐름 단계를 보는 사람에 맞출 때 쓴다 (#468). */
+    List<AnalysisFile> findFileRefs(long analysisId);
+
     /**
      * API 탐지·실행 흐름 입력 (F-26b 5.5절): 선별 파일 + 선별 밖 controller·service·mapper layer 파일(content 포함), 선별
      * 파일 먼저(id 오름차순) 그다음 선별 밖(id 오름차순). {@code selected}를 채운다.
@@ -99,6 +112,21 @@ public interface AnalysisMapper {
      * AC10).
      */
     List<AnalysisFile> findControllerFiles(long analysisId);
+
+    /** #462 전역 예외 처리기로 보이는 Java 파일 (선별 밖 포함, content 포함). */
+    List<AnalysisFile> findAdviceFiles(long analysisId);
+
+    /**
+     * 분석의 파일 중 id가 주어진 것(선별 여부와 상관없음, content 포함), id 오름차순. 실행 흐름 단계의 줄 범위를 찾는다 (WP-5 AC1·AC31:
+     * 분석에서 뺀 파일도 흐름 근거는 그대로).
+     */
+    List<AnalysisFile> findFilesByIds(
+            @Param("analysisId") long analysisId, @Param("ids") java.util.Collection<Long> ids);
+
+    /**
+     * 구조 그래프 scope=all 입력 (WP-5 AC15): 인덱스 파일 전체(선별 여부와 상관없음, content·selected·역할·요약 포함), id 오름차순.
+     */
+    List<AnalysisFile> findStructureFiles(long analysisId);
 
     /**
      * 분석의 파일 목록(content 제외, F-06 AC10). selected면 선별 파일 id 오름차순, 아니면 선별 밖 파일 경로 오름차순(열 콜레이션이라 대소문자
@@ -126,10 +154,11 @@ public interface AnalysisMapper {
             @Param("role") String role,
             @Param("summary") String summary,
             @Param("whyThisWay") String whyThisWay,
-            @Param("commonMisconception") String commonMisconception);
+            @Param("commonMisconception") String commonMisconception,
+            @Param("attempt") Integer attempt);
 
     /** PENDING인 파일을 FAILED로 바꾼다 (F-28b AC5). 바꾼 행 수. */
-    int failFileExplain(long fileId);
+    int failFileExplain(@Param("fileId") long fileId, @Param("attempt") Integer attempt);
 
     /**
      * PENDING인 요청 시 설명을 모두 FAILED로 바꾼다 (재시작 복구, F-28b AC10). 바꾼 행 수. {@code before}가 있으면 그 시각보다 오래
@@ -153,6 +182,12 @@ public interface AnalysisMapper {
     /** 선별 파일과 각 파일 내용의 marker({@code [REDACTED]}) 수, id 순 (WP-1 AC7). */
     List<PreviewFileRow> findPreviewFiles(
             @Param("analysisId") long analysisId, @Param("marker") String marker);
+
+    /** 선별 파일 수 (WP-5 AC30·AC31). */
+    int countSelectedFiles(@Param("analysisId") long analysisId);
+
+    /** 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31). */
+    void updateFileSelected(@Param("fileId") long fileId, @Param("selected") boolean selected);
 
     /** 선별 밖 파일 수 (WP-1 AC7). */
     int countUnselectedFiles(@Param("analysisId") long analysisId);
@@ -270,10 +305,13 @@ public interface AnalysisMapper {
             @Param("now") LocalDateTime now);
 
     /**
-     * 진행 중인 미삭제 분석을 모두 FAILED로 바꾼다 (progress는 그대로, 재시작 복구). {@code before}가 있으면 그 시각보다 오래 멈춘 것만
-     * (WP-2 AC25 감시).
+     * 진행 중인 미삭제 분석을 FAILED로 바꾼다 (progress는 그대로, 재시작 복구). {@code before}가 있으면 그 시각보다 오래 멈춘 것만 (WP-2
+     * AC25 감시). {@link #findInterrupted}로 고른 뒤 같은 조건으로 한 행씩 바꾼다 (NT-2 AC4: 바꾼 분석마다 알림).
      */
+    List<Analysis> findInterrupted(@Param("before") LocalDateTime before);
+
     int failInterrupted(
+            @Param("id") long id,
             @Param("errorCode") String errorCode,
             @Param("errorMessage") String errorMessage,
             @Param("now") LocalDateTime now,

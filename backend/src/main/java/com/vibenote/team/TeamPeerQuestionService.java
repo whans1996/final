@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -66,16 +67,20 @@ public class TeamPeerQuestionService {
     /**
      * 질문을 보낸다 (AC21·AC22). 보낸 사람 행을 잠가 같은 사람의 동시 요청이 상한(답을 기다리는 질문 10개)을 함께 넘지 못하게 한다. 받은 사람에게
      * PEER_QUESTION 알림.
+     *
+     * <p>잠금 순서 (#422): 잠그지 않고 검증(TEAM_404 → 400 → TEAM_005 → TEAM_016)한 뒤 보낸 사람·받는 사람 회원 행을 id 순으로
+     * 잠그고 팀 행을 잠근 다음, 두 사람이 아직 멤버인지 다시 본다. INSERT가 받는 사람 행에 FK 공유 락을 잡으므로, 받는 사람의 떠나기(자기 회원 행 → 팀
+     * 행)와 순서가 엇갈리면 교착이 난다.
+     *
+     * <p>잠그기 전 일반 SELECT가 REPEATABLE READ 스냅샷을 잡으면 잠금을 기다린 사이 커밋된 같은 사람의 질문을 {@code countPending}이
+     * 못 봐 상한을 넘는다. 그래서 READ COMMITTED로 실행해 잠근 뒤의 조회가 최신 커밋을 보게 한다 (#422 리뷰, {@code
+     * QuizService.submit}과 같은 방식).
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public PeerQuestionCreatedResponse create(
             long teamId, long userId, CreatePeerQuestionRequest request) {
-        userService.lockActiveMember(userId);
-        // 팀 행을 잠가 받는 사람의 떠나기·내보내기(팀 행 잠금 후 질문 정리)와 줄 세운다. 순서는 leave와 같이 회원 → 팀
-        if (teamMapper.findByIdForUpdate(teamId) == null
-                || teamMapper.findRole(teamId, userId) == null) {
-            throw new BusinessException(ErrorCode.TEAM_404);
-        }
+        userService.getActiveMember(userId);
+        requireMember(teamId, userId);
         validate(request);
         long toUserId = request.toUserId();
         if (toUserId == userId) {
@@ -86,6 +91,26 @@ public class TeamPeerQuestionService {
         }
         Long projectId = request.projectId();
         if (projectId != null && teamProjectMapper.findInTeam(teamId, projectId) == null) {
+            throw new BusinessException(ErrorCode.TEAM_016);
+        }
+        // 회원 행(작은 id → 큰 id) → 팀 행. 잠근 뒤의 조회는 잠금 읽기라 기다린 사이 떠난 것을 본다
+        if (userId < toUserId) {
+            userService.lockActiveMember(userId);
+            userService.lockMember(toUserId);
+        } else {
+            userService.lockMember(toUserId);
+            userService.lockActiveMember(userId);
+        }
+        if (teamMapper.findByIdForUpdate(teamId) == null
+                || teamMapper.lockRole(teamId, userId) == null) {
+            throw new BusinessException(ErrorCode.TEAM_404);
+        }
+        if (teamMapper.lockRole(teamId, toUserId) == null) {
+            throw new BusinessException(ErrorCode.TEAM_005);
+        }
+        // 팀 프로젝트 삭제도 팀 행을 잠그므로 잠근 뒤 다시 본다. 기다린 사이 지워졌으면 FK 오류(500) 대신 TEAM_016 (#422 Codex). 같은 인자의
+        // findInTeam은 1차 캐시에서 옛 결과가 오므로 잠금 조회로 본다
+        if (projectId != null && !teamProjectMapper.lockInTeam(teamId, projectId)) {
             throw new BusinessException(ErrorCode.TEAM_016);
         }
         if (questionMapper.countPending(teamId, userId) >= MAX_PENDING) {
@@ -142,7 +167,7 @@ public class TeamPeerQuestionService {
                     NotificationType.PEER_ANSWER,
                     userId,
                     QUESTION_ANSWERED,
-                    link(teamId));
+                    link(teamId) + "&box=sent");
         }
         return PeerQuestionResponse.of(requireQuestion(teamId, questionId));
     }
@@ -159,6 +184,7 @@ public class TeamPeerQuestionService {
         questionMapper.delete(questionId);
     }
 
+    /** 질문 탭 (받은 함). 답 알림은 질문한 사람이 보낸 함에서 보도록 {@code &box=sent}를 붙인다 (#422). */
     private static String link(long teamId) {
         return "/teams/" + teamId + "/status?tab=questions";
     }

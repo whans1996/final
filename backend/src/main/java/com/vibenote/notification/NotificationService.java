@@ -85,6 +85,38 @@ public class NotificationService {
         notify(recipientId, type, actorId, message, link);
     }
 
+    /**
+     * 일괄 작업용 (A NT-2 AC5~AC10): {@code since} 이후 같은 종류 알림이 이미 있으면 넣지 않는다 (하루·한 주에 1개). 새로 넣었고
+     * {@code markOlderRead}면 {@code since} 전에 만든 같은 종류의 안 읽은 알림을 읽음으로 바꿔 배지에 하나만 남긴다 (AC7). 확인 후 넣는
+     * 방식이라 같은 회원을 동시에 처리하지 않는 일괄 작업에서만 쓴다.
+     *
+     * @return 새로 넣었으면 true
+     */
+    @Transactional
+    public boolean notifyOnceSince(
+            long recipientId,
+            NotificationType type,
+            String message,
+            String link,
+            LocalDateTime since,
+            boolean markOlderRead) {
+        Objects.requireNonNull(type, "type");
+        requireAppPath(link);
+        if (notificationMapper.existsSince(recipientId, type, since)) {
+            return false;
+        }
+        LocalDateTime now = now();
+        if (notificationMapper.insertForActive(
+                        recipientId, type, null, clipMessage(message), link, now)
+                != 1) {
+            return false;
+        }
+        if (markOlderRead) {
+            notificationMapper.markReadBefore(recipientId, type, since, now);
+        }
+        return true;
+    }
+
     /** 제목처럼 문장에 끼워 넣는 값을 max자(코드 포인트)로 줄인다. 넘으면 앞 max-1자 + "…". null은 빈 문자열. */
     public static String clip(String text, int max) {
         if (text == null) {
