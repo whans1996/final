@@ -89,6 +89,27 @@ class QuizCheckTest {
         assertThat(QuizCheck.mechanical(question(FOUR, -1, "설명"))).isFalse();
     }
 
+    /** EV-3: WP-7b(12-07)가 더한 O/X 문항은 보기가 ["맞다", "아니다"] 2개다. 보기 4개 규칙으로 세면 모두 실패가 된다. */
+    @Test
+    void EV3_OX_문항은_맞다_아니다_보기_2개와_정답_0_1이면_기계_검사를_통과한다() {
+        assertThat(QuizCheck.mechanical(ox(List.of("맞다", "아니다"), 1, "생성자로 받습니다."))).isTrue();
+        assertThat(QuizCheck.mechanical(ox(List.of("맞다", "아니다"), 0, "2번이 맞습니다.")))
+                .as("해설 위치 언급은 OX도 실패")
+                .isFalse();
+        assertThat(QuizCheck.mechanical(ox(List.of("맞다", "아니다"), 2, "설명"))).isFalse();
+        assertThat(QuizCheck.mechanical(ox(List.of("예", "아니오"), 0, "설명"))).isFalse();
+        assertThat(QuizCheck.mechanical(ox(FOUR, 0, "설명"))).isFalse();
+        assertThat(QuizCheck.mechanical(question(List.of("맞다", "아니다"), 0, "설명")))
+                .as("유형이 OX가 아니면 보기 4개 규칙 그대로")
+                .isFalse();
+    }
+
+    private static ObjectNode ox(List<String> choices, int answerIndex, String explanation) {
+        ObjectNode q = question(choices, answerIndex, explanation);
+        q.put("type", "OX");
+        return q;
+    }
+
     @Test
     void AC8_정답_유일률은_하나만_고르고_위치가_같을_때() {
         JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
