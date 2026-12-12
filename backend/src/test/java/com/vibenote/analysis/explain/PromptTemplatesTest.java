@@ -285,6 +285,32 @@ class PromptTemplatesTest {
                 .contains("코드로 확인되지 않는 것은 단정하지 않는다");
     }
 
+    // ── EV-3 AC4: v2 하락 중 확인된 가설(H1·H2)과 퀴즈 "정답 여럿"(E)만 겨냥한다 ──
+
+    @Test
+    void EV3_AC4_H1_주니어의_왜는_실행_순서와_데이터_전달로_좁히고_설계_판단은_쓰지_않는다() {
+        assertThat(guide(Level.JUNIOR))
+                .contains("실행·호출 순서와 데이터 전달")
+                .contains("설계 판단은 쓰지 않는다")
+                .doesNotContain("왜 이 레이어에 두었나");
+        assertThat(resource(PromptTemplates.path(LlmStage.FILE, Level.JUNIOR)))
+                .doesNotContain("왜 이 레이어에 두었고");
+    }
+
+    @Test
+    void EV3_AC4_H2_숙련_파일_설명은_explanation_첫_문장에_설계_의도를_쓴다() {
+        assertThat(resource(PromptTemplates.path(LlmStage.FILE, Level.SENIOR)))
+                .contains("`explanation`의 첫 문장은 이 파일의 설계 의도");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Level.class)
+    void EV3_AC4_E_이유_효과를_묻는_문항은_코드로도_맞는_다른_이유를_오답으로_쓰지_않는다(Level level) {
+        assertThat(resource(PromptTemplates.path(LlmStage.QUIZ, level)))
+                .contains("이 코드에서도 맞는 다른 이유·효과");
+        assertThat(resource("prompts/quiz_check/common.md")).contains("이 코드에서도 맞는 다른 이유·효과");
+    }
+
     // ── WP-4 AC25 스택 감지: 프롬프트 첫 줄의 고정 문구 → {{stack}} ──
 
     /** 분석 하나를 입력으로 받는 수준별 단계. 추천(RECOMMEND)은 카드 목록이 입력이라 스택이 없다. */
