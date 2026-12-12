@@ -167,6 +167,9 @@ class JobPostingServiceTest {
         client.answer =
                 code ->
                         List.of(
+                                // 같은 024를 부르는 응용SW 공고는 UI_UX에서 앞에 오지 않는다 (직무끼리 목록이 같아지지 않게)
+                                new Work24Posting(
+                                        "8", "백엔드 개발자 신입", "회사8", "20261101", "20261206", null),
                                 new Work24Posting(
                                         "1", "HR 인턴 채용", "회사1", "20261101", "20261207", null),
                                 new Work24Posting(
@@ -187,7 +190,8 @@ class JobPostingServiceTest {
         // 키워드 공고 3건(마감일 순) 다음에 나머지를 마감일 순으로 채운다. 제목·값은 고치지 않는다
         assertThat(r.items())
                 .extracting(JobPostingResponse::title)
-                .containsExactly("UI/UX 디자이너", "웹 퍼블리셔 경력", "프론트엔드 개발자 채용", "HR 인턴 채용", "온라인영업 신입");
+                .containsExactly(
+                        "UI/UX 디자이너", "웹 퍼블리셔 경력", "프론트엔드 개발자 채용", "백엔드 개발자 신입", "HR 인턴 채용");
     }
 
     @Test
@@ -197,6 +201,9 @@ class JobPostingServiceTest {
         }
         assertThat(JobPostingService.matches("백엔드 Java 개발자", List.of("java"))).isTrue();
         assertThat(JobPostingService.matches("HR 인턴", List.of("개발"))).isFalse();
+        assertThat(JobPostingService.matches("DB손해보험 IT 신입", roles.get(JobRole.DB).titleKeywords()))
+                .as("회사명 DB는 DB 직무 키워드에 걸리지 않는다")
+                .isFalse();
     }
 
     @Test

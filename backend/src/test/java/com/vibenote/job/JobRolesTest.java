@@ -62,7 +62,7 @@ class JobRolesTest {
     void 이슈396_공고_제목_키워드가_없으면_기동_실패() {
         assertThatThrownBy(() -> new JobRoles("ncs/job-roles-bad-keywords.json", null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("titleKeywords");
+                .hasMessageContaining("titleKeywords는 말 1개 이상");
     }
 
     @Test

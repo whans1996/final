@@ -37,8 +37,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * 직무별 공채 (WP-8 H5 AC17~AC19, DS-11). 고용24 공채속보를 직무의 직종코드마다 불러 마감 전 공고를 마감일 순으로 최대 {@value #LIMIT}건
- * 준다. DB에 저장하지 않고 직무별로 메모리에만 캐시한다(성공 1시간·실패 5분). 키가 없거나 실패하면 available=false로 검색 링크만 준다.
+ * 직무별 공채 (WP-8 H5 AC17~AC19, DS-11). 고용24 공채속보를 직무의 직종코드마다 불러 마감 전 공고를 최대 {@value #LIMIT}건 준다 (제목에
+ * 직무 키워드가 있는 공고 먼저, 그 안에서 마감일 순, #396). DB에 저장하지 않고 직무별로 메모리에만 캐시한다(성공 1시간·실패 5분). 키가 없거나 실패하면
+ * available=false로 검색 링크만 준다.
  */
 @Service
 public class JobPostingService {

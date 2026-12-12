@@ -76,8 +76,8 @@ public class JobRoles implements SmartInitializingSingleton {
                 throw invalid(path, code + " work24JobsCd는 3자리 직종코드 1개 이상이어야 합니다");
             }
             List<String> titleKeywords = strings(node, "titleKeywords", path);
-            if (titleKeywords.isEmpty() || titleKeywords.stream().anyMatch(String::isBlank)) {
-                throw invalid(path, code + " titleKeywords는 빈 값이 아닌 말 1개 이상이어야 합니다");
+            if (titleKeywords.isEmpty()) {
+                throw invalid(path, code + " titleKeywords는 말 1개 이상이어야 합니다");
             }
             read.add(
                     new JobDefinition(
