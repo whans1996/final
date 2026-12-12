@@ -24,7 +24,7 @@ K-1은 ① 카테고리를 12종으로 늘리고 ② 카드에 **수준별 한 �
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC1 | V15까지 적용된 DB와 시드 85장 | V16과 `R__seed_concepts.sql`을 적용하면 | `concepts`에 `summary_beginner`·`summary_junior`·`summary_senior`(VARCHAR(300) NULL)와 `body_beginner`·`body_junior`·`body_senior`(TEXT NULL)가 생기고 기존 카드는 6칸 모두 NULL이다. `SeedConceptsTest`는 시드 카테고리가 12종 **안에** 있는지(6종과 같은지가 아니라)와 난이도 3단계를 검사한다 |
-| AC2 | 카드 C에 `summary_junior`·`body_junior`만 있고 로그인 회원의 `users.level`이 `JUNIOR`일 때 | `GET /api/concepts/{C}` 하면 | 200. 기존 필드에 더해 `viewerLevel: "JUNIOR"`와 `levels` 배열이 온다. `levels`는 언제나 3개이고 순서는 `BEGINNER`·`JUNIOR`·`SENIOR`, 각 항목은 `{level, summary, body}`이며 없는 값은 `null`이다. 비로그인·깨진 토큰이면 `viewerLevel: null`이고 `levels`는 같다 (F-10 `wished`와 같은 규칙) |
+| AC2 | 카드 C에 `summary_junior`·`body_junior`만 있고 로그인 회원의 `users.level`이 `JUNIOR`일 때 | `GET /api/concepts/{C}` 하면 | 200. 기존 필드에 더해 `viewerLevel: "JUNIOR"`와 `levels` 배열이 온다. `levels`는 언제나 3개이고 순서는 `BEGINNER`·`JUNIOR`·`SENIOR`, 각 항목은 `{level, summary, body}`이며 없는 값은 `null`이다. 비로그인(토큰 없음)·탈퇴 회원이면 `viewerLevel: null`이고 `levels`는 같다(깨진 토큰은 #376부터 401) (F-10 `wished`와 같은 규칙) |
 | AC3 | 관리자가 | `POST`·`PUT /api/admin/concepts[/{id}]`에 `levels`를 보내면 | 보낸 배열로 6칸을 **통째로** 바꾼다(배열에 없는 수준은 두 칸 모두 NULL). 문자열은 앞뒤 공백을 지우고 빈 값은 NULL. `PUT`에 `levels`가 **없거나 null이면 기존 6칸을 그대로 둔다**(지금 관리자 폼이 이 칸을 몰라도 AI 초안 요약이 지워지지 않게). 응답 `AdminConceptDetailResponse`에도 AC2와 같은 `levels` 3개가 온다 |
 | AC4 | 관리자 생성·수정 요청에서 | `levels`에 `summary` 301자, `body` 10,001자, 같은 `level` 두 번, `level`이 `BEGINNER·JUNIOR·SENIOR` 밖, 항목 4개 이상을 보내면 | 400 `COMMON_400`, `details`에 `levels`(또는 `levels[i].summary` 등 해당 칸) 사유. 카드는 바뀌지 않는다 |
 | AC5 | 카테고리 12종 = `java·spring·web·security·mybatis·vue·database·javascript·tooling·typescript·react·cs` | 관리자가 `category: "typescript"`로 생성하면 / `"kotlin"`으로 생성하면 / `GET /api/concepts?category=react` 하면 | 201 / 400 `details.category`(메시지에 12종 나열) / `react` 카드만 온다. BE `ConceptCategories.ALL`, 관리자 검증 정규식, concept 스키마 `enum`, FE `CONCEPT_CATEGORIES`, 시드 `CATEGORY_ORDER`가 모두 같은 12종이다 (테스트로 묶는다) |
@@ -70,7 +70,7 @@ K-1은 ① 카테고리를 12종으로 늘리고 ② 카드에 **수준별 한 �
 }
 ```
 
-- `viewerLevel`: 로그인 회원의 `users.level`. 비로그인·깨진 토큰이면 `null`.
+- `viewerLevel`: 로그인 회원의 `users.level`. 비로그인(토큰 없음)·탈퇴 회원이면 `null` (깨진 토큰은 #376부터 401).
 - 화면 규칙(B, CD-1): `levels`에서 `viewerLevel`의 `body`가 있으면 그것을 본문으로, 없으면 공통 `body` + 그 수준 `summary`를 보인다(기획서 6.1절). 다른 수준으로 바꿔 보기는 B가 정한다.
 - 에러: 기존과 같음 (404 `CONCEPT_404`).
 
@@ -196,7 +196,7 @@ ALTER TABLE concepts
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
 | AC1 | `common/SeedConceptsTest` (카테고리 ⊆ 12종, 6칸 NULL), `concept/ConceptMapperTest#AC1_…`(6칸 읽기·쓰기) | 통합 (Testcontainers) |
-| AC2 | `concept/ConceptDetailApiTest#AC2_…` (로그인 JUNIOR·비로그인·깨진 토큰, 순서·null) | MockMvc 통합 |
+| AC2 | `concept/ConceptDetailApiTest#AC2_…` (로그인 JUNIOR·비로그인·탈퇴 회원, 순서·null) | MockMvc 통합 |
 | AC3·AC4 | `concept/admin/AdminConceptApiTest#AC3_…`·`#AC4_…` (통째 교체·PUT 생략 유지·빈 값 NULL / 301자·10,001자·중복·잘못된 level·4개) | MockMvc 통합 |
 | AC5 | `concept/admin/AdminConceptApiTest#AC5_…`, `concept/ConceptListApiTest#AC5_…`(category=react), `analysis/concept/ConceptCategoriesTest`(새 파일, 12종·별칭), `utils/__tests__/conceptCategories.spec.js`, `scripts/test/seed-format.test.mjs`(CATEGORY_ORDER) | MockMvc·단위·Vitest·node:test |
 | AC6 | `llm/LlmSchemasTest#AC6_…`(enum = ALL, levelSummaries required), `analysis/concept/ConceptPromptsTest#AC6_…`(세 파일에 12종·levelSummaries) | 단위 |

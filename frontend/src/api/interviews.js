@@ -23,6 +23,7 @@ export function fetchInterviewArchives(analysisId) {
 
 /**
  * 처음 만들기·FAILED 다시 시도·DONE 다시 만들기를 요청한다. 202로 PENDING 응답을 준다.
+ * 이슈 473: 다시 만들기가 실패하면 이전 묶음으로 DONE에 돌아오고 errorCode·errorMessage만 남는다 (DONE이어도 errorCode가 있을 수 있다).
  * 409 INTERVIEW_409(분석 미완료·이미 만드는 중), 429 INTERVIEW_429(다시 만들기 횟수 소진).
  * @param {number} analysisId
  */

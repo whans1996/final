@@ -256,4 +256,141 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
         return jdbc.queryForObject(
                 "SELECT original_text FROM cover_letter_checks WHERE id = ?", String.class, id);
     }
+
+    // ── #386: 감시 FAILED → 다시 시도 → 옛 스레드의 늦은 저장은 0행, 새 시도 결과만 남는다 ──
+
+    @Autowired com.vibenote.analysis.flow.FlowMapper flowMapper;
+    @Autowired com.vibenote.interview.InterviewMapper interviewMapper;
+    @Autowired com.vibenote.interview.PitchMapper pitchMapper;
+    @Autowired com.vibenote.analysis.AnalysisMapper analysisMapper;
+    @Autowired com.vibenote.interview.InterviewSaveService interviewSaveService;
+    @Autowired com.vibenote.interview.PitchSaveService pitchSaveService;
+    @Autowired com.vibenote.interview.InterviewFeedbackSaveService feedbackSaveService;
+    @Autowired com.vibenote.analysis.explain.FileExplainRequestService fileExplainService;
+
+    private int attempt(String table, String column, long id) {
+        return jdbc.queryForObject(
+                "SELECT " + column + " FROM " + table + " WHERE id = ?", Integer.class, id);
+    }
+
+    @Test
+    void 이슈386_다시_시도한_흐름에_옛_스레드의_늦은_실패와_결과는_저장되지_않고_새_시도만_저장된다() {
+        long userId = createUser("wp2att1", "JUNIOR");
+        long analysisId = analysis(userId, "DONE", minutesAgo(0), false);
+        long id = flow(analysisId, "GET /api/retry", minutesAgo(20));
+        int old = attempt("analysis_flows", "attempt", id);
+        watchdog.sweep();
+        assertThat(flowMapper.resetFailed(id, 3, minutesAgo(0))).isEqualTo(1);
+        assertThat(attempt("analysis_flows", "attempt", id)).isEqualTo(old + 1);
+
+        flowService.markFailed(id, com.vibenote.common.exception.ErrorCode.LLM_503, old);
+        flowService.complete(id, new FlowResult("옛 요약", List.of()), old);
+        assertThat(flowStatus(id)).isEqualTo("PENDING");
+
+        flowService.complete(id, new FlowResult("새 요약", List.of()), old + 1);
+        assertThat(flowStatus(id)).isEqualTo("DONE");
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT summary FROM analysis_flows WHERE id = ?",
+                                String.class,
+                                id))
+                .isEqualTo("새 요약");
+    }
+
+    @Test
+    void 이슈386_다시_시도한_면접_질문_소개_자료에_옛_스레드의_늦은_저장은_0행이다() {
+        long userId = createUser("wp2att2", "JUNIOR");
+        long analysisId = analysis(userId, "DONE", minutesAgo(0), false);
+        long interviewId = interview(analysisId, minutesAgo(20));
+        long pitchId = pitch(analysisId, minutesAgo(20));
+        int oldInterview = attempt("analysis_interviews", "attempt", interviewId);
+        int oldPitch = attempt("analysis_pitches", "attempt", pitchId);
+        watchdog.sweep();
+        assertThat(interviewMapper.resetFailed(interviewId, 3, minutesAgo(0))).isEqualTo(1);
+        assertThat(pitchMapper.resetFailed(pitchId, 3, minutesAgo(0))).isEqualTo(1);
+
+        interviewSaveService.markFailed(
+                interviewId, com.vibenote.common.exception.ErrorCode.LLM_503, oldInterview);
+        assertThat(interviewSaveService.complete(interviewId, List.of(), List.of(), oldInterview))
+                .isFalse();
+        pitchSaveService.markFailed(
+                pitchId, com.vibenote.common.exception.ErrorCode.LLM_503, oldPitch);
+        assertThat(pitchSaveService.complete(pitchId, null, oldPitch)).isFalse();
+        assertThat(status("analysis_interviews", interviewId)).isEqualTo("PENDING");
+        assertThat(status("analysis_pitches", pitchId)).isEqualTo("PENDING");
+
+        assertThat(
+                        interviewSaveService.complete(
+                                interviewId, List.of(), List.of(), oldInterview + 1))
+                .isTrue();
+        assertThat(status("analysis_interviews", interviewId)).isEqualTo("DONE");
+        assertThat(pitchSaveService.complete(pitchId, null, oldPitch + 1)).isTrue();
+        assertThat(status("analysis_pitches", pitchId)).isEqualTo("DONE");
+    }
+
+    @Test
+    void 이슈386_다시_요청한_답_피드백과_파일_설명에_옛_스레드의_늦은_저장은_0행이다() {
+        long userId = createUser("wp2att3", "JUNIOR");
+        long analysisId = analysis(userId, "DONE", minutesAgo(0), false);
+        long interviewId = interview(analysisId, minutesAgo(0));
+        jdbc.update("UPDATE analysis_interviews SET status = 'DONE' WHERE id = ?", interviewId);
+        long answerId = answer(userId, interviewId, 1, minutesAgo(20));
+        long fileId = fileExplain(analysisId, "Retry.java", minutesAgo(20));
+        // 복습에 넣을 공개 카드 (옛 시도의 늦은 저장이면 복습 계획도 넣지 않아야 한다).
+        // source는 SEED가 아니게 둔다: DB를 같이 쓰는 시드 검사(SeedConceptsTest·NcsUnitSeedTest)에 섞이지 않게
+        jdbc.update("DELETE FROM concepts WHERE name = '이슈386 카드'");
+        jdbc.update(
+                "INSERT INTO concepts (name, category, difficulty, summary, status, source) VALUES"
+                        + " ('이슈386 카드', 'spring', 'JUNIOR', '요약', 'PUBLISHED', 'AI')");
+        long concept = lastId("concepts");
+        jdbc.update(
+                "INSERT INTO analysis_concepts (analysis_id, concept_id) VALUES (?, ?)",
+                analysisId,
+                concept);
+        int oldAnswer = attempt("interview_answers", "attempt", answerId);
+        int oldFile = attempt("analysis_files", "explain_attempt", fileId);
+        watchdog.sweep();
+        assertThat(interviewMapper.resetAnswerFailed(answerId, minutesAgo(0))).isEqualTo(1);
+        analysisMapper.startFileExplain(fileId, minutesAgo(0));
+        assertThat(attempt("interview_answers", "attempt", answerId)).isEqualTo(oldAnswer + 1);
+        assertThat(attempt("analysis_files", "explain_attempt", fileId)).isEqualTo(oldFile + 1);
+
+        var parsed =
+                new com.vibenote.interview.InterviewFeedbackParser.Parsed(
+                        List.of(1),
+                        List.of(),
+                        List.of(),
+                        List.of(concept),
+                        "옛 조언",
+                        com.vibenote.interview.FeedbackGrade.GOOD,
+                        null,
+                        null,
+                        List.of());
+        assertThat(feedbackSaveService.complete(answerId, analysisId, parsed, oldAnswer)).isFalse();
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM review_plans WHERE user_id = ?",
+                                Integer.class,
+                                userId))
+                .isZero();
+        feedbackSaveService.markFailed(
+                answerId, com.vibenote.common.exception.ErrorCode.LLM_503, oldAnswer);
+        fileExplainService.markDone(
+                analysisId,
+                new com.vibenote.analysis.explain.FileExplanation(fileId, "옛 역할", "옛 요약"),
+                oldFile);
+        fileExplainService.markFailed(fileId, oldFile);
+
+        assertThat(status("interview_answers", answerId)).isEqualTo("PENDING");
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT explain_status FROM analysis_files WHERE id = ?",
+                                String.class,
+                                fileId))
+                .isEqualTo("PENDING");
+
+        assertThat(feedbackSaveService.complete(answerId, analysisId, parsed, oldAnswer + 1))
+                .isTrue();
+        assertThat(status("interview_answers", answerId)).isEqualTo("DONE");
+    }
 }

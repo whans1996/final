@@ -9,7 +9,7 @@
     </resultMap>
 
     <sql id="pitchColumns">
-        id, analysis_id, status, error_code, regenerations, content, generated_at, created_at, updated_at,
+        id, analysis_id, status, error_code, regenerations, content, generated_at, attempt, created_at, updated_at,
         edited_short_script, edited_long_script, edited_at
     </sql>
 
@@ -30,13 +30,14 @@
     <!-- FAILED 다시 시도. retry_count가 max 미만일 때만 1 늘린다 (WP-2 AC23). 0행이면 횟수 소진 -->
     <update id="resetFailed">
         UPDATE analysis_pitches
-        SET status = 'PENDING', error_code = NULL, updated_at = #{now}, retry_count = retry_count + 1
+        SET status = 'PENDING', error_code = NULL, updated_at = #{now}, retry_count = retry_count + 1, attempt = attempt + 1
         WHERE id = #{id} AND status = 'FAILED' AND retry_count &lt; #{max}
     </update>
 
     <update id="startRegeneration">
         UPDATE analysis_pitches
-        SET status = 'PENDING', regenerations = regenerations + 1, error_code = NULL, updated_at = #{now}
+        SET status = 'PENDING', regenerations = regenerations + 1, error_code = NULL, updated_at = #{now},
+            attempt = attempt + 1
         WHERE id = #{id} AND status = 'DONE' AND regenerations &lt; #{max}
     </update>
 
@@ -45,12 +46,14 @@
         SET status = 'DONE', error_code = NULL, generated_at = #{now}, updated_at = #{now},
             content = #{content, javaType=com.vibenote.interview.PitchContent, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
         WHERE id = #{id} AND status = 'PENDING'
+          <if test="attempt != null">AND attempt = #{attempt}</if>
     </update>
 
     <update id="markFailed">
         UPDATE analysis_pitches
         SET status = 'FAILED', error_code = #{errorCode}, content = NULL, updated_at = #{now}
         WHERE id = #{id} AND status = 'PENDING'
+          <if test="attempt != null">AND attempt = #{attempt}</if>
     </update>
 
     <update id="failAllPending">

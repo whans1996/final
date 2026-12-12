@@ -74,10 +74,13 @@ class PostAuthApiTest extends PostApiTestBase {
     }
 
     @Test
-    void AC12_목록과_상세는_토큰이_깨져_있어도_200이다() throws Exception {
+    void AC12_이슈376_목록과_상세는_토큰이_없으면_200이고_깨진_토큰이면_401이다() throws Exception {
+        perform(get(POSTS), null).andExpect(status().isOk());
+        perform(get(POST, post), null).andExpect(status().isOk());
+        // #376: 공개 GET도 깨진 토큰이면 비회원으로 내리지 않고 401 (내 글 수정 버튼이 사라진 채 남지 않게)
         for (String authorization : List.of(expiredBearer(me), "Bearer not-a-jwt")) {
-            perform(get(POSTS), authorization).andExpect(status().isOk());
-            perform(get(POST, post), authorization).andExpect(status().isOk());
+            perform(get(POSTS), authorization).andExpect(status().isUnauthorized());
+            perform(get(POST, post), authorization).andExpect(status().isUnauthorized());
         }
     }
 }

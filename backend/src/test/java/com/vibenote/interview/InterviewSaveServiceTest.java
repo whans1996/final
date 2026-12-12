@@ -99,19 +99,86 @@ class InterviewSaveServiceTest extends InterviewTestSupport {
     }
 
     @Test
-    void AC6_이슈460_실패하면_이전_질문을_그대로_두고_FAILED다() {
+    void AC6_이슈473_다시_만들기가_실패하면_이전_묶음으로_DONE에_돌아오고_오류를_남기며_형식_오류면_횟수는_그대로다() {
         long userId = createUser("save3");
         long analysisId = analysis(userId, "DONE", "JUNIOR");
         long fileId = fileIds(analysisId).get(0);
         long interviewId = insertInterview(analysisId, "PENDING", 1, null);
         insertQuestion(interviewId, 1, fileId, "[]");
+        jdbc.update(
+                "UPDATE analysis_interviews SET owned_paths = '[\"src/a\"]' WHERE id = ?",
+                interviewId);
+        Object generatedAt = interviewRow(analysisId).get("generated_at");
+
+        saveService.markFailed(interviewId, ErrorCode.LLM_502);
+
+        Map<String, Object> row = interviewRow(analysisId);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat(row.get("error_code")).isEqualTo("LLM_502");
+        // 형식 오류는 같은 분석에서 되풀이될 수 있어 횟수를 돌려주지 않는다 (팀 공용 하루 LLM 상한 보호, 리뷰)
+        assertThat(row.get("regenerations")).isEqualTo(1);
+        assertThat(row.get("generated_at")).isEqualTo(generatedAt);
+        assertThat(row.get("owned_paths")).isNotNull();
+        // #460 I-4: 이전 묶음·답이 그대로 남는다
+        assertThat(questionRows(interviewId)).hasSize(1);
+    }
+
+    @Test
+    void AC6_이슈473_인프라_실패면_다시_만들기_횟수를_돌려준다() {
+        long userId = createUser("save8");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long interviewId = insertInterview(analysisId, "PENDING", 2, null);
+        insertQuestion(interviewId, 1, fileIds(analysisId).get(0), "[]");
+
+        saveService.markFailed(interviewId, ErrorCode.LLM_503);
+
+        Map<String, Object> row = interviewRow(analysisId);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat(row.get("regenerations")).isEqualTo(1);
+    }
+
+    @Test
+    void AC4_이슈473_처음_만들기가_실패하면_묶음이_없어_그대로_FAILED다() {
+        long userId = createUser("save5");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long interviewId = insertInterview(analysisId, "PENDING", 0, null);
 
         saveService.markFailed(interviewId, ErrorCode.LLM_502);
 
         Map<String, Object> row = interviewRow(analysisId);
         assertThat(row.get("status")).isEqualTo("FAILED");
         assertThat(row.get("error_code")).isEqualTo("LLM_502");
-        // #460 I-4 (AC6 개정): 다시 만들기가 실패해도 이전 묶음·답이 그대로 보인다
-        assertThat(questionRows(interviewId)).hasSize(1);
+    }
+
+    @Test
+    void AC10_이슈473_다시_만드는_중_재시작_감시로_멈춰도_이전_묶음이_있으면_DONE으로_돌아온다() {
+        long userId = createUser("save6");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long fileId = fileIds(analysisId).get(0);
+        long interviewId = insertInterview(analysisId, "PENDING", 2, null);
+        insertQuestion(interviewId, 1, fileId, "[]");
+        long other = analysis(userId, "DONE", "JUNIOR");
+        long firstTime = insertInterview(other, "PENDING", 0, null);
+
+        saveService.failInterrupted();
+
+        assertThat(interviewRow(analysisId).get("status")).isEqualTo("DONE");
+        assertThat(interviewRow(analysisId).get("error_code")).isEqualTo("ANALYSIS_500");
+        assertThat(interviewRow(analysisId).get("regenerations")).isEqualTo(1);
+        assertThat(interviewRow(other).get("status")).isEqualTo("FAILED");
+        assertThat(firstTime).isPositive();
+    }
+
+    @Test
+    void AC6_이슈473_다시_만들기가_성공하면_다시_시도_횟수를_0으로_되돌린다() {
+        long userId = createUser("save7");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long fileId = fileIds(analysisId).get(0);
+        long interviewId = insertInterview(analysisId, "PENDING", 0, null);
+        jdbc.update("UPDATE analysis_interviews SET retry_count = 3 WHERE id = ?", interviewId);
+
+        saveService.complete(interviewId, List.of(question(1, fileId)), List.of());
+
+        assertThat(interviewRow(analysisId).get("retry_count")).isEqualTo(0);
     }
 }

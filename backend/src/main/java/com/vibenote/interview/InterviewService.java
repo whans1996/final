@@ -154,7 +154,8 @@ public class InterviewService {
         AnalysisInterview interview = found.get();
         boolean done = interview.getStatus() == InterviewStatus.DONE;
         boolean failed = interview.getStatus() == InterviewStatus.FAILED;
-        String errorCode = failed ? interview.getErrorCode() : null;
+        // #473: 다시 만들기가 실패해 DONE으로 돌아온 면접도 실패 사유를 준다 (DONE이 되면 성공 저장이 error_code를 지운다)
+        String errorCode = failed || done ? interview.getErrorCode() : null;
         // #460 I-4: 다시 만들기 중(PENDING)·실패(FAILED)여도 이전 묶음이 남아 있으면 그 질문·답을 그대로 보인다
         List<InterviewQuestionRow> current = mapper.findQuestions(interview.getId());
         boolean shown = done || !current.isEmpty();
@@ -165,7 +166,7 @@ public class InterviewService {
                 analysisId,
                 interview.getStatus(),
                 errorCode,
-                failed ? errorMessage(errorCode) : null,
+                errorCode != null ? errorMessage(errorCode) : null,
                 Math.max(0, properties.maxRegenerations() - interview.getRegenerations()),
                 done && interview.getGeneratedAt() != null
                         ? interview.getGeneratedAt().atZone(ClockConfig.ZONE).toOffsetDateTime()

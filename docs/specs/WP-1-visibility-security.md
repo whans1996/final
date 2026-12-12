@@ -114,7 +114,7 @@ spec은 하나, PR은 둘이다. PR① 본문은 `Roadmap: WP-1 (일부)`(머지
 - 서비스의 "볼 수 있는 분석" 검사는 `AnalysisViewer(Long userId, String shareTokenHash)`(PR①은 userId만)로 바꾸고, `viewable` SQL에 `#{userId} IS NOT NULL` 조건을 넣는다. PR②에서 링크 분기를 더한다:
   `OR (#{shareTokenHash} IS NOT NULL AND a.status='DONE' AND 주인 ACTIVE AND EXISTS(활성 링크 해시 일치))`
 - 파일 단건·선별 밖 목록: 주인이 아니면 `selected = TRUE` 조건을 붙인다 (`findFile`에 `ownerView` 파라미터, 또는 서비스에서 `selected` 확인 후 `ANALYSIS_001`).
-- 이 6개 경로는 `Authorization: Bearer`를 **보냈는데** 만료·위조면 비회원으로 내리지 않고 401 `AUTH_401`을 준다 (`SecurityConfig.REJECT_INVALID_TOKEN_GET_PATHS`, `JwtAuthenticationFilter`). 주인이 만료된 Access 토큰으로 남 취급(선별 밖 404·비공개 404)을 받아 FE 재발급(401에서만)을 놓치지 않게 한다 (PR #374 Codex, `PublicAnalysisAccessApiTest#AC3_분석_공개_GET에_잘못된_토큰을_*`). 토큰이 없으면 비회원 그대로다. 다른 도메인 공개 GET은 바꾸지 않는다.
+- 이 6개 경로는 `Authorization: Bearer`를 **보냈는데** 만료·위조면 비회원으로 내리지 않고 401 `AUTH_401`을 준다 (`SecurityConfig.REJECT_INVALID_TOKEN_GET_PATHS`, `JwtAuthenticationFilter`). 주인이 만료된 Access 토큰으로 남 취급(선별 밖 404·비공개 404)을 받아 FE 재발급(401에서만)을 놓치지 않게 한다 (PR #374 Codex, `PublicAnalysisAccessApiTest#AC3_분석_공개_GET에_잘못된_토큰을_*`). 토큰이 없으면 비회원 그대로다. 다른 도메인 공개 GET은 바꾸지 않는다. (12-12 #376 개정) 공개 GET 전체(봇용 `/api/og/**` 제외)로 넓혔다. FE는 재발급까지 실패하면 GET만 토큰 없이 한 번 더 요청해 공개 화면을 비회원으로 보인다(`api/http.js`).
 
 ### `GET /api/analyses/{id}/visibility/preview` (PR①)
 

@@ -202,7 +202,10 @@ public class InterviewAnswerService {
                                         a -> response(a, visible), Collectors.toList())));
     }
 
-    /** 분석 잠금 → 면접 DONE·질문이 아직 있는지 (AC7). 잠금은 다시 만들기(I-1a)와 같은 행이라 둘이 차례로 판정된다. */
+    /**
+     * 분석 잠금 → 면접이 다시 만드는 중(PENDING)이 아니고(#473부터 FAILED도 받는다) 질문이 지금 묶음에 있는지 (AC7). 잠금은 다시
+     * 만들기(I-1a)와 같은 행이라 둘이 차례로 판정된다.
+     */
     private void lockAndCheck(long userId, AnswerTarget target) {
         analysisService
                 .lockOwnedDetail(userId, target.analysisId())
@@ -211,7 +214,8 @@ public class InterviewAnswerService {
         if (interview.isEmpty()) {
             throw new BusinessException(ErrorCode.INTERVIEW_404);
         }
-        if (interview.get().getStatus() != InterviewStatus.DONE) {
+        // #473: FAILED여도 지금 묶음에는 답할 수 있다 (다시 만드는 중 PENDING만 막는다)
+        if (interview.get().getStatus() == InterviewStatus.PENDING) {
             throw new BusinessException(ErrorCode.INTERVIEW_001);
         }
         // #460: 보관한 묶음 질문에는 답하지 않는다 (지금 묶음만)

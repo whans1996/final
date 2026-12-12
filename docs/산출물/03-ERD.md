@@ -273,6 +273,7 @@ erDiagram
         text why_this_way "왜 이렇게 썼나 (V21)"
         text common_misconception "흔한 오해 (V21)"
         varchar explain_status "요청 시 설명 PENDING|DONE|FAILED (V30)"
+        int explain_attempt "요청 시 설명 실행 번호, 다시 요청마다 +1 (V66 #386)"
         datetime explain_requested_at "요청 시 설명 요청 시각 (V30)"
         datetime explained_at "설명 저장 시각, 진행 기록 순서 (V45)"
     }
@@ -289,6 +290,7 @@ erDiagram
         varchar scenario "NORMAL|FAILURE, (analysis_id, endpoint, scenario) UK (V57)"
         varchar status "PENDING|DONE|FAILED (V5)"
         int retry_count "FAILED 다시 시도 수, 최대 3 (V36)"
+        int attempt "실행 번호, 다시 시도·다시 만들기마다 +1, 늦은 저장 막기 (V66 #386)"
         text summary
         json steps
         varchar error_code
@@ -300,6 +302,7 @@ erDiagram
         varchar error_code
         int regenerations "DONE 다시 만들기 사용 수"
         int retry_count "FAILED 다시 시도 수, 최대 3 (V36)"
+        int attempt "실행 번호, 다시 시도·다시 만들기마다 +1, 늦은 저장 막기 (V66 #386)"
         datetime generated_at
         json owned_paths "만들 때 쓴 담당 폴더 (T-1b, 없으면 NULL)"
     }
@@ -310,6 +313,7 @@ erDiagram
         varchar error_code
         int regenerations "DONE 다시 만들기 사용 수"
         int retry_count "FAILED 다시 시도 수, 최대 3 (V36)"
+        int attempt "실행 번호, 다시 시도·다시 만들기마다 +1, 늦은 저장 막기 (V66 #386)"
         json content "30초·2분 소개, 기술 선택 이유 (DONE만)"
         datetime generated_at
         varchar edited_short_script "내가 고친 30초 소개 (V54, I7)"
@@ -399,6 +403,7 @@ erDiagram
         varchar follow_up_question "그 답 피드백의 꼬리 질문 글 (V54)"
         json follow_up_key_points "꼬리 답을 채점할 꼬리 질문 포인트 (V63 #460, 옛 꼬리 답은 NULL)"
         int elapsed_seconds "답을 쓰는 데 걸린 초 0~3600 (V54)"
+        int attempt "피드백 실행 번호, 다시 요청마다 +1 (V66 #386)"
     }
     cover_letter_checks {
         bigint id PK
@@ -805,6 +810,7 @@ erDiagram
 | V63 | `interview_questions.generation`·`archived_at`, 유일 키 `(interview_id, generation, no)`, `interview_answers.follow_up_key_points` (질문 묶음 보관·꼬리 답 포인트) | I-1a·I-1b (#460) |
 | V64 | `review_plans.review_counted` BOOLEAN(기본 TRUE): 평가 완료가 `learning_days.review_count`에 들어갔는지. 퀴즈 제출로 끝낸 복습은 FALSE라 되돌려도 복습 수를 빼지 않는다 (`done_via = QUIZ`는 복습 화면 평가에도 붙어 이 판단에 못 쓴다) | WP-7 (#464) |
 | V65 | `analysis_files.error_advice` (전역 예외 처리기 후보, 이미 있는 행은 예전 조건 `ControllerAdvice` 원문 포함으로 한 번 채움) | WP-5 (#470) |
+| V66 | `analysis_flows`·`analysis_interviews`·`analysis_pitches`·`interview_answers`.`attempt`, `analysis_files.explain_attempt` INT(기본 0): 다시 시도·다시 만들기·다시 요청마다 +1, 작업은 시작 때 읽은 번호일 때만 결과·실패를 저장 (감시 FAILED 뒤 다시 시도한 새 시도를 옛 스레드가 덮지 않게) | WP-2 (#386) |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 
