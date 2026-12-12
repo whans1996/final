@@ -46,6 +46,16 @@ describe('OwnershipMap 담당 지도 (WP-10 AC12)', () => {
     )
   })
 
+  it('이슈454 이해한 수를 숨겼으면(null) 숫자 대신 이유를 쓰고 경고하지 않는다', () => {
+    const wrapper = mountMap([folder({ understoodCount: null })])
+    const row = wrapper.find('[data-folder="backend/team"]')
+
+    expect(row.find('[data-role="understood"]').text()).toContain('인원이 적어 숨겼어요')
+    expect(row.find('[data-role="understood"]').text()).not.toContain('null')
+    expect(row.find('[data-role="understood"]').text()).toContain('동환')
+    expect(row.find('[data-role="bus-warning"]').exists()).toBe(false)
+  })
+
   it('AC12 missing이면 "지금 분석에 없는 폴더예요" 배지, 담당자가 없으면 "담당 없음"', () => {
     const wrapper = mountMap([folder({ missing: true, owners: [] })])
 

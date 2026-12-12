@@ -3,6 +3,7 @@ package com.vibenote.team;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -214,6 +215,116 @@ class TeamOwnerConcurrencyTest extends TeamTestSupport {
 
     interface Action {
         void run() throws Exception;
+    }
+
+    @Test
+    void 이슈422_받는_사람이_떠나는_중에_질문을_보내도_교착_없이_TEAM_005다() throws Exception {
+        long u = insertUser("wp3cqu");
+        long v = insertUser("wp3cqv");
+        long team = insertTeam(u, "wp3c-질문", "WP3C0Q01", BASE);
+        addMember(team, v, BASE.plusMinutes(1));
+
+        // T1: V의 떠나기처럼 V 회원 행 → (U의 요청이 기다리기 시작한 뒤) 팀 행을 잠그고 V를 지운다.
+        // 옛 순서(보낸 사람 → 팀 → INSERT가 받는 사람 행 공유 락)면 서로 기다려 한쪽이 교착으로 롤백된다
+        runWhileWaitingThen(
+                s -> jdbc.queryForList("SELECT id FROM users WHERE id = ? FOR UPDATE", v),
+                s -> {
+                    jdbc.queryForList("SELECT id FROM teams WHERE id = ? FOR UPDATE", team);
+                    jdbc.update(
+                            "DELETE FROM team_members WHERE team_id = ? AND user_id = ?", team, v);
+                },
+                () ->
+                        perform(
+                                        post("/api/teams/{id}/peer-questions", team),
+                                        u,
+                                        "{\"toUserId\":" + v + ",\"question\":\"떠나는 중?\"}")
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.code").value("TEAM_005")));
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM team_peer_questions WHERE team_id = ?",
+                                Long.class,
+                                team))
+                .isZero();
+    }
+
+    @Test
+    void 이슈422_리뷰_보낸_사람_잠금을_기다린_사이_10번째_질문이_커밋되면_TEAM_019다() throws Exception {
+        long u = insertUser("wp3cpu");
+        long v = insertUser("wp3cpv");
+        long team = insertTeam(u, "wp3c-상한", "WP3C0Q02", BASE);
+        addMember(team, v, BASE.plusMinutes(1));
+        for (int i = 0; i < 9; i++) {
+            insertPending(team, u, v);
+        }
+
+        // T1: 같은 사람의 다른 요청처럼 U 회원 행을 잠그고, U의 요청이 기다리기 시작한 뒤 10번째 질문을 넣고 커밋한다.
+        // 잠그기 전 일반 SELECT로 잡은 스냅샷에서 세면 9개로 보여 11개가 된다
+        runWhileWaitingThen(
+                s -> jdbc.queryForList("SELECT id FROM users WHERE id = ? FOR UPDATE", u),
+                s -> insertPending(team, u, v),
+                () ->
+                        perform(
+                                        post("/api/teams/{id}/peer-questions", team),
+                                        u,
+                                        "{\"toUserId\":" + v + ",\"question\":\"열한 번째?\"}")
+                                .andExpect(status().isConflict())
+                                .andExpect(jsonPath("$.code").value("TEAM_019")));
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM team_peer_questions WHERE team_id = ?",
+                                Long.class,
+                                team))
+                .isEqualTo(10);
+    }
+
+    @Test
+    void 이슈422_Codex_팀_잠금을_기다린_사이_프로젝트가_지워지면_TEAM_016이다() throws Exception {
+        long u = insertUser("wp3cru");
+        long v = insertUser("wp3crv");
+        long team = insertTeam(u, "wp3c-프로젝트", "WP3C0Q03", BASE);
+        addMember(team, v, BASE.plusMinutes(1));
+        jdbc.update(
+                "INSERT INTO team_projects (team_id, source_url, name, created_by, created_at)"
+                        + " VALUES (?, 'https://github.com/o/r', 'r', ?, ?)",
+                team,
+                u,
+                BASE);
+        long project = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+
+        // T1: 프로젝트 삭제처럼 팀 행을 잠그고, U의 요청이 기다리기 시작한 뒤 프로젝트를 지우고 커밋한다
+        runWhileWaitingThen(
+                s -> jdbc.queryForList("SELECT id FROM teams WHERE id = ? FOR UPDATE", team),
+                s -> jdbc.update("DELETE FROM team_projects WHERE id = ?", project),
+                () ->
+                        perform(
+                                        post("/api/teams/{id}/peer-questions", team),
+                                        u,
+                                        "{\"toUserId\":"
+                                                + v
+                                                + ",\"projectId\":"
+                                                + project
+                                                + ",\"question\":\"지워지는 중?\"}")
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.code").value("TEAM_016")));
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM team_peer_questions WHERE team_id = ?",
+                                Long.class,
+                                team))
+                .isZero();
+    }
+
+    private void insertPending(long team, long from, long to) {
+        jdbc.update(
+                "INSERT INTO team_peer_questions (team_id, from_user_id, to_user_id, question,"
+                        + " created_at) VALUES (?, ?, ?, '질문', NOW())",
+                team,
+                from,
+                to);
     }
 
     /** T1이 body를 실행하고 잠금을 쥔 채, T2(action)가 시작해 잠금을 기다릴 때까지 커밋을 미룬다. */

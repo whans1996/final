@@ -14,6 +14,9 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface LearningDayMapper {
 
+    /** 그날 행이 없으면 만들고, 있으면 그 행을 잠근다 (#464 AC1 Codex: 같은 날 처음 답한 문항 수를 세기 전 직렬화). */
+    void lockDay(@Param("userId") long userId, @Param("day") LocalDate day);
+
     /** 그날 행이 없으면 만들고 퀴즈 답 수를 더한다. */
     void addQuiz(
             @Param("userId") long userId, @Param("day") LocalDate day, @Param("count") int count);

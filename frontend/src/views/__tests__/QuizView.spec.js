@@ -661,6 +661,15 @@ describe('QuizView WP-7 학습 루프', () => {
     vi.useRealTimers()
   })
 
+  it('이슈464 AC7 RECHECK면 같은 날 틀린 뒤 맞혀서 복습을 내일 다시 확인한다고 알린다', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-19T08:30:00Z'))
+    expect(reviewLabel({ action: 'RECHECK', planDate: '2026-11-20' })).toBe(
+      '오늘 틀렸던 개념이라 11월 20일에 한 번 더 확인할게요',
+    )
+    vi.useRealTimers()
+  })
+
   it('WP-7 AC14 점수 아래 "다음에 할 일": 틀린 문항만 다시 풀기·오늘 복습·다른 분석의 이어서 풀 퀴즈', async () => {
     learningApi.fetchLearningSummary.mockResolvedValue({
       todayReviewCount: 4,

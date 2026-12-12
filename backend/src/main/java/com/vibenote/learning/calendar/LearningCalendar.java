@@ -12,8 +12,9 @@ import java.util.Set;
  *
  * <ul>
  *   <li>확인 수 = 퀴즈 답 + 복습 평가. 목표량 이상이면 {@code MET}, 미달이면 읽기가 있을 때 {@code READ}, 아니면 {@code NONE}
- *   <li>쉬는 날: 처음 {@code MET}가 나온 날 뒤의 <b>지난</b> 미달 날(오늘 제외)을 날짜순으로 달마다 {@value
- *       #FREEZES_PER_MONTH}개까지 {@code FREEZE}로 메운다
+ *   <li>쉬는 날 (#464 AC6): 어제부터 거꾸로 미달 날이 이어진 공백을 찾고, 왼쪽이 {@code MET}인 공백(첫 MET 전 공백은 빼고)을 통째로 메울 수
+ *       있으면(그 공백 날들의 달마다 남은 수 {@value #FREEZES_PER_MONTH}개 안) 모두 {@code FREEZE}로 메운다. 통째로 못 메우는 공백은
+ *       하나도 쓰지 않는다. 그래서 연속을 이을 수 있는 최근 공백이 먼저 쓴다
  *   <li>연속: 오늘이 MET면 오늘부터, 아니면 어제부터 거꾸로 센다. MET는 1일로 세고 FREEZE는 잇기만 하고 세지 않으며 그 밖에서 멈춘다
  *   <li>기념: 오늘 MET이고 연속이 {@link #MILESTONES} 중 하나면 그 수
  * </ul>
@@ -44,23 +45,47 @@ public final class LearningCalendar {
         Map<LocalDate, DayStatus> statuses = new LinkedHashMap<>();
         Map<LocalDate, Integer> counts = new LinkedHashMap<>();
         Map<YearMonth, Integer> freezesUsed = new HashMap<>();
-        boolean metOnce = false;
         for (LocalDate d = joinDate; !d.isAfter(today); d = d.plusDays(1)) {
             DayActivity a = days.getOrDefault(d, new DayActivity(0, 0));
             DayStatus status;
             if (a.count() >= dailyGoal) {
                 status = DayStatus.MET;
-            } else if (metOnce
-                    && d.isBefore(today)
-                    && freezesUsed.getOrDefault(YearMonth.from(d), 0) < FREEZES_PER_MONTH) {
-                status = DayStatus.FREEZE;
-                freezesUsed.merge(YearMonth.from(d), 1, Integer::sum);
             } else {
                 status = a.reads() > 0 ? DayStatus.READ : DayStatus.NONE;
             }
-            metOnce |= status == DayStatus.MET;
             statuses.put(d, status);
             counts.put(d, a.count());
+        }
+        // 어제부터 거꾸로 공백(미달 날이 이어진 구간)을 찾아 통째로 메울 수 있을 때만 메운다
+        LocalDate d = today.minusDays(1);
+        while (!d.isBefore(joinDate)) {
+            if (statuses.get(d) == DayStatus.MET) {
+                d = d.minusDays(1);
+                continue;
+            }
+            LocalDate end = d;
+            while (!d.isBefore(joinDate) && statuses.get(d) != DayStatus.MET) {
+                d = d.minusDays(1);
+            }
+            if (d.isBefore(joinDate)) {
+                break; // 첫 MET 전 공백
+            }
+            Map<YearMonth, Integer> need = new HashMap<>();
+            for (LocalDate g = d.plusDays(1); !g.isAfter(end); g = g.plusDays(1)) {
+                need.merge(YearMonth.from(g), 1, Integer::sum);
+            }
+            boolean fits =
+                    need.entrySet().stream()
+                            .allMatch(
+                                    e ->
+                                            freezesUsed.getOrDefault(e.getKey(), 0) + e.getValue()
+                                                    <= FREEZES_PER_MONTH);
+            if (fits) {
+                need.forEach((month, n) -> freezesUsed.merge(month, n, Integer::sum));
+                for (LocalDate g = d.plusDays(1); !g.isAfter(end); g = g.plusDays(1)) {
+                    statuses.put(g, DayStatus.FREEZE);
+                }
+            }
         }
         int streak = streak(statuses, today, joinDate);
         boolean metToday = statuses.get(today) == DayStatus.MET;

@@ -174,6 +174,11 @@ public class UserService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_401));
     }
 
+    /** 다른 회원의 행을 잠근다 (탈퇴 여부와 상관없이, 없으면 아무것도 잠그지 않는다). 그 회원을 참조하는 행을 넣기 전에 잠금 순서를 정할 때 쓴다 (#422). */
+    public void lockMember(long userId) {
+        userMapper.findByIdForUpdate(userId);
+    }
+
     /** 공개 프로필 대상. 없거나 탈퇴했으면 USER_404. */
     public User getPublicMember(long id) {
         return userMapper

@@ -546,8 +546,21 @@ public class ReviewPlanService {
         throw new IllegalStateException("빈 복습 날짜가 없습니다: concept " + conceptId);
     }
 
-    /** 퀴즈로 완료한 TODO 하나 (WP-7 AC5): 완료한 계획 날짜, 평가, 평가로 생긴 다음 회차 날짜. */
-    public record QuizCompletion(LocalDate planDate, ReviewGrade grade, LocalDate nextPlanDate) {}
+    /**
+     * 퀴즈로 처리한 TODO 하나. 완료(WP-7 AC5)면 완료한 계획 날짜, 평가, 평가로 생긴 다음 회차 날짜. {@code recheck}(#464 AC7)면
+     * 완료하지 않고 옮긴 계획 날짜만 있다.
+     */
+    public record QuizCompletion(
+            LocalDate planDate, ReviewGrade grade, LocalDate nextPlanDate, boolean recheck) {
+
+        static QuizCompletion done(LocalDate planDate, ReviewGrade grade, LocalDate next) {
+            return new QuizCompletion(planDate, grade, next, false);
+        }
+
+        static QuizCompletion recheck(LocalDate planDate) {
+            return new QuizCompletion(planDate, null, null, true);
+        }
+    }
 
     /**
      * 이번 풀이에서 맞힌 개념 중 학습함이 된 개념마다 TODO를 완료(doneVia QUIZ, doneAt = 제출 시각)하고 (L-1c AC3), 체크로 "읽음"이던
@@ -570,7 +583,8 @@ public class ReviewPlanService {
             long userId,
             Collection<Long> conceptIds,
             LocalDateTime doneAt,
-            Map<Long, ReviewGrade> grades) {
+            Map<Long, ReviewGrade> grades,
+            Set<Long> recheck) {
         if (conceptIds.isEmpty()) {
             return Map.of();
         }
@@ -589,16 +603,26 @@ public class ReviewPlanService {
             Optional<ReviewPlan> todo =
                     mapper.findTodo(userId, conceptId)
                             .filter(plan -> quizMayComplete(plan, doneAt.toLocalDate()));
+            if (todo.isPresent() && recheck.contains(conceptId)) {
+                // #464 AC7: 같은 날 틀린 뒤 맞혔다. 끝내지 않고 내일(빈 날)로 옮긴다. 체크 완료도 퀴즈 완료로 바꾸지 않는다
+                completed.put(
+                        conceptId,
+                        QuizCompletion.recheck(
+                                moveTodoFrom(
+                                        userId, todo.get(), doneAt.toLocalDate().plusDays(1))));
+                continue;
+            }
             if (todo.isPresent()) {
                 // WP-7 AC5: 확신하고 맞히면 알았음, 아니면 어려움으로 평가하고 다음 회차를 만든다
                 ReviewGrade grade = grades.getOrDefault(conceptId, ReviewGrade.HARD);
                 ReviewPlan plan = todo.get();
-                mapper.markGraded(userId, plan.getId(), grade, doneAt, ReviewPlanDoneVia.QUIZ);
+                mapper.markGraded(
+                        userId, plan.getId(), grade, doneAt, ReviewPlanDoneVia.QUIZ, false);
                 plan.setStatus(ReviewPlanStatus.DONE);
                 ReviewPlan next = scheduleNext(userId, plan, grade, doneAt);
                 completed.put(
                         conceptId,
-                        new QuizCompletion(plan.getPlanDate(), grade, next.getPlanDate()));
+                        QuizCompletion.done(plan.getPlanDate(), grade, next.getPlanDate()));
                 doneDates.add(doneAt.toLocalDate());
             }
             List<LocalDate> checked = mapper.findCheckedDoneDates(userId, conceptId);
@@ -611,8 +635,28 @@ public class ReviewPlanService {
                 date ->
                         challengeProgressService.refresh(
                                 userId, ChallengeGoalType.REVIEW_COUNT, date));
-        learningDayService.recordReviews(userId, doneAt.toLocalDate(), completed.size()); // AC22
+        // #464 AC2: 퀴즈로 끝낸 복습은 그 답이 이미 퀴즈 수에 들어가므로 복습 수에 다시 더하지 않는다 (하루 목표 이중 집계)
         return completed;
+    }
+
+    /**
+     * TODO가 {@code firstDate}보다 이르면 {@code firstDate}부터 그 카드의 빈 날로 옮기고(단계는 그대로), 아니면 그대로 둔다 (#464
+     * AC7).
+     *
+     * @return 옮긴 뒤 계획 날짜
+     */
+    private LocalDate moveTodoFrom(long userId, ReviewPlan plan, LocalDate firstDate) {
+        if (!plan.getPlanDate().isBefore(firstDate)) {
+            return plan.getPlanDate();
+        }
+        for (int i = 0; i <= MAX_PLAN_AHEAD_DAYS; i++) {
+            LocalDate date = firstDate.plusDays(i);
+            if (mapper.findByDate(userId, plan.getConceptId(), date).isEmpty()) {
+                mapper.updatePlanDate(userId, plan.getId(), date);
+                return date;
+            }
+        }
+        throw new IllegalStateException("빈 복습 날짜가 없습니다: concept " + plan.getConceptId());
     }
 
     /**
@@ -715,7 +759,7 @@ public class ReviewPlanService {
         }
         LocalDateTime now = now();
         ReviewPlanDoneVia doneVia = doneVia(userId, plan.getConceptId());
-        if (mapper.markGraded(userId, planId, grade, now, doneVia) != 1) {
+        if (mapper.markGraded(userId, planId, grade, now, doneVia, true) != 1) {
             throw new BusinessException(ErrorCode.REVIEW_PLAN_002);
         }
         plan.setStatus(ReviewPlanStatus.DONE);
@@ -784,7 +828,11 @@ public class ReviewPlanService {
         LocalDateTime doneAt = plan.getDoneAt();
         mapper.revertGrade(userId, planId);
         refreshChallenges(userId, doneAt);
-        learningDayService.undoReview(userId, doneAt.toLocalDate()); // WP-7 AC22
+        // WP-7 AC22. 퀴즈 제출로 끝낸 계획은 복습 수에 더하지 않았으므로 빼지도 않는다 (#464 AC2). done_via QUIZ는 복습 화면 평가에도
+        // 붙으므로(퀴즈로 학습한 카드) 셌는지는 review_counted로 본다 (리뷰 반영)
+        if (plan.isReviewCounted()) {
+            learningDayService.undoReview(userId, doneAt.toLocalDate());
+        }
         plan.setStatus(ReviewPlanStatus.TODO);
         plan.setDoneAt(null);
         plan.setDoneVia(null);

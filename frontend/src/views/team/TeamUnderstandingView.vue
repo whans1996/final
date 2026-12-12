@@ -10,6 +10,7 @@ import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ModuleUnderstandingBars from '@/components/team/ModuleUnderstandingBars.vue'
+import { TOTALS_HIDDEN_NOTE } from '@/components/team/teamLabels'
 import MemberUnderstandingTable from '@/components/team/MemberUnderstandingTable.vue'
 import TeamChallengeProgress from '@/components/team/TeamChallengeProgress.vue'
 import TeamChallengeForm from '@/components/team/TeamChallengeForm.vue'
@@ -191,7 +192,10 @@ watch(
 
       <section class="min-w-0">
         <h2 class="mb-3 text-lg">모듈별 이해도</h2>
-        <ModuleUnderstandingBars :modules="data.modules" />
+        <p v-if="data.totalsHidden" class="mb-3 text-sm text-text-muted" data-role="totals-hidden">
+          {{ TOTALS_HIDDEN_NOTE }}
+        </p>
+        <ModuleUnderstandingBars :modules="data.modules" :totals-hidden="data.totalsHidden" />
       </section>
 
       <section class="min-w-0">
