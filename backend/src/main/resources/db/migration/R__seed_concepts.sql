@@ -18876,7 +18876,7 @@ class AnalysisFile {
 interface AnalysisRepository extends JpaRepository<Analysis, Long> {
     List<Analysis> findByMember_Id(Long memberId); // member 연관을 따라가 회원 키로 거른다
 }',
- 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-data/jpa/reference/repositories/query-methods-details.html#repositories.query-methods.query-property-expressions'),
+ 'PUBLISHED', 'SEED', 'https://docs.hibernate.org/orm/7.0/userguide/html_single/Hibernate_User_Guide.html#associations'),
 
 -- data/seed/concepts/jpa/entity-mapping.md
 ('엔티티 매핑 (@Entity·@Id·@GeneratedValue)', 'jpa', 'BEGINNER',
@@ -19209,7 +19209,7 @@ class QuizAttemptService {
         return members.findById(memberId).orElseThrow().getPoint();
     }
 }',
- 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-data/jpa/reference/jpa/transactions.html'),
+ 'PUBLISHED', 'SEED', 'https://docs.hibernate.org/orm/7.0/userguide/html_single/Hibernate_User_Guide.html#pc'),
 
 -- data/seed/concepts/jpa/spring-data-repository.md
 ('Spring Data JPA 리포지토리와 쿼리 메서드', 'jpa', 'BEGINNER',

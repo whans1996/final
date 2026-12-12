@@ -2,7 +2,7 @@
 name: 영속성 컨텍스트와 변경 감지
 category: jpa
 difficulty: JUNIOR
-reference: https://docs.spring.io/spring-data/jpa/reference/jpa/transactions.html
+reference: https://docs.hibernate.org/orm/7.0/userguide/html_single/Hibernate_User_Guide.html#pc
 prereq: 엔티티 매핑 (@Entity·@Id·@GeneratedValue), @Transactional 선언적 트랜잭션
 ---
 
