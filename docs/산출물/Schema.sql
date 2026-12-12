@@ -1,6 +1,6 @@
 -- 왜이코드 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V59
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V66
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -94,6 +94,7 @@ CREATE TABLE `analysis_files` (
   `layer` varchar(30) NOT NULL COMMENT 'controller|service|mapper|vue 등',
   `selected` tinyint(1) NOT NULL DEFAULT '1' COMMENT '설명 대상으로 선별됨 (F-26a)',
   `importance` int DEFAULT NULL COMMENT '선별 점수. test·migration·doc은 NULL',
+  `error_advice` tinyint(1) NOT NULL DEFAULT '0' COMMENT '전역 예외 처리기 후보 (#470, 저장할 때 계산)',
   `role` varchar(200) DEFAULT NULL,
   `content_hash` char(64) NOT NULL COMMENT '원문 file_blobs.hash (P-1b 비교, N8)',
   `summary` text,
@@ -104,6 +105,7 @@ CREATE TABLE `analysis_files` (
   `explain_status` varchar(10) DEFAULT NULL COMMENT '요청 시 설명 상태 PENDING·DONE·FAILED. 파이프라인 설명은 NULL (F-28b)',
   `explain_requested_at` datetime DEFAULT NULL COMMENT '요청 시 설명을 마지막으로 요청한 시각 (하루 한도 세기)',
   `explained_at` datetime DEFAULT NULL COMMENT 'WP-4 B5 설명 저장 시각 (진행 기록 순서). 재사용 복사도 기록',
+  `explain_attempt` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `idx_analysis_files_analysis` (`analysis_id`),
   KEY `idx_analysis_files_selected` (`analysis_id`,`selected`),
@@ -125,6 +127,7 @@ CREATE TABLE `analysis_flows` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime DEFAULT NULL,
   `retry_count` int NOT NULL DEFAULT '0',
+  `attempt` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_analysis_flows_endpoint_scenario` (`analysis_id`,`endpoint`,`scenario`),
   CONSTRAINT `fk_analysis_flows_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
@@ -141,6 +144,7 @@ CREATE TABLE `analysis_interviews` (
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
   `retry_count` int NOT NULL DEFAULT '0',
+  `attempt` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_analysis_interviews_analysis` (`analysis_id`),
   KEY `idx_analysis_interviews_status` (`status`),
@@ -197,6 +201,7 @@ CREATE TABLE `analysis_pitches` (
   `edited_short_script` varchar(600) DEFAULT NULL COMMENT 'I7 내가 고친 30초 소개',
   `edited_long_script` varchar(3000) DEFAULT NULL COMMENT 'I7 내가 고친 2분 소개',
   `edited_at` datetime(6) DEFAULT NULL,
+  `attempt` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_analysis_pitches_analysis` (`analysis_id`),
   KEY `idx_analysis_pitches_status` (`status`),
@@ -490,6 +495,18 @@ CREATE TABLE `file_blobs` (
   PRIMARY KEY (`hash`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='파일 원문 공유 저장 (N8). 어떤 analysis_files도 참조하지 않으면 분석 삭제 때 지운다 (AC29)';
 
+CREATE TABLE `flow_requests` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `analysis_id` bigint NOT NULL,
+  `flow_id` bigint NOT NULL COMMENT '흐름을 지워도 남는다 (FK 없음)',
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_flow_requests_flow` (`flow_id`),
+  KEY `idx_flow_requests_user_created` (`user_id`,`created_at`),
+  CONSTRAINT `fk_flow_requests_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `follows` (
   `follower_id` bigint NOT NULL,
   `following_id` bigint NOT NULL,
@@ -515,7 +532,9 @@ CREATE TABLE `interview_answers` (
   `updated_at` datetime NOT NULL,
   `follow_up_of` bigint DEFAULT NULL COMMENT 'K4 꼬리 질문을 낳은 답 id',
   `follow_up_question` varchar(400) DEFAULT NULL COMMENT 'K4 그 답 피드백의 followUp 글',
+  `follow_up_key_points` json DEFAULT NULL,
   `elapsed_seconds` int DEFAULT NULL COMMENT 'K4 답을 쓰는 데 걸린 초 (0~3600)',
+  `attempt` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `idx_interview_answers_question` (`question_id`,`id`),
   KEY `idx_interview_answers_status` (`status`),
@@ -530,14 +549,16 @@ CREATE TABLE `interview_answers` (
 CREATE TABLE `interview_questions` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `interview_id` bigint NOT NULL,
+  `generation` int NOT NULL DEFAULT '1',
   `no` int NOT NULL,
   `category` varchar(20) NOT NULL COMMENT 'STRUCTURE·TECH_CHOICE·FLOW·LIMITATION (T-1에서 NOT_MINE)',
   `question` varchar(300) NOT NULL,
   `key_points` json NOT NULL COMMENT '문자열 배열 (1~5개)',
   `evidence` json NOT NULL COMMENT '[{fileId, path, startLine, endLine}] (1~3개)',
   `concept_ids` json NOT NULL COMMENT '관련 카드 id 배열 (0~3개). 조회 때 숨김·삭제 카드를 뺀다',
+  `archived_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_interview_questions_no` (`interview_id`,`no`),
+  UNIQUE KEY `uk_interview_questions_generation_no` (`interview_id`,`generation`,`no`),
   CONSTRAINT `fk_interview_questions_interview` FOREIGN KEY (`interview_id`) REFERENCES `analysis_interviews` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -782,6 +803,7 @@ CREATE TABLE `review_plans` (
   `todo_concept_id` bigint GENERATED ALWAYS AS (if((`status` = _utf8mb4'TODO'),`concept_id`,NULL)) VIRTUAL COMMENT 'TODO일 때만 concept_id (회원·카드당 TODO 하나, #329)',
   `step` tinyint NOT NULL DEFAULT '0' COMMENT '간격 단계 0~4 (1·3·7·14·30일, WP-7 G2)',
   `grade` enum('AGAIN','HARD','GOOD','EASY') DEFAULT NULL COMMENT '복습 평가 (DONE일 때만, WP-7 P4)',
+  `review_counted` tinyint(1) NOT NULL DEFAULT '1',
   `source_plan_id` bigint DEFAULT NULL COMMENT '이 TODO를 만든 평가의 계획 (WP-7 AC4 되돌리기)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_review_plans_user_concept_date` (`user_id`,`concept_id`,`plan_date`),
