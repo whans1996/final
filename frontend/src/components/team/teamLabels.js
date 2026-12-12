@@ -12,6 +12,13 @@ export function levelLabel(level) {
 
 // ── 내 공개 수준 (WP-1 T1) ──
 
+/**
+ * 팀 합계를 숨긴 이유 (#454). 보는 사람과 "자세히" 팀원을 빼면 "합계만" 팀원이 한 명이라 합계로 그 사람 값을 알 수 있을 때
+ * 서버가 합계를 비우고 totalsHidden을 참으로 준다.
+ */
+export const TOTALS_HIDDEN_NOTE =
+  '인원이 적어 팀 합계를 숨겼어요. 합계에서 "합계만" 공개한 팀원 한 명의 값이 드러나기 때문이에요.'
+
 /** 팀 상세 "내 공개 범위" 라디오 순서와 뜻 (AC14) */
 export const SHARE_LEVELS = [
   { value: 'DETAIL', label: '자세히', desc: '내 분석 수준·버전과 퀴즈 점수까지 팀원에게 보여요.' },

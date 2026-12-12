@@ -1,27 +1,26 @@
 <script setup>
-// 처음 온 회원의 세 단계 (WP-7 AC26, B7). learning-summary onboarding으로 끝낸 단계 ■, 남은 단계 □를 글자와 함께 보인다.
-// 셋 다 끝나면 부모가 이 절을 그리지 않는다 (onboardingDone).
-// ① 카드 둘러보기는 어떤 기록이든 하나 있으면, ② 분석 요청은 분석 1개, ③ 퀴즈·복습은 퀴즈 풀이 1개로 끝난 것으로 본다.
-// 회원은 랜딩의 샘플 분석을 볼 수 없어 ①은 "개념 카드 둘러보기"로 둔다 (spec AC26 구현 중 바뀜).
+// 처음 온 회원의 단계 (WP-7 AC26, B7). learning-summary onboarding으로 끝낸 단계 ■, 남은 단계 □를 글자와 함께 보인다.
+// 둘 다 끝나면 부모가 이 절을 그리지 않는다 (onboardingDone).
+// 이슈 466: 실제 행동 순서대로 ① 분석 요청(끝난 분석 1개) → ② 퀴즈 풀고 복습 시작(퀴즈 풀이 1개)으로 두고,
+// ②는 이어서 풀 퀴즈가 있으면 그 퀴즈로 바로 간다. 개념 카드 둘러보기는 끝냄 판정이 없는 선택 줄로 내린다.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
 const props = defineProps({
   /** { analyzed, quizzed, reviewed } */
   onboarding: { type: Object, required: true },
+  /** 이어서 풀 퀴즈 (learning-summary continueQuizzes[0]). 없으면 null */
+  continueQuiz: { type: Object, default: null },
 })
 
 const steps = computed(() => {
-  const { analyzed, quizzed, reviewed } = props.onboarding
+  const { analyzed, quizzed } = props.onboarding
+  const quizTo = props.continueQuiz
+    ? `/analyses/${props.continueQuiz.analysisId}/quiz`
+    : '/analyses'
   return [
-    {
-      key: 'browse',
-      label: '개념 카드 둘러보기',
-      to: '/concepts',
-      done: analyzed || quizzed || reviewed,
-    },
     { key: 'analyze', label: '내 코드 분석 요청', to: '/analyses/new', done: analyzed },
-    { key: 'quiz', label: '퀴즈 풀고 복습 시작', to: '/analyses', done: quizzed },
+    { key: 'quiz', label: '퀴즈 풀고 복습 시작', to: quizTo, done: quizzed },
   ]
 })
 </script>
@@ -43,5 +42,9 @@ const steps = computed(() => {
         <RouterLink v-else :to="step.to">{{ step.label }}</RouterLink>
       </li>
     </ol>
+    <p class="m-0 mt-2 text-sm" data-step="browse">
+      <span class="text-text-muted">선택 · </span>
+      <RouterLink to="/concepts">개념 카드 둘러보기</RouterLink>
+    </p>
   </section>
 </template>

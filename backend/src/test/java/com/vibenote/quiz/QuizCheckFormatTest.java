@@ -28,4 +28,19 @@ class QuizCheckFormatTest {
         assertThat(text).contains("코드:\n____\nclass TodoService {}");
         assertThat(text.substring(text.indexOf("no=2"))).doesNotContain("코드:");
     }
+
+    @Test
+    void 이슈464_AC4_OX는_유형_줄과_보기_2개만_넘기고_MCQ에는_유형_줄이_없다() {
+        GeneratedQuestion ox =
+                new GeneratedQuestion(
+                        null, "맞나요?", List.of("맞다", "아니다"), 1, "해설", QuestionType.OX, null);
+        GeneratedQuestion mcq =
+                new GeneratedQuestion(null, "질문", List.of("a", "b", "c", "d"), 1, "해설");
+
+        String text = QuizCheck.questions(List.of(ox, mcq));
+        String first = text.substring(0, text.indexOf("no=2"));
+
+        assertThat(first).contains("유형: OX (보기 2개)").contains("1) 맞다\n2) 아니다\n표시된 정답: 2");
+        assertThat(text.substring(text.indexOf("no=2"))).doesNotContain("유형:");
+    }
 }

@@ -108,7 +108,21 @@ class LearningDayRecordTest extends QuizTestSupport {
     }
 
     @Test
-    void WP7_AC22_퀴즈_정답으로_복습을_끝내면_복습_평가로도_센다() throws Exception {
+    void 이슈464_AC1_같은_퀴즈를_같은_날_다시_풀어도_문항마다_한_번만_센다() throws Exception {
+        long u = createUser("learner");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {0, 0, 0});
+
+        submit(u, quiz, q.get(0), 0, 0, q.get(1), 1, 0, q.get(2), 0, 0)
+                .andExpect(status().isCreated());
+        submit(u, quiz, q.get(0), 0, 0, q.get(1), 0, 0, q.get(2), 0, 0)
+                .andExpect(status().isCreated());
+
+        assertThat(days(u).getFirst()).containsEntry("quiz_count", 3);
+    }
+
+    @Test
+    void 이슈464_AC2_퀴즈_정답으로_끝낸_복습은_복습_수에_다시_더하지_않는다() throws Exception {
         long u = createUser("learner");
         long card = insertConcept("f14-test-day-quiz", "PUBLISHED");
         long quiz = insertQuiz(insertAnalysis(u, false));
@@ -117,10 +131,58 @@ class LearningDayRecordTest extends QuizTestSupport {
 
         submit(u, quiz, q.get(0), 1, 1).andExpect(status().isCreated());
 
+        // 같은 답이 퀴즈 수에 이미 들어가 하루 목표(퀴즈 + 복습)를 두 번 채우지 않는다
         assertThat(days(u).getFirst())
                 .containsEntry("quiz_count", 1)
-                .containsEntry("review_count", 1)
+                .containsEntry("review_count", 0)
                 .containsEntry("read_count", 0);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM review_plans WHERE user_id = ? AND status ="
+                                        + " 'DONE' AND done_via = 'QUIZ'",
+                                Integer.class,
+                                u))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void 이슈464_AC2_퀴즈로_끝낸_복습을_되돌려도_다른_복습_수를_빼지_않는다() throws Exception {
+        long u = createUser("learner");
+        long graded = insertConcept("f14-test-day-g", "PUBLISHED");
+        long card = insertConcept("f14-test-day-q", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {1}, card);
+        grade(u, todo(u, graded, TODAY)).andExpect(status().isOk());
+        long quizPlan = todo(u, card, TODAY);
+        submit(u, quiz, q.get(0), 1, 1).andExpect(status().isCreated());
+
+        mockMvc.perform(
+                        delete("/api/review-plans/{id}/grade", quizPlan)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(u)))
+                .andExpect(status().isOk());
+
+        assertThat(days(u).getFirst()).containsEntry("review_count", 1);
+    }
+
+    @Test
+    void 이슈464_AC2_리뷰_퀴즈로_학습한_카드를_복습에서_평가하고_되돌리면_복습_수가_돌아온다() throws Exception {
+        long u = createUser("learner");
+        long card = insertConcept("f14-test-day-qg", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {1}, card);
+        submit(u, quiz, q.get(0), 1, 1).andExpect(status().isCreated()); // TODO 없이 학습함
+        long plan = todo(u, card, TODAY);
+
+        // 학습함인 카드라 평가 완료 방식은 QUIZ지만, 복습 화면에서 한 평가라 복습 수에 든다
+        grade(u, plan).andExpect(status().isOk());
+        assertThat(days(u).getFirst()).containsEntry("review_count", 1);
+
+        mockMvc.perform(
+                        delete("/api/review-plans/{id}/grade", plan)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(u)))
+                .andExpect(status().isOk());
+
+        assertThat(days(u).getFirst()).containsEntry("review_count", 0);
     }
 
     @Test

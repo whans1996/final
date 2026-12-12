@@ -149,6 +149,30 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
     expect(wrapper.find('[data-role="no-activity"]').text()).toBe('이번 기간에 학습 기록이 없어요')
   })
 
+  it('이슈454 합계를 숨겼으면 목표만 보이고 이유 한 줄, 빈 활동 문구는 보이지 않는다', async () => {
+    const hidden = {
+      ...status().summary,
+      analysisCount: null,
+      quizCount: null,
+      reviewCount: null,
+      reviewDue: null,
+      reviewDone: null,
+      reviewDoneRate: null,
+      totalsHidden: true,
+    }
+    teamsApi.fetchTeamStatus.mockResolvedValue(status({ summary: hidden, projects: [] }))
+    const { wrapper } = await mountView()
+
+    const summary = wrapper.find('[data-role="team-summary"]')
+    expect(summary.text()).toContain('진행 중 목표 달성')
+    expect(summary.text()).not.toContain('퀴즈 풀이')
+    expect(summary.text()).not.toContain('null')
+    expect(summary.find('[data-role="totals-hidden"]').text()).toContain(
+      '인원이 적어 팀 합계를 숨겼어요',
+    )
+    expect(wrapper.find('[data-role="no-activity"]').exists()).toBe(false)
+  })
+
   it('AC11 비공개 행은 개인 수치 대신 공개 범위 문구, 마지막 학습일이 없으면 "아직 없음", 본인 행에 "나"', async () => {
     teamsApi.fetchTeamStatus.mockResolvedValue(status({ projects: [] }))
     const { wrapper } = await mountView()
@@ -254,6 +278,19 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
       await flushPromises()
       expect(router.currentRoute.value.query.tab).toBeUndefined()
       expect(wrapper.find('[data-role="team-summary"]').exists()).toBe(true)
+    })
+
+    it('이슈422 답 알림 링크(?tab=questions&box=sent)로 오면 보낸 함을 연다', async () => {
+      teamsApi.fetchTeamStatus.mockResolvedValue(status({ projects: [] }))
+      teamsApi.fetchPeerQuestions.mockResolvedValue([])
+      await mountView('/teams/12/status?tab=questions&box=sent')
+
+      expect(teamsApi.fetchPeerQuestions).toHaveBeenCalledWith(12, 'sent', expect.anything())
+      expect(teamsApi.fetchPeerQuestions).not.toHaveBeenCalledWith(
+        12,
+        'received',
+        expect.anything(),
+      )
     })
 
     it('AC26 담당 지도에서 질문하기를 누르면 질문 탭에 받는 사람·프로젝트·폴더가 채워진 쓰기 창이 열린다', async () => {

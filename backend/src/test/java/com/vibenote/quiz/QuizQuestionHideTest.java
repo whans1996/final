@@ -109,7 +109,7 @@ class QuizQuestionHideTest extends QuizTestSupport {
     }
 
     @Test
-    void WP7_AC19_숨긴_문항만_틀린_개념은_학습함이_된다() throws Exception {
+    void 이슈464_AC5_틀린_문항만_숨겨도_학습함이_되지_않고_그_뒤_다른_문항을_맞혀야_된다() throws Exception {
         long u = createUser("hidelearned");
         long c = insertConcept("f14-test-hide-learned", "PUBLISHED");
         long analysis = insertAnalysis(u, false);
@@ -122,7 +122,15 @@ class QuizQuestionHideTest extends QuizTestSupport {
 
         hide(u, analysis, q.get(1), true).andExpect(status().isOk());
 
-        // 학습함 Q(U,C)에서 숨긴 문항이 빠져 보이는 문항(맞힘)만 남는다 (L-1c 정의)
+        // 숨겨도 그 오답은 지워지지 않는다: 오답 뒤에 보이는 문항을 맞힌 기록이 없으면 학습함이 아니다
+        assertThat(learned(u, c)).isFalse();
+
+        // 고정 시각이라 첫 풀이를 1시간 앞으로 옮기고, 보이는 1번을 다시 맞히면 학습함이다
+        jdbc.update(
+                "UPDATE quiz_attempts SET created_at = created_at - INTERVAL 1 HOUR WHERE user_id ="
+                        + " ?",
+                u);
+        submit(u, quiz, answer(q.get(0), 0)).andExpect(status().isCreated());
         assertThat(learned(u, c)).isTrue();
     }
 

@@ -1208,6 +1208,15 @@ describe('AnalysisDetailView 프로젝트 링크 (P-1a AC16)', () => {
     expect(link.attributes('href')).toBe('/projects/12')
   })
 
+  it('이슈466_AC1 다음 행동에 분석의 프로젝트 id를 넘긴다 (면접 준비 링크)', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail(ref))
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.findComponent({ name: 'AnalysisNextAction' }).props('projectId')).toBe(12)
+  })
+
   it('AC16 버전이 아직 없으면 이름만 링크로 보인다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'FETCHING', progress: 5 }))
     analysesApi.fetchAnalysis.mockResolvedValue(

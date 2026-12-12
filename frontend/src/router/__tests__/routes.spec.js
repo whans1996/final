@@ -57,7 +57,7 @@ describe('routes (F-00b AC7)', () => {
     expect(reviewPlans.path).toBe('/review-plans')
     expect(reviewPlans.meta).toMatchObject({
       requiresAuth: true,
-      nav: { label: '복습', order: 30, show: 'user' },
+      nav: { label: '복습 계획', order: 30, show: 'user' },
     })
   })
 

@@ -17,9 +17,10 @@ export default [
     name: 'review-plans',
     component: () => import('@/views/reviewplan/ReviewPlanView.vue'),
     meta: {
-      title: '복습',
+      title: '복습 계획',
       requiresAuth: true,
-      nav: { label: '복습', order: 30, show: 'user', group: 'learn', icon: 'RotateCcw' },
+      // 이슈 466: 하단 탭 "복습"은 오늘 복습(/review)이라 계획 목록은 이름을 나눈다
+      nav: { label: '복습 계획', order: 30, show: 'user', group: 'learn', icon: 'RotateCcw' },
     },
   },
 ]

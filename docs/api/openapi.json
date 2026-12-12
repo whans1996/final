@@ -6404,7 +6404,7 @@
         "description" : "처음 시작 단계 진행",
         "properties" : {
           "analyzed" : {
-            "description" : "분석을 한 번이라도 요청했는지",
+            "description" : "끝난(DONE) 분석이 하나라도 있는지 (지운 것 포함, 실패·진행 중은 세지 않음)",
             "example" : true,
             "type" : "boolean"
           },
@@ -6483,13 +6483,13 @@
             "type" : "array"
           },
           "understoodCount" : {
-            "description" : "이 폴더를 이해한 멤버 수: 참여를 켠 멤버의 기준 분석 퀴즈 최근 풀이에서 이 폴더 아래 문항 정답률이 60% 이상 (공개 수준 HIDDEN 제외)",
+            "description" : "이 폴더를 이해한 멤버 수: 참여를 켠 멤버의 기준 분석 퀴즈 최근 풀이에서 이 폴더 아래 문항 정답률이 60% 이상 (공개 수준 HIDDEN 제외). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이라 그 멤버가 이해했는지 알 수 있으면 null (#454)",
             "example" : 2,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "missing", "owners", "path", "understoodBy", "understoodCount" ],
+        "required" : [ "missing", "owners", "path", "understoodBy" ],
         "type" : "object"
       },
       "OwnershipMapResponse" : {
@@ -8594,7 +8594,7 @@
         "description" : "오늘 복습 카드",
         "properties" : {
           "body" : {
-            "description" : "본문 Markdown (내 수준, 없으면 공통)",
+            "description" : "본문 Markdown (내 수준, 없으면 공통). 내 수준 본문이면 공통 본문 '## 주의' 중 빠진 항목을 '## 놓치기 쉬운 점'으로 붙인다",
             "type" : [ "string", "null" ]
           },
           "category" : {
@@ -8666,8 +8666,8 @@
         "description" : "이 문항의 복습 처리. 처리가 없으면(맞혔는데 완료할 TODO가 없음, 지난 풀이 상세) 필드 자체가 null",
         "properties" : {
           "action" : {
-            "description" : "ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음, COMPLETED 정답으로 학습함이 되어 TODO를 완료함, RESET 확신하고 틀려 그 카드 TODO를 내일·단계 0으로 당김(WP-7)",
-            "enum" : [ "ADDED", "ALREADY_PLANNED", "CARD_PENDING", "NO_CARD", "COMPLETED", "RESET" ],
+            "description" : "ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음, COMPLETED 정답으로 학습함이 되어 TODO를 완료함, RESET 확신하고 틀려 그 카드 TODO를 내일·단계 0으로 당김(WP-7), RECHECK 학습함이 됐지만 같은 날 그 개념을 틀린 적이 있어 TODO를 끝내지 않고 내일(빈 날)로 옮김(#464)",
+            "enum" : [ "ADDED", "ALREADY_PLANNED", "CARD_PENDING", "NO_CARD", "COMPLETED", "RESET", "RECHECK" ],
             "example" : "ADDED",
             "type" : "string"
           },
@@ -8684,7 +8684,7 @@
             "type" : [ "string", "null" ]
           },
           "planDate" : {
-            "description" : "관련 복습 계획 날짜 (Asia/Seoul). NO_CARD면 null",
+            "description" : "관련 복습 계획 날짜 (Asia/Seoul). RECHECK면 옮긴 날짜. NO_CARD면 null",
             "example" : "2026-11-20",
             "format" : "date",
             "type" : [ "string", "null" ]
@@ -8881,12 +8881,16 @@
             "type" : "integer"
           },
           "choices" : {
-            "description" : "선택지 (4개)",
+            "description" : "선택지 (MCQ·CODE_BLANK 4개, OX 2개)",
             "items" : {
               "example" : "CityMapper.findByState",
               "type" : "string"
             },
             "type" : "array"
+          },
+          "code" : {
+            "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null",
+            "type" : [ "string", "null" ]
           },
           "conceptId" : {
             "description" : "연결된 개념 카드 ID. 카드가 지워졌으면 null",
@@ -8909,9 +8913,15 @@
             "description" : "질문",
             "example" : "CityMapper.xml의 <select id=\"findByState\">는 어느 메서드와 연결되나요?",
             "type" : "string"
+          },
+          "type" : {
+            "description" : "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
+            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "example" : "MCQ",
+            "type" : "string"
           }
         },
-        "required" : [ "answerIndex", "choices", "id", "question" ],
+        "required" : [ "answerIndex", "choices", "id", "question", "type" ],
         "type" : "object"
       },
       "SampleQuizResponse" : {
@@ -10333,9 +10343,14 @@
             "description" : "정규화한 저장소 주소",
             "example" : "https://github.com/demo/study-mate",
             "type" : "string"
+          },
+          "totalsHidden" : {
+            "description" : "팀 합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계로 그 멤버 값을 역산할 수 있어 레이어(modules)·능력단위(ncsUnits) 합계를 빈 배열로 준다",
+            "example" : false,
+            "type" : "boolean"
           }
         },
-        "required" : [ "analyzedMemberCount", "createdAt", "id", "jobs", "me", "memberCount", "members", "modules", "name", "ncsUnits", "solvedMemberCount", "sourceUrl" ],
+        "required" : [ "analyzedMemberCount", "createdAt", "id", "jobs", "me", "memberCount", "members", "modules", "name", "ncsUnits", "solvedMemberCount", "sourceUrl", "totalsHidden" ],
         "type" : "object"
       },
       "TeamProjectMeResponse" : {
@@ -10689,10 +10704,10 @@
             "type" : "integer"
           },
           "analysisCount" : {
-            "description" : "기간 안에 만든 삭제하지 않은 완료 분석 수",
+            "description" : "기간 안에 만든 삭제하지 않은 완료 분석 수. 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 1,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "countedMemberCount" : {
             "description" : "합계에 들어간 멤버 수 (공개 수준 HIDDEN 제외)",
@@ -10713,37 +10728,42 @@
             "type" : "integer"
           },
           "quizCount" : {
-            "description" : "기간 안 퀴즈 풀이 수 (learning_days)",
+            "description" : "기간 안 퀴즈 풀이 수 (learning_days). 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 9,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "reviewCount" : {
-            "description" : "기간 안 복습 수 (learning_days)",
+            "description" : "기간 안 복습 수 (learning_days). 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 3,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "reviewDone" : {
-            "description" : "그 가운데 완료한 수",
+            "description" : "그 가운데 완료한 수. 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 3,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "reviewDoneRate" : {
-            "description" : "복습 완료율 % (반올림). 복습 계획이 없으면 null",
+            "description" : "복습 완료율 % (반올림). 복습 계획이 없거나 합계를 숨기면(#454) null",
             "example" : 60,
             "format" : "int32",
             "type" : [ "integer", "null" ]
           },
           "reviewDue" : {
-            "description" : "기간 안(오늘까지) 날짜의 복습 계획 수",
+            "description" : "기간 안(오늘까지) 날짜의 복습 계획 수. 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 5,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
+          },
+          "totalsHidden" : {
+            "description" : "합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계에서 그 멤버 값을 역산할 수 있어 분석·퀴즈·복습 합계와 완료율을 null로 준다",
+            "example" : false,
+            "type" : "boolean"
           }
         },
-        "required" : [ "achievedChallengeCount", "analysisCount", "countedMemberCount", "memberCount", "ongoingChallengeCount", "quizCount", "reviewCount", "reviewDone", "reviewDue" ],
+        "required" : [ "achievedChallengeCount", "countedMemberCount", "memberCount", "ongoingChallengeCount", "totalsHidden" ],
         "type" : "object"
       },
       "TeamUnderstandingResponse" : {
@@ -10800,9 +10820,14 @@
             "description" : "분석 제목 (없으면 null)",
             "example" : "spring-realworld",
             "type" : "string"
+          },
+          "totalsHidden" : {
+            "description" : "팀 합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계로 그 멤버 값을 역산할 수 있어 모듈 정답률(correctRate)을 null로 준다",
+            "example" : false,
+            "type" : "boolean"
           }
         },
-        "required" : [ "analysisId", "memberCount", "members", "modules", "projectName", "questionCount", "sharedBy", "solvedMemberCount" ],
+        "required" : [ "analysisId", "memberCount", "members", "modules", "projectName", "questionCount", "sharedBy", "solvedMemberCount", "totalsHidden" ],
         "type" : "object"
       },
       "TodayReviewItem" : {
