@@ -16,7 +16,8 @@ import java.util.Set;
  *   <li>주인: 만들 때 fileId가 붙지 않은 단계(선별 밖 파일)도 경로가 분석 파일과 같으면 fileId·layer를 붙인다. 코드 지도·파일 상세에서 열 수 있다
  *       (F-28b부터 주인은 인덱스 전체를 연다)
  *   <li>남(공개·비밀 링크·비회원): 지금 선별 파일이 아닌 단계는 경로·symbol·fileId·layer를 지운다. 단계 이름·설명은 그대로 둔다. 줄 범위는
- *       fileId가 없으면 붙지 않는다
+ *       fileId가 없으면 붙지 않는다. 만들 때 fileId가 없던 단계도 경로가 지금 선별 파일이면 보이고 fileId·layer를 붙인다 (흐름을 만든 뒤 주인이
+ *       선별에 더한 파일, PR #479 Codex)
  * </ul>
  *
  * <p>저장된 steps JSON은 바꾸지 않는다.
@@ -43,13 +44,20 @@ public final class FlowStepScope {
         }
         List<FlowStep> out = new ArrayList<>(steps.size());
         for (FlowStep s : steps) {
+            // 만들 때 fileId가 붙지 않은 단계(그때 선별 밖)는 경로로 지금 파일을 찾는다
+            AnalysisFile byStepPath =
+                    s.fileId() == null && s.path() != null ? byPath.get(s.path()) : null;
             if (owner) {
-                AnalysisFile file = s.fileId() == null ? byPath.get(s.path()) : null;
-                out.add(file == null ? s : withFile(s, file.getId(), file.getLayer()));
-            } else if (s.fileId() == null || !selected.contains(s.fileId())) {
-                out.add(hidden(s));
+                out.add(
+                        byStepPath == null
+                                ? s
+                                : withFile(s, byStepPath.getId(), byStepPath.getLayer()));
+            } else if (s.fileId() != null) {
+                out.add(selected.contains(s.fileId()) ? s : hidden(s));
+            } else if (byStepPath != null && selected.contains(byStepPath.getId())) {
+                out.add(withFile(s, byStepPath.getId(), byStepPath.getLayer()));
             } else {
-                out.add(s);
+                out.add(hidden(s));
             }
         }
         return out;
