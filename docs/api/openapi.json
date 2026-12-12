@@ -4291,13 +4291,13 @@
             "type" : "integer"
           },
           "errorCode" : {
-            "description" : "실패 사유 코드. FAILED가 아니면 null",
+            "description" : "실패 사유 코드. FAILED이거나, 다시 만들기가 실패해 이전 묶음으로 DONE에 돌아왔을 때(#473) 있다. 그 밖에는 null",
             "enum" : [ "ANALYSIS_500", "LLM_502", "LLM_503" ],
             "example" : "LLM_503",
             "type" : [ "string", "null" ]
           },
           "errorMessage" : {
-            "description" : "사용자에게 보여 줄 실패 사유. FAILED가 아니면 null",
+            "description" : "사용자에게 보여 줄 실패 사유. errorCode가 없으면 null",
             "example" : "AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.",
             "type" : [ "string", "null" ]
           },
@@ -4316,14 +4316,14 @@
             "type" : [ "array", "null" ]
           },
           "questions" : {
-            "description" : "지금 묶음 질문 (no 오름차순, 5~12개). DONE이면 지금 묶음이고, PENDING(다시 만드는 중)·FAILED(다시 만들기 실패)여도 이전 묶음이 남아 있으면 그 질문·답을 준다 (#460). 묶음이 없으면 null. 답은 DONE일 때만 보낼 수 있다",
+            "description" : "지금 묶음 질문 (no 오름차순, 5~12개). DONE이면 지금 묶음이고, PENDING(다시 만드는 중)·FAILED(다시 만들기 실패)여도 이전 묶음이 남아 있으면 그 질문·답을 준다 (#460). 묶음이 없으면 null. 답은 PENDING(다시 만드는 중)이 아니면 보낼 수 있다 (#473)",
             "items" : {
               "$ref" : "#/components/schemas/InterviewQuestion"
             },
             "type" : [ "array", "null" ]
           },
           "regenerationsLeft" : {
-            "description" : "남은 다시 만들기 횟수 (DONE 기준, 최소 0)",
+            "description" : "남은 다시 만들기 횟수 (DONE 기준, 최소 0). 다시 만들기가 실패하면 쓴 횟수를 돌려준다 (#473)",
             "example" : 1,
             "format" : "int32",
             "type" : "integer"

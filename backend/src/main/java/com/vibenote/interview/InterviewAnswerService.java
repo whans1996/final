@@ -211,7 +211,8 @@ public class InterviewAnswerService {
         if (interview.isEmpty()) {
             throw new BusinessException(ErrorCode.INTERVIEW_404);
         }
-        if (interview.get().getStatus() != InterviewStatus.DONE) {
+        // #473: FAILED여도 지금 묶음에는 답할 수 있다 (다시 만드는 중 PENDING만 막는다)
+        if (interview.get().getStatus() == InterviewStatus.PENDING) {
             throw new BusinessException(ErrorCode.INTERVIEW_001);
         }
         // #460: 보관한 묶음 질문에는 답하지 않는다 (지금 묶음만)

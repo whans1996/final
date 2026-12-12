@@ -500,7 +500,7 @@ describe('InterviewTab 이전 묶음·지난 묶음 (이슈 460)', () => {
     vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
   })
 
-  it('다시 만들기가 실패해도 이전 질문과 내 답을 읽기 전용으로 보인다', async () => {
+  it('이슈 473 FAILED로 남은 이전 묶음도 계속 답할 수 있다', async () => {
     interviewsApi.fetchInterview.mockResolvedValue(
       interview({
         status: 'FAILED',
@@ -517,9 +517,31 @@ describe('InterviewTab 이전 묶음·지난 묶음 (이슈 460)', () => {
     expect(wrapper.find('[data-previous] [data-my-answer]').text()).toBe(
       '컨트롤러가 받고 서비스가 처리합니다.',
     )
-    // 읽기 전용: 답 쓰기·꼬리 질문·다시 답하기 없음
-    expect(wrapper.find('[data-previous] [data-input="answer"]').exists()).toBe(false)
-    expect(wrapper.find('[data-previous] [data-action="answer-again"]').exists()).toBe(false)
+    // 이슈 473: FAILED여도 지금 묶음에는 답할 수 있다 (읽기 전용은 다시 만드는 중 PENDING만)
+    expect(wrapper.find('[data-previous] [data-action="answer-again"]').exists()).toBe(true)
+  })
+
+  it('이슈 473 다시 만들기가 실패해 DONE으로 돌아왔으면 실패 사유와 횟수를 돌려줬다는 안내를 보인다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(
+      doneInterview({
+        errorCode: 'LLM_503',
+        errorMessage: 'AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.',
+      }),
+    )
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-state="done"]').exists()).toBe(true)
+    const note = wrapper.find('[data-message="regenerate-failed"]')
+    expect(note.text()).toContain('AI 응답을 받지 못했습니다')
+    expect(note.text()).toContain('지금 질문을 그대로 두고 다시 만들기 횟수를 돌려 드렸어요')
+    expect(note.attributes('role')).toBe('status')
+  })
+
+  it('이슈 473 DONE에 errorCode가 없으면 실패 안내가 없다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-message="regenerate-failed"]').exists()).toBe(false)
   })
 
   it('지난 질문 묶음을 펼치면 한 번 불러와 묶음마다 질문과 답을 보인다', async () => {

@@ -51,22 +51,40 @@
         WHERE id = #{id} AND status = 'DONE' AND regenerations &lt; #{max}
     </update>
 
+    <!-- #473: 성공하면 다시 시도 횟수를 0으로 되돌린다 (다음 실패 때 다시 3번 시도할 수 있게) -->
     <update id="complete">
         UPDATE analysis_interviews
-        SET status = 'DONE', error_code = NULL, generated_at = #{now}, updated_at = #{now},
+        SET status = 'DONE', error_code = NULL, generated_at = #{now}, updated_at = #{now}, retry_count = 0,
             owned_paths = #{ownedPaths, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
         WHERE id = #{id} AND status = 'PENDING'
     </update>
 
+    <!--
+      #473: 다시 만들기가 실패했고 지금 묶음(보관 안 한 질문)이 있으면 DONE으로 되돌리고 실패는 error_code로만 알린다.
+      쓴 다시 만들기 횟수는 돌려준다 (사용자 탓이 아니다. LLM 비용은 하루 상한이 막는다). 묶음이 없으면(처음 만들기) 예전대로 FAILED.
+      SET은 왼쪽부터 적용되므로 status를 마지막에 바꾼다 (앞 식들이 바뀌기 전 status·묶음 여부를 본다)
+    -->
+    <sql id="failOrRevert">
+        error_code = #{errorCode},
+        updated_at = #{now},
+        owned_paths = IF(<include refid="hasCurrentSet"/>, owned_paths, NULL),
+        regenerations = IF(<include refid="hasCurrentSet"/>, GREATEST(regenerations - 1, 0), regenerations),
+        status = IF(<include refid="hasCurrentSet"/>, 'DONE', 'FAILED')
+    </sql>
+
+    <sql id="hasCurrentSet">
+        EXISTS (SELECT 1 FROM interview_questions q WHERE q.interview_id = analysis_interviews.id AND q.archived_at IS NULL)
+    </sql>
+
     <update id="markFailed">
         UPDATE analysis_interviews
-        SET status = 'FAILED', error_code = #{errorCode}, owned_paths = NULL, updated_at = #{now}
+        SET <include refid="failOrRevert"/>
         WHERE id = #{id} AND status = 'PENDING'
     </update>
 
     <update id="failAllPending">
         UPDATE analysis_interviews
-        SET status = 'FAILED', error_code = #{errorCode}, owned_paths = NULL, updated_at = #{now}
+        SET <include refid="failOrRevert"/>
         WHERE status = 'PENDING'
           <if test="before != null">AND updated_at &lt; #{before}</if>
     </update>

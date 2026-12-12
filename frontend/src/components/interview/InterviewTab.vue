@@ -286,6 +286,15 @@ onMounted(reload)
               피드백을 만드는 중에는 다시 만들 수 없어요.
             </p>
           </div>
+          <!-- 이슈 473: 다시 만들기가 실패해 이전 묶음으로 돌아온 경우 (상태는 DONE, 실패는 errorCode로만 온다) -->
+          <p
+            v-if="interview.errorCode"
+            class="rounded-md border border-warning/30 bg-warning-soft px-4 py-3 text-sm"
+            role="status"
+            data-message="regenerate-failed"
+          >
+            {{ interview.errorMessage }} 지금 질문을 그대로 두고 다시 만들기 횟수를 돌려 드렸어요.
+          </p>
           <div
             v-if="confirmingRegenerate && !feedbackPending"
             class="flex flex-col items-start gap-2 rounded-md border border-warning/30 bg-warning-soft px-4 py-3"
@@ -360,7 +369,7 @@ onMounted(reload)
             {{
               interview.status === 'PENDING'
                 ? '새 질문을 만드는 동안 이전 질문과 내 답을 그대로 볼 수 있어요.'
-                : '다시 만들기에 실패해 이전 질문과 내 답을 그대로 두었어요.'
+                : '다시 만들기에 실패해 이전 질문과 내 답을 그대로 두었어요. 계속 답할 수 있어요.'
             }}
           </p>
           <section
@@ -376,7 +385,8 @@ onMounted(reload)
               :key="q.id"
               :question="q"
               :analysis-id="analysisId"
-              readonly
+              :readonly="interview.status === 'PENDING'"
+              @answers-change="onAnswersChange(q.id, $event)"
             />
           </section>
         </template>

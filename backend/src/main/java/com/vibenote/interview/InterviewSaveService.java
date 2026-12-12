@@ -53,8 +53,8 @@ public class InterviewSaveService {
     }
 
     /**
-     * PENDING을 FAILED로. 이전 묶음(다시 만들기 전 질문·답)은 그대로 둔다 (#460 I-4). 커밋 이후 콜백(AFTER_COMMIT)에서도 불리므로 새
-     * 트랜잭션으로 쓴다.
+     * PENDING을 FAILED로. 이전 묶음(다시 만들기 전 질문·답)은 그대로 둔다 (#460 I-4). 이전 묶음이 있으면 FAILED 대신 DONE으로 되돌리고
+     * 실패는 error_code로만 남기며 쓴 다시 만들기 횟수를 돌려준다 (#473). 커밋 이후 콜백(AFTER_COMMIT)에서도 불리므로 새 트랜잭션으로 쓴다.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(long interviewId, ErrorCode code) {

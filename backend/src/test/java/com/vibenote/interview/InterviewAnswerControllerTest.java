@@ -110,6 +110,18 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
     }
 
     @Test
+    void AC7_이슈473_면접이_FAILED여도_지금_묶음_질문에는_답할_수_있다() throws Exception {
+        Fixture f = done("an473");
+        jdbc.update(
+                "UPDATE analysis_interviews SET status = 'FAILED', error_code = 'LLM_502' WHERE id"
+                        + " = ?",
+                f.interviewId());
+
+        submit(f.questionId(), f.userId(), body(VALID_ANSWER)).andExpect(status().isAccepted());
+        assertThat(answerCount(f.questionId())).isEqualTo(1);
+    }
+
+    @Test
     void AC7_면접을_다시_만드는_중이거나_그_질문에_PENDING_답이_있으면_409() throws Exception {
         Fixture f = done("an3");
         insertAnswer(f.questionId(), f.userId(), "PENDING", null);
@@ -628,15 +640,14 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
         mockMvc.perform(
                         get("/api/analyses/" + f.analysisId() + "/interview")
                                 .header("Authorization", bearer(f.userId())))
-                .andExpect(jsonPath("$.status").value("FAILED"))
+                // #473: 이전 묶음이 있으면 DONE으로 돌아오고 실패는 errorCode로만 알린다
+                .andExpect(jsonPath("$.status").value("DONE"))
+                .andExpect(jsonPath("$.errorCode").value("LLM_502"))
                 .andExpect(jsonPath("$.questions[0].id").value(f.questionId()))
                 .andExpect(jsonPath("$.questions[0].answers[1].id").value(answer))
                 .andExpect(jsonPath("$.answeredQuestionCount").value(1))
                 .andExpect(jsonPath("$.archivedSetCount").value(0));
-        // FAILED에서는 이전 묶음이 보여도 답을 받지 않는다 (DONE만)
-        submit(f.questionId(), f.userId(), body(VALID_ANSWER))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("INTERVIEW_001"));
+        // 답 받기는 AC7_이슈473_면접이_FAILED여도_지금_묶음_질문에는_답할_수_있다 (DONE이면 원래 받는다)
 
         // 다시 만들기 성공: 이전 묶음은 보관하고 지난 묶음 API로 답까지 본다
         jdbc.update(
