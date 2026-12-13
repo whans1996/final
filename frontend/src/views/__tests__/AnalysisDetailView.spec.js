@@ -215,6 +215,27 @@ describe('AnalysisDetailView (F-05a AC15)', () => {
     wrapper.unmount()
   })
 
+  it('UC-5 AC5 다른 분석으로 옮기면 실패 횟수를 이어받지 않는다 (PR #501 Codex)', async () => {
+    analysesApi.fetchAnalysisStatus.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+    const { wrapper, router } = await mountDetail('/analyses/42')
+    await advance(4000)
+    await advance(8000)
+    await advance(16000)
+    await advance(30000)
+    expect(wrapper.find('[data-action="retry-guest"]').exists()).toBe(true)
+
+    await router.push('/analyses/43')
+    await flushPromises()
+    // 43의 첫 조회도 실패하지만 처음 실패라 멈추지 않고 다시 조회한다
+    expect(wrapper.find('[data-action="retry-guest"]').exists()).toBe(false)
+    const before = analysesApi.fetchAnalysisStatus.mock.calls.length
+    await advance(4000)
+    expect(analysesApi.fetchAnalysisStatus.mock.calls.length).toBeGreaterThan(before)
+    wrapper.unmount()
+  })
+
   it('AC15 다른 분석으로 이동하면 새 id로 다시 폴링하고 이전 폴링은 멈춘다', async () => {
     analysesApi.fetchAnalysisStatus.mockImplementation(async (id) =>
       status({ analysisId: id, status: 'FILTERING', progress: 15 }),

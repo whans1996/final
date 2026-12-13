@@ -181,6 +181,21 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     })
   })
 
+  it('UC-5 AC17 같은 화면에서 주소의 기간만 바뀌면(사이드바·뒤로 가기) 그 기간을 다시 부른다 (PR #501 Codex)', async () => {
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+    const { wrapper, router } = await mountAt(
+      ReviewPlanView,
+      '/review-plans?from=2026-12-04&to=2026-12-10',
+    )
+    await flushPromises()
+    reviewPlansApi.fetchReviewPlans.mockClear()
+    await router.push('/review-plans')
+    await flushPromises()
+    expect(reviewPlansApi.fetchReviewPlans).toHaveBeenCalledTimes(1)
+    expect(reviewPlansApi.fetchReviewPlans).toHaveBeenCalledWith(undefined)
+    wrapper.unmount()
+  })
+
   it('UC-5 AC17 되돌리기를 기다리는 삭제는 페이지를 닫을 때(pagehide) keepalive로 보낸다', async () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
     reviewPlansApi.deleteReviewPlan.mockResolvedValue(undefined)
