@@ -66,13 +66,14 @@ watch([draft, followUp], ([text, context]) => {
     // 저장소를 못 쓰면(사생활 보호 모드 등) 화면 안에서만 둔다
   }
 })
-// 다른 화면으로 가면 묻는다 (분석 상세 안 탭 이동은 쿼리만 바뀌어 묻지 않는다)
+// 다른 화면으로 가면 묻는다 (분석 상세 안 탭 이동은 쿼리만 바뀌어 묻지 않는다).
+// 읽기 전용(보관·다시 만드는 중) 질문은 답 칸이 없어 초안을 보거나 지울 수 없으므로 묻지 않는다 (PR #499 Codex)
 const {
   open: leaveOpen,
   stay: leaveStay,
   leave: leaveGo,
   dialog: leaveDialog,
-} = useLeaveGuard(() => draft.value.trim().length > 0)
+} = useLeaveGuard(() => !props.readonly && draft.value.trim().length > 0)
 const sending = ref(false)
 const sendError = ref('')
 const pollError = ref('')

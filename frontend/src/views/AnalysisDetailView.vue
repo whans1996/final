@@ -512,6 +512,10 @@ function selectTab(name, { replace = false } = {}) {
   const query = { ...route.query, tab: name }
   // UC-5 D6: 묻기 탭의 대화 id는 그 탭을 떠나면 지운다
   if (name !== 'qa') delete query.conversation
+  else if (pendingQaConversation != null) {
+    query.conversation = String(pendingQaConversation)
+    pendingQaConversation = null
+  }
   const to = { query }
   if (replace) router.replace(to)
   else router.push(to)
@@ -560,7 +564,15 @@ const qaConversation = computed(() => {
   return Number.isInteger(id) && id > 0 ? id : null
 })
 
+// UC-5 D4: 숨겨 둔 탭의 늦은 응답(넣기 뒤 파일 열기·여기서 시작 뒤 흐름 고르기)은 지금 탭을 바꾸지 않는다 (템플릿에서 activeTab으로 거른다).
+// 묻기 탭을 숨겨 둔 동안 새 대화 응답이 오면 탭을 바꾸지 않고 기억했다가 묻기 탭을 다시 열 때 그 대화를 연다 (PR #499 Codex)
+let pendingQaConversation = null
 function selectQaConversation(id) {
+  if (activeTab.value !== 'qa') {
+    pendingQaConversation = id
+    return
+  }
+  pendingQaConversation = null
   const query = { ...route.query, tab: 'qa' }
   if (id == null) delete query.conversation
   else query.conversation = String(id)
@@ -964,7 +976,7 @@ watch(
                   :mine="mine"
                   :active="activeTab === 'structure'"
                   :data-version="mapDataVersion"
-                  @select-flow="selectFlow"
+                  @select-flow="(...args) => activeTab === 'structure' && selectFlow(...args)"
                   @selection-changed="onMapSelectionChanged"
                 />
                 <template v-else-if="tab.name === 'files'">
@@ -996,7 +1008,7 @@ watch(
                     :unselected-count="mine ? unselectedCount : null"
                     :job-file-ids="jobFileIds"
                     :selection-version="filesSelectionVersion"
-                    @select="selectFile"
+                    @select="(id) => activeTab === 'files' && selectFile(id)"
                     @explained="onFileExplained"
                     @selection-changed="onFilesSelectionChanged"
                   />

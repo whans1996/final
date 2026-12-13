@@ -1646,6 +1646,23 @@ describe('AnalysisDetailView 코드 검색·내보내기·버전 골라 비교 (
     expect(router.currentRoute.value.query).toEqual({ tab: 'qa', conversation: '70' })
   })
 
+  it('UC-5 AC4 숨긴 묻기 탭에서 새 대화가 생겨도 지금 탭을 바꾸지 않고, 묻기 탭을 다시 열면 그 대화를 연다 (PR #499 Codex)', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+    analysesApi.fetchConversation.mockResolvedValue([])
+
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=qa')
+    await wrapper.find('[data-tab="files"]').trigger('mousedown', { button: 0 })
+    await flushPromises()
+    wrapper.findComponent({ name: 'CodeQaPanel' }).vm.$emit('select-conversation', 81)
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('files')
+
+    await wrapper.find('[data-tab="qa"]').trigger('mousedown', { button: 0 })
+    await flushPromises()
+    expect(router.currentRoute.value.query).toMatchObject({ tab: 'qa', conversation: '81' })
+  })
+
   it('AC32 파일 탭에서 줄을 칠했으면 "이 줄에 대해 묻기"로 그 파일·줄을 붙인 채 묻기 탭으로 간다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })

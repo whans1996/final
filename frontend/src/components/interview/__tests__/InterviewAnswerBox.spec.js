@@ -20,6 +20,16 @@ vi.mock('@/api/interviews', async (importOriginal) => {
   }
 })
 
+async function routerAt(path) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/concepts/:id', name: 'concept-detail', component: { template: '<div />' } }],
+  })
+  await router.push(path)
+  await router.isReady()
+  return router
+}
+
 async function mountBox(q = question()) {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -685,5 +695,22 @@ describe('InterviewAnswerBox 초안 보존·떠나기 경고 (UC-5 P1)', () => {
       elapsedSeconds: null,
     })
     again.unmount()
+  })
+
+  it('UC-5 AC14 읽기 전용 질문은 남은 초안이 있어도 떠날 때 묻지 않는다 (PR #499 Codex)', async () => {
+    sessionStorage.setItem(
+      `vibenote.interviewDraft.${question().id}`,
+      JSON.stringify({ text: '남은 초안', followUp: null }),
+    )
+    const wrapper = mount(InterviewAnswerBox, {
+      props: { question: question(), readonly: true },
+      global: { plugins: [await routerAt('/concepts/1')] },
+    })
+    await flushPromises()
+    const router = wrapper.vm.$router
+    router.addRoute({ path: '/dashboard', component: { template: '<div />' } })
+    await router.push('/dashboard')
+    expect(router.currentRoute.value.path).toBe('/dashboard')
+    wrapper.unmount()
   })
 })
