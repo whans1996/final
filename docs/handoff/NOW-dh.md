@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-14 02:17 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UC-5-analysis-ux
+갱신: 2026-12-14 02:24 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UC-5-analysis-ux
 
 ## 현재 기능
 
@@ -19,7 +19,8 @@ UC-9 공통 UI·일관성 (#492) · `feature/UC-9-common-ui` · PR #501 · spec 
 - [x] Codex 2차: #499 묻기 대화 id 기억, #501 숨긴 탭 폴링 멈춤(TabActiveScope) → UC-5 f07dde0, UC-9에 병합
 - [x] Codex 3차: #501 COMPLETE (head 001cd07). #499 P2 2건(숨긴 흐름 탭 자동 재생, 다른 분석 대화 id) → UC-5 브랜치에서 고침. UC-9에는 합치지 않는다 (#501 COMPLETE 유지, #499가 먼저 머지되면 develop으로 들어감)
 - [x] Codex 4차 #499 P2 1건(지도 갱신 겹침 → useLatestRequest) 고침
-- [ ] #499 Codex 5차 재리뷰
+- [x] Codex 5차 #499 P2 1건(처음 조회를 대신한 갱신의 로딩 해제) 고침
+- [ ] #499 Codex 6차 재리뷰
 
 ## 바로 다음 할 일
 
