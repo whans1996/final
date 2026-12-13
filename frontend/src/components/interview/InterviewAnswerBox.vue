@@ -13,7 +13,9 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePolling } from '@/composables/usePolling'
 import { elapsedLabel } from '@/utils/interviewFormat'
+import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import InterviewAnswerHistory from '@/components/interview/InterviewAnswerHistory.vue'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
@@ -38,7 +40,31 @@ function keyPointsOf(answer) {
 const emit = defineEmits(['change'])
 
 const answers = ref([...(props.question.answers ?? [])])
-const draft = ref('')
+// UC-5 P1: 보내지 않은 답은 질문별로 sessionStorage에 두어 새로고침·다시 열기에도 남긴다 (탭을 닫으면 사라진다)
+const draftKey = `vibenote.interviewDraft.${props.question.id}`
+function readDraft() {
+  try {
+    return sessionStorage.getItem(draftKey) ?? ''
+  } catch {
+    return ''
+  }
+}
+const draft = ref(readDraft())
+watch(draft, (value) => {
+  try {
+    if (value.trim()) sessionStorage.setItem(draftKey, value)
+    else sessionStorage.removeItem(draftKey)
+  } catch {
+    // 저장소를 못 쓰면(사생활 보호 모드 등) 화면 안에서만 둔다
+  }
+})
+// 다른 화면으로 가면 묻는다 (분석 상세 안 탭 이동은 쿼리만 바뀌어 묻지 않는다)
+const {
+  open: leaveOpen,
+  stay: leaveStay,
+  leave: leaveGo,
+  dialog: leaveDialog,
+} = useLeaveGuard(() => draft.value.trim().length > 0)
 const sending = ref(false)
 const sendError = ref('')
 const pollError = ref('')
@@ -430,6 +456,12 @@ onMounted(() => {
       :answers="older"
       :all-answers="answers"
       :key-points="question.keyPoints"
+    />
+    <ConfirmDialog
+      v-model:open="leaveOpen"
+      v-bind="leaveDialog"
+      @confirm="leaveGo"
+      @cancel="leaveStay"
     />
   </div>
 </template>

@@ -154,19 +154,22 @@ async function loadFiles() {
   }
 }
 
-// 목록에서 고른 파일의 상세로 스크롤한다 (F-28b ui 점검). 1024px 미만은 상세가 긴 목록 아래에 있어 누른 뒤 보이지 않는다.
-// 1024px 이상은 상세가 화면에 붙어 있으므로(sticky) 스크롤하지 않는다. 주소로 바로 들어온 경우(면접 근거 등)는 건드리지 않는다.
+// 목록에서 고른 파일의 상세로 스크롤한다 (F-28b ui 점검). 640px 미만은 상세가 긴 목록 아래에 있어 누른 뒤 보이지 않는다.
+// 640px 이상은(UC-5 D1, 1024 → 640) 상세가 화면에 붙어 있으므로(sticky) 스크롤하지 않는다. 주소로 바로 들어온 경우(면접 근거 등)는 건드리지 않는다.
 const detailRoot = ref(null)
 let scrollAfterLoad = false
 
 function isWide() {
-  return (
-    typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches === true
-  )
+  return typeof window !== 'undefined' && window.matchMedia?.('(min-width: 640px)').matches === true
 }
 
 function scrollToDetail() {
   if (!isWide()) detailRoot.value?.scrollIntoView?.({ block: 'start' })
+}
+
+// UC-5 D1: 1단에서 상세를 읽은 뒤 목록으로 돌아간다
+function backToList() {
+  listRoot.value?.scrollIntoView?.({ block: 'start' })
 }
 
 function selectFromList(id) {
@@ -230,8 +233,13 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
 </script>
 
 <template>
-  <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(220px,300px)_minmax(0,1fr)]">
-    <nav ref="listRoot" class="flex min-w-0 flex-col gap-4" aria-label="파일 목록">
+  <div class="grid grid-cols-1 items-start gap-6 sm:grid-cols-[minmax(200px,300px)_minmax(0,1fr)]">
+    <nav
+      ref="listRoot"
+      class="flex min-w-0 scroll-mt-16 flex-col gap-4"
+      aria-label="파일 목록"
+      data-section="file-list"
+    >
       <p v-if="listLoading" class="text-text-muted">파일 목록을 불러오는 중…</p>
       <div v-else-if="listError" class="flex flex-col items-start gap-2">
         <p class="text-danger" role="alert">{{ listError }}</p>
@@ -305,9 +313,18 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
 
     <article
       ref="detailRoot"
-      class="flex min-w-0 scroll-mt-16 flex-col gap-4 lg:sticky lg:top-18 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto"
+      class="flex min-w-0 scroll-mt-16 flex-col gap-4 sm:sticky sm:top-18 sm:max-h-[calc(100dvh-5.5rem)] sm:overflow-y-auto"
       data-section="file-detail"
     >
+      <button
+        v-if="selectedFileId != null"
+        type="button"
+        class="self-start text-sm text-text-muted underline sm:hidden"
+        data-action="back-to-list"
+        @click="backToList"
+      >
+        ↑ 목록으로
+      </button>
       <p class="sr-only" role="status" data-notice="explained">{{ explainNotice }}</p>
       <p v-if="selectedFileId == null" class="text-text-muted">
         목록에서 파일을 고르면 설명과 코드를 보여 줍니다.

@@ -141,6 +141,19 @@ describe('AnalysisFlowsTab (F-07)', () => {
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
   })
 
+  it('UC-5 AC2 "실행 흐름 만들기"와 남은 횟수가 API 목록 위에 있다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    const wrapper = await mountTab()
+    const html = wrapper.html()
+    const button = html.indexOf('data-action="request-flows"')
+    const firstRow = html.indexOf('data-api-row=')
+    expect(button).toBeGreaterThan(-1)
+    expect(button).toBeLessThan(firstRow)
+    expect(wrapper.find('[data-section="flow-request-actions"] #flow-usage-note').exists()).toBe(
+      true,
+    )
+  })
+
   it('AC14 남은 개수까지만 체크되고 버튼에 고른 개수를 보여 준다', async () => {
     analysesApi.fetchAnalysisFlows.mockResolvedValue(doneFlows(4))
     const wrapper = await mountTab()

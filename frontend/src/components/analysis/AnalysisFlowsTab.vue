@@ -311,6 +311,20 @@ async function confirmDelete() {
             실패나 예외가 나는 길을 따라가요.
           </p>
 
+          <!-- UC-5 D2: API가 많아도 만들기 버튼과 남은 횟수가 목록 위에 보이게 -->
+          <div class="flex flex-col gap-1" data-section="flow-request-actions">
+            <BaseButton
+              class="self-start"
+              data-action="request-flows"
+              :disabled="selected.length === 0 || submitting || flowBlocked"
+              aria-describedby="flow-usage-note"
+              @click="requestSelected"
+            >
+              실행 흐름 만들기 ({{ selected.length }}개)
+            </BaseButton>
+            <AiRemainingNote id="flow-usage-note" kind="FLOW" />
+          </div>
+
           <ul class="flex list-none flex-col gap-3 ps-0">
             <li
               v-for="api in apis"
@@ -350,17 +364,6 @@ async function confirmDelete() {
               </div>
             </li>
           </ul>
-
-          <BaseButton
-            class="self-start"
-            data-action="request-flows"
-            :disabled="selected.length === 0 || submitting || flowBlocked"
-            aria-describedby="flow-usage-note"
-            @click="requestSelected"
-          >
-            실행 흐름 만들기 ({{ selected.length }}개)
-          </BaseButton>
-          <AiRemainingNote id="flow-usage-note" kind="FLOW" />
         </template>
 
         <div v-if="requestError" class="flex flex-wrap items-center gap-3">

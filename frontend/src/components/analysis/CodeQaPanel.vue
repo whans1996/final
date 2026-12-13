@@ -20,6 +20,7 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 import { formatLines, lineLabel } from '@/utils/interviewFormat'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import FilePath from '@/components/analysis/FilePath.vue'
 import CodeQaThreadList from '@/components/analysis/CodeQaThreadList.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
@@ -58,6 +59,13 @@ const GONE_TEXT = '이 대화가 지워졌어요. 새 대화로 시작해 주세
 
 const usage = useAiUsageStore()
 const draft = ref('')
+// UC-5 P2: 보내지 않은 질문이 있으면 다른 화면으로 갈 때 묻는다 (분석 상세 안 탭 이동은 D4로 남으므로 묻지 않는다)
+const {
+  open: leaveOpen,
+  stay: leaveStay,
+  leave: leaveGo,
+  dialog: leaveDialog,
+} = useLeaveGuard(() => draft.value.trim().length > 0)
 const presetKey = ref(null)
 const sending = ref(false)
 const pendingQuestion = ref('')
@@ -527,6 +535,10 @@ onMounted(() => {
         <p v-if="sendError" class="m-0 text-sm text-danger" role="alert" data-error="ask">
           {{ sendError }}
         </p>
+        <!-- UC-5 N2: 질문 검색(임베딩)은 Google Gemini로 보낸다 -->
+        <p class="m-0 text-xs text-text-muted" data-role="embedding-notice">
+          관련 코드를 찾으려고 질문과 코드 조각을 Google Gemini 임베딩으로 보내요.
+        </p>
       </form>
     </div>
 
@@ -538,6 +550,12 @@ onMounted(() => {
       danger
       :loading="deleteBusy"
       @confirm="confirmDelete"
+    />
+    <ConfirmDialog
+      v-model:open="leaveOpen"
+      v-bind="leaveDialog"
+      @confirm="leaveGo"
+      @cancel="leaveStay"
     />
   </section>
 </template>

@@ -86,7 +86,8 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     expect(wrapper.text()).not.toContain('SSAFY GMS')
     expect(wrapper.find('[data-role="terms-link"]').attributes('href')).toBe('/terms')
     expect(wrapper.text()).toContain('서버에 로컬 AI가 있으면 그것으로 간이 분석')
-    expect(wrapper.text()).not.toContain('Gemini')
+    // UC-5 N2: 분석 모델은 게이트웨이 문구 그대로, 묻기 탭 질문 검색(임베딩)만 Gemini로 보낸다고 적는다
+    expect(wrapper.find('[data-role="transfer-notice"]').text()).toContain('Google Gemini 임베딩')
     expect(wrapper.text()).toContain('하루 5회')
     // F-26a부터 코드 파일 수로 실패하지 않는다 (#155)
     expect(wrapper.text()).toContain(
@@ -723,7 +724,11 @@ describe('AnalysisRequestView 남은 분석 횟수 (F-28a AC11)', () => {
 
 describe('AnalysisRequestView 빠진 것·업로드 진행률·지원 스택 (WP-4 AC10·AC13)', () => {
   const REPO = 'https://github.com/octo/todo-app'
-  const missing = (wrapper) => wrapper.findAll('[data-section="missing"] li').map((li) => li.text())
+  // UC-5 N1: 목록은 늘 있고 남은 줄(□)만 센다
+  const missing = (wrapper) =>
+    wrapper
+      .findAll('[data-section="missing"] li[data-done="false"]')
+      .map((li) => li.text().replace(/^□남음: /, ''))
 
   beforeEach(() => {
     vi.resetAllMocks()
@@ -744,8 +749,12 @@ describe('AnalysisRequestView 빠진 것·업로드 진행률·지원 스택 (WP
 
     await chooseFile(wrapper, zipFile())
     expect(missing(wrapper)).toEqual(['외부 AI 전송에 동의해 주세요'])
+    const before = wrapper.findAll('[data-section="missing"] li').length
     await wrapper.find('input[name="consent"]').setValue(true)
-    expect(wrapper.find('[data-section="missing"]').exists()).toBe(false)
+    expect(missing(wrapper)).toEqual([])
+    // UC-5 AC11: 동의를 눌러도 줄 수가 그대로다 (■로 바뀔 뿐)
+    expect(wrapper.findAll('[data-section="missing"] li')).toHaveLength(before)
+    expect(wrapper.find('[data-section="missing"] li[data-done="true"]').text()).toContain('■')
     expect(submitButton(wrapper).attributes('aria-describedby')).toBe('ai-remaining-analysis')
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
   })
@@ -763,7 +772,7 @@ describe('AnalysisRequestView 빠진 것·업로드 진행률·지원 스택 (WP
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
 
     await wrapper.find('input[name="sourceUrl"]').setValue(REPO)
-    expect(wrapper.find('[data-section="missing"]').exists()).toBe(false)
+    expect(missing(wrapper)).toEqual([])
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 
@@ -792,7 +801,7 @@ describe('AnalysisRequestView 빠진 것·업로드 진행률·지원 스택 (WP
     report(45)
     await flushPromises()
     expect(submitButton(wrapper).text()).toContain('올리는 중 45%')
-    expect(wrapper.find('[data-section="missing"]').exists()).toBe(false)
+    expect(missing(wrapper)).toEqual([])
     resolve({ analysisId: 7, status: 'QUEUED', projectId: 1 })
     await flushPromises()
   })

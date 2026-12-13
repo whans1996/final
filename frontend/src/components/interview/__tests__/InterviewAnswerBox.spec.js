@@ -52,6 +52,9 @@ beforeEach(() => {
   vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
 })
 
+// UC-5 P1: 초안이 sessionStorage에 남으므로 테스트끼리 섞이지 않게 비운다
+afterEach(() => sessionStorage.clear())
+
 describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
@@ -628,5 +631,32 @@ describe('InterviewAnswerBox 꼬리 답 포인트 (이슈 460)', () => {
     await flushPromises()
     expect(wrapper.find('[data-input="answer"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="retry-answer"]').exists()).toBe(false)
+  })
+})
+
+describe('InterviewAnswerBox 초안 보존·떠나기 경고 (UC-5 P1)', () => {
+  it('UC-5 AC14 쓰던 답은 다시 열어도 남고, 다른 화면으로 가면 확인창을 띄운다', async () => {
+    const first = await mountBox()
+    await first.find('textarea').setValue('트랜잭션은 서비스에서 겁니다')
+    first.unmount()
+
+    const again = await mountBox()
+    expect(again.find('textarea').element.value).toBe('트랜잭션은 서비스에서 겁니다')
+    const router = again.vm.$router
+    router.addRoute({ path: '/dashboard', component: { template: '<div />' } })
+    router.push('/dashboard')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/concepts/1')
+    expect(again.findComponent({ name: 'ConfirmDialog' }).props('open')).toBe(true)
+    again.unmount()
+  })
+
+  it('UC-5 AC14 답을 지우면 저장한 초안도 지운다', async () => {
+    const wrapper = await mountBox()
+    await wrapper.find('textarea').setValue('초안')
+    expect(sessionStorage.getItem(`vibenote.interviewDraft.${question().id}`)).toBe('초안')
+    await wrapper.find('textarea').setValue('')
+    expect(sessionStorage.getItem(`vibenote.interviewDraft.${question().id}`)).toBeNull()
+    wrapper.unmount()
   })
 })
