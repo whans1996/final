@@ -26,7 +26,7 @@ LLM은 분석 1건당 **1회**(형식 오류 시 1회 재시도) 부른다. 추�
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC1 | F-06 AC1의 분석이, CONCEPT 응답이 5.3절 스키마에 맞을 때 | 파이프라인이 실행되면 | status가 … → `EXPLAINING` → `EXTRACTING`(progress 70) → `DONE`(100). 응답의 연결이 `analysis_concepts`에 저장된다. 단계 목록은 `AnalysisPipeline.stages` 한 곳에서 EXPLAINING 뒤에 `new Stage(EXTRACTING, 70, this::extract)`로 끼운다. F-05a·F-06 파이프라인 테스트의 기대 상태열을 EXTRACTING 포함으로 고친다 |
-| AC2 | 선별 파일 n개(F-06 설명 후)가 있는 분석이 | EXTRACTING이 실행되면 | `LlmStage.CONCEPT` 호출이 **1회**이고, `level`은 분석의 level, 프롬프트는 `prompts/concept/<level 소문자>.md`다. `llm_usage_logs`에 stage `concept`, user_id·analysis_id가 기록된다. 입력은 5.2절 순서·상한(카드 목록 6,000자, 파일 목록 6,000자, 코드 파일당 3,000자, 합계 24,000자)을 지키고, 코드 줄에는 1부터 줄 번호가 붙는다 |
+| AC2 | 선별 파일 n개(F-06 설명 후)가 있는 분석이 | EXTRACTING이 실행되면 | `LlmStage.CONCEPT` 호출이 **1회**이고, `level`은 분석의 level, 프롬프트는 `prompts/concept/<level 소문자>.md`다. `llm_usage_logs`에 stage `concept`, user_id·analysis_id가 기록된다. 입력은 5.2절 순서·상한(카드 목록 6,000자, 파일 목록 6,000자, 코드 파일당 3,000자, 합계 24,000자. 12-13 UC-7부터 카드 목록 9,000자·합계 27,000자)을 지키고, 코드 줄에는 1부터 줄 번호가 붙는다 |
 | AC3 | (#23) 파일 `content`나 `path`에 `<<<END FILE>>>`·`<<<FILE ...>>>`가 들어 있을 때 | 개요·파일·흐름·개념 프롬프트를 만들면 | `ExplainPrompts.fileBlock`과 개념 파일 목록이 값 안의 `<<<`를 모두 `‹‹‹`로 바꿔 넣는다. 프롬프트에서 `<<<FILE`·`<<<END FILE>>>`은 우리가 만든 구분자 수만큼만 나온다. DB의 `content`는 바꾸지 않는다 |
 | AC4 | 응답 항목이 기존 카드를 가리킬 때(`conceptId`) | 저장하면 | `conceptId`가 **이번 프롬프트의 카드 목록**에 없으면 그 항목을 버린다. `fileNo`가 1..n이 아니면 `file_id` NULL. `lineHint`는 `^L\d+(-L\d+)?$`이고 그 파일의 코드가 프롬프트에 들어갔을 때만 저장(아니면 NULL). `contextNote`는 앞뒤 공백 제거 후 500자에서 잘라 저장하고 비면 NULL. 같은 카드가 여러 번 나오면 첫 항목만 쓴다. 분석당 연결은 최대 15개(`analysis.concept.max-links`)이고 초과분은 버린다 |
 | AC5 | 응답 항목이 새 개념일 때(`new`) | 저장하면 | `name`(공백 제거 후 1~100자)·`summary`(필수, 500자에서 자름)가 없거나 `category`가 `java·spring·web·security·mybatis·vue` 밖이면 버린다(**K-1 개정**: 12종 `java·spring·web·security·mybatis·vue·database·javascript·tooling·typescript·react·cs`, 밖이면 별칭 정규화 후 그래도 밖일 때 WARN 로그와 함께 버린다. K-1 AC8). `difficulty`가 `BEGINNER·JUNIOR·SENIOR`가 아니면 분석의 level, `body`는 2,000자에서 자르고 비면 NULL. 5.4절 이름 비교로 **HIDDEN을 포함한 기존 카드**와 같으면 새로 만들지 않고 그 카드에 연결한다(AC4 규칙·상한 적용. **K-1 개정**: 같은 카드가 HIDDEN이면 연결도 새 초안도 만들지 않고 버린다, K-1 AC10). 아니면 `status=DRAFT, source=AI, example_code=NULL, reference_url=NULL`로 INSERT해 연결한다. 분석당 새 초안은 최대 5개(`analysis.concept.max-drafts`). 같은 이름이 동시에 INSERT되어 UNIQUE가 충돌하면 이미 있는 카드에 연결한다 |
@@ -111,7 +111,7 @@ LLM은 분석 1건당 **1회**(형식 오류 시 1회 재시도) 부른다. 추�
   - `ConceptResponseParser`: 5.3절 형식 검사(틀리면 `InvalidResponseException` → 재시도), AC4·AC5 항목 검증. 순수 함수.
   - `ConceptLinkService`(`@Transactional`): 초안 INSERT와 `analysis_concepts` INSERT를 한 트랜잭션으로.
   - `AnalysisConceptService`·조회 DTO `AnalysisConceptsResponse`·`AnalysisConceptItem`. 엔드포인트는 `AnalysisController`에 `GET /{id}/concepts`로 추가한다(소유 확인 `findOwned` 재사용). PUBLISHED 요약은 `ConceptQueryService.findPublishedSummaries`로 얻는다.
-  - `ConceptExtractProperties`(`analysis.concept.*`): `catalog-max-chars: 6000`, `file-list-max-chars: 6000`, `max-file-chars: 3000`, `max-chars: 24000`, `max-links: 15`, `max-drafts: 5`.
+  - `ConceptExtractProperties`(`analysis.concept.*`): `catalog-max-chars: 6000`(12-13 UC-7부터 9000), `file-list-max-chars: 6000`, `max-file-chars: 3000`, `max-chars: 24000`(UC-7부터 27000), `max-links: 15`, `max-drafts: 5`.
 - 카테고리 6종은 BE 상수(`ConceptCategories`, analysis.concept 패키지)로 둔다. FE의 `utils/conceptCategories.js`(B)는 건드리지 않는다.
 
 ### 5.1 수준별 프롬프트
@@ -129,9 +129,9 @@ LLM은 분석 1건당 **1회**(형식 오류 시 1회 재시도) 부른다. 추�
 | 자리 | 내용 | 상한 |
 |---|---|---|
 | `projectName` | 분석의 프로젝트 이름 | |
-| `catalog` | 기존 카드 `id \| name \| category` 줄. `PUBLISHED`(id 오름차순) 다음 `DRAFT`(id 오름차순), `HIDDEN` 제외 | 6,000자. 넘으면 줄 단위로 멈추고 `... (이하 n개 생략)` |
+| `catalog` | 기존 카드 `id \| name \| category` 줄. `PUBLISHED`(id 오름차순) 다음 `DRAFT`(id 오름차순), `HIDDEN` 제외 | 6,000자(12-13 UC-7부터 9,000자). 넘으면 줄 단위로 멈추고 `... (이하 n개 생략)` |
 | `fileList` | 선별 파일 전체 `no. path [layer] role` (`analysis_files.id` 오름차순, no = 1..n, role이 NULL이면 생략) | 6,000자, 넘으면 `... (이하 n줄 생략)` |
-| `files` | 같은 순서로 각 파일 내용에 `12: ` 형태 줄 번호를 붙인 뒤 파일당 3,000자로 자르고(`truncate`) `fileBlock`으로 감쌈 | 입력 합계 24,000자. 다음 블록이 넘치면 멈춘다(F-06 개요와 같은 방식) |
+| `files` | 같은 순서로 각 파일 내용에 `12: ` 형태 줄 번호를 붙인 뒤 파일당 3,000자로 자르고(`truncate`) `fileBlock`으로 감쌈 | 입력 합계 24,000자(UC-7부터 27,000자). 다음 블록이 넘치면 멈춘다(F-06 개요와 같은 방식) |
 
 코드가 들어간 파일 번호 집합을 기억해 AC4의 `lineHint` 판정에 쓴다. 비밀 값은 F-05a가 이미 `[REDACTED]`로 가렸다.
 
