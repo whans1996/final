@@ -305,10 +305,11 @@ class PromptTemplatesTest {
 
     @ParameterizedTest
     @EnumSource(Level.class)
-    void EV3_AC4_E_이유_효과를_묻는_문항은_코드로도_맞는_다른_이유를_오답으로_쓰지_않는다(Level level) {
+    void EV3_AC8_퀴즈_프롬프트는_부분_채택에서_v2로_되돌린다(Level level) {
+        // v3 eval에서 E(정답 유일·오답 보기)가 내려가 퀴즈 수정만 되돌렸다 (결정로그 12-14)
         assertThat(resource(PromptTemplates.path(LlmStage.QUIZ, level)))
-                .contains("이 코드에서도 맞는 다른 이유·효과");
-        assertThat(resource("prompts/quiz_check/common.md")).contains("이 코드에서도 맞는 다른 이유·효과");
+                .doesNotContain("이 코드에서도 맞는 다른 이유·효과");
+        assertThat(resource("prompts/quiz_check/common.md")).doesNotContain("이 코드에서도 맞는 다른 이유·효과");
     }
 
     // ── WP-4 AC25 스택 감지: 프롬프트 첫 줄의 고정 문구 → {{stack}} ──
