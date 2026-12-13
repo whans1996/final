@@ -246,7 +246,13 @@ const mapDataVersion = ref(0)
 // 코드 지도만은 들어간 폴더를 지키려고 지우지 않고 구조·흐름을 다시 받는다 (mapDataVersion, PR #499 Codex)
 // 선별 파일·흐름에 기대는 탭만 지운다. 묻기·면접 탭은 쓰던 글이 있어 남긴다
 const DATA_DEPENDENT_TABS = new Set(['files', 'flows', 'concepts', 'changes'])
+// 지금 보이는 탭이 데이터에 기대는데 바꾼 곳이 다른 탭(숨긴 지도의 흐름 만들기 등)이면 다시 그려 새로 받게 한다 (PR 499 Codex)
+const panelEpoch = ref({})
 function invalidateOtherTabs(source) {
+  const current = activeTab.value
+  if (current !== source && DATA_DEPENDENT_TABS.has(current)) {
+    panelEpoch.value = { ...panelEpoch.value, [current]: (panelEpoch.value[current] ?? 0) + 1 }
+  }
   visitedTabs.value = new Set(
     [...visitedTabs.value].filter(
       (t) => t === source || t === activeTab.value || !DATA_DEPENDENT_TABS.has(t),
@@ -956,6 +962,7 @@ watch(
               <!-- 숨긴 패널 안의 폴링(흐름·퀴즈·면접 피드백 등)은 TabActiveScope가 멈춘다 -->
               <TabActiveScope
                 v-if="visitedTabs.has(tab.name)"
+                :key="`${tab.name}:${panelEpoch[tab.name] ?? 0}`"
                 :active="activeTab === tab.name"
                 class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
                 :data-panel="tab.name"
