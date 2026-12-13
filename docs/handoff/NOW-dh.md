@@ -3,26 +3,25 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-13 16:00 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-14-demo-mode
+갱신: 2026-12-13 17:09 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/PL-2-user-check-plan
 
 ## 현재 기능
-**WP-14 시연 자동화 — PR #483 머지 대기** (`feature/WP-14-demo-mode`). Codex ✅ 2b3973d (재리뷰 2회, P2 2건 반영), CI 초록 확인 뒤 완료 표시 커밋(spec DONE·WBS·간트). 머지는 사람이 GitHub에서.
+**PL-2 사용자 점검 반영** (`feature/PL-2-user-check-plan`, 문서 PR). 12-13 Gemini 실호출 + BE·FE 감사 → `docs/점검/2026-12-13-사용자점검.md`, 로드맵 트랙 6 UC-1~9, 이슈 #484~#492. T2 F-31·F-26b2·S-1 뺌 (결정로그 12-13, 기획서 7.9절).
 
 ## 진행 상태
-- [x] spec 승인·구현·reviewer 반영(반드시 4·권장 6)·Codex 반영(P2 2)
-- [x] 로컬 `--ci` 6장면, `--demo` A·B 확인 (spec 9.1)
-- [x] #367에 ST-1 리허설 확인 항목 댓글, 하네스 시간 테스트 안정화(Refs #482)
-- [ ] 사람이 PR #483 머지 (Closes #367)
+- [x] 점검 문서·로드맵·결정로그 2행·기획서 Phase 9·7.9절·WBS 6.7·간트 트랙 6·spec 21줄 표시
+- [x] 이슈 #484~#492 (UC-9는 area:common, X1~X5 포함), #484에 B6(F-31용 미리 둔 값 정리) 추가, #110 댓글
+- [ ] PR 열기 (Roadmap: PL-2), CI·Codex 확인 → 사람이 머지
 
 ## 바로 다음 할 일
-1. 머지 뒤 `/pickup`: develop으로 switch·pull, 머지일이 12/13이 아니면 로드맵·WBS·간트 WP-14 끝 날짜 고치기
-2. 다음 A 항목: 12/14 기능 동결 점검 → ST-1(12/15~) 안정화·시연 사전 분석, #480 CI Gradle 캐시, #482 session-start 고정 비용, #458 흐름 한도(O-1b 전)
-3. O-1b(12/18~): 시연 계정 팀 가입·한도 면제, 사전 분석 2개, 사전 분석에 붙은 자소서 확인 기록 → `demo.mjs --demo --fallback/--finale`
+1. PR 머지 뒤 `/pickup` → `feature/UC-1-demo-stability` (#484). 먼저 S1: `AnalysisMapper.xml` `findInterrupted`가 QUEUED를 빼거나 `started_at` 기준으로, `StuckJobWatchdog` 테스트부터. S2는 흐름·면접·소개·자소서·수준 전환 시작 시각 컬럼(`node scripts/next-migration.mjs`, 지금 V67)
+2. UC-4 코드 지도(#487)는 UC-1과 파일이 안 겹쳐 레인으로 함께 가능 (`AnalysisStructureTab`, 지도 컴포넌트)
+3. UC-2·UC-3은 EV-3(B) 머지 뒤. UC-8은 UC-6 뒤. O-1b는 UC-1 뒤
 
 ## 막힌 점
 - 없음
 
 ## 주의
-- mock에서 임의 저장소로 `--demo`를 돌리면 장면 4·7 실패가 정상 (#367 댓글)
-- dh-home pre-push 하네스 전체가 10분 가까이 걸린다 (#482)
-- PC 메모리: push 전체 검증 중 다른 큰 작업 금지
+- UC-9·S3(`stores/auth.js`)·B5 등 공통·B 파일 PR은 @JoonseobKim 멘션
+- 로컬 DB는 demo 시드가 들어 있어 BE를 `local,demo`로 띄운다 (`local`만이면 Flyway 검증 실패)
+- 점검용 로컬 계정은 이 PC 로컬 DB에만 있다 (값은 기록하지 않음)
