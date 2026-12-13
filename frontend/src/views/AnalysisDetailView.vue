@@ -703,6 +703,7 @@ watch(
     rerunError.value = ''
     sawProgress.value = false
     pollFailures.value = 0 // 다른 분석의 실패 횟수를 이어받지 않는다 (PR 501 Codex)
+    pendingQaConversation = null // 다른 분석의 대화 id를 새 분석 주소에 붙이지 않는다 (PR 499 Codex)
     notFound.value = false
     loadError.value = ''
     loading.value = true
