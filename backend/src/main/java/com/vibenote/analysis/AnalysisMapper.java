@@ -250,7 +250,13 @@ public interface AnalysisMapper {
     boolean isQuizRegenerating(@Param("id") long id);
 
     /** GENERATING인 퀴즈를 모두 FAILED로 바꾼다 (재시작 복구, L-1a AC8). */
-    int failInterruptedQuizRegenerations();
+    int failInterruptedQuizRegenerations(@Param("before") LocalDateTime before);
+
+    /** 실행기에서 시작한 시각 (UC-1 S2). 감시는 이 시각부터 재고, 시작 전 대기는 세지 않는다. 바꾼 행 수. */
+    int markFileExplainStarted(@Param("id") long id, @Param("now") LocalDateTime now);
+
+    /** 실행기에서 시작한 시각 (UC-1 S2). 감시는 이 시각부터 재고, 시작 전 대기는 세지 않는다. 바꾼 행 수. */
+    int markQuizStarted(@Param("id") long id, @Param("now") LocalDateTime now);
 
     /** 본인의 미삭제 분석 + overview를 {@code FOR UPDATE}로 잠근다 (I-1a AC7). 아니면 empty. */
     Optional<AnalysisDetail> lockOwnedDetail(@Param("id") long id, @Param("userId") long userId);

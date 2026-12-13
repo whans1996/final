@@ -36,7 +36,11 @@ class FlowLauncher {
     void launch(FlowRequestedEvent event) {
         for (long id : event.flowIds()) {
             try {
-                executor.execute(() -> generator.generate(id));
+                executor.execute(
+                        () -> {
+                            flowService.markStarted(id);
+                            generator.generate(id);
+                        });
             } catch (TaskRejectedException e) {
                 log.warn("흐름 실행기가 가득 차 흐름 {}을 시작하지 못함", id);
                 flowService.markFailed(id, ErrorCode.ANALYSIS_500);

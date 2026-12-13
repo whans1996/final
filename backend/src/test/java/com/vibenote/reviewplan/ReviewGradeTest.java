@@ -310,4 +310,18 @@ class ReviewGradeTest extends ReviewPlanTestSupport {
                 .andExpect(jsonPath("$.total").value(0))
                 .andExpect(jsonPath("$.items", hasSize(0)));
     }
+
+    @Test
+    void UC1_AC11_등급을_빼면_한국어_메시지로_거절한다() throws Exception {
+        long me = createUser("uc1grade");
+        long plan = insertTodo(me, insertConcept("f15-test-uc1-A", "PUBLISHED"), "2026-11-20");
+
+        mockMvc.perform(
+                        post("/api/review-plans/{id}/grade", plan)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(me))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.grade").value("기억 정도(grade)를 골라 주세요."));
+    }
 }

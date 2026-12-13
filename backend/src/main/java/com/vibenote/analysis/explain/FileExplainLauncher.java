@@ -34,7 +34,11 @@ class FileExplainLauncher {
     void launch(FileExplainRequestedEvent event) {
         long fileId = event.fileId();
         try {
-            executor.execute(() -> job.run(fileId));
+            executor.execute(
+                    () -> {
+                        requestService.markStarted(fileId);
+                        job.run(fileId);
+                    });
         } catch (TaskRejectedException e) {
             log.warn("파일 설명 실행기가 가득 차 파일 {}을 시작하지 못함", fileId);
             requestService.markFailed(fileId);

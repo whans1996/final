@@ -37,7 +37,11 @@ class InterviewLauncher {
     void launch(InterviewRequestedEvent event) {
         long id = event.interviewId();
         try {
-            executor.execute(() -> generator.generate(id));
+            executor.execute(
+                    () -> {
+                        saveService.markStarted(id);
+                        generator.generate(id);
+                    });
         } catch (TaskRejectedException e) {
             log.warn("요청 시 생성 실행기가 가득 차 면접 {}을 시작하지 못함", id);
             saveService.markFailed(id, ErrorCode.ANALYSIS_500);

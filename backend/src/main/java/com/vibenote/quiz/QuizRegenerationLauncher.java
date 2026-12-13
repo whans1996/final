@@ -37,7 +37,11 @@ class QuizRegenerationLauncher {
     void launch(QuizRegenerationRequestedEvent event) {
         long id = event.analysisId();
         try {
-            executor.execute(() -> runner.run(id, event.count(), event.difficulty()));
+            executor.execute(
+                    () -> {
+                        analysisService.markQuizStarted(id);
+                        runner.run(id, event.count(), event.difficulty());
+                    });
         } catch (TaskRejectedException e) {
             log.warn("짧은 작업 실행기가 가득 차 분석 {}의 퀴즈 재생성을 시작하지 못함", id);
             analysisService.failQuizRegeneration(id);

@@ -37,7 +37,11 @@ class PitchLauncher {
     void launch(PitchRequestedEvent event) {
         long id = event.pitchId();
         try {
-            executor.execute(() -> generator.generate(id));
+            executor.execute(
+                    () -> {
+                        saveService.markStarted(id);
+                        generator.generate(id);
+                    });
         } catch (TaskRejectedException e) {
             log.warn("요청 시 생성 실행기가 가득 차 소개 자료 {}을 시작하지 못함", id);
             saveService.markFailed(id, ErrorCode.ANALYSIS_500);

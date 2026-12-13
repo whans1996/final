@@ -169,4 +169,10 @@ public class InterviewFeedbackSaveService {
     private LocalDateTime now() {
         return LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
     }
+
+    /** 실행기에서 시작할 때 (UC-1 S2). 감시는 이 시각부터 잰다. */
+    @Transactional
+    public void markStarted(long id) {
+        mapper.markAnswerStarted(id, now());
+    }
 }

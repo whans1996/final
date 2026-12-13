@@ -99,7 +99,7 @@ rate-limit:
       # 발표장처럼 여러 사람이 공인 IP 하나를 같이 쓰는 곳에서는 AUTH_LOGIN_LIMIT·AUTH_SIGNUP_LIMIT로 올린다 (deploy/README.md)
       login: { requests: "${AUTH_LOGIN_LIMIT:10}", window: 1m }
       signup: { requests: "${AUTH_SIGNUP_LIMIT:5}", window: 10m }
-      refresh: { requests: 60, window: 1m }
+      refresh: { requests: "${AUTH_REFRESH_LIMIT:60}", window: 1m }
       logout: { requests: 60, window: 1m }
       # 비밀번호 변경 (WP-3 AC19)
       password: { requests: "${AUTH_PASSWORD_LIMIT:5}", window: 10m }
@@ -110,8 +110,6 @@ ai-limits:
   interview-feedback: 10
   # 요청 시 파일 설명 (F-28b, FAILED 제외)
   file-explanation: 20
-  # 오답 해설 (F-31이 쓴다)
-  wrong-explanation: 20
   # 추천 이유 LLM 호출 (WP-4 AC3, 성공·형식 오류·실패 모두 센다. 넘으면 규칙 이유)
   recommendation: 20
   # 자소서 검증·쓸 거리 찾기 (WP-9 AC8, 합해서 센다, FAILED 제외)
@@ -229,6 +227,13 @@ jobs:
     analysis: 30m
     task: 15m
     question: 10m
+  # 실행기 스레드·대기열 크기 (UC-1 S6). 시연 동시 사용 기준 기본값, 배포 VM에서 ST-1이 실측해 JOBS_EXECUTORS_<이름>_THREADS로 바꾼다
+  executors:
+    analysis: { threads: 3, queue: 100 }
+    flow: { threads: 4, queue: 100 }
+    level: { threads: 2, queue: 10 }
+    file-explain: { threads: 2, queue: 20 }
+    quick: { threads: 2, queue: 20 }
 
 # 코드 질문 후보 파일 상한 (O-1a AC9, #443, analysis.qa.CodeQuestionService). 원문을 읽는 파일 수. 경로 일치 → 선정 파일 → 일치 낱말 수 순
 qa:

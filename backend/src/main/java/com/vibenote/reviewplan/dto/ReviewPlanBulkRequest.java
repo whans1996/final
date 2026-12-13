@@ -18,4 +18,4 @@ public record ReviewPlanBulkRequest(
                                         description = "담을 카드 ID (1~50개, 중복은 한 번만)"))
                 @NotEmpty(message = "담을 카드를 골라 주세요.")
                 @Size(min = 1, max = 50, message = "한 번에 1~50개를 담을 수 있습니다.")
-                List<@NotNull Long> conceptIds) {}
+                List<@NotNull(message = "카드 ID를 보내 주세요.") Long> conceptIds) {}

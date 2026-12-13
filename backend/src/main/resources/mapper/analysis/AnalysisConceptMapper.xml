@@ -29,7 +29,7 @@
 
     <!-- WP-5 AC35: 개념 다시 뽑기 -->
     <update id="startRerun">
-        UPDATE analyses SET concept_status = 'RUNNING', concept_reruns = concept_reruns + 1
+        UPDATE analyses SET concept_status = 'RUNNING', concept_reruns = concept_reruns + 1, concept_started_at = NULL
         WHERE id = #{analysisId}
     </update>
 
@@ -51,6 +51,12 @@
 
     <update id="failRunningReruns">
         UPDATE analyses SET concept_status = 'FAILED' WHERE concept_status = 'RUNNING'
+          <if test="before != null">AND concept_started_at IS NOT NULL AND concept_started_at &lt; #{before}</if>
+    </update>
+
+    <!-- UC-1 S5: 개념 다시 뽑기를 실행기에서 시작한 시각 -->
+    <update id="markRerunStarted">
+        UPDATE analyses SET concept_started_at = #{now} WHERE id = #{analysisId} AND concept_status = 'RUNNING'
     </update>
 
     <select id="findLinkedConceptIds" resultType="long">

@@ -6,6 +6,8 @@ import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmBudget;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,18 +24,21 @@ public class ConceptRerunService {
     private final ConceptExtractProperties properties;
     private final LlmBudget llmBudget;
     private final ApplicationEventPublisher events;
+    private final Clock clock;
 
     ConceptRerunService(
             AnalysisMapper analysisMapper,
             AnalysisConceptMapper conceptMapper,
             ConceptExtractProperties properties,
             LlmBudget llmBudget,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            Clock clock) {
         this.analysisMapper = analysisMapper;
         this.conceptMapper = conceptMapper;
         this.properties = properties;
         this.llmBudget = llmBudget;
         this.events = events;
+        this.clock = clock;
     }
 
     /**
@@ -80,6 +85,18 @@ public class ConceptRerunService {
     /** 재시작으로 중단된 다시 뽑기를 FAILED로 (WP-5 AC35, 흐름 failAllPending과 같음). 바꾼 수. */
     @Transactional
     public int failInterrupted() {
-        return conceptMapper.failRunningReruns();
+        return failInterrupted(null);
+    }
+
+    /** 시작한 뒤 그 시각보다 오래 멈춘 다시 뽑기만 (UC-1 S5 감시). {@code null}이면 모두 (재시작). */
+    @Transactional
+    public int failInterrupted(LocalDateTime before) {
+        return conceptMapper.failRunningReruns(before);
+    }
+
+    /** 실행기에서 시작할 때 (UC-1 S2). 감시는 이 시각부터 잰다. */
+    @Transactional
+    public void markStarted(long id) {
+        conceptMapper.markRerunStarted(id, LocalDateTime.now(clock));
     }
 }

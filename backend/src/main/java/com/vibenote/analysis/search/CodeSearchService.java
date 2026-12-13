@@ -23,6 +23,10 @@ public class CodeSearchService {
 
     static final int MAX_HITS = 50;
     static final int MAX_LINES_PER_FILE = 5;
+
+    /** DB에서 읽는 파일 상한 (UC-1 B3). 이만큼 읽었으면 뒤에 더 있을 수 있어 truncated다. */
+    static final int MAX_FILES = 200;
+
     static final int MAX_PREVIEW = 200;
 
     private final AnalysisService analysisService;
@@ -53,7 +57,9 @@ public class CodeSearchService {
         boolean owner = viewer.isOwnerOf(analysis.getUserId());
         String needle = query.toLowerCase(Locale.ROOT);
         List<CodeSearchResponse.Hit> hits = new ArrayList<>();
-        for (SearchFile file : mapper.findFiles(analysisId, !owner, LikeEscape.escape(query))) {
+        List<SearchFile> files =
+                mapper.findFiles(analysisId, !owner, LikeEscape.escape(query), MAX_FILES);
+        for (SearchFile file : files) {
             List<CodeSearchResponse.Hit> found = searchFile(file, needle);
             for (CodeSearchResponse.Hit hit : found) {
                 if (hits.size() == MAX_HITS) {
@@ -62,7 +68,7 @@ public class CodeSearchService {
                 hits.add(hit);
             }
         }
-        return new CodeSearchResponse(query, hits, false);
+        return new CodeSearchResponse(query, hits, files.size() == MAX_FILES);
     }
 
     private static List<CodeSearchResponse.Hit> searchFile(SearchFile file, String needle) {

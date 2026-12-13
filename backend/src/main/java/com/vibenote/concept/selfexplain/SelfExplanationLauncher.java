@@ -34,7 +34,11 @@ class SelfExplanationLauncher {
     void launch(SelfExplanationRequestedEvent event) {
         long id = event.explanationId();
         try {
-            executor.execute(() -> generator.generate(id));
+            executor.execute(
+                    () -> {
+                        saveService.markStarted(id);
+                        generator.generate(id);
+                    });
         } catch (TaskRejectedException e) {
             log.warn("짧은 작업 실행기가 가득 차 설명 피드백 {}을 시작하지 못함", id);
             saveService.markFailed(id, ErrorCode.ANALYSIS_500);

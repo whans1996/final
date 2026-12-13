@@ -36,7 +36,11 @@ class ConceptRerunLauncher {
     void launch(ConceptRerunRequestedEvent event) {
         long id = event.analysisId();
         try {
-            executor.execute(() -> job.run(id));
+            executor.execute(
+                    () -> {
+                        service.markStarted(id);
+                        job.run(id);
+                    });
         } catch (TaskRejectedException e) {
             log.warn("요청 시 생성 실행기가 가득 차 분석 {} 개념 다시 뽑기를 시작하지 못함", id);
             service.markFailed(id);

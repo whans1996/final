@@ -7,6 +7,18 @@ export const REFRESH_RETRY_DELAY_MS = 500
 
 const isAuth002 = (error) => error?.response?.data?.code === 'AUTH_002'
 
+/** 재발급이 429(같은 IP 요청 한도)면 Retry-After(초, 최대 10초) 또는 이만큼 기다린 뒤 한 번 더 시도한다 (UC-1 S3, 발표장 공인 IP 하나). */
+export const REFRESH_429_DELAY_MS = 2000
+
+export const isTooManyRequests = (error) => error?.response?.status === 429
+
+const retryAfterMs = (error) => {
+  const seconds = Number(error?.response?.headers?.['retry-after'])
+  return Number.isFinite(seconds) && seconds > 0
+    ? Math.min(seconds, 10) * 1000
+    : REFRESH_429_DELAY_MS
+}
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
@@ -85,8 +97,10 @@ export const useAuthStore = defineStore('auth', () => {
       refreshing = authApi
         .refresh()
         .catch(async (error) => {
-          if (!hadSession || !isAuth002(error)) throw error
-          await wait(REFRESH_RETRY_DELAY_MS)
+          // UC-1 S3: 한도 초과는 세션이 있든 없든(앱 시작 restore 포함) 한 번 기다렸다 다시 시도한다
+          const tooMany = isTooManyRequests(error)
+          if (!tooMany && (!hadSession || !isAuth002(error))) throw error
+          await wait(tooMany ? retryAfterMs(error) : REFRESH_RETRY_DELAY_MS)
           if (loggingOut || epoch !== sessionEpoch) throw error
           return authApi.refresh()
         })
@@ -97,7 +111,8 @@ export const useAuthStore = defineStore('auth', () => {
           return session.accessToken
         })
         .catch((error) => {
-          clear()
+          // 429는 로그인이 끊긴 것이 아니다: 세션을 지우지 않고 다음 요청에서 다시 재발급한다 (UC-1 S3)
+          if (!isTooManyRequests(error)) clear()
           throw error
         })
         .finally(() => {

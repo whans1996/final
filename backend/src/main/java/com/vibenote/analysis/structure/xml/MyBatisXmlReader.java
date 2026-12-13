@@ -105,8 +105,13 @@ public final class MyBatisXmlReader {
         handler.typeLines.forEach((to, line) -> out.edge(self, to, EdgeType.MYBATIS, line));
     }
 
+    /** XML 형식 오류 detail (UC-1 M10). */
+    static final String XML_SYNTAX_DETAIL =
+            "XML 형식을 해석하지 못했습니다. 이 줄 근처의 태그 짝·특수 문자(&, <)를 확인해 보세요.";
+
     private static void parseError(StructureLinks out, long fileId, int line, String message) {
-        String detail = message == null || message.isBlank() ? "XML을 읽지 못했습니다." : message.strip();
+        // UC-1 M10: SAX 파서의 영어 원문 대신 고정 문구 (줄 번호는 그대로)
+        String detail = XML_SYNTAX_DETAIL;
         out.unresolved(
                 fileId,
                 line,

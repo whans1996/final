@@ -37,7 +37,11 @@ class InterviewFeedbackLauncher {
     void launch(InterviewFeedbackRequestedEvent event) {
         long id = event.answerId();
         try {
-            executor.execute(() -> generator.generate(id));
+            executor.execute(
+                    () -> {
+                        saveService.markStarted(id);
+                        generator.generate(id);
+                    });
         } catch (TaskRejectedException e) {
             log.warn("짧은 작업 실행기가 가득 차 면접 답 {}의 피드백을 시작하지 못함", id);
             saveService.markFailed(id, ErrorCode.ANALYSIS_500);

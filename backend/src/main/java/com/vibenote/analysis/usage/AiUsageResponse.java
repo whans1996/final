@@ -34,7 +34,7 @@ public record AiUsageResponse(
     public record Item(
             @Schema(
                             requiredMode = Schema.RequiredMode.REQUIRED,
-                            description = "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
+                            description = "종류",
                             example = "ANALYSIS")
                     AiLimitKind kind,
             @Schema(

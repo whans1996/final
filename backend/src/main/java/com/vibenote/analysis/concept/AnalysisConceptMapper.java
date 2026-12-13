@@ -29,7 +29,10 @@ public interface AnalysisConceptMapper {
     int finishRerun(@Param("analysisId") long analysisId, @Param("failed") boolean failed);
 
     /** RUNNING인 다시 뽑기를 모두 FAILED로 (서버 재시작). */
-    int failRunningReruns();
+    int failRunningReruns(@Param("before") LocalDateTime before);
+
+    /** 실행기에서 시작한 시각 (UC-1 S2). 감시는 이 시각부터 재고, 시작 전 대기는 세지 않는다. 바꾼 행 수. */
+    int markRerunStarted(@Param("analysisId") long analysisId, @Param("now") LocalDateTime now);
 
     /** 이 분석에 연결된 카드 id 전체 (숨긴 연결·손으로 단 연결 포함, WP-5 AC35). */
     List<Long> findLinkedConceptIds(@Param("analysisId") long analysisId);

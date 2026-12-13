@@ -842,7 +842,13 @@ public class AnalysisService {
     /** 재생성 중이던 퀴즈를 모두 FAILED로 바꾼다 (서버 재시작, L-1a AC8). 바꾼 수를 돌려준다. */
     @Transactional
     public int failInterruptedQuizRegenerations() {
-        return analysisMapper.failInterruptedQuizRegenerations();
+        return failInterruptedQuizRegenerations(null);
+    }
+
+    /** 시작한 뒤 그 시각보다 오래 멈춘 퀴즈 재생성만 (UC-1 S5 감시). {@code null}이면 모두 (재시작). */
+    @Transactional
+    public int failInterruptedQuizRegenerations(LocalDateTime before) {
+        return analysisMapper.failInterruptedQuizRegenerations(before);
     }
 
     /** 진행 중이던 미삭제 분석을 모두 FAILED·ANALYSIS_500으로 바꾼다 (서버 재시작, AC11). 바꾼 수를 돌려준다. */
@@ -932,5 +938,11 @@ public class AnalysisService {
             return DEFAULT_PROJECT_NAME;
         }
         return name.length() > MAX_NAME_LENGTH ? name.substring(0, MAX_NAME_LENGTH) : name;
+    }
+
+    /** 실행기에서 시작할 때 (UC-1 S2). 감시는 이 시각부터 잰다. */
+    @Transactional
+    public void markQuizStarted(long id) {
+        analysisMapper.markQuizStarted(id, now());
     }
 }
