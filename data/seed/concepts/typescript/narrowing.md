@@ -3,6 +3,7 @@ name: 타입 좁히기와 판별 유니언
 category: typescript
 difficulty: JUNIOR
 reference: https://www.typescriptlang.org/docs/handbook/2/narrowing.html
+prereq: 객체 타입 (interface·type 별칭), enum과 리터럴 유니언
 ---
 
 ## summary

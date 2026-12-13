@@ -3,7 +3,8 @@ name: @MockitoBean으로 빈 바꿔치기
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/testing/annotations/integration-spring/annotation-mockitobean.html
-ncs: 2001020211_23v6, 2001040313_21v5
+ncs: 2001020211_23v6, 2001040313_21v5, 2001040315_21v5, 2001040321_21v5
+prereq: 스프링 부트 테스트 (@SpringBootTest·@WebMvcTest), 의존성 주입 (DI)
 ---
 
 ## summary

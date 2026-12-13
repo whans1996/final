@@ -3,6 +3,7 @@ name: @Scheduled 스케줄링
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/integration/scheduling.html#scheduling-annotation-support-scheduled
+prereq: IoC 컨테이너와 빈, 프로세스와 스레드
 ---
 
 ## summary

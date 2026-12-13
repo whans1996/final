@@ -3,6 +3,7 @@ name: 커스텀 훅과 Hook 규칙
 category: react
 difficulty: JUNIOR
 reference: https://react.dev/learn/reusing-logic-with-custom-hooks
+prereq: useState 상태, useEffect와 정리 함수
 ---
 
 ## summary

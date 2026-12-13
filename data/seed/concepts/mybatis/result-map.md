@@ -3,6 +3,7 @@ name: resultMap과 연관 매핑
 category: mybatis
 difficulty: JUNIOR
 reference: https://mybatis.org/mybatis-3/ko/sqlmap-xml.html#Result_Maps
+prereq: Mapper 인터페이스와 XML 매퍼
 ---
 
 ## summary

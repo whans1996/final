@@ -94,6 +94,18 @@ async function enterFolder(wrapper, folder) {
   await flushPromises()
 }
 
+// UC-4 AC5: 범례는 접혀 있어 펼친 뒤 읽는다
+async function openLegend(wrapper) {
+  await wrapper.find('[data-role="legend-toggle"] button').trigger('click')
+  await flushPromises()
+}
+
+// UC-4 AC11: 긴 목록은 펼쳤을 때만 그린다
+async function openList(details) {
+  details.element.open = true
+  await details.trigger('toggle')
+}
+
 function fileLink(fileId) {
   return { query: { tab: 'files', file: String(fileId) } }
 }
@@ -114,7 +126,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
     // WP-5 AC17: 처음은 폴더 단계라 폴더 사이(frontend/src → src/main/…/todo) HTTP 선 하나만 그린다
     expect(loader.find('[data-role="structure-graph"]').text()).toBe('1')
     for (const selector of [
-      '[data-role="legend"]',
+      '[data-role="legend-toggle"]',
       'details[data-section="edges"]',
       'details[data-section="unresolved"]',
     ]) {
@@ -134,6 +146,8 @@ describe('AnalysisStructureTab (F-21a)', () => {
 
     expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42, { scope: 'all' })
     // 이슈463: 범례가 간선 종류(색·HTTP 라벨)와 확인 등급(실선·점선)을 나눠 설명한다
+    expect(wrapper.find('[data-role="legend"]').exists()).toBe(false)
+    await openLegend(wrapper)
     const legend = wrapper.find('[data-role="legend"]').text()
     expect(legend).toContain(
       '종류: 회색 선·닫힌 화살촉 = 코드 참조 · 진한 선·열린 화살촉 + HTTP = API 호출',
@@ -144,6 +158,8 @@ describe('AnalysisStructureTab (F-21a)', () => {
     const isolated = wrapper.find('details[data-section="isolated"]')
     expect(isolated.attributes('open')).toBeUndefined()
     expect(isolated.find('summary').text()).toBe('연결 없는 파일 1개')
+    expect(isolated.findAll('li')).toHaveLength(0)
+    await openList(isolated)
     expect(isolated.findAll('li').map((li) => li.text())).toEqual([
       'src/main/java/com/example/todo/TodoDto.java',
     ])
@@ -197,6 +213,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
     const edges = wrapper.find('details[data-section="edges"]')
     expect(edges.attributes('open')).toBeUndefined()
     expect(edges.find('summary').text()).toBe('연결 목록')
+    await openList(edges)
     const rows = edges.findAll('li')
     expect(rows.map((li) => li.text().replace(/\s+/g, ' '))).toEqual([
       'TodoController.java:18 → TodoService.java (코드 참조)',
@@ -216,6 +233,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
     const unresolved = wrapper.find('details[data-section="unresolved"]')
     expect(unresolved.attributes('open')).toBeUndefined()
     expect(unresolved.find('summary').text()).toBe('확인하지 못한 연결 2개')
+    await openList(unresolved)
     expect(unresolved.findAll('li').map((li) => li.text().replace(/\s+/g, ' '))).toEqual([
       'TodoService.java:5 · 분석에 포함되지 않은 프로젝트 파일을 참조합니다 · com.example.todo.TodoValidator',
       'todoApi.js:15 · 요청 주소가 실행 중에 정해져 코드만으로 확정할 수 없습니다 · http.get(url)',
@@ -240,7 +258,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
     )
     // Codex #438 P1: 연결이 없는 분석도 폴더 → 파일 → 메서드로 들어갈 수 있다
     expect(wrapper.find('[data-role="map-trail"]').exists()).toBe(true)
-    expect(wrapper.find('[data-role="legend"]').exists()).toBe(true)
+    expect(wrapper.find('[data-role="legend-toggle"]').exists()).toBe(true)
     expect(wrapper.find('details[data-section="edges"]').exists()).toBe(false)
     expect(wrapper.find('details[data-section="isolated"]').exists()).toBe(false)
     const groups = wrapper.findAll('[data-layer-group]')
@@ -272,7 +290,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
 
     expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(wrapper.find('[data-role="legend"]').exists()).toBe(true)
+    expect(wrapper.find('[data-role="legend-toggle"]').exists()).toBe(true)
   })
 
   describe('흐름 겹치기 (WP-5 AC6)', () => {
@@ -308,6 +326,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
       expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('')
       await enterFolder(w, 'src/main/java/com/example/todo')
       expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('101-102-AI')
+      await openLegend(w)
       expect(w.find('[data-role="legend"]').text()).toContain('굵은 선 = 흐름')
 
       await select.setValue('10')
@@ -347,6 +366,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
 
       expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('none')
       expect(w.find('[data-message="flow-off-map"]').text()).toBe('이 흐름의 파일이 지도에 없어요.')
+      await openLegend(w)
       expect(w.find('[data-role="legend"]').text()).not.toContain('굵은 선')
     })
 
@@ -706,5 +726,100 @@ describe('AnalysisStructureTab 처음 조회를 대신한 갱신 (PR 499 Codex)'
     await flushPromises()
     expect(w.text()).toContain('지도 실패')
     w.unmount()
+  })
+})
+
+describe('AnalysisStructureTab UC-4 코드 지도', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('UC-4 AC5 범례는 접혀 있고 "범례 보기"로 펼치며, 한 줄 안내가 보인다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    const w = mountTab()
+    await flushPromises()
+
+    expect(w.find('[data-role="map-hint"]').text()).toContain('폴더를 누르면 안으로')
+    const toggle = w.find('[data-role="legend-toggle"] button')
+    expect(toggle.text()).toContain('범례 보기')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(w.find('[data-role="legend"]').exists()).toBe(false)
+
+    await openLegend(w)
+    expect(w.find('[data-role="legend"]').text()).toContain('종류:')
+  })
+
+  it('UC-4 AC6 선별 파일 대부분이 한 폴더 아래면 처음부터 그 폴더에 들어가 있고 "− 위로"로 나간다', async () => {
+    const base = 'src/main/java/io/spring'
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(
+      structure({
+        nodes: [
+          node(1, `${base}/api/ArticleApi.java`, 'controller'),
+          node(2, `${base}/api/UserApi.java`, 'controller'),
+          node(3, `${base}/core/ArticleService.java`, 'service'),
+          node(4, `${base}/core/UserService.java`, 'service'),
+          node(5, `${base}/App.java`, 'other'),
+          { ...node(6, 'build.gradle', 'other'), selected: false },
+        ],
+        edges: [{ from: 1, to: 3, type: 'IMPORT', line: 4 }],
+        unresolved: [],
+      }),
+    )
+    const w = mountTab()
+    await flushPromises()
+
+    const crumbs = () => w.findAll('[data-crumb]').map((c) => c.text())
+    expect(crumbs().at(-1)).toBe('src/main/java/io/spring')
+    await w.find('[data-action="zoom-up"]').trigger('click')
+    expect(w.find('[data-action="zoom-up"]').exists()).toBe(false)
+  })
+
+  it('UC-4 AC10 생성 코드 때문에 못 찾은 연결은 따로 접어 묶고, 나머지는 원래 목록에 남는다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(
+      structure({
+        unresolved: [
+          {
+            fileId: 101,
+            line: 9,
+            kind: 'IMPORT',
+            reason: 'NOT_SELECTED',
+            detail: 'DgsConstants.ARTICLE',
+          },
+          {
+            fileId: 102,
+            line: 5,
+            kind: 'IMPORT',
+            reason: 'NOT_SELECTED',
+            detail: 'com.example.todo.TodoValidator',
+          },
+        ],
+      }),
+    )
+    const w = mountTab()
+    await flushPromises()
+
+    const others = w.find('details[data-section="unresolved"]')
+    expect(others.find('summary').text()).toBe('확인하지 못한 연결 1개')
+    const generated = w.find('details[data-section="unresolved-generated"]')
+    expect(generated.attributes('open')).toBeUndefined()
+    expect(generated.find('summary').text()).toBe('생성 코드 때문에 확인하지 못한 연결 1개')
+    await openList(generated)
+    expect(generated.findAll('li').map((li) => li.text().replace(/\s+/g, ' '))).toEqual([
+      'TodoController.java:9 · DgsConstants.ARTICLE',
+    ])
+  })
+
+  it('UC-4 AC11 접힌 목록은 항목을 그리지 않고, 펼치면 그리며 다시 접으면 지운다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    const w = mountTab()
+    await flushPromises()
+
+    const edges = w.find('details[data-section="edges"]')
+    expect(edges.findAll('li')).toHaveLength(0)
+    await openList(edges)
+    expect(edges.findAll('li')).toHaveLength(3)
+    edges.element.open = false
+    await edges.trigger('toggle')
+    expect(edges.findAll('li')).toHaveLength(0)
   })
 })

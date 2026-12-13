@@ -3,6 +3,7 @@ name: HTTP 상태 코드 (2xx·4xx·5xx)
 category: cs
 difficulty: BEGINNER
 reference: https://www.rfc-editor.org/rfc/rfc9110.html#section-15
+prereq: HTTP 메시지 구조 (요청 줄·헤더·본문)
 ---
 
 ## summary

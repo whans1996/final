@@ -5384,7 +5384,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `answer` | string | 필수 | 답. 근거 문장 끝의 [k]는 citations의 k번째(1부터). found가 false면 안내 문구 | `OrderService.create에 붙은 @Transactional이 저장과 재고 차감을 한 트랜잭션으로 묶습니다 [1].` |
 | `citations` | [Citation](#citation)[] | 필수 | 출처 (파일:줄 범위, 최대 5개) | - |
 | `conversationId` | integer(int64) | 필수 | 대화 ID (= 그 대화 첫 질문 ID). 이어 물을 때 요청의 conversationId로 보낸다 (WP-15) | `77` |
-| `createdAt` | string(date-time) | 필수 | 질문한 시각 | `2026-12-10T14:03:11` |
+| `createdAt` | string(date-time) | 필수 | 질문한 시각 | `2026-12-10T14:03:11+09:00` |
 | `found` | boolean | 필수 | 코드에서 근거를 찾았는지. false면 citations가 비어 있다 | `true` |
 | `id` | integer(int64) | 필수 | 질문 ID | `77` |
 | `presetKey` | string: entry · storage · errors · null 가능 | 선택 | 미리 정한 질문 버튼 | - |
@@ -5574,7 +5574,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `content` | string · null 가능 | 필수 | 메모 내용. 없으면 null | `Base64는 암호화가 아니다. JWT 가운데 부분도 디코딩하면 다 보인다.` |
-| `updatedAt` | string(date-time) · null 가능 | 필수 | 마지막으로 고친 시각 (Asia/Seoul). 없으면 null | `2026-12-07T14:03:00` |
+| `updatedAt` | string(date-time) · null 가능 | 필수 | 마지막으로 고친 시각 (Asia/Seoul). 없으면 null | `2026-12-07T14:03:00+09:00` |
 
 ### ConceptRatingResponse
 
@@ -6259,7 +6259,7 @@ API 하나 (개요 apis의 method·path 그대로)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `kind` | string: ANALYSIS · INTERVIEW_FEEDBACK · FILE_EXPLANATION · SELF_EXPLANATION · WRONG_EXPLANATION · RECOMMENDATION · COVER_LETTER · QA · FLOW | 필수 | 종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다 | `ANALYSIS` |
+| `kind` | string: ANALYSIS · INTERVIEW_FEEDBACK · FILE_EXPLANATION · SELF_EXPLANATION · RECOMMENDATION · COVER_LETTER · QA · FLOW | 필수 | 종류 | `ANALYSIS` |
 | `limit` | integer(int32) | 필수 | 하루 한도 (시연 계정은 늘어난 값) | `5` |
 | `remaining` | integer(int64) | 필수 | 남은 횟수. max(0, limit − used) (범위 0~) | `2` |
 | `used` | integer(int64) | 필수 | 오늘 쓴 횟수 (실패한 요청 제외) | `3` |
@@ -6862,7 +6862,7 @@ NCS 능력단위 출처
 | `dataset` | string | 필수 | 데이터셋 | `국가기술자격시험_공통 NCS 정보 (공공데이터포털 15150267)` |
 | `license` | string | 필수 | 이용 허락 범위 | `이용허락범위 제한 없음` |
 | `provider` | string | 필수 | 제공 기관 | `한국산업인력공단` |
-| `syncedAt` | string(date-time) | 필수 | 이 능력단위를 받은 시각 (스냅샷 또는 관리자 동기화) | `2026-12-02T16:50:07` |
+| `syncedAt` | string(date-time) | 필수 | 이 능력단위를 받은 시각 (스냅샷 또는 관리자 동기화) | `2026-12-02T16:50:07+09:00` |
 | `url` | string | 필수 | 데이터셋 주소 | `https://www.data.go.kr/data/15150267/openapi.do` |
 
 ### NcsSyncResponse
@@ -6900,6 +6900,7 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `code` | string | 필수 | NCS 능력단위 코드 | `2001020211_23v6` |
+| `codeCovered` | boolean | 필수 | 코드로 다루는 단위면 true. 관리·계획·면담·물리 보안처럼 코드 카드로 배우기 어려운 단위는 false (UC-6 C3) | `true` |
 | `conceptCount` | integer(int64) | 필수 | 이 능력단위에 연결된 공개 카드 수 | `38` |
 | `level` | integer(int32) | 필수 | NCS 수준 1~8 | `5` |
 | `name` | string | 필수 | 능력단위 이름 | `서버프로그램 구현` |
@@ -7471,7 +7472,7 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `conceptCount` | integer(int32) | 필수 | 개념 카드 수 | `9` |
-| `createdAt` | string(date-time) | 필수 | 분석 요청 시각 (Asia/Seoul) | `2026-12-05T21:10:00` |
+| `createdAt` | string(date-time) | 필수 | 분석 요청 시각 (Asia/Seoul) | `2026-12-05T21:10:00+09:00` |
 | `id` | integer(int64) | 필수 | 분석 ID | `41` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 설명 수준 | `JUNIOR` |
 | `owner` | [PublicAnalysisOwnerResponse](#publicanalysisownerresponse) | 필수 | 주인 | - |
@@ -7899,7 +7900,7 @@ NCS 능력단위 요약
 | `conceptId` | integer(int64) | 선택 | 카드 ID | `57` |
 | `errorCode` | string · null 가능 | 선택 | 실패 코드 (FAILED일 때만) | `LLM_502` |
 | `id` | integer(int64) | 선택 | 설명 ID | `9` |
-| `requestedAt` | string(date-time) | 선택 | 요청 시각 | `2026-12-07T10:01:00` |
+| `requestedAt` | string(date-time) | 선택 | 요청 시각 | `2026-12-07T10:01:00+09:00` |
 | `result` | (복합 스키마) | 선택 | 결과 (DONE일 때만) | - |
 | `status` | string: PENDING · DONE · FAILED | 선택 | 처리 상태 | `DONE` |
 | `text` | string | 선택 | 내 글 | - |

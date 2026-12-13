@@ -11,17 +11,23 @@
       분석 조건을 바꾸면 QuizMapper.xml wrongNotes도 같이 바꾼다 ("학습함 = 오답 노트에 없음"이 이 둘의 일치에 기댄다).
       wrongNotes는 개념 없는 문항도 다뤄 이 조각을 include하지 않는다.
     -->
+    <!-- UC-1 B4: "내 분석 OR 팀 분석"을 UNION 두 갈래로 나눠 각 갈래가 analyses.user_id·team_members 인덱스로 시작한다 (결과는 같다) -->
     <sql id="openableQuestions">
         SELECT oq_q.id AS question_id, oq_q.concept_id
-        FROM quiz_questions oq_q
-        JOIN quizzes oq_z ON oq_z.id = oq_q.quiz_id
-        JOIN analyses oq_a ON oq_a.id = oq_z.analysis_id AND oq_a.deleted_at IS NULL
-        WHERE oq_q.concept_id IS NOT NULL AND oq_q.hidden_at IS NULL
-          AND (oq_a.user_id = #{userId}
-               OR EXISTS (SELECT 1
-                          FROM team_analyses oq_ta
-                          JOIN team_members oq_tm ON oq_tm.team_id = oq_ta.team_id AND oq_tm.user_id = #{userId}
-                          WHERE oq_ta.analysis_id = oq_a.id))
+        FROM analyses oq_a
+        JOIN quizzes oq_z ON oq_z.analysis_id = oq_a.id
+        JOIN quiz_questions oq_q ON oq_q.quiz_id = oq_z.id
+        WHERE oq_a.user_id = #{userId} AND oq_a.deleted_at IS NULL
+          AND oq_q.concept_id IS NOT NULL AND oq_q.hidden_at IS NULL
+        UNION
+        SELECT oq_q.id AS question_id, oq_q.concept_id
+        FROM team_members oq_tm
+        JOIN team_analyses oq_ta ON oq_ta.team_id = oq_tm.team_id
+        JOIN analyses oq_a ON oq_a.id = oq_ta.analysis_id AND oq_a.deleted_at IS NULL
+        JOIN quizzes oq_z ON oq_z.analysis_id = oq_a.id
+        JOIN quiz_questions oq_q ON oq_q.quiz_id = oq_z.id
+        WHERE oq_tm.user_id = #{userId}
+          AND oq_q.concept_id IS NOT NULL AND oq_q.hidden_at IS NULL
     </sql>
 
     <!-- 문항마다 내 마지막 답 (풀이 시각 → 풀이 id 내림차순 첫 행, L-1b 오답 노트와 같은 순서). answered_at = 그 풀이 시각 (WP-7 AC8) -->

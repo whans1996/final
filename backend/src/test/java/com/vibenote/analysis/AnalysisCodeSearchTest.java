@@ -1,5 +1,6 @@
 package com.vibenote.analysis;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
@@ -155,5 +156,17 @@ class AnalysisCodeSearchTest extends AnalysisTestSupport {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMON_400"));
         search(me, priv, "a".repeat(51)).andExpect(status().isBadRequest());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    com.vibenote.analysis.search.CodeSearchMapper codeSearchMapper;
+
+    @Test
+    void UC1_AC12_DB에서_맞는_파일을_상한까지만_읽는다() {
+        long me = createUser("uc1srch", "BEGINNER");
+        long id = sample(me);
+
+        assertThat(codeSearchMapper.findFiles(id, false, "transaction", 2)).hasSize(2);
+        assertThat(codeSearchMapper.findFiles(id, false, "transaction", 200)).hasSize(3);
     }
 }

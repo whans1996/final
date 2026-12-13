@@ -1540,6 +1540,124 @@ class OptionalDemo {
 }',
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Optional.html'),
 
+-- data/seed/concepts/java/parameterized-test.md
+('매개변수 테스트로 경계값·동등 분할 (@ParameterizedTest)', 'java', 'JUNIOR',
+ '`@ParameterizedTest`는 테스트 메서드 하나를 여러 입력으로 반복 실행한다. 동등 분할로 입력을 묶어 대표값을 고르고, 경계값 분석으로 경계 바로 안팎 값을 더하면 적은 테스트로 규칙을 빠짐없이 확인할 수 있다.',
+ '같은 시험 문제를 숫자만 바꿔 여러 번 풀게 하는 방법이에요. 닉네임이 2~20자인지 볼 때 1자·2자·20자·21자처럼 경계 바로 안팎의 값을 한 번에 넣어 확인해요.', '입력을 유효·무효 클래스로 나눠 대표값을 고르고(동등 분할), 경계의 min-1·min·max·max+1을 더한다(경계값 분석). 이 값들을 `@ValueSource`·`@CsvSource`·`@MethodSource`·`@NullAndEmptySource`로 `@ParameterizedTest`에 넣고, `name`에 `{0}`을 넣어 실패한 입력이 이름에 보이게 한다.', '매개변수 테스트는 "어떤 값을 고를지"(설계)와 "어떻게 반복할지"(코드)를 나눈다. 값 목록이 곧 설계 기록이 되어 리뷰에서 빠진 클래스·경계를 찾기 쉽지만, 기대값을 테스트 안에서 계산하기 시작하면 구현을 되풀이하는 테스트가 된다.',
+ '## 핵심
+- 동등 분할: 프로그램이 같은 방식으로 처리할 입력을 한 클래스로 묶고, 유효 클래스와 무효 클래스마다 대표값을 하나씩 고른다. 닉네임 2~20자 규칙이면 "2~20자"는 유효, "2자 미만"·"20자 초과"·"null·빈 문자열"은 무효 클래스다.
+- 경계값 분석: 비교 연산자를 잘못 쓰는 실수는 경계에서 드러나므로 최솟값-1, 최솟값, 최댓값, 최댓값+1을 넣는다. 페이지 크기 1~100 규칙이면 0, 1, 100, 101이다.
+- JUnit에서는 `junit-jupiter-params` 모듈의 `@ParameterizedTest`에 인자 소스를 하나 이상 붙인다. 호출마다 결과가 따로 보고된다.
+- 인자 소스: `@ValueSource`(리터럴 배열, 인자 하나), `@CsvSource`(줄마다 인자 여러 개, 입력과 기대값을 한 줄에), `@MethodSource`(팩터리 메서드가 `Stream<Arguments>` 등을 돌려줌), `@NullAndEmptySource`(null 하나와 빈 값 하나).
+- `name` 속성에 `{index}`·`{0}`·`{arguments}`를 넣어 호출마다 표시 이름을 정한다.
+
+## 주의
+- `@ValueSource`로는 null을 넣을 수 없다. `@NullSource`나 `@NullAndEmptySource`를 함께 붙이고, 이때 매개변수는 원시 타입이면 안 된다.
+- `@CsvSource`에서 따옴표 없이 비운 값은 null이 되고, `''''`는 빈 문자열이 된다.
+- 대표값만 넣고 경계를 빼거나, 경계만 넣고 무효 클래스를 빼면 설계가 반쪽이 된다. 클래스와 경계를 표로 먼저 적고 코드로 옮기기를 권한다.',
+ '놀이기구 앞에 "키 120cm 이상 140cm 이하"라는 안내판이 있다고 해 볼게요. 직원이 아주 큰 사람과 아주 작은 사람만 확인해 보면 규칙이 맞게 적용되는지 알 수 없어요. 119cm, 120cm, 140cm, 141cm처럼 딱 경계에 선 사람을 세워 봐야 "이상"과 "초과"를 헷갈렸는지 드러나요.
+
+테스트도 같아요. 왜이코드 닉네임이 2~20자여야 한다면 1자, 2자, 20자, 21자를 넣어 봐요. 그리고 "정상 길이", "너무 짧음", "너무 긺", "아무것도 안 적음"처럼 묶음마다 하나씩 대표 값을 골라요. 이렇게 고른 값을 테스트 메서드 하나에 차례로 넣어 주는 기능이 `@ParameterizedTest`예요.
+
+## 용어
+- 매개변수 테스트: 같은 테스트 메서드를 입력만 바꿔 여러 번 실행하는 테스트예요.
+- 동등 분할: 똑같이 처리될 입력끼리 한 묶음으로 나누고, 묶음마다 하나만 골라 시험하는 방법이에요.
+- 경계값 분석: 허용 범위의 끝과 그 바로 바깥 값을 골라 시험하는 방법이에요.
+- 인자 소스: 테스트에 넣을 값 목록을 알려 주는 어노테이션이에요. `@ValueSource`, `@CsvSource`가 그 예예요.
+- 표시 이름: 테스트 결과 화면에 보이는 이름이에요. `{0}`을 넣으면 그 회차에 쓴 값이 보여요.
+
+## 언제 보게 되나요
+- 입력 검증 코드의 테스트를 만들어 달라고 하면 `@ParameterizedTest` 아래에 `"1, false"` 같은 줄이 나열된 코드를 보게 돼요.
+- 테스트 결과 화면에 같은 메서드 이름 아래로 `[1]`, `[2]`처럼 회차가 여러 줄 나오면 매개변수 테스트예요.
+
+값을 많이 넣는 것보다 "묶음마다 하나, 경계마다 안팎 하나"를 빠짐없이 넣는 것이 중요해요.', '## 핵심
+- `@ValueSource`는 `ints`·`longs`·`strings` 같은 속성으로 원시 타입, `String`, `Class` 값 배열을 준다. 인자가 하나인 메서드에만 쓴다.
+- `@CsvSource`는 문자열 한 개가 한 회차다. 기본 구분자는 쉼표이고 따옴표 문자는 작은따옴표다. `"20, true"`처럼 쓰면 문자열 `20`이 `int`로, `true`가 `boolean`으로 암묵 변환된다.
+- `@MethodSource("pageSizes")`는 같은 클래스의 static 팩터리 메서드를 부른다. 클래스에 `@TestInstance(Lifecycle.PER_CLASS)`를 붙였을 때만 static이 아니어도 된다. 이름을 비우면 테스트 메서드와 같은 이름의 메서드를 찾는다.
+- `@NullAndEmptySource`는 null과 빈 값을 한 번씩 준다. 빈 값은 `String`, 컬렉션·`Map`, 배열 같은 타입에서만 만들어진다.
+- `name`은 `MessageFormat` 패턴이다. `{index}`는 1부터 세는 회차, `{0}`은 첫 인자, `{arguments}`는 인자 전체다. 작은따옴표를 쓰려면 두 번 겹쳐 쓴다. JUnit 6부터 문자열 인자는 표시 이름에서 따옴표로 감싸 보인다.
+
+## 순서
+1. 규칙을 한 줄로 적는다 (닉네임은 앞뒤 공백을 뺀 길이 2~20자).
+2. 유효·무효 클래스를 나누고 클래스마다 대표값을 하나씩 고른다.
+3. 경계마다 min-1·min·max·max+1을 고른다.
+4. 기대값이 하나뿐인 묶음은 `@ValueSource`, 입력과 기대값 쌍은 `@CsvSource`, 객체나 계산된 값이 필요하면 `@MethodSource`에 담는다.
+5. `name`에 입력을 넣어 실패한 회차를 바로 알아보게 한다.
+값을 먼저 고르고 소스를 나중에 정해야 "쓰기 편한 소스"에 맞춰 값이 빠지는 일을 막는다.
+
+## 주의
+- 페이지 요청처럼 Bean Validation(`@Min`·`@Max`)으로 막는 규칙은 검증 결과를 보는 테스트와 컨트롤러 400 응답을 보는 테스트가 따로 필요할 수 있다. 매개변수 테스트는 경계값을 넣는 도구일 뿐, 검증이 어디서 일어나는지는 바꾸지 않는다.
+- `@CsvSource`에서 null을 원시 타입 매개변수로 변환하면 `ArgumentConversionException`이 난다. 기대값이 null일 수 있으면 래퍼 타입을 쓴다.
+- 경계 상수(20, 100)가 바뀌면 테스트 값도 같이 바꿔야 한다. 상수를 테스트에서 참조해 `MAX + 1`처럼 쓰는 방법도 있다.', '## 설계 의도
+- 값 목록을 어노테이션이나 팩터리 메서드로 빼서 테스트 로직과 테스트 데이터를 분리한다. 경계를 하나 추가할 때 메서드를 복사하지 않고 줄 하나만 더한다.
+- 회차마다 결과를 따로 보고하므로 "21자에서만 실패"처럼 어느 경계가 깨졌는지 한눈에 보인다. 반복문 안에서 단언하면 첫 실패에서 멈추고 나머지 값의 결과를 잃는다.
+
+## 다른 선택지
+- 입력만 다르고 준비·단언이 같으면 매개변수 테스트, 준비 과정이나 단언이 달라지면 이름이 다른 `@Test` 메서드로 나누는 편이 읽기 쉽다.
+- `@CsvSource`는 값이 문자열로 표현될 때, `@MethodSource`는 DTO나 컬렉션을 넘기거나 같은 값 목록을 여러 테스트가 공유할 때 고른다.
+- 클래스 전체의 테스트를 같은 인자 묶음으로 돌리려면 `@ParameterizedClass`도 있다. 테스트마다 값이 다르면 메서드 단위가 단순하다.
+
+## 위험
+- 기대값을 테스트 안에서 구현과 같은 식(`size >= 1 && size <= 100`)으로 계산하면 구현이 틀려도 같이 틀린다. 기대값은 리터럴로 적기를 권한다.
+- 값의 조합을 모두 넣으면 회차 수가 곱으로 늘어난다. 독립인 입력은 클래스·경계별로 따로 시험하고, 서로 영향을 주는 입력만 조합한다.',
+ 'import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class SignupRules {                                   // 예시용 규칙
+    static boolean validNickname(String nickname) {   // 공백 제외 2~20자
+        if (nickname == null) return false;
+        int length = nickname.strip().length();
+        return length >= 2 && length <= 20;
+    }
+    static boolean validPageSize(int size) {          // 1~100
+        return size >= 1 && size <= 100;
+    }
+}
+
+class SignupRulesTest {
+
+    @ParameterizedTest(name = "[{index}] 유효 대표값 {0}")  // 동등 분할: 유효 클래스
+    @ValueSource(strings = {"카드왕", "waycode_learner"})
+    void acceptsValidNickname(String nickname) {
+        assertTrue(SignupRules.validNickname(nickname));
+    }
+
+    @ParameterizedTest                                     // 무효 클래스: null·빈 값·공백만
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void rejectsBlankNickname(String nickname) {
+        assertFalse(SignupRules.validNickname(nickname));
+    }
+
+    @ParameterizedTest(name = "길이 {0} -> {1}")            // 경계값: min-1, min, max, max+1
+    @CsvSource({"1, false", "2, true", "20, true", "21, false"})
+    void nicknameLengthBoundary(int length, boolean expected) {
+        assertEquals(expected, SignupRules.validNickname("가".repeat(length)));
+    }
+
+    @ParameterizedTest(name = "{arguments}")
+    @MethodSource("pageSizes")
+    void pageSizeBoundary(int size, boolean expected) {
+        assertEquals(expected, SignupRules.validPageSize(size));
+    }
+
+    static Stream<Arguments> pageSizes() {                 // 기대값은 리터럴로
+        return Stream.of(arguments(0, false), arguments(1, true),
+                arguments(100, true), arguments(101, false));
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.junit.org/current/writing-tests/parameterized-classes-and-tests.html'),
+
 -- data/seed/concepts/java/pattern-matching-switch.md
 ('패턴 매칭 switch와 record 패턴 (Java 21)', 'java', 'SENIOR',
  'Java 21의 패턴 매칭 switch는 값이 같은지뿐 아니라 어떤 타입인지, record라면 안에 무엇이 들었는지까지 보고 분기한다. `when` 가드와 `case null`을 쓸 수 있고, sealed 타입을 다루면 빠진 경우를 컴파일러가 찾아 준다.',
@@ -3737,6 +3855,100 @@ class CheckoutServiceTest {
 }',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/testing/annotations/integration-spring/annotation-mockitobean.html'),
 
+-- data/seed/concepts/spring/modular-monolith.md
+('모듈러 모놀리스 (Spring Modulith 애플리케이션 모듈)', 'spring', 'SENIOR',
+ '모듈러 모놀리스는 한 번에 배포하는 애플리케이션 하나를 업무 단위 모듈로 나누고, 모듈 사이에 지킬 의존 규칙을 테스트로 검사하는 구조다. Spring Modulith는 메인 패키지 바로 아래 패키지를 모듈로 보고, `ApplicationModules`로 그 경계가 지켜지는지 검증한다.',
+ '큰 앱 하나를 여러 부서로 나눈 회사 건물 같아요. 건물(배포)은 하나지만 퀴즈·개념 카드·회원 같은 기능마다 부서를 나누고, 다른 부서 일은 정해진 창구로만 부탁해요. 규칙을 어겼는지는 테스트가 대신 확인해 줘요.', '메인 패키지 바로 아래 패키지가 모듈이고, 모듈의 기본 패키지가 API, 그 하위 패키지는 내부다. 다른 모듈은 API 타입만 쓰고, 지켜졌는지는 `ApplicationModules.of(...).verify()` 테스트로 확인한다. "다른 도메인의 Mapper 대신 그 도메인의 Service를 부른다"는 규칙과 같은 생각이다.', '모듈러 모놀리스는 배포·DB·트랜잭션은 하나로 두고 코드 경계만 업무 기준으로 나눠, 아키텍처 규칙을 문서가 아닌 실행되는 테스트로 만든다. 분산 비용 없이 경계를 얻지만, 모듈을 잘못 자르면 순환 의존과 우회 참조가 늘어난다.',
+ '## 핵심
+- 애플리케이션 모듈은 세 부분으로 본다. 다른 모듈에 내놓는 API(공개 빈, 발행하는 이벤트), 밖에서 건드리면 안 되는 내부 구현, 그리고 다른 모듈에 기대는 부분(주입받는 빈, 구독하는 이벤트, 설정 속성)이다.
+- 기본 규칙에서는 `@SpringBootApplication` 클래스가 있는 패키지가 메인 패키지이고, 그 바로 아래 패키지 하나하나가 모듈이다. 메인 패키지가 `com.vibenote`이면 `auth`, `analysis`, `concept`, `quiz`가 각각 모듈이 된다.
+- 하위 패키지가 있는 모듈은 기본 패키지(예: `com.vibenote.quiz`)가 API이고, 그 아래 하위 패키지(예: `quiz.domain`)는 내부다. 하위 패키지 타입이 같은 모듈 안에서 쓰이려고 `public`이어도, 다른 모듈이 참조하면 검증에서 걸린다.
+- 테스트에서 `ApplicationModules.of(VibeNoteApplication.class).verify()`를 부르면 모듈 사이 순환, 내부 패키지 참조, 허용하지 않은 모듈 의존을 찾아 실패시킨다.
+
+## 주의
+- 자바 컴파일러는 "하위 패키지는 내부"라는 규칙을 모른다. 검증 테스트가 빌드·CI에서 돌아야 규칙이 실제로 지켜진다.
+- 하위 패키지를 다른 모듈에 열어야 하면 그 패키지의 `package-info.java`에 `@NamedInterface`를 달아 이름 있는 인터페이스로 내놓는다. `public`만 붙인다고 열리지 않는다.',
+ '큰 회사 건물 한 채를 떠올려 보세요. 건물은 하나지만 안에는 인사팀, 회계팀, 개발팀이 따로 있어요. 회계팀 서류가 필요하면 회계팀 서랍을 몰래 여는 대신 회계팀 창구에 부탁하죠. 그래야 회계팀이 서랍 정리 방식을 바꿔도 다른 팀이 곤란해지지 않아요.
+
+모듈러 모놀리스도 같아요. 앱은 한 덩어리로 배포하지만, 안에서는 회원·분석·개념 카드·퀴즈처럼 기능마다 구역(모듈)을 나눠요. 다른 구역의 기능이 필요하면 그 구역이 공개한 창구(API)만 써요. Spring Modulith는 건물 출입 기록을 살피는 경비원처럼, 누가 창구를 건너뛰고 서랍을 열었는지 테스트로 찾아 줘요.
+
+## 용어
+- 모놀리스: 기능 전체를 한 덩어리로 만들어 한 번에 배포하는 앱이에요.
+- 배포: 만든 앱을 서버에 올려 실제로 돌아가게 하는 일이에요.
+- 모듈: 관련된 기능을 한데 묶은 구역이에요. 여기서는 패키지(폴더) 하나가 모듈 하나예요.
+- 패키지: 자바 클래스를 담는 폴더 같은 이름 공간이에요. 예: `com.vibenote.quiz`
+- API(공개 창구): 다른 모듈이 써도 된다고 내놓은 클래스예요.
+- 내부 구현: 그 모듈 안에서만 쓰기로 한 클래스예요.
+- 의존: 한 모듈이 다른 모듈의 기능을 가져다 쓰는 관계예요.
+- 순환: A가 B를 쓰고 B가 다시 A를 쓰는 꼬인 관계예요.
+
+## 언제 보게 되나요
+- 테스트 폴더에서 `ModularityTests`처럼 `ApplicationModules`를 쓰는 테스트를 볼 때예요.
+- 백엔드 코드가 `com.vibenote.auth`, `com.vibenote.quiz`처럼 기능 이름 폴더로 나뉜 것을 볼 때예요. 왜이코드는 Spring Modulith를 쓰지 않지만, 기능별로 나누고 다른 기능은 그 기능의 서비스로만 부른다는 생각은 같아요.
+
+처음에는 "다른 구역 일은 창구로 부탁한다" 하나만 기억해도 충분해요.', '## 핵심
+- 패키지를 나누는 방법은 크게 둘이다. 계층별로 `controller/`, `service/`, `mapper/` 폴더를 두는 방법과, 기능별로 `auth/`, `quiz/` 폴더를 두고 그 안에 Controller → Service → Mapper를 두는 방법이다. Spring Modulith의 기본 규칙은 두 번째 방법과 맞는다. 기능 패키지가 그대로 모듈이 되기 때문이다.
+- 하위 패키지가 없는 모듈은 단순 모듈이다. 패키지 안의 `public` 타입 전체가 API이고, 접근 제어자를 생략한 package-private 타입은 다른 패키지에서 보이지 않는다.
+- 하위 패키지가 있는 모듈은 기본 패키지만 API다. 그래서 다른 모듈이 `quiz.dto`나 `quiz.domain` 안의 타입을 직접 쓰면 위반이 된다. 열어야 할 하위 패키지는 `@NamedInterface("이름")`으로 내놓는다.
+- 모듈의 `package-info.java`에 `@ApplicationModule(allowedDependencies = "concept")`를 달면 그 모듈이 기댈 수 있는 모듈을 `concept`으로 좁힌다. 목록 밖 모듈을 참조하면 검증이 거부한다. 이름 있는 인터페이스까지 고르려면 `"concept :: spi"`처럼 `::`로 적는다.
+- 위반을 바로 예외로 던지지 않고 걸러 보고 싶으면 `detectViolations()`로 모은 뒤 `throwIfPresent()`를 부른다.
+
+## 순서
+1. 테스트에서 `modules.forEach(System.out::println)`로 감지된 모듈 이름·기본 패키지·빈 목록을 출력한다. 내가 생각한 경계와 도구가 감지한 경계가 같아야 이후 위반 메시지를 제대로 읽을 수 있다.
+2. `verify()` 테스트를 추가하고 실패 목록을 본다.
+3. 위반을 고친다. 다른 모듈의 내부 타입을 직접 쓰는 곳은 그 모듈 API(보통 Service)를 거치게 바꾼다.
+4. 꼭 필요한 모듈에만 `allowedDependencies`를 달아 의존을 좁힌다.
+감지 결과를 확인하지 않고 규칙부터 좁히면, 의도한 위반과 감지 오류를 구분하지 못한 채 테스트만 계속 실패한다.
+
+## 주의
+- 판단 기준은 클래스가 어느 패키지에 있느냐다. Controller·Service·Mapper를 모두 도메인 기본 패키지에 두는 배치라면 Mapper도 API로 열리므로, "다른 도메인의 Mapper를 부르지 않는다" 같은 계층 규칙은 이 검증만으로 잡히지 않는다. 그런 규칙은 Mapper를 하위 패키지로 옮기거나 리뷰·별도 규칙으로 지켜야 한다.
+- 반대로 `dto`·`domain` 같은 하위 패키지는 내부가 되므로, 다른 도메인 응답에 그 DTO를 그대로 쓰던 코드가 있다면 위반으로 드러난다.', '## 설계 의도
+- 아키텍처를 문서와 리뷰가 아니라 빌드마다 도는 테스트로 지킨다. 설계에서 정한 경계가 구현 단계에서 실제로 지켜지는지를 매번 확인하므로, 아키텍처를 코드로 옮기는 단계의 검증 수단이 된다.
+- 배포 단위, 데이터베이스, 트랜잭션은 하나로 둔다. 네트워크 호출·분산 트랜잭션·서비스별 운영 같은 비용 없이, 코드 경계만 업무 기준으로 얻는 선택이다.
+- 열린 모듈(`@ApplicationModule(type = Type.OPEN)`)은 내부 접근을 허용한다. 문서는 이것을 기존 코드를 점진적으로 옮기는 동안 쓰는 장치로 보고, 다 옮긴 뒤에도 필요하다면 패키지 구조가 덜 정리됐다는 신호로 본다.
+
+## 다른 선택지
+- 계층별 패키지: 기능이 적고 사람이 한두 명이면 가장 단순하다. 기능이 늘면 한 기능의 변경이 여러 폴더에 흩어지고, 계층 사이 호출을 위해 거의 모든 타입이 `public`이 되어 도메인 경계를 도구로 막을 수 없다. 기준은 "기능 하나를 고칠 때 몇 개 폴더를 여는가"다.
+- 아키텍처 규칙을 직접 작성(ArchUnit 같은 도구): Spring Modulith도 검사 대상을 ArchUnit 술어로 거를 수 있고 jMolecules ArchUnit 규칙을 함께 돌릴 수 있다. "서비스는 다른 도메인 매퍼를 부르지 않는다"처럼 모듈 경계가 아니라 계층 사이 규칙이면 직접 규칙을 쓰는 편이 맞고, 모듈 사이 경계·순환이면 Modulith 기본 검증으로 충분하다.
+- 마이크로서비스: 모듈마다 배포 주기나 확장 요구가 다르고 팀이 여럿일 때 고려한다. 경계가 아직 흔들린다면 모놀리스 안에서 먼저 모듈 경계를 검증해 두는 편이 나중에 떼어 내기도 쉽다.
+
+## 위험
+- 순환 의존: 검증은 모듈 의존이 방향 있는 비순환 그래프이기를 요구한다. 분석이 개념 카드를 부르고 개념 카드가 다시 분석을 부르는 식이면 실패한다. 한쪽 방향을 이벤트 발행·구독으로 바꾸거나, 두 모듈이 함께 쓰는 부분을 새 모듈로 빼는 방법을 검토한다.
+- 과분할: 모듈을 너무 잘게 자르면 대부분의 호출이 경계를 넘고 `allowedDependencies`·`@NamedInterface` 선언이 늘어난다. 함께 바뀌는 코드는 한 모듈에 두는 편이 좋다.
+- 공용 패키지: `common` 같은 패키지도 메인 패키지 바로 아래에 있으면 모듈로 감지되고, 모든 모듈이 기대는 모듈이 된다. 업무 로직이 그리로 모이면 경계가 사실상 사라지므로 작게 유지한다.',
+ 'com.vibenote                     ← 메인 패키지 (VibeNoteApplication)
+├─ concept                       ← 모듈: 기본 패키지가 API
+│   ├─ ConceptService            (다른 모듈이 불러도 됨)
+│   └─ domain/                   ← 내부: 다른 모듈이 참조하면 위반
+├─ quiz                          ← 모듈
+│   ├─ QuizService → ConceptService   ✔ 다른 모듈의 API 사용
+│   └─ dto/                      ← 내부
+└─ analysis                      ← 모듈
+    └─ AnalysisService → concept.domain.Concept   ✘ 내부 참조
+
+// src/test/java/com/vibenote/ModularityTests.java
+// ApplicationModules는 spring-modulith-core 모듈에 있다 (테스트 의존성으로 추가)
+import org.junit.jupiter.api.Test;
+import org.springframework.modulith.core.ApplicationModules;
+
+class ModularityTests {
+
+    // 메인 클래스(@SpringBootApplication)부터 모듈 구조를 읽는다
+    ApplicationModules modules = ApplicationModules.of(VibeNoteApplication.class);
+
+    @Test
+    void 모듈_경계를_지킨다() {
+        // 순환, 내부 패키지 참조, 허용하지 않은 의존이 있으면 실패
+        modules.verify();
+    }
+
+    @Test
+    void 감지된_모듈을_출력한다() {
+        modules.forEach(System.out::println);
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-modulith/reference/fundamentals.html'),
+
 -- data/seed/concepts/spring/profile.md
 ('프로파일 (@Profile)', 'spring', 'JUNIOR',
  '프로파일은 실행 환경(local, test, prod 등)에 따라 다른 빈과 설정을 활성화하는 기능이다.',
@@ -3802,6 +4014,124 @@ public class MailConfig {
     }
 }',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/environment.html'),
+
+-- data/seed/concepts/spring/resilience-retryable.md
+('재시도와 동시성 제한 (@Retryable·@ConcurrencyLimit)', 'spring', 'JUNIOR',
+ 'Spring Framework 7은 `@Retryable`로 실패한 메서드 호출을 간격을 두고 다시 시도하고, `@ConcurrencyLimit`으로 한 메서드를 동시에 실행하는 스레드 수를 제한한다. 둘 다 `@EnableResilientMethods`로 켜며, 외부 API처럼 잠깐씩 실패하거나 몰리면 안 되는 자원을 부를 때 쓴다.',
+ '전화가 안 걸리면 잠깐 기다렸다 다시 거는 것처럼, 실패한 호출을 몇 번 더 시도해 주는 표시예요. 함께 쓰는 다른 표시는 "한 번에 몇 명까지만"을 정해서, 한꺼번에 너무 많은 요청이 몰리지 않게 줄을 세워요.', '`@Retryable`은 기본으로 모든 예외에 1초 간격으로 최대 3번 더 시도하고, `includes`·`delay`·`multiplier`·`maxDelay`·`jitter`로 조정한다. `@ConcurrencyLimit(n)`은 동시 실행을 n개로 묶는다. 둘 다 `@EnableResilientMethods`로 켜고, 멱등하지 않은 호출은 다시 시도하지 않는다.', '재시도·동시성 제한·타임아웃은 가용성 같은 품질 속성을 얻기 위한 전술(tactic)로 볼 수 있다. 일시 장애를 사용자에게서 감추는 대신 응답 시간과 상대 서버 부하를 키우므로, 어떤 예외를 몇 번, 어떤 간격으로 다시 시도할지가 곧 설계 결정이다.',
+ '## 핵심
+- `@Retryable`만 달면 어떤 예외든 다시 시도한다. 첫 실패 뒤 최대 3번(`maxRetries = 3`) 더 시도하므로 호출은 최대 4번이고, 시도 사이에는 1초를 기다린다. 끝까지 실패하면 대상 메서드가 마지막에 던진 원래 예외가 호출한 쪽으로 그대로 전달된다.
+- 다시 시도할 예외는 `includes`, 제외할 예외는 `excludes`로 고른다. 던진 예외뿐 아니라 그 원인(cause)으로 감싸인 예외까지 비교한다. `@Retryable(ResourceAccessException.class)`는 `includes`를 쓴 것과 같다.
+- 간격은 `delay`(기본 밀리초), 늘어나는 배수는 `multiplier`, 간격 상한은 `maxDelay`, 무작위 흔들림은 `jitter`로 정한다.
+- `@ConcurrencyLimit(4)`는 그 메서드를 동시에 4개까지만 실행하게 한다. 기본 동작은 자리가 날 때까지 기다리는 것이고, `@ConcurrencyLimit(1)`이면 사실상 그 빈을 잠그는 효과가 난다.
+- 처리는 `@Configuration` 클래스에 `@EnableResilientMethods`를 달아 켠다. 따로 켜려면 `RetryAnnotationBeanPostProcessor`나 `ConcurrencyLimitBeanPostProcessor`를 빈으로 등록한다.
+- 어노테이션 대신 코드로 다시 시도하려면 `RetryTemplate`과 `RetryPolicy.builder()`를 쓴다.
+
+## 주의
+- 멱등하지 않은 호출(포인트 적립, 메일 발송, 결제)은 다시 시도하면 두 번 처리될 수 있다. 응답만 잃어버렸을 뿐 상대 서버는 이미 처리했을 수 있기 때문이다.
+- 기본값은 모든 예외를 다시 시도한다. 잘못된 요청처럼 다시 해도 똑같이 실패할 예외까지 반복하지 않도록, 일시 장애 예외만 `includes`로 좁히기를 권한다.
+- `@Transactional`과 함께 쓰면 재시도가 바깥, 트랜잭션이 안쪽에 놓인다. 그래서 시도마다 새 트랜잭션이 시작된다.',
+ '식당에 전화로 예약한다고 해 볼게요. 통화 중이라 안 걸리면 잠깐 기다렸다가 다시 걸죠. 바로바로 다시 걸면 식당 전화만 더 막히니까, 기다리는 시간을 조금씩 늘려 가요. 이게 재시도예요.
+
+식당 주방은 한 번에 요리 네 개까지만 만들 수 있다고 해요. 주문이 열 개 들어오면 넷만 먼저 만들고 나머지는 차례를 기다려요. 이게 동시성 제한이에요.
+
+왜이코드는 코드를 설명할 때 외부 AI 서비스를 불러요. 이런 호출은 네트워크가 잠깐 끊기는 것처럼 일시적인 이유로 실패할 수 있어요. 그럴 때 스프링에게 "이 메서드는 실패하면 조금 기다렸다 다시 해 줘", "이 메서드는 동시에 네 개까지만 돌려 줘"라고 표시 하나로 부탁할 수 있어요.
+
+## 용어
+- 재시도: 실패한 일을 같은 방법으로 다시 해 보는 거예요.
+- 일시적 장애: 네트워크 끊김처럼 잠깐 뒤에 저절로 풀릴 수 있는 실패예요.
+- 예외: 프로그램이 "문제가 생겼어요"라고 알리는 신호예요.
+- 어노테이션: `@Retryable`처럼 `@`로 시작해 코드에 붙이는 표시예요.
+- 동시성: 여러 일이 같은 시간에 함께 실행되는 것이에요.
+- 멱등: 여러 번 해도 한 번 한 것과 결과가 같은 성질이에요. 조회는 멱등이고, 포인트 적립은 아니에요.
+
+## 언제 보게 되나요
+- 외부 API를 부르는 서비스 메서드 위에서 `@Retryable`을 볼 수 있어요.
+- 설정 클래스에서 `@EnableResilientMethods`를 보면 이 기능을 켠 거예요.
+
+다시 시도해도 괜찮은 일인지 먼저 생각하는 습관이 가장 중요해요. 같은 메일이 두 번 가면 곤란하니까요.', '## 핵심
+- 예제의 `ConceptExplainService.explain`은 `@Retryable(includes = ResourceAccessException.class, maxRetries = 3, delay = 500, multiplier = 2, maxDelay = 2000, jitter = 100)`이다. 연결이 끊기거나 읽기 시간이 넘을 때 `RestClient`가 던지는 `ResourceAccessException`만 다시 시도하고, 간격은 0.5초에서 시작해 2배씩 늘되 2초를 넘지 않는다. `jitter`는 여러 요청이 같은 순간에 다시 몰리지 않게 간격을 무작위로 조금 흔든다.
+- `LlmGateway.call`은 `@ConcurrencyLimit(4)`라서 외부 LLM API를 동시에 넷까지만 부른다. 다섯 번째 호출은 자리가 날 때까지 기다린다.
+- 재시도와 동시성 제한을 서로 다른 빈에 둔 이유는, 재시도 한 번 한 번이 프록시를 거쳐 동시성 제한을 다시 통과하게 하려는 것이다.
+- 예제의 `explainWithTemplate`은 같은 정책을 `RetryPolicy.builder()`로 만들어 `RetryTemplate`에 넘긴다. `RetryTemplate`은 `invoke(...)`와 `execute(...)` 두 방식으로 부른다. `invoke`는 마지막 원래 예외를 그대로 던지고, `execute`는 검사 예외 `RetryException`으로 감싸 그동안의 예외 목록을 볼 수 있게 한다.
+
+## 순서
+1. `@Configuration` 클래스에 `@EnableResilientMethods`를 단다. 이것이 없으면 어노테이션을 처리할 후처리기가 없어 표시만 있고 아무 일도 일어나지 않는다.
+2. 대상 호출이 멱등인지 확인한다. 멱등이 아니면 재시도 대신 실패를 돌려주고 사용자가 다시 요청하게 한다.
+3. 일시 장애 예외만 `includes`로 고른다. 기본값(모든 예외)을 그대로 두면 다시 해도 소용없는 실패까지 반복한다.
+4. `maxRetries`·`delay`·`multiplier`·`maxDelay`로 최대 대기 시간을 계산해 본다. 예제는 흔들림을 빼면 0.5 + 1 + 2 = 3.5초를 기다린 뒤 마지막으로 실패할 수 있다.
+5. 몰리면 안 되는 자원을 실제로 부르는 메서드에 `@ConcurrencyLimit`을 단다.
+
+## 주의
+- AOP 프록시로 동작하므로 같은 클래스 안에서 `this.explain()`처럼 자기 메서드를 부르면 보통 재시도가 적용되지 않는다. 다른 빈을 거쳐 부른다.
+- `@Async`와 함께 쓰면 기본 순서는 비동기가 바깥, 재시도가 안쪽이다. 순서를 바꾸려면 `@EnableResilientMethods(order = ...)`와 `@EnableAsync(order = ...)`의 순서 값을 조정한다.', '## 설계 의도
+- 후보 아키텍처를 명세할 때 품질 속성(가용성, 성능)마다 그것을 얻는 전술을 고른다. 재시도는 일시 장애에서 회복하는 전술, 동시성 제한은 공유 자원이 과부하로 무너지지 않게 하는 전술, 타임아웃은 응답 없는 대상을 실패로 판정하는 전술로 볼 수 있다. 셋은 따로 정하지 않고 함께 정한다. 예를 들어 타임아웃이 길면 재시도 횟수만큼 총 대기 시간이 곱해진다.
+- 정책을 어노테이션 속성으로 선언하면 업무 코드에 반복문·sleep이 섞이지 않고, 정책이 메서드 위 한 줄로 드러나 리뷰하기 쉽다. 여러 속성에 `String` 변형이 있어 설정 파일의 자리표시자로 바꿀 수도 있다.
+
+## 다른 선택지
+- `RetryTemplate`: 메서드 전체가 아니라 코드 블록 하나만 다시 시도하거나, 실행 중에 정책을 고르거나, 시도별 예외 목록이 필요할 때 고른다.
+- 재시도하지 않고 실패를 저장한 뒤 사용자 요청으로 다시 실행: 멱등하지 않거나 오래 걸리는 작업에 맞다. 즉시성은 잃지만 중복 처리를 막기 쉽다.
+- 동시성 제한 대신 스레드 풀 크기 제한: 비동기 작업이면 실행기(예: `SimpleAsyncTaskExecutor`)에서 동시 수를 제한할 수 있다. 동기 호출 경로를 그대로 두고 메서드 단위로 막으려면 `@ConcurrencyLimit`이 맞다.
+- 계속 실패하는 대상을 잠시 아예 부르지 않는 서킷 브레이커는 이 문서의 기능에 없다. 필요하면 별도 라이브러리를 검토한다.
+
+## 위험
+- 부하 증폭: 호출 경로의 여러 계층이 각각 재시도하면 시도 수가 곱으로 늘어난다. 세 계층이 각각 최대 4번이면 맨 아래 대상은 최대 64번 호출된다. 재시도는 한 계층에서만 하기를 권한다.
+- 대기 누적: 재시도 대기와 동시성 제한의 기본 대기(BLOCK)가 겹치면 사용자 요청 스레드가 오래 붙잡혀 쌓인다. 대상 API가 내려가 있는 동안 이것이 서버 전체 응답 지연으로 번질 수 있으므로 HTTP 클라이언트 타임아웃과 최대 대기 시간을 함께 정한다.',
+ 'import java.time.Duration;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.retry.RetryPolicy;
+import org.springframework.core.retry.RetryTemplate;
+import org.springframework.resilience.annotation.ConcurrencyLimit;
+import org.springframework.resilience.annotation.EnableResilientMethods;
+import org.springframework.resilience.annotation.Retryable;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
+
+@Configuration
+@EnableResilientMethods
+class ResilienceConfig {}
+
+@Service
+class LlmGateway {
+    private final RestClient llmRestClient;
+
+    LlmGateway(RestClient llmRestClient) { this.llmRestClient = llmRestClient; }
+
+    // 외부 LLM API는 동시에 4개까지만 부른다. 넘치면 자리가 날 때까지 기다린다
+    @ConcurrencyLimit(4)
+    public String call(String prompt) {
+        return llmRestClient.post().uri("/v1/explain").body(prompt)
+                .retrieve().body(String.class);
+    }
+}
+
+@Service
+class ConceptExplainService {
+    private final LlmGateway llmGateway;
+
+    ConceptExplainService(LlmGateway llmGateway) { this.llmGateway = llmGateway; }
+
+    // 연결 끊김·시간 초과만 최대 3번 더 시도: 0.5초 → 1초 → 2초 (상한 2초)
+    @Retryable(includes = ResourceAccessException.class, maxRetries = 3,
+            delay = 500, multiplier = 2, maxDelay = 2000, jitter = 100)
+    public String explain(String code) {
+        return llmGateway.call("다음 코드를 설명해 줘:\\n" + code);
+    }
+
+    // 같은 정책을 코드로: 어노테이션 없이 RetryTemplate으로 감싼다
+    public String explainWithTemplate(String code) {
+        RetryPolicy policy = RetryPolicy.builder()
+                .includes(ResourceAccessException.class)
+                .maxRetries(3)
+                .delay(Duration.ofMillis(500))
+                .multiplier(2)
+                .maxDelay(Duration.ofSeconds(2))
+                .build();
+        return new RetryTemplate(policy).invoke(() -> llmGateway.call(code));
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/resilience.html'),
 
 -- data/seed/concepts/spring/rest-client.md
 ('RestClient (외부 API 호출)', 'spring', 'JUNIOR',
@@ -4038,6 +4368,112 @@ class ConceptControllerTest {
     }
 }',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html'),
+
+-- data/seed/concepts/spring/test-levels.md
+('테스트 단계와 피라미드 (단위·통합·시스템·인수)', 'spring', 'BEGINNER',
+ '테스트는 범위에 따라 단위·통합·시스템·인수 단계로 나뉜다. 단계마다 찾는 결함과 비용이 다르므로, 무엇을 어느 단계에서 확인할지 정하는 것이 테스트 전략이고 피라미드는 그 비율을 정할 때 널리 쓰는 경험칙이다.',
+ '자동차를 만들 때 나사 하나(단위), 엔진 조립(통합), 완성차 주행(시스템), 손님 시승(인수)을 차례로 확인해요. 작고 빠른 확인을 많이, 크고 느린 확인을 적게 두는 모양이 피라미드예요.', '단위 테스트는 컨테이너 없이 로직을, 통합 테스트는 TestContext 프레임워크로 빈 연결·SQL·트랜잭션을, 시스템 테스트는 운영 같은 환경 전체를, 인수 테스트는 수용 기준 충족을 본다. 테스트 전략은 각 요구를 가장 싸게 확인할 수 있는 단계에 배치하는 일이다.', '단계 구분의 핵심은 피드백 속도와 실패 원인의 범위를 맞바꾸는 것이다. 피라미드 비율은 경험칙이므로, 결함이 실제로 어디서 나오는지(로직, 연결, 환경)를 보고 단계별 비중을 조정한다.',
+ '## 핵심
+- 단위 테스트: 클래스·메서드 하나를 스프링 컨테이너 없이 확인한다. 가장 빠르고 실패 원인이 좁다.
+- 통합 테스트: 여러 부품을 함께 띄워 연결이 맞는지 본다. 스프링 문서는 애플리케이션 서버에 배포하지 않고도 빈 연결과 JDBC·ORM 데이터 접근(SQL이 맞는지 등)을 확인할 수 있다는 점을 장점으로 든다.
+- 스프링 TestContext 프레임워크는 테스트 사이에 `ApplicationContext`를 캐시하고, 테스트 인스턴스에 빈을 주입하고, 테스트마다 트랜잭션을 열어 기본으로 롤백한다.
+- 시스템 테스트: 운영과 비슷한 환경에 시스템 전체를 올려 기능과 성능·보안 같은 비기능 요구를 함께 확인한다.
+- 인수 테스트: 고객·사용자의 요구사항(수용 기준)을 만족하는지 확인해 받아들일지 판단한다.
+- 테스트 피라미드: 빠른 단위 테스트를 가장 많이, 통합 테스트를 그보다 적게, 화면부터 끝까지 도는 테스트를 가장 적게 두라는 권고다.
+
+## 주의
+- 피라미드는 규칙이 아니라 출발점이다. 로직이 적고 SQL·연결이 핵심인 코드는 통합 테스트 비중을 늘리는 편이 나을 수 있다.
+- 통합 테스트는 단위 테스트보다 느리다. 문서도 배포된 서버를 상대로 하는 테스트보다는 빠르지만 단위 테스트보다는 느리다고 설명한다.',
+ '자동차 공장을 떠올려 보세요. 나사 하나가 규격에 맞는지는 공구로 금방 재요. 엔진을 조립하면 부품끼리 잘 맞물리는지 돌려 봐요. 차가 다 만들어지면 실제 도로처럼 꾸민 곳에서 달려 보고, 마지막으로 손님이 직접 타 보고 "주문한 그 차가 맞다"고 확인해요. 소프트웨어 테스트도 이렇게 작은 단위부터 큰 단위로 올라가요.
+
+나사 검사는 싸고 빨라서 많이 할 수 있지만, 완성차 주행은 비싸고 느려서 자주 못 해요. 그래서 아래가 넓고 위가 좁은 피라미드 모양으로 테스트 수를 나누자는 권고가 있어요.
+
+## 용어
+- 단위 테스트: 메서드나 클래스 하나만 떼어 확인하는 테스트예요.
+- 통합 테스트: 서비스와 DB처럼 여러 부분을 함께 묶어 잘 연결되는지 보는 테스트예요.
+- 시스템 테스트: 프로그램 전체를 실제와 비슷한 환경에 올려 확인하는 테스트예요.
+- 인수 테스트: 요구사항을 정한 사람 입장에서 "이대로 받아도 되나"를 확인하는 테스트예요.
+- 비기능 요구: 기능이 아닌 빠르기, 보안, 안정성 같은 요구예요.
+- 롤백: 테스트 중에 DB에 쓴 내용을 끝나고 없던 일로 되돌리는 거예요.
+- 테스트 피라미드: 빠른 테스트를 많이, 느린 테스트를 적게 두자는 그림이에요.
+
+## 언제 보게 되나요
+- 테스트 폴더에 `@Test`만 있는 클래스와 `@SpringBootTest`가 붙은 클래스가 섞여 있으면 단위와 통합 테스트가 함께 있는 거예요.
+- 기능 명세의 수용 기준을 보고 "이 기준을 어떤 테스트로 확인할까"를 정할 때 이 단계 구분을 써요.
+
+모든 것을 가장 큰 테스트로 확인하면 느리고, 실패해도 어디가 고장인지 찾기 어려워요. 작은 것은 작은 테스트로 확인하는 습관이 좋아요.', '## 핵심
+- 단위 테스트는 `new`로 객체를 만들고 필요한 협력 객체는 대역으로 바꿔 로직만 본다. 스프링을 띄우지 않으므로 밀리초 단위로 끝난다.
+- 스프링 통합 테스트는 `spring-test` 모듈의 TestContext 프레임워크가 받친다. 한 번 만든 `ApplicationContext`를 같은 JVM의 다른 테스트가 재사용하므로 컨텍스트를 띄우는 비용은 설정 조합마다 한 번 든다.
+- 테스트 클래스 필드에 `@Autowired`로 실제 빈을 주입받아 서비스→매퍼→DB 흐름을 그대로 호출할 수 있다.
+- 테스트 메서드에 트랜잭션을 걸면(예: 클래스에 `@Transactional`) 프레임워크가 테스트마다 트랜잭션을 만들고 끝나면 롤백한다. 반영이 필요하면 `@Commit`을 쓴다. 트랜잭션을 쓰려면 컨텍스트에 `PlatformTransactionManager` 빈이 있어야 한다.
+- 시스템·인수 테스트는 보통 배포된 앱에 HTTP나 브라우저로 접근해 시나리오를 돈다. 수용 기준(AC)이 인수 테스트의 판정 기준이 된다.
+
+## 순서
+1. 요구사항의 수용 기준을 적는다.
+2. 기준마다 확인할 것이 로직인지, 연결(빈·SQL·트랜잭션)인지, 전체 흐름인지 나눈다.
+3. 로직은 단위, 연결은 통합, 흐름은 시스템·인수 단계에 배치한다.
+4. 아래 단계에서 확인한 것은 위 단계에서 되풀이하지 않는다.
+아래 단계가 빠르고 원인이 좁으므로, 가장 싼 단계에서 먼저 잡고 위 단계는 아래에서 볼 수 없는 것만 맡게 하려는 순서다.
+
+## 주의
+- 테스트마다 다른 설정(`@MockitoBean` 조합, 프로필)을 쓰면 컨텍스트 캐시 키가 달라져 컨텍스트를 새로 띄운다. 통합 테스트 설정 조합은 적게 유지하기를 권한다.
+- 롤백되는 테스트 안에서는 커밋 이후에만 일어나는 일(커밋 후 실행되는 이벤트, 다른 커넥션에서 읽기)이 보이지 않는다. 이런 동작은 롤백하지 않는 별도 테스트로 확인한다.', '## 설계 의도
+- 단계를 나누는 이유는 피드백 속도와 진단 범위를 맞바꾸기 위해서다. 단위 테스트는 빠르고 원인을 가리키지만 연결 오류를 못 보고, 큰 테스트는 실제에 가깝지만 느리고 원인이 넓다.
+- 스프링이 컨텍스트 캐시와 테스트별 롤백을 기본으로 둔 것은 통합 테스트의 비용(컨텍스트 기동, 데이터 정리)을 낮춰 서버 배포 없이 연결 검증을 자주 돌리게 하려는 선택이다.
+
+## 다른 선택지
+- 피라미드 대신 통합 테스트를 가장 두껍게 두는 모양을 고르는 팀도 있다. 기준은 결함이 주로 어디서 나오는가다. 계산 로직이 많으면 단위 쪽, 매퍼 SQL과 설정이 많으면 통합 쪽에 비중을 둔다.
+- DB를 대역으로 바꾼 단위 테스트와 실제 DB를 쓰는 통합 테스트 사이에서는 SQL 방언·제약 조건을 확인해야 하는지가 기준이다. 확인해야 하면 실제 DB 엔진을 쓰는 통합 테스트를 고른다.
+
+## 위험
+- 같은 수용 기준을 단위·통합·끝까지 도는 테스트가 모두 확인하면 기능을 하나 바꿀 때 세 곳이 함께 깨져 유지 비용이 커진다.
+- 끝까지 도는 테스트만 늘리면 실행 시간이 길어지고 불안정한 테스트가 늘어, 실패를 무시하는 문화로 이어질 수 있다.',
+ 'import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+class QuizScore {                                  // 예시용 로직
+    static int percent(int correct, int total) {
+        return total == 0 ? 0 : correct * 100 / total;
+    }
+}
+
+// 단위 테스트: 스프링 없이 로직만, 밀리초 단위
+class QuizScoreTest {
+
+    @Test
+    void 정답률을_백분율로_계산한다() {
+        assertEquals(75, QuizScore.percent(3, 4));
+    }
+
+    @Test
+    void 문항이_없으면_0점이다() {
+        assertEquals(0, QuizScore.percent(0, 0));
+    }
+}
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
+import org.springframework.transaction.annotation.Transactional;
+
+// 통합 테스트 뼈대: 컨텍스트를 띄우고(캐시 재사용) 빈을 주입받는다
+@SpringBootTest
+@Transactional                       // 테스트마다 트랜잭션을 열고 끝나면 롤백
+class QuizFlowIntegrationTest {
+
+    @Autowired
+    ApplicationContext context;      // 실제로는 서비스 빈을 주입해 서비스→매퍼→DB 흐름을 호출한다
+
+    @Test
+    void 컨텍스트가_뜨고_빈이_연결된다() {
+        assertNotNull(context);
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/testing/integration.html'),
 
 -- data/seed/concepts/spring/testcontainers.md
 ('Testcontainers 통합 테스트', 'spring', 'JUNIOR',
@@ -7160,6 +7596,105 @@ class SessionConfig {
 }',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html'),
 
+-- data/seed/concepts/security/threat-model.md
+('보안 목표와 위협 모델 (기밀성·무결성·가용성)', 'security', 'JUNIOR',
+ '보안 목표는 지킬 성질(기밀성·무결성·인증·가용성 등)이고, 위협 모델은 공격자가 무엇을 할 수 있다고 가정하는지다. RFC 3552는 통신 보안과 시스템 보안의 목표를 나누고, 공격자가 통신 채널을 거의 마음대로 다룬다고 가정하는 인터넷 위협 모델을 제시한다.',
+ '보안 목표는 "무엇을 지킬지", 위협 모델은 "도둑이 무엇을 할 수 있다고 볼지"예요. 편지를 몰래 읽지 못하게(기밀성), 바꿔치지 못하게(무결성), 보낸 사람이 진짜인지(인증), 서비스가 멈추지 않게(가용성) 지키는 걸 목표로 정해요.', 'RFC 3552는 통신 보안(기밀성·무결성·상대 인증)과 시스템 보안(무단 사용·부적절한 사용·서비스 거부)을 나눈다. 인터넷 위협 모델은 끝 시스템은 안전하고 채널은 공격자가 읽고 쓸 수 있다고 가정한다. 웹 앱은 자산·진입점·공격자 능력을 적고 목표별로 HTTPS·토큰 인증·요청 제한 같은 요구사항을 끌어낸다.', '위협 모델은 막을 위협과 막지 않을 위협의 경계를 명시하는 문서다. 강한 공격자(채널 장악)를 기본으로 잡아 두면 "누가 이 통신을 보겠나" 같은 가정에 기대지 않게 되고, 모델 밖으로 둔 위협(끝 시스템 침해)은 별도 통제로 넘긴다는 결정이 기록으로 남는다.',
+ '## 핵심
+- RFC 3552(BCP 72)는 보안을 하나의 성질이 아니라 서로 연관되지만 독립적인 여러 성질의 묶음으로 보고, 모든 프로토콜에 모든 성질이 필요하지는 않다고 본다.
+- 통신 보안: 기밀성(의도하지 않은 사람이 데이터를 못 읽게), 데이터 무결성(받은 데이터가 보낸 그대로인지), 상대 개체 인증(통신 상대가 의도한 그 상대인지). 부인 방지는 보낸 사실을 제3자에게 증명하는 성질로, 실제로 얻기 어렵다고 본다.
+- 시스템 보안: 권한 없는 사용(무단 사용), 권한 있는 사용자의 정책 위반 사용(부적절한 사용), 정당한 사용자의 자원 이용을 막는 서비스 거부를 다룬다.
+- 인터넷 위협 모델: 양 끝 시스템은 침해되지 않았다고 가정하고, 공격자는 통신 채널을 거의 완전히 장악해 메시지를 읽고, 몰래 지우거나 바꾸고, 위조해 끼워 넣을 수 있다고 가정한다.
+- 수동 공격은 읽기만 하고(엿듣기, 평문 비밀번호 가로채기, 가로챈 데이터로 오프라인 키 추측), 능동 공격은 쓰기도 한다(재전송, 삽입, 삭제, 변조, 중간자).
+
+## 주의
+- 끝 시스템이 침해되지 않았다는 가정은 모델의 범위를 정한 것이지 실제로 안전하다는 뜻이 아니다. 서버 침해 대비는 따로 다룬다.
+- 공격자가 모두 경로 밖에 있다고 가정하지 않는다. 경로 위 공격자는 트래픽을 읽고 바꿀 수 있다.',
+ '중요한 편지를 우편으로 보낸다고 해 볼게요. 집배원이 편지를 뜯어 읽을 수도 있고, 내용을 바꿔치기하거나, 가짜 편지를 내 이름으로 보낼 수도 있다고 가정해요. 이렇게 "상대가 무엇까지 할 수 있다고 볼지"를 정하는 것이 위협 모델이에요. 그리고 "편지 내용은 비밀로, 바뀌면 알아채게, 보낸 사람은 확인되게"처럼 지킬 것을 정하는 것이 보안 목표예요.
+
+인터넷 표준을 만드는 사람들이 쓰는 RFC 3552 문서는, 공격자가 통신 길목을 거의 마음대로 다룬다고 가정하라고 해요. 대신 내 컴퓨터와 서버 자체는 안전하다고 보고 시작해요.
+
+왜이코드에 적용하면 이렇게 돼요. 지킬 것(로그인 비밀번호, 로그인 토큰, 올린 코드 ZIP, AI 서비스 키)을 적고, 공격자가 노릴 입구를 적고, 목표마다 필요한 대책을 적어요. 예를 들어 비밀번호를 엿듣지 못하게 모든 통신을 HTTPS로 하고, 분석 요청을 마구 보내 서버를 멈추지 못하게 요청 횟수를 제한해요.
+
+## 용어
+- 기밀성: 허락받지 않은 사람이 내용을 읽지 못하게 하는 성질이에요.
+- 무결성: 받은 데이터가 보낸 그대로인지, 중간에 바뀌지 않았는지 보장하는 성질이에요.
+- 인증: 통신 상대가 내가 생각한 그 상대가 맞는지 확인하는 거예요.
+- 가용성: 정당한 사용자가 필요할 때 서비스를 쓸 수 있는 성질이에요. 이걸 깨는 공격이 서비스 거부(DoS)예요.
+- RFC: 인터넷 기술 표준과 지침을 담은 공식 문서예요.
+- 중간자 공격: 공격자가 두 사람 사이에 끼어 양쪽에 서로인 척하는 공격이에요.
+- 재전송 공격: 가로챈 메시지를 나중에 그대로 다시 보내는 공격이에요.
+
+## 언제 보게 되나요
+- 기능 명세나 보안 점검표에 "이 API의 보안 요구사항"을 적을 때 이 목표 이름들을 써요.
+- AI가 만든 인증 코드를 리뷰하며 "이 토큰이 도난당하면?"을 따질 때 위협 모델로 생각해요.
+
+대책부터 고르지 말고 "무엇을, 누구로부터, 어떤 목표로" 지킬지를 먼저 적어 보세요.', '## 핵심
+- 수동 공격자는 패킷을 읽기만 한다. 평문 데이터 노출, 평문 비밀번호 가로채기 뒤 그 비밀번호로 로그인, 가로챈 암호문을 오프라인에서 사전 대입으로 푸는 공격이 여기에 든다. 엔트로피가 낮은 비밀번호가 특히 약하다.
+- 능동 공격자는 패킷을 쓴다. 재전송(내용을 몰라도 다시 보냄), 메시지 삽입(위조 메시지), 삭제, 변조(빼서 고친 뒤 다시 넣음), 중간자(양쪽에 상대인 척)가 있다. 중간자는 상대 개체 인증이 없는 프로토콜이면 언제든 가능하다고 RFC는 설명한다.
+- 시스템 보안 쪽에서 무단 사용은 권한 없는 사람이 시스템을 쓰는 것이고, 부적절한 사용은 권한 있는 사용자가 정책을 어기는 것이다. 웹 앱에서는 인증(누구인가)과 인가·정책(무엇까지 해도 되나)이 각각 대응된다.
+- 웹 앱 위협 모델 작업표는 보통 자산 → 진입점 → 위협(공격자 능력) → 깨지는 목표 → 요구사항 열로 적는다.
+
+## 순서
+1. 자산을 적는다 (비밀번호, JWT, 업로드한 코드 ZIP, LLM API 키, 사용자 학습 기록).
+2. 자산에 닿는 진입점을 적는다 (로그인 요청, 인증 헤더, 업로드 요청, 서버 환경변수).
+3. 진입점마다 공격자 능력을 가정한다. 채널은 읽고 쓸 수 있고 끝 시스템은 안전하다고 둔다.
+4. 위협마다 깨지는 보안 목표를 고른다.
+5. 목표마다 요구사항을 적는다. 예: 기밀성·무결성 → 모든 구간 HTTPS, 상대 인증 → 서명 검증하는 토큰, 서비스 거부 → 요청 횟수·업로드 크기 제한, 무단 사용 → API 키를 서버에만 두기.
+목표를 거치지 않고 위협에서 바로 대책으로 가면 대책 하나가 어떤 목표를 지키는지, 어떤 목표가 비었는지 알 수 없다.
+
+## 주의
+- HTTPS는 채널의 기밀성·무결성을 지키지만 서버에 저장된 데이터나 권한 있는 사용자의 남용은 막지 않는다. 시스템 보안 목표는 따로 요구사항을 둔다.
+- 토큰을 쓰더라도 가로챈 토큰을 다시 보내는 재전송에는 짧은 만료와 HTTPS를 함께 두는 편이 좋다.', '## 설계 의도
+- RFC 3552가 강한 공격자(채널 장악)를 기본으로 잡는 것은, 약한 가정 위에 설계하면 경로 위 공격자를 만났을 때 보호가 통째로 무너지기 때문이다. 문서는 공격자가 모두 경로 밖에 있다고 가정하지 말라고 한다.
+- 끝 시스템이 침해되지 않았다고 가정하는 이유도 RFC가 밝힌다. 침해된 끝 시스템을 막는 일은 극도로 어렵기 때문이고, 그래도 프로토콜은 피해 범위를 줄이도록 설계할 수 있다고 본다.
+
+## 다른 선택지
+- RFC 3552의 목표 분류 대신 STRIDE 같은 위협 분류로 작업표를 짜는 방법도 있다. 통신 구간이 많으면 RFC 분류가, 기능 흐름별로 따지려면 위협 분류가 쓰기 편하다. 어느 쪽이든 "막지 않을 위협"을 명시하는 것이 기준이다.
+- 모든 위협을 다 막지 않고 위험을 받아들이는 결정도 선택지다. 받아들인 위협과 이유를 작업표에 남기기를 권한다.
+
+## 위험
+- 위협 모델을 한 번 쓰고 갱신하지 않으면 새 진입점(새 업로드 형식, 새 외부 API)이 모델 밖에 남는다. 진입점이 바뀌는 PR에서 작업표를 함께 고치기를 권한다.
+- 부인 방지는 RFC도 실제로 얻기 어렵다고 본다. 감사 로그만으로 부인 방지를 달성했다고 요구사항에 적지 않는다.',
+ '# 왜이코드 위협 모델 작업표 (예시, 실제 설정 아님)
+assumptions:
+  endpoints: 사용자 PC와 서버는 침해되지 않았다고 가정한다
+  channel: 공격자는 브라우저와 서버 사이 트래픽을 읽고 바꾸고 끼워 넣을 수 있다
+  out_of_scope: 서버 침해 대응은 별도 운영 통제로 다룬다
+entries:
+  - asset: 로그인 비밀번호
+    entry_point: 로그인 요청
+    threat: 평문 전송 엿듣기(수동), 비밀번호 대입 반복(능동)
+    goals: [confidentiality, unauthorized-usage]
+    requirements:
+      - 모든 구간 HTTPS
+      - 로그인 실패 횟수 제한
+      - 비밀번호는 단방향 해시로 저장
+  - asset: JWT 액세스 토큰
+    entry_point: Authorization 헤더
+    threat: 가로챈 토큰 재전송, 내용 변조
+    goals: [peer-entity-authentication, data-integrity]
+    requirements:
+      - 서버가 서명과 만료를 검증
+      - 짧은 만료 시간
+      - HTTPS로만 전송
+  - asset: 업로드한 저장소 ZIP
+    entry_point: 분석 요청 업로드
+    threat: 아주 큰 파일·압축 폭탄으로 자원 고갈, 경로 조작 파일 이름
+    goals: [denial-of-service, unauthorized-usage]
+    requirements:
+      - 업로드 크기와 압축 해제 크기 상한
+      - 압축 해제 경로가 작업 폴더 밖으로 나가지 않는지 검증
+      - 사용자별 분석 요청 횟수 제한
+  - asset: LLM API 키
+    entry_point: 서버 환경변수, 분석 요청
+    threat: 키 유출 뒤 외부인 사용, 로그인한 사용자의 과도한 호출
+    goals: [confidentiality, unauthorized-usage, inappropriate-usage]
+    requirements:
+      - 키는 서버 환경변수로만 두고 프런트엔드로 보내지 않음
+      - 사용자별 호출 한도',
+ 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc3552.html'),
+
 -- data/seed/concepts/security/xss.md
 ('XSS (교차 사이트 스크립팅) 방어', 'security', 'JUNIOR',
  'XSS는 사용자가 넣은 값이 페이지 안에서 코드로 해석되어, 그 페이지를 연 다른 사람의 브라우저에서 공격자 스크립트가 도는 문제다. 스크립트는 우리 사이트 권한으로 돌기 때문에 화면 조작, 사용자 대신 API 호출, 읽을 수 있는 토큰 유출로 이어진다.',
@@ -9926,6 +10461,118 @@ FROM study_logs WHERE badge_until IS NOT NULL;
 -- ALTER TABLE study_logs MODIFY badge_until TIMESTAMP NULL;  -- 기존 2099년 값 때문에 실패',
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/datetime.html'),
 
+-- data/seed/concepts/database/erd-relationships.md
+('ERD와 관계 (1:1·1:N·N:M)', 'database', 'BEGINNER',
+ 'ERD는 데이터를 이루는 엔터티(회원, 개념 카드)와 속성, 그 사이의 관계를 그린 설계도다. 관계는 1:1, 1:N, N:M으로 나누며, N:M은 두 키를 묶은 연결 테이블로 바꿔 구현한다.',
+ 'ERD는 어떤 정보를 저장하고 그 정보끼리 어떻게 이어지는지 그린 설계도예요. "회원 한 명이 분석 여러 개"처럼 몇 대 몇으로 이어지는지를 선 끝 모양으로 보여 줘요.', '1:N은 자식에 외래 키, 1:1은 외래 키에 기본 키나 유니크를 더하고, N:M은 두 키를 복합 기본 키로 묶은 연결 테이블로 푼다. 부모 키가 자식 기본 키에 들어가면 식별 관계(실선), 아니면 비식별 관계(점선)다.', 'ERD에서 관계의 다중성과 식별 여부를 정하는 것은 곧 제약과 삭제 범위를 정하는 일이다. 연결 테이블을 복합 키로 둘지 대리 키를 둘지는 중복 방지와 연결 자체에 붙는 속성·참조의 필요를 보고 고른다.',
+ '## 핵심
+- 엔터티는 저장할 대상(회원, 분석, 개념 카드), 속성은 그 대상의 값(이메일, 이름), 관계는 엔터티 사이의 연결이다. 물리 단계에서 엔터티는 테이블, 속성은 컬럼, 관계는 외래 키가 된다.
+- 1:1은 회원과 회원 프로필처럼 한쪽 행 하나에 다른 쪽 행이 많아야 하나다. 1:N은 회원 한 명의 분석 여러 개처럼 자식 쪽에 외래 키를 둔다.
+- N:M은 회원과 북마크한 개념 카드처럼 양쪽 모두 여러 개다. 외래 키 하나로는 표현할 수 없어서, 두 테이블의 기본 키를 담은 연결 테이블(`user_bookmarks`)을 두고 1:N 두 개로 푼다.
+- 식별 관계는 자식 행이 부모 없이는 식별되지 않는 관계다. 부모 키가 자식 기본 키의 일부가 되며, 보통 N:M 연결 테이블이 이 경우이고 기본 키는 두 원래 테이블 키를 묶은 복합 키다. 비식별 관계는 외래 키가 자식 기본 키에 들어가지 않는다.
+- MySQL Workbench EER 다이어그램은 식별 관계를 실선, 비식별 관계를 점선으로 그리고, 기본 표기법은 크로우 풋이다. Mermaid `erDiagram`도 같은 구분으로 `--`는 실선, `..`은 점선이다.
+- 크로우 풋 기호는 선 끝 바깥쪽이 최대(`|` 하나, 까마귀 발 여럿), 안쪽이 최소(`o` 0, `|` 1)다. `||--o{`는 "한쪽은 정확히 하나, 다른 쪽은 0개 이상"이다.
+
+## 주의
+- N:M 연결 테이블에 같은 쌍이 두 번 들어가지 않도록 두 컬럼을 묶어 기본 키(또는 유니크)로 둔다.
+- 1:1을 외래 키 하나로만 만들면 실제로는 1:N이 된다. 자식 쪽 외래 키를 기본 키로 쓰거나 유니크 제약을 걸어야 1:1이 지켜진다.',
+ '도서관을 떠올려 보세요. 회원 명부가 있고, 책 목록이 있어요. 회원 한 명은 회원증이 딱 하나예요(1:1). 회원 한 명은 대출 기록을 여러 번 남길 수 있어요(1:N). 그리고 한 회원은 책 여러 권을 찜할 수 있고, 책 한 권도 여러 회원에게 찜될 수 있어요(N:M). 이렇게 무엇을 저장하고 서로 몇 대 몇으로 이어지는지 그린 그림이 ERD예요.
+
+N:M은 명부나 책 목록 한쪽에 적을 수가 없어요. 그래서 "누가 어떤 책을 찜했나"만 적는 찜 목록을 따로 만들어요. 왜이코드에서는 회원이 개념 카드를 북마크하는 것이 이 경우라서, 회원 번호와 카드 번호를 한 줄씩 적는 `user_bookmarks` 표를 둬요.
+
+## 용어
+- **ERD**: 엔터티와 관계를 그린 그림이에요. 데이터베이스의 설계도예요.
+- **엔터티**: 저장할 대상이에요. 회원, 개념 카드처럼 나중에 표가 돼요.
+- **속성**: 엔터티가 가진 값이에요. 이메일, 카드 이름처럼 나중에 칸(컬럼)이 돼요.
+- **관계**: 엔터티끼리의 연결이에요. 1:1, 1:N, N:M으로 나눠요.
+- **연결 테이블**: N:M을 풀려고 두 표의 번호만 적어 두는 표예요.
+- **크로우 풋**: 선 끝에 까마귀 발 모양을 그려 "여러 개"를 나타내는 그리는 법이에요.
+
+## 언제 보게 되나요
+- 새 기능에 필요한 표를 설계하고 팀과 맞춰 볼 때요.
+- 제출 산출물이나 README에서 DB 구조를 소개할 때요.
+
+선 끝 모양부터 읽어 보세요. 까마귀 발이 붙은 쪽이 "여러 개"인 쪽이에요.', '## 핵심
+- 예제의 `users`와 `analyses`는 1:N 비식별 관계다. `analyses.user_id`는 외래 키지만 기본 키는 따로 `id`라서 Mermaid에서 `..`(점선)로 그렸다.
+- `user_profiles`는 1:1 식별 관계다. `user_id`가 기본 키이자 외래 키라서 회원 한 명에 프로필이 둘 생길 수 없다.
+- `user_bookmarks`는 N:M을 푼 연결 테이블이다. 기본 키 `(user_id, concept_id)`가 두 외래 키를 묶은 것이라 같은 카드를 두 번 북마크할 수 없고, `users`·`concepts`와 각각 1:N 식별 관계가 된다.
+- Workbench의 N:M 도구로 테이블을 이으면 연결 테이블을 자동으로 만든다. 이 도구를 쓰려면 처음 고른 테이블에 기본 키가 있어야 한다.
+
+## 순서
+1. 개념 모델: 엔터티와 관계, 다중성만 그린다. 컬럼 타입은 아직 정하지 않는다.
+2. 논리 모델: 속성과 기본 키·외래 키를 정하고 N:M을 연결 테이블로 푼다. 정규화도 이 단계에서 한다.
+3. 물리 모델: MySQL 타입, 인덱스, `ON DELETE` 같은 참조 동작을 정하고 `CREATE TABLE`로 옮긴다.
+관계를 먼저 확정해야 외래 키 위치와 연결 테이블이 정해지고, 그 뒤에 타입과 인덱스를 고르는 것이 되돌리는 일이 적다.
+
+## 주의
+- 테이블을 만드는 순서는 부모 먼저다. 연결 테이블은 양쪽 부모(`users`, `concepts`)가 모두 있어야 만들 수 있다.
+- 복합 기본 키 `(user_id, concept_id)`는 `user_id`로 시작하는 검색에 쓰이고, `concept_id`만으로 찾을 때는 쓰이지 않는다. "이 카드를 북마크한 회원"을 자주 찾는다면 `concept_id`로 시작하는 인덱스가 있는지(외래 키를 걸 때 MySQL이 만들어 준 것 포함) `SHOW INDEX`로 확인하는 편이 좋다.', '## 설계 의도
+- 식별 관계로 두면 자식의 존재가 부모 키에 묶여, 중복 방지와 "부모 없는 자식 없음"이 키 구조로 보장된다. 연결 테이블처럼 행 자체가 두 엔터티의 짝일 뿐인 경우에 잘 맞는다.
+- 비식별 관계는 자식이 독립된 생명주기와 자기 키를 가진다. 분석처럼 다른 테이블이 다시 참조하는 엔터티는 대리 키를 두는 편이 참조가 단순하다.
+
+## 다른 선택지
+- 연결 테이블에 대리 키 `id`를 두고 `(user_id, concept_id)`에 유니크를 거는 방식: 연결 행을 다른 테이블이 참조하거나 ORM이 단일 키를 요구할 때. 그렇지 않다면 복합 기본 키가 더 단순하다.
+- 1:1을 같은 테이블의 컬럼으로 합치기: 항상 함께 읽고 함께 생기는 값이면 합친다. 선택적이거나 크기가 큰 값(긴 자기소개), 접근 권한이 다른 값이면 따로 둔다.
+
+## 위험
+- 식별 관계가 여러 단계 이어지면 손자 테이블 기본 키가 조상 키를 모두 품어 길어진다. 그 키를 또 참조하는 테이블이 생기면 외래 키와 인덱스가 함께 커진다.
+- 다중성을 ERD에만 적고 제약으로 옮기지 않으면 DB는 그 규칙을 모른다. 1:1이라고 그렸는데 유니크가 없다면 중복 행이 생겨도 막지 못한다.',
+ 'CREATE TABLE users (
+  id BIGINT PRIMARY KEY,
+  email VARCHAR(100) NOT NULL UNIQUE
+);
+CREATE TABLE concepts (
+  id BIGINT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL
+);
+-- 1:1 식별 관계: 기본 키가 곧 외래 키
+CREATE TABLE user_profiles (
+  user_id BIGINT PRIMARY KEY,
+  bio VARCHAR(500) NULL,
+  CONSTRAINT fk_profiles_user FOREIGN KEY (user_id) REFERENCES users (id)
+);
+-- 1:N 비식별 관계: 외래 키가 기본 키에 들어가지 않는다
+CREATE TABLE analyses (
+  id BIGINT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  repo_url VARCHAR(300) NOT NULL,
+  CONSTRAINT fk_analyses_user FOREIGN KEY (user_id) REFERENCES users (id)
+);
+-- N:M 연결 테이블: 두 외래 키를 묶은 복합 기본 키
+CREATE TABLE user_bookmarks (
+  user_id BIGINT NOT NULL,
+  concept_id BIGINT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, concept_id),
+  CONSTRAINT fk_bookmarks_user FOREIGN KEY (user_id) REFERENCES users (id),
+  CONSTRAINT fk_bookmarks_concept FOREIGN KEY (concept_id) REFERENCES concepts (id)
+);
+
+INSERT INTO users VALUES (1, ''kim@example.com''), (2, ''lee@example.com'');
+INSERT INTO concepts VALUES (10, ''JOIN''), (11, ''인덱스'');
+INSERT INTO user_bookmarks (user_id, concept_id) VALUES (1, 10), (1, 11), (2, 10);
+
+-- 카드마다 북마크한 회원 수
+SELECT c.name, COUNT(b.user_id) AS bookmark_count
+FROM concepts c LEFT JOIN user_bookmarks b ON b.concept_id = c.id
+GROUP BY c.id, c.name;
+
+erDiagram
+    USERS ||--o| USER_PROFILES : "프로필"
+    USERS ||..o{ ANALYSES : "요청"
+    USERS ||--o{ USER_BOOKMARKS : "북마크"
+    CONCEPTS ||--o{ USER_BOOKMARKS : "북마크됨"
+    USERS {
+        bigint id PK
+        varchar email UK
+    }
+    USER_BOOKMARKS {
+        bigint user_id PK, FK
+        bigint concept_id PK, FK
+        datetime created_at
+    }',
+ 'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/workbench/en/wb-relationship-tools.html'),
+
 -- data/seed/concepts/database/explain.md
 ('EXPLAIN 실행 계획', 'database', 'JUNIOR',
  'EXPLAIN은 MySQL이 쿼리를 어떤 순서로, 어떤 인덱스를 써서, 몇 행쯤 읽을 계획인지 실행 전에 보여 준다. 느린 쿼리가 전체 스캔이나 별도 정렬을 하는지 확인하는 첫 도구다.',
@@ -10508,6 +11155,225 @@ COMMIT;
 
 SELECT id, user_id, status FROM analyses ORDER BY id;',
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html'),
+
+-- data/seed/concepts/database/mysqldump.md
+('데이터 덤프와 이관 (mysqldump)', 'database', 'JUNIOR',
+ 'mysqldump는 DB의 테이블 정의와 데이터를 다시 실행할 수 있는 SQL 문으로 뽑아 내는 논리 백업 도구다. 덤프 파일을 다른 서버의 `mysql` 클라이언트로 실행하면 같은 구조와 데이터가 만들어져, 백업과 서버 이관에 쓴다.',
+ 'mysqldump는 데이터베이스를 "다시 만드는 방법이 적힌 SQL 파일"로 저장하는 도구예요. 이 파일을 다른 컴퓨터의 MySQL에서 실행하면 똑같은 표와 데이터가 생겨서, 백업이나 이사할 때 써요.', 'InnoDB 운영 DB는 `--single-transaction`으로 잠금 없이 일관된 덤프를 받고, 프로시저·이벤트가 있으면 `--routines`·`--events`를 더한다. 복원은 `mysql db < dump.sql`이고, 이관 뒤에는 테이블별 행 수와 내용 지문을 원본과 비교해 확인한다.', 'mysqldump는 사람이 읽고 고칠 수 있는 이식성 높은 SQL을 얻는 대신 덤프·복원 속도와 확장성을 포기한다. 데이터가 커지면 병렬 덤프 도구나 물리 백업을 검토하고, 이관은 리허설과 검증 쿼리를 포함한 절차로 설계한다.',
+ '## 핵심
+- 논리 백업은 데이터 파일을 복사하지 않고 `CREATE TABLE`·`INSERT` 같은 SQL 문을 만든다. 그래서 파일을 열어 보거나 고칠 수 있고, 개발용 복제본을 만들기 쉽다.
+- 대상은 세 가지로 고른다. DB 이름 뒤에 테이블을 적으면 그 테이블만, `--databases`는 여러 DB를, `--all-databases`는 서버 전체를 뽑는다. `--databases`를 쓰면 덤프에 `CREATE DATABASE`와 `USE`가 들어간다.
+- `--single-transaction`은 덤프 전에 트랜잭션을 `REPEATABLE READ`로 시작해, InnoDB 테이블을 그 시점의 일관된 상태로 뽑으면서 다른 애플리케이션을 막지 않는다.
+- `--no-data`는 행 없이 테이블 정의만 뽑는다. 빈 복사본을 만들거나 스키마를 비교할 때 쓴다.
+- 트리거는 기본으로 포함된다(`--skip-triggers`로 끈다). 저장 프로시저·함수는 `--routines`, 이벤트는 `--events`를 줘야 들어간다.
+- 복원은 덤프 파일을 `mysql` 클라이언트에 입력으로 넣어 SQL을 다시 실행하는 것이다. 실행하는 계정에는 덤프 안 문장을 실행할 권한(예: `CREATE`)이 있어야 한다.
+
+## 주의
+- 명령줄에 비밀번호를 적는 것은 안전하지 않다. `-p`만 주어 입력받거나 옵션 파일에 두기를 권한다.
+- Windows PowerShell에서 `>`로 덤프를 받으면 파일이 UTF-16으로 저장되어 다시 불러올 수 없다. `--result-file`로 저장한다.
+- 큰 데이터의 빠른 백업용은 아니다. SQL을 다시 실행하며 행 삽입과 인덱스 생성을 하므로 복원이 매우 느릴 수 있다.',
+ '이사를 떠올려 보세요. 가구를 통째로 트럭에 싣는 방법도 있지만, "책장은 이렇게 조립하고 책은 이 순서로 꽂는다"는 설명서를 써서 새집에서 그대로 다시 만드는 방법도 있어요. mysqldump는 두 번째 방법이에요. 데이터베이스를 "표를 이렇게 만들고 이 데이터를 넣어라"라는 SQL 설명서 파일로 적어 둬요.
+
+이 파일을 새 서버의 MySQL에서 실행하면 표와 데이터가 똑같이 다시 생겨요. 그래서 데이터를 지켜 두는 백업에도, 개발 PC에서 배포 서버로 옮기는 이관에도 써요.
+
+옮긴 다음에는 꼭 확인해요. 예를 들어 개념 카드가 원래 120개였다면 새 서버에서도 120개인지 세어 봐요.
+
+## 용어
+- **덤프**: 데이터베이스 내용을 파일로 뽑아 낸 것이에요.
+- **논리 백업**: 데이터 파일 대신 "다시 만드는 SQL"로 저장하는 백업이에요.
+- **복원**: 덤프 파일을 실행해 데이터베이스를 다시 만드는 일이에요.
+- **이관(전환)**: 데이터를 한 서버에서 다른 서버로 옮기는 일이에요.
+- **트랜잭션**: 한꺼번에 성공하거나 한꺼번에 취소되는 작업 묶음이에요. 덤프를 한 순간의 모습으로 찍는 데 써요.
+
+## 언제 보게 되나요
+- 배포 서버를 새로 만들고 개발 DB의 시드 데이터를 옮길 때요.
+- 큰 변경을 하기 전에 지금 상태를 저장해 둘 때요.
+
+덤프 파일에는 회원 이메일 같은 실제 데이터가 들어 있어요. 저장소에 커밋하거나 아무 데나 올리지 않도록 조심해요.', '## 핵심
+- 예제의 첫 명령은 `--single-transaction`으로 `waycode` DB를 잠금 없이 뽑고, `--routines`·`--events`로 프로시저와 이벤트까지 담는다. `--default-character-set=utf8mb4`를 명시해 한글 카드 이름이 깨지지 않게 한다(지정하지 않아도 utf8mb4를 쓰지만, 이관 절차에서는 적어 두는 편이 좋다).
+- 비밀번호는 `--defaults-extra-file`로 지정한 옵션 파일의 `[client]` 그룹에 둔다. 이 옵션은 명령의 맨 앞에 와야 한다. 옵션 파일은 본인만 읽을 수 있게 권한을 좁히고 저장소에 넣지 않는다.
+- `--result-file`로 저장하면 셸 리디렉션의 인코딩 문제(PowerShell의 UTF-16)를 피한다.
+- DB 이름만 주고 뽑은 덤프에는 `CREATE DATABASE`가 없으므로, 복원 전에 대상 DB를 utf8mb4로 먼저 만들고 그 DB 이름을 `mysql`에 넘긴다.
+- 검증은 두 가지를 함께 본다. `COUNT(*)`로 행 수를 맞추고, 예제 SQL처럼 컬럼을 이어 붙인 `CRC32` 합계로 내용이 같은지 본다. `information_schema.tables`의 `TABLE_ROWS`는 InnoDB에서 추정값이라 검증에 쓰지 않는다.
+
+## 순서
+1. 리허설: 운영과 같은 크기의 사본으로 덤프·복원·검증을 끝까지 한 번 해 보고 걸린 시간을 잰다.
+2. 쓰기 멈춤: 이관 시점에 애플리케이션 쓰기를 막아 덤프 뒤 변경이 빠지지 않게 한다.
+3. 덤프 → 대상 DB 생성 → 복원.
+4. 검증: 테이블별 행 수와 내용 지문을 원본과 비교한다.
+5. 전환: 애플리케이션 접속 정보를 새 서버로 바꾼다. 문제가 생기면 원본으로 되돌린다.
+리허설로 걸리는 시간을 알아야 쓰기를 멈출 시간을 정할 수 있고, 검증을 전환보다 먼저 해야 되돌리기가 쉽다.
+
+## 주의
+- `--single-transaction` 덤프가 도는 동안 다른 연결이 `ALTER TABLE`·`DROP TABLE`·`TRUNCATE TABLE` 같은 DDL을 실행하면 내용이 틀리거나 덤프가 실패할 수 있다. 마이그레이션 배포와 덤프 시간이 겹치지 않게 한다.
+- 이 옵션으로 일관되게 뽑히는 것은 InnoDB 테이블뿐이다. MyISAM·MEMORY 테이블은 덤프 중에도 바뀔 수 있다. 또 `--lock-tables`와 함께 쓸 수 없다.
+- MySQL 8.4부터 `--all-databases`만으로는 프로시저·이벤트가 들어가지 않는다. 서버 전체를 뽑을 때도 `--routines`·`--events`를 명시한다.', '## 설계 의도
+- mysqldump는 결과를 SQL 텍스트로 남겨, 버전이 다른 서버로 옮기거나 일부 테이블만 고쳐 넣기 쉽게 했다. 그 대신 덤프와 복원이 단일 흐름으로 SQL을 다시 실행하므로 데이터가 커질수록 느려진다.
+- `--single-transaction`은 잠금 대신 InnoDB의 일관된 읽기에 기대어 서비스를 멈추지 않고 덤프한다. 일관성의 범위가 트랜잭션 테이블로 한정되는 것이 그 대가다.
+
+## 다른 선택지
+- MySQL Shell 덤프 유틸리티: 여러 스레드로 병렬 덤프하고 압축·진행률 표시를 지원한다. 데이터가 커서 mysqldump 시간이 이관 창을 넘으면 검토한다.
+- 물리 백업(데이터 파일 복사): 대용량을 빠르게 복원해야 할 때 맞다. 대신 같은 MySQL 버전·구성에 묶이고 내용을 열어 볼 수 없다.
+- 기준: 수 GB 이하이고 사람이 내용을 확인·수정할 필요가 있으면 mysqldump, 복원 시간 목표가 짧고 데이터가 크면 물리 백업이나 병렬 도구다.
+
+## 위험
+- 백업 계정 권한이 부족하면 일부 객체가 빠질 수 있다. 테이블은 `SELECT`, 뷰는 `SHOW VIEW`, 트리거는 `TRIGGER`, 이벤트는 `EVENT`, 루틴은 전역 `SELECT` 권한이 필요하고, `--no-tablespaces`를 주지 않으면 `PROCESS`도 필요하다. 덤프가 끝났다고 성공으로 보지 말고 복원 결과를 검증하기를 권한다.
+- `CHECKSUM TABLE` 값은 행 형식에 따라 달라질 수 있어 서버 설정이 다른 이관에서는 비교 기준으로 쓰기 어렵다. 컬럼 값으로 계산한 지문이 더 안전하다.
+- 덤프 파일은 평문 개인정보다. 보관 위치·암호화·삭제 시점을 정하지 않으면 백업이 유출 경로가 된다.',
+ '# 비밀번호는 옵션 파일([client] 그룹)에 둔다. --defaults-extra-file은 맨 앞에 쓴다
+mysqldump --defaults-extra-file=$HOME/.waycode-backup.cnf \\
+  --single-transaction --routines --events \\
+  --default-character-set=utf8mb4 \\
+  --result-file=waycode-20261213.sql waycode
+
+# 스키마만 (빈 복사본, 구조 비교용)
+mysqldump --defaults-extra-file=$HOME/.waycode-backup.cnf \\
+  --no-data --result-file=waycode-schema.sql waycode
+
+# 새 서버에 대상 DB를 만들고 복원한다 (-p만 주면 비밀번호를 물어본다)
+mysql -u admin -p -e "CREATE DATABASE waycode CHARACTER SET utf8mb4"
+mysql -u admin -p --default-character-set=utf8mb4 waycode < waycode-20261213.sql
+
+# 원본과 대상에서 같은 검증 쿼리(아래 SQL의 SELECT)를 돌려 결과를 비교한다
+mysql -u admin -p -N waycode -e "SELECT COUNT(*) FROM concepts"
+
+-- 연습용 테이블 (빈 스키마에서 검증 쿼리를 시험해 본다)
+CREATE TABLE concepts (
+  id BIGINT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  category VARCHAR(50) NOT NULL
+);
+INSERT INTO concepts VALUES (10, ''JOIN'', ''database''), (12, ''Pinia'', ''vue'');
+
+-- 행 수와 내용 지문: 원본·대상에서 같은 값이어야 한다
+SELECT COUNT(*) AS row_count,
+       SUM(CRC32(CONCAT_WS(''|'', id, name, category))) AS fingerprint
+FROM concepts;
+
+-- 카테고리별로 나눠 보면 어긋난 곳을 좁히기 쉽다
+SELECT category, COUNT(*) AS row_count
+FROM concepts GROUP BY category ORDER BY category;',
+ 'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html'),
+
+-- data/seed/concepts/database/normalization.md
+('정규화 (1NF·2NF·3NF)와 반정규화', 'database', 'JUNIOR',
+ '정규화는 겹쳐 저장된 값을 여러 테이블로 나누고 ID로 이어서, 같은 사실을 한 곳에만 두는 설계 방법이다. 반정규화는 읽기 성능을 위해 일부러 중복을 남기는 반대 방향의 선택이다.',
+ '정규화는 같은 정보를 여러 곳에 적지 않도록 표를 나누는 정리법이에요. 닉네임을 회원 표 한 곳에만 적어 두면 바꿀 때도 한 곳만 고치면 돼요.', '1NF는 칸마다 값 하나, 2NF는 복합 키의 일부에만 기대는 컬럼 제거, 3NF는 비키 컬럼을 거쳐 정해지는 컬럼 제거다. 나눈 테이블은 외래 키로 잇고 JOIN으로 읽는다. 읽기가 압도적이면 반정규화로 중복을 일부러 남긴다.', '정규화는 쓰기 일관성을 스키마가 보장하게 하고, 반정규화는 그 보장을 애플리케이션 코드로 옮기는 대신 조회 비용을 줄인다. 보통 OLTP는 3NF를 기준으로 두고, 측정된 조회 병목에만 반정규화를 더한다.',
+ '## 핵심
+- 정규화의 목적은 중복을 없애 갱신 이상을 막는 것이다. 같은 닉네임이 행마다 복사되어 있으면 한 행만 고쳐 값이 어긋나거나(수정 이상), 분석이 없는 회원은 저장할 곳이 없거나(삽입 이상), 마지막 분석을 지우면 회원 정보까지 사라진다(삭제 이상).
+- 1NF: 칸 하나에 값 하나만 둔다. `''JOIN,인덱스''` 같은 쉼표 목록이나 `concept1`·`concept2`처럼 반복되는 컬럼 묶음은 별도 테이블의 행으로 뺀다.
+- 2NF: 1NF이면서, 키가 아닌 컬럼이 복합 키 전체에 기대야 한다. `(analysis_id, concept_id)`가 키인 표에 `concept_name`이 있으면 `concept_id`만으로 정해지므로(부분 종속) 개념 테이블로 옮긴다.
+- 3NF: 2NF이면서, 키가 아닌 컬럼이 다른 비키 컬럼을 거쳐 정해지면 안 된다. 분석 행에 `user_email`과 `user_nickname`이 함께 있으면 닉네임은 이메일(회원)을 거쳐 정해지므로(이행 종속) 회원 테이블로 옮긴다.
+- 나눈 테이블은 외래 키로 잇고, 필요할 때 JOIN으로 다시 한 표처럼 읽는다.
+- 반정규화는 테이블을 나누지 않고 값을 복사해 두는 방식이다. 보통 적재 뒤 거의 수정하지 않는 데이터 웨어하우스처럼, 일관성 유지보다 조회 속도가 중요한 곳에서 쓴다.
+
+## 주의
+- 정규화가 늘 정답은 아니다. 주로 읽기만 하고 통째로 지웠다 다시 넣는 데이터라면 큰 테이블 몇 개에 중복을 두는 편이 낫다.
+- 반정규화로 복사한 값은 원본이 바뀔 때 함께 고쳐야 한다. 그 책임이 어디(같은 트랜잭션, 배치)에 있는지 정하지 않으면 값이 조용히 어긋난다.',
+ '반 친구들 연락처를 수첩에 적는다고 해 볼게요. 모임 기록을 적을 때마다 친구 이름 옆에 전화번호를 매번 같이 적었다면, 친구가 번호를 바꿨을 때 수첩 전체를 뒤져 하나하나 고쳐야 해요. 하나라도 빠뜨리면 어느 번호가 맞는지 모르게 되지요. 연락처는 맨 앞 한 쪽에만 적고 모임 기록에는 친구 번호(1번, 2번)만 적으면 이런 일이 없어요. 이렇게 정리하는 방법이 정규화예요.
+
+왜이코드로 바꾸면, 분석 기록마다 회원 닉네임을 복사해 두지 않고 회원 표에 한 번만 적어요. 분석 표에는 "몇 번 회원의 분석인지"만 남겨요.
+
+반대로 아주 자주 읽는 값은 일부러 복사해 두기도 해요. 이것을 반정규화라고 해요. 빨리 읽을 수 있지만 고칠 곳이 늘어나요.
+
+## 용어
+- **중복**: 같은 정보가 여러 곳에 적혀 있는 상태예요.
+- **갱신 이상**: 중복 때문에 고치거나 넣거나 지울 때 정보가 어긋나거나 사라지는 문제예요.
+- **1NF·2NF·3NF**: 정규화를 얼마나 했는지 나타내는 단계예요. 숫자가 클수록 더 잘게 나눈 거예요.
+- **복합 키**: 컬럼 두 개 이상을 묶어 행을 가리키는 키예요.
+- **JOIN**: 나눠 둔 표를 다시 이어 붙여 읽는 SQL이에요.
+- **반정규화**: 빨리 읽으려고 일부러 정보를 복사해 두는 것이에요.
+
+## 언제 보게 되나요
+- 새 기능에 쓸 테이블을 설계할 때요.
+- "닉네임을 바꿨는데 어떤 화면에는 옛 이름이 보여요" 같은 버그를 고칠 때요.
+
+표를 만들 때 "이 값을 바꾸면 몇 군데를 고쳐야 하지?"라고 한 번만 물어보세요. 답이 한 군데면 잘 나눈 거예요.', '## 핵심
+- 예제의 `analysis_flat`은 두 가지 문제를 한꺼번에 보여 준다. `concept_names`는 쉼표 목록(1NF 위반), `user_nickname`은 `user_email`을 거쳐 정해지는 값(3NF 위반)이다.
+- 쉼표 목록을 `analysis_concepts` 행으로 풀 때 `concept_name`까지 함께 두면 2NF 위반이 된다. 키가 `(analysis_id, concept_id)`인데 이름은 `concept_id`만으로 정해지기 때문이다. 그래서 이름은 `concepts`로 옮긴다.
+- 결과는 `users`·`analyses`·`concepts`·`analysis_concepts` 네 테이블이다. `analyses.user_id`와 연결 테이블의 두 컬럼은 외래 키로 원본을 가리킨다.
+- 닉네임을 바꿀 때 정규화 전에는 회원의 모든 분석 행을 고쳐야 했지만, 뒤에는 `users` 한 행만 고친다.
+- 반정규화 예: 분석 목록에 개념 수를 매번 세기 부담스럽다면 `analyses.concept_count`를 둔다. 이때 `analysis_concepts`에 행을 넣는 같은 트랜잭션에서 개수도 함께 고친다.
+
+## 순서
+1. 1NF: 목록·반복 컬럼을 행으로 풀어 칸마다 값 하나로 만든다.
+2. 2NF: 복합 키가 있는 표에서 키 일부에만 기대는 컬럼을 떼어 낸다.
+3. 3NF: 비키 컬럼을 거쳐 정해지는 컬럼을 떼어 낸다.
+4. 조회 성능을 측정해 병목이 확인된 곳만 반정규화한다.
+앞 단계가 끝나야 다음 단계의 종속 관계가 보인다. 목록이 한 칸에 뭉쳐 있으면 어느 컬럼이 키의 어느 부분에 기대는지 따질 수 없다.
+
+## 주의
+- MyBatis 매퍼에서 `FIND_IN_SET`이나 `LIKE ''%,값,%''`로 쉼표 목록을 뒤지고 있으면 1NF 위반을 의심해 본다. 이런 조건은 인덱스를 쓰기 어렵고 외래 키도 걸 수 없다.
+- 반정규화 컬럼은 갱신 경로가 하나라도 빠지면 틀린 값이 남는다. 그 값을 고치는 코드가 어디에 있는지 주석이나 문서로 남기기를 권한다.', '## 설계 의도
+- 정규화는 "한 사실은 한 행"을 스키마로 강제해, 쓰기 경로가 몇 개든 일관성을 DB가 지키게 한다. 그 대가로 읽기마다 JOIN이 늘어난다.
+- 3NF에서 멈추는 이유는 보통 그 이상(BCNF, 4NF)으로 가도 업무 테이블에서 얻는 것이 적고 테이블 수만 늘기 때문이다. 다만 후보 키가 여럿 겹치는 표라면 BCNF까지 따져 볼 만하다.
+
+## 다른 선택지
+- 반정규화 컬럼: 목록 화면처럼 같은 집계를 반복해 읽고, 원본 변경 경로가 한두 곳으로 좁을 때. 변경 경로가 많으면 동기화 비용이 더 크다.
+- 조회 전용 테이블이나 리포트용 복제본: 분석·통계처럼 적재 뒤 거의 바꾸지 않는 데이터. 운영 테이블은 정규화로 두고 읽기 모델만 따로 반정규화한다.
+- 인덱스·쿼리 조정: 반정규화보다 먼저 시도한다. 중복을 만들지 않고 JOIN 비용을 줄일 수 있는지 `EXPLAIN`으로 확인하는 편이 좋다.
+
+## 위험
+- 반정규화 값은 오류 없이 틀려진다. 배치나 관리자 화면처럼 정상 경로를 우회하는 쓰기가 생기는 순간 어긋나므로, 주기적으로 원본에서 다시 계산해 비교하는 검사를 두기를 권한다.
+- 과하게 나누면 화면 하나를 그리는 데 테이블 대여섯 개를 JOIN하게 된다. 나눌지 말지는 "이 값이 독립적으로 바뀌는가"로 판단한다.',
+ '-- 정규화 전: 쉼표 목록(1NF 위반)과 회원 정보 복사(3NF 위반)
+CREATE TABLE analysis_flat (
+  analysis_id BIGINT PRIMARY KEY,
+  user_email VARCHAR(100) NOT NULL,
+  user_nickname VARCHAR(50) NOT NULL,
+  repo_url VARCHAR(300) NOT NULL,
+  concept_names VARCHAR(500) NULL
+);
+INSERT INTO analysis_flat VALUES
+  (1, ''kim@example.com'', ''동동'', ''https://github.com/kim/shop'', ''JOIN,인덱스''),
+  (2, ''kim@example.com'', ''동동'', ''https://github.com/kim/blog'', ''Pinia'');
+
+-- 수정 이상: 한 행만 고치면 같은 회원의 닉네임이 둘로 갈린다
+UPDATE analysis_flat SET user_nickname = ''동환'' WHERE analysis_id = 1;
+SELECT DISTINCT user_email, user_nickname FROM analysis_flat;
+
+-- 정규화 후 (3NF)
+CREATE TABLE users (
+  id BIGINT PRIMARY KEY,
+  email VARCHAR(100) NOT NULL UNIQUE,
+  nickname VARCHAR(50) NOT NULL
+);
+CREATE TABLE analyses (
+  id BIGINT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  repo_url VARCHAR(300) NOT NULL,
+  concept_count INT NOT NULL DEFAULT 0, -- 반정규화: 목록 화면용 개수
+  CONSTRAINT fk_analyses_user FOREIGN KEY (user_id) REFERENCES users (id)
+);
+CREATE TABLE concepts (
+  id BIGINT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE
+);
+CREATE TABLE analysis_concepts (
+  analysis_id BIGINT NOT NULL,
+  concept_id BIGINT NOT NULL,
+  PRIMARY KEY (analysis_id, concept_id),
+  CONSTRAINT fk_ac_analysis FOREIGN KEY (analysis_id) REFERENCES analyses (id),
+  CONSTRAINT fk_ac_concept FOREIGN KEY (concept_id) REFERENCES concepts (id)
+);
+
+INSERT INTO users VALUES (1, ''kim@example.com'', ''동동'');
+INSERT INTO analyses (id, user_id, repo_url, concept_count) VALUES
+  (1, 1, ''https://github.com/kim/shop'', 2), (2, 1, ''https://github.com/kim/blog'', 1);
+INSERT INTO concepts VALUES (10, ''JOIN''), (11, ''인덱스''), (12, ''Pinia'');
+INSERT INTO analysis_concepts VALUES (1, 10), (1, 11), (2, 12);
+
+-- 닉네임은 한 곳만 고친다
+UPDATE users SET nickname = ''동환'' WHERE id = 1;
+
+-- JOIN으로 다시 한 표처럼 읽는다
+SELECT a.id, u.nickname, c.name
+FROM analyses a
+JOIN users u ON u.id = a.user_id
+JOIN analysis_concepts ac ON ac.analysis_id = a.id
+JOIN concepts c ON c.id = ac.concept_id
+ORDER BY a.id, c.id;',
+ 'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/glossary.html#glos_normalized'),
 
 -- data/seed/concepts/database/primary-foreign-key.md
 ('기본 키와 외래 키', 'database', 'BEGINNER',
@@ -13100,6 +13966,89 @@ if (typeof window !== "undefined") {
 
 -- ───────────── tooling ─────────────
 
+-- data/seed/concepts/tooling/codeowners.md
+('CODEOWNERS와 브랜치 보호 (변경 통제)', 'tooling', 'JUNIOR',
+ 'CODEOWNERS는 저장소의 경로마다 책임자(코드 오너)를 적는 GitHub 파일이다. 그 경로를 바꾸는 PR이 열리면 오너에게 리뷰가 자동으로 요청되고, 브랜치 보호의 "코드 오너 리뷰 필수"와 함께 쓰면 오너 승인 없이는 머지할 수 없는 변경 통제 장치가 된다.',
+ 'CODEOWNERS는 "이 폴더는 누가 책임지나요"를 적어 둔 명단이에요. 누군가 그 폴더를 바꾸자고 요청하면 책임자에게 자동으로 확인 요청이 가고, 설정을 켜면 책임자가 승인해야만 합칠 수 있어요.', '`.github/CODEOWNERS`에 `경로 패턴 @오너` 줄을 쓴다. 마지막으로 맞은 줄이 이기고, 그 오너에게 PR 리뷰가 자동 요청된다. 오너에게는 쓰기 권한이 필요하고, 브랜치 보호의 코드 오너 리뷰 필수를 켜야 승인 없이 머지할 수 없게 된다.', 'CODEOWNERS는 "누가 어느 영역의 변경을 승인하는가"를 저장소 안의 파일로 적은 접근·변경 통제 정책이다. 정책이 코드와 함께 버전 관리되어 리뷰를 거쳐 바뀌지만, 브랜치 보호와 묶지 않으면 강제력이 없고 오너가 병목이 될 수 있다.',
+ '## 핵심
+- 파일 이름은 `CODEOWNERS`이고 `.github/`, 저장소 루트, `docs/` 중 한 곳에 둔다. 여러 곳에 있으면 이 순서로 찾아 처음 발견한 파일 하나만 쓴다.
+- 한 줄은 "경로 패턴 + 오너 하나 이상"이다. 오너는 `@사용자`, `@조직/팀`, 계정에 연결된 이메일로 적는다. 패턴은 대부분 `.gitignore` 규칙을 따른다.
+- 여러 줄이 한 파일에 맞으면 파일에서 가장 아래에 있는 줄이 이긴다. 그래서 넓은 규칙(`*`)을 위에, 좁은 규칙을 아래에 둔다.
+- 오너가 가진 파일을 바꾸는 PR이 열리면 오너에게 리뷰가 자동 요청된다. 초안(draft) PR에는 요청하지 않고, 리뷰 준비 완료로 바꿀 때 알린다.
+- 리뷰 요청에는 PR의 기준(base) 브랜치에 있는 CODEOWNERS가 쓰인다. 브랜치마다 다른 오너를 둘 수 있다.
+
+## 주의
+- 오너는 저장소 쓰기 권한이 있어야 한다. 팀이 오너라면 그 팀이 보이는(visible) 팀이고 팀 자체에 쓰기 권한이 있어야 한다. 팀원 각자에게 권한이 있어도 마찬가지다. 존재하지 않거나 권한이 모자란 오너는 지정되지 않는다.
+- 자동 리뷰 요청만으로는 머지를 막지 못한다. 브랜치 보호(또는 규칙 세트)에서 "코드 오너 리뷰 필수"를 켜야 오너 승인이 머지 조건이 된다.
+- `!`로 제외하기, `[ ]` 문자 범위, `\\#`로 `#` 시작 패턴 적기는 지원하지 않는다. 문법이 틀린 줄은 건너뛴다.',
+ '아파트 관리 규칙을 떠올려 보세요. 전기 공사는 전기 담당, 엘리베이터 수리는 승강기 담당이 확인해야 시작할 수 있죠. 누가 무엇을 책임지는지 게시판에 붙여 두면, 공사를 신청할 때 누구에게 확인받을지 바로 알 수 있어요.
+
+CODEOWNERS가 그 게시판이에요. "백엔드 폴더는 백엔드 팀, 화면 폴더는 프론트엔드 팀"처럼 적어 두면, 누군가 백엔드 코드를 바꾸는 풀 리퀘스트를 열 때 백엔드 팀에게 자동으로 확인 요청이 가요. 여기에 "책임자 승인이 있어야만 합칠 수 있다"는 보호 설정을 켜면, 책임자 모르게 그 영역이 바뀌는 일을 막을 수 있어요.
+
+## 용어
+- 코드 오너: 저장소의 특정 폴더나 파일을 책임지는 사람이나 팀이에요.
+- 풀 리퀘스트(PR): 내 변경을 합쳐 달라고 요청하는 GitHub 기능이에요.
+- 리뷰: 다른 사람이 변경 내용을 읽고 승인하거나 고칠 점을 알려 주는 일이에요.
+- 머지: 리뷰가 끝난 변경을 기준 브랜치에 합치는 일이에요.
+- 브랜치 보호: 정해진 조건(승인, 검사 통과)을 채워야만 그 브랜치에 합칠 수 있게 하는 설정이에요.
+- 패턴: `*.js`처럼 여러 파일을 한 번에 가리키는 표기예요.
+
+## 언제 보게 되나요
+- 저장소의 `.github/CODEOWNERS` 파일을 열었을 때예요. 왜이코드도 이 파일로 누가 어느 영역을 맡는지 적어 둬요.
+- PR을 열자마자 리뷰어가 자동으로 붙어 있을 때예요.
+
+내 PR에 누가 자동으로 리뷰어로 붙었는지 보면, 내가 어느 영역을 건드렸는지도 알 수 있어요.', '## 핵심
+- 예제 파일은 `*`로 전체 기본 오너를 `@vibe-org/maintainers`로 두고, 아래로 갈수록 `/backend/`, `/frontend/`, `/backend/src/main/resources/db/migration/`처럼 좁은 경로를 적는다. 마지막으로 맞은 줄이 이기므로 마이그레이션 파일은 `@vibe-org/team-backend`가 아니라 `@vibe-org/db-owners`가 오너다.
+- 한 줄에 오너를 여러 명 적으면 그중 한 명만 승인해도 코드 오너 리뷰 조건을 채운다. 오너는 반드시 같은 줄에 적는다. 여러 줄로 나누면 마지막 줄 오너만 남는다.
+- 오너 없이 패턴만 쓴 줄은 "이 경로는 오너가 없다"는 뜻이다. 그 경로는 쓰기 권한이 있는 누구나 승인할 수 있다.
+- 경로는 대소문자를 구분한다. macOS처럼 대소문자를 구분하지 않는 파일 시스템에서도 마찬가지다.
+- `/build/logs/`처럼 `/`로 시작하면 저장소 루트에 고정되고, `docs/*`는 `docs` 바로 아래 파일만, `**/logs`는 어느 깊이의 `logs` 폴더든 가리킨다.
+
+## 순서
+1. 영역 경계를 정하고 `.github/CODEOWNERS`에 넓은 규칙부터 좁은 규칙 순으로 적는다. 아래 줄이 이기므로 순서를 거꾸로 쓰면 넓은 규칙이 좁은 규칙을 덮는다.
+2. CODEOWNERS 파일 자체에도 오너를 적는다(`/.github/CODEOWNERS`). 그래야 오너 지정을 누가 마음대로 바꾸지 못한다.
+3. 오너 계정·팀에 쓰기 권한이 있는지 확인한다. 권한이 없으면 그 줄은 오너 없음이 된다.
+4. 기준 브랜치(예: `develop`)의 브랜치 보호에서 PR 필수와 코드 오너 리뷰 필수를 켠다. 1~3단계만으로는 리뷰 요청만 가고 머지는 막히지 않는다.
+5. 테스트 PR로 리뷰어가 자동으로 붙는지, 파일 화면에 문법 오류 표시가 없는지 확인한다.
+
+## 주의
+- 리뷰 요청은 PR의 기준 브랜치에 있는 파일을 따른다. 작업 브랜치에서 CODEOWNERS를 고쳐도 그 PR의 리뷰 요청에는 반영되지 않는다.
+- 파일이 3MB를 넘으면 읽히지 않아 오너 정보도 리뷰 요청도 사라진다. 와일드카드로 줄 수를 줄인다.', '## 설계 의도
+- 변경 통제의 핵심 질문은 "누가 어느 영역의 변경을 승인할 수 있는가"다. CODEOWNERS는 그 접근 정책을 저장소 안 파일로 두어, 정책 자체도 PR과 리뷰를 거쳐 바뀌고 이력이 남게 한다.
+- 오너 지정(누구에게 묻는가)과 강제(승인 없이 머지 가능한가)를 나눴다. 파일은 리뷰 경로만 정하고, 강제 여부는 브랜치 보호나 규칙 세트가 정한다. 그래서 같은 파일로 "알림만"과 "필수 승인"을 브랜치별로 다르게 운영할 수 있다.
+
+## 다른 선택지
+- 규칙 세트(rulesets): 브랜치 보호 규칙의 대안이다. 여러 규칙 세트를 동시에 적용할 수 있고, 관리자가 아니어도 규칙을 볼 수 있다. 저장소·브랜치가 많아 규칙을 겹쳐 관리해야 하면 고려한다.
+- 리뷰어를 PR마다 직접 지정: 사람이 적으면 충분하지만 영역 경계가 사람 기억에 의존한다. 경계가 정해졌고 영역마다 책임자가 다르면 CODEOWNERS가 맞다.
+- 저장소 분리: 권한을 저장소 단위로 나누면 접근 통제는 강해지지만, 함께 바뀌는 변경이 여러 저장소 PR로 쪼개진다.
+
+## 위험
+- 오너 병목: 오너가 한 명뿐인 영역은 그 사람이 없으면 머지가 멈춘다. 한 줄에 둘 이상을 적거나 팀을 오너로 두는 편이 좋다.
+- 조용한 무력화: 오너 계정 권한이 빠지거나 팀이 보이지 않게 바뀌면 그 줄은 오류 없이 "오너 없음"이 되어 누구나 승인할 수 있게 된다. 파일 화면과 API가 보여 주는 오류를 정기적으로 확인한다.
+- 정책 우회: CODEOWNERS 파일과 `.github/` 폴더에 오너를 두지 않으면, 쓰기 권한이 있는 사람이 오너 줄을 지우는 PR로 통제를 풀 수 있다.',
+ '# .github/CODEOWNERS — 아래 줄이 위 줄보다 우선한다
+
+# 1) 기본 오너: 아래에서 다시 지정하지 않은 모든 파일
+*                                          @vibe-org/maintainers
+
+# 2) 영역별 오너
+/backend/                                  @vibe-org/team-backend
+/frontend/                                 @vibe-org/team-frontend
+/data/seed/                                @vibe-org/team-content
+
+# 3) 더 좁은 경로는 더 아래에: 마이그레이션은 DB 담당이 승인한다
+/backend/src/main/resources/db/migration/  @vibe-org/db-owners
+
+# 4) 오너가 둘이면 같은 줄에 (둘 중 한 명 승인으로 충분)
+/docs/api/                                 @vibe-org/team-backend @vibe-org/team-frontend
+
+# 5) 정책 파일 자체도 보호한다
+/.github/                                  @vibe-org/maintainers
+
+# 6) 오너 없음: 쓰기 권한이 있는 누구나 승인할 수 있다
+/docs/notes/',
+ 'PUBLISHED', 'SEED', 'https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners'),
+
 -- data/seed/concepts/tooling/docker-compose.md
 ('Docker Compose 서비스 정의', 'tooling', 'JUNIOR',
  'Docker Compose의 `services`는 앱을 이루는 각 구성 요소(DB, 백엔드, 프론트엔드)를 이미지와 실행 설정으로 정의하는 곳이다. 파일 하나로 여러 컨테이너를 같은 설정으로 함께 띄운다.',
@@ -13192,6 +14141,104 @@ services:
 volumes:
   db-data:',
  'PUBLISHED', 'SEED', 'https://docs.docker.com/reference/compose-file/services/'),
+
+-- data/seed/concepts/tooling/docker-port-publishing.md
+('포트 공개와 네트워크 분리 (Docker)', 'tooling', 'JUNIOR',
+ '같은 Docker 네트워크에 붙은 컨테이너끼리는 포트를 공개하지 않아도 이름으로 서로 접속한다. 포트 공개(`-p`, Compose `ports:`)는 호스트 바깥에서 들어오는 입구를 여는 일이라, 바깥에서 들어와야 하는 서비스만 열고 DB는 닫아 두는 편이 좋다.',
+ '컨테이너 사이에는 건물 안 내선 전화가 있어서, 같은 네트워크면 이름만 대도 서로 통화할 수 있어요. 포트 공개는 건물 밖 손님이 들어올 정문을 여는 일이라, 손님이 와야 하는 곳만 열고 DB 같은 금고 방은 닫아 둬요.', '서비스끼리는 같은 네트워크에서 서비스 이름으로 통신하므로 `ports:`는 바깥 입구에만 쓴다. 주소 없이 공개하면 모든 인터페이스에 열리니 로컬 전용은 `127.0.0.1:`을 붙이고, `networks:`를 나눠 DB는 백엔드와만 공유하게 한다.', '포트 공개는 호스트 경계에 구멍을 내는 결정이다. 기본값이 모든 주소에 바인딩이고 호스트 방화벽(ufw)보다 먼저 처리될 수 있으므로, 노출 범위는 방화벽이 아니라 Compose 정의(공개 여부·바인딩 주소·네트워크 분리)에서 정한다.',
+ '## 핵심
+- 사용자 정의 브리지 네트워크(Compose가 만드는 기본 네트워크 포함)에 붙은 컨테이너는 서로 이름으로 찾고, 서로의 모든 포트에 접속할 수 있다. 백엔드가 `db:3306`으로 MySQL에 붙는 데 포트 공개는 필요 없다.
+- 다른 네트워크의 컨테이너나 Docker 호스트 바깥의 컴퓨터가 접속하려면 `-p 호스트포트:컨테이너포트`로 공개해야 한다. 공개하지 않은 포트는 Docker 데몬이 바깥 접근을 막는다.
+- 호스트 주소를 적지 않고 공개하면 호스트의 모든 IPv4(`0.0.0.0`)·IPv6(`::`) 주소에 열린다. 호스트에 닿을 수 있는 누구나 접속할 수 있다는 뜻이다.
+- 호스트 안에서만 쓰려면 `-p 127.0.0.1:8080:8080`처럼 루프백 주소를 앞에 붙인다. 이렇게 주소를 적으면 그 주소에만 열린다. IPv6 루프백(`[::1]`)으로도 받으려면 한 줄을 더 적는다.
+- Compose에서 최상위 `networks:`에 네트워크를 여럿 정의하고 서비스마다 붙을 네트워크를 고르면, 같은 네트워크를 공유하지 않는 서비스끼리는 통신하지 못한다. `internal: true`인 네트워크는 바깥과 격리된다.
+
+## 주의
+- Docker 문서는 ufw를 쓰는 호스트에서 공개한 포트의 패킷이 ufw 규칙보다 먼저 컨테이너로 넘어가 방화벽 설정이 무시될 수 있다고 경고한다. "방화벽에서 3306을 막았으니 괜찮다"고 믿지 말고, 애초에 DB 포트를 공개하지 않거나 `127.0.0.1`에만 묶는다.',
+ '회사 건물을 떠올려 볼게요. 건물 안 사무실끼리는 내선 번호로 바로 전화해요. "DB실 연결해 주세요" 하면 연결되죠. 바깥 손님은 내선을 쓸 수 없어서 정문을 통해야 들어와요.
+
+Docker도 같아요. 같은 네트워크에 있는 컨테이너는 이름(`db`, `backend`)만으로 서로 접속해요. 포트 공개는 정문을 내는 일이에요. `-p 8080:8080`이라고 쓰면 내 컴퓨터(호스트)의 8080번 문으로 들어온 요청이 컨테이너의 8080번으로 넘어가요.
+
+조심할 점은 정문을 낼 때 "누구에게 여는지"를 적지 않으면 세상 모두에게 열린다는 거예요. 서버에 DB 포트를 그렇게 열어 두면 인터넷의 누구든 DB 로그인 창을 두드릴 수 있어요. 그래서 DB는 정문을 아예 내지 않고, 백엔드만 내선으로 부르게 해요. 내 컴퓨터에서만 쓰고 싶은 문은 `127.0.0.1`(내 컴퓨터 자신)을 붙여 열어요.
+
+## 용어
+- 호스트: 컨테이너를 실행하는 실제 컴퓨터(내 PC나 서버)예요
+- 포트: 한 컴퓨터 안에서 프로그램을 구분하는 문 번호예요. MySQL은 보통 3306을 써요
+- 포트 공개(publish): 호스트의 포트와 컨테이너의 포트를 이어 바깥에서 들어올 수 있게 하는 일이에요
+- `127.0.0.1`: "내 컴퓨터 자신"을 뜻하는 주소예요. 여기에만 열면 다른 컴퓨터는 못 들어와요
+- `0.0.0.0`: 호스트가 가진 모든 주소를 뜻해요. 여기에 열면 바깥에서도 들어와요
+- 브리지 네트워크: Docker가 컨테이너끼리 이어 주는 가상 네트워크예요
+
+## 언제 보게 되나요
+`compose.yaml`에서 `ports:` 아래 `"3306:3306"` 같은 줄을 보면 이 개념이에요. 개발용 예제에는 DB 포트가 열려 있는 경우가 있는데, 서버에 올릴 때는 그 줄이 정말 필요한지 꼭 다시 봐요.', '## 핵심
+- 공개 형식은 `[호스트주소:]호스트포트:컨테이너포트`다. 앞이 호스트, 뒤가 컨테이너라서 `"5173:80"`은 호스트 5173으로 들어온 요청을 컨테이너 80으로 보낸다.
+- 바인딩 주소를 여러 서비스에 한꺼번에 정하고 싶으면 네트워크 드라이버 옵션 `com.docker.network.bridge.host_binding_ipv4`로 기본 주소를 바꿀 수 있다. 서비스마다 적는 방식이 읽기에는 더 분명하다.
+- 컨테이너 안에서 `localhost`는 그 컨테이너 자신이다. 백엔드 설정의 DB 주소는 `jdbc:mysql://db:3306/...`처럼 서비스 이름으로 쓴다.
+- `docker port <컨테이너>`로 실제로 어느 주소·포트에 공개됐는지 확인한다.
+
+## 순서 (예제 `compose.yaml`)
+1. 네트워크를 `front-tier`와 `back-tier` 둘로 정의하고, `back-tier`에 `internal: true`를 준다. DB가 붙을 쪽을 먼저 닫아 두는 것이 안전한 출발점이기 때문이다.
+2. `db`는 `back-tier`에만 붙이고 `ports:`를 쓰지 않는다. 바깥에서 DB에 직접 들어올 이유가 없기 때문이다.
+3. `backend`는 두 네트워크에 모두 붙인다. `back-tier`로 `db`에 접속하고, `front-tier`로 웹 서버의 요청을 받고 외부 API도 부른다(내부 네트워크만으로는 바깥과 오가지 못한다).
+4. `backend`의 `ports:`는 `127.0.0.1:8080:8080`이다. 호스트에서 `curl`로 확인할 때만 쓰는 문이라 바깥 주소에는 열지 않는다.
+5. 바깥 사용자가 들어오는 유일한 입구인 `web`(nginx)만 `"80:80"`으로 모든 주소에 공개한다. nginx는 `front-tier` 안에서 `backend:8080`으로 요청을 넘긴다.
+
+## 주의
+- 로컬 개발에서 DB 도구로 MySQL에 붙어야 하면 `"127.0.0.1:3306:3306"`으로 열기를 권한다. 같은 compose 파일을 서버에서 그대로 쓰면 주소 없는 `"3306:3306"`은 서버의 공인 주소에도 열린다.
+- 서비스에 `networks:`를 적는 순간 그 서비스는 `default` 네트워크에 자동으로 붙지 않는다. 일부 서비스만 네트워크를 지정하면 이름 접속이 끊기므로, 나눌 때는 모든 서비스에 적는다.', '## 설계 의도
+Docker는 포트 공개 기본값을 "모든 호스트 주소"로 두어, 처음 쓰는 사람이 `-p 8080:80`만으로 바로 접속해 볼 수 있게 했다. 편의를 고른 대가로 노출 범위를 줄이는 일은 사용자 몫이 되었다. 또 Docker는 포트 매핑을 자체 방화벽 규칙(NAT)으로 구현하므로, ufw 같은 호스트 방화벽 설정이 공개 포트에 적용되지 않을 수 있다. 그래서 노출 통제를 방화벽 한 겹에 맡기지 말고, 무엇을 공개하는지 Compose 정의에서 읽히게 하는 편이 낫다.
+
+## 다른 선택지
+- 공개하지 않기: 같은 호스트의 컨테이너끼리만 쓰는 서비스(DB, 캐시)는 네트워크 공유로 충분하다. 기준은 "호스트 바깥에서 직접 들어와야 하는가"다.
+- 루프백에만 공개: 운영자가 호스트에서 점검하거나 호스트의 리버스 프록시가 넘겨받는 포트. 다른 컴퓨터에서는 닿지 않는다.
+- 데몬·네트워크 단위 기본 바인딩 주소 변경: `daemon.json`이나 네트워크 드라이버 옵션으로 기본을 `127.0.0.1`로 바꾼다. 실수로 주소를 빼먹어도 안전하지만, 설정이 compose 파일 밖에 있어 읽는 사람이 놓치기 쉽다.
+- 네트워크 분리: 프론트·백엔드·DB 계층을 네트워크로 나누면 한 컨테이너가 뚫려도 닿을 수 있는 범위가 줄어든다. 서비스가 서너 개뿐이면 복잡도만 늘 수 있어, 바깥과 끊어야 할 DB가 있을 때 우선 쓴다.
+
+## 위험
+- `internal: true` 네트워크에만 붙은 컨테이너는 바깥과 오가지 못한다. 외부 API(예: 저장소 조회, LLM 호출)를 부르는 백엔드를 내부 네트워크에만 두면 호출이 실패하므로, 바깥이 필요한 서비스는 일반 네트워크에도 함께 붙인다.',
+ '# compose.yaml (서버 배포용 예): DB는 공개하지 않고 이름으로만 접속한다
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: vibenote
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - db-data:/var/lib/mysql
+    networks: [back-tier]          # ports 없음: 바깥에서 직접 못 들어온다
+
+  backend:
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/vibenote   # 서비스 이름으로 접속
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:8080:8080"     # 호스트 안에서만 (curl 점검용)
+    networks: [front-tier, back-tier]
+    depends_on: [db]
+
+  web:
+    image: nginx:1.27
+    ports:
+      - "80:80"                   # 모든 주소에 공개: 바깥 사용자의 유일한 입구
+    networks: [front-tier]        # nginx는 backend:8080으로 넘긴다
+
+networks:
+  front-tier: {}
+  back-tier:
+    internal: true                # 바깥과 격리: db는 인터넷과 오가지 못한다
+
+volumes:
+  db-data: {}
+
+# compose 없이 같은 구성을 docker run으로 만들 때
+docker network create vibenote-net
+docker run -d --name db --network vibenote-net \\
+  -e MYSQL_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" mysql:8.4          # -p 없음
+docker run -d --name backend --network vibenote-net \\
+  -p 127.0.0.1:8080:8080 vibenote-backend                           # 루프백에만 공개
+docker port backend    # 8080/tcp -> 127.0.0.1:8080 이 보여야 한다',
+ 'PUBLISHED', 'SEED', 'https://docs.docker.com/engine/network/port-publishing/'),
 
 -- data/seed/concepts/tooling/dockerfile.md
 ('Dockerfile과 멀티 스테이지 빌드', 'tooling', 'JUNIOR',
@@ -13421,6 +14468,94 @@ git merge --ff-only origin/develop
 # fast-forward가 가능해도 병합 커밋을 남기기
 git merge --no-ff feature/login',
  'PUBLISHED', 'SEED', 'https://git-scm.com/docs/git-merge'),
+
+-- data/seed/concepts/tooling/git-hooks.md
+('Git 훅으로 규칙 강제 (pre-commit·commit-msg)', 'tooling', 'JUNIOR',
+ 'Git 훅은 커밋·푸시 같은 Git 동작의 앞뒤에 자동으로 실행되는 스크립트다. pre-commit·commit-msg·pre-push 훅이 0이 아닌 값으로 끝나면 그 동작이 취소되므로, 커밋 메시지 형식이나 검사 통과 같은 팀 규칙을 사람 대신 도구가 지키게 할 수 있다.',
+ 'Git 훅은 커밋하거나 올리기 직전에 자동으로 도는 검사원이에요. 커밋 메시지 형식이 틀리거나 검사가 실패하면 "잠깐, 다시 해 주세요" 하고 커밋을 멈춰 줘서, 규칙을 사람이 일일이 기억하지 않아도 돼요.', '`.git/hooks`(또는 `core.hooksPath`로 정한 폴더)에 훅 이름의 실행 파일을 둔다. `pre-commit`은 커밋 전 검사, `commit-msg`는 메시지 파일 검사, `pre-push`는 푸시 전 검사이고, 0이 아닌 값으로 끝나면 동작이 취소된다. clone으로 복사되지 않고 `--no-verify`로 건너뛸 수 있어 CI 검사도 함께 둔다.', '클라이언트 훅은 규칙 위반을 커밋 순간에 알려 피드백을 가장 앞당기지만, 개발자 PC에 있어 설치·우회를 막을 수 없다. 그래서 같은 규칙을 CI·서버 훅·브랜치 보호에서 다시 강제하는 이중 구조로 설계하고, 훅은 빠른 검사만 맡긴다.',
+ '## 핵심
+- 훅은 저장소의 `.git/hooks` 폴더에 훅 이름과 똑같은 파일(확장자 없음)로 두고 실행 권한을 준다. `git init`이 만들어 두는 `.sample` 파일은 예시라서, 이름에서 `.sample`을 떼야 동작한다. 셸 스크립트가 아니어도 실행할 수 있는 파일이면 된다.
+- 커밋 한 번에 훅이 차례로 불린다. `pre-commit`(메시지를 쓰기 전, 인자 없음) → `prepare-commit-msg`(편집기가 열리기 전, 기본 메시지를 고칠 수 있음) → `commit-msg`(메시지 파일 경로 하나를 인자로 받음) → `post-commit`(끝난 뒤 알림용, 결과를 바꾸지 못함).
+- `pre-commit`·`commit-msg`가 0이 아닌 값으로 끝나면 커밋이 취소된다. `pre-push`는 원격 이름과 주소를 인자로, 보낼 ref 목록을 표준 입력으로 받고, 0이 아니면 푸시를 취소한다.
+- 서버 쪽에도 훅이 있다. `pre-receive`는 푸시 전체를, `update`는 브랜치 하나씩을 거부할 수 있고, `post-receive`는 푸시가 끝난 뒤 알림·CI 호출에 쓴다.
+
+## 주의
+- 클라이언트 훅은 저장소를 clone해도 복사되지 않는다. 팀이 같은 훅을 쓰려면 버전 관리되는 폴더(예: `.githooks/`)에 두고 각자 `git config core.hooksPath .githooks`로 연결하거나 설치 스크립트를 돌린다.
+- `git commit --no-verify`로 `pre-commit`과 `commit-msg`를 건너뛸 수 있다. 클라이언트 훅은 실수를 일찍 잡는 장치일 뿐이므로, 꼭 지켜야 할 규칙은 CI나 서버 쪽에서 한 번 더 검사한다.',
+ '놀이공원 입구의 짐 검사를 떠올려 보세요. 들어가기 직전에 검사원이 가방을 보고, 안 되는 물건이 있으면 "다시 정리해서 오세요" 하고 돌려보내죠. Git 훅은 커밋이나 푸시라는 입구 앞에 세워 두는 검사원이에요.
+
+예를 들어 팀이 커밋 메시지를 "feat(quiz): 오답 노트 추가"처럼 쓰기로 정했다고 해 볼게요. 사람이 매번 기억하기는 어렵지만, `commit-msg`라는 훅을 두면 메시지가 형식에 안 맞을 때 커밋을 멈추고 무엇이 틀렸는지 알려 줘요. 왜이코드도 이런 훅으로 커밋 메시지 형식을 검사하고, 올리기 전에 검사를 돌려요.
+
+다만 이 검사원은 각자 자기 컴퓨터에 따로 세워야 해요. 저장소를 내려받는다고 자동으로 따라오지 않아요.
+
+## 용어
+- 커밋: 바뀐 내용을 Git에 한 덩어리로 기록하는 일이에요.
+- 푸시: 내 컴퓨터의 커밋을 GitHub 같은 원격 저장소로 올리는 일이에요.
+- 훅: 특정 순간에 자동으로 불리는 스크립트예요. "갈고리"라는 뜻이에요.
+- 스크립트: 명령어를 순서대로 적어 둔 작은 프로그램이에요.
+- 종료 코드: 프로그램이 끝날 때 남기는 숫자예요. 0이면 성공, 그 밖의 숫자면 실패예요.
+- CI: 코드를 올리면 서버에서 자동으로 빌드·테스트하는 시스템이에요.
+
+## 언제 보게 되나요
+- 커밋했는데 "메시지 형식이 맞지 않습니다" 같은 글과 함께 커밋이 안 될 때예요.
+- 프로젝트에 `.githooks/`처럼 훅을 모아 둔 폴더가 있을 때예요.
+
+훅이 커밋을 막으면 우회하지 말고, 알려 준 문제를 고친 뒤 다시 커밋하면 돼요.', '## 핵심
+- 예제의 `commit-msg` 훅은 첫 번째 인자 `$1`로 메시지 파일 경로를 받아 첫 줄만 읽는다. 첫 줄이 `타입(범위): 요약` 정규식에 맞지 않으면 이유를 표준 에러로 출력하고 `exit 1`로 커밋을 취소한다.
+- `commit-msg`는 `git merge`가 병합 커밋을 만들 때도 불린다. 그래서 예제는 `Merge`로 시작하는 메시지를 통과시킨다.
+- `core.hooksPath`에 상대 경로를 주면 훅이 실행되는 폴더(일반 저장소에서는 작업 트리 맨 위) 기준으로 해석된다. 그래서 `.githooks`처럼 저장소 루트 기준 경로를 쓰면 된다.
+- 훅 파일은 실행 권한이 있어야 한다. 권한이 없는 훅은 실행되지 않고 무시되므로, 훅이 안 도는 것 같으면 먼저 `chmod +x`를 확인한다.
+
+## 순서
+1. 저장소에 `.githooks/commit-msg` 파일을 만들고 커밋한다. 훅을 버전 관리해야 팀 전체가 같은 규칙을 받는다.
+2. `chmod +x .githooks/commit-msg`로 실행 권한을 준다.
+3. 각 PC에서 `git config core.hooksPath .githooks`를 한 번 실행한다. clone으로는 설정이 따라오지 않으므로 이 단계를 설치 스크립트나 README에 넣는다.
+4. 형식이 틀린 메시지로 커밋해 보고 거부되는지 확인한다.
+5. 같은 정규식 검사를 CI에도 둔다. `--no-verify`로 훅을 건너뛴 커밋도 여기서 걸린다.
+
+## 주의
+- `--no-verify`가 건너뛰는 것은 `pre-commit`·`commit-msg` 같은 훅이고, `prepare-commit-msg`는 건너뛰지 않는다.
+- `pre-commit`에서 전체 테스트를 돌리면 커밋마다 오래 기다리게 되어 우회하고 싶어진다. 빠른 검사(포맷, 바뀐 파일 린트)는 `pre-commit`, 무거운 검증은 `pre-push`나 CI에 두는 편이 좋다.
+- 여러 사람이 읽는 훅 스크립트에서는 짧은 옵션보다 긴 옵션 이름을 쓰는 편이 읽기 쉽다.', '## 설계 의도
+- 규칙을 강제하는 위치를 여러 겹으로 나눈다. 클라이언트 훅은 가장 빠른 피드백, CI는 우회할 수 없는 공통 검사, 서버 훅이나 브랜치 보호는 최종 관문이다. 클라이언트 훅만으로 정책을 강제할 수 없다는 점은 Git 문서도 짚는다. 복사되지 않고 우회할 수 있기 때문이다.
+- 커밋 메시지 형식을 기계로 검사하면 변경 이력을 도구가 읽을 수 있게 된다(타입별 변경 목록, 범위별 담당 확인). 형식 규칙의 가치는 사람이 지키는 것보다 도구가 믿고 쓸 수 있다는 데 있다.
+
+## 다른 선택지
+- 훅 관리 도구(Node 생태계의 husky 같은 것): 보통 패키지 설치 단계에서 `core.hooksPath`를 잡아 줘 3단계를 잊지 않게 한다. 대신 그 도구와 런타임에 의존한다. 팀의 모든 PC에 같은 런타임이 있으면 고려할 만하다.
+- 서버 쪽 `pre-receive`·`update` 훅: 우회할 수 없는 강제 수단이지만 Git 서버를 직접 운영해야 쓸 수 있다. GitHub 같은 호스팅에서는 보통 브랜치 보호와 필수 CI 검사로 대신한다.
+- CI만 두기: 설정이 하나라 단순하지만, 실수를 푸시·PR 뒤에야 알게 되어 수정 커밋이 늘어난다.
+
+## 위험
+- 훅과 CI의 규칙이 서로 다르게 바뀌면, 로컬에서는 통과한 커밋이 CI에서 실패하거나 그 반대가 된다. 같은 검사 스크립트를 훅과 CI가 함께 부르게 하기를 권한다.
+- 훅이 PC 환경(셸, 설치된 런타임, 줄바꿈 형식)에 기대면 어떤 PC에서는 훅이 실패해 아무도 커밋하지 못하거나, 반대로 아무것도 검사하지 않고 통과한다. 훅 스크립트는 팀의 모든 운영체제에서 실행해 확인한다.',
+ '#!/bin/sh
+# .githooks/commit-msg — 커밋 메시지 첫 줄이 "타입(범위): 요약" 형식인지 검사한다
+# Git이 첫 번째 인자로 메시지가 담긴 임시 파일 경로를 넘겨준다
+msg_file="$1"
+first_line=$(head -n 1 "$msg_file")
+
+# git merge가 만드는 병합 커밋 메시지는 통과시킨다
+case "$first_line" in
+  Merge*) exit 0 ;;
+esac
+
+pattern=''^(feat|fix|docs|test|refactor|chore)\\([A-Za-z0-9-]+\\): .+''
+
+if ! printf ''%s\\n'' "$first_line" | grep -Eq "$pattern"; then
+  echo "커밋 메시지 형식이 맞지 않습니다: $first_line" >&2
+  echo "예) feat(quiz): 오답 노트 화면 추가" >&2
+  exit 1   # 0이 아닌 값 → 커밋 취소
+fi
+exit 0
+
+# 팀원마다 한 번: 버전 관리되는 .githooks 폴더를 훅 폴더로 쓴다
+chmod +x .githooks/commit-msg
+git config core.hooksPath .githooks
+
+git commit -m "오타 수정"                 # 거부: 형식이 맞지 않음
+git commit -m "fix(quiz): 정답 판정 오타 수정"   # 통과
+git commit --no-verify -m "오타 수정"     # 훅을 건너뜀 → CI에서 다시 걸러야 한다',
+ 'PUBLISHED', 'SEED', 'https://git-scm.com/book/en/v2/Customizing-Git-Git-Hooks'),
 
 -- data/seed/concepts/tooling/git-pull-request.md
 ('풀 리퀘스트와 코드 리뷰', 'tooling', 'BEGINNER',
@@ -13798,6 +14933,454 @@ dependencies {
 
 // 구성별 의존성 트리 보기:  ./gradlew dependencies --configuration runtimeClasspath',
  'PUBLISHED', 'SEED', 'https://docs.gradle.org/current/userguide/declaring_dependencies.html'),
+
+-- data/seed/concepts/tooling/issue-templates.md
+('버그 리포트와 이슈 템플릿 (결함 관리)', 'tooling', 'BEGINNER',
+ '결함 보고에는 재현 절차, 기대 결과, 실제 결과, 환경, 심각도가 있어야 고치는 사람이 다시 묻지 않는다. GitHub 이슈 템플릿과 이슈 폼은 이 항목을 빈칸 양식으로 만들어 빠짐없이 받게 하고, 라벨과 PR 연결로 결함이 닫힐 때까지 추적한다.',
+ '버그 리포트는 고장 신고서예요. "어떻게 하면 생기는지, 원래 어땠어야 하는지, 실제로 어땠는지"를 적어야 고치는 사람이 바로 따라 해 볼 수 있어요. GitHub 이슈 템플릿은 이 칸을 미리 만들어 둔 신고 양식이에요.', '`.github/ISSUE_TEMPLATE/`에 YAML 이슈 폼을 두면 `textarea`·`input`·`dropdown`·`checkboxes`로 재현 절차·기대/실제 결과·환경·심각도를 받고 `validations.required`로 빈칸을 막는다. `labels`로 분류 라벨을 자동으로 붙이고, 고친 PR 본문에 `Closes #번호`를 적어 결함을 닫는다.', '이슈 폼은 보고 품질을 작성자의 성실함 대신 양식으로 보장한다. 필수 칸이 많으면 보고 자체가 줄어드므로, 재현과 판단에 꼭 필요한 칸만 필수로 두고 분류 라벨로 처리 흐름(접수→분류→수정→확인)을 드러내는 편이 좋다.',
+ '## 핵심
+- 결함 보고의 기본 항목: 재현 절차(번호 순서), 기대 결과, 실제 결과(에러 메시지·화면), 환경(브라우저·OS·버전·커밋), 심각도(영향 크기)와 우선순위(고칠 순서).
+- 템플릿 파일은 저장소의 `.github/ISSUE_TEMPLATE/` 폴더에 둔다. 마크다운 템플릿은 본문 초안을 채워 주고, YAML 이슈 폼은 입력란이 있는 웹 양식을 만든다.
+- 이슈 폼은 최상위에 `name`·`description`·`body`가 필수이고 `title`·`labels`·`assignees` 등은 선택이다. `body`에는 `markdown`(안내 글), `input`(한 줄), `textarea`(여러 줄), `dropdown`(선택), `checkboxes`(확인) 요소를 넣고, 필수 칸은 `validations`에 `required: true`를 둔다.
+- 같은 폴더의 `config.yml`에서 `blank_issues_enabled: false`로 빈 이슈를 막고 `contact_links`로 질문 창구를 따로 안내한다.
+- 템플릿은 기본 브랜치에 머지되어야 이슈 작성 화면에 나타난다.
+
+## 주의
+- 이슈 폼은 문서에 공개 미리보기 기능으로 표시되어 있어 문법이 바뀔 수 있다. 파일을 만들 때 공식 문법 페이지를 확인하기를 권한다.
+- 폼의 `name`이 너무 짧으면 템플릿 목록에 나타나지 않는다. 세 글자보다 길게 쓴다.',
+ '자전거 수리점에 "자전거가 이상해요"라고만 말하면 수리공은 어디부터 봐야 할지 몰라요. "언덕에서 3단으로 바꾸면 체인이 빠져요. 원래는 그대로 걸려 있어야 해요"라고 말하면 바로 같은 상황을 만들어 보고 고칠 수 있죠. 버그 리포트도 같아요.
+
+왜이코드에서 "분석이 안 돼요" 대신 "로그인 → 분석 요청 화면 → ZIP 올리기 → 시작을 누르면 오류 화면이 떠요. 원래는 진행 상황이 보여야 해요. 크롬, 오늘 배포본이에요"처럼 적으면 돼요. 이슈 템플릿은 이 칸들을 양식으로 만들어서 쓰는 사람이 빠뜨리지 않게 도와줘요.
+
+## 용어
+- 결함(버그): 프로그램이 기대와 다르게 동작하는 문제예요.
+- 이슈: GitHub에서 할 일이나 문제를 적어 두는 게시글이에요.
+- 재현 절차: 버그를 다시 일으키는 순서예요.
+- 기대 결과·실제 결과: 원래 나와야 했던 것과 실제로 나온 것이에요.
+- 심각도: 버그가 얼마나 큰 피해를 주는지예요. 우선순위는 얼마나 먼저 고칠지예요.
+- 라벨: 이슈에 붙이는 색깔 꼬리표예요. `bug`처럼 종류를 표시해요.
+- YAML: 들여쓰기로 구조를 나타내는 설정 파일 형식이에요.
+
+## 언제 보게 되나요
+- GitHub에서 "New issue"를 누르면 "버그 리포트" 같은 양식을 고르는 화면이 나올 때 봐요.
+- 저장소에 `.github/ISSUE_TEMPLATE` 폴더가 보이면 이 팀이 이슈 양식을 정해 둔 거예요.
+
+좋은 버그 리포트 하나가 고치는 시간을 크게 줄여 줘요. 내가 받는 사람이라면 무엇이 궁금할지 생각하며 칸을 채워 보세요.', '## 핵심
+- 이슈 폼 파일은 `.github/ISSUE_TEMPLATE/이름.yml`이다. 목록은 파일 이름 순으로 보이고 YAML 폼이 마크다운 템플릿보다 앞에 나온다. 순서를 정하려면 `1-bug.yml`처럼 번호를 붙인다.
+- `title`에 `"[Bug]: "` 같은 접두어를 주면 제목 형식이 맞춰지고, `labels`에 `bug`·`triage`를 주면 새 이슈에 분류 대기 라벨이 자동으로 붙는다.
+- `body` 요소마다 `id`를 주고 `attributes`에 `label`·`description`·`placeholder`를 적는다. `dropdown`은 `options`와 `default`(0부터 세는 기본 선택 번호)를 받는다. 로그를 받을 `textarea`에는 `render: shell`처럼 형식을 주면 응답이 코드 블록으로 보인다. `markdown` 요소는 안내 글만 보여 주고 입력을 받지 않는다.
+- `config.yml`의 `blank_issues_enabled: false`는 읽기·분류 권한 사용자에게서 빈 이슈 선택지를 숨긴다. 쓰기 이상 권한자에게는 "Maintainers only"로 계속 보인다.
+
+## 순서
+1. 결함을 처리하는 흐름을 라벨로 정한다 (예: `triage` → `bug` + 심각도 → 담당자 지정 → 수정 PR).
+2. 그 흐름에 필요한 정보를 폼 필드로 만든다. 재현 절차·기대/실제 결과는 필수로 둔다.
+3. `config.yml`로 빈 이슈를 막고 질문은 다른 창구로 보낸다.
+4. 수정 PR 본문에 `Closes #번호`를 적어 머지와 함께 이슈가 닫히게 한다.
+라벨 흐름을 먼저 정해야 폼이 그 흐름에 필요한 칸만 묻게 되고, 마지막에 PR로 닫아야 "어떤 변경이 이 결함을 고쳤는지"가 이슈에 남는다.
+
+## 주의
+- 템플릿을 기능 브랜치에만 두면 이슈 화면에 나타나지 않는다. 기본 브랜치에 머지해야 적용된다.
+- `Closes #번호`는 보통 PR이 기본 브랜치로 머지될 때 이슈를 닫는다. 기본 브랜치가 아닌 곳(예: develop)으로 머지하는 흐름이면 자동으로 닫히지 않을 수 있어 따로 처리한다.
+- 공개 저장소라면 환경 칸에 토큰·비밀번호·개인정보를 붙이지 말라는 안내를 `markdown` 요소에 적어 두기를 권한다.', '## 설계 의도
+- 이슈 폼은 결함 정보의 형식을 입력 시점에 고정한다. 자유 서술을 나중에 다시 묻는 비용을 줄이고, 같은 칸 이름 덕분에 이슈를 비교·검색하기 쉬워진다.
+- 라벨 자동 부착(`triage`)은 "아직 아무도 보지 않은 결함"을 목록으로 만들어, 분류 누락을 사람 기억 대신 필터로 찾게 한다.
+
+## 다른 선택지
+- 마크다운 템플릿 vs 이슈 폼: 마크다운은 자유롭게 고칠 수 있어 내부 팀에 가볍고, 폼은 필수 칸 강제가 필요할 때(외부 사용자, 결함 접수가 많은 저장소) 고른다.
+- 심각도를 라벨로 둘지 폼의 드롭다운으로 둘지: 보고자의 판단을 받으려면 드롭다운, 팀이 분류하며 확정하려면 라벨로 둔다. 둘 다 두면 보고자 값과 확정 값을 구분할 수 있다.
+
+## 위험
+- 필수 칸을 늘리면 사소한 결함은 아예 보고되지 않는다. 재현과 판단에 꼭 필요한 칸만 필수로 둔다.
+- 폼 응답은 이슈 본문의 일반 텍스트로 저장된다. 나중에 필드를 바꾸면 예전 이슈와 형식이 달라져, 본문을 파싱하는 자동화가 있으면 함께 고쳐야 한다.',
+ '# .github/ISSUE_TEMPLATE/1-bug.yml
+name: 버그 리포트
+description: 재현할 수 있는 결함을 알려 주세요.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: 결함 하나에 이슈 하나를 써 주세요. 토큰·비밀번호는 붙이지 마세요.
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 절차
+      placeholder: |
+        1. 로그인하고 분석 요청 화면에서 ZIP을 올린다
+        2. 시작을 누른다
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대 결과
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 실제 결과 (에러 메시지·화면)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 환경
+      placeholder: 크롬 131, Windows 11, 커밋 abc1234
+  - type: dropdown
+    id: severity
+    attributes:
+      label: 심각도
+      options:
+        - 높음 (주요 기능을 쓸 수 없음)
+        - 보통 (우회 방법이 있음)
+        - 낮음 (표시·문구 문제)
+      default: 1
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 확인
+      options:
+        - label: 같은 결함이 이미 열려 있는지 검색했습니다
+          required: true
+
+# .github/ISSUE_TEMPLATE/config.yml
+blank_issues_enabled: false
+contact_links:
+  - name: 사용법 질문
+    url: https://example.com/help
+    about: 결함이 아닌 질문은 여기에 남겨 주세요.',
+ 'PUBLISHED', 'SEED', 'https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository'),
+
+-- data/seed/concepts/tooling/jacoco-coverage.md
+('테스트 커버리지와 완료 기준 (JaCoCo)', 'tooling', 'JUNIOR',
+ 'JaCoCo는 테스트가 실행한 코드의 비율(커버리지)을 잰다. Gradle `jacoco` 플러그인의 `jacocoTestReport`로 보고서를 만들고 `jacocoTestCoverageVerification`으로 하한을 걸어, "테스트를 충분히 했는가"를 판단하는 완료 기준 하나로 쓴다.',
+ '커버리지는 시험 범위 중 실제로 공부한 쪽수의 비율 같아요. JaCoCo가 테스트가 지나간 코드 줄을 색칠해 보여 주고, 정한 비율보다 낮으면 빌드를 실패시켜 알려 줘요.', '`jacocoTestReport`는 `test` 뒤에 `finalizedBy`로 붙여 HTML·XML 보고서를 만들고, `jacocoTestCoverageVerification`은 `LINE`·`BRANCH` 카운터의 `COVEREDRATIO` 하한을 검사한다. 검사는 `check`에 자동 연결되지 않으므로 CI에서 직접 부르거나 연결한다. 설정·DTO 클래스는 측정에서 뺀다.', '커버리지 하한은 "테스트가 빠진 코드가 늘지 않게 막는" 회귀 방지선이지 품질 증명이 아니다. 하한을 실측보다 조금 낮게 잡고, 줄과 분기를 함께 보며, 숫자가 목표가 되어 단언 없는 테스트가 늘지 않는지 리뷰로 함께 본다.',
+ '## 핵심
+- `plugins { id ''jacoco'' }`를 적용하면 자바 플러그인과 함께 `jacocoTestReport`(보고서)와 `jacocoTestCoverageVerification`(규칙 검사) 태스크가 생긴다.
+- 보고서는 `reports` 블록에서 형식을 고른다. HTML은 사람이 줄별로 읽고, XML은 CI나 요약 스크립트가 읽는다.
+- 보고서 태스크는 `test`에 자동으로 묶이지 않는다. `test`에 `finalizedBy`, 보고서 쪽에 `dependsOn`을 걸어 순서를 정한다.
+- 검사 태스크는 `violationRules` 안의 `rule`·`limit`으로 규칙을 정한다. `counter`(`LINE`·`BRANCH` 등), `value`(`COVEREDRATIO` 등), `minimum`을 적고, 규칙을 하나라도 어기면 빌드가 실패한다.
+- 검사 태스크는 `check`에 기본으로 연결되지 않는다. CI에서 직접 부르거나 `check`에 `dependsOn`으로 이어 준다.
+
+## 주의
+- 커버리지는 "실행됐다"만 알려 줄 뿐 "맞게 동작한다"를 보장하지 않는다. 단언 없는 테스트도 커버리지를 올린다.
+- 설정 클래스·DTO·자동 생성 코드는 측정에서 빼기를 권한다. 빼지 않으면 의미 없는 테스트로 숫자를 채우게 된다.',
+ '시험 범위가 100쪽인데 80쪽만 공부했다면 "공부 범위 80%"라고 말할 수 있어요. 테스트 커버리지도 비슷해요. 내 코드 중 테스트를 돌릴 때 한 번이라도 실행된 줄이 몇 퍼센트인지 세는 거예요. JaCoCo는 이걸 재 주는 도구이고, Gradle에 플러그인 한 줄을 넣으면 쓸 수 있어요.
+
+보고서를 열면 실행된 줄은 초록색, 실행되지 않은 줄은 빨간색으로 칠해져 있어요. 빨간 줄은 "아직 아무 테스트도 이 코드를 지나가지 않았다"는 뜻이니 테스트를 더 써야 할 곳이에요.
+
+하지만 공부한 쪽수가 많다고 시험을 잘 보는 건 아니죠. 테스트가 코드를 지나가기만 하고 결과를 확인하지 않으면 커버리지는 높아도 버그를 못 잡아요.
+
+## 용어
+- 커버리지: 테스트가 실행한 코드의 비율이에요.
+- JaCoCo: 자바 코드의 커버리지를 재는 도구예요.
+- 줄 커버리지: 실행된 코드 줄의 비율이에요.
+- 분기 커버리지: `if`의 참·거짓처럼 갈림길마다 양쪽이 모두 실행됐는지의 비율이에요.
+- 완료 기준: "이 정도면 테스트를 마쳐도 된다"고 정해 둔 조건이에요.
+
+## 언제 보게 되나요
+- 빌드 결과 폴더의 `reports/jacoco` 아래 HTML 보고서를 열 때 봐요.
+- 커버리지가 하한보다 낮아 CI가 빨간불이 되면 "규칙 위반" 메시지를 보게 돼요.
+
+숫자를 올리는 것보다 빨간 줄 중에 중요한 코드가 있는지 먼저 보는 습관이 좋아요.', '## 핵심
+- `jacocoTestReport`는 `test` 태스크가 남긴 실행 데이터를 읽어 보고서를 만든다. 테스트를 먼저 돌려야 하므로 `dependsOn ''test''`를 걸고, 테스트가 끝날 때마다 보고서가 생기게 `test`에 `finalizedBy ''jacocoTestReport''`를 건다.
+- `reports { xml.required = true; html.required = true }`처럼 형식을 켜고 끈다. CI 요약 도구가 읽을 XML과 사람이 볼 HTML을 함께 켜는 경우가 많다.
+- `violationRules { rule { limit { ... } } }`에서 `limit`은 여러 개 둘 수 있다. 줄(`LINE`)과 분기(`BRANCH`)에 하한을 따로 걸면 `if` 한쪽만 시험한 코드도 드러난다.
+- 측정 대상은 `classDirectories.setFrom(...)`으로 바꾼다. 메인 클래스, `*Config` 설정 클래스, DTO 패키지를 `fileTree`의 제외 패턴으로 빼는 식이다. 보고서와 검사 태스크에 같은 제외 목록을 써야 두 숫자가 일치한다.
+- 테스트 완료 판단에서 커버리지는 여러 기준 중 하나다. 계획한 테스트를 모두 실행했는지, 남은 결함의 심각도는 어떤지와 함께 본다.
+
+## 순서
+1. 플러그인을 적용하고 보고서만 먼저 켠다.
+2. 측정에서 뺄 클래스를 정해 제외 패턴을 넣는다.
+3. 실측값을 보고 그보다 조금 낮게 하한을 정한다.
+4. 검사 태스크를 CI나 `check`에 연결한다.
+실측 전에 하한부터 걸면 근거 없는 숫자로 빌드가 막히거나, 너무 낮아 아무것도 막지 못한다. 제외 목록을 하한보다 먼저 정해야 숫자가 흔들리지 않는다.
+
+## 주의
+- 테스트 일부만 골라 돌린 뒤 보고서를 만들면 부분 결과가 전체 숫자처럼 보인다. 하한 검사는 전체 테스트 실행 뒤에 돌린다.
+- 하한을 맞추려고 단언 없이 메서드만 호출하는 테스트를 쓰면 숫자만 오르고 결함은 못 잡는다. 리뷰에서 단언이 있는지 같이 본다.', '## 설계 의도
+- 하한 검사를 빌드 실패로 묶으면 "테스트 없는 코드가 슬그머니 늘어나는 것"을 사람의 주의력 대신 도구가 막는다. 왜이코드 백엔드도 줄 커버리지 하한을 `build.gradle`에 두고 검증 스크립트가 이를 확인한다.
+- Gradle이 검사 태스크를 `check`에 자동으로 묶지 않는 데는 이유가 있다. 출력이 없어 증분 빌드가 안 되고, 모든 프로젝트가 커버리지로 빌드를 실패시키길 원하지는 않기 때문이다. 연결 여부를 팀이 정하게 한 것이다.
+
+## 다른 선택지
+- 전체(번들) 하한 하나 vs 클래스·패키지별 규칙: 전체 하한은 단순하지만 새 코드의 공백이 큰 숫자에 묻힌다. 핵심 패키지만 따로 높은 하한을 두는 방법이 있다.
+- 줄 커버리지 vs 분기 커버리지: 줄은 직관적이고, 분기는 조건문 한쪽을 빠뜨린 것을 잡는다. 둘 다 보되 분기 하한은 보통 줄보다 낮게 잡는다.
+- 하한 대신 PR에서 변경된 줄의 커버리지만 보는 방식도 있다. 기존 코드가 많고 커버리지가 낮은 저장소에서 고려한다.
+
+## 위험
+- 하한이 목표가 되면 의미 없는 테스트가 늘고, 테스트 유지 비용만 커진다.
+- 제외 패턴을 넓게 잡으면 숫자는 오르지만 실제로 로직이 있는 클래스까지 빠질 수 있다. 제외 목록을 바꿀 때는 이유를 남기기를 권한다.',
+ 'plugins {
+    id ''java''
+    id ''jacoco''
+}
+
+// 측정에서 뺄 클래스: 메인, 스프링 설정, DTO
+def coverageExcludes = [''**/*Application*'', ''**/*Config.class'', ''**/dto/**'']
+def coverageClasses = files(sourceSets.main.output.classesDirs.files.collect { dir ->
+    fileTree(dir: dir, excludes: coverageExcludes)
+})
+
+tasks.named(''test'') {
+    finalizedBy ''jacocoTestReport''          // 테스트가 끝나면 늘 보고서
+}
+
+tasks.named(''jacocoTestReport'') {
+    dependsOn ''test''                         // 보고서 전에 테스트
+    classDirectories.setFrom(coverageClasses)
+    reports {
+        xml.required = true                  // CI·요약 스크립트용
+        html.required = true                 // 사람이 보는 줄별 색칠
+        csv.required = false
+    }
+}
+
+tasks.named(''jacocoTestCoverageVerification'') {
+    dependsOn ''test''
+    classDirectories.setFrom(coverageClasses) // 보고서와 같은 대상
+    violationRules {
+        rule {
+            limit {
+                counter = ''LINE''
+                value = ''COVEREDRATIO''
+                minimum = 0.80
+            }
+            limit {
+                counter = ''BRANCH''
+                value = ''COVEREDRATIO''
+                minimum = 0.70
+            }
+        }
+    }
+}
+
+tasks.named(''check'') {
+    dependsOn ''jacocoTestCoverageVerification'' // 기본으로는 연결되지 않는다
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.gradle.org/current/userguide/jacoco_plugin.html'),
+
+-- data/seed/concepts/tooling/mermaid-class-diagram.md
+('클래스 다이어그램과 도메인 모델 (Mermaid)', 'tooling', 'JUNIOR',
+ '클래스 다이어그램은 시스템에 어떤 개념(클래스)이 있고 서로 어떻게 연결되는지를 보이는 정적 모델이다. 문제 영역의 개념과 관계를 먼저 그린 것이 도메인 모델이며, Mermaid로 적으면 GitHub Markdown에서 그림으로 보인다.',
+ '클래스 다이어그램은 프로그램에 나오는 등장인물(회원, 분석, 퀴즈)과 그 관계를 그린 지도예요. 누가 무엇을 가지고 있는지 한눈에 보여 줘요.', '`classDiagram` 블록에 클래스와 속성·메서드를 적고, 연관 `-->`, 상속 `<|--`, 실현 `..|>`, 합성 `*--`, 집약 `o--`, 의존 `..>`로 잇는다. 양 끝 다중성(`"1"`, `"*"`)과 관계 이름을 붙이면 도메인 모델을 글로 리뷰할 수 있다.', '도메인 모델을 테이블보다 먼저 그리면 저장 구조가 아니라 업무 개념에서 설계를 시작하게 된다. 합성과 집약의 구분은 생명주기(삭제 정책)를, 다중성은 제약을 미리 드러내므로 ERD와 코드의 결정 근거가 된다.',
+ '## 핵심
+- 클래스 하나는 이름, 속성, 메서드 세 칸으로 그린다. 속성·메서드 앞의 기호는 공개 범위다. `+` public, `-` private, `#` protected, `~` package다.
+- 도메인 모델은 DB 테이블보다 먼저, 문제 영역의 말(회원, 분석, 개념 카드, 퀴즈)로 개념과 관계를 정리한 그림이다. 구현 세부보다 "무엇이 무엇을 가지는가"에 집중한다.
+- Mermaid의 관계 표기: `-->` 연관(알고 있다), `<|--` 상속(일종이다), `..|>` 실현(인터페이스를 구현한다), `*--` 합성(전체가 사라지면 부분도 사라진다), `o--` 집약(부분이 따로 존재할 수 있다), `..>` 의존(잠깐 쓴다).
+- 관계 양 끝에 `"1"`, `"*"`, `"1..*"` 같은 다중성을 따옴표로 적고, `:` 뒤에 관계 이름을 붙인다.
+- GitHub는 언어 표시가 `mermaid`인 펜스 코드 블록을 이슈, PR, 위키, Markdown 파일에서 그림으로 그린다.
+
+## 주의
+- 클래스 다이어그램은 ERD가 아니다. ERD는 테이블·컬럼·외래 키를, 클래스 다이어그램은 객체의 책임·관계·상속을 그린다. N:M 연결 테이블이나 `user_id` 같은 외래 키 컬럼은 도메인 모델에 굳이 그리지 않는다.
+- 모든 필드와 getter를 다 적으면 관계가 묻힌다. 설명하려는 관계에 필요한 것만 남기는 편이 좋다.
+- GitHub가 쓰는 Mermaid 버전에 따라 지원 문법이 다르다. 블록에 `info`만 적어 버전을 확인할 수 있다.',
+ '학교 반 편성표를 떠올려 보세요. 학생, 선생님, 반이 있고 "한 반에는 학생이 여러 명", "반마다 담임 선생님은 한 명" 같은 관계가 있지요. 이렇게 등장인물과 관계를 상자와 선으로 그린 것이 클래스 다이어그램이에요.
+
+왜이코드로 바꾸면 회원, 분석, 개념 카드, 퀴즈, 퀴즈 문항이 등장인물이에요. 회원 한 명은 분석을 여러 번 요청할 수 있고, 퀴즈 하나에는 문항이 여러 개 들어 있어요. 퀴즈를 지우면 그 문항도 함께 사라지지만, 분석을 지워도 개념 카드는 남아 있어요. 이런 차이를 선 모양으로 구분해요.
+
+이 그림을 Mermaid라는 글 형식으로 적으면 GitHub가 README나 PR 안에서 그림으로 바꿔 보여 줘요.
+
+## 용어
+- **클래스**: 같은 성질을 가진 것들의 틀이에요. 예: 회원(User).
+- **속성·메서드**: 클래스가 가진 값과 할 수 있는 일이에요.
+- **정적 모델**: 시간 흐름 없이 "무엇이 있고 어떻게 연결됐나"만 보이는 그림이에요.
+- **도메인 모델**: 만들려는 서비스의 업무 개념을 그린 클래스 다이어그램이에요.
+- **다중성**: 관계 양쪽에 몇 개가 올 수 있는지예요. `1`은 하나, `*`는 여러 개예요.
+- **인터페이스**: "이 기능을 꼭 갖춰라"라는 약속이에요. 구현하는 클래스가 그 약속을 지켜요.
+
+## 언제 보게 되나요
+- 새 기능을 만들기 전에 어떤 클래스가 필요한지 팀과 맞춰 볼 때요.
+- 설계 문서나 발표 자료에서 서비스의 핵심 개념을 소개할 때요.
+
+상자 서너 개와 선 몇 개로 시작해 보세요. 관계가 보이면 테이블과 코드는 훨씬 쉽게 따라와요.', '## 핵심
+- 예제에서 `User "1" --> "*" Analysis`는 회원 한 명이 분석을 여러 개 가진다는 연관이다. 코드에서는 예제 record처럼 `Analysis`가 `userId`로 회원을 가리키거나, 객체 참조로 가질 수 있다. 어느 쪽이든 그림의 관계는 같다.
+- `Quiz "1" *-- "1..*" QuizQuestion`은 합성이다. 문항은 퀴즈 밖에서 따로 존재하지 않으므로, 퀴즈가 지워지면 문항도 지워진다. 마름모는 전체(`Quiz`) 쪽에 붙는다.
+- `Analysis "*" o-- "*" Concept`은 집약이다. 개념 카드는 여러 분석이 함께 쓰고 분석이 지워져도 남는다.
+- `QuizQuestion ..|> Gradable`은 실현이다. 문항이 `Gradable` 인터페이스의 `grade()`를 구현한다는 뜻이고, 코드에서는 `implements`로 나타난다. 상속(`<|--`)은 클래스가 다른 클래스를 `extends`할 때 쓴다.
+- `QuizGrader ..> QuizQuestion`은 의존이다. 채점기가 메서드 안에서 문항을 잠깐 받아 쓰지만 필드로 들고 있지는 않다.
+- 인터페이스는 클래스 안에 `<<interface>>`를 적어 표시한다.
+
+## 순서
+1. 요구사항 문장에서 명사(회원, 분석, 카드, 퀴즈, 문항)를 뽑아 클래스 후보로 적는다.
+2. 동사로 관계를 잇는다(요청한다, 담는다, 다룬다).
+3. 관계마다 다중성과 생명주기(합성·집약)를 정한다.
+4. 마지막에 꼭 필요한 속성과 메서드만 채운다.
+관계와 생명주기를 먼저 정해야 ERD의 외래 키와 삭제 정책(`ON DELETE CASCADE` 여부)을 근거를 가지고 고를 수 있다.
+
+## 주의
+- Mermaid에서 화살표 방향은 기호 모양을 따른다. `A <|-- B`는 B가 A를 상속한다는 뜻이고 `B --|> A`로 써도 같다. 방향을 헷갈리면 그림이 정반대 뜻이 된다.
+- 합성으로 그렸다면 코드와 DB도 그 생명주기를 따르는지 확인하는 편이 좋다. 그림은 합성인데 문항이 퀴즈 없이 남는 구조라면 둘 중 하나가 틀렸다.', '## 설계 의도
+- 도메인 모델을 먼저 두는 이유는 테이블 구조가 업무 개념을 정하지 않게 하려는 것이다. 연결 테이블이나 외래 키 컬럼 같은 저장 세부는 ERD 단계로 미루고, 여기서는 책임과 생명주기만 합의한다.
+- 합성·집약 구분은 사실상 삭제 정책 결정이다. 그림에서 정해 두면 ERD의 참조 동작과 서비스의 삭제 코드가 같은 근거를 공유한다.
+
+## 다른 선택지
+- ERD만 그리기: CRUD 위주로 객체 행동이 거의 없는 서비스라면 충분하다. 인터페이스·상속처럼 행동의 다형성이 있다면 클래스 다이어그램이 더 잘 드러낸다.
+- 코드에서 자동 생성한 다이어그램: 실제와 어긋나지 않지만 모든 필드가 나와 설계 의도가 묻힌다. 기준은 "설명용인가, 기록용인가"다.
+- 그림 도구 이미지: 배치를 세밀하게 다듬을 수 있지만 PR에서 무엇이 바뀌었는지 diff로 보이지 않는다.
+
+## 위험
+- 그림과 코드는 자동으로 맞춰지지 않는다. 다중성을 `"1"`로 그렸는데 코드가 `null`을 허용하면, 그림을 믿고 쓴 코드가 운영에서 깨진다.
+- 렌더러 버전에 따라 일부 문법(제네릭 `~T~`, 주석 등)이 다르게 그려질 수 있으니 여러 도구에서 보여야 한다면 기본 문법만 쓰기를 권한다.',
+ 'classDiagram
+    class User {
+        -Long id
+        +String nickname
+    }
+    class Analysis {
+        -AnalysisStatus status
+        +isDone() boolean
+    }
+    class Concept {
+        +String name
+    }
+    class Quiz {
+        +questions() List~QuizQuestion~
+    }
+    class QuizQuestion {
+        -String answer
+        +grade(String submitted) boolean
+    }
+    class Gradable {
+        <<interface>>
+        +grade(String submitted) boolean
+    }
+    User "1" --> "*" Analysis : 요청한다
+    Analysis "*" o-- "*" Concept : 추출한다
+    Analysis "1" --> "*" Quiz : 만든다
+    Quiz "1" *-- "1..*" QuizQuestion : 담는다
+    QuizQuestion "*" --> "1" Concept : 다룬다
+    QuizQuestion ..|> Gradable
+    QuizGrader ..> QuizQuestion
+
+enum AnalysisStatus { QUEUED, FETCHING, DONE, FAILED }
+
+record User(Long id, String nickname) {}
+
+record Analysis(Long id, Long userId, AnalysisStatus status) {
+    boolean isDone() { return status == AnalysisStatus.DONE; }
+}
+
+interface Gradable {
+    boolean grade(String submitted);
+}
+
+record QuizQuestion(Long conceptId, String answer) implements Gradable {
+    @Override
+    public boolean grade(String submitted) { return answer.equals(submitted.strip()); }
+}
+
+record Quiz(Long id, Long analysisId, List<QuizQuestion> questions) {
+    Quiz { questions = List.copyOf(questions); }
+}
+
+class QuizGrader {
+    long score(Quiz quiz, List<String> answers) {
+        return java.util.stream.IntStream.range(0, quiz.questions().size())
+                .filter(i -> quiz.questions().get(i).grade(answers.get(i)))
+                .count();
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams'),
+
+-- data/seed/concepts/tooling/mermaid-sequence-diagram.md
+('시퀀스 다이어그램 (Mermaid)', 'tooling', 'JUNIOR',
+ '시퀀스 다이어그램은 참여자들이 시간 순서대로 주고받는 메시지를 그리는 동적 모델이다. Mermaid 문법으로 글로 적어 두면 GitHub가 Markdown 안에서 그림으로 보여 주고, 코드와 같은 저장소에서 diff로 리뷰할 수 있다.',
+ '시퀀스 다이어그램은 여러 사람이 차례로 주고받는 대화를 위에서 아래로 적은 그림이에요. Mermaid라는 글 형식으로 적으면 GitHub가 그림으로 바꿔 보여 줘요.', '`sequenceDiagram` 블록에 참여자와 메시지를 시간 순서대로 적는다. 동기 호출은 `->>`, 비동기는 `-)`, 응답은 `-->>`로 나누고, 갈래·반복은 `alt`·`loop`로 감싼다. `mermaid` 펜스 블록이면 GitHub의 PR·이슈·README에서 그림으로 보인다.', '다이어그램을 그림 파일이 아니라 텍스트로 두면 코드와 함께 버전 관리되고 PR에서 diff로 리뷰된다. 대신 배치는 렌더러가 정하므로 손으로 다듬은 그림만큼 자유롭지 않고, 표현력은 GitHub가 쓰는 Mermaid 버전에 묶인다.',
+ '## 핵심
+- 시퀀스 다이어그램은 "누가 누구에게 언제 무엇을 보내는가"를 보인다. 가로로 참여자(`participant`)를 늘어놓고, 세로 생명선을 따라 위에서 아래로 시간이 흐른다.
+- 화살표 모양이 메시지 종류를 나타낸다. Mermaid에서 `->>`는 실선 화살표로 응답을 기다리는 동기 호출, `-)`는 끝이 열린 화살표로 기다리지 않는 비동기 메시지, `-->>`는 점선 화살표로 응답을 그린다.
+- 활성 구간(activation)은 참여자가 일을 처리하는 동안 생명선 위에 얹는 막대다. `A->>+B`로 켜고 `B-->>-A`로 끈다.
+- 조건·반복은 묶음(fragment)으로 감싼다. `alt`/`else`는 갈래, `opt`는 조건이 맞을 때만, `loop`는 반복, `par`/`and`는 동시에 일어나는 흐름이며 모두 `end`로 닫는다. 설명은 `Note`로 붙인다.
+- GitHub는 언어 표시가 `mermaid`인 펜스 코드 블록을 그림으로 그린다. 이슈, 디스커션, PR, 위키, 저장소의 Markdown 파일에서 렌더링된다.
+
+## 주의
+- GitHub가 쓰는 Mermaid 버전에 따라 지원 문법이 다르다. 블록 안에 `info`만 적으면 버전을 확인할 수 있으니, 새 문법을 쓰기 전에 확인하기를 권한다.
+- 서드파티 Mermaid 플러그인을 함께 쓰면 GitHub에서 렌더링 오류가 날 수 있다.
+- 메시지 하나하나를 다 그리면 읽히지 않는다. 설명하려는 한 가지 흐름만 고르는 편이 좋다.',
+ '식당에서 주문하는 장면을 떠올려 보세요. 손님이 직원에게 주문하고, 직원은 "주문 받았어요" 하고 번호표를 줘요. 요리는 주방에서 따로 진행되고, 손님은 가끔 전광판을 보며 내 번호가 나왔는지 확인해요. 이렇게 누가 누구에게 어떤 순서로 말을 거는지 위에서 아래로 적은 그림이 시퀀스 다이어그램이에요.
+
+왜이코드로 바꾸면, 브라우저가 서버에 "이 저장소 분석해 주세요"라고 보내면 서버는 바로 "접수했어요, 번호는 42번이에요"라고 답해요. 분석은 뒤에서 따로 진행되고, 브라우저는 몇 초마다 "42번 다 됐나요?"라고 물어봐요.
+
+이 그림을 그림판으로 그리지 않고 Mermaid라는 글 형식으로 적으면, GitHub가 README나 PR 안에서 그림으로 바꿔 보여 줘요. 글이라서 코드처럼 고친 부분을 비교해 볼 수도 있어요.
+
+## 용어
+- **참여자(participant)**: 그림의 맨 위에 가로로 늘어선 등장인물이에요. 브라우저, 서버, DB 같은 것이에요.
+- **생명선**: 참여자 아래로 길게 내려오는 세로선이에요. 아래로 갈수록 시간이 흘러요.
+- **메시지**: 참여자 사이의 화살표예요. 요청이나 응답을 뜻해요.
+- **동기·비동기**: 동기는 답을 받을 때까지 기다리는 것, 비동기는 보내 놓고 기다리지 않는 것이에요.
+- **Mermaid**: 그림을 글로 적는 형식이에요. GitHub가 읽어서 그림으로 그려 줘요.
+- **펜스 코드 블록**: Markdown에서 백틱 세 개로 감싼 코드 칸이에요. 맨 위에 `mermaid`라고 적으면 그림이 돼요.
+
+## 언제 보게 되나요
+- 기능 설계 문서(spec)나 PR 설명에서 "요청이 어떤 순서로 흘러가나"를 보여 줄 때요.
+- 발표 자료나 README에서 화면 뒤의 흐름을 설명할 때요.
+
+처음에는 참여자 두셋과 화살표 서너 개만 적어 보세요. 그것만으로도 말로 길게 쓰는 것보다 훨씬 빨리 전달돼요.', '## 핵심
+- 정적 모델(클래스 다이어그램)이 "무엇이 있는가"를 보인다면, 시퀀스 다이어그램은 "실행 중에 어떤 순서로 부르는가"를 보이는 동적 모델이다. 그래서 컨트롤러 → 서비스 → 매퍼 같은 호출 순서나, 응답을 먼저 주고 일을 나중에 하는 비동기 구조를 설명할 때 쓴다.
+- 예제의 핵심은 `POST /api/analyses` 요청에 서버가 분석을 끝내지 않고 `202 Accepted`와 `analysisId`만 먼저 돌려준다는 점이다. 이것을 `A-->>-B` 응답이 분석 진행보다 위에 있다는 것으로 드러낸다.
+- 분석 워커로 넘기는 화살표는 `-)`(비동기)로 그린다. 서버가 워커의 끝을 기다리지 않는다는 뜻이다.
+- 워커가 상태를 `QUEUED`에서 `FETCHING`, … , `DONE`으로 바꾸는 일과 브라우저가 `GET /api/analyses/{id}`로 상태를 묻는 일은 동시에 일어나므로 `par`/`and`로 나란히 둔다.
+- 결과에 따라 화면이 갈리는 부분은 `alt`/`else`로 적는다. 조건 하나만 있고 아니면 아무 일도 없으면 `opt`를 쓴다.
+- `autonumber`를 켜면 메시지에 번호가 붙어, 리뷰 댓글에서 "5번 화살표"처럼 가리키기 쉽다.
+
+## 순서
+1. 설명할 흐름 하나(예: 분석 요청부터 결과 화면까지)를 정한다.
+2. 그 흐름에 등장하는 참여자를 왼쪽부터 호출 순서대로 적는다.
+3. 성공 경로의 메시지를 위에서 아래로 적고, 동기·비동기·응답 화살표를 구분한다.
+4. 마지막에 `alt`·`loop`·`par`로 갈래와 반복을 감싸고 `Note`로 이유를 붙인다.
+참여자 순서를 먼저 정해야 화살표가 왼쪽에서 오른쪽으로 흘러 읽기 쉽고, 묶음을 나중에 씌워야 성공 경로가 묻히지 않는다.
+
+## 주의
+- 묶음은 반드시 `end`로 닫는다. 하나라도 빠지면 그림 전체가 그려지지 않고 오류 문구만 보인다.
+- 다이어그램은 코드와 따로 늙는다. API 경로나 상태 이름을 바꾸는 PR에서는 같은 다이어그램도 함께 고치는 편이 좋다.
+- PR에 올리기 전에 GitHub 미리 보기(Preview 탭)로 렌더링을 확인하기를 권한다.', '## 설계 의도
+- 다이어그램을 텍스트로 두는 이유는 문서를 코드와 같은 리뷰 절차에 태우기 위해서다. 이미지 파일은 무엇이 바뀌었는지 diff로 보이지 않지만, Mermaid 소스는 한 줄 단위로 바뀐 곳이 드러난다.
+- 시퀀스 다이어그램은 모든 호출을 기록하는 도구가 아니라 하나의 시나리오를 설명하는 도구다. 비동기 접수와 폴링처럼 "응답과 작업 완료가 갈라지는 지점"을 보여 줄 때 글보다 효과가 크다.
+
+## 다른 선택지
+- 플로차트: 분기와 상태 전이가 중심이고 누가 보냈는지는 덜 중요할 때. 상태 흐름(`QUEUED`→`DONE`/`FAILED`)만 보이려면 상태 다이어그램이 더 맞다.
+- 그림 도구(draw.io 등)로 만든 이미지: 배치를 세밀하게 다듬어야 하는 발표 자료라면 낫다. 기준은 "자주 바뀌고 리뷰가 필요한가"다. 그렇다면 텍스트, 한 번 쓰고 고정이면 이미지도 괜찮다.
+- 코드에서 자동 생성: 실제 호출과 어긋나지 않지만 의도(왜 비동기인가)가 드러나지 않는다.
+
+## 위험
+- 렌더러 버전에 기대는 문법을 쓰면 다른 도구(IDE 미리 보기, 문서 사이트)에서 같은 블록이 그려지지 않을 수 있다. 여러 곳에서 보여야 한다면 기본 문법만 쓰기를 권한다.
+- 그림이 실제 구현과 어긋나도 아무 검사도 실패하지 않는다. 상태 이름·경로를 바꾸는 변경에서 다이어그램을 함께 찾아 고치는 습관이 필요하다.',
+ 'sequenceDiagram
+    autonumber
+    participant B as 브라우저
+    participant A as API 서버
+    participant W as 분석 워커
+    participant D as DB
+
+    B->>+A: POST /api/analyses (저장소 URL)
+    A->>D: INSERT analyses, status=QUEUED
+    A-)W: 분석 작업 넘기기
+    A-->>-B: 202 Accepted, analysisId=42
+    Note over B,A: 응답은 바로 오고 분석은 뒤에서 진행된다
+
+    par 워커가 단계를 진행
+        activate W
+        loop 단계마다
+            W->>D: UPDATE status (FETCHING → … → DONE)
+        end
+        deactivate W
+    and 브라우저가 몇 초마다 상태 확인
+        loop DONE 또는 FAILED가 될 때까지
+            B->>+A: GET /api/analyses/42
+            A->>D: SELECT status
+            A-->>-B: 200 OK, status
+        end
+    end
+
+    alt status가 DONE
+        B->>B: 결과 화면으로 이동
+    else status가 FAILED
+        B->>B: 실패 안내와 다시 시도 버튼
+    end',
+ 'PUBLISHED', 'SEED', 'https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams'),
 
 -- data/seed/concepts/tooling/package-json.md
 ('package.json과 의존성 버전 범위', 'tooling', 'BEGINNER',
@@ -17375,6 +18958,74 @@ public class QuizSubmitRace {
 }',
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html'),
 
+-- data/seed/concepts/cs/requirement-keywords.md
+('요구사항 키워드 (MUST·SHOULD·MAY, RFC 2119)', 'cs', 'BEGINNER',
+ 'RFC 2119는 요구사항 문서에서 MUST·SHOULD·MAY 같은 낱말이 정확히 무엇을 뜻하는지 정한 약속이다. "반드시", "권장", "선택"을 구분해 쓰면 읽는 사람마다 다르게 해석하지 않고, 수용 기준을 검증할 수 있는 문장으로 적을 수 있다.',
+ '요구사항에 적는 "꼭 해야 함(MUST)", "되도록 함(SHOULD)", "해도 됨(MAY)"의 뜻을 하나로 정해 둔 약속이에요. 이 낱말을 정해진 뜻으로 쓰면 만드는 사람과 확인하는 사람이 같은 기준으로 읽을 수 있어요.', 'MUST·MUST NOT은 절대 조건·금지, SHOULD·SHOULD NOT은 예외가 있을 수 있는 원칙, MAY는 순수한 선택이다. 수용 기준(AC)에는 검증할 수 있는 MUST 문장을 쓰고, SHOULD는 예외를 고를 때 이유를 남긴다. 키워드는 꼭 필요한 곳에만 아껴 쓴다.', 'RFC 2119 키워드는 요구사항의 강도를 정해 구현·테스트·리뷰가 같은 기준으로 판단하게 한다. 남발하면 모든 문장이 MUST가 되어 우선순위가 사라지고 구현 방법까지 묶이므로, 상호 운용과 위해 방지에 필요한 곳으로 한정한다.',
+ '## 핵심
+- MUST(같은 뜻: REQUIRED, SHALL): 명세가 요구하는 절대 조건이다. 지키지 않으면 명세를 따른 구현이 아니다.
+- MUST NOT(같은 뜻: SHALL NOT): 명세가 절대 금지하는 동작이다.
+- SHOULD(같은 뜻: RECOMMENDED): 따르는 것이 원칙이지만, 특별한 상황에서 따르지 않을 타당한 이유가 있을 수 있다. 그때는 무엇을 잃는지 충분히 이해하고 따져 본 뒤에 다른 길을 고른다.
+- SHOULD NOT(같은 뜻: NOT RECOMMENDED): 하지 않는 것이 원칙이지만, 어떤 상황에서는 받아들일 만하거나 쓸모 있을 수 있다. 그 영향도 따져 본 뒤에 구현한다.
+- MAY(같은 뜻: OPTIONAL): 정말 선택이다. 넣어도 빼도 되지만, 그 기능이 없는 구현과 있는 구현이 서로 함께 동작할 수 있어야 한다(그 기능 자체는 빼고).
+
+## 주의
+- 이 키워드는 조심해서, 아껴 쓴다. 문서는 서로 다른 구현이 함께 동작하는 데 꼭 필요한 곳이나, 해를 끼칠 수 있는 동작(예: 지나친 재전송)을 막아야 하는 곳에만 쓰라고 한다.
+- 상호 운용에 필요하지 않은 구현 방법을 구현자에게 강요하는 데 쓰지 않는다.
+- 보안과 얽힌 요구사항이라면, 지키지 않았을 때 생기는 보안 영향을 함께 설명하라고 권한다. 구현자가 명세를 만든 배경을 모를 수 있기 때문이다.',
+ '친구들과 여행 준비물 목록을 만든다고 해 볼게요. "여권은 꼭 챙겨야 해", "우산은 되도록 챙기자", "카메라는 챙겨도 되고 안 챙겨도 돼"처럼 같은 "챙긴다"라도 무게가 달라요. 그런데 목록에 그냥 "여권, 우산, 카메라"라고만 적으면 누구는 셋 다 필수로, 누구는 셋 다 선택으로 읽을 수 있어요.
+
+요구사항 문서도 똑같아요. RFC 2119는 "꼭"은 MUST, "되도록"은 SHOULD, "해도 됨"은 MAY로 쓰자고 정해 둔 문서예요. 왜이코드 기능 명세에서 "비밀번호는 저장 전에 해시해야 한다(MUST)", "목록은 최신순으로 보여 주는 편이 좋다(SHOULD)"처럼 쓰면, 만드는 사람도 확인하는 사람도 무엇이 꼭 지켜져야 하는지 바로 알 수 있어요.
+
+## 용어
+- RFC: 인터넷 기술 규칙을 적어 공개하는 문서 묶음이에요. 번호로 불러요.
+- 요구사항: 만들 프로그램이 해야 하는 일과 지켜야 할 조건이에요.
+- 수용 기준(AC): "이렇게 되면 완성으로 본다"를 확인할 수 있게 적은 기준이에요.
+- 상호 운용: 서로 다른 사람이 만든 프로그램이 문제없이 함께 동작하는 거예요.
+- 구현: 요구사항을 실제 코드로 만드는 일이에요.
+
+## 언제 보게 되나요
+- 인터넷 표준 문서(RFC)를 읽을 때 대문자 MUST·SHOULD를 자주 만나요.
+- 기능 명세의 수용 기준 표에서 "~해야 한다", "~하면 안 된다"가 이 키워드를 우리말로 옮긴 거예요.
+
+처음에는 MUST(꼭), SHOULD(되도록), MAY(해도 됨) 세 가지만 구분해도 요구사항이 훨씬 또렷해져요.', '## 핵심
+- 다섯 묶음은 강도 순서로 외우면 편하다. MUST / MUST NOT(절대) → SHOULD / SHOULD NOT(원칙, 근거 있는 예외 허용) → MAY(선택). REQUIRED·SHALL은 MUST와, RECOMMENDED는 SHOULD와, OPTIONAL은 MAY와 뜻이 같다.
+- 우리말 명세로 옮길 때는 보통 MUST "~해야 한다", MUST NOT "~해서는 안 된다", SHOULD "~하는 편이 좋다(권장)", MAY "~할 수 있다"로 맞춰 쓴다. 한 문서 안에서는 같은 말투를 같은 강도로만 쓴다.
+- 수용 기준 표(Given / When / Then)의 Then 칸에는 테스트로 참·거짓을 가를 수 있는 MUST·MUST NOT 문장을 둔다. "빠르게 응답한다"가 아니라 "3초 안에 202를 돌려준다"처럼 관찰 가능한 결과를 쓴다.
+- SHOULD를 따르지 않기로 했다면 그 이유와 잃는 것을 명세나 PR에 적는다. RFC가 SHOULD에 요구하는 "영향을 이해하고 따져 본 뒤"를 기록으로 남기는 일이다.
+
+## 순서
+1. 요구사항 문장을 쓰고, 이것이 없으면 기능이 틀린 것인지(MUST), 더 나은 것인지(SHOULD), 있어도 없어도 되는지(MAY)를 고른다.
+2. MUST 문장마다 확인할 수 있는 결과(상태 코드, 저장된 값, 화면 문구)를 붙여 수용 기준으로 바꾼다.
+3. 수용 기준마다 실패하는 테스트를 먼저 쓴다.
+강도를 먼저 정해야 어떤 문장을 테스트로 묶을지가 정해지고, 결과를 관찰 가능하게 적어야 테스트를 쓸 수 있으므로 이 순서로 간다.
+
+## 주의
+- 모든 문장에 MUST를 붙이지 않는다. 문서는 상호 운용에 필요하거나 해로운 동작을 막는 곳에만 쓰라고 하고, 구현 방법을 강요하는 데 쓰지 말라고 한다. "MyBatis XML로 구현해야 한다" 같은 문장은 요구사항이 아니라 설계 결정이므로 따로 적는다.
+- 후속 문서인 RFC 8174는 이 키워드가 대문자로 쓰였을 때만 위의 특별한 뜻을 가진다고 분명히 했다. 소문자 must는 일반 영어 낱말로 읽힌다.', '## 설계 의도
+- 자연어 요구사항의 가장 큰 문제는 강도가 흐릿하다는 점이다. 키워드로 강도를 고정하면 구현자는 어디까지 재량이 있는지, 테스트 작성자는 무엇을 실패로 볼지, 리뷰어는 무엇을 막아야 하는지를 같은 문장에서 읽는다. 요구사항 명세가 검증 가능해지는 출발점이다.
+- RFC는 키워드를 아끼라고 한다. 강제할 것을 최소로 줄여야 구현 선택지가 넓게 남고, 꼭 지켜야 하는 조건이 눈에 띈다.
+
+## 다른 선택지
+- MoSCoW(Must·Should·Could·Won''t): 요구사항 사이의 우선순위(이번 범위에 넣을지)를 정하는 기법이다. RFC 2119 키워드는 한 요구사항이 구현에게 얼마나 강하게 요구되는지를 정한다. 일정 협상에는 MoSCoW, 명세 문장에는 RFC 2119를 쓰는 식으로 나눠 쓸 수 있다.
+- 키워드 없이 Given / When / Then만 쓰기: 시나리오 자체가 검증 기준이라 MUST를 생략해도 된다. 다만 시나리오 밖의 제약(보안, 금지 동작)은 MUST NOT 문장으로 따로 두는 편이 빠뜨리지 않는다.
+
+## 위험
+- SHOULD를 MUST처럼 읽거나 그 반대로 읽으면, 리뷰에서 막아야 할 결함을 통과시키거나 정당한 예외를 결함으로 몰게 된다. 같은 문서에서 "~해야 한다"를 권장 뜻으로도 쓰고 있지 않은지 확인한다.
+- 보안 요구를 SHOULD로 약하게 적고 이유를 남기지 않으면, 구현자가 배경을 모른 채 예외를 고를 수 있다. RFC도 보안 영향을 함께 설명하라고 권한다.',
+ '요구사항 R-3  분석 요청 접수
+- 서버는 분석 요청을 받으면 202 Accepted와 분석 ID를 돌려주어야 한다 (MUST).
+- 서버는 같은 사용자의 진행 중 분석이 이미 있으면 새 요청을 받아서는 안 된다 (MUST NOT).
+- 결과가 준비되면 알림을 보내는 편이 좋다 (SHOULD). 알림이 꺼진 사용자는 예외다.
+- 요청에 분석 수준(beginner/junior/senior)을 지정할 수 있다 (MAY). 없으면 junior.
+
+| ID  | Given                    | When                  | Then (MUST)                              |
+|-----|--------------------------|-----------------------|------------------------------------------|
+| AC1 | 로그인한 사용자          | 저장소 URL로 분석 요청 | 202와 analysisId를 받는다                 |
+| AC2 | 진행 중인 분석이 하나 있음 | 다시 분석 요청          | 409와 에러 코드를 받고 새 분석은 생기지 않는다 |
+| AC3 | 수준 값 없이 요청        | 분석이 끝나면           | 결과의 수준은 junior이다                  |',
+ 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc2119.html'),
+
 -- data/seed/concepts/cs/tcp-udp.md
 ('TCP와 UDP', 'cs', 'BEGINNER',
  'TCP는 연결을 맺은 뒤 바이트를 순서대로, 빠짐없이 전달하는 전송 프로토콜이다. UDP는 연결 없이 데이터그램을 하나씩 보내는 가벼운 프로토콜로, 전달·순서 보장은 애플리케이션이 맡는다.',
@@ -18251,6 +19902,123 @@ HTML은 내용이 무엇인지를 적고, 어떻게 보일지는 CSS에 맡긴�
 </body>',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Glossary/Semantics'),
 
+-- data/seed/concepts/html/wireframe.md
+('와이어프레임과 화면 설계', 'html', 'BEGINNER',
+ '코드를 쓰기 전에 화면이 무엇을 해야 하는지, 어떤 내용이 어디에 놓이는지를 먼저 정하는 일이다. 와이어프레임은 색 없이 상자로 배치만 그린 밑그림이고, 화면 설계서는 여기에 화면 ID·구성 요소·상태·이동을 적어 팀이 같은 화면을 보게 한다.',
+ '와이어프레임은 집을 짓기 전에 그리는 평면도예요. 벽지 색은 아직 안 정하고 "여기는 거실, 여기는 방" 하고 자리만 상자로 그려요. 이 평면도가 있으면 HTML의 `header`·`main`·`aside`를 어디에 둘지 바로 보여요.', '목적과 내용을 정한 뒤 와이어프레임으로 배치를, 태스크 흐름으로 화면 차례를 정한다. 화면 설계서에는 화면 ID·구성 요소·상태(빈·로딩·오류)·이동을 적고, 와이어프레임의 상자를 시맨틱 구역(`header`·`nav`·`main`·`aside`·`section`)으로 옮긴다.', '화면 설계는 구현 전에 바꾸기 싼 단계에서 범위와 흐름을 확정하는 도구다. 충실도(손 그림·와이어프레임·목업·프로토타입)는 지금 검증하려는 질문에 맞춰 고르고, 상태와 이동을 문서로 남겨 FE·BE·디자인이 같은 계약을 보게 한다.',
+ '## 핵심
+- 순서는 목적 → 내용 → 배치 → 겉모습이다. "이 화면에서 사용자가 무엇을 끝내야 하나"와 "어떤 글·그림이 필요한가"를 먼저 정하고, 그다음 종이나 도구에 대략의 배치를 그린다.
+- 와이어프레임은 색·글꼴·실제 그림 없이 상자와 이름표로 머리말·메뉴·본문·옆 칸의 위치와 크기 관계만 보여 준다. 보통 색과 실제 디자인을 입힌 정지 화면을 목업, 눌러 볼 수 있게 이은 것을 프로토타입이라 부른다.
+- 태스크 흐름은 사용자가 목표 하나를 이루려고 지나가는 화면의 차례다. 예: 카드 목록 → 카드 상세 → 확인 문항 → 복습에 추가.
+- 화면 설계서에는 보통 화면 ID, 경로, 권한, 배치, 구성 요소, 상태(빈 목록·불러오는 중·오류), 버튼을 누르면 어디로 가는지(이벤트·이동)를 적는다.
+- 와이어프레임의 상자는 그대로 HTML 구역이 된다. 머리말 상자는 `header`, 메뉴는 `nav`, 주 내용은 `main`, 보조 정보는 `aside`, 주제별 묶음은 `section`이다.
+
+## 주의
+- 와이어프레임에서 색이나 글꼴부터 고르기 시작하면 배치와 흐름에 대한 결정이 뒤로 밀린다. 겉모습은 배치가 정해진 뒤에 고르기를 권한다.
+- 데이터가 많을 때만 그리면 빈 상태·오류 상태가 설계에서 빠진다. 상태마다 화면이 어떻게 보이는지 함께 적는다.',
+ '집을 지을 때를 떠올려 볼게요. 바로 벽돌부터 쌓지 않고, 먼저 "방 셋, 거실 하나"처럼 필요한 것을 정하고 종이에 평면도를 그려요. 평면도에는 벽지 색이나 가구 브랜드가 없어요. 어디에 무엇이 있는지만 상자로 그려요.
+
+화면도 같아요. 개념 카드 상세 화면을 만든다면 먼저 "카드 설명을 읽고, 확인 문항을 풀고, 복습에 담을 수 있어야 해"라고 목적을 정해요. 그다음 필요한 내용(카드 이름, 설명, 예제 코드, 문항, 관련 카드)을 적고, 종이에 상자로 배치를 그려요. 이 상자 그림이 와이어프레임이에요.
+
+평면도의 "거실", "방"이 실제 공사에서 벽으로 나뉘듯, 와이어프레임의 상자는 HTML에서 구역 태그가 돼요. 맨 위 상자는 `header`, 가운데 큰 상자는 `main`, 옆의 작은 상자는 `aside`가 되는 식이에요.
+
+## 용어
+- 와이어프레임: 색·그림 없이 상자와 이름표로 화면 배치만 그린 밑그림이에요
+- 목업: 실제 색과 글꼴을 입혀 완성된 모습처럼 보이게 만든 정지 화면이에요
+- 프로토타입: 버튼을 누르면 다음 화면으로 넘어가도록 이어 둔 시험용 화면이에요
+- 태스크 흐름: 사용자가 일 하나를 끝내려고 거치는 화면의 차례예요
+- 화면 설계서: 화면마다 번호·구성·상태·이동을 적어 둔 문서예요
+- 상태: 같은 화면이 "내용 없음", "불러오는 중", "오류"처럼 다르게 보이는 경우예요
+
+## 언제 보게 되나요
+새 기능을 만들기 전에 "화면 설계서를 먼저 써 주세요"라는 요청을 받거나, 기획 문서에서 상자 그림을 볼 때 이 개념이에요. AI에게 화면을 만들어 달라고 할 때도 와이어프레임을 같이 주면 원하는 배치에 가까운 코드가 나오기 쉬워요.
+
+먼저 그리고 나중에 칠한다는 순서만 기억해도 고칠 일이 많이 줄어요.', '## 핵심
+- 와이어프레임 한 장은 화면 하나의 한 상태다. 같은 화면이라도 회원·비회원, 데이터 있음·없음이 다르면 상자 구성이 달라지므로 따로 적는다.
+- 화면 설계서의 구성 요소 이름은 나중의 Vue 컴포넌트 이름이 되기 쉽다. 예제의 "관련 카드" 상자는 `aside` 안의 목록, "확인 문항" 상자는 `section` 하나로 옮겼다.
+- 상자의 배치는 큰 틀(머리말·본문·옆 칸)과 칸 안의 배치로 나눠 생각한다. 큰 틀이 시맨틱 구역 선택을 정하고, 칸 안의 배치는 CSS가 맡는다.
+
+## 순서 (예제: 개념 카드 상세)
+1. 목적을 한 문장으로 정한다: "카드를 읽고 문항으로 확인한 뒤 복습에 담는다". 무엇을 그릴지 고르는 기준이 되기 때문이다.
+2. 필요한 내용을 목록으로 적는다: 카드 이름·난이도, 설명, 예제 코드, 확인 문항, 관련 카드, 복습 버튼.
+3. `text` 와이어프레임처럼 상자로 배치를 그린다. 읽는 순서가 위에서 아래, 왼쪽에서 오른쪽이 되도록 둔다.
+4. 상태를 적는다: 카드를 불러오는 중, 카드가 없음(404), 문항이 없는 카드, 비회원이 복습 버튼을 누름.
+5. 이동을 적는다: 관련 카드를 누르면 그 카드 상세로, 비회원의 "복습에 추가"는 로그인 화면으로.
+6. 상자를 HTML 구역으로 옮긴다. 예제의 `html` 뼈대처럼 머리말 → `header`, 카드 본문 → `main` 안의 `article`, 관련 카드 → `aside`다.
+
+## 주의
+- 와이어프레임에서 옆 칸을 본문 위에 그렸더라도 HTML 순서는 읽는 순서를 따른다. 화면 위치만 바꿀 거라면 CSS로 옮기고 HTML 순서는 그대로 둔다.
+- 화면 설계서와 실제 화면이 달라지면 문서를 같이 고친다. 오래된 설계서는 없는 것보다 오해를 더 부른다.', '## 설계 의도
+화면 설계를 코드 앞에 두는 까닭은 바꾸는 비용 차이다. 상자 하나를 옮기는 일은 종이에서는 몇 초지만, 컴포넌트·API·상태 관리까지 만든 뒤에는 여러 파일을 고쳐야 한다. 와이어프레임이 색을 일부러 빼는 것도 같은 이유로, 검토하는 사람이 "이 정보가 여기 필요한가"라는 질문에만 답하게 한다. 화면 설계서의 상태·이동 목록은 FE가 보여 줄 경우의 수이자 BE가 돌려줄 응답의 경우의 수라서, 두 쪽의 계약 역할도 한다.
+
+## 다른 선택지
+- 손 그림: 가장 빠르고 버리기 쉽다. 여러 안을 견줄 때 먼저 쓴다.
+- 디지털 와이어프레임: 팀이 함께 보고 고칠 때. 컴포넌트 이름을 상자에 붙여 두면 구현으로 넘어가기 쉽다.
+- 목업·프로토타입: 색 대비, 글자 크기, 흐름의 막힘을 사용자에게 시험해 봐야 할 때. 만드는 비용이 커서 배치가 정해진 뒤에 쓴다.
+- 코드로 바로 그리기: 기존 디자인 시스템 컴포넌트로 조립만 하면 되는 화면은 실제 컴포넌트로 만든 화면이 곧 프로토타입이 된다. 새로운 흐름이 섞이면 이 방식은 되돌리기 비싸다.
+
+## 위험
+- 데이터가 가득한 경우만 설계하면 빈 상태·오류 상태가 구현 단계에서 즉흥으로 정해진다. 화면마다 상태 열을 비워 두지 않는 편이 좋다.
+- 와이어프레임에 데스크톱 폭 한 장만 있으면 좁은 화면의 쌓는 순서가 구현자 판단에 맡겨진다. 좁은 화면 한 장을 함께 그리기를 권한다.',
+ '[화면 ID: 예) 개념 카드 상세 /concepts/:id]   폭 1024px 기준, 색 없음
+
++------------------------------------------------------------+
+| 로고 |  개념 카드  내 분석  복습  |              [로그인]   |  <- header + nav
++------------------------------------------+-----------------+
+| 카드 이름                  [JUNIOR]      | 관련 카드        |  <- aside
+| [복습에 추가] [찜]                        |  - 카드 A        |
+|------------------------------------------|  - 카드 B        |
+| 설명 (문단 2~3개)                        |  - 카드 C        |
+|------------------------------------------|                 |
+| 예제 코드 (코드 상자, 가로 스크롤)        |                 |
+|------------------------------------------|                 |
+| 확인 문항: 질문 + 보기 4개 + [제출]       |                 |
++------------------------------------------+-----------------+
+| 출처 · 라이선스                                            |  <- footer
++------------------------------------------------------------+
+
+상태: 불러오는 중(자리 표시 상자) / 없는 카드(404 문구 + 목록으로) / 문항 없음(문항 칸 숨김)
+이동: 관련 카드 -> 그 카드 상세 / 비회원 [복습에 추가] -> 로그인
+
+<!-- 와이어프레임의 상자를 시맨틱 구역으로 옮긴 뼈대 (스타일 없음) -->
+<body>
+  <header>
+    <a href="/">왜이코드</a>
+    <nav aria-label="주 메뉴">
+      <a href="/concepts">개념 카드</a>
+      <a href="/analyses">내 분석</a>
+      <a href="/review">복습</a>
+    </nav>
+  </header>
+
+  <main>
+    <article>
+      <h1>카드 이름</h1>
+      <p>JUNIOR</p>
+      <button type="button">복습에 추가</button>
+      <section aria-labelledby="desc-title">
+        <h2 id="desc-title">설명</h2>
+        <p>설명 문단</p>
+      </section>
+      <section aria-labelledby="example-title">
+        <h2 id="example-title">예제 코드</h2>
+        <pre><code>...</code></pre>
+      </section>
+      <section aria-labelledby="check-title">
+        <h2 id="check-title">확인 문항</h2>
+        <!-- 질문, 보기, 제출 버튼 -->
+      </section>
+    </article>
+    <aside aria-labelledby="related-title">
+      <h2 id="related-title">관련 카드</h2>
+      <ul><li><a href="/concepts/1">카드 A</a></li></ul>
+    </aside>
+  </main>
+
+  <footer>출처 · 라이선스</footer>
+</body>',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Your_first_website/What_will_your_website_look_like'),
+
 -- ───────────── css ─────────────
 
 -- data/seed/concepts/css/box-model.md
@@ -18425,6 +20193,112 @@ AI가 고친 CSS가 화면에 안 먹어서 다시 물어보면 `!important`를 
 
 /* Vue scoped로 쓰면 .choice[data-v-해시]가 되어 0-2-0이다 */',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/CSS/Guides/Cascade/Specificity'),
+
+-- data/seed/concepts/css/color-contrast.md
+('색 대비와 접근성 점검 (WCAG)', 'css', 'JUNIOR',
+ '색 대비는 글자색과 배경색의 밝기 차이를 1:1부터 21:1까지의 비율로 잰 값이다. WCAG AA 기준은 일반 글자 4.5:1, 큰 글자 3:1, 버튼 테두리·아이콘 같은 UI 요소 3:1이며, 라이트·다크 테마 토큰을 모두 이 기준으로 점검한다.',
+ '색 대비는 글자가 배경에서 얼마나 또렷하게 떠 보이는지를 숫자로 잰 거예요. 연한 회색 글씨를 흰 바탕에 쓰면 예뻐 보여도 눈이 침침한 사람이나 햇빛 아래에서는 안 보이니까, 기준 숫자(4.5:1)를 넘는지 도구로 꼭 재 봐요.', '일반 글자 4.5:1, 큰 글자(24px 또는 굵게 약 18.66px 이상) 3:1, UI 요소·그래픽 3:1이 AA 기준이다. 개발자 도구나 대비 검사기로 라이트·다크 토큰을 실제 배경과 짝지어 재고, 뜻을 색만으로 전하지 않는다.', '대비 기준을 화면마다 눈으로 맞추지 말고 디자인 토큰 단계에서 "글자색 × 배경색" 짝으로 보장해야 테마가 늘어도 깨지지 않는다. 자동 계산은 쉽지만 반투명·그라데이션·이미지 위 글자는 도구가 놓치기 쉬워 수동 확인이 남는다.',
+ '## 핵심
+- 대비 비율은 두 색의 상대 휘도(사람 눈이 느끼는 밝기에 맞춰 계산한 값)로 구한다. 같은 색끼리는 1:1, 검정과 흰색은 21:1이다.
+- WCAG 1.4.3(최소 대비, AA): 일반 글자는 4.5:1 이상, 큰 글자는 3:1 이상이다. 큰 글자는 18pt 이상, 또는 굵게 14pt 이상이다. CSS 단위로는 약 24px, 굵게 약 18.66px이다.
+- WCAG 1.4.6(향상된 대비, AAA): 일반 글자 7:1, 큰 글자 4.5:1이다.
+- WCAG 1.4.11(비텍스트 대비, AA): 입력 칸 테두리, 포커스 표시, 상태를 알리는 아이콘, 그래프의 선처럼 알아봐야 하는 UI 요소와 그래픽은 인접 색과 3:1 이상이다.
+- 비활성 컨트롤, 순수 장식 글자, 로고 글자는 대비 기준의 예외다.
+- WCAG 1.4.1(색 사용): 정답·오답, 필수 입력처럼 뜻을 색만으로 전하지 않는다. 글자·아이콘·밑줄을 함께 둔다.
+
+## 주의
+- 계산한 비율을 반올림해서 기준에 맞추지 않는다. 4.49:1은 4.5:1을 넘지 못한다.
+- 같은 회색 글자라도 흰 배경에서는 통과하고 회색 카드 배경이나 다크 배경 위에서는 떨어질 수 있다. 토큰은 실제로 놓이는 배경과 짝으로 잰다.',
+ '칠판을 떠올려 볼게요. 검은 칠판에 흰 분필로 쓰면 맨 뒷자리에서도 잘 보여요. 그런데 노란 분필로 쓰면 조금 흐리고, 연두 칠판에 연두 분필로 쓰면 앞자리에서도 안 보이죠. 글자와 바탕의 밝기 차이가 클수록 잘 보여요.
+
+웹에서는 이 밝기 차이를 숫자로 재요. 같은 색끼리는 1:1, 흰 바탕에 검정 글자는 21:1이에요. 국제 기준(WCAG)은 보통 크기 글자라면 4.5:1 이상을 권해요. 예를 들어 흰 바탕에 `#767676` 회색은 약 4.54:1이라 겨우 통과하고, `#9ca3af` 같은 연한 회색은 약 2.54:1이라 통과하지 못해요.
+
+다크 모드도 따로 재야 해요. 밝은 화면에서 잘 보이던 회색이 어두운 바탕 위에서는 흐려질 수 있거든요. 퀴즈에서 정답을 초록, 오답을 빨강으로만 보여 주는 것도 조심해요. 색을 잘 구분하지 못하는 사람도 있으니 "정답", "오답" 글자나 아이콘을 같이 붙여요.
+
+## 용어
+- 대비 비율: 두 색의 밝기 차이를 1:1~21:1로 나타낸 값이에요
+- WCAG: 웹 콘텐츠 접근성 지침이에요. 접근성 점검의 국제 기준으로 쓰여요
+- AA·AAA: WCAG의 충족 단계예요. 보통 AA를 목표로 하고, AAA는 더 엄격한 단계예요
+- 큰 글자: 18pt 이상이거나 굵게 14pt 이상인 글자예요
+- 디자인 토큰: 색·간격처럼 디자인 결정을 이름 붙여 모아 둔 값이에요
+- 개발자 도구: 브라우저에 들어 있는 점검 도구예요. 요소의 색과 대비를 볼 수 있어요
+
+## 언제 보게 되나요
+화면을 다 만든 뒤 UI 점검 목록에 "글자 대비 4.5:1 이상"이 나오거나, 접근성 점검 도구가 "대비가 부족해요"라고 경고할 때 이 개념이에요. 디자인에서 "연한 회색 안내 문구"를 받았다면 숫자로 한 번 재 보는 습관을 들여요.
+
+보기 좋은 것과 잘 보이는 것은 다를 수 있으니, 눈 대신 숫자로 확인해요.', '## 핵심
+- 상대 휘도는 각 RGB 채널을 0~1로 나누고 감마를 풀어(선형화) 가중치 0.2126·0.7152·0.0722로 더한 값이다. 대비 비율은 (밝은 쪽 + 0.05) / (어두운 쪽 + 0.05)다. 예제 `contrastRatio`가 이 식이다.
+- 선형화 기준값은 현재 WCAG 2.x 정의에서 0.04045이고, 예전 판에는 0.03928로 적혀 있었다. 8비트 색에서는 두 값 사이에 걸리는 채널 값이 없어 결과가 같다.
+- 브라우저 개발자 도구의 색 선택기·요소 검사에서 대비 비율을 볼 수 있고, Firefox 접근성 검사기의 접근성 문제 검사는 대비가 부족한 곳을 찾아 준다. WebAIM 같은 웹 대비 검사기에 두 색을 넣어 확인해도 된다.
+
+## 순서 (예제 토큰 점검)
+1. 토큰을 글자색과 배경색 짝으로 적는다(`--vn-text`·`--vn-muted` × `--vn-bg`·`--vn-surface-2`). 대비는 짝의 성질이지 색 하나의 성질이 아니기 때문이다.
+2. 라이트 토큰을 잰다. 본문 `#1f2937`은 흰 배경에서 약 14.68:1, 보조 글자 `#6b7280`은 약 4.83:1로 통과한다.
+3. 보조 글자를 회색 카드 배경 `#f3f4f6` 위에 놓으면 약 4.39:1로 떨어진다. 그 배경 위에는 더 진한 토큰을 쓰거나 배경을 바꾼다.
+4. 다크 토큰을 따로 잰다. `#6b7280`을 `#111827` 위에 그대로 쓰면 약 3.67:1이라, 다크에서는 `#9ca3af`(약 6.99:1)로 다시 선언한다. 배경 토큰 `--vn-surface-2`도 다크 값을 같이 선언해야 밝은 카드 위에 밝은 글자가 놓이는 일이 없다.
+5. 입력 칸 테두리·포커스 링처럼 글자가 아닌 UI 요소는 인접 배경과 3:1 이상인지 본다.
+6. 정답·오답 표시는 색 말고도 글자("정답")나 아이콘이 함께 있는지 화면에서 확인한다.
+
+## 주의
+- 대비 검사 도구는 단색 배경을 가정하기 쉽다. 배경 이미지, 그라데이션, 반투명 겹침 위의 글자는 가장 불리한 지점을 직접 골라 잰다.
+- 비활성 버튼은 대비 기준의 예외지만, 그 버튼이 왜 비활성인지 알려 주는 안내 문구는 일반 글자라 4.5:1이 필요하다.', '## 설계 의도
+WCAG가 대비를 색상(빨강·파랑)이 아니라 휘도 비율로 정한 까닭은, 색을 구분하기 어려운 사람에게도 밝기 차이는 남기 때문이다. 같은 이유로 1.4.1은 뜻을 색만으로 전하지 말라고 따로 정한다. 큰 글자 기준이 더 낮은 것은 획이 굵고 커지면 같은 대비에서도 알아보기 쉬워서다. 디자인 시스템에서는 이 기준을 컴포넌트가 아니라 토큰 짝에 걸어 두면, 새 화면이 같은 토큰을 쓰는 한 기준이 따라온다.
+
+## 다른 선택지
+- 토큰 짝 자동 검사: 예제 같은 계산 함수를 단위 테스트에 넣어 "글자 토큰 × 배경 토큰" 표를 테마마다 검사한다. 토큰이 바뀔 때 바로 잡히지만 실제 겹침(반투명·이미지)은 못 본다.
+- 화면 단위 자동 점검: 접근성 검사 도구로 렌더링된 화면을 훑는다. 실제 배경을 보지만 상태(호버·오류·다크)마다 따로 돌려야 한다.
+- AAA(7:1) 목표: 읽기 중심 화면(긴 설명 본문)에는 의미가 있지만, 브랜드 색을 크게 제한한다. 보통 AA를 기본으로 하고 본문 글자만 더 높인다.
+
+## 위험
+- 다크 테마를 라이트 토큰의 색만 뒤집어 만들면 보조 글자·테두리처럼 중간 밝기 토큰이 조용히 기준 아래로 떨어진다. 예제의 `#6b7280`이 그 경우다.
+- 휘도 식은 sRGB 단색 기준이다. `opacity`나 `rgba` 글자는 배경과 섞인 최종 색으로 계산해야 하며, 토큰 값만 넣은 검사는 이를 통과시킨다.',
+ '/* 글자 토큰 × 배경 토큰 짝으로 대비를 적어 둔다 (WCAG 2.x 식으로 계산) */
+:root {
+  --vn-bg: #ffffff;
+  --vn-surface-2: #f3f4f6;
+  --vn-text: #1f2937;    /* on bg 14.68:1  AAA */
+  --vn-muted: #6b7280;   /* on bg 4.83:1 AA 통과 / on surface-2 4.39:1 미달 */
+  --vn-border: #767676;  /* on bg 4.54:1 (UI 요소 기준 3:1 통과) */
+  --vn-primary: #2563eb; /* 흰 글자 on primary 5.17:1 */
+}
+.dark {
+  --vn-bg: #111827;
+  --vn-surface-2: #1f2937;
+  --vn-text: #e5e7eb;    /* on bg 14.33:1 / on surface-2 11.86:1 */
+  --vn-muted: #9ca3af;   /* on bg 6.99:1 / on surface-2 5.78:1 (#6b7280이면 3.67:1 미달) */
+}
+.card--sub { background: var(--vn-surface-2); color: var(--vn-text); }
+.hint { color: var(--vn-muted); }
+.answer-wrong::before { content: "오답 "; }  /* 색만으로 알리지 않는다 */
+
+// WCAG 2.x 상대 휘도와 대비 비율
+function channel(value255) {
+  const c = value255 / 255;
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+function luminance(hex) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  const r = (n >> 16) & 0xff;
+  const g = (n >> 8) & 0xff;
+  const b = n & 0xff;
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+function contrastRatio(fg, bg) {
+  const a = luminance(fg);
+  const b = luminance(bg);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+function passesAA(fg, bg, largeText = false) {
+  return contrastRatio(fg, bg) >= (largeText ? 3 : 4.5); // 반올림하지 않는다
+}
+
+console.log(contrastRatio("#767676", "#ffffff").toFixed(2)); // 4.54
+console.log(contrastRatio("#595959", "#ffffff").toFixed(2)); // 7.00
+console.log(passesAA("#6b7280", "#f3f4f6")); // false (4.39)',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/Accessibility/Guides/Understanding_WCAG/Perceivable/Color_contrast'),
 
 -- data/seed/concepts/css/custom-properties.md
 ('CSS 사용자 정의 속성 (CSS 변수)', 'css', 'SENIOR',
@@ -18645,6 +20519,123 @@ defineProps({
 </style>',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Learn_web_development/Core/CSS_layout/Flexbox'),
 
+-- data/seed/concepts/css/focus-visible.md
+('상호작용 상태 스타일 (:hover·:focus-visible·:disabled)', 'css', 'BEGINNER',
+ '버튼·링크·입력 칸은 마우스를 올림(`:hover`), 포커스를 받음(`:focus`·`:focus-visible`), 누르는 중(`:active`), 쓸 수 없음(`:disabled`) 같은 상태마다 모양이 달라야 사용자가 지금 무엇이 일어나는지 안다. 상태 스타일은 UI 가이드에 정해 두고 컴포넌트마다 같은 규칙으로 쓴다.',
+ '버튼은 마우스를 올렸을 때, 키보드로 골랐을 때, 누를 때, 누를 수 없을 때 모습이 달라야 해요. 특히 키보드로 고른 버튼에 보이는 테두리는 "지금 여기예요"라는 표시라서 지우면 안 되고, 모양만 바꾸고 싶으면 `:focus-visible`을 써요.', '상태 스타일은 기본 → `:hover` → `:focus-visible` → `:active` → `:disabled` 차례로 쓴다. 포커스 링은 `outline: none`으로 지우지 말고 `:focus-visible`에서 대비 3:1 이상으로 다시 그린다. 호버는 터치에 없으므로 정보를 호버에만 두지 않는다.', '`:focus-visible`은 "언제 보이나"는 브라우저 휴리스틱에 맡기고 "어떻게 보이나"만 작성자가 정하게 나눈 선택자다. 그래서 마우스 사용자의 시각적 소음 불만과 키보드 접근성을 함께 풀지만, 입력 방식에 따라 표시가 나타났다 사라지는 일관성 문제는 남는다.',
+ '## 핵심
+- `:focus`는 포커스를 받은 요소에 항상 맞는다. `:focus-visible`은 포커스를 받았고, 브라우저가 "지금은 포커스를 눈에 보여 줘야 한다"고 판단할 때만 맞는다.
+- 그 판단은 브라우저의 휴리스틱이다. 보통 키보드(Tab)로 옮겨 왔을 때는 맞고, 마우스로 버튼을 눌렀을 때는 맞지 않는다. 글자를 입력하는 칸은 마우스로 눌러도 보통 맞는다.
+- 포커스 표시를 지우지 않는다. `outline: none`만 쓰면 키보드 사용자는 지금 어디에 있는지 알 수 없다. 모양을 바꾸려면 `:focus-visible`에 다른 표시를 준다.
+- 포커스 표시도 UI 요소라 주변 색과 3:1 이상의 대비(WCAG 1.4.11)를 갖춰야 저시력 사용자나 밝은 햇빛 아래에서도 보인다.
+- 터치 화면에는 마우스를 올린 상태가 없다. 꼭 필요한 정보나 동작을 `:hover`에만 두지 않는다.
+- `:disabled`는 `disabled` 속성이 붙은 폼 요소에 맞는다. 이런 요소는 눌리지 않고 Tab 순서에서도 빠진다.
+
+## 주의
+- 상태 규칙의 명시도가 같으면 뒤에 쓴 규칙이 이긴다. 보통 기본 → `:hover` → `:focus-visible` → `:active` → `:disabled` 차례로 써서, 쓸 수 없는 버튼이 마우스를 올렸을 때 다시 활성처럼 보이지 않게 한다.',
+ '엘리베이터 버튼을 떠올려 볼게요. 손가락을 가까이 대면 살짝 빛나고, 누르면 쏙 들어가고, 눌린 층은 불이 켜지고, 공사 중인 층은 버튼이 회색이라 눌러도 반응이 없어요. 버튼 모양만 보고도 지금 어떤 상태인지 알 수 있죠.
+
+웹 버튼도 상태마다 모양을 바꿔요. 마우스를 올리면(`:hover`) 색이 조금 진해지고, 누르는 동안(`:active`) 살짝 눌린 듯 보이고, 쓸 수 없으면(`:disabled`) 흐려져요.
+
+가장 중요한 건 포커스 표시예요. 마우스 없이 키보드 Tab 키로 버튼 사이를 옮겨 다니는 사람에게 버튼 둘레의 테두리는 "지금 여기 있어요"라는 유일한 표시예요. 그런데 마우스로 누를 때도 테두리가 생겨서 보기 싫다고 지워 버리면, 키보드 사용자는 길을 잃어요. 그래서 `:focus-visible`을 써요. 브라우저가 "이 사람은 키보드로 왔구나"처럼 표시가 필요하다고 볼 때만 테두리를 보여 줘요.
+
+## 용어
+- 상태: 버튼이 지금 놓인 처지예요. 올림, 포커스, 누름, 비활성 등이 있어요
+- 포커스: 키보드 입력을 받을 요소가 지금 선택된 상태예요
+- 포커스 링: 포커스를 받은 요소 둘레에 그려지는 테두리예요
+- `outline`: 요소 바깥에 그리는 선이에요. 자리를 차지하지 않아서 포커스 링에 자주 써요
+- 의사 클래스: `:hover`처럼 요소의 상태에 따라 맞는 선택자예요. 콜론(`:`)으로 시작해요
+- 휴리스틱: 브라우저가 상황을 보고 알아서 정하는 판단 규칙이에요
+
+## 언제 보게 되나요
+CSS에서 `button:hover`, `a:focus-visible` 같은 줄을 보거나, 디자인 가이드에 "버튼 상태: 기본·호버·포커스·비활성"이라는 표를 볼 때 이 개념이에요. AI가 만든 CSS에 `outline: none`이 있으면 대신 그려 주는 포커스 표시가 있는지 꼭 확인해요.
+
+Tab 키로 화면을 한 바퀴 돌아보면 포커스 표시가 잘 보이는지 바로 알 수 있어요.', '## 핵심
+- `:focus-visible`을 쓰면 표시가 나타나는 시점은 바꾸지 않고 모양만 바꾼다. 브라우저 기본 포커스 링도 요즘은 비슷한 휴리스틱으로 보이므로, 기본 링을 지우고 같은 시점에 새 링을 그리는 셈이다.
+- 스크립트로 포커스를 옮기는 경우(모달을 열고 첫 버튼에 `focus()`)에도 표시가 필요하다. 이때 보일지는 보통 직전 입력 방식에 따라 브라우저가 정한다.
+- `disabled` 속성과 `aria-disabled="true"`는 다르다. `disabled`는 클릭·Tab·폼 제출을 모두 막는다. `aria-disabled`는 보조 기술에 "비활성"이라고 알리기만 하고 포커스와 클릭은 그대로라, 동작은 스크립트로 직접 막아야 한다. 그 대신 Tab으로 가서 "왜 못 누르는지" 안내를 읽을 수 있다.
+
+## 순서 (예제 `AppButton`)
+1. `.btn` 기본 모양을 먼저 쓴다. 나머지 상태는 이 값에서 달라지는 부분만 적는다.
+2. `@media (hover: hover)` 안에 `:hover`를 둔다. 마우스처럼 올릴 수 있는 기기에서만 적용되어, 터치 뒤 호버 색이 남는 일을 막는다.
+3. `:focus-visible`에 `outline`과 `outline-offset`으로 포커스 링을 그린다. 링 색은 배경과 3:1 이상이 되게 고른다.
+4. `:active`를 그 뒤에 둔다. 누르는 순간의 피드백이 호버보다 앞서 보여야 하기 때문이다.
+5. `:disabled`와 `[aria-disabled="true"]`를 맨 뒤에 둔다. 비활성 모양이 앞의 모든 상태를 덮어야 하기 때문이다.
+6. `loading` prop이 참이면 `aria-disabled`를 붙이고 `onClick`에서 이벤트를 보내지 않는다. 버튼에 포커스가 남아 있어 분석 요청을 보내는 중에 포커스를 잃지 않는다.
+
+## 주의
+- `outline: none` 뒤에 `box-shadow`로 링을 그리면 Windows 고대비 모드처럼 강제 색 모드에서 그림자가 사라질 수 있다. 링은 `outline`으로 그리기를 권한다.
+- `:hover`로만 보이는 삭제 버튼이나 툴팁은 터치와 키보드 사용자에게 없는 기능이 된다. `:focus-visible`이나 `:focus-within`에도 같은 규칙을 걸거나 항상 보이게 둔다.', '## 설계 의도
+예전에는 사용자 에이전트가 클릭한 버튼에도 포커스 링을 그려, 보기 싫다는 이유로 `outline: none`이 널리 퍼졌고 키보드 접근성이 깨졌다. `:focus-visible`은 표시 시점을 브라우저 휴리스틱에 맡겨 이 갈등을 나눈다. 작성자는 "어떻게 보일지"만 정하면 되고, 키보드 사용자는 늘 표시를 받는다. 상태 스타일을 버튼 컴포넌트 한 곳에 모으는 것도 같은 생각으로, 화면마다 상태를 다시 정하지 않게 한다.
+
+## 다른 선택지
+- `:focus`에 링을 두기: 언제나 보이므로 입력 방식에 따라 표시가 사라지지 않는다. 마우스 사용자에게도 링이 보이는 것을 받아들일 수 있다면 가장 단순하고 일관적이다.
+- `disabled` vs `aria-disabled`: 잠깐 못 누르는 상태(제출 중)나 이유를 읽어야 하는 상태에는 포커스가 남는 `aria-disabled`, 폼 값까지 보내지 않아야 하는 입력에는 `disabled`를 고른다.
+- `:focus-within`: 카드 안 어떤 요소라도 포커스를 받으면 카드 전체를 강조하고 싶을 때 쓴다.
+
+## 위험
+- 표시가 입력 방식에 따라 나타났다 사라지는 것 자체가 인지 장애가 있는 사용자나 기기에 익숙하지 않은 사용자를 헷갈리게 할 수 있다. 읽기 위주 사용자가 많은 화면이라면 `:focus`에 항상 보이는 링을 두는 편을 검토한다.
+- `aria-disabled`만 바꾸고 클릭 처리를 막지 않으면, 보기에는 비활성인데 실제로는 요청이 나간다. 예제처럼 이벤트를 보내는 함수에서 먼저 막는다.',
+ '/* 링크 상태: 같은 명시도라 뒤에 쓴 규칙이 이긴다 */
+a.card-link { color: var(--vn-primary); }
+a.card-link:hover { text-decoration: underline; }
+a.card-link:focus-visible { outline: 2px solid var(--vn-focus); outline-offset: 2px; }
+
+/* 하면 안 되는 예: 대신 그려 주는 표시 없이 지우기 */
+/* button:focus { outline: none; } */
+
+<!-- AppButton.vue: 상태 스타일을 한 곳에 모은 버튼 -->
+<template>
+  <button
+    class="btn"
+    :type="type"
+    :disabled="disabled"
+    :aria-disabled="loading ? ''true'' : undefined"
+    @click="onClick"
+  >
+    <slot />
+  </button>
+</template>
+
+<script setup>
+const props = defineProps({
+  type: { type: String, default: ''button'' },
+  disabled: { type: Boolean, default: false }, // 클릭·Tab 모두 막는다
+  loading: { type: Boolean, default: false },  // 포커스는 남기고 동작만 막는다
+})
+const emit = defineEmits([''click''])
+
+function onClick(event) {
+  if (props.loading) return // aria-disabled는 동작을 막지 않으므로 직접 막는다
+  emit(''click'', event)
+}
+</script>
+
+<style scoped>
+.btn {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--vn-border);
+  background: var(--vn-surface);
+  color: var(--vn-text);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .btn:hover { background: var(--vn-primary-soft); }
+}
+.btn:focus-visible {
+  outline: 2px solid var(--vn-focus); /* 배경과 3:1 이상 */
+  outline-offset: 2px;
+}
+.btn:active { transform: translateY(1px); }
+.btn:disabled,
+.btn[aria-disabled=''true''] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none; /* 앞의 :active 효과도 덮는다 */
+}
+</style>',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:focus-visible'),
+
 -- data/seed/concepts/css/grid.md
 ('CSS Grid 레이아웃', 'css', 'JUNIOR',
  'CSS Grid는 부모에 행과 열의 선을 먼저 그어 두고, 자식을 그 칸에 놓는 2차원 레이아웃 방식이다. 달력, 카드 격자, 페이지의 머리·본문·옆 칸처럼 가로와 세로를 함께 맞춰야 하는 배치에 쓴다.',
@@ -18759,6 +20750,101 @@ const weekdays = [''일'', ''월'', ''화'', ''수'', ''목'', ''금'', ''토'']
 }
 </style>',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/CSS/Guides/Grid_layout'),
+
+-- data/seed/concepts/css/responsive-design.md
+('반응형 디자인 (미디어 쿼리·모바일 우선)', 'css', 'BEGINNER',
+ '반응형 디자인은 한 벌의 HTML·CSS가 휴대폰부터 넓은 모니터까지 어느 폭에서나 읽고 쓰기 좋게 보이도록 만드는 접근이다. 뷰포트 메타 태그, 늘고 주는 레이아웃(flex·grid·%·`fr`), 미디어 쿼리, 넘치지 않는 이미지가 그 도구다.',
+ '반응형 디자인은 물처럼 그릇 모양에 맞춰 바뀌는 화면이에요. 휴대폰에서는 카드가 한 줄에 하나씩, 넓은 모니터에서는 두세 개씩 놓이게 해서 어느 화면에서도 옆으로 스크롤하지 않고 읽을 수 있어요.', '뷰포트 메타 태그를 넣고, 기본 규칙은 좁은 화면 기준으로 쓴 뒤 `@media (min-width: …rem)`으로 넓은 화면 규칙을 더한다. 배치는 flex·grid·`fr`로 늘고 줄게, 이미지는 `max-width: 100%`, 글자 크기는 `rem` 기반으로 둔다.', '반응형 디자인은 기기 목록이 아니라 내용이 깨지는 지점을 기준으로 레이아웃을 바꾸는 전략이다. 모바일 우선은 덮어쓰는 규칙 수를 줄이고 작은 화면의 성능·접근성을 기본값으로 만든다.',
+ '## 핵심
+- `head`에 `<meta name="viewport" content="width=device-width, initial-scale=1">`을 둔다. 없으면 모바일 브라우저가 넓은 데스크톱 폭으로 그린 뒤 축소해 보여 주므로, 좁은 화면용 미디어 쿼리가 아예 적용되지 않을 수 있다.
+- 폭을 px로 못 박지 말고 flex·grid·`%`·`fr`처럼 남은 공간에 맞춰 늘고 주는 값으로 배치한다. 넓은 화면에서 줄이 너무 길어지지 않도록 본문에는 `max-width`로 상한을 둔다.
+- 미디어 쿼리(`@media (min-width: 40rem) { ... }`)는 조건이 맞을 때만 안의 규칙을 적용한다. 레이아웃이 바뀌는 폭을 중단점이라고 한다.
+- 모바일 우선은 기본 규칙을 좁은 화면용 한 줄 배치로 쓰고, `min-width` 쿼리로 넓은 화면에서 열을 늘려 가는 방식이다.
+- 중단점은 특정 기기 크기가 아니라 내용이 어색해지는 폭에서 고르고, `rem`·`em` 같은 상대 단위로 적기를 권한다.
+- 이미지·영상에 `max-width: 100%`를 주면 칸보다 커지지 않는다. 원래 크기보다 크게 늘어나지는 않는다.
+
+## 주의
+- 글자 크기를 `vw`만으로 정하면 사용자가 확대하거나 글자 크기 설정을 바꿔도 글자가 커지지 않는다. `calc(1.25rem + 1vw)`처럼 `rem`을 섞는다.',
+ '물을 떠올려 볼게요. 물은 컵에 부으면 컵 모양, 대야에 부으면 대야 모양이 돼요. 반응형 디자인도 화면이라는 그릇에 맞춰 모양이 바뀌는 화면을 만드는 방법이에요.
+
+예를 들어 개념 카드 목록을 휴대폰에서 보면 카드가 한 줄에 하나씩 세로로 쌓여요. 태블릿처럼 조금 넓어지면 두 개씩, 넓은 모니터에서는 세 개씩 나란히 놓여요. HTML은 하나인데, CSS가 "화면 폭이 이만큼 넘으면 이렇게 놓아 줘" 하고 조건을 붙여 둔 덕분이에요. 이 조건문이 미디어 쿼리예요.
+
+순서도 중요해요. 먼저 가장 작은 컵(휴대폰)에 맞게 만들고, 그릇이 커질 때마다 규칙을 하나씩 더해요. 이 방식을 모바일 우선이라고 불러요.
+
+## 용어
+- 뷰포트: 브라우저에서 웹 페이지가 실제로 보이는 영역이에요
+- 뷰포트 메타 태그: 모바일 브라우저에게 "기기 폭에 맞춰 그려 줘"라고 알려 주는 `head` 안의 한 줄이에요
+- 미디어 쿼리: "화면 폭이 얼마 이상이면" 같은 조건을 붙인 CSS 규칙 묶음이에요
+- 중단점: 레이아웃이 바뀌는 화면 폭이에요
+- `rem`: 문서 기본 글자 크기를 1로 보는 길이 단위예요. 보통 1rem은 16px이에요
+- 모바일 우선: 작은 화면용 스타일을 먼저 쓰고 큰 화면용을 덧붙이는 방법이에요
+
+## 언제 보게 되나요
+CSS 파일 아래쪽에 `@media (min-width: ...)`로 시작하는 묶음이 보이면 이 개념이에요. 휴대폰으로 화면을 열었더니 글씨가 깨알만 하거나 옆으로 스크롤해야 한다면, 뷰포트 메타 태그나 고정 폭부터 의심해 봐요.
+
+작은 화면부터 만들고 넓혀 간다, 이것만 기억하면 돼요.', '## 핵심
+- 모바일 우선에서는 `min-width` 쿼리를 작은 값부터 큰 값 차례로 쓴다. 같은 명시도라면 뒤에 오는 규칙이 이기므로, 넓은 화면 규칙이 앞의 좁은 화면 규칙을 덮어쓴다.
+- 요즘 레이아웃 방식(flex·grid·다단)은 그 자체로 공간에 맞춰 늘고 준다. 미디어 쿼리는 열 개수나 배치 방향처럼 구조가 바뀌어야 할 때만 쓴다.
+- 반응형 이미지는 `max-width: 100%`로 넘침만 막는 것과, `srcset`·`sizes`·`picture`로 화면에 맞는 크기의 파일을 고르게 하는 것 두 단계다. 큰 그림 하나를 줄여 보여 주면 작은 화면도 큰 파일을 내려받는다.
+
+## 순서 (예제: 개념 카드 목록)
+1. HTML `head`에 뷰포트 메타 태그를 넣는다. 이것이 없으면 아래 쿼리가 휴대폰에서 기대대로 동작하지 않기 때문이다.
+2. 기본 규칙에서 `.card-list`를 flex 세로 쌓기(`flex-direction: column`)로 둔다. 가장 좁은 화면이 출발점이다.
+3. 카드 안 `img`에 `max-width: 100%`와 `height: auto`를 줘서 비율을 지키며 칸에 맞춘다.
+4. 카드 제목이 한 줄에 너무 길게 늘어지는 폭(예제에서는 40rem)에서 `min-width` 쿼리로 grid 두 열로 바꾼다.
+5. 64rem 이상에서 세 열로 늘리고, `.page`의 `max-width`로 전체 폭 상한을 둔다.
+6. 제목 글자 크기는 `calc(1.25rem + 1vw)`로 폭에 따라 조금씩 커지되 확대 설정을 따르게 한다.
+
+## 주의
+- 고정 폭(`width: 960px`)은 좁은 기기에서 가로 스크롤을, 넓은 화면에서 빈 공간을 만든다. 상한이 필요하면 `width` 대신 `max-width`를 쓴다.
+- 반응형 자료를 찾을 때는 작성 연도를 확인한다. 예전 글은 지금 CSS가 기본으로 해 주는 일을 복잡한 방법으로 흉내 내는 경우가 있다.', '## 설계 의도
+반응형 디자인은 기기별로 다른 사이트를 만드는 대신 한 문서가 여러 폭에 적응하게 한다. 유동 그리드·유동 이미지·미디어 쿼리 세 가지를 묶은 접근에서 출발했고, flex·grid가 들어오면서 "공간에 맞춰 늘고 줄기"는 레이아웃 방식 자체가 맡게 되었다. 남은 미디어 쿼리의 역할은 구조 전환이다. 모바일 우선을 고르는 까닭은 좁은 화면의 단순한 배치를 기본값으로 두면 넓은 화면을 위한 규칙만 더하면 되어, 덮어썼다가 되돌리는 규칙이 줄기 때문이다.
+
+## 다른 선택지
+- 데스크톱 우선(`max-width` 쿼리): 이미 넓은 화면용으로 완성된 화면에 모바일 대응을 덧붙일 때 현실적이다. 새로 만드는 화면이면 모바일 우선이 규칙 수가 적다.
+- 미디어 쿼리 없이 내용 기반 배치: grid의 자동 열 채우기나 flex 줄바꿈처럼 열 개수가 저절로 정해지는 방식. 카드 목록처럼 같은 항목이 반복되면 이쪽이 단순하고, 영역 배치가 바뀌어야 하면 미디어 쿼리가 필요하다.
+- 범위 문법(`@media (width >= 40rem)`): `min-width`와 같은 뜻을 부등호로 쓴다. 팀 안에서 한 표기로 통일하는 편이 읽기 쉽다.
+
+## 위험
+- 중단점을 특정 기기 폭(px)에 맞추면 새 기기가 나올 때마다 어긋나고, 사용자가 기본 글자 크기를 키우면 내용과 중단점이 따로 논다. `rem` 중단점은 글자 크기를 따라 함께 움직인다.
+- 화면 위치를 미디어 쿼리로 크게 바꾸면 보이는 순서와 HTML 순서가 갈라질 수 있다. 키보드 이동과 화면 낭독기는 HTML 순서를 따른다.',
+ '<!-- head: 이 한 줄이 있어야 휴대폰이 기기 폭 기준으로 그린다 -->
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+/* 모바일 우선: 기본 = 가장 좁은 화면 (카드 한 줄에 하나) */
+.page {
+  max-width: 72rem;         /* 넓은 화면에서 줄이 끝없이 길어지지 않게 */
+  margin: 0 auto;
+  padding: 1rem;
+}
+.page h1 {
+  font-size: calc(1.25rem + 1vw);  /* vw만 쓰면 확대해도 안 커진다 */
+}
+.card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.card-list img {
+  max-width: 100%;          /* 칸보다 커지지 않게 (원래보다 크게 늘리지는 않는다) */
+  height: auto;
+}
+
+/* 제목이 너무 길게 늘어지는 폭에서 두 열로 */
+@media (min-width: 40rem) {
+  .card-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 더 넓으면 세 열로: min-width는 작은 값부터 차례로 쓴다 */
+@media (min-width: 64rem) {
+  .card-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Learn_web_development/Core/CSS_layout/Responsive_Design'),
 
 -- ───────────── jpa ─────────────
 

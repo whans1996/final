@@ -3,6 +3,7 @@ name: 동적 SQL
 category: mybatis
 difficulty: JUNIOR
 reference: https://mybatis.org/mybatis-3/ko/dynamic-sql.html
+prereq: Mapper 인터페이스와 XML 매퍼, 여러 파라미터 전달 (@Param)
 ---
 
 ## summary

@@ -3,6 +3,7 @@ name: 타입 단언과 non-null 단언 (as·!)
 category: typescript
 difficulty: JUNIOR
 reference: https://www.typescriptlang.org/docs/handbook/2/everyday-types.html
+prereq: 타입 좁히기와 판별 유니언, strict 모드 (noImplicitAny·strictNullChecks)
 ---
 
 ## summary

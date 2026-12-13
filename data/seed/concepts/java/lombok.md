@@ -3,6 +3,7 @@ name: Lombok (@Getter·@Data·생성자 애너테이션)
 category: java
 difficulty: JUNIOR
 reference: https://projectlombok.org/features/Data
+prereq: 접근 제어자 (public·protected·private)
 ---
 
 ## summary

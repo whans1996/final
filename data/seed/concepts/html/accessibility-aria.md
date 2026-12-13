@@ -4,6 +4,7 @@ category: html
 difficulty: JUNIOR
 reference: https://developer.mozilla.org/ko/docs/Learn_web_development/Core/Accessibility/HTML
 prereq: 시맨틱 요소 (header·main·nav·section), 폼과 입력 요소 (form·label·input)
+ncs: 2001020225_23v6, 2001020708_25v4
 ---
 
 ## summary

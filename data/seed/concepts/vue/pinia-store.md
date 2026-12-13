@@ -3,6 +3,7 @@ name: Pinia 스토어
 category: vue
 difficulty: BEGINNER
 reference: https://pinia.vuejs.org/core-concepts/
+prereq: 반응성 (ref·reactive)
 ---
 
 ## summary

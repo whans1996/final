@@ -206,22 +206,22 @@ class SeedConceptsTest extends IntegrationTestBase {
         assertThat(counts)
                 .containsExactlyInAnyOrderEntriesOf(
                         Map.ofEntries(
-                                Map.entry("java", 23),
-                                Map.entry("spring", 26),
+                                Map.entry("java", 24),
+                                Map.entry("spring", 29),
                                 Map.entry("web", 19),
                                 Map.entry("vue", 18),
                                 Map.entry("mybatis", 15),
-                                Map.entry("security", 16),
-                                Map.entry("database", 14),
+                                Map.entry("security", 17),
+                                Map.entry("database", 17),
                                 Map.entry("javascript", 20),
-                                Map.entry("tooling", 13),
+                                Map.entry("tooling", 20),
                                 Map.entry("typescript", 13),
                                 Map.entry("react", 14),
-                                Map.entry("cs", 14),
-                                Map.entry("html", 5),
-                                Map.entry("css", 5),
+                                Map.entry("cs", 15),
+                                Map.entry("html", 6),
+                                Map.entry("css", 8),
                                 Map.entry("jpa", 5)));
-        assertThat(counts.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(220);
+        assertThat(counts.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(240);
     }
 
     /** K-3c AC8: 시드 카드는 모두 수준별 요약 3개·본문 3개가 비어 있지 않다 (공통 summary·body는 그대로 있다). */

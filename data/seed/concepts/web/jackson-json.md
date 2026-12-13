@@ -3,6 +3,7 @@ name: JSON 직렬화 (Jackson)
 category: web
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-boot/reference/features/json.html
+prereq: @RestController와 요청 매핑
 ---
 
 ## summary

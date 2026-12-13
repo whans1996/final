@@ -3,6 +3,7 @@ name: TypeScript 제네릭
 category: typescript
 difficulty: JUNIOR
 reference: https://www.typescriptlang.org/docs/handbook/2/generics.html
+prereq: 함수 타입 (매개변수·반환·선택 인자), 객체 타입 (interface·type 별칭)
 ---
 
 ## summary

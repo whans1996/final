@@ -3,6 +3,7 @@ name: @Transactional 선언적 트랜잭션
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html
+prereq: 트랜잭션 기본 (START TRANSACTION·COMMIT·ROLLBACK), IoC 컨테이너와 빈
 ---
 
 ## summary

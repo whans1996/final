@@ -3,6 +3,7 @@ name: useEffect와 정리 함수
 category: react
 difficulty: JUNIOR
 reference: https://react.dev/reference/react/useEffect
+prereq: useState 상태
 ---
 
 ## summary

@@ -256,6 +256,8 @@ erDiagram
         varchar focus "요청 때 중점 200자 (V57)"
         varchar concept_status "READY·EMPTY·FAILED·RUNNING (V57)"
         tinyint concept_reruns "개념 다시 뽑기 수, 최대 2 (V57)"
+        datetime concept_started_at "개념 다시 뽑기 시작 시각 (V67 UC-1)"
+        datetime quiz_started_at "퀴즈 재생성 시작 시각 (V67 UC-1)"
     }
     analysis_files {
         bigint id PK
@@ -274,6 +276,7 @@ erDiagram
         text common_misconception "흔한 오해 (V21)"
         varchar explain_status "요청 시 설명 PENDING|DONE|FAILED (V30)"
         int explain_attempt "요청 시 설명 실행 번호, 다시 요청마다 +1 (V66 #386)"
+        datetime explain_started_at "요청 시 설명을 실행기에서 시작한 시각 (V67 UC-1)"
         datetime explain_requested_at "요청 시 설명 요청 시각 (V30)"
         datetime explained_at "설명 저장 시각, 진행 기록 순서 (V45)"
     }
@@ -291,6 +294,7 @@ erDiagram
         varchar status "PENDING|DONE|FAILED (V5)"
         int retry_count "FAILED 다시 시도 수, 최대 3 (V36)"
         int attempt "실행 번호, 다시 시도·다시 만들기마다 +1, 늦은 저장 막기 (V66 #386)"
+        datetime started_at "실행기에서 시작한 시각, 멈춘 작업 감시 기준 (V67 UC-1)"
         text summary
         json steps
         varchar error_code
@@ -303,6 +307,7 @@ erDiagram
         int regenerations "DONE 다시 만들기 사용 수"
         int retry_count "FAILED 다시 시도 수, 최대 3 (V36)"
         int attempt "실행 번호, 다시 시도·다시 만들기마다 +1, 늦은 저장 막기 (V66 #386)"
+        datetime started_at "실행기에서 시작한 시각, 멈춘 작업 감시 기준 (V67 UC-1)"
         datetime generated_at
         json owned_paths "만들 때 쓴 담당 폴더 (T-1b, 없으면 NULL)"
     }
@@ -314,6 +319,7 @@ erDiagram
         int regenerations "DONE 다시 만들기 사용 수"
         int retry_count "FAILED 다시 시도 수, 최대 3 (V36)"
         int attempt "실행 번호, 다시 시도·다시 만들기마다 +1, 늦은 저장 막기 (V66 #386)"
+        datetime started_at "실행기에서 시작한 시각, 멈춘 작업 감시 기준 (V67 UC-1)"
         json content "30초·2분 소개, 기술 선택 이유 (DONE만)"
         datetime generated_at
         varchar edited_short_script "내가 고친 30초 소개 (V54, I7)"
@@ -334,6 +340,7 @@ erDiagram
         enum level "BEGINNER|JUNIOR|SENIOR"
         varchar status "PENDING|RUNNING|DONE|FAILED|CANCELED"
         int attempt "다시 요청마다 +1 (V34)"
+        datetime started_at "실행기에서 시작한 시각, 멈춘 작업 감시 기준 (V67 UC-1)"
         bigint focus_file_id "먼저 만들 파일"
         int total_units
         int done_units "이 수준에서 만든 단위"
@@ -404,6 +411,7 @@ erDiagram
         json follow_up_key_points "꼬리 답을 채점할 꼬리 질문 포인트 (V63 #460, 옛 꼬리 답은 NULL)"
         int elapsed_seconds "답을 쓰는 데 걸린 초 0~3600 (V54)"
         int attempt "피드백 실행 번호, 다시 요청마다 +1 (V66 #386)"
+        datetime started_at "실행기에서 시작한 시각, 멈춘 작업 감시 기준 (V67 UC-1)"
     }
     cover_letter_checks {
         bigint id PK
@@ -418,6 +426,7 @@ erDiagram
         json owned_paths "팀 프로젝트 담당 폴더"
         json result "문장 주장 요약·라벨·근거·질문·강점 또는 소재·빈칸·STAR (원문 문장 없음)"
         datetime requested_at
+        datetime started_at "실행기에서 시작한 시각, 멈춘 작업 감시 기준 (V67 UC-1)"
         datetime completed_at
     }
     cover_letter_usages {
@@ -811,6 +820,7 @@ erDiagram
 | V64 | `review_plans.review_counted` BOOLEAN(기본 TRUE): 평가 완료가 `learning_days.review_count`에 들어갔는지. 퀴즈 제출로 끝낸 복습은 FALSE라 되돌려도 복습 수를 빼지 않는다 (`done_via = QUIZ`는 복습 화면 평가에도 붙어 이 판단에 못 쓴다) | WP-7 (#464) |
 | V65 | `analysis_files.error_advice` (전역 예외 처리기 후보, 이미 있는 행은 예전 조건 `ControllerAdvice` 원문 포함으로 한 번 채움) | WP-5 (#470) |
 | V66 | `analysis_flows`·`analysis_interviews`·`analysis_pitches`·`interview_answers`.`attempt`, `analysis_files.explain_attempt` INT(기본 0): 다시 시도·다시 만들기·다시 요청마다 +1, 작업은 시작 때 읽은 번호일 때만 결과·실패를 저장 (감시 FAILED 뒤 다시 시도한 새 시도를 옛 스레드가 덮지 않게) | WP-2 (#386) |
+| V67 | `analysis_flows`·`analysis_interviews`·`interview_answers`·`analysis_pitches`·`cover_letter_checks`·`self_explanations`·`analysis_level_runs`.`started_at`, `analysis_files.explain_started_at`, `analyses.concept_started_at`·`quiz_started_at` (NULL 가능): 실행기에서 시작한 시각. 멈춘 작업 감시가 대기열 시간을 빼고 이 시각부터 잰다 | UC-1 |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 

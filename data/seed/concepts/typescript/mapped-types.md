@@ -3,6 +3,7 @@ name: keyof와 매핑된 타입
 category: typescript
 difficulty: SENIOR
 reference: https://www.typescriptlang.org/docs/handbook/2/mapped-types.html
+prereq: 유틸리티 타입 (Partial·Pick·Omit), TypeScript 제네릭
 ---
 
 ## summary

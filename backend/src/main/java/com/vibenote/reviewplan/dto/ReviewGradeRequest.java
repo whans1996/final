@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 /** 복습 평가 요청 (WP-7 AC1). */
 @Schema(description = "복습 평가 요청")
 public record ReviewGradeRequest(
-        @NotNull
+        @NotNull(message = "기억 정도(grade)를 골라 주세요.")
                 @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description =

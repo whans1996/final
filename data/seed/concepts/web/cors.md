@@ -3,6 +3,8 @@ name: CORS
 category: web
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/web/webmvc-cors.html
+prereq: HTTP 메시지 구조 (요청 줄·헤더·본문), URI 구조 (스킴·호스트·경로·쿼리)
+ncs: 2001020212_23v6, 2001020611_25v6
 ---
 
 ## summary

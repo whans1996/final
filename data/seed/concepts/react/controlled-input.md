@@ -3,6 +3,7 @@ name: 이벤트 처리와 제어 입력
 category: react
 difficulty: BEGINNER
 reference: https://react.dev/reference/react-dom/components/input
+prereq: useState 상태, 폼과 입력 요소 (form·label·input)
 ---
 
 ## summary

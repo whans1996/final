@@ -3,6 +3,7 @@ name: Docker Compose 서비스 정의
 category: tooling
 difficulty: JUNIOR
 reference: https://docs.docker.com/reference/compose-file/services/
+prereq: Dockerfile과 멀티 스테이지 빌드
 ---
 
 ## summary

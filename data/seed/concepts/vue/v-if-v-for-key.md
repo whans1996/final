@@ -3,6 +3,7 @@ name: v-if·v-for와 key
 category: vue
 difficulty: BEGINNER
 reference: https://ko.vuejs.org/guide/essentials/list
+prereq: 반응성 (ref·reactive)
 ---
 
 ## summary

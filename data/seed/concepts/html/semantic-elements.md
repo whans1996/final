@@ -3,6 +3,7 @@ name: 시맨틱 요소 (header·main·nav·section)
 category: html
 difficulty: BEGINNER
 reference: https://developer.mozilla.org/ko/docs/Glossary/Semantics
+ncs: 2001020225_23v6, 2001020712_25v4
 ---
 
 ## summary

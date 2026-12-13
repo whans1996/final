@@ -50,4 +50,7 @@ public interface SelfExplanationMapper {
 
     /** 회원 탈퇴: 그 회원의 설명 행을 모두 지운다. */
     int deleteAllOf(@Param("userId") long userId);
+
+    /** 실행기에서 시작한 시각 (UC-1 S2). 감시는 이 시각부터 재고, 시작 전 대기는 세지 않는다. 바꾼 행 수. */
+    int markStarted(@Param("id") long id, @Param("now") LocalDateTime now);
 }

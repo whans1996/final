@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { authGuard, redirectTarget, routes } from '@/router'
+import { authGuard, redirectTarget, restoredTarget, routes } from '@/router'
 
 const loggedOut = { isLoggedIn: false, isAdmin: false }
 const user = { isLoggedIn: true, isAdmin: false }
@@ -76,5 +76,28 @@ describe('redirectTarget (F-02 AC8)', () => {
     ['배열 쿼리', ['/a', '/b']],
   ])('AC8 %s이면 대시보드(/dashboard)로 보낸다 (F-16 AC9)', (_, redirect) => {
     expect(redirectTarget({ redirect })).toBe('/dashboard')
+  })
+})
+
+describe('restoredTarget (UC-1, Codex #495)', () => {
+  it('UC-1 AC9 로그인 화면이면 돌아갈 주소로, 다른 화면이면 지금 주소로 다시 간다', () => {
+    expect(
+      restoredTarget({ name: 'login', query: { redirect: '/analyses/3' }, fullPath: '/login' }),
+    ).toBe('/analyses/3')
+    expect(restoredTarget({ name: 'login', query: {}, fullPath: '/login' })).toBe('/dashboard')
+    expect(
+      restoredTarget({ name: 'home', meta: { guestOnly: true }, query: {}, fullPath: '/' }),
+    ).toBe('/dashboard')
+    expect(
+      restoredTarget({
+        name: 'signup',
+        matched: [{ meta: { guestOnly: true } }],
+        query: {},
+        fullPath: '/signup',
+      }),
+    ).toBe('/dashboard')
+    expect(restoredTarget({ name: 'concepts', query: {}, fullPath: '/concepts?q=a' })).toBe(
+      '/concepts?q=a',
+    )
   })
 })

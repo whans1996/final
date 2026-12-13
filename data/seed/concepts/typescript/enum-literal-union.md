@@ -3,6 +3,7 @@ name: enum과 리터럴 유니언
 category: typescript
 difficulty: JUNIOR
 reference: https://www.typescriptlang.org/docs/handbook/enums.html
+prereq: 기본 타입과 타입 추론
 ---
 
 ## summary

@@ -3,6 +3,7 @@ name: 파일 업로드 (MultipartFile)
 category: web
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/multipart-forms.html
+prereq: 요청 파라미터 바인딩 (@PathVariable·@RequestParam·@RequestBody), HTTP 메시지 구조 (요청 줄·헤더·본문)
 ---
 
 ## summary

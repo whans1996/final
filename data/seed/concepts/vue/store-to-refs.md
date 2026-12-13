@@ -3,6 +3,7 @@ name: storeToRefs
 category: vue
 difficulty: JUNIOR
 reference: https://pinia.vuejs.org/core-concepts/#Destructuring-from-a-Store
+prereq: Pinia 스토어, 구조 분해 할당과 전개 구문
 ---
 
 ## summary

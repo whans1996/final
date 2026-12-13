@@ -3,6 +3,7 @@ name: 요청 파라미터 바인딩 (@PathVariable·@RequestParam·@RequestBody)
 category: web
 difficulty: BEGINNER
 reference: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/arguments.html
+prereq: @RestController와 요청 매핑, URI 구조 (스킴·호스트·경로·쿼리)
 ---
 
 ## summary

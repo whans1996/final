@@ -295,9 +295,12 @@ const selectedBase = computed(() => {
 function selectBase(baseId) {
   router.push({ query: { ...route.query, tab: 'changes', base: String(baseId) } })
 }
-const activeTab = computed(() =>
-  tabs.value.some((t) => t.name === route.query.tab) ? route.query.tab : 'overview',
-)
+// UC-4 M7: 사람이 부르기 쉬운 이름도 받는다 (?tab=map → 코드 지도)
+const TAB_ALIASES = { map: 'structure' }
+const activeTab = computed(() => {
+  const tab = TAB_ALIASES[route.query.tab] ?? route.query.tab
+  return tabs.value.some((t) => t.name === tab) ? tab : 'overview'
+})
 const tabsEl = ref(null)
 // UC-5 D6: 주소의 탭 값이 이 분석에서 볼 수 없는 탭이면(오타·남의 분석의 퀴즈 등) 개요를 보이며 알린다.
 // 탭 목록은 분석을 다 불러온 뒤 정해지므로 그 전에는 알리지 않는다

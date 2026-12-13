@@ -3,6 +3,7 @@ name: CSRF (사이트 간 요청 위조)
 category: security
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html
+prereq: 쿠키와 세션
 ---
 
 ## summary

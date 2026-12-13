@@ -3,6 +3,7 @@ name: v-model과 defineModel
 category: vue
 difficulty: BEGINNER
 reference: https://ko.vuejs.org/guide/components/v-model
+prereq: 반응성 (ref·reactive), props와 emit
 ---
 
 ## summary

@@ -126,9 +126,10 @@ class NcsUnitSeedTest extends IntegrationTestBase {
 
     @Test
     void AC2_frontmatter_ncs가_있으면_그것을_없으면_카테고리_기본_연결을_쓴다() {
-        // cs/tls-https.md: ncs: 응용SW 기초 기술 활용, SW개발 보안 구축 (기본 연결의 자료구조 활용은 빠진다)
+        // cs/tls-https.md: ncs: 응용SW 기초 기술 활용, SW개발 보안 구축, 네트워크 보안 구현(UC-6 C1) (기본 연결의 자료구조 활용은
+        // 빠진다)
         assertThat(codesOf("HTTPS와 TLS 핸드셰이크"))
-                .containsExactlyInAnyOrder("2001020232_23v5", "2001020611_25v6");
+                .containsExactlyInAnyOrder("2001020232_23v5", "2001020611_25v6", "2001020614_25v6");
         // java/record.md: frontmatter ncs 없음 → java 기본 연결 (프로그래밍 언어 활용, 서버프로그램 구현)
         assertThat(codesOf("record"))
                 .containsExactlyInAnyOrder("2001020231_23v5", "2001020211_23v6");

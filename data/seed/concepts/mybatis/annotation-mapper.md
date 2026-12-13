@@ -3,6 +3,7 @@ name: 어노테이션 매퍼 (@Select·@Insert)
 category: mybatis
 difficulty: BEGINNER
 reference: https://mybatis.org/mybatis-3/ko/java-api.html
+prereq: Mapper 인터페이스와 XML 매퍼
 ---
 
 ## summary

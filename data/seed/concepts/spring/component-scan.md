@@ -3,6 +3,7 @@ name: 컴포넌트 스캔과 스테레오타입
 category: spring
 difficulty: BEGINNER
 reference: https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html
+prereq: IoC 컨테이너와 빈
 ---
 
 ## summary

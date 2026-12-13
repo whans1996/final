@@ -3,6 +3,7 @@ name: Vite 개발 서버 프록시 (server.proxy)
 category: tooling
 difficulty: JUNIOR
 reference: https://vite.dev/config/server-options
+prereq: CORS
 ---
 
 ## summary
