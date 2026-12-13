@@ -656,3 +656,26 @@ describe('AnalysisStructureTab 단축키 정리 (PR #501 Codex)', () => {
     expect(count()).toBe(base)
   })
 })
+
+describe('AnalysisStructureTab 겹친 갱신 (PR 499 Codex)', () => {
+  it('UC-5 AC4 다른 탭 변경으로 갱신이 겹치면 늦게 끝난 이전 응답이 최신 지도를 덮지 않는다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    const w = mountTab({ dataVersion: 0 })
+    await flushPromises()
+
+    let resolveOld
+    const old = new Promise((r) => (resolveOld = r))
+    const latest = structure({ nodes: NODES.slice(0, 1) })
+    analysesApi.fetchAnalysisStructure.mockReturnValueOnce(old).mockResolvedValueOnce(latest)
+    await w.setProps({ dataVersion: 1 })
+    await w.setProps({ dataVersion: 2 })
+    await flushPromises()
+    resolveOld(structure())
+    await flushPromises()
+
+    const graph = w.findComponent({ name: 'StructureGraph' })
+    expect(graph.props('structure').nodes).toHaveLength(1)
+    w.unmount()
+  })
+})
