@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | UC-5 (로드맵 트랙 6 사용자점검, 12/15~12/16) |
 | 우선순위 | 동결 예외 (12-13 사용자 점검, 기획서 7.9절) |
 | 영역 오너 | A 김동환. 공통(`BaseTabs.vue`·`usePolling.js`·`SelfExplainPanel.vue`·`content/terms.js`)과 B(`components/graph/`)도 고친다 → PR에서 김준섭 @멘션 |
@@ -97,4 +97,4 @@ AC마다 해당 컴포넌트·화면 spec에 `UC-5 ACn` 이름으로 테스트�
 - [x] N 묶음 (분석 요청·수준)
 - [x] P 묶음 (이탈 경고)
 - [x] U 묶음 (챌린지·복습 계획·퀴즈)
-- [ ] 검증 `verify.mjs fe`, ui-verifier
+- [x] 검증 `verify.mjs fe`, ui-verifier (12-13 분석 51, 10개 항목 통과·콘솔 에러 0)
