@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | UC-9 (로드맵 트랙 6 사용자점검, 12/21~12/22) |
 | 우선순위 | 동결 예외 (12-13 사용자 점검, 기획서 7.9절) |
 | 영역 오너 | A 김동환이 전부 처리 (12-13 사용자 결정). 대부분 B·공통 파일(`components/common/`·`layouts/`·`components/shell/`·`community/`·`concept/`·`views/admin/`) → PR에서 김준섭 @멘션 |
@@ -105,4 +105,4 @@
 - [x] U10 검색
 - [x] B5 조회수
 - [x] U5 말투
-- [ ] 검증 `verify.mjs fe`·`be`, ui-verifier
+- [x] 검증 `verify.mjs fe`·`be`, ui-verifier (12-14 8개 항목 통과, 콘솔 에러 0). 로드맵 행의 "다음 점검 X1~X5"는 사람이 하는 다음 사용자 점검 목록(점검 문서)이라 이 PR 범위 밖
