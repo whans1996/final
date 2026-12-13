@@ -2183,6 +2183,36 @@ describe('AnalysisDetailView 중점·개념 다시 뽑기·설명 못 만든 파
     expect(analysesApi.fetchAnalysisFiles.mock.calls.length).toBeGreaterThan(before)
   })
 
+  it('UC-5 AC4 파일 탭의 넣기·빼기와 흐름 만들기·지우기를 숨겨 둔 지도에도 알린다 (PR #499 Codex)', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisFiles.mockResolvedValue([])
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.fetchAnalysisStructure.mockResolvedValue({
+      nodes: [],
+      edges: [],
+      unresolved: [],
+      edgesTruncated: false,
+      unresolvedTruncated: false,
+    })
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=structure')
+    await router.push('/analyses/42?tab=files')
+    await flushPromises()
+    const structureCalls = analysesApi.fetchAnalysisStructure.mock.calls.length
+    wrapper
+      .findComponent({ name: 'AnalysisFilesTab' })
+      .vm.$emit('selection-changed', { id: 9, selected: false, explainStatus: 'DONE' })
+    await flushPromises()
+    expect(analysesApi.fetchAnalysisStructure.mock.calls.length).toBeGreaterThan(structureCalls)
+
+    await router.push('/analyses/42?tab=flows')
+    await flushPromises()
+    const flowCalls = analysesApi.fetchAnalysisFlows.mock.calls.length
+    wrapper.findComponent({ name: 'AnalysisFlowsTab' }).vm.$emit('flow-deleted', 3)
+    await flushPromises()
+    expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBeGreaterThan(flowCalls)
+  })
+
   it('UC-5 AC6 주소의 탭이 이 분석에서 볼 수 없으면 개요를 보이며 알리고, 다른 탭으로 가면 conversation을 지운다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())

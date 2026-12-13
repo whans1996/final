@@ -244,6 +244,12 @@ function onMapSelectionChanged(file) {
   filesSelectionVersion.value++
   onSelectionChanged(file)
 }
+// 지도도 숨겨 두므로 파일 탭의 넣기·빼기, 흐름 만들기·지우기를 알린다 (PR #499 Codex)
+const mapDataVersion = ref(0)
+function onFilesSelectionChanged(file) {
+  mapDataVersion.value++
+  onSelectionChanged(file)
+}
 function onFileExplained(file) {
   trackExplaining(file, false)
   refreshCounts()
@@ -467,6 +473,10 @@ async function refreshCounts() {
 
 // 흐름 탭에서 흐름이 새로 끝나면 올려 "다음 행동"이 다시 판단하게 한다 (Codex #434)
 const flowsDoneTick = ref(0)
+function onFlowsDone() {
+  flowsDoneTick.value++
+  mapDataVersion.value++
+}
 
 function onUpdated(changes) {
   analysis.value = { ...analysis.value, ...changes }
@@ -522,6 +532,7 @@ function selectFlow(flowId, { step = null, replace = false } = {}) {
 
 // 지운 흐름이 주소에 있으면 뺀다 (WP-5 AC27)
 function onFlowDeleted(flowId) {
+  mapDataVersion.value++
   if (selectedFlowId.value === flowId) selectFlow(null, { replace: true })
 }
 
@@ -952,6 +963,7 @@ watch(
                   :apis="analysis.overview?.apis ?? []"
                   :mine="mine"
                   :active="activeTab === 'structure'"
+                  :data-version="mapDataVersion"
                   @select-flow="selectFlow"
                   @selection-changed="onMapSelectionChanged"
                 />
@@ -986,7 +998,7 @@ watch(
                     :selection-version="filesSelectionVersion"
                     @select="selectFile"
                     @explained="onFileExplained"
-                    @selection-changed="onSelectionChanged"
+                    @selection-changed="onFilesSelectionChanged"
                   />
                 </template>
                 <AnalysisFlowsTab
@@ -999,7 +1011,7 @@ watch(
                   @select-file="selectFile"
                   @select-flow="selectFlow"
                   @flow-deleted="onFlowDeleted"
-                  @flows-done="flowsDoneTick++"
+                  @flows-done="onFlowsDone"
                 />
                 <!-- WP-5 AC35: 다시 뽑기가 끝나 상태가 바뀌면 개념 목록을 새로 부른다 -->
                 <AnalysisConceptsTab
