@@ -62,6 +62,9 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   let refreshing = null
+  // UC-1 리뷰: 429를 받은 뒤 Retry-After 동안은 재발급을 서버에 보내지 않는다 (폴링 401마다 한도를 갉아먹지 않게)
+  let blockedUntil = 0
+  let blockedError = null
   let loggingOut = false
 
   /**
@@ -91,6 +94,7 @@ export const useAuthStore = defineStore('auth', () => {
    */
   function refresh() {
     if (loggingOut && !refreshing) return Promise.reject(new Error('로그아웃 중입니다.'))
+    if (!refreshing && Date.now() < blockedUntil) return Promise.reject(blockedError)
     if (!refreshing) {
       const epoch = sessionEpoch
       const hadSession = !!accessToken.value
@@ -112,7 +116,12 @@ export const useAuthStore = defineStore('auth', () => {
         })
         .catch((error) => {
           // 429는 로그인이 끊긴 것이 아니다: 세션을 지우지 않고 다음 요청에서 다시 재발급한다 (UC-1 S3)
-          if (!isTooManyRequests(error)) clear()
+          if (isTooManyRequests(error)) {
+            blockedUntil = Date.now() + retryAfterMs(error)
+            blockedError = error
+          } else {
+            clear()
+          }
           throw error
         })
         .finally(() => {
@@ -122,12 +131,20 @@ export const useAuthStore = defineStore('auth', () => {
     return refreshing
   }
 
-  /** 앱 시작 시 1회. 쿠키가 없거나 만료되었으면 조용히 비로그인으로 시작한다. */
+  /**
+   * 앱 시작 시 1회. 쿠키가 없거나 만료되었으면 조용히 비로그인으로 시작한다.
+   * 다시 시도까지 429면(발표장처럼 한 IP에서 여럿이 동시에 열 때) 기다림이 끝난 뒤 뒤에서 한 번 더 복원한다 (UC-1 리뷰).
+   */
   async function restore() {
     try {
       await refresh()
-    } catch {
-      // 비로그인 상태로 시작
+    } catch (error) {
+      if (!isTooManyRequests(error)) return
+      const epoch = sessionEpoch
+      setTimeout(() => {
+        if (epoch !== sessionEpoch || accessToken.value) return
+        refresh().catch(() => {})
+      }, retryAfterMs(error))
     }
   }
 

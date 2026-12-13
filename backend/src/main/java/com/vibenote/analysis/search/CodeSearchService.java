@@ -58,8 +58,10 @@ public class CodeSearchService {
         String needle = query.toLowerCase(Locale.ROOT);
         List<CodeSearchResponse.Hit> hits = new ArrayList<>();
         List<SearchFile> files =
-                mapper.findFiles(analysisId, !owner, LikeEscape.escape(query), MAX_FILES);
-        for (SearchFile file : files) {
+                mapper.findFiles(analysisId, !owner, LikeEscape.escape(query), MAX_FILES + 1);
+        // 하나 더 읽어 상한을 넘는지만 본다 (정확히 MAX_FILES개면 잘린 것이 아니다)
+        boolean moreFiles = files.size() > MAX_FILES;
+        for (SearchFile file : moreFiles ? files.subList(0, MAX_FILES) : files) {
             List<CodeSearchResponse.Hit> found = searchFile(file, needle);
             for (CodeSearchResponse.Hit hit : found) {
                 if (hits.size() == MAX_HITS) {
@@ -68,7 +70,7 @@ public class CodeSearchService {
                 hits.add(hit);
             }
         }
-        return new CodeSearchResponse(query, hits, files.size() == MAX_FILES);
+        return new CodeSearchResponse(query, hits, moreFiles);
     }
 
     private static List<CodeSearchResponse.Hit> searchFile(SearchFile file, String needle) {

@@ -316,6 +316,43 @@ describe('useAuthStore 로그인 흐름 (F-02 AC8)', () => {
       expect(auth.isLoggedIn).toBe(true)
     })
 
+    it('UC-1 AC9 429 뒤 Retry-After 동안은 재발급을 서버에 보내지 않는다', async () => {
+      authApi.refresh.mockRejectedValue(tooMany('2'))
+      const auth = useAuthStore()
+      auth.setSession(SESSION)
+
+      const first = auth.refresh().catch((error) => error)
+      await vi.advanceTimersByTimeAsync(2000)
+      await first
+      expect(authApi.refresh).toHaveBeenCalledTimes(2)
+
+      const blocked = await auth.refresh().catch((error) => error)
+      expect(blocked.response.status).toBe(429)
+      expect(authApi.refresh).toHaveBeenCalledTimes(2)
+
+      await vi.advanceTimersByTimeAsync(2000)
+      authApi.refresh.mockResolvedValueOnce(SESSION)
+      await expect(auth.refresh()).resolves.toBe('access-1')
+      expect(authApi.refresh).toHaveBeenCalledTimes(3)
+    })
+
+    it('UC-1 AC9 앱 시작 restore가 두 번 429면 기다린 뒤 뒤에서 한 번 더 복원한다', async () => {
+      authApi.refresh
+        .mockRejectedValueOnce(tooMany())
+        .mockRejectedValueOnce(tooMany())
+        .mockResolvedValueOnce(SESSION)
+      const auth = useAuthStore()
+
+      const pending = auth.restore()
+      await vi.advanceTimersByTimeAsync(REFRESH_429_DELAY_MS)
+      await pending
+      expect(auth.isLoggedIn).toBe(false)
+
+      await vi.advanceTimersByTimeAsync(REFRESH_429_DELAY_MS)
+      expect(authApi.refresh).toHaveBeenCalledTimes(3)
+      expect(auth.isLoggedIn).toBe(true)
+    })
+
     it('AC24 다른 에러·네트워크 오류는 다시 시도하지 않는다', async () => {
       authApi.refresh.mockRejectedValueOnce(
         Object.assign(new Error('500'), {

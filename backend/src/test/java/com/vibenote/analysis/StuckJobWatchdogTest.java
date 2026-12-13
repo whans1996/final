@@ -473,7 +473,26 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
                                 LocalDateTime.class,
                                 id))
                 .isNull();
+
+        // 개념 다시 뽑기·퀴즈 재생성·파일 설명 다시 요청도 시작 시각을 비운다 (UC-1 리뷰 권장 1)
+        jdbc.update(
+                "UPDATE analyses SET concept_started_at = ?, quiz_status = 'FAILED',"
+                        + " quiz_started_at = ? WHERE id = ?",
+                minutesAgo(30),
+                minutesAgo(30),
+                analysisId);
+        conceptMapper.startRerun(analysisId);
+        assertThat(analysisMapper.startQuizRegeneration(analysisId, userId, 3)).isEqualTo(1);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT concept_started_at IS NULL AND quiz_started_at IS NULL"
+                                        + " FROM analyses WHERE id = ?",
+                                Boolean.class,
+                                analysisId))
+                .isTrue();
     }
+
+    @Autowired com.vibenote.analysis.concept.AnalysisConceptMapper conceptMapper;
 
     @Test
     void UC1_AC6_개념_다시_뽑기와_퀴즈_재생성은_시작한_뒤_15분이_지나면_FAILED_시작_전이면_그대로() {

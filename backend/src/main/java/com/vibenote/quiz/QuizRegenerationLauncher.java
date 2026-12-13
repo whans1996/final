@@ -39,7 +39,12 @@ class QuizRegenerationLauncher {
         try {
             executor.execute(
                     () -> {
-                        analysisService.markQuizStarted(id);
+                        try {
+                            analysisService.markQuizStarted(id);
+                        } catch (RuntimeException e) {
+                            // 시작 시각을 못 남겨도 생성은 한다. 실패는 생성기가 기록한다 (UC-1 리뷰)
+                            log.warn("작업 {} 시작 시각을 기록하지 못함", id, e);
+                        }
                         runner.run(id, event.count(), event.difficulty());
                     });
         } catch (TaskRejectedException e) {
