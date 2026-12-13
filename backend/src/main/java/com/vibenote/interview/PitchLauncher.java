@@ -37,7 +37,16 @@ class PitchLauncher {
     void launch(PitchRequestedEvent event) {
         long id = event.pitchId();
         try {
-            executor.execute(() -> generator.generate(id));
+            executor.execute(
+                    () -> {
+                        try {
+                            saveService.markStarted(id);
+                        } catch (RuntimeException e) {
+                            // 시작 시각을 못 남겨도 생성은 한다. 실패는 생성기가 기록한다 (UC-1 리뷰)
+                            log.warn("작업 {} 시작 시각을 기록하지 못함", id, e);
+                        }
+                        generator.generate(id);
+                    });
         } catch (TaskRejectedException e) {
             log.warn("요청 시 생성 실행기가 가득 차 소개 자료 {}을 시작하지 못함", id);
             saveService.markFailed(id, ErrorCode.ANALYSIS_500);

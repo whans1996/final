@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.vibenote.analysis.flow.FlowResult;
 import com.vibenote.analysis.flow.FlowService;
 import com.vibenote.common.TestBlobs;
+import com.vibenote.quiz.QuizStatus;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -30,10 +31,11 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
 
     private long flow(long analysisId, String endpoint, LocalDateTime updatedAt) {
         jdbc.update(
-                "INSERT INTO analysis_flows (analysis_id, endpoint, status, created_at, updated_at)"
-                        + " VALUES (?, ?, 'PENDING', ?, ?)",
+                "INSERT INTO analysis_flows (analysis_id, endpoint, status, created_at, updated_at,"
+                        + " started_at) VALUES (?, ?, 'PENDING', ?, ?, ?)",
                 analysisId,
                 endpoint,
+                updatedAt,
                 updatedAt,
                 updatedAt);
         return jdbc.queryForObject(
@@ -122,9 +124,10 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
 
     private long interview(long analysisId, LocalDateTime updatedAt) {
         jdbc.update(
-                "INSERT INTO analysis_interviews (analysis_id, status, created_at, updated_at)"
-                        + " VALUES (?, 'PENDING', ?, ?)",
+                "INSERT INTO analysis_interviews (analysis_id, status, created_at, updated_at,"
+                        + " started_at) VALUES (?, 'PENDING', ?, ?, ?)",
                 analysisId,
+                updatedAt,
                 updatedAt,
                 updatedAt);
         return lastId("analysis_interviews");
@@ -132,9 +135,10 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
 
     private long pitch(long analysisId, LocalDateTime updatedAt) {
         jdbc.update(
-                "INSERT INTO analysis_pitches (analysis_id, status, created_at, updated_at)"
-                        + " VALUES (?, 'PENDING', ?, ?)",
+                "INSERT INTO analysis_pitches (analysis_id, status, created_at, updated_at,"
+                        + " started_at) VALUES (?, 'PENDING', ?, ?, ?)",
                 analysisId,
+                updatedAt,
                 updatedAt,
                 updatedAt);
         return lastId("analysis_pitches");
@@ -149,9 +153,11 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
                 no);
         jdbc.update(
                 "INSERT INTO interview_answers (question_id, user_id, answer, status, created_at,"
-                        + " updated_at) VALUES (?, ?, '내 답입니다 열 글자 이상', 'PENDING', ?, ?)",
+                        + " updated_at, started_at) VALUES (?, ?, '내 답입니다 열 글자 이상', 'PENDING', ?,"
+                        + " ?, ?)",
                 lastId("interview_questions"),
                 userId,
+                updatedAt,
                 updatedAt,
                 updatedAt);
         return lastId("interview_answers");
@@ -160,11 +166,12 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
     private long fileExplain(long analysisId, String path, LocalDateTime requestedAt) {
         jdbc.update(
                 "INSERT INTO analysis_files (analysis_id, path, layer, selected, content_hash,"
-                        + " explain_status, explain_requested_at) VALUES (?, ?, 'other', FALSE,"
-                        + " SHA2(?, 256), 'PENDING', ?)",
+                        + " explain_status, explain_requested_at, explain_started_at) VALUES (?, ?,"
+                        + " 'other', FALSE, SHA2(?, 256), 'PENDING', ?, ?)",
                 analysisId,
                 path,
                 TestBlobs.put(jdbc, "class " + path + " {}"),
+                requestedAt,
                 requestedAt);
         return lastId("analysis_files");
     }
@@ -172,10 +179,11 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
     private long levelRun(long analysisId, long userId, String level, LocalDateTime requestedAt) {
         jdbc.update(
                 "INSERT INTO analysis_level_runs (analysis_id, level, status, requested_by,"
-                        + " requested_at) VALUES (?, ?, 'RUNNING', ?, ?)",
+                        + " requested_at, started_at) VALUES (?, ?, 'RUNNING', ?, ?, ?)",
                 analysisId,
                 level,
                 userId,
+                requestedAt,
                 requestedAt);
         return lastId("analysis_level_runs");
     }
@@ -243,11 +251,12 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
             long userId, long analysisId, boolean saveOriginal, LocalDateTime requestedAt) {
         jdbc.update(
                 "INSERT INTO cover_letter_checks (user_id, analysis_id, mode, status,"
-                        + " save_original, original_text, sentence_count, requested_at)"
-                        + " VALUES (?, ?, 'CHECK', 'PENDING', ?, '자소서 원문', 1, ?)",
+                        + " save_original, original_text, sentence_count, requested_at, started_at)"
+                        + " VALUES (?, ?, 'CHECK', 'PENDING', ?, '자소서 원문', 1, ?, ?)",
                 userId,
                 analysisId,
                 saveOriginal,
+                requestedAt,
                 requestedAt);
         return jdbc.queryForObject("SELECT MAX(id) FROM cover_letter_checks", Long.class);
     }
@@ -392,5 +401,159 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
         assertThat(feedbackSaveService.complete(answerId, analysisId, parsed, oldAnswer + 1))
                 .isTrue();
         assertThat(status("interview_answers", answerId)).isEqualTo("DONE");
+    }
+
+    // ── UC-1 S1·S2·S5: 대기열에서 기다린 시간은 세지 않는다 ──
+
+    @Autowired com.vibenote.analysis.concept.ConceptRerunService conceptRerunService;
+
+    @Test
+    void UC1_AC1_오래_대기한_QUEUED_분석은_감시가_건드리지_않고_재시작_복구만_FAILED로_바꾼다() {
+        long userId = createUser("uc1queued", "JUNIOR");
+        long queued = analysis(userId, "QUEUED", minutesAgo(90), false);
+        long running = analysis(userId, "FETCHING", minutesAgo(31), false);
+
+        watchdog.sweep();
+
+        assertThat(analysisRow(queued).get("status")).isEqualTo("QUEUED");
+        assertThat(analysisRow(running).get("status")).isEqualTo("FAILED");
+        assertThat(analysisService.failInterrupted("재시작")).isPositive();
+        assertThat(analysisRow(queued).get("status")).isEqualTo("FAILED");
+    }
+
+    @Test
+    void UC1_AC3_AC4_시작하지_않은_대기_작업은_오래돼도_남고_시작한_뒤_오래된_것만_FAILED() {
+        long userId = createUser("uc1wait", "JUNIOR");
+        long analysisId = analysis(userId, "DONE", minutesAgo(0), false);
+        long waiting = flow(analysisId, "GET /api/wait", minutesAgo(40));
+        jdbc.update("UPDATE analysis_flows SET started_at = NULL WHERE id = ?", waiting);
+        long startedLate = flow(analysisId, "GET /api/late-start", minutesAgo(40));
+        jdbc.update(
+                "UPDATE analysis_flows SET started_at = ? WHERE id = ?",
+                minutesAgo(3),
+                startedLate);
+        long stuck = flow(analysisId, "GET /api/stuck", minutesAgo(40));
+        long waitingAnswer =
+                answer(userId, interview(analysisId, minutesAgo(0)), 1, minutesAgo(40));
+        jdbc.update("UPDATE interview_answers SET started_at = NULL WHERE id = ?", waitingAnswer);
+        long waitingLetter = coverLetter(userId, analysisId, false, minutesAgo(40));
+        jdbc.update("UPDATE cover_letter_checks SET started_at = NULL WHERE id = ?", waitingLetter);
+
+        watchdog.sweep();
+
+        assertThat(flowStatus(waiting)).isEqualTo("PENDING");
+        assertThat(flowStatus(startedLate)).isEqualTo("PENDING");
+        assertThat(flowStatus(stuck)).isEqualTo("FAILED");
+        assertThat(status("interview_answers", waitingAnswer)).isEqualTo("PENDING");
+        assertThat(status("cover_letter_checks", waitingLetter)).isEqualTo("PENDING");
+        // 재시작 복구는 대기 중인 것도 모두 실패시킨다
+        assertThat(flowService.failInterrupted()).isPositive();
+        assertThat(flowStatus(waiting)).isEqualTo("FAILED");
+    }
+
+    @Test
+    void UC1_AC4_실행기가_시작하면_시작_시각을_채우고_다시_요청하면_비운다() {
+        long userId = createUser("uc1mark", "JUNIOR");
+        long analysisId = analysis(userId, "DONE", minutesAgo(0), false);
+        long id = flow(analysisId, "GET /api/mark", minutesAgo(40));
+        jdbc.update("UPDATE analysis_flows SET started_at = NULL WHERE id = ?", id);
+
+        flowService.markStarted(id);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT started_at FROM analysis_flows WHERE id = ?",
+                                LocalDateTime.class,
+                                id))
+                .isAfter(minutesAgo(1));
+
+        jdbc.update("UPDATE analysis_flows SET status = 'FAILED' WHERE id = ?", id);
+        assertThat(flowMapper.resetFailed(id, 3, minutesAgo(0))).isEqualTo(1);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT started_at FROM analysis_flows WHERE id = ?",
+                                LocalDateTime.class,
+                                id))
+                .isNull();
+
+        // 개념 다시 뽑기·퀴즈 재생성·파일 설명 다시 요청도 시작 시각을 비운다 (UC-1 리뷰 권장 1)
+        jdbc.update(
+                "UPDATE analyses SET concept_started_at = ?, quiz_status = 'FAILED',"
+                        + " quiz_started_at = ? WHERE id = ?",
+                minutesAgo(30),
+                minutesAgo(30),
+                analysisId);
+        conceptMapper.startRerun(analysisId);
+        assertThat(analysisMapper.startQuizRegeneration(analysisId, userId, 3)).isEqualTo(1);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT concept_started_at IS NULL AND quiz_started_at IS NULL"
+                                        + " FROM analyses WHERE id = ?",
+                                Boolean.class,
+                                analysisId))
+                .isTrue();
+    }
+
+    @Autowired com.vibenote.analysis.concept.AnalysisConceptMapper conceptMapper;
+
+    @Test
+    void UC1_AC6_감시로_실패한_옛_실행은_다시_요청한_결과를_덮지_못한다() {
+        long userId = createUser("uc1attempt", "JUNIOR");
+        long id = analysis(userId, "DONE", minutesAgo(0), false);
+        // 옛 실행: 퀴즈 재생성 1번째·개념 다시 뽑기 1번째로 시작했다가 감시가 FAILED로 바꿈
+        jdbc.update(
+                "UPDATE analyses SET quiz_status = 'FAILED', quiz_regenerations = 1,"
+                        + " concept_status = 'FAILED', concept_reruns = 1 WHERE id = ?",
+                id);
+        // 다시 요청 → 2번째 실행
+        assertThat(analysisMapper.startQuizRegeneration(id, userId, 3)).isEqualTo(1);
+        conceptMapper.startRerun(id);
+
+        // 늦게 끝난 옛 실행(번호 1)은 저장도 실패 기록도 하지 못한다
+        assertThat(analysisService.finishQuizRegeneration(id, QuizStatus.READY, 1)).isFalse();
+        analysisService.failQuizRegeneration(id, 1);
+        assertThat(conceptMapper.lockRerunning(id, 1)).isEmpty();
+        assertThat(conceptMapper.finishRerun(id, true, 1)).isZero();
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT CONCAT(quiz_status, '/', concept_status) FROM analyses"
+                                        + " WHERE id = ?",
+                                String.class,
+                                id))
+                .isEqualTo("GENERATING/RUNNING");
+
+        // 새 실행(번호 2)은 그대로 끝낸다
+        assertThat(analysisService.quizAttempt(id)).isEqualTo(2);
+        assertThat(analysisService.finishQuizRegeneration(id, QuizStatus.READY, 2)).isTrue();
+        assertThat(conceptMapper.lockRerunning(id, 2)).isPresent();
+        assertThat(conceptMapper.finishRerun(id, true, 2)).isEqualTo(1);
+    }
+
+    @Test
+    void UC1_AC6_개념_다시_뽑기와_퀴즈_재생성은_시작한_뒤_15분이_지나면_FAILED_시작_전이면_그대로() {
+        long userId = createUser("uc1rerun", "JUNIOR");
+        long stuck = analysis(userId, "DONE", minutesAgo(0), false);
+        long waiting = analysis(userId, "DONE", minutesAgo(0), false);
+        jdbc.update(
+                "UPDATE analyses SET concept_status = 'RUNNING', concept_started_at = ?,"
+                        + " quiz_status = 'GENERATING', quiz_started_at = ? WHERE id = ?",
+                minutesAgo(16),
+                minutesAgo(16),
+                stuck);
+        jdbc.update(
+                "UPDATE analyses SET concept_status = 'RUNNING', quiz_status = 'GENERATING'"
+                        + " WHERE id = ?",
+                waiting);
+
+        watchdog.sweep();
+
+        assertThat(analysisRow(stuck).get("concept_status")).isEqualTo("FAILED");
+        assertThat(analysisRow(stuck).get("quiz_status")).isEqualTo("FAILED");
+        assertThat(analysisRow(waiting).get("concept_status")).isEqualTo("RUNNING");
+        assertThat(analysisRow(waiting).get("quiz_status")).isEqualTo("GENERATING");
+
+        conceptRerunService.markStarted(waiting);
+        analysisService.markQuizStarted(waiting);
+        assertThat(analysisRow(waiting).get("concept_started_at")).isNotNull();
+        assertThat(analysisRow(waiting).get("quiz_started_at")).isNotNull();
     }
 }

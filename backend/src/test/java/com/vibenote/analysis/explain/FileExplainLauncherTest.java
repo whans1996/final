@@ -1,5 +1,6 @@
 package com.vibenote.analysis.explain;
 
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -38,5 +39,17 @@ class FileExplainLauncherTest {
 
         verify(job).run(7L);
         verify(requestService, never()).markFailed(7L);
+    }
+
+    @Test
+    void UC1_시작_시각을_못_남겨도_작업은_실행한다() {
+        FileExplainJob job = mock(FileExplainJob.class);
+        FileExplainRequestService requestService = mock(FileExplainRequestService.class);
+        doThrow(new IllegalStateException("커넥션 없음")).when(requestService).markStarted(9L);
+        FileExplainLauncher launcher = new FileExplainLauncher(job, requestService, Runnable::run);
+
+        launcher.launch(new FileExplainRequestedEvent(9L));
+
+        verify(job).run(9L);
     }
 }

@@ -139,6 +139,9 @@ public final class JavaStructureReader {
         return new Parsed(file, pkg, Set.of(qualify(pkg, fileTypeName(file.getPath()))), detail, 1);
     }
 
+    /** Java 문법 오류 detail (UC-1 M10). 화면에 "N번째 줄"과 함께 보인다. */
+    static final String JAVA_SYNTAX_DETAIL = "Java 문법을 해석하지 못했습니다. 이 줄 근처의 괄호·세미콜론·주석을 확인해 보세요.";
+
     private static Parsed parse(AnalysisFile file, WorkBudget budget) {
         String fileType = fileTypeName(file.getPath());
         ParseResult<CompilationUnit> result = parseCode(file, budget);
@@ -146,7 +149,8 @@ public final class JavaStructureReader {
             Matcher m = PACKAGE_LINE.matcher(file.getContent() == null ? "" : file.getContent());
             String pkg = m.find() ? m.group(1) : "";
             Problem problem = result.getProblems().isEmpty() ? null : result.getProblems().get(0);
-            String message = problem == null ? "Java 코드를 해석하지 못했습니다." : problem.getMessage();
+            // UC-1 M10: JavaParser의 영어 원문 대신 고정 문구 (줄 번호는 그대로 보인다)
+            String message = JAVA_SYNTAX_DETAIL;
             int line =
                     problem == null
                             ? 1
