@@ -218,7 +218,7 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
     conceptsApi.fetchConcepts.mockResolvedValue(page([]))
     const { wrapper, router } = await mountList('/concepts?keyword=없는말&category=vue')
 
-    expect(wrapper.text()).toContain('조건에 맞는 개념 카드가 없습니다')
+    expect(wrapper.text()).toContain('조건에 맞는 개념 카드가 없어요')
 
     await wrapper.find('[data-action="reset-filters"]').trigger('click')
     await flushPromises()
@@ -232,14 +232,14 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
     conceptsApi.fetchConcepts.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
-        details: { sort: '정렬은 POPULAR, LATEST 중 하나여야 합니다.' },
+        message: '입력값이 올바르지 않아요.',
+        details: { sort: '정렬은 POPULAR, LATEST 중 하나여야 해요.' },
       }),
     )
 
     const { wrapper } = await mountList('/concepts?sort=NAME')
 
-    expect(wrapper.find('[role="alert"]').text()).toContain('입력값이 올바르지 않습니다.')
+    expect(wrapper.find('[role="alert"]').text()).toContain('입력값이 올바르지 않아요.')
   })
 
   it('#46 범위를 넘은 page면 마지막 페이지로 바꿔(replace) 다시 조회하고 빈 목록 안내를 보이지 않는다', async () => {
@@ -252,7 +252,7 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/concepts?category=vue&page=3')
     expect(lastCall()).toMatchObject({ category: 'vue', page: 3 })
     expect(wrapper.findAll('[data-role="cards"] li')).toHaveLength(1)
-    expect(wrapper.text()).not.toContain('조건에 맞는 개념 카드가 없습니다')
+    expect(wrapper.text()).not.toContain('조건에 맞는 개념 카드가 없어요')
     expect(wrapper.text()).toContain('3 / 3')
   })
 
@@ -263,7 +263,7 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
 
     expect(conceptsApi.fetchConcepts).toHaveBeenCalledTimes(1)
     expect(router.currentRoute.value.query.page).toBe('5')
-    expect(wrapper.text()).toContain('조건에 맞는 개념 카드가 없습니다')
+    expect(wrapper.text()).toContain('조건에 맞는 개념 카드가 없어요')
   })
 
   it('#46 응답 전에 다른 화면으로 떠나면 늦게 온 범위 초과 응답으로 주소를 바꾸지 않는다', async () => {
@@ -292,7 +292,7 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
     expect(replace).toHaveBeenCalledWith({ query: { category: 'vue', page: '3' } })
     expect(push).toHaveBeenCalledTimes(1) // 테스트가 부른 push뿐
     expect(wrapper.text()).toContain('불러오는 중')
-    expect(wrapper.text()).not.toContain('조건에 맞는 개념 카드가 없습니다')
+    expect(wrapper.text()).not.toContain('조건에 맞는 개념 카드가 없어요')
   })
 
   it('#46 화면을 떠났다가 같은 목록으로 돌아오면 떠난 화면의 늦은 응답으로 주소를 바꾸지 않는다 (Codex 리뷰)', async () => {
@@ -322,7 +322,7 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
     expect(conceptsApi.fetchConcepts.mock.calls[1][1].signal.aborted).toBe(false)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Pinia 상태 관리')
-    expect(wrapper.text()).not.toContain('조건에 맞는 개념 카드가 없습니다')
+    expect(wrapper.text()).not.toContain('조건에 맞는 개념 카드가 없어요')
   })
 })
 

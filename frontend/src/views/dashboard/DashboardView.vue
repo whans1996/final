@@ -137,7 +137,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
           </BaseButton>
         </div>
         <div v-else-if="todayPlans.length === 0" class="flex flex-col items-start gap-2">
-          <p class="text-text-muted">오늘 복습할 카드가 없습니다.</p>
+          <p class="text-text-muted">오늘 복습할 카드가 없어요.</p>
           <BaseButton variant="secondary" size="sm" to="/concepts" data-action="browse-concepts">
             개념 카드 둘러보기
           </BaseButton>
@@ -170,7 +170,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
           </BaseButton>
         </div>
         <div v-else-if="analyses.length === 0" class="flex flex-col items-start gap-3">
-          <p class="text-text-muted">아직 분석한 코드가 없습니다.</p>
+          <p class="text-text-muted">아직 분석한 코드가 없어요.</p>
           <BaseButton to="/analyses/new">분석 요청</BaseButton>
         </div>
         <ul v-else class="m-0 flex list-none flex-col gap-3 p-0">
@@ -214,7 +214,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
         </BaseButton>
       </div>
       <div v-else-if="myChallenges.length === 0" class="flex flex-col items-start gap-3">
-        <p class="text-text-muted">참여 중인 챌린지가 없습니다.</p>
+        <p class="text-text-muted">참여 중인 챌린지가 없어요.</p>
         <BaseButton to="/challenges" data-action="browse-challenges">챌린지 둘러보기</BaseButton>
       </div>
       <MyChallengeList v-else :items="myChallenges" :today="seoulToday" />

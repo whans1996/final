@@ -212,7 +212,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response({ overdue: [], items: [] }))
     const { wrapper } = await mountView()
 
-    expect(wrapper.text()).toContain('이 기간에 복습할 카드가 없습니다.')
+    expect(wrapper.text()).toContain('이 기간에 복습할 카드가 없어요.')
     expect(wrapper.find('[data-action="browse-concepts"]').attributes('href')).toBe('/concepts')
   })
 
@@ -417,7 +417,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
     const { wrapper } = await mountView()
     reviewPlansApi.deleteReviewPlan.mockRejectedValue(
-      apiError(404, { code: 'REVIEW_PLAN_404', message: '복습 계획을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'REVIEW_PLAN_404', message: '복습 계획을 찾을 수 없어요.' }),
     )
 
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -430,7 +430,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     }
 
     expect(item(wrapper, 5).find('[data-message="item-error"]').text()).toBe(
-      '복습 계획을 찾을 수 없습니다.',
+      '복습 계획을 찾을 수 없어요.',
     )
   })
 
@@ -451,7 +451,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       '62',
       '63',
     ])
-    expect(wrapper.text()).toContain('이 기간에 복습할 카드가 없습니다.')
+    expect(wrapper.text()).toContain('이 기간에 복습할 카드가 없어요.')
     expect(wrapper.find('[data-action="browse-concepts"]').exists()).toBe(true)
   })
 
@@ -501,7 +501,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
 
     expect(wrapper.text()).not.toContain('이런 카드부터 시작해 보세요')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('이 기간에 복습할 카드가 없습니다.')
+    expect(wrapper.text()).toContain('이 기간에 복습할 카드가 없어요.')
   })
 
   describe('L-1c', () => {

@@ -334,7 +334,7 @@ describe('DashboardView (F-16 SC-04)', () => {
     )
     const { wrapper } = await mountView()
 
-    expect(section(wrapper, 'today').text()).toContain('오늘 복습할 카드가 없습니다.')
+    expect(section(wrapper, 'today').text()).toContain('오늘 복습할 카드가 없어요.')
   })
 
   it('AC8 맞춤 추천은 추천 카드를 보여 준다', async () => {
@@ -368,7 +368,7 @@ describe('DashboardView (F-16 SC-04)', () => {
     const { wrapper } = await mountView()
     const recent = section(wrapper, 'recent')
 
-    expect(recent.text()).toContain('아직 분석한 코드가 없습니다.')
+    expect(recent.text()).toContain('아직 분석한 코드가 없어요.')
     expect(recent.find('a[href="/analyses/new"]').text()).toBe('분석 요청')
   })
 
@@ -430,7 +430,7 @@ describe('DashboardView (F-16 SC-04)', () => {
     const { wrapper } = await mountView()
     const challenges = section(wrapper, 'challenges')
 
-    expect(challenges.text()).toContain('참여 중인 챌린지가 없습니다.')
+    expect(challenges.text()).toContain('참여 중인 챌린지가 없어요.')
     expect(challenges.find('[data-action="browse-challenges"]').attributes('href')).toBe(
       '/challenges',
     )

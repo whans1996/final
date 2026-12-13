@@ -47,8 +47,8 @@ async function insertCodeBlock() {
   el.focus()
   el.setSelectionRange(caret, caret)
 }
-const PREFILL_FAILED = '첨부할 수 없는 항목이라 빼고 열었습니다.'
-const NOT_MINE = '본인이 쓴 글만 수정할 수 있습니다.'
+const PREFILL_FAILED = '첨부할 수 없는 항목이라 빼고 열었어요.'
+const NOT_MINE = '본인이 쓴 글만 수정할 수 있어요.'
 const ATTACHMENT_ERROR_CODES = ['POST_001', 'POST_002']
 
 const route = useRoute()

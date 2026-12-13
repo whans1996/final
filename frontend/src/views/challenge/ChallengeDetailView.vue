@@ -85,7 +85,7 @@ function applyParticipation({ participantCount, participation }) {
       class="flex flex-col items-start gap-2"
       data-message="challenge-not-found"
     >
-      <p class="m-0 text-text-muted">챌린지를 찾을 수 없습니다.</p>
+      <p class="m-0 text-text-muted">챌린지를 찾을 수 없어요.</p>
       <BaseButton variant="secondary" size="sm" :to="{ name: 'challenge-list' }">
         챌린지 목록 보기
       </BaseButton>

@@ -17,11 +17,11 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 const DEFAULT_TAB = 'ONGOING'
 
 const STATUS_TABS = [
-  { value: 'ONGOING', label: '진행 중', empty: '진행 중인 챌린지가 없습니다.' },
-  { value: 'UPCOMING', label: '예정', empty: '예정된 챌린지가 없습니다.' },
-  { value: 'ENDED', label: '종료', empty: '종료된 챌린지가 없습니다.' },
+  { value: 'ONGOING', label: '진행 중', empty: '진행 중인 챌린지가 없어요.' },
+  { value: 'UPCOMING', label: '예정', empty: '예정된 챌린지가 없어요.' },
+  { value: 'ENDED', label: '종료', empty: '종료된 챌린지가 없어요.' },
 ]
-const MY_TAB = { value: 'MY', label: '내 챌린지', empty: '참여한 챌린지가 없습니다.' }
+const MY_TAB = { value: 'MY', label: '내 챌린지', empty: '참여한 챌린지가 없어요.' }
 
 const route = useRoute()
 const router = useRouter()

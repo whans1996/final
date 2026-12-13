@@ -158,11 +158,11 @@ async function onOwnershipSaved() {
       data-message="not-found"
     >
       <template v-if="notFound === 'TEAM_016'">
-        <p class="m-0">팀 프로젝트를 찾을 수 없습니다.</p>
+        <p class="m-0">팀 프로젝트를 찾을 수 없어요.</p>
         <RouterLink :to="`/teams/${teamId}`">← 팀으로</RouterLink>
       </template>
       <template v-else>
-        <p class="m-0">팀을 찾을 수 없습니다.</p>
+        <p class="m-0">팀을 찾을 수 없어요.</p>
         <RouterLink to="/teams" data-action="back-to-teams">← 내 팀으로</RouterLink>
       </template>
     </div>
@@ -357,7 +357,7 @@ async function onOwnershipSaved() {
               보여요.
             </template>
             <template v-else>
-              아직 퀴즈를 푼 팀원이 없습니다. 각자 분석하고 퀴즈를 풀면 레이어별 이해도가 보입니다.
+              아직 퀴즈를 푼 팀원이 없어요. 각자 분석하고 퀴즈를 풀면 레이어별 이해도가 보여요.
             </template>
           </p>
           <ModuleUnderstandingBars

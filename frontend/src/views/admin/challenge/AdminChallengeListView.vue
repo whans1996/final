@@ -19,10 +19,10 @@ const PAGE_SIZE = 20
 const STATUSES = CHALLENGE_STATUSES.map((s) => s.value)
 
 const EMPTY_MESSAGES = {
-  ALL: '등록된 챌린지가 없습니다.',
-  UPCOMING: '예정된 챌린지가 없습니다.',
-  ONGOING: '진행 중인 챌린지가 없습니다.',
-  ENDED: '종료된 챌린지가 없습니다.',
+  ALL: '등록된 챌린지가 없어요.',
+  UPCOMING: '예정된 챌린지가 없어요.',
+  ONGOING: '진행 중인 챌린지가 없어요.',
+  ENDED: '종료된 챌린지가 없어요.',
 }
 
 const route = useRoute()
@@ -42,8 +42,8 @@ const deleting = ref(false)
 const deleteMessage = computed(() => {
   const count = pendingDelete.value?.participantCount ?? 0
   return count > 0
-    ? `참여자 ${count}명의 참여 기록도 함께 지워집니다. 되돌릴 수 없습니다.`
-    : '참여자가 없어 이 챌린지만 지워집니다. 되돌릴 수 없습니다.'
+    ? `참여자 ${count}명의 참여 기록도 함께 지워져요. 되돌릴 수 없어요.`
+    : '참여자가 없어 이 챌린지만 지워져요. 되돌릴 수 없어요.'
 })
 
 const text = (value) => (typeof value === 'string' ? value : '')
@@ -151,7 +151,7 @@ async function confirmDelete() {
   notice.value = ''
   try {
     await deleteAdminChallenge(target.id)
-    notice.value = `"${target.title}" 챌린지를 삭제했습니다.`
+    notice.value = `"${target.title}" 챌린지를 삭제했어요.`
     pendingDelete.value = null
     await load({ keepNotice: true })
   } catch (error) {

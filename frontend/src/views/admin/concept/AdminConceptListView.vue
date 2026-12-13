@@ -22,10 +22,10 @@ const TABS = ['DRAFT', 'PUBLISHED', 'HIDDEN', 'ALL']
 const SOURCES = CONCEPT_SOURCES.map((s) => s.value)
 
 const EMPTY_MESSAGES = {
-  DRAFT: '검수할 초안이 없습니다.',
-  PUBLISHED: '공개된 카드가 없습니다.',
-  HIDDEN: '숨긴 카드가 없습니다.',
-  ALL: '개념 카드가 없습니다.',
+  DRAFT: '검수할 초안이 없어요.',
+  PUBLISHED: '공개된 카드가 없어요.',
+  HIDDEN: '숨긴 카드가 없어요.',
+  ALL: '개념 카드가 없어요.',
 }
 
 const route = useRoute()
@@ -74,7 +74,7 @@ watch(conditions, ({ source, keyword }) => Object.assign(form, { source, keyword
 
 const emptyMessage = computed(() => {
   const { tab, source, keyword } = conditions.value
-  return source || keyword ? '조건에 맞는 카드가 없습니다.' : EMPTY_MESSAGES[tab]
+  return source || keyword ? '조건에 맞는 카드가 없어요.' : EMPTY_MESSAGES[tab]
 })
 
 // 조건을 빠르게 바꾸면 이전 요청을 취소하고 늦게 온 응답은 버린다. 화면이 사라지면 남은 요청을 무효로 해

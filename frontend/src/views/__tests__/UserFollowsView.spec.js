@@ -106,27 +106,27 @@ describe('UserFollowsView (F-04 AC10)', () => {
     followsApi.fetchFollowings.mockResolvedValue(page([]))
 
     const { wrapper } = await open('/users/3/follows?tab=followers')
-    expect(wrapper.text()).toContain('아직 팔로워가 없습니다.')
+    expect(wrapper.text()).toContain('아직 팔로워가 없어요.')
 
     await wrapper.find('[data-tab="followings"]').trigger('click')
     await flushPromises()
-    expect(wrapper.text()).toContain('아직 팔로우한 사람이 없습니다.')
+    expect(wrapper.text()).toContain('아직 팔로우한 사람이 없어요.')
   })
 
   it('AC10 USER_404면 탈퇴·없는 사용자 안내를 보여 준다', async () => {
     usersApi.fetchUser.mockRejectedValue(
-      apiError(404, { code: 'USER_404', message: '존재하지 않거나 탈퇴한 사용자입니다.' }),
+      apiError(404, { code: 'USER_404', message: '존재하지 않거나 탈퇴한 사용자예요.' }),
     )
     followsApi.fetchFollowStatus.mockRejectedValue(
-      apiError(404, { code: 'USER_404', message: '존재하지 않거나 탈퇴한 사용자입니다.' }),
+      apiError(404, { code: 'USER_404', message: '존재하지 않거나 탈퇴한 사용자예요.' }),
     )
     followsApi.fetchFollowers.mockRejectedValue(
-      apiError(404, { code: 'USER_404', message: '존재하지 않거나 탈퇴한 사용자입니다.' }),
+      apiError(404, { code: 'USER_404', message: '존재하지 않거나 탈퇴한 사용자예요.' }),
     )
 
     const { wrapper } = await open('/users/3/follows')
 
-    expect(wrapper.text()).toContain('탈퇴했거나 없는 사용자입니다.')
+    expect(wrapper.text()).toContain('탈퇴했거나 없는 사용자예요.')
     expect(wrapper.find('[data-follow-user]').exists()).toBe(false)
   })
 

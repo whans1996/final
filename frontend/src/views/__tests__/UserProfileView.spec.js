@@ -102,7 +102,7 @@ describe('UserProfileView (F-03 AC9)', () => {
   it('AC9 404면 탈퇴했거나 없는 사용자라고 알려 준다', async () => {
     const notFound = apiError(404, {
       code: 'USER_404',
-      message: '존재하지 않거나 탈퇴한 사용자입니다.',
+      message: '존재하지 않거나 탈퇴한 사용자예요.',
     })
     usersApi.fetchUser.mockRejectedValue(notFound)
     usersApi.fetchUserStats.mockRejectedValue(notFound)
@@ -110,7 +110,7 @@ describe('UserProfileView (F-03 AC9)', () => {
     const { wrapper } = await mountAt(UserProfileView, '/users/99')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('탈퇴했거나 없는 사용자입니다.')
+    expect(wrapper.text()).toContain('탈퇴했거나 없는 사용자예요.')
     expect(wrapper.find('[data-stat="analysisCount"]').exists()).toBe(false)
   })
 
@@ -219,7 +219,7 @@ describe('UserProfileView 찜한 카드 절 (F-12 AC15)', () => {
 
   it('AC15 프로필이 404면 찜한 카드 절을 그리지 않는다', async () => {
     usersApi.fetchUser.mockRejectedValue(
-      apiError(404, { code: 'USER_404', message: '사용자를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'USER_404', message: '사용자를 찾을 수 없어요.' }),
     )
 
     const { wrapper } = await mountAt(UserProfileView, '/users/3')

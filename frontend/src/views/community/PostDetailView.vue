@@ -112,9 +112,7 @@ watch(
 // 댓글은 글과 함께 지워진다 (FK CASCADE). 있으면 확인 문구에 개수를 알린다 (#210)
 function deleteConfirmMessage() {
   const count = liveCommentCount.value ?? post.value.commentCount ?? 0
-  return count > 0
-    ? `이 글을 삭제할까요?\n댓글 ${count}개도 함께 삭제됩니다.`
-    : '이 글을 삭제할까요?'
+  return count > 0 ? `이 글을 삭제할까요?\n댓글 ${count}개도 함께 삭제돼요.` : '이 글을 삭제할까요?'
 }
 
 async function onAdminDelete() {
@@ -158,7 +156,7 @@ async function onDelete() {
     <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
 
     <div v-else-if="notFound" class="mt-6">
-      <p>게시글을 찾을 수 없습니다.</p>
+      <p>게시글을 찾을 수 없어요.</p>
       <RouterLink to="/community">목록으로</RouterLink>
     </div>
 
@@ -238,7 +236,7 @@ async function onDelete() {
         v-if="canAdminDelete"
         v-model:open="adminDeleteOpen"
         title="이 글을 삭제할까요?"
-        message="관리자 권한으로 남의 글과 그 댓글을 지웁니다. 되돌릴 수 없어요."
+        message="관리자 권한으로 남의 글과 그 댓글을 지워요. 되돌릴 수 없어요."
         confirm-label="삭제"
         danger
         :loading="deleting"

@@ -274,7 +274,7 @@ const sectionTitle = 'm-0 text-lg'
           <span class="sr-only">(새 탭)</span>
         </a>
       </p>
-      <p v-if="generatedBy?.curated" class="m-0">AI가 만든 결과를 사람이 다듬었습니다.</p>
+      <p v-if="generatedBy?.curated" class="m-0">AI가 만든 결과를 사람이 다듬었어요.</p>
     </div>
   </div>
 </template>

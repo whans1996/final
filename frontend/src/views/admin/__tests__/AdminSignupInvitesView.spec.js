@@ -137,8 +137,8 @@ describe('AdminSignupInvitesView (O-1a AC13~AC15, #448)', () => {
 
     expect(invitesApi.createSignupInvite).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('이름표는 1~50자로 입력하세요.')
-    expect(wrapper.text()).toContain('최대 사용 수는 1~500입니다.')
-    expect(wrapper.text()).toContain('유효 일수는 1~30일입니다.')
+    expect(wrapper.text()).toContain('최대 사용 수는 1~500이에요.')
+    expect(wrapper.text()).toContain('유효 일수는 1~30일이에요.')
   })
 
   it('AC14 서버 400 COMMON_400의 칸별 사유도 같은 자리에 보인다', async () => {
@@ -192,7 +192,7 @@ describe('AdminSignupInvitesView (O-1a AC13~AC15, #448)', () => {
     await panel.find('[data-action="copy-invite-code"]').trigger('click')
     await flushPromises()
     expect(writeText).toHaveBeenCalledWith('K7QM-X4RT-9PWA')
-    expect(wrapper.find('[data-role="copy-result"]').text()).toBe('복사했습니다')
+    expect(wrapper.find('[data-role="copy-result"]').text()).toBe('복사했어요')
 
     await panel.find('[data-action="close-invite-code"]').trigger('click')
     await flushPromises()
@@ -216,7 +216,7 @@ describe('AdminSignupInvitesView (O-1a AC13~AC15, #448)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-role="copy-result"]').text()).toBe(
-      '복사하지 못했습니다. 코드를 직접 복사해 주세요.',
+      '복사하지 못했어요. 코드를 직접 복사해 주세요.',
     )
     vi.unstubAllGlobals()
   })

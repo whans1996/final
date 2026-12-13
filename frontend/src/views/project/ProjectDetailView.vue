@@ -254,7 +254,7 @@ async function onRename() {
         <ConfirmDialog
           v-model:open="deleteOpen"
           title="프로젝트를 지울까요?"
-          :message="`분석 ${project.analyses.length}개가 모두 지워집니다. 되돌릴 수 없어요.`"
+          :message="`분석 ${project.analyses.length}개가 모두 지워져요. 되돌릴 수 없어요.`"
           confirm-label="삭제"
           danger
           :loading="deleting"

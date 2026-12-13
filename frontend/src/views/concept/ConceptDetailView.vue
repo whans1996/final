@@ -158,7 +158,7 @@ onScopeDispose(() => disposeEsc?.())
     <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
 
     <div v-else-if="notFound" class="mt-6 grid justify-items-start gap-3">
-      <p>개념 카드를 찾을 수 없습니다.</p>
+      <p>개념 카드를 찾을 수 없어요.</p>
       <BaseButton
         variant="secondary"
         data-action="not-found-to-list"
@@ -245,7 +245,7 @@ onScopeDispose(() => disposeEsc?.())
         <span v-else class="[overflow-wrap:anywhere]">{{ concept.referenceUrl }}</span>
         <p class="mt-2 mb-0 text-sm text-text-muted">
           카드가 참고한 문서 전체와 라이선스는
-          <RouterLink to="/licenses">참고 문서와 라이선스</RouterLink>에 있습니다.
+          <RouterLink to="/licenses">참고 문서와 라이선스</RouterLink>에 있어요.
         </p>
       </section>
 

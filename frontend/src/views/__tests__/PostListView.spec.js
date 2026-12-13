@@ -88,7 +88,7 @@ describe('PostListView (F-17 AC13·AC14)', () => {
     postsApi.fetchPosts.mockResolvedValue(page([]))
     const { wrapper, router } = await mountList('/community?boardType=FREE&keyword=없는글')
 
-    expect(wrapper.text()).toContain('게시글이 없습니다')
+    expect(wrapper.text()).toContain('게시글이 없어요')
     await wrapper.find('[data-action="reset-search"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ boardType: 'FREE' })
@@ -159,7 +159,7 @@ describe('PostListView (F-17 AC13·AC14)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/community?boardType=QNA&page=2')
     expect(lastCall()).toMatchObject({ boardType: 'QNA', page: 2 })
     expect(wrapper.text()).toContain('트랜잭션 질문')
-    expect(wrapper.text()).not.toContain('게시글이 없습니다')
+    expect(wrapper.text()).not.toContain('게시글이 없어요')
   })
 
   it('#46 응답 전에 다른 화면으로 떠나면 늦게 온 범위 초과 응답으로 주소를 바꾸지 않는다', async () => {
@@ -187,7 +187,7 @@ describe('PostListView (F-17 AC13·AC14)', () => {
     expect(replace).toHaveBeenCalledWith({ query: { boardType: 'QNA', page: '2' } })
     expect(push).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('불러오는 중')
-    expect(wrapper.text()).not.toContain('게시글이 없습니다')
+    expect(wrapper.text()).not.toContain('게시글이 없어요')
   })
 
   it('#46 화면을 떠났다가 같은 목록으로 돌아오면 떠난 화면의 늦은 응답으로 주소를 바꾸지 않는다 (Codex 리뷰)', async () => {

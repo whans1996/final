@@ -155,7 +155,7 @@ function goWrite() {
         <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
         <RowList v-else-if="loadError" :error="loadError" @retry="load" />
 
-        <EmptyState v-else-if="items.length === 0" message="게시글이 없습니다">
+        <EmptyState v-else-if="items.length === 0" message="게시글이 없어요">
           <template v-if="conditions.keyword" #action>
             <BaseButton variant="secondary" data-action="reset-search" @click="resetSearch">
               검색 초기화
