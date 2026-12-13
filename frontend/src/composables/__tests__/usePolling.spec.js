@@ -149,3 +149,43 @@ describe('usePolling', () => {
     expect(task).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('usePolling 숨긴 탭 패널 (UC-5 D4, PR 501 Codex)', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('UC-5 AC4 TabActiveScope가 숨겨지면 멈추고, 다시 보이면 바로 1회 실행한 뒤 이어 간다', async () => {
+    const { ref: vueRef, nextTick } = await import('vue')
+    const { default: TabActiveScope } = await import('@/components/common/TabActiveScope.vue')
+    const task = vi.fn(async () => true)
+    const Child = defineComponent({
+      setup() {
+        usePolling(task, { interval: 1000 }).start()
+        return () => h('span')
+      },
+    })
+    const active = vueRef(true)
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () => h(TabActiveScope, { active: active.value }, () => h(Child)),
+      }),
+    )
+    await vi.advanceTimersByTimeAsync(0)
+    expect(task).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(task).toHaveBeenCalledTimes(2)
+
+    active.value = false
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(task).toHaveBeenCalledTimes(2)
+
+    active.value = true
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(task).toHaveBeenCalledTimes(3)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(task).toHaveBeenCalledTimes(4)
+    wrapper.unmount()
+  })
+})

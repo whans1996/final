@@ -24,6 +24,7 @@
 // 10초마다 확인해 끝나면 알린다 (WP-4 AC8·AC10·AC11·AC12).
 // 진행 중에는 "약 n분 남음"(estimatedSecondsLeft), 같은 커밋·같은 수준의 이전 분석이 있으면 진행·결과 화면 모두에 안내와 링크를 둔다 (WP-4 AC20·AC21).
 // ?sample=1(샘플 체험 목록에서 옴)이면 탭 위에 "1 설명 → 2 개념 카드 → 3 퀴즈" 띠를 두고, 퀴즈 탭은 샘플 퀴즈(화면에서만 채점)다 (WP-4 AC16·AC17).
+import TabActiveScope from '@/components/common/TabActiveScope.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
@@ -522,9 +523,14 @@ function levelLabel(level) {
 function selectTab(name, { replace = false } = {}) {
   if (name === activeTab.value) return
   const query = { ...route.query, tab: name }
-  // UC-5 D6: 묻기 탭의 대화 id는 그 탭을 떠나면 지운다
-  if (name !== 'qa') delete query.conversation
-  else if (pendingQaConversation != null) {
+  // UC-5 D6: 묻기 탭의 대화 id는 그 탭을 떠나면 주소에서 지운다. 다만 남긴 초안이 그 대화에 이어 묻는 글일 수 있어
+  // 기억했다가 묻기 탭으로 돌아오면 다시 연다 (숨긴 동안 새 대화가 생겼으면 그 대화, PR 499 Codex)
+  if (name !== 'qa') {
+    if (activeTab.value === 'qa' && route.query.conversation) {
+      pendingQaConversation ??= Number(route.query.conversation)
+    }
+    delete query.conversation
+  } else if (pendingQaConversation != null) {
     query.conversation = String(pendingQaConversation)
     pendingQaConversation = null
   }
@@ -946,8 +952,10 @@ watch(
           >
             <template v-for="tab in tabs" :key="tab.name" #[tab.name]>
               <!-- UC-5 D4: 한 번 연 탭만 그리고, 다른 탭으로 가도 지우지 않는다 (다시 불러오지 않고 지도 위치 등 상태 유지) -->
-              <div
+              <!-- 숨긴 패널 안의 폴링(흐름·퀴즈·면접 피드백 등)은 TabActiveScope가 멈춘다 -->
+              <TabActiveScope
                 v-if="visitedTabs.has(tab.name)"
+                :active="activeTab === tab.name"
                 class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
                 :data-panel="tab.name"
               >
@@ -1083,7 +1091,7 @@ watch(
                   :regenerations-left="analysis.quizRegenerationsLeft ?? 0"
                   @updated="onUpdated"
                 />
-              </div>
+              </TabActiveScope>
             </template>
           </BaseTabs>
         </template>
