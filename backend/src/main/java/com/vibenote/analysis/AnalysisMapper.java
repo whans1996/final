@@ -241,10 +241,16 @@ public interface AnalysisMapper {
     int startQuizAppend(@Param("id") long id, @Param("userId") long userId, @Param("max") int max);
 
     /** 재생성 실패로 끝낸다: 퀴즈 행이 있으면(덧붙이기) READY, 없으면 FAILED (L-1a AC6, WP-7 AC20). 바꾼 행 수. */
-    int failQuizRegeneration(@Param("id") long id);
+    int failQuizRegeneration(@Param("id") long id, @Param("attempt") Integer attempt);
+
+    /** 퀴즈 재생성 실행 번호 = 지금까지 요청 수 (UC-1: 감시로 실패한 옛 실행이 다시 요청한 결과를 덮지 않게). 행이 없으면 null */
+    Integer findQuizAttempt(@Param("id") long id);
 
     /** 재생성 중(GENERATING)이고 삭제되지 않은 분석의 퀴즈 상태를 바꾼다 (L-1a AC5·AC6·AC8). 바꾼 행 수. */
-    int finishQuizRegeneration(@Param("id") long id, @Param("quizStatus") QuizStatus quizStatus);
+    int finishQuizRegeneration(
+            @Param("id") long id,
+            @Param("quizStatus") QuizStatus quizStatus,
+            @Param("attempt") Integer attempt);
 
     /** 퀴즈 재생성 중(GENERATING)이고 삭제되지 않은 분석인지 (L-1a AC8). */
     boolean isQuizRegenerating(@Param("id") long id);

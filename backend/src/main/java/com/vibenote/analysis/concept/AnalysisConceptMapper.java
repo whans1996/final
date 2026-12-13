@@ -23,10 +23,17 @@ public interface AnalysisConceptMapper {
     void startRerun(@Param("analysisId") long analysisId);
 
     /** RUNNING인 미삭제 분석 행을 잠근다. 아니면 empty (그 사이 삭제·재시작 정리). */
-    java.util.Optional<Long> lockRerunning(@Param("analysisId") long analysisId);
+    java.util.Optional<Long> lockRerunning(
+            @Param("analysisId") long analysisId, @Param("attempt") Integer attempt);
+
+    /** 다시 뽑기 실행 번호 = 지금까지 다시 뽑기 수 (UC-1). 행이 없으면 null */
+    Integer findRerunAttempt(@Param("analysisId") long analysisId);
 
     /** RUNNING이면 끝낸다: 실패면 FAILED, 아니면 READY·EMPTY (WP-5 AC35). */
-    int finishRerun(@Param("analysisId") long analysisId, @Param("failed") boolean failed);
+    int finishRerun(
+            @Param("analysisId") long analysisId,
+            @Param("failed") boolean failed,
+            @Param("attempt") Integer attempt);
 
     /** RUNNING인 다시 뽑기를 모두 FAILED로 (서버 재시작). */
     int failRunningReruns(@Param("before") LocalDateTime before);

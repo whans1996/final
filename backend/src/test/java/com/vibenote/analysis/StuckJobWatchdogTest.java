@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.vibenote.analysis.flow.FlowResult;
 import com.vibenote.analysis.flow.FlowService;
 import com.vibenote.common.TestBlobs;
+import com.vibenote.quiz.QuizStatus;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -493,6 +494,39 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
     }
 
     @Autowired com.vibenote.analysis.concept.AnalysisConceptMapper conceptMapper;
+
+    @Test
+    void UC1_AC6_감시로_실패한_옛_실행은_다시_요청한_결과를_덮지_못한다() {
+        long userId = createUser("uc1attempt", "JUNIOR");
+        long id = analysis(userId, "DONE", minutesAgo(0), false);
+        // 옛 실행: 퀴즈 재생성 1번째·개념 다시 뽑기 1번째로 시작했다가 감시가 FAILED로 바꿈
+        jdbc.update(
+                "UPDATE analyses SET quiz_status = 'FAILED', quiz_regenerations = 1,"
+                        + " concept_status = 'FAILED', concept_reruns = 1 WHERE id = ?",
+                id);
+        // 다시 요청 → 2번째 실행
+        assertThat(analysisMapper.startQuizRegeneration(id, userId, 3)).isEqualTo(1);
+        conceptMapper.startRerun(id);
+
+        // 늦게 끝난 옛 실행(번호 1)은 저장도 실패 기록도 하지 못한다
+        assertThat(analysisService.finishQuizRegeneration(id, QuizStatus.READY, 1)).isFalse();
+        analysisService.failQuizRegeneration(id, 1);
+        assertThat(conceptMapper.lockRerunning(id, 1)).isEmpty();
+        assertThat(conceptMapper.finishRerun(id, true, 1)).isZero();
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT CONCAT(quiz_status, '/', concept_status) FROM analyses"
+                                        + " WHERE id = ?",
+                                String.class,
+                                id))
+                .isEqualTo("GENERATING/RUNNING");
+
+        // 새 실행(번호 2)은 그대로 끝낸다
+        assertThat(analysisService.quizAttempt(id)).isEqualTo(2);
+        assertThat(analysisService.finishQuizRegeneration(id, QuizStatus.READY, 2)).isTrue();
+        assertThat(conceptMapper.lockRerunning(id, 2)).isPresent();
+        assertThat(conceptMapper.finishRerun(id, true, 2)).isEqualTo(1);
+    }
 
     @Test
     void UC1_AC6_개념_다시_뽑기와_퀴즈_재생성은_시작한_뒤_15분이_지나면_FAILED_시작_전이면_그대로() {

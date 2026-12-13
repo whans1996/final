@@ -79,7 +79,19 @@ public class ConceptRerunService {
     @Transactional(
             propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void markFailed(long analysisId) {
-        conceptMapper.finishRerun(analysisId, true);
+        conceptMapper.finishRerun(analysisId, true, null);
+    }
+
+    /** attempt가 있으면 그 실행 번호일 때만 FAILED로 (UC-1) */
+    @Transactional(
+            propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public void markFailed(long analysisId, Integer attempt) {
+        conceptMapper.finishRerun(analysisId, true, attempt);
+    }
+
+    /** 다시 뽑기 실행 번호 (UC-1). 실행기에서 시작할 때 읽어 저장·실패에 넘긴다 */
+    public Integer attempt(long analysisId) {
+        return conceptMapper.findRerunAttempt(analysisId);
     }
 
     /** 재시작으로 중단된 다시 뽑기를 FAILED로 (WP-5 AC35, 흐름 failAllPending과 같음). 바꾼 수. */

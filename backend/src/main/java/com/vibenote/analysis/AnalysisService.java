@@ -821,7 +821,13 @@ public class AnalysisService {
      */
     @Transactional
     public boolean finishQuizRegeneration(long analysisId, QuizStatus status) {
-        return analysisMapper.finishQuizRegeneration(analysisId, status) == 1;
+        return finishQuizRegeneration(analysisId, status, null);
+    }
+
+    /** attempt가 있으면 그 실행 번호일 때만 끝낸다 (UC-1: 감시로 실패한 옛 실행이 다시 요청한 결과를 덮지 않게) */
+    @Transactional
+    public boolean finishQuizRegeneration(long analysisId, QuizStatus status, Integer attempt) {
+        return analysisMapper.finishQuizRegeneration(analysisId, status, attempt) == 1;
     }
 
     /**
@@ -831,7 +837,18 @@ public class AnalysisService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void failQuizRegeneration(long analysisId) {
         // 덧붙이기(WP-7 AC20)였으면 이미 있는 문항이 그대로라 READY로 돌린다
-        analysisMapper.failQuizRegeneration(analysisId);
+        analysisMapper.failQuizRegeneration(analysisId, null);
+    }
+
+    /** attempt가 있으면 그 실행 번호일 때만 실패로 (UC-1) */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void failQuizRegeneration(long analysisId, Integer attempt) {
+        analysisMapper.failQuizRegeneration(analysisId, attempt);
+    }
+
+    /** 퀴즈 재생성 실행 번호 (UC-1). 실행기에서 시작할 때 읽어 결과 저장·실패에 넘긴다 */
+    public Integer quizAttempt(long analysisId) {
+        return analysisMapper.findQuizAttempt(analysisId);
     }
 
     /** 퀴즈 재생성 중이고 삭제되지 않은 분석인지. 재생성 실행기가 LLM을 부르기 전에 확인한다 (L-1a AC8). */

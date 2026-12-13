@@ -444,12 +444,19 @@
         UPDATE analyses a
         SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED')
         WHERE a.id = #{id} AND a.quiz_status = 'GENERATING' AND a.deleted_at IS NULL
+          <if test="attempt != null">AND a.quiz_regenerations = #{attempt}</if>
     </update>
+
+    <!-- UC-1: 실행 번호 = 지금까지 재생성 요청 수 (요청마다 +1) -->
+    <select id="findQuizAttempt" resultType="java.lang.Integer">
+        SELECT quiz_regenerations FROM analyses WHERE id = #{id}
+    </select>
 
     <!-- L-1a AC5·AC6·AC8. 재생성 중이고 삭제되지 않았을 때만 결과를 기록한다 -->
     <update id="finishQuizRegeneration">
         UPDATE analyses SET quiz_status = #{quizStatus}
         WHERE id = #{id} AND quiz_status = 'GENERATING' AND deleted_at IS NULL
+          <if test="attempt != null">AND quiz_regenerations = #{attempt}</if>
     </update>
 
     <!-- L-1a AC8. LLM을 부르기 전에 아직 재생성할 분석인지 (삭제·탈퇴면 크레딧을 쓰지 않는다) -->

@@ -36,7 +36,13 @@
     <select id="lockRerunning" resultType="long">
         SELECT id FROM analyses
         WHERE id = #{analysisId} AND concept_status = 'RUNNING' AND deleted_at IS NULL
+          <if test="attempt != null">AND concept_reruns = #{attempt}</if>
         FOR UPDATE
+    </select>
+
+    <!-- UC-1: 실행 번호 = 지금까지 다시 뽑기 수 (요청마다 +1) -->
+    <select id="findRerunAttempt" resultType="java.lang.Integer">
+        SELECT concept_reruns FROM analyses WHERE id = #{analysisId}
     </select>
 
     <update id="finishRerun">
@@ -47,6 +53,7 @@
                          WHERE ac.analysis_id = #{analysisId} AND ac.hidden_at IS NULL) THEN 'READY'
             ELSE 'EMPTY' END
         WHERE id = #{analysisId} AND concept_status = 'RUNNING'
+          <if test="attempt != null">AND concept_reruns = #{attempt}</if>
     </update>
 
     <update id="failRunningReruns">
