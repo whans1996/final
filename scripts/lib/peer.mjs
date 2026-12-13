@@ -326,19 +326,20 @@ export function peerPrs(peerGithub, { timeout = 3000 } = {}) {
  * firstParent: develop에 직접 쌓인 커밋(= GitHub PR 병합 커밋)의 작성자. GitHub이 머지한 사람의 프로필 Name(비어 있으면 계정)으로 만들므로
  * PC마다 git user.name이 달라도 같은 사람으로 판정할 수 있다 (H-7). 프로필 Name을 계정과 다르게 정하면 내 머지도 알린다(안전한 쪽, conventions 9절)
  */
-export function developChanges(prevSha, currSha, { cwd = ROOT } = {}) {
+export function developChanges(prevSha, currSha, { cwd = ROOT, timeoutMs = LOCAL_GIT_TIMEOUT } = {}) {
   if (!prevSha || !currSha || prevSha === currSha) return null;
-  const log = git(['log', '--format=%h%x09%an%x09%s', `${prevSha}..${currSha}`], { cwd, timeout: LOCAL_GIT_TIMEOUT });
+  const timeout = timeoutMs;
+  const log = git(['log', '--format=%h%x09%an%x09%s', `${prevSha}..${currSha}`], { cwd, timeout });
   if (!log.ok) return null;
   return {
     commits: log.out.split('\n').filter(Boolean).map((l) => {
       const [sha, author, subject] = l.split('\t');
       return { sha, author, subject };
     }),
-    firstParent: git(['log', '--first-parent', '--format=%an', `${prevSha}..${currSha}`], { cwd, timeout: LOCAL_GIT_TIMEOUT })
+    firstParent: git(['log', '--first-parent', '--format=%an', `${prevSha}..${currSha}`], { cwd, timeout })
       .out.split('\n')
       .filter(Boolean),
-    files: git(['diff', '--name-only', prevSha, currSha], { cwd, timeout: LOCAL_GIT_TIMEOUT }).out.split('\n').filter(Boolean),
+    files: git(['diff', '--name-only', prevSha, currSha], { cwd, timeout }).out.split('\n').filter(Boolean),
   };
 }
 
