@@ -16,6 +16,7 @@ import {
 } from 'vue-router'
 import ChunkReloadNotice from '@/components/common/ChunkReloadNotice.vue'
 import CommandPalette from '@/components/shell/CommandPalette.vue'
+import ConfirmHost from '@/components/common/ConfirmHost.vue'
 import HotkeyHelpDialog from '@/components/shell/HotkeyHelpDialog.vue'
 import AppShell from '@/layouts/AppShell.vue'
 import GuestShell from '@/layouts/GuestShell.vue'
@@ -52,6 +53,7 @@ const shell = computed(() => {
   <RouterView v-else />
   <!-- 셸 밖에 한 번: 랜딩(bare)에서도 동작한다 (WP-12b AC9·AC12·AC16) -->
   <CommandPalette />
+  <ConfirmHost />
   <HotkeyHelpDialog />
   <ChunkReloadNotice />
 </template>

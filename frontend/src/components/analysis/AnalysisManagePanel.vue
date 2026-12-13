@@ -19,6 +19,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import FormField from '@/components/common/FormField.vue'
+import { askConfirm } from '@/composables/useConfirmDialog'
 
 const TITLE_MAX = 100
 const MEMO_MAX = 1000
@@ -156,7 +157,7 @@ async function confirmUnpublish() {
 }
 
 async function remove() {
-  if (!window.confirm(DELETE_CONFIRM)) return
+  if (!(await askConfirm(DELETE_CONFIRM))) return
   deleting.value = true
   deleteError.value = ''
   try {

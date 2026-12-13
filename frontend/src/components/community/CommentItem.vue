@@ -12,6 +12,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import CommentForm from '@/components/community/CommentForm.vue'
 import ReportDialog from '@/components/community/ReportDialog.vue'
 import { authorName, formatDateTime } from '@/components/community/boardTypes'
+import { askConfirm } from '@/composables/useConfirmDialog'
 
 const props = defineProps({
   comment: { type: Object, required: true },
@@ -80,7 +81,7 @@ async function onAdminDelete() {
 }
 
 async function onDelete() {
-  if (!window.confirm('이 댓글을 삭제할까요?')) return
+  if (!(await askConfirm('이 댓글을 삭제할까요?'))) return
   deleting.value = true
   error.value = ''
   try {

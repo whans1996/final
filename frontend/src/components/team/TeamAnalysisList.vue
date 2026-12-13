@@ -18,6 +18,7 @@ import TeamAnalysisPicker from './TeamAnalysisPicker.vue'
 import { formatDate } from './teamLabels'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useAuthStore } from '@/stores/auth'
+import { askConfirm } from '@/composables/useConfirmDialog'
 
 const props = defineProps({
   teamId: { type: Number, required: true },
@@ -89,9 +90,10 @@ async function onToggleContent(item) {
 
 async function onUnshare(item) {
   if (
-    !window.confirm(
+    !(await askConfirm(
       '이 분석의 공유를 해제할까요? 팀원의 풀이 기록은 남고, 이 분석의 팀 목표는 함께 삭제됩니다.',
-    )
+      { confirmLabel: '공유 해제' },
+    ))
   )
     return
   const teamId = props.teamId

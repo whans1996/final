@@ -1,6 +1,6 @@
 <script setup>
 // SC-23 "팀 프로젝트 {n}/3" 영역 (T-1a AC12). 멤버는 목록과 "열기"(SC-29), 팀장은 주소 등록·삭제까지.
-// 삭제는 window.confirm으로 확인한다 (팀 상세 자체의 넘기기·떠나기·내보내기는 WP-10 #395에서 ConfirmDialog로 옮겼다. 하위 영역은 그대로).
+// 삭제는 askConfirm(앱 공통 ConfirmDialog, UC-9 U3)으로 확인한다 (팀 상세 자체의 넘기기·떠나기·내보내기는 WP-10 #395에서 ConfirmDialog로 옮겼다. 하위 영역은 그대로).
 import { computed, ref, watch } from 'vue'
 import { FolderGit2 } from 'lucide-vue-next'
 import {
@@ -14,6 +14,7 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import { askConfirm } from '@/composables/useConfirmDialog'
 
 const props = defineProps({
   teamId: { type: Number, required: true },
@@ -87,9 +88,9 @@ async function onCreate() {
 
 async function onDelete(project) {
   if (
-    !window.confirm(
+    !(await askConfirm(
       '이 팀 프로젝트와 팀원의 담당 폴더를 삭제할까요? 각자의 분석과 풀이 기록은 남습니다.',
-    )
+    ))
   )
     return
   const teamId = props.teamId

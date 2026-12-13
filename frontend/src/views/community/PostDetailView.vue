@@ -15,6 +15,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ReportDialog from '@/components/community/ReportDialog.vue'
 import { usePageTitle } from '@/composables/usePageTitle'
+import { askConfirm } from '@/composables/useConfirmDialog'
 
 const route = useRoute()
 const router = useRouter()
@@ -107,7 +108,7 @@ async function onAdminDelete() {
 }
 
 async function onDelete() {
-  if (!window.confirm(deleteConfirmMessage())) return
+  if (!(await askConfirm(deleteConfirmMessage()))) return
   deleting.value = true
   actionError.value = ''
   try {

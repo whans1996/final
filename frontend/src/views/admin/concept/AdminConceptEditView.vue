@@ -14,6 +14,7 @@ import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
 import AdminConceptForm from '@/components/concept/admin/AdminConceptForm.vue'
 import { sourceLabel, statusLabel } from '@/components/concept/admin/labels'
+import { askConfirm } from '@/composables/useConfirmDialog'
 
 const AI_NOTICE = 'AI가 만든 초안입니다. 사실관계·예제를 확인한 뒤 공개하세요.'
 const SEED_NOTICE =
@@ -130,7 +131,7 @@ async function save(nextStatus) {
   if (saving.value) return
   // 공개·초안 카드를 숨길 때만 확인한다. 이미 숨긴 카드의 "저장"은 묻지 않는다 (#205)
   const hiding = nextStatus === 'HIDDEN' && status.value !== 'HIDDEN'
-  if (hiding && !window.confirm(HIDE_CONFIRM)) return
+  if (hiding && !(await askConfirm(HIDE_CONFIRM, { confirmLabel: '숨기기' }))) return
   saving.value = true
   fieldErrors.value = {}
   submitError.value = ''
@@ -180,7 +181,7 @@ async function remove() {
   if (saving.value) return
   const count = concept.value.linkedAnalysisCount
   const message = `이 초안과 분석 ${count}개의 연결을 지웁니다. 다시 추출되지 않게 하려면 숨김을 쓰세요.`
-  if (!window.confirm(message)) return
+  if (!(await askConfirm(message))) return
   saving.value = true
   submitError.value = ''
   try {

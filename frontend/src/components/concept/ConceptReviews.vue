@@ -15,6 +15,7 @@ import ReviewForm from '@/components/concept/ReviewForm.vue'
 import StarRating from '@/components/concept/StarRating.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { useAuthStore } from '@/stores/auth'
+import { askConfirm } from '@/composables/useConfirmDialog'
 
 const PAGE_SIZE = 10
 
@@ -203,7 +204,7 @@ function cancelEdit() {
 }
 
 async function onDelete() {
-  if (!window.confirm('내 리뷰를 삭제할까요?')) return
+  if (!(await askConfirm('내 리뷰를 삭제할까요?'))) return
   const current = generation
   const id = myReview.value.id
   submitting.value = true
