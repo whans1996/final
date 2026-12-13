@@ -2197,6 +2197,8 @@ describe('AnalysisDetailView 중점·개념 다시 뽑기·설명 못 만든 파
       .findComponent({ name: 'AnalysisStructureTab' })
       .vm.$emit('selection-changed', { id: 9, selected: true, explainStatus: 'DONE' })
     await flushPromises()
+    await router.push('/analyses/42?tab=files')
+    await flushPromises()
     expect(analysesApi.fetchAnalysisFiles.mock.calls.length).toBeGreaterThan(before)
   })
 
@@ -2228,6 +2230,30 @@ describe('AnalysisDetailView 중점·개념 다시 뽑기·설명 못 만든 파
     wrapper.findComponent({ name: 'AnalysisFlowsTab' }).vm.$emit('flow-deleted', 3)
     await flushPromises()
     expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBeGreaterThan(flowCalls)
+  })
+
+  it('UC-5 AC4 지도에서 흐름을 만들면 숨겨 둔 흐름 탭을 다시 열 때 새로 부른다 (PR #499 Codex)', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.fetchAnalysisStructure.mockResolvedValue({
+      nodes: [],
+      edges: [],
+      unresolved: [],
+      edgesTruncated: false,
+      unresolvedTruncated: false,
+    })
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=flows')
+    await router.push('/analyses/42?tab=structure')
+    await flushPromises()
+    const calls = analysesApi.fetchAnalysisFlows.mock.calls.length
+    wrapper.findComponent({ name: 'AnalysisStructureTab' }).vm.$emit('flows-changed')
+    await flushPromises()
+    expect(wrapper.find('[data-panel="flows"]').exists()).toBe(false)
+    await router.push('/analyses/42?tab=flows')
+    await flushPromises()
+    expect(wrapper.find('[data-panel="flows"]').exists()).toBe(true)
+    expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBeGreaterThan(calls)
   })
 
   it('UC-5 AC6 주소의 탭이 이 분석에서 볼 수 없으면 개요를 보이며 알리고, 다른 탭으로 가면 conversation을 지운다', async () => {

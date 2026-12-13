@@ -46,7 +46,8 @@ const props = defineProps({
 })
 
 // selection-changed: 지도에서 분석에 넣음 (부모가 파일 수를 다시 불러온다, WP-5 AC30)
-const emit = defineEmits(['select-flow', 'selection-changed'])
+// flows-changed: "여기서 시작"으로 흐름을 만들었다 (숨겨 둔 흐름 탭을 새로 그리게, PR #499 Codex)
+const emit = defineEmits(['select-flow', 'selection-changed', 'flows-changed'])
 
 // WP-5 AC29 "여기서 시작": 고른 API·시나리오 흐름이 DONE이면 바로 겹치고, PENDING이면 끝나길 기다리고,
 // 없거나 FAILED면 만들기를 요청한 뒤 3초마다 흐름 목록을 다시 불러 DONE이 되면 겹친다
@@ -125,6 +126,7 @@ async function startFlow(endpoint) {
   try {
     const result = await requestAnalysisFlows(props.analysisId, [endpoint])
     flows.value = result
+    emit('flows-changed')
     const created = result.find((f) => flowKey(f) === flowKey(endpoint))
     if (!created) return
     waitFlowId = created.id

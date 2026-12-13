@@ -240,14 +240,26 @@ function onSelectionChanged(file) {
 }
 // UC-5 D4: 파일 탭은 숨겨 두고 다시 그리지 않으므로, 지도에서 넣거나 뺀 것을 알려 목록을 다시 부르게 한다 (PR #499 Codex)
 const filesSelectionVersion = ref(0)
+const mapDataVersion = ref(0)
+// 한 탭이 분석 데이터(선별 파일·실행 흐름)를 바꾸면, 숨겨 둔 다른 탭은 지우고 다시 열 때 새로 그린다.
+// 코드 지도만은 들어간 폴더를 지키려고 지우지 않고 구조·흐름을 다시 받는다 (mapDataVersion, PR #499 Codex)
+// 선별 파일·흐름에 기대는 탭만 지운다. 묻기·면접 탭은 쓰던 글이 있어 남긴다
+const DATA_DEPENDENT_TABS = new Set(['files', 'flows', 'concepts', 'changes'])
+function invalidateOtherTabs(source) {
+  visitedTabs.value = new Set(
+    [...visitedTabs.value].filter(
+      (t) => t === source || t === activeTab.value || !DATA_DEPENDENT_TABS.has(t),
+    ),
+  )
+  if (source !== 'structure') mapDataVersion.value++
+}
 function onMapSelectionChanged(file) {
   filesSelectionVersion.value++
+  invalidateOtherTabs('structure')
   onSelectionChanged(file)
 }
-// 지도도 숨겨 두므로 파일 탭의 넣기·빼기, 흐름 만들기·지우기를 알린다 (PR #499 Codex)
-const mapDataVersion = ref(0)
 function onFilesSelectionChanged(file) {
-  mapDataVersion.value++
+  invalidateOtherTabs('files')
   onSelectionChanged(file)
 }
 function onFileExplained(file) {
@@ -475,7 +487,7 @@ async function refreshCounts() {
 const flowsDoneTick = ref(0)
 function onFlowsDone() {
   flowsDoneTick.value++
-  mapDataVersion.value++
+  invalidateOtherTabs('flows')
 }
 
 function onUpdated(changes) {
@@ -536,7 +548,7 @@ function selectFlow(flowId, { step = null, replace = false } = {}) {
 
 // 지운 흐름이 주소에 있으면 뺀다 (WP-5 AC27)
 function onFlowDeleted(flowId) {
-  mapDataVersion.value++
+  invalidateOtherTabs('flows')
   if (selectedFlowId.value === flowId) selectFlow(null, { replace: true })
 }
 
@@ -978,6 +990,7 @@ watch(
                   :data-version="mapDataVersion"
                   @select-flow="(...args) => activeTab === 'structure' && selectFlow(...args)"
                   @selection-changed="onMapSelectionChanged"
+                  @flows-changed="invalidateOtherTabs('structure')"
                 />
                 <template v-else-if="tab.name === 'files'">
                   <CodeSearchBox
