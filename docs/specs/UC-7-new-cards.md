@@ -93,6 +93,6 @@
 
 ## 11. 구현 체크리스트
 
-- [ ] 카드 20장 원본 추가, `seed-build`
-- [ ] 테스트 기대값(카드 수 등) 갱신
-- [ ] 검증 `verify.mjs seed`·`be`
+- [x] 카드 20장 원본 추가, `seed-build`
+- [x] 테스트 기대값(카드 수 등) 갱신
+- [x] 검증 `verify.mjs seed`·관련 BE 테스트 (전체 `be`는 pre-push)
