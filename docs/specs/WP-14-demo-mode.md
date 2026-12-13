@@ -98,13 +98,20 @@ V-3가 만든 장면 정의(`scripts/lib/demo/scenes.mjs`)와 실행기(`runner.
 
 - 없음 (12-13 사용자 결정 1.1절)
 
+## 9.1 로컬 확인 결과 (12-13, BE `local,demo`·mock + DB `vibenote_e2e`, FE dev, 시연 계정 `sprout`)
+
+- `--ci` 6장면 통과 (시연 동작을 넣은 뒤 두 번, AC12)
+- A `--demo --auto --record --url https://github.com/spring-guides/gs-rest-service --wait 150`: 장면 2 현장 URL 분석(mock) 17.5초 완료 → 그 분석으로 장면 3·5·6 통과, 녹화 webm 9.7MB (AC5·AC6·AC11). 장면 4는 개념 탭 "코드 줄로 이동"(`data-e2e=concept-lines`)이 없어 실패: mock 개념 fixture가 이 저장소 코드 줄과 이어지지 않는다 (팀 저장소 ZIP인 `--ci`에서는 통과). 실제 LLM 사전 분석으로 ST-1에서 다시 본다
+- B `--demo --auto --url https://github.com/octocat/Hello-World --fallback <A 분석> --finale <A 분석> --wait 10`: 코드 파일이 없는 저장소라 현장 분석이 실패해 `⏩ 현장 분석이 실패해 사전 분석 #14로 넘어갑니다` → 장면 5는 확인 기록을 열어 1.6초(AC8), 장면 6은 같은 계정의 팀(AC9). 장면 3은 처음에 흐름 응답 본문을 못 읽어(캐시) 새로 만들려다 실패 → 화면 조건(API 선택지가 그려지면 흐름 목록도 있음)으로 바꿔 `--scene 3` 통과(AC7). 장면 7은 mock 흐름 파일이 지도에 없어 "이 흐름의 파일이 지도에 없어요" → 30초 기다리지 않고 이유를 밝혀 실패하게 고침 (AC10, 실제 통과는 ST-1)
+- PageDown: headless Chromium에서 `bindPageDown`이 기다리기 전 키는 버리고, 새로 고침 뒤에도 신호를 보내고, 스크롤을 막는 것을 확인 (scrollY 0)
+
 ## 10. 구현 체크리스트
 
 - [x] 브랜치 `feature/WP-14-demo-mode`
 - [x] Flyway 마이그레이션 (없음)
-- [ ] AC1~AC5 실패 테스트 (`scripts/test/demo.test.mjs`)
-- [ ] `args.mjs`·`scenes.mjs`(`scenesFor`, 장면 2·3·5·6 시연 동작, 마무리)·`gate.mjs`·`demo.mjs`(headed·녹화·계정)
-- [ ] 로컬 `--demo --auto` 확인(전환·녹화), `--ci` 6장면 회귀
-- [ ] 문서: CLAUDE.md 명령어 표 `--demo`, `docs/환경설정.md` E2E 절에 시연 실행법, V-3 spec AC15 주석
+- [x] AC1~AC5 실패 테스트 (`scripts/test/demo.test.mjs`, red 확인 뒤 green 15개)
+- [x] `args.mjs`·`scenes.mjs`(`scenesFor`, 장면 2·3·5·6 시연 동작, 마무리)·`gate.mjs`·`demo.mjs`(headed·녹화·계정)
+- [x] 로컬 `--demo --auto` 확인(전환·녹화), `--ci` 6장면 회귀 (아래 결과)
+- [x] 문서: CLAUDE.md 명령어 표 `--demo`, `docs/환경설정.md` 발표 시연 절, V-3 spec AC15 주석, 로드맵 WP-14·O-1b 행(시연 계정 팀·자소서 기록 준비)
 - [ ] reviewer·Codex 반영, PR CI 초록
 - [ ] 상태 DONE (머지는 사람)

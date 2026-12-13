@@ -94,12 +94,12 @@ async function analyzeTeamRepo(page, ctx) {
 async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
   // 실행 흐름: API 하나로 흐름을 만들고 재생하면 지금 단계 표시가 다음 단계로 옮겨 간다 (U-1a).
   // mock 흐름 fixture는 DS-02-01 파일을 가리켜 팀 저장소에서는 코드 줄(형광펜 줄)이 없다 → 코드 줄 형광펜은 실제 LLM 시연(WP-14)에서 본다
-  const flowsLoaded = page.waitForResponse((r) => r.request().method() === 'GET' && new URL(r.url()).pathname === `/api/analyses/${ctx.analysisId}/flows`);
   await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=flows`);
-  const flows = await (await flowsLoaded).json().catch(() => []);
-  const hasDone = Array.isArray(flows) && flows.some((f) => f.status === 'DONE');
+  // API 선택지는 흐름 목록을 불러온 뒤에 그려진다 → 보이면 이미 만든 흐름도 화면에 있다 (응답 본문은 캐시 304일 수 있어 화면으로 본다)
+  await page.locator('input[data-api], [data-message=no-apis]').first().waitFor();
+  const hasDone = (await page.locator('article[data-flow] [data-status=DONE]').count()) > 0;
   if (!(reuseFlows && hasDone)) {
-    await page.locator('input[data-api]').first().check();
+    await page.locator('input[data-api]:not([disabled])').first().check();
     await page.locator('[data-action=request-flows]').click();
   }
   await page.locator('article[data-flow] [data-status=DONE]').first().waitFor({ timeout: levelTimeoutMs });
@@ -388,7 +388,11 @@ const FINALE = {
     const flowValue = await overlay.locator('option:not([value=""])').first().getAttribute('value');
     await overlay.selectOption(flowValue);
     await page.waitForURL((url) => url.searchParams.get('flow') === flowValue);
-    await page.locator('[data-e2e=step-badge]').first().waitFor({ timeout: 30_000 });
+    // 흐름 파일이 지도에 없으면(mock 흐름처럼) 배지가 생길 수 없다 → 30초를 기다리지 않고 이유를 밝힌다
+    await page.locator('[data-e2e=step-badge], [data-message=flow-off-map]').first().waitFor({ timeout: 30_000 });
+    if (!(await page.locator('[data-e2e=step-badge]').count())) {
+      throw new Error(`분석 #${ctx.finale}의 흐름 파일이 코드 지도에 없어 단계 배지가 없다 (mock 흐름이면 정상, 실제 LLM 사전 분석으로 다시 본다)`);
+    }
   },
 };
 
