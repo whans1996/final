@@ -56,6 +56,7 @@
 /frontend/src/utils/**/seoulDate.*           @whans1996 @JoonseobKim
 /frontend/src/utils/**/supportedStacks.*     @whans1996 @JoonseobKim
 /frontend/src/utils/**/commandItems.*        @whans1996 @JoonseobKim
+/frontend/src/utils/**/dateFormat.*          @whans1996 @JoonseobKim
 /frontend/src/components/common/             @whans1996 @JoonseobKim
 /frontend/src/components/shell/              @whans1996 @JoonseobKim
 /frontend/src/components/feed/               @whans1996 @JoonseobKim
