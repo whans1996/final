@@ -50,7 +50,7 @@ analysis:
   daily-limit: 5                 # 기존 그대로 (분석 한도)
 ai-limits:
   interview-feedback: 10         # 면접 답 피드백 하루 한도 (FAILED 제외)
-  wrong-explanation: 20          # 오답 해설 하루 한도 (F-31이 쓴다, 이 spec은 읽기만) (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절)
+  wrong-explanation: 20          # 오답 해설 하루 한도 (F-31이 쓴다, 이 spec은 읽기만) (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절. UC-1 B6에서 이 값을 지웠다)
   exempt-emails: ${AI_LIMITS_EXEMPT_EMAILS:}   # 쉼표 구분. 시연 계정 (기획서 7.6절)
   exempt-limit: 100              # exempt 회원의 종류별 하루 한도
 ```
@@ -75,7 +75,7 @@ ai-limits:
 }
 ```
 
-- `kind`: `ANALYSIS` | `INTERVIEW_FEEDBACK` (F-31 머지 뒤 `WRONG_EXPLANATION`이 더해진다). 화면 이름은 FE가 붙인다. (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절)
+- `kind`: `ANALYSIS` | `INTERVIEW_FEEDBACK` (F-31 머지 뒤 `WRONG_EXPLANATION`이 더해진다). 화면 이름은 FE가 붙인다. (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절. UC-1 B6에서 이 값을 지웠다)
 - `remaining = max(0, limit - used)` (설정을 낮춰 used가 limit을 넘어도 음수가 되지 않는다).
 - 에러
 
@@ -130,7 +130,7 @@ ai-limits:
 
 | 클래스 | 역할 |
 |---|---|
-| `AiLimitKind` | `ANALYSIS`, `INTERVIEW_FEEDBACK`, `WRONG_EXPLANATION` (뒤에 더한 종류: `FILE_EXPLANATION`·`SELF_EXPLANATION`·`RECOMMENDATION`·`COVER_LETTER`·`QA`·`FLOW`(#458, 12-11)) |
+| `AiLimitKind` | `ANALYSIS`, `INTERVIEW_FEEDBACK`, `WRONG_EXPLANATION`(12-13 UC-1 B6에서 지움, F-31을 하지 않음) (뒤에 더한 종류: `FILE_EXPLANATION`·`SELF_EXPLANATION`·`RECOMMENDATION`·`COVER_LETTER`·`QA`·`FLOW`(#458, 12-11)) |
 | `AiLimitProperties` | `ai-limits.*` (record, `@DefaultValue`) |
 | `AiUsageCounter` | 종류 하나의 사용 횟수를 그 기능의 도메인이 센다(다른 도메인 Mapper를 직접 부르지 않게). 구현: `analysis.usage.AnalysisUsageCounter`(`AnalysisMapper.countRequestedSince`), `interview.InterviewFeedbackUsageCounter`(`InterviewMapper.countFeedbackSince` — `requested_at` 기준, status ≠ FAILED). F-31은 오답 해설 카운터를 더한다 (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절) |
 | `AiUsageService` | `limitFor(User, kind)`(exempt면 exempt-limit), `checkAvailable(User, kind)`(카운터로 오늘 사용량을 세어 소진이면 종류별 에러: ANALYSIS → `ANALYSIS_429`, INTERVIEW_FEEDBACK → `INTERVIEW_002`), `todayUsage(userId)`(카운터가 있는 종류만) |

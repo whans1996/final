@@ -306,7 +306,7 @@
     </select>
 
     <update id="startFileExplain">
-        UPDATE analysis_files SET explain_status = 'PENDING', explain_requested_at = #{now}, explain_attempt = explain_attempt + 1
+        UPDATE analysis_files SET explain_status = 'PENDING', explain_requested_at = #{now}, explain_started_at = NULL, explain_attempt = explain_attempt + 1
         WHERE id = #{fileId}
     </update>
 
@@ -323,9 +323,15 @@
           <if test="attempt != null">AND explain_attempt = #{attempt}</if>
     </update>
 
+    <!-- UC-1 S2: 실행기에서 시작한 시각. 감시는 이 시각부터 잰다 (대기열 시간 제외) -->
+    <update id="markFileExplainStarted">
+        UPDATE analysis_files SET explain_started_at = #{now}
+        WHERE id = #{id} AND explain_status = 'PENDING'
+    </update>
+
     <update id="failInterruptedFileExplains">
         UPDATE analysis_files SET explain_status = 'FAILED' WHERE explain_status = 'PENDING'
-          <if test="before != null">AND explain_requested_at &lt; #{before}</if>
+          <if test="before != null">AND explain_started_at IS NOT NULL AND explain_started_at &lt; #{before}</if>
     </update>
 
     <resultMap id="analysisDetail" type="com.vibenote.analysis.domain.AnalysisDetail" autoMapping="true">
@@ -420,7 +426,7 @@
     <!-- L-1a AC5·AC7. 조건과 횟수 증가를 한 문장으로 해 동시 요청 중 하나만 통과한다 -->
     <update id="startQuizRegeneration">
         UPDATE analyses
-        SET quiz_status = 'GENERATING', quiz_regenerations = quiz_regenerations + 1
+        SET quiz_status = 'GENERATING', quiz_regenerations = quiz_regenerations + 1, quiz_started_at = NULL
         WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
           AND status = 'DONE' AND quiz_status = 'FAILED' AND quiz_regenerations &lt; #{max}
     </update>
@@ -428,7 +434,7 @@
     <!-- WP-7 AC20 문항 더 만들기. 시작 조건만 READY로 다르다 -->
     <update id="startQuizAppend">
         UPDATE analyses
-        SET quiz_status = 'GENERATING', quiz_regenerations = quiz_regenerations + 1
+        SET quiz_status = 'GENERATING', quiz_regenerations = quiz_regenerations + 1, quiz_started_at = NULL
         WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
           AND status = 'DONE' AND quiz_status = 'READY' AND quiz_regenerations &lt; #{max}
     </update>
@@ -438,12 +444,19 @@
         UPDATE analyses a
         SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED')
         WHERE a.id = #{id} AND a.quiz_status = 'GENERATING' AND a.deleted_at IS NULL
+          <if test="attempt != null">AND a.quiz_regenerations = #{attempt}</if>
     </update>
+
+    <!-- UC-1: 실행 번호 = 지금까지 재생성 요청 수 (요청마다 +1) -->
+    <select id="findQuizAttempt" resultType="java.lang.Integer">
+        SELECT quiz_regenerations FROM analyses WHERE id = #{id}
+    </select>
 
     <!-- L-1a AC5·AC6·AC8. 재생성 중이고 삭제되지 않았을 때만 결과를 기록한다 -->
     <update id="finishQuizRegeneration">
         UPDATE analyses SET quiz_status = #{quizStatus}
         WHERE id = #{id} AND quiz_status = 'GENERATING' AND deleted_at IS NULL
+          <if test="attempt != null">AND quiz_regenerations = #{attempt}</if>
     </update>
 
     <!-- L-1a AC8. LLM을 부르기 전에 아직 재생성할 분석인지 (삭제·탈퇴면 크레딧을 쓰지 않는다) -->
@@ -458,6 +471,12 @@
         UPDATE analyses a
         SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED')
         WHERE a.quiz_status = 'GENERATING'
+          <if test="before != null">AND a.quiz_started_at IS NOT NULL AND a.quiz_started_at &lt; #{before}</if>
+    </update>
+
+    <!-- UC-1 S5: 퀴즈 재생성을 실행기에서 시작한 시각 -->
+    <update id="markQuizStarted">
+        UPDATE analyses SET quiz_started_at = #{now} WHERE id = #{id} AND quiz_status = 'GENERATING'
     </update>
 
     <!-- P-1a AC2·AC3. 호출자가 lockInProgress로 행을 잠근 뒤 부른다 -->
@@ -550,7 +569,8 @@
     <select id="findInterrupted" resultType="com.vibenote.analysis.domain.Analysis">
         SELECT <include refid="columns"/> FROM analyses
         WHERE status NOT IN ('DONE', 'FAILED') AND deleted_at IS NULL
-          <if test="before != null">AND updated_at &lt; #{before}</if>
+          <!-- UC-1 S1: 감시(before)는 대기열의 QUEUED를 건드리지 않는다. 재시작 복구(before 없음)는 모두 -->
+          <if test="before != null">AND status &lt;&gt; 'QUEUED' AND updated_at &lt; #{before}</if>
         ORDER BY user_id, id
     </select>
 
@@ -559,6 +579,6 @@
         UPDATE analyses
         SET status = 'FAILED', error_code = #{errorCode}, error_message = #{errorMessage}, updated_at = #{now}
         WHERE id = #{id} AND status NOT IN ('DONE', 'FAILED') AND deleted_at IS NULL
-          <if test="before != null">AND updated_at &lt; #{before}</if>
+          <if test="before != null">AND status &lt;&gt; 'QUEUED' AND updated_at &lt; #{before}</if>
     </update>
 </mapper>

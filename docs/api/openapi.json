@@ -1855,7 +1855,7 @@
           },
           "createdAt" : {
             "description" : "질문한 시각",
-            "example" : "2026-12-10T14:03:11",
+            "example" : "2026-12-10T14:03:11+09:00",
             "format" : "date-time",
             "type" : "string"
           },
@@ -2425,7 +2425,7 @@
           },
           "updatedAt" : {
             "description" : "마지막으로 고친 시각 (Asia/Seoul). 없으면 null",
-            "example" : "2026-12-07T14:03:00",
+            "example" : "2026-12-07T14:03:00+09:00",
             "format" : "date-time",
             "type" : [ "string", "null" ]
           }
@@ -4395,8 +4395,8 @@
         "description" : "한 종류의 하루 사용량",
         "properties" : {
           "kind" : {
-            "description" : "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
-            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA", "FLOW" ],
+            "description" : "종류",
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA", "FLOW" ],
             "example" : "ANALYSIS",
             "type" : "string"
           },
@@ -6110,7 +6110,7 @@
           },
           "syncedAt" : {
             "description" : "이 능력단위를 받은 시각 (스냅샷 또는 관리자 동기화)",
-            "example" : "2026-12-02T16:50:07",
+            "example" : "2026-12-02T16:50:07+09:00",
             "format" : "date-time",
             "type" : "string"
           },
@@ -7872,7 +7872,7 @@
           },
           "createdAt" : {
             "description" : "분석 요청 시각 (Asia/Seoul)",
-            "example" : "2026-12-05T21:10:00",
+            "example" : "2026-12-05T21:10:00+09:00",
             "format" : "date-time",
             "type" : "string"
           },
@@ -9060,7 +9060,7 @@
           },
           "requestedAt" : {
             "description" : "요청 시각",
-            "example" : "2026-12-07T10:01:00",
+            "example" : "2026-12-07T10:01:00+09:00",
             "format" : "date-time",
             "type" : "string"
           },

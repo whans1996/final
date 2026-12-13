@@ -43,9 +43,11 @@ public class QuizSaveService {
      * 트랜잭션으로 넣는다. 그사이 삭제·탈퇴했으면 아무것도 하지 않는다.
      */
     @Transactional
-    public void saveRegenerated(long analysisId, List<GeneratedQuestion> questions) {
+    public void saveRegenerated(
+            long analysisId, List<GeneratedQuestion> questions, Integer attempt) {
         QuizStatus status = questions.isEmpty() ? QuizStatus.FAILED : QuizStatus.READY;
-        if (analysisService.finishQuizRegeneration(analysisId, status)) {
+        // UC-1: 실행 번호가 다르면(감시가 실패시킨 뒤 다시 요청됨) 이 옛 실행의 결과는 버린다
+        if (analysisService.finishQuizRegeneration(analysisId, status, attempt)) {
             insert(analysisId, questions);
         }
     }
@@ -55,8 +57,9 @@ public class QuizSaveService {
      * 지금 문항이 있으니 READY).
      */
     @Transactional
-    public void saveMore(long analysisId, long quizId, List<GeneratedQuestion> questions) {
-        if (analysisService.finishQuizRegeneration(analysisId, QuizStatus.READY)
+    public void saveMore(
+            long analysisId, long quizId, List<GeneratedQuestion> questions, Integer attempt) {
+        if (analysisService.finishQuizRegeneration(analysisId, QuizStatus.READY, attempt)
                 && !questions.isEmpty()) {
             mapper.insertQuestions(quizId, questions);
         }

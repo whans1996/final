@@ -22,5 +22,6 @@
           AND (f.path LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
                OR b.content LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')
         ORDER BY f.selected DESC, f.path, f.id
+        LIMIT #{limit}
     </select>
 </mapper>

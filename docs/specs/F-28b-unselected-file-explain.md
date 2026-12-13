@@ -128,7 +128,7 @@ ai-limits:
 { "kind": "FILE_EXPLANATION", "limit": 20, "used": 7, "remaining": 13 }
 ```
 
-`kind` enum은 `ANALYSIS`·`INTERVIEW_FEEDBACK`·`FILE_EXPLANATION`·`WRONG_EXPLANATION`이다. `WRONG_EXPLANATION`은 F-28a가 F-31용으로 미리 둔 값이라 세는 쪽이 생길 때까지 `items`에 나오지 않는다 (contract-checker 확인). (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절)
+`kind` enum은 `ANALYSIS`·`INTERVIEW_FEEDBACK`·`FILE_EXPLANATION`·`WRONG_EXPLANATION`이다. `WRONG_EXPLANATION`은 F-28a가 F-31용으로 미리 둔 값이라 세는 쪽이 생길 때까지 `items`에 나오지 않는다 (contract-checker 확인). (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절. UC-1 B6에서 이 값을 지웠다)
 
 ## 4. DB 변경
 

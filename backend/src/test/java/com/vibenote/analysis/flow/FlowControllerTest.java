@@ -243,8 +243,8 @@ class FlowControllerTest extends FlowTestSupport {
                                 Integer.class,
                                 analysisId))
                 .isEqualTo(1);
-        org.mockito.Mockito.verify(generator, org.mockito.Mockito.never())
-                .generate(org.mockito.ArgumentMatchers.anyLong());
+        // 앞 테스트가 실행기에 넘긴 흐름이 늦게 돌 수 있어 이 흐름만 본다 (UC-1: 시작 시각 기록이 생성 앞에 붙음)
+        org.mockito.Mockito.verify(generator, org.mockito.Mockito.never()).generate(failed);
     }
 
     // ── #458 회원 하루 흐름 한도 (ai-limits.flow 기본 20) ──

@@ -41,7 +41,8 @@ public interface LevelMapper {
     int resetRun(LevelRun run);
 
     /** PENDING → RUNNING. 바꾼 행 수 (취소됐거나 다시 요청됐으면 0). */
-    int startRun(@Param("id") long id, @Param("attempt") int attempt);
+    int startRun(
+            @Param("id") long id, @Param("attempt") int attempt, @Param("now") LocalDateTime now);
 
     /** 단위 하나를 만들었다: done_units·made_units +1. 그 attempt가 RUNNING이 아니면 0. */
     int addDone(@Param("id") long id, @Param("attempt") int attempt);

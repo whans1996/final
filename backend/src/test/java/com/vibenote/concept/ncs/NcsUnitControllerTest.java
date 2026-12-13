@@ -128,7 +128,7 @@ class NcsUnitControllerTest extends IntegrationTestBase {
                         jsonPath("$.source.url")
                                 .value("https://www.data.go.kr/data/15150267/openapi.do"))
                 .andExpect(jsonPath("$.source.license").value("이용허락범위 제한 없음"))
-                .andExpect(jsonPath("$.source.syncedAt").value(syncedAt));
+                .andExpect(jsonPath("$.source.syncedAt").value(syncedAt + "+09:00"));
     }
 
     @Test
