@@ -12,6 +12,7 @@ import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import StructureGraphLoader from '@/components/graph/StructureGraphLoader.vue'
 import {
   fetchAnalysisFlows,
@@ -28,7 +29,8 @@ import { groupByLayer } from '@/utils/layers'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { flowOverlay } from '@/utils/structureGraph'
-import { commonDir, projectOverlay, symbolLines, zoomView } from '@/utils/structureZoom'
+import { commonDir, projectOverlay, startTrail, symbolLines, zoomView } from '@/utils/structureZoom'
+import { splitGenerated } from '@/utils/unresolvedGroups'
 import { edgeTypeLabel, unresolvedReasonLabel } from '@/utils/structure'
 import { flowKey, scenarioLabel, scenarioOf } from '@/utils/flowScenario'
 
@@ -192,7 +194,8 @@ async function load() {
     const result = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
     if (!req.isCurrent()) return
     structure.value = result
-    trail.value = []
+    // UC-4 M5: 선별 파일 대부분이 든 핵심 폴더에서 시작한다 (위치 줄로 위로 간다)
+    trail.value = startTrail(result)
     methodFile.value = null
   } catch (error) {
     if (req.isCurrent()) loadError.value = errorMessage(error)
@@ -258,6 +261,18 @@ async function includeFile(node) {
 }
 
 const nodesById = computed(() => new Map((structure.value?.nodes ?? []).map((n) => [n.fileId, n])))
+// UC-4 M8: 생성 코드 때문에 확인하지 못한 연결은 따로 묶는다
+const unresolvedGroups = computed(() =>
+  splitGenerated(structure.value?.unresolved ?? [], (id) => nodesById.value.get(id)?.path),
+)
+// UC-4 M9: 긴 목록은 펼쳤을 때만 그린다
+const openLists = ref(new Set())
+function onListToggle(name, event) {
+  const next = new Set(openLists.value)
+  if (event.target.open) next.add(name)
+  else next.delete(name)
+  openLists.value = next
+}
 const hasEdges = computed(() => (structure.value?.edges.length ?? 0) > 0)
 const hasNodes = computed(() => (structure.value?.nodes.length ?? 0) > 0)
 // scope=all에는 선별 밖 파일(테스트·문서 등, 최대 400개)이 섞이므로 목록은 선별 파일만 (WP-5 리뷰)
@@ -424,14 +439,20 @@ function fileLink(fileId) {
         <p v-if="includeError" class="m-0 text-sm text-danger" role="alert" data-error="include">
           {{ includeError }}
         </p>
-        <p class="text-sm text-text-muted" data-role="legend">
-          종류: 회색 선·닫힌 화살촉 = 코드 참조 · 진한 선·열린 화살촉 + HTTP = API 호출 · 확인: 실선
-          = 코드에서 확정(파일 사이 연결은 모두 확정한 것만 그려요) · 점선 테두리 = 설명하지 않은
-          파일 · 폴더를 누르면 안으로, 파일은 더블클릭·+로 메서드, −로 위로
-          <template v-if="overlay">
-            · 굵은 선 = 흐름 (실선 ■ 코드로 확인 · 점선 □ AI 해석), 숫자 = 단계</template
-          >
+        <!-- UC-4 M4: 지도가 첫 화면에 들어오게 범례는 접고 한 줄 안내만 둔다 -->
+        <p class="m-0 text-sm text-text-muted" data-role="map-hint">
+          폴더를 누르면 안으로, 파일은 더블클릭하면 메서드를 봐요. 위치 줄로 위로 갈 수 있어요.
         </p>
+        <BaseDisclosure label="범례 보기" data-role="legend-toggle">
+          <p class="m-0 text-sm text-text-muted" data-role="legend">
+            종류: 회색 선·닫힌 화살촉 = 코드 참조 · 진한 선·열린 화살촉 + HTTP = API 호출 · 확인:
+            실선 = 코드에서 확정(파일 사이 연결은 모두 확정한 것만 그려요) · 점선 테두리 = 설명하지
+            않은 파일 · 폴더를 누르면 안으로, 파일은 더블클릭·+로 메서드, −로 위로
+            <template v-if="overlay">
+              · 굵은 선 = 흐름 (실선 ■ 코드로 확인 · 점선 □ AI 해석), 숫자 = 단계</template
+            >
+          </p>
+        </BaseDisclosure>
         <p v-if="!hasEdges" class="text-text-muted" data-message="no-edges">
           파일 사이 연결을 찾지 못했어요.
         </p>
@@ -547,18 +568,22 @@ function fileLink(fileId) {
           </template>
         </StructureGraphLoader>
 
-        <details v-if="hasEdges && isolatedNodes.length > 0" data-section="isolated">
+        <details
+          v-if="hasEdges && isolatedNodes.length > 0"
+          data-section="isolated"
+          @toggle="onListToggle('isolated', $event)"
+        >
           <summary class="cursor-pointer font-semibold">
             연결 없는 파일 {{ isolatedNodes.length }}개
           </summary>
-          <ul :class="ROWS">
+          <ul v-if="openLists.has('isolated')" :class="ROWS">
             <li v-for="n in isolatedNodes" :key="n.fileId">{{ n.path }}</li>
           </ul>
         </details>
 
-        <details v-if="hasEdges" data-section="edges">
+        <details v-if="hasEdges" data-section="edges" @toggle="onListToggle('edges', $event)">
           <summary class="cursor-pointer font-semibold">연결 목록</summary>
-          <ul :class="ROWS">
+          <ul v-if="openLists.has('edges')" :class="ROWS">
             <li v-for="(edge, index) in structure.edges" :key="index">
               <RouterLink :to="fileLink(edge.from)">{{ fileName(edge.from) }}</RouterLink>:{{
                 edge.line
@@ -583,13 +608,38 @@ function fileLink(fileId) {
 
       <p v-else class="text-text-muted" data-message="no-edges">파일 사이 연결을 찾지 못했어요.</p>
 
-      <details v-if="structure.unresolved.length > 0" data-section="unresolved">
+      <details
+        v-if="unresolvedGroups.others.length > 0"
+        data-section="unresolved"
+        @toggle="onListToggle('unresolved', $event)"
+      >
         <summary class="cursor-pointer font-semibold">
-          확인하지 못한 연결 {{ structure.unresolved.length }}개
+          확인하지 못한 연결 {{ unresolvedGroups.others.length }}개
         </summary>
-        <ul :class="ROWS">
-          <li v-for="(item, index) in structure.unresolved" :key="index">
+        <ul v-if="openLists.has('unresolved')" :class="ROWS">
+          <li v-for="(item, index) in unresolvedGroups.others" :key="index">
             {{ fileName(item.fileId) }}:{{ item.line }} · {{ unresolvedReasonLabel(item.reason)
+            }}<template v-if="item.detail">
+              · <code>{{ item.detail }}</code></template
+            >
+          </li>
+        </ul>
+      </details>
+
+      <details
+        v-if="unresolvedGroups.generated.length > 0"
+        data-section="unresolved-generated"
+        @toggle="onListToggle('generated', $event)"
+      >
+        <summary class="cursor-pointer font-semibold">
+          생성 코드 때문에 확인하지 못한 연결 {{ unresolvedGroups.generated.length }}개
+        </summary>
+        <p class="m-0 text-sm text-text-muted">
+          빌드할 때 만들어지는 코드(GraphQL 타입·상수 등)는 저장소에 없어서 연결을 확인할 수 없어요.
+        </p>
+        <ul v-if="openLists.has('generated')" :class="ROWS">
+          <li v-for="(item, index) in unresolvedGroups.generated" :key="index">
+            {{ fileName(item.fileId) }}:{{ item.line
             }}<template v-if="item.detail">
               · <code>{{ item.detail }}</code></template
             >

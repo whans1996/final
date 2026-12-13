@@ -41,13 +41,13 @@
     <!-- FAILED 다시 시도. retry_count가 max 미만일 때만 1 늘린다 (WP-2 AC23). 0행이면 횟수 소진 -->
     <update id="resetFailed">
         UPDATE analysis_interviews
-        SET status = 'PENDING', error_code = NULL, updated_at = #{now}, retry_count = retry_count + 1, attempt = attempt + 1
+        SET status = 'PENDING', error_code = NULL, updated_at = #{now}, started_at = NULL, retry_count = retry_count + 1, attempt = attempt + 1
         WHERE id = #{id} AND status = 'FAILED' AND retry_count &lt; #{max}
     </update>
 
     <update id="startRegeneration">
         UPDATE analysis_interviews
-        SET status = 'PENDING', regenerations = regenerations + 1, error_code = NULL, updated_at = #{now},
+        SET status = 'PENDING', regenerations = regenerations + 1, error_code = NULL, updated_at = #{now}, started_at = NULL,
             attempt = attempt + 1
         WHERE id = #{id} AND status = 'DONE' AND regenerations &lt; #{max}
     </update>
@@ -87,11 +87,17 @@
           <if test="attempt != null">AND attempt = #{attempt}</if>
     </update>
 
+    <!-- UC-1 S2: 실행기에서 시작한 시각. 감시는 이 시각부터 잰다 (대기열 시간 제외) -->
+    <update id="markStarted">
+        UPDATE analysis_interviews SET started_at = #{now}, updated_at = #{now}
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
     <update id="failAllPending">
         UPDATE analysis_interviews
         SET <include refid="failOrRevert"/>
         WHERE status = 'PENDING'
-          <if test="before != null">AND updated_at &lt; #{before}</if>
+          <if test="before != null">AND started_at IS NOT NULL AND started_at &lt; #{before}</if>
     </update>
 
     <!-- #460: 지금 묶음을 보관한다 (지우지 않는다. 답·피드백이 남는다) -->
@@ -249,14 +255,20 @@
 
     <update id="resetAnswerFailed">
         UPDATE interview_answers
-        SET status = 'PENDING', error_code = NULL, requested_at = #{now}, updated_at = #{now}, attempt = attempt + 1
+        SET status = 'PENDING', error_code = NULL, requested_at = #{now}, updated_at = #{now}, started_at = NULL, attempt = attempt + 1
         WHERE id = #{id} AND status = 'FAILED'
+    </update>
+
+    <!-- UC-1 S2: 실행기에서 시작한 시각. 감시는 이 시각부터 잰다 (대기열 시간 제외) -->
+    <update id="markAnswerStarted">
+        UPDATE interview_answers SET started_at = #{now}, updated_at = #{now}
+        WHERE id = #{id} AND status = 'PENDING'
     </update>
 
     <update id="failAllPendingAnswers">
         UPDATE interview_answers
         SET status = 'FAILED', error_code = #{errorCode}, updated_at = #{now}
         WHERE status = 'PENDING'
-          <if test="before != null">AND updated_at &lt; #{before}</if>
+          <if test="before != null">AND started_at IS NOT NULL AND started_at &lt; #{before}</if>
     </update>
 </mapper>

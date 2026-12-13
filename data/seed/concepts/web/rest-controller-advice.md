@@ -3,6 +3,7 @@ name: 전역 예외 처리 (@RestControllerAdvice)
 category: web
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-exceptionhandler.html
+prereq: @RestController와 요청 매핑, 예외 처리와 커스텀 예외
 ---
 
 ## summary

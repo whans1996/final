@@ -3,6 +3,7 @@ name: 인증·인가 실패 응답 (AuthenticationEntryPoint·AccessDeniedHandle
 category: security
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-security/reference/servlet/architecture.html
+prereq: SecurityFilterChain, HTTP 상태 코드 (2xx·4xx·5xx)
 ---
 
 ## summary

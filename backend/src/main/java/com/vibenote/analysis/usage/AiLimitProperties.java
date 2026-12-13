@@ -9,7 +9,6 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *
  * @param interviewFeedback 면접 답 피드백 하루 한도 (FAILED 제외)
  * @param fileExplanation 요청 시 파일 설명 하루 한도 (FAILED 제외, F-28b)
- * @param wrongExplanation 오답 해설 하루 한도 (F-31이 쓴다)
  * @param recommendation 추천 이유 LLM 호출 하루 한도 (WP-4 AC3, 성공·실패 모두 센다)
  * @param coverLetter 자소서 확인 하루 한도 (WP-9 AC8, CHECK·MATERIAL 합, FAILED 제외)
  * @param selfExplanation 내 말로 설명하기 피드백 하루 한도 (WP-7 AC33, FAILED 제외)
@@ -23,7 +22,6 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record AiLimitProperties(
         @DefaultValue("10") int interviewFeedback,
         @DefaultValue("20") int fileExplanation,
-        @DefaultValue("20") int wrongExplanation,
         @DefaultValue("20") int recommendation,
         @DefaultValue("5") int coverLetter,
         @DefaultValue("20") int selfExplanation,

@@ -4,6 +4,7 @@ category: tooling
 difficulty: BEGINNER
 reference: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests
 ncs: 2001020233_23v5, 2001020214_23v6, 2001020229_23v6
+prereq: Git 브랜치와 병합 (git merge)
 ---
 
 ## summary

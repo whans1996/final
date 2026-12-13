@@ -3,6 +3,7 @@ name: 외부 설정과 @ConfigurationProperties
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-boot/reference/features/external-config.html
+prereq: @Value로 설정 값 주입
 ---
 
 ## summary

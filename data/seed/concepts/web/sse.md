@@ -3,6 +3,7 @@ name: SSE (서버 전송 이벤트)
 category: web
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-async.html
+prereq: HTTP 메시지 구조 (요청 줄·헤더·본문), @RestController와 요청 매핑
 ---
 
 ## summary

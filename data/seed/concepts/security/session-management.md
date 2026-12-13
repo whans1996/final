@@ -3,6 +3,7 @@ name: 세션 관리와 STATELESS
 category: security
 difficulty: SENIOR
 reference: https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html
+prereq: 쿠키와 세션, SecurityFilterChain
 ---
 
 ## summary

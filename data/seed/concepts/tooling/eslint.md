@@ -3,7 +3,8 @@ name: ESLint 설정과 규칙
 category: tooling
 difficulty: BEGINNER
 reference: https://eslint.org/docs/latest/use/configure/configuration-files
-ncs: 2001020233_23v5, 2001020214_23v6, 2001020217_23v6
+ncs: 2001020233_23v5, 2001020214_23v6, 2001020217_23v6, 2001020108_19v4
+prereq: package.json과 의존성 버전 범위
 ---
 
 ## summary

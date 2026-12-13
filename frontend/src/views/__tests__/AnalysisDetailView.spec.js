@@ -576,9 +576,32 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42, { scope: 'all' })
     await vi.waitFor(() => expect(wrapper.find('[data-role="structure-graph"]').text()).toBe('1'))
 
+    // UC-4 AC11: 연결 목록은 펼쳤을 때만 그린다
+    const edges = wrapper.find('details[data-section="edges"]')
+    edges.element.open = true
+    await edges.trigger('toggle')
     await wrapper.find('details[data-section="edges"] li a').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ tab: 'files', file: '101' })
+  })
+
+  it('UC-4 AC9 ?tab=map으로 열어도 코드 지도 탭이 열린다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisStructure.mockResolvedValue({
+      nodes: [],
+      edges: [],
+      unresolved: [],
+      edgesTruncated: false,
+      unresolvedTruncated: false,
+    })
+
+    const { wrapper } = await mountDetail('/analyses/42?tab=map')
+
+    const tabs = wrapper.findAll('[role="tab"]')
+    expect(tabs[1].text()).toBe('코드 지도')
+    expect(tabs[1].attributes('aria-selected')).toBe('true')
+    expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42, { scope: 'all' })
   })
 
   it('WP5_AC6 ?flow=로 열면 겹친 흐름을 코드 지도에 넘기고, 겹치지 않음을 고르면 flow를 지운다', async () => {

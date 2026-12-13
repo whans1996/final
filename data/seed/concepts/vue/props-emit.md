@@ -3,6 +3,7 @@ name: props와 emit
 category: vue
 difficulty: BEGINNER
 reference: https://ko.vuejs.org/guide/components/props
+prereq: 반응성 (ref·reactive)
 ---
 
 ## summary

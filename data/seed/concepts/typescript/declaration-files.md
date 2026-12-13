@@ -3,6 +3,7 @@ name: 선언 파일 (.d.ts)
 category: typescript
 difficulty: JUNIOR
 reference: https://www.typescriptlang.org/docs/handbook/declaration-files/by-example.html
+prereq: 객체 타입 (interface·type 별칭), ES 모듈 (import·export)
 ---
 
 ## summary

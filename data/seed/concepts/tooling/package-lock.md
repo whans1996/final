@@ -3,6 +3,7 @@ name: package-lock.json과 npm ci
 category: tooling
 difficulty: JUNIOR
 reference: https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json
+prereq: package.json과 의존성 버전 범위
 ---
 
 ## summary

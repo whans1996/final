@@ -4,6 +4,7 @@ category: database
 difficulty: SENIOR
 reference: https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html
 prereq: 트랜잭션 격리 수준 (InnoDB)
+ncs: 2001020413_19v4, 2001020405_19v4, 2001020414_19v4
 ---
 
 ## summary

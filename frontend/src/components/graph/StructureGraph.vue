@@ -31,13 +31,19 @@ const props = defineProps({
 
 const emit = defineEmits(['open-file', 'enter', 'up'])
 
-const FIT_PADDING = 0.2
+// UC-4 M2: 미니맵 자리를 비우게 여백을 넉넉히
+const FIT_PADDING = 0.25
 // 전체 보기는 1배까지만 키운다. 노드가 2~3개면 최대 확대(2배)까지 커져 상자를 채웠다 (#382)
 const FIT_MAX_ZOOM = 1
 // UC-5 D10: 640px 미만에서 전체 맞추기를 이보다 작게 줄이지 않는다 (글자가 읽히게. 넘치면 끌어서 본다)
 const NARROW_FIT_MIN_ZOOM = 0.6
 // 노드가 이보다 적으면 그래프가 한눈에 보여 미니맵이 필요 없고, 오른쪽 아래 노드를 가린다 (#382)
-const MINIMAP_MIN_NODES = 5
+// UC-4 M2: 노드가 적으면 미니맵이 가리기만 하므로 12개부터 작게 보인다
+const MINIMAP_MIN_NODES = 12
+const MINIMAP_WIDTH = 120
+const MINIMAP_HEIGHT = 80
+// UC-4 M1: 선·화살촉을 줄여 노드 글자를 덮지 않게
+const EDGE_MARKER = 10
 const MOTION_MS = 300
 // StructureNode 버튼 크기 (w-[200px], 두 줄 글자 + py-1.5). 화면 밖 판정과 가운데 맞추기에 쓴다
 const NODE_WIDTH = 200
@@ -118,6 +124,12 @@ const counts = computed(() => {
   const id = selectedId.value
   const out = new Set()
   const inc = new Set()
+  // UC-4 M3: 확대 단계의 파일은 분석 전체 연결(폴더 밖 포함)로 센다 ("0개" 오류)
+  const links = selectedNode.value?.links
+  if (links) {
+    for (const l of links) (l.direction === 'out' ? out : inc).add(l.otherFileId)
+    return { outgoing: out.size, incoming: inc.size }
+  }
   for (const e of visible.value.edges) {
     if (e.source === id && e.target !== id) out.add(e.target)
     if (e.target === id && e.source !== id) inc.add(e.source)
@@ -128,6 +140,17 @@ const counts = computed(() => {
 const evidence = computed(() => {
   const id = selectedId.value
   if (!id) return []
+  const links = selectedNode.value?.links
+  if (links) {
+    return links.map((l, index) => ({
+      id: `l${index}`,
+      direction: l.direction,
+      otherName: l.otherName,
+      typeLabel: edgeTypeLabel(l.type),
+      fileId: l.fromFileId,
+      line: l.line,
+    }))
+  }
   const byId = new Map(base.value.nodes.map((n) => [n.id, n.data]))
   return visible.value.edges
     .filter((e) => (e.source === id || e.target === id) && e.source !== e.target)
@@ -317,52 +340,98 @@ const flowNodes = computed(() =>
   })),
 )
 
+// UC-4 M1: 양방향 연결(A→B·B→A)은 한쪽을 꺾인 선으로 그려 겹치지 않게 한다
+const reversePairs = computed(() => {
+  const keys = new Set(visible.value.edges.map((e) => `${e.source}>${e.target}`))
+  return new Set(
+    visible.value.edges
+      .filter((e) => keys.has(`${e.target}>${e.source}`) && e.source > e.target)
+      .map((e) => e.id),
+  )
+})
+
+// UC-4 M1: 선이 노드 위로 되돌아 휘지 않게 놓인 자리를 보고 붙일 연결점을 고른다 (StructureNode의 Handle id)
+// - 아래 줄로 가는 선: 아래 → 위 (기본)
+// - 같은 줄: 옆 → 옆 (곧은 가로선). 양방향 쌍의 뒤쪽은 아래 → 아래 U자
+// - 위 줄로 되돌아가는 선: 오른쪽 → 오른쪽 꺾인 선 (노드 옆으로 돈다)
+const posOf = computed(() => new Map(visible.value.nodes.map((n) => [n.id, n.position])))
+/** 같은 줄 두 노드 사이(가로 범위)에 다른 노드가 있는가 */
+function between(e, from, to) {
+  const left = Math.min(from.x, to.x) + NODE_WIDTH
+  const right = Math.max(from.x, to.x)
+  return visible.value.nodes.some((n) => {
+    if (n.id === e.source || n.id === e.target) return false
+    const p = dragged.value[n.id] ?? n.position
+    return Math.abs(p.y - from.y) < NODE_HEIGHT && p.x < right && p.x + NODE_WIDTH > left
+  })
+}
+function routeOf(e) {
+  const from = dragged.value[e.source] ?? posOf.value.get(e.source)
+  const to = dragged.value[e.target] ?? posOf.value.get(e.target)
+  const reverse = reversePairs.value.has(e.id)
+  if (!from || !to) return { type: reverse ? 'smoothstep' : 'default' }
+  const dy = to.y - from.y
+  if (Math.abs(dy) < NODE_HEIGHT / 2) {
+    // 양방향 쌍의 뒤쪽이거나 사이에 다른 노드가 있으면 가로선이 겹치거나 그 노드를 뚫으므로 아래로 돈다 (Codex #497)
+    if (reverse || between(e, from, to)) return { type: 'smoothstep', targetHandle: 'tb' }
+    return to.x >= from.x
+      ? { type: 'default', sourceHandle: 'sr', targetHandle: 'tl' }
+      : { type: 'default', sourceHandle: 'sl', targetHandle: 'tr' }
+  }
+  if (dy < 0) return { type: 'smoothstep', sourceHandle: 'sr', targetHandle: 'tr' }
+  return { type: reverse ? 'smoothstep' : 'default' }
+}
+
 const flowEdges = computed(() => [
-  ...visible.value.edges.map((e) => {
-    const active = highlight.value?.edgeIds.has(e.id) ?? false
-    const dimmed = highlight.value ? !active : false
-    const api = e.kind === 'api'
-    // 이슈463: 간선 종류는 색·HTTP 라벨로, 확인 등급(코드 확정 실선 / AI 점선)은 선 모양으로만 나눈다
-    const color = active
-      ? 'var(--color-primary)'
-      : api
-        ? 'var(--color-accent)'
-        : 'var(--color-text-muted)'
-    // WP-5 AC17 폴더 사이 선은 합친 파일 간선 수만큼 굵게 (1개면 지금 그대로)
-    const count = e.data.count ?? 1
-    return {
-      id: e.id,
-      source: e.source,
-      target: e.target,
-      type: 'default',
-      animated: false,
-      selectable: false,
-      focusable: false,
-      updatable: false,
-      ariaLabel: `${nameOf.value.get(e.source)} → ${nameOf.value.get(e.target)} (${api ? 'API 호출' : '코드 참조'}${count > 1 ? `, ${count}개` : ''})`,
-      label: count > 1 ? `${api ? 'HTTP ' : ''}${count}` : api ? 'HTTP' : undefined,
-      style: count > 1 ? { strokeWidth: Math.min(8, 1.5 + Math.log2(count) * 1.5) } : undefined,
-      labelStyle: { fill: 'var(--color-text-muted)', fontSize: '11px' },
-      labelBgStyle: { fill: 'var(--color-surface)' },
-      // 이슈463: API 호출은 열린 화살촉(+ HTTP 라벨)으로 코드 참조(닫힌 화살촉)와 모양으로도 나눈다 (노드를 골라 둘 다 진해져도 구분)
-      markerEnd: {
-        type: api ? MarkerType.Arrow : MarkerType.ArrowClosed,
-        color,
-        width: 16,
-        height: 16,
-      },
-      class: [
-        'structure-edge',
-        api ? 'is-api' : 'is-code',
-        active ? 'is-active' : '',
-        dimmed ? 'is-dimmed' : '',
-        reducedMotion.value ? '' : 'is-animated',
-      ]
-        .filter(Boolean)
-        .join(' '),
-      data: { ...e.data, kind: e.kind, dimmed },
-    }
-  }),
+  // UC-4 M1: 자기 자신을 가리키는 연결(루프)은 노드를 덮기만 하므로 그리지 않는다 (패널 목록에서도 뺀다)
+  ...visible.value.edges
+    .filter((e) => e.source !== e.target)
+    .map((e) => {
+      const active = highlight.value?.edgeIds.has(e.id) ?? false
+      const dimmed = highlight.value ? !active : false
+      const api = e.kind === 'api'
+      // 이슈463: 간선 종류는 색·HTTP 라벨로, 확인 등급(코드 확정 실선 / AI 점선)은 선 모양으로만 나눈다
+      const color = active
+        ? 'var(--color-primary)'
+        : api
+          ? 'var(--color-accent)'
+          : 'var(--color-text-muted)'
+      // WP-5 AC17 폴더 사이 선은 합친 파일 간선 수만큼 굵게 (1개면 지금 그대로)
+      const count = e.data.count ?? 1
+      return {
+        id: e.id,
+        source: e.source,
+        target: e.target,
+        ...routeOf(e),
+        pathOptions: { offset: 24, borderRadius: 8 },
+        animated: false,
+        selectable: false,
+        focusable: false,
+        updatable: false,
+        ariaLabel: `${nameOf.value.get(e.source)} → ${nameOf.value.get(e.target)} (${api ? 'API 호출' : '코드 참조'}${count > 1 ? `, ${count}개` : ''})`,
+        label: count > 1 ? `${api ? 'HTTP ' : ''}${count}` : api ? 'HTTP' : undefined,
+        style: count > 1 ? { strokeWidth: Math.min(4, 1 + Math.log2(count)) } : undefined,
+        labelStyle: { fill: 'var(--color-text-muted)', fontSize: '11px' },
+        labelBgStyle: { fill: 'var(--color-surface)' },
+        // 이슈463: API 호출은 열린 화살촉(+ HTTP 라벨)으로 코드 참조(닫힌 화살촉)와 모양으로도 나눈다 (노드를 골라 둘 다 진해져도 구분)
+        markerEnd: {
+          type: api ? MarkerType.Arrow : MarkerType.ArrowClosed,
+          color,
+          width: EDGE_MARKER,
+          height: EDGE_MARKER,
+        },
+        class: [
+          'structure-edge',
+          api ? 'is-api' : 'is-code',
+          active ? 'is-active' : '',
+          dimmed ? 'is-dimmed' : '',
+          reducedMotion.value ? '' : 'is-animated',
+        ]
+          .filter(Boolean)
+          .join(' '),
+        data: { ...e.data, kind: e.kind, dimmed },
+      }
+    }),
   ...railEdges.value,
 ])
 
@@ -444,8 +513,9 @@ const controlClass =
     </div>
 
     <div class="flex flex-col gap-3 lg:flex-row">
+      <!-- UC-4 M11: 640px 미만은 화면 높이의 60%(최소 320px), 그 이상은 560px -->
       <div
-        class="structure-graph-box relative h-[420px] min-w-0 overflow-hidden rounded-md border border-border bg-bg sm:h-[560px] lg:flex-1"
+        class="structure-graph-box relative h-[60vh] min-h-80 min-w-0 overflow-hidden rounded-md border border-border bg-bg sm:h-[560px] lg:flex-1"
         role="group"
         :aria-label="groupLabel"
         data-role="graph-box"
@@ -497,6 +567,8 @@ const controlClass =
             zoomable
             aria-label="미니맵"
             :node-class-name="minimapClass"
+            :width="MINIMAP_WIDTH"
+            :height="MINIMAP_HEIGHT"
             class="!right-12"
           />
         </VueFlow>
@@ -583,7 +655,7 @@ const controlClass =
 
 .structure-graph-box :deep(.structure-edge .vue-flow__edge-path) {
   stroke: var(--color-text-muted);
-  stroke-width: 1.5;
+  stroke-width: 1;
 }
 
 /* 이슈463: 코드로 확정한 HTTP 간선은 실선 + 강조색 (점선은 AI 해석 선로에만 쓴다) */
@@ -593,7 +665,7 @@ const controlClass =
 
 .structure-graph-box :deep(.structure-edge.is-active .vue-flow__edge-path) {
   stroke: var(--color-primary);
-  stroke-width: 2.5;
+  stroke-width: 2;
 }
 
 .structure-graph-box :deep(.structure-edge.is-dimmed) {

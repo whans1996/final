@@ -4,6 +4,7 @@ category: jpa
 difficulty: SENIOR
 reference: https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html#jpa.entity-graph
 prereq: N+1 쿼리 문제, 연관관계 매핑 (@ManyToOne·@OneToMany)
+ncs: 2001020205_23v6, 2001020211_23v6, 2001020408_19v4
 ---
 
 ## summary

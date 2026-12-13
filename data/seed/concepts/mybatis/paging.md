@@ -3,6 +3,8 @@ name: 페이징 쿼리 (LIMIT·OFFSET과 COUNT)
 category: mybatis
 difficulty: JUNIOR
 reference: https://mybatis.org/mybatis-3/ko/sqlmap-xml.html
+prereq: Mapper 인터페이스와 XML 매퍼, 여러 파라미터 전달 (@Param)
+ncs: 2001020205_23v6, 2001020413_19v4, 2001020408_19v4
 ---
 
 ## summary

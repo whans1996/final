@@ -3,6 +3,7 @@ name: 현재 사용자 꺼내기 (SecurityContext·@AuthenticationPrincipal)
 category: security
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html
+prereq: SecurityFilterChain
 ---
 
 ## summary

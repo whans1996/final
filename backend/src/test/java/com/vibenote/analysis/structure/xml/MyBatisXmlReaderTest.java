@@ -120,7 +120,7 @@ class MyBatisXmlReaderTest {
         assertThat(error.fileId()).isEqualTo(10);
         assertThat(error.kind()).isEqualTo(UnresolvedKind.PARSE);
         assertThat(error.reason()).isEqualTo(UnresolvedReason.PARSE_ERROR);
-        assertThat(error.detail()).isNotBlank().hasSizeLessThanOrEqualTo(200);
+        assertThat(error.detail()).isEqualTo(MyBatisXmlReader.XML_SYNTAX_DETAIL); // UC-1 AC14
     }
 
     @Test

@@ -37,7 +37,16 @@ class QuizRegenerationLauncher {
     void launch(QuizRegenerationRequestedEvent event) {
         long id = event.analysisId();
         try {
-            executor.execute(() -> runner.run(id, event.count(), event.difficulty()));
+            executor.execute(
+                    () -> {
+                        try {
+                            analysisService.markQuizStarted(id);
+                        } catch (RuntimeException e) {
+                            // 시작 시각을 못 남겨도 생성은 한다. 실패는 생성기가 기록한다 (UC-1 리뷰)
+                            log.warn("작업 {} 시작 시각을 기록하지 못함", id, e);
+                        }
+                        runner.run(id, event.count(), event.difficulty());
+                    });
         } catch (TaskRejectedException e) {
             log.warn("짧은 작업 실행기가 가득 차 분석 {}의 퀴즈 재생성을 시작하지 못함", id);
             analysisService.failQuizRegeneration(id);

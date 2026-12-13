@@ -1,6 +1,6 @@
 -- 왜이코드 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V66
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V67
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -56,6 +56,8 @@ CREATE TABLE `analyses` (
   `focus` varchar(200) DEFAULT NULL COMMENT '사용자가 적은 중점 (WP-5 I2)',
   `concept_status` varchar(20) DEFAULT NULL COMMENT 'READY | EMPTY | FAILED | RUNNING. F-26a 이전 분석은 NULL',
   `concept_reruns` tinyint NOT NULL DEFAULT '0' COMMENT '개념 다시 뽑기 횟수 (analysis.concept.max-reruns)',
+  `concept_started_at` datetime DEFAULT NULL COMMENT '개념 다시 뽑기를 실행기에서 시작한 시각 (UC-1 S5)',
+  `quiz_started_at` datetime DEFAULT NULL COMMENT '퀴즈 재생성을 실행기에서 시작한 시각 (UC-1 S5)',
   PRIMARY KEY (`id`),
   KEY `idx_analyses_user_created` (`user_id`,`created_at`),
   KEY `idx_analyses_project_created` (`project_id`,`created_at`),
@@ -106,6 +108,7 @@ CREATE TABLE `analysis_files` (
   `explain_requested_at` datetime DEFAULT NULL COMMENT '요청 시 설명을 마지막으로 요청한 시각 (하루 한도 세기)',
   `explained_at` datetime DEFAULT NULL COMMENT 'WP-4 B5 설명 저장 시각 (진행 기록 순서). 재사용 복사도 기록',
   `explain_attempt` int NOT NULL DEFAULT '0',
+  `explain_started_at` datetime DEFAULT NULL COMMENT '파일 설명을 실행기에서 시작한 시각 (UC-1)',
   PRIMARY KEY (`id`),
   KEY `idx_analysis_files_analysis` (`analysis_id`),
   KEY `idx_analysis_files_selected` (`analysis_id`,`selected`),
@@ -128,6 +131,7 @@ CREATE TABLE `analysis_flows` (
   `updated_at` datetime DEFAULT NULL,
   `retry_count` int NOT NULL DEFAULT '0',
   `attempt` int NOT NULL DEFAULT '0',
+  `started_at` datetime DEFAULT NULL COMMENT '실행기에서 시작한 시각 (UC-1)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_analysis_flows_endpoint_scenario` (`analysis_id`,`endpoint`,`scenario`),
   CONSTRAINT `fk_analysis_flows_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
@@ -145,6 +149,7 @@ CREATE TABLE `analysis_interviews` (
   `updated_at` datetime NOT NULL,
   `retry_count` int NOT NULL DEFAULT '0',
   `attempt` int NOT NULL DEFAULT '0',
+  `started_at` datetime DEFAULT NULL COMMENT '실행기에서 시작한 시각 (UC-1)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_analysis_interviews_analysis` (`analysis_id`),
   KEY `idx_analysis_interviews_status` (`status`),
@@ -179,6 +184,7 @@ CREATE TABLE `analysis_level_runs` (
   `requested_by` bigint NOT NULL,
   `requested_at` datetime NOT NULL COMMENT '하루 분석 한도 세기 (AC12). 다시 요청하면 새로 쓴다',
   `finished_at` datetime DEFAULT NULL,
+  `started_at` datetime DEFAULT NULL COMMENT 'RUNNING으로 바뀐 시각 (UC-1)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_analysis_level_runs` (`analysis_id`,`level`),
   KEY `idx_analysis_level_runs_user_requested` (`requested_by`,`requested_at`),
@@ -202,6 +208,7 @@ CREATE TABLE `analysis_pitches` (
   `edited_long_script` varchar(3000) DEFAULT NULL COMMENT 'I7 내가 고친 2분 소개',
   `edited_at` datetime(6) DEFAULT NULL,
   `attempt` int NOT NULL DEFAULT '0',
+  `started_at` datetime DEFAULT NULL COMMENT '실행기에서 시작한 시각 (UC-1)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_analysis_pitches_analysis` (`analysis_id`),
   KEY `idx_analysis_pitches_status` (`status`),
@@ -434,6 +441,7 @@ CREATE TABLE `cover_letter_checks` (
   `requested_at` datetime(6) NOT NULL,
   `completed_at` datetime(6) DEFAULT NULL,
   `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `started_at` datetime(6) DEFAULT NULL COMMENT '실행기에서 시작한 시각 (UC-1)',
   PRIMARY KEY (`id`),
   KEY `idx_clc_user_requested` (`user_id`,`requested_at`),
   KEY `idx_clc_analysis_user` (`analysis_id`,`user_id`,`created_at`),
@@ -535,6 +543,7 @@ CREATE TABLE `interview_answers` (
   `follow_up_key_points` json DEFAULT NULL,
   `elapsed_seconds` int DEFAULT NULL COMMENT 'K4 답을 쓰는 데 걸린 초 (0~3600)',
   `attempt` int NOT NULL DEFAULT '0',
+  `started_at` datetime DEFAULT NULL COMMENT '실행기에서 시작한 시각 (UC-1)',
   PRIMARY KEY (`id`),
   KEY `idx_interview_answers_question` (`question_id`,`id`),
   KEY `idx_interview_answers_status` (`status`),
@@ -828,6 +837,7 @@ CREATE TABLE `self_explanations` (
   `requested_at` datetime NOT NULL,
   `completed_at` datetime DEFAULT NULL,
   `deleted_at` datetime DEFAULT NULL,
+  `started_at` datetime DEFAULT NULL COMMENT '실행기에서 시작한 시각 (UC-1)',
   PRIMARY KEY (`id`),
   KEY `idx_self_explanations_user_requested` (`user_id`,`requested_at`),
   KEY `idx_self_explanations_concept_user` (`concept_id`,`user_id`,`requested_at`),

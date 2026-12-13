@@ -275,7 +275,7 @@ public class LevelRunService {
     /** PENDING → RUNNING. 그사이 취소·다시 요청됐으면 false. */
     @Transactional
     public boolean start(LevelRun run) {
-        return levelMapper.startRun(run.getId(), run.getAttempt()) == 1;
+        return levelMapper.startRun(run.getId(), run.getAttempt(), LocalDateTime.now(clock)) == 1;
     }
 
     /**

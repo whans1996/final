@@ -35,8 +35,6 @@ import org.xml.sax.helpers.DefaultHandler;
  */
 public final class MyBatisXmlReader {
 
-    static final int MAX_DETAIL = 200;
-
     /** 내부 엔티티를 펼친 전체 크기 상한. MyBatis XML은 내부 엔티티를 쓰지 않으므로 작게 둔다. */
     static final String MAX_ENTITY_SIZE = "100000";
 
@@ -80,7 +78,7 @@ public final class MyBatisXmlReader {
             if (budget.exhausted()) {
                 out.parseFailure(self, budget);
             } else {
-                parseError(out, self, Math.max(e.getLineNumber(), 1), e.getMessage());
+                parseError(out, self, Math.max(e.getLineNumber(), 1));
             }
             return;
         } catch (SAXException | IOException e) {
@@ -88,7 +86,7 @@ public final class MyBatisXmlReader {
             if (budget.exhausted()) {
                 out.parseFailure(self, budget);
             } else {
-                parseError(out, self, 1, e.getMessage());
+                parseError(out, self, 1);
             }
             return;
         }
@@ -105,14 +103,18 @@ public final class MyBatisXmlReader {
         handler.typeLines.forEach((to, line) -> out.edge(self, to, EdgeType.MYBATIS, line));
     }
 
-    private static void parseError(StructureLinks out, long fileId, int line, String message) {
-        String detail = message == null || message.isBlank() ? "XML을 읽지 못했습니다." : message.strip();
+    /** XML 형식 오류 detail (UC-1 M10). */
+    static final String XML_SYNTAX_DETAIL =
+            "XML 형식을 해석하지 못했습니다. 이 줄 근처의 태그 짝·특수 문자(&, <)를 확인해 보세요.";
+
+    private static void parseError(StructureLinks out, long fileId, int line) {
+        // UC-1 M10: SAX 파서의 영어 원문 대신 고정 문구 (줄 번호는 그대로)
         out.unresolved(
                 fileId,
                 line,
                 UnresolvedKind.PARSE,
                 UnresolvedReason.PARSE_ERROR,
-                detail.length() <= MAX_DETAIL ? detail : detail.substring(0, MAX_DETAIL));
+                XML_SYNTAX_DETAIL);
     }
 
     private static SAXParser parser() throws SAXException {

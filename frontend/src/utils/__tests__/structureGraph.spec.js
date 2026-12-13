@@ -64,6 +64,8 @@ describe('buildGraph', () => {
       folder: null,
       fileCount: null,
       selectedCount: null,
+      layoutLayer: null,
+      links: null,
     })
     expect(graph.nodes[1].data.role).toBeNull()
     expect(graph.edges[0].kind).toBe('code')
@@ -303,5 +305,27 @@ describe('LAYER_COLOR_TOKENS', () => {
     const tokens = Object.values(LAYER_COLOR_TOKENS)
     expect(new Set(tokens).size).toBe(tokens.length)
     expect(tokens).not.toContain('accent')
+  })
+})
+
+describe('layoutGraph UC-4', () => {
+  it('UC-4 AC8 폴더 노드는 layoutLayer(안에 든 파일의 주된 레이어) 줄에 놓는다', () => {
+    const folder = (fileId, layoutLayer) => ({
+      fileId,
+      path: `p${fileId}`,
+      name: `p${fileId}`,
+      layer: 'folder',
+      layoutLayer,
+      role: null,
+      kind: 'folder',
+    })
+    const graph = buildGraph({
+      nodes: [folder(-1, 'mapper'), folder(-2, 'controller'), folder(-3, 'service')],
+      edges: [edge(-2, -3), edge(-3, -1)],
+    })
+    const pos = positions(graph)
+    expect(pos['f-2'].y).toBe(0)
+    expect(pos['f-3'].y).toBe(LAYER_GAP)
+    expect(pos['f-1'].y).toBe(LAYER_GAP * 2)
   })
 })

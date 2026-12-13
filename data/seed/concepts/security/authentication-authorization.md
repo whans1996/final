@@ -3,6 +3,7 @@ name: 인증과 인가
 category: security
 difficulty: BEGINNER
 reference: https://docs.spring.io/spring-security/reference/servlet/authorization/architecture.html
+prereq: HTTP 상태 코드 (2xx·4xx·5xx)
 ---
 
 ## summary

@@ -159,6 +159,20 @@ describe('http 401 처리 (F-02 AC9)', () => {
     expect(onUnauthorized).toHaveBeenLastCalledWith()
   })
 
+  it('UC-1 AC9 refresh가 요청 한도(429)에 걸리면 로그아웃하지 않고 그 오류를 돌려준다', async () => {
+    useAuthStore().setSession(session('expired'))
+    const tooMany = Object.assign(new Error('429'), {
+      response: { status: 429, headers: { 'retry-after': '1' }, data: { code: 'COMMON_429' } },
+    })
+    authApi.refresh.mockRejectedValue(tooMany)
+    respondWith(() => ({ status: 401, data: AUTH_401 }))
+
+    await expect(http.get('/users/me')).rejects.toBe(tooMany)
+
+    expect(useAuthStore().isLoggedIn).toBe(true)
+    expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+
   it('이슈 376 GET은 refresh가 실패하면 토큰 없이 한 번 더 요청해 비회원 응답을 보인다 (공개 화면)', async () => {
     useAuthStore().setSession(session('expired'))
     authApi.refresh.mockRejectedValue(new Error('AUTH_002'))

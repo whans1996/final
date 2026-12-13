@@ -3,6 +3,7 @@ name: ResponseEntity와 HTTP 상태 코드
 category: web
 difficulty: BEGINNER
 reference: https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/ResponseEntity.html
+prereq: @RestController와 요청 매핑, HTTP 상태 코드 (2xx·4xx·5xx)
 ---
 
 ## summary
