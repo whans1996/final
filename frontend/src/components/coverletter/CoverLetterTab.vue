@@ -327,7 +327,7 @@ onMounted(() => loadHistory({ resume: true }))
           {{ current.mode === 'MATERIAL' ? '코드에서 쓸 거리를 찾는 중…' : '코드와 대조하는 중…' }}
         </p>
         <template v-if="timedOut">
-          <p class="m-0 text-warning" data-message="timeout">예상보다 오래 걸리고 있습니다.</p>
+          <p class="m-0 text-warning" data-message="timeout">예상보다 오래 걸리고 있어요.</p>
           <BaseButton variant="secondary" size="sm" data-action="recheck" @click="recheck">
             상태 다시 확인
           </BaseButton>

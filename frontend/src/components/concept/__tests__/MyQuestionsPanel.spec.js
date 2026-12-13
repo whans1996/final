@@ -128,7 +128,7 @@ describe('MyQuestionsPanel (WP-7b AC13 I5)', () => {
     conceptsApi.createMyQuestion.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: {
           question: '질문은 5자 이상 써 주세요.',
           answerIndex: '정답은 선지 중에서 골라 주세요.',

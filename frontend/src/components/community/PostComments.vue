@@ -241,7 +241,7 @@ function onEdit(id) {
     </p>
     <template v-else>
       <p v-if="hiddenCount > 0" class="text-text-muted" data-role="comments-truncated">
-        이전 댓글 {{ hiddenCount }}개는 보이지 않습니다
+        이전 댓글 {{ hiddenCount }}개는 보이지 않아요
       </p>
       <ul class="m-0 list-none p-0" data-role="comment-list">
         <template v-for="comment in items" :key="comment.id">

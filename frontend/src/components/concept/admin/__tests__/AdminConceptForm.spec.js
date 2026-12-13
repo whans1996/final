@@ -87,11 +87,11 @@ describe('AdminConceptForm (F-13 AC14·AC15)', () => {
 
   it('AC15 errors의 필드별 사유를 해당 필드 아래에 보여 준다', () => {
     const wrapper = mountForm({
-      errors: { name: '같은 이름의 개념 카드가 이미 있습니다.', referenceUrl: 'http(s) 주소만' },
+      errors: { name: '같은 이름의 개념 카드가 이미 있어요.', referenceUrl: 'http(s) 주소만' },
     })
 
     expect(wrapper.find('[data-field="name"] [data-error]').text()).toBe(
-      '같은 이름의 개념 카드가 이미 있습니다.',
+      '같은 이름의 개념 카드가 이미 있어요.',
     )
     expect(wrapper.find('[data-field="referenceUrl"] [data-error]').text()).toBe('http(s) 주소만')
     expect(wrapper.find('[data-field="summary"] [data-error]').exists()).toBe(false)

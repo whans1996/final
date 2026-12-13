@@ -147,7 +147,7 @@ const invalid = (name) => (props.errors[name] ? 'true' : undefined)
           aria-label="본문 미리보기"
         >
           <MarkdownBody v-if="modelValue.body.trim()" :source="modelValue.body" />
-          <p v-else class="m-0 text-text-muted">본문을 입력하면 여기에 미리 보입니다.</p>
+          <p v-else class="m-0 text-text-muted">본문을 입력하면 여기에 미리 보여요.</p>
         </div>
       </div>
       <p v-if="errors.body" class="m-0 text-sm text-danger" data-error>{{ errors.body }}</p>

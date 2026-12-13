@@ -26,7 +26,7 @@ describe('PostAttachment (F-17 AC15)', () => {
       analysis: { id: 15, viewable: false, title: null, projectName: null },
     })
 
-    expect(wrapper.text()).toContain('볼 수 없는 분석입니다')
+    expect(wrapper.text()).toContain('볼 수 없는 분석이에요')
     expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(false)
   })
 
@@ -35,7 +35,7 @@ describe('PostAttachment (F-17 AC15)', () => {
       analysis: { id: null, viewable: false, title: null, projectName: null },
     })
 
-    expect(wrapper.text()).toContain('볼 수 없는 분석입니다')
+    expect(wrapper.text()).toContain('볼 수 없는 분석이에요')
     expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(false)
   })
 
@@ -84,7 +84,7 @@ describe('PostAttachment (F-17 AC15)', () => {
         summary: null,
       },
     })
-    expect(hidden.text()).toContain('볼 수 없는 개념 카드입니다')
+    expect(hidden.text()).toContain('볼 수 없는 개념 카드예요')
     expect(hidden.findComponent(RouterLinkStub).exists()).toBe(false)
 
     expect(mountAttachment({}).text()).toBe('')

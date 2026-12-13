@@ -87,7 +87,7 @@ async function onSave() {
       <JobPicker v-model="selected" :jobs="jobs" :disabled="saving" />
     </fieldset>
     <p v-if="saved" class="m-0 text-primary" role="status" data-message="desired-job-saved">
-      저장했습니다.
+      저장했어요.
     </p>
     <BaseButton
       type="submit"

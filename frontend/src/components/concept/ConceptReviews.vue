@@ -311,7 +311,7 @@ watch(() => props.conceptId, load, { immediate: true })
       {{ listError }}
     </p>
     <p v-else-if="items.length === 0" class="m-0 text-text-muted" data-role="empty">
-      아직 리뷰가 없습니다. 첫 리뷰를 남겨 주세요
+      아직 리뷰가 없어요. 첫 리뷰를 남겨 주세요
     </p>
     <template v-else>
       <ul class="m-0 grid list-none gap-3 p-0">

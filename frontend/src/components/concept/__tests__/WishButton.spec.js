@@ -102,7 +102,7 @@ describe('WishButton (F-12 AC12~AC14)', () => {
     expect(button(wrapper).text()).toBe('♥ 20')
     expect(button(wrapper).attributes('disabled')).toBeUndefined()
     const message = wrapper.find('[data-message="wish-review-plan"]')
-    expect(message.text()).toBe('12월 4일 복습 계획에 추가했습니다. 복습 계획 보기')
+    expect(message.text()).toBe('12월 4일 복습 계획에 추가했어요. 복습 계획 보기')
     expect(message.find('a').attributes('href')).toBe('/review-plans')
     expect(wrapper.emitted('change')).toEqual([[{ wished: true, wishCount: 20 }]])
   })
@@ -119,7 +119,7 @@ describe('WishButton (F-12 AC12~AC14)', () => {
 
   it('AC13 실패하면 원래 상태·숫자로 되돌리고 서버 message를 보여 준다', async () => {
     conceptsApi.wishConcept.mockRejectedValue(
-      apiError(404, { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountButton({ wished: false, wishCount: 12 })
 
@@ -128,7 +128,7 @@ describe('WishButton (F-12 AC12~AC14)', () => {
 
     expect(button(wrapper).text()).toBe('♡ 12')
     expect(button(wrapper).attributes('aria-pressed')).toBe('false')
-    expect(wrapper.find('[data-message="wish-error"]').text()).toBe('개념 카드를 찾을 수 없습니다.')
+    expect(wrapper.find('[data-message="wish-error"]').text()).toBe('개념 카드를 찾을 수 없어요.')
     expect(wrapper.emitted('change')).toBeUndefined()
   })
 
@@ -205,7 +205,7 @@ describe('WishButton 카드가 바뀐 뒤 온 응답 (V-4 AC9)', () => {
     const { wrapper, call } = await startOnAThenMoveToB()
     expect(button(wrapper).element.disabled).toBe(false)
 
-    call.reject(apiError(500, { code: 'COMMON_500', message: '찜하지 못했습니다' }))
+    call.reject(apiError(500, { code: 'COMMON_500', message: '찜하지 못했어요' }))
     await flushPromises()
 
     expect(button(wrapper).text()).toBe('♥ 30')

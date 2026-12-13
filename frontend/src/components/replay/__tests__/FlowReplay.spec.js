@@ -242,9 +242,7 @@ describe('FlowReplay 단계 이동 (U-1a AC8)', () => {
     await flushPromises()
 
     expect(highlightedLines(wrapper)).toEqual([])
-    expect(wrapper.text()).toContain(
-      '이 단계의 코드 위치를 찾지 못했어요. 파일 전체를 보여 줍니다.',
-    )
+    expect(wrapper.text()).toContain('이 단계의 코드 위치를 찾지 못했어요. 파일 전체를 보여 줘요.')
     expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: 0 }))
   })
 })
@@ -262,12 +260,12 @@ describe('FlowReplay 파일 없음·실패 (U-1a AC9)', () => {
 
   it('AC9 불러오기 실패면 서버 message와 "다시 시도"(그 파일만), 다른 단계 이동은 된다', async () => {
     fetchAnalysisFile.mockRejectedValueOnce({
-      response: { data: { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' } },
+      response: { data: { code: 'ANALYSIS_001', message: '파일을 찾을 수 없어요.' } },
     })
     const wrapper = mountReplay()
     await flushPromises()
 
-    expect(wrapper.text()).toContain('파일을 찾을 수 없습니다.')
+    expect(wrapper.text()).toContain('파일을 찾을 수 없어요.')
     expect(button(wrapper, 'replay-next').attributes('disabled')).toBeUndefined()
 
     await button(wrapper, 'replay-retry').trigger('click')

@@ -98,7 +98,7 @@ describe('AttachmentPicker (F-17 AC17)', () => {
     expect(option.text()).toBe('비밀 과제 (비공개)')
     expect(option.element.disabled).toBe(true)
     expect(wrapper.find('[data-role="private-hint"]').text()).toBe(
-      '비공개 분석은 첨부할 수 없습니다. 분석 화면에서 공개로 바꾸면 첨부할 수 있습니다.',
+      '비공개 분석은 첨부할 수 없어요. 분석 화면에서 공개로 바꾸면 첨부할 수 있어요.',
     )
     await wrapper.find('select[name="analysisId"]').setValue('18')
     expect(emitted(wrapper)).toBeUndefined()

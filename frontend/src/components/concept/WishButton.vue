@@ -91,7 +91,7 @@ async function toggle() {
       {{ on ? '♥' : '♡' }} {{ count }}
     </button>
     <span v-if="planDate" class="order-1 basis-full text-sm" data-message="wish-review-plan">
-      {{ planDateLabel(planDate) }} 복습 계획에 추가했습니다.
+      {{ planDateLabel(planDate) }} 복습 계획에 추가했어요.
       <RouterLink to="/review-plans">복습 계획 보기</RouterLink>
     </span>
     <span

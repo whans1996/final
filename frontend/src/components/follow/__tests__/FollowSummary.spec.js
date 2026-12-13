@@ -133,14 +133,14 @@ describe('FollowSummary (F-04 AC9)', () => {
 
   it('AC9 요청이 실패하면 서버 message를 보이고 상태는 그대로다', async () => {
     followsApi.follow.mockRejectedValue(
-      apiError(404, { code: 'USER_404', message: '존재하지 않거나 탈퇴한 사용자입니다.' }),
+      apiError(404, { code: 'USER_404', message: '존재하지 않거나 탈퇴한 사용자예요.' }),
     )
     const { wrapper } = await mountSummary({ userId: 7, isMe: false }, { asUser: 1 })
 
     await button(wrapper).trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('존재하지 않거나 탈퇴한 사용자입니다.')
+    expect(wrapper.find('[role="alert"]').text()).toBe('존재하지 않거나 탈퇴한 사용자예요.')
     expect(button(wrapper).text()).toBe('팔로우')
     expect(wrapper.find('[data-link="followers"]').text()).toBe('팔로워 12')
   })

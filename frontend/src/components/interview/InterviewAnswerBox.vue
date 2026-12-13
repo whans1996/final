@@ -413,9 +413,9 @@ onMounted(() => {
         {{ latestAnswer.answer }}
       </p>
       <template v-if="latestAnswer.status === 'PENDING'">
-        <p role="status" class="text-sm text-text-muted">피드백을 만드는 중입니다…</p>
+        <p role="status" class="text-sm text-text-muted">피드백을 만드는 중이에요…</p>
         <template v-if="timedOut">
-          <p class="text-sm text-warning" data-message="timeout">예상보다 오래 걸리고 있습니다.</p>
+          <p class="text-sm text-warning" data-message="timeout">예상보다 오래 걸리고 있어요.</p>
           <BaseButton variant="secondary" size="sm" data-action="recheck" @click="startPolling()">
             상태 다시 확인
           </BaseButton>

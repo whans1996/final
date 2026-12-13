@@ -77,7 +77,7 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
     await flushPromises()
 
     expect(interviewsApi.requestInterview).toHaveBeenCalledWith(42)
-    expect(wrapper.find('[data-state="pending"]').text()).toContain('면접 질문을 만드는 중입니다…')
+    expect(wrapper.find('[data-state="pending"]').text()).toContain('면접 질문을 만드는 중이에요…')
     expect(interviewsApi.fetchInterview).toHaveBeenCalledTimes(1)
 
     await advance(3000)
@@ -90,14 +90,14 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
     expect(interviewsApi.fetchInterview).toHaveBeenCalledTimes(3)
   })
 
-  it('AC12 PENDING이 120회 이어지면 멈추고 "예상보다 오래 걸리고 있습니다."와 "상태 다시 확인"을 보인다', async () => {
+  it('AC12 PENDING이 120회 이어지면 멈추고 "예상보다 오래 걸리고 있어요."와 "상태 다시 확인"을 보인다', async () => {
     interviewsApi.fetchInterview.mockResolvedValue(interview({ status: 'PENDING' }))
 
     const wrapper = await mountTab()
     for (let i = 0; i < 125; i++) await advance(3000)
 
     expect(interviewsApi.fetchInterview).toHaveBeenCalledTimes(120)
-    expect(wrapper.find('[data-message="timeout"]').text()).toBe('예상보다 오래 걸리고 있습니다.')
+    expect(wrapper.find('[data-message="timeout"]').text()).toBe('예상보다 오래 걸리고 있어요.')
 
     interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
     await wrapper.find('[data-action="recheck"]').trigger('click')
@@ -142,7 +142,7 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
 
     expect(wrapper.find('[data-action="regenerate"]').attributes('disabled')).toBeDefined()
     expect(wrapper.find('[data-message="no-regenerations"]').text()).toBe(
-      '다시 만들기 횟수를 모두 썼습니다.',
+      '다시 만들기 횟수를 모두 썼어요.',
     )
   })
 
@@ -165,7 +165,7 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
       interview({
         status: 'FAILED',
         errorCode: 'LLM_503',
-        errorMessage: 'AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.',
+        errorMessage: 'AI 응답을 받지 못했어요. 잠시 후 다시 시도해 주세요.',
       }),
     )
     interviewsApi.requestInterview.mockResolvedValue(interview({ status: 'PENDING' }))
@@ -173,7 +173,7 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
     const wrapper = await mountTab()
 
     const failed = wrapper.find('[data-state="failed"]')
-    expect(failed.text()).toContain('AI 응답을 받지 못했습니다.')
+    expect(failed.text()).toContain('AI 응답을 받지 못했어요.')
     const retry = failed.find('[data-action="retry-failed"]')
     expect(retry.text()).toBe('다시 만들기')
 
@@ -183,7 +183,7 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
   })
 
   it('AC14 POST가 409·429면 서버 message와 "다시 시도"(조회 다시)를 보인다', async () => {
-    const message = '이 분석의 면접 질문 다시 만들기 횟수(2회)를 모두 썼습니다.'
+    const message = '이 분석의 면접 질문 다시 만들기 횟수(2회)를 모두 썼어요.'
     interviewsApi.fetchInterview.mockResolvedValue(doneInterview({ regenerationsLeft: 1 }))
     interviewsApi.requestInterview.mockRejectedValue(
       apiError(429, { code: 'INTERVIEW_429', message }),
@@ -201,7 +201,7 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
   })
 
   it('AC14 GET이 실패하면 서버 message와 "다시 시도"를 보이고 누르면 다시 조회한다', async () => {
-    const message = '분석을 찾을 수 없습니다.'
+    const message = '분석을 찾을 수 없어요.'
     interviewsApi.fetchInterview
       .mockRejectedValueOnce(apiError(404, { code: 'ANALYSIS_404', message }))
       .mockResolvedValue(interview())
@@ -280,7 +280,7 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
     ])
     expect(wrapper.find('[data-category="NOT_MINE"] h3').text()).toBe('내가 안 만든 부분')
     const owned = wrapper.find('[data-owned-paths]')
-    expect(owned.text()).toContain('담당 폴더 기준으로 만든 질문입니다')
+    expect(owned.text()).toContain('담당 폴더 기준으로 만든 질문이에요')
     expect(owned.findAll('[data-owned-path]').map((c) => c.text())).toEqual([
       'frontend/src/views',
       'frontend/src/api',
@@ -525,7 +525,7 @@ describe('InterviewTab 이전 묶음·지난 묶음 (이슈 460)', () => {
       interview({
         status: 'FAILED',
         errorCode: 'LLM_502',
-        errorMessage: 'AI 응답 형식이 올바르지 않습니다.',
+        errorMessage: 'AI 응답 형식이 올바르지 않아요.',
         questions: [question({ id: 301, answers: [answer({ id: 901 })] })],
         answeredQuestionCount: 1,
       }),
@@ -535,7 +535,7 @@ describe('InterviewTab 이전 묶음·지난 묶음 (이슈 460)', () => {
     expect(wrapper.find('[data-state="failed"]').exists()).toBe(true)
     expect(wrapper.find('[data-message="previous-set"]').text()).toContain('이전 질문과 내 답')
     expect(wrapper.find('[data-previous] [data-my-answer]').text()).toBe(
-      '컨트롤러가 받고 서비스가 처리합니다.',
+      '컨트롤러가 받고 서비스가 처리해요.',
     )
     // 이슈 473: FAILED여도 지금 묶음에는 답할 수 있다 (읽기 전용은 다시 만드는 중 PENDING만)
     expect(wrapper.find('[data-previous] [data-action="answer-again"]').exists()).toBe(true)
@@ -545,7 +545,7 @@ describe('InterviewTab 이전 묶음·지난 묶음 (이슈 460)', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const failed = doneInterview({
       errorCode: 'LLM_503',
-      errorMessage: 'AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.',
+      errorMessage: 'AI 응답을 받지 못했어요. 잠시 후 다시 시도해 주세요.',
     })
     interviewsApi.fetchInterview
       .mockResolvedValueOnce({ ...failed, status: 'PENDING', errorCode: null, errorMessage: null })
@@ -556,14 +556,14 @@ describe('InterviewTab 이전 묶음·지난 묶음 (이슈 460)', () => {
 
     expect(wrapper.find('[data-state="done"]').exists()).toBe(true)
     const note = wrapper.find('[data-message="regenerate-failed"]')
-    expect(note.text()).toContain('AI 응답을 받지 못했습니다')
+    expect(note.text()).toContain('AI 응답을 받지 못했어요')
     expect(note.text()).toContain('지금 질문을 그대로 두었어요. 다시 만들기 횟수는 돌려 드렸어요.')
     expect(note.attributes('role')).toBe('status')
   })
 
   it('이슈 473 처음 열 때 이미 DONE이면 지난 실패 errorCode가 있어도 안내를 다시 보이지 않는다', async () => {
     interviewsApi.fetchInterview.mockResolvedValue(
-      doneInterview({ errorCode: 'LLM_503', errorMessage: 'AI 응답을 받지 못했습니다.' }),
+      doneInterview({ errorCode: 'LLM_503', errorMessage: 'AI 응답을 받지 못했어요.' }),
     )
     const wrapper = await mountTab()
 

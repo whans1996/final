@@ -114,12 +114,12 @@ describe('CommentItem (F-18 AC11·AC13)', () => {
     postsApi.updateComment.mockRejectedValueOnce(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: { content: '댓글은 500자 이하로 입력해 주세요.' },
       }),
     )
     postsApi.updateComment.mockRejectedValueOnce(
-      apiError(403, { code: 'POST_004', message: '본인이 쓴 댓글만 수정·삭제할 수 있습니다.' }),
+      apiError(403, { code: 'POST_004', message: '본인이 쓴 댓글만 수정·삭제할 수 있어요.' }),
     )
     const wrapper = mountItem({ mine: true, editing: true })
 
@@ -133,7 +133,7 @@ describe('CommentItem (F-18 AC11·AC13)', () => {
     await flushPromises()
     expect(wrapper.find('[data-role="field-error"]').exists()).toBe(false)
     expect(wrapper.find('[data-role="comment-error"]').text()).toBe(
-      '본인이 쓴 댓글만 수정·삭제할 수 있습니다.',
+      '본인이 쓴 댓글만 수정·삭제할 수 있어요.',
     )
     expect(wrapper.find('textarea').exists()).toBe(true)
     expect(wrapper.emitted('changed')).toBeUndefined()
@@ -157,7 +157,7 @@ describe('CommentItem (F-18 AC11·AC13)', () => {
 
   it('AC13 삭제가 404(POST_003)면 서버 message를 보여 주고 changed를 보내 목록을 다시 받는다', async () => {
     postsApi.deleteComment.mockRejectedValue(
-      apiError(404, { code: 'POST_003', message: '댓글을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'POST_003', message: '댓글을 찾을 수 없어요.' }),
     )
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const wrapper = mountItem({ mine: true })
@@ -165,14 +165,14 @@ describe('CommentItem (F-18 AC11·AC13)', () => {
     await wrapper.find('[data-action="delete-comment"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[data-role="comment-error"]').text()).toBe('댓글을 찾을 수 없습니다.')
+    expect(wrapper.find('[data-role="comment-error"]').text()).toBe('댓글을 찾을 수 없어요.')
     // 이미 지워진 댓글이면 목록을 다시 받아 화면에서도 빠지게 한다
     expect(wrapper.emitted('changed')).toHaveLength(1)
   })
 
   it('AC13 삭제가 403이면 댓글 아래에 서버 message만 보여 주고 목록은 그대로다', async () => {
     postsApi.deleteComment.mockRejectedValue(
-      apiError(403, { code: 'POST_004', message: '본인이 쓴 댓글만 수정·삭제할 수 있습니다.' }),
+      apiError(403, { code: 'POST_004', message: '본인이 쓴 댓글만 수정·삭제할 수 있어요.' }),
     )
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const wrapper = mountItem({ mine: true })
@@ -181,7 +181,7 @@ describe('CommentItem (F-18 AC11·AC13)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-role="comment-error"]').text()).toBe(
-      '본인이 쓴 댓글만 수정·삭제할 수 있습니다.',
+      '본인이 쓴 댓글만 수정·삭제할 수 있어요.',
     )
     expect(wrapper.emitted('changed')).toBeUndefined()
   })
@@ -209,14 +209,14 @@ describe('CommentItem (F-18 AC11·AC13)', () => {
     expect(wrapper.find('[data-role="comment-content"]').text()).toContain('저도요')
   })
 
-  it('WP-13b AC12 자리표시 댓글은 "삭제된 댓글입니다"만 보이고 버튼이 없다', () => {
+  it('WP-13b AC12 자리표시 댓글은 "삭제된 댓글이에요"만 보이고 버튼이 없다', () => {
     const wrapper = mountItem({
       comment: comment({ content: '', authorId: null, authorNickname: null, deleted: true }),
       mine: false,
       replyable: true,
     })
 
-    expect(wrapper.text()).toBe('삭제된 댓글입니다')
+    expect(wrapper.text()).toBe('삭제된 댓글이에요')
     expect(wrapper.findAll('button')).toHaveLength(0)
     expect(wrapper.find('[data-role="comment-author"]').exists()).toBe(false)
   })
@@ -259,7 +259,7 @@ describe('CommentItem 관리자 삭제·신고 (WP-13b AC22·AC23)', () => {
   it('AC23 남의 댓글은 신고할 수 있고 실패하면 확인창 안에 알린다', async () => {
     postsApi.reportComment
       .mockRejectedValueOnce(
-        apiError(400, { code: 'POST_005', message: '본인 글·댓글은 신고할 수 없습니다.' }),
+        apiError(400, { code: 'POST_005', message: '본인 글·댓글은 신고할 수 없어요.' }),
       )
       .mockResolvedValueOnce()
     const wrapper = mountAttached({ reportable: true })

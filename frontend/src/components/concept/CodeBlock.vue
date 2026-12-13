@@ -33,7 +33,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 <template>
   <div class="min-w-0 rounded-sm border border-border bg-code-bg text-code-text">
     <div class="flex items-center justify-end gap-2 px-3 pt-2 text-sm">
-      <span v-if="failed" class="text-danger" role="alert">복사하지 못했습니다.</span>
+      <span v-if="failed" class="text-danger" role="alert">복사하지 못했어요.</span>
       <button
         type="button"
         class="cursor-pointer rounded-sm border border-border bg-surface px-3 py-1 text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"

@@ -273,7 +273,7 @@ onBeforeUnmount(clearTimer)
     </div>
     <template v-else>
       <p v-if="!range" class="m-0 text-sm text-text-muted">
-        이 단계의 코드 위치를 찾지 못했어요. 파일 전체를 보여 줍니다.
+        이 단계의 코드 위치를 찾지 못했어요. 파일 전체를 보여 줘요.
       </p>
       <ShikiCode
         :content="entry.file.content ?? ''"

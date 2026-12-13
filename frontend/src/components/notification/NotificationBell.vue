@@ -159,7 +159,7 @@ const iconButton =
             :loading="firstLoading"
             :error="list.items.value.length === 0 ? listError : ''"
             :empty="list.items.value.length === 0"
-            empty-message="새 알림이 없습니다"
+            empty-message="새 알림이 없어요"
             @retry="list.reset()"
           >
             <template #skeleton>

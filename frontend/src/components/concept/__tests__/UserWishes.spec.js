@@ -107,7 +107,7 @@ describe('UserWishes (F-12 AC15)', () => {
     const { wrapper } = await mountWishes({ userId: 3, isMe: true })
 
     expect(wrapper.find('h2').text()).toBe('찜한 카드 0')
-    expect(wrapper.text()).toContain('아직 찜한 카드가 없습니다.')
+    expect(wrapper.text()).toContain('아직 찜한 카드가 없어요.')
     const link = wrapper.find('[data-action="browse-concepts"]')
     expect(link.text()).toBe('개념 카드 둘러보기')
     expect(link.attributes('href')).toBe('/concepts')
@@ -118,7 +118,7 @@ describe('UserWishes (F-12 AC15)', () => {
 
     const { wrapper } = await mountWishes({ userId: 3, isMe: false })
 
-    expect(wrapper.text()).toContain('아직 찜한 카드가 없습니다.')
+    expect(wrapper.text()).toContain('아직 찜한 카드가 없어요.')
     expect(wrapper.find('[data-action="browse-concepts"]').exists()).toBe(false)
   })
 
