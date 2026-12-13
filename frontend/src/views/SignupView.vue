@@ -29,6 +29,14 @@ const submitting = ref(false)
 const inviteRequired = ref(null)
 const termsVersion = ref(null)
 const canSubmit = computed(() => agreeTerms.value && ageOver14.value && !submitting.value)
+// UC-9 U11: 버튼이 꺼진 이유를 버튼 아래 한 줄로 알리고 버튼이 그 줄을 가리킨다
+const missingText = computed(() => {
+  if (submitting.value) return ''
+  const missing = []
+  if (!agreeTerms.value) missing.push('약관 동의')
+  if (!ageOver14.value) missing.push('만 14세 이상 확인')
+  return missing.length ? `${missing.join('·')}에 체크해야 가입할 수 있어요.` : ''
+})
 
 onMounted(async () => {
   try {
@@ -226,9 +234,18 @@ async function onSubmit() {
         :disabled="!canSubmit"
         :loading="submitting"
         loading-label="가입 중…"
+        :aria-describedby="missingText ? 'signup-submit-missing' : undefined"
       >
         가입하기
       </BaseButton>
+      <p
+        v-if="missingText"
+        id="signup-submit-missing"
+        class="m-0 text-sm text-text-muted"
+        data-message="submit-missing"
+      >
+        {{ missingText }}
+      </p>
     </form>
     <p class="mt-6 text-center text-text-muted">
       이미 계정이 있나요?

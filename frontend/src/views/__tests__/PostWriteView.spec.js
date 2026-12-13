@@ -71,6 +71,35 @@ const submitForm = async (wrapper) => {
   await flushPromises()
 }
 
+describe('PostWriteView (UC-9 AC11·AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('UC-9 AC11 제목·본문이 비면 버튼 아래에 빠진 것을 적고 버튼이 그 줄을 가리킨다', async () => {
+    const { wrapper } = await mountWrite()
+    const line = () => wrapper.find('[data-message="submit-missing"]')
+
+    expect(line().text()).toBe('제목·본문을 써야 등록할 수 있어요.')
+    expect(submitButton(wrapper).attributes('aria-describedby')).toBe(line().attributes('id'))
+    await wrapper.find('input[name="title"]').setValue('제목')
+    expect(line().text()).toBe('본문을 써야 등록할 수 있어요.')
+    await fillForm(wrapper)
+    expect(line().exists()).toBe(false)
+  })
+
+  it('UC-9 AC14 수정할 글을 불러오지 못하면 "다시 시도"로 다시 불러 폼을 띄운다', async () => {
+    postsApi.fetchPost.mockRejectedValueOnce(apiError(500, { message: '서버 오류입니다.' }))
+    postsApi.fetchPost.mockResolvedValue(detail())
+    const { wrapper } = await mountWrite('/community/42/edit')
+    expect(wrapper.find('form').exists()).toBe(false)
+
+    await wrapper.find('[data-action="retry-load"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('input[name="title"]').element.value).toBe('원래 제목')
+  })
+})
+
 describe('PostWriteView (F-17 AC17·AC18)', () => {
   beforeEach(() => {
     vi.resetAllMocks()

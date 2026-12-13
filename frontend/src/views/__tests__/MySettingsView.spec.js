@@ -198,6 +198,23 @@ describe('MySettingsView (F-03 AC10)', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'))
   })
 
+  it('UC-9 AC14 내 정보를 불러오지 못하면 "다시 시도"로 다시 불러 폼을 띄운다', async () => {
+    usersApi.fetchMe.mockRejectedValueOnce(
+      apiError(500, { code: 'COMMON_500', message: SERVER_ERROR }),
+    )
+    usersApi.fetchMe.mockResolvedValue(ME)
+    usersApi.fetchNotificationSettings.mockResolvedValue({ settings: [] })
+    mounted = await mountAt(MySettingsView, '/me/settings', { beforeNavigate: login })
+    const { wrapper } = mounted
+    await flushPromises()
+    expect(wrapper.find('form').exists()).toBe(false)
+
+    await wrapper.find('[data-action="retry-load"]').trigger('click')
+    await flushPromises()
+    expect(usersApi.fetchMe).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('form[data-form="profile"]').exists()).toBe(true)
+  })
+
   it('AC10 내 정보를 불러오지 못하면 서버 메시지를 보여 주고 폼을 띄우지 않는다', async () => {
     usersApi.fetchMe.mockRejectedValue(apiError(500, { code: 'COMMON_500', message: SERVER_ERROR }))
     mounted = await mountAt(MySettingsView, '/me/settings', { beforeNavigate: login })

@@ -51,7 +51,10 @@ function fillForm(me) {
   learningGoal.targetDate = me.targetDate ?? null
 }
 
-onMounted(async () => {
+// UC-9 U14: 불러오기 실패면 "다시 시도"로 다시 부른다
+async function loadMe() {
+  loading.value = true
+  loadError.value = ''
   try {
     fillForm(await fetchMe())
   } catch (error) {
@@ -59,7 +62,9 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-})
+}
+
+onMounted(loadMe)
 
 async function onSave() {
   formError.value = ''
@@ -113,7 +118,12 @@ async function onWithdraw() {
   <section class="mx-auto max-w-[560px] py-8">
     <h1>내 정보</h1>
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-    <p v-else-if="loadError" class="text-danger" role="alert">{{ loadError }}</p>
+    <div v-else-if="loadError" class="flex flex-col items-start gap-2">
+      <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-load" @click="loadMe">
+        다시 시도
+      </BaseButton>
+    </div>
 
     <template v-else>
       <form

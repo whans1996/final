@@ -42,6 +42,20 @@ describe('SignupView (F-01 AC7)', () => {
     expect(values).toEqual(['BEGINNER', 'JUNIOR', 'SENIOR'])
   })
 
+  it('UC-9 AC11 동의가 빠지면 버튼 아래에 빠진 것을 한 줄로 적고 버튼이 그 줄을 가리킨다', async () => {
+    const { wrapper } = await mountAt(SignupView, '/signup')
+    const line = () => wrapper.find('[data-message="submit-missing"]')
+    const button = () => wrapper.find('button[type="submit"]')
+
+    expect(line().text()).toBe('약관 동의·만 14세 이상 확인에 체크해야 가입할 수 있어요.')
+    expect(button().attributes('aria-describedby')).toBe(line().attributes('id'))
+    await wrapper.find('input[name="agreeTerms"]').setValue(true)
+    expect(line().text()).toBe('만 14세 이상 확인에 체크해야 가입할 수 있어요.')
+    await wrapper.find('input[name="ageOver14"]').setValue(true)
+    expect(line().exists()).toBe(false)
+    expect(button().attributes('aria-describedby')).toBeUndefined()
+  })
+
   it('AC7 클라이언트 검증에 실패하면 요청하지 않고 필드 아래에 사유를 보여 준다', async () => {
     const { wrapper } = await mountAt(SignupView, '/signup')
 

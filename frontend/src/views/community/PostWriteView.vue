@@ -167,6 +167,26 @@ onMounted(async () => {
   loading.value = false
 })
 
+// UC-9 U14: 글을 불러오지 못했으면 "다시 시도"로 다시 부른다
+async function retryLoad() {
+  loadError.value = ''
+  loading.value = true
+  await loadPost()
+  initial.value = snapshot()
+  loading.value = false
+}
+
+// UC-9 U11: 버튼이 꺼진 이유를 버튼 아래 한 줄로 알리고 버튼이 그 줄을 가리킨다
+const missingText = computed(() => {
+  if (saving.value || loading.value) return ''
+  const missing = []
+  if (form.title.trim() === '') missing.push('제목')
+  if (form.content.trim() === '') missing.push('본문')
+  return missing.length
+    ? `${missing.join('·')}을 써야 ${isEdit ? '저장' : '등록'}할 수 있어요.`
+    : ''
+})
+
 // 입력이 바뀐 채로 떠나면 확인창, 새로고침·탭 닫기는 브라우저 경고 (WP-12a AC16·AC17, useLeaveGuard).
 // 등록·저장 성공 뒤 이동과 남의 글 돌려보내기(입력 전)는 묻지 않는다
 const {
@@ -216,7 +236,12 @@ async function onSubmit() {
 
     <p v-if="notice" class="rounded-sm bg-bg px-4 py-3" role="status">{{ notice }}</p>
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-    <p v-else-if="loadError" class="m-0 text-danger" role="alert">{{ loadError }}</p>
+    <div v-else-if="loadError" class="flex flex-col items-start gap-2">
+      <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-load" @click="retryLoad">
+        다시 시도
+      </BaseButton>
+    </div>
 
     <form v-else class="flex flex-col gap-3" novalidate @submit.prevent="onSubmit">
       <!-- 라디오 묶음은 입력 하나에 라벨을 다는 FormField와 맞지 않아 fieldset으로 둔다 (CD-1b AC8) -->
@@ -316,10 +341,22 @@ async function onSubmit() {
 
       <p v-if="submitError" class="m-0 text-danger" role="alert">{{ submitError }}</p>
 
-      <div class="flex justify-end">
-        <BaseButton type="submit" :disabled="!canSubmit">
+      <div class="flex flex-col items-end gap-1">
+        <BaseButton
+          type="submit"
+          :disabled="!canSubmit"
+          :aria-describedby="missingText ? 'post-submit-missing' : undefined"
+        >
           {{ isEdit ? '저장' : '등록' }}
         </BaseButton>
+        <p
+          v-if="missingText"
+          id="post-submit-missing"
+          class="m-0 text-sm text-text-muted"
+          data-message="submit-missing"
+        >
+          {{ missingText }}
+        </p>
       </div>
     </form>
     <ConfirmDialog v-model:open="leaveOpen" v-bind="leaveDialog" @confirm="leave" @cancel="stay" />
