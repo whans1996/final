@@ -50,7 +50,7 @@ watch(() => props.items.length, updateFade, { flush: 'post' })
       <TabsList
         ref="listRef"
         :aria-label="label"
-        class="relative flex gap-1 overflow-x-auto border-b border-border"
+        class="relative flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border"
         @scroll.passive="updateFade"
       >
         <TabsTrigger

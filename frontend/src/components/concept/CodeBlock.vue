@@ -36,7 +36,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       <span v-if="failed" class="text-danger" role="alert">복사하지 못했습니다.</span>
       <button
         type="button"
-        class="cursor-pointer rounded-sm border border-border bg-surface px-3 py-1 text-text hover:bg-bg"
+        class="cursor-pointer rounded-sm border border-border bg-surface px-3 py-1 text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         data-action="copy-code"
         @click="copy"
       >

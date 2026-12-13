@@ -39,14 +39,15 @@ const drawerOpen = ref(false)
         aria-label="메뉴 열기"
         aria-haspopup="dialog"
         :aria-expanded="drawerOpen ? 'true' : 'false'"
-        class="flex size-9 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary sm:hidden"
+        class="flex size-11 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary sm:size-9 lg:hidden"
         @click="drawerOpen = true"
       >
         <Menu class="size-5" aria-hidden="true" />
       </button>
     </template>
     <template #nav>
-      <nav aria-label="주 메뉴" class="hidden shrink-0 items-center gap-1 sm:flex">
+      <!-- UC-9 U2: 768px에서 메뉴·로그인 버튼이 헤더를 넘쳐 1024px부터 줄에 두고, 그 아래는 햄버거 드로어 -->
+      <nav aria-label="주 메뉴" class="hidden shrink-0 items-center gap-1 lg:flex">
         <RouterLink
           v-for="item in links"
           :key="item.to"
@@ -62,7 +63,7 @@ const drawerOpen = ref(false)
       </nav>
     </template>
     <template #account>
-      <div class="hidden items-center gap-1 sm:flex">
+      <div class="hidden items-center gap-1 lg:flex">
         <BaseButton
           v-for="(item, index) in accountLinks"
           :key="item.to"

@@ -86,7 +86,7 @@ const shortDate = (iso) => iso.slice(5).replace('-', '/')
           <DialogClose
             aria-label="닫기"
             data-action="close-drawer"
-            class="flex size-9 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+            class="flex size-11 sm:size-9 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
           >
             <X class="size-5" aria-hidden="true" />
           </DialogClose>

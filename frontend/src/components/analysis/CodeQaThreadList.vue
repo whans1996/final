@@ -79,7 +79,7 @@ function when(at) {
       <button
         v-if="selectedId != null"
         type="button"
-        class="flex h-9 w-9 items-center justify-center rounded-sm border border-border text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
+        class="flex size-11 sm:size-9 items-center justify-center rounded-sm border border-border text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
         aria-label="이 대화 지우기"
         data-action="delete-selected"
         @click="emit('delete', selectedId)"
