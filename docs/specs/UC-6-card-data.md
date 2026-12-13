@@ -93,7 +93,7 @@
 
 ## 10. 구현 체크리스트
 
-- [ ] C1·L1 카드 원본 적용, refresh-token·form-label-input 정리, seed-build
-- [ ] C3 `non-code-units.json`·`NcsUnitService`·DTO `codeCovered`·openapi.json
-- [ ] C5·C3 FE 라벨 (`ncsUnitLabel.js`·`NcsUnitPicker.vue`)
+- [x] C1·L1 카드 원본 적용, refresh-token·form-label-input 정리, seed-build
+- [x] C3 `non-code-units.json`·`NcsUnitService`·DTO `codeCovered`·openapi.json
+- [x] C5·C3 FE 라벨 (`ncsUnitLabel.js`·`NcsUnitPicker.vue`)
 - [ ] 검증: `verify.mjs be`·`fe`·`seed`
