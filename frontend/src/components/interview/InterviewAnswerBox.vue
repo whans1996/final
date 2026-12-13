@@ -42,17 +42,25 @@ const emit = defineEmits(['change'])
 const answers = ref([...(props.question.answers ?? [])])
 // UC-5 P1: 보내지 않은 답은 질문별로 sessionStorage에 두어 새로고침·다시 열기에도 남긴다 (탭을 닫으면 사라진다)
 const draftKey = `vibenote.interviewDraft.${props.question.id}`
+// 꼬리 질문에 답하던 중이면 그 맥락({ of: 원래 답 id, question })도 함께 둔다. 원래 답이 없어졌으면 맥락은 버린다 (PR #499 Codex)
 function readDraft() {
   try {
-    return sessionStorage.getItem(draftKey) ?? ''
+    const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? 'null')
+    if (!saved || typeof saved.text !== 'string') return { text: '', followUp: null }
+    const of = saved.followUp?.of
+    const known = of != null && answers.value.some((a) => a.id === of)
+    return { text: saved.text, followUp: known ? saved.followUp : null }
   } catch {
-    return ''
+    return { text: '', followUp: null }
   }
 }
-const draft = ref(readDraft())
-watch(draft, (value) => {
+const restored = readDraft()
+const draft = ref(restored.text)
+// 꼬리 질문에 답하기 (AC41): { of: 원래 답 id, question: 꼬리 질문 글 }
+const followUp = ref(restored.followUp)
+watch([draft, followUp], ([text, context]) => {
   try {
-    if (value.trim()) sessionStorage.setItem(draftKey, value)
+    if (text.trim()) sessionStorage.setItem(draftKey, JSON.stringify({ text, followUp: context }))
     else sessionStorage.removeItem(draftKey)
   } catch {
     // 저장소를 못 쓰면(사생활 보호 모드 등) 화면 안에서만 둔다
@@ -91,8 +99,6 @@ const canSend = computed(
 
 const latest = useLatestRequest()
 
-// 꼬리 질문에 답하기 (AC41): { of: 원래 답 id, question: 꼬리 질문 글 }
-const followUp = ref(null)
 const textarea = ref(null)
 
 function focusInput() {

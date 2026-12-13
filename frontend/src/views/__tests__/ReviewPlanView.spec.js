@@ -188,6 +188,15 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     await item(wrapper, 4).find('[data-action="remove"]').trigger('click')
     window.dispatchEvent(new Event('pagehide'))
     expect(reviewPlansApi.deleteReviewPlan).toHaveBeenCalledWith(4, { keepalive: true })
+    // 캐시에서 다시 보이면(PR #499 Codex) 되돌리기 줄 없이 지운 상태이고 목록을 다시 부른다
+    await flushPromises()
+    expect(item(wrapper, 4).exists()).toBe(false)
+    const calls = reviewPlansApi.fetchReviewPlans.mock.calls.length
+    const restored = new Event('pageshow')
+    Object.defineProperty(restored, 'persisted', { value: true })
+    window.dispatchEvent(restored)
+    await flushPromises()
+    expect(reviewPlansApi.fetchReviewPlans.mock.calls.length).toBeGreaterThan(calls)
     wrapper.unmount()
   })
 

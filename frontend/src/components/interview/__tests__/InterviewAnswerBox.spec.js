@@ -654,9 +654,36 @@ describe('InterviewAnswerBox 초안 보존·떠나기 경고 (UC-5 P1)', () => {
   it('UC-5 AC14 답을 지우면 저장한 초안도 지운다', async () => {
     const wrapper = await mountBox()
     await wrapper.find('textarea').setValue('초안')
-    expect(sessionStorage.getItem(`vibenote.interviewDraft.${question().id}`)).toBe('초안')
+    expect(
+      JSON.parse(sessionStorage.getItem(`vibenote.interviewDraft.${question().id}`)).text,
+    ).toBe('초안')
     await wrapper.find('textarea').setValue('')
     expect(sessionStorage.getItem(`vibenote.interviewDraft.${question().id}`)).toBeNull()
     wrapper.unmount()
+  })
+
+  it('UC-5 AC14 꼬리 질문에 답하던 초안은 다시 열어도 꼬리 질문으로 보낸다 (PR #499 Codex)', async () => {
+    interviewsApi.submitAnswer.mockResolvedValue(pendingAnswer({ id: 902, followUpOf: 901 }))
+    const q = question({
+      answers: [
+        answer({ id: 901, feedback: feedback({ followUp: '트랜잭션은 어디서 시작하나요?' }) }),
+      ],
+    })
+    const first = await mountBox(q)
+    await first.find('[data-action="follow-up"]').trigger('click')
+    await first.find('[data-input="answer"]').setValue('서비스 메서드에서 시작해요.')
+    first.unmount()
+
+    const again = await mountBox(q)
+    expect(again.find('[data-section="follow-up-question"]').text()).toContain(
+      '트랜잭션은 어디서 시작하나요?',
+    )
+    await again.find('[data-action="send"]').trigger('click')
+    await flushPromises()
+    expect(interviewsApi.submitAnswer).toHaveBeenCalledWith(301, '서비스 메서드에서 시작해요.', {
+      followUpOf: 901,
+      elapsedSeconds: null,
+    })
+    again.unmount()
   })
 })

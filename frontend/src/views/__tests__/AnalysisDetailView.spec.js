@@ -2161,6 +2161,28 @@ describe('AnalysisDetailView 중점·개념 다시 뽑기·설명 못 만든 파
     )
   })
 
+  it('UC-5 AC4 지도에서 파일을 넣으면 숨겨 둔 파일 탭이 목록을 다시 부른다 (PR #499 Codex)', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisFiles.mockResolvedValue([])
+    analysesApi.fetchAnalysisStructure.mockResolvedValue({
+      nodes: [],
+      edges: [],
+      unresolved: [],
+      edgesTruncated: false,
+      unresolvedTruncated: false,
+    })
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=files')
+    const before = analysesApi.fetchAnalysisFiles.mock.calls.length
+    await router.push('/analyses/42?tab=structure')
+    await flushPromises()
+    wrapper
+      .findComponent({ name: 'AnalysisStructureTab' })
+      .vm.$emit('selection-changed', { id: 9, selected: true, explainStatus: 'DONE' })
+    await flushPromises()
+    expect(analysesApi.fetchAnalysisFiles.mock.calls.length).toBeGreaterThan(before)
+  })
+
   it('UC-5 AC6 주소의 탭이 이 분석에서 볼 수 없으면 개요를 보이며 알리고, 다른 탭으로 가면 conversation을 지운다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())

@@ -37,6 +37,8 @@ const props = defineProps({
   unselectedCount: { type: Number, default: null },
   /** 내 직무와 이어지는 파일 id (WP-8 AC24 job-focus). 해당 행에 "내 직무" 배지 */
   jobFileIds: { type: Array, default: () => [] },
+  /** 다른 탭(코드 지도)에서 파일을 넣거나 빼면 부모가 올린다. 숨겨 둔 이 탭의 목록을 다시 부른다 (UC-5 D4, PR #499 Codex) */
+  selectionVersion: { type: Number, default: 0 },
 })
 
 // explained: 요청 설명이 끝남 (부모가 분석 상세의 설명 수·간이 모드를 다시 불러온다, Codex P2)
@@ -230,6 +232,14 @@ watch(
   { flush: 'post' },
 )
 watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: true })
+watch(
+  () => props.selectionVersion,
+  () => {
+    unselectedKey.value++
+    loadFiles()
+    if (props.selectedFileId != null) loadFile()
+  },
+)
 </script>
 
 <template>

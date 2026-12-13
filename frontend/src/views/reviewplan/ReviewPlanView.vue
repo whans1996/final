@@ -61,16 +61,24 @@ let leaveTimers = []
 const pendingDeletes = ref({})
 const deleteTimers = new Map()
 // UC-5 U16: 탭을 닫거나 새로고침해도 되돌리기를 기다리던 삭제가 보내지게 keepalive로 보낸다
+// 뒤로 가기 캐시(BFCache)로 다시 보이면 보낸 삭제를 화면에도 반영하고 목록을 다시 부른다 (PR #499 Codex)
 function sendDeletesOnHide() {
   for (const [id, timer] of deleteTimers) {
     clearTimeout(timer)
     deleteReviewPlan(id, { keepalive: true }).catch(() => {})
+    removeFromLists(id)
   }
   deleteTimers.clear()
+  pendingDeletes.value = {}
+}
+function reloadOnRestore(event) {
+  if (event.persisted) load(lastPeriod)
 }
 window.addEventListener('pagehide', sendDeletesOnHide)
+window.addEventListener('pageshow', reloadOnRestore)
 onBeforeUnmount(() => {
   window.removeEventListener('pagehide', sendDeletesOnHide)
+  window.removeEventListener('pageshow', reloadOnRestore)
   leaveTimers.forEach(clearTimeout)
   // 화면을 떠나면 되돌리기를 기다리던 삭제를 바로 보낸다 (결과는 볼 화면이 없다)
   for (const [id, timer] of deleteTimers) {

@@ -238,6 +238,12 @@ function onSelectionChanged(file) {
   trackExplaining(file, file?.selected === true && file?.explainStatus === 'PENDING')
   refreshCounts()
 }
+// UC-5 D4: 파일 탭은 숨겨 두고 다시 그리지 않으므로, 지도에서 넣거나 뺀 것을 알려 목록을 다시 부르게 한다 (PR #499 Codex)
+const filesSelectionVersion = ref(0)
+function onMapSelectionChanged(file) {
+  filesSelectionVersion.value++
+  onSelectionChanged(file)
+}
 function onFileExplained(file) {
   trackExplaining(file, false)
   refreshCounts()
@@ -947,7 +953,7 @@ watch(
                   :mine="mine"
                   :active="activeTab === 'structure'"
                   @select-flow="selectFlow"
-                  @selection-changed="onSelectionChanged"
+                  @selection-changed="onMapSelectionChanged"
                 />
                 <template v-else-if="tab.name === 'files'">
                   <CodeSearchBox
@@ -977,6 +983,7 @@ watch(
                     :mine="mine"
                     :unselected-count="mine ? unselectedCount : null"
                     :job-file-ids="jobFileIds"
+                    :selection-version="filesSelectionVersion"
                     @select="selectFile"
                     @explained="onFileExplained"
                     @selection-changed="onSelectionChanged"
