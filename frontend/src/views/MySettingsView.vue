@@ -116,7 +116,7 @@ async function onWithdraw() {
 
 <template>
   <section class="mx-auto max-w-[560px] py-8">
-    <h1>내 정보</h1>
+    <h1>설정</h1>
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
     <div v-else-if="loadError" class="flex flex-col items-start gap-2">
       <p class="m-0 text-danger" role="alert">{{ loadError }}</p>

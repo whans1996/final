@@ -35,6 +35,13 @@ const subClasses = computed(() => {
 })
 
 const visibleUnits = computed(() => units.value.filter((u) => u.subClass === activeSubClass.value))
+// UC-9 C4: 카드가 없는 단위는 골라도 빈 목록이라 흐리게 하고 접기 안에 둔다 (고른 단위면 앞에 그대로 둔다)
+const coveredUnits = computed(() =>
+  visibleUnits.value.filter((u) => u.conceptCount > 0 || u.code === props.modelValue),
+)
+const uncoveredUnits = computed(() =>
+  visibleUnits.value.filter((u) => !(u.conceptCount > 0) && u.code !== props.modelValue),
+)
 
 /** 고른 능력단위가 있으면 그 세분류를, 없으면 첫 세분류를 연다 (새로 고침·뒤로 가기) */
 function syncActiveTab() {
@@ -97,7 +104,7 @@ const CHIP = 'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-
         class="mt-3 flex list-none flex-wrap gap-2 p-0"
         :aria-label="`${activeSubClass} 능력단위`"
       >
-        <li v-for="unit in visibleUnits" :key="unit.code">
+        <li v-for="unit in coveredUnits" :key="unit.code">
           <button
             type="button"
             data-role="ncs-unit"
@@ -116,6 +123,30 @@ const CHIP = 'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-
           </button>
         </li>
       </ul>
+      <details v-if="uncoveredUnits.length > 0" class="mt-3 text-sm" data-role="ncs-uncovered">
+        <summary class="cursor-pointer text-text-muted">
+          코드로 다루지 않는 단위 {{ uncoveredUnits.length }}개
+        </summary>
+        <ul class="mt-2 flex list-none flex-wrap gap-2 p-0">
+          <li v-for="unit in uncoveredUnits" :key="unit.code">
+            <button
+              type="button"
+              data-role="ncs-unit"
+              data-empty="true"
+              aria-pressed="false"
+              :title="`NCS 수준 ${unit.level} · 연결된 카드 없음`"
+              :class="[
+                CHIP,
+                'border-border bg-surface text-text-muted opacity-60 hover:opacity-100',
+              ]"
+              @click="toggle(unit.code)"
+            >
+              {{ unit.name }}
+              <span class="text-xs">0</span>
+            </button>
+          </li>
+        </ul>
+      </details>
     </template>
   </section>
 </template>

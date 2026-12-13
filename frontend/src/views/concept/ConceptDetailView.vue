@@ -50,6 +50,7 @@ const difficultyLabel = computed(
 // 수준 글이 하나라도 있으면 탭, 없으면 공통 본문 (CD-1a AC1·AC2)
 const hasLevels = computed(() => availableLevels(concept.value?.levels).length > 0)
 const rating = computed(() => Number(concept.value?.avgRating ?? 0).toFixed(1))
+const rated = computed(() => Number(concept.value?.avgRating ?? 0) > 0) // UC-9 U18
 // javascript: 같은 URL이 링크가 되지 않게 http(s)만 <a>로 그린다
 const referenceIsLink = computed(() => /^https?:\/\//i.test(concept.value?.referenceUrl ?? ''))
 
@@ -187,9 +188,14 @@ onScopeDispose(() => disposeEsc?.())
               :wish-count="concept.wishCount"
               @change="onWishChange"
             />
-            <span class="text-warning" data-field="rating" :aria-label="`평점 ${rating}`"
+            <span
+              v-if="rated"
+              class="text-warning"
+              data-field="rating"
+              :aria-label="`평점 ${rating}`"
               >★ {{ rating }}</span
             >
+            <span v-else class="text-text-muted" data-field="rating">아직 평가 없음</span>
             <span v-if="reviewCount !== null" class="text-text-muted" data-role="review-count"
               >· 리뷰 {{ reviewCount }}</span
             >

@@ -54,3 +54,15 @@ describe('ConceptCard (F-00b AC10)', () => {
     ).toBe('숙련')
   })
 })
+
+describe('ConceptCard (UC-9 U18)', () => {
+  it('UC-9 AC15 평가가 없으면 "아직 평가 없음", 찜 0이면 ♥를 숨긴다', () => {
+    const wrapper = mountCard({ concept: { ...concept, avgRating: null, wishCount: 0 } })
+    expect(wrapper.find('[data-field="rating"]').text()).toBe('아직 평가 없음')
+    expect(wrapper.find('[data-field="wish"]').exists()).toBe(false)
+
+    const zero = mountCard({ concept: { ...concept, avgRating: 0, wishCount: 1 } })
+    expect(zero.find('[data-field="rating"]').text()).toBe('아직 평가 없음')
+    expect(zero.find('[data-field="wish"]').text()).toBe('♥ 1')
+  })
+})

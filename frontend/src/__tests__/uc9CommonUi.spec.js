@@ -19,6 +19,8 @@ import bellSource from '@/components/notification/NotificationBell.vue?raw'
 import navDrawerSource from '@/components/shell/NavDrawer.vue?raw'
 import userMenuSource from '@/components/shell/UserMenu.vue?raw'
 import memberDrawerSource from '@/components/team/MemberStatusDrawer.vue?raw'
+import settingsSource from '@/views/MySettingsView.vue?raw'
+import projectListSource from '@/views/project/ProjectListView.vue?raw'
 import threadListSource from '@/components/analysis/CodeQaThreadList.vue?raw'
 
 vi.mock('@/api/auth', () => ({ logout: vi.fn().mockResolvedValue(undefined) }))
@@ -86,5 +88,12 @@ describe('UC-9 셸·공통 부품', () => {
       .filter(([, src]) => /<BaseButton[^>]*>\s*\{\{[^}]*\?\s*'[^']*중…'/.test(src))
       .map(([path]) => path)
     expect(offenders).toEqual([])
+  })
+
+  it('UC-9 AC9 설정·프로젝트 화면 제목은 메뉴·탭 제목과 같다', () => {
+    const titleOf = (path) => routes.find((r) => r.path === path)?.meta?.title
+    expect(titleOf('/me/settings')).toBe('설정')
+    expect(settingsSource).toMatch(/<h1>설정<\/h1>/)
+    expect(projectListSource).toMatch(/<h1>프로젝트<\/h1>/)
   })
 })

@@ -3,6 +3,7 @@
 // 색이 아니라 모양·글자로 보이고, 칸마다 aria-label("12월 2일 쉬는 날")을 단다. 이전·다음 달은 밑줄 글자 둘이다.
 // 처음은 이번 달이다. 다음 달은 이번 달에서 멈추고, 이전 달은 서버 hasPrevious(가입한 달보다 뒤)일 때만 보인다.
 import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { fetchLearningCalendar } from '@/api/learning'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -57,6 +58,15 @@ function shift(ym, delta) {
 const days = computed(() => data.value?.days ?? [])
 const hasPrev = computed(() => !!data.value?.hasPrevious)
 const hasNext = computed(() => month.value < thisMonth)
+
+// UC-9 U19: 이번 달이 처음이고(이전 달 없음) 기록이 하나도 없으면 빈 달력 대신 안내 한 줄과 오늘 복습 링크, 달력은 접어 둔다
+const noRecords = computed(
+  () =>
+    month.value === thisMonth &&
+    !hasPrev.value &&
+    days.value.every((d) => !d.status || d.status === 'NONE'),
+)
+const showEmptyCalendar = ref(false)
 
 /** 주마다 7칸. 그달이 아닌 칸은 null, 기록 범위 밖(가입 전·오늘 뒤) 날은 status 없음 */
 const weeks = computed(() => {
@@ -121,6 +131,26 @@ function cellLabel(cell) {
         다시 시도
       </button>
     </div>
+    <div
+      v-else-if="noRecords && !showEmptyCalendar"
+      class="flex flex-col items-start gap-1 text-sm"
+      data-message="calendar-empty"
+    >
+      <p class="m-0">첫 퀴즈를 풀면 여기에 ■가 채워져요.</p>
+      <span class="flex flex-wrap gap-3">
+        <RouterLink :to="{ name: 'today-review' }" data-action="calendar-start"
+          >오늘 복습</RouterLink
+        >
+        <button
+          type="button"
+          class="cursor-pointer border-0 bg-transparent p-0 text-text-muted underline"
+          data-action="show-calendar"
+          @click="showEmptyCalendar = true"
+        >
+          달력 보기
+        </button>
+      </span>
+    </div>
     <table v-else class="w-full table-fixed border-collapse text-center text-sm">
       <caption class="sr-only">
         {{
@@ -163,6 +193,11 @@ function cellLabel(cell) {
         </tr>
       </tbody>
     </table>
-    <p class="m-0 text-xs text-text-muted">■ 목표 채움 · □ 읽기만 함 · 쉼 쉬는 날(달마다 2번)</p>
+    <p
+      v-if="!loading && !error && !(noRecords && !showEmptyCalendar)"
+      class="m-0 text-xs text-text-muted"
+    >
+      ■ 목표 채움 · □ 읽기만 함 · 쉼 쉬는 날(달마다 2번)
+    </p>
   </div>
 </template>

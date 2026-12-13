@@ -23,6 +23,8 @@ const difficultyLabel = computed(
   () => LEVELS.find((l) => l.value === props.concept.difficulty)?.label ?? props.concept.difficulty,
 )
 const rating = computed(() => Number(props.concept.avgRating ?? 0).toFixed(1))
+// UC-9 U18: 평가가 없으면(평균 없음·0) "★ 0.0" 대신 "아직 평가 없음", 찜 0이면 ♥를 숨긴다
+const rated = computed(() => Number(props.concept.avgRating ?? 0) > 0)
 </script>
 
 <template>
@@ -52,10 +54,15 @@ const rating = computed(() => Number(props.concept.avgRating ?? 0).toFixed(1))
         {{ concept.summary }}
       </p>
       <span class="mt-auto flex gap-4 text-sm">
-        <span class="text-warning" data-field="rating" :aria-label="`평점 ${rating}`"
+        <span v-if="rated" class="text-warning" data-field="rating" :aria-label="`평점 ${rating}`"
           >★ {{ rating }}</span
         >
-        <span class="text-danger" data-field="wish" :aria-label="`찜 ${concept.wishCount}`"
+        <span v-else class="text-text-muted" data-field="rating">아직 평가 없음</span>
+        <span
+          v-if="concept.wishCount > 0"
+          class="text-danger"
+          data-field="wish"
+          :aria-label="`찜 ${concept.wishCount}`"
           >♥ {{ concept.wishCount }}</span
         >
       </span>
