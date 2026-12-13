@@ -26,7 +26,7 @@
 2. **U4**: `utils/dateFormat.js` 하나로 모은다. 날짜 `2026.12.13`, 날짜·시각 `2026.12.13 14:05`, 달·일 `12월 13일`. 모두 서울 시간대. 상대 시간(`formatRelativeTime`)은 그대로 둔다.
 3. **U5**: 화면 문구는 해요체로 맞춘다. 약관(`content/terms.js`)·라이선스 화면(`LicensesView`)은 문서라 합쇼체를 둔다. 개발용 `/dev/components`와 BE 에러 메시지는 범위 밖.
 4. **U6**: 제출 버튼은 `BaseButton :loading` + `loading-label`로 통일한다.
-5. **U7**: `role="tab"`을 직접 쓰는 목록 거르기 탭 4곳은 `BaseTabs`로 바꿔 ←→·Home·End를 받는다. 목록은 선택한 탭의 슬롯 하나에 그린다.
+5. **U7**: `role="tab"`을 직접 쓰는 목록 거르기 탭 4곳은 공통 `FilterTabs`(BaseTabs와 같은 v2 글자 탭 모양, roving tabindex, ←→·Home·End로 옮기며 고름)로 바꾼다. 구현 중 변경(12-14): 이 탭들은 패널 없이 쿼리·보기만 바꾸고 기존 테스트·동작이 click으로 바뀌는데, BaseTabs(Reka)는 탭마다 패널을 두고 mousedown으로 바뀌어 목록을 슬롯으로 옮기면 화면 구조가 크게 바뀐다. 그래서 키보드·모양만 맞춘 공통 부품을 둔다.
 6. **U8**: 셸 아이콘 버튼은 640px 미만에서 44px(`size-11 sm:size-9`), `BaseButton` sm은 640px 미만 최소 높이 44px. 코드 복사 버튼에 `focus-visible` 테두리.
 7. **U9**: 화면 제목은 메뉴 이름을 따른다 ("설정", "프로젝트").
 8. **U10**: 서버 검색 칸은 입력을 멈추고 0.3초 뒤 검색하고, Enter는 바로 검색한다 (`useDebouncedSearch`).
@@ -100,7 +100,7 @@
 - [x] U1·U2·U8·U12·U13 셸·공통 부품
 - [x] U4 날짜
 - [x] U6·U11·U14 버튼·다시 시도
-- [ ] U7 탭
+- [x] U7 탭
 - [ ] U9·U18·U19·C4 이름·빈 상태
 - [ ] U10 검색
 - [ ] B5 조회수
