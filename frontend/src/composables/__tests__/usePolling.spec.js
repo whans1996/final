@@ -53,6 +53,21 @@ describe('usePolling', () => {
     expect(task).toHaveBeenCalledTimes(3)
   })
 
+  it('UC-5 AC5 interval이 함수면 매번 다음 간격을 그 값으로 정한다', async () => {
+    const delays = [1000, 5000]
+    const task = vi.fn(async () => true)
+    const { api } = mountPolling(task, { interval: () => delays.shift() ?? 9999 })
+    api.start()
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(task).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(4999)
+    expect(task).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(task).toHaveBeenCalledTimes(3)
+    api.stop()
+  })
+
   it('AC12 탭이 숨겨진 동안 다음 실행을 하지 않고, 보이면 즉시 1회 실행한 뒤 원래 간격으로 이어 간다', async () => {
     const task = vi.fn(async () => true)
     const { api } = mountPolling(task, { interval: 2000 })

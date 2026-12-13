@@ -360,9 +360,10 @@ onMounted(reload)
           >
             <h3 class="text-lg">{{ group.label }}</h3>
             <InterviewQuestionCard
-              v-for="q in group.items"
+              v-for="(q, i) in group.items"
               :key="q.id"
               :question="q"
+              :number="i + 1"
               :analysis-id="analysisId"
               @answers-change="onAnswersChange(q.id, $event)"
             />
@@ -387,9 +388,10 @@ onMounted(reload)
           >
             <h3 class="text-lg">{{ group.label }}</h3>
             <InterviewQuestionCard
-              v-for="q in group.items"
+              v-for="(q, i) in group.items"
               :key="q.id"
               :question="q"
+              :number="i + 1"
               :analysis-id="analysisId"
               :readonly="interview.status === 'PENDING'"
               @answers-change="onAnswersChange(q.id, $event)"
@@ -427,9 +429,10 @@ onMounted(reload)
                 {{ set.generation }}번째 묶음 · {{ archivedLabel(set.archivedAt) }} 보관
               </h3>
               <InterviewQuestionCard
-                v-for="q in set.questions"
+                v-for="(q, i) in set.questions"
                 :key="q.id"
                 :question="q"
+                :number="i + 1"
                 :analysis-id="analysisId"
                 readonly
               />

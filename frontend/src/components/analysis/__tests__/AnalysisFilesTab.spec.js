@@ -582,17 +582,24 @@ describe('AnalysisFilesTab 목록에서 고른 파일 상세로 스크롤 (F-28b
     await flushPromises()
   }
 
-  it('1024px 미만이면 목록에서 고른 뒤 상세로 스크롤한다', async () => {
+  it('UC-5 AC1 640px 미만이면 목록에서 고른 뒤 상세로 스크롤한다', async () => {
     const wrapper = await mountTab()
     await pick(wrapper, 102)
     expect(scrolled).toContain('file-detail')
   })
 
-  it('1024px 이상이면 상세가 붙어 있어 스크롤하지 않는다', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  it('UC-5 AC1 640px 이상이면 2단이라 스크롤하지 않는다', async () => {
+    vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(min-width: 640px)' }))
     const wrapper = await mountTab()
     await pick(wrapper, 102)
     expect(scrolled).not.toContain('file-detail')
+  })
+
+  it('UC-5 AC1 상세의 "↑ 목록으로"를 누르면 목록으로 스크롤한다', async () => {
+    const wrapper = await mountTab()
+    await pick(wrapper, 102)
+    await wrapper.find('[data-action="back-to-list"]').trigger('click')
+    expect(scrolled.at(-1)).toBe('file-list')
   })
 
   it('주소로 바로 연 파일은 스크롤하지 않는다', async () => {

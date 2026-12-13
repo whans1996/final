@@ -19,4 +19,14 @@ describe('AnalysisProgressLog', () => {
       'c.java',
     ])
   })
+
+  it.each([
+    ['FETCHING', '코드를 받고 있어요'],
+    ['FILTERING', '코드를 받고 있어요'],
+    ['SELECTING', '파일을 고르고 있어요'],
+    ['EXPLAINING', '개요를 쓰고 있어요'],
+  ])('UC-5 AC8 읽은 파일이 없으면 단계(%s)에 맞는 문구를 보인다', (status, text) => {
+    const wrapper = mount(AnalysisProgressLog, { props: { files: [], status } })
+    expect(wrapper.find('[data-message="log-empty"]').text()).toBe(text)
+  })
 })

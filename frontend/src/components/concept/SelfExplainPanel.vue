@@ -5,6 +5,8 @@
 // 비회원에게는 부모가 그리지 않는다.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { usePolling } from '@/composables/usePolling'
+import { useLeaveGuard } from '@/composables/useLeaveGuard'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import {
   deleteSelfExplanation,
   fetchMySelfExplanations,
@@ -34,6 +36,13 @@ const emit = defineEmits(['suggest'])
 
 const usage = useAiUsageStore()
 const draft = ref('')
+// UC-5 P2: 보내지 않은 설명이 있으면 다른 화면으로 갈 때 묻는다
+const {
+  open: leaveOpen,
+  stay: leaveStay,
+  leave: leaveGo,
+  dialog: leaveDialog,
+} = useLeaveGuard(() => draft.value.trim().length > 0)
 const current = ref(null)
 const sending = ref(false)
 const deleting = ref(false)
@@ -305,5 +314,11 @@ onBeforeUnmount(() => {
         내 글 지우기
       </BaseButton>
     </div>
+    <ConfirmDialog
+      v-model:open="leaveOpen"
+      v-bind="leaveDialog"
+      @confirm="leaveGo"
+      @cancel="leaveStay"
+    />
   </section>
 </template>

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
 import CodeQaPanel from '@/components/analysis/CodeQaPanel.vue'
 import * as analysesApi from '@/api/analyses'
@@ -51,9 +52,19 @@ const threads = [
   },
 ]
 
+let router
 async function mountPanel(props = {}) {
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/analyses/:id', component: { template: '<div />' } },
+      { path: '/dashboard', component: { template: '<div />' } },
+    ],
+  })
+  await router.push('/analyses/42?tab=qa')
   const wrapper = mount(CodeQaPanel, {
     props: { analysisId: 42, mine: true, conversationId: null, ...props },
+    global: { plugins: [router] },
   })
   await flushPromises()
   return wrapper
@@ -654,5 +665,22 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
 
     await wrapper.find('[data-action="clear-attach"]').trigger('click')
     expect(wrapper.emitted('clear-attach')).toHaveLength(1)
+  })
+
+  it('UC-5 AC15 보내지 않은 질문이 있으면 다른 화면으로 갈 때 묻고, 같은 화면 쿼리 이동은 묻지 않는다', async () => {
+    const wrapper = await mountPanel()
+    await type(wrapper, '트랜잭션은 어디서?')
+    await router.push('/analyses/42?tab=files')
+    expect(router.currentRoute.value.fullPath).toBe('/analyses/42?tab=files')
+
+    router.push('/dashboard')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/analyses/42')
+    wrapper.unmount()
+  })
+
+  it('UC-5 AC12 질문 검색에 Google Gemini를 쓴다고 적혀 있다', async () => {
+    const wrapper = await mountPanel()
+    expect(wrapper.find('[data-role="embedding-notice"]').text()).toContain('Google Gemini')
   })
 })

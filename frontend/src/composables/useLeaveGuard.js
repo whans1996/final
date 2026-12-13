@@ -30,14 +30,17 @@ export function useLeaveGuard(dirty) {
     resolve?.(value)
   }
 
-  const removeGuard = router.beforeEach((to, from) => {
-    if (!toValue(dirty) || to.path === from.path) return true
-    settle(false) // 묻는 중에 또 이동하면 앞의 이동은 취소
-    open.value = true
-    return new Promise((resolve) => {
-      pending = resolve
-    })
-  })
+  // 라우터 없이 그려지는 부품(단독 테스트·미리보기)은 새로고침 경고만 둔다 (UC-5 P1)
+  const removeGuard = router
+    ? router.beforeEach((to, from) => {
+        if (!toValue(dirty) || to.path === from.path) return true
+        settle(false) // 묻는 중에 또 이동하면 앞의 이동은 취소
+        open.value = true
+        return new Promise((resolve) => {
+          pending = resolve
+        })
+      })
+    : () => {}
 
   function onBeforeUnload(event) {
     if (!toValue(dirty)) return

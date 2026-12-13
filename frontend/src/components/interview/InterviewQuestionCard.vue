@@ -14,6 +14,8 @@ const props = defineProps({
   analysisId: { type: Number, required: true },
   // 이슈 460: 다시 만드는 중·실패한 뒤의 이전 묶음, 보관한 지난 묶음은 읽기만 (답 쓰기 없음)
   readonly: { type: Boolean, default: false },
+  // UC-5 D3: 화면에 보일 번호 (묶음마다 1부터). 없으면 question.no
+  number: { type: Number, default: null },
 })
 
 defineEmits(['answers-change'])
@@ -28,7 +30,7 @@ const pointsId = `interview-points-${props.question.id}`
     :data-question="question.no"
   >
     <h4 class="flex gap-2 text-base font-semibold">
-      <span class="shrink-0 text-primary">Q{{ question.no }}.</span>
+      <span class="shrink-0 text-primary">Q{{ number ?? question.no }}.</span>
       <span class="min-w-0 wrap-anywhere">{{ question.question }}</span>
     </h4>
 

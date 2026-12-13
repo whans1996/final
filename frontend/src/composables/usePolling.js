@@ -8,6 +8,7 @@ import { onBeforeUnmount } from 'vue'
  * 늦게 도착한 이전 폴링의 응답을 화면에 반영하지 않을 때 쓴다.
  *
  * 탭이 숨겨지면 다음 실행을 하지 않고, 다시 보이면 즉시 1회 실행한 뒤 원래 간격으로 이어 간다 (WP-4 AC12, N17).
+ * `interval`도 함수면 매번 다음 간격을 그 값으로 정한다 (UC-5 D5: 실패하면 늦추기).
  * `hiddenInterval`(ms, 또는 그 값을 돌려주는 함수)을 주면 숨겨진 동안 그 간격으로 돈다. 함수가 0·null이면 멈춘다.
  */
 export function usePolling(task, { interval = 2000, hiddenInterval = null } = {}) {
@@ -39,7 +40,7 @@ export function usePolling(task, { interval = 2000, hiddenInterval = null } = {}
       }
       return
     }
-    timer = setTimeout(() => run(gen), interval)
+    timer = setTimeout(() => run(gen), typeof interval === 'function' ? interval() : interval)
   }
 
   function onVisibilityChange() {

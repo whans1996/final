@@ -239,6 +239,26 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
     expect(wrapper.find('[data-error="load"]').exists()).toBe(false)
   })
 
+  it('UC-5 AC3 묶음마다 Q1부터 번호를 다시 매긴다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(
+      doneInterview({
+        questions: [
+          question({ id: 301, no: 1, category: 'STRUCTURE', question: '구조 1' }),
+          question({ id: 302, no: 2, category: 'STRUCTURE', question: '구조 2' }),
+          question({ id: 303, no: 3, category: 'LIMITATION', question: '한계 1' }),
+        ],
+      }),
+    )
+    const wrapper = await mountTab()
+    expect(
+      wrapper
+        .find('[data-category="STRUCTURE"]')
+        .findAll('h4')
+        .map((h) => h.text().slice(0, 3)),
+    ).toEqual(['Q1.', 'Q2.'])
+    expect(wrapper.find('[data-category="LIMITATION"] h4').text()).toMatch(/^Q1\./)
+  })
+
   it('T-1b AC8 담당 폴더로 만든 질문이면 "내가 안 만든 부분" 묶음과 담당 폴더 칩을 보인다', async () => {
     interviewsApi.fetchInterview.mockResolvedValue(
       doneInterview({

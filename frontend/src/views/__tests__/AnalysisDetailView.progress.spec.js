@@ -140,7 +140,7 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
 
   it('AC8 처음 보는 recentFiles만 한 줄씩 아래에 더하고, 비었으면 "파일을 고르고 있어요"', async () => {
     analysesApi.fetchAnalysisStatus
-      .mockResolvedValueOnce(status({ recentFiles: [] }))
+      .mockResolvedValueOnce(status({ status: 'SELECTING', recentFiles: [] }))
       .mockResolvedValueOnce(status({ recentFiles: ['src/A.java'] }))
       .mockResolvedValue(status({ recentFiles: ['src/A.java', 'src/B.java'] }))
     ;({ wrapper } = await mountDetail())
