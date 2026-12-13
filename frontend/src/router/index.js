@@ -89,6 +89,14 @@ export function redirectTarget(query) {
     : '/dashboard'
 }
 
+/**
+ * 앱 시작 복원이 429로 늦게(뒤에서) 성공했을 때 갈 곳 (UC-1, Codex #495). 로그인 화면이면 돌아갈 주소로,
+ * 아니면 지금 주소로 다시 이동해 가드(guestOnly → 대시보드)와 셸(App.vue afterEach)을 갱신한다.
+ */
+export function restoredTarget(route) {
+  return route.name === 'login' ? redirectTarget(route.query) : route.fullPath
+}
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,

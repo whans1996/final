@@ -71,6 +71,11 @@ export const useAuthStore = defineStore('auth', () => {
   // UC-1 리뷰: 429를 받은 뒤 Retry-After 동안은 재발급을 서버에 보내지 않는다 (폴링 401마다 한도를 갉아먹지 않게)
   let blockedUntil = 0
   let blockedError = null
+  // UC-1: 앱 시작 복원이 뒤에서 늦게 성공하면 부를 함수 (main.js가 라우터 이동을 등록한다, Codex #495)
+  let restoredHandler = null
+  function onRestored(handler) {
+    restoredHandler = handler
+  }
   let loggingOut = false
 
   /**
@@ -150,7 +155,9 @@ export const useAuthStore = defineStore('auth', () => {
       const epoch = sessionEpoch
       setTimeout(() => {
         if (epoch !== sessionEpoch || accessToken.value) return
-        refresh().catch(() => {})
+        refresh()
+          .then(() => restoredHandler?.())
+          .catch(() => {})
       }, retryAfterMs(error))
     }
   }
@@ -168,5 +175,6 @@ export const useAuthStore = defineStore('auth', () => {
     logout,
     refresh,
     restore,
+    onRestored,
   }
 })
