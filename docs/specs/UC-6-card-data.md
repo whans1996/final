@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | UC-6 (로드맵 트랙 6 사용자점검, 12/15~12/16) |
 | 우선순위 | 동결 예외 (12-13 사용자 점검, 기획서 7.9절) |
 | 영역 오너 | A 김동환 (시드 카드 원본·생성본. `concept/ncs`·`NcsUnitPicker.vue`는 공통 → PR에서 김준섭 @멘션) |
@@ -96,4 +96,4 @@
 - [x] C1·L1 카드 원본 적용, refresh-token·form-label-input 정리, seed-build
 - [x] C3 `non-code-units.json`·`NcsUnitService`·DTO `codeCovered`·openapi.json
 - [x] C5·C3 FE 라벨 (`ncsUnitLabel.js`·`NcsUnitPicker.vue`)
-- [ ] 검증: `verify.mjs be`·`fe`·`seed`
+- [x] 검증: `verify.mjs be`·`fe`·`seed`
