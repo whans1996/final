@@ -211,6 +211,20 @@ describe('StructureGraph', () => {
     expect(code.markerEnd.color).toBe('var(--color-text-muted)')
   })
 
+  it('UC-5 AC10 640px 미만에서는 전체 맞추기를 0.6배 아래로 줄이지 않고, 넓으면 하한을 두지 않는다', async () => {
+    setMedia({ wide: false })
+    const narrow = mountGraph()
+    flow(narrow).vm.$emit('nodesInitialized')
+    expect(fitView).toHaveBeenLastCalledWith(expect.objectContaining({ minZoom: 0.6 }))
+    narrow.unmount()
+
+    setMedia({ wide: true })
+    const wide = mountGraph()
+    flow(wide).vm.$emit('nodesInitialized')
+    expect(fitView.mock.calls.at(-1)[0]).not.toHaveProperty('minZoom')
+    wide.unmount()
+  })
+
   it('AC5 노드가 준비되면 fitView로 전체를 보인다', async () => {
     const w = mountGraph()
     flow(w).vm.$emit('nodesInitialized')

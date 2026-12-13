@@ -9,13 +9,15 @@ import { TabsContent, TabsIndicator, TabsList, TabsRoot, TabsTrigger } from 'rek
 defineProps({
   items: { type: Array, required: true }, // [{ value, label, attrs? }]
   label: { type: String, default: undefined }, // tablist의 aria-label
+  // UC-5 D4: true면 숨긴 탭 내용을 지우지 않고 남긴다 (다시 열 때 다시 불러오지 않게. 처음 그리는 시점은 쓰는 쪽이 정한다)
+  keepMounted: { type: Boolean, default: false },
 })
 
 const model = defineModel({ type: String, required: true })
 </script>
 
 <template>
-  <TabsRoot v-model="model" class="flex flex-col gap-4">
+  <TabsRoot v-model="model" :unmount-on-hide="!keepMounted" class="flex flex-col gap-4">
     <TabsList
       :aria-label="label"
       class="relative flex gap-1 overflow-x-auto border-b border-border"

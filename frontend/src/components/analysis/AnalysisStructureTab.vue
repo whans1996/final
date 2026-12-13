@@ -8,7 +8,7 @@
 // WP-5 AC17·AC18: 구조는 scope=all(주인은 인덱스 전체, 남은 선별 파일만)로 받아 폴더 → 파일 → 메서드로 확대한다.
 // 처음은 공통 폴더 아래 1단계 폴더, 폴더를 누르면 안으로, 파일은 더블클릭·+·"메서드 보기"로 메서드 목록, −·경로 표시줄로 위로.
 // 메서드를 누르면 그 줄 범위로 파일 탭을 연다(?lines=). 흐름 겹치기는 단계가 든 폴더·파일을 칠한다.
-import { computed, onMounted, ref, useId } from 'vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -39,6 +39,8 @@ const props = defineProps({
   // WP-5 AC29: 개요 apis (여기서 시작 후보). 주인(mine)에게만 노드 패널에 "여기서 시작"을 보인다
   apis: { type: Array, default: () => [] },
   mine: { type: Boolean, default: false },
+  // UC-5 D4: 분석 상세가 탭을 숨겨 둘 때 false. 숨은 동안 단축키를 받지 않는다
+  active: { type: Boolean, default: true },
 })
 
 // selection-changed: 지도에서 분석에 넣음 (부모가 파일 수를 다시 불러온다, WP-5 AC30)
@@ -267,7 +269,15 @@ function goTo(index) {
   trail.value = trail.value.slice(0, index)
 }
 
-useHotkeys({ '-': up }, { label: '코드 지도 한 단계 위로' })
+let disposeUpKey = null
+watch(
+  () => props.active,
+  (on) => {
+    disposeUpKey?.()
+    disposeUpKey = on ? useHotkeys({ '-': up }, { label: '코드 지도 한 단계 위로' }) : null
+  },
+  { immediate: true },
+)
 
 const symbols = ref(null)
 const symbolsLoading = ref(false)

@@ -173,7 +173,7 @@ describe('AnalysisDetailView (F-05a AC15)', () => {
     expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(1)
   })
 
-  it('AC15 그 밖의 에러는 서버 메시지를 보여 주고 다음 주기에 다시 조회한다', async () => {
+  it('AC15·UC-5 AC5 그 밖의 에러는 서버 메시지를 보여 주고 간격을 늘려(4초) 다시 조회한다', async () => {
     const message = '서버에서 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'
     analysesApi.fetchAnalysisStatus
       .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message }))
@@ -183,9 +183,35 @@ describe('AnalysisDetailView (F-05a AC15)', () => {
     expect(wrapper.find('[role="alert"]').text()).toBe(message)
 
     await advance(2000)
+    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(1)
+    await advance(2000)
     expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('파일 검사 중')
+    wrapper.unmount()
+  })
+
+  it('UC-5 AC5 5번 연속 실패하면 멈추고 "다시 시도"를 보이며, 누르면 다시 조회한다', async () => {
+    const message = '서버 오류'
+    analysesApi.fetchAnalysisStatus.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message }),
+    )
+
+    const { wrapper } = await mountDetail()
+    // 2 → 4 → 8 → 16초 뒤 다섯 번째 실패 (간격 4·8·16·30초)
+    await advance(4000)
+    await advance(8000)
+    await advance(16000)
+    await advance(30000)
+    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(5)
+    await advance(60000)
+    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(5)
+
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'FILTERING', progress: 15 }))
+    await wrapper.find('[data-action="retry-guest"]').trigger('click')
+    await flushPromises()
+    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(6)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -2125,11 +2151,52 @@ describe('AnalysisDetailView 중점·개념 다시 뽑기·설명 못 만든 파
     await wrapper.find('[data-action="open-failed-files"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toMatchObject({ tab: 'files' })
-    expect(wrapper.find('[data-section="result-issues"]').exists()).toBe(false)
+    // UC-5 D4: 개요 탭은 숨겨 둘 뿐 지우지 않으므로, 지금 보이는 파일 탭 안에 없는지 본다
+    expect(wrapper.find('[data-panel="files"] [data-section="result-issues"]').exists()).toBe(false)
 
     await router.push('/analyses/42?tab=concepts')
     await flushPromises()
-    expect(wrapper.find('[data-action="rerun-concepts"]').exists()).toBe(true)
+    expect(wrapper.find('[data-panel="concepts"] [data-action="rerun-concepts"]').exists()).toBe(
+      true,
+    )
+  })
+
+  it('UC-5 AC6 주소의 탭이 이 분석에서 볼 수 없으면 개요를 보이며 알리고, 다른 탭으로 가면 conversation을 지운다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=nope&conversation=7')
+    expect(wrapper.find('[data-message="invalid-tab"]').exists()).toBe(true)
+    expect(wrapper.find('[data-panel="overview"]').exists()).toBe(true)
+
+    await wrapper.find('[data-tab="files"]').trigger('mousedown', { button: 0 })
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('files')
+    expect(router.currentRoute.value.query.conversation).toBeUndefined()
+    expect(wrapper.find('[data-message="invalid-tab"]').exists()).toBe(false)
+  })
+
+  it('UC-5 AC4 탭 A → B → A로 돌아와도 A를 다시 불러오지 않고, 처음 열기 전에는 그리지 않는다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisStructure.mockResolvedValue({
+      nodes: [],
+      edges: [],
+      unresolved: [],
+      edgesTruncated: false,
+      unresolvedTruncated: false,
+    })
+    const { wrapper, router } = await mountDetail('/analyses/42')
+    expect(wrapper.find('[data-panel="structure"]').exists()).toBe(false)
+
+    await router.push('/analyses/42?tab=structure')
+    await flushPromises()
+    expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledTimes(1)
+    await router.push('/analyses/42?tab=overview')
+    await flushPromises()
+    await router.push('/analyses/42?tab=structure')
+    await flushPromises()
+    expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-panel="structure"]').exists()).toBe(true)
   })
 
   it('WP5_AC36 방금 넣어 설명을 만드는 중인 파일은 "설명을 만들지 못한 파일" 수에 넣지 않고, 설명이 끝나면 다시 센다', async () => {
