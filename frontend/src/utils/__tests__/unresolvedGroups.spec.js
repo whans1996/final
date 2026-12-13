@@ -21,6 +21,20 @@ describe('unresolvedGroups (UC-4 M8)', () => {
     expect(others.map((i) => i.line)).toEqual([7])
   })
 
+  it('UC-4 AC10 BE가 detail로 주는 전체 패키지 이름(FQN)의 types 패키지도 생성 코드다 (Codex #497)', () => {
+    expect(
+      isGeneratedUnresolved(
+        { detail: 'io.spring.graphql.types.Article' },
+        'src/main/java/io/spring/graphql/ArticleDatafetcher.java',
+      ),
+    ).toBe(true)
+    expect(
+      isGeneratedUnresolved({ detail: 'com.example.codegen.DgsConstants' }, 'src/A.java'),
+    ).toBe(true)
+    // 소문자로 이어지면(필드·메서드) 타입이 아니다
+    expect(isGeneratedUnresolved({ detail: 'io.spring.types.helper' }, 'src/A.java')).toBe(false)
+  })
+
   it('UC-4 AC10 확실한 패턴만 생성 코드로 본다', () => {
     expect(isGeneratedUnresolved({ detail: 'userTypes.size()' }, 'src/a/B.java')).toBe(false)
     expect(isGeneratedUnresolved({ detail: 'build' }, 'src/build.gradle')).toBe(false)

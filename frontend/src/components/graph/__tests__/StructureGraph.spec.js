@@ -800,6 +800,28 @@ describe('StructureGraph UC-4 코드 지도', () => {
     })
   })
 
+  it('UC-4 AC2 같은 줄이라도 사이에 다른 노드가 있으면 가로선이 그 노드를 뚫지 않게 아래로 돈다 (Codex #497)', () => {
+    const svc = (fileId) => ({
+      fileId,
+      name: `S${fileId}.java`,
+      path: `src/S${fileId}.java`,
+      layer: 'service',
+      role: null,
+    })
+    // 서비스 줄 x=0·240·480: 1 → 3은 가운데 2를 건너뛴다, 1 → 2는 바로 옆
+    const w = mountGraph({
+      nodes: [svc(1), svc(2), svc(3)],
+      edges: [
+        { from: 1, to: 3, type: 'IMPORT', line: 1 },
+        { from: 1, to: 2, type: 'IMPORT', line: 2 },
+      ],
+      unresolved: [],
+    })
+    expect(flowEdge(w, 'e1-3-IMPORT')).toMatchObject({ type: 'smoothstep', targetHandle: 'tb' })
+    expect(flowEdge(w, 'e1-3-IMPORT').sourceHandle).toBeUndefined()
+    expect(flowEdge(w, 'e1-2-IMPORT')).toMatchObject({ sourceHandle: 'sr', targetHandle: 'tl' })
+  })
+
   it('UC-4 AC4 파일 노드에 분석 전체 연결(links)이 있으면 패널 수와 근거 줄을 그것으로 보인다', async () => {
     const w = mountGraph(
       {

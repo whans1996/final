@@ -3,7 +3,9 @@
 // 사용자가 고칠 수 있는 연결이 잡음에 묻히지 않게 하려는 것이라 판정은 보수적으로(확실한 패턴만) 한다.
 
 const GENERATED_PATH = /(^|\/)(generated|build|target)\//i
-const GENERATED_DETAIL = /\bDgsConstants\b|(^|[\s(<,])types\.[A-Z]/
+// types.X는 BE가 detail로 주는 전체 패키지 이름(io.spring.graphql.types.Article)도 받는다 (Codex #497).
+// 저장소에서 못 찾은 types 패키지 타입은 DGS 코드 생성 결과일 가능성이 높다
+const GENERATED_DETAIL = /\bDgsConstants\b|(^|[\s(<,.])types\.[A-Z]/
 
 /** 생성 코드 때문에 확인하지 못한 연결인가 */
 export function isGeneratedUnresolved(item, path = '') {

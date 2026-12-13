@@ -348,6 +348,16 @@ const reversePairs = computed(() => {
 // - 같은 줄: 옆 → 옆 (곧은 가로선). 양방향 쌍의 뒤쪽은 아래 → 아래 U자
 // - 위 줄로 되돌아가는 선: 오른쪽 → 오른쪽 꺾인 선 (노드 옆으로 돈다)
 const posOf = computed(() => new Map(visible.value.nodes.map((n) => [n.id, n.position])))
+/** 같은 줄 두 노드 사이(가로 범위)에 다른 노드가 있는가 */
+function between(e, from, to) {
+  const left = Math.min(from.x, to.x) + NODE_WIDTH
+  const right = Math.max(from.x, to.x)
+  return visible.value.nodes.some((n) => {
+    if (n.id === e.source || n.id === e.target) return false
+    const p = dragged.value[n.id] ?? n.position
+    return Math.abs(p.y - from.y) < NODE_HEIGHT && p.x < right && p.x + NODE_WIDTH > left
+  })
+}
 function routeOf(e) {
   const from = dragged.value[e.source] ?? posOf.value.get(e.source)
   const to = dragged.value[e.target] ?? posOf.value.get(e.target)
@@ -355,7 +365,8 @@ function routeOf(e) {
   if (!from || !to) return { type: reverse ? 'smoothstep' : 'default' }
   const dy = to.y - from.y
   if (Math.abs(dy) < NODE_HEIGHT / 2) {
-    if (reverse) return { type: 'smoothstep', targetHandle: 'tb' }
+    // 양방향 쌍의 뒤쪽이거나 사이에 다른 노드가 있으면 가로선이 겹치거나 그 노드를 뚫으므로 아래로 돈다 (Codex #497)
+    if (reverse || between(e, from, to)) return { type: 'smoothstep', targetHandle: 'tb' }
     return to.x >= from.x
       ? { type: 'default', sourceHandle: 'sr', targetHandle: 'tl' }
       : { type: 'default', sourceHandle: 'sl', targetHandle: 'tr' }

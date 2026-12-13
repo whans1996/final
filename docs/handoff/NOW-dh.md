@@ -3,22 +3,20 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-13 20:47 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UC-4-code-map
+갱신: 2026-12-13 21:18 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UC-4-code-map
 
 ## 현재 기능
-UC 묶음 PR 단계 (사용자 지시 "가능한 이슈 전부 머지 전까지"). UC-1 PR #495·UC-6 PR #496 모두 Codex COMPLETE·머지 대기. 지금 **UC-4 코드 지도** (`feature/UC-4-code-map`, spec `docs/specs/UC-4-code-map.md` APPROVED, #487). 다음 UC-7 → UC-5 → UC-9.
+UC 묶음 PR 단계 (사용자 지시 "가능한 이슈 전부 머지 전까지"). UC-1 #495·UC-6 #496 Codex COMPLETE·머지 대기. **UC-4 #497** Codex P2 2건 반영 중. UC-7은 `feature/UC-7-new-cards`(UC-6 위)에 wip 커밋(카드 20장·생성본·SeedConceptsTest 240·09 데이터셋, `verify seed` 통과).
 
 ## 진행 상태
-- [x] UC-4 M1~M11 구현 + AC1~AC12 테스트 (structureZoom `linksOf`·`startTrail`·폴더 `layoutLayer`, StructureGraph 선·미니맵 12개·패널 links, 탭 범례 접기·생성 코드 묶음 `utils/unresolvedGroups.js`·펼칠 때 렌더, `?tab=map`), 06 화면설계서·결정로그(M5 4분의 3 기준)·CODEOWNERS
-- [x] `verify.mjs fe` 통과·커밋 1e17e59
-- [x] ui-verifier 1차: AC4·5·7·9·10·12 ✅, AC2 같은 줄·되돌아가는 선이 노드 위로 휨 → `StructureGraph.vue` `routeOf()` + `StructureNode.vue` 옆·아래 Handle(tl·tr·tb·sl·sr)로 고침 (미커밋, 테스트 통과)
-- [ ] ui-verifier 2차 재촬영 중(임시 `frontend/_r.mjs`는 에이전트가 끝나면 지움, 남으면 지운다) → 커밋 → PR(Roadmap: UC-4, Closes #487) → Codex. 모바일 375px 글자 작음은 UC-5로 넘길지 판단
-- [x] UC-7 spec 초안: scratchpad `UC-7-new-cards.md`
+- [x] UC-4 Codex P2: 같은 줄 사이 노드를 뚫는 가로선 → `StructureGraph.vue` `between()`이면 아래 U자, FQN `io.spring.graphql.types.Article` 생성 코드 판정(`unresolvedGroups.js`)
+- [ ] UC-4 push → `node scripts/codex-review.mjs 497 --request --wait --status`
+- [ ] UC-7: BE 테스트(SeedConceptsTest·NcsUnitSeedTest·ConceptPrerequisiteTest) → 커밋(feat) → PR(Roadmap: UC-7, Closes #490, base develop, UC-6 머지 전이면 본문에 "UC-6 위" 명시) → Codex → 완료 표시
 
 ## 바로 다음 할 일
-1. UC-4 커밋·push·PR·Codex. 완료 표시 커밋: spec DONE, 로드맵 UC-4 12/13, WBS `PR #… 🟡`, 간트
-2. UC-7: `feature/UC-6-card-data`에서 `feature/UC-7-new-cards`, spec `docs/specs/UC-7-new-cards.md`, scratchpad `uc7/new/**` 카드 20장 복사 → `node scripts/seed-build.mjs` → `verify.mjs seed`·SeedConceptsTest
-3. UC-5(#488 분석 화면 UX), UC-9(#492 공통 UI, @JoonseobKim)
+1. UC-4 Codex COMPLETE 확인
+2. `git switch feature/UC-7-new-cards` → `GRADLE_OPTS=-Dorg.gradle.workers.max=2 ./gradlew test --tests "*SeedConceptsTest" --tests "*NcsUnitSeedTest" --tests "*ConceptPrerequisite*"` → wip를 feat 커밋으로
+3. UC-5(#488 D1~D10·N1~N3·P1·P2·U15~U17) spec → 구현, 그다음 UC-9(#492, @JoonseobKim)
 
 ## 막힌 점
 - 없음
