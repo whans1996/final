@@ -250,7 +250,7 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
 
   it('404 TEAM_404면 팀 목록으로, 그 밖의 실패는 메시지와 다시 시도', async () => {
     teamsApi.fetchTeamStatus.mockRejectedValueOnce(
-      apiError(404, { code: 'TEAM_404', message: '팀을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'TEAM_404', message: '팀을 찾을 수 없어요.' }),
     )
     const notFound = await mountView()
     await vi.waitFor(() => expect(notFound.router.currentRoute.value.fullPath).toBe('/teams'))

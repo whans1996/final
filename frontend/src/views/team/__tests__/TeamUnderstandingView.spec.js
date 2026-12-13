@@ -130,26 +130,26 @@ describe('TeamUnderstandingView SC-24 (F-20b AC12)', () => {
     expect(wrapper.find('[data-role="bar"]').exists()).toBe(false)
     expect(wrapper.find('[data-role="weakest"]').exists()).toBe(false)
     expect(wrapper.find('[data-member-row]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('아직 이 분석의 퀴즈를 푼 팀원이 없습니다.')
+    expect(wrapper.text()).toContain('아직 이 분석의 퀴즈를 푼 팀원이 없어요.')
   })
 
   it('AC12 TEAM_006이면 공유 분석 없음 안내와 팀으로 링크를 보여 준다', async () => {
     teamsApi.fetchTeamUnderstanding.mockRejectedValue(
-      apiError(404, { code: 'TEAM_006', message: '팀에 공유된 분석을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'TEAM_006', message: '팀에 공유된 분석을 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountView()
 
-    expect(wrapper.text()).toContain('팀에 공유된 분석을 찾을 수 없습니다.')
+    expect(wrapper.text()).toContain('팀에 공유된 분석을 찾을 수 없어요.')
     expect(wrapper.find('[data-action="back-to-team"]').attributes('href')).toBe('/teams/12')
   })
 
   it('AC12 TEAM_404이면 팀 없음 안내와 내 팀으로 링크를 보여 준다', async () => {
     teamsApi.fetchTeamUnderstanding.mockRejectedValue(
-      apiError(404, { code: 'TEAM_404', message: '팀을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'TEAM_404', message: '팀을 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountView()
 
-    expect(wrapper.text()).toContain('팀을 찾을 수 없습니다.')
+    expect(wrapper.text()).toContain('팀을 찾을 수 없어요.')
     expect(wrapper.find('[data-action="back-to-teams"]').attributes('href')).toBe('/teams')
     expect(wrapper.find('[data-action="solve"]').exists()).toBe(false)
   })
@@ -259,7 +259,7 @@ describe('TeamUnderstandingView SC-24 팀 목표 (F-20c AC12·AC13)', () => {
   it('AC12 목표가 없으면 안내를 보여 주고 팀원에게는 폼이 없다', async () => {
     const { wrapper } = await mountAs(9)
 
-    expect(wrapper.find('[data-role="no-challenge"]').text()).toBe('이 분석에 팀 목표가 없습니다.')
+    expect(wrapper.find('[data-role="no-challenge"]').text()).toBe('이 분석에 팀 목표가 없어요.')
     expect(form(wrapper).exists()).toBe(false)
   })
 
@@ -314,18 +314,18 @@ describe('TeamUnderstandingView SC-24 팀 목표 (F-20c AC12·AC13)', () => {
       .mockRejectedValueOnce(
         apiError(400, {
           code: 'COMMON_400',
-          message: '입력값이 올바르지 않습니다.',
-          details: { endDate: '기간은 최대 30일입니다.' },
+          message: '입력값이 올바르지 않아요.',
+          details: { endDate: '기간은 최대 30일이에요.' },
         }),
       )
       .mockRejectedValueOnce(
         apiError(409, {
           code: 'TEAM_011',
-          message: '이 분석에는 이미 예정되거나 진행 중인 팀 목표가 있습니다.',
+          message: '이 분석에는 이미 예정되거나 진행 중인 팀 목표가 있어요.',
         }),
       )
       .mockRejectedValueOnce(
-        apiError(404, { code: 'TEAM_006', message: '팀에 공유된 분석을 찾을 수 없습니다.' }),
+        apiError(404, { code: 'TEAM_006', message: '팀에 공유된 분석을 찾을 수 없어요.' }),
       )
     const { wrapper } = await mountAs(3)
     await wrapper.find('input[name="targetRate"]').setValue('95')
@@ -333,20 +333,20 @@ describe('TeamUnderstandingView SC-24 팀 목표 (F-20c AC12·AC13)', () => {
     await form(wrapper).trigger('submit')
     await flushPromises()
     expect(wrapper.find('[data-field="endDate"] [data-error]').text()).toBe(
-      '기간은 최대 30일입니다.',
+      '기간은 최대 30일이에요.',
     )
 
     await form(wrapper).trigger('submit')
     await flushPromises()
     expect(wrapper.find('[data-field="endDate"] [data-error]').exists()).toBe(false)
     expect(wrapper.find('[data-error="challenge-form"]').text()).toBe(
-      '이 분석에는 이미 예정되거나 진행 중인 팀 목표가 있습니다.',
+      '이 분석에는 이미 예정되거나 진행 중인 팀 목표가 있어요.',
     )
 
     await form(wrapper).trigger('submit')
     await flushPromises()
     expect(wrapper.find('[data-error="challenge-form"]').text()).toBe(
-      '팀에 공유된 분석을 찾을 수 없습니다.',
+      '팀에 공유된 분석을 찾을 수 없어요.',
     )
     expect(wrapper.find('input[name="targetRate"]').element.value).toBe('95')
     expect(wrapper.find('[data-action="create-challenge"]').attributes('disabled')).toBeUndefined()
@@ -460,7 +460,7 @@ describe('TeamUnderstandingView 공개 수준 (WP-1 AC14)', () => {
     await flushPromises()
     const rows = mounted.wrapper.findAll('[data-member-row]')
 
-    expect(mounted.wrapper.text()).not.toContain('아직 이 분석의 퀴즈를 푼 팀원이 없습니다.')
+    expect(mounted.wrapper.text()).not.toContain('아직 이 분석의 퀴즈를 푼 팀원이 없어요.')
     expect(rows[0].text()).toContain('2/4')
   })
 })

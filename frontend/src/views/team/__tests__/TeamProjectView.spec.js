@@ -162,23 +162,23 @@ describe('TeamProjectView SC-29 (T-1a AC13)', () => {
     await flushPromises()
 
     expect(find(wrapper, '[data-role="no-solves"]').text()).toBe(
-      '아직 퀴즈를 푼 팀원이 없습니다. 각자 분석하고 퀴즈를 풀면 레이어별 이해도가 보입니다.',
+      '아직 퀴즈를 푼 팀원이 없어요. 각자 분석하고 퀴즈를 풀면 레이어별 이해도가 보여요.',
     )
     expect(find(wrapper, '[data-role="members-table"]').exists()).toBe(false)
   })
 
   it('AC13 TEAM_016·TEAM_404·그 밖의 실패를 구분해 보여 준다', async () => {
     teamsApi.fetchTeamProject.mockRejectedValueOnce(
-      apiError(404, { code: 'TEAM_016', message: '팀 프로젝트를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'TEAM_016', message: '팀 프로젝트를 찾을 수 없어요.' }),
     )
     const first = await mountView()
     await flushPromises()
     expect(first.wrapper.find('[data-message="not-found"]').text()).toContain(
-      '팀 프로젝트를 찾을 수 없습니다.',
+      '팀 프로젝트를 찾을 수 없어요.',
     )
 
     teamsApi.fetchTeamProject.mockRejectedValueOnce(
-      apiError(404, { code: 'TEAM_404', message: '팀을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'TEAM_404', message: '팀을 찾을 수 없어요.' }),
     )
     const second = await mountView()
     await flushPromises()
@@ -280,7 +280,7 @@ describe('TeamProjectView 담당 폴더 (T-1a AC14)', () => {
     teamsApi.updateMyOwnership.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: { paths: '기준 분석에 없는 폴더예요: backend/old' },
       }),
     )
@@ -456,7 +456,7 @@ describe('TeamProjectView 내 분석 연결·공개 수준 (WP-1 AC14)', () => {
   it('AC14 연결이 실패하면 창을 닫고 스위치를 끈 채 서버 메시지를 보인다', async () => {
     teamsApi.fetchTeamProject.mockResolvedValue(notConnected())
     teamsApi.joinTeamProject.mockRejectedValue(
-      apiError(404, { code: 'TEAM_016', message: '팀 프로젝트를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'TEAM_016', message: '팀 프로젝트를 찾을 수 없어요.' }),
     )
     await mountAttached()
 
@@ -468,7 +468,7 @@ describe('TeamProjectView 내 분석 연결·공개 수준 (WP-1 AC14)', () => {
     expect(dialog()).toBeNull()
     expect(find(wrapper, '[data-action="participation"]').element.checked).toBe(false)
     expect(find(wrapper, '[data-error="participation"]').text()).toBe(
-      '팀 프로젝트를 찾을 수 없습니다.',
+      '팀 프로젝트를 찾을 수 없어요.',
     )
   })
 
