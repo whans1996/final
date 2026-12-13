@@ -49,6 +49,22 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    sessionStorage.clear()
+  })
+
+  it('UC-9 AC18 같은 탭에서 이미 본 글을 다시 열면 countView=false로 부른다', async () => {
+    postsApi.fetchPost.mockResolvedValue(detail())
+    const first = await mountDetail('/community/42')
+    expect(postsApi.fetchPost).toHaveBeenLastCalledWith(42, { countView: true })
+    first.wrapper.unmount()
+
+    const again = await mountDetail('/community/42')
+    expect(postsApi.fetchPost).toHaveBeenLastCalledWith(42, { countView: false })
+    again.wrapper.unmount()
+
+    const other = await mountDetail('/community/43')
+    expect(postsApi.fetchPost).toHaveBeenLastCalledWith(43, { countView: true })
+    other.wrapper.unmount()
   })
 
   it('AC15 게시판 칩, 제목, 작성자 링크, 작성일, 조회수, 본문을 글자 그대로 보여 준다', async () => {
@@ -56,7 +72,7 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
 
     const { wrapper } = await mountDetail()
 
-    expect(postsApi.fetchPost).toHaveBeenCalledWith(42)
+    expect(postsApi.fetchPost).toHaveBeenCalledWith(42, { countView: true })
     expect(wrapper.find('[data-role="board"]').text()).toBe('Q&A')
     expect(wrapper.find('h1').text()).toBe('@Transactional이 안 먹어요')
     const author = wrapper.find('[data-role="author"]')

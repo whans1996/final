@@ -17,6 +17,30 @@ import ReportDialog from '@/components/community/ReportDialog.vue'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { askConfirm } from '@/composables/useConfirmDialog'
 
+// UC-9 B5: 같은 탭에서 이미 본 글을 다시 열면(댓글 쓰고 돌아오기·새로 고침) 조회수를 다시 세지 않는다.
+// 탭을 닫으면 지워지는 sessionStorage에 본 글 id를 둔다 (작성자 본인 조회는 서버가 세지 않는다)
+const VIEWED_KEY = 'vibenote.viewedPosts'
+function viewedIds() {
+  try {
+    const ids = JSON.parse(sessionStorage.getItem(VIEWED_KEY) ?? '[]')
+    return Array.isArray(ids) ? ids : []
+  } catch {
+    return []
+  }
+}
+function wasViewed(id) {
+  return viewedIds().includes(String(id))
+}
+function markViewed(id) {
+  const ids = viewedIds()
+  if (ids.includes(String(id))) return
+  try {
+    sessionStorage.setItem(VIEWED_KEY, JSON.stringify([...ids, String(id)].slice(-200)))
+  } catch {
+    // 저장소를 못 쓰면(사생활 보호 모드 등) 매번 센다
+  }
+}
+
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
@@ -63,8 +87,9 @@ async function load(id) {
   liveCommentCount.value = null
   notice.value = takeNotice()
   try {
-    const result = await fetchPost(id)
+    const result = await fetchPost(id, { countView: !wasViewed(id) })
     if (!request.isCurrent()) return
+    markViewed(id)
     post.value = result
   } catch (error) {
     if (!request.isCurrent()) return

@@ -24,7 +24,7 @@ public interface PostMapper {
     long count(@Param("boardType") BoardType boardType, @Param("keyword") String keyword);
 
     /** 조회수 +1. 바뀐 행 수(없는 글이면 0)를 돌려준다. updated_at은 바꾸지 않는다. */
-    int incrementViewCount(@Param("id") long id);
+    int incrementViewCount(@Param("id") long id, @Param("viewerId") Long viewerId);
 
     /** 상세. 첨부한 분석(주인·공개·삭제 여부·제목·프로젝트명)과 카드(상태·표시 필드)를 함께 읽는다. */
     Optional<Post> findDetail(@Param("id") long id);

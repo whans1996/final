@@ -64,8 +64,8 @@ public class PostController {
     @Operation(
             summary = "게시글 상세",
             description =
-                    "조회수를 1 올리고 글을 돌려준다(작성자 본인도 오른다. countView=false면 올리지 않는다). 비로그인도 쓸 수 있고, 유효한"
-                            + " 토큰이 있으면 분석 첨부의 볼 수 있는지 판단(내 분석)에 쓴다.")
+                    "조회수를 1 올리고 글을 돌려준다(작성자 본인 조회는 세지 않는다. countView=false면 올리지 않는다). 비로그인도 쓸 수 있고,"
+                            + " 유효한 토큰이 있으면 분석 첨부의 볼 수 있는지 판단(내 분석)에 쓴다.")
     @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(

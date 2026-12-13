@@ -68,12 +68,12 @@ public class PostService {
 
     /**
      * 조회수를 1 올린 뒤 그 값을 담아 돌려준다 (같은 트랜잭션). 없는 글이면 아무 글도 바꾸지 않고 POST_404. {@code countView}가 false면
-     * 올리지 않는다 (글 수정 화면, #209).
+     * 올리지 않는다 (글 수정 화면, #209). 작성자 본인 조회는 세지 않는다 (UC-9 B5: 쓴 사람이 고치며 여러 번 열어 숫자가 부풀지 않게).
      */
     @Transactional
     public PostDetailResponse getDetail(long postId, Long viewerId, boolean countView) {
-        if (countView && postMapper.incrementViewCount(postId) == 0) {
-            throw new BusinessException(ErrorCode.POST_404);
+        if (countView) {
+            postMapper.incrementViewCount(postId, viewerId);
         }
         return PostDetailResponse.from(getRow(postId), viewerId);
     }

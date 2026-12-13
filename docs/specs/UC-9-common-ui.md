@@ -103,6 +103,6 @@
 - [x] U7 탭
 - [x] U9·U18·U19·C4 이름·빈 상태
 - [x] U10 검색
-- [ ] B5 조회수
+- [x] B5 조회수
 - [ ] U5 말투
 - [ ] 검증 `verify.mjs fe`·`be`, ui-verifier
