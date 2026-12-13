@@ -8729,12 +8729,14 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `analysisTitle` | string | 필수 | 분석 제목 (없으면 프로젝트 이름, 둘 다 없으면 "제목 없는 분석") | `JWT 기반 인증` |
 | `answerIndex` | integer(int32) | 필수 | 정답 위치 | `1` |
 | `choices` | string[] | 필수 | 선택지 4개 | - |
+| `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null | - |
 | `explanation` | string | 필수 | 해설 | `jwtService.getSubFromToken()으로 사용자 id를 꺼내 SecurityContextHolder에 넣습니다.` |
 | `lastAnsweredAt` | string(date-time) | 필수 | 마지막으로 답한 시각 | `2026-11-30T21:14:03+09:00` |
 | `question` | string | 필수 | 질문 | `JwtTokenFilter가 Authorization 헤더에서 토큰을 꺼낸 뒤 하는 일로 알맞은 것은?` |
 | `questionId` | integer(int64) | 필수 | 문항 ID | `22` |
 | `quizId` | integer(int64) | 필수 | 퀴즈 ID | `3` |
 | `selectedIndex` | integer(int32) | 필수 | 마지막으로 고른 위치 | `3` |
+| `type` | string: MCQ · OX · CODE_BLANK | 필수 | 문항 유형 (WP-7 AC18, #416). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
 | `wrongCount` | integer(int32) | 필수 | 내가 이 문항을 틀린 횟수 | `2` |
 
 ### WrongNoteResponse

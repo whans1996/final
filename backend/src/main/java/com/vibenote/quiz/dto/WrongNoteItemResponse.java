@@ -1,5 +1,6 @@
 package com.vibenote.quiz.dto;
 
+import com.vibenote.quiz.domain.QuestionType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -48,4 +49,14 @@ public record WrongNoteItemResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "마지막으로 답한 시각",
                         example = "2026-11-30T21:14:03+09:00")
-                OffsetDateTime lastAnsweredAt) {}
+                OffsetDateTime lastAnsweredAt,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "문항 유형 (WP-7 AC18, #416). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈"
+                                        + " 것",
+                        example = "MCQ",
+                        allowableValues = {"MCQ", "OX", "CODE_BLANK"})
+                QuestionType type,
+        @Schema(description = "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null", nullable = true)
+                String code) {}

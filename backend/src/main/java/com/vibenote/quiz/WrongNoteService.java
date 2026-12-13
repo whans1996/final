@@ -102,7 +102,9 @@ public class WrongNoteService {
                 row.answerIndex(),
                 row.explanation(),
                 row.wrongCount(),
-                row.lastAnsweredAt().atZone(ClockConfig.ZONE).toOffsetDateTime());
+                row.lastAnsweredAt().atZone(ClockConfig.ZONE).toOffsetDateTime(),
+                row.type(),
+                row.code());
     }
 
     /** 개념 묶음 하나. concept가 null이면 개념 없음·비공개 개념 묶음이다. */
