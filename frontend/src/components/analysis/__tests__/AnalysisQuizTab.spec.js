@@ -94,7 +94,11 @@ describe('AnalysisQuizTab (F-14)', () => {
 
     expect(wrapper.text()).toContain('이 분석은 퀴즈를 만들지 못했습니다.')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(false)
+    // UC-5 AC18: 퀴즈 풀기 링크 대신 개념 탭·오늘 복습으로 가는 행동만 둔다
+    expect(wrapper.findAllComponents(RouterLinkStub).map((l) => l.props('to'))).toEqual([
+      { query: { tab: 'concepts' } },
+      { name: 'today-review' },
+    ])
   })
 
   it('AC9 로딩 중 문구를 보여 주고, 그 밖의 실패는 서버 message와 다시 시도 버튼으로 재요청한다', async () => {

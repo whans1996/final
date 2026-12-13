@@ -75,6 +75,15 @@ const disabledReason = computed(() => {
   return '오늘 분석 횟수를 모두 썼어요'
 })
 
+// UC-5 N3: 만들 수 있는 수준이 남아 있으면 분석 횟수를 쓴다는 것을 버튼 아래에 늘 알린다
+const chargeNote = computed(() => {
+  if (!requestable.value) return ''
+  if (!tabs.value.some((t) => !isViewableLevel(store.entry(t.level)))) return ''
+  return remaining.value == null
+    ? '새 수준을 만들면 오늘 분석 횟수 1회를 써요'
+    : `새 수준을 만들면 오늘 분석 횟수 1회를 써요 (남은 ${remaining.value}회)`
+})
+
 const failed = computed(() => (store.levels?.levels ?? []).filter((l) => l.status === 'FAILED'))
 // 일부 만들고 멈춘 수준 (#379): 빠진 단위만 이어서 만들 수 있다 (AC9)
 const stopped = computed(() =>
@@ -197,6 +206,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </button>
     </div>
 
+    <p v-if="chargeNote" class="m-0 text-sm text-text-muted" data-message="level-charge">
+      {{ chargeNote }}
+    </p>
     <p
       v-if="disabledReason"
       id="level-disabled-reason"

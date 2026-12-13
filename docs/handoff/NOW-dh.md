@@ -3,25 +3,26 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-13 17:09 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/PL-2-user-check-plan
+갱신: 2026-12-13 23:07 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UC-5-analysis-ux
 
 ## 현재 기능
-**PL-2 사용자 점검 반영** (`feature/PL-2-user-check-plan`, 문서 PR). 12-13 Gemini 실호출 + BE·FE 감사 → `docs/점검/2026-12-13-사용자점검.md`, 로드맵 트랙 6 UC-1~9, 이슈 #484~#492. T2 F-31·F-26b2·S-1 뺌 (결정로그 12-13, 기획서 7.9절).
+UC 묶음 PR 단계 (사용자 지시 "가능한 이슈 전부 머지 전까지"). 머지 대기 PR(모두 Codex COMPLETE): UC-1 #495 · UC-6 #496 · UC-4 #497 · UC-7 #498(UC-6 먼저 머지). 지금 **UC-5** `feature/UC-5-analysis-ux`(#488) AC1~AC18 구현 끝, 검증·PR 전.
 
 ## 진행 상태
-- [x] 점검 문서·로드맵·결정로그 2행·기획서 Phase 9·7.9절·WBS 6.7·간트 트랙 6·spec 21줄 표시
-- [x] 이슈 #484~#492 (UC-9는 area:common, X1~X5 포함), #484에 B6(F-31용 미리 둔 값 정리) 추가, #110 댓글
-- [ ] PR 열기 (Roadmap: PL-2), CI·Codex 확인 → 사람이 머지
+- [x] UC-5 커밋 d8d3a90(D4~D8·D10), b86287b(D1~D3·D9·N1·N2·P1·P2)
+- [ ] 미커밋: N3 `LevelSwitcher.vue` 분석 횟수 안내, U15 `ChallengeDetailView.vue` ← 챌린지·다시 시도, U16 `ReviewPlanView.vue` ?from&to·pagehide keepalive(`api/reviewPlans.js` deleteReviewPlan(id,{keepalive})), U17 `AnalysisQuizTab.vue` 빈 상태 링크 + 각 spec
+- [ ] `node scripts/verify.mjs fe` 실행 중
+- [x] 디자인 시안 v3.2 캔버스 https://claude.ai/artifact/JA2L4MwJPQaLp9FdwK7hiy (구현 여부 사용자 결정 대기)
 
 ## 바로 다음 할 일
-1. PR 머지 뒤 `/pickup` → `feature/UC-1-demo-stability` (#484). 먼저 S1: `AnalysisMapper.xml` `findInterrupted`가 QUEUED를 빼거나 `started_at` 기준으로, `StuckJobWatchdog` 테스트부터. S2는 흐름·면접·소개·자소서·수준 전환 시작 시각 컬럼(`node scripts/next-migration.mjs`, 지금 V67)
-2. UC-4 코드 지도(#487)는 UC-1과 파일이 안 겹쳐 레인으로 함께 가능 (`AnalysisStructureTab`, 지도 컴포넌트)
-3. UC-2·UC-3은 EV-3(B) 머지 뒤. UC-8은 UC-6 뒤. O-1b는 UC-1 뒤
+1. verify fe 통과 → 커밋 `feat(UC-5): 수준 전환 안내·챌린지 상세·복습 계획 주소·퀴즈 빈 상태 (N3·U15~U17)`
+2. (spec 체크리스트·06 화면설계서 SC-05·SC-07·결정로그는 고침, 미커밋) ui-verifier로 분석 상세(탭 유지·파일 탭 2단 375/800px) 확인
+3. PR 본문 초안 scratchpad `pr-uc5.md` 있음. push(`GRADLE_OPTS=-Dorg.gradle.workers.max=2`) → PR `Roadmap: UC-5`·`Closes #488`·@JoonseobKim(공통: BaseTabs·usePolling·useLeaveGuard·SelfExplainPanel·terms.js, B: StructureGraph) → Codex → 완료 표시(로드맵·WBS·간트 12/13)
+4. UC-9(#492) spec부터
 
 ## 막힌 점
 - 없음
 
 ## 주의
-- UC-9·S3(`stores/auth.js`)·B5 등 공통·B 파일 PR은 @JoonseobKim 멘션
-- 로컬 DB는 demo 시드가 들어 있어 BE를 `local,demo`로 띄운다 (`local`만이면 Flyway 검증 실패)
-- 점검용 로컬 계정은 이 PC 로컬 DB에만 있다 (값은 기록하지 않음)
+- 같은 작업 트리에서 디자인 세션도 돌았다. 브랜치 전환 시 수정 파일 소속 확인
+- BE 검증·push는 `GRADLE_OPTS=-Dorg.gradle.workers.max=2`

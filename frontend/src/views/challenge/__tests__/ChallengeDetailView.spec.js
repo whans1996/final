@@ -111,6 +111,28 @@ describe('ChallengeDetailView (F-25 AC13 SC-13)', () => {
     expect(failed.wrapper.find('[role="alert"]').text()).toBe('서버 오류가 발생했습니다.')
   })
 
+  it('UC-5 AC16 "← 챌린지" 링크, 오류면 다시 시도, 404면 목록 링크', async () => {
+    challengesApi.fetchChallenge.mockRejectedValueOnce(
+      apiError(404, { code: 'CHALLENGE_404', message: '챌린지를 찾을 수 없습니다.' }),
+    )
+    const missing = await mountDetail('/challenges/999')
+    expect(missing.wrapper.find('[data-action="back-to-challenges"]').attributes('href')).toBe(
+      '/challenges',
+    )
+    expect(missing.wrapper.find('[data-message="challenge-not-found"] a').attributes('href')).toBe(
+      '/challenges',
+    )
+
+    challengesApi.fetchChallenge
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '서버 오류' }))
+      .mockResolvedValueOnce(challengeDetail())
+    const failed = await mountDetail()
+    await failed.wrapper.find('[data-action="retry-challenge"]').trigger('click')
+    await flushPromises()
+    expect(failed.wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(challengesApi.fetchChallenge).toHaveBeenCalledTimes(3)
+  })
+
   it('T-1a AC18 목표 아래에 무엇이 세지는지 한 줄을 보여 준다 (#203)', async () => {
     challengesApi.fetchChallenge.mockResolvedValue(challengeDetail(7))
     const { wrapper } = await mountDetail()

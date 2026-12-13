@@ -157,6 +157,40 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     expect(reviewPlansApi.fetchReviewPlans).toHaveBeenLastCalledWith(undefined)
   })
 
+  it('UC-5 AC17 기간을 옮기면 주소에 from·to가 남고, 그 주소로 열면 그 기간을 부른다. 오늘이면 지운다', async () => {
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+    const { wrapper, router } = await mountView()
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(
+      response({ from: '2026-11-27', to: '2026-12-03', items: [] }),
+    )
+    await wrapper.find('[data-action="next"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toMatchObject({ from: '2026-11-27', to: '2026-12-03' })
+
+    await wrapper.find('[data-action="today"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.from).toBeUndefined()
+    wrapper.unmount()
+
+    reviewPlansApi.fetchReviewPlans.mockClear()
+    await mountAt(ReviewPlanView, '/review-plans?from=2026-12-04&to=2026-12-10')
+    await flushPromises()
+    expect(reviewPlansApi.fetchReviewPlans).toHaveBeenCalledWith({
+      from: '2026-12-04',
+      to: '2026-12-10',
+    })
+  })
+
+  it('UC-5 AC17 되돌리기를 기다리는 삭제는 페이지를 닫을 때(pagehide) keepalive로 보낸다', async () => {
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+    reviewPlansApi.deleteReviewPlan.mockResolvedValue(undefined)
+    const { wrapper } = await mountView()
+    await item(wrapper, 4).find('[data-action="remove"]').trigger('click')
+    window.dispatchEvent(new Event('pagehide'))
+    expect(reviewPlansApi.deleteReviewPlan).toHaveBeenCalledWith(4, { keepalive: true })
+    wrapper.unmount()
+  })
+
   it('AC9 밀린 복습이 비면 그 절을 숨긴다', async () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response({ overdue: [] }))
     const { wrapper } = await mountView()

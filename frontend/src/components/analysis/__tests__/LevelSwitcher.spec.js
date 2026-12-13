@@ -60,6 +60,19 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
     expect(tab(wrapper, 'JUNIOR').find('[data-mark="original"]').exists()).toBe(true)
   })
 
+  it('UC-5 AC13 주인이고 만들 수 있는 수준이 있으면 분석 횟수 1회를 쓴다는 안내와 남은 횟수를 보인다', async () => {
+    const { wrapper } = await mountSwitcher()
+    expect(wrapper.find('[data-message="level-charge"]').text()).toBe(
+      '새 수준을 만들면 오늘 분석 횟수 1회를 써요 (남은 3회)',
+    )
+  })
+
+  it('UC-5 AC13 한도를 다 썼으면 안내 대신 막힌 이유만 보인다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ analysis: 0 }))
+    const { wrapper } = await mountSwitcher({ levels: levelsResponse({ canRequest: false }) })
+    expect(wrapper.find('[data-message="level-charge"]').exists()).toBe(false)
+  })
+
   it('AC13 만든 수준을 누르면 요청 없이 바로 바꾼다', async () => {
     const { wrapper } = await mountSwitcher({
       levels: levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 4, totalUnits: 4 }] } }),
