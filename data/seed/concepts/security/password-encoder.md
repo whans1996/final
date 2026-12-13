@@ -3,6 +3,7 @@ name: 비밀번호 해싱 (PasswordEncoder)
 category: security
 difficulty: BEGINNER
 reference: https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html
+prereq: 인증과 인가
 ---
 
 ## summary

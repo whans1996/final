@@ -3,6 +3,7 @@ name: 생성 키 받기 (useGeneratedKeys)
 category: mybatis
 difficulty: BEGINNER
 reference: https://mybatis.org/mybatis-3/ko/sqlmap-xml.html
+prereq: Mapper 인터페이스와 XML 매퍼, 기본 키와 외래 키
 ---
 
 ## summary

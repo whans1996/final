@@ -3,6 +3,7 @@ name: 템플릿 ref (useTemplateRef)
 category: vue
 difficulty: JUNIOR
 reference: https://ko.vuejs.org/guide/essentials/template-refs
+prereq: 생명주기 훅 (onMounted·onUnmounted)
 ---
 
 ## summary

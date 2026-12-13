@@ -3,6 +3,7 @@ name: JWT 기반 인증
 category: security
 difficulty: SENIOR
 reference: https://www.rfc-editor.org/rfc/rfc7519
+prereq: 인증과 인가, Base64 인코딩, 세션 관리와 STATELESS
 ---
 
 ## summary

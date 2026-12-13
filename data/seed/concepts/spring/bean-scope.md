@@ -3,6 +3,7 @@ name: 빈 스코프
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html
+prereq: IoC 컨테이너와 빈
 ---
 
 ## summary

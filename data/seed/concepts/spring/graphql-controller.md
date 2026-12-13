@@ -3,6 +3,8 @@ name: Spring for GraphQL 컨트롤러 (@QueryMapping)
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-graphql/reference/controllers.html
+prereq: @RestController와 요청 매핑, REST API와 HTTP 메서드
+ncs: 2001020211_23v6, 2001020218_23v6
 ---
 
 ## summary

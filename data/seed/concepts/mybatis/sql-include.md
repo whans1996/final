@@ -3,6 +3,7 @@ name: SQL 조각 재사용 (<sql>·<include>)
 category: mybatis
 difficulty: JUNIOR
 reference: https://mybatis.org/mybatis-3/ko/sqlmap-xml.html
+prereq: Mapper 인터페이스와 XML 매퍼
 ---
 
 ## summary

@@ -3,7 +3,8 @@ name: 계층형 구조 (Controller·Service·Mapper)
 category: spring
 difficulty: BEGINNER
 reference: https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html#beans-stereotype-annotations
-ncs: 2001020211_23v6, 2001020221_23v6
+ncs: 2001020211_23v6, 2001020221_23v6, 2001020106_19v4
+prereq: 의존성 주입 (DI), @RestController와 요청 매핑
 ---
 
 ## summary

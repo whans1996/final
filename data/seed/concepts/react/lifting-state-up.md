@@ -3,6 +3,7 @@ name: 상태 끌어올리기 (컴포넌트 간 상태 공유)
 category: react
 difficulty: BEGINNER
 reference: https://react.dev/learn/sharing-state-between-components
+prereq: useState 상태, React props와 children
 ---
 
 ## summary

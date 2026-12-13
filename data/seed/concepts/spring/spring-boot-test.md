@@ -3,7 +3,8 @@ name: 스프링 부트 테스트 (@SpringBootTest·@WebMvcTest)
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html
-ncs: 2001020211_23v6, 2001040315_21v5, 2001040316_21v5
+ncs: 2001020211_23v6, 2001040315_21v5, 2001040316_21v5, 2001020226_23v6
+prereq: JUnit 테스트 기본 (@Test·@BeforeEach·단언), 의존성 주입 (DI)
 ---
 
 ## summary

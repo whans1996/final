@@ -3,6 +3,7 @@ name: lazy와 Suspense 코드 분할
 category: react
 difficulty: JUNIOR
 reference: https://react.dev/reference/react/lazy
+prereq: 컴포넌트와 JSX, ES 모듈 (import·export)
 ---
 
 ## summary

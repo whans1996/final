@@ -3,6 +3,7 @@ name: 컴포저블
 category: vue
 difficulty: JUNIOR
 reference: https://ko.vuejs.org/guide/reusability/composables
+prereq: 반응성 (ref·reactive), 생명주기 훅 (onMounted·onUnmounted)
 ---
 
 ## summary

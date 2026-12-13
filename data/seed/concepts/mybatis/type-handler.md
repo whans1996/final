@@ -3,6 +3,7 @@ name: TypeHandler (JSON·커스텀 타입 매핑)
 category: mybatis
 difficulty: SENIOR
 reference: https://mybatis.org/mybatis-3/ko/configuration.html#typeHandlers
+prereq: resultMap과 연관 매핑, JSON 직렬화 (Jackson)
 ---
 
 ## summary

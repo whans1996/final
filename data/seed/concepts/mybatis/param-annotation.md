@@ -3,6 +3,7 @@ name: 여러 파라미터 전달 (@Param)
 category: mybatis
 difficulty: BEGINNER
 reference: https://mybatis.org/mybatis-3/ko/java-api.html
+prereq: Mapper 인터페이스와 XML 매퍼
 ---
 
 ## summary

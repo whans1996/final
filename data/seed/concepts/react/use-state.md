@@ -3,6 +3,7 @@ name: useState 상태
 category: react
 difficulty: BEGINNER
 reference: https://react.dev/reference/react/useState
+prereq: 컴포넌트와 JSX
 ---
 
 ## summary

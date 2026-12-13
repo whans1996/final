@@ -3,6 +3,7 @@ name: 생명주기 훅 (onMounted·onUnmounted)
 category: vue
 difficulty: JUNIOR
 reference: https://ko.vuejs.org/api/composition-api-lifecycle
+prereq: 반응성 (ref·reactive)
 ---
 
 ## summary

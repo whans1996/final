@@ -3,6 +3,7 @@ name: useRef (값 기억·DOM 접근)
 category: react
 difficulty: JUNIOR
 reference: https://react.dev/reference/react/useRef
+prereq: useState 상태
 ---
 
 ## summary

@@ -3,6 +3,7 @@ name: @Async 비동기 실행
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/integration/scheduling.html
+prereq: 프로세스와 스레드, IoC 컨테이너와 빈
 ---
 
 ## summary
