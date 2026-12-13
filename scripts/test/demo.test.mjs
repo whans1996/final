@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { demoAccount, parseDemoArgs } from '../lib/demo/args.mjs';
 import { createAdvanceGate } from '../lib/demo/gate.mjs';
 import { isServerError, runScenes, unexpectedProblems } from '../lib/demo/runner.mjs';
-import { ALLOWED_PROBLEMS, SCENES, scenesFor } from '../lib/demo/scenes.mjs';
+import { ALLOWED_PROBLEMS, SCENES, scenesFor, withSecretHidden } from '../lib/demo/scenes.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -279,4 +279,56 @@ test('WP14 AC5 장면 넘김: 기다릴 때만 신호를 받고, 기다리지 �
   const auto = createAdvanceGate({ auto: true });
   await auto.wait(); // 바로 끝난다
   assert.equal(auto.waiting, false);
+});
+
+test('WP14 AC3 로그인 동작이 실패해도 오류 메시지·stack에 비밀번호가 남지 않는다 (Playwright fill 로그, 리뷰 반영)', async () => {
+  const secret = 'Secret-Pw-123';
+  await assert.rejects(
+    withSecretHidden(secret, async () => {
+      const e = new Error(`locator.fill: Timeout\nCall log:\n  fill("${secret}")`);
+      throw e;
+    }),
+    (e) => {
+      assert.doesNotMatch(String(e.message) + String(e.stack), /Secret-Pw-123/);
+      assert.match(e.message, /fill\("\*\*\*"\)/);
+      return true;
+    },
+  );
+  assert.equal(await withSecretHidden(secret, async () => 'ok'), 'ok');
+});
+
+test('WP14 AC5 브라우저가 닫히면(close) 기다림이 풀리고 이후 기다림도 바로 끝난다 (리뷰 반영)', async () => {
+  const gate = createAdvanceGate();
+  const waiting = gate.wait();
+  gate.close();
+  await waiting;
+  await gate.wait();
+  assert.equal(gate.waiting, false);
+});
+
+test('WP14 AC11 시연(stopOnTimeout false)은 상한을 넘어도 화면을 되돌리고 다음 장면을 돈다 (리뷰 반영)', async () => {
+  const lines = [];
+  let reset = 0;
+  const ok = await runScenes({
+    page: fakePage(),
+    scenes: [
+      { no: 3, name: '느림', timeoutMs: 30, run: () => new Promise(() => {}) },
+      { no: 4, name: '카드', timeoutMs: 1000, needs: [3], run: async () => {} },
+      { no: 6, name: '팀', timeoutMs: 1000, run: async () => {} },
+    ],
+    ctx: { base: 'http://fe', api: 'http://be' },
+    allow: [],
+    outDir: mkdtempSync(join(tmpdir(), 'wp14-demo-')),
+    log: (l) => lines.push(l),
+    stopOnTimeout: false,
+    reset: async () => {
+      reset++;
+    },
+  });
+  assert.equal(ok, false);
+  assert.deepEqual(
+    lines.filter((l) => /^(✅|❌|⏭)/.test(l)).map((l) => l.split(' (')[0]),
+    ['❌ 3 느림', '⏭ 4 카드', '✅ 6 팀'],
+  );
+  assert.equal(reset, 1);
 });

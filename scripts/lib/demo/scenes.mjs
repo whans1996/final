@@ -61,12 +61,33 @@ async function signupFreshUser(page, ctx) {
   return user;
 }
 
+/**
+ * fn이 던진 오류의 메시지·stack에서 secret을 ***로 바꿔 다시 던진다 (WP-14 AC3).
+ * Playwright는 동작 로그에 fill("<값>")을 그대로 적고, 실행기는 오류 stack을 problems.txt에 쓴다
+ */
+export async function withSecretHidden(secret, fn) {
+  try {
+    return await fn();
+  } catch (e) {
+    if (!secret) throw e;
+    const hide = (text) =>
+      String(text ?? '')
+        .split(secret)
+        .join('***');
+    const safe = new Error(hide(e?.message ?? e));
+    safe.stack = hide(e?.stack ?? safe.stack);
+    throw safe;
+  }
+}
+
 async function login(page, ctx, { email, password }) {
-  await page.goto(`${ctx.base}/login`);
-  await page.getByLabel('이메일').fill(email);
-  await page.getByLabel('비밀번호').fill(password);
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
-  await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+  await withSecretHidden(password, async () => {
+    await page.goto(`${ctx.base}/login`);
+    await page.getByLabel('이메일').fill(email);
+    await page.getByLabel('비밀번호').fill(password);
+    await page.getByRole('button', { name: '로그인', exact: true }).click();
+    await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+  });
 }
 
 async function logout(page, ctx) {
@@ -309,7 +330,7 @@ const leftMs = (deadline) => Math.max(1, deadline - Date.now());
 
 /** 분석 상세를 열고 그 응답에서 프로젝트 ID를 읽는다 (장면 5가 면접 준비 화면으로 간다) */
 async function openAnalysisProject(page, ctx, id) {
-  const loaded = page.waitForResponse((r) => r.request().method() === 'GET' && new URL(r.url()).pathname === `/api/analyses/${id}`);
+  const loaded = page.waitForResponse((r) => r.ok() && r.request().method() === 'GET' && new URL(r.url()).pathname === `/api/analyses/${id}`);
   await page.goto(`${ctx.base}/analyses/${id}`);
   const body = await (await loaded).json().catch(() => null);
   return body?.project?.id ?? null;
@@ -321,11 +342,19 @@ async function analyzeUrlOrFallback(page, ctx) {
   const deadline = Date.now() + ctx.waitSec * 1000;
   let why;
   try {
-    await page.goto(`${ctx.base}/analyses/new`);
-    await page.locator('input[name=source][value=URL]').check();
-    await page.locator('input[name=sourceUrl]').fill(ctx.url);
-    await page.locator('input[name=consent]').check();
-    await page.getByRole('button', { name: '분석 요청' }).click();
+    // 요청 단계도 --wait 기한 안에서 한다 (한도로 버튼이 꺼져 있으면 30초를 기다리지 않고 이유를 밝힌다)
+    const within = () => ({ timeout: leftMs(deadline) });
+    await page.goto(`${ctx.base}/analyses/new`, within());
+    await page.locator('input[name=source][value=URL]').check(within());
+    await page.locator('input[name=sourceUrl]').fill(ctx.url, within());
+    await page.locator('input[name=consent]').check(within());
+    const submit = page.getByRole('button', { name: '분석 요청' });
+    await submit.waitFor(within());
+    if (await submit.isDisabled()) {
+      const missing = (await page.locator('[data-section=missing]').count()) ? await page.locator('[data-section=missing]').first().innerText() : '';
+      throw new Error(`분석 요청을 보낼 수 없음(${missing.replace(/\s+/g, ' ').trim().slice(0, 80) || '버튼 꺼짐'})`);
+    }
+    await submit.click(within());
     // 접수되면 상세로 가고, 거절되면(한도·GitHub 오류 등) 요청 화면에 알림이 뜬다
     await page.waitForFunction(() => /\/analyses\/\d+/.test(location.pathname) || document.querySelector('[role=alert]'), null, { timeout: leftMs(deadline) });
     const m = new URL(page.url()).pathname.match(/\/analyses\/(\d+)/);
@@ -338,25 +367,32 @@ async function analyzeUrlOrFallback(page, ctx) {
       .waitFor({ timeout: leftMs(deadline) });
     if (await page.locator('[data-message=done]').isVisible()) {
       ctx.analysisId = ctx.liveAnalysisId;
+      await page.locator('[data-status=badge]', { hasText: '분석 완료' }).first().waitFor();
       return;
     }
-    why = '현장 분석이 실패해';
+    why = `현장 분석 #${ctx.liveAnalysisId}이 실패해`;
   } catch (e) {
-    why = Date.now() >= deadline ? `${ctx.waitSec}초 안에 끝나지 않아` : `${String(e?.message || e).split('\n')[0]} →`;
+    const live = ctx.liveAnalysisId ? ` 현장 분석 #${ctx.liveAnalysisId}이` : '';
+    why = Date.now() >= deadline ? `${live} ${ctx.waitSec}초 안에 끝나지 않아`.trim() : `${String(e?.message || e).split('\n')[0]} →`;
   }
   ctx.log(`⏩ ${why} 사전 분석 #${ctx.fallback}로 넘어갑니다`);
   ctx.analysisId = ctx.fallback;
   await page.goto(`${ctx.base}/analyses/${ctx.fallback}`);
+  // --fallback이 틀렸거나 시연 계정의 분석이 아니면 여기서 실패한다 (장면 3~5에서 엉뚱하게 터지지 않게)
+  await page.locator('[data-status=badge]', { hasText: '분석 완료' }).first().waitFor();
 }
 
-/** 장면 5 시연 (AC8): 그 분석의 프로젝트 자소서 탭에서 이전 확인 기록 맨 위를 열고, 없으면 새로 확인한다 */
+/** 장면 5 시연 (AC8): 그 분석의 프로젝트 자소서 탭에서 이전 확인 기록(쓸 거리 찾기·실패·확인 중 제외) 맨 위를 열고, 없으면 새로 확인한다 */
 async function coverLetterFromHistory(page, ctx) {
   const projectId = await openAnalysisProject(page, ctx, ctx.analysisId);
   if (projectId == null) throw new Error(`분석 #${ctx.analysisId}의 프로젝트를 찾지 못했다`);
-  await page.goto(`${ctx.base}/projects/${projectId}/interview?tab=cover-letter`);
-  const history = page.locator('[data-section=history] [data-history-item]');
+  // 면접 준비 화면은 기본으로 그 프로젝트의 최신 DONE 분석을 연다 → 현장 분석이 아니라 이 분석(사전 분석)의 기록을 보게 analysisId를 준다
+  await page.goto(`${ctx.base}/projects/${projectId}/interview?tab=cover-letter&analysisId=${ctx.analysisId}`);
+  const items = page.locator('[data-section=history] [data-history-item]');
   await page.locator('[data-section=history] [data-history-item], [data-section=history] :text("아직 확인한 자소서가 없어요")').first().waitFor();
-  if ((await history.count()) > 0) await history.first().locator('[data-action=open]').click();
+  // 확인(CHECK) 기록만 "· 문장 n개"가 붙는다. 쓸 거리 찾기·실패·확인 중 기록은 결과 문장이 없다
+  const checks = items.filter({ hasText: '문장' }).filter({ hasNotText: /실패|확인 중/ });
+  if ((await checks.count()) > 0) await checks.first().locator('[data-action=open]').click();
   else await submitCoverLetter(page);
   await expectCoverLetterResult(page);
 }
@@ -364,8 +400,10 @@ async function coverLetterFromHistory(page, ctx) {
 /** 장면 6 시연 (AC9): 로그아웃 없이 시연 계정이 든 첫 팀 */
 async function myTeamStatus(page, ctx) {
   await page.goto(`${ctx.base}/teams`);
+  if (new URL(page.url()).pathname.startsWith('/login')) throw new Error('로그인되어 있지 않다 (장면 2 로그인 실패 여부를 본다)');
   const card = page.locator('a[data-team-card]').first();
   await card.waitFor({ timeout: 15_000 }).catch(() => {
+    if (new URL(page.url()).pathname.startsWith('/login')) throw new Error('로그인되어 있지 않다 (장면 2 로그인 실패 여부를 본다)');
     throw new Error('시연 계정이 팀에 없습니다 (O-1b 준비: 시연 계정을 팀에 넣는다)');
   });
   await card.click();

@@ -57,7 +57,10 @@ try {
 }
 const [beOk, feOk] = await Promise.all([reachable(`${opts.api}/actuator/health`), reachable(opts.base)]);
 if (!beOk || !feOk) {
-  if (!beOk) console.log(`⏭  BE가 응답하지 않습니다: ${opts.api}/actuator/health\n   cd backend && ./gradlew bootRun --args='--spring.profiles.active=local,demo' (demo 전용 DB, DB_URL로 지정)`);
+  if (!beOk)
+    console.log(
+      `⏭  BE가 응답하지 않습니다: ${opts.api}/actuator/health\n   cd backend && ./gradlew bootRun --args='--spring.profiles.active=local,demo' (demo 전용 DB, DB_URL로 지정)`,
+    );
   if (!feOk) console.log(`⏭  FE가 응답하지 않습니다: ${opts.base}\n   cd frontend && npm run dev`);
   console.log('   다른 주소면 --base·--api를 줍니다');
   process.exit(2);
@@ -70,6 +73,8 @@ mkdirSync(outDir, { recursive: true });
 // 시연(AC5)은 화면을 보이며 최대화하고 동작을 늦춘다. 검사(--ci)는 headless
 const browser = await chromium.launch(demo ? { headless: false, slowMo: opts.slowMo, args: ['--start-maximized'] } : { headless: true });
 const gate = createAdvanceGate({ auto: opts.auto });
+// 창을 닫거나 브라우저가 죽으면 PageDown을 누를 곳이 없다 → 기다림을 풀어 끝낸다
+browser.on('disconnected', () => gate.close());
 let closeEnter = () => {};
 let context;
 let ok = false;
@@ -93,7 +98,10 @@ try {
   const scenes = opts.scene ? all.filter((s) => s.no === opts.scene) : all;
   const range = `장면 1~${all.length}`;
   console.log(`🎬 ${demo ? '시연' : 'E2E 스모크'} ${scenes.length === all.length ? range : `장면 ${opts.scene}`} · FE ${opts.base} · BE ${opts.api}`);
-  if (demo) console.log(`   장면 2: ${opts.url} · ${opts.waitSec}초 안에 안 끝나면 사전 분석 #${opts.fallback}${opts.finale ? ` · 마무리 #${opts.finale}` : ''}${opts.auto ? ' · 자동 넘김' : ' · PageDown(또는 Enter)으로 장면 시작'}`);
+  if (demo)
+    console.log(
+      `   장면 2: ${opts.url} · ${opts.waitSec}초 안에 안 끝나면 사전 분석 #${opts.fallback}${opts.finale ? ` · 마무리 #${opts.finale}` : ''}${opts.auto ? ' · 자동 넘김' : ' · PageDown(또는 Enter)으로 장면 시작'}`,
+    );
   if (opts.scene) {
     try {
       await prepare(page, ctx, opts.scene, opts.mode);
@@ -113,7 +121,9 @@ try {
         await gate.wait();
       }
     : null;
-  ok = await runScenes({ page, scenes, ctx, allow: ALLOWED_PROBLEMS, outDir, between });
+  // 시연은 상한을 넘은 장면이 있어도 첫 화면으로 돌아가 다음 장면을 이어 간다 (기대는 장면은 건너뜀)
+  const reset = demo ? () => page.goto(opts.base) : null;
+  ok = await runScenes({ page, scenes, ctx, allow: ALLOWED_PROBLEMS, outDir, between, stopOnTimeout: !demo, reset });
   if (demo && !opts.auto) {
     console.log('⏸ 끝: PageDown(또는 Enter)으로 브라우저를 닫습니다');
     await gate.wait();
