@@ -85,6 +85,17 @@ describe('restoredTarget (UC-1, Codex #495)', () => {
       restoredTarget({ name: 'login', query: { redirect: '/analyses/3' }, fullPath: '/login' }),
     ).toBe('/analyses/3')
     expect(restoredTarget({ name: 'login', query: {}, fullPath: '/login' })).toBe('/dashboard')
+    expect(
+      restoredTarget({ name: 'home', meta: { guestOnly: true }, query: {}, fullPath: '/' }),
+    ).toBe('/dashboard')
+    expect(
+      restoredTarget({
+        name: 'signup',
+        matched: [{ meta: { guestOnly: true } }],
+        query: {},
+        fullPath: '/signup',
+      }),
+    ).toBe('/dashboard')
     expect(restoredTarget({ name: 'concepts', query: {}, fullPath: '/concepts?q=a' })).toBe(
       '/concepts?q=a',
     )
