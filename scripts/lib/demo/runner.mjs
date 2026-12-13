@@ -1,5 +1,7 @@
 // 장면 실행기 (V-3 AC4·AC13). 장면마다 상한 시간, 콘솔 error·우리 API 5xx 수집, 실패 시 스크린샷·기록을 남긴다.
-// 시연(--demo, WP-14)은 같은 장면 목록을 쓰고 장면 사이에 PageDown을 기다리는 것만 더한다.
+// 시연(--demo, WP-14)은 같은 장면 목록을 쓰고 장면 사이에 PageDown을 기다린다(between). 상한을 넘어도 남은 장면을 건너뛰지 않고
+// 새 페이지로 갈아탄 뒤(reset) 이어 간다(stopOnTimeout false): 발표가 한 장면 때문에 끝나지 않게.
+// 상한을 넘은 장면의 run은 취소되지 않으므로, 그 늦은 동작이 다음 장면 화면을 건드리지 않게 페이지를 격리한다 (Codex #483).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -23,18 +25,23 @@ const fmtSecs = (ms) => `${(ms / 1000).toFixed(1)}s`;
  * @param {object} o.ctx 장면이 함께 쓰는 상태 ({ base, api, … })
  * @param {Array<{pattern, reason}>} o.allow 콘솔·응답 허용 목록
  * @param {string} o.outDir 실패 기록 폴더
+ * @param {boolean} [o.stopOnTimeout] 상한을 넘으면 남은 장면을 모두 건너뛸지 (--ci true, --demo false)
+ * @param {(() => Promise<import('playwright').Page>)|null} [o.reset] stopOnTimeout false일 때 상한을 넘은 뒤 옛 페이지를 닫고 새 페이지를 돌려주는 동작
  * @returns {Promise<boolean>} 모두 통과했는가
  */
-export async function runScenes({ page, scenes, ctx, allow, outDir, log = console.log, between = null }) {
+export async function runScenes({ page, scenes, ctx, allow, outDir, log = console.log, between = null, stopOnTimeout = true, reset = null }) {
   let problems = [];
-  page.on('console', (m) => {
-    // 자원 로드 실패는 문구에 주소가 없어 위치 주소를 붙인다 (허용 목록이 /api/auth/refresh 401을 가려낸다)
-    if (m.type() === 'error') problems.push({ kind: 'console', text: m.location()?.url ? `${m.text()} @ ${m.location().url}` : m.text() });
-  });
-  page.on('pageerror', (e) => problems.push({ kind: 'pageerror', text: String(e?.message || e) }));
-  page.on('response', (r) => {
-    if (isServerError(r.url(), r.status(), ctx)) problems.push({ kind: 'http', text: `${r.status()} ${r.request().method()} ${r.url()}` });
-  });
+  const watch = (p) => {
+    p.on('console', (m) => {
+      // 자원 로드 실패는 문구에 주소가 없어 위치 주소를 붙인다 (허용 목록이 /api/auth/refresh 401을 가려낸다)
+      if (m.type() === 'error') problems.push({ kind: 'console', text: m.location()?.url ? `${m.text()} @ ${m.location().url}` : m.text() });
+    });
+    p.on('pageerror', (e) => problems.push({ kind: 'pageerror', text: String(e?.message || e) }));
+    p.on('response', (r) => {
+      if (isServerError(r.url(), r.status(), ctx)) problems.push({ kind: 'http', text: `${r.status()} ${r.request().method()} ${r.url()}` });
+    });
+  };
+  watch(page);
 
   let allOk = true;
   const failed = new Set();
@@ -74,7 +81,7 @@ export async function runScenes({ page, scenes, ctx, allow, outDir, log = consol
     if (!ok) {
       allOk = false;
       failed.add(scene.no);
-      if (timedOut) stopped = scene.no;
+      if (timedOut && stopOnTimeout) stopped = scene.no;
       const dir = join(outDir, `scene-${scene.no}`);
       mkdirSync(dir, { recursive: true });
       const lines = [];
@@ -85,6 +92,13 @@ export async function runScenes({ page, scenes, ctx, allow, outDir, log = consol
       if (error) log(`     ${String(error?.message || error).split('\n')[0]}`);
       for (const p of left.slice(0, 5)) log(`     ${p.kind}: ${p.text.slice(0, 200)}`);
       log(`     기록: ${dir.replace(/\\/g, '/')}`);
+      if (timedOut && !stopOnTimeout && reset) {
+        const fresh = await reset().catch(() => null);
+        if (fresh) {
+          page = fresh;
+          watch(page);
+        }
+      }
     }
   }
   return allOk;

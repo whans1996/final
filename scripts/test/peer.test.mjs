@@ -324,7 +324,8 @@ test('develop 변화는 10개로 자르지 않고 작성자를 전부 본다 (#3
   for (let i = 0; i < 11; i++) commit(work, `mine${i}.txt`, 'x', `chore: ${i}`, 'whans1996');
   const curr = sh(work, 'rev-parse', 'HEAD');
 
-  const dev = developChanges(prev, curr, { cwd: work });
+  // hook 기본 git 제한(1.5초)은 병렬 전체 테스트 부하에서 git diff가 잘려 마이그레이션 줄이 빠진다 (#482) → 다른 peer 테스트처럼 넉넉히
+  const dev = developChanges(prev, curr, { cwd: work, timeoutMs: SLOW.gitTimeoutMs });
   assert.equal(dev.commits.length, 12);
   const [line] = peerDigest(BASE, { ...BASE, develop: dev }, { myNames: ['whans1996'] });
   assert.match(line, /새 커밋 12개 \(새 마이그레이션 V9__x\.sql\)/);
