@@ -696,6 +696,7 @@ watch(
     detailError.value = ''
     rerunError.value = ''
     sawProgress.value = false
+    pollFailures.value = 0 // 다른 분석의 실패 횟수를 이어받지 않는다 (PR 501 Codex)
     notFound.value = false
     loadError.value = ''
     loading.value = true

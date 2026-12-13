@@ -8,7 +8,7 @@
 // WP-5 AC17·AC18: 구조는 scope=all(주인은 인덱스 전체, 남은 선별 파일만)로 받아 폴더 → 파일 → 메서드로 확대한다.
 // 처음은 공통 폴더 아래 1단계 폴더, 폴더를 누르면 안으로, 파일은 더블클릭·+·"메서드 보기"로 메서드 목록, −·경로 표시줄로 위로.
 // 메서드를 누르면 그 줄 범위로 파일 탭을 연다(?lines=). 흐름 겹치기는 단계가 든 폴더·파일을 칠한다.
-import { computed, onMounted, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -292,6 +292,8 @@ watch(
   },
   { immediate: true },
 )
+// watch 안에서 다시 등록한 단축키는 컴포넌트 scope 밖이라 자동으로 풀리지 않는다 (PR 501 Codex)
+onBeforeUnmount(() => disposeUpKey?.())
 
 const symbols = ref(null)
 const symbolsLoading = ref(false)

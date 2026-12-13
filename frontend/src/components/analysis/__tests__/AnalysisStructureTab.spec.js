@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
+import { registeredHotkeys } from '@/composables/useHotkeys'
 import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue'
 import * as analysesApi from '@/api/analyses'
 import { apiError } from '@/views/__tests__/viewTestUtils'
@@ -633,5 +634,25 @@ describe('AnalysisStructureTab 여기서 시작 (WP-5 AC29)', () => {
 
     expect(w.find('[data-role="structure-graph"]').exists()).toBe(true)
     expect(w.find('[data-action="start-here"]').exists()).toBe(false)
+  })
+})
+
+describe('AnalysisStructureTab 단축키 정리 (PR #501 Codex)', () => {
+  it('UC-5 AC4 숨겼다 다시 연 뒤 화면을 떠나면 "-" 단축키 등록이 남지 않는다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue({ nodes: [], edges: [], unresolved: [] })
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    const label = '코드 지도 한 단계 위로'
+    // 앞 테스트가 남긴 지도 등록이 있을 수 있어 처음 수와 비교한다
+    const count = () => registeredHotkeys().filter((h) => h.label === label).length
+    const base = count()
+    const wrapper = mountTab({ active: true })
+    await flushPromises()
+    expect(count()).toBe(base + 1)
+    await wrapper.setProps({ active: false })
+    expect(count()).toBe(base)
+    await wrapper.setProps({ active: true })
+    expect(count()).toBe(base + 1)
+    wrapper.unmount()
+    expect(count()).toBe(base)
   })
 })

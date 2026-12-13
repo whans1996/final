@@ -385,6 +385,19 @@ function commitDelete(item) {
 }
 
 load(periodFromQuery())
+
+// 같은 화면에서 주소의 기간만 바뀌면(사이드바 "복습 계획", 뒤로·앞으로) 그 기간을 다시 부른다 (PR 501 Codex).
+// load가 쓰는 router.replace는 lastPeriod와 같아 다시 부르지 않는다
+const samePeriod = (a, b) =>
+  (a?.from ?? null) === (b?.from ?? null) && (a?.to ?? null) === (b?.to ?? null)
+watch(
+  () => [route.path, route.query.from, route.query.to],
+  ([path], [prevPath]) => {
+    if (path !== prevPath) return
+    const period = periodFromQuery()
+    if (!samePeriod(period, lastPeriod)) load(period)
+  },
+)
 </script>
 
 <template>
