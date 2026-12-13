@@ -130,10 +130,10 @@ describe('TeamDetailView SC-23 (F-20a AC14)', () => {
     expect(rows[0].find('a').attributes('href')).toBe('/users/3')
     expect(rows[0].find('a').text()).toContain('vibecoder')
     expect(rows[0].find('[data-role="owner"]').text()).toBe('팀장')
-    expect(rows[0].find('[data-role="joined"]').text()).toBe('2026-11-24')
+    expect(rows[0].find('[data-role="joined"]').text()).toBe('2026.11.24')
     expect(rows[1].find('[data-role="owner"]').exists()).toBe(false)
     expect(rows[1].find('[data-role="level"]').text()).toBe('입문')
-    expect(rows[1].find('[data-role="joined"]').text()).toBe('2026-11-25')
+    expect(rows[1].find('[data-role="joined"]').text()).toBe('2026.11.25')
   })
 
   it('AC14 팀장에게만 초대 코드 상자, 수정, 팀 삭제, 팀원 행의 내보내기·팀장 넘기기가 보인다 (WP-3 AC16 팀장도 떠나기)', async () => {
@@ -566,7 +566,7 @@ describe('TeamDetailView SC-23 공유 분석 (F-20b AC10)', () => {
     expect(wrapper.find('[data-role="shared-count"]').text()).toBe('공유 분석 2/10')
     const [first, second] = items(wrapper)
     expect(first.text()).toContain('spring-realworld')
-    expect(first.text()).toContain('learner 님 공유 · 2026-11-25')
+    expect(first.text()).toContain('learner 님 공유 · 2026.11.25')
     expect(first.text()).toContain('1/2명 풀이')
     expect(first.text()).toContain('내 점수 4/6')
     expect(first.find('[data-action="solve"]').attributes('href')).toBe('/analyses/42/quiz?team=12')
@@ -867,7 +867,7 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
     teamsApi.fetchTeam.mockResolvedValue(team({ inviteCodeExpiresAt: '2999-12-31T23:59:00+09:00' }))
     const valid = await mountDetail()
     expect(valid.wrapper.find('[data-role="invite-expires"]').text()).toBe(
-      '2999-12-31 23:59까지 쓸 수 있습니다.',
+      '2999.12.31 23:59까지 쓸 수 있습니다.',
     )
     expect(valid.wrapper.find('[data-role="invite-expired"]').exists()).toBe(false)
 
@@ -891,7 +891,7 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
 
     expect(wrapper.find('[data-role="invite-expired"]').exists()).toBe(false)
     expect(wrapper.find('[data-role="invite-expires"]').text()).toBe(
-      '2999-01-08 10:00까지 쓸 수 있습니다.',
+      '2999.01.08 10:00까지 쓸 수 있습니다.',
     )
   })
 })

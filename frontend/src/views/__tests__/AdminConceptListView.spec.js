@@ -85,7 +85,7 @@ describe('AdminConceptListView (F-13 AC13)', () => {
       '검수 대기',
       '3',
       '4.5',
-      '2026-11-20',
+      '2026.11.20',
     ])
     const review = rows[0].find('[data-action="edit"]')
     expect(review.text()).toBe('검수')

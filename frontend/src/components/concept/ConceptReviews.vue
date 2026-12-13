@@ -1,6 +1,7 @@
 <script setup>
 // SC-10 "리뷰" 절 (F-11 AC13~AC18). 내 리뷰 상자/작성 폼/로그인 버튼 + 최신순 목록 + "더 보기".
 // 평점·리뷰 수가 바뀌면 rating-change({ avgRating?, reviewCount })로 올린다. 목록을 처음 받을 때는 reviewCount만 담는다.
+import { formatDate } from '@/utils/dateFormat'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
@@ -229,7 +230,7 @@ function goLogin() {
   router.push({ path: '/login', query: { redirect: `/concepts/${props.conceptId}` } })
 }
 
-const date = (createdAt) => createdAt?.slice(0, 10) ?? ''
+const date = (createdAt) => formatDate(createdAt)
 
 watch(() => props.conceptId, load, { immediate: true })
 </script>

@@ -2,6 +2,7 @@
 // SC-13 챌린지 참여 영역 (F-25 AC13). 참여·취소 결과(ParticipationResponse)는 change로 올려 상세 화면이 반영한다.
 // 참여 중인 진행 중 챌린지를 아직 달성하지 않았으면 목표를 채우러 갈 링크를 함께 보인다 (#211).
 // 취소는 ConfirmDialog(danger라 처음 포커스가 "닫기", WP-12a AC24 N16)로 확인한다. 409(종료·달성)와 그 밖의 에러는 버튼 아래에 서버 메시지를 보인다.
+import { formatMonthDay } from '@/utils/dateFormat'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { cancelChallenge, joinChallenge } from '@/api/challenges'
@@ -35,11 +36,7 @@ const action = computed(() =>
     : null,
 )
 
-/** '2026-11-24T10:15:00+09:00' → '11월 24일' (서버가 준 서울 날짜 그대로) */
-function monthDay(value) {
-  const [, m, d] = value.slice(0, 10).split('-').map(Number)
-  return `${m}월 ${d}일`
-}
+const monthDay = formatMonthDay
 
 async function run(action) {
   if (busy.value) return

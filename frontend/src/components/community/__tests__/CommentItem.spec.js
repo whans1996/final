@@ -42,7 +42,7 @@ describe('CommentItem (F-18 AC11·AC13)', () => {
     const author = wrapper.findComponent(RouterLinkStub)
     expect(author.props('to')).toBe('/users/9')
     expect(author.text()).toBe('스프링러버')
-    expect(wrapper.find('[data-role="comment-date"]').text()).toBe('2026-11-20 14:10')
+    expect(wrapper.find('[data-role="comment-date"]').text()).toBe('2026.11.20 14:10')
     expect(wrapper.find('[data-role="edited"]').exists()).toBe(false)
     const content = wrapper.find('[data-role="comment-content"]')
     expect(content.text()).toBe('첫 줄\n<b>둘째</b> 줄')

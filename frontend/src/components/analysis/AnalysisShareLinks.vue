@@ -2,6 +2,7 @@
 // 비밀 링크 관리 (WP-1 AC20, P11·R3). 주인이 DONE 분석의 비밀 링크를 기간(1·7·30일)을 골라 만들고, 만든 링크는 한 번만
 // 보여 준다(서버는 토큰 해시만 저장해 다시 줄 수 없다). 목록에서 링크별 만료일·상태를 보고 활성 링크를 취소한다.
 // 활성 링크 수가 바뀔 때마다 change(n)를 보내 관리 패널의 "공유 범위"가 따라간다.
+import { formatDateTime } from '@/utils/dateFormat'
 import { computed, onMounted, ref } from 'vue'
 import { createShareLink, fetchShareLinks, revokeShareLink } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
@@ -38,11 +39,6 @@ const activeCount = computed(() => links.value.filter((l) => l.status === 'ACTIV
 const createdUrl = computed(() =>
   created.value ? `${window.location.origin}/shared#${created.value.token}` : '',
 )
-
-/** '2026-12-12T14:00:00+09:00' → '2026.12.12 14:00' */
-function formatDateTime(value) {
-  return value ? `${value.slice(0, 10).replaceAll('-', '.')} ${value.slice(11, 16)}` : ''
-}
 
 async function load() {
   loading.value = true

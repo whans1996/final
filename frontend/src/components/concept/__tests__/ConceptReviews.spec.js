@@ -84,7 +84,7 @@ describe('ConceptReviews (F-11 AC13~AC17)', () => {
     expect(first.text()).toContain('리뷰 12')
     expect(first.find('a').attributes('href')).toBe('/users/112')
     expect(first.find('a').text()).toBe('작성자12')
-    expect(first.find('time').text()).toBe('2026-12-02')
+    expect(first.find('time').text()).toBe('2026.12.02')
     expect(lastRating(wrapper)).toEqual({ reviewCount: 12 })
   })
 

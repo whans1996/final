@@ -87,7 +87,7 @@ describe('AdminSignupInvitesView (O-1a AC13~AC15, #448)', () => {
     const first = row(wrapper, 4)
     expect(first.text()).toContain('사용 가능')
     expect(first.find('[data-cell="uses"]').text()).toBe('1 / 5')
-    expect(first.find('[data-cell="expires"]').text()).toBe('2099-12-31 23:59')
+    expect(first.find('[data-cell="expires"]').text()).toBe('2099.12.31 23:59')
     expect(rows(wrapper).map((r) => r.find('[data-status]').attributes('data-status'))).toEqual([
       'ACTIVE',
       'EXPIRED',
@@ -184,7 +184,7 @@ describe('AdminSignupInvitesView (O-1a AC13~AC15, #448)', () => {
     const panel = wrapper.find('[data-role="new-invite-code"]')
     expect(panel.text()).toContain('K7QM-X4RT-9PWA')
     expect(panel.text()).toContain('이 화면을 벗어나면 다시 볼 수 없어요')
-    expect(panel.text()).toContain('2099-12-31 23:59')
+    expect(panel.text()).toContain('2099.12.31 23:59')
     expect(rows(wrapper)[0].attributes('data-invite')).toBe('9')
     // 목록 행에는 원문이 없다
     expect(rows(wrapper)[0].text()).not.toContain('K7QM-X4RT-9PWA')

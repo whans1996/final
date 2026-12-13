@@ -3,6 +3,7 @@
 // 절마다 따로 불러온다 (한 절이 실패해도 나머지는 보인다).
 // "오늘"은 복습 계획 응답의 today로 판단한다 (브라우저 시계를 쓰지 않는다).
 // "오늘 AI 사용량"은 AiUsagePanel이 직접 불러온다 (F-28a AC13).
+import { formatMonthDay } from '@/utils/dateFormat'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchReviewPlans } from '@/api/reviewPlans'
@@ -86,11 +87,7 @@ const myChallenges = computed(() => challenges.data.value?.items ?? [])
 // D-n은 서버가 쓰는 서울 날짜 기준이다 (F-25 AC16)
 const seoulToday = todayInSeoul()
 
-/** '2026-11-19T15:30:00+09:00' → '11월 19일' (서버가 준 날짜 그대로) */
-function monthDay(value) {
-  const [, m, d] = value.slice(0, 10).split('-').map(Number)
-  return `${m}월 ${d}일`
-}
+const monthDay = formatMonthDay
 
 function analysisTitle(a) {
   return a.title?.trim() ? a.title : a.projectName

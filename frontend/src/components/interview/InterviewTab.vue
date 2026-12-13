@@ -8,6 +8,7 @@
 // 상태가 바뀌면 부모에 알린다 (SC-31 면접 질문 갱신 안내, I-2 AC17).
 // 탭을 열 때 남은 피드백 횟수를 한 번 다시 불러온다: 탭을 떠난 사이 실패한 피드백은 세지 않아 횟수가 돌아왔을 수 있다.
 // 질문 카드(InterviewAnswerBox)들은 load()로 이 값을 함께 쓴다 (F-28a AC12, Codex P2).
+import { formatMonthDayTime } from '@/utils/dateFormat'
 import { computed, onBeforeMount, onMounted, reactive, ref, watch } from 'vue'
 import { fetchInterview, fetchInterviewArchives, requestInterview } from '@/api/interviews'
 import { errorCode, errorMessage } from '@/api/http'
@@ -76,14 +77,7 @@ watch(
   },
 )
 
-function archivedLabel(at) {
-  return new Date(at).toLocaleString('ko-KR', {
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
+const archivedLabel = formatMonthDayTime
 
 // 이슈 460: 다시 만드는 중·실패해도 남아 있는 이전 묶음
 const previousShown = computed(

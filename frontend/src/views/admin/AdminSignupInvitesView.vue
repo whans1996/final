@@ -2,6 +2,7 @@
 // 관리자 가입 초대 코드 (O-1a AC13~AC15, #448). 기존 API(WP-3 AC6)에 화면만 더한다.
 // 목록(최근 만든 순, 원문 없음)·만들기 폼·만든 직후 원문 한 번 보이기·취소. 승격은 웹에 두지 않는다 (deploy/admin.sh, 결정 ㉘).
 // 원문 코드는 패널 상태(created)에만 두고, 닫거나 화면을 떠나면 사라진다.
+import { formatDateTime } from '@/utils/dateFormat'
 import { onMounted, reactive, ref } from 'vue'
 import {
   createSignupInvite,
@@ -52,8 +53,6 @@ const revokeTarget = ref(null)
 const revokeOpen = ref(false)
 const revoking = ref(false)
 const notice = ref('')
-
-const formatDateTime = (iso) => `${iso.slice(0, 10)} ${iso.slice(11, 16)}`
 
 function statusOf(invite, now = new Date()) {
   if (invite.revoked) return 'REVOKED'

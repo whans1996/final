@@ -32,10 +32,8 @@ export function formatShortDate(iso) {
   return `${iso.slice(5, 7)}/${iso.slice(8, 10)}`
 }
 
-/** '2026-11-20T14:02:11+09:00' → '2026-11-20 14:02' */
-export function formatDateTime(iso) {
-  return `${iso.slice(0, 10)} ${iso.slice(11, 16)}`
-}
+// 날짜 표시는 utils/dateFormat.js 한 곳 (UC-9 U4)
+export { formatDateTime } from '@/utils/dateFormat'
 
 /** 첨부 칩에 보일 분석 이름: 제목 → 프로젝트명 → "분석 #id" */
 export function analysisLabel(analysis) {

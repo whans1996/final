@@ -250,8 +250,8 @@ describe('AnalysisChangesTab 버전 고르기·줄 차이 (WP-11 AC17)', () => {
     )
     const select = wrapper.find('select[name="base"]')
     expect(select.findAll('option').map((o) => o.text())).toEqual([
-      'v1 · 주니어 · 2026-12-08',
-      'v1 · 입문 · 2026-12-05',
+      'v1 · 주니어 · 2026.12.08',
+      'v1 · 입문 · 2026.12.05',
     ])
     await select.setValue('120')
     expect(wrapper.emitted('select-base')).toEqual([[120]])

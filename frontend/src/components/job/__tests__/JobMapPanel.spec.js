@@ -253,7 +253,7 @@ describe('JobMapPanel 직무 역량 지도 (WP-8 AC22·AC23·AC26)', () => {
       '  2026년 하반기 신입사원 공개채용 (IT)',
     )
     expect(rows[0].text()).toContain('○○공사')
-    expect(rows[0].text()).toContain('~2026-12-15 마감')
+    expect(rows[0].text()).toContain('~2026.12.15 마감')
     const link = rows[0].find('a[data-action="open-posting"]')
     expect(link.attributes('href')).toBe('https://recruit.example.or.kr/notice/123')
     expect(link.attributes('target')).toBe('_blank')
@@ -261,7 +261,7 @@ describe('JobMapPanel 직무 역량 지도 (WP-8 AC22·AC23·AC26)', () => {
     expect(rows[1].find('a[data-action="open-posting"]').exists()).toBe(false)
     const section = wrapper.find('[data-section="job-postings"]')
     expect(section.text()).toContain('출처: 고용24 공채속보 (한국고용정보원)')
-    expect(section.text()).toContain('2026-12-06 10:00')
+    expect(section.text()).toContain('2026.12.06 10:00')
     const search = wrapper.find('a[data-action="job-search"]')
     expect(search.text()).toBe('DB 엔지니어 채용공고 더 보기 (고용24) (새 탭)')
     expect(search.attributes('href')).toBe('https://www.work24.go.kr/search?q=db')

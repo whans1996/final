@@ -63,7 +63,7 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
     expect(author.element.tagName).toBe('A')
     expect(author.attributes('href')).toBe('/users/7')
     expect(author.text()).toBe('코딩초보')
-    expect(wrapper.find('[data-role="date"]').text()).toBe('2026-11-20 14:02')
+    expect(wrapper.find('[data-role="date"]').text()).toBe('2026.11.20 14:02')
     expect(wrapper.find('[data-role="views"]').text()).toContain('43')
     const content = wrapper.find('[data-role="content"]')
     expect(content.text()).toBe('같은 클래스 안에서\n<b>호출</b>하면 안 걸려요')

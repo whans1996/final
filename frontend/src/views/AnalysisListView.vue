@@ -2,6 +2,7 @@
 // SC-06 내 분석 목록 (F-05a AC16). 공개 배지와 메모 첫 줄을 보여 준다 (F-19 AC15). 수정·삭제·공개 설정은 SC-07에서만 한다.
 // 머리에 프로젝트별 보기(SC-25) 링크가 있다 (P-1a 5절).
 // 검색어·상태·쪽은 주소(?keyword=&status=&page=)에 둔다: 상세에 갔다가 뒤로 오면 같은 조건·같은 쪽이 보인다 (WP-11 U6 AC4).
+import { formatDate } from '@/utils/dateFormat'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { FolderGit2 } from 'lucide-vue-next'
@@ -58,11 +59,6 @@ function levelLabel(level) {
 /** 메모의 첫 줄 (빈 줄은 건너뛴다). 없으면 null. */
 function memoFirstLine(memo) {
   return memo?.split('\n').find((line) => line.trim() !== '') ?? null
-}
-
-/** '2026-11-24T14:20:00+09:00' → '2026.11.24' */
-function formatDate(value) {
-  return value ? value.slice(0, 10).replaceAll('-', '.') : ''
 }
 
 // 페이지를 빠르게 넘기면 이전 요청을 취소하고 늦게 도착한 응답은 버린다 (V-4)

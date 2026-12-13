@@ -2,6 +2,7 @@
 // 공개 분석 행 하나 (WP-13a AC18·AC19). 프로필 "공개 분석" 절과 쇼케이스가 같이 쓴다. RowList 안의 <li>다.
 // 제목이 분석 상세 링크이고, 행 안에 다른 링크(닉네임)·버튼(링크 복사)이 있어 행 전체를 링크로 만들지 않는다.
 // copyable이면 "링크 복사"가 분석 상세 절대 주소를 클립보드에 넣고, 막히면 주소를 고를 수 있는 글로 보인다.
+import { formatDate } from '@/utils/dateFormat'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseBadge from '@/components/common/BaseBadge.vue'
@@ -20,7 +21,7 @@ const url = computed(() => `${window.location.origin}/analyses/${props.item.id}`
 const levelLabel = computed(
   () => LEVELS.find((l) => l.value === props.item.level)?.label ?? props.item.level,
 )
-const date = computed(() => (props.item.createdAt ?? '').slice(0, 10).replaceAll('-', '.'))
+const date = computed(() => formatDate(props.item.createdAt))
 
 async function copy() {
   try {
