@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | UC-4 (로드맵 트랙 6 사용자점검, 12/14~12/15) |
 | 우선순위 | 동결 예외 (12-13 사용자 점검, 기획서 7.9절) |
 | 영역 오너 | A 김동환 (코드 지도 탭·그래프 컴포넌트는 A. `AnalysisDetailView.vue` 탭 별칭 한 줄) |
