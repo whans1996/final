@@ -353,6 +353,23 @@ describe('useAuthStore 로그인 흐름 (F-02 AC8)', () => {
       expect(auth.isLoggedIn).toBe(true)
     })
 
+    it('UC-1 AC9 Retry-After가 길면(60초) 붙잡지 않고 바로 실패하고, 그 시간 전에는 다시 보내지 않으며 restore는 그 뒤에 복원한다 (Codex #495)', async () => {
+      authApi.refresh.mockRejectedValueOnce(tooMany('60')).mockResolvedValueOnce(SESSION)
+      const auth = useAuthStore()
+
+      await auth.restore()
+      expect(authApi.refresh).toHaveBeenCalledTimes(1)
+      expect(auth.isLoggedIn).toBe(false)
+
+      await vi.advanceTimersByTimeAsync(59_999)
+      expect(await auth.refresh().catch((error) => error.response.status)).toBe(429)
+      expect(authApi.refresh).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(1)
+      expect(authApi.refresh).toHaveBeenCalledTimes(2)
+      expect(auth.isLoggedIn).toBe(true)
+    })
+
     it('AC24 다른 에러·네트워크 오류는 다시 시도하지 않는다', async () => {
       authApi.refresh.mockRejectedValueOnce(
         Object.assign(new Error('500'), {

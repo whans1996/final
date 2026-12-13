@@ -7,15 +7,21 @@ export const REFRESH_RETRY_DELAY_MS = 500
 
 const isAuth002 = (error) => error?.response?.data?.code === 'AUTH_002'
 
-/** 재발급이 429(같은 IP 요청 한도)면 Retry-After(초, 최대 10초) 또는 이만큼 기다린 뒤 한 번 더 시도한다 (UC-1 S3, 발표장 공인 IP 하나). */
+/**
+ * 재발급이 429(같은 IP 요청 한도)면 Retry-After(초) 또는 이만큼 기다린 뒤 한 번 더 시도한다 (UC-1 S3, 발표장 공인 IP 하나).
+ * 서버가 알려 준 시간보다 일찍 다시 보내지 않는다 (Codex #495). 요청을 붙잡고 기다리는 것은 REFRESH_429_INLINE_MAX_MS까지이고,
+ * 그보다 길면 바로 실패로 돌려주고 그 시간이 지날 때까지 재발급을 보내지 않는다.
+ */
 export const REFRESH_429_DELAY_MS = 2000
+export const REFRESH_429_INLINE_MAX_MS = 10_000
+const REFRESH_429_MAX_MS = 120_000
 
 export const isTooManyRequests = (error) => error?.response?.status === 429
 
 const retryAfterMs = (error) => {
   const seconds = Number(error?.response?.headers?.['retry-after'])
   return Number.isFinite(seconds) && seconds > 0
-    ? Math.min(seconds, 10) * 1000
+    ? Math.min(seconds * 1000, REFRESH_429_MAX_MS)
     : REFRESH_429_DELAY_MS
 }
 
@@ -104,6 +110,7 @@ export const useAuthStore = defineStore('auth', () => {
           // UC-1 S3: 한도 초과는 세션이 있든 없든(앱 시작 restore 포함) 한 번 기다렸다 다시 시도한다
           const tooMany = isTooManyRequests(error)
           if (!tooMany && (!hadSession || !isAuth002(error))) throw error
+          if (tooMany && retryAfterMs(error) > REFRESH_429_INLINE_MAX_MS) throw error
           await wait(tooMany ? retryAfterMs(error) : REFRESH_RETRY_DELAY_MS)
           if (loggingOut || epoch !== sessionEpoch) throw error
           return authApi.refresh()
