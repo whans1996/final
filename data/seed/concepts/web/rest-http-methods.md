@@ -4,6 +4,7 @@ category: web
 difficulty: BEGINNER
 reference: https://www.rfc-editor.org/rfc/rfc9110.html#section-9
 ncs: 2001020212_23v6, 2001020218_23v6
+prereq: HTTP 메시지 구조 (요청 줄·헤더·본문)
 ---
 
 ## summary

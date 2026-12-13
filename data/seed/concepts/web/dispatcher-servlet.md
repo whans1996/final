@@ -3,6 +3,7 @@ name: DispatcherServlet 요청 처리 흐름
 category: web
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet.html
+prereq: @RestController와 요청 매핑
 ---
 
 ## summary

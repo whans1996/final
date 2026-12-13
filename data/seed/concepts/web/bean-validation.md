@@ -3,6 +3,7 @@ name: Bean Validation (@Valid)
 category: web
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/core/validation/beanvalidation.html
+prereq: 요청 파라미터 바인딩 (@PathVariable·@RequestParam·@RequestBody)
 ---
 
 ## summary

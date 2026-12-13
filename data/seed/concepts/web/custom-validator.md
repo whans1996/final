@@ -3,6 +3,7 @@ name: 커스텀 검증 애너테이션 (ConstraintValidator)
 category: web
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/core/validation/beanvalidation.html
+prereq: Bean Validation (@Valid), 애너테이션 만들기 (@Retention·@Target)
 ---
 
 ## summary

@@ -2,6 +2,7 @@ package com.vibenote.quiz;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -124,7 +125,7 @@ class QuizRegenerationRunnerTest extends QuizTestSupport {
         long id = generatingAnalysis(createUser("l1aac6d"));
         doThrow(new DataIntegrityViolationException("boom"))
                 .when(quizSaveService)
-                .saveRegenerated(anyLong(), anyList());
+                .saveRegenerated(anyLong(), anyList(), any());
 
         runner.run(id);
 
@@ -195,7 +196,7 @@ class QuizRegenerationRunnerTest extends QuizTestSupport {
         long id = generatingAnalysis(createUser("l1aac6e"));
         doThrow(new StackOverflowError("boom"))
                 .when(quizSaveService)
-                .saveRegenerated(anyLong(), anyList());
+                .saveRegenerated(anyLong(), anyList(), any());
 
         assertThatThrownBy(() -> runner.run(id)).isInstanceOf(StackOverflowError.class);
 

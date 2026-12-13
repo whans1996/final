@@ -4,6 +4,7 @@ category: database
 difficulty: JUNIOR
 reference: https://dev.mysql.com/doc/refman/8.4/en/grant.html
 ncs: 2001020413_19v4, 2001020405_19v4, 2001020612_25v6
+prereq: 인증과 인가
 ---
 
 ## summary

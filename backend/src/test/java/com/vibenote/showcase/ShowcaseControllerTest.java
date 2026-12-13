@@ -104,7 +104,7 @@ class ShowcaseControllerTest extends IntegrationTestBase {
         item.get("techStack").forEach(n -> stack.add(n.asString()));
         assertThat(stack).containsExactly("Spring Boot", "Spring Security", "MyBatis");
         assertThat(item.get("conceptCount").asInt()).isEqualTo(2);
-        assertThat(item.get("createdAt").asString()).isEqualTo("2026-12-05T21:00:00");
+        assertThat(item.get("createdAt").asString()).isEqualTo("2026-12-05T21:00:00+09:00");
         assertThat(item.get("owner").get("id").asLong()).isEqualTo(u);
         assertThat(item.get("owner").get("nickname").asString()).isEqualTo("sc13u");
         assertThat(item.propertyNames())

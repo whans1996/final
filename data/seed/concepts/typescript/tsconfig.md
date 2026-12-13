@@ -3,6 +3,7 @@ name: tsconfig.json 기본
 category: typescript
 difficulty: JUNIOR
 reference: https://www.typescriptlang.org/tsconfig/
+prereq: 기본 타입과 타입 추론, ES 모듈 (import·export)
 ---
 
 ## summary

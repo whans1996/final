@@ -3,6 +3,8 @@ name: 프로파일 (@Profile)
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/core/beans/environment.html
+prereq: @Configuration과 @Bean
+ncs: 2001020211_23v6, 2001020214_23v6
 ---
 
 ## summary

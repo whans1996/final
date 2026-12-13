@@ -91,8 +91,9 @@ public class ConceptLinkService {
      * @param items 추출 결과. 추출이 실패했으면 null
      */
     @Transactional
-    public void saveRerun(long analysisId, List<ExtractedConcept> items) {
-        if (mapper.lockRerunning(analysisId).isEmpty()) {
+    public void saveRerun(long analysisId, List<ExtractedConcept> items, Integer attempt) {
+        // UC-1: 실행 번호가 다르면(감시가 실패시킨 뒤 다시 요청됨) 이 옛 실행의 결과는 버린다
+        if (mapper.lockRerunning(analysisId, attempt).isEmpty()) {
             return;
         }
         if (items != null) {
@@ -106,7 +107,7 @@ public class ConceptLinkService {
                             .toList();
             insertLinks(analysisId, fresh, Set.copyOf(linked), cap);
         }
-        mapper.finishRerun(analysisId, items == null);
+        mapper.finishRerun(analysisId, items == null, attempt);
     }
 
     /**

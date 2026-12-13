@@ -3,6 +3,8 @@ name: ProblemDetail 오류 응답 (RFC 9457)
 category: web
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html
+prereq: 전역 예외 처리 (@RestControllerAdvice), HTTP 상태 코드 (2xx·4xx·5xx)
+ncs: 2001020212_23v6, 2001020218_23v6
 ---
 
 ## summary

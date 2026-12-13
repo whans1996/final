@@ -3,7 +3,8 @@ name: Refresh 토큰과 Access 토큰 재발급
 category: security
 difficulty: JUNIOR
 reference: https://www.rfc-editor.org/rfc/rfc6749
-ncs: 2001020611_25v6, 2001020610_25v6
+ncs: 2001020611_25v6
+prereq: JWT 기반 인증
 ---
 
 ## summary

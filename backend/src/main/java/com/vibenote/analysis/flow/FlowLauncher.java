@@ -36,7 +36,16 @@ class FlowLauncher {
     void launch(FlowRequestedEvent event) {
         for (long id : event.flowIds()) {
             try {
-                executor.execute(() -> generator.generate(id));
+                executor.execute(
+                        () -> {
+                            try {
+                                flowService.markStarted(id);
+                            } catch (RuntimeException e) {
+                                // 시작 시각을 못 남겨도 생성은 한다. 실패는 생성기가 기록한다 (UC-1 리뷰)
+                                log.warn("작업 {} 시작 시각을 기록하지 못함", id, e);
+                            }
+                            generator.generate(id);
+                        });
             } catch (TaskRejectedException e) {
                 log.warn("흐름 실행기가 가득 차 흐름 {}을 시작하지 못함", id);
                 flowService.markFailed(id, ErrorCode.ANALYSIS_500);

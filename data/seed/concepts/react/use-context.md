@@ -3,6 +3,7 @@ name: Context로 깊이 전달 (useContext)
 category: react
 difficulty: JUNIOR
 reference: https://react.dev/learn/passing-data-deeply-with-context
+prereq: React props와 children, 상태 끌어올리기 (컴포넌트 간 상태 공유)
 ---
 
 ## summary

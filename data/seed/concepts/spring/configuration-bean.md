@@ -3,6 +3,7 @@ name: @Configuration과 @Bean
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/core/beans/java/bean-annotation.html
+prereq: IoC 컨테이너와 빈, 컴포넌트 스캔과 스테레오타입
 ---
 
 ## summary

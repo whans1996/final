@@ -3,7 +3,8 @@ name: MockMvc로 컨트롤러 테스트 (@WebMvcTest)
 category: web
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html
-ncs: 2001020212_23v6, 2001040310_21v5
+ncs: 2001020212_23v6, 2001040310_21v5, 2001020227_23v6
+prereq: @RestController와 요청 매핑, 스프링 부트 테스트 (@SpringBootTest·@WebMvcTest)
 ---
 
 ## summary

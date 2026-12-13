@@ -3,6 +3,8 @@ name: v-html과 XSS (HTML 정화)
 category: vue
 difficulty: JUNIOR
 reference: https://ko.vuejs.org/guide/best-practices/security
+prereq: XSS (교차 사이트 스크립팅) 방어
+ncs: 2001020225_23v6, 2001020611_25v6
 ---
 
 ## summary

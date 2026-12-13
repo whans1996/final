@@ -4,6 +4,7 @@ category: mybatis
 difficulty: JUNIOR
 reference: https://mybatis.org/mybatis-3/ko/sqlmap-xml.html
 ncs: 2001020205_23v6, 2001020611_25v6
+prereq: Mapper 인터페이스와 XML 매퍼
 ---
 
 ## summary

@@ -3,6 +3,7 @@ name: 조건부 렌더링
 category: react
 difficulty: BEGINNER
 reference: https://react.dev/learn/conditional-rendering
+prereq: 컴포넌트와 JSX, 동등 비교 (==·===)와 truthy·falsy
 ---
 
 ## summary

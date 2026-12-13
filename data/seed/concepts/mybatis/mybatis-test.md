@@ -3,7 +3,8 @@ name: 매퍼 슬라이스 테스트 (@MybatisTest)
 category: mybatis
 difficulty: JUNIOR
 reference: https://mybatis.org/spring-boot-starter/mybatis-spring-boot-test-autoconfigure/
-ncs: 2001020205_23v6, 2001040315_21v5
+ncs: 2001020205_23v6, 2001040315_21v5, 2001020227_23v6
+prereq: Mapper 인터페이스와 XML 매퍼, JUnit 테스트 기본 (@Test·@BeforeEach·단언)
 ---
 
 ## summary

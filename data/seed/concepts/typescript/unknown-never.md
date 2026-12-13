@@ -3,6 +3,7 @@ name: any·unknown·never
 category: typescript
 difficulty: JUNIOR
 reference: https://www.typescriptlang.org/docs/handbook/2/functions.html
+prereq: 타입 좁히기와 판별 유니언
 ---
 
 ## summary

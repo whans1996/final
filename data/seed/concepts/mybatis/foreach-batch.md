@@ -3,6 +3,7 @@ name: <foreach>로 IN 목록·여러 행 넣기
 category: mybatis
 difficulty: JUNIOR
 reference: https://mybatis.org/mybatis-3/ko/dynamic-sql.html
+prereq: 동적 SQL
 ---
 
 ## summary

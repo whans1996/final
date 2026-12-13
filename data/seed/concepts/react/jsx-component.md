@@ -3,6 +3,7 @@ name: 컴포넌트와 JSX
 category: react
 difficulty: BEGINNER
 reference: https://react.dev/learn/writing-markup-with-jsx
+prereq: ES 모듈 (import·export)
 ---
 
 ## summary

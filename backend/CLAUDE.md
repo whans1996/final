@@ -112,7 +112,7 @@ com.vibenote
 - 원본 ZIP과 압축 해제 폴더는 `finally`에서 삭제한다.
 - 파일 원문은 `file_blobs`(PK = 키를 가린 원문의 SHA-256 hex)에 한 번만 두고 `analysis_files.content_hash`가 참조한다 (V37, WP-2 AC28). 원문을 읽는 SELECT는 `JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash`로 `content`를 얻고, 저장은 `insertBlobs` → `insertFiles`를 같은 트랜잭션에서 한다. 테스트가 `analysis_files`를 직접 넣을 때는 `content_hash`에 `SHA2(?, 256)`과 `TestBlobs.put(jdbc, 원문)`을 쓴다.
 - 멈춘 작업 감시 `StuckJobWatchdog`(WP-2 AC25)이 `jobs.stuck.cron`(5분마다)으로 오래 진행 중인 분석·요청 시 작업을 FAILED로 바꾼다. 결과 저장 SQL은 진행 중일 때만 쓰는 조건부 갱신을 유지한다 (AC26). 테스트는 `IntegrationTestBase`가 감시를 끈다(`jobs.stuck.cron=-`).
-- 실행기: 분석 `analysisExecutor`, 실행 흐름·면접 질문 `flowExecutor`, 파일 설명 `fileExplainExecutor`, 수준 전환 `levelRunExecutor`, 면접 답 피드백·퀴즈 재생성 `quickExecutor`(core 2·queue 20, WP-2 AC27).
+- 실행기: 분석 `analysisExecutor`, 실행 흐름·면접 질문 `flowExecutor`, 파일 설명 `fileExplainExecutor`, 수준 전환 `levelRunExecutor`, 면접 답 피드백·퀴즈 재생성 `quickExecutor`(WP-2 AC27). 스레드·대기열은 `jobs.executors.<analysis|flow|level|file-explain|quick>.threads·queue`(기본 3·100, 4·100, 2·10, 2·20, 2·20, UC-1 S6). 감시는 대기열 시간을 빼고 실행기에서 시작한 시각(`started_at` 등)부터 잰다 (UC-1 S1·S2·S5).
 
 ## 테스트
 

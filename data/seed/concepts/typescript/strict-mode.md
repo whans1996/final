@@ -3,6 +3,7 @@ name: strict 모드 (noImplicitAny·strictNullChecks)
 category: typescript
 difficulty: BEGINNER
 reference: https://www.typescriptlang.org/docs/handbook/2/basic-types.html
+prereq: 기본 타입과 타입 추론
 ---
 
 ## summary

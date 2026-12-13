@@ -3,6 +3,7 @@ name: 함수 타입 (매개변수·반환·선택 인자)
 category: typescript
 difficulty: BEGINNER
 reference: https://www.typescriptlang.org/docs/handbook/2/functions.html
+prereq: 기본 타입과 타입 추론
 ---
 
 ## summary

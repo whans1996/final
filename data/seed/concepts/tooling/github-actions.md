@@ -3,7 +3,8 @@ name: GitHub Actions CI 워크플로
 category: tooling
 difficulty: JUNIOR
 reference: https://docs.github.com/en/actions/get-started/understand-github-actions
-ncs: 2001020233_23v5, 2001020214_23v6, 2001020206_23v6
+ncs: 2001020233_23v5, 2001020214_23v6, 2001020206_23v6, 2001040310_21v5
+prereq: 풀 리퀘스트와 코드 리뷰, package-lock.json과 npm ci
 ---
 
 ## summary

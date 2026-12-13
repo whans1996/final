@@ -3,6 +3,7 @@ name: 날짜·시간 타입 (DATETIME·TIMESTAMP)
 category: database
 difficulty: BEGINNER
 reference: https://dev.mysql.com/doc/refman/8.4/en/datetime.html
+ncs: 2001020413_19v4, 2001020405_19v4, 2001020404_19v4
 ---
 
 ## summary

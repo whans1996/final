@@ -3,6 +3,7 @@ name: HTTP 메시지 구조 (요청 줄·헤더·본문)
 category: cs
 difficulty: JUNIOR
 reference: https://www.rfc-editor.org/rfc/rfc9112
+prereq: URI 구조 (스킴·호스트·경로·쿼리), TCP와 UDP
 ---
 
 ## summary
