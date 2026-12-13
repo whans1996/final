@@ -150,7 +150,7 @@ describe('PeerQuestionPanel 피어 질문 (WP-10 AC26)', () => {
     await wrapper.find('[data-question="1"] [data-action="save-answer"]').trigger('click')
     await wrapper.find('[data-question="2"] [data-action="write-answer"]').trigger('click')
 
-    rejectSave(apiError(403, { code: 'TEAM_020', message: '받은 사람만 답할 수 있습니다.' }))
+    rejectSave(apiError(403, { code: 'TEAM_020', message: '받은 사람만 답할 수 있어요.' }))
     await flushPromises()
 
     expect(wrapper.find('[data-question="2"] [role="alert"]').exists()).toBe(false)
@@ -159,7 +159,7 @@ describe('PeerQuestionPanel 피어 질문 (WP-10 AC26)', () => {
   it('AC26 답 저장에 실패하면 서버 메시지를 보이고 쓴 글은 그대로다', async () => {
     teamsApi.fetchPeerQuestions.mockResolvedValue([question(1)])
     teamsApi.answerPeerQuestion.mockRejectedValue(
-      apiError(403, { code: 'TEAM_020', message: '받은 사람만 답할 수 있습니다.' }),
+      apiError(403, { code: 'TEAM_020', message: '받은 사람만 답할 수 있어요.' }),
     )
     const wrapper = mountPanel()
     await flushPromises()
@@ -169,7 +169,7 @@ describe('PeerQuestionPanel 피어 질문 (WP-10 AC26)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-question="1"] [role="alert"]').text()).toBe(
-      '받은 사람만 답할 수 있습니다.',
+      '받은 사람만 답할 수 있어요.',
     )
     expect(wrapper.find('[data-question="1"] textarea').element.value).toBe('답')
   })

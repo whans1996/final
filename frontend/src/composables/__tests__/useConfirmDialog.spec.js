@@ -12,9 +12,9 @@ describe('askConfirm', () => {
   })
 
   it('UC-9 AC3 첫 문장은 제목, 나머지는 본문이다', () => {
-    expect(splitConfirmText('이 글을 삭제할까요?\n댓글 3개도 함께 삭제됩니다.')).toEqual({
+    expect(splitConfirmText('이 글을 삭제할까요?\n댓글 3개도 함께 삭제돼요.')).toEqual({
       title: '이 글을 삭제할까요?',
-      message: '댓글 3개도 함께 삭제됩니다.',
+      message: '댓글 3개도 함께 삭제돼요.',
     })
     expect(splitConfirmText('이 댓글을 삭제할까요?')).toEqual({
       title: '이 댓글을 삭제할까요?',

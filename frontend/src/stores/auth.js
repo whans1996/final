@@ -78,7 +78,7 @@ export const useAuthStore = defineStore('auth', () => {
    * 기다리는 동안 clear(탈퇴 등)되었으면 도착한 결과를 버린다.
    */
   function refresh() {
-    if (loggingOut && !refreshing) return Promise.reject(new Error('로그아웃 중입니다.'))
+    if (loggingOut && !refreshing) return Promise.reject(new Error('로그아웃 중이에요.'))
     if (!refreshing) {
       const epoch = sessionEpoch
       const hadSession = !!accessToken.value
@@ -91,8 +91,8 @@ export const useAuthStore = defineStore('auth', () => {
           return authApi.refresh()
         })
         .then((session) => {
-          if (loggingOut) throw new Error('로그아웃 중입니다.')
-          if (epoch !== sessionEpoch) throw new Error('세션이 종료되었습니다.')
+          if (loggingOut) throw new Error('로그아웃 중이에요.')
+          if (epoch !== sessionEpoch) throw new Error('세션이 종료됐어요.')
           setSession(session)
           return session.accessToken
         })

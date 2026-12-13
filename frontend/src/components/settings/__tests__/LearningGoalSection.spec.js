@@ -77,7 +77,7 @@ describe('LearningGoalSection (WP-7 AC25)', () => {
     usersApi.updateMe.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '요청 값이 올바르지 않습니다.',
+        message: '요청 값이 올바르지 않아요.',
         details: { targetDate: '면접일은 오늘이나 그 뒤 날짜로 입력하세요.' },
       }),
     )

@@ -62,7 +62,7 @@ describe('AdminLayout (F-00b AC9)', () => {
   it('AC9 관리 메뉴가 붙은 자식 route가 없으면 안내를 보인다', async () => {
     const wrapper = await mountAdmin([{ path: '', name: 'admin-home', component: AdminHomeView }])
 
-    expect(wrapper.find('nav[aria-label="관리 메뉴"]').text()).toBe('아직 관리 메뉴가 없습니다.')
+    expect(wrapper.find('nav[aria-label="관리 메뉴"]').text()).toBe('아직 관리 메뉴가 없어요.')
     expect(wrapper.text()).toContain('관리할 항목을 고르세요')
   })
 })

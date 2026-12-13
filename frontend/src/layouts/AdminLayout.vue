@@ -32,7 +32,7 @@ const items = computed(() => adminNavItems(route.matched[0]))
           >
         </li>
       </ul>
-      <p v-else class="m-0 text-sm text-text-muted">아직 관리 메뉴가 없습니다.</p>
+      <p v-else class="m-0 text-sm text-text-muted">아직 관리 메뉴가 없어요.</p>
     </nav>
     <section class="min-w-0">
       <RouterView />

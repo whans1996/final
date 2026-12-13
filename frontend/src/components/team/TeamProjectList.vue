@@ -89,7 +89,7 @@ async function onCreate() {
 async function onDelete(project) {
   if (
     !(await askConfirm(
-      '이 팀 프로젝트와 팀원의 담당 폴더를 삭제할까요? 각자의 분석과 풀이 기록은 남습니다.',
+      '이 팀 프로젝트와 팀원의 담당 폴더를 삭제할까요? 각자의 분석과 풀이 기록은 남아요.',
     ))
   )
     return
@@ -124,7 +124,7 @@ defineExpose({ load })
         {{
           isOwner
             ? '팀이 함께 만드는 저장소를 등록해 보세요.'
-            : '팀장이 저장소를 등록하면 여기에 보입니다.'
+            : '팀장이 저장소를 등록하면 여기에 보여요.'
         }}
       </p>
 

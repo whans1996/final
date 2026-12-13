@@ -260,7 +260,7 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
       .mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysisFiles.mockResolvedValue([])
     analysesApi.cancelAnalysis.mockRejectedValue(
-      apiError(409, { code: 'ANALYSIS_020', message: '진행 중인 분석만 취소할 수 있습니다.' }),
+      apiError(409, { code: 'ANALYSIS_020', message: '진행 중인 분석만 취소할 수 있어요.' }),
     )
     ;({ wrapper } = await mountDetail())
 

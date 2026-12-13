@@ -136,7 +136,7 @@ async function share() {
           class="m-0 text-sm text-text-muted"
           data-role="no-candidates"
         >
-          공유할 수 있는 완료된 분석이 없습니다.
+          공유할 수 있는 완료된 분석이 없어요.
           <RouterLink to="/analyses/new">분석 요청하기</RouterLink>
         </p>
         <p

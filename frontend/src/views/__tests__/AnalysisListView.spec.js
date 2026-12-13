@@ -96,7 +96,7 @@ describe('AnalysisListView (F-05a AC16)', () => {
 
     const { wrapper } = await mountList()
 
-    expect(wrapper.text()).toContain('아직 분석이 없습니다')
+    expect(wrapper.text()).toContain('아직 분석이 없어요')
     const cta = wrapper.find('a[data-action="first-request"]')
     expect(cta.text()).toBe('첫 분석 요청하기')
     expect(cta.attributes('href')).toBe('/analyses/new')

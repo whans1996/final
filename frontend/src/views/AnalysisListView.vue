@@ -196,7 +196,7 @@ watch(
 
     <EmptyState
       v-else-if="items.length === 0"
-      message="아직 분석이 없습니다. AI로 만든 프로젝트를 올려 코드를 이해해 보세요."
+      message="아직 분석이 없어요. AI로 만든 프로젝트를 올려 코드를 이해해 보세요."
     >
       <template #action>
         <BaseButton :to="{ name: 'analysis-new' }" data-action="first-request">

@@ -295,7 +295,7 @@ async function confirmDelete() {
     <ConfirmDialog
       :open="deleting != null"
       title="질문 지우기"
-      message="이 질문을 지울까요? 받은 사람의 답도 함께 지워집니다."
+      message="이 질문을 지울까요? 받은 사람의 답도 함께 지워져요."
       confirm-label="지우기"
       danger
       :loading="deleteBusy"

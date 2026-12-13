@@ -39,7 +39,7 @@ const leaving = ref(false)
 const leaveDialogOpen = ref(false)
 const canLeave = computed(() => !!leave.password && leave.confirmed && !leaving.value)
 
-const TEAM_NOTICE = '팀장인 팀은 가장 먼저 가입한 팀원에게 넘어가고, 혼자인 팀은 삭제됩니다.'
+const TEAM_NOTICE = '팀장인 팀은 가장 먼저 가입한 팀원에게 넘어가고, 혼자인 팀은 삭제돼요.'
 
 function fillForm(me) {
   email.value = me.email
@@ -186,7 +186,7 @@ async function onWithdraw() {
         <!-- 수준 고르기는 설명이 붙은 라디오 카드 묶음이라 FormField 대신 fieldset으로 둔다 (CD-1b AC8) -->
         <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
           <legend class="text-sm font-semibold">내 학습 수준</legend>
-          <p class="m-0 text-sm text-text-muted">새로 요청하는 분석 설명의 기본 난이도가 됩니다.</p>
+          <p class="m-0 text-sm text-text-muted">새로 요청하는 분석 설명의 기본 난이도가 돼요.</p>
           <label
             v-for="item in LEVELS"
             :key="item.value"
@@ -208,7 +208,7 @@ async function onWithdraw() {
         </fieldset>
 
         <p v-if="saved" class="m-0 text-primary" data-message="profile-saved" role="status">
-          저장했습니다.
+          저장했어요.
         </p>
         <BaseButton type="submit" :loading="saving" loading-label="저장 중…"> 저장하기 </BaseButton>
       </form>
@@ -237,9 +237,8 @@ async function onWithdraw() {
       >
         <h2 class="m-0 text-lg text-danger">회원 탈퇴</h2>
         <p class="m-0 text-text-muted" data-role="withdraw-notice">
-          탈퇴하면 이메일·닉네임·소개가 지워지고 모든 기기에서 로그아웃됩니다. 내 분석(업로드한
-          코드와 결과)은 모두 삭제됩니다. {{ TEAM_NOTICE }} 작성한 글과 댓글은 "탈퇴한 사용자"로
-          남습니다.
+          탈퇴하면 이메일·닉네임·소개가 지워지고 모든 기기에서 로그아웃돼요. 내 분석(업로드한 코드와
+          결과)은 모두 삭제돼요. {{ TEAM_NOTICE }} 작성한 글과 댓글은 "탈퇴한 사용자"로 남아요.
         </p>
         <p v-if="leaveError" class="m-0 text-danger" role="alert">{{ leaveError }}</p>
 
@@ -266,7 +265,7 @@ async function onWithdraw() {
             name="withdraw-confirm"
             class="mt-1.5 accent-danger"
           />
-          <span>탈퇴하면 되돌릴 수 없다는 것을 확인했습니다.</span>
+          <span>탈퇴하면 되돌릴 수 없다는 것을 확인했어요.</span>
         </label>
 
         <BaseButton variant="danger" type="submit" data-action="withdraw" :disabled="!canLeave">

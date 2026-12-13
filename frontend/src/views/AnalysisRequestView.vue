@@ -34,7 +34,7 @@ import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 
 // 서버 multipart 한도와 같다 (backend application.yml max-file-size)
 const MAX_FILE_BYTES = 10 * 1024 * 1024
-const FILE_TOO_LARGE = '10MB 이하의 ZIP 파일만 올릴 수 있습니다.'
+const FILE_TOO_LARGE = '10MB 이하의 ZIP 파일만 올릴 수 있어요.'
 
 const auth = useAuthStore()
 const aiUsage = useAiUsageStore()
@@ -348,7 +348,7 @@ const choiceClass =
       <h1>분석 요청</h1>
       <p class="mt-2 text-text-muted">
         AI로 만든 프로젝트를 ZIP으로 올리거나 공개 저장소 주소를 입력하면 주요 파일을 골라 내 수준에
-        맞게 설명해 드립니다.
+        맞게 설명해 드려요.
       </p>
     </div>
 
@@ -447,11 +447,11 @@ const choiceClass =
           {{ fieldErrors.sourceUrl }}
         </small>
         <small class="text-sm font-normal text-text-muted">
-          공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석합니다 (다른 브랜치·폴더는 아래
+          공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석해요 (다른 브랜치·폴더는 아래
           고급 칸). 저장소 주소만 입력하세요.
         </small>
         <small class="text-sm font-normal text-text-muted">
-          하루 5회 · 저장소 아카이브 30MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명합니다
+          하루 5회 · 저장소 아카이브 30MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요
         </small>
       </label>
 
@@ -519,7 +519,7 @@ const choiceClass =
           {{ fileError }}
         </small>
         <small v-else class="text-sm font-normal text-text-muted">
-          하루 5회 · ZIP {{ MAX_ZIP_MB }}MB 이하 · 큰 프로젝트는 중요한 파일 30개를 골라 설명합니다
+          하루 5회 · ZIP {{ MAX_ZIP_MB }}MB 이하 · 큰 프로젝트는 중요한 파일 30개를 골라 설명해요
         </small>
         <small class="text-sm font-normal text-text-muted" data-message="zip-team"
           >ZIP 분석은 팀 프로젝트에 연결되지 않아요. 팀과 함께 보려면 저장소 주소로
@@ -599,10 +599,10 @@ const choiceClass =
         <!-- WP-3 AC10: 사용자에게는 내부 이름(SSAFY GMS) 대신 "교육용 AI 게이트웨이"로 쓴다 -->
         <p data-role="transfer-notice">
           분석을 위해 선정한 주요 파일이 교육용 AI 게이트웨이를 거쳐 외부 AI 모델(OpenAI)로
-          전송됩니다. 게이트웨이를 쓸 수 없을 때 서버에 로컬 AI가 있으면 그것으로 간이 분석하며,
-          이때는 외부로 전송되지 않습니다. 비공개·민감한 코드는 올리지 마세요. <code>.env</code>와
-          키 패턴은 전송 전에 지웁니다. 묻기 탭에서 질문하면 질문과 관련 코드 조각을 찾으려고 Google
-          Gemini 임베딩으로 보냅니다.
+          전송돼요. 게이트웨이를 쓸 수 없을 때 서버에 로컬 AI가 있으면 그것으로 간이 분석하며,
+          이때는 외부로 전송되지 않아요. 비공개·민감한 코드는 올리지 마세요. <code>.env</code>와 키
+          패턴은 전송 전에 지워요. 묻기 탭에서 질문하면 질문과 관련 코드 조각을 찾으려고 Google
+          Gemini 임베딩으로 보내요.
           <RouterLink :to="{ name: 'terms' }" target="_blank" data-role="terms-link"
             >이용 안내·개인정보 처리 방침</RouterLink
           >

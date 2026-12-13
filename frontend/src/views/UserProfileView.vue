@@ -65,7 +65,7 @@ watch(userId, load, { immediate: true })
 <template>
   <section class="mx-auto max-w-[720px] py-8">
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-    <p v-else-if="notFound" class="text-text-muted">탈퇴했거나 없는 사용자입니다.</p>
+    <p v-else-if="notFound" class="text-text-muted">탈퇴했거나 없는 사용자예요.</p>
     <p v-else-if="loadError" class="text-danger" role="alert">{{ loadError }}</p>
 
     <template v-else-if="profile">

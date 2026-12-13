@@ -40,7 +40,7 @@ export function askConfirm(text, { confirmLabel, danger = true } = {}) {
   Object.assign(confirmState, {
     title,
     message,
-    confirmLabel: confirmLabel ?? (/삭제|지웁니다|지울/.test(text) ? '삭제' : '확인'),
+    confirmLabel: confirmLabel ?? (/삭제|지워요|지웁니다|지울/.test(text) ? '삭제' : '확인'),
     danger,
     open: true,
   })

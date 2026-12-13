@@ -176,7 +176,7 @@ async function onSubmit() {
       <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
         <legend class="text-sm font-semibold">내 학습 수준</legend>
         <p class="m-0 text-sm text-text-muted">
-          설명의 기본 난이도가 됩니다. 분석할 때마다 바꿀 수 있어요.
+          설명의 기본 난이도가 돼요. 분석할 때마다 바꿀 수 있어요.
         </p>
         <label
           v-for="item in LEVELS"
@@ -216,7 +216,7 @@ async function onSubmit() {
         </label>
         <label class="flex items-start gap-2">
           <input v-model="ageOver14" type="checkbox" name="ageOver14" class="mt-1 accent-primary" />
-          <span>만 14세 이상입니다.</span>
+          <span>만 14세 이상이에요.</span>
         </label>
         <p
           v-for="key in ['agreeTerms', 'ageOver14', 'termsVersion']"

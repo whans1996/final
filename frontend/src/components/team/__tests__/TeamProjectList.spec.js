@@ -71,7 +71,7 @@ describe('TeamProjectList SC-23 (T-1a AC12)', () => {
 
     const member = await mountList({ isOwner: false })
     expect(find(member, '[data-role="empty"]').text()).toBe(
-      '팀장이 저장소를 등록하면 여기에 보입니다.',
+      '팀장이 저장소를 등록하면 여기에 보여요.',
     )
   })
 
@@ -95,7 +95,7 @@ describe('TeamProjectList SC-23 (T-1a AC12)', () => {
       .mockRejectedValueOnce(
         apiError(400, {
           code: 'COMMON_400',
-          message: '입력값이 올바르지 않습니다.',
+          message: '입력값이 올바르지 않아요.',
           details: { sourceUrl: '저장소 주소만 입력하세요.' },
         }),
       )
@@ -135,7 +135,7 @@ describe('TeamProjectList SC-23 (T-1a AC12)', () => {
     await find(wrapper, '[data-action="delete-project"]').trigger('click')
     expect(teamsApi.deleteTeamProject).not.toHaveBeenCalled()
     expect(confirm).toHaveBeenCalledWith(
-      '이 팀 프로젝트와 팀원의 담당 폴더를 삭제할까요? 각자의 분석과 풀이 기록은 남습니다.',
+      '이 팀 프로젝트와 팀원의 담당 폴더를 삭제할까요? 각자의 분석과 풀이 기록은 남아요.',
     )
 
     await find(wrapper, '[data-action="delete-project"]').trigger('click')

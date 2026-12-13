@@ -149,7 +149,7 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
 
     const { wrapper } = await mountList()
 
-    expect(wrapper.text()).toContain('등록된 챌린지가 없습니다')
+    expect(wrapper.text()).toContain('등록된 챌린지가 없어요')
     expect(wrapper.find('.empty [data-action="new"]').attributes('href')).toBe(
       '/admin/challenges/new',
     )
@@ -211,7 +211,7 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
 
     expect(dialog()).not.toBeNull()
     expect(dialog().textContent).toContain('챌린지를 삭제할까요?')
-    expect(dialog().textContent).toContain('참여자 2명의 참여 기록도 함께 지워집니다')
+    expect(dialog().textContent).toContain('참여자 2명의 참여 기록도 함께 지워져요')
     expect(confirmSpy).not.toHaveBeenCalled()
     expect(adminApi.deleteAdminChallenge).not.toHaveBeenCalled()
 
@@ -220,7 +220,7 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
     expect(adminApi.deleteAdminChallenge).toHaveBeenCalledWith(3)
     expect(adminApi.fetchAdminChallenges.mock.calls.length).toBe(callsBefore + 1)
     expect(dialog()).toBeNull()
-    expect(wrapper.find('[role="status"]').text()).toContain('삭제했습니다')
+    expect(wrapper.find('[role="status"]').text()).toContain('삭제했어요')
   })
 
   it('AC12 참여자가 0명이면 참여 기록 대신 챌린지만 지워진다고 알린다', async () => {
@@ -231,8 +231,8 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
 
     await askDelete(wrapper)
 
-    expect(dialog().textContent).toContain('참여자가 없어 이 챌린지만 지워집니다')
-    expect(dialog().textContent).not.toContain('참여 기록도 함께 지워집니다')
+    expect(dialog().textContent).toContain('참여자가 없어 이 챌린지만 지워져요')
+    expect(dialog().textContent).not.toContain('참여 기록도 함께 지워져요')
   })
 
   it('AC12 대화상자의 경고 문구를 aria-describedby로 연결해 스크린리더가 읽게 한다', async () => {
@@ -248,7 +248,7 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
       expect(describedBy).toBeTruthy()
       const description = document.getElementById(describedBy)
       expect(dialog().contains(description)).toBe(true)
-      expect(description.textContent).toContain('되돌릴 수 없습니다')
+      expect(description.textContent).toContain('되돌릴 수 없어요')
       mountedWrappers.splice(mountedWrappers.indexOf(wrapper), 1)
       wrapper.unmount()
     }
@@ -266,7 +266,7 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
 
   it('AC12 삭제에 실패하면 목록 위에 메시지를 띄운다', async () => {
     adminApi.deleteAdminChallenge.mockRejectedValue(
-      apiError(404, { code: 'CHALLENGE_404', message: '챌린지를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'CHALLENGE_404', message: '챌린지를 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountList()
 
@@ -274,7 +274,7 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
     await clickInDialog('삭제')
 
     expect(wrapper.find('[data-testid="action-error"]').text()).toContain(
-      '챌린지를 찾을 수 없습니다.',
+      '챌린지를 찾을 수 없어요.',
     )
     expect(dialog()).toBeNull()
     expect(wrapper.findAll('tbody tr')).toHaveLength(1)

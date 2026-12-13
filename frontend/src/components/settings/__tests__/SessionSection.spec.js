@@ -69,7 +69,7 @@ describe('SessionSection (WP-13b AC4)', () => {
     await openDialog()
 
     expect(authApi.logoutAll).not.toHaveBeenCalled()
-    expect(dialog().textContent).toContain('이 기기를 포함해 모든 기기에서 로그아웃합니다')
+    expect(dialog().textContent).toContain('이 기기를 포함해 모든 기기에서 로그아웃해요')
     // danger 확인창은 처음 포커스가 취소에 있다
     expect(document.activeElement.textContent.trim()).toBe('취소')
   })

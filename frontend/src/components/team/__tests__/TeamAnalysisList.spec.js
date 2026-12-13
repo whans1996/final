@@ -95,14 +95,14 @@ describe('TeamAnalysisList 내용 공개 (WP-10 AC20)', () => {
   it('AC20 바꾸기에 실패하면 서버 메시지를 보이고 상태는 그대로다', async () => {
     const wrapper = await mountList([item(2)])
     teamsApi.updateTeamAnalysisOpen.mockRejectedValue(
-      apiError(403, { code: 'TEAM_018', message: '공유한 사람만 내용 공개를 바꿀 수 있습니다.' }),
+      apiError(403, { code: 'TEAM_018', message: '공유한 사람만 내용 공개를 바꿀 수 있어요.' }),
     )
 
     await row(wrapper, 2).find('[data-action="toggle-content-open"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-error="content-open"]').text()).toBe(
-      '공유한 사람만 내용 공개를 바꿀 수 있습니다.',
+      '공유한 사람만 내용 공개를 바꿀 수 있어요.',
     )
     expect(
       row(wrapper, 2).find('[data-action="toggle-content-open"]').attributes('aria-checked'),
