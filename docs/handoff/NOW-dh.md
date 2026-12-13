@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-14 01:32 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UC-9-common-ui
+갱신: 2026-12-14 01:47 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UC-9-common-ui
 
 ## 현재 기능
 
@@ -15,7 +15,8 @@ UC-9 공통 UI·일관성 (#492) · `feature/UC-9-common-ui` · PR #501 · spec 
 - [x] UC-9 18개 항목 전부 (U1~U14·U18·U19·C4·B5), verify fe·be 통과(BE 커버리지 95.9%), ui-verifier 8개 통과
 - [x] PR #501 생성(@JoonseobKim), 완료 커밋(로드맵·WBS·간트 12/13~12/14)
 - [x] 하네스 follow-up #500 (커밋 hook 빠른 검사가 파일 186개에서 Windows 명령줄 길이 초과 → U5를 5개 커밋으로 나눔)
-- [ ] PR #501 CI + Codex 리뷰 (`node scripts/codex-review.mjs 501 --request --wait --status`)
+- [x] PR #501 Codex 1차 P2 3건(UC-5 코드: 지도 단축키 해제·복습 계획 기간 쿼리·폴링 실패 횟수) → UC-5 168ae77에서 고쳐 병합
+- [ ] #499·#501 Codex 재리뷰
 
 ## 바로 다음 할 일
 
