@@ -343,6 +343,27 @@ const reversePairs = computed(() => {
   )
 })
 
+// UC-4 M1: 선이 노드 위로 되돌아 휘지 않게 놓인 자리를 보고 붙일 연결점을 고른다 (StructureNode의 Handle id)
+// - 아래 줄로 가는 선: 아래 → 위 (기본)
+// - 같은 줄: 옆 → 옆 (곧은 가로선). 양방향 쌍의 뒤쪽은 아래 → 아래 U자
+// - 위 줄로 되돌아가는 선: 오른쪽 → 오른쪽 꺾인 선 (노드 옆으로 돈다)
+const posOf = computed(() => new Map(visible.value.nodes.map((n) => [n.id, n.position])))
+function routeOf(e) {
+  const from = dragged.value[e.source] ?? posOf.value.get(e.source)
+  const to = dragged.value[e.target] ?? posOf.value.get(e.target)
+  const reverse = reversePairs.value.has(e.id)
+  if (!from || !to) return { type: reverse ? 'smoothstep' : 'default' }
+  const dy = to.y - from.y
+  if (Math.abs(dy) < NODE_HEIGHT / 2) {
+    if (reverse) return { type: 'smoothstep', targetHandle: 'tb' }
+    return to.x >= from.x
+      ? { type: 'default', sourceHandle: 'sr', targetHandle: 'tl' }
+      : { type: 'default', sourceHandle: 'sl', targetHandle: 'tr' }
+  }
+  if (dy < 0) return { type: 'smoothstep', sourceHandle: 'sr', targetHandle: 'tr' }
+  return { type: reverse ? 'smoothstep' : 'default' }
+}
+
 const flowEdges = computed(() => [
   // UC-4 M1: 자기 자신을 가리키는 연결(루프)은 노드를 덮기만 하므로 그리지 않는다 (패널 목록에서도 뺀다)
   ...visible.value.edges
@@ -363,8 +384,8 @@ const flowEdges = computed(() => [
         id: e.id,
         source: e.source,
         target: e.target,
-        type: reversePairs.value.has(e.id) ? 'smoothstep' : 'default',
-        pathOptions: reversePairs.value.has(e.id) ? { offset: 24, borderRadius: 8 } : undefined,
+        ...routeOf(e),
+        pathOptions: { offset: 24, borderRadius: 8 },
         animated: false,
         selectable: false,
         focusable: false,

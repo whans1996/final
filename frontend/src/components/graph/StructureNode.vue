@@ -88,4 +88,16 @@ function label(data) {
     </span>
   </button>
   <Handle type="source" :position="Position.Bottom" :connectable="false" class="opacity-0" />
+  <!-- UC-4 M1: 같은 줄·위로 되돌아가는 선이 노드 위로 휘지 않게 옆·아래 연결점도 둔다 (위·아래 기본 연결점이 DOM에서 먼저라 id 없는 선은 그대로) -->
+  <Handle id="tl" type="target" :position="Position.Left" :connectable="false" class="opacity-0" />
+  <Handle id="tr" type="target" :position="Position.Right" :connectable="false" class="opacity-0" />
+  <Handle
+    id="tb"
+    type="target"
+    :position="Position.Bottom"
+    :connectable="false"
+    class="opacity-0"
+  />
+  <Handle id="sl" type="source" :position="Position.Left" :connectable="false" class="opacity-0" />
+  <Handle id="sr" type="source" :position="Position.Right" :connectable="false" class="opacity-0" />
 </template>

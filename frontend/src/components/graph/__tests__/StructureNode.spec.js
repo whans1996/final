@@ -54,14 +54,19 @@ describe('StructureNode', () => {
     expect(w.emitted('focus')).toEqual([['f1']])
   })
 
-  it('AC2 레이어가 위에서 아래로 놓이므로 들어오는 간선은 위, 나가는 간선은 아래에 붙는다', () => {
+  it('AC2·UC-4 AC2 들어오는 간선은 위, 나가는 간선은 아래가 기본(DOM 먼저)이고, 같은 줄·되돌아가는 선용 옆·아래 연결점을 id로 둔다', () => {
     const w = mount(StructureNode, { props: { id: 'f1', data: DATA } })
     const handles = w
       .findAllComponents({ name: 'HandleStub' })
-      .map((h) => [h.vm.$attrs.type, h.vm.$attrs.position])
+      .map((h) => [h.vm.$attrs.type, h.vm.$attrs.position, h.vm.$attrs.id ?? null])
     expect(handles).toEqual([
-      ['target', 'top'],
-      ['source', 'bottom'],
+      ['target', 'top', null],
+      ['source', 'bottom', null],
+      ['target', 'left', 'tl'],
+      ['target', 'right', 'tr'],
+      ['target', 'bottom', 'tb'],
+      ['source', 'left', 'sl'],
+      ['source', 'right', 'sr'],
     ])
   })
 

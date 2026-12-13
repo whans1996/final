@@ -149,6 +149,11 @@ const STRUCTURE_12 = {
     ...Array.from({ length: 7 }, (_, i) => ({ from: 1, to: 6 + i, type: 'IMPORT', line: 10 + i })),
   ],
 }
+// 같은 줄(서비스) 연결: UC-4 AC2
+const STRUCTURE_5_SAME_ROW = {
+  ...STRUCTURE_5,
+  edges: [...STRUCTURE.edges, { from: 2, to: 5, type: 'IMPORT', line: 8 }],
+}
 // 노드 2개: 작은 분석 (#382)
 const STRUCTURE_2 = {
   ...STRUCTURE,
@@ -774,6 +779,25 @@ describe('StructureGraph UC-4 코드 지도', () => {
     expect(flowEdge(w, 'e2-1-IMPORT').type).toBe('smoothstep')
     expect(flowEdge(w, 'e2-3-MYBATIS').type).toBe('default')
     expect(flowEdge(w, 'e3-3-IMPORT')).toBeUndefined()
+  })
+
+  it('UC-4 AC2 같은 줄은 옆 연결점끼리 곧게, 위 줄로 되돌아가는 선은 오른쪽으로 돌아 노드 위로 휘지 않는다', () => {
+    const w = mountGraph(STRUCTURE_5_SAME_ROW)
+    // 아래 줄로 가는 선은 기본 연결점(아래 → 위)
+    expect(flowEdge(w, 'e1-2-IMPORT')).toMatchObject({ type: 'default' })
+    expect(flowEdge(w, 'e1-2-IMPORT').sourceHandle).toBeUndefined()
+    // 같은 서비스 줄: 2(왼쪽) → 5(오른쪽)
+    expect(flowEdge(w, 'e2-5-IMPORT')).toMatchObject({
+      type: 'default',
+      sourceHandle: 'sr',
+      targetHandle: 'tl',
+    })
+    // 화면(Vue)은 맨 아래 줄이라 4 → 1 HTTP는 위로 되돌아간다
+    expect(flowEdge(w, 'e4-1-HTTP')).toMatchObject({
+      type: 'smoothstep',
+      sourceHandle: 'sr',
+      targetHandle: 'tr',
+    })
   })
 
   it('UC-4 AC4 파일 노드에 분석 전체 연결(links)이 있으면 패널 수와 근거 줄을 그것으로 보인다', async () => {
