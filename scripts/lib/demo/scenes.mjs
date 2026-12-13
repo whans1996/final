@@ -1,7 +1,10 @@
 // 시연 6장면 (docs/점검/2026-12-04-확장계획.md 1.4절) — V-3 E2E 스모크(--ci)와 WP-14 시연(--demo)이 같은 정의를 쓴다.
 // 규칙 (V-3 AC5): 기다림은 화면 조건(요소·속성·글자·분석 DONE)으로만 한다. 고정 시간 기다림 함수는 쓰지 않는다 (scripts/test/demo.test.mjs가 막는다).
 // 선택자는 역할·라벨을 먼저, 없으면 화면이 이미 단 data-* 속성을 쓴다.
-// CI는 mock LLM이라 장면 2는 URL 대신 DS-09 팀 저장소 ZIP으로 분석한다 (URL 분석과 사전 분석 전환은 WP-14).
+// CI는 mock LLM이라 장면 2는 URL 대신 DS-09 팀 저장소 ZIP으로 분석한다.
+// WP-14 시연(--demo, scenesFor('demo')): 장면 2는 URL 현장 분석 → --wait초 안에 안 끝나면 사전 분석으로 넘어가고, 장면 3은 있는 흐름을 쓰고,
+// 장면 5는 이전 확인 기록을 열고, 장면 6은 같은 시연 계정으로 팀을 보고, 장면 7 마무리가 바이브노트 자신 분석의 코드 지도 단계 배지를 본다
+// (docs/specs/WP-14-demo-mode.md 1.1절).
 // WP-5(코드 지도): 장면 3에 "■ 코드로 확인 / □ AI 해석" 표시와 코드 지도 흐름 겹치기, 장면 4에 개념 근거 → 코드 줄 이동 검사 (WP-5 AC14).
 // mock 흐름 단계는 DS-02-01 파일을 가리켜 팀 저장소에서는 fileId가 없다 → 겹치기는 선택·주소·범례까지 보고, 단계 배지는 실제 LLM 시연(WP-14)에서 본다.
 import { spawnSync } from 'node:child_process';
@@ -58,12 +61,33 @@ async function signupFreshUser(page, ctx) {
   return user;
 }
 
+/**
+ * fn이 던진 오류의 메시지·stack에서 secret을 ***로 바꿔 다시 던진다 (WP-14 AC3).
+ * Playwright는 동작 로그에 fill("<값>")을 그대로 적고, 실행기는 오류 stack을 problems.txt에 쓴다
+ */
+export async function withSecretHidden(secret, fn) {
+  try {
+    return await fn();
+  } catch (e) {
+    if (!secret) throw e;
+    const hide = (text) =>
+      String(text ?? '')
+        .split(secret)
+        .join('***');
+    const safe = new Error(hide(e?.message ?? e));
+    safe.stack = hide(e?.stack ?? safe.stack);
+    throw safe;
+  }
+}
+
 async function login(page, ctx, { email, password }) {
-  await page.goto(`${ctx.base}/login`);
-  await page.getByLabel('이메일').fill(email);
-  await page.getByLabel('비밀번호').fill(password);
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
-  await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+  await withSecretHidden(password, async () => {
+    await page.goto(`${ctx.base}/login`);
+    await page.getByLabel('이메일').fill(email);
+    await page.getByLabel('비밀번호').fill(password);
+    await page.getByRole('button', { name: '로그인', exact: true }).click();
+    await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+  });
 }
 
 async function logout(page, ctx) {
@@ -85,6 +109,74 @@ async function analyzeTeamRepo(page, ctx) {
   // 진행 화면(단계·진행률) 또는 이미 끝난 화면. mock은 첫 폴링 전에 끝날 수 있어 진행 기록 줄은 요구하지 않는다
   await page.locator('[data-section=progress-steps], [data-message=done]').first().waitFor();
   await page.locator('[data-message=done]').waitFor({ timeout: 170_000 });
+}
+
+/** 장면 3 본문. 시연(reuseFlows)은 사전 분석에 이미 있는 흐름을 쓰고, 실제 LLM이 수준 설명을 만드는 동안을 더 오래 기다린다 */
+async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
+  // 실행 흐름: API 하나로 흐름을 만들고 재생하면 지금 단계 표시가 다음 단계로 옮겨 간다 (U-1a).
+  // mock 흐름 fixture는 DS-02-01 파일을 가리켜 팀 저장소에서는 코드 줄(형광펜 줄)이 없다 → 코드 줄 형광펜은 실제 LLM 시연(WP-14)에서 본다
+  await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=flows`);
+  // API 선택지는 흐름 목록을 불러온 뒤에 그려진다 → 보이면 이미 만든 흐름도 화면에 있다 (응답 본문은 캐시 304일 수 있어 화면으로 본다)
+  await page.locator('input[data-api], [data-message=no-apis]').first().waitFor();
+  const hasDone = (await page.locator('article[data-flow] [data-status=DONE]').count()) > 0;
+  if (!(reuseFlows && hasDone)) {
+    await page.locator('input[data-api]:not([disabled])').first().check();
+    await page.locator('[data-action=request-flows]').click();
+  }
+  await page.locator('article[data-flow] [data-status=DONE]').first().waitFor({ timeout: levelTimeoutMs });
+  await page.getByRole('button', { name: '흐름 재생 열기' }).first().click();
+  const replay = page.locator('section[data-replay]');
+  const current = replay.locator('button[data-step-chip][aria-current=step]');
+  await current.waitFor();
+  const firstStep = await current.getAttribute('aria-label');
+  if (!/^1단계/.test(firstStep || '')) throw new Error(`재생 첫 단계가 1단계가 아니다: ${firstStep}`);
+  await replay.getByRole('button', { name: '다음 단계' }).click();
+  await page.waitForFunction(() =>
+    /^2단계/.test(document.querySelector('section[data-replay] button[data-step-chip][aria-current=step]')?.getAttribute('aria-label') || ''),
+  );
+  const progress = (await replay.locator('[data-replay-progress]').textContent()).trim();
+  if (!/^2\s*\/\s*\d+/.test(progress)) throw new Error(`재생 진행 표시가 2 / N이 아니다: ${progress}`);
+  // WP-5 AC8: 재생 중 단계에 ■ 또는 □ 표시
+  const mark = ((await replay.locator('[data-e2e=grade-mark]').first().textContent()) || '').trim();
+  if (!/[■□]/.test(mark)) throw new Error(`재생 단계에 ■□ 근거 표시가 없다: "${mark}"`);
+
+  // WP-5 AC6: 코드 지도 탭에서 흐름을 겹치면 주소에 flow가 붙고 범례가 흐름 선로를 설명한다.
+  // mock 흐름은 이 저장소에 없는 파일을 가리켜(fileId null) "이 흐름의 파일이 지도에 없어요"가 뜬다. 둘 중 하나면 통과 (Codex #434)
+  await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=structure`);
+  const overlay = page.locator('[data-e2e=flow-overlay]');
+  await overlay.waitFor();
+  const flowValue = await overlay.locator('option:not([value=""])').first().getAttribute('value');
+  await overlay.selectOption(flowValue);
+  await page.waitForURL((url) => url.searchParams.get('flow') === flowValue);
+  await page.locator('[data-role=legend]:has-text("굵은 선 = 흐름"), [data-message=flow-off-map]').first().waitFor();
+
+  // 수준 전환 (WP-6 F3): 입문 → 주니어로(지금이 입문이 아니면 입문으로) 바꾸면 같은 파일의 설명 글이 바뀐다. mock은 빨라 "만드는 중"은 요구하지 않는다
+  await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=files`);
+  const summarySel = '[data-section=file-detail] [data-paragraph=summary] [data-text=paragraph]';
+  await page.locator('[data-file-id]').first().click();
+  await page.locator(summarySel).first().waitFor();
+  const original = (await page.locator(summarySel).first().textContent()).trim();
+  await page.locator('button[data-level=JUNIOR]').waitFor();
+  const pressedLevel = page.locator('button[data-level][aria-pressed=true]');
+  const pressed = (await pressedLevel.count()) ? await pressedLevel.first().getAttribute('data-level') : null;
+  const target = pressed === 'JUNIOR' ? 'BEGINNER' : 'JUNIOR';
+  const button = page.locator(`button[data-level=${target}]`);
+  await button.click();
+  // 만들기가 끝나면(방금 만듦 표시 또는 바로 전환) 그 수준으로 보이게 한다
+  await page
+    .locator(`button[data-level=${target}][aria-pressed=true], button[data-level=${target}] [data-mark=just-made]`)
+    .first()
+    .waitFor({ timeout: levelTimeoutMs });
+  if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+  await page.waitForFunction(
+    ([sel, prev]) => {
+      const el = document.querySelector(sel);
+      const text = el?.textContent.trim();
+      return text && text !== prev && !document.querySelector('[data-state=level-pending]');
+    },
+    [summarySel, original],
+    { timeout: levelTimeoutMs },
+  );
 }
 
 /** @type {Array<{ no: number, name: string, timeoutMs: number, needs?: number[], run: (page, ctx) => Promise<void> }>} */
@@ -116,60 +208,7 @@ export const SCENES = [
     needs: [2],
     name: '분석 워크스페이스',
     timeoutMs: 120_000,
-    run: async (page, ctx) => {
-      // 실행 흐름: API 하나로 흐름을 만들고 재생하면 지금 단계 표시가 다음 단계로 옮겨 간다 (U-1a).
-      // mock 흐름 fixture는 DS-02-01 파일을 가리켜 팀 저장소에서는 코드 줄(형광펜 줄)이 없다 → 코드 줄 형광펜은 실제 LLM 시연(WP-14)에서 본다
-      await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=flows`);
-      await page.locator('input[data-api]').first().check();
-      await page.locator('[data-action=request-flows]').click();
-      await page.locator('article[data-flow] [data-status=DONE]').first().waitFor({ timeout: 60_000 });
-      await page.getByRole('button', { name: '흐름 재생 열기' }).first().click();
-      const replay = page.locator('section[data-replay]');
-      const current = replay.locator('button[data-step-chip][aria-current=step]');
-      await current.waitFor();
-      const firstStep = await current.getAttribute('aria-label');
-      if (!/^1단계/.test(firstStep || '')) throw new Error(`재생 첫 단계가 1단계가 아니다: ${firstStep}`);
-      await replay.getByRole('button', { name: '다음 단계' }).click();
-      await page.waitForFunction(() =>
-        /^2단계/.test(document.querySelector('section[data-replay] button[data-step-chip][aria-current=step]')?.getAttribute('aria-label') || ''),
-      );
-      const progress = (await replay.locator('[data-replay-progress]').textContent()).trim();
-      if (!/^2\s*\/\s*\d+/.test(progress)) throw new Error(`재생 진행 표시가 2 / N이 아니다: ${progress}`);
-      // WP-5 AC8: 재생 중 단계에 ■ 또는 □ 표시
-      const mark = ((await replay.locator('[data-e2e=grade-mark]').first().textContent()) || '').trim();
-      if (!/[■□]/.test(mark)) throw new Error(`재생 단계에 ■□ 근거 표시가 없다: "${mark}"`);
-
-      // WP-5 AC6: 코드 지도 탭에서 흐름을 겹치면 주소에 flow가 붙고 범례가 흐름 선로를 설명한다.
-      // mock 흐름은 이 저장소에 없는 파일을 가리켜(fileId null) "이 흐름의 파일이 지도에 없어요"가 뜬다. 둘 중 하나면 통과 (Codex #434)
-      await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=structure`);
-      const overlay = page.locator('[data-e2e=flow-overlay]');
-      await overlay.waitFor();
-      const flowValue = await overlay.locator('option:not([value=""])').first().getAttribute('value');
-      await overlay.selectOption(flowValue);
-      await page.waitForURL((url) => url.searchParams.get('flow') === flowValue);
-      await page.locator('[data-role=legend]:has-text("굵은 선 = 흐름"), [data-message=flow-off-map]').first().waitFor();
-
-      // 수준 전환 (WP-6 F3): 입문 → 주니어로 바꾸면 같은 파일의 설명 글이 바뀐다. mock은 빨라 "만드는 중"은 요구하지 않는다
-      await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=files`);
-      const summarySel = '[data-section=file-detail] [data-paragraph=summary] [data-text=paragraph]';
-      await page.locator('[data-file-id]').first().click();
-      await page.locator(summarySel).first().waitFor();
-      const original = (await page.locator(summarySel).first().textContent()).trim();
-      const junior = page.locator('button[data-level=JUNIOR]');
-      await junior.click();
-      // 만들기가 끝나면(방금 만듦 표시 또는 바로 전환) 주니어로 보이게 한다
-      await page.locator('button[data-level=JUNIOR][aria-pressed=true], button[data-level=JUNIOR] [data-mark=just-made]').first().waitFor({ timeout: 60_000 });
-      if ((await junior.getAttribute('aria-pressed')) !== 'true') await junior.click();
-      await page.waitForFunction(
-        ([sel, prev]) => {
-          const el = document.querySelector(sel);
-          const text = el?.textContent.trim();
-          return text && text !== prev && !document.querySelector('[data-state=level-pending]');
-        },
-        [summarySel, original],
-        { timeout: 60_000 },
-      );
-    },
+    run: (page, ctx) => workspaceScene(page, ctx, { reuseFlows: false, levelTimeoutMs: 60_000 }),
   },
   {
     no: 4,
@@ -235,15 +274,8 @@ export const SCENES = [
       const url = new URL(page.url());
       url.searchParams.set('tab', 'cover-letter');
       await page.goto(url.toString());
-      await page.locator('textarea#cover-letter-text').fill(readFileSync(join(HERE, 'cover-letter.txt'), 'utf8').trim());
-      await page.locator('[data-input=consent]').check();
-      await page.locator('[data-action=submit]', { hasText: '확인하기' }).click();
-      await page.locator('[data-state=done]').waitFor({ timeout: 90_000 });
-      const sentences = page.locator('ol[aria-label="자소서 문장"] > li[data-sentence]');
-      await sentences.first().waitFor();
-      const marks = await sentences.locator('[data-kind]').count();
-      if (marks < (await sentences.count())) throw new Error('근거 라벨이 없는 자소서 문장이 있다');
-      await page.locator('[data-section=questions] [data-question]').first().waitFor();
+      await submitCoverLetter(page);
+      await expectCoverLetterResult(page);
     },
   },
   {
@@ -257,19 +289,180 @@ export const SCENES = [
       await login(page, ctx, DEMO);
       await page.goto(`${ctx.base}/teams`);
       await page.locator('a[data-team-card]', { hasText: '스터디메이트' }).first().click();
-      await page.locator('[data-action=open-status]').click();
-      await page.getByRole('heading', { level: 1, name: '팀 현황' }).waitFor();
-      await page.locator('section[data-section=ownership-map]').waitFor();
-      await page.locator('[data-member-row] [data-role=me]').waitFor();
-      const members = await page.locator('[data-member-row]').count();
-      if (members < 2) throw new Error(`팀 멤버 행이 ${members}개`);
-      await page.goto(`${ctx.base}/dashboard`);
-      await page.locator('section[data-section=today-panel]').waitFor();
+      await teamStatusAndDashboard(page, ctx);
     },
   },
 ];
 
-/** --scene n 이 앞 장면에 기대는 상태를 만든다 (3~5: 분석 DONE, 6·1·2: 없음) */
-export async function prepare(page, ctx, sceneNo) {
+/** 장면 6 뒤쪽: 팀 화면에서 팀 현황을 열고 담당 지도·멤버 행을 본 뒤 대시보드 오늘 할 일을 본다 */
+async function teamStatusAndDashboard(page, ctx) {
+  await page.locator('[data-action=open-status]').click();
+  await page.getByRole('heading', { level: 1, name: '팀 현황' }).waitFor();
+  await page.locator('section[data-section=ownership-map]').waitFor();
+  await page.locator('[data-member-row] [data-role=me]').waitFor();
+  const members = await page.locator('[data-member-row]').count();
+  if (members < 2) throw new Error(`팀 멤버 행이 ${members}개`);
+  await page.goto(`${ctx.base}/dashboard`);
+  await page.locator('section[data-section=today-panel]').waitFor();
+}
+
+/** 자소서 탭에 시연용 자소서를 넣어 확인한다 (팀이 쓴 글, 절대 규칙 11) */
+async function submitCoverLetter(page) {
+  await page.locator('textarea#cover-letter-text').fill(readFileSync(join(HERE, 'cover-letter.txt'), 'utf8').trim());
+  await page.locator('[data-input=consent]').check();
+  await page.locator('[data-action=submit]', { hasText: '확인하기' }).click();
+}
+
+/** 확인 결과: 모든 문장에 근거 라벨, 예상 질문 1개 이상 */
+async function expectCoverLetterResult(page) {
+  await page.locator('[data-state=done]').waitFor({ timeout: 90_000 });
+  const sentences = page.locator('ol[aria-label="자소서 문장"] > li[data-sentence]');
+  await sentences.first().waitFor();
+  const marks = await sentences.locator('[data-kind]').count();
+  if (marks < (await sentences.count())) throw new Error('근거 라벨이 없는 자소서 문장이 있다');
+  await page.locator('[data-section=questions] [data-question]').first().waitFor();
+}
+
+// ── WP-14 시연 (--demo) ──
+
+/** 시간이 다 됐을 때 Playwright에 0(=무한)을 넘기지 않는다 */
+const leftMs = (deadline) => Math.max(1, deadline - Date.now());
+
+/** 분석 상세를 열고 그 응답에서 프로젝트 ID를 읽는다 (장면 5가 면접 준비 화면으로 간다) */
+async function openAnalysisProject(page, ctx, id) {
+  const loaded = page.waitForResponse((r) => r.ok() && r.request().method() === 'GET' && new URL(r.url()).pathname === `/api/analyses/${id}`);
+  await page.goto(`${ctx.base}/analyses/${id}`);
+  const body = await (await loaded).json().catch(() => null);
+  return body?.project?.id ?? null;
+}
+
+/** 장면 2 시연 (AC6): 시연 계정으로 로그인해 --url을 현장 분석하고, --wait초 안에 안 끝나거나 요청이 실패하면 사전 분석으로 넘어간다 */
+async function analyzeUrlOrFallback(page, ctx) {
+  await login(page, ctx, ctx.account);
+  const deadline = Date.now() + ctx.waitSec * 1000;
+  let why;
+  try {
+    // 요청 단계도 --wait 기한 안에서 한다 (한도로 버튼이 꺼져 있으면 30초를 기다리지 않고 이유를 밝힌다)
+    const within = () => ({ timeout: leftMs(deadline) });
+    await page.goto(`${ctx.base}/analyses/new`, within());
+    await page.locator('input[name=source][value=URL]').check(within());
+    await page.locator('input[name=sourceUrl]').fill(ctx.url, within());
+    await page.locator('input[name=consent]').check(within());
+    const submit = page.getByRole('button', { name: '분석 요청' });
+    await submit.waitFor(within());
+    if (await submit.isDisabled()) {
+      const missing = (await page.locator('[data-section=missing]').count()) ? await page.locator('[data-section=missing]').first().innerText() : '';
+      throw new Error(`분석 요청을 보낼 수 없음(${missing.replace(/\s+/g, ' ').trim().slice(0, 80) || '버튼 꺼짐'})`);
+    }
+    await submit.click(within());
+    // 접수되면 상세로 가고, 거절되면(한도·GitHub 오류 등) 요청 화면에 알림이 뜬다
+    await page.waitForFunction(() => /\/analyses\/\d+/.test(location.pathname) || document.querySelector('[role=alert]'), null, { timeout: leftMs(deadline) });
+    const m = new URL(page.url()).pathname.match(/\/analyses\/(\d+)/);
+    if (!m) throw new Error(`분석 요청이 거절됨: ${((await page.locator('[role=alert]').first().textContent()) || '').trim().slice(0, 80)}`);
+    ctx.liveAnalysisId = Number(m[1]);
+    // 끝남(분석 완료) 또는 실패 안내 중 먼저 오는 것
+    await page
+      .locator('[data-message=done], [data-message=failed]')
+      .first()
+      .waitFor({ timeout: leftMs(deadline) });
+    if (await page.locator('[data-message=done]').isVisible()) {
+      ctx.analysisId = ctx.liveAnalysisId;
+      await page.locator('[data-status=badge]', { hasText: '분석 완료' }).first().waitFor();
+      return;
+    }
+    why = `현장 분석 #${ctx.liveAnalysisId}이 실패해`;
+  } catch (e) {
+    const live = ctx.liveAnalysisId ? ` 현장 분석 #${ctx.liveAnalysisId}이` : '';
+    why = Date.now() >= deadline ? `${live} ${ctx.waitSec}초 안에 끝나지 않아`.trim() : `${String(e?.message || e).split('\n')[0]} →`;
+  }
+  ctx.log(`⏩ ${why} 사전 분석 #${ctx.fallback}로 넘어갑니다`);
+  ctx.analysisId = ctx.fallback;
+  await page.goto(`${ctx.base}/analyses/${ctx.fallback}`);
+  // --fallback이 틀렸거나 시연 계정의 분석이 아니면 여기서 실패한다 (장면 3~5에서 엉뚱하게 터지지 않게)
+  await page.locator('[data-status=badge]', { hasText: '분석 완료' }).first().waitFor();
+}
+
+/** 장면 5 시연 (AC8): 그 분석의 프로젝트 자소서 탭에서 이전 확인 기록(쓸 거리 찾기·실패·확인 중 제외) 맨 위를 열고, 없으면 새로 확인한다 */
+async function coverLetterFromHistory(page, ctx) {
+  const projectId = await openAnalysisProject(page, ctx, ctx.analysisId);
+  if (projectId == null) throw new Error(`분석 #${ctx.analysisId}의 프로젝트를 찾지 못했다`);
+  // 면접 준비 화면은 기본으로 그 프로젝트의 최신 DONE 분석을 연다 → 현장 분석이 아니라 이 분석(사전 분석)의 기록을 보게 analysisId를 준다
+  await page.goto(`${ctx.base}/projects/${projectId}/interview?tab=cover-letter&analysisId=${ctx.analysisId}`);
+  const items = page.locator('[data-section=history] [data-history-item]');
+  await page.locator('[data-section=history] [data-history-item], [data-section=history] :text("아직 확인한 자소서가 없어요")').first().waitFor();
+  // 확인(CHECK) 기록만 "· 문장 n개"가 붙는다. 쓸 거리 찾기·실패·확인 중 기록은 결과 문장이 없다
+  const checks = items.filter({ hasText: '문장' }).filter({ hasNotText: /실패|확인 중/ });
+  if ((await checks.count()) > 0) {
+    await checks.first().locator('[data-action=open]').click();
+  } else {
+    // 처리 중(PENDING) 기록이 있으면 화면이 그것을 이어 열어 입력 폼이 없다 → "새 자소서 확인하기"로 입력 화면부터 연다 (Codex #483)
+    const newCheck = page.locator('[data-action=new-check]');
+    if (await newCheck.isVisible()) await newCheck.click();
+    await submitCoverLetter(page);
+  }
+  await expectCoverLetterResult(page);
+}
+
+/** 장면 6 시연 (AC9): 로그아웃 없이 시연 계정이 든 첫 팀 */
+async function myTeamStatus(page, ctx) {
+  await page.goto(`${ctx.base}/teams`);
+  if (new URL(page.url()).pathname.startsWith('/login')) throw new Error('로그인되어 있지 않다 (장면 2 로그인 실패 여부를 본다)');
+  const card = page.locator('a[data-team-card]').first();
+  await card.waitFor({ timeout: 15_000 }).catch(() => {
+    if (new URL(page.url()).pathname.startsWith('/login')) throw new Error('로그인되어 있지 않다 (장면 2 로그인 실패 여부를 본다)');
+    throw new Error('시연 계정이 팀에 없습니다 (O-1b 준비: 시연 계정을 팀에 넣는다)');
+  });
+  await card.click();
+  await teamStatusAndDashboard(page, ctx);
+}
+
+/** 장면 7 마무리 (AC10): 바이브노트 자신 분석의 코드 지도에 흐름을 겹치면 단계 배지가 보인다 (WP-5 AC14 G3 19, 실제 LLM 사전 분석에서만) */
+const FINALE = {
+  no: 7,
+  name: '마무리',
+  timeoutMs: 60_000,
+  run: async (page, ctx) => {
+    if (!ctx.finale) {
+      ctx.log('     --finale이 없어 건너뜀');
+      return;
+    }
+    await page.goto(`${ctx.base}/analyses/${ctx.finale}?tab=structure`);
+    const overlay = page.locator('[data-e2e=flow-overlay]');
+    await overlay.waitFor();
+    const flowValue = await overlay.locator('option:not([value=""])').first().getAttribute('value');
+    await overlay.selectOption(flowValue);
+    await page.waitForURL((url) => url.searchParams.get('flow') === flowValue);
+    // 흐름 파일이 지도에 없으면(mock 흐름처럼) 배지가 생길 수 없다 → 30초를 기다리지 않고 이유를 밝힌다
+    await page.locator('[data-e2e=step-badge], [data-message=flow-off-map]').first().waitFor({ timeout: 30_000 });
+    if (!(await page.locator('[data-e2e=step-badge]').count())) {
+      throw new Error(`분석 #${ctx.finale}의 흐름 파일이 코드 지도에 없어 단계 배지가 없다 (mock 흐름이면 정상, 실제 LLM 사전 분석으로 다시 본다)`);
+    }
+  },
+};
+
+/**
+ * 모드별 장면 목록 (WP-14 AC4). ci = V-3 장면 1~6 그대로, demo = 장면 2·3·5·6을 시연 동작으로 바꾸고 7 마무리를 더한다.
+ * @param {'ci'|'demo'} mode
+ */
+export function scenesFor(mode, { waitSec = 90 } = {}) {
+  if (mode !== 'demo') return SCENES;
+  const demo = {
+    // 현장 분석 --wait초 + 로그인·사전 분석 열기
+    2: { timeoutMs: (waitSec + 120) * 1000, run: analyzeUrlOrFallback },
+    // 흐름이 없으면 실제 LLM으로 만들고, 수준 설명도 실제 LLM이 만든다
+    3: { timeoutMs: 300_000, run: (page, ctx) => workspaceScene(page, ctx, { reuseFlows: true, levelTimeoutMs: 240_000 }) },
+    5: { timeoutMs: 180_000, run: coverLetterFromHistory },
+    6: { run: myTeamStatus },
+  };
+  return [...SCENES.map((s) => (demo[s.no] ? { ...s, ...demo[s.no] } : s)), FINALE];
+}
+
+/** --scene n 이 앞 장면에 기대는 상태를 만든다. ci: 3~5 분석 DONE. demo: 3~7 시연 계정 로그인, 3~5는 사전 분석 */
+export async function prepare(page, ctx, sceneNo, mode = 'ci') {
+  if (mode === 'demo') {
+    if (sceneNo >= 3) await login(page, ctx, ctx.account);
+    if ([3, 4, 5].includes(sceneNo)) ctx.analysisId = ctx.fallback;
+    return;
+  }
   if ([3, 4, 5].includes(sceneNo)) await analyzeTeamRepo(page, ctx);
 }

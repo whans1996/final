@@ -30,7 +30,7 @@ AI 기능은 팀 GMS 크레딧(키당 총량)을 쓰므로 회원마다 하루 �
 | AC3 | 오늘 FAILED가 아닌 내 면접 답이 10개일 때 / 9개 + FAILED 3개일 때 / 10개가 모두 어제 23:59:59 것일 때 | `POST /api/interview-questions/{id}/answers` | 429 `INTERVIEW_002` "오늘 면접 답 피드백 횟수(10회)를 모두 썼습니다. 내일 다시 받을 수 있어요." 답 행을 만들지 않고 LLM을 부르지 않는다 / 202 / 202. 한도 검사는 형식 검증(400)·질문 없음(404)보다 뒤, 면접·질문 상태 검사(409 `INTERVIEW_001`)보다 뒤에 한다 (막힌 이유를 먼저 알린다) |
 | AC4 | 내 답이 FAILED이고 오늘 FAILED가 아닌 답이 10개일 때 / 9개일 때 | `POST /api/interview-answers/{id}/retry` | 429 `INTERVIEW_002`, 그 답은 FAILED 그대로 / 202 (다시 시도는 FAILED → PENDING이라 1회로 센다). 세는 기준은 요청 시각 `requested_at`(보냄·다시 시도 때 지금 시각, V29)이라 **어제 실패한 답을 오늘 다시 시도해도 오늘 사용량에 들어간다** (PR 리뷰 반영, 12-03 사용자 선택) |
 | AC5 | 오늘 FAILED가 아닌 답이 9개이고 같은 회원이 서로 다른 분석의 질문 두 개에 동시에 답을 보낼 때 | 두 요청이 겹치면 | 회원 행을 `SELECT … FOR UPDATE`(`UserService.lockActiveMember`)로 먼저 잠근 뒤 분석 행을 잠가 차례로 처리한다. 하나만 202, 다른 하나는 429 `INTERVIEW_002`, 피드백 LLM 호출은 1회. 잠금 순서는 분석 요청·재실행과 같은 회원 → 분석이다 |
-| AC6 | 오늘 FAILED가 아닌 분석이 5개일 때 | `POST /api/analyses` / `POST /api/analyses/{id}/rerun` | 지금처럼 429 `ANALYSIS_429`(메시지 횟수는 그 회원의 한도). 분석 한도는 `AiUsageService`를 거치지만 세는 규칙·설정 키(`analysis.daily-limit`)·응답은 바뀌지 않는다 (F-05a·L-1a 기존 테스트 그대로 통과). 설정 `ai-limits.wrong-explanation`(기본 20)은 읽어 두기만 하고 F-31이 쓴다 |
+| AC6 | 오늘 FAILED가 아닌 분석이 5개일 때 | `POST /api/analyses` / `POST /api/analyses/{id}/rerun` | 지금처럼 429 `ANALYSIS_429`(메시지 횟수는 그 회원의 한도). 분석 한도는 `AiUsageService`를 거치지만 세는 규칙·설정 키(`analysis.daily-limit`)·응답은 바뀌지 않는다 (F-05a·L-1a 기존 테스트 그대로 통과). 설정 `ai-limits.wrong-explanation`(기본 20)은 읽어 두기만 하고 F-31이 쓴다 (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절) |
 | AC7 | 선별 30개 중 6개를 설명했고 개요를 저장한 EXPLAINING 분석 / SELECTING 전(FILTERING) 분석 / F-26a 이전 분석(`indexed_files` NULL) | `GET /api/analyses/{id}/status` / `GET /api/analyses/{id}` | 상태 응답에 `overviewReady: true`, `selectedFileCount: 30`, `explainedFileCount: 6` / `false`, `0`, `0`. 상세 응답에 `indexedFileCount`·`droppedFileCount`(예: 120·15) / 둘 다 null. 개수 정의는 상세의 `fileCount`·`explainedFileCount`와 같다(선별 파일, summary가 있는 선별 파일). 권한·에러는 기존 엔드포인트 그대로 |
 | AC8 | (FE 유틸 `analysisSteps`) 상태·진행률·개수가 주어질 때 | 단계 목록을 만들면 | 7단계 `받기·거르기·고르기·개요·파일 설명·개념·퀴즈`마다 `done`·`current`·`pending`·`failed`. EXPLAINING이면 `overviewReady`가 false일 때 개요가 current, true일 때 파일 설명이 current이고 라벨에 `6/30`. DONE이면 모두 done. FAILED면 진행률로 멈춘 단계를 찾아(5.3절 표) 그 단계가 failed, 앞은 done, 뒤는 pending. 알 수 없는 상태는 모두 pending (순수 함수) |
 | AC9 | (FE SC-07) 주인의 분석이 진행 중일 때 | 분석 결과 화면을 보면 | 기존 배지·진행률 아래에 AC8 단계 목록이 가로(375px에서는 세로)로 보인다. `overviewReady`가 false → true로 바뀐 폴링에서 상세를 **한 번** 다시 불러 **"개요 미리 보기"**(개요 탭의 요약·레이어 구조만, "분석이 끝나면 파일·흐름·개념·퀴즈가 열려요" 안내)를 보인다. 결과 탭은 지금처럼 DONE에서만 보이고, DONE·FAILED가 되면 폴링이 멈춘다(기존). 375px에서 가로 스크롤이 없다 |
@@ -50,7 +50,7 @@ analysis:
   daily-limit: 5                 # 기존 그대로 (분석 한도)
 ai-limits:
   interview-feedback: 10         # 면접 답 피드백 하루 한도 (FAILED 제외)
-  wrong-explanation: 20          # 오답 해설 하루 한도 (F-31이 쓴다, 이 spec은 읽기만)
+  wrong-explanation: 20          # 오답 해설 하루 한도 (F-31이 쓴다, 이 spec은 읽기만) (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절)
   exempt-emails: ${AI_LIMITS_EXEMPT_EMAILS:}   # 쉼표 구분. 시연 계정 (기획서 7.6절)
   exempt-limit: 100              # exempt 회원의 종류별 하루 한도
 ```
@@ -75,7 +75,7 @@ ai-limits:
 }
 ```
 
-- `kind`: `ANALYSIS` | `INTERVIEW_FEEDBACK` (F-31 머지 뒤 `WRONG_EXPLANATION`이 더해진다). 화면 이름은 FE가 붙인다.
+- `kind`: `ANALYSIS` | `INTERVIEW_FEEDBACK` (F-31 머지 뒤 `WRONG_EXPLANATION`이 더해진다). 화면 이름은 FE가 붙인다. (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절)
 - `remaining = max(0, limit - used)` (설정을 낮춰 used가 limit을 넘어도 음수가 되지 않는다).
 - 에러
 
@@ -132,7 +132,7 @@ ai-limits:
 |---|---|
 | `AiLimitKind` | `ANALYSIS`, `INTERVIEW_FEEDBACK`, `WRONG_EXPLANATION` (뒤에 더한 종류: `FILE_EXPLANATION`·`SELF_EXPLANATION`·`RECOMMENDATION`·`COVER_LETTER`·`QA`·`FLOW`(#458, 12-11)) |
 | `AiLimitProperties` | `ai-limits.*` (record, `@DefaultValue`) |
-| `AiUsageCounter` | 종류 하나의 사용 횟수를 그 기능의 도메인이 센다(다른 도메인 Mapper를 직접 부르지 않게). 구현: `analysis.usage.AnalysisUsageCounter`(`AnalysisMapper.countRequestedSince`), `interview.InterviewFeedbackUsageCounter`(`InterviewMapper.countFeedbackSince` — `requested_at` 기준, status ≠ FAILED). F-31은 오답 해설 카운터를 더한다 |
+| `AiUsageCounter` | 종류 하나의 사용 횟수를 그 기능의 도메인이 센다(다른 도메인 Mapper를 직접 부르지 않게). 구현: `analysis.usage.AnalysisUsageCounter`(`AnalysisMapper.countRequestedSince`), `interview.InterviewFeedbackUsageCounter`(`InterviewMapper.countFeedbackSince` — `requested_at` 기준, status ≠ FAILED). F-31은 오답 해설 카운터를 더한다 (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절) |
 | `AiUsageService` | `limitFor(User, kind)`(exempt면 exempt-limit), `checkAvailable(User, kind)`(카운터로 오늘 사용량을 세어 소진이면 종류별 에러: ANALYSIS → `ANALYSIS_429`, INTERVIEW_FEEDBACK → `INTERVIEW_002`), `todayUsage(userId)`(카운터가 있는 종류만) |
 | `AiUsageController` | `GET /api/users/me/ai-usage` |
 | `AiUsageResponse` | 3.2절 |
@@ -195,7 +195,7 @@ ai-limits:
 ## 9. 범위 밖
 
 - 선별 밖 파일 목록·요청 시 파일 설명(새 LLM 호출·새 한도 종류) → **F-28b** (12/04~12/05, 12-03 당김)
-- 오답 해설 한도 적용·세기·표시 → F-31 (T2-1, 설정값만 이 spec이 둔다)
+- 오답 해설 한도 적용·세기·표시 → F-31 (T2-1, 설정값만 이 spec이 둔다) (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절)
 - 헤더(공통 `AppHeader`·`UserMenu`)에 사용량 표시, 관리자 LLM 사용량 화면(#112 X-05), GMS 크레딧 잔여 조회
 - 퀴즈 다시 만들기(분석당 3회)·면접·소개 자료 다시 만들기(분석당 2회) 같은 분석당 제한을 하루 한도로 바꾸기
 - 진행 중에 파일 설명·개념을 하나씩 보여 주기 (#113의 "부분 결과"는 개요 미리 보기와 파일 설명 n/m까지)
@@ -203,7 +203,7 @@ ai-limits:
 
 ## 10. 결정 필요
 
-- 없음 (12-03 사용자 선택: F-28을 F-28a·F-28b로 나눔, 면접 피드백은 답 행 중 FAILED 제외로 셈, 시연 계정은 설정 이메일 목록, 오답 해설은 설정값만 두고 F-31에서 적용)
+- 없음 (12-03 사용자 선택: F-28을 F-28a·F-28b로 나눔, 면접 피드백은 답 행 중 FAILED 제외로 셈, 시연 계정은 설정 이메일 목록, 오답 해설은 설정값만 두고 F-31에서 적용) (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절)
 
 ## 11. 구현 체크리스트
 

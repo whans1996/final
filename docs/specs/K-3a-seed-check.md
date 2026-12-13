@@ -107,7 +107,7 @@ List<Post> search(@Param("keyword") String keyword);
 - 새 카드 작성(+60장, 200장)과 플래그 목록 → K-3c·K-3d
 - DS-01 출처 확대(react.dev·typescriptlang.org·dev.mysql.com 등 새 카테고리 공식 문서 등록) → 새 카테고리 카드를 쓰는 K-3c에서 라이선스 확인 뒤 `datasets.json`에 등록
 - 예제를 실제로 실행해 출력 비교, 매퍼 XML 안의 SQL 실행, Spring 컨텍스트 기동
-- 관리자 화면(S-1)·이해도 표본(SF-1)
+- 관리자 화면(S-1)·이해도 표본(SF-1) (12-13: F-31·F-26b2·S-1은 하지 않는다, 기획서 7.9절)
 - 사람 이해도 검수(④)
 
 ## 9. 결정 필요
