@@ -101,7 +101,7 @@ describe('PostListView (F-17 AC13·AC14)', () => {
     expect(failed.wrapper.find('[role="alert"] p').text()).toBe('서버 오류입니다.')
   })
 
-  it('AC14 검색어는 Enter나 검색 버튼을 눌러야 1페이지부터 조회하고 50자까지만 입력된다', async () => {
+  it('AC14 검색어는 Enter나 검색 버튼이면 바로 1페이지부터 조회하고 50자까지만 입력된다 (UC-9 U10: 멈추면 0.3초 뒤도)', async () => {
     postsApi.fetchPosts.mockResolvedValue(page([post()]))
     const { wrapper, router } = await mountList('/community?boardType=QNA&page=2')
     const input = wrapper.find('input[name="keyword"]')
@@ -115,6 +115,24 @@ describe('PostListView (F-17 AC13·AC14)', () => {
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ boardType: 'QNA', keyword: '트랜잭션' })
     expect(lastCall()).toEqual({ boardType: 'QNA', keyword: '트랜잭션', page: 1, size: 20 })
+  })
+
+  it('UC-9 AC10 입력을 멈추면 0.3초 뒤 기록을 쌓지 않고(replace) 1페이지부터 검색한다', async () => {
+    postsApi.fetchPosts.mockResolvedValue(page([post()]))
+    const { wrapper, router } = await mountList('/community?boardType=QNA&page=2')
+    const replace = vi.spyOn(router, 'replace')
+    vi.useFakeTimers()
+    try {
+      await wrapper.find('input[name="keyword"]').setValue('트랜잭션')
+      vi.advanceTimersByTime(299)
+      expect(replace).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1)
+    } finally {
+      vi.useRealTimers()
+    }
+    await flushPromises()
+    expect(replace).toHaveBeenCalledTimes(1)
+    expect(router.currentRoute.value.query).toEqual({ boardType: 'QNA', keyword: '트랜잭션' })
   })
 
   it('AC14 글쓰기는 로그인하면 SC-16으로, 비로그인이면 로그인 화면으로 보낸다', async () => {

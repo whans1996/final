@@ -1,5 +1,6 @@
 <script setup>
 // SC-14 커뮤니티 글 목록 (F-17 AC13·AC14). 공개 화면. 조건의 정본은 라우트 쿼리이고 쿼리가 바뀔 때마다 다시 조회한다.
+import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchPosts } from '@/api/posts'
@@ -103,11 +104,15 @@ function onBoardChange(boardType) {
   router.push({ query: toQuery({ ...conditions.value, boardType, page: 1 }) })
 }
 
-function onSearch() {
-  router.push({
+function runSearch({ debounced = false } = {}) {
+  // 입력을 멈춰 검색할 때는 기록을 쌓지 않는다 (UC-9 U10)
+  router[debounced ? 'replace' : 'push']({
     query: toQuery({ ...conditions.value, keyword: keywordInput.value.trim(), page: 1 }),
   })
 }
+const { searchNow: onSearch } = useDebouncedSearch(keywordInput, runSearch, {
+  current: () => conditions.value.keyword,
+})
 
 function onPageChange(page) {
   router.push({ query: toQuery({ ...conditions.value, page }) })

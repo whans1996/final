@@ -2,6 +2,7 @@
 // SC-06 내 분석 목록 (F-05a AC16). 공개 배지와 메모 첫 줄을 보여 준다 (F-19 AC15). 수정·삭제·공개 설정은 SC-07에서만 한다.
 // 머리에 프로젝트별 보기(SC-25) 링크가 있다 (P-1a 5절).
 // 검색어·상태·쪽은 주소(?keyword=&status=&page=)에 둔다: 상세에 갔다가 뒤로 오면 같은 조건·같은 쪽이 보인다 (WP-11 U6 AC4).
+import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { formatDate } from '@/utils/dateFormat'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -103,6 +104,13 @@ function applyFilters({ keyword, status }) {
   router.replace({ query })
 }
 
+// UC-9 U10: 검색어는 입력을 멈추면 0.3초 뒤 (상태는 지금 고른 값 그대로)
+const { searchNow } = useDebouncedSearch(
+  keywordInput,
+  () => applyFilters({ keyword: keywordInput.value, status: statusInput.value }),
+  { current: () => filters.value.keyword },
+)
+
 function clearFilters() {
   router.replace({ query: {} })
 }
@@ -142,7 +150,7 @@ watch(
       role="search"
       aria-label="내 분석 검색"
       data-section="analysis-filters"
-      @submit.prevent="applyFilters({ keyword: keywordInput, status: statusInput })"
+      @submit.prevent="searchNow"
     >
       <label class="flex min-w-48 flex-1 flex-col gap-1 text-sm font-semibold">
         검색어

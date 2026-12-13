@@ -1,6 +1,7 @@
 <script setup>
 // SC-09 개념 카드 검색·필터 바 (F-09 AC9·AC10). 조건의 정본은 라우트 쿼리라 화면이 filters로 내려 주고,
 // 사용자가 검색(Enter·버튼)하거나 선택을 바꾸면 입력란 전체 값을 change로 올린다. 로그인하면 정렬에 "내 수준 먼저"가 생긴다 (K-2a AC14).
+import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { computed, reactive, watch } from 'vue'
 import { LEVELS } from '@/utils/authValidation'
 import { CONCEPT_CATEGORIES } from '@/utils/conceptCategories'
@@ -38,10 +39,14 @@ watch(
 function apply() {
   emit('change', { ...form, keyword: form.keyword.trim() })
 }
+// UC-9 U10: 검색어는 입력을 멈추면 0.3초 뒤 (주소에서 다시 채운 값은 검색하지 않는다)
+const { searchNow } = useDebouncedSearch(() => form.keyword, apply, {
+  current: () => props.filters.keyword ?? '',
+})
 </script>
 
 <template>
-  <form class="mt-4 flex flex-wrap gap-2" role="search" @submit.prevent="apply">
+  <form class="mt-4 flex flex-wrap gap-2" role="search" @submit.prevent="searchNow">
     <div class="flex min-w-0 flex-[1_1_260px] gap-2">
       <input
         v-model="form.keyword"
