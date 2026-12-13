@@ -392,8 +392,14 @@ async function coverLetterFromHistory(page, ctx) {
   await page.locator('[data-section=history] [data-history-item], [data-section=history] :text("아직 확인한 자소서가 없어요")').first().waitFor();
   // 확인(CHECK) 기록만 "· 문장 n개"가 붙는다. 쓸 거리 찾기·실패·확인 중 기록은 결과 문장이 없다
   const checks = items.filter({ hasText: '문장' }).filter({ hasNotText: /실패|확인 중/ });
-  if ((await checks.count()) > 0) await checks.first().locator('[data-action=open]').click();
-  else await submitCoverLetter(page);
+  if ((await checks.count()) > 0) {
+    await checks.first().locator('[data-action=open]').click();
+  } else {
+    // 처리 중(PENDING) 기록이 있으면 화면이 그것을 이어 열어 입력 폼이 없다 → "새 자소서 확인하기"로 입력 화면부터 연다 (Codex #483)
+    const newCheck = page.locator('[data-action=new-check]');
+    if (await newCheck.isVisible()) await newCheck.click();
+    await submitCoverLetter(page);
+  }
   await expectCoverLetterResult(page);
 }
 

@@ -332,3 +332,42 @@ test('WP14 AC11 시연(stopOnTimeout false)은 상한을 넘어도 화면을 되
   );
   assert.equal(reset, 1);
 });
+
+test('WP14 AC11 상한을 넘은 장면의 늦은 동작은 다음 장면 페이지를 건드리지 않는다: reset이 준 새 페이지에서 이어 간다 (Codex #483)', async () => {
+  const page1 = { ...fakePage(), name: 'p1', touched: 0 };
+  const page2 = { ...fakePage(), name: 'p2', touched: 0 };
+  let seen = null;
+  let lateDone;
+  const late = new Promise((r) => (lateDone = r));
+  const ok = await runScenes({
+    page: page1,
+    scenes: [
+      {
+        no: 3,
+        name: '느림',
+        timeoutMs: 20,
+        // 상한 뒤 늦게 풀려 그 장면의 page를 건드린다
+        run: (page) => new Promise((r) => setTimeout(() => (page.touched++, lateDone(), r()), 80)),
+      },
+      {
+        no: 6,
+        name: '팀',
+        timeoutMs: 1000,
+        run: async (page) => {
+          seen = page.name;
+          await late;
+        },
+      },
+    ],
+    ctx: { base: 'http://fe', api: 'http://be' },
+    allow: [],
+    outDir: mkdtempSync(join(tmpdir(), 'wp14-iso-')),
+    log: () => {},
+    stopOnTimeout: false,
+    reset: async () => page2,
+  });
+  assert.equal(ok, false);
+  assert.equal(seen, 'p2', '다음 장면은 새 페이지에서 돈다');
+  assert.equal(page1.touched, 1);
+  assert.equal(page2.touched, 0, '늦은 동작이 새 페이지를 건드리면 안 된다');
+});

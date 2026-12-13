@@ -90,7 +90,7 @@ try {
     await bindPageDown(context, gate);
     closeEnter = bindEnter(gate);
   }
-  const page = await context.newPage();
+  let page = await context.newPage();
   page.setDefaultTimeout(30_000);
   const ctx = { base: opts.base, api: opts.api, outDir, log: console.log };
   if (demo) Object.assign(ctx, { account, url: opts.url, fallback: opts.fallback, finale: opts.finale, waitSec: opts.waitSec });
@@ -122,7 +122,16 @@ try {
       }
     : null;
   // 시연은 상한을 넘은 장면이 있어도 첫 화면으로 돌아가 다음 장면을 이어 간다 (기대는 장면은 건너뜀)
-  const reset = demo ? () => page.goto(opts.base) : null;
+  // 상한을 넘은 장면의 동작은 취소되지 않으므로 그 페이지를 닫고(늦은 동작은 닫힌 페이지에서 실패) 새 페이지에서 이어 간다 (Codex #483)
+  const reset = demo
+    ? async () => {
+        await page.close().catch(() => {});
+        page = await context.newPage();
+        page.setDefaultTimeout(30_000);
+        await page.goto(opts.base).catch(() => {});
+        return page;
+      }
+    : null;
   ok = await runScenes({ page, scenes, ctx, allow: ALLOWED_PROBLEMS, outDir, between, stopOnTimeout: !demo, reset });
   if (demo && !opts.auto) {
     console.log('⏸ 끝: PageDown(또는 Enter)으로 브라우저를 닫습니다');
