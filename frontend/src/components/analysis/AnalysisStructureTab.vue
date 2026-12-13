@@ -161,11 +161,17 @@ const overlay = computed(() => {
 })
 const overlayOffMap = computed(() => overlayFlow.value != null && overlay.value == null)
 
+// 구조·흐름은 처음·다른 탭 변경·넣기에서 겹쳐 부를 수 있어 마지막 요청의 응답만 쓴다 (PR 499 Codex)
+const flowsLatest = useLatestRequest()
+const structureLatest = useLatestRequest()
+
 async function loadFlows() {
+  const req = flowsLatest.begin()
   try {
-    flows.value = await fetchAnalysisFlows(props.analysisId)
+    const result = await fetchAnalysisFlows(props.analysisId)
+    if (req.isCurrent()) flows.value = result
   } catch {
-    flows.value = null // 겹치기만 숨기고 지도는 그대로 보인다
+    if (req.isCurrent()) flows.value = null // 겹치기만 숨기고 지도는 그대로 보인다
   }
 }
 
@@ -179,16 +185,38 @@ const loading = ref(true)
 const loadError = ref('')
 
 async function load() {
+  const req = structureLatest.begin()
   loading.value = true
   loadError.value = ''
   try {
-    structure.value = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
+    const result = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
+    if (!req.isCurrent()) return
+    structure.value = result
     trail.value = []
     methodFile.value = null
   } catch (error) {
-    loadError.value = errorMessage(error)
+    if (req.isCurrent()) loadError.value = errorMessage(error)
   } finally {
-    loading.value = false
+    if (req.isCurrent()) loading.value = false
+  }
+}
+
+/**
+ * 들어간 폴더는 두고 구조만 다시 받는다. 실패하면 지금 지도를 그대로 둔다.
+ * 처음 조회(load)가 끝나기 전에 이 요청이 그것을 대신했으면 로딩 표시도 여기서 끝낸다 (PR 499 Codex)
+ */
+async function reloadStructure() {
+  const req = structureLatest.begin()
+  try {
+    const result = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
+    if (!req.isCurrent()) return
+    structure.value = result
+    loadError.value = ''
+  } catch (error) {
+    // 보여 줄 지도가 아직 없으면 에러를 보이고, 있으면 그대로 둔다
+    if (req.isCurrent() && structure.value == null) loadError.value = errorMessage(error)
+  } finally {
+    if (req.isCurrent()) loading.value = false
   }
 }
 
@@ -197,13 +225,9 @@ onMounted(() => {
   loadFlows()
 })
 
-async function refreshKeepingPlace() {
+function refreshKeepingPlace() {
   loadFlows()
-  try {
-    structure.value = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
-  } catch {
-    // 다시 받기에 실패하면 지금 지도를 그대로 둔다
-  }
+  reloadStructure()
 }
 watch(() => props.dataVersion, refreshKeepingPlace)
 
@@ -225,7 +249,7 @@ async function includeFile(node) {
       updated.explainStatus === 'PENDING'
         ? `${node.name}을(를) 분석에 넣었어요. 설명은 파일 탭에서 만들어지고 있어요.`
         : `${node.name}을(를) 분석에 넣었어요.`
-    structure.value = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
+    await reloadStructure()
   } catch (error) {
     includeError.value = errorMessage(error)
   } finally {

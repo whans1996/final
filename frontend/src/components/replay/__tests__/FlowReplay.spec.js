@@ -410,6 +410,35 @@ describe('FlowReplay 자동 재생 (U-1a AC11)', () => {
   })
 })
 
+describe('FlowReplay 숨긴 탭 (UC-5 D4, PR 499 Codex)', () => {
+  it('UC-5 AC4 담은 탭 패널이 숨겨지면 자동 재생을 멈추고 단계를 옮기지 않는다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { defineComponent, h, ref: vueRef, nextTick } = await import('vue')
+    const { default: TabActiveScope } = await import('@/components/common/TabActiveScope.vue')
+    const active = vueRef(true)
+    const host = mount(
+      defineComponent({
+        setup: () => () =>
+          h(TabActiveScope, { active: active.value }, () =>
+            h(FlowReplay, { analysisId: 3, flow: FLOW }),
+          ),
+      }),
+      { attachTo: document.body },
+    )
+    wrappers.push(host)
+    await flushPromises()
+    await button(host, 'replay-play').trigger('click')
+    expect(button(host, 'replay-play').text()).toContain('일시정지')
+
+    active.value = false
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(AUTO_PLAY_MS * 3)
+    await flushPromises()
+    expect(progress(host)).toBe('1 / 4')
+    expect(button(host, 'replay-play').text()).toContain('자동 재생')
+  })
+})
+
 describe('FlowReplay 동작 줄이기 (U-1a AC12)', () => {
   it('AC12 reduce면 자동 재생 버튼이 없고 형광펜은 바로, 스크롤은 auto', async () => {
     mockMotion(true)

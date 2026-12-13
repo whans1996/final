@@ -654,3 +654,55 @@ describe('AnalysisStructureTab 단축키 정리 (PR #501 Codex)', () => {
     expect(count()).toBe(base)
   })
 })
+
+describe('AnalysisStructureTab 겹친 갱신 (PR 499 Codex)', () => {
+  it('UC-5 AC4 다른 탭 변경으로 갱신이 겹치면 늦게 끝난 이전 응답이 최신 지도를 덮지 않는다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    const w = mountTab({ dataVersion: 0 })
+    await flushPromises()
+
+    let resolveOld
+    const old = new Promise((r) => (resolveOld = r))
+    const latest = structure({ nodes: NODES.slice(0, 1) })
+    analysesApi.fetchAnalysisStructure.mockReturnValueOnce(old).mockResolvedValueOnce(latest)
+    await w.setProps({ dataVersion: 1 })
+    await w.setProps({ dataVersion: 2 })
+    await flushPromises()
+    resolveOld(structure())
+    await flushPromises()
+
+    const graph = w.findComponent({ name: 'StructureGraph' })
+    expect(graph.props('structure').nodes).toHaveLength(1)
+    w.unmount()
+  })
+})
+
+describe('AnalysisStructureTab 처음 조회를 대신한 갱신 (PR 499 Codex)', () => {
+  it('UC-5 AC4 처음 조회 중에 갱신이 들어와도 갱신이 끝나면 지도를 보인다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    let resolveFirst
+    analysesApi.fetchAnalysisStructure
+      .mockReturnValueOnce(new Promise((r) => (resolveFirst = r)))
+      .mockResolvedValueOnce(structure())
+    const w = mountTab({ dataVersion: 0 })
+    await w.setProps({ dataVersion: 1 })
+    await flushPromises()
+    resolveFirst(structure())
+    await flushPromises()
+    expect(w.findComponent({ name: 'StructureGraph' }).exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('UC-5 AC4 처음 조회를 대신한 갱신이 실패하면 에러를 보인다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.fetchAnalysisStructure
+      .mockReturnValueOnce(new Promise(() => {}))
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '지도 실패' }))
+    const w = mountTab({ dataVersion: 0 })
+    await w.setProps({ dataVersion: 1 })
+    await flushPromises()
+    expect(w.text()).toContain('지도 실패')
+    w.unmount()
+  })
+})

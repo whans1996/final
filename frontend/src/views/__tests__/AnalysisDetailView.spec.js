@@ -1699,6 +1699,21 @@ describe('AnalysisDetailView 코드 검색·내보내기·버전 골라 비교 (
     expect(router.currentRoute.value.query).toMatchObject({ tab: 'qa', conversation: '70' })
   })
 
+  it('UC-5 AC6 다른 분석으로 옮기면 기억한 대화 id를 버린다 (PR 499 Codex)', async () => {
+    analysesApi.fetchAnalysis.mockImplementation(async (id) => detail({ id }))
+    analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+    analysesApi.fetchConversation.mockResolvedValue([])
+
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=qa&conversation=70')
+    await wrapper.find('[data-tab="files"]').trigger('mousedown', { button: 0 })
+    await flushPromises()
+    await router.push('/analyses/43?tab=files')
+    await flushPromises()
+    await wrapper.find('[data-tab="qa"]').trigger('mousedown', { button: 0 })
+    await flushPromises()
+    expect(router.currentRoute.value.query.conversation).toBeUndefined()
+  })
+
   it('AC32 파일 탭에서 줄을 칠했으면 "이 줄에 대해 묻기"로 그 파일·줄을 붙인 채 묻기 탭으로 간다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
@@ -2287,6 +2302,28 @@ describe('AnalysisDetailView 중점·개념 다시 뽑기·설명 못 만든 파
     await flushPromises()
     expect(wrapper.find('[data-panel="flows"]').exists()).toBe(false)
     await router.push('/analyses/42?tab=flows')
+    await flushPromises()
+    expect(wrapper.find('[data-panel="flows"]').exists()).toBe(true)
+    expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBeGreaterThan(calls)
+  })
+
+  it('UC-5 AC4 숨긴 지도에서 만든 흐름이 흐름 탭을 보는 중에 끝나면 보이는 흐름 목록도 다시 부른다 (PR 499 Codex)', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.fetchAnalysisStructure.mockResolvedValue({
+      nodes: [],
+      edges: [],
+      unresolved: [],
+      edgesTruncated: false,
+      unresolvedTruncated: false,
+    })
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=structure')
+    const map = wrapper.findComponent({ name: 'AnalysisStructureTab' })
+    await router.push('/analyses/42?tab=flows')
+    await flushPromises()
+    const calls = analysesApi.fetchAnalysisFlows.mock.calls.length
+    map.vm.$emit('flows-changed')
     await flushPromises()
     expect(wrapper.find('[data-panel="flows"]').exists()).toBe(true)
     expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBeGreaterThan(calls)
