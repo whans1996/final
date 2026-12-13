@@ -391,9 +391,10 @@ watch(
               data-action="submit"
               :disabled="!canSubmit"
               :loading="submitting"
+              loading-label="채점 중…"
               @click="submit"
             >
-              {{ submitting ? '채점 중…' : '제출' }}
+              제출
             </BaseButton>
           </template>
         </div>

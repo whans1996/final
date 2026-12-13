@@ -81,8 +81,8 @@ async function onSubmit() {
         />
       </FormField>
 
-      <BaseButton type="submit" :disabled="submitting">
-        {{ submitting ? '로그인 중…' : '로그인' }}
+      <BaseButton type="submit" :loading="submitting" loading-label="로그인 중…">
+        로그인
       </BaseButton>
     </form>
     <p class="mt-6 text-center text-text-muted">

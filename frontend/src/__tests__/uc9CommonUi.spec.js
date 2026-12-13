@@ -75,4 +75,16 @@ describe('UC-9 셸·공통 부품', () => {
     expect(nav.findAll('a').map((a) => a.text())).toEqual(expected)
     expect(wrapper.find('[data-action="topbar-signup"]').attributes('href')).toBe(SIGNUP_TO)
   })
+
+  it('UC-9 AC6 BaseButton 안에서 "…중…" 글자를 삼항으로 바꾸지 않고 loading·loading-label을 쓴다', () => {
+    const sources = import.meta.glob('/src/**/*.vue', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    })
+    const offenders = Object.entries(sources)
+      .filter(([, src]) => /<BaseButton[^>]*>\s*\{\{[^}]*\?\s*'[^']*중…'/.test(src))
+      .map(([path]) => path)
+    expect(offenders).toEqual([])
+  })
 })

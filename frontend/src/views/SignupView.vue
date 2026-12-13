@@ -221,8 +221,13 @@ async function onSubmit() {
         </p>
       </fieldset>
 
-      <BaseButton type="submit" :disabled="!canSubmit">
-        {{ submitting ? '가입 중…' : '가입하기' }}
+      <BaseButton
+        type="submit"
+        :disabled="!canSubmit"
+        :loading="submitting"
+        loading-label="가입 중…"
+      >
+        가입하기
       </BaseButton>
     </form>
     <p class="mt-6 text-center text-text-muted">

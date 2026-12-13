@@ -209,8 +209,14 @@ function showSubmitError(error) {
       <div class="flex justify-end gap-2">
         <BaseButton variant="secondary" :to="listLocation()">취소</BaseButton>
         <!-- Enter 제출도 기본 버튼 클릭으로 들어오므로 click에서 저장하고 form 제출은 막는다 -->
-        <BaseButton type="submit" data-action="save" :disabled="saving" @click.prevent="save">
-          {{ saving ? '저장 중…' : isNew ? '등록' : '저장' }}
+        <BaseButton
+          type="submit"
+          data-action="save"
+          :loading="saving"
+          loading-label="저장 중…"
+          @click.prevent="save"
+        >
+          {{ isNew ? '등록' : '저장' }}
         </BaseButton>
       </div>
     </form>

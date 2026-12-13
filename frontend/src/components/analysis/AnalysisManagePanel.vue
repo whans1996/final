@@ -206,8 +206,14 @@ async function remove() {
       </FormField>
       <p v-if="saveError" class="text-danger" role="alert" data-error="save">{{ saveError }}</p>
       <div class="flex flex-wrap items-center gap-2">
-        <BaseButton type="submit" size="sm" data-action="save" :disabled="saving">
-          {{ saving ? '저장 중…' : '저장' }}
+        <BaseButton
+          type="submit"
+          size="sm"
+          data-action="save"
+          :loading="saving"
+          loading-label="저장 중…"
+        >
+          저장
         </BaseButton>
         <BaseButton
           variant="secondary"
@@ -244,10 +250,11 @@ async function remove() {
         variant="danger"
         size="sm"
         data-action="delete"
-        :disabled="deleting"
+        :loading="deleting"
+        loading-label="삭제 중…"
         @click="remove"
       >
-        {{ deleting ? '삭제 중…' : '삭제' }}
+        삭제
       </BaseButton>
     </div>
 

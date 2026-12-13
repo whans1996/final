@@ -167,11 +167,12 @@ async function share() {
           <BaseButton
             size="sm"
             data-action="share"
-            :disabled="!selected || sharing"
+            :disabled="!selected"
             :loading="sharing"
+            loading-label="공유 중…"
             @click="share"
           >
-            {{ sharing ? '공유 중…' : '공유' }}
+            공유
           </BaseButton>
         </div>
         <div v-if="selected" class="flex flex-col gap-1">

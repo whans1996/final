@@ -200,9 +200,7 @@ async function onWithdraw() {
         <p v-if="saved" class="m-0 text-primary" data-message="profile-saved" role="status">
           저장했습니다.
         </p>
-        <BaseButton type="submit" :disabled="saving">
-          {{ saving ? '저장 중…' : '저장하기' }}
-        </BaseButton>
+        <BaseButton type="submit" :loading="saving" loading-label="저장 중…"> 저장하기 </BaseButton>
       </form>
 
       <DesiredJobForm :desired-job="desiredJob" @saved="desiredJob = $event?.desiredJob ?? null" />
