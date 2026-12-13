@@ -179,7 +179,7 @@ describe('SampleQuiz', () => {
       Object.assign(new Error('x'), {
         response: {
           status: 404,
-          data: { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' },
+          data: { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' },
         },
       }),
     )

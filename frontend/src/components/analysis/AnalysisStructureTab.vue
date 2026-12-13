@@ -337,7 +337,7 @@ function fileLink(fileId) {
 
 <template>
   <div class="flex min-w-0 flex-col gap-4">
-    <p v-if="loading" class="text-text-muted">구조를 불러오는 중입니다…</p>
+    <p v-if="loading" class="text-text-muted">구조를 불러오는 중이에요…</p>
 
     <div v-else-if="loadError" class="flex flex-col items-start gap-3">
       <p class="text-danger" role="alert">{{ loadError }}</p>
@@ -400,14 +400,14 @@ function fileLink(fileId) {
         </p>
         <p class="text-sm text-text-muted" data-role="legend">
           종류: 회색 선·닫힌 화살촉 = 코드 참조 · 진한 선·열린 화살촉 + HTTP = API 호출 · 확인: 실선
-          = 코드에서 확정(파일 사이 연결은 모두 확정한 것만 그립니다) · 점선 테두리 = 설명하지 않은
+          = 코드에서 확정(파일 사이 연결은 모두 확정한 것만 그려요) · 점선 테두리 = 설명하지 않은
           파일 · 폴더를 누르면 안으로, 파일은 더블클릭·+로 메서드, −로 위로
           <template v-if="overlay">
             · 굵은 선 = 흐름 (실선 ■ 코드로 확인 · 점선 □ AI 해석), 숫자 = 단계</template
           >
         </p>
         <p v-if="!hasEdges" class="text-text-muted" data-message="no-edges">
-          파일 사이 연결을 찾지 못했습니다.
+          파일 사이 연결을 찾지 못했어요.
         </p>
         <p
           v-if="structure.edgesTruncated"
@@ -415,7 +415,7 @@ function fileLink(fileId) {
           role="status"
           data-message="edges-truncated"
         >
-          연결이 많아 일부만 보여 줍니다.
+          연결이 많아 일부만 보여 줘요.
         </p>
         <p
           v-if="structure.nodesTruncated"
@@ -555,9 +555,7 @@ function fileLink(fileId) {
         </template>
       </template>
 
-      <p v-else class="text-text-muted" data-message="no-edges">
-        파일 사이 연결을 찾지 못했습니다.
-      </p>
+      <p v-else class="text-text-muted" data-message="no-edges">파일 사이 연결을 찾지 못했어요.</p>
 
       <details v-if="structure.unresolved.length > 0" data-section="unresolved">
         <summary class="cursor-pointer font-semibold">

@@ -74,7 +74,7 @@ describe('http 401 처리 (F-02 AC9)', () => {
     return calls
   }
 
-  const AUTH_401 = { code: 'AUTH_401', message: '로그인이 필요합니다.', details: null }
+  const AUTH_401 = { code: 'AUTH_401', message: '로그인이 필요해요.', details: null }
   const session = (token) => ({
     accessToken: token,
     expiresIn: 1800,
@@ -225,7 +225,7 @@ describe('http 401 처리 (F-02 AC9)', () => {
     useAuthStore().setSession(session('token'))
     respondWith(() => ({
       status: 401,
-      data: { code: 'AUTH_001', message: '이메일 또는 비밀번호가 올바르지 않습니다.' },
+      data: { code: 'AUTH_001', message: '이메일 또는 비밀번호가 올바르지 않아요.' },
     }))
     await expect(http.post('/auth/login', {})).rejects.toThrow('status 401')
 
@@ -255,9 +255,9 @@ describe('http 401 처리 (F-02 AC9)', () => {
 describe('errorMessage / errorCode', () => {
   it('백엔드가 보낸 한국어 메시지와 코드를 꺼낸다', () => {
     const error = {
-      response: { data: { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없습니다.' } },
+      response: { data: { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없어요.' } },
     }
-    expect(errorMessage(error)).toBe('개념 카드를 찾을 수 없습니다.')
+    expect(errorMessage(error)).toBe('개념 카드를 찾을 수 없어요.')
     expect(errorCode(error)).toBe('CONCEPT_404')
   })
 

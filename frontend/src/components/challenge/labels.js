@@ -16,21 +16,21 @@ export const GOAL_TYPES = [
     label: '개념 복습',
     icon: '📚',
     action: { label: '복습하러 가기', to: { name: 'review-plans' } },
-    criterion: '학습함이 된 복습만 셉니다 (퀴즈로 끝냈거나, 풀 퀴즈가 없는 카드의 복습 완료).',
+    criterion: '학습함이 된 복습만 세어요 (퀴즈로 끝냈거나, 풀 퀴즈가 없는 카드의 복습 완료).',
   },
   {
     value: 'QUIZ_COUNT',
     label: '퀴즈',
     icon: '📝',
     action: { label: '퀴즈 풀러 가기', to: { name: 'analyses' } },
-    criterion: '같은 퀴즈는 하루에 한 번만 셉니다.',
+    criterion: '같은 퀴즈는 하루에 한 번만 세어요.',
   },
   {
     value: 'ANALYSIS_COUNT',
     label: '분석',
     icon: '🔍',
     action: { label: '분석 요청하기', to: { name: 'analysis-new' } },
-    criterion: '기간 안에 요청해 완료된 분석을 셉니다.',
+    criterion: '기간 안에 요청해 완료된 분석을 세어요.',
   },
 ]
 
@@ -55,4 +55,4 @@ export function periodLabel(startDate, endDate) {
 }
 
 /** 시작한 챌린지 수정 화면의 잠금 안내. 409 CHALLENGE_001 문구와 같다 (AC13) */
-export const LOCK_MESSAGE = '이미 시작한 챌린지는 목표와 시작일을 바꿀 수 없습니다.'
+export const LOCK_MESSAGE = '이미 시작한 챌린지는 목표와 시작일을 바꿀 수 없어요.'

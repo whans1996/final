@@ -299,15 +299,15 @@ async function confirmDelete() {
       <section v-if="!readonly" class="flex min-w-0 flex-col gap-3" aria-label="API 선택">
         <h2 class="text-base">API 고르기</h2>
         <p v-if="apis.length === 0" class="text-text-muted" data-message="no-apis">
-          탐지된 API가 없어 실행 흐름을 만들 수 없습니다.
+          탐지된 API가 없어 실행 흐름을 만들 수 없어요.
         </p>
         <template v-else>
           <p v-if="remaining <= 0" class="text-text-muted" data-message="limit">
-            실행 흐름은 분석 하나에 {{ MAX_FLOWS }}개까지 만들 수 있습니다.
+            실행 흐름은 분석 하나에 {{ MAX_FLOWS }}개까지 만들 수 있어요.
           </p>
           <p v-else class="text-text-muted">
-            요청이 들어와 응답이 나갈 때까지의 흐름을 설명합니다. 실행 흐름을 {{ remaining }}개 더
-            만들 수 있습니다. 한 번에 {{ MAX_PER_REQUEST }}개까지 고를 수 있어요. 실패 경로는 검증
+            요청이 들어와 응답이 나갈 때까지의 흐름을 설명해요. 실행 흐름을 {{ remaining }}개 더
+            만들 수 있어요. 한 번에 {{ MAX_PER_REQUEST }}개까지 고를 수 있어요. 실패 경로는 검증
             실패나 예외가 나는 길을 따라가요.
           </p>
 
@@ -384,7 +384,7 @@ async function confirmDelete() {
         <p v-if="deleteError" class="text-danger" role="alert" data-error="delete">
           {{ deleteError }}
         </p>
-        <p v-if="flows.length === 0" class="text-text-muted">아직 만든 실행 흐름이 없습니다.</p>
+        <p v-if="flows.length === 0" class="text-text-muted">아직 만든 실행 흐름이 없어요.</p>
         <div
           v-for="group in groups"
           :key="group.key"

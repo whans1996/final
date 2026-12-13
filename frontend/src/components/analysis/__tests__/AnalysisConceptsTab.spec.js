@@ -17,7 +17,7 @@ function item(partial) {
       name: '의존성 주입 (DI)',
       category: 'spring',
       difficulty: 'BEGINNER',
-      summary: '스프링 컨테이너가 의존 객체를 넣어 줍니다.',
+      summary: '스프링 컨테이너가 의존 객체를 넣어 줘요.',
       avgRating: 4.5,
       wishCount: 3,
     },
@@ -52,7 +52,7 @@ describe('AnalysisConceptsTab (F-08)', () => {
           fileId: null,
           filePath: null,
           lineHint: null,
-          contextNote: '설정 파일에서 JWT 필터를 등록합니다.',
+          contextNote: '설정 파일에서 JWT 필터를 등록해요.',
         }),
       ],
       pendingCount: 0,
@@ -73,7 +73,7 @@ describe('AnalysisConceptsTab (F-08)', () => {
     expect(items[0].find('[data-role="note"]').text()).toBe('생성자로 TodoMapper를 받습니다.')
     // fileId가 없으면 위치 줄을 그리지 않는다
     expect(items[1].find('[data-action="open-file"]').exists()).toBe(false)
-    expect(items[1].find('[data-role="note"]').text()).toBe('설정 파일에서 JWT 필터를 등록합니다.')
+    expect(items[1].find('[data-role="note"]').text()).toBe('설정 파일에서 JWT 필터를 등록해요.')
     expect(wrapper.find('[data-message="pending"]').exists()).toBe(false)
   })
 
@@ -104,9 +104,9 @@ describe('AnalysisConceptsTab (F-08)', () => {
     const wrapper = await mountTab()
 
     expect(wrapper.find('[data-message="pending"]').text()).toBe(
-      '새 개념 2개는 관리자 검수 후 카드로 공개됩니다.',
+      '새 개념 2개는 관리자 검수 후 카드로 공개돼요.',
     )
-    expect(wrapper.text()).toContain('이 분석에서 연결된 개념 카드가 없습니다.')
+    expect(wrapper.text()).toContain('이 분석에서 연결된 개념 카드가 없어요.')
   })
 
   it('AC9 로딩 중 문구를 보여 주고, 실패하면 서버 message와 다시 시도 버튼으로 재요청한다', async () => {
@@ -268,7 +268,7 @@ describe('AnalysisConceptsTab 연결 숨기기·직접 연결 (WP-7b AC28)', () 
       hiddenConcepts: [],
     })
     analysesApi.linkConcept.mockRejectedValueOnce(
-      apiError(409, { code: 'ANALYSIS_023', message: '이미 연결된 카드입니다.' }),
+      apiError(409, { code: 'ANALYSIS_023', message: '이미 연결된 카드예요.' }),
     )
     const wrapper = await mountOwnerTab()
 
@@ -294,7 +294,7 @@ describe('AnalysisConceptsTab 연결 숨기기·직접 연결 (WP-7b AC28)', () 
 
     await wrapper.findAll('[data-action="link-concept"]')[1].trigger('click')
     await flushPromises()
-    expect(wrapper.find('[data-message="link-error"]').text()).toBe('이미 연결된 카드입니다.')
+    expect(wrapper.find('[data-message="link-error"]').text()).toBe('이미 연결된 카드예요.')
   })
 })
 
@@ -363,7 +363,7 @@ describe('AnalysisConceptsTab 여러 장 복습에 담기 (WP-7b AC29)', () => {
   it('WP-7b AC29 실패하면 서버 message를 보이고 고른 것을 남긴다', async () => {
     analysesApi.fetchAnalysisConcepts.mockResolvedValue(three)
     reviewPlansApi.bulkAddReviewPlans.mockRejectedValue(
-      apiError(400, { code: 'COMMON_400', message: '입력값이 올바르지 않습니다.' }),
+      apiError(400, { code: 'COMMON_400', message: '입력값이 올바르지 않아요.' }),
     )
     const wrapper = await mountPlanTab()
 
@@ -372,7 +372,7 @@ describe('AnalysisConceptsTab 여러 장 복습에 담기 (WP-7b AC29)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-message="bulk-review-error"]').text()).toBe(
-      '입력값이 올바르지 않습니다.',
+      '입력값이 올바르지 않아요.',
     )
     expect(wrapper.find('[data-action="bulk-review"]').text()).toBe('선택한 1개 복습에 담기')
   })

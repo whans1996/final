@@ -97,7 +97,7 @@ describe('AnalysisManagePanel (F-19 AC13)', () => {
     const wrapper = mountPanel()
 
     await wrapper.find('[data-action="delete"]').trigger('click')
-    expect(confirm).toHaveBeenCalledWith('이 분석을 삭제할까요? 퀴즈 풀이 기록은 남습니다.')
+    expect(confirm).toHaveBeenCalledWith('이 분석을 삭제할까요? 퀴즈 풀이 기록은 남아요.')
     expect(analysesApi.deleteAnalysis).not.toHaveBeenCalled()
 
     await wrapper.find('[data-action="delete"]').trigger('click')
@@ -107,7 +107,7 @@ describe('AnalysisManagePanel (F-19 AC13)', () => {
   })
 
   it('AC13 진행 중이라 삭제가 409면 서버 문구를 보여 준다', async () => {
-    const message = '진행 중인 분석은 삭제할 수 없습니다. 분석이 끝난 뒤 다시 시도해 주세요.'
+    const message = '진행 중인 분석은 삭제할 수 없어요. 분석이 끝난 뒤 다시 시도해 주세요.'
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     analysesApi.deleteAnalysis.mockRejectedValue(apiError(409, { code: 'ANALYSIS_005', message }))
     const wrapper = mountPanel({ status: 'FAILED' })
@@ -214,7 +214,7 @@ describe('AnalysisManagePanel 공개 확인 창 (WP-1 AC8)', () => {
   })
 
   it('AC8 미리보기를 못 받으면 창에 오류를 보이고 확인 버튼은 공개하지 않고 다시 불러온다', async () => {
-    const message = '완료된 분석만 공개할 수 있습니다.'
+    const message = '완료된 분석만 공개할 수 있어요.'
     analysesApi.fetchVisibilityPreview
       .mockRejectedValueOnce(apiError(409, { code: 'ANALYSIS_006', message }))
       .mockResolvedValue(preview)
@@ -232,7 +232,7 @@ describe('AnalysisManagePanel 공개 확인 창 (WP-1 AC8)', () => {
   })
 
   it('AC8 공개 PATCH가 실패하면 창을 닫고 스위치를 끈 채 서버 message를 보여 준다', async () => {
-    const message = '완료된 분석만 공개할 수 있습니다.'
+    const message = '완료된 분석만 공개할 수 있어요.'
     analysesApi.fetchVisibilityPreview.mockResolvedValue(preview)
     analysesApi.updateVisibility.mockRejectedValue(apiError(409, { code: 'ANALYSIS_006', message }))
     await openConfirm()
@@ -305,7 +305,7 @@ describe('AnalysisManagePanel 비공개 확인 창 (WP-1 AC15)', () => {
   })
 
   it('AC15 비공개 변경이 실패하면 켜진 채 서버 message를 보여 준다', async () => {
-    const message = '분석을 찾을 수 없습니다.'
+    const message = '분석을 찾을 수 없어요.'
     analysesApi.updateVisibility.mockRejectedValue(apiError(404, { code: 'ANALYSIS_404', message }))
     await openUnpublish()
 

@@ -77,7 +77,7 @@ watch(
 
     <p v-if="loading" class="text-text-muted">참여 챌린지를 불러오는 중…</p>
     <p v-else-if="error" class="text-danger" role="alert">{{ error }}</p>
-    <EmptyState v-else-if="total === 0" message="아직 참여한 챌린지가 없습니다.">
+    <EmptyState v-else-if="total === 0" message="아직 참여한 챌린지가 없어요.">
       <template v-if="isMe" #action>
         <RouterLink to="/challenges" data-action="browse-challenges">챌린지 둘러보기</RouterLink>
       </template>

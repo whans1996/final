@@ -14,13 +14,13 @@ const overview = {
   summary: '할 일을 등록하고 완료 표시하는 Todo 웹 서비스입니다.',
   techStack: ['Spring Boot', 'MyBatis', 'Vue 3'],
   layers: [
-    { layer: 'vue', role: '목록·입력 화면을 그립니다.' },
+    { layer: 'vue', role: '목록·입력 화면을 그려요.' },
     { layer: 'controller', role: 'HTTP 요청을 받습니다.' },
     { layer: 'mapper', role: 'SQL로 todos 테이블을 읽고 씁니다.' },
   ],
   readingOrder: [
-    { fileId: 101, path: 'src/TodoController.java', reason: '어떤 API가 있는지 먼저 봅니다.' },
-    { fileId: 102, path: 'src/TodoService.java', reason: '처리 흐름을 봅니다.' },
+    { fileId: 101, path: 'src/TodoController.java', reason: '어떤 API가 있는지 먼저 봐요.' },
+    { fileId: 102, path: 'src/TodoService.java', reason: '처리 흐름을 봐요.' },
   ],
   apis: [
     { method: 'GET', path: '/api/todos', fileId: 101 },
@@ -66,7 +66,7 @@ describe('AnalysisOverviewTab (F-06 AC13)', () => {
     expect(links).toHaveLength(2)
     expect(links[0].text()).toContain('src/TodoController.java')
     expect(wrapper.find('[data-section="reading-order"]').text()).toContain(
-      '어떤 API가 있는지 먼저 봅니다.',
+      '어떤 API가 있는지 먼저 봐요.',
     )
 
     await links[1].trigger('click')
@@ -120,17 +120,17 @@ describe('AnalysisOverviewTab (F-06 AC13)', () => {
     expect(row.text()).not.toContain('설명 대상 아님')
   })
 
-  it('AC13 API가 비면 "탐지된 API가 없습니다"를 보여 준다', async () => {
+  it('AC13 API가 비면 "탐지된 API가 없어요"를 보여 준다', async () => {
     const { wrapper } = await mountTab({ overview: { ...overview, apis: [] } })
 
     expect(wrapper.find('[data-section="apis"] table').exists()).toBe(false)
-    expect(wrapper.find('[data-section="apis"]').text()).toContain('탐지된 API가 없습니다')
+    expect(wrapper.find('[data-section="apis"]').text()).toContain('탐지된 API가 없어요')
   })
 
   it('AC13 개요가 없으면 안내 문구를 보여 준다', async () => {
     const { wrapper } = await mountTab({ overview: null })
 
-    expect(wrapper.text()).toContain('개요가 아직 없습니다')
+    expect(wrapper.text()).toContain('개요가 아직 없어요')
   })
 })
 

@@ -197,14 +197,14 @@ describe('AnalysisChangesTab (P-1b)', () => {
       .mockRejectedValueOnce(
         apiError(409, {
           code: 'CHANGES_409',
-          message: '분석이 끝난 뒤에 바뀐 부분을 볼 수 있습니다.',
+          message: '분석이 끝난 뒤에 바뀐 부분을 볼 수 있어요.',
         }),
       )
       .mockResolvedValueOnce(changes())
 
     const wrapper = await mountTab()
     expect(wrapper.find('[role="alert"]').text()).toContain(
-      '분석이 끝난 뒤에 바뀐 부분을 볼 수 있습니다.',
+      '분석이 끝난 뒤에 바뀐 부분을 볼 수 있어요.',
     )
 
     await wrapper.find('[role="alert"] button').trigger('click')

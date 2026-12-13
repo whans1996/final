@@ -117,9 +117,9 @@ describe('RowList 상태 (WP-12a AC2)', () => {
   })
 
   it('AC2 error면 빨간 글자 한 줄과 "다시 시도" 버튼이고 누르면 retry를 내보낸다', async () => {
-    const wrapper = mountList({ error: '목록을 불러오지 못했습니다.' })
+    const wrapper = mountList({ error: '목록을 불러오지 못했어요.' })
     const alert = wrapper.find('[role="alert"]')
-    expect(alert.find('p').text()).toBe('목록을 불러오지 못했습니다.')
+    expect(alert.find('p').text()).toBe('목록을 불러오지 못했어요.')
     expect(alert.find('p').classes()).toContain('text-danger')
     await alert.find('button').trigger('click')
     expect(alert.find('button').text()).toBe('다시 시도')

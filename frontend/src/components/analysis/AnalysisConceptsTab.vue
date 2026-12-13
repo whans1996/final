@@ -164,11 +164,11 @@ async function link(concept) {
         data-message="pending"
         role="status"
       >
-        새 개념 {{ result.pendingCount }}개는 관리자 검수 후 카드로 공개됩니다.
+        새 개념 {{ result.pendingCount }}개는 관리자 검수 후 카드로 공개돼요.
       </p>
       <EmptyState
         v-if="result.items.length === 0"
-        message="이 분석에서 연결된 개념 카드가 없습니다."
+        message="이 분석에서 연결된 개념 카드가 없어요."
       />
       <ul
         v-else

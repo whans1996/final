@@ -85,7 +85,7 @@ async function confirmCancel() {
       >
         달성 완료 · {{ monthDay(participation.completedAt) }}
       </span>
-      <p v-else-if="ended" class="text-text-muted">종료된 챌린지입니다.</p>
+      <p v-else-if="ended" class="text-text-muted">종료된 챌린지예요.</p>
       <BaseButton v-if="action" :to="action.to" class="self-start" data-action="go-goal">
         {{ action.label }}
       </BaseButton>
@@ -100,7 +100,7 @@ async function confirmCancel() {
         참여 취소
       </BaseButton>
     </template>
-    <p v-else-if="ended" class="text-text-muted">종료된 챌린지입니다.</p>
+    <p v-else-if="ended" class="text-text-muted">종료된 챌린지예요.</p>
     <BaseButton v-else data-action="join" :disabled="busy" @click="join">참여하기</BaseButton>
 
     <p v-if="error" class="text-danger" role="alert" data-testid="join-error">{{ error }}</p>
@@ -108,7 +108,7 @@ async function confirmCancel() {
     <ConfirmDialog
       v-model:open="confirming"
       title="참여를 취소할까요?"
-      message="지금까지의 달성도는 사라지고, 다시 참여하면 시작일부터 다시 셉니다."
+      message="지금까지의 달성도는 사라지고, 다시 참여하면 시작일부터 다시 세어요."
       confirm-label="참여 취소"
       cancel-label="닫기"
       danger

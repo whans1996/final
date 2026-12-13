@@ -7,7 +7,7 @@ defineProps({
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
   empty: { type: Boolean, default: false },
-  emptyMessage: { type: String, default: '아직 내용이 없습니다.' },
+  emptyMessage: { type: String, default: '아직 내용이 없어요.' },
 })
 
 const emit = defineEmits(['retry'])

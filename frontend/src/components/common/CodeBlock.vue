@@ -38,7 +38,7 @@ watch(
     } catch (error) {
       if (!req.isCurrent() || warned) return
       warned = true
-      console.warn('[CodeBlock] 문법 색을 불러오지 못해 평문으로 보여 줍니다.', error)
+      console.warn('[CodeBlock] 문법 색을 불러오지 못해 평문으로 보여 줘요.', error)
     }
   },
   { immediate: true },

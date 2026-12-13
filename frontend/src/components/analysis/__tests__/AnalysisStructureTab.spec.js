@@ -126,7 +126,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
 
     const wrapper = mountTab()
-    expect(wrapper.text()).toContain('구조를 불러오는 중입니다…')
+    expect(wrapper.text()).toContain('구조를 불러오는 중이에요…')
     await vi.waitFor(() =>
       expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
     )
@@ -183,7 +183,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-message="edges-truncated"]').text()).toBe(
-      '연결이 많아 일부만 보여 줍니다.',
+      '연결이 많아 일부만 보여 줘요.',
     )
   })
 
@@ -216,8 +216,8 @@ describe('AnalysisStructureTab (F-21a)', () => {
     expect(unresolved.attributes('open')).toBeUndefined()
     expect(unresolved.find('summary').text()).toBe('확인하지 못한 연결 2개')
     expect(unresolved.findAll('li').map((li) => li.text().replace(/\s+/g, ' '))).toEqual([
-      'TodoService.java:5 · 분석에 포함되지 않은 프로젝트 파일을 참조합니다 · com.example.todo.TodoValidator',
-      'todoApi.js:15 · 요청 주소가 실행 중에 정해져 코드만으로 확정할 수 없습니다 · http.get(url)',
+      'TodoService.java:5 · 분석에 포함되지 않은 프로젝트 파일을 참조해요 · com.example.todo.TodoValidator',
+      'todoApi.js:15 · 요청 주소가 실행 중에 정해져 코드만으로 확정할 수 없어요 · http.get(url)',
     ])
 
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure({ unresolved: [] }))
@@ -234,9 +234,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
       expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
     )
 
-    expect(wrapper.find('[data-message="no-edges"]').text()).toBe(
-      '파일 사이 연결을 찾지 못했습니다.',
-    )
+    expect(wrapper.find('[data-message="no-edges"]').text()).toBe('파일 사이 연결을 찾지 못했어요.')
     // Codex #438 P1: 연결이 없는 분석도 폴더 → 파일 → 메서드로 들어갈 수 있다
     expect(wrapper.find('[data-role="map-trail"]').exists()).toBe(true)
     expect(wrapper.find('[data-role="legend"]').exists()).toBe(true)
@@ -258,14 +256,14 @@ describe('AnalysisStructureTab (F-21a)', () => {
 
   it('AC15 API가 실패하면 서버 메시지와 다시 시도를 보여 주고, 다시 시도하면 불러온다', async () => {
     analysesApi.fetchAnalysisStructure.mockRejectedValueOnce(
-      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' }),
     )
     analysesApi.fetchAnalysisStructure.mockResolvedValueOnce(structure())
 
     const wrapper = mountTab()
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('분석을 찾을 수 없습니다.')
+    expect(wrapper.find('[role="alert"]').text()).toBe('분석을 찾을 수 없어요.')
     await wrapper.find('[data-action="retry-load"]').trigger('click')
     await flushPromises()
 
@@ -473,7 +471,7 @@ describe('AnalysisStructureTab 코드 지도 확대 (WP-5 AC17·AC18)', () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
     analysesApi.fetchFileSymbols
       .mockRejectedValueOnce(
-        apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' }),
+        apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없어요.' }),
       )
       .mockResolvedValueOnce({ symbols: [] })
     const w = mountTab()
@@ -486,7 +484,7 @@ describe('AnalysisStructureTab 코드 지도 확대 (WP-5 AC17·AC18)', () => {
     })
     await flushPromises()
 
-    expect(w.find('[role="alert"]').text()).toBe('파일을 찾을 수 없습니다.')
+    expect(w.find('[role="alert"]').text()).toBe('파일을 찾을 수 없어요.')
     await w.find('[data-action="retry-symbols"]').trigger('click')
     await flushPromises()
     expect(w.find('[data-message="no-symbols"]').text()).toContain('메서드를 찾지 못했어요')
@@ -580,7 +578,7 @@ describe('AnalysisStructureTab 여기서 시작 (WP-5 AC29)', () => {
     analysesApi.requestAnalysisFlows.mockRejectedValue(
       apiError(400, {
         code: 'ANALYSIS_003',
-        message: '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
+        message: '실행 흐름은 분석 하나에 6개까지 만들 수 있어요.',
       }),
     )
     const w = mountTab({ mine: true, apis: APIS })
@@ -589,7 +587,7 @@ describe('AnalysisStructureTab 여기서 시작 (WP-5 AC29)', () => {
     await startFrom(w, 'GET /api/todos')
 
     expect(w.get('[data-error="start-flow"]').text()).toBe(
-      '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
+      '실행 흐름은 분석 하나에 6개까지 만들 수 있어요.',
     )
   })
 

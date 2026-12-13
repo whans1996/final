@@ -38,7 +38,7 @@ describe('AnalysisExportButton (WP-11 AC15)', () => {
 
   it('AC15 진행 중이라 409면 서버 문구를 보이고 저장하지 않는다', async () => {
     analysesApi.downloadAnalysisMarkdown.mockRejectedValue(
-      apiError(409, { code: 'ANALYSIS_031', message: '분석이 끝난 뒤에 쓸 수 있습니다.' }),
+      apiError(409, { code: 'ANALYSIS_031', message: '분석이 끝난 뒤에 쓸 수 있어요.' }),
     )
     const wrapper = mount(AnalysisExportButton, { props: { analysisId: 42 } })
 
@@ -46,7 +46,7 @@ describe('AnalysisExportButton (WP-11 AC15)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-error="analysis-export"]').text()).toBe(
-      '분석이 끝난 뒤에 쓸 수 있습니다.',
+      '분석이 끝난 뒤에 쓸 수 있어요.',
     )
     expect(pitchFormat.saveBlob).not.toHaveBeenCalled()
   })

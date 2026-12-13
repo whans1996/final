@@ -66,7 +66,7 @@ describe('UserChallenges 프로필 "참여 챌린지" 절 (F-25 AC15)', () => {
     challengesApi.fetchUserChallenges.mockResolvedValue(page([], { size: 6, total: 0 }))
 
     const other = await mountSection({ userId: 3 })
-    expect(other.text()).toContain('아직 참여한 챌린지가 없습니다.')
+    expect(other.text()).toContain('아직 참여한 챌린지가 없어요.')
     expect(other.find('[data-action="browse-challenges"]').exists()).toBe(false)
 
     const mine = await mountSection({ userId: 3, isMe: true })

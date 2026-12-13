@@ -257,7 +257,7 @@ watch(
           다시 시도
         </BaseButton>
       </div>
-      <p v-else-if="!files.length" class="text-text-muted">저장된 파일이 없습니다.</p>
+      <p v-else-if="!files.length" class="text-text-muted">저장된 파일이 없어요.</p>
       <template v-else>
         <section
           v-for="group in groups"
@@ -337,14 +337,14 @@ watch(
       </button>
       <p class="sr-only" role="status" data-notice="explained">{{ explainNotice }}</p>
       <p v-if="selectedFileId == null" class="text-text-muted">
-        목록에서 파일을 고르면 설명과 코드를 보여 줍니다.
+        목록에서 파일을 고르면 설명과 코드를 보여 줘요.
       </p>
       <p v-else-if="fileLoading" class="text-text-muted">파일을 불러오는 중…</p>
       <!-- 남·비회원에게는 선별 밖 파일도 ANALYSIS_001이다 (WP-1 AC3·AC6) -->
       <p v-else-if="fileNotFound && !mine" class="text-text-muted" data-message="file-outside">
         공개 범위 밖 파일이에요
       </p>
-      <p v-else-if="fileNotFound" class="text-danger">파일을 찾을 수 없습니다.</p>
+      <p v-else-if="fileNotFound" class="text-danger">파일을 찾을 수 없어요.</p>
       <div v-else-if="fileError" class="flex flex-col items-start gap-2">
         <p class="text-danger" role="alert">{{ fileError }}</p>
         <BaseButton variant="secondary" size="sm" data-action="retry-file" @click="loadFile">
@@ -408,7 +408,7 @@ watch(
             {{
               file.selected === false
                 ? '분석 때 설명하지 않은 파일이에요.'
-                : '이 파일은 설명을 만들지 못했습니다.'
+                : '이 파일은 설명을 만들지 못했어요.'
             }}
           </p>
           <FileExplainRequest

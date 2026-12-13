@@ -150,7 +150,7 @@ describe('ExplanationParagraph (WP-6 I3 AC24 · C5 AC20)', () => {
   it('AC24 저장이 실패하면 편집을 열어 둔 채 오류를 보인다', async () => {
     const { wrapper } = await mountParagraph(P('AI 원문'), { mine: true })
     api.saveExplanationNote.mockRejectedValue(
-      apiError(404, { code: 'ANALYSIS_018', message: '설명 문단을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'ANALYSIS_018', message: '설명 문단을 찾을 수 없어요.' }),
     )
 
     await wrapper.find('[data-action="edit-paragraph"]').trigger('click')
@@ -159,7 +159,7 @@ describe('ExplanationParagraph (WP-6 I3 AC24 · C5 AC20)', () => {
     await flushPromises()
 
     expect(wrapper.find('form').exists()).toBe(true)
-    expect(wrapper.find('[data-error="paragraph"]').text()).toBe('설명 문단을 찾을 수 없습니다.')
+    expect(wrapper.find('[data-error="paragraph"]').text()).toBe('설명 문단을 찾을 수 없어요.')
     wrapper.unmount()
   })
 

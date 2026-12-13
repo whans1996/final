@@ -29,12 +29,12 @@ describe('FormField (F-29a AC8)', () => {
   it('AC8 error가 있으면 빨간 문구와 aria-invalid·aria-describedby가 붙고 hint는 숨는다', () => {
     const wrapper = mountField({
       label: '이메일',
-      error: '이메일 형식이 아닙니다.',
+      error: '이메일 형식이 아니에요.',
       hint: '회사 메일',
     })
     const input = wrapper.find('input')
     const message = wrapper.find('[data-error]')
-    expect(message.text()).toBe('이메일 형식이 아닙니다.')
+    expect(message.text()).toBe('이메일 형식이 아니에요.')
     expect(message.classes()).toContain('text-danger')
     expect(input.attributes('aria-invalid')).toBe('true')
     expect(input.attributes('aria-describedby')).toBe(message.attributes('id'))
