@@ -40,7 +40,7 @@
     <!-- 작업(LevelRunJob)의 쓰기는 모두 시작 때 읽은 attempt와 같고 RUNNING일 때만 한다 (V34).
          취소됐거나 같은 행이 다시 요청됐으면 0행이라 옛 작업은 아무것도 바꾸지 않는다 -->
     <update id="startRun">
-        UPDATE analysis_level_runs SET status = 'RUNNING'
+        UPDATE analysis_level_runs SET status = 'RUNNING', started_at = #{now}
         WHERE id = #{id} AND attempt = #{attempt} AND status = 'PENDING'
     </update>
 
@@ -125,7 +125,7 @@
     <update id="failInterrupted">
         UPDATE analysis_level_runs SET status = 'FAILED', error_code = #{errorCode}, finished_at = #{now}
         WHERE status IN ('PENDING', 'RUNNING')
-          <if test="before != null">AND requested_at &lt; #{before}</if>
+          <if test="before != null">AND status = 'RUNNING' AND started_at IS NOT NULL AND started_at &lt; #{before}</if>
     </update>
 
     <!-- AC12. 진행 중이거나 이번 요청에서 만든 단위가 있는 DONE·CANCELED만 센다.

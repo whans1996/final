@@ -37,4 +37,16 @@ class QuickExecutorConfigTest extends IntegrationTestBase {
         assertThat(context.getBean("flowExecutor")).isNotSameAs(quickExecutor);
         assertThat(context.getBean(AnalysisExecutorConfig.EXECUTOR)).isNotSameAs(quickExecutor);
     }
+
+    @Test
+    void UC1_AC7_분석과_흐름_실행기는_설정_기본값_3_100과_4_100이다() {
+        ThreadPoolTaskExecutor analysis =
+                (ThreadPoolTaskExecutor) context.getBean(AnalysisExecutorConfig.EXECUTOR);
+        ThreadPoolTaskExecutor flow = (ThreadPoolTaskExecutor) context.getBean("flowExecutor");
+        assertThat(analysis.getCorePoolSize()).isEqualTo(3);
+        assertThat(analysis.getMaxPoolSize()).isEqualTo(3);
+        assertThat(analysis.getQueueCapacity()).isEqualTo(100);
+        assertThat(flow.getCorePoolSize()).isEqualTo(4);
+        assertThat(flow.getQueueCapacity()).isEqualTo(100);
+    }
 }
