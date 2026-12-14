@@ -136,6 +136,15 @@ public final class QuizPrompts {
      * 문항 더 만들기 지시 (WP-7 AC20). 기본 퀴즈 프롬프트 뒤에 붙인다: 기본 프롬프트 파일을 바꾸지 않아 분석 파이프라인·평가(EV-3)의 입력은 그대로다.
      * 지금 문항의 질문은 데이터 구획으로 넣는다.
      */
+    /**
+     * 퀴즈 템플릿 {@code {{perFileMax}}}: 근거 파일 하나에 낼 문항 수. 파서가 버리는 기준({@link
+     * QuizResponseParser#perFileCap})과 같고, 최대 문항 수를 넘지 않는다 (UC-3 Q3, PR #511 Codex 리뷰: 파일이 적으면
+     * 늘린다).
+     */
+    public static String perFileMax(Map<Integer, QuizEvidence.Source> sources, int max) {
+        return String.valueOf(Math.min(max, QuizResponseParser.perFileCap(sources, max)));
+    }
+
     public static String moreSection(
             int count, QuizDifficulty difficulty, List<String> existingQuestions) {
         StringBuilder sb = new StringBuilder();

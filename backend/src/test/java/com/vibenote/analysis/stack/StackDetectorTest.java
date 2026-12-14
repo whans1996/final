@@ -214,6 +214,28 @@ class StackDetectorTest {
         assertThat(StackDetector.detect(List.of(new SourceFile("pom.xml", pom))))
                 .isEqualTo("DB SQLite");
         assertThat(StackDetector.isConfigFile("src/test/resources/application.yml")).isFalse();
+
+        // 여러 줄로 쓴 테스트 의존성도 뺀다 (PR #511 Codex 리뷰)
+        String multiline =
+                """
+                dependencies {
+                    implementation("org.springframework.boot:spring-boot-starter-web")
+                    testImplementation(
+                        "org.testcontainers:postgresql:1.20.0"
+                    )
+                    testRuntimeOnly(platform("x:bom:1")) {
+                    }
+                    androidTestImplementation(
+                        group = "com.h2database", name = "h2", version = property("h2")
+                    )
+                    runtimeOnly("org.xerial:sqlite-jdbc")
+                }
+                """;
+        assertThat(StackDetector.withoutTestScope(multiline))
+                .doesNotContain("postgresql", "h2database")
+                .contains("spring-boot-starter-web", "sqlite-jdbc");
+        assertThat(StackDetector.detect(List.of(new SourceFile("build.gradle.kts", multiline))))
+                .endsWith("DB SQLite");
         assertThat(StackDetector.isConfigFile("src/main/resources/application.yml")).isTrue();
     }
 

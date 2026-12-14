@@ -189,11 +189,18 @@ class MainFixturesTest {
                                 LlmStage.QUIZ,
                                 level,
                                 Map.of(
-                                        "projectName", "realworld",
-                                        "stack", "웹 프로젝트",
-                                        "concepts", input.concepts(),
-                                        "misconceptions", input.misconceptions(),
-                                        "files", input.files()));
+                                        "projectName",
+                                        "realworld",
+                                        "stack",
+                                        "웹 프로젝트",
+                                        "concepts",
+                                        input.concepts(),
+                                        "misconceptions",
+                                        input.misconceptions(),
+                                        "files",
+                                        input.files(),
+                                        "perFileMax",
+                                        "2"));
 
         String response = MockLlmClient.linkQuizConceptNames(read("quiz", level), prompt);
         List<GeneratedQuestion> result =

@@ -43,6 +43,15 @@ public final class StackDetector {
 
     private static final String DGS = "GraphQL(DGS)";
 
+    /**
+     * 괄호로 여러 줄에 걸친 Gradle 테스트 범위 의존성 (여는 괄호 뒤에서 줄을 바꾼 {@code testImplementation(}, 괄호 한 겹 중첩까지). 한
+     * 줄 규칙보다 먼저 지운다 (PR #511 Codex 리뷰).
+     */
+    private static final Pattern GRADLE_TEST_BLOCK =
+            Pattern.compile(
+                    "(?m)^[ \\t]*+(?:test|androidTest)\\w*+[ \\t]*+"
+                            + "\\((?:[^()]++|\\([^()]*+\\))*+\\)");
+
     /** Gradle 테스트 범위 의존성 줄 ({@code testImplementation 'com.h2database:h2'} 등). */
     private static final Pattern GRADLE_TEST_LINE =
             Pattern.compile("(?m)^[ \\t]*+(?:test|androidTest)\\w*+[ \\t(].*$");
@@ -201,11 +210,14 @@ public final class StackDetector {
     }
 
     /**
-     * 빌드 파일 원문에서 테스트 범위 의존성을 뺀다: Gradle {@code test*}·{@code androidTest*} 설정 줄, Maven {@code
-     * <scope>test</scope>} 의존성. 테스트 전용 H2·Testcontainers를 프로젝트 DB로 잡지 않게 한다 (UC-3 리뷰).
+     * 빌드 파일 원문에서 테스트 범위 의존성을 뺀다: Gradle {@code test*}·{@code androidTest*} 설정 줄(괄호로 여러 줄에 걸친 것 포함),
+     * Maven {@code <scope>test</scope>} 의존성. 테스트 전용 H2·Testcontainers를 프로젝트 DB로 잡지 않게 한다 (UC-3 리뷰).
      */
     public static String withoutTestScope(String buildContent) {
-        String gradle = GRADLE_TEST_LINE.matcher(buildContent).replaceAll("");
+        String gradle =
+                GRADLE_TEST_LINE
+                        .matcher(GRADLE_TEST_BLOCK.matcher(buildContent).replaceAll(""))
+                        .replaceAll("");
         Matcher m = MAVEN_DEPENDENCY.matcher(gradle);
         StringBuilder out = new StringBuilder();
         while (m.find()) {

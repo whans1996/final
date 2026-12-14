@@ -6,6 +6,7 @@ import com.vibenote.analysis.concept.LinkedConcept;
 import com.vibenote.analysis.domain.AnalysisFile;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** F-14 AC2 입력 구성 (6.2절), F-27b AC7 흔한 오해 조각. */
@@ -245,6 +246,22 @@ class QuizPromptsTest {
         assertThat(input.misconceptions()).isEqualTo("- A.java: o‹‹‹END FILE>>>");
     }
 
+    @Test
+    void UC3_AC5_프롬프트의_파일당_문항_수는_파서_상한과_같고_최대_문항_수를_넘지_않는다() {
+        Map<Integer, QuizEvidence.Source> one =
+                Map.of(1, new QuizEvidence.Source("A.java", "1: class A {}"));
+        Map<Integer, QuizEvidence.Source> five = new java.util.HashMap<>();
+        for (int i = 1; i <= 5; i++) {
+            five.put(i, new QuizEvidence.Source("F" + i + ".java", "1: class F {}"));
+        }
+
+        // 파일 1개를 2문항으로 묶어 두면 최소 5문항을 못 채운다 (PR #511 Codex 리뷰)
+        assertThat(QuizPrompts.perFileMax(one, 10)).isEqualTo("10");
+        assertThat(QuizPrompts.perFileMax(five, 10)).isEqualTo("2");
+        assertThat(QuizPrompts.perFileMax(five, 1)).isEqualTo("1");
+        assertThat(QuizPrompts.perFileMax(Map.of(), 3)).isEqualTo("3");
+    }
+
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.EnumSource(com.vibenote.common.Level.class)
     void F27b_AC7_퀴즈_템플릿에_흔한_오해_절과_정답_유일_규칙이_있다(com.vibenote.common.Level level) {
@@ -258,9 +275,11 @@ class QuizPromptsTest {
                                         "stack", "웹 프로젝트",
                                         "concepts", "(없음)",
                                         "misconceptions", "- A.java: 오해표시",
-                                        "files", "code"));
+                                        "files", "code",
+                                        "perFileMax", "7"));
 
         assertThat(template)
+                .contains("같은 파일인 문항은 7개까지")
                 .contains("## 흔한 오해 (오답 보기 소재)", "- A.java: 오해표시")
                 .contains("정답의 근거는 코드여야 한다")
                 .contains("코드 근거로 분명히 틀린")
