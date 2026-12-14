@@ -239,7 +239,8 @@ class FlowServiceTest extends FlowTestSupport {
         Map<String, Object> row = flowRow(flowId);
         assertThat(row.get("status")).isEqualTo("FAILED");
         assertThat(row.get("error_code")).isEqualTo("ANALYSIS_500");
-        verify(generator, never()).generate(anyLong());
+        // 앞 테스트가 실제 실행기로 띄운 비동기 생성이 늦게 끝나 공유 mock에 섞일 수 있어 이 흐름만 본다
+        verify(generator, never()).generate(flowId);
         assertThat(flowService.list(userId, analysisId).get(0).errorMessage())
                 .isEqualTo("실행 흐름 생성이 중단되었습니다. 다시 요청해 주세요.");
     }
