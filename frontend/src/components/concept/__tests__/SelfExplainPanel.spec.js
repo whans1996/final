@@ -290,14 +290,14 @@ describe('SelfExplainPanel (WP-7 AC32·AC33)', () => {
     conceptsApi.requestSelfExplanation.mockRejectedValue(
       apiError(429, {
         code: 'CONCEPT_004',
-        message: '오늘 설명 피드백 횟수(20회)를 모두 썼습니다. 내일 다시 받을 수 있어요.',
+        message: '오늘 설명 피드백 횟수(20회)를 모두 썼어요. 내일 다시 받을 수 있어요.',
       }),
     )
     const wrapper = await mountPanel()
     await wrapper.find('textarea').setValue(TEXT)
     await wrapper.find('[data-action="self-explain"]').trigger('click')
     await flushPromises()
-    expect(wrapper.find('[role="alert"]').text()).toContain('모두 썼습니다')
+    expect(wrapper.find('[role="alert"]').text()).toContain('모두 썼어요')
 
     // 다른 화면에서 다 쓴 상태로 새로 들어온다
     setActivePinia(createPinia())
@@ -312,7 +312,7 @@ describe('SelfExplainPanel (WP-7 AC32·AC33)', () => {
     conceptsApi.requestSelfExplanation.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '요청 값이 올바르지 않습니다.',
+        message: '요청 값이 올바르지 않아요.',
         details: { text: '설명은 30자 이상 써 주세요.' },
       }),
     )
@@ -343,5 +343,30 @@ describe('GradeButtons 제안 강조 (WP-7 AC32)', () => {
     expect(wrapper.find('[data-grade="HARD"]').text()).toContain('제안')
     expect(wrapper.find('[data-grade="GOOD"]').attributes('data-suggested')).toBeUndefined()
     expect(wrapper.emitted('grade')).toBeUndefined()
+  })
+})
+
+describe('SelfExplainPanel 떠나기 경고 (UC-5 P2)', () => {
+  it('UC-5 AC15 보내지 않은 설명이 있으면 다른 화면으로 갈 때 확인창을 띄운다', async () => {
+    const { createMemoryHistory, createRouter } = await import('vue-router')
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/concepts/:id', component: { template: '<div />' } },
+        { path: '/dashboard', component: { template: '<div />' } },
+      ],
+    })
+    await router.push('/concepts/57')
+    const wrapper = mount(SelfExplainPanel, {
+      props: { conceptId: 57 },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+    await wrapper.find('textarea').setValue('트랜잭션은 한 묶음으로 처리하는 것')
+    router.push('/dashboard')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/concepts/57')
+    expect(wrapper.findComponent({ name: 'ConfirmDialog' }).props('open')).toBe(true)
+    wrapper.unmount()
   })
 })

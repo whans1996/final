@@ -51,8 +51,10 @@ function compareLayers(a, b) {
 export function layoutGraph(graph) {
   const columns = new Map()
   for (const n of graph.nodes) {
-    if (!columns.has(n.data.layer)) columns.set(n.data.layer, [])
-    columns.get(n.data.layer).push(n)
+    // UC-4 M6: 폴더 노드는 안에 든 파일의 주된 레이어(layoutLayer) 줄에 놓는다
+    const row = n.data.layoutLayer ?? n.data.layer
+    if (!columns.has(row)) columns.set(row, [])
+    columns.get(row).push(n)
   }
   const adjacent = new Map(graph.nodes.map((n) => [n.id, new Set()]))
   for (const e of graph.edges) {
@@ -137,6 +139,9 @@ export function buildGraph({ nodes = [], edges = [] } = {}, { keepIsolated = fal
         folder: n.folder ?? null,
         fileCount: n.fileCount ?? null,
         selectedCount: n.selectedCount ?? null,
+        // UC-4 M6 배치용 레이어(폴더), M3 분석 전체 연결(확대 단계의 파일)
+        layoutLayer: n.layoutLayer ?? null,
+        links: n.links ?? null,
       },
     }))
   return layoutGraph({ nodes: graphNodes, edges: [...kept.values()] })

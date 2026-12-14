@@ -72,7 +72,7 @@ function retry() {
           <RouterLink to="/community" data-action="browse-community">커뮤니티 둘러보기</RouterLink>
         </template>
       </EmptyState>
-      <EmptyState v-else message="새 활동이 없습니다" />
+      <EmptyState v-else message="새 활동이 없어요" />
     </template>
 
     <div

@@ -87,10 +87,10 @@ describe('ChallengeListView (F-25 AC12 SC-12)', () => {
     challengesApi.fetchMyChallenges.mockResolvedValue(page([]))
 
     const upcoming = await mountList('/challenges?status=UPCOMING')
-    expect(upcoming.wrapper.text()).toContain('예정된 챌린지가 없습니다.')
+    expect(upcoming.wrapper.text()).toContain('예정된 챌린지가 없어요.')
 
     const mine = await mountList('/challenges?status=MY', { loggedIn: true })
-    expect(mine.wrapper.text()).toContain('참여한 챌린지가 없습니다.')
+    expect(mine.wrapper.text()).toContain('참여한 챌린지가 없어요.')
   })
 
   it('AC12 불러오기에 실패하면 서버 메시지와 "다시 시도"를 보여 준다', async () => {

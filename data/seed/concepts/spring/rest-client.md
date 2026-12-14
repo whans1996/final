@@ -3,6 +3,8 @@ name: RestClient (외부 API 호출)
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/integration/rest-clients.html
+prereq: REST API와 HTTP 메서드, JSON 직렬화 (Jackson)
+ncs: 2001020211_23v6, 2001020206_23v6
 ---
 
 ## summary

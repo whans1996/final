@@ -74,7 +74,7 @@ describe('http 401 처리 (F-02 AC9)', () => {
     return calls
   }
 
-  const AUTH_401 = { code: 'AUTH_401', message: '로그인이 필요합니다.', details: null }
+  const AUTH_401 = { code: 'AUTH_401', message: '로그인이 필요해요.', details: null }
   const session = (token) => ({
     accessToken: token,
     expiresIn: 1800,
@@ -159,6 +159,20 @@ describe('http 401 처리 (F-02 AC9)', () => {
     expect(onUnauthorized).toHaveBeenLastCalledWith()
   })
 
+  it('UC-1 AC9 refresh가 요청 한도(429)에 걸리면 로그아웃하지 않고 그 오류를 돌려준다', async () => {
+    useAuthStore().setSession(session('expired'))
+    const tooMany = Object.assign(new Error('429'), {
+      response: { status: 429, headers: { 'retry-after': '1' }, data: { code: 'COMMON_429' } },
+    })
+    authApi.refresh.mockRejectedValue(tooMany)
+    respondWith(() => ({ status: 401, data: AUTH_401 }))
+
+    await expect(http.get('/users/me')).rejects.toBe(tooMany)
+
+    expect(useAuthStore().isLoggedIn).toBe(true)
+    expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+
   it('이슈 376 GET은 refresh가 실패하면 토큰 없이 한 번 더 요청해 비회원 응답을 보인다 (공개 화면)', async () => {
     useAuthStore().setSession(session('expired'))
     authApi.refresh.mockRejectedValue(new Error('AUTH_002'))
@@ -225,7 +239,7 @@ describe('http 401 처리 (F-02 AC9)', () => {
     useAuthStore().setSession(session('token'))
     respondWith(() => ({
       status: 401,
-      data: { code: 'AUTH_001', message: '이메일 또는 비밀번호가 올바르지 않습니다.' },
+      data: { code: 'AUTH_001', message: '이메일 또는 비밀번호가 올바르지 않아요.' },
     }))
     await expect(http.post('/auth/login', {})).rejects.toThrow('status 401')
 
@@ -255,9 +269,9 @@ describe('http 401 처리 (F-02 AC9)', () => {
 describe('errorMessage / errorCode', () => {
   it('백엔드가 보낸 한국어 메시지와 코드를 꺼낸다', () => {
     const error = {
-      response: { data: { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없습니다.' } },
+      response: { data: { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없어요.' } },
     }
-    expect(errorMessage(error)).toBe('개념 카드를 찾을 수 없습니다.')
+    expect(errorMessage(error)).toBe('개념 카드를 찾을 수 없어요.')
     expect(errorCode(error)).toBe('CONCEPT_404')
   })
 

@@ -141,11 +141,24 @@ describe('AnalysisFlowsTab (F-07)', () => {
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
   })
 
+  it('UC-5 AC2 "실행 흐름 만들기"와 남은 횟수가 API 목록 위에 있다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    const wrapper = await mountTab()
+    const html = wrapper.html()
+    const button = html.indexOf('data-action="request-flows"')
+    const firstRow = html.indexOf('data-api-row=')
+    expect(button).toBeGreaterThan(-1)
+    expect(button).toBeLessThan(firstRow)
+    expect(wrapper.find('[data-section="flow-request-actions"] #flow-usage-note').exists()).toBe(
+      true,
+    )
+  })
+
   it('AC14 남은 개수까지만 체크되고 버튼에 고른 개수를 보여 준다', async () => {
     analysesApi.fetchAnalysisFlows.mockResolvedValue(doneFlows(4))
     const wrapper = await mountTab()
 
-    expect(wrapper.text()).toContain('2개 더 만들 수 있습니다')
+    expect(wrapper.text()).toContain('2개 더 만들 수 있어요')
     await checkbox(wrapper, 'PATCH /api/todos/{id}').setValue(true)
     await checkbox(wrapper, 'DELETE /api/todos/{id}').setValue(true)
 
@@ -161,7 +174,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
 
     const wrapper = await mountTab({ apis: [] })
 
-    expect(wrapper.text()).toContain('탐지된 API가 없어 실행 흐름을 만들 수 없습니다.')
+    expect(wrapper.text()).toContain('탐지된 API가 없어 실행 흐름을 만들 수 없어요.')
     expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
   })
 
@@ -170,7 +183,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
 
     const wrapper = await mountTab()
 
-    expect(wrapper.text()).toContain('실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.')
+    expect(wrapper.text()).toContain('실행 흐름은 분석 하나에 6개까지 만들 수 있어요.')
     expect(checkbox(wrapper, 'DELETE /api/todos/{id}').attributes('disabled')).toBeDefined()
     expect(
       checkbox(wrapper, 'DELETE /api/todos/{id}', 'FAILURE').attributes('disabled'),
@@ -209,7 +222,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
 
     const wrapper = await mountTab()
 
-    expect(wrapper.text()).toContain('1개 더 만들 수 있습니다')
+    expect(wrapper.text()).toContain('1개 더 만들 수 있어요')
     expect(
       checkbox(wrapper, 'PATCH /api/todos/{id}', 'FAILURE').attributes('disabled'),
     ).toBeUndefined()
@@ -270,7 +283,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
     expect(analysesApi.requestAnalysisFlows).toHaveBeenCalledWith(42, [
       { method: 'POST', path: '/api/todos', scenario: 'NORMAL' },
     ])
-    expect(wrapper.text()).toContain('실행 흐름을 만드는 중입니다…')
+    expect(wrapper.text()).toContain('실행 흐름을 만드는 중이에요…')
     const callsAfterRequest = analysesApi.fetchAnalysisFlows.mock.calls.length
 
     const refreshOriginal = vi
@@ -332,7 +345,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
         path: '/api/todos/{id}',
         status: 'FAILED',
         errorCode: 'LLM_503',
-        errorMessage: 'AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.',
+        errorMessage: 'AI 응답을 받지 못했어요. 잠시 후 다시 시도해 주세요.',
       }),
     ])
     analysesApi.requestAnalysisFlows.mockResolvedValue([
@@ -340,7 +353,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
     ])
     const wrapper = await mountTab()
 
-    expect(wrapper.text()).toContain('AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.')
+    expect(wrapper.text()).toContain('AI 응답을 받지 못했어요. 잠시 후 다시 시도해 주세요.')
     await wrapper.find('[data-action="retry-flow"]').trigger('click')
     await flushPromises()
 
@@ -354,7 +367,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
     analysesApi.requestAnalysisFlows.mockRejectedValueOnce(
       apiError(400, {
         code: 'ANALYSIS_003',
-        message: '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
+        message: '실행 흐름은 분석 하나에 6개까지 만들 수 있어요.',
       }),
     )
     const wrapper = await mountTab()
@@ -364,7 +377,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
     await flushPromises()
 
     expect(wrapper.find('[role="alert"]').text()).toBe(
-      '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
+      '실행 흐름은 분석 하나에 6개까지 만들 수 있어요.',
     )
     expect(checkbox(wrapper, 'POST /api/todos').element.checked).toBe(true)
 
@@ -382,7 +395,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
     analysesApi.requestAnalysisFlows.mockRejectedValueOnce(
       apiError(400, {
         code: 'ANALYSIS_003',
-        message: '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
+        message: '실행 흐름은 분석 하나에 6개까지 만들 수 있어요.',
       }),
     )
     const wrapper = await mountTab()
@@ -395,7 +408,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
     expect(analysesApi.fetchAnalysisFlows).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[data-message="limit"]').exists()).toBe(true)
     expect(wrapper.find('[role="alert"]').text()).toBe(
-      '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
+      '실행 흐름은 분석 하나에 6개까지 만들 수 있어요.',
     )
   })
 
@@ -458,7 +471,7 @@ describe('AnalysisFlowsTab 읽기 전용 (F-19 AC14)', () => {
 
     const wrapper = await mountTab({ readonly: true })
 
-    expect(wrapper.text()).toContain('아직 만든 실행 흐름이 없습니다.')
+    expect(wrapper.text()).toContain('아직 만든 실행 흐름이 없어요.')
     expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0)
   })
 })
@@ -855,7 +868,7 @@ describe('AnalysisFlowsTab 흐름 삭제 (WP-5 AC27)', () => {
     expect(wrapper.find('[data-flow="1"]').exists()).toBe(false)
     expect(wrapper.emitted('flow-deleted')).toEqual([[1]])
     expect(confirmDialog(wrapper).props('open')).toBe(false)
-    expect(wrapper.text()).toContain('1개 더 만들 수 있습니다')
+    expect(wrapper.text()).toContain('1개 더 만들 수 있어요')
   })
 
   it('WP5_AC27 취소하면 지우지 않는다', async () => {
@@ -874,17 +887,19 @@ describe('AnalysisFlowsTab 흐름 삭제 (WP-5 AC27)', () => {
   it('WP5_AC27 서버가 거절하면(만드는 중 409) 메시지를 보이고 목록을 다시 불러온다', async () => {
     analysesApi.fetchAnalysisFlows.mockResolvedValue(doneFlows(1))
     analysesApi.deleteFlow.mockRejectedValue(
-      apiError(409, { code: 'ANALYSIS_027', message: '만드는 중인 실행 흐름은 지울 수 없습니다.' }),
+      apiError(409, { code: 'ANALYSIS_027', message: '만드는 중인 실행 흐름은 지울 수 없어요.' }),
     )
     const wrapper = await mountTab()
+    // 부하가 크면 폴링 한 주기가 끼어들 수 있어 횟수 대신 거절 뒤 다시 불렀는지를 본다 (pre-push 불안정, 12-13)
+    const before = analysesApi.fetchAnalysisFlows.mock.calls.length
 
     await wrapper.find('[data-action="delete-flow"]').trigger('click')
     confirmDialog(wrapper).vm.$emit('confirm')
     await flushPromises()
 
     expect(wrapper.find('[data-error="delete"]').text()).toBe(
-      '만드는 중인 실행 흐름은 지울 수 없습니다.',
+      '만드는 중인 실행 흐름은 지울 수 없어요.',
     )
-    expect(analysesApi.fetchAnalysisFlows).toHaveBeenCalledTimes(2)
+    expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBeGreaterThan(before)
   })
 })

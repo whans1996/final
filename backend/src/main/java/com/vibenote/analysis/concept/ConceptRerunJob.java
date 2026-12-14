@@ -38,17 +38,20 @@ public class ConceptRerunJob {
     }
 
     public void run(long analysisId) {
+        // UC-1: 이 실행의 번호. 감시가 실패시킨 뒤 다시 요청되면 번호가 바뀌어 이 실행의 저장·실패 기록은 버려진다
+        Integer attempt = null;
         try {
+            attempt = rerunService.attempt(analysisId);
             Analysis analysis = analysisService.findForPipeline(analysisId);
             Optional<List<ExtractedConcept>> items =
                     conceptExtractor.tryExtract(
                             analysis,
                             conceptDraftService.findAllForMatching(),
                             analysisService.findFiles(analysisId));
-            conceptLinkService.saveRerun(analysisId, items.orElse(null));
+            conceptLinkService.saveRerun(analysisId, items.orElse(null), attempt);
         } catch (RuntimeException e) {
             log.error("분석 {} 개념 다시 뽑기: 예기치 못한 오류로 FAILED", analysisId, e);
-            rerunService.markFailed(analysisId);
+            rerunService.markFailed(analysisId, attempt);
         }
     }
 }

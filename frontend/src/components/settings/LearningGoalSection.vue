@@ -128,7 +128,7 @@ const INPUT =
     </FormField>
 
     <p v-if="saved" class="m-0 text-primary" role="status" data-message="learning-goal-saved">
-      저장했습니다.
+      저장했어요.
     </p>
     <BaseButton
       type="submit"

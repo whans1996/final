@@ -4,6 +4,7 @@ category: web
 difficulty: BEGINNER
 reference: https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/Cookies
 prereq: HTTP 메시지 구조 (요청 줄·헤더·본문)
+ncs: 2001020212_23v6, 2001020611_25v6
 ---
 
 ## summary

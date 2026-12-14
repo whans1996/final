@@ -202,7 +202,7 @@ describe('NotificationBell (NT-1 AC13~AC16)', () => {
 
     resolve(page([]))
     await flushPromises()
-    expect(panel().textContent).toContain('새 알림이 없습니다')
+    expect(panel().textContent).toContain('새 알림이 없어요')
     wrapper.unmount()
   })
 
@@ -356,7 +356,7 @@ describe('NotificationBell (NT-1 AC13~AC16)', () => {
   it('AC16 모두 읽음이 실패하면 버튼 옆에 서버 message', async () => {
     api.fetchNotifications.mockResolvedValue(page([notification(1)]))
     api.markAllNotificationsRead.mockRejectedValue({
-      response: { data: { code: 'AUTH_401', message: '로그인이 필요합니다.' } },
+      response: { data: { code: 'AUTH_401', message: '로그인이 필요해요.' } },
     })
     const { wrapper } = await mountBell({ count: 1 })
 
@@ -364,7 +364,7 @@ describe('NotificationBell (NT-1 AC13~AC16)', () => {
     document.querySelector('[data-testid="mark-all-read"]').click()
     await flushPromises()
 
-    expect(panel().textContent).toContain('로그인이 필요합니다.')
+    expect(panel().textContent).toContain('로그인이 필요해요.')
     expect(badge(wrapper).text()).toBe('1')
     wrapper.unmount()
   })

@@ -2,10 +2,11 @@ package com.vibenote.showcase.dto;
 
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.common.Level;
+import com.vibenote.common.config.ClockConfig;
 import com.vibenote.showcase.domain.PublicAnalysisRow;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 /** 공개 분석 목록 항목 (WP-13a AC16). 파일 원문·메모·커밋 SHA·비밀 링크는 담지 않는다. */
@@ -46,8 +47,8 @@ public record PublicAnalysisItemResponse(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "분석 요청 시각 (Asia/Seoul)",
-                        example = "2026-12-05T21:10:00")
-                LocalDateTime createdAt,
+                        example = "2026-12-05T21:10:00+09:00")
+                OffsetDateTime createdAt,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "주인")
                 PublicAnalysisOwnerResponse owner) {
 
@@ -69,7 +70,9 @@ public record PublicAnalysisItemResponse(
                 summary,
                 stack,
                 row.getConceptCount(),
-                row.getCreatedAt(),
+                row.getCreatedAt() == null
+                        ? null
+                        : row.getCreatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime(),
                 new PublicAnalysisOwnerResponse(row.getOwnerId(), row.getOwnerNickname()));
     }
 

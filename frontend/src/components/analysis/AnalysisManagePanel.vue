@@ -19,10 +19,11 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import FormField from '@/components/common/FormField.vue'
+import { askConfirm } from '@/composables/useConfirmDialog'
 
 const TITLE_MAX = 100
 const MEMO_MAX = 1000
-const DELETE_CONFIRM = '이 분석을 삭제할까요? 퀴즈 풀이 기록은 남습니다.'
+const DELETE_CONFIRM = '이 분석을 삭제할까요? 퀴즈 풀이 기록은 남아요.'
 
 const props = defineProps({
   detail: { type: Object, required: true },
@@ -156,7 +157,7 @@ async function confirmUnpublish() {
 }
 
 async function remove() {
-  if (!window.confirm(DELETE_CONFIRM)) return
+  if (!(await askConfirm(DELETE_CONFIRM))) return
   deleting.value = true
   deleteError.value = ''
   try {
@@ -205,8 +206,14 @@ async function remove() {
       </FormField>
       <p v-if="saveError" class="text-danger" role="alert" data-error="save">{{ saveError }}</p>
       <div class="flex flex-wrap items-center gap-2">
-        <BaseButton type="submit" size="sm" data-action="save" :disabled="saving">
-          {{ saving ? '저장 중…' : '저장' }}
+        <BaseButton
+          type="submit"
+          size="sm"
+          data-action="save"
+          :loading="saving"
+          loading-label="저장 중…"
+        >
+          저장
         </BaseButton>
         <BaseButton
           variant="secondary"
@@ -243,10 +250,11 @@ async function remove() {
         variant="danger"
         size="sm"
         data-action="delete"
-        :disabled="deleting"
+        :loading="deleting"
+        loading-label="삭제 중…"
         @click="remove"
       >
-        {{ deleting ? '삭제 중…' : '삭제' }}
+        삭제
       </BaseButton>
     </div>
 
@@ -254,7 +262,7 @@ async function remove() {
       {{
         isDone
           ? '공개하면 팔로워 피드와 게시글 첨부에서 보이고, 로그인하지 않은 사람도 주소로 이 분석의 설명과 고른 파일의 코드를 읽을 수 있어요.'
-          : '분석이 끝난 뒤에 공개할 수 있습니다.'
+          : '분석이 끝난 뒤에 공개할 수 있어요.'
       }}
     </p>
     <div

@@ -4,6 +4,7 @@ category: web
 difficulty: BEGINNER
 reference: https://springdoc.org/
 ncs: 2001020212_23v6, 2001020218_23v6
+prereq: @RestController와 요청 매핑
 ---
 
 ## summary

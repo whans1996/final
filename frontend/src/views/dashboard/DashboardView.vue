@@ -3,6 +3,7 @@
 // 절마다 따로 불러온다 (한 절이 실패해도 나머지는 보인다).
 // "오늘"은 복습 계획 응답의 today로 판단한다 (브라우저 시계를 쓰지 않는다).
 // "오늘 AI 사용량"은 AiUsagePanel이 직접 불러온다 (F-28a AC13).
+import { formatMonthDay } from '@/utils/dateFormat'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchReviewPlans } from '@/api/reviewPlans'
@@ -86,11 +87,7 @@ const myChallenges = computed(() => challenges.data.value?.items ?? [])
 // D-n은 서버가 쓰는 서울 날짜 기준이다 (F-25 AC16)
 const seoulToday = todayInSeoul()
 
-/** '2026-11-19T15:30:00+09:00' → '11월 19일' (서버가 준 날짜 그대로) */
-function monthDay(value) {
-  const [, m, d] = value.slice(0, 10).split('-').map(Number)
-  return `${m}월 ${d}일`
-}
+const monthDay = formatMonthDay
 
 function analysisTitle(a) {
   return a.title?.trim() ? a.title : a.projectName
@@ -140,7 +137,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
           </BaseButton>
         </div>
         <div v-else-if="todayPlans.length === 0" class="flex flex-col items-start gap-2">
-          <p class="text-text-muted">오늘 복습할 카드가 없습니다.</p>
+          <p class="text-text-muted">오늘 복습할 카드가 없어요.</p>
           <BaseButton variant="secondary" size="sm" to="/concepts" data-action="browse-concepts">
             개념 카드 둘러보기
           </BaseButton>
@@ -173,7 +170,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
           </BaseButton>
         </div>
         <div v-else-if="analyses.length === 0" class="flex flex-col items-start gap-3">
-          <p class="text-text-muted">아직 분석한 코드가 없습니다.</p>
+          <p class="text-text-muted">아직 분석한 코드가 없어요.</p>
           <BaseButton to="/analyses/new">분석 요청</BaseButton>
         </div>
         <ul v-else class="m-0 flex list-none flex-col gap-3 p-0">
@@ -217,7 +214,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
         </BaseButton>
       </div>
       <div v-else-if="myChallenges.length === 0" class="flex flex-col items-start gap-3">
-        <p class="text-text-muted">참여 중인 챌린지가 없습니다.</p>
+        <p class="text-text-muted">참여 중인 챌린지가 없어요.</p>
         <BaseButton to="/challenges" data-action="browse-challenges">챌린지 둘러보기</BaseButton>
       </div>
       <MyChallengeList v-else :items="myChallenges" :today="seoulToday" />

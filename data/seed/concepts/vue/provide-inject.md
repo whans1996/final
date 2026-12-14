@@ -3,6 +3,7 @@ name: provide/inject
 category: vue
 difficulty: JUNIOR
 reference: https://ko.vuejs.org/guide/components/provide-inject
+prereq: props와 emit
 ---
 
 ## summary

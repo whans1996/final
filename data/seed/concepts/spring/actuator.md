@@ -3,6 +3,7 @@ name: Actuator (헬스 체크·메트릭)
 category: spring
 difficulty: BEGINNER
 reference: https://docs.spring.io/spring-boot/reference/actuator/endpoints.html
+ncs: 2001020211_23v6, 2001020214_23v6
 ---
 
 ## summary

@@ -43,7 +43,12 @@ const tooltipClass = computed(() =>
     ]"
   >
     <nav aria-label="주 메뉴" class="flex flex-1 flex-col gap-3 px-2 py-4">
-      <section v-for="group in groups" :key="group.key" class="flex flex-col gap-1">
+      <!-- UC-9 U12: 아이콘만 보이는 640~1024에서도 묶음이 갈리게 1px 선, 이름은 title로 늘 단다 -->
+      <section
+        v-for="group in groups"
+        :key="group.key"
+        class="flex flex-col gap-1 border-t border-border pt-3 first:border-t-0 first:pt-0"
+      >
         <h2
           v-if="group.label"
           :class="[labelClass, 'px-3 pb-1 text-xs font-semibold tracking-wide text-text-muted']"
@@ -55,7 +60,7 @@ const tooltipClass = computed(() =>
             <RouterLink
               :to="item.to"
               :aria-label="item.label"
-              :title="collapsed ? item.label : undefined"
+              :title="item.label"
               :aria-current="item.to === activeTo ? 'page' : undefined"
               :class="[
                 'group relative flex h-10 items-center gap-3 rounded-sm px-3 text-sm text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',

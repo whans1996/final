@@ -77,7 +77,7 @@ export function answer(partial = {}) {
     id: 901,
     questionId: 301,
     status: 'DONE',
-    answer: '컨트롤러가 받고 서비스가 처리합니다.',
+    answer: '컨트롤러가 받고 서비스가 처리해요.',
     errorCode: null,
     errorMessage: null,
     createdAt: '2026-12-02T10:12:00+09:00',

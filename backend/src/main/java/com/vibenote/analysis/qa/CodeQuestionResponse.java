@@ -1,7 +1,8 @@
 package com.vibenote.analysis.qa;
 
+import com.vibenote.common.config.ClockConfig;
 import io.swagger.v3.oas.annotations.media.Schema;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 /** 코드 질문과 답 (WP-11 AC18, 대화 id는 WP-15 AC8). */
@@ -42,8 +43,8 @@ public record CodeQuestionResponse(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "질문한 시각",
-                        example = "2026-12-10T14:03:11")
-                LocalDateTime createdAt) {
+                        example = "2026-12-10T14:03:11+09:00")
+                OffsetDateTime createdAt) {
 
     static CodeQuestionResponse from(CodeQuestion q) {
         return new CodeQuestionResponse(
@@ -54,6 +55,8 @@ public record CodeQuestionResponse(
                 q.isFound(),
                 q.citationList(),
                 q.getPresetKey(),
-                q.getCreatedAt());
+                q.getCreatedAt() == null
+                        ? null
+                        : q.getCreatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime());
     }
 }

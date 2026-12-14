@@ -1,5 +1,6 @@
 <script setup>
 // SC-20 관리자 카드 표 (F-13 AC13). 640px 이하에서는 같은 마크업을 CSS로 카드형 행으로 바꾼다 (각 칸 앞에 data-label을 보인다).
+import { formatDate } from '@/utils/dateFormat'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { categoryLabel, difficultyLabel, sourceLabel, statusLabel } from './labels'
@@ -11,7 +12,7 @@ defineProps({
   items: { type: Array, required: true },
 })
 
-const date = (iso) => (typeof iso === 'string' ? iso.slice(0, 10) : '')
+const date = (iso) => formatDate(iso)
 </script>
 
 <template>

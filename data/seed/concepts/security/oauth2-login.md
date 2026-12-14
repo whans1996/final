@@ -3,6 +3,7 @@ name: OAuth2 소셜 로그인
 category: security
 difficulty: SENIOR
 reference: https://docs.spring.io/spring-security/reference/servlet/oauth2/login/core.html
+prereq: 인증과 인가, SecurityFilterChain
 ---
 
 ## summary

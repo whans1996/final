@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
 import CodeQaPanel from '@/components/analysis/CodeQaPanel.vue'
 import * as analysesApi from '@/api/analyses'
@@ -51,9 +52,19 @@ const threads = [
   },
 ]
 
+let router
 async function mountPanel(props = {}) {
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/analyses/:id', component: { template: '<div />' } },
+      { path: '/dashboard', component: { template: '<div />' } },
+    ],
+  })
+  await router.push('/analyses/42?tab=qa')
   const wrapper = mount(CodeQaPanel, {
     props: { analysisId: 42, mine: true, conversationId: null, ...props },
+    global: { plugins: [router] },
   })
   await flushPromises()
   return wrapper
@@ -209,7 +220,7 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     analysesApi.askQuestion.mockRejectedValueOnce(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: { conversationId: '대화가 길어요. 새 대화를 시작해 주세요' },
       }),
     )
@@ -220,7 +231,7 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     )
 
     analysesApi.askQuestion.mockRejectedValueOnce(
-      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' }),
     )
     await submit(wrapper)
     expect(wrapper.find('[data-error="ask"]').text()).toContain('지워졌어요')
@@ -231,7 +242,7 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
 
   it('AC16 주소의 대화가 지워졌으면 목록을 다시 받고 새 대화로', async () => {
     analysesApi.fetchConversation.mockRejectedValueOnce(
-      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' }),
     )
     const wrapper = await mountPanel({ conversationId: 99 })
 
@@ -589,7 +600,7 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     expect(wrapper.find('textarea').element.value).toBe('질문')
 
     analysesApi.askQuestion.mockRejectedValueOnce(
-      apiError(429, { code: 'QA_429', message: '오늘 코드 질문 횟수(20회)를 모두 썼습니다' }),
+      apiError(429, { code: 'QA_429', message: '오늘 코드 질문 횟수(20회)를 모두 썼어요' }),
     )
     await submit(wrapper)
     expect(wrapper.find('[data-error="ask"]').text()).toContain('모두 썼어요')
@@ -654,5 +665,22 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
 
     await wrapper.find('[data-action="clear-attach"]').trigger('click')
     expect(wrapper.emitted('clear-attach')).toHaveLength(1)
+  })
+
+  it('UC-5 AC15 보내지 않은 질문이 있으면 다른 화면으로 갈 때 묻고, 같은 화면 쿼리 이동은 묻지 않는다', async () => {
+    const wrapper = await mountPanel()
+    await type(wrapper, '트랜잭션은 어디서?')
+    await router.push('/analyses/42?tab=files')
+    expect(router.currentRoute.value.fullPath).toBe('/analyses/42?tab=files')
+
+    router.push('/dashboard')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/analyses/42')
+    wrapper.unmount()
+  })
+
+  it('UC-5 AC12 질문 검색에 Google Gemini를 쓴다고 적혀 있다', async () => {
+    const wrapper = await mountPanel()
+    expect(wrapper.find('[data-role="embedding-notice"]').text()).toContain('Google Gemini')
   })
 })

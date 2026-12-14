@@ -131,7 +131,7 @@ describe('ProjectInterviewView (I-1b AC17)', () => {
 
   it('AC17 없는 프로젝트면 "프로젝트를 찾을 수 없어요"', async () => {
     projectsApi.fetchProject.mockRejectedValue(
-      apiError(404, { code: 'PROJECT_404', message: '프로젝트를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'PROJECT_404', message: '프로젝트를 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountView()
 

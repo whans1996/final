@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { commonDir, projectOverlay, symbolLines, zoomView } from '@/utils/structureZoom'
+import {
+  commonDir,
+  linksOf,
+  projectOverlay,
+  startTrail,
+  symbolLines,
+  zoomView,
+} from '@/utils/structureZoom'
 
 function node(fileId, path, selected = true, layer = 'other') {
   return { fileId, path, name: path.split('/').at(-1), layer, role: null, summary: null, selected }
@@ -158,5 +165,81 @@ describe('symbolLines', () => {
   it('WP5_AC18 메서드 줄 범위 → lines 쿼리 값', () => {
     expect(symbolLines({ startLine: 40, endLine: 52 })).toBe('40-52')
     expect(symbolLines({ startLine: 7, endLine: 7 })).toBe('7')
+  })
+})
+
+describe('UC-4 코드 지도 개선', () => {
+  it('UC-4 AC4 폴더 안 파일의 links는 폴더 밖 연결까지 분석 전체에서 모으고 폴더 밖 이름에 폴더를 붙인다', () => {
+    const todo = 'backend/src/main/java/com/ex/todo'
+    const view = zoomView(structure, todo)
+    const controller = view.nodes.find((n) => n.fileId === 1)
+
+    expect(controller.links).toEqual([
+      {
+        direction: 'out',
+        otherFileId: 2,
+        otherName: 'TodoService.java',
+        type: 'IMPORT',
+        fromFileId: 1,
+        line: 4,
+      },
+      {
+        direction: 'out',
+        otherFileId: 3,
+        otherName: 'UserService.java · ex/user',
+        type: 'IMPORT',
+        fromFileId: 1,
+        line: 5,
+      },
+      {
+        direction: 'in',
+        otherFileId: 6,
+        otherName: 'todo.js · src/api',
+        type: 'HTTP',
+        fromFileId: 6,
+        line: 9,
+      },
+    ])
+    // 화면의 간선은 폴더 안 것만 (지도는 그대로)
+    expect(view.edges.every((e) => e.from > 0 && e.to > 0)).toBe(true)
+  })
+
+  it('UC-4 AC4 자기 자신 연결과 같은 연결 중복은 links에서 뺀다', () => {
+    const s = {
+      nodes: structure.nodes,
+      edges: [edge(1, 1), edge(1, 2, 'IMPORT', 4), edge(1, 2, 'IMPORT', 8)],
+    }
+    expect(linksOf(1, s).map((l) => l.otherFileId)).toEqual([2])
+  })
+
+  it('UC-4 AC6 선별 파일 4분의 3 넘게 든 하위 폴더가 있으면 그 폴더까지 들어간 trail을 준다', () => {
+    const base = 'src/main/java/io/spring'
+    const s = {
+      nodes: [
+        node(1, `${base}/api/ArticleApi.java`),
+        node(2, `${base}/api/UserApi.java`),
+        node(3, `${base}/core/Article.java`),
+        node(4, `${base}/core/User.java`),
+        node(5, `${base}/infra/ArticleMapper.java`),
+        node(6, `${base}/App.java`),
+        node(7, 'build.gradle', false),
+        node(8, 'src/test/java/io/spring/AppTest.java', false),
+      ],
+      edges: [],
+    }
+    // 위치 줄은 눌러서 들어간 것과 같다 (src → 한 갈래로 줄인 src/main/java/io/spring)
+    expect(startTrail(s)).toEqual(['src', 'src/main/java/io/spring'])
+  })
+
+  it('UC-4 AC7 선별 파일이 여러 폴더에 고르게 퍼졌으면(풀스택 BE·FE) 맨 위에서 시작한다', () => {
+    expect(startTrail(structure)).toEqual([])
+    expect(startTrail({ nodes: [], edges: [] })).toEqual([])
+  })
+
+  it('UC-4 AC8 폴더 노드는 안에 든 파일의 주된 레이어를 layoutLayer로 갖는다', () => {
+    const view = zoomView(structure, '')
+    const backend = view.nodes.find((n) => n.kind === 'folder' && n.name.startsWith('backend'))
+    expect(backend.layer).toBe('folder')
+    expect(backend.layoutLayer).toBe('service')
   })
 })

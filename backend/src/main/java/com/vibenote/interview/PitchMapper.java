@@ -55,4 +55,7 @@ public interface PitchMapper {
 
     /** 고친 글을 지운다 (AC32). DONE일 때만, 아니면 0행. */
     int clearScript(@Param("analysisId") long analysisId);
+
+    /** 실행기에서 시작한 시각 (UC-1 S2). 감시는 이 시각부터 재고, 시작 전 대기는 세지 않는다. 바꾼 행 수. */
+    int markStarted(@Param("id") long id, @Param("now") LocalDateTime now);
 }

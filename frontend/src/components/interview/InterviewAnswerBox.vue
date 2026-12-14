@@ -13,7 +13,9 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePolling } from '@/composables/usePolling'
 import { elapsedLabel } from '@/utils/interviewFormat'
+import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import InterviewAnswerHistory from '@/components/interview/InterviewAnswerHistory.vue'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
@@ -38,7 +40,40 @@ function keyPointsOf(answer) {
 const emit = defineEmits(['change'])
 
 const answers = ref([...(props.question.answers ?? [])])
-const draft = ref('')
+// UC-5 P1: 보내지 않은 답은 질문별로 sessionStorage에 두어 새로고침·다시 열기에도 남긴다 (탭을 닫으면 사라진다)
+const draftKey = `vibenote.interviewDraft.${props.question.id}`
+// 꼬리 질문에 답하던 중이면 그 맥락({ of: 원래 답 id, question })도 함께 둔다. 원래 답이 없어졌으면 맥락은 버린다 (PR #499 Codex)
+function readDraft() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? 'null')
+    if (!saved || typeof saved.text !== 'string') return { text: '', followUp: null }
+    const of = saved.followUp?.of
+    const known = of != null && answers.value.some((a) => a.id === of)
+    return { text: saved.text, followUp: known ? saved.followUp : null }
+  } catch {
+    return { text: '', followUp: null }
+  }
+}
+const restored = readDraft()
+const draft = ref(restored.text)
+// 꼬리 질문에 답하기 (AC41): { of: 원래 답 id, question: 꼬리 질문 글 }
+const followUp = ref(restored.followUp)
+watch([draft, followUp], ([text, context]) => {
+  try {
+    if (text.trim()) sessionStorage.setItem(draftKey, JSON.stringify({ text, followUp: context }))
+    else sessionStorage.removeItem(draftKey)
+  } catch {
+    // 저장소를 못 쓰면(사생활 보호 모드 등) 화면 안에서만 둔다
+  }
+})
+// 다른 화면으로 가면 묻는다 (분석 상세 안 탭 이동은 쿼리만 바뀌어 묻지 않는다).
+// 읽기 전용(보관·다시 만드는 중) 질문은 답 칸이 없어 초안을 보거나 지울 수 없으므로 묻지 않는다 (PR #499 Codex)
+const {
+  open: leaveOpen,
+  stay: leaveStay,
+  leave: leaveGo,
+  dialog: leaveDialog,
+} = useLeaveGuard(() => !props.readonly && draft.value.trim().length > 0)
 const sending = ref(false)
 const sendError = ref('')
 const pollError = ref('')
@@ -65,8 +100,6 @@ const canSend = computed(
 
 const latest = useLatestRequest()
 
-// 꼬리 질문에 답하기 (AC41): { of: 원래 답 id, question: 꼬리 질문 글 }
-const followUp = ref(null)
 const textarea = ref(null)
 
 function focusInput() {
@@ -380,9 +413,9 @@ onMounted(() => {
         {{ latestAnswer.answer }}
       </p>
       <template v-if="latestAnswer.status === 'PENDING'">
-        <p role="status" class="text-sm text-text-muted">피드백을 만드는 중입니다…</p>
+        <p role="status" class="text-sm text-text-muted">피드백을 만드는 중이에요…</p>
         <template v-if="timedOut">
-          <p class="text-sm text-warning" data-message="timeout">예상보다 오래 걸리고 있습니다.</p>
+          <p class="text-sm text-warning" data-message="timeout">예상보다 오래 걸리고 있어요.</p>
           <BaseButton variant="secondary" size="sm" data-action="recheck" @click="startPolling()">
             상태 다시 확인
           </BaseButton>
@@ -430,6 +463,12 @@ onMounted(() => {
       :answers="older"
       :all-answers="answers"
       :key-points="question.keyPoints"
+    />
+    <ConfirmDialog
+      v-model:open="leaveOpen"
+      v-bind="leaveDialog"
+      @confirm="leaveGo"
+      @cancel="leaveStay"
     />
   </div>
 </template>

@@ -47,7 +47,7 @@ describe('RecommendationList (F-16)', () => {
     const wrapper = mountList({ title: '맞춤 추천' })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('추천할 카드가 없습니다.')
+    expect(wrapper.text()).toContain('추천할 카드가 없어요.')
   })
 
   it('AC8 실패하면 서버 메시지와 다시 시도를 보여 주고, 다시 시도하면 다시 부른다', async () => {

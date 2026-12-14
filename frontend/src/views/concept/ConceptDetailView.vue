@@ -50,6 +50,7 @@ const difficultyLabel = computed(
 // 수준 글이 하나라도 있으면 탭, 없으면 공통 본문 (CD-1a AC1·AC2)
 const hasLevels = computed(() => availableLevels(concept.value?.levels).length > 0)
 const rating = computed(() => Number(concept.value?.avgRating ?? 0).toFixed(1))
+const rated = computed(() => Number(concept.value?.avgRating ?? 0) > 0) // UC-9 U18
 // javascript: 같은 URL이 링크가 되지 않게 http(s)만 <a>로 그린다
 const referenceIsLink = computed(() => /^https?:\/\//i.test(concept.value?.referenceUrl ?? ''))
 
@@ -157,7 +158,7 @@ onScopeDispose(() => disposeEsc?.())
     <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
 
     <div v-else-if="notFound" class="mt-6 grid justify-items-start gap-3">
-      <p>개념 카드를 찾을 수 없습니다.</p>
+      <p>개념 카드를 찾을 수 없어요.</p>
       <BaseButton
         variant="secondary"
         data-action="not-found-to-list"
@@ -187,9 +188,14 @@ onScopeDispose(() => disposeEsc?.())
               :wish-count="concept.wishCount"
               @change="onWishChange"
             />
-            <span class="text-warning" data-field="rating" :aria-label="`평점 ${rating}`"
+            <span
+              v-if="rated"
+              class="text-warning"
+              data-field="rating"
+              :aria-label="`평점 ${rating}`"
               >★ {{ rating }}</span
             >
+            <span v-else class="text-text-muted" data-field="rating">아직 평가 없음</span>
             <span v-if="reviewCount !== null" class="text-text-muted" data-role="review-count"
               >· 리뷰 {{ reviewCount }}</span
             >
@@ -239,7 +245,7 @@ onScopeDispose(() => disposeEsc?.())
         <span v-else class="[overflow-wrap:anywhere]">{{ concept.referenceUrl }}</span>
         <p class="mt-2 mb-0 text-sm text-text-muted">
           카드가 참고한 문서 전체와 라이선스는
-          <RouterLink to="/licenses">참고 문서와 라이선스</RouterLink>에 있습니다.
+          <RouterLink to="/licenses">참고 문서와 라이선스</RouterLink>에 있어요.
         </p>
       </section>
 

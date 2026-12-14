@@ -1,5 +1,6 @@
 // 퀴즈 화면의 시각·날짜 표시 (F-14 AC9·AC10). 서버는 Asia/Seoul(+09:00) 시각을 보내므로 문자열에서 바로 꺼낸다.
 
+import { formatMonthDay } from '@/utils/dateFormat'
 import { todayInSeoul } from '@/utils/seoulDate'
 
 /** '2026-11-19T17:30:12+09:00' → '11/19 17:30' */
@@ -8,11 +9,8 @@ export function attemptTime(value) {
   return `${Number(value.slice(5, 7))}/${Number(value.slice(8, 10))} ${value.slice(11, 16)}`
 }
 
-/** '2026-11-20' → '11월 20일' */
-export function planDateLabel(value) {
-  if (!value) return ''
-  return `${Number(value.slice(5, 7))}월 ${Number(value.slice(8, 10))}일`
-}
+/** '2026-11-20' → '11월 20일' (UC-9 U4 dateFormat) */
+export const planDateLabel = formatMonthDay
 
 /**
  * 제출 결과 문항의 복습 처리 한 줄 (L-1c AC12). review가 없으면 빈 문자열.

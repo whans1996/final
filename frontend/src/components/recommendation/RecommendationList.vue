@@ -80,7 +80,7 @@ load()
         다시 시도
       </BaseButton>
     </div>
-    <p v-else-if="items.length === 0" class="text-text-muted">추천할 카드가 없습니다.</p>
+    <p v-else-if="items.length === 0" class="text-text-muted">추천할 카드가 없어요.</p>
     <template v-else>
       <p v-if="aiPending" class="mb-2 text-sm text-text-muted" data-message="ai-pending">
         AI 이유를 만드는 중이에요

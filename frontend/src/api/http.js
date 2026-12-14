@@ -76,7 +76,9 @@ http.interceptors.response.use(
         config.retried = true
         config.headers.Authorization = `Bearer ${token}`
         return http(config)
-      } catch {
+      } catch (refreshError) {
+        // UC-1 S3: 재발급이 요청 한도(429)에 걸렸으면 로그아웃하지 않고 그 오류를 그대로 돌려준다
+        if (refreshError?.response?.status === 429) return Promise.reject(refreshError)
         // GET이면 토큰 없이 한 번 더, 아니면 아래에서 로그인 화면으로 보낸다
         if ((config.method ?? 'get').toLowerCase() === 'get') {
           auth.clear()
@@ -93,7 +95,7 @@ http.interceptors.response.use(
   },
 )
 
-export const NETWORK_ERROR_MESSAGE = '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.'
+export const NETWORK_ERROR_MESSAGE = '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'
 
 /** 사용자에게 보여 줄 메시지. 백엔드가 보낸 한국어 message를 우선한다. */
 export function errorMessage(error) {

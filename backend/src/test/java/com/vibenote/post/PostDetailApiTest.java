@@ -61,9 +61,23 @@ class PostDetailApiTest extends PostApiTestBase {
                 .andExpect(jsonPath("$.createdAt").value("2026-01-01T09:00:00+09:00"))
                 .andExpect(jsonPath("$.updatedAt").value("2026-01-01T09:00:00+09:00"));
 
-        // 작성자 본인이 열어도 오른다
-        detail(post, bearer(author)).andExpect(jsonPath("$.viewCount").value(9));
+        // 다른 회원이 열면 오른다
+        detail(post, bearer(other)).andExpect(jsonPath("$.viewCount").value(9));
         assertThat(postRow(post).get("view_count")).isEqualTo(9);
+    }
+
+    @Test
+    void UC9_AC18_작성자_본인이_열면_조회수를_세지_않고_지금_값을_응답한다() throws Exception {
+        long post = insertPost(author, "FREE", "내 글", "본문", null, null, 7, BASE);
+
+        detail(post, bearer(author))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.viewCount").value(7));
+        assertThat(postRow(post).get("view_count")).isEqualTo(7);
+
+        // 남과 비로그인은 센다
+        detail(post, bearer(other)).andExpect(jsonPath("$.viewCount").value(8));
+        detail(post, null).andExpect(jsonPath("$.viewCount").value(9));
     }
 
     @Test

@@ -36,7 +36,16 @@ class ConceptRerunLauncher {
     void launch(ConceptRerunRequestedEvent event) {
         long id = event.analysisId();
         try {
-            executor.execute(() -> job.run(id));
+            executor.execute(
+                    () -> {
+                        try {
+                            service.markStarted(id);
+                        } catch (RuntimeException e) {
+                            // 시작 시각을 못 남겨도 생성은 한다. 실패는 생성기가 기록한다 (UC-1 리뷰)
+                            log.warn("작업 {} 시작 시각을 기록하지 못함", id, e);
+                        }
+                        job.run(id);
+                    });
         } catch (TaskRejectedException e) {
             log.warn("요청 시 생성 실행기가 가득 차 분석 {} 개념 다시 뽑기를 시작하지 못함", id);
             service.markFailed(id);

@@ -1,6 +1,7 @@
 <script setup>
 // SC-10 "리뷰" 절 (F-11 AC13~AC18). 내 리뷰 상자/작성 폼/로그인 버튼 + 최신순 목록 + "더 보기".
 // 평점·리뷰 수가 바뀌면 rating-change({ avgRating?, reviewCount })로 올린다. 목록을 처음 받을 때는 reviewCount만 담는다.
+import { formatDate } from '@/utils/dateFormat'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
@@ -15,6 +16,7 @@ import ReviewForm from '@/components/concept/ReviewForm.vue'
 import StarRating from '@/components/concept/StarRating.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { useAuthStore } from '@/stores/auth'
+import { askConfirm } from '@/composables/useConfirmDialog'
 
 const PAGE_SIZE = 10
 
@@ -203,7 +205,7 @@ function cancelEdit() {
 }
 
 async function onDelete() {
-  if (!window.confirm('내 리뷰를 삭제할까요?')) return
+  if (!(await askConfirm('내 리뷰를 삭제할까요?'))) return
   const current = generation
   const id = myReview.value.id
   submitting.value = true
@@ -228,7 +230,7 @@ function goLogin() {
   router.push({ path: '/login', query: { redirect: `/concepts/${props.conceptId}` } })
 }
 
-const date = (createdAt) => createdAt?.slice(0, 10) ?? ''
+const date = (createdAt) => formatDate(createdAt)
 
 watch(() => props.conceptId, load, { immediate: true })
 </script>
@@ -309,7 +311,7 @@ watch(() => props.conceptId, load, { immediate: true })
       {{ listError }}
     </p>
     <p v-else-if="items.length === 0" class="m-0 text-text-muted" data-role="empty">
-      아직 리뷰가 없습니다. 첫 리뷰를 남겨 주세요
+      아직 리뷰가 없어요. 첫 리뷰를 남겨 주세요
     </p>
     <template v-else>
       <ul class="m-0 grid list-none gap-3 p-0">

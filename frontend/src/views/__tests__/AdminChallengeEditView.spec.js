@@ -6,7 +6,7 @@ import { apiError, deferred, mountAt } from './viewTestUtils'
 
 vi.mock('@/api/adminChallenges')
 
-const LOCK_MESSAGE = '이미 시작한 챌린지는 목표와 시작일을 바꿀 수 없습니다'
+const LOCK_MESSAGE = '이미 시작한 챌린지는 목표와 시작일을 바꿀 수 없어요'
 
 function detail(partial) {
   return {
@@ -121,7 +121,7 @@ describe('AdminChallengeEditView (F-24 AC13)', () => {
     await save(wrapper)
 
     expect(adminApi.createAdminChallenge).not.toHaveBeenCalled()
-    expect(errorFor(wrapper, 'endDate').text()).toBe('종료일은 오늘이거나 오늘 이후여야 합니다.')
+    expect(errorFor(wrapper, 'endDate').text()).toBe('종료일은 오늘이거나 오늘 이후여야 해요.')
   })
 
   it('AC13 종료일이 오늘보다 앞이거나 이미지 형식·크기가 맞지 않으면 요청하지 않는다', async () => {
@@ -141,21 +141,21 @@ describe('AdminChallengeEditView (F-24 AC13)', () => {
     await save(wrapper)
 
     expect(adminApi.createAdminChallenge).not.toHaveBeenCalled()
-    expect(errorFor(wrapper, 'endDate').text()).toBe('종료일은 오늘이거나 오늘 이후여야 합니다.')
-    expect(errorFor(wrapper, 'image').text()).toBe('jpg·png·webp 이미지만 올릴 수 있습니다.')
+    expect(errorFor(wrapper, 'endDate').text()).toBe('종료일은 오늘이거나 오늘 이후여야 해요.')
+    expect(errorFor(wrapper, 'image').text()).toBe('jpg·png·webp 이미지만 올릴 수 있어요.')
 
     const big = new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' })
     Object.defineProperty(input.element, 'files', { value: [big], configurable: true })
     await input.trigger('change')
     await save(wrapper)
-    expect(errorFor(wrapper, 'image').text()).toBe('이미지는 2MB 이하만 올릴 수 있습니다.')
+    expect(errorFor(wrapper, 'image').text()).toBe('이미지는 2MB 이하만 올릴 수 있어요.')
   })
 
   it('AC13 서버 400 details는 해당 필드 아래에 보여 준다', async () => {
     adminApi.createAdminChallenge.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '요청 값이 올바르지 않습니다.',
+        message: '요청 값이 올바르지 않아요.',
         details: { image: '서버가 본 이미지 사유', title: '서버가 본 제목 사유' },
       }),
     )
@@ -223,7 +223,7 @@ describe('AdminChallengeEditView (F-24 AC13)', () => {
     adminApi.updateAdminChallenge.mockRejectedValue(
       apiError(409, {
         code: 'CHALLENGE_001',
-        message: '이미 시작한 챌린지는 목표와 시작일을 바꿀 수 없습니다.',
+        message: '이미 시작한 챌린지는 목표와 시작일을 바꿀 수 없어요.',
       }),
     )
     const { wrapper, router } = await mountEdit('/admin/challenges/7/edit')
@@ -248,13 +248,13 @@ describe('AdminChallengeEditView (F-24 AC13)', () => {
     )
   })
 
-  it('AC13 없는 챌린지는 "챌린지를 찾을 수 없습니다"를 보여 준다', async () => {
+  it('AC13 없는 챌린지는 "챌린지를 찾을 수 없어요"를 보여 준다', async () => {
     adminApi.fetchAdminChallenge.mockRejectedValue(
-      apiError(404, { code: 'CHALLENGE_404', message: '챌린지를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'CHALLENGE_404', message: '챌린지를 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountEdit('/admin/challenges/999/edit')
 
-    expect(wrapper.text()).toContain('챌린지를 찾을 수 없습니다')
+    expect(wrapper.text()).toContain('챌린지를 찾을 수 없어요')
     expect(wrapper.find('form').exists()).toBe(false)
   })
 

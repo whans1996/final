@@ -2,6 +2,7 @@
 // "묻기" 탭 대화 목록 (WP-15 AC15·AC16). 데스크톱(1024 이상)은 왼쪽 행 목록, 그보다 좁으면 위 선택 상자로 고른다.
 // 고르기·새 대화·삭제는 부모(CodeQaPanel)에 알린다. 삭제 확인(ConfirmDialog)과 서버 호출도 부모가 한다.
 // emphasizeNew면 대화가 길어 더 이어 갈 수 없다는 안내와 함께 "새 대화" 버튼을 강조한다 (AC16 400).
+import { formatMonthDayTime } from '@/utils/dateFormat'
 import { computed } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import RowList from '@/components/common/RowList.vue'
@@ -33,9 +34,7 @@ function onSelectChange(event) {
   else emit('select', Number(value))
 }
 
-function when(at) {
-  return at ? at.slice(5, 16).replace('T', ' ') : ''
-}
+const when = formatMonthDayTime
 </script>
 
 <template>
@@ -79,7 +78,7 @@ function when(at) {
       <button
         v-if="selectedId != null"
         type="button"
-        class="flex h-9 w-9 items-center justify-center rounded-sm border border-border text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
+        class="flex size-11 sm:size-9 items-center justify-center rounded-sm border border-border text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
         aria-label="이 대화 지우기"
         data-action="delete-selected"
         @click="emit('delete', selectedId)"

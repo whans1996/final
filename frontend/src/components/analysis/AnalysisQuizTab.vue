@@ -165,7 +165,7 @@ onMounted(() => {
 
     <div v-else-if="status === 'GENERATING' && slow" class="flex flex-col items-start gap-3">
       <p data-message="generating-slow">
-        퀴즈를 만드는 데 예상보다 오래 걸리고 있습니다. 잠시 뒤 상태를 다시 확인해 주세요.
+        퀴즈를 만드는 데 예상보다 오래 걸리고 있어요. 잠시 뒤 상태를 다시 확인해 주세요.
       </p>
       <BaseButton variant="secondary" size="sm" data-action="recheck" @click="startPolling()">
         상태 다시 확인
@@ -178,11 +178,11 @@ onMounted(() => {
       role="status"
       data-message="generating"
     >
-      퀴즈를 만드는 중입니다…
+      퀴즈를 만드는 중이에요…
     </p>
 
     <div v-else-if="missing && status === 'FAILED'" class="flex flex-col items-start gap-3">
-      <p>퀴즈를 만들지 못했습니다.</p>
+      <p>퀴즈를 만들지 못했어요.</p>
       <BaseButton
         v-if="left > 0"
         variant="secondary"
@@ -193,12 +193,34 @@ onMounted(() => {
       >
         퀴즈 다시 만들기 (남은 {{ left }}회)
       </BaseButton>
-      <p v-else class="text-text-muted" data-message="regenerations-used">
-        다시 만들기 횟수를 모두 썼습니다.
-      </p>
+      <template v-else>
+        <p class="text-text-muted" data-message="regenerations-used">
+          다시 만들기 횟수를 모두 썼어요.
+        </p>
+        <!-- UC-5 U17: 퀴즈 없이도 이어서 배울 곳 -->
+        <span class="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-section="quiz-empty-actions">
+          <RouterLink :to="{ query: { tab: 'concepts' } }" data-action="quiz-empty-concepts"
+            >개념 탭에서 복습하기</RouterLink
+          >
+          <RouterLink :to="{ name: 'today-review' }" data-action="quiz-empty-today"
+            >오늘 복습</RouterLink
+          >
+        </span>
+      </template>
     </div>
 
-    <EmptyState v-else-if="missing" message="이 분석은 퀴즈를 만들지 못했습니다." />
+    <EmptyState v-else-if="missing" message="이 분석은 퀴즈를 만들지 못했어요.">
+      <template #action>
+        <span class="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-section="quiz-empty-actions">
+          <RouterLink :to="{ query: { tab: 'concepts' } }" data-action="quiz-empty-concepts"
+            >개념 탭에서 복습하기</RouterLink
+          >
+          <RouterLink :to="{ name: 'today-review' }" data-action="quiz-empty-today"
+            >오늘 복습</RouterLink
+          >
+        </span>
+      </template>
+    </EmptyState>
 
     <div
       v-else-if="loadError"

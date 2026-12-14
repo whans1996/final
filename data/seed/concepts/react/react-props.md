@@ -3,6 +3,7 @@ name: React props와 children
 category: react
 difficulty: BEGINNER
 reference: https://react.dev/learn/passing-props-to-a-component
+prereq: 컴포넌트와 JSX, 구조 분해 할당과 전개 구문
 ---
 
 ## summary

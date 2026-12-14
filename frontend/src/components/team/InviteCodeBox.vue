@@ -16,8 +16,8 @@ const expired = computed(() => isExpired(props.expiresAt))
 
 const emit = defineEmits(['regenerate'])
 
-const COPIED = '복사했습니다'
-const COPY_FAILED = '복사하지 못했습니다. 코드를 직접 복사해 주세요.'
+const COPIED = '복사했어요'
+const COPY_FAILED = '복사하지 못했어요. 코드를 직접 복사해 주세요.'
 
 const copyResult = ref('')
 
@@ -49,8 +49,8 @@ const copyLink = () => copy(`${window.location.origin}/teams?code=${props.code}`
       <BaseBadge v-if="expired" tone="danger" data-role="invite-expired">만료됨</BaseBadge>
     </div>
     <p v-if="expiresAt" class="m-0 text-sm text-text-muted" data-role="invite-expires">
-      {{ formatDateTime(expiresAt) }}까지 쓸 수 있습니다{{
-        expired ? ' — 재발급하면 새 코드가 7일 동안 유효합니다.' : '.'
+      {{ formatDateTime(expiresAt) }}까지 쓸 수 있어요{{
+        expired ? ' — 재발급하면 새 코드가 7일 동안 유효해요.' : '.'
       }}
     </p>
     <div class="flex flex-wrap gap-2">

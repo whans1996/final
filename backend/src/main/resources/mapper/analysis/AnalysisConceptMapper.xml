@@ -29,14 +29,20 @@
 
     <!-- WP-5 AC35: 개념 다시 뽑기 -->
     <update id="startRerun">
-        UPDATE analyses SET concept_status = 'RUNNING', concept_reruns = concept_reruns + 1
+        UPDATE analyses SET concept_status = 'RUNNING', concept_reruns = concept_reruns + 1, concept_started_at = NULL
         WHERE id = #{analysisId}
     </update>
 
     <select id="lockRerunning" resultType="long">
         SELECT id FROM analyses
         WHERE id = #{analysisId} AND concept_status = 'RUNNING' AND deleted_at IS NULL
+          <if test="attempt != null">AND concept_reruns = #{attempt}</if>
         FOR UPDATE
+    </select>
+
+    <!-- UC-1: 실행 번호 = 지금까지 다시 뽑기 수 (요청마다 +1) -->
+    <select id="findRerunAttempt" resultType="java.lang.Integer">
+        SELECT concept_reruns FROM analyses WHERE id = #{analysisId}
     </select>
 
     <update id="finishRerun">
@@ -47,10 +53,17 @@
                          WHERE ac.analysis_id = #{analysisId} AND ac.hidden_at IS NULL) THEN 'READY'
             ELSE 'EMPTY' END
         WHERE id = #{analysisId} AND concept_status = 'RUNNING'
+          <if test="attempt != null">AND concept_reruns = #{attempt}</if>
     </update>
 
     <update id="failRunningReruns">
         UPDATE analyses SET concept_status = 'FAILED' WHERE concept_status = 'RUNNING'
+          <if test="before != null">AND concept_started_at IS NOT NULL AND concept_started_at &lt; #{before}</if>
+    </update>
+
+    <!-- UC-1 S5: 개념 다시 뽑기를 실행기에서 시작한 시각 -->
+    <update id="markRerunStarted">
+        UPDATE analyses SET concept_started_at = #{now} WHERE id = #{analysisId} AND concept_status = 'RUNNING'
     </update>
 
     <select id="findLinkedConceptIds" resultType="long">

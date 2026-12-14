@@ -1,6 +1,7 @@
 <script setup>
 // SC-20 관리자 개념 카드 목록 (F-13 AC13). 조건의 정본은 라우트 쿼리(?status=&source=&keyword=&page=)다.
 // status가 없으면 검수 대기(DRAFT) 탭이고, 전체 탭은 status=ALL로 표시해 조회 때는 status를 빼고 보낸다.
+import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchAdminConceptCounts, fetchAdminConcepts } from '@/api/adminConcepts'
@@ -21,10 +22,10 @@ const TABS = ['DRAFT', 'PUBLISHED', 'HIDDEN', 'ALL']
 const SOURCES = CONCEPT_SOURCES.map((s) => s.value)
 
 const EMPTY_MESSAGES = {
-  DRAFT: '검수할 초안이 없습니다.',
-  PUBLISHED: '공개된 카드가 없습니다.',
-  HIDDEN: '숨긴 카드가 없습니다.',
-  ALL: '개념 카드가 없습니다.',
+  DRAFT: '검수할 초안이 없어요.',
+  PUBLISHED: '공개된 카드가 없어요.',
+  HIDDEN: '숨긴 카드가 없어요.',
+  ALL: '개념 카드가 없어요.',
 }
 
 const route = useRoute()
@@ -73,7 +74,7 @@ watch(conditions, ({ source, keyword }) => Object.assign(form, { source, keyword
 
 const emptyMessage = computed(() => {
   const { tab, source, keyword } = conditions.value
-  return source || keyword ? '조건에 맞는 카드가 없습니다.' : EMPTY_MESSAGES[tab]
+  return source || keyword ? '조건에 맞는 카드가 없어요.' : EMPTY_MESSAGES[tab]
 })
 
 // 조건을 빠르게 바꾸면 이전 요청을 취소하고 늦게 온 응답은 버린다. 화면이 사라지면 남은 요청을 무효로 해
@@ -163,6 +164,10 @@ function go(next) {
 
 const selectTab = (tab) => go({ tab, page: 1 })
 const applyFilters = () => go({ source: form.source, keyword: form.keyword.trim(), page: 1 })
+// UC-9 U10: 검색어는 입력을 멈추면 0.3초 뒤 (출처 선택·검색 버튼은 바로)
+const { searchNow } = useDebouncedSearch(() => form.keyword, applyFilters, {
+  current: () => conditions.value.keyword,
+})
 const changePage = (page) => go({ page })
 </script>
 
@@ -191,7 +196,7 @@ const changePage = (page) => go({ page })
       @update:model-value="selectTab"
     />
 
-    <form class="mt-4 flex flex-wrap gap-2" role="search" @submit.prevent="applyFilters">
+    <form class="mt-4 flex flex-wrap gap-2" role="search" @submit.prevent="searchNow">
       <select
         v-model="form.source"
         name="source"

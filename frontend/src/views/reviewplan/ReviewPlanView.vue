@@ -10,7 +10,7 @@
 // 옆에는 "평가하기"(/review?plan=id). 삭제는 그 자리에 "삭제했어요 · 되돌리기"를 UNDO_MS 보이고, 지나거나 화면을 떠날 때·기간을
 // 옮길 때 그때 DELETE를 보낸다.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   deleteReviewPlan,
   fetchReviewPlans,
@@ -60,7 +60,25 @@ let leaveTimers = []
 /** 계획 id → 지우기 직전(되돌리기 가능)인 항목과 타이머 (WP-7 AC31) */
 const pendingDeletes = ref({})
 const deleteTimers = new Map()
+// UC-5 U16: 탭을 닫거나 새로고침해도 되돌리기를 기다리던 삭제가 보내지게 keepalive로 보낸다
+// 뒤로 가기 캐시(BFCache)로 다시 보이면 보낸 삭제를 화면에도 반영하고 목록을 다시 부른다 (PR #499 Codex)
+function sendDeletesOnHide() {
+  for (const [id, timer] of deleteTimers) {
+    clearTimeout(timer)
+    deleteReviewPlan(id, { keepalive: true }).catch(() => {})
+    removeFromLists(id)
+  }
+  deleteTimers.clear()
+  pendingDeletes.value = {}
+}
+function reloadOnRestore(event) {
+  if (event.persisted) load(lastPeriod)
+}
+window.addEventListener('pagehide', sendDeletesOnHide)
+window.addEventListener('pageshow', reloadOnRestore)
 onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', sendDeletesOnHide)
+  window.removeEventListener('pageshow', reloadOnRestore)
   leaveTimers.forEach(clearTimeout)
   // 화면을 떠나면 되돌리기를 기다리던 삭제를 바로 보낸다 (결과는 볼 화면이 없다)
   for (const [id, timer] of deleteTimers) {
@@ -144,10 +162,34 @@ function onNcsAddToggle(event) {
 // 능력단위 담기(@added)는 불러오는 중에도 다시 부를 수 있어, 먼저 보낸 응답이 늦게 와 방금 담은 항목을 덮지 않게 최신 요청만 반영한다 (#250)
 const latest = useLatestRequest()
 
+const route = useRoute()
+const router = useRouter()
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+// UC-5 U16: 보고 있는 기간을 주소(?from=&to=)에 남겨 새로고침·뒤로 가기에도 그 기간을 보인다. "오늘"이면 지운다
+function syncPeriodQuery(period) {
+  const query = { ...route.query }
+  if (period?.from && period?.to) Object.assign(query, { from: period.from, to: period.to })
+  else {
+    delete query.from
+    delete query.to
+  }
+  if (query.from === route.query.from && query.to === route.query.to) return
+  router.replace({ query })
+}
+
+function periodFromQuery() {
+  const { from, to } = route.query
+  return typeof from === 'string' && typeof to === 'string' && DATE.test(from) && DATE.test(to)
+    ? { from, to }
+    : undefined
+}
+
 async function load(period) {
   const deletes = flushDeletes()
   const request = latest.begin()
   lastPeriod = period
+  syncPeriodQuery(period)
   loading.value = true
   loadError.value = ''
   try {
@@ -342,7 +384,20 @@ function commitDelete(item) {
   )
 }
 
-load()
+load(periodFromQuery())
+
+// 같은 화면에서 주소의 기간만 바뀌면(사이드바 "복습 계획", 뒤로·앞으로) 그 기간을 다시 부른다 (PR 501 Codex).
+// load가 쓰는 router.replace는 lastPeriod와 같아 다시 부르지 않는다
+const samePeriod = (a, b) =>
+  (a?.from ?? null) === (b?.from ?? null) && (a?.to ?? null) === (b?.to ?? null)
+watch(
+  () => [route.path, route.query.from, route.query.to],
+  ([path], [prevPath]) => {
+    if (path !== prevPath) return
+    const period = periodFromQuery()
+    if (!samePeriod(period, lastPeriod)) load(period)
+  },
+)
 </script>
 
 <template>
@@ -412,7 +467,7 @@ load()
     </div>
 
     <template v-else-if="data">
-      <EmptyState v-if="isEmpty" message="이 기간에 복습할 카드가 없습니다.">
+      <EmptyState v-if="isEmpty" message="이 기간에 복습할 카드가 없어요.">
         <template #action>
           <BaseButton to="/concepts" data-action="browse-concepts">개념 카드 둘러보기</BaseButton>
         </template>

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
+import { registeredHotkeys } from '@/composables/useHotkeys'
 import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue'
 import * as analysesApi from '@/api/analyses'
 import { apiError } from '@/views/__tests__/viewTestUtils'
@@ -93,6 +94,18 @@ async function enterFolder(wrapper, folder) {
   await flushPromises()
 }
 
+// UC-4 AC5: 범례는 접혀 있어 펼친 뒤 읽는다
+async function openLegend(wrapper) {
+  await wrapper.find('[data-role="legend-toggle"] button').trigger('click')
+  await flushPromises()
+}
+
+// UC-4 AC11: 긴 목록은 펼쳤을 때만 그린다
+async function openList(details) {
+  details.element.open = true
+  await details.trigger('toggle')
+}
+
 function fileLink(fileId) {
   return { query: { tab: 'files', file: String(fileId) } }
 }
@@ -113,7 +126,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
     // WP-5 AC17: 처음은 폴더 단계라 폴더 사이(frontend/src → src/main/…/todo) HTTP 선 하나만 그린다
     expect(loader.find('[data-role="structure-graph"]').text()).toBe('1')
     for (const selector of [
-      '[data-role="legend"]',
+      '[data-role="legend-toggle"]',
       'details[data-section="edges"]',
       'details[data-section="unresolved"]',
     ]) {
@@ -126,13 +139,15 @@ describe('AnalysisStructureTab (F-21a)', () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
 
     const wrapper = mountTab()
-    expect(wrapper.text()).toContain('구조를 불러오는 중입니다…')
+    expect(wrapper.text()).toContain('구조를 불러오는 중이에요…')
     await vi.waitFor(() =>
       expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
     )
 
     expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42, { scope: 'all' })
     // 이슈463: 범례가 간선 종류(색·HTTP 라벨)와 확인 등급(실선·점선)을 나눠 설명한다
+    expect(wrapper.find('[data-role="legend"]').exists()).toBe(false)
+    await openLegend(wrapper)
     const legend = wrapper.find('[data-role="legend"]').text()
     expect(legend).toContain(
       '종류: 회색 선·닫힌 화살촉 = 코드 참조 · 진한 선·열린 화살촉 + HTTP = API 호출',
@@ -143,6 +158,8 @@ describe('AnalysisStructureTab (F-21a)', () => {
     const isolated = wrapper.find('details[data-section="isolated"]')
     expect(isolated.attributes('open')).toBeUndefined()
     expect(isolated.find('summary').text()).toBe('연결 없는 파일 1개')
+    expect(isolated.findAll('li')).toHaveLength(0)
+    await openList(isolated)
     expect(isolated.findAll('li').map((li) => li.text())).toEqual([
       'src/main/java/com/example/todo/TodoDto.java',
     ])
@@ -183,7 +200,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-message="edges-truncated"]').text()).toBe(
-      '연결이 많아 일부만 보여 줍니다.',
+      '연결이 많아 일부만 보여 줘요.',
     )
   })
 
@@ -196,6 +213,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
     const edges = wrapper.find('details[data-section="edges"]')
     expect(edges.attributes('open')).toBeUndefined()
     expect(edges.find('summary').text()).toBe('연결 목록')
+    await openList(edges)
     const rows = edges.findAll('li')
     expect(rows.map((li) => li.text().replace(/\s+/g, ' '))).toEqual([
       'TodoController.java:18 → TodoService.java (코드 참조)',
@@ -215,9 +233,10 @@ describe('AnalysisStructureTab (F-21a)', () => {
     const unresolved = wrapper.find('details[data-section="unresolved"]')
     expect(unresolved.attributes('open')).toBeUndefined()
     expect(unresolved.find('summary').text()).toBe('확인하지 못한 연결 2개')
+    await openList(unresolved)
     expect(unresolved.findAll('li').map((li) => li.text().replace(/\s+/g, ' '))).toEqual([
-      'TodoService.java:5 · 분석에 포함되지 않은 프로젝트 파일을 참조합니다 · com.example.todo.TodoValidator',
-      'todoApi.js:15 · 요청 주소가 실행 중에 정해져 코드만으로 확정할 수 없습니다 · http.get(url)',
+      'TodoService.java:5 · 분석에 포함되지 않은 프로젝트 파일을 참조해요 · com.example.todo.TodoValidator',
+      'todoApi.js:15 · 요청 주소가 실행 중에 정해져 코드만으로 확정할 수 없어요 · http.get(url)',
     ])
 
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure({ unresolved: [] }))
@@ -234,12 +253,10 @@ describe('AnalysisStructureTab (F-21a)', () => {
       expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
     )
 
-    expect(wrapper.find('[data-message="no-edges"]').text()).toBe(
-      '파일 사이 연결을 찾지 못했습니다.',
-    )
+    expect(wrapper.find('[data-message="no-edges"]').text()).toBe('파일 사이 연결을 찾지 못했어요.')
     // Codex #438 P1: 연결이 없는 분석도 폴더 → 파일 → 메서드로 들어갈 수 있다
     expect(wrapper.find('[data-role="map-trail"]').exists()).toBe(true)
-    expect(wrapper.find('[data-role="legend"]').exists()).toBe(true)
+    expect(wrapper.find('[data-role="legend-toggle"]').exists()).toBe(true)
     expect(wrapper.find('details[data-section="edges"]').exists()).toBe(false)
     expect(wrapper.find('details[data-section="isolated"]').exists()).toBe(false)
     const groups = wrapper.findAll('[data-layer-group]')
@@ -258,20 +275,20 @@ describe('AnalysisStructureTab (F-21a)', () => {
 
   it('AC15 API가 실패하면 서버 메시지와 다시 시도를 보여 주고, 다시 시도하면 불러온다', async () => {
     analysesApi.fetchAnalysisStructure.mockRejectedValueOnce(
-      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' }),
     )
     analysesApi.fetchAnalysisStructure.mockResolvedValueOnce(structure())
 
     const wrapper = mountTab()
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('분석을 찾을 수 없습니다.')
+    expect(wrapper.find('[role="alert"]').text()).toBe('분석을 찾을 수 없어요.')
     await wrapper.find('[data-action="retry-load"]').trigger('click')
     await flushPromises()
 
     expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(wrapper.find('[data-role="legend"]').exists()).toBe(true)
+    expect(wrapper.find('[data-role="legend-toggle"]').exists()).toBe(true)
   })
 
   describe('흐름 겹치기 (WP-5 AC6)', () => {
@@ -307,6 +324,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
       expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('')
       await enterFolder(w, 'src/main/java/com/example/todo')
       expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('101-102-AI')
+      await openLegend(w)
       expect(w.find('[data-role="legend"]').text()).toContain('굵은 선 = 흐름')
 
       await select.setValue('10')
@@ -346,6 +364,7 @@ describe('AnalysisStructureTab (F-21a)', () => {
 
       expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('none')
       expect(w.find('[data-message="flow-off-map"]').text()).toBe('이 흐름의 파일이 지도에 없어요.')
+      await openLegend(w)
       expect(w.find('[data-role="legend"]').text()).not.toContain('굵은 선')
     })
 
@@ -473,7 +492,7 @@ describe('AnalysisStructureTab 코드 지도 확대 (WP-5 AC17·AC18)', () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
     analysesApi.fetchFileSymbols
       .mockRejectedValueOnce(
-        apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' }),
+        apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없어요.' }),
       )
       .mockResolvedValueOnce({ symbols: [] })
     const w = mountTab()
@@ -486,7 +505,7 @@ describe('AnalysisStructureTab 코드 지도 확대 (WP-5 AC17·AC18)', () => {
     })
     await flushPromises()
 
-    expect(w.find('[role="alert"]').text()).toBe('파일을 찾을 수 없습니다.')
+    expect(w.find('[role="alert"]').text()).toBe('파일을 찾을 수 없어요.')
     await w.find('[data-action="retry-symbols"]').trigger('click')
     await flushPromises()
     expect(w.find('[data-message="no-symbols"]').text()).toContain('메서드를 찾지 못했어요')
@@ -580,7 +599,7 @@ describe('AnalysisStructureTab 여기서 시작 (WP-5 AC29)', () => {
     analysesApi.requestAnalysisFlows.mockRejectedValue(
       apiError(400, {
         code: 'ANALYSIS_003',
-        message: '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
+        message: '실행 흐름은 분석 하나에 6개까지 만들 수 있어요.',
       }),
     )
     const w = mountTab({ mine: true, apis: APIS })
@@ -589,7 +608,7 @@ describe('AnalysisStructureTab 여기서 시작 (WP-5 AC29)', () => {
     await startFrom(w, 'GET /api/todos')
 
     expect(w.get('[data-error="start-flow"]').text()).toBe(
-      '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
+      '실행 흐름은 분석 하나에 6개까지 만들 수 있어요.',
     )
   })
 
@@ -633,5 +652,172 @@ describe('AnalysisStructureTab 여기서 시작 (WP-5 AC29)', () => {
 
     expect(w.find('[data-role="structure-graph"]').exists()).toBe(true)
     expect(w.find('[data-action="start-here"]').exists()).toBe(false)
+  })
+})
+
+describe('AnalysisStructureTab 단축키 정리 (PR #501 Codex)', () => {
+  it('UC-5 AC4 숨겼다 다시 연 뒤 화면을 떠나면 "-" 단축키 등록이 남지 않는다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue({ nodes: [], edges: [], unresolved: [] })
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    const label = '코드 지도 한 단계 위로'
+    // 앞 테스트가 남긴 지도 등록이 있을 수 있어 처음 수와 비교한다
+    const count = () => registeredHotkeys().filter((h) => h.label === label).length
+    const base = count()
+    const wrapper = mountTab({ active: true })
+    await flushPromises()
+    expect(count()).toBe(base + 1)
+    await wrapper.setProps({ active: false })
+    expect(count()).toBe(base)
+    await wrapper.setProps({ active: true })
+    expect(count()).toBe(base + 1)
+    wrapper.unmount()
+    expect(count()).toBe(base)
+  })
+})
+
+describe('AnalysisStructureTab 겹친 갱신 (PR 499 Codex)', () => {
+  it('UC-5 AC4 다른 탭 변경으로 갱신이 겹치면 늦게 끝난 이전 응답이 최신 지도를 덮지 않는다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    const w = mountTab({ dataVersion: 0 })
+    await flushPromises()
+
+    let resolveOld
+    const old = new Promise((r) => (resolveOld = r))
+    const latest = structure({ nodes: NODES.slice(0, 1) })
+    analysesApi.fetchAnalysisStructure.mockReturnValueOnce(old).mockResolvedValueOnce(latest)
+    await w.setProps({ dataVersion: 1 })
+    await w.setProps({ dataVersion: 2 })
+    await flushPromises()
+    resolveOld(structure())
+    await flushPromises()
+
+    const graph = w.findComponent({ name: 'StructureGraph' })
+    expect(graph.props('structure').nodes).toHaveLength(1)
+    w.unmount()
+  })
+})
+
+describe('AnalysisStructureTab 처음 조회를 대신한 갱신 (PR 499 Codex)', () => {
+  it('UC-5 AC4 처음 조회 중에 갱신이 들어와도 갱신이 끝나면 지도를 보인다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    let resolveFirst
+    analysesApi.fetchAnalysisStructure
+      .mockReturnValueOnce(new Promise((r) => (resolveFirst = r)))
+      .mockResolvedValueOnce(structure())
+    const w = mountTab({ dataVersion: 0 })
+    await w.setProps({ dataVersion: 1 })
+    await flushPromises()
+    resolveFirst(structure())
+    await flushPromises()
+    expect(w.findComponent({ name: 'StructureGraph' }).exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('UC-5 AC4 처음 조회를 대신한 갱신이 실패하면 에러를 보인다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.fetchAnalysisStructure
+      .mockReturnValueOnce(new Promise(() => {}))
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '지도 실패' }))
+    const w = mountTab({ dataVersion: 0 })
+    await w.setProps({ dataVersion: 1 })
+    await flushPromises()
+    expect(w.text()).toContain('지도 실패')
+    w.unmount()
+  })
+})
+
+describe('AnalysisStructureTab UC-4 코드 지도', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('UC-4 AC5 범례는 접혀 있고 "범례 보기"로 펼치며, 한 줄 안내가 보인다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    const w = mountTab()
+    await flushPromises()
+
+    expect(w.find('[data-role="map-hint"]').text()).toContain('폴더를 누르면 안으로')
+    const toggle = w.find('[data-role="legend-toggle"] button')
+    expect(toggle.text()).toContain('범례 보기')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(w.find('[data-role="legend"]').exists()).toBe(false)
+
+    await openLegend(w)
+    expect(w.find('[data-role="legend"]').text()).toContain('종류:')
+  })
+
+  it('UC-4 AC6 선별 파일 대부분이 한 폴더 아래면 처음부터 그 폴더에 들어가 있고 "− 위로"로 나간다', async () => {
+    const base = 'src/main/java/io/spring'
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(
+      structure({
+        nodes: [
+          node(1, `${base}/api/ArticleApi.java`, 'controller'),
+          node(2, `${base}/api/UserApi.java`, 'controller'),
+          node(3, `${base}/core/ArticleService.java`, 'service'),
+          node(4, `${base}/core/UserService.java`, 'service'),
+          node(5, `${base}/App.java`, 'other'),
+          { ...node(6, 'build.gradle', 'other'), selected: false },
+        ],
+        edges: [{ from: 1, to: 3, type: 'IMPORT', line: 4 }],
+        unresolved: [],
+      }),
+    )
+    const w = mountTab()
+    await flushPromises()
+
+    const crumbs = () => w.findAll('[data-crumb]').map((c) => c.text())
+    expect(crumbs().at(-1)).toBe('src/main/java/io/spring')
+    await w.find('[data-action="zoom-up"]').trigger('click')
+    expect(w.find('[data-action="zoom-up"]').exists()).toBe(false)
+  })
+
+  it('UC-4 AC10 생성 코드 때문에 못 찾은 연결은 따로 접어 묶고, 나머지는 원래 목록에 남는다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(
+      structure({
+        unresolved: [
+          {
+            fileId: 101,
+            line: 9,
+            kind: 'IMPORT',
+            reason: 'NOT_SELECTED',
+            detail: 'DgsConstants.ARTICLE',
+          },
+          {
+            fileId: 102,
+            line: 5,
+            kind: 'IMPORT',
+            reason: 'NOT_SELECTED',
+            detail: 'com.example.todo.TodoValidator',
+          },
+        ],
+      }),
+    )
+    const w = mountTab()
+    await flushPromises()
+
+    const others = w.find('details[data-section="unresolved"]')
+    expect(others.find('summary').text()).toBe('확인하지 못한 연결 1개')
+    const generated = w.find('details[data-section="unresolved-generated"]')
+    expect(generated.attributes('open')).toBeUndefined()
+    expect(generated.find('summary').text()).toBe('생성 코드 때문에 확인하지 못한 연결 1개')
+    await openList(generated)
+    expect(generated.findAll('li').map((li) => li.text().replace(/\s+/g, ' '))).toEqual([
+      'TodoController.java:9 · DgsConstants.ARTICLE',
+    ])
+  })
+
+  it('UC-4 AC11 접힌 목록은 항목을 그리지 않고, 펼치면 그리며 다시 접으면 지운다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    const w = mountTab()
+    await flushPromises()
+
+    const edges = w.find('details[data-section="edges"]')
+    expect(edges.findAll('li')).toHaveLength(0)
+    await openList(edges)
+    expect(edges.findAll('li')).toHaveLength(3)
+    edges.element.open = false
+    await edges.trigger('toggle')
+    expect(edges.findAll('li')).toHaveLength(0)
   })
 })

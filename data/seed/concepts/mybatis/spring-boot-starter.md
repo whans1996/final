@@ -3,6 +3,7 @@ name: MyBatis 스프링 부트 설정
 category: mybatis
 difficulty: BEGINNER
 reference: https://mybatis.org/spring-boot-starter/mybatis-spring-boot-autoconfigure/
+prereq: 의존성 주입 (DI)
 ---
 
 ## summary

@@ -47,9 +47,14 @@ export function changePlanDate(id, planDate) {
   return http.patch(`/review-plans/${id}`, { planDate }).then((res) => res.data)
 }
 
-/** 삭제 (204). 남의·없는 계획은 404 REVIEW_PLAN_404. */
-export function deleteReviewPlan(id) {
-  return http.delete(`/review-plans/${id}`).then(() => undefined)
+/**
+ * 삭제 (204). 남의·없는 계획은 404 REVIEW_PLAN_404.
+ * @param {number} id
+ * @param {{ keepalive?: boolean }} [options] keepalive면 페이지를 닫는 중에도 요청이 끝까지 가게 fetch keepalive로 보낸다 (UC-5 U16)
+ */
+export function deleteReviewPlan(id, { keepalive = false } = {}) {
+  const config = keepalive ? { adapter: 'fetch', fetchOptions: { keepalive: true } } : undefined
+  return http.delete(`/review-plans/${id}`, config).then(() => undefined)
 }
 
 /**

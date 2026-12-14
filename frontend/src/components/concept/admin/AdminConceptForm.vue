@@ -3,6 +3,7 @@
 // 본문은 오른쪽에 MarkdownBody 미리보기, 640px 이하에서는 "편집/미리보기" 탭으로 한쪽만 보인다.
 // 버튼(저장·공개·숨김·삭제)은 카드 상태에 따라 달라서 편집 화면(AdminConceptEditView)이 둔다.
 import { ref } from 'vue'
+import FilterTabs from '@/components/common/FilterTabs.vue'
 import FormField from '@/components/common/FormField.vue'
 import MarkdownBody from '@/components/concept/MarkdownBody.vue'
 import { LEVELS } from '@/utils/authValidation'
@@ -122,21 +123,13 @@ const invalid = (name) => (props.errors[name] ? 'true' : undefined)
       <span class="text-sm font-semibold"
         >본문 <small class="font-normal text-text-muted">(Markdown, 10,000자 이하)</small></span
       >
-      <!-- 패널을 따로 두지 않고 data-pane으로 한 grid의 칸만 숨기는 탭이라 BaseTabs 대신 토큰 클래스로 둔다 (CD-1b AC8) -->
-      <div class="flex gap-1 sm:hidden" role="tablist" aria-label="본문 보기">
-        <button
-          v-for="tab in PANE_TABS"
-          :key="tab.value"
-          type="button"
-          role="tab"
-          :data-pane-tab="tab.value"
-          :aria-selected="pane === tab.value ? 'true' : 'false'"
-          class="cursor-pointer rounded-sm border border-border bg-surface px-3 py-1 text-text aria-selected:border-primary aria-selected:bg-primary aria-selected:text-on-solid"
-          @click="pane = tab.value"
-        >
-          {{ tab.label }}
-        </button>
-      </div>
+      <!-- 패널을 따로 두지 않고 data-pane으로 한 grid의 칸만 숨기는 탭이라 FilterTabs(←→·Home·End, UC-9 U7) -->
+      <FilterTabs
+        v-model="pane"
+        class="sm:hidden"
+        :items="PANE_TABS.map((t) => ({ ...t, attrs: { 'data-pane-tab': t.value } }))"
+        label="본문 보기"
+      />
       <div class="group grid grid-cols-1 gap-4 sm:grid-cols-2" data-role="editor" :data-pane="pane">
         <textarea
           name="body"
@@ -154,7 +147,7 @@ const invalid = (name) => (props.errors[name] ? 'true' : undefined)
           aria-label="본문 미리보기"
         >
           <MarkdownBody v-if="modelValue.body.trim()" :source="modelValue.body" />
-          <p v-else class="m-0 text-text-muted">본문을 입력하면 여기에 미리 보입니다.</p>
+          <p v-else class="m-0 text-text-muted">본문을 입력하면 여기에 미리 보여요.</p>
         </div>
       </div>
       <p v-if="errors.body" class="m-0 text-sm text-danger" data-error>{{ errors.body }}</p>

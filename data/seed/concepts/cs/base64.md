@@ -4,6 +4,7 @@ category: cs
 difficulty: BEGINNER
 reference: https://www.rfc-editor.org/rfc/rfc4648
 ncs: 2001020232_23v5
+prereq: 문자 인코딩 (유니코드·UTF-8)
 ---
 
 ## summary

@@ -20,6 +20,16 @@ vi.mock('@/api/interviews', async (importOriginal) => {
   }
 })
 
+async function routerAt(path) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/concepts/:id', name: 'concept-detail', component: { template: '<div />' } }],
+  })
+  await router.push(path)
+  await router.isReady()
+  return router
+}
+
 async function mountBox(q = question()) {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -51,6 +61,9 @@ beforeEach(() => {
   setActivePinia(createPinia())
   vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
 })
+
+// UC-5 P1: 초안이 sessionStorage에 남으므로 테스트끼리 섞이지 않게 비운다
+afterEach(() => sessionStorage.clear())
 
 describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
   beforeEach(() => {
@@ -89,19 +102,19 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
       .mockResolvedValue(answer({ id: 905 }))
     const wrapper = await mountBox()
 
-    await wrapper.find('[data-input="answer"]').setValue('컨트롤러가 받고 서비스가 처리합니다.')
+    await wrapper.find('[data-input="answer"]').setValue('컨트롤러가 받고 서비스가 처리해요.')
     await wrapper.find('[data-action="send"]').trigger('click')
     await flushPromises()
 
     // WP-9 AC42: 꼬리 답·타이머 값을 함께 보낸다 (안 쓰면 null)
     expect(interviewsApi.submitAnswer).toHaveBeenCalledWith(
       301,
-      '컨트롤러가 받고 서비스가 처리합니다.',
+      '컨트롤러가 받고 서비스가 처리해요.',
       { followUpOf: null, elapsedSeconds: null },
     )
     expect(wrapper.find('[data-input="answer"]').element.value).toBe('')
     expect(wrapper.find('[data-latest]').attributes('data-status')).toBe('PENDING')
-    expect(wrapper.text()).toContain('피드백을 만드는 중입니다…')
+    expect(wrapper.text()).toContain('피드백을 만드는 중이에요…')
     expect(wrapper.find('[data-action="send"]').attributes('disabled')).toBeDefined()
     expect(wrapper.emitted('change').at(-1)).toEqual([{ pending: true, count: 1 }])
 
@@ -118,7 +131,7 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
 
   it('AC12 400·409면 서버 문구를 입력란 아래에 보이고 입력을 지우지 않는다', async () => {
     interviewsApi.submitAnswer.mockRejectedValue(
-      apiError(409, { code: 'INTERVIEW_001', message: '지금은 답을 보낼 수 없습니다.' }),
+      apiError(409, { code: 'INTERVIEW_001', message: '지금은 답을 보낼 수 없어요.' }),
     )
     const wrapper = await mountBox()
 
@@ -126,7 +139,7 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
     await wrapper.find('[data-action="send"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[data-error="send"]').text()).toBe('지금은 답을 보낼 수 없습니다.')
+    expect(wrapper.find('[data-error="send"]').text()).toBe('지금은 답을 보낼 수 없어요.')
     expect(wrapper.find('[data-input="answer"]').element.value).toBe('열 글자 이상인 답입니다')
   })
 
@@ -138,7 +151,7 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
     for (let i = 0; i < 125; i += 1) await advance(3000)
 
     expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(120)
-    expect(wrapper.find('[data-message="timeout"]').text()).toBe('예상보다 오래 걸리고 있습니다.')
+    expect(wrapper.find('[data-message="timeout"]').text()).toBe('예상보다 오래 걸리고 있어요.')
     interviewsApi.fetchAnswer.mockResolvedValue(answer())
     await wrapper.find('[data-action="recheck"]').trigger('click')
     await flushPromises()
@@ -149,7 +162,7 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
     const failed = answer({
       status: 'FAILED',
       errorCode: 'LLM_502',
-      errorMessage: 'AI 응답 형식이 올바르지 않아 피드백을 만들지 못했습니다. 다시 시도해 주세요.',
+      errorMessage: 'AI 응답 형식이 올바르지 않아 피드백을 만들지 못했어요. 다시 시도해 주세요.',
       feedback: null,
     })
     interviewsApi.retryAnswer.mockResolvedValue(pendingAnswer())
@@ -203,7 +216,7 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
     const wrapper = await mountBox()
     const input = wrapper.find('[data-input="answer"]')
 
-    await input.setValue('컨트롤러가 받고 서비스가 처리합니다.')
+    await input.setValue('컨트롤러가 받고 서비스가 처리해요.')
     await wrapper.find('[data-action="send"]').trigger('click')
     await input.setValue('다음에 보낼 답을 미리 고쳐 둡니다.')
     resolveSubmit(pendingAnswer({ id: 905 }))
@@ -233,7 +246,7 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
     interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer({ id: 905 }))
     const wrapper = await mountBox(question({ answers: [answer({ id: 901 })] }))
 
-    await wrapper.find('[data-input="answer"]').setValue('컨트롤러가 받고 서비스가 처리합니다.')
+    await wrapper.find('[data-input="answer"]').setValue('컨트롤러가 받고 서비스가 처리해요.')
     await wrapper.find('[data-action="send"]').trigger('click')
     await flushPromises()
     await wrapper.setProps({ question: question({ answers: [answer({ id: 901 })] }) })
@@ -307,7 +320,7 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
     interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer({ id: 905 }))
     const wrapper = await mountBox(question({ answers: [answer({ id: 901 })] }))
 
-    await wrapper.find('[data-input="answer"]').setValue('컨트롤러가 받고 서비스가 처리합니다.')
+    await wrapper.find('[data-input="answer"]').setValue('컨트롤러가 받고 서비스가 처리해요.')
     await wrapper.find('[data-action="send"]').trigger('click')
     await wrapper.setProps({
       question: question({ answers: [pendingAnswer({ id: 905 }), answer({ id: 901 })] }),
@@ -396,7 +409,7 @@ describe('InterviewAnswerBox 남은 피드백 횟수 (F-28a AC12)', () => {
     await flushPromises()
     expect(calls()).toBe(2)
 
-    const message = '오늘 면접 답 피드백 횟수(10회)를 모두 썼습니다. 내일 다시 받을 수 있어요.'
+    const message = '오늘 면접 답 피드백 횟수(10회)를 모두 썼어요. 내일 다시 받을 수 있어요.'
     interviewsApi.submitAnswer.mockRejectedValue(apiError(429, { code: 'INTERVIEW_002', message }))
     await second.find('[data-input="answer"]').setValue(LONG)
     await second.find('[data-action="send"]').trigger('click')
@@ -465,10 +478,10 @@ describe('InterviewAnswerBox 버전·힌트·꼬리 질문·타이머 (WP-9 AC39
     )
     expect(wrapper.find('label[for="interview-answer-301"]').text()).toBe('꼬리 질문에 답하기')
 
-    await wrapper.find('[data-input="answer"]').setValue('서비스 메서드에서 시작합니다.')
+    await wrapper.find('[data-input="answer"]').setValue('서비스 메서드에서 시작해요.')
     await wrapper.find('[data-action="send"]').trigger('click')
     await flushPromises()
-    expect(interviewsApi.submitAnswer).toHaveBeenCalledWith(301, '서비스 메서드에서 시작합니다.', {
+    expect(interviewsApi.submitAnswer).toHaveBeenCalledWith(301, '서비스 메서드에서 시작해요.', {
       followUpOf: 901,
       elapsedSeconds: null,
     })
@@ -567,7 +580,7 @@ describe('InterviewAnswerBox 버전·힌트·꼬리 질문·타이머 (WP-9 AC39
     expect(localStorage.getItem('vibenote.interviewTimer')).toBe('60')
     expect(wrapper.find('[data-timer]').exists()).toBe(false)
 
-    await wrapper.find('[data-input="answer"]').setValue('컨트롤러가 받고 서비스가 처리합니다.')
+    await wrapper.find('[data-input="answer"]').setValue('컨트롤러가 받고 서비스가 처리해요.')
     expect(wrapper.find('[data-timer]').text()).toBe('1:00')
     await advance(15000)
     expect(wrapper.find('[data-timer]').text()).toBe('0:45')
@@ -579,7 +592,7 @@ describe('InterviewAnswerBox 버전·힌트·꼬리 질문·타이머 (WP-9 AC39
     await flushPromises()
     expect(interviewsApi.submitAnswer).toHaveBeenCalledWith(
       301,
-      '컨트롤러가 받고 서비스가 처리합니다.',
+      '컨트롤러가 받고 서비스가 처리해요.',
       { followUpOf: null, elapsedSeconds: 65 },
     )
     expect(wrapper.find('[data-latest] [data-elapsed]').text()).toBe('1분 5초')
@@ -628,5 +641,76 @@ describe('InterviewAnswerBox 꼬리 답 포인트 (이슈 460)', () => {
     await flushPromises()
     expect(wrapper.find('[data-input="answer"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="retry-answer"]').exists()).toBe(false)
+  })
+})
+
+describe('InterviewAnswerBox 초안 보존·떠나기 경고 (UC-5 P1)', () => {
+  it('UC-5 AC14 쓰던 답은 다시 열어도 남고, 다른 화면으로 가면 확인창을 띄운다', async () => {
+    const first = await mountBox()
+    await first.find('textarea').setValue('트랜잭션은 서비스에서 겁니다')
+    first.unmount()
+
+    const again = await mountBox()
+    expect(again.find('textarea').element.value).toBe('트랜잭션은 서비스에서 겁니다')
+    const router = again.vm.$router
+    router.addRoute({ path: '/dashboard', component: { template: '<div />' } })
+    router.push('/dashboard')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/concepts/1')
+    expect(again.findComponent({ name: 'ConfirmDialog' }).props('open')).toBe(true)
+    again.unmount()
+  })
+
+  it('UC-5 AC14 답을 지우면 저장한 초안도 지운다', async () => {
+    const wrapper = await mountBox()
+    await wrapper.find('textarea').setValue('초안')
+    expect(
+      JSON.parse(sessionStorage.getItem(`vibenote.interviewDraft.${question().id}`)).text,
+    ).toBe('초안')
+    await wrapper.find('textarea').setValue('')
+    expect(sessionStorage.getItem(`vibenote.interviewDraft.${question().id}`)).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('UC-5 AC14 꼬리 질문에 답하던 초안은 다시 열어도 꼬리 질문으로 보낸다 (PR #499 Codex)', async () => {
+    interviewsApi.submitAnswer.mockResolvedValue(pendingAnswer({ id: 902, followUpOf: 901 }))
+    const q = question({
+      answers: [
+        answer({ id: 901, feedback: feedback({ followUp: '트랜잭션은 어디서 시작하나요?' }) }),
+      ],
+    })
+    const first = await mountBox(q)
+    await first.find('[data-action="follow-up"]').trigger('click')
+    await first.find('[data-input="answer"]').setValue('서비스 메서드에서 시작해요.')
+    first.unmount()
+
+    const again = await mountBox(q)
+    expect(again.find('[data-section="follow-up-question"]').text()).toContain(
+      '트랜잭션은 어디서 시작하나요?',
+    )
+    await again.find('[data-action="send"]').trigger('click')
+    await flushPromises()
+    expect(interviewsApi.submitAnswer).toHaveBeenCalledWith(301, '서비스 메서드에서 시작해요.', {
+      followUpOf: 901,
+      elapsedSeconds: null,
+    })
+    again.unmount()
+  })
+
+  it('UC-5 AC14 읽기 전용 질문은 남은 초안이 있어도 떠날 때 묻지 않는다 (PR #499 Codex)', async () => {
+    sessionStorage.setItem(
+      `vibenote.interviewDraft.${question().id}`,
+      JSON.stringify({ text: '남은 초안', followUp: null }),
+    )
+    const wrapper = mount(InterviewAnswerBox, {
+      props: { question: question(), readonly: true },
+      global: { plugins: [await routerAt('/concepts/1')] },
+    })
+    await flushPromises()
+    const router = wrapper.vm.$router
+    router.addRoute({ path: '/dashboard', component: { template: '<div />' } })
+    await router.push('/dashboard')
+    expect(router.currentRoute.value.path).toBe('/dashboard')
+    wrapper.unmount()
   })
 })

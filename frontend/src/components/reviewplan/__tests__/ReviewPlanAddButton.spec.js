@@ -70,13 +70,13 @@ describe('ReviewPlanAddButton (F-15 AC11)', () => {
 
     expect(button(wrapper).attributes('disabled')).toBeUndefined()
     const message = wrapper.find('[data-message="review-plan-added"]')
-    expect(message.text()).toBe('11월 21일 복습 계획에 추가했습니다. 복습 계획 보기')
+    expect(message.text()).toBe('11월 21일 복습 계획에 추가했어요. 복습 계획 보기')
     expect(message.find('[data-action="review-plans"]').attributes('href')).toBe('/review-plans')
   })
 
   it('AC11 실패(409)하면 서버 message를 버튼 옆에 보여 준다', async () => {
     reviewPlansApi.addReviewPlan.mockRejectedValue(
-      apiError(409, { code: 'REVIEW_PLAN_409', message: '이미 복습 계획에 있는 카드입니다.' }),
+      apiError(409, { code: 'REVIEW_PLAN_409', message: '이미 복습 계획에 있는 카드예요.' }),
     )
     const wrapper = await mountButton()
 
@@ -84,7 +84,7 @@ describe('ReviewPlanAddButton (F-15 AC11)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-message="review-plan-error"]').text()).toBe(
-      '이미 복습 계획에 있는 카드입니다.',
+      '이미 복습 계획에 있는 카드예요.',
     )
     expect(wrapper.find('[data-message="review-plan-added"]').exists()).toBe(false)
     expect(button(wrapper).attributes('disabled')).toBeUndefined()
@@ -211,7 +211,7 @@ describe('ReviewPlanAddButton (WP-7b AC7 날짜 바꾸기)', () => {
 
   it('WP-7b AC7 취소하면 편집을 닫고, 실패하면 서버 message를 보인다', async () => {
     reviewPlansApi.changePlanDate.mockRejectedValue(
-      apiError(409, { code: 'REVIEW_PLAN_409', message: '이미 복습 계획에 있는 카드입니다.' }),
+      apiError(409, { code: 'REVIEW_PLAN_409', message: '이미 복습 계획에 있는 카드예요.' }),
     )
     const wrapper = await mountButton({ myLearning: planned })
     await flushPromises()
@@ -226,7 +226,7 @@ describe('ReviewPlanAddButton (WP-7b AC7 날짜 바꾸기)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-message="review-plan-error"]').text()).toBe(
-      '이미 복습 계획에 있는 카드입니다.',
+      '이미 복습 계획에 있는 카드예요.',
     )
     expect(wrapper.find('[data-message="review-planned"]').text()).toContain(
       `${label(FUTURE)} 복습 예정`,

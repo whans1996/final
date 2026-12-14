@@ -140,28 +140,26 @@ describe('TeamChallengeList SC-23 팀 목표 (F-20c AC11)', () => {
   it('AC11 삭제가 실패하면 서버 메시지를 보여 준다', async () => {
     teamsApi.fetchTeamChallenges.mockResolvedValue([challenge()])
     teamsApi.deleteTeamChallenge.mockRejectedValue(
-      apiError(404, { code: 'TEAM_013', message: '팀 목표를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'TEAM_013', message: '팀 목표를 찾을 수 없어요.' }),
     )
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const wrapper = await mountList()
 
     await wrapper.find('[data-action="delete-challenge"]').trigger('click')
     await flushPromises()
-    expect(wrapper.find('[data-error="delete-challenge"]').text()).toBe(
-      '팀 목표를 찾을 수 없습니다.',
-    )
+    expect(wrapper.find('[data-error="delete-challenge"]').text()).toBe('팀 목표를 찾을 수 없어요.')
   })
 
   it('AC11 목표가 없으면 안내를 보여 주고 팀장에게는 만드는 곳을 덧붙인다', async () => {
     teamsApi.fetchTeamChallenges.mockResolvedValue([])
     const owner = await mountList()
     expect(owner.text()).toContain(
-      '아직 팀 목표가 없습니다. 공유 분석의 이해도 화면에서 목표를 만들 수 있습니다.',
+      '아직 팀 목표가 없어요. 공유 분석의 이해도 화면에서 목표를 만들 수 있어요.',
     )
 
     const member = await mountList({ isOwner: false })
-    expect(member.text()).toContain('아직 팀 목표가 없습니다.')
-    expect(member.text()).not.toContain('이해도 화면에서 목표를 만들 수 있습니다.')
+    expect(member.text()).toContain('아직 팀 목표가 없어요.')
+    expect(member.text()).not.toContain('이해도 화면에서 목표를 만들 수 있어요.')
   })
 
   it('AC11 조회가 실패하면 영역 안에 message와 다시 시도를 보여 준다', async () => {

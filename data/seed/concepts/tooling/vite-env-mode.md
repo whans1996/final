@@ -3,6 +3,8 @@ name: Vite 환경 변수와 모드 (import.meta.env)
 category: tooling
 difficulty: JUNIOR
 reference: https://vite.dev/guide/env-and-mode
+prereq: ES 모듈 (import·export)
+ncs: 2001020233_23v5, 2001020214_23v6, 2001020611_25v6
 ---
 
 ## summary

@@ -16,7 +16,7 @@ function mountHost(props = {}) {
           open: open.value,
           'onUpdate:open': (v) => (open.value = v),
           title: '카드를 삭제할까요?',
-          message: '삭제하면 되돌릴 수 없습니다.',
+          message: '삭제하면 되돌릴 수 없어요.',
           confirmLabel: '삭제',
           danger: true,
           ...props,
@@ -72,7 +72,7 @@ describe('ConfirmDialog (F-29a AC12)', () => {
     await openWith()
     expect(dialog()).not.toBeNull()
     expect(dialog().textContent).toContain('카드를 삭제할까요?')
-    expect(dialog().textContent).toContain('삭제하면 되돌릴 수 없습니다.')
+    expect(dialog().textContent).toContain('삭제하면 되돌릴 수 없어요.')
     expect(dialog().getAttribute('aria-labelledby')).toBeTruthy()
     expect(dialog().contains(document.activeElement)).toBe(true)
     expect(button('삭제').className).toContain('bg-danger')

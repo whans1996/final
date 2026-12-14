@@ -3,6 +3,7 @@ name: React 리스트 렌더링과 key
 category: react
 difficulty: BEGINNER
 reference: https://react.dev/learn/rendering-lists
+prereq: 컴포넌트와 JSX, 배열 메서드 (map·filter·reduce)
 ---
 
 ## summary

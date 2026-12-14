@@ -51,7 +51,7 @@ function team(partial) {
   return {
     id: 12,
     name: '스프링 스터디',
-    description: 'F-05 분석 결과를 같이 공부합니다',
+    description: 'F-05 분석 결과를 같이 공부해요',
     myRole: 'OWNER',
     inviteCode: 'K7M2QX9P',
     memberCount: 2,
@@ -121,19 +121,17 @@ describe('TeamDetailView SC-23 (F-20a AC14)', () => {
 
     expect(teamsApi.fetchTeam).toHaveBeenCalledWith(12)
     expect(wrapper.find('h1').text()).toBe('스프링 스터디')
-    expect(wrapper.find('[data-role="description"]').text()).toBe(
-      'F-05 분석 결과를 같이 공부합니다',
-    )
+    expect(wrapper.find('[data-role="description"]').text()).toBe('F-05 분석 결과를 같이 공부해요')
     expect(wrapper.find('[data-role="member-count"]').text()).toBe('멤버 2/10')
     const rows = wrapper.findAll('[data-team-member]')
     expect(rows).toHaveLength(2)
     expect(rows[0].find('a').attributes('href')).toBe('/users/3')
     expect(rows[0].find('a').text()).toContain('vibecoder')
     expect(rows[0].find('[data-role="owner"]').text()).toBe('팀장')
-    expect(rows[0].find('[data-role="joined"]').text()).toBe('2026-11-24')
+    expect(rows[0].find('[data-role="joined"]').text()).toBe('2026.11.24')
     expect(rows[1].find('[data-role="owner"]').exists()).toBe(false)
     expect(rows[1].find('[data-role="level"]').text()).toBe('입문')
-    expect(rows[1].find('[data-role="joined"]').text()).toBe('2026-11-25')
+    expect(rows[1].find('[data-role="joined"]').text()).toBe('2026.11.25')
   })
 
   it('AC14 팀장에게만 초대 코드 상자, 수정, 팀 삭제, 팀원 행의 내보내기·팀장 넘기기가 보인다 (WP-3 AC16 팀장도 떠나기)', async () => {
@@ -165,14 +163,14 @@ describe('TeamDetailView SC-23 (F-20a AC14)', () => {
     expect(button(wrapper, 'leave').exists()).toBe(true)
   })
 
-  it('AC14 코드 복사·초대 링크 복사가 성공하면 "복사했습니다"', async () => {
+  it('AC14 코드 복사·초대 링크 복사가 성공하면 "복사했어요"', async () => {
     teamsApi.fetchTeam.mockResolvedValue(team())
     const { wrapper } = await mountDetail()
 
     await button(wrapper, 'copy-code').trigger('click')
     await flushPromises()
     expect(writeText).toHaveBeenLastCalledWith('K7M2QX9P')
-    expect(wrapper.find('[data-role="copy-result"]').text()).toBe('복사했습니다')
+    expect(wrapper.find('[data-role="copy-result"]').text()).toBe('복사했어요')
 
     await button(wrapper, 'copy-link').trigger('click')
     await flushPromises()
@@ -187,23 +185,23 @@ describe('TeamDetailView SC-23 (F-20a AC14)', () => {
     await button(wrapper, 'copy-code').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-role="copy-result"]').text()).toBe(
-      '복사하지 못했습니다. 코드를 직접 복사해 주세요.',
+      '복사하지 못했어요. 코드를 직접 복사해 주세요.',
     )
 
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
     await button(wrapper, 'copy-link').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-role="copy-result"]').text()).toBe(
-      '복사하지 못했습니다. 코드를 직접 복사해 주세요.',
+      '복사하지 못했어요. 코드를 직접 복사해 주세요.',
     )
   })
 
   it('AC14 404면 안내와 내 팀으로 링크, 그 밖의 실패는 메시지와 다시 시도', async () => {
     teamsApi.fetchTeam.mockRejectedValueOnce(
-      apiError(404, { code: 'TEAM_404', message: '팀을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'TEAM_404', message: '팀을 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountDetail()
-    expect(wrapper.text()).toContain('팀을 찾을 수 없습니다.')
+    expect(wrapper.text()).toContain('팀을 찾을 수 없어요.')
     const back = wrapper.find('[data-action="back-to-teams"]')
     expect(back.attributes('href')).toBe('/teams')
     expect(back.text()).toBe('← 내 팀으로')
@@ -258,14 +256,14 @@ describe('TeamDetailView 관리 동작 (F-20a AC15)', () => {
     const { wrapper } = await mountDetail()
 
     expect(await clickAndAnswer(button(wrapper, 'regenerate'), false)).toContain(
-      '이전 코드로는 더 가입할 수 없습니다.',
+      '이전 코드로는 더 가입할 수 없어요.',
     )
     expect(await clickAndAnswer(button(wrapper, 'remove-member'), false)).toContain(
       'learner 님을 팀에서 내보낼까요?',
     )
     // T-1a AC18 (#203): 공유 분석 연결·팀 목표·팀 프로젝트도 지워진다는 것을 알린다
     expect(await clickAndAnswer(button(wrapper, 'delete-team'), false)).toContain(
-      '팀을 삭제하면 멤버, 팀에 공유한 분석 연결, 팀 목표, 팀 프로젝트와 담당 폴더가 모두 삭제됩니다. 각자의 분석과 풀이 기록은 남습니다.',
+      '팀을 삭제하면 멤버, 팀에 공유한 분석 연결, 팀 목표, 팀 프로젝트와 담당 폴더가 모두 삭제돼요. 각자의 분석과 풀이 기록은 남아요.',
     )
     expect(confirmDialog()).toBeNull()
     expect(confirm).not.toHaveBeenCalled()
@@ -337,14 +335,14 @@ describe('TeamDetailView 관리 동작 (F-20a AC15)', () => {
   it('AC15 실패하면 서버 메시지를 보여 준다', async () => {
     teamsApi.fetchTeam.mockResolvedValue(team())
     teamsApi.deleteTeam.mockRejectedValue(
-      apiError(403, { code: 'TEAM_403', message: '팀장만 할 수 있습니다.' }),
+      apiError(403, { code: 'TEAM_403', message: '팀장만 할 수 있어요.' }),
     )
     const { wrapper, router } = await mountDetail()
 
     await clickAndAnswer(button(wrapper, 'delete-team'))
 
     expect(confirmDialog()).toBeNull()
-    expect(wrapper.find('[data-error="action"]').text()).toBe('팀장만 할 수 있습니다.')
+    expect(wrapper.find('[data-error="action"]').text()).toBe('팀장만 할 수 있어요.')
     expect(router.currentRoute.value.fullPath).toBe('/teams/12')
   })
 })
@@ -434,11 +432,11 @@ describe('TeamDetailView 다른 팀으로 이동한 뒤 늦게 온 응답 (#84)'
       await w.find('[data-form="edit"]').trigger('submit')
     })
     await button(second.wrapper, 'edit').trigger('click')
-    failing.reject(apiError(403, { code: 'TEAM_403', message: '팀장만 할 수 있습니다.' }))
+    failing.reject(apiError(403, { code: 'TEAM_403', message: '팀장만 할 수 있어요.' }))
     await flushPromises()
     const form = second.wrapper.find('[data-form="edit"]')
     expect(form.find('input[name="name"]').element.value).toBe('뷰 스터디')
-    expect(second.wrapper.text()).not.toContain('팀장만 할 수 있습니다.')
+    expect(second.wrapper.text()).not.toContain('팀장만 할 수 있어요.')
   })
 
   it('#84 늦게 온 재발급 응답은 새 팀의 초대 코드를 바꾸지 않는다', async () => {
@@ -496,7 +494,7 @@ describe('TeamDetailView 다른 팀으로 이동한 뒤 늦게 온 응답 (#84)'
     const current = deferred()
     teamsApi.regenerateInviteCode.mockReturnValueOnce(current.promise)
     await clickAndAnswer(button(wrapper, 'regenerate'))
-    regenerate.reject(apiError(403, { code: 'TEAM_403', message: '팀장만 할 수 있습니다.' }))
+    regenerate.reject(apiError(403, { code: 'TEAM_403', message: '팀장만 할 수 있어요.' }))
     await flushPromises()
 
     expect(wrapper.find('[data-error="action"]').exists()).toBe(false)
@@ -566,7 +564,7 @@ describe('TeamDetailView SC-23 공유 분석 (F-20b AC10)', () => {
     expect(wrapper.find('[data-role="shared-count"]').text()).toBe('공유 분석 2/10')
     const [first, second] = items(wrapper)
     expect(first.text()).toContain('spring-realworld')
-    expect(first.text()).toContain('learner 님 공유 · 2026-11-25')
+    expect(first.text()).toContain('learner 님 공유 · 2026.11.25')
     expect(first.text()).toContain('1/2명 풀이')
     expect(first.text()).toContain('내 점수 4/6')
     expect(first.find('[data-action="solve"]').attributes('href')).toBe('/analyses/42/quiz?team=12')
@@ -584,7 +582,7 @@ describe('TeamDetailView SC-23 공유 분석 (F-20b AC10)', () => {
     const { wrapper } = await mountDetail()
 
     expect(wrapper.text()).toContain(
-      '아직 공유한 분석이 없습니다. 내 분석을 공유해 팀원과 함께 퀴즈를 풀어 보세요.',
+      '아직 공유한 분석이 없어요. 내 분석을 공유해 팀원과 함께 퀴즈를 풀어 보세요.',
     )
   })
 
@@ -611,7 +609,7 @@ describe('TeamDetailView SC-23 공유 분석 (F-20b AC10)', () => {
 
     await button(wrapper, 'unshare').trigger('click')
     expect(confirm).toHaveBeenCalledWith(
-      '이 분석의 공유를 해제할까요? 팀원의 풀이 기록은 남고, 이 분석의 팀 목표는 함께 삭제됩니다.',
+      '이 분석의 공유를 해제할까요? 팀원의 풀이 기록은 남고, 이 분석의 팀 목표는 함께 삭제돼요.',
     )
     expect(teamsApi.unshareTeamAnalysis).not.toHaveBeenCalled()
 
@@ -778,7 +776,7 @@ describe('TeamDetailView 내 공개 범위 (WP-1 AC14)', () => {
   it('AC14 저장이 실패하면 이전 값으로 되돌리고 서버 메시지를 보여 준다', async () => {
     teamsApi.fetchTeam.mockResolvedValue(team({ ...asMember, myShareLevel: 'SUMMARY' }))
     teamsApi.updateShareLevel.mockRejectedValue(
-      apiError(404, { code: 'TEAM_404', message: '팀을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'TEAM_404', message: '팀을 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountDetail()
 
@@ -786,7 +784,7 @@ describe('TeamDetailView 내 공개 범위 (WP-1 AC14)', () => {
     await flushPromises()
 
     expect(radios(wrapper).map((r) => r.element.checked)).toEqual([false, true, false])
-    expect(wrapper.find('[data-error="share-level"]').text()).toBe('팀을 찾을 수 없습니다.')
+    expect(wrapper.find('[data-error="share-level"]').text()).toBe('팀을 찾을 수 없어요.')
   })
 })
 
@@ -802,7 +800,7 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
     vi.restoreAllMocks()
   })
 
-  it('AC16 팀장 넘기기는 "○○님이 팀장이 됩니다" 확인 뒤 API를 부르고 화면을 다시 읽는다', async () => {
+  it('AC16 팀장 넘기기는 "○○님이 팀장이 돼요" 확인 뒤 API를 부르고 화면을 다시 읽는다', async () => {
     teamsApi.fetchTeam.mockResolvedValueOnce(team({ nextOwnerId: 7 }))
     teamsApi.fetchTeam.mockResolvedValueOnce(
       team({
@@ -821,7 +819,7 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
       wrapper.findAll('[data-team-member]')[1].find('[data-action="transfer-owner"]'),
     )
 
-    expect(text).toContain('learner님이 팀장이 됩니다. 나는 팀원으로 남습니다.')
+    expect(text).toContain('learner님이 팀장이 돼요. 나는 팀원으로 남아요.')
     expect(teamsApi.transferOwner).toHaveBeenCalledWith(12, 7)
     expect(teamsApi.fetchTeam).toHaveBeenCalledTimes(2)
     expect(button(wrapper, 'delete-team').exists()).toBe(false)
@@ -844,14 +842,14 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
 
     const text = await clickAndAnswer(button(wrapper, 'leave'))
 
-    expect(text).toContain('팀을 떠나면 learner님이 팀장이 됩니다.')
+    expect(text).toContain('팀을 떠나면 learner님이 팀장이 돼요.')
     expect(teamsApi.leaveTeam).toHaveBeenCalledWith(12)
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/teams'), {
       timeout: 2000,
     })
   })
 
-  it('AC16 혼자인 팀장이 떠나면 "팀이 삭제됩니다"를 확인한다', async () => {
+  it('AC16 혼자인 팀장이 떠나면 "팀이 삭제돼요"를 확인한다', async () => {
     teamsApi.fetchTeam.mockResolvedValue(
       team({ memberCount: 1, members: [OWNER], nextOwnerId: null }),
     )
@@ -859,7 +857,7 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
 
     const text = await clickAndAnswer(button(wrapper, 'leave'), false)
 
-    expect(text).toContain('팀원이 없어 팀을 떠나면 팀이 삭제됩니다.')
+    expect(text).toContain('팀원이 없어 팀을 떠나면 팀이 삭제돼요.')
     expect(teamsApi.leaveTeam).not.toHaveBeenCalled()
   })
 
@@ -867,7 +865,7 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
     teamsApi.fetchTeam.mockResolvedValue(team({ inviteCodeExpiresAt: '2999-12-31T23:59:00+09:00' }))
     const valid = await mountDetail()
     expect(valid.wrapper.find('[data-role="invite-expires"]').text()).toBe(
-      '2999-12-31 23:59까지 쓸 수 있습니다.',
+      '2999.12.31 23:59까지 쓸 수 있어요.',
     )
     expect(valid.wrapper.find('[data-role="invite-expired"]').exists()).toBe(false)
 
@@ -875,7 +873,7 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
     const expired = await mountDetail()
     expect(expired.wrapper.find('[data-role="invite-expired"]').text()).toBe('만료됨')
     expect(expired.wrapper.find('[data-role="invite-expires"]').text()).toContain(
-      '재발급하면 새 코드가 7일 동안 유효합니다',
+      '재발급하면 새 코드가 7일 동안 유효해요',
     )
   })
 
@@ -891,7 +889,7 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
 
     expect(wrapper.find('[data-role="invite-expired"]').exists()).toBe(false)
     expect(wrapper.find('[data-role="invite-expires"]').text()).toBe(
-      '2999-01-08 10:00까지 쓸 수 있습니다.',
+      '2999.01.08 10:00까지 쓸 수 있어요.',
     )
   })
 })

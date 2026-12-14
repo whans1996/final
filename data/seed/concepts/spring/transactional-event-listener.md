@@ -3,6 +3,8 @@ name: 애플리케이션 이벤트 (@TransactionalEventListener)
 category: spring
 difficulty: SENIOR
 reference: https://docs.spring.io/spring-framework/reference/data-access/transaction/event.html
+prereq: @Transactional 선언적 트랜잭션
+ncs: 2001020211_23v6, 2001020206_23v6
 ---
 
 ## summary

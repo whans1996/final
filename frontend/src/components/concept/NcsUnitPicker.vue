@@ -1,8 +1,10 @@
 <script setup>
 // K-2a AC13 카드 목록 "능력단위로 찾기": NCS 세분류 탭 + 능력단위 칩(연결된 공개 카드 수).
+// UC-6: 같은 이름 단위는 수준을 붙이고(C5), 코드로 다루지 않는 단위는 "코드 밖"을 붙인다(C3).
 // 고른 능력단위 코드가 v-model이고 정본은 화면의 라우트 쿼리(?ncsUnit=)다. 목록은 한 번에 받아(91건) 세분류로 나눈다.
 import { computed, onMounted, ref, watch } from 'vue'
 import { fetchNcsUnits } from '@/api/ncsUnits'
+import { isNonCodeUnit, ncsUnitName, ncsUnitTitle } from '@/utils/ncsUnitLabel'
 
 const props = defineProps({
   /** 고른 능력단위 코드. 없으면 빈 문자열 */
@@ -35,6 +37,13 @@ const subClasses = computed(() => {
 })
 
 const visibleUnits = computed(() => units.value.filter((u) => u.subClass === activeSubClass.value))
+// UC-9 C4: 카드가 없는 단위는 골라도 빈 목록이라 흐리게 하고 접기 안에 둔다 (고른 단위면 앞에 그대로 둔다)
+const coveredUnits = computed(() =>
+  visibleUnits.value.filter((u) => u.conceptCount > 0 || u.code === props.modelValue),
+)
+const uncoveredUnits = computed(() =>
+  visibleUnits.value.filter((u) => !(u.conceptCount > 0) && u.code !== props.modelValue),
+)
 
 /** 고른 능력단위가 있으면 그 세분류를, 없으면 첫 세분류를 연다 (새로 고침·뒤로 가기) */
 function syncActiveTab() {
@@ -97,12 +106,12 @@ const CHIP = 'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-
         class="mt-3 flex list-none flex-wrap gap-2 p-0"
         :aria-label="`${activeSubClass} 능력단위`"
       >
-        <li v-for="unit in visibleUnits" :key="unit.code">
+        <li v-for="unit in coveredUnits" :key="unit.code">
           <button
             type="button"
             data-role="ncs-unit"
             :aria-pressed="unit.code === modelValue ? 'true' : 'false'"
-            :title="`NCS 수준 ${unit.level}`"
+            :title="ncsUnitTitle(unit)"
             :class="[
               CHIP,
               unit.code === modelValue
@@ -111,11 +120,39 @@ const CHIP = 'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-
             ]"
             @click="toggle(unit.code)"
           >
-            {{ unit.name }}
+            {{ ncsUnitName(unit, visibleUnits) }}
+            <span v-if="isNonCodeUnit(unit)" class="text-xs text-text-muted" data-role="non-code">
+              코드 밖
+            </span>
             <span class="text-xs text-text-muted">{{ unit.conceptCount }}</span>
           </button>
         </li>
       </ul>
+      <details v-if="uncoveredUnits.length > 0" class="mt-3 text-sm" data-role="ncs-uncovered">
+        <summary class="cursor-pointer text-text-muted">
+          카드가 아직 없는 단위 {{ uncoveredUnits.length }}개
+        </summary>
+        <ul class="mt-2 flex list-none flex-wrap gap-2 p-0">
+          <li v-for="unit in uncoveredUnits" :key="unit.code">
+            <button
+              type="button"
+              data-role="ncs-unit"
+              data-empty="true"
+              aria-pressed="false"
+              :title="`${ncsUnitTitle(unit)} · 연결된 카드 없음`"
+              :class="[
+                CHIP,
+                'border-border bg-surface text-text-muted opacity-60 hover:opacity-100',
+              ]"
+              @click="toggle(unit.code)"
+            >
+              {{ ncsUnitName(unit, visibleUnits) }}
+              <span v-if="isNonCodeUnit(unit)" class="text-xs" data-role="non-code"> 코드 밖 </span>
+              <span class="text-xs">0</span>
+            </button>
+          </li>
+        </ul>
+      </details>
     </template>
   </section>
 </template>

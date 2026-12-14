@@ -57,7 +57,7 @@ async function onConfirm() {
     <ConfirmDialog
       v-model:open="open"
       title="모든 기기에서 로그아웃할까요?"
-      message="이 기기를 포함해 모든 기기에서 로그아웃합니다. 다시 쓰려면 로그인해야 해요."
+      message="이 기기를 포함해 모든 기기에서 로그아웃해요. 다시 쓰려면 로그인해야 해요."
       confirm-label="모두 로그아웃"
       danger
       :loading="pending"

@@ -3,6 +3,7 @@ name: 유틸리티 타입 (Partial·Pick·Omit)
 category: typescript
 difficulty: JUNIOR
 reference: https://www.typescriptlang.org/docs/handbook/utility-types.html
+prereq: TypeScript 제네릭, 객체 타입 (interface·type 별칭)
 ---
 
 ## summary

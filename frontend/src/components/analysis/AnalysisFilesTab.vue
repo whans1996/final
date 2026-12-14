@@ -37,6 +37,8 @@ const props = defineProps({
   unselectedCount: { type: Number, default: null },
   /** 내 직무와 이어지는 파일 id (WP-8 AC24 job-focus). 해당 행에 "내 직무" 배지 */
   jobFileIds: { type: Array, default: () => [] },
+  /** 다른 탭(코드 지도)에서 파일을 넣거나 빼면 부모가 올린다. 숨겨 둔 이 탭의 목록을 다시 부른다 (UC-5 D4, PR #499 Codex) */
+  selectionVersion: { type: Number, default: 0 },
 })
 
 // explained: 요청 설명이 끝남 (부모가 분석 상세의 설명 수·간이 모드를 다시 불러온다, Codex P2)
@@ -154,19 +156,22 @@ async function loadFiles() {
   }
 }
 
-// 목록에서 고른 파일의 상세로 스크롤한다 (F-28b ui 점검). 1024px 미만은 상세가 긴 목록 아래에 있어 누른 뒤 보이지 않는다.
-// 1024px 이상은 상세가 화면에 붙어 있으므로(sticky) 스크롤하지 않는다. 주소로 바로 들어온 경우(면접 근거 등)는 건드리지 않는다.
+// 목록에서 고른 파일의 상세로 스크롤한다 (F-28b ui 점검). 640px 미만은 상세가 긴 목록 아래에 있어 누른 뒤 보이지 않는다.
+// 640px 이상은(UC-5 D1, 1024 → 640) 상세가 화면에 붙어 있으므로(sticky) 스크롤하지 않는다. 주소로 바로 들어온 경우(면접 근거 등)는 건드리지 않는다.
 const detailRoot = ref(null)
 let scrollAfterLoad = false
 
 function isWide() {
-  return (
-    typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches === true
-  )
+  return typeof window !== 'undefined' && window.matchMedia?.('(min-width: 640px)').matches === true
 }
 
 function scrollToDetail() {
   if (!isWide()) detailRoot.value?.scrollIntoView?.({ block: 'start' })
+}
+
+// UC-5 D1: 1단에서 상세를 읽은 뒤 목록으로 돌아간다
+function backToList() {
+  listRoot.value?.scrollIntoView?.({ block: 'start' })
 }
 
 function selectFromList(id) {
@@ -227,11 +232,24 @@ watch(
   { flush: 'post' },
 )
 watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: true })
+watch(
+  () => props.selectionVersion,
+  () => {
+    unselectedKey.value++
+    loadFiles()
+    if (props.selectedFileId != null) loadFile()
+  },
+)
 </script>
 
 <template>
-  <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(220px,300px)_minmax(0,1fr)]">
-    <nav ref="listRoot" class="flex min-w-0 flex-col gap-4" aria-label="파일 목록">
+  <div class="grid grid-cols-1 items-start gap-6 sm:grid-cols-[minmax(200px,300px)_minmax(0,1fr)]">
+    <nav
+      ref="listRoot"
+      class="flex min-w-0 scroll-mt-16 flex-col gap-4"
+      aria-label="파일 목록"
+      data-section="file-list"
+    >
       <p v-if="listLoading" class="text-text-muted">파일 목록을 불러오는 중…</p>
       <div v-else-if="listError" class="flex flex-col items-start gap-2">
         <p class="text-danger" role="alert">{{ listError }}</p>
@@ -239,7 +257,7 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
           다시 시도
         </BaseButton>
       </div>
-      <p v-else-if="!files.length" class="text-text-muted">저장된 파일이 없습니다.</p>
+      <p v-else-if="!files.length" class="text-text-muted">저장된 파일이 없어요.</p>
       <template v-else>
         <section
           v-for="group in groups"
@@ -305,19 +323,28 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
 
     <article
       ref="detailRoot"
-      class="flex min-w-0 scroll-mt-16 flex-col gap-4 lg:sticky lg:top-18 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto"
+      class="flex min-w-0 scroll-mt-16 flex-col gap-4 sm:sticky sm:top-18 sm:max-h-[calc(100dvh-5.5rem)] sm:overflow-y-auto"
       data-section="file-detail"
     >
+      <button
+        v-if="selectedFileId != null"
+        type="button"
+        class="self-start text-sm text-text-muted underline sm:hidden"
+        data-action="back-to-list"
+        @click="backToList"
+      >
+        ↑ 목록으로
+      </button>
       <p class="sr-only" role="status" data-notice="explained">{{ explainNotice }}</p>
       <p v-if="selectedFileId == null" class="text-text-muted">
-        목록에서 파일을 고르면 설명과 코드를 보여 줍니다.
+        목록에서 파일을 고르면 설명과 코드를 보여 줘요.
       </p>
       <p v-else-if="fileLoading" class="text-text-muted">파일을 불러오는 중…</p>
       <!-- 남·비회원에게는 선별 밖 파일도 ANALYSIS_001이다 (WP-1 AC3·AC6) -->
       <p v-else-if="fileNotFound && !mine" class="text-text-muted" data-message="file-outside">
         공개 범위 밖 파일이에요
       </p>
-      <p v-else-if="fileNotFound" class="text-danger">파일을 찾을 수 없습니다.</p>
+      <p v-else-if="fileNotFound" class="text-danger">파일을 찾을 수 없어요.</p>
       <div v-else-if="fileError" class="flex flex-col items-start gap-2">
         <p class="text-danger" role="alert">{{ fileError }}</p>
         <BaseButton variant="secondary" size="sm" data-action="retry-file" @click="loadFile">
@@ -381,7 +408,7 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
             {{
               file.selected === false
                 ? '분석 때 설명하지 않은 파일이에요.'
-                : '이 파일은 설명을 만들지 못했습니다.'
+                : '이 파일은 설명을 만들지 못했어요.'
             }}
           </p>
           <FileExplainRequest

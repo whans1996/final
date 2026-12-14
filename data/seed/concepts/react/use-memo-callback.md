@@ -3,6 +3,7 @@ name: useMemo·useCallback 메모이제이션
 category: react
 difficulty: SENIOR
 reference: https://react.dev/reference/react/useMemo
+prereq: useEffect와 정리 함수, 클로저
 ---
 
 ## summary

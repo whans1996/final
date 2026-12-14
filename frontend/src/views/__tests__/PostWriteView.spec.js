@@ -71,6 +71,35 @@ const submitForm = async (wrapper) => {
   await flushPromises()
 }
 
+describe('PostWriteView (UC-9 AC11·AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('UC-9 AC11 제목·본문이 비면 버튼 아래에 빠진 것을 적고 버튼이 그 줄을 가리킨다', async () => {
+    const { wrapper } = await mountWrite()
+    const line = () => wrapper.find('[data-message="submit-missing"]')
+
+    expect(line().text()).toBe('제목·본문을 써야 등록할 수 있어요.')
+    expect(submitButton(wrapper).attributes('aria-describedby')).toBe(line().attributes('id'))
+    await wrapper.find('input[name="title"]').setValue('제목')
+    expect(line().text()).toBe('본문을 써야 등록할 수 있어요.')
+    await fillForm(wrapper)
+    expect(line().exists()).toBe(false)
+  })
+
+  it('UC-9 AC14 수정할 글을 불러오지 못하면 "다시 시도"로 다시 불러 폼을 띄운다', async () => {
+    postsApi.fetchPost.mockRejectedValueOnce(apiError(500, { message: '서버 오류입니다.' }))
+    postsApi.fetchPost.mockResolvedValue(detail())
+    const { wrapper } = await mountWrite('/community/42/edit')
+    expect(wrapper.find('form').exists()).toBe(false)
+
+    await wrapper.find('[data-action="retry-load"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('input[name="title"]').element.value).toBe('원래 제목')
+  })
+})
+
 describe('PostWriteView (F-17 AC17·AC18)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
@@ -153,10 +182,10 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     postsApi.createPost.mockRejectedValueOnce(
       apiError(400, {
         code: 'COMMON_400',
-        message: '요청 값이 올바르지 않습니다.',
+        message: '요청 값이 올바르지 않아요.',
         details: {
           title: '제목은 100자 이하로 입력해 주세요.',
-          conceptId: '하나만 첨부할 수 있습니다.',
+          conceptId: '하나만 첨부할 수 있어요.',
         },
       }),
     )
@@ -164,14 +193,14 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     expect(wrapper.find('[data-field="title"] [data-error]').text()).toBe(
       '제목은 100자 이하로 입력해 주세요.',
     )
-    expect(wrapper.find('[data-error="attachment"]').text()).toBe('하나만 첨부할 수 있습니다.')
+    expect(wrapper.find('[data-error="attachment"]').text()).toBe('하나만 첨부할 수 있어요.')
 
     postsApi.createPost.mockRejectedValueOnce(
-      apiError(400, { code: 'POST_002', message: '첨부할 수 없는 개념 카드입니다.' }),
+      apiError(400, { code: 'POST_002', message: '첨부할 수 없는 개념 카드예요.' }),
     )
     await submitForm(wrapper)
     expect(wrapper.find('[data-field="title"] [data-error]').exists()).toBe(false)
-    expect(wrapper.find('[data-error="attachment"]').text()).toBe('첨부할 수 없는 개념 카드입니다.')
+    expect(wrapper.find('[data-error="attachment"]').text()).toBe('첨부할 수 없는 개념 카드예요.')
 
     postsApi.createPost.mockRejectedValueOnce(apiError(500, { message: '서버 오류입니다.' }))
     await submitForm(wrapper)
@@ -274,7 +303,7 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     postsApi.createPost.mockResolvedValue({ id: 50 })
     const { wrapper } = await mountWrite('/community/write?analysisId=15')
 
-    expect(wrapper.text()).toContain('첨부할 수 없는 항목이라 빼고 열었습니다')
+    expect(wrapper.text()).toContain('첨부할 수 없는 항목이라 빼고 열었어요')
     expect(wrapper.find('[data-role="attachment-chip"]').exists()).toBe(false)
     await fillForm(wrapper)
     await submitForm(wrapper)
@@ -292,7 +321,7 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     })
     const { wrapper } = await mountWrite('/community/write?analysisId=15')
 
-    expect(wrapper.text()).toContain('첨부할 수 없는 항목이라 빼고 열었습니다')
+    expect(wrapper.text()).toContain('첨부할 수 없는 항목이라 빼고 열었어요')
     expect(wrapper.find('[data-role="attachment-chip"]').exists()).toBe(false)
   })
 
@@ -315,12 +344,12 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     conceptsApi.fetchConcept.mockRejectedValue(apiError(404, { code: 'CONCEPT_404' }))
     const { wrapper, router } = await mountWrite('/community/write?conceptId=99')
 
-    expect(wrapper.text()).toContain('첨부할 수 없는 항목이라 빼고 열었습니다')
+    expect(wrapper.text()).toContain('첨부할 수 없는 항목이라 빼고 열었어요')
     expect(wrapper.find('[data-role="attachment-chip"]').exists()).toBe(false)
 
     analysesApi.fetchAnalysis.mockResolvedValue({ id: 16, title: '진행 중', status: 'EXPLAINING' })
     const running = await mountWrite('/community/write?analysisId=16')
-    expect(running.wrapper.text()).toContain('첨부할 수 없는 항목이라 빼고 열었습니다')
+    expect(running.wrapper.text()).toContain('첨부할 수 없는 항목이라 빼고 열었어요')
 
     // 미리 채우기만 한 상태는 입력으로 보지 않는다
     await router.push('/community')
@@ -372,7 +401,7 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     postsApi.updatePost.mockResolvedValue(detail({ concept: null }))
     const { wrapper } = await mountWrite('/community/42/edit')
 
-    expect(wrapper.text()).toContain('첨부할 수 없는 항목이라 빼고 열었습니다')
+    expect(wrapper.text()).toContain('첨부할 수 없는 항목이라 빼고 열었어요')
     expect(wrapper.find('[data-role="attachment-chip"]').exists()).toBe(false)
     await submitForm(wrapper)
     expect(postsApi.updatePost).toHaveBeenCalledWith(42, {
@@ -390,7 +419,7 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
       }),
     )
     const deleted = await mountWrite('/community/42/edit')
-    expect(deleted.wrapper.text()).toContain('첨부할 수 없는 항목이라 빼고 열었습니다')
+    expect(deleted.wrapper.text()).toContain('첨부할 수 없는 항목이라 빼고 열었어요')
     expect(deleted.wrapper.find('[data-role="attachment-chip"]').exists()).toBe(false)
   })
 
@@ -398,7 +427,7 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     postsApi.fetchPost.mockResolvedValue(detail({ authorId: 8 }))
     const { wrapper, router } = await mountWrite('/community/42/edit')
 
-    expect(wrapper.text()).toContain('본인이 쓴 글만 수정할 수 있습니다.')
+    expect(wrapper.text()).toContain('본인이 쓴 글만 수정할 수 있어요.')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/community/42'), {
       timeout: 5000,
     })

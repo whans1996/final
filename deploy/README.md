@@ -89,7 +89,9 @@ GMS 키가 아직 없으면 `LLM_PROVIDER=mock`·`ALLOW_MOCK_LLM=true`로 먼저
 
 ## 4-1. 로그인·가입 요청 한도 (A4)
 
-같은 IP에서 로그인 10회/분, 가입 5회/10분, 비밀번호 변경 5회/10분(WP-3)을 넘으면 429다. 발표장·교육장처럼 여러 사람이 공인 IP 하나를 같이 쓰면 `deploy/.env`의 `AUTH_LOGIN_LIMIT`·`AUTH_SIGNUP_LIMIT`·`AUTH_PASSWORD_LIMIT`를 올리고 `up -d` 한다 (예: 발표 당일 `AUTH_LOGIN_LIMIT=60`).
+같은 IP에서 로그인 10회/분, 가입 5회/10분, 비밀번호 변경 5회/10분(WP-3)을 넘으면 429다. 발표장·교육장처럼 여러 사람이 공인 IP 하나를 같이 쓰면 `deploy/.env`의 `AUTH_LOGIN_LIMIT`·`AUTH_SIGNUP_LIMIT`·`AUTH_PASSWORD_LIMIT`를 올리고 `up -d` 한다 (예: 발표 당일 `AUTH_LOGIN_LIMIT=60`·`AUTH_SIGNUP_LIMIT=30`·`AUTH_REFRESH_LIMIT=300`, UC-1 S4). 토큰 갱신(`AUTH_REFRESH_LIMIT`, 기본 60회/분)은 페이지를 열 때마다 한 번씩 부르므로 30명이 한 IP면 금방 찬다. FE는 갱신 429에서 로그아웃하지 않고 한 번 다시 시도한다.
+
+분석·흐름 실행기 스레드는 `JOBS_EXECUTORS_ANALYSIS_THREADS`(기본 3)·`JOBS_EXECUTORS_FLOW_THREADS`(기본 4)로 바꾼다. 멈춘 작업 감시는 대기열에서 기다린 시간을 세지 않는다 (UC-1).
 
 ## 4-2. 가입 초대 코드 (WP-3, 7.8절 34)
 

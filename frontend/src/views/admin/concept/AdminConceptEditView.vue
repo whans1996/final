@@ -14,14 +14,15 @@ import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
 import AdminConceptForm from '@/components/concept/admin/AdminConceptForm.vue'
 import { sourceLabel, statusLabel } from '@/components/concept/admin/labels'
+import { askConfirm } from '@/composables/useConfirmDialog'
 
-const AI_NOTICE = 'AI가 만든 초안입니다. 사실관계·예제를 확인한 뒤 공개하세요.'
+const AI_NOTICE = 'AI가 만든 초안이에요. 사실관계·예제를 확인한 뒤 공개하세요.'
 const SEED_NOTICE =
-  '시드 카드입니다. 이름은 바꿀 수 없고, 시드 파일이 바뀌면 내용이 파일 기준으로 다시 덮어써집니다.'
+  '시드 카드예요. 이름은 바꿀 수 없고, 시드 파일이 바뀌면 내용이 파일 기준으로 다시 덮어써져요.'
 const SAVED_NOTICES = {
-  DRAFT: '초안으로 저장했습니다.',
-  PUBLISHED: '공개했습니다.',
-  HIDDEN: '숨겼습니다.',
+  DRAFT: '초안으로 저장했어요.',
+  PUBLISHED: '공개했어요.',
+  HIDDEN: '숨겼어요.',
 }
 
 const route = useRoute()
@@ -124,13 +125,13 @@ function listLocation() {
 const backToList = (notice) => router.push({ ...listLocation(), state: { notice } })
 
 const HIDE_CONFIRM =
-  '이 카드를 숨기면 카드 목록·검색·추천에서 빠지고, 분석에서 다시 추출되어도 새 초안이 생기지 않습니다. 숨길까요?'
+  '이 카드를 숨기면 카드 목록·검색·추천에서 빠지고, 분석에서 다시 추출되어도 새 초안이 생기지 않아요. 숨길까요?'
 
 async function save(nextStatus) {
   if (saving.value) return
   // 공개·초안 카드를 숨길 때만 확인한다. 이미 숨긴 카드의 "저장"은 묻지 않는다 (#205)
   const hiding = nextStatus === 'HIDDEN' && status.value !== 'HIDDEN'
-  if (hiding && !window.confirm(HIDE_CONFIRM)) return
+  if (hiding && !(await askConfirm(HIDE_CONFIRM, { confirmLabel: '숨기기' }))) return
   saving.value = true
   fieldErrors.value = {}
   submitError.value = ''
@@ -148,7 +149,7 @@ async function save(nextStatus) {
     if (isNew) await createAdminConcept(body)
     else await updateAdminConcept(conceptId, body)
     const unchanged = !isNew && nextStatus === status.value
-    await backToList(unchanged ? '저장했습니다.' : SAVED_NOTICES[nextStatus])
+    await backToList(unchanged ? '저장했어요.' : SAVED_NOTICES[nextStatus])
   } catch (error) {
     showSubmitError(error)
   } finally {
@@ -179,13 +180,13 @@ function showSubmitError(error) {
 async function remove() {
   if (saving.value) return
   const count = concept.value.linkedAnalysisCount
-  const message = `이 초안과 분석 ${count}개의 연결을 지웁니다. 다시 추출되지 않게 하려면 숨김을 쓰세요.`
-  if (!window.confirm(message)) return
+  const message = `이 초안과 분석 ${count}개의 연결을 지워요. 다시 추출되지 않게 하려면 숨김을 쓰세요.`
+  if (!(await askConfirm(message))) return
   saving.value = true
   submitError.value = ''
   try {
     await deleteAdminConcept(conceptId)
-    await backToList('초안을 삭제했습니다.')
+    await backToList('초안을 삭제했어요.')
   } catch (error) {
     showSubmitError(error)
   } finally {
@@ -203,7 +204,7 @@ async function remove() {
 
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
     <div v-else-if="notFound" class="flex flex-col items-start gap-3">
-      <p class="m-0">카드를 찾을 수 없습니다.</p>
+      <p class="m-0">카드를 찾을 수 없어요.</p>
       <RouterLink :to="{ name: 'admin-concepts' }" data-action="back-to-list">
         목록으로 돌아가기
       </RouterLink>

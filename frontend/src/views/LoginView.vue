@@ -42,7 +42,7 @@ async function onSubmit() {
     <form class="mt-6 flex flex-col gap-4" novalidate @submit.prevent="onSubmit">
       <p v-if="formError" class="m-0 text-danger" role="alert">{{ formError }}</p>
       <p v-else-if="route.query.joined" class="m-0 text-primary" role="status">
-        가입되었습니다. 로그인해 주세요.
+        가입됐어요. 로그인해 주세요.
       </p>
 
       <FormField
@@ -81,8 +81,8 @@ async function onSubmit() {
         />
       </FormField>
 
-      <BaseButton type="submit" :disabled="submitting">
-        {{ submitting ? '로그인 중…' : '로그인' }}
+      <BaseButton type="submit" :loading="submitting" loading-label="로그인 중…">
+        로그인
       </BaseButton>
     </form>
     <p class="mt-6 text-center text-text-muted">

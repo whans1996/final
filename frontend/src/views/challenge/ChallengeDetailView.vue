@@ -2,7 +2,8 @@
 // SC-13 챌린지 상세 (F-25 AC13). 누구나 볼 수 있다. 참여·취소 버튼은 ChallengeJoinPanel이 맡고, 결과로 참여자 수·달성도를 바꾼다.
 // D-n은 서울 오늘 기준이다: 진행 중은 종료일까지, 예정은 시작일까지, 종료는 없다.
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
+import BaseButton from '@/components/common/BaseButton.vue'
 import { fetchChallenge } from '@/api/challenges'
 import { errorCode, errorMessage } from '@/api/http'
 import ChallengeJoinPanel from '@/components/challenge/ChallengeJoinPanel.vue'
@@ -71,9 +72,35 @@ function applyParticipation({ participantCount, participation }) {
 
 <template>
   <section class="mx-auto flex max-w-[720px] flex-col gap-4 py-8">
+    <!-- UC-5 U15: 목록으로 돌아가는 길, 오류면 다시 시도, 없으면 목록 링크 -->
+    <RouterLink
+      :to="{ name: 'challenge-list' }"
+      class="self-start text-sm text-text-muted"
+      data-action="back-to-challenges"
+      >← 챌린지</RouterLink
+    >
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-    <p v-else-if="notFound" class="text-text-muted">챌린지를 찾을 수 없습니다.</p>
-    <p v-else-if="loadError" class="text-danger" role="alert">{{ loadError }}</p>
+    <div
+      v-else-if="notFound"
+      class="flex flex-col items-start gap-2"
+      data-message="challenge-not-found"
+    >
+      <p class="m-0 text-text-muted">챌린지를 찾을 수 없어요.</p>
+      <BaseButton variant="secondary" size="sm" :to="{ name: 'challenge-list' }">
+        챌린지 목록 보기
+      </BaseButton>
+    </div>
+    <div v-else-if="loadError" class="flex flex-col items-start gap-2">
+      <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        data-action="retry-challenge"
+        @click="load(challengeId)"
+      >
+        다시 시도
+      </BaseButton>
+    </div>
 
     <template v-else-if="challenge">
       <img

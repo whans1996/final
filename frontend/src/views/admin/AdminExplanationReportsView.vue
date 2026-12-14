@@ -56,7 +56,7 @@ onMounted(load)
     <header class="flex flex-col gap-2">
       <h1 class="m-0">설명 신고·수준 지표</h1>
       <p class="text-sm text-text-muted">
-        수준별로 만든 설명 묶음과 "틀렸어요" 신고를 봅니다. 수준 안 맞음 비율은 "수준이 안 맞아요"
+        수준별로 만든 설명 묶음과 "틀렸어요" 신고를 봐요. 수준 안 맞음 비율은 "수준이 안 맞아요"
         신고가 하나라도 있는 묶음의 비율이에요.
       </p>
       <div class="flex flex-wrap gap-2" role="group" aria-label="기간">

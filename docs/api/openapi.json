@@ -1855,7 +1855,7 @@
           },
           "createdAt" : {
             "description" : "질문한 시각",
-            "example" : "2026-12-10T14:03:11",
+            "example" : "2026-12-10T14:03:11+09:00",
             "format" : "date-time",
             "type" : "string"
           },
@@ -2425,7 +2425,7 @@
           },
           "updatedAt" : {
             "description" : "마지막으로 고친 시각 (Asia/Seoul). 없으면 null",
-            "example" : "2026-12-07T14:03:00",
+            "example" : "2026-12-07T14:03:00+09:00",
             "format" : "date-time",
             "type" : [ "string", "null" ]
           }
@@ -4395,8 +4395,8 @@
         "description" : "한 종류의 하루 사용량",
         "properties" : {
           "kind" : {
-            "description" : "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
-            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA", "FLOW" ],
+            "description" : "종류",
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA", "FLOW" ],
             "example" : "ANALYSIS",
             "type" : "string"
           },
@@ -6110,7 +6110,7 @@
           },
           "syncedAt" : {
             "description" : "이 능력단위를 받은 시각 (스냅샷 또는 관리자 동기화)",
-            "example" : "2026-12-02T16:50:07",
+            "example" : "2026-12-02T16:50:07+09:00",
             "format" : "date-time",
             "type" : "string"
           },
@@ -6220,6 +6220,11 @@
             "example" : "2001020211_23v6",
             "type" : "string"
           },
+          "codeCovered" : {
+            "description" : "코드로 다루는 단위면 true. 관리·계획·면담·물리 보안처럼 코드 카드로 배우기 어려운 단위는 false (UC-6 C3)",
+            "example" : true,
+            "type" : "boolean"
+          },
           "conceptCount" : {
             "description" : "이 능력단위에 연결된 공개 카드 수",
             "example" : 38,
@@ -6243,7 +6248,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "code", "conceptCount", "level", "name", "subClass" ],
+        "required" : [ "code", "codeCovered", "conceptCount", "level", "name", "subClass" ],
         "type" : "object"
       },
       "NewConcept" : {
@@ -7867,7 +7872,7 @@
           },
           "createdAt" : {
             "description" : "분석 요청 시각 (Asia/Seoul)",
-            "example" : "2026-12-05T21:10:00",
+            "example" : "2026-12-05T21:10:00+09:00",
             "format" : "date-time",
             "type" : "string"
           },
@@ -9055,7 +9060,7 @@
           },
           "requestedAt" : {
             "description" : "요청 시각",
-            "example" : "2026-12-07T10:01:00",
+            "example" : "2026-12-07T10:01:00+09:00",
             "format" : "date-time",
             "type" : "string"
           },
@@ -19757,7 +19762,7 @@
         "tags" : [ "커뮤니티" ]
       },
       "get" : {
-        "description" : "조회수를 1 올리고 글을 돌려준다(작성자 본인도 오른다. countView=false면 올리지 않는다). 비로그인도 쓸 수 있고, 유효한 토큰이 있으면 분석 첨부의 볼 수 있는지 판단(내 분석)에 쓴다.",
+        "description" : "조회수를 1 올리고 글을 돌려준다(작성자 본인 조회는 세지 않는다. countView=false면 올리지 않는다). 비로그인도 쓸 수 있고, 유효한 토큰이 있으면 분석 첨부의 볼 수 있는지 판단(내 분석)에 쓴다.",
         "operationId" : "detail",
         "parameters" : [ {
           "description" : "글 ID",

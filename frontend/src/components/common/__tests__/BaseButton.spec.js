@@ -33,10 +33,10 @@ describe('BaseButton (F-29a AC7)', () => {
     expect(button.classes()).toContain(cls)
   })
 
-  it('AC7 size sm은 작은 높이 클래스를 쓴다', () => {
+  it('AC7 size sm은 작은 높이 클래스를 쓴다 (UC-9 AC8: 640px 미만은 44px)', () => {
     const button = mountButton({ size: 'sm' }).find('button')
     expect(button.attributes('data-size')).toBe('sm')
-    expect(button.classes()).toContain('h-8')
+    expect(button.classes()).toEqual(expect.arrayContaining(['min-h-11', 'sm:h-8']))
   })
 
   it('AC7 type=submit을 그대로 넘긴다', () => {

@@ -84,7 +84,7 @@ describe('ConceptReviews (F-11 AC13~AC17)', () => {
     expect(first.text()).toContain('리뷰 12')
     expect(first.find('a').attributes('href')).toBe('/users/112')
     expect(first.find('a').text()).toBe('작성자12')
-    expect(first.find('time').text()).toBe('2026-12-02')
+    expect(first.find('time').text()).toBe('2026.12.02')
     expect(lastRating(wrapper)).toEqual({ reviewCount: 12 })
   })
 
@@ -186,7 +186,7 @@ describe('ConceptReviews (F-11 AC13~AC17)', () => {
     const { wrapper } = await mountReviews()
 
     expect(wrapper.find('[data-role="empty"]').text()).toBe(
-      '아직 리뷰가 없습니다. 첫 리뷰를 남겨 주세요',
+      '아직 리뷰가 없어요. 첫 리뷰를 남겨 주세요',
     )
     expect(wrapper.find('[data-action="more"]').exists()).toBe(false)
   })
@@ -264,7 +264,7 @@ describe('ConceptReviews (F-11 AC13~AC17)', () => {
     conceptsApi.createReview.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '요청 값이 올바르지 않습니다.',
+        message: '요청 값이 올바르지 않아요.',
         details: { content: '리뷰는 200자 이하로 입력해 주세요.' },
       }),
     )
@@ -370,13 +370,13 @@ describe('ConceptReviews (F-11 AC13~AC17)', () => {
     conceptsApi.fetchReviews.mockResolvedValue(page([], 0))
     conceptsApi.fetchMyReview.mockResolvedValue(null)
     conceptsApi.createReview.mockRejectedValue(
-      apiError(404, { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountReviews({ loggedIn: true })
 
     await writeReview(wrapper, 3, '내용')
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('개념 카드를 찾을 수 없습니다.')
+    expect(wrapper.find('[role="alert"]').text()).toBe('개념 카드를 찾을 수 없어요.')
   })
 
   // ── AC16 ──

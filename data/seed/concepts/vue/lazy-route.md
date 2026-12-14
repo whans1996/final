@@ -3,6 +3,7 @@ name: 라우트 지연 로딩 (동적 import)
 category: vue
 difficulty: JUNIOR
 reference: https://router.vuejs.org/guide/advanced/lazy-loading.html
+prereq: 라우트와 동적 매칭 (Vue Router), ES 모듈 (import·export)
 ---
 
 ## summary

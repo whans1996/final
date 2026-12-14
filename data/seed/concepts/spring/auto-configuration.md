@@ -3,6 +3,7 @@ name: 스프링 부트 자동 구성
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-boot/reference/using/auto-configuration.html
+prereq: @Configuration과 @Bean, 컴포넌트 스캔과 스테레오타입
 ---
 
 ## summary

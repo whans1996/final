@@ -9,12 +9,13 @@ export const AUTO_PLAY_MS = 4000
 // 범위 첫 줄을 코드 상자 가운데로 옮긴다. 위치는 utils/symbolRange가 찾고, 못 찾으면 파일 전체와 안내를 보여 준다.
 // 파일은 패널이 열린 동안 fileId별로 한 번만 부르고, 늦게 온 앞 단계 응답은 버린다 (useLatestRequest).
 // 동작 줄이기(reduce)면 자동 재생이 없고 형광펜·스크롤도 즉시다.
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, unref, watch } from 'vue'
 import { ChevronLeft, ChevronRight, List, Pause, Play } from 'lucide-vue-next'
 import { fetchAnalysisFile } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useReducedMotion } from '@/composables/useReducedMotion'
+import { TAB_ACTIVE } from '@/composables/usePolling'
 import { findSymbolRange } from '@/utils/symbolRange'
 import { stepGradeReason } from '@/utils/flowEvidence'
 import GradeMark from '@/components/analysis/GradeMark.vue'
@@ -154,6 +155,16 @@ watch([index, status, playing, reduced], schedule)
 // 열리면 패널에 포커스를 둬 ←→ 키를 바로 쓰게 한다 (AC13)
 onMounted(() => root.value?.focus())
 onBeforeUnmount(clearTimer)
+// 숨겨 둔 탭 패널(TabActiveScope) 안이면 숨길 때 자동 재생을 멈춘다. 돌아와서 보지 않은 단계가 지나가 있지 않게 (UC-5 D4, PR 499 Codex)
+const tabActive = inject(TAB_ACTIVE, null)
+if (tabActive != null) {
+  watch(
+    () => unref(tabActive),
+    (on) => {
+      if (!on) playing.value = false
+    },
+  )
+}
 </script>
 
 <template>
@@ -273,7 +284,7 @@ onBeforeUnmount(clearTimer)
     </div>
     <template v-else>
       <p v-if="!range" class="m-0 text-sm text-text-muted">
-        이 단계의 코드 위치를 찾지 못했어요. 파일 전체를 보여 줍니다.
+        이 단계의 코드 위치를 찾지 못했어요. 파일 전체를 보여 줘요.
       </p>
       <ShikiCode
         :content="entry.file.content ?? ''"

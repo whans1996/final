@@ -3,6 +3,7 @@ name: useReducer 상태 관리
 category: react
 difficulty: JUNIOR
 reference: https://react.dev/reference/react/useReducer
+prereq: useState 상태
 ---
 
 ## summary

@@ -86,11 +86,12 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     expect(wrapper.text()).not.toContain('SSAFY GMS')
     expect(wrapper.find('[data-role="terms-link"]').attributes('href')).toBe('/terms')
     expect(wrapper.text()).toContain('서버에 로컬 AI가 있으면 그것으로 간이 분석')
-    expect(wrapper.text()).not.toContain('Gemini')
+    // UC-5 N2: 분석 모델은 게이트웨이 문구 그대로, 묻기 탭 질문 검색(임베딩)만 Gemini로 보낸다고 적는다
+    expect(wrapper.find('[data-role="transfer-notice"]').text()).toContain('Google Gemini 임베딩')
     expect(wrapper.text()).toContain('하루 5회')
     // F-26a부터 코드 파일 수로 실패하지 않는다 (#155)
     expect(wrapper.text()).toContain(
-      'ZIP 10MB 이하 · 큰 프로젝트는 중요한 파일 30개를 골라 설명합니다',
+      'ZIP 10MB 이하 · 큰 프로젝트는 중요한 파일 30개를 골라 설명해요',
     )
     expect(wrapper.text()).not.toContain('코드 파일 200개')
   })
@@ -172,7 +173,7 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     analysesApi.createAnalysis.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: { focus: '중점은 200자 이하로 적어 주세요.' },
       }),
     )
@@ -235,8 +236,8 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     analysesApi.createAnalysis.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
-        details: { file: 'ZIP 파일만 올릴 수 있습니다.', level: '허용되지 않은 수준입니다.' },
+        message: '입력값이 올바르지 않아요.',
+        details: { file: 'ZIP 파일만 올릴 수 있어요.', level: '허용되지 않은 수준입니다.' },
       }),
     )
 
@@ -244,8 +245,8 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     await wrapper.find('input[name="consent"]').setValue(true)
     await submitForm(wrapper)
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('입력값이 올바르지 않습니다.')
-    expect(wrapper.find('[data-error="file"]').text()).toBe('ZIP 파일만 올릴 수 있습니다.')
+    expect(wrapper.find('[role="alert"]').text()).toBe('입력값이 올바르지 않아요.')
+    expect(wrapper.find('[data-error="file"]').text()).toBe('ZIP 파일만 올릴 수 있어요.')
     expect(wrapper.find('[data-error="level"]').text()).toBe('허용되지 않은 수준입니다.')
   })
 })
@@ -274,10 +275,10 @@ describe('AnalysisRequestView 저장소 주소 (F-05b AC13)', () => {
     expect(input.exists()).toBe(true)
     expect(input.attributes('placeholder')).toBe('https://github.com/owner/repo')
     expect(wrapper.text()).toContain(
-      '공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석합니다 (다른 브랜치·폴더는 아래 고급 칸). 저장소 주소만 입력하세요.',
+      '공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석해요 (다른 브랜치·폴더는 아래 고급 칸). 저장소 주소만 입력하세요.',
     )
     expect(wrapper.text()).toContain(
-      '저장소 아카이브 30MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명합니다',
+      '저장소 아카이브 30MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요',
     )
     expect(wrapper.text()).not.toContain('코드 파일 200개')
     expect(wrapper.find('input[name="file"]').exists()).toBe(false)
@@ -337,11 +338,11 @@ describe('AnalysisRequestView 저장소 주소 (F-05b AC13)', () => {
   // 형식이 맞아도 서버가 거부할 수 있다 (WP-4 AC13부터 /tree/… 같은 형식 위반은 화면에서 먼저 막는다)
   it('AC13 400의 details.sourceUrl을 주소 칸 아래에 보여 준다', async () => {
     const { wrapper } = await mountRequest()
-    const message = '저장소 주소 형식이 올바르지 않습니다. 예: https://github.com/owner/repo'
+    const message = '저장소 주소 형식이 올바르지 않아요. 예: https://github.com/owner/repo'
     analysesApi.createAnalysis.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: { sourceUrl: message },
       }),
     )
@@ -452,7 +453,7 @@ describe('AnalysisRequestView 프로젝트 새 버전 (P-1a AC15)', () => {
 
   it('AC15 프로젝트를 찾을 수 없으면 안내를 보여 주고 요청 버튼을 막는다', async () => {
     projectsApi.fetchProject.mockRejectedValue(
-      apiError(404, { code: 'PROJECT_404', message: '프로젝트를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'PROJECT_404', message: '프로젝트를 찾을 수 없어요.' }),
     )
 
     const { wrapper } = await mountWithProject(99)
@@ -464,7 +465,7 @@ describe('AnalysisRequestView 프로젝트 새 버전 (P-1a AC15)', () => {
 
   it('AC13 프로젝트를 못 찾거나 못 불러오면 소스·동의를 채워도 빠진 것 목록에 이유를 쓴다 (리뷰 반영)', async () => {
     projectsApi.fetchProject.mockRejectedValue(
-      apiError(404, { code: 'PROJECT_404', message: '프로젝트를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'PROJECT_404', message: '프로젝트를 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountWithProject(99)
     await chooseFile(wrapper, zipFile())
@@ -530,7 +531,7 @@ describe('AnalysisRequestView 프로젝트 오류 (P-1a AC5)', () => {
     analysesApi.createAnalysis.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: { projectId: '이 프로젝트의 저장소 주소와 다릅니다.' },
       }),
     )
@@ -723,7 +724,11 @@ describe('AnalysisRequestView 남은 분석 횟수 (F-28a AC11)', () => {
 
 describe('AnalysisRequestView 빠진 것·업로드 진행률·지원 스택 (WP-4 AC10·AC13)', () => {
   const REPO = 'https://github.com/octo/todo-app'
-  const missing = (wrapper) => wrapper.findAll('[data-section="missing"] li').map((li) => li.text())
+  // UC-5 N1: 목록은 늘 있고 남은 줄(□)만 센다
+  const missing = (wrapper) =>
+    wrapper
+      .findAll('[data-section="missing"] li[data-done="false"]')
+      .map((li) => li.text().replace(/^□남음: /, ''))
 
   beforeEach(() => {
     vi.resetAllMocks()
@@ -744,8 +749,12 @@ describe('AnalysisRequestView 빠진 것·업로드 진행률·지원 스택 (WP
 
     await chooseFile(wrapper, zipFile())
     expect(missing(wrapper)).toEqual(['외부 AI 전송에 동의해 주세요'])
+    const before = wrapper.findAll('[data-section="missing"] li').length
     await wrapper.find('input[name="consent"]').setValue(true)
-    expect(wrapper.find('[data-section="missing"]').exists()).toBe(false)
+    expect(missing(wrapper)).toEqual([])
+    // UC-5 AC11: 동의를 눌러도 줄 수가 그대로다 (■로 바뀔 뿐)
+    expect(wrapper.findAll('[data-section="missing"] li')).toHaveLength(before)
+    expect(wrapper.find('[data-section="missing"] li[data-done="true"]').text()).toContain('■')
     expect(submitButton(wrapper).attributes('aria-describedby')).toBe('ai-remaining-analysis')
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
   })
@@ -763,7 +772,7 @@ describe('AnalysisRequestView 빠진 것·업로드 진행률·지원 스택 (WP
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
 
     await wrapper.find('input[name="sourceUrl"]').setValue(REPO)
-    expect(wrapper.find('[data-section="missing"]').exists()).toBe(false)
+    expect(missing(wrapper)).toEqual([])
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 
@@ -792,7 +801,7 @@ describe('AnalysisRequestView 빠진 것·업로드 진행률·지원 스택 (WP
     report(45)
     await flushPromises()
     expect(submitButton(wrapper).text()).toContain('올리는 중 45%')
-    expect(wrapper.find('[data-section="missing"]').exists()).toBe(false)
+    expect(missing(wrapper)).toEqual([])
     resolve({ analysisId: 7, status: 'QUEUED', projectId: 1 })
     await flushPromises()
   })
@@ -941,8 +950,8 @@ describe('AnalysisRequestView 나중 항목 (WP-4 AC20·AC21·AC24·AC26)', () =
     analysesApi.createAnalysis.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
-        details: { branch: '브랜치 이름 형식이 올바르지 않습니다.' },
+        message: '입력값이 올바르지 않아요.',
+        details: { branch: '브랜치 이름 형식이 올바르지 않아요.' },
       }),
     )
     const { wrapper } = await mountRequest()
@@ -953,9 +962,7 @@ describe('AnalysisRequestView 나중 항목 (WP-4 AC20·AC21·AC24·AC26)', () =
     await wrapper.find('input[name="branch"]').setValue('dev')
     await submitForm(wrapper)
 
-    expect(wrapper.find('[data-error="branch"]').text()).toBe(
-      '브랜치 이름 형식이 올바르지 않습니다.',
-    )
+    expect(wrapper.find('[data-error="branch"]').text()).toBe('브랜치 이름 형식이 올바르지 않아요.')
   })
 
   it('AC24 ?projectId= 프로젝트의 조합을 읽기 전용으로 보이고 그대로 보낸다', async () => {

@@ -37,7 +37,9 @@
 
     <!-- 조회수는 posts 행에만 더한다 (updated_at은 그대로 둔다). 없는 id면 0행 -->
     <update id="incrementViewCount">
-        UPDATE posts SET view_count = view_count + 1, updated_at = updated_at WHERE id = #{id}
+        UPDATE posts SET view_count = view_count + 1, updated_at = updated_at
+        WHERE id = #{id}
+        <if test="viewerId != null">AND user_id &lt;&gt; #{viewerId}</if>
     </update>
 
     <select id="findDetail" resultType="com.vibenote.post.domain.Post">

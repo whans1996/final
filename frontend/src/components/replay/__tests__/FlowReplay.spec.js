@@ -242,9 +242,7 @@ describe('FlowReplay 단계 이동 (U-1a AC8)', () => {
     await flushPromises()
 
     expect(highlightedLines(wrapper)).toEqual([])
-    expect(wrapper.text()).toContain(
-      '이 단계의 코드 위치를 찾지 못했어요. 파일 전체를 보여 줍니다.',
-    )
+    expect(wrapper.text()).toContain('이 단계의 코드 위치를 찾지 못했어요. 파일 전체를 보여 줘요.')
     expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: 0 }))
   })
 })
@@ -262,12 +260,12 @@ describe('FlowReplay 파일 없음·실패 (U-1a AC9)', () => {
 
   it('AC9 불러오기 실패면 서버 message와 "다시 시도"(그 파일만), 다른 단계 이동은 된다', async () => {
     fetchAnalysisFile.mockRejectedValueOnce({
-      response: { data: { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' } },
+      response: { data: { code: 'ANALYSIS_001', message: '파일을 찾을 수 없어요.' } },
     })
     const wrapper = mountReplay()
     await flushPromises()
 
-    expect(wrapper.text()).toContain('파일을 찾을 수 없습니다.')
+    expect(wrapper.text()).toContain('파일을 찾을 수 없어요.')
     expect(button(wrapper, 'replay-next').attributes('disabled')).toBeUndefined()
 
     await button(wrapper, 'replay-retry').trigger('click')
@@ -409,6 +407,35 @@ describe('FlowReplay 자동 재생 (U-1a AC11)', () => {
     await flushPromises()
     expect(wrapper.get('[data-line="3"]').classes()).toContain('replay-sweep')
     expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: 'smooth' }))
+  })
+})
+
+describe('FlowReplay 숨긴 탭 (UC-5 D4, PR 499 Codex)', () => {
+  it('UC-5 AC4 담은 탭 패널이 숨겨지면 자동 재생을 멈추고 단계를 옮기지 않는다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { defineComponent, h, ref: vueRef, nextTick } = await import('vue')
+    const { default: TabActiveScope } = await import('@/components/common/TabActiveScope.vue')
+    const active = vueRef(true)
+    const host = mount(
+      defineComponent({
+        setup: () => () =>
+          h(TabActiveScope, { active: active.value }, () =>
+            h(FlowReplay, { analysisId: 3, flow: FLOW }),
+          ),
+      }),
+      { attachTo: document.body },
+    )
+    wrappers.push(host)
+    await flushPromises()
+    await button(host, 'replay-play').trigger('click')
+    expect(button(host, 'replay-play').text()).toContain('일시정지')
+
+    active.value = false
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(AUTO_PLAY_MS * 3)
+    await flushPromises()
+    expect(progress(host)).toBe('1 / 4')
+    expect(button(host, 'replay-play').text()).toContain('자동 재생')
   })
 })
 

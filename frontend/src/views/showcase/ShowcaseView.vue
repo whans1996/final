@@ -1,6 +1,7 @@
 <script setup>
 // SC-36 공개 분석 쇼케이스 (WP-13a P14 AC19). 누구나 본다. 조건의 정본은 쿼리(keyword·page·userId)이고 바뀔 때마다 다시 부른다.
 // 범위 밖 page로 들어오면 마지막 쪽으로 바꾼다 (WP-13b AC21).
+import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchPublicAnalyses } from '@/api/showcase'
@@ -105,11 +106,15 @@ watch(
   { immediate: true },
 )
 
-function onSearch() {
-  router.push({
+function runSearch({ debounced = false } = {}) {
+  // 입력을 멈춰 검색할 때는 기록을 쌓지 않는다 (UC-9 U10)
+  router[debounced ? 'replace' : 'push']({
     query: toQuery({ ...conditions.value, keyword: keywordInput.value.trim(), page: 1 }),
   })
 }
+const { searchNow: onSearch } = useDebouncedSearch(keywordInput, runSearch, {
+  current: () => conditions.value.keyword,
+})
 
 function onPageChange(page) {
   router.push({ query: toQuery({ ...conditions.value, page }) })

@@ -3,6 +3,7 @@ name: SecurityFilterChain
 category: security
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-security/reference/servlet/architecture.html
+prereq: 인증과 인가, 필터와 인터셉터
 ---
 
 ## summary

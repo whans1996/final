@@ -159,7 +159,7 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     expect(button.text()).toBe('복사')
   })
 
-  it('AC9 복사에 실패하면 "복사하지 못했습니다."를 보여 준다', async () => {
+  it('AC9 복사에 실패하면 "복사하지 못했어요."를 보여 준다', async () => {
     const writeText = vi.fn().mockRejectedValue(new Error('denied'))
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     conceptsApi.fetchConcept.mockResolvedValue(detail())
@@ -168,7 +168,7 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     await section(wrapper, 'example').find('button').trigger('click')
     await flushPromises()
 
-    expect(section(wrapper, 'example').text()).toContain('복사하지 못했습니다.')
+    expect(section(wrapper, 'example').text()).toContain('복사하지 못했어요.')
   })
 
   // ── AC10 ──
@@ -369,13 +369,13 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
 
   it('AC13 404 CONCEPT_404면 안내와 목록으로 버튼을 보여 준다', async () => {
     conceptsApi.fetchConcept.mockRejectedValue(
-      apiError(404, { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없어요.' }),
     )
     conceptsApi.fetchConcepts.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
 
     const { wrapper, router } = await mountDetail()
 
-    expect(wrapper.text()).toContain('개념 카드를 찾을 수 없습니다.')
+    expect(wrapper.text()).toContain('개념 카드를 찾을 수 없어요.')
     await wrapper.find('[data-action="not-found-to-list"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe('/concepts')

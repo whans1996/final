@@ -107,7 +107,7 @@ describe('AdminChallengeForm (F-24 AC13)', () => {
     expect(wrapper.find('[name="startDate"]').attributes('disabled')).toBeDefined()
     expect(wrapper.find('[name="endDate"]').attributes('disabled')).toBeUndefined()
     expect(wrapper.find('[data-testid="lock-notice"]').text()).toBe(
-      '이미 시작한 챌린지는 목표와 시작일을 바꿀 수 없습니다.',
+      '이미 시작한 챌린지는 목표와 시작일을 바꿀 수 없어요.',
     )
   })
 

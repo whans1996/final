@@ -54,11 +54,17 @@
         WHERE id = #{id} AND status = 'PENDING'
     </update>
 
+    <!-- UC-1 S2: 실행기에서 시작한 시각. 감시는 이 시각부터 잰다 (대기열 시간 제외) -->
+    <update id="markStarted">
+        UPDATE self_explanations SET started_at = #{now}
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
     <update id="failAllPending">
         UPDATE self_explanations
         SET status = 'FAILED', error_code = #{errorCode}, completed_at = #{now}, result = NULL
         WHERE status = 'PENDING'
-          <if test="before != null">AND requested_at &lt; #{before}</if>
+          <if test="before != null">AND started_at IS NOT NULL AND started_at &lt; #{before}</if>
     </update>
 
     <update id="softDelete">

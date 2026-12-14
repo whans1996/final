@@ -3,7 +3,7 @@ name: JUnit 테스트 기본 (@Test·@BeforeEach·단언)
 category: java
 difficulty: BEGINNER
 reference: https://docs.junit.org/current/writing-tests/test-classes-and-methods.html
-ncs: 2001020231_23v5, 2001020211_23v6, 2001040314_21v5
+ncs: 2001020231_23v5, 2001020211_23v6, 2001040314_21v5, 2001040315_21v5, 2001020227_23v6
 ---
 
 ## summary

@@ -3,6 +3,7 @@ name: 라우트와 동적 매칭 (Vue Router)
 category: vue
 difficulty: BEGINNER
 reference: https://router.vuejs.org/guide/essentials/dynamic-matching.html
+prereq: URI 구조 (스킴·호스트·경로·쿼리)
 ---
 
 ## summary

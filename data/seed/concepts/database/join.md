@@ -4,6 +4,7 @@ category: database
 difficulty: BEGINNER
 reference: https://dev.mysql.com/doc/refman/8.4/en/join.html
 prereq: 기본 키와 외래 키
+ncs: 2001020413_19v4, 2001020405_19v4, 2001020415_19v1
 ---
 
 ## summary

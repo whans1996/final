@@ -67,7 +67,7 @@ vi.mock('@vue-flow/minimap', async () => {
   return {
     MiniMap: defineComponent({
       name: 'MiniMap',
-      props: { nodeClassName: Function, pannable: Boolean },
+      props: { nodeClassName: Function, pannable: Boolean, width: Number, height: Number },
       setup: () => () => h('div', { 'data-role': 'minimap' }),
     }),
   }
@@ -130,6 +130,29 @@ const STRUCTURE_5 = {
     },
   ],
   edges: [...STRUCTURE.edges, { from: 1, to: 5, type: 'IMPORT', line: 4 }],
+}
+// 노드 12개: UC-4 M2 미니맵을 그리는 최소 수
+const STRUCTURE_12 = {
+  ...STRUCTURE_5,
+  nodes: [
+    ...STRUCTURE_5.nodes,
+    ...Array.from({ length: 7 }, (_, i) => ({
+      fileId: 6 + i,
+      name: `Extra${i}Service.java`,
+      path: `src/Extra${i}Service.java`,
+      layer: 'service',
+      role: null,
+    })),
+  ],
+  edges: [
+    ...STRUCTURE_5.edges,
+    ...Array.from({ length: 7 }, (_, i) => ({ from: 1, to: 6 + i, type: 'IMPORT', line: 10 + i })),
+  ],
+}
+// 같은 줄(서비스) 연결: UC-4 AC2
+const STRUCTURE_5_SAME_ROW = {
+  ...STRUCTURE_5,
+  edges: [...STRUCTURE.edges, { from: 2, to: 5, type: 'IMPORT', line: 8 }],
 }
 // 노드 2개: 작은 분석 (#382)
 const STRUCTURE_2 = {
@@ -209,6 +232,20 @@ describe('StructureGraph', () => {
     expect(api.markerEnd.color).toBe('var(--color-accent)')
     expect(api.markerEnd.type).toBe('arrow')
     expect(code.markerEnd.color).toBe('var(--color-text-muted)')
+  })
+
+  it('UC-5 AC10 640px 미만에서는 전체 맞추기를 0.6배 아래로 줄이지 않고, 넓으면 하한을 두지 않는다', async () => {
+    setMedia({ wide: false })
+    const narrow = mountGraph()
+    flow(narrow).vm.$emit('nodesInitialized')
+    expect(fitView).toHaveBeenLastCalledWith(expect.objectContaining({ minZoom: 0.6 }))
+    narrow.unmount()
+
+    setMedia({ wide: true })
+    const wide = mountGraph()
+    flow(wide).vm.$emit('nodesInitialized')
+    expect(fitView.mock.calls.at(-1)[0]).not.toHaveProperty('minZoom')
+    wide.unmount()
   })
 
   it('AC5 노드가 준비되면 fitView로 전체를 보인다', async () => {
@@ -426,11 +463,13 @@ describe('StructureGraph', () => {
     expect(fitView).toHaveBeenCalledWith(expect.objectContaining({ duration: 300 }))
   })
 
-  it('AC9 640px 이상이고 노드가 5개 이상이면 미니맵(끌기 가능, 레이어 색 클래스)과 점 배경을 그린다', () => {
-    const w = mountGraph(STRUCTURE_5)
+  it('AC9·UC-4 AC3 640px 이상이고 노드가 12개 이상이면 작은 미니맵(120×80, 끌기 가능, 레이어 색 클래스)과 점 배경을 그린다', () => {
+    const w = mountGraph(STRUCTURE_12)
     const minimap = w.findComponent({ name: 'MiniMap' })
     expect(minimap.exists()).toBe(true)
     expect(minimap.props('pannable')).toBe(true)
+    expect(minimap.props('width')).toBe(120)
+    expect(minimap.props('height')).toBe(80)
     expect(minimap.props('nodeClassName')({ data: { colorToken: 'accent' } })).toContain(
       'layer-accent',
     )
@@ -439,20 +478,21 @@ describe('StructureGraph', () => {
 
   it('AC9 640px 미만이면 미니맵을 그리지 않는다', () => {
     setMedia({ wide: false })
-    const w = mountGraph(STRUCTURE_5)
+    const w = mountGraph(STRUCTURE_12)
     expect(w.findComponent({ name: 'MiniMap' }).exists()).toBe(false)
   })
 
-  it('#382 노드가 4개 이하면 640px 이상이어도 미니맵을 그리지 않는다 (작은 그래프를 가리지 않게)', () => {
+  it('#382·UC-4 AC3 노드가 11개 이하면 640px 이상이어도 미니맵을 그리지 않는다 (작은 그래프를 가리지 않게)', () => {
     expect(mountGraph(STRUCTURE).findComponent({ name: 'MiniMap' }).exists()).toBe(false)
     expect(mountGraph(STRUCTURE_2).findComponent({ name: 'MiniMap' }).exists()).toBe(false)
-    expect(mountGraph(STRUCTURE_5).findComponent({ name: 'MiniMap' }).exists()).toBe(true)
+    expect(mountGraph(STRUCTURE_5).findComponent({ name: 'MiniMap' }).exists()).toBe(false)
+    expect(mountGraph(STRUCTURE_12).findComponent({ name: 'MiniMap' }).exists()).toBe(true)
   })
 
   it('#382 미니맵 기준은 그려진 전체 노드 수라 필터로 노드를 숨겨도 미니맵이 사라지지 않는다', async () => {
-    const w = mountGraph(STRUCTURE_5)
+    const w = mountGraph(STRUCTURE_12)
     await w.find('[data-layer-chip="service"]').trigger('click')
-    expect(flow(w).props('nodes').length).toBeLessThan(5)
+    expect(flow(w).props('nodes').length).toBeLessThan(12)
     expect(w.findComponent({ name: 'MiniMap' }).exists()).toBe(true)
     w.unmount()
   })
@@ -481,7 +521,7 @@ describe('StructureGraph', () => {
     expect(p.minZoom).toBe(0.2)
     expect(p.maxZoom).toBe(2)
     const box = w.find('[data-role="graph-box"]')
-    expect(box.classes()).toContain('h-[420px]')
+    expect(box.classes()).toContain('h-[60vh]') // UC-4 AC12 640px 미만은 화면 높이의 60%
     expect(box.classes()).toContain('sm:h-[560px]')
     // 세로 배치(1024 미만)에서 flex-1(basis 0)이 높이를 0으로 접지 않게 가로 배치에서만 늘린다 (#274)
     expect(box.classes()).not.toContain('flex-1')
@@ -722,6 +762,129 @@ describe('StructureGraph', () => {
       expect(panel().classes()).not.toContain('fixed')
       await nodeButton(w, 'f9').trigger('click')
       expect(panel().classes()).toEqual(expect.arrayContaining(['fixed', 'bottom-0', 'z-40']))
+    })
+  })
+})
+
+describe('StructureGraph UC-4 코드 지도', () => {
+  it('UC-4 AC1 일반 선은 화살촉 10px이고 합친 선도 4px를 넘지 않는다', () => {
+    const w = mountGraph()
+    const edge = flowEdge(w, 'e1-2-IMPORT')
+    expect(edge.markerEnd).toMatchObject({ width: 10, height: 10 })
+    expect(edge.style).toBeUndefined()
+
+    const many = mountGraph({
+      ...STRUCTURE,
+      edges: [{ from: 1, to: 2, type: 'IMPORT', line: null, count: 500 }],
+    })
+    expect(flowEdge(many, 'e1-2-IMPORT').style.strokeWidth).toBe(4)
+  })
+
+  it('UC-4 AC2 A→B·B→A가 함께 있으면 뒤쪽 하나는 꺾인 선이고, 자기 자신 연결은 그리지 않는다', () => {
+    const w = mountGraph({
+      ...STRUCTURE,
+      edges: [
+        ...STRUCTURE.edges,
+        { from: 2, to: 1, type: 'IMPORT', line: 9 },
+        { from: 3, to: 3, type: 'IMPORT', line: 2 },
+      ],
+    })
+    expect(flowEdge(w, 'e1-2-IMPORT').type).toBe('default')
+    expect(flowEdge(w, 'e2-1-IMPORT').type).toBe('smoothstep')
+    expect(flowEdge(w, 'e2-3-MYBATIS').type).toBe('default')
+    expect(flowEdge(w, 'e3-3-IMPORT')).toBeUndefined()
+  })
+
+  it('UC-4 AC2 같은 줄은 옆 연결점끼리 곧게, 위 줄로 되돌아가는 선은 오른쪽으로 돌아 노드 위로 휘지 않는다', () => {
+    const w = mountGraph(STRUCTURE_5_SAME_ROW)
+    // 아래 줄로 가는 선은 기본 연결점(아래 → 위)
+    expect(flowEdge(w, 'e1-2-IMPORT')).toMatchObject({ type: 'default' })
+    expect(flowEdge(w, 'e1-2-IMPORT').sourceHandle).toBeUndefined()
+    // 같은 서비스 줄: 2(왼쪽) → 5(오른쪽)
+    expect(flowEdge(w, 'e2-5-IMPORT')).toMatchObject({
+      type: 'default',
+      sourceHandle: 'sr',
+      targetHandle: 'tl',
+    })
+    // 화면(Vue)은 맨 아래 줄이라 4 → 1 HTTP는 위로 되돌아간다
+    expect(flowEdge(w, 'e4-1-HTTP')).toMatchObject({
+      type: 'smoothstep',
+      sourceHandle: 'sr',
+      targetHandle: 'tr',
+    })
+  })
+
+  it('UC-4 AC2 같은 줄이라도 사이에 다른 노드가 있으면 가로선이 그 노드를 뚫지 않게 아래로 돈다 (Codex #497)', () => {
+    const svc = (fileId) => ({
+      fileId,
+      name: `S${fileId}.java`,
+      path: `src/S${fileId}.java`,
+      layer: 'service',
+      role: null,
+    })
+    // 서비스 줄 x=0·240·480: 1 → 3은 가운데 2를 건너뛴다, 1 → 2는 바로 옆
+    const w = mountGraph({
+      nodes: [svc(1), svc(2), svc(3)],
+      edges: [
+        { from: 1, to: 3, type: 'IMPORT', line: 1 },
+        { from: 1, to: 2, type: 'IMPORT', line: 2 },
+      ],
+      unresolved: [],
+    })
+    expect(flowEdge(w, 'e1-3-IMPORT')).toMatchObject({ type: 'smoothstep', targetHandle: 'tb' })
+    expect(flowEdge(w, 'e1-3-IMPORT').sourceHandle).toBeUndefined()
+    expect(flowEdge(w, 'e1-2-IMPORT')).toMatchObject({ sourceHandle: 'sr', targetHandle: 'tl' })
+  })
+
+  it('UC-4 AC4 파일 노드에 분석 전체 연결(links)이 있으면 패널 수와 근거 줄을 그것으로 보인다', async () => {
+    const w = mountGraph(
+      {
+        nodes: [
+          {
+            fileId: 1,
+            name: 'TodoController.java',
+            path: 'app/todo/TodoController.java',
+            layer: 'controller',
+            role: null,
+            kind: 'file',
+            links: [
+              {
+                direction: 'out',
+                otherFileId: 7,
+                otherName: 'UserService.java · app/user',
+                type: 'IMPORT',
+                fromFileId: 1,
+                line: 5,
+              },
+              {
+                direction: 'in',
+                otherFileId: 8,
+                otherName: 'todo.js · src/api',
+                type: 'HTTP',
+                fromFileId: 8,
+                line: 9,
+              },
+            ],
+          },
+        ],
+        edges: [],
+        unresolved: [],
+      },
+      { keepIsolated: true, zoomable: true },
+    )
+    await nodeButton(w, 'f1').trigger('click')
+
+    expect(w.find('[data-role="node-panel"]').text()).toContain(
+      '이 파일이 쓰는 파일 1개 · 이 파일을 쓰는 파일 1개',
+    )
+    const items = w.findAll('[data-evidence-item]')
+    expect(items.map((i) => i.text())).toEqual([
+      expect.stringContaining('UserService.java · app/user'),
+      expect.stringContaining('todo.js · src/api'),
+    ])
+    const links = w.findAll('[data-action="open-line"]')
+    expect(JSON.parse(links[1].attributes('data-to'))).toEqual({
+      query: { tab: 'files', file: '8', lines: '9' },
     })
   })
 })

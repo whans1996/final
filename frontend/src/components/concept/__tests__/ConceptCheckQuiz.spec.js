@@ -113,7 +113,7 @@ describe('ConceptCheckQuiz (WP-13a AC14)', () => {
 
   it('AC14 이미 담긴 카드면 서버 오류 문구를 그대로 보인다', async () => {
     reviewPlansApi.addReviewPlan.mockRejectedValue(
-      apiError(409, { code: 'REVIEW_409', message: '이미 그날 복습 계획에 있는 카드입니다.' }),
+      apiError(409, { code: 'REVIEW_409', message: '이미 그날 복습 계획에 있는 카드예요.' }),
     )
     const wrapper = await mountQuiz({ loggedIn: true })
 
@@ -121,7 +121,7 @@ describe('ConceptCheckQuiz (WP-13a AC14)', () => {
     await wrapper.find('[data-action="check-add-review"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('이미 그날 복습 계획에 있는 카드입니다.')
+    expect(wrapper.find('[role="alert"]').text()).toBe('이미 그날 복습 계획에 있는 카드예요.')
   })
 
   it('AC14 보기가 2개보다 적으면 절이 없다', async () => {

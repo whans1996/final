@@ -24,6 +24,7 @@
 // 10초마다 확인해 끝나면 알린다 (WP-4 AC8·AC10·AC11·AC12).
 // 진행 중에는 "약 n분 남음"(estimatedSecondsLeft), 같은 커밋·같은 수준의 이전 분석이 있으면 진행·결과 화면 모두에 안내와 링크를 둔다 (WP-4 AC20·AC21).
 // ?sample=1(샘플 체험 목록에서 옴)이면 탭 위에 "1 설명 → 2 개념 카드 → 3 퀴즈" 띠를 두고, 퀴즈 탭은 샘플 퀴즈(화면에서만 채점)다 (WP-4 AC16·AC17).
+import TabActiveScope from '@/components/common/TabActiveScope.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
@@ -75,6 +76,9 @@ import BaseTabs from '@/components/common/BaseTabs.vue'
 import { LEVELS } from '@/utils/authValidation'
 
 const POLL_INTERVAL_MS = 2000
+// UC-5 D5: 상태 조회가 실패하면 2 → 4 → 8 → 16 → 30초(상한)로 늦추고, 연속 실패가 이 수에 이르면 멈추고 "다시 시도"를 보인다
+const POLL_BACKOFF_MAX_MS = 30000
+const POLL_MAX_FAILURES = 5
 // 알림을 켰을 때 숨긴 탭에서 확인하는 간격 (WP-4 AC12)
 const HIDDEN_POLL_INTERVAL_MS = 10000
 // WP-5 AC5: 구조 탭을 "코드 지도"로 부르고 개요 다음 두 번째에 둔다 (주소는 예전 링크대로 ?tab=structure)
@@ -235,6 +239,36 @@ function onSelectionChanged(file) {
   trackExplaining(file, file?.selected === true && file?.explainStatus === 'PENDING')
   refreshCounts()
 }
+// UC-5 D4: 파일 탭은 숨겨 두고 다시 그리지 않으므로, 지도에서 넣거나 뺀 것을 알려 목록을 다시 부르게 한다 (PR #499 Codex)
+const filesSelectionVersion = ref(0)
+const mapDataVersion = ref(0)
+// 한 탭이 분석 데이터(선별 파일·실행 흐름)를 바꾸면, 숨겨 둔 다른 탭은 지우고 다시 열 때 새로 그린다.
+// 코드 지도만은 들어간 폴더를 지키려고 지우지 않고 구조·흐름을 다시 받는다 (mapDataVersion, PR #499 Codex)
+// 선별 파일·흐름에 기대는 탭만 지운다. 묻기·면접 탭은 쓰던 글이 있어 남긴다
+const DATA_DEPENDENT_TABS = new Set(['files', 'flows', 'concepts', 'changes'])
+// 지금 보이는 탭이 데이터에 기대는데 바꾼 곳이 다른 탭(숨긴 지도의 흐름 만들기 등)이면 다시 그려 새로 받게 한다 (PR 499 Codex)
+const panelEpoch = ref({})
+function invalidateOtherTabs(source) {
+  const current = activeTab.value
+  if (current !== source && DATA_DEPENDENT_TABS.has(current)) {
+    panelEpoch.value = { ...panelEpoch.value, [current]: (panelEpoch.value[current] ?? 0) + 1 }
+  }
+  visitedTabs.value = new Set(
+    [...visitedTabs.value].filter(
+      (t) => t === source || t === activeTab.value || !DATA_DEPENDENT_TABS.has(t),
+    ),
+  )
+  if (source !== 'structure') mapDataVersion.value++
+}
+function onMapSelectionChanged(file) {
+  filesSelectionVersion.value++
+  invalidateOtherTabs('structure')
+  onSelectionChanged(file)
+}
+function onFilesSelectionChanged(file) {
+  invalidateOtherTabs('files')
+  onSelectionChanged(file)
+}
 function onFileExplained(file) {
   trackExplaining(file, false)
   refreshCounts()
@@ -261,10 +295,38 @@ const selectedBase = computed(() => {
 function selectBase(baseId) {
   router.push({ query: { ...route.query, tab: 'changes', base: String(baseId) } })
 }
-const activeTab = computed(() =>
-  tabs.value.some((t) => t.name === route.query.tab) ? route.query.tab : 'overview',
-)
+// UC-4 M7: 사람이 부르기 쉬운 이름도 받는다 (?tab=map → 코드 지도)
+const TAB_ALIASES = { map: 'structure' }
+const activeTab = computed(() => {
+  const tab = TAB_ALIASES[route.query.tab] ?? route.query.tab
+  return tabs.value.some((t) => t.name === tab) ? tab : 'overview'
+})
 const tabsEl = ref(null)
+// UC-5 D6: 주소의 탭 값이 이 분석에서 볼 수 없는 탭이면(오타·남의 분석의 퀴즈 등) 개요를 보이며 알린다.
+// 탭 목록은 분석을 다 불러온 뒤 정해지므로 그 전에는 알리지 않는다
+const invalidTab = computed(
+  () =>
+    Boolean(analysis.value) &&
+    typeof route.query.tab === 'string' &&
+    route.query.tab !== 'overview' &&
+    activeTab.value === 'overview',
+)
+// UC-5 D4: 열어 본 탭 (BaseTabs keep-mounted와 함께 처음 열 때만 그린다)
+const visitedTabs = ref(new Set())
+watch(
+  activeTab,
+  (name) => {
+    if (!visitedTabs.value.has(name)) visitedTabs.value = new Set([...visitedTabs.value, name])
+  },
+  { immediate: true },
+)
+// 다른 분석으로 가면 숨겨 둔 이전 분석의 탭을 지운다
+watch(
+  () => route.params.id,
+  () => {
+    visitedTabs.value = new Set([activeTab.value])
+  },
+)
 // WP-5 AC5 (U19): 탭 줄은 BaseTabs가 맡는다 (← → Home End). 고르면 주소(?tab=)를 바꾼다
 const tabItems = computed(() =>
   tabs.value.map((t) => ({ value: t.name, label: t.label, attrs: { 'data-tab': t.name } })),
@@ -433,6 +495,10 @@ async function refreshCounts() {
 
 // 흐름 탭에서 흐름이 새로 끝나면 올려 "다음 행동"이 다시 판단하게 한다 (Codex #434)
 const flowsDoneTick = ref(0)
+function onFlowsDone() {
+  flowsDoneTick.value++
+  invalidateOtherTabs('flows')
+}
 
 function onUpdated(changes) {
   analysis.value = { ...analysis.value, ...changes }
@@ -465,7 +531,19 @@ function levelLabel(level) {
 
 function selectTab(name, { replace = false } = {}) {
   if (name === activeTab.value) return
-  const to = { query: { ...route.query, tab: name } }
+  const query = { ...route.query, tab: name }
+  // UC-5 D6: 묻기 탭의 대화 id는 그 탭을 떠나면 주소에서 지운다. 다만 남긴 초안이 그 대화에 이어 묻는 글일 수 있어
+  // 기억했다가 묻기 탭으로 돌아오면 다시 연다 (숨긴 동안 새 대화가 생겼으면 그 대화, PR 499 Codex)
+  if (name !== 'qa') {
+    if (activeTab.value === 'qa' && route.query.conversation) {
+      pendingQaConversation ??= Number(route.query.conversation)
+    }
+    delete query.conversation
+  } else if (pendingQaConversation != null) {
+    query.conversation = String(pendingQaConversation)
+    pendingQaConversation = null
+  }
+  const to = { query }
   if (replace) router.replace(to)
   else router.push(to)
 }
@@ -485,6 +563,7 @@ function selectFlow(flowId, { step = null, replace = false } = {}) {
 
 // 지운 흐름이 주소에 있으면 뺀다 (WP-5 AC27)
 function onFlowDeleted(flowId) {
+  invalidateOtherTabs('flows')
   if (selectedFlowId.value === flowId) selectFlow(null, { replace: true })
 }
 
@@ -512,7 +591,15 @@ const qaConversation = computed(() => {
   return Number.isInteger(id) && id > 0 ? id : null
 })
 
+// UC-5 D4: 숨겨 둔 탭의 늦은 응답(넣기 뒤 파일 열기·여기서 시작 뒤 흐름 고르기)은 지금 탭을 바꾸지 않는다 (템플릿에서 activeTab으로 거른다).
+// 묻기 탭을 숨겨 둔 동안 새 대화 응답이 오면 탭을 바꾸지 않고 기억했다가 묻기 탭을 다시 열 때 그 대화를 연다 (PR #499 Codex)
+let pendingQaConversation = null
 function selectQaConversation(id) {
+  if (activeTab.value !== 'qa') {
+    pendingQaConversation = id
+    return
+  }
+  pendingQaConversation = null
   const query = { ...route.query, tab: 'qa' }
   if (id == null) delete query.conversation
   else query.conversation = String(id)
@@ -547,7 +634,16 @@ async function loadGuest(id, isCurrent) {
   return false
 }
 
+// 연속 실패 수 (UC-5 D5). 0이면 원래 간격
+const pollFailures = ref(0)
+const pollStopped = computed(() => pollFailures.value >= POLL_MAX_FAILURES)
+function pollDelay() {
+  if (pollFailures.value === 0) return POLL_INTERVAL_MS
+  return Math.min(POLL_INTERVAL_MS * 2 ** pollFailures.value, POLL_BACKOFF_MAX_MS)
+}
+
 function retryGuest() {
+  pollFailures.value = 0
   loadError.value = ''
   loading.value = true
   polling.start()
@@ -561,6 +657,7 @@ async function poll(id, isCurrent) {
     const wasInProgress = status.value != null && isInProgress(status.value.status)
     status.value = result
     loadError.value = ''
+    pollFailures.value = 0
     if (isInProgress(result.status)) sawProgress.value = true
     else if (wasInProgress) notifyFinished(result)
     if (detailStage !== 'finished' && detailStage !== stageOf(result)) loadDetail()
@@ -571,9 +668,10 @@ async function poll(id, isCurrent) {
       notFound.value = true
       return false
     }
-    // 일시적인 오류일 수 있으니 메시지를 보여 주고 다음 주기에 다시 조회한다
+    // 일시적인 오류일 수 있으니 메시지를 보여 주고 간격을 늘려 다시 조회한다. 계속 실패하면 멈추고 다시 시도를 보인다 (UC-5 D5)
     loadError.value = errorMessage(error)
-    return true
+    pollFailures.value += 1
+    return pollFailures.value < POLL_MAX_FAILURES
   } finally {
     if (isCurrent()) loading.value = false
   }
@@ -594,7 +692,7 @@ function onCancelled(result) {
 
 let currentId = null
 const polling = usePolling((isCurrent) => poll(currentId, isCurrent), {
-  interval: POLL_INTERVAL_MS,
+  interval: pollDelay,
   hiddenInterval: () => (notice.enabled.value ? HIDDEN_POLL_INTERVAL_MS : 0),
 })
 
@@ -613,6 +711,8 @@ watch(
     detailError.value = ''
     rerunError.value = ''
     sawProgress.value = false
+    pollFailures.value = 0 // 다른 분석의 실패 횟수를 이어받지 않는다 (PR 501 Codex)
+    pendingQaConversation = null // 다른 분석의 대화 id를 새 분석 주소에 붙이지 않는다 (PR 499 Codex)
     notFound.value = false
     loadError.value = ''
     loading.value = true
@@ -653,7 +753,8 @@ watch(
     >
     <!-- 비회원은 진행 중 화면을 보지 않는다 (공개 분석은 늘 DONE). 불러오는 중·404에는 "공개 분석" -->
     <h1 class="mt-2 wrap-anywhere">
-      {{ isDone ? title : guest ? '공개 분석' : '분석 진행 상태' }}
+      <!-- UC-5 D7: 첫 상태를 받기 전에는 "분석 진행 상태"를 먼저 그리지 않는다 (끝난 분석에서 깜빡임) -->
+      {{ isDone ? title : guest ? '공개 분석' : status ? '분석 진행 상태' : '분석' }}
     </h1>
     <template v-if="projectLabel">
       <RouterLink
@@ -749,14 +850,14 @@ watch(
       </BaseButton>
     </div>
     <p v-else-if="notFound" class="mt-6 text-danger" data-message="not-found">
-      분석을 찾을 수 없습니다.
+      분석을 찾을 수 없어요.
     </p>
     <p v-else-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
 
     <template v-else>
       <p v-if="loadError" class="mt-4 text-danger" role="alert">{{ loadError }}</p>
       <BaseButton
-        v-if="loadError && readOnce"
+        v-if="loadError && (readOnce || pollStopped)"
         variant="secondary"
         size="sm"
         class="mt-2 self-start"
@@ -770,7 +871,7 @@ watch(
         <div class="flex flex-wrap items-center gap-3">
           <AnalysisStatusBadge :status="status.status" :progress="status.progress" />
           <p class="font-semibold text-text-muted" data-message="done" role="status">
-            분석이 끝났습니다.
+            분석이 끝났어요.
             <template v-if="analysis && coverage">
               {{ levelLabel(analysis.level) }} 수준 · 파일 {{ coverage.indexed }}개 중 중요한
               {{ analysis.fileCount }}개를 골라 {{ analysis.explainedFileCount }}개를 설명했어요
@@ -846,23 +947,32 @@ watch(
             :focus-file-id="activeTab === 'files' ? selectedFileId : null"
             @update:model-value="selectLevel"
           />
+          <p v-if="invalidTab" class="m-0 text-sm text-text-muted" data-message="invalid-tab">
+            볼 수 없는 탭이라 개요를 보여 드려요.
+          </p>
           <BaseTabs
             ref="tabsEl"
             v-model="tabModel"
             :items="tabItems"
+            keep-mounted
             @keydown.capture="tabKeyNav = true"
             @pointerdown.capture="tabKeyNav = false"
             label="분석 결과"
             data-tabs="analysis"
           >
             <template v-for="tab in tabs" :key="tab.name" #[tab.name]>
-              <div
+              <!-- UC-5 D4: 한 번 연 탭만 그리고, 다른 탭으로 가도 지우지 않는다 (다시 불러오지 않고 지도 위치 등 상태 유지) -->
+              <!-- 숨긴 패널 안의 폴링(흐름·퀴즈·면접 피드백 등)은 TabActiveScope가 멈춘다 -->
+              <TabActiveScope
+                v-if="visitedTabs.has(tab.name)"
+                :key="`${tab.name}:${panelEpoch[tab.name] ?? 0}`"
+                :active="activeTab === tab.name"
                 class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
                 :data-panel="tab.name"
               >
                 <!-- WP-5 AC35·AC36: 개요·개념 탭 위에 개념 추출 실패·설명 못 만든 파일 안내 -->
                 <AnalysisConceptRerun
-                  v-if="mine && (activeTab === 'overview' || activeTab === 'concepts')"
+                  v-if="mine && (tab.name === 'overview' || tab.name === 'concepts')"
                   class="mb-4"
                   :analysis-id="analysis.id"
                   :concept-status="analysis.conceptStatus ?? null"
@@ -872,7 +982,7 @@ watch(
                   @open-files="selectTab('files')"
                 />
                 <JobFocusNote
-                  v-if="activeTab === 'overview'"
+                  v-if="tab.name === 'overview'"
                   class="mb-4"
                   :focus="jobFocus"
                   :jobs="jobFocusJobs"
@@ -883,7 +993,7 @@ watch(
                   @retry="loadJobFocus"
                 />
                 <AnalysisOverviewTab
-                  v-if="activeTab === 'overview'"
+                  v-if="tab.name === 'overview'"
                   :overview="analysis.overview"
                   :analysis-id="analysis.id"
                   :stack-summary="analysis.stackSummary ?? null"
@@ -891,15 +1001,18 @@ watch(
                   :mine="mine"
                 />
                 <AnalysisStructureTab
-                  v-else-if="activeTab === 'structure'"
+                  v-else-if="tab.name === 'structure'"
                   :analysis-id="analysis.id"
                   :flow-id="selectedFlowId"
                   :apis="analysis.overview?.apis ?? []"
                   :mine="mine"
-                  @select-flow="selectFlow"
-                  @selection-changed="onSelectionChanged"
+                  :active="activeTab === 'structure'"
+                  :data-version="mapDataVersion"
+                  @select-flow="(...args) => activeTab === 'structure' && selectFlow(...args)"
+                  @selection-changed="onMapSelectionChanged"
+                  @flows-changed="invalidateOtherTabs('structure')"
                 />
-                <template v-else-if="activeTab === 'files'">
+                <template v-else-if="tab.name === 'files'">
                   <CodeSearchBox
                     class="mb-4"
                     :analysis-id="analysis.id"
@@ -927,13 +1040,14 @@ watch(
                     :mine="mine"
                     :unselected-count="mine ? unselectedCount : null"
                     :job-file-ids="jobFileIds"
-                    @select="selectFile"
+                    :selection-version="filesSelectionVersion"
+                    @select="(id) => activeTab === 'files' && selectFile(id)"
                     @explained="onFileExplained"
-                    @selection-changed="onSelectionChanged"
+                    @selection-changed="onFilesSelectionChanged"
                   />
                 </template>
                 <AnalysisFlowsTab
-                  v-else-if="activeTab === 'flows'"
+                  v-else-if="tab.name === 'flows'"
                   :analysis-id="analysis.id"
                   :apis="analysis.overview?.apis ?? []"
                   :readonly="!mine"
@@ -942,11 +1056,11 @@ watch(
                   @select-file="selectFile"
                   @select-flow="selectFlow"
                   @flow-deleted="onFlowDeleted"
-                  @flows-done="flowsDoneTick++"
+                  @flows-done="onFlowsDone"
                 />
                 <!-- WP-5 AC35: 다시 뽑기가 끝나 상태가 바뀌면 개념 목록을 새로 부른다 -->
                 <AnalysisConceptsTab
-                  v-else-if="activeTab === 'concepts'"
+                  v-else-if="tab.name === 'concepts'"
                   :key="analysis.conceptStatus ?? 'none'"
                   :analysis-id="analysis.id"
                   :job-concept-ids="jobConceptIds"
@@ -956,18 +1070,18 @@ watch(
                   @select-file="selectFile"
                 />
                 <AnalysisChangesTab
-                  v-else-if="activeTab === 'changes' && mine"
+                  v-else-if="tab.name === 'changes' && mine"
                   :analysis-id="analysis.id"
                   :selected-base="selectedBase"
                   @select-file="selectFile"
                   @select-base="selectBase"
                 />
                 <InterviewTab
-                  v-else-if="activeTab === 'interview' && mine"
+                  v-else-if="tab.name === 'interview' && mine"
                   :analysis-id="analysis.id"
                 />
                 <CodeQaPanel
-                  v-else-if="activeTab === 'qa' && auth.isLoggedIn"
+                  v-else-if="tab.name === 'qa' && auth.isLoggedIn"
                   :analysis-id="analysis.id"
                   :mine="mine"
                   :attach="qaAttach"
@@ -977,7 +1091,7 @@ watch(
                   @select-conversation="selectQaConversation"
                 />
                 <SampleQuiz
-                  v-else-if="activeTab === 'quiz' && sampleMode"
+                  v-else-if="tab.name === 'quiz' && sampleMode"
                   :analysis-id="analysis.id"
                   :guest="guest"
                 />
@@ -988,7 +1102,7 @@ watch(
                   :regenerations-left="analysis.quizRegenerationsLeft ?? 0"
                   @updated="onUpdated"
                 />
-              </div>
+              </TabActiveScope>
             </template>
           </BaseTabs>
         </template>
@@ -1026,7 +1140,7 @@ watch(
           </template>
           <template v-else-if="mine && analysis.sourceType === 'ZIP'">
             <p class="text-text-muted" data-message="zip-rerun">
-              ZIP 분석은 원본을 보관하지 않습니다. ZIP 파일을 다시 올려 주세요.
+              ZIP 분석은 원본을 보관하지 않아요. ZIP 파일을 다시 올려 주세요.
             </p>
             <!-- 같은 ZIP 프로젝트의 새 버전으로 올린다 (SC-26 "ZIP 다시 올리기"와 같게, P-1a AC4·AC15) -->
             <BaseButton
@@ -1061,8 +1175,7 @@ watch(
             >
           </p>
           <p class="m-0 text-text-muted">
-            {{ status.progress }}% · 화면을 닫아도 분석은 계속됩니다. 내 분석에서 다시 볼 수
-            있습니다.
+            {{ status.progress }}% · 화면을 닫아도 분석은 계속돼요. 내 분석에서 다시 볼 수 있어요.
           </p>
           <AnalysisProgressControls
             :analysis-id="status.analysisId"
@@ -1078,6 +1191,7 @@ watch(
         <AnalysisProgressLog
           v-if="!isFailed && status.status !== 'QUEUED'"
           :files="status.recentFiles ?? []"
+          :status="status.status"
         />
 
         <!-- 개요가 저장되면 끝나기 전에 요약·레이어 구조를 먼저 보여 준다 (F-28a AC9) -->

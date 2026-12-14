@@ -44,15 +44,8 @@ export function restrictedLabel(member, meId) {
   return null
 }
 
-/** ISO-8601 시각에서 날짜 YYYY-MM-DD만 */
-export function formatDate(iso) {
-  return iso.slice(0, 10)
-}
-
-/** 서버 시각(+09:00 ISO)의 "YYYY-MM-DD HH:mm" (WP-3 AC26 초대 코드 만료) */
-export function formatDateTime(iso) {
-  return iso.slice(0, 16).replace('T', ' ')
-}
+// 날짜 표시는 utils/dateFormat.js 한 곳 (UC-9 U4). 팀 화면은 이 이름으로 가져다 쓴다
+export { formatDate, formatDateTime } from '@/utils/dateFormat'
 
 /** 만료 시각이 지났는가 (WP-3 AC26). 값이 없으면 false */
 export function isExpired(iso, now = new Date()) {

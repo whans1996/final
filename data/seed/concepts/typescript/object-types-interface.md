@@ -3,6 +3,7 @@ name: 객체 타입 (interface·type 별칭)
 category: typescript
 difficulty: BEGINNER
 reference: https://www.typescriptlang.org/docs/handbook/2/objects.html
+prereq: 기본 타입과 타입 추론
 ---
 
 ## summary

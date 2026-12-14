@@ -3,6 +3,7 @@ name: @Value로 설정 값 주입
 category: spring
 difficulty: BEGINNER
 reference: https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/value-annotations.html
+prereq: 의존성 주입 (DI)
 ---
 
 ## summary

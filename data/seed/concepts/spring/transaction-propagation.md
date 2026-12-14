@@ -3,6 +3,7 @@ name: 트랜잭션 전파와 롤백 규칙
 category: spring
 difficulty: SENIOR
 reference: https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html
+prereq: @Transactional 선언적 트랜잭션
 ---
 
 ## summary

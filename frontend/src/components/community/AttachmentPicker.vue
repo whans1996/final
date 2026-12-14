@@ -36,8 +36,7 @@ const concepts = ref(null)
 const conceptsError = ref('')
 const searching = ref(false)
 // 비공개 분석은 독자에게 "볼 수 없는 분석"이 되므로 BE가 거절한다(POST_001). 고를 수 없게 보여 주고 안내한다 (#206)
-const PRIVATE_HINT =
-  '비공개 분석은 첨부할 수 없습니다. 분석 화면에서 공개로 바꾸면 첨부할 수 있습니다.'
+const PRIVATE_HINT = '비공개 분석은 첨부할 수 없어요. 분석 화면에서 공개로 바꾸면 첨부할 수 있어요.'
 const hasPrivate = computed(() => analyses.value?.some((a) => !a.isPublic) ?? false)
 
 // 미리 채우기·수정 화면처럼 밖에서 첨부가 들어오면 그 종류로 맞춘다
@@ -153,7 +152,7 @@ function clear() {
         {{ analysesError }}
       </p>
       <p v-else-if="analyses.length === 0" class="text-text-muted">
-        첨부할 수 있는 분석(완료된 분석)이 없습니다
+        첨부할 수 있는 분석(완료된 분석)이 없어요
       </p>
       <select
         v-else
@@ -200,7 +199,7 @@ function clear() {
         {{ conceptsError }}
       </p>
       <p v-else-if="concepts && concepts.length === 0" class="text-text-muted">
-        검색 결과가 없습니다
+        검색 결과가 없어요
       </p>
       <ul v-else-if="concepts" class="mt-3 mb-0 flex list-none flex-wrap gap-2 p-0">
         <li v-for="concept in concepts" :key="concept.id">

@@ -3,7 +3,8 @@ name: Testcontainers 통합 테스트
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-boot/reference/testing/testcontainers.html
-ncs: 2001040316_21v5, 2001040321_21v5
+ncs: 2001040316_21v5, 2001040321_21v5, 2001040317_21v5
+prereq: 스프링 부트 테스트 (@SpringBootTest·@WebMvcTest), Docker Compose 서비스 정의
 ---
 
 ## summary

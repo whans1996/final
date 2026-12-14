@@ -8,10 +8,11 @@
 // WP-5 AC17·AC18: 구조는 scope=all(주인은 인덱스 전체, 남은 선별 파일만)로 받아 폴더 → 파일 → 메서드로 확대한다.
 // 처음은 공통 폴더 아래 1단계 폴더, 폴더를 누르면 안으로, 파일은 더블클릭·+·"메서드 보기"로 메서드 목록, −·경로 표시줄로 위로.
 // 메서드를 누르면 그 줄 범위로 파일 탭을 연다(?lines=). 흐름 겹치기는 단계가 든 폴더·파일을 칠한다.
-import { computed, onMounted, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import StructureGraphLoader from '@/components/graph/StructureGraphLoader.vue'
 import {
   fetchAnalysisFlows,
@@ -28,7 +29,8 @@ import { groupByLayer } from '@/utils/layers'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { flowOverlay } from '@/utils/structureGraph'
-import { commonDir, projectOverlay, symbolLines, zoomView } from '@/utils/structureZoom'
+import { commonDir, projectOverlay, startTrail, symbolLines, zoomView } from '@/utils/structureZoom'
+import { splitGenerated } from '@/utils/unresolvedGroups'
 import { edgeTypeLabel, unresolvedReasonLabel } from '@/utils/structure'
 import { flowKey, scenarioLabel, scenarioOf } from '@/utils/flowScenario'
 
@@ -39,10 +41,15 @@ const props = defineProps({
   // WP-5 AC29: 개요 apis (여기서 시작 후보). 주인(mine)에게만 노드 패널에 "여기서 시작"을 보인다
   apis: { type: Array, default: () => [] },
   mine: { type: Boolean, default: false },
+  // UC-5 D4: 분석 상세가 탭을 숨겨 둘 때 false. 숨은 동안 단축키를 받지 않는다
+  active: { type: Boolean, default: true },
+  // UC-5 D4: 다른 탭에서 파일을 넣거나 빼고, 흐름을 만들거나 지우면 부모가 올린다. 들어온 폴더는 두고 구조·흐름만 다시 받는다 (PR #499 Codex)
+  dataVersion: { type: Number, default: 0 },
 })
 
 // selection-changed: 지도에서 분석에 넣음 (부모가 파일 수를 다시 불러온다, WP-5 AC30)
-const emit = defineEmits(['select-flow', 'selection-changed'])
+// flows-changed: "여기서 시작"으로 흐름을 만들었다 (숨겨 둔 흐름 탭을 새로 그리게, PR #499 Codex)
+const emit = defineEmits(['select-flow', 'selection-changed', 'flows-changed'])
 
 // WP-5 AC29 "여기서 시작": 고른 API·시나리오 흐름이 DONE이면 바로 겹치고, PENDING이면 끝나길 기다리고,
 // 없거나 FAILED면 만들기를 요청한 뒤 3초마다 흐름 목록을 다시 불러 DONE이 되면 겹친다
@@ -121,6 +128,7 @@ async function startFlow(endpoint) {
   try {
     const result = await requestAnalysisFlows(props.analysisId, [endpoint])
     flows.value = result
+    emit('flows-changed')
     const created = result.find((f) => flowKey(f) === flowKey(endpoint))
     if (!created) return
     waitFlowId = created.id
@@ -155,11 +163,17 @@ const overlay = computed(() => {
 })
 const overlayOffMap = computed(() => overlayFlow.value != null && overlay.value == null)
 
+// 구조·흐름은 처음·다른 탭 변경·넣기에서 겹쳐 부를 수 있어 마지막 요청의 응답만 쓴다 (PR 499 Codex)
+const flowsLatest = useLatestRequest()
+const structureLatest = useLatestRequest()
+
 async function loadFlows() {
+  const req = flowsLatest.begin()
   try {
-    flows.value = await fetchAnalysisFlows(props.analysisId)
+    const result = await fetchAnalysisFlows(props.analysisId)
+    if (req.isCurrent()) flows.value = result
   } catch {
-    flows.value = null // 겹치기만 숨기고 지도는 그대로 보인다
+    if (req.isCurrent()) flows.value = null // 겹치기만 숨기고 지도는 그대로 보인다
   }
 }
 
@@ -173,16 +187,39 @@ const loading = ref(true)
 const loadError = ref('')
 
 async function load() {
+  const req = structureLatest.begin()
   loading.value = true
   loadError.value = ''
   try {
-    structure.value = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
-    trail.value = []
+    const result = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
+    if (!req.isCurrent()) return
+    structure.value = result
+    // UC-4 M5: 선별 파일 대부분이 든 핵심 폴더에서 시작한다 (위치 줄로 위로 간다)
+    trail.value = startTrail(result)
     methodFile.value = null
   } catch (error) {
-    loadError.value = errorMessage(error)
+    if (req.isCurrent()) loadError.value = errorMessage(error)
   } finally {
-    loading.value = false
+    if (req.isCurrent()) loading.value = false
+  }
+}
+
+/**
+ * 들어간 폴더는 두고 구조만 다시 받는다. 실패하면 지금 지도를 그대로 둔다.
+ * 처음 조회(load)가 끝나기 전에 이 요청이 그것을 대신했으면 로딩 표시도 여기서 끝낸다 (PR 499 Codex)
+ */
+async function reloadStructure() {
+  const req = structureLatest.begin()
+  try {
+    const result = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
+    if (!req.isCurrent()) return
+    structure.value = result
+    loadError.value = ''
+  } catch (error) {
+    // 보여 줄 지도가 아직 없으면 에러를 보이고, 있으면 그대로 둔다
+    if (req.isCurrent() && structure.value == null) loadError.value = errorMessage(error)
+  } finally {
+    if (req.isCurrent()) loading.value = false
   }
 }
 
@@ -190,6 +227,12 @@ onMounted(() => {
   load()
   loadFlows()
 })
+
+function refreshKeepingPlace() {
+  loadFlows()
+  reloadStructure()
+}
+watch(() => props.dataVersion, refreshKeepingPlace)
 
 // WP-5 AC30: 지도에서 고르지 않은 파일을 분석에 넣는다. 들어온 폴더(trail)는 그대로 두고 구조만 다시 받는다.
 // 설명이 필요하면 PENDING이라 파일 탭에서 F-28b처럼 기다리는 표시를 본다
@@ -209,7 +252,7 @@ async function includeFile(node) {
       updated.explainStatus === 'PENDING'
         ? `${node.name}을(를) 분석에 넣었어요. 설명은 파일 탭에서 만들어지고 있어요.`
         : `${node.name}을(를) 분석에 넣었어요.`
-    structure.value = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
+    await reloadStructure()
   } catch (error) {
     includeError.value = errorMessage(error)
   } finally {
@@ -218,6 +261,18 @@ async function includeFile(node) {
 }
 
 const nodesById = computed(() => new Map((structure.value?.nodes ?? []).map((n) => [n.fileId, n])))
+// UC-4 M8: 생성 코드 때문에 확인하지 못한 연결은 따로 묶는다
+const unresolvedGroups = computed(() =>
+  splitGenerated(structure.value?.unresolved ?? [], (id) => nodesById.value.get(id)?.path),
+)
+// UC-4 M9: 긴 목록은 펼쳤을 때만 그린다
+const openLists = ref(new Set())
+function onListToggle(name, event) {
+  const next = new Set(openLists.value)
+  if (event.target.open) next.add(name)
+  else next.delete(name)
+  openLists.value = next
+}
 const hasEdges = computed(() => (structure.value?.edges.length ?? 0) > 0)
 const hasNodes = computed(() => (structure.value?.nodes.length ?? 0) > 0)
 // scope=all에는 선별 밖 파일(테스트·문서 등, 최대 400개)이 섞이므로 목록은 선별 파일만 (WP-5 리뷰)
@@ -267,7 +322,17 @@ function goTo(index) {
   trail.value = trail.value.slice(0, index)
 }
 
-useHotkeys({ '-': up }, { label: '코드 지도 한 단계 위로' })
+let disposeUpKey = null
+watch(
+  () => props.active,
+  (on) => {
+    disposeUpKey?.()
+    disposeUpKey = on ? useHotkeys({ '-': up }, { label: '코드 지도 한 단계 위로' }) : null
+  },
+  { immediate: true },
+)
+// watch 안에서 다시 등록한 단축키는 컴포넌트 scope 밖이라 자동으로 풀리지 않는다 (PR 501 Codex)
+onBeforeUnmount(() => disposeUpKey?.())
 
 const symbols = ref(null)
 const symbolsLoading = ref(false)
@@ -313,7 +378,7 @@ function fileLink(fileId) {
 
 <template>
   <div class="flex min-w-0 flex-col gap-4">
-    <p v-if="loading" class="text-text-muted">구조를 불러오는 중입니다…</p>
+    <p v-if="loading" class="text-text-muted">구조를 불러오는 중이에요…</p>
 
     <div v-else-if="loadError" class="flex flex-col items-start gap-3">
       <p class="text-danger" role="alert">{{ loadError }}</p>
@@ -374,16 +439,22 @@ function fileLink(fileId) {
         <p v-if="includeError" class="m-0 text-sm text-danger" role="alert" data-error="include">
           {{ includeError }}
         </p>
-        <p class="text-sm text-text-muted" data-role="legend">
-          종류: 회색 선·닫힌 화살촉 = 코드 참조 · 진한 선·열린 화살촉 + HTTP = API 호출 · 확인: 실선
-          = 코드에서 확정(파일 사이 연결은 모두 확정한 것만 그립니다) · 점선 테두리 = 설명하지 않은
-          파일 · 폴더를 누르면 안으로, 파일은 더블클릭·+로 메서드, −로 위로
-          <template v-if="overlay">
-            · 굵은 선 = 흐름 (실선 ■ 코드로 확인 · 점선 □ AI 해석), 숫자 = 단계</template
-          >
+        <!-- UC-4 M4: 지도가 첫 화면에 들어오게 범례는 접고 한 줄 안내만 둔다 -->
+        <p class="m-0 text-sm text-text-muted" data-role="map-hint">
+          폴더를 누르면 안으로, 파일은 더블클릭하면 메서드를 봐요. 위치 줄로 위로 갈 수 있어요.
         </p>
+        <BaseDisclosure label="범례 보기" data-role="legend-toggle">
+          <p class="m-0 text-sm text-text-muted" data-role="legend">
+            종류: 회색 선·닫힌 화살촉 = 코드 참조 · 진한 선·열린 화살촉 + HTTP = API 호출 · 확인:
+            실선 = 코드에서 확정(파일 사이 연결은 모두 확정한 것만 그려요) · 점선 테두리 = 설명하지
+            않은 파일 · 폴더를 누르면 안으로, 파일은 더블클릭·+로 메서드, −로 위로
+            <template v-if="overlay">
+              · 굵은 선 = 흐름 (실선 ■ 코드로 확인 · 점선 □ AI 해석), 숫자 = 단계</template
+            >
+          </p>
+        </BaseDisclosure>
         <p v-if="!hasEdges" class="text-text-muted" data-message="no-edges">
-          파일 사이 연결을 찾지 못했습니다.
+          파일 사이 연결을 찾지 못했어요.
         </p>
         <p
           v-if="structure.edgesTruncated"
@@ -391,7 +462,7 @@ function fileLink(fileId) {
           role="status"
           data-message="edges-truncated"
         >
-          연결이 많아 일부만 보여 줍니다.
+          연결이 많아 일부만 보여 줘요.
         </p>
         <p
           v-if="structure.nodesTruncated"
@@ -497,18 +568,22 @@ function fileLink(fileId) {
           </template>
         </StructureGraphLoader>
 
-        <details v-if="hasEdges && isolatedNodes.length > 0" data-section="isolated">
+        <details
+          v-if="hasEdges && isolatedNodes.length > 0"
+          data-section="isolated"
+          @toggle="onListToggle('isolated', $event)"
+        >
           <summary class="cursor-pointer font-semibold">
             연결 없는 파일 {{ isolatedNodes.length }}개
           </summary>
-          <ul :class="ROWS">
+          <ul v-if="openLists.has('isolated')" :class="ROWS">
             <li v-for="n in isolatedNodes" :key="n.fileId">{{ n.path }}</li>
           </ul>
         </details>
 
-        <details v-if="hasEdges" data-section="edges">
+        <details v-if="hasEdges" data-section="edges" @toggle="onListToggle('edges', $event)">
           <summary class="cursor-pointer font-semibold">연결 목록</summary>
-          <ul :class="ROWS">
+          <ul v-if="openLists.has('edges')" :class="ROWS">
             <li v-for="(edge, index) in structure.edges" :key="index">
               <RouterLink :to="fileLink(edge.from)">{{ fileName(edge.from) }}</RouterLink>:{{
                 edge.line
@@ -531,17 +606,40 @@ function fileLink(fileId) {
         </template>
       </template>
 
-      <p v-else class="text-text-muted" data-message="no-edges">
-        파일 사이 연결을 찾지 못했습니다.
-      </p>
+      <p v-else class="text-text-muted" data-message="no-edges">파일 사이 연결을 찾지 못했어요.</p>
 
-      <details v-if="structure.unresolved.length > 0" data-section="unresolved">
+      <details
+        v-if="unresolvedGroups.others.length > 0"
+        data-section="unresolved"
+        @toggle="onListToggle('unresolved', $event)"
+      >
         <summary class="cursor-pointer font-semibold">
-          확인하지 못한 연결 {{ structure.unresolved.length }}개
+          확인하지 못한 연결 {{ unresolvedGroups.others.length }}개
         </summary>
-        <ul :class="ROWS">
-          <li v-for="(item, index) in structure.unresolved" :key="index">
+        <ul v-if="openLists.has('unresolved')" :class="ROWS">
+          <li v-for="(item, index) in unresolvedGroups.others" :key="index">
             {{ fileName(item.fileId) }}:{{ item.line }} · {{ unresolvedReasonLabel(item.reason)
+            }}<template v-if="item.detail">
+              · <code>{{ item.detail }}</code></template
+            >
+          </li>
+        </ul>
+      </details>
+
+      <details
+        v-if="unresolvedGroups.generated.length > 0"
+        data-section="unresolved-generated"
+        @toggle="onListToggle('generated', $event)"
+      >
+        <summary class="cursor-pointer font-semibold">
+          생성 코드 때문에 확인하지 못한 연결 {{ unresolvedGroups.generated.length }}개
+        </summary>
+        <p class="m-0 text-sm text-text-muted">
+          빌드할 때 만들어지는 코드(GraphQL 타입·상수 등)는 저장소에 없어서 연결을 확인할 수 없어요.
+        </p>
+        <ul v-if="openLists.has('generated')" :class="ROWS">
+          <li v-for="(item, index) in unresolvedGroups.generated" :key="index">
+            {{ fileName(item.fileId) }}:{{ item.line
             }}<template v-if="item.detail">
               · <code>{{ item.detail }}</code></template
             >

@@ -153,7 +153,7 @@ describe('FileExplainRequest (F-28b AC12·AC13)', () => {
     analysesApi.requestFileExplanation.mockRejectedValue(
       apiError(429, {
         code: 'ANALYSIS_011',
-        message: '오늘 파일 설명 횟수(20회)를 모두 썼습니다. 내일 다시 받을 수 있어요.',
+        message: '오늘 파일 설명 횟수(20회)를 모두 썼어요. 내일 다시 받을 수 있어요.',
       }),
     )
     const wrapper = await mountRequest()
@@ -162,7 +162,7 @@ describe('FileExplainRequest (F-28b AC12·AC13)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-state="error"]').text()).toBe(
-      '오늘 파일 설명 횟수(20회)를 모두 썼습니다. 내일 다시 받을 수 있어요.',
+      '오늘 파일 설명 횟수(20회)를 모두 썼어요. 내일 다시 받을 수 있어요.',
     )
     expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[data-state="pending"]').exists()).toBe(false)
@@ -170,19 +170,19 @@ describe('FileExplainRequest (F-28b AC12·AC13)', () => {
 
   it('AC13 409면 서버 메시지를 보인다', async () => {
     analysesApi.requestFileExplanation.mockRejectedValue(
-      apiError(409, { code: 'ANALYSIS_010', message: '이미 설명이 있는 파일입니다.' }),
+      apiError(409, { code: 'ANALYSIS_010', message: '이미 설명이 있는 파일이에요.' }),
     )
     const wrapper = await mountRequest()
 
     await button(wrapper).trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[data-state="error"]').text()).toBe('이미 설명이 있는 파일입니다.')
+    expect(wrapper.find('[data-state="error"]').text()).toBe('이미 설명이 있는 파일이에요.')
   })
 
   it('AC13 확인 중 파일·분석이 지워져 404면 폴링을 멈추고 안내한다 (리뷰 반영)', async () => {
     analysesApi.fetchAnalysisFile.mockRejectedValue(
-      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' }),
     )
     const wrapper = await mountRequest({ explainStatus: 'PENDING' })
 

@@ -276,7 +276,7 @@ class JavaStructureReaderTest {
         assertThat(error.fileId()).isEqualTo(1);
         assertThat(error.kind()).isEqualTo(UnresolvedKind.PARSE);
         assertThat(error.reason()).isEqualTo(UnresolvedReason.PARSE_ERROR);
-        assertThat(error.detail()).isNotBlank().hasSizeLessThanOrEqualTo(200);
+        assertThat(error.detail()).isEqualTo(JavaStructureReader.JAVA_SYNTAX_DETAIL); // UC-1 AC14
     }
 
     @Test

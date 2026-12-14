@@ -3,6 +3,7 @@ name: 의존성 주입 (DI)
 category: spring
 difficulty: BEGINNER
 reference: https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html
+prereq: IoC 컨테이너와 빈, 인터페이스와 다형성
 ---
 
 ## summary

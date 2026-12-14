@@ -7,6 +7,24 @@ export const REFRESH_RETRY_DELAY_MS = 500
 
 const isAuth002 = (error) => error?.response?.data?.code === 'AUTH_002'
 
+/**
+ * 재발급이 429(같은 IP 요청 한도)면 Retry-After(초) 또는 이만큼 기다린 뒤 한 번 더 시도한다 (UC-1 S3, 발표장 공인 IP 하나).
+ * 서버가 알려 준 시간보다 일찍 다시 보내지 않는다 (Codex #495). 요청을 붙잡고 기다리는 것은 REFRESH_429_INLINE_MAX_MS까지이고,
+ * 그보다 길면 바로 실패로 돌려주고 그 시간이 지날 때까지 재발급을 보내지 않는다.
+ */
+export const REFRESH_429_DELAY_MS = 2000
+export const REFRESH_429_INLINE_MAX_MS = 10_000
+const REFRESH_429_MAX_MS = 120_000
+
+export const isTooManyRequests = (error) => error?.response?.status === 429
+
+const retryAfterMs = (error) => {
+  const seconds = Number(error?.response?.headers?.['retry-after'])
+  return Number.isFinite(seconds) && seconds > 0
+    ? Math.min(seconds * 1000, REFRESH_429_MAX_MS)
+    : REFRESH_429_DELAY_MS
+}
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
@@ -50,6 +68,14 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   let refreshing = null
+  // UC-1 리뷰: 429를 받은 뒤 Retry-After 동안은 재발급을 서버에 보내지 않는다 (폴링 401마다 한도를 갉아먹지 않게)
+  let blockedUntil = 0
+  let blockedError = null
+  // UC-1: 앱 시작 복원이 뒤에서 늦게 성공하면 부를 함수 (main.js가 라우터 이동을 등록한다, Codex #495)
+  let restoredHandler = null
+  function onRestored(handler) {
+    restoredHandler = handler
+  }
   let loggingOut = false
 
   /**
@@ -78,26 +104,36 @@ export const useAuthStore = defineStore('auth', () => {
    * 기다리는 동안 clear(탈퇴 등)되었으면 도착한 결과를 버린다.
    */
   function refresh() {
-    if (loggingOut && !refreshing) return Promise.reject(new Error('로그아웃 중입니다.'))
+    if (loggingOut && !refreshing) return Promise.reject(new Error('로그아웃 중이에요.'))
+    if (!refreshing && Date.now() < blockedUntil) return Promise.reject(blockedError)
     if (!refreshing) {
       const epoch = sessionEpoch
       const hadSession = !!accessToken.value
       refreshing = authApi
         .refresh()
         .catch(async (error) => {
-          if (!hadSession || !isAuth002(error)) throw error
-          await wait(REFRESH_RETRY_DELAY_MS)
+          // UC-1 S3: 한도 초과는 세션이 있든 없든(앱 시작 restore 포함) 한 번 기다렸다 다시 시도한다
+          const tooMany = isTooManyRequests(error)
+          if (!tooMany && (!hadSession || !isAuth002(error))) throw error
+          if (tooMany && retryAfterMs(error) > REFRESH_429_INLINE_MAX_MS) throw error
+          await wait(tooMany ? retryAfterMs(error) : REFRESH_RETRY_DELAY_MS)
           if (loggingOut || epoch !== sessionEpoch) throw error
           return authApi.refresh()
         })
         .then((session) => {
-          if (loggingOut) throw new Error('로그아웃 중입니다.')
-          if (epoch !== sessionEpoch) throw new Error('세션이 종료되었습니다.')
+          if (loggingOut) throw new Error('로그아웃 중이에요.')
+          if (epoch !== sessionEpoch) throw new Error('세션이 종료됐어요.')
           setSession(session)
           return session.accessToken
         })
         .catch((error) => {
-          clear()
+          // 429는 로그인이 끊긴 것이 아니다: 세션을 지우지 않고 다음 요청에서 다시 재발급한다 (UC-1 S3)
+          if (isTooManyRequests(error)) {
+            blockedUntil = Date.now() + retryAfterMs(error)
+            blockedError = error
+          } else {
+            clear()
+          }
           throw error
         })
         .finally(() => {
@@ -107,12 +143,22 @@ export const useAuthStore = defineStore('auth', () => {
     return refreshing
   }
 
-  /** 앱 시작 시 1회. 쿠키가 없거나 만료되었으면 조용히 비로그인으로 시작한다. */
+  /**
+   * 앱 시작 시 1회. 쿠키가 없거나 만료되었으면 조용히 비로그인으로 시작한다.
+   * 다시 시도까지 429면(발표장처럼 한 IP에서 여럿이 동시에 열 때) 기다림이 끝난 뒤 뒤에서 한 번 더 복원한다 (UC-1 리뷰).
+   */
   async function restore() {
     try {
       await refresh()
-    } catch {
-      // 비로그인 상태로 시작
+    } catch (error) {
+      if (!isTooManyRequests(error)) return
+      const epoch = sessionEpoch
+      setTimeout(() => {
+        if (epoch !== sessionEpoch || accessToken.value) return
+        refresh()
+          .then(() => restoredHandler?.())
+          .catch(() => {})
+      }, retryAfterMs(error))
     }
   }
 
@@ -129,5 +175,6 @@ export const useAuthStore = defineStore('auth', () => {
     logout,
     refresh,
     restore,
+    onRestored,
   }
 })

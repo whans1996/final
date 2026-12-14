@@ -159,7 +159,7 @@ const emptyMessage = computed(() => {
   }
   if (conditions.value.status) return '이 상태의 카드가 없어요'
   if (conditions.value.ncsUnit) return '이 능력단위에 연결된 카드가 아직 없어요'
-  return '조건에 맞는 개념 카드가 없습니다'
+  return '조건에 맞는 개념 카드가 없어요'
 })
 
 function onPageChange(page) {

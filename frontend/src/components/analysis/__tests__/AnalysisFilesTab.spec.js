@@ -35,7 +35,7 @@ function file(partial) {
     path: 'src/TodoController.java',
     layer: 'controller',
     role: '할 일 API 컨트롤러',
-    summary: '@RestController가 붙어 있어 반환값이 JSON으로 응답됩니다.',
+    summary: '@RestController가 붙어 있어 반환값이 JSON으로 응답돼요.',
     content: 'package todo;\n\nclass TodoController {}\n',
     ...partial,
   }
@@ -113,7 +113,7 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
     expect(wrapper.find('[data-section="file-detail"]').text()).toContain('p102')
   })
 
-  it('AC14 summary가 NULL이면 "이 파일은 설명을 만들지 못했습니다."를 보여 준다', async () => {
+  it('AC14 summary가 NULL이면 "이 파일은 설명을 만들지 못했어요."를 보여 준다', async () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
     analysesApi.fetchAnalysisFile.mockResolvedValue(
       file({ id: 108, path: 'frontend/src/stores/todo.js', role: null, summary: null }),
@@ -122,7 +122,7 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
     const wrapper = await mountTab({ selectedFileId: 108 })
 
     expect(wrapper.find('[data-section="file-detail"]').text()).toContain(
-      '이 파일은 설명을 만들지 못했습니다.',
+      '이 파일은 설명을 만들지 못했어요.',
     )
     expect(wrapper.find('[data-line="1"]').exists()).toBe(true)
   })
@@ -152,18 +152,16 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
     expect(wrapper.findAll('[data-file-id]')).toHaveLength(4)
   })
 
-  it('AC15 파일 단건이 ANALYSIS_001이면 "파일을 찾을 수 없습니다."를 보여 주고 목록은 그대로 둔다', async () => {
+  it('AC15 파일 단건이 ANALYSIS_001이면 "파일을 찾을 수 없어요."를 보여 주고 목록은 그대로 둔다', async () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
     analysesApi.fetchAnalysisFile.mockRejectedValue(
-      apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없어요.' }),
     )
 
     // 주인 기준 (WP-1 AC6부터 남·비회원은 "공개 범위 밖 파일이에요")
     const wrapper = await mountTab({ selectedFileId: 999, mine: true })
 
-    expect(wrapper.find('[data-section="file-detail"]').text()).toContain(
-      '파일을 찾을 수 없습니다.',
-    )
+    expect(wrapper.find('[data-section="file-detail"]').text()).toContain('파일을 찾을 수 없어요.')
     expect(wrapper.find('[data-action="retry-file"]').exists()).toBe(false)
     expect(wrapper.findAll('[data-file-id]')).toHaveLength(4)
   })
@@ -171,19 +169,19 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
   it('WP-1 AC6 남·비회원이 ANALYSIS_001을 받으면 "공개 범위 밖 파일이에요"를 보여 준다', async () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
     analysesApi.fetchAnalysisFile.mockRejectedValue(
-      apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없어요.' }),
     )
 
     const wrapper = await mountTab({ selectedFileId: 999, mine: false })
 
     expect(wrapper.find('[data-message="file-outside"]').text()).toBe('공개 범위 밖 파일이에요')
     expect(wrapper.find('[data-section="file-detail"]').text()).not.toContain(
-      '파일을 찾을 수 없습니다.',
+      '파일을 찾을 수 없어요.',
     )
   })
 
   it('AC15 파일 단건이 그 밖의 이유로 실패하면 message와 "다시 시도" 버튼을 보여 준다', async () => {
-    const message = '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.'
+    const message = '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
     analysesApi.fetchAnalysisFile
       .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message }))
@@ -204,7 +202,7 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
 
     const wrapper = await mountTab()
 
-    expect(wrapper.text()).toContain('저장된 파일이 없습니다')
+    expect(wrapper.text()).toContain('저장된 파일이 없어요')
   })
   it('I-1a AC15 highlight 범위를 코드에서 강조하고, 파일 목록이 그려진 뒤에 그 줄로 스크롤한다', async () => {
     const scroll = vi.fn()
@@ -433,7 +431,7 @@ describe('AnalysisFilesTab 선별 밖 파일·요청 시 설명 (F-28b AC11~AC13
     expect(ids).toEqual(['301', '302'])
 
     await wrapper.find('[data-input="unselected-query"]').setValue('없는경로')
-    expect(wrapper.text()).toContain('맞는 파일이 없습니다.')
+    expect(wrapper.text()).toContain('맞는 파일이 없어요.')
   })
 
   it('AC11 목록을 못 불러오면 에러와 다시 시도를 보인다', async () => {
@@ -491,7 +489,7 @@ describe('AnalysisFilesTab 선별 밖 파일·요청 시 설명 (F-28b AC11~AC13
     const wrapper = await mountTab({ selectedFileId: 101, mine: true })
 
     expect(wrapper.find('[data-state="no-summary"]').text()).toBe(
-      '이 파일은 설명을 만들지 못했습니다.',
+      '이 파일은 설명을 만들지 못했어요.',
     )
     expect(wrapper.find('[data-action="request-explanation"]').exists()).toBe(true)
   })
@@ -582,17 +580,24 @@ describe('AnalysisFilesTab 목록에서 고른 파일 상세로 스크롤 (F-28b
     await flushPromises()
   }
 
-  it('1024px 미만이면 목록에서 고른 뒤 상세로 스크롤한다', async () => {
+  it('UC-5 AC1 640px 미만이면 목록에서 고른 뒤 상세로 스크롤한다', async () => {
     const wrapper = await mountTab()
     await pick(wrapper, 102)
     expect(scrolled).toContain('file-detail')
   })
 
-  it('1024px 이상이면 상세가 붙어 있어 스크롤하지 않는다', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  it('UC-5 AC1 640px 이상이면 2단이라 스크롤하지 않는다', async () => {
+    vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(min-width: 640px)' }))
     const wrapper = await mountTab()
     await pick(wrapper, 102)
     expect(scrolled).not.toContain('file-detail')
+  })
+
+  it('UC-5 AC1 상세의 "↑ 목록으로"를 누르면 목록으로 스크롤한다', async () => {
+    const wrapper = await mountTab()
+    await pick(wrapper, 102)
+    await wrapper.find('[data-action="back-to-list"]').trigger('click')
+    expect(scrolled.at(-1)).toBe('file-list')
   })
 
   it('주소로 바로 연 파일은 스크롤하지 않는다', async () => {

@@ -3,6 +3,7 @@ name: 네비게이션 가드 (Vue Router)
 category: vue
 difficulty: JUNIOR
 reference: https://router.vuejs.org/guide/advanced/navigation-guards.html
+prereq: 라우트와 동적 매칭 (Vue Router), Pinia 스토어
 ---
 
 ## summary

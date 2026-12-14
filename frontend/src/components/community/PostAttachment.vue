@@ -33,7 +33,7 @@ const difficultyLabel = computed(
         >분석 보기</RouterLink
       >
     </template>
-    <p v-else class="m-0 text-text-muted">{{ ATTACHMENT_ICONS.ANALYSIS }} 볼 수 없는 분석입니다</p>
+    <p v-else class="m-0 text-text-muted">{{ ATTACHMENT_ICONS.ANALYSIS }} 볼 수 없는 분석이에요</p>
   </section>
 
   <section
@@ -59,7 +59,7 @@ const difficultyLabel = computed(
       <span class="text-text-muted">{{ concept.summary }}</span>
     </RouterLink>
     <p v-else class="m-0 text-text-muted">
-      {{ ATTACHMENT_ICONS.CONCEPT }} 볼 수 없는 개념 카드입니다
+      {{ ATTACHMENT_ICONS.CONCEPT }} 볼 수 없는 개념 카드예요
     </p>
   </section>
 </template>

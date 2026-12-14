@@ -12,6 +12,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import CommentForm from '@/components/community/CommentForm.vue'
 import ReportDialog from '@/components/community/ReportDialog.vue'
 import { authorName, formatDateTime } from '@/components/community/boardTypes'
+import { askConfirm } from '@/composables/useConfirmDialog'
 
 const props = defineProps({
   comment: { type: Object, required: true },
@@ -80,7 +81,7 @@ async function onAdminDelete() {
 }
 
 async function onDelete() {
-  if (!window.confirm('이 댓글을 삭제할까요?')) return
+  if (!(await askConfirm('이 댓글을 삭제할까요?'))) return
   deleting.value = true
   error.value = ''
   try {
@@ -106,7 +107,7 @@ async function onDelete() {
     :data-highlighted="highlighted ? 'true' : undefined"
   >
     <p v-if="comment.deleted" class="m-0 text-text-muted" data-role="comment-deleted">
-      삭제된 댓글입니다
+      삭제된 댓글이에요
     </p>
     <template v-else>
       <div class="mb-2 flex flex-wrap items-baseline gap-2 text-sm">
@@ -223,7 +224,7 @@ async function onDelete() {
         v-if="admin"
         v-model:open="adminDeleteOpen"
         title="이 댓글을 삭제할까요?"
-        message="관리자 권한으로 남의 댓글을 지웁니다. 답글이 있으면 '삭제된 댓글입니다'로 남아요."
+        message="관리자 권한으로 남의 댓글을 지워요. 답글이 있으면 '삭제된 댓글이에요'로 남아요."
         confirm-label="삭제"
         danger
         :loading="deleting"

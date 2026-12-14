@@ -157,6 +157,64 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     expect(reviewPlansApi.fetchReviewPlans).toHaveBeenLastCalledWith(undefined)
   })
 
+  it('UC-5 AC17 기간을 옮기면 주소에 from·to가 남고, 그 주소로 열면 그 기간을 부른다. 오늘이면 지운다', async () => {
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+    const { wrapper, router } = await mountView()
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(
+      response({ from: '2026-11-27', to: '2026-12-03', items: [] }),
+    )
+    await wrapper.find('[data-action="next"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toMatchObject({ from: '2026-11-27', to: '2026-12-03' })
+
+    await wrapper.find('[data-action="today"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.from).toBeUndefined()
+    wrapper.unmount()
+
+    reviewPlansApi.fetchReviewPlans.mockClear()
+    await mountAt(ReviewPlanView, '/review-plans?from=2026-12-04&to=2026-12-10')
+    await flushPromises()
+    expect(reviewPlansApi.fetchReviewPlans).toHaveBeenCalledWith({
+      from: '2026-12-04',
+      to: '2026-12-10',
+    })
+  })
+
+  it('UC-5 AC17 같은 화면에서 주소의 기간만 바뀌면(사이드바·뒤로 가기) 그 기간을 다시 부른다 (PR #501 Codex)', async () => {
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+    const { wrapper, router } = await mountAt(
+      ReviewPlanView,
+      '/review-plans?from=2026-12-04&to=2026-12-10',
+    )
+    await flushPromises()
+    reviewPlansApi.fetchReviewPlans.mockClear()
+    await router.push('/review-plans')
+    await flushPromises()
+    expect(reviewPlansApi.fetchReviewPlans).toHaveBeenCalledTimes(1)
+    expect(reviewPlansApi.fetchReviewPlans).toHaveBeenCalledWith(undefined)
+    wrapper.unmount()
+  })
+
+  it('UC-5 AC17 되돌리기를 기다리는 삭제는 페이지를 닫을 때(pagehide) keepalive로 보낸다', async () => {
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+    reviewPlansApi.deleteReviewPlan.mockResolvedValue(undefined)
+    const { wrapper } = await mountView()
+    await item(wrapper, 4).find('[data-action="remove"]').trigger('click')
+    window.dispatchEvent(new Event('pagehide'))
+    expect(reviewPlansApi.deleteReviewPlan).toHaveBeenCalledWith(4, { keepalive: true })
+    // 캐시에서 다시 보이면(PR #499 Codex) 되돌리기 줄 없이 지운 상태이고 목록을 다시 부른다
+    await flushPromises()
+    expect(item(wrapper, 4).exists()).toBe(false)
+    const calls = reviewPlansApi.fetchReviewPlans.mock.calls.length
+    const restored = new Event('pageshow')
+    Object.defineProperty(restored, 'persisted', { value: true })
+    window.dispatchEvent(restored)
+    await flushPromises()
+    expect(reviewPlansApi.fetchReviewPlans.mock.calls.length).toBeGreaterThan(calls)
+    wrapper.unmount()
+  })
+
   it('AC9 밀린 복습이 비면 그 절을 숨긴다', async () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response({ overdue: [] }))
     const { wrapper } = await mountView()
@@ -169,7 +227,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response({ overdue: [], items: [] }))
     const { wrapper } = await mountView()
 
-    expect(wrapper.text()).toContain('이 기간에 복습할 카드가 없습니다.')
+    expect(wrapper.text()).toContain('이 기간에 복습할 카드가 없어요.')
     expect(wrapper.find('[data-action="browse-concepts"]').attributes('href')).toBe('/concepts')
   })
 
@@ -374,7 +432,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
     const { wrapper } = await mountView()
     reviewPlansApi.deleteReviewPlan.mockRejectedValue(
-      apiError(404, { code: 'REVIEW_PLAN_404', message: '복습 계획을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'REVIEW_PLAN_404', message: '복습 계획을 찾을 수 없어요.' }),
     )
 
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -387,7 +445,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     }
 
     expect(item(wrapper, 5).find('[data-message="item-error"]').text()).toBe(
-      '복습 계획을 찾을 수 없습니다.',
+      '복습 계획을 찾을 수 없어요.',
     )
   })
 
@@ -408,7 +466,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       '62',
       '63',
     ])
-    expect(wrapper.text()).toContain('이 기간에 복습할 카드가 없습니다.')
+    expect(wrapper.text()).toContain('이 기간에 복습할 카드가 없어요.')
     expect(wrapper.find('[data-action="browse-concepts"]').exists()).toBe(true)
   })
 
@@ -458,7 +516,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
 
     expect(wrapper.text()).not.toContain('이런 카드부터 시작해 보세요')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('이 기간에 복습할 카드가 없습니다.')
+    expect(wrapper.text()).toContain('이 기간에 복습할 카드가 없어요.')
   })
 
   describe('L-1c', () => {

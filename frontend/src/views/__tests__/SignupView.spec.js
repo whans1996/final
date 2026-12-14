@@ -42,6 +42,20 @@ describe('SignupView (F-01 AC7)', () => {
     expect(values).toEqual(['BEGINNER', 'JUNIOR', 'SENIOR'])
   })
 
+  it('UC-9 AC11 동의가 빠지면 버튼 아래에 빠진 것을 한 줄로 적고 버튼이 그 줄을 가리킨다', async () => {
+    const { wrapper } = await mountAt(SignupView, '/signup')
+    const line = () => wrapper.find('[data-message="submit-missing"]')
+    const button = () => wrapper.find('button[type="submit"]')
+
+    expect(line().text()).toBe('약관 동의·만 14세 이상 확인에 체크해야 가입할 수 있어요.')
+    expect(button().attributes('aria-describedby')).toBe(line().attributes('id'))
+    await wrapper.find('input[name="agreeTerms"]').setValue(true)
+    expect(line().text()).toBe('만 14세 이상 확인에 체크해야 가입할 수 있어요.')
+    await wrapper.find('input[name="ageOver14"]').setValue(true)
+    expect(line().exists()).toBe(false)
+    expect(button().attributes('aria-describedby')).toBeUndefined()
+  })
+
   it('AC7 클라이언트 검증에 실패하면 요청하지 않고 필드 아래에 사유를 보여 준다', async () => {
     const { wrapper } = await mountAt(SignupView, '/signup')
 
@@ -51,13 +65,13 @@ describe('SignupView (F-01 AC7)', () => {
 
     expect(authApi.signup).not.toHaveBeenCalled()
     expect(wrapper.find('[data-field="email"] [data-error]').text()).toBe(
-      '올바른 이메일 형식이 아닙니다.',
+      '올바른 이메일 형식이 아니에요.',
     )
     expect(wrapper.find('[data-field="password"] [data-error]').text()).toBe(
-      '비밀번호는 8~64자의 영문·숫자·특수문자이며 영문과 숫자를 모두 포함해야 합니다.',
+      '비밀번호는 8~64자의 영문·숫자·특수문자이며 영문과 숫자를 모두 포함해야 해요.',
     )
     expect(wrapper.find('[data-field="nickname"] [data-error]').text()).toBe(
-      '닉네임은 2~20자의 한글·영문·숫자·_만 사용할 수 있습니다.',
+      '닉네임은 2~20자의 한글·영문·숫자·_만 사용할 수 있어요.',
     )
     expect(wrapper.find('[data-error="level"]').text()).toBe('학습 수준을 선택하세요.')
   })
@@ -87,8 +101,8 @@ describe('SignupView (F-01 AC7)', () => {
     authApi.signup.mockRejectedValue(
       apiError(409, {
         code: 'USER_409',
-        message: '이미 사용 중인 정보가 있습니다.',
-        details: { email: '이미 사용 중인 이메일입니다.' },
+        message: '이미 사용 중인 정보가 있어요.',
+        details: { email: '이미 사용 중인 이메일이에요.' },
       }),
     )
     const { wrapper, router } = await mountAt(SignupView, '/signup')
@@ -99,7 +113,7 @@ describe('SignupView (F-01 AC7)', () => {
     await submit(wrapper)
 
     expect(wrapper.find('[data-field="email"] [data-error]').text()).toBe(
-      '이미 사용 중인 이메일입니다.',
+      '이미 사용 중인 이메일이에요.',
     )
     expect(authApi.login).not.toHaveBeenCalled()
     expect(router.currentRoute.value.path).toBe('/signup')
@@ -115,7 +129,7 @@ describe('SignupView (F-01 AC7)', () => {
     await submit(wrapper)
 
     expect(wrapper.find('[role="alert"]').text()).toBe(
-      '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.',
+      '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.',
     )
   })
 
@@ -234,7 +248,7 @@ describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
     authApi.signup.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '요청 값이 올바르지 않습니다.',
+        message: '요청 값이 올바르지 않아요.',
         details: { termsVersion: '고지가 바뀌었습니다. 새로고침 후 다시 확인해 주세요.' },
       }),
     )
