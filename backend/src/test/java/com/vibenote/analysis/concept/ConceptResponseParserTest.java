@@ -11,6 +11,7 @@ import com.vibenote.concept.ConceptStatus;
 import com.vibenote.concept.domain.Concept;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -27,7 +28,12 @@ class ConceptResponseParserTest {
     /** 카드 목록 1·2·3, 파일 3개(id 101~103) 중 1·2번 코드만 프롬프트에 들어감. */
     private static final ConceptPrompts.Input INPUT =
             new ConceptPrompts.Input(
-                    "", "", "", Set.of(1L, 2L, 3L), List.of(101L, 102L, 103L), Set.of(1, 2));
+                    "",
+                    "",
+                    "",
+                    Set.of(1L, 2L, 3L),
+                    List.of(101L, 102L, 103L),
+                    Map.of(1, 100, 2, 100));
 
     private static final List<Concept> EXISTING =
             List.of(
@@ -44,6 +50,10 @@ class ConceptResponseParserTest {
         JsonNode root = JSON.readTree(json);
         return ConceptResponseParser.parse(
                 root, INPUT, EXISTING, Level.JUNIOR, maxLinks, maxDrafts, 42L);
+    }
+
+    private static String withoutFile(String item) {
+        return item.replace("\"fileNo\": 1", "\"fileNo\": null");
     }
 
     private static String newItem(String name) {
@@ -172,6 +182,47 @@ class ConceptResponseParserTest {
         assertThat(result)
                 .extracting(c -> c.fileId() + " " + c.lineHint())
                 .containsExactly("101 L12", "101 null", "103 null");
+    }
+
+    @Test
+    void UC3_AC12_lineHint가_모델이_본_마지막_줄을_넘거나_시작이_끝보다_크면_null이다() {
+        // INPUT: 1·2번 파일의 마지막으로 보인 줄 번호는 100
+        List<ExtractedConcept> result =
+                parse(
+                        """
+                        {"concepts": [
+                          {"conceptId": 1, "fileNo": 1, "lineHint": "L90-L100"},
+                          {"conceptId": 2, "fileNo": 1, "lineHint": "L99-L101"},
+                          {"conceptId": 3, "fileNo": 2, "lineHint": "L20-L10"},
+                          {"new": {"name": "새 개념", "category": "spring", "difficulty": "EASY",
+                                   "summary": "요약", "body": "본문"}, "fileNo": 2, "lineHint": "L0"}
+                        ]}
+                        """);
+
+        assertThat(result)
+                .extracting(c -> c.fileId() + " " + c.lineHint())
+                .containsExactly("101 L90-L100", "101 null", "102 null", "102 null");
+    }
+
+    @Test
+    void UC3_AC5_같은_파일에_연결은_3개까지이고_파일_없는_항목은_세지_않는다() {
+        List<ExtractedConcept> result =
+                parse(
+                        """
+                        {"concepts": [
+                          {"conceptId": 1, "fileNo": 1},
+                          {"conceptId": 2, "fileNo": 1},
+                          {"conceptId": 3, "fileNo": 1},
+                          {"new": {"name": "넷째 개념", "category": "spring", "difficulty": "EASY",
+                                   "summary": "요약", "body": "본문"}, "fileNo": 1},
+                          {"new": {"name": "파일 없는 개념", "category": "spring", "difficulty": "EASY",
+                                   "summary": "요약", "body": "본문"}, "fileNo": null}
+                        ]}
+                        """);
+
+        assertThat(result)
+                .extracting(c -> c.fileId() == null ? "-" : String.valueOf(c.fileId()))
+                .containsExactly("101", "101", "101", "-");
     }
 
     @Test
@@ -308,10 +359,10 @@ class ConceptResponseParserTest {
     @Test
     void AC5_새_초안은_5개까지이고_같은_이름은_한_번만_만든다() {
         List<String> items = new ArrayList<>();
-        items.add(newItem("빈 등록"));
-        items.add(newItem("빈등록 (Bean)"));
+        items.add(withoutFile(newItem("빈 등록")));
+        items.add(withoutFile(newItem("빈등록 (Bean)")));
         for (int i = 1; i <= 6; i++) {
-            items.add(newItem("개념 " + i));
+            items.add(withoutFile(newItem("개념 " + i)));
         }
 
         List<ExtractedConcept> result = parse("{\"concepts\": [" + String.join(",", items) + "]}");

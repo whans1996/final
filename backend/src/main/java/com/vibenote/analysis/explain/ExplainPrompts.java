@@ -3,11 +3,18 @@ package com.vibenote.analysis.explain;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.pipeline.Layer;
 import com.vibenote.analysis.stack.StackDetector;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -146,6 +153,99 @@ public final class ExplainPrompts {
             out.append(no++).append(": ").append(line);
         }
         return out.toString();
+    }
+
+    /**
+     * package·import 한 줄 문장 (UC-3 Q2): Java·Kotlin {@code package a.b;}·{@code import
+     * a.b.C;}·{@code import static …}·{@code import a.b.*;}, JS·TS 한 줄 {@code import … from
+     * '…'}·{@code import '…'}. 여러 줄 import는 남는다.
+     */
+    private static final Pattern IMPORT_LINE =
+            Pattern.compile(
+                    "^\\s*(?:package\\s+[\\w.]+\\s*;?"
+                            + "|import\\s+(?:static\\s+)?[\\w.]+(?:\\.\\*)?\\s*;?"
+                            + "|import\\s+[^;'\"]*?\\s+from\\s+(['\"])[^'\"]+\\1\\s*;?"
+                            + "|import\\s+(['\"])[^'\"]+\\2\\s*;?)\\s*$");
+
+    private static final Pattern LINE_NO_PREFIX = Pattern.compile("^(\\d+): ");
+
+    /**
+     * {@link #numberLines}와 같되 package·import 한 줄 문장을 뺀다 (UC-3 Q2). 남은 줄은 원문 줄 번호 그대로라 응답의 {@code
+     * L12} 근거가 원문과 맞는다. 개념·퀴즈·면접 코드 구획에 쓴다.
+     */
+    public static String numberCodeLines(String content) {
+        StringBuilder out = new StringBuilder(content.length() + 64);
+        int no = 0;
+        for (String line : (Iterable<String>) content.lines()::iterator) {
+            no++;
+            if (IMPORT_LINE.matcher(line).matches()) {
+                continue;
+            }
+            if (!out.isEmpty()) {
+                out.append('\n');
+            }
+            out.append(no).append(": ").append(line);
+        }
+        return out.toString();
+    }
+
+    /**
+     * 번호 붙은 내용을 {@code maxChars}에서 자른 뒤에도 번호 접두사까지 보이는 마지막 줄 번호 (UC-3 Q13, 면접 근거 검증과 같은 기준). 빈 내용이면
+     * 0.
+     */
+    public static int lastVisibleLine(String numbered, int maxChars) {
+        String shown = numbered.length() <= maxChars ? numbered : numbered.substring(0, maxChars);
+        int last = 0;
+        for (String line : (Iterable<String>) shown.lines()::iterator) {
+            Matcher m = LINE_NO_PREFIX.matcher(line);
+            if (m.find()) {
+                last = Integer.parseInt(m.group(1));
+            }
+        }
+        return last;
+    }
+
+    /**
+     * 파일을 layer 라운드로빈 순서로 놓은 인덱스 (UC-3 Q1): layer 선언 순서(controller → service → mapper → vue → js →
+     * config → domain → other, 그 밖은 뒤에 처음 나온 순)로 한 개씩 돌아가며, 같은 layer 안은 입력 순서 그대로다. 한 layer가 앞자리를 다
+     * 가져가지 않게 한다.
+     */
+    public static List<Integer> layerRoundRobin(List<AnalysisFile> files) {
+        Map<String, ArrayDeque<Integer>> byLayer =
+                new TreeMap<>(
+                        Comparator.comparingInt((String layer) -> layerRank(layer))
+                                .thenComparing(layer -> firstIndex(files, layer)));
+        for (int i = 0; i < files.size(); i++) {
+            String layer = Objects.requireNonNullElse(files.get(i).getLayer(), "");
+            byLayer.computeIfAbsent(layer, k -> new ArrayDeque<>()).add(i);
+        }
+        List<Integer> order = new ArrayList<>(files.size());
+        while (order.size() < files.size()) {
+            for (ArrayDeque<Integer> queue : byLayer.values()) {
+                if (!queue.isEmpty()) {
+                    order.add(queue.poll());
+                }
+            }
+        }
+        return order;
+    }
+
+    private static int layerRank(String layer) {
+        for (Layer l : Layer.values()) {
+            if (l.value().equals(layer)) {
+                return l.ordinal();
+            }
+        }
+        return Layer.values().length;
+    }
+
+    private static int firstIndex(List<AnalysisFile> files, String layer) {
+        for (int i = 0; i < files.size(); i++) {
+            if (layer.equals(Objects.requireNonNullElse(files.get(i).getLayer(), ""))) {
+                return i;
+            }
+        }
+        return files.size();
     }
 
     public static String fileBlock(int no, AnalysisFile f, int maxChars) {

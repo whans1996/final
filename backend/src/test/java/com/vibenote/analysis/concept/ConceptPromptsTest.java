@@ -91,6 +91,64 @@ class ConceptPromptsTest {
     }
 
     @Test
+    void UC3_AC1_코드는_layer_라운드로빈으로_넣고_파일_번호는_원래_순서다() {
+        List<AnalysisFile> files = new ArrayList<>();
+        for (int i = 1; i <= 6; i++) {
+            files.add(file(i, "web/C" + i + ".java", "controller", "c".repeat(5000)));
+        }
+        files.add(file(7, "svc/S7.java", "service", "s".repeat(5000)));
+        files.add(file(8, "map/M8.java", "mapper", "m".repeat(5000)));
+
+        ConceptPrompts.Input input = ConceptPrompts.input(List.of(), files, PROPS);
+
+        // 블록 7개가 들어간다: C1 → S7 → M8 → C2 → C3 → C4 → C5, C6은 예산 밖
+        assertThat(input.codeFileNos()).containsExactlyInAnyOrder(1, 2, 3, 4, 5, 7, 8);
+        assertThat(input.fileList()).startsWith("1. web/C1.java [controller]");
+        assertThat(input.fileList()).contains("7. svc/S7.java [service]");
+        assertThat(input.files().indexOf("<<<FILE no=7 "))
+                .isGreaterThan(input.files().indexOf("<<<FILE no=5 "));
+    }
+
+    @Test
+    void UC3_AC3_예산을_넘는_파일은_건너뛰고_뒤의_작은_파일은_넣는다() {
+        List<AnalysisFile> files = new ArrayList<>();
+        for (int i = 1; i <= 8; i++) {
+            files.add(file(i, "svc/S" + i + ".java", "service", "s".repeat(5000)));
+        }
+        files.add(file(9, "svc/Small.java", "service", "class Small {}"));
+
+        ConceptPrompts.Input input = ConceptPrompts.input(List.of(), files, PROPS);
+
+        assertThat(input.codeFileNos()).contains(9).doesNotContain(8);
+        assertThat(input.totalLength()).isLessThanOrEqualTo(24000);
+    }
+
+    @Test
+    void UC3_AC4_package_import_한_줄_문장은_빼고_원문_줄_번호를_둔다() {
+        AnalysisFile java =
+                file(
+                        1,
+                        "web/A.java",
+                        "controller",
+                        "package com.example.web;\n\nimport java.util.List;\nimport static"
+                                + " org.x.Y.z;\nimport org.x.*;\npublic class A {}");
+        AnalysisFile js =
+                file(
+                        2,
+                        "src/main.js",
+                        "js",
+                        "import { createApp } from 'vue'\nimport './style.css';\ncreateApp(App)");
+
+        ConceptPrompts.Input input = ConceptPrompts.input(List.of(), List.of(java, js), PROPS);
+
+        assertThat(input.files())
+                .contains(">>>\n2: \n6: public class A {}\n<<<END FILE>>>")
+                .contains(">>>\n3: createApp(App)\n<<<END FILE>>>")
+                .doesNotContain("import");
+        assertThat(input.codeLines()).containsEntry(1, 6).containsEntry(2, 3);
+    }
+
+    @Test
     void AC2_코드는_파일당_3000자에서_자르고_합계_24000자에서_멈춘다() {
         List<AnalysisFile> files = new ArrayList<>();
         for (int i = 1; i <= 12; i++) {

@@ -49,10 +49,13 @@ public final class ConceptResponseParser {
     /** 괄호 안에 이 글자가 있으면 여러 개념을 나열한 것이라 안 키를 만들지 않는다. */
     private static final Pattern LIST_SEPARATOR = Pattern.compile("[·,/]");
 
+    /** 한 파일에 연결하는 개념 수 상한 (UC-3 Q3: 한 파일에 몰리지 않게). 파일 없는 항목은 세지 않는다. */
+    static final int MAX_PER_FILE = 3;
+
     /** {@code analysis_concepts.line_hint VARCHAR(50)}. */
     static final int MAX_LINE_HINT = 50;
 
-    private static final Pattern LINE_HINT = Pattern.compile("^L\\d+(-L\\d+)?$");
+    private static final Pattern LINE_HINT = Pattern.compile("^L(\\d{1,9})(?:-L(\\d{1,9}))?$");
 
     /** 끝의 {@code (…)} 부분. 앞부분 키와 괄호 안 키를 만든다 (5.4절). */
     private static final Pattern TRAILING_PAREN = Pattern.compile("^(.*?)\\s*\\(([^()]*)\\)\\s*$");
@@ -83,6 +86,7 @@ public final class ConceptResponseParser {
         Set<String> draftKeys = new HashSet<>();
         Set<Long> linked = new HashSet<>();
         List<ExtractedConcept> result = new ArrayList<>();
+        Map<Long, Integer> perFile = new HashMap<>();
         int drafts = 0;
         for (JsonNode item : items) {
             if (result.size() >= maxLinks) {
@@ -92,6 +96,9 @@ public final class ConceptResponseParser {
                 continue;
             }
             Long fileId = fileId(item, input);
+            if (fileId != null && perFile.getOrDefault(fileId, 0) >= MAX_PER_FILE) {
+                continue;
+            }
             String lineHint = fileId == null ? null : lineHint(item, input);
             String note = optionalText(item, "contextNote", MAX_CONTEXT_NOTE);
 
@@ -100,7 +107,7 @@ public final class ConceptResponseParser {
                 // long 범위를 넘는 정수는 asLong()이 예외를 던져 응답 전체가 형식 오류가 되므로 그 항목만 버린다
                 long id = conceptId.canConvertToLong() ? conceptId.asLong() : -1;
                 if (input.catalogIds().contains(id) && linked.add(id)) {
-                    result.add(new ExtractedConcept(id, null, fileId, lineHint, note));
+                    add(result, perFile, new ExtractedConcept(id, null, fileId, lineHint, note));
                 }
                 continue;
             }
@@ -113,7 +120,10 @@ public final class ConceptResponseParser {
             if (same != null) {
                 // 맞는 카드가 숨긴 카드뿐이면 분석·퀴즈·복습에 다시 들어오지 않게 연결도 새 초안도 만들지 않는다 (K-1 AC10)
                 if (same.getStatus() != ConceptStatus.HIDDEN && linked.add(same.getId())) {
-                    result.add(new ExtractedConcept(same.getId(), null, fileId, lineHint, note));
+                    add(
+                            result,
+                            perFile,
+                            new ExtractedConcept(same.getId(), null, fileId, lineHint, note));
                 }
                 continue;
             }
@@ -124,9 +134,17 @@ public final class ConceptResponseParser {
             }
             draftKeys.addAll(ownKeys);
             drafts++;
-            result.add(new ExtractedConcept(null, draft, fileId, lineHint, note));
+            add(result, perFile, new ExtractedConcept(null, draft, fileId, lineHint, note));
         }
         return result;
+    }
+
+    private static void add(
+            List<ExtractedConcept> result, Map<Long, Integer> perFile, ExtractedConcept c) {
+        result.add(c);
+        if (c.fileId() != null) {
+            perFile.merge(c.fileId(), 1, Integer::sum);
+        }
     }
 
     /** {@code fileNo}가 1..n이면 그 파일의 id. */
@@ -139,7 +157,7 @@ public final class ConceptResponseParser {
         return n >= 1 && n <= input.fileIds().size() ? input.fileIds().get((int) n - 1) : null;
     }
 
-    /** 형식이 맞고 그 파일의 코드가 프롬프트에 들어갔을 때만. */
+    /** 형식이 맞고 그 파일의 코드가 프롬프트에 들어갔고 줄 범위가 모델이 본 줄 안일 때만 (UC-3 Q13). */
     private static String lineHint(JsonNode item, ConceptPrompts.Input input) {
         JsonNode value = item.get("lineHint");
         if (value == null || !value.isString()) {
@@ -147,11 +165,14 @@ public final class ConceptResponseParser {
         }
         String hint = value.asString().strip();
         int no = item.get("fileNo").asInt();
-        return hint.length() <= MAX_LINE_HINT
-                        && LINE_HINT.matcher(hint).matches()
-                        && input.codeFileNos().contains(no)
-                ? hint
-                : null;
+        Integer visible = input.codeLines().get(no);
+        Matcher range = LINE_HINT.matcher(hint);
+        if (hint.length() > MAX_LINE_HINT || !range.matches() || visible == null) {
+            return null;
+        }
+        long start = Long.parseLong(range.group(1));
+        long end = range.group(2) == null ? start : Long.parseLong(range.group(2));
+        return start >= 1 && start <= end && end <= visible ? hint : null;
     }
 
     /** 문자열이면 앞뒤 공백을 떼고 {@code max}에서 자른다. 없거나 비면 null. */
