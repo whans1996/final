@@ -96,6 +96,14 @@
         </if>
     </sql>
 
+    <!-- UC-8 L3: 대시보드 다음 개념을 찾을 최근 완료 분석 -->
+    <select id="findRecentDone" resultType="com.vibenote.analysis.domain.Analysis">
+        SELECT <include refid="columns"/> FROM analyses
+        WHERE user_id = #{userId} AND status = 'DONE' AND deleted_at IS NULL
+        ORDER BY completed_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
     <select id="findOwned" resultType="com.vibenote.analysis.domain.Analysis">
         SELECT <include refid="columns"/> FROM analyses
         WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL

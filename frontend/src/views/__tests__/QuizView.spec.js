@@ -8,6 +8,7 @@ import * as quizzesApi from '@/api/quizzes'
 import * as challengesApi from '@/api/challenges'
 import * as reviewPlansApi from '@/api/reviewPlans'
 import * as learningApi from '@/api/learning'
+import * as analysesApi from '@/api/analyses'
 import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
 import { apiError, deferred, mountAt } from './viewTestUtils'
 import { useAuthStore } from '@/stores/auth'
@@ -16,6 +17,7 @@ vi.mock('@/api/quizzes')
 vi.mock('@/api/challenges')
 vi.mock('@/api/reviewPlans')
 vi.mock('@/api/learning')
+vi.mock('@/api/analyses')
 
 const QUESTIONS = [
   { id: 21, no: 1, question: '첫 질문\n둘째 줄', choices: ['a1', 'b1', 'c1', 'd1'] },
@@ -706,6 +708,51 @@ describe('QuizView WP-7 학습 루프', () => {
     expect(next.find('[data-next="interview"]').attributes('href')).toBe('/interview')
     expect(next.find('[data-next="analyses"]').attributes('href')).toBe('/analyses')
     expect(next.find('[data-next="wrong"]').exists()).toBe(false)
+  })
+
+  it('UC-8 AC10 다음에 할 일 맨 앞에 이 분석 학습 경로의 다음 개념 카드 링크가 있다', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue({ todayReviewCount: 0, continueQuizzes: [] })
+    analysesApi.fetchLearningPath.mockResolvedValue({
+      steps: [
+        { stage: 1, concept: { id: 35, name: '의존성 주입' }, status: 'LEARNED' },
+        { stage: 2, concept: { id: 57, name: 'JWT 기반 인증' }, status: 'TODO' },
+      ],
+      nextConceptId: 57,
+      total: 2,
+      learned: 1,
+    })
+    const base = attempt()
+    const allRight = attempt({
+      score: 2,
+      results: base.results.map((r) => ({ ...r, selectedIndex: r.answerIndex, correct: true })),
+      reviewAdded: [],
+    })
+    const wrapper = await submitWith(allRight)
+
+    expect(analysesApi.fetchLearningPath).toHaveBeenCalledWith(42)
+    const items = wrapper.findAll('[data-next-actions] li')
+    expect(items[0].find('[data-next="path"]').text()).toBe('학습 경로 다음: JWT 기반 인증')
+    expect(items[0].find('a').attributes('href')).toBe('/concepts/57')
+    // 경로 다음 개념이 있으면 막다른 길 대안(면접·다른 분석)은 보이지 않는다
+    expect(wrapper.find('[data-next="interview"]').exists()).toBe(false)
+  })
+
+  it('UC-8 AC10 경로를 못 읽거나 다음 개념이 없으면 그 항목만 빠진다', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue({ todayReviewCount: 4, continueQuizzes: [] })
+    analysesApi.fetchLearningPath.mockRejectedValue(new Error('boom'))
+    let wrapper = await submitWith(attempt())
+    expect(wrapper.find('[data-next="path"]').exists()).toBe(false)
+    expect(wrapper.find('[data-next="review"]').exists()).toBe(true)
+
+    analysesApi.fetchLearningPath.mockResolvedValue({
+      steps: [],
+      nextConceptId: null,
+      total: 0,
+      learned: 0,
+    })
+    wrapper = await submitWith(attempt())
+    expect(wrapper.find('[data-next="path"]').exists()).toBe(false)
+    expect(wrapper.find('[data-next="review"]').exists()).toBe(true)
   })
 
   it('WP-7 AC15 점수는 올라가는 숫자 없이 role=status 안의 문장이다', async () => {

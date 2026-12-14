@@ -296,6 +296,23 @@
         </constructor>
     </resultMap>
 
+    <resultMap id="dependentRow" type="com.vibenote.concept.ConceptMapper$DependentRow">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="name" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- UC-8 L4: 이 카드를 선수로 갖는 공개 카드 -->
+    <select id="findDependents" resultMap="dependentRow">
+        SELECT c.id, c.name
+        FROM concept_prerequisites cp
+        JOIN concepts c ON c.id = cp.concept_id AND c.status = 'PUBLISHED'
+        WHERE cp.prereq_id = #{conceptId}
+        ORDER BY c.name, c.id
+        LIMIT #{limit}
+    </select>
+
     <select id="findPrerequisites" resultMap="prerequisiteRow">
         SELECT cp.concept_id, cp.prereq_id, p.name
         FROM concept_prerequisites cp

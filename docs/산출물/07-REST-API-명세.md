@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 221개 · 스키마 341개
+> WayCode API v1 · 엔드포인트 222개 · 스키마 344개
 
 ## 공통 규칙
 
@@ -112,6 +112,7 @@
 | `POST` | /api/analyses/{id}/interview | 면접 예상 질문 요청 | 로그인 |
 | `GET` | /api/analyses/{id}/interview/archives | 지난 면접 질문 묶음 조회 | 로그인 |
 | `GET` | /api/analyses/{id}/job-focus | 분석의 직무별 강조 | 공개 |
+| `GET` | /api/analyses/{id}/learning-path | 분석의 학습 경로 | 공개 |
 | `GET` | /api/analyses/{id}/levels | 분석의 수준별 설명 상태 | 공개 |
 | `POST` | /api/analyses/{id}/levels/{level} | 다른 수준 설명 요청 (수준 전환) | 로그인 |
 | `DELETE` | /api/analyses/{id}/levels/{level} | 수준 설명 작업 취소 | 로그인 |
@@ -1877,6 +1878,26 @@ DONE인 내 분석에서 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31).
 | 200 | 조회 성공 | [JobFocusResponse](#jobfocusresponse) |
 | 400 | job이 6종 밖 (COMMON_400, details.job) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/learning-path
+
+**분석의 학습 경로** · 권한: 공개
+
+개념 탭에 보이는 공개 카드와 그 공개 선수 개념(깊이 3, 10장까지, 보는 회원이 학습함인 선수는 뺌)을 선수 관계로 정렬한 학습 순서. 같은 단계는 난이도 → 선수 개념 먼저 → 이름 순이다. 상태는 보는 회원 기준이고 비회원은 모두 TODO. 개념 탭과 같은 범위로 볼 수 있다. LLM을 부르지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [LearningPathResponse](#learningpathresponse) |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/levels
 
@@ -4777,7 +4798,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | 400 | hidden 없음 (COMMON_400) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 내 분석이 아님 (ANALYSIS_404), 퀴즈나 그 퀴즈의 문항이 없음 (QUIZ_404) | [ErrorResponse](#errorresponse) |
-| 409 | 보이는 문항이 하나뿐인데 숨기려 함 (QUIZ_409, details.hidden) | [ErrorResponse](#errorresponse) |
+| 409 | 보이는 문항이 하나뿐인데 숨기려 함 (QUIZ_409, details.hidden), 신고 인정으로 무효가 된 문항을 다시 보이게 함 (QUIZ_004, UC-2) | [ErrorResponse](#errorresponse) |
 
 #### `POST` /api/quiz-questions/{questionId}/reports
 
@@ -5628,6 +5649,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `myLearning` | (복합 스키마) | 필수 | 내 학습 시각 (학습함이 된 때, 다음 복습 날짜, WP-7 AC8). 비로그인이면 null | - |
 | `name` | string | 필수 | 개념 이름 | `JWT 기반 인증` |
 | `ncsUnits` | [ConceptNcsUnitResponse](#conceptncsunitresponse)[] | 필수 | 이 카드가 연결된 NCS 능력단위 (코드 순, K-2a). 연결이 없으면 빈 배열. 출처는 한국산업인력공단 NCS, 공공데이터포털 | - |
+| `nextConcepts` | [PrerequisiteItem](#prerequisiteitem)[] | 필수 | 다음 개념: 이 카드를 선수로 갖는 공개 카드, 이름순 5장 (UC-8 L4). 비로그인이면 learned는 모두 false | - |
 | `prerequisites` | [PrerequisiteItem](#prerequisiteitem)[] | 필수 | 선수 개념 (공개 카드, 이름순, WP-7 AC12). 비로그인이면 learned는 모두 false | - |
 | `referenceUrl` | string · null 가능 | 필수 | 공식 문서 출처 링크 | `https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html` |
 | `related` | [ConceptSummaryResponse](#conceptsummaryresponse)[] | 필수 | 관련 카드 최대 4개 (함께 등장한 횟수순, 모자라면 같은 카테고리 인기순) | - |
@@ -6656,6 +6678,31 @@ API 하나 (개요 apis의 method·path 그대로)
 | `streak` | integer(int32) | 필수 | 연속 학습 일수. 오늘 미달이면 어제부터 센다. 쉬는 날은 잇기만 하고 세지 않는다 | `6` |
 | `todayCount` | integer(int32) | 필수 | 오늘 확인 수 (퀴즈 답 + 복습 평가) | `2` |
 
+### LearningPathResponse
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `learned` | integer(int32) | 필수 | 학습함 단계 수 | `3` |
+| `nextConceptId` | integer(int64) · null 가능 | 선택 | 다음에 배울 카드 ID: 첫 LEARNED 아닌 단계 (모두 학습함이거나 비었으면 null) | `35` |
+| `steps` | [LearningPathStep](#learningpathstep)[] | 필수 | 경로 순서대로의 단계. 개념이 없으면 빈 배열 | - |
+| `total` | integer(int32) | 필수 | 단계 수 | `8` |
+
+### LearningPathStep
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `concept` | [ConceptSummaryResponse](#conceptsummaryresponse) | 필수 | 공개 카드 요약 | - |
+| `endLine` | integer(int32) · null 가능 | 선택 | 줄 범위 끝 줄 | `30` |
+| `fileId` | integer(int64) · null 가능 | 선택 | 내 코드 파일 ID (PREREQ이거나 파일이 없으면 null) | `812` |
+| `filePath` | string · null 가능 | 선택 | 내 코드 파일 경로 (없으면 null) | `src/main/java/io/spring/application/ArticleQueryService.java` |
+| `lineHint` | string · null 가능 | 선택 | 줄 힌트 (없으면 null) | `L12-L30` |
+| `order` | integer(int32) | 필수 | 경로 순서 (1부터) | `2` |
+| `origin` | string: CODE · PREREQ | 필수 | 내 코드에 쓰인 개념(CODE)인지, 그 선수 개념으로 더한 카드(PREREQ)인지 | `CODE` |
+| `prerequisiteIds` | integer(int64)[] | 필수 | 이 경로 안에 있는 선수 카드 ID | - |
+| `stage` | integer(int32) | 필수 | 단계: 경로 안 선수 개념 단계의 최댓값 + 1 (선수 없으면 1) | `2` |
+| `startLine` | integer(int32) · null 가능 | 선택 | 줄 범위 첫 줄 (개념 탭과 같은 값) | `12` |
+| `status` | string: LEARNED · READ · TODO | 필수 | 보는 회원의 학습 상태 (LEARNED 학습함, READ 읽음, TODO 아직). 비회원은 모두 TODO | `TODO` |
+
 ### LearningSummaryResponse
 
 내 학습 현황과 아직 풀지 않은 퀴즈
@@ -6667,6 +6714,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | `dailyGoal` | integer(int32) | 필수 | 하루 목표량 (WP-7 G8) | `3` |
 | `learnedCount` | integer(int64) | 필수 | 학습함인 공개 카드 수 (프로필 learnedConceptCount와 같은 값) | `12` |
 | `milestone` | integer(int32) · null 가능 | 선택 | 오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수 (WP-7 AC24) | `7` |
+| `nextConcept` | (복합 스키마) | 필수 | 다음에 배울 개념 (UC-8 L3): 최근 완료 분석 5개 중 학습 경로에 다음 개념이 있는 첫 분석의 그 단계. 없으면 null | - |
 | `onboarding` | [OnboardingResponse](#onboardingresponse) | 필수 | 처음 시작 단계 진행 (WP-7 AC26) | - |
 | `plansBeforeTarget` | integer(int32) · null 가능 | 선택 | 면접일 전날까지 잡힌 복습 수 (WP-7 AC25). targetDate가 null이면 null | `5` |
 | `quizAccuracy` | integer(int32) · null 가능 | 선택 | 퀴즈 정답률(%, 정수). 푼 퀴즈가 없으면 null | `75` |
@@ -7043,6 +7091,18 @@ NCS 능력단위 요약
 | `fileId` | integer(int64) · null 가능 | 선택 | 개념이 쓰인 파일 ID | `9012` |
 | `lineHint` | string · null 가능 | 선택 | 줄 범위 | `L12-L40` |
 | `name` | string | 필수 | 카드 이름 | `JWT` |
+
+### NextConceptResponse
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) | 필수 | 분석 ID | `42` |
+| `analysisTitle` | string | 필수 | 분석 제목 (없으면 프로젝트 이름) | `realworld` |
+| `concept` | [ConceptSummaryResponse](#conceptsummaryresponse) | 필수 | 공개 카드 요약 | - |
+| `filePath` | string · null 가능 | 선택 | 내 코드 파일 경로 (없으면 null) | `src/main/java/a/ArticleService.java` |
+| `lineHint` | string · null 가능 | 선택 | 줄 힌트 (없으면 null) | `L12-L30` |
+| `origin` | string: CODE · PREREQ | 필수 | 내 코드 개념(CODE)인지 선수 개념(PREREQ)인지 | `CODE` |
+| `stage` | integer(int32) | 필수 | 학습 경로의 단계 | `2` |
 
 ### NotMentioned
 

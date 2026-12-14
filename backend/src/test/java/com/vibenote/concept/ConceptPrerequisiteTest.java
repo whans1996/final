@@ -93,6 +93,36 @@ class ConceptPrerequisiteTest extends IntegrationTestBase {
     }
 
     @Test
+    void UC8_AC8_카드_상세에_이_카드를_선수로_갖는_공개_카드를_이름순_5장까지_학습함과_함께_준다() throws Exception {
+        long me = createUser("uc8ac8");
+        long header = insertConcept("zpq HTTP 헤더", "PUBLISHED");
+        long draft = insertConcept("zpq 0 초안", "DRAFT");
+        prereq(draft, header);
+        long[] next = new long[6];
+        for (int i = 0; i < 6; i++) {
+            next[i] = insertConcept("zpq 다음 " + i, "PUBLISHED");
+            prereq(next[i], header);
+        }
+        done(me, next[1]);
+
+        mockMvc.perform(get("/api/concepts/{id}", header).header("Authorization", bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextConcepts", hasSize(5)))
+                .andExpect(jsonPath("$.nextConcepts[0].id").value(next[0]))
+                .andExpect(jsonPath("$.nextConcepts[0].name").value("zpq 다음 0"))
+                .andExpect(jsonPath("$.nextConcepts[0].learned").value(false))
+                .andExpect(jsonPath("$.nextConcepts[1].learned").value(true))
+                .andExpect(jsonPath("$.nextConcepts[4].id").value(next[4]));
+
+        mockMvc.perform(get("/api/concepts/{id}", header))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextConcepts[1].learned").value(false));
+        mockMvc.perform(get("/api/concepts/{id}", next[0]))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextConcepts", hasSize(0)));
+    }
+
+    @Test
     void WP7_AC12_오늘_복습_항목에도_선수_개념이_온다() throws Exception {
         long me = createUser("wp7b12b");
         long jwt = insertConcept("zpq JWT", "PUBLISHED");

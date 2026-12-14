@@ -125,7 +125,8 @@ public class ConceptService {
                 userId == null
                         ? null
                         : learningQueryService.myLearning(userId, List.of(id)).get(id),
-                conceptPrerequisiteService.find(userId, id));
+                conceptPrerequisiteService.find(userId, id),
+                conceptPrerequisiteService.findNext(userId, id));
     }
 
     /** 함께 등장한 카드를 먼저 담고, 모자란 자리를 같은 카테고리 인기순으로 채운다 (AC6·AC7). */

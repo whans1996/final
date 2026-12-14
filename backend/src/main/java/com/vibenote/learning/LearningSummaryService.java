@@ -1,5 +1,6 @@
 package com.vibenote.learning;
 
+import com.vibenote.analysis.path.LearningPathService;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.learning.calendar.LearningCalendar;
 import com.vibenote.learning.domain.LearningCounts;
@@ -33,6 +34,7 @@ public class LearningSummaryService {
     private final LearningCalendarService learningCalendarService;
     private final UserService userService;
     private final Clock clock;
+    private final LearningPathService learningPathService;
 
     public LearningSummaryService(
             LearningMapper mapper,
@@ -40,13 +42,15 @@ public class LearningSummaryService {
             ReviewPlanService reviewPlanService,
             LearningCalendarService learningCalendarService,
             UserService userService,
-            Clock clock) {
+            Clock clock,
+            LearningPathService learningPathService) {
         this.mapper = mapper;
         this.wrongNoteService = wrongNoteService;
         this.reviewPlanService = reviewPlanService;
         this.learningCalendarService = learningCalendarService;
         this.userService = userService;
         this.clock = clock;
+        this.learningPathService = learningPathService;
     }
 
     @Transactional(readOnly = true)
@@ -91,7 +95,8 @@ public class LearningSummaryService {
                 calendar.streak(),
                 calendar.milestone(),
                 target,
-                target == null ? null : reviewPlanService.countTodoBefore(userId, target));
+                target == null ? null : reviewPlanService.countTodoBefore(userId, target),
+                learningPathService.nextFor(userId));
     }
 
     /** 내가 만난 능력단위마다 학습 진척 (K-2b AC1·AC2). 진척 낮은 순, 같으면 오답 노트 문항 많은 순, 같으면 코드 순이다. */
