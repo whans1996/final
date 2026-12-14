@@ -91,7 +91,7 @@ class QuizCheckTest {
 
     /** EV-3: WP-7b(12-07)가 더한 O/X 문항은 보기가 ["맞다", "아니다"] 2개다. 보기 4개 규칙으로 세면 모두 실패가 된다. */
     @Test
-    void EV3_OX_문항은_맞다_아니다_보기_2개와_정답_0_1이면_기계_검사를_통과한다() {
+    void EV3_AC5_OX_문항은_맞다_아니다_보기_2개와_정답_0_1이면_기계_검사를_통과한다() {
         assertThat(QuizCheck.mechanical(ox(List.of("맞다", "아니다"), 1, "생성자로 받습니다."))).isTrue();
         assertThat(QuizCheck.mechanical(ox(List.of("맞다", "아니다"), 0, "2번이 맞습니다.")))
                 .as("해설 위치 언급은 OX도 실패")
