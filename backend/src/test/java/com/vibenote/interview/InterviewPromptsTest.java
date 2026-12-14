@@ -56,7 +56,7 @@ class InterviewPromptsTest {
     }
 
     @Test
-    void AC2_개요_파일목록_코드를_채우고_readingOrder_파일이_먼저_그다음_중요도_내림차순_id_오름차순이다() {
+    void UC3_AC13_개요_파일목록_코드를_채우고_파일은_layer_라운드로빈이며_layer_안은_readingOrder_중요도_id_순이다() {
         List<AnalysisFile> files =
                 List.of(
                         file(1, "A.java", "service", 50, "a"),
@@ -68,29 +68,68 @@ class InterviewPromptsTest {
                 InterviewPrompts.input(
                         overview(List.of(4L, 99L, 1L, 4L), List.of()), files, List.of(), PROPS);
 
+        // layer마다 하나라 layer 선언 순서(controller → service → mapper → config)가 된다
         assertThat(input.orderedFiles())
                 .extracting(AnalysisFile::getId)
-                .containsExactly(4L, 1L, 2L, 3L);
+                .containsExactly(2L, 1L, 3L, 4L);
         assertThat(input.fileList())
                 .isEqualTo(
-                        "1. D.java [config] D.java 역할\n2. A.java [service] A.java 역할\n"
-                                + "3. B.java [controller] B.java 역할\n4. C.java [mapper] C.java 역할");
+                        "1. B.java [controller] B.java 역할\n2. A.java [service] A.java 역할\n"
+                                + "3. C.java [mapper] C.java 역할\n4. D.java [config] D.java 역할");
         assertThat(input.files())
                 .isEqualTo(
-                        "<<<FILE no=1 path=D.java layer=config>>>\n"
-                                + "1: d\n"
+                        "<<<FILE no=1 path=B.java layer=controller>>>\n"
+                                + "1: b\n"
                                 + "<<<END FILE>>>\n\n"
                                 + "<<<FILE no=2 path=A.java layer=service>>>\n"
                                 + "1: a\n"
                                 + "<<<END FILE>>>\n\n"
-                                + "<<<FILE no=3 path=B.java layer=controller>>>\n"
-                                + "1: b\n"
-                                + "<<<END FILE>>>\n\n"
-                                + "<<<FILE no=4 path=C.java layer=mapper>>>\n"
+                                + "<<<FILE no=3 path=C.java layer=mapper>>>\n"
                                 + "1: c\n"
+                                + "<<<END FILE>>>\n\n"
+                                + "<<<FILE no=4 path=D.java layer=config>>>\n"
+                                + "1: d\n"
                                 + "<<<END FILE>>>");
         assertThat(input.codeLines()).containsOnlyKeys(1, 2, 3, 4);
         assertThat(input.concepts()).isEqualTo("(없음)");
+    }
+
+    @Test
+    void UC3_AC13_readingOrder가_컨트롤러뿐이어도_레이어마다_돌아가며_놓는다() {
+        List<AnalysisFile> files =
+                List.of(
+                        file(1, "C1.java", "controller", 90, "c1"),
+                        file(2, "C2.java", "controller", 90, "c2"),
+                        file(3, "C3.java", "controller", 90, "c3"),
+                        file(4, "S.java", "service", 10, "s"),
+                        file(5, "M.java", "mapper", 10, "m"));
+
+        InterviewPrompts.Input input =
+                InterviewPrompts.input(
+                        overview(List.of(3L, 2L, 1L), List.of()), files, List.of(), PROPS);
+
+        assertThat(input.orderedFiles())
+                .extracting(AnalysisFile::getId)
+                .containsExactly(3L, 4L, 5L, 2L, 1L);
+    }
+
+    @Test
+    void UC3_AC4_면접_코드에서_import_줄을_빼고_근거_범위는_원문_마지막_줄_번호다() {
+        InterviewPrompts.Input input =
+                InterviewPrompts.input(
+                        overview(List.of(), List.of()),
+                        List.of(
+                                file(
+                                        1,
+                                        "A.java",
+                                        "service",
+                                        10,
+                                        "package a;\nimport b.C;\nclass A {\n}")),
+                        List.of(),
+                        PROPS);
+
+        assertThat(input.files()).contains(">>>\n3: class A {\n4: }\n<<<END FILE>>>");
+        assertThat(input.codeLines()).containsEntry(1, 4);
     }
 
     @Test

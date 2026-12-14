@@ -22,7 +22,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -65,9 +64,6 @@ public final class InterviewPrompts {
                 + "\n\n(규칙) `NOT_MINE` 질문을 2~3개 만들고, 그 근거(evidence)의 fileNo는 \"팀원이 만든 파일\" 번호에서만"
                 + " 쓴다. 파일 목록의 \"(내 담당)\"은 지원자가 만든 파일, \"(팀원)\"은 다른 팀원이 만든 파일이다.\n\n";
     }
-
-    /** 잘린 코드의 마지막 줄이 번호 접두사까지 보이는지 ({@code 12: }). */
-    private static final Pattern NUMBERED_LINE = Pattern.compile("^\\d+: .*");
 
     private InterviewPrompts() {}
 
@@ -245,7 +241,7 @@ public final class InterviewPrompts {
         for (int i : candidates) {
             AnalysisFile f = ordered.get(i);
             String numbered =
-                    ExplainPrompts.numberLines(Objects.requireNonNullElse(f.getContent(), ""));
+                    ExplainPrompts.numberCodeLines(Objects.requireNonNullElse(f.getContent(), ""));
             String block =
                     ExplainPrompts.fileBlock(
                             i + 1, f.getPath(), f.getLayer(), numbered, props.maxFileChars());
@@ -255,7 +251,7 @@ public final class InterviewPrompts {
             }
             length += added;
             blocks.put(i + 1, block);
-            lineCounts.put(i + 1, visibleLines(numbered, props.maxFileChars()));
+            lineCounts.put(i + 1, ExplainPrompts.lastVisibleLine(numbered, props.maxFileChars()));
         }
         Map<Integer, Integer> codeLines = new LinkedHashMap<>();
         blocks.keySet().forEach(no -> codeLines.put(no, lineCounts.get(no)));
@@ -309,41 +305,34 @@ public final class InterviewPrompts {
         return escapeDelimiters(out.toString());
     }
 
-    /** 개요 {@code readingOrder}의 선별 파일 먼저(그 순서, 중복 제외), 그다음 나머지를 중요도 내림차순·id 오름차순. */
+    /**
+     * 면접 입력 파일 순서 (UC-3 Q14): layer 라운드로빈으로 레이어마다 한 개씩 돌아가며 놓는다. 같은 layer 안은 개요 {@code
+     * readingOrder}에 나온 순서 → 중요도 내림차순 → id 오름차순이다. readingOrder가 컨트롤러뿐이어도 앞자리를 한 레이어가 다 가져가지 않는다.
+     */
     static List<AnalysisFile> order(AnalysisOverview overview, List<AnalysisFile> files) {
-        Map<Long, AnalysisFile> byId = new HashMap<>();
-        files.forEach(f -> byId.put(f.getId(), f));
-        Set<AnalysisFile> ordered = new LinkedHashSet<>();
+        Map<Long, Integer> reading = new HashMap<>();
         if (overview != null && overview.readingOrder() != null) {
             for (AnalysisOverview.ReadingStep step : overview.readingOrder()) {
-                AnalysisFile f = step.fileId() == null ? null : byId.get(step.fileId());
-                if (f != null) {
-                    ordered.add(f);
+                if (step.fileId() != null) {
+                    reading.putIfAbsent(step.fileId(), reading.size());
                 }
             }
         }
-        files.stream()
-                .sorted(
-                        Comparator.comparing(
-                                        (AnalysisFile f) ->
-                                                Objects.requireNonNullElse(f.getImportance(), 0),
-                                        Comparator.reverseOrder())
-                                .thenComparing(AnalysisFile::getId))
-                .forEach(ordered::add);
-        return new ArrayList<>(ordered);
-    }
-
-    /** {@code maxChars}에서 자른 뒤에도 번호 접두사까지 보이는 줄 수. */
-    private static int visibleLines(String numbered, int maxChars) {
-        if (numbered.isEmpty()) {
-            return 0;
-        }
-        if (numbered.length() <= maxChars) {
-            return (int) numbered.lines().count();
-        }
-        List<String> lines = numbered.substring(0, maxChars).lines().toList();
-        int count = lines.size();
-        return NUMBERED_LINE.matcher(lines.get(count - 1)).matches() ? count : count - 1;
+        List<AnalysisFile> sorted =
+                files.stream()
+                        .sorted(
+                                Comparator.comparing(
+                                                (AnalysisFile f) ->
+                                                        reading.getOrDefault(
+                                                                f.getId(), Integer.MAX_VALUE))
+                                        .thenComparing(
+                                                (AnalysisFile f) ->
+                                                        Objects.requireNonNullElse(
+                                                                f.getImportance(), 0),
+                                                Comparator.reverseOrder())
+                                        .thenComparing(AnalysisFile::getId))
+                        .toList();
+        return ExplainPrompts.layerRoundRobin(sorted).stream().map(sorted::get).toList();
     }
 
     private static String overview(AnalysisOverview overview, int maxApis) {
