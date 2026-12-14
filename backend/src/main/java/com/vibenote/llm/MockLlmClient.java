@@ -56,6 +56,13 @@ public class MockLlmClient implements LlmClient {
     private static final Pattern FLOW_LEVEL_STEP = Pattern.compile("<<<STEP no=(\\d+)");
 
     /** QUIZ_CHECK 프롬프트 문항 머리 줄 ({@code QuizCheck.questions}). */
+    /** QUIZ 프롬프트 코드 구획의 파일 블록 ({@code ExplainPrompts.fileBlock}, 줄 번호 붙은 내용). */
+    private static final Pattern QUIZ_FILE_BLOCK =
+            Pattern.compile("(?s)<<<FILE no=(\\d+) [^\n]*>>>\n(.*?)\n<<<END FILE>>>");
+
+    /** 줄 번호 {@code 12: } 뒤의 내용. */
+    private static final Pattern NUMBERED_LINE = Pattern.compile("^\\d+: (.*)$");
+
     private static final Pattern QUIZ_CHECK_QUESTION = Pattern.compile("<<<QUESTION no=(\\d+)>>>");
 
     /** INTERVIEW_FEEDBACK 프롬프트 "관련 개념" 절의 첫 카드 줄 ({@code 7 | 이름 ...}, I-1b). */
@@ -349,7 +356,33 @@ public class MockLlmClient implements LlmClient {
             linked.add(copy);
         }
         obj.set("questions", linked);
+        fillQuizEvidence(linked, prompt);
         return JSON.writeValueAsString(obj);
+    }
+
+    /**
+     * 문항마다 근거 인용(UC-2 Q9)을 프롬프트 코드 구획의 첫 파일에서 5자 이상인 첫 줄로 채운다. 입력 저장소마다 코드가 달라 fixture에 근거를 적을 수
+     * 없다. 코드 구획이 없으면 그대로 둔다 (그러면 파서가 문항을 버린다).
+     */
+    private static void fillQuizEvidence(ArrayNode questions, String prompt) {
+        Matcher block = QUIZ_FILE_BLOCK.matcher(prompt == null ? "" : prompt);
+        while (block.find()) {
+            for (String line : (Iterable<String>) block.group(2).lines()::iterator) {
+                Matcher numbered = NUMBERED_LINE.matcher(line);
+                String text = numbered.matches() ? numbered.group(1).strip() : "";
+                if (text.length() < 5 || text.length() > 300) {
+                    continue;
+                }
+                for (JsonNode q : questions) {
+                    if (q instanceof ObjectNode entry) {
+                        ObjectNode evidence = entry.putObject("evidence");
+                        evidence.put("fileNo", Integer.parseInt(block.group(1)));
+                        evidence.put("quote", text);
+                    }
+                }
+                return;
+            }
+        }
     }
 
     /**

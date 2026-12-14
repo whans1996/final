@@ -17,7 +17,8 @@
           "code",
           "choices",
           "answerIndex",
-          "explanation"
+          "explanation",
+          "evidence"
         ],
         "properties": {
           "conceptId": {
@@ -54,6 +55,22 @@
           },
           "explanation": {
             "type": "string"
+          },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "fileNo",
+              "quote"
+            ],
+            "properties": {
+              "fileNo": {
+                "type": "integer"
+              },
+              "quote": {
+                "type": "string"
+              }
+            }
           }
         }
       }

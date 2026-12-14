@@ -125,6 +125,7 @@ public class QuizGenerator {
                                             QuizResponseParser.parse(
                                                     root,
                                                     input.conceptIds(),
+                                                    input.sources(),
                                                     analysis.getId(),
                                                     min,
                                                     max))

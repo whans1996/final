@@ -46,7 +46,7 @@ class QuizPromptsTest {
 
         assertThat(input.concepts()).isEqualTo("(없음)");
         assertThat(input.conceptIds()).isEmpty();
-        assertThat(input.files()).contains("<<<FILE no=1 path=A.java layer=service>>>\nx");
+        assertThat(input.files()).contains("<<<FILE no=1 path=A.java layer=service>>>\n1: x");
     }
 
     @Test
@@ -65,7 +65,7 @@ class QuizPromptsTest {
     }
 
     @Test
-    void AC2_코드는_파일당_3000자로_자르고_줄_번호를_붙이지_않는다() {
+    void UC2_AC4_코드는_줄_번호를_붙이고_파일당_3000자로_자르며_넣은_파일의_원문을_돌려준다() {
         QuizPrompts.Input input =
                 QuizPrompts.input(
                         List.of(),
@@ -75,10 +75,27 @@ class QuizPromptsTest {
                         PROPS);
 
         assertThat(input.files())
-                .startsWith("<<<FILE no=1 path=a/A.java layer=controller>>>\nclass A {}\nint x;")
-                .contains("<<<FILE no=2 path=b/B.java layer=service>>>\n" + "y".repeat(3000))
-                .contains("(이하 2000자 생략)")
-                .doesNotContain("1: class A");
+                .startsWith(
+                        "<<<FILE no=1 path=a/A.java layer=controller>>>\n1: class A {}\n2: int x;")
+                .contains("<<<FILE no=2 path=b/B.java layer=service>>>\n1: " + "y".repeat(2997))
+                .contains("자 생략)");
+        assertThat(input.sources()).containsOnlyKeys(1, 2);
+        assertThat(input.sources().get(1))
+                .isEqualTo(new QuizEvidence.Source("a/A.java", "1: class A {}\n2: int x;"));
+        assertThat(input.sources().get(2).seen()).startsWith("1: yyy").contains("자 생략)");
+    }
+
+    @Test
+    void UC2_AC1_상한에_걸려_빠진_파일은_근거_원문에_없다() {
+        List<AnalysisFile> files = new ArrayList<>();
+        for (long id = 1; id <= 12; id++) {
+            files.add(file(id, "F" + id + ".java", "service", "z".repeat(2900)));
+        }
+
+        QuizPrompts.Input input = QuizPrompts.input(List.of(), files, PROPS);
+
+        long coded = input.files().lines().filter(l -> l.startsWith("<<<FILE no=")).count();
+        assertThat(input.sources()).hasSize((int) coded).doesNotContainKey(12);
     }
 
     @Test
