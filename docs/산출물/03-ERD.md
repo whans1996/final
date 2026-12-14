@@ -1,13 +1,13 @@
 # ER Diagram — 왜이코드
 
-> 작성 상태: 🟡 초안 (Flyway **V1~V28** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료, 12-07 V53~V55(WP-9) `cover_letter_checks`·꼬리 질문 답·고친 소개·자소서 하루 사용 기록). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
+> 작성 상태: 🟡 초안 (Flyway **V1~V67** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료, 12-07 V53~V55(WP-9) `cover_letter_checks`·꼬리 질문 답·고친 소개·자소서 하루 사용 기록, 12-14 V44 학습 루프 표 5개(`learning_days`·`learning_reads`·`concept_prerequisites`·`user_questions`·`self_explanations`)를 그림·테이블 목록에 더해 `Schema.sql`(V67) 테이블 61개와 대조 (ST-1)). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
 > **최종본**은 구현이 끝난 뒤 실제 DB(Flyway 적용 후)에서 MySQL Workbench Reverse Engineer로 만든 이미지(`diagrams/erd.png`)를 아래 도메인별 다이어그램 앞에 붙인다 (W5).
 
 <!-- 최종: ![ERD](diagrams/erd.png) -->
 
 ## 다이어그램
 
-테이블 38개를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
+테이블 61개를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
 
 ### 1. 회원·소셜·커뮤니티 (F-01~04, F-17·18, NF-07, NT-1, WP-3)
 
@@ -196,6 +196,15 @@ erDiagram
     users ||--o{ recommendation_reasons : "추천 이유 캐시"
     users ||--o{ recommendation_llm_calls : "추천 이유 LLM 호출 (CASCADE, V45)"
     concepts ||--o{ recommendation_reasons : "추천 대상"
+    concepts ||--o{ concept_prerequisites : "선수 개념을 가진 카드 (CASCADE, V44)"
+    concepts ||--o{ concept_prerequisites : "선수가 되는 카드 (CASCADE)"
+    users ||--o{ learning_days : "학습한 날 (CASCADE, V44)"
+    users ||--o{ learning_reads : "카드 읽은 날 (CASCADE, V44)"
+    concepts ||--o{ learning_reads : "읽은 카드 (CASCADE)"
+    users ||--o{ user_questions : "내 문항 (CASCADE, V44)"
+    concepts ||--o{ user_questions : "문항 카드 (CASCADE)"
+    users ||--o{ self_explanations : "내 말로 설명하기 (CASCADE, V44)"
+    concepts ||--o{ self_explanations : "설명한 카드 (CASCADE)"
 
     users {
         bigint id PK
@@ -587,6 +596,45 @@ erDiagram
         boolean succeeded "실패·형식 오류면 FALSE"
         datetime created_at "하루 한도·실패 유예 (V45)"
     }
+    concept_prerequisites {
+        bigint concept_id PK, FK
+        bigint prereq_id PK, FK "선수 카드 (시드 frontmatter prereq)"
+    }
+    learning_days {
+        bigint user_id PK, FK
+        date day PK "KST 하루"
+        int quiz_count
+        int review_count
+        int read_count
+    }
+    learning_reads {
+        bigint user_id PK, FK
+        bigint concept_id PK, FK
+        date day PK "같은 날 같은 카드는 한 번"
+    }
+    user_questions {
+        bigint id PK
+        bigint user_id FK "(user_id, concept_id) 인덱스"
+        bigint concept_id FK
+        enum type "MCQ|OX"
+        varchar question "300"
+        json choices
+        tinyint answer_index
+        varchar explanation "500, NULL 가능"
+    }
+    self_explanations {
+        bigint id PK
+        bigint user_id FK
+        bigint concept_id FK
+        varchar level "요청 때 회원 수준 (V56)"
+        text text "30~1000자, 지우면 NULL (V56)"
+        enum status "PENDING|DONE|FAILED"
+        varchar error_code "V56"
+        json result "LLM 피드백"
+        datetime requested_at "하루 한도"
+        datetime started_at "실행기에서 시작한 시각, 멈춘 작업 감시 기준 (V67 UC-1)"
+        datetime deleted_at "지우면 글·결과를 비우고 행은 남김 (V56)"
+    }
 ```
 
 ### 3. 학습 챌린지·팀 (F-20a~c, F-24·25)
@@ -738,6 +786,11 @@ erDiagram
 | quizzes, quiz_questions | 분석별 퀴즈와 문항(선택지 4개 JSON 문자열 배열, 정답 위치 0부터, 해설, 관련 카드 `concept_id` NULL 가능). 분석 파이프라인 QUIZ 단계(F-14)가 분석당 1번 만들고(`analysis_id` UNIQUE, 재생성 없음) 문항 번호는 id 순서다. 생성이 실패하면 행이 없다 | analyses 1:1, concepts 1:N | F-14 |
 | quiz_attempts, quiz_answers | 풀이 기록(`score` 맞힌 수, `total` 문항 수)과 문항별 답안(UNIQUE `(attempt_id, question_id)`). 같은 퀴즈를 다시 풀면 새 풀이로 쌓인다. 분석을 soft delete해도 남는다(통계·챌린지가 읽음). `partial`(V48)은 틀린 문항만 다시 푼 풀이로, 지난 풀이 요약·팀 이해도의 최근 풀이에서 뺀다 | users·quizzes 1:N | F-14, WP-7b |
 | review_plans | 날짜별 복습 계획. 퀴즈 제출 때 틀린 공개 개념이 `reason=WRONG`(F-14), 찜할 때 `WISH`(F-12가 `ReviewPlanService.addWish` 호출), 카드 상세 "복습에 추가"로 `MANUAL`(F-15), 면접 답 피드백이 빠졌다·틀렸다고 짚은 관련 카드가 `INTERVIEW`(V24, I-1b, 오답과 같은 날짜 규칙), 복습 계획 "능력단위로 담기"로 고른 NCS 능력단위의 아직 학습하지 않은 카드가 `NCS`(V26, K-2b, 내 수준 먼저 최대 5장, 고른 날짜)로 들어간다. 찜 자동 추가는 내일 날짜, 모두 TODO로 시작하고 한 회원·카드의 TODO는 하나만 둔다. 완료하면 `status=DONE`·`done_at`, 완료 방법 `done_via`(V19, L-1c: `CHECK` 체크, `QUIZ` 정답으로 그 개념이 학습함이 되어 자동 완료. 그때 체크로 끝낸 그 개념의 계획도 `QUIZ`로 바뀐다). L-1c부터 오답은 내일부터 그 카드의 계획이 없는 날짜에 넣고 검수 중(DRAFT) 카드도 넣는다. 챌린지 "개념 복습"은 `QUIZ`와 퀴즈가 필요 없는 카드의 완료만 센다. 공개되지 않은 카드의 계획은 목록·API에서 빠진다(행은 둔다). UNIQUE `(user_id, concept_id, plan_date)`, 한 회원·카드의 TODO 하나는 V27 생성 열 `todo_concept_id`(TODO면 `concept_id`, 아니면 NULL)의 UNIQUE `(user_id, todo_concept_id)`로 DB가 강제한다 (#329, 다른 날짜로 동시에 넣거나 되돌려도 둘이 되지 않음) WP-7(V44)부터 4버튼 평가(`grade`)로 완료하면 그 단계(`step` 0~4, 간격 1·3·7·14·30일)로 다음 회차 TODO를 만들고 `source_plan_id`에 원래 계획을 둔다(되돌리기 때 지움). 퀴즈 정답 완료도 확신하면 `GOOD`, 아니면 `HARD`로 평가한다. 퀴즈 정답 완료는 하루 복습 수에 더하지 않으므로 `review_counted`(V64)가 FALSE다 | users·concepts 1:N | F-14, F-15, WP-7 |
+| concept_prerequisites | 카드의 선수 개념 PK `(concept_id, prereq_id)` (V44, WP-7 G9). 시드 frontmatter `prereq:`를 `R__seed_concepts.sql`이 채운다. 선수는 같은 시드 카드 이름만 쓰고 순환이 없어야 한다(`seed-build` 검사, UC-6에서 77 → 266개). 학습 순서(UC-8 L2, 12/19~)의 재료다 | concepts N:M concepts | WP-7, UC-6 |
+| learning_days | 회원의 학습한 날 PK `(user_id, day)` (V44, WP-7 G8). KST 하루마다 확인 행동 수(퀴즈 답 `quiz_count`·복습 평가 `review_count`)와 카드 읽기 수(`read_count`)를 센다. 하루 목표(`users.daily_goal`)와 비교한다. 퀴즈 제출로 끝낸 복습은 `review_plans.review_counted`(V64)로 되돌릴 때 빼지 않는다 | users 1:N | WP-7 |
+| learning_reads | 카드 읽기 기록 PK `(user_id, concept_id, day)` (V44, WP-7 AC22). 같은 날 같은 카드 읽기는 한 번만 `learning_days.read_count`에 센다 | users 1:N, concepts 1:N | WP-7 |
+| user_questions | 내 문항 (V44, WP-7 I5). 회원이 카드에 직접 만든 객관식(`MCQ`)·OX 문항(질문 300자, 보기 JSON, 정답 위치, 해설 500자). 본인만 보고 오늘 복습 모드에서 푼다 | users 1:N, concepts 1:N | WP-7 |
+| self_explanations | 내 말로 설명하기 (V44, WP-7 G10, V56 WP-7b AC32·AC33). 카드 개념을 내 글(30~1,000자)로 설명하면 LLM 피드백을 비동기로 만든다(PENDING·DONE·FAILED, 요청 때 회원 수준 `level`). 본인만 본다. 지우면 글·결과를 비우고 `deleted_at`만 남긴다(행을 지우면 하루 한도를 되풀이해 넘길 수 있어서, `cover_letter_usages`와 같은 이유). 멈춘 작업 감시는 `started_at`(V67)부터 잰다 | users 1:N, concepts 1:N | WP-7b |
 | recommendation_llm_calls | 추천 이유 LLM 호출 기록(V45, WP-4 AC3·AC4). 성공·실패·형식 오류를 모두 1행으로 남겨 회원별 하루 한도(`ai-limits.recommendation`, 사용량 종류 `RECOMMENDATION`)를 세고, 마지막 실패 시각으로 실패 유예(기본 10분)를 판단한다. `(user_id, created_at)` 인덱스 | users 1:N (CASCADE) | WP-4 |
 | recommendation_reasons | 추천 이유 캐시. PK `(user_id, concept_id)`, 이유를 만들 때의 신호 키 `signal_key`(예: `w2c1k0l1`, V6)가 지금 신호와 다르면 다시 만든다. LLM이 실패해 규칙 문장을 준 카드는 저장하지 않는다 | users·concepts | F-16 |
 | posts | 게시글 (게시판 `board_type` QNA/REVIEW/FREE, 제목·본문, 조회수, 분석·카드 첨부 각 0~1개). 제목 100자·본문 5000자는 애플리케이션 검증이다. 첨부 분석이 soft delete되면 `analysis_id`는 남고 첨부가 `viewable: false`로 보인다. 공개 분석이라도 **주인이 탈퇴했으면** 작성자 본인 외에는 `viewable: false`다(#92). 카드가 실제로 지워지면 FK `ON DELETE SET NULL`로 첨부가 사라진다. 작성자 FK는 RESTRICT(V2), 글을 지우면 댓글은 CASCADE | users 1:N, analyses·concepts 0..1:N | F-17 |
