@@ -261,9 +261,12 @@ const selectedBase = computed(() => {
 function selectBase(baseId) {
   router.push({ query: { ...route.query, tab: 'changes', base: String(baseId) } })
 }
-const activeTab = computed(() =>
-  tabs.value.some((t) => t.name === route.query.tab) ? route.query.tab : 'overview',
-)
+// UC-4 M7: 사람이 부르기 쉬운 이름도 받는다 (?tab=map → 코드 지도)
+const TAB_ALIASES = { map: 'structure' }
+const activeTab = computed(() => {
+  const tab = TAB_ALIASES[route.query.tab] ?? route.query.tab
+  return tabs.value.some((t) => t.name === tab) ? tab : 'overview'
+})
 const tabsEl = ref(null)
 // WP-5 AC5 (U19): 탭 줄은 BaseTabs가 맡는다 (← → Home End). 고르면 주소(?tab=)를 바꾼다
 const tabItems = computed(() =>

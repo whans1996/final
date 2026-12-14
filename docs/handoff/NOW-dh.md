@@ -3,21 +3,20 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-13 22:10 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UC-7-new-cards
+갱신: 2026-12-13 21:18 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UC-4-code-map
 
 ## 현재 기능
-UC 묶음 PR 단계 (사용자 지시 "가능한 이슈 전부 머지 전까지"). UC-1 #495·UC-6 #496·UC-4 #497 모두 Codex COMPLETE·머지 대기(#497에 @JoonseobKim B 파일 멘션 추가). 지금 **UC-7** `feature/UC-7-new-cards`(UC-6 위) push 검증 중 → PR.
+UC 묶음 PR 단계 (사용자 지시 "가능한 이슈 전부 머지 전까지"). UC-1 #495·UC-6 #496 Codex COMPLETE·머지 대기. **UC-4 #497** Codex P2 2건 반영 중. UC-7은 `feature/UC-7-new-cards`(UC-6 위)에 wip 커밋(카드 20장·생성본·SeedConceptsTest 240·09 데이터셋, `verify seed` 통과).
 
 ## 진행 상태
-- [x] UC-7 카드 20장·생성본·SeedConceptsTest 240·09 데이터셋·결정로그·spec 체크, 커밋 eccc501 (BE 관련 테스트 24개 통과)
-- [x] UC-7 1차 push 거부: MainFixturesTest 카드 목록 6,000자 초과 → `analysis.concept.catalog-max-chars` 9000·`max-chars` 27000 (aa052ca, 결정로그·F-08 spec). FlowControllerTest WP2b·FE AnalysisFlowsTab 409는 부하·UC-1 미머지로 인한 불안정(재실행 통과)
-- [ ] UC-7 2차 push 중 → `gh pr create --base develop --body-file scratchpad/pr-uc7.md` (UC-6 위라고 본문에 적음) → `node scripts/codex-review.mjs <PR> --request --wait --status` → 완료 표시(spec DONE·로드맵 UC-7 12/13·WBS·간트)
-- [x] UC-5 코드 위치 조사(18항목) + spec 초안 scratchpad `UC-5-analysis-ux.md` (AC1~AC18, 1.1 기본값)
+- [x] UC-4 Codex P2: 같은 줄 사이 노드를 뚫는 가로선 → `StructureGraph.vue` `between()`이면 아래 U자, FQN `io.spring.graphql.types.Article` 생성 코드 판정(`unresolvedGroups.js`)
+- [ ] UC-4 push → `node scripts/codex-review.mjs 497 --request --wait --status`
+- [ ] UC-7: BE 테스트(SeedConceptsTest·NcsUnitSeedTest·ConceptPrerequisiteTest) → 커밋(feat) → PR(Roadmap: UC-7, Closes #490, base develop, UC-6 머지 전이면 본문에 "UC-6 위" 명시) → Codex → 완료 표시
 
 ## 바로 다음 할 일
-1. UC-7 PR·Codex
-2. UC-5: develop에서 `feature/UC-5-analysis-ux`, spec 복사 → D(AnalysisDetailView·BaseTabs keepMounted·usePolling 백오프·AnalysisFilesTab 640 2단·AnalysisFlowsTab 버튼 위·InterviewQuestionCard 묶음 번호·AnalysisProgressLog status), N(AnalysisRequestView □■ 목록·Gemini 임베딩 문구·terms.js·LevelSwitcher 안내), P(InterviewAnswerBox sessionStorage·useLeaveGuard, SelfExplainPanel·CodeQaPanel), U(ChallengeDetailView·ReviewPlanView ?from&to·pagehide keepalive·AnalysisQuizTab 빈 상태 행동), D10 StructureGraph 640 미만 minZoom 0.6
-3. UC-9(#492, @JoonseobKim)
+1. UC-4 Codex COMPLETE 확인
+2. `git switch feature/UC-7-new-cards` → `GRADLE_OPTS=-Dorg.gradle.workers.max=2 ./gradlew test --tests "*SeedConceptsTest" --tests "*NcsUnitSeedTest" --tests "*ConceptPrerequisite*"` → wip를 feat 커밋으로
+3. UC-5(#488 D1~D10·N1~N3·P1·P2·U15~U17) spec → 구현, 그다음 UC-9(#492, @JoonseobKim)
 
 ## 막힌 점
 - 없음
