@@ -6,6 +6,7 @@ import { fetchAnalyses } from '@/api/analyses'
 import { fetchConcepts } from '@/api/concepts'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
+import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { categoryLabel } from '@/utils/conceptCategories'
 import { ATTACHMENT_ICONS, analysisLabel } from './boardTypes'
@@ -102,6 +103,19 @@ async function searchConcepts() {
   }
 }
 
+// 다른 서버 검색 칸과 같게 입력을 멈추면 0.3초 뒤 찾고, Enter·찾기는 바로 찾는다 (UC-9 U10에서 빠진 칸, ST-1).
+// 검색어를 다 지우면 결과를 비운다 (빈 검색어로 아무 카드나 10개 보이지 않게)
+const { searchNow } = useDebouncedSearch(keyword, ({ debounced }) => {
+  if (debounced && !keyword.value.trim()) {
+    latest.invalidate()
+    concepts.value = null
+    conceptsError.value = ''
+    searching.value = false
+    return
+  }
+  searchConcepts()
+})
+
 function chooseConcept(concept) {
   emit('update:modelValue', { type: 'CONCEPT', id: concept.id, label: concept.name })
 }
@@ -184,13 +198,13 @@ function clear() {
           placeholder="카드 이름으로 찾기"
           aria-label="개념 카드 검색어"
           class="min-w-0 flex-1 rounded-sm border border-border bg-surface p-2 text-text"
-          @keydown.enter.prevent="searchConcepts"
+          @keydown.enter.prevent="searchNow"
         />
         <BaseButton
           variant="secondary"
           data-action="search-concepts"
           :disabled="searching"
-          @click="searchConcepts"
+          @click="searchNow"
         >
           찾기
         </BaseButton>

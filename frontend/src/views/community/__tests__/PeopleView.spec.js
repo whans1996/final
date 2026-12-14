@@ -97,6 +97,17 @@ describe('PeopleView (WP-13b AC19)', () => {
     expect(first.text()).toContain('팔로워 3')
   })
 
+  it('ST-1 팔로워 0명으로 채운 POPULAR 추천에는 "팔로워가 많은 회원"을 적지 않는다', async () => {
+    usersApi.fetchRecommendations.mockResolvedValue({
+      items: [person(7, { reason: 'POPULAR', mutualCount: 0, via: null, followerCount: 0 })],
+    })
+    const { wrapper } = await mountPeople()
+
+    expect(rows(wrapper)).toHaveLength(1)
+    expect(rows(wrapper)[0].find('[data-role="reason"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('팔로워가 많은 회원')
+  })
+
   it('AC19 입력하고 300ms 뒤 쿼리 q를 바꿔 검색하고, 20명씩 "더 보기"로 붙인다', async () => {
     vi.useFakeTimers()
     const firstPage = Array.from({ length: 20 }, (_, i) => person(100 + i))
