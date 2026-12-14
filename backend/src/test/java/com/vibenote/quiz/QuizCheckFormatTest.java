@@ -43,4 +43,24 @@ class QuizCheckFormatTest {
         assertThat(first).contains("유형: OX (보기 2개)").contains("1) 맞다\n2) 아니다\n표시된 정답: 2");
         assertThat(text.substring(text.indexOf("no=2"))).doesNotContain("유형:");
     }
+
+    @Test
+    void UC2_AC4_검수에_해설과_근거_줄을_넘긴다() {
+        GeneratedQuestion q =
+                new GeneratedQuestion(
+                        null,
+                        "createArticle은 200을 반환한다.",
+                        List.of("맞다", "아니다"),
+                        0,
+                        "ResponseEntity.ok()를 반환합니다.",
+                        QuestionType.OX,
+                        null,
+                        new QuizEvidence("src/ArticlesApi.java", "return ResponseEntity.ok("));
+
+        String text = QuizCheck.questions(List.of(q));
+
+        assertThat(text)
+                .contains("해설: ResponseEntity.ok()를 반환합니다.\n")
+                .contains("근거: src/ArticlesApi.java — return ResponseEntity.ok(\n");
+    }
 }

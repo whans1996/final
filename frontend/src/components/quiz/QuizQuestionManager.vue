@@ -1,6 +1,7 @@
 <script setup>
 // 퀴즈 탭 "문항 관리" (WP-7 AC19, I5). 분석 주인만 본다. 보이는 문항마다 "숨기기", 숨긴 문항마다 "다시 보이기".
 // 숨긴 문항은 모든 사람의 퀴즈·채점·오답 노트에서 빠지고 지난 풀이 기록에는 남는다. 보이는 문항이 하나면 숨기기를 끈다.
+// 신고가 인정되어 무효가 된 문항(invalidated)은 배지를 붙이고 다시 보이기를 두지 않는다 (UC-2 AC12).
 import { computed, ref } from 'vue'
 import { setQuestionHidden } from '@/api/quizzes'
 import { errorDetails, errorMessage } from '@/api/http'
@@ -67,7 +68,14 @@ async function toggle(questionId, hidden) {
           :data-hidden-question="q.id"
         >
           <span class="min-w-0 flex-1 text-sm break-words text-text-muted">{{ q.question }}</span>
+          <span
+            v-if="q.invalidated"
+            class="shrink-0 rounded-sm border border-border px-2 text-xs text-text-muted"
+            data-part="invalidated"
+            >신고 인정으로 무효</span
+          >
           <BaseButton
+            v-else
             variant="ghost"
             size="sm"
             :disabled="busyId !== null"

@@ -101,6 +101,7 @@ final class QuizCheck {
 
         Map<String, Object> e = new LinkedHashMap<>();
         e.put("mechanical", EvalGrader.ratio(passed, questions.size()));
+        e.put("longestCorrect", longestCorrect(questions));
         if (judge.isEmpty()) {
             e.put("uniqueAnswer", EvalGrader.JUDGE_SKIPPED);
             e.put("answerIssues", EvalGrader.JUDGE_SKIPPED);
@@ -150,6 +151,42 @@ final class QuizCheck {
         }
         e.put("questions", questions.size());
         return e;
+    }
+
+    /**
+     * 정답이 유일하게 가장 긴 보기인 MCQ·CODE_BLANK 문항 비율 (UC-2 Q12·AC6). 같은 길이의 오답이 있으면 세지 않는다. 해당 문항이 없으면
+     * null. 길이는 글자 수(코드 포인트)다.
+     */
+    static Double longestCorrect(List<JsonNode> questions) {
+        int counted = 0;
+        int longest = 0;
+        for (JsonNode q : questions) {
+            if ("OX".equals(q.path("type").asString(""))) {
+                continue;
+            }
+            JsonNode choices = q.path("choices");
+            int answer = q.path("answerIndex").asInt(-1);
+            if (!choices.isArray() || answer < 0 || answer >= choices.size()) {
+                continue;
+            }
+            counted++;
+            int correct = length(choices.get(answer).asString(""));
+            boolean strictlyLongest = true;
+            for (int i = 0; i < choices.size(); i++) {
+                if (i != answer && length(choices.get(i).asString("")) >= correct) {
+                    strictlyLongest = false;
+                    break;
+                }
+            }
+            if (strictlyLongest) {
+                longest++;
+            }
+        }
+        return EvalGrader.ratio(longest, counted);
+    }
+
+    private static int length(String text) {
+        return text.codePointCount(0, text.length());
     }
 
     private static String prompt(String template, JsonNode q) {

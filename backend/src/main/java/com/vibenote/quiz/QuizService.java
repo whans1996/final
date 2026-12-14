@@ -125,18 +125,30 @@ public class QuizService {
                         .map(LastAttemptResponse::from)
                         .orElse(null),
                 owner,
-                owner
-                        ? mapper.findHiddenQuestions(quiz.getId()).stream()
-                                .map(q -> new HiddenQuestionResponse(q.id(), q.question()))
-                                .toList()
-                        : List.of());
+                owner ? hiddenQuestions(quiz.getId()) : List.of());
+    }
+
+    /** 숨긴 문항과 신고 인정(무효) 여부 (WP-7 AC19, UC-2 AC12). */
+    private List<HiddenQuestionResponse> hiddenQuestions(long quizId) {
+        List<QuizQuestion> hidden = mapper.findHiddenQuestions(quizId);
+        if (hidden.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> invalidated = new HashSet<>(mapper.findInvalidatedQuestionIds(quizId));
+        return hidden.stream()
+                .map(
+                        q ->
+                                new HiddenQuestionResponse(
+                                        q.id(), q.question(), invalidated.contains(q.id())))
+                .toList();
     }
 
     /**
      * 내 분석 퀴즈 문항을 숨기거나 다시 보인다 (WP-7 AC19). 숨긴 문항은 모든 사람의 퀴즈 조회·채점·오답 노트·학습함 판정에서 빠지고, 지난 풀이 기록에는
      * 남는다. 퀴즈 행을 잠가 보이는 문항이 0개가 되지 않게 한다.
      *
-     * @throws BusinessException ANALYSIS_404 주인이 아님, QUIZ_404 퀴즈·문항 없음, QUIZ_409 보이는 마지막 문항
+     * @throws BusinessException ANALYSIS_404 주인이 아님, QUIZ_404 퀴즈·문항 없음, QUIZ_409 보이는 마지막 문항,
+     *     QUIZ_004 신고 인정으로 무효가 된 문항을 다시 보이게 함 (UC-2 AC12)
      */
     @Transactional(isolation = Isolation.READ_COMMITTED) // 퀴즈 행 잠금 뒤 읽기가 먼저 커밋된 숨김을 보게
     public QuizResponse setQuestionHidden(
@@ -149,6 +161,9 @@ public class QuizService {
         if (!mapper.existsQuestion(quiz.getId(), questionId)) {
             throw new BusinessException(ErrorCode.QUIZ_404);
         }
+        if (!hidden && mapper.isInvalidated(quiz.getId(), questionId)) {
+            throw new BusinessException(ErrorCode.QUIZ_004);
+        }
         if (hidden) {
             List<QuizQuestion> visible = mapper.findQuestions(quiz.getId());
             if (visible.size() <= 1 && visible.stream().anyMatch(q -> q.id() == questionId)) {
@@ -157,7 +172,9 @@ public class QuizService {
             }
         }
         LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
-        mapper.updateHidden(quiz.getId(), questionId, hidden ? now : null);
+        if (mapper.updateHidden(quiz.getId(), questionId, hidden ? now : null) == 0 && !hidden) {
+            throw new BusinessException(ErrorCode.QUIZ_004);
+        }
         return quizResponse(userId, analysisId, quiz, true);
     }
 

@@ -71,4 +71,22 @@ describe('QuizQuestionManager (WP-7 AC19)', () => {
 
     expect(wrapper.find('[role="alert"]').text()).toBe('보이는 문항이 하나뿐이라 숨길 수 없어요.')
   })
+
+  it('UC-2 AC12 신고 인정으로 무효가 된 문항은 배지를 보이고 다시 보이기가 없다', () => {
+    const current = quiz({
+      questions: [quiz().questions[0]],
+      hiddenQuestions: [
+        { id: 22, question: '두 번째 질문', invalidated: true },
+        { id: 23, question: '세 번째 질문', invalidated: false },
+      ],
+    })
+    const wrapper = mount(QuizQuestionManager, { props: { analysisId: 42, quiz: current } })
+
+    const invalid = wrapper.find('[data-hidden-question="22"]')
+    expect(invalid.find('[data-part="invalidated"]').text()).toBe('신고 인정으로 무효')
+    expect(invalid.find('[data-action="show-question"]').exists()).toBe(false)
+    expect(wrapper.find('[data-hidden-question="23"] [data-action="show-question"]').exists()).toBe(
+      true,
+    )
+  })
 })

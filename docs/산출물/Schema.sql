@@ -1,6 +1,6 @@
 -- 왜이코드 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V67
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V68
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -735,6 +735,24 @@ CREATE TABLE `quiz_attempts` (
   CONSTRAINT `fk_quiz_attempts_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE `quiz_question_reports` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `question_id` bigint NOT NULL,
+  `reason` varchar(20) NOT NULL COMMENT 'WRONG_ANSWER·AMBIGUOUS·NOT_IN_CODE·OTHER',
+  `comment` varchar(300) DEFAULT NULL,
+  `status` varchar(10) NOT NULL DEFAULT 'OPEN' COMMENT 'OPEN·ACCEPTED·REJECTED',
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  `resolved_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_quiz_question_reports` (`user_id`,`question_id`),
+  KEY `idx_quiz_question_reports_question` (`question_id`,`status`),
+  KEY `idx_quiz_question_reports_status` (`status`,`updated_at`),
+  CONSTRAINT `fk_quiz_question_reports_question` FOREIGN KEY (`question_id`) REFERENCES `quiz_questions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_quiz_question_reports_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `quiz_questions` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `quiz_id` bigint NOT NULL,
@@ -746,6 +764,8 @@ CREATE TABLE `quiz_questions` (
   `type` enum('MCQ','OX','CODE_BLANK') NOT NULL DEFAULT 'MCQ' COMMENT '문항 유형 (WP-7 G11)',
   `code` text COMMENT 'CODE_BLANK의 코드 (빈칸 ____ 1개)',
   `hidden_at` datetime DEFAULT NULL COMMENT '분석 주인이 숨긴 시각 (WP-7 I5)',
+  `evidence` json DEFAULT NULL COMMENT '근거 {path, quote} (UC-2 Q9)',
+  `invalidated_at` datetime DEFAULT NULL COMMENT '신고 인정으로 무효 (UC-2 R1). 무효 문항은 hidden_at도 찍히고 주인이 다시 보이게 할 수 없다',
   PRIMARY KEY (`id`),
   KEY `idx_quiz_questions_quiz` (`quiz_id`),
   KEY `idx_quiz_questions_concept` (`concept_id`),

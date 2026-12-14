@@ -239,7 +239,12 @@ onMounted(() => {
           지난 풀이 {{ quiz.lastAttempt.score }}/{{ quiz.lastAttempt.total }} ·
           {{ attemptTime(quiz.lastAttempt.createdAt) }}
         </p>
+        <!-- UC-2: 관리자가 신고를 인정해 보이는 문항이 0개가 될 수 있다 -->
+        <p v-if="quiz.questions.length === 0" class="text-text-muted" data-message="no-visible">
+          풀 문항이 남지 않았어요. 신고로 무효가 된 문항은 퀴즈에서 빠져요.
+        </p>
         <RouterLink
+          v-else
           :to="`/analyses/${analysisId}/quiz`"
           class="inline-flex h-10 items-center rounded-sm bg-primary px-4 font-semibold text-on-solid no-underline hover:bg-primary/90"
           data-action="start-quiz"

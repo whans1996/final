@@ -200,11 +200,14 @@ class MainFixturesTest {
                 QuizResponseParser.parse(
                         JsonMapper.builder().build().readTree(response),
                         input.conceptIds(),
+                        input.sources(),
                         1L,
                         5,
                         10);
 
         assertThat(result).hasSize(count);
+        // UC-2 AC16: mock이 근거를 프롬프트 첫 파일에서 채워 문항이 버려지지 않는다
+        assertThat(result).allSatisfy(q -> assertThat(q.evidence()).isNotNull());
         assertThat(
                         result.stream()
                                 .filter(q -> q.conceptId() != null)

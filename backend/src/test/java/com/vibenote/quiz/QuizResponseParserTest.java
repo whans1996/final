@@ -22,11 +22,14 @@ class QuizResponseParserTest {
     private static final Set<Long> IDS = Set.of(3L, 8L);
     private static final long ANALYSIS = 42L;
 
-    /** 정답이 항상 첫 번째인 정상 문항. 선택지는 {@code q<n>-a..d}. */
+    /**
+     * 정답이 항상 첫 번째인 정상 문항. 선택지는 {@code q<n>-a..d}. 근거는 1번 파일의 {@code class A {}} (UC-2 Q9, {@code
+     * QuizGeneratorTest}의 입력 파일).
+     */
     static String item(int n, Object conceptId) {
         return """
         {"conceptId": %s, "question": "질문 %d", "choices": ["q%d-a", "q%d-b", "q%d-c", "q%d-d"],
-         "answerIndex": 0, "explanation": "해설 %d"}\
+         "answerIndex": 0, "explanation": "해설 %d", "evidence": {"fileNo": 1, "quote": "class A {}"}}\
         """
                 .formatted(conceptId, n, n, n, n, n, n);
     }

@@ -207,4 +207,17 @@ class QuizCheckTest {
         assertThat(failures.get(0).path("error").asString()).contains("429");
         assertThat(console).doesNotContain("429");
     }
+
+    @Test
+    void UC2_AC6_정답이_유일하게_가장_긴_MCQ_CODE_BLANK_비율을_낸다() {
+        ObjectNode longest = question(List.of("가장 길게 쓴 정답 보기", "짧은 오답", "오답 둘", "오답 셋"), 0, "해설");
+        ObjectNode tie = question(List.of("같은길이", "동일길이", "짧다", "짧다2"), 0, "해설");
+        ObjectNode shorter = question(List.of("짧은 정답", "조금 더 긴 오답 보기", "오답", "오답2"), 0, "해설");
+        ObjectNode ox = question(List.of("맞다", "아니다"), 1, "해설");
+        ox.put("type", "OX");
+
+        assertThat(QuizCheck.longestCorrect(List.of(longest, tie, shorter, ox)))
+                .isCloseTo(1.0 / 3, within(1e-4));
+        assertThat(QuizCheck.longestCorrect(List.of(ox))).isNull();
+    }
 }
