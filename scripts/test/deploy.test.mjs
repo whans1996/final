@@ -413,6 +413,7 @@ const DEPLOY_APP_CONFIGS = [
 /** 배포 compose가 일부러 넘기지 않는 키와 이유. 새 키를 더하면 compose에 넣거나 여기에 이유를 적는다. */
 const NOT_PASSED_TO_BACKEND = {
   GMS_BASE_URL: 'GMS 주소는 application.yml 기본값 하나뿐이다',
+  OPENAI_BASE_URL: 'OpenAI 주소는 application.yml 기본값 하나뿐이다 (O-1c, 바꾸면 OpenAI 키가 다른 곳으로 간다)',
   GMS_MODEL: '모델은 코드 기본값으로 고정한다 (평가 EV-3 기준과 같게)',
   GEMINI_MODEL: '배포 공급자는 gms다. Gemini는 K2 임베딩만 쓴다',
   GEMINI_EMBEDDING_MODEL: '임베딩 모델은 코드 기본값으로 고정한다',
