@@ -20,7 +20,7 @@ describe('TermsView (WP-3 AC9 이용 안내·개인정보 처리 방침)', () =>
   it('AC9 한 화면에 7개 절(안내·수집·목적·외부 전송·업로드 코드·탈퇴·나이)과 서버의 고지 버전을 보인다', async () => {
     authApi.fetchSignupOptions.mockResolvedValue({
       inviteRequired: true,
-      termsVersion: '2026-12-07',
+      termsVersion: '2026-12-14',
     })
     const { wrapper } = await mountAt(TermsView, '/terms')
 
@@ -40,7 +40,7 @@ describe('TermsView (WP-3 AC9 이용 안내·개인정보 처리 방침)', () =>
     expect(text).toContain('탈퇴한 회원')
     expect(text).toContain('만 14세 미만은 가입할 수 없습니다')
     expect(text).not.toContain('SSAFY GMS')
-    expect(wrapper.find('[data-role="terms-version"]').text()).toContain('2026-12-07')
+    expect(wrapper.find('[data-role="terms-version"]').text()).toContain('2026-12-14')
   })
 
   it('AC9 버전을 못 받으면 본문 파일의 버전을 보인다', async () => {

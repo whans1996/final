@@ -3,28 +3,28 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-14 12:59 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/O-1c-openai-provider
+갱신: 2026-12-14 13:23 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/O-1c-openai-provider
 
 ## 현재 기능
 
-O-1c OpenAI 직접 호출 공급자 · `feature/O-1c-openai-provider` · spec 작성 전 (12-14 결정, 결정로그 12-14 마지막 행)
+O-1c OpenAI 직접 호출 공급자 · `feature/O-1c-openai-provider` · spec APPROVED(`docs/specs/O-1c-openai-provider.md`) · 구현 중 (사용자 지시 "머지전까지 진행해")
 
 ## 진행
 
-- [x] UC 묶음 6개(#495~#501) 12/14 머지 확인, 이슈 7개 닫힘
-- [x] 첫 커밋: UC-1·4·5·6·7 끝 12/14, O-1c 새 행(12/15), UC-2 12/15~16·UC-3 12/16~17 당김, O-1b 의존 + O-1c·UC-2·UC-3 (로드맵·WBS·간트·기획서 7.8 24·7.9 5·결정로그·이슈 #485·#486)
-- [ ] `/spec O-1c` → 승인 → `/implement O-1c`
+- [x] spec 작성·승인 (결정 3개: 사슬 OpenAI→GMS(키 있을 때)→Ollama, 문구 OpenAI 전송·장애 때 게이트웨이, 429는 재시도 없이 폴백)
+- [x] BE: `LlmProperties.OpenAi`(+`compatible()`), `LlmConfig.openAiCompatible(Compatible…)`·`case "openai"`, 클라이언트 2종 공급자 이름 생성자, `LlmBudgetMapper` openai, `ProdProfileGuard` OPENAI_API_KEY, yml `llm.openai.*`
+- [x] FE: 분석 요청 동의 문구·`terms.js` 4절, 약관 버전 2026-12-14(FE·yml·BE 테스트 5곳)
+- [x] 문서: .env.example, deploy/compose.yml(기본 openai)·README, backend/CLAUDE.md, 01(O-1c 행)·06·08 1.1·09
+- [ ] `node scripts/verify.mjs be` 전체 green 확인 → 커밋 → reviewer → PR(@JoonseobKim: terms.js·compose) → Codex 루프
 
 ## 바로 다음 할 일
 
-`/spec O-1c`: `LlmConfig.providerClient()`에 `case "openai"` (기존 `SpringAiGmsLlmClient`를 base-url `https://api.openai.com/v1`·`OPENAI_API_KEY`로, `UsageLoggingLlmClient` 공급자 이름 `openai`), 사슬 `[OpenAI → GMS(키 있을 때) → Ollama]`, `application.yml` `llm.openai.*`, `.env.example`, `LlmConfigTest`, 08 문서 공급자 구성, 분석 요청 동의 문구(UC-5 N1~N3) 전송처 확인. 끝나고 dev 저장소 분석 1번 실호출(사람 요청, ~$0.15, 429 확인).
+BE 전체 검증 결과 확인 (실패면 `LlmConfigTest`·`LlmPropertiesTest`의 `AC*_O1c_*`부터). green이면 `feat(O-1c): …` 커밋, `/pr-review` 절차로 PR. 머지는 사람이 한다. 머지 뒤 AC10: dev 저장소 분석 1번(`LLM_PROVIDER=openai`, 사람 요청).
 
 ## 막힌 점
 
-없음. GMS 잔여 5,540(key-info 만료 표시 12-09, 실제 12/24로 알려짐) → 비상용.
+없음.
 
 ## 주의
 
-- OpenAI 키는 사람이 `~/.vibenote/.env`의 `OPENAI_API_KEY`에 넣음(dh-home ✅, 호출 확인 `gpt-4.1-mini-2025-04-14`). 키는 채팅으로 받지 않는다
-- `ANTHROPIC_API_KEY=`(Max 구독 토큰, API 키 아님) 줄은 사람에게 지우라고 안내함
-- 하네스 이슈 #480·#500은 12/15 레인 후보 (사람 승인 뒤 `lane.mjs new`)
+- OpenAI 키는 사람이 `~/.vibenote/.env` `OPENAI_API_KEY`에 넣음(dh-home ✅). 키는 채팅으로 받지 않는다

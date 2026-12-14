@@ -596,13 +596,14 @@ const choiceClass =
       </label>
 
       <div class="flex flex-col gap-2 rounded-sm bg-bg p-4 text-sm">
-        <!-- WP-3 AC10: 사용자에게는 내부 이름(SSAFY GMS) 대신 "교육용 AI 게이트웨이"로 쓴다 -->
+        <!-- WP-3 AC10: 사용자에게는 내부 이름(SSAFY GMS) 대신 "교육용 AI 게이트웨이"로 쓴다.
+             O-1c AC9: 기본은 OpenAI 직접 호출, 게이트웨이는 장애 때 폴백 -->
         <p data-role="transfer-notice">
-          분석을 위해 선정한 주요 파일이 교육용 AI 게이트웨이를 거쳐 외부 AI 모델(OpenAI)로
-          전송돼요. 게이트웨이를 쓸 수 없을 때 서버에 로컬 AI가 있으면 그것으로 간이 분석하며,
-          이때는 외부로 전송되지 않아요. 비공개·민감한 코드는 올리지 마세요. <code>.env</code>와 키
-          패턴은 전송 전에 지워요. 묻기 탭에서 질문하면 질문과 관련 코드 조각을 찾으려고 Google
-          Gemini 임베딩으로 보내요.
+          분석을 위해 선정한 주요 파일이 외부 AI 모델(OpenAI)로 전송돼요. 장애 때는 교육용 AI
+          게이트웨이를 거쳐 같은 모델로 보낼 수 있어요. 둘 다 쓸 수 없을 때 서버에 로컬 AI가 있으면
+          그것으로 간이 분석하며, 이때는 외부로 전송되지 않아요. 비공개·민감한 코드는 올리지 마세요.
+          <code>.env</code>와 키 패턴은 전송 전에 지워요. 묻기 탭에서 질문하면 질문과 관련 코드
+          조각을 찾으려고 Google Gemini 임베딩으로 보내요.
           <RouterLink :to="{ name: 'terms' }" target="_blank" data-role="terms-link"
             >이용 안내·개인정보 처리 방침</RouterLink
           >
