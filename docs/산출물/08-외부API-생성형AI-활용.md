@@ -17,16 +17,18 @@
 
 11-25 결정으로 주 공급자가 Gemini 무료 등급에서 **SSAFY GMS**(OpenAI 호환 게이트웨이)로 바뀌었다 (F-27). Gemini는 평가 비교용 단독 공급자로만 남는다.
 
+**12-14 OpenAI 직접 호출로 전환 (O-1c, 결정로그 12-14)**: GMS 팀 키를 더 받을 수 없고 잔여(5,540/30,000)가 남은 실호출(사전 분석·리허설·발표 ≈ 6,400 예상)에 모자랐다. GMS는 OpenAI를 중계할 뿐이라, 같은 모델 `gpt-4.1-mini`를 OpenAI API로 직접 부르면 주소·키만 바뀌고 프롬프트·strict 스키마·평가(EV-1~3) 결과가 그대로 유효하다 (호출 확인: 응답 모델 `gpt-4.1-mini-2025-04-14`, GMS 실측과 같은 ID). `llm.provider=openai`면 사슬은 **OpenAI → GMS(키 있을 때, 남은 크레딧) → Ollama**이고, 사용량 기록 공급자는 `openai`로 나뉜다. 추상화(`LlmClient` + OpenAI 호환 클라이언트 한 벌)가 있어 코드 변경은 설정 한 벌과 조립 한 줄이었다.
+
 | 항목 | 내용 |
 |---|---|
-| 기본 모델 | SSAFY GMS 경유 OpenAI `gpt-4.1-mini` (11-25 실호출로 확정, `GMS_MODEL`로 교체). 단계별로 `llm.gms.stage-models`에서 다른 모델을 줄 수 있다 |
+| 기본 모델 | OpenAI `gpt-4.1-mini` (11-25 GMS 경유 실호출로 확정, 12-14부터 OpenAI API 직접 호출 `LLM_PROVIDER=openai`·`OPENAI_MODEL`, GMS 경유는 폴백). 단계별로 `llm.openai.stage-models`·`llm.gms.stage-models`에서 다른 모델을 줄 수 있다 |
 | 폴백 (간이 모드) | Ollama `qwen2.5-coder:7b` (서버 로컬 모델) — GMS 실패 시 재시도 없이 즉시 전환. 이렇게 만든 결과가 있으면 분석 결과 화면(SC-07)에 간이 모드 배너 |
 | 평가 비교 | Gemini `gemini-3.5-flash-lite` (provider=gemini, 폴백 없음). 평가 판정(채점기)도 이 모델. 키는 김동환 결제 Tier 1(유료, RPM 4K·RPD 150K, 12-01 확인) |
 | 개발·테스트 | Mock 클라이언트 (결정적인 fixture 응답) |
 | 추상화 | `LlmClient` 인터페이스 — 설정(`llm.provider`)만 바꿔 교체 |
-| 비용 | GMS는 팀 키 하나의 크레딧 총량으로 관리한다 (모델마다 크레딧 단가가 다름. 키가 만료되면 재발급한다, 결정로그 11-26). 잔여량: `GET https://gms.ssafy.io/gmsapi/key-info` |
+| 비용 | OpenAI 직접 호출은 사용량 결제(분석 1번 약 $0.15, 월 한도를 건다, 12-14). GMS는 팀 키 하나의 크레딧 총량으로 관리한다 (모델마다 크레딧 단가가 다름. 키가 만료되면 재발급한다, 결정로그 11-26). 잔여량: `GET https://gms.ssafy.io/gmsapi/key-info` |
 
-호출 흐름 (provider=gms, `backend/.../llm/LlmConfig.java`가 조립):
+호출 흐름 (provider=gms, `backend/.../llm/LlmConfig.java`가 조립. provider=openai(12-14)는 맨 앞에 같은 클라이언트로 `POST https://api.openai.com/v1/chat/completions`(기록 provider=openai) 자리가 하나 더 붙고, GMS 자리는 GMS 키가 있을 때만 들어간다):
 
 ```
 호출부 ─▶ FallbackLlmClient

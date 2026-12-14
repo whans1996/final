@@ -202,6 +202,19 @@ class ProdProfileGuardTest {
     }
 
     @Test
+    void AC7_O1c_openai인데_OpenAI_키가_비었으면_기동하지_않고_GMS_키는_선택이다() {
+        runner("prod", goodWithout("llm.gms.api-key", "llm.provider=openai"))
+                .run(ctx -> assertFailedWith(ctx, "OPENAI_API_KEY"));
+        runner(
+                        "prod",
+                        goodWithout(
+                                "llm.gms.api-key",
+                                "llm.provider=openai",
+                                "llm.openai.api-key=openai-key"))
+                .run(ctx -> assertThat(ctx).hasNotFailed());
+    }
+
+    @Test
     void AC9_gms인데_키가_비었으면_기동하지_않는다() {
         runner("prod", goodWithout("llm.gms.api-key"))
                 .run(ctx -> assertFailedWith(ctx, "GMS_API_KEY"));

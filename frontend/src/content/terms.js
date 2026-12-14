@@ -2,9 +2,9 @@
 // 본문을 바꾸면 TERMS_VERSION과 백엔드 application.yml app.terms.version을 같은 날짜로 올린다
 // (가입 요청의 termsVersion이 다르면 서버가 거절해 새로 확인하게 한다, AC4). 두 값이 같은지 TermsView.spec.js가 본다.
 // 항목은 코드와 대조해 쓴다: 탈퇴 정리 UserWithdrawalService, 분석 삭제 AnalysisService.deleteAllOf(soft delete + 파일·흐름·개념 연결),
-// LLM 공급자 LlmConfig(gms → Ollama 폴백. 배포 compose에는 Ollama가 없어 폴백이 없을 수 있다), 저장소 받기 FetchProperties(GitHub·GitLab).
+// LLM 공급자 LlmConfig(openai → gms(키 있을 때) → Ollama 폴백, O-1c. 배포 compose에는 Ollama가 없어 폴백이 없을 수 있다), 저장소 받기 FetchProperties(GitHub·GitLab).
 
-export const TERMS_VERSION = '2026-12-07'
+export const TERMS_VERSION = '2026-12-14'
 
 /** @type {{ id: string, title: string, paragraphs?: string[], items?: string[] }[]} */
 export const TERMS_SECTIONS = [
@@ -42,8 +42,8 @@ export const TERMS_SECTIONS = [
     id: 'transfer',
     title: '4. 외부로 보내는 정보',
     items: [
-      '분석·설명·퀴즈·면접 질문을 만들 때, 선정한 주요 파일 내용과 분석 결과 일부가 교육용 AI 게이트웨이를 거쳐 외부 AI 모델(OpenAI)로 전송됩니다. 보내기 전에 .env 파일과 키처럼 보이는 문자열을 지웁니다.',
-      '게이트웨이를 쓸 수 없을 때 서버에 로컬 AI가 준비되어 있으면 그것으로 간이 분석하며, 이때는 외부로 보내지 않습니다. 준비되어 있지 않으면 분석이 실패로 끝납니다.',
+      '분석·설명·퀴즈·면접 질문을 만들 때, 선정한 주요 파일 내용과 분석 결과 일부가 외부 AI 모델(OpenAI)로 전송됩니다. OpenAI를 쓸 수 없을 때는 교육용 AI 게이트웨이를 거쳐 같은 모델로 보낼 수 있습니다. 보내기 전에 .env 파일과 키처럼 보이는 문자열을 지웁니다.',
+      '둘 다 쓸 수 없을 때 서버에 로컬 AI가 준비되어 있으면 그것으로 간이 분석하며, 이때는 외부로 보내지 않습니다. 준비되어 있지 않으면 분석이 실패로 끝납니다.',
       '묻기 탭에서 코드에 질문하면, 관련 코드 조각을 찾으려고 질문과 후보 코드 조각을 Google Gemini 임베딩 API로 보냅니다. 같은 조각은 한 번만 보내고 결과(숫자 벡터)를 서버에 저장해 다시 씁니다.',
       '공개 저장소 주소로 분석하면 그 주소로 GitHub 또는 GitLab에서 코드를 받아 옵니다.',
       '자소서 검증·쓸 거리 찾기를 쓰면, 보낸 자소서와 그 분석의 주요 파일 내용이 같은 경로로 외부 AI 모델로 전송됩니다. 보내기 전에 따로 동의를 받습니다.',

@@ -99,6 +99,30 @@ class GmsLlmClientTest {
     }
 
     @Test
+    void AC4_O1c_공급자_이름을_받으면_예외_접두어에_쓴다() {
+        server.expect(requestTo(URL))
+                .andRespond(withStatus(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS));
+        GmsLlmClient openai =
+                new GmsLlmClient(
+                        "OpenAI",
+                        builder,
+                        new LlmProperties.Gms(
+                                KEY,
+                                "https://gms.test/v1",
+                                "gpt-test",
+                                Map.of(),
+                                Duration.ofSeconds(5)),
+                        SCHEMAS);
+
+        assertThatThrownBy(
+                        () ->
+                                openai.complete(
+                                        new LlmRequest(LlmStage.OVERVIEW, Level.JUNIOR, PROMPT)))
+                .isInstanceOf(LlmUnavailableException.class)
+                .hasMessage("OpenAI 429");
+    }
+
+    @Test
     void AC3_응답에_model이_없으면_설정_모델을_쓴다() {
         server.expect(requestTo(URL))
                 .andRespond(withSuccess(ok(null, "{}"), MediaType.APPLICATION_JSON));

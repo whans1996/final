@@ -2,7 +2,7 @@
 
 GCP VM 한 대(e2-medium, 4GB)에 이미지 두 개(`vibenote-backend`·`vibenote-web`)와 MySQL을 compose로 띄운다. 시연 PC도 같은 compose로 같은 화면을 띄운다. 정본 요구사항은 `docs/specs/WP-2-deploy-base.md`, 실제로 한 시험 배포(12-10)는 `docs/specs/O-1a-trial-deploy.md` 1.1절, 배포 계획은 `docs/점검/2026-12-04-확장계획.md` 1.5절이다.
 
-지금 서버 (12-10 O-1a): `https://waycode-app.duckdns.org` · VM `waycode` (`asia-northeast3-c`, Ubuntu 24.04, 디스크 30GB) · 이미지 `:deploy-1210` · LLM은 GMS 키를 받기 전까지 **임시 mock** (3-2절).
+지금 서버 (12-10 O-1a): `https://waycode-app.duckdns.org` · VM `waycode` (`asia-northeast3-c`, Ubuntu 24.04, 디스크 30GB) · 이미지 `:deploy-1210` · LLM은 GMS 키를 받기 전까지 **임시 mock** (3-2절). 12-14부터 기본 공급자는 `openai`(O-1c, 3-2절 5번이 1번보다 우선).
 
 ```
 인터넷 ──80·443──▶ web (Caddy: TLS, 보안 헤더, FE 정적 파일, /api·/uploads → backend)
@@ -68,20 +68,22 @@ docker compose -f deploy/compose.yml logs -f backend   # "Started VibeNoteApplic
 4. 참가자 코드는 그 뒤에 만든다 (웹 `/admin/signup-invites` 또는 `admin.sh invite create`). 12-10: 참가자용 1개 최대 5명·7일(12/17까지)
 5. 한도 면제 `AI_LIMITS_EXEMPT_USER_IDS`(데모 1번 + 운영자) → `up -d`
 
-## 3-2. mock으로 먼저 띄웠다가 GMS로 바꾸기 (O-1a AC4)
+## 3-2. mock으로 먼저 띄웠다가 실제 LLM으로 바꾸기 (O-1a AC4, 12-14부터 OpenAI)
 
 GMS 키가 아직 없으면 `LLM_PROVIDER=mock`·`ALLOW_MOCK_LLM=true`로 먼저 띄워 가입·업로드·새로고침·백업을 확인한다 (분석 결과는 고정 fixture). 키를 받으면:
 
-1. `deploy/.env`: `LLM_PROVIDER=gms`, `ALLOW_MOCK_LLM=false`, `GMS_API_KEY=…`, `GEMINI_API_KEY=…`(코드 Q&A 임베딩, 없으면 키워드 순서로만 답한다)
+1. `deploy/.env`: `LLM_PROVIDER=openai`(12-14 O-1c, 그 전에는 `gms`), `ALLOW_MOCK_LLM=false`, `OPENAI_API_KEY=…`, `GMS_API_KEY=…`(선택, 폴백), `GEMINI_API_KEY=…`(코드 Q&A 임베딩, 없으면 키워드 순서로만 답한다)
 2. `docker compose -f deploy/compose.yml up -d` → `logs -f backend`에서 기동 거부가 없는지
 3. 시연 계정으로 샘플 저장소를 분석해 **공개**로 바꾼 뒤 그 ID를 `SAMPLE_ANALYSIS_IDS`에 넣고 `up -d` (5절)
 4. mock 때 만든 분석은 fixture 결과라 시연에 쓰지 않는다 (필요하면 지운다)
-5. GMS 호출은 기본이 Spring AI(`GMS_CLIENT=spring-ai`, WP-15)다. GMS 응답이 이상하거나 기동이 거부되면 `deploy/.env`에 `GMS_CLIENT=rest`를 넣고 `up -d`로 예전 `RestClient` 호출로 되돌린다 (하루 상한·폴백·사용 기록은 같다)
+5. (O-1c, 12-14) GMS 추가 발급 불가라 **기본 공급자는 `openai`**다: `deploy/.env`에 `LLM_PROVIDER=openai`, `OPENAI_API_KEY=…`(같은 모델 `gpt-4.1-mini`), 남은 GMS 키는 `GMS_API_KEY=…`로 두면 OpenAI 장애 때 GMS가 받는다(없으면 빠진다). 바꾼 뒤 `up -d` → 분석 1번으로 `llm_usage_logs.provider`가 `openai`인지 본다
+6. OpenAI·GMS 호출은 기본이 Spring AI(`OPENAI_CLIENT`·`GMS_CLIENT=spring-ai`, WP-15)다. 아래 되돌리기는 기본 자리(OpenAI)는 `OPENAI_CLIENT=rest`, 폴백 자리(GMS)는 `GMS_CLIENT=rest`로 따로 한다. GMS 응답이 이상하거나 기동이 거부되면 `deploy/.env`에 `GMS_CLIENT=rest`를 넣고 `up -d`로 예전 `RestClient` 호출로 되돌린다 (하루 상한·폴백·사용 기록은 같다)
 
 ## 4. 비상 스위치·비용 (A7)
 
-- **배포에는 간이 분석 폴백이 없다** (#391): VM 4GB에 Ollama(qwen2.5-coder:7b)가 들어가지 않아 넣지 않았다. GMS가 실패하면 분석·AI 요청은 `LLM_503`으로 끝난다. 분석 요청 화면·`/terms` 4절은 "로컬 AI가 있으면 간이 분석, 없으면 실패"라 이 상태와 맞고, 간이 모드 배지는 간이 결과가 없으면 나오지 않는다.
-- 비용: VM 월 약 $35 (e2-medium + 디스크 30GB + 고정 IP). GMS는 팀 키 크레딧, Gemini 임베딩은 코드 Q&A 질문마다 조금. 예산 알림은 1절
+- OpenAI가 응답 없이 시간 초과로 실패하면 호출 하나가 최대 120초(OpenAI 60초 + GMS 60초)를 기다리고 하루 상한에도 `openai`·`gms` 두 행이 잡힌다 (429·5xx는 바로 넘어간다, O-1c). 이런 장애가 길면 `LLM_DISABLED=true`로 멈춘다
+- **배포에는 간이 분석 폴백이 없다** (#391): VM 4GB에 Ollama(qwen2.5-coder:7b)가 들어가지 않아 넣지 않았다. OpenAI·GMS가 모두 실패하면 분석·AI 요청은 `LLM_503`으로 끝난다. 분석 요청 화면·`/terms` 4절은 "로컬 AI가 있으면 간이 분석, 없으면 실패"라 이 상태와 맞고, 간이 모드 배지는 간이 결과가 없으면 나오지 않는다.
+- 비용: VM 월 약 $35 (e2-medium + 디스크 30GB + 고정 IP). OpenAI는 사용량 결제(분석 1번 약 $0.15, 월 한도를 건다), GMS는 팀 키 잔여 크레딧(폴백), Gemini 임베딩은 코드 Q&A 질문마다 조금. 예산 알림은 1절
 
 - LLM을 멈추려면 `deploy/.env`의 `LLM_DISABLED=true` → `docker compose -f deploy/compose.yml up -d` (backend만 다시 뜬다). AI 요청은 503 "AI 기능을 잠시 멈췄어요"가 되고 화면의 요청 버튼이 꺼진다.
 - 서비스 전체 하루 유료 호출 상한 `LLM_DAILY_CALL_LIMIT`(기본 1500, 분석 약 100회분). 자정(KST)에 다시 열린다. 실행기 스레드 수만큼 동시에 들어온 호출은 상한을 몇 건 넘을 수 있다.
@@ -141,7 +143,7 @@ deploy/restore.sh ~/vibenote-backups/db-20261213-043000.sql.gz ~/vibenote-backup
 
 ## 8. 남은 일 (사람, 체크리스트)
 
-- [ ] GMS 키를 받으면 3-2절 순서로 mock 해제 → 샘플 분석 → `SAMPLE_ANALYSIS_IDS` (O-1a AC4). 분석 1회 시간·GMS 호출 수·`docker stats` 메모리 최대, 1,000파일 이상 저장소 코드 질문 응답 시간을 잰다 (AC12)
+- [ ] (12-14부터 OpenAI 키로) 3-2절 순서로 mock 해제 → 샘플 분석 → `SAMPLE_ANALYSIS_IDS` (O-1a AC4). 분석 1회 시간·GMS 호출 수·`docker stats` 메모리 최대, 1,000파일 이상 저장소 코드 질문 응답 시간을 잰다 (AC12)
 - [ ] NCS 동기화를 쓸 거면 `DATA_GO_KR_SERVICE_KEY`를 넣고 관리자 동기화 시간·쪽 수를 한 번 잰다 (전체 마감 `ncs.total-timeout` 기본 100초, 넘거나 남은 시간이 한 쪽 상한(연결 5초 + 읽기 30초)보다 짧으면 저장 없이 502 `NCS_002`. 모자라면 실측 × 1.5로 올리고, 100초를 넘기면 FE `NCS_SYNC_TIMEOUT_MS`(120초)도 마감보다 길게 같이 늘린다, #327)
 - [ ] 발표 전: `DEMO_PASSWORD` 교체, **노출된 초대 코드 취소**(관리자 → 가입 초대), 봇 토큰 만료(2027-01-09) 확인, 발표 청중 코드는 O-1b에서 만든다
 - [ ] 시연·발표 전날: 백업을 사람 PC로 복사(6절)하고 복구 연습(WP-2 AC30)
