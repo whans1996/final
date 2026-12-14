@@ -11,9 +11,12 @@ import org.apache.ibatis.annotations.Select;
 @Mapper
 public interface LlmBudgetMapper {
 
-    /** since 이후 유료 공급자(gms·gemini) 호출 행 수. 성공·실패를 모두 센다. {@code idx_llm_usage_logs_created}를 쓴다. */
+    /**
+     * since 이후 유료 공급자(gms·gemini·openai, O-1c AC5) 호출 행 수. 성공·실패를 모두 센다. {@code
+     * idx_llm_usage_logs_created}를 쓴다.
+     */
     @Select(
             "SELECT COUNT(*) FROM llm_usage_logs WHERE created_at >= #{since} AND provider IN"
-                    + " ('gms', 'gemini')")
+                    + " ('gms', 'gemini', 'openai')")
     long countPaidSince(LocalDateTime since);
 }

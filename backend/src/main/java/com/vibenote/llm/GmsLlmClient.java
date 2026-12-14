@@ -21,6 +21,7 @@ public class GmsLlmClient implements LlmClient {
 
     static final String PROVIDER = "GMS";
 
+    private final String provider;
     private final RestClient restClient;
     private final String model;
     private final Map<String, String> stageModels;
@@ -30,6 +31,19 @@ public class GmsLlmClient implements LlmClient {
      * @param builder 타임아웃이 설정된 빌더 ({@link LlmConfig}). 테스트는 MockRestServiceServer를 묶은 빌더를 넘긴다
      */
     public GmsLlmClient(RestClient.Builder builder, LlmProperties.Gms props, LlmSchemas schemas) {
+        this(PROVIDER, builder, props, schemas);
+    }
+
+    /**
+     * @param provider 예외 메시지 접두어 ({@code GMS}·{@code OpenAI}, O-1c AC4). 같은 OpenAI 호환 형식을 다른 주소로
+     *     부른다
+     */
+    public GmsLlmClient(
+            String provider,
+            RestClient.Builder builder,
+            LlmProperties.Gms props,
+            LlmSchemas schemas) {
+        this.provider = provider;
         this.restClient =
                 builder.baseUrl(props.baseUrl())
                         .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + props.apiKey())
@@ -53,24 +67,24 @@ public class GmsLlmClient implements LlmClient {
                             .retrieve()
                             .body(JsonNode.class);
         } catch (RestClientException e) {
-            throw LlmUnavailableException.of(PROVIDER, e);
+            throw LlmUnavailableException.of(provider, e);
         }
         if (body == null) {
-            throw LlmUnavailableException.malformed(PROVIDER);
+            throw LlmUnavailableException.malformed(provider);
         }
         JsonNode choice = body.path("choices").path(0);
         JsonNode message = choice.path("message");
         // 거부 문장에는 프롬프트 일부가 들어 있을 수 있어 메시지에 넣지 않는다
         if (message.path("refusal").isString() && !message.path("refusal").asString().isBlank()) {
-            throw new LlmUnavailableException(PROVIDER + " 응답 거부");
+            throw new LlmUnavailableException(provider + " 응답 거부");
         }
         // 길이 초과로 잘린 JSON은 스키마를 지키지 못한다
         if ("length".equals(choice.path("finish_reason").asString(""))) {
-            throw new LlmUnavailableException(PROVIDER + " 응답 잘림");
+            throw new LlmUnavailableException(provider + " 응답 잘림");
         }
         JsonNode content = message.path("content");
         if (!content.isString()) {
-            throw LlmUnavailableException.malformed(PROVIDER);
+            throw LlmUnavailableException.malformed(provider);
         }
         JsonNode usage = body.path("usage");
         JsonNode respondedModel = body.path("model");

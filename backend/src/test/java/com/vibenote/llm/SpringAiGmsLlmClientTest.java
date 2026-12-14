@@ -108,6 +108,27 @@ class SpringAiGmsLlmClientTest {
     }
 
     @Test
+    void AC4_O1c_공급자_이름을_받으면_예외_접두어에_쓴다() {
+        status = 429;
+        body = "{\"error\":{\"message\":\"rate limited\",\"type\":\"requests\"}}";
+        String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1";
+        SpringAiGmsLlmClient openai =
+                new SpringAiGmsLlmClient(
+                        "OpenAI",
+                        new LlmProperties.Gms(
+                                KEY, baseUrl, "gpt-test", Map.of(), Duration.ofSeconds(5)),
+                        SCHEMAS);
+
+        assertThatThrownBy(
+                        () ->
+                                openai.complete(
+                                        new LlmRequest(LlmStage.OVERVIEW, Level.JUNIOR, PROMPT)))
+                .isInstanceOf(LlmUnavailableException.class)
+                .hasMessage("OpenAI 429");
+        assertThat(requests).hasSize(1);
+    }
+
+    @Test
     void AC2_단계_스키마를_strict로_보내고_응답을_LlmResponse로_바꾼다() {
         body = completion("model-a-2026-01-01", content("{\"summary\":\"요약\"}"), "stop");
 

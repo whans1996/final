@@ -76,12 +76,13 @@ GMS 키가 아직 없으면 `LLM_PROVIDER=mock`·`ALLOW_MOCK_LLM=true`로 먼저
 2. `docker compose -f deploy/compose.yml up -d` → `logs -f backend`에서 기동 거부가 없는지
 3. 시연 계정으로 샘플 저장소를 분석해 **공개**로 바꾼 뒤 그 ID를 `SAMPLE_ANALYSIS_IDS`에 넣고 `up -d` (5절)
 4. mock 때 만든 분석은 fixture 결과라 시연에 쓰지 않는다 (필요하면 지운다)
-5. GMS 호출은 기본이 Spring AI(`GMS_CLIENT=spring-ai`, WP-15)다. GMS 응답이 이상하거나 기동이 거부되면 `deploy/.env`에 `GMS_CLIENT=rest`를 넣고 `up -d`로 예전 `RestClient` 호출로 되돌린다 (하루 상한·폴백·사용 기록은 같다)
+5. (O-1c, 12-14) GMS 추가 발급 불가라 **기본 공급자는 `openai`**다: `deploy/.env`에 `LLM_PROVIDER=openai`, `OPENAI_API_KEY=…`(같은 모델 `gpt-4.1-mini`), 남은 GMS 키는 `GMS_API_KEY=…`로 두면 OpenAI 장애 때 GMS가 받는다(없으면 빠진다). 바꾼 뒤 `up -d` → 분석 1번으로 `llm_usage_logs.provider`가 `openai`인지 본다
+6. GMS 호출은 기본이 Spring AI(`GMS_CLIENT=spring-ai`, WP-15)다. GMS 응답이 이상하거나 기동이 거부되면 `deploy/.env`에 `GMS_CLIENT=rest`를 넣고 `up -d`로 예전 `RestClient` 호출로 되돌린다 (하루 상한·폴백·사용 기록은 같다)
 
 ## 4. 비상 스위치·비용 (A7)
 
-- **배포에는 간이 분석 폴백이 없다** (#391): VM 4GB에 Ollama(qwen2.5-coder:7b)가 들어가지 않아 넣지 않았다. GMS가 실패하면 분석·AI 요청은 `LLM_503`으로 끝난다. 분석 요청 화면·`/terms` 4절은 "로컬 AI가 있으면 간이 분석, 없으면 실패"라 이 상태와 맞고, 간이 모드 배지는 간이 결과가 없으면 나오지 않는다.
-- 비용: VM 월 약 $35 (e2-medium + 디스크 30GB + 고정 IP). GMS는 팀 키 크레딧, Gemini 임베딩은 코드 Q&A 질문마다 조금. 예산 알림은 1절
+- **배포에는 간이 분석 폴백이 없다** (#391): VM 4GB에 Ollama(qwen2.5-coder:7b)가 들어가지 않아 넣지 않았다. OpenAI·GMS가 모두 실패하면 분석·AI 요청은 `LLM_503`으로 끝난다. 분석 요청 화면·`/terms` 4절은 "로컬 AI가 있으면 간이 분석, 없으면 실패"라 이 상태와 맞고, 간이 모드 배지는 간이 결과가 없으면 나오지 않는다.
+- 비용: VM 월 약 $35 (e2-medium + 디스크 30GB + 고정 IP). OpenAI는 사용량 결제(분석 1번 약 $0.15, 월 한도를 건다), GMS는 팀 키 잔여 크레딧(폴백), Gemini 임베딩은 코드 Q&A 질문마다 조금. 예산 알림은 1절
 
 - LLM을 멈추려면 `deploy/.env`의 `LLM_DISABLED=true` → `docker compose -f deploy/compose.yml up -d` (backend만 다시 뜬다). AI 요청은 503 "AI 기능을 잠시 멈췄어요"가 되고 화면의 요청 버튼이 꺼진다.
 - 서비스 전체 하루 유료 호출 상한 `LLM_DAILY_CALL_LIMIT`(기본 1500, 분석 약 100회분). 자정(KST)에 다시 열린다. 실행기 스레드 수만큼 동시에 들어온 호출은 상한을 몇 건 넘을 수 있다.

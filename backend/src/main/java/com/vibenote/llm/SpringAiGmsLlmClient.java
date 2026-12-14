@@ -26,12 +26,21 @@ public class SpringAiGmsLlmClient implements LlmClient {
 
     static final String PROVIDER = GmsLlmClient.PROVIDER;
 
+    private final String provider;
     private final OpenAiChatModel chatModel;
     private final OpenAiChatOptions defaults;
     private final Map<String, String> stageModels;
     private final LlmSchemas schemas;
 
     public SpringAiGmsLlmClient(LlmProperties.Gms props, LlmSchemas schemas) {
+        this(PROVIDER, props, schemas);
+    }
+
+    /**
+     * @param provider 예외 메시지 접두어 ({@code GMS}·{@code OpenAI}, O-1c AC4). OpenAI 직접 호출도 같은 클래스로 부른다
+     */
+    public SpringAiGmsLlmClient(String provider, LlmProperties.Gms props, LlmSchemas schemas) {
+        this.provider = provider;
         this.defaults =
                 OpenAiChatOptions.builder()
                         .baseUrl(props.baseUrl())
@@ -61,27 +70,27 @@ public class SpringAiGmsLlmClient implements LlmClient {
         try {
             response = chatModel.call(new Prompt(new UserMessage(request.prompt()), options));
         } catch (OpenAIServiceException e) {
-            throw new LlmUnavailableException(PROVIDER + " " + e.statusCode());
+            throw new LlmUnavailableException(provider + " " + e.statusCode());
         } catch (OpenAIException e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
-            throw new LlmUnavailableException(PROVIDER + " " + cause.getClass().getSimpleName());
+            throw new LlmUnavailableException(provider + " " + cause.getClass().getSimpleName());
         }
         Generation generation = response.getResult();
         if (generation == null) {
-            throw LlmUnavailableException.malformed(PROVIDER);
+            throw LlmUnavailableException.malformed(provider);
         }
         AssistantMessage message = generation.getOutput();
         // 거부 문장에는 프롬프트 일부가 들어 있을 수 있어 메시지에 넣지 않는다
         if (message.getMetadata().get("refusal") instanceof String refusal && !refusal.isBlank()) {
-            throw new LlmUnavailableException(PROVIDER + " 응답 거부");
+            throw new LlmUnavailableException(provider + " 응답 거부");
         }
         // 길이 초과로 잘린 JSON은 스키마를 지키지 못한다
         if ("LENGTH".equalsIgnoreCase(generation.getMetadata().getFinishReason())) {
-            throw new LlmUnavailableException(PROVIDER + " 응답 잘림");
+            throw new LlmUnavailableException(provider + " 응답 잘림");
         }
         String content = message.getText();
         if (content == null || content.isBlank()) {
-            throw LlmUnavailableException.malformed(PROVIDER);
+            throw LlmUnavailableException.malformed(provider);
         }
         String responded = response.getMetadata().getModel();
         Usage usage = response.getMetadata().getUsage();

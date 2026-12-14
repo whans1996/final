@@ -222,16 +222,140 @@ class LlmConfigTest {
 
     @Test
     void 알_수_없는_provider면_기동_실패() {
-        runner.withPropertyValues("llm.provider=openai")
+        runner.withPropertyValues("llm.provider=anthropic")
                 .run(
                         context -> {
                             assertThat(context).hasFailed();
                             assertThat(context.getStartupFailure())
                                     .rootCause()
-                                    .hasMessageContaining("openai")
-                                    .hasMessageContaining("mock, gms, ollama, gemini")
+                                    .hasMessageContaining("anthropic")
+                                    .hasMessageContaining("mock, gms, ollama, gemini, openai")
                                     .hasMessageContaining("LLM_PROVIDER");
                         });
+    }
+
+    @Test
+    void AC1_O1c_openai면_OpenAI_GMS_Ollama_순서로_조립하고_공급자_이름을_나눠_기록한다() {
+        runner.withPropertyValues(
+                        "llm.provider=openai",
+                        "llm.openai.api-key=openai-key",
+                        "llm.openai.model=gpt-test",
+                        "llm.gms.api-key=gms-key")
+                .run(
+                        context -> {
+                            LlmClient client = context.getBean(LlmClient.class);
+                            assertThat(shape(client))
+                                    .isEqualTo(
+                                            "Guarded(Fallback(Logging(SpringAiGms),"
+                                                    + " Logging(SpringAiGms), Logging(Ollama)))");
+                            assertThat(providers(client))
+                                    .containsExactly("openai", "gms", "ollama");
+                        });
+    }
+
+    @ParameterizedTest(name = "openai={0}, gms={1}")
+    @org.junit.jupiter.params.provider.CsvSource(
+            delimiter = '|',
+            value = {
+                "spring-ai| rest| Guarded(Fallback(Logging(SpringAiGms), Logging(Gms),"
+                        + " Logging(Ollama)))",
+                "rest| spring-ai| Guarded(Fallback(Logging(Gms), Logging(SpringAiGms),"
+                        + " Logging(Ollama)))"
+            })
+    void AC1_O1c_두_자리의_client를_따로_고른다(String openai, String gms, String expected) {
+        runner.withPropertyValues(
+                        "llm.provider=openai",
+                        "llm.openai.api-key=openai-key",
+                        "llm.openai.model=gpt-test",
+                        "llm.openai.client=" + openai,
+                        "llm.gms.api-key=gms-key",
+                        "llm.gms.client=" + gms)
+                .run(
+                        context ->
+                                assertThat(shape(context.getBean(LlmClient.class)))
+                                        .isEqualTo(expected));
+    }
+
+    @Test
+    void AC2_O1c_GMS_키가_없으면_GMS를_빼고_기동한다() {
+        runner.withPropertyValues(
+                        "llm.provider=openai",
+                        "llm.openai.api-key=openai-key",
+                        "llm.openai.model=gpt-test",
+                        "llm.gms.api-key=")
+                .run(
+                        context -> {
+                            assertThat(context).hasNotFailed();
+                            assertThat(providers(context.getBean(LlmClient.class)))
+                                    .containsExactly("openai", "ollama");
+                        });
+    }
+
+    @Test
+    void AC3_O1c_OpenAI_키가_없으면_키_이름만_적고_기동_실패() {
+        runner.withPropertyValues(
+                        "llm.provider=openai",
+                        "llm.openai.api-key=",
+                        "llm.openai.model=gpt-test",
+                        "llm.gms.api-key=gms-key-SECRET")
+                .run(
+                        context -> {
+                            assertThat(context).hasFailed();
+                            assertThat(context.getStartupFailure())
+                                    .rootCause()
+                                    .isInstanceOf(IllegalStateException.class)
+                                    .hasMessageContaining("OPENAI_API_KEY")
+                                    .hasMessageContaining("LLM_PROVIDER")
+                                    .hasMessageNotContaining("GMS_API_KEY")
+                                    .hasMessageNotContaining("SECRET");
+                        });
+    }
+
+    @Test
+    void AC3_O1c_OpenAI_모델이_비었거나_단계_키가_틀리면_llm_openai_이름으로_기동_실패() {
+        runner.withPropertyValues(
+                        "llm.provider=openai", "llm.openai.api-key=k", "llm.openai.model=")
+                .run(
+                        context ->
+                                assertThat(context.getStartupFailure())
+                                        .rootCause()
+                                        .hasMessageContaining("llm.openai.model")
+                                        .hasMessageContaining("OPENAI_MODEL"));
+        runner.withPropertyValues(
+                        "llm.provider=openai",
+                        "llm.openai.api-key=k",
+                        "llm.openai.model=m",
+                        "llm.openai.stage-models.nope=m")
+                .run(
+                        context ->
+                                assertThat(context.getStartupFailure())
+                                        .rootCause()
+                                        .hasMessageContaining("llm.openai.stage-models")
+                                        .hasMessageContaining("nope"));
+    }
+
+    @Test
+    void AC2_O1c_gms_provider는_OpenAI_설정과_무관하게_그대로다() {
+        runner.withPropertyValues(
+                        "llm.provider=gms", "llm.gms.api-key=test-key", "llm.openai.api-key=")
+                .run(
+                        context ->
+                                assertThat(providers(context.getBean(LlmClient.class)))
+                                        .containsExactly("gms", "ollama"));
+    }
+
+    /** 사슬의 사용량 기록 공급자 이름을 순서대로. */
+    static java.util.List<String> providers(LlmClient client) {
+        if (client instanceof GuardedLlmClient guarded) {
+            return providers(guarded.delegate());
+        }
+        if (client instanceof FallbackLlmClient fallback) {
+            return fallback.chain().stream().flatMap(c -> providers(c).stream()).toList();
+        }
+        if (client instanceof UsageLoggingLlmClient logging) {
+            return java.util.List.of(logging.provider());
+        }
+        return java.util.List.of();
     }
 
     /** 조립 구조를 {@code Fallback(Logging(Gemini), Logging(Ollama))} 형태 문자열로 만든다. */
