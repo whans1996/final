@@ -70,3 +70,26 @@ export function setQuestionHidden(analysisId, questionId, hidden) {
     .patch(`/analyses/${analysisId}/quiz/questions/${questionId}`, { hidden })
     .then((res) => res.data)
 }
+
+// 퀴즈 문항 신고 (UC-2 R1, docs/specs/UC-2-quiz-trust.md 3.1절)
+
+/** 신고 사유 (서버 허용값과 같은 순서). */
+export const QUIZ_REPORT_REASONS = [
+  { value: 'WRONG_ANSWER', label: '정답이 틀렸어요' },
+  { value: 'AMBIGUOUS', label: '정답이 여러 개예요' },
+  { value: 'NOT_IN_CODE', label: '코드에 없는 내용이에요' },
+  { value: 'OTHER', label: '그 밖의 문제' },
+]
+
+/**
+ * 볼 수 있는 문항을 신고한다 (새 신고 201, 처리 전 신고 고침 200). 같은 사람이 다시 보내면 사유·설명이 바뀐다.
+ * 400 COMMON_400(사유·설명 300자), 404 QUIZ_404(볼 수 없는 문항), 409 QUIZ_003(이미 처리된 신고).
+ * @param {number} questionId
+ * @param {{ reason: 'WRONG_ANSWER' | 'AMBIGUOUS' | 'NOT_IN_CODE' | 'OTHER', comment?: string }} body
+ * @returns {Promise<{ questionId: number, reason: string, comment: string | null, status: 'OPEN' | 'ACCEPTED' | 'REJECTED', reportedAt: string }>}
+ */
+export function reportQuizQuestion(questionId, { reason, comment }) {
+  return http
+    .post(`/quiz-questions/${questionId}/reports`, { reason, comment: comment || null })
+    .then((res) => res.data)
+}
