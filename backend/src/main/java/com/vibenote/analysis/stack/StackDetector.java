@@ -1,6 +1,8 @@
 package com.vibenote.analysis.stack;
 
 import com.vibenote.analysis.domain.AnalysisFile;
+import com.vibenote.analysis.pipeline.FileSelector;
+import com.vibenote.analysis.pipeline.Layer;
 import com.vibenote.analysis.pipeline.SourceFile;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -40,6 +42,16 @@ public final class StackDetector {
     private static final Pattern JDBC = Pattern.compile("jdbc:(\\w+)");
 
     private static final String DGS = "GraphQL(DGS)";
+
+    /** Gradle 테스트 범위 의존성 줄 ({@code testImplementation 'com.h2database:h2'} 등). */
+    private static final Pattern GRADLE_TEST_LINE =
+            Pattern.compile("(?m)^[ \\t]*+(?:test|androidTest)\\w*+[ \\t(].*$");
+
+    private static final Pattern MAVEN_DEPENDENCY =
+            Pattern.compile("(?s)<dependency>((?:(?!</dependency>).)*+)</dependency>");
+
+    private static final Pattern MAVEN_TEST_SCOPE =
+            Pattern.compile("<scope>\\s*+test\\s*+</scope>");
 
     /** 빌드 파일 원문(소문자)에 든 조각 → 이름. 순서가 표시 순서다. */
     private static final List<Map.Entry<String, String>> BUILD_BACKEND =
@@ -179,9 +191,32 @@ public final class StackDetector {
         return fileName(path).equals("package.json");
     }
 
-    /** 설정 파일(application*.yml|yaml|properties)인지. */
+    /**
+     * 설정 파일(application*.yml|yaml|properties)인지. 테스트 폴더의 설정(예: {@code src/test/resources})은 뺀다
+     * (UC-3 리뷰).
+     */
     public static boolean isConfigFile(String path) {
-        return CONFIG_FILE.matcher(fileName(path)).matches();
+        return CONFIG_FILE.matcher(fileName(path)).matches()
+                && FileSelector.layer(path, null) != Layer.TEST;
+    }
+
+    /**
+     * 빌드 파일 원문에서 테스트 범위 의존성을 뺀다: Gradle {@code test*}·{@code androidTest*} 설정 줄, Maven {@code
+     * <scope>test</scope>} 의존성. 테스트 전용 H2·Testcontainers를 프로젝트 DB로 잡지 않게 한다 (UC-3 리뷰).
+     */
+    public static String withoutTestScope(String buildContent) {
+        String gradle = GRADLE_TEST_LINE.matcher(buildContent).replaceAll("");
+        Matcher m = MAVEN_DEPENDENCY.matcher(gradle);
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            m.appendReplacement(
+                    out,
+                    MAVEN_TEST_SCOPE.matcher(m.group(1)).find()
+                            ? ""
+                            : Matcher.quoteReplacement(m.group()));
+        }
+        m.appendTail(out);
+        return out.toString();
     }
 
     /** 설정 원문의 {@code jdbc:<종류>} 종류들 (소문자, 나온 순서). */
@@ -222,7 +257,7 @@ public final class StackDetector {
                 continue;
             }
             if (isBuildFile(path)) {
-                build.append(content.toLowerCase(Locale.ROOT)).append('\n');
+                build.append(withoutTestScope(content).toLowerCase(Locale.ROOT)).append('\n');
             } else if (isPackageJson(path)) {
                 packages.addAll(dependencyNames(content));
             } else if (isConfigFile(path)) {

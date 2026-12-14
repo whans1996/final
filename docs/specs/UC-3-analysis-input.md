@@ -25,6 +25,7 @@
 4. **Q4 스택 감지 확장**: 빌드 파일·`package.json`에 더해 `application*.yml|yaml|properties`를 본다.
    - DB: 빌드 의존성(`mysql-connector`·`postgresql`·`sqlite-jdbc`·`mariadb-java-client`·`h2database`·`ojdbc`·`mssql-jdbc`·`mongodb`), 설정 `jdbc:(\w+)`(mysql·postgresql·sqlite·mariadb·h2·oracle·sqlserver), `package.json`(`mysql2`·`mysql`·`pg`·`sqlite3`·`better-sqlite3`·`mongoose`·`mongodb`)
    - 도구: Flyway(`flyway`), Liquibase(`liquibase`), GraphQL(DGS)(`graphql-dgs`·`com.netflix.graphql.dgs`), GraphQL(`spring-boot-starter-graphql`·`spring-graphql`, `package.json` `graphql`), Spring Security(`spring-boot-starter-security`), JWT(`jjwt`·`java-jwt`·`nimbus-jose-jwt`, `package.json` `jsonwebtoken`)
+   - 테스트 범위는 보지 않는다 (리뷰 반영): Gradle `test*`·`androidTest*` 설정 줄, Maven `<scope>test</scope>` 의존성, 테스트 폴더의 설정 파일(`src/test/resources/application.yml` 등). 테스트 전용 H2·Testcontainers를 프로젝트 DB로 잡지 않게 한다
    - 요약 문장은 "{백엔드 이름들} 백엔드와 {프런트} 프런트, DB {DB 이름들}" (없는 부분은 뺀다). `stack_summary` 열(200자)을 넘지 않게 200자에서 자른다.
 5. **Q5 개요 빌드·설정 요약**: 개요 입력에 "빌드·설정 요약" 구획(1,500자 상한)을 고정으로 넣는다. 인덱스 전체(키를 가린 원문)에서 만든다.
    - 빌드 파일: 경로와 의존성 이름(Gradle `group:artifact` 따옴표 좌표의 artifact, Maven `<artifactId>`), `package.json`: 경로와 dependencies·devDependencies 이름
@@ -82,10 +83,10 @@ Mock fixture는 바꾸지 않는 것을 목표로 한다 (파일당 상한에 �
 | AC | 위치 |
 |---|---|
 | AC1·AC3·AC4·AC12 | `ConceptPromptsTest`, `ConceptResponseParserTest` |
-| AC2·AC4·AC5 | `QuizPromptsTest`, `QuizResponseParserTest` |
+| AC2·AC4·AC5 | `QuizPromptsTest`, `QuizEvidenceTest`(퀴즈 파일당 상한) |
 | AC5 | `ConceptResponseParserTest` |
 | AC6·AC7 | `StackDetectorTest` |
-| AC8·AC10 | `ExplainPromptsTest`(빌드 요약), `OverviewExplainerTest`, `PromptTemplatesTest` |
+| AC8·AC10 | `OverviewExplainerTest`(빌드 요약·자리표시자·템플릿), `AnalysisPipelineTest`(인덱스 조회), `PromptTemplatesTest` |
 | AC9 | `OverviewExplainerTest` |
 | AC11 | `ImportanceRankerTest` |
 | AC13·AC4 | `InterviewPromptsTest` |

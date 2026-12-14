@@ -45,6 +45,9 @@ public final class ExplainPrompts {
     private static final Pattern GRADLE_COORD =
             Pattern.compile("['\"]([\\w.-]+):([\\w.-]+)(?::[^'\"\\s]*)?['\"]");
 
+    /** npm 패키지 이름 모양. 이름에 줄바꿈·지시문을 넣은 키는 요약에 넣지 않는다 (UC-3 리뷰: 구분자 밖 구획의 인젝션). */
+    private static final Pattern NPM_NAME = Pattern.compile("[@\\w./-]{1,214}");
+
     private static final Pattern MAVEN_ARTIFACT =
             Pattern.compile("<artifactId>\\s*([^<\\s]+)\\s*</artifactId>");
 
@@ -193,10 +196,16 @@ public final class ExplainPrompts {
      */
     private static final Pattern IMPORT_LINE =
             Pattern.compile(
-                    "^\\s*(?:package\\s+[\\w.]+\\s*;?"
-                            + "|import\\s+(?:static\\s+)?[\\w.]+(?:\\.\\*)?\\s*;?"
-                            + "|import\\s+[^;'\"]*?\\s+from\\s+(['\"])[^'\"]+\\1\\s*;?"
-                            + "|import\\s+(['\"])[^'\"]+\\2\\s*;?)\\s*$");
+                    "^\\s*+(?:package\\s++[\\w.]++\\s*+;?+"
+                            + "|import\\s++(?:static\\s++)?+[\\w.]++\\*?+\\s*+;?+"
+                            + "|import\\s++[^;'\"]*?\\sfrom\\s++(['\"])[^'\"]++\\1\\s*+;?+"
+                            + "|import\\s++(['\"])[^'\"]++\\2\\s*+;?+)\\s*+$");
+
+    /**
+     * 이보다 긴 줄은 import로 보지 않고 그대로 둔다. 한 줄 import는 짧고, 아주 긴 줄에 정규식을 돌리지 않으려는 것이다 (UC-3 리뷰: 공백이 긴 줄의
+     * 되추적).
+     */
+    static final int MAX_IMPORT_LINE = 300;
 
     private static final Pattern LINE_NO_PREFIX = Pattern.compile("^(\\d+): ");
 
@@ -209,7 +218,7 @@ public final class ExplainPrompts {
         int no = 0;
         for (String line : (Iterable<String>) content.lines()::iterator) {
             no++;
-            if (IMPORT_LINE.matcher(line).matches()) {
+            if (line.length() <= MAX_IMPORT_LINE && IMPORT_LINE.matcher(line).matches()) {
                 continue;
             }
             if (!out.isEmpty()) {
@@ -458,10 +467,13 @@ public final class ExplainPrompts {
             String kind;
             if (StackDetector.isBuildFile(path)) {
                 kind = "빌드";
-                items = artifacts(content);
+                items = artifacts(StackDetector.withoutTestScope(content));
             } else if (StackDetector.isPackageJson(path)) {
                 kind = "package.json";
-                items = List.copyOf(StackDetector.dependencyNames(content));
+                items =
+                        StackDetector.dependencyNames(content).stream()
+                                .filter(n -> NPM_NAME.matcher(n).matches())
+                                .toList();
             } else if (StackDetector.isConfigFile(path)) {
                 kind = "설정";
                 items = configLines(content);

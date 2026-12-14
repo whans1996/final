@@ -124,6 +124,26 @@ class ConceptPromptsTest {
     }
 
     @Test
+    void UC3_AC4_와일드카드_import도_빼고_긴_줄은_정규식_없이_그대로_둔다() {
+        assertThat(
+                        com.vibenote.analysis.explain.ExplainPrompts.numberCodeLines(
+                                "import java.util.*;\nimport static a.B.*;\nclass A {}"))
+                .isEqualTo("3: class A {}");
+
+        // 리뷰: import 뒤에 공백이 아주 긴 줄도 바로 끝난다 (되추적 없음)
+        String spaces = "import" + " ".repeat(20000) + "x";
+        String jsLike = "import " + " a".repeat(140) + " ";
+        org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(
+                java.time.Duration.ofSeconds(2),
+                () -> {
+                    assertThat(com.vibenote.analysis.explain.ExplainPrompts.numberCodeLines(spaces))
+                            .isEqualTo("1: " + spaces);
+                    assertThat(com.vibenote.analysis.explain.ExplainPrompts.numberCodeLines(jsLike))
+                            .startsWith("1: import");
+                });
+    }
+
+    @Test
     void UC3_AC4_package_import_한_줄_문장은_빼고_원문_줄_번호를_둔다() {
         AnalysisFile java =
                 file(

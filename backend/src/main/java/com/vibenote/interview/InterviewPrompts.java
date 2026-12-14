@@ -73,7 +73,7 @@ public final class InterviewPrompts {
      * @param concepts {@code id | name | contextNote} 줄
      * @param files 줄 번호를 붙여 구분자로 감싼 코드
      * @param orderedFiles 파일 번호(1..n) 순서의 선별 파일
-     * @param codeLines 코드를 넣은 파일 번호 → 넣은 줄 수. 응답의 근거는 이 안에서만 받는다
+     * @param codeLines 코드를 넣은 파일 번호 → 모델이 본 마지막 줄 번호(원문 기준, import 줄을 빼도 원문 번호). 응답의 근거는 이 안에서만 받는다
      * @param conceptIds 개념 목록에 넣은 카드 id
      * @param ownership "지원자의 담당" 절 (T-1b AC2). 유효한 담당이 없으면 {@link #NONE}
      * @param notMineFileNos 코드를 넣은 담당 밖 파일 번호. NOT_MINE 근거는 이 안에서만 받는다 (T-1b AC4)
@@ -229,7 +229,7 @@ public final class InterviewPrompts {
                 valid ? List.copyOf(ownedPaths) : List.of());
     }
 
-    /** 코드를 넣은 파일 번호 → 코드 블록(파일 번호 순서), 넣은 줄 수. */
+    /** 코드를 넣은 파일 번호 → 코드 블록(파일 번호 순서), 모델이 본 마지막 원문 줄 번호. */
     private record Budget(Map<Integer, String> blocks, Map<Integer, Integer> codeLines) {}
 
     /** 후보 순서대로 예산 안에 들 파일 코드를 넣고 넘으면 거기서 멈춘다(첫 파일은 항상 넣는다). 코드는 파일 번호 순서로 둔다. */

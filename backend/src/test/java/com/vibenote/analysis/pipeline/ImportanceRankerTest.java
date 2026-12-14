@@ -53,6 +53,15 @@ class ImportanceRankerTest {
                 .formatted(n, n);
     }
 
+    /**
+     * {@link #usedAndIdleServices} 3개 선별 (UsedService 14점, 컨트롤러 11점은 경로 순 2개, 저장 순서는 layer → 경로).
+     */
+    private static final List<String> EXPECTED_WITHOUT_BUILD =
+            List.of(
+                    "src/main/java/a/web/C1Controller.java",
+                    "src/main/java/a/web/C2Controller.java",
+                    "src/main/java/a/service/UsedService.java");
+
     /** controller 3개가 UsedService를 import·호출하고 IdleService는 아무도 쓰지 않는다. */
     private static List<SourceFile> usedAndIdleServices() {
         List<SourceFile> files = new ArrayList<>();
@@ -274,7 +283,7 @@ class ImportanceRankerTest {
             files.add(file("frontend/src/util" + i + ".js", "const a = 1;"));
         }
         List<String> feConfigs =
-                List.of("z/tool0.config.js", "z/tool1.config.mjs", "z/tool2.config.cjs");
+                List.of("z/tool0.config.cjs", "z/tool1.config.mjs", "z/tool2.config.js");
         feConfigs.forEach(path -> files.add(file(path, "export default {};")));
 
         List<RankedFile> ranked = ranker.rank(files, 30);
@@ -283,12 +292,14 @@ class ImportanceRankerTest {
         assertThat(selectedPaths(ranked))
                 .filteredOn(p -> p.startsWith("frontend/") || p.startsWith("z/"))
                 .hasSize(10);
-        // UC-3 Q8: application 설정 1개는 고정석으로 먼저 들어가 config 상한 1자리를 쓴다. 나머지 BE 설정은 몫이 차서 상한을 차지하지 않는다
+        // UC-3 Q8: application 설정 1개는 고정석으로 먼저 들어가 config 상한 1자리를 쓴다. 나머지 BE 설정은 몫이 차서 상한을 차지하지
+        // 않는다.
+        // 남은 2자리에 #158 확장자(cjs·mjs)가 들어가 FE 설정으로 세는지도 본다
         assertThat(ranked)
                 .filteredOn(f -> f.selected() && f.layer() == Layer.CONFIG)
                 .extracting(RankedFile::path)
                 .containsExactlyInAnyOrder(
-                        "a/application0.yml", "z/tool0.config.js", "z/tool1.config.mjs");
+                        "a/application0.yml", "z/tool0.config.cjs", "z/tool1.config.mjs");
     }
 
     @Test
@@ -430,10 +441,8 @@ class ImportanceRankerTest {
 
     @Test
     void UC3_AC11_빌드_설정_파일이_없으면_기존_선별과_같다() {
-        List<SourceFile> files = usedAndIdleServices();
-        List<String> before = selectedPaths(ranker.rank(files, 3));
-
-        assertThat(before).noneMatch(p -> p.endsWith(".gradle") || p.contains("application"));
-        assertThat(selectedPaths(ranker.rank(files, 3))).isEqualTo(before);
+        // 점수 순 그대로: 많이 쓰이는 UsedService와 앞 컨트롤러 두 개 (고정석 없음)
+        assertThat(selectedPaths(ranker.rank(usedAndIdleServices(), 3)))
+                .containsExactlyElementsOf(EXPECTED_WITHOUT_BUILD);
     }
 }

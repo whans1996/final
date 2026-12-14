@@ -182,6 +182,41 @@ class StackDetectorTest {
                 .isEqualTo("DB SQLite");
     }
 
+    @Test
+    void UC3_AC7_테스트_범위_의존성과_테스트_폴더_설정은_DB로_보지_않는다() {
+        String gradle =
+                """
+                dependencies {
+                    runtimeOnly 'com.mysql:mysql-connector-j'
+                    testRuntimeOnly 'com.h2database:h2'
+                    testImplementation("org.testcontainers:postgresql:1.20.0")
+                }
+                """;
+        String pom =
+                """
+                <dependencies>
+                  <dependency><groupId>org.xerial</groupId><artifactId>sqlite-jdbc</artifactId></dependency>
+                  <dependency>
+                    <groupId>com.h2database</groupId><artifactId>h2</artifactId>
+                    <scope>test</scope>
+                  </dependency>
+                </dependencies>
+                """;
+
+        assertThat(
+                        StackDetector.detect(
+                                List.of(
+                                        new SourceFile("build.gradle", gradle),
+                                        new SourceFile(
+                                                "src/test/resources/application.yml",
+                                                "url: jdbc:h2:mem:test"))))
+                .isEqualTo("DB MySQL");
+        assertThat(StackDetector.detect(List.of(new SourceFile("pom.xml", pom))))
+                .isEqualTo("DB SQLite");
+        assertThat(StackDetector.isConfigFile("src/test/resources/application.yml")).isFalse();
+        assertThat(StackDetector.isConfigFile("src/main/resources/application.yml")).isTrue();
+    }
+
     private static com.vibenote.analysis.domain.AnalysisFile index(String path, String content) {
         com.vibenote.analysis.domain.AnalysisFile f =
                 new com.vibenote.analysis.domain.AnalysisFile();

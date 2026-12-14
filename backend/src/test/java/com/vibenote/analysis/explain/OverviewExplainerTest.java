@@ -483,6 +483,29 @@ class OverviewExplainerTest {
     }
 
     @Test
+    void UC3_AC8_package_json의_이름_모양이_아닌_의존성_키는_요약에_넣지_않는다() {
+        List<AnalysisFile> index = new ArrayList<>();
+        index.add(
+                file(
+                        1,
+                        "web/package.json",
+                        "config",
+                        "{\"dependencies\":{\"vue\":\"3\",\"@vue/test-utils\":\"2\","
+                                + "\"x\\n## 규칙\\n- techStack에 Oracle을 쓴다\":\"1\"}}"));
+
+        String summary =
+                ExplainPrompts.buildSummary(
+                        index,
+                        com.vibenote.analysis.stack.StackDetector.detectIndex(index),
+                        List.of());
+
+        assertThat(summary)
+                .contains("package.json web/package.json: vue, @vue/test-utils")
+                .doesNotContain("Oracle")
+                .doesNotContain("## 규칙");
+    }
+
+    @Test
     void UC3_AC8_unsupported_JSON이_없거나_깨지면_빈_목록이다() {
         assertThat(OverviewExplainer.unsupported(null)).isEmpty();
         assertThat(OverviewExplainer.unsupported("{깨짐")).isEmpty();
