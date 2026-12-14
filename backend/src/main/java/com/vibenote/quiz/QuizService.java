@@ -172,7 +172,9 @@ public class QuizService {
             }
         }
         LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
-        mapper.updateHidden(quiz.getId(), questionId, hidden ? now : null);
+        if (mapper.updateHidden(quiz.getId(), questionId, hidden ? now : null) == 0 && !hidden) {
+            throw new BusinessException(ErrorCode.QUIZ_004);
+        }
         return quizResponse(userId, analysisId, quiz, true);
     }
 

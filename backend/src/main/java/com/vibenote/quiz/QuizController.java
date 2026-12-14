@@ -88,7 +88,9 @@ public class QuizController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "보이는 문항이 하나뿐인데 숨기려 함 (QUIZ_409, details.hidden)",
+            description =
+                    "보이는 문항이 하나뿐인데 숨기려 함 (QUIZ_409, details.hidden), 신고 인정으로 무효가 된 문항을 다시 보이게 함"
+                            + " (QUIZ_004, UC-2)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PatchMapping("/analyses/{id:\\d+}/quiz/questions/{questionId:\\d+}")
     public QuizResponse setQuestionHidden(

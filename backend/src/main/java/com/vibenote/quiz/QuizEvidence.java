@@ -1,5 +1,6 @@
 package com.vibenote.quiz;
 
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -55,22 +56,31 @@ public record QuizEvidence(String path, String quote) {
         if (source == null) {
             return null;
         }
-        String text = stripLineNumbers(quote.asString().replace("‹‹‹", "<<<")).strip();
-        if (text.length() < MIN_QUOTE
-                || text.length() > MAX_QUOTE
-                || text.lines().count() > MAX_LINES) {
-            return null;
+        // 인용은 줄 번호를 붙여 옮겼을 수도, 뗀 채 옮겼을 수도 있다. 원문 줄이 "200: …"처럼 숫자로 시작하면 번호를 한 번 더 떼면 안 되므로
+        // 뗀 것과 그대로인 것을 차례로 맞춰 본다 (UC-2 리뷰). 원문 쪽 줄 번호는 한 번만 뗀다
+        String raw = quote.asString().replace("‹‹‹", "<<<").strip();
+        String haystack = normalize(source.seen());
+        for (String candidate : List.of(stripLineNumbers(raw).strip(), raw)) {
+            if (candidate.length() < MIN_QUOTE
+                    || candidate.length() > MAX_QUOTE
+                    || candidate.lines().count() > MAX_LINES) {
+                continue;
+            }
+            String needle = spaces(candidate);
+            if (needle.length() >= MIN_QUOTE && haystack.contains(needle)) {
+                return new QuizEvidence(source.path(), candidate);
+            }
         }
-        String needle = normalize(text);
-        if (needle.length() < MIN_QUOTE || !normalize(source.seen()).contains(needle)) {
-            return null;
-        }
-        return new QuizEvidence(source.path(), text);
+        return null;
     }
 
-    /** 줄마다 앞 번호를 떼고 공백 연속을 공백 하나로 줄인다 (비교용). */
+    /** 줄마다 앞 번호를 한 번 떼고 공백 연속을 공백 하나로 줄인다 (모델이 본 원문 비교용). */
     static String normalize(String text) {
-        return SPACES.matcher(stripLineNumbers(text)).replaceAll(" ").strip();
+        return spaces(stripLineNumbers(text));
+    }
+
+    private static String spaces(String text) {
+        return SPACES.matcher(text).replaceAll(" ").strip();
     }
 
     private static String stripLineNumbers(String text) {

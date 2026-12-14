@@ -4,7 +4,7 @@ import http from '@/api/http'
 
 /**
  * 분석의 퀴즈 (정답·해설·개념은 담지 않는다). 남의·없는 분석이면 404 ANALYSIS_404, 퀴즈가 없으면 404 QUIZ_404.
- * @returns {Promise<{ quizId: number, analysisId: number, questions: { id: number, no: number, question: string, choices: string[], type: 'MCQ' | 'OX' | 'CODE_BLANK', code: string | null }[], lastAttempt: { attemptId: number, score: number, total: number, createdAt: string } | null, owner: boolean, hiddenQuestions: { id: number, question: string }[] }>}
+ * @returns {Promise<{ quizId: number, analysisId: number, questions: { id: number, no: number, question: string, choices: string[], type: 'MCQ' | 'OX' | 'CODE_BLANK', code: string | null }[], lastAttempt: { attemptId: number, score: number, total: number, createdAt: string } | null, owner: boolean, hiddenQuestions: { id: number, question: string, invalidated: boolean }[] }>}
  */
 export function fetchAnalysisQuiz(analysisId) {
   return http.get(`/analyses/${analysisId}/quiz`).then((res) => res.data)
@@ -63,7 +63,7 @@ export function fetchWrongNotes() {
 
 /**
  * 내 분석 퀴즈 문항을 숨기거나 다시 보인다 (WP-7 AC19). 응답은 fetchAnalysisQuiz와 같은 형식(owner·hiddenQuestions 포함)이다.
- * 404 ANALYSIS_404(주인 아님)·QUIZ_404, 409 QUIZ_409(보이는 마지막 문항).
+ * 404 ANALYSIS_404(주인 아님)·QUIZ_404, 409 QUIZ_409(보이는 마지막 문항)·QUIZ_004(신고 인정으로 무효가 된 문항을 다시 보이기, UC-2).
  */
 export function setQuestionHidden(analysisId, questionId, hidden) {
   return http

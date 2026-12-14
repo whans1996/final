@@ -17,6 +17,10 @@ public interface QuizReportMapper {
     Optional<QuizReport> findMine(
             @Param("userId") long userId, @Param("questionId") long questionId);
 
+    /** {@link #findMine}의 잠금 읽기. 동시 요청이 넣은 행을 볼 때 쓴다. */
+    Optional<QuizReport> lockMine(
+            @Param("userId") long userId, @Param("questionId") long questionId);
+
     int insert(
             @Param("userId") long userId,
             @Param("questionId") long questionId,

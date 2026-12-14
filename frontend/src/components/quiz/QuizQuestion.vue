@@ -33,6 +33,11 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'update:confident'])
 
 /** 정답일 때만 튄다. 오답에는 벌주는 연출을 넣지 않는다 */
+// UC-2: 저장된 문항(숫자 id)만 신고한다. 랜딩 샘플 퀴즈(B, id 'landing-sample')는 비회원·저장 안 된 문항이라 신고 버튼이 없다
+const reportId = computed(() => {
+  const id = props.result?.questionId ?? props.question.id
+  return Number.isInteger(id) ? id : null
+})
 const popKey = computed(() => (props.popDelay !== null && props.result?.correct ? 1 : null))
 
 const choices = computed(() => props.result?.choices ?? props.question.choices)
@@ -146,7 +151,7 @@ function choiceClass(index) {
         {{ reviewLabel(result.review) }}
       </RewardPop>
       <ConceptCard v-if="result.concept" :concept="result.concept" />
-      <QuizQuestionReport :question-id="result.questionId ?? question.id" />
+      <QuizQuestionReport v-if="reportId !== null" :question-id="reportId" />
     </template>
   </li>
 </template>

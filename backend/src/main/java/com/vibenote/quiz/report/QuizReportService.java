@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,9 +65,18 @@ public class QuizReportService {
         var mine = mapper.findMine(userId, questionId);
         boolean created = mine.isEmpty();
         if (created) {
-            mapper.insert(userId, questionId, reason, comment, now);
-        } else if (mine.get().status() != QuizReportStatus.OPEN
-                || mapper.updateOpen(mine.get().id(), reason, comment, now) == 0) {
+            try {
+                mapper.insert(userId, questionId, reason, comment, now);
+            } catch (DuplicateKeyException e) {
+                // 같은 사람의 동시 요청(탭 두 개·재시도)이 먼저 넣었다: 그 신고를 고치는 것으로 본다 (UC-2 리뷰)
+                created = false;
+                mine = mapper.lockMine(userId, questionId);
+            }
+        }
+        if (!created
+                && (mine.isEmpty()
+                        || mine.get().status() != QuizReportStatus.OPEN
+                        || mapper.updateOpen(mine.get().id(), reason, comment, now) == 0)) {
             throw new BusinessException(ErrorCode.QUIZ_003);
         }
         QuizReport saved =

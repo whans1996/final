@@ -37,6 +37,14 @@
         WHERE user_id = #{userId} AND question_id = #{questionId}
     </select>
 
+    <!-- 동시 요청이 먼저 넣은 행: 일관 읽기 스냅숏에 안 보이므로 잠금 읽기로 최신 행을 본다 -->
+    <select id="lockMine" resultMap="report">
+        SELECT id, user_id, question_id, reason, comment, status, created_at, updated_at
+        FROM quiz_question_reports
+        WHERE user_id = #{userId} AND question_id = #{questionId}
+        FOR UPDATE
+    </select>
+
     <insert id="insert">
         INSERT INTO quiz_question_reports (user_id, question_id, reason, comment, status, created_at, updated_at)
         VALUES (#{userId}, #{questionId}, #{reason}, #{comment}, 'OPEN', #{now}, #{now})
@@ -99,7 +107,7 @@
 
     <update id="invalidateQuestion">
         UPDATE quiz_questions
-        SET invalidated_at = #{now}, hidden_at = COALESCE(hidden_at, #{now})
+        SET invalidated_at = COALESCE(invalidated_at, #{now}), hidden_at = COALESCE(hidden_at, #{now})
         WHERE id = #{questionId}
     </update>
 </mapper>

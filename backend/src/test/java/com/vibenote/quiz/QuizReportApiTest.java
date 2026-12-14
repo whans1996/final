@@ -237,6 +237,36 @@ class QuizReportApiTest extends QuizTestSupport {
     }
 
     @Test
+    void UC2_AC10_이미_숨긴_문항의_숨김_시각은_그대로이고_보이는_마지막_문항도_인정한다() throws Exception {
+        long owner = createUser("rhowner");
+        long adminId = createUser("rhadmin");
+        long analysis = insertAnalysis(owner, false);
+        List<Long> q = insertQuestions(insertQuiz(analysis), new int[] {0, 0});
+        jdbc.update(
+                "UPDATE quiz_questions SET hidden_at = '2026-11-01 10:00:00' WHERE id = ?",
+                q.get(1));
+        report(owner, q.get(0), WRONG).andExpect(status().isCreated());
+        report(owner, q.get(1), WRONG).andExpect(status().isCreated());
+
+        resolve(adminId, q.get(1), "accept").andExpect(status().isNoContent());
+        // 주인 숨김은 보이는 마지막 문항을 막지만(QUIZ_409), 틀린 문항은 모두에게서 빠져야 하므로 인정은 막지 않는다 (spec 1.1절 7)
+        resolve(adminId, q.get(0), "accept").andExpect(status().isNoContent());
+
+        assertThat(
+                        count(
+                                "quiz_questions",
+                                "id = ? AND hidden_at = '2026-11-01 10:00:00' AND invalidated_at IS"
+                                        + " NOT NULL",
+                                q.get(1)))
+                .isEqualTo(1);
+        mockMvc.perform(
+                        get("/api/analyses/{id}/quiz", analysis)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions.length()").value(0));
+    }
+
+    @Test
     void UC2_AC12_무효_문항은_주인이_다시_보이게_할_수_없고_숨김_목록에_무효로_나온다() throws Exception {
         long owner = createUser("riowner");
         long adminId = createUser("riadmin");

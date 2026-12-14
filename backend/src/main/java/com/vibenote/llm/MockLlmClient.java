@@ -55,7 +55,6 @@ public class MockLlmClient implements LlmClient {
     /** FLOW_LEVEL 프롬프트 단계 머리 줄 ({@code FlowLevelExplainer.steps}, WP-6). */
     private static final Pattern FLOW_LEVEL_STEP = Pattern.compile("<<<STEP no=(\\d+)");
 
-    /** QUIZ_CHECK 프롬프트 문항 머리 줄 ({@code QuizCheck.questions}). */
     /** QUIZ 프롬프트 코드 구획의 파일 블록 ({@code ExplainPrompts.fileBlock}, 줄 번호 붙은 내용). */
     private static final Pattern QUIZ_FILE_BLOCK =
             Pattern.compile("(?s)<<<FILE no=(\\d+) [^\n]*>>>\n(.*?)\n<<<END FILE>>>");
@@ -63,6 +62,7 @@ public class MockLlmClient implements LlmClient {
     /** 줄 번호 {@code 12: } 뒤의 내용. */
     private static final Pattern NUMBERED_LINE = Pattern.compile("^\\d+: (.*)$");
 
+    /** QUIZ_CHECK 프롬프트 문항 머리 줄 ({@code QuizCheck.questions}). */
     private static final Pattern QUIZ_CHECK_QUESTION = Pattern.compile("<<<QUESTION no=(\\d+)>>>");
 
     /** INTERVIEW_FEEDBACK 프롬프트 "관련 개념" 절의 첫 카드 줄 ({@code 7 | 이름 ...}, I-1b). */

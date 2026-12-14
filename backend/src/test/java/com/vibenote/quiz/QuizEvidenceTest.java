@@ -107,6 +107,36 @@ class QuizEvidenceTest {
     }
 
     @Test
+    void AC1_원문_줄이_숫자_키로_시작해도_번호_없이_옮긴_인용을_원문으로_본다() {
+        Map<Integer, QuizEvidence.Source> sources =
+                Map.of(
+                        1,
+                        new QuizEvidence.Source(
+                                "src/status.js",
+                                ExplainPrompts.numberLines(
+                                        "const MESSAGES = {\n"
+                                                + "  200: \"OK\",\n"
+                                                + "  404: \"Not Found\",\n"
+                                                + "};")));
+        String asIs =
+                "{\"fileNo\": 1, \"quote\": \"200: \\\"OK\\\",\\n  404: \\\"Not Found\\\",\"}";
+        String numbered = "{\"fileNo\": 1, \"quote\": \"2:   200: \\\"OK\\\",\"}";
+
+        List<GeneratedQuestion> result =
+                QuizResponseParser.parse(
+                        json("{\"questions\": [" + item(1, asIs) + "," + item(2, numbered) + "]}"),
+                        Set.of(),
+                        sources,
+                        42L,
+                        1,
+                        10);
+
+        assertThat(result)
+                .extracting(q -> q.evidence().quote())
+                .containsExactly("200: \"OK\",\n  404: \"Not Found\",", "200: \"OK\",");
+    }
+
+    @Test
     void AC2_인용이_5자_미만이거나_300자를_넘거나_6줄_이상이면_버린다() {
         String shortQuote = "{\"fileNo\": 1, \"quote\": \"ok(\"}";
         String longQuote = "{\"fileNo\": 1, \"quote\": \"" + "a".repeat(301) + "\"}";

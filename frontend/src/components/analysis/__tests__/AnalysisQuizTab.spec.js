@@ -72,6 +72,15 @@ describe('AnalysisQuizTab (F-14)', () => {
     expect(start.text()).toBe('퀴즈 풀기')
   })
 
+  it('UC-2 신고 인정으로 보이는 문항이 0개면 "퀴즈 풀기" 대신 안내를 보여 준다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz({ questions: [] }))
+
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-action="start-quiz"]').exists()).toBe(false)
+    expect(wrapper.find('[data-message="no-visible"]').text()).toContain('풀 문항이 남지 않았어요')
+  })
+
   it('AC9 지난 풀이가 있으면 점수·시각과 "다시 풀기"를 보여 준다', async () => {
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue(
       quiz({

@@ -69,6 +69,8 @@
     <update id="updateHidden">
         UPDATE quiz_questions SET hidden_at = #{hiddenAt}
         WHERE id = #{questionId} AND quiz_id = #{quizId}
+        <!-- UC-2 AC12: 확인 뒤 관리자 인정이 먼저 커밋돼도 무효 문항을 다시 보이게 하지 않는다 -->
+        <if test="hiddenAt == null">AND invalidated_at IS NULL</if>
     </update>
 
     <!-- UC-2 AC12: 신고 인정으로 무효가 된 문항 (주인이 다시 보이게 할 수 없다) -->
