@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #512) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | UC-8 (로드맵 트랙 6 사용자점검, 12/15~12/16) |
 | 우선순위 | 동결 예외 (12-13 사용자 점검, 기획서 7.9절) |
 | 영역 오너 | A 김동환 (분석·학습·퀴즈·직무·대시보드. 공통 파일 `concept/`·`views/concept/`·`components/concept/`·`openapi.json`도 A가 고치고 김준섭을 @멘션, 12-13 사용자 결정) |
