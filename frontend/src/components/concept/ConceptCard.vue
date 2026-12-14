@@ -10,6 +10,7 @@ import { categoryLabel } from '@/utils/conceptCategories'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import LearningStatusBadge from '@/components/concept/LearningStatusBadge.vue'
+import InlineMarkdown from '@/components/concept/InlineMarkdown'
 import { Heart, NotebookPen } from 'lucide-vue-next'
 
 const props = defineProps({
@@ -51,7 +52,7 @@ const rated = computed(() => Number(props.concept.avgRating ?? 0) > 0)
         </template>
       </span>
       <p class="m-0 line-clamp-2 text-sm text-text-muted" data-field="summary">
-        {{ concept.summary }}
+        <InlineMarkdown :source="concept.summary" />
       </p>
       <span class="mt-auto flex gap-4 text-sm">
         <span v-if="rated" class="text-warning" data-field="rating" :aria-label="`평점 ${rating}`"

@@ -1,7 +1,8 @@
 <script setup>
 // 개념 카드 본문 (F-10 AC9·AC14). renderMarkdown의 블록 배열을 텍스트 보간·h()로 그린다. v-html을 쓰지 않는다.
-import { computed, h } from 'vue'
+import { computed } from 'vue'
 import { renderMarkdown } from './markdown'
+import { renderInlineToken } from './InlineMarkdown'
 
 const props = defineProps({
   /** Markdown 원문 */
@@ -10,17 +11,10 @@ const props = defineProps({
 
 const blocks = computed(() => renderMarkdown(props.source))
 
-// 요소별 스타일은 렌더러가 붙이는 Tailwind 클래스로 둔다 (CD-1a, scoped 스타일 없음)
-const INLINE_CODE = 'rounded-sm bg-code-bg px-1 text-sm text-code-text'
-
-function renderToken(token) {
-  if (token.type === 'code') return h('code', { class: INLINE_CODE }, token.text)
-  if (token.type === 'strong') return h('strong', token.children.map(renderToken))
-  return token.text
-}
+// 요소별 스타일은 렌더러가 붙이는 Tailwind 클래스로 둔다 (CD-1a, scoped 스타일 없음). 인라인 코드 클래스는 InlineMarkdown.js와 같이 쓴다
 
 /** 인라인 토큰(text·code·strong) 묶음. 문자열 자식은 텍스트 노드가 되어 HTML로 해석되지 않는다. */
-const Inline = (inlineProps) => inlineProps.tokens.map(renderToken)
+const Inline = (inlineProps) => inlineProps.tokens.map(renderInlineToken)
 Inline.props = ['tokens']
 </script>
 
