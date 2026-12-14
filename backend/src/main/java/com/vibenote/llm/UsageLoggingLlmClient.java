@@ -21,8 +21,8 @@ public class UsageLoggingLlmClient implements LlmClient {
     private final LlmUsageLogMapper mapper;
 
     /**
-     * @param provider {@code llm_usage_logs.provider}에 적을 공급자 ({@code gms|ollama|gemini|mock}, F-27
-     *     AC9)
+     * @param provider {@code llm_usage_logs.provider}에 적을 공급자 ({@code
+     *     openai|gms|ollama|gemini|mock}, F-27·O-1c AC9)
      * @param model 실패 행에 적을 설정 모델명 (성공 행은 응답의 모델명)
      */
     public UsageLoggingLlmClient(
@@ -108,5 +108,10 @@ public class UsageLoggingLlmClient implements LlmClient {
 
     LlmClient delegate() {
         return delegate;
+    }
+
+    /** 기록할 공급자 이름 (테스트가 사슬 순서를 본다, O-1c). */
+    String provider() {
+        return provider;
     }
 }

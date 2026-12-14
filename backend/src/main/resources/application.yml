@@ -80,7 +80,7 @@ app:
     invite-required: ${SIGNUP_INVITE_REQUIRED:true}
   # 고지(/terms) 버전. FE src/content/terms.js 본문을 바꾸면 같이 올린다 (AC4)
   terms:
-    version: "2026-12-07"
+    version: "2026-12-14"
   # 고용24 공채속보 (docs/specs/WP-8-job.md H5, DS-11). 키가 비면 부르지 않고 검색 링크만 준다. 공고는 저장하지 않고
   # 직무별로 메모리에만 캐시한다 (성공 1시간·실패 5분)
   work24:
@@ -281,14 +281,14 @@ pitch:
   max-tech-choices: 6
 
 # LlmConfig가 provider별로 LlmClient 하나를 조립한다 (docs/specs/F-00-llm-client.md, F-27-gms-provider.md).
-# mock | gms | ollama | gemini. gms는 실패(4xx·5xx·타임아웃·거부·잘림·형식 오류)하면 재시도 없이 ollama(간이 모드)로 폴백한다.
+# mock | gms | ollama | gemini | openai(O-1c, 실패하면 GMS(키 있을 때) → ollama). gms는 실패(4xx·5xx·타임아웃·거부·잘림·형식 오류)하면 재시도 없이 ollama(간이 모드)로 폴백한다.
 # gemini는 평가 비교용으로 폴백하지 않는다. GMS·Ollama에는 llm-schemas/<stage>.json으로 출력 형식을 강제한다.
 llm:
   provider: ${LLM_PROVIDER:mock}
   # 비상 스위치 (WP-2 AC19, A7): true면 공급자를 부르지 않고 AI 요청 접수는 503 LLM_001이다. 바꾸면 재시작(docker compose up -d)
   disabled: ${LLM_DISABLED:false}
   budget:
-    # 서비스 전체 하루(Asia/Seoul) 유료 공급자(gms·gemini) 호출 상한 (WP-2 AC20). 분석 1회 약 10~15호출 → 약 100회분. O-1a 실측 뒤 조정
+    # 서비스 전체 하루(Asia/Seoul) 유료 공급자(gms·gemini·openai) 호출 상한 (WP-2 AC20, O-1c). 분석 1회 약 10~15호출 → 약 100회분. O-1a 실측 뒤 조정
     daily-calls: ${LLM_DAILY_CALL_LIMIT:1500}
   gms:
     api-key: ${GMS_API_KEY:}
@@ -299,6 +299,14 @@ llm:
     timeout: 60s
     # GMS를 부르는 방식 (WP-15): spring-ai(기본, Spring AI OpenAiChatModel) | rest(되돌리기, RestClient 직접 호출). 다른 값이면 기동 실패
     client: ${GMS_CLIENT:spring-ai}
+  # O-1c (결정로그 12-14): GMS 추가 발급 불가 → 같은 모델을 OpenAI API로 직접. provider=openai면 사슬은 OpenAI → GMS(키 있을 때) → Ollama
+  openai:
+    api-key: ${OPENAI_API_KEY:}
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    model: ${OPENAI_MODEL:gpt-4.1-mini}
+    stage-models: {}
+    timeout: 60s
+    client: ${OPENAI_CLIENT:spring-ai}
   gemini:
     api-key: ${GEMINI_API_KEY:}
     # 평가 비교·판정 전용 (김동환 결제 Tier 1, 12-01). 11월 무료 등급 때 고른 안정 모델 (gemini-2.5-flash는 deprecated)

@@ -74,7 +74,7 @@ SSAFY 관통 프로젝트(2026-11-17 시작, 12-24 발표). Spring Boot 4 + MyBa
 3. `wip`가 아닌 커밋은 git hook이 변경된 영역의 포맷·린트·관련 테스트를 돌리고(빠른 검사), push 전에는 pre-push hook이 바뀐 영역의 전체 검증을 돌린다(tip이 wip면 건너뜀). 실패하면 거부한다. **`--no-verify`로 우회하지 않는다.**
 4. **이미 커밋된 Flyway 파일(`V*__*.sql`)은 수정하지 않는다.** 고칠 내용은 새 버전 파일로 추가한다. 예외: develop에 아직 머지되지 않은 내 파일은 번호가 겹칠 때 `git mv`로 **이름(번호)만** 바꿀 수 있다 (CI `check-migrations`가 알린다).
 5. **`.env`와 키 파일은 읽거나 커밋하지 않는다.** 키는 환경변수로만 받고, 예시는 `.env.example`에 둔다. `.env`는 PC마다 저장소 밖 `~/.vibenote/.env`에 둔다 (#249, 루트에 남아 있으면 사람이 `node scripts/setup.mjs --move-env`). 하네스 가드는 실수 방지이고 보안 경계가 아니다 (`docs/conventions.md` 7절).
-6. **LLM은 기본 `mock` 프로필로 쓴다.** 실제 LLM 호출(서비스 공급자 GMS는 팀 키 크레딧을 쓰고, Ollama·평가 비교용 Gemini도 같다)은 사람이 요청할 때 `prompt-evaluator` 에이전트로만 한다. 실호출 테스트는 `@Tag("live")`로 두고 사람만 `liveTest`로 돌린다.
+6. **LLM은 기본 `mock` 프로필로 쓴다.** 실제 LLM 호출(서비스 공급자 OpenAI는 사용량 결제(12-14 O-1c), 폴백 GMS는 팀 키 크레딧을 쓰고, Ollama·평가 비교용 Gemini도 같다)은 사람이 요청할 때 `prompt-evaluator` 에이전트로만 한다. 실호출 테스트는 `@Tag("live")`로 두고 사람만 `liveTest`로 돌린다.
 7. **spec 범위 밖 기능을 임의로 추가하지 않는다.** 필요하면 spec의 "결정 필요"에 적고 사람에게 묻는다.
 8. 기획이 바뀌면 `docs/결정로그.md` 맨 아래에 한 줄 추가한다 (기존 행은 고치지 않는다).
 9. **API를 바꾸면 `docs/api/openapi.json`도 함께 커밋한다.** CI가 코드와 다르면 실패시킨다. Controller·DTO에는 Swagger 어노테이션을 단다 (`backend/CLAUDE.md`).
@@ -129,7 +129,7 @@ SSAFY 관통 프로젝트(2026-11-17 시작, 12-24 발표). Spring Boot 4 + MyBa
 | `reviewer` | 커밋 묶음이나 PR 전에 spec·컨벤션·보안 기준으로 리뷰할 때 |
 | `contract-checker` | spec의 API 계약, `openapi.json`(BE), FE `src/api`가 일치하는지 볼 때 |
 | `ui-verifier` | FE 변경 후 실제 화면 렌더링과 콘솔 에러를 볼 때 |
-| `prompt-evaluator` | 프롬프트 품질을 실제 LLM으로 평가할 때. **수동 전용, GMS 크레딧 소모** (러너가 지원하는 단계는 에이전트 파일 참고) |
+| `prompt-evaluator` | 프롬프트 품질을 실제 LLM으로 평가할 때. **수동 전용, OpenAI 요금·GMS 크레딧 소모** (러너가 지원하는 단계는 에이전트 파일 참고) |
 
 ## 환경
 

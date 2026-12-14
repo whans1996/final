@@ -23,7 +23,7 @@ com.vibenote
 ├─ post            게시글(게시판 3종), 댓글 (F-17, F-18)
 ├─ challenge       학습 챌린지 관리, 참여·달성도 집계 (F-24, F-25)
 ├─ team            팀·초대 코드, 팀 분석 공유·이해도, 팀 챌린지 (F-20a~c, T-1 팀 프로젝트. 11-26 합의로 B → A 영역)
-├─ llm             LlmClient와 구현체(Mock, GMS, Ollama, Gemini), 단계 출력 스키마, 프롬프트 로더, 사용량 로그
+├─ llm             LlmClient와 구현체(Mock, GMS·OpenAI, Ollama, Gemini), 단계 출력 스키마, 프롬프트 로더, 사용량 로그
 └─ common          예외, GlobalExceptionHandler, 페이지, JsonTypeHandler, 보안 설정, 유틸
 ```
 
@@ -95,15 +95,15 @@ com.vibenote
 ## LLM
 
 - 모든 호출은 `llm.LlmClient` 인터페이스로 한다. 구현체는 `MockLlmClient`, `GmsLlmClient`(SSAFY GMS, OpenAI 호환), `OllamaLlmClient`, `GeminiLlmClient`이다.
-- `llm.provider=mock|gms|ollama|gemini`. **기본값과 테스트는 `mock`**이다. 서비스는 `gms`: GMS가 실패(4xx·5xx·타임아웃·거부·잘림)하면 재시도 없이 Ollama(간이 모드)로 폴백하고, 분석 상세의 `liteMode`가 이를 알린다 (F-27). `gemini`는 평가 비교용으로 폴백하지 않는다.
+- `llm.provider=mock|gms|ollama|gemini|openai`. **기본값과 테스트는 `mock`**이다. (O-1c, 12-14) GMS 추가 발급 불가라 실호출·배포는 `openai`: 같은 모델을 OpenAI API로 직접 부르고(`llm.openai.*`, 같은 OpenAI 호환 클라이언트에 주소·키만 다름), 실패하면 GMS(키 있을 때) → Ollama. 사용량 기록 공급자는 `openai`이고 하루 상한도 센다. `gms`는 GMS가 실패(4xx·5xx·타임아웃·거부·잘림)하면 재시도 없이 Ollama(간이 모드)로 폴백하고, 분석 상세의 `liteMode`가 이를 알린다 (F-27). `gemini`는 평가 비교용으로 폴백하지 않는다.
 - 출력 형식: `src/main/resources/llm-schemas/<stage>.json`(OpenAI strict 규칙)을 GMS `response_format.json_schema`·Ollama `format`으로 보낸다. 선택 필드는 null로 오므로 파서는 null과 생략을 같게 다룬다. 프롬프트의 "출력 형식"을 바꾸면 스키마도 함께 바꾼다 (`LlmSchemasTest`). 단계별 GMS 모델은 `llm.gms.stage-models`. `format`에 스키마 객체를 넘기므로 **Ollama 0.5 이상**(구조화 출력)이 필요하다 (그 전 버전은 400으로 거절해 폴백까지 `LLM_503`이 된다).
 - 프롬프트: `src/main/resources/prompts/<stage>/<level>.md` (stage = overview, file, flow, concept, quiz, recommend / level = beginner, junior, senior). 수준별 템플릿(overview·file·flow·quiz·pitch, WP-6부터 concept·interview·interview_feedback·recommend·flow_level도)은 "독자" 절을 `{{levelGuide}}`로 두고 `PromptTemplates`가 수준 기준표 `prompts/_levels/<level>.md`(단일 출처, F-27b)로 채운다. 수준별 독자 기준은 기준표에서 고치고, 템플릿에는 그 단계에만 해당하는 지시만 둔다. 퀴즈 정답 유일 2차 점검(`quiz_check`)은 수준 없는 `prompts/quiz_check/common.md`(`PromptTemplates.render(stage, values)`)를 쓰고, Mock은 프롬프트의 문항 번호마다 fixture 판정(UNIQUE)을 채운다
 - Mock 응답: `src/main/resources/llm-fixtures/<stage>/<level>.json`이 있으면 그것을, 없으면 `<stage>.json`을 쓴다 (F-27b: overview·file·flow·quiz와 WP-6 flow_level은 수준별 3개, 나머지는 공통. flow_level은 Mock이 프롬프트의 단계 번호마다 단계를 채운다). 결정적이어야 하므로 랜덤을 쓰지 않는다. 테스트 classpath의 `src/test/resources/llm-fixtures/`가 같은 경로의 main fixture를 가린다 (테스트 전용 overview는 `overview/<level>.json` 3개)
 - LLM 출력은 **JSON으로 받고 파싱 실패를 항상 처리**한다 (재시도 1회 → 실패 시 단계 FAILED).
 - 모든 호출은 `llm_usage_logs`에 기록한다.
 - **`LlmClient`는 트랜잭션 밖에서 부른다.** 사용량 기록이 호출자의 `@Transactional`에 참여하므로 롤백되면 기록이 사라지고, LLM 응답을 기다리는 동안(최대 180초) DB 커넥션을 잡는다. LLM 호출 → 결과 저장만 짧은 트랜잭션으로 나눈다.
-- 비용 가드 (WP-2): `LlmConfig`가 만든 클라이언트는 가장 바깥에서 `GuardedLlmClient`가 감싼다. `llm.disabled=true`(비상 스위치 `LLM_DISABLED`)이거나 오늘 유료 공급자(gms·gemini) 호출 수가 `llm.budget.daily-calls`(기본 1500) 이상이면 공급자를 부르지 않고 `LLM_503`이다. AI 요청 접수는 같은 `LlmBudget`을 보고 503 `LLM_001`로 막는다 (`AiUsageService.checkAvailable`. 면접 질문·소개 자료의 FAILED 다시 시도는 각 Service가 `resetFailed` 앞에서 직접 본다, WP-2b. 실행 흐름은 #458부터 새 흐름·다시 시도 모두 `checkAvailable(user, FLOW, needed)`로 회원 하루 한도와 함께 본다).
-- API 키는 환경변수 `GMS_API_KEY`(·평가용 `GEMINI_API_KEY`)로만 받는다. GMS는 팀 키의 크레딧 총량제다 (잔여: `GET https://gms.ssafy.io/gmsapi/key-info`).
+- 비용 가드 (WP-2): `LlmConfig`가 만든 클라이언트는 가장 바깥에서 `GuardedLlmClient`가 감싼다. `llm.disabled=true`(비상 스위치 `LLM_DISABLED`)이거나 오늘 유료 공급자(gms·gemini·openai) 호출 수가 `llm.budget.daily-calls`(기본 1500) 이상이면 공급자를 부르지 않고 `LLM_503`이다. AI 요청 접수는 같은 `LlmBudget`을 보고 503 `LLM_001`로 막는다 (`AiUsageService.checkAvailable`. 면접 질문·소개 자료의 FAILED 다시 시도는 각 Service가 `resetFailed` 앞에서 직접 본다, WP-2b. 실행 흐름은 #458부터 새 흐름·다시 시도 모두 `checkAvailable(user, FLOW, needed)`로 회원 하루 한도와 함께 본다).
+- API 키는 환경변수 `OPENAI_API_KEY`·`GMS_API_KEY`(·평가용 `GEMINI_API_KEY`)로만 받는다. GMS는 팀 키의 크레딧 총량제다 (잔여: `GET https://gms.ssafy.io/gmsapi/key-info`).
 
 ## 분석 파이프라인
 

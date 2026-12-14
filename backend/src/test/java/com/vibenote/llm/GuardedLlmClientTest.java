@@ -101,6 +101,19 @@ class GuardedLlmClientTest extends IntegrationTestBase {
     }
 
     @Test
+    void AC5_O1c_openai_행도_유료_공급자로_센다() {
+        jdbc.update("DELETE FROM llm_usage_logs WHERE created_at >= ?", NOW.minusDays(2));
+        insertLog("openai", true, NOW.minusHours(1));
+        insertLog("openai", false, NOW.minusHours(2));
+
+        assertThatThrownBy(() -> guarded(false, 2).complete(request()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.LLM_503);
+        assertThat(providerCalls).hasValue(0);
+    }
+
+    @Test
     void AC20_자정이_지나면_다시_된다() {
         jdbc.update("DELETE FROM llm_usage_logs WHERE created_at >= ?", NOW.minusDays(2));
         for (int i = 0; i < 3; i++) {

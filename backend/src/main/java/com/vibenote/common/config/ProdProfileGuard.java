@@ -82,6 +82,10 @@ public class ProdProfileGuard {
         if ("gms".equals(provider) && blank(env, "llm.gms.api-key")) {
             problems.add("llm.gms.api-key(GMS_API_KEY)가 비었습니다");
         }
+        // O-1c AC7: openai는 OpenAI 키가 필수이고 GMS 키는 폴백용이라 선택이다
+        if ("openai".equals(provider) && blank(env, "llm.openai.api-key")) {
+            problems.add("llm.openai.api-key(OPENAI_API_KEY)가 비었습니다");
+        }
         if (!blank(env, "app.admin.bootstrap-email") || !blank(env, "ADMIN_BOOTSTRAP_EMAIL")) {
             problems.add(
                     "ADMIN_BOOTSTRAP_EMAIL은 배포 서버에서 쓸 수 없습니다 (승격은 deploy/admin.sh promote <회원ID>)");

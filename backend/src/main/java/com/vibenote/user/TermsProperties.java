@@ -8,4 +8,4 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * {@code /terms} 본문을 바꾸면 이 값(날짜)도 올린다. 가입 요청의 {@code termsVersion}이 다르면 거절한다.
  */
 @ConfigurationProperties("app.terms")
-public record TermsProperties(@DefaultValue("2026-12-07") String version) {}
+public record TermsProperties(@DefaultValue("2026-12-14") String version) {}

@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 class SignupApiTest extends IntegrationTestBase {
 
     private static final String URL = "/api/auth/signup";
-    static final String TERMS_VERSION = "2026-12-07";
+    static final String TERMS_VERSION = "2026-12-14";
 
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder passwordEncoder;

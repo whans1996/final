@@ -8,19 +8,32 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
  * LLM 설정 ({@code llm.*}). 기본값은 {@code application.yml}에 있고 환경변수로 바꾼다. 키는 환경변수 {@code
- * GMS_API_KEY}·{@code GEMINI_API_KEY}로만 받는다.
+ * OPENAI_API_KEY}·{@code GMS_API_KEY}·{@code GEMINI_API_KEY}로만 받는다.
  *
- * @param provider {@code mock}(기본) | {@code gms} | {@code ollama} | {@code gemini}(평가 비교용, 폴백 없음)
+ * @param provider {@code mock}(기본) | {@code gms} | {@code ollama} | {@code gemini}(평가 비교용, 폴백 없음) |
+ *     {@code openai}(OpenAI 직접 호출, GMS·Ollama로 폴백, O-1c)
  * @param gms SSAFY GMS(OpenAI 호환) 설정. provider=gms일 때 쓴다 (F-27)
  * @param gemini Gemini 설정. provider=gemini일 때만 쓴다
  * @param ollama Ollama 설정. provider=ollama이거나 GMS 폴백 대상일 때 쓴다
+ * @param openai OpenAI 직접 호출 설정. provider=openai일 때 쓴다 (O-1c)
  */
 @ConfigurationProperties("llm")
 public record LlmProperties(
         @DefaultValue("mock") String provider,
         @DefaultValue Gms gms,
         @DefaultValue Gemini gemini,
-        @DefaultValue Ollama ollama) {
+        @DefaultValue Ollama ollama,
+        @DefaultValue OpenAi openai) {
+
+    @ConstructorBinding
+    public LlmProperties {
+        openai = openai == null ? OpenAi.defaults() : openai;
+    }
+
+    /** {@code openai}를 기본값으로 채운다. 테스트·평가 러너용 (O-1c 전 생성자). */
+    public LlmProperties(String provider, Gms gms, Gemini gemini, Ollama ollama) {
+        this(provider, gms, gemini, ollama, OpenAi.defaults());
+    }
 
     /**
      * @param apiKey GMS 키. {@code Authorization: Bearer} 헤더로만 보낸다
@@ -97,4 +110,49 @@ public record LlmProperties(
             String model,
             @DefaultValue("120s") Duration timeout,
             @DefaultValue("16384") int numCtx) {}
+
+    /**
+     * OpenAI API 직접 호출 (O-1c, 결정로그 12-14). GMS는 OpenAI 중계라 같은 형식·모델을 쓰고, 클라이언트에는 {@link
+     * #compatible()}로 넘긴다. 기본값을 따로 두는 것은 {@code base-url}이 빠졌을 때 OpenAI 키가 GMS 주소로 가지 않게 하려는 것이다.
+     *
+     * @param apiKey OpenAI 키 (환경변수 {@code OPENAI_API_KEY}). {@code Authorization: Bearer} 헤더로만 보낸다
+     * @param baseUrl 기본 {@code https://api.openai.com/v1}
+     * @param model 기본 {@code gpt-4.1-mini} (GMS 기본과 같은 모델, EV-1~3 평가 모델)
+     * @param stageModels 단계별 모델. 없는 단계는 {@code model}
+     * @param timeout 응답 대기 시간. 넘으면 다음 공급자로 넘어간다
+     * @param client {@code spring-ai}(기본) | {@code rest}
+     */
+    public record OpenAi(
+            String apiKey,
+            @DefaultValue(OpenAi.BASE_URL) String baseUrl,
+            @DefaultValue(OpenAi.MODEL) String model,
+            Map<String, String> stageModels,
+            @DefaultValue("60s") Duration timeout,
+            @DefaultValue(Gms.CLIENT_SPRING_AI) String client) {
+
+        public static final String BASE_URL = "https://api.openai.com/v1";
+        public static final String MODEL = "gpt-4.1-mini";
+
+        @ConstructorBinding
+        public OpenAi {
+            stageModels = stageModels == null ? Map.of() : Map.copyOf(stageModels);
+            client = client == null ? Gms.CLIENT_SPRING_AI : client;
+        }
+
+        static OpenAi defaults() {
+            return new OpenAi(null, BASE_URL, MODEL, Map.of(), Duration.ofSeconds(60), null);
+        }
+
+        /** OpenAI 호환 클라이언트({@link SpringAiGmsLlmClient}·{@link GmsLlmClient})가 받는 형태. */
+        public Gms compatible() {
+            return new Gms(apiKey, baseUrl, model, stageModels, timeout, client);
+        }
+
+        /** 설정을 로그로 찍어도 키가 남지 않게 가린다. */
+        @Override
+        public String toString() {
+            return "OpenAi[apiKey=***, baseUrl=%s, model=%s, stageModels=%s, timeout=%s, client=%s]"
+                    .formatted(baseUrl, model, stageModels, timeout, client);
+        }
+    }
 }

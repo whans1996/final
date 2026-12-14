@@ -1,6 +1,7 @@
 package com.vibenote.llm;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -24,6 +25,9 @@ import org.springframework.web.client.RestClient;
  *       {@code rest}면 {@link GmsLlmClient} (WP-15 AC1)
  *   <li>{@code ollama}: {@code Fallback(Logging(Ollama))} — 실패를 {@code LLM_503}으로 바꾸려고 감싼다
  *   <li>{@code gemini}: {@code Fallback(Logging(Gemini))} — 평가 비교용. 폴백 없음
+ *   <li>{@code openai}: {@code Fallback(Logging(OpenAI), Logging(Gms), Logging(Ollama))} — 같은 모델을
+ *       OpenAI API로 직접 부르고, 실패하면 GMS(키가 있을 때만) → Ollama (O-1c, 결정로그 12-14). 두 자리 모두 OpenAI 호환
+ *       클라이언트이고 사용량 기록 공급자는 {@code openai}·{@code gms}로 나뉜다
  * </ul>
  *
  * <p>호출 시도마다 사용량을 남기도록 공급자 하나하나를 {@link UsageLoggingLlmClient}로 감싼다. GMS·Ollama는 단계 출력 스키마({@link
@@ -34,7 +38,7 @@ import org.springframework.web.client.RestClient;
 public class LlmConfig {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
-    static final String PROVIDERS = "mock, gms, ollama, gemini";
+    static final String PROVIDERS = "mock, gms, ollama, gemini, openai";
     static final String GMS_CLIENTS =
             LlmProperties.Gms.CLIENT_SPRING_AI + ", " + LlmProperties.Gms.CLIENT_REST;
 
@@ -86,6 +90,17 @@ public class LlmConfig {
                                             LlmSchemas.load(),
                                             restClientBuilder,
                                             usageLogMapper)));
+            case "openai" -> {
+                LlmSchemas schemas = LlmSchemas.load();
+                List<LlmClient> chain = new ArrayList<>();
+                chain.add(openai(properties.openai(), schemas, restClientBuilder, usageLogMapper));
+                // GMS 키는 폴백용이라 선택이다 (O-1c AC2). 있으면 남은 크레딧이 OpenAI 장애를 받는다
+                if (!blank(properties.gms().apiKey())) {
+                    chain.add(gms(properties.gms(), schemas, restClientBuilder, usageLogMapper));
+                }
+                chain.add(ollama(properties.ollama(), schemas, restClientBuilder, usageLogMapper));
+                yield new FallbackLlmClient(chain);
+            }
             case "gemini" ->
                     new FallbackLlmClient(
                             List.of(
@@ -102,25 +117,71 @@ public class LlmConfig {
         };
     }
 
-    /**
-     * 키 없음·빈 모델·없는 단계 키·빈 단계 모델은 기동 실패 (AC2·AC4). 메시지에 키 값을 넣지 않는다.
-     *
-     * <p>{@code .env}의 {@code GMS_MODEL=}은 기본값이 아니라 빈 문자열이 된다. 그대로 두면 GMS가 매번 400으로 거절해 모든 분석이 조용히
-     * 간이 모드(Ollama)로 넘어가므로 기동 때 막는다.
-     */
+    /** SSAFY GMS (F-27). 검사·조립은 {@link #openAiCompatible}. */
     static LlmClient gms(
             LlmProperties.Gms props,
             LlmSchemas schemas,
             RestClient.Builder builder,
             LlmUsageLogMapper mapper) {
-        if (props.apiKey() == null || props.apiKey().isBlank()) {
+        return openAiCompatible(GMS, props, schemas, builder, mapper);
+    }
+
+    /** OpenAI 직접 호출 (O-1c). GMS와 같은 OpenAI 호환 클라이언트에 주소·키만 다르다. */
+    static LlmClient openai(
+            LlmProperties.OpenAi props,
+            LlmSchemas schemas,
+            RestClient.Builder builder,
+            LlmUsageLogMapper mapper) {
+        return openAiCompatible(OPENAI, props.compatible(), schemas, builder, mapper);
+    }
+
+    /** OpenAI 호환 공급자 한 자리의 이름들: 사용량 기록 공급자, 예외 접두어, 설정 접두어, 환경변수 이름 (O-1c AC3·AC4). */
+    record Compatible(
+            String provider,
+            String label,
+            String prefix,
+            String keyEnv,
+            String modelEnv,
+            String clientEnv) {}
+
+    static final Compatible GMS =
+            new Compatible(
+                    "gms",
+                    GmsLlmClient.PROVIDER,
+                    "llm.gms",
+                    "GMS_API_KEY",
+                    "GMS_MODEL",
+                    "GMS_CLIENT");
+    static final Compatible OPENAI =
+            new Compatible(
+                    "openai",
+                    "OpenAI",
+                    "llm.openai",
+                    "OPENAI_API_KEY",
+                    "OPENAI_MODEL",
+                    "OPENAI_CLIENT");
+
+    /**
+     * 키 없음·빈 모델·없는 단계 키·빈 단계 모델은 기동 실패 (F-27 AC2·AC4, O-1c AC3). 메시지에 키 값을 넣지 않는다.
+     *
+     * <p>{@code .env}의 {@code GMS_MODEL=}은 기본값이 아니라 빈 문자열이 된다. 그대로 두면 GMS가 매번 400으로 거절해 모든 분석이 조용히
+     * 간이 모드(Ollama)로 넘어가므로 기동 때 막는다.
+     */
+    static LlmClient openAiCompatible(
+            Compatible names,
+            LlmProperties.Gms props,
+            LlmSchemas schemas,
+            RestClient.Builder builder,
+            LlmUsageLogMapper mapper) {
+        if (blank(props.apiKey())) {
             throw new IllegalStateException(
-                    "llm.provider=gms인데 GMS_API_KEY가 비어 있습니다. .env에 GMS 키를 넣거나 LLM_PROVIDER를"
-                            + " mock으로 바꾸세요.");
+                    "llm.provider=%s인데 %s가 비어 있습니다. .env에 키를 넣거나 LLM_PROVIDER를 mock으로 바꾸세요."
+                            .formatted(names.provider(), names.keyEnv()));
         }
-        if (props.model() == null || props.model().isBlank()) {
+        if (blank(props.model())) {
             throw new IllegalStateException(
-                    "llm.gms.model이 비어 있습니다. .env의 GMS_MODEL= 줄을 지우거나 모델 이름을 넣으세요.");
+                    "%s.model이 비어 있습니다. .env의 %s= 줄을 지우거나 모델 이름을 넣으세요."
+                            .formatted(names.prefix(), names.modelEnv()));
         }
         Set<String> stages =
                 Arrays.stream(LlmStage.values()).map(LlmStage::key).collect(Collectors.toSet());
@@ -128,40 +189,54 @@ public class LlmConfig {
         unknown.removeAll(stages);
         if (!unknown.isEmpty()) {
             throw new IllegalStateException(
-                    "llm.gms.stage-models에 없는 단계가 있습니다: "
+                    names.prefix()
+                            + ".stage-models에 없는 단계가 있습니다: "
                             + unknown
                             + ". 쓸 수 있는 단계: "
                             + new TreeSet<>(stages));
         }
-        Set<String> blank =
+        Set<String> blankStages =
                 props.stageModels().entrySet().stream()
-                        .filter(e -> e.getValue() == null || e.getValue().isBlank())
+                        .filter(e -> blank(e.getValue()))
                         .map(Map.Entry::getKey)
                         .collect(Collectors.toCollection(TreeSet::new));
-        if (!blank.isEmpty()) {
+        if (!blankStages.isEmpty()) {
             throw new IllegalStateException(
-                    "llm.gms.stage-models에 모델 이름이 빈 단계가 있습니다: "
-                            + blank
+                    names.prefix()
+                            + ".stage-models에 모델 이름이 빈 단계가 있습니다: "
+                            + blankStages
                             + ". 값을 넣거나 그 줄을 지우세요(기본 모델을 씁니다).");
         }
         String client = props.client().trim().toLowerCase(Locale.ROOT);
         return switch (client) {
             case LlmProperties.Gms.CLIENT_SPRING_AI -> {
-                SpringAiGmsLlmClient springAi = new SpringAiGmsLlmClient(props, schemas);
-                yield new UsageLoggingLlmClient(springAi, "gms", springAi::modelFor, mapper);
+                SpringAiGmsLlmClient springAi =
+                        new SpringAiGmsLlmClient(names.label(), props, schemas);
+                yield new UsageLoggingLlmClient(
+                        springAi, names.provider(), springAi::modelFor, mapper);
             }
             case LlmProperties.Gms.CLIENT_REST -> {
                 GmsLlmClient rest =
-                        new GmsLlmClient(withTimeout(builder, props.timeout()), props, schemas);
-                yield new UsageLoggingLlmClient(rest, "gms", rest::modelFor, mapper);
+                        new GmsLlmClient(
+                                names.label(),
+                                withTimeout(builder, props.timeout()),
+                                props,
+                                schemas);
+                yield new UsageLoggingLlmClient(rest, names.provider(), rest::modelFor, mapper);
             }
             default ->
                     throw new IllegalStateException(
-                            "llm.gms.client(GMS_CLIENT)는 "
-                                    + GMS_CLIENTS
-                                    + " 중 하나여야 합니다: "
-                                    + client);
+                            "%s.client(%s)는 %s 중 하나여야 합니다: %s"
+                                    .formatted(
+                                            names.prefix(),
+                                            names.clientEnv(),
+                                            GMS_CLIENTS,
+                                            client));
         };
+    }
+
+    private static boolean blank(String value) {
+        return value == null || value.isBlank();
     }
 
     static LlmClient gemini(

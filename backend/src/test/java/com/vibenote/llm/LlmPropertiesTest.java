@@ -47,6 +47,37 @@ class LlmPropertiesTest {
     }
 
     @Test
+    void AC6_O1c_openai_기본값은_OpenAI_주소와_gpt_4_1_mini이고_키를_가린다() {
+        LlmProperties bound =
+                new org.springframework.boot.context.properties.bind.Binder(
+                                new org.springframework.boot.context.properties.source
+                                        .MapConfigurationPropertySource(
+                                        Map.of(
+                                                "llm.provider", "openai",
+                                                "llm.openai.api-key", "openai-secret-789")))
+                        .bind("llm", LlmProperties.class)
+                        .get();
+
+        LlmProperties.OpenAi openai = bound.openai();
+        assertThat(openai.baseUrl()).isEqualTo("https://api.openai.com/v1");
+        assertThat(openai.model()).isEqualTo("gpt-4.1-mini");
+        assertThat(openai.timeout()).isEqualTo(Duration.ofSeconds(60));
+        assertThat(openai.client()).isEqualTo(LlmProperties.Gms.CLIENT_SPRING_AI);
+        assertThat(openai.stageModels()).isEmpty();
+        assertThat(openai.toString()).doesNotContain("openai-secret-789").contains("apiKey=***");
+        assertThat(bound.toString()).doesNotContain("openai-secret-789");
+        // 클라이언트에 넘기는 OpenAI 호환 설정도 같은 값이다
+        assertThat(openai.compatible().baseUrl()).isEqualTo("https://api.openai.com/v1");
+        assertThat(openai.compatible().apiKey()).isEqualTo("openai-secret-789");
+    }
+
+    @Test
+    void AC6_O1c_네_인자_생성자는_openai_기본값을_채운다() {
+        assertThat(props.openai().baseUrl()).isEqualTo("https://api.openai.com/v1");
+        assertThat(props.openai().apiKey()).isNull();
+    }
+
+    @Test
     void stage_models가_없으면_빈_맵이다() {
         LlmProperties.Gms gms = new LlmProperties.Gms("k", "u", "m", null, Duration.ofSeconds(1));
 
