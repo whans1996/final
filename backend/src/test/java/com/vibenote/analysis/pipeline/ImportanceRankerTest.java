@@ -283,10 +283,12 @@ class ImportanceRankerTest {
         assertThat(selectedPaths(ranked))
                 .filteredOn(p -> p.startsWith("frontend/") || p.startsWith("z/"))
                 .hasSize(10);
+        // UC-3 Q8: application 설정 1개는 고정석으로 먼저 들어가 config 상한 1자리를 쓴다. 나머지 BE 설정은 몫이 차서 상한을 차지하지 않는다
         assertThat(ranked)
                 .filteredOn(f -> f.selected() && f.layer() == Layer.CONFIG)
                 .extracting(RankedFile::path)
-                .containsExactlyInAnyOrderElementsOf(feConfigs);
+                .containsExactlyInAnyOrder(
+                        "a/application0.yml", "z/tool0.config.js", "z/tool1.config.mjs");
     }
 
     @Test
@@ -406,5 +408,32 @@ class ImportanceRankerTest {
                 .contains("src/main/java/a/service/IdleService.java")
                 .doesNotContain("src/main/java/a/service/UsedService.java");
         assertThat(output).contains("선별 그래프 계산 예산");
+    }
+
+    @Test
+    void UC3_AC11_점수가_낮은_빌드_파일과_application_설정이_선별_상한_안에_든다() {
+        List<SourceFile> files = new ArrayList<>(usedAndIdleServices());
+        for (int i = 1; i <= 6; i++) {
+            files.add(file("src/main/java/a/web/X" + i + "Controller.java", controller(10 + i)));
+        }
+        files.add(file("build.gradle", "dependencies {}"));
+        files.add(file("sub/build.gradle", "dependencies {}"));
+        files.add(file("src/main/resources/application.yml", "a: 1"));
+
+        List<String> selected = selectedPaths(ranker.rank(files, 4));
+
+        assertThat(selected)
+                .hasSize(4)
+                .contains("build.gradle", "src/main/resources/application.yml")
+                .doesNotContain("sub/build.gradle");
+    }
+
+    @Test
+    void UC3_AC11_빌드_설정_파일이_없으면_기존_선별과_같다() {
+        List<SourceFile> files = usedAndIdleServices();
+        List<String> before = selectedPaths(ranker.rank(files, 3));
+
+        assertThat(before).noneMatch(p -> p.endsWith(".gradle") || p.contains("application"));
+        assertThat(selectedPaths(ranker.rank(files, 3))).isEqualTo(before);
     }
 }
