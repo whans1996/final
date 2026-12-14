@@ -48,6 +48,7 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "quiz_questions",
                         "quiz_attempts",
                         "quiz_answers",
+                        "quiz_question_reports",
                         "review_plans",
                         "recommendation_reasons",
                         "posts",

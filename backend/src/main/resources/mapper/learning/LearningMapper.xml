@@ -255,9 +255,24 @@
         SELECT COUNT(*) <include refid="unsolvedQuizzes"/>
     </select>
 
-    <!-- F-03 정답률과 같은 식: 전체 풀이의 맞힌 문항 / 전체 문항. 풀이가 없으면 NULL -->
+    <!--
+      내 정답률 (F-03 식: 전체 풀이의 맞힌 문항 / 전체 문항). 풀이가 없으면 NULL.
+      UC-2 R2: 숨김·신고 인정(무효) 문항의 답은 맞힌 수·문항 수에서 뺀다. 통계(UserStatsMapper)도 이 조각을 쓴다. #{userId}를 쓴다.
+    -->
+    <sql id="quizAccuracy">
+        SELECT ROUND(100 * (qa_s.score - qa_h.correct) / NULLIF(qa_s.total - qa_h.answered, 0))
+        FROM (SELECT COALESCE(SUM(score), 0) AS score, COALESCE(SUM(total), 0) AS total
+              FROM quiz_attempts WHERE user_id = #{userId}) qa_s
+        CROSS JOIN (SELECT COUNT(*) AS answered,
+                           COALESCE(SUM(CASE WHEN qa_ans.is_correct THEN 1 ELSE 0 END), 0) AS correct
+                    FROM quiz_attempts qa_t
+                    JOIN quiz_answers qa_ans ON qa_ans.attempt_id = qa_t.id
+                    JOIN quiz_questions qa_q ON qa_q.id = qa_ans.question_id AND qa_q.hidden_at IS NOT NULL
+                    WHERE qa_t.user_id = #{userId}) qa_h
+    </sql>
+
     <select id="findQuizAccuracy" resultType="java.lang.Integer">
-        SELECT ROUND(100 * SUM(score) / NULLIF(SUM(total), 0)) FROM quiz_attempts WHERE user_id = #{userId}
+        <include refid="quizAccuracy"/>
     </select>
 
     <!-- WP-7 AC26 처음 시작 단계 -->

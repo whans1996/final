@@ -187,6 +187,12 @@ public enum ErrorCode {
     QUIZ_429(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 퀴즈 다시 만들기 횟수({limit}회)를 모두 썼습니다."),
     /** 퀴즈는 열 수 있지만 풀이가 남의 것이거나 다른 퀴즈의 것이거나 없음 (L-1b AC4). */
     QUIZ_001(HttpStatus.NOT_FOUND, "풀이 기록을 찾을 수 없습니다."),
+    /** 그 문항에 처리할 열린 신고가 없음 (UC-2 AC10·AC11). */
+    QUIZ_002(HttpStatus.NOT_FOUND, "처리할 신고가 없습니다."),
+    /** 관리자가 이미 처리한 신고를 다시 보냄 (UC-2 AC8). */
+    QUIZ_003(HttpStatus.CONFLICT, "이미 처리된 신고입니다."),
+    /** 신고 인정으로 무효가 된 문항을 다시 보이게 함 (UC-2 AC12). */
+    QUIZ_004(HttpStatus.CONFLICT, "신고가 인정되어 무효가 된 문항은 다시 보이게 할 수 없습니다."),
 
     // ── INTERVIEW (A I-1a) ──
     /** 분석이 DONE이 아니거나 면접 질문을 이미 만드는 중(PENDING) (I-1a AC5·AC7·AC8). */

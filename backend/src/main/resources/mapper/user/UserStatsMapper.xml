@@ -26,8 +26,6 @@
                FROM (<include refid="com.vibenote.learning.LearningMapper.conceptStates"/>) s
                JOIN concepts c ON c.id = s.concept_id AND c.status = 'PUBLISHED'
               WHERE s.learned) AS learned_concept_count,
-            (SELECT ROUND(100 * SUM(score) / NULLIF(SUM(total), 0))
-               FROM quiz_attempts
-              WHERE user_id = #{userId}) AS quiz_accuracy
+            (<include refid="com.vibenote.learning.LearningMapper.quizAccuracy"/>) AS quiz_accuracy
     </select>
 </mapper>

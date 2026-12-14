@@ -7,11 +7,13 @@
     </insert>
 
     <insert id="insertQuestions">
-        INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index, explanation, type, code) VALUES
+        INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index, explanation, type, code, evidence) VALUES
         <foreach collection="questions" item="q" separator=",">
             (#{quizId}, #{q.conceptId}, #{q.question},
              #{q.choices, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
-             #{q.answerIndex}, #{q.explanation}, #{q.type}, #{q.code})
+             #{q.answerIndex}, #{q.explanation}, #{q.type}, #{q.code},
+             #{q.evidence, javaType=com.vibenote.quiz.QuizEvidence, jdbcType=VARCHAR,
+               typeHandler=com.vibenote.common.mybatis.JsonTypeHandler})
         </foreach>
     </insert>
 
@@ -68,6 +70,16 @@
         UPDATE quiz_questions SET hidden_at = #{hiddenAt}
         WHERE id = #{questionId} AND quiz_id = #{quizId}
     </update>
+
+    <!-- UC-2 AC12: 신고 인정으로 무효가 된 문항 (주인이 다시 보이게 할 수 없다) -->
+    <select id="isInvalidated" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM quiz_questions
+                       WHERE id = #{questionId} AND quiz_id = #{quizId} AND invalidated_at IS NOT NULL)
+    </select>
+
+    <select id="findInvalidatedQuestionIds" resultType="long">
+        SELECT id FROM quiz_questions WHERE quiz_id = #{quizId} AND invalidated_at IS NOT NULL
+    </select>
 
     <select id="countAllQuestions" resultType="int">
         SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = #{quizId}
@@ -196,12 +208,12 @@
         </foreach>
     </insert>
 
-    <!-- #464 AC7: 주어진 개념 가운데 [from, to)에 그 회원이 한 번이라도 틀린 개념 -->
+    <!-- #464 AC7: 주어진 개념 가운데 [from, to)에 그 회원이 한 번이라도 틀린 개념. 숨김·무효 문항의 답은 뺀다 (UC-2 R2) -->
     <select id="findConceptsAnsweredWrong" resultType="long">
         SELECT DISTINCT q.concept_id
         FROM quiz_attempts t
         JOIN quiz_answers a ON a.attempt_id = t.id AND NOT a.is_correct
-        JOIN quiz_questions q ON q.id = a.question_id
+        JOIN quiz_questions q ON q.id = a.question_id AND q.hidden_at IS NULL
         WHERE t.user_id = #{userId} AND t.created_at &gt;= #{from} AND t.created_at &lt; #{to}
           AND q.concept_id IN
           <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
