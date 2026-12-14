@@ -27,6 +27,7 @@ public class SpringAiGmsLlmClient implements LlmClient {
     static final String PROVIDER = GmsLlmClient.PROVIDER;
 
     private final String provider;
+    private final String baseUrl;
     private final OpenAiChatModel chatModel;
     private final OpenAiChatOptions defaults;
     private final Map<String, String> stageModels;
@@ -41,6 +42,7 @@ public class SpringAiGmsLlmClient implements LlmClient {
      */
     public SpringAiGmsLlmClient(String provider, LlmProperties.Gms props, LlmSchemas schemas) {
         this.provider = provider;
+        this.baseUrl = props.baseUrl();
         this.defaults =
                 OpenAiChatOptions.builder()
                         .baseUrl(props.baseUrl())
@@ -108,5 +110,10 @@ public class SpringAiGmsLlmClient implements LlmClient {
 
     private static int tokens(Integer value) {
         return value == null ? 0 : value;
+    }
+
+    /** 이 자리가 부르는 주소 (O-1c: OpenAI 자리에 GMS 주소가 섞이지 않았는지 테스트가 본다). */
+    String baseUrl() {
+        return baseUrl;
     }
 }

@@ -22,7 +22,7 @@ GMS 키를 더 받을 수 없고 잔여(5,540)가 남은 실호출(UC-2·3 확�
 | AC1 | `llm.provider=openai`, `llm.openai.api-key`·`llm.gms.api-key`가 있으면 | 기동하면 | `LlmClient`는 `Guarded(Fallback(Logging(SpringAiGms[openai]), Logging(SpringAiGms[gms]), Logging(Ollama)))` 하나다. `llm.gms.client=rest`면 GMS 자리만 `Gms`(RestClient), OpenAI 자리는 `llm.openai.client`를 따른다 |
 | AC2 | `provider=openai`인데 GMS 키가 비었으면 | 기동하면 | GMS를 빼고 `[OpenAI, Ollama]`로 기동한다 (GMS 키는 선택) |
 | AC3 | `provider=openai`인데 `llm.openai.api-key`가 비었으면 | 기동하면 | 실패하고 메시지에 `OPENAI_API_KEY`와 `LLM_PROVIDER`만 적는다 (키 값 없음). 모델이 비었거나 `stage-models`에 없는 단계·빈 값이 있으면 GMS와 같은 규칙으로 실패한다 (키 이름은 `llm.openai.*`) |
-| AC4 | OpenAI 자리의 호출이 | 성공·실패하면 | `llm_usage_logs.provider`에 `openai`로 남고, 예외 메시지 접두어도 `openai`다 (`openai 429` 등). GMS 자리는 그대로 `gms` |
+| AC4 | OpenAI 자리의 호출이 | 성공·실패하면 | `llm_usage_logs.provider`에 `openai`로 남고, 예외 메시지 접두어는 `OpenAI`다 (`OpenAI 429` 등, 기존 `GMS`·`Gemini`와 같은 표기). GMS 자리는 그대로 `gms` |
 | AC5 | 오늘 `provider=openai` 행이 있으면 | 하루 상한을 셀 때 | 유료 공급자로 센다 (`provider IN ('gms','gemini','openai')`, WP-2 AC20) |
 | AC6 | `llm.openai` 기본값이 | 설정을 읽으면 | `base-url=https://api.openai.com/v1`, `model=gpt-4.1-mini`(환경변수 `OPENAI_MODEL`), `timeout=60s`, `client=spring-ai`. 키는 환경변수 `OPENAI_API_KEY`로만 받고 `toString()`은 키를 가린다 |
 | AC7 | prod 프로필에서 `provider=openai`인데 `OPENAI_API_KEY`가 비었으면 | 기동하면 | `ProdProfileGuard`가 `llm.openai.api-key(OPENAI_API_KEY)가 비었습니다`로 막는다 |

@@ -2,7 +2,7 @@
 // 본문을 바꾸면 TERMS_VERSION과 백엔드 application.yml app.terms.version을 같은 날짜로 올린다
 // (가입 요청의 termsVersion이 다르면 서버가 거절해 새로 확인하게 한다, AC4). 두 값이 같은지 TermsView.spec.js가 본다.
 // 항목은 코드와 대조해 쓴다: 탈퇴 정리 UserWithdrawalService, 분석 삭제 AnalysisService.deleteAllOf(soft delete + 파일·흐름·개념 연결),
-// LLM 공급자 LlmConfig(gms → Ollama 폴백. 배포 compose에는 Ollama가 없어 폴백이 없을 수 있다), 저장소 받기 FetchProperties(GitHub·GitLab).
+// LLM 공급자 LlmConfig(openai → gms(키 있을 때) → Ollama 폴백, O-1c. 배포 compose에는 Ollama가 없어 폴백이 없을 수 있다), 저장소 받기 FetchProperties(GitHub·GitLab).
 
 export const TERMS_VERSION = '2026-12-14'
 

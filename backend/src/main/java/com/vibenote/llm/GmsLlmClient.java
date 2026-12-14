@@ -22,6 +22,7 @@ public class GmsLlmClient implements LlmClient {
     static final String PROVIDER = "GMS";
 
     private final String provider;
+    private final String baseUrl;
     private final RestClient restClient;
     private final String model;
     private final Map<String, String> stageModels;
@@ -44,6 +45,7 @@ public class GmsLlmClient implements LlmClient {
             LlmProperties.Gms props,
             LlmSchemas schemas) {
         this.provider = provider;
+        this.baseUrl = props.baseUrl();
         this.restClient =
                 builder.baseUrl(props.baseUrl())
                         .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + props.apiKey())
@@ -120,5 +122,10 @@ public class GmsLlmClient implements LlmClient {
                                 true,
                                 "schema",
                                 schemas.of(request.stage()))));
+    }
+
+    /** 이 자리가 부르는 주소 (O-1c: OpenAI 자리에 GMS 주소가 섞이지 않았는지 테스트가 본다). */
+    String baseUrl() {
+        return baseUrl;
     }
 }

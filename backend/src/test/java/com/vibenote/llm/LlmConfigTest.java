@@ -253,6 +253,24 @@ class LlmConfigTest {
                         });
     }
 
+    @ParameterizedTest(name = "client={0}")
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"spring-ai", "rest"})
+    void AC1_O1c_OpenAI_자리는_OpenAI_주소로_GMS_자리는_GMS_주소로_부른다(String client) {
+        runner.withPropertyValues(
+                        "llm.provider=openai",
+                        "llm.openai.api-key=openai-key",
+                        "llm.openai.client=" + client,
+                        "llm.gms.api-key=gms-key",
+                        "llm.gms.base-url=https://gms.example/gmsapi/api.openai.com/v1",
+                        "llm.gms.client=" + client)
+                .run(
+                        context ->
+                                assertThat(baseUrls(context.getBean(LlmClient.class)))
+                                        .containsExactly(
+                                                "https://api.openai.com/v1",
+                                                "https://gms.example/gmsapi/api.openai.com/v1"));
+    }
+
     @ParameterizedTest(name = "openai={0}, gms={1}")
     @org.junit.jupiter.params.provider.CsvSource(
             delimiter = '|',
@@ -342,6 +360,26 @@ class LlmConfigTest {
                         context ->
                                 assertThat(providers(context.getBean(LlmClient.class)))
                                         .containsExactly("gms", "ollama"));
+    }
+
+    /** 사슬에서 OpenAI 호환 자리가 부르는 주소를 순서대로 (Ollama 제외). */
+    static java.util.List<String> baseUrls(LlmClient client) {
+        if (client instanceof GuardedLlmClient guarded) {
+            return baseUrls(guarded.delegate());
+        }
+        if (client instanceof FallbackLlmClient fallback) {
+            return fallback.chain().stream().flatMap(c -> baseUrls(c).stream()).toList();
+        }
+        if (client instanceof UsageLoggingLlmClient logging) {
+            return baseUrls(logging.delegate());
+        }
+        if (client instanceof SpringAiGmsLlmClient springAi) {
+            return java.util.List.of(springAi.baseUrl());
+        }
+        if (client instanceof GmsLlmClient rest) {
+            return java.util.List.of(rest.baseUrl());
+        }
+        return java.util.List.of();
     }
 
     /** 사슬의 사용량 기록 공급자 이름을 순서대로. */
