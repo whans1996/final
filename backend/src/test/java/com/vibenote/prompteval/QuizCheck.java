@@ -17,9 +17,9 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 지표 E 퀴즈 품질 (E-1 AC8). 기계 검사(보기 4개 서로 다름, {@code answerIndex} 0~3, 해설에 선지 번호·위치 언급 없음)를 모두 통과한 문항
- * 비율과, 판정 LLM이 정답으로 볼 수 있는 보기를 모두 골랐을 때 정확히 하나이고 {@code answerIndex}와 같은 문항 비율(정답 유일률)을 낸다. 보기를 섞어
- * 보여 주므로(F-14) 해설이 위치를 말하면 틀린 설명이 된다.
+ * 지표 E 퀴즈 품질 (E-1 AC8). 기계 검사(보기 4개 서로 다름 — O/X는 "맞다"·"아니다" 2개, {@code answerIndex}가 보기 범위 안, 해설에
+ * 선지 번호·위치 언급 없음)를 모두 통과한 문항 비율과, 판정 LLM이 정답으로 볼 수 있는 보기를 모두 골랐을 때 정확히 하나이고 {@code answerIndex}와 같은
+ * 문항 비율(정답 유일률)을 낸다. 보기를 섞어 보여 주므로(F-14) 해설이 위치를 말하면 틀린 설명이 된다.
  */
 final class QuizCheck {
 
@@ -51,10 +51,21 @@ final class QuizCheck {
         return text != null && POSITION.matcher(text).find();
     }
 
+    /** O/X 문항(WP-7b)의 보기. 퀴즈 프롬프트가 이 두 개를 그대로 쓰게 한다. */
+    private static final List<String> OX_CHOICES = List.of("맞다", "아니다");
+
     static boolean mechanical(JsonNode question) {
         JsonNode choices = question.path("choices");
-        if (!choices.isArray() || choices.size() != 4) {
+        boolean ox = "OX".equals(question.path("type").asString(""));
+        if (!choices.isArray() || choices.size() != (ox ? OX_CHOICES.size() : 4)) {
             return false;
+        }
+        if (ox) {
+            for (int i = 0; i < OX_CHOICES.size(); i++) {
+                if (!OX_CHOICES.get(i).equals(choices.get(i).asString("").strip())) {
+                    return false;
+                }
+            }
         }
         Set<String> distinct = new HashSet<>();
         for (JsonNode choice : choices) {
@@ -66,7 +77,7 @@ final class QuizCheck {
         JsonNode answer = question.path("answerIndex");
         return answer.isInt()
                 && answer.asInt() >= 0
-                && answer.asInt() <= 3
+                && answer.asInt() < choices.size()
                 && !mentionsPosition(question.path("explanation").asString(null));
     }
 
