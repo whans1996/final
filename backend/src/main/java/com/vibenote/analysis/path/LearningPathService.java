@@ -109,9 +109,9 @@ public class LearningPathService {
                 depth < MAX_DEPTH && !frontier.isEmpty() && added.size() < MAX_PREREQS;
                 depth++) {
             List<Long> next = new ArrayList<>();
-            for (List<PrerequisiteItem> prereqs :
-                    prerequisiteService.find(userId, frontier).values()) {
-                for (PrerequisiteItem p : prereqs) {
+            Map<Long, List<PrerequisiteItem>> found = prerequisiteService.find(userId, frontier);
+            for (Long from : frontier) {
+                for (PrerequisiteItem p : found.getOrDefault(from, List.of())) {
                     if (added.size() < MAX_PREREQS
                             && !p.learned()
                             && !code.containsKey(p.id())
@@ -130,8 +130,9 @@ public class LearningPathService {
 
         List<Long> all = new ArrayList<>(code.keySet());
         all.addAll(added);
+        // 간선만 쓰므로 학습 상태는 읽지 않는다 (상태는 아래 states 한 번)
         Map<Long, List<Long>> edges =
-                prerequisiteService.find(userId, all).entrySet().stream()
+                prerequisiteService.find(null, all).entrySet().stream()
                         .collect(
                                 Collectors.toMap(
                                         Map.Entry::getKey,

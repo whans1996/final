@@ -10,7 +10,7 @@
 // - 아래 "채용공고" 펼침은 펼칠 때 직무마다 한 번 고용24 공채속보를 부른다. 받은 값은 고치지 않고 보이며 출처를 붙인다 (AC26)
 import { formatDate, formatDateTime } from '@/utils/dateFormat'
 import { computed, reactive, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { ExternalLink } from 'lucide-vue-next'
 import { fetchJobMap, fetchJobPostings, fetchJobRecommendations, fetchJobs } from '@/api/jobs'
 import { updateMe } from '@/api/users'
@@ -49,7 +49,9 @@ loadJobs()
 const jobInfo = computed(() => Object.fromEntries(jobList.value.map((j) => [j.code, j])))
 
 // ── 지도 ──
-const viewJob = ref(null) // null이면 희망 직무
+// null이면 희망 직무. 분석 개요의 빈 직무 안내(UC-8 AC11)가 ?job=으로 고른 직무 지도를 연다
+const route = useRoute()
+const viewJob = ref(typeof route.query.job === 'string' && route.query.job ? route.query.job : null)
 const map = ref(null)
 const mapLoading = ref(true)
 const mapError = ref('')

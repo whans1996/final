@@ -240,6 +240,71 @@ class LearningPathApiTest extends AnalysisTestSupport {
     }
 
     @Test
+    void UC8_AC2_선수는_가까운_것부터_10장까지이고_숨긴_연결의_개념도_다른_개념의_선수로는_들어온다() throws Exception {
+        long me = createUser("uc8ac2b", "JUNIOR");
+        long id = insertAnalysis(me, "DONE", null, false, "todo");
+        long top = concept("cap-top", "SENIOR");
+        link(id, top, null, null);
+        for (int i = 0; i < 11; i++) {
+            prereq(top, concept("cap-p" + i, "BEGINNER"));
+        }
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/learning-path", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.steps[?(@.origin == 'PREREQ')]", hasSize(10)))
+                .andExpect(jsonPath("$.steps[?(@.origin == 'CODE')]", hasSize(1)));
+
+        // 숨긴 연결: 이 코드에는 없다고 했지만 카드는 공개 카드라 다른 개념의 선수로는 보인다
+        long other = insertAnalysis(me, "DONE", null, false, "other");
+        long hidden = concept("cap-hidden", "BEGINNER");
+        long shown = concept("cap-shown", "JUNIOR");
+        prereq(shown, hidden);
+        link(other, hidden, null, null);
+        link(other, shown, null, null);
+        jdbc.update(
+                "UPDATE analysis_concepts SET hidden_at = NOW() WHERE analysis_id = ? AND"
+                        + " concept_id = ?",
+                other,
+                hidden);
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/learning-path", other)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.steps[*].concept.id")
+                                .value(contains((int) hidden, (int) shown)))
+                .andExpect(jsonPath("$.steps[*].origin").value(contains("PREREQ", "CODE")));
+    }
+
+    @Test
+    void UC8_AC3_퀴즈가_필요한데_복습_체크만_했으면_읽음이다() throws Exception {
+        long me = createUser("uc8ac3r", "JUNIOR");
+        long id = insertAnalysis(me, "DONE", null, false, "todo");
+        long r = concept("read", "BEGINNER");
+        link(id, r, null, null);
+        jdbc.update("INSERT INTO quizzes (analysis_id, created_at) VALUES (?, NOW())", id);
+        long quiz = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        jdbc.update(
+                "INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index,"
+                        + " explanation) VALUES (?, ?, '질문', '[\"a\", \"b\", \"c\", \"d\"]', 0,"
+                        + " '해설')",
+                quiz,
+                r);
+        learned(me, r); // 복습 체크 (퀴즈 문항은 아직 안 풂)
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/learning-path", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.steps[0].status").value("READ"))
+                .andExpect(jsonPath("$.nextConceptId").value(r))
+                .andExpect(jsonPath("$.learned").value(0));
+    }
+
+    @Test
     void UC8_AC4_순환이_있어도_카드는_한_번씩이고_개념이_없으면_빈_경로다() throws Exception {
         long me = createUser("uc8ac4", "JUNIOR");
         long id = insertAnalysis(me, "DONE", null, false, "todo");

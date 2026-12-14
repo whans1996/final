@@ -69,4 +69,19 @@ class LearningPathPlannerTest {
     void AC4_비었으면_빈_경로다() {
         assertThat(LearningPathPlanner.plan(List.of(), Map.of())).isEmpty();
     }
+
+    @Test
+    void AC4_순환에_막혀_있을_뿐인_카드는_고리가_풀린_뒤에_놓인다() {
+        // C ↔ D 고리, A(입문, 이름이 가장 앞)는 D가 선수라 고리 밖이다
+        Node a = new Node(1, 0, true, "A");
+        Node c = new Node(2, 0, false, "C");
+        Node d = new Node(3, 0, false, "D");
+        List<LearningPathPlanner.Placed> placed =
+                LearningPathPlanner.plan(
+                        List.of(a, c, d),
+                        Map.of(2L, List.of(3L), 3L, List.of(2L), 1L, List.of(3L)));
+
+        assertThat(placed).extracting(p -> p.node().id()).containsExactly(2L, 3L, 1L);
+        assertThat(placed).extracting(LearningPathPlanner.Placed::stage).containsExactly(1, 2, 3);
+    }
 }

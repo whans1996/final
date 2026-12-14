@@ -77,6 +77,39 @@ describe('AnalysisConceptsTab (F-08)', () => {
     expect(wrapper.find('[data-message="pending"]').exists()).toBe(false)
   })
 
+  it('UC-8 AC6 개념 탭 맨 위에 학습 경로가 있고, 경로를 못 읽으면 구획만 빠지고 목록은 그대로다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({ items: [item()], pendingCount: 0 })
+    analysesApi.fetchLearningPath.mockResolvedValue({
+      steps: [
+        {
+          order: 1,
+          stage: 1,
+          origin: 'CODE',
+          concept: item().concept,
+          fileId: null,
+          filePath: null,
+          lineHint: null,
+          startLine: null,
+          endLine: null,
+          prerequisiteIds: [],
+          status: 'TODO',
+        },
+      ],
+      nextConceptId: item().concept.id,
+      total: 1,
+      learned: 0,
+    })
+    let wrapper = await mountTab()
+    expect(analysesApi.fetchLearningPath).toHaveBeenCalledWith(42)
+    expect(wrapper.find('[data-section="learning-path"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-concept-item]')).toHaveLength(1)
+
+    analysesApi.fetchLearningPath.mockRejectedValue(new Error('boom'))
+    wrapper = await mountTab()
+    expect(wrapper.find('[data-section="learning-path"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-concept-item]')).toHaveLength(1)
+  })
+
   it('AC8 위치를 누르면 select-file로 fileId를 알린다', async () => {
     analysesApi.fetchAnalysisConcepts.mockResolvedValue({ items: [item()], pendingCount: 0 })
 

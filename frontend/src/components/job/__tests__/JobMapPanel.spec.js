@@ -28,12 +28,12 @@ function stubWide() {
 }
 
 let wrapper
-async function mountPanel() {
+async function mountPanel(path = '/dashboard') {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }],
   })
-  await router.push('/dashboard')
+  await router.push(path)
   wrapper = mount(JobMapPanel, { attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
   return wrapper
@@ -207,6 +207,31 @@ describe('JobMapPanel 직무 역량 지도 (WP-8 AC22·AC23·AC26)', () => {
     await openStation('2001020413_19v4') // 닫기
     await openStation('2001020408_16v2')
     expect(conceptsApi.fetchConcepts).toHaveBeenCalledTimes(1)
+  })
+
+  it('UC-8 AC9 읽기에 실패한 역은 다시 열면 다시 읽는다', async () => {
+    conceptsApi.fetchConcepts.mockRejectedValueOnce(new Error('boom'))
+    conceptsApi.fetchConcepts.mockResolvedValueOnce({
+      items: [{ id: 9, name: '조인', difficulty: 'BEGINNER', learningStatus: null }],
+      page: 1,
+      size: 50,
+      total: 1,
+    })
+    await mountPanel()
+
+    await openStation('2001020413_19v4')
+    expect(panel().querySelector('[data-role="station-cards-error"]')).not.toBeNull()
+    await openStation('2001020413_19v4') // 닫기
+    await openStation('2001020413_19v4') // 다시 열기
+
+    expect(conceptsApi.fetchConcepts).toHaveBeenCalledTimes(2)
+    expect(panel().querySelector('[data-role="station-cards"]').textContent).toContain('조인')
+  })
+
+  it('UC-8 AC11 ?job=으로 들어오면 그 직무 지도를 그린다 (분석 개요 빈 직무 안내 링크)', async () => {
+    await mountPanel('/dashboard?job=SECURITY#job-map')
+
+    expect(jobsApi.fetchJobMap).toHaveBeenCalledWith('SECURITY', expect.anything())
   })
 
   it('AC22 카드 없는 역은 팝오버에 "카드 준비 중"만 보인다', async () => {
