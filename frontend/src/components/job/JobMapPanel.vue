@@ -3,6 +3,8 @@
 // - 희망 직무가 있으면 GET /api/users/me/job-map의 역을 선로 위 점으로 그린다 (가로, 640px 미만은 세로).
 //   점 모양 + 글자로 상태를 알린다 (색만 쓰지 않는다): 완료 채운 점, 진행 중 반쯤 채운 점, 시작 전 빈 점, 카드 준비 중 회색 점선 점,
 //   환승역(다른 세분류에서 함께 쓰는 능력단위)은 두 겹 테두리. 역을 누르면 팝오버(BasePopover)에 학습 수·오답·카드 보기·복습 계획에 담기.
+//   UC-8 AC9: 역을 처음 열 때 그 능력단위 카드(GET /api/concepts?ncsUnit=)를 한 번 읽어 난이도 → 이름 순 5장을 학습 상태 글자와 보인다.
+//   읽기에 실패하면 "카드를 불러오지 못했어요"와 기존 "카드 보기" 링크만 (다시 열면 다시 읽는다). 성공하면 다시 읽지 않는다.
 //   "다른 직무 보기"는 ?job=으로 그 직무 지도를 보여 줄 뿐 희망 직무를 바꾸지 않는다 (AC7)
 // - 희망 직무가 없으면 안내와 추천 상위 3개(모두 0점이면 6개 직무)를 보이고, 누르면 희망 직무로 저장한 뒤 지도를 그린다 (AC23)
 // - 아래 "채용공고" 펼침은 펼칠 때 직무마다 한 번 고용24 공채속보를 부른다. 받은 값은 고치지 않고 보이며 출처를 붙인다 (AC26)
@@ -13,6 +15,7 @@ import { ExternalLink } from 'lucide-vue-next'
 import { fetchJobMap, fetchJobPostings, fetchJobRecommendations, fetchJobs } from '@/api/jobs'
 import { updateMe } from '@/api/users'
 import { addNcsUnitPlans } from '@/api/reviewPlans'
+import { fetchConcepts } from '@/api/concepts'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { ncsPlanResultText } from '@/utils/ncsPlanResult'
@@ -22,6 +25,7 @@ import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import BasePopover from '@/components/common/BasePopover.vue'
 import RowList from '@/components/common/RowList.vue'
 import JobPicker from '@/components/job/JobPicker.vue'
+import LearningStatusBadge from '@/components/concept/LearningStatusBadge.vue'
 
 const STATUS = {
   DONE: { label: '완료', shape: 'filled' },
@@ -94,6 +98,35 @@ async function addPlans(code) {
     state.text = ncsPlanResultText(await addNcsUnitPlans(code))
   } catch (e) {
     state.error = errorMessage(e)
+  } finally {
+    state.loading = false
+  }
+}
+
+// ── 역 팝오버: 능력단위 카드 (UC-8 AC9) ──
+const STATION_CARDS = 5
+/** 한 번에 읽는 카드 수. 능력단위 카드는 대개 이보다 적어 난이도 → 이름 순을 화면에서 맞춘다 (새 API 없음) */
+const STATION_FETCH = 50
+const DIFFICULTY_RANK = { BEGINNER: 0, JUNIOR: 1, SENIOR: 2 }
+const cards = reactive({}) // code → { loading, error, items, total }
+
+function byDifficultyThenName(a, b) {
+  const rank = (c) => DIFFICULTY_RANK[c.difficulty] ?? 3
+  return rank(a) - rank(b) || a.name.localeCompare(b.name, 'ko')
+}
+
+async function loadCards(station, open) {
+  if (!open || station.status === 'NO_CARDS') return
+  const prev = cards[station.code]
+  if (prev && (prev.loading || !prev.error)) return
+  cards[station.code] = { loading: true, error: false, items: [], total: null }
+  const state = cards[station.code]
+  try {
+    const page = await fetchConcepts({ ncsUnit: station.code, size: STATION_FETCH })
+    state.items = [...(page?.items ?? [])].sort(byDifficultyThenName).slice(0, STATION_CARDS)
+    state.total = page?.total ?? null
+  } catch {
+    state.error = true
   } finally {
     state.loading = false
   }
@@ -303,7 +336,7 @@ const fetchedText = (value) => formatDateTime(value)
             aria-hidden="true"
             class="absolute top-2.5 left-2 h-full w-1 bg-border sm:top-2 sm:left-1/2 sm:h-1 sm:w-full"
           ></span>
-          <BasePopover :title="station.name">
+          <BasePopover :title="station.name" @update:open="loadCards(station, $event)">
             <template #trigger>
               <button
                 type="button"
@@ -355,11 +388,43 @@ const fetchedText = (value) => formatDateTime(value)
                     >오답 {{ station.wrongNoteCount }}</BaseBadge
                   >
                 </p>
+                <p
+                  v-if="cards[station.code]?.loading"
+                  role="status"
+                  class="m-0 text-sm text-text-muted"
+                >
+                  카드 불러오는 중
+                </p>
+                <p
+                  v-else-if="cards[station.code]?.error"
+                  class="m-0 text-sm text-text-muted"
+                  data-role="station-cards-error"
+                >
+                  카드를 불러오지 못했어요
+                </p>
+                <ul
+                  v-else-if="cards[station.code]?.items.length"
+                  class="m-0 flex list-none flex-col gap-1 p-0 text-sm"
+                  data-role="station-cards"
+                >
+                  <li
+                    v-for="card in cards[station.code].items"
+                    :key="card.id"
+                    class="flex flex-wrap items-center gap-2"
+                  >
+                    <RouterLink :to="`/concepts/${card.id}`" data-action="open-station-card">{{
+                      card.name
+                    }}</RouterLink>
+                    <LearningStatusBadge :status="card.learningStatus ?? null" />
+                  </li>
+                </ul>
                 <div class="flex flex-wrap items-center gap-3">
                   <RouterLink
                     :to="{ path: '/concepts', query: { ncsUnit: station.code } }"
                     data-action="open-ncs-cards"
-                    >카드 보기</RouterLink
+                    >카드 보기<template v-if="cards[station.code]?.total">
+                      (전체 {{ cards[station.code].total }}장)</template
+                    ></RouterLink
                   >
                   <BaseButton
                     size="sm"

@@ -1,5 +1,6 @@
 package com.vibenote.learning.dto;
 
+import com.vibenote.analysis.path.NextConceptResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 import java.util.List;
@@ -72,4 +73,11 @@ public record LearningSummaryResponse(
                         description = "면접일 전날까지 잡힌 복습 수 (WP-7 AC25). targetDate가 null이면 null",
                         example = "5",
                         nullable = true)
-                Integer plansBeforeTarget) {}
+                Integer plansBeforeTarget,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description =
+                                "다음에 배울 개념 (UC-8 L3): 최근 완료 분석 5개 중 학습 경로에 다음 개념이 있는 첫 분석의 그 단계."
+                                        + " 없으면 null")
+                NextConceptResponse nextConcept) {}

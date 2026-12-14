@@ -3,7 +3,9 @@
 // - job이 있으면 "내 직무(세분류)와 이어지는 곳: 파일 n개 · 개념 m개"와 상위 파일 3개(누르면 파일 탭 그 파일)
 // - job이 null(비회원·희망 직무 없음)이면 "직무로 보기" 선택(6개)만. 골라 보는 중이면 한 줄과 함께 선택을 남긴다
 // - 실패하면 이 자리에만 한 줄 에러와 다시 시도 (다른 탭은 그대로)
+// - UC-8 AC11: job이 있는데 이어지는 파일·개념이 0개면 안내 문구와 대시보드 직무 지도 링크
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import FilePath from '@/components/analysis/FilePath.vue'
 
 const TOP_FILES = 3
@@ -22,6 +24,9 @@ const emit = defineEmits(['select-file', 'select-job', 'retry'])
 
 const job = computed(() => props.focus?.job ?? null)
 const topFiles = computed(() => (props.focus?.files ?? []).slice(0, TOP_FILES))
+const nothing = computed(
+  () => !!job.value && !props.focus.files?.length && !props.focus.concepts?.length,
+)
 const showSelect = computed(
   () => !!props.focus && (!job.value || !!props.selectedJob) && props.jobs.length > 0,
 )
@@ -49,6 +54,15 @@ const showSelect = computed(
         <p class="m-0" data-role="job-focus-line">
           {{ selectedJob ? `${job.subClass} 직무` : `내 직무(${job.subClass})` }}와 이어지는 곳:
           파일 {{ focus.files.length }}개 · 개념 {{ focus.concepts.length }}개
+        </p>
+        <p v-if="nothing" class="m-0 text-sm text-text-muted" data-role="job-focus-empty">
+          이 분석의 코드에는 {{ job.subClass }} 직무 카드와 이어지는 곳이 없어요.
+          <RouterLink
+            :to="{ path: '/dashboard', hash: '#job-map' }"
+            class="ms-1"
+            data-action="open-job-map"
+            >직무 지도에서 카드 보기</RouterLink
+          >
         </p>
         <ul v-if="topFiles.length > 0" class="m-0 flex list-none flex-col gap-1 p-0">
           <li v-for="file in topFiles" :key="file.fileId">

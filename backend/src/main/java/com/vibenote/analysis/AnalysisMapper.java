@@ -43,6 +43,9 @@ public interface AnalysisMapper {
             @Param("keyword") String keyword,
             @Param("statuses") List<String> statuses);
 
+    /** 본인의 미삭제 DONE 분석, 최근 완료 순 {@code limit}개 (UC-8 L3). */
+    List<Analysis> findRecentDone(@Param("userId") long userId, @Param("limit") int limit);
+
     /** 본인의 미삭제 분석. 없거나 남의 것이거나 삭제됐으면 empty. */
     Optional<Analysis> findOwned(@Param("id") long id, @Param("userId") long userId);
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { RouterLinkStub, mount } from '@vue/test-utils'
 import JobFocusNote from '@/components/job/JobFocusNote.vue'
 import JobBadge from '@/components/job/JobBadge.vue'
 import { EMPTY_FOCUS, jobFocus, jobs } from './fixtures'
@@ -51,6 +51,29 @@ describe('JobFocusNote 분석 개요의 직무 한 줄 (WP-8 AC24)', () => {
 
     expect(wrapper.find('[data-role="job-focus-line"]').exists()).toBe(true)
     expect(wrapper.find('select[data-role="job-select"]').element.value).toBe('DB')
+  })
+
+  it('UC-8 AC11 고른 직무와 이어지는 파일·개념이 0개면 안내와 직무 지도 링크를 보인다', () => {
+    const wrapper = mount(JobFocusNote, {
+      props: { focus: jobFocus({ files: [], concepts: [] }), jobs: jobs(), selectedJob: 'DB' },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+
+    const note = wrapper.find('[data-role="job-focus-empty"]')
+    expect(note.text()).toContain(
+      '이 분석의 코드에는 DB엔지니어링 직무 카드와 이어지는 곳이 없어요.',
+    )
+    expect(note.findComponent(RouterLinkStub).props('to')).toEqual({
+      path: '/dashboard',
+      hash: '#job-map',
+    })
+    expect(note.text()).toContain('직무 지도에서 카드 보기')
+  })
+
+  it('UC-8 AC11 이어지는 곳이 있으면 안내가 없다', () => {
+    const wrapper = mountNote()
+
+    expect(wrapper.find('[data-role="job-focus-empty"]').exists()).toBe(false)
   })
 
   it('AC24 불러오기 전(focus null)이면 아무것도 그리지 않는다', () => {

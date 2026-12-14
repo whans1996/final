@@ -244,7 +244,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
     </BaseCard>
 
     <!-- WP-8 AC22·AC23·AC26 직무 역량 지도 (스스로 불러오고 실패해도 다른 절은 그대로) -->
-    <BaseCard as="section" :class="PANEL" data-section="job-map-card">
+    <BaseCard as="section" id="job-map" :class="PANEL" data-section="job-map-card">
       <JobMapPanel />
     </BaseCard>
 

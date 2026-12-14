@@ -1,8 +1,10 @@
 package com.vibenote.analysis.path;
 
+import com.vibenote.analysis.AnalysisMapper;
 import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.concept.AnalysisConceptItem;
 import com.vibenote.analysis.concept.AnalysisConceptService;
+import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.common.Level;
 import com.vibenote.concept.ConceptPrerequisiteService;
 import com.vibenote.concept.ConceptQueryService;
@@ -30,20 +32,58 @@ public class LearningPathService {
     static final int MAX_DEPTH = 3;
     static final int MAX_PREREQS = 10;
 
+    /** 대시보드 다음 개념을 찾을 최근 완료 분석 수 (UC-8 L3). */
+    static final int RECENT_ANALYSES = 5;
+
     private final AnalysisConceptService analysisConceptService;
     private final ConceptPrerequisiteService prerequisiteService;
     private final ConceptQueryService conceptQueryService;
     private final LearningQueryService learningQueryService;
+    private final AnalysisMapper analysisMapper;
 
     public LearningPathService(
             AnalysisConceptService analysisConceptService,
             ConceptPrerequisiteService prerequisiteService,
             ConceptQueryService conceptQueryService,
-            LearningQueryService learningQueryService) {
+            LearningQueryService learningQueryService,
+            AnalysisMapper analysisMapper) {
         this.analysisConceptService = analysisConceptService;
         this.prerequisiteService = prerequisiteService;
         this.conceptQueryService = conceptQueryService;
         this.learningQueryService = learningQueryService;
+        this.analysisMapper = analysisMapper;
+    }
+
+    /**
+     * 내 최근 완료 분석 {@value #RECENT_ANALYSES}개를 최근 순으로 보며 학습 경로에 다음 개념이 있는 첫 분석의 그 단계 (UC-8 L3). 없으면
+     * null.
+     */
+    @Transactional(readOnly = true)
+    public NextConceptResponse nextFor(long userId) {
+        AnalysisViewer viewer = AnalysisViewer.member(userId);
+        for (Analysis analysis : analysisMapper.findRecentDone(userId, RECENT_ANALYSES)) {
+            LearningPathResponse path =
+                    plan(
+                            userId,
+                            analysisConceptService.getConcepts(viewer, analysis.getId()).items());
+            if (path.nextConceptId() == null) {
+                continue;
+            }
+            LearningPathStep step =
+                    path.steps().stream()
+                            .filter(s -> s.concept().id() == path.nextConceptId())
+                            .findFirst()
+                            .orElseThrow();
+            return new NextConceptResponse(
+                    analysis.getId(),
+                    analysis.getTitle() != null ? analysis.getTitle() : analysis.getProjectName(),
+                    step.stage(),
+                    step.concept(),
+                    step.origin(),
+                    step.filePath(),
+                    step.lineHint());
+        }
+        return null;
     }
 
     /** 볼 수 있는 분석(개념 탭과 같은 규칙)이 아니면 ANALYSIS_404. */

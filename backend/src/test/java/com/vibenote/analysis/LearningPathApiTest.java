@@ -174,6 +174,69 @@ class LearningPathApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.learned").value(2));
     }
 
+    private void completedAt(long analysisId, String at) {
+        jdbc.update("UPDATE analyses SET completed_at = ? WHERE id = ?", at, analysisId);
+    }
+
+    @Test
+    void UC8_AC7_학습_요약의_다음_개념은_최근_완료_분석_중_다음이_있는_첫_분석의_단계다() throws Exception {
+        long me = createUser("uc8ac7", "JUNIOR");
+        mockMvc.perform(
+                        get("/api/users/me/learning-summary")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextConcept").isEmpty());
+
+        long older = insertAnalysis(me, "DONE", null, false, "older");
+        long newest = insertAnalysis(me, "DONE", null, false, "newest");
+        long failed = insertAnalysis(me, "FAILED", null, false, "failed");
+        long deleted = insertAnalysis(me, "DONE", null, true, "deleted");
+        completedAt(older, "2026-12-01 09:00:00");
+        completedAt(newest, "2026-12-03 09:00:00");
+        completedAt(deleted, "2026-12-05 09:00:00");
+        long svc = file(older, "src/main/java/a/OrderService.java");
+        long done = concept("done", "BEGINNER");
+        long base = concept("base", "BEGINNER");
+        long top = concept("top", "JUNIOR");
+        long other = concept("other", "BEGINNER");
+        prereq(top, base);
+        learned(me, done);
+        link(newest, done, null, null); // 가장 최근 분석은 모두 학습함 → 건너뜀
+        link(older, top, svc, "L5-L9");
+        link(failed, other, null, null);
+        link(deleted, other, null, null);
+
+        mockMvc.perform(
+                        get("/api/users/me/learning-summary")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextConcept.analysisId").value(older))
+                .andExpect(jsonPath("$.nextConcept.analysisTitle").value("older"))
+                .andExpect(jsonPath("$.nextConcept.stage").value(1))
+                .andExpect(jsonPath("$.nextConcept.concept.id").value(base))
+                .andExpect(jsonPath("$.nextConcept.origin").value("PREREQ"))
+                .andExpect(jsonPath("$.nextConcept.filePath").isEmpty());
+
+        learned(me, base);
+        mockMvc.perform(
+                        get("/api/users/me/learning-summary")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextConcept.concept.id").value(top))
+                .andExpect(jsonPath("$.nextConcept.origin").value("CODE"))
+                .andExpect(
+                        jsonPath("$.nextConcept.filePath")
+                                .value("src/main/java/a/OrderService.java"))
+                .andExpect(jsonPath("$.nextConcept.lineHint").value("L5-L9"));
+
+        learned(me, top);
+        mockMvc.perform(
+                        get("/api/users/me/learning-summary")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextConcept").isEmpty());
+    }
+
     @Test
     void UC8_AC4_순환이_있어도_카드는_한_번씩이고_개념이_없으면_빈_경로다() throws Exception {
         long me = createUser("uc8ac4", "JUNIOR");
