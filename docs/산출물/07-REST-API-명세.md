@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 218개 · 스키마 339개
+> WayCode API v1 · 엔드포인트 222개 · 스키마 344개
 
 ## 공통 규칙
 
@@ -270,6 +270,9 @@
 | `DELETE` | /api/admin/concepts/{id} | 초안 삭제 | ADMIN |
 | `GET` | /api/admin/explanation-reports/stats | 설명 신고·수준 지표 | 로그인 |
 | `POST` | /api/admin/ncs-units/sync | NCS 능력단위 동기화 | ADMIN |
+| `GET` | /api/admin/quiz-reports | 퀴즈 신고 목록 | 로그인 |
+| `POST` | /api/admin/quiz-reports/{questionId}/accept | 퀴즈 신고 인정 | 로그인 |
+| `POST` | /api/admin/quiz-reports/{questionId}/reject | 퀴즈 신고 기각 | 로그인 |
 | `GET` | /api/admin/signup-invites | 가입 초대 코드 목록 | ADMIN |
 | `POST` | /api/admin/signup-invites | 가입 초대 코드 만들기 | ADMIN |
 | `DELETE` | /api/admin/signup-invites/{id} | 가입 초대 코드 취소 | ADMIN |
@@ -292,6 +295,7 @@
 | `GET` | /api/analyses/{id}/quiz | 분석의 퀴즈 조회 | 로그인 |
 | `POST` | /api/analyses/{id}/quiz | 퀴즈 다시 만들기·문항 더 만들기 | 로그인 |
 | `PATCH` | /api/analyses/{id}/quiz/questions/{questionId} | 퀴즈 문항 숨기기·다시 보이기 | 로그인 |
+| `POST` | /api/quiz-questions/{questionId}/reports | 퀴즈 문항 "문항이 틀렸어요" 신고 | 로그인 |
 | `GET` | /api/quizzes/{quizId}/attempts | 내 풀이 기록 목록 | 로그인 |
 | `POST` | /api/quizzes/{quizId}/attempts | 퀴즈 풀이 제출·채점 | 로그인 |
 | `GET` | /api/quizzes/{quizId}/attempts/{attemptId} | 내 풀이 상세 | 로그인 |
@@ -4478,6 +4482,71 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | 502 | 공공데이터 API 오류·시간 초과·응답 형식 이상 (NCS_002) | [ErrorResponse](#errorresponse) |
 | 503 | 서버에 공공데이터 인증키가 없음 (NCS_001) | [ErrorResponse](#errorresponse) |
 
+#### `GET` /api/admin/quiz-reports
+
+**퀴즈 신고 목록** · 권한: 로그인
+
+그 상태의 신고가 있는 문항을 문항마다 한 행으로 묶어 최근 신고 순으로 준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `status` | query | 선택 | string: OPEN · ACCEPTED · REJECTED | 신고 상태 (기본 `OPEN`) | - |
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponseAdminQuizReportResponse](#pageresponseadminquizreportresponse) |
+| 400 | 상태·페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 관리자 아님 (AUTH_403) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/admin/quiz-reports/{questionId}/accept
+
+**퀴즈 신고 인정** · 권한: 로그인
+
+그 문항의 열린 신고를 모두 인정하고 문항을 무효·숨김으로 한다. 퀴즈·오답 노트·정답률·오답 복습 판정에서 빠진다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `questionId` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 처리됨 | - |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 관리자 아님 (AUTH_403) | [ErrorResponse](#errorresponse) |
+| 404 | 열린 신고 없음 (QUIZ_002) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/admin/quiz-reports/{questionId}/reject
+
+**퀴즈 신고 기각** · 권한: 로그인
+
+그 문항의 열린 신고를 모두 기각한다. 문항은 그대로다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `questionId` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 처리됨 | - |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 관리자 아님 (AUTH_403) | [ErrorResponse](#errorresponse) |
+| 404 | 열린 신고 없음 (QUIZ_002) | [ErrorResponse](#errorresponse) |
+
 #### `GET` /api/admin/signup-invites
 
 **가입 초대 코드 목록** · 권한: ADMIN
@@ -4729,7 +4798,32 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | 400 | hidden 없음 (COMMON_400) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 내 분석이 아님 (ANALYSIS_404), 퀴즈나 그 퀴즈의 문항이 없음 (QUIZ_404) | [ErrorResponse](#errorresponse) |
-| 409 | 보이는 문항이 하나뿐인데 숨기려 함 (QUIZ_409, details.hidden) | [ErrorResponse](#errorresponse) |
+| 409 | 보이는 문항이 하나뿐인데 숨기려 함 (QUIZ_409, details.hidden), 신고 인정으로 무효가 된 문항을 다시 보이게 함 (QUIZ_004, UC-2) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/quiz-questions/{questionId}/reports
+
+**퀴즈 문항 "문항이 틀렸어요" 신고** · 권한: 로그인
+
+볼 수 있는 문항(내 분석, 나에게 공유된 팀 분석)을 신고한다. 한 사람이 한 문항에 하나이고, 관리자 처리 전에 다시 보내면 사유·설명이 바뀐다(200). 관리자가 인정하면 문항이 무효가 되어 퀴즈·오답 노트·정답률에서 빠진다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `questionId` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [QuizReportRequest](#quizreportrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 처리 전 신고를 고침 | [QuizReportResponse](#quizreportresponse) |
+| 201 | 새 신고 | [QuizReportResponse](#quizreportresponse) |
+| 400 | 사유가 목록 밖·설명 300자 초과 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 볼 수 없는 문항 (QUIZ_404) | [ErrorResponse](#errorresponse) |
+| 409 | 관리자가 이미 처리한 신고 (QUIZ_003) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/quizzes/{quizId}/attempts
 
@@ -5007,6 +5101,27 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `summary` | string | 필수 | 한 줄 요약 | `충돌이 드물다고 보고 저장 시점에 버전으로 충돌을 확인하는 동시성 제어 방식이다.` |
 | `updatedAt` | string(date-time) | 필수 | 수정 시각 | `2026-11-20T14:20:00+09:00` |
 | `wishCount` | integer(int32) | 필수 | 찜 수 | `0` |
+
+### AdminQuizReportResponse
+
+신고된 퀴즈 문항
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) | 필수 | 분석 ID | `87` |
+| `answerIndex` | integer(int32) | 필수 | 정답 위치 (0부터) | `1` |
+| `choices` | string[] | 필수 | 보기 | `["맞다","아니다"]` |
+| `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 | `null` |
+| `comments` | string[] | 필수 | 최근 설명 (최대 3개, 최근 순) | `["ResponseEntity.ok()를 반환합니다."]` |
+| `evidence` | (복합 스키마) | 선택 | 생성 때 확인한 근거 인용 (UC-2 전 문항은 null) | - |
+| `explanation` | string · null 가능 | 선택 | 해설 | `status(201)로 201을 반환합니다.` |
+| `lastReportedAt` | string(date-time) | 필수 | 최근 신고 시각 | `2026-12-15T10:21:00` |
+| `question` | string | 필수 | 질문 | `200을 반환한다.` |
+| `questionId` | integer(int64) | 필수 | 문항 ID | `412` |
+| `reasons` | map<string, integer(int32)> | 필수 | 사유별 신고 수 | `{"WRONG_ANSWER":2}` |
+| `reportCount` | integer(int32) | 필수 | 이 상태의 신고 수 | `2` |
+| `status` | string: OPEN · ACCEPTED · REJECTED | 필수 | 신고 상태 | `OPEN` |
+| `type` | string: MCQ · OX · CODE_BLANK | 필수 | 문항 유형 | `OX` |
 
 ### AiUsageResponse
 
@@ -5836,6 +5951,15 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `details` | map<string, string> | 선택 | 검증 실패 시 필드별 사유. 없으면 null | `{"email":"이메일 형식이 아닙니다."}` |
 | `message` | string | 선택 | 사용자에게 보여 줄 한국어 메시지 | `요청 값이 올바르지 않습니다.` |
 
+### EvidenceResponse
+
+근거 인용
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `path` | string | 필수 | 파일 경로 | `src/main/java/io/spring/api/ArticlesApi.java` |
+| `quote` | string | 필수 | 원문 인용 | `return ResponseEntity.ok(` |
+
 ### ExplanationNoteRequest
 
 설명 문단 고치기·메모. text·memo가 null이면 그것을 지우고 둘 다 null이면 행을 지운다
@@ -6113,6 +6237,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `id` | integer(int64) | 필수 | 문항 ID | `22` |
+| `invalidated` | boolean | 필수 | 신고가 인정되어 무효가 된 문항이면 true (다시 보이게 할 수 없음, UC-2) | `false` |
 | `question` | string | 필수 | 질문 | `JWT 서명은 무엇을 막나요?` |
 
 ### Hit
@@ -7099,6 +7224,17 @@ NCS 능력단위 요약
 | `size` | integer(int32) | 선택 | 페이지 크기 | `20` |
 | `total` | integer(int64) | 선택 | 전체 항목 수 | `134` |
 
+### PageResponseAdminQuizReportResponse
+
+페이지 응답
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `items` | [AdminQuizReportResponse](#adminquizreportresponse)[] | 선택 | 현재 페이지 항목 | - |
+| `page` | integer(int32) | 선택 | 페이지 번호 (1부터) | `1` |
+| `size` | integer(int32) | 선택 | 페이지 크기 | `20` |
+| `total` | integer(int64) | 선택 | 전체 항목 수 | `134` |
+
 ### PageResponseAnalysisSummaryResponse
 
 페이지 응답
@@ -7653,6 +7789,27 @@ NCS 능력단위 요약
 | `mode` | string: APPEND · CREATE | 필수 | APPEND: READY 퀴즈에 문항 덧붙이기, CREATE: 실패한 퀴즈 새로 만들기 (WP-7 AC20) | `APPEND` |
 | `quizRegenerationsLeft` | integer(int32) | 필수 | 이번 요청을 뺀 남은 재생성 횟수 (범위 0~) | `2` |
 | `quizStatus` | string: GENERATING · READY · FAILED | 필수 | 퀴즈 상태 (접수 직후 항상 GENERATING) | `GENERATING` |
+
+### QuizReportRequest
+
+퀴즈 문항 신고
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `comment` | string · null 가능 | 선택 | 설명 (300자 이내) (길이 0~300자) | `ArticlesApi.createArticle은 ResponseEntity.ok()를 반환합니다.` |
+| `reason` | string: WRONG_ANSWER · AMBIGUOUS · NOT_IN_CODE · OTHER | 필수 | 사유: 정답이 틀림 · 정답이 여럿 · 코드에 없는 내용 · 그 밖 | `WRONG_ANSWER` |
+
+### QuizReportResponse
+
+퀴즈 문항 신고
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `comment` | string · null 가능 | 선택 | 설명 | `ResponseEntity.ok()를 반환합니다.` |
+| `questionId` | integer(int64) | 필수 | 문항 ID | `412` |
+| `reason` | string: WRONG_ANSWER · AMBIGUOUS · NOT_IN_CODE · OTHER | 필수 | 사유 | `WRONG_ANSWER` |
+| `reportedAt` | string(date-time) | 필수 | 신고(마지막으로 고친) 시각 | `2026-12-15T10:21:00` |
+| `status` | string: OPEN · ACCEPTED · REJECTED | 필수 | 상태 (OPEN = 처리 전) | `OPEN` |
 
 ### QuizResponse
 

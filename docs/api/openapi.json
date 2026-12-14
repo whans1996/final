@@ -528,6 +528,105 @@
         "required" : [ "avgRating", "category", "difficulty", "id", "name", "source", "status", "summary", "updatedAt", "wishCount" ],
         "type" : "object"
       },
+      "AdminQuizReportResponse" : {
+        "description" : "신고된 퀴즈 문항",
+        "properties" : {
+          "analysisId" : {
+            "description" : "분석 ID",
+            "example" : 87,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "answerIndex" : {
+            "description" : "정답 위치 (0부터)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "choices" : {
+            "description" : "보기",
+            "example" : [ "맞다", "아니다" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "code" : {
+            "description" : "CODE_BLANK의 코드",
+            "example" : null,
+            "type" : [ "string", "null" ]
+          },
+          "comments" : {
+            "description" : "최근 설명 (최대 3개, 최근 순)",
+            "example" : [ "ResponseEntity.ok()를 반환합니다." ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "evidence" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/EvidenceResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "생성 때 확인한 근거 인용 (UC-2 전 문항은 null)"
+          },
+          "explanation" : {
+            "description" : "해설",
+            "example" : "status(201)로 201을 반환합니다.",
+            "type" : [ "string", "null" ]
+          },
+          "lastReportedAt" : {
+            "description" : "최근 신고 시각",
+            "example" : "2026-12-15T10:21:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "question" : {
+            "description" : "질문",
+            "example" : "200을 반환한다.",
+            "type" : "string"
+          },
+          "questionId" : {
+            "description" : "문항 ID",
+            "example" : 412,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "reasons" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "description" : "사유별 신고 수",
+            "example" : {
+              "WRONG_ANSWER" : 2
+            },
+            "type" : "object"
+          },
+          "reportCount" : {
+            "description" : "이 상태의 신고 수",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "description" : "신고 상태",
+            "enum" : [ "OPEN", "ACCEPTED", "REJECTED" ],
+            "example" : "OPEN",
+            "type" : "string"
+          },
+          "type" : {
+            "description" : "문항 유형",
+            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "example" : "OX",
+            "type" : "string"
+          }
+        },
+        "required" : [ "analysisId", "answerIndex", "choices", "comments", "lastReportedAt", "question", "questionId", "reasons", "reportCount", "status", "type" ],
+        "type" : "object"
+      },
       "AiUsageResponse" : {
         "description" : "오늘(Asia/Seoul) AI 기능별 사용량과 남은 횟수",
         "properties" : {
@@ -3112,6 +3211,23 @@
         },
         "type" : "object"
       },
+      "EvidenceResponse" : {
+        "description" : "근거 인용",
+        "properties" : {
+          "path" : {
+            "description" : "파일 경로",
+            "example" : "src/main/java/io/spring/api/ArticlesApi.java",
+            "type" : "string"
+          },
+          "quote" : {
+            "description" : "원문 인용",
+            "example" : "return ResponseEntity.ok(",
+            "type" : "string"
+          }
+        },
+        "required" : [ "path", "quote" ],
+        "type" : "object"
+      },
       "ExplanationNoteRequest" : {
         "description" : "설명 문단 고치기·메모. text·memo가 null이면 그것을 지우고 둘 다 null이면 행을 지운다",
         "properties" : {
@@ -3878,13 +3994,18 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "invalidated" : {
+            "description" : "신고가 인정되어 무효가 된 문항이면 true (다시 보이게 할 수 없음, UC-2)",
+            "example" : false,
+            "type" : "boolean"
+          },
           "question" : {
             "description" : "질문",
             "example" : "JWT 서명은 무엇을 막나요?",
             "type" : "string"
           }
         },
-        "required" : [ "id", "question" ],
+        "required" : [ "id", "invalidated", "question" ],
         "type" : "object"
       },
       "Hit" : {
@@ -6746,6 +6867,37 @@
         },
         "type" : "object"
       },
+      "PageResponseAdminQuizReportResponse" : {
+        "description" : "페이지 응답",
+        "properties" : {
+          "items" : {
+            "description" : "현재 페이지 항목",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminQuizReportResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "description" : "페이지 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "description" : "페이지 크기",
+            "example" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "전체 항목 수",
+            "example" : 134,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageResponseAnalysisSummaryResponse" : {
         "description" : "페이지 응답",
         "properties" : {
@@ -8376,6 +8528,63 @@
           }
         },
         "required" : [ "analysisId", "mode", "quizRegenerationsLeft", "quizStatus" ],
+        "type" : "object"
+      },
+      "QuizReportRequest" : {
+        "description" : "퀴즈 문항 신고",
+        "properties" : {
+          "comment" : {
+            "description" : "설명 (300자 이내)",
+            "example" : "ArticlesApi.createArticle은 ResponseEntity.ok()를 반환합니다.",
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "description" : "사유: 정답이 틀림 · 정답이 여럿 · 코드에 없는 내용 · 그 밖",
+            "enum" : [ "WRONG_ANSWER", "AMBIGUOUS", "NOT_IN_CODE", "OTHER" ],
+            "example" : "WRONG_ANSWER",
+            "pattern" : "WRONG_ANSWER|AMBIGUOUS|NOT_IN_CODE|OTHER",
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "QuizReportResponse" : {
+        "description" : "퀴즈 문항 신고",
+        "properties" : {
+          "comment" : {
+            "description" : "설명",
+            "example" : "ResponseEntity.ok()를 반환합니다.",
+            "type" : [ "string", "null" ]
+          },
+          "questionId" : {
+            "description" : "문항 ID",
+            "example" : 412,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "reason" : {
+            "description" : "사유",
+            "enum" : [ "WRONG_ANSWER", "AMBIGUOUS", "NOT_IN_CODE", "OTHER" ],
+            "example" : "WRONG_ANSWER",
+            "type" : "string"
+          },
+          "reportedAt" : {
+            "description" : "신고(마지막으로 고친) 시각",
+            "example" : "2026-12-15T10:21:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "상태 (OPEN = 처리 전)",
+            "enum" : [ "OPEN", "ACCEPTED", "REJECTED" ],
+            "example" : "OPEN",
+            "type" : "string"
+          }
+        },
+        "required" : [ "questionId", "reason", "reportedAt", "status" ],
         "type" : "object"
       },
       "QuizResponse" : {
@@ -12783,6 +12992,200 @@
         "tags" : [ "관리자" ]
       }
     },
+    "/api/admin/quiz-reports" : {
+      "get" : {
+        "description" : "그 상태의 신고가 있는 문항을 문항마다 한 행으로 묶어 최근 신고 순으로 준다.",
+        "operationId" : "list_19",
+        "parameters" : [ {
+          "description" : "신고 상태",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "default" : "OPEN",
+            "enum" : [ "OPEN", "ACCEPTED", "REJECTED" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "페이지 번호 (1부터)",
+          "example" : 1,
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "description" : "페이지 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "페이지 크기 (최대 100)",
+          "example" : 20,
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "description" : "페이지 크기 (최대 100)",
+            "example" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAdminQuizReportResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "상태·페이지 값 오류 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (AUTH_401)"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "관리자 아님 (AUTH_403)"
+          }
+        },
+        "summary" : "퀴즈 신고 목록",
+        "tags" : [ "관리자" ]
+      }
+    },
+    "/api/admin/quiz-reports/{questionId}/accept" : {
+      "post" : {
+        "description" : "그 문항의 열린 신고를 모두 인정하고 문항을 무효·숨김으로 한다. 퀴즈·오답 노트·정답률·오답 복습 판정에서 빠진다.",
+        "operationId" : "accept",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "questionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "처리됨"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (AUTH_401)"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "관리자 아님 (AUTH_403)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "열린 신고 없음 (QUIZ_002)"
+          }
+        },
+        "summary" : "퀴즈 신고 인정",
+        "tags" : [ "관리자" ]
+      }
+    },
+    "/api/admin/quiz-reports/{questionId}/reject" : {
+      "post" : {
+        "description" : "그 문항의 열린 신고를 모두 기각한다. 문항은 그대로다.",
+        "operationId" : "reject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "questionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "처리됨"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (AUTH_401)"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "관리자 아님 (AUTH_403)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "열린 신고 없음 (QUIZ_002)"
+          }
+        },
+        "summary" : "퀴즈 신고 기각",
+        "tags" : [ "관리자" ]
+      }
+    },
     "/api/admin/signup-invites" : {
       "get" : {
         "description" : "최근 만든 순. 원문 코드(code)는 null이다.",
@@ -14399,7 +14802,7 @@
     "/api/analyses/{id}/explanation-reports" : {
       "post" : {
         "description" : "분석을 볼 수 있는 로그인 회원이 문단 하나를 신고한다. 같은 문단을 다시 신고하면 행은 하나이고 이유만 바뀐다. 관리자 수준 지표(F4)에 쓰인다.",
-        "operationId" : "report",
+        "operationId" : "report_1",
         "parameters" : [ {
           "description" : "비밀 링크 토큰 (WP-1 P11). 로그인 회원이 링크로 본 비공개 분석도 신고할 수 있다",
           "in" : "header",
@@ -16443,7 +16846,7 @@
                 }
               }
             },
-            "description" : "보이는 문항이 하나뿐인데 숨기려 함 (QUIZ_409, details.hidden)"
+            "description" : "보이는 문항이 하나뿐인데 숨기려 함 (QUIZ_409, details.hidden), 신고 인정으로 무효가 된 문항을 다시 보이게 함 (QUIZ_004, UC-2)"
           }
         },
         "summary" : "퀴즈 문항 숨기기·다시 보이기",
@@ -20948,6 +21351,95 @@
         "security" : [ ],
         "summary" : "공개 분석 목록",
         "tags" : [ "분석" ]
+      }
+    },
+    "/api/quiz-questions/{questionId}/reports" : {
+      "post" : {
+        "description" : "볼 수 있는 문항(내 분석, 나에게 공유된 팀 분석)을 신고한다. 한 사람이 한 문항에 하나이고, 관리자 처리 전에 다시 보내면 사유·설명이 바뀐다(200). 관리자가 인정하면 문항이 무효가 되어 퀴즈·오답 노트·정답률에서 빠진다.",
+        "operationId" : "report",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "questionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuizReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizReportResponse"
+                }
+              }
+            },
+            "description" : "처리 전 신고를 고침"
+          },
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizReportResponse"
+                }
+              }
+            },
+            "description" : "새 신고"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "사유가 목록 밖·설명 300자 초과 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없거나 볼 수 없는 문항 (QUIZ_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "관리자가 이미 처리한 신고 (QUIZ_003)"
+          }
+        },
+        "summary" : "퀴즈 문항 \"문항이 틀렸어요\" 신고",
+        "tags" : [ "퀴즈" ]
       }
     },
     "/api/quizzes/{quizId}/attempts" : {

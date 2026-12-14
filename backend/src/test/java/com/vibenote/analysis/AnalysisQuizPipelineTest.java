@@ -87,16 +87,32 @@ class AnalysisQuizPipelineTest extends AnalysisTestSupport {
                 .complete(argThat(r -> r != null && r.stage() == stage));
     }
 
-    /** 정답이 첫 번째인 유효 문항 {@code count}개. 첫 문항만 {@code firstConceptId}를 가리킨다. */
+    /**
+     * 정답이 첫 번째인 유효 문항 {@code count}개(근거는 TodoController·TodoService에 번갈아, UC-2·UC-3 Q3). 첫 문항만
+     * {@code firstConceptId}를 가리킨다.
+     */
     static String quizJson(int count, Object firstConceptId) {
         List<String> items = new ArrayList<>();
         for (int n = 1; n <= count; n++) {
             items.add(
                     """
                     {"conceptId": %s, "question": "질문 %d", "choices": ["a%d", "b%d", "c%d", "d%d"],
-                     "answerIndex": 0, "explanation": "해설 %d"}\
+                     "answerIndex": 0, "explanation": "해설 %d",
+                     "evidence": %s}\
                     """
-                            .formatted(n == 1 ? firstConceptId : "null", n, n, n, n, n, n));
+                            .formatted(
+                                    n == 1 ? firstConceptId : "null",
+                                    n,
+                                    n,
+                                    n,
+                                    n,
+                                    n,
+                                    n,
+                                    n % 2 == 1
+                                            ? "{\"fileNo\": 1, \"quote\": \"class TodoController"
+                                                    + " {\"}"
+                                            : "{\"fileNo\": 2, \"quote\": \"class TodoService"
+                                                    + " {}\"}"));
         }
         return "{\"questions\": [" + String.join(",", items) + "]}";
     }
@@ -191,8 +207,7 @@ class AnalysisQuizPipelineTest extends AnalysisTestSupport {
                         "<<<FILE no=1"
                             + " path=src/main/java/com/example/todo/controller/TodoController.java"
                             + " layer=controller>>>\n"
-                            + "@RestController")
-                .doesNotContain("1: @RestController");
+                            + "1: @RestController"); // UC-2 Q11: 퀴즈 입력에도 줄 번호
         assertThat(request.prompt().indexOf(first + " | "))
                 .isLessThan(request.prompt().indexOf(Math.max(published, draft) + " | "));
         assertThat(

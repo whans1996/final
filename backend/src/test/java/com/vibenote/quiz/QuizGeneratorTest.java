@@ -70,7 +70,7 @@ class QuizGeneratorTest {
             assertThat(request.prompt())
                     .contains("todo-app")
                     .contains("3 | 의존성 주입 (DI) | 생성자로 받습니다.")
-                    .contains("<<<FILE no=1 path=web/A.java layer=controller>>>\nclass A {}")
+                    .contains("<<<FILE no=1 path=web/A.java layer=controller>>>\n1: class A {}")
                     .contains("\"questions\"")
                     .doesNotContain("{{");
         }
@@ -169,7 +169,7 @@ class QuizGeneratorTest {
                 .contains("<<<QUESTION no=1>>>", "<<<QUESTION no=5>>>", "질문 1")
                 .contains("1) " + first.choices().get(0), "4) " + first.choices().get(3))
                 .contains("표시된 정답: " + (first.answerIndex() + 1))
-                .contains("<<<FILE no=1 path=web/A.java layer=controller>>>\nclass A {}")
+                .contains("<<<FILE no=1 path=web/A.java layer=controller>>>\n1: class A {}")
                 .contains("\"checks\"", "UNIQUE", "AMBIGUOUS", "WRONG")
                 .doesNotContain("{{");
     }

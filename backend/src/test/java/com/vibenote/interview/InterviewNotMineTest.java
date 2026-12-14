@@ -56,20 +56,20 @@ class InterviewNotMineTest {
     void AC2_파일_목록에_내_담당과_팀원을_표시하고_ownership_절에_담당_폴더와_팀원_파일_번호를_넣는다() {
         InterviewPrompts.Input input = input(files(), OWNED);
 
+        // UC-3 Q14: 파일 순서는 layer 라운드로빈 (controller → service → 그 밖의 layer)
         assertThat(input.fileList())
                 .isEqualTo(
-                        "1. frontend/src/views/Home.vue [view] frontend/src/views/Home.vue 역할 (내"
-                            + " 담당)\n"
-                            + "2. backend/src/main/java/com/demo/ArticleController.java"
-                            + " [controller] backend/src/main/java/com/demo/ArticleController.java"
-                            + " 역할 (팀원)\n"
-                            + "3. backend/src/main/java/com/demo/ArticleService.java [service]"
+                        "1. backend/src/main/java/com/demo/ArticleController.java [controller]"
+                            + " backend/src/main/java/com/demo/ArticleController.java 역할 (팀원)\n"
+                            + "2. backend/src/main/java/com/demo/ArticleService.java [service]"
                             + " backend/src/main/java/com/demo/ArticleService.java 역할 (팀원)\n"
+                            + "3. frontend/src/views/Home.vue [view] frontend/src/views/Home.vue 역할"
+                            + " (내 담당)\n"
                             + "4. frontend/src/views/Edit.vue [view] frontend/src/views/Edit.vue 역할"
                             + " (내 담당)");
         assertThat(input.ownership())
-                .isEqualTo("담당 폴더:\n- frontend/src/views\n팀원이 만든 파일(코드 있음): 2, 3");
-        assertThat(input.notMineFileNos()).containsExactlyInAnyOrder(2, 3);
+                .isEqualTo("담당 폴더:\n- frontend/src/views\n팀원이 만든 파일(코드 있음): 1, 2");
+        assertThat(input.notMineFileNos()).containsExactlyInAnyOrder(1, 2);
         assertThat(input.ownedPaths()).containsExactly("frontend/src/views");
     }
 
@@ -79,8 +79,9 @@ class InterviewNotMineTest {
         InterviewProperties small =
                 new InterviewProperties(2500, 4000, 6000, 3000, 20, 5, 12, 2, 3, 3);
         List<AnalysisFile> files = new ArrayList<>();
-        files.add(file(1, "front/a/A.vue", "view", 90, lines(20, 50)));
-        files.add(file(2, "front/a/B.vue", "view", 80, lines(20, 50)));
+        // layer를 같게 둬 파일 번호가 중요도 순이다 (UC-3 Q14 라운드로빈은 이 검사와 무관)
+        files.add(file(1, "front/a/A.vue", "service", 90, lines(20, 50)));
+        files.add(file(2, "front/a/B.vue", "service", 80, lines(20, 50)));
         files.add(file(3, "back/C.java", "service", 70, lines(20, 50)));
         files.add(file(4, "back/D.java", "service", 60, lines(20, 50)));
 
@@ -107,8 +108,9 @@ class InterviewNotMineTest {
         InterviewPrompts.Input input =
                 InterviewPrompts.input(null, files(), List.of(), tiny, Set.of(), OWNED);
 
-        assertThat(input.codeLines()).containsOnlyKeys(2);
-        assertThat(input.notMineFileNos()).containsExactly(2);
+        // 라운드로빈 순서로 1번이 ArticleController(팀원)
+        assertThat(input.codeLines()).containsOnlyKeys(1);
+        assertThat(input.notMineFileNos()).containsExactly(1);
         assertThat(input.fileList()).contains("ArticleService.java 역할 (팀원)");
     }
 
@@ -159,7 +161,8 @@ class InterviewNotMineTest {
                         Set.of("frontend/src/views/Home.vue"),
                         OWNED);
 
-        assertThat(input.codeLines()).containsOnlyKeys(1);
+        // 라운드로빈 순서로 Home.vue는 3번
+        assertThat(input.codeLines()).containsOnlyKeys(3);
         assertThat(input.ownership()).isEqualTo(InterviewPrompts.NONE);
         assertThat(input.notMineFileNos()).isEmpty();
         assertThat(input.ownedPaths()).isEmpty();
@@ -173,10 +176,10 @@ class InterviewNotMineTest {
                 new InterviewProperties(300, 4000, 6000, 3000, 20, 5, 12, 2, 3, 3);
         List<AnalysisFile> files =
                 List.of(
-                        file(1, "front/A.vue", "view", 90, "a"),
+                        file(1, "front/A.vue", "service", 90, "a"),
                         file(2, "back/B.java", "service", 80, lines(20, 50)),
                         file(3, "back/C.java", "service", 70, lines(20, 50)),
-                        file(4, "front/D.vue", "view", 60, "d"));
+                        file(4, "front/D.vue", "service", 60, "d"));
         Set<String> changed = Set.of("front/D.vue");
 
         InterviewPrompts.Input plain =

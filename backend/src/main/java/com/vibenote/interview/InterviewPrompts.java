@@ -22,7 +22,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -66,9 +65,6 @@ public final class InterviewPrompts {
                 + " 쓴다. 파일 목록의 \"(내 담당)\"은 지원자가 만든 파일, \"(팀원)\"은 다른 팀원이 만든 파일이다.\n\n";
     }
 
-    /** 잘린 코드의 마지막 줄이 번호 접두사까지 보이는지 ({@code 12: }). */
-    private static final Pattern NUMBERED_LINE = Pattern.compile("^\\d+: .*");
-
     private InterviewPrompts() {}
 
     /**
@@ -77,7 +73,7 @@ public final class InterviewPrompts {
      * @param concepts {@code id | name | contextNote} 줄
      * @param files 줄 번호를 붙여 구분자로 감싼 코드
      * @param orderedFiles 파일 번호(1..n) 순서의 선별 파일
-     * @param codeLines 코드를 넣은 파일 번호 → 넣은 줄 수. 응답의 근거는 이 안에서만 받는다
+     * @param codeLines 코드를 넣은 파일 번호 → 모델이 본 마지막 줄 번호(원문 기준, import 줄을 빼도 원문 번호). 응답의 근거는 이 안에서만 받는다
      * @param conceptIds 개념 목록에 넣은 카드 id
      * @param ownership "지원자의 담당" 절 (T-1b AC2). 유효한 담당이 없으면 {@link #NONE}
      * @param notMineFileNos 코드를 넣은 담당 밖 파일 번호. NOT_MINE 근거는 이 안에서만 받는다 (T-1b AC4)
@@ -233,7 +229,7 @@ public final class InterviewPrompts {
                 valid ? List.copyOf(ownedPaths) : List.of());
     }
 
-    /** 코드를 넣은 파일 번호 → 코드 블록(파일 번호 순서), 넣은 줄 수. */
+    /** 코드를 넣은 파일 번호 → 코드 블록(파일 번호 순서), 모델이 본 마지막 원문 줄 번호. */
     private record Budget(Map<Integer, String> blocks, Map<Integer, Integer> codeLines) {}
 
     /** 후보 순서대로 예산 안에 들 파일 코드를 넣고 넘으면 거기서 멈춘다(첫 파일은 항상 넣는다). 코드는 파일 번호 순서로 둔다. */
@@ -245,7 +241,7 @@ public final class InterviewPrompts {
         for (int i : candidates) {
             AnalysisFile f = ordered.get(i);
             String numbered =
-                    ExplainPrompts.numberLines(Objects.requireNonNullElse(f.getContent(), ""));
+                    ExplainPrompts.numberCodeLines(Objects.requireNonNullElse(f.getContent(), ""));
             String block =
                     ExplainPrompts.fileBlock(
                             i + 1, f.getPath(), f.getLayer(), numbered, props.maxFileChars());
@@ -255,7 +251,7 @@ public final class InterviewPrompts {
             }
             length += added;
             blocks.put(i + 1, block);
-            lineCounts.put(i + 1, visibleLines(numbered, props.maxFileChars()));
+            lineCounts.put(i + 1, ExplainPrompts.lastVisibleLine(numbered, props.maxFileChars()));
         }
         Map<Integer, Integer> codeLines = new LinkedHashMap<>();
         blocks.keySet().forEach(no -> codeLines.put(no, lineCounts.get(no)));
@@ -309,41 +305,34 @@ public final class InterviewPrompts {
         return escapeDelimiters(out.toString());
     }
 
-    /** 개요 {@code readingOrder}의 선별 파일 먼저(그 순서, 중복 제외), 그다음 나머지를 중요도 내림차순·id 오름차순. */
+    /**
+     * 면접 입력 파일 순서 (UC-3 Q14): layer 라운드로빈으로 레이어마다 한 개씩 돌아가며 놓는다. 같은 layer 안은 개요 {@code
+     * readingOrder}에 나온 순서 → 중요도 내림차순 → id 오름차순이다. readingOrder가 컨트롤러뿐이어도 앞자리를 한 레이어가 다 가져가지 않는다.
+     */
     static List<AnalysisFile> order(AnalysisOverview overview, List<AnalysisFile> files) {
-        Map<Long, AnalysisFile> byId = new HashMap<>();
-        files.forEach(f -> byId.put(f.getId(), f));
-        Set<AnalysisFile> ordered = new LinkedHashSet<>();
+        Map<Long, Integer> reading = new HashMap<>();
         if (overview != null && overview.readingOrder() != null) {
             for (AnalysisOverview.ReadingStep step : overview.readingOrder()) {
-                AnalysisFile f = step.fileId() == null ? null : byId.get(step.fileId());
-                if (f != null) {
-                    ordered.add(f);
+                if (step.fileId() != null) {
+                    reading.putIfAbsent(step.fileId(), reading.size());
                 }
             }
         }
-        files.stream()
-                .sorted(
-                        Comparator.comparing(
-                                        (AnalysisFile f) ->
-                                                Objects.requireNonNullElse(f.getImportance(), 0),
-                                        Comparator.reverseOrder())
-                                .thenComparing(AnalysisFile::getId))
-                .forEach(ordered::add);
-        return new ArrayList<>(ordered);
-    }
-
-    /** {@code maxChars}에서 자른 뒤에도 번호 접두사까지 보이는 줄 수. */
-    private static int visibleLines(String numbered, int maxChars) {
-        if (numbered.isEmpty()) {
-            return 0;
-        }
-        if (numbered.length() <= maxChars) {
-            return (int) numbered.lines().count();
-        }
-        List<String> lines = numbered.substring(0, maxChars).lines().toList();
-        int count = lines.size();
-        return NUMBERED_LINE.matcher(lines.get(count - 1)).matches() ? count : count - 1;
+        List<AnalysisFile> sorted =
+                files.stream()
+                        .sorted(
+                                Comparator.comparing(
+                                                (AnalysisFile f) ->
+                                                        reading.getOrDefault(
+                                                                f.getId(), Integer.MAX_VALUE))
+                                        .thenComparing(
+                                                (AnalysisFile f) ->
+                                                        Objects.requireNonNullElse(
+                                                                f.getImportance(), 0),
+                                                Comparator.reverseOrder())
+                                        .thenComparing(AnalysisFile::getId))
+                        .toList();
+        return ExplainPrompts.layerRoundRobin(sorted).stream().map(sorted::get).toList();
     }
 
     private static String overview(AnalysisOverview overview, int maxApis) {

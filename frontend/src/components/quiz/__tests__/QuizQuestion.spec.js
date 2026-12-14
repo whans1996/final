@@ -132,3 +132,16 @@ describe('QuizQuestion 문항 유형 (WP-7 AC18)', () => {
     expect(done.find('[data-part="code"]').text()).toContain('____')
   })
 })
+
+describe('QuizQuestion 문항 신고 (UC-2 AC14)', () => {
+  it('UC-2 AC14 저장된 문항 결과에는 신고 버튼이 있고, 랜딩 샘플(문자열 id)에는 없다', () => {
+    const saved = mountQuestion({ result: result() })
+    expect(saved.find('[data-quiz-report="21"]').exists()).toBe(true)
+
+    const landing = mountQuestion({
+      question: { ...QUESTION, id: 'landing-sample' },
+      result: result({ questionId: undefined }),
+    })
+    expect(landing.find('[data-quiz-report]').exists()).toBe(false)
+  })
+})

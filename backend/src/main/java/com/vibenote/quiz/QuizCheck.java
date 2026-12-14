@@ -53,6 +53,15 @@ public final class QuizCheck {
                 body.append(c + 1).append(") ").append(q.choices().get(c)).append('\n');
             }
             body.append("표시된 정답: ").append(q.answerIndex() + 1).append('\n');
+            // UC-2 Q10: 해설이 코드와 맞는지도 보도록 해설과 근거 인용을 넘긴다
+            body.append("해설: ").append(q.explanation()).append('\n');
+            if (q.evidence() != null) {
+                body.append("근거: ")
+                        .append(q.evidence().path())
+                        .append(" — ")
+                        .append(q.evidence().quote().replaceAll("\\R", " / "))
+                        .append('\n');
+            }
             out.append(escapeDelimiters(body.toString())).append("<<<END QUESTION>>>");
         }
         return out.toString();

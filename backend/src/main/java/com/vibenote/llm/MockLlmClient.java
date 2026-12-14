@@ -55,6 +55,13 @@ public class MockLlmClient implements LlmClient {
     /** FLOW_LEVEL 프롬프트 단계 머리 줄 ({@code FlowLevelExplainer.steps}, WP-6). */
     private static final Pattern FLOW_LEVEL_STEP = Pattern.compile("<<<STEP no=(\\d+)");
 
+    /** QUIZ 프롬프트 코드 구획의 파일 블록 ({@code ExplainPrompts.fileBlock}, 줄 번호 붙은 내용). */
+    private static final Pattern QUIZ_FILE_BLOCK =
+            Pattern.compile("(?s)<<<FILE no=(\\d+) [^\n]*>>>\n(.*?)\n<<<END FILE>>>");
+
+    /** 줄 번호 {@code 12: } 뒤의 내용. */
+    private static final Pattern NUMBERED_LINE = Pattern.compile("^\\d+: (.*)$");
+
     /** QUIZ_CHECK 프롬프트 문항 머리 줄 ({@code QuizCheck.questions}). */
     private static final Pattern QUIZ_CHECK_QUESTION = Pattern.compile("<<<QUESTION no=(\\d+)>>>");
 
@@ -349,7 +356,39 @@ public class MockLlmClient implements LlmClient {
             linked.add(copy);
         }
         obj.set("questions", linked);
+        fillQuizEvidence(linked, prompt);
         return JSON.writeValueAsString(obj);
+    }
+
+    /**
+     * 문항마다 근거 인용(UC-2 Q9)을 채운다. 프롬프트 코드 구획의 파일마다 5자 이상인 첫 줄을 고르고, 문항을 파일에 돌아가며 붙인다 (UC-3 Q3 파일당 문항
+     * 상한에 걸리지 않게). 입력 저장소마다 코드가 달라 fixture에 근거를 적을 수 없다. 코드 구획이 없으면 그대로 둔다 (그러면 파서가 문항을 버린다).
+     */
+    private static void fillQuizEvidence(ArrayNode questions, String prompt) {
+        List<String[]> quotes = new ArrayList<>();
+        Matcher block = QUIZ_FILE_BLOCK.matcher(prompt == null ? "" : prompt);
+        while (block.find()) {
+            for (String line : (Iterable<String>) block.group(2).lines()::iterator) {
+                Matcher numbered = NUMBERED_LINE.matcher(line);
+                String text = numbered.matches() ? numbered.group(1).strip() : "";
+                if (text.length() >= 5 && text.length() <= 300) {
+                    quotes.add(new String[] {block.group(1), text});
+                    break;
+                }
+            }
+        }
+        if (quotes.isEmpty()) {
+            return;
+        }
+        int k = 0;
+        for (JsonNode q : questions) {
+            if (q instanceof ObjectNode entry) {
+                String[] quote = quotes.get(k++ % quotes.size());
+                ObjectNode evidence = entry.putObject("evidence");
+                evidence.put("fileNo", Integer.parseInt(quote[0]));
+                evidence.put("quote", quote[1]);
+            }
+        }
     }
 
     /**

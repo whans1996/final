@@ -6,12 +6,16 @@ import com.vibenote.analysis.concept.LinkedConcept;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.ExplainPrompts;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.IntStream;
 
 /**
- * QUIZ 프롬프트의 입력 조각 (F-14 AC2, 6.2절). 연결 개념 목록 → 코드 순서로 채우고, 응답 검증에 쓸 개념 id를 함께 돌려준다. 코드에는 줄 번호를 붙이지
- * 않는다.
+ * QUIZ 프롬프트의 입력 조각 (F-14 AC2, 6.2절). 연결 개념 목록 → 코드 순서로 채우고, 응답 검증에 쓸 개념 id와 근거 원문을 함께 돌려준다. 코드에는 줄
+ * 번호를 붙인다 (UC-2 Q11, 개념·면접과 같은 형식).
  */
 public final class QuizPrompts {
 
@@ -28,9 +32,14 @@ public final class QuizPrompts {
      *     #NO_CONCEPTS}
      * @param files 구분자로 감싼 코드 (상한 안에서 채운 만큼)
      * @param conceptIds 개념 목록에 실제로 넣은 카드 id. 응답의 {@code conceptId}는 이 안에 있어야 한다
+     * @param sources 코드 구획의 파일 번호 → 모델이 본 원문. 응답의 근거 인용을 검사한다 (UC-2 Q9)
      */
     public record Input(
-            String concepts, String misconceptions, String files, Set<Long> conceptIds) {}
+            String concepts,
+            String misconceptions,
+            String files,
+            Set<Long> conceptIds,
+            Map<Integer, QuizEvidence.Source> sources) {}
 
     /**
      * @param concepts 분석의 연결 개념 (HIDDEN 제외, {@code concept_id} 오름차순)
@@ -52,28 +61,45 @@ public final class QuizPrompts {
 
         // 코드 상한은 오해 조각 후보(코드에 다 들어갔을 때) 길이를 먼저 뺀다. 실제 조각은 코드에 넣은 파일만이라 후보보다 짧다
         int budget =
-                props.maxChars() - list.length() - misconceptions(files, files.size()).length();
-        StringBuilder code = new StringBuilder();
-        int coded = 0;
-        for (int i = 0; i < files.size(); i++) {
+                props.maxChars()
+                        - list.length()
+                        - misconceptions(files, allNumbers(files.size())).length();
+        // UC-3 Q1·Q2: 코드는 layer 라운드로빈 순서로 넣고(넘치는 파일은 건너뜀), import 줄은 빼며, 구획은 파일 번호 순으로 둔다
+        Map<Integer, String> blocks = new TreeMap<>();
+        Map<Integer, QuizEvidence.Source> sources = new LinkedHashMap<>();
+        int length = 0;
+        for (int i : ExplainPrompts.layerRoundRobin(files)) {
             AnalysisFile f = files.get(i);
+            String numbered =
+                    ExplainPrompts.numberCodeLines(f.getContent() == null ? "" : f.getContent());
             String block =
-                    (code.isEmpty() ? "" : "\n\n")
-                            + ExplainPrompts.fileBlock(i + 1, f, props.maxFileChars());
-            if (code.length() + block.length() > budget) {
-                break;
+                    ExplainPrompts.fileBlock(
+                            i + 1, f.getPath(), f.getLayer(), numbered, props.maxFileChars());
+            int added = (blocks.isEmpty() ? 0 : 2) + block.length();
+            if (length + added > budget) {
+                continue;
             }
-            code.append(block);
-            coded++;
+            length += added;
+            blocks.put(i + 1, block);
+            sources.put(
+                    i + 1,
+                    new QuizEvidence.Source(
+                            f.getPath(), ExplainPrompts.truncate(numbered, props.maxFileChars())));
         }
-        return new Input(list, misconceptions(files, coded), code.toString(), Set.copyOf(ids));
+        return new Input(
+                list,
+                misconceptions(files, blocks.keySet()),
+                String.join("\n\n", blocks.values()),
+                Set.copyOf(ids),
+                Map.copyOf(sources));
     }
 
-    /** 앞에서 {@code coded}개 파일 중 오해가 있는 파일을 순서대로 최대 10줄. */
-    private static String misconceptions(List<AnalysisFile> files, int coded) {
+    /** 코드를 넣은 파일({@code coded} 번호) 중 오해가 있는 파일을 번호 순으로 최대 10줄. */
+    private static String misconceptions(List<AnalysisFile> files, Set<Integer> coded) {
         List<String> lines =
-                files.stream()
-                        .limit(coded)
+                IntStream.range(0, files.size())
+                        .filter(i -> coded.contains(i + 1))
+                        .mapToObj(files::get)
                         .filter(
                                 f ->
                                         f.getCommonMisconception() != null
@@ -90,6 +116,14 @@ public final class QuizPrompts {
         return lines.isEmpty() ? NO_CONCEPTS : String.join("\n", lines);
     }
 
+    private static Set<Integer> allNumbers(int n) {
+        Set<Integer> all = new HashSet<>();
+        for (int i = 1; i <= n; i++) {
+            all.add(i);
+        }
+        return all;
+    }
+
     private static String line(LinkedConcept c) {
         String line = c.conceptId() + " | " + oneLine(c.name());
         if (c.contextNote() != null && !c.contextNote().isBlank()) {
@@ -102,6 +136,15 @@ public final class QuizPrompts {
      * 문항 더 만들기 지시 (WP-7 AC20). 기본 퀴즈 프롬프트 뒤에 붙인다: 기본 프롬프트 파일을 바꾸지 않아 분석 파이프라인·평가(EV-3)의 입력은 그대로다.
      * 지금 문항의 질문은 데이터 구획으로 넣는다.
      */
+    /**
+     * 퀴즈 템플릿 {@code {{perFileMax}}}: 근거 파일 하나에 낼 문항 수. 파서가 버리는 기준({@link
+     * QuizResponseParser#perFileCap})과 같고, 최대 문항 수를 넘지 않는다 (UC-3 Q3, PR #511 Codex 리뷰: 파일이 적으면
+     * 늘린다).
+     */
+    public static String perFileMax(Map<Integer, QuizEvidence.Source> sources, int max) {
+        return String.valueOf(Math.min(max, QuizResponseParser.perFileCap(sources, max)));
+    }
+
     public static String moreSection(
             int count, QuizDifficulty difficulty, List<String> existingQuestions) {
         StringBuilder sb = new StringBuilder();

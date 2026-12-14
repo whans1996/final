@@ -47,6 +47,12 @@ public interface QuizMapper {
             @Param("questionId") long questionId,
             @Param("hiddenAt") LocalDateTime hiddenAt);
 
+    /** UC-2 AC12: 신고 인정으로 무효가 된 문항인지. */
+    boolean isInvalidated(@Param("quizId") long quizId, @Param("questionId") long questionId);
+
+    /** UC-2 AC12: 퀴즈의 무효 문항 id. */
+    List<Long> findInvalidatedQuestionIds(@Param("quizId") long quizId);
+
     /** 그 퀴즈 문항 수 (숨김 포함, WP-7 AC20 분석당 상한). */
     int countAllQuestions(@Param("quizId") long quizId);
 

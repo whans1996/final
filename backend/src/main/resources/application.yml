@@ -304,6 +304,7 @@ llm:
     api-key: ${OPENAI_API_KEY:}
     base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
     model: ${OPENAI_MODEL:gpt-4.1-mini}
+    # 단계별 모델 (키는 gms와 같다). UC-2 Q15: 퀴즈 검수만 더 강한 모델로 보내려면 quiz_check: gpt-4.1 (기본은 같은 모델, 결정로그 12-14)
     stage-models: {}
     timeout: 60s
     client: ${OPENAI_CLIENT:spring-ai}

@@ -347,8 +347,7 @@ final class EvalPipeline {
                 List<LinkedConcept> linked = linked(extracted);
                 Map<Long, String> names = new HashMap<>();
                 linked.forEach(c -> names.put(c.conceptId(), c.name()));
-                Set<Long> conceptIds =
-                        QuizPrompts.input(linked, files, settings.quiz()).conceptIds();
+                QuizPrompts.Input quizInput = QuizPrompts.input(linked, files, settings.quiz());
                 List<GeneratedQuestion> quiz =
                         swallowing(
                                         "quiz",
@@ -363,7 +362,8 @@ final class EvalPipeline {
                                         root ->
                                                 QuizResponseParser.parse(
                                                         root,
-                                                        conceptIds,
+                                                        quizInput.conceptIds(),
+                                                        quizInput.sources(),
                                                         analysis.getId(),
                                                         settings.quiz().minQuestions(),
                                                         settings.quiz().maxQuestions()),
@@ -379,6 +379,16 @@ final class EvalPipeline {
                     row.put("choices", q.choices());
                     row.put("answerIndex", q.answerIndex());
                     row.put("explanation", q.explanation());
+                    // UC-2 Q9: 원문에서 확인한 근거 인용
+                    row.put(
+                            "evidence",
+                            q.evidence() == null
+                                    ? null
+                                    : Map.of(
+                                            "path",
+                                            q.evidence().path(),
+                                            "quote",
+                                            q.evidence().quote()));
                     rows.add(row);
                 }
             }
