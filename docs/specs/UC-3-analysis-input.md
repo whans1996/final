@@ -39,20 +39,20 @@
 
 ## 2. 수용 기준
 
-- [ ] **AC1** (Q1) 개념 입력: CONTROLLER 3개(각 예산의 40%)·SERVICE 1개·MAPPER 1개가 id 순으로 있으면 코드 구획에 CONTROLLER 1·SERVICE·MAPPER가 들어가고, 파일 목록 번호는 원래 순서 그대로다
-- [ ] **AC2** (Q1) 퀴즈 입력도 AC1과 같다. 근거 원문(`sources`)의 키는 원래 파일 번호다
-- [ ] **AC3** (Q1) 예산을 넘는 큰 파일 뒤의 작은 파일도 들어간다 (멈추지 않음)
-- [ ] **AC4** (Q2) Java `package`·`import`·`import static` 줄과 JS 한 줄 import가 개념·퀴즈·면접 코드 구획에서 빠지고, 나머지 줄은 원문 줄 번호 그대로다 (`3: public class A`)
-- [ ] **AC5** (Q3) 개념 응답에서 같은 `fileNo` 4번째 연결은 버린다. 퀴즈 응답에서 같은 `evidence.fileNo` 3번째 문항은 버린다
-- [ ] **AC6** (Q4) `build.gradle`에 `org.xerial:sqlite-jdbc`·`com.netflix.graphql.dgs`·`flyway-core`·`spring-boot-starter-security`·`io.jsonwebtoken:jjwt-api`가 있으면 요약에 SQLite·GraphQL(DGS)·Flyway·Spring Security·JWT가 들어간다
-- [ ] **AC7** (Q4) `application.properties`의 `spring.datasource.url=jdbc:postgresql://…`이면 DB PostgreSQL. `package.json` `pg`·`jsonwebtoken`·`graphql`도 감지한다. 요약은 200자를 넘지 않는다
-- [ ] **AC8** (Q5) 개요 프롬프트에 빌드·설정 요약 구획이 있고, 의존성 이름·`jdbc:sqlite`·읽지 않은 확장자가 들어간다. 비밀번호 줄과 jdbc 주소 뒤쪽은 들어가지 않는다. 1,500자를 넘지 않는다
-- [ ] **AC9** (Q6) 감지 DB가 SQLite인데 모델 `techStack`이 `["Spring Boot","MySQL"]`이면 저장되는 값은 감지 이름 먼저, MySQL 없음. 감지 DB가 없으면 모델 DB 이름을 그대로 둔다
-- [ ] **AC10** (Q7) 세 수준 개요 프롬프트에 `["Spring Boot", "MyBatis"]` 예시와 "빌드·설정 파일이 목록에 없으면" 문구가 없고, 빌드·설정 요약 자리표시자가 채워진다
-- [ ] **AC11** (Q8) 점수가 낮은 `build.gradle`·`application.yml`이 선별 상한 안에 든다. 빌드·설정 파일이 없으면 기존 선별과 같다
-- [ ] **AC12** (Q13) 개념 `lineHint`가 보이는 마지막 줄 번호를 넘거나 시작 > 끝이면 null, 범위 안이면 그대로
-- [ ] **AC13** (Q14) readingOrder가 컨트롤러뿐이어도 면접 입력 파일 순서가 layer 라운드로빈이다. 면접 프롬프트에 레이어 분산 규칙이 있다
-- [ ] **AC14** (회귀) mock 전체 분석이 DONE이고 개념·퀴즈·면접이 저장된다 (`MainFixturesTest`, 파이프라인 통합 테스트), 프롬프트 인젝션 회귀 통과
+- [x] **AC1** (Q1) 개념 입력: CONTROLLER 3개(각 예산의 40%)·SERVICE 1개·MAPPER 1개가 id 순으로 있으면 코드 구획에 CONTROLLER 1·SERVICE·MAPPER가 들어가고, 파일 목록 번호는 원래 순서 그대로다
+- [x] **AC2** (Q1) 퀴즈 입력도 AC1과 같다. 근거 원문(`sources`)의 키는 원래 파일 번호다
+- [x] **AC3** (Q1) 예산을 넘는 큰 파일 뒤의 작은 파일도 들어간다 (멈추지 않음)
+- [x] **AC4** (Q2) Java `package`·`import`·`import static` 줄과 JS 한 줄 import가 개념·퀴즈·면접 코드 구획에서 빠지고, 나머지 줄은 원문 줄 번호 그대로다 (`3: public class A`)
+- [x] **AC5** (Q3) 개념 응답에서 같은 `fileNo` 4번째 연결은 버린다. 퀴즈 응답에서 같은 `evidence.fileNo` 3번째 문항은 버린다
+- [x] **AC6** (Q4) `build.gradle`에 `org.xerial:sqlite-jdbc`·`com.netflix.graphql.dgs`·`flyway-core`·`spring-boot-starter-security`·`io.jsonwebtoken:jjwt-api`가 있으면 요약에 SQLite·GraphQL(DGS)·Flyway·Spring Security·JWT가 들어간다
+- [x] **AC7** (Q4) `application.properties`의 `spring.datasource.url=jdbc:postgresql://…`이면 DB PostgreSQL. `package.json` `pg`·`jsonwebtoken`·`graphql`도 감지한다. 요약은 200자를 넘지 않는다
+- [x] **AC8** (Q5) 개요 프롬프트에 빌드·설정 요약 구획이 있고, 의존성 이름·`jdbc:sqlite`·읽지 않은 확장자가 들어간다. 비밀번호 줄과 jdbc 주소 뒤쪽은 들어가지 않는다. 1,500자를 넘지 않는다
+- [x] **AC9** (Q6) 감지 DB가 SQLite인데 모델 `techStack`이 `["Spring Boot","MySQL"]`이면 저장되는 값은 감지 이름 먼저, MySQL 없음. 감지 DB가 없으면 모델 DB 이름을 그대로 둔다
+- [x] **AC10** (Q7) 세 수준 개요 프롬프트에 `["Spring Boot", "MyBatis"]` 예시와 "빌드·설정 파일이 목록에 없으면" 문구가 없고, 빌드·설정 요약 자리표시자가 채워진다
+- [x] **AC11** (Q8) 점수가 낮은 `build.gradle`·`application.yml`이 선별 상한 안에 든다. 빌드·설정 파일이 없으면 기존 선별과 같다
+- [x] **AC12** (Q13) 개념 `lineHint`가 보이는 마지막 줄 번호를 넘거나 시작 > 끝이면 null, 범위 안이면 그대로
+- [x] **AC13** (Q14) readingOrder가 컨트롤러뿐이어도 면접 입력 파일 순서가 layer 라운드로빈이다. 면접 프롬프트에 레이어 분산 규칙이 있다
+- [x] **AC14** (회귀) mock 전체 분석이 DONE이고 개념·퀴즈·면접이 저장된다 (`MainFixturesTest`, 파이프라인 통합 테스트), 프롬프트 인젝션 회귀 통과
 
 ## 3. API 계약
 
@@ -60,7 +60,7 @@
 
 ## 4. DB 변경
 
-없음. 개요가 `analyses.unsupported_extensions`를 읽는 조회(`AnalysisMapper.findUnsupportedExtensions`) 하나를 더한다.
+없음. 분석 조회 열(`AnalysisMapper.xml` `columns`)에 `unsupported_extensions AS unsupported_extensions_json`을 더해 `Analysis.unsupportedExtensionsJson`(JSON 원문)으로 개요에 넘기고, 개요용 인덱스 조회(`findIndexFiles`)가 README에 더해 빌드 파일·`package.json`·`application*` 설정의 원문(키를 가린 것)도 준다.
 
 ## 5. 화면
 
@@ -104,13 +104,13 @@ Mock fixture는 바꾸지 않는 것을 목표로 한다 (파일당 상한에 �
 
 ## 10. 구현 체크리스트
 
-- [ ] Q1·Q2 공통 도우미(`ExplainPrompts.layerRoundRobin`·`numberCodeLines`)와 개념·퀴즈 입력
-- [ ] Q3 파서 상한·프롬프트
-- [ ] Q4 StackDetector
-- [ ] Q5·Q7 개요 빌드 요약·프롬프트
-- [ ] Q6 techStack 병합
-- [ ] Q8 선별 고정석
-- [ ] Q13 개념 근거 범위
-- [ ] Q14 면접 순서·프롬프트
-- [ ] 결정로그·산출물 08
+- [x] Q1·Q2 공통 도우미(`ExplainPrompts.layerRoundRobin`·`numberCodeLines`)와 개념·퀴즈 입력
+- [x] Q3 파서 상한·프롬프트
+- [x] Q4 StackDetector
+- [x] Q5·Q7 개요 빌드 요약·프롬프트
+- [x] Q6 techStack 병합
+- [x] Q8 선별 고정석
+- [x] Q13 개념 근거 범위
+- [x] Q14 면접 순서·프롬프트
+- [x] 결정로그·산출물 08
 - [ ] 검증: `verify.mjs be`

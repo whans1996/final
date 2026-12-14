@@ -305,4 +305,13 @@ class InterviewPromptsTest {
                 .contains("{{concepts}}")
                 .contains("{{files}}");
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"beginner", "junior", "senior"})
+    void UC3_AC13_면접_템플릿에_근거_레이어_분산_규칙이_있다(String level) throws IOException {
+        try (var in = getClass().getResourceAsStream("/prompts/interview/" + level + ".md")) {
+            assertThat(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .contains("한 레이어(예: 컨트롤러)에 몰리지 않게");
+        }
+    }
 }
