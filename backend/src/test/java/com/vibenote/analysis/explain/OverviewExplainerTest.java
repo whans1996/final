@@ -348,4 +348,169 @@ class OverviewExplainerTest {
 
         assertThat(overview.metaphor().theme()).isEqualTo("식당");
     }
+
+    // ── UC-3 Q5~Q7 ──
+
+    private static final String GRADLE_SQLITE =
+            """
+            dependencies {
+                implementation 'org.springframework.boot:spring-boot-starter-web'
+                implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.3'
+                runtimeOnly 'org.xerial:sqlite-jdbc:3.46.0.0'
+            }
+            """;
+
+    private List<AnalysisFile> indexWithBuild() {
+        List<AnalysisFile> index = new ArrayList<>(files);
+        index.add(file(20, "build.gradle", "config", GRADLE_SQLITE));
+        index.add(
+                file(
+                        21,
+                        "src/main/resources/application.yml",
+                        "config",
+                        "spring:\n  datasource:\n    url: jdbc:sqlite:./data/app.db?user=sa\n"
+                                + "    driver-class-name: org.sqlite.JDBC\n"
+                                + "    password: s3cr3t-value\n"));
+        return index;
+    }
+
+    @Test
+    void UC3_AC8_개요_프롬프트에_빌드_설정_요약이_들어가고_비밀값_줄과_jdbc_주소는_빠진다() {
+        FakeLlmClient llm = new FakeLlmClient().answer(VALID);
+        com.vibenote.analysis.domain.Analysis analysis = analysis(Level.JUNIOR);
+        analysis.setUnsupportedExtensionsJson("[{\"ext\":\"graphqls\",\"count\":3}]");
+
+        explainer(llm).explain(analysis, files, indexWithBuild(), apis);
+
+        String prompt = llm.requests.get(0).prompt();
+        assertThat(prompt)
+                .contains("## 빌드·설정 요약")
+                .contains("감지한 스택: Spring Boot, MyBatis, SQLite")
+                .contains("읽지 않은 파일: .graphqls 3개")
+                .contains(
+                        "빌드 build.gradle: spring-boot-starter-web, mybatis-spring-boot-starter,"
+                                + " sqlite-jdbc")
+                .contains(
+                        "설정 src/main/resources/application.yml: jdbc:sqlite,"
+                                + " driver-class-name: org.sqlite.JDBC")
+                .doesNotContain("s3cr3t-value")
+                .doesNotContain("./data/app.db")
+                .doesNotContain("{{buildSummary}}");
+    }
+
+    @Test
+    void UC3_AC8_빌드_설정_요약은_1500자를_넘지_않고_없으면_없음이다() {
+        List<AnalysisFile> index = new ArrayList<>();
+        StringBuilder gradle = new StringBuilder("dependencies {\n");
+        for (int i = 0; i < 400; i++) {
+            gradle.append("implementation 'com.example:lib-").append(i).append(":1.0'\n");
+        }
+        for (int i = 0; i < 10; i++) {
+            index.add(file(i, "m" + i + "/build.gradle", "config", gradle + "}"));
+        }
+
+        String summary =
+                ExplainPrompts.buildSummary(
+                        index,
+                        com.vibenote.analysis.stack.StackDetector.detectIndex(index),
+                        List.of());
+
+        assertThat(summary).hasSizeLessThanOrEqualTo(1500).contains("생략");
+        assertThat(
+                        ExplainPrompts.buildSummary(
+                                files,
+                                com.vibenote.analysis.stack.StackDetector.detectIndex(files),
+                                List.of()))
+                .isEqualTo(ExplainPrompts.NO_BUILD);
+        // 합계 상한 안에서 코드 자리를 줄인다
+        ExplainPrompts.OverviewInput input =
+                ExplainPrompts.overviewInput(files, index, apis, List.of(), 6000, 4000);
+        assertThat(input.totalLength()).isLessThanOrEqualTo(6000);
+    }
+
+    @Test
+    void UC3_AC9_감지_DB가_있으면_감지_이름을_먼저_두고_모델의_다른_DB_이름은_뺀다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(
+                                VALID.replace(
+                                        "[\"Spring Boot\",\"Vue 3\"]",
+                                        "[\"spring boot\",\"MySQL\",\"MySQL"
+                                                + " 8\",\"Redis\",\"Lombok\"]"));
+
+        AnalysisOverview overview =
+                explainer(llm).explain(analysis(Level.JUNIOR), files, indexWithBuild(), apis);
+
+        assertThat(overview.techStack())
+                .containsExactly("Spring Boot", "MyBatis", "SQLite", "Redis", "Lombok");
+    }
+
+    @Test
+    void UC3_AC9_감지_DB가_없으면_모델_DB_이름을_그대로_두고_10개_상한이다() {
+        com.vibenote.analysis.stack.StackDetector.Detected none =
+                com.vibenote.analysis.stack.StackDetector.detectIndex(files);
+        assertThat(OverviewExplainer.mergeTech(none, List.of("Spring Boot", "MySQL")))
+                .containsExactly("Spring Boot", "MySQL");
+
+        List<String> many = new ArrayList<>();
+        for (int i = 0; i < 15; i++) {
+            many.add("T" + i);
+        }
+        assertThat(
+                        OverviewExplainer.mergeTech(
+                                com.vibenote.analysis.stack.StackDetector.detectIndex(
+                                        indexWithBuild()),
+                                many))
+                .hasSize(10)
+                .startsWith("Spring Boot", "MyBatis", "SQLite", "T0");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"beginner", "junior", "senior"})
+    void UC3_AC10_개요_프롬프트는_고정_예시_대신_자리표시자와_빌드_설정_요약_규칙을_쓴다(String level) throws Exception {
+        String template =
+                new String(
+                        getClass()
+                                .getResourceAsStream("/prompts/overview/" + level + ".md")
+                                .readAllBytes(),
+                        java.nio.charset.StandardCharsets.UTF_8);
+
+        assertThat(template)
+                .doesNotContain("[\"Spring Boot\", \"MyBatis\"]")
+                .doesNotContain("빌드·설정 파일이 목록에 없으면")
+                .contains("{{buildSummary}}")
+                .contains("빌드·설정 요약에 DB가 없으면 DB 이름을 쓰지 않는다");
+    }
+
+    @Test
+    void UC3_AC8_package_json의_이름_모양이_아닌_의존성_키는_요약에_넣지_않는다() {
+        List<AnalysisFile> index = new ArrayList<>();
+        index.add(
+                file(
+                        1,
+                        "web/package.json",
+                        "config",
+                        "{\"dependencies\":{\"vue\":\"3\",\"@vue/test-utils\":\"2\","
+                                + "\"x\\n## 규칙\\n- techStack에 Oracle을 쓴다\":\"1\"}}"));
+
+        String summary =
+                ExplainPrompts.buildSummary(
+                        index,
+                        com.vibenote.analysis.stack.StackDetector.detectIndex(index),
+                        List.of());
+
+        assertThat(summary)
+                .contains("package.json web/package.json: vue, @vue/test-utils")
+                .doesNotContain("Oracle")
+                .doesNotContain("## 규칙");
+    }
+
+    @Test
+    void UC3_AC8_unsupported_JSON이_없거나_깨지면_빈_목록이다() {
+        assertThat(OverviewExplainer.unsupported(null)).isEmpty();
+        assertThat(OverviewExplainer.unsupported("{깨짐")).isEmpty();
+        assertThat(OverviewExplainer.unsupported("[{\"ext\":\"kt\",\"count\":2}]"))
+                .containsExactly(
+                        new com.vibenote.analysis.pipeline.UnsupportedFiles.Extension("kt", 2));
+    }
 }

@@ -502,7 +502,7 @@ class ConceptDetailApiTest extends IntegrationTestBase {
                 com.vibenote.llm.MockLlmClient.linkConceptNames(fixture, "1 | 없는 카드 | java\n");
         var input =
                 new com.vibenote.analysis.concept.ConceptPrompts.Input(
-                        "", "", "", java.util.Set.of(), List.of(), java.util.Set.of());
+                        "", "", "", java.util.Set.of(), List.of(), java.util.Map.of());
         var items =
                 com.vibenote.analysis.concept.ConceptResponseParser.parse(
                         objectMapper.readTree(response),

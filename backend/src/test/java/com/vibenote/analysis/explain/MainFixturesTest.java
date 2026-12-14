@@ -189,11 +189,18 @@ class MainFixturesTest {
                                 LlmStage.QUIZ,
                                 level,
                                 Map.of(
-                                        "projectName", "realworld",
-                                        "stack", "웹 프로젝트",
-                                        "concepts", input.concepts(),
-                                        "misconceptions", input.misconceptions(),
-                                        "files", input.files()));
+                                        "projectName",
+                                        "realworld",
+                                        "stack",
+                                        "웹 프로젝트",
+                                        "concepts",
+                                        input.concepts(),
+                                        "misconceptions",
+                                        input.misconceptions(),
+                                        "files",
+                                        input.files(),
+                                        "perFileMax",
+                                        "2"));
 
         String response = MockLlmClient.linkQuizConceptNames(read("quiz", level), prompt);
         List<GeneratedQuestion> result =
@@ -264,7 +271,13 @@ class MainFixturesTest {
         }
         List<AnalysisFile> files = new ArrayList<>();
         for (int i = 1; i <= 2; i++) {
-            files.add(file(i, "src/F" + i + ".java", "service", "class F" + i + " {}"));
+            // fixture의 근거 줄(L1-L20·L20-L30)이 모델이 본 범위 안이게 30줄 (UC-3 Q13)
+            files.add(
+                    file(
+                            i,
+                            "src/F" + i + ".java",
+                            "service",
+                            "class F" + i + " {}" + "\n//".repeat(30)));
         }
         // fixture 원본(DS-02-01 realworld)처럼 MyBatis 매퍼가 있어야 mybatis 카드가 카탈로그에 들어간다 (K-2a AC18)
         files.add(file(3, "src/main/resources/mapper/F3Mapper.xml", "mapper", "<mapper/>"));

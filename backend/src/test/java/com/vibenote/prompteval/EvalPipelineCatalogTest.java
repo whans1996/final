@@ -80,7 +80,9 @@ class EvalPipelineCatalogTest extends IntegrationTestBase {
                                         .containsEntry("category", di.getCategory())
                                         .containsEntry(
                                                 "path", "src/main/java/todo/TodoController.java")
-                                        .containsEntry("lineHint", "L20-L30"));
+                                        // UC-3 Q13: fixture의 L20-L30이 이 컨트롤러(28줄)의 본 줄 범위를 넘어 근거 줄만
+                                        // 버린다
+                                        .containsEntry("lineHint", null));
         assertThat(concepts)
                 .anySatisfy(
                         c ->

@@ -10,6 +10,8 @@ import com.vibenote.analysis.explain.AnalysisOverview.ReadingStep;
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
 import com.vibenote.analysis.pipeline.AnalysisFailedException;
 import com.vibenote.analysis.pipeline.Layer;
+import com.vibenote.analysis.pipeline.UnsupportedFiles;
+import com.vibenote.analysis.stack.StackDetector;
 import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
@@ -20,14 +22,18 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 프로젝트 개요를 LLM 1회로 만든다 (F-06 AC2·AC5·AC6·AC8). 개요가 없으면 파일 설명의 맥락도 없으므로 실패하면 분석을 멈춘다.
@@ -55,6 +61,10 @@ public class OverviewExplainer {
                     .filter(l -> !l.indexOnly())
                     .map(Layer::value)
                     .collect(Collectors.toSet());
+
+    /** 감지 DB가 있으면 모델 techStack에서 빼는 관계형 DB 이름 조각 (UC-3 Q6, 소문자·공백 없이). */
+    private static final List<String> RELATIONAL_DB =
+            List.of("mysql", "postgresql", "postgres", "sqlite", "mariadb", "h2");
 
     private final LlmClient llm;
     private final PromptTemplates templates;
@@ -93,13 +103,17 @@ public class OverviewExplainer {
                         files,
                         index,
                         apis,
+                        unsupported(analysis.getUnsupportedExtensionsJson()),
                         properties.overviewMaxChars(),
                         properties.readmeMaxChars());
+        StackDetector.Detected detected = StackDetector.detectIndex(index);
         String prompt =
                 templates.render(
                         LlmStage.OVERVIEW,
                         level,
                         Map.of(
+                                "buildSummary",
+                                input.buildSummary(),
                                 "stack",
                                 ExplainPrompts.stack(analysis.getStackSummary()),
                                 "projectName",
@@ -123,7 +137,7 @@ public class OverviewExplainer {
             return LlmJsonCall.call(
                             llm,
                             request,
-                            root -> parse(root, fileIds, apis, level == Level.BEGINNER))
+                            root -> parse(root, fileIds, apis, level == Level.BEGINNER, detected))
                     .orElseThrow(() -> new AnalysisFailedException(ErrorCode.LLM_502));
         } catch (BusinessException e) {
             if (e.getErrorCode() == ErrorCode.LLM_503) {
@@ -134,7 +148,11 @@ public class OverviewExplainer {
     }
 
     private static AnalysisOverview parse(
-            JsonNode root, Map<String, Long> fileIds, List<ApiEndpoint> apis, boolean beginner) {
+            JsonNode root,
+            Map<String, Long> fileIds,
+            List<ApiEndpoint> apis,
+            boolean beginner,
+            StackDetector.Detected detected) {
         if (!root.isObject()) {
             throw new InvalidResponseException("객체가 아님");
         }
@@ -146,15 +164,16 @@ public class OverviewExplainer {
         JsonNode layers = array(root, "layers", true);
         JsonNode readingOrder = array(root, "readingOrder", false);
 
-        List<String> tech = new ArrayList<>();
+        List<String> modelTech = new ArrayList<>();
         for (JsonNode t : techStack) {
             if (!t.isString()) {
                 throw new InvalidResponseException("techStack 항목이 문자열이 아님");
             }
-            if (tech.size() < MAX_TECH && !t.asString().isBlank()) {
-                tech.add(cut(t.asString().strip(), MAX_TECH_LENGTH));
+            if (!t.asString().isBlank()) {
+                modelTech.add(cut(t.asString().strip(), MAX_TECH_LENGTH));
             }
         }
+        List<String> tech = mergeTech(detected, modelTech);
 
         List<LayerRole> layerRoles = new ArrayList<>();
         for (JsonNode l : layers) {
@@ -208,6 +227,47 @@ public class OverviewExplainer {
                 List.copyOf(apis),
                 beginner ? metaphor(root.get("metaphor")) : null);
     }
+
+    /**
+     * 감지한 이름(백엔드·프런트·DB·도구 순)을 앞에 두고 모델 항목을 대소문자 무시로 중복 없이 잇는다 (UC-3 Q6, {@value #MAX_TECH}개 상한).
+     * 감지한 DB가 있으면 모델이 쓴 관계형 DB 이름은 뺀다 (코드에서 확인한 DB와 다른 이름을 지어내지 않게).
+     */
+    static List<String> mergeTech(StackDetector.Detected detected, List<String> modelTech) {
+        boolean dbDetected = !detected.databases().isEmpty();
+        Map<String, String> merged = new LinkedHashMap<>();
+        for (String name : detected.all()) {
+            merged.putIfAbsent(name.toLowerCase(Locale.ROOT), cut(name, MAX_TECH_LENGTH));
+        }
+        for (String name : modelTech) {
+            String key = name.toLowerCase(Locale.ROOT);
+            if (dbDetected && relationalDb(key) && !merged.containsKey(key)) {
+                continue;
+            }
+            merged.putIfAbsent(key, name);
+        }
+        return merged.values().stream().limit(MAX_TECH).toList();
+    }
+
+    private static boolean relationalDb(String lowerName) {
+        String compact = lowerName.replace(" ", "");
+        return RELATIONAL_DB.stream()
+                .anyMatch(db -> db.equals("h2") ? compact.equals("h2") : compact.contains(db));
+    }
+
+    /** {@code analyses.unsupported_extensions} JSON. 없거나 깨졌으면 빈 목록. */
+    static List<UnsupportedFiles.Extension> unsupported(String json) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            return List.of(JSON.readValue(json, UnsupportedFiles.Extension[].class));
+        } catch (JacksonException e) {
+            log.warn("unsupported_extensions를 읽지 못함: {}", e.getOriginalMessage());
+            return List.of();
+        }
+    }
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** 입문 개요의 비유 (WP-6 AC15). 하나라도 규칙에 맞지 않으면 비유만 버리고(null) 개요는 그대로 쓴다. */
     static AnalysisOverview.Metaphor metaphor(JsonNode node) {

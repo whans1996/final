@@ -88,8 +88,8 @@ class AnalysisQuizPipelineTest extends AnalysisTestSupport {
     }
 
     /**
-     * 정답이 첫 번째인 유효 문항 {@code count}개(근거는 1번 파일 TodoController, UC-2). 첫 문항만 {@code firstConceptId}를
-     * 가리킨다.
+     * 정답이 첫 번째인 유효 문항 {@code count}개(근거는 TodoController·TodoService에 번갈아, UC-2·UC-3 Q3). 첫 문항만
+     * {@code firstConceptId}를 가리킨다.
      */
     static String quizJson(int count, Object firstConceptId) {
         List<String> items = new ArrayList<>();
@@ -98,9 +98,21 @@ class AnalysisQuizPipelineTest extends AnalysisTestSupport {
                     """
                     {"conceptId": %s, "question": "질문 %d", "choices": ["a%d", "b%d", "c%d", "d%d"],
                      "answerIndex": 0, "explanation": "해설 %d",
-                     "evidence": {"fileNo": 1, "quote": "class TodoController {"}}\
+                     "evidence": %s}\
                     """
-                            .formatted(n == 1 ? firstConceptId : "null", n, n, n, n, n, n));
+                            .formatted(
+                                    n == 1 ? firstConceptId : "null",
+                                    n,
+                                    n,
+                                    n,
+                                    n,
+                                    n,
+                                    n,
+                                    n % 2 == 1
+                                            ? "{\"fileNo\": 1, \"quote\": \"class TodoController"
+                                                    + " {\"}"
+                                            : "{\"fileNo\": 2, \"quote\": \"class TodoService"
+                                                    + " {}\"}"));
         }
         return "{\"questions\": [" + String.join(",", items) + "]}";
     }

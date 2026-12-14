@@ -2,12 +2,21 @@ package com.vibenote.analysis.explain;
 
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.pipeline.Layer;
+import com.vibenote.analysis.pipeline.UnsupportedFiles;
 import com.vibenote.analysis.stack.StackDetector;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -22,6 +31,33 @@ public final class ExplainPrompts {
     static final String NO_APIS = "(탐지된 API 없음)";
 
     static final String NO_README = "(README 없음)";
+
+    /** 개요 빌드·설정 요약에 넣을 것이 없을 때 (UC-3 Q5). */
+    static final String NO_BUILD = "(빌드·설정 파일 없음)";
+
+    /** 개요 빌드·설정 요약 상한 (UC-3 Q5). */
+    static final int BUILD_SUMMARY_CHARS = 1500;
+
+    /** 빌드·설정 요약에서 파일 한 줄의 상한. 의존성이 아주 많은 파일 하나가 요약을 다 차지하지 않게 한다. */
+    private static final int BUILD_LINE_CHARS = 500;
+
+    /** Gradle 따옴표 좌표 {@code 'group:artifact[:version]'}의 artifact. */
+    private static final Pattern GRADLE_COORD =
+            Pattern.compile("['\"]([\\w.-]+):([\\w.-]+)(?::[^'\"\\s]*)?['\"]");
+
+    /** npm 패키지 이름 모양. 이름에 줄바꿈·지시문을 넣은 키는 요약에 넣지 않는다 (UC-3 리뷰: 구분자 밖 구획의 인젝션). */
+    private static final Pattern NPM_NAME = Pattern.compile("[@\\w./-]{1,214}");
+
+    private static final Pattern MAVEN_ARTIFACT =
+            Pattern.compile("<artifactId>\\s*([^<\\s]+)\\s*</artifactId>");
+
+    /** 설정 파일에서 DB 종류를 알려 주는 줄의 키. */
+    private static final Pattern DB_SETTING =
+            Pattern.compile("(?i)driver-class-name|driverclassname|dialect|database-platform");
+
+    /** 값에 이 말이 든 설정 줄은 요약에 넣지 않는다 (비밀값). */
+    private static final Pattern SECRET_WORD =
+            Pattern.compile("(?i)password|secret|key|token|credential");
 
     /** README·파일 목록·API 목록이 각각 개요 입력 상한에서 차지할 수 있는 몫(1/4). 나머지는 코드에 쓴다. */
     private static final int META_SHARE = 4;
@@ -51,9 +87,14 @@ public final class ExplainPrompts {
      * @param apis 탐지한 API 줄 (없으면 {@link #NO_APIS})
      * @param sources 구분자로 감싼 코드 (상한 안에서 채운 만큼)
      */
-    record OverviewInput(String readme, String fileTree, String apis, String sources) {
+    record OverviewInput(
+            String readme, String fileTree, String apis, String sources, String buildSummary) {
         int totalLength() {
-            return readme.length() + fileTree.length() + apis.length() + sources.length();
+            return readme.length()
+                    + fileTree.length()
+                    + apis.length()
+                    + sources.length()
+                    + buildSummary.length();
         }
     }
 
@@ -148,6 +189,105 @@ public final class ExplainPrompts {
         return out.toString();
     }
 
+    /**
+     * package·import 한 줄 문장 (UC-3 Q2): Java·Kotlin {@code package a.b;}·{@code import
+     * a.b.C;}·{@code import static …}·{@code import a.b.*;}, JS·TS 한 줄 {@code import … from
+     * '…'}·{@code import '…'}. 여러 줄 import는 남는다.
+     */
+    private static final Pattern IMPORT_LINE =
+            Pattern.compile(
+                    "^\\s*+(?:package\\s++[\\w.]++\\s*+;?+"
+                            + "|import\\s++(?:static\\s++)?+[\\w.]++\\*?+\\s*+;?+"
+                            + "|import\\s++[^;'\"]*?\\sfrom\\s++(['\"])[^'\"]++\\1\\s*+;?+"
+                            + "|import\\s++(['\"])[^'\"]++\\2\\s*+;?+)\\s*+$");
+
+    /**
+     * 이보다 긴 줄은 import로 보지 않고 그대로 둔다. 한 줄 import는 짧고, 아주 긴 줄에 정규식을 돌리지 않으려는 것이다 (UC-3 리뷰: 공백이 긴 줄의
+     * 되추적).
+     */
+    static final int MAX_IMPORT_LINE = 300;
+
+    private static final Pattern LINE_NO_PREFIX = Pattern.compile("^(\\d+): ");
+
+    /**
+     * {@link #numberLines}와 같되 package·import 한 줄 문장을 뺀다 (UC-3 Q2). 남은 줄은 원문 줄 번호 그대로라 응답의 {@code
+     * L12} 근거가 원문과 맞는다. 개념·퀴즈·면접 코드 구획에 쓴다.
+     */
+    public static String numberCodeLines(String content) {
+        StringBuilder out = new StringBuilder(content.length() + 64);
+        int no = 0;
+        for (String line : (Iterable<String>) content.lines()::iterator) {
+            no++;
+            if (line.length() <= MAX_IMPORT_LINE && IMPORT_LINE.matcher(line).matches()) {
+                continue;
+            }
+            if (!out.isEmpty()) {
+                out.append('\n');
+            }
+            out.append(no).append(": ").append(line);
+        }
+        return out.toString();
+    }
+
+    /**
+     * 번호 붙은 내용을 {@code maxChars}에서 자른 뒤에도 번호 접두사까지 보이는 마지막 줄 번호 (UC-3 Q13, 면접 근거 검증과 같은 기준). 빈 내용이면
+     * 0.
+     */
+    public static int lastVisibleLine(String numbered, int maxChars) {
+        String shown = numbered.length() <= maxChars ? numbered : numbered.substring(0, maxChars);
+        int last = 0;
+        for (String line : (Iterable<String>) shown.lines()::iterator) {
+            Matcher m = LINE_NO_PREFIX.matcher(line);
+            if (m.find()) {
+                last = Integer.parseInt(m.group(1));
+            }
+        }
+        return last;
+    }
+
+    /**
+     * 파일을 layer 라운드로빈 순서로 놓은 인덱스 (UC-3 Q1): layer 선언 순서(controller → service → mapper → vue → js →
+     * config → domain → other, 그 밖은 뒤에 처음 나온 순)로 한 개씩 돌아가며, 같은 layer 안은 입력 순서 그대로다. 한 layer가 앞자리를 다
+     * 가져가지 않게 한다.
+     */
+    public static List<Integer> layerRoundRobin(List<AnalysisFile> files) {
+        Map<String, ArrayDeque<Integer>> byLayer =
+                new TreeMap<>(
+                        Comparator.comparingInt((String layer) -> layerRank(layer))
+                                .thenComparing(layer -> firstIndex(files, layer)));
+        for (int i = 0; i < files.size(); i++) {
+            String layer = Objects.requireNonNullElse(files.get(i).getLayer(), "");
+            byLayer.computeIfAbsent(layer, k -> new ArrayDeque<>()).add(i);
+        }
+        List<Integer> order = new ArrayList<>(files.size());
+        while (order.size() < files.size()) {
+            for (ArrayDeque<Integer> queue : byLayer.values()) {
+                if (!queue.isEmpty()) {
+                    order.add(queue.poll());
+                }
+            }
+        }
+        return order;
+    }
+
+    private static int layerRank(String layer) {
+        for (Layer l : Layer.values()) {
+            if (l.value().equals(layer)) {
+                return l.ordinal();
+            }
+        }
+        return Layer.values().length;
+    }
+
+    private static int firstIndex(List<AnalysisFile> files, String layer) {
+        for (int i = 0; i < files.size(); i++) {
+            if (layer.equals(Objects.requireNonNullElse(files.get(i).getLayer(), ""))) {
+                return i;
+            }
+        }
+        return files.size();
+    }
+
     public static String fileBlock(int no, AnalysisFile f, int maxChars) {
         return fileBlock(no, f.getPath(), f.getLayer(), f.getContent(), maxChars);
     }
@@ -218,7 +358,21 @@ public final class ExplainPrompts {
             List<ApiEndpoint> apis,
             int maxChars,
             int readmeMaxChars) {
+        return overviewInput(files, index, apis, List.of(), maxChars, readmeMaxChars);
+    }
+
+    /**
+     * @param unsupported 읽지 않은 파일 확장자 ({@code analyses.unsupported_extensions}, UC-3 Q5)
+     */
+    static OverviewInput overviewInput(
+            List<AnalysisFile> files,
+            List<AnalysisFile> index,
+            List<ApiEndpoint> apis,
+            List<UnsupportedFiles.Extension> unsupported,
+            int maxChars,
+            int readmeMaxChars) {
         int metaChars = maxChars / META_SHARE;
+        String buildSummary = buildSummary(index, StackDetector.detectIndex(index), unsupported);
         String readme = readme(index, Math.min(readmeMaxChars, metaChars));
         String fileTree =
                 limitLines(
@@ -255,7 +409,12 @@ public final class ExplainPrompts {
                                         .toList(),
                                 metaChars);
 
-        int budget = maxChars - readme.length() - fileTree.length() - apiLines.length();
+        int budget =
+                maxChars
+                        - readme.length()
+                        - fileTree.length()
+                        - apiLines.length()
+                        - buildSummary.length();
         StringBuilder sources = new StringBuilder();
         int no = 0;
         fill:
@@ -274,7 +433,98 @@ public final class ExplainPrompts {
                 no++;
             }
         }
-        return new OverviewInput(readme, fileTree, apiLines, sources.toString());
+        return new OverviewInput(readme, fileTree, apiLines, sources.toString(), buildSummary);
+    }
+
+    /**
+     * 개요의 빌드·설정 요약 (UC-3 Q5). 감지한 스택 이름, 읽지 않은 확장자, 빌드 파일의 의존성 artifact 이름, {@code package.json}의
+     * dependencies·devDependencies 이름, 설정 파일의 {@code jdbc:<종류>}(주소·계정은 버림)와 driver·dialect 줄(비밀값 말이
+     * 든 줄은 뺌)을 줄마다 쓴다. 원문이 없는 인덱스 행은 건너뛰고, 줄 단위로 {@value #BUILD_SUMMARY_CHARS}자에서 자른다.
+     */
+    static String buildSummary(
+            List<AnalysisFile> index,
+            StackDetector.Detected detected,
+            List<UnsupportedFiles.Extension> unsupported) {
+        // 감지 이름·읽지 않은 확장자를 먼저 둔다 (파일 줄이 길어 잘려도 남게)
+        List<String> lines = new ArrayList<>();
+        if (!detected.isEmpty()) {
+            lines.add("감지한 스택: " + String.join(", ", detected.all()));
+        }
+        if (unsupported != null && !unsupported.isEmpty()) {
+            lines.add(
+                    "읽지 않은 파일: "
+                            + unsupported.stream()
+                                    .map(e -> "." + e.ext() + " " + e.count() + "개")
+                                    .collect(Collectors.joining(", ")));
+        }
+        for (AnalysisFile f : index) {
+            String content = f.getContent();
+            String path = f.getPath();
+            if (content == null || path == null) {
+                continue;
+            }
+            List<String> items;
+            String kind;
+            if (StackDetector.isBuildFile(path)) {
+                kind = "빌드";
+                items = artifacts(StackDetector.withoutTestScope(content));
+            } else if (StackDetector.isPackageJson(path)) {
+                kind = "package.json";
+                items =
+                        StackDetector.dependencyNames(content).stream()
+                                .filter(n -> NPM_NAME.matcher(n).matches())
+                                .toList();
+            } else if (StackDetector.isConfigFile(path)) {
+                kind = "설정";
+                items = configLines(content);
+            } else {
+                continue;
+            }
+            String line =
+                    kind
+                            + " "
+                            + path
+                            + ": "
+                            + (items.isEmpty() ? "(확인한 항목 없음)" : String.join(", ", items));
+            lines.add(escapeDelimiters(truncateLine(line, BUILD_LINE_CHARS)));
+        }
+        if (lines.isEmpty()) {
+            return NO_BUILD;
+        }
+        return limitLines(lines, BUILD_SUMMARY_CHARS);
+    }
+
+    /** Gradle 좌표의 artifact와 Maven {@code <artifactId>} (나온 순서, 중복 없이). */
+    private static List<String> artifacts(String content) {
+        Set<String> names = new LinkedHashSet<>();
+        Matcher gradle = GRADLE_COORD.matcher(content);
+        while (gradle.find()) {
+            names.add(gradle.group(2));
+        }
+        Matcher maven = MAVEN_ARTIFACT.matcher(content);
+        while (maven.find()) {
+            names.add(maven.group(1));
+        }
+        return List.copyOf(names);
+    }
+
+    /** 설정 원문의 {@code jdbc:<종류>}와 driver·dialect 줄. 비밀값 말이 든 줄은 넣지 않는다 (jdbc 종류는 그 줄에서도 꺼낸다). */
+    private static List<String> configLines(String content) {
+        List<String> result = new ArrayList<>();
+        StackDetector.jdbcKinds(content).forEach(k -> result.add("jdbc:" + k));
+        for (String raw : content.split("\\R")) {
+            String line = raw.strip();
+            if (DB_SETTING.matcher(line).find()
+                    && !SECRET_WORD.matcher(line).find()
+                    && !line.startsWith("#")) {
+                result.add(truncateLine(line, 120));
+            }
+        }
+        return result;
+    }
+
+    private static String truncateLine(String line, int max) {
+        return line.length() <= max ? line : line.substring(0, max) + "…";
     }
 
     /** 경로가 정확히 {@code README.md}(대소문자 무시)인 루트 파일의 앞 {@code maxChars}자. 하위 폴더 README는 보지 않는다. */

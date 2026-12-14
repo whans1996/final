@@ -8,10 +8,13 @@ import com.vibenote.concept.ConceptStatus;
 import com.vibenote.concept.domain.Concept;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,7 +34,8 @@ public final class ConceptPrompts {
      * @param files 줄 번호를 붙여 구분자로 감싼 코드 (상한 안에서 채운 만큼)
      * @param catalogIds 카드 목록에 실제로 넣은 카드 id. 응답의 {@code conceptId}는 이 안에 있어야 한다
      * @param fileIds 파일 번호(1..n) 순서의 {@code analysis_files.id}
-     * @param codeFileNos 코드가 프롬프트에 들어간 파일 번호. {@code lineHint}는 이 파일에만 저장한다
+     * @param codeLines 코드가 프롬프트에 들어간 파일 번호 → 모델이 본 마지막 줄 번호. {@code lineHint}는 이 파일에만, 이 범위 안일 때만
+     *     저장한다 (UC-3 Q13)
      */
     public record Input(
             String catalog,
@@ -39,7 +43,12 @@ public final class ConceptPrompts {
             String files,
             Set<Long> catalogIds,
             List<Long> fileIds,
-            Set<Integer> codeFileNos) {
+            Map<Integer, Integer> codeLines) {
+
+        /** 코드가 프롬프트에 들어간 파일 번호. */
+        public Set<Integer> codeFileNos() {
+            return codeLines.keySet();
+        }
 
         int totalLength() {
             return catalog.length() + fileList.length() + files.length();
@@ -119,31 +128,31 @@ public final class ConceptPrompts {
         }
         String fileList = ExplainPrompts.limitLines(fileLines, props.fileListMaxChars(), "줄");
 
+        // UC-3 Q1·Q2: 코드는 layer 라운드로빈 순서로 넣고(넘치는 파일은 건너뜀), import 줄은 빼며, 구획에는 파일 번호 순으로 둔다
         int budget = props.maxChars() - catalog.length() - fileList.length();
-        StringBuilder code = new StringBuilder();
-        Set<Integer> codeFileNos = new HashSet<>();
-        for (int i = 0; i < files.size(); i++) {
+        Map<Integer, String> blocks = new TreeMap<>();
+        Map<Integer, Integer> codeLines = new HashMap<>();
+        int length = 0;
+        for (int i : ExplainPrompts.layerRoundRobin(files)) {
             AnalysisFile f = files.get(i);
+            String numbered = ExplainPrompts.numberCodeLines(f.getContent());
             String block =
-                    (code.isEmpty() ? "" : "\n\n")
-                            + ExplainPrompts.fileBlock(
-                                    i + 1,
-                                    f.getPath(),
-                                    f.getLayer(),
-                                    ExplainPrompts.numberLines(f.getContent()),
-                                    props.maxFileChars());
-            if (code.length() + block.length() > budget) {
-                break;
+                    ExplainPrompts.fileBlock(
+                            i + 1, f.getPath(), f.getLayer(), numbered, props.maxFileChars());
+            int added = (blocks.isEmpty() ? 0 : 2) + block.length();
+            if (length + added > budget) {
+                continue;
             }
-            code.append(block);
-            codeFileNos.add(i + 1);
+            length += added;
+            blocks.put(i + 1, block);
+            codeLines.put(i + 1, ExplainPrompts.lastVisibleLine(numbered, props.maxFileChars()));
         }
         return new Input(
                 catalog,
                 fileList,
-                code.toString(),
+                String.join("\n\n", blocks.values()),
                 Set.copyOf(catalogIds),
                 List.copyOf(fileIds),
-                Set.copyOf(codeFileNos));
+                Map.copyOf(codeLines));
     }
 }

@@ -2,6 +2,7 @@ package com.vibenote.analysis.pipeline;
 
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.ApiDetector;
+import com.vibenote.analysis.stack.StackDetector;
 import com.vibenote.analysis.structure.AnalysisStructureResponse;
 import com.vibenote.analysis.structure.StructureAnalyzer;
 import com.vibenote.analysis.structure.StructureEdge;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -144,8 +146,9 @@ public class ImportanceRanker {
     }
 
     /**
-     * (importance 내림차순, 경로) 순으로 FE·BE 몫 안에서 고르고, 한쪽이 몫을 다 못 채우면 남은 자리를 다른 쪽이 같은 순서로 채운다. config는
-     * 실제로 고른 것만 세어 FE·BE 합쳐 {@code max-config}개까지 둔다 (#159: 몫이 찬 쪽의 config가 상한 자리를 먼저 차지하지 않게).
+     * 빌드 파일·application 설정 고정석(UC-3 Q8)을 먼저 채우고, (importance 내림차순, 경로) 순으로 FE·BE 몫 안에서 고르고, 한쪽이 몫을
+     * 다 못 채우면 남은 자리를 다른 쪽이 같은 순서로 채운다. config는 실제로 고른 것만 세어 FE·BE 합쳐 {@code max-config}개까지 둔다
+     * (#159: 몫이 찬 쪽의 config가 상한 자리를 먼저 차지하지 않게).
      */
     private Set<String> choose(List<Scored> scored, int limit) {
         List<Scored> ordered = scored.stream().sorted(BY_SCORE).toList();
@@ -154,6 +157,17 @@ public class ImportanceRanker {
 
         Set<String> chosen = new HashSet<>();
         int[] taken = new int[3]; // [FE, BE, config]
+        // UC-3 Q8: 빌드 파일 1개와 application 설정 1개를 점수와 상관없이 먼저 고른다 (각각 점수가 가장 높은 것, 쪽별 몫·config 상한에
+        // 센다)
+        int[] quota = {feShare, limit - feShare};
+        for (Predicate<String> fixed :
+                List.<Predicate<String>>of(
+                        StackDetector::isBuildFile, StackDetector::isConfigFile)) {
+            ordered.stream()
+                    .filter(s -> fixed.test(s.path()))
+                    .findFirst()
+                    .ifPresent(s -> fill(List.of(s), limit, quota, chosen, taken));
+        }
         // 1차: 쪽별 몫 안에서. 2차: 몫이 남은 쪽이 있으면 그 자리를 다른 쪽이 채운다
         fill(ordered, limit, new int[] {feShare, limit - feShare}, chosen, taken);
         fill(ordered, limit, new int[] {limit, limit}, chosen, taken);
