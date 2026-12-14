@@ -3,6 +3,7 @@ name: Mapper 인터페이스와 XML 매퍼
 category: mybatis
 difficulty: BEGINNER
 reference: https://mybatis.org/mybatis-3/ko/getting-started.html
+prereq: MyBatis 스프링 부트 설정
 ---
 
 ## summary

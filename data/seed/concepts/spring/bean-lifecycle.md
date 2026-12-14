@@ -3,6 +3,7 @@ name: 빈 생명주기 콜백 (@PostConstruct·@PreDestroy)
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html
+prereq: IoC 컨테이너와 빈, 의존성 주입 (DI)
 ---
 
 ## summary

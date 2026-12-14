@@ -15,15 +15,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class NcsUnitService {
 
     private final NcsUnitMapper ncsUnitMapper;
+    private final NcsNonCodeUnits nonCodeUnits;
 
-    public NcsUnitService(NcsUnitMapper ncsUnitMapper) {
+    public NcsUnitService(NcsUnitMapper ncsUnitMapper, NcsNonCodeUnits nonCodeUnits) {
         this.ncsUnitMapper = ncsUnitMapper;
+        this.nonCodeUnits = nonCodeUnits;
     }
 
     /** subClass가 비었으면 전체 */
     public List<NcsUnitSummaryResponse> list(String subClass) {
         String filter = subClass == null || subClass.isBlank() ? null : subClass.strip();
-        return ncsUnitMapper.findAll(filter).stream().map(NcsUnitSummaryResponse::from).toList();
+        return ncsUnitMapper.findAll(filter).stream()
+                .map(u -> NcsUnitSummaryResponse.from(u, nonCodeUnits.codeCovered(u.code())))
+                .toList();
     }
 
     /** 카드 상세의 능력단위 (코드 순, K-2a AC9) */

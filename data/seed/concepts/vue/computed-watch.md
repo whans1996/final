@@ -3,6 +3,7 @@ name: computed와 watch
 category: vue
 difficulty: JUNIOR
 reference: https://ko.vuejs.org/guide/essentials/watchers
+prereq: 반응성 (ref·reactive)
 ---
 
 ## summary

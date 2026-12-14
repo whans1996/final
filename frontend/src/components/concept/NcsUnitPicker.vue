@@ -1,8 +1,10 @@
 <script setup>
 // K-2a AC13 카드 목록 "능력단위로 찾기": NCS 세분류 탭 + 능력단위 칩(연결된 공개 카드 수).
+// UC-6: 같은 이름 단위는 수준을 붙이고(C5), 코드로 다루지 않는 단위는 "코드 밖"을 붙인다(C3).
 // 고른 능력단위 코드가 v-model이고 정본은 화면의 라우트 쿼리(?ncsUnit=)다. 목록은 한 번에 받아(91건) 세분류로 나눈다.
 import { computed, onMounted, ref, watch } from 'vue'
 import { fetchNcsUnits } from '@/api/ncsUnits'
+import { isNonCodeUnit, ncsUnitName, ncsUnitTitle } from '@/utils/ncsUnitLabel'
 
 const props = defineProps({
   /** 고른 능력단위 코드. 없으면 빈 문자열 */
@@ -102,7 +104,7 @@ const CHIP = 'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-
             type="button"
             data-role="ncs-unit"
             :aria-pressed="unit.code === modelValue ? 'true' : 'false'"
-            :title="`NCS 수준 ${unit.level}`"
+            :title="ncsUnitTitle(unit)"
             :class="[
               CHIP,
               unit.code === modelValue
@@ -111,7 +113,10 @@ const CHIP = 'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-
             ]"
             @click="toggle(unit.code)"
           >
-            {{ unit.name }}
+            {{ ncsUnitName(unit, visibleUnits) }}
+            <span v-if="isNonCodeUnit(unit)" class="text-xs text-text-muted" data-role="non-code">
+              코드 밖
+            </span>
             <span class="text-xs text-text-muted">{{ unit.conceptCount }}</span>
           </button>
         </li>

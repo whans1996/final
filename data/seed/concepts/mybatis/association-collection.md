@@ -3,6 +3,7 @@ name: 연관 매핑 (<association>·<collection>)
 category: mybatis
 difficulty: JUNIOR
 reference: https://mybatis.org/mybatis-3/ko/sqlmap-xml.html
+prereq: resultMap과 연관 매핑, JOIN (INNER·LEFT)
 ---
 
 ## summary

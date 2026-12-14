@@ -3,7 +3,7 @@ name: 폼과 입력 요소 (form·label·input)
 category: html
 difficulty: BEGINNER
 reference: https://developer.mozilla.org/ko/docs/Learn_web_development/Extensions/Forms/Your_first_form
-prereq: 이벤트 처리와 수식어 (@submit.prevent)
+ncs: 2001020225_23v6, 2001020712_25v4
 ---
 
 ## summary

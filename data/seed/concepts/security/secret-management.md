@@ -4,6 +4,7 @@ category: security
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-boot/reference/features/external-config.html
 ncs: 2001020611_25v6, 2001020613_25v6
+prereq: @Value로 설정 값 주입, 프로파일 (@Profile)
 ---
 
 ## summary

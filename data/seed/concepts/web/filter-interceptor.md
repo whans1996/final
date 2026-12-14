@@ -3,6 +3,7 @@ name: 필터와 인터셉터
 category: web
 difficulty: SENIOR
 reference: https://docs.spring.io/spring-framework/reference/web/webmvc/filters.html
+prereq: DispatcherServlet 요청 처리 흐름
 ---
 
 ## summary

@@ -137,4 +137,35 @@ class NcsUnitControllerTest extends IntegrationTestBase {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NCS_404"));
     }
+
+    @Autowired NcsNonCodeUnits nonCodeUnits;
+
+    @Test
+    void UC6_AC4_목록_항목마다_코드로_다루는_단위인지_알린다() throws Exception {
+        String body =
+                mockMvc.perform(get("/api/ncs-units"))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        int nonCode = 0;
+        for (JsonNode unit : json(body)) {
+            boolean covered = unit.get("codeCovered").asBoolean();
+            assertThat(covered)
+                    .isEqualTo(!nonCodeUnits.codes().contains(unit.get("code").asString()));
+            if (!covered) nonCode++;
+        }
+        assertThat(nonCode).isEqualTo(23);
+        assertThat(nonCodeUnits.codeCovered(SERVER)).isTrue();
+        assertThat(nonCodeUnits.codeCovered("2001020601_25v6")).isFalse(); // 보안 구축 계획 수립
+    }
+
+    @Test
+    void UC6_AC5_코드_밖_단위는_모두_NCS_스냅샷에_있다() {
+        for (String code : nonCodeUnits.codes()) {
+            assertThat(count("SELECT COUNT(*) FROM ncs_units WHERE code = ?", code))
+                    .as(code)
+                    .isEqualTo(1);
+        }
+    }
 }

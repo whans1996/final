@@ -3,6 +3,7 @@ name: WebSocket 양방향 통신
 category: cs
 difficulty: JUNIOR
 reference: https://www.rfc-editor.org/rfc/rfc6455
+prereq: HTTP 메시지 구조 (요청 줄·헤더·본문), TCP와 UDP
 ---
 
 ## summary

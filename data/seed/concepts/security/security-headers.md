@@ -4,6 +4,7 @@ category: security
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-security/reference/servlet/exploits/headers.html
 ncs: 2001020611_25v6, 2001020613_25v6
+prereq: HTTPS와 TLS 핸드셰이크, XSS (교차 사이트 스크립팅) 방어
 ---
 
 ## summary

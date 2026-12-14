@@ -3,6 +3,7 @@ name: URL별 인가 규칙 (authorizeHttpRequests)
 category: security
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html
+prereq: SecurityFilterChain
 ---
 
 ## summary

@@ -80,4 +80,22 @@ describe('NcsUnitPicker (K-2a AC13)', () => {
     expect(wrapper.text()).toContain('능력단위를 불러오지 못했어요')
     expect(chips(wrapper)).toHaveLength(0)
   })
+
+  it('UC-6 AC6·AC7 코드 밖 단위는 "코드 밖"을, 같은 이름 단위는 수준을 붙인다', async () => {
+    ncsApi.fetchNcsUnits.mockResolvedValue([
+      { ...unit('2001020105_15v3', 'SW아키텍처 설계', 'SW아키텍처', 0), level: 6 },
+      { ...unit('2001020112_19v5', 'SW아키텍처 설계', 'SW아키텍처', 2), level: 7 },
+      { ...unit('2001020102_19v5', 'SW아키텍처 비전 수립', 'SW아키텍처', 0), codeCovered: false },
+    ])
+    const wrapper = await mountPicker()
+
+    // 브라우저처럼 연속 공백은 하나로 본다
+    expect(chips(wrapper).map((c) => c.text().replace(/\s+/g, ' '))).toEqual([
+      'SW아키텍처 설계 · 6수준 0',
+      'SW아키텍처 설계 · 7수준 2',
+      'SW아키텍처 비전 수립 코드 밖 0',
+    ])
+    expect(chips(wrapper)[2].attributes('title')).toBe('NCS 수준 5 · 코드로 다루지 않는 단위')
+    expect(chips(wrapper)[0].find('[data-role="non-code"]').exists()).toBe(false)
+  })
 })

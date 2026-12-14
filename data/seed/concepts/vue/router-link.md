@@ -3,6 +3,7 @@ name: RouterLink와 이름 있는 라우트
 category: vue
 difficulty: BEGINNER
 reference: https://router.vuejs.org/guide/
+prereq: 라우트와 동적 매칭 (Vue Router)
 ---
 
 ## summary

@@ -3,6 +3,7 @@ name: @RestController와 요청 매핑
 category: web
 difficulty: BEGINNER
 reference: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-requestmapping.html
+prereq: REST API와 HTTP 메서드
 ---
 
 ## summary

@@ -3,6 +3,8 @@ name: AOP (관점 지향 프로그래밍)
 category: spring
 difficulty: SENIOR
 reference: https://docs.spring.io/spring-framework/reference/core/aop/introduction-defn.html
+prereq: IoC 컨테이너와 빈, 인터페이스와 다형성
+ncs: 2001020211_23v6, 2001020221_23v6
 ---
 
 ## summary

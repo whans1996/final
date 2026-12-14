@@ -3,6 +3,7 @@ name: 슬롯 (slot)
 category: vue
 difficulty: JUNIOR
 reference: https://ko.vuejs.org/guide/components/slots
+prereq: props와 emit
 ---
 
 ## summary

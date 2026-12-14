@@ -6900,6 +6900,7 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `code` | string | 필수 | NCS 능력단위 코드 | `2001020211_23v6` |
+| `codeCovered` | boolean | 필수 | 코드로 다루는 단위면 true. 관리·계획·면담·물리 보안처럼 코드 카드로 배우기 어려운 단위는 false (UC-6 C3) | `true` |
 | `conceptCount` | integer(int64) | 필수 | 이 능력단위에 연결된 공개 카드 수 | `38` |
 | `level` | integer(int32) | 필수 | NCS 수준 1~8 | `5` |
 | `name` | string | 필수 | 능력단위 이름 | `서버프로그램 구현` |

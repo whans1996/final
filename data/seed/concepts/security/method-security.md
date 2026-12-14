@@ -3,6 +3,7 @@ name: 메서드 보안 (@PreAuthorize)
 category: security
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html
+prereq: URL별 인가 규칙 (authorizeHttpRequests), AOP (관점 지향 프로그래밍)
 ---
 
 ## summary
