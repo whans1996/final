@@ -355,6 +355,33 @@ class AnalysisPipelineTest extends AnalysisTestSupport {
     }
 
     @Test
+    void UC3_AC8_개요용_인덱스_조회는_빌드_package_json_application_설정_내용도_읽고_분석은_감지_스택과_읽지_않은_확장자를_준다()
+            throws IOException {
+        Map<String, String> entries = new LinkedHashMap<>();
+        entries.put("p/build.gradle", "dependencies { runtimeOnly 'org.xerial:sqlite-jdbc:3' }");
+        entries.put("p/web/package.json", "{\"dependencies\":{\"vue\":\"3\"}}");
+        entries.put("p/src/main/resources/application-dev.yml", "url: jdbc:sqlite:./app.db");
+        entries.put("p/src/main/resources/other.yml", "a: 1");
+        entries.put("p/web/HomeController.java", "class HomeController {}");
+        entries.put("p/schema/a.graphqls", "type Query { a: Int }");
+        long id = prepare(createUser("uc3ac8", "JUNIOR"), zip(entries));
+        pipeline.run(id);
+
+        List<AnalysisFile> index = analysisService.findIndexFiles(id);
+
+        assertThat(index)
+                .filteredOn(f -> f.getContent() != null)
+                .extracting(AnalysisFile::getPath)
+                .containsExactlyInAnyOrder(
+                        "build.gradle",
+                        "web/package.json",
+                        "src/main/resources/application-dev.yml");
+        com.vibenote.analysis.domain.Analysis analysis = analysisService.findForPipeline(id);
+        assertThat(analysis.getStackSummary()).isEqualTo("Vue 프런트, DB SQLite");
+        assertThat(analysis.getUnsupportedExtensionsJson()).contains("graphqls");
+    }
+
+    @Test
     void F26a_AC8_설명과_개념_연결은_선별_파일만_본다() throws IOException {
         long id = prepare(createUser("f26ac8b", "JUNIOR"), zip(indexOf500()));
 

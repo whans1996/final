@@ -39,6 +39,7 @@ class PromptTemplatesTest {
                 "fileTree", "src/A.java [controller]",
                 "apis", "GET /api/todos",
                 "userFocus", "",
+                "buildSummary", "(빌드·설정 파일 없음)",
                 "sources",
                         "<<<FILE no=1 path=src/A.java layer=controller>>>\n"
                                 + "class A {}\n"
