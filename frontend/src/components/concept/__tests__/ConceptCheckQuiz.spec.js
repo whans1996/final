@@ -81,6 +81,24 @@ describe('ConceptCheckQuiz (WP-13a AC14)', () => {
     expect(wrapper.find('[data-action="check-add-review"]').exists()).toBe(false)
   })
 
+  it('ST-1 보기 글·가리지 않은 요약의 백틱은 코드로 보인다', async () => {
+    conceptsApi.fetchConceptCheck.mockResolvedValue({
+      ...CHECK,
+      choices: CHECK.choices.map((c) =>
+        c.conceptId === 31 ? { ...c, text: '`○○`는 고정 길이 값으로 바꾼다.' } : c,
+      ),
+    })
+    const wrapper = await mountQuiz()
+    expect(wrapper.find('[data-choice="31"] [data-field="choice-text"] code').text()).toBe('○○')
+
+    await wrapper.setProps({ summary: '`Base64`는 바이너리를 64개 문자로 바꾼다.' })
+    await radio(wrapper, 12).setValue()
+    await flushPromises()
+    const text = wrapper.find('[data-choice="12"] [data-field="choice-text"]')
+    expect(text.find('code').text()).toBe('Base64')
+    expect(text.text()).not.toContain('`')
+  })
+
   it('AC14 틀리면 정답을 알리고 다시 풀기로 처음 상태로 돌린다', async () => {
     const wrapper = await mountQuiz()
 

@@ -104,7 +104,7 @@ async function searchConcepts() {
 }
 
 // 다른 서버 검색 칸과 같게 입력을 멈추면 0.3초 뒤 찾고, Enter·찾기는 바로 찾는다 (UC-9 U10에서 빠진 칸, ST-1).
-// 검색어를 다 지우면 결과를 비운다 (빈 검색어로 아무 카드나 10개 보이지 않게)
+// 입력으로 검색어를 다 지우면 결과를 비운다. 빈 칸에서 Enter·찾기는 전처럼 카드 10개를 둘러보게 둔다
 const { searchNow } = useDebouncedSearch(keyword, ({ debounced }) => {
   if (debounced && !keyword.value.trim()) {
     latest.invalidate()
