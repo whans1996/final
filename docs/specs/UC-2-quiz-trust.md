@@ -170,11 +170,11 @@ CREATE TABLE quiz_question_reports (
 
 ## 10. 구현 체크리스트
 
-- [ ] Q9·Q11·Q12 파서·입력·프롬프트·스키마·mock
-- [ ] Q10 검수 입력·프롬프트
-- [ ] Q12 평가 지표 `longestCorrect`
-- [ ] R1 마이그레이션·신고 API·관리자 API·openapi.json
-- [ ] R2 정답률·오답 복습 제외, 무효 문항 다시 보이기 막기
-- [ ] FE 신고 버튼·관리자 화면·무효 배지
-- [ ] Q15·Q16 yml 주석·결정로그·산출물 08
+- [x] Q9·Q11·Q12 파서·입력·프롬프트·스키마·mock
+- [x] Q10 검수 입력·프롬프트
+- [x] Q12 평가 지표 `longestCorrect`
+- [x] R1 마이그레이션·신고 API·관리자 API·openapi.json
+- [x] R2 정답률·오답 복습 제외, 무효 문항 다시 보이기 막기
+- [x] FE 신고 버튼·관리자 화면·무효 배지
+- [x] Q15·Q16 yml 주석·결정로그·산출물 08 (01·03·06·Schema.sql도)
 - [ ] 검증: `verify.mjs be`·`fe`
