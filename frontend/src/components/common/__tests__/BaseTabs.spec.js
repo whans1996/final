@@ -43,6 +43,33 @@ describe('BaseTabs (F-29a AC11)', () => {
     expect(panel.attributes('aria-labelledby')).toBe(tabs()[1].attributes('id'))
   })
 
+  it('UC-5 AC9 탭 줄이 넘치면 더 있는 쪽 끝에 흐림 표시를 둔다', async () => {
+    mountTabs()
+    const list = wrapper.find('[role="tablist"]').element
+    expect(wrapper.find('[data-tabs-fade]').exists()).toBe(false)
+
+    Object.defineProperty(list, 'scrollWidth', { configurable: true, value: 600 })
+    Object.defineProperty(list, 'clientWidth', { configurable: true, value: 300 })
+    list.scrollLeft = 0
+    await wrapper.find('[role="tablist"]').trigger('scroll')
+    expect(wrapper.find('[data-tabs-fade="end"]').exists()).toBe(true)
+    expect(wrapper.find('[data-tabs-fade="start"]').exists()).toBe(false)
+
+    list.scrollLeft = 300
+    await wrapper.find('[role="tablist"]').trigger('scroll')
+    expect(wrapper.find('[data-tabs-fade="start"]').exists()).toBe(true)
+    expect(wrapper.find('[data-tabs-fade="end"]').exists()).toBe(false)
+  })
+
+  it('UC-5 AC4 keepMounted면 숨긴 탭 내용을 지우지 않는다', async () => {
+    mountTabs()
+    await wrapper.setProps({ keepMounted: true })
+    await wrapper.findAll('[role="tab"]')[1].trigger('mousedown', { button: 0 })
+    await flushPromises()
+    expect(wrapper.text()).toContain('쉬운 설명')
+    expect(wrapper.text()).toContain('보통 설명')
+  })
+
   it('AC11 탭을 누르면 선택이 바뀌고 update:modelValue가 나간다', async () => {
     mountTabs('easy')
     await tabs()[2].trigger('mousedown', { button: 0 })

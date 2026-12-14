@@ -128,20 +128,36 @@ const canSubmit = computed(
 )
 
 // 버튼이 비활성인 이유 (WP-4 AC13). 요청 중이면 목록 대신 버튼 글자로 알린다
-const missing = computed(() => {
-  if (submitting.value) return []
-  const items = []
+// UC-5 N1: 코드 위치·동의 두 줄은 늘 □/■로 보여, 동의를 눌러도 버튼 아래 높이가 바뀌지 않는다.
+// 그 밖의 막힘(형식·한도·프로젝트)은 생길 때만 □ 줄로 더한다
+const checklist = computed(() => {
+  const rows = []
+  let sourceText = '코드 위치를 정했어요'
   if (!hasSource.value) {
-    items.push(
+    sourceText =
       fileTooLarge.value && !isUrl.value
         ? FILE_TOO_LARGE
-        : 'ZIP 파일을 고르거나 저장소 주소를 입력하세요',
-    )
+        : 'ZIP 파일을 고르거나 저장소 주소를 입력하세요'
   } else if (!urlFormatOk.value) {
-    items.push('저장소 주소 형식이 아니에요 (예: https://github.com/owner/repo)')
+    sourceText = '저장소 주소 형식이 아니에요 (예: https://github.com/owner/repo)'
   }
-  if (!scopeOk.value) items.push('브랜치·폴더 형식을 확인해 주세요 (고급 칸)')
-  if (!consent.value) items.push('외부 AI 전송에 동의해 주세요')
+  rows.push({ key: 'source', text: sourceText, done: hasSource.value && urlFormatOk.value })
+  if (!scopeOk.value) {
+    rows.push({ key: 'scope', text: '브랜치·폴더 형식을 확인해 주세요 (고급 칸)', done: false })
+  }
+  rows.push({
+    key: 'consent',
+    text: consent.value ? '외부 AI 전송에 동의했어요' : '외부 AI 전송에 동의해 주세요',
+    done: consent.value,
+  })
+  for (const text of blockers.value) rows.push({ key: text, text, done: false })
+  return rows
+})
+const missing = computed(() =>
+  submitting.value ? [] : checklist.value.filter((row) => !row.done).map((row) => row.text),
+)
+const blockers = computed(() => {
+  const items = []
   if (aiUsage.isBlocked('ANALYSIS')) {
     items.push('오늘 분석 횟수를 모두 썼어요 (KST 자정에 다시 열려요)')
   }
@@ -585,7 +601,8 @@ const choiceClass =
           분석을 위해 선정한 주요 파일이 교육용 AI 게이트웨이를 거쳐 외부 AI 모델(OpenAI)로
           전송됩니다. 게이트웨이를 쓸 수 없을 때 서버에 로컬 AI가 있으면 그것으로 간이 분석하며,
           이때는 외부로 전송되지 않습니다. 비공개·민감한 코드는 올리지 마세요. <code>.env</code>와
-          키 패턴은 전송 전에 지웁니다.
+          키 패턴은 전송 전에 지웁니다. 묻기 탭에서 질문하면 질문과 관련 코드 조각을 찾으려고 Google
+          Gemini 임베딩으로 보냅니다.
           <RouterLink :to="{ name: 'terms' }" target="_blank" data-role="terms-link"
             >이용 안내·개인정보 처리 방침</RouterLink
           >
@@ -610,12 +627,23 @@ const choiceClass =
           분석 요청
         </BaseButton>
         <ul
-          v-if="missing.length"
           id="missing-list"
-          class="m-0 flex flex-col gap-1 ps-5 text-sm text-text-muted"
+          class="m-0 flex list-none flex-col gap-1 ps-0 text-sm text-text-muted"
           data-section="missing"
         >
-          <li v-for="item in missing" :key="item">{{ item }}</li>
+          <li
+            v-for="row in checklist"
+            :key="row.key"
+            class="flex gap-2"
+            :class="{ 'text-text': !row.done }"
+            :data-done="row.done ? 'true' : 'false'"
+          >
+            <span aria-hidden="true">{{ row.done ? '■' : '□' }}</span>
+            <span
+              ><span class="sr-only">{{ row.done ? '됨: ' : '남음: ' }}</span
+              >{{ row.text }}</span
+            >
+          </li>
         </ul>
         <AiRemainingNote id="ai-remaining-analysis" kind="ANALYSIS" fresh />
         <p v-if="estimateLabel" class="m-0 text-sm text-text-muted" data-message="estimate">

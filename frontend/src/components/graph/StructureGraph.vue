@@ -35,6 +35,8 @@ const emit = defineEmits(['open-file', 'enter', 'up'])
 const FIT_PADDING = 0.25
 // 전체 보기는 1배까지만 키운다. 노드가 2~3개면 최대 확대(2배)까지 커져 상자를 채웠다 (#382)
 const FIT_MAX_ZOOM = 1
+// UC-5 D10: 640px 미만에서 전체 맞추기를 이보다 작게 줄이지 않는다 (글자가 읽히게. 넘치면 끌어서 본다)
+const NARROW_FIT_MIN_ZOOM = 0.6
 // 노드가 이보다 적으면 그래프가 한눈에 보여 미니맵이 필요 없고, 오른쪽 아래 노드를 가린다 (#382)
 // UC-4 M2: 노드가 적으면 미니맵이 가리기만 하므로 12개부터 작게 보인다
 const MINIMAP_MIN_NODES = 12
@@ -229,7 +231,12 @@ async function resetLayout() {
 }
 
 function fitAll() {
-  fitView({ padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM, duration: duration.value })
+  fitView({
+    padding: FIT_PADDING,
+    maxZoom: FIT_MAX_ZOOM,
+    ...(wide.value ? {} : { minZoom: NARROW_FIT_MIN_ZOOM }),
+    duration: duration.value,
+  })
 }
 
 function onNodesInitialized() {

@@ -193,12 +193,34 @@ onMounted(() => {
       >
         퀴즈 다시 만들기 (남은 {{ left }}회)
       </BaseButton>
-      <p v-else class="text-text-muted" data-message="regenerations-used">
-        다시 만들기 횟수를 모두 썼습니다.
-      </p>
+      <template v-else>
+        <p class="text-text-muted" data-message="regenerations-used">
+          다시 만들기 횟수를 모두 썼습니다.
+        </p>
+        <!-- UC-5 U17: 퀴즈 없이도 이어서 배울 곳 -->
+        <span class="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-section="quiz-empty-actions">
+          <RouterLink :to="{ query: { tab: 'concepts' } }" data-action="quiz-empty-concepts"
+            >개념 탭에서 복습하기</RouterLink
+          >
+          <RouterLink :to="{ name: 'today-review' }" data-action="quiz-empty-today"
+            >오늘 복습</RouterLink
+          >
+        </span>
+      </template>
     </div>
 
-    <EmptyState v-else-if="missing" message="이 분석은 퀴즈를 만들지 못했습니다." />
+    <EmptyState v-else-if="missing" message="이 분석은 퀴즈를 만들지 못했습니다.">
+      <template #action>
+        <span class="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-section="quiz-empty-actions">
+          <RouterLink :to="{ query: { tab: 'concepts' } }" data-action="quiz-empty-concepts"
+            >개념 탭에서 복습하기</RouterLink
+          >
+          <RouterLink :to="{ name: 'today-review' }" data-action="quiz-empty-today"
+            >오늘 복습</RouterLink
+          >
+        </span>
+      </template>
+    </EmptyState>
 
     <div
       v-else-if="loadError"

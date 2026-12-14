@@ -8,7 +8,7 @@
 // WP-5 AC17·AC18: 구조는 scope=all(주인은 인덱스 전체, 남은 선별 파일만)로 받아 폴더 → 파일 → 메서드로 확대한다.
 // 처음은 공통 폴더 아래 1단계 폴더, 폴더를 누르면 안으로, 파일은 더블클릭·+·"메서드 보기"로 메서드 목록, −·경로 표시줄로 위로.
 // 메서드를 누르면 그 줄 범위로 파일 탭을 연다(?lines=). 흐름 겹치기는 단계가 든 폴더·파일을 칠한다.
-import { computed, onMounted, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -41,10 +41,15 @@ const props = defineProps({
   // WP-5 AC29: 개요 apis (여기서 시작 후보). 주인(mine)에게만 노드 패널에 "여기서 시작"을 보인다
   apis: { type: Array, default: () => [] },
   mine: { type: Boolean, default: false },
+  // UC-5 D4: 분석 상세가 탭을 숨겨 둘 때 false. 숨은 동안 단축키를 받지 않는다
+  active: { type: Boolean, default: true },
+  // UC-5 D4: 다른 탭에서 파일을 넣거나 빼고, 흐름을 만들거나 지우면 부모가 올린다. 들어온 폴더는 두고 구조·흐름만 다시 받는다 (PR #499 Codex)
+  dataVersion: { type: Number, default: 0 },
 })
 
 // selection-changed: 지도에서 분석에 넣음 (부모가 파일 수를 다시 불러온다, WP-5 AC30)
-const emit = defineEmits(['select-flow', 'selection-changed'])
+// flows-changed: "여기서 시작"으로 흐름을 만들었다 (숨겨 둔 흐름 탭을 새로 그리게, PR #499 Codex)
+const emit = defineEmits(['select-flow', 'selection-changed', 'flows-changed'])
 
 // WP-5 AC29 "여기서 시작": 고른 API·시나리오 흐름이 DONE이면 바로 겹치고, PENDING이면 끝나길 기다리고,
 // 없거나 FAILED면 만들기를 요청한 뒤 3초마다 흐름 목록을 다시 불러 DONE이 되면 겹친다
@@ -123,6 +128,7 @@ async function startFlow(endpoint) {
   try {
     const result = await requestAnalysisFlows(props.analysisId, [endpoint])
     flows.value = result
+    emit('flows-changed')
     const created = result.find((f) => flowKey(f) === flowKey(endpoint))
     if (!created) return
     waitFlowId = created.id
@@ -157,11 +163,17 @@ const overlay = computed(() => {
 })
 const overlayOffMap = computed(() => overlayFlow.value != null && overlay.value == null)
 
+// 구조·흐름은 처음·다른 탭 변경·넣기에서 겹쳐 부를 수 있어 마지막 요청의 응답만 쓴다 (PR 499 Codex)
+const flowsLatest = useLatestRequest()
+const structureLatest = useLatestRequest()
+
 async function loadFlows() {
+  const req = flowsLatest.begin()
   try {
-    flows.value = await fetchAnalysisFlows(props.analysisId)
+    const result = await fetchAnalysisFlows(props.analysisId)
+    if (req.isCurrent()) flows.value = result
   } catch {
-    flows.value = null // 겹치기만 숨기고 지도는 그대로 보인다
+    if (req.isCurrent()) flows.value = null // 겹치기만 숨기고 지도는 그대로 보인다
   }
 }
 
@@ -175,17 +187,39 @@ const loading = ref(true)
 const loadError = ref('')
 
 async function load() {
+  const req = structureLatest.begin()
   loading.value = true
   loadError.value = ''
   try {
-    structure.value = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
+    const result = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
+    if (!req.isCurrent()) return
+    structure.value = result
     // UC-4 M5: 선별 파일 대부분이 든 핵심 폴더에서 시작한다 (위치 줄로 위로 간다)
-    trail.value = startTrail(structure.value)
+    trail.value = startTrail(result)
     methodFile.value = null
   } catch (error) {
-    loadError.value = errorMessage(error)
+    if (req.isCurrent()) loadError.value = errorMessage(error)
   } finally {
-    loading.value = false
+    if (req.isCurrent()) loading.value = false
+  }
+}
+
+/**
+ * 들어간 폴더는 두고 구조만 다시 받는다. 실패하면 지금 지도를 그대로 둔다.
+ * 처음 조회(load)가 끝나기 전에 이 요청이 그것을 대신했으면 로딩 표시도 여기서 끝낸다 (PR 499 Codex)
+ */
+async function reloadStructure() {
+  const req = structureLatest.begin()
+  try {
+    const result = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
+    if (!req.isCurrent()) return
+    structure.value = result
+    loadError.value = ''
+  } catch (error) {
+    // 보여 줄 지도가 아직 없으면 에러를 보이고, 있으면 그대로 둔다
+    if (req.isCurrent() && structure.value == null) loadError.value = errorMessage(error)
+  } finally {
+    if (req.isCurrent()) loading.value = false
   }
 }
 
@@ -193,6 +227,12 @@ onMounted(() => {
   load()
   loadFlows()
 })
+
+function refreshKeepingPlace() {
+  loadFlows()
+  reloadStructure()
+}
+watch(() => props.dataVersion, refreshKeepingPlace)
 
 // WP-5 AC30: 지도에서 고르지 않은 파일을 분석에 넣는다. 들어온 폴더(trail)는 그대로 두고 구조만 다시 받는다.
 // 설명이 필요하면 PENDING이라 파일 탭에서 F-28b처럼 기다리는 표시를 본다
@@ -212,7 +252,7 @@ async function includeFile(node) {
       updated.explainStatus === 'PENDING'
         ? `${node.name}을(를) 분석에 넣었어요. 설명은 파일 탭에서 만들어지고 있어요.`
         : `${node.name}을(를) 분석에 넣었어요.`
-    structure.value = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
+    await reloadStructure()
   } catch (error) {
     includeError.value = errorMessage(error)
   } finally {
@@ -282,7 +322,17 @@ function goTo(index) {
   trail.value = trail.value.slice(0, index)
 }
 
-useHotkeys({ '-': up }, { label: '코드 지도 한 단계 위로' })
+let disposeUpKey = null
+watch(
+  () => props.active,
+  (on) => {
+    disposeUpKey?.()
+    disposeUpKey = on ? useHotkeys({ '-': up }, { label: '코드 지도 한 단계 위로' }) : null
+  },
+  { immediate: true },
+)
+// watch 안에서 다시 등록한 단축키는 컴포넌트 scope 밖이라 자동으로 풀리지 않는다 (PR 501 Codex)
+onBeforeUnmount(() => disposeUpKey?.())
 
 const symbols = ref(null)
 const symbolsLoading = ref(false)
