@@ -3,6 +3,7 @@ package com.vibenote.analysis;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -11,6 +12,7 @@ import java.time.LocalDateTime;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 /** UC-8 L2 분석별 학습 경로 API (docs/specs/UC-8-learning-path.md AC1~AC5). */
 class LearningPathApiTest extends AnalysisTestSupport {
@@ -263,7 +265,7 @@ class LearningPathApiTest extends AnalysisTestSupport {
     }
 
     @Test
-    void UC8_AC5_남의_비공개_분석은_404이고_공개_완료_분석은_비회원도_본다() throws Exception {
+    void UC8_AC5_남의_비공개_분석은_404이고_비밀_링크_토큰과_공개_완료_분석은_비회원도_본다() throws Exception {
         long owner = createUser("uc8ac5a", "JUNIOR");
         long other = createUser("uc8ac5b", "JUNIOR");
         long id = insertAnalysis(owner, "DONE", null, false, "todo");
@@ -276,6 +278,21 @@ class LearningPathApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
         mockMvc.perform(get("/api/analyses/{id}/learning-path", id))
                 .andExpect(status().isNotFound());
+
+        String json =
+                mockMvc.perform(
+                                post("/api/analyses/{id}/share-links", id)
+                                        .header(HttpHeaders.AUTHORIZATION, bearer(owner))
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content("{\"expiresInDays\":7}"))
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        String token = objectMapper.readTree(json).path("token").asString();
+        mockMvc.perform(get("/api/analyses/{id}/learning-path", id).header("X-Share-Token", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.steps", hasSize(1)));
 
         jdbc.update("UPDATE analyses SET is_public = TRUE WHERE id = ?", id);
         mockMvc.perform(get("/api/analyses/{id}/learning-path", id))
