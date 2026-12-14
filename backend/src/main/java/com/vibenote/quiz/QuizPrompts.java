@@ -10,6 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.IntStream;
 
 /**
  * QUIZ 프롬프트의 입력 조각 (F-14 AC2, 6.2절). 연결 개념 목록 → 코드 순서로 채우고, 응답 검증에 쓸 개념 id와 근거 원문을 함께 돌려준다. 코드에는 줄
@@ -59,45 +61,45 @@ public final class QuizPrompts {
 
         // 코드 상한은 오해 조각 후보(코드에 다 들어갔을 때) 길이를 먼저 뺀다. 실제 조각은 코드에 넣은 파일만이라 후보보다 짧다
         int budget =
-                props.maxChars() - list.length() - misconceptions(files, files.size()).length();
-        StringBuilder code = new StringBuilder();
+                props.maxChars()
+                        - list.length()
+                        - misconceptions(files, allNumbers(files.size())).length();
+        // UC-3 Q1·Q2: 코드는 layer 라운드로빈 순서로 넣고(넘치는 파일은 건너뜀), import 줄은 빼며, 구획은 파일 번호 순으로 둔다
+        Map<Integer, String> blocks = new TreeMap<>();
         Map<Integer, QuizEvidence.Source> sources = new LinkedHashMap<>();
-        int coded = 0;
-        for (int i = 0; i < files.size(); i++) {
+        int length = 0;
+        for (int i : ExplainPrompts.layerRoundRobin(files)) {
             AnalysisFile f = files.get(i);
             String numbered =
-                    ExplainPrompts.numberLines(f.getContent() == null ? "" : f.getContent());
+                    ExplainPrompts.numberCodeLines(f.getContent() == null ? "" : f.getContent());
             String block =
-                    (code.isEmpty() ? "" : "\n\n")
-                            + ExplainPrompts.fileBlock(
-                                    i + 1,
-                                    f.getPath(),
-                                    f.getLayer(),
-                                    numbered,
-                                    props.maxFileChars());
-            if (code.length() + block.length() > budget) {
-                break;
+                    ExplainPrompts.fileBlock(
+                            i + 1, f.getPath(), f.getLayer(), numbered, props.maxFileChars());
+            int added = (blocks.isEmpty() ? 0 : 2) + block.length();
+            if (length + added > budget) {
+                continue;
             }
-            code.append(block);
+            length += added;
+            blocks.put(i + 1, block);
             sources.put(
                     i + 1,
                     new QuizEvidence.Source(
                             f.getPath(), ExplainPrompts.truncate(numbered, props.maxFileChars())));
-            coded++;
         }
         return new Input(
                 list,
-                misconceptions(files, coded),
-                code.toString(),
+                misconceptions(files, blocks.keySet()),
+                String.join("\n\n", blocks.values()),
                 Set.copyOf(ids),
                 Map.copyOf(sources));
     }
 
-    /** 앞에서 {@code coded}개 파일 중 오해가 있는 파일을 순서대로 최대 10줄. */
-    private static String misconceptions(List<AnalysisFile> files, int coded) {
+    /** 코드를 넣은 파일({@code coded} 번호) 중 오해가 있는 파일을 번호 순으로 최대 10줄. */
+    private static String misconceptions(List<AnalysisFile> files, Set<Integer> coded) {
         List<String> lines =
-                files.stream()
-                        .limit(coded)
+                IntStream.range(0, files.size())
+                        .filter(i -> coded.contains(i + 1))
+                        .mapToObj(files::get)
                         .filter(
                                 f ->
                                         f.getCommonMisconception() != null
@@ -112,6 +114,14 @@ public final class QuizPrompts {
                                                         + oneLine(f.getCommonMisconception())))
                         .toList();
         return lines.isEmpty() ? NO_CONCEPTS : String.join("\n", lines);
+    }
+
+    private static Set<Integer> allNumbers(int n) {
+        Set<Integer> all = new HashSet<>();
+        for (int i = 1; i <= n; i++) {
+            all.add(i);
+        }
+        return all;
     }
 
     private static String line(LinkedConcept c) {

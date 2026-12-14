@@ -113,6 +113,43 @@ class QuizPromptsTest {
     }
 
     @Test
+    void UC3_AC2_코드는_layer_라운드로빈으로_넣고_근거_원문_키는_원래_파일_번호다() {
+        List<AnalysisFile> files = new ArrayList<>();
+        for (long id = 1; id <= 8; id++) {
+            files.add(file(id, "web/C" + id + ".java", "controller", "c".repeat(2900)));
+        }
+        files.add(file(9, "svc/S.java", "service", "class S {}"));
+        files.add(file(10, "map/M.java", "mapper", "interface M {}"));
+
+        QuizPrompts.Input input = QuizPrompts.input(List.of(), files, PROPS);
+
+        // 컨트롤러가 앞자리를 다 가져가지 않는다: 9(service)·10(mapper)이 들어가고 번호는 원래 순서
+        assertThat(input.sources()).containsKeys(1, 9, 10);
+        assertThat(input.sources().get(9).path()).isEqualTo("svc/S.java");
+        assertThat(input.files().indexOf("<<<FILE no=9 "))
+                .isGreaterThan(input.files().indexOf("<<<FILE no=2 "));
+    }
+
+    @Test
+    void UC3_AC4_퀴즈_코드에서_import_줄을_빼고_원문_줄_번호를_둔다() {
+        QuizPrompts.Input input =
+                QuizPrompts.input(
+                        List.of(),
+                        List.of(
+                                file(
+                                        1,
+                                        "A.java",
+                                        "service",
+                                        "package a;\nimport java.util.List;\nclass A {}")),
+                        PROPS);
+
+        assertThat(input.files())
+                .contains(">>>\n3: class A {}\n<<<END FILE>>>")
+                .doesNotContain("import");
+        assertThat(input.sources().get(1).seen()).isEqualTo("3: class A {}");
+    }
+
+    @Test
     void AC2_개념_이름과_코드의_구분자를_바꿔_넣는다() {
         QuizPrompts.Input input =
                 QuizPrompts.input(

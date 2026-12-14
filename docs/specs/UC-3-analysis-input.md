@@ -21,7 +21,7 @@
 
 1. **Q1 레이어 라운드로빈**: 개념·퀴즈 입력은 코드를 넣는 순서만 layer 라운드로빈(layer 선언 순서 CONTROLLER → SERVICE → MAPPER → VUE → JS → CONFIG → DOMAIN → OTHER, 각 layer 안은 원래 순서)으로 바꾼다. 파일 번호·파일 목록은 그대로(원래 순서의 번호). 예산을 넘는 파일은 건너뛰고 다음 파일을 본다(멈추지 않음). 코드 구획은 넣은 파일을 번호 순으로 둔다.
 2. **Q2 import 줄 빼기**: 개념·퀴즈·면접 코드 구획에서 `package`·`import` 한 줄 문장(Java·Kotlin `package a.b;`/`import a.b.C;`/`import static …`, JS·TS 한 줄 `import … from '…'`·`import '…'`)을 뺀다. 줄 번호는 원문 번호를 그대로 둔다 (`numberLines` 뒤에 거른다). 여러 줄 import는 그대로 둔다. 파일 설명(FILE)·개요 코드는 바꾸지 않는다.
-3. **Q3 파일당 상한**: 개념은 같은 파일(`fileNo`)에 연결 3개까지, 퀴즈는 같은 근거 파일(`evidence.fileNo`)에 2문항까지. 넘는 항목은 버린다(개념은 파일 없는 항목은 세지 않음). 퀴즈는 버린 뒤 최소 개수보다 적으면 기존처럼 형식 오류로 재시도한다. 프롬프트에 같은 규칙을 적는다.
+3. **Q3 파일당 상한**: 개념은 같은 파일(`fileNo`)에 연결 3개까지, 퀴즈는 같은 근거 파일(`evidence.fileNo`)에 2문항까지 (코드에 넣은 파일이 적어 그대로면 최대 개수를 채울 수 없으면 `⌈최대 개수 / 파일 수⌉`까지: 파일 1개면 상한 없음, 5개 이상이면 2개). mock은 근거를 코드 구획의 파일에 돌아가며 붙인다. 넘는 항목은 버린다(개념은 파일 없는 항목은 세지 않음). 퀴즈는 버린 뒤 최소 개수보다 적으면 기존처럼 형식 오류로 재시도한다. 프롬프트에 같은 규칙을 적는다.
 4. **Q4 스택 감지 확장**: 빌드 파일·`package.json`에 더해 `application*.yml|yaml|properties`를 본다.
    - DB: 빌드 의존성(`mysql-connector`·`postgresql`·`sqlite-jdbc`·`mariadb-java-client`·`h2database`·`ojdbc`·`mssql-jdbc`·`mongodb`), 설정 `jdbc:(\w+)`(mysql·postgresql·sqlite·mariadb·h2·oracle·sqlserver), `package.json`(`mysql2`·`mysql`·`pg`·`sqlite3`·`better-sqlite3`·`mongoose`·`mongodb`)
    - 도구: Flyway(`flyway`), Liquibase(`liquibase`), GraphQL(DGS)(`graphql-dgs`·`com.netflix.graphql.dgs`), GraphQL(`spring-boot-starter-graphql`·`spring-graphql`, `package.json` `graphql`), Spring Security(`spring-boot-starter-security`), JWT(`jjwt`·`java-jwt`·`nimbus-jose-jwt`, `package.json` `jsonwebtoken`)

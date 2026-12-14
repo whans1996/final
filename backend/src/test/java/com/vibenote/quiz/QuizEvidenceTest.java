@@ -203,6 +203,34 @@ class QuizEvidenceTest {
     }
 
     @Test
+    void UC3_AC5_같은_근거_파일의_세번째_문항은_버리고_파일이_적으면_상한을_늘린다() {
+        Map<Integer, QuizEvidence.Source> two =
+                Map.of(
+                        1, new QuizEvidence.Source("A.java", "1: class Alpha {}"),
+                        2, new QuizEvidence.Source("B.java", "1: class Beta {}"));
+        String a = "{\"fileNo\": 1, \"quote\": \"class Alpha {}\"}";
+        String b = "{\"fileNo\": 2, \"quote\": \"class Beta {}\"}";
+        List<String> items = List.of(item(1, a), item(2, a), item(3, a), item(4, b));
+
+        List<GeneratedQuestion> result =
+                QuizResponseParser.parse(
+                        json("{\"questions\": [" + String.join(",", items) + "]}"),
+                        Set.of(),
+                        two,
+                        42L,
+                        1,
+                        4);
+
+        assertThat(result)
+                .extracting(GeneratedQuestion::question)
+                .containsExactly("질문 1", "질문 2", "질문 4");
+        // 파일 2개에 최대 4문항이면 파일당 2개 (⌈4/2⌉ = 2). 파일이 적으면 최대 개수를 채울 수 있게 늘린다
+        assertThat(QuizResponseParser.perFileCap(two, 4)).isEqualTo(2);
+        assertThat(QuizResponseParser.perFileCap(two, 10)).isEqualTo(5);
+        assertThat(QuizResponseParser.perFileCap(Map.of(1, two.get(1)), 10)).isEqualTo(10);
+    }
+
+    @Test
     void AC5_OX는_길이를_검사하지_않는다() {
         String ox =
                 """
