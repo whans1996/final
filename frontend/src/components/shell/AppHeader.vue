@@ -25,7 +25,7 @@ const inlineClass = computed(() => (lg.value ? 'hidden lg:flex' : 'hidden sm:fle
 const compactOnly = computed(() => (lg.value ? 'lg:hidden' : 'sm:hidden'))
 
 const iconButton =
-  'flex size-9 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
+  'flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
 </script>
 
 <template>

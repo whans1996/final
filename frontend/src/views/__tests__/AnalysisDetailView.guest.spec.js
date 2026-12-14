@@ -48,7 +48,7 @@ function detail(partial) {
       summary: '할 일을 등록하는 Todo 서비스입니다.',
       techStack: ['Spring Boot'],
       layers: [{ layer: 'controller', role: 'HTTP 요청을 받습니다.' }],
-      readingOrder: [{ fileId: 101, path: 'src/TodoController.java', reason: '먼저 봅니다.' }],
+      readingOrder: [{ fileId: 101, path: 'src/TodoController.java', reason: '먼저 봐요.' }],
       apis: [{ method: 'GET', path: '/api/todos', fileId: 101 }],
     },
     ...partial,
@@ -74,7 +74,7 @@ const flow = {
   status: 'DONE',
   errorCode: null,
   errorMessage: null,
-  summary: '목록을 조회합니다.',
+  summary: '목록을 조회해요.',
   steps: [
     {
       no: 1,
@@ -114,7 +114,7 @@ describe('AnalysisDetailView 비회원 공개 분석 (WP-1 AC6)', () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
     analysesApi.fetchAnalysisFile.mockImplementation(async (_, fileId) => {
       const found = files.find((f) => f.id === fileId)
-      if (!found) throw apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' })
+      if (!found) throw apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없어요.' })
       return { ...found, content: 'class A {}' }
     })
     analysesApi.fetchAnalysisFlows.mockResolvedValue([flow])
@@ -182,7 +182,7 @@ describe('AnalysisDetailView 비회원 공개 분석 (WP-1 AC6)', () => {
     saveShareToken(42, 'a'.repeat(43))
     analysesApi.fetchAnalysis.mockResolvedValue(detail({ isPublic: false }))
     analysesApi.fetchAnalysisStatus.mockRejectedValue(
-      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' }),
     )
 
     const { wrapper } = await mountOther()
@@ -227,7 +227,7 @@ describe('AnalysisDetailView 비회원 공개 분석 (WP-1 AC6)', () => {
 
     const { wrapper, router } = await mountGuest('/analyses/42?tab=flows')
     expect(wrapper.find('input[data-api]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('목록을 조회합니다.')
+    expect(wrapper.text()).toContain('목록을 조회해요.')
 
     await router.push('/analyses/42?tab=files&file=101')
     await flushPromises()
@@ -264,7 +264,7 @@ describe('AnalysisDetailView 비회원 공개 분석 (WP-1 AC6)', () => {
 
   it('AC6 404면 "볼 수 없는 분석이에요"와 로그인 버튼(돌아올 주소 포함)을 보여 준다', async () => {
     analysesApi.fetchAnalysis.mockRejectedValue(
-      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' }),
     )
 
     const { wrapper } = await mountGuest()

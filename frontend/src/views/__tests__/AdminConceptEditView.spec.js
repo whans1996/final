@@ -81,7 +81,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
       status: 'PUBLISHED',
     })
     await arrived(router)
-    expect(router.options.history.state.notice).toBe('공개했습니다.')
+    expect(router.options.history.state.notice).toBe('공개했어요.')
   })
 
   it('AC14 AI 초안은 안내와 연결된 분석 수를 보이고, 초안으로 저장·공개·숨김·삭제 버튼을 둔다', async () => {
@@ -90,7 +90,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     const { wrapper, router } = await mountEdit('/admin/concepts/91/edit')
 
     expect(adminApi.fetchAdminConcept).toHaveBeenCalledWith(91)
-    expect(wrapper.text()).toContain('AI가 만든 초안입니다. 사실관계·예제를 확인한 뒤 공개하세요.')
+    expect(wrapper.text()).toContain('AI가 만든 초안이에요. 사실관계·예제를 확인한 뒤 공개하세요.')
     expect(wrapper.text()).toContain('연결된 분석 2개')
     expect(buttons(wrapper)).toEqual(['초안으로 저장', '공개', '숨김', '삭제'])
     expect(field(wrapper, 'name').attributes('readonly')).toBeUndefined()
@@ -109,7 +109,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
       status: 'HIDDEN',
     })
     await arrived(router)
-    expect(router.options.history.state.notice).toBe('숨겼습니다.')
+    expect(router.options.history.state.notice).toBe('숨겼어요.')
   })
 
   it('AC14 공개 카드는 "저장"(상태 유지)·"숨김"만 있고 "초안으로 저장"·"삭제"가 없다', async () => {
@@ -118,7 +118,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     const { wrapper, router } = await mountEdit('/admin/concepts/91/edit')
 
     expect(buttons(wrapper)).toEqual(['저장', '숨김'])
-    expect(wrapper.text()).not.toContain('AI가 만든 초안입니다')
+    expect(wrapper.text()).not.toContain('AI가 만든 초안이에요')
 
     await field(wrapper, 'summary').setValue('고친 요약')
     await click(wrapper, '저장')
@@ -128,7 +128,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
       status: 'PUBLISHED',
     })
     await arrived(router)
-    expect(router.options.history.state.notice).toBe('저장했습니다.')
+    expect(router.options.history.state.notice).toBe('저장했어요.')
   })
 
   it('AC14 숨긴 카드는 "저장"·"공개"만 있다', async () => {
@@ -149,7 +149,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
       confirm.mockReturnValue(false)
       await click(wrapper, '숨김')
       expect(confirm).toHaveBeenCalledWith(
-        '이 카드를 숨기면 카드 목록·검색·추천에서 빠지고, 분석에서 다시 추출되어도 새 초안이 생기지 않습니다. 숨길까요?',
+        '이 카드를 숨기면 카드 목록·검색·추천에서 빠지고, 분석에서 다시 추출되어도 새 초안이 생기지 않아요. 숨길까요?',
       )
       expect(adminApi.updateAdminConcept).not.toHaveBeenCalled()
 
@@ -157,7 +157,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
       await click(wrapper, '숨김')
       expect(lastBody(adminApi.updateAdminConcept)).toMatchObject({ status: 'HIDDEN' })
       await arrived(router)
-      expect(router.options.history.state.notice).toBe('숨겼습니다.')
+      expect(router.options.history.state.notice).toBe('숨겼어요.')
     },
   )
 
@@ -179,7 +179,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     const { wrapper } = await mountEdit('/admin/concepts/91/edit')
 
     expect(wrapper.text()).toContain(
-      '시드 카드입니다. 이름은 바꿀 수 없고, 시드 파일이 바뀌면 내용이 파일 기준으로 다시 덮어써집니다.',
+      '시드 카드예요. 이름은 바꿀 수 없고, 시드 파일이 바뀌면 내용이 파일 기준으로 다시 덮어써져요.',
     )
     expect(field(wrapper, 'name').attributes('readonly')).toBeDefined()
   })
@@ -205,9 +205,9 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     adminApi.createAdminConcept.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: {
-          referenceUrl: 'http:// 또는 https://로 시작해야 합니다.',
+          referenceUrl: 'http:// 또는 https://로 시작해야 해요.',
           category: '허용되지 않은 값',
         },
       }),
@@ -219,7 +219,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     await click(wrapper, '초안으로 저장')
 
     expect(wrapper.find('[data-field="referenceUrl"] [data-error]').text()).toBe(
-      'http:// 또는 https://로 시작해야 합니다.',
+      'http:// 또는 https://로 시작해야 해요.',
     )
     expect(wrapper.find('[data-field="category"] [data-error]').text()).toBe('허용되지 않은 값')
     expect(field(wrapper, 'name').element.value).toBe('JWT 인증')
@@ -232,8 +232,8 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     adminApi.updateAdminConcept.mockRejectedValue(
       apiError(409, {
         code: 'CONCEPT_002',
-        message: '같은 이름의 개념 카드가 이미 있습니다.',
-        details: { name: '같은 이름의 개념 카드가 이미 있습니다.' },
+        message: '같은 이름의 개념 카드가 이미 있어요.',
+        details: { name: '같은 이름의 개념 카드가 이미 있어요.' },
       }),
     )
     const { wrapper } = await mountEdit('/admin/concepts/91/edit')
@@ -242,7 +242,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     await click(wrapper, '공개')
 
     expect(wrapper.find('[data-field="name"] [data-error]').text()).toBe(
-      '같은 이름의 개념 카드가 이미 있습니다.',
+      '같은 이름의 개념 카드가 이미 있어요.',
     )
     expect(field(wrapper, 'name').element.value).toBe('JWT 인증')
   })
@@ -268,7 +268,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     confirm.mockReturnValue(false)
     await click(wrapper, '삭제')
     expect(confirm).toHaveBeenCalledWith(
-      '이 초안과 분석 2개의 연결을 지웁니다. 다시 추출되지 않게 하려면 숨김을 쓰세요.',
+      '이 초안과 분석 2개의 연결을 지워요. 다시 추출되지 않게 하려면 숨김을 쓰세요.',
     )
     expect(adminApi.deleteAdminConcept).not.toHaveBeenCalled()
 
@@ -276,19 +276,19 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     await click(wrapper, '삭제')
     expect(adminApi.deleteAdminConcept).toHaveBeenCalledWith(91)
     await arrived(router)
-    expect(router.options.history.state.notice).toBe('초안을 삭제했습니다.')
+    expect(router.options.history.state.notice).toBe('초안을 삭제했어요.')
   })
 
   it('AC15 저장·삭제 중 404(다른 관리자가 먼저 지움)도 없는 카드 안내로 바꾼다', async () => {
     adminApi.fetchAdminConcept.mockResolvedValue(detail())
     adminApi.updateAdminConcept.mockRejectedValue(
-      apiError(404, { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountEdit('/admin/concepts/91/edit')
 
     await click(wrapper, '공개')
 
-    expect(wrapper.text()).toContain('카드를 찾을 수 없습니다.')
+    expect(wrapper.text()).toContain('카드를 찾을 수 없어요.')
     expect(wrapper.find('[data-action="back-to-list"]').exists()).toBe(true)
     expect(wrapper.find('form').exists()).toBe(false)
   })
@@ -297,7 +297,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     adminApi.createAdminConcept.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: { status: '허용되지 않은 값', name: '이름을 입력하세요.' },
       }),
     )
@@ -307,17 +307,17 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
 
     expect(wrapper.find('[data-field="name"] [data-error]').text()).toBe('이름을 입력하세요.')
     expect(wrapper.find('[data-testid="submit-error"]').text()).toBe(
-      '입력값이 올바르지 않습니다. (status: 허용되지 않은 값)',
+      '입력값이 올바르지 않아요. (status: 허용되지 않은 값)',
     )
   })
 
   it('AC15 없는 카드(404)는 안내와 목록 링크를 보인다', async () => {
     adminApi.fetchAdminConcept.mockRejectedValue(
-      apiError(404, { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'CONCEPT_404', message: '개념 카드를 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountEdit('/admin/concepts/999999/edit')
 
-    expect(wrapper.text()).toContain('카드를 찾을 수 없습니다.')
+    expect(wrapper.text()).toContain('카드를 찾을 수 없어요.')
     expect(wrapper.find('[data-action="back-to-list"]').attributes('href')).toBe('/admin/concepts')
     expect(wrapper.find('form').exists()).toBe(false)
   })
@@ -340,6 +340,6 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     await vi.waitFor(() =>
       expect(router.currentRoute.value.fullPath).toBe('/admin/concepts?status=ALL&source=AI'),
     )
-    expect(router.options.history.state.notice).toBe('공개했습니다.')
+    expect(router.options.history.state.notice).toBe('공개했어요.')
   })
 })

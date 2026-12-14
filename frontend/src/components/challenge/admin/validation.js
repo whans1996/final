@@ -20,14 +20,14 @@ export const MESSAGES = {
   descriptionTooLong: '설명은 2,000자 이하로 입력하세요.',
   startRequired: '시작일을 입력하세요.',
   endRequired: '종료일을 입력하세요.',
-  endBeforeStart: '종료일은 시작일과 같거나 뒤여야 합니다.',
+  endBeforeStart: '종료일은 시작일과 같거나 뒤여야 해요.',
   periodTooLong: '기간은 시작일과 종료일을 포함해 90일 이하로 정하세요.',
-  endInPast: '종료일은 오늘이거나 오늘 이후여야 합니다.',
+  endInPast: '종료일은 오늘이거나 오늘 이후여야 해요.',
   goalTypeRequired: '목표 유형을 고르세요.',
   goalValueInvalid: '목표값은 1~1,000 사이의 정수로 입력하세요.',
-  imageEmpty: '빈 이미지 파일은 올릴 수 없습니다.',
-  imageTooLarge: '이미지는 2MB 이하만 올릴 수 있습니다.',
-  imageNotAllowed: 'jpg·png·webp 이미지만 올릴 수 있습니다.',
+  imageEmpty: '빈 이미지 파일은 올릴 수 없어요.',
+  imageTooLarge: '이미지는 2MB 이하만 올릴 수 있어요.',
+  imageNotAllowed: 'jpg·png·webp 이미지만 올릴 수 있어요.',
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/

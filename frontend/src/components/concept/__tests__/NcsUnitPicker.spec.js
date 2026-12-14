@@ -89,13 +89,45 @@ describe('NcsUnitPicker (K-2a AC13)', () => {
     ])
     const wrapper = await mountPicker()
 
-    // 브라우저처럼 연속 공백은 하나로 본다
+    // 브라우저처럼 연속 공백은 하나로 본다. 카드 0장 단위는 UC-9 C4 접기 안에 있어도 같은 표시를 쓴다
     expect(chips(wrapper).map((c) => c.text().replace(/\s+/g, ' '))).toEqual([
-      'SW아키텍처 설계 · 6수준 0',
       'SW아키텍처 설계 · 7수준 2',
+      'SW아키텍처 설계 · 6수준 0',
       'SW아키텍처 비전 수립 코드 밖 0',
     ])
-    expect(chips(wrapper)[2].attributes('title')).toBe('NCS 수준 5 · 코드로 다루지 않는 단위')
-    expect(chips(wrapper)[0].find('[data-role="non-code"]').exists()).toBe(false)
+    expect(chips(wrapper)[2].attributes('title')).toBe(
+      'NCS 수준 5 · 코드로 다루지 않는 단위 · 연결된 카드 없음',
+    )
+    expect(chips(wrapper)[1].find('[data-role="non-code"]').exists()).toBe(false)
+  })
+})
+
+describe('NcsUnitPicker (UC-9 C4)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('UC-9 AC17 카드 0장 단위는 흐리게 "카드가 아직 없는 단위 n개" 접기 안에 두고, 골라 둔 단위는 앞에 남긴다', async () => {
+    ncsApi.fetchNcsUnits.mockResolvedValue([
+      unit('A', '서버프로그램 구현', '응용SW엔지니어링', 38),
+      unit('B', '빈 단위 1', '응용SW엔지니어링', 0),
+      unit('C', '빈 단위 2', '응용SW엔지니어링', 0),
+    ])
+    const wrapper = await mountPicker()
+    const folded = wrapper.find('[data-role="ncs-uncovered"]')
+    expect(folded.find('summary').text()).toBe('카드가 아직 없는 단위 2개')
+    expect(folded.findAll('[data-empty="true"]').map((b) => b.text())).toEqual([
+      '빈 단위 1 0',
+      '빈 단위 2 0',
+    ])
+    expect(folded.find('[data-empty="true"]').classes()).toContain('opacity-60')
+
+    const selected = await mountPicker('B')
+    expect(selected.find('[data-role="ncs-uncovered"] summary').text()).toBe(
+      '카드가 아직 없는 단위 1개',
+    )
+    expect(selected.find('[data-role="ncs-unit"][aria-pressed="true"]').text()).toContain(
+      '빈 단위 1',
+    )
   })
 })

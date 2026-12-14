@@ -132,12 +132,12 @@ watch(
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
 
     <div v-else-if="notFound === 'team'" class="flex flex-wrap items-center gap-3">
-      <p>팀을 찾을 수 없습니다.</p>
+      <p>팀을 찾을 수 없어요.</p>
       <RouterLink to="/teams" data-action="back-to-teams">← 내 팀으로</RouterLink>
     </div>
 
     <div v-else-if="notFound === 'analysis'" class="flex flex-wrap items-center gap-3">
-      <p>팀에 공유된 분석을 찾을 수 없습니다.</p>
+      <p>팀에 공유된 분석을 찾을 수 없어요.</p>
     </div>
 
     <div v-else-if="loadError" class="flex flex-wrap items-center gap-3">
@@ -177,9 +177,7 @@ watch(
         <p v-else-if="challenges === null" class="text-text-muted">불러오는 중…</p>
         <template v-else>
           <TeamChallengeProgress v-if="shownChallenge" :challenge="shownChallenge" />
-          <p v-else class="text-text-muted" data-role="no-challenge">
-            이 분석에 팀 목표가 없습니다.
-          </p>
+          <p v-else class="text-text-muted" data-role="no-challenge">이 분석에 팀 목표가 없어요.</p>
           <TeamChallengeForm
             v-if="showForm"
             :busy="creating"
@@ -205,7 +203,7 @@ watch(
           v-if="data.solvedMemberCount === 0 && data.members.every((m) => !m.lastAttempt)"
           class="text-text-muted"
         >
-          아직 이 분석의 퀴즈를 푼 팀원이 없습니다.
+          아직 이 분석의 퀴즈를 푼 팀원이 없어요.
         </p>
         <MemberUnderstandingTable
           v-else

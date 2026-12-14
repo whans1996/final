@@ -850,7 +850,7 @@ watch(
       </BaseButton>
     </div>
     <p v-else-if="notFound" class="mt-6 text-danger" data-message="not-found">
-      분석을 찾을 수 없습니다.
+      분석을 찾을 수 없어요.
     </p>
     <p v-else-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
 
@@ -871,7 +871,7 @@ watch(
         <div class="flex flex-wrap items-center gap-3">
           <AnalysisStatusBadge :status="status.status" :progress="status.progress" />
           <p class="font-semibold text-text-muted" data-message="done" role="status">
-            분석이 끝났습니다.
+            분석이 끝났어요.
             <template v-if="analysis && coverage">
               {{ levelLabel(analysis.level) }} 수준 · 파일 {{ coverage.indexed }}개 중 중요한
               {{ analysis.fileCount }}개를 골라 {{ analysis.explainedFileCount }}개를 설명했어요
@@ -1140,7 +1140,7 @@ watch(
           </template>
           <template v-else-if="mine && analysis.sourceType === 'ZIP'">
             <p class="text-text-muted" data-message="zip-rerun">
-              ZIP 분석은 원본을 보관하지 않습니다. ZIP 파일을 다시 올려 주세요.
+              ZIP 분석은 원본을 보관하지 않아요. ZIP 파일을 다시 올려 주세요.
             </p>
             <!-- 같은 ZIP 프로젝트의 새 버전으로 올린다 (SC-26 "ZIP 다시 올리기"와 같게, P-1a AC4·AC15) -->
             <BaseButton
@@ -1175,8 +1175,7 @@ watch(
             >
           </p>
           <p class="m-0 text-text-muted">
-            {{ status.progress }}% · 화면을 닫아도 분석은 계속됩니다. 내 분석에서 다시 볼 수
-            있습니다.
+            {{ status.progress }}% · 화면을 닫아도 분석은 계속돼요. 내 분석에서 다시 볼 수 있어요.
           </p>
           <AnalysisProgressControls
             :analysis-id="status.analysisId"

@@ -96,12 +96,12 @@ describe('ChallengeDetailView (F-25 AC13 SC-13)', () => {
     expect(wrapper.text()).toContain('2 / 10회')
   })
 
-  it('AC13 없는 id는 "챌린지를 찾을 수 없습니다", 그 밖의 에러는 서버 메시지', async () => {
+  it('AC13 없는 id는 "챌린지를 찾을 수 없어요", 그 밖의 에러는 서버 메시지', async () => {
     challengesApi.fetchChallenge.mockRejectedValueOnce(
-      apiError(404, { code: 'CHALLENGE_404', message: '챌린지를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'CHALLENGE_404', message: '챌린지를 찾을 수 없어요.' }),
     )
     const missing = await mountDetail('/challenges/999')
-    expect(missing.wrapper.text()).toContain('챌린지를 찾을 수 없습니다')
+    expect(missing.wrapper.text()).toContain('챌린지를 찾을 수 없어요')
     expect(missing.wrapper.findComponent(ChallengeJoinPanel).exists()).toBe(false)
 
     challengesApi.fetchChallenge.mockRejectedValueOnce(
@@ -113,7 +113,7 @@ describe('ChallengeDetailView (F-25 AC13 SC-13)', () => {
 
   it('UC-5 AC16 "← 챌린지" 링크, 오류면 다시 시도, 404면 목록 링크', async () => {
     challengesApi.fetchChallenge.mockRejectedValueOnce(
-      apiError(404, { code: 'CHALLENGE_404', message: '챌린지를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'CHALLENGE_404', message: '챌린지를 찾을 수 없어요.' }),
     )
     const missing = await mountDetail('/challenges/999')
     expect(missing.wrapper.find('[data-action="back-to-challenges"]').attributes('href')).toBe(
@@ -137,6 +137,6 @@ describe('ChallengeDetailView (F-25 AC13 SC-13)', () => {
     challengesApi.fetchChallenge.mockResolvedValue(challengeDetail(7))
     const { wrapper } = await mountDetail()
 
-    expect(field(wrapper, 'goal-criterion').text()).toBe('같은 퀴즈는 하루에 한 번만 셉니다.')
+    expect(field(wrapper, 'goal-criterion').text()).toBe('같은 퀴즈는 하루에 한 번만 세어요.')
   })
 })

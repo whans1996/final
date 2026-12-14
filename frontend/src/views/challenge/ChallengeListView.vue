@@ -7,6 +7,7 @@ import { CHALLENGE_PAGE_SIZE, fetchChallenges, fetchMyChallenges } from '@/api/c
 import { errorMessage } from '@/api/http'
 import ChallengeCard from '@/components/challenge/ChallengeCard.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import FilterTabs from '@/components/common/FilterTabs.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -16,11 +17,11 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 const DEFAULT_TAB = 'ONGOING'
 
 const STATUS_TABS = [
-  { value: 'ONGOING', label: '진행 중', empty: '진행 중인 챌린지가 없습니다.' },
-  { value: 'UPCOMING', label: '예정', empty: '예정된 챌린지가 없습니다.' },
-  { value: 'ENDED', label: '종료', empty: '종료된 챌린지가 없습니다.' },
+  { value: 'ONGOING', label: '진행 중', empty: '진행 중인 챌린지가 없어요.' },
+  { value: 'UPCOMING', label: '예정', empty: '예정된 챌린지가 없어요.' },
+  { value: 'ENDED', label: '종료', empty: '종료된 챌린지가 없어요.' },
 ]
-const MY_TAB = { value: 'MY', label: '내 챌린지', empty: '참여한 챌린지가 없습니다.' }
+const MY_TAB = { value: 'MY', label: '내 챌린지', empty: '참여한 챌린지가 없어요.' }
 
 const route = useRoute()
 const router = useRouter()
@@ -116,25 +117,14 @@ const changePage = (page) => go({ page })
   <section class="mx-auto max-w-[1080px] py-8">
     <h1>챌린지</h1>
 
-    <!-- 패널 없이 쿼리만 바꾸는 탭이라 BaseTabs(Reka) 대신 관리자 상태 탭과 같은 토큰 클래스로 둔다 -->
-    <div
-      class="mt-4 flex gap-1 overflow-x-auto border-b border-border"
-      role="tablist"
-      aria-label="챌린지 상태"
-    >
-      <button
-        v-for="tab in tabs"
-        :key="tab.value"
-        type="button"
-        role="tab"
-        :data-status-tab="tab.value"
-        :aria-selected="conditions.tab === tab.value ? 'true' : 'false'"
-        class="-mb-px shrink-0 cursor-pointer border-b-2 border-transparent bg-transparent px-3 py-2 whitespace-nowrap text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-primary aria-selected:border-primary aria-selected:font-bold aria-selected:text-primary"
-        @click="selectTab(tab.value)"
-      >
-        {{ tab.label }}
-      </button>
-    </div>
+    <!-- UC-9 U7: 패널 없이 쿼리만 바꾸는 탭이라 FilterTabs(←→·Home·End) -->
+    <FilterTabs
+      class="mt-4"
+      :items="tabs.map((t) => ({ ...t, attrs: { 'data-status-tab': t.value } }))"
+      :model-value="conditions.tab"
+      label="챌린지 상태"
+      @update:model-value="selectTab"
+    />
 
     <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
     <div v-else-if="loadError" class="mt-6 flex items-center gap-3 text-danger" role="alert">

@@ -29,6 +29,14 @@ const submitting = ref(false)
 const inviteRequired = ref(null)
 const termsVersion = ref(null)
 const canSubmit = computed(() => agreeTerms.value && ageOver14.value && !submitting.value)
+// UC-9 U11: 버튼이 꺼진 이유를 버튼 아래 한 줄로 알리고 버튼이 그 줄을 가리킨다
+const missingText = computed(() => {
+  if (submitting.value) return ''
+  const missing = []
+  if (!agreeTerms.value) missing.push('약관 동의')
+  if (!ageOver14.value) missing.push('만 14세 이상 확인')
+  return missing.length ? `${missing.join('·')}에 체크해야 가입할 수 있어요.` : ''
+})
 
 onMounted(async () => {
   try {
@@ -168,7 +176,7 @@ async function onSubmit() {
       <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
         <legend class="text-sm font-semibold">내 학습 수준</legend>
         <p class="m-0 text-sm text-text-muted">
-          설명의 기본 난이도가 됩니다. 분석할 때마다 바꿀 수 있어요.
+          설명의 기본 난이도가 돼요. 분석할 때마다 바꿀 수 있어요.
         </p>
         <label
           v-for="item in LEVELS"
@@ -208,7 +216,7 @@ async function onSubmit() {
         </label>
         <label class="flex items-start gap-2">
           <input v-model="ageOver14" type="checkbox" name="ageOver14" class="mt-1 accent-primary" />
-          <span>만 14세 이상입니다.</span>
+          <span>만 14세 이상이에요.</span>
         </label>
         <p
           v-for="key in ['agreeTerms', 'ageOver14', 'termsVersion']"
@@ -221,9 +229,23 @@ async function onSubmit() {
         </p>
       </fieldset>
 
-      <BaseButton type="submit" :disabled="!canSubmit">
-        {{ submitting ? '가입 중…' : '가입하기' }}
+      <BaseButton
+        type="submit"
+        :disabled="!canSubmit"
+        :loading="submitting"
+        loading-label="가입 중…"
+        :aria-describedby="missingText ? 'signup-submit-missing' : undefined"
+      >
+        가입하기
       </BaseButton>
+      <p
+        v-if="missingText"
+        id="signup-submit-missing"
+        class="m-0 text-sm text-text-muted"
+        data-message="submit-missing"
+      >
+        {{ missingText }}
+      </p>
     </form>
     <p class="mt-6 text-center text-text-muted">
       이미 계정이 있나요?

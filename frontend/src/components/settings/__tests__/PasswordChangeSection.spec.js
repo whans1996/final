@@ -66,7 +66,7 @@ describe('PasswordChangeSection (WP-13b AC2·AC3)', () => {
     await fillAndSubmit(wrapper, { next: 'short' })
     expect(authApi.changePassword).not.toHaveBeenCalled()
     expect(fieldError(wrapper, 'newPassword').text()).toBe(
-      '비밀번호는 8~64자의 영문·숫자·특수문자이며 영문과 숫자를 모두 포함해야 합니다.',
+      '비밀번호는 8~64자의 영문·숫자·특수문자이며 영문과 숫자를 모두 포함해야 해요.',
     )
 
     await fillAndSubmit(wrapper, { current: '' })
@@ -97,15 +97,15 @@ describe('PasswordChangeSection (WP-13b AC2·AC3)', () => {
     authApi.changePassword.mockRejectedValue(
       apiError(400, {
         code: 'USER_001',
-        message: '비밀번호가 올바르지 않습니다.',
-        details: { currentPassword: '현재 비밀번호가 올바르지 않습니다.' },
+        message: '비밀번호가 올바르지 않아요.',
+        details: { currentPassword: '현재 비밀번호가 올바르지 않아요.' },
       }),
     )
     const wrapper = mountSection()
 
     await fillAndSubmit(wrapper)
 
-    expect(fieldError(wrapper, 'currentPassword').text()).toBe('현재 비밀번호가 올바르지 않습니다.')
+    expect(fieldError(wrapper, 'currentPassword').text()).toBe('현재 비밀번호가 올바르지 않아요.')
     expect(value(wrapper, 'currentPassword')).toBe('')
     expect(value(wrapper, 'newPassword')).toBe('newpass99')
     expect(value(wrapper, 'newPasswordConfirm')).toBe('newpass99')
@@ -117,7 +117,7 @@ describe('PasswordChangeSection (WP-13b AC2·AC3)', () => {
     authApi.changePassword.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: { newPassword: '새 비밀번호가 현재 비밀번호와 같습니다.' },
       }),
     )

@@ -12,7 +12,7 @@ import { useRouter } from 'vue-router'
 
 export const LEAVE_DIALOG = Object.freeze({
   title: '작성 중인 내용이 사라져요',
-  message: '이 화면을 떠나면 저장하지 않은 내용이 없어집니다.',
+  message: '이 화면을 떠나면 저장하지 않은 내용이 없어져요.',
   confirmLabel: '떠나기',
   cancelLabel: '머물기',
   initialFocus: 'cancel', // 머무는 쪽이 안전하다 (Enter로 바로 떠나지 않게)

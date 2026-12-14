@@ -25,7 +25,7 @@ function flow(partial) {
     status: 'DONE',
     errorCode: null,
     errorMessage: null,
-    summary: '새 할 일을 등록하면 컨트롤러가 입력을 검사합니다.',
+    summary: '새 할 일을 등록하면 컨트롤러가 입력을 검사해요.',
     steps: [
       {
         no: 1,
@@ -61,7 +61,7 @@ describe('AnalysisFlowCard (F-07)', () => {
     expect(wrapper.find('[data-method]').text()).toBe('POST')
     expect(wrapper.text()).toContain('/api/todos')
     expect(wrapper.text()).toContain('완료')
-    expect(wrapper.text()).toContain('새 할 일을 등록하면 컨트롤러가 입력을 검사합니다.')
+    expect(wrapper.text()).toContain('새 할 일을 등록하면 컨트롤러가 입력을 검사해요.')
     const steps = wrapper.findAll('[data-step]')
     expect(steps).toHaveLength(2)
     expect(steps[0].text()).toContain('1')
@@ -100,7 +100,7 @@ describe('AnalysisFlowCard (F-07)', () => {
     })
 
     expect(wrapper.text()).toContain('생성 중')
-    expect(wrapper.text()).toContain('실행 흐름을 만드는 중입니다…')
+    expect(wrapper.text()).toContain('실행 흐름을 만드는 중이에요…')
     expect(wrapper.find('[data-step]').exists()).toBe(false)
   })
 
@@ -110,7 +110,7 @@ describe('AnalysisFlowCard (F-07)', () => {
         flow: flow({
           status: 'FAILED',
           errorCode: 'LLM_502',
-          errorMessage: 'AI 응답 형식이 올바르지 않습니다.',
+          errorMessage: 'AI 응답 형식이 올바르지 않아요.',
           summary: null,
           steps: null,
         }),
@@ -118,7 +118,7 @@ describe('AnalysisFlowCard (F-07)', () => {
     })
 
     expect(wrapper.text()).toContain('실패')
-    expect(wrapper.text()).toContain('AI 응답 형식이 올바르지 않습니다.')
+    expect(wrapper.text()).toContain('AI 응답 형식이 올바르지 않아요.')
     await wrapper.find('[data-action="retry-flow"]').trigger('click')
     expect(wrapper.emitted('retry')).toHaveLength(1)
   })
@@ -195,7 +195,7 @@ describe('AnalysisFlowCard 시나리오 (WP-5 AC23·AC25)', () => {
         flow: flow({
           scenario: 'FAILURE',
           steps: [],
-          summary: '검증 실패 경로가 코드에 없습니다.',
+          summary: '검증 실패 경로가 코드에 없어요.',
         }),
         analysisId: 3,
       },
@@ -204,7 +204,7 @@ describe('AnalysisFlowCard 시나리오 (WP-5 AC23·AC25)', () => {
     expect(wrapper.find('[data-message="no-failure-path"]').text()).toBe(
       '코드에서 실패 경로를 찾지 못했어요',
     )
-    expect(wrapper.text()).toContain('검증 실패 경로가 코드에 없습니다.')
+    expect(wrapper.text()).toContain('검증 실패 경로가 코드에 없어요.')
     expect(wrapper.find('[data-action="open-replay"]').exists()).toBe(false)
   })
 

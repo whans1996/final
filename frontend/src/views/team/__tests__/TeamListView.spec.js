@@ -21,7 +21,7 @@ function myTeam(partial) {
   return {
     id: 12,
     name: '스프링 스터디',
-    description: 'F-05 분석 결과를 같이 공부합니다',
+    description: 'F-05 분석 결과를 같이 공부해요',
     myRole: 'OWNER',
     memberCount: 3,
     ownerNickname: 'vibecoder',
@@ -91,16 +91,14 @@ describe('TeamListView SC-22 (F-20a AC12)', () => {
     expect(cards[1].attributes('href')).toBe('/teams/12')
     expect(cards[1].find('[data-role="role"]').text()).toBe('팀장')
     expect(cards[1].find('[data-role="count"]').text()).toBe('3명')
-    expect(cards[1].find('[data-role="description"]').text()).toBe(
-      'F-05 분석 결과를 같이 공부합니다',
-    )
+    expect(cards[1].find('[data-role="description"]').text()).toBe('F-05 분석 결과를 같이 공부해요')
   })
 
   it('AC12 속한 팀이 없으면 안내 문구를 보여 준다', async () => {
     const { wrapper } = await mountList()
 
     expect(wrapper.text()).toContain(
-      '아직 속한 팀이 없습니다. 팀을 만들거나 초대 코드로 가입해 보세요.',
+      '아직 속한 팀이 없어요. 팀을 만들거나 초대 코드로 가입해 보세요.',
     )
   })
 
@@ -223,12 +221,12 @@ describe('TeamListView 만들기·가입 (F-20a AC13)', () => {
     teamsApi.createTeam.mockRejectedValueOnce(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: { name: '팀 이름은 30자 이하로 입력해 주세요.' },
       }),
     )
     teamsApi.createTeam.mockRejectedValueOnce(
-      apiError(409, { code: 'TEAM_003', message: '더 이상 팀에 속할 수 없습니다. (최대 5개)' }),
+      apiError(409, { code: 'TEAM_003', message: '더 이상 팀에 속할 수 없어요. (최대 5개)' }),
     )
     teamsApi.joinTeam.mockRejectedValueOnce(
       apiError(404, { code: 'TEAM_001', message: '유효하지 않은 초대 코드입니다.' }),
@@ -245,7 +243,7 @@ describe('TeamListView 만들기·가입 (F-20a AC13)', () => {
     await createForm(wrapper).trigger('submit')
     await flushPromises()
     expect(createForm(wrapper).find('[data-error="form"]').text()).toBe(
-      '더 이상 팀에 속할 수 없습니다. (최대 5개)',
+      '더 이상 팀에 속할 수 없어요. (최대 5개)',
     )
     expect(createForm(wrapper).find('[data-field="name"] [data-error]').exists()).toBe(false)
     expect(createForm(wrapper).find('input[name="name"]').element.value).toBe('스프링')

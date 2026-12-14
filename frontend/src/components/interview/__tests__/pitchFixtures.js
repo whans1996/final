@@ -4,7 +4,7 @@ export function techChoice(partial = {}) {
     name: 'MyBatis',
     role: 'TodoMapper가 조회 SQL을 XML로 씁니다.',
     alternatives: ['JPA(Hibernate)', 'Spring JDBC'],
-    tradeoff: 'SQL을 직접 관리해야 합니다.',
+    tradeoff: 'SQL을 직접 관리해야 해요.',
     evidence: [
       { fileId: 1201, path: 'src/main/java/todo/TodoMapper.java', startLine: 12, endLine: 30 },
     ],

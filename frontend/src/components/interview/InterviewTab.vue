@@ -8,6 +8,7 @@
 // 상태가 바뀌면 부모에 알린다 (SC-31 면접 질문 갱신 안내, I-2 AC17).
 // 탭을 열 때 남은 피드백 횟수를 한 번 다시 불러온다: 탭을 떠난 사이 실패한 피드백은 세지 않아 횟수가 돌아왔을 수 있다.
 // 질문 카드(InterviewAnswerBox)들은 load()로 이 값을 함께 쓴다 (F-28a AC12, Codex P2).
+import { formatMonthDayTime } from '@/utils/dateFormat'
 import { computed, onBeforeMount, onMounted, reactive, ref, watch } from 'vue'
 import { fetchInterview, fetchInterviewArchives, requestInterview } from '@/api/interviews'
 import { errorCode, errorMessage } from '@/api/http'
@@ -76,14 +77,7 @@ watch(
   },
 )
 
-function archivedLabel(at) {
-  return new Date(at).toLocaleString('ko-KR', {
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
+const archivedLabel = formatMonthDayTime
 
 // 이슈 460: 다시 만드는 중·실패해도 남아 있는 이전 묶음
 const previousShown = computed(
@@ -235,9 +229,9 @@ onMounted(reload)
           class="flex flex-col items-start gap-3"
           data-state="pending"
         >
-          <p role="status" class="text-text-muted">면접 질문을 만드는 중입니다…</p>
+          <p role="status" class="text-text-muted">면접 질문을 만드는 중이에요…</p>
           <template v-if="timedOut">
-            <p class="text-warning" data-message="timeout">예상보다 오래 걸리고 있습니다.</p>
+            <p class="text-warning" data-message="timeout">예상보다 오래 걸리고 있어요.</p>
             <BaseButton variant="secondary" size="sm" data-action="recheck" @click="reload">
               상태 다시 확인
             </BaseButton>
@@ -280,7 +274,7 @@ onMounted(reload)
               class="text-sm text-text-muted"
               data-message="no-regenerations"
             >
-              다시 만들기 횟수를 모두 썼습니다.
+              다시 만들기 횟수를 모두 썼어요.
             </p>
             <p
               v-else-if="feedbackPending"
@@ -335,7 +329,7 @@ onMounted(reload)
             class="flex flex-wrap items-center gap-2 text-sm text-text-muted"
             data-owned-paths
           >
-            <span>담당 폴더 기준으로 만든 질문입니다:</span>
+            <span>담당 폴더 기준으로 만든 질문이에요:</span>
             <span
               v-for="path in interview.ownedPaths"
               :key="path"

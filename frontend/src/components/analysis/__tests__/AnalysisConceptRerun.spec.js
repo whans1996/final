@@ -64,7 +64,7 @@ describe('AnalysisConceptRerun (WP-5 AC35·AC36)', () => {
 
   it('WP5_AC35 거절되면 서버 메시지를 보인다', async () => {
     analysesApi.rerunConcepts.mockRejectedValue(
-      apiError(409, { code: 'ANALYSIS_030', message: '지금은 개념을 다시 뽑을 수 없습니다.' }),
+      apiError(409, { code: 'ANALYSIS_030', message: '지금은 개념을 다시 뽑을 수 없어요.' }),
     )
     const wrapper = mountRerun({ conceptStatus: 'EMPTY', rerunsLeft: 2 })
 
@@ -72,13 +72,13 @@ describe('AnalysisConceptRerun (WP-5 AC35·AC36)', () => {
     await flushPromises()
 
     expect(wrapper.get('[data-error="rerun-concepts"]').text()).toBe(
-      '지금은 개념을 다시 뽑을 수 없습니다.',
+      '지금은 개념을 다시 뽑을 수 없어요.',
     )
   })
 
   it('WP5_AC35 다른 화면에서 이미 바뀌어 409 ANALYSIS_030이면 분석을 다시 불러 지금 상태를 알린다', async () => {
     analysesApi.rerunConcepts.mockRejectedValue(
-      apiError(409, { code: 'ANALYSIS_030', message: '지금은 개념을 다시 뽑을 수 없습니다.' }),
+      apiError(409, { code: 'ANALYSIS_030', message: '지금은 개념을 다시 뽑을 수 없어요.' }),
     )
     analysesApi.fetchAnalysis.mockResolvedValue({ conceptStatus: 'READY', conceptRerunsLeft: 1 })
     const wrapper = mountRerun({ conceptStatus: 'EMPTY', rerunsLeft: 2 })

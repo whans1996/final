@@ -6,6 +6,7 @@
 //   "다른 직무 보기"는 ?job=으로 그 직무 지도를 보여 줄 뿐 희망 직무를 바꾸지 않는다 (AC7)
 // - 희망 직무가 없으면 안내와 추천 상위 3개(모두 0점이면 6개 직무)를 보이고, 누르면 희망 직무로 저장한 뒤 지도를 그린다 (AC23)
 // - 아래 "채용공고" 펼침은 펼칠 때 직무마다 한 번 고용24 공채속보를 부른다. 받은 값은 고치지 않고 보이며 출처를 붙인다 (AC26)
+import { formatDate, formatDateTime } from '@/utils/dateFormat'
 import { computed, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ExternalLink } from 'lucide-vue-next'
@@ -196,8 +197,7 @@ const searchUrl = computed(
     httpUrl(posting.value?.data?.searchUrl) ??
     httpUrl(jobInfo.value[job.value?.code]?.jobSearch?.url),
 )
-/** '2026-12-06T10:00:00+09:00' → '2026-12-06 10:00' (서버가 준 시각 그대로) */
-const fetchedText = (value) => (value ? value.slice(0, 16).replace('T', ' ') : '')
+const fetchedText = (value) => formatDateTime(value)
 </script>
 
 <template>
@@ -422,7 +422,7 @@ const fetchedText = (value) => (value ? value.slice(0, 16).replace('T', ' ') : '
                 >
                   <strong class="wrap-anywhere" data-role="posting-title" v-text="item.title" />
                   <span class="text-sm text-text-muted">
-                    {{ item.company }} · ~{{ item.endDate }} 마감
+                    {{ item.company }} · ~{{ formatDate(item.endDate) || item.endDate }} 마감
                   </span>
                   <a
                     v-if="httpUrl(item.url)"

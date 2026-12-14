@@ -87,12 +87,12 @@ describe('AnalysisQuizTab (F-14)', () => {
 
   it('AC9 QUIZ_404면 퀴즈를 만들지 못했다고 안내한다', async () => {
     quizzesApi.fetchAnalysisQuiz.mockRejectedValue(
-      apiError(404, { code: 'QUIZ_404', message: '퀴즈를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'QUIZ_404', message: '퀴즈를 찾을 수 없어요.' }),
     )
 
     const wrapper = await mountTab()
 
-    expect(wrapper.text()).toContain('이 분석은 퀴즈를 만들지 못했습니다.')
+    expect(wrapper.text()).toContain('이 분석은 퀴즈를 만들지 못했어요.')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     // UC-5 AC18: 퀴즈 풀기 링크 대신 개념 탭·오늘 복습으로 가는 행동만 둔다
     expect(wrapper.findAllComponents(RouterLinkStub).map((l) => l.props('to'))).toEqual([
@@ -128,7 +128,7 @@ describe('AnalysisQuizTab (F-14)', () => {
 })
 
 describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
-  const missing = () => apiError(404, { code: 'QUIZ_404', message: '퀴즈를 찾을 수 없습니다.' })
+  const missing = () => apiError(404, { code: 'QUIZ_404', message: '퀴즈를 찾을 수 없어요.' })
   const quizStatus = (value) => ({
     analysisId: 42,
     status: 'DONE',
@@ -166,7 +166,7 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
 
     const wrapper = await mountWith({ quizStatus: 'FAILED', regenerationsLeft: 2 })
 
-    expect(wrapper.text()).toContain('퀴즈를 만들지 못했습니다.')
+    expect(wrapper.text()).toContain('퀴즈를 만들지 못했어요.')
     expect(wrapper.find('[data-action="regenerate"]').text()).toBe('퀴즈 다시 만들기 (남은 2회)')
   })
 
@@ -175,8 +175,8 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
 
     const wrapper = await mountWith({ quizStatus: 'FAILED', regenerationsLeft: 0 })
 
-    expect(wrapper.text()).toContain('퀴즈를 만들지 못했습니다.')
-    expect(wrapper.text()).toContain('다시 만들기 횟수를 모두 썼습니다.')
+    expect(wrapper.text()).toContain('퀴즈를 만들지 못했어요.')
+    expect(wrapper.text()).toContain('다시 만들기 횟수를 모두 썼어요.')
     expect(wrapper.find('[data-action="regenerate"]').exists()).toBe(false)
   })
 
@@ -196,7 +196,7 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
     await flushPromises()
 
     expect(quizzesApi.regenerateQuiz).toHaveBeenCalledWith(42)
-    expect(wrapper.find('[data-message="generating"]').text()).toBe('퀴즈를 만드는 중입니다…')
+    expect(wrapper.find('[data-message="generating"]').text()).toBe('퀴즈를 만드는 중이에요…')
     expect(analysesApi.fetchAnalysisStatus).not.toHaveBeenCalled()
 
     await advance(2000)
@@ -267,7 +267,7 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
     await advance(2000)
 
     expect(wrapper.find('[data-message="generating"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('퀴즈를 만들지 못했습니다.')
+    expect(wrapper.text()).toContain('퀴즈를 만들지 못했어요.')
     expect(wrapper.find('[data-action="regenerate"]').text()).toBe('퀴즈 다시 만들기 (남은 1회)')
   })
 
@@ -284,7 +284,7 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
     await wrapper.find('[data-action="regenerate"]').trigger('click')
     await advance(2000)
 
-    expect(wrapper.text()).toContain('다시 만들기 횟수를 모두 썼습니다.')
+    expect(wrapper.text()).toContain('다시 만들기 횟수를 모두 썼어요.')
     expect(wrapper.find('[data-action="regenerate"]').exists()).toBe(false)
   })
 
@@ -313,7 +313,7 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
     await advance(2000)
     expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(180)
     expect(wrapper.find('[data-message="generating-slow"]').text()).toBe(
-      '퀴즈를 만드는 데 예상보다 오래 걸리고 있습니다. 잠시 뒤 상태를 다시 확인해 주세요.',
+      '퀴즈를 만드는 데 예상보다 오래 걸리고 있어요. 잠시 뒤 상태를 다시 확인해 주세요.',
     )
     await advance(10000)
     expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(180)
@@ -328,7 +328,7 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
 
   it('AC10 429·409·404면 서버 메시지를 보인다', async () => {
     quizzesApi.fetchAnalysisQuiz.mockRejectedValue(missing())
-    const message = '이 분석의 퀴즈 다시 만들기 횟수(3회)를 모두 썼습니다.'
+    const message = '이 분석의 퀴즈 다시 만들기 횟수(3회)를 모두 썼어요.'
     quizzesApi.regenerateQuiz.mockRejectedValue(apiError(429, { code: 'QUIZ_429', message }))
 
     const wrapper = await mountWith({ quizStatus: 'FAILED', regenerationsLeft: 1 })

@@ -88,14 +88,14 @@ describe('PostComments (F-18 AC11~AC13)', () => {
     expect(wrapper.find('[data-comment-id]').exists()).toBe(false)
   })
 
-  it('AC11 #208 total이 items 수보다 크면 목록 위에 "이전 댓글 n개는 보이지 않습니다"를 붙인다', async () => {
+  it('AC11 #208 total이 items 수보다 크면 목록 위에 "이전 댓글 n개는 보이지 않아요"를 붙인다', async () => {
     postsApi.fetchComments.mockResolvedValue({ items: [comment(13), comment(14)], total: 14 })
 
     const wrapper = await mountComments()
 
     expect(wrapper.find('h2').text()).toBe('댓글 14')
     const notice = wrapper.find('[data-role="comments-truncated"]')
-    expect(notice.text()).toBe('이전 댓글 12개는 보이지 않습니다')
+    expect(notice.text()).toBe('이전 댓글 12개는 보이지 않아요')
     // 숨은 것은 오래된 댓글이라 목록 앞에 둔다
     const list = wrapper.find('[data-role="comment-list"]')
     expect(
@@ -166,12 +166,12 @@ describe('PostComments (F-18 AC11~AC13)', () => {
       .mockRejectedValueOnce(
         apiError(400, {
           code: 'COMMON_400',
-          message: '입력값이 올바르지 않습니다.',
+          message: '입력값이 올바르지 않아요.',
           details: { content: '댓글 내용을 입력해 주세요.' },
         }),
       )
       .mockRejectedValueOnce(
-        apiError(404, { code: 'POST_404', message: '게시글을 찾을 수 없습니다.' }),
+        apiError(404, { code: 'POST_404', message: '게시글을 찾을 수 없어요.' }),
       )
     const wrapper = await mountComments({ userId: 9 })
     await wrapper.find('textarea').setValue('답')
@@ -183,9 +183,7 @@ describe('PostComments (F-18 AC11~AC13)', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(wrapper.find('[data-role="field-error"]').exists()).toBe(false)
-    expect(wrapper.find('[data-role="comment-form-error"]').text()).toBe(
-      '게시글을 찾을 수 없습니다.',
-    )
+    expect(wrapper.find('[data-role="comment-form-error"]').text()).toBe('게시글을 찾을 수 없어요.')
     expect(wrapper.find('textarea').element.value).toBe('답')
     expect(postsApi.fetchComments).toHaveBeenCalledTimes(1)
   })
@@ -353,7 +351,7 @@ describe('PostComments 답글 (WP-13b AC12)', () => {
 
     expect(wrapper.find('h2').text()).toBe('댓글 3')
     expect(wrapper.find('[data-role="comments-truncated"]').text()).toBe(
-      '이전 댓글 1개는 보이지 않습니다',
+      '이전 댓글 1개는 보이지 않아요',
     )
   })
 

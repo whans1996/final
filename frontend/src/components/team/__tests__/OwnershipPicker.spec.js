@@ -59,8 +59,8 @@ describe('OwnershipPicker (T-1a AC14)', () => {
     teamsApi.updateMyOwnership.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
-        details: { paths: '폴더 경로 형식이 올바르지 않습니다.' },
+        message: '입력값이 올바르지 않아요.',
+        details: { paths: '폴더 경로 형식이 올바르지 않아요.' },
       }),
     )
     const wrapper = await mountPicker()
@@ -70,7 +70,7 @@ describe('OwnershipPicker (T-1a AC14)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-error="save-ownership"]').text()).toBe(
-      '폴더 경로 형식이 올바르지 않습니다.',
+      '폴더 경로 형식이 올바르지 않아요.',
     )
     expect(wrapper.find('[data-folder="be"] input').element.checked).toBe(true)
     expect(wrapper.emitted('saved')).toBeUndefined()

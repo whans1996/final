@@ -42,7 +42,7 @@ const row =
           <DialogTitle class="text-base font-bold">{{ title }}</DialogTitle>
           <DialogClose
             aria-label="메뉴 닫기"
-            class="flex size-9 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+            class="flex size-11 sm:size-9 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
           >
             <X class="size-5" aria-hidden="true" />
           </DialogClose>

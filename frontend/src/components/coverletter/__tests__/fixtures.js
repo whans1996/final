@@ -72,7 +72,7 @@ export function doneCheck(partial = {}) {
     missingStrengths: [
       {
         title: '댓글 삭제 권한 검사',
-        detail: '작성자만 지울 수 있게 서비스에서 확인합니다.',
+        detail: '작성자만 지울 수 있게 서비스에서 확인해요.',
         evidence: [
           { fileId: 11, path: 'backend/comment/CommentService.java', startLine: 50, endLine: 58 },
         ],
@@ -106,7 +106,7 @@ export function materialCheck(partial = {}) {
       {
         no: 1,
         title: '댓글 작성자 확인',
-        detail: 'CommentService.delete가 작성자와 요청자를 비교합니다.',
+        detail: 'CommentService.delete가 작성자와 요청자를 비교해요.',
         evidence: [
           { fileId: 11, path: 'backend/comment/CommentService.java', startLine: 50, endLine: 58 },
         ],

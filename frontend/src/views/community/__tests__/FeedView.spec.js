@@ -113,7 +113,7 @@ describe('FeedView (F-04 AC11)', () => {
     const { wrapper } = await open()
 
     expect(wrapper.text()).toContain('불러오는 중…')
-    expect(wrapper.text()).not.toContain('새 활동이 없습니다')
+    expect(wrapper.text()).not.toContain('새 활동이 없어요')
     expect(wrapper.text()).not.toContain('아직 팔로우한 사람이 없어요')
 
     resolve({ following: false, followerCount: 0, followingCount: 0 })
@@ -123,12 +123,12 @@ describe('FeedView (F-04 AC11)', () => {
     expect(wrapper.text()).toContain('아직 팔로우한 사람이 없어요')
   })
 
-  it('AC11 팔로우는 했지만 활동이 없으면 "새 활동이 없습니다"', async () => {
+  it('AC11 팔로우는 했지만 활동이 없으면 "새 활동이 없어요"', async () => {
     feedApi.fetchFeed.mockResolvedValue(page([]))
 
     const { wrapper } = await open()
 
-    expect(wrapper.text()).toContain('새 활동이 없습니다')
+    expect(wrapper.text()).toContain('새 활동이 없어요')
     expect(wrapper.find('[data-action="browse-community"]').exists()).toBe(false)
   })
 

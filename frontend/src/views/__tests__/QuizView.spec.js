@@ -27,7 +27,7 @@ const CONCEPT = {
   name: 'JWT 기반 인증',
   category: 'security',
   difficulty: 'JUNIOR',
-  summary: '토큰으로 사용자를 확인합니다.',
+  summary: '토큰으로 사용자를 확인해요.',
   avgRating: 4,
   wishCount: 2,
 }
@@ -142,7 +142,7 @@ describe('QuizView (F-14 SC-08)', () => {
     expect(results[0].find('[data-concept-id]').exists()).toBe(false)
     expect(results[1].find('[data-concept-id]').attributes('href')).toBe('/concepts/57')
     expect(wrapper.find('[data-message="review-added"]').text()).toBe(
-      '틀린 개념 1개를 11월 20일 복습 계획에 추가했습니다.',
+      '틀린 개념 1개를 11월 20일 복습 계획에 추가했어요.',
     )
     // F-15 AC12: 문구 뒤에 복습 계획 링크
     expect(wrapper.find('[data-action="review-plans"]').attributes('href')).toBe('/review-plans')
@@ -195,7 +195,7 @@ describe('QuizView (F-14 SC-08)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-message="review-added"]').text()).toBe(
-      '틀린 개념 3개를 복습 계획에 추가했습니다 (11월 20일 1개, 11월 21일 2개).',
+      '틀린 개념 3개를 복습 계획에 추가했어요 (11월 20일 1개, 11월 21일 2개).',
     )
   })
 
@@ -260,10 +260,10 @@ describe('QuizView (F-14 SC-08)', () => {
 
   it('AC10 퀴즈가 없으면(QUIZ_404) 안내하고, 그 밖의 조회 실패는 다시 시도할 수 있다', async () => {
     quizzesApi.fetchAnalysisQuiz.mockRejectedValueOnce(
-      apiError(404, { code: 'QUIZ_404', message: '퀴즈를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'QUIZ_404', message: '퀴즈를 찾을 수 없어요.' }),
     )
     const { wrapper: missing } = await mountQuiz()
-    expect(missing.text()).toContain('이 분석은 퀴즈를 만들지 못했습니다.')
+    expect(missing.text()).toContain('이 분석은 퀴즈를 만들지 못했어요.')
 
     quizzesApi.fetchAnalysisQuiz.mockRejectedValueOnce(
       apiError(500, { code: 'COMMON_500', message: '잠시 후 다시 시도해 주세요.' }),
@@ -300,12 +300,12 @@ describe('QuizView (F-14 SC-08)', () => {
 
   it('AC13(F-20b) 조회가 404(ANALYSIS_404)여도 팀 링크를 보여 준다', async () => {
     quizzesApi.fetchAnalysisQuiz.mockRejectedValue(
-      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountAt(QuizView, '/analyses/42/quiz?team=12')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('분석을 찾을 수 없습니다.')
+    expect(wrapper.text()).toContain('분석을 찾을 수 없어요.')
     expect(wrapper.find('[data-action="back"]').attributes('href')).toBe('/teams/12')
   })
 

@@ -76,7 +76,7 @@ describe('AppSidebar (F-29b AC2·AC3·AC4)', () => {
 
     expect(toggle.attributes('aria-expanded')).toBe('true')
     expect(toggle.attributes('aria-label')).toBe('메뉴 접기')
-    expect(link(wrapper, '대시보드').attributes('title')).toBeUndefined()
+    expect(link(wrapper, '대시보드').attributes('title')).toBe('대시보드') // UC-9 AC12: 늘 단다
 
     await toggle.trigger('click')
 
@@ -107,5 +107,18 @@ describe('AppSidebar (F-29b AC2·AC3·AC4)', () => {
       '분석 요청',
       '내 분석',
     ])
+  })
+})
+
+describe('AppSidebar (UC-9 AC12)', () => {
+  it('UC-9 AC12 펼쳐 있어도 항목마다 title을 달고 두 번째 묶음부터 위에 1px 선을 둔다', async () => {
+    const wrapper = await mountAt('/dashboard')
+    for (const item of groups.flatMap((g) => g.items)) {
+      expect(link(wrapper, item.label).attributes('title')).toBe(item.label)
+    }
+    const sections = wrapper.findAll('nav > section')
+    expect(sections).toHaveLength(2)
+    for (const s of sections)
+      expect(s.classes()).toEqual(expect.arrayContaining(['border-t', 'first:border-t-0']))
   })
 })

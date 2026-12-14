@@ -10,6 +10,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import { challengeStatusLabel, shortDate } from './teamLabels'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { askConfirm } from '@/composables/useConfirmDialog'
 
 const props = defineProps({
   teamId: { type: Number, required: true },
@@ -51,7 +52,7 @@ watch(
 defineExpose({ load })
 
 async function onDelete(item) {
-  if (!window.confirm('이 팀 목표를 삭제할까요?')) return
+  if (!(await askConfirm('이 팀 목표를 삭제할까요?'))) return
   const teamId = props.teamId
   busy.value = true
   actionError.value = ''
@@ -83,8 +84,8 @@ async function onDelete(item) {
       v-else-if="items.length === 0"
       :message="
         isOwner
-          ? '아직 팀 목표가 없습니다. 공유 분석의 이해도 화면에서 목표를 만들 수 있습니다.'
-          : '아직 팀 목표가 없습니다.'
+          ? '아직 팀 목표가 없어요. 공유 분석의 이해도 화면에서 목표를 만들 수 있어요.'
+          : '아직 팀 목표가 없어요.'
       "
     />
 

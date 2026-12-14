@@ -83,7 +83,7 @@ async function onConfirm() {
   <ConfirmDialog
     v-model:open="open"
     title="다른 프로젝트와 합치기"
-    :message="`'${project.name}'의 분석과 버전을 고른 프로젝트로 옮기고 이 프로젝트는 없앱니다.`"
+    :message="`'${project.name}'의 분석과 버전을 고른 프로젝트로 옮기고 이 프로젝트는 없애요.`"
     confirm-label="합치기"
     :loading="merging"
     data-dialog="merge-project"
@@ -116,7 +116,7 @@ async function onConfirm() {
         </option>
       </select>
       <p v-if="differentSource" class="text-sm text-text" data-message="different-source">
-        주소가 다른 프로젝트입니다. 바뀐 부분 비교가 맞지 않을 수 있어요.
+        주소가 다른 프로젝트예요. 바뀐 부분 비교가 맞지 않을 수 있어요.
       </p>
       <p v-if="error" class="text-sm text-danger" role="alert">{{ error }}</p>
     </div>

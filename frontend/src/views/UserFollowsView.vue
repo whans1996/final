@@ -16,13 +16,13 @@ const TABS = [
     value: 'followers',
     label: '팔로워',
     countKey: 'followerCount',
-    empty: '아직 팔로워가 없습니다.',
+    empty: '아직 팔로워가 없어요.',
   },
   {
     value: 'followings',
     label: '팔로잉',
     countKey: 'followingCount',
-    empty: '아직 팔로우한 사람이 없습니다.',
+    empty: '아직 팔로우한 사람이 없어요.',
   },
 ]
 
@@ -98,7 +98,7 @@ watch(
       >← 프로필로</RouterLink
     >
 
-    <p v-if="notFound" class="text-text-muted">탈퇴했거나 없는 사용자입니다.</p>
+    <p v-if="notFound" class="text-text-muted">탈퇴했거나 없는 사용자예요.</p>
     <template v-else>
       <h1 class="mt-0 mb-4">{{ nickname ? `${nickname}님의 팔로우` : '팔로우' }}</h1>
 

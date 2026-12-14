@@ -38,7 +38,7 @@ watch(
     } catch (error) {
       if (!req.isCurrent() || warned) return
       warned = true
-      console.warn('[CodeBlock] 문법 색을 불러오지 못해 평문으로 보여 줍니다.', error)
+      console.warn('[CodeBlock] 문법 색을 불러오지 못해 평문으로 보여 줘요.', error)
     }
   },
   { immediate: true },
@@ -69,7 +69,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       <span v-if="failed" class="text-danger" role="alert">복사하지 못했어요.</span>
       <button
         type="button"
-        class="cursor-pointer rounded-sm border border-border bg-surface px-2 py-0.5 text-xs text-text hover:bg-bg"
+        class="cursor-pointer rounded-sm border border-border bg-surface px-2 py-0.5 text-xs text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         data-action="copy-code"
         @click="copy"
       >

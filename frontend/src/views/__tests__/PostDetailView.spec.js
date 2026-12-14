@@ -49,6 +49,22 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    sessionStorage.clear()
+  })
+
+  it('UC-9 AC18 같은 탭에서 이미 본 글을 다시 열면 countView=false로 부른다', async () => {
+    postsApi.fetchPost.mockResolvedValue(detail())
+    const first = await mountDetail('/community/42')
+    expect(postsApi.fetchPost).toHaveBeenLastCalledWith(42, { countView: true })
+    first.wrapper.unmount()
+
+    const again = await mountDetail('/community/42')
+    expect(postsApi.fetchPost).toHaveBeenLastCalledWith(42, { countView: false })
+    again.wrapper.unmount()
+
+    const other = await mountDetail('/community/43')
+    expect(postsApi.fetchPost).toHaveBeenLastCalledWith(43, { countView: true })
+    other.wrapper.unmount()
   })
 
   it('AC15 게시판 칩, 제목, 작성자 링크, 작성일, 조회수, 본문을 글자 그대로 보여 준다', async () => {
@@ -56,14 +72,14 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
 
     const { wrapper } = await mountDetail()
 
-    expect(postsApi.fetchPost).toHaveBeenCalledWith(42)
+    expect(postsApi.fetchPost).toHaveBeenCalledWith(42, { countView: true })
     expect(wrapper.find('[data-role="board"]').text()).toBe('Q&A')
     expect(wrapper.find('h1').text()).toBe('@Transactional이 안 먹어요')
     const author = wrapper.find('[data-role="author"]')
     expect(author.element.tagName).toBe('A')
     expect(author.attributes('href')).toBe('/users/7')
     expect(author.text()).toBe('코딩초보')
-    expect(wrapper.find('[data-role="date"]').text()).toBe('2026-11-20 14:02')
+    expect(wrapper.find('[data-role="date"]').text()).toBe('2026.11.20 14:02')
     expect(wrapper.find('[data-role="views"]').text()).toContain('43')
     const content = wrapper.find('[data-role="content"]')
     expect(content.text()).toBe('같은 클래스 안에서\n<b>호출</b>하면 안 걸려요')
@@ -84,15 +100,15 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
     const author = wrapper.find('[data-role="author"]')
     expect(author.element.tagName).not.toBe('A')
     expect(author.text()).toBe('탈퇴한 사용자')
-    expect(wrapper.text()).toContain('볼 수 없는 분석입니다')
+    expect(wrapper.text()).toContain('볼 수 없는 분석이에요')
   })
 
   it('AC15 404면 안내와 목록으로 링크, 그 밖의 실패는 서버 message를 보여 준다', async () => {
     postsApi.fetchPost.mockRejectedValue(
-      apiError(404, { code: 'POST_404', message: '게시글을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'POST_404', message: '게시글을 찾을 수 없어요.' }),
     )
     const { wrapper } = await mountDetail()
-    expect(wrapper.text()).toContain('게시글을 찾을 수 없습니다.')
+    expect(wrapper.text()).toContain('게시글을 찾을 수 없어요.')
     expect(wrapper.find('a[href="/community"]').exists()).toBe(true)
 
     postsApi.fetchPost.mockRejectedValue(apiError(500, { message: '서버 오류입니다.' }))
@@ -155,7 +171,7 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
     const { wrapper } = await mountDetail('/community/42', { beforeNavigate: loginAs(7) })
     await wrapper.find('[data-action="delete"]').trigger('click')
 
-    expect(confirm).toHaveBeenCalledWith('이 글을 삭제할까요?\n댓글 3개도 함께 삭제됩니다.')
+    expect(confirm).toHaveBeenCalledWith('이 글을 삭제할까요?\n댓글 3개도 함께 삭제돼요.')
   })
 
   it('AC16 #210 댓글이 없으면 삭제 확인은 글 삭제만 묻는다', async () => {
@@ -176,13 +192,13 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
     const { wrapper } = await mountDetail('/community/42', { beforeNavigate: loginAs(7) })
     await wrapper.find('[data-action="delete"]').trigger('click')
 
-    expect(confirm).toHaveBeenCalledWith('이 글을 삭제할까요?\n댓글 5개도 함께 삭제됩니다.')
+    expect(confirm).toHaveBeenCalledWith('이 글을 삭제할까요?\n댓글 5개도 함께 삭제돼요.')
   })
 
   it('AC16 삭제가 403·404면 서버 message를 보여 준다', async () => {
     postsApi.fetchPost.mockResolvedValue(detail())
     postsApi.deletePost.mockRejectedValue(
-      apiError(403, { code: 'POST_403', message: '본인이 쓴 글만 수정·삭제할 수 있습니다.' }),
+      apiError(403, { code: 'POST_403', message: '본인이 쓴 글만 수정·삭제할 수 있어요.' }),
     )
     vi.spyOn(window, 'confirm').mockReturnValue(true)
 
@@ -190,7 +206,7 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
     await wrapper.find('[data-action="delete"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('본인이 쓴 글만 수정·삭제할 수 있습니다.')
+    expect(wrapper.find('[role="alert"]').text()).toBe('본인이 쓴 글만 수정·삭제할 수 있어요.')
     expect(router.currentRoute.value.path).toBe('/community/42')
   })
 
@@ -234,7 +250,7 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
 
   it('F-18 AC11 글이 404면 댓글 절을 보여 주지 않고 댓글도 부르지 않는다', async () => {
     postsApi.fetchPost.mockRejectedValue(
-      apiError(404, { code: 'POST_404', message: '게시글을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'POST_404', message: '게시글을 찾을 수 없어요.' }),
     )
 
     const { wrapper } = await mountDetail()
@@ -249,11 +265,11 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
 
     await router.replace({
       path: '/community/42',
-      state: { notice: '본인이 쓴 글만 수정할 수 있습니다.' },
+      state: { notice: '본인이 쓴 글만 수정할 수 있어요.' },
     })
     await flushPromises()
 
-    expect(wrapper.find('[role="status"]').text()).toBe('본인이 쓴 글만 수정할 수 있습니다.')
+    expect(wrapper.find('[role="status"]').text()).toBe('본인이 쓴 글만 수정할 수 있어요.')
     expect(router.options.history.state.notice).toBeFalsy()
     expect(router.options.history.location).toBe('/community/42')
 
@@ -271,14 +287,14 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
     await router.push('/community/42/edit')
     await router.replace({
       path: '/community/42',
-      state: { notice: '본인이 쓴 글만 수정할 수 있습니다.' },
+      state: { notice: '본인이 쓴 글만 수정할 수 있어요.' },
     })
     await router.isReady()
 
     const wrapper = mount(PostDetailView, { global: { plugins: [createPinia(), router] } })
     await flushPromises()
 
-    expect(wrapper.find('[role="status"]').text()).toBe('본인이 쓴 글만 수정할 수 있습니다.')
+    expect(wrapper.find('[role="status"]').text()).toBe('본인이 쓴 글만 수정할 수 있어요.')
     expect(router.options.history.state.notice).toBeFalsy()
   })
 })

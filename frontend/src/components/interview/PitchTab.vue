@@ -202,9 +202,9 @@ onMounted(() => {
           class="flex flex-col items-start gap-3"
           data-state="pending"
         >
-          <p role="status" class="text-text-muted">소개 자료를 만드는 중입니다…</p>
+          <p role="status" class="text-text-muted">소개 자료를 만드는 중이에요…</p>
           <template v-if="timedOut">
-            <p class="text-warning" data-message="timeout">예상보다 오래 걸리고 있습니다.</p>
+            <p class="text-warning" data-message="timeout">예상보다 오래 걸리고 있어요.</p>
             <BaseButton variant="secondary" size="sm" data-action="recheck" @click="reload">
               상태 다시 확인
             </BaseButton>
@@ -247,7 +247,7 @@ onMounted(() => {
               class="text-sm text-text-muted"
               data-message="no-regenerations"
             >
-              다시 만들기 횟수를 모두 썼습니다.
+              다시 만들기 횟수를 모두 썼어요.
             </p>
           </div>
           <p

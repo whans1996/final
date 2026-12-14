@@ -59,12 +59,10 @@ describe('CodeSearchBox (WP-11 AC14)', () => {
     expect(wrapper.find('[data-error="code-search"]').text()).toContain('2글자 이상')
 
     analysesApi.searchAnalysisCode.mockRejectedValue(
-      apiError(409, { code: 'ANALYSIS_031', message: '분석이 끝난 뒤에 쓸 수 있습니다.' }),
+      apiError(409, { code: 'ANALYSIS_031', message: '분석이 끝난 뒤에 쓸 수 있어요.' }),
     )
     await searchFor(wrapper, 'order')
-    expect(wrapper.find('[data-error="code-search"]').text()).toBe(
-      '분석이 끝난 뒤에 쓸 수 있습니다.',
-    )
+    expect(wrapper.find('[data-error="code-search"]').text()).toBe('분석이 끝난 뒤에 쓸 수 있어요.')
   })
 
   it('AC14 다른 분석으로 바뀌면 이전 결과를 지운다 (리뷰)', async () => {

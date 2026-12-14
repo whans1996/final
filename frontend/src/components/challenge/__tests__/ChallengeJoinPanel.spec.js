@@ -147,7 +147,7 @@ describe('ChallengeJoinPanel (F-25 AC13)', () => {
   it('AC13 종료된 챌린지에 참여하지 않았으면 버튼 없이 안내만 보인다', async () => {
     const { wrapper } = await mountPanel(challengeDetail(7, { status: 'ENDED' }))
 
-    expect(wrapper.text()).toContain('종료된 챌린지입니다')
+    expect(wrapper.text()).toContain('종료된 챌린지예요')
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
@@ -155,7 +155,7 @@ describe('ChallengeJoinPanel (F-25 AC13)', () => {
     challengesApi.joinChallenge.mockRejectedValue(
       apiError(409, {
         code: 'CHALLENGE_002',
-        message: '종료된 챌린지는 참여하거나 취소할 수 없습니다.',
+        message: '종료된 챌린지는 참여하거나 취소할 수 없어요.',
       }),
     )
     const { wrapper } = await mountPanel(challengeDetail(7))
@@ -164,7 +164,7 @@ describe('ChallengeJoinPanel (F-25 AC13)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="join-error"]').text()).toBe(
-      '종료된 챌린지는 참여하거나 취소할 수 없습니다.',
+      '종료된 챌린지는 참여하거나 취소할 수 없어요.',
     )
     expect(find(wrapper, 'join').attributes('disabled')).toBeUndefined()
     expect(wrapper.emitted('change')).toBeUndefined()
@@ -174,7 +174,7 @@ describe('ChallengeJoinPanel (F-25 AC13)', () => {
     challengesApi.cancelChallenge.mockRejectedValue(
       apiError(409, {
         code: 'CHALLENGE_003',
-        message: '달성한 챌린지는 참여를 취소할 수 없습니다.',
+        message: '달성한 챌린지는 참여를 취소할 수 없어요.',
       }),
     )
     const { wrapper } = await mountPanel(challengeDetail(7, { participation: participation() }))
@@ -184,7 +184,7 @@ describe('ChallengeJoinPanel (F-25 AC13)', () => {
 
     expect(dialog()).toBeNull()
     expect(wrapper.find('[data-testid="join-error"]').text()).toBe(
-      '달성한 챌린지는 참여를 취소할 수 없습니다.',
+      '달성한 챌린지는 참여를 취소할 수 없어요.',
     )
   })
 

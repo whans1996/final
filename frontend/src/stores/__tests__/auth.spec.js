@@ -185,7 +185,7 @@ describe('useAuthStore 로그인 흐름 (F-02 AC8)', () => {
     auth.setSession(SESSION)
 
     const loggingOut = auth.logout()
-    await expect(auth.refresh()).rejects.toThrow('로그아웃 중입니다.')
+    await expect(auth.refresh()).rejects.toThrow('로그아웃 중이에요.')
     resolveLogout()
     await loggingOut
 

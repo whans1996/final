@@ -130,7 +130,7 @@ describe('AnalysisDetailView (F-05a AC15)', () => {
     const { wrapper } = await mountDetail()
     await advance(2000)
 
-    expect(wrapper.find('[data-message="done"]').text()).toContain('분석이 끝났습니다')
+    expect(wrapper.find('[data-message="done"]').text()).toContain('분석이 끝났어요')
     await advance(10000)
     expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(2)
   })
@@ -160,14 +160,14 @@ describe('AnalysisDetailView (F-05a AC15)', () => {
     expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(1)
   })
 
-  it('AC15 404면 "분석을 찾을 수 없습니다."를 보여 주고 멈춘다', async () => {
+  it('AC15 404면 "분석을 찾을 수 없어요."를 보여 주고 멈춘다', async () => {
     analysesApi.fetchAnalysisStatus.mockRejectedValue(
-      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.', details: null }),
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.', details: null }),
     )
 
     const { wrapper } = await mountDetail()
 
-    expect(wrapper.text()).toContain('분석을 찾을 수 없습니다.')
+    expect(wrapper.text()).toContain('분석을 찾을 수 없어요.')
     expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
     await advance(10000)
     expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(1)
@@ -275,7 +275,7 @@ function detail(partial) {
       summary: '할 일을 등록하는 Todo 서비스입니다.',
       techStack: ['Spring Boot'],
       layers: [{ layer: 'controller', role: 'HTTP 요청을 받습니다.' }],
-      readingOrder: [{ fileId: 101, path: 'src/TodoController.java', reason: '먼저 봅니다.' }],
+      readingOrder: [{ fileId: 101, path: 'src/TodoController.java', reason: '먼저 봐요.' }],
       apis: [{ method: 'GET', path: '/api/todos', fileId: 101 }],
     },
     ...partial,
@@ -523,7 +523,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
         status: 'DONE',
         errorCode: null,
         errorMessage: null,
-        summary: '목록을 조회합니다.',
+        summary: '목록을 조회해요.',
         steps: [
           {
             no: 1,
@@ -790,7 +790,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
       quizRegenerationsLeft: 2,
     })
     quizzesApi.fetchAnalysisQuiz.mockRejectedValue(
-      apiError(404, { code: 'QUIZ_404', message: '퀴즈를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'QUIZ_404', message: '퀴즈를 찾을 수 없어요.' }),
     )
     quizzesApi.regenerateQuiz.mockResolvedValue({
       analysisId: 42,
@@ -859,7 +859,7 @@ describe('AnalysisDetailView 저장소 링크 (F-05b AC14)', () => {
 
   it('AC14 저장소 수집에 실패하면 errorMessage와 다시 요청하기를 보여 준다', async () => {
     const message =
-      '저장소를 찾을 수 없습니다. 공개 저장소인지, 주소가 맞는지, 기본 브랜치에 코드가 있는지 확인해 주세요.'
+      '저장소를 찾을 수 없어요. 공개 저장소인지, 주소가 맞는지, 기본 브랜치에 코드가 있는지 확인해 주세요.'
     analysesApi.fetchAnalysisStatus.mockResolvedValue(
       status({ status: 'FAILED', progress: 5, errorCode: 'ANALYSIS_004', errorMessage: message }),
     )
@@ -1111,7 +1111,7 @@ describe('AnalysisDetailView 분석 관리·공개 분석 (F-19)', () => {
 
     expect(wrapper.find('[aria-label="API 선택"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="request-flows"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('아직 만든 실행 흐름이 없습니다.')
+    expect(wrapper.text()).toContain('아직 만든 실행 흐름이 없어요.')
   })
 
   it('AC12 수집에 실패한 URL 분석은 FAILED 화면에도 상태의 sourceUrl로 "저장소 보기" 링크를 보여 준다', async () => {
@@ -1120,7 +1120,7 @@ describe('AnalysisDetailView 분석 관리·공개 분석 (F-19)', () => {
         status: 'FAILED',
         progress: 5,
         errorCode: 'ANALYSIS_004',
-        errorMessage: '저장소를 찾을 수 없습니다.',
+        errorMessage: '저장소를 찾을 수 없어요.',
         sourceUrl: 'https://github.com/octo/todo-app',
       }),
     )
@@ -1208,7 +1208,7 @@ describe('AnalysisDetailView 실패 분석 재실행 (L-1a AC9)', () => {
   it('AC9 429·409·404면 버튼 아래에 서버 메시지를 보이고 화면은 그대로다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(failedStatus())
     analysesApi.fetchAnalysis.mockResolvedValue(failedUrl())
-    const message = '오늘 분석 요청 횟수(5회)를 모두 썼습니다.'
+    const message = '오늘 분석 요청 횟수(5회)를 모두 썼어요.'
     analysesApi.rerunAnalysis.mockRejectedValue(apiError(429, { code: 'ANALYSIS_429', message }))
 
     const { wrapper, router } = await mountDetail()
@@ -1228,7 +1228,7 @@ describe('AnalysisDetailView 실패 분석 재실행 (L-1a AC9)', () => {
     const { wrapper } = await mountDetail()
 
     expect(wrapper.find('[data-message="zip-rerun"]').text()).toBe(
-      'ZIP 분석은 원본을 보관하지 않습니다. ZIP 파일을 다시 올려 주세요.',
+      'ZIP 분석은 원본을 보관하지 않아요. ZIP 파일을 다시 올려 주세요.',
     )
     expect(wrapper.find('a[data-action="retry"]').attributes('href')).toBe('/analyses/new')
     expect(wrapper.find('[data-action="rerun"]').exists()).toBe(false)

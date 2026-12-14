@@ -84,7 +84,7 @@ watch(
 
     <p v-if="loading" class="text-text-muted">찜한 카드를 불러오는 중…</p>
     <p v-else-if="error" class="text-danger" role="alert">{{ error }}</p>
-    <EmptyState v-else-if="total === 0" message="아직 찜한 카드가 없습니다.">
+    <EmptyState v-else-if="total === 0" message="아직 찜한 카드가 없어요.">
       <template v-if="isMe" #action>
         <RouterLink to="/concepts" data-action="browse-concepts">개념 카드 둘러보기</RouterLink>
       </template>

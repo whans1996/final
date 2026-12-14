@@ -47,7 +47,7 @@ describe('TeamForm (F-20a AC13·AC15)', () => {
         name: '팀 이름을 입력해 주세요.',
         description: '소개는 200자 이하로 입력해 주세요.',
       },
-      formError: '더 이상 팀에 속할 수 없습니다. (최대 5개)',
+      formError: '더 이상 팀에 속할 수 없어요. (최대 5개)',
     })
 
     expect(wrapper.find('[data-field="name"] [data-error]').text()).toBe('팀 이름을 입력해 주세요.')
@@ -55,7 +55,7 @@ describe('TeamForm (F-20a AC13·AC15)', () => {
       '소개는 200자 이하로 입력해 주세요.',
     )
     expect(wrapper.find('[data-error="form"]').text()).toBe(
-      '더 이상 팀에 속할 수 없습니다. (최대 5개)',
+      '더 이상 팀에 속할 수 없어요. (최대 5개)',
     )
   })
 })

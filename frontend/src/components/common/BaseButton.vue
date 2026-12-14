@@ -29,7 +29,8 @@ const VARIANTS = {
 }
 
 const SIZES = {
-  sm: 'h-8 px-3 text-sm',
+  // UC-9 U8: 640px 미만(터치)에서는 누르는 높이 44px
+  sm: 'min-h-11 px-3 text-sm sm:h-8 sm:min-h-0',
   md: 'h-10 px-4 text-base',
 }
 

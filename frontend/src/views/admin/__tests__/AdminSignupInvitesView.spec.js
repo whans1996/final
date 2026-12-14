@@ -87,7 +87,7 @@ describe('AdminSignupInvitesView (O-1a AC13~AC15, #448)', () => {
     const first = row(wrapper, 4)
     expect(first.text()).toContain('사용 가능')
     expect(first.find('[data-cell="uses"]').text()).toBe('1 / 5')
-    expect(first.find('[data-cell="expires"]').text()).toBe('2099-12-31 23:59')
+    expect(first.find('[data-cell="expires"]').text()).toBe('2099.12.31 23:59')
     expect(rows(wrapper).map((r) => r.find('[data-status]').attributes('data-status'))).toEqual([
       'ACTIVE',
       'EXPIRED',
@@ -137,8 +137,8 @@ describe('AdminSignupInvitesView (O-1a AC13~AC15, #448)', () => {
 
     expect(invitesApi.createSignupInvite).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('이름표는 1~50자로 입력하세요.')
-    expect(wrapper.text()).toContain('최대 사용 수는 1~500입니다.')
-    expect(wrapper.text()).toContain('유효 일수는 1~30일입니다.')
+    expect(wrapper.text()).toContain('최대 사용 수는 1~500이에요.')
+    expect(wrapper.text()).toContain('유효 일수는 1~30일이에요.')
   })
 
   it('AC14 서버 400 COMMON_400의 칸별 사유도 같은 자리에 보인다', async () => {
@@ -184,7 +184,7 @@ describe('AdminSignupInvitesView (O-1a AC13~AC15, #448)', () => {
     const panel = wrapper.find('[data-role="new-invite-code"]')
     expect(panel.text()).toContain('K7QM-X4RT-9PWA')
     expect(panel.text()).toContain('이 화면을 벗어나면 다시 볼 수 없어요')
-    expect(panel.text()).toContain('2099-12-31 23:59')
+    expect(panel.text()).toContain('2099.12.31 23:59')
     expect(rows(wrapper)[0].attributes('data-invite')).toBe('9')
     // 목록 행에는 원문이 없다
     expect(rows(wrapper)[0].text()).not.toContain('K7QM-X4RT-9PWA')
@@ -192,7 +192,7 @@ describe('AdminSignupInvitesView (O-1a AC13~AC15, #448)', () => {
     await panel.find('[data-action="copy-invite-code"]').trigger('click')
     await flushPromises()
     expect(writeText).toHaveBeenCalledWith('K7QM-X4RT-9PWA')
-    expect(wrapper.find('[data-role="copy-result"]').text()).toBe('복사했습니다')
+    expect(wrapper.find('[data-role="copy-result"]').text()).toBe('복사했어요')
 
     await panel.find('[data-action="close-invite-code"]').trigger('click')
     await flushPromises()
@@ -216,7 +216,7 @@ describe('AdminSignupInvitesView (O-1a AC13~AC15, #448)', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-role="copy-result"]').text()).toBe(
-      '복사하지 못했습니다. 코드를 직접 복사해 주세요.',
+      '복사하지 못했어요. 코드를 직접 복사해 주세요.',
     )
     vi.unstubAllGlobals()
   })

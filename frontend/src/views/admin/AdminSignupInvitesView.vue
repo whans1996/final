@@ -2,6 +2,7 @@
 // 관리자 가입 초대 코드 (O-1a AC13~AC15, #448). 기존 API(WP-3 AC6)에 화면만 더한다.
 // 목록(최근 만든 순, 원문 없음)·만들기 폼·만든 직후 원문 한 번 보이기·취소. 승격은 웹에 두지 않는다 (deploy/admin.sh, 결정 ㉘).
 // 원문 코드는 패널 상태(created)에만 두고, 닫거나 화면을 떠나면 사라진다.
+import { formatDateTime } from '@/utils/dateFormat'
 import { onMounted, reactive, ref } from 'vue'
 import {
   createSignupInvite,
@@ -19,8 +20,8 @@ import FormField from '@/components/common/FormField.vue'
 // 서버 SignupInviteRequest와 같은 범위·문구
 const LIMITS = {
   label: { max: 50, message: '이름표는 1~50자로 입력하세요.' },
-  maxUses: { min: 1, max: 500, message: '최대 사용 수는 1~500입니다.' },
-  validDays: { min: 1, max: 30, message: '유효 일수는 1~30일입니다.' },
+  maxUses: { min: 1, max: 500, message: '최대 사용 수는 1~500이에요.' },
+  validDays: { min: 1, max: 30, message: '유효 일수는 1~30일이에요.' },
 }
 
 const STATUS = {
@@ -30,8 +31,8 @@ const STATUS = {
   REVOKED: { label: '취소', tone: 'danger' },
 }
 
-const COPIED = '복사했습니다'
-const COPY_FAILED = '복사하지 못했습니다. 코드를 직접 복사해 주세요.'
+const COPIED = '복사했어요'
+const COPY_FAILED = '복사하지 못했어요. 코드를 직접 복사해 주세요.'
 const GONE = '이미 없는 코드예요'
 
 const invites = ref([])
@@ -52,8 +53,6 @@ const revokeTarget = ref(null)
 const revokeOpen = ref(false)
 const revoking = ref(false)
 const notice = ref('')
-
-const formatDateTime = (iso) => `${iso.slice(0, 10)} ${iso.slice(11, 16)}`
 
 function statusOf(invite, now = new Date()) {
   if (invite.revoked) return 'REVOKED'
@@ -164,8 +163,8 @@ onMounted(load)
     <header class="flex flex-col gap-2">
       <h1 class="m-0">가입 초대</h1>
       <p class="text-sm text-text-muted">
-        가입은 초대 코드로만 됩니다. 코드 원문은 만들 때 한 번만 보이고 서버에는 남지 않아요. 관리자
-        승격은 서버에서 <code>deploy/admin.sh</code>로만 합니다.
+        가입은 초대 코드로만 돼요. 코드 원문은 만들 때 한 번만 보이고 서버에는 남지 않아요. 관리자
+        승격은 서버에서 <code>deploy/admin.sh</code>로만 해요.
       </p>
     </header>
 

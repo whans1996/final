@@ -168,12 +168,12 @@ describe('CoverLetterResult (WP-9 AC37)', () => {
 
     coverLettersApi.addCoverLetterReview.mockRejectedValueOnce({
       response: {
-        data: { code: 'COVER_LETTER_409', message: '지금은 자소서를 확인할 수 없습니다.' },
+        data: { code: 'COVER_LETTER_409', message: '지금은 자소서를 확인할 수 없어요.' },
       },
     })
     await wrapper.find('[data-action="add-review"]').trigger('click')
     await flushPromises()
-    expect(wrapper.find('[data-error="review"]').text()).toBe('지금은 자소서를 확인할 수 없습니다.')
+    expect(wrapper.find('[data-error="review"]').text()).toBe('지금은 자소서를 확인할 수 없어요.')
   })
 
   it('AC37 jobMatch가 있으면 나온 파일(문장 번호)과 안 나온 파일(관련 카드)을 보인다', async () => {

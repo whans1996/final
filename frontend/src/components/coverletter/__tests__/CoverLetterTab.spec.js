@@ -193,7 +193,7 @@ describe('CoverLetterTab 입력 (WP-9 AC22)', () => {
     coverLettersApi.requestCoverLetter.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: { text: '문장이 40개를 넘어요' },
       }),
     )

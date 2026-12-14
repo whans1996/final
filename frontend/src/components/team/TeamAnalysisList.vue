@@ -18,6 +18,7 @@ import TeamAnalysisPicker from './TeamAnalysisPicker.vue'
 import { formatDate } from './teamLabels'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useAuthStore } from '@/stores/auth'
+import { askConfirm } from '@/composables/useConfirmDialog'
 
 const props = defineProps({
   teamId: { type: Number, required: true },
@@ -89,9 +90,10 @@ async function onToggleContent(item) {
 
 async function onUnshare(item) {
   if (
-    !window.confirm(
-      '이 분석의 공유를 해제할까요? 팀원의 풀이 기록은 남고, 이 분석의 팀 목표는 함께 삭제됩니다.',
-    )
+    !(await askConfirm(
+      '이 분석의 공유를 해제할까요? 팀원의 풀이 기록은 남고, 이 분석의 팀 목표는 함께 삭제돼요.',
+      { confirmLabel: '공유 해제' },
+    ))
   )
     return
   const teamId = props.teamId
@@ -136,7 +138,7 @@ async function onUnshare(item) {
 
     <EmptyState
       v-else-if="items.length === 0"
-      message="아직 공유한 분석이 없습니다. 내 분석을 공유해 팀원과 함께 퀴즈를 풀어 보세요."
+      message="아직 공유한 분석이 없어요. 내 분석을 공유해 팀원과 함께 퀴즈를 풀어 보세요."
     />
 
     <ul v-else class="m-0 flex list-none flex-col gap-2 ps-0">

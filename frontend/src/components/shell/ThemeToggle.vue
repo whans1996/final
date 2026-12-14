@@ -16,7 +16,7 @@ const label = computed(() => `테마: ${THEME_LABELS[shown.value]}`)
     type="button"
     :aria-label="label"
     :title="label"
-    class="flex size-9 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+    class="flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
     @click="setTheme(nextTheme(theme, FOLLOW_SYSTEM))"
   >
     <component :is="icon" class="size-5" aria-hidden="true" />

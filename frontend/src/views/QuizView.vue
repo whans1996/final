@@ -138,7 +138,7 @@ const dirty = computed(
 const { open: leaveOpen, stay, leave } = useLeaveGuard(dirty)
 const LEAVE_QUIZ = {
   title: '푼 답이 사라져요',
-  message: '제출하지 않고 떠나면 이 화면에서 고른 답이 없어집니다.',
+  message: '제출하지 않고 떠나면 이 화면에서 고른 답이 없어져요.',
   confirmLabel: '떠나기',
   cancelLabel: '머물기',
   initialFocus: 'cancel',
@@ -152,13 +152,13 @@ const reviewAddedMessage = computed(() => {
   const counts = new Map()
   for (const { planDate } of added) counts.set(planDate, (counts.get(planDate) ?? 0) + 1)
   if (counts.size === 1) {
-    return `틀린 개념 ${added.length}개를 ${planDateLabel(added[0].planDate)} 복습 계획에 추가했습니다.`
+    return `틀린 개념 ${added.length}개를 ${planDateLabel(added[0].planDate)} 복습 계획에 추가했어요.`
   }
   const byDate = [...counts]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, n]) => `${planDateLabel(date)} ${n}개`)
     .join(', ')
-  return `틀린 개념 ${added.length}개를 복습 계획에 추가했습니다 (${byDate}).`
+  return `틀린 개념 ${added.length}개를 복습 계획에 추가했어요 (${byDate}).`
 })
 /** 점수 문장 (AC15) */
 const scoreSentence = computed(() =>
@@ -317,7 +317,7 @@ watch(
     >
     <h1 class="break-words">코드 이해 퀴즈</h1>
 
-    <EmptyState v-if="!loading && missing" message="이 분석은 퀴즈를 만들지 못했습니다." />
+    <EmptyState v-if="!loading && missing" message="이 분석은 퀴즈를 만들지 못했어요." />
 
     <AsyncState v-else :loading="loading" :error="loadError" @retry="load">
       <template v-if="quiz">
@@ -391,9 +391,10 @@ watch(
               data-action="submit"
               :disabled="!canSubmit"
               :loading="submitting"
+              loading-label="채점 중…"
               @click="submit"
             >
-              {{ submitting ? '채점 중…' : '제출' }}
+              제출
             </BaseButton>
           </template>
         </div>

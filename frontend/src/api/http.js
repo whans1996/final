@@ -95,7 +95,7 @@ http.interceptors.response.use(
   },
 )
 
-export const NETWORK_ERROR_MESSAGE = '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.'
+export const NETWORK_ERROR_MESSAGE = '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'
 
 /** 사용자에게 보여 줄 메시지. 백엔드가 보낸 한국어 message를 우선한다. */
 export function errorMessage(error) {

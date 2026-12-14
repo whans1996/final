@@ -71,7 +71,7 @@ function fileLink(fileId) {
 
 <template>
   <div v-if="!overview" class="flex flex-col gap-6">
-    <p class="text-sm text-text-muted">개요가 아직 없습니다.</p>
+    <p class="text-sm text-text-muted">개요가 아직 없어요.</p>
   </div>
 
   <div v-else class="flex flex-col gap-6">
@@ -162,7 +162,7 @@ function fileLink(fileId) {
 
     <section data-section="apis">
       <h2 class="mb-2 text-base">API 목록</h2>
-      <p v-if="!apis.length" class="text-sm text-text-muted">탐지된 API가 없습니다.</p>
+      <p v-if="!apis.length" class="text-sm text-text-muted">탐지된 API가 없어요.</p>
       <div v-else class="overflow-x-auto">
         <table class="w-full border-collapse text-sm">
           <thead>

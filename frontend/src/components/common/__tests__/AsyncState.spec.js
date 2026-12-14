@@ -24,8 +24,8 @@ describe('AsyncState (F-29a AC9)', () => {
   })
 
   it('AC9 error면 메시지와 다시 시도 버튼을 보이고 누르면 retry를 내보낸다', async () => {
-    const wrapper = mountState({ error: '목록을 불러오지 못했습니다.' })
-    expect(wrapper.find('[role="alert"]').text()).toContain('목록을 불러오지 못했습니다.')
+    const wrapper = mountState({ error: '목록을 불러오지 못했어요.' })
+    expect(wrapper.find('[role="alert"]').text()).toContain('목록을 불러오지 못했어요.')
     const retry = wrapper.findAll('button').find((b) => b.text() === '다시 시도')
     await retry.trigger('click')
     expect(wrapper.emitted('retry')).toHaveLength(1)
@@ -34,12 +34,12 @@ describe('AsyncState (F-29a AC9)', () => {
 
   it('AC9 empty면 EmptyState와 같은 문구와 #empty-action 슬롯을 보인다', () => {
     const wrapper = mountState(
-      { empty: true, emptyMessage: '아직 찜한 카드가 없습니다.' },
+      { empty: true, emptyMessage: '아직 찜한 카드가 없어요.' },
       { 'empty-action': '<a href="/concepts" data-action="go">카드 둘러보기</a>' },
     )
     const empty = wrapper.findComponent(EmptyState)
     expect(empty.exists()).toBe(true)
-    expect(empty.props('message')).toBe('아직 찜한 카드가 없습니다.')
+    expect(empty.props('message')).toBe('아직 찜한 카드가 없어요.')
     expect(wrapper.find('a[data-action="go"]').exists()).toBe(true)
     expect(wrapper.find('[data-content]').exists()).toBe(false)
   })

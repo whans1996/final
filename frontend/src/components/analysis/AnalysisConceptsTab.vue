@@ -3,6 +3,7 @@
 // 카드를 누르면 상세(/concepts/{id}, F-10)로, 위치를 누르면 파일 탭으로 간다.
 // 회원은 카드를 골라 한 번에 복습에 담는다 (WP-7 AC29, U11).
 // 주인은 연결을 숨기고(숨긴 연결 n개에서 되살림) 공개 카드를 검색해 직접 연결한다 (WP-7 AC28, I4). 직접 연결은 "직접 연결" 표시.
+import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchAnalysisConcepts, hideConceptLink, linkConcept } from '@/api/analyses'
@@ -110,6 +111,9 @@ async function setHidden(conceptId, hidden) {
   }
 }
 
+// UC-9 U10: 입력을 멈추면 0.3초 뒤 후보를 찾고, Enter·찾기는 바로
+const { searchNow: searchCandidatesNow } = useDebouncedSearch(keyword, () => searchCandidates())
+
 async function searchCandidates() {
   const text = keyword.value.trim()
   if (!text) return
@@ -160,11 +164,11 @@ async function link(concept) {
         data-message="pending"
         role="status"
       >
-        새 개념 {{ result.pendingCount }}개는 관리자 검수 후 카드로 공개됩니다.
+        새 개념 {{ result.pendingCount }}개는 관리자 검수 후 카드로 공개돼요.
       </p>
       <EmptyState
         v-if="result.items.length === 0"
-        message="이 분석에서 연결된 개념 카드가 없습니다."
+        message="이 분석에서 연결된 개념 카드가 없어요."
       />
       <ul
         v-else
@@ -286,7 +290,7 @@ async function link(concept) {
         <form
           class="flex flex-wrap items-center gap-2"
           data-role="link-search-form"
-          @submit.prevent="searchCandidates"
+          @submit.prevent="searchCandidatesNow"
         >
           <input
             v-model="keyword"

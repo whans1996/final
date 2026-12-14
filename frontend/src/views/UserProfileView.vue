@@ -1,5 +1,6 @@
 <script setup>
 // SC-18 프로필 (F-03 AC9, F-12 찜한 카드 절 AC15, F-04 팔로우 영역 AC9). 누구나 볼 수 있다. 참여 챌린지 절은 F-25 AC15.
+import { formatDate } from '@/utils/dateFormat'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -31,11 +32,6 @@ const joinedAt = computed(() => formatDate(profile.value?.createdAt))
 const accuracy = computed(() =>
   stats.value?.quizAccuracy == null ? '-' : `${stats.value.quizAccuracy}%`,
 )
-
-/** '2026-11-18T10:30:00+09:00' → '2026.11.18' (서버 서울 날짜) */
-function formatDate(value) {
-  return value ? value.slice(0, 10).replaceAll('-', '.') : ''
-}
 
 // 늦게 도착한 이전 요청의 응답은 버린다 (A→B→A처럼 같은 id로 돌아와도 구분된다). 화면을 떠나도 버린다 (V-4)
 const latest = useLatestRequest()
@@ -69,7 +65,7 @@ watch(userId, load, { immediate: true })
 <template>
   <section class="mx-auto max-w-[720px] py-8">
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-    <p v-else-if="notFound" class="text-text-muted">탈퇴했거나 없는 사용자입니다.</p>
+    <p v-else-if="notFound" class="text-text-muted">탈퇴했거나 없는 사용자예요.</p>
     <p v-else-if="loadError" class="text-danger" role="alert">{{ loadError }}</p>
 
     <template v-else-if="profile">

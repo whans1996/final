@@ -121,7 +121,7 @@ async function onJoin() {
     </div>
     <EmptyState
       v-else-if="teams.length === 0"
-      message="아직 속한 팀이 없습니다. 팀을 만들거나 초대 코드로 가입해 보세요."
+      message="아직 속한 팀이 없어요. 팀을 만들거나 초대 코드로 가입해 보세요."
     />
     <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3">
       <TeamCard v-for="team in teams" :key="team.id" :team="team" />

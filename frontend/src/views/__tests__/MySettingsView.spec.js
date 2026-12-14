@@ -118,7 +118,7 @@ describe('MySettingsView (F-03 AC10)', () => {
       bio: '',
       level: 'JUNIOR',
     })
-    expect(wrapper.find('[data-message="profile-saved"]').text()).toBe('저장했습니다.')
+    expect(wrapper.find('[data-message="profile-saved"]').text()).toBe('저장했어요.')
     expect(useAuthStore().user).toMatchObject({ nickname: '주니어개발자', level: 'JUNIOR' })
   })
 
@@ -131,7 +131,7 @@ describe('MySettingsView (F-03 AC10)', () => {
 
     expect(usersApi.updateMe).not.toHaveBeenCalled()
     expect(wrapper.find('[data-field="nickname"] [data-error]').text()).toBe(
-      '닉네임은 2~20자의 한글·영문·숫자·_만 사용할 수 있습니다.',
+      '닉네임은 2~20자의 한글·영문·숫자·_만 사용할 수 있어요.',
     )
     expect(wrapper.find('[data-field="bio"] [data-error]').text()).toBe(
       '소개는 300자 이하로 입력하세요.',
@@ -143,7 +143,7 @@ describe('MySettingsView (F-03 AC10)', () => {
     usersApi.updateMe.mockRejectedValue(
       apiError(409, {
         code: 'USER_409',
-        message: '이미 사용 중인 정보가 있습니다.',
+        message: '이미 사용 중인 정보가 있어요.',
         details: { nickname: '이미 사용 중인 닉네임입니다.' },
       }),
     )
@@ -173,7 +173,7 @@ describe('MySettingsView (F-03 AC10)', () => {
 
     expect(
       wrapper.find('form[data-form="withdraw"] [data-role="withdraw-notice"]').text(),
-    ).toContain('내 분석(업로드한 코드와 결과)은 모두 삭제됩니다')
+    ).toContain('내 분석(업로드한 코드와 결과)은 모두 삭제돼요')
   })
 
   it('AC10 탈퇴 안내에 팀장인 팀이 어떻게 되는지 알린다 (#205, WP-3 AC14 위임으로 바뀜)', async () => {
@@ -181,7 +181,7 @@ describe('MySettingsView (F-03 AC10)', () => {
 
     expect(
       wrapper.find('form[data-form="withdraw"] [data-role="withdraw-notice"]').text(),
-    ).toContain('팀장인 팀은 가장 먼저 가입한 팀원에게 넘어가고, 혼자인 팀은 삭제됩니다.')
+    ).toContain('팀장인 팀은 가장 먼저 가입한 팀원에게 넘어가고, 혼자인 팀은 삭제돼요.')
   })
 
   it('AC10 탈퇴에 성공하면 logout 호출 없이 세션만 비우고 홈으로 이동한다', async () => {
@@ -196,6 +196,23 @@ describe('MySettingsView (F-03 AC10)', () => {
     expect(logout).not.toHaveBeenCalled()
     expect(useAuthStore().isLoggedIn).toBe(false)
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'))
+  })
+
+  it('UC-9 AC14 내 정보를 불러오지 못하면 "다시 시도"로 다시 불러 폼을 띄운다', async () => {
+    usersApi.fetchMe.mockRejectedValueOnce(
+      apiError(500, { code: 'COMMON_500', message: SERVER_ERROR }),
+    )
+    usersApi.fetchMe.mockResolvedValue(ME)
+    usersApi.fetchNotificationSettings.mockResolvedValue({ settings: [] })
+    mounted = await mountAt(MySettingsView, '/me/settings', { beforeNavigate: login })
+    const { wrapper } = mounted
+    await flushPromises()
+    expect(wrapper.find('form').exists()).toBe(false)
+
+    await wrapper.find('[data-action="retry-load"]').trigger('click')
+    await flushPromises()
+    expect(usersApi.fetchMe).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('form[data-form="profile"]').exists()).toBe(true)
   })
 
   it('AC10 내 정보를 불러오지 못하면 서버 메시지를 보여 주고 폼을 띄우지 않는다', async () => {
@@ -230,15 +247,15 @@ describe('MySettingsView (F-03 AC10)', () => {
     usersApi.withdraw.mockRejectedValue(
       apiError(400, {
         code: 'USER_001',
-        message: '비밀번호가 올바르지 않습니다.',
-        details: { password: '비밀번호가 올바르지 않습니다.' },
+        message: '비밀번호가 올바르지 않아요.',
+        details: { password: '비밀번호가 올바르지 않아요.' },
       }),
     )
 
     await withdrawWith(wrapper, 'wrong1234')
 
     expect(wrapper.find('[data-field="withdraw-password"] [data-error]').text()).toBe(
-      '비밀번호가 올바르지 않습니다.',
+      '비밀번호가 올바르지 않아요.',
     )
     expect(useAuthStore().isLoggedIn).toBe(true)
     expect(router.currentRoute.value.path).toBe('/me/settings')
@@ -275,7 +292,7 @@ describe('MySettingsView 절 구성·탈퇴 확인창 (WP-13b AC6)', () => {
 
     expect(usersApi.withdraw).not.toHaveBeenCalled()
     expect(dialog().textContent).toContain(
-      '팀장인 팀은 가장 먼저 가입한 팀원에게 넘어가고, 혼자인 팀은 삭제됩니다',
+      '팀장인 팀은 가장 먼저 가입한 팀원에게 넘어가고, 혼자인 팀은 삭제돼요',
     )
     expect(document.activeElement.textContent.trim()).toBe('취소')
 
@@ -336,7 +353,7 @@ describe('MySettingsView 희망 직무 (WP-8 AC21)', () => {
     usersApi.updateMe.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: {
           desiredJob: '희망 직무는 APP_SW·DB·SECURITY·UI_UX·ARCHITECTURE·TEST 중 하나예요.',
         },
@@ -347,7 +364,7 @@ describe('MySettingsView 희망 직무 (WP-8 AC21)', () => {
     await section(wrapper).trigger('submit')
     await flushPromises()
 
-    expect(section(wrapper).find('[role="alert"]').text()).toBe('입력값이 올바르지 않습니다.')
+    expect(section(wrapper).find('[role="alert"]').text()).toBe('입력값이 올바르지 않아요.')
   })
 
   it('AC21 정보 수정 저장은 그대로 닉네임·소개·수준만 보낸다', async () => {

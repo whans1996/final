@@ -152,7 +152,7 @@ async function onDialogConfirm() {
 }
 
 function onRegenerate() {
-  const message = '이전 코드로는 더 가입할 수 없습니다.'
+  const message = '이전 코드로는 더 가입할 수 없어요.'
   return confirmed(
     '초대 코드 다시 만들기',
     message,
@@ -185,8 +185,8 @@ function onRemove(member) {
 
 function onDelete() {
   const message =
-    '팀을 삭제하면 멤버, 팀에 공유한 분석 연결, 팀 목표, 팀 프로젝트와 담당 폴더가 모두 삭제됩니다.' +
-    ' 각자의 분석과 풀이 기록은 남습니다.'
+    '팀을 삭제하면 멤버, 팀에 공유한 분석 연결, 팀 목표, 팀 프로젝트와 담당 폴더가 모두 삭제돼요.' +
+    ' 각자의 분석과 풀이 기록은 남아요.'
   return confirmed(
     '팀 삭제',
     message,
@@ -199,7 +199,7 @@ function onDelete() {
 }
 
 function onTransfer(member) {
-  const message = `${member.nickname}님이 팀장이 됩니다. 나는 팀원으로 남습니다.`
+  const message = `${member.nickname}님이 팀장이 돼요. 나는 팀원으로 남아요.`
   return confirmed(
     '팀장 넘기기',
     message,
@@ -215,8 +215,8 @@ function onTransfer(member) {
 const ownerLeaveMessage = computed(() => {
   const next = team.value?.members?.find((m) => m.userId === team.value.nextOwnerId)
   return next
-    ? `팀을 떠나면 ${next.nickname}님이 팀장이 됩니다.`
-    : '팀원이 없어 팀을 떠나면 팀이 삭제됩니다.'
+    ? `팀을 떠나면 ${next.nickname}님이 팀장이 돼요.`
+    : '팀원이 없어 팀을 떠나면 팀이 삭제돼요.'
 })
 
 function onLeave() {
@@ -267,7 +267,7 @@ async function onSave(body) {
     >
 
     <div v-if="notFound" class="flex flex-wrap items-center gap-3">
-      <p class="m-0">팀을 찾을 수 없습니다.</p>
+      <p class="m-0">팀을 찾을 수 없어요.</p>
       <RouterLink to="/teams" data-action="back-to-teams">← 내 팀으로</RouterLink>
     </div>
 

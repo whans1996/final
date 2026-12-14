@@ -85,7 +85,7 @@ describe('AdminConceptListView (F-13 AC13)', () => {
       '검수 대기',
       '3',
       '4.5',
-      '2026-11-20',
+      '2026.11.20',
     ])
     const review = rows[0].find('[data-action="edit"]')
     expect(review.text()).toBe('검수')
@@ -188,10 +188,10 @@ describe('AdminConceptListView (F-13 AC13)', () => {
   })
 
   it.each([
-    ['', '검수할 초안이 없습니다.'],
-    ['?status=PUBLISHED', '공개된 카드가 없습니다.'],
-    ['?status=HIDDEN', '숨긴 카드가 없습니다.'],
-    ['?status=ALL', '개념 카드가 없습니다.'],
+    ['', '검수할 초안이 없어요.'],
+    ['?status=PUBLISHED', '공개된 카드가 없어요.'],
+    ['?status=HIDDEN', '숨긴 카드가 없어요.'],
+    ['?status=ALL', '개념 카드가 없어요.'],
   ])('AC13 탭에 카드가 없으면 탭별 문구를 보여 준다 (%s)', async (query, message) => {
     adminApi.fetchAdminConcepts.mockResolvedValue(page([]))
 
@@ -206,17 +206,17 @@ describe('AdminConceptListView (F-13 AC13)', () => {
 
     const { wrapper } = await mountList('/admin/concepts?keyword=zzz')
 
-    expect(wrapper.text()).toContain('조건에 맞는 카드가 없습니다.')
+    expect(wrapper.text()).toContain('조건에 맞는 카드가 없어요.')
   })
 
   it('AC13 조회에 실패하면 서버 메시지와 다시 시도 버튼을 보여 준다', async () => {
     adminApi.fetchAdminConcepts.mockRejectedValueOnce(
-      apiError(400, { code: 'COMMON_400', message: '요청 값이 올바르지 않습니다.' }),
+      apiError(400, { code: 'COMMON_400', message: '요청 값이 올바르지 않아요.' }),
     )
 
     const { wrapper } = await mountList()
 
-    expect(wrapper.find('[role="alert"]').text()).toContain('요청 값이 올바르지 않습니다.')
+    expect(wrapper.find('[role="alert"]').text()).toContain('요청 값이 올바르지 않아요.')
     await wrapper.find('[data-action="retry"]').trigger('click')
     await flushPromises()
     expect(wrapper.findAll('tbody tr')).toHaveLength(1)
@@ -230,10 +230,10 @@ describe('AdminConceptListView (F-13 AC13)', () => {
     await router.push({
       name: 'admin-concepts',
       query: { status: 'ALL' },
-      state: { notice: '저장했습니다.' },
+      state: { notice: '저장했어요.' },
     })
     await flushPromises()
-    expect(wrapper.find('[role="status"]').text()).toBe('저장했습니다.')
+    expect(wrapper.find('[role="status"]').text()).toBe('저장했어요.')
   })
 
   it('AC13 성공 안내는 한 번만 보이고 history state에서 지워 새로고침 때 다시 뜨지 않는다', async () => {
@@ -241,7 +241,7 @@ describe('AdminConceptListView (F-13 AC13)', () => {
     await router.push({
       name: 'admin-concepts',
       query: { status: 'ALL' },
-      state: { notice: '공개했습니다.' },
+      state: { notice: '공개했어요.' },
     })
     await flushPromises()
 
@@ -263,14 +263,14 @@ describe('AdminConceptListView (F-13 AC13)', () => {
     await router.push({
       name: 'admin-concepts',
       query: { page: '3' },
-      state: { notice: '공개했습니다.' },
+      state: { notice: '공개했어요.' },
     })
     await flushPromises()
 
     expect(router.currentRoute.value.fullPath).toBe('/admin/concepts?page=2')
     expect(lastCall()).toMatchObject({ status: 'DRAFT', page: 2 })
     expect(wrapper.findAll('tbody tr')).toHaveLength(1)
-    expect(wrapper.find('[role="status"]').text()).toBe('공개했습니다.')
+    expect(wrapper.find('[role="status"]').text()).toBe('공개했어요.')
     expect(router.options.history.state.notice).toBeFalsy()
   })
 
@@ -281,7 +281,7 @@ describe('AdminConceptListView (F-13 AC13)', () => {
 
     expect(adminApi.fetchAdminConcepts).toHaveBeenCalledTimes(1)
     expect(router.currentRoute.value.query.page).toBe('2')
-    expect(wrapper.text()).toContain('검수할 초안이 없습니다.')
+    expect(wrapper.text()).toContain('검수할 초안이 없어요.')
   })
 
   it('#76 응답 전에 다른 화면으로 떠나면 늦게 온 범위 초과 응답으로 목록에 끌려오지 않는다', async () => {
@@ -305,18 +305,18 @@ describe('AdminConceptListView (F-13 AC13)', () => {
     await router.push({
       name: 'admin-concepts',
       query: { page: '3' },
-      state: { notice: '삭제했습니다.' },
+      state: { notice: '삭제했어요.' },
     })
     await flushPromises()
 
     expect(replace).toHaveBeenCalledWith({
       name: 'admin-concepts',
       query: { page: '2' },
-      state: { notice: '삭제했습니다.' },
+      state: { notice: '삭제했어요.' },
     })
     expect(push).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('불러오는 중')
-    expect(wrapper.text()).not.toContain('검수할 초안이 없습니다.')
+    expect(wrapper.text()).not.toContain('검수할 초안이 없어요.')
   })
 
   it('#76 화면을 떠났다가 같은 목록으로 돌아오면 떠난 화면의 늦은 응답으로 주소를 바꾸지 않는다 (Codex 리뷰)', async () => {
@@ -382,7 +382,7 @@ describe('AdminConceptListView NCS 동기화 (K-2a AC17)', () => {
 
   it.each([
     [503, 'NCS_001', '공공데이터 서비스 키가 설정되지 않았습니다.'],
-    [502, 'NCS_002', '공공데이터 API를 부르지 못했습니다.'],
+    [502, 'NCS_002', '공공데이터 API를 부르지 못했어요.'],
   ])('AC17 %s %s이면 서버 메시지를 에러로 보인다', async (status, code, message) => {
     adminApi.syncNcsUnits.mockRejectedValue(apiError(status, { code, message }))
     const { wrapper } = await mountList()

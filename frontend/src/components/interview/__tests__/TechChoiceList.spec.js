@@ -32,7 +32,7 @@ describe('TechChoiceList (I-2 AC15)', () => {
       'JPA(Hibernate)',
       'Spring JDBC',
     ])
-    expect(item.find('[data-field="tradeoff"]').text()).toBe('SQL을 직접 관리해야 합니다.')
+    expect(item.find('[data-field="tradeoff"]').text()).toBe('SQL을 직접 관리해야 해요.')
     const evidence = item.find('[data-evidence]')
     expect(evidence.text()).toContain(':L12-L30')
     expect(evidence.attributes('href')).toBe('/analyses/42?tab=files&file=1201&lines=12-30')

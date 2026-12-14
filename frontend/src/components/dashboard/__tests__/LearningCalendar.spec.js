@@ -113,3 +113,46 @@ describe('LearningCalendar (WP-7 AC27)', () => {
     expect(wrapper.find('table').exists()).toBe(true)
   })
 })
+
+describe('LearningCalendar (UC-9 U19)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-09T03:00:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('UC-9 AC16 처음 달에 기록이 하나도 없으면 안내 한 줄·오늘 복습 링크를 보이고 달력은 접어 둔다', async () => {
+    const { createRouter, createMemoryHistory } = await import('vue-router')
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: { template: '<div />' } },
+        { path: '/review/today', name: 'today-review', component: { template: '<div />' } },
+      ],
+    })
+    learningApi.fetchLearningCalendar.mockResolvedValue(
+      december({ days: [{ date: '2026-12-01', count: 0, status: 'NONE' }] }),
+    )
+    const wrapper = mount(LearningCalendar, { global: { plugins: [router] } })
+    await flushPromises()
+
+    expect(wrapper.find('[data-message="calendar-empty"]').text()).toContain(
+      '첫 퀴즈를 풀면 여기에 ■가 채워져요.',
+    )
+    expect(wrapper.find('[data-action="calendar-start"]').attributes('href')).toBe('/review/today')
+    expect(wrapper.find('table').exists()).toBe(false)
+    await wrapper.find('[data-action="show-calendar"]').trigger('click')
+    expect(wrapper.find('table').exists()).toBe(true)
+  })
+
+  it('UC-9 AC16 기록이 있으면 달력을 그대로 보인다', async () => {
+    learningApi.fetchLearningCalendar.mockResolvedValue(december())
+    const wrapper = mount(LearningCalendar)
+    await flushPromises()
+    expect(wrapper.find('[data-message="calendar-empty"]').exists()).toBe(false)
+    expect(wrapper.find('table').exists()).toBe(true)
+  })
+})

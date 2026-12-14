@@ -81,7 +81,7 @@ describe('TeamAnalysisPicker (F-20b AC11)', () => {
     const wrapper = mountPicker({ sharedIds: [1] })
     await open(wrapper)
 
-    expect(wrapper.text()).toContain('공유할 수 있는 완료된 분석이 없습니다.')
+    expect(wrapper.text()).toContain('공유할 수 있는 완료된 분석이 없어요.')
     expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe('/analyses/new')
   })
 
@@ -142,7 +142,7 @@ describe('TeamAnalysisPicker (F-20b AC11)', () => {
     await open(wrapper)
 
     expect(wrapper.find('[data-role="no-candidates"]').text()).toContain(
-      '공유할 수 있는 완료된 분석이 없습니다.',
+      '공유할 수 있는 완료된 분석이 없어요.',
     )
     // 왜 고를 수 없는지는 목록의 비활성 항목이 알려 준다
     expect(wrapper.find('[data-no-quiz="true"]').text()).toContain('퀴즈가 없어 공유할 수 없어요')

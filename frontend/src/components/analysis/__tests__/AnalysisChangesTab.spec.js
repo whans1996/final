@@ -197,14 +197,14 @@ describe('AnalysisChangesTab (P-1b)', () => {
       .mockRejectedValueOnce(
         apiError(409, {
           code: 'CHANGES_409',
-          message: '분석이 끝난 뒤에 바뀐 부분을 볼 수 있습니다.',
+          message: '분석이 끝난 뒤에 바뀐 부분을 볼 수 있어요.',
         }),
       )
       .mockResolvedValueOnce(changes())
 
     const wrapper = await mountTab()
     expect(wrapper.find('[role="alert"]').text()).toContain(
-      '분석이 끝난 뒤에 바뀐 부분을 볼 수 있습니다.',
+      '분석이 끝난 뒤에 바뀐 부분을 볼 수 있어요.',
     )
 
     await wrapper.find('[role="alert"] button').trigger('click')
@@ -250,8 +250,8 @@ describe('AnalysisChangesTab 버전 고르기·줄 차이 (WP-11 AC17)', () => {
     )
     const select = wrapper.find('select[name="base"]')
     expect(select.findAll('option').map((o) => o.text())).toEqual([
-      'v1 · 주니어 · 2026-12-08',
-      'v1 · 입문 · 2026-12-05',
+      'v1 · 주니어 · 2026.12.08',
+      'v1 · 입문 · 2026.12.05',
     ])
     await select.setValue('120')
     expect(wrapper.emitted('select-base')).toEqual([[120]])

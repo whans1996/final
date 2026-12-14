@@ -1,9 +1,18 @@
 <script setup>
-// 랜딩 전용 윗막대 (LP-1 AC1): 로고 · 개념 카드 · 다크 토글 · 로그인 · 회원가입.
-// 랜딩은 셸 없이(bare) 그리므로 앱 셸의 메뉴·검색·드로어를 쓰지 않는다. 375px에서는 개념 카드 링크를 숨긴다.
-import { RouterLink } from 'vue-router'
+// 랜딩 전용 윗막대 (LP-1 AC1): 로고 · 주 메뉴 · 다크 토글 · 로그인 · 회원가입.
+// 랜딩은 셸 없이(bare) 그리므로 드로어·검색은 쓰지 않는다. 메뉴는 비회원 셸과 같은 항목(navGroups)을
+// 1024px부터 보인다 (UC-9 U13, GuestShell U2와 같은 기준). 가입은 분석 요청으로 돌아오는 SIGNUP_TO
+import { computed } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ThemeToggle from '@/components/shell/ThemeToggle.vue'
+import { useAuthStore } from '@/stores/auth'
+import { navGroups } from '@/utils/navItems'
+import { SIGNUP_TO } from './links'
+
+const router = useRouter()
+const auth = useAuthStore()
+const links = computed(() => navGroups(router.options.routes, auth).flatMap((g) => g.items))
 </script>
 
 <template>
@@ -15,18 +24,20 @@ import ThemeToggle from '@/components/shell/ThemeToggle.vue'
       >
         왜이코드
       </RouterLink>
-      <nav aria-label="주 메뉴" class="hidden sm:flex">
+      <nav aria-label="주 메뉴" class="hidden items-center gap-1 lg:flex">
         <RouterLink
-          to="/concepts"
+          v-for="item in links"
+          :key="item.to"
+          :to="item.to"
           class="rounded-sm px-2 py-1 text-sm whitespace-nowrap text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         >
-          개념 카드
+          {{ item.label }}
         </RouterLink>
       </nav>
       <div class="ml-auto flex shrink-0 items-center gap-1">
         <ThemeToggle />
         <BaseButton to="/login" variant="ghost" size="sm">로그인</BaseButton>
-        <BaseButton to="/signup" size="sm">회원가입</BaseButton>
+        <BaseButton :to="SIGNUP_TO" size="sm" data-action="topbar-signup">회원가입</BaseButton>
       </div>
     </div>
   </header>

@@ -128,7 +128,7 @@ async function save() {
     else await updateAdminChallenge(challengeId.value, body)
     await router.push({
       ...listLocation(),
-      state: { notice: creating ? '챌린지를 등록했습니다.' : '저장했습니다.' },
+      state: { notice: creating ? '챌린지를 등록했어요.' : '저장했어요.' },
     })
   } catch (error) {
     showSubmitError(error)
@@ -171,7 +171,7 @@ function showSubmitError(error) {
 
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
     <div v-else-if="notFound" class="flex flex-col items-start gap-3">
-      <p class="m-0">챌린지를 찾을 수 없습니다.</p>
+      <p class="m-0">챌린지를 찾을 수 없어요.</p>
       <RouterLink :to="{ name: 'admin-challenges' }" data-action="back-to-list">
         목록으로 돌아가기
       </RouterLink>
@@ -209,8 +209,14 @@ function showSubmitError(error) {
       <div class="flex justify-end gap-2">
         <BaseButton variant="secondary" :to="listLocation()">취소</BaseButton>
         <!-- Enter 제출도 기본 버튼 클릭으로 들어오므로 click에서 저장하고 form 제출은 막는다 -->
-        <BaseButton type="submit" data-action="save" :disabled="saving" @click.prevent="save">
-          {{ saving ? '저장 중…' : isNew ? '등록' : '저장' }}
+        <BaseButton
+          type="submit"
+          data-action="save"
+          :loading="saving"
+          loading-label="저장 중…"
+          @click.prevent="save"
+        >
+          {{ isNew ? '등록' : '저장' }}
         </BaseButton>
       </div>
     </form>

@@ -467,7 +467,7 @@ watch(
     </div>
 
     <template v-else-if="data">
-      <EmptyState v-if="isEmpty" message="이 기간에 복습할 카드가 없습니다.">
+      <EmptyState v-if="isEmpty" message="이 기간에 복습할 카드가 없어요.">
         <template #action>
           <BaseButton to="/concepts" data-action="browse-concepts">개념 카드 둘러보기</BaseButton>
         </template>

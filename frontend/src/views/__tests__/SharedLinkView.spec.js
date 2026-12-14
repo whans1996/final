@@ -42,7 +42,7 @@ describe('SharedLinkView (WP-1 AC19)', () => {
 
   it('AC19 만료·취소된 링크(404)면 안내를 보여 주고 토큰을 남기지 않는다', async () => {
     analysesApi.resolveShareLink.mockRejectedValue(
-      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' }),
     )
     const { wrapper, router } = await mountAt(SharedLinkView, `/shared#${TOKEN}`)
     await flushPromises()

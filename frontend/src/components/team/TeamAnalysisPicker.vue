@@ -136,7 +136,7 @@ async function share() {
           class="m-0 text-sm text-text-muted"
           data-role="no-candidates"
         >
-          공유할 수 있는 완료된 분석이 없습니다.
+          공유할 수 있는 완료된 분석이 없어요.
           <RouterLink to="/analyses/new">분석 요청하기</RouterLink>
         </p>
         <p
@@ -167,11 +167,12 @@ async function share() {
           <BaseButton
             size="sm"
             data-action="share"
-            :disabled="!selected || sharing"
+            :disabled="!selected"
             :loading="sharing"
+            loading-label="공유 중…"
             @click="share"
           >
-            {{ sharing ? '공유 중…' : '공유' }}
+            공유
           </BaseButton>
         </div>
         <div v-if="selected" class="flex flex-col gap-1">

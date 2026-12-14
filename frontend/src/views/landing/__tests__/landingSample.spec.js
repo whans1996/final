@@ -287,7 +287,7 @@ describe('LandingSample 출처 (LP-1 AC11)', () => {
 
     const source = w.get('[data-role="source"]')
     expect(source.text()).toContain(sample.source.attribution)
-    expect(source.text()).toContain('AI가 만든 결과를 사람이 다듬었습니다')
+    expect(source.text()).toContain('AI가 만든 결과를 사람이 다듬었어요')
     const link = source.get('a[target="_blank"]')
     expect(link.attributes('href')).toBe(sample.source.url)
     expect(link.attributes('rel')).toBe('noopener noreferrer')
@@ -298,6 +298,6 @@ describe('LandingSample 출처 (LP-1 AC11)', () => {
     const w = mountSample({ sample: { ...sample, source: { ...sample.source, generatedBy } } })
     await flushPromises()
 
-    expect(w.get('[data-role="source"]').text()).not.toContain('사람이 다듬었습니다')
+    expect(w.get('[data-role="source"]').text()).not.toContain('사람이 다듬었어요')
   })
 })

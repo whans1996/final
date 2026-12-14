@@ -51,10 +51,10 @@ describe('AnalysisShareLinks (WP-1 AC20)', () => {
     expect((await mountLinks()).find('[data-message="no-share-links"]').exists()).toBe(true)
 
     analysesApi.fetchShareLinks.mockRejectedValue(
-      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' }),
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' }),
     )
     expect((await mountLinks()).find('[data-error="share-links"]').text()).toBe(
-      '분석을 찾을 수 없습니다.',
+      '분석을 찾을 수 없어요.',
     )
   })
 

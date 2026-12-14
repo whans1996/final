@@ -156,7 +156,7 @@ const noFailurePath = computed(
     </header>
 
     <p v-if="flow.status === 'PENDING'" class="text-text-muted" role="status">
-      실행 흐름을 만드는 중입니다…
+      실행 흐름을 만드는 중이에요…
     </p>
 
     <div v-else-if="flow.status === 'FAILED'" class="flex flex-wrap items-center gap-3">

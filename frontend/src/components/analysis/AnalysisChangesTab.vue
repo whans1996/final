@@ -3,6 +3,7 @@
 // 새·바뀐 파일을 누르면 파일 탭으로, 새 개념 카드를 누르면 카드 상세(/concepts/{id})로 간다. 지워진 파일은 접어 둔다.
 // WP-11 AC17: 같은 프로젝트의 이전 완료 분석(bases)에서 비교할 버전을 고르면 select-base로 알리고(주소 ?base=), 그 기준으로 다시 부른다.
 // 바뀐 파일마다 "줄 차이 보기"로 FileDiffView를 펼친다.
+import { formatDate } from '@/utils/dateFormat'
 import { computed, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { FileCode, Link2 } from 'lucide-vue-next'
@@ -66,7 +67,7 @@ const bases = computed(() => result.value?.bases ?? [])
 const baseId = computed(() => props.selectedBase ?? result.value?.base?.analysisId ?? null)
 
 function baseOptionLabel(option) {
-  const day = option.createdAt ? option.createdAt.slice(0, 10) : ''
+  const day = formatDate(option.createdAt)
   return [
     option.versionNumber != null ? `v${option.versionNumber}` : '버전 없음',
     levelLabel(option.level),

@@ -129,7 +129,7 @@ defineExpose({ updateItem })
         </BaseButton>
       </div>
       <template v-else-if="files">
-        <p v-if="!files.length" class="text-text-muted">고르지 않은 파일이 없습니다.</p>
+        <p v-if="!files.length" class="text-text-muted">고르지 않은 파일이 없어요.</p>
         <template v-else>
           <input
             v-model="query"
@@ -139,7 +139,7 @@ defineExpose({ updateItem })
             aria-label="고르지 않은 파일 경로로 찾기"
             data-input="unselected-query"
           />
-          <p v-if="!filtered.length" class="text-sm text-text-muted">맞는 파일이 없습니다.</p>
+          <p v-if="!filtered.length" class="text-sm text-text-muted">맞는 파일이 없어요.</p>
           <p v-if="includeError" class="m-0 text-sm text-danger" role="alert" data-error="include">
             {{ includeError }}
           </p>

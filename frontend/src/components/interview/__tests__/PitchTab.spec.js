@@ -66,7 +66,7 @@ describe('PitchTab (I-2 AC14·AC15)', () => {
     await wrapper.find('[data-action="create"]').trigger('click')
     await flushPromises()
     expect(pitchesApi.requestPitch).toHaveBeenCalledWith(42)
-    expect(wrapper.find('[data-state="pending"]').text()).toContain('소개 자료를 만드는 중입니다…')
+    expect(wrapper.find('[data-state="pending"]').text()).toContain('소개 자료를 만드는 중이에요…')
 
     await advance(3000)
     expect(wrapper.find('[data-state="pending"]').exists()).toBe(true)
@@ -98,7 +98,7 @@ describe('PitchTab (I-2 AC14·AC15)', () => {
 
     for (let i = 0; i < 120; i++) await advance(3000)
 
-    expect(wrapper.find('[data-message="timeout"]').text()).toBe('예상보다 오래 걸리고 있습니다.')
+    expect(wrapper.find('[data-message="timeout"]').text()).toBe('예상보다 오래 걸리고 있어요.')
     const calls = pitchesApi.fetchPitch.mock.calls.length
     await advance(9000)
     expect(pitchesApi.fetchPitch).toHaveBeenCalledTimes(calls)
@@ -109,18 +109,18 @@ describe('PitchTab (I-2 AC14·AC15)', () => {
 
   it('AC14 FAILED면 서버 문구와 다시 만들기를, 409·429면 서버 문구와 다시 시도를 보인다', async () => {
     pitchesApi.fetchPitch.mockResolvedValue(
-      pitch({ status: 'FAILED', errorCode: 'LLM_503', errorMessage: 'AI 응답을 받지 못했습니다.' }),
+      pitch({ status: 'FAILED', errorCode: 'LLM_503', errorMessage: 'AI 응답을 받지 못했어요.' }),
     )
     pitchesApi.requestPitch.mockRejectedValue(
-      apiError(409, { code: 'PITCH_409', message: '지금은 소개 자료를 만들 수 없습니다.' }),
+      apiError(409, { code: 'PITCH_409', message: '지금은 소개 자료를 만들 수 없어요.' }),
     )
     const wrapper = await mountTab()
 
-    expect(wrapper.find('[data-state="failed"]').text()).toContain('AI 응답을 받지 못했습니다.')
+    expect(wrapper.find('[data-state="failed"]').text()).toContain('AI 응답을 받지 못했어요.')
     await wrapper.find('[data-action="retry-failed"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-error="request"]').text()).toContain(
-      '지금은 소개 자료를 만들 수 없습니다.',
+      '지금은 소개 자료를 만들 수 없어요.',
     )
     await wrapper.find('[data-action="retry-load"]').trigger('click')
     await flushPromises()
@@ -152,7 +152,7 @@ describe('PitchTab (I-2 AC14·AC15)', () => {
     expect(regenerate.text()).toContain('다시 만들기 (남은 0회)')
     expect(regenerate.attributes('disabled')).toBeDefined()
     expect(wrapper.find('[data-message="no-regenerations"]').text()).toBe(
-      '다시 만들기 횟수를 모두 썼습니다.',
+      '다시 만들기 횟수를 모두 썼어요.',
     )
   })
 

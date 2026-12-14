@@ -9,14 +9,14 @@ function flow(partial) {
     path: '/api/todos',
     scenario: 'NORMAL',
     status: 'DONE',
-    summary: '할 일을 저장하고 201을 돌려줍니다.',
+    summary: '할 일을 저장하고 201을 돌려줘요.',
     steps: [
       {
         no: 1,
         fileId: 101,
         path: 'src/main/java/com/example/todo/TodoController.java',
         title: '요청 받기',
-        description: '본문을 받아 검증합니다.',
+        description: '본문을 받아 검증해요.',
         startLine: 20,
         endLine: 35,
         grade: 'CODE',
@@ -54,10 +54,10 @@ describe('flowMarkdown (WP-5 AC28)', () => {
       [
         '## POST /api/todos (정상)',
         '',
-        '할 일을 저장하고 201을 돌려줍니다.',
+        '할 일을 저장하고 201을 돌려줘요.',
         '',
         '1. 요청 받기 — TodoController.java:L20-L35 ■',
-        '   본문을 받아 검증합니다.',
+        '   본문을 받아 검증해요.',
         '2. 저장 — TodoService.java:L40 □',
         '   저장소에 넣습니다.',
         '3. 기록 — AuditLogger.java □',
@@ -87,7 +87,7 @@ describe('flowMarkdown (WP-5 AC28)', () => {
       `- (웹) ${before.title} — TodoList.vue:L42 ■`,
       `  ${before.description}`,
       '1. 요청 받기 — TodoController.java:L20-L35 ■',
-      '   본문을 받아 검증합니다.',
+      '   본문을 받아 검증해요.',
       `- (웹) ${after.title} ■`,
       `  ${after.description}`,
       '',
@@ -95,13 +95,13 @@ describe('flowMarkdown (WP-5 AC28)', () => {
   })
 
   it('WP5_AC28 실패 경로는 "(실패 경로)"이고 단계가 없으면 못 찾았다는 줄을 넣는다', () => {
-    const md = flowMarkdown(flow({ scenario: 'FAILURE', steps: [], summary: '없습니다.' }))
+    const md = flowMarkdown(flow({ scenario: 'FAILURE', steps: [], summary: '없어요.' }))
 
     expect(md).toBe(
       [
         '## POST /api/todos (실패 경로)',
         '',
-        '없습니다.',
+        '없어요.',
         '',
         '코드에서 실패 경로를 찾지 못했어요',
         '',

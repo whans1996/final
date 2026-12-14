@@ -97,7 +97,7 @@ describe('ConceptNoteSection (WP-13a AC9)', () => {
     conceptsApi.saveConceptNote.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '요청 값이 올바르지 않습니다.',
+        message: '요청 값이 올바르지 않아요.',
         details: { content: '메모는 2,000자 이하로 입력하세요.' },
       }),
     )

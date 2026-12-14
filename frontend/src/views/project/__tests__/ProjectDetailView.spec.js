@@ -161,7 +161,7 @@ describe('ProjectDetailView (P-1a AC15)', () => {
 
   it('AC15 404면 "프로젝트를 찾을 수 없어요"를 보여 준다', async () => {
     projectsApi.fetchProject.mockRejectedValue(
-      apiError(404, { code: 'PROJECT_404', message: '프로젝트를 찾을 수 없습니다.' }),
+      apiError(404, { code: 'PROJECT_404', message: '프로젝트를 찾을 수 없어요.' }),
     )
 
     const { wrapper } = await mountDetail()
@@ -203,7 +203,7 @@ describe('ProjectDetailView (P-1a AC15)', () => {
     projectsApi.updateProject.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
-        message: '입력값이 올바르지 않습니다.',
+        message: '입력값이 올바르지 않아요.',
         details: { name: '프로젝트 이름은 1~100자로 입력하세요.' },
       }),
     )
@@ -282,7 +282,7 @@ describe('ProjectDetailView 삭제·합치기 (WP-11 U16 AC11)', () => {
     await wrapper.find('[data-action="delete-project"]').trigger('click')
     await settle()
     expect(dialog().textContent).toContain(
-      `분석 ${projectDetail().analyses.length}개가 모두 지워집니다`,
+      `분석 ${projectDetail().analyses.length}개가 모두 지워져요`,
     )
 
     confirmButton().click()
@@ -296,7 +296,7 @@ describe('ProjectDetailView 삭제·합치기 (WP-11 U16 AC11)', () => {
     projectsApi.deleteProject.mockRejectedValue(
       apiError(409, {
         code: 'PROJECT_409',
-        message: '진행 중인 분석이 있어 지우거나 합칠 수 없습니다.',
+        message: '진행 중인 분석이 있어 지우거나 합칠 수 없어요.',
       }),
     )
     const { wrapper, router } = await mountManage()
@@ -334,7 +334,7 @@ describe('ProjectDetailView 삭제·합치기 (WP-11 U16 AC11)', () => {
     select.dispatchEvent(new Event('change'))
     await settle()
     expect(dialog().querySelector('[data-message="different-source"]').textContent).toContain(
-      '주소가 다른 프로젝트입니다',
+      '주소가 다른 프로젝트예요',
     )
 
     confirmButton().click()

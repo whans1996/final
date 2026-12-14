@@ -28,7 +28,7 @@ describe('CodeQaThreadList (WP-15 AC15·AC16)', () => {
     const rows = wrapper.findAll('[data-conversation]')
     expect(rows.map((r) => r.attributes('data-conversation'))).toEqual(['81', '77'])
     expect(rows[0].text()).toContain('롤백은 언제 되나요?')
-    expect(rows[0].text()).toContain('3턴 · 12-11 14:05')
+    expect(rows[0].text()).toContain('3턴 · 12월 11일 14:05')
     expect(rows[1].find('[aria-current="true"]').exists()).toBe(true)
     expect(rows[0].find('[aria-current]').exists()).toBe(false)
   })
