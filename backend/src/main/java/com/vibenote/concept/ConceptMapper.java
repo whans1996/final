@@ -156,6 +156,13 @@ public interface ConceptMapper {
     /** 카드들의 공개 선수 개념, 카드마다 이름순 (WP-7 AC12). {@code conceptIds}는 비어 있으면 안 된다. */
     List<PrerequisiteRow> findPrerequisites(@Param("conceptIds") Collection<Long> conceptIds);
 
+    /** 이 카드를 선수로 갖는 공개 카드, 이름순 {@code limit}장 (UC-8 L4). */
+    List<DependentRow> findDependents(
+            @Param("conceptId") long conceptId, @Param("limit") int limit);
+
+    /** 이 카드 다음에 볼 카드 (id·이름). */
+    record DependentRow(long id, String name) {}
+
     /** concept_prerequisites 한 줄과 선수 카드 이름. */
     record PrerequisiteRow(long conceptId, long prereqId, String name) {}
 }

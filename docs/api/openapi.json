@@ -2274,6 +2274,13 @@
             },
             "type" : "array"
           },
+          "nextConcepts" : {
+            "description" : "다음 개념: 이 카드를 선수로 갖는 공개 카드, 이름순 5장 (UC-8 L4). 비로그인이면 learned는 모두 false",
+            "items" : {
+              "$ref" : "#/components/schemas/PrerequisiteItem"
+            },
+            "type" : "array"
+          },
           "prerequisites" : {
             "description" : "선수 개념 (공개 카드, 이름순, WP-7 AC12). 비로그인이면 learned는 모두 false",
             "items" : {
@@ -2316,7 +2323,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "appearances", "avgRating", "body", "category", "difficulty", "exampleCode", "id", "learningStatus", "levels", "myLearning", "name", "ncsUnits", "prerequisites", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
+        "required" : [ "appearances", "avgRating", "body", "category", "difficulty", "exampleCode", "id", "learningStatus", "levels", "myLearning", "name", "ncsUnits", "nextConcepts", "prerequisites", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
         "type" : "object"
       },
       "ConceptLevelResponse" : {

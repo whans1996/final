@@ -11,7 +11,7 @@ import ConceptCheckQuiz from '@/components/concept/ConceptCheckQuiz.vue'
 import ConceptNoteSection from '@/components/concept/ConceptNoteSection.vue'
 import MyQuestionsPanel from '@/components/concept/MyQuestionsPanel.vue'
 import LearningStatusBadge from '@/components/concept/LearningStatusBadge.vue'
-import PrerequisiteLine from '@/components/concept/PrerequisiteLine.vue'
+import ConceptFlowLine from '@/components/concept/ConceptFlowLine.vue'
 import SelfExplainPanel from '@/components/concept/SelfExplainPanel.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import ConceptLevelTabs from '@/components/concept/ConceptLevelTabs.vue'
@@ -206,7 +206,12 @@ onScopeDispose(() => disposeEsc?.())
           <BaseBadge>{{ difficultyLabel }}</BaseBadge>
         </span>
         <p class="m-0 text-text-muted [overflow-wrap:anywhere]">{{ concept.summary }}</p>
-        <PrerequisiteLine :prerequisites="concept.prerequisites ?? []" />
+        <!-- UC-8 L4: 선수 → 이 개념 → 다음 (오늘 복습 카드는 PrerequisiteLine 그대로) -->
+        <ConceptFlowLine
+          :name="concept.name"
+          :prerequisites="concept.prerequisites ?? []"
+          :next-concepts="concept.nextConcepts ?? []"
+        />
         <ReviewPlanAddButton :concept-id="concept.id" :my-learning="concept.myLearning ?? null" />
         <BaseButton variant="secondary" class="mt-3" data-action="write-post" @click="writePost">
           이 카드로 글쓰기

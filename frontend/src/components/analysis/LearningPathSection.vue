@@ -1,0 +1,117 @@
+<script setup>
+// UC-8 L2 개념 탭 맨 위 "학습 경로". 이 분석의 개념과 그 선수 개념을 선수 관계 순서로 보인다.
+// 다음에 배울 단계(첫 비학습)에만 형광펜과 "이 개념부터 보기". 상태는 글자로(✓ 학습함·읽음·아직).
+// 앞 8단계를 보이고 나머지는 "나머지 n단계 보기"로 연다. 빈 경로·읽기 실패면 구획을 그리지 않는다 (개념 목록은 그대로, spec AC6)
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { fetchLearningPath } from '@/api/analyses'
+import BaseButton from '@/components/common/BaseButton.vue'
+import FilePath from '@/components/analysis/FilePath.vue'
+import { linesQuery } from '@/utils/flowEvidence'
+
+const props = defineProps({
+  analysisId: { type: Number, required: true },
+})
+
+const emit = defineEmits(['select-file'])
+
+/** 처음 보이는 단계 수 */
+const VISIBLE = 8
+
+const path = ref(null)
+
+onMounted(async () => {
+  try {
+    path.value = (await fetchLearningPath(props.analysisId)) ?? null
+  } catch {
+    path.value = null // 경로는 보조 정보라 실패해도 개념 목록만 보인다
+  }
+})
+
+const showAll = ref(false)
+const steps = computed(() => path.value?.steps ?? [])
+const shown = computed(() => (showAll.value ? steps.value : steps.value.slice(0, VISIBLE)))
+const hiddenCount = computed(() => steps.value.length - shown.value.length)
+
+const STATUS = { LEARNED: '✓ 학습함', READ: '읽음', TODO: '아직' }
+
+function isNext(step) {
+  return step.concept.id === path.value?.nextConceptId
+}
+</script>
+
+<template>
+  <section v-if="steps.length" class="flex flex-col gap-2" data-section="learning-path">
+    <header class="flex flex-wrap items-baseline gap-x-3">
+      <h3 class="m-0 text-base font-bold">학습 경로</h3>
+      <p class="m-0 text-sm text-text-muted" data-role="path-progress">
+        {{ path.total }}단계 중 {{ path.learned }}개 학습함
+      </p>
+    </header>
+    <p class="m-0 text-sm text-text-muted">선수 개념부터 순서대로 보면 이 코드가 쉬워져요.</p>
+
+    <ol class="m-0 list-none p-0">
+      <li
+        v-for="step in shown"
+        :key="step.concept.id"
+        class="flex flex-col gap-0.5 border-b border-border px-3 py-3"
+        :class="
+          isNext(step) ? 'border-l-[3px] border-l-text' : 'border-l-[3px] border-l-transparent'
+        "
+        data-path-step
+        :data-next="isNext(step) || undefined"
+        :aria-current="isNext(step) ? 'step' : undefined"
+      >
+        <div class="flex flex-wrap items-baseline gap-x-2">
+          <span class="font-mono text-sm text-text-muted">{{ step.order }}</span>
+          <RouterLink
+            :to="`/concepts/${step.concept.id}`"
+            class="font-semibold wrap-anywhere"
+            :class="isNext(step) ? 'bg-highlight px-1 text-on-highlight' : 'text-text'"
+            data-role="path-concept"
+          >
+            {{ step.concept.name }}
+          </RouterLink>
+          <span class="text-sm text-text-muted" data-role="path-status">{{
+            STATUS[step.status] ?? '아직'
+          }}</span>
+        </div>
+        <p class="m-0 flex flex-wrap gap-x-2 text-sm text-text-muted">
+          <span>{{ step.stage }}단계</span>
+          <span data-role="path-origin">{{
+            step.origin === 'CODE' ? '내 코드' : '선수 개념'
+          }}</span>
+          <button
+            v-if="step.fileId"
+            type="button"
+            class="cursor-pointer text-left text-primary wrap-anywhere hover:underline"
+            data-action="path-open-file"
+            @click="emit('select-file', step.fileId, linesQuery(step.startLine, step.endLine))"
+          >
+            <FilePath v-if="step.filePath" :path="step.filePath" /><span v-if="step.lineHint">
+              · {{ step.lineHint }}</span
+            >
+          </button>
+        </p>
+        <RouterLink
+          v-if="isNext(step)"
+          :to="`/concepts/${step.concept.id}`"
+          class="self-start text-sm font-semibold"
+          data-action="path-start"
+        >
+          이 개념부터 보기
+        </RouterLink>
+      </li>
+    </ol>
+    <BaseButton
+      v-if="hiddenCount > 0"
+      variant="ghost"
+      size="sm"
+      class="self-start"
+      data-action="path-more"
+      @click="showAll = true"
+    >
+      나머지 {{ hiddenCount }}단계 보기
+    </BaseButton>
+  </section>
+</template>

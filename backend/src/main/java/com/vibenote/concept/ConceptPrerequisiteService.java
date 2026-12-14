@@ -60,6 +60,31 @@ public class ConceptPrerequisiteService {
                 .collect(Collectors.toMap(id -> id, id -> grouped.getOrDefault(id, List.of())));
     }
 
+    /** 다음 개념으로 보일 카드 수 (UC-8 L4). */
+    static final int NEXT_LIMIT = 5;
+
+    /**
+     * 이 카드를 선수로 갖는 공개 카드(다음 개념), 이름순 {@value #NEXT_LIMIT}장과 보는 회원의 학습함 여부 (UC-8 L4). 비회원은 모두 학습함이
+     * 아니다.
+     */
+    @Transactional(readOnly = true)
+    public List<PrerequisiteItem> findNext(Long userId, long conceptId) {
+        List<ConceptMapper.DependentRow> rows = conceptMapper.findDependents(conceptId, NEXT_LIMIT);
+        Map<Long, ConceptLearningState> states =
+                userId == null || rows.isEmpty()
+                        ? Map.of()
+                        : learningQueryService.states(
+                                userId, rows.stream().map(ConceptMapper.DependentRow::id).toList());
+        return rows.stream()
+                .map(
+                        r ->
+                                new PrerequisiteItem(
+                                        r.id(),
+                                        r.name(),
+                                        states.containsKey(r.id()) && states.get(r.id()).learned()))
+                .toList();
+    }
+
     /** 카드 하나의 선수 개념. */
     @Transactional(readOnly = true)
     public List<PrerequisiteItem> find(Long userId, long conceptId) {
