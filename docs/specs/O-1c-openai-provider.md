@@ -2,8 +2,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED |
-| 기능 ID | O-1c (로드맵 트랙 1 분석·프로젝트, 12/15) |
+| 상태 | DONE (PR #505) |
+| 기능 ID | O-1c (로드맵 트랙 1 분석·프로젝트, 계획 12/15 → 12/14) |
 | 우선순위 | T0 (시연 실호출 공급자) |
 | 영역 오너 | A 김동환 (AI·분석·학습 루프) |
 | 관련 필수 요구사항 | ⑫ 생성형 AI 활용 |
@@ -94,7 +94,7 @@ GMS 키를 더 받을 수 없고 잔여(5,540)가 남은 실호출(UC-2·3 확�
 - [x] BE 구현 (green)
 - [x] FE 문구 (green)
 - [x] `.env.example`·`deploy/compose.yml`·`deploy/README.md`·`backend/CLAUDE.md`·08·01·06·09 문서
-- [ ] reviewer 지적 사항 반영
-- [ ] PR CI 초록
+- [x] reviewer 지적 사항 반영 (dc9cd4a6), Codex ✅ e915abf (P2 1건 → #506)
+- [x] PR CI 초록
 - [ ] AC10 사람 확인
-- [ ] 상태 DONE (PR 머지 후)
+- [x] 상태 DONE (PR #505, 머지 전 완료 표시. AC10은 머지 뒤 사람 확인)
