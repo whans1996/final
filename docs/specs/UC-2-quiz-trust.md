@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #508) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | UC-2 (로드맵 트랙 6 사용자점검, 12/15~12/16) |
 | 우선순위 | 동결 예외 (12-13 사용자 점검, 기획서 7.9절) |
 | 영역 오너 | A 김동환 (퀴즈·프롬프트·학습 루프. 관리자 라우트 `router/routes/analysis.js`는 A 파일, `UserStatsMapper.xml`은 공통 → PR에서 김준섭 @멘션) |
@@ -177,4 +177,4 @@ CREATE TABLE quiz_question_reports (
 - [x] R2 정답률·오답 복습 제외, 무효 문항 다시 보이기 막기
 - [x] FE 신고 버튼·관리자 화면·무효 배지
 - [x] Q15·Q16 yml 주석·결정로그·산출물 08 (01·03·06·Schema.sql도)
-- [ ] 검증: `verify.mjs be`·`fe`
+- [x] 검증: `verify.mjs be`·`fe` (pre-push 전체, CI 초록, Codex COMPLETE 599b9bc)
