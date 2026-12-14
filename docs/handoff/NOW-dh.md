@@ -3,29 +3,28 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-14 08:49 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UC-9-common-ui
+갱신: 2026-12-14 12:59 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/O-1c-openai-provider
 
 ## 현재 기능
 
-UC 묶음 6개 머지 대기 (사람이 GitHub에서 머지) · 마지막 브랜치 `feature/UC-9-common-ui` · PR #501
+O-1c OpenAI 직접 호출 공급자 · `feature/O-1c-openai-provider` · spec 작성 전 (12-14 결정, 결정로그 12-14 마지막 행)
 
 ## 진행
 
-- [x] UC-1 #495 · UC-6 #496 · UC-7 #498 · UC-4 #497 · UC-5 #499 · UC-9 #501: CI 초록 + Codex COMPLETE + 완료 커밋
-- [x] 12-14 머지 충돌 제거: 머지 순서대로 앞 브랜치를 뒤 브랜치에 합쳐 사슬로 묶음 (UC-1 → UC-6 → UC-7 → UC-4 → UC-5 → UC-9). 시뮬레이션(merge-tree)으로 develop에 차례로 합쳐도 충돌 0 확인
-- [x] 충돌 해결: NOW-dh는 각 브랜치 것, 로드맵·WBS·간트는 각 항목 완료 행, AnalysisStructureTab(UC-4 startTrail + UC-5 useLatestRequest), auth.js(UC-9 해요체 + UC-1 blockedUntil), NcsUnitPicker(UC-6 표시를 UC-9 접기 안 칩에도, 접기 이름 "카드가 아직 없는 단위"로, 결정로그 12-14)
-- [ ] 5개 브랜치 push 뒤 Codex 재리뷰·CI 확인 (#496·#498·#497·#499·#501)
+- [x] UC 묶음 6개(#495~#501) 12/14 머지 확인, 이슈 7개 닫힘
+- [x] 첫 커밋: UC-1·4·5·6·7 끝 12/14, O-1c 새 행(12/15), UC-2 12/15~16·UC-3 12/16~17 당김, O-1b 의존 + O-1c·UC-2·UC-3 (로드맵·WBS·간트·기획서 7.8 24·7.9 5·결정로그·이슈 #485·#486)
+- [ ] `/spec O-1c` → 승인 → `/implement O-1c`
 
 ## 바로 다음 할 일
 
-머지 순서: #495 → #496 → #498 → #497 → #499 → #501 (앞 PR이 머지된 뒤 다음 PR. 각 PR은 앞 PR 커밋을 품고 있어 앞 PR 머지 전에는 차이가 크게 보인다). 모두 머지되면 develop에서 `node scripts/roadmap.mjs`로 다음 항목(UC-8 #491, UC-2·UC-3은 EV-3 뒤) 확인.
+`/spec O-1c`: `LlmConfig.providerClient()`에 `case "openai"` (기존 `SpringAiGmsLlmClient`를 base-url `https://api.openai.com/v1`·`OPENAI_API_KEY`로, `UsageLoggingLlmClient` 공급자 이름 `openai`), 사슬 `[OpenAI → GMS(키 있을 때) → Ollama]`, `application.yml` `llm.openai.*`, `.env.example`, `LlmConfigTest`, 08 문서 공급자 구성, 분석 요청 동의 문구(UC-5 N1~N3) 전송처 확인. 끝나고 dev 저장소 분석 1번 실호출(사람 요청, ~$0.15, 429 확인).
 
 ## 막힌 점
 
-없음. CI Backend가 Maven Central 429로 가끔 실패(#480) → 실패한 job만 재실행.
+없음. GMS 잔여 5,540(key-info 만료 표시 12-09, 실제 12/24로 알려짐) → 비상용.
 
 ## 주의
 
-- push 중에는 브랜치를 바꾸지 않는다 (pre-push가 작업 트리로 검증). NOW는 push 전에 커밋한다
-- 머지 순서를 바꾸면 사슬이 깨져 충돌이 다시 날 수 있다
-- BE dev 서버는 `local,demo` 프로필
+- OpenAI 키는 사람이 `~/.vibenote/.env`의 `OPENAI_API_KEY`에 넣음(dh-home ✅, 호출 확인 `gpt-4.1-mini-2025-04-14`). 키는 채팅으로 받지 않는다
+- `ANTHROPIC_API_KEY=`(Max 구독 토큰, API 키 아님) 줄은 사람에게 지우라고 안내함
+- 하네스 이슈 #480·#500은 12/15 레인 후보 (사람 승인 뒤 `lane.mjs new`)
