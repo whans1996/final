@@ -183,6 +183,33 @@ class StackDetectorTest {
     }
 
     @Test
+    void UC3_AC7_주석으로_남긴_설정의_jdbc는_DB로_보지_않는다() {
+        String properties =
+                """
+                # spring.datasource.url=jdbc:mysql://localhost/old
+                ! spring.datasource.url=jdbc:postgresql://old
+                spring.datasource.url=jdbc:sqlite:app.db
+                """;
+        String yaml =
+                """
+                spring:
+                  datasource:
+                    #   url: jdbc:mysql://localhost/old
+                    url: jdbc:mariadb://db/app # 예전 jdbc:h2:mem:test
+                """;
+
+        assertThat(StackDetector.jdbcKinds(properties)).containsExactly("sqlite");
+        assertThat(StackDetector.jdbcKinds(yaml)).containsExactly("mariadb");
+        assertThat(
+                        StackDetector.detect(
+                                List.of(
+                                        new SourceFile(
+                                                "src/main/resources/application.properties",
+                                                properties))))
+                .isEqualTo("DB SQLite");
+    }
+
+    @Test
     void UC3_AC7_테스트_범위_의존성과_테스트_폴더_설정은_DB로_보지_않는다() {
         String gradle =
                 """

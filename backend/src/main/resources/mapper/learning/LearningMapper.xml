@@ -86,7 +86,8 @@
             JOIN quizzes hw_z ON hw_z.id = hw_q.quiz_id
             JOIN analyses hw_a ON hw_a.id = hw_z.analysis_id AND hw_a.deleted_at IS NULL
             JOIN ls_last hw_la ON hw_la.question_id = hw_q.id AND NOT hw_la.is_correct
-            WHERE hw_q.concept_id IS NOT NULL AND hw_q.hidden_at IS NOT NULL
+            <!-- UC-2 R2 (PR #511 Codex 리뷰): 관리자가 무효로 인정한 문항의 오답은 막지 않는다. 주인이 숨긴 오답만 남긴다 -->
+            WHERE hw_q.concept_id IS NOT NULL AND hw_q.hidden_at IS NOT NULL AND hw_q.invalidated_at IS NULL
               AND (hw_a.user_id = #{userId}
                    OR EXISTS (SELECT 1
                               FROM team_analyses hw_ta

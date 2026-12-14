@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.ResultActions;
 class QuizReportApiTest extends QuizTestSupport {
 
     @Autowired QuizMapper quizMapper;
+    @Autowired com.vibenote.learning.LearningQueryService learningQueryService;
 
     @Test
     void UC2_AC1_근거_인용을_문항과_함께_저장한다() {
@@ -333,5 +334,26 @@ class QuizReportApiTest extends QuizTestSupport {
                                 FIXED_NOW.minusDays(1),
                                 FIXED_NOW.plusDays(1)))
                 .isEmpty();
+    }
+
+    @Test
+    void UC2_AC13_무효로_인정된_문항의_오답은_학습함을_막지_않는다() throws Exception {
+        long owner = createUser("rslearn");
+        long adminId = createUser("rslearnadm");
+        long concept = insertConcept("f14-test-학습함", "PUBLISHED");
+        long analysis = insertAnalysis(owner, false);
+        long quiz = insertQuiz(analysis);
+        List<Long> q = insertQuestions(quiz, new int[] {0, 0}, concept, concept);
+        // 같은 개념: 1번은 맞히고, 잘못 만든 2번은 틀림
+        insertAttempt(quiz, owner, FIXED_NOW.minusMinutes(10), q, 0, 1);
+        assertThat(learningQueryService.states(owner, List.of(concept)).get(concept).learned())
+                .isFalse();
+
+        report(owner, q.get(1), WRONG).andExpect(status().isCreated());
+        resolve(adminId, q.get(1), "accept").andExpect(status().isNoContent());
+
+        // 주인이 숨긴 오답과 달리, 관리자가 무효로 확정한 문항의 오답은 학습함 판정에서 빠진다 (PR #511 Codex 리뷰)
+        assertThat(learningQueryService.states(owner, List.of(concept)).get(concept).learned())
+                .isTrue();
     }
 }

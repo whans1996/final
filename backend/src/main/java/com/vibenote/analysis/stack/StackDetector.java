@@ -234,11 +234,28 @@ public final class StackDetector {
     /** 설정 원문의 {@code jdbc:<종류>} 종류들 (소문자, 나온 순서). */
     public static Set<String> jdbcKinds(String content) {
         Set<String> kinds = new LinkedHashSet<>();
-        Matcher m = JDBC.matcher(content.toLowerCase(Locale.ROOT));
+        Matcher m = JDBC.matcher(withoutComments(content).toLowerCase(Locale.ROOT));
         while (m.find()) {
             kinds.add(m.group(1));
         }
         return kinds;
+    }
+
+    /**
+     * 설정 원문에서 주석을 뺀다: {@code #}·{@code !}로 시작하는 줄과 줄 끝의 YAML 주석({@code " #"} 뒤). 예전 DB 연결을 주석으로 남긴
+     * 설정이 스택에 들지 않게 한다 (PR #511 Codex 리뷰).
+     */
+    static String withoutComments(String content) {
+        StringBuilder out = new StringBuilder();
+        for (String line : content.split("\\R", -1)) {
+            String trimmed = line.strip();
+            if (trimmed.startsWith("#") || trimmed.startsWith("!")) {
+                continue;
+            }
+            int inline = line.indexOf(" #");
+            out.append(inline < 0 ? line : line.substring(0, inline)).append('\n');
+        }
+        return out.toString();
     }
 
     /** package.json dependencies·devDependencies의 이름. 깨진 JSON이면 빈 목록. */
