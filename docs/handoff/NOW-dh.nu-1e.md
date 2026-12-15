@@ -2,7 +2,7 @@
 
 > 레인 `nu-1e`(worktree `.claude/worktrees/nu-1e`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-16 03:29 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/NU-1f-learning
+갱신: 2026-12-16 03:36 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/NU-1f-learning
 
 ## 현재 기능
 
@@ -10,16 +10,14 @@
 - 앞 항목 NU-1e는 PR #525 (Codex ✅, CI 진행, 사람 머지 대기)
 
 ## 진행
-- 커밋 f8e0d98f(구현) → 1a4f6d0b(리뷰 반영: RedPen 줄긋기 clip 와이프, aside 17.5rem, 체크 ○ 한 번만, 색종이 삭제) → d4a6e22b(스크린샷 13장·완료 표시)
-- demo --ci 6장면, 화면 점검 4조합 에러·가로 넘침 0, FE 전체 3306개 통과
-- PR #528 열림 (Roadmap NU-1f, Closes #519, @JoonseobKim), Codex 리뷰 대기
-- NU-1e PR #525: CI 초록·Codex COMPLETE, 사람 머지 대기
+- NU-1f PR #528: CI 초록(FE·E2E 스모크·하네스, BE 건너뜀), Codex COMPLETE(지적 없음). 사람 머지 대기 (Closes #519)
+- NU-1e PR #525: CI 초록, Codex COMPLETE. 사람 머지 대기
+- 점검용 BE·FE dev 서버(8081·5174)는 껐다. 점검 계정 개념 52 복습 날짜를 12/16로 옮겨 둠(lane DB `vibenote_nu_1e_demo`만)
 
 ## 바로 다음 할 일
-1. PR #528 CI·Codex 확인
-2. `node scripts/codex-review.mjs 528 --request --wait` → FINDINGS면 TDD로 고치고 스레드 답·resolve
-3. 상위 세션에 보고(두 PR, CI·Codex, 사람이 정할 것). BE·FE dev 서버(8081·5174) 끄기
-4. #525가 먼저 머지되면 이 브랜치에 `git merge origin/develop` — NOW-dh.nu-1e.md 충돌은 이 브랜치 것
+1. 사람이 #525·#528 머지. #525가 먼저 머지되고 #528이 충돌하면 이 브랜치에서 `git merge origin/develop` → `docs/handoff/NOW-dh.nu-1e.md`는 이 브랜치 것, 로드맵·WBS·간트는 두 행(NU-1e·NU-1f) 모두 완료로 남김 → push → `node scripts/codex-review.mjs 528 --status`
+2. 둘 다 머지되면 `node scripts/lane.mjs done nu-1e`로 레인 정리
+3. NU-1g·NU-1h 레인이 develop을 받을 때 RedPen strike·underline 테스트를 `[data-role=pen-wipe]`의 `vn-wipe`로 바꿔야 함 (PR #528 본문에 적음)
 
 ## 막힌 점 / 결정 필요
 - 없음
