@@ -34,15 +34,24 @@ export const OSS_LICENSES = [
   },
   // ── 글꼴 (npm으로 받아 빌드 결과물에 들어간다) ──
   {
-    name: '@fontsource/ibm-plex-sans-kr',
-    license: 'SIL Open Font License 1.1 (IBM Plex Sans KR, Copyright 2018 IBM Corp.)',
-    url: 'https://github.com/IBM/plex',
+    name: '@fontsource/noto-sans-kr',
+    license:
+      'SIL Open Font License 1.1 (Noto Sans KR, Copyright 2014-2021 Adobe (http://www.adobe.com/), Google Inc.)',
+    url: 'https://github.com/notofonts/noto-cjk',
     group: 'font',
   },
   {
-    name: '@fontsource/ibm-plex-mono',
-    license: 'SIL Open Font License 1.1 (IBM Plex Mono, Copyright 2017 IBM Corp.)',
-    url: 'https://github.com/IBM/plex',
+    name: '@fontsource/space-grotesk',
+    license:
+      'SIL Open Font License 1.1 (Space Grotesk, Copyright 2020 The Space Grotesk Project Authors)',
+    url: 'https://github.com/floriankarsten/space-grotesk',
+    group: 'font',
+  },
+  {
+    name: '@fontsource/jetbrains-mono',
+    license:
+      'SIL Open Font License 1.1 (JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors)',
+    url: 'https://github.com/JetBrains/JetBrainsMono',
     group: 'font',
   },
   // ── 백엔드 주요 의존성 (backend/build.gradle) ──

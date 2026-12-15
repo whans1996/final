@@ -122,10 +122,10 @@ const inputClass =
       <h2 class="text-lg font-bold">토큰</h2>
       <p class="text-hero font-bold">왜이코드</p>
       <p>
-        본문 IBM Plex Sans KR. 코드는
-        <code class="rounded-sm bg-code-bg px-1 text-code-text">useTheme()</code> IBM Plex Mono.
-        <mark class="bg-highlight text-on-highlight">형광펜 강조</mark>와
-        <span class="text-accent">잉크 포인트</span>.
+        본문 Noto Sans KR, 숫자 <span class="font-num font-semibold">Space Grotesk 0123</span>.
+        코드는 <code class="rounded-sm bg-code-bg px-1 text-code-text">useTheme()</code> JetBrains
+        Mono. <mark class="bg-highlight text-on-highlight">형광펜 강조</mark>와
+        <span class="text-evidence">근거 링크(길)</span>.
       </p>
       <pre
         class="overflow-x-auto rounded-md bg-code-bg p-4 text-sm text-code-text"

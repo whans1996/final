@@ -11,6 +11,8 @@
 | 관련 이슈 | #354 (알림 배지 다크 대비) |
 | 승인 | 김준섭 2026-12-05 |
 
+> **12-15 NU-1a로 값이 바뀌었다.** 팔레트·글꼴(Noto Sans KR·Space Grotesk·JetBrains Mono)·반경(10·14)·그림자(라이트 한 단계)·글자 크기의 정본은 `docs/specs/NU-1-new-ui-question-path.md` 5.2·5.3절과 `frontend/src/assets/main.css`다. 이 문서의 값 표는 이력이며, 소스 검사(형광펜 위 `text-on-highlight`, 색 리터럴 금지, 코드 줄 `bg-highlight-line`)는 그대로 유지한다.
+
 ## 1. 목적
 
 F-29a 토큰(크림 바탕 + 청록 + 코랄)이 2026년의 "AI 기본값" 조합이라 화면이 AI가 만든 것처럼 보인다 (점검 문서 `docs/점검/2026-12-04-확장계획.md` 2부 "UI 개편"). 12-04 #370 합의로 v2(흰 종이·검정 잉크·형광펜 노랑 하나, IBM Plex Sans KR·Mono, 상자 대신 1px 선)를 채택했다.

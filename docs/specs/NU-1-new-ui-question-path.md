@@ -186,17 +186,20 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 | 새 `border-input` | #E4E2DC | #353B4D | 입력 테두리 |
 | `primary` · `accent` / `evidence` (path) | #2347FF | #8FA2FF | 근거 링크, 길 선, 주 버튼 |
 | 새 `primary-pressed` | #1A36D6 | #A9B8FF | 주 버튼 눌림 |
-| `primary-soft` | NU-1a에서 정함 (evidence 8~12% 섞음) | 〃 | 선택된 행 바탕 |
+| `primary-soft` | #E9EDFF (evidence 10%를 surface에 섞음) | #25293D (12%) | 선택된 행 바탕 |
 | 새 `path-glow` | #6E8BFF | #B7C4FF | 선 위를 흐르는 빛. 장식만, 글자 금지 |
 | `highlight` (mark) · `on-highlight` | #FFE14D · #14161B | #FFE14D · #14161B | 형광펜 바탕과 그 위 글자 |
 | `highlight-line` | #FFE14D | 노랑 22% 투명 | 코드 줄 강조 (UV-1 AC7 유지) |
 | `danger` / `pen` | #C0262D | #FF8A80 | 첨삭·오답·오류 |
 | `success` / `ok` | #157A4A | #5FD39A | 정답·완료 (모양 ○ 함께) |
 | `on-solid` | #FFFFFF | #0D0F14 | primary·danger 위 글자 |
-| `warning`·`info`와 `-soft` 4개, `danger-soft`·`success-soft` | NU-1a에서 새 바탕 기준으로 다시 정한다 | 〃 | 상태 알림 |
+| `success-soft` | #E4F3EA | #132A20 | 상태 알림 (success 글자 4.68·8.17:1) |
+| `warning` · `warning-soft` | #8F5300 · #FCF0D9 | #F2B65C · #2F2513 | 상태 알림 (5.46·8.33:1) |
+| `info` · `info-soft` | #1D5F8A · #E2EEF7 | #8CC4EA · #14263A | 상태 알림 (5.83·8.19:1) |
+| `danger-soft` | #FCE7E5 | #3B1B1D | 상태 알림 (danger 글자 4.98·6.76:1) |
 
-- "NU-1a에서 정함" 값은 AC-A3 대비 검사를 통과하는 값으로 정하고, 같은 PR에서 이 표에 숫자를 적는다
-- 그림자는 라이트만 쓴다. 다크는 테두리(`border-input`)로 층을 나눈다
+- "NU-1a에서 정함"이던 값(primary-soft·상태 색)은 NU-1a에서 AC-A3 대비 검사를 통과하는 값으로 정해 위 표에 적었다 (괄호는 라이트·다크 대비)
+- 그림자는 라이트만 쓴다 (`shadow-1` `0 10px 30px -8px` 잉크 12%, `shadow-2` `0 18px 48px -12px` 잉크 18%). 다크는 `shadow-1` 없음, `shadow-2`는 테두리(`0 0 0 1px border-input`)로 층을 나눈다
 
 ### 5.3 글자·간격·움직임 (NU-1a)
 
@@ -276,7 +279,7 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 
 `/implement`가 진행하며 체크한다. PR마다 브랜치 `feature/NU-1<x>-slug`, PR 본문 `Roadmap: NU-1<x>`, 김준섭 @멘션.
 
-- [ ] NU-1a 토큰·글꼴·금지 목록 (AC-A1~A9)
+- [x] NU-1a 토큰·글꼴·금지 목록 (AC-A1~A9)
 - [ ] NU-1b 연출 부품 (AC-B1~B9)
 - [ ] NU-1c 앱 셸 (AC-C1~C5, AC-G)
 - [ ] NU-1d 랜딩 (AC-D1~D5, AC-G)

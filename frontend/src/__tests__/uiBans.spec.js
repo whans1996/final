@@ -135,3 +135,67 @@ describe('랜딩 스크롤 연출 제거 (WP-12b AC6)', () => {
     expect(bad).toEqual([])
   })
 })
+
+// NU-1a AC-A8: 무한 반복 애니메이션은 빛 점 keyframes(vn-glow-dot·vn-ring) 밖에서 쓰지 않는다 (NU-1 spec 5.4절).
+// 화면마다 반복은 선 위를 흐르는 빛 점 하나뿐이다. CSS 규칙·class(animate-[…])·인라인 style·Web Animations(iterations: Infinity)를 본다.
+// main.css도 src 안이라 함께 훑는다. 주석·안내 문구 속 단어("infinite")는 animation 선언이 아니면 걸리지 않는다
+const INFINITE = /(?<![a-z])infinite(?![a-z])/i // animate-[…_infinite]의 _ 앞뒤도 잡는다
+const INFINITE_OK = /(?<![a-z-])vn-(?:glow-dot|ring)(?![a-z-])/
+
+/** 파일 내용(주석 제거) → 허용 목록 밖 무한 반복 */
+function infiniteIn(text) {
+  const hits = []
+  // CSS 규칙 블록 (<style>·.css, 인라인 style 객체도 중괄호 안이다)
+  for (const [block] of text.matchAll(/\{[^{}]*\}/g)) {
+    if (INFINITE.test(block) && /animation/.test(block) && !INFINITE_OK.test(block))
+      hits.push(`CSS: ${block.replace(/\s+/g, ' ').trim()}`)
+  }
+  for (const str of nestedStrings(text)) {
+    // 인라인 style 문자열 ('animation: vn-x 1s infinite')
+    if (/\banimation(?:-iteration-count)?\s*:/.test(str)) {
+      if (INFINITE.test(str) && !INFINITE_OK.test(str)) hits.push(`style: ${str}`)
+      continue
+    }
+    // class 토큰 (animate-[vn-x_1s_infinite])
+    for (const token of str.split(/\s+/)) {
+      if (/animate-\[/.test(token) && INFINITE.test(token) && !INFINITE_OK.test(token))
+        hits.push(`class: ${token}`)
+    }
+  }
+  for (const [hit] of text.matchAll(/\biterations\s*:\s*Infinity\b/g)) hits.push(`JS: ${hit}`)
+  return [...new Set(hits)]
+}
+
+describe('무한 반복 허용 목록 (NU-1a AC-A8)', () => {
+  it('NU1a AC-A8 src(테스트 제외)의 .vue·.js·.css에 빛 점 keyframes 밖 무한 반복이 없다', () => {
+    const bad = []
+    for (const [file, text] of Object.entries(sources(/\.(vue|js|css)$/))) {
+      for (const hit of infiniteIn(text)) bad.push(`${file}: ${hit}`)
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('NU1a AC-A8 검사기: CSS·class·인라인 style·Web Animations의 무한 반복을 잡는다', () => {
+    const cases = [
+      `.dot { animation: vn-bob 2s ease infinite; }`,
+      `.x { animation-name: vn-bob; animation-iteration-count: infinite; }`,
+      `<span class="size-2 animate-[vn-blink_1s_infinite]" />`,
+      `<i :style="{ animation: 'vn-bob 1s infinite' }" />`,
+      `el.animate(frames, { duration: 900, iterations: Infinity })`,
+    ]
+    for (const src of cases) expect(infiniteIn(stripComments(src)), `${src}`).not.toEqual([])
+  })
+
+  it('NU1a AC-A8 검사기: 빛 점 keyframes·문구 속 단어·infinity 계산은 지나친다', () => {
+    const src = [
+      `.dot { animation: vn-glow-dot 2.4s var(--vn-ease) infinite; }`,
+      `.ring { animation: vn-ring 3s ease-out infinite; }`,
+      `<span class="animate-[vn-glow-dot_2s_infinite] size-2" />`,
+      `// animation: vn-bob 1s infinite 는 쓰지 않는다`,
+      `const msg = '무한 반복(infinite)은 빛 점 하나만'`,
+      `.pill { border-radius: calc(infinity * 1px); }`,
+      `.once { animation: vn-rail-fill 0.2s ease-out both; }`,
+    ].join('\n')
+    expect(infiniteIn(stripComments(src))).toEqual([])
+  })
+})

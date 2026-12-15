@@ -1,9 +1,10 @@
 왜이코드 (WayCode) — 제3자 자산 표기
 
-이 저장소의 빌드 결과물에는 아래 글꼴이 포함된다 (npm 패키지에서 가져와 Vite가 dist/assets로 복사, F-29a·UV-1).
+이 저장소의 빌드 결과물에는 아래 글꼴이 포함된다 (npm 패키지에서 가져와 Vite가 dist/assets로 복사, F-29a·NU-1a).
 
-- IBM Plex Sans KR (npm `@fontsource/ibm-plex-sans-kr`) — Copyright 2018 IBM Corp. SIL Open Font License 1.1 (OFL-1.1). https://github.com/IBM/plex
-- IBM Plex Mono (npm `@fontsource/ibm-plex-mono`) — Copyright 2017 IBM Corp. SIL Open Font License 1.1 (OFL-1.1). https://github.com/IBM/plex
+- Noto Sans KR (npm `@fontsource/noto-sans-kr`) — Copyright 2014-2021 Adobe (http://www.adobe.com/), Google Inc. SIL Open Font License 1.1 (OFL-1.1). https://github.com/notofonts/noto-cjk
+- Space Grotesk (npm `@fontsource/space-grotesk`) — Copyright 2020 The Space Grotesk Project Authors. SIL Open Font License 1.1 (OFL-1.1). https://github.com/floriankarsten/space-grotesk
+- JetBrains Mono (npm `@fontsource/jetbrains-mono`) — Copyright 2020 The JetBrains Mono Project Authors. SIL Open Font License 1.1 (OFL-1.1). https://github.com/JetBrains/JetBrainsMono
 
 그 밖의 오픈소스 의존성(MIT·ISC·Apache-2.0 등)의 이름·라이선스·주소는 앱의 `/licenses` "사용한 소프트웨어·글꼴" 절(`frontend/src/content/ossLicenses.js`)에 있다.
 
