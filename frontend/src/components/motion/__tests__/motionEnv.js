@@ -13,7 +13,7 @@ export function mockMatchMedia(queries = {}) {
 
 export const REDUCED = { '(prefers-reduced-motion: reduce)': true }
 
-// IntersectionObserver 모의: 만든 관찰자를 instances에 모으고, emit(isIntersecting)으로 콜백을 부른다
+// IntersectionObserver 모의: 만든 관찰자를 instances에 모으고, emit(isIntersecting, ratio)으로 콜백을 부른다 (ratio 기본: 들어옴 1, 나감 0)
 export function mockIntersectionObserver() {
   const instances = []
   class FakeIO {
@@ -34,9 +34,9 @@ export function mockIntersectionObserver() {
       this.disconnected = true
       this.targets.clear()
     }
-    emit(isIntersecting) {
+    emit(isIntersecting, intersectionRatio = isIntersecting ? 1 : 0) {
       this.callback(
-        [...this.targets].map((target) => ({ target, isIntersecting })),
+        [...this.targets].map((target) => ({ target, isIntersecting, intersectionRatio })),
         this,
       )
     }

@@ -12,7 +12,9 @@ export function useInView(target, { threshold = 0.2, rootMargin = '0px' } = {}) 
   const observer = new window.IntersectionObserver(
     (entries) => {
       const entry = entries[entries.length - 1]
-      if (entry) inView.value = entry.isIntersecting
+      // IO는 처음 관찰할 때 비율과 상관없이 한 번 부르고, 1px만 겹쳐도 isIntersecting은 true다.
+      // threshold만큼 보여야 들어온 것으로 본다 (브라우저가 경계에서 0.1999처럼 주는 오차는 봐준다, Codex 리뷰)
+      if (entry) inView.value = entry.isIntersecting && entry.intersectionRatio >= threshold - 0.01
     },
     { threshold, rootMargin },
   )
