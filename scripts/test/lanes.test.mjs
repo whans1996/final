@@ -194,12 +194,12 @@ test('세션 시작 블록: 작업 트리 하나·후보 없음이면 없음, �
   assert.deepEqual(one.banner, ['🧵 동시 레인 후보: WP-4 (승인 뒤 node scripts/lane.mjs new <ID> --open)']);
   // 상한에 닿으면 후보를 보이지 않고, 다른 세션을 건드리지 말라는 안내
   const lane = { root: '/r/.claude/worktrees/wp-4', main: false, lane: 'wp-4', branch: 'feature/WP-4-x', ports: portsOf(1) };
-  const two = sessionsBlock({ trees: [main, lane], here: 'wp-4', candidates: cand });
+  const two = sessionsBlock({ trees: [main, lane], here: 'wp-4', candidates: cand, max: 2 });
   assert.doesNotMatch(two.context, /띄울 만한/);
   assert.match(two.context, /레인 wp-4 · feature\/WP-4-x · BE :8081 · FE :5174 ← 이 세션/);
   assert.match(two.context, /git switch/);
   assert.deepEqual(two.banner, ['🧵 wp-4 2/2']);
-  const three = sessionsBlock({ trees: [main, lane, { ...lane, lane: 'x', ports: null }], here: null });
+  const three = sessionsBlock({ trees: [main, lane, { ...lane, lane: 'x', ports: null }], here: null, max: 2 });
   assert.match(three.context, /상한 2개를 넘었다/);
   assert.match(three.context, /포트 미등록/);
 });
