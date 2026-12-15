@@ -126,7 +126,8 @@ async function onDelete() {
           {{ formatDateTime(comment.createdAt) }}
         </time>
         <span v-if="comment.edited" class="text-text-muted" data-role="edited">(수정됨)</span>
-        <!-- 머리 줄 안의 글자 버튼이라 BaseButton(높이·배경 있음) 대신 토큰 클래스로 둔다 (CD-1b AC8) -->
+        <!-- 머리 줄 안의 글자 버튼이라 BaseButton(높이·배경 있음) 대신 토큰 클래스로 둔다 (CD-1b AC8).
+             640px 미만은 BaseButton sm처럼 44px 누를 자리 (UC-9 U8, ST-1) -->
         <span
           v-if="(mine || replyable || reportable || admin) && !editing"
           class="ms-auto flex gap-2"
@@ -134,7 +135,7 @@ async function onDelete() {
           <button
             v-if="replyable"
             type="button"
-            class="cursor-pointer border-0 bg-transparent p-0 text-text-muted hover:underline"
+            class="min-h-11 min-w-11 cursor-pointer border-0 bg-transparent p-0 sm:min-h-0 sm:min-w-0 text-text-muted hover:underline"
             data-action="reply-comment"
             @click="emit('reply')"
           >
@@ -143,7 +144,7 @@ async function onDelete() {
           <template v-if="mine">
             <button
               type="button"
-              class="cursor-pointer border-0 bg-transparent p-0 text-text-muted hover:underline"
+              class="min-h-11 min-w-11 cursor-pointer border-0 bg-transparent p-0 sm:min-h-0 sm:min-w-0 text-text-muted hover:underline"
               data-action="edit-comment"
               @click="emit('edit')"
             >
@@ -151,7 +152,7 @@ async function onDelete() {
             </button>
             <button
               type="button"
-              class="cursor-pointer border-0 bg-transparent p-0 text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+              class="min-h-11 min-w-11 cursor-pointer border-0 bg-transparent p-0 sm:min-h-0 sm:min-w-0 text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-50"
               data-action="delete-comment"
               :disabled="deleting"
               @click="onDelete"
@@ -163,7 +164,7 @@ async function onDelete() {
             <button
               v-if="reportable"
               type="button"
-              class="cursor-pointer border-0 bg-transparent p-0 text-text-muted hover:underline"
+              class="min-h-11 min-w-11 cursor-pointer border-0 bg-transparent p-0 sm:min-h-0 sm:min-w-0 text-text-muted hover:underline"
               data-action="report-comment"
               @click="reportOpen = true"
             >
@@ -172,7 +173,7 @@ async function onDelete() {
             <button
               v-if="admin"
               type="button"
-              class="cursor-pointer border-0 bg-transparent p-0 text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+              class="min-h-11 min-w-11 cursor-pointer border-0 bg-transparent p-0 sm:min-h-0 sm:min-w-0 text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-50"
               data-action="admin-delete-comment"
               :disabled="deleting"
               @click="adminDeleteOpen = true"

@@ -38,7 +38,7 @@ src/
   - `RowList`(`loading`·`error`·`empty`·`emptyMessage`, `@retry`. 모두 한 줄) + `RowItem`(`as`·`to`·`selected`·`disabled`·`disabledReason`): 카드 격자 대신 1px 선으로 나눈 행. 올림 `bg-primary-soft`, 누름 `bg-border`, 선택은 왼쪽 3px 잉크 줄·굵게·`bg-primary-soft`
   - `StepRail`(`steps=[{key,label}]`, `v-model`, `label`): 선로 단계 표시(지나옴 작은 ■·지금 큰 ■·남음 □), 누르기·←→, 움직임 1
   - `ScenarioTabs`(`items=[{value,label,meta?}]`, `v-model`): 세로 시나리오 목록, ↑↓·Home·End로 포커스, Enter·Space로 고름
-  - `FactLine`(`items=[{label,value}]`): 숫자 타일 대신 고정폭 사실 한 줄 `<dl>`
+  - `FactLine`(`items=[{label,value,attrs?}]`, `attrs`는 그 항목 줄에 붙음 예 `data-stat`): 숫자 타일 대신 고정폭 사실 한 줄 `<dl>`
   - `EvidenceMark`(`kind` code ■·partial ◩·ai □·guess ?·none –, `label`로 글자만 바꿈): 기호와 글자를 늘 함께, 색 없이
   - `BaseKbd`(`keys=['Ctrl','K']`): 키캡. 맥은 `Ctrl`·`Mod`가 ⌘
   - `BasePopover`(`title`, `#trigger`·기본 슬롯, `v-model:open`): 640 이상은 트리거 근처 1px 선 상자(Esc는 트리거로 포커스 복귀, 바깥 클릭은 누른 곳으로), 미만은 아래 시트(버튼·링크 44px)

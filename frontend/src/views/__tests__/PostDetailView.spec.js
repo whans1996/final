@@ -110,6 +110,8 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
     const { wrapper } = await mountDetail()
     expect(wrapper.text()).toContain('게시글을 찾을 수 없어요.')
     expect(wrapper.find('a[href="/community"]').exists()).toBe(true)
+    // ST-1: 위 "← 목록으로"와 같은 링크를 안내 아래에 또 두지 않는다
+    expect(wrapper.findAll('a[href="/community"]')).toHaveLength(1)
 
     postsApi.fetchPost.mockRejectedValue(apiError(500, { message: '서버 오류입니다.' }))
     const failed = await mountDetail()
