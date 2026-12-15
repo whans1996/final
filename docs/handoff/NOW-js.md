@@ -1,26 +1,28 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-14 15:37 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/ST-1-uc-screen-check
+갱신: 2026-12-15 14:41 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/ST-1-b-now-o1b-wait
 
 ## 현재 기능
 
-**ST-1 UC 머지 뒤 B 화면 로컬 확인** · 브랜치 `feature/ST-1-uc-screen-check` (develop d605cb18에서, PR #504 머지 뒤) · spec 없음, 로드맵 ST-1 (12/15~12/20) · Opus/medium
+**ST-1 안정화 B 몫 · O-1b 새 배포 대기** · 브랜치 `feature/ST-1-b-now-o1b-wait` (NOW만) · 로드맵 ST-1 (12/15~12/20) · Opus/medium · O-1b(A, 12/18~12/20) 뒤 배포 점검
 
 ## 진행
-- ✅ PR #503(산출물 03·06·09)·#504(#451 O-1a 배포 확인) 머지 12-14, #451 닫힘
-- ✅ A의 UC-6·7·9(#496·#498·#501) 뒤 B 화면 로컬 확인: 비로그인 14·로그인 10·관리자 6 (데스크톱·모바일 30개) 모두 통과. 카드 240장, 능력단위로 찾기·선수 개념·NCS 수준·복습 계획 능력단위로 담기·해요체 확인
-- 참고: NCS 단위 선택기(`NcsUnitPicker`)는 카드 목록·복습 계획에서만 쓴다 (관리자 편집에는 원래 없음)
-- 로컬 관리자 확인은 새 로컬 계정 + 사람 로그인 쿠키로 했고, 쿠키 파일은 삭제함 (로컬 DB는 배포 계정과 따로)
+- ✅ PR #509·#513·#514·#515·#516 12-15 머지 (B 화면 다듬기, 관리자 신고 대기열 점검, NOW 정리, 03 ERD 머리말 V68·테이블 62개)
+- ✅ 배포 주소 재확인(12-15 14:40): `/api/concepts?size=1` total 220 → 아직 `deploy-1211`, 12-14 #504에서 이미 점검한 빌드라 재점검 불필요
+- B 영역 열린 이슈 없음, 열린 PR 없음. A는 ST-1 A 몫 시작 전, O-1b 12/18~12/20
+- 지금 B가 할 일 없음 (대기)
 
 ## 바로 다음 할 일
-1. 이 브랜치(작업로그·NOW만) PR(`Roadmap: ST-1 (일부)`): CI 초록이면 사람이 머지
-2. 12/20 UC-8 머지 뒤: B 화면 스크린샷 재촬영. 샘플 체험 `SC-43-samples-*`, 참조 없는 옛 `WP-4-SC-36-samples-*`·`WP-4-SC-07-sample-quiz-*` 삭제 (`node scripts/pr-screens.mjs`)
-3. O-1b(12/18~20) 최종 배포 뒤 배포 주소에서 B 화면 한 번 더 (헤드 있는 브라우저로 사람이 로그인 → `ui-check.mjs --base … --storage`)
+1. 이 브랜치(NOW·작업로그만) PR → CI·Codex 뒤 머지. PR 본문 `Roadmap: ST-1`
+2. O-1b 새 배포 확인: `curl -s 'https://waycode-app.duckdns.org/api/concepts?size=1' | grep -o '"total":[0-9]*'`가 240이면 새 배포. 그 뒤 B 화면 점검: `node scripts/ui-check.mjs <경로…> --base https://waycode-app.duckdns.org --mobile [--storage <쿠키>]`, #504 표의 화면 + 12-14 로컬 30개 목록. 로그인은 사람이 헤드 있는 창에서
+3. 12/21 REL-1: 리허설 2회 · 보고서 · 발표 자료 · 제출 zip
 
 ## 막힌 점 / 결정 필요
-- 없음. A에게 전할 것: 관리자 비밀번호가 메신저로 공유됨 → O-1b 전 교체, 평가 봇 "노출 초대 코드 취소" 권고 확인
+- O-1b(A) 새 배포 대기. 사람 결정 필요한 것 없음
 
 ## 주의
-- **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다**. 과금 LLM 호출은 사용자 승인 뒤에만. Gradle 한 번에 하나. stash pop 금지
-- 커밋·push·`verify.mjs harness`는 `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())")`를 붙인다 (안 붙이면 레인 테스트 4개 실패)
+- **최종 산출물(발표 자료·최종 스크린샷)은 A·B 작업과 FE 수정이 모두 끝난 뒤에** (12-15 사용자). 06 옛 SC-18 스크린샷(타일)도 그때
+- `docs/진행현황.md`의 "V66·테이블 61개"는 주간 `/progress`가 맞춘다
+- **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다**. 과금 LLM 호출 금지, **GMS 키는 시연 때만**. Gradle 한 번에 하나. stash pop 금지
+- 커밋·push는 `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())")`. `.env`는 사람이 직접 편집. 로컬 BE `SAMPLE_ANALYSIS_IDS=11`, LLM mock

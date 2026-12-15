@@ -11,6 +11,7 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import UserWishes from '@/components/concept/UserWishes.vue'
 import FollowSummary from '@/components/follow/FollowSummary.vue'
 import UserChallenges from '@/components/challenge/UserChallenges.vue'
+import FactLine from '@/components/common/FactLine.vue'
 import UserPublicAnalyses from '@/components/user/UserPublicAnalyses.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePageTitle } from '@/composables/usePageTitle'
@@ -32,6 +33,19 @@ const joinedAt = computed(() => formatDate(profile.value?.createdAt))
 const accuracy = computed(() =>
   stats.value?.quizAccuracy == null ? '-' : `${stats.value.quizAccuracy}%`,
 )
+const statItems = computed(() => [
+  {
+    label: '완료한 분석',
+    value: stats.value?.analysisCount,
+    attrs: { 'data-stat': 'analysisCount' },
+  },
+  {
+    label: '학습한 카드',
+    value: stats.value?.learnedConceptCount,
+    attrs: { 'data-stat': 'learnedConceptCount' },
+  },
+  { label: '퀴즈 정답률', value: accuracy.value, attrs: { 'data-stat': 'quizAccuracy' } },
+])
 
 // 늦게 도착한 이전 요청의 응답은 버린다 (A→B→A처럼 같은 id로 돌아와도 구분된다). 화면을 떠나도 버린다 (V-4)
 const latest = useLatestRequest()
@@ -83,30 +97,8 @@ watch(userId, load, { immediate: true })
       </header>
 
       <h2 class="mt-6 text-lg">학습 통계</h2>
-      <!-- 480px는 이전 전 @media(max-width:480px) 배치를 그대로 지키려고 남긴 임의 브레이크포인트다 (sm: 640이면 480~640px 배치가 바뀜, CD-1b) -->
-      <ul class="mt-3 mb-0 grid list-none grid-cols-1 gap-3 p-0 min-[480px]:grid-cols-3">
-        <li
-          data-stat="analysisCount"
-          class="flex flex-col gap-1 rounded-sm border border-border bg-surface p-4"
-        >
-          <strong class="text-xl">{{ stats.analysisCount }}</strong>
-          <span class="text-sm text-text-muted">완료한 분석</span>
-        </li>
-        <li
-          data-stat="learnedConceptCount"
-          class="flex flex-col gap-1 rounded-sm border border-border bg-surface p-4"
-        >
-          <strong class="text-xl">{{ stats.learnedConceptCount }}</strong>
-          <span class="text-sm text-text-muted">학습한 카드</span>
-        </li>
-        <li
-          data-stat="quizAccuracy"
-          class="flex flex-col gap-1 rounded-sm border border-border bg-surface p-4"
-        >
-          <strong class="text-xl">{{ accuracy }}</strong>
-          <span class="text-sm text-text-muted">퀴즈 정답률</span>
-        </li>
-      </ul>
+      <!-- 숫자 타일 대신 사실 한 줄 (WP-12a 피할 것, ST-1) -->
+      <FactLine class="mt-3" data-role="learning-stats" :items="statItems" />
 
       <UserPublicAnalyses :user-id="userId" :is-me="isMe" />
       <UserWishes :user-id="userId" :is-me="isMe" />

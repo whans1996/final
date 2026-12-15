@@ -10,6 +10,7 @@ import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { planDateLabel } from '@/utils/quizFormat'
+import InlineMarkdown from '@/components/concept/InlineMarkdown'
 
 const props = defineProps({
   conceptId: { type: Number, required: true },
@@ -110,9 +111,11 @@ async function addToReview() {
               />
               <span class="grid min-w-0 gap-1 [overflow-wrap:anywhere]">
                 <span data-field="choice-text">
-                  {{
-                    answered && choice.conceptId === conceptId && summary ? summary : choice.text
-                  }}
+                  <InlineMarkdown
+                    :source="
+                      answered && choice.conceptId === conceptId && summary ? summary : choice.text
+                    "
+                  />
                 </span>
                 <span v-if="answered" class="text-sm text-text-muted" data-field="choice-name">
                   <span v-if="choice.conceptId === conceptId" class="font-semibold text-text"

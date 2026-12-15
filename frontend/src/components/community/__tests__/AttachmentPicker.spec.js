@@ -144,6 +144,76 @@ describe('AttachmentPicker (F-17 AC17)', () => {
     expect(emitted(wrapper)).toEqual({ type: 'CONCEPT', id: 13, label: 'JWT 서명' })
   })
 
+  it('ST-1 (U10) 입력을 멈추면 0.3초 뒤 찾고, 검색어를 다 지우면 결과를 비운다', async () => {
+    vi.useFakeTimers()
+    try {
+      conceptsApi.fetchConcepts.mockResolvedValue({
+        items: [concept()],
+        page: 1,
+        size: 10,
+        total: 1,
+      })
+      const wrapper = mountPicker()
+      await chooseMode(wrapper, 'concept')
+      const input = wrapper.find('input[name="conceptKeyword"]')
+
+      await input.setValue('jw')
+      await input.setValue('jwt')
+      await vi.advanceTimersByTimeAsync(299)
+      expect(conceptsApi.fetchConcepts).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      await flushPromises()
+      expect(conceptsApi.fetchConcepts).toHaveBeenCalledTimes(1)
+      expect(conceptsApi.fetchConcepts).toHaveBeenCalledWith(
+        { keyword: 'jwt', size: 10 },
+        { signal: expect.any(AbortSignal) },
+      )
+      expect(wrapper.findAll('[data-concept-option]')).toHaveLength(1)
+
+      await input.setValue('')
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+      expect(conceptsApi.fetchConcepts).toHaveBeenCalledTimes(1)
+      expect(wrapper.findAll('[data-concept-option]')).toHaveLength(0)
+      expect(wrapper.text()).not.toContain('검색 결과가 없어요')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('ST-1 (U10) Enter는 기다리던 자동 검색을 버리고 바로 한 번만 찾는다', async () => {
+    vi.useFakeTimers()
+    try {
+      conceptsApi.fetchConcepts.mockResolvedValue({ items: [], page: 1, size: 10, total: 0 })
+      const wrapper = mountPicker()
+      await chooseMode(wrapper, 'concept')
+      const input = wrapper.find('input[name="conceptKeyword"]')
+
+      await input.setValue('jwt')
+      await input.trigger('keydown', { key: 'Enter' })
+      await vi.advanceTimersByTimeAsync(500)
+      await flushPromises()
+      expect(conceptsApi.fetchConcepts).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('ST-1 (U10) 빈 칸에서 찾기를 누르면 전처럼 카드 10개를 둘러본다', async () => {
+    conceptsApi.fetchConcepts.mockResolvedValue({ items: [concept()], page: 1, size: 10, total: 1 })
+    const wrapper = mountPicker()
+    await chooseMode(wrapper, 'concept')
+
+    await wrapper.find('[data-action="search-concepts"]').trigger('click')
+    await flushPromises()
+
+    expect(conceptsApi.fetchConcepts).toHaveBeenCalledWith(
+      { keyword: '', size: 10 },
+      { signal: expect.any(AbortSignal) },
+    )
+    expect(wrapper.findAll('[data-concept-option]')).toHaveLength(1)
+  })
+
   it('AC17 #172 Enter로 연달아 찾으면 늦게 온 이전 결과가 마지막 검색 결과를 덮지 않는다', async () => {
     const pending = []
     conceptsApi.fetchConcepts.mockImplementation(

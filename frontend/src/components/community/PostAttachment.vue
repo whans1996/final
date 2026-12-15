@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { LEVELS } from '@/utils/authValidation'
 import { categoryLabel } from '@/utils/conceptCategories'
 import { ATTACHMENT_ICONS } from './boardTypes'
+import InlineMarkdown from '@/components/concept/InlineMarkdown'
 
 const props = defineProps({
   analysis: { type: Object, default: null },
@@ -56,7 +57,7 @@ const difficultyLabel = computed(
           difficultyLabel
         }}</span>
       </span>
-      <span class="text-text-muted">{{ concept.summary }}</span>
+      <span class="text-text-muted"><InlineMarkdown :source="concept.summary" /></span>
     </RouterLink>
     <p v-else class="m-0 text-text-muted">
       {{ ATTACHMENT_ICONS.CONCEPT }} 볼 수 없는 개념 카드예요

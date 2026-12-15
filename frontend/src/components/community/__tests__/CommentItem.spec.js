@@ -195,6 +195,20 @@ describe('CommentItem (F-18 AC11·AC13)', () => {
     expect(wrapper.emitted('reply')).toHaveLength(1)
   })
 
+  it('ST-1 머리 줄 글자 버튼은 640px 미만에서 44px 이상 누를 자리가 있다 (UC-9 U8)', () => {
+    const touch = ['min-h-11', 'min-w-11', 'sm:min-h-0', 'sm:min-w-0']
+    const others = mountItem({ replyable: true, reportable: true, admin: true })
+    const own = mountItem({ mine: true })
+    const buttons = [
+      ...['reply-comment', 'report-comment', 'admin-delete-comment'].map((a) =>
+        others.find(`[data-action="${a}"]`),
+      ),
+      ...['edit-comment', 'delete-comment'].map((a) => own.find(`[data-action="${a}"]`)),
+    ]
+
+    for (const button of buttons) expect(button.classes()).toEqual(expect.arrayContaining(touch))
+  })
+
   it('WP-13b AC12 답글은 들여쓰고 "@닉네임"을 앞에 붙이며 #comment-{id}로 찾을 수 있다', () => {
     const wrapper = mountItem({
       comment: comment({ id: 140, parentId: 101, replyToNickname: '코딩새싹', content: '저도요' }),

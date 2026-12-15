@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseTabs from '@/components/common/BaseTabs.vue'
 import MarkdownBody from '@/components/concept/MarkdownBody.vue'
+import InlineMarkdown from '@/components/concept/InlineMarkdown'
 import { LEVELS } from '@/utils/authValidation'
 import { availableLevels, initialLevel, levelContent } from '@/utils/conceptLevels'
 
@@ -70,7 +71,7 @@ const fallbackNotice = computed(() => {
             data-role="level-summary"
             class="m-0 self-start rounded-sm bg-highlight px-1 font-semibold text-on-highlight [overflow-wrap:anywhere]"
           >
-            {{ contents[item.value].summary }}
+            <InlineMarkdown :source="contents[item.value].summary" />
           </p>
           <MarkdownBody v-if="contents[item.value].body" :source="contents[item.value].body" />
         </div>
