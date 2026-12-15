@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 퀴즈 문항 신고·관리자 처리 (UC-2 R1, docs/specs/UC-2-quiz-trust.md) -->
+<mapper namespace="com.vibenote.quiz.report.QuizReportMapper">
+
+    <resultMap id="access" type="com.vibenote.quiz.report.QuestionAccess">
+        <constructor>
+            <arg column="analysis_id" javaType="_long"/>
+            <arg column="owner_id" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findQuestionAccess" resultMap="access">
+        SELECT a.id AS analysis_id, a.user_id AS owner_id
+        FROM quiz_questions q
+        JOIN quizzes z ON z.id = q.quiz_id
+        JOIN analyses a ON a.id = z.analysis_id AND a.deleted_at IS NULL
+        WHERE q.id = #{questionId}
+    </select>
+
+    <resultMap id="report" type="com.vibenote.quiz.report.QuizReport">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="user_id" javaType="_long"/>
+            <arg column="question_id" javaType="_long"/>
+            <arg column="reason" javaType="com.vibenote.quiz.report.QuizReportReason"/>
+            <arg column="comment" javaType="java.lang.String"/>
+            <arg column="status" javaType="com.vibenote.quiz.report.QuizReportStatus"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findMine" resultMap="report">
+        SELECT id, user_id, question_id, reason, comment, status, created_at, updated_at
+        FROM quiz_question_reports
+        WHERE user_id = #{userId} AND question_id = #{questionId}
+    </select>
+
+    <!-- 동시 요청이 먼저 넣은 행: 일관 읽기 스냅숏에 안 보이므로 잠금 읽기로 최신 행을 본다 -->
+    <select id="lockMine" resultMap="report">
+        SELECT id, user_id, question_id, reason, comment, status, created_at, updated_at
+        FROM quiz_question_reports
+        WHERE user_id = #{userId} AND question_id = #{questionId}
+        FOR UPDATE
+    </select>
+
+    <insert id="insert">
+        INSERT INTO quiz_question_reports (user_id, question_id, reason, comment, status, created_at, updated_at)
+        VALUES (#{userId}, #{questionId}, #{reason}, #{comment}, 'OPEN', #{now}, #{now})
+    </insert>
+
+    <update id="updateOpen">
+        UPDATE quiz_question_reports
+        SET reason = #{reason}, comment = #{comment}, updated_at = #{now}
+        WHERE id = #{id} AND status = 'OPEN'
+    </update>
+
+    <resultMap id="reportedQuestion" type="com.vibenote.quiz.report.ReportedQuestion">
+        <constructor>
+            <arg column="question_id" javaType="_long"/>
+            <arg column="analysis_id" javaType="_long"/>
+            <arg column="type" javaType="com.vibenote.quiz.domain.QuestionType"/>
+            <arg column="question" javaType="java.lang.String"/>
+            <arg column="choices" javaType="[Ljava.lang.String;"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="answer_index" javaType="_int"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="explanation" javaType="java.lang.String"/>
+            <arg column="evidence" javaType="com.vibenote.quiz.QuizEvidence"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="report_count" javaType="_int"/>
+            <arg column="last_reported_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findReportedQuestions" resultMap="reportedQuestion">
+        SELECT q.id AS question_id, z.analysis_id, q.type, q.question, q.choices, q.answer_index, q.code,
+               q.explanation, q.evidence, r.report_count, r.last_reported_at
+        FROM (SELECT question_id, COUNT(*) AS report_count, MAX(updated_at) AS last_reported_at
+              FROM quiz_question_reports
+              WHERE status = #{status}
+              GROUP BY question_id) r
+        JOIN quiz_questions q ON q.id = r.question_id
+        JOIN quizzes z ON z.id = q.quiz_id
+        ORDER BY r.last_reported_at DESC, q.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countReportedQuestions" resultType="long">
+        SELECT COUNT(DISTINCT question_id) FROM quiz_question_reports WHERE status = #{status}
+    </select>
+
+    <select id="findReports" resultMap="report">
+        SELECT id, user_id, question_id, reason, comment, status, created_at, updated_at
+        FROM quiz_question_reports
+        WHERE status = #{status} AND question_id IN
+        <foreach collection="questionIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY updated_at DESC, id DESC
+    </select>
+
+    <update id="resolveOpen">
+        UPDATE quiz_question_reports
+        SET status = #{status}, resolved_at = #{now}
+        WHERE question_id = #{questionId} AND status = 'OPEN'
+    </update>
+
+    <update id="invalidateQuestion">
+        UPDATE quiz_questions
+        SET invalidated_at = COALESCE(invalidated_at, #{now}), hidden_at = COALESCE(hidden_at, #{now})
+        WHERE id = #{questionId}
+    </update>
+</mapper>

@@ -2,6 +2,7 @@
 // SC-07 "개념" 탭 (F-08 AC8·AC9). 분석 코드에 쓰인 공개 카드를 1회 불러와 카드와 위치·맥락을 보여 준다.
 // 카드를 누르면 상세(/concepts/{id}, F-10)로, 위치를 누르면 파일 탭으로 간다.
 // 회원은 카드를 골라 한 번에 복습에 담는다 (WP-7 AC29, U11).
+// 맨 위에 학습 경로(UC-8 L2, LearningPathSection)를 두고, 경로를 못 읽으면 그 구획만 없다.
 // 주인은 연결을 숨기고(숨긴 연결 n개에서 되살림) 공개 카드를 검색해 직접 연결한다 (WP-7 AC28, I4). 직접 연결은 "직접 연결" 표시.
 import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { computed, onMounted, ref } from 'vue'
@@ -17,6 +18,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import JobBadge from '@/components/job/JobBadge.vue'
+import LearningPathSection from '@/components/analysis/LearningPathSection.vue'
 import { linesQuery } from '@/utils/flowEvidence'
 
 const props = defineProps({
@@ -158,6 +160,12 @@ async function link(concept) {
     </div>
 
     <template v-else-if="result">
+      <LearningPathSection
+        v-if="result.items.length"
+        :key="result.items.map((i) => i.concept.id).join(',')"
+        :analysis-id="analysisId"
+        @select-file="(fileId, lines) => emit('select-file', fileId, lines)"
+      />
       <p
         v-if="result.pendingCount > 0"
         class="rounded-sm bg-bg px-4 py-3"

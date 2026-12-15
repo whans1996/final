@@ -767,20 +767,28 @@ describe('ConceptDetailView (WP-13a AC4·AC9·AC14 배지·메모·확인 문항
     expect(second.wrapper.find('[data-field="learned-at"]').exists()).toBe(false)
   })
 
-  it('WP-7b AC12 학습하지 않은 선수 개념이 있으면 요약 아래 "먼저 보면 좋은 카드"가 보인다', async () => {
+  it('WP-7b AC12·UC-8 AC8 요약 아래 "선수 → 이 개념 → 다음" 흐름이 보이고 학습한 선수에는 ✓', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(
-      detail({ prerequisites: [{ id: 12, name: 'HTTP 헤더', learned: false }] }),
+      detail({
+        prerequisites: [{ id: 12, name: 'HTTP 헤더', learned: false }],
+        nextConcepts: [{ id: 40, name: '필터 체인', learned: false }],
+      }),
     )
     const { wrapper } = await mountDetail()
-    const line = wrapper.find('header [data-role="prerequisites"]')
-    expect(line.text()).toContain('먼저 보면 좋은 카드')
-    expect(line.find('a').attributes('href')).toBe('/concepts/12')
+    const line = wrapper.find('header [data-role="concept-flow"]')
+    expect(line.text()).toContain('먼저')
+    expect(line.find('[data-action="prerequisite"]').attributes('href')).toBe('/concepts/12')
+    expect(line.find('[data-action="next-concept"]').attributes('href')).toBe('/concepts/40')
 
     conceptsApi.fetchConcept.mockResolvedValue(
       detail({ prerequisites: [{ id: 12, name: 'HTTP 헤더', learned: true }] }),
     )
     const second = await mountDetail()
-    expect(second.wrapper.find('[data-role="prerequisites"]').exists()).toBe(false)
+    expect(second.wrapper.find('[data-action="prerequisite"]').text()).toContain('✓')
+
+    conceptsApi.fetchConcept.mockResolvedValue(detail({ prerequisites: [] }))
+    const third = await mountDetail()
+    expect(third.wrapper.find('[data-role="concept-flow"]').exists()).toBe(false)
   })
 
   it('WP-7b AC13 회원에게만 내 문항 절이 있다', async () => {

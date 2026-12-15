@@ -4,7 +4,7 @@
 
     <sql id="columns">
         id, user_id, project_id, project_version_id, source_type, source_url, source_ref, source_subdir, stack_summary,
-        project_name, title, memo, level, status, progress, is_public,
+        unsupported_extensions AS unsupported_extensions_json, project_name, title, memo, level, status, progress, is_public,
         error_code, error_message, created_at, updated_at, quiz_status, quiz_regenerations,
         focus, concept_status, concept_reruns
     </sql>
@@ -96,6 +96,14 @@
         </if>
     </sql>
 
+    <!-- UC-8 L3: 대시보드 다음 개념을 찾을 최근 완료 분석 -->
+    <select id="findRecentDone" resultType="com.vibenote.analysis.domain.Analysis">
+        SELECT <include refid="columns"/> FROM analyses
+        WHERE user_id = #{userId} AND status = 'DONE' AND deleted_at IS NULL
+        ORDER BY completed_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
     <select id="findOwned" resultType="com.vibenote.analysis.domain.Analysis">
         SELECT <include refid="columns"/> FROM analyses
         WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
@@ -176,8 +184,14 @@
 
     <!-- F-26a 5.5절: 인덱스 전체 (선별 여부와 상관없음). 개요 입력의 README·파일 목록용이라 내용은 루트 README.md만 읽는다 -->
     <select id="findIndexFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        <!-- UC-3 Q5: 빌드·설정 요약을 만들도록 빌드 파일·package.json·application 설정 원문도 준다 (키를 가린 원문) -->
         SELECT id, analysis_id, path, layer, selected, importance, role,
-               CASE WHEN LOWER(path) = 'readme.md' THEN content END AS content, summary
+               CASE WHEN LOWER(path) = 'readme.md'
+                         OR LOWER(SUBSTRING_INDEX(path, '/', -1))
+                            IN ('build.gradle', 'build.gradle.kts', 'pom.xml', 'package.json')
+                         OR LOWER(SUBSTRING_INDEX(path, '/', -1))
+                            REGEXP '^application[a-z0-9_.-]*[.](yml|yaml|properties)$'
+                    THEN content END AS content, summary
         FROM analysis_files
         JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE analysis_id = #{analysisId} ORDER BY id

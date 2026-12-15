@@ -6,12 +6,14 @@ import JobMapPanel from '@/components/job/JobMapPanel.vue'
 import * as jobsApi from '@/api/jobs'
 import * as usersApi from '@/api/users'
 import * as reviewPlansApi from '@/api/reviewPlans'
+import * as conceptsApi from '@/api/concepts'
 import { apiError } from '@/views/__tests__/viewTestUtils'
 import { EMPTY_MAP, jobMap, jobs, postings, recommendations } from './fixtures'
 
 vi.mock('@/api/jobs')
 vi.mock('@/api/users')
 vi.mock('@/api/reviewPlans')
+vi.mock('@/api/concepts')
 
 function stubWide() {
   vi.stubGlobal(
@@ -26,12 +28,12 @@ function stubWide() {
 }
 
 let wrapper
-async function mountPanel() {
+async function mountPanel(path = '/dashboard') {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }],
   })
-  await router.push('/dashboard')
+  await router.push(path)
   wrapper = mount(JobMapPanel, { attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
   return wrapper
@@ -144,6 +146,92 @@ describe('JobMapPanel 직무 역량 지도 (WP-8 AC22·AC23·AC26)', () => {
     expect(panel().querySelector('[role="alert"]').textContent).toContain(
       '능력단위를 찾을 수 없어요.',
     )
+  })
+
+  it('UC-8 AC9 역을 열면 그 능력단위 카드 5장을 난이도 → 이름 순과 학습 상태 글자로 보이고, 다시 열면 다시 읽지 않는다', async () => {
+    const card = (id, name, difficulty, learningStatus = null) => ({
+      id,
+      name,
+      difficulty,
+      learningStatus,
+    })
+    conceptsApi.fetchConcepts.mockResolvedValue({
+      items: [
+        card(1, '다', 'SENIOR'),
+        card(2, '나', 'BEGINNER', 'LEARNED'),
+        card(3, '가', 'BEGINNER'),
+        card(4, '라', 'JUNIOR'),
+        card(5, '마', 'JUNIOR'),
+        card(6, '바', 'BEGINNER'),
+      ],
+      page: 1,
+      size: 50,
+      total: 6,
+    })
+    await mountPanel()
+
+    await openStation('2001020413_19v4')
+
+    expect(conceptsApi.fetchConcepts).toHaveBeenCalledWith(
+      expect.objectContaining({ ncsUnit: '2001020413_19v4' }),
+    )
+    const list = panel().querySelector('[data-role="station-cards"]')
+    const names = [...list.querySelectorAll('a[data-action="open-station-card"]')].map((a) =>
+      a.textContent.trim(),
+    )
+    expect(names).toEqual(['가', '나', '바', '라', '마'])
+    expect(list.querySelector('a').getAttribute('href')).toBe('/concepts/3')
+    expect(list.textContent).toContain('학습함')
+    expect(panel().querySelector('[data-action="open-ncs-cards"]').textContent).toContain(
+      '전체 6장',
+    )
+
+    await openStation('2001020413_19v4') // 닫기
+    await openStation('2001020413_19v4') // 다시 열기
+    expect(conceptsApi.fetchConcepts).toHaveBeenCalledTimes(1)
+  })
+
+  it('UC-8 AC9 카드를 못 읽으면 안내와 기존 카드 보기 링크만, 카드 없는 역은 읽지 않는다', async () => {
+    conceptsApi.fetchConcepts.mockRejectedValue(new Error('boom'))
+    await mountPanel()
+
+    await openStation('2001020413_19v4')
+
+    const box = panel()
+    expect(box.querySelector('[data-role="station-cards-error"]').textContent).toContain(
+      '카드를 불러오지 못했어요',
+    )
+    expect(box.querySelector('[data-role="station-cards"]')).toBeNull()
+    expect(box.querySelector('a[data-action="open-ncs-cards"]')).not.toBeNull()
+
+    await openStation('2001020413_19v4') // 닫기
+    await openStation('2001020408_16v2')
+    expect(conceptsApi.fetchConcepts).toHaveBeenCalledTimes(1)
+  })
+
+  it('UC-8 AC9 읽기에 실패한 역은 다시 열면 다시 읽는다', async () => {
+    conceptsApi.fetchConcepts.mockRejectedValueOnce(new Error('boom'))
+    conceptsApi.fetchConcepts.mockResolvedValueOnce({
+      items: [{ id: 9, name: '조인', difficulty: 'BEGINNER', learningStatus: null }],
+      page: 1,
+      size: 50,
+      total: 1,
+    })
+    await mountPanel()
+
+    await openStation('2001020413_19v4')
+    expect(panel().querySelector('[data-role="station-cards-error"]')).not.toBeNull()
+    await openStation('2001020413_19v4') // 닫기
+    await openStation('2001020413_19v4') // 다시 열기
+
+    expect(conceptsApi.fetchConcepts).toHaveBeenCalledTimes(2)
+    expect(panel().querySelector('[data-role="station-cards"]').textContent).toContain('조인')
+  })
+
+  it('UC-8 AC11 ?job=으로 들어오면 그 직무 지도를 그린다 (분석 개요 빈 직무 안내 링크)', async () => {
+    await mountPanel('/dashboard?job=SECURITY#job-map')
+
+    expect(jobsApi.fetchJobMap).toHaveBeenCalledWith('SECURITY', expect.anything())
   })
 
   it('AC22 카드 없는 역은 팝오버에 "카드 준비 중"만 보인다', async () => {

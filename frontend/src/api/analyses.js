@@ -181,6 +181,15 @@ export function fetchAnalysisConcepts(id) {
 }
 
 /**
+ * 분석의 학습 경로 (UC-8 L2): 개념 탭 공개 카드와 그 공개 선수 개념(깊이 3, 10장까지, 학습함인 선수 제외)을 선수 관계 순서로.
+ * 같은 단계는 난이도 → 선수 먼저 → 이름. status는 보는 회원 기준(비회원은 모두 TODO). 개념 탭과 같은 범위, 404 ANALYSIS_404.
+ * @returns {Promise<{ steps: { order: number, stage: number, origin: 'CODE'|'PREREQ', concept: object, fileId: number|null, filePath: string|null, lineHint: string|null, startLine: number|null, endLine: number|null, prerequisiteIds: number[], status: 'LEARNED'|'READ'|'TODO' }[], nextConceptId: number|null, total: number, learned: number }>}
+ */
+export function fetchLearningPath(id) {
+  return http.get(`/analyses/${id}/learning-path`).then((res) => res.data)
+}
+
+/**
  * 개념 추출이 실패(FAILED)·0개(EMPTY)였던 내 DONE 분석에서 개념만 다시 뽑는다 (202, WP-5 AC35). 끝났는지는 fetchAnalysis로 본다.
  * 분석당 2회를 넘으면 429 ANALYSIS_029, READY·RUNNING·null이면 409 ANALYSIS_030, DONE 아님 409 ANALYSIS_009, 503 LLM_001.
  * @returns {Promise<{ conceptStatus: 'RUNNING', conceptRerunsLeft: number }>}

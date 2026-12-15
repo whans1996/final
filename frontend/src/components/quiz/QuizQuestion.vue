@@ -6,9 +6,11 @@
 // 풀이 모드에는 "확신해요" 체크가 있다 (WP-7 AC5, v-model:confident). 확신하고 틀리면 그 카드 복습을 내일로 당긴다.
 // popDelay를 받으면(방금 제출한 결과) 정답 배지와 "복습을 마쳤어요" 줄을 그 지연 뒤 한 번 튀긴다 (U-1c AC5).
 // 유형(WP-7 AC18): OX는 "맞다"·"아니다" 두 칸을 한 줄에, CODE_BLANK는 질문 아래 코드 상자(빈칸 ____)를 보인다.
+// 결과 모드에는 "문항 신고"를 붙인다 (UC-2 R1 AC14).
 import { computed } from 'vue'
 import CodeBlock from '@/components/common/CodeBlock.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
+import QuizQuestionReport from '@/components/quiz/QuizQuestionReport.vue'
 import RewardPop from '@/components/reward/RewardPop.vue'
 import { reviewLabel } from '@/utils/quizFormat'
 import { identityOrder } from '@/utils/quizShuffle'
@@ -31,6 +33,11 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'update:confident'])
 
 /** 정답일 때만 튄다. 오답에는 벌주는 연출을 넣지 않는다 */
+// UC-2: 저장된 문항(숫자 id)만 신고한다. 랜딩 샘플 퀴즈(B, id 'landing-sample')는 비회원·저장 안 된 문항이라 신고 버튼이 없다
+const reportId = computed(() => {
+  const id = props.result?.questionId ?? props.question.id
+  return Number.isInteger(id) ? id : null
+})
 const popKey = computed(() => (props.popDelay !== null && props.result?.correct ? 1 : null))
 
 const choices = computed(() => props.result?.choices ?? props.question.choices)
@@ -144,6 +151,7 @@ function choiceClass(index) {
         {{ reviewLabel(result.review) }}
       </RewardPop>
       <ConceptCard v-if="result.concept" :concept="result.concept" />
+      <QuizQuestionReport v-if="reportId !== null" :question-id="reportId" />
     </template>
   </li>
 </template>

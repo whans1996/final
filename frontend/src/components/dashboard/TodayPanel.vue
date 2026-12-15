@@ -2,7 +2,9 @@
 // 대시보드 "오늘 할 일" (WP-7 AC27·AC24·AC25). 학습 현황(learning-summary)의 오늘 복습 수·목표량 진행·연속을 한 줄씩,
 // 기념일이면 "7일 연속 학습했어요" 글자 배지 하나(폭죽·카운터 없음), 면접일이 있으면 "면접까지 D-8 · 그날까지 복습 n개",
 // 그 아래에 이번 달 달력(LearningCalendar, 스스로 불러옴)을 둔다.
+// UC-8 AC7: 학습 현황의 nextConcept가 있으면 "다음에 배울 개념" 한 줄(카드 링크 + "○○ 분석의 n단계")을 달력 위에 둔다.
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FactLine from '@/components/common/FactLine.vue'
@@ -64,6 +66,19 @@ const target = computed(() => {
         <BaseBadge tone="primary">{{ summary.milestone }}일 연속 학습했어요</BaseBadge>
       </p>
       <p v-if="target" class="m-0 text-sm" data-target>{{ target }}</p>
+      <p v-if="summary.nextConcept" class="m-0 text-sm" data-next-concept>
+        <span class="text-text-muted">다음에 배울 개념</span>
+        <RouterLink
+          :to="`/concepts/${summary.nextConcept.concept.id}`"
+          class="mx-1 font-semibold"
+          data-action="next-concept"
+        >
+          {{ summary.nextConcept.concept.name }}
+        </RouterLink>
+        <span class="text-text-muted">
+          · {{ summary.nextConcept.analysisTitle }} 분석의 {{ summary.nextConcept.stage }}단계
+        </span>
+      </p>
       <LearningCalendar />
     </template>
   </div>

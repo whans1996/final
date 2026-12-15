@@ -553,11 +553,11 @@ class IncrementalPipelineTest extends VersionTestSupport {
             insertConcept("p1b-test-K%02d".formatted(i));
         }
         insertConcept("p1b-test-X");
-        // v1: K01~K15는 S2 (max-links 15)
+        // v1: K01~K15는 S2~S6에 3개씩 (max-links 15, UC-3 Q3 같은 파일 연결 3개 상한)
         String[] v1Answer = new String[30];
         for (int i = 0; i < 15; i++) {
             v1Answer[i * 2] = "p1b-test-K%02d".formatted(i + 1);
-            v1Answer[i * 2 + 1] = "2";
+            v1Answer[i * 2 + 1] = String.valueOf(2 + i % 5);
         }
         answerConcept(v1Answer);
         Versions v = analyzedV1("ac4cap", project(8));

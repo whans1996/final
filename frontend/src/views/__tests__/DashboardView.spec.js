@@ -58,6 +58,7 @@ function learningSummary(partial = {}) {
     milestone: null,
     targetDate: null,
     plansBeforeTarget: null,
+    nextConcept: null,
     ...partial,
   }
 }
@@ -174,6 +175,7 @@ describe('DashboardView (F-16 SC-04)', () => {
       expect(panel.find('table').exists()).toBe(true)
       expect(panel.find('[data-milestone]').exists()).toBe(false)
       expect(panel.find('[data-target]').exists()).toBe(false)
+      expect(panel.find('[data-next-concept]').exists()).toBe(false)
       // 학습 현황과 같은 요청을 쓴다
       expect(learningApi.fetchLearningSummary).toHaveBeenCalledTimes(1)
     })
@@ -198,6 +200,29 @@ describe('DashboardView (F-16 SC-04)', () => {
       const badge = section(wrapper, 'today-panel').find('[data-milestone]')
       expect(badge.text()).toBe('7일 연속 학습했어요')
       expect(badge.find('[data-tone]').exists()).toBe(true)
+    })
+
+    it('UC-8 AC7 다음에 배울 개념이 있으면 카드 링크와 분석의 단계가 한 줄로 보인다', async () => {
+      learningApi.fetchLearningSummary.mockResolvedValue(
+        learningSummary({
+          nextConcept: {
+            analysisId: 42,
+            analysisTitle: 'realworld',
+            stage: 2,
+            concept: concept(35),
+            origin: 'PREREQ',
+            filePath: null,
+            lineHint: null,
+          },
+        }),
+      )
+      const { wrapper } = await mountView()
+
+      const line = section(wrapper, 'today-panel').find('[data-next-concept]')
+      expect(line.text()).toContain('다음에 배울 개념')
+      expect(line.text()).toContain('복습35')
+      expect(line.text()).toContain('realworld 분석의 2단계')
+      expect(line.find('[data-action="next-concept"]').attributes('href')).toBe('/concepts/35')
     })
 
     it('AC25 면접일이 있으면 D-n과 그날까지 복습 수가 보인다', async () => {

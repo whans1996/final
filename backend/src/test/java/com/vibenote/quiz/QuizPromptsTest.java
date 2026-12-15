@@ -6,6 +6,7 @@ import com.vibenote.analysis.concept.LinkedConcept;
 import com.vibenote.analysis.domain.AnalysisFile;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** F-14 AC2 입력 구성 (6.2절), F-27b AC7 흔한 오해 조각. */
@@ -46,7 +47,7 @@ class QuizPromptsTest {
 
         assertThat(input.concepts()).isEqualTo("(없음)");
         assertThat(input.conceptIds()).isEmpty();
-        assertThat(input.files()).contains("<<<FILE no=1 path=A.java layer=service>>>\nx");
+        assertThat(input.files()).contains("<<<FILE no=1 path=A.java layer=service>>>\n1: x");
     }
 
     @Test
@@ -65,7 +66,7 @@ class QuizPromptsTest {
     }
 
     @Test
-    void AC2_코드는_파일당_3000자로_자르고_줄_번호를_붙이지_않는다() {
+    void UC2_AC4_코드는_줄_번호를_붙이고_파일당_3000자로_자르며_넣은_파일의_원문을_돌려준다() {
         QuizPrompts.Input input =
                 QuizPrompts.input(
                         List.of(),
@@ -75,10 +76,27 @@ class QuizPromptsTest {
                         PROPS);
 
         assertThat(input.files())
-                .startsWith("<<<FILE no=1 path=a/A.java layer=controller>>>\nclass A {}\nint x;")
-                .contains("<<<FILE no=2 path=b/B.java layer=service>>>\n" + "y".repeat(3000))
-                .contains("(이하 2000자 생략)")
-                .doesNotContain("1: class A");
+                .startsWith(
+                        "<<<FILE no=1 path=a/A.java layer=controller>>>\n1: class A {}\n2: int x;")
+                .contains("<<<FILE no=2 path=b/B.java layer=service>>>\n1: " + "y".repeat(2997))
+                .contains("자 생략)");
+        assertThat(input.sources()).containsOnlyKeys(1, 2);
+        assertThat(input.sources().get(1))
+                .isEqualTo(new QuizEvidence.Source("a/A.java", "1: class A {}\n2: int x;"));
+        assertThat(input.sources().get(2).seen()).startsWith("1: yyy").contains("자 생략)");
+    }
+
+    @Test
+    void UC2_AC1_상한에_걸려_빠진_파일은_근거_원문에_없다() {
+        List<AnalysisFile> files = new ArrayList<>();
+        for (long id = 1; id <= 12; id++) {
+            files.add(file(id, "F" + id + ".java", "service", "z".repeat(2900)));
+        }
+
+        QuizPrompts.Input input = QuizPrompts.input(List.of(), files, PROPS);
+
+        long coded = input.files().lines().filter(l -> l.startsWith("<<<FILE no=")).count();
+        assertThat(input.sources()).hasSize((int) coded).doesNotContainKey(12);
     }
 
     @Test
@@ -93,6 +111,43 @@ class QuizPromptsTest {
 
         assertThat(input.concepts().length() + input.files().length()).isLessThanOrEqualTo(24000);
         assertThat(input.files()).contains("no=7 ").doesNotContain("no=8 ");
+    }
+
+    @Test
+    void UC3_AC2_코드는_layer_라운드로빈으로_넣고_근거_원문_키는_원래_파일_번호다() {
+        List<AnalysisFile> files = new ArrayList<>();
+        for (long id = 1; id <= 8; id++) {
+            files.add(file(id, "web/C" + id + ".java", "controller", "c".repeat(2900)));
+        }
+        files.add(file(9, "svc/S.java", "service", "class S {}"));
+        files.add(file(10, "map/M.java", "mapper", "interface M {}"));
+
+        QuizPrompts.Input input = QuizPrompts.input(List.of(), files, PROPS);
+
+        // 컨트롤러가 앞자리를 다 가져가지 않는다: 9(service)·10(mapper)이 들어가고 번호는 원래 순서
+        assertThat(input.sources()).containsKeys(1, 9, 10);
+        assertThat(input.sources().get(9).path()).isEqualTo("svc/S.java");
+        assertThat(input.files().indexOf("<<<FILE no=9 "))
+                .isGreaterThan(input.files().indexOf("<<<FILE no=2 "));
+    }
+
+    @Test
+    void UC3_AC4_퀴즈_코드에서_import_줄을_빼고_원문_줄_번호를_둔다() {
+        QuizPrompts.Input input =
+                QuizPrompts.input(
+                        List.of(),
+                        List.of(
+                                file(
+                                        1,
+                                        "A.java",
+                                        "service",
+                                        "package a;\nimport java.util.List;\nclass A {}")),
+                        PROPS);
+
+        assertThat(input.files())
+                .contains(">>>\n3: class A {}\n<<<END FILE>>>")
+                .doesNotContain("import");
+        assertThat(input.sources().get(1).seen()).isEqualTo("3: class A {}");
     }
 
     @Test
@@ -191,6 +246,22 @@ class QuizPromptsTest {
         assertThat(input.misconceptions()).isEqualTo("- A.java: o‹‹‹END FILE>>>");
     }
 
+    @Test
+    void UC3_AC5_프롬프트의_파일당_문항_수는_파서_상한과_같고_최대_문항_수를_넘지_않는다() {
+        Map<Integer, QuizEvidence.Source> one =
+                Map.of(1, new QuizEvidence.Source("A.java", "1: class A {}"));
+        Map<Integer, QuizEvidence.Source> five = new java.util.HashMap<>();
+        for (int i = 1; i <= 5; i++) {
+            five.put(i, new QuizEvidence.Source("F" + i + ".java", "1: class F {}"));
+        }
+
+        // 파일 1개를 2문항으로 묶어 두면 최소 5문항을 못 채운다 (PR #511 Codex 리뷰)
+        assertThat(QuizPrompts.perFileMax(one, 10)).isEqualTo("10");
+        assertThat(QuizPrompts.perFileMax(five, 10)).isEqualTo("2");
+        assertThat(QuizPrompts.perFileMax(five, 1)).isEqualTo("1");
+        assertThat(QuizPrompts.perFileMax(Map.of(), 3)).isEqualTo("3");
+    }
+
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.EnumSource(com.vibenote.common.Level.class)
     void F27b_AC7_퀴즈_템플릿에_흔한_오해_절과_정답_유일_규칙이_있다(com.vibenote.common.Level level) {
@@ -204,9 +275,11 @@ class QuizPromptsTest {
                                         "stack", "웹 프로젝트",
                                         "concepts", "(없음)",
                                         "misconceptions", "- A.java: 오해표시",
-                                        "files", "code"));
+                                        "files", "code",
+                                        "perFileMax", "7"));
 
         assertThat(template)
+                .contains("같은 파일인 문항은 7개까지")
                 .contains("## 흔한 오해 (오답 보기 소재)", "- A.java: 오해표시")
                 .contains("정답의 근거는 코드여야 한다")
                 .contains("코드 근거로 분명히 틀린")

@@ -4,7 +4,7 @@ import http from '@/api/http'
 
 /**
  * 분석의 퀴즈 (정답·해설·개념은 담지 않는다). 남의·없는 분석이면 404 ANALYSIS_404, 퀴즈가 없으면 404 QUIZ_404.
- * @returns {Promise<{ quizId: number, analysisId: number, questions: { id: number, no: number, question: string, choices: string[], type: 'MCQ' | 'OX' | 'CODE_BLANK', code: string | null }[], lastAttempt: { attemptId: number, score: number, total: number, createdAt: string } | null, owner: boolean, hiddenQuestions: { id: number, question: string }[] }>}
+ * @returns {Promise<{ quizId: number, analysisId: number, questions: { id: number, no: number, question: string, choices: string[], type: 'MCQ' | 'OX' | 'CODE_BLANK', code: string | null }[], lastAttempt: { attemptId: number, score: number, total: number, createdAt: string } | null, owner: boolean, hiddenQuestions: { id: number, question: string, invalidated: boolean }[] }>}
  */
 export function fetchAnalysisQuiz(analysisId) {
   return http.get(`/analyses/${analysisId}/quiz`).then((res) => res.data)
@@ -63,10 +63,33 @@ export function fetchWrongNotes() {
 
 /**
  * 내 분석 퀴즈 문항을 숨기거나 다시 보인다 (WP-7 AC19). 응답은 fetchAnalysisQuiz와 같은 형식(owner·hiddenQuestions 포함)이다.
- * 404 ANALYSIS_404(주인 아님)·QUIZ_404, 409 QUIZ_409(보이는 마지막 문항).
+ * 404 ANALYSIS_404(주인 아님)·QUIZ_404, 409 QUIZ_409(보이는 마지막 문항)·QUIZ_004(신고 인정으로 무효가 된 문항을 다시 보이기, UC-2).
  */
 export function setQuestionHidden(analysisId, questionId, hidden) {
   return http
     .patch(`/analyses/${analysisId}/quiz/questions/${questionId}`, { hidden })
+    .then((res) => res.data)
+}
+
+// 퀴즈 문항 신고 (UC-2 R1, docs/specs/UC-2-quiz-trust.md 3.1절)
+
+/** 신고 사유 (서버 허용값과 같은 순서). */
+export const QUIZ_REPORT_REASONS = [
+  { value: 'WRONG_ANSWER', label: '정답이 틀렸어요' },
+  { value: 'AMBIGUOUS', label: '정답이 여러 개예요' },
+  { value: 'NOT_IN_CODE', label: '코드에 없는 내용이에요' },
+  { value: 'OTHER', label: '그 밖의 문제' },
+]
+
+/**
+ * 볼 수 있는 문항을 신고한다 (새 신고 201, 처리 전 신고 고침 200). 같은 사람이 다시 보내면 사유·설명이 바뀐다.
+ * 400 COMMON_400(사유·설명 300자), 404 QUIZ_404(볼 수 없는 문항), 409 QUIZ_003(이미 처리된 신고).
+ * @param {number} questionId
+ * @param {{ reason: 'WRONG_ANSWER' | 'AMBIGUOUS' | 'NOT_IN_CODE' | 'OTHER', comment?: string }} body
+ * @returns {Promise<{ questionId: number, reason: string, comment: string | null, status: 'OPEN' | 'ACCEPTED' | 'REJECTED', reportedAt: string }>}
+ */
+export function reportQuizQuestion(questionId, { reason, comment }) {
+  return http
+    .post(`/quiz-questions/${questionId}/reports`, { reason, comment: comment || null })
     .then((res) => res.data)
 }

@@ -33,6 +33,11 @@ public class Analysis {
     /** 감지한 스택 (WP-4 AC25). SELECTING 전·이전 분석은 null. */
     private String stackSummary;
 
+    /**
+     * 읽지 않은 파일 확장자 JSON 원문 (WP-4 AC19 {@code unsupported_extensions}). 개요 빌드·설정 요약에 쓴다 (UC-3 Q5).
+     */
+    private String unsupportedExtensionsJson;
+
     private String projectName;
     private String title;
     private String memo;
@@ -200,6 +205,14 @@ public class Analysis {
 
     public void setStackSummary(String stackSummary) {
         this.stackSummary = stackSummary;
+    }
+
+    public String getUnsupportedExtensionsJson() {
+        return unsupportedExtensionsJson;
+    }
+
+    public void setUnsupportedExtensionsJson(String unsupportedExtensionsJson) {
+        this.unsupportedExtensionsJson = unsupportedExtensionsJson;
     }
 
     public String getSourceUrl() {

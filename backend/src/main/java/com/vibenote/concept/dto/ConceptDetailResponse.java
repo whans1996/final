@@ -122,7 +122,13 @@ public record ConceptDetailResponse(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "선수 개념 (공개 카드, 이름순, WP-7 AC12). 비로그인이면 learned는 모두 false")
-                List<PrerequisiteItem> prerequisites) {
+                List<PrerequisiteItem> prerequisites,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "다음 개념: 이 카드를 선수로 갖는 공개 카드, 이름순 5장 (UC-8 L4). 비로그인이면 learned는 모두"
+                                        + " false")
+                List<PrerequisiteItem> nextConcepts) {
 
     public static ConceptDetailResponse of(
             Concept concept,
@@ -133,7 +139,8 @@ public record ConceptDetailResponse(
             List<ConceptNcsUnitResponse> ncsUnits,
             LearningStatus learningStatus,
             MyLearningResponse myLearning,
-            List<PrerequisiteItem> prerequisites) {
+            List<PrerequisiteItem> prerequisites,
+            List<PrerequisiteItem> nextConcepts) {
         return new ConceptDetailResponse(
                 concept.getId(),
                 concept.getName(),
@@ -153,6 +160,7 @@ public record ConceptDetailResponse(
                 ncsUnits,
                 learningStatus,
                 myLearning,
-                prerequisites);
+                prerequisites,
+                nextConcepts);
     }
 }

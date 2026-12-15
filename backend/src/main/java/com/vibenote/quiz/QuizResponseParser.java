@@ -4,8 +4,10 @@ import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
 import com.vibenote.quiz.domain.QuestionType;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import tools.jackson.databind.JsonNode;
@@ -28,29 +30,57 @@ public final class QuizResponseParser {
     static final int MAX_CODE_LINES = 30;
     static final int MAX_CODE = 3000;
 
+    /** 정답 길이가 가장 긴 오답의 1.3배(13/10)를 넘으면 버린다 (UC-2 Q12). 소수 오차가 없게 정수로 비교한다. */
+    static final int MAX_CORRECT_TENTHS = 13;
+
     private QuizResponseParser() {}
 
     /**
+     * 근거 인용을 검사하지 않는다 (UC-2 전 형식 응답을 쓰는 단위 테스트용). 서비스 경로는 {@link #parse(JsonNode, Set, Map, long,
+     * int, int)}를 쓴다.
+     */
+    static List<GeneratedQuestion> parse(
+            JsonNode root, Set<Long> conceptIds, long analysisId, int min, int max) {
+        return parse(root, conceptIds, null, analysisId, min, max);
+    }
+
+    /**
      * @param conceptIds 이번 개념 목록에 넣은 카드 id. 밖의 {@code conceptId}는 null로 바꾼다
+     * @param sources 코드 구획의 파일 번호 → 모델이 본 원문 ({@link QuizPrompts.Input#sources()}). 근거 인용이 이 원문에
+     *     없으면 그 문항을 버린다 (UC-2 Q9). null이면 근거를 검사하지 않는다
      * @param analysisId 선택지 셔플 seed ({@code analysisId * 31 + k})
      * @param min 유효 문항이 이보다 적으면 형식 오류
      * @param max 앞에서부터 이만큼만 쓴다
      */
     public static List<GeneratedQuestion> parse(
-            JsonNode root, Set<Long> conceptIds, long analysisId, int min, int max) {
+            JsonNode root,
+            Set<Long> conceptIds,
+            Map<Integer, QuizEvidence.Source> sources,
+            long analysisId,
+            int min,
+            int max) {
         JsonNode items = root.get("questions");
         if (!root.isObject() || items == null || !items.isArray()) {
             throw new InvalidResponseException("questions가 배열이 아님");
         }
         List<GeneratedQuestion> result = new ArrayList<>();
+        int perFileCap = perFileCap(sources, max);
+        Map<String, Integer> perFile = new HashMap<>();
         for (JsonNode item : items) {
             if (result.size() >= max) {
                 break;
             }
-            GeneratedQuestion q = question(item, conceptIds, analysisId, result.size() + 1);
-            if (q != null) {
-                result.add(q);
+            GeneratedQuestion q =
+                    question(item, conceptIds, sources, analysisId, result.size() + 1);
+            if (q == null) {
+                continue;
             }
+            // UC-3 Q3: 한 파일에 문항이 몰리지 않게 근거 파일당 상한
+            if (q.evidence() != null
+                    && perFile.merge(q.evidence().path(), 1, Integer::sum) > perFileCap) {
+                continue;
+            }
+            result.add(q);
         }
         if (result.size() < min) {
             throw new InvalidResponseException("유효 문항 " + result.size() + "개");
@@ -58,11 +88,36 @@ public final class QuizResponseParser {
         return result;
     }
 
+    /** 근거 파일 하나에 둘 수 있는 문항 수 (UC-3 Q3). */
+    static final int MAX_PER_FILE = 2;
+
+    /**
+     * 근거 파일당 문항 상한: 기본 {@value #MAX_PER_FILE}개. 코드에 넣은 파일이 적어 그대로면 최대 개수를 채울 수 없을 때는 {@code ⌈max /
+     * 파일 수⌉}로 늘린다 (파일 1~4개짜리 저장소·문항 더 만들기에서 문항 수를 줄이지 않게).
+     */
+    static int perFileCap(Map<Integer, QuizEvidence.Source> sources, int max) {
+        if (sources == null || sources.isEmpty()) {
+            return Integer.MAX_VALUE;
+        }
+        return Math.max(MAX_PER_FILE, (max + sources.size() - 1) / sources.size());
+    }
+
     /** 규칙을 어기면 null (그 문항을 버린다). {@code k}는 저장될 문항 순번(1..n). */
     private static GeneratedQuestion question(
-            JsonNode item, Set<Long> conceptIds, long analysisId, int k) {
+            JsonNode item,
+            Set<Long> conceptIds,
+            Map<Integer, QuizEvidence.Source> sources,
+            long analysisId,
+            int k) {
         if (!item.isObject()) {
             return null;
+        }
+        QuizEvidence evidence = null;
+        if (sources != null) {
+            evidence = QuizEvidence.check(item.get("evidence"), sources);
+            if (evidence == null) {
+                return null;
+            }
         }
         QuestionType type = type(item.get("type"));
         String question = text(item.get("question"), MAX_QUESTION);
@@ -82,7 +137,14 @@ public final class QuizResponseParser {
             int index = answer.asInt();
             return index == 0 || index == 1
                     ? new GeneratedQuestion(
-                            conceptId, question, OX_CHOICES, index, explanation, type, null)
+                            conceptId,
+                            question,
+                            OX_CHOICES,
+                            index,
+                            explanation,
+                            type,
+                            null,
+                            evidence)
                     : null;
         }
         String code = null;
@@ -97,6 +159,9 @@ public final class QuizResponseParser {
             return null;
         }
         String correct = choices.get(answer.asInt());
+        if (!balanced(choices, answer.asInt())) {
+            return null;
+        }
         // LLM이 정답을 한 위치에 몰아 두는 경향을 없애고, 같은 입력이면 같은 결과가 나오게 한다
         Collections.shuffle(choices, new Random(analysisId * 31 + k));
         return new GeneratedQuestion(
@@ -106,7 +171,23 @@ public final class QuizResponseParser {
                 choices.indexOf(correct),
                 explanation,
                 type,
-                code);
+                code,
+                evidence);
+    }
+
+    /** 정답 길이가 가장 긴 오답의 1.3배 이하인지 (UC-2 Q12, 글자 수). */
+    private static boolean balanced(List<String> choices, int answer) {
+        int longestWrong = 0;
+        for (int i = 0; i < choices.size(); i++) {
+            if (i != answer) {
+                longestWrong = Math.max(longestWrong, length(choices.get(i)));
+            }
+        }
+        return length(choices.get(answer)) * 10 <= longestWrong * MAX_CORRECT_TENTHS;
+    }
+
+    private static int length(String text) {
+        return text.codePointCount(0, text.length());
     }
 
     /** 없거나 null이면 MCQ (옛 응답), 목록 밖이면 null (WP-7 AC18). */

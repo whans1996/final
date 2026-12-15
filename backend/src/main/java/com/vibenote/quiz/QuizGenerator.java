@@ -113,7 +113,8 @@ public class QuizGenerator {
                                         "projectName", projectName,
                                         "concepts", input.concepts(),
                                         "misconceptions", input.misconceptions(),
-                                        "files", input.files()))
+                                        "files", input.files(),
+                                        "perFileMax", QuizPrompts.perFileMax(input.sources(), max)))
                         + extra;
         List<GeneratedQuestion> questions;
         try {
@@ -125,6 +126,7 @@ public class QuizGenerator {
                                             QuizResponseParser.parse(
                                                     root,
                                                     input.conceptIds(),
+                                                    input.sources(),
                                                     analysis.getId(),
                                                     min,
                                                     max))
