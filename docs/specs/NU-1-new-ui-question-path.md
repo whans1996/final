@@ -284,7 +284,7 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 - [x] NU-1a 토큰·글꼴·금지 목록 (AC-A1~A9)
 - [x] NU-1b 연출 부품 (AC-B1~B9)
 - [x] NU-1c 앱 셸 (AC-C1~C5, AC-G) — PR #521
-- [ ] NU-1d 랜딩 (AC-D1~D5, AC-G)
+- [x] NU-1d 랜딩 (AC-D1~D5, AC-G) — PR #524
 - [ ] NU-1e 분석 결과·홈·분석 (AC-E1~E6, AC-G)
 - [ ] NU-1f 학습 (AC-F1~F5, AC-G)
 - [ ] NU-1g 면접·프로젝트·팀 (AC-T1~T5, AC-G)
