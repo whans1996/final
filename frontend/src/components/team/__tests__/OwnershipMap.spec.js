@@ -93,3 +93,52 @@ describe('OwnershipMap 담당 지도 (WP-10 AC12)', () => {
     expect(wrapper.emitted('ask')).toEqual([[{ toUserId: 5, path: 'backend/team' }]])
   })
 })
+
+describe('OwnershipMap 3D 담당 지도 (NU-1g AC-T4)', () => {
+  const ME = { userId: 1, nickname: 'sprout' }
+  const folders = [
+    folder({ path: 'controller', owners: [V] }),
+    folder({ path: 'security', owners: [ME] }),
+  ]
+
+  it('NU1g AC-T4 층 판 지도(aria-hidden)와 평면 목록이 함께 있고, 처음에는 내 폴더가 떠 있다', () => {
+    const wrapper = mount(OwnershipMap, { props: { folders, memberCount: 3, meId: 1 } })
+
+    const map = wrapper.get('[data-role="map-3d"]')
+    expect(map.get('[aria-hidden="true"]').exists()).toBe(true)
+    expect(map.find('[data-layer="컨트롤러·보안"]').exists()).toBe(true)
+    expect(map.get('[data-current="true"]').text()).toBe('security/ · sprout')
+    expect(wrapper.findAll('[data-folder]')).toHaveLength(2)
+    expect(
+      wrapper
+        .get('[data-folder="security"] [data-action="lift-folder"]')
+        .attributes('aria-pressed'),
+    ).toBe('true')
+  })
+
+  it('NU1g AC-T4 폴더를 누르면 그 폴더 타일이 지도에서 떠오른다 (표시만, 이벤트 없음)', async () => {
+    const wrapper = mount(OwnershipMap, { props: { folders, memberCount: 3, meId: 1 } })
+
+    await wrapper.get('[data-folder="controller"] [data-action="lift-folder"]').trigger('click')
+
+    expect(wrapper.get('[data-role="map-3d"] [data-current="true"]').text()).toBe(
+      'controller/ · 준섭',
+    )
+    expect(
+      wrapper
+        .get('[data-folder="controller"] [data-action="lift-folder"]')
+        .attributes('aria-pressed'),
+    ).toBe('true')
+    expect(
+      wrapper
+        .get('[data-folder="security"] [data-action="lift-folder"]')
+        .attributes('aria-pressed'),
+    ).toBe('false')
+    expect(wrapper.emitted('ask')).toBeUndefined()
+  })
+
+  it('NU1g AC-T4 멤버가 1명이거나 폴더가 없으면 지도도 없다', () => {
+    expect(mountMap(folders, 1).find('[data-role="map-3d"]').exists()).toBe(false)
+    expect(mountMap([], 3).find('[data-role="map-3d"]').exists()).toBe(false)
+  })
+})

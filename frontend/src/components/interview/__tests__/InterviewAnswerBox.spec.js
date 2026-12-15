@@ -606,7 +606,8 @@ describe('InterviewAnswerBox 버전·힌트·꼬리 질문·타이머 (WP-9 AC39
 })
 
 describe('InterviewAnswerBox 꼬리 답 포인트 (이슈 460)', () => {
-  it('꼬리 답은 꼬리 질문의 포인트로 ✓·✗을 보이고, 옛 꼬리 답은 원래 질문 포인트를 쓴다', async () => {
+  // NU-1g AC-T2: 표시 기호를 ○·／로 바꿨다
+  it('꼬리 답은 꼬리 질문의 포인트로 ○·／을 보이고, 옛 꼬리 답은 원래 질문 포인트를 쓴다', async () => {
     const followUp = answer({
       id: 905,
       followUpOf: 901,
@@ -618,7 +619,7 @@ describe('InterviewAnswerBox 꼬리 답 포인트 (이슈 460)', () => {
     await wrapper.find('[data-latest] [data-action="toggle-feedback"]').trigger('click')
 
     const points = wrapper.findAll('[data-latest] [data-point]')
-    expect(points.map((p) => p.text())).toEqual(['✗롤백 규칙', '✓rollbackFor'])
+    expect(points.map((p) => p.text())).toEqual(['／롤백 규칙', '○rollbackFor'])
 
     const legacy = await mountBox(
       question({

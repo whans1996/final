@@ -1,11 +1,44 @@
 <script setup>
 // SC-24 팀 목표 하나의 멤버별 진행 (F-20c AC12). 달성 판정은 서버 값을 그대로 쓴다.
+// NU-1g AC-T5 팀 목표 길 (시안 Q-Career-Team "팀 분석"): 들어올 때 길이 달성한 팀원까지 1.2초에 한 번 그려지고 팀원 점이 차례로 찍힌다.
+// 그림은 role=img 하나("팀원 N명 중 M명 달성")이고 읽기는 아래 글 목록이 맡는다. "다시 보기"가 한 번 더 그린다.
+// 동작 줄이기면 끝 상태로 바로 보이고 "다시 보기"가 없다.
+import { computed, ref } from 'vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
+import { useSeenOnce } from '@/composables/useSeenOnce'
 import { attemptRate, challengeStatusLabel, shortDate } from './teamLabels'
 
-defineProps({
+const props = defineProps({
   challenge: { type: Object, required: true },
 })
+
+const pathRoot = ref(null)
+const { seen, reduced, replay } = useSeenOnce(pathRoot, { threshold: 0.3 })
+
+// 달성한 팀원을 앞에 두고(서버 순서 유지) 길 위에 고르게 놓는다. 길은 4%~96%
+const stations = computed(() => {
+  const members = [...props.challenge.members].sort(
+    (a, b) => Number(Boolean(b.achieved)) - Number(Boolean(a.achieved)),
+  )
+  const n = members.length
+  return members.map((m, i) => ({
+    userId: m.userId,
+    nickname: m.nickname,
+    initial: [...(m.nickname ?? '?')][0]?.toUpperCase() ?? '?',
+    achieved: Boolean(m.achieved),
+    left: n <= 1 ? 50 : 8 + (i * 84) / (n - 1),
+    delay: `${(0.3 + i * 0.3).toFixed(1)}s`,
+  }))
+})
+// 길(4%~96%) 안에서 마지막으로 달성한 팀원 점까지 채운다
+const fillPercent = computed(() => {
+  const done = stations.value.filter((s) => s.achieved)
+  if (!done.length) return 0
+  return Math.round(((done[done.length - 1].left - 4) / 92) * 100)
+})
+const pathLabel = computed(
+  () => `팀원 ${props.challenge.memberCount}명 중 ${props.challenge.achievedMemberCount}명 달성`,
+)
 </script>
 
 <template>
@@ -19,7 +52,60 @@ defineProps({
       <BaseBadge :tone="challenge.status === 'ONGOING' ? 'primary' : 'neutral'" data-role="status">
         {{ challengeStatusLabel(challenge) }}
       </BaseBadge>
+      <button
+        v-if="!reduced && stations.length"
+        type="button"
+        class="ms-auto inline-flex min-h-11 items-center rounded-sm border border-dashed border-border px-3 text-sm text-text-muted hover:border-evidence hover:text-text"
+        data-action="replay-goal-path"
+        @click="replay"
+      >
+        다시 보기
+      </button>
     </p>
+
+    <div
+      v-if="stations.length"
+      ref="pathRoot"
+      class="relative mt-2 h-24 min-w-0"
+      role="img"
+      :aria-label="pathLabel"
+      data-role="goal-path"
+      :data-drawn="seen ? 'true' : 'false'"
+    >
+      <span class="absolute inset-x-[4%] top-[20px] h-1 rounded-full bg-border">
+        <i
+          class="absolute inset-y-0 left-0 origin-left rounded-full bg-evidence transition-transform duration-[1200ms] ease-(--vn-ease) motion-reduce:transition-none"
+          :class="seen ? 'scale-x-100' : 'scale-x-0'"
+          :style="{ width: `${fillPercent}%`, transitionDelay: seen ? '0.2s' : '0s' }"
+          data-role="goal-line"
+        ></i>
+      </span>
+      <span
+        v-for="s in stations"
+        :key="s.userId"
+        class="absolute top-0 flex w-12 -translate-x-1/2 sm:w-20 flex-col items-center gap-1 transition-[opacity,scale] duration-[400ms] ease-(--vn-ease) motion-reduce:transition-none"
+        :class="seen ? 'scale-100 opacity-100' : 'scale-40 opacity-0'"
+        :style="{ left: `${s.left}%`, transitionDelay: seen ? s.delay : '0s' }"
+        :data-station="s.userId"
+        :data-achieved="s.achieved ? 'true' : 'false'"
+      >
+        <span
+          class="grid size-11 place-items-center rounded-full border-[3px] font-bold"
+          :class="
+            s.achieved
+              ? 'border-evidence bg-primary-soft text-primary'
+              : 'border-border bg-surface text-text-muted'
+          "
+          >{{ s.initial }}</span
+        >
+        <small
+          class="max-w-full truncate text-xs"
+          :class="s.achieved ? 'font-bold text-text' : 'text-text-muted'"
+          >{{ s.nickname }}</small
+        >
+      </span>
+    </div>
+
     <p class="flex flex-wrap items-center gap-2">
       <span data-role="progress"
         >{{ challenge.achievedMemberCount }}/{{ challenge.memberCount }}명 달성</span

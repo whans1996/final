@@ -6,7 +6,7 @@ import EvidenceMark from '@/components/common/EvidenceMark.vue'
 describe('EvidenceMark (WP-12a AC7)', () => {
   it.each([
     ['code', '■', '코드로 확인'],
-    ['partial', '◩', '일부'],
+    ['partial', '◧', '일부'],
     ['ai', '□', 'AI 해석'],
     ['guess', '?', '추정'],
     ['none', '–', '코드로 확인 불가'],

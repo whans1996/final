@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
 import { feedback } from './fixtures'
+import {
+  REDUCED,
+  mockMatchMedia,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 async function mountFeedback(
   f = feedback(),
@@ -30,12 +35,13 @@ describe('InterviewFeedback (I-1b AC13)', () => {
     expect(wrapper.find(`[data-grade="${grade}"]`).text()).toBe(label)
   })
 
-  it('AC13 핵심 포인트마다 짚음 ✓·빠짐 ✗을 보인다', async () => {
+  // NU-1g AC-T2: 표시를 ✓·✗에서 물음길 채점 기호 ○·／로 바꿨다 (spec NU-1 AC-T2)
+  it('AC13 핵심 포인트마다 짚음 ○·빠짐 ／을 보인다', async () => {
     const wrapper = await mountFeedback()
     const points = wrapper.findAll('[data-point]')
     expect(points.map((p) => p.attributes('data-covered'))).toEqual(['true', 'false'])
-    expect(points[0].text()).toBe('✓컨트롤러가 받는다')
-    expect(points[1].text()).toBe('✗서비스가 처리한다')
+    expect(points[0].text()).toBe('○컨트롤러가 받는다')
+    expect(points[1].text()).toBe('／서비스가 처리한다')
   })
 
   it('AC13 개념 오류는 내 답 인용 → 바로잡기와 카드 칩이고, 카드가 없으면 칩이 없다', async () => {
@@ -85,5 +91,69 @@ describe('InterviewFeedback 인용·꼬리 포인트 (이슈 460)', () => {
     const wrapper = await mountFeedback(feedback({ coveredPoints: [], missedPoints: [] }), [])
     expect(wrapper.find('[data-message="no-points"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-point]')).toHaveLength(0)
+  })
+})
+
+describe('InterviewFeedback 빨간 펜 채점 (NU-1g AC-T2)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    restoreBrowserMocks()
+  })
+
+  const withError = () =>
+    feedback({
+      grade: 'PARTIAL',
+      conceptErrors: [
+        { quote: '컨트롤러가 저장한다', correction: '서비스가 저장한다', concept: null },
+      ],
+    })
+  const stroke = (el) => el.get('[data-role="pen-stroke"]').attributes('style')
+
+  it('NU1g AC-T2 등급 밑줄 → 빠진 점 동그라미 → 틀린 말 긋기를 차례로 한 번 그린다', async () => {
+    vi.useFakeTimers()
+    mockMatchMedia()
+    const wrapper = await mountFeedback(withError())
+    const grade = wrapper.get('[data-variant="underline"]')
+    const miss = wrapper.get('[data-point="2"] [data-variant="circle"]')
+    const quote = wrapper.get('[data-quote] [data-variant="strike"]')
+    expect(stroke(grade)).toContain('stroke-dashoffset: 1')
+
+    await vi.advanceTimersByTimeAsync(60)
+    expect(stroke(grade)).toContain('vn-draw')
+    expect(stroke(miss)).toContain('stroke-dashoffset: 1')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(stroke(miss)).toContain('vn-draw')
+    expect(stroke(quote)).toContain('stroke-dashoffset: 1')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(stroke(quote)).toContain('vn-draw')
+    expect(quote.text()).toContain('컨트롤러가 저장한다')
+    // 짚은 점은 ○ 글자만(동그라미 획 없음), 빠진 점 표시는 aria-label로도 읽힌다
+    expect(wrapper.find('[data-point="1"] [data-variant]').exists()).toBe(false)
+    expect(wrapper.get('[data-point="2"] [data-role="point-mark"]').attributes('aria-label')).toBe(
+      '빠짐',
+    )
+    expect(wrapper.get('[data-role="point-count"]').text()).toBe('짚은 것 1 · 빠진 것 1')
+  })
+
+  it('NU1g AC-T2 "채점 다시 보기"를 누르면 처음부터 다시 그린다', async () => {
+    vi.useFakeTimers()
+    mockMatchMedia()
+    const wrapper = await mountFeedback(withError())
+    await vi.advanceTimersByTimeAsync(1000)
+
+    await wrapper.get('[data-action="replay-grading"]').trigger('click')
+    expect(stroke(wrapper.get('[data-variant="underline"]'))).toContain('stroke-dashoffset: 1')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(stroke(wrapper.get('[data-quote] [data-variant="strike"]'))).toContain('vn-draw')
+  })
+
+  it('NU1g AC-G3 동작 줄이기면 다 그린 끝 상태이고 다시 보기 버튼이 없다', async () => {
+    mockMatchMedia(REDUCED)
+    const wrapper = await mountFeedback(withError())
+    for (const pen of wrapper.findAll('[data-role="pen-stroke"]')) {
+      expect(pen.attributes('style')).toContain('stroke-dashoffset: 0')
+      expect(pen.attributes('style')).not.toContain('vn-draw')
+    }
+    expect(wrapper.find('[data-action="replay-grading"]').exists()).toBe(false)
   })
 })

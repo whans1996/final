@@ -2,7 +2,7 @@
 // defineProps의 validator가 쓰므로 setup 밖에 둔다
 export const EVIDENCE_KINDS = {
   code: { mark: '■', label: '코드로 확인', ink: true },
-  partial: { mark: '◩', label: '일부', ink: true },
+  partial: { mark: '◧', label: '일부', ink: true },
   ai: { mark: '□', label: 'AI 해석', ink: false },
   guess: { mark: '?', label: '추정', ink: false },
   none: { mark: '–', label: '코드로 확인 불가', ink: false },

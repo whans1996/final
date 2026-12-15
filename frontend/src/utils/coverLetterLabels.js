@@ -1,4 +1,4 @@
-// 자소서 검증 라벨과 문장 나누기 (WP-9 1.3절). 라벨은 EvidenceMark의 기호(■◩□–)에 자소서용 글자를 붙인다.
+// 자소서 검증 라벨과 문장 나누기 (WP-9 1.3절). 라벨은 EvidenceMark의 기호(■◧□–, NU-1 AC-T3에서 ◩→◧)에 자소서용 글자를 붙인다.
 
 /** 라벨 순서 (요약 줄·개수 표시) */
 export const LABEL_ORDER = ['CONFIRMED', 'PARTIAL', 'NOT_FOUND', 'NOT_CODE']

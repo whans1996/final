@@ -365,6 +365,7 @@ async function onOwnershipSaved() {
             :modules="project.modules"
             weakest-label="가장 약한 레이어"
             :link-for="layerLink"
+            glow
           />
           <!-- 본인 행은 팀 합계와 관계없이 보인다 (WP-1 AC13) -->
           <template v-if="layers.length > 0">
@@ -384,7 +385,7 @@ async function onOwnershipSaved() {
           data-section="ncs-units"
         >
           <h2 class="text-lg">능력단위별 이해도</h2>
-          <NcsUnderstandingBars :units="project.ncsUnits" />
+          <NcsUnderstandingBars :units="project.ncsUnits" glow />
         </section>
 
         <TeamJobDistribution :jobs="project.jobs ?? []" />

@@ -77,4 +77,26 @@ describe('InterviewHomeView (I-1b AC16)', () => {
     await flushPromises()
     expect(wrapper.find('[data-project-id="12"]').exists()).toBe(true)
   })
+
+  it('NU1g AC-T1 카드마다 장식 코드 층 4장이 있고, 포인터·포커스 때 벌어지는 클래스와 맨 위 판 강조가 있다', async () => {
+    projectsApi.fetchProjects.mockResolvedValue({
+      items: [projectSummary()],
+      page: 1,
+      size: 20,
+      total: 1,
+    })
+    const { wrapper } = await mountHome()
+
+    const card = wrapper.get('[data-project-id="12"]')
+    expect(card.classes()).toContain('group')
+    const stack = card.get('[data-role="code-stack"]')
+    expect(stack.attributes('aria-hidden')).toBe('true')
+    expect(stack.classes()).toEqual(
+      expect.arrayContaining(['group-hover:[--lift:30px]', 'group-focus-visible:[--lift:30px]']),
+    )
+    const plates = stack.findAll('[data-role="code-plate"]')
+    expect(plates).toHaveLength(4)
+    expect(plates[3].classes()).toContain('group-focus-visible:bg-evidence')
+    expect(plates[0].classes()).toContain('motion-reduce:transition-none')
+  })
 })

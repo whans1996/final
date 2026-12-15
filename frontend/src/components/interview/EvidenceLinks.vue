@@ -1,7 +1,9 @@
 <script setup>
 // 근거 코드 칩 (I-1a AC13, I-2 AC15). 누르면 분석 상세 파일 탭의 그 줄들(?tab=files&file=..&lines=12-30)로 간다.
 // 면접 질문 카드와 소개 자료의 기술 선택 이유가 함께 쓴다.
+// NU-1g AC-T2: 근거는 모두 파일·줄 범위를 가진 코드 근거라 칩 앞에 `■ 코드로 확인`(EvidenceMark code)을 붙인다.
 import { RouterLink } from 'vue-router'
+import EvidenceMark from '@/components/common/EvidenceMark.vue'
 import { formatLines, lineLabel } from '@/utils/interviewFormat'
 import FilePath from '@/components/analysis/FilePath.vue'
 
@@ -29,6 +31,7 @@ function evidenceTo(evidence) {
       class="inline max-w-full rounded-sm border border-border bg-code-bg px-2 py-0.5 font-mono text-xs text-code-text no-underline box-decoration-clone hover:border-primary"
       data-evidence
     >
+      <EvidenceMark kind="code" class="me-1.5 font-sans text-xs" data-grade="CODE" />
       <FilePath :path="item.path" /><span class="whitespace-nowrap">:{{ lineLabel(item) }}</span>
     </RouterLink>
   </div>

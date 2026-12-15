@@ -62,10 +62,12 @@ describe('InterviewQuestionCard (I-1a AC13)', () => {
     const { wrapper } = await mountCard()
 
     const chips = wrapper.findAll('[data-evidence]')
+    // NU-1g AC-T2: 칩 앞에 `■ 코드로 확인` 표시가 붙는다
     expect(chips.map((c) => c.text())).toEqual([
-      'src/main/java/todo/TodoController.java:L12-L30',
-      'src/main/java/todo/TodoService.java:L7',
+      '■코드로 확인src/main/java/todo/TodoController.java:L12-L30',
+      '■코드로 확인src/main/java/todo/TodoService.java:L7',
     ])
+    expect(chips[0].get('[data-kind="code"]').attributes('data-grade')).toBe('CODE')
     expect(chips[0].attributes('href')).toBe('/analyses/42?tab=files&file=101&lines=12-30')
     expect(chips[1].attributes('href')).toBe('/analyses/42?tab=files&file=102&lines=7')
   })

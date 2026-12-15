@@ -3,6 +3,11 @@
 // 이름은 서버가 준 understoodBy(본인·자세히 공개)만 적는다. 1명이면 "버스 지수" 경고, 0명이면 더 강한 경고.
 // 멤버가 1명이면 지도 대신 초대 안내 (함께 이해하는 지도라 혼자서는 뜻이 없다).
 // 나 말고 담당자가 있는 폴더에는 "이 폴더 담당자에게 질문하기" (P13 AC26, `ask` { toUserId: 첫 담당자, path }).
+// NU-1g AC-T4: 같은 폴더·담당자 데이터를 층(레이어 라벨)에 놓은 3D 담당 지도(QCodeMap3D, aria-hidden)를 옆에 둔다.
+// 폴더 이름 버튼(aria-pressed)을 누르면 그 폴더 타일이 지도에서 떠오른다(표시만). 읽기는 오른쪽 평면 목록이 맡는다.
+import { computed, ref } from 'vue'
+import QCodeMap3D from '@/components/motion/QCodeMap3D.vue'
+import { folderLayer, folderTileLabel, ownershipLayers } from './ownershipLayers'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import RowItem from '@/components/common/RowItem.vue'
@@ -16,6 +21,20 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['ask'])
+
+const layers = computed(() => ownershipLayers(props.folders))
+
+// 처음에는 내가 맡은 첫 폴더(없으면 첫 폴더)를 띄운다
+const picked = ref(null)
+const liftedPath = computed(() => {
+  if (picked.value && props.folders.some((f) => f.path === picked.value)) return picked.value
+  const mine = props.folders.find((f) => f.owners.some((o) => o.userId === props.meId))
+  return (mine ?? props.folders[0])?.path ?? null
+})
+const current = computed(() => {
+  const folder = props.folders.find((f) => f.path === liftedPath.value)
+  return folder ? { layer: folderLayer(folder.path), file: folderTileLabel(folder) } : null
+})
 
 /** 나를 뺀 첫 담당자. 없으면 null */
 function askTarget(folder) {
@@ -40,57 +59,76 @@ function warning(folder) {
     data-role="map-empty"
     message="아직 담당 폴더를 고른 팀원이 없어요. 팀 프로젝트 화면에서 담당 폴더를 고르면 지도가 생겨요."
   />
-  <RowList v-else class="border-t border-border">
-    <RowItem v-for="folder in folders" :key="folder.path" :data-folder="folder.path">
-      <div class="flex flex-col gap-1">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="font-mono text-sm font-semibold wrap-anywhere" data-role="folder-path"
-            >{{ folder.path }}/</span
-          >
-          <BaseBadge v-if="folder.missing" tone="warning" data-role="missing-folder"
-            >지금 분석에 없는 폴더예요</BaseBadge
-          >
-        </div>
-        <div class="flex flex-wrap items-center gap-2 text-sm">
-          <span class="text-text-muted">담당</span>
-          <template v-if="folder.owners.length > 0">
-            <span
-              v-for="owner in folder.owners"
-              :key="owner.userId"
-              class="rounded-sm border border-border px-2 py-0.5"
-              data-role="owner"
-              >{{ owner.nickname }}</span
+  <div v-else class="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+    <div
+      class="min-w-0 overflow-hidden rounded-md border border-border bg-surface-2 px-2"
+      data-role="map-3d"
+    >
+      <QCodeMap3D :layers="layers" :current="current" :size="220" :gap="56" :max-files="3" />
+    </div>
+    <RowList class="min-w-0 border-t border-border">
+      <RowItem v-for="folder in folders" :key="folder.path" :data-folder="folder.path">
+        <div class="flex flex-col gap-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="min-h-11 rounded-sm border px-2 text-left font-mono text-sm font-semibold wrap-anywhere"
+              :class="
+                liftedPath === folder.path
+                  ? 'border-evidence bg-primary-soft shadow-[inset_4px_0_0_var(--color-evidence)]'
+                  : 'border-border bg-surface hover:border-evidence'
+              "
+              :aria-pressed="liftedPath === folder.path ? 'true' : 'false'"
+              data-action="lift-folder"
+              @click="picked = folder.path"
             >
-          </template>
-          <span v-else class="text-text-muted" data-role="no-owner">담당 없음</span>
-        </div>
-        <p class="m-0 text-sm" data-role="understood">
-          <template v-if="folder.understoodCount == null"
-            >이해한 팀원 수는 인원이 적어 숨겼어요</template
+              <span data-role="folder-path">{{ folder.path }}/</span>
+            </button>
+            <BaseBadge v-if="folder.missing" tone="warning" data-role="missing-folder"
+              >지금 분석에 없는 폴더예요</BaseBadge
+            >
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-sm">
+            <span class="text-text-muted">담당</span>
+            <template v-if="folder.owners.length > 0">
+              <span
+                v-for="owner in folder.owners"
+                :key="owner.userId"
+                class="rounded-sm border border-border px-2 py-0.5"
+                data-role="owner"
+                >{{ owner.nickname }}</span
+              >
+            </template>
+            <span v-else class="text-text-muted" data-role="no-owner">담당 없음</span>
+          </div>
+          <p class="m-0 text-sm" data-role="understood">
+            <template v-if="folder.understoodCount == null"
+              >이해한 팀원 수는 인원이 적어 숨겼어요</template
+            >
+            <template v-else>이해한 팀원 {{ folder.understoodCount }}명</template>
+            <span v-if="folder.understoodBy.length > 0" class="text-text-muted">
+              ({{ folder.understoodBy.map((m) => m.nickname).join(', ') }})
+            </span>
+          </p>
+          <p
+            v-if="warning(folder)"
+            class="m-0 text-sm font-semibold"
+            :class="folder.understoodCount === 0 ? 'text-danger' : 'text-text'"
+            data-role="bus-warning"
           >
-          <template v-else>이해한 팀원 {{ folder.understoodCount }}명</template>
-          <span v-if="folder.understoodBy.length > 0" class="text-text-muted">
-            ({{ folder.understoodBy.map((m) => m.nickname).join(', ') }})
-          </span>
-        </p>
-        <p
-          v-if="warning(folder)"
-          class="m-0 text-sm font-semibold"
-          :class="folder.understoodCount === 0 ? 'text-danger' : 'text-text'"
-          data-role="bus-warning"
-        >
-          {{ warning(folder) }}
-        </p>
-        <button
-          v-if="askTarget(folder)"
-          type="button"
-          class="self-start text-sm text-text underline"
-          data-action="ask-owner"
-          @click="emit('ask', { toUserId: askTarget(folder).userId, path: folder.path })"
-        >
-          이 폴더 담당자에게 질문하기
-        </button>
-      </div>
-    </RowItem>
-  </RowList>
+            {{ warning(folder) }}
+          </p>
+          <button
+            v-if="askTarget(folder)"
+            type="button"
+            class="self-start text-sm text-text underline"
+            data-action="ask-owner"
+            @click="emit('ask', { toUserId: askTarget(folder).userId, path: folder.path })"
+          >
+            이 폴더 담당자에게 질문하기
+          </button>
+        </div>
+      </RowItem>
+    </RowList>
+  </div>
 </template>

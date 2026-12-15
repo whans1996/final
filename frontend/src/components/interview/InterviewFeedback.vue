@@ -3,9 +3,14 @@
 // · 보완 방향 · 복습 줄(L-1c 퀴즈 결과와 같은 문구).
 // WP-9 AC41(K4·P10): `summaryFirst`면 먼저 등급·힌트와 "다시 답해 보기"·"피드백 전체 보기"만 보이고, 전체 보기를 누르면 나머지를 펼친다.
 // 꼬리 질문(`followUp`)이 있고 `canFollowUp`이면 "꼬리 질문에 답하기". 맨 아래 "AI 피드백은 틀릴 수 있어요"(P5).
-import { computed, ref } from 'vue'
+// NU-1g AC-T2 빨간 펜 채점 (시안 Q-Career-Team "면접 질문"): 등급 밑줄 → 빠진 점 ／에 동그라미 → 틀린 말(quote) 긋기를
+// 0.3초 간격으로 한 번 그린다. 짚은 점은 ○(text-ok). 표시는 늘 ○·／ 글자와 aria-label을 함께 둔다(색만으로 구분하지 않음).
+// "채점 다시 보기"(data-action=replay-grading)가 처음부터 다시 그리고, 동작 줄이기면 다 그린 끝 상태로 바로 보인다.
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
+import RedPen from '@/components/motion/RedPen.vue'
+import { useReducedMotion } from '@/composables/useReducedMotion'
 import { gradeLabel } from '@/utils/interviewFormat'
 import { reviewLabel } from '@/utils/quizFormat'
 
@@ -24,27 +29,92 @@ const emit = defineEmits(['answer-again', 'follow-up'])
 
 const expanded = ref(!props.summaryFirst)
 
-const GRADE_CLASSES = {
-  GOOD: 'bg-success-soft text-success',
-  PARTIAL: 'bg-warning-soft text-warning',
-  WEAK: 'bg-danger-soft text-danger',
-}
+// 등급 글자는 잘했으면 초록(ok), 아니면 빨간 펜. 밑줄도 같은 색이다
+const GRADE_CLASSES = { GOOD: 'text-ok', PARTIAL: 'text-pen', WEAK: 'text-pen' }
 
 const points = computed(() => {
   const covered = new Set(props.feedback.coveredPoints)
   return props.keyPoints.map((text, index) => ({ text, covered: covered.has(index + 1) }))
 })
+const coveredCount = computed(() => points.value.filter((p) => p.covered).length)
+
+// 획 순서: 0 등급 밑줄, 1.. 빠진 점, 그 뒤 틀린 말 긋기. drawn이 n보다 크면 n번째 획이 그려진다
+const missOrder = computed(() => {
+  const order = new Map()
+  points.value.forEach((p, index) => {
+    if (!p.covered) order.set(index, order.size + 1)
+  })
+  return order
+})
+const quoteStart = computed(() => missOrder.value.size + 1)
+const totalMarks = computed(
+  () => quoteStart.value + props.feedback.conceptErrors.filter((e) => e.quote).length,
+)
+
+const STEP_MS = 300
+const reduced = useReducedMotion()
+const drawn = ref(0)
+const round = ref(0)
+let timer = null
+
+function stopTimer() {
+  clearTimeout(timer)
+  timer = null
+}
+function tick() {
+  drawn.value += 1
+  if (drawn.value < totalMarks.value) timer = setTimeout(tick, STEP_MS)
+  else timer = null
+}
+function startGrading() {
+  stopTimer()
+  if (reduced.value) {
+    drawn.value = totalMarks.value
+    return
+  }
+  drawn.value = 0
+  round.value += 1
+  timer = setTimeout(tick, 60)
+}
+const isDrawn = (step) => drawn.value > step
+const quoteStep = (errorIndex) =>
+  quoteStart.value + props.feedback.conceptErrors.slice(0, errorIndex).filter((e) => e.quote).length
+
+onMounted(startGrading)
+onBeforeUnmount(stopTimer)
 </script>
 
 <template>
   <div class="flex flex-col gap-3" data-feedback>
-    <span
-      class="self-start rounded-full px-2.5 py-0.5 text-sm font-semibold"
-      :class="GRADE_CLASSES[feedback.grade]"
-      :data-grade="feedback.grade"
-    >
-      {{ gradeLabel(feedback.grade) }}
-    </span>
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <p class="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <RedPen
+          :key="`grade-${round}`"
+          variant="underline"
+          :play="isDrawn(0)"
+          :tone="feedback.grade === 'GOOD' ? 'ok' : 'pen'"
+        >
+          <span
+            class="text-xl font-black tracking-tight"
+            :class="GRADE_CLASSES[feedback.grade]"
+            :data-grade="feedback.grade"
+            >{{ gradeLabel(feedback.grade) }}</span
+          >
+        </RedPen>
+        <span v-if="points.length" class="text-sm text-text-muted" data-role="point-count"
+          >짚은 것 {{ coveredCount }} · 빠진 것 {{ points.length - coveredCount }}</span
+        >
+      </p>
+      <button
+        v-if="!reduced"
+        type="button"
+        class="inline-flex min-h-11 items-center rounded-sm border border-dashed border-border px-3 text-sm text-text-muted hover:border-evidence hover:text-text"
+        data-action="replay-grading"
+        @click="startGrading"
+      >
+        채점 다시 보기
+      </button>
+    </div>
 
     <p v-if="summaryFirst && feedback.hint" class="wrap-anywhere text-sm" data-section="hint">
       <span class="font-semibold">힌트</span> {{ feedback.hint }}
@@ -97,10 +167,18 @@ const points = computed(() => {
           :data-covered="point.covered ? 'true' : 'false'"
         >
           <span
-            class="shrink-0 font-semibold"
-            :class="point.covered ? 'text-success' : 'text-danger'"
+            class="inline-grid w-7 shrink-0 place-items-center font-mono font-bold"
+            :class="point.covered ? 'text-ok' : 'text-pen'"
             :aria-label="point.covered ? '짚음' : '빠짐'"
-            >{{ point.covered ? '✓' : '✗' }}</span
+            data-role="point-mark"
+            ><template v-if="point.covered">○</template
+            ><RedPen
+              v-else
+              :key="`miss-${round}-${index}`"
+              variant="circle"
+              :play="isDrawn(missOrder.get(index))"
+              >／</RedPen
+            ></span
           >
           <span class="min-w-0 wrap-anywhere" :class="point.covered ? '' : 'text-text-muted'">{{
             point.text
@@ -118,7 +196,13 @@ const points = computed(() => {
         >
           <!-- 이슈 460: 인용은 내 답 원문에 있을 때만 온다 (없으면 바로잡기만) -->
           <p v-if="error.quote" class="wrap-anywhere text-sm" data-quote>
-            <span class="text-text-muted">내 답:</span> ‘{{ error.quote }}’
+            <span class="text-text-muted">내 답:</span>{{ ' '
+            }}<RedPen
+              :key="`quote-${round}-${index}`"
+              variant="strike"
+              :play="isDrawn(quoteStep(index))"
+              >‘{{ error.quote }}’</RedPen
+            >
           </p>
           <p class="wrap-anywhere text-sm">→ {{ error.correction }}</p>
           <RouterLink
