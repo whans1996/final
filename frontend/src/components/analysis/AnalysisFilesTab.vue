@@ -51,6 +51,8 @@ const props = defineProps({
   jobFileIds: { type: Array, default: () => [] },
   /** 다른 탭(코드 지도)에서 파일을 넣거나 빼면 부모가 올린다. 숨겨 둔 이 탭의 목록을 다시 부른다 (UC-5 D4, PR #499 Codex) */
   selectionVersion: { type: Number, default: 0 },
+  /** 개념 탭에서 개념 연결을 숨기거나 되살리면 부모가 올린다. 코드 줄 근거 목록을 다시 부른다 (NU-1e, Codex #525) */
+  evidenceVersion: { type: Number, default: 0 },
 })
 
 // explained: 요청 설명이 끝남 (부모가 분석 상세의 설명 수·간이 모드를 다시 불러온다, Codex P2)
@@ -194,6 +196,11 @@ const lineTo = ref(null)
 const lit = ref(false)
 
 // 미리 보기 범위: 근거선이 다 그려지면(lit) 그 줄을, 그 전에는 아무 줄도 칠하지 않는다. 고정한 항목은 주소의 highlight가 칠한다
+// 미리 볼 첫 줄: 긴 파일에서 그 줄이 그리는 창 밖이면 CodeViewer가 창을 옮긴다 (Codex #525)
+const previewAt = computed(() => {
+  const item = activeItem.value
+  return item && item !== pinnedItem.value ? item.startLine : null
+})
 const codePreview = computed(() => {
   const item = activeItem.value
   if (!item || item === pinnedItem.value) return null
@@ -328,7 +335,10 @@ async function loadFile() {
 }
 
 watch(() => props.analysisId, loadFiles, { immediate: true })
-watch(() => props.analysisId, loadEvidenceSources, { immediate: true })
+// 개념 탭에서 연결을 숨기거나 되살리면(evidenceVersion) 근거 목록을 다시 부른다. 파일 패널은 keepMounted라 analysisId만으로는 모른다 (Codex #525)
+watch([() => props.analysisId, () => props.evidenceVersion], loadEvidenceSources, {
+  immediate: true,
+})
 
 const listRoot = ref(null)
 
@@ -599,6 +609,7 @@ watch(
               :label="`${file.path} 코드`"
               :highlight="highlight"
               :preview="codePreview"
+              :window-at="previewAt"
               :focus-on-highlight="focusCode"
               boxed
               :scroll-ready="!listLoading"

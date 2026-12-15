@@ -22,6 +22,8 @@ const props = defineProps({
   boxed: { type: Boolean, default: false },
   // false면 highlight가 바뀌어도 첫 줄로 포커스를 옮기지 않는다 (파일 탭 근거 목록에서 고정할 때, NU-1e)
   focusOnHighlight: { type: Boolean, default: true },
+  // 미리 보려는 줄. 3,000줄을 넘는 파일에서 이 줄이 그리는 창 밖이면 이 줄 기준 창을 그린다 (NU-1e, Codex #525)
+  windowAt: { type: Number, default: null },
 })
 
 const root = ref(null)
@@ -39,7 +41,12 @@ const range = computed(() => {
   return h.start >= 1 && h.start <= h.end && h.end <= lines.value.length ? h : null
 })
 
-const view = computed(() => codeWindow(lines.value.length, range.value?.start ?? null))
+const windowFocus = computed(() => {
+  const at = props.windowAt
+  if (Number.isInteger(at) && at >= 1 && at <= lines.value.length) return at
+  return range.value?.start ?? null
+})
+const view = computed(() => codeWindow(lines.value.length, windowFocus.value))
 const shown = computed(() =>
   lines.value.slice(view.value.from - 1, view.value.to).map((text, i) => ({
     no: view.value.from + i,

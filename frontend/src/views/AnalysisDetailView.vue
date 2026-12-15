@@ -242,6 +242,12 @@ function onSelectionChanged(file) {
 }
 // UC-5 D4: 파일 탭은 숨겨 두고 다시 그리지 않으므로, 지도에서 넣거나 뺀 것을 알려 목록을 다시 부르게 한다 (PR #499 Codex)
 const filesSelectionVersion = ref(0)
+// 개념 연결을 숨기거나 되살리면 직무 연결과 파일 탭 코드 줄 근거를 다시 부른다 (NU-1e, Codex #525)
+const conceptLinksVersion = ref(0)
+function onConceptLinksChanged() {
+  conceptLinksVersion.value++
+  loadJobFocus()
+}
 const mapDataVersion = ref(0)
 // 한 탭이 분석 데이터(선별 파일·실행 흐름)를 바꾸면, 숨겨 둔 다른 탭은 지우고 다시 열 때 새로 그린다.
 // 코드 지도만은 들어간 폴더를 지키려고 지우지 않고 구조·흐름을 다시 받는다 (mapDataVersion, PR #499 Codex)
@@ -1086,6 +1092,7 @@ watch(
                     :unselected-count="mine ? unselectedCount : null"
                     :job-file-ids="jobFileIds"
                     :selection-version="filesSelectionVersion"
+                    :evidence-version="conceptLinksVersion"
                     @select="(id, lines) => activeTab === 'files' && selectFile(id, lines)"
                     @explained="onFileExplained"
                     @selection-changed="onFilesSelectionChanged"
@@ -1111,7 +1118,7 @@ watch(
                   :job-concept-ids="jobConceptIds"
                   :owner="mine"
                   :can-add-review="auth.isLoggedIn"
-                  @links-changed="loadJobFocus"
+                  @links-changed="onConceptLinksChanged"
                   @select-file="selectFile"
                 />
                 <AnalysisChangesTab

@@ -948,6 +948,49 @@ describe('AnalysisFilesTab 코드 줄 근거 (NU-1e AC-E2·AC-E3)', () => {
     expect(wrapper.find('[data-role="evidence-path"]').exists()).toBe(false)
   })
 
+  it('NU1e AC-E3 3,000줄을 넘는 파일에서 그리지 않은 줄의 근거를 미리 보면 그 줄 창을 그려 칠한다 (Codex #525)', async () => {
+    const long = Array.from({ length: 5000 }, (_, i) => `line ${i + 1}`).join('\n')
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ content: long }))
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [
+        {
+          concept: { id: 7, name: '먼 곳' },
+          fileId: 101,
+          startLine: 4000,
+          endLine: 4002,
+          grade: 'CODE',
+        },
+      ],
+      pendingCount: 0,
+    })
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    const wrapper = mount(AnalysisFilesTab, {
+      props: { analysisId: 42, selectedFileId: 101 },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-line="4000"]').exists()).toBe(false)
+    vi.useFakeTimers()
+    await wrapper.find('[data-evidence^="c-7-"]').trigger('pointerenter')
+    await flushPromises()
+    expect(wrapper.find('[data-line="4000"]').exists()).toBe(true)
+    vi.advanceTimersByTime(420)
+    await flushPromises()
+    expect(highlightedLines(wrapper)).toEqual([4000, 4001, 4002])
+  })
+
+  it('NU1e AC-E2 개념 연결이 바뀌면(evidenceVersion) 근거 목록을 다시 불러온다 (Codex #525)', async () => {
+    const wrapper = await mountWithEvidence({ evidenceVersion: 0 })
+    expect(wrapper.findAll('[data-evidence^="c-"]')).toHaveLength(1)
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({ items: [], pendingCount: 0 })
+    await wrapper.setProps({ evidenceVersion: 1 })
+    await flushPromises()
+    expect(analysesApi.fetchAnalysisConcepts).toHaveBeenCalledTimes(2)
+    expect(wrapper.findAll('[data-evidence^="c-"]')).toHaveLength(0)
+    expect(wrapper.findAll('[data-evidence^="f-"]')).toHaveLength(1)
+  })
+
   it('NU1e AC-E3 항목을 누르면 그 줄 범위로 고정하도록 select(파일, lines)를 내고, 고정된 항목은 aria-pressed다', async () => {
     const wrapper = await mountWithEvidence()
     await wrapper.find('[data-evidence^="f-9-"]').trigger('click')
