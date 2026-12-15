@@ -46,7 +46,7 @@ const TEAM_NOTICE = '팀장인 팀은 가장 먼저 가입한 팀원에게 넘�
 
 // 시안 설정 카드 (각 절 부품과 같은 모양)
 const CARD =
-  'flex scroll-mt-6 flex-col gap-[18px] rounded-md border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7'
+  'flex scroll-mt-20 flex-col gap-[18px] rounded-md border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7'
 const INPUT =
   'w-full rounded-sm border border-border-input bg-surface px-3 py-2 text-base text-text aria-invalid:border-danger disabled:bg-surface-2 disabled:text-text-muted'
 
@@ -243,7 +243,7 @@ async function onWithdraw() {
     <div v-else class="mt-8 lg:grid lg:grid-cols-[240px_minmax(0,700px)] lg:gap-14">
       <!-- NU-1h AC-H3 목차: 길(선) 위를 점이 미끄러져 지금 절을 가리킨다. 1024 미만은 숨긴다 -->
       <nav
-        class="sticky top-6 hidden self-start ps-6 lg:block"
+        class="sticky top-20 hidden self-start ps-6 lg:block"
         aria-label="설정 목차"
         data-role="settings-toc"
       >

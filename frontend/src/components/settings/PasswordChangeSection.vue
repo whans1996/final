@@ -54,7 +54,7 @@ async function onSubmit() {
 
 <template>
   <form
-    class="flex scroll-mt-6 flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7"
+    class="flex scroll-mt-20 flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7"
     data-form="password"
     aria-labelledby="settings-password-title"
     novalidate

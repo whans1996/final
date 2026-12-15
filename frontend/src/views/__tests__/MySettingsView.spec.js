@@ -414,6 +414,17 @@ describe('MySettingsView 목차 (NU-1h AC-H3)', () => {
   const toc = (wrapper) => wrapper.find('nav[aria-label="설정 목차"]')
   const dot = (wrapper) => wrapper.find('[data-role="toc-dot"]')
 
+  it('NU1h AC-H3 목차와 절 이동 위치는 회원 셸 고정 헤더(56px) 아래에 온다 (Codex)', async () => {
+    const { wrapper } = await mountSettings()
+
+    expect(toc(wrapper).classes()).toContain('top-20')
+    expect(toc(wrapper).classes()).not.toContain('top-6')
+    for (const a of toc(wrapper).findAll('a')) {
+      const id = a.attributes('href').slice(1)
+      expect(wrapper.find(`[id="${id}"]`).classes()).toContain('scroll-mt-20')
+    }
+  })
+
   it('NU1h AC-H3 목차는 절 7개로 가는 링크이고 각 절 카드에 그 id가 있다 (보드 선택자 그대로)', async () => {
     const { wrapper } = await mountSettings()
 

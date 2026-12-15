@@ -67,7 +67,7 @@ const INPUT =
 <template>
   <!-- NU-1h AC-H3 시안 Q-Settings-Admin: 설정 카드, 하루 목표량·면접일 2칸, 버튼 줄(저장 + 면접일 지우기) -->
   <form
-    class="flex scroll-mt-6 flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7"
+    class="flex scroll-mt-20 flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7"
     data-form="learning-goal"
     novalidate
     @submit.prevent="onSave"
