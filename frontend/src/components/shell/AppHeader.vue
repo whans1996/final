@@ -7,6 +7,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Search, X } from 'lucide-vue-next'
+import QLogo from '@/components/motion/QLogo.vue'
 import CommandPaletteButton from './CommandPaletteButton.vue'
 import HeaderSearch from './HeaderSearch.vue'
 import ThemeToggle from './ThemeToggle.vue'
@@ -24,19 +25,32 @@ const lg = computed(() => props.inlineSearchFrom === 'lg')
 const inlineClass = computed(() => (lg.value ? 'hidden lg:flex' : 'hidden sm:flex'))
 const compactOnly = computed(() => (lg.value ? 'lg:hidden' : 'sm:hidden'))
 
+// NU-1c: 헤더 아이콘 버튼은 모두 물음길 .q-ib 모양(1.5px 선·surface·잉크 아이콘, ThemeToggle·NotificationBell과 같음)
 const iconButton =
-  'flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
+  'flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-sm border-[1.5px] border-border-input bg-surface text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
 </script>
 
 <template>
   <header class="sticky top-0 z-30 border-b border-border bg-surface">
     <div class="flex h-14 items-center gap-2 px-3 sm:gap-4 sm:px-4">
       <slot name="menu-button" />
+      <!-- NU-1c AC-C1 로고 묶음 (Q-Rules 06): 로고 + "왜이코드"(18px·900) + "WayCode"(13px, 640 이상).
+           회원은 /dashboard, 비회원은 랜딩(/)으로 간다 -->
       <RouterLink
-        to="/"
-        class="shrink-0 rounded-sm text-lg font-bold whitespace-nowrap text-primary no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        data-logo
+        :to="member ? '/dashboard' : '/'"
+        class="flex shrink-0 items-center gap-2 rounded-sm whitespace-nowrap text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        왜이코드
+        <!-- 장식: 링크 이름은 옆 글자가 말한다 -->
+        <QLogo :size="24" decorative />
+        <span data-wordmark="ko" class="text-[1.125rem] leading-none font-black tracking-[-0.02em]"
+          >왜이코드</span
+        >
+        <span
+          data-wordmark="en"
+          class="hidden font-num text-xs font-medium text-text-muted sm:inline"
+          >WayCode</span
+        >
       </RouterLink>
       <slot name="nav" />
       <div :class="[inlineClass, 'max-w-xl min-w-0 flex-1']">

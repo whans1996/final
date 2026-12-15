@@ -6,7 +6,7 @@ import AdminHomeView from '@/views/admin/AdminHomeView.vue'
 
 const Stub = { template: '<p>stub</p>' }
 
-async function mountAdmin(children) {
+async function mountAdmin(children, path = '/admin') {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -14,7 +14,7 @@ async function mountAdmin(children) {
       { path: '/admin', component: AdminLayout, children },
     ],
   })
-  await router.push('/admin')
+  await router.push(path)
   await router.isReady()
   const wrapper = mount({ template: '<RouterView />' }, { global: { plugins: [router] } })
   await flushPromises()
@@ -64,5 +64,52 @@ describe('AdminLayout (F-00b AC9)', () => {
 
     expect(wrapper.find('nav[aria-label="관리 메뉴"]').text()).toBe('아직 관리 메뉴가 없어요.')
     expect(wrapper.text()).toContain('관리할 항목을 고르세요')
+  })
+})
+
+// NU-1c 물음길 앱 셸: 관리자 메뉴도 회원 옆 메뉴와 같은 지금 위치 막대·토큰을 쓴다 (meta.adminNav 그대로)
+describe('AdminLayout (NU-1c AC-C5)', () => {
+  const children = [
+    { path: '', name: 'admin-home', component: AdminHomeView },
+    {
+      path: 'concepts',
+      name: 'admin-concepts',
+      component: Stub,
+      meta: { adminNav: { label: '카드 관리', order: 10 } },
+    },
+    {
+      path: 'users',
+      name: 'admin-users',
+      component: Stub,
+      meta: { adminNav: { label: '회원 관리', order: 20 } },
+    },
+  ]
+  const BAR = 'aria-[current=page]:shadow-[inset_3px_0_0_var(--color-evidence)]'
+
+  it('NU1c AC-C5 메뉴 이름·순서·경로는 meta.adminNav 그대로다', async () => {
+    const wrapper = await mountAdmin(children)
+    const links = wrapper.findAll('nav[aria-label="관리 메뉴"] a')
+
+    expect(links.map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['카드 관리', '/admin/concepts'],
+      ['회원 관리', '/admin/users'],
+    ])
+  })
+
+  it('NU1c AC-C5 지금 위치는 aria-current + 왼쪽 evidence 막대 + 굵은 글자다', async () => {
+    const wrapper = await mountAdmin(children, '/admin/users')
+    const [cards, users] = wrapper.findAll('nav[aria-label="관리 메뉴"] a')
+
+    expect(users.attributes('aria-current')).toBe('page')
+    expect(users.classes()).toEqual(expect.arrayContaining([BAR, 'font-bold', 'text-evidence']))
+    expect(cards.attributes('aria-current')).toBeUndefined()
+    expect(cards.classes()).not.toContain('font-bold')
+  })
+
+  it('NU1c AC-C5 메뉴 판은 옆 메뉴와 같은 토큰(surface·border·반경 14)이다', async () => {
+    const wrapper = await mountAdmin(children)
+    const nav = wrapper.find('nav[aria-label="관리 메뉴"]').classes()
+
+    expect(nav).toEqual(expect.arrayContaining(['bg-surface', 'border-border', 'rounded-md']))
   })
 })

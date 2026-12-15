@@ -27,7 +27,11 @@ const groups = [
 async function mountAt(path) {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: paths.map((p) => ({ path: p, component: Blank })),
+    routes: paths.map((p) => ({
+      path: p,
+      component: Blank,
+      ...(p === '/analyses/:id' ? { name: 'analysis-detail' } : {}),
+    })),
   })
   router.push(path)
   await router.isReady()
@@ -120,5 +124,89 @@ describe('AppSidebar (UC-9 AC12)', () => {
     expect(sections).toHaveLength(2)
     for (const s of sections)
       expect(s.classes()).toEqual(expect.arrayContaining(['border-t', 'first:border-t-0']))
+  })
+})
+
+// NU-1c 물음길 앱 셸 (Q-Rules 06): 224px·지금 위치 evidence 막대·분석 상세는 기본 접힘
+describe('AppSidebar (NU-1c AC-C2)', () => {
+  beforeEach(() => localStorage.clear())
+
+  const BAR = 'aria-[current=page]:shadow-[inset_3px_0_0_var(--color-evidence)]'
+
+  it('NU1c AC-C2 펼치면 224px(lg:w-56), 접으면 64px(w-16) 레일이다', async () => {
+    const wrapper = await mountAt('/dashboard')
+    const aside = () => wrapper.find('aside').classes()
+
+    expect(aside()).toEqual(expect.arrayContaining(['w-16', 'lg:w-56']))
+    expect(aside()).not.toContain('lg:w-60')
+
+    await wrapper.find('button[aria-controls]').trigger('click')
+    expect(aside()).toContain('w-16')
+    expect(aside()).not.toContain('lg:w-56')
+  })
+
+  it('NU1c AC-C2 지금 위치는 aria-current + 왼쪽 evidence 막대 + 굵은 글자다', async () => {
+    const wrapper = await mountAt('/concepts')
+    const active = link(wrapper, '개념 카드')
+    const other = link(wrapper, '대시보드')
+
+    expect(active.attributes('aria-current')).toBe('page')
+    expect(active.classes()).toEqual(expect.arrayContaining([BAR, 'font-bold', 'text-evidence']))
+    expect(other.attributes('aria-current')).toBeUndefined()
+    expect(other.classes()).not.toContain('font-bold')
+  })
+
+  it('NU1c AC-C2 저장값이 없으면 분석 상세(/analyses/:id)에서만 접힌 채로 연다', async () => {
+    expect((await mountAt('/analyses/12')).find('aside').attributes('data-collapsed')).toBe('true')
+    expect((await mountAt('/analyses')).find('aside').attributes('data-collapsed')).toBe('false')
+    expect((await mountAt('/analyses/new')).find('aside').attributes('data-collapsed')).toBe(
+      'false',
+    )
+    expect(localStorage.getItem(SIDEBAR_KEY)).toBeNull() // 기본값은 저장하지 않는다
+  })
+
+  it('NU1c AC-C2 저장값이 있으면 분석 상세에서도 저장값을 따른다', async () => {
+    localStorage.setItem(SIDEBAR_KEY, 'expanded')
+    const wrapper = await mountAt('/analyses/12')
+
+    expect(wrapper.find('aside').attributes('data-collapsed')).toBe('false')
+    expect(wrapper.find('button[aria-controls]').attributes('aria-expanded')).toBe('true')
+  })
+
+  it('NU1c AC-C2 펼친 메뉴는 목록만 스크롤하고 접기 버튼은 아래에 고정한다 (1280×800에서 버튼이 화면 밖이던 문제)', async () => {
+    const wrapper = await mountAt('/dashboard')
+    const nav = () => wrapper.find('nav').classes()
+
+    expect(nav()).toEqual(expect.arrayContaining(['min-h-0', 'flex-1', 'lg:overflow-y-auto']))
+    expect(wrapper.find('button[aria-controls]').element.parentElement.className).toContain(
+      'shrink-0',
+    )
+    // 아이콘 레일은 툴팁이 옆으로 나와야 하므로 1024 이상 스크롤을 두지 않는다
+    await wrapper.find('button[aria-controls]').trigger('click')
+    expect(nav()).not.toContain('lg:overflow-y-auto')
+  })
+
+  it('NU1c AC-C2 셸이 붙은 채로 옮겨 다니면 저장값이 없을 때 분석 상세에서만 접혔다 펴진다', async () => {
+    const wrapper = await mountAt('/dashboard')
+    const router = wrapper.vm.$router
+    const collapsed = () => wrapper.find('aside').attributes('data-collapsed')
+
+    expect(collapsed()).toBe('false')
+    await router.push('/analyses/12')
+    await flushPromises()
+    expect(collapsed()).toBe('true')
+    await router.push('/concepts')
+    await flushPromises()
+    expect(collapsed()).toBe('false')
+  })
+
+  it('NU1c AC-C2 분석 상세에서 기본으로 접힌 레일을 펼치면 저장된다', async () => {
+    const wrapper = await mountAt('/analyses/12')
+    const toggle = wrapper.find('button[aria-controls]')
+
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(localStorage.getItem(SIDEBAR_KEY)).toBe('expanded')
   })
 })

@@ -1,6 +1,8 @@
 <script setup>
-// 회원 옆 메뉴 (F-29b AC2·AC3·AC4). 폭은 CSS가 정한다: <640 숨김(하단 탭), 640~1024 아이콘만 64px,
-// ≥1024 240px(접으면 64px). 접힘 상태만 JS가 들고 localStorage에 저장한다.
+// 회원 옆 메뉴 (F-29b AC2·AC3·AC4, NU-1c AC-C2 물음길 Q-Rules 06). 폭은 CSS가 정한다: <640 숨김(하단 탭),
+// 640~1024 아이콘만 64px, ≥1024 224px(접으면 64px 레일). 접힘 상태만 JS가 들고 localStorage에 저장한다.
+// 저장값이 없으면 분석 상세(코드를 넓게 보는 화면)만 접힌 채로 연다 (spec 1.1절 1).
+// 지금 위치는 왼쪽 evidence 막대(inset 3px) + 굵은 글자 + aria-current.
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-vue-next'
@@ -14,7 +16,7 @@ const props = defineProps({
 })
 
 const route = useRoute()
-const { collapsed, setCollapsed } = useSidebarState()
+const { collapsed, setCollapsed } = useSidebarState(() => route.name === 'analysis-detail')
 
 const activeTo = computed(() =>
   activeNavPath(
@@ -39,23 +41,33 @@ const tooltipClass = computed(() =>
     :data-collapsed="collapsed ? 'true' : 'false'"
     :class="[
       'sticky top-14 z-20 hidden h-[calc(100dvh-3.5rem)] w-16 shrink-0 flex-col border-r border-border bg-surface sm:flex',
-      collapsed ? '' : 'lg:w-60',
+      collapsed ? '' : 'lg:w-56',
     ]"
   >
-    <nav aria-label="주 메뉴" class="flex flex-1 flex-col gap-3 px-2 py-4">
+    <!-- 메뉴 16개가 노트북 높이(1280×800·1366×768)를 넘으므로 펼친 1024 이상에서는 목록만 스크롤하고 접기 버튼은
+         아래에 고정한다 (NU-1c ui-verifier: 1280×800에서 접기 버튼이 화면 밖이었다). 아이콘만 보일 때는 이름 툴팁이
+         옆으로 나와야 해서(overflow면 잘림) 스크롤을 두지 않는다. 이름 줄이 sr-only라 높이 800이면 36px × 16칸이
+         들어가고, 그보다 낮은 화면만 임의 높이 기준으로 스크롤한다 (툴팁은 잘려도 title·aria-label로 이름이 남는다) -->
+    <nav
+      aria-label="주 메뉴"
+      :class="[
+        'flex min-h-0 flex-1 flex-col gap-2 px-2.5 py-3 [@media(max-height:799px)]:overflow-y-auto',
+        collapsed ? '' : 'lg:overflow-y-auto',
+      ]"
+    >
       <!-- UC-9 U12: 아이콘만 보이는 640~1024에서도 묶음이 갈리게 1px 선, 이름은 title로 늘 단다 -->
       <section
         v-for="group in groups"
         :key="group.key"
-        class="flex flex-col gap-1 border-t border-border pt-3 first:border-t-0 first:pt-0"
+        class="flex flex-col gap-0.5 border-t border-border pt-2 first:border-t-0 first:pt-0"
       >
         <h2
           v-if="group.label"
-          :class="[labelClass, 'px-3 pb-1 text-xs font-semibold tracking-wide text-text-muted']"
+          :class="[labelClass, 'px-2.5 pt-0.5 pb-1 text-xs font-semibold text-text-muted']"
         >
           {{ group.label }}
         </h2>
-        <ul class="flex list-none flex-col gap-1 ps-0">
+        <ul class="flex list-none flex-col gap-0.5 ps-0">
           <li v-for="item in group.items" :key="item.to">
             <RouterLink
               :to="item.to"
@@ -63,8 +75,8 @@ const tooltipClass = computed(() =>
               :title="item.label"
               :aria-current="item.to === activeTo ? 'page' : undefined"
               :class="[
-                'group relative flex h-10 items-center gap-3 rounded-sm px-3 text-sm text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-                item.to === activeTo ? 'bg-primary-soft font-semibold text-primary' : '',
+                'group relative flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-sm text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[current=page]:shadow-[inset_3px_0_0_var(--color-evidence)]',
+                item.to === activeTo ? 'bg-primary-soft font-bold text-evidence' : '',
                 collapsed ? 'justify-center' : 'justify-center lg:justify-start',
               ]"
             >
@@ -85,7 +97,7 @@ const tooltipClass = computed(() =>
         </ul>
       </section>
     </nav>
-    <div class="hidden border-t border-border p-2 lg:flex">
+    <div class="hidden shrink-0 border-t border-border p-2 lg:flex">
       <button
         type="button"
         aria-controls="app-sidebar"

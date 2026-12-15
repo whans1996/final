@@ -111,8 +111,9 @@ async function markAll() {
   }
 }
 
+// NU-1c: 헤더 아이콘 버튼 물음길 .q-ib 모양 (AppHeader·ThemeToggle과 같음)
 const iconButton =
-  'relative flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
+  'relative flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-sm border-[1.5px] border-border-input bg-surface text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
 </script>
 
 <template>
