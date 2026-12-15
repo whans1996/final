@@ -23,6 +23,7 @@ import ScenarioTabs from '@/components/common/ScenarioTabs.vue'
 import StepRail from '@/components/common/StepRail.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useTheme } from '@/composables/useTheme'
+import MotionPartsDemo from './MotionPartsDemo.vue'
 
 const { theme, setTheme } = useTheme()
 const themeOptions = [
@@ -74,6 +75,8 @@ const codeLines = [
   '  return service.create(req);',
 ]
 const sweepKey = ref(0)
+// NU-1b 물음길 연출 부품: 다시 보기는 예시 전체를 다시 마운트한다
+const motionKey = ref(0)
 const railIndex = () => railSteps.findIndex((s) => s.key === railStep.value)
 useHotkeys(
   {
@@ -350,6 +353,35 @@ const inputClass =
         class="hl-sweep block"
         :style="{ '--hl-delay': `${i * 0.08}s` }"
       >{{ line }}</span></code></pre>
+    </section>
+    <section class="flex flex-col gap-3" data-section="motion-parts">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold">물음길 연출 부품</h2>
+          <p class="text-sm text-text-muted">
+            NU-1b · components/motion · 동작 줄이기면 끝 상태로 보인다
+          </p>
+        </div>
+        <BaseButton size="sm" variant="secondary" data-action="motion-replay" @click="motionKey++">
+          다시 보기
+        </BaseButton>
+      </div>
+      <div class="grid gap-4">
+        <div
+          class="rounded-md border border-border bg-bg p-4 text-text"
+          data-motion-theme="current"
+        >
+          <p class="mb-3 text-xs font-bold text-text-muted">지금 테마</p>
+          <MotionPartsDemo :key="`a-${motionKey}`" id-prefix="motion-a" />
+        </div>
+        <div
+          class="dark rounded-md border border-border bg-bg p-4 text-text"
+          data-motion-theme="dark"
+        >
+          <p class="mb-3 text-xs font-bold text-text-muted">다크</p>
+          <MotionPartsDemo :key="`d-${motionKey}`" id-prefix="motion-d" />
+        </div>
+      </div>
     </section>
   </div>
 </template>
