@@ -9,11 +9,12 @@ import { useReducedMotion } from '@/composables/useReducedMotion'
 
 const props = defineProps({
   delay: { type: Number, default: 0 },
+  threshold: { type: Number, default: 0.2 },
   as: { type: String, default: 'mark' },
 })
 
 const root = ref(null)
-const { inView } = useInView(root)
+const { inView } = useInView(root, { threshold: props.threshold })
 const reduced = useReducedMotion()
 
 const painted = ref(false)
@@ -30,7 +31,10 @@ const style = computed(() => {
   return {
     '--hl-delay': `${props.delay / 1000}s`,
     backgroundImage: 'linear-gradient(var(--color-highlight), var(--color-highlight))',
-    ...(reduced.value ? { animation: 'none', backgroundSize: '100% 100%' } : {}),
+    ...(reduced.value
+      ? { animation: 'none', backgroundSize: '100% 100%' }
+      : // 바탕은 delay 뒤에 칠해지므로 글자색(text-on-highlight)도 그때 바꾼다 (다크 바탕에 검정 글자가 먼저 보이지 않게)
+        { transition: 'color 0s var(--hl-delay)' }),
   }
 })
 </script>
@@ -39,7 +43,7 @@ const style = computed(() => {
   <component
     :is="as"
     ref="root"
-    class="rounded-[2px] bg-transparent px-0.5 [box-decoration-break:clone]"
+    class="bg-transparent px-0.5 [box-decoration-break:clone]"
     :class="painted ? 'hl-sweep text-on-highlight' : 'text-inherit'"
     :style="style"
   >

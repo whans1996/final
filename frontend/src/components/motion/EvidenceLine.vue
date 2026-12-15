@@ -5,6 +5,7 @@
 // - to는 요소 하나나 [첫 줄, 끝 줄] 배열이다. container 안의 스크롤(코드 상자)·크기가 바뀌면 다시 잰다(다시 그리지는 않음)
 // - 좁은 화면에서 코드가 항목 아래에 오면 선이 코드를 가로지른다. 그때 선을 쓸지는 쓰는 쪽이 정한다(class로 숨겨도 done은 시간으로 온다)
 // - 동작 줄이기면 선이 바로 보이고 빛 점이 없으며 done을 같은 틱에 낸다
+// - 잴 수 없으면(from·to·container 중 없는 것이 있으면) 선을 그리지 않고 done도 내지 않는다. 쓰는 쪽은 그때 바로 칠한다
 // 장식이라 aria-hidden이다. 항목과 코드 줄의 연결은 쓰는 쪽이 글(aria-describedby 등)로 따로 준다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
@@ -15,6 +16,7 @@ const props = defineProps({
   to: { type: null, default: null },
   container: { type: null, default: null },
   drawMs: { type: Number, default: 420 },
+  colorClass: { type: String, default: 'text-evidence' },
 })
 const emit = defineEmits(['done'])
 
@@ -104,7 +106,17 @@ function start() {
   timer = setTimeout(() => emit('done'), props.drawMs)
 }
 
-watch(() => [props.from, props.to], start, { immediate: true })
+// from·to의 요소가 바뀔 때만 다시 그린다. 같은 요소를 담은 새 배열(부모가 템플릿에서 [a, b]로 넘겨 다시 렌더)은 무시한다 (AC-G5)
+const targetsOf = () => [props.from, ...(Array.isArray(props.to) ? props.to : [props.to])]
+const sameTargets = (a, b) => a.length === b.length && a.every((el, i) => el === b[i])
+watch(
+  targetsOf,
+  (next, previous) => {
+    if (previous && sameTargets(next, previous)) return
+    start()
+  },
+  { immediate: true },
+)
 
 // 다시 재기: 컨테이너 안 스크롤(scroll은 거품이 안 올라오므로 capture)과 크기 변화
 let resizeObserver = null
@@ -116,6 +128,8 @@ watch(
     resizeObserver?.disconnect()
     resizeObserver = null
     if (!el) return
+    // 템플릿 ref로 container가 from·to보다 늦게 오면 그때 그린다
+    if (!geometry.value) start()
     el.addEventListener('scroll', onScroll, { capture: true, passive: true })
     if (typeof window !== 'undefined' && typeof window.ResizeObserver === 'function') {
       resizeObserver = new window.ResizeObserver(() => measure())
@@ -134,7 +148,8 @@ onBeforeUnmount(() => {
 
 <template>
   <svg
-    class="pointer-events-none absolute inset-0 size-full overflow-visible text-evidence"
+    class="pointer-events-none absolute inset-0 size-full overflow-visible"
+    :class="colorClass"
     aria-hidden="true"
     focusable="false"
   >

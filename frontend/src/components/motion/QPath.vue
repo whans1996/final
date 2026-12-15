@@ -15,10 +15,13 @@ const props = defineProps({
   strokeWidth: { type: Number, default: 3 },
   // 빛 점이 길 한 바퀴를 도는 시간
   glowMs: { type: Number, default: 3400 },
+  colorClass: { type: String, default: 'text-evidence' },
+  // 얼마나 보여야 그리기 시작하는지. 화면보다 훨씬 긴 길(랜딩 스크롤 투어)은 0으로 준다
+  threshold: { type: Number, default: 0.2 },
 })
 
 const root = ref(null)
-const { inView } = useInView(root)
+const { inView } = useInView(root, { threshold: props.threshold })
 const reduced = useReducedMotion()
 
 // 한 번 들어오면 그린 상태로 남는다 (나갔다 들어와도 다시 그리지 않는다. 다시 보기는 쓰는 쪽이 key를 바꾼다)
@@ -49,7 +52,8 @@ const glowStyle = computed(() => ({
   <svg
     ref="root"
     :viewBox="viewBox"
-    class="overflow-visible text-evidence"
+    class="overflow-visible"
+    :class="colorClass"
     aria-hidden="true"
     focusable="false"
   >

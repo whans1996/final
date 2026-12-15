@@ -2,7 +2,8 @@
 // 빨간 펜 (NU-1b AC-B8, 시안 Q-Rules 04 "채점 표시"). 감싼 글 위에 동그라미(circle)·가운데 줄(strike)·밑줄(underline)·사선(slash)을
 // play가 true가 될 때 0.3~0.6초에 그린다. 색은 text-pen(첨삭·오답), 정답 쓰임은 tone="ok"(text-ok).
 // 색만으로 구분하지 않는다: 쓰는 쪽은 ○·／ 글자를 함께 두거나 label(화면 읽기용 글)을 준다. 획 SVG는 aria-hidden이다.
-// 동작 줄이기면 play일 때 끝 상태(다 그린 획)로 바로 보인다.
+// 동작 줄이기면 play일 때 끝 상태(다 그린 획)로 바로 보인다. label은 play일 때만 읽힌다(채점 전에 답이 들리지 않게).
+// 동그라미·사선은 글 밖으로 조금 나가므로 짧은 글(보기 기호·단어)에 감싼다. 화면 폭을 다 쓰는 행을 감싸면 가로 스크롤이 생길 수 있다.
 import { computed } from 'vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 
@@ -52,7 +53,8 @@ const strokeStyle = computed(() => {
 <template>
   <span class="relative inline-block" :data-variant="variant">
     <slot />
-    <span v-if="label" class="sr-only">{{ label }}</span>
+    <!-- 채점 전에 답이 먼저 들리지 않게 그릴 때(play)만 읽는다 -->
+    <span v-if="label && play" class="sr-only">{{ label }}</span>
     <!-- SVG는 대체 요소라 absolute + inset만으로 늘어나지 않는다 → 늘어나는 span 안에 size-full로 둔다 -->
     <span class="pointer-events-none absolute" :class="OVERFLOW[variant]" aria-hidden="true">
       <svg

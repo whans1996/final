@@ -2,6 +2,7 @@
 // 요소 중심 기준으로 가장자리에서 ±max°(기본 6°)이고, 요소 밖으로 나가도 그 안으로 제한한다.
 // 마우스(`pointer: fine` + pointerType 'mouse')일 때만 움직이고, 터치·펜이나 동작 줄이기면 0°로 고정한다.
 // style은 CSS 변수(--tilt-x·--tilt-y)라 쓰는 쪽이 `transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y))`로 받는다.
+// target(포인터를 재는 요소)은 바깥 래퍼로 두고 회전은 안쪽 요소에 건다. 같은 요소를 기울이면 기울어진 상자로 다시 재어 흔들린다.
 import { computed, getCurrentScope, onScopeDispose, readonly, ref, toValue, watch } from 'vue'
 import { useReducedMotion } from './useReducedMotion'
 

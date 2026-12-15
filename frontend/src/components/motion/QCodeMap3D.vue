@@ -24,28 +24,39 @@ const reduced = useReducedMotion()
 const TILE_LIFT = 18
 const DOT_LIFT = 28
 
-const planes = computed(() =>
-  props.layers.map((layer, i) => ({
-    name: layer.name,
-    files: (layer.files ?? []).slice(0, props.maxFiles),
-    z: (props.layers.length - 1 - i) * props.gap,
-  })),
-)
-
 const currentIndex = computed(() => {
   const key = props.current?.layer
   if (key == null) return -1
-  if (typeof key === 'number') return key >= 0 && key < planes.value.length ? key : -1
-  return planes.value.findIndex((p) => p.name === key)
+  if (typeof key === 'number') return key >= 0 && key < props.layers.length ? key : -1
+  return props.layers.findIndex((layer) => layer.name === key)
 })
+
+// 판마다 보일 파일. maxFiles로 자르되 current 파일은 늘 보이게 마지막 칸에 넣는다.
+// 같은 이름 파일(index.js 등)이 있을 수 있어 칸 번호로 구분하고, current는 그 이름의 첫 칸 하나만 켠다 (NU-1b reviewer)
+const planes = computed(() =>
+  props.layers.map((layer, i) => {
+    const all = layer.files ?? []
+    const files = all.slice(0, props.maxFiles)
+    const target = i === currentIndex.value ? props.current?.file : undefined
+    if (target != null && all.includes(target) && !files.includes(target) && files.length) {
+      files[files.length - 1] = target
+    }
+    return {
+      name: layer.name,
+      files,
+      currentSlot: target == null ? -1 : files.indexOf(target),
+      z: (props.layers.length - 1 - i) * props.gap,
+    }
+  }),
+)
 const currentPlane = computed(() => planes.value[currentIndex.value] ?? null)
 
-function isCurrent(planeIndex, file) {
-  return planeIndex === currentIndex.value && file === props.current?.file
+function isCurrent(planeIndex, slot) {
+  return planes.value[planeIndex]?.currentSlot === slot
 }
 
-function tileStyle(planeIndex, file) {
-  if (!isCurrent(planeIndex, file) || reduced.value) return undefined
+function tileStyle(planeIndex, slot) {
+  if (!isCurrent(planeIndex, slot) || reduced.value) return undefined
   return {
     transform: `translateZ(${TILE_LIFT}px)`,
     transition: 'transform var(--vn-dur-ui) var(--vn-ease)',
@@ -95,17 +106,17 @@ const mapStyle = computed(() => ({
           :style="{ transformStyle: 'preserve-3d' }"
         >
           <li
-            v-for="file in plane.files"
-            :key="file"
+            v-for="(file, slot) in plane.files"
+            :key="slot"
             :data-file="file"
-            :data-current="isCurrent(i, file) ? 'true' : undefined"
+            :data-current="isCurrent(i, slot) ? 'true' : undefined"
             class="max-w-full truncate rounded-sm border px-2 py-1 font-mono text-xs leading-none"
             :class="
-              isCurrent(i, file)
+              isCurrent(i, slot)
                 ? 'border-evidence bg-evidence font-bold text-on-solid'
                 : 'border-border bg-surface text-text'
             "
-            :style="tileStyle(i, file)"
+            :style="tileStyle(i, slot)"
           >
             {{ file }}
           </li>

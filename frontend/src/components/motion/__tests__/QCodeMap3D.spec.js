@@ -60,6 +60,23 @@ describe('QCodeMap3D (NU-1b AC-B6)', () => {
     )
   })
 
+  it('NU1b AC-B6 current 파일은 maxFiles를 넘어도 보이고, 이름이 같은 파일이 있어도 하나만 떠오른다', () => {
+    const many = [
+      { name: '서비스', files: ['a.js', 'index.js', 'b.js', 'index.js', 'c.js', 'target.js'] },
+    ]
+    const wrapper = mount(QCodeMap3D, {
+      props: { layers: many, current: { layer: 0, file: 'target.js' }, maxFiles: 4 },
+    })
+    const files = wrapper.findAll('[data-file]').map((t) => t.attributes('data-file'))
+    expect(files).toHaveLength(4)
+    expect(files[3]).toBe('target.js')
+
+    const dup = mount(QCodeMap3D, {
+      props: { layers: many, current: { layer: 0, file: 'index.js' } },
+    })
+    expect(dup.findAll('[data-current="true"]')).toHaveLength(1)
+  })
+
   it('NU1b AC-B6 current가 없으면 요청 점이 없다', () => {
     const wrapper = mount(QCodeMap3D, { props: { layers } })
     expect(wrapper.find('[data-role="request-dot"]').exists()).toBe(false)

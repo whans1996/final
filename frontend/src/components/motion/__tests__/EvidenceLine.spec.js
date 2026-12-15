@@ -117,6 +117,36 @@ describe('EvidenceLine (NU-1b AC-B7)', () => {
     expect(wrapper.emitted('done')).toHaveLength(1)
   })
 
+  it('NU1b AC-B7 AC-G5 같은 요소를 담은 새 to 배열이 와도(부모 다시 렌더) 다시 그리지 않는다', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(EvidenceLine, {
+      props: { from: itemA, to: [lineTop, lineBottom], container },
+    })
+    await nextTick()
+    vi.advanceTimersByTime(420)
+    await wrapper.setProps({ to: [lineTop, lineBottom] })
+    await nextTick()
+    vi.advanceTimersByTime(420)
+    expect(wrapper.emitted('done')).toHaveLength(1)
+
+    // 범위가 바뀌면 다시 그린다
+    await wrapper.setProps({ to: [lineTop] })
+    vi.advanceTimersByTime(420)
+    expect(wrapper.emitted('done')).toHaveLength(2)
+  })
+
+  it('NU1b AC-B7 container가 늦게 와도(템플릿 ref) 오면 그린다', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(EvidenceLine, { props: { from: itemA, to: lineTop, container: null } })
+    await nextTick()
+    expect(wrapper.find('[data-role="evidence-path"]').exists()).toBe(false)
+
+    await wrapper.setProps({ container })
+    expect(wrapper.find('[data-role="evidence-path"]').exists()).toBe(true)
+    vi.advanceTimersByTime(420)
+    expect(wrapper.emitted('done')).toHaveLength(1)
+  })
+
   it('NU1b AC-B7 from이 없으면 선을 그리지 않는다', async () => {
     const wrapper = mount(EvidenceLine, { props: { from: null, to: lineTop, container } })
     await nextTick()

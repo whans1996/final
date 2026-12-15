@@ -27,6 +27,8 @@ describe('TextHighlighter (NU-1b AC-B9)', () => {
     const style = wrapper.attributes('style')
     expect(style).toContain('--hl-delay: 0.3s')
     expect(style).toContain('var(--color-highlight)')
+    // 바탕이 칠해지기 전(delay 동안) 다크 바탕에 검정 글자가 보이지 않게 글자색도 delay만큼 늦춘다
+    expect(style).toMatch(/transition: color 0s(?: ease)? var\(--hl-delay\)/)
 
     // 한 번 칠하면 화면 밖으로 나가도 지우지 않는다
     observers[0].emit(false)

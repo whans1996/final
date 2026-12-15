@@ -43,6 +43,13 @@ describe('RedPen (NU-1b AC-B8)', () => {
     expect(wrapper.get('.sr-only').text()).toBe('틀림')
   })
 
+  it('NU1b AC-B8 채점 전(play 거짓)에는 label을 읽지 않는다 (답이 먼저 들리지 않게)', async () => {
+    const wrapper = mount(RedPen, { props: { variant: 'circle', play: false, label: '정답' } })
+    expect(wrapper.find('.sr-only').exists()).toBe(false)
+    await wrapper.setProps({ play: true })
+    expect(wrapper.get('.sr-only').text()).toBe('정답')
+  })
+
   it('NU1b AC-B8 AC-G3 동작 줄이기면 끝 상태다', () => {
     mockMatchMedia(REDUCED)
     const wrapper = mount(RedPen, { props: { variant: 'circle', play: true } })

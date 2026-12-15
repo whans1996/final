@@ -18,10 +18,34 @@ describe('QLogo (NU-1b AC-B4)', () => {
     expect(paths[0].attributes('fill')).toBe('none')
     const dot = wrapper.get('circle')
     expect(dot.attributes('fill')).toBe('currentColor')
-    // 끝점은 획 끝(130,110)에서 떨어져 있다
+    // 끝점은 길 끝에서 떨어져 있다 (64px 길 끝은 시안과 같은 130 언저리)
+    const end = Number(paths[0].attributes('d').match(/L([\d.]+) 110$/)[1])
+    expect(Math.abs(end - 130)).toBeLessThan(1)
     expect(Number(dot.attributes('cx')) - Number(dot.attributes('r'))).toBeGreaterThan(
-      130 + strokeOf(wrapper) / 2,
+      end + strokeOf(wrapper) / 2,
     )
+  })
+
+  it('NU1b AC-B4 16·24·32·64 모두에서 끝점이 획 끝(둥근 끝 포함)과 떨어져 있다', () => {
+    for (const size of [16, 24, 32, 64]) {
+      const wrapper = mount(QLogo, { props: { size } })
+      const end = Number(
+        wrapper
+          .get('path')
+          .attributes('d')
+          .match(/L([\d.]+) 110$/)[1],
+      )
+      const dot = wrapper.get('circle')
+      const gap =
+        Number(dot.attributes('cx')) - Number(dot.attributes('r')) - (end + strokeOf(wrapper) / 2)
+      expect(gap, `size ${size}`).toBeGreaterThan(strokeOf(wrapper) * 0.25)
+    }
+  })
+
+  it('NU1b AC-B4 색은 colorClass로 바꾼다 (기본 text-evidence를 붙이지 않는다)', () => {
+    const svg = mount(QLogo, { props: { size: 24, colorClass: 'text-on-solid' } }).get('svg')
+    expect(svg.classes()).toContain('text-on-solid')
+    expect(svg.classes()).not.toContain('text-evidence')
   })
 
   it('NU1b AC-B4 획 굵기는 높이의 1/10, 32px 이하 1/7.5, 16px 1/6.7이다', () => {
