@@ -1,49 +1,75 @@
 <script setup>
-// 랜딩 히어로 (LP-1 AC3, WP-12b AC1). 1024px 이상은 왼쪽 글 + 오른쪽 샘플 코드 지도 자동 투어, 그 아래는 글 → 투어 한 칸.
-// 글: 한 줄 가치 제안(h1)·보조 문구·주 버튼(가입 → 분석 요청)·보조 버튼(샘플 절로 이동)·흐린 글자 한 줄(알약 배지·아이콘 줄 대신, 금지 목록).
+// 랜딩 히어로 (LP-1 AC3, WP-12b AC1, NU-1d AC-D1·AC-D3 시안 Q-Landing). 1024px 이상은 왼쪽 글 + 오른쪽 무대(LandingHeroStage:
+// "?"가 길이 되어 층 지도를 지난다), 그 아래는 글 → 무대 한 칸. 샘플 코드 지도 투어는 히어로 아래 절(#sample)로 옮겼다 (spec 1.1절 4).
+// 글: 눈썹 한 줄·한 줄 가치 제안(h1)·보조 문구·주 버튼(가입 → 분석 요청)·보조 버튼(샘플 절로 이동)·흐린 글자 한 줄·로그인 안내.
+// 1366×768에서 제목과 가입 버튼이 스크롤 없이 보여야 한다 (AC-D3): 윗막대 72px + 위 여백이 작고, 글 칸이 무대 높이에 맞춰 가운데다.
 // 보조 버튼의 스크롤·포커스는 샘플 절을 가진 LandingView가 한다 (show-sample 이벤트).
-// 제목 핵심 구절은 처음부터 형광펜이 칠해져 있다 (U-1d 스크롤 연출은 WP-12b AC6에서 지움). box-decoration-clone으로 줄마다 칠해진다.
+// 제목 핵심 구절은 처음부터 형광펜이 칠해져 있다. box-decoration-clone으로 줄마다 칠해진다.
+import { RouterLink } from 'vue-router'
 import { ArrowDown } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
-import LandingHeroTour from './LandingHeroTour.vue'
+import LandingHeroStage from './LandingHeroStage.vue'
 import { SIGNUP_TO } from './links'
 
-defineProps({
-  still: { type: Boolean, default: false }, // ?motion=off: 투어 자동 재생 없이 1단계 (ui-check 스크린샷)
-})
 const emit = defineEmits(['show-sample'])
 </script>
 
 <template>
-  <section class="py-12 sm:py-16" aria-labelledby="landing-title">
-    <div data-role="hero-grid" class="grid items-center gap-10 lg:grid-cols-2">
-      <div data-role="hero-copy" class="flex min-w-0 flex-col items-start gap-6">
-        <h1 id="landing-title" class="m-0 text-hero leading-tight break-keep">
+  <section class="flex flex-col gap-4 pt-6 pb-4 lg:pt-4" aria-labelledby="landing-title">
+    <div
+      data-role="hero-grid"
+      class="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-6"
+    >
+      <div data-role="hero-copy" class="relative z-10 flex min-w-0 flex-col items-start gap-6">
+        <p
+          data-role="hero-eye"
+          class="m-0 inline-flex items-center gap-2.5 font-bold text-evidence"
+        >
+          <span
+            aria-hidden="true"
+            class="inline-flex size-7 items-center justify-center rounded-full border-2 border-evidence font-num text-base leading-none"
+            >?</span
+          >
+          “왜 이 코드?”에 근거로 답해요
+        </p>
+        <h1
+          id="landing-title"
+          class="m-0 text-hero leading-[1.12] font-black tracking-[-0.03em] break-keep"
+        >
           AI가 쓴 코드, 이제
           <span
             data-highlight
-            class="box-decoration-clone rounded-sm bg-linear-to-r from-highlight to-highlight bg-size-[100%_100%] bg-no-repeat px-1 text-on-highlight"
+            class="box-decoration-clone bg-linear-to-r from-highlight to-highlight bg-size-[100%_100%] bg-no-repeat px-1 text-on-highlight"
             >내가 설명할 수 있게</span
           >
         </h1>
-        <p class="m-0 max-w-2xl text-lg leading-relaxed break-keep text-text-muted">
-          수준별 설명 → 개념 카드 → 퀴즈·복습으로 내 프로젝트를 근거를 들어 설명하세요.
+        <p class="m-0 max-w-[30em] text-lg leading-relaxed break-keep text-text-muted">
+          <b class="font-bold text-text">수준별 설명 → 개념 카드 → 퀴즈·복습</b>으로 내 프로젝트를
+          근거를 들어 설명하세요.
         </p>
-        <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+        <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <BaseButton :to="SIGNUP_TO" data-action="hero-signup">무료로 시작하기</BaseButton>
           <BaseButton variant="secondary" data-action="show-sample" @click="emit('show-sample')">
             샘플 분석 보기
             <ArrowDown class="size-4" aria-hidden="true" />
           </BaseButton>
         </div>
-        <p data-role="hero-points" class="m-0 text-sm break-keep text-text-muted">
+        <p data-role="hero-points" class="m-0 max-w-[36em] text-sm break-keep text-text-muted">
           AI로 만든 프로젝트를 내 지식으로 · 입문·주니어·숙련 수준별 설명 · 개념이 나온 코드 줄에
           형광펜 · 내 코드로 만든 퀴즈와 복습
         </p>
+        <p class="m-0 text-sm text-text-muted">
+          이미 계정이 있다면 <RouterLink to="/login" class="font-bold">로그인</RouterLink>
+        </p>
       </div>
-      <div class="min-w-0">
-        <LandingHeroTour :still="still" />
-      </div>
+      <LandingHeroStage />
     </div>
+    <p
+      data-role="hero-cue"
+      class="m-0 flex items-center justify-center gap-2 text-sm text-text-muted"
+    >
+      <ArrowDown class="size-4 text-evidence" aria-hidden="true" />
+      내려 보면 지도가 펴지며 샘플 분석을 따라가요
+    </p>
   </section>
 </template>
