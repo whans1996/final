@@ -17,6 +17,7 @@ import { layerLabel } from '@/utils/layers'
 import defaultSample from './sample.json'
 import LandingQuiz from './LandingQuiz.vue'
 import { parseLineHint } from './lineHint'
+import InlineMarkdown from '@/components/concept/InlineMarkdown'
 
 const props = defineProps({
   // 테스트에서 바꿔 끼운다 (기본은 sample.json)
@@ -185,7 +186,9 @@ const sectionTitle = 'm-0 text-lg'
                     >{{ fileName(item.filePath) }} {{ item.lineHint }}</BaseBadge
                   >
                 </span>
-                <span class="text-sm text-text-muted">{{ item.concept.summary }}</span>
+                <span class="text-sm text-text-muted"
+                  ><InlineMarkdown :source="item.concept.summary"
+                /></span>
               </button>
               <p
                 v-if="selectedConcept === index"

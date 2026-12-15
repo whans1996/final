@@ -23,6 +23,7 @@ import ReviewDayComplete from '@/components/reward/ReviewDayComplete.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { GRADES, monthDayLabel } from '@/utils/reviewGrade'
+import InlineMarkdown from '@/components/concept/InlineMarkdown'
 
 /** 되돌리기를 보이는 시간 (AC10) */
 const UNDO_MS = 3000
@@ -257,7 +258,9 @@ load()
           · {{ current.concept.category }}
         </p>
         <h2 class="mt-1 text-xl font-bold break-words text-text">{{ current.concept.name }}</h2>
-        <p class="mt-2 break-words text-text">{{ current.concept.summary }}</p>
+        <p class="mt-2 break-words text-text">
+          <InlineMarkdown :source="current.concept.summary" />
+        </p>
         <PrerequisiteLine class="mt-2" :prerequisites="current.prerequisites ?? []" />
         <!-- WP-7 AC32: 답을 보기 전에 내 말로 설명해 보고, 제안 평가를 아래 버튼에 강조한다 -->
         <SelfExplainPanel

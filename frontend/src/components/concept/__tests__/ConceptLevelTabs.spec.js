@@ -47,6 +47,14 @@ describe('ConceptLevelTabs (CD-1a)', () => {
     expect(activePanel(wrapper).text()).toContain('같은 클래스 안 호출은 프록시를 거치지 않는다.')
   })
 
+  it('ST-1 수준 요약의 백틱은 코드로 보인다', () => {
+    const wrapper = mountTabs({ levels: [lv('BEGINNER', '`@Bean`은 빈을 등록해요', '입문 본문')] })
+
+    const summary = activePanel(wrapper).find('[data-role="level-summary"]')
+    expect(summary.find('code').text()).toBe('@Bean')
+    expect(summary.text()).not.toContain('`')
+  })
+
   it('AC4 수준 본문이 없으면 요약 아래 공통 본문, 공통 본문도 없으면 요약만', async () => {
     const wrapper = mountTabs({ levels: [lv('BEGINNER', '입문 요약')] })
     expect(activePanel(wrapper).find('[data-role="level-summary"]').text()).toBe('입문 요약')

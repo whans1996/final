@@ -30,6 +30,7 @@ import { planDateLabel } from '@/utils/quizFormat'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { usePageTitle } from '@/composables/usePageTitle'
+import InlineMarkdown from '@/components/concept/InlineMarkdown'
 
 const route = useRoute()
 const router = useRouter()
@@ -205,7 +206,9 @@ onScopeDispose(() => disposeEsc?.())
           <BaseBadge>{{ categoryLabel(concept.category) }}</BaseBadge>
           <BaseBadge>{{ difficultyLabel }}</BaseBadge>
         </span>
-        <p class="m-0 text-text-muted [overflow-wrap:anywhere]">{{ concept.summary }}</p>
+        <p class="m-0 text-text-muted [overflow-wrap:anywhere]">
+          <InlineMarkdown :source="concept.summary" />
+        </p>
         <!-- UC-8 L4: 선수 → 이 개념 → 다음 (오늘 복습 카드는 PrerequisiteLine 그대로) -->
         <ConceptFlowLine
           :name="concept.name"

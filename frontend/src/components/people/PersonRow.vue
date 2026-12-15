@@ -32,8 +32,9 @@ const levelLabel = computed(
 )
 
 const reason = computed(() => {
-  const { reason: kind, via, mutualCount } = props.person
-  if (kind === 'POPULAR') return '팔로워가 많은 회원'
+  const { reason: kind, via, mutualCount, followerCount: followers } = props.person
+  // POPULAR는 팔로워 많은 순으로 빈자리를 채우므로 팔로워 0명도 온다. 그때는 이유를 적지 않는다 (ST-1)
+  if (kind === 'POPULAR') return followers > 0 ? '팔로워가 많은 회원' : ''
   if (kind !== 'FOLLOWED_BY_FOLLOWING' || !via) return ''
   return mutualCount > 1
     ? `${via.nickname}님 외 ${mutualCount - 1}명이 팔로우해요`
