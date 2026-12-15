@@ -276,7 +276,7 @@
 | 로드맵 ID | 작업 | 티어 | 담당 | 기간 | 의존 | 실적 | 상태 |
 |---|---|---|---|---|---|---|---|
 | NU-1a | 토큰·글꼴·금지 목록 개정 | - | A | 12/15~12/15 | - | PR #518 (12/15) | ✅ |
-| NU-1b | 연출 부품 (QLogo·QPath·QCodeMap3D·EvidenceLine·RedPen·TextHighlighter) | - | A | 12/16~12/16 | NU-1a | | ⬜ |
+| NU-1b | 연출 부품 (QLogo·QPath·QCodeMap3D·EvidenceLine·RedPen·TextHighlighter) | - | A | 12/15~12/15 | NU-1a | PR #523 (12/15) | ✅ |
 | NU-1c | 앱 셸 (헤더·옆 메뉴·하단 탭·파비콘) | - | A | 12/16~12/16 | NU-1a | | ⬜ |
 | NU-1d | 랜딩 (연출 1·2, 장면 1) | - | A | 12/16~12/17 | NU-1b | | ⬜ |
 | NU-1e | 분석 결과·홈·분석 화면 (연출 3·4, 장면 2·3) | - | A | 12/17~12/17 | NU-1b, NU-1c | | ⬜ |
