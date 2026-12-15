@@ -7,6 +7,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import RowList from '@/components/common/RowList.vue'
+import ReportTabs from '@/components/admin/ReportTabs.vue'
 import { formatDateTime } from '@/components/community/boardTypes'
 import { reportReasonLabel } from '@/components/community/reportReasons'
 import {
@@ -112,10 +113,16 @@ async function confirmAction() {
 </script>
 
 <template>
-  <section>
-    <h1 class="mt-0">글 신고</h1>
-    <p class="text-text-muted">신고된 글·댓글이에요. 지우거나 무시하면 목록에서 빠져요.</p>
-    <p v-if="actionError" class="text-danger" role="alert">{{ actionError }}</p>
+  <section class="flex flex-col gap-6">
+    <!-- NU-1h AC-H3: 신고 3종이 같은 탭 머리를 쓴다 (탭 = RouterLink, 라우트 그대로). 이 탭은 연출 없이 조용하다 -->
+    <ReportTabs />
+    <div class="flex flex-col gap-2">
+      <h2 class="m-0 text-xl">글 신고</h2>
+      <p class="m-0 max-w-[44em] text-base text-text-muted">
+        신고된 글·댓글이에요. 지우거나 무시하면 목록에서 빠져요.
+      </p>
+    </div>
+    <p v-if="actionError" class="m-0 text-danger" role="alert">{{ actionError }}</p>
 
     <RowList
       :loading="loading"
@@ -127,7 +134,7 @@ async function confirmAction() {
       <li
         v-for="row in items"
         :key="keyOf(row)"
-        class="flex flex-col gap-2 border-b border-border py-3 sm:flex-row sm:items-center"
+        class="mb-3 flex flex-col gap-2 rounded-md border border-border bg-surface px-5 py-4 shadow-1 sm:flex-row sm:items-center sm:gap-5 dark:bg-surface-raised"
         :data-report-target="keyOf(row)"
       >
         <div class="min-w-0 flex-1">
@@ -137,14 +144,16 @@ async function confirmAction() {
               :href="linkOf(row)"
               target="_blank"
               rel="noopener"
-              class="min-w-0 truncate font-semibold text-text"
+              class="min-w-0 truncate text-base font-semibold text-text"
               data-role="report-target-link"
               >{{ row.excerpt || '(내용 없음)' }}</a
             >
           </p>
           <p class="m-0 flex flex-wrap gap-x-3 gap-y-1 text-sm text-text-muted">
             <span>{{ row.authorNickname ?? '알 수 없음' }}</span>
-            <span>신고 {{ row.reportCount }}</span>
+            <span
+              >신고 <b class="font-num text-text">{{ row.reportCount }}</b></span
+            >
             <span>{{ formatDateTime(row.lastReportedAt) }}</span>
           </p>
           <p class="m-0 mt-1 flex flex-wrap gap-1">

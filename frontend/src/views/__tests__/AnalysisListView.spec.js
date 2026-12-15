@@ -167,8 +167,8 @@ describe('AnalysisListView (F-05a AC16)', () => {
   })
 
   it('AC16 비로그인 헤더에는 분석 링크가 없다', async () => {
-    // /(랜딩)는 셸 없는 화면이라(LP-1 AC1) 비회원 셸이 있는 화면에서 본다
-    const { wrapper } = await mountAt(App, '/login')
+    // /(랜딩)·/login(NU-1h 2단)은 셸 없는 화면이라 비회원 셸이 있는 화면에서 본다
+    const { wrapper } = await mountAt(App, '/terms')
     await flushPromises()
 
     expect(wrapper.find('header').text()).toContain('개념 카드')

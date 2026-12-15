@@ -1,10 +1,18 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import LicensesView from '@/views/concept/LicensesView.vue'
+import { OSS_GROUP_LABELS } from '@/content/ossLicenses'
+import {
+  REDUCED,
+  mockIntersectionObserver,
+  mockMatchMedia,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 import { pickOpenData, pickReferenceSources } from '../../../scripts/referenceSources.mjs'
 
 // 정본은 data/datasets.json DS-01 (#291). 화면은 Vite 가상 모듈로 같은 파일을 읽는다
@@ -218,3 +226,55 @@ describe('LicensesView 사용한 소프트웨어·글꼴 (WP-3 AC11)', () => {
     })
   })
 })
+
+describe('LicensesView 물음길 모양 (NU-1h AC-H2)', () => {
+  afterEach(restoreBrowserMocks)
+
+  it('NU1h AC-H2 "카드 한 장이 만들어지는 길" 세 단계(첫 단계는 출처 수)와 출처·오픈데이터·소프트웨어 절 제목을 보인다', async () => {
+    const wrapper = await mountView()
+
+    const figure = wrapper.find('[data-role="card-flow"]')
+    expect(figure.find('figcaption').text()).toBe('카드 한 장이 만들어지는 길')
+    const steps = figure.findAll('[data-role="flow-step"]').map((s) => s.text())
+    expect(steps).toEqual([
+      `공식 문서를 읽고참고 문서 ${ds01.length}곳`,
+      '새로 써서원문 문장을 옮기지 않음',
+      '원문과 대조검사기 + 사람 검수',
+    ])
+    expect(wrapper.find('#licenses-sources').text()).toBe(`참고한 공식 문서 ${ds01.length}`)
+    expect(wrapper.find('#licenses-open-data').text()).toBe('바탕 오픈데이터')
+    expect(wrapper.findAll('[data-oss-group]').map((g) => g.attributes('data-oss-group'))).toEqual(
+      Object.keys(OSS_GROUP_LABELS),
+    )
+  })
+
+  it('NU1h AC-H2 연출: 그림이 들어오면 단계 사이 선 2개가 차례로 한 번 채워지고 빛 점이 한 번 지나간다', async () => {
+    mockMatchMedia({})
+    const observers = mockIntersectionObserver()
+    const wrapper = await mountView()
+
+    const lines = () => wrapper.findAll('[data-role="flow-line"]')
+    expect(lines()).toHaveLength(2)
+    lines().forEach((l) => expect(l.attributes('style')).toContain('scaleX(0)'))
+
+    observers.forEach((o) => o.emit(true))
+    await nextTick()
+    lines().forEach((l) => {
+      expect(l.attributes('style')).toContain('vn-rail-fill')
+      expect(l.attributes('style')).not.toContain('infinite')
+    })
+    expect(wrapper.findAll('[data-role="flow-dot"]')).toHaveLength(2)
+  })
+
+  it('NU1h AC-H2 동작 줄이기면 선이 다 채워진 채로 보이고 빛 점이 없다', async () => {
+    mockMatchMedia(REDUCED)
+    const wrapper = await mountView()
+
+    lines(wrapper).forEach((l) => expect(l.attributes('style') ?? '').not.toContain('scaleX(0)'))
+    expect(wrapper.find('[data-role="flow-dot"]').exists()).toBe(false)
+  })
+})
+
+function lines(wrapper) {
+  return wrapper.findAll('[data-role="flow-line"]')
+}

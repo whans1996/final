@@ -2,6 +2,8 @@
 // 관리자 가입 초대 코드 (O-1a AC13~AC15, #448). 기존 API(WP-3 AC6)에 화면만 더한다.
 // 목록(최근 만든 순, 원문 없음)·만들기 폼·만든 직후 원문 한 번 보이기·취소. 승격은 웹에 두지 않는다 (deploy/admin.sh, 결정 ㉘).
 // 원문 코드는 패널 상태(created)에만 두고, 닫거나 화면을 떠나면 사라진다.
+// NU-1h AC-H3 (시안 Q-Settings-Admin "가입 초대"): 만들기 폼 카드 + 1px 선 표. 연출은 하나 — 새 코드에 형광펜(TextHighlighter)을
+// 한 번 칠한다 (형광펜은 "지금" 만든 코드에만, 동작 줄이기면 칠한 채).
 import { formatDateTime } from '@/utils/dateFormat'
 import { onMounted, reactive, ref } from 'vue'
 import {
@@ -16,6 +18,7 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import FormField from '@/components/common/FormField.vue'
+import TextHighlighter from '@/components/motion/TextHighlighter.vue'
 
 // 서버 SignupInviteRequest와 같은 범위·문구
 const LIMITS = {
@@ -34,6 +37,12 @@ const STATUS = {
 const COPIED = '복사했어요'
 const COPY_FAILED = '복사하지 못했어요. 코드를 직접 복사해 주세요.'
 const GONE = '이미 없는 코드예요'
+
+// 시안 표: 둥근 1px 선 상자, 머리 줄은 surface-2 바탕의 작은 글자
+const HEAD = 'bg-surface-2 px-5 py-2.5 text-left text-xs font-semibold text-text-muted'
+const CELL = 'border-t border-border px-5 py-3'
+const INPUT =
+  'w-full rounded-sm border border-border-input bg-surface px-3 py-2 text-base text-text aria-invalid:border-danger'
 
 const invites = ref([])
 const loading = ref(true)
@@ -161,22 +170,27 @@ onMounted(load)
 <template>
   <div class="flex flex-col gap-6">
     <header class="flex flex-col gap-2">
-      <h1 class="m-0">가입 초대</h1>
-      <p class="text-sm text-text-muted">
+      <h1 class="m-0 text-2xl">가입 초대</h1>
+      <p class="m-0 max-w-[44em] text-base text-text-muted">
         가입은 초대 코드로만 돼요. 코드 원문은 만들 때 한 번만 보이고 서버에는 남지 않아요. 관리자
-        승격은 서버에서 <code>deploy/admin.sh</code>로만 해요.
+        승격은 서버에서
+        <code class="rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm">deploy/admin.sh</code
+        >로만 해요.
       </p>
     </header>
 
-    <section class="flex flex-col gap-3" aria-labelledby="create-invite-title">
-      <h2 id="create-invite-title" class="m-0 text-base">초대 코드 만들기</h2>
+    <section
+      class="flex flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7 dark:bg-surface-raised"
+      aria-labelledby="create-invite-title"
+    >
+      <h2 id="create-invite-title" class="m-0 text-lg">초대 코드 만들기</h2>
       <form
-        class="flex flex-col gap-3 sm:flex-row sm:items-start"
+        class="flex flex-col gap-[18px]"
         data-form="create-invite"
         novalidate
         @submit.prevent="create"
       >
-        <div class="sm:flex-1">
+        <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-[2fr_1fr_1fr]">
           <FormField
             label="이름표"
             required
@@ -190,56 +204,56 @@ onMounted(load)
               type="text"
               maxlength="50"
               data-field="label"
-              class="rounded-sm border border-border bg-surface px-3 py-2 text-text"
+              :class="INPUT"
+              :aria-describedby="describedBy"
+              :aria-invalid="invalid"
+              :required="required"
+            />
+          </FormField>
+          <FormField
+            label="최대 사용 수"
+            required
+            hint="1~500"
+            :error="fieldErrors.maxUses"
+            v-slot="{ id, describedBy, invalid, required }"
+          >
+            <input
+              :id="id"
+              v-model="form.maxUses"
+              type="number"
+              min="1"
+              max="500"
+              data-field="maxUses"
+              :class="[INPUT, 'font-num']"
+              :aria-describedby="describedBy"
+              :aria-invalid="invalid"
+              :required="required"
+            />
+          </FormField>
+          <FormField
+            label="유효 일수"
+            required
+            hint="1~30일, 그날 23:59까지"
+            :error="fieldErrors.validDays"
+            v-slot="{ id, describedBy, invalid, required }"
+          >
+            <input
+              :id="id"
+              v-model="form.validDays"
+              type="number"
+              min="1"
+              max="30"
+              data-field="validDays"
+              :class="[INPUT, 'font-num']"
               :aria-describedby="describedBy"
               :aria-invalid="invalid"
               :required="required"
             />
           </FormField>
         </div>
-        <FormField
-          label="최대 사용 수"
-          required
-          hint="1~500"
-          :error="fieldErrors.maxUses"
-          v-slot="{ id, describedBy, invalid, required }"
-        >
-          <input
-            :id="id"
-            v-model="form.maxUses"
-            type="number"
-            min="1"
-            max="500"
-            data-field="maxUses"
-            class="w-full rounded-sm border border-border bg-surface px-3 py-2 text-text sm:w-32"
-            :aria-describedby="describedBy"
-            :aria-invalid="invalid"
-            :required="required"
-          />
-        </FormField>
-        <FormField
-          label="유효 일수"
-          required
-          hint="1~30일, 그날 23:59까지"
-          :error="fieldErrors.validDays"
-          v-slot="{ id, describedBy, invalid, required }"
-        >
-          <input
-            :id="id"
-            v-model="form.validDays"
-            type="number"
-            min="1"
-            max="30"
-            data-field="validDays"
-            class="w-full rounded-sm border border-border bg-surface px-3 py-2 text-text sm:w-32"
-            :aria-describedby="describedBy"
-            :aria-invalid="invalid"
-            :required="required"
-          />
-        </FormField>
         <BaseButton
           type="submit"
-          class="sm:mt-6"
+          class="self-start"
           :loading="creating"
           loading-label="만드는 중…"
           data-action="create-invite"
@@ -251,20 +265,37 @@ onMounted(load)
 
       <div
         v-if="created"
-        class="flex flex-col gap-3 rounded-sm border border-dashed border-primary p-4"
+        class="flex flex-col gap-4 rounded-md border-[1.5px] border-evidence bg-primary-soft px-5 py-5 sm:flex-row sm:items-center"
         data-role="new-invite-code"
         role="region"
         aria-label="새 초대 코드"
       >
-        <div class="flex flex-wrap items-center gap-3">
-          <span class="font-semibold">{{ created.label }}</span>
-          <code class="text-lg font-bold tracking-[0.15em] select-all">{{ created.code }}</code>
+        <div class="flex min-w-0 flex-col gap-1">
+          <span class="text-sm font-semibold">{{ created.label }}</span>
+          <!-- NU-1h AC-H3 연출: 새 코드에 형광펜을 한 번 칠한다 -->
+          <TextHighlighter
+            as="code"
+            :delay="250"
+            class="self-start rounded-sm font-mono text-xl font-bold tracking-[0.06em] break-all select-all"
+            data-role="new-invite-code-text"
+            >{{ created.code }}</TextHighlighter
+          >
         </div>
-        <p class="m-0 text-sm text-text-muted">
-          {{ formatDateTime(created.expiresAt) }}까지 쓸 수 있어요. 이 화면을 벗어나면 다시 볼 수
-          없어요.
-        </p>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex min-w-0 flex-1 flex-col gap-2">
+          <p class="m-0 text-sm">
+            <b>{{ formatDateTime(created.expiresAt) }}</b>까지 쓸 수 있어요. 이 화면을 벗어나면 다시
+            볼 수 없어요.
+          </p>
+          <span
+            v-if="copyResult"
+            role="status"
+            class="text-sm font-bold"
+            :class="copyResult === COPIED ? 'text-success' : 'text-danger'"
+            data-role="copy-result"
+            >{{ copyResult }}</span
+          >
+        </div>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
           <BaseButton
             variant="secondary"
             size="sm"
@@ -281,20 +312,12 @@ onMounted(load)
           >
             닫기
           </BaseButton>
-          <span
-            v-if="copyResult"
-            role="status"
-            class="text-sm"
-            :class="copyResult === COPIED ? 'text-text-muted' : 'text-danger'"
-            data-role="copy-result"
-            >{{ copyResult }}</span
-          >
         </div>
       </div>
     </section>
 
-    <section class="flex flex-col gap-3" aria-labelledby="invite-list-title">
-      <h2 id="invite-list-title" class="m-0 text-base">만든 초대 코드</h2>
+    <section class="mt-2 flex flex-col gap-3" aria-labelledby="invite-list-title">
+      <h2 id="invite-list-title" class="m-0 text-lg">만든 초대 코드</h2>
       <p v-if="notice" role="status" class="m-0 text-sm text-danger" data-role="invite-notice">
         {{ notice }}
       </p>
@@ -302,36 +325,36 @@ onMounted(load)
         <p v-if="!invites.length" class="m-0 text-text-muted" data-empty>
           아직 만든 초대 코드가 없어요
         </p>
-        <div v-else class="overflow-x-auto">
+        <div v-else class="overflow-x-auto rounded-md border border-border bg-surface">
           <table class="w-full border-collapse text-sm">
             <thead>
-              <tr class="text-left text-text-muted">
-                <th scope="col" class="border-b border-border p-2 font-semibold">이름표</th>
-                <th scope="col" class="border-b border-border p-2 font-semibold">사용</th>
-                <th scope="col" class="border-b border-border p-2 font-semibold">만료</th>
-                <th scope="col" class="border-b border-border p-2 font-semibold">상태</th>
-                <th scope="col" class="border-b border-border p-2 font-semibold">
+              <tr>
+                <th scope="col" :class="HEAD">이름표</th>
+                <th scope="col" :class="HEAD">사용</th>
+                <th scope="col" :class="HEAD">만료</th>
+                <th scope="col" :class="HEAD">상태</th>
+                <th scope="col" :class="HEAD">
                   <span class="sr-only">동작</span>
                 </th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="invite in invites" :key="invite.id" :data-invite="invite.id">
-                <th scope="row" class="border-b border-border p-2 text-left font-semibold">
+                <th scope="row" :class="CELL" class="text-left text-base font-bold">
                   {{ invite.label }}
                 </th>
-                <td class="border-b border-border p-2" data-cell="uses">
+                <td :class="CELL" class="font-num" data-cell="uses">
                   {{ invite.usedCount }} / {{ invite.maxUses }}
                 </td>
-                <td class="border-b border-border p-2" data-cell="expires">
+                <td :class="CELL" class="font-num" data-cell="expires">
                   {{ formatDateTime(invite.expiresAt) }}
                 </td>
-                <td class="border-b border-border p-2">
+                <td :class="CELL">
                   <BaseBadge :tone="STATUS[statusOf(invite)].tone" :data-status="statusOf(invite)">
                     {{ STATUS[statusOf(invite)].label }}
                   </BaseBadge>
                 </td>
-                <td class="border-b border-border p-2 text-right">
+                <td :class="CELL" class="text-right">
                   <BaseButton
                     v-if="statusOf(invite) === 'ACTIVE'"
                     variant="ghost"

@@ -262,3 +262,20 @@ describe('PostListView (F-17 AC13·AC14)', () => {
     wrapper.unmount()
   })
 })
+
+describe('PostListView 시안 모양 (NU-1h AC-H1)', () => {
+  beforeEach(() => vi.resetAllMocks())
+
+  it('NU1h AC-H1 제목·리드 한 줄·글쓰기, 게시판 칩·제목·댓글 수 행이고 연출 없이 조용하다', async () => {
+    postsApi.fetchPosts.mockResolvedValue(page([post({ attachmentType: 'ANALYSIS' })]))
+    const { wrapper } = await mountList()
+    expect(wrapper.find('h1').text()).toBe('커뮤니티')
+    expect(wrapper.text()).toContain('이해가 안 되는 코드나 배운 점을 나눠요.')
+    expect(wrapper.find('[data-action="write"]').text()).toBe('글쓰기')
+    const row = wrapper.find('[data-post-id]')
+    for (const role of ['board', 'title', 'attachment', 'comments', 'author', 'date', 'views'])
+      expect(row.find(`[data-role="${role}"]`).exists()).toBe(true)
+    expect(row.find('[data-role="attachment"] svg').attributes('aria-hidden')).toBe('true')
+    expect(wrapper.findAll('[style*="animation:"]')).toHaveLength(0)
+  })
+})

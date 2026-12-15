@@ -79,17 +79,20 @@ watch(() => props.userId, load, { immediate: true })
   >
     <p v-if="loadError" class="m-0 text-danger" role="alert">{{ loadError }}</p>
     <template v-else-if="status">
-      <p class="m-0">
+      <!-- NU-1h AC-H1 (시안 Q-Social 프로필): 잉크 글자 링크 + 굵은 숫자, 44px 누를 자리 -->
+      <p class="m-0 flex flex-wrap items-center gap-2.5">
         <RouterLink
           :to="{ path: `/users/${userId}/follows`, query: { tab: 'followers' } }"
+          class="inline-flex min-h-11 items-center gap-1 text-text no-underline hover:underline"
           data-link="followers"
-          >팔로워 {{ status.followerCount }}</RouterLink
+          >팔로워 <b class="font-num">{{ status.followerCount }}</b></RouterLink
         >
-        <span aria-hidden="true"> · </span>
+        <span aria-hidden="true">·</span>
         <RouterLink
           :to="{ path: `/users/${userId}/follows`, query: { tab: 'followings' } }"
+          class="inline-flex min-h-11 items-center gap-1 text-text no-underline hover:underline"
           data-link="followings"
-          >팔로잉 {{ status.followingCount }}</RouterLink
+          >팔로잉 <b class="font-num">{{ status.followingCount }}</b></RouterLink
         >
       </p>
       <div v-if="!isMe" class="flex flex-wrap items-center gap-2">

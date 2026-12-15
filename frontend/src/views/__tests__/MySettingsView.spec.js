@@ -8,6 +8,12 @@ import { authGuard, routes } from '@/router'
 import { apiError, mountAt } from './viewTestUtils'
 import * as jobsApi from '@/api/jobs'
 import { jobs } from '@/components/job/__tests__/fixtures'
+import {
+  REDUCED,
+  mockIntersectionObserver,
+  mockMatchMedia,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/users')
 vi.mock('@/api/jobs')
@@ -393,5 +399,195 @@ describe('MySettingsView 희망 직무 (WP-8 AC21)', () => {
     await section(wrapper).find('[role="alert"] button').trigger('click')
     await flushPromises()
     expect(section(wrapper).findAll('input[type="radio"]')).toHaveLength(7)
+  })
+})
+
+// NU-1h 시안 Q-Settings-Admin "설정": 왼쪽 목차 + 설정 카드. 연출은 하나 — 목차 길 위를 미끄러지는 점(지금 절)
+describe('MySettingsView 목차 (NU-1h AC-H3)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    jobsApi.fetchJobs.mockResolvedValue(jobs())
+  })
+
+  afterEach(restoreBrowserMocks)
+
+  const toc = (wrapper) => wrapper.find('nav[aria-label="설정 목차"]')
+  const dot = (wrapper) => wrapper.find('[data-role="toc-dot"]')
+
+  it('NU1h AC-H3 목차는 절 7개로 가는 링크이고 각 절 카드에 그 id가 있다 (보드 선택자 그대로)', async () => {
+    const { wrapper } = await mountSettings()
+
+    const links = toc(wrapper).findAll('a')
+    expect(links.map((a) => a.text())).toEqual([
+      '정보 수정',
+      '희망 직무',
+      '학습 목표',
+      '비밀번호 변경',
+      '로그인 기기',
+      '알림',
+      '회원 탈퇴',
+    ])
+    for (const a of links) {
+      expect(document.getElementById(a.attributes('href').slice(1))).not.toBeNull()
+    }
+    expect(document.getElementById('notifications').dataset.section).toBe('notifications')
+    for (const form of ['profile', 'desired-job', 'learning-goal', 'password', 'withdraw']) {
+      expect(wrapper.find(`form[data-form="${form}"]`).exists()).toBe(true)
+    }
+    for (const action of ['save-desired-job', 'save-learning-goal', 'logout-all', 'withdraw']) {
+      expect(wrapper.find(`[data-action="${action}"]`).exists()).toBe(true)
+    }
+    // 처음에는 첫 절이 지금 절이고 점은 움직이지 않고 맨 위에 있다
+    expect(links[0].attributes('aria-current')).toBe('true')
+    expect(dot(wrapper).attributes('aria-hidden')).toBe('true')
+    expect(dot(wrapper).attributes('style')).toContain('translateY(0px)')
+  })
+
+  it('NU1h AC-H3 목차를 누르면 그 절로 스크롤하고 점이 그 줄로 한 번 미끄러진다', async () => {
+    mockMatchMedia({})
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    const { wrapper } = await mountSettings()
+
+    await toc(wrapper).find('[data-toc="settings-password"]').trigger('click')
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
+    expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('settings-password'))
+    expect(toc(wrapper).find('[data-toc="settings-password"]').attributes('aria-current')).toBe(
+      'true',
+    )
+    const style = dot(wrapper).attributes('style')
+    expect(style).toContain('translateY(156px)')
+    expect(style).toContain('transform 0.45s')
+    expect(style).not.toContain('infinite')
+    delete Element.prototype.scrollIntoView
+  })
+
+  it('NU1h AC-H3 스크롤해 지금 절이 바뀌면 점이 따라간다', async () => {
+    mockMatchMedia({})
+    const observers = mockIntersectionObserver()
+    const { wrapper } = await mountSettings()
+    const spy = observers.at(-1)
+
+    spy.callback([{ target: document.getElementById('notifications'), isIntersecting: true }], spy)
+    await nextTick()
+
+    expect(toc(wrapper).find('[data-toc="notifications"]').attributes('aria-current')).toBe('true')
+    expect(dot(wrapper).attributes('style')).toContain('translateY(260px)')
+  })
+
+  it('NU1h AC-H3 목차를 눌러 스크롤이 끝날 때까지는 IO가 앞 절을 골라도 점이 되돌아가지 않는다 (reviewer)', async () => {
+    mockMatchMedia({})
+    const observers = mockIntersectionObserver()
+    const hadScrollEnd = 'onscrollend' in window
+    if (!hadScrollEnd) window.onscrollend = null
+    try {
+      const { wrapper } = await mountSettings()
+      const spy = observers.at(-1)
+      const current = (id) => toc(wrapper).find(`[data-toc="${id}"]`).attributes('aria-current')
+
+      await toc(wrapper).find('[data-toc="settings-withdraw"]').trigger('click')
+      spy.callback(
+        [{ target: document.getElementById('settings-sessions'), isIntersecting: true }],
+        spy,
+      )
+      await nextTick()
+      expect(current('settings-withdraw')).toBe('true')
+
+      // 스크롤이 끝나면 다시 스크롤을 따라간다
+      window.dispatchEvent(new Event('scrollend'))
+      spy.callback(
+        [{ target: document.getElementById('settings-sessions'), isIntersecting: true }],
+        spy,
+      )
+      await nextTick()
+      expect(current('settings-sessions')).toBe('true')
+    } finally {
+      if (!hadScrollEnd) delete window.onscrollend
+    }
+  })
+
+  it('NU1h AC-H3 scrollend가 없으면 짧은 시간 동안만 IO 갱신을 무시한다 (reviewer)', async () => {
+    mockMatchMedia({})
+    const observers = mockIntersectionObserver()
+    const hadScrollEnd = 'onscrollend' in window
+    const saved = window.onscrollend
+    if (hadScrollEnd) delete window.onscrollend
+    const { wrapper } = await mountSettings()
+    const spy = observers.at(-1)
+    const current = (id) => toc(wrapper).find(`[data-toc="${id}"]`).attributes('aria-current')
+    vi.useFakeTimers()
+    try {
+      await toc(wrapper).find('[data-toc="notifications"]').trigger('click')
+      spy.callback([{ target: document.getElementById('settings-job'), isIntersecting: true }], spy)
+      await nextTick()
+      expect(current('notifications')).toBe('true')
+
+      vi.advanceTimersByTime(1000)
+      spy.callback([{ target: document.getElementById('settings-job'), isIntersecting: true }], spy)
+      await nextTick()
+      expect(current('settings-job')).toBe('true')
+    } finally {
+      vi.useRealTimers()
+      if (hadScrollEnd) window.onscrollend = saved
+    }
+  })
+
+  it('NU1h AC-H3 문서 바닥에 닿으면 마지막 절(회원 탈퇴)을 고른다 (reviewer)', async () => {
+    mockMatchMedia({})
+    const observers = mockIntersectionObserver()
+    const { wrapper } = await mountSettings()
+    const spy = observers.at(-1)
+    const doc = document.documentElement
+    Object.defineProperty(doc, 'scrollHeight', { configurable: true, value: 2000 })
+    const scrollY = window.scrollY
+    window.scrollY = 1200
+    const innerHeight = window.innerHeight
+    window.innerHeight = 800
+    try {
+      spy.callback(
+        [
+          { target: document.getElementById('settings-sessions'), isIntersecting: true },
+          { target: document.getElementById('notifications'), isIntersecting: true },
+        ],
+        spy,
+      )
+      await nextTick()
+      expect(toc(wrapper).find('[data-toc="settings-withdraw"]').attributes('aria-current')).toBe(
+        'true',
+      )
+      expect(dot(wrapper).attributes('style')).toContain('translateY(312px)')
+    } finally {
+      delete doc.scrollHeight
+      window.scrollY = scrollY
+      window.innerHeight = innerHeight
+    }
+  })
+
+  it('NU1h AC-H3 설정 카드는 다크에서도 같은 값인 dark:bg-surface-raised 없이 bg-surface 하나만 쓴다 (reviewer)', async () => {
+    const { wrapper } = await mountSettings()
+
+    const ids = toc(wrapper)
+      .findAll('a')
+      .map((a) => a.attributes('href').slice(1))
+    for (const id of ids) {
+      const card = document.getElementById(id)
+      expect({ id, raised: card.className.includes('dark:bg-surface-raised') }).toEqual({
+        id,
+        raised: false,
+      })
+      expect({ id, surface: card.classList.contains('bg-surface') }).toEqual({ id, surface: true })
+    }
+  })
+
+  it('NU1h AC-H3 동작 줄이기면 점이 미끄러지지 않고 바로 옮겨 간다', async () => {
+    mockMatchMedia(REDUCED)
+    const { wrapper } = await mountSettings()
+
+    await toc(wrapper).find('[data-toc="settings-withdraw"]').trigger('click')
+
+    const style = dot(wrapper).attributes('style')
+    expect(style).toContain('translateY(312px)')
+    expect(style).toContain('transition: none')
   })
 })

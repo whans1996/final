@@ -2,6 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import CommentItem from '@/components/community/CommentItem.vue'
 import * as postsApi from '@/api/posts'
+import { nextTick } from 'vue'
+import {
+  mockIntersectionObserver,
+  mockMatchMedia,
+  REDUCED,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/posts')
 
@@ -311,5 +318,43 @@ describe('CommentItem 관리자 삭제·신고 (WP-13b AC22·AC23)', () => {
       reportable: true,
     })
     expect(placeholder.findAll('button')).toHaveLength(0)
+  })
+})
+
+describe('CommentItem 알림 댓글 형광펜 (NU-1h AC-H1)', () => {
+  afterEach(restoreBrowserMocks)
+
+  it('NU1h AC-H1 머리 글자 동그라미 + 본문, 강조가 아니면 형광펜이 없다', () => {
+    const wrapper = mountItem()
+    expect(wrapper.find('li > span[aria-hidden="true"]').text()).toBe('스')
+    expect(wrapper.find('[data-role="comment-mark"]').exists()).toBe(false)
+    expect(wrapper.find('li').attributes('data-highlighted')).toBeUndefined()
+  })
+
+  it('NU1h AC-H1 알림에서 연 댓글(highlighted)은 화면에 들어오면 본문에 형광펜을 한 번 칠하고, 강조가 풀려도 남는다', async () => {
+    mockMatchMedia({})
+    const observers = mockIntersectionObserver()
+    const wrapper = mountItem({ highlighted: true })
+    expect(wrapper.find('li').attributes('data-highlighted')).toBe('true')
+    const mark = () => wrapper.find('[data-role="comment-mark"]')
+    expect(mark().classes()).not.toContain('hl-sweep')
+    await nextTick()
+    observers.forEach((io) => io.emit(true))
+    await nextTick()
+    expect(mark().classes()).toEqual(expect.arrayContaining(['hl-sweep', 'text-on-highlight']))
+    expect(mark().text()).toBe('첫 줄\n<b>둘째</b> 줄')
+
+    await wrapper.setProps({ highlighted: false })
+    expect(wrapper.find('li').attributes('data-highlighted')).toBeUndefined()
+    expect(mark().classes()).toContain('hl-sweep')
+  })
+
+  it('NU1h AC-H1 동작 줄이기면 형광펜이 칠해진 채로 보인다', () => {
+    mockMatchMedia(REDUCED)
+    mockIntersectionObserver()
+    const wrapper = mountItem({ highlighted: true })
+    const mark = wrapper.find('[data-role="comment-mark"]')
+    expect(mark.classes()).toContain('hl-sweep')
+    expect(mark.attributes('style')).toContain('animation: none')
   })
 })

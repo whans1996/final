@@ -1,8 +1,12 @@
 <script setup>
 // SC-17 활동 피드 (F-04 AC11). 로그인 필요. 팔로우한 사람의 활동을 20개씩 "더 보기"로 붙인다 (이미 보인 활동 id는 거름).
 // 빈 피드면 내 팔로잉 수(AC4)로 "팔로우한 사람이 없음"과 "새 활동 없음"을 나눈다.
-import { computed, onMounted, ref } from 'vue'
+// NU-1h AC-H1 (시안 Q-Social 피드): 제목 + 리드 한 줄, 머리 글자를 잇는 세로 시간 줄 위에 활동 카드.
+// 연출(이 화면 하나): 목록이 화면에 들어오면 시간 줄을 위에서 아래로 한 번 그린다 (vn-draw). 동작 줄이기면 다 그린 채로 보인다.
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useInView } from '@/composables/useInView'
+import { useReducedMotion } from '@/composables/useReducedMotion'
 import { FEED_PAGE_SIZE, fetchFeed } from '@/api/feed'
 import { fetchFollowStatus } from '@/api/follows'
 import { errorMessage } from '@/api/http'
@@ -44,6 +48,22 @@ async function load() {
 
 onMounted(load)
 
+// 시간 줄: 목록이 화면에 들어오면 한 번 그린다 (화면보다 긴 목록이라 threshold 0)
+const timeline = ref(null)
+const { inView } = useInView(timeline, { threshold: 0 })
+const reduced = useReducedMotion()
+const drawn = ref(false)
+watch(inView, (value) => value && (drawn.value = true), { immediate: true })
+const lineStyle = computed(() => {
+  if (reduced.value) return { strokeDasharray: 1, strokeDashoffset: 0 }
+  if (!drawn.value) return { strokeDasharray: 1, strokeDashoffset: 1 }
+  return {
+    strokeDasharray: 1,
+    strokeDashoffset: 0,
+    animation: 'vn-draw 1400ms var(--vn-ease) both',
+  }
+})
+
 // 실패한 곳에서 다시 시도한다 (WP-12b AC22): 이미 보인 활동이 있으면 "더 보기"(같은 다음 쪽), 없으면 처음부터
 function retry() {
   if (list.items.value.length > 0) list.more()
@@ -52,12 +72,41 @@ function retry() {
 </script>
 
 <template>
-  <section class="mx-auto max-w-[720px] py-8">
-    <h1 class="mt-0 mb-4">피드</h1>
+  <section class="mx-auto max-w-[820px] py-8">
+    <div class="mt-2 mb-6">
+      <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">피드</h1>
+      <p class="mt-2 max-w-[68ch] text-text-muted">
+        내가 팔로우한 사람들이 무엇을 배우고 있는지 보여요.
+      </p>
+    </div>
 
-    <ul v-if="visibleItems.length" class="m-0 list-none p-0">
-      <FeedItem v-for="item in visibleItems" :key="item.id" :item="item" :now="now" />
-    </ul>
+    <div v-if="visibleItems.length" ref="timeline" class="relative">
+      <!-- 머리 글자 가운데(22px)를 잇는 시간 줄. 장식이라 aria-hidden -->
+      <svg
+        class="absolute top-[22px] bottom-[22px] left-[21px] h-[calc(100%-44px)] w-0.5 overflow-visible"
+        viewBox="0 0 2 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <line
+          data-role="timeline"
+          x1="1"
+          y1="0"
+          x2="1"
+          y2="100"
+          pathLength="1"
+          class="stroke-primary"
+          stroke-width="2"
+          stroke-opacity="0.55"
+          vector-effect="non-scaling-stroke"
+          :style="lineStyle"
+        />
+      </svg>
+      <ul class="m-0 flex list-none flex-col gap-3.5 p-0">
+        <FeedItem v-for="item in visibleItems" :key="item.id" :item="item" :now="now" />
+      </ul>
+    </div>
 
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
     <RowList

@@ -1,8 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import AdminConceptListView from '@/views/admin/concept/AdminConceptListView.vue'
 import * as adminApi from '@/api/adminConcepts'
 import { apiError, mountAt, untilAborted } from './viewTestUtils'
+import {
+  REDUCED,
+  mockMatchMedia,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/adminConcepts')
 
@@ -394,5 +399,112 @@ describe('AdminConceptListView NCS 동기화 (K-2a AC17)', () => {
     expect(shown.text()).toBe(message)
     expect(shown.attributes('role')).toBe('alert')
     expect(syncButton(wrapper).attributes('disabled')).toBeUndefined()
+  })
+})
+
+// NU-1h 시안 Q-Settings-Admin "개념 카드": 기본 탭은 검수 대기(DEFAULT_TAB = DRAFT), 연출은 상태 탭 밑줄 길 하나
+describe('AdminConceptListView 상태 탭 밑줄 길 (NU-1h AC-H3)', () => {
+  const TAB_ORDER = ['DRAFT', 'PUBLISHED', 'HIDDEN', 'ALL']
+  let restoreLayout
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    adminApi.fetchAdminConceptCounts.mockResolvedValue({ DRAFT: 2, PUBLISHED: 85, HIDDEN: 1 })
+    adminApi.fetchAdminConcepts.mockResolvedValue(page([concept()]))
+    // jsdom은 배치를 재지 않으므로 탭마다 폭 120px로 나란히 놓인 것처럼 둔다
+    const proto = HTMLElement.prototype
+    const saved = {
+      offsetLeft: Object.getOwnPropertyDescriptor(proto, 'offsetLeft'),
+      offsetWidth: Object.getOwnPropertyDescriptor(proto, 'offsetWidth'),
+    }
+    const index = (el) => TAB_ORDER.indexOf(el.dataset?.statusTab)
+    Object.defineProperty(proto, 'offsetLeft', {
+      configurable: true,
+      get() {
+        return index(this) >= 0 ? index(this) * 120 : 0
+      },
+    })
+    Object.defineProperty(proto, 'offsetWidth', {
+      configurable: true,
+      get() {
+        return index(this) >= 0 ? 120 : 0
+      },
+    })
+    restoreLayout = () => {
+      Object.defineProperty(proto, 'offsetLeft', saved.offsetLeft)
+      Object.defineProperty(proto, 'offsetWidth', saved.offsetWidth)
+    }
+  })
+
+  afterEach(() => {
+    restoreLayout()
+    restoreBrowserMocks()
+  })
+
+  const path = (wrapper) => wrapper.find('[data-role="status-tab-path"]')
+
+  it('NU1h AC-H3 기본 탭은 "검수 대기"이고 그 밑에 길이 움직이지 않고 놓인다', async () => {
+    mockMatchMedia({})
+    const { wrapper } = await mountList()
+
+    const selected = wrapper.find('[role="tab"][aria-selected="true"]')
+    expect(selected.attributes('data-status-tab')).toBe('DRAFT')
+    expect(path(wrapper).attributes('aria-hidden')).toBe('true')
+    const style = path(wrapper).attributes('style')
+    expect(style).toContain('width: 120px')
+    expect(style).toContain('translateX(0px)')
+    expect(style).toContain('transition: none')
+  })
+
+  it('NU1h AC-H3 탭을 누르면 길이 새 탭으로 한 번 미끄러진다', async () => {
+    mockMatchMedia({})
+    const { wrapper } = await mountList()
+
+    await wrapper.find('[data-status-tab="HIDDEN"]').trigger('click')
+    await flushPromises()
+
+    const style = path(wrapper).attributes('style')
+    expect(style).toContain('translateX(240px)')
+    expect(style).toContain('transform 0.45s')
+    expect(style).not.toContain('infinite')
+  })
+
+  it('NU1h AC-H3 고른 탭의 잉크 밑줄은 이 탭에서만 투명하게 두어 파란 길과 겹치지 않는다 (reviewer)', async () => {
+    mockMatchMedia({})
+    const { wrapper } = await mountList()
+
+    const root = path(wrapper).element.parentElement
+    expect(root.className).toContain('[&_[role=tab][aria-selected=true]]:border-transparent')
+    expect(root.querySelector('[role="tablist"]')).not.toBeNull()
+  })
+
+  it('NU1h AC-H3 탭 줄이 가로로 스크롤되면 길 자리를 다시 재고, 떠날 때 리스너를 지운다 (reviewer)', async () => {
+    mockMatchMedia({})
+    const { wrapper } = await mountList()
+    const tablist = wrapper.find('[role="tablist"]').element
+    const remove = vi.spyOn(tablist, 'removeEventListener')
+
+    Object.defineProperty(tablist, 'scrollLeft', { configurable: true, value: 60 })
+    tablist.dispatchEvent(new Event('scroll'))
+    await flushPromises()
+
+    const style = path(wrapper).attributes('style')
+    expect(style).toContain('translateX(-60px)')
+    expect(style).toContain('transition: none')
+
+    wrapper.unmount()
+    expect(remove).toHaveBeenCalledWith('scroll', expect.any(Function))
+  })
+
+  it('NU1h AC-H3 동작 줄이기면 길이 미끄러지지 않고 새 탭 밑으로 바로 옮겨 간다', async () => {
+    mockMatchMedia(REDUCED)
+    const { wrapper } = await mountList()
+
+    await wrapper.find('[data-status-tab="PUBLISHED"]').trigger('click')
+    await flushPromises()
+
+    const style = path(wrapper).attributes('style')
+    expect(style).toContain('translateX(120px)')
+    expect(style).toContain('transition: none')
   })
 })

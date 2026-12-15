@@ -1,6 +1,8 @@
 <script setup>
 // SC-21 관리자 챌린지 목록 (F-24 AC11·AC12). 조건의 정본은 라우트 쿼리(?status=&page=)다. status가 없으면 전체 탭이다.
 // 삭제는 ConfirmDialog(danger라 처음 포커스가 "취소", WP-12a AC24 N16)로 참여 기록이 함께 지워진다는 것을 알린다.
+// NU-1h AC-H3 (시안 Q-Settings-Admin "챌린지"): 확인창이 떠 있는 동안 표의 그 제목에 빨간 펜 줄을 긋는다 (화면의 연출 하나).
+// 확인창은 Esc로 닫히고, 닫히면 Reka Dialog가 누른 "삭제" 버튼으로 포커스를 되돌린다.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { deleteAdminChallenge, fetchAdminChallenges } from '@/api/adminChallenges'
@@ -165,8 +167,8 @@ async function confirmDelete() {
 
 <template>
   <section>
-    <div class="flex items-center justify-between gap-4">
-      <h1 class="m-0">챌린지</h1>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <h1 class="m-0 text-2xl">챌린지</h1>
       <BaseButton :to="{ name: 'admin-challenge-new' }" data-action="new">새 챌린지</BaseButton>
     </div>
 
@@ -186,7 +188,11 @@ async function confirmDelete() {
       {{ actionError }}
     </p>
 
-    <AdminChallengeStatusTabs :model-value="conditions.tab" @update:model-value="selectTab" />
+    <AdminChallengeStatusTabs
+      class="mt-5"
+      :model-value="conditions.tab"
+      @update:model-value="selectTab"
+    />
 
     <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
     <div v-else-if="loadError" class="mt-6 flex items-center gap-3 text-danger" role="alert">
@@ -201,7 +207,11 @@ async function confirmDelete() {
       </template>
     </EmptyState>
     <template v-else>
-      <AdminChallengeTable :items="items" @delete="askDelete" />
+      <AdminChallengeTable
+        :items="items"
+        :pending-id="pendingDelete?.id ?? null"
+        @delete="askDelete"
+      />
       <PageNav :page="conditions.page" :size="PAGE_SIZE" :total="total" @change="changePage" />
     </template>
 

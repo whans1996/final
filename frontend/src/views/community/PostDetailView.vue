@@ -3,6 +3,7 @@
 // 본문은 텍스트 보간 + pre-wrap으로 글자 그대로 보여 준다 (v-html·마크다운 금지, spec 5절).
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ChevronLeft, Eye, Flag } from 'lucide-vue-next'
 import { deletePost, fetchPost } from '@/api/posts'
 import { errorCode, errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -146,9 +147,14 @@ async function onDelete() {
 </script>
 
 <template>
+  <!-- NU-1h AC-H1 (시안 Q-Social 글 상세): 뒤로 링크, 게시판 칩·큰 제목·작성자 줄, 본문(70자 폭), 첨부 카드, 댓글.
+       연출은 알림에서 연 댓글 형광펜 하나 (CommentItem) -->
   <article class="py-8">
-    <RouterLink to="/community" class="text-text-muted no-underline" data-action="back-to-list"
-      >← 목록으로</RouterLink
+    <RouterLink
+      to="/community"
+      class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-muted no-underline hover:text-text"
+      data-action="back-to-list"
+      ><ChevronLeft class="size-[18px]" aria-hidden="true" />목록으로</RouterLink
     >
 
     <p v-if="notice" class="mt-4 rounded-sm bg-bg px-4 py-3" role="status">{{ notice }}</p>
@@ -161,28 +167,38 @@ async function onDelete() {
     <p v-else-if="loadError" class="mt-4 text-danger" role="alert">{{ loadError }}</p>
 
     <template v-else-if="post">
-      <header class="mt-6 border-b border-border pb-4">
-        <span class="rounded-sm bg-bg px-2 text-xs text-text-muted" data-role="board">{{
-          boardChip(post.boardType)
-        }}</span>
-        <h1 class="my-2">{{ post.title }}</h1>
-        <div class="flex flex-wrap gap-3 text-sm text-text-muted">
+      <header class="mt-2">
+        <span
+          class="inline-flex h-7 items-center rounded-full border border-primary px-2.5 text-xs leading-none font-bold text-primary"
+          data-role="board"
+          >{{ boardChip(post.boardType) }}</span
+        >
+        <h1 class="mt-2.5 mb-3 text-xl font-black tracking-[-0.02em] wrap-anywhere sm:text-2xl">
+          {{ post.title }}
+        </h1>
+        <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm text-text-muted">
           <RouterLink
             v-if="post.authorId !== null"
             :to="`/users/${post.authorId}`"
-            class="text-text"
+            class="font-bold text-text"
             data-role="author"
           >
             {{ post.authorNickname }}
           </RouterLink>
           <span v-else data-role="author">{{ authorName(post) }}</span>
           <span data-role="date">{{ formatDateTime(post.createdAt) }}</span>
-          <span data-role="views">조회 {{ post.viewCount }}</span>
+          <span class="inline-flex items-center gap-1" data-role="views"
+            ><Eye class="size-4" aria-hidden="true" />조회 {{ post.viewCount }}</span
+          >
         </div>
       </header>
 
       <!-- WP-13b AC13: ``` 울타리는 코드 상자로, 나머지는 평문 그대로 -->
-      <PostBody :content="post.content" class="mt-6 leading-[1.7]" data-role="content" />
+      <PostBody
+        :content="post.content"
+        class="mt-6 max-w-[70ch] leading-[1.85]"
+        data-role="content"
+      />
 
       <PostAttachment :analysis="post.analysis" :concept="post.concept" />
 
@@ -199,10 +215,11 @@ async function onDelete() {
           v-if="canReport"
           variant="ghost"
           size="sm"
+          class="text-danger!"
           data-action="report-post"
           @click="reportOpen = true"
         >
-          신고
+          <Flag class="size-4" aria-hidden="true" />신고
         </BaseButton>
         <BaseButton
           v-if="canAdminDelete"

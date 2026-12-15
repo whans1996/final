@@ -61,12 +61,13 @@ async function onSave() {
 }
 
 const INPUT =
-  'rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger'
+  'w-full rounded-sm border border-border-input bg-surface px-3 py-2 font-num text-base text-text aria-invalid:border-danger'
 </script>
 
 <template>
+  <!-- NU-1h AC-H3 시안 Q-Settings-Admin: 설정 카드, 하루 목표량·면접일 2칸, 버튼 줄(저장 + 면접일 지우기) -->
   <form
-    class="mt-6 flex flex-col gap-4 rounded-sm border border-border bg-surface p-6"
+    class="flex scroll-mt-6 flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7"
     data-form="learning-goal"
     novalidate
     @submit.prevent="onSave"
@@ -77,35 +78,35 @@ const INPUT =
     </p>
     <p v-if="formError" class="m-0 text-danger" role="alert">{{ formError }}</p>
 
-    <FormField
-      v-slot="{ id, describedBy, invalid }"
-      label="하루 목표량"
-      :error="fieldErrors.dailyGoal"
-      :hint="`${GOAL_MIN}~${GOAL_MAX}개`"
-      data-field="dailyGoal"
-    >
-      <input
-        :id="id"
-        v-model="form.dailyGoal"
-        name="dailyGoal"
-        type="number"
-        inputmode="numeric"
-        :min="GOAL_MIN"
-        :max="GOAL_MAX"
-        :aria-describedby="describedBy"
-        :aria-invalid="invalid"
-        :class="[INPUT, 'w-28']"
-      />
-    </FormField>
+    <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="하루 목표량"
+        :error="fieldErrors.dailyGoal"
+        :hint="`${GOAL_MIN}~${GOAL_MAX}개`"
+        data-field="dailyGoal"
+      >
+        <input
+          :id="id"
+          v-model="form.dailyGoal"
+          name="dailyGoal"
+          type="number"
+          inputmode="numeric"
+          :min="GOAL_MIN"
+          :max="GOAL_MAX"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          :class="INPUT"
+        />
+      </FormField>
 
-    <FormField
-      v-slot="{ id, describedBy, invalid }"
-      label="면접일"
-      :error="fieldErrors.targetDate"
-      hint="정하면 다음 복습이 그 전날을 넘지 않아요. 비우면 지워요."
-      data-field="targetDate"
-    >
-      <span class="flex flex-wrap items-center gap-2">
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="면접일"
+        :error="fieldErrors.targetDate"
+        hint="정하면 다음 복습이 그 전날을 넘지 않아요. 비우면 지워요."
+        data-field="targetDate"
+      >
         <input
           :id="id"
           v-model="form.targetDate"
@@ -115,29 +116,30 @@ const INPUT =
           :aria-invalid="invalid"
           :class="INPUT"
         />
-        <BaseButton
-          v-if="form.targetDate"
-          variant="ghost"
-          size="sm"
-          data-action="clear-target-date"
-          @click="form.targetDate = ''"
-        >
-          면접일 지우기
-        </BaseButton>
-      </span>
-    </FormField>
+      </FormField>
+    </div>
 
-    <p v-if="saved" class="m-0 text-primary" role="status" data-message="learning-goal-saved">
+    <p v-if="saved" class="m-0 text-success" role="status" data-message="learning-goal-saved">
       저장했어요.
     </p>
-    <BaseButton
-      type="submit"
-      class="self-start"
-      :loading="saving"
-      loading-label="저장 중…"
-      data-action="save-learning-goal"
-    >
-      학습 목표 저장
-    </BaseButton>
+    <div class="flex flex-wrap items-center gap-3">
+      <BaseButton
+        type="submit"
+        variant="secondary"
+        :loading="saving"
+        loading-label="저장 중…"
+        data-action="save-learning-goal"
+      >
+        학습 목표 저장
+      </BaseButton>
+      <BaseButton
+        v-if="form.targetDate"
+        variant="ghost"
+        data-action="clear-target-date"
+        @click="form.targetDate = ''"
+      >
+        면접일 지우기
+      </BaseButton>
+    </div>
   </form>
 </template>

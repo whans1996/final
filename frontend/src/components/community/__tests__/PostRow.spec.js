@@ -56,3 +56,13 @@ describe('PostRow (F-17 AC13)', () => {
     expect(wrapper.find('[data-role="author"]').text()).toBe('탈퇴한 사용자')
   })
 })
+
+describe('PostRow 조회수 이름 (NU-1h AC-H1)', () => {
+  it('NU1h AC-H1 조회수는 화면 읽기용 "조회" 글로 이름을 주고 일반 span의 aria-label에 기대지 않는다 (reviewer)', () => {
+    const views = mountRow().find('[data-role="views"]')
+
+    expect(views.attributes('aria-label')).toBeUndefined()
+    expect(views.find('.sr-only').text()).toBe('조회')
+    expect(views.text()).toBe('조회42')
+  })
+})

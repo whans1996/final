@@ -1,7 +1,10 @@
 <script setup>
 // SC-37 알림 전체 목록 (WP-13b AC16). 종 드롭다운과 같은 알림 행(NotificationItem)을 20개씩 "더 보기"로 붙인다.
 // 탭 "전체 / 안 읽음"은 쿼리 filter(unread)가 정본이다. 행을 누르면 읽음으로 바꾸고 링크로 간다. "모두 읽음"은 종 배지(store)도 0으로.
+// NU-1h AC-H1 (시안 Q-Social 알림): 큰 제목 + 모두 읽음(✓), 탭, 44px 아이콘 칸 행. 연출(이 화면 하나): "모두 읽음"을 누르면
+// 방금 읽힌 행마다 빛이 한 번 쓸고 지나간다 (NotificationItem swept).
 import { computed, ref, watch } from 'vue'
+import { Check } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTabs from '@/components/common/BaseTabs.vue'
@@ -40,7 +43,17 @@ const list = useMoreList(
 const listError = computed(() => (list.error.value ? errorMessage(list.error.value) : ''))
 const firstLoading = computed(() => list.loading.value && list.items.value.length === 0)
 
-watch(filter, () => list.reset(), { immediate: true })
+// "모두 읽음"으로 읽힌 알림 id (빛 쓸기). 탭을 바꿔 다시 받으면 비운다
+const sweptIds = ref(new Set())
+
+watch(
+  filter,
+  () => {
+    sweptIds.value = new Set()
+    list.reset()
+  },
+  { immediate: true },
+)
 
 function select(notification) {
   if (!notification.read) {
@@ -61,10 +74,14 @@ async function markAll() {
   markAllError.value = ''
   try {
     await store.markAllRead()
+    const swept = new Set()
     list.items.value.forEach((item) => {
+      if (!item.read) swept.add(item.id)
       item.read = true
     })
+    sweptIds.value = swept
     // 안 읽음 탭은 읽은 알림이 남지 않게 다시 받는다 (Codex 리뷰). 진행 중인 응답도 읽음 처리 전 상태라 버리고 다시 부른다
+    // 그래서 안 읽음 탭에서는 목록이 비워져 빛 쓸기가 보이지 않는다 (의도된 동작: 쓸기는 "전체" 탭에서만 보인다)
     if (filter.value === 'unread' || list.loading.value) list.reset()
   } catch (e) {
     markAllError.value = errorMessage(e)
@@ -75,9 +92,9 @@ async function markAll() {
 </script>
 
 <template>
-  <section class="mx-auto max-w-[720px] py-8">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="m-0">알림</h1>
+  <section class="mx-auto max-w-[820px] py-8">
+    <div class="mt-2 mb-6 flex flex-wrap items-end justify-between gap-6">
+      <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">알림</h1>
       <div class="flex items-center gap-2">
         <span v-if="markAllError" role="alert" class="text-sm text-danger">{{ markAllError }}</span>
         <BaseButton
@@ -88,12 +105,12 @@ async function markAll() {
           :loading="markingAll"
           @click="markAll"
         >
-          모두 읽음
+          <Check class="size-[18px]" aria-hidden="true" />모두 읽음
         </BaseButton>
       </div>
     </div>
 
-    <BaseTabs v-model="filter" :items="TABS" label="알림 거르기" class="mt-4">
+    <BaseTabs v-model="filter" :items="TABS" label="알림 거르기">
       <template v-for="tab in TABS" :key="tab.value" #[tab.value]>
         <RowList
           :loading="firstLoading"
@@ -105,9 +122,14 @@ async function markAll() {
           <li
             v-for="item in list.items.value"
             :key="item.id"
-            class="border-b border-border py-0.5 last:border-b-0"
+            class="border-b border-border last:border-b-0"
           >
-            <NotificationItem :notification="item" @select="select" />
+            <NotificationItem
+              :notification="item"
+              page
+              :swept="sweptIds.has(item.id)"
+              @select="select"
+            />
           </li>
         </RowList>
         <p v-if="listError && list.items.value.length > 0" role="alert" class="text-sm text-danger">

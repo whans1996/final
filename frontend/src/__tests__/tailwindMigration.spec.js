@@ -68,6 +68,7 @@ const sources = import.meta.glob(
     '../components/concept/admin/AdminConceptStatusTabs.vue',
     '../components/concept/admin/AdminConceptTable.vue',
     '../layouts/AdminLayout.vue',
+    '../components/admin/ReportTabs.vue',
     '../views/admin/AdminHomeView.vue',
     '../views/NotFoundView.vue',
     '../views/SharedLinkView.vue',
@@ -90,6 +91,7 @@ const sources = import.meta.glob(
     '../components/analysis/FilePath.vue',
     '../components/analysis/MethodBadge.vue',
     '../components/challenge/ChallengeCard.vue',
+    '../components/challenge/ChallengeProgressPath.vue',
     '../components/challenge/ChallengeJoinPanel.vue',
     '../components/challenge/ChallengeProgressBar.vue',
     '../components/challenge/ChallengeProgressNotice.vue',
@@ -233,8 +235,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2 대상 184개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(184)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h 대상 186개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(186)
   })
 
   for (const [path, source] of Object.entries(sources)) {
@@ -243,6 +245,21 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
         ({ name }) => name,
       )
       expect(found).toEqual([])
+    })
+  }
+})
+
+// NU-1h 리뷰: 화면 제목·숫자 글자 크기는 임의 값(text-[34px] 등) 대신 글자 크기 토큰을 쓴다
+describe('NU-1h 글자 크기 토큰 (reviewer)', () => {
+  const ARBITRARY_TEXT_SIZE = /\btext-\[\d/
+  for (const path of [
+    '../views/LoginView.vue',
+    '../views/community/PostDetailView.vue',
+    '../views/UserProfileView.vue',
+  ]) {
+    it(`NU1h AC-H1·AC-H2 ${path.replace('../', '')}의 글자 크기는 임의 값 대신 토큰을 쓴다 (reviewer)`, () => {
+      expect(sources[path]).toBeTruthy()
+      expect(withoutComments(sources[path])).not.toMatch(ARBITRARY_TEXT_SIZE)
     })
   }
 })

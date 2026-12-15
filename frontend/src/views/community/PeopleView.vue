@@ -70,8 +70,14 @@ watch(
 </script>
 
 <template>
-  <section class="mx-auto max-w-[720px] py-8">
-    <h1>함께하는 사람</h1>
+  <!-- NU-1h AC-H1 (시안 Q-Social 사람): 제목 + 리드 한 줄, 닉네임 찾기, 사람 행. 연출은 팔로우 체크 하나 (PersonRow) -->
+  <section class="mx-auto max-w-[820px] py-8">
+    <header class="mt-2 mb-6">
+      <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">함께하는 사람</h1>
+      <p class="mt-2 max-w-[68ch] text-text-muted">
+        팔로우하면 그 사람의 공개 분석·리뷰·챌린지가 피드에 보여요.
+      </p>
+    </header>
     <label for="people-search" class="sr-only">닉네임으로 찾기</label>
     <input
       id="people-search"
@@ -80,12 +86,12 @@ watch(
       maxlength="30"
       placeholder="닉네임으로 찾기"
       autocomplete="off"
-      class="mt-4 box-border w-full rounded-sm border border-border bg-surface px-3 py-2 text-text"
+      class="box-border min-h-12 w-full max-w-[560px] rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 text-text placeholder:text-text-muted focus:border-primary"
       @input="onInput"
     />
 
     <template v-if="query">
-      <h2 class="mt-6 mb-2 text-lg">'{{ query }}' 검색 결과</h2>
+      <h2 class="mt-8 mb-3 text-xl font-bold tracking-[-0.02em]">'{{ query }}' 검색 결과</h2>
       <RowList
         :loading="search.loading.value && search.items.value.length === 0"
         :error="search.items.value.length === 0 ? searchError : ''"
@@ -116,7 +122,7 @@ watch(
     </template>
 
     <template v-else>
-      <h2 class="mt-6 mb-2 text-lg">추천</h2>
+      <h2 class="mt-8 mb-3 text-xl font-bold tracking-[-0.02em]">추천</h2>
       <RowList
         :loading="recLoading"
         :error="recError"

@@ -5,6 +5,12 @@ import * as invitesApi from '@/api/adminSignupInvites'
 import { useAuthStore } from '@/stores/auth'
 import { routes } from '@/router'
 import { mountAt } from '@/views/__tests__/viewTestUtils'
+import {
+  REDUCED,
+  mockIntersectionObserver,
+  mockMatchMedia,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/adminSignupInvites')
 
@@ -250,5 +256,68 @@ describe('AdminSignupInvitesView (O-1a AC13~AC15, #448)', () => {
 
     expect(wrapper.text()).toContain('이미 없는 코드예요')
     expect(invitesApi.fetchSignupInvites).toHaveBeenCalledTimes(2)
+  })
+})
+
+// NU-1h 시안 Q-Settings-Admin "가입 초대": 연출은 하나 — 새 코드에 형광펜(TextHighlighter)을 한 번 칠한다
+describe('AdminSignupInvitesView (NU-1h AC-H3)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    invitesApi.fetchSignupInvites.mockResolvedValue(ROWS)
+    invitesApi.createSignupInvite.mockResolvedValue(
+      invite({ id: 9, code: 'K7QM-X4RT-9PWA', label: '청중', maxUses: 50, usedCount: 0 }),
+    )
+  })
+
+  afterEach(() => {
+    mounted?.wrapper.unmount()
+    document.body.innerHTML = ''
+    restoreBrowserMocks()
+  })
+
+  async function createCode(wrapper) {
+    await fill(wrapper, { label: '청중', maxUses: '50', validDays: '14' })
+    await wrapper.find('form[data-form="create-invite"]').trigger('submit')
+    await flushPromises()
+    return wrapper.find('[data-role="new-invite-code-text"]')
+  }
+
+  it('NU1h AC-H3 만들기는 카드 폼이고 목록은 1px 선 표다 (data-form·data-field·data-action 그대로)', async () => {
+    const { wrapper } = await mountView()
+
+    const card = wrapper.find('section[aria-labelledby="create-invite-title"]')
+    expect(card.classes()).toEqual(expect.arrayContaining(['rounded-md', 'border', 'bg-surface']))
+    expect(card.find('form[data-form="create-invite"]').exists()).toBe(true)
+    for (const field of ['label', 'maxUses', 'validDays']) {
+      expect(card.find(`[data-field="${field}"]`).exists()).toBe(true)
+    }
+    expect(card.find('[data-action="create-invite"]').exists()).toBe(true)
+    expect(wrapper.find('table').element.parentElement.className).toContain('rounded-md')
+  })
+
+  it('NU1h AC-H3 새 코드는 화면에 들어올 때 형광펜을 한 번 칠한다 (들어오기 전에는 칠하지 않는다)', async () => {
+    mockMatchMedia({})
+    const observers = mockIntersectionObserver()
+    const { wrapper } = await mountView()
+
+    const code = await createCode(wrapper)
+    expect(code.text()).toBe('K7QM-X4RT-9PWA')
+    expect(code.classes()).not.toContain('hl-sweep')
+
+    observers.at(-1).emit(true)
+    await flushPromises()
+    expect(code.classes()).toEqual(expect.arrayContaining(['hl-sweep', 'text-on-highlight']))
+    expect(code.attributes('style')).toContain('--hl-delay: 0.25s')
+  })
+
+  it('NU1h AC-H3 동작 줄이기면 새 코드가 칠해진 끝 상태로 바로 보인다', async () => {
+    mockMatchMedia(REDUCED)
+    mockIntersectionObserver()
+    const { wrapper } = await mountView()
+
+    const code = await createCode(wrapper)
+    expect(code.classes()).toContain('hl-sweep')
+    expect(code.attributes('style')).toContain('animation: none')
+    expect(code.attributes('style')).toContain('background-size: 100% 100%')
   })
 })

@@ -3,7 +3,8 @@
 // ?board=로 게시판 미리 고름 WP-12b AC20)와
 // /community/:id/edit(내 글 수정)이 같은 화면을 쓴다. 로그인 필요(라우트 meta.requiresAuth).
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { ChevronLeft, Code } from 'lucide-vue-next'
 import { createPost, fetchPost, updatePost } from '@/api/posts'
 import { fetchAnalysis } from '@/api/analyses'
 import { fetchConcept } from '@/api/concepts'
@@ -231,8 +232,17 @@ async function onSubmit() {
 </script>
 
 <template>
+  <!-- NU-1h AC-H1 (시안 Q-Social 글쓰기): 뒤로 링크, 제목, 카드 한 장 폼(게시판 고르기 칸·제목·본문·첨부·등록). 연출 없음 -->
   <section class="py-8">
-    <h1 class="mt-0 mb-4">{{ isEdit ? '글 수정' : '글쓰기' }}</h1>
+    <RouterLink
+      :to="{ name: 'community' }"
+      class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-muted no-underline hover:text-text"
+      data-action="back-to-community"
+      ><ChevronLeft class="size-[18px]" aria-hidden="true" />커뮤니티</RouterLink
+    >
+    <h1 class="mt-2 mb-6 text-2xl font-black tracking-[-0.02em]">
+      {{ isEdit ? '글 수정' : '글쓰기' }}
+    </h1>
 
     <p v-if="notice" class="rounded-sm bg-bg px-4 py-3" role="status">{{ notice }}</p>
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
@@ -243,17 +253,26 @@ async function onSubmit() {
       </BaseButton>
     </div>
 
-    <form v-else class="flex flex-col gap-3" novalidate @submit.prevent="onSubmit">
+    <form
+      v-else
+      class="flex flex-col gap-5 rounded-md border border-border bg-surface px-6 py-5 shadow-1"
+      novalidate
+      @submit.prevent="onSubmit"
+    >
       <!-- 라디오 묶음은 입력 하나에 라벨을 다는 FormField와 맞지 않아 fieldset으로 둔다 (CD-1b AC8) -->
-      <fieldset class="m-0 flex flex-wrap gap-4 border-0 p-0">
-        <legend class="mb-2 text-sm font-semibold">게시판</legend>
-        <label v-for="board in BOARD_TYPES" :key="board.value">
+      <fieldset class="m-0 grid gap-2.5 border-0 p-0 sm:grid-cols-3">
+        <legend class="mb-2 p-0 text-sm font-bold">게시판</legend>
+        <label
+          v-for="board in BOARD_TYPES"
+          :key="board.value"
+          class="flex min-h-16 cursor-pointer items-center gap-2.5 rounded-sm border-[1.5px] border-border px-3.5 py-3 font-bold has-checked:border-primary has-checked:bg-primary-soft"
+        >
           <input
             v-model="form.boardType"
             type="radio"
             name="boardType"
             :value="board.value"
-            class="accent-primary"
+            class="size-[18px] flex-none accent-primary"
           />
           {{ board.label }}
         </label>
@@ -281,7 +300,7 @@ async function onSubmit() {
           placeholder="제목을 입력하세요"
           :aria-describedby="describedBy"
           :aria-invalid="invalid"
-          class="box-border w-full rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
+          class="min-h-12 box-border w-full rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 text-text placeholder:text-text-muted focus:border-primary aria-invalid:border-danger"
         />
       </FormField>
 
@@ -301,7 +320,7 @@ async function onSubmit() {
                 data-action="insert-code-block"
                 @click="insertCodeBlock"
               >
-                코드 블록 넣기
+                <Code class="size-4" aria-hidden="true" />코드 블록 넣기
               </BaseButton>
               <textarea
                 :id="id"
@@ -313,7 +332,7 @@ async function onSubmit() {
                 placeholder="이해가 안 되는 코드나 배운 점을 적어 주세요. 코드는 ``` 줄로 감싸면 코드 상자로 보여요"
                 :aria-describedby="describedBy"
                 :aria-invalid="invalid"
-                class="resize-y box-border w-full rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
+                class="box-border block min-h-45 w-full resize-y rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 py-3 leading-[1.7] text-text placeholder:text-text-muted focus:border-primary aria-invalid:border-danger"
               />
             </div>
           </template>
@@ -341,7 +360,7 @@ async function onSubmit() {
 
       <p v-if="submitError" class="m-0 text-danger" role="alert">{{ submitError }}</p>
 
-      <div class="flex flex-col items-end gap-1">
+      <div class="flex flex-col items-end gap-1 border-t border-border pt-4">
         <BaseButton
           type="submit"
           :disabled="!canSubmit"

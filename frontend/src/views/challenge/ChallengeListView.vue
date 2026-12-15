@@ -114,8 +114,14 @@ const changePage = (page) => go({ page })
 </script>
 
 <template>
+  <!-- NU-1h AC-H1 (시안 Q-Social 챌린지): 제목 + 리드 한 줄, 상태 탭, 3열 카드. 연출은 카드(포인터·포커스 → 막대 빛) -->
   <section class="mx-auto max-w-[1080px] py-8">
-    <h1>챌린지</h1>
+    <header class="mt-2 mb-6">
+      <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">챌린지</h1>
+      <p class="mt-2 max-w-[68ch] text-text-muted">
+        기간 안에 목표를 채우면 달성 배지가 붙어요. 무엇이 세지는지는 챌린지마다 적혀 있어요.
+      </p>
+    </header>
 
     <!-- UC-9 U7: 패널 없이 쿼리만 바꾸는 탭이라 FilterTabs(←→·Home·End) -->
     <FilterTabs
@@ -146,10 +152,7 @@ const changePage = (page) => go({ page })
       </template>
     </EmptyState>
     <template v-else>
-      <!-- 이전 전 배치를 지키려고 480px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
-      <ul
-        class="mt-6 grid list-none grid-cols-1 gap-4 ps-0 min-[481px]:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]"
-      >
+      <ul class="mt-6 grid list-none grid-cols-1 gap-5 ps-0 sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="challenge in items" :key="challenge.id">
           <ChallengeCard :challenge="challenge" />
         </li>
