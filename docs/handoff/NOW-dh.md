@@ -3,28 +3,28 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-14 23:30 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/ST-1-a-stabilize
+갱신: 2026-12-15 18:59 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/ST-1-a-stabilize
 
 ## 현재 기능
 
-ST-1 안정화 A 몫 (12/15~12/20, 공통) 시작 전 · 브랜치 `feature/ST-1-a-stabilize` (develop 219d2df에서) · UC-2 #508·UC-3 #511·UC-8 #512 12-14 머지, 이슈 #485·#486·#491 닫힘 · Opus/medium
+ST-1 안정화 A 몫 (12/15~12/20, 공통) · 브랜치 `feature/ST-1-a-stabilize` · 12-15는 ST-1 대신 **새 UI "물음길" 시안**을 만들었다 (사용자 요청) · 다음 세션: 새 UI 구현 spec · Opus/high
 
 ## 진행
 
-- [x] UC-2·UC-3·UC-8 머지 (12-14). UC-8 로드맵·WBS·간트 ✅ 12/14~12/14
-- [ ] ST-1 A 몫: 시연 사전 분석(최종 프롬프트, OpenAI 키), 산출물 07·08, 스크린샷 재촬영, #251 .env 전환 마무리
+- [x] 새 UI 시안(새 캔버스 slug 149d4dc1-…, 첫 3장 + 화면 30곳 보드 7개) + 구현 계획 `docs/점검/2026-12-15-새UI-물음길-구현계획.md` (토큰 표·단계·검증·결정 필요 7개)
+- [ ] 새 UI 구현 (합의·로드맵 행·결정로그는 사용자가 정리)
+- [ ] ST-1 A 몫: 시연 사전 분석, 산출물 07·08, 스크린샷 재촬영(새 UI 적용 뒤), #251 .env 전환 마무리
 
 ## 바로 다음 할 일
 
-1. `/pickup` → `node scripts/roadmap.mjs`로 ST-1 행과 B(김준섭) ST-1 브랜치(`feature/ST-1-b-flow-check`, PR #509) 상태를 보고 A 몫 순서를 정한다
-2. 스크린샷 재촬영: UC-8 화면 SC-07 학습 경로(개념 탭 "학습 경로")·SC-04 대시보드 "다음에 배울 개념"·SC-10 카드 상세 선수 → 이 개념 → 다음·SC-08 퀴즈 결과 "학습 경로 다음" → `docs/산출물/screens/` + `06-화면설계서.md` UC-8 절에 `<img>` (BE `local` + FE dev 서버, 메모리 확인 뒤)
-3. 산출물 07 재생성 `node scripts/export-api-doc.mjs`, 08 AI 활용에 UC-2·3·8 사례 반영
+1. `docs/점검/2026-12-15-새UI-물음길-구현계획.md`를 읽고, 사용자가 정한 로드맵 ID로 `/spec` — 1단계(토큰·글꼴: `frontend/src/assets/main.css` `--vn-*` 값 교체 + `--vn-evidence`·`--vn-pen`·`--vn-ok`·`--vn-path-glow`, `tokens.spec.js`, `ossLicenses.js`)와 2단계(연출 부품 `QPath`·`QCodeMap3D`·`EvidenceLine`·`RedPen`·`Highlighter`·`QLogo` + `useReducedMotion`·`useInView`·`usePointerTilt`)
+2. 시안 보드는 artifacts MCP `read_file`(slug 149d4dc1-1cf5-4f11-8c0d-19ce1ce2430f, `project/Q-Rules.dc.html` 등)로 읽고 각 보드 "구현 메모"를 따른다. 계획 6절 결정 필요 7개는 spec "결정 필요"로
 
 ## 막힌 점
 
-없음.
+없음. 디자인 공통(main.css·shell·landing)은 B 영역 — 합의는 사용자가 정리.
 
 ## 주의
 
-- PR 열 때 본문 `Roadmap: ST-1 (일부)`. ST-1 끝 날짜는 마지막 ST-1 PR에서만 고친다
-- 87cd859: UC-1 `FlowServiceTest#AC11_큐_거부면_FAILED` 불안정 고침(공유 mock `anyLong()` → 이 흐름 ID). 비슷한 `never()…anyLong()` 패턴이 다른 비동기 테스트에도 있으면 같은 문제
+- 12/17까지 앱 반영해야 스크린샷 재촬영(12/19)·O-1b 배포(12/18~20)에 맞음
+- 시연 6장면 선택자 유지, E2E는 `reducedMotion: 'reduce'`. 실제 UI 구현 때 MCP(브라우저·Figma) 적극 사용 허용 (12-15 사용자)
