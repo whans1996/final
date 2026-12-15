@@ -404,6 +404,55 @@ describe('TodayReviewView 3D 카드·오늘 복습 순서 (NU-1f AC-F2)', () => 
     expect(reviewPlansApi.fetchTodayReview).toHaveBeenCalledTimes(1)
   })
 
+  it('NU1f AC-F2 1024 이상 "오늘 복습 순서" 칸은 17.5rem으로 고정하고 헤더(56px) 아래에 붙는다', async () => {
+    await open()
+    const layout = wrapper.get('[data-role="today-layout"]').classes()
+    expect(layout).toContain('lg:grid-cols-[minmax(0,1fr)_17.5rem]')
+    const aside = wrapper.get('aside[data-section="today-order"]').classes()
+    expect(aside).toContain('lg:top-18')
+    expect(aside).not.toContain('lg:top-4')
+  })
+
+  it('NU1f AC-F2 되돌리기에 성공하면 포커스가 카드 영역으로 간다 (body·사라진 버튼에 남지 않게)', async () => {
+    await open()
+    await wrapper.get('[data-grade="AGAIN"]').trigger('click')
+    await flushPromises()
+    const undo = wrapper.get('[data-undo] button').element
+    undo.focus()
+    undo.click()
+    await flushPromises()
+
+    expect(wrapper.find('h2').text()).toBe('카드1')
+    expect(document.activeElement).toBe(wrapper.get('[role="region"]').element)
+  })
+
+  it('NU1f AC-F2 이미 평가한 카드(REVIEW_PLAN_002)로 다음 카드에 넘어가도 포커스가 평가 버튼에 남지 않고 카드 영역으로 간다', async () => {
+    vi.mocked(reviewPlansApi.gradeReviewPlan).mockRejectedValueOnce(
+      apiError(409, { code: 'REVIEW_PLAN_002', message: '이미 평가한 복습입니다.' }),
+    )
+    await open()
+    const good = wrapper.get('[data-grade="GOOD"]').element
+    good.focus()
+    good.click()
+    await flushPromises()
+
+    expect(wrapper.find('h2').text()).toBe('카드2')
+    expect(document.activeElement).toBe(wrapper.get('[role="region"]').element)
+    // 버튼에 포커스가 남았다면 1~4를 받지 않는다 (GradeButtons). 카드 영역이라 바로 받는다
+    key('2', 'Digit2')
+    await flushPromises()
+    expect(reviewPlansApi.gradeReviewPlan).toHaveBeenLastCalledWith(2, 'HARD')
+  })
+
+  it('NU1f AC-F2 답을 펼치면 보이는 뒷면에도 카드 이름 제목(h2)이 있다 (앞면은 inert)', async () => {
+    await open()
+    expect(face('back').find('h2').exists()).toBe(false)
+
+    await wrapper.get('[data-action="reveal"]').trigger('click')
+
+    expect(face('back').get('h2').text()).toBe('카드1')
+  })
+
   it('NU1f AC-G3 동작 줄이기면 전환 없이 바로 뒷면으로 바뀐다', async () => {
     mockMatchMedia(REDUCED)
     await open()

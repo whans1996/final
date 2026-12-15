@@ -342,7 +342,10 @@
 /*
  * 물음길 연출 부품 (NU-1b, components/motion/*). 부품이 인라인 style로 이름을 붙이고, 동작 줄이기는 부품이
  * useReducedMotion()으로 분기해 끝 상태로 그린다. 선은 pathLength="1"이라 dasharray·dashoffset을 1로 쓴다.
- * - vn-draw: 선 한 번 그리기 (QPath·EvidenceLine·RedPen)
+ * - vn-draw: 선 한 번 그리기 (QPath·EvidenceLine·RedPen circle·slash)
+ * - vn-wipe: 다 그려 둔 가로 줄을 왼→오로 잘라 펼치기 (RedPen strike·underline, NU-1f). non-scaling-stroke 선의 dash는
+ *   화면 좌표로 계산돼 넓은 글 위에서 끊겨 보여서 dash 대신 clip-path를 쓴다. from은 RedPen.vue WIPE_HIDDEN과 같다
+ *   (위아래·왼쪽을 넉넉히 열어 획 굵기·둥근 끝이 잘리지 않게)
  * - vn-glow-dot: 길 위를 반복해 흐르는 빛 점 하나 (QPath glow). 무한 반복이 허용되는 두 keyframes 중 하나 (uiBans AC-A8)
  * - vn-glow-once: 근거선 위를 한 번 지나가는 빛 점 (EvidenceLine)
  */
@@ -352,6 +355,15 @@
   }
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vn-wipe {
+  from {
+    clip-path: inset(-50% calc(100% + 4px) -50% -4px);
+  }
+  to {
+    clip-path: inset(-50% -4px -50% -4px);
   }
 }
 

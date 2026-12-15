@@ -4,7 +4,9 @@
 // 완료한 항목은 학습 상태를 보인다 (L-1c AC13): 퀴즈로 학습함 / 읽음(문항이 있는데 체크만 함) / 학습함.
 // NU-1f AC-F3 (시안 Q-Learn 복습 계획 q-pi): 체크하면 체크칸 둘레에 ○(초록 펜, RedPen)가 한 번 그려지고, DONE 줄은 카드 이름에
 // 초록 가운뎃줄이 그어지며 줄 아래 선이 왼→오로 한 번 자란다. 동작 줄이기면 끝 상태로 바로 보인다 (U-1c 튀기를 대신한다).
-// 방금 체크해 DONE이 되면 부모가 pop 키를 주고, ○를 처음부터 다시 그린다.
+// ○는 누른 순간(요청 중, 낙관적 체크)부터 한 번 그리고, 응답으로 pop 키가 와도 다시 마운트하지 않아 이어서 그린다.
+// 처음 불러올 때(또는 기간을 옮겨 다시 불러올 때) 이미 DONE인 항목(pop 없음)은 ○·아래 선 모두 움직이지 않고 끝 상태다
+// (U-1c AC7, 물음길 AC-G5 "읽는 동안 조용히"). 아래 선은 pop이 있을 때(방금 체크해 DONE)만 자란다.
 // WP-7 AC31: 오늘·밀린 TODO는 체크가 "알았음" 평가라 체크 이름이 바뀌고 옆에 "평가하기" 링크(gradeLink)가 있다.
 // 지우기 직전(deleted)이면 그 자리에 "삭제했어요 · 되돌리기"만 보인다.
 import { computed } from 'vue'
@@ -39,7 +41,7 @@ const props = defineProps({
   checked: { type: Boolean, required: true },
   busy: { type: Boolean, default: false },
   error: { type: String, default: '' },
-  /** 방금 DONE이 된 체크의 키 (U-1c AC7). 바뀌면 ○를 처음부터 다시 그린다 */
+  /** 방금 DONE이 된 체크의 키 (U-1c AC7). null이면 원래 DONE이라 ○·아래 선을 끝 상태로 바로 보인다 */
   pop: { type: [Number, String], default: null },
   /** 삭제를 되돌릴 수 있는 동안 (WP-7 AC31) */
   deleted: { type: Boolean, default: false },
@@ -50,9 +52,13 @@ const props = defineProps({
 const emit = defineEmits(['toggle', 'remove', 'undo-remove'])
 
 const reduced = useReducedMotion()
-/** DONE 줄 아래 선: 한 번 자란다. 동작 줄이기면 다 자란 채 */
+/** 처음부터 DONE이던 항목 (방금 체크한 것이 아님). ○를 그리지 않고 끝 상태로 둔다 */
+const settled = computed(() => props.pop === null && props.item.status === 'DONE')
+/** DONE 줄 아래 선: 방금 체크했을 때만 한 번 자란다. 동작 줄이기·처음부터 DONE이면 다 자란 채 */
 const doneLineStyle = computed(() =>
-  reduced.value ? null : { animation: 'vn-rail-fill var(--vn-dur-draw) var(--vn-ease) both' },
+  reduced.value || props.pop === null
+    ? null
+    : { animation: 'vn-rail-fill var(--vn-dur-draw) var(--vn-ease) both' },
 )
 
 /** 'QUIZ' | 'READ' | 'LEARNED' | null (TODO) */
@@ -78,7 +84,7 @@ const learnState = computed(() => {
     <div class="flex flex-wrap items-center gap-3 min-[481px]:flex-nowrap">
       <!-- 44px 누름 칸. 체크하면 둘레에 ○를 한 번 그린다 (상태는 체크박스 자체가 말한다) -->
       <label class="grid size-11 flex-none cursor-pointer place-items-center" data-role="check">
-        <RedPen :key="pop ?? 'still'" variant="circle" tone="ok" :play="checked">
+        <RedPen variant="circle" tone="ok" :play="checked" :instant="settled">
           <span class="grid size-8 place-items-center">
             <input
               type="checkbox"

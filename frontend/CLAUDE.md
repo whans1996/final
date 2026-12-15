@@ -51,7 +51,7 @@ src/
   - `QPath`(`d`·`viewBox`·`drawMs`·`glow`·`threshold`): 들어오면 한 번 그리고 `glow`면 빛 점 반복(화면 밖 멈춤). 다시 보기는 쓰는 쪽이 `key`를 바꾼다. 화면보다 긴 길은 `threshold=0`
   - `QCodeMap3D`(`layers=[{name, files}]`·`current={layer: 이름|번호, file}`·`maxFiles`): CSS 3D 층 판, current 타일 떠오름·요청 점 0.5초. 판 전체가 `aria-hidden`이라 단계·파일 목록 글은 옆에 둔다
   - `EvidenceLine`(`from` 요소·`to` 요소 또는 [첫 줄, 끝 줄]·`container`, `@done`): container를 `relative`로 두고 그 안에 넣는다. 요소가 바뀔 때만 0.42초 그리고 `done`(형광펜은 `done`에서 칠한다). 잴 수 없으면 `done`이 없다. 좁은 화면 세로 배치에서는 선이 코드를 가로지르므로 숨기는 쪽을 권한다
-  - `RedPen`(`variant` circle·strike·underline·slash, `play`, `tone` pen·ok, `label`): ○·／ 글자나 `label`을 꼭 함께 둔다(`label`은 `play`일 때만 읽힌다). 짧은 글에만 감싼다
+  - `RedPen`(`variant` circle·strike·underline·slash, `play`, `instant`(처음부터 그려져 있어야 할 때 끝 상태로), `tone` pen·ok, `label`): ○·／ 글자나 `label`을 꼭 함께 둔다(`label`은 `play`일 때만 읽힌다). circle·slash는 선 그리기(`vn-draw`)라 짧은 글에만 감싸고, strike·underline은 clip 와이프(`vn-wipe`, 왼→오)라 긴 문장에도 끊기지 않는다(non-scaling-stroke dash가 화면 좌표로 계산돼 넓은 상자에서 끊기던 문제, NU-1f). 그리는 시간은 `import { PEN_MS } from '@/components/motion/RedPen.vue'`
   - `TextHighlighter`(`delay` ms·`threshold`·`as`): 들어오면 형광펜(`highlight` + `text-on-highlight`)을 늦춰 칠한다. 코드 줄은 기존 `hl-sweep` 클래스
   - composable `useInView(el, { threshold })`(IO 없으면 true)·`usePointerTilt(el)`(`style`의 `--tilt-x`·`--tilt-y`, 재는 요소는 바깥 래퍼)
 - **금지 목록** (WP-12a, 12-15 NU-1a 물음길로 개정, `docs/specs/NU-1-new-ui-question-path.md` 5.4절). 🤖 = `src/__tests__/uiBans.spec.js`가 소스에서 자동으로 막는다 (class 토큰 단위, 주석·문구 속 단어는 걸리지 않음). 나머지는 리뷰로 본다

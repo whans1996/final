@@ -6,9 +6,9 @@
 // 방금 제출한 결과에는 만점/학습함 축하 배너를 붙인다 (U-1c AC6). NU-1f AC-F4 (시안 Q-Home-Analyze 퀴즈): 대표 연출은 빨간 펜 채점 —
 // 문항마다 ○(맞음)·／(틀림)와 내 답 줄긋기를 문항 순서대로 PEN_STAGGER_MS씩 늦춰 그리고(QuizQuestion), 점수 문장에 밑줄을 한 번 긋는다.
 // 정답 배지 튀기(U-1c AC5)와 색종이(AC6·AC9)는 뺐다: 물음길 금지 목록 "폭죽을 쓰지 않는다"·화면마다 대표 연출 하나 (spec 5.4·AC-G5, #519).
-// 제출 뒤 1024 이상에서는 오른쪽에 "다음에 할 일"을 붙여 둔다(sticky).
 // 점수는 올라가는 숫자 없이 문장 하나를 늘 있는 role="status"에 넣어 스크린리더가 다시 풀 때마다 읽는다 (WP-7 AC15).
-// 문항마다 "확신해요"를 함께 보내고(AC5), 점수 아래 "다음에 할 일"을 잇는다 (AC14).
+// 문항마다 "확신해요"를 함께 보내고(AC5), 점수 아래 "다음에 할 일"을 잇는다 (AC14): DOM은 점수 블록 바로 다음이라 1024 미만은
+// 점수 아래(문항 앞)에 쌓이고, 1024 이상은 오른쪽 열에서 점수·문항 두 줄에 걸쳐 붙여 둔다(sticky, 17.5rem).
 // ?only=12,15면 그 문항만 보이고 partial로 제출한다 (AC16, 틀린 문항만 다시 풀기). 같은 주소로 다시 누르면 새 풀이로 되돌린다. 퀴즈에 없는 id는 버리고, 남는 문항이 없으면 전체다.
 // 풀던 답·확신 체크는 sessionStorage vibenote.quiz.{quizId}에 두어 새로고침 뒤 돌아오고, 제출 전에 떠나면 확인창을 띄운다 (AC17).
 import { computed, ref, watch } from 'vue'
@@ -315,8 +315,14 @@ watch(
     <EmptyState v-if="!loading && missing" message="이 분석은 퀴즈를 만들지 못했어요." />
 
     <AsyncState v-else :loading="loading" :error="loadError" @retry="load">
-      <div v-if="quiz" class="grid items-start gap-8 lg:grid-cols-[minmax(0,860px)_1fr]">
-        <div class="flex min-w-0 flex-col gap-4">
+      <!-- 본문 최대 폭(1080) 안이라 문항 칸을 860으로 묶으면 aside가 110px로 좁아진다. aside를 17.5rem으로 고정한다 (NU-1f 화면 점검).
+           1줄 점수·안내 / 2줄 문항·버튼, aside는 오른쪽 열 1~2줄. 2줄을 1fr로 둬 aside가 길어도 점수와 문항 사이가 벌어지지 않는다 -->
+      <div
+        v-if="quiz"
+        class="grid items-start gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:grid-rows-[auto_1fr]"
+        data-role="quiz-layout"
+      >
+        <div class="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
           <div role="status" aria-live="polite">
             <p v-if="attempt" class="m-0 text-2xl font-black text-text" data-message="score">
               <RedPen :key="attempt.attemptId" variant="underline" play>{{ scoreSentence }}</RedPen>
@@ -355,7 +361,25 @@ watch(
             {{ answeredCount }}/{{ shownQuestions.length }} 답함
             <template v-if="partial"> · 고른 문항만 다시 풀기</template>
           </p>
+        </div>
 
+        <!-- 제출 뒤 "다음에 할 일" (시안 q-next, WP-7 AC14 "점수 아래"). 1024 미만은 점수 바로 아래, 이상은 오른쪽 열 -->
+        <aside
+          v-if="attempt"
+          class="min-w-0 rounded-md border border-border bg-surface p-5 lg:sticky lg:top-18 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          aria-label="다음에 할 일"
+          data-section="quiz-next"
+        >
+          <QuizNextActions
+            :analysis-id="analysisId"
+            :wrong-count="wrongCount"
+            :retry-to="retryWrongTo"
+            :refresh-key="attempt.attemptId"
+            @retry-wrong="onRetryWrong"
+          />
+        </aside>
+
+        <div class="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-2">
           <ol class="m-0 flex list-none flex-col gap-4 p-0">
             <QuizQuestion
               v-for="q in shownQuestions"
@@ -389,22 +413,6 @@ watch(
             </template>
           </div>
         </div>
-
-        <!-- 제출 뒤 "다음에 할 일" (시안 q-next). 1024 미만에서는 문항 아래로 내려간다 -->
-        <aside
-          v-if="attempt"
-          class="min-w-0 rounded-md border border-border bg-surface p-5 lg:sticky lg:top-4"
-          aria-label="다음에 할 일"
-          data-section="quiz-next"
-        >
-          <QuizNextActions
-            :analysis-id="analysisId"
-            :wrong-count="wrongCount"
-            :retry-to="retryWrongTo"
-            :refresh-key="attempt.attemptId"
-            @retry-wrong="onRetryWrong"
-          />
-        </aside>
       </div>
     </AsyncState>
     <ConfirmDialog v-model:open="leaveOpen" v-bind="LEAVE_QUIZ" @confirm="leave" @cancel="stay" />

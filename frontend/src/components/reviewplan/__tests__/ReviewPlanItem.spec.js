@@ -70,6 +70,32 @@ describe('ReviewPlanItem 체크 ○·줄긋기 (NU-1f AC-F3, U-1c AC7 튀기를 
     expect(line.attributes('style')).toContain('vn-rail-fill')
   })
 
+  it('NU1f AC-F3 AC-G5 U-1c AC7 처음 불러올 때 이미 DONE인 항목은 움직이지 않고 끝 상태로 보인다', () => {
+    const wrapper = mountItem({})
+    expect(stroke(wrapper)).toContain('stroke-dashoffset: 0')
+    expect(stroke(wrapper)).not.toContain('vn-draw')
+    expect(stroke(wrapper)).not.toContain('animation')
+    expect(wrapper.get('[data-role="done-line"]').attributes('style') ?? '').not.toContain(
+      'vn-rail-fill',
+    )
+  })
+
+  it('NU1f AC-F3 체크하면 요청 중부터 ○를 그리고, 응답으로 pop이 와도 다시 마운트하지 않아 한 번만 그린다', async () => {
+    const wrapper = mountItem({ item: item({ status: 'TODO', doneAt: null }), checked: false })
+
+    // 요청 중(낙관적 체크): 아직 TODO, pop 없음
+    await wrapper.setProps({ checked: true })
+    expect(stroke(wrapper)).toContain('vn-draw')
+    const pen = wrapper.get('[data-role="check"] [data-role="pen-stroke"]').element
+    const drawing = stroke(wrapper)
+
+    // 응답: DONE + pop. 같은 획이 그대로 이어서 그려진다 (새로 마운트하면 처음부터 다시 그린다)
+    await wrapper.setProps({ item: item(), pop: 1 })
+    expect(wrapper.get('[data-role="check"] [data-role="pen-stroke"]').element).toBe(pen)
+    expect(stroke(wrapper)).toBe(drawing)
+    expect(wrapper.get('[data-role="done-line"]').attributes('style')).toContain('vn-rail-fill')
+  })
+
   it('NU1f AC-F3 체크를 풀면 ○와 줄이 사라진다', async () => {
     const wrapper = mountItem({})
     await wrapper.setProps({ checked: false, item: item({ status: 'TODO', doneAt: null }) })

@@ -11,7 +11,7 @@ import * as ncsApi from '@/api/ncsUnits'
 import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
 import { recommendation } from '@/components/recommendation/__tests__/fixtures'
 import { apiError, deferred, mountAt } from './viewTestUtils'
-import { POP_MS } from '@/utils/reward'
+import { PEN_MS } from '@/components/motion/RedPen.vue'
 
 vi.mock('@/api/reviewPlans')
 vi.mock('@/api/recommendations')
@@ -291,8 +291,8 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       await flushPromises()
       expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 1개')
 
-      // U-1c AC7: 튀는 동안 남겼다가 뺀다
-      vi.advanceTimersByTime(POP_MS)
+      // U-1c AC7·NU-1f AC-F3: ○를 다 그릴 때까지 남겼다가 뺀다
+      vi.advanceTimersByTime(PEN_MS.circle)
       await flushPromises()
       expect(item(wrapper, 1).exists()).toBe(false)
       expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 1개')
@@ -570,7 +570,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       reviewPlansApi.updateReviewPlanStatus.mockReset()
       reviewPlansApi.gradeReviewPlan.mockReset()
       reviewPlansApi.undoGrade.mockReset()
-      // 튀는 동안 남는 밀린 항목(POP_MS 300ms)이 실제 시간에 사라지면, 부하에서 체크 뒤
+      // ○를 그리는 동안 남는 밀린 항목(PEN_MS.circle 600ms)이 실제 시간에 사라지면, 부하에서 체크 뒤
       // 확인 전에 빠져 "남아 있는 동안" 검사가 흔들린다 (#288). 시간은 테스트가 advanceTimersByTime으로만 움직인다
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     })
@@ -647,12 +647,27 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
         expect(item(wrapper, 1).find('input[type="checkbox"]').element.checked).toBe(true)
         expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 1개')
 
-        vi.advanceTimersByTime(POP_MS)
+        vi.advanceTimersByTime(PEN_MS.circle)
         await flushPromises()
         expect(item(wrapper, 1).exists()).toBe(false)
       } finally {
         vi.useRealTimers()
       }
+    })
+
+    it('NU1f AC-F3 밀린 복습은 ○(PEN_MS.circle 0.6초)를 다 그린 뒤에 빠진다 (0.3초에 빠지면 ○가 그리다 만 채 사라진다)', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+      const { wrapper } = await mountView()
+
+      await check(wrapper, 1, true, plan(1, '2026-11-18', { status: 'DONE', doneAt: DONE_AT }))
+      expect(PEN_MS.circle).toBe(600)
+      vi.advanceTimersByTime(PEN_MS.circle - 1)
+      await flushPromises()
+      expect(item(wrapper, 1).exists()).toBe(true)
+
+      vi.advanceTimersByTime(1)
+      await flushPromises()
+      expect(item(wrapper, 1).exists()).toBe(false)
     })
 
     it('AC7 튀는 동안 다시 TODO로 되돌리면 밀린 복습에 남는다', async () => {
@@ -663,7 +678,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
 
         await check(wrapper, 1, true, plan(1, '2026-11-18', { status: 'DONE', doneAt: DONE_AT }))
         await check(wrapper, 1, false, plan(1, '2026-11-18'))
-        vi.advanceTimersByTime(POP_MS)
+        vi.advanceTimersByTime(PEN_MS.circle)
         await flushPromises()
 
         expect(item(wrapper, 1).exists()).toBe(true)
@@ -688,7 +703,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
           .mockReturnValueOnce(fail.promise)
         await item(wrapper, 1).find('input[type="checkbox"]').setValue(false)
         await item(wrapper, 2).find('input[type="checkbox"]').setValue(false)
-        vi.advanceTimersByTime(POP_MS)
+        vi.advanceTimersByTime(PEN_MS.circle)
         await flushPromises()
         expect(item(wrapper, 1).exists()).toBe(true)
         expect(item(wrapper, 2).exists()).toBe(true)

@@ -7,7 +7,9 @@
 // NU-1f AC-F2 (시안 Q-Learn 오늘 복습): 카드는 앞면(이름·요약)·뒷면(답)이 겹친 3D 카드이고 "답 보기"(Space)를 누르면 Y축으로
 // 뒤집힌다(대표 연출, 누를 때만). 동작 줄이기면 전환 없이 바로 바뀐다. 보이지 않는 면은 aria-hidden + inert다. "답 보기"·평가 버튼은
 // 카드 밖 아래에 있고, 오른쪽(1024 이상) "오늘 복습 순서"는 이미 받은 오늘 목록을 ■(평가함)·▶(지금)·□(남음)로 보인다.
-// 답을 펼치거나 평가하면 포커스를 카드 영역으로 옮겨, 사라진 버튼에 포커스가 남지 않고 다음 Space·1~4가 바로 듣게 한다.
+// 답을 펼치거나 평가하면(이미 평가한 카드로 넘어갈 때·되돌리기 포함) 포커스를 카드 영역으로 옮겨, 사라진 버튼·평가 버튼에 포커스가
+// 남지 않고 다음 Space·1~4가 바로 듣게 한다 (평가 버튼에 포커스가 있으면 1~4를 받지 않는다, GradeButtons).
+// 뒷면에도 카드 이름 제목(h2)을 둬서 펼친 뒤(앞면 inert) 보이는 면에 제목이 있다.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchTodayReview, gradeReviewPlan, undoGrade } from '@/api/reviewPlans'
@@ -167,6 +169,7 @@ async function grade(value) {
       actionError.value = '다른 화면에서 이미 평가한 카드라 다음 카드로 넘어갔어요.'
       index.value += 1
       revealed.value = false
+      focusBox()
     } else {
       actionError.value = errorMessage(e)
     }
@@ -186,6 +189,8 @@ async function undo() {
     lastGraded.value = null
     index.value = entry.index
     revealed.value = true
+    // 되돌리기 버튼이 사라져 포커스가 body로 떨어지지 않게
+    focusBox()
   } catch (e) {
     actionError.value = errorMessage(e)
   } finally {
@@ -243,7 +248,11 @@ load()
         </BaseButton>
       </template>
 
-      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,820px)_1fr]">
+      <!-- 본문 최대 폭(1080) 안이라 카드 칸을 820으로 묶으면 aside가 116px로 좁아진다. aside를 17.5rem으로 고정한다 (QuizView와 같다) -->
+      <div
+        class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_17.5rem]"
+        data-role="today-layout"
+      >
         <div
           ref="box"
           class="min-w-0 outline-none"
@@ -343,7 +352,10 @@ load()
                   data-face="back"
                 >
                   <div v-if="revealed" class="flex min-w-0 flex-col gap-3" data-answer>
-                    <p class="m-0 text-sm text-text-muted">{{ current.concept.name }} · 답</p>
+                    <p class="m-0 text-sm text-text-muted">답</p>
+                    <h2 class="m-0 text-xl font-black break-words text-text">
+                      {{ current.concept.name }}
+                    </h2>
                     <MarkdownBody v-if="current.concept.body" :source="current.concept.body" />
                     <CodeBlock
                       v-if="current.concept.exampleCode"
@@ -405,7 +417,7 @@ load()
         </div>
 
         <aside
-          class="rounded-md border border-border bg-surface p-5 lg:sticky lg:top-4"
+          class="rounded-md border border-border bg-surface p-5 lg:sticky lg:top-18"
           aria-labelledby="today-review-order"
           data-section="today-order"
         >

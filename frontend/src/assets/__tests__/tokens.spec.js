@@ -335,9 +335,8 @@ describe('토큰 사용 (UV-1 소스 검사)', () => {
 
   it('UV1 AC6 형광펜 바탕 class 문자열에는 text-on-highlight가 함께 있다 (허용 목록 제외)', () => {
     // 글자가 없거나 글자색을 다른 곳에서 정하는 곳: 이유와 함께 적는다
-    const ALLOWED = {
-      'components/reward/RewardBurst.vue': '폭죽 조각 색 배열. 글자가 없다',
-    }
+    // (NU-1f에서 색종이 RewardBurst를 지워 지금은 비어 있다)
+    const ALLOWED = {}
     const bad = []
     for (const [file, text] of Object.entries(SRC)) {
       if (file in ALLOWED) continue

@@ -1,8 +1,8 @@
 <script setup>
 // 복습 평가 4버튼 (WP-7 AC10·AC11). 버튼마다 다음 복습 날짜를 보인다. hotkeys면 1~4 키로 누른다 (label "복습 평가").
-// NU-1f AC-F2: 1~4는 입력창(useHotkeys가 거른다)·버튼·링크에 포커스가 있으면 받지 않는다. 오늘 복습은 답을 펼치거나
+// NU-1f AC-F2: 1~4는 입력창(useHotkeys가 거른다)·버튼·링크·탭 등 누르는 요소(useHotkeys isActivatable)에 포커스가 있으면 받지 않는다. 오늘 복습은 답을 펼치거나
 // 평가한 뒤 포커스를 카드 영역으로 옮기므로 키가 이어서 듣는다. 모양은 시안 Q-Learn q-grades(4칸, 키 힌트, 다음 날짜).
-import { useHotkeys } from '@/composables/useHotkeys'
+import { isActivatable, useHotkeys } from '@/composables/useHotkeys'
 import { GRADES, monthDayLabel } from '@/utils/reviewGrade'
 
 const props = defineProps({
@@ -23,10 +23,9 @@ function press(value) {
 
 if (props.hotkeys) {
   // 키를 누르고 있으면 오는 자동 반복은 무시한다. 다음 카드들이 보지도 않고 같은 평가로 저장되지 않게 (Codex 리뷰)
-  const FOCUSABLE = 'button, a[href], [role="button"], [role="link"]'
   const onKey = (value) => (event) => {
     if (event?.repeat) return
-    if (event?.target instanceof Element && event.target.closest(FOCUSABLE)) return
+    if (isActivatable(event?.target)) return
     press(value)
   }
   useHotkeys(Object.fromEntries(GRADES.map((g) => [g.key, onKey(g.value)])), {

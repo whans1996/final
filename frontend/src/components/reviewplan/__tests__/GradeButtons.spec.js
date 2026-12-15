@@ -61,4 +61,23 @@ describe('GradeButtons (WP-7 AC10·AC11)', () => {
     press('2', 'Digit2')
     expect(wrapper.emitted('grade')).toEqual([['HARD']])
   })
+
+  it('NU1f AC-F2 탭(role=tab)·summary 같은 누르는 요소(useHotkeys ACTIVATABLE)에 포커스가 있어도 1~4 키를 받지 않는다', () => {
+    wrapper = mount(GradeButtons, { props: { dates, hotkeys: true }, attachTo: document.body })
+    const others = [
+      '<div role="tab" tabindex="0">탭</div>',
+      '<details><summary>더 보기</summary></details>',
+    ]
+    for (const html of others) {
+      const host = document.createElement('div')
+      host.innerHTML = html
+      document.body.append(host)
+      const target = host.querySelector('[role="tab"], summary')
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { key: '1', code: 'Digit1', bubbles: true }),
+      )
+      host.remove()
+    }
+    expect(wrapper.emitted('grade')).toBeUndefined()
+  })
 })

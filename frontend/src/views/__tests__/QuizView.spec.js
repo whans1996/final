@@ -944,6 +944,8 @@ describe('QuizView 빨간 펜 채점 (NU-1f AC-F4)', () => {
   }
 
   const stroke = (el) => el.get('[data-role="pen-stroke"]').attributes('style')
+  // 가운데 줄·밑줄(RedPen strike·underline)은 겉 상자를 왼→오로 잘라 펼친다(vn-wipe)
+  const wipe = (el) => el.get('[data-role="pen-wipe"]').attributes('style') ?? ''
 
   it('NU1f AC-F4 제출하면 문항마다 ○·／ 빨간 펜과 내 답 줄긋기가 그려지고 "정답·오답·내 답" 글자가 함께 있다', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -969,7 +971,7 @@ describe('QuizView 빨간 펜 채점 (NU-1f AC-F4)', () => {
     expect(stroke(bad)).toContain('vn-draw')
     expect(second.get('[data-role="grade-text"]').text()).toMatch(/／\s*오답/)
     const mine = second.get('[data-selected]')
-    expect(stroke(mine.get('[data-variant="strike"]'))).toContain('vn-draw')
+    expect(wipe(mine.get('[data-variant="strike"]'))).toContain('vn-wipe')
     expect(mine.text()).toContain('내 답')
     expect(second.get('[data-answer]').text()).toContain('정답')
   })
@@ -987,10 +989,35 @@ describe('QuizView 빨간 펜 채점 (NU-1f AC-F4)', () => {
     const wrapper = await submitted()
     const score = wrapper.get('[data-message="score"]')
     expect(score.get('[data-variant="underline"]').exists()).toBe(true)
-    expect(stroke(score)).toContain('vn-draw')
+    expect(wipe(score)).toContain('vn-wipe')
     const aside = wrapper.get('aside[data-section="quiz-next"]')
     expect(aside.attributes('aria-label')).toBe('다음에 할 일')
     expect(aside.find('[data-next-actions]').exists()).toBe(true)
+  })
+
+  it('NU1f AC-F4 1024 이상 "다음에 할 일" 칸은 17.5rem으로 고정해 글이 단어마다 꺾이지 않고, 헤더 아래에 붙는다', async () => {
+    const wrapper = await submitted()
+    const layout = wrapper.get('[data-role="quiz-layout"]').classes()
+    expect(layout).toContain('lg:grid-cols-[minmax(0,1fr)_17.5rem]')
+    expect(wrapper.get('aside[data-section="quiz-next"]').classes()).toContain('lg:top-18')
+  })
+
+  it('WP-7 AC14 NU1f AC-F4 "다음에 할 일"은 점수 아래에 온다: DOM에서 문항보다 앞이고, 1024 이상은 오른쪽 열에서 점수·문항 두 줄에 걸쳐 붙는다', async () => {
+    const wrapper = await submitted()
+    const aside = wrapper.get('aside[data-section="quiz-next"]')
+    const score = wrapper.get('[data-message="score"]').element
+    const firstQuestion = wrapper.get('li[data-question]').element
+    const retry = wrapper.get('[data-action="retry-quiz"]').element
+    const follows = (a, b) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    // 좁은 화면(한 열)에서는 DOM 순서대로 쌓인다: 점수 → 다음에 할 일 → 문항 → 다시 풀기
+    expect(follows(score, aside.element)).toBe(true)
+    expect(follows(aside.element, firstQuestion)).toBe(true)
+    expect(follows(aside.element, retry)).toBe(true)
+    // 1024 이상: 오른쪽 열에 점수·문항 두 줄을 걸쳐 둔다
+    expect(aside.classes()).toEqual(
+      expect.arrayContaining(['lg:col-start-2', 'lg:row-start-1', 'lg:row-span-2', 'lg:sticky']),
+    )
   })
 
   it('NU1f AC-F4 제출 전에는 채점 표시도 다음에 할 일도 없다', async () => {
@@ -1002,14 +1029,18 @@ describe('QuizView 빨간 펜 채점 (NU-1f AC-F4)', () => {
   it('NU1f AC-G3 동작 줄이기면 제출하자마자 채점 표시·밑줄이 끝 상태로 보인다', async () => {
     mockMatchMedia(REDUCED)
     const wrapper = await submitted()
-    const styles = [
-      ...wrapper.findAll('[data-role="grade-pen"]').map((el) => stroke(el)),
-      stroke(wrapper.get('[data-selected] [data-variant="strike"]')),
-      stroke(wrapper.get('[data-message="score"]')),
-    ]
-    expect(styles).toHaveLength(4)
-    for (const style of styles) {
+    const strokes = wrapper.findAll('[data-role="grade-pen"]').map((el) => stroke(el))
+    expect(strokes).toHaveLength(2)
+    for (const style of strokes) {
       expect(style).toContain('stroke-dashoffset: 0')
+      expect(style).not.toContain('animation')
+    }
+    const wipes = [
+      wipe(wrapper.get('[data-selected] [data-variant="strike"]')),
+      wipe(wrapper.get('[data-message="score"]')),
+    ]
+    for (const style of wipes) {
+      expect(style).not.toContain('clip-path')
       expect(style).not.toContain('animation')
     }
   })

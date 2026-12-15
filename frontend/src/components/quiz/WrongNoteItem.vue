@@ -79,15 +79,15 @@ const ringStyle = computed(() => {
           focusable="false"
           data-role="answer-ring"
         >
+          <!-- non-scaling-stroke + pathLength면 넓은 칸에서 대시가 화면 기준으로 잘려 고리가 끊긴다(Chrome). 칸이 납작해도 가로·세로 배율이 비슷해 획 굵기 차이는 작다 -->
           <path
             data-role="pen-stroke"
             d="M200 2C320 1 398 5 398 15S320 29 200 29 2 25 2 15 90 1 230 3"
             pathLength="1"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.5"
+            stroke-width="0.8"
             stroke-linecap="round"
-            vector-effect="non-scaling-stroke"
             :style="ringStyle"
           />
         </svg>

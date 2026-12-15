@@ -55,10 +55,11 @@ describe('QuizQuestion 빨간 펜 채점 (NU-1f AC-F4, U-1c AC5 튀기를 대신
   const gradePen = (wrapper) => wrapper.get('[data-role="grade-pen"]')
   const gradeStroke = (wrapper) =>
     gradePen(wrapper).get('[data-role="pen-stroke"]').attributes('style')
+  // 내 답 줄은 RedPen strike: 선 대신 겉 상자를 왼→오로 잘라 펼친다(vn-wipe). 그리기 전에는 clip-path로 다 가린다
   const strike = (wrapper) =>
     wrapper
-      .get('[data-selected] [data-variant="strike"] [data-role="pen-stroke"]')
-      .attributes('style')
+      .get('[data-selected] [data-variant="strike"] [data-role="pen-wipe"]')
+      .attributes('style') ?? ''
 
   it('NU1f AC-F4 맞은 문항은 번호 위에 ○(초록)가 그려지고 "○ 정답"·"정답"·"내 답" 글자가 함께 있다', async () => {
     const wrapper = mountQuestion({ result: result(), popDelay: 0 })
@@ -89,7 +90,7 @@ describe('QuizQuestion 빨간 펜 채점 (NU-1f AC-F4, U-1c AC5 튀기를 대신
     expect(gradeStroke(wrapper)).toContain('vn-draw')
     expect(wrapper.get('[data-role="grade-text"]').text()).toMatch(/^／\s*오답$/)
     expect(wrapper.get('[data-result]').text()).toBe('오답')
-    expect(strike(wrapper)).toContain('vn-draw')
+    expect(strike(wrapper)).toContain('vn-wipe')
     expect(wrapper.get('[data-selected]').text()).toContain('c')
     expect(wrapper.get('[data-selected]').text()).toContain('내 답')
     expect(wrapper.get('[data-answer]').text()).toContain('정답')
@@ -102,21 +103,21 @@ describe('QuizQuestion 빨간 펜 채점 (NU-1f AC-F4, U-1c AC5 튀기를 대신
       popDelay: 300,
     })
     expect(gradeStroke(wrapper)).toContain('stroke-dashoffset: 1')
-    expect(strike(wrapper)).toContain('stroke-dashoffset: 1')
+    expect(strike(wrapper)).toContain('clip-path')
 
     await advance(wrapper, 300)
     expect(gradeStroke(wrapper)).toContain('vn-draw')
-    expect(strike(wrapper)).not.toContain('vn-draw')
+    expect(strike(wrapper)).not.toContain('vn-wipe')
 
     await advance(wrapper, 350)
-    expect(strike(wrapper)).toContain('vn-draw')
+    expect(strike(wrapper)).toContain('vn-wipe')
   })
 
   it('NU1f AC-F4 pop-delay가 없으면(지난 풀이 상세) 타이머 없이 바로 그린다', () => {
     const wrapper = mountQuestion({ result: result({ selectedIndex: 2, correct: false }) })
     expect(vi.getTimerCount()).toBe(0)
     expect(gradeStroke(wrapper)).toContain('vn-draw')
-    expect(strike(wrapper)).toContain('vn-draw')
+    expect(strike(wrapper)).toContain('vn-wipe')
   })
 
   it('NU1f AC-G3 동작 줄이기면 지연 없이 ○·／와 줄이 끝 상태로 보인다', () => {
@@ -126,10 +127,10 @@ describe('QuizQuestion 빨간 펜 채점 (NU-1f AC-F4, U-1c AC5 튀기를 대신
       popDelay: 600,
     })
     expect(vi.getTimerCount()).toBe(0)
-    for (const style of [gradeStroke(wrapper), strike(wrapper)]) {
-      expect(style).toContain('stroke-dashoffset: 0')
-      expect(style).not.toContain('animation')
-    }
+    expect(gradeStroke(wrapper)).toContain('stroke-dashoffset: 0')
+    expect(gradeStroke(wrapper)).not.toContain('animation')
+    expect(strike(wrapper)).not.toContain('clip-path')
+    expect(strike(wrapper)).not.toContain('animation')
   })
 
   it('AC5 "복습을 마쳤어요" 줄은 글로 남고 튀지 않는다', async () => {
