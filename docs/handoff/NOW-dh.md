@@ -3,29 +3,28 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-14 23:26 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UC-8-learning-path
+갱신: 2026-12-15 20:32 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/NU-1a-tokens-fonts
 
 ## 현재 기능
 
-UC-8 학습 경로 PR #512 머지 대기 (UC-2 #508·UC-3 #511은 12-14 머지됨) · 12-14 사용자 "uc-8도 진행해" · Opus/high
+NU-1a 새 UI "물음길" ① 토큰·글꼴·금지 목록 · PR #518 (https://github.com/whans1996/final/pull/518) · 브랜치 `feature/NU-1a-tokens-fonts` · Codex ✅ 38a4841 · 완료 표시 커밋까지 끝, **사람이 GitHub에서 머지할 차례**
 
 ## 진행
 
-- [x] UC-2 #508, UC-3 #511 머지 (12-14, 사람)
-- [x] UC-8: develop 합침 5b2b0e1 (06·07·NOW 충돌 해결, openapi 222개 재생성 일치, FE 3178개·BE UC-8 테스트 통과)
-- [x] UC-8 로드맵·WBS·간트 완료 표시 54c9a0f (12/14~12/14, 뒤 의존 항목 없음)
-- [x] pre-push에서 불안정했던 `FlowServiceTest.AC11_큐_거부면_FAILED` 고침 87cd859 (`never().generate(anyLong())` → `generate(flowId)`)
-- [x] push 87cd859, CI 전부 초록, Codex ✅ 87cd859 (지적 없음, 재리뷰 2회)
-- [ ] 사람이 #512 머지
+- [x] 구현 87b64025, reviewer 권장 5건 반영 38a4841b, pre-push 전체 검증 통과
+- [x] PR #518 생성 (Roadmap: NU-1a, @JoonseobKim 공통 코드 멘션)
+- [x] Codex ✅ 38a4841 (지적 없음)
+- [x] 완료 표시: 로드맵 NU-1a 12/15~12/15(하루 당김), WBS 04·간트 05 ✅. spec은 NU-1h 머지 뒤 DONE (지금은 체크리스트 NU-1a만 체크)
+- [ ] CI 초록 확인 후 김동환이 GitHub에서 머지
 
 ## 바로 다음 할 일
 
-사람이 GitHub에서 #512 머지. 머지 뒤 `gh issue view 491`로 닫혔는지 확인. 다음 A 항목은 ST-1(12/15~12/20, 시연 사전 분석·산출물 07·08·스크린샷 재촬영, UC-8 화면 SC-07 학습 경로·SC-04·SC-10·SC-08 포함), UC-9 #492는 `node scripts/roadmap.mjs`로 상태 확인.
+1. `gh pr checks 518`로 Frontend 검증 초록 확인 → GitHub에서 머지 (Squash 불필요, wip 없음). 머지일이 12/15가 아니면 다음 `/pickup`이 로드맵·04·05 NU-1a 끝 날짜를 고친다
+2. 머지 뒤 레인 2개(spec 1.2): 메인 ① `/implement NU-1c` (브랜치 `feature/NU-1c-app-shell`, `layouts/AppShell.vue`·`components/shell/*`·`AdminLayout.vue`, 보드 Q-Rules 06), 레인 ② NU-1b (`node scripts/lane.mjs new NU-1b --open`, 사용자 승인 뒤. `components/motion/*`, `composables/useInView.js`·`usePointerTilt.js`)
+3. 빛 점은 `animation: vn-glow-dot … infinite` shorthand 한 줄로 (uiBans `infiniteIn`이 iteration-count 따로 쓰면 막는다)
 
-## 막힌 점
+## 막힌 점 · 주의
 
-없음.
-
-## 주의
-
-- 87cd859는 UC-8 범위 밖 테스트 수정(UC-1 테스트 불안정)이라 PR #512 본문 "develop 합친 뒤" 절에 적었다
+- 막힌 점 없음. `font-semibold` 600→700, 본문 16→17px (의도)
+- OG 이미지는 NU-1c/d에서 다시 찍는다. 화면 스크린샷은 NU-1c부터(AC-G2)
+- 김준섭은 develop을 받은 뒤 `npm install` 필요 (PR 본문에 적음)

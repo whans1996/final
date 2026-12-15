@@ -1,6 +1,6 @@
 <script setup>
 // 팝오버 (WP-12a AC9·AC10). #trigger 슬롯(버튼 하나)과 기본 슬롯(내용).
-// - 640px 이상: Reka Popover. 트리거 근처에 1px 잉크 선 상자(shadow-2, 그림자 없음). Esc로 닫히면 포커스가 트리거로 돌아가고,
+// - 640px 이상: Reka Popover. 트리거 근처에 상자(shadow-2: NU-1a부터 라이트는 그림자 한 단계, 다크는 border-input 1px 선). Esc로 닫히면 포커스가 트리거로 돌아가고,
 //   바깥 클릭으로 닫히면 누른 곳으로 간다 (Reka 비모달 기본, spec 9절)
 // - 640px 미만: Reka Dialog 아래 시트. 포커스 가둠·Esc·덮개 클릭으로 닫히고, 시트 안 버튼·링크는 44px 이상(min-h-11)
 // title은 시트 제목(팝오버에서는 내용의 aria-label). v-model:open으로 열림을 바깥에서 다룰 수 있다
