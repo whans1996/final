@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, RouterLinkStub } from '@vue/test-utils'
 import ReviewPlanItem from '@/components/reviewplan/ReviewPlanItem.vue'
+import {
+  mockMatchMedia,
+  REDUCED,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 function item(partial = {}) {
   return {
@@ -31,9 +36,6 @@ async function advance(wrapper, ms) {
   await wrapper.vm.$nextTick()
 }
 
-const popOf = (wrapper, selector) =>
-  wrapper.get(selector).element.closest('[data-pop]')?.getAttribute('data-pop') ?? null
-
 beforeEach(() => {
   vi.useFakeTimers()
 })
@@ -43,21 +45,56 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('ReviewPlanItem 체크 튀기 (U-1c AC7)', () => {
-  it('AC7 pop이 없으면 체크·학습 상태 줄이 튀지 않는다', async () => {
+describe('ReviewPlanItem 체크 ○·줄긋기 (NU-1f AC-F3, U-1c AC7 튀기를 대신함)', () => {
+  const stroke = (wrapper) =>
+    wrapper.get('[data-role="check"] [data-role="pen-stroke"]').attributes('style')
+
+  it('NU1f AC-F3 체크하면 체크칸 둘레에 ○가 그려지고 DONE 줄에 줄이 그어진다', async () => {
+    const wrapper = mountItem({ item: item({ status: 'TODO', doneAt: null }), checked: false })
+    expect(stroke(wrapper)).toContain('stroke-dashoffset: 1')
+    expect(stroke(wrapper)).not.toContain('vn-draw')
+    expect(wrapper.find('[data-role="done-line"]').exists()).toBe(false)
+    expect(wrapper.get('[data-role="plan-card"]').classes()).not.toContain(
+      '[&_[data-field=name]]:line-through',
+    )
+
+    await wrapper.setProps({ checked: true, item: item(), pop: 1 })
+
+    expect(stroke(wrapper)).toContain('vn-draw')
+    expect(wrapper.get('[data-role="check"] svg').classes()).toContain('text-ok')
+    expect(wrapper.get('[data-role="plan-card"]').classes()).toContain(
+      '[&_[data-field=name]]:line-through',
+    )
+    const line = wrapper.get('[data-role="done-line"]')
+    expect(line.attributes('aria-hidden')).toBe('true')
+    expect(line.attributes('style')).toContain('vn-rail-fill')
+  })
+
+  it('NU1f AC-F3 체크를 풀면 ○와 줄이 사라진다', async () => {
     const wrapper = mountItem({})
+    await wrapper.setProps({ checked: false, item: item({ status: 'TODO', doneAt: null }) })
+    expect(stroke(wrapper)).toContain('stroke-dashoffset: 1')
+    expect(wrapper.find('[data-role="done-line"]').exists()).toBe(false)
+  })
+
+  it('NU1f AC-G3 동작 줄이기면 ○와 아래 선이 끝 상태로 바로 보인다', () => {
+    mockMatchMedia(REDUCED)
+    try {
+      const wrapper = mountItem({})
+      expect(stroke(wrapper)).toContain('stroke-dashoffset: 0')
+      expect(stroke(wrapper)).not.toContain('animation')
+      expect(wrapper.get('[data-role="done-line"]').attributes('style')).toBeUndefined()
+    } finally {
+      restoreBrowserMocks()
+    }
+  })
+
+  it('AC7 체크 표시·학습 상태 줄은 더 이상 튀지 않고 학습 상태 글은 그대로다', async () => {
+    const wrapper = mountItem({})
+    await wrapper.setProps({ pop: 1 })
     await advance(wrapper, 1000)
     expect(wrapper.find('[data-pop]').exists()).toBe(false)
     expect(wrapper.get('[data-learn-state]').text()).toBe('학습함')
-  })
-
-  it('AC7 pop 키가 생기면 체크 표시와 학습 상태 줄이 한 번 튄다', async () => {
-    const wrapper = mountItem({})
-    await wrapper.setProps({ pop: 1 })
-    await advance(wrapper, 0)
-
-    expect(popOf(wrapper, 'input[type="checkbox"]')).toBe('on')
-    expect(popOf(wrapper, '[data-learn-state]')).toBe('on')
   })
 })
 

@@ -4,6 +4,11 @@ import TodayReviewView from '@/views/reviewplan/TodayReviewView.vue'
 import * as reviewPlansApi from '@/api/reviewPlans'
 import * as learningApi from '@/api/learning'
 import { apiError, mountAt } from './viewTestUtils'
+import {
+  mockMatchMedia,
+  REDUCED,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/reviewPlans')
 vi.mock('@/api/learning')
@@ -305,5 +310,109 @@ describe('TodayReviewView 내 문항 (WP-7b AC13)', () => {
 
     expect(wrapper.find('[data-message="try-result"]').text()).toContain('틀렸어요 · 정답: 아니다')
     expect(wrapper.findAll('[data-action="try-choice"]')[1].attributes('disabled')).toBeDefined()
+  })
+})
+
+describe('TodayReviewView 3D 카드·오늘 복습 순서 (NU-1f AC-F2)', () => {
+  afterEach(() => restoreBrowserMocks())
+
+  const face = (side) => wrapper.get(`[data-card] [data-face="${side}"]`)
+
+  it('NU1f AC-F2 답 보기를 누르면 카드가 뒤집히고 보이지 않는 면은 aria-hidden이다', async () => {
+    await open()
+    const card = wrapper.get('[data-card]')
+    expect(card.attributes('data-revealed')).toBe('false')
+    expect(card.classes()).not.toContain('rotate-y-180')
+    expect(face('front').attributes('aria-hidden')).toBeUndefined()
+    expect(face('back').attributes('aria-hidden')).toBe('true')
+    expect(face('back').attributes('inert')).toBeDefined()
+
+    await wrapper.get('[data-action="reveal"]').trigger('click')
+
+    expect(card.attributes('data-revealed')).toBe('true')
+    expect(card.classes()).toContain('rotate-y-180')
+    expect(face('front').attributes('aria-hidden')).toBe('true')
+    expect(face('front').attributes('inert')).toBeDefined()
+    expect(face('back').attributes('aria-hidden')).toBeUndefined()
+    expect(face('back').find('[data-answer]').text()).toContain('카드1 본문')
+    // 대표 연출은 누를 때 한 번 도는 전환이다
+    expect(card.attributes('data-motion')).toBe('flip')
+    expect(card.classes()).toContain('transition-transform')
+  })
+
+  it('NU1f AC-F2 답 보기·평가 버튼은 카드 밖에 있고, 펼치면 답 보기 버튼이 빠지고 포커스가 카드 영역으로 간다', async () => {
+    await open()
+    const card = wrapper.get('[data-card]')
+    expect(card.find('[data-action="reveal"]').exists()).toBe(false)
+    expect(card.find('[role="group"][aria-label="복습 평가"]').exists()).toBe(false)
+    expect(wrapper.find('[role="group"][aria-label="복습 평가"]').exists()).toBe(true)
+
+    key(' ', 'Space')
+    await flushPromises()
+
+    expect(wrapper.find('[data-action="reveal"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.get('[role="region"]').element)
+  })
+
+  it('NU1f AC-F2 Space·1~4는 입력·버튼에 포커스가 있으면 무시한다', async () => {
+    await open()
+    const reveal = wrapper.get('[data-action="reveal"]').element
+    reveal.focus()
+    reveal.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true }))
+    reveal.dispatchEvent(new KeyboardEvent('keydown', { key: '3', code: 'Digit3', bubbles: true }))
+    await flushPromises()
+    expect(wrapper.find('[data-answer]').exists()).toBe(false)
+    expect(reviewPlansApi.gradeReviewPlan).not.toHaveBeenCalled()
+
+    const input = document.createElement('textarea')
+    wrapper.get('[role="region"]').element.appendChild(input)
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true }))
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: '3', code: 'Digit3', bubbles: true }))
+    await flushPromises()
+    expect(wrapper.find('[data-answer]').exists()).toBe(false)
+    expect(reviewPlansApi.gradeReviewPlan).not.toHaveBeenCalled()
+    input.remove()
+  })
+
+  it('NU1f AC-F2 평가하면 포커스가 카드 영역으로 가서 다음 카드의 Space·1~4를 바로 받는다', async () => {
+    await open()
+    const good = wrapper.get('[data-grade="GOOD"]').element
+    good.focus()
+    good.click()
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[role="region"]').element)
+
+    key('2', 'Digit2')
+    await flushPromises()
+    expect(reviewPlansApi.gradeReviewPlan).toHaveBeenLastCalledWith(2, 'HARD')
+  })
+
+  it('NU1f AC-F2 오른쪽 "오늘 복습 순서"는 받은 오늘 목록을 ■평가함·▶지금·□남음으로 보인다 (새 요청 없음)', async () => {
+    await open()
+    const aside = wrapper.get('aside[data-section="today-order"]')
+    expect(aside.get('h2').text()).toBe('오늘 복습 순서')
+    let rows = aside.findAll('li')
+    expect(rows.map((r) => r.text())).toEqual(['▶카드1지금', '□카드2오늘'])
+    expect(rows[0].attributes('aria-current')).toBe('step')
+
+    await wrapper.get('[data-grade="GOOD"]').trigger('click')
+    await flushPromises()
+
+    rows = aside.findAll('li')
+    expect(rows.map((r) => r.attributes('data-order-state'))).toEqual(['done', 'current'])
+    expect(rows[0].text()).toBe('■카드1평가함')
+    expect(reviewPlansApi.fetchTodayReview).toHaveBeenCalledTimes(1)
+  })
+
+  it('NU1f AC-G3 동작 줄이기면 전환 없이 바로 뒷면으로 바뀐다', async () => {
+    mockMatchMedia(REDUCED)
+    await open()
+    const card = wrapper.get('[data-card]')
+    expect(card.attributes('data-motion')).toBe('instant')
+    expect(card.classes()).not.toContain('transition-transform')
+
+    await wrapper.get('[data-action="reveal"]').trigger('click')
+    expect(card.attributes('data-revealed')).toBe('true')
+    expect(face('back').find('[data-answer]').exists()).toBe(true)
   })
 })

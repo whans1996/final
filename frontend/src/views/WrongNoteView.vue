@@ -76,7 +76,7 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-[720px] flex-col gap-4 py-8">
+  <section class="mx-auto flex max-w-[980px] flex-col gap-4 py-8">
     <h1>오답 노트</h1>
 
     <AsyncState
@@ -98,9 +98,7 @@ onMounted(load)
 
       <template v-if="note">
         <div class="flex flex-col gap-1">
-          <p class="text-lg font-semibold" data-message="total">
-            다시 볼 문항 {{ note.totalCount }}개
-          </p>
+          <p class="text-xl font-bold" data-message="total">다시 볼 문항 {{ note.totalCount }}개</p>
           <p
             v-if="note.totalCount > shownCount"
             class="text-sm text-text-muted"
@@ -116,10 +114,11 @@ onMounted(load)
           class="flex min-w-0 flex-col gap-3"
           :data-group="group.concept?.id ?? 'none'"
         >
-          <h2 class="flex flex-wrap items-baseline gap-2 text-lg">
+          <h2 class="mt-3 flex flex-wrap items-baseline gap-2.5 text-xl font-bold">
             <RouterLink
               v-if="group.concept"
               :to="`/concepts/${group.concept.id}`"
+              class="text-text"
               data-part="concept"
               >{{ group.concept.name }}</RouterLink
             >

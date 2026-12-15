@@ -66,3 +66,38 @@ describe('ConceptCard (UC-9 U18)', () => {
     expect(zero.find('[data-field="wish"]').text()).toBe('♥ 1')
   })
 })
+
+// NU-1f AC-F1 (시안 Q-Learn .q-cc): 카드 왼쪽 길 막대가 평소 1/5 높이이고, 포인터를 올리거나 키보드 포커스가 오면 끝까지 자란다
+describe('ConceptCard (NU-1f AC-F1)', () => {
+  it('NU1f AC-F1 카드 왼쪽 길 막대가 포인터·포커스 때 끝까지 자란다 (CSS 전환, 동작 줄이기면 전환 없음)', () => {
+    const wrapper = mountCard({ concept })
+
+    // 카드 링크가 group이라 hover·focus-visible을 막대가 따라간다
+    expect(wrapper.classes()).toContain('group')
+    const bar = wrapper.get('[data-role="path-bar"]')
+    expect(bar.attributes('aria-hidden')).toBe('true')
+    const classes = bar.classes()
+    expect(classes).toEqual(expect.arrayContaining(['absolute', 'left-0', 'top-0', 'bg-primary']))
+    expect(classes).toContain('h-1/5')
+    expect(classes).toContain('group-hover:h-full')
+    expect(classes).toContain('group-focus-visible:h-full')
+    expect(classes).toContain('transition-[height]')
+    expect(classes).toContain('motion-reduce:transition-none')
+    // 금지 목록: 들어 올림(hover:-translate·hover:scale)은 쓰지 않는다
+    expect(wrapper.html()).not.toMatch(/hover:-translate|hover:scale|group-hover:translate/)
+  })
+
+  it('NU1f AC-F1 위 줄에 분류·난이도·학습 상태가 있고, 아래 줄에 평점과 장식 "카드 보기 →"가 있다', () => {
+    const wrapper = mountCard({ concept: { ...concept, learningStatus: 'LEARNED' } })
+
+    const top = wrapper.get('[data-role="card-top"]')
+    expect(top.find('[data-field="category"]').exists()).toBe(true)
+    expect(top.find('[data-field="difficulty"]').exists()).toBe(true)
+    expect(top.find('[data-field="learning-status"]').exists()).toBe(true)
+    const go = wrapper.get('[data-role="card-go"]')
+    expect(go.text()).toContain('카드 보기')
+    // 카드 전체가 링크라 "카드 보기"는 읽지 않는다 (이름이 링크 이름)
+    expect(go.attributes('aria-hidden')).toBe('true')
+    expect(go.classes()).toContain('motion-reduce:transition-none')
+  })
+})

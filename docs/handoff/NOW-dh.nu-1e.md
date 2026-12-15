@@ -2,7 +2,7 @@
 
 > 레인 `nu-1e`(worktree `.claude/worktrees/nu-1e`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-16 02:17 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/NU-1f-learning
+갱신: 2026-12-16 02:40 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/NU-1f-learning
 
 ## 현재 기능
 
@@ -11,7 +11,8 @@
 
 ## 진행
 - 브랜치 생성, 시안 Q-Learn·퀴즈 절 읽음
-- 서브에이전트 2개가 같은 작업 트리에서 구현 중 (커밋은 이 세션): ① 개념 `ConceptListView`·`ConceptCard`·`ConceptDetailView`·`ConceptFlowLine`·`ConceptLevelTabs`·`ReviewPlanAddButton` (AC-F1·F5) ② `TodayReviewView`·`GradeButtons`·`ReviewPlanView`·`ReviewPlanItem`·`WrongNoteView`·`WrongNoteItem`·`QuizView`·`QuizQuestion` (AC-F2~F4)
+- ② 복습·퀴즈 묶음 끝(미커밋, 201개 통과): `TodayReviewView` 3D 뒤집기·오늘 복습 순서 aside, `GradeButtons`, `ReviewPlanItem` 체크 ○·DONE 줄, `WrongNoteItem` 빨간 줄·○ 고리, `QuizQuestion`·`QuizView` ○·／·점수 밑줄·다음에 할 일. 색종이(RewardBurst) 제거 → PR에 `Closes #519`
+- ① 개념 묶음(`ConceptListView`·`ConceptCard`·`ConceptDetailView`·`ConceptFlowLine`·`ConceptLevelTabs`·`ReviewPlanAddButton`·`ConceptAppearances`, AC-F1·F5)은 서브에이전트가 같은 작업 트리에서 진행 중
 
 ## 바로 다음 할 일
 1. 두 서브에이전트 결과 확인 → `npx vitest run src/views/concept src/components/concept src/views/reviewplan src/components/reviewplan src/components/quiz src/views/__tests__/QuizView.spec.js src/views/__tests__/WrongNoteView.spec.js` → 커밋 `feat(NU-1f): …`

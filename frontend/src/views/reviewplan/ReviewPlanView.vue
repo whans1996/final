@@ -2,14 +2,15 @@
 // SC-11 복습 계획 (F-15 AC9·AC10). 오늘부터 7일의 복습 카드와 밀린 복습을 보고 완료를 체크한다.
 // 기간 이동은 서버가 준 today·from을 기준으로 ±7일을 계산한다 (브라우저 시계를 쓰지 않는다).
 // 빈 상태 아래에는 맞춤 추천 3개를 보여 준다 (F-16 AC10). 체크나 DONE 삭제에 성공하면 진행 중인 복습 챌린지 달성도를 목록 뒤에 보인다 (#211).
-// 체크가 DONE으로 성공하면 그 항목을 튀기고, 오늘 복습을 그 체크로 다 끝내면 배너와 색종이를 보인다.
+// 체크가 DONE으로 성공하면 그 항목에 ○를 그리고(NU-1f AC-F3, ReviewPlanItem), 오늘 복습을 그 체크로 다 끝내면 배너를 보인다.
+// 색종이(RewardBurst)는 NU-1f에서 뺐다: 물음길 금지 목록 "폭죽을 쓰지 않는다", 화면 대표 연출은 체크 ○ 하나 (spec 5.4·AC-G5, #519).
 // 그 체크의 doneAt을 챌린지 달성도의 since로 넘겨 방금 달성을 축하한다 (U-1c AC7~AC9).
 // 밀린 복습은 DONE이 되면 목록에서 빠지는데, 튀는 동안(POP_MS)은 체크된 채 남겼다가 뺀다 (동작 줄이기면 바로 뺀다).
 // WP-7 AC31(U9): 오늘·밀린 TODO의 체크는 "알았음"(GOOD) 평가이고 생긴 다음 회차를 기간 안이면 목록에 넣는다. 평가로 끝낸 항목을
 // 풀면 평가를 되돌린다(다음 회차를 뺀다). 미래 TODO는 아직 평가할 수 없어(REVIEW_PLAN_003) 지금처럼 완료 체크다. 오늘·밀린 TODO
 // 옆에는 "평가하기"(/review?plan=id). 삭제는 그 자리에 "삭제했어요 · 되돌리기"를 UNDO_MS 보이고, 지나거나 화면을 떠날 때·기간을
 // 옮길 때 그때 DELETE를 보낸다.
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   deleteReviewPlan,
@@ -26,7 +27,6 @@ import NcsPlanAdder from '@/components/reviewplan/NcsPlanAdder.vue'
 import ReviewPlanItem from '@/components/reviewplan/ReviewPlanItem.vue'
 import RecommendationList from '@/components/recommendation/RecommendationList.vue'
 import ReviewDayComplete from '@/components/reward/ReviewDayComplete.vue'
-import RewardBurst from '@/components/reward/RewardBurst.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { POP_MS, todayAllDone } from '@/utils/reward'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -53,7 +53,6 @@ const justDone = ref({})
 let popSeq = 0
 /** 마지막으로 DONE이 된 체크의 doneAt. 챌린지 방금 달성 판정에 쓴다 (U-1c AC9) */
 const reviewSince = ref(null)
-const burst = ref(null)
 const reduced = useReducedMotion()
 /** 튀는 동안 남긴 밀린 복습 DONE 항목을 빼는 타이머 */
 let leaveTimers = []
@@ -312,11 +311,9 @@ async function toggle(item, checked) {
     item,
     () => checkRequest(item, checked),
     (updated) => {
-      const wasTodayDone = todayDone.value
       replace(updated)
       markJustDone(item, updated)
       statusChanges.value += 1
-      if (!wasTodayDone && todayDone.value) nextTick(() => burst.value?.fire())
     },
   )
   const rest = { ...pendingChecked.value }
@@ -410,7 +407,7 @@ watch(
     </p>
 
     <div v-if="data" class="flex flex-wrap items-center justify-between gap-3">
-      <strong data-message="period">{{ periodLabel }}</strong>
+      <strong class="font-num text-lg" data-message="period">{{ periodLabel }}</strong>
       <div class="flex flex-wrap gap-2">
         <BaseButton
           variant="secondary"
@@ -474,7 +471,7 @@ watch(
       </EmptyState>
 
       <section v-if="overdue.length > 0" class="mt-6" data-section="overdue">
-        <h2 class="mb-3 text-base text-danger">밀린 복습 {{ overdueCount }}개</h2>
+        <h2 class="mb-3 text-lg font-bold text-danger">밀린 복습 {{ overdueCount }}개</h2>
         <ul class="m-0 flex flex-col gap-3 p-0">
           <ReviewPlanItem
             v-for="item in overdue"
@@ -495,8 +492,9 @@ watch(
 
       <section v-for="group in groups" :key="group.date" class="mt-6" :data-date="group.date">
         <ReviewDayComplete v-if="group.date === data.today && todayDone" />
-        <h2 class="mb-3 text-base">
-          {{ dayLabel(group.date) }}<span v-if="group.date === data.today"> · 오늘</span>
+        <h2 class="mb-3 text-lg font-bold">
+          {{ dayLabel(group.date)
+          }}<span v-if="group.date === data.today" class="text-sm text-primary"> · 오늘</span>
         </h2>
         <ul class="m-0 flex flex-col gap-3 p-0">
           <ReviewPlanItem
@@ -524,7 +522,6 @@ watch(
       goal-type="REVIEW_COUNT"
       :refresh-key="statusChanges"
       :since="reviewSince"
-      @just-completed="burst?.fire()"
     />
 
     <div
@@ -535,6 +532,5 @@ watch(
     >
       <RecommendationList title="이런 카드부터 시작해 보세요" :size="3" hide-on-empty-or-error />
     </div>
-    <RewardBurst ref="burst" />
   </section>
 </template>

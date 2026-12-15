@@ -588,3 +588,64 @@ describe('ConceptListView (WP-13a AC4·AC10 학습 상태·내 카드)', () => {
     expect(router.currentRoute.value.query).toEqual({})
   })
 })
+
+// NU-1f AC-F1 · AC-F5 (시안 Q-Learn 개념 카드 목록)
+describe('ConceptListView (NU-1f AC-F1·AC-F5)', () => {
+  function login() {
+    useAuthStore().setSession({
+      accessToken: 'access-1',
+      user: { id: 1, nickname: '코딩초보', level: 'JUNIOR', role: 'USER' },
+    })
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    ncsApi.fetchNcsUnits.mockResolvedValue([])
+    conceptsApi.fetchConcepts.mockResolvedValue(
+      page([concept({ id: 1 }), concept({ id: 2, name: '세션' })]),
+    )
+  })
+
+  /** 문서 순서대로 앞(a)이 뒤(b)보다 먼저 나오는가 */
+  const before = (a, b) =>
+    Boolean(a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+  it('NU1f AC-F1 범위 탭 → 필터 한 줄(이름 붙은 칸) → 학습 상태 칩·개수 → 카드 3열 격자 순서다', async () => {
+    const { wrapper } = await mountAt(ConceptListView, '/concepts', { beforeNavigate: login })
+    await flushPromises()
+
+    const tablist = wrapper.get('[role="tablist"]')
+    const form = wrapper.get('form[role="search"]')
+    const chips = wrapper.get('[role="group"][aria-label="학습 상태로 거르기"]')
+    const cards = wrapper.get('[data-role="cards"]')
+    expect(before(tablist, form)).toBe(true)
+    expect(before(form, chips)).toBe(true)
+    expect(before(chips, cards)).toBe(true)
+
+    // 범위 탭: 지금 탭은 3px 파란 밑줄
+    expect(wrapper.get('[data-scope="ALL"]').classes()).toContain(
+      'data-[state=active]:border-primary',
+    )
+    // 필터 한 줄: 1024 이상에서 검색어·카테고리·난이도·정렬·검색 버튼이 한 줄 격자이고 칸마다 보이는 이름이 있다
+    expect(form.classes().some((c) => c.startsWith('lg:grid-cols-['))).toBe(true)
+    expect(form.findAll('label').map((l) => l.element.firstChild.textContent.trim())).toEqual([
+      '검색어',
+      '카테고리',
+      '난이도',
+      '정렬',
+    ])
+    // 학습 상태 칩과 개수는 한 줄
+    expect(
+      chips.element.parentElement.contains(wrapper.get('[data-testid="concept-total"]').element),
+    ).toBe(true)
+    // 카드 격자는 640 이상 2열, 1024 이상 3열
+    expect(cards.classes()).toEqual(expect.arrayContaining(['sm:grid-cols-2', 'lg:grid-cols-3']))
+  })
+
+  it('NU1f AC-F5 장면 4 선택자 a[data-concept-id] [data-field=name]이 카드 이름이다', async () => {
+    const { wrapper } = await mountList()
+
+    const names = wrapper.findAll('a[data-concept-id] [data-field="name"]').map((n) => n.text())
+    expect(names).toEqual(['JWT 기반 인증', '세션'])
+  })
+})

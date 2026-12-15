@@ -3,12 +3,15 @@
 // 같은 퀴즈는 여러 번 풀 수 있다. "다시 풀기"는 답을 비우고 문항마다 선지 순서를 직전과 다르게 섞는다 (L-1b AC11).
 // 처음 연 화면은 저장된 순서이고, 답은 늘 저장된 위치로 들고 있어 그대로 제출한다.
 // 채점 결과에는 진행 중인 퀴즈 챌린지 달성도를 함께 보인다 (#211).
-// 방금 제출한 결과에는 정답 배지 튀기·만점/학습함 축하 배너·색종이를 붙인다 (U-1c AC5·AC6·AC9).
+// 방금 제출한 결과에는 만점/학습함 축하 배너를 붙인다 (U-1c AC6). NU-1f AC-F4 (시안 Q-Home-Analyze 퀴즈): 대표 연출은 빨간 펜 채점 —
+// 문항마다 ○(맞음)·／(틀림)와 내 답 줄긋기를 문항 순서대로 PEN_STAGGER_MS씩 늦춰 그리고(QuizQuestion), 점수 문장에 밑줄을 한 번 긋는다.
+// 정답 배지 튀기(U-1c AC5)와 색종이(AC6·AC9)는 뺐다: 물음길 금지 목록 "폭죽을 쓰지 않는다"·화면마다 대표 연출 하나 (spec 5.4·AC-G5, #519).
+// 제출 뒤 1024 이상에서는 오른쪽에 "다음에 할 일"을 붙여 둔다(sticky).
 // 점수는 올라가는 숫자 없이 문장 하나를 늘 있는 role="status"에 넣어 스크린리더가 다시 풀 때마다 읽는다 (WP-7 AC15).
 // 문항마다 "확신해요"를 함께 보내고(AC5), 점수 아래 "다음에 할 일"을 잇는다 (AC14).
 // ?only=12,15면 그 문항만 보이고 partial로 제출한다 (AC16, 틀린 문항만 다시 풀기). 같은 주소로 다시 누르면 새 풀이로 되돌린다. 퀴즈에 없는 id는 버리고, 남는 문항이 없으면 전체다.
 // 풀던 답·확신 체크는 sessionStorage vibenote.quiz.{quizId}에 두어 새로고침 뒤 돌아오고, 제출 전에 떠나면 확인창을 띄운다 (AC17).
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchAnalysisQuiz, submitQuizAttempt } from '@/api/quizzes'
 import { errorCode, errorMessage } from '@/api/http'
@@ -23,10 +26,13 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import QuizNextActions from '@/components/quiz/QuizNextActions.vue'
 import QuizQuestion from '@/components/quiz/QuizQuestion.vue'
 import QuizCelebration from '@/components/reward/QuizCelebration.vue'
-import RewardBurst from '@/components/reward/RewardBurst.vue'
+import RedPen from '@/components/motion/RedPen.vue'
 import { planDateLabel } from '@/utils/quizFormat'
 import { identityOrder, reshuffle } from '@/utils/quizShuffle'
-import { POP_STAGGER_MS, learnedConceptCount, quizCelebration } from '@/utils/reward'
+import { learnedConceptCount, quizCelebration } from '@/utils/reward'
+
+/** 문항마다 채점 표시를 늦추는 간격 (시안: --i * .3s) */
+const PEN_STAGGER_MS = 300
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -176,22 +182,11 @@ const completedCount = computed(() => learnedConceptCount(attempt.value?.results
 
 /** 만점·학습함 축하 (U-1c AC6) */
 const celebration = computed(() => quizCelebration(attempt.value))
-const burst = ref(null)
-watch(celebration, async (value) => {
-  if (!value) return
-  await nextTick()
-  burst.value?.fire()
-})
 
-/** questionId → 정답 배지 튀기 지연. 정답 문항만 문항 순서대로 POP_STAGGER_MS씩 늦춘다 (U-1c AC5) */
-const popDelays = computed(() => {
-  const delays = {}
-  let rank = 0
-  for (const q of shownQuestions.value) {
-    if (resultsById.value[q.id]?.correct) delays[q.id] = POP_STAGGER_MS * rank++
-  }
-  return delays
-})
+/** questionId → 채점 표시 지연. 모든 문항을 화면 순서대로 PEN_STAGGER_MS씩 늦춘다 (NU-1f AC-F4) */
+const popDelays = computed(() =>
+  Object.fromEntries(shownQuestions.value.map((q, i) => [q.id, PEN_STAGGER_MS * i])),
+)
 
 const resultsById = computed(() =>
   Object.fromEntries((attempt.value?.results ?? []).map((r) => [r.questionId, r])),
@@ -311,7 +306,7 @@ watch(
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-[720px] flex-col gap-4 py-8">
+  <section class="mx-auto flex max-w-[1180px] flex-col gap-4 py-8">
     <RouterLink :to="backLink.to" class="self-start text-sm" data-action="back"
       >← {{ backLink.label }} 돌아가기</RouterLink
     >
@@ -320,87 +315,98 @@ watch(
     <EmptyState v-if="!loading && missing" message="이 분석은 퀴즈를 만들지 못했어요." />
 
     <AsyncState v-else :loading="loading" :error="loadError" @retry="load">
-      <template v-if="quiz">
-        <div role="status" aria-live="polite">
-          <p v-if="attempt" class="text-xl font-bold text-text" data-message="score">
-            {{ scoreSentence }}
+      <div v-if="quiz" class="grid items-start gap-8 lg:grid-cols-[minmax(0,860px)_1fr]">
+        <div class="flex min-w-0 flex-col gap-4">
+          <div role="status" aria-live="polite">
+            <p v-if="attempt" class="m-0 text-2xl font-black text-text" data-message="score">
+              <RedPen :key="attempt.attemptId" variant="underline" play>{{ scoreSentence }}</RedPen>
+            </p>
+          </div>
+          <div v-if="attempt" class="flex flex-col gap-2">
+            <QuizCelebration v-if="celebration" :celebration="celebration" />
+            <p
+              v-if="attempt.reviewAdded.length > 0"
+              class="m-0 rounded-md bg-bg px-4 py-3"
+              data-message="review-added"
+            >
+              {{ reviewAddedMessage }}
+            </p>
+            <p
+              v-if="completedCount > 0"
+              class="m-0 rounded-md bg-success-soft px-4 py-3"
+              data-message="review-completed"
+            >
+              복습 완료 {{ completedCount }}개
+            </p>
+            <RouterLink
+              v-if="attempt.reviewAdded.length > 0 || completedCount > 0"
+              to="/review-plans"
+              class="self-start text-sm"
+              data-action="review-plans"
+              >복습 계획 보기</RouterLink
+            >
+            <ChallengeProgressNotice
+              goal-type="QUIZ_COUNT"
+              :refresh-key="attempt.attemptId"
+              :since="attempt.createdAt"
+            />
+          </div>
+          <p v-else class="m-0 text-text-muted" data-message="progress">
+            {{ answeredCount }}/{{ shownQuestions.length }} 답함
+            <template v-if="partial"> · 고른 문항만 다시 풀기</template>
           </p>
+
+          <ol class="m-0 flex list-none flex-col gap-4 p-0">
+            <QuizQuestion
+              v-for="q in shownQuestions"
+              :key="q.id"
+              :question="q"
+              :order="orders[q.id]"
+              :model-value="answers[q.id] ?? null"
+              :result="attempt ? resultsById[q.id] : null"
+              :pop-delay="attempt ? (popDelays[q.id] ?? null) : null"
+              :confident="confident[q.id] === true"
+              @update:model-value="(index) => choose(q.id, index)"
+              @update:confident="(value) => setConfident(q.id, value)"
+            />
+          </ol>
+
+          <div class="mt-2 flex flex-col items-start gap-3">
+            <BaseButton v-if="attempt" data-action="retry-quiz" @click="retry"
+              >다시 풀기</BaseButton
+            >
+            <template v-else>
+              <p v-if="submitError" class="m-0 text-danger" role="alert">{{ submitError }}</p>
+              <BaseButton
+                data-action="submit"
+                :disabled="!canSubmit"
+                :loading="submitting"
+                loading-label="채점 중…"
+                @click="submit"
+              >
+                제출
+              </BaseButton>
+            </template>
+          </div>
         </div>
-        <div v-if="attempt" class="flex flex-col gap-2">
-          <QuizCelebration v-if="celebration" :celebration="celebration" />
-          <p
-            v-if="attempt.reviewAdded.length > 0"
-            class="rounded-md bg-bg px-4 py-3"
-            data-message="review-added"
-          >
-            {{ reviewAddedMessage }}
-          </p>
-          <p
-            v-if="completedCount > 0"
-            class="rounded-md bg-success-soft px-4 py-3"
-            data-message="review-completed"
-          >
-            복습 완료 {{ completedCount }}개
-          </p>
-          <RouterLink
-            v-if="attempt.reviewAdded.length > 0 || completedCount > 0"
-            to="/review-plans"
-            class="self-start text-sm"
-            data-action="review-plans"
-            >복습 계획 보기</RouterLink
-          >
+
+        <!-- 제출 뒤 "다음에 할 일" (시안 q-next). 1024 미만에서는 문항 아래로 내려간다 -->
+        <aside
+          v-if="attempt"
+          class="min-w-0 rounded-md border border-border bg-surface p-5 lg:sticky lg:top-4"
+          aria-label="다음에 할 일"
+          data-section="quiz-next"
+        >
           <QuizNextActions
             :analysis-id="analysisId"
             :wrong-count="wrongCount"
             :retry-to="retryWrongTo"
+            :refresh-key="attempt.attemptId"
             @retry-wrong="onRetryWrong"
-            :refresh-key="attempt.attemptId"
           />
-          <ChallengeProgressNotice
-            goal-type="QUIZ_COUNT"
-            :refresh-key="attempt.attemptId"
-            :since="attempt.createdAt"
-            @just-completed="burst?.fire()"
-          />
-        </div>
-        <p v-else class="text-text-muted" data-message="progress">
-          {{ answeredCount }}/{{ shownQuestions.length }} 답함
-          <template v-if="partial"> · 고른 문항만 다시 풀기</template>
-        </p>
-
-        <ol class="m-0 flex list-none flex-col gap-4 p-0">
-          <QuizQuestion
-            v-for="q in shownQuestions"
-            :key="q.id"
-            :question="q"
-            :order="orders[q.id]"
-            :model-value="answers[q.id] ?? null"
-            :result="attempt ? resultsById[q.id] : null"
-            :pop-delay="attempt ? (popDelays[q.id] ?? null) : null"
-            :confident="confident[q.id] === true"
-            @update:model-value="(index) => choose(q.id, index)"
-            @update:confident="(value) => setConfident(q.id, value)"
-          />
-        </ol>
-
-        <div class="mt-2 flex flex-col items-start gap-3">
-          <BaseButton v-if="attempt" data-action="retry-quiz" @click="retry">다시 풀기</BaseButton>
-          <template v-else>
-            <p v-if="submitError" class="text-danger" role="alert">{{ submitError }}</p>
-            <BaseButton
-              data-action="submit"
-              :disabled="!canSubmit"
-              :loading="submitting"
-              loading-label="채점 중…"
-              @click="submit"
-            >
-              제출
-            </BaseButton>
-          </template>
-        </div>
-      </template>
+        </aside>
+      </div>
     </AsyncState>
-    <RewardBurst ref="burst" />
     <ConfirmDialog v-model:open="leaveOpen" v-bind="LEAVE_QUIZ" @confirm="leave" @cancel="stay" />
   </section>
 </template>
