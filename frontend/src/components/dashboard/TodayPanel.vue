@@ -76,7 +76,8 @@ const glowStyle = computed(() => ({
 
 const NODE =
   'absolute top-0 left-0 z-[1] flex size-9 items-center justify-center rounded-full border-2 border-evidence font-num text-sm font-bold'
-const STOP = 'relative flex min-w-0 flex-col items-start gap-1.5 pt-12'
+// 640 미만은 번호 원을 제목 왼쪽에 두고(세로로 길어지지 않게, NU-1e 화면 점검), 이상은 길 위에 둔다
+const STOP = 'relative flex min-w-0 flex-col items-start gap-1.5 min-h-9 pl-12 sm:pt-12 sm:pl-0'
 </script>
 
 <template>

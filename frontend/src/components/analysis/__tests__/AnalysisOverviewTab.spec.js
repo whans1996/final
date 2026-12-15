@@ -250,6 +250,9 @@ describe('AnalysisOverviewTab 감지한 스택·지원 밖 파일 (WP-4 AC19·AC
     expect(section.find('[data-chip="stack"]').text()).toBe(
       'Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트',
     )
+    // NU-1e 화면 점검: 긴 요약도 좁은 화면에서 줄바꿈된다 (가로 스크롤 없음)
+    expect(section.find('[data-chip="stack"]').classes()).toContain('wrap-anywhere')
+    expect(section.find('[data-chip="stack"]').classes()).not.toContain('whitespace-nowrap')
   })
 
   it('AC25 스택이 없는 이전 분석이면 칩이 없다', async () => {

@@ -19,15 +19,10 @@ const steps = [
 describe('LayerStack (NU-1e AC-E4)', () => {
   afterEach(restoreBrowserMocks)
 
-  it('NU1e AC-E4 utils/layers 라벨의 판 4장을 늘 쌓고, 단계가 지나는 다른 층은 아래에 더한다', () => {
+  it('NU1e AC-E4 utils/layers 라벨의 판 4장을 쌓고, 다른 층(도메인 등) 단계에서는 지금 위치가 없다', () => {
     const { layers, current } = stackOf(steps, 1)
-    expect(layers.map((l) => l.name)).toEqual([
-      '설정',
-      '컨트롤러',
-      '서비스',
-      '매퍼(DB)',
-      '도메인·DTO',
-    ])
+    expect(layers.map((l) => l.name)).toEqual(['설정', '컨트롤러', '서비스', '매퍼(DB)'])
+    expect(stackOf(steps, 3).current).toBeNull()
     expect(layers[1].files).toEqual(['ArticleController.java'])
     expect(current).toEqual({ layer: 1, file: 'ArticleController.java' })
     expect(stackOf(steps, 5).current).toBeNull()

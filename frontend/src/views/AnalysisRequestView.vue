@@ -638,7 +638,7 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
         </div>
       </form>
 
-      <aside class="flex flex-col gap-4 lg:sticky lg:top-4" aria-label="요청 도움말">
+      <aside class="flex flex-col gap-4 lg:sticky lg:top-18" aria-label="요청 도움말">
         <section
           class="flex flex-col gap-1 rounded-md border border-border bg-surface p-5 shadow-1 dark:bg-surface-raised"
           aria-labelledby="request-check-heading"

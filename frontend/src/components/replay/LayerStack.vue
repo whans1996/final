@@ -1,17 +1,14 @@
 <script>
-import { LAYER_ORDER, layerLabel } from '@/utils/layers'
+import { layerLabel } from '@/utils/layers'
 
-// 판 4장은 늘 쌓는다 (위 = 요청이 먼저 닿는 층, 아래 = DB에 가까운 층). 단계가 다른 층(화면·도메인 등)을 지나면 그 층을 아래에 더한다
+// 판은 4장이다 (위 = 요청이 먼저 닿는 층, 아래 = DB에 가까운 층, spec AC-E4). 다른 층(화면·도메인 등) 단계에서는 요청 점이 판에 없고, 읽기는 옆 칩·설명이 맡는다
 export const STACK_LAYERS = ['config', 'controller', 'service', 'mapper']
 
 const baseName = (path) => (path ? path.split('/').pop() : null)
 
 /** 단계 목록 → QCodeMap3D의 layers(라벨·파일 이름)와 단계별 current */
 export function stackOf(steps = [], index = 0) {
-  const extra = LAYER_ORDER.filter(
-    (layer) => !STACK_LAYERS.includes(layer) && steps.some((s) => s?.layer === layer),
-  )
-  const keys = [...STACK_LAYERS, ...extra]
+  const keys = STACK_LAYERS
   const layers = keys.map((key) => ({
     name: layerLabel(key),
     files: [

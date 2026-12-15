@@ -58,7 +58,7 @@ const STATE_LABEL = { done: '완료', current: '진행 중', failed: '실패', p
       aria-hidden="true"
     />
     <span
-      class="absolute top-[19px] left-[calc(100%/14)] hidden h-0.5 origin-left bg-evidence transition-[width] duration-400 sm:block"
+      class="absolute top-[19px] left-[calc(100%/14)] hidden h-0.5 origin-left bg-evidence transition-[width] duration-400 motion-reduce:transition-none sm:block"
       aria-hidden="true"
       data-role="progress-trail"
       :style="trailStyle"

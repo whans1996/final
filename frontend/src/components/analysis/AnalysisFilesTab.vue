@@ -206,8 +206,16 @@ function onPreview(item) {
 function onLeave(item) {
   if (hoveredKey.value === item.key) hoveredKey.value = null
 }
+// 목록에서 누른 고정은 포커스를 근거 목록에 둔다 (키보드로 다음 항목을 이어 보게). 다른 곳(면접 근거 등)에서 온 줄은 지금처럼 첫 줄로 옮긴다
+const listPin = ref(null)
+const focusCode = computed(() => {
+  const h = props.highlight
+  return !(h && listPin.value === `${h.start}-${h.end}`)
+})
+
 function onPin(item) {
   hoveredKey.value = null
+  listPin.value = `${item.startLine}-${item.endLine}`
   if (!file.value) return
   emit('select', file.value.id, linesQuery(item.startLine, item.endLine))
 }
@@ -238,6 +246,7 @@ watch(
   () => file.value?.id,
   () => {
     hoveredKey.value = null
+    listPin.value = null
   },
 )
 
@@ -351,7 +360,7 @@ watch(
   >
     <nav
       ref="listRoot"
-      class="flex min-w-0 scroll-mt-16 flex-col gap-4"
+      class="flex min-w-0 scroll-mt-28 flex-col gap-4"
       aria-label="파일 목록"
       data-section="file-list"
     >
@@ -367,6 +376,7 @@ watch(
         <section
           v-for="group in groups"
           :key="group.layer"
+          class="scroll-mt-28"
           :data-layer="group.layer"
           :data-focused="group.layer === focusLayer ? 'true' : undefined"
         >
@@ -589,6 +599,7 @@ watch(
               :label="`${file.path} 코드`"
               :highlight="highlight"
               :preview="codePreview"
+              :focus-on-highlight="focusCode"
               boxed
               :scroll-ready="!listLoading"
             />

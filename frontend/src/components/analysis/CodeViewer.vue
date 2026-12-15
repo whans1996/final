@@ -20,6 +20,8 @@ const props = defineProps({
   scrollReady: { type: Boolean, default: true },
   preview: { type: [Object, Boolean], default: null },
   boxed: { type: Boolean, default: false },
+  // false면 highlight가 바뀌어도 첫 줄로 포커스를 옮기지 않는다 (파일 탭 근거 목록에서 고정할 때, NU-1e)
+  focusOnHighlight: { type: Boolean, default: true },
 })
 
 const root = ref(null)
@@ -94,7 +96,7 @@ watch(
     await nextTick()
     const first = root.value?.querySelector(`[data-line="${range.value.start}"]`)
     first?.scrollIntoView?.({ block: 'center' })
-    first?.focus?.({ preventScroll: true })
+    if (props.focusOnHighlight) first?.focus?.({ preventScroll: true })
   },
   { immediate: true, flush: 'post' },
 )

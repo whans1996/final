@@ -998,7 +998,7 @@ watch(
             <!-- NU-1e AC-E1: 탭 바 오른쪽 알약 (다음 할 일 카드와 같은 행동, 640 이상) -->
             <template #end>
               <RouterLink
-                v-if="nextAction"
+                v-if="nextAction && !sampleMode"
                 :to="nextAction.to"
                 class="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-sm whitespace-nowrap text-text no-underline hover:border-primary"
                 data-next-pill

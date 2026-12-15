@@ -118,7 +118,13 @@ function fileLink(fileId) {
 
     <section v-if="stackSummary" data-section="detected-stack">
       <h2 class="mb-2 text-base">감지한 스택</h2>
-      <BaseBadge data-chip="stack">{{ stackSummary }}</BaseBadge>
+      <!-- 긴 스택 요약이 390px에서 가로 스크롤을 만들지 않게 줄바꿈되는 칩 (NU-1e 화면 점검, BaseBadge는 줄바꿈 금지) -->
+      <p
+        class="m-0 inline-block max-w-full rounded-sm border border-border px-1.5 py-0.5 text-xs font-semibold wrap-anywhere"
+        data-chip="stack"
+      >
+        {{ stackSummary }}
+      </p>
     </section>
 
     <p v-if="unsupportedNotice" class="text-sm text-text-muted" data-notice="unsupported">

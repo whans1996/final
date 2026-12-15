@@ -16,7 +16,7 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useInView } from '@/composables/useInView'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { LEVELS } from '@/utils/authValidation'
-import { STATUS_LABELS, isInProgress } from '@/utils/analysisStatus'
+import { STATUS_LABELS, isInProgress, statusTone } from '@/utils/analysisStatus'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
@@ -61,6 +61,8 @@ const requestedPage = ref(1)
 const listEl = ref(null)
 const { inView: listInView } = useInView(listEl, { threshold: 0 })
 const reduced = useReducedMotion()
+// 반복 빛은 화면에 하나만 (AC-G5): 진행 중인 첫 행에만 흐른다
+const glowId = computed(() => items.value.find((a) => isInProgress(a.status))?.id ?? null)
 const glowStyle = computed(() => ({
   offsetPath: 'path("M-16 4 H116")',
   offsetRotate: '0deg',
@@ -68,12 +70,6 @@ const glowStyle = computed(() => ({
   animation: 'vn-glow-dot 2400ms linear infinite',
   animationPlayState: listInView.value ? 'running' : 'paused',
 }))
-
-function statusTone(status) {
-  if (status === 'DONE') return 'success'
-  if (status === 'FAILED') return 'danger'
-  return 'primary'
-}
 
 function levelLabel(level) {
   return LEVELS.find((l) => l.value === level)?.label ?? level
@@ -269,11 +265,11 @@ watch(
                 :aria-valuenow="analysis.progress"
               >
                 <span
-                  class="absolute inset-y-0 left-0 block overflow-hidden rounded-full bg-evidence transition-[width] duration-400 ease-in-out"
+                  class="absolute inset-y-0 left-0 block overflow-hidden rounded-full bg-evidence transition-[width] duration-400 ease-in-out motion-reduce:transition-none"
                   :style="{ width: `${analysis.progress ?? 0}%` }"
                 >
                   <svg
-                    v-if="!reduced"
+                    v-if="!reduced && analysis.id === glowId"
                     class="absolute inset-0 size-full"
                     viewBox="0 0 100 8"
                     preserveAspectRatio="none"

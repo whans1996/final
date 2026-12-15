@@ -15,6 +15,7 @@ import {
   useAnalysisExplanationsStore,
 } from '@/stores/analysisExplanations'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseKbd from '@/components/common/BaseKbd.vue'
 
 const props = defineProps({
   /** 지금 보이는 수준 */
@@ -184,14 +185,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     <p class="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <span class="text-sm font-semibold">설명 수준 바꾸기</span>
       <span class="text-xs text-text-muted"
-        ><kbd
-          class="rounded-[5px] border border-b-2 border-border bg-surface px-1 font-mono text-xs"
-          >[</kbd
-        >
-        <kbd class="rounded-[5px] border border-b-2 border-border bg-surface px-1 font-mono text-xs"
-          >]</kbd
-        >
-        · 개요·파일·실행 흐름 글이 함께 바뀌어요</span
+        ><BaseKbd :keys="['[']" /> <BaseKbd :keys="[']']" /> · 개요·파일·실행 흐름 글이 함께
+        바뀌어요</span
       >
     </p>
     <!-- NU-1e AC-E1: 3칸 분할 버튼. 지금 수준의 표시 막대(data-role=level-indicator)가 바뀐 칸으로 0.35초 밀려 간다 -->
