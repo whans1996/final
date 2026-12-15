@@ -38,7 +38,7 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 |---|---|---|---|
 | NU-1a | 토큰·글꼴·금지 목록 개정 | Q-Rules 02·03·05 | - |
 | NU-1b | 연출 공통 부품과 composable, `/dev/components` | Q-Rules 01·04·05 | NU-1a |
-| NU-1c | 앱 셸 (헤더·옆 메뉴·하단 탭·로고·파비콘·관리자 레이아웃) | Q-Rules 06 | NU-1a |
+| NU-1c | 앱 셸 (헤더·옆 메뉴·하단 탭·로고·파비콘·관리자 레이아웃) | Q-Rules 06 | NU-1a (AC-C1 로고는 NU-1b `QLogo` 머지 뒤) |
 | NU-1d | 랜딩 `/` (연출 1·2) | Q-Landing | NU-1b |
 | NU-1e | 분석 결과(연출 3·4)와 홈·분석 화면 | Q-Analysis, Q-Home-Analyze (퀴즈 제외) | NU-1b, NU-1c |
 | NU-1f | 학습 (개념·복습·오답·퀴즈) | Q-Learn, Q-Home-Analyze 퀴즈 | NU-1b, NU-1c |
