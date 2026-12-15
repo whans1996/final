@@ -65,6 +65,27 @@ describe('UserProfileView (F-03 AC9)', () => {
     expect(wrapper.find('[data-stat="quizAccuracy"]').text()).toContain('75%')
   })
 
+  it('ST-1 학습 통계는 숫자 타일 대신 사실 한 줄(FactLine)이다 (WP-12a 피할 것)', async () => {
+    usersApi.fetchUser.mockResolvedValue(PROFILE)
+    usersApi.fetchUserStats.mockResolvedValue({
+      analysisCount: 3,
+      learnedConceptCount: 12,
+      quizAccuracy: 75,
+    })
+    const { wrapper } = await mountAt(UserProfileView, '/users/3')
+    await flushPromises()
+
+    const line = wrapper.find('[data-role="learning-stats"]')
+    expect(line.element.tagName).toBe('DL')
+    expect(line.findAll('dt').map((d) => d.text())).toEqual([
+      '완료한 분석',
+      '학습한 카드',
+      '퀴즈 정답률',
+    ])
+    expect(line.findAll('dd').map((d) => d.text())).toEqual(['3', '12', '75%'])
+    expect(wrapper.find('[data-stat="analysisCount"]').classes()).not.toContain('border')
+  })
+
   it('AC9 퀴즈 기록이 없으면 정답률을 "-"로 보여 준다', async () => {
     usersApi.fetchUser.mockResolvedValue({ ...PROFILE, bio: null })
     usersApi.fetchUserStats.mockResolvedValue({

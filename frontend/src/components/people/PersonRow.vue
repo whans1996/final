@@ -74,8 +74,9 @@ async function toggle() {
         <p v-if="reason" class="m-0 text-xs text-text-muted" data-role="reason">{{ reason }}</p>
         <p v-if="error" class="m-0 text-sm text-danger" role="alert">{{ error }}</p>
       </div>
+      <!-- 행마다 반복되는 버튼이라 검정(primary)을 쓰지 않는다. 팔로우는 테두리, 팔로잉은 테두리 없이 (ST-1) -->
       <BaseButton
-        :variant="following ? 'secondary' : 'primary'"
+        :variant="following ? 'ghost' : 'secondary'"
         size="sm"
         data-action="toggle-follow"
         :aria-pressed="following ? 'true' : 'false'"

@@ -28,4 +28,12 @@ describe('FactLine (WP-12a AC6)', () => {
       classes.filter((c) => /^(?:border|rounded|shadow|bg-|text-(?:lg|xl|hero))/.test(c)),
     ).toEqual([])
   })
+
+  it('ST-1 항목의 attrs는 그 항목 줄에 붙는다 (테스트·점검용 data-*)', () => {
+    const wrapper = mount(FactLine, {
+      props: { items: [{ label: '파일', value: 4, attrs: { 'data-stat': 'files' } }, items[1]] },
+    })
+    expect(wrapper.find('[data-stat="files"]').text()).toBe('파일4')
+    expect(wrapper.findAll('dl > div')[1].attributes('data-stat')).toBeUndefined()
+  })
 })

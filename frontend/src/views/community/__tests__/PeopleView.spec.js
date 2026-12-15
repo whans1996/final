@@ -108,6 +108,18 @@ describe('PeopleView (WP-13b AC19)', () => {
     expect(wrapper.text()).not.toContain('팔로워가 많은 회원')
   })
 
+  it('ST-1 목록 행의 팔로우 버튼은 검정이 아니다 (팔로우 테두리, 팔로잉 테두리 없음)', async () => {
+    usersApi.fetchRecommendations.mockResolvedValue({
+      items: [...RECOMMENDED.items, person(9, { reason: 'POPULAR', following: true })],
+    })
+    const { wrapper } = await mountPeople()
+    const variants = rows(wrapper).map((r) =>
+      r.find('[data-action="toggle-follow"]').attributes('data-variant'),
+    )
+
+    expect(variants).toEqual(['secondary', 'secondary', 'secondary', 'ghost'])
+  })
+
   it('AC19 입력하고 300ms 뒤 쿼리 q를 바꿔 검색하고, 20명씩 "더 보기"로 붙인다', async () => {
     vi.useFakeTimers()
     const firstPage = Array.from({ length: 20 }, (_, i) => person(100 + i))
