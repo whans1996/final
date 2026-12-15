@@ -70,7 +70,7 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC-B1 | `/dev/components`를 열면 | | 새 부품 6개(QLogo·QPath·QCodeMap3D·EvidenceLine·RedPen·Highlighter)의 예시가 라이트·다크로 보이고 "다시 보기" 버튼으로 연출을 다시 튼다. 콘솔 에러가 없다 |
+| AC-B1 | `/dev/components`를 열면 | | 새 부품 6개(QLogo·QPath·QCodeMap3D·EvidenceLine·RedPen·TextHighlighter)의 예시가 라이트·다크로 보이고 "다시 보기" 버튼으로 연출을 다시 튼다. 콘솔 에러가 없다 |
 | AC-B2 | `useInView(target)`가 | 요소가 화면에 들어오고 나가면 | `inView`가 true/false로 바뀐다. 언마운트하면 관찰을 끊는다. `IntersectionObserver`가 없는 환경(jsdom)은 true다 |
 | AC-B3 | `usePointerTilt(target)`가 | 마우스(`pointer: fine`)를 움직이면 | 요소 중심 기준 회전이 ±6° 안으로 제한된다. 터치(`pointer: coarse`)나 동작 줄이기면 0°로 고정된다 |
 | AC-B4 | `QLogo`가 | `size` 16·24·32·64로 그려지면 | SVG 한 획(`currentColor`, 기본 `text-evidence`)과 떼어 둔 끝점이 그려진다. 획 굵기는 높이의 1/10이고, 32px 이하는 1/7.5, 16px은 1/6.7이다. 그라데이션·그림자·윤곽선이 없다. 장식이면 `aria-hidden`, 단독이면 `role="img"` + `aria-label="왜이코드"`다 |
@@ -78,7 +78,7 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 | AC-B6 | `QCodeMap3D`(props `layers: [{ name, files[] }]`, `current: { layer, file }`)가 | 그려지면 | 층 판이 CSS 3D(`rotateX(60deg) rotateZ(-38deg)`)로 쌓이고, `current` 타일이 떠오르고 요청 점이 그 층으로 0.5초에 옮겨 간다. 판 전체는 `aria-hidden`이고, 읽기용 글은 부모가 따로 둔다. 동작 줄이기면 점이 바로 그 층에 있고 타일은 색만 바뀐다 |
 | AC-B7 | `EvidenceLine`(props `from`·`to` 요소, `container`)이 | `from`이 바뀌면 | `from` 오른쪽 끝에서 `to` 범위 가운데까지 모서리가 둥근 꺾인 선(SVG)을 0.42초에 그리고, 빛 점을 한 번 흘린 뒤 `done`을 낸다. 컨테이너 스크롤·크기가 바뀌면 다시 잰다(`ResizeObserver`·scroll). 동작 줄이기면 선이 바로 보이고 `done`을 같은 틱에 낸다 |
 | AC-B8 | `RedPen`(variant `circle`·`strike`·`underline`·`slash`)이 | `play`가 true가 되면 | `text-pen`(정답 쓰임이면 `text-ok`) 획이 0.3~0.6초에 그려진다. 표시는 늘 `○`·`／` 글자나 `aria-label`과 함께 써서 색만으로 구분하지 않는다. 동작 줄이기면 끝 상태다 |
-| AC-B9 | `Highlighter`가 | 감싼 글을 보이면 | 기존 `hl-sweep`(형광펜 바탕 + `text-on-highlight`)를 `delay` prop만큼 늦춰 칠한다. 동작 줄이기면 칠해진 채로 보인다 |
+| AC-B9 | `TextHighlighter`가 | 감싼 글을 보이면 | 기존 `hl-sweep`(형광펜 바탕 + `text-on-highlight`)를 `delay` prop만큼 늦춰 칠한다. 동작 줄이기면 칠해진 채로 보인다 |
 
 ### NU-1c 앱 셸
 
@@ -221,7 +221,7 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 | 파일 | PR |
 |---|---|
 | `src/composables/useInView.js`, `usePointerTilt.js` (`useReducedMotion.js`는 기존 것을 쓴다) | NU-1b |
-| `src/components/motion/QLogo.vue`·`QPath.vue`·`QCodeMap3D.vue`·`EvidenceLine.vue`·`RedPen.vue`·`Highlighter.vue` | NU-1b |
+| `src/components/motion/QLogo.vue`·`QPath.vue`·`QCodeMap3D.vue`·`EvidenceLine.vue`·`RedPen.vue`·`TextHighlighter.vue` (이름은 eslint `vue/multi-word-component-names` 때문에 두 단어, NU-1b) | NU-1b |
 | `public/favicon.svg`, `public/favicon.ico` 교체 | NU-1c |
 | `src/views/landing/LandingHeroStage.vue` | NU-1d |
 | `src/components/analysis/CodeEvidenceList.vue`·`EvidenceLink.vue`, `src/components/replay/LayerStack.vue` | NU-1e |
@@ -280,7 +280,7 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 `/implement`가 진행하며 체크한다. PR마다 브랜치 `feature/NU-1<x>-slug`, PR 본문 `Roadmap: NU-1<x>`, 김준섭 @멘션.
 
 - [x] NU-1a 토큰·글꼴·금지 목록 (AC-A1~A9)
-- [ ] NU-1b 연출 부품 (AC-B1~B9)
+- [x] NU-1b 연출 부품 (AC-B1~B9)
 - [ ] NU-1c 앱 셸 (AC-C1~C5, AC-G)
 - [ ] NU-1d 랜딩 (AC-D1~D5, AC-G)
 - [ ] NU-1e 분석 결과·홈·분석 (AC-E1~E6, AC-G)

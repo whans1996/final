@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 
-import { defineConfig } from 'vite'
+import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import vueDevTools from 'vite-plugin-vue-devtools'
@@ -44,6 +44,18 @@ export default defineConfig({
     port: PORTS.fe,
     // 포트가 차 있으면 다음 번호로 넘어가지 않고 실패한다 (다음 번호는 다른 레인의 포트다)
     strictPort: true,
+    // 레인의 node_modules는 메인 작업 트리로 이은 junction이라 실제 경로가 이 작업 트리 밖이다. 기본 fs.allow면 글꼴(@fontsource woff2)이
+    // 403으로 막혀 레인 화면 확인이 대체 글꼴로 보인다 → 레인이면 그 실제 경로를 허용 목록에 더한다 (NU-1b ui 확인 중 발견)
+    ...(LANE.lane
+      ? {
+          fs: {
+            allow: [
+              searchForWorkspaceRoot(fileURLToPath(new URL('.', import.meta.url))),
+              realpathSync(fileURLToPath(new URL('./node_modules', import.meta.url))),
+            ],
+          },
+        }
+      : {}),
     proxy: {
       // 레인이면 refresh 쿠키를 레인 이름으로 바꿔 둔다: 쿠키는 포트를 가리지 않아 메인·레인 로그인이 서로 덮어쓴다 (scripts/laneCookie.mjs)
       '/api': LANE.lane ? { target: BACKEND, ...laneCookieProxy(LANE.name) } : BACKEND,

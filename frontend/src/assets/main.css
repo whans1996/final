@@ -339,6 +339,52 @@
   }
 }
 
+/*
+ * 물음길 연출 부품 (NU-1b, components/motion/*). 부품이 인라인 style로 이름을 붙이고, 동작 줄이기는 부품이
+ * useReducedMotion()으로 분기해 끝 상태로 그린다. 선은 pathLength="1"이라 dasharray·dashoffset을 1로 쓴다.
+ * - vn-draw: 선 한 번 그리기 (QPath·EvidenceLine·RedPen)
+ * - vn-glow-dot: 길 위를 반복해 흐르는 빛 점 하나 (QPath glow). 무한 반복이 허용되는 두 keyframes 중 하나 (uiBans AC-A8)
+ * - vn-glow-once: 근거선 위를 한 번 지나가는 빛 점 (EvidenceLine)
+ */
+@keyframes vn-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vn-glow-dot {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  6%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes vn-glow-once {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
 @layer components {
   .motion-rail-fill {
     transform-origin: left;

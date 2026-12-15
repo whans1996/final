@@ -46,6 +46,14 @@ src/
   - 형광펜 칠하기(움직임 2): 코드 줄에 `bg-highlight-line` 대신 `class="hl-sweep"` + `:style="{ '--hl-delay': i * 0.08 + 's' }"` (줄마다 0.08초씩 늦게). 움직임 1은 `motion-rail-fill`·`motion-rail-pop`(StepRail 안). 모두 `main.css`에 있고 동작 줄이기면 최종 상태로 바로 보인다. 새 움직임은 JS에서 `useReducedMotion()`으로 분기한다
   - 단축키 `useHotkeys({ '[': prev, ']': next, 'Mod+k': open }, { label: '이전·다음 단계' })`(`composables/useHotkeys.js`): 입력창 포커스 중에는 조합 키(`Mod`·`Ctrl`·`Alt`)와 Esc만, IME 조합 중에는 모두 무시한다. 이미 처리된 키(`defaultPrevented`: StepRail·ScenarioTabs·BaseTabs의 화살표)와 열린 대화상자·메뉴·목록 상자 안의 키는 받지 않는다(대화상자 Esc가 먼저). 글자·숫자는 `event.code`로도 맞춘다. 같은 키는 나중에 등록한 화면이 받고, 화면을 떠나면 해제된다. `registeredHotkeys()`가 label 있는 목록(WP-12b `?` 도움말), `isMac()`
   - 떠나기 경고 `const { open, stay, leave, dialog } = useLeaveGuard(dirty)`(`composables/useLeaveGuard.js`) + `<ConfirmDialog v-model:open="open" v-bind="dialog" @confirm="leave" @cancel="stay" />`: `dirty`(ref·getter)가 참이면 경로가 바뀌는 앱 안 이동은 모두 확인창(같은 화면 안 params 변경 포함, 쿼리·해시만 바뀌면 묻지 않음. 머물기면 이동 취소), 새로고침·탭 닫기는 `beforeunload`. 저장 성공 뒤에는 `dirty`를 거짓으로 만든 다음 이동한다 (예: `PostWriteView`)
+- **물음길 연출 부품** (NU-1b, `components/motion/`, 예시는 `/dev/components` 맨 아래. NU-1d~h 화면이 같은 부품을 쓴다). 모두 `useReducedMotion()`으로 분기해 동작 줄이기면 끝 상태이고, 장식 SVG는 `aria-hidden`이라 읽을 글은 쓰는 쪽이 따로 둔다. 색은 `colorClass` prop으로 바꾼다(class로 덧붙이면 기본 색과 생성 CSS 순서로 다툰다)
+  - `QLogo`(`size` 높이 px, `decorative`면 `aria-hidden`, 아니면 `role=img` "왜이코드"): 한 획 + 떼어 둔 끝점
+  - `QPath`(`d`·`viewBox`·`drawMs`·`glow`·`threshold`): 들어오면 한 번 그리고 `glow`면 빛 점 반복(화면 밖 멈춤). 다시 보기는 쓰는 쪽이 `key`를 바꾼다. 화면보다 긴 길은 `threshold=0`
+  - `QCodeMap3D`(`layers=[{name, files}]`·`current={layer: 이름|번호, file}`·`maxFiles`): CSS 3D 층 판, current 타일 떠오름·요청 점 0.5초. 판 전체가 `aria-hidden`이라 단계·파일 목록 글은 옆에 둔다
+  - `EvidenceLine`(`from` 요소·`to` 요소 또는 [첫 줄, 끝 줄]·`container`, `@done`): container를 `relative`로 두고 그 안에 넣는다. 요소가 바뀔 때만 0.42초 그리고 `done`(형광펜은 `done`에서 칠한다). 잴 수 없으면 `done`이 없다. 좁은 화면 세로 배치에서는 선이 코드를 가로지르므로 숨기는 쪽을 권한다
+  - `RedPen`(`variant` circle·strike·underline·slash, `play`, `tone` pen·ok, `label`): ○·／ 글자나 `label`을 꼭 함께 둔다(`label`은 `play`일 때만 읽힌다). 짧은 글에만 감싼다
+  - `TextHighlighter`(`delay` ms·`threshold`·`as`): 들어오면 형광펜(`highlight` + `text-on-highlight`)을 늦춰 칠한다. 코드 줄은 기존 `hl-sweep` 클래스
+  - composable `useInView(el, { threshold })`(IO 없으면 true)·`usePointerTilt(el)`(`style`의 `--tilt-x`·`--tilt-y`, 재는 요소는 바깥 래퍼)
 - **금지 목록** (WP-12a, 12-15 NU-1a 물음길로 개정, `docs/specs/NU-1-new-ui-question-path.md` 5.4절). 🤖 = `src/__tests__/uiBans.spec.js`가 소스에서 자동으로 막는다 (class 토큰 단위, 주석·문구 속 단어는 걸리지 않음). 나머지는 리뷰로 본다
   - 🤖 스피너·깜빡이·맥박(`animate-spin`·`animate-pulse`·`animate-ping`·`animate-bounce`): 로딩은 "불러오는 중" 글자 한 줄, 버튼은 `loadingLabel`
   - 🤖 그라데이션 글자(`bg-clip-text`, CSS `background-clip: text`), 🤖 발광(`drop-shadow-*`, CSS `drop-shadow(`), 🤖 hover 들어 올림(`hover:-translate-*`·`hover:scale-*`), 🤖 lucide 반짝이 아이콘(`Sparkles`·`Sparkle`), 🤖 스크롤 연출 라이브러리 `gsap` import

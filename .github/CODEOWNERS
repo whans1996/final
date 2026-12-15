@@ -60,6 +60,7 @@
 /frontend/src/utils/**/dateFormat.*          @whans1996 @JoonseobKim
 /frontend/src/components/common/             @whans1996 @JoonseobKim
 /frontend/src/components/shell/              @whans1996 @JoonseobKim
+/frontend/src/components/motion/             @whans1996 @JoonseobKim
 /frontend/src/components/feed/               @whans1996 @JoonseobKim
 /frontend/src/composables/                   @whans1996 @JoonseobKim
 /frontend/src/views/concept/                 @whans1996 @JoonseobKim
