@@ -2,7 +2,7 @@
 
 > 레인 `nu-1g`(worktree `.claude/worktrees/nu-1g`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-16 01:54 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/NU-1g-interview-team
+갱신: 2026-12-16 08:38 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/NU-1g-interview-team
 
 ## 현재 기능
 
@@ -14,13 +14,12 @@
 - FE 관련 테스트 1439개 통과, Playwright 11화면 × 라이트·다크 × 1280·390 이상 없음
 
 ## 바로 다음 할 일
-1. 사람: PR #526 본문 "결정 필요" 2건 판단 (AC-T1 면접 홈 장식 층 승인 시 `docs/결정로그.md` 한 줄, 팀 프로젝트 빛을 모듈 막대에만) → GitHub에서 머지
-2. 머지 전 상대 PR이 먼저 들어오면 `git merge origin/develop` → push → CI 확인
+1. 머지 순서 #524 → #525 → #528 → #526 → #527. 메인 세션이 #528(빨간 펜 왼쪽→오른쪽 펴짐) 머지 뒤 알려 주면 `git merge origin/develop` → `InterviewFeedback.spec.js` "NU1g AC-T2 …" 등 RedPen 획 검사(`stroke-dashoffset`·`vn-draw`)를 새 방식에 맞게 고침 → push → CI·Codex 확인
+2. 그 전에는 develop을 합치지 않는다. 머지는 사람이 GitHub에서
 3. 머지 뒤 다음 브랜치에서 `node scripts/lane.mjs done nu-1g`로 레인 정리. NU-1h는 메인 세션 몫
 
 ## 막힌 점 / 결정 필요
-- AC-T1 면접 홈 층을 장식(질문 데이터 없음)으로 둔 것 승인 대기 (spec 9절, PR 본문 결정 필요 1)
-- 팀 프로젝트 빛을 모듈 막대에만 둔 것 (PR 본문 결정 필요 2)
+- 없음. 결정 필요 2건(면접 홈 장식 층, 빛은 모듈 막대만)은 12-16 사용자 승인 → spec 9절·결정로그 반영
 
 ## 주의
 - 공통 파일 변경: `composables/useSeenOnce.js`(새), `components/common/EvidenceMark.vue`(◧) → PR 본문에 @JoonseobKim 멘션함
