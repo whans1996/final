@@ -288,7 +288,7 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 - [ ] NU-1e 분석 결과·홈·분석 (AC-E1~E6, AC-G)
 - [ ] NU-1f 학습 (AC-F1~F5, AC-G)
 - [ ] NU-1g 면접·프로젝트·팀 (AC-T1~T5, AC-G)
-- [ ] NU-1h 함께·계정·설정·관리자·모바일 (AC-H1~H4, AC-G)
+- [x] NU-1h 함께·계정·설정·관리자·모바일 (AC-H1~H4, AC-G) — PR #527 (AC-H4 보드 모양은 NU-1e~g 머지 뒤 다시 확인)
 - [ ] PR마다 AC별 실패 테스트 작성(red) → 구현(green)
 - [ ] PR마다 ui-verifier·demo `--ci`·reviewer
 - [ ] 상태 DONE (NU-1h 머지 후)
