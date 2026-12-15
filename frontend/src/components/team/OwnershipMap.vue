@@ -59,12 +59,15 @@ function warning(folder) {
     data-role="map-empty"
     message="아직 담당 폴더를 고른 팀원이 없어요. 팀 프로젝트 화면에서 담당 폴더를 고르면 지도가 생겨요."
   />
-  <div v-else class="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+  <div
+    v-else
+    class="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start"
+  >
     <div
-      class="min-w-0 overflow-hidden rounded-md border border-border bg-surface-2 px-2"
+      class="min-w-0 overflow-hidden rounded-md border border-border bg-surface-2 px-2 lg:sticky lg:top-20"
       data-role="map-3d"
     >
-      <QCodeMap3D :layers="layers" :current="current" :size="220" :gap="56" :max-files="3" />
+      <QCodeMap3D :layers="layers" :current="current" :size="220" :gap="76" :max-files="3" />
     </div>
     <RowList class="min-w-0 border-t border-border">
       <RowItem v-for="folder in folders" :key="folder.path" :data-folder="folder.path">

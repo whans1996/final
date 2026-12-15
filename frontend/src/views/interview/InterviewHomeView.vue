@@ -81,14 +81,14 @@ onMounted(() => load(1))
             :data-project-id="project.id"
           >
             <span
-              class="relative block h-[132px] w-full [--lift:16px] [perspective:700px] group-hover:[--lift:30px] group-focus-visible:[--lift:30px]"
+              class="relative block h-[140px] w-full [--lift:16px] [perspective:700px] group-hover:[--lift:30px] group-focus-visible:[--lift:30px]"
               aria-hidden="true"
               data-role="code-stack"
             >
               <i
                 v-for="i in PLATES"
                 :key="i"
-                class="absolute top-[58px] left-1/2 -ml-[60px] h-[76px] w-[120px] rounded-md border-[1.5px] transition-[transform,border-color,background-color] duration-[550ms] ease-(--vn-ease) [transform:rotateX(58deg)_rotateZ(-40deg)_translateZ(calc(var(--i)*var(--lift)))] motion-reduce:transition-none"
+                class="absolute top-[66px] left-1/2 -ml-[60px] h-[76px] w-[120px] rounded-md border-[1.5px] transition-[transform,border-color,background-color] duration-[550ms] ease-(--vn-ease) [transform:rotateX(58deg)_rotateZ(-40deg)_translateZ(calc(var(--i)*var(--lift)))] motion-reduce:transition-none"
                 :class="
                   i === 3
                     ? 'border-path-glow bg-primary-soft group-hover:border-evidence group-hover:bg-evidence group-focus-visible:border-evidence group-focus-visible:bg-evidence'
