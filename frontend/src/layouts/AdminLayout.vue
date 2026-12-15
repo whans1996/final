@@ -26,7 +26,7 @@ const items = computed(() => adminNavItems(route.matched[0]))
         class="m-0 flex list-none flex-wrap gap-1 p-0 sm:flex-col sm:flex-nowrap sm:gap-0.5"
       >
         <li v-for="item in items" :key="item.to.name">
-          <!-- NU-1c AC-C5: 회원 옆 메뉴와 같은 지금 위치 표시. 하위 경로에서도 aria-current를 단다 -->
+          <!-- NU-1c AC-C5: 회원 옆 메뉴와 같은 지금 위치 표시. 중첩 자식 route에서도 aria-current를 단다 (형제 route인 새로 만들기·고치기 화면은 전처럼 강조 없음) -->
           <RouterLink v-slot="{ href, navigate, isActive }" :to="item.to" custom>
             <a
               :href="href"

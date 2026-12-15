@@ -86,7 +86,7 @@ describe('AppHeader (NU-1c AC-C1)', () => {
     expect(logo.attributes('href')).toBe('/dashboard')
     expect(logo.find('[data-wordmark="ko"]').text()).toBe('왜이코드')
     expect(logo.find('[data-wordmark="ko"]').classes()).toEqual(
-      expect.arrayContaining(['text-lg', 'font-black']),
+      expect.arrayContaining(['text-[1.125rem]', 'font-black']), // 18px (text-lg는 20px),
     )
     expect(logo.find('[data-wordmark="en"]').text()).toBe('WayCode')
     expect(logo.find('[data-wordmark="en"]').classes()).toContain('text-xs')
@@ -96,5 +96,26 @@ describe('AppHeader (NU-1c AC-C1)', () => {
     const wrapper = await mountHeader()
 
     expect(wrapper.find('a[data-logo]').attributes('href')).toBe('/')
+  })
+})
+
+// NU-1c: 헤더 아이콘 버튼은 모두 같은 물음길 .q-ib 모양 (보드 Q-Rules 06)
+describe('AppHeader (NU-1c 아이콘 버튼)', () => {
+  it('NU1c AC-C4 헤더의 🔍·테마 아이콘 버튼은 1.5px 선·surface·잉크 아이콘으로 같은 모양이다', async () => {
+    const wrapper = await mountHeader({}, { member: true })
+    const search = wrapper.find('button[aria-controls="mobile-search"]')
+    const theme = wrapper.find('button[aria-label^="테마:"]')
+
+    for (const b of [search, theme]) {
+      expect(b.classes()).toEqual(
+        expect.arrayContaining([
+          'size-11',
+          'border-[1.5px]',
+          'border-border-input',
+          'bg-surface',
+          'text-text',
+        ]),
+      )
+    }
   })
 })

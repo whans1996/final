@@ -44,7 +44,17 @@ const tooltipClass = computed(() =>
       collapsed ? '' : 'lg:w-56',
     ]"
   >
-    <nav aria-label="주 메뉴" class="flex flex-1 flex-col gap-2 px-2.5 py-3">
+    <!-- 메뉴 16개가 노트북 높이(1280×800·1366×768)를 넘으므로 펼친 1024 이상에서는 목록만 스크롤하고 접기 버튼은
+         아래에 고정한다 (NU-1c ui-verifier: 1280×800에서 접기 버튼이 화면 밖이었다). 아이콘만 보일 때는 이름 툴팁이
+         옆으로 나와야 해서(overflow면 잘림) 스크롤을 두지 않는다. 이름 줄이 sr-only라 높이 800이면 36px × 16칸이
+         들어가고, 그보다 낮은 화면만 임의 높이 기준으로 스크롤한다 (툴팁은 잘려도 title·aria-label로 이름이 남는다) -->
+    <nav
+      aria-label="주 메뉴"
+      :class="[
+        'flex min-h-0 flex-1 flex-col gap-2 px-2.5 py-3 [@media(max-height:799px)]:overflow-y-auto',
+        collapsed ? '' : 'lg:overflow-y-auto',
+      ]"
+    >
       <!-- UC-9 U12: 아이콘만 보이는 640~1024에서도 묶음이 갈리게 1px 선, 이름은 title로 늘 단다 -->
       <section
         v-for="group in groups"
@@ -65,7 +75,7 @@ const tooltipClass = computed(() =>
               :title="item.label"
               :aria-current="item.to === activeTo ? 'page' : undefined"
               :class="[
-                'group relative flex h-10 items-center gap-2.5 rounded-sm px-2.5 text-sm text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[current=page]:shadow-[inset_3px_0_0_var(--color-evidence)]',
+                'group relative flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-sm text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[current=page]:shadow-[inset_3px_0_0_var(--color-evidence)]',
                 item.to === activeTo ? 'bg-primary-soft font-bold text-evidence' : '',
                 collapsed ? 'justify-center' : 'justify-center lg:justify-start',
               ]"
@@ -87,7 +97,7 @@ const tooltipClass = computed(() =>
         </ul>
       </section>
     </nav>
-    <div class="hidden border-t border-border p-2 lg:flex">
+    <div class="hidden shrink-0 border-t border-border p-2 lg:flex">
       <button
         type="button"
         aria-controls="app-sidebar"

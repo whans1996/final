@@ -24,8 +24,9 @@ const lg = computed(() => props.inlineSearchFrom === 'lg')
 const inlineClass = computed(() => (lg.value ? 'hidden lg:flex' : 'hidden sm:flex'))
 const compactOnly = computed(() => (lg.value ? 'lg:hidden' : 'sm:hidden'))
 
+// NU-1c: 헤더 아이콘 버튼은 모두 물음길 .q-ib 모양(1.5px 선·surface·잉크 아이콘, ThemeToggle·NotificationBell과 같음)
 const iconButton =
-  'flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
+  'flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-sm border-[1.5px] border-border-input bg-surface text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
 </script>
 
 <template>
@@ -39,7 +40,9 @@ const iconButton =
         :to="member ? '/dashboard' : '/'"
         class="flex shrink-0 items-center gap-2 rounded-sm whitespace-nowrap text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        <span data-wordmark="ko" class="text-lg font-black tracking-[-0.02em]">왜이코드</span>
+        <span data-wordmark="ko" class="text-[1.125rem] leading-none font-black tracking-[-0.02em]"
+          >왜이코드</span
+        >
         <span
           data-wordmark="en"
           class="hidden font-num text-xs font-medium text-text-muted sm:inline"
