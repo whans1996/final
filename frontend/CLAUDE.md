@@ -39,7 +39,7 @@ src/
   - `StepRail`(`steps=[{key,label}]`, `v-model`, `label`): 선로 단계 표시(지나옴 작은 ■·지금 큰 ■·남음 □), 누르기·←→, 움직임 1
   - `ScenarioTabs`(`items=[{value,label,meta?}]`, `v-model`): 세로 시나리오 목록, ↑↓·Home·End로 포커스, Enter·Space로 고름
   - `FactLine`(`items=[{label,value,attrs?}]`, `attrs`는 그 항목 줄에 붙음 예 `data-stat`): 숫자 타일 대신 고정폭 사실 한 줄 `<dl>`
-  - `EvidenceMark`(`kind` code ■·partial ◩·ai □·guess ?·none –, `label`로 글자만 바꿈): 기호와 글자를 늘 함께, 색 없이
+  - `EvidenceMark`(`kind` code ■·partial ◧(NU-1g, 이전 ◩)·ai □·guess ?·none –, `label`로 글자만 바꿈): 기호와 글자를 늘 함께, 색 없이
   - `BaseKbd`(`keys=['Ctrl','K']`): 키캡. 맥은 `Ctrl`·`Mod`가 ⌘
   - `BasePopover`(`title`, `#trigger`·기본 슬롯, `v-model:open`): 640 이상은 트리거 근처 1px 선 상자(Esc는 트리거로 포커스 복귀, 바깥 클릭은 누른 곳으로), 미만은 아래 시트(버튼·링크 44px)
   - `BaseDisclosure`(`label`, `v-model:open`): 바로 아래에 펼침 (▸/▾, `aria-expanded`)
@@ -53,7 +53,7 @@ src/
   - `EvidenceLine`(`from` 요소·`to` 요소 또는 [첫 줄, 끝 줄]·`container`, `@done`): container를 `relative`로 두고 그 안에 넣는다. 요소가 바뀔 때만 0.42초 그리고 `done`(형광펜은 `done`에서 칠한다). 잴 수 없으면 `done`이 없다. 좁은 화면 세로 배치에서는 선이 코드를 가로지르므로 숨기는 쪽을 권한다
   - `RedPen`(`variant` circle·strike·underline·slash, `play`, `tone` pen·ok, `label`): ○·／ 글자나 `label`을 꼭 함께 둔다(`label`은 `play`일 때만 읽힌다). 짧은 글에만 감싼다
   - `TextHighlighter`(`delay` ms·`threshold`·`as`): 들어오면 형광펜(`highlight` + `text-on-highlight`)을 늦춰 칠한다. 코드 줄은 기존 `hl-sweep` 클래스
-  - composable `useInView(el, { threshold })`(IO 없으면 true)·`usePointerTilt(el)`(`style`의 `--tilt-x`·`--tilt-y`, 재는 요소는 바깥 래퍼)
+  - composable `useInView(el, { threshold })`(IO 없으면 true)·`usePointerTilt(el)`(`style`의 `--tilt-x`·`--tilt-y`, 재는 요소는 바깥 래퍼)·`useSeenOnce(el, { threshold })`(NU-1g: `{ seen, reduced, replay }`. 한 번 들어오면 `seen`이 계속 true, 동작 줄이기면 처음부터 true. `replay()`는 두 그림 틀 뒤 다시 켠다. 다시 보기가 처음부터 돌게 transition 클래스는 `seen`일 때만 붙인다)
 - **금지 목록** (WP-12a, 12-15 NU-1a 물음길로 개정, `docs/specs/NU-1-new-ui-question-path.md` 5.4절). 🤖 = `src/__tests__/uiBans.spec.js`가 소스에서 자동으로 막는다 (class 토큰 단위, 주석·문구 속 단어는 걸리지 않음). 나머지는 리뷰로 본다
   - 🤖 스피너·깜빡이·맥박(`animate-spin`·`animate-pulse`·`animate-ping`·`animate-bounce`): 로딩은 "불러오는 중" 글자 한 줄, 버튼은 `loadingLabel`
   - 🤖 그라데이션 글자(`bg-clip-text`, CSS `background-clip: text`), 🤖 발광(`drop-shadow-*`, CSS `drop-shadow(`), 🤖 hover 들어 올림(`hover:-translate-*`·`hover:scale-*`), 🤖 lucide 반짝이 아이콘(`Sparkles`·`Sparkle`), 🤖 스크롤 연출 라이브러리 `gsap` import

@@ -28,14 +28,17 @@ const byVersion = computed(() => {
   return groups
 })
 
-const pathRoot = ref(null)
-const { seen } = useSeenOnce(pathRoot, { threshold: 0.1 })
-const dotDelay = (index) => `${0.3 + index * 0.35}s`
-
 const unversioned = computed(() => byVersion.value.get(null) ?? [])
 const groups = computed(() =>
   props.versions.map((version) => ({ version, analyses: byVersion.value.get(version.id) ?? [] })),
 )
+
+// 화면보다 긴 목록도 켜지게 조금만 보여도 그린다 (QPath 메모 "긴 길은 threshold 0")
+const pathRoot = ref(null)
+const { seen } = useSeenOnce(pathRoot, { threshold: 0 })
+// 점은 길(1.3초) 안에 모두 찍는다: 버전이 많으면 간격을 줄인다
+const dotDelay = (index) =>
+  `${(0.3 + index * Math.min(0.35, 1 / Math.max(groups.value.length, 1))).toFixed(2)}s`
 </script>
 
 <template>
@@ -72,8 +75,12 @@ const groups = computed(() =>
       data-role="version-path"
     >
       <span
-        class="absolute top-5 bottom-5 left-[11px] w-[3px] origin-top rounded-full bg-evidence transition-transform duration-[1300ms] ease-(--vn-ease) motion-reduce:transition-none"
-        :class="seen ? 'scale-y-100' : 'scale-y-0'"
+        class="absolute top-5 bottom-5 left-[11px] w-[3px] origin-top rounded-full bg-evidence"
+        :class="
+          seen
+            ? 'scale-y-100 transition-transform duration-[1300ms] ease-(--vn-ease) motion-reduce:transition-none'
+            : 'scale-y-0'
+        "
         aria-hidden="true"
         data-role="version-line"
         :data-drawn="seen ? 'true' : 'false'"
@@ -85,10 +92,12 @@ const groups = computed(() =>
         :data-version-id="version.id"
       >
         <span
-          class="absolute top-[18px] -left-[37px] size-[19px] rounded-full border-4 border-evidence transition-[opacity,scale] duration-[400ms] ease-(--vn-ease) motion-reduce:transition-none"
+          class="absolute top-[18px] -left-[37px] size-[19px] rounded-full border-4 border-evidence"
           :class="[
             index === 0 ? 'bg-evidence ring-6 ring-primary-soft' : 'bg-surface',
-            seen ? 'scale-100 opacity-100' : 'scale-20 opacity-0',
+            seen
+              ? 'scale-100 opacity-100 transition-[opacity,scale] duration-[400ms] ease-(--vn-ease) motion-reduce:transition-none'
+              : 'scale-20 opacity-0',
           ]"
           :style="{ transitionDelay: seen ? dotDelay(index) : '0s' }"
           aria-hidden="true"

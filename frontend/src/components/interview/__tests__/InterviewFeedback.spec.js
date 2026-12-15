@@ -5,6 +5,7 @@ import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
 import { feedback } from './fixtures'
 import {
   REDUCED,
+  mockIntersectionObserver,
   mockMatchMedia,
   restoreBrowserMocks,
 } from '@/components/motion/__tests__/motionEnv'
@@ -12,6 +13,7 @@ import {
 async function mountFeedback(
   f = feedback(),
   keyPoints = ['컨트롤러가 받는다', '서비스가 처리한다'],
+  extraProps = {},
 ) {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -20,7 +22,7 @@ async function mountFeedback(
   await router.push('/concepts/1')
   await router.isReady()
   return mount(InterviewFeedback, {
-    props: { feedback: f, keyPoints },
+    props: { feedback: f, keyPoints, ...extraProps },
     global: { plugins: [router] },
   })
 }
@@ -145,6 +147,51 @@ describe('InterviewFeedback 빨간 펜 채점 (NU-1g AC-T2)', () => {
     expect(stroke(wrapper.get('[data-variant="underline"]'))).toContain('stroke-dashoffset: 1')
     await vi.advanceTimersByTimeAsync(1000)
     expect(stroke(wrapper.get('[data-quote] [data-variant="strike"]'))).toContain('vn-draw')
+  })
+
+  it('NU1g AC-T2 채점은 피드백이 화면에 들어올 때 시작한다', async () => {
+    vi.useFakeTimers()
+    mockMatchMedia()
+    const observers = mockIntersectionObserver()
+    const wrapper = await mountFeedback(withError())
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(stroke(wrapper.get('[data-variant="underline"]'))).toContain('stroke-dashoffset: 1')
+
+    observers[0].emit(true)
+    await vi.advanceTimersByTimeAsync(60)
+    expect(stroke(wrapper.get('[data-variant="underline"]'))).toContain('vn-draw')
+  })
+
+  it('NU1g AC-T2 접혀 있던 피드백(summaryFirst)은 펼칠 때 채점을 다시 그린다', async () => {
+    vi.useFakeTimers()
+    mockMatchMedia()
+    const wrapper = await mountFeedback(withError(), undefined, { summaryFirst: true })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(wrapper.find('[data-quote]').exists()).toBe(false)
+
+    await wrapper.get('[data-action="toggle-feedback"]').trigger('click')
+    const quote = () => wrapper.get('[data-quote] [data-variant="strike"]')
+    expect(stroke(quote())).toContain('stroke-dashoffset: 1')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(stroke(quote())).toContain('vn-draw')
+  })
+
+  it('NU1g AC-T2 긴 인용은 여러 줄이라 글자 취소선으로 긋는다', async () => {
+    vi.useFakeTimers()
+    mockMatchMedia()
+    const long = '컨트롤러가 트랜잭션을 열고 저장소까지 직접 불러서 저장한다'
+    const wrapper = await mountFeedback(
+      feedback({
+        grade: 'PARTIAL',
+        conceptErrors: [{ quote: long, correction: '서비스가 저장한다', concept: null }],
+      }),
+    )
+    const strike = () => wrapper.get('[data-quote] [data-role="quote-strike"]')
+    expect(wrapper.find('[data-quote] [data-variant="strike"]').exists()).toBe(false)
+    expect(strike().classes()).not.toContain('line-through')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(strike().classes()).toContain('line-through')
+    expect(strike().text()).toContain(long)
   })
 
   it('NU1g AC-G3 동작 줄이기면 다 그린 끝 상태이고 다시 보기 버튼이 없다', async () => {

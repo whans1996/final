@@ -32,7 +32,7 @@ const count = (m) => m.questionCount ?? m.total
 // NU-1g AC-T5 (시안 Q-Career-Team "팀 프로젝트"): glow면 들어올 때 막대가 0에서 자라고 그 위로 빛이 한 번 지나간다.
 // 팀 프로젝트 화면만 켠다(화면마다 대표 연출 하나). 동작 줄이기면 끝 상태(값만큼 찬 막대, 빛 없음)다.
 const barRoot = ref(null)
-const { seen } = useSeenOnce(barRoot, { threshold: 0.1 })
+const { seen } = useSeenOnce(barRoot, { threshold: 0 })
 const delay = (index, extra = 0) => `${(0.15 + index * 0.12 + extra).toFixed(2)}s`
 function barStyle(rate, index) {
   if (!props.glow) return { width: `${rate}%` }

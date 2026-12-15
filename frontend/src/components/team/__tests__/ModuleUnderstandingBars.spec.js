@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { mount, RouterLinkStub } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import ModuleUnderstandingBars from '../ModuleUnderstandingBars.vue'
-import NcsUnderstandingBars from '../NcsUnderstandingBars.vue'
 import {
   REDUCED,
   mockIntersectionObserver,
@@ -50,21 +49,11 @@ describe('이해도 막대 빛 (NU-1g AC-T5)', () => {
     expect(wrapper.find('[data-role="bar-glint"]').exists()).toBe(false)
   })
 
-  it('NU1g AC-G3 동작 줄이기면 들어오기 전에도 끝 상태다 (능력단위 막대도 같다)', () => {
+  it('NU1g AC-G3 동작 줄이기면 들어오기 전에도 끝 상태다', () => {
     mockMatchMedia(REDUCED)
     mockIntersectionObserver()
     expect(mountBars({ glow: true }).get('[data-role="bar"]').attributes('style')).toContain(
       'width: 78%',
     )
-    const ncs = mount(NcsUnderstandingBars, {
-      props: {
-        units: [
-          { code: 'U1', name: '서버 프로그램 구현', subClass: '응용SW', total: 5, correctRate: 70 },
-        ],
-        glow: true,
-      },
-      global: { stubs: { RouterLink: RouterLinkStub } },
-    })
-    expect(ncs.get('[data-role="bar"]').attributes('style')).toContain('width: 70%')
   })
 })

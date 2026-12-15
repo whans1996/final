@@ -34,7 +34,7 @@ const pointsId = `interview-points-${props.question.id}`
       <span class="min-w-0 wrap-anywhere">{{ question.question }}</span>
     </h4>
 
-    <EvidenceLinks :evidence="question.evidence" :analysis-id="analysisId" />
+    <EvidenceLinks :evidence="question.evidence" :analysis-id="analysisId" mark />
 
     <div v-if="question.concepts.length" class="flex flex-wrap items-center gap-2">
       <span class="text-sm text-text-muted">관련 카드</span>

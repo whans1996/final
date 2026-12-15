@@ -27,9 +27,13 @@ const stations = computed(() => {
     initial: [...(m.nickname ?? '?')][0]?.toUpperCase() ?? '?',
     achieved: Boolean(m.achieved),
     left: n <= 1 ? 50 : 8 + (i * 84) / (n - 1),
-    delay: `${(0.3 + i * 0.3).toFixed(1)}s`,
+    // 점은 길(1.2초) 안팎에 모두 찍는다: 사람이 많으면 간격을 줄인다
+    delay: `${(0.3 + i * Math.min(0.3, 1.2 / n)).toFixed(2)}s`,
   }))
 })
+// 팀은 최대 10명이라 좁은 화면에서 점이 겹치지 않게 6명이 넘으면 점을 줄이고 이름을 뺀다(이름은 아래 목록에 있다)
+const crowded = computed(() => stations.value.length > 6)
+const stationLabel = (s) => `${s.achieved ? '○' : '–'}${crowded.value ? '' : ` ${s.nickname}`}`
 // 길(4%~96%) 안에서 마지막으로 달성한 팀원 점까지 채운다
 const fillPercent = computed(() => {
   const done = stations.value.filter((s) => s.achieved)
@@ -74,8 +78,12 @@ const pathLabel = computed(
     >
       <span class="absolute inset-x-[4%] top-[20px] h-1 rounded-full bg-border">
         <i
-          class="absolute inset-y-0 left-0 origin-left rounded-full bg-evidence transition-transform duration-[1200ms] ease-(--vn-ease) motion-reduce:transition-none"
-          :class="seen ? 'scale-x-100' : 'scale-x-0'"
+          class="absolute inset-y-0 left-0 origin-left rounded-full bg-evidence"
+          :class="
+            seen
+              ? 'scale-x-100 transition-transform duration-[1200ms] ease-(--vn-ease) motion-reduce:transition-none'
+              : 'scale-x-0 transition-none'
+          "
           :style="{ width: `${fillPercent}%`, transitionDelay: seen ? '0.2s' : '0s' }"
           data-role="goal-line"
         ></i>
@@ -83,25 +91,33 @@ const pathLabel = computed(
       <span
         v-for="s in stations"
         :key="s.userId"
-        class="absolute top-0 flex w-12 -translate-x-1/2 sm:w-20 flex-col items-center gap-1 transition-[opacity,scale] duration-[400ms] ease-(--vn-ease) motion-reduce:transition-none"
-        :class="seen ? 'scale-100 opacity-100' : 'scale-40 opacity-0'"
+        class="absolute top-0 flex -translate-x-1/2 flex-col items-center gap-1"
+        :class="[
+          crowded ? 'w-8' : 'w-12 sm:w-20',
+          seen
+            ? 'scale-100 opacity-100 transition-[opacity,scale] duration-[400ms] ease-(--vn-ease) motion-reduce:transition-none'
+            : 'scale-40 opacity-0 transition-none',
+        ]"
         :style="{ left: `${s.left}%`, transitionDelay: seen ? s.delay : '0s' }"
         :data-station="s.userId"
         :data-achieved="s.achieved ? 'true' : 'false'"
       >
         <span
-          class="grid size-11 place-items-center rounded-full border-[3px] font-bold"
-          :class="
+          class="grid place-items-center rounded-full border-[3px] font-bold"
+          :class="[
+            crowded ? 'size-8 text-xs' : 'size-11',
             s.achieved
               ? 'border-evidence bg-primary-soft text-primary'
-              : 'border-border bg-surface text-text-muted'
-          "
+              : 'border-dashed border-border bg-surface text-text-muted',
+          ]"
           >{{ s.initial }}</span
         >
+        <!-- 상태는 색만이 아니라 모양으로도: 달성 ○, 아직 – (사람이 많으면 이름은 아래 목록에만) -->
         <small
           class="max-w-full truncate text-xs"
           :class="s.achieved ? 'font-bold text-text' : 'text-text-muted'"
-          >{{ s.nickname }}</small
+          data-role="station-label"
+          >{{ stationLabel(s) }}</small
         >
       </span>
     </div>

@@ -2,6 +2,7 @@
 // useInView가 true가 되면 seen이 true로 바뀌고 다시 false가 되지 않는다(나갔다 들어와도 다시 그리지 않는다, NU-1 AC-G5).
 // 동작 줄이기면 처음부터 true라 끝 상태로 바로 보인다(AC-G3). IntersectionObserver가 없는 환경(jsdom)도 useInView가 true다.
 // replay()는 끝 상태를 잠깐 풀었다가 다음 그림 틀에 다시 켜서 같은 전환을 한 번 더 돈다("다시 보기" 버튼).
+// 그러려면 쓰는 쪽은 transition 클래스를 seen일 때만 붙인다(꺼질 때도 전환이 돌면 거의 끝 값에서 되돌아온다, NU-1g reviewer).
 import { readonly, ref, watch } from 'vue'
 import { useInView } from './useInView'
 import { useReducedMotion } from './useReducedMotion'

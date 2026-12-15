@@ -87,6 +87,7 @@ describe('팀 목표 길 (NU-1g AC-T5)', () => {
   afterEach(() => {
     delete window.matchMedia
     delete window.IntersectionObserver
+    vi.unstubAllGlobals()
   })
 
   it('NU1g AC-T5 길 그림은 role=img 한 덩어리이고 달성한 팀원을 앞에 놓아 거기까지 채운다', async () => {
@@ -114,21 +115,47 @@ describe('팀 목표 길 (NU-1g AC-T5)', () => {
     expect(wrapper.findAll('[data-challenge-member]')).toHaveLength(3)
   })
 
-  it('NU1g AC-T5 "다시 보기"가 길을 다시 그린다', async () => {
+  it('NU1g AC-T5 "다시 보기"가 길을 처음(빈 길)부터 다시 그린다', async () => {
     const { mockMatchMedia } = await import('@/components/motion/__tests__/motionEnv')
     mockMatchMedia()
     const frames = []
-    window.requestAnimationFrame = (fn) => frames.push(fn)
+    vi.stubGlobal('requestAnimationFrame', (fn) => frames.push(fn))
     const wrapper = mount(TeamChallengeProgress, { props: { challenge: challenge() } })
     expect(wrapper.get('[data-role="goal-path"]').attributes('data-drawn')).toBe('true')
 
     await wrapper.get('[data-action="replay-goal-path"]').trigger('click')
     expect(wrapper.get('[data-role="goal-path"]').attributes('data-drawn')).toBe('false')
+    // 꺼진 동안에는 전환 없이 바로 빈 길로 돌아가야 다시 그릴 때 처음부터 돈다 (reviewer 지적)
+    const line = () => wrapper.get('[data-role="goal-line"]').classes()
+    expect(line()).toContain('transition-none')
+    expect(line()).not.toContain('transition-transform')
+    expect(wrapper.get('[data-station]').classes()).toContain('transition-none')
     frames.shift()()
     frames.shift()()
     await nextTick()
     expect(wrapper.get('[data-role="goal-path"]').attributes('data-drawn')).toBe('true')
-    delete window.requestAnimationFrame
+    expect(line()).toContain('transition-transform')
+  })
+
+  it('NU1g AC-T5 달성은 색만이 아니라 ○·– 글자로도 보이고, 7명 이상이면 점에서 이름을 뺀다', async () => {
+    const few = mount(TeamChallengeProgress, { props: { challenge: challenge() } })
+    const labels = few.findAll('[data-station] [data-role="station-label"]').map((s) => s.text())
+    expect(labels).toEqual(['○ jsk', '– vibecoder', '– newbie'])
+
+    const members = Array.from({ length: 8 }, (_, i) => ({
+      userId: 100 + i,
+      nickname: `member${i}`,
+      role: 'MEMBER',
+      attempt: null,
+      achieved: i < 2,
+    }))
+    const many = mount(TeamChallengeProgress, {
+      props: { challenge: challenge({ members, memberCount: 8, achievedMemberCount: 2 }) },
+    })
+    const crowded = many.findAll('[data-station] [data-role="station-label"]').map((s) => s.text())
+    expect(crowded).toEqual(['○', '○', '–', '–', '–', '–', '–', '–'])
+    // 이름은 아래 글 목록에 그대로 있다
+    expect(many.findAll('[data-challenge-member]')).toHaveLength(8)
   })
 
   it('NU1g AC-G3 동작 줄이기면 끝 상태이고 다시 보기 버튼이 없다', async () => {

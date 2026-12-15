@@ -6,10 +6,13 @@
 // NU-1g AC-T2 빨간 펜 채점 (시안 Q-Career-Team "면접 질문"): 등급 밑줄 → 빠진 점 ／에 동그라미 → 틀린 말(quote) 긋기를
 // 0.3초 간격으로 한 번 그린다. 짚은 점은 ○(text-ok). 표시는 늘 ○·／ 글자와 aria-label을 함께 둔다(색만으로 구분하지 않음).
 // "채점 다시 보기"(data-action=replay-grading)가 처음부터 다시 그리고, 동작 줄이기면 다 그린 끝 상태로 바로 보인다.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+// 채점은 피드백이 화면에 들어올 때 시작하고(useInView), summaryFirst로 접혀 있던 피드백은 펼칠 때 다시 그린다.
+// 긴 인용은 여러 줄이라 RedPen 한 획이 첫 줄만 그으므로 글자 취소선(빨간 펜 색)으로 긋는다.
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import RedPen from '@/components/motion/RedPen.vue'
+import { useInView } from '@/composables/useInView'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { gradeLabel } from '@/utils/interviewFormat'
 import { reviewLabel } from '@/utils/quizFormat'
@@ -79,13 +82,30 @@ function startGrading() {
 const isDrawn = (step) => drawn.value > step
 const quoteStep = (errorIndex) =>
   quoteStart.value + props.feedback.conceptErrors.slice(0, errorIndex).filter((e) => e.quote).length
+// RedPen strike는 한 줄 획이라 짧은 인용에만 쓴다 (frontend/CLAUDE.md "짧은 글에만 감싼다")
+const LONG_QUOTE = 24
+const isLongQuote = (quote) => quote.length > LONG_QUOTE
 
-onMounted(startGrading)
+const root = ref(null)
+const { inView } = useInView(root, { threshold: 0.1 })
+let started = false
+watch(
+  inView,
+  (value) => {
+    if (!value || started) return
+    started = true
+    startGrading()
+  },
+  { immediate: true },
+)
+watch(expanded, (value) => {
+  if (value && started) startGrading()
+})
 onBeforeUnmount(stopTimer)
 </script>
 
 <template>
-  <div class="flex flex-col gap-3" data-feedback>
+  <div ref="root" class="flex flex-col gap-3" data-feedback>
     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <p class="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <RedPen
@@ -197,7 +217,14 @@ onBeforeUnmount(stopTimer)
           <!-- 이슈 460: 인용은 내 답 원문에 있을 때만 온다 (없으면 바로잡기만) -->
           <p v-if="error.quote" class="wrap-anywhere text-sm" data-quote>
             <span class="text-text-muted">내 답:</span>{{ ' '
-            }}<RedPen
+            }}<span
+              v-if="isLongQuote(error.quote)"
+              class="decoration-pen decoration-2"
+              :class="isDrawn(quoteStep(index)) ? 'line-through' : ''"
+              data-role="quote-strike"
+              >‘{{ error.quote }}’</span
+            ><RedPen
+              v-else
               :key="`quote-${round}-${index}`"
               variant="strike"
               :play="isDrawn(quoteStep(index))"

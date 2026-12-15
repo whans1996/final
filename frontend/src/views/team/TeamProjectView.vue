@@ -385,7 +385,7 @@ async function onOwnershipSaved() {
           data-section="ncs-units"
         >
           <h2 class="text-lg">능력단위별 이해도</h2>
-          <NcsUnderstandingBars :units="project.ncsUnits" glow />
+          <NcsUnderstandingBars :units="project.ncsUnits" />
         </section>
 
         <TeamJobDistribution :jobs="project.jobs ?? []" />

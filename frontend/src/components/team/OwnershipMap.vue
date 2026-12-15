@@ -85,7 +85,8 @@ function warning(folder) {
               data-action="lift-folder"
               @click="picked = folder.path"
             >
-              <span data-role="folder-path">{{ folder.path }}/</span>
+              <span data-role="folder-path">{{ folder.path }}/</span
+              ><span class="sr-only"> 지도에서 띄우기</span>
             </button>
             <BaseBadge v-if="folder.missing" tone="warning" data-role="missing-folder"
               >지금 분석에 없는 폴더예요</BaseBadge
