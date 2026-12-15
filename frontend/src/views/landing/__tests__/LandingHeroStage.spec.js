@@ -16,8 +16,8 @@ const {
 } = await import('../LandingHeroStage.vue')
 
 let wrapper
-function mountStage() {
-  wrapper = mount(LandingHeroStage, { attachTo: document.body })
+function mountStage(props = {}) {
+  wrapper = mount(LandingHeroStage, { props, attachTo: document.body })
   return wrapper
 }
 
@@ -178,5 +178,50 @@ describe('LandingHeroStage 동작 줄이기 (NU-1d AC-D5)', () => {
     stage.dispatchEvent(move)
     await nextTick()
     expect(w.get('[data-role="hero-scene"]').attributes('style')).toContain('--tilt-x: 0deg')
+  })
+})
+
+describe('LandingHeroStage 길 위치 다시 재기 (NU-1d AC-D1, reviewer)', () => {
+  it('NU1d AC-D1 파일이 켜져 떠오르면 그 위치를 다시 재어 길이 파일을 지난다', async () => {
+    const w = mountStage()
+    await nextTick()
+    // 무대 상자 (0,0) 600×640, 배율 1. 앵커는 켜지면 20px 위로 뜬다
+    w.get('[data-role="hero-scene"]').element.parentElement.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 600,
+      height: 640,
+    })
+    const tiles = routeTiles(w)
+    tiles.forEach((tile, i) => {
+      const anchor = tile.element.querySelector('i')
+      anchor.getBoundingClientRect = () => ({
+        left: 200 + i * 10,
+        top: 200 + i * 80 - (tile.attributes('data-lit') === 'true' ? 20 : 0),
+        width: 1,
+        height: 0,
+      })
+    })
+
+    vi.advanceTimersByTime(INTRO_MS + 50)
+    await nextTick()
+    await nextTick()
+    vi.advanceTimersByTime(50)
+    await nextTick()
+
+    const d = w.getComponent({ name: 'QPath' }).props('d')
+    // 마지막 파일(켜져 20px 뜬 위치: 230, 420)을 지난다
+    expect(d).toContain('230 420')
+  })
+})
+
+describe('LandingHeroStage still (?motion=off 스크린샷, reviewer)', () => {
+  it('NU1d AC-D5 still이면 처음부터 끝 상태이고 빛 점이 없다', async () => {
+    const w = mountStage({ still: true })
+    await nextTick()
+
+    expect(phase(w)).toBe('done')
+    expect(litCount(w)).toBe(4)
+    expect(w.getComponent({ name: 'QPath' }).props('glow')).toBe(false)
   })
 })

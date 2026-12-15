@@ -7,7 +7,7 @@
 // 연출: 히어로 무대(연출 1)와 스크롤 펴짐(연출 2). 펴짐은 [data-unfold] 절마다 문서 스크롤로 CSS 변수 --p(0→1) 하나만 바꾸고
 // (spec 5.4 "랜딩 스크롤 펴짐 --p 하나는 예외"), 동작 줄이기·?motion=off(ui-check 스크린샷)면 처음부터 1이다 (AC-D5).
 // 전역 keydown은 듣지 않는다 (AC-D2). ?motion=off면 투어가 1단계에서 멈춘 채 나온다 (WP-12b AC5).
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
@@ -61,14 +61,22 @@ function onScroll() {
   if (!frame) unfold()
 }
 watch(flat, unfold)
+// 글꼴·아래 절 높이가 늦게 정해지면 절 위치가 바뀌므로 다음 틱과 크기가 바뀔 때도 다시 잰다
+let resizeObserver = null
 onMounted(() => {
   unfold()
+  nextTick(unfold)
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', onScroll)
+  if (typeof ResizeObserver === 'function' && root.value) {
+    resizeObserver = new ResizeObserver(onScroll)
+    resizeObserver.observe(root.value)
+  }
 })
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('resize', onScroll)
+  resizeObserver?.disconnect()
   if (frame) cancelAnimationFrame(frame)
 })
 
@@ -94,7 +102,7 @@ const container = 'mx-auto w-full max-w-[1080px] px-4 sm:px-6'
     <LandingTopBar />
     <main id="main" tabindex="-1" class="flex flex-1 flex-col gap-20 pb-20 outline-none">
       <div :class="wide">
-        <LandingHero @show-sample="showSample" />
+        <LandingHero :still="still" @show-sample="showSample" />
       </div>
 
       <section

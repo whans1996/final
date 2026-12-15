@@ -11,6 +11,10 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import LandingHeroStage from './LandingHeroStage.vue'
 import { SIGNUP_TO } from './links'
 
+defineProps({
+  // ?motion=off (ui-check·PR 스크린샷): 무대를 끝 상태로 멈춘다
+  still: { type: Boolean, default: false },
+})
 const emit = defineEmits(['show-sample'])
 </script>
 
@@ -62,14 +66,14 @@ const emit = defineEmits(['show-sample'])
           이미 계정이 있다면 <RouterLink to="/login" class="font-bold">로그인</RouterLink>
         </p>
       </div>
-      <LandingHeroStage />
+      <LandingHeroStage :still="still" />
     </div>
     <p
       data-role="hero-cue"
       class="m-0 flex items-center justify-center gap-2 text-sm text-text-muted"
     >
       <ArrowDown class="size-4 text-evidence" aria-hidden="true" />
-      내려 보면 지도가 펴지며 샘플 분석을 따라가요
+      아래에서 샘플 분석을 파일 순서대로 따라가 봐요
     </p>
   </section>
 </template>

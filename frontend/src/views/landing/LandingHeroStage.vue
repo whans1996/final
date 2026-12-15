@@ -92,10 +92,17 @@ import { useInView } from '@/composables/useInView'
 import { usePointerTilt } from '@/composables/usePointerTilt'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 
-const reduced = useReducedMotion()
+const props = defineProps({
+  // ?motion=off (ui-check·PR 스크린샷): 동작 줄이기처럼 처음부터 끝 상태, 빛 점·기울기 없음
+  still: { type: Boolean, default: false },
+})
+
+const motionReduced = useReducedMotion()
+const reduced = computed(() => motionReduced.value || props.still)
 const stage = ref(null)
 const box = ref(null)
-const anchors = ref([])
+// 길이 지나는 파일 타일의 기준점 (렌더에는 쓰지 않는다)
+const anchors = []
 
 const { inView } = useInView(stage, { threshold: 0.2 })
 const { style: tiltStyle } = usePointerTilt(stage)
@@ -154,7 +161,7 @@ function measure() {
   const rect = el?.getBoundingClientRect?.()
   if (!rect?.width) return
   const s = rect.width / W
-  const next = anchors.value.map((a) => {
+  const next = anchors.map((a) => {
     const r = a?.getBoundingClientRect?.()
     return r ? [(r.left - rect.left) / s, (r.top + r.height / 2 - rect.top) / s] : null
   })
@@ -173,7 +180,10 @@ function resize() {
   remeasure()
 }
 
+// 파일이 켜지면 타일이 떠오르므로(translateZ) 다시 잰다: 켜질 때 한 번, 떠오르기가 끝날 때(transitionend) 한 번.
+// 끝(done)이 되면 기울기가 0°에서 지금 값으로 바뀌므로 그때도 잰다
 watch(tiltStyle, remeasure)
+watch([lit, phase], () => nextTick(remeasure))
 watch(scale, () => nextTick(remeasure))
 
 let observer = null
@@ -193,7 +203,7 @@ onBeforeUnmount(() => {
 
 function setAnchor(i) {
   return (el) => {
-    anchors.value[i] = el
+    anchors[i] = el
   }
 }
 
@@ -250,6 +260,7 @@ const planes = LAYERS.map((layer, i) => ({ ...layer, z: (LAYERS.length - 1 - i) 
                   v-for="(file, j) in plane.files"
                   :key="file"
                   :data-route="j === plane.route ? i : undefined"
+                  @transitionend="j === plane.route && remeasure()"
                   :data-lit="j === plane.route ? String(lit > i) : undefined"
                   class="relative rounded-sm border-[1.5px] px-2.5 py-2 font-mono text-xs leading-none font-bold"
                   :class="
@@ -285,7 +296,7 @@ const planes = LAYERS.map((layer, i) => ({ ...layer, z: (LAYERS.length - 1 - i) 
             :view-box="`0 0 ${W} ${H}`"
             :draw-ms="INTRO_MS"
             :stroke-width="5"
-            glow
+            :glow="!props.still"
             :threshold="0.2"
             class="pointer-events-none absolute inset-0 size-full"
           />

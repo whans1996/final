@@ -67,11 +67,7 @@ const pill =
             <template v-if="index === 0">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span :class="[pill, 'border-border-input bg-surface text-text-muted']">입문</span>
-                <span
-                  :class="[
-                    pill,
-                    'border-evidence bg-surface text-text shadow-[inset_0_-3px_0_var(--color-evidence)]',
-                  ]"
+                <span :class="[pill, 'border-evidence border-b-[3px] bg-surface text-text']"
                   >주니어</span
                 >
                 <span :class="[pill, 'border-border-input bg-surface text-text-muted']">숙련</span>
@@ -100,7 +96,7 @@ const pill =
             </template>
             <p v-else class="m-0">
               “중복 신청은
-              <mark class="rounded-[4px] bg-highlight px-1 text-on-highlight"
+              <mark class="rounded-sm bg-highlight px-1 text-on-highlight"
                 >StudyService 64번째 줄</mark
               >에서 저장소를 먼저 확인해서 막았어요.”
             </p>
