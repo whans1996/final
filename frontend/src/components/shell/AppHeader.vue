@@ -32,11 +32,19 @@ const iconButton =
   <header class="sticky top-0 z-30 border-b border-border bg-surface">
     <div class="flex h-14 items-center gap-2 px-3 sm:gap-4 sm:px-4">
       <slot name="menu-button" />
+      <!-- NU-1c AC-C1 로고 묶음 (Q-Rules 06): 로고 + "왜이코드"(18px·900) + "WayCode"(13px, 640 이상).
+           회원은 /dashboard, 비회원은 랜딩(/)으로 간다 -->
       <RouterLink
-        to="/"
-        class="shrink-0 rounded-sm text-lg font-bold whitespace-nowrap text-primary no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        data-logo
+        :to="member ? '/dashboard' : '/'"
+        class="flex shrink-0 items-center gap-2 rounded-sm whitespace-nowrap text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        왜이코드
+        <span data-wordmark="ko" class="text-lg font-black tracking-[-0.02em]">왜이코드</span>
+        <span
+          data-wordmark="en"
+          class="hidden font-num text-xs font-medium text-text-muted sm:inline"
+          >WayCode</span
+        >
       </RouterLink>
       <slot name="nav" />
       <div :class="[inlineClass, 'max-w-xl min-w-0 flex-1']">

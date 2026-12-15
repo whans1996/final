@@ -45,3 +45,32 @@ describe('ThemeToggle (F-29b AC10)', () => {
     expect(nextTheme('dark', false)).toBe('light')
   })
 })
+
+// NU-1c AC-C4: 모양만 물음길 아이콘 버튼(1.5px 선·surface·잉크)으로 바꾸고 동작·저장 키는 그대로다
+describe('ThemeToggle (NU-1c AC-C4)', () => {
+  beforeEach(() => {
+    useTheme().setTheme('light')
+  })
+
+  it('NU1c AC-C4 1.5px 선·surface 바탕·잉크 아이콘 버튼이고 터치 목표는 44px이다', () => {
+    const button = mount(ThemeToggle).find('button')
+
+    expect(button.classes()).toEqual(
+      expect.arrayContaining([
+        'size-11',
+        'border-[1.5px]',
+        'border-border-input',
+        'bg-surface',
+        'text-text',
+      ]),
+    )
+  })
+
+  it('NU1c AC-C4 누르면 지금처럼 vibenote.theme에 저장한다 (저장 키 그대로)', async () => {
+    const button = mount(ThemeToggle).find('button')
+    await button.trigger('click')
+
+    expect(THEME_KEY).toBe('vibenote.theme')
+    expect(localStorage.getItem('vibenote.theme')).toBe('dark')
+  })
+})

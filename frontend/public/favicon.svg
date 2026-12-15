@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 -18 156 156">
+  <!-- 물음길 로고 (NU-1c AC-C1, 시안 보드 Q-Rules 01·06): "?"가 풀려 길이 되고 끝에 점. 작은 크기라 획만 14 → 18 -->
+  <style>
+    path { stroke: #2347ff }
+    circle { fill: #2347ff }
+    @media (prefers-color-scheme: dark) {
+      path { stroke: #8fa2ff }
+      circle { fill: #8fa2ff }
+    }
+  </style>
+  <path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L130 110" fill="none" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="147" cy="110" r="9"/>
+</svg>
