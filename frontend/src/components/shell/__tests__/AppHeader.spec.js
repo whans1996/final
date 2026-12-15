@@ -92,6 +92,18 @@ describe('AppHeader (NU-1c AC-C1)', () => {
     expect(logo.find('[data-wordmark="en"]').classes()).toContain('text-xs')
   })
 
+  it('NU1c AC-C1 로고 묶음 맨 앞은 QLogo 24px이고 장식이라 링크 이름은 글자다', async () => {
+    const wrapper = await mountHeader({}, { member: true })
+    const logo = wrapper.find('a[data-logo]')
+    const svg = logo.element.firstElementChild
+
+    expect(svg.tagName.toLowerCase()).toBe('svg')
+    expect(svg.getAttribute('height')).toBe('24')
+    expect(svg.getAttribute('aria-hidden')).toBe('true')
+    expect(svg.getAttribute('role')).toBeNull()
+    expect(logo.text()).toContain('왜이코드')
+  })
+
   it('NU1c AC-C1 비회원 헤더의 로고 묶음은 지금처럼 랜딩(/)으로 간다', async () => {
     const wrapper = await mountHeader()
 

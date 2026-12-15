@@ -7,6 +7,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Search, X } from 'lucide-vue-next'
+import QLogo from '@/components/motion/QLogo.vue'
 import CommandPaletteButton from './CommandPaletteButton.vue'
 import HeaderSearch from './HeaderSearch.vue'
 import ThemeToggle from './ThemeToggle.vue'
@@ -40,6 +41,8 @@ const iconButton =
         :to="member ? '/dashboard' : '/'"
         class="flex shrink-0 items-center gap-2 rounded-sm whitespace-nowrap text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
+        <!-- 장식: 링크 이름은 옆 글자가 말한다 -->
+        <QLogo :size="24" decorative />
         <span data-wordmark="ko" class="text-[1.125rem] leading-none font-black tracking-[-0.02em]"
           >왜이코드</span
         >
