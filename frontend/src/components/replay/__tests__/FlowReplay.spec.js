@@ -228,6 +228,15 @@ describe('FlowReplay 단계 이동 (U-1a AC8)', () => {
     )
   })
 
+  it('NU1e AC-E4 판은 재생 칸이 넓을 때만 설명 옆에 두고, 좁으면 위에 쌓는다 (컨테이너 기준)', async () => {
+    const wrapper = mountReplay()
+    await flushPromises()
+    expect(wrapper.get('[data-replay]').classes()).toContain('@container')
+    const body = wrapper.get('[data-role="replay-body"]').classes()
+    expect(body).toContain('@4xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]')
+    expect(body.some((c) => c.startsWith('lg:grid-cols-'))).toBe(false)
+  })
+
   it('AC8 단계 symbol의 블록에 형광펜을 칠하고 범위 첫 줄로 스크롤한다', async () => {
     const wrapper = mountReplay()
     await flushPromises()

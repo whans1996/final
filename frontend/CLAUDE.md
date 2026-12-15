@@ -53,7 +53,7 @@ src/
   - `EvidenceLine`(`from` 요소·`to` 요소 또는 [첫 줄, 끝 줄]·`container`, `@done`): container를 `relative`로 두고 그 안에 넣는다. 요소가 바뀔 때만 0.42초 그리고 `done`(형광펜은 `done`에서 칠한다). 잴 수 없으면 `done`이 없다. 좁은 화면 세로 배치에서는 선이 코드를 가로지르므로 숨기는 쪽을 권한다
   - `RedPen`(`variant` circle·strike·underline·slash, `play`, `tone` pen·ok, `label`): ○·／ 글자나 `label`을 꼭 함께 둔다(`label`은 `play`일 때만 읽힌다). 짧은 글에만 감싼다
   - `TextHighlighter`(`delay` ms·`threshold`·`as`): 들어오면 형광펜(`highlight` + `text-on-highlight`)을 늦춰 칠한다. 코드 줄은 기존 `hl-sweep` 클래스
-  - 화면 쪽 조합 (NU-1e): 파일 탭 근거 목록 `components/analysis/CodeEvidenceList.vue`(`evidenceForFile(fileId, 개념 위치, 흐름)`으로 지금 파일의 개념·흐름 단계만, 항목은 `EvidenceLink`)에 포인터·포커스를 두면 `EvidenceLine` → `done`에서 `CodeViewer`의 `preview` 범위를 칠한다(`reveal`·`lineEls`, `boxed`면 상자가 세로로도 스크롤). 흐름 재생 층 쌓기는 `components/replay/LayerStack.vue`(판 4장, `index`만 받음)
+  - 화면 쪽 조합 (NU-1e): 파일 탭 근거 목록 `components/analysis/CodeEvidenceList.vue`(`evidenceForFile(fileId, 개념 위치, 흐름)`으로 지금 파일의 개념·흐름 단계만, 항목은 `EvidenceLink`)에 포인터·포커스를 두면 `EvidenceLine` → `done`에서 `CodeViewer`의 `preview` 범위를 칠한다(`reveal`·`lineEls`, `boxed`면 상자가 세로로도 스크롤). 흐름 재생 층 쌓기는 `components/replay/LayerStack.vue`(판 4장, `index`만 받음. `FlowReplay`가 `@container`라 재생 칸이 56rem(`@4xl`) 이상일 때만 설명 옆, 좁으면 위에 쌓는다)
   - composable `useInView(el, { threshold })`(IO 없으면 true)·`usePointerTilt(el)`(`style`의 `--tilt-x`·`--tilt-y`, 재는 요소는 바깥 래퍼)
 - **금지 목록** (WP-12a, 12-15 NU-1a 물음길로 개정, `docs/specs/NU-1-new-ui-question-path.md` 5.4절). 🤖 = `src/__tests__/uiBans.spec.js`가 소스에서 자동으로 막는다 (class 토큰 단위, 주석·문구 속 단어는 걸리지 않음). 나머지는 리뷰로 본다
   - 🤖 스피너·깜빡이·맥박(`animate-spin`·`animate-pulse`·`animate-ping`·`animate-bounce`): 로딩은 "불러오는 중" 글자 한 줄, 버튼은 `loadingLabel`

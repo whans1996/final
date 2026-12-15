@@ -9,7 +9,8 @@ export const AUTO_PLAY_MS = 4000
 // 범위 첫 줄을 코드 상자 가운데로 옮긴다. 위치는 utils/symbolRange가 찾고, 못 찾으면 파일 전체와 안내를 보여 준다.
 // 파일은 패널이 열린 동안 fileId별로 한 번만 부르고, 늦게 온 앞 단계 응답은 버린다 (useLatestRequest).
 // 동작 줄이기(reduce)면 자동 재생이 없고 형광펜·스크롤도 즉시다.
-// NU-1e AC-E4: 큰 화면(1024 이상)은 왼쪽에 층 쌓기(LayerStack, aria-hidden)를 두고 같은 index로 판·타일을 옮긴다. 읽기는 칩·단계 설명이 맡는다.
+// NU-1e AC-E4: 큰 화면(1024 이상)은 층 쌓기(LayerStack, aria-hidden)를 보이고 같은 index로 판·타일을 옮긴다. 읽기는 칩·단계 설명이 맡는다.
+// 재생 칸이 넓을 때(컨테이너 56rem 이상)만 판을 왼쪽에 나란히 두고, 좁으면(실행 흐름 탭 목록 옆 1280 등) 설명 위에 쌓아 설명 열이 좁아지지 않게 한다.
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, unref, watch } from 'vue'
 import { ChevronLeft, ChevronRight, List, Pause, Play } from 'lucide-vue-next'
 import { fetchAnalysisFile } from '@/api/analyses'
@@ -172,7 +173,7 @@ if (tabActive != null) {
 <template>
   <section
     ref="root"
-    class="flex min-w-0 flex-col gap-3 rounded-md focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    class="@container flex min-w-0 flex-col gap-3 rounded-md focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     data-replay
     aria-label="흐름 재생"
     tabindex="-1"
@@ -248,7 +249,10 @@ if (tabActive != null) {
       </li>
     </ol>
 
-    <div class="grid min-w-0 gap-7 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
+    <div
+      class="grid min-w-0 gap-7 @4xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] @4xl:items-start"
+      data-role="replay-body"
+    >
       <LayerStack class="hidden lg:block" :steps="steps" :index="index" />
       <div class="flex min-w-0 flex-col gap-3">
         <div v-if="step" class="flex min-w-0 flex-col gap-1">
