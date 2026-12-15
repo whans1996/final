@@ -213,7 +213,7 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
     expect(theme['--shadow-2']).toBe('var(--vn-shadow-2)')
     // 라이트 카드: 한 단계 (잉크 #14161b 12%)
     expect(light['--vn-shadow-1']).toBe('0 10px 30px -8px rgb(20 22 27 / 0.12)')
-    expect(light['--vn-shadow-2']).toMatch(/^0 \d+px \d+px -?\d+px rgb\(20 22 27 \/ 0\.\d+\)$/)
+    expect(light['--vn-shadow-2']).toBe('0 18px 48px -12px rgb(20 22 27 / 0.18)')
     // 다크 카드는 그림자 없음. Tailwind가 box-shadow를 여러 겹 목록으로 합치므로 none 대신 투명 그림자(shadow-none과 같은 값)
     expect(dark['--vn-shadow-1']).toBe('0 0 #0000')
     expect(dark['--vn-shadow-2']).toBe('0 0 0 1px var(--vn-border-input)')

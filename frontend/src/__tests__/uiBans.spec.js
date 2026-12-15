@@ -137,30 +137,29 @@ describe('랜딩 스크롤 연출 제거 (WP-12b AC6)', () => {
 })
 
 // NU-1a AC-A8: 무한 반복 애니메이션은 빛 점 keyframes(vn-glow-dot·vn-ring) 밖에서 쓰지 않는다 (NU-1 spec 5.4절).
-// 화면마다 반복은 선 위를 흐르는 빛 점 하나뿐이다. CSS 규칙·class(animate-[…])·인라인 style·Web Animations(iterations: Infinity)를 본다.
-// main.css도 src 안이라 함께 훑는다. 주석·안내 문구 속 단어("infinite")는 animation 선언이 아니면 걸리지 않는다
-const INFINITE = /(?<![a-z])infinite(?![a-z])/i // animate-[…_infinite]의 _ 앞뒤도 잡는다
-const INFINITE_OK = /(?<![a-z-])vn-(?:glow-dot|ring)(?![a-z-])/
+// 화면마다 반복은 선 위를 흐르는 빛 점 하나뿐이다. `infinite`가 나올 때마다 그 애니메이션 항목 하나(쉼표·콜론·따옴표·[ 뒤부터)를 보고
+// 허용 이름이 없으면 막는다: CSS 선언·`--animate-*` 테마 값·`animate-[…]` class·인라인 style·JS 대입이 모두 같은 규칙이다.
+// 빛 점도 shorthand 한 줄로 쓴다 (`animation: vn-glow-dot 2.4s var(--vn-ease) infinite`. iteration-count만 따로 쓰면 이름을 볼 수 없어 막힌다).
+// 주석·안내 문구 속 단어는 애니메이션 문맥(선언에 anim, 항목에 시간 값)이 아니면 걸리지 않는다. Web Animations `iterations: Infinity`도 막는다
+const INFINITE = /(?<![a-z])infinite(?![a-z])/gi // animate-[…_infinite]의 _ 앞뒤도 잡는다
+const INFINITE_OK = /(?<![a-z0-9-])vn-(?:glow-dot|ring)(?![a-z0-9-])/i // vn-ring2 같은 이름은 허용하지 않는다
+const DURATION = /(?<![a-z\d.])\d*\.?\d+m?s(?![a-z])/i
+const DECL_START = [';', '{', '}', '\n']
+const ITEM_START = [...DECL_START, ',', ':', '=', '"', "'", '`', '[']
+
+/** before 안에서 구분자 중 가장 뒤에 나온 것의 다음 위치 */
+const lastAfter = (before, chars) => Math.max(...chars.map((c) => before.lastIndexOf(c))) + 1
 
 /** 파일 내용(주석 제거) → 허용 목록 밖 무한 반복 */
 function infiniteIn(text) {
   const hits = []
-  // CSS 규칙 블록 (<style>·.css, 인라인 style 객체도 중괄호 안이다)
-  for (const [block] of text.matchAll(/\{[^{}]*\}/g)) {
-    if (INFINITE.test(block) && /animation/.test(block) && !INFINITE_OK.test(block))
-      hits.push(`CSS: ${block.replace(/\s+/g, ' ').trim()}`)
-  }
-  for (const str of nestedStrings(text)) {
-    // 인라인 style 문자열 ('animation: vn-x 1s infinite')
-    if (/\banimation(?:-iteration-count)?\s*:/.test(str)) {
-      if (INFINITE.test(str) && !INFINITE_OK.test(str)) hits.push(`style: ${str}`)
-      continue
-    }
-    // class 토큰 (animate-[vn-x_1s_infinite])
-    for (const token of str.split(/\s+/)) {
-      if (/animate-\[/.test(token) && INFINITE.test(token) && !INFINITE_OK.test(token))
-        hits.push(`class: ${token}`)
-    }
+  for (const m of text.matchAll(INFINITE)) {
+    const end = m.index + m[0].length
+    const before = text.slice(0, m.index)
+    const decl = text.slice(lastAfter(before, DECL_START), end)
+    const item = text.slice(lastAfter(before, ITEM_START), end)
+    if (!/anim/i.test(decl) && !DURATION.test(item)) continue // 애니메이션 문맥이 아닌 단어
+    if (!INFINITE_OK.test(item)) hits.push(`무한 반복: ${decl.trim()}`)
   }
   for (const [hit] of text.matchAll(/\biterations\s*:\s*Infinity\b/g)) hits.push(`JS: ${hit}`)
   return [...new Set(hits)]
@@ -182,6 +181,12 @@ describe('무한 반복 허용 목록 (NU-1a AC-A8)', () => {
       `<span class="size-2 animate-[vn-blink_1s_infinite]" />`,
       `<i :style="{ animation: 'vn-bob 1s infinite' }" />`,
       `el.animate(frames, { duration: 900, iterations: Infinity })`,
+      `@theme { --animate-bob: vn-bob 1s infinite; }`,
+      `:root { --x: vn-bob 1s infinite; }`,
+      `.mix { animation: vn-glow-dot 2s infinite, vn-bob 1s infinite; }`,
+      `function f() { if (a) { el.style.animation = 'vn-bob 1s infinite' } }`,
+      `.ring2 { animation: vn-ring2 3s infinite; }`,
+      `<span class="animate-[vn-glow-dot_1s] animate-[vn-bob_1s_infinite]" />`,
     ]
     for (const src of cases) expect(infiniteIn(stripComments(src)), `${src}`).not.toEqual([])
   })
@@ -195,6 +200,9 @@ describe('무한 반복 허용 목록 (NU-1a AC-A8)', () => {
       `const msg = '무한 반복(infinite)은 빛 점 하나만'`,
       `.pill { border-radius: calc(infinity * 1px); }`,
       `.once { animation: vn-rail-fill 0.2s ease-out both; }`,
+      `@theme { --animate-glow: vn-glow-dot 2.4s infinite; }`,
+      `.two { animation: vn-glow-dot 2s infinite, vn-ring 3s infinite; }`,
+      `el.style.animation = 'vn-ring 3s infinite'`,
     ].join('\n')
     expect(infiniteIn(stripComments(src))).toEqual([])
   })

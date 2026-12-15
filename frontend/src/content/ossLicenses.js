@@ -36,7 +36,7 @@ export const OSS_LICENSES = [
   {
     name: '@fontsource/noto-sans-kr',
     license:
-      'SIL Open Font License 1.1 (Noto Sans KR, Copyright 2014-2021 Adobe (http://www.adobe.com/), Google Inc.)',
+      "SIL Open Font License 1.1 (Noto Sans KR, Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source')",
     url: 'https://github.com/notofonts/noto-cjk',
     group: 'font',
   },
