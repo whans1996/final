@@ -308,6 +308,24 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     vi.useRealTimers()
   })
 
+  it('NU1e AC-E1 머리 2단(상태 배지·결과 / 다음 할 일 카드)과 위에 붙는 탭 바, 탭 바 오른쪽 알약이 같은 행동이다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+
+    const { wrapper } = await mountDetail()
+
+    const head = wrapper.get('[data-section="result-head"]')
+    expect(head.find('[data-message="done"]').exists()).toBe(true)
+    const card = head.get('[data-section="next-action"]')
+    expect(card.find('h2').text()).toBe('다음 할 일')
+    expect(card.get('[data-e2e="next-action"]').text()).toBe('실행 흐름 하나 만들기 →')
+    const bar = wrapper.get('[data-tabs-bar]')
+    expect(bar.classes()).toEqual(expect.arrayContaining(['sticky', 'top-14']))
+    expect(bar.get('[data-next-pill]').text()).toBe('다음 할 일 · 실행 흐름 하나 만들기 →')
+    expect(wrapper.findAll('[data-e2e="next-action"]')).toHaveLength(1)
+  })
+
   it('AC13 처음부터 DONE이면 상세를 1회 불러와 제목과 개요 탭(기본)을 보여 준다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
@@ -1802,6 +1820,45 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
 
   const progress = (partial) =>
     status({ overviewReady: false, selectedFileCount: 0, explainedFileCount: 0, ...partial })
+
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])(
+    'NU1e AC-E6 개요 판이 처음 보일 때 한 번만 기운 판에서 내려앉는다 (동작 줄이기 %s → animate %i회)',
+    async (reduce, times) => {
+      window.matchMedia = vi.fn((query) => ({
+        matches: reduce && query === '(prefers-reduced-motion: reduce)',
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+      const animate = vi.fn()
+      Element.prototype.animate = animate
+      analysesApi.fetchAnalysisStatus.mockResolvedValue(
+        progress({
+          status: 'EXPLAINING',
+          progress: 57,
+          overviewReady: true,
+          selectedFileCount: 30,
+        }),
+      )
+      analysesApi.fetchAnalysis.mockResolvedValue(detail({ status: 'EXPLAINING' }))
+      try {
+        const { wrapper } = await mountDetail()
+        await advance(2000)
+        await advance(2000)
+        expect(wrapper.find('[data-section="overview-preview"]').exists()).toBe(true)
+        expect(animate).toHaveBeenCalledTimes(times)
+        expect(animate.mock.calls.every(([, options]) => options.iterations === undefined)).toBe(
+          true,
+        )
+      } finally {
+        delete Element.prototype.animate
+        delete window.matchMedia
+      }
+    },
+  )
 
   it('AC9 진행 중이면 단계 목록을 보이고 개요가 저장된 폴링에서 상세를 한 번 더 불러 개요 미리 보기를 보인다', async () => {
     analysesApi.fetchAnalysisStatus

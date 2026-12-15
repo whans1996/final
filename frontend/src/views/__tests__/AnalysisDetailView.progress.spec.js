@@ -6,6 +6,11 @@ import * as aiUsageApi from '@/api/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
 import { useAuthStore } from '@/stores/auth'
 import { apiError, mountAt } from './viewTestUtils'
+import {
+  REDUCED,
+  mockMatchMedia,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 // WP-4 AC8·AC10·AC11·AC12 진행 화면 (docs/specs/WP-4-analysis-request.md)
 
@@ -316,5 +321,49 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     ;({ wrapper } = await mountDetail())
 
     expect(wrapper.find('[data-message="same-commit"] a').attributes('href')).toBe('/analyses/41')
+  })
+  describe('NU-1e AC-E6 진행 7단계 길', () => {
+    afterEach(restoreBrowserMocks)
+
+    it('NU1e AC-E6 7단계를 번호 역의 길로 잇고, 지나온 파란 선이 지금 단계까지 한 번 그려진다', async () => {
+      analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ overviewReady: true }))
+      ;({ wrapper } = await mountDetail())
+
+      const path = wrapper.get('[data-role="progress-path"]')
+      const steps = path.findAll('[data-section="progress-steps"] li[data-step][data-state]')
+      expect(steps.map((li) => li.attributes('data-state'))).toEqual([
+        'done',
+        'done',
+        'done',
+        'done',
+        'current',
+        'pending',
+        'pending',
+      ])
+      const current = steps[4]
+      expect(current.attributes('data-step')).toBe('files')
+      expect(current.attributes('aria-current')).toBe('step')
+      // 상태는 색이 아니라 글자로도 보인다
+      expect(current.get('[data-role="step-state"]').text()).toBe('진행 중')
+      expect(steps[0].get('[data-role="step-state"]').text()).toBe('완료')
+      expect(steps[6].get('[data-role="step-state"]').text()).toBe('대기')
+      const trail = path.get('[data-role="progress-trail"]')
+      expect(trail.attributes('aria-hidden')).toBe('true')
+      const style = trail.attributes('style')
+      // 첫 역 가운데부터 4번째 뒤 역 가운데까지 = 4/7 (jsdom이 calc(100% * 4 / 7)을 줄여 쓴다)
+      expect(style).toContain('calc(57.1429%)')
+      expect(style).toContain('vn-rail-fill')
+      expect(style).not.toContain('infinite')
+    })
+
+    it('NU1e AC-E6 동작 줄이기면 지나온 선이 그리기 없이 끝 상태로 보인다', async () => {
+      mockMatchMedia(REDUCED)
+      analysesApi.fetchAnalysisStatus.mockResolvedValue(status())
+      ;({ wrapper } = await mountDetail())
+
+      const style = wrapper.get('[data-role="progress-trail"]').attributes('style')
+      expect(style).toContain('calc(42.8571%)') // 3/7
+      expect(style).not.toContain('vn-rail-fill')
+    })
   })
 })

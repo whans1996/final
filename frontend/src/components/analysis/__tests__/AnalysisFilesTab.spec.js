@@ -854,3 +854,130 @@ describe('AnalysisFilesTab 분석에 넣기·빼기 (WP-5 AC30·AC31)', () => {
     expect(outside.find('[data-action="exclude-file"]').exists()).toBe(false)
   })
 })
+
+describe('AnalysisFilesTab 코드 줄 근거 (NU-1e AC-E2·AC-E3)', () => {
+  const content = Array.from({ length: 40 }, (_, i) => `line ${i + 1}`).join('\n')
+  const conceptItems = [
+    {
+      concept: { id: 1, name: 'JWT 인증 필터' },
+      fileId: 101,
+      startLine: 12,
+      endLine: 14,
+      grade: 'CODE',
+      contextNote: null,
+    },
+    { concept: { id: 2, name: '다른 파일' }, fileId: 102, startLine: 1, endLine: 2, grade: 'AI' },
+  ]
+  const flows = [
+    {
+      id: 9,
+      method: 'POST',
+      path: '/api/articles',
+      status: 'DONE',
+      steps: [
+        {
+          no: 1,
+          fileId: 101,
+          title: '출입증 확인',
+          description: '',
+          startLine: 30,
+          endLine: 31,
+          grade: 'AI',
+        },
+      ],
+    },
+  ]
+
+  async function mountWithEvidence(props = {}) {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ content }))
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({ items: conceptItems, pendingCount: 0 })
+    analysesApi.fetchAnalysisFlows.mockResolvedValue(flows)
+    const wrapper = mount(AnalysisFilesTab, {
+      props: { analysisId: 42, selectedFileId: 101, ...props },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  const highlightedLines = (w) =>
+    w
+      .findAll('[data-section="file-detail"] [data-highlighted="true"]')
+      .map((l) => Number(l.attributes('data-line')))
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    delete window.matchMedia
+    document.body.innerHTML = ''
+  })
+
+  it('NU1e AC-E2 지금 파일의 개념 위치·흐름 단계만 근거 목록에 보인다 (새 API 없이 개념·흐름 조회)', async () => {
+    const wrapper = await mountWithEvidence()
+    expect(analysesApi.fetchAnalysisConcepts).toHaveBeenCalledWith(42)
+    expect(analysesApi.fetchAnalysisFlows).toHaveBeenCalledWith(42)
+    const items = wrapper.findAll('[data-section="code-evidence"] [data-evidence]')
+    expect(items.map((i) => i.text())).toEqual([
+      expect.stringContaining('JWT 인증 필터'),
+      expect.stringContaining('출입증 확인'),
+    ])
+  })
+
+  it('NU1e AC-E3 항목에 포인터를 두면 근거선을 그리고 0.42초 뒤 그 줄을 칠한다. 떠나면 지운다', async () => {
+    const wrapper = await mountWithEvidence()
+    vi.useFakeTimers()
+    const item = wrapper.find('[data-evidence^="c-1-"]')
+    await item.trigger('pointerenter')
+    await flushPromises()
+    expect(wrapper.find('[data-section="file-body"] [data-role="evidence-path"]').exists()).toBe(
+      true,
+    )
+    expect(highlightedLines(wrapper)).toEqual([])
+    vi.advanceTimersByTime(420)
+    await flushPromises()
+    expect(highlightedLines(wrapper)).toEqual([12, 13, 14])
+    expect(item.attributes('data-on')).toBe('true')
+    await item.trigger('pointerleave')
+    await flushPromises()
+    expect(highlightedLines(wrapper)).toEqual([])
+    expect(wrapper.find('[data-role="evidence-path"]').exists()).toBe(false)
+  })
+
+  it('NU1e AC-E3 항목을 누르면 그 줄 범위로 고정하도록 select(파일, lines)를 내고, 고정된 항목은 aria-pressed다', async () => {
+    const wrapper = await mountWithEvidence()
+    await wrapper.find('[data-evidence^="f-9-"]').trigger('click')
+    expect(wrapper.emitted('select').at(-1)).toEqual([101, '30-31'])
+    await wrapper.setProps({ highlight: { start: 30, end: 31 } })
+    await flushPromises()
+    expect(wrapper.find('[data-evidence^="f-9-"]').attributes('aria-pressed')).toBe('true')
+    expect(highlightedLines(wrapper)).toEqual([30, 31])
+  })
+
+  it('NU1e AC-G3 동작 줄이기면 선과 형광펜이 같은 틱에 보인다', async () => {
+    window.matchMedia = vi.fn((query) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    const wrapper = await mountWithEvidence()
+    await wrapper.find('[data-evidence^="c-1-"]').trigger('focus')
+    await flushPromises()
+    expect(highlightedLines(wrapper)).toEqual([12, 13, 14])
+    expect(wrapper.find('[data-role="glow-dot"]').exists()).toBe(false)
+  })
+
+  it('NU1e AC-E3 좁은 화면 순서는 요약 → 근거 목록 → 코드 → 왜·오해다 (order)', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({ items: [] })
+    const wrapper = await mountWithEvidence()
+    const body = wrapper.find('[data-section="file-body"]')
+    expect(body.find('[data-paragraph="summary"]').element.closest('.order-1')).not.toBeNull()
+    expect(body.find('[data-section="code-evidence"]').classes()).toContain('order-2')
+    expect(body.find('[role="region"]').element.closest('.order-3')).not.toBeNull()
+  })
+})

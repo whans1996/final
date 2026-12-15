@@ -210,6 +210,24 @@ describe('FlowReplay 단계 이동 (U-1a AC8)', () => {
     expect(progress(wrapper)).toBe('4 / 4')
   })
 
+  it('NU1e AC-E4 층 쌓기 판(aria-hidden)이 칩·다음·←→가 바꾼 같은 단계의 층으로 요청 점을 옮긴다', async () => {
+    const wrapper = mountReplay()
+    await flushPromises()
+    const stack = () => wrapper.get('[data-role="layer-stack"]')
+    expect(stack().attributes('aria-hidden')).toBe('true')
+    const at = () => stack().find('[data-role="request-dot"]').attributes('data-layer-at')
+    const first = at()
+    await button(wrapper, 'replay-next').trigger('click')
+    const second = at()
+    await wrapper.get('[data-replay]').trigger('keydown', { key: 'ArrowLeft' })
+    expect(at()).toBe(first)
+    await wrapper.findAll('[data-step-chip]')[1].trigger('click')
+    expect(at()).toBe(second)
+    expect(wrapper.get('[data-step-chip][aria-current="step"]').attributes('aria-label')).toMatch(
+      /^2단계 /,
+    )
+  })
+
   it('AC8 단계 symbol의 블록에 형광펜을 칠하고 범위 첫 줄로 스크롤한다', async () => {
     const wrapper = mountReplay()
     await flushPromises()

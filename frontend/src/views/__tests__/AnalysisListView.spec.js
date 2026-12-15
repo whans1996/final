@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import App from '@/App.vue'
 import AnalysisListView from '@/views/AnalysisListView.vue'
@@ -6,6 +6,12 @@ import * as analysesApi from '@/api/analyses'
 import { useAuthStore } from '@/stores/auth'
 import { authGuard, routes } from '@/router'
 import { apiError, mountAt } from './viewTestUtils'
+import {
+  REDUCED,
+  mockIntersectionObserver,
+  mockMatchMedia,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/analyses')
 
@@ -356,5 +362,71 @@ describe('AnalysisListView 프로젝트 진입 (P-1a 5절)', () => {
       await flushPromises()
       expect(router.currentRoute.value.query).toEqual({})
     })
+  })
+})
+
+describe('AnalysisListView 물음길 (NU-1e AC-E6)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    analysesApi.fetchAnalyses.mockResolvedValue(
+      page([
+        item({ id: 43, status: 'EXPLAINING', progress: 58, isPublic: true, memo: '발표 전에' }),
+        item({ id: 42 }),
+      ]),
+    )
+  })
+
+  afterEach(restoreBrowserMocks)
+
+  it('NU1e AC-E6 진행 중 행은 role=progressbar 막대 위로 빛 하나가 vn-glow-dot으로 흐르고, 끝난 행에는 막대가 없다', async () => {
+    const { wrapper } = await mountList()
+
+    const [running, done] = wrapper.findAll('[data-analysis-id]')
+    const bar = running.get('[role="progressbar"]')
+    expect(bar.attributes('aria-valuenow')).toBe('58')
+    expect(bar.attributes('aria-label')).toBe('분석 진행률')
+    const glows = wrapper.findAll('[data-role="progress-glow"]')
+    expect(glows).toHaveLength(1)
+    expect(glows[0].element.closest('svg').getAttribute('aria-hidden')).toBe('true')
+    const style = glows[0].attributes('style')
+    expect(style).toContain('vn-glow-dot')
+    expect(style).toContain('infinite')
+    expect(done.find('[role="progressbar"]').exists()).toBe(false)
+  })
+
+  it('NU1e AC-E6 목록이 화면 밖이면 빛이 멈추고 다시 들어오면 흐른다', async () => {
+    const observers = mockIntersectionObserver()
+    const { wrapper } = await mountList()
+
+    const list = wrapper.get('ul')
+    const io = observers.find((o) => o.targets.has(list.element))
+    const glow = () => wrapper.get('[data-role="progress-glow"]').attributes('style')
+    // 관찰 전(아직 콜백 없음)은 멈춤
+    expect(glow()).toContain('paused')
+    io.emit(true)
+    await flushPromises()
+    expect(glow()).not.toContain('paused')
+    io.emit(false)
+    await flushPromises()
+    expect(glow()).toContain('paused')
+  })
+
+  it('NU1e AC-E6 동작 줄이기면 빛 없이 진행률 막대만 끝 상태로 보인다', async () => {
+    mockMatchMedia(REDUCED)
+    const { wrapper } = await mountList()
+
+    expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('58')
+    expect(wrapper.find('[data-role="progress-glow"]').exists()).toBe(false)
+  })
+
+  it('NU1e AC-E6 행 모양이 바뀌어도 기존 선택자(data-analysis-id·data-badge=public·memo·analysis-filters)를 그대로 둔다', async () => {
+    const { wrapper } = await mountList()
+
+    const running = wrapper.get('[data-analysis-id="43"]')
+    expect(running.attributes('href')).toBe('/analyses/43')
+    expect(running.get('[data-badge="public"]').text()).toBe('공개')
+    expect(running.get('[data-section="memo"]').text()).toBe('발표 전에')
+    expect(running.get('[data-status="badge"]').text()).toBe('설명 생성 중')
+    expect(wrapper.find('[data-section="analysis-filters"]').exists()).toBe(true)
   })
 })

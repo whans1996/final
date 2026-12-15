@@ -9,6 +9,7 @@ export const AUTO_PLAY_MS = 4000
 // 범위 첫 줄을 코드 상자 가운데로 옮긴다. 위치는 utils/symbolRange가 찾고, 못 찾으면 파일 전체와 안내를 보여 준다.
 // 파일은 패널이 열린 동안 fileId별로 한 번만 부르고, 늦게 온 앞 단계 응답은 버린다 (useLatestRequest).
 // 동작 줄이기(reduce)면 자동 재생이 없고 형광펜·스크롤도 즉시다.
+// NU-1e AC-E4: 큰 화면(1024 이상)은 왼쪽에 층 쌓기(LayerStack, aria-hidden)를 두고 같은 index로 판·타일을 옮긴다. 읽기는 칩·단계 설명이 맡는다.
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, unref, watch } from 'vue'
 import { ChevronLeft, ChevronRight, List, Pause, Play } from 'lucide-vue-next'
 import { fetchAnalysisFile } from '@/api/analyses'
@@ -23,6 +24,7 @@ import { layerLabel } from '@/utils/layers'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import ShikiCode from '@/components/replay/ShikiCode.vue'
+import LayerStack from '@/components/replay/LayerStack.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -177,7 +179,7 @@ if (tabActive != null) {
     @keydown="onKey"
   >
     <div class="flex flex-wrap items-center gap-2">
-      <p class="m-0 text-sm font-semibold" data-replay-progress aria-live="polite">
+      <p class="m-0 min-w-16 font-num text-lg font-bold" data-replay-progress aria-live="polite">
         {{ index + 1 }} / {{ steps.length }}
       </p>
       <div class="ms-auto flex flex-wrap gap-2">
@@ -229,70 +231,77 @@ if (tabActive != null) {
       <li v-for="(item, i) in steps" :key="item.no">
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           :class="
             i === index
               ? 'border-primary bg-primary text-on-solid'
-              : 'border-border bg-surface text-text hover:bg-bg'
+              : 'border-border bg-surface text-text hover:border-primary'
           "
           data-step-chip
           :aria-current="i === index ? 'step' : undefined"
           :aria-label="`${item.no}단계 ${item.title}`"
           @click="go(i)"
         >
-          <span class="font-bold">{{ item.no }}</span>
+          <span class="font-num font-bold">{{ item.no }}</span>
           <span v-if="item.layer">{{ layerLabel(item.layer) }}</span>
         </button>
       </li>
     </ol>
 
-    <div v-if="step" class="flex min-w-0 flex-col gap-1">
-      <p class="m-0 flex flex-wrap items-baseline gap-2">
-        <strong>{{ step.title }}</strong>
-        <code v-if="step.symbol" class="text-sm [overflow-wrap:anywhere]">{{ step.symbol }}</code>
-        <GradeMark
-          v-if="step.grade"
-          :grade="step.grade"
-          :reason="stepGradeReason(step, stepIndex > 0 ? steps[stepIndex - 1] : null)"
-        />
-      </p>
-      <p class="m-0 [overflow-wrap:anywhere]">{{ step.description }}</p>
-      <p class="m-0 text-sm text-text-muted">
-        <FilePath v-if="step.path" :path="step.path" />
-        <!-- 이슈 468: 남에게는 선별 밖 파일 단계의 경로를 가린다 -->
-        <span v-else data-step-hidden>공개하지 않는 파일</span>
-      </p>
-    </div>
+    <div class="grid min-w-0 gap-7 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
+      <LayerStack class="hidden lg:block" :steps="steps" :index="index" />
+      <div class="flex min-w-0 flex-col gap-3">
+        <div v-if="step" class="flex min-w-0 flex-col gap-1">
+          <p class="m-0 flex flex-wrap items-baseline gap-2">
+            <strong>{{ step.title }}</strong>
+            <code v-if="step.symbol" class="text-sm [overflow-wrap:anywhere]">{{
+              step.symbol
+            }}</code>
+            <GradeMark
+              v-if="step.grade"
+              :grade="step.grade"
+              :reason="stepGradeReason(step, stepIndex > 0 ? steps[stepIndex - 1] : null)"
+            />
+          </p>
+          <p class="m-0 [overflow-wrap:anywhere]">{{ step.description }}</p>
+          <p class="m-0 text-sm text-text-muted">
+            <FilePath v-if="step.path" :path="step.path" />
+            <!-- 이슈 468: 남에게는 선별 밖 파일 단계의 경로를 가린다 -->
+            <span v-else data-step-hidden>공개하지 않는 파일</span>
+          </p>
+        </div>
 
-    <p v-if="status === 'none'" class="m-0 text-text-muted">
-      이 단계의 파일은 분석에 포함되지 않았어요.
-    </p>
-    <p v-else-if="status === 'loading'" class="m-0 text-text-muted" role="status">
-      코드를 불러오는 중…
-    </p>
-    <div v-else-if="status === 'error'" class="flex flex-wrap items-center gap-3">
-      <p class="m-0 text-danger">{{ entry.message }}</p>
-      <BaseButton
-        variant="secondary"
-        size="sm"
-        data-action="replay-retry"
-        aria-label="이 단계 파일 다시 시도"
-        @click="retry"
-      >
-        다시 시도
-      </BaseButton>
+        <p v-if="status === 'none'" class="m-0 text-text-muted">
+          이 단계의 파일은 분석에 포함되지 않았어요.
+        </p>
+        <p v-else-if="status === 'loading'" class="m-0 text-text-muted" role="status">
+          코드를 불러오는 중…
+        </p>
+        <div v-else-if="status === 'error'" class="flex flex-wrap items-center gap-3">
+          <p class="m-0 text-danger">{{ entry.message }}</p>
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            data-action="replay-retry"
+            aria-label="이 단계 파일 다시 시도"
+            @click="retry"
+          >
+            다시 시도
+          </BaseButton>
+        </div>
+        <template v-else>
+          <p v-if="!range" class="m-0 text-sm text-text-muted">
+            이 단계의 코드 위치를 찾지 못했어요. 파일 전체를 보여 줘요.
+          </p>
+          <ShikiCode
+            :content="entry.file.content ?? ''"
+            :path="step.path || entry.file.path"
+            :highlight="range"
+            :animate="!reduced"
+            :label="`${step.path || entry.file.path} 코드`"
+          />
+        </template>
+      </div>
     </div>
-    <template v-else>
-      <p v-if="!range" class="m-0 text-sm text-text-muted">
-        이 단계의 코드 위치를 찾지 못했어요. 파일 전체를 보여 줘요.
-      </p>
-      <ShikiCode
-        :content="entry.file.content ?? ''"
-        :path="step.path || entry.file.path"
-        :highlight="range"
-        :animate="!reduced"
-        :label="`${step.path || entry.file.path} 코드`"
-      />
-    </template>
   </section>
 </template>

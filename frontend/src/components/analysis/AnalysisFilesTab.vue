@@ -7,8 +7,20 @@
 // 선별 파일 아래에 접힌 "분석에서 고르지 않은 파일" 목록(F-28b AC11)을 두고, 설명이 없는 파일은 주인에게 "AI 설명 받기"를 보인다(AC12·AC13).
 // 다른 수준을 보고 있으면 선택 파일의 역할·요약·왜·흔한 오해를 그 수준 글로 바꾸고, 만드는 중이면 원래 글을 흐리게,
 // 그 수준에 빠졌으면 "이 수준 설명이 없어요"를 보인다 (WP-6 AC13·AC14). 코드는 수준과 무관하다.
+// NU-1e AC-E2·AC-E3: 설명 아래 "코드 줄로 확인한 설명"(CodeEvidenceList)은 이미 받는 개념 위치·흐름 단계 중 이 파일 것이다.
+// 항목에 포인터·포커스를 두면 근거선(EvidenceLine)이 코드 범위까지 그려지고 0.42초 뒤(done) 그 줄을 칠한다. 누르면 주소의 lines로 고정한다.
+// 큰 화면(1024 이상)은 [설명 | 코드] 2열(코드 상자가 스스로 스크롤), 좁은 화면은 요약 → 근거 목록 → 코드 → 왜·오해 순이고 선은 숨긴다.
 import { computed, nextTick, ref, watch } from 'vue'
-import { fetchAnalysisFile, fetchAnalysisFiles, updateFileSelected } from '@/api/analyses'
+import {
+  fetchAnalysisConcepts,
+  fetchAnalysisFile,
+  fetchAnalysisFiles,
+  fetchAnalysisFlows,
+  updateFileSelected,
+} from '@/api/analyses'
+import { linesQuery } from '@/utils/flowEvidence'
+import CodeEvidenceList, { evidenceForFile } from '@/components/analysis/CodeEvidenceList.vue'
+import EvidenceLine from '@/components/motion/EvidenceLine.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -139,6 +151,96 @@ async function confirmExclude() {
   }
 }
 
+// ---------- NU-1e 코드 줄 근거 ----------
+const evidenceSources = ref({ concepts: [], flows: [] })
+const evidenceLatest = useLatestRequest()
+
+async function loadEvidenceSources() {
+  const request = evidenceLatest.begin()
+  evidenceSources.value = { concepts: [], flows: [] }
+  // 개념·흐름을 못 불러와도 파일 설명은 그대로 쓴다 (목록만 비어 "AI 해석만" 안내가 나온다)
+  const [concepts, flows] = await Promise.allSettled([
+    Promise.resolve().then(() => fetchAnalysisConcepts(props.analysisId)),
+    Promise.resolve().then(() => fetchAnalysisFlows(props.analysisId)),
+  ])
+  if (!request.isCurrent()) return
+  evidenceSources.value = {
+    concepts: concepts.status === 'fulfilled' ? (concepts.value?.items ?? []) : [],
+    flows: flows.status === 'fulfilled' && Array.isArray(flows.value) ? flows.value : [],
+  }
+}
+
+const evidence = computed(() =>
+  evidenceForFile(
+    file.value?.id ?? null,
+    evidenceSources.value.concepts,
+    evidenceSources.value.flows,
+  ),
+)
+const pinnedItem = computed(() => {
+  const h = props.highlight
+  if (!h) return null
+  return evidence.value.find((e) => e.startLine === h.start && e.endLine === h.end) ?? null
+})
+const hoveredKey = ref(null)
+const activeItem = computed(
+  () => evidence.value.find((e) => e.key === hoveredKey.value) ?? pinnedItem.value,
+)
+const evidenceGrid = ref(null)
+const evidenceList = ref(null)
+const codeViewer = ref(null)
+const lineFrom = ref(null)
+const lineTo = ref(null)
+const lit = ref(false)
+
+// 미리 보기 범위: 근거선이 다 그려지면(lit) 그 줄을, 그 전에는 아무 줄도 칠하지 않는다. 고정한 항목은 주소의 highlight가 칠한다
+const codePreview = computed(() => {
+  const item = activeItem.value
+  if (!item || item === pinnedItem.value) return null
+  return lit.value ? { start: item.startLine, end: item.endLine } : false
+})
+
+function onPreview(item) {
+  hoveredKey.value = item.key
+}
+function onLeave(item) {
+  if (hoveredKey.value === item.key) hoveredKey.value = null
+}
+function onPin(item) {
+  hoveredKey.value = null
+  if (!file.value) return
+  emit('select', file.value.id, linesQuery(item.startLine, item.endLine))
+}
+
+watch(
+  activeItem,
+  async (item) => {
+    lit.value = false
+    lineFrom.value = null
+    lineTo.value = null
+    if (!item) return
+    await nextTick()
+    if (activeItem.value !== item) return
+    if (item !== pinnedItem.value) codeViewer.value?.reveal(item.startLine, item.endLine)
+    const to = codeViewer.value?.lineEls(item.startLine, item.endLine) ?? null
+    const from = evidenceList.value?.itemEl(item.key) ?? null
+    // 잴 수 없으면(긴 파일의 그리지 않은 줄 등) 선 없이 바로 칠한다
+    if (!to || !from) {
+      lit.value = true
+      return
+    }
+    lineFrom.value = from
+    lineTo.value = to
+  },
+  { flush: 'post' },
+)
+watch(
+  () => file.value?.id,
+  () => {
+    hoveredKey.value = null
+  },
+)
+
 const listLatest = useLatestRequest()
 const fileLatest = useLatestRequest()
 
@@ -217,6 +319,7 @@ async function loadFile() {
 }
 
 watch(() => props.analysisId, loadFiles, { immediate: true })
+watch(() => props.analysisId, loadEvidenceSources, { immediate: true })
 
 const listRoot = ref(null)
 
@@ -243,7 +346,9 @@ watch(
 </script>
 
 <template>
-  <div class="grid grid-cols-1 items-start gap-6 sm:grid-cols-[minmax(200px,300px)_minmax(0,1fr)]">
+  <div
+    class="grid grid-cols-1 items-start gap-6 sm:grid-cols-[minmax(200px,300px)_minmax(0,1fr)] lg:grid-cols-[216px_minmax(0,1fr)]"
+  >
     <nav
       ref="listRoot"
       class="flex min-w-0 scroll-mt-16 flex-col gap-4"
@@ -323,7 +428,7 @@ watch(
 
     <article
       ref="detailRoot"
-      class="flex min-w-0 scroll-mt-16 flex-col gap-4 sm:sticky sm:top-18 sm:max-h-[calc(100dvh-5.5rem)] sm:overflow-y-auto"
+      class="flex min-w-0 scroll-mt-28 flex-col gap-4 sm:sticky sm:top-28 sm:max-h-[calc(100dvh-8rem)] sm:overflow-y-auto lg:static lg:max-h-none lg:overflow-visible"
       data-section="file-detail"
     >
       <button
@@ -391,72 +496,114 @@ watch(
         <p v-if="dimmed" class="sr-only" data-state="level-pending">
           이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
         </p>
-        <!-- WP-5 AC8: 파일 설명은 코드로 확인하지 않은 AI 글이다 -->
-        <EvidenceMark v-if="shown.summary" kind="ai" class="text-sm" data-e2e="summary-grade" />
-        <ExplanationParagraph
-          v-if="shown.summary"
-          :analysis-id="analysisId"
-          target-type="FILE"
-          :target-id="file.id"
-          field="summary"
-          :fallback="shown.summary"
-          :active="paragraphActive"
-          :text-class="{ 'opacity-60': dimmed }"
-        />
-        <template v-else>
-          <p class="text-text-muted" data-state="no-summary">
-            {{
-              file.selected === false
-                ? '분석 때 설명하지 않은 파일이에요.'
-                : '이 파일은 설명을 만들지 못했어요.'
-            }}
-          </p>
-          <FileExplainRequest
-            v-if="mine"
-            :key="file.id"
-            :analysis-id="analysisId"
-            :file="file"
-            @explained="onExplained"
-          />
-        </template>
-        <section
-          v-if="shown.whyThisWay"
-          class="flex flex-col gap-1"
-          :class="{ 'opacity-60': dimmed }"
-          data-section="why-this-way"
+        <div
+          ref="evidenceGrid"
+          class="relative flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-x-12"
+          data-section="file-body"
         >
-          <h4 class="text-sm font-semibold text-text-muted">왜 이렇게 썼나요</h4>
-          <ExplanationParagraph
-            :analysis-id="analysisId"
-            target-type="FILE"
-            :target-id="file.id"
-            field="whyThisWay"
-            :fallback="shown.whyThisWay"
-            :active="paragraphActive"
-          />
-        </section>
-        <section
-          v-if="shown.commonMisconception"
-          class="flex flex-col gap-1"
-          :class="{ 'opacity-60': dimmed }"
-          data-section="common-misconception"
-        >
-          <h4 class="text-sm font-semibold text-text-muted">흔한 오해</h4>
-          <ExplanationParagraph
-            :analysis-id="analysisId"
-            target-type="FILE"
-            :target-id="file.id"
-            field="commonMisconception"
-            :fallback="shown.commonMisconception"
-            :active="paragraphActive"
-          />
-        </section>
-        <CodeViewer
-          :content="file.content ?? ''"
-          :label="`${file.path} 코드`"
-          :highlight="highlight"
-          :scroll-ready="!listLoading"
-        />
+          <div class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+            <div class="order-1 flex min-w-0 flex-col gap-4">
+              <!-- WP-5 AC8: 파일 설명은 코드로 확인하지 않은 AI 글이다 -->
+              <EvidenceMark
+                v-if="shown.summary"
+                kind="ai"
+                class="text-sm"
+                data-e2e="summary-grade"
+              />
+              <ExplanationParagraph
+                v-if="shown.summary"
+                :analysis-id="analysisId"
+                target-type="FILE"
+                :target-id="file.id"
+                field="summary"
+                :fallback="shown.summary"
+                :active="paragraphActive"
+                :text-class="{ 'opacity-60': dimmed }"
+              />
+              <template v-else>
+                <p class="text-text-muted" data-state="no-summary">
+                  {{
+                    file.selected === false
+                      ? '분석 때 설명하지 않은 파일이에요.'
+                      : '이 파일은 설명을 만들지 못했어요.'
+                  }}
+                </p>
+                <FileExplainRequest
+                  v-if="mine"
+                  :key="file.id"
+                  :analysis-id="analysisId"
+                  :file="file"
+                  @explained="onExplained"
+                />
+              </template>
+            </div>
+            <CodeEvidenceList
+              ref="evidenceList"
+              class="order-2"
+              :items="evidence"
+              :active-key="activeItem?.key ?? null"
+              :pinned-key="pinnedItem?.key ?? null"
+              @preview="onPreview"
+              @leave="onLeave"
+              @pin="onPin"
+            />
+            <div class="order-4 flex min-w-0 flex-col gap-4">
+              <section
+                v-if="shown.whyThisWay"
+                class="flex flex-col gap-1"
+                :class="{ 'opacity-60': dimmed }"
+                data-section="why-this-way"
+              >
+                <h4 class="text-sm font-semibold text-text-muted">왜 이렇게 썼나요</h4>
+                <ExplanationParagraph
+                  :analysis-id="analysisId"
+                  target-type="FILE"
+                  :target-id="file.id"
+                  field="whyThisWay"
+                  :fallback="shown.whyThisWay"
+                  :active="paragraphActive"
+                />
+              </section>
+              <section
+                v-if="shown.commonMisconception"
+                class="flex flex-col gap-1"
+                :class="{ 'opacity-60': dimmed }"
+                data-section="common-misconception"
+              >
+                <h4 class="text-sm font-semibold text-text-muted">흔한 오해</h4>
+                <ExplanationParagraph
+                  :analysis-id="analysisId"
+                  target-type="FILE"
+                  :target-id="file.id"
+                  field="commonMisconception"
+                  :fallback="shown.commonMisconception"
+                  :active="paragraphActive"
+                />
+              </section>
+            </div>
+          </div>
+          <div class="order-3 min-w-0 lg:sticky lg:top-32">
+            <CodeViewer
+              ref="codeViewer"
+              :content="file.content ?? ''"
+              :label="`${file.path} 코드`"
+              :highlight="highlight"
+              :preview="codePreview"
+              boxed
+              :scroll-ready="!listLoading"
+            />
+          </div>
+          <!-- 근거선은 큰 화면 2열에서만 보인다 (좁은 화면에서는 코드를 가로지른다). done은 숨겨도 시간으로 온다 -->
+          <div class="hidden lg:contents">
+            <EvidenceLine
+              v-if="lineFrom && lineTo"
+              :from="lineFrom"
+              :to="lineTo"
+              :container="evidenceGrid"
+              @done="lit = true"
+            />
+          </div>
+        </div>
       </template>
     </article>
 

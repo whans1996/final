@@ -26,6 +26,7 @@
 // ?sample=1(샘플 체험 목록에서 옴)이면 탭 위에 "1 설명 → 2 개념 카드 → 3 퀴즈" 띠를 두고, 퀴즈 탭은 샘플 퀴즈(화면에서만 채점)다 (WP-4 AC16·AC17).
 import TabActiveScope from '@/components/common/TabActiveScope.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useReducedMotion } from '@/composables/useReducedMotion'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   fetchAnalysis,
@@ -495,6 +496,24 @@ async function refreshCounts() {
 
 // 흐름 탭에서 흐름이 새로 끝나면 올려 "다음 행동"이 다시 판단하게 한다 (Codex #434)
 const flowsDoneTick = ref(0)
+// NU-1e AC-E1: 다음 할 일 카드가 고른 행동 (탭 바 알약)
+const nextAction = ref(null)
+
+// NU-1e AC-E6 분석 진행: 개요 미리 보기 판이 처음 보일 때 한 번만 기운 판에서 평평하게 내려앉는다 (Web Animations, 반복 없음)
+const reducedMotion = useReducedMotion()
+let settledPreview = null
+function settlePreview(el) {
+  if (!el || el === settledPreview) return
+  settledPreview = el
+  if (reducedMotion.value || typeof el.animate !== 'function') return
+  el.animate(
+    [
+      { transform: 'perspective(1200px) rotateX(38deg) translateY(-16px)', opacity: 0.3 },
+      { transform: 'none', opacity: 1 },
+    ],
+    { duration: 900, easing: 'cubic-bezier(.16,1,.3,1)' },
+  )
+}
 function onFlowsDone() {
   flowsDoneTick.value++
   invalidateOtherTabs('flows')
@@ -868,38 +887,60 @@ watch(
       </BaseButton>
 
       <div v-if="status && isDone" class="result mt-4 flex flex-col gap-4">
-        <div class="flex flex-wrap items-center gap-3">
-          <AnalysisStatusBadge :status="status.status" :progress="status.progress" />
-          <p class="font-semibold text-text-muted" data-message="done" role="status">
-            분석이 끝났어요.
-            <template v-if="analysis && coverage">
-              {{ levelLabel(analysis.level) }} 수준 · 파일 {{ coverage.indexed }}개 중 중요한
-              {{ analysis.fileCount }}개를 골라 {{ analysis.explainedFileCount }}개를 설명했어요
-            </template>
-            <template v-else-if="analysis">
-              {{ levelLabel(analysis.level) }} 수준 · 설명한 파일
-              {{ analysis.explainedFileCount }}/{{ analysis.fileCount }}개
-            </template>
-          </p>
+        <!-- NU-1e AC-E1 머리 2단: 왼쪽 상태 배지·결과 한 줄·수준 전환, 오른쪽 "다음 할 일" 카드 -->
+        <div
+          class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,412px)] lg:items-start"
+          data-section="result-head"
+        >
+          <div class="flex min-w-0 flex-col gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <AnalysisStatusBadge :status="status.status" :progress="status.progress" />
+              <p class="font-semibold text-text-muted" data-message="done" role="status">
+                분석이 끝났어요.
+                <template v-if="analysis && coverage">
+                  {{ levelLabel(analysis.level) }} 수준 · 파일 {{ coverage.indexed }}개 중 중요한
+                  {{ analysis.fileCount }}개를 골라 {{ analysis.explainedFileCount }}개를 설명했어요
+                </template>
+                <template v-else-if="analysis">
+                  {{ levelLabel(analysis.level) }} 수준 · 설명한 파일
+                  {{ analysis.explainedFileCount }}/{{ analysis.fileCount }}개
+                </template>
+              </p>
+            </div>
+            <!-- WP-5 AC12: 고른 기준은 접어 둔다 (U10, 내부 용어 대신 쉬운 말) -->
+            <BaseDisclosure v-if="coverage" label="어떻게 골랐나요?" data-section="how-selected">
+              <p class="m-0 text-sm text-text-muted">
+                컨트롤러·서비스·매퍼처럼 요청이 지나가는 층의 파일을 먼저 보고, 다른 파일과 많이
+                이어진 파일일수록 앞에 두었어요.
+                <template v-if="mine">고르지 않은 파일도 파일 탭에서 코드를 볼 수 있어요.</template>
+              </p>
+            </BaseDisclosure>
+            <LevelSwitcher
+              v-if="
+                analysis &&
+                !detailLoading &&
+                !detailError &&
+                levelsReady &&
+                LEVEL_TABS.includes(activeTab)
+              "
+              :model-value="displayLevel"
+              :mine="mine"
+              :focus-file-id="activeTab === 'files' ? selectedFileId : null"
+              @update:model-value="selectLevel"
+            />
+          </div>
+          <!-- WP-5 AC11 다음 행동 (B6). 샘플 둘러보기(?sample=1)에서는 띠가 대신 안내한다 -->
+          <AnalysisNextAction
+            v-if="analysis && !sampleMode"
+            :key="analysis.id"
+            :analysis-id="analysis.id"
+            :mine="mine"
+            :quiz-status="analysis.quizStatus ?? null"
+            :refresh-key="flowsDoneTick"
+            :project-id="analysis.project?.id ?? null"
+            @decided="nextAction = $event"
+          />
         </div>
-        <!-- WP-5 AC12: 고른 기준은 접어 둔다 (U10, 내부 용어 대신 쉬운 말) -->
-        <BaseDisclosure v-if="coverage" label="어떻게 골랐나요?" data-section="how-selected">
-          <p class="m-0 text-sm text-text-muted">
-            컨트롤러·서비스·매퍼처럼 요청이 지나가는 층의 파일을 먼저 보고, 다른 파일과 많이 이어진
-            파일일수록 앞에 두었어요.
-            <template v-if="mine">고르지 않은 파일도 파일 탭에서 코드를 볼 수 있어요.</template>
-          </p>
-        </BaseDisclosure>
-        <!-- WP-5 AC11 다음 행동 (B6). 샘플 둘러보기(?sample=1)에서는 띠가 대신 안내한다 -->
-        <AnalysisNextAction
-          v-if="analysis && !sampleMode"
-          :key="analysis.id"
-          :analysis-id="analysis.id"
-          :mine="mine"
-          :quiz-status="analysis.quizStatus ?? null"
-          :refresh-key="flowsDoneTick"
-          :project-id="analysis.project?.id ?? null"
-        />
         <p
           v-if="coverage && coverage.dropped > 0"
           class="m-0 text-sm text-text-muted"
@@ -940,13 +981,6 @@ watch(
             일부 결과는 간이 모드(서버의 로컬 AI)로 만들어 설명이 짧거나 덜 정확할 수 있어요.
           </p>
           <SampleTourBand v-if="sampleMode" :tab="activeTab" :guest="guest" @select="selectTab" />
-          <LevelSwitcher
-            v-if="levelsReady && LEVEL_TABS.includes(activeTab)"
-            :model-value="displayLevel"
-            :mine="mine"
-            :focus-file-id="activeTab === 'files' ? selectedFileId : null"
-            @update:model-value="selectLevel"
-          />
           <p v-if="invalidTab" class="m-0 text-sm text-text-muted" data-message="invalid-tab">
             볼 수 없는 탭이라 개요를 보여 드려요.
           </p>
@@ -959,7 +993,18 @@ watch(
             @pointerdown.capture="tabKeyNav = false"
             label="분석 결과"
             data-tabs="analysis"
+            bar
           >
+            <!-- NU-1e AC-E1: 탭 바 오른쪽 알약 (다음 할 일 카드와 같은 행동, 640 이상) -->
+            <template #end>
+              <RouterLink
+                v-if="nextAction"
+                :to="nextAction.to"
+                class="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-sm whitespace-nowrap text-text no-underline hover:border-primary"
+                data-next-pill
+                >다음 할 일 · <b class="text-primary">{{ nextAction.label }}</b></RouterLink
+              >
+            </template>
             <template v-for="tab in tabs" :key="tab.name" #[tab.name]>
               <!-- UC-5 D4: 한 번 연 탭만 그리고, 다른 탭으로 가도 지우지 않는다 (다시 불러오지 않고 지도 위치 등 상태 유지) -->
               <!-- 숨긴 패널 안의 폴링(흐름·퀴즈·면접 피드백 등)은 TabActiveScope가 멈춘다 -->
@@ -1041,7 +1086,7 @@ watch(
                     :unselected-count="mine ? unselectedCount : null"
                     :job-file-ids="jobFileIds"
                     :selection-version="filesSelectionVersion"
-                    @select="(id) => activeTab === 'files' && selectFile(id)"
+                    @select="(id, lines) => activeTab === 'files' && selectFile(id, lines)"
                     @explained="onFileExplained"
                     @selection-changed="onFilesSelectionChanged"
                   />
@@ -1195,9 +1240,11 @@ watch(
         />
 
         <!-- 개요가 저장되면 끝나기 전에 요약·레이어 구조를 먼저 보여 준다 (F-28a AC9) -->
+        <!-- NU-1e AC-E6: 개요 판이 기운 채로 들어와 한 번 평평하게 내려앉는다 (동작 줄이기면 바로 평평) -->
         <section
           v-if="!isFailed && status.overviewReady && analysis?.overview"
-          class="flex flex-col gap-3 border-t border-border pt-4"
+          :ref="settlePreview"
+          class="flex flex-col gap-3 rounded-md border border-border bg-surface p-5 shadow-1"
           data-section="overview-preview"
         >
           <h2 class="m-0 text-lg">개요 미리 보기</h2>
