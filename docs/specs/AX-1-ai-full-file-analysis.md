@@ -2,15 +2,15 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | DRAFT <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
-| 기능 ID | AX-1 (트랙 `8 AI 확장`, 기획서 F-xx 매핑은 9절 결정 필요 4) |
+| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 기능 ID | AX-1 (트랙 `8 AI 확장`, 기획서 **F-34** AI 전체 파일 해설) |
 | 우선순위 | 기능 동결(12/14) 예외 — 12-16 사용자 지시 ("비용·기간·동결은 무시", 결정로그 12-16) |
 | 영역 오너 | A 김동환 (AI·분석·학습 루프). 결과 화면·개념·Q&A 화면도 A가 처리하고, 공통 컴포넌트(F-29)를 바꾸면 PR에서 김준섭을 @멘션 |
 | 관련 필수 요구사항 | ⑬ AI 활용 알고리즘 (⑦~⑨ 개념 카드 보강, ⑫ 학습 루프) |
 | 의존 spec | F-06 개요·파일 설명, F-26a 인덱스·선별, F-21a 구조, WP-5 코드 지도, WP-6 수준 전환, WP-7b 내 말로 설명(카드), WP-11 코드 Q&A, P-1b 증분 재분석, O-1c OpenAI 공급자, NU-1 새 UI(NU-1e 분석 화면) |
 | 관련 이슈 | 없음 (만들면서 생기는 후속은 `follow-up` + `area:analysis`) |
 | 근거 자료 | `.harness/review/03-AI-전체파일-분석.md`(파이프라인·설계안 (c) 혼합), `02-UX-사용자관점.md` U1~U3·B3·C1·C2·A1, `04-앱-실측.md` 2번(모바일 탭 가림), `01-시안-구현-비교.md` 1번(V32-Explain) |
-| 승인 | (승인한 사람, 날짜) |
+| 승인 | 김동환 2026-12-16 (결정 필요 5개 추천안대로) |
 
 ## 1. 목적
 
@@ -35,9 +35,17 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 ### 1.2 반대 의견 (기록)
 
 - **크기**: 이 spec은 PR 하나 기준(1~3일)보다 크다 (근거 자료 03 4절 추정 합계 BE L + FE L, 약 5~6일). 사용자가 기간·동결을 무시하라고 했으므로 그대로 쓰되, 위 1.1절처럼 **단계마다 스위치로 끌 수 있게** 해 일정이 모자라면 앞 단계만 배포할 수 있게 한다.
-- **배포 시점**: O-1b 최종 배포(12/18~12/20)와 겹친다. 9절 결정 필요 3에서 정한다.
+- **배포 시점**: O-1b 최종 배포(12/18~12/20)와 겹친다. 1.3절 3에서 정했다.
 - **EV-3 채택 프롬프트**: 기존 `overview`·`file`·`concept`·`quiz`·`quiz_check`·`flow` 프롬프트 **본문은 고치지 않는다** (평가 결과 무효화 방지). AX-1은 새 단계(아래 6절)만 추가하고, 기존 단계는 입력 구성만 바꾸지 않는다. ⑤ 퀴즈 보강은 기존 `quiz`·`quiz_check` 프롬프트를 그대로 부르되 입력 파일만 보강 개념의 근거 파일로 준다.
 - **시연 선택자**: 결과 화면 정리(C6)와 "먼저 써 보고 AI 설명 열기"(C5)는 `scripts/lib/demo/scenes.mjs`의 장면 2·3·4 선택자에 닿는다. 같은 PR에서 시연 스크립트를 고치고 `demo.mjs --ci` 6장면을 통과시킨다 (AC44).
+
+### 1.3 확정된 결정 (12-16 사용자 "추천안대로 승인", 결정로그 12-16)
+
+1. **상위 모델**: MODULE·ROUTE·CONCEPT_EXPAND는 `gpt-4.1`. 파일 요약(DIGEST)·파일 내 말로 설명은 `gpt-4.1-mini`. 모두 `stage-models` 설정값이라 나중에 바꿀 수 있다.
+2. **하루 토큰 예산**: `llm.budget.daily-tokens` 기본 **20,000,000** (환경변수 `LLM_DAILY_TOKEN_LIMIT`). 근거 [추측]: 500파일 저장소 전체 실행 ≈ 입력 60만 + 출력 10만, 기존 분석 ≈ 15만 토큰. O-1b 사전 분석 실측 뒤 조정한다.
+3. **배포 시점**: O-1b 최종 배포(12/18~12/20)의 사전 분석 **전에 머지**하는 것을 목표로 한다. **12/19 안에 머지하지 못하면** O-1b는 그대로 진행하고 AX-1은 **12/21 리허설 전 별도 배포**한다. 단계 스위치로 C1~C2만 먼저 넣을 수도 있다.
+4. **기획서 매핑·산출물**: 기획서 기능 목록에 **F-34 AI 전체 파일 해설**(⑬) 행을 두고 F-06·F-21 행에 "AX-1에서 확장" 주를 단다. 같은 PR에서 `03-ERD`·`Schema.sql`, `07-API명세`(`export-api-doc.mjs`), `06-화면설계서`(분석 요청·결과·코드 지도·파일 탭 4화면, 스크린샷은 ST-1 재촬영 때), `08-외부API-생성형AI-활용`(새 단계·캐시·지어내기 검사·토큰 예산), `01-요구사항정의서` 한 행을 고친다.
+5. **로드맵**: `AX-1 | A | 8 AI 확장 | 12/16 | 12/19 | NU-1h`. C6(결과 화면 정리)는 NU-2(모바일 탭 가림)가 머지된 뒤 `git merge origin/develop`으로 받고 시작한다.
 
 ## 2. 수용 기준 (Acceptance Criteria)
 
@@ -344,7 +352,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
   - `analysis_concepts` + `source ENUM('PIPELINE','EXPANDED') NOT NULL DEFAULT 'PIPELINE'`, `quiz_questions` + `source ENUM('PIPELINE','EXPANDED') NOT NULL DEFAULT 'PIPELINE'`
   - `self_explanations`: `concept_id` NULL 허용, + `analysis_id BIGINT NULL`·`analysis_file_id BIGINT NULL`(FK CASCADE)·`cited_lines JSON NULL`, CHECK(`concept_id`와 `analysis_file_id` 중 정확히 하나)
 - 사용 테이블: `analysis_files`, `file_blobs`, `code_chunk_embeddings`(재사용), `llm_usage_logs`(토큰 예산), `analyses`, `project_versions`
-- 산출물 `03-ERD`·`Schema.sql`(`export-schema.mjs`)을 같은 PR에서 고친다 (9절 결정 필요 4)
+- 산출물 `03-ERD`·`Schema.sql`(`export-schema.mjs`)을 같은 PR에서 고친다 (1.3절 4)
 
 ## 5. 프론트엔드
 
@@ -364,12 +372,12 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 | 파이프라인 단계 | 분석 DONE 뒤 별도 작업 `FullAnalysisJob`(실행기 `jobs.executors.full-run`, 스레드 2). 단계 DIGEST → MODULE → ROUTE → EXPAND(concept_expand + 기존 quiz·quiz_check) → EMBED. 내 말로 설명(파일)은 요청 시 `SelfExplanationLauncher` 재사용 |
 | 새 `LlmStage` | `DIGEST`(digest), `MODULE`(module), `ROUTE`(route), `CONCEPT_EXPAND`(concept_expand), `FILE_SELF_EXPLAIN`(file_self_explain) |
 | 프롬프트 파일 | 수준 무관 `prompts/digest/common.md`, `module/common.md`, `route/common.md`, `concept_expand/common.md`. `file_self_explain/{beginner,junior,senior}.md`(회원 수준). 구분자 이스케이프·인젝션 방어 문구는 기존 템플릿과 같게. 기존 단계 프롬프트는 고치지 않는다 |
-| 모델 | 설정값 `llm.openai.stage-models`(gms도 같은 키): `digest: gpt-4.1-mini`, `module`·`route`·`concept_expand`: **상위 모델(9절 결정 필요 1)**, `file_self_explain`: `gpt-4.1-mini`. 새 키는 `stage-models` 키 검증 목록에 더한다 |
+| 모델 | 설정값 `llm.openai.stage-models`(gms도 같은 키): `digest: gpt-4.1-mini`, `module`·`route`·`concept_expand`: **`gpt-4.1`**, `file_self_explain`: `gpt-4.1-mini`. 새 키는 `stage-models` 키 검증 목록에 더한다 |
 | 입력 | DIGEST: 파일 10개씩 키 가린 원문(설정 파일은 값 제거, 6,000자 넘으면 앞부분 + 메서드 목록) + 파일 경로·층·정적 이웃(들어옴·나감 상위 5개 경로). MODULE: 하위 파일 요약만. ROUTE: 경로 5개씩, 단계별 파일·메서드 본문(메서드 줄 범위만, 단계당 2,000자). CONCEPT_EXPAND: 모듈 요약 + 파일 요약(선별 밖) + 기존 개념 이름 목록. FILE_SELF_EXPLAIN: 파일 원문(번호 붙은 줄) + 내 글 + 근거 칩 |
 | 출력 JSON 스키마 | `llm-schemas/{digest,module,route,concept_expand,file_self_explain}.json` (아래 요지) |
 | Mock fixture | `llm-fixtures/{digest,module,route,concept_expand}.json`, `llm-fixtures/file_self_explain/<level>.json`. DIGEST·MODULE·ROUTE는 묶음 `no`마다 항목이 있어야 하므로 `MockLlmClient`가 **프롬프트의 번호·경로마다 결정적 항목을 만든다**(`fillQuizChecks`와 같은 방식, 경로 기반 문구, 심볼은 입력에 실제로 있는 첫 메서드 이름). 원본 문구는 dev(DS-02-01)·저장소 자신에서만 |
 | 캐시·재사용 | 파일 요약 `(content_hash, prompt_version, model)`, 모듈 `(하위 해시, prompt_version, model)`, 경로 `(단계 파일 해시들, prompt_version, model)`, 임베딩 `(chunk_hash, model)`. `prompt_version`은 각 `common.md` 첫 줄 `<!-- v1 -->`에서 읽는다 |
-| 속도·예산 | `analysis.full.concurrency`(4), `analysis.full.tokens-per-minute`(설정, 기본 200000 — OpenAI 등급을 모르므로 보수적으로), `max-retries`(5), 429 백오프. `llm.budget.daily-tokens`(9절 결정 필요 2) |
+| 속도·예산 | `analysis.full.concurrency`(4), `analysis.full.tokens-per-minute`(설정, 기본 200000 — OpenAI 등급을 모르므로 보수적으로), `max-retries`(5), 429 백오프. `llm.budget.daily-tokens`(기본 20,000,000, 환경변수 `LLM_DAILY_TOKEN_LIMIT`) |
 
 ```json
 // digest.json 요지 (묶음 응답)
@@ -423,11 +431,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 
 ## 9. 결정 필요
 
-1. **상위 모델 이름** (MODULE·ROUTE·CONCEPT_EXPAND): 추천 `gpt-4.1`(지금 `gpt-4.1-mini`와 같은 계열이라 응답 형식·프롬프트 호환이 쉽다). 다른 후보는 사용자가 정한다. 설정값이라 나중에 바꿀 수 있다.
-2. **하루 토큰 예산 기본값** (`llm.budget.daily-tokens`): 추천 **20,000,000**. 근거 [추측]: 500파일 저장소 전체 실행 ≈ 입력 60만 + 출력 10만 토큰, 기존 분석 ≈ 15만 → 분석 1회 약 100만 이하, 사람당 5회 × 시연·점검 인원 몇 명이면 하루 2,000만 안. 실측(O-1b 사전 분석) 뒤 조정.
-3. **배포 시점**: (가) O-1b 최종 배포(12/18~12/20) **전에** 머지해 최종 이미지·시연 사전 분석에 넣는다 — 그러려면 12/18 사전 분석 전 머지, O-1b를 하루 미룰 수 있음 / (나) O-1b는 지금 develop으로 하고 AX-1은 **12/21 리허설 전 별도 배포** / (다) 발표 뒤. 추천은 (가)를 목표로 하되 **12/19 안에 머지 못 하면 (나)**: 단계 스위치 덕분에 C1~C2만 먼저 넣을 수도 있다.
-4. **기획서 F-xx 매핑과 산출물 반영 범위**: 추천 — 기획서 기능 목록에 **F-34 AI 전체 파일 해설**(지도·요청 경로·보강) 행을 새로 두고 F-06·F-21·WP-7b 행에 "AX-1에서 확장" 주를 단다. 산출물은 같은 PR에서 `03-ERD`·`Schema.sql`, `07-API명세`(`export-api-doc.mjs`), `06-화면설계서`(분석 요청·결과·코드 지도·파일 탭 4화면 갱신, 스크린샷은 ST-1 재촬영 때), `08-외부API-생성형AI-활용`(새 단계·캐시·지어내기 검사·토큰 예산), `01-요구사항정의서` 한 행을 고친다.
-5. **로드맵 기간·의존** (사용자 확인): 추천 `AX-1 | A | 8 AI 확장 | 12/16 | 12/19 | NU-1h, NU-2(결과 화면 C6만)` — C6는 NU-2가 머지된 뒤 `git merge origin/develop`으로 받고 시작한다.
+- 없음 (12-16 다섯 항목을 추천안대로 확정, 1.3절)
 
 ## 10. 구현 체크리스트
 
@@ -447,6 +451,6 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 - [ ] ui-verifier 통과 (데스크톱·모바일, 밝음·어두움)
 - [ ] `demo.mjs --ci` 6장면 통과
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (9절 결정 필요 4)
+- [ ] 산출물 반영 (1.3절 4)
 - [ ] PR CI 초록 + Codex COMPLETE
 - [ ] 상태 DONE (PR 머지 후)
