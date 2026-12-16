@@ -4,9 +4,15 @@ import EvidenceMark from '@/components/common/EvidenceMark.vue'
 
 // WP-12a AC7: ■□ 근거 표시
 describe('EvidenceMark (WP-12a AC7)', () => {
+  it('NU1g AC-T3 일부 확인은 반쯤 찬 ◧ 기호다 (이전 ◩, 자소서 장면 5 선택자 data-kind는 그대로)', () => {
+    const wrapper = mount(EvidenceMark, { props: { kind: 'partial', label: '일부' } })
+    expect(wrapper.get('[data-mark]').text()).toBe('◧')
+    expect(wrapper.attributes('data-kind')).toBe('partial')
+  })
+
   it.each([
     ['code', '■', '코드로 확인'],
-    ['partial', '◩', '일부'],
+    ['partial', '◧', '일부'],
     ['ai', '□', 'AI 해석'],
     ['guess', '?', '추정'],
     ['none', '–', '코드로 확인 불가'],
