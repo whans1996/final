@@ -33,13 +33,13 @@ src/
 - 공용 컴포넌트: 카드 요약 `components/concept/ConceptCard.vue`(BE `ConceptSummaryResponse` 그대로), 페이지 이동 `components/common/PageNav.vue`(`page`·`size`·`total`, `@change`), 빈 목록 `components/common/EmptyState.vue`(`message`, `#action` 슬롯).
 - **탭 제목·이동 뒤 포커스** (WP-12b AC14·AC15, `router/navigation.js`): 새 route에는 `meta.title`을 단다(`routes.spec.js`가 빠진 route를 잡는다). 탭 제목은 `{meta.title} · 왜이코드`, 데이터 이름을 쓰는 상세 화면은 `usePageTitle(() => item.value?.name)`(`composables/usePageTitle.js`). 다른 경로로 가면 포커스가 `#main`으로 간다(새 화면이 자동 포커스를 `#main` 안에 두면 그대로)
 - **명령창·단축키 도움말** (WP-12b, `components/shell/CommandPalette.vue`·`HotkeyHelpDialog.vue`, App.vue가 셸 밖에 한 번 마운트): Mod+K(⌘K / Ctrl K)·헤더 버튼으로 열고 `?`(입력창 밖)로 도움말. 항목은 `utils/commandItems.js`가 `navGroups`·`SEARCH_TARGETS`에서 만들므로 새 메뉴·검색 대상은 route `meta.nav`·`SEARCH_TARGETS`에 한 줄이면 명령창에도 나온다. 화면 단축키를 도움말에 보이려면 `useHotkeys(…, { label })`. 코드에서 열 때는 `openPalette()`·`openHotkeyHelp()`(`composables/useShellDialogs.js`)
-- 공통 UI 컴포넌트 (F-29a, `components/common/`, 미리보기는 개발 서버 `/dev/components`): `BaseButton`(`variant` primary·secondary·ghost·danger, `size` sm·md, `loading`(스피너 없이 글자만 `loadingLabel` 기본 "처리 중…", 폭 그대로), `disabled`, `to`면 RouterLink), `FormField`(`label`·`error`·`hint`·`required`, 기본 슬롯이 `{ id, describedBy, invalid, required }`를 받아 입력에 단다), `AsyncState`(`loading`·`error` 문구·`empty`·`emptyMessage`, `#skeleton`·`#empty-action` 슬롯, `@retry`), `BaseBadge`(`tone`. 글자 배지: `rounded-sm`(NU-1a부터 10px) 1px 선, `danger`만 빨간 글자·`highlight`만 형광펜 바탕, 나머지는 잉크 선이라 글자가 상태를 말해야 한다), `BaseCard`(`as`, `interactive`, `#header`·`#footer`), `BaseTabs`(Reka Tabs, `v-model`, `items=[{value,label,attrs?}]`(`attrs`는 탭 버튼에 붙음, 예 `data-board`), 탭별 슬롯, 탭 이름 `#trigger="{ item }"` 슬롯(기본 label, CD-1a). v2 글자 탭: 지금 탭은 잉크 글자·2px 밑줄·굵게), `FilterTabs`(UC-9 U7: 패널 없이 목록 쿼리·보기만 바꾸는 거르기 탭. `items=[{value,label,attrs?}]`·`v-model`·`label`, `#item="{ item }"` 슬롯. BaseTabs와 같은 모양, roving tabindex, ←→·Home·End로 옮기며 고름. 직접 `role="tab"` 버튼을 만들지 않는다), `ConfirmDialog`(Reka Dialog, `v-model:open`, `title`·`message`·`confirmLabel`·`cancelLabel`·`danger`·`loading`·`initialFocus`(`danger`면 기본 `cancel`: 되돌릴 수 없는 동작을 Enter로 바로 실행하지 않게), `@confirm`은 닫지 않음·`@cancel`은 닫음). 아이콘은 `lucide-vue-next`에서 하나씩 import한다.
+- 공통 UI 컴포넌트 (F-29a, `components/common/`, 미리보기는 개발 서버 `/dev/components`): `BaseButton`(`variant` primary·secondary·ghost·danger, `size` sm·md, `loading`(스피너 없이 글자만 `loadingLabel` 기본 "처리 중…", 폭 그대로), `disabled`, `to`면 RouterLink), `FormField`(`label`·`error`·`hint`·`required`, 기본 슬롯이 `{ id, describedBy, invalid, required }`를 받아 입력에 단다), `AsyncState`(`loading`·`error` 문구·`empty`·`emptyMessage`, `#skeleton`·`#empty-action` 슬롯, `@retry`), `BaseBadge`(`tone`. 글자 배지: `rounded-sm`(NU-1a부터 10px) 1px 선, `danger`만 빨간 글자·`highlight`만 형광펜 바탕, 나머지는 잉크 선이라 글자가 상태를 말해야 한다), `BaseCard`(`as`, `interactive`, `#header`·`#footer`), `BaseTabs`(Reka Tabs, `v-model`, `items=[{value,label,attrs?}]`(`attrs`는 탭 버튼에 붙음, 예 `data-board`), 탭별 슬롯, 탭 이름 `#trigger="{ item }"` 슬롯(기본 label, CD-1a). v2 글자 탭: 지금 탭은 잉크 글자·2px 밑줄·굵게. `bar`(NU-1e 분석 상세): 탭 줄이 헤더 아래에 붙고(sticky `top-14`) 지금 탭은 파란 3px 밑줄, `#end` 슬롯이 줄 오른쪽(640 이상)에 온다), `FilterTabs`(UC-9 U7: 패널 없이 목록 쿼리·보기만 바꾸는 거르기 탭. `items=[{value,label,attrs?}]`·`v-model`·`label`, `#item="{ item }"` 슬롯. BaseTabs와 같은 모양, roving tabindex, ←→·Home·End로 옮기며 고름. 직접 `role="tab"` 버튼을 만들지 않는다), `ConfirmDialog`(Reka Dialog, `v-model:open`, `title`·`message`·`confirmLabel`·`cancelLabel`·`danger`·`loading`·`initialFocus`(`danger`면 기본 `cancel`: 되돌릴 수 없는 동작을 Enter로 바로 실행하지 않게), `@confirm`은 닫지 않음·`@cancel`은 닫음). 아이콘은 `lucide-vue-next`에서 하나씩 import한다.
 - **v2 공통 부품** (WP-12a, `components/common/`, 예시는 `/dev/components`. A·B 화면이 같은 모양·같은 키로 만든다. 상태 값은 `docs/점검/2026-12-04-확장계획.md` 2부 "공통 부품 상태"):
   - `RowList`(`loading`·`error`·`empty`·`emptyMessage`, `@retry`. 모두 한 줄) + `RowItem`(`as`·`to`·`selected`·`disabled`·`disabledReason`): 카드 격자 대신 1px 선으로 나눈 행. 올림 `bg-primary-soft`, 누름 `bg-border`, 선택은 왼쪽 3px 잉크 줄·굵게·`bg-primary-soft`
   - `StepRail`(`steps=[{key,label}]`, `v-model`, `label`): 선로 단계 표시(지나옴 작은 ■·지금 큰 ■·남음 □), 누르기·←→, 움직임 1
   - `ScenarioTabs`(`items=[{value,label,meta?}]`, `v-model`): 세로 시나리오 목록, ↑↓·Home·End로 포커스, Enter·Space로 고름
   - `FactLine`(`items=[{label,value,attrs?}]`, `attrs`는 그 항목 줄에 붙음 예 `data-stat`): 숫자 타일 대신 고정폭 사실 한 줄 `<dl>`
-  - `EvidenceMark`(`kind` code ■·partial ◩·ai □·guess ?·none –, `label`로 글자만 바꿈): 기호와 글자를 늘 함께, 색 없이
+  - `EvidenceMark`(`kind` code ■·partial ◧(NU-1g, 이전 ◩)·ai □·guess ?·none –, `label`로 글자만 바꿈): 기호와 글자를 늘 함께, 색 없이
   - `BaseKbd`(`keys=['Ctrl','K']`): 키캡. 맥은 `Ctrl`·`Mod`가 ⌘
   - `BasePopover`(`title`, `#trigger`·기본 슬롯, `v-model:open`): 640 이상은 트리거 근처 1px 선 상자(Esc는 트리거로 포커스 복귀, 바깥 클릭은 누른 곳으로), 미만은 아래 시트(버튼·링크 44px)
   - `BaseDisclosure`(`label`, `v-model:open`): 바로 아래에 펼침 (▸/▾, `aria-expanded`)
@@ -53,7 +53,8 @@ src/
   - `EvidenceLine`(`from` 요소·`to` 요소 또는 [첫 줄, 끝 줄]·`container`, `@done`): container를 `relative`로 두고 그 안에 넣는다. 요소가 바뀔 때만 0.42초 그리고 `done`(형광펜은 `done`에서 칠한다). 잴 수 없으면 `done`이 없다. 좁은 화면 세로 배치에서는 선이 코드를 가로지르므로 숨기는 쪽을 권한다
   - `RedPen`(`variant` circle·strike·underline·slash, `play`, `instant`(처음부터 그려져 있어야 할 때 끝 상태로), `tone` pen·ok, `label`): ○·／ 글자나 `label`을 꼭 함께 둔다(`label`은 `play`일 때만 읽힌다). circle·slash는 선 그리기(`vn-draw`)라 짧은 글에만 감싸고, strike·underline은 clip 와이프(`vn-wipe`, 왼→오)라 긴 문장에도 끊기지 않는다(non-scaling-stroke dash가 화면 좌표로 계산돼 넓은 상자에서 끊기던 문제, NU-1f). 그리는 시간은 `import { PEN_MS } from '@/components/motion/RedPen.vue'`
   - `TextHighlighter`(`delay` ms·`threshold`·`as`): 들어오면 형광펜(`highlight` + `text-on-highlight`)을 늦춰 칠한다. 코드 줄은 기존 `hl-sweep` 클래스
-  - composable `useInView(el, { threshold })`(IO 없으면 true)·`usePointerTilt(el)`(`style`의 `--tilt-x`·`--tilt-y`, 재는 요소는 바깥 래퍼)
+  - 화면 쪽 조합 (NU-1e): 파일 탭 근거 목록 `components/analysis/CodeEvidenceList.vue`(`evidenceForFile(fileId, 개념 위치, 흐름)`으로 지금 파일의 개념·흐름 단계만, 항목은 `EvidenceLink`)에 포인터·포커스를 두면 `EvidenceLine` → `done`에서 `CodeViewer`의 `preview` 범위를 칠한다(`reveal`·`lineEls`, `boxed`면 상자가 세로로도 스크롤). 흐름 재생 층 쌓기는 `components/replay/LayerStack.vue`(판 4장, `index`만 받음. `FlowReplay`가 `@container`라 재생 칸이 56rem(`@4xl`) 이상일 때만 설명 옆, 좁으면 위에 쌓는다)
+  - composable `useInView(el, { threshold })`(IO 없으면 true)·`usePointerTilt(el)`(`style`의 `--tilt-x`·`--tilt-y`, 재는 요소는 바깥 래퍼)·`useSeenOnce(el, { threshold })`(NU-1g: `{ seen, reduced, replay }`. 한 번 들어오면 `seen`이 계속 true, 동작 줄이기면 처음부터 true. `replay()`는 두 그림 틀 뒤 다시 켠다. 다시 보기가 처음부터 돌게 transition 클래스는 `seen`일 때만 붙인다)
 - **금지 목록** (WP-12a, 12-15 NU-1a 물음길로 개정, `docs/specs/NU-1-new-ui-question-path.md` 5.4절). 🤖 = `src/__tests__/uiBans.spec.js`가 소스에서 자동으로 막는다 (class 토큰 단위, 주석·문구 속 단어는 걸리지 않음). 나머지는 리뷰로 본다
   - 🤖 스피너·깜빡이·맥박(`animate-spin`·`animate-pulse`·`animate-ping`·`animate-bounce`): 로딩은 "불러오는 중" 글자 한 줄, 버튼은 `loadingLabel`
   - 🤖 그라데이션 글자(`bg-clip-text`, CSS `background-clip: text`), 🤖 발광(`drop-shadow-*`, CSS `drop-shadow(`), 🤖 hover 들어 올림(`hover:-translate-*`·`hover:scale-*`), 🤖 lucide 반짝이 아이콘(`Sparkles`·`Sparkle`), 🤖 스크롤 연출 라이브러리 `gsap` import
@@ -86,12 +87,12 @@ src/
 
 ## 명령어 (frontend 폴더에서)
 
-| 목적 | 명령 |
-|---|---|
-| 개발 서버 | `npm run dev` (http://localhost:5173, `/api`는 8080으로 프록시) |
-| 단위 테스트 | `npm run test:unit -- --run` |
-| 린트 | `npm run lint` (자동 수정) / `npm run lint:check` (검사만, CI·verify가 사용). oxlint는 `scripts/run-oxlint.mjs`로 부른다: 스마트 앱 컨트롤이 네이티브를 막는 PC는 Docker로, Docker도 없으면 건너뜀 (`docs/환경설정.md` 5절) |
-| 빌드 | `npm run build` |
+| 목적        | 명령                                                                                                                                                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 개발 서버   | `npm run dev` (http://localhost:5173, `/api`는 8080으로 프록시)                                                                                                                                                             |
+| 단위 테스트 | `npm run test:unit -- --run`                                                                                                                                                                                                |
+| 린트        | `npm run lint` (자동 수정) / `npm run lint:check` (검사만, CI·verify가 사용). oxlint는 `scripts/run-oxlint.mjs`로 부른다: 스마트 앱 컨트롤이 네이티브를 막는 PC는 Docker로, Docker도 없으면 건너뜀 (`docs/환경설정.md` 5절) |
+| 빌드        | `npm run build`                                                                                                                                                                                                             |
 
 루트에서 `node scripts/verify.mjs fe`를 쓰면 린트, 테스트, 빌드를 돌리고 실패만 요약해 준다.
 Edit/Write 후에는 hook이 해당 파일에 Prettier를 자동 적용한다.
