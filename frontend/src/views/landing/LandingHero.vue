@@ -38,13 +38,15 @@ const emit = defineEmits(['show-sample'])
         </p>
         <h1
           id="landing-title"
-          class="m-0 text-hero leading-[1.12] font-black tracking-[-0.03em] break-keep"
+          class="m-0 text-hero leading-[1.2] font-black tracking-[-0.03em] break-keep"
         >
-          AI가 쓴 코드, 이제
+          <!-- NU-2 AC8: 1024 이상은 시안대로 "AI가 쓴 코드, / 이제 내가 설명할 / 수 있게" 세 줄 (좁으면 자연 줄바꿈).
+               형광펜 띠는 줄 높이 전체가 아니라 글자 아래쪽(58% 위치, 1.04em)만 칠해 윗줄 글자를 가리지 않는다 (J3) -->
+          AI가 쓴 코드, <br class="hidden lg:block" />이제
           <span
             data-highlight
-            class="box-decoration-clone bg-linear-to-r from-highlight to-highlight bg-size-[100%_100%] bg-no-repeat px-1 text-on-highlight"
-            >내가 설명할 수 있게</span
+            class="box-decoration-clone bg-linear-to-r from-highlight to-highlight bg-size-[100%_1.04em] bg-position-[0_58%] bg-no-repeat px-1 text-on-highlight"
+            >내가 설명할 <br class="hidden lg:block" />수 있게</span
           >
         </h1>
         <p class="m-0 max-w-[30em] text-lg leading-relaxed break-keep text-text-muted">

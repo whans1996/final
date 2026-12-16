@@ -56,7 +56,13 @@ const more = computed(() =>
         <section data-section="continue">
           <h2 class="mb-3">이어서 학습</h2>
           <div v-if="summary.continueQuizzes.length === 0" class="flex flex-col items-start gap-2">
-            <p class="text-text-muted" data-message="continue-empty">모든 퀴즈를 풀었어요.</p>
+            <!-- NU-2 AC3: 분석이 없으면 푼 퀴즈도 없다. 칭찬 대신 빈 상태 문구 -->
+            <p v-if="noAnalyses" class="text-text-muted" data-message="continue-none">
+              아직 푼 퀴즈가 없어요. 첫 분석을 요청하면 퀴즈가 만들어져요.
+            </p>
+            <p v-else class="text-text-muted" data-message="continue-empty">
+              모든 퀴즈를 풀었어요.
+            </p>
             <RouterLink v-if="noAnalyses" to="/analyses/new" data-action="new-analysis"
               >분석 요청</RouterLink
             >

@@ -49,7 +49,7 @@ const ringStyle = computed(() => {
     class="flex min-w-0 flex-col gap-3 rounded-md border border-border bg-surface px-5 py-5 shadow-1 sm:px-6"
     :data-wrong-note="item.questionId"
   >
-    <p class="text-lg font-bold whitespace-pre-wrap break-words" data-part="question">
+    <p class="text-lg font-bold whitespace-pre-wrap wrap-anywhere" data-part="question">
       {{ item.question }}
     </p>
     <CodeBlock v-if="item.type === 'CODE_BLANK' && item.code" :code="item.code" data-part="code" />
@@ -93,12 +93,12 @@ const ringStyle = computed(() => {
         </svg>
         <RedPen
           v-if="index === item.selectedIndex"
-          class="min-w-0"
+          class="min-w-0 wrap-anywhere"
           variant="strike"
           :play="played"
           >{{ choice }}</RedPen
         >
-        <span v-else class="min-w-0">{{ choice }}</span>
+        <span v-else class="min-w-0 wrap-anywhere" data-part="choice-text">{{ choice }}</span>
         <span v-if="index === item.answerIndex" class="ms-auto shrink-0 text-sm font-bold text-ok"
           >정답</span
         >
@@ -110,7 +110,7 @@ const ringStyle = computed(() => {
       </li>
     </ol>
     <p
-      class="m-0 rounded-r-sm border-l-[3px] border-pen bg-surface-2 px-4 py-3 break-words"
+      class="m-0 rounded-r-sm border-l-[3px] border-pen bg-surface-2 px-4 py-3 wrap-anywhere"
       data-part="explanation"
     >
       {{ item.explanation }}

@@ -127,7 +127,7 @@ const isMyWrong = (index) => index === props.result.selectedIndex && !props.resu
         ><span data-result>{{ result.correct ? '정답' : '오답' }}</span></span
       >
     </p>
-    <p class="m-0 text-lg font-bold whitespace-pre-wrap break-words" data-part="question">
+    <p class="m-0 text-lg font-bold whitespace-pre-wrap wrap-anywhere" data-part="question">
       {{ question.question }}
     </p>
     <CodeBlock v-if="blankCode" :code="blankCode" data-part="code" />
@@ -152,7 +152,7 @@ const isMyWrong = (index) => index === props.result.selectedIndex && !props.resu
             :checked="modelValue === choice.index"
             @change="emit('update:modelValue', choice.index)"
           />
-          <span>{{ choice.text }}</span>
+          <span class="min-w-0 wrap-anywhere" data-part="choice-text">{{ choice.text }}</span>
         </label>
       </div>
       <label
@@ -182,12 +182,14 @@ const isMyWrong = (index) => index === props.result.selectedIndex && !props.resu
         >
           <RedPen
             v-if="isMyWrong(choice.index)"
-            class="min-w-0"
+            class="min-w-0 wrap-anywhere"
             variant="strike"
             :play="strikeOn"
             >{{ choice.text }}</RedPen
           >
-          <span v-else class="min-w-0">{{ choice.text }}</span>
+          <span v-else class="min-w-0 wrap-anywhere" data-part="choice-text">{{
+            choice.text
+          }}</span>
           <span class="ms-auto flex shrink-0 gap-2 text-sm font-bold">
             <span v-if="choice.index === result.answerIndex" class="text-ok">정답</span>
             <span
