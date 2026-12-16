@@ -5,14 +5,15 @@
 // 보조 정보라 해당 챌린지가 없거나 조회가 실패하면 아무것도 보이지 않는다.
 // 분석은 완료 커밋 뒤 별도 트랜잭션으로 집계하므로(F-25 spec 4절) DONE 직후 값이 1 늦을 수 있다. 다시 부르지는 않는다.
 // 활동 직후 나타나는 블록이라 role="status"로 낭독한다.
-// since(활동 시각)를 주면 그 뒤 달성한 챌린지는 "방금 달성!" 배지를 튀기고 @just-completed로 부모에게 색종이를 요청한다.
+// since(활동 시각)를 주면 그 뒤 달성한 챌린지는 "방금 달성!"에 초록 펜 동그라미(RedPen ok)를 들어올 때 한 번 그리고
+// @just-completed로 부모에게 알린다. 튀기(scale)·형광펜 배지는 물음길 금지 목록에 따라 뺐다 (NU-1h, 12-16 결정). 동작 줄이기면 다 그린 끝 상태.
 // 같은 챌린지는 이 블록이 떠 있는 동안 한 번만 축하한다 (U-1c AC9).
 import { ref, useId, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { JOINED_CHALLENGE_MAX_SIZE, fetchMyChallenges } from '@/api/challenges'
 import ChallengeProgressBar from '@/components/challenge/ChallengeProgressBar.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
-import RewardPop from '@/components/reward/RewardPop.vue'
+import RedPen from '@/components/motion/RedPen.vue'
 import { justCompleted } from '@/utils/reward'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 
@@ -119,13 +120,11 @@ watch(() => [props.goalType, props.refreshKey], load, { immediate: true })
           {{ c.title }}
         </RouterLink>
         <ChallengeProgressBar :progress="c.progress" :goal-value="c.goalValue" />
-        <RewardPop v-if="celebrated.has(c.id)" :play="c.id">
-          <span
-            class="rounded-full bg-highlight px-2 text-sm font-bold whitespace-nowrap text-on-highlight"
-            data-badge="just-completed"
+        <RedPen v-if="celebrated.has(c.id)" variant="circle" tone="ok" play>
+          <span class="px-2 text-sm font-bold whitespace-nowrap text-ok" data-badge="just-completed"
             >방금 달성!</span
           >
-        </RewardPop>
+        </RedPen>
         <BaseBadge v-else-if="c.completedAt" tone="success" data-badge="completed"
           >달성 완료</BaseBadge
         >
