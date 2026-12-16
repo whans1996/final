@@ -324,7 +324,9 @@ describe('AdminChallengeListView 삭제 확인 (NU-1h AC-H3)', () => {
   }
 
   const pen = (row) => row.find('[data-role="delete-pen"]')
-  const stroke = (row) => row.find('[data-role="delete-pen"] [data-role="pen-stroke"]')
+  // 줄 긋기(strike)는 선을 다 그려 두고 겉 상자를 왼→오로 잘라 펼친다 (RedPen vn-wipe, NU-1f). 안 그었으면 clip-path로 숨김
+  const wipe = (row) => row.find('[data-role="delete-pen"] [data-role="pen-wipe"]')
+  const wipeStyle = (row) => wipe(row).attributes('style') ?? ''
 
   it('NU1h AC-H3 삭제를 누르면 그 챌린지 제목에만 빨간 펜 줄을 한 번 긋고, 취소하면 줄이 사라진다', async () => {
     mockMatchMedia({})
@@ -332,13 +334,14 @@ describe('AdminChallengeListView 삭제 확인 (NU-1h AC-H3)', () => {
     const rows = () => wrapper.findAll('tbody tr')
 
     expect(pen(rows()[1]).attributes('data-variant')).toBe('strike')
-    expect(stroke(rows()[1]).attributes('style')).toContain('stroke-dashoffset: 1')
+    expect(wipeStyle(rows()[1])).toContain('clip-path')
 
     await rows()[1].find('[data-action="delete"]').trigger('click')
     await flushPromises()
 
-    expect(stroke(rows()[1]).attributes('style')).toContain('vn-draw')
-    expect(stroke(rows()[0]).attributes('style')).not.toContain('vn-draw')
+    expect(wipeStyle(rows()[1])).toContain('vn-wipe')
+    expect(wipeStyle(rows()[0])).not.toContain('vn-wipe')
+    expect(wipeStyle(rows()[0])).toContain('clip-path')
     expect(dialog().textContent).toContain(
       '참여자 3명의 참여 기록도 함께 지워져요. 되돌릴 수 없어요.',
     )
@@ -346,7 +349,8 @@ describe('AdminChallengeListView 삭제 확인 (NU-1h AC-H3)', () => {
     expect(rows()[1].findAll('td')[1].text()).toBe('복습 챌린지')
 
     await clickInDialog('취소')
-    expect(stroke(rows()[1]).attributes('style')).toContain('stroke-dashoffset: 1')
+    expect(wipeStyle(rows()[1])).not.toContain('vn-wipe')
+    expect(wipeStyle(rows()[1])).toContain('clip-path')
   })
 
   it('NU1h AC-H3 동작 줄이기면 제목 줄이 다 그은 끝 상태로 바로 보인다', async () => {
@@ -357,9 +361,10 @@ describe('AdminChallengeListView 삭제 확인 (NU-1h AC-H3)', () => {
     await row().find('[data-action="delete"]').trigger('click')
     await flushPromises()
 
-    const style = stroke(row()).attributes('style')
-    expect(style).not.toContain('vn-draw')
-    expect(style).toContain('stroke-dashoffset: 0')
+    expect(wipe(row()).exists()).toBe(true)
+    const style = wipeStyle(row())
+    expect(style).not.toContain('vn-wipe')
+    expect(style).not.toContain('clip-path')
   })
 
   it('NU1h AC-H3 확인창은 Esc로 닫히고 누른 "삭제" 버튼으로 포커스가 돌아간다', async () => {

@@ -824,3 +824,95 @@ describe('ConceptDetailView (WP-13a AC4·AC9·AC14 배지·메모·확인 문항
     expect(conceptsApi.fetchConceptNote).toHaveBeenCalledWith(57)
   })
 })
+
+// NU-1f AC-F1 · AC-F5 (시안 Q-Learn 개념 상세): 본문 2열(왼쪽 학습, 오른쪽 이 카드와 나)
+describe('ConceptDetailView (NU-1f AC-F1·AC-F5)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    window.scrollTo = vi.fn()
+    conceptsApi.fetchReviews.mockResolvedValue({ items: [], page: 1, size: 10, total: 0 })
+    conceptsApi.fetchConceptNote.mockResolvedValue({ content: null, updatedAt: null })
+    conceptsApi.fetchMyQuestions.mockResolvedValue({ items: [] })
+    conceptsApi.fetchConceptCheck.mockResolvedValue({
+      conceptId: 57,
+      question: "다음 중 'JWT 기반 인증'을 설명한 것은?",
+      choices: [
+        { conceptId: 57, name: 'JWT 기반 인증', text: '○○는 서명한 토큰이다.' },
+        { conceptId: 58, name: '세션', text: '○○은 서버에 상태를 둔다.' },
+      ],
+    })
+  })
+
+  function login() {
+    useAuthStore().setSession({
+      accessToken: 'access-1',
+      user: { id: 1, nickname: '코딩초보', level: 'JUNIOR', role: 'USER' },
+    })
+  }
+
+  const full = () =>
+    detail({
+      levels: [{ level: 'JUNIOR', summary: '주니어 요약', body: '주니어 본문' }],
+      viewerLevel: null,
+      appearances: [
+        {
+          analysisId: 31,
+          analysisTitle: '쇼핑몰 과제',
+          fileId: 412,
+          filePath: 'src/JwtProvider.java',
+          lineHint: 'L24-L40',
+          contextNote: null,
+          grade: 'CODE',
+        },
+      ],
+      ncsUnits: [
+        {
+          code: '2001020211_23v6',
+          name: '서버 프로그램 구현',
+          level: 5,
+          subClass: '응용SW엔지니어링',
+        },
+      ],
+      related: [summary()],
+    })
+
+  const sectionsIn = (el) => el.findAll('[data-section]').map((s) => s.attributes('data-section'))
+
+  it('NU1f AC-F1 본문은 1024 이상 2열: 왼쪽 학습(수준별 설명·예제·확인 문항·리뷰), 오른쪽 aside(복습·등장 위치·NCS·관련·출처)', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(full())
+    const { wrapper } = await mountDetail()
+
+    const columns = wrapper.get('[data-role="detail-columns"]')
+    expect(columns.classes()).toContain('lg:grid-cols-[minmax(0,1fr)_min(400px,38%)]')
+    const learn = columns.get('[data-column="learn"]')
+    const aside = columns.get('aside')
+    expect(aside.attributes('aria-label')).toBe('이 카드와 나')
+    expect(sectionsIn(learn)).toEqual(
+      expect.arrayContaining(['body', 'example', 'check', 'reviews']),
+    )
+    expect(sectionsIn(aside)).toEqual(['review-plan', 'appearances', 'ncs', 'related', 'reference'])
+    expect(sectionsIn(learn)).not.toContain('appearances')
+    // 복습 상자에 복습 버튼과 "이 카드로 글쓰기"가 함께 있다
+    const plan = aside.get('[data-section="review-plan"]')
+    expect(plan.get('h2').text()).toBe('복습')
+    expect(plan.find('[data-action="login-to-review"]').exists()).toBe(true)
+    expect(plan.find('[data-action="write-post"]').exists()).toBe(true)
+    // 등장 위치는 ■ 코드로 확인 표시가 붙는다
+    expect(aside.get('[data-section="appearances"] [data-grade="CODE"]').text()).toContain(
+      '코드로 확인',
+    )
+  })
+
+  it('NU1f AC-F5 상세 h1은 카드 이름이고, 회원의 "복습에 추가"는 aside 복습 상자 안에 하나뿐이다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(full())
+    const { wrapper } = await mountAt(ConceptDetailView, '/concepts/57', { beforeNavigate: login })
+    await flushPromises()
+
+    expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['JWT 기반 인증'])
+    const buttons = wrapper.findAll('[data-action="add-review-plan"]')
+    expect(buttons).toHaveLength(1)
+    expect(
+      wrapper.get('aside [data-section="review-plan"]').element.contains(buttons[0].element),
+    ).toBe(true)
+  })
+})

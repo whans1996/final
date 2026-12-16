@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import QuizQuestion from '@/components/quiz/QuizQuestion.vue'
-import { POP_MS } from '@/utils/reward'
+import {
+  mockMatchMedia,
+  REDUCED,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 const QUESTION = { id: 21, no: 1, question: '질문', choices: ['a', 'b', 'c', 'd'] }
 
@@ -36,9 +40,6 @@ async function advance(wrapper, ms) {
   await wrapper.vm.$nextTick()
 }
 
-const popOf = (wrapper, selector) =>
-  wrapper.get(selector).element.closest('[data-pop]')?.getAttribute('data-pop') ?? null
-
 beforeEach(() => {
   vi.useFakeTimers()
 })
@@ -48,39 +49,105 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('QuizQuestion 결과 튀기 (U-1c AC5)', () => {
-  it('AC5 pop-delay를 주면 정답 배지와 "복습을 마쳤어요" 줄이 그 지연 뒤 한 번 튄다', async () => {
-    const wrapper = mountQuestion({
-      result: result({ review: { action: 'COMPLETED', planDate: '2026-11-25' } }),
-      popDelay: 80,
-    })
-    expect(popOf(wrapper, '[data-result]')).toBeNull()
+describe('QuizQuestion 빨간 펜 채점 (NU-1f AC-F4, U-1c AC5 튀기를 대신함)', () => {
+  afterEach(() => restoreBrowserMocks())
 
-    await advance(wrapper, 80)
-    expect(popOf(wrapper, '[data-result]')).toBe('on')
-    expect(popOf(wrapper, '[data-review="COMPLETED"]')).toBe('on')
+  const gradePen = (wrapper) => wrapper.get('[data-role="grade-pen"]')
+  const gradeStroke = (wrapper) =>
+    gradePen(wrapper).get('[data-role="pen-stroke"]').attributes('style')
+  // 내 답 줄은 RedPen strike: 선 대신 겉 상자를 왼→오로 잘라 펼친다(vn-wipe). 그리기 전에는 clip-path로 다 가린다
+  const strike = (wrapper) =>
+    wrapper
+      .get('[data-selected] [data-variant="strike"] [data-role="pen-wipe"]')
+      .attributes('style') ?? ''
 
-    await advance(wrapper, POP_MS)
-    expect(popOf(wrapper, '[data-result]')).toBeNull()
+  it('NU1f AC-F4 맞은 문항은 번호 위에 ○(초록)가 그려지고 "○ 정답"·"정답"·"내 답" 글자가 함께 있다', async () => {
+    const wrapper = mountQuestion({ result: result(), popDelay: 0 })
+    await advance(wrapper, 0)
+
+    expect(gradePen(wrapper).attributes('data-variant')).toBe('circle')
+    expect(gradePen(wrapper).get('svg').classes()).toContain('text-ok')
+    expect(gradeStroke(wrapper)).toContain('vn-draw')
+    expect(wrapper.get('[data-role="grade-text"]').text()).toMatch(/^○\s*정답$/)
+    expect(wrapper.get('[data-result]').text()).toBe('정답')
+    const mine = wrapper.get('[data-answer]')
+    expect(mine.attributes('data-selected')).toBeDefined()
+    expect(mine.text()).toContain('정답')
+    expect(mine.text()).toContain('내 답')
+    // 맞은 문항에는 긋는 줄이 없다
+    expect(wrapper.find('[data-variant="strike"]').exists()).toBe(false)
   })
 
-  it('AC5 pop-delay가 없으면(지난 풀이 상세) 튀지 않는다', async () => {
-    const wrapper = mountQuestion({
-      result: result({ review: { action: 'COMPLETED', planDate: '2026-11-25' } }),
-    })
-    await advance(wrapper, POP_MS * 3)
-    expect(wrapper.find('[data-pop]').exists()).toBe(false)
-    expect(vi.getTimerCount()).toBe(0)
-  })
-
-  it('AC5 오답 배지는 pop-delay를 받아도 움직이지 않는다', async () => {
+  it('NU1f AC-F4 틀린 문항은 번호 위에 ／(빨강)가 그려지고 내 답 글에 줄이 그어지며 "／ 오답"·"정답"·"내 답"이 있다', async () => {
     const wrapper = mountQuestion({
       result: result({ selectedIndex: 2, correct: false }),
       popDelay: 0,
     })
-    await advance(wrapper, POP_MS)
+    await advance(wrapper, 400)
+
+    expect(gradePen(wrapper).attributes('data-variant')).toBe('slash')
+    expect(gradePen(wrapper).get('svg').classes()).toContain('text-pen')
+    expect(gradeStroke(wrapper)).toContain('vn-draw')
+    expect(wrapper.get('[data-role="grade-text"]').text()).toMatch(/^／\s*오답$/)
     expect(wrapper.get('[data-result]').text()).toBe('오답')
+    expect(strike(wrapper)).toContain('vn-wipe')
+    expect(wrapper.get('[data-selected]').text()).toContain('c')
+    expect(wrapper.get('[data-selected]').text()).toContain('내 답')
+    expect(wrapper.get('[data-answer]').text()).toContain('정답')
+    expect(wrapper.get('[data-part="explanation"]').classes()).toContain('border-pen')
+  })
+
+  it('NU1f AC-F4 pop-delay만큼 늦춰 ○·／를, 0.35초 더 뒤에 내 답 줄을 그린다', async () => {
+    const wrapper = mountQuestion({
+      result: result({ selectedIndex: 2, correct: false }),
+      popDelay: 300,
+    })
+    expect(gradeStroke(wrapper)).toContain('stroke-dashoffset: 1')
+    expect(strike(wrapper)).toContain('clip-path')
+
+    await advance(wrapper, 300)
+    expect(gradeStroke(wrapper)).toContain('vn-draw')
+    expect(strike(wrapper)).not.toContain('vn-wipe')
+
+    await advance(wrapper, 350)
+    expect(strike(wrapper)).toContain('vn-wipe')
+  })
+
+  it('NU1f AC-F4 pop-delay가 없으면(지난 풀이 상세) 타이머 없이 바로 그린다', () => {
+    const wrapper = mountQuestion({ result: result({ selectedIndex: 2, correct: false }) })
+    expect(vi.getTimerCount()).toBe(0)
+    expect(gradeStroke(wrapper)).toContain('vn-draw')
+    expect(strike(wrapper)).toContain('vn-wipe')
+  })
+
+  it('NU1f AC-G3 동작 줄이기면 지연 없이 ○·／와 줄이 끝 상태로 보인다', () => {
+    mockMatchMedia(REDUCED)
+    const wrapper = mountQuestion({
+      result: result({ selectedIndex: 2, correct: false }),
+      popDelay: 600,
+    })
+    expect(vi.getTimerCount()).toBe(0)
+    expect(gradeStroke(wrapper)).toContain('stroke-dashoffset: 0')
+    expect(gradeStroke(wrapper)).not.toContain('animation')
+    expect(strike(wrapper)).not.toContain('clip-path')
+    expect(strike(wrapper)).not.toContain('animation')
+  })
+
+  it('AC5 "복습을 마쳤어요" 줄은 글로 남고 튀지 않는다', async () => {
+    const wrapper = mountQuestion({
+      result: result({ review: { action: 'COMPLETED', planDate: '2026-11-25' } }),
+      popDelay: 80,
+    })
+    await advance(wrapper, 1000)
     expect(wrapper.find('[data-pop]').exists()).toBe(false)
+    expect(wrapper.get('[data-review="COMPLETED"]').classes()).toContain('text-success')
+  })
+
+  it('NU1f AC-F4 풀이 모드에는 채점 표시가 없다', () => {
+    const wrapper = mountQuestion({})
+    expect(wrapper.find('[data-role="grade-pen"]').exists()).toBe(false)
+    expect(wrapper.find('[data-result]').exists()).toBe(false)
+    expect(wrapper.findAll('label[data-choice]')).toHaveLength(4)
   })
 })
 

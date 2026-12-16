@@ -3,6 +3,7 @@
 // 비로그인이면 같은 버튼이 로그인 화면(돌아올 주소 = 이 카드)으로 가고 "로그인하면 복습 날짜를 잡아 드려요"를 보인다 (WP-7 AC30, U18).
 // 그 카드에 오늘·밀린 TODO가 있으면 그 자리에 "오늘 복습할 카드예요" + 4버튼 평가와 "오늘 복습 이어서"를 보인다 (WP-7 AC11, U2).
 // 평가하면 "12월 21일에 다시 볼게요"로 바뀐다. 오늘 복습 목록을 못 읽으면 지금처럼 "복습에 추가"만 보인다.
+// NU-1f (시안 Q-Learn .q-rpb): 카드 상세 aside "복습" 상자 안에 놓이므로 위 여백은 상자가 정한다. 장면 4 선택자(data-*)는 그대로다 (AC-F5).
 // 오늘 복습이 아닌 TODO가 있으면(카드 상세 myLearning) "12월 10일 복습 예정 · 날짜 바꾸기"를 보이고 그 자리에서 날짜를 바꾼다 (WP-7 AC7).
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -147,7 +148,7 @@ async function grade(value) {
 </script>
 
 <template>
-  <div v-if="!auth.isLoggedIn" class="mt-3 flex flex-col items-start gap-2">
+  <div v-if="!auth.isLoggedIn" class="flex flex-col items-start gap-2">
     <BaseButton
       variant="secondary"
       :to="{ path: '/login', query: { redirect: route.fullPath } }"
@@ -159,7 +160,7 @@ async function grade(value) {
       로그인하면 복습 날짜를 잡아 드려요.
     </p>
   </div>
-  <div v-else class="mt-3 flex flex-col gap-2">
+  <div v-else class="flex flex-col gap-3">
     <div role="status">
       <p v-if="nextDate" class="m-0 text-sm" data-message="review-graded">
         {{ planDateLabel(nextDate) }}에 다시 볼게요.
@@ -169,10 +170,10 @@ async function grade(value) {
         {{ planDateLabel(movedDate) }}로 옮겼어요.
       </p>
     </div>
-    <div v-if="!nextDate && due" class="flex flex-col gap-2" data-review-due>
-      <p class="m-0 flex flex-wrap items-baseline gap-x-3 text-sm font-semibold text-text">
+    <div v-if="!nextDate && due" class="flex flex-col gap-3" data-review-due>
+      <p class="m-0 flex flex-wrap items-baseline gap-x-3 text-base font-bold text-text">
         오늘 복습할 카드예요
-        <RouterLink to="/review" class="font-normal" data-action="today-review"
+        <RouterLink to="/review" class="text-sm font-normal" data-action="today-review"
           >오늘 복습 이어서</RouterLink
         >
       </p>
@@ -183,7 +184,7 @@ async function grade(value) {
       class="flex flex-wrap items-center gap-x-3 gap-y-2"
       data-review-planned
     >
-      <p class="m-0 text-sm" data-message="review-planned">
+      <p class="m-0 text-base font-bold" data-message="review-planned">
         {{ planDateLabel(planned.date) }} 복습 예정
       </p>
       <template v-if="!editing">
@@ -199,7 +200,7 @@ async function grade(value) {
           :min="today"
           :max="maxDate"
           aria-label="새 복습 날짜"
-          class="h-9 rounded-sm border border-border bg-surface px-2 text-text"
+          class="h-11 rounded-sm border-[1.5px] border-border-input bg-surface px-3 text-text"
           data-role="plan-date"
         />
         <BaseButton

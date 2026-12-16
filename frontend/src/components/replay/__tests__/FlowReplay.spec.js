@@ -210,6 +210,33 @@ describe('FlowReplay 단계 이동 (U-1a AC8)', () => {
     expect(progress(wrapper)).toBe('4 / 4')
   })
 
+  it('NU1e AC-E4 층 쌓기 판(aria-hidden)이 칩·다음·←→가 바꾼 같은 단계의 층으로 요청 점을 옮긴다', async () => {
+    const wrapper = mountReplay()
+    await flushPromises()
+    const stack = () => wrapper.get('[data-role="layer-stack"]')
+    expect(stack().attributes('aria-hidden')).toBe('true')
+    const at = () => stack().find('[data-role="request-dot"]').attributes('data-layer-at')
+    const first = at()
+    await button(wrapper, 'replay-next').trigger('click')
+    const second = at()
+    await wrapper.get('[data-replay]').trigger('keydown', { key: 'ArrowLeft' })
+    expect(at()).toBe(first)
+    await wrapper.findAll('[data-step-chip]')[1].trigger('click')
+    expect(at()).toBe(second)
+    expect(wrapper.get('[data-step-chip][aria-current="step"]').attributes('aria-label')).toMatch(
+      /^2단계 /,
+    )
+  })
+
+  it('NU1e AC-E4 판은 재생 칸이 넓을 때만 설명 옆에 두고, 좁으면 위에 쌓는다 (컨테이너 기준)', async () => {
+    const wrapper = mountReplay()
+    await flushPromises()
+    expect(wrapper.get('[data-replay]').classes()).toContain('@container')
+    const body = wrapper.get('[data-role="replay-body"]').classes()
+    expect(body).toContain('@4xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]')
+    expect(body.some((c) => c.startsWith('lg:grid-cols-'))).toBe(false)
+  })
+
   it('AC8 단계 symbol의 블록에 형광펜을 칠하고 범위 첫 줄로 스크롤한다', async () => {
     const wrapper = mountReplay()
     await flushPromises()

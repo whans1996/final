@@ -6,7 +6,8 @@
 // 분석은 완료 커밋 뒤 별도 트랜잭션으로 집계하므로(F-25 spec 4절) DONE 직후 값이 1 늦을 수 있다. 다시 부르지는 않는다.
 // 활동 직후 나타나는 블록이라 role="status"로 낭독한다.
 // since(활동 시각)를 주면 그 뒤 달성한 챌린지는 "방금 달성!"에 초록 펜 동그라미(RedPen ok)를 들어올 때 한 번 그리고
-// @just-completed로 부모에게 알린다. 튀기(scale)·형광펜 배지는 물음길 금지 목록에 따라 뺐다 (NU-1h, 12-16 결정). 동작 줄이기면 다 그린 끝 상태.
+// @just-completed(달성한 id 목록)를 한 번 알린다. 튀기(scale)·형광펜 배지는 물음길 금지 목록에 따라 뺐다 (NU-1h, 12-16 결정). 동작 줄이기면 다 그린 끝 상태.
+// 지금은 듣는 부모가 없다: 퀴즈·복습 화면이 받아 터뜨리던 색종이는 NU-1f에서 지웠다 (물음길 금지 목록 "폭죽", #519).
 // 같은 챌린지는 이 블록이 떠 있는 동안 한 번만 축하한다 (U-1c AC9).
 import { ref, useId, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -29,7 +30,7 @@ const props = defineProps({
 const emit = defineEmits(['just-completed'])
 
 const items = ref([])
-/** 이미 축하한 챌린지 id. 다시 불러와도 배지는 유지하고 색종이는 다시 요청하지 않는다 */
+/** 이미 축하한 챌린지 id. 다시 불러와도 배지는 유지하고 just-completed는 다시 알리지 않는다 */
 const celebrated = ref(new Set())
 /**
  * 아직 판정하지 못한 가장 이른 활동 시각. 조회가 끝나기 전에 활동이 이어지면 이전 조회 결과는 버려지므로

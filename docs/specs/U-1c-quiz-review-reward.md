@@ -10,6 +10,7 @@
 | 의존 spec | L-1c 루프 닫기 (DONE, PR #275: `review.action`·`doneVia`·`quizRequired`), F-14 퀴즈, F-15 복습 계획, F-25 챌린지(`MyChallengeResponse.completedAt`), #211 `ChallengeProgressNotice`, U-1a `useReducedMotion` |
 | 관련 이슈 | 없음 |
 | 승인 | JoonseobKim 2026-11-30 |
+| 대체 (12-16 NU-1f) | 물음길(`docs/specs/NU-1-new-ui-question-path.md` AC-F3·F4, 5.4절 금지 목록 "폭죽")로 연출을 바꿨다. AC5 정답 배지 튀기 → 문항마다 ○(맞음)·／(틀림) 빨간 펜을 문항 순서대로 0.3초씩, 내 답 줄긋기. AC7 체크·학습 상태 줄 튀기 → 체크칸 ○와 DONE 줄(방금 체크한 항목만, 처음부터 DONE이면 끝 상태). AC10 색종이(`RewardBurst`)는 뺐다(#519 흔들리던 테스트도 함께 사라짐). AC6·AC8·AC9의 문구·`role=status`는 그대로이고 색종이를 요청하지 않는다 |
 
 ## 1. 목적
 

@@ -2,6 +2,8 @@
 // SC-06 내 분석 목록 (F-05a AC16). 공개 배지와 메모 첫 줄을 보여 준다 (F-19 AC15). 수정·삭제·공개 설정은 SC-07에서만 한다.
 // 머리에 프로젝트별 보기(SC-25) 링크가 있다 (P-1a 5절).
 // 검색어·상태·쪽은 주소(?keyword=&status=&page=)에 둔다: 상세에 갔다가 뒤로 오면 같은 조건·같은 쪽이 보인다 (WP-11 U6 AC4).
+// NU-1e AC-E6 (Q-Home-Analyze 보드 "내 분석"): 한 줄씩 쌓은 행(왼쪽 제목·메모·수준·날짜, 오른쪽 상태 배지·진행률 막대).
+// 진행 중 막대 위로 빛 하나가 흐른다(vn-glow-dot, 이 화면의 유일한 반복). 목록이 화면 밖이면 멈추고, 동작 줄이기면 빛이 없다.
 import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { formatDate } from '@/utils/dateFormat'
 import { computed, ref, watch } from 'vue'
@@ -11,8 +13,10 @@ import { fetchAnalyses } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import RowList from '@/components/common/RowList.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useInView } from '@/composables/useInView'
+import { useReducedMotion } from '@/composables/useReducedMotion'
 import { LEVELS } from '@/utils/authValidation'
-import AnalysisStatusBadge from '@/components/analysis/AnalysisStatusBadge.vue'
+import { STATUS_LABELS, isInProgress, statusTone } from '@/utils/analysisStatus'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
@@ -52,6 +56,20 @@ const loading = ref(true)
 const loadError = ref('')
 // 마지막으로 부른 쪽. 실패한 쪽을 "다시 시도"로 다시 부른다 (page는 성공해야 바뀐다, WP-12b AC22)
 const requestedPage = ref(1)
+
+// 진행률 막대 위 빛 흐름 (NU-1e AC-E6). 막대(채운 부분)를 0~100 좌표로 늘린 SVG 안에서 빛 띠가 왼→오로 흐른다
+const listEl = ref(null)
+const { inView: listInView } = useInView(listEl, { threshold: 0 })
+const reduced = useReducedMotion()
+// 반복 빛은 화면에 하나만 (AC-G5): 진행 중인 첫 행에만 흐른다
+const glowId = computed(() => items.value.find((a) => isInProgress(a.status))?.id ?? null)
+const glowStyle = computed(() => ({
+  offsetPath: 'path("M-16 4 H116")',
+  offsetRotate: '0deg',
+  opacity: 0,
+  animation: 'vn-glow-dot 2400ms linear infinite',
+  animationPlayState: listInView.value ? 'running' : 'paused',
+}))
 
 function levelLabel(level) {
   return LEVELS.find((l) => l.value === level)?.label ?? level
@@ -206,15 +224,15 @@ watch(
     </EmptyState>
 
     <template v-else>
-      <ul class="grid list-none grid-cols-1 gap-4 ps-0 sm:grid-cols-2 lg:grid-cols-3">
+      <ul ref="listEl" class="m-0 flex list-none flex-col gap-3 ps-0">
         <li v-for="analysis in items" :key="analysis.id">
           <RouterLink
             :to="{ name: 'analysis-detail', params: { id: analysis.id } }"
-            class="flex h-full flex-col gap-2 rounded-md border border-border bg-surface p-4 text-text no-underline shadow-1 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary dark:bg-surface-raised"
+            class="grid grid-cols-1 items-center gap-x-6 gap-y-1.5 rounded-md border border-border bg-surface px-5 py-4 text-text no-underline transition-colors hover:border-evidence focus-visible:outline-2 focus-visible:outline-primary sm:grid-cols-[minmax(0,1fr)_auto] dark:bg-surface-raised"
             :data-analysis-id="analysis.id"
           >
-            <span class="flex items-start justify-between gap-2">
-              <strong class="title wrap-anywhere">
+            <span class="flex flex-wrap items-center gap-2.5">
+              <strong class="title text-lg wrap-anywhere">
                 {{ analysis.title ?? analysis.projectName ?? '제목 없는 분석' }}
               </strong>
               <BaseBadge v-if="analysis.isPublic" tone="primary" data-badge="public"
@@ -223,7 +241,7 @@ watch(
             </span>
             <span
               v-if="memoFirstLine(analysis.memo)"
-              class="truncate text-sm text-text-muted"
+              class="max-w-full justify-self-start truncate rounded-sm bg-surface-2 px-2.5 py-1 text-sm text-text"
               data-section="memo"
             >
               {{ memoFirstLine(analysis.memo) }}
@@ -231,7 +249,47 @@ watch(
             <span class="text-sm text-text-muted">
               {{ levelLabel(analysis.level) }} · {{ formatDate(analysis.createdAt) }}
             </span>
-            <AnalysisStatusBadge :status="analysis.status" :progress="analysis.progress" />
+            <span
+              class="flex flex-col items-start gap-2 sm:col-start-2 sm:row-span-3 sm:row-start-1 sm:items-end"
+            >
+              <BaseBadge :tone="statusTone(analysis.status)" data-status="badge">{{
+                STATUS_LABELS[analysis.status] ?? analysis.status
+              }}</BaseBadge>
+              <span
+                v-if="isInProgress(analysis.status)"
+                class="relative block h-2 w-full overflow-hidden rounded-full bg-surface-2 sm:w-[220px]"
+                role="progressbar"
+                aria-label="분석 진행률"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                :aria-valuenow="analysis.progress"
+              >
+                <span
+                  class="absolute inset-y-0 left-0 block overflow-hidden rounded-full bg-evidence transition-[width] duration-400 ease-in-out motion-reduce:transition-none"
+                  :style="{ width: `${analysis.progress ?? 0}%` }"
+                >
+                  <svg
+                    v-if="!reduced && analysis.id === glowId"
+                    class="absolute inset-0 size-full"
+                    viewBox="0 0 100 8"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <g data-role="progress-glow" :style="glowStyle">
+                      <rect
+                        x="-14"
+                        y="-4"
+                        width="28"
+                        height="8"
+                        class="fill-path-glow"
+                        opacity="0.7"
+                      />
+                    </g>
+                  </svg>
+                </span>
+              </span>
+            </span>
           </RouterLink>
         </li>
       </ul>

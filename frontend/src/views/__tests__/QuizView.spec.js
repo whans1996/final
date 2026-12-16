@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reviewLabel } from '@/utils/quizFormat'
 import { flushPromises } from '@vue/test-utils'
 import QuizView from '@/views/QuizView.vue'
@@ -12,6 +12,11 @@ import * as analysesApi from '@/api/analyses'
 import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
 import { apiError, deferred, mountAt } from './viewTestUtils'
 import { useAuthStore } from '@/stores/auth'
+import {
+  mockMatchMedia,
+  REDUCED,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/quizzes')
 vi.mock('@/api/challenges')
@@ -497,17 +502,17 @@ describe('QuizView (F-14 SC-08)', () => {
       expect(wrapper.find('[data-message="score"]').text()).toBe('2문항 중 1문항 맞혔어요')
     })
 
-    it('AC5 정답 문항에만 문항 순서대로 80ms 간격 튀기 지연을 준다', async () => {
+    it('NU1f AC-F4 채점 표시는 정오와 관계없이 문항 순서대로 300ms씩 늦춰 그린다 (U-1c AC5 튀기 지연을 대신함)', async () => {
       const both = await submittedWith(
         attempt({ score: 2, results: [result(21, true), result(22, true)], reviewAdded: [] }),
       )
-      expect(both.findAllComponents(QuizQuestion).map((q) => q.props('popDelay'))).toEqual([0, 80])
+      expect(both.findAllComponents(QuizQuestion).map((q) => q.props('popDelay'))).toEqual([0, 300])
 
       const one = await submittedWith(attempt())
-      expect(one.findAllComponents(QuizQuestion).map((q) => q.props('popDelay'))).toEqual([0, null])
+      expect(one.findAllComponents(QuizQuestion).map((q) => q.props('popDelay'))).toEqual([0, 300])
     })
 
-    it('AC6 만점이면 축하 배너와 색종이를 보인다', async () => {
+    it('AC6 만점이면 축하 배너를 보인다 (NU-1f: 색종이 없음, #519)', async () => {
       const wrapper = await submittedWith(
         attempt({ score: 2, results: [result(21, true), result(22, true)], reviewAdded: [] }),
       )
@@ -515,10 +520,11 @@ describe('QuizView (F-14 SC-08)', () => {
       const banner = wrapper.get('[data-message="celebration"]')
       expect(banner.attributes('role')).toBe('status')
       expect(banner.text()).toContain('만점이에요! 모든 문항을 맞혔어요')
-      expect(wrapper.find('[data-burst]').exists()).toBe(true)
+      // NU-1f: 물음길 금지 목록(폭죽)에 따라 색종이를 뺐다 (#519)
+      expect(wrapper.find('[data-burst]').exists()).toBe(false)
     })
 
-    it('AC6 만점이 아니어도 학습함이 된 개념이 있으면 개념 수 배너와 색종이를 보인다', async () => {
+    it('AC6 만점이 아니어도 학습함이 된 개념이 있으면 개념 수 배너를 보인다 (NU-1f: 색종이 없음)', async () => {
       const done = { action: 'COMPLETED', planDate: '2026-11-25' }
       const wrapper = await submittedWith(
         attempt({
@@ -530,10 +536,11 @@ describe('QuizView (F-14 SC-08)', () => {
       expect(wrapper.get('[data-message="celebration"]').text()).toContain(
         '개념 1개를 학습함으로 만들었어요',
       )
-      expect(wrapper.find('[data-burst]').exists()).toBe(true)
+      // NU-1f: 물음길 금지 목록(폭죽)에 따라 색종이를 뺐다 (#519)
+      expect(wrapper.find('[data-burst]').exists()).toBe(false)
     })
 
-    it('AC6 축하 조건이 아니면 배너도 색종이도 없다', async () => {
+    it('AC6 축하 조건이 아니면 배너가 없다', async () => {
       const wrapper = await submittedWith(attempt())
       expect(wrapper.find('[data-message="celebration"]').exists()).toBe(false)
       expect(wrapper.find('[data-burst]').exists()).toBe(false)
@@ -564,7 +571,7 @@ describe('QuizView (F-14 SC-08)', () => {
       )
     })
 
-    it('AC9 이번 풀이로 챌린지를 달성하면 축하 조건이 아니어도 "방금 달성!"과 색종이가 나온다', async () => {
+    it('AC9 이번 풀이로 챌린지를 달성하면 축하 조건이 아니어도 "방금 달성!"이 나온다 (NU-1f: 색종이 없음, #519)', async () => {
       quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
       quizzesApi.submitQuizAttempt.mockResolvedValue(attempt())
       challengesApi.fetchMyChallenges.mockResolvedValue(
@@ -580,7 +587,8 @@ describe('QuizView (F-14 SC-08)', () => {
 
       expect(wrapper.find('[data-message="celebration"]').exists()).toBe(false)
       expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
-      expect(wrapper.find('[data-burst]').exists()).toBe(true)
+      // NU-1f: 물음길 금지 목록(폭죽)에 따라 색종이를 뺐다 (#519)
+      expect(wrapper.find('[data-burst]').exists()).toBe(false)
     })
   })
 })
@@ -908,5 +916,132 @@ describe('QuizView WP-7 틀린 문항만 다시 풀기·풀이 보존 (AC16·AC1
 
     expect(sessionStorage.getItem('vibenote.quiz.7.3')).not.toBeNull()
     expect(sessionStorage.getItem('vibenote.quiz.0.3')).toBeNull()
+  })
+})
+
+describe('QuizView 빨간 펜 채점 (NU-1f AC-F4)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    quizzesApi.submitQuizAttempt.mockResolvedValue(attempt())
+    challengesApi.fetchMyChallenges.mockResolvedValue(page([]))
+    learningApi.fetchLearningSummary.mockResolvedValue({ todayReviewCount: 0, continueQuizzes: [] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    restoreBrowserMocks()
+  })
+
+  async function submitted() {
+    const { wrapper } = await mountQuiz()
+    // 장면 4와 같은 선택자로 푼다: 문항마다 첫 label[data-choice]
+    for (const q of wrapper.findAll('li[data-question]')) {
+      await q.find('label[data-choice] input').setValue(true)
+    }
+    await wrapper.get('[data-action="submit"]').trigger('click')
+    await flushPromises()
+    return wrapper
+  }
+
+  const stroke = (el) => el.get('[data-role="pen-stroke"]').attributes('style')
+  // 가운데 줄·밑줄(RedPen strike·underline)은 겉 상자를 왼→오로 잘라 펼친다(vn-wipe)
+  const wipe = (el) => el.get('[data-role="pen-wipe"]').attributes('style') ?? ''
+
+  it('NU1f AC-F4 제출하면 문항마다 ○·／ 빨간 펜과 내 답 줄긋기가 그려지고 "정답·오답·내 답" 글자가 함께 있다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    quizzesApi.submitQuizAttempt.mockResolvedValue(
+      attempt({
+        results: attempt().results.map((r) =>
+          r.questionId === 22 ? { ...r, selectedIndex: 0 } : r,
+        ),
+      }),
+    )
+    const wrapper = await submitted()
+    vi.advanceTimersByTime(300 + 350)
+    await flushPromises()
+
+    const [first, second] = wrapper.findAll('li[data-question]')
+    const ok = first.get('[data-role="grade-pen"]')
+    expect(ok.attributes('data-variant')).toBe('circle')
+    expect(stroke(ok)).toContain('vn-draw')
+    expect(first.get('[data-role="grade-text"]').text()).toMatch(/○\s*정답/)
+
+    const bad = second.get('[data-role="grade-pen"]')
+    expect(bad.attributes('data-variant')).toBe('slash')
+    expect(stroke(bad)).toContain('vn-draw')
+    expect(second.get('[data-role="grade-text"]').text()).toMatch(/／\s*오답/)
+    const mine = second.get('[data-selected]')
+    expect(wipe(mine.get('[data-variant="strike"]'))).toContain('vn-wipe')
+    expect(mine.text()).toContain('내 답')
+    expect(second.get('[data-answer]').text()).toContain('정답')
+  })
+
+  it('NU1f AC-F4 장면 4 선택자가 그대로다 (li[data-question]·label[data-choice]·submit·score·explanation)', async () => {
+    const { wrapper } = await mountQuiz()
+    expect(wrapper.findAll('li[data-question]')).toHaveLength(2)
+    expect(wrapper.findAll('li[data-question]')[0].findAll('label[data-choice]')).toHaveLength(4)
+    const wrapped = await submitted()
+    expect(wrapped.find('[data-message="score"]').text()).toBe('2문항 중 1문항 맞혔어요')
+    expect(wrapped.findAll('[data-part="explanation"]')).toHaveLength(2)
+  })
+
+  it('NU1f AC-F4 제출 뒤 점수 문장에 밑줄을 한 번 긋고, "다음에 할 일"은 오른쪽 aside에 있다', async () => {
+    const wrapper = await submitted()
+    const score = wrapper.get('[data-message="score"]')
+    expect(score.get('[data-variant="underline"]').exists()).toBe(true)
+    expect(wipe(score)).toContain('vn-wipe')
+    const aside = wrapper.get('aside[data-section="quiz-next"]')
+    expect(aside.attributes('aria-label')).toBe('다음에 할 일')
+    expect(aside.find('[data-next-actions]').exists()).toBe(true)
+  })
+
+  it('NU1f AC-F4 1024 이상 "다음에 할 일" 칸은 17.5rem으로 고정해 글이 단어마다 꺾이지 않고, 헤더 아래에 붙는다', async () => {
+    const wrapper = await submitted()
+    const layout = wrapper.get('[data-role="quiz-layout"]').classes()
+    expect(layout).toContain('lg:grid-cols-[minmax(0,1fr)_17.5rem]')
+    expect(wrapper.get('aside[data-section="quiz-next"]').classes()).toContain('lg:top-18')
+  })
+
+  it('WP-7 AC14 NU1f AC-F4 "다음에 할 일"은 점수 아래에 온다: DOM에서 문항보다 앞이고, 1024 이상은 오른쪽 열에서 점수·문항 두 줄에 걸쳐 붙는다', async () => {
+    const wrapper = await submitted()
+    const aside = wrapper.get('aside[data-section="quiz-next"]')
+    const score = wrapper.get('[data-message="score"]').element
+    const firstQuestion = wrapper.get('li[data-question]').element
+    const retry = wrapper.get('[data-action="retry-quiz"]').element
+    const follows = (a, b) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    // 좁은 화면(한 열)에서는 DOM 순서대로 쌓인다: 점수 → 다음에 할 일 → 문항 → 다시 풀기
+    expect(follows(score, aside.element)).toBe(true)
+    expect(follows(aside.element, firstQuestion)).toBe(true)
+    expect(follows(aside.element, retry)).toBe(true)
+    // 1024 이상: 오른쪽 열에 점수·문항 두 줄을 걸쳐 둔다
+    expect(aside.classes()).toEqual(
+      expect.arrayContaining(['lg:col-start-2', 'lg:row-start-1', 'lg:row-span-2', 'lg:sticky']),
+    )
+  })
+
+  it('NU1f AC-F4 제출 전에는 채점 표시도 다음에 할 일도 없다', async () => {
+    const { wrapper } = await mountQuiz()
+    expect(wrapper.find('[data-role="grade-pen"]').exists()).toBe(false)
+    expect(wrapper.find('aside[data-section="quiz-next"]').exists()).toBe(false)
+  })
+
+  it('NU1f AC-G3 동작 줄이기면 제출하자마자 채점 표시·밑줄이 끝 상태로 보인다', async () => {
+    mockMatchMedia(REDUCED)
+    const wrapper = await submitted()
+    const strokes = wrapper.findAll('[data-role="grade-pen"]').map((el) => stroke(el))
+    expect(strokes).toHaveLength(2)
+    for (const style of strokes) {
+      expect(style).toContain('stroke-dashoffset: 0')
+      expect(style).not.toContain('animation')
+    }
+    const wipes = [
+      wipe(wrapper.get('[data-selected] [data-variant="strike"]')),
+      wipe(wrapper.get('[data-message="score"]')),
+    ]
+    for (const style of wipes) {
+      expect(style).not.toContain('clip-path')
+      expect(style).not.toContain('animation')
+    }
   })
 })

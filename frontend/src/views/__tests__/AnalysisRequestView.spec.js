@@ -1024,3 +1024,54 @@ describe('AnalysisRequestView 나중 항목 (WP-4 AC20·AC21·AC24·AC26)', () =
     expect(wrapper.find('[data-message="same-commit"]').exists()).toBe(false)
   })
 })
+
+describe('AnalysisRequestView 물음길 (NU-1e AC-E6)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+  })
+
+  it('NU1e AC-E6 입력 방식·설명 수준은 고르는 카드형 라디오이고, 수준 카드는 이름과 설명을 함께 보인다', async () => {
+    const { wrapper } = await mountRequest('JUNIOR')
+
+    const sources = wrapper.findAll('input[type="radio"][name="source"]')
+    expect(sources).toHaveLength(2)
+    const levels = wrapper.findAll('input[type="radio"][name="level"]')
+    expect(levels).toHaveLength(3)
+    for (const input of [...sources, ...levels]) {
+      // 카드 = 라디오를 감싼 label (누르는 곳이 카드 전체)
+      expect(input.element.closest('label')).not.toBeNull()
+    }
+    const junior = wrapper.get('input[name="level"][value="JUNIOR"]').element.closest('label')
+    expect(junior.querySelector('b').textContent).toBe('주니어')
+    expect(junior.querySelector('small').textContent.trim()).not.toBe('')
+    // 고른 카드는 checked로 모양이 바뀐다 (has-[:checked])
+    expect(junior.className).toContain('has-[:checked]:border-evidence')
+  })
+
+  it('NU1e AC-E6 오른쪽 열(요청 도움말)에 "요청 전에 확인" 목록과 "분석할 수 있는 코드"를 두고, 버튼은 그 목록을 가리킨다', async () => {
+    const { wrapper } = await mountRequest()
+
+    const aside = wrapper.get('aside[aria-label="요청 도움말"]')
+    expect(aside.get('h2').text()).toBe('요청 전에 확인')
+    expect(aside.find('#missing-list[data-section="missing"]').exists()).toBe(true)
+    expect(aside.find('[data-section="supported-stacks"]').exists()).toBe(true)
+    // 1024 미만은 폼 아래로 쌓는다: 폼 뒤에 오른쪽 열이 온다
+    const form = wrapper.get('form').element
+    expect(
+      form.compareDocumentPosition(aside.element) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(form.parentElement.className).toContain('lg:grid-cols-[minmax(0,1fr)_380px]')
+    expect(submitButton(wrapper).attributes('aria-describedby').split(' ')).toContain(
+      'missing-list',
+    )
+  })
+
+  it('NU1e AC-E6 장면 2 선택자(파일 칸·동의·"분석 요청" 버튼)를 그대로 둔다', async () => {
+    const { wrapper } = await mountRequest()
+
+    expect(wrapper.find('input[name="file"][type="file"]').exists()).toBe(true)
+    expect(wrapper.find('input[name="consent"][type="checkbox"]').exists()).toBe(true)
+    expect(submitButton(wrapper).text()).toBe('분석 요청')
+  })
+})
