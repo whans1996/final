@@ -122,3 +122,34 @@ describe('ConceptLevelTabs (CD-1a)', () => {
     expect(activePanel(wrapper).find('[data-role="level-summary"]').text()).toBe('새 입문')
   })
 })
+
+// NU-1f AC-F1 (시안 Q-Learn .q-seg): 수준 탭은 3칸 분할 버튼 모양이고, 지금 수준 표시 막대가 고른 칸으로 밀려 간다.
+// 역할·키보드는 그대로 Reka Tabs(tablist·tab·tabpanel, ←→)다
+describe('ConceptLevelTabs (NU-1f AC-F1)', () => {
+  it('NU1f AC-F1 수준 칸이 분할 버튼으로 나란하고, 표시 막대가 지금 수준 칸에 있다가 고른 칸으로 옮겨 간다', async () => {
+    const wrapper = mountTabs({
+      viewerLevel: 'BEGINNER',
+      levels: [lv('BEGINNER', '입문 요약'), lv('JUNIOR', '주니어 요약'), lv('SENIOR', '숙련 요약')],
+    })
+
+    const list = wrapper.get('[role="tablist"]')
+    expect(list.attributes('style')).toMatch(/repeat\(3, minmax\(0(px)?, 1fr\)\)/)
+    const indicator = wrapper.get('[data-role="level-indicator"]')
+    expect(indicator.attributes('aria-hidden')).toBe('true')
+    expect(indicator.attributes('style')).toContain('translateX(0%)')
+    expect(indicator.classes()).toContain('motion-reduce:transition-none')
+
+    await tabs(wrapper)[2].trigger('mousedown', { button: 0 })
+    await flushPromises()
+    expect(wrapper.get('[data-role="level-indicator"]').attributes('style')).toContain(
+      'translateX(200%)',
+    )
+  })
+
+  it('NU1f AC-F1 수준이 둘이면 두 칸으로 나눈다', () => {
+    const wrapper = mountTabs({ levels: [lv('BEGINNER', '입문 요약'), lv('SENIOR', '숙련 요약')] })
+    expect(wrapper.get('[role="tablist"]').attributes('style')).toMatch(
+      /repeat\(2, minmax\(0(px)?, 1fr\)\)/,
+    )
+  })
+})

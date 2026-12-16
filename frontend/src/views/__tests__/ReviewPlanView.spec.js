@@ -11,7 +11,7 @@ import * as ncsApi from '@/api/ncsUnits'
 import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
 import { recommendation } from '@/components/recommendation/__tests__/fixtures'
 import { apiError, deferred, mountAt } from './viewTestUtils'
-import { POP_MS } from '@/utils/reward'
+import { PEN_MS } from '@/components/motion/RedPen.vue'
 
 vi.mock('@/api/reviewPlans')
 vi.mock('@/api/recommendations')
@@ -291,8 +291,8 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       await flushPromises()
       expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 1개')
 
-      // U-1c AC7: 튀는 동안 남겼다가 뺀다
-      vi.advanceTimersByTime(POP_MS)
+      // U-1c AC7·NU-1f AC-F3: ○를 다 그릴 때까지 남겼다가 뺀다
+      vi.advanceTimersByTime(PEN_MS.circle)
       await flushPromises()
       expect(item(wrapper, 1).exists()).toBe(false)
       expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 1개')
@@ -570,7 +570,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       reviewPlansApi.updateReviewPlanStatus.mockReset()
       reviewPlansApi.gradeReviewPlan.mockReset()
       reviewPlansApi.undoGrade.mockReset()
-      // 튀는 동안 남는 밀린 항목(POP_MS 300ms)·색종이(BURST_MS)가 실제 시간에 사라지면, 부하에서 체크 뒤
+      // ○를 그리는 동안 남는 밀린 항목(PEN_MS.circle 600ms)이 실제 시간에 사라지면, 부하에서 체크 뒤
       // 확인 전에 빠져 "남아 있는 동안" 검사가 흔들린다 (#288). 시간은 테스트가 advanceTimersByTime으로만 움직인다
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     })
@@ -647,12 +647,27 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
         expect(item(wrapper, 1).find('input[type="checkbox"]').element.checked).toBe(true)
         expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 1개')
 
-        vi.advanceTimersByTime(POP_MS)
+        vi.advanceTimersByTime(PEN_MS.circle)
         await flushPromises()
         expect(item(wrapper, 1).exists()).toBe(false)
       } finally {
         vi.useRealTimers()
       }
+    })
+
+    it('NU1f AC-F3 밀린 복습은 ○(PEN_MS.circle 0.6초)를 다 그린 뒤에 빠진다 (0.3초에 빠지면 ○가 그리다 만 채 사라진다)', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+      const { wrapper } = await mountView()
+
+      await check(wrapper, 1, true, plan(1, '2026-11-18', { status: 'DONE', doneAt: DONE_AT }))
+      expect(PEN_MS.circle).toBe(600)
+      vi.advanceTimersByTime(PEN_MS.circle - 1)
+      await flushPromises()
+      expect(item(wrapper, 1).exists()).toBe(true)
+
+      vi.advanceTimersByTime(1)
+      await flushPromises()
+      expect(item(wrapper, 1).exists()).toBe(false)
     })
 
     it('AC7 튀는 동안 다시 TODO로 되돌리면 밀린 복습에 남는다', async () => {
@@ -663,7 +678,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
 
         await check(wrapper, 1, true, plan(1, '2026-11-18', { status: 'DONE', doneAt: DONE_AT }))
         await check(wrapper, 1, false, plan(1, '2026-11-18'))
-        vi.advanceTimersByTime(POP_MS)
+        vi.advanceTimersByTime(PEN_MS.circle)
         await flushPromises()
 
         expect(item(wrapper, 1).exists()).toBe(true)
@@ -688,7 +703,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
           .mockReturnValueOnce(fail.promise)
         await item(wrapper, 1).find('input[type="checkbox"]').setValue(false)
         await item(wrapper, 2).find('input[type="checkbox"]').setValue(false)
-        vi.advanceTimersByTime(POP_MS)
+        vi.advanceTimersByTime(PEN_MS.circle)
         await flushPromises()
         expect(item(wrapper, 1).exists()).toBe(true)
         expect(item(wrapper, 2).exists()).toBe(true)
@@ -721,7 +736,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       }
     })
 
-    it('AC8 마지막 밀린 복습을 체크해 오늘이 다 끝나면 남아 있는 동안에도 배너와 색종이가 나온다', async () => {
+    it('AC8 마지막 밀린 복습을 체크해 오늘이 다 끝나면 남아 있는 동안에도 배너가 나온다 (NU-1f: 색종이 없음)', async () => {
       reviewPlansApi.fetchReviewPlans.mockResolvedValue(
         response({
           overdue: [plan(1, '2026-11-18')],
@@ -735,10 +750,11 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
 
       expect(item(wrapper, 1).exists()).toBe(true)
       expect(wrapper.find('[data-message="today-done"]').exists()).toBe(true)
-      expect(wrapper.find('[data-burst]').exists()).toBe(true)
+      // NU-1f: 물음길 금지 목록(폭죽)에 따라 색종이를 뺐다 (#519)
+      expect(wrapper.find('[data-burst]').exists()).toBe(false)
     })
 
-    it('AC8 오늘 마지막 항목을 체크하면 오늘 묶음 위에 배너와 색종이가 한 번 나온다', async () => {
+    it('AC8 오늘 마지막 항목을 체크하면 오늘 묶음 위에 배너가 나온다 (NU-1f: 색종이 없음)', async () => {
       reviewPlansApi.fetchReviewPlans.mockResolvedValue(almostDone())
       const { wrapper } = await mountView()
       expect(wrapper.find('[data-message="today-done"]').exists()).toBe(false)
@@ -753,7 +769,8 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       const banner = wrapper.get(`[data-date="${TODAY}"] [data-message="today-done"]`)
       expect(banner.attributes('role')).toBe('status')
       expect(banner.text()).toContain('오늘 복습을 모두 마쳤어요')
-      expect(wrapper.find('[data-burst]').exists()).toBe(true)
+      // NU-1f: 물음길 금지 목록(폭죽)에 따라 색종이를 뺐다 (#519)
+      expect(wrapper.find('[data-burst]').exists()).toBe(false)
     })
 
     it('AC8 처음부터 오늘을 다 끝냈으면 배너만 보이고 색종이는 없다', async () => {
@@ -807,7 +824,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       expect(wrapper.getComponent(ChallengeProgressNotice).props('since')).toBe(DONE_AT)
     })
 
-    it('AC9 체크로 복습 챌린지를 달성하면 오늘이 남아 있어도 "방금 달성!"과 색종이가 나온다', async () => {
+    it('AC9 체크로 복습 챌린지를 달성하면 오늘이 남아 있어도 "방금 달성!"이 나온다 (NU-1f: 색종이 없음)', async () => {
       reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
       challengesApi.fetchMyChallenges.mockResolvedValue(
         page([
@@ -830,7 +847,27 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
 
       expect(wrapper.find('[data-message="today-done"]').exists()).toBe(false)
       expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
-      expect(wrapper.find('[data-burst]').exists()).toBe(true)
+      // NU-1f: 물음길 금지 목록(폭죽)에 따라 색종이를 뺐다 (#519)
+      expect(wrapper.find('[data-burst]').exists()).toBe(false)
+    })
+
+    it('NU1f AC-F3 항목을 체크하면 그 줄의 체크칸에 ○가 그려지고 DONE 줄이 그어진다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+      const { wrapper } = await mountView()
+      const pen = () => item(wrapper, 4).get('[data-role="check"] [data-role="pen-stroke"]')
+      expect(pen().attributes('style')).not.toContain('vn-draw')
+      expect(item(wrapper, 4).find('[data-role="done-line"]').exists()).toBe(false)
+
+      await check(
+        wrapper,
+        4,
+        true,
+        plan(4, TODAY, { reason: 'WISH', status: 'DONE', doneAt: DONE_AT }),
+      )
+
+      expect(pen().attributes('style')).toContain('vn-draw')
+      expect(item(wrapper, 4).attributes('data-status')).toBe('DONE')
+      expect(item(wrapper, 4).find('[data-role="done-line"]').exists()).toBe(true)
     })
   })
 })

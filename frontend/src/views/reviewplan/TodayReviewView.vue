@@ -4,7 +4,13 @@
 // 빈 상태에는 이어서 풀 퀴즈(learning-summary continueQuizzes[0])를 다음 행동으로 잇는다 (G5).
 // 복습 계획의 "평가하기"(?plan=id)로 오면 그 카드를 맨 앞에 둔다 (WP-7 AC31). 오늘 복습에 없으면 무시한다.
 // 다 마치면 learning-summary를 다시 받아 오늘 연속 학습 기념(3·7·14·30·50·100일)이면 글자 배지 한 줄을 보인다 (WP-7 AC24).
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+// NU-1f AC-F2 (시안 Q-Learn 오늘 복습): 카드는 앞면(이름·요약)·뒷면(답)이 겹친 3D 카드이고 "답 보기"(Space)를 누르면 Y축으로
+// 뒤집힌다(대표 연출, 누를 때만). 동작 줄이기면 전환 없이 바로 바뀐다. 보이지 않는 면은 aria-hidden + inert다. "답 보기"·평가 버튼은
+// 카드 밖 아래에 있고, 오른쪽(1024 이상) "오늘 복습 순서"는 이미 받은 오늘 목록을 ■(평가함)·▶(지금)·□(남음)로 보인다.
+// 답을 펼치거나 평가하면(이미 평가한 카드로 넘어갈 때·되돌리기 포함) 포커스를 카드 영역으로 옮겨, 사라진 버튼·평가 버튼에 포커스가
+// 남지 않고 다음 Space·1~4가 바로 듣게 한다 (평가 버튼에 포커스가 있으면 1~4를 받지 않는다, GradeButtons).
+// 뒷면에도 카드 이름 제목(h2)을 둬서 펼친 뒤(앞면 inert) 보이는 면에 제목이 있다.
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchTodayReview, gradeReviewPlan, undoGrade } from '@/api/reviewPlans'
 import { fetchLearningSummary } from '@/api/learning'
@@ -19,9 +25,10 @@ import GradeButtons from '@/components/reviewplan/GradeButtons.vue'
 import SelfExplainPanel from '@/components/concept/SelfExplainPanel.vue'
 import MyQuestionTry from '@/components/reviewplan/MyQuestionTry.vue'
 import PrerequisiteLine from '@/components/concept/PrerequisiteLine.vue'
-import ReviewDayComplete from '@/components/reward/ReviewDayComplete.vue'
+import RedPen from '@/components/motion/RedPen.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useReducedMotion } from '@/composables/useReducedMotion'
 import { GRADES, monthDayLabel } from '@/utils/reviewGrade'
 import InlineMarkdown from '@/components/concept/InlineMarkdown'
 
@@ -54,6 +61,31 @@ watch(
   },
 )
 const finished = computed(() => total.value > 0 && index.value >= total.value)
+
+const reduced = useReducedMotion()
+/** 카드 영역 (tabindex -1). 답을 펼치거나 평가한 뒤 포커스를 둔다 */
+const box = ref(null)
+function focusBox() {
+  nextTick(() => box.value?.focus())
+}
+
+/** 오른쪽 "오늘 복습 순서": ■ 평가함 · ▶ 지금 · □ 남음 (AC-F2, 새 API 없이 받은 목록 그대로) */
+const order = computed(() =>
+  items.value.map((item, i) => {
+    const state = i < index.value ? 'done' : i === index.value ? 'current' : 'todo'
+    return {
+      id: item.plan.id,
+      name: item.concept.name,
+      state,
+      mark: { done: '■', current: '▶', todo: '□' }[state],
+      note: {
+        done: '평가함',
+        current: '지금',
+        todo: item.overdue ? '밀린 복습' : '오늘',
+      }[state],
+    }
+  }),
+)
 
 /** planId 카드를 맨 앞으로 옮긴다 (없으면 그대로) */
 function startingWith(list, planId) {
@@ -104,7 +136,9 @@ watch(finished, async (done) => {
 })
 
 function reveal() {
-  if (current.value) revealed.value = true
+  if (!current.value || revealed.value) return
+  revealed.value = true
+  focusBox()
 }
 
 function showUndo(entry) {
@@ -128,12 +162,14 @@ async function grade(value) {
     })
     index.value += 1
     revealed.value = false
+    focusBox()
   } catch (e) {
     if (errorCode(e) === 'REVIEW_PLAN_002') {
       // 다른 탭·화면에서 이미 평가한 카드면 그 카드에 갇히지 않고 다음 카드로 (PR 리뷰)
       actionError.value = '다른 화면에서 이미 평가한 카드라 다음 카드로 넘어갔어요.'
       index.value += 1
       revealed.value = false
+      focusBox()
     } else {
       actionError.value = errorMessage(e)
     }
@@ -153,6 +189,8 @@ async function undo() {
     lastGraded.value = null
     index.value = entry.index
     revealed.value = true
+    // 되돌리기 버튼이 사라져 포커스가 body로 떨어지지 않게
+    focusBox()
   } catch (e) {
     actionError.value = errorMessage(e)
   } finally {
@@ -176,11 +214,13 @@ load()
 </script>
 
 <template>
-  <section class="mx-auto max-w-2xl">
-    <header class="mb-4 flex items-baseline justify-between gap-3">
+  <section class="mx-auto max-w-[1180px]">
+    <header class="mb-4">
       <h1 class="text-2xl font-bold text-text">오늘 복습</h1>
-      <p class="m-0 flex items-baseline gap-3 text-sm text-text-muted">
-        <span v-if="total && !finished" data-position>{{ index + 1 }} / {{ total }}</span>
+      <p class="mt-1 mb-0 flex items-baseline gap-3 text-sm text-text-muted">
+        <span v-if="total && !finished" class="font-num" data-position
+          >{{ index + 1 }} / {{ total }}</span
+        >
         <!-- 이슈 466: 하단 탭 "복습"이 이 화면으로 오므로 계획 목록은 여기서 연다 -->
         <RouterLink to="/review-plans" data-action="review-plans">복습 계획</RouterLink>
       </p>
@@ -208,109 +248,198 @@ load()
         </BaseButton>
       </template>
 
-      <!-- 늘 있는 status 영역 안의 내용만 바꿔 스크린리더가 읽게 한다 (PR 리뷰) -->
-      <div role="status">
-        <p
-          v-if="lastGraded"
-          class="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-sm text-text"
-          data-undo
-        >
-          <span
-            >{{ lastGraded.label }}으로 평가했어요<template v-if="lastGraded.nextDate">
-              · {{ monthDayLabel(lastGraded.nextDate) }}에 다시 볼게요</template
-            ></span
-          >
-          <button
-            type="button"
-            class="font-semibold text-primary underline"
-            :disabled="busy"
-            @click="undo"
-          >
-            되돌리기
-          </button>
-        </p>
-      </div>
-
-      <p v-if="actionError" role="alert" class="mb-3 text-sm text-danger">{{ actionError }}</p>
-
-      <div v-if="finished" data-finished>
-        <ReviewDayComplete />
-        <p v-if="milestone" class="mb-3" role="status" data-milestone>
-          <BaseBadge tone="primary">{{ milestone }}일 연속 학습했어요</BaseBadge>
-        </p>
-        <div class="flex flex-wrap gap-2">
-          <BaseButton variant="secondary" to="/review-plans">복습 계획 보기</BaseButton>
-          <BaseButton variant="ghost" to="/dashboard">대시보드</BaseButton>
-        </div>
-      </div>
-
-      <article
-        v-else-if="current"
-        :key="current.plan.id"
-        class="rounded-md border border-border bg-surface p-4"
-        data-card
+      <!-- 본문 최대 폭(1080) 안이라 카드 칸을 820으로 묶으면 aside가 116px로 좁아진다. aside를 17.5rem으로 고정한다 (QuizView와 같다) -->
+      <div
+        class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_17.5rem]"
+        data-role="today-layout"
       >
-        <p class="text-sm text-text-muted">
-          <template v-if="current.overdue"
-            >밀린 복습 · {{ monthDayLabel(current.plan.planDate) }}</template
-          >
-          <template v-else>오늘 복습</template>
-          · {{ current.concept.category }}
-        </p>
-        <h2 class="mt-1 text-xl font-bold break-words text-text">{{ current.concept.name }}</h2>
-        <p class="mt-2 break-words text-text">
-          <InlineMarkdown :source="current.concept.summary" />
-        </p>
-        <PrerequisiteLine class="mt-2" :prerequisites="current.prerequisites ?? []" />
-        <!-- WP-7 AC32: 답을 보기 전에 내 말로 설명해 보고, 제안 평가를 아래 버튼에 강조한다 -->
-        <SelfExplainPanel
-          :key="`self-explain-${current.plan.id}`"
-          :concept-id="current.concept.id"
-          compact
-          @suggest="suggestedGrade = $event"
-        />
+        <div
+          ref="box"
+          class="min-w-0 outline-none"
+          tabindex="-1"
+          role="region"
+          aria-label="오늘 복습 카드"
+        >
+          <!-- 늘 있는 status 영역 안의 내용만 바꿔 스크린리더가 읽게 한다 (PR 리뷰) -->
+          <div role="status">
+            <p
+              v-if="lastGraded"
+              class="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-sm text-text"
+              data-undo
+            >
+              <span
+                >{{ lastGraded.label }}으로 평가했어요<template v-if="lastGraded.nextDate">
+                  · {{ monthDayLabel(lastGraded.nextDate) }}에 다시 볼게요</template
+                ></span
+              >
+              <button
+                type="button"
+                class="font-semibold text-primary underline"
+                :disabled="busy"
+                @click="undo"
+              >
+                되돌리기
+              </button>
+            </p>
+          </div>
 
-        <div v-if="revealed" class="mt-4 border-t border-border pt-4" data-answer>
-          <MarkdownBody v-if="current.concept.body" :source="current.concept.body" />
-          <CodeBlock
-            v-if="current.concept.exampleCode"
-            class="mt-3"
-            :code="current.concept.exampleCode"
-          />
-          <section
-            v-if="current.myQuestions?.length"
-            class="mt-4 flex flex-col gap-4"
-            data-section="my-questions"
-          >
-            <h3 class="m-0 text-base">내 문항 풀어 보기</h3>
-            <MyQuestionTry
-              v-for="question in current.myQuestions"
-              :key="`${current.plan.id}-${question.id}`"
-              :question="question"
-            />
-          </section>
-          <RouterLink
-            :to="`/concepts/${current.concept.id}`"
-            class="mt-3 inline-block text-sm text-primary underline"
-          >
-            카드 전체 보기
-          </RouterLink>
-        </div>
-        <BaseButton v-else class="mt-4" variant="secondary" data-action="reveal" @click="reveal">
-          답 보기 <BaseKbd :keys="['Space']" />
-        </BaseButton>
+          <p v-if="actionError" role="alert" class="mb-3 text-sm text-danger">{{ actionError }}</p>
 
-        <div class="mt-4">
-          <p class="mb-2 text-sm text-text-muted">얼마나 기억났나요? (1~4 키)</p>
-          <GradeButtons
-            :dates="current.gradePreview"
-            :disabled="busy"
-            :suggested="suggestedGrade"
-            hotkeys
-            @grade="grade"
-          />
+          <div
+            v-if="finished"
+            class="flex flex-col items-center gap-3 rounded-md border border-border bg-surface px-6 py-10 text-center shadow-1"
+            data-finished
+          >
+            <!-- 다 마치면 ○를 한 번 그린다 (시안 q-done). 글은 아래 문장이 말한다 -->
+            <RedPen variant="circle" tone="ok" play>
+              <span class="block size-12" aria-hidden="true" />
+            </RedPen>
+            <p class="m-0 text-xl font-black text-text" role="status" data-message="today-done">
+              오늘 복습을 모두 마쳤어요
+            </p>
+            <p v-if="milestone" class="m-0" role="status" data-milestone>
+              <BaseBadge tone="primary">{{ milestone }}일 연속 학습했어요</BaseBadge>
+            </p>
+            <div class="mt-1 flex flex-wrap justify-center gap-2">
+              <BaseButton variant="secondary" to="/review-plans">복습 계획 보기</BaseButton>
+              <BaseButton variant="ghost" to="/dashboard">대시보드</BaseButton>
+            </div>
+          </div>
+
+          <div v-else-if="current" :key="current.plan.id">
+            <!-- 3D 뒤집기 카드 (AC-F2). 두 면이 같은 칸에 겹치고 높이는 긴 쪽을 따른다 -->
+            <div class="perspective-[1600px]">
+              <article
+                class="grid transform-3d"
+                :class="[
+                  revealed ? 'rotate-y-180' : 'rotate-y-0',
+                  reduced ? '' : 'transition-transform duration-600 ease-(--vn-ease)',
+                ]"
+                :data-revealed="revealed"
+                :data-motion="reduced ? 'instant' : 'flip'"
+                data-card
+              >
+                <div
+                  class="col-start-1 row-start-1 flex min-h-[340px] min-w-0 flex-col gap-3 rounded-md border border-border bg-surface px-6 py-7 shadow-1 backface-hidden sm:px-9 sm:py-8"
+                  :aria-hidden="revealed ? 'true' : undefined"
+                  :inert="revealed || undefined"
+                  data-face="front"
+                >
+                  <p class="m-0 text-sm text-text-muted">
+                    <template v-if="current.overdue"
+                      >밀린 복습 · {{ monthDayLabel(current.plan.planDate) }}</template
+                    >
+                    <template v-else>오늘 복습</template>
+                    · {{ current.concept.category }}
+                  </p>
+                  <h2 class="m-0 text-xl font-black break-words text-text sm:text-2xl">
+                    {{ current.concept.name }}
+                  </h2>
+                  <p class="m-0 text-lg break-words text-text">
+                    <InlineMarkdown :source="current.concept.summary" />
+                  </p>
+                  <p
+                    class="m-0 flex flex-1 items-center justify-center text-sm text-text-muted"
+                    aria-hidden="true"
+                  >
+                    떠올려 본 뒤 답을 보세요
+                  </p>
+                </div>
+                <div
+                  class="col-start-1 row-start-1 flex min-h-[340px] min-w-0 rotate-y-180 flex-col gap-3 rounded-md border border-t-4 border-border border-t-primary bg-surface px-6 py-7 shadow-1 backface-hidden sm:px-9 sm:py-8"
+                  :aria-hidden="revealed ? undefined : 'true'"
+                  :inert="!revealed || undefined"
+                  data-face="back"
+                >
+                  <div v-if="revealed" class="flex min-w-0 flex-col gap-3" data-answer>
+                    <p class="m-0 text-sm text-text-muted">답</p>
+                    <h2 class="m-0 text-xl font-black break-words text-text">
+                      {{ current.concept.name }}
+                    </h2>
+                    <MarkdownBody v-if="current.concept.body" :source="current.concept.body" />
+                    <CodeBlock
+                      v-if="current.concept.exampleCode"
+                      :code="current.concept.exampleCode"
+                    />
+                    <section
+                      v-if="current.myQuestions?.length"
+                      class="mt-2 flex flex-col gap-4"
+                      data-section="my-questions"
+                    >
+                      <h3 class="m-0 text-base">내 문항 풀어 보기</h3>
+                      <MyQuestionTry
+                        v-for="question in current.myQuestions"
+                        :key="`${current.plan.id}-${question.id}`"
+                        :question="question"
+                      />
+                    </section>
+                    <RouterLink
+                      :to="`/concepts/${current.concept.id}`"
+                      class="self-start text-sm text-primary underline"
+                    >
+                      카드 전체 보기
+                    </RouterLink>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <!-- 카드 밖: 선수 개념 · 내 말로 설명하기 · 답 보기 · 평가 (AC-F2) -->
+            <div class="mt-5 flex flex-col gap-3">
+              <PrerequisiteLine :prerequisites="current.prerequisites ?? []" />
+              <!-- WP-7 AC32: 답을 보기 전에 내 말로 설명해 보고, 제안 평가를 아래 버튼에 강조한다 -->
+              <SelfExplainPanel
+                :key="`self-explain-${current.plan.id}`"
+                :concept-id="current.concept.id"
+                compact
+                @suggest="suggestedGrade = $event"
+              />
+              <BaseButton
+                v-if="!revealed"
+                class="min-h-14 self-start px-6 text-lg"
+                data-action="reveal"
+                @click="reveal"
+              >
+                답 보기 <BaseKbd :keys="['Space']" />
+              </BaseButton>
+              <div>
+                <p class="mb-2 text-sm text-text-muted">얼마나 기억났나요? (1~4 키)</p>
+                <GradeButtons
+                  :dates="current.gradePreview"
+                  :disabled="busy"
+                  :suggested="suggestedGrade"
+                  hotkeys
+                  @grade="grade"
+                />
+              </div>
+            </div>
+          </div>
         </div>
-      </article>
+
+        <aside
+          class="rounded-md border border-border bg-surface p-5 lg:sticky lg:top-18"
+          aria-labelledby="today-review-order"
+          data-section="today-order"
+        >
+          <h2 id="today-review-order" class="m-0 mb-2 text-lg font-bold text-text">
+            오늘 복습 순서
+          </h2>
+          <ol class="m-0 flex list-none flex-col p-0">
+            <li
+              v-for="row in order"
+              :key="row.id"
+              class="flex items-baseline gap-3 border-t border-border py-2.5 first:border-t-0"
+              :class="row.state === 'current' ? 'font-bold text-text' : 'text-text'"
+              :data-order-state="row.state"
+              :aria-current="row.state === 'current' ? 'step' : undefined"
+            >
+              <span class="font-mono text-text-muted" aria-hidden="true">{{ row.mark }}</span>
+              <span class="min-w-0 flex-1 break-words">{{ row.name }}</span>
+              <span class="shrink-0 text-sm font-normal text-text-muted">{{ row.note }}</span>
+            </li>
+          </ol>
+        </aside>
+      </div>
     </AsyncState>
   </section>
 </template>

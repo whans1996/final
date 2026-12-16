@@ -4,14 +4,18 @@
 // order는 표시 순서다: order[화면 위치] = 저장된 선지 위치 (L-1b AC11 선지 다시 섞기). 라디오 값·v-model과
 // result의 selectedIndex·answerIndex는 모두 저장된 위치라, 섞어 보여도 제출·정답 강조가 맞는 선지에 붙는다.
 // 풀이 모드에는 "확신해요" 체크가 있다 (WP-7 AC5, v-model:confident). 확신하고 틀리면 그 카드 복습을 내일로 당긴다.
-// popDelay를 받으면(방금 제출한 결과) 정답 배지와 "복습을 마쳤어요" 줄을 그 지연 뒤 한 번 튀긴다 (U-1c AC5).
+// NU-1f AC-F4 (시안 Q-Home-Analyze 퀴즈 q-q): 결과 모드면 왼쪽 번호 동그라미 위에 빨간 펜 채점을 그린다 — 맞음 ○(초록, RedPen circle),
+// 틀림 ／(빨강, RedPen slash). 내가 고른 틀린 선지 글에는 빨간 줄(RedPen strike)을 긋는다. 표시는 늘 "○ 정답"·"／ 오답"과 선지의
+// "정답"·"내 답" 글자가 함께 말한다. popDelay를 받으면(방금 제출한 결과) 그 지연 뒤 ○·／를, STRIKE_LAG_MS 뒤 줄을 그린다
+// (QuizView가 문항 순서대로 늦춘다). popDelay가 없으면(지난 풀이 상세) 바로 그린다. 동작 줄이기면 끝 상태다 (U-1c 튀기를 대신한다).
 // 유형(WP-7 AC18): OX는 "맞다"·"아니다" 두 칸을 한 줄에, CODE_BLANK는 질문 아래 코드 상자(빈칸 ____)를 보인다.
 // 결과 모드에는 "문항 신고"를 붙인다 (UC-2 R1 AC14).
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import CodeBlock from '@/components/common/CodeBlock.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
+import RedPen from '@/components/motion/RedPen.vue'
 import QuizQuestionReport from '@/components/quiz/QuizQuestionReport.vue'
-import RewardPop from '@/components/reward/RewardPop.vue'
+import { useReducedMotion } from '@/composables/useReducedMotion'
 import { reviewLabel } from '@/utils/quizFormat'
 import { identityOrder } from '@/utils/quizShuffle'
 
@@ -24,7 +28,7 @@ const props = defineProps({
   result: { type: Object, default: null },
   /** 표시 순서 (저장된 위치의 순열). 없으면 저장된 순서 */
   order: { type: Array, default: null },
-  /** 정답 배지를 튀기기 전 지연 (ms, U-1c AC5). null이면 튀지 않는다 (지난 풀이 상세) */
+  /** 채점 표시를 그리기 전 지연 (ms, NU-1f AC-F4). null이면 지연 없이 그린다 (지난 풀이 상세) */
   popDelay: { type: Number, default: null },
   /** 확신해요 체크 (WP-7 AC5) */
   confident: { type: Boolean, default: false },
@@ -32,13 +36,37 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'update:confident'])
 
-/** 정답일 때만 튄다. 오답에는 벌주는 연출을 넣지 않는다 */
 // UC-2: 저장된 문항(숫자 id)만 신고한다. 랜딩 샘플 퀴즈(B, id 'landing-sample')는 비회원·저장 안 된 문항이라 신고 버튼이 없다
 const reportId = computed(() => {
   const id = props.result?.questionId ?? props.question.id
   return Number.isInteger(id) ? id : null
 })
-const popKey = computed(() => (props.popDelay !== null && props.result?.correct ? 1 : null))
+
+/** ○·／를 그린 뒤 내 답 줄을 긋기까지 (시안: 문항 지연 + 0.35초) */
+const STRIKE_LAG_MS = 350
+const reduced = useReducedMotion()
+const markOn = ref(false)
+const strikeOn = ref(false)
+let timers = []
+function clearTimers() {
+  for (const t of timers) clearTimeout(t)
+  timers = []
+}
+function scheduleMarks() {
+  clearTimers()
+  markOn.value = false
+  strikeOn.value = false
+  if (!props.result) return
+  if (props.popDelay === null || reduced.value) {
+    markOn.value = true
+    strikeOn.value = true
+    return
+  }
+  timers.push(setTimeout(() => (markOn.value = true), props.popDelay))
+  timers.push(setTimeout(() => (strikeOn.value = true), props.popDelay + STRIKE_LAG_MS))
+}
+watch(() => [props.result, props.popDelay], scheduleMarks, { immediate: true })
+onBeforeUnmount(clearTimers)
 
 const choices = computed(() => props.result?.choices ?? props.question.choices)
 const isOx = computed(() => (props.result?.type ?? props.question.type) === 'OX')
@@ -56,29 +84,52 @@ const shown = computed(() =>
 
 function choiceClass(index) {
   const { answerIndex, selectedIndex, correct } = props.result
-  if (index === answerIndex) return 'border-success bg-success-soft'
-  if (index === selectedIndex && !correct) return 'border-danger bg-danger-soft'
+  if (index === answerIndex) return 'border-ok'
+  if (index === selectedIndex && !correct) return 'border-pen'
   return 'border-border'
 }
+const isMyWrong = (index) => index === props.result.selectedIndex && !props.result.correct
 </script>
 
 <template>
   <li
-    class="flex min-w-0 flex-col gap-3 rounded-md border border-border bg-surface p-4"
+    class="relative flex min-w-0 flex-col gap-3 rounded-md border border-border bg-surface py-5 pr-4 pl-16 shadow-1 sm:py-6 sm:pr-6 sm:pl-[84px]"
     :data-question="question.id"
   >
-    <p class="flex items-center gap-2 font-bold">
-      <span>{{ question.no }}.</span>
-      <RewardPop v-if="result" :play="popKey" :delay="popDelay ?? 0">
+    <!-- 번호 동그라미. 채점 뒤 그 위에 ○(맞음)·／(틀림)를 그린다. 읽기는 아래 "n." · 정답/오답 글이 맡는다 -->
+    <span class="absolute top-5 left-3 sm:top-[22px] sm:left-6" aria-hidden="true">
+      <RedPen
+        v-if="result"
+        :variant="result.correct ? 'circle' : 'slash'"
+        :tone="result.correct ? 'ok' : 'pen'"
+        :play="markOn"
+        data-role="grade-pen"
+      >
         <span
-          class="rounded-sm border px-2 text-sm"
-          :class="result.correct ? 'border-success text-success' : 'border-danger text-danger'"
-          data-result
-          >{{ result.correct ? '정답' : '오답' }}</span
+          class="grid size-10 place-items-center rounded-full bg-surface-2 font-num text-lg font-bold text-text"
+          >{{ question.no }}</span
         >
-      </RewardPop>
+      </RedPen>
+      <span
+        v-else
+        class="grid size-10 place-items-center rounded-full bg-surface-2 font-num text-lg font-bold text-text"
+        >{{ question.no }}</span
+      >
+    </span>
+    <p class="m-0 flex items-center gap-2 font-bold">
+      <span class="sr-only">{{ question.no }}.</span>
+      <span
+        v-if="result"
+        class="text-sm font-black"
+        :class="result.correct ? 'text-ok' : 'text-pen'"
+        data-role="grade-text"
+        ><span class="me-1" aria-hidden="true">{{ result.correct ? '○' : '／' }}</span
+        ><span data-result>{{ result.correct ? '정답' : '오답' }}</span></span
+      >
     </p>
-    <p class="whitespace-pre-wrap break-words" data-part="question">{{ question.question }}</p>
+    <p class="m-0 text-lg font-bold whitespace-pre-wrap break-words" data-part="question">
+      {{ question.question }}
+    </p>
     <CodeBlock v-if="blankCode" :code="blankCode" data-part="code" />
 
     <fieldset v-if="!result" class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
@@ -90,12 +141,12 @@ function choiceClass(index) {
         <label
           v-for="choice in shown"
           :key="choice.index"
-          class="flex min-w-0 cursor-pointer items-start gap-2 rounded-md border border-border px-3 py-2 break-words hover:bg-bg has-[:checked]:border-primary has-[:checked]:bg-primary-soft"
+          class="flex min-h-13 min-w-0 cursor-pointer items-center gap-3 rounded-sm border-[1.5px] border-border bg-surface px-3.5 py-2.5 break-words focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-primary has-[:checked]:border-primary has-[:checked]:bg-primary-soft"
           :data-choice="choice.index"
         >
           <input
             type="radio"
-            class="mt-1 shrink-0 accent-primary"
+            class="size-[18px] shrink-0 accent-primary"
             :name="`q-${question.id}`"
             :value="choice.index"
             :checked="modelValue === choice.index"
@@ -104,10 +155,12 @@ function choiceClass(index) {
           <span>{{ choice.text }}</span>
         </label>
       </div>
-      <label class="mt-1 flex cursor-pointer items-center gap-2 self-start text-sm text-text-muted">
+      <label
+        class="mt-1 flex min-h-11 cursor-pointer items-center gap-2 self-start text-sm text-text-muted"
+      >
         <input
           type="checkbox"
-          class="accent-primary"
+          class="size-[18px] accent-primary"
           :checked="confident"
           data-confident
           @change="emit('update:confident', $event.target.checked)"
@@ -121,35 +174,45 @@ function choiceClass(index) {
         <li
           v-for="choice in shown"
           :key="choice.index"
-          class="flex min-w-0 items-start gap-2 rounded-md border px-3 py-2 break-words"
+          class="flex min-h-13 min-w-0 items-center gap-3 rounded-sm border-[1.5px] px-3.5 py-2.5 break-words"
           :class="choiceClass(choice.index)"
           :data-choice="choice.index"
           :data-answer="choice.index === result.answerIndex ? '' : undefined"
           :data-selected="choice.index === result.selectedIndex ? '' : undefined"
         >
-          <span class="min-w-0">{{ choice.text }}</span>
-          <span class="ms-auto flex shrink-0 gap-2 text-sm">
-            <span v-if="choice.index === result.answerIndex" class="text-success">정답</span>
+          <RedPen
+            v-if="isMyWrong(choice.index)"
+            class="min-w-0"
+            variant="strike"
+            :play="strikeOn"
+            >{{ choice.text }}</RedPen
+          >
+          <span v-else class="min-w-0">{{ choice.text }}</span>
+          <span class="ms-auto flex shrink-0 gap-2 text-sm font-bold">
+            <span v-if="choice.index === result.answerIndex" class="text-ok">정답</span>
             <span
               v-if="choice.index === result.selectedIndex"
-              :class="result.correct ? 'text-success' : 'text-danger'"
+              :class="result.correct ? 'text-ok' : 'text-pen'"
               >내 답</span
             >
           </span>
         </li>
       </ol>
-      <p class="break-words" data-part="explanation">{{ result.explanation }}</p>
-      <RewardPop
+      <p
+        class="m-0 rounded-r-sm border-l-[3px] bg-surface-2 px-4 py-3 break-words"
+        :class="result.correct ? 'border-ok' : 'border-pen'"
+        data-part="explanation"
+      >
+        {{ result.explanation }}
+      </p>
+      <p
         v-if="reviewLabel(result.review)"
-        as="p"
-        class="origin-left self-start text-sm"
+        class="m-0 self-start text-sm"
         :class="result.review.action === 'COMPLETED' ? 'text-success' : 'text-text-muted'"
         :data-review="result.review.action"
-        :play="result.review.action === 'COMPLETED' ? popKey : null"
-        :delay="popDelay ?? 0"
       >
         {{ reviewLabel(result.review) }}
-      </RewardPop>
+      </p>
       <ConceptCard v-if="result.concept" :concept="result.concept" />
       <QuizQuestionReport v-if="reportId !== null" :question-id="reportId" />
     </template>

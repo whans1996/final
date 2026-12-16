@@ -2,6 +2,7 @@
 // SC-09 개념 카드 목록·검색 (F-09 AC9~AC11). 공개 화면. 조건의 정본은 라우트 쿼리이고 쿼리가 바뀔 때마다 다시 조회한다.
 // K-2a AC13·AC14: "능력단위로 찾기"(?ncsUnit=)와 로그인 기본 정렬 "내 수준 먼저"(LEVEL_FIRST).
 // WP-13a AC4·AC10: 회원은 학습 상태 칩(?status=)과 "전체 / 내 카드" 탭(?scope=MINE)으로 거른다. 비회원에게는 둘 다 없다.
+// NU-1f AC-F1 (시안 Q-Learn 개념 카드 목록): 범위 탭 → 검색 한 줄 → 능력단위 → 학습 상태 칩·개수 → 카드 3열 격자 → 쪽 이동.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchConcepts } from '@/api/concepts'
@@ -175,26 +176,37 @@ function resetFilters() {
 
 <template>
   <section class="py-8">
-    <div class="flex items-baseline gap-2">
-      <h1 class="m-0">개념 카드</h1>
-      <span v-if="!loading && !loadError" class="text-text-muted" data-testid="concept-total">
-        {{ total }}개
-      </span>
-    </div>
-    <NcsUnitPicker :model-value="conditions.ncsUnit" @update:model-value="onNcsUnitChange" />
-    <ConceptFilterBar :filters="filters" :level-first="auth.isLoggedIn" @change="onFilterChange" />
-    <ConceptStatusChips
-      v-if="auth.isLoggedIn"
-      :model-value="conditions.status"
-      @update:model-value="onStatusChange"
-    />
+    <h1 class="m-0 text-xl font-black tracking-tight sm:text-2xl">개념 카드</h1>
 
-    <!-- 회원은 목록이 지금 탭(전체·내 카드)의 패널이다 (WP-13a AC10) -->
+    <!-- 회원은 목록이 지금 탭(전체·내 카드)의 패널이다 (WP-13a AC10). 검색·거르기 줄은 탭 줄과 패널 사이에 한 번만 -->
     <ConceptScopeTabs
       :model-value="conditions.scope"
       :enabled="auth.isLoggedIn"
       @change="onScopeChange"
     >
+      <template #controls>
+        <ConceptFilterBar
+          :filters="filters"
+          :level-first="auth.isLoggedIn"
+          @change="onFilterChange"
+        />
+        <NcsUnitPicker :model-value="conditions.ncsUnit" @update:model-value="onNcsUnitChange" />
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <ConceptStatusChips
+            v-if="auth.isLoggedIn"
+            :model-value="conditions.status"
+            @update:model-value="onStatusChange"
+          />
+          <span
+            v-if="!loading && !loadError"
+            class="ml-auto text-sm text-text-muted"
+            data-testid="concept-total"
+          >
+            {{ total }}개
+          </span>
+        </div>
+      </template>
+
       <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
       <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
       <RowList v-else-if="loadError" class="mt-6" :error="loadError" @retry="load" />
@@ -212,7 +224,7 @@ function resetFilters() {
 
       <template v-else>
         <ul
-          class="mt-6 grid list-none grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-4 p-0"
+          class="mt-4 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3"
           data-role="cards"
         >
           <li v-for="concept in items" :key="concept.id">

@@ -109,7 +109,19 @@ describe('InterviewFeedback 빨간 펜 채점 (NU-1g AC-T2)', () => {
         { quote: '컨트롤러가 저장한다', correction: '서비스가 저장한다', concept: null },
       ],
     })
-  const stroke = (el) => el.get('[data-role="pen-stroke"]').attributes('style')
+  // RedPen 획 상태 (NU-1f #528): 동그라미는 선 그리기(pen-stroke dash, vn-draw), 밑줄·긋기는 겉 상자 와이프(pen-wipe clip, vn-wipe)
+  // 'hidden' 아직 안 그림 · 'drawing' 그리는 중(애니메이션) · 'done' 끝 상태(움직임 없이 다 그림)
+  function pen(el) {
+    const wipe = el.find('[data-role="pen-wipe"]')
+    if (wipe.exists()) {
+      const style = wipe.attributes('style') ?? ''
+      if (style.includes('vn-wipe')) return 'drawing'
+      return style.includes('clip-path') ? 'hidden' : 'done'
+    }
+    const style = el.get('[data-role="pen-stroke"]').attributes('style') ?? ''
+    if (style.includes('vn-draw')) return 'drawing'
+    return style.includes('stroke-dashoffset: 1') ? 'hidden' : 'done'
+  }
 
   it('NU1g AC-T2 등급 밑줄 → 빠진 점 동그라미 → 틀린 말 긋기를 차례로 한 번 그린다', async () => {
     vi.useFakeTimers()
@@ -118,16 +130,16 @@ describe('InterviewFeedback 빨간 펜 채점 (NU-1g AC-T2)', () => {
     const grade = wrapper.get('[data-variant="underline"]')
     const miss = wrapper.get('[data-point="2"] [data-variant="circle"]')
     const quote = wrapper.get('[data-quote] [data-variant="strike"]')
-    expect(stroke(grade)).toContain('stroke-dashoffset: 1')
+    expect(pen(grade)).toBe('hidden')
 
     await vi.advanceTimersByTimeAsync(60)
-    expect(stroke(grade)).toContain('vn-draw')
-    expect(stroke(miss)).toContain('stroke-dashoffset: 1')
+    expect(pen(grade)).toBe('drawing')
+    expect(pen(miss)).toBe('hidden')
     await vi.advanceTimersByTimeAsync(300)
-    expect(stroke(miss)).toContain('vn-draw')
-    expect(stroke(quote)).toContain('stroke-dashoffset: 1')
+    expect(pen(miss)).toBe('drawing')
+    expect(pen(quote)).toBe('hidden')
     await vi.advanceTimersByTimeAsync(300)
-    expect(stroke(quote)).toContain('vn-draw')
+    expect(pen(quote)).toBe('drawing')
     expect(quote.text()).toContain('컨트롤러가 저장한다')
     // 짚은 점은 ○ 글자만(동그라미 획 없음), 빠진 점 표시는 aria-label로도 읽힌다
     expect(wrapper.find('[data-point="1"] [data-variant]').exists()).toBe(false)
@@ -144,9 +156,9 @@ describe('InterviewFeedback 빨간 펜 채점 (NU-1g AC-T2)', () => {
     await vi.advanceTimersByTimeAsync(1000)
 
     await wrapper.get('[data-action="replay-grading"]').trigger('click')
-    expect(stroke(wrapper.get('[data-variant="underline"]'))).toContain('stroke-dashoffset: 1')
+    expect(pen(wrapper.get('[data-variant="underline"]'))).toBe('hidden')
     await vi.advanceTimersByTimeAsync(1000)
-    expect(stroke(wrapper.get('[data-quote] [data-variant="strike"]'))).toContain('vn-draw')
+    expect(pen(wrapper.get('[data-quote] [data-variant="strike"]'))).toBe('drawing')
   })
 
   it('NU1g AC-T2 채점은 피드백이 화면에 들어올 때 시작한다', async () => {
@@ -155,11 +167,11 @@ describe('InterviewFeedback 빨간 펜 채점 (NU-1g AC-T2)', () => {
     const observers = mockIntersectionObserver()
     const wrapper = await mountFeedback(withError())
     await vi.advanceTimersByTimeAsync(1000)
-    expect(stroke(wrapper.get('[data-variant="underline"]'))).toContain('stroke-dashoffset: 1')
+    expect(pen(wrapper.get('[data-variant="underline"]'))).toBe('hidden')
 
     observers[0].emit(true)
     await vi.advanceTimersByTimeAsync(60)
-    expect(stroke(wrapper.get('[data-variant="underline"]'))).toContain('vn-draw')
+    expect(pen(wrapper.get('[data-variant="underline"]'))).toBe('drawing')
   })
 
   it('NU1g AC-T2 접혀 있던 피드백(summaryFirst)은 펼칠 때 채점을 다시 그린다', async () => {
@@ -171,9 +183,9 @@ describe('InterviewFeedback 빨간 펜 채점 (NU-1g AC-T2)', () => {
 
     await wrapper.get('[data-action="toggle-feedback"]').trigger('click')
     const quote = () => wrapper.get('[data-quote] [data-variant="strike"]')
-    expect(stroke(quote())).toContain('stroke-dashoffset: 1')
+    expect(pen(quote())).toBe('hidden')
     await vi.advanceTimersByTimeAsync(1000)
-    expect(stroke(quote())).toContain('vn-draw')
+    expect(pen(quote())).toBe('drawing')
   })
 
   it('NU1g AC-T2 긴 인용은 여러 줄이라 글자 취소선으로 긋는다', async () => {
@@ -197,10 +209,13 @@ describe('InterviewFeedback 빨간 펜 채점 (NU-1g AC-T2)', () => {
   it('NU1g AC-G3 동작 줄이기면 다 그린 끝 상태이고 다시 보기 버튼이 없다', async () => {
     mockMatchMedia(REDUCED)
     const wrapper = await mountFeedback(withError())
-    for (const pen of wrapper.findAll('[data-role="pen-stroke"]')) {
-      expect(pen.attributes('style')).toContain('stroke-dashoffset: 0')
-      expect(pen.attributes('style')).not.toContain('vn-draw')
-    }
+    const marks = wrapper.findAll('[data-variant]')
+    expect(marks.map((m) => m.attributes('data-variant')).sort()).toEqual([
+      'circle',
+      'strike',
+      'underline',
+    ])
+    for (const mark of marks) expect(pen(mark)).toBe('done')
     expect(wrapper.find('[data-action="replay-grading"]').exists()).toBe(false)
   })
 })
