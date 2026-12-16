@@ -2,6 +2,7 @@
 // 이번 달 학습 달력 (WP-7 AC27, AC23). 7열 <table>에 하루마다 ■ 목표 채움 · 연한 □ 읽기만 · "쉼" 쉬는 날 · 빈칸을
 // 색이 아니라 모양·글자로 보이고, 칸마다 aria-label("12월 2일 쉬는 날")을 단다. 이전·다음 달은 밑줄 글자 둘이다.
 // 처음은 이번 달이다. 다음 달은 이번 달에서 멈추고, 이전 달은 서버 hasPrevious(가입한 달보다 뒤)일 때만 보인다.
+// NU-1e AC-E5: 달력 표는 그림(aria-hidden)이고, 화면 읽기 프로그램은 표 대신 문장 요약(data-calendar-summary)을 읽는다.
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchLearningCalendar } from '@/api/learning'
@@ -67,6 +68,23 @@ const noRecords = computed(
     days.value.every((d) => !d.status || d.status === 'NONE'),
 )
 const showEmptyCalendar = ref(false)
+
+// 그림(표) 대신 읽는 문장 요약 (NU-1e AC-E5). 이번 달이면 오늘 상태도 한 문장 더한다
+const summaryText = computed(() => {
+  const [, m] = month.value.split('-').map(Number)
+  const count = (status) => days.value.filter((d) => d.status === status).length
+  const parts = [`목표를 채운 날은 ${count('MET')}일`]
+  if (count('READ')) parts.push(`읽기만 한 날은 ${count('READ')}일`)
+  if (count('FREEZE')) parts.push(`쉬는 날은 ${count('FREEZE')}일`)
+  let text = `${m}월에 ${parts.join(', ')}이에요.`
+  if (month.value === thisMonth) {
+    const today = days.value.find((d) => d.date === todayInSeoul())?.status
+    if (today === 'MET') text += ' 오늘은 목표를 채웠어요.'
+    else if (today === 'FREEZE') text += ' 오늘은 쉬는 날이에요.'
+    else text += ' 오늘은 아직 채우지 않았어요.'
+  }
+  return text
+})
 
 /** 주마다 7칸. 그달이 아닌 칸은 null, 기록 범위 밖(가입 전·오늘 뒤) 날은 status 없음 */
 const weeks = computed(() => {
@@ -151,7 +169,12 @@ function cellLabel(cell) {
         </button>
       </span>
     </div>
-    <table v-else class="w-full table-fixed border-collapse text-center text-sm">
+    <table
+      v-else
+      class="w-full table-fixed border-collapse text-center text-sm"
+      aria-hidden="true"
+      data-role="calendar-picture"
+    >
       <caption class="sr-only">
         {{
           monthLabel
@@ -193,11 +216,11 @@ function cellLabel(cell) {
         </tr>
       </tbody>
     </table>
-    <p
-      v-if="!loading && !error && !(noRecords && !showEmptyCalendar)"
-      class="m-0 text-xs text-text-muted"
-    >
-      ■ 목표 채움 · □ 읽기만 함 · 쉼 쉬는 날(달마다 2번)
-    </p>
+    <template v-if="!loading && !error && !(noRecords && !showEmptyCalendar)">
+      <p class="m-0 text-xs text-text-muted" aria-hidden="true">
+        ■ 목표 채움 · □ 읽기만 함 · 쉼 쉬는 날(달마다 2번)
+      </p>
+      <p class="sr-only" data-calendar-summary>{{ summaryText }}</p>
+    </template>
   </div>
 </template>

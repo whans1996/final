@@ -1,7 +1,7 @@
 <script setup>
 // 분석 상태 배지 + 진행 중일 때의 진행률 막대. 목록(SC-06)과 상세(SC-07)가 같이 쓴다 (F-05a 6절).
 import { computed } from 'vue'
-import { STATUS_LABELS, isInProgress } from '@/utils/analysisStatus'
+import { STATUS_LABELS, isInProgress, statusTone } from '@/utils/analysisStatus'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 
 const props = defineProps({
@@ -11,11 +11,7 @@ const props = defineProps({
 
 const label = computed(() => STATUS_LABELS[props.status] ?? props.status)
 const inProgress = computed(() => isInProgress(props.status))
-const tone = computed(() => {
-  if (props.status === 'DONE') return 'success'
-  if (props.status === 'FAILED') return 'danger'
-  return 'primary'
-})
+const tone = computed(() => statusTone(props.status))
 </script>
 
 <template>

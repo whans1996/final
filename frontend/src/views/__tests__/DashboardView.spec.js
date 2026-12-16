@@ -13,6 +13,12 @@ import * as aiUsageApi from '@/api/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
 import * as jobsApi from '@/api/jobs'
 import { jobMap, jobs } from '@/components/job/__tests__/fixtures'
+import {
+  REDUCED,
+  mockIntersectionObserver,
+  mockMatchMedia,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/reviewPlans')
 vi.mock('@/api/analyses')
@@ -596,6 +602,105 @@ describe('DashboardView (F-16 SC-04)', () => {
       await panel.find('[role="alert"] button').trigger('click')
       await flushPromises()
       expect(section(again, 'ncs-progress').find('[role="alert"]').exists()).toBe(false)
+    })
+  })
+
+  describe('NU-1e AC-E5 오늘 할 일 길', () => {
+    afterEach(() => {
+      restoreBrowserMocks()
+      vi.useRealTimers()
+    })
+
+    const withAllStops = () =>
+      learningSummary({
+        targetDate: '2026-12-15',
+        plansBeforeTarget: 5,
+        nextConcept: {
+          analysisId: 42,
+          analysisTitle: 'realworld',
+          stage: 2,
+          concept: concept(35),
+          origin: 'PREREQ',
+          filePath: null,
+          lineHint: null,
+        },
+      })
+
+    it('NU1e AC-E5 오늘 할 일 4칸이 번호 역으로 이어진 길이고, 들어오면 선이 한 번 그려지고 빛 점이 한 번 지나간다', async () => {
+      learningApi.fetchLearningSummary.mockResolvedValue(withAllStops())
+      const { wrapper } = await mountView()
+
+      const panel = wrapper.get('section[data-section="today-panel"]')
+      const path = panel.get('[data-role="today-path"]')
+      const stops = path.findAll('ol > li')
+      expect(stops).toHaveLength(4)
+      // 번호 역은 장식(aria-hidden)이고 1부터 차례로 붙는다
+      expect(stops.map((li) => li.get('span[aria-hidden="true"]').text())).toEqual([
+        '1',
+        '2',
+        '3',
+        '4',
+      ])
+      const line = path.get('[data-role="today-path-line"]')
+      expect(line.attributes('aria-hidden')).toBe('true')
+      expect(line.attributes('style')).toContain('vn-rail-fill')
+      const glow = path.get('[data-role="today-glow"]')
+      expect(glow.element.closest('svg').getAttribute('aria-hidden')).toBe('true')
+      const glowStyle = glow.attributes('style')
+      expect(glowStyle).toContain('vn-glow-once')
+      // 반복 없음: 한 번 지나가는 빛 점
+      expect(glowStyle).not.toContain('infinite')
+      expect(glowStyle).not.toContain('vn-glow-dot')
+    })
+
+    it('NU1e AC-E5 길이 화면에 들어오기 전에는 그리지 않고, 들어오면 그린다', async () => {
+      const observers = mockIntersectionObserver()
+      const { wrapper } = await mountView()
+
+      const path = section(wrapper, 'today-panel').get('[data-role="today-path"]')
+      expect(path.get('[data-role="today-path-line"]').attributes('style')).toContain('scaleX(0)')
+      expect(path.find('[data-role="today-glow"]').exists()).toBe(false)
+
+      const io = observers.find((o) => o.targets.has(path.element))
+      io.emit(true)
+      await flushPromises()
+      expect(path.get('[data-role="today-path-line"]').attributes('style')).toContain(
+        'vn-rail-fill',
+      )
+      expect(path.find('[data-role="today-glow"]').exists()).toBe(true)
+    })
+
+    it('NU1e AC-E5 동작 줄이기면 길이 다 그려진 채로 보이고 빛 점이 없다', async () => {
+      mockMatchMedia(REDUCED)
+      learningApi.fetchLearningSummary.mockResolvedValue(withAllStops())
+      const { wrapper } = await mountView()
+
+      const path = section(wrapper, 'today-panel').get('[data-role="today-path"]')
+      expect(path.get('[data-role="today-path-line"]').attributes('style')).toBeUndefined()
+      expect(path.find('[data-role="today-glow"]').exists()).toBe(false)
+    })
+
+    it('NU1e AC-E5 기존 선택자(today-panel, start-today·start-review·next-concept·wrong-notes)를 그대로 둔다', async () => {
+      learningApi.fetchLearningSummary.mockResolvedValue(withAllStops())
+      const { wrapper } = await mountView()
+
+      const panel = wrapper.get('section[data-section="today-panel"]')
+      expect(panel.find('[data-action="start-today"]').attributes('href')).toBe('/review')
+      expect(panel.find('[data-action="next-concept"]').attributes('href')).toBe('/concepts/35')
+      expect(wrapper.find('[data-action="start-review"]').attributes('href')).toBe('/review')
+      expect(wrapper.find('[data-action="wrong-notes"]').attributes('href')).toBe('/wrong-notes')
+    })
+
+    it('NU1e AC-E5 달력은 그림(aria-hidden)이고 문장 요약을 따로 둔다', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-07T03:00:00Z'))
+      const { wrapper } = await mountView()
+
+      const panel = section(wrapper, 'today-panel')
+      expect(panel.get('table').attributes('aria-hidden')).toBe('true')
+      expect(panel.get('[data-calendar-summary]').text()).toBe(
+        '12월에 목표를 채운 날은 1일이에요. 오늘은 아직 채우지 않았어요.',
+      )
     })
   })
 })

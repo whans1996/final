@@ -15,6 +15,7 @@ import {
   useAnalysisExplanationsStore,
 } from '@/stores/analysisExplanations'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseKbd from '@/components/common/BaseKbd.vue'
 
 const props = defineProps({
   /** 지금 보이는 수준 */
@@ -51,12 +52,13 @@ function isMade(entry) {
 }
 
 const tabs = computed(() =>
-  LEVELS.map(({ value, label }) => {
+  LEVELS.map(({ value, label, description }) => {
     const entry = store.entry(value)
     const viewable = isViewableLevel(entry)
     return {
       level: value,
       label,
+      description,
       original: entry?.status === 'ORIGINAL',
       justMade: store.justMade === value,
       inProgress: isInProgressLevel(entry),
@@ -64,6 +66,14 @@ const tabs = computed(() =>
     }
   }),
 )
+
+// NU-1e AC-E1: 지금 수준 칸 번호와 표시 막대 위치 (칸 폭 = (상자 안쪽 폭) / 3)
+const pressedIndex = computed(() => tabs.value.findIndex((t) => t.level === props.modelValue))
+const indicatorStyle = computed(() => ({
+  width: 'calc((100% - 0.75rem) / 3)',
+  transform: `translateX(${pressedIndex.value * 100}%)`,
+}))
+const pressedDescription = computed(() => tabs.value[pressedIndex.value]?.description ?? '')
 
 const disabledReason = computed(() => {
   if (!tabs.value.some((t) => t.disabled)) return ''
@@ -172,39 +182,71 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 <template>
   <div class="flex flex-col gap-2" data-section="level-switcher">
-    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="설명 수준">
-      <span class="text-sm font-semibold text-text-muted">설명 수준</span>
+    <p class="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <span class="text-sm font-semibold">설명 수준 바꾸기</span>
+      <span class="text-xs text-text-muted"
+        ><BaseKbd :keys="['[']" /> <BaseKbd :keys="[']']" /> · 개요·파일·실행 흐름 글이 함께
+        바뀌어요</span
+      >
+    </p>
+    <!-- NU-1e AC-E1: 3칸 분할 버튼. 지금 수준의 표시 막대(data-role=level-indicator)가 바뀐 칸으로 0.35초 밀려 간다 -->
+    <div
+      class="relative grid max-w-[760px] grid-cols-3 rounded-md border border-border bg-surface-2 p-1.5"
+      role="group"
+      aria-label="설명 수준"
+    >
+      <span
+        v-if="pressedIndex >= 0"
+        class="pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 rounded-sm border border-primary bg-surface shadow-1 transition-transform duration-[var(--vn-dur-ui)] ease-[var(--vn-ease)] motion-reduce:transition-none"
+        :style="indicatorStyle"
+        aria-hidden="true"
+        data-role="level-indicator"
+        ><span class="absolute inset-x-0 bottom-0 h-[3px] rounded-b-sm bg-primary"
+      /></span>
       <button
         v-for="tab in tabs"
         :key="tab.level"
         type="button"
-        class="inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-        :class="
-          tab.level === modelValue
-            ? 'border-primary bg-primary-soft text-primary'
-            : 'border-border bg-surface text-text hover:bg-bg'
-        "
+        class="relative flex min-h-16 cursor-pointer flex-col items-start gap-0.5 rounded-sm px-3.5 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-50"
+        :class="tab.level === modelValue ? '' : 'hover:bg-surface/60'"
         :data-level="tab.level"
         :aria-pressed="tab.level === modelValue ? 'true' : 'false'"
         :disabled="tab.disabled"
         :aria-describedby="tab.disabled && disabledReason ? 'level-disabled-reason' : undefined"
         @click="choose(tab.level)"
       >
-        {{ tab.label }}
-        <span v-if="tab.original" class="text-xs font-normal text-text-muted" data-mark="original"
-          >원래</span
-        >
-        <span
-          v-if="tab.justMade"
-          class="rounded-full bg-success-soft px-1.5 text-xs text-success"
-          data-mark="just-made"
-          >방금 만듦</span
-        >
-        <span v-else-if="tab.inProgress" class="text-xs font-normal text-text-muted"
-          >만드는 중</span
-        >
+        <span class="flex flex-wrap items-center gap-2 text-base font-bold" data-role="level-name">
+          {{ tab.label }}
+          <span
+            v-if="tab.original"
+            class="rounded-full border border-border bg-surface px-2 text-xs font-medium text-text-muted"
+            data-mark="original"
+            >원래</span
+          >
+          <span
+            v-if="tab.justMade"
+            class="rounded-full border border-success bg-surface px-2 text-xs font-medium text-success"
+            data-mark="just-made"
+            >방금 만듦</span
+          >
+          <span
+            v-else-if="tab.inProgress"
+            class="rounded-full border border-border bg-surface px-2 text-xs font-medium text-text-muted"
+            >만드는 중</span
+          >
+        </span>
+        <small class="hidden text-xs leading-snug text-text-muted sm:block">{{
+          tab.description
+        }}</small>
       </button>
     </div>
+    <p
+      v-if="pressedDescription"
+      class="m-0 text-sm text-text-muted sm:hidden"
+      data-role="level-desc"
+    >
+      {{ pressedDescription }}
+    </p>
 
     <p v-if="chargeNote" class="m-0 text-sm text-text-muted" data-message="level-charge">
       {{ chargeNote }}

@@ -118,7 +118,8 @@ watch(
   { immediate: true },
 )
 
-// 다시 재기: 컨테이너 안 스크롤(scroll은 거품이 안 올라오므로 capture)과 크기 변화
+// 다시 재기: 컨테이너 안 스크롤(scroll은 거품이 안 올라오므로 capture)과 크기 변화.
+// 페이지 스크롤도 듣는다: container 안의 한쪽(코드 열)만 sticky면 창을 내릴 때 두 요소의 거리가 바뀐다 (NU-1e reviewer)
 let resizeObserver = null
 const onScroll = () => measure()
 watch(
@@ -139,8 +140,13 @@ watch(
   { immediate: true },
 )
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('scroll', onScroll, { capture: true, passive: true })
+}
+
 onBeforeUnmount(() => {
   clearTimeout(timer)
+  if (typeof window !== 'undefined') window.removeEventListener('scroll', onScroll, true)
   props.container?.removeEventListener('scroll', onScroll, true)
   resizeObserver?.disconnect()
 })
