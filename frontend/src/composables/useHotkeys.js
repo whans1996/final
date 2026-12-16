@@ -45,14 +45,15 @@ function matches({ key, mods }, event) {
 const OVERLAY = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
 const inOverlay = (target) => target instanceof Element && Boolean(target.closest(OVERLAY))
 
-const ACTIVATABLE =
+/** 포커스를 받으면 스페이스·Enter로 누르는 요소 (버튼·링크·summary·탭·체크박스 역할 등) */
+export const ACTIVATABLE =
   'button, a[href], summary, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="menuitem"]'
+/** target이 ACTIVATABLE 요소이거나 그 안에 있는지. 화면 단축키가 그 요소의 키와 겹치지 않게 비킬 때 쓴다 (GradeButtons 1~4) */
+export const isActivatable = (target) =>
+  target instanceof Element && Boolean(target.closest(ACTIVATABLE))
 /** 조합 없는 스페이스·Enter는 포커스 받은 버튼·링크를 누르는 키다 */
 const activatesFocused = ({ key, mods }, target) =>
-  (key === ' ' || key === 'Enter') &&
-  mods.size === 0 &&
-  target instanceof Element &&
-  Boolean(target.closest(ACTIVATABLE))
+  (key === ' ' || key === 'Enter') && mods.size === 0 && isActivatable(target)
 
 function isTyping(target) {
   if (!(target instanceof Element)) return false

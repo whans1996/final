@@ -1,9 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import WrongNoteView from '@/views/WrongNoteView.vue'
 import * as quizzesApi from '@/api/quizzes'
 import * as learningApi from '@/api/learning'
 import { apiError, deferred, mountAt } from './viewTestUtils'
+import {
+  mockIntersectionObserver,
+  mockMatchMedia,
+  REDUCED,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/quizzes')
 vi.mock('@/api/learning')
@@ -217,5 +223,67 @@ describe('WrongNoteView (L-1b SC-27)', () => {
       expect(wrapper.find('[data-action="more-groups"]').exists()).toBe(false)
       expect(learningApi.fetchLearningSummary).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('WrongNoteView 빨간 펜 (NU-1f AC-F3)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    quizzesApi.fetchWrongNotes.mockResolvedValue(note())
+  })
+  afterEach(() => restoreBrowserMocks())
+
+  // 내 답 줄(RedPen strike)은 겉 상자를 왼→오로 잘라 펼친다(vn-wipe). 그리기 전에는 clip-path로 다 가린다
+  const strikeOf = (entry) =>
+    entry.get('[data-selected] [data-role="pen-wipe"]').attributes('style') ?? ''
+  const ringOf = (entry) => entry.get('[data-answer] [data-role="answer-ring"] path')
+
+  it('NU1f AC-F3 들어오면 내 답에 빨간 줄, 정답 칸에 초록 ○ 고리가 그려지고 글자가 함께 있다', async () => {
+    const { wrapper } = await mountView()
+    const entry = wrapper.get('[data-wrong-note="22"]')
+
+    expect(strikeOf(entry)).toContain('vn-wipe')
+    expect(entry.get('[data-selected] [data-variant="strike"] svg').classes()).toContain('text-pen')
+    expect(entry.get('[data-selected]').text()).toContain('내 답 (오답)')
+
+    const ring = entry.get('[data-answer] [data-role="answer-ring"]')
+    expect(ring.attributes('aria-hidden')).toBe('true')
+    expect(ring.classes()).toContain('text-ok')
+    expect(ringOf(entry).attributes('style')).toContain('vn-draw')
+    // pathLength 대시를 화면 기준으로 자르는 non-scaling-stroke를 쓰지 않는다 (넓은 칸에서 고리가 끊겼다, NU-1f 화면 점검)
+    expect(ringOf(entry).attributes('vector-effect')).toBeUndefined()
+    expect(entry.get('[data-answer]').text()).toContain('정답')
+    // 다른 선지에는 표시가 없다
+    expect(entry.findAll('[data-role="pen-stroke"]')).toHaveLength(2)
+  })
+
+  it('NU1f AC-F3 화면 밖 항목은 들어올 때 한 번 그리고, 다시 나가도 지우지 않는다', async () => {
+    const observers = mockIntersectionObserver()
+    const { wrapper } = await mountView()
+    const entry = wrapper.get('[data-wrong-note="22"]')
+    expect(strikeOf(entry)).toContain('clip-path')
+    expect(strikeOf(entry)).not.toContain('vn-wipe')
+    expect(ringOf(entry).attributes('style')).not.toContain('vn-draw')
+
+    const observer = observers.find((o) => [...o.targets].includes(entry.element))
+    observer.emit(true)
+    await flushPromises()
+    expect(strikeOf(entry)).toContain('vn-wipe')
+    expect(ringOf(entry).attributes('style')).toContain('vn-draw')
+
+    observer.emit(false)
+    await flushPromises()
+    expect(ringOf(entry).attributes('style')).toContain('stroke-dashoffset: 0')
+    expect(strikeOf(entry)).toContain('vn-wipe')
+  })
+
+  it('NU1f AC-G3 동작 줄이기면 줄과 고리가 끝 상태로 바로 보인다', async () => {
+    mockMatchMedia(REDUCED)
+    const { wrapper } = await mountView()
+    const entry = wrapper.get('[data-wrong-note="22"]')
+    expect(strikeOf(entry)).not.toContain('clip-path')
+    expect(strikeOf(entry)).not.toContain('animation')
+    expect(ringOf(entry).attributes('style')).toContain('stroke-dashoffset: 0')
+    expect(ringOf(entry).attributes('style')).not.toContain('animation')
   })
 })

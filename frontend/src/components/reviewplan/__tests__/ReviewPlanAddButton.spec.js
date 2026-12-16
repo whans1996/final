@@ -271,3 +271,44 @@ describe('ReviewPlanAddButton (WP-7b AC7 날짜 바꾸기)', () => {
     expect(wrapper.find('[data-message="review-planned"]').exists()).toBe(false)
   })
 })
+
+// NU-1f AC-F5: 시연 장면 4(scripts/lib/demo/scenes.mjs)가 쓰는 선택자가 세 상태(계획 없음·계획 있음·오늘 복습)에서 그대로다
+describe('ReviewPlanAddButton (NU-1f AC-F5 장면 4 선택자)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('NU1f AC-F5 추가 → 날짜 바꾸기 → 오늘 복습 평가까지 장면 4 선택자가 같다', async () => {
+    // 계획 없음: [data-action=add-review-plan] → [data-message=review-plan-added]
+    reviewPlansApi.addReviewPlan.mockResolvedValue({ id: 40, planDate: TOMORROW })
+    const none = await mountButton()
+    await none.get('[data-action=add-review-plan]').trigger('click')
+    await flushPromises()
+    expect(none.find('[data-message=review-plan-added]').exists()).toBe(true)
+
+    // 계획 있음: [data-review-planned] [data-action=change-plan-date] → input[data-role=plan-date] → [data-action=save-plan-date]
+    reviewPlansApi.changePlanDate.mockResolvedValue({ id: 40, planDate: TODAY })
+    reviewPlansApi.fetchGradePreview.mockResolvedValue({
+      planId: 40,
+      step: 0,
+      targetDate: null,
+      dates: { AGAIN: TOMORROW, HARD: TOMORROW, GOOD: TOMORROW, EASY: TOMORROW },
+    })
+    const planned = await mountButton({
+      myLearning: { learnedAt: null, nextPlanId: 40, nextPlanDate: addDays(TODAY, 3) },
+    })
+    await flushPromises()
+    expect(planned.find('[data-review-planned]').exists()).toBe(true)
+    await planned.get('[data-action=change-plan-date]').trigger('click')
+    await planned.get('input[data-role=plan-date]').setValue(TODAY)
+    await planned.get('[data-action=save-plan-date]').trigger('click')
+    await flushPromises()
+
+    // 오늘 복습: [data-review-due] role=group "복습 평가" button[data-grade] 글자에 다음 날짜
+    expect(planned.find('[data-review-due]').exists()).toBe(true)
+    const group = planned.get('[role="group"][aria-label="복습 평가"]')
+    for (const grade of ['AGAIN', 'HARD', 'GOOD', 'EASY']) {
+      expect(group.get(`button[data-grade=${grade}]`).text()).toMatch(/\d/)
+    }
+  })
+})
