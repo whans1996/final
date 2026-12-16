@@ -1001,6 +1001,49 @@ describe('AnalysisFilesTab 코드 줄 근거 (NU-1e AC-E2·AC-E3)', () => {
     expect(highlightedLines(wrapper)).toEqual([30, 31])
   })
 
+  it('NU1e AC-E3 고정한 근거에서 다른 근거를 미리 보고 떠나면 고정한 범위로 코드 상자를 다시 옮긴다 (Codex #525)', async () => {
+    // jsdom은 배치를 하지 않으므로 줄 위치를 줄 번호 × 20px로 둔다
+    const proto = HTMLElement.prototype
+    const saved = ['offsetTop', 'offsetHeight', 'clientHeight'].map((k) => [
+      k,
+      Object.getOwnPropertyDescriptor(proto, k),
+    ])
+    Object.defineProperty(proto, 'offsetTop', {
+      configurable: true,
+      get() {
+        return this.dataset?.line ? Number(this.dataset.line) * 20 : 0
+      },
+    })
+    Object.defineProperty(proto, 'offsetHeight', { configurable: true, get: () => 20 })
+    Object.defineProperty(proto, 'clientHeight', { configurable: true, get: () => 100 })
+    try {
+      const wrapper = await mountWithEvidence({ highlight: { start: 30, end: 31 } })
+      const box = wrapper.get('[data-line="30"]').element.closest('[data-section="file-body"] *')
+      const scroller = () =>
+        [...wrapper.element.querySelectorAll('*')].find((el) => el.scrollTop > 0) ?? box
+      const item = wrapper.find('[data-evidence^="c-1-"]')
+      await item.trigger('pointerenter')
+      await flushPromises()
+      const previewTop = scroller().scrollTop
+      expect(previewTop).toBe(220)
+      await item.trigger('pointerleave')
+      await flushPromises()
+      expect(scroller().scrollTop).toBe(570)
+      // 미리 보던 항목을 누르면 예전 고정(30줄)으로 튀지 않고 미리 본 자리에 머문다
+      await item.trigger('pointerenter')
+      await flushPromises()
+      expect(scroller().scrollTop).toBe(220)
+      await item.trigger('click')
+      await flushPromises()
+      expect(scroller().scrollTop).toBe(220)
+    } finally {
+      for (const [k, d] of saved) {
+        if (d) Object.defineProperty(proto, k, d)
+        else delete proto[k]
+      }
+    }
+  })
+
   it('NU1e AC-G3 동작 줄이기면 선과 형광펜이 같은 틱에 보인다', async () => {
     window.matchMedia = vi.fn((query) => ({
       matches: query === '(prefers-reduced-motion: reduce)',

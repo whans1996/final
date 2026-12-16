@@ -229,14 +229,23 @@ function onPin(item) {
 
 watch(
   activeItem,
-  async (item) => {
+  async (item, prev) => {
     lit.value = false
     lineFrom.value = null
     lineTo.value = null
     if (!item) return
     await nextTick()
     if (activeItem.value !== item) return
-    if (item !== pinnedItem.value) codeViewer.value?.reveal(item.startLine, item.endLine)
+    // 미리 본 항목, 또는 미리 보기를 끝내고 고정한 항목으로 돌아올 때 그 범위로 상자를 옮긴다.
+    // 고정 범위 자체가 바뀔 때는 CodeViewer가 highlight를 보고 옮긴다 (Codex #525)
+    // 방금 누른 항목(listPin)에서 넘어올 때는 새 고정 범위가 곧 오므로 예전 고정으로 옮기지 않는다
+    const backToPin =
+      item === pinnedItem.value &&
+      prev &&
+      prev !== item &&
+      listPin.value !== `${prev.startLine}-${prev.endLine}`
+    if (item !== pinnedItem.value || backToPin)
+      codeViewer.value?.reveal(item.startLine, item.endLine)
     const to = codeViewer.value?.lineEls(item.startLine, item.endLine) ?? null
     const from = evidenceList.value?.itemEl(item.key) ?? null
     // 잴 수 없으면(긴 파일의 그리지 않은 줄 등) 선 없이 바로 칠한다
