@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import AdminHomeView from '@/views/admin/AdminHomeView.vue'
+import {
+  REDUCED,
+  mockMatchMedia,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 const Stub = { template: '<p>stub</p>' }
 
@@ -111,5 +116,83 @@ describe('AdminLayout (NU-1c AC-C5)', () => {
     const nav = wrapper.find('nav[aria-label="관리 메뉴"]').classes()
 
     expect(nav).toEqual(expect.arrayContaining(['bg-surface', 'border-border', 'rounded-md']))
+  })
+})
+
+// NU-1h 시안 Q-Settings-Admin: 관리 메뉴 판에 작은 제목·아이콘, 관리자 홈은 관리 화면 카드(포인터·포커스 때 길이 그려짐)
+describe('AdminLayout·AdminHomeView (NU-1h AC-H3)', () => {
+  const children = [
+    { path: '', name: 'admin-home', component: AdminHomeView },
+    {
+      path: 'concepts',
+      name: 'admin-concepts',
+      component: Stub,
+      meta: { adminNav: { label: '개념 카드', order: 10 } },
+    },
+    {
+      path: 'quiz-reports',
+      name: 'admin-quiz-reports',
+      component: Stub,
+      meta: { adminNav: { label: '퀴즈 신고', order: 35 } },
+    },
+  ]
+
+  afterEach(restoreBrowserMocks)
+
+  it('NU1h AC-H3 관리 메뉴는 "관리 메뉴" 제목 아래 meta.adminNav 항목마다 아이콘(장식)을 단다', async () => {
+    const wrapper = await mountAdmin(children)
+    const nav = wrapper.find('nav[aria-label="관리 메뉴"]')
+
+    // 머리 글은 제목 요소가 아닌 글이고 nav 이름으로 잇는다 (reviewer: 본문 h1보다 앞에 h2가 오지 않게)
+    expect(nav.find('#admin-nav-title').text()).toBe('관리 메뉴')
+    const links = nav.findAll('a')
+    expect(links.map((a) => a.text())).toEqual(['개념 카드', '퀴즈 신고'])
+    for (const a of links) expect(a.find('svg').attributes('aria-hidden')).toBe('true')
+  })
+
+  it('NU1h AC-H3 관리 메뉴 머리는 제목 요소가 아닌 글(p)이고 nav가 aria-labelledby로 그 글을 이름으로 쓴다 (reviewer)', async () => {
+    const wrapper = await mountAdmin(children)
+    const nav = wrapper.find('nav[aria-label="관리 메뉴"]')
+
+    expect(nav.findAll('h1, h2, h3, h4, h5, h6')).toHaveLength(0)
+    const title = nav.find('p#admin-nav-title')
+    expect(title.text()).toBe('관리 메뉴')
+    expect(nav.attributes('aria-labelledby')).toBe('admin-nav-title')
+  })
+
+  it('NU1h AC-H3 관리자 홈은 meta.adminNav 순서대로 관리 화면 카드(제목·설명)를 링크로 보인다', async () => {
+    const wrapper = await mountAdmin(children)
+    const cards = wrapper.findAll('[data-admin-card]')
+
+    expect(cards.map((c) => [c.find('b').text(), c.attributes('href')])).toEqual([
+      ['개념 카드', '/admin/concepts'],
+      ['퀴즈 신고', '/admin/quiz-reports'],
+    ])
+    expect(cards[1].text()).toContain('근거 코드와 함께 보고 인정·기각해요')
+  })
+
+  it('NU1h AC-H3 카드 길은 포인터·포커스 때만 그려지고(평소 폭 0) 그리는 동안 transition이 있다', async () => {
+    mockMatchMedia({})
+    const wrapper = await mountAdmin(children)
+    const path = wrapper.find('[data-admin-card] [data-role="card-path"]')
+
+    expect(path.attributes('aria-hidden')).toBe('true')
+    expect(path.classes()).toEqual(
+      expect.arrayContaining([
+        'w-0',
+        'group-hover:w-[calc(100%-44px)]',
+        'group-focus-visible:w-[calc(100%-44px)]',
+        'transition-[width]',
+      ]),
+    )
+  })
+
+  it('NU1h AC-H3 동작 줄이기면 카드 길에 transition이 없어 끝 상태로 바로 보인다', async () => {
+    mockMatchMedia(REDUCED)
+    const wrapper = await mountAdmin(children)
+    const path = wrapper.find('[data-admin-card] [data-role="card-path"]')
+
+    expect(path.classes()).not.toContain('transition-[width]')
+    expect(path.classes()).toContain('group-hover:w-[calc(100%-44px)]')
   })
 })

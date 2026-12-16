@@ -206,8 +206,10 @@ function onEdit(id) {
 </script>
 
 <template>
-  <section class="mt-8 border-t border-border pt-4" data-role="comments">
-    <h2 class="mt-0 mb-4 text-lg">댓글{{ loading || loadError ? '' : ` ${total}` }}</h2>
+  <section class="mt-10" data-role="comments">
+    <h2 class="mt-0 mb-4 text-xl font-bold tracking-[-0.02em]">
+      댓글{{ loading || loadError ? '' : ` ${total}` }}
+    </h2>
 
     <div class="mb-4">
       <template v-if="auth.isLoggedIn">
@@ -243,7 +245,7 @@ function onEdit(id) {
       <p v-if="hiddenCount > 0" class="text-text-muted" data-role="comments-truncated">
         이전 댓글 {{ hiddenCount }}개는 보이지 않아요
       </p>
-      <ul class="m-0 list-none p-0" data-role="comment-list">
+      <ul class="m-0 list-none border-t border-border p-0" data-role="comment-list">
         <template v-for="comment in items" :key="comment.id">
           <CommentItem
             :comment="comment"

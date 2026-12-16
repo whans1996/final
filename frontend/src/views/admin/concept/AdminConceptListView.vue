@@ -173,9 +173,10 @@ const changePage = (page) => go({ page })
 
 <template>
   <section>
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <h1 class="m-0">개념 카드</h1>
-      <div class="flex items-start gap-2">
+    <!-- NU-1h AC-H3 시안 Q-Settings-Admin "개념 카드": 제목 + 동기화·새 카드, 상태 탭(연출: 밑줄 길), 거르기, 1px 선 표 -->
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <h1 class="m-0 text-2xl">개념 카드</h1>
+      <div class="flex items-start gap-3">
         <!-- K-2a AC17 NCS 능력단위 동기화 -->
         <AdminNcsSyncButton />
         <BaseButton :to="{ name: 'admin-concept-new' }" data-action="new">새 카드</BaseButton>
@@ -196,18 +197,22 @@ const changePage = (page) => go({ page })
       @update:model-value="selectTab"
     />
 
-    <form class="mt-4 flex flex-wrap gap-2" role="search" @submit.prevent="searchNow">
+    <form
+      class="my-[18px] flex flex-wrap items-center gap-2.5"
+      role="search"
+      @submit.prevent="searchNow"
+    >
       <select
         v-model="form.source"
         name="source"
         aria-label="출처"
-        class="rounded-sm border border-border bg-surface px-3 py-2 text-text"
+        class="w-full rounded-sm border border-border-input bg-surface px-3 py-2 text-base text-text sm:w-44"
         @change="applyFilters"
       >
         <option value="">전체 출처</option>
         <option v-for="s in CONCEPT_SOURCES" :key="s.value" :value="s.value">{{ s.label }}</option>
       </select>
-      <div class="flex min-w-0 flex-[1_1_240px] gap-2">
+      <div class="flex min-w-0 flex-[1_1_240px] gap-2.5 sm:max-w-[460px]">
         <input
           v-model="form.keyword"
           name="keyword"
@@ -215,9 +220,9 @@ const changePage = (page) => go({ page })
           maxlength="50"
           placeholder="이름이나 요약으로 검색"
           aria-label="검색어"
-          class="min-w-0 flex-1 rounded-sm border border-border bg-surface px-3 py-2 text-text"
+          class="min-w-0 flex-1 rounded-sm border border-border-input bg-surface px-3 py-2 text-base text-text"
         />
-        <BaseButton type="submit">검색</BaseButton>
+        <BaseButton type="submit" variant="secondary">검색</BaseButton>
       </div>
     </form>
 

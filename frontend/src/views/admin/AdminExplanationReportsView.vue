@@ -8,6 +8,7 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { LEVELS } from '@/utils/authValidation'
 import { REPORT_REASONS } from '@/utils/explanationParagraphs'
 import AsyncState from '@/components/common/AsyncState.vue'
+import ReportTabs from '@/components/admin/ReportTabs.vue'
 
 const PERIODS = [7, 30, 90]
 
@@ -26,7 +27,10 @@ const totalReports = computed(() =>
 )
 const percent = (rate) => `${Math.round(rate * 1000) / 10}%`
 
-const CELL = 'border-b border-border p-2 text-left align-top'
+// 시안 Q-Settings-Admin 표: 둥근 1px 선 상자, 머리 줄은 surface-2 바탕의 작은 글자 (NU-1h AC-H3)
+const CELL = 'border-t border-border px-5 py-3 text-left align-middle'
+const HEAD = 'bg-surface-2 px-5 py-2.5 text-left text-xs font-semibold text-text-muted'
+const TABLE_BOX = 'overflow-x-auto rounded-md border border-border bg-surface'
 
 async function load() {
   const request = latest.begin()
@@ -53,28 +57,29 @@ onMounted(load)
 
 <template>
   <div class="flex flex-col gap-6">
-    <header class="flex flex-col gap-2">
-      <h1 class="m-0">설명 신고·수준 지표</h1>
-      <p class="text-sm text-text-muted">
+    <!-- NU-1h AC-H3: 신고 3종이 같은 탭 머리를 쓴다 (탭 = RouterLink, 라우트 그대로) -->
+    <ReportTabs />
+    <header class="flex flex-col gap-3">
+      <h2 class="m-0 text-xl">설명 신고·수준 지표</h2>
+      <p class="m-0 max-w-[44em] text-base text-text-muted">
         수준별로 만든 설명 묶음과 "틀렸어요" 신고를 봐요. 수준 안 맞음 비율은 "수준이 안 맞아요"
         신고가 하나라도 있는 묶음의 비율이에요.
       </p>
-      <div class="flex flex-wrap gap-2" role="group" aria-label="기간">
+      <div
+        class="inline-flex gap-1 self-start rounded-sm bg-surface-2 p-1"
+        role="group"
+        aria-label="기간"
+      >
         <button
           v-for="period in PERIODS"
           :key="period"
           type="button"
-          class="cursor-pointer rounded-full border px-3 py-1 text-sm font-semibold"
-          :class="
-            period === days
-              ? 'border-primary bg-primary-soft text-primary'
-              : 'border-border bg-surface text-text hover:bg-bg'
-          "
+          class="min-h-11 min-w-16 cursor-pointer rounded-sm border-0 bg-transparent text-sm text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-pressed:bg-surface aria-pressed:font-bold aria-pressed:text-text aria-pressed:shadow-[inset_0_0_0_1.5px_var(--color-evidence)]"
           :aria-pressed="period === days ? 'true' : 'false'"
           :data-days="period"
           @click="choose(period)"
         >
-          {{ period }}일
+          <span class="font-num">{{ period }}</span>일
         </button>
       </div>
     </header>
@@ -85,37 +90,57 @@ onMounted(load)
           아직 신고가 없어요
         </p>
 
-        <section class="flex flex-col gap-2" data-section="level-stats">
-          <h2 class="m-0 text-base">수준별</h2>
-          <div class="overflow-x-auto">
+        <section class="flex flex-col gap-3" data-section="level-stats">
+          <h3 class="m-0 text-lg">수준별</h3>
+          <div :class="TABLE_BOX">
             <table class="w-full border-collapse text-sm">
               <thead>
                 <tr>
-                  <th scope="col" :class="CELL" class="font-semibold text-text-muted">수준</th>
-                  <th scope="col" :class="CELL" class="font-semibold text-text-muted">설명 묶음</th>
+                  <th scope="col" :class="HEAD">수준</th>
+                  <th scope="col" :class="HEAD">설명 묶음</th>
                   <th
                     v-for="reason in REPORT_REASONS"
                     :key="reason.value"
                     scope="col"
-                    :class="CELL"
-                    class="font-semibold text-text-muted"
+                    :class="HEAD"
                   >
                     {{ reason.label }}
                   </th>
-                  <th scope="col" :class="CELL" class="font-semibold text-text-muted">
-                    수준 안 맞음 비율
-                  </th>
+                  <th scope="col" :class="HEAD">수준 안 맞음 비율</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="row in stats.levels" :key="row.level" :data-level="row.level">
-                  <th scope="row" :class="CELL" class="font-semibold">{{ labelOf(row.level) }}</th>
-                  <td :class="CELL">{{ row.explanationSets }}</td>
-                  <td v-for="reason in REPORT_REASONS" :key="reason.value" :class="CELL">
+                  <th scope="row" :class="CELL" class="text-base font-bold">
+                    {{ labelOf(row.level) }}
+                  </th>
+                  <td :class="CELL" class="font-num">{{ row.explanationSets }}</td>
+                  <td
+                    v-for="reason in REPORT_REASONS"
+                    :key="reason.value"
+                    :class="CELL"
+                    class="font-num"
+                  >
                     {{ row.reports?.[reason.value] ?? 0 }}
                   </td>
                   <td :class="CELL" data-cell="mismatch-rate">
-                    {{ percent(row.levelMismatchRate) }}
+                    <span class="flex items-center gap-3">
+                      <!-- 비율 막대 (장식, 움직이지 않는다. 글자가 값을 말한다) -->
+                      <span
+                        class="h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-surface-2"
+                        aria-hidden="true"
+                      >
+                        <span
+                          class="block h-full rounded-full bg-evidence"
+                          :style="{
+                            width: `${Math.min(100, Math.round(row.levelMismatchRate * 100))}%`,
+                          }"
+                        />
+                      </span>
+                      <span class="min-w-11 text-right font-num">{{
+                        percent(row.levelMismatchRate)
+                      }}</span>
+                    </span>
                   </td>
                 </tr>
               </tbody>
@@ -123,25 +148,25 @@ onMounted(load)
           </div>
         </section>
 
-        <section class="mt-6 flex flex-col gap-2" data-section="switch-stats">
-          <h2 class="m-0 text-base">수준 전환 방향</h2>
+        <section class="mt-6 flex flex-col gap-3" data-section="switch-stats">
+          <h3 class="m-0 text-lg">수준 전환 방향</h3>
           <p v-if="!stats.switches.length" class="text-sm text-text-muted">
             이 기간에 만든 수준 전환이 없어요
           </p>
-          <div v-else class="overflow-x-auto">
+          <div v-else :class="TABLE_BOX">
             <table class="w-full border-collapse text-sm">
               <thead>
                 <tr>
-                  <th scope="col" :class="CELL" class="font-semibold text-text-muted">원래 수준</th>
-                  <th scope="col" :class="CELL" class="font-semibold text-text-muted">만든 수준</th>
-                  <th scope="col" :class="CELL" class="font-semibold text-text-muted">완료 수</th>
+                  <th scope="col" :class="HEAD">원래 수준</th>
+                  <th scope="col" :class="HEAD">만든 수준</th>
+                  <th scope="col" :class="HEAD">완료 수</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="s in stats.switches" :key="`${s.from}-${s.to}`" data-switch>
                   <td :class="CELL">{{ labelOf(s.from) }}</td>
                   <td :class="CELL">{{ labelOf(s.to) }}</td>
-                  <td :class="CELL">{{ s.count }}</td>
+                  <td :class="CELL" class="font-num">{{ s.count }}</td>
                 </tr>
               </tbody>
             </table>

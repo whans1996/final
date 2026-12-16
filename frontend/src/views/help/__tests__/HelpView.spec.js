@@ -6,6 +6,11 @@ import { useAuthStore } from '@/stores/auth'
 import { hotkeyHelpOpen } from '@/composables/useShellDialogs'
 import { MAX_ZIP_MB, REPO_HOSTS, STRUCTURE_STACKS } from '@/utils/supportedStacks'
 import { TERMS_SECTIONS } from '@/content/terms'
+import {
+  REDUCED,
+  mockMatchMedia,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 import { mountAt } from '@/views/__tests__/viewTestUtils'
 
 const login = () =>
@@ -110,5 +115,62 @@ describe('HelpView (WP-12b AC19~AC21)', () => {
 
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/login'))
     expect(router.currentRoute.value.query.redirect).toBe('/community/write?board=FREE')
+  })
+})
+
+describe('HelpView 물음길 모양 (NU-1h AC-H2)', () => {
+  afterEach(restoreBrowserMocks)
+
+  it('NU1h AC-H2 질문마다 상자 안 h3 버튼이 펼침(role=region)을 가리키고, 그대로 둔 data-faq·data-action이 있다', async () => {
+    const { wrapper } = await mountHelp()
+
+    const items = wrapper.findAll('[data-faq]')
+    expect(items.map((li) => li.attributes('data-faq'))).toEqual([
+      'stacks',
+      'time',
+      'code',
+      'level',
+      'review',
+      'public',
+    ])
+    const button = wrapper.find('[data-faq="time"] h3 button')
+    await button.trigger('click')
+    await flushPromises()
+    const region = wrapper.find('[data-faq="time"] [role="region"]')
+    expect(region.attributes('aria-labelledby')).toBe(button.attributes('id'))
+    expect(button.attributes('aria-controls')).toBe(region.attributes('id'))
+    expect(wrapper.find('[data-action="show-hotkeys"]').exists()).toBe(true)
+    expect(wrapper.find('[data-action="feedback"]').exists()).toBe(true)
+  })
+
+  it('NU1h AC-H2 연출: 펼칠 때 답 왼쪽 선이 한 번 그려지고(반복 없음), 접으면 선도 사라진다', async () => {
+    mockMatchMedia({})
+    const { wrapper } = await mountHelp()
+    const line = () => wrapper.find('[data-faq="level"] [data-role="answer-line"]')
+
+    expect(line().exists()).toBe(false)
+    await wrapper.find('[data-faq="level"] button').trigger('click')
+    await flushPromises()
+    expect(line().attributes('aria-hidden')).toBe('true')
+    const style = line().find('path').attributes('style')
+    expect(style).toContain('vn-draw')
+    expect(style).not.toContain('infinite')
+
+    await wrapper.find('[data-faq="level"] button').trigger('click')
+    await flushPromises()
+    expect(line().exists()).toBe(false)
+  })
+
+  it('NU1h AC-H2 동작 줄이기면 펼친 답의 선이 다 그려진 채로 보인다', async () => {
+    mockMatchMedia(REDUCED)
+    const { wrapper } = await mountHelp()
+
+    await wrapper.find('[data-faq="review"] button').trigger('click')
+    await flushPromises()
+    const style = wrapper
+      .find('[data-faq="review"] [data-role="answer-line"] path')
+      .attributes('style')
+    expect(style).toContain('stroke-dashoffset: 0')
+    expect(style).not.toContain('vn-draw')
   })
 })

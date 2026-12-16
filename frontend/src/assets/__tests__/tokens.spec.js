@@ -346,12 +346,11 @@ describe('토큰 사용 (UV-1 소스 검사)', () => {
       }
     }
     expect(bad).toEqual([])
-    // 지금 형광펜 위 글자가 있는 곳 (spec AC6)
+    // 지금 형광펜 위 글자가 있는 곳 (spec AC6. ChallengeProgressNotice는 NU-1h에서 형광펜 배지 대신 초록 펜 동그라미)
     for (const file of [
       'components/common/BaseBadge.vue',
       'components/concept/ConceptLevelTabs.vue',
       'components/analysis/AnalysisFilesTab.vue',
-      'components/challenge/ChallengeProgressNotice.vue',
       'views/dev/ComponentGalleryView.vue',
       'views/landing/LandingHero.vue',
     ]) {

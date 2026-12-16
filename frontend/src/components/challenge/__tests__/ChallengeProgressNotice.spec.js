@@ -6,6 +6,7 @@ import * as challengesApi from '@/api/challenges'
 import { routes } from '@/router'
 import { apiError, deferred } from '@/views/__tests__/viewTestUtils'
 import { myChallenge, page } from './fixtures'
+import { mockMatchMedia, restoreBrowserMocks } from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/challenges', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -193,6 +194,34 @@ describe('ChallengeProgressNotice (#211 완료 화면의 챌린지 진행)', () 
       goalValue: 3,
       progress: 3,
       completedAt: '2026-11-26T10:00:00+09:00',
+    })
+
+    it('NU1h 방금 달성은 튀기(scale) 없이 초록 펜 동그라미를 들어올 때 한 번 그린다', async () => {
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([fresh, old]))
+
+      const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+
+      const row = wrapper.get('[data-challenge-id="1"]')
+      expect(row.find('[data-variant="circle"]').exists()).toBe(true)
+      expect(row.get('[data-badge="just-completed"]').classes()).not.toContain('bg-highlight')
+      const stroke = row.get('[data-role="pen-stroke"]')
+      expect(stroke.attributes('style')).toContain('vn-draw')
+      expect(row.html()).not.toMatch(/scale\(/)
+    })
+
+    it('NU1h 동작 줄이기면 동그라미가 처음부터 다 그려진 끝 상태다', async () => {
+      mockMatchMedia({ '(prefers-reduced-motion: reduce)': true })
+      try {
+        challengesApi.fetchMyChallenges.mockResolvedValue(page([fresh]))
+
+        const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+
+        const stroke = wrapper.get('[data-challenge-id="1"] [data-role="pen-stroke"]')
+        expect(stroke.attributes('style')).not.toContain('vn-draw')
+        expect(stroke.attributes('style')).toMatch(/stroke-dashoffset: 0/)
+      } finally {
+        restoreBrowserMocks()
+      }
     })
 
     it('AC9 since 뒤 달성한 챌린지는 "방금 달성!" 배지와 just-completed를 한 번 준다', async () => {

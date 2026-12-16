@@ -13,7 +13,7 @@ const open = defineModel('open', { type: Boolean, default: false })
 <template>
   <CollapsibleRoot v-model:open="open" class="flex flex-col">
     <CollapsibleTrigger
-      class="inline-flex items-center gap-1.5 self-start py-1 text-sm font-semibold text-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
+      class="inline-flex min-h-11 items-center gap-1.5 self-start rounded-sm py-1 text-sm font-semibold text-text hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-0"
     >
       <span data-caret aria-hidden="true" class="font-mono">{{ open ? '▾' : '▸' }}</span>
       {{ label }}

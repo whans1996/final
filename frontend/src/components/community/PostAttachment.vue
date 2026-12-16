@@ -20,7 +20,7 @@ const difficultyLabel = computed(
 <template>
   <section
     v-if="analysis"
-    class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-sm border border-border bg-bg p-4"
+    class="mt-6 flex max-w-[640px] flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-surface px-4.5 py-3.5 shadow-1"
     data-attachment="analysis"
   >
     <!-- 볼 수 없으면 id도 오지 않는다 (WP-1 AC22) -->
@@ -39,7 +39,7 @@ const difficultyLabel = computed(
 
   <section
     v-else-if="concept"
-    class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-sm border border-border bg-bg p-4"
+    class="mt-6 flex max-w-[640px] flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-surface px-4.5 py-3.5 shadow-1"
     data-attachment="concept"
   >
     <RouterLink

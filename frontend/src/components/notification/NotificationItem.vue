@@ -1,7 +1,11 @@
 <script setup>
 // 알림 한 줄 (NT-1 AC15·AC16). actor가 있으면 "{닉네임}님이 " + message, 없으면 message만.
 // 누르면 select를 올린다 (읽음 처리·이동은 NotificationBell이 한다).
-import { computed } from 'vue'
+// NU-1h AC-H1 (시안 Q-Social 알림): page면 알림 화면 행 모양(44px 아이콘 칸 · 문장·시각 · "안 읽음" 글자). 종 드롭다운은 작은 모양 그대로.
+// 연출(알림 화면 하나): swept가 참이 되면("모두 읽음"으로 읽힌 행) 빛이 행을 왼→오로 한 번 쓸고 지나간다.
+// 동작 줄이기면 쓸지 않고 읽음 모양으로 바로 바뀐다. Web Animations가 없는 환경(jsdom)도 건너뛴다.
+import { computed, ref, watch } from 'vue'
+import { useReducedMotion } from '@/composables/useReducedMotion'
 import { formatRelativeTime } from '@/utils/relativeTime'
 import { notificationIcon } from './notificationIcons'
 
@@ -10,6 +14,10 @@ const props = defineProps({
   notification: { type: Object, required: true },
   /** 테스트에서 상대 시각 기준을 고정한다 */
   now: { type: Date, default: undefined },
+  /** 알림 화면(SC-37) 행 모양 */
+  page: { type: Boolean, default: false },
+  /** "모두 읽음"으로 방금 읽힌 행이면 참 (빛 쓸기 한 번) */
+  swept: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['select'])
@@ -20,10 +28,64 @@ const sentence = computed(() =>
   props.notification.actor ? `님이 ${props.notification.message}` : props.notification.message,
 )
 const time = computed(() => formatRelativeTime(props.notification.createdAt, props.now))
+
+const reduced = useReducedMotion()
+const sweep = ref(null)
+watch(
+  () => props.swept,
+  (on, was) => {
+    if (!on || was || reduced.value) return
+    const el = sweep.value
+    if (typeof el?.animate !== 'function') return
+    el.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], {
+      duration: 700,
+      easing: 'cubic-bezier(.4,0,.2,1)',
+    })
+  },
+)
 </script>
 
 <template>
   <button
+    v-if="page"
+    type="button"
+    data-testid="notification-item"
+    :data-read="notification.read ? 'true' : 'false'"
+    :data-swept="swept ? 'true' : undefined"
+    class="relative flex min-h-17 w-full items-center gap-4 overflow-hidden rounded-sm px-2 py-2.5 text-left text-text hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+    @click="emit('select', notification)"
+  >
+    <span
+      class="inline-grid size-11 shrink-0 place-items-center rounded-sm"
+      :class="notification.read ? 'bg-surface-2 text-text-muted' : 'bg-primary-soft text-primary'"
+    >
+      <component :is="icon" class="size-5" aria-hidden="true" />
+    </span>
+    <span class="flex min-w-0 flex-1 flex-col">
+      <span class="block break-words" :class="notification.read ? '' : 'font-bold'"
+        ><strong v-if="notification.actor" class="font-bold">{{
+          notification.actor.nickname
+        }}</strong
+        >{{ sentence }}</span
+      >
+      <span class="text-sm text-text-muted">{{ time }}</span>
+    </span>
+    <span
+      v-if="!notification.read"
+      data-testid="unread-dot"
+      class="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-primary"
+    >
+      <i class="size-2 rounded-full bg-primary" aria-hidden="true" />안 읽음
+    </span>
+    <span
+      ref="sweep"
+      class="pointer-events-none absolute inset-0 translate-x-full bg-linear-to-r from-transparent via-primary-soft to-transparent"
+      data-role="sweep"
+      aria-hidden="true"
+    />
+  </button>
+  <button
+    v-else
     type="button"
     data-testid="notification-item"
     :data-read="notification.read ? 'true' : 'false'"

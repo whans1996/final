@@ -19,7 +19,6 @@ const TABS = [{ value: 'ALL', label: '전체' }, ...CHALLENGE_STATUSES].map((t) 
 <template>
   <!-- UC-9 U7: 패널 없이 목록 쿼리만 바꾸는 탭이라 FilterTabs(←→·Home·End) -->
   <FilterTabs
-    class="mt-4"
     :items="TABS"
     :model-value="modelValue"
     label="챌린지 상태"

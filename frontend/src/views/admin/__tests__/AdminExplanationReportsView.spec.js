@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import * as api from '@/api/adminExplanationReports'
-import { apiError } from '@/views/__tests__/viewTestUtils'
+import { apiError, mountAt } from '@/views/__tests__/viewTestUtils'
 import AdminExplanationReportsView from '@/views/admin/AdminExplanationReportsView.vue'
 
 vi.mock('@/api/adminExplanationReports')
@@ -24,8 +24,9 @@ function stats({ days = 30, levels, switches = [] } = {}) {
   }
 }
 
+// NU-1h AC-H3: 신고 3종 탭 머리(ReportTabs)가 RouterLink라 라우터를 붙여 띄운다
 async function mountView() {
-  const wrapper = mount(AdminExplanationReportsView)
+  const { wrapper } = await mountAt(AdminExplanationReportsView, '/admin/explanation-reports')
   await flushPromises()
   return wrapper
 }

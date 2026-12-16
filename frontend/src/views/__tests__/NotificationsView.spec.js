@@ -6,6 +6,11 @@ import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
 import { authGuard, routes } from '@/router'
 import { mountAt } from './viewTestUtils'
+import {
+  mockMatchMedia,
+  REDUCED,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/notifications', () => ({
   NOTIFICATION_PAGE_SIZE: 20,
@@ -147,5 +152,59 @@ describe('NotificationsView (WP-13b AC16)', () => {
 
     const unread = await mountView('/notifications?filter=unread')
     expect(unread.wrapper.find('[data-empty]').text()).toBe('안 읽은 알림이 없어요')
+  })
+})
+
+describe('NotificationsView 모두 읽음 빛 쓸기 (NU-1h AC-H1)', () => {
+  let animate
+  beforeEach(() => {
+    vi.resetAllMocks()
+    animate = vi.fn()
+    Element.prototype.animate = animate
+  })
+  afterEach(() => {
+    mounted?.wrapper.unmount()
+    delete Element.prototype.animate
+    restoreBrowserMocks()
+  })
+
+  it('NU1h AC-H1 보드 모양: 큰 제목·모두 읽음·탭, 행은 44px 아이콘 칸과 "안 읽음" 글자', async () => {
+    api.fetchNotifications.mockResolvedValue(
+      page([notification(1), notification(2, { read: true })]),
+    )
+    const { wrapper } = await mountView()
+    expect(wrapper.find('h1').text()).toBe('알림')
+    expect(wrapper.find('[data-action="mark-all-read"]').text()).toBe('모두 읽음')
+    expect(rows(wrapper).map((r) => r.attributes('data-read'))).toEqual(['false', 'true'])
+    expect(rows(wrapper)[0].find('[data-testid="unread-dot"]').text()).toBe('안 읽음')
+    expect(rows(wrapper)[0].find('.size-11').exists()).toBe(true)
+  })
+
+  it('NU1h AC-H1 "모두 읽음"을 누르면 방금 읽힌 행에만 빛이 한 번 지나간다', async () => {
+    mockMatchMedia({})
+    api.fetchNotifications.mockResolvedValue(
+      page([notification(1), notification(2, { read: true })]),
+    )
+    api.markAllNotificationsRead.mockResolvedValue()
+    const { wrapper } = await mountView()
+    expect(animate).not.toHaveBeenCalled()
+
+    await wrapper.find('[data-action="mark-all-read"]').trigger('click')
+    await flushPromises()
+
+    expect(animate).toHaveBeenCalledTimes(1)
+    expect(animate.mock.instances[0]).toBe(rows(wrapper)[0].find('[data-role="sweep"]').element)
+    expect(rows(wrapper).map((r) => r.attributes('data-swept'))).toEqual(['true', undefined])
+  })
+
+  it('NU1h AC-H1 동작 줄이기면 쓸지 않고 읽음 모양으로 바로 바뀐다', async () => {
+    mockMatchMedia(REDUCED)
+    api.fetchNotifications.mockResolvedValue(page([notification(1)]))
+    api.markAllNotificationsRead.mockResolvedValue()
+    const { wrapper } = await mountView()
+    await wrapper.find('[data-action="mark-all-read"]').trigger('click')
+    await flushPromises()
+    expect(animate).not.toHaveBeenCalled()
+    expect(rows(wrapper)[0].attributes('data-read')).toBe('true')
   })
 })

@@ -188,3 +188,20 @@ describe('PeopleView (WP-13b AC19)', () => {
     expect(rows(wrapper)).toHaveLength(3)
   })
 })
+
+describe('PeopleView 시안 모양 (NU-1h AC-H1)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    usersApi.fetchRecommendations.mockResolvedValue(RECOMMENDED)
+  })
+  afterEach(() => mounted?.wrapper.unmount())
+
+  it('NU1h AC-H1 제목·리드 한 줄, 사람 행마다 이유와 팔로우 버튼(data-action=toggle-follow)', async () => {
+    const { wrapper } = await mountPeople()
+    expect(wrapper.find('h1').text()).toBe('함께하는 사람')
+    expect(wrapper.text()).toContain('팔로우하면 그 사람의 공개 분석·리뷰·챌린지가 피드에 보여요.')
+    const first = rows(wrapper)[0]
+    expect(first.find('[data-role="reason"]').exists()).toBe(true)
+    expect(first.find('[data-action="toggle-follow"]').attributes('aria-pressed')).toBe('false')
+  })
+})

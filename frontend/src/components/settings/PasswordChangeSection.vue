@@ -54,7 +54,7 @@ async function onSubmit() {
 
 <template>
   <form
-    class="flex flex-col gap-4 rounded-sm border border-border bg-surface p-6"
+    class="flex scroll-mt-20 flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7"
     data-form="password"
     aria-labelledby="settings-password-title"
     novalidate
@@ -79,49 +79,57 @@ async function onSubmit() {
       />
     </FormField>
 
-    <FormField
-      v-slot="{ id, describedBy, invalid }"
-      label="새 비밀번호"
-      :error="fieldErrors.newPassword"
-      hint="8~64자 영문·숫자·특수문자, 영문과 숫자 모두 포함"
-      data-field="newPassword"
-    >
-      <PasswordInput
-        :id="id"
-        v-model="form.newPassword"
-        name="newPassword"
-        autocomplete="new-password"
-        :described-by="describedBy"
-        :invalid="invalid"
-      />
-    </FormField>
+    <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="새 비밀번호"
+        :error="fieldErrors.newPassword"
+        hint="8~64자 영문·숫자·특수문자, 영문과 숫자 모두 포함"
+        data-field="newPassword"
+      >
+        <PasswordInput
+          :id="id"
+          v-model="form.newPassword"
+          name="newPassword"
+          autocomplete="new-password"
+          :described-by="describedBy"
+          :invalid="invalid"
+        />
+      </FormField>
 
-    <FormField
-      v-slot="{ id, describedBy, invalid }"
-      label="새 비밀번호 확인"
-      :error="fieldErrors.newPasswordConfirm"
-      data-field="newPasswordConfirm"
-    >
-      <PasswordInput
-        :id="id"
-        v-model="form.newPasswordConfirm"
-        name="newPasswordConfirm"
-        autocomplete="new-password"
-        :described-by="describedBy"
-        :invalid="invalid"
-      />
-    </FormField>
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="새 비밀번호 확인"
+        :error="fieldErrors.newPasswordConfirm"
+        data-field="newPasswordConfirm"
+      >
+        <PasswordInput
+          :id="id"
+          v-model="form.newPasswordConfirm"
+          name="newPasswordConfirm"
+          autocomplete="new-password"
+          :described-by="describedBy"
+          :invalid="invalid"
+        />
+      </FormField>
+    </div>
 
     <!-- 알림 영역은 늘 두고(스크린리더가 바뀜을 읽게) 비었을 때만 화면에서 감춘다 -->
     <p
-      class="m-0 text-primary"
+      class="m-0 text-success"
       :class="{ 'sr-only': !done }"
       data-message="password-changed"
       aria-live="polite"
     >
       {{ done }}
     </p>
-    <BaseButton type="submit" :loading="saving" loading-label="바꾸는 중…" class="self-start">
+    <BaseButton
+      type="submit"
+      variant="secondary"
+      :loading="saving"
+      loading-label="바꾸는 중…"
+      class="self-start"
+    >
       비밀번호 바꾸기
     </BaseButton>
   </form>

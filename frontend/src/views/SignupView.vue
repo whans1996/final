@@ -2,12 +2,19 @@
 // SC-03 회원가입 (F-01). 가입에 성공하면 같은 자격 증명으로 로그인한 뒤 redirect 쿼리 또는 대시보드(F-16)로 이동한다.
 // WP-3 AC8: 초대 코드(서버가 요구할 때만), 이용 안내 동의·만 14세 확인(둘 다 켜야 가입 버튼이 눌린다) 최소 칸.
 // 비밀번호 보기(U17)는 WP-13b AC1 (PasswordInput).
+// 모양은 물음길 Q-Account 보드 (NU-1h AC-H2): 셸 없는 2단(route meta.layout 'bare'), 왼쪽 "가입하면 이렇게 이어져요"·오른쪽 폼.
+// 셸이 없으므로 "본문으로 건너뛰기"와 <main id="main">을 이 화면이 직접 단다.
+// 연출(화면에 하나, 포커스할 때): 칸마다 왼쪽에 점과 선이 있고, 지금 포커스한 칸까지 길이 따라 내려간다
+// (지나온 칸 = 채운 점·채운 선, 지금 칸 = 테두리 점과 둘레). 동작 줄이기면 선이 바로 끝 상태로 바뀐다. 장식이라 aria-hidden.
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FormField from '@/components/common/FormField.vue'
 import PasswordInput from '@/components/common/PasswordInput.vue'
+import QLogo from '@/components/motion/QLogo.vue'
+import { useReducedMotion } from '@/composables/useReducedMotion'
+import SkipLink from '@/layouts/SkipLink.vue'
 import { fetchSignupOptions, signup } from '@/api/auth'
 import { errorDetails, errorMessage } from '@/api/http'
 import { redirectTarget } from '@/router'
@@ -87,169 +94,294 @@ async function onSubmit() {
     submitting.value = false
   }
 }
+
+// ── 연출: 지금 칸을 따라 내려가는 길 (보드 .q-stp) ──
+const reduced = useReducedMotion()
+const stepKeys = computed(() => [
+  ...(inviteRequired.value === true ? ['inviteCode'] : []),
+  'email',
+  'password',
+  'nickname',
+  'level',
+  'consent',
+])
+const currentStep = ref(null)
+const currentIndex = computed(() => Math.max(0, stepKeys.value.indexOf(currentStep.value)))
+function stepState(i) {
+  if (i < currentIndex.value) return 'done'
+  return i === currentIndex.value ? 'current' : 'todo'
+}
+const DOT = {
+  done: 'border-primary bg-primary',
+  current: 'border-primary bg-surface ring-[6px] ring-primary-soft',
+  todo: 'border-border bg-surface',
+}
+
+// 가입 화면 왼쪽 "이렇게 이어져요" (보드 문구)
+const FLOW = [
+  '공개 GitHub 주소나 ZIP으로 내 코드를 분석해요',
+  '고른 수준의 말로 설명을 읽어요',
+  '나온 개념을 카드로 정리하고 퀴즈로 확인해요',
+  '틀린 것은 복습 계획에 저절로 들어가요',
+]
+
+const INPUT =
+  'h-12 w-full rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 text-base text-text placeholder:text-text-muted focus-visible:border-primary focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-primary aria-invalid:border-danger'
 </script>
 
 <template>
-  <section class="mx-auto max-w-[480px] py-8">
-    <h1>회원가입</h1>
-    <form class="mt-6 flex flex-col gap-4" novalidate @submit.prevent="onSubmit">
-      <p v-if="formError" class="m-0 text-danger" role="alert">{{ formError }}</p>
-
-      <FormField
-        v-if="inviteRequired === true"
-        v-slot="{ id, describedBy, invalid }"
-        label="초대 코드"
-        :error="fieldErrors.inviteCode"
-        hint="받은 초대 코드 12자 (대소문자·- 상관없음)"
-        data-field="inviteCode"
+  <div class="min-h-screen bg-bg text-text" data-view="signup">
+    <SkipLink />
+    <main id="main" tabindex="-1" class="grid min-h-screen outline-none lg:grid-cols-[420px_1fr]">
+      <div
+        data-role="auth-art"
+        class="flex flex-col gap-5 px-4 pt-8 sm:px-8 lg:gap-7 lg:border-r lg:border-border lg:pt-14 lg:pb-12 lg:pl-16"
       >
-        <input
-          :id="id"
-          v-model="form.inviteCode"
-          name="inviteCode"
-          type="text"
-          autocomplete="off"
-          autocapitalize="characters"
-          spellcheck="false"
-          :aria-describedby="describedBy"
-          :aria-invalid="invalid"
-          class="rounded-sm border border-border bg-surface px-3 py-2 font-mono text-text uppercase aria-invalid:border-danger"
-        />
-      </FormField>
-
-      <FormField
-        v-slot="{ id, describedBy, invalid }"
-        label="이메일"
-        :error="fieldErrors.email"
-        data-field="email"
-      >
-        <input
-          :id="id"
-          v-model="form.email"
-          name="email"
-          type="email"
-          autocomplete="email"
-          :aria-describedby="describedBy"
-          :aria-invalid="invalid"
-          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
-        />
-      </FormField>
-
-      <FormField
-        v-slot="{ id, describedBy, invalid }"
-        label="비밀번호"
-        :error="fieldErrors.password"
-        hint="8~64자 영문·숫자·특수문자, 영문과 숫자 모두 포함"
-        data-field="password"
-      >
-        <!-- U17 비밀번호 보기 (WP-13b AC1). 보기 버튼이 확인 칸 역할을 해 확인 칸은 두지 않는다 -->
-        <PasswordInput
-          :id="id"
-          v-model="form.password"
-          name="password"
-          autocomplete="new-password"
-          :described-by="describedBy"
-          :invalid="invalid"
-        />
-      </FormField>
-
-      <FormField
-        v-slot="{ id, describedBy, invalid }"
-        label="닉네임"
-        :error="fieldErrors.nickname"
-        hint="2~20자, 한글·영문·숫자·_"
-        data-field="nickname"
-      >
-        <input
-          :id="id"
-          v-model="form.nickname"
-          name="nickname"
-          type="text"
-          autocomplete="nickname"
-          :aria-describedby="describedBy"
-          :aria-invalid="invalid"
-          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
-        />
-      </FormField>
-
-      <!-- 수준 고르기는 설명이 붙은 라디오 카드 묶음이라 FormField 대신 fieldset으로 둔다 (CD-1b AC8) -->
-      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend class="text-sm font-semibold">내 학습 수준</legend>
-        <p class="m-0 text-sm text-text-muted">
-          설명의 기본 난이도가 돼요. 분석할 때마다 바꿀 수 있어요.
-        </p>
-        <label
-          v-for="item in LEVELS"
-          :key="item.value"
-          class="grid cursor-pointer grid-cols-[auto_1fr] gap-x-2 rounded-sm border border-border bg-surface p-3 has-checked:border-primary has-checked:bg-primary-soft"
+        <RouterLink
+          to="/"
+          class="flex min-h-11 items-center gap-2.5 self-start rounded-sm text-text no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
-          <input
-            v-model="form.level"
-            type="radio"
-            name="level"
-            :value="item.value"
-            class="row-span-2 self-center accent-primary"
-          />
-          <strong>{{ item.label }}</strong>
-          <span class="text-sm text-text-muted">{{ item.description }}</span>
-        </label>
-        <p v-if="fieldErrors.level" class="m-0 text-sm text-danger" data-error="level">
-          {{ fieldErrors.level }}
+          <QLogo :size="27" decorative />
+          <span class="text-lg leading-none font-black tracking-[-0.02em]">왜이코드</span>
+          <span class="font-num text-xs font-medium text-text-muted">WayCode</span>
+        </RouterLink>
+        <p class="m-0 hidden text-2xl leading-tight font-black break-keep lg:block">
+          가입하면<br />이렇게 이어져요
         </p>
-      </fieldset>
-
-      <!-- WP-3 AC8: 둘 다 켜야 가입 버튼이 눌린다. 버전이 바뀌었다는 서버 응답은 termsVersion 아래에 보인다 -->
-      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0" data-field="consent">
-        <legend class="sr-only">동의</legend>
-        <label class="flex items-start gap-2">
-          <input
-            v-model="agreeTerms"
-            type="checkbox"
-            name="agreeTerms"
-            class="mt-1 accent-primary"
-          />
-          <span>
-            <RouterLink :to="{ name: 'terms' }" target="_blank" data-role="terms-link"
-              >이용 안내·개인정보 처리 방침</RouterLink
-            >을 읽었고 동의합니다.
-          </span>
-        </label>
-        <label class="flex items-start gap-2">
-          <input v-model="ageOver14" type="checkbox" name="ageOver14" class="mt-1 accent-primary" />
-          <span>만 14세 이상이에요.</span>
-        </label>
+        <ol data-role="signup-flow" class="m-0 hidden list-none flex-col gap-3.5 ps-0 lg:flex">
+          <li v-for="(text, i) in FLOW" :key="text" class="flex items-baseline gap-3 break-keep">
+            <span class="min-w-5 font-num text-sm font-semibold text-primary">0{{ i + 1 }}</span>
+            <span>{{ text }}</span>
+          </li>
+        </ol>
         <p
-          v-for="key in ['agreeTerms', 'ageOver14', 'termsVersion']"
-          v-show="fieldErrors[key]"
-          :key="key"
-          class="m-0 text-sm text-danger"
-          :data-error="key"
+          v-if="inviteRequired === true"
+          class="m-0 text-sm break-keep text-text-muted lg:mt-auto lg:text-base"
         >
-          {{ fieldErrors[key] }}
+          가입은 초대 코드로만 돼요. 코드는 나눠 준 사람(팀장·강사)에게 받아요.
         </p>
-      </fieldset>
+      </div>
 
-      <BaseButton
-        type="submit"
-        :disabled="!canSubmit"
-        :loading="submitting"
-        loading-label="가입 중…"
-        :aria-describedby="missingText ? 'signup-submit-missing' : undefined"
+      <div
+        class="flex flex-col gap-5 bg-surface px-4 pt-8 pb-10 sm:px-8 lg:pt-14 lg:pr-[120px] lg:pb-16 lg:pl-24"
       >
-        가입하기
-      </BaseButton>
-      <p
-        v-if="missingText"
-        id="signup-submit-missing"
-        class="m-0 text-sm text-text-muted"
-        data-message="submit-missing"
-      >
-        {{ missingText }}
-      </p>
-    </form>
-    <p class="mt-6 text-center text-text-muted">
-      이미 계정이 있나요?
-      <RouterLink :to="{ name: 'login', query: route.query }">로그인</RouterLink>
-    </p>
-  </section>
+        <h1 class="m-0 text-2xl">회원가입</h1>
+        <form class="flex flex-col" novalidate @submit.prevent="onSubmit">
+          <p v-if="formError" class="m-0 mb-4 text-danger" role="alert">{{ formError }}</p>
+
+          <div
+            v-for="(key, i) in stepKeys"
+            :key="key"
+            class="relative ps-11"
+            :class="i < stepKeys.length - 1 ? 'pb-6.5' : 'pb-6'"
+            :data-step="key"
+            :data-step-state="stepState(i)"
+            @focusin="currentStep = key"
+          >
+            <!-- 장식: 칸 사이를 잇는 선(지나온 칸까지 채움)과 칸의 점 -->
+            <span
+              v-if="i < stepKeys.length - 1"
+              aria-hidden="true"
+              class="absolute top-3.5 -bottom-3.5 left-[11px] w-[3px] overflow-hidden rounded-full bg-border"
+            >
+              <span
+                data-role="step-fill"
+                class="block size-full origin-top bg-primary"
+                :class="[
+                  i < currentIndex ? 'scale-y-100' : 'scale-y-0',
+                  reduced ? '' : 'transition-transform duration-500 ease-(--vn-ease)',
+                ]"
+              />
+            </span>
+            <span
+              aria-hidden="true"
+              data-role="step-dot"
+              class="absolute top-1.5 left-1 size-[17px] rounded-full border-[3px]"
+              :class="[DOT[stepState(i)], reduced ? '' : 'transition-colors duration-300']"
+            />
+
+            <FormField
+              v-if="key === 'inviteCode'"
+              v-slot="{ id, describedBy, invalid }"
+              label="초대 코드"
+              :error="fieldErrors.inviteCode"
+              hint="받은 초대 코드 12자 (대소문자·- 상관없음)"
+              data-field="inviteCode"
+            >
+              <input
+                :id="id"
+                v-model="form.inviteCode"
+                name="inviteCode"
+                type="text"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                placeholder="XXXX-XXXX-XXXX"
+                :aria-describedby="describedBy"
+                :aria-invalid="invalid"
+                :class="[INPUT, 'font-mono uppercase']"
+              />
+            </FormField>
+
+            <FormField
+              v-else-if="key === 'email'"
+              v-slot="{ id, describedBy, invalid }"
+              label="이메일"
+              :error="fieldErrors.email"
+              data-field="email"
+            >
+              <input
+                :id="id"
+                v-model="form.email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                :aria-describedby="describedBy"
+                :aria-invalid="invalid"
+                :class="INPUT"
+              />
+            </FormField>
+
+            <FormField
+              v-else-if="key === 'password'"
+              v-slot="{ id, describedBy, invalid }"
+              label="비밀번호"
+              :error="fieldErrors.password"
+              hint="8~64자 영문·숫자·특수문자, 영문과 숫자 모두 포함"
+              data-field="password"
+            >
+              <!-- U17 비밀번호 보기 (WP-13b AC1). 보기 버튼이 확인 칸 역할을 해 확인 칸은 두지 않는다 -->
+              <PasswordInput
+                :id="id"
+                v-model="form.password"
+                name="password"
+                autocomplete="new-password"
+                :described-by="describedBy"
+                :invalid="invalid"
+              />
+            </FormField>
+
+            <FormField
+              v-else-if="key === 'nickname'"
+              v-slot="{ id, describedBy, invalid }"
+              label="닉네임"
+              :error="fieldErrors.nickname"
+              hint="2~20자, 한글·영문·숫자·_"
+              data-field="nickname"
+            >
+              <input
+                :id="id"
+                v-model="form.nickname"
+                name="nickname"
+                type="text"
+                autocomplete="nickname"
+                :aria-describedby="describedBy"
+                :aria-invalid="invalid"
+                :class="INPUT"
+              />
+            </FormField>
+
+            <!-- 수준 고르기는 설명이 붙은 라디오 카드 묶음이라 FormField 대신 fieldset으로 둔다 (CD-1b AC8) -->
+            <fieldset
+              v-else-if="key === 'level'"
+              class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
+              data-field="level"
+            >
+              <legend class="mb-0.5 p-0 text-sm font-semibold">내 학습 수준</legend>
+              <p class="m-0 text-sm leading-normal text-text-muted">
+                설명의 기본 난이도가 돼요. 분석할 때마다 바꿀 수 있어요.
+              </p>
+              <div class="grid gap-2.5">
+                <label
+                  v-for="item in LEVELS"
+                  :key="item.value"
+                  class="grid cursor-pointer grid-cols-[24px_1fr] items-start gap-x-3 gap-y-1 rounded-sm border-[1.5px] border-border-input bg-surface px-4 py-3.5 hover:border-primary has-checked:border-primary has-checked:ring-4 has-checked:ring-primary-soft"
+                >
+                  <input
+                    v-model="form.level"
+                    type="radio"
+                    name="level"
+                    :value="item.value"
+                    class="mt-[3px] size-5 accent-primary"
+                  />
+                  <strong class="text-base">{{ item.label }}</strong>
+                  <span class="col-start-2 text-sm leading-normal text-text-muted">
+                    {{ item.description }}
+                  </span>
+                </label>
+              </div>
+              <p v-if="fieldErrors.level" class="m-0 text-sm text-danger" data-error="level">
+                {{ fieldErrors.level }}
+              </p>
+            </fieldset>
+
+            <!-- WP-3 AC8: 둘 다 켜야 가입 버튼이 눌린다. 버전이 바뀌었다는 서버 응답은 termsVersion 아래에 보인다 -->
+            <fieldset
+              v-else-if="key === 'consent'"
+              class="m-0 flex min-w-0 flex-col gap-1 border-0 p-0"
+              data-field="consent"
+            >
+              <legend class="mb-0.5 p-0 text-sm font-semibold">동의</legend>
+              <label class="flex min-h-11 cursor-pointer items-start gap-3 py-2.5">
+                <input
+                  v-model="agreeTerms"
+                  type="checkbox"
+                  name="agreeTerms"
+                  class="mt-[3px] size-[22px] shrink-0 accent-primary"
+                />
+                <span>
+                  <RouterLink :to="{ name: 'terms' }" target="_blank" data-role="terms-link"
+                    >이용 안내·개인정보 처리 방침</RouterLink
+                  >을 읽었고 동의합니다.
+                </span>
+              </label>
+              <label class="flex min-h-11 cursor-pointer items-start gap-3 py-2.5">
+                <input
+                  v-model="ageOver14"
+                  type="checkbox"
+                  name="ageOver14"
+                  class="mt-[3px] size-[22px] shrink-0 accent-primary"
+                />
+                <span>만 14세 이상이에요.</span>
+              </label>
+              <p
+                v-for="errorKey in ['agreeTerms', 'ageOver14', 'termsVersion']"
+                v-show="fieldErrors[errorKey]"
+                :key="errorKey"
+                class="m-0 text-sm text-danger"
+                :data-error="errorKey"
+              >
+                {{ fieldErrors[errorKey] }}
+              </p>
+            </fieldset>
+          </div>
+
+          <div class="flex flex-col gap-2.5 ps-11">
+            <BaseButton
+              type="submit"
+              class="min-h-12 w-full"
+              :disabled="!canSubmit"
+              :loading="submitting"
+              loading-label="가입 중…"
+              :aria-describedby="missingText ? 'signup-submit-missing' : undefined"
+            >
+              가입하기
+            </BaseButton>
+            <p
+              v-if="missingText"
+              id="signup-submit-missing"
+              class="m-0 text-sm text-text-muted"
+              data-message="submit-missing"
+            >
+              {{ missingText }}
+            </p>
+          </div>
+        </form>
+        <p class="m-0 ps-11 text-sm text-text-muted">
+          이미 계정이 있나요?
+          <RouterLink :to="{ name: 'login', query: route.query }">로그인</RouterLink>
+        </p>
+      </div>
+    </main>
+  </div>
 </template>

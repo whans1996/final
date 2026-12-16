@@ -89,30 +89,40 @@ async function onToggle(type, enabled) {
 <template>
   <section
     id="notifications"
-    class="flex scroll-mt-20 flex-col gap-4 rounded-sm border border-border bg-surface p-6"
+    class="flex scroll-mt-20 flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7"
     data-section="notifications"
     aria-labelledby="settings-notifications-title"
   >
     <h2 id="settings-notifications-title" class="m-0 text-lg">알림</h2>
-    <p class="m-0 text-text-muted">
+    <p class="m-0 text-sm text-text-muted">
       끈 종류의 알림은 그 뒤로 오지 않아요. 다시 켜면 그때부터 와요.
     </p>
     <p v-if="saveError" class="m-0 text-danger" role="alert" data-error="notification-setting">
       {{ saveError }}
     </p>
-    <RowList :loading="loading" :error="loadError" @retry="load">
+    <!-- NU-1h AC-H3 시안: 640 이상 2열 스위치 행 (RowList의 목록 ul에 격자를 단다) -->
+    <RowList
+      class="sm:grid sm:grid-cols-2 sm:gap-2"
+      :loading="loading"
+      :error="loadError"
+      @retry="load"
+    >
       <li
         v-for="setting in settings"
         :key="setting.type"
-        class="flex items-center justify-between gap-3 border-t border-border py-3 first:border-t-0"
+        class="mb-2 flex min-h-[52px] items-center justify-between gap-3 rounded-sm border border-border bg-surface px-3.5 py-1 sm:mb-0"
         :data-setting="setting.type"
       >
-        <label :for="`notification-setting-${setting.type}`">{{ labelOf(setting.type) }}</label>
+        <label
+          :for="`notification-setting-${setting.type}`"
+          class="flex-1 cursor-pointer text-sm"
+          >{{ labelOf(setting.type) }}</label
+        >
         <input
           :id="`notification-setting-${setting.type}`"
           type="checkbox"
           role="switch"
-          class="size-5 accent-primary"
+          class="relative m-0 h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-border-input bg-surface-2 after:absolute after:top-[3px] after:left-[3px] after:size-[19px] after:rounded-full after:bg-text-muted after:content-[''] checked:border-evidence checked:bg-evidence checked:after:translate-x-5 checked:after:bg-on-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-60"
           :checked="setting.enabled"
           :aria-checked="setting.enabled ? 'true' : 'false'"
           :disabled="pendingTypes.has(setting.type)"

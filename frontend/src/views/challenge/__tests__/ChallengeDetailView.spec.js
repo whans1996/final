@@ -140,3 +140,45 @@ describe('ChallengeDetailView (F-25 AC13 SC-13)', () => {
     expect(field(wrapper, 'goal-criterion').text()).toBe('같은 퀴즈는 하루에 한 번만 세어요.')
   })
 })
+
+describe('ChallengeDetailView 시안 모양 (NU-1h AC-H1)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers({ now: new Date('2026-11-24T10:00:00+09:00'), toFake: ['Date'] })
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('NU1h AC-H1 목표 칩·상태·제목, 사실 카드, 참여 중이면 진행 길과 "n번 남았어요"(목표 − 진행)', async () => {
+    challengesApi.fetchChallenge.mockResolvedValue(
+      challengeDetail(7, { participation: participation({ progress: 3, goalValue: 10 }) }),
+    )
+    const { wrapper } = await mountDetail()
+    expect(wrapper.find('[data-action="back-to-challenges"]').text()).toBe('챌린지')
+    expect(wrapper.find('[data-thumb="QUIZ_COUNT"]').text()).toBe('퀴즈')
+    for (const name of [
+      'status',
+      'period',
+      'dday',
+      'goal',
+      'goal-criterion',
+      'participants',
+      'description',
+    ])
+      expect(field(wrapper, name).exists()).toBe(true)
+    expect(wrapper.find('[role="progressbar"][aria-label="달성도"]').exists()).toBe(true)
+    expect(wrapper.find('[data-role="remaining"]').text()).toBe('7번 남았어요.')
+    expect(wrapper.find('[data-action="go-goal"]').exists()).toBe(true)
+    expect(wrapper.find('[data-action="cancel"]').exists()).toBe(true)
+  })
+
+  it('NU1h AC-H1 달성했거나 종료됐으면 "n번 남았어요"가 없다', async () => {
+    challengesApi.fetchChallenge.mockResolvedValue(
+      challengeDetail(7, {
+        status: 'ENDED',
+        participation: participation({ progress: 3, goalValue: 10 }),
+      }),
+    )
+    const { wrapper } = await mountDetail()
+    expect(wrapper.find('[data-role="remaining"]').exists()).toBe(false)
+  })
+})

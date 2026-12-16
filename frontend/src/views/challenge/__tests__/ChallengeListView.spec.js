@@ -122,3 +122,21 @@ describe('ChallengeListView (F-25 AC12 SC-12)', () => {
     })
   })
 })
+
+describe('ChallengeListView 시안 모양 (NU-1h AC-H1)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    challengesApi.fetchChallenges.mockResolvedValue(
+      page([challengeSummary(3), challengeSummary(2)]),
+    )
+  })
+
+  it('NU1h AC-H1 제목·리드 한 줄, 상태 탭, 넓은 화면 3열 카드', async () => {
+    const { wrapper } = await mountList('/challenges')
+    expect(wrapper.find('h1').text()).toBe('챌린지')
+    expect(wrapper.text()).toContain('기간 안에 목표를 채우면 달성 배지가 붙어요.')
+    expect(wrapper.findAll('[data-status-tab]').length).toBeGreaterThan(0)
+    expect(wrapper.find('ul').classes()).toContain('lg:grid-cols-3')
+    expect(wrapper.findAll('[data-challenge-id]')).toHaveLength(2)
+  })
+})

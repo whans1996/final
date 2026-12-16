@@ -3,6 +3,7 @@
 import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { PenLine, Search } from 'lucide-vue-next'
 import { fetchPosts } from '@/api/posts'
 import { errorMessage } from '@/api/http'
 import RowList from '@/components/common/RowList.vue'
@@ -129,16 +130,25 @@ function goWrite() {
 </script>
 
 <template>
+  <!-- NU-1h AC-H1 (시안 Q-Social 커뮤니티): 제목 + 리드 한 줄 + 글쓰기, 게시판 탭, 검색, 글 행. 연출 없음 -->
   <section class="flex flex-col gap-4 py-8">
-    <div class="flex items-center justify-between gap-2">
-      <h1 class="m-0">커뮤니티</h1>
-      <BaseButton data-action="write" @click="goWrite">글쓰기</BaseButton>
+    <div class="mt-2 mb-2 flex flex-wrap items-end justify-between gap-6">
+      <div>
+        <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">커뮤니티</h1>
+        <p class="mt-2 max-w-[68ch] text-text-muted">
+          이해가 안 되는 코드나 배운 점을 나눠요. 분석이나 개념 카드를 붙이면 근거를 같이 볼 수
+          있어요.
+        </p>
+      </div>
+      <BaseButton data-action="write" @click="goWrite"
+        ><PenLine class="size-[18px]" aria-hidden="true" />글쓰기</BaseButton
+      >
     </div>
 
     <!-- 검색 줄과 글 목록이 지금 게시판 탭의 패널이다 (WP-12b AC23) -->
     <BoardTabs :model-value="conditions.boardType" @change="onBoardChange">
       <div class="flex flex-col gap-4">
-        <form class="flex gap-2" role="search" @submit.prevent="onSearch">
+        <form class="flex max-w-[560px] gap-2" role="search" @submit.prevent="onSearch">
           <input
             v-model="keywordInput"
             name="keyword"
@@ -146,9 +156,11 @@ function goWrite() {
             maxlength="50"
             placeholder="제목·본문 검색"
             aria-label="게시글 검색어"
-            class="min-w-0 flex-1 rounded-sm border border-border bg-surface px-3 py-2 text-text"
+            class="min-h-12 min-w-0 flex-1 rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 text-text placeholder:text-text-muted focus:border-primary"
           />
-          <BaseButton type="submit" variant="secondary">검색</BaseButton>
+          <BaseButton type="submit" variant="secondary" class="min-h-12"
+            ><Search class="size-[18px]" aria-hidden="true" />검색</BaseButton
+          >
         </form>
 
         <p v-if="loading" class="text-text-muted">불러오는 중…</p>
@@ -165,7 +177,7 @@ function goWrite() {
 
         <template v-else>
           <ul class="m-0 list-none border-t border-border p-0">
-            <li v-for="post in items" :key="post.id">
+            <li v-for="post in items" :key="post.id" class="border-b border-border">
               <PostRow :post="post" />
             </li>
           </ul>

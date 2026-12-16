@@ -127,16 +127,21 @@ function clear() {
 </script>
 
 <template>
-  <fieldset class="m-0 rounded-sm border border-border px-4 py-3">
-    <legend class="px-1">첨부 (선택)</legend>
-    <div class="flex flex-wrap gap-4">
-      <label v-for="option in MODES" :key="option.value">
+  <!-- NU-1h AC-H1 (시안 Q-Social 글쓰기): 첨부 고르기는 알약 라디오, 입력은 1.5px 선. 연출 없음 -->
+  <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+    <legend class="mb-2 p-0 text-sm font-bold">첨부 (선택)</legend>
+    <div class="flex flex-wrap items-center gap-3">
+      <label
+        v-for="option in MODES"
+        :key="option.value"
+        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-border px-3.5 text-sm has-checked:border-primary"
+      >
         <input
           type="radio"
           name="attachmentMode"
           :value="option.value"
           :checked="mode === option.value"
-          class="accent-primary"
+          class="m-0 size-[18px] accent-primary"
           @change="selectMode(option.value)"
         />
         {{ option.label }}
@@ -145,13 +150,13 @@ function clear() {
 
     <div
       v-if="modelValue"
-      class="mt-3 inline-flex max-w-full items-center gap-2 rounded-full bg-bg px-3 py-1"
+      class="mt-1 inline-flex max-w-full items-center gap-2 self-start rounded-full border border-primary px-3 py-1 text-primary"
       data-role="attachment-chip"
     >
       <span class="truncate">{{ ATTACHMENT_ICONS[modelValue.type] }} {{ modelValue.label }}</span>
       <button
         type="button"
-        class="cursor-pointer border-0 bg-transparent text-text"
+        class="inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center border-0 bg-transparent text-text"
         data-action="clear-attachment"
         aria-label="첨부 해제"
         @click="clear"
@@ -172,7 +177,7 @@ function clear() {
         v-else
         name="analysisId"
         aria-label="첨부할 분석"
-        class="w-full max-w-full rounded-sm border border-border bg-surface p-2 text-text"
+        class="min-h-12 w-full max-w-full rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 text-text focus:border-primary"
         @change="onAnalysisChange"
       >
         <option value="">분석을 고르세요</option>
@@ -197,7 +202,7 @@ function clear() {
           maxlength="50"
           placeholder="카드 이름으로 찾기"
           aria-label="개념 카드 검색어"
-          class="min-w-0 flex-1 rounded-sm border border-border bg-surface p-2 text-text"
+          class="min-h-12 min-w-0 flex-1 rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 text-text placeholder:text-text-muted focus:border-primary"
           @keydown.enter.prevent="searchNow"
         />
         <BaseButton

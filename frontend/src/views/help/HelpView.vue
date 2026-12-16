@@ -4,10 +4,17 @@
 // 수준 utils/authValidation LEVELS(설정에서 바꿈, 분석 화면 LevelSwitcher), 복습 날짜 ReviewPlanService(오답·면접 피드백은
 // 다음 날부터 빈 날, 찜은 다음 날, 직접은 1년 안), 공개 범위 V1 is_public 기본 false·WP-1 AC4(비회원은 공개·완료 분석만, 비밀 링크·팀 공유는 is_public과 따로).
 // 새 API는 없다 (기획서 7.8절 37)
+// 모양은 물음길 Q-Account 보드 (NU-1h AC-H2): 질문마다 테두리 상자, 질문 버튼(h3 안) + 아래 펼침(role=region).
+// 펼침은 Reka Collapsible을 직접 쓴다 (공용 BaseDisclosure는 글자 버튼 모양이라 보드의 상자 버튼과 다르다).
+// 연출(화면에 하나, 누를 때 한 번): 펼친 답 왼쪽에 위에서 아래로 그려지는 선. 닫으면 내용이 사라지므로 다시 펼치면 다시 그린다.
+// 동작 줄이기면 선이 다 그려진 채로 보인다.
+import { computed, reactive } from 'vue'
 import { useRouter } from 'vue-router'
+import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
+import { ChevronDown, Keyboard, MessageCircle } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import { openHotkeyHelp } from '@/composables/useShellDialogs'
+import { useReducedMotion } from '@/composables/useReducedMotion'
 import { useAuthStore } from '@/stores/auth'
 import { TERMS_SECTIONS } from '@/content/terms'
 import { LEVELS } from '@/utils/authValidation'
@@ -34,116 +41,189 @@ function leaveFeedback() {
 // 외부 전송은 이용 안내(WP-3 고지)와 같은 문장을 그대로 쓴다 (AC19 "같은 말")
 const TRANSFER_ITEMS = TERMS_SECTIONS.find((section) => section.id === 'transfer').items
 
-const ANSWER = 'm-0 text-sm leading-relaxed text-text-muted'
+const FAQS = [
+  { key: 'stacks', question: '어떤 코드를 분석하나요?' },
+  { key: 'time', question: '분석은 얼마나 걸리나요?' },
+  { key: 'code', question: '내 코드는 어디로 가나요?' },
+  { key: 'level', question: '수준은 무엇이 다른가요?' },
+  { key: 'review', question: '복습 날짜는 어떻게 정해지나요?' },
+  { key: 'public', question: '공개 분석은 누가 보나요?' },
+]
+const open = reactive(Object.fromEntries(FAQS.map((faq) => [faq.key, false])))
+
+// 연출: 펼칠 때마다 답 왼쪽 선을 한 번 그린다 (pathLength 1)
+const reduced = useReducedMotion()
+const answerLineStyle = computed(() =>
+  reduced.value
+    ? { strokeDasharray: 1, strokeDashoffset: 0 }
+    : {
+        strokeDasharray: 1,
+        strokeDashoffset: 0,
+        animation: 'vn-draw 550ms var(--vn-ease) both',
+      },
+)
+
+const ANSWER = 'm-0 text-base leading-relaxed'
+const BULLETS = 'm-0 flex list-none flex-col gap-2 ps-0'
+const BULLET =
+  "relative ps-5.5 before:absolute before:top-[0.72em] before:left-1 before:size-[7px] before:rounded-full before:bg-primary before:content-['']"
+const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-[720px] flex-col gap-8 py-8">
+  <section class="flex flex-col py-8">
     <header class="flex flex-col gap-2">
-      <h1 class="m-0">도움말</h1>
-      <p class="m-0 text-text-muted">
+      <h1 class="m-0 text-2xl">도움말</h1>
+      <p class="m-0 text-base text-text-muted">
         자주 묻는 질문을 모았어요. 찾는 답이 없으면 문의를 남겨 주세요.
       </p>
     </header>
 
-    <section aria-labelledby="help-faq" class="flex flex-col">
-      <h2 id="help-faq" class="mt-0 mb-2 text-lg">자주 묻는 질문</h2>
-      <ul class="m-0 flex list-none flex-col border-t border-border ps-0">
-        <li data-faq="stacks" class="border-b border-border py-3">
-          <BaseDisclosure label="어떤 코드를 분석하나요?">
-            <div class="flex flex-col gap-2">
-              <p :class="ANSWER">구조(파일 사이 연결)와 실행 흐름까지 보는 코드:</p>
-              <ul class="m-0 flex list-none flex-col gap-1 ps-0 text-sm">
-                <li v-for="stack in STRUCTURE_STACKS" :key="stack.name">
-                  <span class="font-mono text-text">{{ stack.name }}</span>
-                  <span class="text-text-muted"> ({{ stack.files.join(' ') }})</span>
-                </li>
-              </ul>
-              <p :class="ANSWER">
-                설정·SQL·문서 파일(<span class="font-mono">{{ SUMMARY_ONLY.join(' ') }}</span
-                >)은 설명과 요약만 해요. {{ UNREAD_NOTE }}
-              </p>
-              <p :class="ANSWER">
-                코드는 공개 저장소 주소(<span class="font-mono">{{ REPO_HOSTS.join(' · ') }}</span
-                >)나 ZIP 파일({{ MAX_ZIP_MB }}MB 이하)로 받아요. {{ PRIVATE_REPO_NOTE }}
-              </p>
-            </div>
-          </BaseDisclosure>
-        </li>
-        <li data-faq="time" class="border-b border-border py-3">
-          <BaseDisclosure label="분석은 얼마나 걸리나요?">
-            <p :class="ANSWER">
-              저장소 크기와 AI 응답 속도에 따라 보통 몇 분 걸려요. 분석 화면에서 지금 어느 단계인지
-              볼 수 있고, 화면을 떠나도 분석은 계속돼요. 끝난 분석은 내 분석 목록에서 열어요.
-            </p>
-          </BaseDisclosure>
-        </li>
-        <li data-faq="code" class="border-b border-border py-3">
-          <BaseDisclosure label="내 코드는 어디로 가나요?">
-            <div class="flex flex-col gap-2">
-              <ul
-                class="m-0 flex list-disc flex-col gap-1 ps-5 text-sm leading-relaxed text-text-muted"
+    <div class="mt-7 flex max-w-[860px] flex-col gap-10">
+      <section aria-labelledby="help-faq" class="flex flex-col">
+        <h2 id="help-faq" class="m-0 text-xl">자주 묻는 질문</h2>
+        <ul class="m-0 mt-4 flex list-none flex-col gap-2.5 ps-0">
+          <li
+            v-for="faq in FAQS"
+            :key="faq.key"
+            :data-faq="faq.key"
+            class="rounded-md border border-border bg-surface"
+          >
+            <CollapsibleRoot v-model:open="open[faq.key]">
+              <h3 class="m-0 text-base">
+                <CollapsibleTrigger
+                  :id="`faq-${faq.key}-b`"
+                  class="flex min-h-15 w-full items-center justify-between gap-3 rounded-md px-5 text-start text-base font-semibold text-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  {{ faq.question }}
+                  <ChevronDown
+                    class="size-5 shrink-0 text-text-muted"
+                    :class="[
+                      open[faq.key] ? 'rotate-180' : '',
+                      reduced ? '' : 'transition-transform duration-300 ease-(--vn-ease)',
+                    ]"
+                    aria-hidden="true"
+                  />
+                </CollapsibleTrigger>
+              </h3>
+              <CollapsibleContent
+                role="region"
+                :aria-labelledby="`faq-${faq.key}-b`"
+                class="relative flex flex-col gap-2.5 pt-0.5 pe-6 pb-5 ps-13"
               >
-                <li v-for="item in TRANSFER_ITEMS" :key="item">{{ item }}</li>
-              </ul>
-              <p :class="ANSWER">
-                올린 ZIP 파일은 분석을 마치면 바로 지우고, 분석에 쓴 파일 원문은 분석을 지우면 함께
-                지워요. 자세한 내용은 <RouterLink to="/terms">이용 안내</RouterLink>에 있어요.
-              </p>
-            </div>
-          </BaseDisclosure>
-        </li>
-        <li data-faq="level" class="border-b border-border py-3">
-          <BaseDisclosure label="수준은 무엇이 다른가요?">
-            <div class="flex flex-col gap-2">
-              <p :class="ANSWER">같은 코드라도 수준에 따라 설명의 깊이와 쓰는 말이 달라져요.</p>
-              <ul class="m-0 flex list-none flex-col gap-1 ps-0 text-sm">
-                <li v-for="level in LEVELS" :key="level.value">
-                  <span class="font-semibold text-text">{{ level.label }}</span>
-                  <span class="text-text-muted"> — {{ level.description }}</span>
-                </li>
-              </ul>
-              <p :class="ANSWER">
-                가입할 때 고른 수준은 설정에서 바꿀 수 있고, 분석 화면에서 다른 수준의 설명으로 바꿔
-                볼 수도 있어요.
-              </p>
-            </div>
-          </BaseDisclosure>
-        </li>
-        <li data-faq="review" class="border-b border-border py-3">
-          <BaseDisclosure label="복습 날짜는 어떻게 정해지나요?">
-            <p :class="ANSWER">
-              퀴즈에서 틀린 문제와 면접 답 피드백이 짚은 개념은 다음 날 복습 계획에 저절로 들어가요
-              (그날 그 개념의 계획이 이미 있으면 그다음 빈 날). 찜한 카드는 다음 날로, 직접 담을
-              때는 오늘부터 1년 안의 날짜를 골라요. 한 카드의 할 일은 하나만 둬요.
-            </p>
-          </BaseDisclosure>
-        </li>
-        <li data-faq="public" class="border-b border-border py-3">
-          <BaseDisclosure label="공개 분석은 누가 보나요?">
-            <p :class="ANSWER">
-              분석은 처음에 비공개예요. 공개로 바꾸면 로그인하지 않은 사람을 포함해 누구나 설명과
-              고른 파일을 볼 수 있고 피드에도 보여요. 팀이나 비밀 링크로 공유하면 받은 사람만 봐요.
-              다시 비공개로 바꾸면 공개 화면과 피드에서는 사라져요. 팀 공유와 비밀 링크는 각각
-              해제해야 받은 사람이 못 봐요.
-            </p>
-          </BaseDisclosure>
-        </li>
-      </ul>
-    </section>
+                <!-- 장식: 펼친 답을 따라 그려지는 선 -->
+                <svg
+                  data-role="answer-line"
+                  aria-hidden="true"
+                  focusable="false"
+                  viewBox="0 0 3 100"
+                  preserveAspectRatio="none"
+                  class="absolute top-1 left-[27px] h-[calc(100%-26px)] w-[3px] overflow-visible text-evidence"
+                >
+                  <path
+                    d="M1.5 0V100"
+                    pathLength="1"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    :style="answerLineStyle"
+                  />
+                </svg>
 
-    <section aria-labelledby="help-more" class="flex flex-col gap-3">
-      <h2 id="help-more" class="m-0 text-lg">더 알아보기</h2>
-      <div class="flex flex-wrap gap-3">
-        <BaseButton variant="secondary" data-action="show-hotkeys" @click="openHotkeyHelp">
-          단축키 보기
-        </BaseButton>
-        <BaseButton data-action="feedback" @click="leaveFeedback">문의·피드백 남기기</BaseButton>
-      </div>
-      <p class="m-0 text-sm text-text-muted">
-        문의는 커뮤니티 "자유" 게시판 글로 남아요. 다른 사람도 볼 수 있으니 비밀번호나 키는 적지
-        마세요.
-      </p>
-    </section>
+                <template v-if="faq.key === 'stacks'">
+                  <p :class="ANSWER">구조(파일 사이 연결)와 실행 흐름까지 보는 코드:</p>
+                  <ul :class="BULLETS">
+                    <li v-for="stack in STRUCTURE_STACKS" :key="stack.name" :class="BULLET">
+                      {{ stack.name }}
+                      <code v-for="file in stack.files" :key="file" :class="[CODE, 'ms-1']">{{
+                        file
+                      }}</code>
+                    </li>
+                  </ul>
+                  <p :class="ANSWER">
+                    설정·SQL·문서 파일(<span class="font-mono text-sm">{{
+                      SUMMARY_ONLY.join(' ')
+                    }}</span
+                    >)은 설명과 요약만 해요. {{ UNREAD_NOTE }}
+                  </p>
+                  <p :class="ANSWER">
+                    코드는 공개 저장소 주소(<span class="font-mono text-sm">{{
+                      REPO_HOSTS.join(' · ')
+                    }}</span
+                    >)나 ZIP 파일({{ MAX_ZIP_MB }}MB 이하)로 받아요. {{ PRIVATE_REPO_NOTE }}
+                  </p>
+                </template>
+
+                <p v-else-if="faq.key === 'time'" :class="ANSWER">
+                  저장소 크기와 AI 응답 속도에 따라 보통 몇 분 걸려요. 분석 화면에서 지금 어느
+                  단계인지 볼 수 있고, 화면을 떠나도 분석은 계속돼요. 끝난 분석은 내 분석 목록에서
+                  열어요.
+                </p>
+
+                <template v-else-if="faq.key === 'code'">
+                  <ul :class="BULLETS">
+                    <li v-for="item in TRANSFER_ITEMS" :key="item" :class="BULLET">{{ item }}</li>
+                  </ul>
+                  <p :class="ANSWER">
+                    올린 ZIP 파일은 분석을 마치면 바로 지우고, 분석에 쓴 파일 원문은 분석을 지우면
+                    함께 지워요. 자세한 내용은 <RouterLink to="/terms">이용 안내</RouterLink>에
+                    있어요.
+                  </p>
+                </template>
+
+                <template v-else-if="faq.key === 'level'">
+                  <p :class="ANSWER">같은 코드라도 수준에 따라 설명의 깊이와 쓰는 말이 달라져요.</p>
+                  <ul :class="BULLETS">
+                    <li v-for="level in LEVELS" :key="level.value" :class="BULLET">
+                      <b class="font-semibold">{{ level.label }}</b> — {{ level.description }}
+                    </li>
+                  </ul>
+                  <p :class="ANSWER">
+                    가입할 때 고른 수준은 설정에서 바꿀 수 있고, 분석 화면에서 다른 수준의 설명으로
+                    바꿔 볼 수도 있어요.
+                  </p>
+                </template>
+
+                <p v-else-if="faq.key === 'review'" :class="ANSWER">
+                  퀴즈에서 틀린 문제와 면접 답 피드백이 짚은 개념은 다음 날 복습 계획에 저절로
+                  들어가요 (그날 그 개념의 계획이 이미 있으면 그다음 빈 날). 찜한 카드는 다음 날로,
+                  직접 담을 때는 오늘부터 1년 안의 날짜를 골라요. 한 카드의 할 일은 하나만 둬요.
+                </p>
+
+                <p v-else-if="faq.key === 'public'" :class="ANSWER">
+                  분석은 처음에 비공개예요. 공개로 바꾸면 로그인하지 않은 사람을 포함해 누구나
+                  설명과 고른 파일을 볼 수 있고 피드에도 보여요. 팀이나 비밀 링크로 공유하면 받은
+                  사람만 봐요. 다시 비공개로 바꾸면 공개 화면과 피드에서는 사라져요. 팀 공유와 비밀
+                  링크는 각각 해제해야 받은 사람이 못 봐요.
+                </p>
+              </CollapsibleContent>
+            </CollapsibleRoot>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="help-more" class="flex flex-col">
+        <h2 id="help-more" class="m-0 text-xl">더 알아보기</h2>
+        <div class="mt-3.5 flex flex-wrap gap-3">
+          <BaseButton
+            variant="secondary"
+            class="min-h-12"
+            data-action="show-hotkeys"
+            @click="openHotkeyHelp"
+          >
+            <Keyboard class="size-5" aria-hidden="true" />
+            단축키 보기
+          </BaseButton>
+          <BaseButton class="min-h-12" data-action="feedback" @click="leaveFeedback">
+            <MessageCircle class="size-5" aria-hidden="true" />
+            문의·피드백 남기기
+          </BaseButton>
+        </div>
+        <p class="m-0 mt-2.5 text-sm text-text-muted">
+          문의는 커뮤니티 "자유" 게시판 글로 남아요. 다른 사람도 볼 수 있으니 비밀번호나 키는 적지
+          마세요.
+        </p>
+      </section>
+    </div>
   </section>
 </template>

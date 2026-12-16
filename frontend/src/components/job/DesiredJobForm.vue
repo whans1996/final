@@ -69,7 +69,7 @@ async function onSave() {
 
 <template>
   <form
-    class="mt-6 flex flex-col gap-4 rounded-sm border border-border bg-surface p-6"
+    class="flex scroll-mt-20 flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7"
     data-form="desired-job"
     novalidate
     @submit.prevent="onSave"
@@ -86,11 +86,13 @@ async function onSave() {
       <legend class="sr-only">희망 직무</legend>
       <JobPicker v-model="selected" :jobs="jobs" :disabled="saving" />
     </fieldset>
-    <p v-if="saved" class="m-0 text-primary" role="status" data-message="desired-job-saved">
+    <p v-if="saved" class="m-0 text-success" role="status" data-message="desired-job-saved">
       저장했어요.
     </p>
     <BaseButton
       type="submit"
+      variant="secondary"
+      class="self-start"
       :disabled="loading || !!loadError"
       :loading="saving"
       loading-label="저장 중…"
