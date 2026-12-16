@@ -12,8 +12,14 @@ const concepts = sample.concepts.items.slice(0, 3)
 const fileName = (path) => path.split('/').at(-1)
 
 let wrapper
-function mountTour(props = {}) {
-  wrapper = mount(LandingHeroTour, { props, attachTo: document.body })
+function mountTour(props = {}, stubs = {}) {
+  wrapper = mount(LandingHeroTour, {
+    props,
+    attachTo: document.body,
+    global: {
+      stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' }, ...stubs },
+    },
+  })
   return wrapper
 }
 
@@ -75,19 +81,20 @@ describe('LandingHeroTour 패널 (WP-12b AC2)', () => {
     })
     const edges = w.findAll('[data-map-edge]')
     expect(edges.map((e) => e.attributes('data-map-edge'))).toEqual(['7-12'])
-    expect(edges[0].classes()).toContain('h-px')
+    expect(edges[0].attributes('aria-hidden')).toBe('true')
   })
 
-  it('AC2 지금 단계 개념의 파일 노드만 잉크 바탕·흰 글자이고 나머지는 흐린 선이다', () => {
+  // NU-1d: 지금 노드 바탕은 잉크 → 길 색(evidence)으로 바뀌었다 (시안 Q-Landing)
+  it('AC2 지금 단계 개념의 파일 노드만 길 색 바탕·흰 글자이고 나머지는 흐린 선이다', () => {
     const w = mountTour()
 
     const current = w.get(`[data-map-node="${concepts[0].fileId}"]`)
-    expect(current.classes()).toEqual(expect.arrayContaining(['bg-text', 'text-on-solid']))
+    expect(current.classes()).toEqual(expect.arrayContaining(['bg-evidence', 'text-on-solid']))
     expect(current.attributes('data-current')).toBe('true')
     for (const other of w.findAll('[data-map-node]').filter((n) => n !== current)) {
       if (other.attributes('data-map-node') === String(concepts[0].fileId)) continue
-      expect(other.classes()).toEqual(expect.arrayContaining(['border-border', 'text-text-muted']))
-      expect(other.classes()).not.toContain('bg-text')
+      expect(other.classes()).toEqual(expect.arrayContaining(['border-border-input', 'text-text']))
+      expect(other.classes()).not.toContain('bg-evidence')
     }
   })
 
@@ -272,7 +279,8 @@ describe('LandingHeroTour 멈춤 (WP-12b AC4)', () => {
 
   it('AC4 화면을 떠나면 타이머와 visibilitychange 구독이 남지 않는다', async () => {
     const remove = vi.spyOn(document, 'removeEventListener')
-    const w = mountTour()
+    // 수준 탭(Reka Tabs)의 자체 타이머는 이 검사 대상이 아니라 자리만 둔다 (NU-1d)
+    const w = mountTour({}, { BaseTabs: { template: '<div />' } })
 
     w.unmount()
     wrapper = null
@@ -315,5 +323,73 @@ describe('LandingHeroTour 움직임 끄기 (WP-12b AC5)', () => {
     const w = mountTour()
 
     expect(w.get('[data-role="tour-note"]').attributes('data-motion')).toBe('off')
+  })
+})
+
+describe('LandingHeroTour 수준 탭·개념 요약 (NU-1d AC-D2)', () => {
+  const levelFile = (level, id) => sample.levels[level].files.find((f) => f.id === id)
+
+  it('NU1d AC-D2 수준 탭(입문·주니어·숙련)과 지금 파일 설명이 투어와 같은 패널(region) 안에 있다', () => {
+    const w = mountTour()
+
+    const region = w.get('[role="region"][aria-label="샘플 코드 지도 둘러보기"]')
+    const tabs = region.findAll('[role="tab"]')
+    expect(tabs.map((t) => t.text())).toEqual(['입문', '주니어', '숙련'])
+    expect(region.get('[role="tab"][aria-selected="true"]').text()).toBe('주니어')
+    const file = levelFile('JUNIOR', concepts[0].fileId)
+    expect(region.get('[data-role="tour-file"]').text()).toContain(file.role)
+    expect(region.get('[data-role="tour-file"]').text()).toContain('□ AI 해석')
+  })
+
+  it('NU1d AC-D2 개념 요약은 지금 단계 개념의 이름·요약과 근거 위치(■ 코드로 확인), 개념 카드 링크다', () => {
+    const w = mountTour()
+
+    const concept = w.get('[data-role="tour-concept"]')
+    expect(concept.text()).toContain(concepts[0].concept.name)
+    expect(concept.text()).toContain(concepts[0].concept.summary)
+    expect(concept.text()).toContain('■ 코드로 확인')
+    expect(concept.text()).toContain(concepts[0].lineHint)
+    expect(concept.get('a').attributes('href')).toBe(
+      `/concepts?keyword=${encodeURIComponent(concepts[0].concept.name)}`,
+    )
+  })
+
+  it('NU1d AC-D2 수준 탭을 바꾸면 파일 설명만 바뀌고 단계는 그대로다', async () => {
+    const w = mountTour({ still: true })
+
+    const beginner = w.findAll('[role="tab"]').find((t) => t.text() === '입문')
+    await beginner.trigger('mousedown', { button: 0 })
+    await beginner.trigger('click')
+    await nextTick()
+
+    const file = levelFile('BEGINNER', concepts[0].fileId)
+    expect(w.get('[data-role="tour-file"]').text()).toContain(file.role)
+    expect(step(w)).toBe('1')
+  })
+
+  it('NU1d AC-D2 단계가 넘어가면 개념 요약과 파일 설명도 그 단계의 것이 된다', async () => {
+    const w = mountTour()
+    await advance(STEP_MS)
+
+    expect(step(w)).toBe('2')
+    expect(w.get('[data-role="tour-concept"]').text()).toContain(concepts[1].concept.name)
+    const file = levelFile('JUNIOR', concepts[1].fileId)
+    expect(w.get('[data-role="tour-file"]').text()).toContain(file.role)
+  })
+
+  it('NU1d AC-D2 1단계 playing으로 시작해 3.1초 뒤 2단계이고, 전역 keydown을 듣지 않는다', async () => {
+    const add = vi.spyOn(window, 'addEventListener')
+    const addDoc = vi.spyOn(document, 'addEventListener')
+    const w = mountTour()
+
+    expect(step(w)).toBe('1')
+    expect(state(w)).toBe('playing')
+    expect(STEP_MS).toBe(3100)
+    await advance(STEP_MS)
+    expect(step(w)).toBe('2')
+    expect(add.mock.calls.some(([type]) => type === 'keydown')).toBe(false)
+    expect(addDoc.mock.calls.some(([type]) => type === 'keydown')).toBe(false)
+    add.mockRestore()
+    addDoc.mockRestore()
   })
 })

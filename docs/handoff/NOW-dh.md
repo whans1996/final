@@ -3,27 +3,25 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-16 08:40 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/NU-1h-rest-mobile
+갱신: 2026-12-16 11:25 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/NU-1h-rest-mobile
 
 ## 현재 기능
 
-NU-1 결정 필요 항목 반영 (사용자가 추천안 전부 승인, 12-16) · PR #527 `feature/NU-1h-rest-mobile` → 다음 PR #524 `feature/NU-1d-landing` · spec `docs/specs/NU-1-new-ui-question-path.md` 9절 · Opus/high
-develop 병합은 아직 하지 않는다 (사람 머지 순서 #524 → #525 → #528 → #526 → #527, 부모 세션이 merge 시점을 알려 줌). 병렬 레인 nu-1e·nu-1g 폴더·NOW는 건드리지 않는다
+PR #527 `feature/NU-1h-rest-mobile` (NU-1h 함께·계정·설정·관리자·모바일) develop에 맞추기 · spec `docs/specs/NU-1-new-ui-question-path.md` · Opus/high
+#524 NU-1d는 머지됨. spec·로드맵·WBS·간트·frontend/CLAUDE.md는 부모 세션이 만든 다섯 PR 합본 최종본으로 맞췄다 → 이 다섯 파일은 더 고치지 않는다
 
 ## 진행
 
-- [x] #527 spec 9절(로고 유지·포인터 연출·bare·보드 문구 지금대로)·결정로그 한 줄
-- [x] #527 `ChallengeProgressNotice` "방금 달성!" 튀기·형광펜 → RedPen ok 동그라미 (테스트 `NU1h 방금 달성은 튀기(scale) 없이 …`·`NU1h 동작 줄이기면 …`), tokens.spec 형광펜 목록에서 제외, 산출물 06 SC-08·SC-11 문장
-- [ ] #527 push → CI·Codex COMPLETE
-- [ ] #524 투어 자동 넘김 화면 밖 유지 결정 기록(spec 9절·PR 본문), `node scripts/demo.mjs --ci --scene 1`
+- [x] NU-1h AC-H1~H4 구현·리뷰·Codex 반영, 완료 표시 (PR #527)
+- [x] 결정 반영 `4da05c26`: `ChallengeProgressNotice` "방금 달성!" RedPen ok 동그라미, spec 9절·결정로그 (로고 유지·보드 연출·bare 로그인·보드 문구 지금대로, 투어 자동 넘김 유지)
+- [x] `git merge origin/develop` + 최종본 적용 (충돌: NOW·spec·로드맵·WBS·간트), 결정로그 12-16 줄을 맨 아래로
+- [ ] push → CI 초록·Codex COMPLETE·mergeStateStatus 보고
 
 ## 바로 다음 할 일
 
-1. #527 push(timeout 600000) → `node scripts/codex-review.mjs 527 --request --wait --status`
-2. `git switch feature/NU-1d-landing` → spec 9절 NU-1d 줄에 "12-16 결정: 화면 밖에서도 유지" 추가 → 커밋·push → BE `local,demo`(DB vibenote_e2e) 띄워 `demo.mjs --ci --scene 1` → Codex
-3. 부모 세션에 보고 (PR 둘 CI·Codex)
+1. push(timeout 600000) → `node scripts/codex-review.mjs 527 --request --wait --status`, `gh pr view 527 --json mergeStateStatus`
+2. #528(NU-1f) 머지 뒤 develop 한 번 더 받기: `ChallengeProgressNotice.vue` 머리 주석(NU-1f 색종이 삭제 설명)·`docs/산출물/06-화면설계서.md` SC-08·SC-11 줄 겹침, 빨간 펜 방식 변경으로 `AdminChallengeListView` 등 줄 긋기 테스트 고치기 (부모 세션이 시점을 알려 줌)
 
 ## 막힌 점 · 주의
 
-- #524·#527 둘 다 로드맵·WBS·간트 NU-1h 행, 결정로그 끝, spec 9절을 고쳐 나중 머지는 `git merge origin/develop` 충돌 → NU-1h 행은 #527 값
-- 흔들리는 테스트 #519·LoginView "redirect 없으면 대시보드" 시간 초과: pre-push 거부되면 한 번 다시 push
+- 흔들리는 테스트 #519·LoginView "redirect 없으면 대시보드" 시간 초과·vitest 작업자 시작 시간 초과(PC 과부하): pre-push 거부되면 한 번 다시 push
