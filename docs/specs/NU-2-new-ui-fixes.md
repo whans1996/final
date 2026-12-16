@@ -1,0 +1,112 @@
+# NU-2 새 UI 실측 버그 수정
+
+| 항목 | 값 |
+|---|---|
+| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 기능 ID | NU-2 (로드맵 `NU-2`, PR 본문 `Roadmap: NU-2`) |
+| 우선순위 | 동결 뒤 예외 (NU-1 후속 수정, 12-16 사용자 "정리하고 시작해") |
+| 영역 오너 | A 김동환. 디자인 공통(`views/landing`·`components/common`)·B 화면도 NU-1처럼 A가 고치고 PR에서 김준섭을 @멘션한다 |
+| 관련 필수 요구사항 | ⑬ (화면·UI) |
+| 의존 spec | NU-1 (새 UI 물음길, AC-H4), DS-09 (데모 데이터), WP-10 (팀 현황), V-3·WP-14 (시연 6장면 선택자) |
+| 관련 이슈 | 없음 (B 영역 "함께하는 사람" 추천은 follow-up 이슈로 따로 남긴다, 8절) |
+| 승인 | 김동환 2026-12-16 |
+
+## 1. 목적
+
+NU-1a~h 머지 전 실측 점검(`.harness/review/04-앱-실측.md`, 01·02 보고서)에서 나온 작은 버그를 한 PR로 고친다. 시연(12/24)·스크린샷 재촬영(ST-1)·최종 배포(O-1b) 전에 **모바일 첫 화면, 가로 밀림, 틀린 빈 상태 문구, 반복 안내, mock 근거, 팀 현황 빈 창, 랜딩 첫 문장**을 바로잡는다.
+**큰 UX 정리(메뉴 16→7, 대시보드 재구성, 복습 통합)와 분석 결과 머리 한 줄·탭 9→6은 하지 않는다** (분석 결과 정리는 AX-1 PR, 나머지는 나중 레인). 새 API·마이그레이션은 없다.
+
+## 2. 수용 기준 (Acceptance Criteria)
+
+> 테스트 이름에 AC 번호를 넣는다. 화면 측정 AC(390×844)는 ui-verifier의 Playwright 측정값을 PR 본문에 적는다.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| AC1 | 390×844, 끝난 분석(v1, 시연 저장소 ZIP)의 주인 | `/analyses/:id`를 처음 열면 (스크롤 전) | 탭 줄(`[data-tabs-bar]`)의 아래끝이 하단 탭 바(`AppBottomTabs`) 위끝보다 위에 있어 탭이 첫 화면에 보인다 (라이트·다크). 1280에서는 머리 2단 배치가 지금과 같다. 시연 선택자(`button[data-level]`·`[aria-pressed]`·`[data-status=badge]`·`?tab=`)는 그대로다 |
+| AC2 | 390×844 | 퀴즈(`/analyses/:id/quiz`)·결과·오답 노트에 공백 없는 긴 경로 보기(`src/main/resources/mapper/ArticleMapper.xml의 …`)가 있으면 | 보기 글이 줄바꿈되어 `document.documentElement.scrollWidth`가 390이다 |
+| AC3 | 분석이 0개인 새 회원 | 대시보드 학습 현황 "이어서 학습"을 보면 | "모든 퀴즈를 풀었어요"가 아니라 빈 상태 문구("아직 푼 퀴즈가 없어요. 첫 분석을 요청해 보세요" 류)와 분석 요청 링크가 보인다. 분석이 있고 이어서 풀 퀴즈가 0개면 지금처럼 "모든 퀴즈를 풀었어요" |
+| AC4 | 면접 질문 8개가 있는 면접 화면 (분석 면접 탭·프로젝트 면접) | 화면을 열면 | "오늘 남은 피드백 n/m회 · 실패하거나 서버 오류면 차감하지 않아요" 줄이 질문 목록 위에 **한 번만** 보이고, 질문마다의 "AI 피드백 받기" 버튼은 그 한 줄을 `aria-describedby`로 가리킨다. 다 썼을 때 버튼 비활성은 지금과 같다 |
+| AC5 | 터치 기기(`pointer: coarse`) | 분석 결과 설명 수준 바꾸기(LevelSwitcher)를 보면 | 단축키 `[` `]` 안내가 보이지 않는다 (마우스 기기에서는 보인다) |
+| AC6 | `mock` 프로필로 시연 저장소(studymate v1) ZIP을 분석하면 | 면접 질문 근거·개념 등장 위치·실행 흐름 단계 파일을 보면 | 근거가 모두 1번 파일 L1-L3이 아니라 프롬프트에 들어간 **여러 파일**에 나뉘고, 줄 범위가 파일마다 다르며 파일 길이 안에 있다. 흐름 단계 파일은 분석에 포함된 파일을 가리킨다 (같은 입력이면 같은 결과, 랜덤 없음) |
+| AC7 | `demo` 프로필 DB, 팀 "스터디메이트" | 서버를 띄운 날 팀 현황을 7일·30일로 보면 | 팀장·팀원(민준·서연·지호)의 퀴즈·복습 수와 마지막 학습일이 **서버를 띄운 날 기준 최근 날짜**로 채워져 두 창 모두 비어 있지 않다. 시연 회원 `sprout`의 기록은 시드가 만들지 않는다. 다시 띄워도 중복 행이 생기지 않는다 |
+| AC8 | 1280×800 랜딩 | 히어로 제목을 보면 | 시안처럼 "AI가 쓴 코드, / 이제 내가 설명할 / 수 있게" 세 줄이고, 첫 줄이 형광펜 띠에 가리지 않는다 (J3). 390에서는 자연 줄바꿈이고 가로 스크롤이 없다 |
+| AC9 | 390×844 | 대시보드·파일 탭·오늘 복습·퀴즈·면접 질문 5화면을 시안 Q-Mobile 보드와 나란히 보면 | 다른 점을 고치거나, 고치지 않는 것은 이 spec 9절에 이유와 함께 적는다 (NU-1 AC-H4 잔여). 5화면 모두 가로 스크롤이 없다 |
+
+## 3. API 계약
+
+없음. API·DTO·`openapi.json` 변경 없음.
+
+## 4. DB 변경
+
+- Flyway(`db/migration`): 없음
+- 데모 시드(`db/demo`, `demo` 프로필만): 새 반복 마이그레이션 `R__seed_demo_recent_activity.sql` (9절 결정 1)
+  - `learning_days`에 민준·서연·지호의 `CURDATE() - INTERVAL n DAY` 행(최근 1~25일, 퀴즈·복습·읽기 수)을 `INSERT IGNORE`로 넣는다
+  - `review_plans`에 같은 세 사람의 최근 계획 몇 개(시드 카드 이름으로 찾음, DONE/TODO 섞음)를 넣되 같은 (회원, 카드, 날짜)가 있으면 넣지 않는다
+  - 파일 주석에 `${flyway:timestamp}`를 둬 **기동할 때마다 다시 적용**되게 한다 (날짜가 기동일을 따라간다). 기존 `R__seed_demo_data.sql`은 그대로다
+- 사용 테이블: `learning_days`, `review_plans`, `users`, `concepts` (읽기)
+
+## 5. 프론트엔드
+
+| 항목 | 내용 |
+|---|---|
+| AC1 | `views/AnalysisDetailView.vue` 머리(`data-section=result-head`): 390에서 높이를 줄인다. 후보: 단축키 줄 숨김(AC5), "다음 할 일" 카드(`AnalysisNextAction`)를 `<lg`에서 한 줄짜리로, 보조 줄(“어떻게 골랐나요?”·남은 횟수)을 작게. 줄일 양은 측정으로 정한다. 1280 배치는 바꾸지 않는다 |
+| AC2 | `components/quiz/QuizQuestion.vue`·`WrongNoteItem.vue`(+결과 보기): 보기 글에 `wrap-anywhere`(overflow-wrap:anywhere) |
+| AC3 | `components/dashboard/LearningSummaryPanel.vue`: `noAnalyses`면 빈 상태 문구 (`data-message=continue-none`), 아니면 지금 문구 (`continue-empty`) |
+| AC4 | `components/interview/InterviewTab.vue`(목록 위 1회 `AiRemainingNote`), `InterviewAnswerBox.vue`(질문마다 줄 제거, 부모가 준 id를 `aria-describedby`로). 프로젝트 면접 화면도 같은 컴포넌트를 쓰는지 확인 |
+| AC5 | `components/analysis/LevelSwitcher.vue`: 단축키 줄에 `pointer-coarse:hidden`(Tailwind 4 변형) |
+| AC8 | `views/landing/LandingHero.vue`: `lg` 이상에서 줄 나눔 고정(`<br class="hidden lg:block">`), 형광펜 띠 줄 간격 조정 |
+| AC9 | 시안 캔버스 `project/Q-Mobile*.dc.html`(artifacts MCP `read_file`)과 ui-verifier 390 스크린샷 대조 |
+| 상태별 UI | AC3 빈 상태, AC4 사용량 모름·다 씀·일시 정지는 `AiRemainingNote` 그대로 |
+
+## 6. LLM (mock만)
+
+| 항목 | 내용 |
+|---|---|
+| 파이프라인 단계 | INTERVIEW, CONCEPT, FLOW (실호출 없음, `MockLlmClient`만) |
+| 프롬프트 파일 | 바꾸지 않음 |
+| Mock fixture | `llm-fixtures/interview.json`·`concept.json`·`flow/*.json` |
+| 방식 | 퀴즈 근거(`fillQuizEvidence`)처럼 `MockLlmClient`가 프롬프트의 `<<<FILE no=.. path=..>>>` 블록을 읽어 fixture의 `fileNo`·`lines`·`lineHint`·`path`를 **프롬프트에 있는 파일에 돌아가며** 붙이고, 줄 범위는 그 파일 줄 수 안에서 문항마다 다르게 고른다 (결정적). 프롬프트에 파일 블록이 없으면 fixture 그대로 |
+| 데이터 | dev·demo split만 (`data/datasets.json`: DS-02-01 dev, DS-09 demo). eval 데이터 쓰지 않음 |
+
+## 7. 테스트 계획
+
+| AC | 테스트 위치 | 종류 |
+|---|---|---|
+| AC1 | `AnalysisDetailView.spec.js#AC1_…`(모바일 축약 클래스) + ui-verifier 390 측정 (탭 줄 bottom ≤ 하단 탭 바 top) | Vitest + Playwright 측정 |
+| AC2 | `QuizQuestion.spec.js#AC2_…`·`WrongNoteItem.spec.js` (줄바꿈 클래스) + ui-verifier 390 scrollWidth | Vitest + 측정 |
+| AC3 | `LearningSummaryPanel.spec.js#AC3_…` (분석 0개 / 분석 있음 두 경우) | Vitest |
+| AC4 | `InterviewTab.spec.js#AC4_…` (질문 8개 → 안내 1개, 버튼 aria-describedby), `InterviewAnswerBox.spec.js` 갱신 | Vitest |
+| AC5 | `LevelSwitcher.spec.js#AC5_…` (`pointer-coarse:hidden` 클래스) | Vitest |
+| AC6 | `MockLlmClientTest#AC6_…` (파일 3개 프롬프트 → 근거 fileNo 2개 이상·줄 범위 다름·범위 안, 같은 입력 같은 출력) | JUnit 단위 |
+| AC7 | `DemoDataTest#AC7_…` (demo 위치 적용 후 팀 현황 7일·30일 합계 > 0, 두 번 적용해도 행 수 같음, sprout 행 없음) | Testcontainers 통합 |
+| AC8 | `LandingHero.spec.js#AC8_…` (줄 나눔 요소) + ui-verifier 1280·390 스크린샷 | Vitest + 측정 |
+| AC9 | ui-verifier 390 5화면 스크린샷 ↔ Q-Mobile 보드 | 수동 대조 (spec 9절 기록) |
+| 회귀 | `node scripts/demo.mjs --ci` 6장면 (레인 BE :8081·FE :5174) | E2E 스모크 |
+
+## 8. 범위 밖
+
+- 분석 결과 머리 한 줄 바·탭 9→6·"다음 할 일" 중복 제거 (AX-1 PR)
+- 옆 메뉴 16→7, 대시보드 "오늘의 길"·0 카드 숨기기, 복습 메뉴 통합, 퀴즈·복습 "내 코드 이 줄" 링크 (나중 레인)
+- fixture 본문 글(개요·설명 문장)을 시연 저장소 내용으로 새로 쓰기 (9절 결정 2)
+- **B 영역**: "함께하는 사람" 추천이 활동 없는 빈 계정(e2e 포함)을 거르지 않는 문제 (`PeopleService.recommendations`). 고치지 않고 `follow-up` 이슈(`area:social`, 담당 JoonseobKim)로 남기고 PR 본문에서 김준섭을 멘션한다
+- 랜딩 투어 동작 줄이기 시작 상태, 팀 현황 지표 글꼴(N6), 오늘 복습 앞면(L2·N5)
+
+## 9. 결정 필요
+
+- 없음. 12-16 사용자 결정: (AC7) 최근 날짜 learning_days·review_plans를 기동마다 다시 넣는 반복 시드, (AC6) MockLlmClient가 근거 파일·줄만 프롬프트 파일에 맞춘다 (fixture 본문 글은 그대로)
+- AC9 Q-Mobile 대조 결과는 구현 뒤 여기 아래에 적는다
+
+## 10. 구현 체크리스트
+
+- [x] 브랜치 `feature/NU-2-new-ui-fixes` (레인 `nu-2`)
+- [ ] AC별 실패 테스트 작성 (red 확인)
+- [ ] BE 구현 (AC6·AC7, green)
+- [ ] FE 구현 (AC1~AC5·AC8, green)
+- [ ] ui-verifier 390·1280 측정 (AC1·AC2·AC8·AC9)
+- [ ] 시연 6장면 E2E 회귀
+- [ ] reviewer 지적 사항 반영
+- [ ] 산출물 반영 (화면 설계서 06 영향 확인)
+- [ ] 로드맵·WBS(04)·간트(05) NU-2 행, 결정로그·작업로그
+- [ ] follow-up 이슈 (B 추천)
+- [ ] PR CI 초록 · Codex COMPLETE
+- [ ] 상태 DONE (PR 머지 후)
