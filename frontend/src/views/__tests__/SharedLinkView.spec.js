@@ -4,6 +4,11 @@ import SharedLinkView from '@/views/SharedLinkView.vue'
 import * as analysesApi from '@/api/analyses'
 import { pendingShareToken, shareTokenOf } from '@/api/shareToken'
 import { apiError, mountAt } from '@/views/__tests__/viewTestUtils'
+import {
+  REDUCED,
+  mockMatchMedia,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/analyses')
 
@@ -84,5 +89,58 @@ describe('SharedLinkView (WP-1 AC19)', () => {
 
     expect(analysesApi.resolveShareLink).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('링크가 만료되었거나 취소되었어요')
+  })
+})
+
+describe('SharedLinkView 물음길 (NU-1e AC-E6)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    sessionStorage.clear()
+    // 여는 중 화면을 보려고 응답하지 않는다
+    analysesApi.resolveShareLink.mockReturnValue(new Promise(() => {}))
+  })
+
+  afterEach(() => {
+    restoreBrowserMocks()
+    sessionStorage.clear()
+  })
+
+  it('NU1e AC-E6 여는 중에는 "?"가 끝점까지 길로 한 번 그려지고(QPath, 반복 없음) 문장으로 상태를 알린다', async () => {
+    const { wrapper } = await mountAt(SharedLinkView, `/shared#${TOKEN}`)
+    await flushPromises()
+
+    const opening = wrapper.get('[data-role="shared-opening"]')
+    const line = opening.get('[data-role="path-line"]')
+    expect(line.element.closest('svg').getAttribute('aria-hidden')).toBe('true')
+    expect(line.attributes('style')).toContain('vn-draw 1600ms')
+    expect(opening.find('[data-role="glow-dot"]').exists()).toBe(false)
+    expect(opening.findAll('svg').every((svg) => svg.attributes('aria-hidden') === 'true')).toBe(
+      true,
+    )
+    expect(wrapper.get('[role="status"]').text()).toBe('공유된 분석을 여는 중…')
+  })
+
+  it('NU1e AC-E6 동작 줄이기면 길이 다 그려진 채로 보인다', async () => {
+    mockMatchMedia(REDUCED)
+    const { wrapper } = await mountAt(SharedLinkView, `/shared#${TOKEN}`)
+    await flushPromises()
+
+    const style = wrapper.get('[data-role="path-line"]').attributes('style')
+    expect(style).not.toContain('vn-draw')
+    expect(style).toContain('stroke-dashoffset: 0')
+  })
+
+  it('NU1e AC-E6 만료면 길이 끊긴 "?" 그림(aria-hidden)과 data-message=shared-error 문장을 보인다', async () => {
+    analysesApi.resolveShareLink.mockRejectedValue(
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' }),
+    )
+    const { wrapper } = await mountAt(SharedLinkView, `/shared#${TOKEN}`)
+    await flushPromises()
+
+    expect(wrapper.get('[data-role="shared-broken"]').attributes('aria-hidden')).toBe('true')
+    expect(wrapper.find('[data-role="shared-opening"]').exists()).toBe(false)
+    expect(wrapper.get('[data-message="shared-error"]').text()).toBe(
+      '링크를 보낸 사람에게 새 링크를 받아 주세요.',
+    )
   })
 })

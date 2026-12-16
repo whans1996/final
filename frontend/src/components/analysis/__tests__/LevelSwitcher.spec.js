@@ -10,6 +10,11 @@ import { usage } from '@/components/usage/__tests__/fixtures'
 import { apiError } from '@/views/__tests__/viewTestUtils'
 import LevelSwitcher from '@/components/analysis/LevelSwitcher.vue'
 import { explanationsResponse, levelEntry, levelsResponse } from './levelFixtures'
+import {
+  mockMatchMedia,
+  REDUCED,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/analysisExplanations')
 vi.mock('@/api/aiUsage')
@@ -51,11 +56,10 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
 
   it('AC13 탭 3개에 원래 수준 표시가 있고 지금 수준이 눌린 상태다', async () => {
     const { wrapper } = await mountSwitcher()
-    expect(wrapper.findAll('[data-level]').map((b) => b.text())).toEqual([
-      '입문',
-      '주니어 원래',
-      '숙련',
-    ])
+    // NU-1e AC-E1: 버튼에 수준 설명 한 줄이 함께 있어 이름 칸(data-role=level-name)만 비교한다
+    expect(
+      wrapper.findAll('[data-level]').map((b) => b.find('[data-role="level-name"]').text()),
+    ).toEqual(['입문', '주니어 원래', '숙련'])
     expect(tab(wrapper, 'JUNIOR').attributes('aria-pressed')).toBe('true')
     expect(tab(wrapper, 'JUNIOR').find('[data-mark="original"]').exists()).toBe(true)
   })
@@ -315,5 +319,51 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
     await flushPromises()
 
     expect(api.fetchLevels.mock.calls.length).toBe(before + 1)
+  })
+})
+
+describe('LevelSwitcher 3칸 분할 버튼 (NU-1e AC-E1)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ analysis: 3 }))
+    api.fetchExplanations.mockImplementation((id, level) =>
+      Promise.resolve(explanationsResponse(level, { status: 'PENDING' })),
+    )
+  })
+
+  afterEach(() => {
+    useAnalysisExplanationsStore().leave()
+    restoreBrowserMocks()
+    document.body.innerHTML = ''
+  })
+
+  it('NU1e AC-E1 세 칸에 이름과 설명이 있고 표시 막대가 지금 수준 칸에 있다', async () => {
+    const { wrapper } = await mountSwitcher()
+    expect(wrapper.find('[role="group"][aria-label="설명 수준"]').exists()).toBe(true)
+    expect(tab(wrapper, 'BEGINNER').text()).toContain('코딩 용어부터 차근차근 알고 싶어요')
+    const bar = wrapper.find('[data-role="level-indicator"]')
+    expect(bar.attributes('aria-hidden')).toBe('true')
+    expect(bar.attributes('style')).toContain('translateX(100%)')
+    expect(wrapper.find('[data-role="level-desc"]').text()).toBe(
+      '기본은 알고, 실무 코드의 흐름을 이해하고 싶어요',
+    )
+  })
+
+  it('NU1e AC-E1 수준이 바뀌면 표시 막대가 그 칸으로 0.35초(--vn-dur-ui) 밀려 간다', async () => {
+    const { wrapper } = await mountSwitcher()
+    await wrapper.setProps({ modelValue: 'SENIOR' })
+    const bar = wrapper.find('[data-role="level-indicator"]')
+    expect(bar.attributes('style')).toContain('translateX(200%)')
+    expect(bar.classes()).toContain('transition-transform')
+    expect(bar.classes()).toContain('duration-[var(--vn-dur-ui)]')
+  })
+
+  it('NU1e AC-G3 동작 줄이기면 표시 막대가 밀리지 않고 바로 옮겨 간다', async () => {
+    mockMatchMedia(REDUCED)
+    const { wrapper } = await mountSwitcher()
+    expect(wrapper.find('[data-role="level-indicator"]').classes()).toContain(
+      'motion-reduce:transition-none',
+    )
   })
 })

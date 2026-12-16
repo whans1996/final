@@ -1,10 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import SampleListView from '@/views/SampleListView.vue'
 import * as samplesApi from '@/api/samples'
 import { useAuthStore } from '@/stores/auth'
 import { routes } from '@/router'
 import { apiError, mountAt } from './viewTestUtils'
+import {
+  REDUCED,
+  mockMatchMedia,
+  restoreBrowserMocks,
+} from '@/components/motion/__tests__/motionEnv'
 
 // WP-4 AC16·AC17 샘플 체험 목록
 
@@ -83,5 +88,58 @@ describe('SampleListView', () => {
     const cta = wrapper.find('[data-action="sample-cta"]')
     expect(cta.text()).toBe('내 코드로 분석하기')
     expect(cta.attributes('href')).toBe('/analyses/new')
+  })
+})
+
+describe('SampleListView 물음길 (NU-1e AC-E6)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    samplesApi.fetchSamples.mockResolvedValue([sample(3), sample(1)])
+  })
+
+  afterEach(restoreBrowserMocks)
+
+  const dotLayer = (card) => card.get('[data-role="request-dot"]').attributes('data-layer-at')
+
+  it('NU1e AC-E6 샘플 카드마다 미니 코드 지도(aria-hidden)가 있고, 포인터를 올리거나 포커스하면 요청 점이 맨 아래 층으로 간다', async () => {
+    const { wrapper } = await mountList()
+
+    const cards = wrapper.findAll('[data-sample-id]')
+    expect(cards).toHaveLength(2)
+    for (const card of cards) {
+      const map = card.get('[data-role="sample-map"] [data-role="map"]')
+      expect(map.element.closest('[aria-hidden="true"]')).not.toBeNull()
+    }
+    // 처음은 맨 위 층
+    expect(dotLayer(cards[0])).toBe('필터·설정')
+
+    await cards[0].trigger('pointerenter')
+    expect(dotLayer(cards[0])).toBe('저장소·DB')
+    expect(dotLayer(cards[1])).toBe('필터·설정')
+    expect(cards[0].get('[data-role="request-dot"]').attributes('style')).toContain('transition')
+    await cards[0].trigger('pointerleave')
+    expect(dotLayer(cards[0])).toBe('필터·설정')
+
+    await cards[1].trigger('focus')
+    expect(dotLayer(cards[1])).toBe('저장소·DB')
+    await cards[1].trigger('blur')
+    expect(dotLayer(cards[1])).toBe('필터·설정')
+  })
+
+  it('NU1e AC-E6 동작 줄이기면 요청 점이 전환 없이 바로 그 층에 있다', async () => {
+    mockMatchMedia(REDUCED)
+    const { wrapper } = await mountList()
+
+    const card = wrapper.get('[data-sample-id="3"]')
+    await card.trigger('pointerenter')
+    expect(dotLayer(card)).toBe('저장소·DB')
+    expect(card.get('[data-role="request-dot"]').attributes('style')).not.toContain('transition')
+  })
+
+  it('NU1e AC-E6 카드 모양이 바뀌어도 [data-sample-id] 링크와 data-action=sample-cta를 그대로 둔다', async () => {
+    const { wrapper } = await mountList({ login: true })
+
+    expect(wrapper.get('[data-sample-id="3"]').attributes('href')).toBe('/analyses/3?sample=1')
+    expect(wrapper.get('[data-action="sample-cta"]').attributes('href')).toBe('/analyses/new')
   })
 })

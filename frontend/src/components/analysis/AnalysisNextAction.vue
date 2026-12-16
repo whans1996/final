@@ -23,6 +23,8 @@ const props = defineProps({
 })
 
 // 'flow' | 'quiz' | 'review' | 'map' | null(판단 전)
+const emit = defineEmits(['decided'])
+
 const kind = ref(props.mine ? null : 'map')
 const latest = useLatestRequest()
 
@@ -33,6 +35,10 @@ const ACTIONS = {
   map: { label: '코드 지도 보기 →', to: { query: { tab: 'structure' } } },
 }
 const action = computed(() => (kind.value ? ACTIONS[kind.value] : null))
+// NU-1e AC-E1: 부모(분석 상세)가 탭 바 오른쪽 알약에 같은 행동을 보인다 (흐름·퀴즈를 두 번 부르지 않게)
+watch(action, (value) => emit('decided', value ? { kind: kind.value, ...value } : null), {
+  immediate: true,
+})
 const extras = computed(() => {
   if (kind.value !== 'review') return []
   const list = [{ key: 'concepts', label: '개념 카드 보기', to: { query: { tab: 'concepts' } } }]
@@ -97,16 +103,40 @@ watch(
 </script>
 
 <template>
-  <p v-if="action" class="m-0" data-section="next-action">
-    <span class="text-text-muted">다음 행동 · </span>
-    <RouterLink :to="action.to" class="font-semibold" :data-next="kind" data-e2e="next-action">{{
-      action.label
-    }}</RouterLink>
-    <span v-if="extras.length" data-next-extra>
+  <!-- NU-1e AC-E1: 머리 오른쪽 "다음 할 일" 카드 (왼쪽 길 막대 + 큰 주 버튼). 탭 바 알약은 부모가 decided로 받아 그린다 -->
+  <section
+    v-if="action"
+    class="relative overflow-hidden rounded-md border border-border bg-surface py-5 pr-5 pl-6 shadow-1"
+    aria-labelledby="next-action-title"
+    data-section="next-action"
+  >
+    <span class="absolute inset-y-0 left-0 w-1 bg-primary" aria-hidden="true" />
+    <h2 id="next-action-title" class="m-0 mb-1.5 text-xs font-semibold text-text-muted">
+      다음 할 일
+    </h2>
+    <RouterLink
+      :to="action.to"
+      class="flex min-h-13 items-center justify-between gap-3 rounded-sm bg-primary px-4 text-lg font-bold text-on-solid no-underline hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      :data-next="kind"
+      data-e2e="next-action"
+      >{{ action.label }}</RouterLink
+    >
+    <p
+      v-if="extras.length"
+      class="m-0 mt-4 flex flex-col gap-1 border-t border-dashed border-border pt-3"
+      data-next-extra
+    >
       <template v-for="extra in extras" :key="extra.key">
-        <span class="text-text-muted"> · </span>
-        <RouterLink :to="extra.to" :data-next-extra-link="extra.key">{{ extra.label }}</RouterLink>
+        <span v-if="extra.key === 'interview'" class="text-sm font-semibold"
+          >면접에서 “이 코드 왜 이렇게 짰어요?”를 들으면</span
+        >
+        <RouterLink
+          :to="extra.to"
+          class="inline-flex min-h-11 items-center font-semibold"
+          :data-next-extra-link="extra.key"
+          >{{ extra.label }}</RouterLink
+        >
       </template>
-    </span>
-  </p>
+    </p>
+  </section>
 </template>

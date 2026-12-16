@@ -9,12 +9,21 @@
 // WP-5 AC13: 3,000줄을 넘는 파일은 앞 3,000줄(강조 첫 줄이 그 뒤면 앞뒤 1,500줄 창)만 그리고 안내 한 줄을 보인다 (utils/codeWindow.js).
 import { computed, nextTick, ref, watch } from 'vue'
 import { codeWindow } from '@/utils/codeWindow'
+// NU-1e AC-E3 (파일 탭 근거선): preview는 포인터·포커스로 미리 보는 범위다. 주어지면 highlight 대신 그 줄을 칠하고
+// (false면 아무 줄도 칠하지 않는다 — 근거선이 다 그려지기 전), 스크롤·포커스는 하지 않는다. 부모가 reveal로 상자 안만 스크롤한다.
+// boxed면 상자가 세로로도 스스로 스크롤한다(큰 화면 파일 탭, 시안 최대 620px). lineEls(start, end)는 근거선이 잴 첫·끝 줄 요소다.
 
 const props = defineProps({
   content: { type: String, default: '' },
   label: { type: String, default: '코드' },
   highlight: { type: Object, default: null },
   scrollReady: { type: Boolean, default: true },
+  preview: { type: [Object, Boolean], default: null },
+  boxed: { type: Boolean, default: false },
+  // false면 highlight가 바뀌어도 첫 줄로 포커스를 옮기지 않는다 (파일 탭 근거 목록에서 고정할 때, NU-1e)
+  focusOnHighlight: { type: Boolean, default: true },
+  // 미리 보려는 줄. 3,000줄을 넘는 파일에서 이 줄이 그리는 창 밖이면 이 줄 기준 창을 그린다 (NU-1e, Codex #525)
+  windowAt: { type: Number, default: null },
 })
 
 const root = ref(null)
@@ -32,7 +41,12 @@ const range = computed(() => {
   return h.start >= 1 && h.start <= h.end && h.end <= lines.value.length ? h : null
 })
 
-const view = computed(() => codeWindow(lines.value.length, range.value?.start ?? null))
+const windowFocus = computed(() => {
+  const at = props.windowAt
+  if (Number.isInteger(at) && at >= 1 && at <= lines.value.length) return at
+  return range.value?.start ?? null
+})
+const view = computed(() => codeWindow(lines.value.length, windowFocus.value))
 const shown = computed(() =>
   lines.value.slice(view.value.from - 1, view.value.to).map((text, i) => ({
     no: view.value.from + i,
@@ -40,9 +54,41 @@ const shown = computed(() =>
   })),
 )
 
+const shownRange = computed(() => {
+  if (props.preview === false) return null
+  const p = props.preview
+  if (p && Number.isInteger(p.start) && Number.isInteger(p.end)) return p
+  return range.value
+})
+
 function highlighted(lineNo) {
-  return range.value !== null && lineNo >= range.value.start && lineNo <= range.value.end
+  const r = shownRange.value
+  return r !== null && lineNo >= r.start && lineNo <= r.end
 }
+
+function lineEl(no) {
+  return root.value?.querySelector(`[data-line="${no}"]`) ?? null
+}
+
+function lineEls(start, end) {
+  const first = lineEl(start)
+  const last = lineEl(end ?? start)
+  return first && last ? [first, last] : null
+}
+
+// 상자 안만 스크롤해 범위를 가운데쯤에 둔다 (페이지는 움직이지 않는다)
+function reveal(start, end = start) {
+  const box = root.value
+  const first = lineEl(start)
+  const last = lineEl(end) ?? first
+  if (!box || !first) return
+  const top = first.offsetTop
+  const bottom = last.offsetTop + last.offsetHeight
+  const target = top - Math.max(0, (box.clientHeight - (bottom - top)) / 2)
+  box.scrollTop = Math.max(0, target)
+}
+
+defineExpose({ lineEls, reveal })
 
 // 범위·내용이 실제로 바뀔 때만 스크롤·포커스한다. 부모가 같은 lines로 새 객체를 만들어도(다른 쿼리 변경) 다시 옮기지 않는다 (WP-5 리뷰)
 const rangeKey = computed(() => (range.value ? `${range.value.start}-${range.value.end}` : null))
@@ -57,7 +103,7 @@ watch(
     await nextTick()
     const first = root.value?.querySelector(`[data-line="${range.value.start}"]`)
     first?.scrollIntoView?.({ block: 'center' })
-    first?.focus?.({ preventScroll: true })
+    if (props.focusOnHighlight) first?.focus?.({ preventScroll: true })
   },
   { immediate: true, flush: 'post' },
 )
@@ -66,7 +112,8 @@ watch(
 <template>
   <div
     ref="root"
-    class="max-w-full overflow-x-auto rounded-md border border-border bg-code-bg text-code-text"
+    class="relative max-w-full overflow-x-auto rounded-md border border-border bg-code-bg text-code-text"
+    :class="{ 'lg:max-h-[min(620px,calc(100dvh-11rem))] lg:overflow-y-auto': boxed }"
     role="region"
     :aria-label="label"
     tabindex="0"

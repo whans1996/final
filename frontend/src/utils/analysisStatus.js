@@ -16,3 +16,10 @@ export const STATUS_LABELS = {
 export function isInProgress(status) {
   return status !== 'DONE' && status !== 'FAILED'
 }
+
+/** 상태 배지 색 (DONE 초록·FAILED 빨강·그 밖 파랑). 분석 상세 배지와 내 분석 목록이 함께 쓴다 (NU-1e) */
+export function statusTone(status) {
+  if (status === 'DONE') return 'success'
+  if (status === 'FAILED') return 'danger'
+  return 'primary'
+}
