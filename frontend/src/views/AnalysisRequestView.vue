@@ -9,6 +9,8 @@
 // 저장소 주소 방식은 "고급: 브랜치·하위 폴더" 펼침에서 범위를 받고 형식을 먼저 검사한다. 프로젝트로 들어왔으면 그 조합을 고정한다 (AC24).
 // 제출 근처에 "보통 약 n분 걸려요"(AC21), ZIP 방식이면 팀 프로젝트에 연결되지 않는다는 안내(AC26),
 // 프로젝트의 최신 커밋을 이미 같은 수준으로 분석했으면 요청 전에 같은 커밋 안내(AC20)를 보인다.
+// NU-1e AC-E6 (Q-Home-Analyze 보드 "분석 요청"): 입력 방식·설명 수준은 고르는 카드형 라디오(고른 카드는 파란 선·밑줄),
+// 1024 이상은 오른쪽 열에 "요청 전에 확인"(빠진 것 목록)과 "분석할 수 있는 코드"를 두고, 그보다 좁으면 폼 아래로 쌓는다.
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -338,12 +340,14 @@ async function onSubmit() {
 
 const inputClass =
   'h-10 w-full rounded-sm border border-border bg-surface px-3 font-normal text-text aria-[invalid=true]:border-danger read-only:bg-bg read-only:text-text-muted focus-visible:outline-2 focus-visible:outline-primary'
+// 고르는 카드 (보드 q-opt): 고르면 파란 선·연한 바탕·아래 3px 밑줄, 키보드 포커스는 카드 바깥 링
 const choiceClass =
-  'flex cursor-pointer items-center gap-2 rounded-sm border border-border px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50'
+  'flex min-h-14 cursor-pointer items-start gap-2.5 rounded-md border-[1.5px] border-border bg-surface px-4 py-3.5 has-[:checked]:border-evidence has-[:checked]:bg-primary-soft has-[:checked]:shadow-[inset_0_-3px_0_var(--color-evidence)] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50'
+const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-xl flex-col gap-6 py-8">
+  <section class="mx-auto flex max-w-[1080px] flex-col gap-6 py-8">
     <div>
       <h1>분석 요청</h1>
       <p class="mt-2 text-text-muted">
@@ -399,258 +403,295 @@ const choiceClass =
       </p>
     </div>
 
-    <form
-      class="flex flex-col gap-5 rounded-md border border-border bg-surface p-6 shadow-1 dark:bg-surface-raised"
-      novalidate
-      @submit.prevent="onSubmit"
-    >
-      <p v-if="formError" class="text-danger" role="alert">{{ formError }}</p>
-      <!-- projectId 오류(저장소 주소가 다름·방식 불일치)는 고정된 입력 칸 대신 폼 위에 보인다 (P-1a AC5) -->
-      <p v-if="fieldErrors.projectId" class="text-sm text-danger" data-error="projectId">
-        {{ fieldErrors.projectId }}
-      </p>
-
-      <fieldset class="flex flex-wrap gap-2">
-        <legend class="mb-2 font-semibold">입력 방식</legend>
-        <label v-for="item in SOURCES" :key="item.value" :class="choiceClass">
-          <input
-            v-model="source"
-            type="radio"
-            name="source"
-            :value="item.value"
-            :disabled="locked && source !== item.value"
-          />
-          <span>{{ item.label }}</span>
-        </label>
-      </fieldset>
-
-      <label v-if="isUrl" class="flex flex-col gap-1 font-semibold">
-        <span>저장소 주소</span>
-        <input
-          v-model="sourceUrl"
-          name="sourceUrl"
-          type="url"
-          inputmode="url"
-          autocomplete="off"
-          maxlength="500"
-          placeholder="https://github.com/owner/repo"
-          :class="inputClass"
-          :readonly="locked"
-          :aria-invalid="!!fieldErrors.sourceUrl"
-          @input="onUrlInput"
-        />
-        <small
-          v-if="fieldErrors.sourceUrl"
-          class="text-sm font-normal text-danger"
-          data-error="sourceUrl"
-        >
-          {{ fieldErrors.sourceUrl }}
-        </small>
-        <small class="text-sm font-normal text-text-muted">
-          공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석해요 (다른 브랜치·폴더는 아래
-          고급 칸). 저장소 주소만 입력하세요.
-        </small>
-        <small class="text-sm font-normal text-text-muted">
-          하루 5회 · 저장소 아카이브 30MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요
-        </small>
-      </label>
-
-      <BaseDisclosure
-        v-if="isUrl"
-        v-model:open="advancedOpen"
-        label="고급: 브랜치·하위 폴더"
-        data-section="advanced-scope"
+    <div class="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <form
+        class="flex min-w-0 flex-col gap-5 rounded-md border border-border bg-surface p-6 shadow-1 dark:bg-surface-raised"
+        novalidate
+        @submit.prevent="onSubmit"
       >
-        <div class="flex flex-col gap-3">
-          <label class="flex flex-col gap-1 font-semibold">
-            <span>브랜치</span>
-            <input
-              v-model="branch"
-              name="branch"
-              type="text"
-              autocomplete="off"
-              maxlength="100"
-              placeholder="비우면 기본 브랜치"
-              :class="inputClass"
-              :readonly="locked"
-              :aria-invalid="!!branchMessage"
-              @input="onScopeInput('branch')"
-            />
-            <small v-if="branchMessage" class="text-sm font-normal text-danger" data-error="branch">
-              {{ branchMessage }}
-            </small>
+        <p v-if="formError" class="text-danger" role="alert">{{ formError }}</p>
+        <!-- projectId 오류(저장소 주소가 다름·방식 불일치)는 고정된 입력 칸 대신 폼 위에 보인다 (P-1a AC5) -->
+        <p v-if="fieldErrors.projectId" class="text-sm text-danger" data-error="projectId">
+          {{ fieldErrors.projectId }}
+        </p>
+
+        <fieldset class="m-0 min-w-0 border-0 p-0">
+          <legend class="mb-2 font-semibold">입력 방식</legend>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label v-for="item in SOURCES" :key="item.value" :class="choiceClass">
+              <input
+                v-model="source"
+                type="radio"
+                name="source"
+                :value="item.value"
+                :disabled="locked && source !== item.value"
+                :class="choiceInputClass"
+              />
+              <b class="font-bold">{{ item.label }}</b>
+            </label>
+          </div>
+        </fieldset>
+
+        <label v-if="isUrl" class="flex flex-col gap-1 font-semibold">
+          <span>저장소 주소</span>
+          <input
+            v-model="sourceUrl"
+            name="sourceUrl"
+            type="url"
+            inputmode="url"
+            autocomplete="off"
+            maxlength="500"
+            placeholder="https://github.com/owner/repo"
+            :class="inputClass"
+            :readonly="locked"
+            :aria-invalid="!!fieldErrors.sourceUrl"
+            @input="onUrlInput"
+          />
+          <small
+            v-if="fieldErrors.sourceUrl"
+            class="text-sm font-normal text-danger"
+            data-error="sourceUrl"
+          >
+            {{ fieldErrors.sourceUrl }}
+          </small>
+          <small class="text-sm font-normal text-text-muted">
+            공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석해요 (다른 브랜치·폴더는 아래
+            고급 칸). 저장소 주소만 입력하세요.
+          </small>
+          <small class="text-sm font-normal text-text-muted">
+            하루 5회 · 저장소 아카이브 30MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요
+          </small>
+        </label>
+
+        <BaseDisclosure
+          v-if="isUrl"
+          v-model:open="advancedOpen"
+          label="고급: 브랜치·하위 폴더"
+          data-section="advanced-scope"
+        >
+          <div class="flex flex-col gap-3">
+            <label class="flex flex-col gap-1 font-semibold">
+              <span>브랜치</span>
+              <input
+                v-model="branch"
+                name="branch"
+                type="text"
+                autocomplete="off"
+                maxlength="100"
+                placeholder="비우면 기본 브랜치"
+                :class="inputClass"
+                :readonly="locked"
+                :aria-invalid="!!branchMessage"
+                @input="onScopeInput('branch')"
+              />
+              <small
+                v-if="branchMessage"
+                class="text-sm font-normal text-danger"
+                data-error="branch"
+              >
+                {{ branchMessage }}
+              </small>
+            </label>
+            <label class="flex flex-col gap-1 font-semibold">
+              <span>하위 폴더</span>
+              <input
+                v-model="subdir"
+                name="subdir"
+                type="text"
+                autocomplete="off"
+                maxlength="200"
+                placeholder="비우면 저장소 전체 (예: backend)"
+                :class="inputClass"
+                :readonly="locked"
+                :aria-invalid="!!subdirMessage"
+                @input="onScopeInput('subdir')"
+              />
+              <small
+                v-if="subdirMessage"
+                class="text-sm font-normal text-danger"
+                data-error="subdir"
+              >
+                {{ subdirMessage }}
+              </small>
+            </label>
+            <p class="m-0 text-sm font-normal text-text-muted">
+              주소·브랜치·폴더 조합마다 프로젝트가 따로 생겨요. 팀 프로젝트에는 기본 브랜치·전체로
+              분석한 것만 연결돼요.
+            </p>
+          </div>
+        </BaseDisclosure>
+
+        <label v-if="!isUrl" class="flex flex-col gap-1 font-semibold">
+          <span>프로젝트 ZIP 파일</span>
+          <input
+            name="file"
+            type="file"
+            accept=".zip,application/zip"
+            class="max-w-full rounded-sm border border-border bg-surface p-2 font-normal text-text aria-[invalid=true]:border-danger"
+            :aria-invalid="!!fileError"
+            @change="onFileChange"
+          />
+          <small v-if="fileError" class="text-sm font-normal text-danger" data-error="file">
+            {{ fileError }}
+          </small>
+          <small v-else class="text-sm font-normal text-text-muted">
+            하루 5회 · ZIP {{ MAX_ZIP_MB }}MB 이하 · 큰 프로젝트는 중요한 파일 30개를 골라 설명해요
+          </small>
+          <small class="text-sm font-normal text-text-muted" data-message="zip-team"
+            >ZIP 분석은 팀 프로젝트에 연결되지 않아요. 팀과 함께 보려면 저장소 주소로
+            분석하세요.</small
+          >
+        </label>
+
+        <fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+          <legend class="mb-2 font-semibold">설명 수준</legend>
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <label v-for="item in LEVELS" :key="item.value" :class="choiceClass">
+              <input
+                v-model="level"
+                type="radio"
+                name="level"
+                :value="item.value"
+                :class="choiceInputClass"
+              />
+              <span class="flex flex-col gap-0.5">
+                <b class="font-bold">{{ item.label }}</b>
+                <small class="text-sm leading-snug font-normal text-text-muted">{{
+                  item.description
+                }}</small>
+              </span>
+            </label>
+          </div>
+          <small v-if="fieldErrors.level" class="text-sm text-danger" data-error="level">
+            {{ fieldErrors.level }}
+          </small>
+        </fieldset>
+
+        <!-- WP-5 AC32: 무엇을 중점으로 볼지 (선택, 200자) -->
+        <label class="flex flex-col gap-1 font-semibold">
+          <span>중점 (선택)</span>
+          <input
+            v-model="focus"
+            name="focus"
+            type="text"
+            autocomplete="off"
+            :maxlength="FOCUS_MAX"
+            placeholder="예: 로그인과 권한 처리 위주로"
+            :class="inputClass"
+            :aria-invalid="!!fieldErrors.focus"
+            :aria-describedby="`${focusId}-count`"
+            @input="onScopeInput('focus')"
+          />
+          <small
+            :id="`${focusId}-count`"
+            class="text-sm font-normal text-text-muted"
+            data-role="focus-count"
+          >
+            {{ focus.length }}/{{ FOCUS_MAX }}자 · 적으면 이 부분을 먼저 골라 설명해요
+          </small>
+          <small
+            v-if="fieldErrors.focus"
+            class="text-sm font-normal text-danger"
+            data-error="focus"
+          >
+            {{ fieldErrors.focus }}
+          </small>
+        </label>
+
+        <div class="flex flex-col gap-2 rounded-sm bg-bg p-4 text-sm">
+          <!-- WP-3 AC10: 사용자에게는 내부 이름(SSAFY GMS) 대신 "교육용 AI 게이트웨이"로 쓴다.
+             O-1c AC9: 기본은 OpenAI 직접 호출, 게이트웨이는 장애 때 폴백 -->
+          <p data-role="transfer-notice">
+            분석을 위해 선정한 주요 파일이 외부 AI 모델(OpenAI)로 전송돼요. 장애 때는 교육용 AI
+            게이트웨이를 거쳐 같은 모델로 보낼 수 있어요. 둘 다 쓸 수 없을 때 서버에 로컬 AI가
+            있으면 그것으로 간이 분석하며, 이때는 외부로 전송되지 않아요. 비공개·민감한 코드는
+            올리지 마세요.
+            <code>.env</code>와 키 패턴은 전송 전에 지워요. 묻기 탭에서 질문하면 질문과 관련 코드
+            조각을 찾으려고 Google Gemini 임베딩으로 보내요.
+            <RouterLink :to="{ name: 'terms' }" target="_blank" data-role="terms-link"
+              >이용 안내·개인정보 처리 방침</RouterLink
+            >
+          </p>
+          <label class="flex items-start gap-2 font-semibold">
+            <input v-model="consent" type="checkbox" name="consent" class="mt-1" />
+            <span>위 내용을 확인했고 코드 전송에 동의합니다.</span>
           </label>
-          <label class="flex flex-col gap-1 font-semibold">
-            <span>하위 폴더</span>
-            <input
-              v-model="subdir"
-              name="subdir"
-              type="text"
-              autocomplete="off"
-              maxlength="200"
-              placeholder="비우면 저장소 전체 (예: backend)"
-              :class="inputClass"
-              :readonly="locked"
-              :aria-invalid="!!subdirMessage"
-              @input="onScopeInput('subdir')"
-            />
-            <small v-if="subdirMessage" class="text-sm font-normal text-danger" data-error="subdir">
-              {{ subdirMessage }}
-            </small>
-          </label>
-          <p class="m-0 text-sm font-normal text-text-muted">
-            주소·브랜치·폴더 조합마다 프로젝트가 따로 생겨요. 팀 프로젝트에는 기본 브랜치·전체로
-            분석한 것만 연결돼요.
+          <small v-if="fieldErrors.consent" class="text-danger" data-error="consent">
+            {{ fieldErrors.consent }}
+          </small>
+        </div>
+
+        <div class="flex flex-col items-start gap-2">
+          <BaseButton
+            type="submit"
+            :disabled="!canSubmit"
+            :loading="submitting"
+            :loading-label="submitLoadingLabel"
+            :aria-describedby="submitDescribedBy"
+          >
+            분석 요청
+          </BaseButton>
+          <AiRemainingNote id="ai-remaining-analysis" kind="ANALYSIS" fresh />
+          <p v-if="estimateLabel" class="m-0 text-sm text-text-muted" data-message="estimate">
+            {{ estimateLabel }}
           </p>
         </div>
-      </BaseDisclosure>
+      </form>
 
-      <label v-if="!isUrl" class="flex flex-col gap-1 font-semibold">
-        <span>프로젝트 ZIP 파일</span>
-        <input
-          name="file"
-          type="file"
-          accept=".zip,application/zip"
-          class="max-w-full rounded-sm border border-border bg-surface p-2 font-normal text-text aria-[invalid=true]:border-danger"
-          :aria-invalid="!!fileError"
-          @change="onFileChange"
-        />
-        <small v-if="fileError" class="text-sm font-normal text-danger" data-error="file">
-          {{ fileError }}
-        </small>
-        <small v-else class="text-sm font-normal text-text-muted">
-          하루 5회 · ZIP {{ MAX_ZIP_MB }}MB 이하 · 큰 프로젝트는 중요한 파일 30개를 골라 설명해요
-        </small>
-        <small class="text-sm font-normal text-text-muted" data-message="zip-team"
-          >ZIP 분석은 팀 프로젝트에 연결되지 않아요. 팀과 함께 보려면 저장소 주소로
-          분석하세요.</small
+      <aside class="flex flex-col gap-4 lg:sticky lg:top-18" aria-label="요청 도움말">
+        <section
+          class="flex flex-col gap-1 rounded-md border border-border bg-surface p-5 shadow-1 dark:bg-surface-raised"
+          aria-labelledby="request-check-heading"
         >
-      </label>
-
-      <BaseDisclosure label="분석할 수 있는 코드" data-section="supported-stacks">
-        <div class="flex flex-col gap-2 text-sm">
-          <p class="m-0">구조와 실행 흐름까지 봐요</p>
-          <ul class="m-0 flex flex-col gap-1 ps-5">
-            <li v-for="stack in STRUCTURE_STACKS" :key="stack.name">
-              {{ stack.name }} <span class="text-text-muted">{{ stack.files.join(' ') }}</span>
+          <h2 id="request-check-heading" class="m-0 text-lg">요청 전에 확인</h2>
+          <ul
+            id="missing-list"
+            class="m-0 flex list-none flex-col ps-0 text-text-muted"
+            data-section="missing"
+          >
+            <li
+              v-for="row in checklist"
+              :key="row.key"
+              class="flex gap-2.5 border-t border-border py-2 first:border-t-0"
+              :class="{ 'text-text': !row.done }"
+              :data-done="row.done ? 'true' : 'false'"
+            >
+              <span
+                aria-hidden="true"
+                class="font-mono"
+                :class="row.done ? 'text-success' : 'text-text-muted'"
+                >{{ row.done ? '■' : '□' }}</span
+              >
+              <span
+                ><span class="sr-only">{{ row.done ? '됨: ' : '남음: ' }}</span
+                >{{ row.text }}</span
+              >
             </li>
           </ul>
-          <p class="m-0">
-            설명·요약만 해요 <span class="text-text-muted">{{ SUMMARY_ONLY.join(' ') }}</span>
-          </p>
-          <p class="m-0 text-text-muted">{{ UNREAD_NOTE }}</p>
-          <p class="m-0 text-text-muted">
-            ZIP {{ MAX_ZIP_MB }}MB 이하 · 주소는 {{ REPO_HOSTS.join('·') }} 공개 저장소.
-            {{ PRIVATE_REPO_NOTE }}
-          </p>
-        </div>
-      </BaseDisclosure>
-
-      <fieldset class="flex flex-col gap-2">
-        <legend class="mb-2 font-semibold">설명 수준</legend>
-        <label
-          v-for="item in LEVELS"
-          :key="item.value"
-          class="grid cursor-pointer grid-cols-[auto_1fr] gap-x-2 rounded-sm border border-border p-3 has-[:checked]:border-primary has-[:checked]:bg-primary-soft"
+        </section>
+        <section
+          class="rounded-md border border-border bg-surface p-5 shadow-1 dark:bg-surface-raised"
         >
-          <input
-            v-model="level"
-            type="radio"
-            name="level"
-            :value="item.value"
-            class="row-span-2 self-center"
-          />
-          <strong>{{ item.label }}</strong>
-          <span class="text-sm text-text-muted">{{ item.description }}</span>
-        </label>
-        <small v-if="fieldErrors.level" class="text-sm text-danger" data-error="level">
-          {{ fieldErrors.level }}
-        </small>
-      </fieldset>
-
-      <!-- WP-5 AC32: 무엇을 중점으로 볼지 (선택, 200자) -->
-      <label class="flex flex-col gap-1 font-semibold">
-        <span>중점 (선택)</span>
-        <input
-          v-model="focus"
-          name="focus"
-          type="text"
-          autocomplete="off"
-          :maxlength="FOCUS_MAX"
-          placeholder="예: 로그인과 권한 처리 위주로"
-          :class="inputClass"
-          :aria-invalid="!!fieldErrors.focus"
-          :aria-describedby="`${focusId}-count`"
-          @input="onScopeInput('focus')"
-        />
-        <small
-          :id="`${focusId}-count`"
-          class="text-sm font-normal text-text-muted"
-          data-role="focus-count"
-        >
-          {{ focus.length }}/{{ FOCUS_MAX }}자 · 적으면 이 부분을 먼저 골라 설명해요
-        </small>
-        <small v-if="fieldErrors.focus" class="text-sm font-normal text-danger" data-error="focus">
-          {{ fieldErrors.focus }}
-        </small>
-      </label>
-
-      <div class="flex flex-col gap-2 rounded-sm bg-bg p-4 text-sm">
-        <!-- WP-3 AC10: 사용자에게는 내부 이름(SSAFY GMS) 대신 "교육용 AI 게이트웨이"로 쓴다.
-             O-1c AC9: 기본은 OpenAI 직접 호출, 게이트웨이는 장애 때 폴백 -->
-        <p data-role="transfer-notice">
-          분석을 위해 선정한 주요 파일이 외부 AI 모델(OpenAI)로 전송돼요. 장애 때는 교육용 AI
-          게이트웨이를 거쳐 같은 모델로 보낼 수 있어요. 둘 다 쓸 수 없을 때 서버에 로컬 AI가 있으면
-          그것으로 간이 분석하며, 이때는 외부로 전송되지 않아요. 비공개·민감한 코드는 올리지 마세요.
-          <code>.env</code>와 키 패턴은 전송 전에 지워요. 묻기 탭에서 질문하면 질문과 관련 코드
-          조각을 찾으려고 Google Gemini 임베딩으로 보내요.
-          <RouterLink :to="{ name: 'terms' }" target="_blank" data-role="terms-link"
-            >이용 안내·개인정보 처리 방침</RouterLink
-          >
-        </p>
-        <label class="flex items-start gap-2 font-semibold">
-          <input v-model="consent" type="checkbox" name="consent" class="mt-1" />
-          <span>위 내용을 확인했고 코드 전송에 동의합니다.</span>
-        </label>
-        <small v-if="fieldErrors.consent" class="text-danger" data-error="consent">
-          {{ fieldErrors.consent }}
-        </small>
-      </div>
-
-      <div class="flex flex-col items-start gap-2">
-        <BaseButton
-          type="submit"
-          :disabled="!canSubmit"
-          :loading="submitting"
-          :loading-label="submitLoadingLabel"
-          :aria-describedby="submitDescribedBy"
-        >
-          분석 요청
-        </BaseButton>
-        <ul
-          id="missing-list"
-          class="m-0 flex list-none flex-col gap-1 ps-0 text-sm text-text-muted"
-          data-section="missing"
-        >
-          <li
-            v-for="row in checklist"
-            :key="row.key"
-            class="flex gap-2"
-            :class="{ 'text-text': !row.done }"
-            :data-done="row.done ? 'true' : 'false'"
-          >
-            <span aria-hidden="true">{{ row.done ? '■' : '□' }}</span>
-            <span
-              ><span class="sr-only">{{ row.done ? '됨: ' : '남음: ' }}</span
-              >{{ row.text }}</span
-            >
-          </li>
-        </ul>
-        <AiRemainingNote id="ai-remaining-analysis" kind="ANALYSIS" fresh />
-        <p v-if="estimateLabel" class="m-0 text-sm text-text-muted" data-message="estimate">
-          {{ estimateLabel }}
-        </p>
-      </div>
-    </form>
+          <BaseDisclosure label="분석할 수 있는 코드" data-section="supported-stacks">
+            <div class="flex flex-col gap-2 text-sm">
+              <p class="m-0">구조와 실행 흐름까지 봐요</p>
+              <ul class="m-0 flex flex-col gap-1 ps-5">
+                <li v-for="stack in STRUCTURE_STACKS" :key="stack.name">
+                  {{ stack.name }} <span class="text-text-muted">{{ stack.files.join(' ') }}</span>
+                </li>
+              </ul>
+              <p class="m-0">
+                설명·요약만 해요 <span class="text-text-muted">{{ SUMMARY_ONLY.join(' ') }}</span>
+              </p>
+              <p class="m-0 text-text-muted">{{ UNREAD_NOTE }}</p>
+              <p class="m-0 text-text-muted">
+                ZIP {{ MAX_ZIP_MB }}MB 이하 · 주소는 {{ REPO_HOSTS.join('·') }} 공개 저장소.
+                {{ PRIVATE_REPO_NOTE }}
+              </p>
+            </div>
+          </BaseDisclosure>
+        </section>
+      </aside>
+    </div>
   </section>
 </template>
