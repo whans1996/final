@@ -2,7 +2,7 @@
 
 > 레인 `nu-2`(worktree `.claude/worktrees/nu-2`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-17 17:26 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/NU-2-new-ui-fixes
+갱신: 2026-12-17 18:01 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/NU-2-new-ui-fixes
 
 ## 현재 기능
 
@@ -13,13 +13,12 @@ spec `docs/specs/NU-2-new-ui-fixes.md` (APPROVED 12-16, 구현 중)
 - AC2·3·4·5·8 FE 커밋 `21fcd44d`, AC1(390 머리 낮춤·"어떻게 골랐나요" 640 미만 숨김) `52809960`
 - AC6(MockLlmClient 근거 분산)·AC7(DemoRecentActivitySeed + demo/recent-activity.sql) `46df1136`(wip) + `195fdcee`(FlowGeneratorTest 기대값)
 - E2E 장면 3 범례 펼쳐 확인 `55a4743b`. 6장면 통과. 측정 AC1 탭 줄 708<788·AC8 세 줄
-- 06 SC-07 반영. BE verify: FlowGeneratorTest 고친 뒤 통과(AnalysisControllerTest는 JDBC 일시 실패, 재실행 통과)
+- reviewer 반영 `88dbfd12`(시드 기동 안정성·재기동 누적, mock 실패 흐름·개념 상한). AC9 차이 #532. 06 SC-07 반영. BE verify: FlowGeneratorTest 고친 뒤 통과(AnalysisControllerTest는 JDBC 일시 실패, 재실행 통과)
 
 ## 바로 다음 할 일
-1. AC9: ui-verifier Q-Mobile 5화면 대조 결과를 spec 9절에 기록(고칠 것 있으면 수정)
-2. `node scripts/verify.mjs fe` 결과 확인, reviewer 지적 반영
-3. spec 10절 체크리스트 갱신 → NOW·작업로그(`stamp.mjs --append-log`) → push → `/pr-review`로 PR (본문 `Roadmap: NU-2`, #530/#531, @JoonseobKim 멘션)
-4. CI 초록 → `node scripts/codex-review.mjs <PR> --request --wait --status` COMPLETE까지 → 완료 표시 커밋
+1. push → `/pr-review` 절차로 PR 생성 (본문 `Roadmap: NU-2`, #530/#531·#532, 공통 파일(AnalysisDetailView 등) 변경 @JoonseobKim 멘션)
+2. CI 초록 → `node scripts/codex-review.mjs <PR> --request --wait --status` COMPLETE까지, 지적은 모두 확인·반영
+3. 완료 표시 커밋: spec 상태 DONE 예정·체크리스트, 로드맵·WBS(04)·간트(05) NU-2 끝 날짜(머지일)
 
 ## 막힌 점 / 결정 필요
 - 없음
