@@ -187,6 +187,8 @@ deploy/preflight.sh
 
 값 원문은 이 표에도 PR에도 적지 않는다. 바꾼 뒤 `docker compose -f deploy/compose.yml up -d` (backend만 다시 뜬다) → `deploy/preflight.sh`.
 
+OpenAI로 바꾼 직후(12/18, 사전 분석 전) 운영자 계정으로 작은 저장소를 한 번 분석해 전환을 확인한다 (spec AC5): 기동 거부 없음, 4절의 오늘 호출 수 조회에서 `provider`가 `openai`, 분석 1회 시간·호출 수, `docker stats --no-stream` 메모리 최대를 적는다. 이 분석은 사전 분석으로 쓰지 않는다.
+
 | 키 | 발표 값 | 이유 |
 |---|---|---|
 | `LLM_PROVIDER` | `openai` | O-1c (12-14): GMS 추가 발급 불가라 같은 모델(`gpt-4.1-mini`)을 OpenAI로 직접 부른다. O-1a 때는 임시 `mock` |
@@ -206,7 +208,7 @@ deploy/preflight.sh
 
 시연 저장소(`studymate-demo` v1)가 공개 GitHub에 올라가 있어야 한다 (`data/demo/README.md` 2절). 시연 계정(`sprout@example.com`)으로 로그인해서:
 
-1. **① 시연 저장소** 분석: 분석 요청에 `https://github.com/<계정>/studymate-demo` → DONE → 공개로 바꾼다 → ID를 적는다. 이 분석으로 spec AC5 실측(분석 1회 시간·호출 수·`docker stats --no-stream` 메모리 최대)도 같이 잰다
+1. **① 시연 저장소** 분석: 분석 요청에 `https://github.com/<계정>/studymate-demo` → DONE → 공개로 바꾼다 → ID를 적는다
 2. AX-1이 들어갔으면 ①의 `llm_usage_logs` 비용을 보고 나서 **② 바이브노트 자신**(이 저장소) 분석 → DONE → 공개 → ID. 1,000파일 이상이면 코드 질문 하나의 응답 시간도 잰다 (O-1a AC12)
 3. `deploy/.env`에 `SAMPLE_ANALYSIS_IDS=<①>,<②>` → `up -d` → `https://waycode-app.duckdns.org/samples`에 두 개가 보이는지
 4. 사람 PC에서 시연 6장면이 배포 주소에서 끝까지 도는지 (spec AC7). `--wait 10`(최소값)으로 한 번 더 돌려 장면 2가 사전 분석 ①로 넘어가는지 본다
@@ -217,7 +219,7 @@ DEMO_EMAIL=sprout@example.com DEMO_PASSWORD=… node scripts/demo.mjs --demo \
   --url https://github.com/<계정>/studymate-demo --fallback <①> --finale <②>
 ```
 
-ID 세 곳(`SAMPLE_ANALYSIS_IDS`, `--fallback`, `--finale`)은 PR② "최종 배포 기록"과 발표 메모에 같이 적는다.
+ID 세 곳(`SAMPLE_ANALYSIS_IDS`, `--fallback`, `--finale`)은 PR② "최종 배포 기록"과 발표 메모에 같이 적는다. `SAMPLE_ANALYSIS_IDS`는 **①을 맨 앞에** 둔다: `preflight.sh`가 첫 ID를 사전 분석 ①로 보고 장면 5 자소서 기록을 그 분석에서 찾는다. 두 분석 모두 시연 계정 것이어야 한다 (preflight가 본다).
 
 ### ④ 장면 5 자소서 확인 기록 하나
 
@@ -239,11 +241,11 @@ deploy/admin.sh invite create "발표 청중" 50 <12/24까지 일수>   # 12/18�
 
 ```bash
 deploy/backup.sh                                         # VM: ~/vibenote-backups/db-…sql.gz, uploads-…tar.gz
-# 사람 PC (PowerShell 가능):
-gcloud compute scp --recurse waycode:~/vibenote-backups ./vibenote-backups --zone asia-northeast3-c --tunnel-through-iap
+# 사람 PC (PowerShell 가능): 받을 때마다 새 날짜 폴더로 (이미 있는 폴더로 받으면 그 안에 vibenote-backups가 하나 더 생긴다)
+gcloud compute scp --recurse waycode:~/vibenote-backups ./vibenote-backups-1218 --zone asia-northeast3-c --tunnel-through-iap
 ```
 
-복구 연습(WP-2 AC30)은 ⑦의 시연 PC에서 이 실제 백업으로 한다. ③·④가 끝난 뒤(사전 분석이 들어간 상태)에 한 번 더 백업·복사한다. crontab 매일 KST 04:30 백업이 돌고 있는지 `crontab -l`로 본다 (6절).
+복구 연습(WP-2 AC30)은 ⑦의 시연 PC에서 이 실제 백업으로 한다. ③·④가 끝난 뒤(사전 분석이 들어간 상태)에 한 번 더 백업하고 **새 날짜 폴더**(예: `./vibenote-backups-1219`)로 복사한다. 복구할 때는 그 폴더의 가장 최근 `db-…`·`uploads-…`를 쓴다. crontab 매일 KST 04:30 백업이 돌고 있는지 `crontab -l`로 본다 (6절).
 
 ### ⑦ 시연 PC compose (대비 화면)
 
@@ -252,9 +254,8 @@ gcloud compute scp --recurse waycode:~/vibenote-backups ./vibenote-backups --zon
 1. 시연 PC에 저장소 clone → `git switch develop`. Docker Desktop 실행
 2. `deploy/.env`: `SITE_ADDRESS=localhost`, `IMAGE_TAG=<VM과 같은 태그>`, `LLM_PROVIDER=mock`, `ALLOW_MOCK_LLM=true`, `SAMPLE_ANALYSIS_IDS=<①>,<②>`, `AI_LIMITS_EXEMPT_USER_IDS`는 VM과 같게, `DEMO_PASSWORD`는 12자 이상 아무 값(공개 값 아님), 나머지(`DB_PASSWORD`·`MYSQL_ROOT_PASSWORD`·`JWT_SECRET`·`GITHUB_TOKEN`)는 아무 무작위 값 (2절)
 3. `docker compose -f deploy/compose.yml pull` → `up -d` → 세 컨테이너 healthy
-4. Git Bash에서 `deploy/restore.sh ./vibenote-backups/db-….sql.gz ./vibenote-backups/uploads-….tar.gz` → 확인(`y`)
-5. `docker compose -f deploy/compose.yml restart backend` (복구한 데모 계정 비밀번호를 이 PC의 `DEMO_PASSWORD`로 다시 맞춘다)
-6. 시크릿 창으로 `https://localhost` → 시연 계정 로그인 → 사전 분석 ①·②, 팀 "스터디메이트", 장면 5 자소서 기록이 보이는지. `deploy/preflight.sh ./vibenote-backups`는 LLM mock·태그 항목에서 ⚠️가 나오는 것이 정상이다 (대비 화면이라 키가 없다)
+4. Git Bash에서 **절대 경로로** `deploy/restore.sh /c/Users/<사용자>/vibenote-backups-1219/db-….sql.gz /c/Users/<사용자>/vibenote-backups-1219/uploads-….tar.gz` (⑥에서 받은 폴더) → 확인(`y`). `restore.sh`는 `deploy/`로 옮겨 간 뒤 파일을 찾으므로 `./…` 상대 경로는 찾지 못한다. 끝에 backend를 다시 띄울 때 데모 계정 비밀번호가 이 PC의 `DEMO_PASSWORD`로 다시 설정된다
+5. 시크릿 창으로 `https://localhost` → 시연 계정 로그인 → 사전 분석 ①·②, 팀 "스터디메이트", 장면 5 자소서 기록이 보이는지. `deploy/preflight.sh /c/Users/<사용자>/vibenote-backups-1219`를 돌리면 대비 화면이라 LLM(mock), `GEMINI_API_KEY 없음`, `AUTH_*`(기본값 10/5/60이면) 항목의 ⚠️는 정상이고, 나머지(컨테이너·태그·사전 분석·시연 계정·팀·자소서·백업)는 ✅여야 한다
 
 결과는 PR② "최종 배포 기록"의 복구 연습 칸에 적는다.
 

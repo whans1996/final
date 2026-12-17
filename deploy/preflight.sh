@@ -11,9 +11,14 @@ set -uo pipefail
 # Windows Git Bash(시연 PC)가 컨테이너 경로를 바꾸지 않게 한다. Linux에서는 영향 없음
 export MSYS_NO_PATHCONV=1
 
+BACKUP_DIR="${1:-$HOME/vibenote-backups}"
+# 상대 경로는 실행한 폴더 기준이다 (아래 cd 전에 절대 경로로 바꾼다)
+case "$BACKUP_DIR" in
+  /* | [A-Za-z]:*) ;;
+  *) BACKUP_DIR="$PWD/$BACKUP_DIR" ;;
+esac
 cd "$(dirname "$0")"
 COMPOSE=(docker compose -f compose.yml)
-BACKUP_DIR="${1:-$HOME/vibenote-backups}"
 DEMO_EMAIL="${DEMO_EMAIL:-sprout@example.com}"
 # 발표 당일 한 IP를 여럿이 쓸 때의 최소값 (UC-1 S4, README 4-1절)
 MIN_AUTH_LOGIN=60
@@ -144,18 +149,25 @@ check_min AUTH_SIGNUP_LIMIT "$MIN_AUTH_SIGNUP"
 check_min AUTH_REFRESH_LIMIT "$MIN_AUTH_REFRESH"
 
 # ── 5) 사전 분석: SAMPLE_ANALYSIS_IDS가 모두 DONE·공개 (SampleMapper showable과 같은 조건) ──
+# 9절 ③대로 첫 ID가 사전 분석 ①(demo.mjs --fallback, 장면 5 자소서 기록이 붙는 분석)이다
+declare -A SAMPLE_OWNER=()
 sample_ids="${BE_ENV[SAMPLE_ANALYSIS_IDS]:-}"
 sample_ids="${sample_ids// /}"
+first_sample=""
 if [ -z "$sample_ids" ]; then
   warn "SAMPLE_ANALYSIS_IDS 없음 → 사전 분석 ID를 넣고 up -d (9절 ③)"
 elif ! [[ "$sample_ids" =~ ^[0-9]+(,[0-9]+)*$ ]]; then
   warn "SAMPLE_ANALYSIS_IDS가 쉼표로 나눈 숫자 목록이 아니다"
 else
-  shown="$(sql "SELECT a.id FROM analyses a WHERE a.id IN ($sample_ids) AND a.deleted_at IS NULL AND a.is_public = TRUE AND a.status = 'DONE' AND EXISTS (SELECT 1 FROM users u WHERE u.id = a.user_id AND u.status = 'ACTIVE');")"
+  # 분석 ID와 주인 ID (주인이 시연 계정인지는 6)에서 본다)
+  while read -r sid owner; do
+    is_number "$sid" && SAMPLE_OWNER[$sid]="$owner"
+  done < <(sql "SELECT a.id, a.user_id FROM analyses a WHERE a.id IN ($sample_ids) AND a.deleted_at IS NULL AND a.is_public = TRUE AND a.status = 'DONE' AND EXISTS (SELECT 1 FROM users u WHERE u.id = a.user_id AND u.status = 'ACTIVE');")
   missing=""
   for id in ${sample_ids//,/ }; do
-    grep -qx "$id" <<<"$shown" || missing="$missing $id"
+    [ -n "${SAMPLE_OWNER[$id]+x}" ] || missing="$missing $id"
   done
+  first_sample="${sample_ids%%,*}"
   if [ -z "$missing" ]; then
     ok "SAMPLE_ANALYSIS_IDS=$sample_ids 모두 DONE·공개"
   else
@@ -190,11 +202,31 @@ else
     warn "시연 계정이 팀에 없다 (장면 6, demo 시드 스터디메이트)"
   fi
 
-  covers="$(sql "SELECT COUNT(*) FROM cover_letter_checks WHERE user_id = $demo_id AND mode = 'CHECK' AND status = 'DONE';" | head -n 1)"
-  if is_number "$covers" && [ "$covers" -ge 1 ]; then
-    ok "시연 계정 자소서 확인 기록 ${covers}개 (장면 5)"
+  # 사전 분석이 시연 계정 것이어야 장면 2→3~5가 그 분석을 연다 (scenes.mjs "시연 계정의 분석이 아니면 실패")
+  others=""
+  for sid in "${!SAMPLE_OWNER[@]}"; do
+    [ "${SAMPLE_OWNER[$sid]}" = "$demo_id" ] || others="$others $sid"
+  done
+  if [ "${#SAMPLE_OWNER[@]}" -eq 0 ]; then
+    :
+  elif [ -z "$others" ]; then
+    ok "사전 분석 ${#SAMPLE_OWNER[@]}개 모두 시연 계정($demo_id) 것"
   else
-    warn "시연 계정 자소서 확인 기록 없음 → 사전 분석 ①에서 한 번 확인한다 (장면 5, 9절 ④)"
+    warn "시연 계정($demo_id)의 분석이 아닌 사전 분석:$others (시연 계정으로 다시 만든다, 9절 ③)"
+  fi
+
+  # 장면 5는 그 분석(사전 분석 ①)의 확인(CHECK) 기록만 연다 (CoverLetterMapper findByAnalysis)
+  if is_number "$first_sample"; then
+    covers="$(sql "SELECT COUNT(*) FROM cover_letter_checks WHERE user_id = $demo_id AND analysis_id = $first_sample AND mode = 'CHECK' AND status = 'DONE';" | head -n 1)"
+    where="사전 분석 ①(#$first_sample)"
+  else
+    covers="$(sql "SELECT COUNT(*) FROM cover_letter_checks WHERE user_id = $demo_id AND mode = 'CHECK' AND status = 'DONE';" | head -n 1)"
+    where="시연 계정 전체(사전 분석 ID 없음)"
+  fi
+  if is_number "$covers" && [ "$covers" -ge 1 ]; then
+    ok "$where 자소서 확인 기록 ${covers}개 (장면 5)"
+  else
+    warn "$where 자소서 확인 기록 없음 → 사전 분석 ①에서 한 번 확인한다 (장면 5, 9절 ④)"
   fi
 fi
 

@@ -527,11 +527,12 @@ case "$args" in
       "web \${STUB_HEALTH:-healthy} ghcr.io/whans1996/vibenote-web:\${STUB_TAG}"
     ;;
   *"exec -T backend sh -c "*)
-    # 컨테이너 안 sh처럼: STUB_ENV_KEY를 KEY로 두고 받은 스크립트를 표준입력과 함께 돌린다
+    # 컨테이너 안 sh처럼: STUB_ENV_KEY를 KEY로 두고 받은 스크립트를 표준입력과 함께 sh로 돌린다
+    # (CI ubuntu의 sh는 backend 이미지와 같은 dash라 bash 전용 문법을 잡는다)
     while [ "$1" != "-c" ]; do shift; done
     (
       for var in $(compgen -v STUB_ENV_); do export "\${var#STUB_ENV_}=\${!var}"; done
-      exec bash -c "$2"
+      exec sh -c "$2"
     )
     ;;
   *"exec -T mysql "*)
@@ -568,7 +569,8 @@ const READY = {
   STUB_SQL_DEMO_ID: '1',
   STUB_SQL_TEAMS: '1',
   STUB_SQL_COVER: '1',
-  STUB_SQL_SAMPLES: '12\\n15\\n',
+  // 분석 ID<TAB>주인 ID
+  STUB_SQL_SAMPLES: '12\\t1\\n15\\t1\\n',
 };
 
 /**
@@ -591,17 +593,19 @@ function runPreflight(env, { backupAgeHours = 1 } = {}) {
     }
     const sqlLog = join(dir, 'sql.log');
     writeFileSync(sqlLog, '');
+    // 백업 폴더는 상대 경로로 준다: preflight가 deploy/로 cd하기 전에 실행 폴더 기준으로 풀어야 한다 (리뷰)
     const r = spawnSync(
       'bash',
       [
         '-c',
         'PATH="$(cygpath -u "$STUB_DIR" 2>/dev/null || printf %s "$STUB_DIR"):$PATH"; exec bash "$0" "$@"',
         join(ROOT, PREFLIGHT),
-        backups.replaceAll('\\', '/'),
+        'backups',
       ],
       {
+        cwd: dir,
         encoding: 'utf8',
-        env: { ...process.env, ...env, STUB_DIR: stubDir, STUB_SQL_LOG: sqlLog.replaceAll('\\', '/') },
+        env: { ...process.env, DEMO_EMAIL: '', ...env, STUB_DIR: stubDir, STUB_SQL_LOG: sqlLog.replaceAll('\\', '/') },
       },
     );
     return { ...r, lines: r.stdout.trimEnd().split(/\r?\n/), sql: readFileSync(sqlLog, 'utf8') };
@@ -663,7 +667,8 @@ test('O1b AC2 준비 안 된 항목은 ⚠️ 한 줄씩, 끝 개수가 ⚠️ �
       STUB_ENV_DEMO_PASSWORD: PUBLIC_DEMO_PASSWORD,
       STUB_ENV_AUTH_LOGIN_LIMIT: '10',
       STUB_ENV_AI_LIMITS_EXEMPT_USER_IDS: '16',
-      STUB_SQL_SAMPLES: '12\\n',
+      // 15는 DONE·공개가 아니고, 12는 시연 계정(1)이 아닌 회원 7의 분석
+      STUB_SQL_SAMPLES: '12\\t7\\n',
       STUB_SQL_TEAMS: '0',
       STUB_SQL_COVER: '0',
     },
@@ -674,18 +679,19 @@ test('O1b AC2 준비 안 된 항목은 ⚠️ 한 줄씩, 끝 개수가 ⚠️ �
   const count = Number(r.lines.at(-1).match(/⚠️ (\d+)개/)[1]);
   assert.equal(count, warned.length);
   const has = (pattern) => assert.ok(warned.some((line) => pattern.test(line)), `${pattern} ⚠️가 없다:\n${r.stdout}`);
-  has(/mysql/);
-  has(/backend/);
-  has(/web/);
-  has(/이미지/);
+  has(/^⚠️ mysql: starting/);
+  has(/^⚠️ backend: starting/);
+  has(/^⚠️ web: starting/);
+  has(/^⚠️ 이미지 태그: backend latest, web latest/);
   has(/LLM_PROVIDER/);
   has(/DEMO_PASSWORD/);
   has(/AUTH_LOGIN_LIMIT/);
   has(/SAMPLE_ANALYSIS_IDS[^\n]*15/);
   has(/AI_LIMITS_EXEMPT_USER_IDS/);
+  has(/시연 계정\(1\)의 분석이 아닌 사전 분석: 12/);
   has(/팀/);
-  has(/자소서/);
-  has(/백업/);
+  has(/사전 분석 ①\(#12\) 자소서 확인 기록 없음/);
+  has(/최근 백업 db-[\d-]+\.sql\.gz가 24시간보다 오래됐다/);
   assert.ok(!warned.some((line) => /AUTH_SIGNUP_LIMIT|AUTH_REFRESH_LIMIT/.test(line)), '발표 값 이상인 AUTH_*는 ✅');
   // 공개 비밀번호와 같다고 알리지만 그 값은 출력하지 않는다
   assert.ok(!r.stdout.includes(PUBLIC_DEMO_PASSWORD));
@@ -702,14 +708,24 @@ test('O1b AC2 백업·시연 계정이 없어도 멈추지 않고 ⚠️, openai
   assert.match(warned, /백업/);
   assert.match(warned, /시연 계정/);
   assert.match(warned, /SAMPLE_ANALYSIS_IDS/);
-  assert.ok(!r.sql.includes('OR (1=1'), '숫자 목록이 아닌 SAMPLE_ANALYSIS_IDS는 SQL에 넣지 않는다');
+  // 공백을 지운 뒤 검사하므로 원문 모양이 아니라 사전 분석 조회 자체가 없어야 한다 (리뷰: 거짓 통과)
+  assert.doesNotMatch(r.sql, /FROM analyses|1=1/, '숫자 목록이 아닌 SAMPLE_ANALYSIS_IDS는 SQL에 넣지 않는다');
   assert.match(r.lines.at(-1), /⚠️ \d+개/);
+});
+
+test('O1b AC2 DEMO_EMAIL에 따옴표 등 이메일이 아닌 값이 오면 SQL에 넣지 않고 ⚠️', () => {
+  const r = runPreflight({ ...READY, DEMO_EMAIL: "x' OR '1'='1" });
+  assert.equal(r.status, 1);
+  assert.match(warnings(r).join('\n'), /DEMO_EMAIL 형식이 이메일이 아니다/);
+  assert.doesNotMatch(r.sql, /email =|'1'='1/);
 });
 
 test('O1b AC2 DB에는 읽기 전용 트랜잭션의 SELECT만 보낸다', () => {
   const r = runReady();
   const statements = r.sql.split('\n---\n').map((s) => s.trim()).filter(Boolean);
   assert.ok(statements.length >= 4, `DB 조회가 ${statements.length}번뿐이다`);
+  // 장면 5는 사전 분석 ①(SAMPLE_ANALYSIS_IDS 첫 ID)의 기록만 연다 (리뷰)
+  assert.ok(statements.some((sql) => /cover_letter_checks[\s\S]*analysis_id = 12 /.test(sql)), '자소서 기록은 사전 분석 ①로 거른다');
   for (const sql of statements) {
     assert.match(sql, /^SET SESSION TRANSACTION READ ONLY;/, sql);
     assert.doesNotMatch(sql, /\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|GRANT|REPLACE)\b/i, sql);
