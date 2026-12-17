@@ -304,23 +304,34 @@
             ORDER BY created_at DESC, project_id DESC
             LIMIT #{limit}
         ),
+        -- 질문은 면접 화면(SC-31)과 같은 기준 분석에서 센다: DONE 분석 중 버전 번호가 가장 큰 것, 같으면 가장 나중에 요청한 것.
+        -- 최근 분석이 실패·진행 중이어도 이미 만든 면접 질문이 0으로 보이지 않게 한다 (상태 표시는 picked의 최근 분석)
+        interview_pick AS (
+            SELECT a.project_id, a.id AS analysis_id,
+                   ROW_NUMBER() OVER (PARTITION BY a.project_id
+                                      ORDER BY COALESCE(v.number, -1) DESC, a.created_at DESC, a.id DESC) AS rn
+            FROM picked k
+            JOIN analyses a ON a.project_id = k.project_id AND a.deleted_at IS NULL AND a.status = 'DONE'
+            LEFT JOIN project_versions v ON v.id = a.project_version_id
+        ),
         questions AS (
-            SELECT k.analysis_id,
+            SELECT ip.project_id,
                    EXISTS (SELECT 1 FROM interview_answers ans
                            WHERE ans.question_id = q.id AND ans.follow_up_of IS NULL) AS answered,
                    (SELECT ans.grade FROM interview_answers ans
                     WHERE ans.question_id = q.id AND ans.follow_up_of IS NULL AND ans.status = 'DONE'
                     ORDER BY ans.id DESC LIMIT 1) = 'GOOD' AS good
-            FROM picked k
-            JOIN analysis_interviews ai ON ai.analysis_id = k.analysis_id
+            FROM interview_pick ip
+            JOIN analysis_interviews ai ON ai.analysis_id = ip.analysis_id
             JOIN interview_questions q ON q.interview_id = ai.id AND q.archived_at IS NULL
+            WHERE ip.rn = 1
         )
         SELECT k.project_id, k.project_name, k.analysis_id, k.analysis_status,
-               COUNT(q.analysis_id) AS question_count,
+               COUNT(q.project_id) AS question_count,
                COALESCE(SUM(q.answered), 0) AS answered_count,
                COALESCE(SUM(q.good), 0) AS good_count
         FROM picked k
-        LEFT JOIN questions q ON q.analysis_id = k.analysis_id
+        LEFT JOIN questions q ON q.project_id = k.project_id
         GROUP BY k.project_id, k.project_name, k.analysis_id, k.analysis_status, k.created_at
         ORDER BY k.created_at DESC, k.project_id DESC
     </select>

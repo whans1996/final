@@ -28,6 +28,12 @@ describe('옛 주소 redirect (NU-3 AC10)', () => {
     expect(route.query).toEqual({ utm: 'mail', tab: 'wrong' })
   })
 
+  it('AC10 옛 주소의 #해시도 그대로 넘긴다 (리뷰 P3)', async () => {
+    expect((await landAt('/wrong-notes#item-3')).hash).toBe('#item-3')
+    expect((await landAt('/review-plans#today')).hash).toBe('#today')
+    expect((await landAt('/people?q=kim#list')).hash).toBe('#list')
+  })
+
   it('AC10 /people → /feed?tab=people (검색어 q 보존)', async () => {
     const plain = await landAt('/people')
     expect(plain.path).toBe('/feed')

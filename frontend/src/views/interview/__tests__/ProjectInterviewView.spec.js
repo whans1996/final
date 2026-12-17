@@ -226,15 +226,26 @@ describe('ProjectInterviewView 소개·내보내기·갱신 안내 (I-2 AC14·AC
     expect(wrapper.find('[data-action="export"]').attributes('disabled')).toBeUndefined()
   })
 
-  it('NU-3 AC36 Markdown 복사의 저장소 링크 기본값을 위해 프로젝트의 sourceType·sourceUrl을 내보내기 버튼에 넘긴다', async () => {
+  it('NU-3 AC36 Markdown 복사의 저장소 링크 기본값을 위해 프로젝트의 sourceType·sourceUrl을 내보내기 버튼에 넘기고, 비공개 분석이면 isPublic false', async () => {
     projectsApi.fetchProject.mockResolvedValue(threeVersions())
     const { wrapper } = await mountView()
 
     const button = wrapper.getComponent(PortfolioExportButton)
     expect(button.props('sourceType')).toBe(threeVersions().sourceType)
     expect(button.props('sourceUrl')).toBe(threeVersions().sourceUrl)
-    // 공개 여부는 이 화면이 받지 않아 넘기지 않는다 (기본 false → 링크 넣기는 꺼진 채 시작)
     expect(button.props('isPublic')).toBe(false)
+  })
+
+  it('NU-3 AC36 고른 기준 분석이 공개면 내보내기 버튼에 isPublic을 넘긴다 (저장소 링크 넣기 기본 켜짐)', async () => {
+    const project = threeVersions()
+    project.analyses = project.analyses.map((a) => ({ ...a, isPublic: a.id === 202 }))
+    projectsApi.fetchProject.mockResolvedValue(project)
+    const { wrapper } = await mountView()
+    expect(wrapper.getComponent(PortfolioExportButton).props('isPublic')).toBe(true)
+
+    projectsApi.fetchProject.mockResolvedValue(project)
+    const other = await mountView('/projects/12/interview?analysisId=201')
+    expect(other.wrapper.getComponent(PortfolioExportButton).props('isPublic')).toBe(false)
   })
 
   it('AC16 처음 조회한 상태가 탭이 알린 상태보다 늦게 와도 탭의 상태를 따른다', async () => {

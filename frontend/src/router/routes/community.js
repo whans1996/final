@@ -36,7 +36,7 @@ export default [
     // WP-13b J4 회원 검색·추천은 피드의 "사람 찾기" 탭이 됐다 (NU-3 AC10·AC11). 옛 주소는 검색어(?q=) 등 쿼리를 지켜 보낸다
     path: '/people',
     name: 'people',
-    redirect: (to) => ({ path: '/feed', query: { ...to.query, tab: 'people' } }),
+    redirect: (to) => ({ path: '/feed', query: { ...to.query, tab: 'people' }, hash: to.hash }),
     meta: { title: '사람 찾기' },
   },
   {

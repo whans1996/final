@@ -6,8 +6,8 @@
 // 새 버전 분석의 면접 질문 갱신 안내(AC14~AC17).
 // WP-9: 세 번째 탭 "자소서"(?tab=cover-letter, AC22). 자소서를 쓰던 중(보내지 않은 글)에 탭이나 분석을 바꾸면 탭이 사라져 글이
 // 없어지므로 먼저 묻는다 (AC23. 경로가 바뀌는 이동은 탭 안 useLeaveGuard가 묻는다).
-// NU-3 AC36: Markdown 복사의 저장소 링크 기본값용으로 프로젝트의 sourceType·sourceUrl을 내보내기 버튼에 넘긴다.
-// 분석 공개 여부는 이 화면이 받지 않아(분석 상세 조회를 하나 더 해야 함) 넘기지 않고, 링크 넣기는 꺼진 채 시작한다.
+// NU-3 AC36: Markdown 복사의 저장소 링크 기본값용으로 프로젝트의 sourceType·sourceUrl과 고른 기준 분석의 공개 여부를
+// 내보내기 버튼에 넘긴다 (공개된 저장소 주소 분석이면 "저장소 링크 넣기"가 켜진 채 시작).
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchProject } from '@/api/projects'
@@ -37,6 +37,9 @@ const loadError = ref('')
 
 const projectId = computed(() => Number(route.params.id))
 const candidates = computed(() => doneAnalyses(project.value))
+const selectedIsPublic = computed(
+  () => project.value?.analyses?.find((a) => a.id === selectedId.value)?.isPublic === true,
+)
 const selectedId = computed(() => {
   const wanted = Number(route.query.analysisId)
   if (candidates.value.some((a) => a.id === wanted)) return wanted
@@ -229,6 +232,7 @@ watch(
               :ready="pitchStatus === 'DONE'"
               :source-type="project.sourceType"
               :source-url="project.sourceUrl"
+              :is-public="selectedIsPublic"
               class="sm:ms-auto"
             />
           </div>

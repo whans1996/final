@@ -21,14 +21,14 @@ export default [
     // SC-11 복습 계획 → /review?tab=plans
     path: '/review-plans',
     name: 'review-plans',
-    redirect: (to) => ({ path: '/review', query: { ...to.query, tab: 'plans' } }),
+    redirect: (to) => ({ path: '/review', query: { ...to.query, tab: 'plans' }, hash: to.hash }),
     meta: { title: '복습 계획' },
   },
   {
     // SC-27 오답 노트 → /review?tab=wrong
     path: '/wrong-notes',
     name: 'wrong-notes',
-    redirect: (to) => ({ path: '/review', query: { ...to.query, tab: 'wrong' } }),
+    redirect: (to) => ({ path: '/review', query: { ...to.query, tab: 'wrong' }, hash: to.hash }),
     meta: { title: '오답 노트' },
   },
 ]

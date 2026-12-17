@@ -151,6 +151,23 @@ class InterviewReadinessControllerTest extends InterviewAnswerTestSupport {
     }
 
     @Test
+    void AC17_최근_분석이_실패해도_질문은_면접_화면과_같은_기준_분석_DONE에서_센다() throws Exception {
+        fixture("nu3r5");
+        long failed = analysisIn(me, p1, "FAILED", NOW.minusHours(2), false);
+
+        mockMvc.perform(
+                        get("/api/users/me/interview-readiness")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.projects[0].projectId").value(p1))
+                .andExpect(jsonPath("$.projects[0].analysisId").value(failed))
+                .andExpect(jsonPath("$.projects[0].analysisStatus").value("FAILED"))
+                .andExpect(jsonPath("$.projects[0].questionCount").value(3))
+                .andExpect(jsonPath("$.projects[0].answeredCount").value(2))
+                .andExpect(jsonPath("$.projects[0].goodCount").value(1));
+    }
+
+    @Test
     void AC17_limit만큼만_주고_프로젝트가_없으면_빈_목록이다() throws Exception {
         fixture("nu3r2");
 
