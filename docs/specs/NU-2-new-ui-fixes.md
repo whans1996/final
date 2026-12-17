@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #533) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | NU-2 (로드맵 `NU-2`, PR 본문 `Roadmap: NU-2`) |
 | 우선순위 | 동결 뒤 예외 (NU-1 후속 수정, 12-16 사용자 "정리하고 시작해") |
 | 영역 오너 | A 김동환. 디자인 공통(`views/landing`·`components/common`)·B 화면도 NU-1처럼 A가 고치고 PR에서 김준섭을 @멘션한다 |
@@ -115,7 +115,7 @@ NU-1a~h 머지 전 실측 점검(`.harness/review/04-앱-실측.md`, 01·02 보�
 - [x] 시연 6장면 E2E 회귀 (장면 3은 AC6 때문에 범례를 펼쳐 확인하도록 고침)
 - [x] reviewer 지적 사항 반영 (시드 기동 안정성·누적, mock 실패 흐름·개념 상한·줄 끝 정규식·미래 done_at, 경계 테스트)
 - [x] 산출물 반영 (화면 설계서 06 SC-07)
-- [ ] 로드맵·WBS(04)·간트(05) NU-2 행, 결정로그·작업로그 (행·결정로그 완료, 작업로그는 PR 전)
+- [x] 로드맵·WBS(04)·간트(05) NU-2 행, 결정로그·작업로그
 - [x] follow-up 이슈 (B 추천) — #530, PR #531로 해결
-- [ ] PR CI 초록 · Codex COMPLETE
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR #533 CI 초록 · Codex COMPLETE (지적 없음, head e558db9)
+- [x] 상태 DONE (PR #533, 머지는 사람이 GitHub에서)
