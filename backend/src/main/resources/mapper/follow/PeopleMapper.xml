@@ -59,11 +59,15 @@
         LIMIT #{limit}
     </select>
 
+    <!-- 팔로워(활동 회원)도 활동 기록도 없는 빈 계정(가입만 한 계정, 분석까지 가지 않은 e2e 계정)은 채우지 않는다 (#530) -->
     <select id="findPopular" resultType="com.vibenote.follow.domain.Person">
         SELECT <include refid="personColumns"/>
         FROM users u
         WHERE u.status = 'ACTIVE' AND u.id &lt;&gt; #{me}
           AND NOT EXISTS (SELECT 1 FROM follows x WHERE x.follower_id = #{me} AND x.following_id = u.id)
+          AND (EXISTS (SELECT 1 FROM follows pf JOIN users pu ON pu.id = pf.follower_id AND pu.status = 'ACTIVE'
+                        WHERE pf.following_id = u.id)
+               OR EXISTS (SELECT 1 FROM activities ac WHERE ac.user_id = u.id))
           <if test="exclude != null and !exclude.isEmpty()">
               AND u.id NOT IN <foreach collection="exclude" item="id" open="(" separator="," close=")">#{id}</foreach>
           </if>
