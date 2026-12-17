@@ -127,6 +127,54 @@ class ConfigValueStripperTest {
     }
 
     @Test
+    void AC7_yml_따옴표_키와_여러_줄_문자열_흐름_모음도_값을_지우고_키만_남긴다_Codex_리뷰() {
+        String yml =
+                """
+                "endpoint": internal-endpoint
+                'quoted key': single-secret
+                message: "first-secret
+                  second-secret"
+                plain: first-plain
+                  second-plain
+                single: 'it''s
+                  still-secret'
+                flow: [one-secret,
+                  two-secret]
+                base: &base
+                  inner: inner-secret
+                merged:
+                  <<: *base
+                ? complex-secret
+                next: v
+                """;
+
+        String out = ConfigValueStripper.strip("application.yml", yml);
+
+        assertThat(out)
+                .doesNotContain(
+                        "internal-endpoint",
+                        "single-secret",
+                        "first-secret",
+                        "second-secret",
+                        "first-plain",
+                        "second-plain",
+                        "still-secret",
+                        "one-secret",
+                        "two-secret",
+                        "inner-secret",
+                        "complex-secret")
+                .contains(
+                        "\"endpoint\": «값 제거»",
+                        "'quoted key': «값 제거»",
+                        "message: «값 제거»",
+                        "base:",
+                        "inner: «값 제거»",
+                        "<<: «값 제거»",
+                        "next: «값 제거»");
+        assertThat(out.split("\\n", -1)).hasSize(yml.split("\\n", -1).length - 1);
+    }
+
+    @Test
     void AC7_설정_파일이_아니면_그대로다() {
         String java = "String password = \"abc\";";
         assertThat(ConfigValueStripper.strip("src/A.java", java)).isEqualTo(java);

@@ -15,21 +15,22 @@ public final class ConfigValueStripper {
 
     private static final Pattern PROPERTIES_LINE =
             Pattern.compile("^(\\s*[^#!\\s][^=:]*?\\s*[=:])\\s*\\S.*$");
-    private static final Pattern YAML_KEY_VALUE =
-            Pattern.compile("^(\\s*(?:-\\s+)?[^#\\s'\"][^:#]*?:)\\s+(?![|>]\\s*$)\\S.*$");
-    // 목록 값은 콜론이 있어도(https://…, jdbc:…) 지운다. "- key:"(값이 다음 줄)는 키라 둔다 (PR 리뷰)
-    private static final Pattern YAML_LIST_VALUE =
-            Pattern.compile("^(\\s*-)\\s+(?!.*:\\s*$)\\S.*$");
     // properties 공백 구분 (key value)
     private static final Pattern PROPERTIES_SPACE_LINE =
             Pattern.compile("^(\\s*[^#!\\s=:][^\\s=:]*)\\s+\\S.*$");
     // JSON 문자열을 앞에서부터 차례로 모두 소비한다. 뒤에 콜론이 붙으면(group 1) 키라 그대로 두고, 아니면(배열 안 값 포함) 지운다.
     // 미리 보기만 쓰면 두 문자열 사이 '": "'가 문자열로 잡힌다
     private static final Pattern JSON_STRING = Pattern.compile("\"(?:[^\"\\\\]|\\\\.)*\"(\\s*:)?");
-    // 여러 줄 값 머리: [- ][key: ][태그·앵커 ]|또는> [들여쓰기·잘라내기 표시] [# 주석]. 목록 항목 "- |"도 (Codex 리뷰)
-    private static final Pattern YAML_BLOCK_START =
-            Pattern.compile(
-                    "^(\\s*)(-\\s+)?([^#\\s'\"\\-][^:#]*:\\s*)?(?:[&!]\\S*\\s+)*[|>](?:[1-9][-+]?|[-+][1-9]?)?\\s*(?:#.*)?$");
+    // YAML은 형식을 하나씩 쫓지 않고 허용 목록으로 본다 (Codex 리뷰 2회): 키 줄은 키 이름만, 목록 값은 "-"만 남기고, 값 뒤에 이어지는 줄(여러
+    // 줄 값·따옴표 이어쓰기·흐름 모음)과 알아보지 못한 줄은 빈 줄로 둔다. 키는 일반·큰따옴표·작은따옴표 모두
+    private static final String YAML_KEY =
+            "(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^']|'')*'|[^\\s#'\"\\-?:,\\[\\]{}&*!|>%@`][^:#]*?|-[^\\s:#][^:#]*?)";
+    private static final Pattern YAML_KEY_LINE =
+            Pattern.compile("^(\\s*)(-\\s+)?(" + YAML_KEY + ")\\s*:(?:\\s+(.*))?$");
+    private static final Pattern YAML_LIST_ITEM = Pattern.compile("^(\\s*)-(?:\\s+(.*))?$");
+    // 값이 앵커·태그뿐이면(base: &base) 아래 줄이 그 키의 하위 키다
+    private static final Pattern YAML_ANCHOR_ONLY = Pattern.compile("^(?:[&!]\\S*\\s*)+(?:#.*)?$");
+    private static final Pattern YAML_DOC_MARKER = Pattern.compile("^(?:---|\\.\\.\\.)(?:\\s.*)?$");
     private static final Pattern JSON_SCALAR =
             Pattern.compile(
                     "(\"[^\"\\\\]*(?:\\\\.[^\"\\\\]*)*\"\\s*:\\s*)(\"(?:[^\"\\\\]|\\\\.)*\"|-?\\d[\\d.eE+-]*|true|false|null)");
@@ -116,39 +117,87 @@ public final class ConfigValueStripper {
 
     private static String yaml(String content) {
         StringBuilder out = new StringBuilder(content.length());
-        int blockIndent = -1;
+        int valueCol = -1; // 이 열보다 깊은 줄은 앞 값의 이어지는 줄
+        char quote = 0; // 닫히지 않은 따옴표 값
         boolean first = true;
         for (String line : (Iterable<String>) content.lines()::iterator) {
-            // 첫 줄이 빈 줄이어도 줄 수가 그대로여야 근거 줄 번호가 맞는다 (지운 줄도 빈 줄로 남긴다)
+            // 지운 줄도 빈 줄로 남겨 줄 수(근거 줄 번호)를 지킨다
             if (!first) {
                 out.append('\n');
             }
             first = false;
-            if (blockIndent >= 0) {
-                int indent = line.length() - line.stripLeading().length();
-                if (line.isBlank() || indent > blockIndent) {
-                    // 여러 줄 값(| >) 안의 줄은 지운다
+            if (quote != 0) {
+                if (closes(line, 0, quote)) {
+                    quote = 0;
+                }
+                continue;
+            }
+            int indent = line.length() - line.stripLeading().length();
+            if (valueCol >= 0) {
+                if (line.isBlank() || indent > valueCol) {
                     continue;
                 }
-                blockIndent = -1;
+                valueCol = -1;
             }
-            Matcher block = YAML_BLOCK_START.matcher(line);
-            if (block.matches()) {
-                blockIndent = block.group(1).length();
-                String head =
-                        (block.group(2) == null ? "" : block.group(2))
-                                + (block.group(3) == null ? "" : block.group(3).stripTrailing());
-                out.append(block.group(1)).append(head.stripTrailing()).append(' ').append(REMOVED);
+            String body = line.strip();
+            if (body.isEmpty() || body.startsWith("#") || YAML_DOC_MARKER.matcher(body).matches()) {
+                out.append(line);
                 continue;
             }
-            Matcher kv = YAML_KEY_VALUE.matcher(line);
-            if (kv.matches()) {
-                out.append(kv.group(1)).append(' ').append(REMOVED);
+            Matcher key = YAML_KEY_LINE.matcher(line);
+            if (key.matches()) {
+                String dash = key.group(2) == null ? "" : key.group(2);
+                String rest = key.group(4) == null ? "" : key.group(4).strip();
+                out.append(key.group(1)).append(dash).append(key.group(3)).append(':');
+                if (rest.isEmpty()
+                        || rest.startsWith("#")
+                        || YAML_ANCHOR_ONLY.matcher(rest).matches()) {
+                    continue;
+                }
+                out.append(' ').append(REMOVED);
+                valueCol = indent + dash.length();
+                quote = openQuote(rest);
                 continue;
             }
-            Matcher item = YAML_LIST_VALUE.matcher(line);
-            out.append(item.matches() ? item.group(1) + " " + REMOVED : line);
+            Matcher item = YAML_LIST_ITEM.matcher(line);
+            if (item.matches()) {
+                String rest = item.group(2) == null ? "" : item.group(2).strip();
+                out.append(item.group(1)).append('-');
+                if (rest.isEmpty() || rest.startsWith("#")) {
+                    continue;
+                }
+                out.append(' ').append(REMOVED);
+                valueCol = indent;
+                quote = openQuote(rest);
+            }
+            // 알아보지 못한 줄은 빈 줄
         }
         return out.toString();
+    }
+
+    /** 값이 따옴표로 시작해 그 줄에서 닫히지 않으면 그 따옴표, 아니면 0. */
+    private static char openQuote(String value) {
+        char q = value.charAt(0);
+        if (q != '"' && q != '\'') {
+            return 0;
+        }
+        return closes(value, 1, q) ? 0 : q;
+    }
+
+    /** from부터 닫는 따옴표가 있는가. 큰따옴표는 \\ 이스케이프, 작은따옴표는 '' 이스케이프. */
+    private static boolean closes(String s, int from, char q) {
+        for (int i = from; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (q == '"' && c == '\\') {
+                i++;
+            } else if (c == q) {
+                if (q == '\'' && i + 1 < s.length() && s.charAt(i + 1) == '\'') {
+                    i++;
+                } else {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

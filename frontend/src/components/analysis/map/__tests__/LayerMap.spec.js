@@ -125,6 +125,24 @@ describe('LayerMap (AX-1)', () => {
     expect(wrapper.find('[data-section="deleted-files"]').text()).toContain('LegacyController.java')
   })
 
+  it('AC33 바뀐 파일만 보기에서도 지워진 파일만 있는 모듈은 남아 삭제가 보인다 (Codex 리뷰)', async () => {
+    const wrapper = mount(LayerMap, {
+      props: {
+        layers: changedMap().layers,
+        changedOnly: true,
+        deletedFiles: [{ path: 'be/service/OldService.java', moduleKey: 'be/service' }],
+      },
+    })
+    expect(wrapper.findAll('[data-layer]').map((l) => l.attributes('data-layer'))).toEqual([
+      'API',
+      'SERVICE',
+    ])
+    await wrapper.find('[data-layer="SERVICE"] [data-action="toggle-layer"]').trigger('click')
+    await wrapper.find('[data-module="be/service"] [data-action="toggle-module"]').trigger('click')
+    expect(wrapper.find('[data-section="deleted-files"]').text()).toContain('OldService.java')
+    expect(wrapper.find('[data-module="be/service"] [data-file]').exists()).toBe(false)
+  })
+
   it('AC27 데이터 층을 펼치면 마이그레이션을 버전 순서로 보이고 누르면 연다', async () => {
     const mig = (fileId, name) => ({
       fileId,

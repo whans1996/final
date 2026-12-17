@@ -23,7 +23,7 @@ const props = defineProps({
 
 const CHANGE_LABEL = { ADDED: '새 파일', MODIFIED: '바뀜' }
 
-// changedOnly면 바뀐 파일만 남기고 빈 모듈·층은 뺀다
+// changedOnly면 바뀐 파일만 남기고 빈 모듈·층은 뺀다. 지워진 파일만 있는 모듈은 그 삭제를 보이도록 남긴다 (AC33, Codex 리뷰)
 const shown = computed(() => {
   if (!props.changedOnly) return props.layers
   const out = []
@@ -31,7 +31,9 @@ const shown = computed(() => {
     const modules = []
     for (const m of layer.modules) {
       const files = m.files.filter((f) => f.change)
-      if (files.length > 0) modules.push({ ...m, files, fileCount: files.length })
+      if (files.length > 0 || deletedByModule.value.has(m.key)) {
+        modules.push({ ...m, files, fileCount: files.length })
+      }
     }
     if (modules.length > 0) {
       out.push({ ...layer, modules, fileCount: modules.reduce((n, m) => n + m.fileCount, 0) })
