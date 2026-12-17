@@ -7,15 +7,17 @@ import CommandPalette from '@/components/shell/CommandPalette.vue'
 import HotkeyHelpDialog from '@/components/shell/HotkeyHelpDialog.vue'
 import { routes } from '@/router'
 import { useAuthStore } from '@/stores/auth'
-import { fetchReviewPlans } from '@/api/reviewPlans'
+import { fetchLearningSummary } from '@/api/learning'
 
 // 대시보드가 부르는 API (로그아웃 회귀 테스트). 다른 화면은 실제 호출이 실패해도 셸만 본다
 vi.mock('@/api/auth', () => ({ logout: vi.fn().mockResolvedValue(undefined) }))
-vi.mock('@/api/reviewPlans', () => ({
-  fetchReviewPlans: vi.fn().mockResolvedValue({ today: '2026-11-27', items: [], overdue: [] }),
+// NU-3 대시보드 3구역: 오늘의 길(학습 현황)·내 프로젝트(설명 준비도), 기록 더 보기는 펼칠 때 부른다
+vi.mock('@/api/learning', () => ({
+  fetchLearningSummary: vi.fn().mockResolvedValue({}),
+  fetchNcsProgress: vi.fn().mockResolvedValue({ units: [] }),
 }))
-vi.mock('@/api/analyses', () => ({
-  fetchAnalyses: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, size: 20 }),
+vi.mock('@/api/users', () => ({
+  fetchInterviewReadiness: vi.fn().mockResolvedValue({ projects: [] }),
 }))
 vi.mock('@/api/challenges', () => ({
   fetchMyChallenges: vi.fn().mockResolvedValue({ items: [], total: 0 }),
@@ -148,7 +150,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
   it('AC11 회원이 /dashboard에서 로그아웃하면 home(랜딩, LP-1 AC2)에 도착하고, 대시보드가 비회원 셸에서 다시 마운트되지 않는다', async () => {
     const wrapper = await mountApp('/dashboard', 'USER')
     const router = wrapper.vm.$router
-    expect(fetchReviewPlans).toHaveBeenCalledTimes(1)
+    expect(fetchLearningSummary).toHaveBeenCalledTimes(1)
 
     await wrapper.find('header button[aria-haspopup="menu"]').trigger('keydown', { key: 'Enter' })
     await flushPromises()
@@ -159,7 +161,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     await flushPromises()
 
     expect(useAuthStore().isLoggedIn).toBe(false)
-    expect(fetchReviewPlans).toHaveBeenCalledTimes(1)
+    expect(fetchLearningSummary).toHaveBeenCalledTimes(1)
     expect(wrapper.find('aside').exists()).toBe(false)
     expect(wrapper.find('header a[href="/login"]').exists()).toBe(true)
   })
@@ -178,7 +180,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
 
     expect(router.currentRoute.value.name).toBe('dashboard')
     expect(wrapper.find('aside').exists()).toBe(true)
-    expect(fetchReviewPlans).toHaveBeenCalledTimes(1)
+    expect(fetchLearningSummary).toHaveBeenCalledTimes(1)
   })
 
   it('LP-1 AC1 비회원이 /에 오면 앱 셸 없이 랜딩(윗막대·본문·푸터)만 그린다', async () => {

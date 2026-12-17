@@ -1,6 +1,6 @@
 <script setup>
 // 처음 온 회원의 단계 (WP-7 AC26, B7). learning-summary onboarding으로 끝낸 단계 ■, 남은 단계 □를 글자와 함께 보인다.
-// 둘 다 끝나면 부모가 이 절을 그리지 않는다 (onboardingDone).
+// 둘 다 끝나면 그리지 않는다 (onboardingDone). NU-3 AC15부터 오늘의 길(TodayPath) 안의 상태라 구역(section)이 아니다.
 // 이슈 466: 실제 행동 순서대로 ① 분석 요청(끝난 분석 1개) → ② 퀴즈 풀고 복습 시작(퀴즈 풀이 1개)으로 두고,
 // ②는 이어서 풀 퀴즈가 있으면 그 퀴즈로 바로 간다. 개념 카드 둘러보기는 끝냄 판정이 없는 선택 줄로 내린다.
 import { computed } from 'vue'
@@ -26,8 +26,8 @@ const steps = computed(() => {
 </script>
 
 <template>
-  <section class="rounded-md border border-border bg-surface p-4" data-section="onboarding">
-    <h2 class="text-lg">처음 오셨네요</h2>
+  <div class="rounded-md border border-border bg-surface p-4" data-part="onboarding">
+    <h3 class="m-0 text-lg">처음 오셨네요</h3>
     <ol class="m-0 mt-2 flex list-none flex-col gap-2 p-0">
       <li
         v-for="(step, i) in steps"
@@ -46,5 +46,5 @@ const steps = computed(() => {
       <span class="text-text-muted">선택 · </span>
       <RouterLink to="/concepts">개념 카드 둘러보기</RouterLink>
     </p>
-  </section>
+  </div>
 </template>
