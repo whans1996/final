@@ -51,6 +51,58 @@ class ConfigValueStripperTest {
     }
 
     @Test
+    void AC7_yml_목록_값은_콜론이_있어도_지우고_목록_안_키는_남긴다_PR_리뷰() {
+        String yml =
+                """
+                hosts:
+                  - https://internal.example.com
+                  - jdbc:mysql://db:3306/todo
+                users:
+                  - name: admin
+                    pass: p4ss
+                  -
+                """;
+
+        String out = ConfigValueStripper.strip("application.yml", yml);
+
+        assertThat(out)
+                .doesNotContain("internal.example.com", "jdbc:mysql", "admin", "p4ss")
+                .contains("hosts:", "users:", "- name: «값 제거»", "pass: «값 제거»");
+    }
+
+    @Test
+    void AC7_properties_공백_구분과_줄_이어쓰기_뒷줄도_지운다_PR_리뷰() {
+        String props = "db.password secret1\nlong.value=first\\\n    second-secret\nport 8080";
+
+        String out = ConfigValueStripper.strip("application.properties", props);
+
+        assertThat(out)
+                .doesNotContain("secret1", "first", "second-secret", "8080")
+                .contains("db.password «값 제거»", "long.value= «값 제거»", "port «값 제거»");
+        // 줄 번호(근거 줄)가 어긋나지 않게 줄 수는 그대로다
+        assertThat(out.split("\\n", -1)).hasSize(4);
+    }
+
+    @Test
+    void AC7_json_배열_안_문자열도_지운다_PR_리뷰() {
+        String out =
+                ConfigValueStripper.strip(
+                        "application.json", "{\"hosts\": [\"a.internal\", \"b.internal\"]}");
+
+        assertThat(out).doesNotContain("a.internal", "b.internal").contains("\"hosts\"");
+    }
+
+    @Test
+    void AC7_여러_줄_값을_지워도_줄_수는_그대로다_PR_리뷰() {
+        String yml = "\nkey: |\n  line1\n  line2\nnext: v";
+
+        String out = ConfigValueStripper.strip("application.yml", yml);
+
+        assertThat(out.split("\\n", -1)).hasSize(5);
+        assertThat(out).doesNotContain("line1", "line2");
+    }
+
+    @Test
     void AC7_설정_파일이_아니면_그대로다() {
         String java = "String password = \"abc\";";
         assertThat(ConfigValueStripper.strip("src/A.java", java)).isEqualTo(java);

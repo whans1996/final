@@ -148,7 +148,7 @@ class ModuleSummarizer {
                                     d.summary(),
                                     missing(ctx, m, d).isEmpty(),
                                     cacheKeys.get(m.key()),
-                                    response.model()));
+                                    LlmModelNames.cacheModel(model, response.model())));
                 }
                 if (layerSummary == null && parsed.layer() != null) {
                     layerSummary = parsed.layer().summary();
@@ -159,7 +159,7 @@ class ModuleSummarizer {
                                             layerContent,
                                             ctx.knownNames())
                                     .isEmpty();
-                    layerModel = response.model();
+                    layerModel = LlmModelNames.cacheModel(model, response.model());
                 }
             } catch (RuntimeException e) {
                 if (stop.apply(e)) {

@@ -77,6 +77,22 @@ class LlmCallGateTest {
     }
 
     @Test
+    void AC16_Retry_After가_60초보다_길면_60초만_기다린다_PR_리뷰() {
+        AtomicInteger calls = new AtomicInteger();
+        LlmClient client =
+                req -> {
+                    if (calls.incrementAndGet() == 1) {
+                        throw new LlmRateLimitedException(Duration.ofSeconds(86_400));
+                    }
+                    return OK;
+                };
+
+        gate(client, props(5, 1_000_000)).call(REQUEST);
+
+        assertThat(sleeps).containsExactly(Duration.ofSeconds(60));
+    }
+
+    @Test
     void AC16_max_retries를_다_쓰면_속도_제한_예외를_던진다() {
         AtomicInteger calls = new AtomicInteger();
         LlmClient client =

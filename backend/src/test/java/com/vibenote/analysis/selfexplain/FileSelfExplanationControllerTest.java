@@ -324,4 +324,44 @@ class FileSelfExplanationControllerTest extends IntegrationTestBase {
         mockMvc.perform(get(PATH, id, fileId).header("Authorization", bearer(me)))
                 .andExpect(jsonPath("$.items[0].id").value(org.hamcrest.Matchers.not((int) last)));
     }
+
+    @Test
+    void AC39_분석을_지워도_오늘_쓴_파일_설명은_한도에_남고_글은_지운다_PR_리뷰() throws Exception {
+        long me = user("se39d");
+        long gone = analysis(me, "DONE", false);
+        long goneFile = file(gone);
+        LocalDateTime now = LocalDateTime.now(KST).withNano(0);
+        for (int i = 0; i < 20; i++) {
+            jdbc.update(
+                    "INSERT INTO self_explanations (user_id, analysis_id, analysis_file_id, level,"
+                            + " text, status, requested_at) VALUES (?, ?, ?, 'JUNIOR', ?, 'DONE',"
+                            + " ?)",
+                    me,
+                    gone,
+                    goneFile,
+                    TEXT,
+                    now.minusSeconds(60 - i));
+        }
+
+        mockMvc.perform(delete("/api/analyses/{id}", gone).header("Authorization", bearer(me)))
+                .andExpect(status().isNoContent());
+
+        // 행은 남아(지운 것 포함 세기) 다른 분석에서도 한도가 그대로고, 글·결과는 지운다
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM self_explanations WHERE user_id = ? AND"
+                                        + " deleted_at IS NOT NULL AND text IS NULL",
+                                Integer.class,
+                                me))
+                .isEqualTo(20);
+        long id = analysis(me, "DONE", false);
+        long fileId = file(id);
+        mockMvc.perform(
+                        post(PATH, id, fileId)
+                                .header("Authorization", bearer(me))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body(TEXT, "[]")))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("CONCEPT_004"));
+    }
 }

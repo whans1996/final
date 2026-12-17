@@ -47,6 +47,12 @@
         WHERE s.id = #{id}
     </select>
 
+    <update id="softDeleteByAnalysis">
+        UPDATE self_explanations
+        SET text = NULL, result = NULL, cited_lines = NULL, deleted_at = COALESCE(deleted_at, #{now})
+        WHERE analysis_id = #{analysisId}
+    </update>
+
     <update id="complete">
         UPDATE self_explanations
         SET status = 'DONE', error_code = NULL, completed_at = #{now},

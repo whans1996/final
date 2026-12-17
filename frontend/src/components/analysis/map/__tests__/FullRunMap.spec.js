@@ -161,6 +161,26 @@ describe('FullRunMap (AX-1)', () => {
     expect(wrapper.find('[data-section="changed-filter"]').exists()).toBe(false)
   })
 
+  it('AX1 AC42 예전 바뀐 부분 주소(initialChanged)로 왔어도 기준이 없으면 거르지 않고 모든 층을 그린다 (ui 점검)', async () => {
+    fetchFullRun.mockResolvedValue(fullRun())
+    fetchAnalysisMap.mockResolvedValue(sampleMap())
+    const wrapper = mountMap({ initialChanged: true })
+    await flushPromises()
+    expect(wrapper.find('[data-section="changed-filter"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-layer]').length).toBeGreaterThan(1)
+  })
+
+  it('AX1 AC42 기준이 있으면 initialChanged로 "바뀐 파일만"을 켠 채 연다', async () => {
+    const map = sampleMap({ base: { analysisId: 41, versionNumber: 2 }, deletedFiles: [] })
+    map.layers[0].modules[0].files[1].change = 'MODIFIED'
+    fetchFullRun.mockResolvedValue(fullRun())
+    fetchAnalysisMap.mockResolvedValue(map)
+    const wrapper = mountMap({ mine: true, initialChanged: true })
+    await flushPromises()
+    expect(wrapper.find('[data-action="toggle-changed"]').element.checked).toBe(true)
+    expect(wrapper.findAll('[data-layer]').map((l) => l.attributes('data-layer'))).toEqual(['API'])
+  })
+
   it('AC26 패널에서 테스트를 누르면 그 파일 패널로 바뀐다', async () => {
     fetchFullRun.mockResolvedValue(fullRun())
     fetchAnalysisMap.mockResolvedValue(sampleMap())

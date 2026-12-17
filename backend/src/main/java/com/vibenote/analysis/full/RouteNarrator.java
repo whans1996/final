@@ -108,7 +108,7 @@ class RouteNarrator {
                     }
                 }
                 Map<Integer, Map<Integer, Draft>> again = Map.of();
-                String model2 = first.model();
+                String model2 = LlmModelNames.cacheModel(model, first.model());
                 if (!retry.isEmpty()) {
                     try {
                         LlmResponse second =

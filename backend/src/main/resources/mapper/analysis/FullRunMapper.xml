@@ -44,6 +44,18 @@
         <if test="before != null">AND updated_at &lt; #{before}</if>
     </update>
 
+    <update id="cancelRun">
+        UPDATE analysis_full_runs SET status = 'FAILED', error_code = #{errorCode}, phase = NULL, updated_at = #{now}
+        WHERE analysis_id = #{analysisId} AND status IN ('PENDING', 'RUNNING')
+    </update>
+
+    <!-- analysis_files.content_hash 인덱스(fk_analysis_files_blob). digest_hash는 그 파일의 content_hash와 같다 -->
+    <delete id="deleteOrphanDigests">
+        DELETE FROM file_digests
+        WHERE content_hash IN <foreach collection="hashes" item="h" open="(" separator="," close=")">#{h}</foreach>
+          AND NOT EXISTS (SELECT 1 FROM analysis_files f WHERE f.content_hash = file_digests.content_hash)
+    </delete>
+
     <select id="findFiles" resultType="com.vibenote.analysis.full.FullRunFile">
         SELECT analysis_files.id, path, layer, selected, content_hash, digest_hash, content
         FROM analysis_files

@@ -1,6 +1,6 @@
 -- 왜이코드 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V69
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V70
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -938,9 +938,9 @@ CREATE TABLE `self_explanations` (
   KEY `idx_self_explanations_status` (`status`),
   KEY `idx_self_explanations_file_user` (`analysis_file_id`,`user_id`,`requested_at`),
   KEY `fk_self_explanations_analysis` (`analysis_id`),
-  CONSTRAINT `fk_self_explanations_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_self_explanations_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_self_explanations_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_self_explanations_file` FOREIGN KEY (`analysis_file_id`) REFERENCES `analysis_files` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_self_explanations_file` FOREIGN KEY (`analysis_file_id`) REFERENCES `analysis_files` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_self_explanations_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 

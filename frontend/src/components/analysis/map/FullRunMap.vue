@@ -100,6 +100,8 @@ watch(map, (m) => {
 
 const hasLayers = computed(() => (map.value?.layers ?? []).length > 0)
 const baseId = computed(() => map.value?.base?.analysisId ?? null)
+// 기준 분석이 없으면 스위치가 없으므로 거르지 않는다 (예전 ?tab=changes 주소로 와서 initialChanged가 켜졌어도 빈 지도가 되지 않게, AX-1 ui 점검)
+const filterChanged = computed(() => changedOnly.value && baseId.value != null)
 
 function findFile(fileId) {
   for (const layer of map.value?.layers ?? [])
@@ -146,7 +148,7 @@ function openFileId(fileId) {
           :layers="map.layers"
           :selected-file-id="selectedFile?.fileId ?? null"
           :edges="edges"
-          :changed-only="changedOnly"
+          :changed-only="filterChanged"
           :deleted-files="map.deletedFiles ?? []"
           @select-file="selectedFile = $event"
         />

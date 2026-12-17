@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 229개 · 스키마 361개
+> WayCode API v1 · 엔드포인트 229개 · 스키마 365개
 
 ## 공통 규칙
 
@@ -1751,6 +1751,7 @@ AI가 모든 파일에 쓴 역할·요약·태그·근거 줄 (AX-1 AC8). 근거
 
 | 상태 | 설명 | 스키마 |
 |---|---|---|
+| 200 | 조회 성공 | [FileSelfExplanationListResponse](#fileselfexplanationlistresponse) |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 없거나 남의 분석 (ANALYSIS_404), 분석에 없는 파일 (ANALYSIS_001) | [ErrorResponse](#errorresponse) |
 
@@ -6322,6 +6323,26 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `id` | integer(int64) | 선택 | 설명 ID | `9` |
 | `status` | string: PENDING · DONE · FAILED | 선택 | 처리 상태 (접수 직후 PENDING) | `PENDING` |
 
+### FileSelfExplanationItem
+
+첨삭 항목
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `comment` | string | 선택 | 판정 이유 한 문장 | - |
+| `endLine` | integer(int32) · null 가능 | 선택 | 근거 끝 줄 | - |
+| `quote` | string · null 가능 | 선택 | 내 글에서 가리키는 구절 (내 글에 그대로 있을 때만, MISSING이면 null) | - |
+| `startLine` | integer(int32) · null 가능 | 선택 | 근거 시작 줄 (파일 안 범위일 때만) | - |
+| `verdict` | string: CORRECT · PARTIAL · MISSING · WRONG | 선택 | CORRECT 맞음·PARTIAL 부분·MISSING 빠짐·WRONG 틀린 말 | - |
+
+### FileSelfExplanationListResponse
+
+그 파일의 내 설명 목록
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `items` | [FileSelfExplanationResponse](#fileselfexplanationresponse)[] | 선택 | 최근 요청 순, 최대 5개 | - |
+
 ### FileSelfExplanationRequest
 
 파일 단위 내 말로 설명 요청
@@ -6330,6 +6351,30 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 |---|---|---|---|---|
 | `citedLines` | [LineRange](#linerange)[] · null 가능 | 선택 | 근거로 넣은 코드 줄 범위 (0~5개, 파일 줄 수 안) | - |
 | `text` | string | 선택 | 파일이 하는 일을 내 말로 쓴 설명 (앞뒤 공백을 뺀 30~1000자) | `TodoController는 /api/todos 요청을 받아 서비스에 넘기고 결과를 JSON으로 돌려준다.` |
+
+### FileSelfExplanationResponse
+
+파일 단위 내 말로 설명 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `citedLines` | [LineRange](#linerange)[] | 선택 | 근거로 넣은 줄 | - |
+| `errorCode` | string · null 가능 | 선택 | 실패 코드 (FAILED일 때만) | `LLM_502` |
+| `fileId` | integer(int64) | 선택 | 파일 ID | `31` |
+| `id` | integer(int64) | 선택 | 설명 ID | `9` |
+| `requestedAt` | string(date-time) | 선택 | 요청 시각 | `2026-12-17T10:01:00+09:00` |
+| `result` | (복합 스키마) | 선택 | 첨삭 결과 (DONE일 때만) | - |
+| `status` | string: PENDING · DONE · FAILED | 선택 | 처리 상태 | `DONE` |
+| `text` | string | 선택 | 내 글 | - |
+
+### FileSelfExplanationResult
+
+파일 단위 첨삭 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `feedback` | string | 선택 | 다음에 보충할 점 (200자 이하) | `메서드가 무엇을 돌려주는지까지 써 보세요.` |
+| `items` | [FileSelfExplanationItem](#fileselfexplanationitem)[] | 선택 | 첨삭 항목 (1~8개) | - |
 
 ### FileSymbol
 

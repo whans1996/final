@@ -1,5 +1,6 @@
 package com.vibenote.analysis.qa;
 
+import com.vibenote.analysis.full.ConfigValueStripper;
 import com.vibenote.llm.EmbeddingClient;
 import com.vibenote.llm.LlmBudget;
 import java.nio.charset.StandardCharsets;
@@ -67,6 +68,10 @@ public class FullEmbedder {
         }
         Map<String, String> texts = new LinkedHashMap<>();
         for (QaFile file : questions.findAllFiles(analysisId, false)) {
+            // AC7: 설정 파일은 값을 지운 본문만 보낸다는 약속이라 미리 임베딩하지 않는다 (PR 리뷰. 묻기 질문 때의 후보는 키워드 검색으로 남는다)
+            if (ConfigValueStripper.isConfig(file.path())) {
+                continue;
+            }
             for (CodeChunk chunk : ChunkRetriever.split(file)) {
                 texts.putIfAbsent(chunk.hash(), chunk.text());
             }

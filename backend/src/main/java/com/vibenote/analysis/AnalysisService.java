@@ -763,7 +763,7 @@ public class AnalysisService {
         if (!hashes.isEmpty()) {
             analysisMapper.deleteOrphanBlobs(hashes);
         }
-        events.publishEvent(new AnalysisDeletedEvent(analysisId));
+        events.publishEvent(new AnalysisDeletedEvent(analysisId, hashes));
     }
 
     /**

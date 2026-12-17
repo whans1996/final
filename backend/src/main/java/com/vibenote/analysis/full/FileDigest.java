@@ -20,4 +20,23 @@ public record FileDigest(
         DigestExtra extra,
         boolean grounded,
         int inputTokens,
-        int outputTokens) {}
+        int outputTokens) {
+
+    /** 캐시 키에 쓸 모델 이름으로 바꾼 사본 ({@link com.vibenote.llm.LlmModelNames#cacheModel}). */
+    FileDigest withModel(String cacheModel) {
+        return new FileDigest(
+                contentHash,
+                promptVersion,
+                cacheModel,
+                kind,
+                role,
+                summary,
+                tags,
+                symbols,
+                evidence,
+                extra,
+                grounded,
+                inputTokens,
+                outputTokens);
+    }
+}

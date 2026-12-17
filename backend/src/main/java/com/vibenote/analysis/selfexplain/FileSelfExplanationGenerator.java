@@ -3,6 +3,7 @@ package com.vibenote.analysis.selfexplain;
 import com.vibenote.analysis.explain.ExplainPrompts;
 import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.PromptTemplates;
+import com.vibenote.analysis.full.ConfigValueStripper;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.selfexplain.SelfExplanationSaveService;
@@ -95,7 +96,11 @@ public class FileSelfExplanationGenerator {
 
     private Optional<FileSelfExplanationResult> call(
             FileSelfExplanation explanation, FileSelfExplanationMapper.FileContext file) {
-        String content = file.content() == null ? "" : file.content();
+        // AC7과 같게 설정 파일은 값을 지운 본문을 보낸다 (지운 줄도 빈 줄로 남아 줄 번호는 그대로, PR 리뷰)
+        String content =
+                file.content() == null
+                        ? ""
+                        : ConfigValueStripper.strip(file.path(), file.content());
         int lineCount = FileSelfExplanationService.lineCount(content);
         String cited =
                 explanation.getCitedLines() == null || explanation.getCitedLines().length == 0

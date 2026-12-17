@@ -59,6 +59,8 @@ const orphanDeleted = computed(() => {
 })
 
 const fileName = (path) => path.slice(path.lastIndexOf('/') + 1)
+// 모듈 이름은 LLM 요약이 없거나 실패하면 null이다 (BE Module.name nullable). 폴더 이름으로 대신한다 (PR 리뷰)
+const moduleName = (m) => m.name || fileName(m.key.replace(/\/+$/, '')) || m.key
 
 // V12__x.sql·V1_2__y.sql 같은 Flyway 이름의 버전 (없으면 맨 뒤)
 function version(name) {
@@ -174,7 +176,7 @@ const guessBox = (grounded, summary) => (summary && !grounded ? 'border-dashed' 
           >
             <span class="flex flex-wrap items-center gap-2">
               <span aria-hidden="true">{{ openModules.has(m.key) ? '▾' : '▸' }}</span>
-              <span class="font-medium">{{ m.name }}</span>
+              <span class="font-medium">{{ moduleName(m) }}</span>
               <span class="font-num text-sm text-text-muted">{{ m.fileCount }}개</span>
               <BaseBadge v-if="m.summary && !m.grounded">추정</BaseBadge>
               <BaseBadge v-if="m.changed" data-badge="module-changed">{{

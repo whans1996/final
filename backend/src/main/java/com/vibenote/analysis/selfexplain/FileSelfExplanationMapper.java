@@ -16,6 +16,9 @@ public interface FileSelfExplanationMapper {
 
     void insert(FileSelfExplanation explanation);
 
+    /** 분석을 지우면 그 분석의 파일 단위 설명 글·결과를 지운다. 행은 하루 한도(AC39 "지운 것 포함")를 세려고 남긴다 (V70, PR 리뷰). */
+    int softDeleteByAnalysis(@Param("analysisId") long analysisId, @Param("now") LocalDateTime now);
+
     Optional<FileSelfExplanation> findById(@Param("id") long id);
 
     /** 그 파일의 내 설명, 지운 것 빼고 최근 순. */

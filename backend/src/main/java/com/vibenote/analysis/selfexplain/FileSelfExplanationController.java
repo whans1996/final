@@ -78,6 +78,7 @@ public class FileSelfExplanationController {
     @Operation(
             summary = "파일 단위 내 설명 목록",
             description = "그 파일에 내가 쓴 설명을 지운 것 빼고 최근 순 5개. PENDING이면 화면이 2초마다 다시 부른다.")
+    @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
             responseCode = "401",
             description = "토큰 없음·만료 (AUTH_401)",

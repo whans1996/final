@@ -22,6 +22,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class LlmCallGate {
 
+    static final Duration MAX_RETRY_AFTER = Duration.ofSeconds(60);
+
+    private static Duration min(Duration a, Duration b) {
+        return a.compareTo(b) <= 0 ? a : b;
+    }
+
     /** 한 글자 ≈ 0.4토큰(한국어·코드 섞임)으로 입력 토큰을 어림한다. 응답 뒤 실제 값으로 고친다. */
     static final double TOKENS_PER_CHAR = 0.4;
 
@@ -61,9 +67,10 @@ public class LlmCallGate {
         LlmRateLimitedException last = null;
         for (int attempt = 0; attempt <= properties.maxRetries(); attempt++) {
             if (attempt > 0) {
+                // 공급자가 보낸 Retry-After가 아주 길어도 실행기 스레드를 오래 잡지 않게 60초로 자른다 (PR 리뷰)
                 Duration wait =
                         last.retryAfter() != null
-                                ? last.retryAfter()
+                                ? min(last.retryAfter(), MAX_RETRY_AFTER)
                                 : Duration.ofSeconds(1L << Math.min(attempt, 5));
                 sleep(wait);
             }

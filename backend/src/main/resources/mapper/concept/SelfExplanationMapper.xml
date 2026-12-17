@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 내 말로 설명하기 (WP-7 AC32·AC33). self_explanations는 이 파일에서만 쓴다 -->
+<!-- 내 말로 설명하기 (WP-7 AC32·AC33). 카드 단위 행(concept_id IS NOT NULL)만 다룬다. 파일 단위 행은 AX-1 analysis/FileSelfExplanationMapper.xml, 하루 한도(countSince)는 둘을 합쳐 센다 -->
 <mapper namespace="com.vibenote.concept.selfexplain.SelfExplanationMapper">
 
     <resultMap id="explanation" type="com.vibenote.concept.selfexplain.SelfExplanation" autoMapping="true">

@@ -289,10 +289,26 @@ public class FullRunService {
                 FullRunJson.evidence(d.evidence()),
                 d.grounded(),
                 extra.verifies(),
-                extra.targets() == null ? List.of() : extra.targets(),
+                targets(analysisId, extra.targets(), owner),
                 extra.schemaChange(),
                 testedBy,
                 previous);
+    }
+
+    /** 테스트가 겨냥한 파일 경로. 주인이 아니면 선별 파일 경로만 보인다 (선별 밖 경로가 새지 않게, PR 리뷰). */
+    private List<String> targets(long analysisId, List<String> targets, boolean owner) {
+        if (targets == null || targets.isEmpty()) {
+            return List.of();
+        }
+        if (owner) {
+            return targets;
+        }
+        java.util.Set<String> selected =
+                mapper.findMapFiles(analysisId).stream()
+                        .filter(MapFileRow::selected)
+                        .map(MapFileRow::path)
+                        .collect(java.util.stream.Collectors.toSet());
+        return targets.stream().filter(selected::contains).toList();
     }
 
     /** AC32: 기준 분석의 같은 경로 파일 원문이 달랐으면 그 원문의 요약 (캐시에서, LLM 호출 없음). */

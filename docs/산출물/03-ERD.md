@@ -1,6 +1,6 @@
 # ER Diagram — 왜이코드
 
-> 작성 상태: 🟡 초안 (Flyway **V1~V68** 반영 + 12-18 V69(AX-1, 아래 그림·표·이력과 `Schema.sql`(V69, 테이블 66개)에 반영하고 전체 관계도 `diagrams/erd.png`는 ST-1 재생성 때), 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료, 12-07 V53~V55(WP-9) `cover_letter_checks`·꼬리 질문 답·고친 소개·자소서 하루 사용 기록, 12-14 V44 학습 루프 표 5개(`learning_days`·`learning_reads`·`concept_prerequisites`·`user_questions`·`self_explanations`)를 그림·테이블 목록에 더해 `Schema.sql`(V67) 테이블 61개와 대조 (ST-1), 12-15 V68(UC-2) `quiz_question_reports`·문항 근거·무효 시각을 `Schema.sql`(V68) 테이블 62개와 대조 (ST-1) · 12-17 전체 관계도 `diagrams/erd.png`(SchemaSpy, 테이블 62개, ST-1)). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
+> 작성 상태: 🟡 초안 (Flyway **V1~V68** 반영 + 12-18 V69·V70(AX-1, 아래 그림·표·이력과 `Schema.sql`(V70, 테이블 66개)에 반영하고 전체 관계도 `diagrams/erd.png`는 ST-1 재생성 때), 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료, 12-07 V53~V55(WP-9) `cover_letter_checks`·꼬리 질문 답·고친 소개·자소서 하루 사용 기록, 12-14 V44 학습 루프 표 5개(`learning_days`·`learning_reads`·`concept_prerequisites`·`user_questions`·`self_explanations`)를 그림·테이블 목록에 더해 `Schema.sql`(V67) 테이블 61개와 대조 (ST-1), 12-15 V68(UC-2) `quiz_question_reports`·문항 근거·무효 시각을 `Schema.sql`(V68) 테이블 62개와 대조 (ST-1) · 12-17 전체 관계도 `diagrams/erd.png`(SchemaSpy, 테이블 62개, ST-1)). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
 > **최종본 전체 그림**(`diagrams/erd.png`, 12-17 ST-1)은 Flyway **V1~V68**을 적용한 실제 DB(테이블 62개, `flyway_schema_history` 제외)에서 SchemaSpy로 만든 관계도다 (계획했던 MySQL Workbench Reverse Engineer 대신, 마이그레이션이 늘면 명령 한 번으로 다시 만들려고). 표마다 PK·FK와 주요 열만 보이고, 열 전체는 아래 도메인별 다이어그램과 `Schema.sql`을 본다.
 > 다시 만들기: 최신 DB를 띄운 MySQL 컨테이너에서 `docker run --rm --network container:<MySQL 컨테이너> -v <출력 폴더>:/output schemaspy/schemaspy -t mysql -host 127.0.0.1 -port 3306 -db <DB> -u <사용자> -p <비밀번호> -s <DB> -I flyway_schema_history -noimplied -norows -vizjs` → `diagrams/summary/relationships.real.compact.svg`를 PNG로 옮긴다 (브라우저 스크린샷 3590×5550).
 
@@ -208,8 +208,8 @@ erDiagram
     concepts ||--o{ user_questions : "문항 카드 (CASCADE)"
     users ||--o{ self_explanations : "내 말로 설명하기 (CASCADE, V44)"
     concepts |o--o{ self_explanations : "설명한 카드 (CASCADE, 파일 대상이면 NULL, V69)"
-    analyses ||--o{ self_explanations : "설명한 분석 (파일 대상, CASCADE, V69)"
-    analysis_files ||--o{ self_explanations : "설명한 파일 (CASCADE, V69)"
+    analyses ||--o{ self_explanations : "설명한 분석 (파일 대상, V70부터 SET NULL)"
+    analysis_files ||--o{ self_explanations : "설명한 파일 (V70부터 SET NULL: 분석을 지워도 하루 한도를 세려고 행을 남긴다)"
     analyses ||--o| analysis_full_runs : "전체 실행 작업 (CASCADE, V69 AX-1)"
     analyses ||--o{ analysis_modules : "모듈·층 요약 (CASCADE, V69)"
     analyses ||--o{ analysis_routes : "요청 경로 (CASCADE, V69)"
@@ -963,6 +963,7 @@ erDiagram
 | V67 | `analysis_flows`·`analysis_interviews`·`interview_answers`·`analysis_pitches`·`cover_letter_checks`·`self_explanations`·`analysis_level_runs`.`started_at`, `analysis_files.explain_started_at`, `analyses.concept_started_at`·`quiz_started_at` (NULL 가능): 실행기에서 시작한 시각. 멈춘 작업 감시가 대기열 시간을 빼고 이 시각부터 잰다 | UC-1 |
 | V68 | `quiz_questions.evidence` JSON(생성 때 원문에서 확인한 근거 `{path, quote}`)·`invalidated_at`(신고 인정 무효, `hidden_at`도 찍힘), 새 테이블 `quiz_question_reports`(UK `(user_id, question_id)`, 인덱스 `(question_id, status)`·`(status, updated_at)`, 회원·문항 FK CASCADE) | UC-2 |
 | V69 | AX-1: `analyses.full_analysis`(기본 0), 새 테이블 `file_digests`·`analysis_full_runs`·`analysis_modules`·`analysis_routes`, `analysis_files.digest_hash`·`digest_prompt_version`·`digest_model`·`module_key`, `analysis_concepts.origin`·`quiz_questions.origin`(PIPELINE·EXPANDED), `self_explanations.concept_id` NULL 허용 + `analysis_id`·`analysis_file_id`(FK CASCADE)·`cited_lines`·인덱스 `(analysis_file_id, user_id, requested_at)` | F-34 (AX-1) |
+| V70 | AX-1 PR 리뷰: `self_explanations`의 `analysis_id`·`analysis_file_id` FK를 CASCADE → SET NULL. 분석을 지우면 파일 단위 설명은 글·결과만 지우고(soft delete) 행은 하루 한도(AC39 "지운 것 포함")를 세려고 남긴다 | F-34 (AX-1) |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 

@@ -149,11 +149,11 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 
 ## 3. API 계약
 
-> 구현 후 `docs/api/openapi.json`과 일치해야 한다. Swagger Tag: `분석`(전체 실행·지도·경로), `개념 카드`(내 말로 설명은 기존 태그와 같게). 새 에러 코드는 `ANALYSIS_033`(분석이 끝나야 함)·`ANALYSIS_034`(전체 실행이 이미 진행 중)이다.
+> 구현 후 `docs/api/openapi.json`과 일치해야 한다. Swagger Tag: `분석`(전체 실행·지도·경로·파일 단위 내 말로 설명. 구현 대조 12-18: 파일 단위는 분석 하위 경로라 `분석` 태그로 두었다). 새 에러 코드는 `ANALYSIS_033`(분석이 끝나야 함)·`ANALYSIS_034`(전체 실행이 이미 진행 중)이다.
 
 ### `POST /api/analyses` (기존, 필드 추가)
 
-- multipart(ZIP) / JSON(URL) 둘 다 `fullAnalysis`(boolean, 선택, 기본 `true`)를 받는다.
+- 지금 요청처럼 multipart 한 형식(ZIP 파일 또는 `url` 파트)에 `fullAnalysis` 파트(`"true"`·`"false"`, 선택, 기본 `true`)를 더한다 (구현 대조 12-18: 요청 API가 처음부터 multipart 하나라 JSON 형식은 없다).
 
 ```json
 { "sourceUrl": "https://github.com/example/todo-app", "level": "JUNIOR", "consent": true, "fullAnalysis": true }
@@ -202,7 +202,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 
 ### `GET /api/analyses/{id}/map`
 
-- 권한: 분석을 볼 수 있는 사람. 주인이 아니면 AC21 규칙. `?changed=true`면 변경 파일과 그 조상만 (`change` 필드는 언제나 온다).
+- 권한: 분석을 볼 수 있는 사람. 주인이 아니면 AC21 규칙. `?changed=true`면 변경 파일과 그 조상만 (`change` 필드는 언제나 온다). 화면은 전체를 한 번 받고 "바뀐 파일만"을 화면에서 거른다(켜고 끌 때 다시 부르지 않게, 구현 대조 12-18). 기준 분석(`base`)이 없으면 거르지 않는다.
 - 응답 `200`
 
 ```json
@@ -309,24 +309,33 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 ```
 
 - 응답 `202` — `{ "id": 912, "status": "PENDING" }` (카드 단위 `SelfExplanationAcceptedResponse`와 같은 모양)
-- 결과 (`GET /api/self-explanations/{id}`, 기존 응답에 `target`·`items` 추가)
+- 결과 (`GET /api/analyses/{id}/files/{fileId}/self-explanations` — 그 파일에 내가 쓴 설명 최근 5개, 지운 것 제외. 화면은 PENDING이면 2초마다 다시 부른다. 카드 단건 조회 `GET /api/self-explanations/{id}`는 파일 행을 보이지 않는다. 구현 대조 12-18: 파일 패널은 목록 하나로 충분해 카드 조회 응답을 넓히지 않았다)
 
 ```json
 {
-  "id": 912,
-  "status": "DONE",
-  "target": { "type": "FILE", "analysisId": 42, "fileId": 101, "path": "backend/src/main/java/com/example/todo/web/TodoController.java" },
-  "text": "이 컨트롤러는 …",
   "items": [
-    { "verdict": "CORRECT", "sentence": "요청 본문을 @Valid로 검증한다는 점을 맞게 짚었어요.", "quote": "검증한 다음", "startLine": 31, "endLine": 31 },
-    { "verdict": "WRONG", "sentence": "201이 아니라 200을 돌려줍니다 (ResponseEntity.ok).", "quote": "201로 돌려줘요", "startLine": 37, "endLine": 37 },
-    { "verdict": "MISSING", "sentence": "로그인한 사용자 ID를 @AuthenticationPrincipal로 받는 부분이 빠졌어요.", "quote": null, "startLine": 30, "endLine": 30 }
-  ],
-  "feedback": "흐름은 맞게 잡았어요. 응답 코드와 사용자 식별 부분을 코드에서 다시 확인해 보세요.",
-  "requestedAt": "2026-12-17T11:20:03",
-  "completedAt": "2026-12-17T11:20:09"
+    {
+      "id": 912,
+      "fileId": 101,
+      "status": "DONE",
+      "text": "이 컨트롤러는 …",
+      "citedLines": [ { "startLine": 30, "endLine": 38 } ],
+      "result": {
+        "items": [
+          { "verdict": "CORRECT", "quote": "검증한 다음", "comment": "요청 본문을 @Valid로 검증한다는 점을 맞게 짚었어요.", "startLine": 31, "endLine": 31 },
+          { "verdict": "WRONG", "quote": "201로 돌려줘요", "comment": "201이 아니라 200을 돌려줍니다 (ResponseEntity.ok).", "startLine": 37, "endLine": 37 },
+          { "verdict": "MISSING", "quote": null, "comment": "로그인한 사용자 ID를 @AuthenticationPrincipal로 받는 부분이 빠졌어요.", "startLine": 30, "endLine": 30 }
+        ],
+        "feedback": "흐름은 맞게 잡았어요. 응답 코드와 사용자 식별 부분을 코드에서 다시 확인해 보세요."
+      },
+      "errorCode": null,
+      "requestedAt": "2026-12-17T11:20:03+09:00"
+    }
+  ]
 }
 ```
+
+- `result`는 DONE일 때만, `errorCode`는 FAILED일 때만 온다. 지우기는 카드 단위 `DELETE /api/self-explanations/{id}`.
 
 | 상태 | 코드 | 언제 |
 |---|---|---|
@@ -361,7 +370,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 | 화면/라우트 | `/analyses/new` → `AnalysisRequestView.vue`(도식·스위치), `/analyses/:id` → `AnalysisDetailView.vue`(머리 한 줄·탭 6·예전 탭 주소 바꿔 보내기) |
 | 컴포넌트 | 새: `analysis/map/LayerMap.vue`(층 → 모듈 → 파일 펼치기), `analysis/map/MapNodePanel.vue`, `analysis/FullRunProgress.vue`(`JobBadge` 재사용), `analysis/RouteList.vue`(실행 흐름 탭 "모든 요청 경로"), `analysis/FileSelfExplain.vue`(글·근거 칩·첨삭, `RedPen`·`EvidenceLink` 재사용), `analysis/ResultHeaderBar.vue`(한 줄 바), `analysis/ProjectGlance.vue`(옛 개요 카드). 고침: `AnalysisStructureTab.vue`(위 지도를 기본 보기로, 기존 그래프는 "파일 관계 보기"), `AnalysisFilesTab.vue`(먼저 쓰기·AI 설명 접힘), `AnalysisFlowsTab.vue`, `AnalysisQuizTab.vue`(보강 문항 묶음), `scripts/lib/demo/scenes.mjs` |
 | store | 새 store 없음. 지도·진행은 탭 컴포넌트 지역 상태, "AI 설명 열림"은 `localStorage` 키 `vibenote.explainOpen.<analysisId>`(기존 `vibenote.*` 키 관례) |
-| API 함수 | `src/api/analyses.js`: `fetchFullRun()`, `startFullRun()`, `fetchAnalysisMap()`, `fetchFileDigest()`, `fetchRoutes()`; `src/api/selfExplanations.js`: `createFileSelfExplanation()`, `fetchFileSelfExplanations()` |
+| API 함수 | `src/api/analyses.js`: `fetchFullRun()`, `startFullRun()`, `fetchAnalysisMap()`, `fetchFileDigest()`, `fetchRoutes()`; `requestFileSelfExplanation()`, `fetchFileSelfExplanations()` (파일 단위 내 말로 설명도 분석 하위 경로라 `analyses.js`에 둔다) |
 | 상태별 UI | 지도: 로딩 골격 / 전체 실행 OFF("모든 파일 해설을 켜면 …" + 주인에게 켜기 버튼) / RUNNING 진행 줄 / PARTIAL·FAILED 안내 + 주인 "빠진 것 다시 채우기" / 요약 없는 노드는 이름만. 경로: 0개 빈 상태. 내 말로 설명: PENDING 점 애니메이션(동작 줄이기면 정지) / FAILED 다시 시도 / 한도 429 문구 |
 | 디자인 | 물음길 규칙(NU-1): 층 상자·길 선, 추정 배지는 점선 테두리, 모바일 390에서 층 상자는 세로 쌓기. 모바일 탭 가림은 NU-2 결과를 따른다 |
 
@@ -371,11 +380,11 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 |---|---|
 | 파이프라인 단계 | 분석 DONE 뒤 별도 작업 `FullAnalysisJob`(실행기 `jobs.executors.full-run`, 스레드 2). 단계 DIGEST → MODULE → ROUTE → EXPAND(concept_expand + 기존 quiz·quiz_check) → EMBED. 내 말로 설명(파일)은 요청 시 `SelfExplanationLauncher` 재사용 |
 | 새 `LlmStage` | `DIGEST`(digest), `MODULE`(module), `ROUTE`(route), `CONCEPT_EXPAND`(concept_expand), `FILE_SELF_EXPLAIN`(file_self_explain) |
-| 프롬프트 파일 | 수준 무관 `prompts/digest/common.md`, `module/common.md`, `route/common.md`, `concept_expand/common.md`. `file_self_explain/{beginner,junior,senior}.md`(회원 수준). 구분자 이스케이프·인젝션 방어 문구는 기존 템플릿과 같게. 기존 단계 프롬프트는 고치지 않는다 |
+| 프롬프트 파일 | 수준 무관 `prompts/digest/common.md`, `module/common.md`, `route/common.md`, `concept_expand/common.md`. `file_self_explain/common.md` 하나에 회원 수준을 `{{level}}`로 넣는다(구현 대조 12-18, Mock fixture도 `llm-fixtures/file_self_explain.json` 하나). 구분자 이스케이프·인젝션 방어 문구는 기존 템플릿과 같게. 기존 단계 프롬프트는 고치지 않는다 |
 | 모델 | 설정값 `llm.openai.stage-models`(gms도 같은 키): `digest: gpt-4.1-mini`, `module`·`route`·`concept_expand`: **`gpt-4.1`**, `file_self_explain`: `gpt-4.1-mini`. 새 키는 `stage-models` 키 검증 목록에 더한다 |
 | 입력 | DIGEST: 파일 10개씩 키 가린 원문(설정 파일은 값 제거, 6,000자 넘으면 앞부분 + 메서드 목록) + 파일 경로·층·종류(구현 때 정적 이웃 입력은 뺌: 경로 목록으로 테스트 대상만 고른다). MODULE: 하위 파일 요약만. ROUTE: 경로 5개씩, 단계별 파일·메서드 본문(메서드 줄 범위만, 단계당 2,000자). CONCEPT_EXPAND: 모듈 요약 + 파일 요약(선별 밖) + 기존 개념 이름 목록. FILE_SELF_EXPLAIN: 파일 원문(번호 붙은 줄) + 내 글 + 근거 칩 |
 | 출력 JSON 스키마 | `llm-schemas/{digest,module,route,concept_expand,file_self_explain}.json` (아래 요지) |
-| Mock fixture | `llm-fixtures/{digest,module,route,concept_expand}.json`, `llm-fixtures/file_self_explain/<level>.json`. DIGEST·MODULE·ROUTE는 묶음 `no`마다 항목이 있어야 하므로 `MockLlmClient`가 **프롬프트의 번호·경로마다 결정적 항목을 만든다**(`fillQuizChecks`와 같은 방식, 경로 기반 문구, 심볼은 입력에 실제로 있는 첫 메서드 이름). 원본 문구는 dev(DS-02-01)·저장소 자신에서만 |
+| Mock fixture | `llm-fixtures/{digest,module,route,concept_expand}.json`, `llm-fixtures/file_self_explain.json`(수준 공통). DIGEST·MODULE·ROUTE는 묶음 `no`마다 항목이 있어야 하므로 `MockLlmClient`가 **프롬프트의 번호·경로마다 결정적 항목을 만든다**(`fillQuizChecks`와 같은 방식, 경로 기반 문구, 심볼은 입력에 실제로 있는 첫 메서드 이름). 원본 문구는 dev(DS-02-01)·저장소 자신에서만 |
 | 캐시·재사용 | 파일 요약 `(content_hash, prompt_version, model)`, 모듈 `(하위 해시, prompt_version, model)`, 경로 `(단계 파일 해시들, prompt_version, model)`, 임베딩 `(chunk_hash, model)`. `prompt_version`은 각 `common.md` 첫 줄 `<!-- v1 -->`에서 읽는다 |
 | 속도·예산 | `analysis.full.concurrency`(4), `analysis.full.tokens-per-minute`(설정, 기본 200000 — OpenAI 등급을 모르므로 보수적으로), `max-retries`(5), 429 백오프. `llm.budget.daily-tokens`(기본 20,000,000, 환경변수 `LLM_DAILY_TOKEN_LIMIT`) |
 
@@ -387,7 +396,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 // module.json: { "modules": [ { "no": 1, "name": "할 일 API", "summary": "…", "symbols": ["TodoController"] } ], "layer": { "summary": "…" } }
 // route.json: { "routes": [ { "no": 1, "steps": [ { "order": 1, "sentence": "…", "symbols": ["addTodo"] } ] } ] }
 // concept_expand.json: { "concepts": [ { "name": "트랜잭션 전파", "reason": "…", "evidence": { "path": "…", "startLine": 12, "endLine": 20, "symbol": "transfer" } } ] }
-// file_self_explain.json: { "items": [ { "verdict": "CORRECT|PARTIAL|MISSING|WRONG", "sentence": "…", "quote": "…", "startLine": 31, "endLine": 31 } ], "feedback": "…" }
+// file_self_explain.json: { "items": [ { "verdict": "CORRECT|PARTIAL|MISSING|WRONG", "quote": "…", "comment": "…", "startLine": 31, "endLine": 31 } ], "feedback": "…" }
 ```
 
 ## 7. 테스트 계획
@@ -438,7 +447,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/AX-1-ai-full-file-analysis` (레인 `ax-1`, BE :8082 · FE :5175, DB `vibenote_ax_1`)
-- [x] Flyway `V69__ax1_full_analysis.sql`
+- [x] Flyway `V69__ax1_full_analysis.sql`, `V70__ax1_self_explanation_keep_on_delete.sql`(PR 리뷰: 파일 단위 내 말로 설명 FK를 SET NULL로, 분석 삭제 뒤에도 하루 한도 유지)
 - [x] C1 ①② BE (AC1~AC17): AC별 실패 테스트(red) → 구현(green) (`0c46a692`)
 - [x] C2 지도 화면 (AC18~AC21) + 요청 화면 스위치·도식 (AC1 FE). 간선은 펼친 파일 줄의 "이어진 파일"로 적는다 (상자 안 선 그리기 대신, 층 상자가 세로로 쌓이는 모바일에서도 읽힌다)
 - [x] C3 요청 경로 (AC22~AC25). 컨트롤러 메서드는 매핑 어노테이션 뒤 첫 메서드 이름으로 찾고(`ApiDetector.handlers`), 다음 단계는 앞 메서드 본문의 `x.메서드(` 호출 중 IMPORT 간선으로 이어진 다음 층 파일에 선언된 메서드만 잇는다 (인터페이스면 본문 있는 구현). 경로 캐시 키는 프롬프트 버전·모델을 해시에 넣어 `analysis_routes.cache_key` 하나로 둔다. 목록은 실행 흐름 탭 맨 위 "모든 요청 경로" 접힘(열 때 불러옴)

@@ -35,6 +35,14 @@ describe('LayerMap (AX-1)', () => {
     expect(wrapper.find('[data-module]').exists()).toBe(false)
   })
 
+  it('AC18 모듈 이름이 없으면(요약 실패) 폴더 이름으로 보인다 (PR 리뷰)', async () => {
+    const map = sampleMap()
+    map.layers[0].modules[0].name = null
+    const wrapper = mount(LayerMap, { props: { layers: map.layers } })
+    await wrapper.find('[data-layer="API"] [data-action="toggle-layer"]').trigger('click')
+    expect(wrapper.find('[data-module="be/web"] .font-medium').text()).toBe('web')
+  })
+
   it('AC18 펼치기는 버튼이라 키보드(Enter·Space)로도 된다', () => {
     const wrapper = mountMap()
     for (const b of wrapper.findAll('[data-action="toggle-layer"]')) {

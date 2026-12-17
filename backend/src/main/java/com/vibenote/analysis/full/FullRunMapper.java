@@ -56,6 +56,15 @@ public interface FullRunMapper {
             @Param("before") LocalDateTime before,
             @Param("now") LocalDateTime now);
 
+    /** 분석을 지우면 진행 중 실행을 FAILED로 바꿔 작업의 다음 진행 저장이 0행이 되어 멈추게 한다 (PR 리뷰). */
+    int cancelRun(
+            @Param("analysisId") long analysisId,
+            @Param("errorCode") String errorCode,
+            @Param("now") LocalDateTime now);
+
+    /** 지운 파일들의 내용 해시 중 더 쓰는 파일이 없는 요약 캐시를 지운다 (file_blobs 정리와 같은 방식, PR 리뷰). */
+    int deleteOrphanDigests(@Param("hashes") Collection<String> hashes);
+
     /** doc 층을 뺀 분석 파일 + 원문. */
     List<FullRunFile> findFiles(long analysisId);
 

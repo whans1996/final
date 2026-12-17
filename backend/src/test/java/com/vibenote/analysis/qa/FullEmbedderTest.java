@@ -234,6 +234,22 @@ class FullEmbedderTest extends IntegrationTestBase {
     }
 
     @Test
+    void AC7_AC30_설정_파일은_미리_임베딩하지_않는다_PR_리뷰() {
+        long id = sample();
+        file(
+                id,
+                "be/resources/application.yml",
+                false,
+                "# " + nonce + "\nspring:\n  datasource:\n    password: abc123\n");
+
+        FullEmbedder.Result r = embedder(fake).embed(userOf(id), id, (d, t, f) -> {});
+
+        assertThat(r.total()).isEqualTo(5);
+        assertThat(fake.calls).hasSize(1);
+        assertThat(fake.calls.get(0)).noneMatch(text -> text.contains("abc123"));
+    }
+
+    @Test
     void AC30_임베딩을_쓸_수_없으면_건너뛴다() {
         long id = sample();
 

@@ -555,6 +555,40 @@ class FullRunIntegrationTest extends IntegrationTestBase {
         assertThat(run(id).errorCode()).isEqualTo("LLM_BUDGET");
     }
 
+    @Test
+    void AC5_실행이_멈추면_아직_호출하지_않은_요약_묶음은_부르지_않는다_PR_리뷰() {
+        long me = user("ac5stop");
+        long id = analysis(me, true, false);
+        // 묶음 10개씩 5묶음, 동시 호출 4 → 다섯째 묶음은 앞 묶음이 끝난 뒤에야 시작한다
+        for (int i = 0; i < 50; i++) {
+            file(id, "be/service/S" + i + ".java", "service", false, java("S" + i));
+        }
+        Object lock = new Object();
+        java.util.concurrent.atomic.AtomicBoolean cancelled =
+                new java.util.concurrent.atomic.AtomicBoolean();
+        doAnswer(
+                        inv -> {
+                            LlmRequest req = inv.getArgument(0);
+                            if (req.stage() == LlmStage.DIGEST) {
+                                // 첫 호출이 분석 삭제처럼 실행을 멈춘다. 다른 묶음은 이 취소가 끝난 뒤에 진행한다
+                                synchronized (lock) {
+                                    if (cancelled.compareAndSet(false, true)) {
+                                        mapper.cancelRun(
+                                                id, "ANALYSIS_404", LocalDateTime.now(clock));
+                                    }
+                                }
+                            }
+                            return inv.callRealMethod();
+                        })
+                .when(llmClient)
+                .complete(any());
+
+        runNow(id);
+
+        assertThat(requests(LlmStage.DIGEST)).hasSizeLessThanOrEqualTo(4);
+        assertThat(run(id).status()).isEqualTo("FAILED");
+    }
+
     // ── AC21 남의 지도 ──
 
     @Test

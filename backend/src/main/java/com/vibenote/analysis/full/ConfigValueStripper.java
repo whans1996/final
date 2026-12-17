@@ -17,7 +17,15 @@ public final class ConfigValueStripper {
             Pattern.compile("^(\\s*[^#!\\s][^=:]*?\\s*[=:])\\s*\\S.*$");
     private static final Pattern YAML_KEY_VALUE =
             Pattern.compile("^(\\s*(?:-\\s+)?[^#\\s'\"][^:#]*?:)\\s+(?![|>]\\s*$)\\S.*$");
-    private static final Pattern YAML_LIST_VALUE = Pattern.compile("^(\\s*-)\\s+[^\\s:][^:]*$");
+    // 목록 값은 콜론이 있어도(https://…, jdbc:…) 지운다. "- key:"(값이 다음 줄)는 키라 둔다 (PR 리뷰)
+    private static final Pattern YAML_LIST_VALUE =
+            Pattern.compile("^(\\s*-)\\s+(?!.*:\\s*$)\\S.*$");
+    // properties 공백 구분 (key value)
+    private static final Pattern PROPERTIES_SPACE_LINE =
+            Pattern.compile("^(\\s*[^#!\\s=:][^\\s=:]*)\\s+\\S.*$");
+    // JSON 문자열을 앞에서부터 차례로 모두 소비한다. 뒤에 콜론이 붙으면(group 1) 키라 그대로 두고, 아니면(배열 안 값 포함) 지운다.
+    // 미리 보기만 쓰면 두 문자열 사이 '": "'가 문자열로 잡힌다
+    private static final Pattern JSON_STRING = Pattern.compile("\"(?:[^\"\\\\]|\\\\.)*\"(\\s*:)?");
     private static final Pattern YAML_BLOCK_START =
             Pattern.compile("^(\\s*)[^#\\s][^:]*:\\s*[|>][-+]?\\s*$");
     private static final Pattern JSON_SCALAR =
@@ -45,33 +53,75 @@ public final class ConfigValueStripper {
         }
         String name = path.substring(path.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);
         if (name.endsWith(".properties")) {
-            return eachLine(content, ConfigValueStripper::properties);
+            return properties(content);
         }
         if (name.endsWith(".yml") || name.endsWith(".yaml")) {
             return yaml(content);
         }
         if (name.endsWith(".json")) {
-            return JSON_SCALAR
-                    .matcher(content)
-                    .replaceAll(m -> Matcher.quoteReplacement(m.group(1) + "\"" + REMOVED + "\""));
+            String scalars =
+                    JSON_SCALAR
+                            .matcher(content)
+                            .replaceAll(
+                                    m ->
+                                            Matcher.quoteReplacement(
+                                                    m.group(1) + "\"" + REMOVED + "\""));
+            return JSON_STRING
+                    .matcher(scalars)
+                    .replaceAll(
+                            m ->
+                                    Matcher.quoteReplacement(
+                                            m.group(1) != null
+                                                    ? m.group()
+                                                    : "\"" + REMOVED + "\""));
         }
         return JS_PROPERTY_STRING
                 .matcher(content)
                 .replaceAll(m -> Matcher.quoteReplacement(m.group(1) + "'" + REMOVED + "'"));
     }
 
-    private static String properties(String line) {
-        Matcher m = PROPERTIES_LINE.matcher(line);
-        return m.matches() ? m.group(1) + " " + REMOVED : line;
+    /** 줄 이어쓰기(끝 \\) 뒷줄은 빈 줄로 둬 줄 번호를 지킨다. */
+    private static String properties(String content) {
+        StringBuilder out = new StringBuilder(content.length());
+        boolean first = true;
+        boolean continued = false;
+        for (String line : (Iterable<String>) content.lines()::iterator) {
+            if (!first) {
+                out.append('\n');
+            }
+            first = false;
+            boolean endsWithBackslash = line.endsWith("\\");
+            if (continued) {
+                continued = endsWithBackslash;
+                continue;
+            }
+            Matcher m = PROPERTIES_LINE.matcher(line);
+            if (m.matches()) {
+                out.append(m.group(1)).append(' ').append(REMOVED);
+                continued = endsWithBackslash;
+                continue;
+            }
+            Matcher space = PROPERTIES_SPACE_LINE.matcher(line);
+            if (space.matches()) {
+                out.append(space.group(1)).append(' ').append(REMOVED);
+                continued = endsWithBackslash;
+                continue;
+            }
+            out.append(line);
+        }
+        return out.toString();
     }
 
     private static String yaml(String content) {
         StringBuilder out = new StringBuilder(content.length());
         int blockIndent = -1;
+        boolean first = true;
         for (String line : (Iterable<String>) content.lines()::iterator) {
-            if (!out.isEmpty()) {
+            // 첫 줄이 빈 줄이어도 줄 수가 그대로여야 근거 줄 번호가 맞는다 (지운 줄도 빈 줄로 남긴다)
+            if (!first) {
                 out.append('\n');
             }
+            first = false;
             if (blockIndent >= 0) {
                 int indent = line.length() - line.stripLeading().length();
                 if (line.isBlank() || indent > blockIndent) {
@@ -93,17 +143,6 @@ public final class ConfigValueStripper {
             }
             Matcher item = YAML_LIST_VALUE.matcher(line);
             out.append(item.matches() ? item.group(1) + " " + REMOVED : line);
-        }
-        return out.toString();
-    }
-
-    private static String eachLine(String content, java.util.function.UnaryOperator<String> op) {
-        StringBuilder out = new StringBuilder(content.length());
-        for (String line : (Iterable<String>) content.lines()::iterator) {
-            if (!out.isEmpty()) {
-                out.append('\n');
-            }
-            out.append(op.apply(line));
         }
         return out.toString();
     }

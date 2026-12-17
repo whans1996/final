@@ -43,7 +43,8 @@ function plain(label) {
         <span class="sr-only">{{ open ? '수준·고른 기준 접기' : '수준·고른 기준 펼치기' }}</span>
       </button>
       <template v-if="nextAction">
-        <span aria-hidden="true" class="text-text-muted">·</span>
+        <!-- 640 미만에서는 다음 할 일이 다음 줄로 내려가 줄 끝에 점만 남으므로 숨긴다 (ui 점검) -->
+        <span aria-hidden="true" class="hidden text-text-muted sm:inline">·</span>
         <RouterLink
           :to="nextAction.to"
           class="inline-flex min-h-10 items-center font-bold text-primary"

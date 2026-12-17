@@ -35,6 +35,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -236,10 +237,22 @@ public class FullAnalysisJob {
         for (int i = 0; i < targets.size(); i += size) {
             batches.add(targets.subList(i, Math.min(targets.size(), i + size)));
         }
+        // 묶음을 한꺼번에 띄우면 모두 시작 때 멈춤 검사를 통과한 뒤 호출 문 앞에서 기다린다. 동시 호출 수만큼만 돌려 멈춤(분석 삭제·예산)을
+        // 실제로 부르기 직전에 다시 보게 한다 (PR 리뷰)
+        Semaphore running = new Semaphore(Math.max(1, properties.concurrency()), true);
         try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
             List<Future<?>> futures = new ArrayList<>();
             for (List<DigestTarget> batch : batches) {
-                futures.add(pool.submit(() -> digestBatch(run, ctx, batch, done, failed, total)));
+                futures.add(
+                        pool.submit(
+                                () -> {
+                                    running.acquireUninterruptibly();
+                                    try {
+                                        digestBatch(run, ctx, batch, done, failed, total);
+                                    } finally {
+                                        running.release();
+                                    }
+                                }));
             }
             for (Future<?> f : futures) {
                 try {
@@ -283,13 +296,17 @@ public class FullAnalysisJob {
             return;
         }
         LocalDateTime now = now();
+        String requested = modelNames.modelFor(LlmStage.DIGEST);
         tx.executeWithoutResult(
                 s -> {
                     for (DigestTarget t : batch) {
-                        FileDigest d = result.digests().get(t.fileId());
-                        if (d == null) {
+                        FileDigest found = result.digests().get(t.fileId());
+                        if (found == null) {
                             continue;
                         }
+                        // AC15: 응답 모델 이름(날짜 붙음)이 아니라 조회에 쓰는 요청 모델 이름으로 저장한다
+                        FileDigest d =
+                                found.withModel(LlmModelNames.cacheModel(requested, found.model()));
                         mapper.insertDigest(row(d), now);
                         mapper.attachDigest(
                                 t.fileId(), d.contentHash(), d.promptVersion(), d.model());
@@ -561,7 +578,8 @@ public class FullAnalysisJob {
         a.setPath(f.path());
         a.setLayer(f.layer());
         a.setSelected(f.selected());
-        a.setContent(f.content());
+        // AC7: 보강 퀴즈 입력도 설정 파일은 값을 지운 본문 (PR 리뷰)
+        a.setContent(ConfigValueStripper.strip(f.path(), f.content()));
         return a;
     }
 
