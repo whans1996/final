@@ -160,6 +160,26 @@ describe('팀 목표 길 (NU-1g AC-T5)', () => {
     // 이름은 화면 읽기 프로그램용 글로 남는다
     expect(many.findAll('[data-challenge-member]')).toHaveLength(8)
     expect(many.get('[data-challenge-member="100"]').text()).toContain('member0')
+    expect(few.find('[data-role="crowded-results"]').exists()).toBe(false)
+  })
+
+  it('NU-3 7명 이상이면 점 아래 접힌 "팀원별 결과 보기"에 이름·달성·결과를 눈으로도 보인다 (Codex P2)', () => {
+    const members = Array.from({ length: 7 }, (_, i) => ({
+      userId: 100 + i,
+      nickname: `김민${i}`,
+      role: 'MEMBER',
+      attempt: i === 0 ? { score: 4, total: 5 } : null,
+      achieved: i === 0,
+    }))
+    const many = mount(TeamChallengeProgress, {
+      props: { challenge: challenge({ members, memberCount: 7, achievedMemberCount: 1 }) },
+    })
+    const details = many.get('details[data-role="crowded-results"]')
+    expect(details.get('summary').text()).toBe('팀원별 결과 보기')
+    const rows = details.findAll('li').map((li) => li.text())
+    expect(rows).toHaveLength(7)
+    expect(rows[0]).toBe('○ 김민0 · 80%')
+    expect(rows[1]).toBe('– 김민1 · 풀이 없음')
   })
 
   it('NU1g AC-G3 동작 줄이기면 끝 상태이고 다시 보기 버튼이 없다', async () => {

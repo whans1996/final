@@ -33,7 +33,7 @@ const stations = computed(() => {
     delay: `${(0.3 + i * Math.min(0.3, 1.2 / n)).toFixed(2)}s`,
   }))
 })
-// 팀은 최대 10명이라 좁은 화면에서 점이 겹치지 않게 6명이 넘으면 점을 줄이고 이름을 뺀다(이름은 아래 목록에 있다)
+// 팀은 최대 10명이라 좁은 화면에서 점이 겹치지 않게 6명이 넘으면 점을 줄이고 이름을 뺀다(이름은 아래 접힌 "팀원별 결과 보기"에 있다)
 const crowded = computed(() => stations.value.length > 6)
 const stationLabel = (s) => `${s.achieved ? '○' : '–'}${crowded.value ? '' : ` ${s.nickname}`}`
 // 길(4%~96%) 안에서 마지막으로 달성한 팀원 점까지 채운다
@@ -137,6 +137,17 @@ const pathLabel = computed(
         >
       </li>
     </ol>
+
+    <!-- 7명 이상이면 점에서 이름을 빼므로, 같은 첫 글자 팀원을 구별할 수 있게 접힌 목록으로 이름·달성·결과를 둔다 (Codex P2) -->
+    <details v-if="crowded" class="text-sm" data-role="crowded-results">
+      <summary class="cursor-pointer text-text-muted">팀원별 결과 보기</summary>
+      <ul class="m-0 mt-1 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
+        <li v-for="s in stations" :key="s.userId">
+          {{ s.achieved ? '○' : '–' }} {{ s.nickname }} ·
+          {{ s.attempt ? `${attemptRate(s.attempt)}%` : '풀이 없음' }}
+        </li>
+      </ul>
+    </details>
 
     <p class="flex flex-wrap items-center gap-2">
       <span data-role="progress"
