@@ -143,7 +143,9 @@ async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
   // WP-5 AC6: 코드 지도 탭에서 흐름을 겹치면 주소에 flow가 붙고 범례가 흐름 선로를 설명한다.
   // 흐름 파일이 지도에 없으면 "이 흐름의 파일이 지도에 없어요"가 뜬다. 둘 중 하나면 통과 (Codex #434).
   // 범례는 접혀 있어(UC-4 M4) 펼쳐서 본다. NU-2 AC6부터 mock 흐름 단계도 이 분석 파일을 가리켜 보통 범례 쪽이다
+  // AX-1 AC18: 코드 지도 기본 보기는 층 지도라 흐름 겹치기가 있는 "파일 관계" 보기로 바꾼다
   await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=structure`);
+  await page.locator('[role=tab][data-view=graph]').click();
   const overlay = page.locator('[data-e2e=flow-overlay]');
   await overlay.waitFor();
   const flowValue = await overlay.locator('option:not([value=""])').first().getAttribute('value');

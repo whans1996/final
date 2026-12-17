@@ -449,7 +449,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 - [x] 평가 러너·fixture 출처 (AC45·AC46). 러너는 `-Pstage=digest`(수준 없이 한 번, `DigestEvalProbe`가 앱의 `DigestGenerator`로 모든 파일을 요약하고 검사 전 초안으로 이름 실존률·근거 줄 유효율·층 일치율·태그 준수율·스키마 적합률·추정 비율·파일당 토큰을 잰다). module·route·concept_expand·file_self_explain 단계 지표는 이 PR에 넣지 않고 follow-up 이슈로 남겼다(실호출 평가 때 같이). 출처는 `prompt-eval/fixture-provenance.json` + `FixtureProvenanceTest`(출처가 self·dev인지, 새 단계 프롬프트·fixture·스키마·태그 목록에 eval 저장소 이름이 없는지)
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일, 밝음·어두움)
-- [ ] `demo.mjs --ci` 6장면 통과
+- [x] `demo.mjs --ci` 6장면 통과 (12-18 로컬 local,demo + 임시 MySQL. 장면 3은 C2부터 코드 지도 기본 보기가 층 지도라 "파일 관계" 보기로 바꾼 뒤 흐름을 겹친다)
 - [ ] reviewer 지적 사항 반영
 - [ ] 산출물 반영 (1.3절 4)
 - [ ] PR CI 초록 + Codex COMPLETE

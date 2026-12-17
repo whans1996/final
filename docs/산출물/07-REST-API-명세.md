@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 222개 · 스키마 344개
+> WayCode API v1 · 엔드포인트 229개 · 스키마 361개
 
 ## 공통 규칙
 
@@ -103,11 +103,16 @@
 | `GET` | /api/analyses/{id}/files | 분석 파일 목록 | 공개 |
 | `GET` | /api/analyses/{id}/files/{fileId} | 분석 파일 하나 | 공개 |
 | `PATCH` | /api/analyses/{id}/files/{fileId} | 분석 파일 넣기·빼기 | 로그인 |
+| `GET` | /api/analyses/{id}/files/{fileId}/digest | 파일 간단 해설 | 공개 |
 | `POST` | /api/analyses/{id}/files/{fileId}/explanation | 파일 설명 요청 (요청 시 설명) | 로그인 |
+| `GET` | /api/analyses/{id}/files/{fileId}/self-explanations | 파일 단위 내 설명 목록 | 로그인 |
+| `POST` | /api/analyses/{id}/files/{fileId}/self-explanations | 파일 단위 내 말로 설명 요청 | 로그인 |
 | `GET` | /api/analyses/{id}/files/{fileId}/symbols | 파일 메서드 목록 | 공개 |
 | `GET` | /api/analyses/{id}/flows | 실행 흐름 목록 | 공개 |
 | `POST` | /api/analyses/{id}/flows | 실행 흐름 요청 | 로그인 |
 | `DELETE` | /api/analyses/{id}/flows/{flowId} | 실행 흐름 삭제 | 로그인 |
+| `GET` | /api/analyses/{id}/full-run | 모든 파일 해설 진행 | 공개 |
+| `POST` | /api/analyses/{id}/full-run | 모든 파일 해설 켜기·빠진 것 다시 채우기 | 로그인 |
 | `GET` | /api/analyses/{id}/interview | 면접 예상 질문 조회 | 로그인 |
 | `POST` | /api/analyses/{id}/interview | 면접 예상 질문 요청 | 로그인 |
 | `GET` | /api/analyses/{id}/interview/archives | 지난 면접 질문 묶음 조회 | 로그인 |
@@ -116,6 +121,7 @@
 | `GET` | /api/analyses/{id}/levels | 분석의 수준별 설명 상태 | 공개 |
 | `POST` | /api/analyses/{id}/levels/{level} | 다른 수준 설명 요청 (수준 전환) | 로그인 |
 | `DELETE` | /api/analyses/{id}/levels/{level} | 수준 설명 작업 취소 | 로그인 |
+| `GET` | /api/analyses/{id}/map | 분석 지도 (층 → 모듈 → 파일) | 공개 |
 | `GET` | /api/analyses/{id}/pitch | 프로젝트 소개 자료 조회 | 로그인 |
 | `POST` | /api/analyses/{id}/pitch | 프로젝트 소개 자료 요청 | 로그인 |
 | `PUT` | /api/analyses/{id}/pitch/script | 소개 스크립트 고치기 | 로그인 |
@@ -124,6 +130,7 @@
 | `GET` | /api/analyses/{id}/questions | 내 코드 질문 목록 | 로그인 |
 | `POST` | /api/analyses/{id}/questions | 코드 질문하기 | 로그인 |
 | `POST` | /api/analyses/{id}/rerun | 실패한 저장소 분석 재실행 | 로그인 |
+| `GET` | /api/analyses/{id}/routes | 모든 요청 경로 | 공개 |
 | `GET` | /api/analyses/{id}/search | 분석 안 코드 검색 | 공개 |
 | `GET` | /api/analyses/{id}/share-links | 비밀 링크 목록 | 로그인 |
 | `POST` | /api/analyses/{id}/share-links | 비밀 링크 만들기 | 로그인 |
@@ -1128,6 +1135,7 @@ ZIP 파일(file) 또는 공개 GitHub·GitLab(gitlab.com) 저장소 주소(sourc
 | `consent` | string: true | 선택 | SSAFY GMS를 거친 외부 AI 전송 고지 동의. true여야 한다 | - |
 | `file` | string(binary) | 선택 | 프로젝트 ZIP (.zip, 10MB 이하). sourceUrl과 둘 중 하나만 보낸다 | - |
 | `focus` | string | 선택 | 중점 (WP-5 AC32, 선택, 200자 이하). 경로에 중점 낱말이 든 파일을 더 고르고 개요·파일 설명에 참고로 넣는다. 넘으면 COMMON_400 (길이 ~200자) | `로그인과 JWT 인증 흐름` |
+| `fullAnalysis` | string: true · false | 선택 | 모든 파일 해설 (AX-1). 없거나 true면 분석이 끝난 뒤 모든 코드 파일을 비밀·설정값을 지우고 AI로 요약한다. false면 선별한 30개만 AI에 보낸다 | - |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 선택 | 분석 수준. 생략하면 내 프로필 수준 | - |
 | `projectId` | string | 선택 | 붙일 내 프로젝트 ID (P-1a). 없으면 저장소는 같은 주소의 내 프로젝트(없으면 새로), ZIP은 새 프로젝트에 붙는다. 저장소 프로젝트에는 같은 주소만, ZIP 프로젝트에는 ZIP만 보낼 수 있다 | `12` |
 | `sourceUrl` | string | 선택 | 공개 GitHub·GitLab(gitlab.com) 저장소 주소 (500자 이하, 브랜치·파일 경로 없이). file과 둘 중 하나만 보낸다 (길이 ~500자) | `https://github.com/octo/todo-app` |
@@ -1681,6 +1689,27 @@ DONE인 내 분석에서 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31).
 | 429 | 넣기에 설명이 필요한데 오늘 파일 설명 횟수 소진 (ANALYSIS_011). 선별은 바뀌지 않는다 | [ErrorResponse](#errorresponse) |
 | 503 | 넣기에 설명이 필요한데 비상 스위치·서비스 전체 하루 상한 (LLM_001). 선별은 바뀌지 않는다 | [ErrorResponse](#errorresponse) |
 
+#### `GET` /api/analyses/{id}/files/{fileId}/digest
+
+**파일 간단 해설** · 권한: 공개
+
+AI가 모든 파일에 쓴 역할·요약·태그·근거 줄 (AX-1 AC8). 근거는 실존하는 것만 주고, grounded=false면 이름 일부를 코드에서 찾지 못한 "추정"이다. 주인이 아니면 선별 파일만 본다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11) | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+| `fileId` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [FileDigestResponse](#filedigestresponse) |
+| 404 | 볼 수 없는 분석 (ANALYSIS_404), 파일 없음·아직 해설 없음 (ANALYSIS_001) | [ErrorResponse](#errorresponse) |
+
 #### `POST` /api/analyses/{id}/files/{fileId}/explanation
 
 **파일 설명 요청 (요청 시 설명)** · 권한: 로그인
@@ -1704,6 +1733,53 @@ DONE인 내 분석에서 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31).
 | 409 | 분석이 DONE이 아님 (ANALYSIS_009), 이미 설명이 있는 파일 (ANALYSIS_010) | [ErrorResponse](#errorresponse) |
 | 429 | 오늘 파일 설명 횟수 소진 (ANALYSIS_011) | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/files/{fileId}/self-explanations
+
+**파일 단위 내 설명 목록** · 권한: 로그인
+
+그 파일에 내가 쓴 설명을 지운 것 빼고 최근 순 5개. PENDING이면 화면이 2초마다 다시 부른다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `fileId` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 남의 분석 (ANALYSIS_404), 분석에 없는 파일 (ANALYSIS_001) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/files/{fileId}/self-explanations
+
+**파일 단위 내 말로 설명 요청** · 권한: 로그인
+
+파일이 하는 일을 내 말로 쓴 글(앞뒤 공백을 뺀 30~1000자)과 근거 줄(0~5개)을 받아 202로 접수하고, 실행기에서 LLM이 항목마다 판정(CORRECT·PARTIAL·MISSING·WRONG)·한 문장·근거 줄을 만든다. 근거 줄은 파일 안 범위만 남긴다. 하루 한도는 카드 단위와 합쳐 센다(FAILED 제외, 지운 것 포함).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `fileId` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [FileSelfExplanationRequest](#fileselfexplanationrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수 (PENDING) | [FileSelfExplanationAcceptedResponse](#fileselfexplanationacceptedresponse) |
+| 400 | 글 길이·근거 줄 개수·범위 오류 (COMMON_400, details.text·details.citedLines) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 남의 분석 (ANALYSIS_404), 분석에 없는 파일 (ANALYSIS_001) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아님 (ANALYSIS_033) | [ErrorResponse](#errorresponse) |
+| 429 | 오늘 설명 피드백 한도 소진 (CONCEPT_004) | [ErrorResponse](#errorresponse) |
+| 503 | AI 기능 일시 중지·서비스 하루 상한 (LLM_001) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/files/{fileId}/symbols
 
@@ -1793,6 +1869,47 @@ DONE인 내 분석에서 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31).
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404), 그 분석의 흐름이 아님 (ANALYSIS_028) | [ErrorResponse](#errorresponse) |
 | 409 | 만드는 중(PENDING)인 흐름 (ANALYSIS_027) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/full-run
+
+**모든 파일 해설 진행** · 권한: 공개
+
+분석이 끝난 뒤 뒤에서 모든 코드 파일을 요약하는 작업의 상태·단계별 진행을 준다 (AX-1 AC4). 끈 분석이면 status=OFF. 쓴 토큰 수는 주인에게만 준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11) | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [FullRunResponse](#fullrunresponse) |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/full-run
+
+**모든 파일 해설 켜기·빠진 것 다시 채우기** · 권한: 로그인
+
+주인이 끈 분석을 켜거나 PARTIAL·FAILED로 끝난 해설에서 아직 요약이 없는 것만 다시 채운다 (AX-1 AC5). 202와 PENDING 상태를 준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 | [FullRunResponse](#fullrunresponse) |
+| 404 | 없는 분석이거나 다른 회원의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아님 (ANALYSIS_033) 또는 이미 진행 중 (ANALYSIS_034) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·하루 토큰 예산 소진 (LLM_001) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/interview
 
@@ -1968,6 +2085,27 @@ PENDING·RUNNING 작업을 CANCELED로 바꾼다. 이미 만든 단위는 남고
 | 401 | 로그인 필요 | [ErrorResponse](#errorresponse) |
 | 404 | 없는 분석·삭제된 분석·남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 | 409 | 취소할 작업이 없음 (ANALYSIS_017) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/map
+
+**분석 지도 (층 → 모듈 → 파일)** · 권한: 공개
+
+파일을 층 묶음(화면·API 입구·서비스·데이터·설정·테스트·기타)과 폴더 모듈로 묶고 AI 한 줄 요약을 붙인다 (AX-1 AC18). 주인이 아니면 선별 파일과 그 파일이 속한 모듈·층만 준다 (AC21). 요약이 아직 없으면 null이다. 주인이고 비교할 이전 분석이 있으면 파일·모듈 변화(change·changed)·기준(base)·지워진 파일을 붙이고, changed=true면 바뀐 파일과 그 모듈·층만 준다 (AC32·AC33).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11) | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+| `changed` | query | 선택 | boolean | true면 기준 분석과 비교해 바뀐(추가·변경) 파일만 (기본 `false`) | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [AnalysisMapResponse](#analysismapresponse) |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/pitch
 
@@ -2151,6 +2289,26 @@ FAILED로 끝난 내 저장소 URL 분석을 같은 주소·수준·제목·메�
 | 409 | ZIP 분석이거나 FAILED가 아닌 분석 (ANALYSIS_008) | [ErrorResponse](#errorresponse) |
 | 429 | 오늘 분석 요청 횟수를 다 씀 (ANALYSIS_429) | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/routes
+
+**모든 요청 경로** · 권한: 공개
+
+찾은 API마다 코드로 이은 단계(FE 호출 → 컨트롤러 → 서비스 → 매퍼 → XML)와 AI가 쓴 단계 문장·근거 줄 (AX-1 AC24). 간선이 끊긴 곳에서 멈추고, grounded=false인 단계는 이름 일부를 코드에서 찾지 못한 "추정"이다. 주인이 아니면 단계 파일이 모두 선별 파일인 경로만 준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11) | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [RoutesResponse](#routesresponse) |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/search
 
@@ -5260,6 +5418,17 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `summary` | string · null 가능 | 선택 | 파일 설명. 설명을 만들지 못했으면 null | `@RestController가 붙어 있어 메서드의 반환값이 JSON으로 응답됩니다.` |
 | `truncated` | boolean | 필수 | AI가 앞부분만 읽고 설명했는지 (WP-4 C3). 선별 파일의 원문이 파일당 프롬프트 상한(6,000자)보다 길면 true. 선별 밖 파일은 항상 false | `false` |
 
+### AnalysisMapResponse
+
+분석 지도 (층 → 모듈 → 파일)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `base` | (복합 스키마) | 선택 | 비교한 기준 분석 (주인이고 이전 분석이 있을 때만, AC32) | - |
+| `deletedFiles` | [DeletedFile](#deletedfile)[] | 필수 | 기준 분석에 있었지만 지금은 없는 파일 (doc 제외, AC33) | - |
+| `fullRunStatus` | string: OFF · PENDING · RUNNING · DONE · PARTIAL · FAILED | 필수 | - | - |
+| `layers` | [Layer](#layer)[] | 필수 | - | - |
+
 ### AnalysisOverview
 
 프로젝트 개요 (AI 생성 + 규칙 기반 API 목록)
@@ -5392,16 +5561,12 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 
 ### Base
 
-비교한 기준 버전
+비교 기준 분석
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `analysisId` | integer(int64) · null 가능 | 선택 | 기준 분석 ID. 기준 분석을 지금 삭제했으면 null | `120` |
-| `commitMessage` | string · null 가능 | 선택 | 커밋 메시지 첫 줄 | `feat: 할 일 목록` |
-| `commitSha` | string · null 가능 | 선택 | 커밋 SHA (40자) | `9f2c4e1a7b3d5f60812c9e4a1b2c3d4e5f607182` |
-| `committedAt` | string(date-time) · null 가능 | 선택 | 커밋 시각 | `2026-11-27T09:40:00+09:00` |
-| `versionId` | integer(int64) | 필수 | 기준 버전 ID | `30` |
-| `versionNumber` | integer(int32) | 필수 | 기준 버전 번호 | `1` |
+| `analysisId` | integer(int64) | 필수 | - | `41` |
+| `versionNumber` | integer(int32) · null 가능 | 선택 | 기준 분석의 버전 번호 | `2` |
 
 ### BaseOption
 
@@ -5941,6 +6106,15 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 |---|---|---|---|---|
 | `sourceUrl` | string | 필수 | 공개 GitHub·GitLab(gitlab.com) 저장소 주소 (500자 이하, 브랜치·파일 경로 없이) | `https://github.com/demo/study-mate` |
 
+### DeletedFile
+
+지워진 파일
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `moduleKey` | string | 필수 | 기준 분석에서 속했던 모듈 키 | `backend/src/main/java/com/example/todo/web` |
+| `path` | string | 필수 | - | `backend/src/main/java/com/example/todo/web/LegacyController.java` |
+
 ### ErrorResponse
 
 실패 응답 (docs/conventions.md 2절)
@@ -5950,6 +6124,16 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `code` | string | 선택 | 에러 코드 | `COMMON_400` |
 | `details` | map<string, string> | 선택 | 검증 실패 시 필드별 사유. 없으면 null | `{"email":"이메일 형식이 아닙니다."}` |
 | `message` | string | 선택 | 사용자에게 보여 줄 한국어 메시지 | `요청 값이 올바르지 않습니다.` |
+
+### Evidence
+
+요약 근거 줄 범위 (실존하는 것만)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `endLine` | integer(int32) | 필수 | - | `31` |
+| `startLine` | integer(int32) | 필수 | - | `18` |
+| `symbol` | string · null 가능 | 선택 | 그 범위 안의 이름 | `create` |
 
 ### EvidenceResponse
 
@@ -6067,6 +6251,24 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `rating` | integer(int32) · null 가능 | 필수 | REVIEW의 별점(1~5). 나머지 종류는 null | `5` |
 | `title` | string | 필수 | 대상 이름. ANALYSIS는 분석 제목, 없으면 프로젝트명, 둘 다 없으면 "제목 없는 분석" | `JWT 기반 인증` |
 
+### File
+
+지도의 파일
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `change` | string: ADDED · MODIFIED · null 가능 | 선택 | 기준 분석과 비교: ADDED(새 파일)·MODIFIED(내용 바뀜)·null(같거나 기준 없음) | - |
+| `fileId` | integer(int64) | 필수 | - | `101` |
+| `grounded` | boolean | 필수 | - | - |
+| `kind` | string: CODE · TEST · MIGRATION · CONFIG | 필수 | - | - |
+| `layer` | string | 필수 | - | `controller` |
+| `name` | string | 필수 | - | `TodoController.java` |
+| `path` | string | 필수 | - | - |
+| `role` | string · null 가능 | 선택 | 역할 한 줄 | - |
+| `selected` | boolean | 필수 | 선별 30개에 든 파일 | - |
+| `summarySource` | string: EXPLANATION · DIGEST · null 가능 | 선택 | 역할이 어디서 왔나: EXPLANATION(선별 파일 설명)·DIGEST(간단 해설)·null(아직 없음) | - |
+| `tags` | string[] | 필수 | - | - |
+
 ### FileDiffResponse
 
 파일 줄 단위 차이
@@ -6076,6 +6278,26 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `hunks` | [Hunk](#hunk)[] | 필수 | 바뀐 덩어리 (앞뒤 3줄 문맥) | - |
 | `path` | string | 필수 | 경로 | `src/main/java/com/shop/order/OrderService.java` |
 | `truncated` | boolean | 필수 | 한쪽이 2,000줄을 넘어 앞 2,000줄만 비교했는지 | `false` |
+
+### FileDigestResponse
+
+파일 간단 해설 (AI가 모든 파일에 쓴 짧은 요약)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `evidence` | [Evidence](#evidence)[] | 필수 | 근거 줄 범위 (실존하는 것만) | - |
+| `fileId` | integer(int64) | 필수 | - | `203` |
+| `grounded` | boolean | 필수 | false면 요약 속 이름 일부를 코드에서 찾지 못함 → 화면 "추정" | - |
+| `kind` | string: CODE · TEST · MIGRATION · CONFIG | 필수 | - | `TEST` |
+| `previous` | (복합 스키마) | 선택 | 기준 분석에서 내용이 달랐던 같은 경로 파일의 요약 (주인만, 없으면 null, AC32) | - |
+| `role` | string · null 가능 | 선택 | 역할 한 줄 | `할 일 서비스의 생성·완료 규칙을 확인하는 테스트` |
+| `schemaChange` | string[] · null 가능 | 선택 | 마이그레이션이 만들거나 바꾼 테이블·열 (MIGRATION만) | - |
+| `summary` | string | 필수 | 요약 2~3문장 | - |
+| `symbols` | string[] | 필수 | 요약에 쓴 이름 (코드에 있는 것만) | - |
+| `tags` | string[] | 필수 | 정해진 목록의 태그 0~3개 | - |
+| `targets` | string[] | 필수 | 테스트 대상 경로 (TEST만, 인덱스에 있는 것만) | - |
+| `testedBy` | [TestedBy](#testedby)[] | 필수 | 이 파일을 대상으로 확인하는 테스트 (주인이 아니면 선별 파일만, AC26) | - |
+| `verifies` | string · null 가능 | 선택 | 테스트가 검증하는 것 (TEST만) | - |
 
 ### FileExplanationItem
 
@@ -6090,6 +6312,24 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `role` | string · null 가능 | 선택 | 파일 역할 한 줄 | `할 일 저장 규칙을 맡는 서비스` |
 | `summary` | [ExplanationParagraph](#explanationparagraph) | 필수 | 설명 문단 | - |
 | `whyThisWay` | (복합 스키마) | 선택 | 왜 이렇게 짰나 문단 | - |
+
+### FileSelfExplanationAcceptedResponse
+
+파일 단위 첨삭 접수
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 선택 | 설명 ID | `9` |
+| `status` | string: PENDING · DONE · FAILED | 선택 | 처리 상태 (접수 직후 PENDING) | `PENDING` |
+
+### FileSelfExplanationRequest
+
+파일 단위 내 말로 설명 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `citedLines` | [LineRange](#linerange)[] · null 가능 | 선택 | 근거로 넣은 코드 줄 범위 (0~5개, 파일 줄 수 안) | - |
+| `text` | string | 선택 | 파일이 하는 일을 내 말로 쓴 설명 (앞뒤 공백을 뺀 30~1000자) | `TodoController는 /api/todos 요청을 받아 서비스에 넘기고 결과를 JSON으로 돌려준다.` |
 
 ### FileSymbol
 
@@ -6209,6 +6449,20 @@ API 하나 (개요 apis의 method·path 그대로)
 | `id` | integer(int64) | 필수 | 회원 ID | `7` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 학습 수준 | `JUNIOR` |
 | `nickname` | string | 필수 | 닉네임 | `java러버` |
+
+### FullRunResponse
+
+모든 파일 해설 진행
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `errorCode` | string · null 가능 | 선택 | 멈춘 이유 (LLM_BUDGET 하루 예산 소진, STUCK 너무 오래 멈춤 등) | `LLM_BUDGET` |
+| `phase` | string: DIGEST · MODULE · ROUTE · EXPAND · EMBED · null 가능 | 선택 | 지금 단계 | `DIGEST` |
+| `phases` | [PhaseProgress](#phaseprogress)[] | 필수 | 단계별 진행 (OFF면 빈 배열) | - |
+| `startedAt` | string(date-time) · null 가능 | 선택 | - | `2026-12-17T10:02:11` |
+| `status` | string: OFF · PENDING · RUNNING · DONE · PARTIAL · FAILED | 필수 | - | `RUNNING` |
+| `tokensUsed` | integer(int64) · null 가능 | 선택 | 쓴 토큰 (주인에게만) | `183420` |
+| `updatedAt` | string(date-time) · null 가능 | 선택 | - | `2026-12-17T10:04:40` |
 
 ### GradePreviewResponse
 
@@ -6644,6 +6898,19 @@ API 하나 (개요 apis의 method·path 그대로)
 | `latest` | (복합 스키마) | 선택 | 프로젝트 브랜치(없으면 기본 브랜치, WP-4 AC23) 최신 커밋. 조회하지 못했거나 ZIP이면 null | - |
 | `status` | string: NEW_COMMIT · UP_TO_DATE · UNKNOWN · NOT_SUPPORTED | 필수 | NEW_COMMIT: 최신 커밋 ≠ 분석한 최신 커밋 · UP_TO_DATE: 같음 · UNKNOWN: 조회 실패·비공개로 바뀜·분석한 커밋 없음 · NOT_SUPPORTED: ZIP 프로젝트 | `NEW_COMMIT` |
 
+### Layer
+
+층 묶음
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `fileCount` | integer(int32) | 필수 | - | `4` |
+| `grounded` | boolean | 필수 | - | - |
+| `group` | string: SCREEN · API · SERVICE · DATA · CONFIG · TEST · OTHER | 필수 | - | `API` |
+| `label` | string | 필수 | - | `API 입구` |
+| `modules` | [Module](#module)[] | 필수 | - | - |
+| `summary` | string · null 가능 | 선택 | 층 요약 2문장 (아직 없으면 null) | - |
+
 ### LayerRole
 
 레이어 하나의 역할
@@ -6778,6 +7045,15 @@ API 하나 (개요 apis의 method·path 그대로)
 | `text` | string | 필수 | 줄 내용 | `return saved;` |
 | `type` | string: CONTEXT · ADDED · REMOVED | 필수 | CONTEXT 문맥, ADDED 더한 줄, REMOVED 뺀 줄 | `ADDED` |
 
+### LineRange
+
+코드 줄 범위 (1부터, 양 끝 포함)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `endLine` | integer(int32) | 선택 | 끝 줄 | `14` |
+| `startLine` | integer(int32) | 선택 | 시작 줄 | `12` |
+
 ### LoginRequest
 
 로그인 요청
@@ -6888,6 +7164,20 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `mappings` | [LayerRole](#layerrole)[] | 필수 | 레이어 → 비유 속 역할 (1~8개, 역할 60자 이내) | - |
 | `theme` | string | 필수 | 비유 주제 (30자 이내) | `식당` |
+
+### Module
+
+모듈 (코드가 정한 폴더 묶음)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `changed` | string: ADDED · MODIFIED · null 가능 | 선택 | 모듈 변화: 파일이 모두 새것이면 ADDED, 하나라도 바뀌면 MODIFIED, 그대로면 null | - |
+| `fileCount` | integer(int32) | 필수 | - | `2` |
+| `files` | [File](#file)[] | 필수 | - | - |
+| `grounded` | boolean | 필수 | - | - |
+| `key` | string | 필수 | - | `backend/src/main/java/com/example/todo/web` |
+| `name` | string · null 가능 | 선택 | AI가 붙인 이름 (아직 없으면 null) | `할 일 API` |
+| `summary` | string · null 가능 | 선택 | 한 줄 요약 | - |
 
 ### ModuleUnderstandingResponse
 
@@ -7456,6 +7746,18 @@ NCS 능력단위 요약
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 학습 수준 | `JUNIOR` |
 | `nickname` | string | 필수 | 닉네임 | `스프링러버` |
 
+### PhaseProgress
+
+전체 실행 단계별 진행
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `done` | integer(int32) | 필수 | - | `148` |
+| `failed` | integer(int32) | 필수 | 요약하지 못한 단위 수 | `0` |
+| `phase` | string: DIGEST · MODULE · ROUTE · EXPAND · EMBED | 필수 | - | - |
+| `status` | string: PENDING · RUNNING · DONE · PARTIAL · SKIPPED | 필수 | - | - |
+| `total` | integer(int32) | 필수 | - | `212` |
+
 ### PitchContent
 
 소개 스크립트와 기술 선택 이유
@@ -7602,6 +7904,15 @@ NCS 능력단위 요약
 | `id` | integer(int64) | 필수 | 카드 ID | `12` |
 | `learned` | boolean | 필수 | 내가 학습함인지 | `true` |
 | `name` | string | 필수 | 이름 | `HTTP 헤더` |
+
+### Previous
+
+기준 분석의 이전 요약
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) | 필수 | - | `41` |
+| `summary` | string | 필수 | - | `TodoServiceTest는 생성 검증만 확인합니다.` |
 
 ### ProjectAnalysisResponse
 
@@ -7776,6 +8087,7 @@ NCS 능력단위 요약
 | `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null | - |
 | `id` | integer(int64) | 필수 | 문항 ID | `21` |
 | `no` | integer(int32) | 필수 | 문항 번호 (1부터) | `1` |
+| `origin` | string: PIPELINE · EXPANDED | 필수 | PIPELINE(분석 퀴즈)·EXPANDED(전체 파일에서 더 찾은 문항, AX-1 AC29) | `PIPELINE` |
 | `question` | string | 필수 | 질문 (줄바꿈 포함 가능) | `ArticleApi의 updateArticle()이 수정 전에 하는 일은 무엇인가요?` |
 | `type` | string: MCQ · OX · CODE_BLANK | 필수 | 문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
 
@@ -8044,6 +8356,42 @@ NCS 능력단위 요약
 |---|---|---|---|---|
 | `planDate` | string(date) · null 가능 | 선택 | TODO 계획의 새 날짜 (오늘 ~ 오늘+365일, WP-7 AC7). status와 함께 보내지 않는다 | `2026-12-10` |
 | `status` | string: TODO · DONE · null 가능 | 선택 | 바꿀 상태 (TODO 되돌림, DONE 완료). planDate와 함께 보내지 않는다 | `DONE` |
+
+### Route
+
+엔드포인트 하나의 요청 경로
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `grounded` | boolean | 필수 | 모든 단계 문장 속 이름을 코드에서 찾았는가 | `true` |
+| `method` | string | 필수 | - | `POST` |
+| `path` | string | 필수 | - | `/api/todos` |
+| `steps` | [RouteStep](#routestep)[] | 필수 | FE 호출 → 컨트롤러 → 서비스 → 매퍼 → XML 순 단계 (코드로 이은 것만) | - |
+
+### RouteStep
+
+요청 경로 단계
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `endLine` | integer(int32) · null 가능 | 선택 | 근거 줄 끝 | `38` |
+| `fileId` | integer(int64) | 필수 | 파일 ID | `101` |
+| `grounded` | boolean | 필수 | 문장 속 이름을 코드에서 모두 찾았는가. false면 "추정" | `true` |
+| `layer` | string | 필수 | 파일 layer (vue·js·controller·service·mapper) | `controller` |
+| `order` | integer(int32) | 필수 | 순서 (1부터) | `1` |
+| `path` | string | 필수 | 파일 경로 | `backend/src/main/java/com/example/todo/web/TodoController.java` |
+| `sentence` | string · null 가능 | 선택 | AI가 쓴 단계 문장. 단계가 하나뿐이거나 아직 없으면 null | ``TodoController.create()`가 본문을 검증하고 서비스로 넘깁니다.` |
+| `startLine` | integer(int32) · null 가능 | 선택 | 근거 줄 시작 (1부터) | `30` |
+| `symbol` | string · null 가능 | 선택 | 단계 메서드·함수 이름 | `create` |
+
+### RoutesResponse
+
+모든 요청 경로
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `routes` | [Route](#route)[] | 필수 | 엔드포인트별 경로 (없으면 빈 배열) | - |
+| `status` | string: OFF · PENDING · RUNNING · DONE · PARTIAL · SKIPPED · FAILED | 필수 | 요청 경로 단계 상태. OFF는 모든 파일 해설을 끈 분석, SKIPPED는 찾은 API가 없거나 단계를 끔 | `DONE` |
 
 ### SampleQuizQuestion
 
@@ -8680,6 +9028,16 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `solvedMemberCount` | integer(int32) | 필수 | 푼 멤버 수 | `2` |
 | `title` | string | 선택 | 분석 제목 (없으면 null) | `spring-realworld` |
 | `totalsHidden` | boolean | 필수 | 팀 합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계로 그 멤버 값을 역산할 수 있어 모듈 정답률(correctRate)을 null로 준다 | `false` |
+
+### TestedBy
+
+이 파일을 확인하는 테스트
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `fileId` | integer(int64) | 필수 | - | `203` |
+| `path` | string | 필수 | - | `backend/src/test/java/com/example/todo/TodoServiceTest.java` |
+| `verifies` | string · null 가능 | 선택 | 테스트가 검증하는 것 | `할 일 생성 검증과 완료 처리` |
 
 ### TodayReviewItem
 
