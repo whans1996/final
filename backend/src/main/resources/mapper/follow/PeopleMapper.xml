@@ -59,7 +59,7 @@
         LIMIT #{limit}
     </select>
 
-    <!-- 팔로워(활동 회원)도 활동 기록도 없는 빈 계정(가입만 한 계정·e2e 계정)은 채우지 않는다 (#530) -->
+    <!-- 팔로워(활동 회원)도 활동 기록도 없는 빈 계정(가입만 한 계정, 분석까지 가지 않은 e2e 계정)은 채우지 않는다 (#530) -->
     <select id="findPopular" resultType="com.vibenote.follow.domain.Person">
         SELECT <include refid="personColumns"/>
         FROM users u
