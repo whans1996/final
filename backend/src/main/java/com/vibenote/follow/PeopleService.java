@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 회원 검색·추천 (WP-13b J4). 검색은 닉네임에 검색어가 든 활동 회원을 같음 → 앞 일치 → 포함 → id 순으로 (AC17). 추천은 내 팔로잉이 팔로우한
  * 사람(겹치는 수 많은 순) → 모자라면 팔로워 많은 순으로 최대 {@value #RECOMMEND_MAX}명 (AC18). 나·탈퇴 회원은 빠지고, 추천에서는 이미 팔로우한
- * 사람도 빠진다.
+ * 사람도 빠진다. 팔로워 많은 순 채우기는 팔로워나 활동 기록이 있는 회원만 쓴다 (빈 계정 제외, #530).
  */
 @Service
 public class PeopleService {
