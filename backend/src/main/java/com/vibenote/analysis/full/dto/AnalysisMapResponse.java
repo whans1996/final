@@ -3,7 +3,7 @@ package com.vibenote.analysis.full.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
-/** 분석 지도: 층 → 모듈 → 파일 (AX-1 AC18~AC21). 변경 표시(change·base·deletedFiles)는 C4에서 채운다. */
+/** 분석 지도: 층 → 모듈 → 파일 (AX-1 AC18~AC21) + 기준 분석과 비교한 변경 표시 (AC32·AC33, 주인만). */
 @Schema(description = "분석 지도 (층 → 모듈 → 파일)")
 public record AnalysisMapResponse(
         @Schema(
@@ -12,7 +12,31 @@ public record AnalysisMapResponse(
                             "OFF", "PENDING", "RUNNING", "DONE", "PARTIAL", "FAILED"
                         })
                 String fullRunStatus,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<Layer> layers) {
+        @Schema(nullable = true, description = "비교한 기준 분석 (주인이고 이전 분석이 있을 때만, AC32)") Base base,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<Layer> layers,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "기준 분석에 있었지만 지금은 없는 파일 (doc 제외, AC33)")
+                List<DeletedFile> deletedFiles) {
+
+    @Schema(description = "비교 기준 분석")
+    public record Base(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, example = "41") long analysisId,
+            @Schema(nullable = true, description = "기준 분석의 버전 번호", example = "2")
+                    Integer versionNumber) {}
+
+    @Schema(description = "지워진 파일")
+    public record DeletedFile(
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            example =
+                                    "backend/src/main/java/com/example/todo/web/LegacyController.java")
+                    String path,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "기준 분석에서 속했던 모듈 키",
+                            example = "backend/src/main/java/com/example/todo/web")
+                    String moduleKey) {}
 
     @Schema(description = "층 묶음")
     public record Layer(
@@ -40,6 +64,11 @@ public record AnalysisMapResponse(
             @Schema(nullable = true, description = "한 줄 요약") String summary,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean grounded,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, example = "2") int fileCount,
+            @Schema(
+                            nullable = true,
+                            description = "모듈 변화: 파일이 모두 새것이면 ADDED, 하나라도 바뀌면 MODIFIED, 그대로면 null",
+                            allowableValues = {"ADDED", "MODIFIED"})
+                    String changed,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<File> files) {}
 
     @Schema(description = "지도의 파일")
@@ -64,5 +93,10 @@ public record AnalysisMapResponse(
                             allowableValues = {"EXPLANATION", "DIGEST"})
                     String summarySource,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> tags,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean grounded) {}
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean grounded,
+            @Schema(
+                            nullable = true,
+                            description = "기준 분석과 비교: ADDED(새 파일)·MODIFIED(내용 바뀜)·null(같거나 기준 없음)",
+                            allowableValues = {"ADDED", "MODIFIED"})
+                    String change) {}
 }

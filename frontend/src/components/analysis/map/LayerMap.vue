@@ -2,6 +2,9 @@
 // 층 → 모듈 → 파일 지도 (AX-1 AC18). 처음에는 층 상자와 한 줄 요약만, 층을 누르면 모듈, 모듈을 누르면 파일이 펼쳐진다.
 // 버튼이라 Enter·Space로도 펼친다. 정적 간선(F-21a)은 둘 다 펼쳐 보이는 파일 사이만 파일 줄 아래 "이어진 파일"로 적는다.
 // 요약이 아직 없는 상자는 이름만 보인다. 추정(grounded=false)은 점선 테두리 + "추정" 글자.
+// AC32 기준 분석과 비교한 변화(새 파일·바뀜)를 파일·모듈·층에 표시하고, changedOnly면 바뀐 파일과 그 모듈·층만 그린다.
+// AC33 지워진 파일은 기준 분석 쪽 모듈 아래 "지워진 파일"로, 지금 지도에 없는 모듈의 것은 맨 아래에 모은다.
+// AC27 데이터 층을 펼치면 마이그레이션을 버전 순서로 따로 보인다.
 import { computed, reactive } from 'vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 
@@ -12,7 +15,75 @@ const props = defineProps({
   selectedFileId: { type: Number, default: null },
   // 구조 간선 [{ from, to }] (없으면 이어진 파일을 적지 않는다)
   edges: { type: Array, default: () => [] },
+  // true면 바뀐(ADDED·MODIFIED) 파일과 그 모듈·층만
+  changedOnly: { type: Boolean, default: false },
+  // GET /map 의 deletedFiles [{ path, moduleKey }]
+  deletedFiles: { type: Array, default: () => [] },
 })
+
+const CHANGE_LABEL = { ADDED: '새 파일', MODIFIED: '바뀜' }
+
+// changedOnly면 바뀐 파일만 남기고 빈 모듈·층은 뺀다
+const shown = computed(() => {
+  if (!props.changedOnly) return props.layers
+  const out = []
+  for (const layer of props.layers) {
+    const modules = []
+    for (const m of layer.modules) {
+      const files = m.files.filter((f) => f.change)
+      if (files.length > 0) modules.push({ ...m, files, fileCount: files.length })
+    }
+    if (modules.length > 0) {
+      out.push({ ...layer, modules, fileCount: modules.reduce((n, m) => n + m.fileCount, 0) })
+    }
+  }
+  return out
+})
+
+const changedCount = (layer) =>
+  layer.modules.reduce((n, m) => n + m.files.filter((f) => f.change).length, 0)
+
+const deletedByModule = computed(() => {
+  const map = new Map()
+  for (const d of props.deletedFiles) {
+    if (!map.has(d.moduleKey)) map.set(d.moduleKey, [])
+    map.get(d.moduleKey).push(d)
+  }
+  return map
+})
+
+// 지금 지도에 모듈이 없는 지워진 파일
+const orphanDeleted = computed(() => {
+  const keys = new Set(props.layers.flatMap((l) => l.modules.map((m) => m.key)))
+  return props.deletedFiles.filter((d) => !keys.has(d.moduleKey))
+})
+
+const fileName = (path) => path.slice(path.lastIndexOf('/') + 1)
+
+// V12__x.sql·V1_2__y.sql 같은 Flyway 이름의 버전 (없으면 맨 뒤)
+function version(name) {
+  const m = /^V(\d+(?:[._]\d+)*)__/i.exec(name)
+  return m ? m[1].split(/[._]/).map(Number) : null
+}
+
+function byVersion(a, b) {
+  const va = version(a.name)
+  const vb = version(b.name)
+  if (!va || !vb) return va ? -1 : vb ? 1 : a.name.localeCompare(b.name)
+  for (let i = 0; i < Math.max(va.length, vb.length); i++) {
+    const d = (va[i] ?? 0) - (vb[i] ?? 0)
+    if (d !== 0) return d
+  }
+  return 0
+}
+
+function migrations(layer) {
+  if (layer.group !== 'DATA') return []
+  return layer.modules
+    .flatMap((m) => m.files)
+    .filter((f) => f.kind === 'MIGRATION')
+    .sort(byVersion)
+}
 
 const emit = defineEmits(['select-file'])
 
@@ -57,7 +128,7 @@ const guessBox = (grounded, summary) => (summary && !grounded ? 'border-dashed' 
 <template>
   <ul class="m-0 flex list-none flex-col gap-3 ps-0" data-section="layer-map">
     <li
-      v-for="layer in layers"
+      v-for="layer in shown"
       :key="layer.group"
       class="rounded-md border border-border bg-surface"
       :class="guessBox(layer.grounded, layer.summary)"
@@ -75,6 +146,9 @@ const guessBox = (grounded, summary) => (summary && !grounded ? 'border-dashed' 
           <span class="font-semibold">{{ layer.label }}</span>
           <span class="font-num text-sm text-text-muted">파일 {{ layer.fileCount }}개</span>
           <BaseBadge v-if="layer.summary && !layer.grounded">추정</BaseBadge>
+          <BaseBadge v-if="changedCount(layer) > 0" data-badge="layer-changed"
+            >바뀐 파일 {{ changedCount(layer) }}</BaseBadge
+          >
         </span>
         <span v-if="layer.summary" class="text-sm text-text-muted">{{ layer.summary }}</span>
       </button>
@@ -103,6 +177,9 @@ const guessBox = (grounded, summary) => (summary && !grounded ? 'border-dashed' 
               <span class="font-medium">{{ m.name }}</span>
               <span class="font-num text-sm text-text-muted">{{ m.fileCount }}개</span>
               <BaseBadge v-if="m.summary && !m.grounded">추정</BaseBadge>
+              <BaseBadge v-if="m.changed" data-badge="module-changed">{{
+                m.changed === 'ADDED' ? '새 모듈' : '바뀜'
+              }}</BaseBadge>
             </span>
             <span v-if="m.summary" class="text-sm text-text-muted">{{ m.summary }}</span>
             <code class="text-xs text-text-muted">{{ m.key }}</code>
@@ -132,6 +209,9 @@ const guessBox = (grounded, summary) => (summary && !grounded ? 'border-dashed' 
                     >간단 해설</BaseBadge
                   >
                   <BaseBadge v-if="f.summarySource && !f.grounded">추정</BaseBadge>
+                  <BaseBadge v-if="f.change" data-badge="file-change">{{
+                    CHANGE_LABEL[f.change]
+                  }}</BaseBadge>
                 </span>
                 <span v-if="f.role" class="text-sm font-normal text-text-muted">{{ f.role }}</span>
                 <span
@@ -143,7 +223,47 @@ const guessBox = (grounded, summary) => (summary && !grounded ? 'border-dashed' 
                 </span>
               </button>
             </li>
+            <li v-if="deletedByModule.has(m.key)" class="px-2 py-1.5" data-section="deleted-files">
+              <p class="m-0 text-sm font-semibold text-text-muted">지워진 파일</p>
+              <ul class="m-0 list-none ps-0 text-sm text-text-muted">
+                <li v-for="d in deletedByModule.get(m.key)" :key="d.path" class="line-through">
+                  {{ fileName(d.path) }}
+                </li>
+              </ul>
+            </li>
           </ul>
+        </li>
+      </ul>
+
+      <div
+        v-if="openLayers.has(layer.group) && migrations(layer).length > 0"
+        class="px-4 pb-4 ps-8"
+        data-section="migrations"
+      >
+        <p class="m-0 mb-1 text-sm font-semibold">마이그레이션 순서</p>
+        <ol class="m-0 flex flex-col gap-0.5 ps-5 text-sm">
+          <li v-for="f in migrations(layer)" :key="f.fileId">
+            <button
+              type="button"
+              class="cursor-pointer bg-transparent p-0 text-left hover:underline"
+              data-action="select-migration"
+              @click="emit('select-file', f)"
+            >
+              {{ f.name }}
+            </button>
+          </li>
+        </ol>
+      </div>
+    </li>
+    <li
+      v-if="orphanDeleted.length > 0"
+      class="rounded-md border border-dashed border-border p-4"
+      data-section="deleted-modules"
+    >
+      <p class="m-0 mb-1 text-sm font-semibold text-text-muted">지워진 파일</p>
+      <ul class="m-0 list-none ps-0 text-sm text-text-muted">
+        <li v-for="d in orphanDeleted" :key="d.path" class="line-through">
+          <code>{{ d.path }}</code>
         </li>
       </ul>
     </li>

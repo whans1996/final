@@ -1,10 +1,13 @@
 <script setup>
 // 지도 파일 노드 패널 (AX-1 AC20). 간단 해설(역할·요약·태그·근거 줄)을 보이고, 근거 줄은 파일 탭의 그 줄로 연다.
 // 선별 밖 파일이면 "간단 해설", grounded=false면 "추정"과 안내. 해설이 아직 없으면(404) 지도에 온 역할만 보인다.
+// AC26 이 파일을 확인하는 테스트(누르면 그 파일 패널), AC27 마이그레이션이 바꾼 테이블·열,
+// AC32 바뀐 파일이면 "이전 요약 → 지금 요약", AC33 "줄 비교 보기"로 바뀐 부분 탭과 같은 줄 차이(FileDiffView)를 펼친다.
 import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import FileDiffView from '@/components/analysis/FileDiffView.vue'
 import { fetchFileDigest } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -13,9 +16,14 @@ const props = defineProps({
   analysisId: { type: Number, required: true },
   // GET /map 의 파일 하나
   file: { type: Object, required: true },
+  // 비교 기준 분석 id (GET /map 의 base, 없으면 null)
+  baseId: { type: Number, default: null },
 })
 
-defineEmits(['close'])
+defineEmits(['close', 'select-file'])
+
+const CHANGE_LABEL = { ADDED: '새 파일', MODIFIED: '바뀐 파일' }
+const diffOpen = ref(false)
 
 const digest = ref(null)
 const loading = ref(false)
@@ -39,7 +47,14 @@ async function load() {
   }
 }
 
-watch(() => [props.analysisId, props.file.fileId], load, { immediate: true })
+watch(
+  () => [props.analysisId, props.file.fileId],
+  () => {
+    diffOpen.value = false
+    load()
+  },
+  { immediate: true },
+)
 
 function lines(e) {
   return e.startLine === e.endLine ? String(e.startLine) : `${e.startLine}-${e.endLine}`
@@ -59,6 +74,7 @@ function evidenceLink(e) {
     <header class="flex flex-wrap items-center gap-2">
       <h3 class="m-0 text-base font-semibold">{{ file.name }}</h3>
       <BaseBadge v-if="!file.selected">간단 해설</BaseBadge>
+      <BaseBadge v-if="file.change" data-badge="change">{{ CHANGE_LABEL[file.change] }}</BaseBadge>
       <BaseBadge v-if="digest && !digest.grounded">추정</BaseBadge>
       <BaseButton
         class="ms-auto"
@@ -85,9 +101,42 @@ function evidenceLink(e) {
       </p>
       <p v-if="digest.role" class="m-0 font-medium" data-field="role">{{ digest.role }}</p>
       <p v-if="digest.summary" class="m-0" data-field="summary">{{ digest.summary }}</p>
+      <div v-if="digest.previous" class="flex flex-col gap-1 text-sm" data-section="previous">
+        <p class="m-0 font-semibold">이전 요약 → 지금 요약</p>
+        <p class="m-0 text-text-muted" data-field="previous-summary">
+          이전: {{ digest.previous.summary }}
+        </p>
+        <p class="m-0" data-field="current-summary">지금: {{ digest.summary }}</p>
+      </div>
       <p v-if="digest.verifies" class="m-0 text-sm" data-field="verifies">
         확인하는 것: {{ digest.verifies }}
       </p>
+      <div v-if="digest.schemaChange?.length > 0" class="flex flex-col gap-1">
+        <p class="m-0 text-sm font-semibold">바꾼 테이블·열</p>
+        <ul class="m-0 flex list-none flex-wrap gap-1.5 ps-0" data-section="schema-change">
+          <li v-for="name in digest.schemaChange" :key="name">
+            <code>{{ name }}</code>
+          </li>
+        </ul>
+      </div>
+      <div v-if="digest.testedBy?.length > 0" class="flex flex-col gap-1">
+        <p class="m-0 text-sm font-semibold" data-field="tested-by-count">
+          이 파일을 확인하는 테스트 {{ digest.testedBy.length }}개
+        </p>
+        <ul class="m-0 flex list-none flex-col gap-1 ps-0 text-sm" data-section="tested-by">
+          <li v-for="t in digest.testedBy" :key="t.fileId">
+            <button
+              type="button"
+              class="cursor-pointer bg-transparent p-0 text-left text-primary hover:underline"
+              data-action="open-test"
+              @click="$emit('select-file', t.fileId)"
+            >
+              {{ t.path.slice(t.path.lastIndexOf('/') + 1) }}
+            </button>
+            <span v-if="t.verifies" class="ms-2 text-text-muted">{{ t.verifies }}</span>
+          </li>
+        </ul>
+      </div>
       <ul
         v-if="digest.tags.length > 0"
         class="m-0 flex list-none flex-wrap gap-1.5 ps-0"
@@ -109,5 +158,18 @@ function evidenceLink(e) {
     </template>
     <p v-else-if="file.role" class="m-0" data-field="role">{{ file.role }}</p>
     <p v-else class="m-0 text-text-muted" data-message="no-digest">아직 해설이 없어요.</p>
+
+    <template v-if="file.change === 'MODIFIED' && baseId != null">
+      <button
+        type="button"
+        class="cursor-pointer self-start bg-transparent p-0 text-sm text-primary hover:underline"
+        :aria-expanded="diffOpen"
+        data-action="toggle-diff"
+        @click="diffOpen = !diffOpen"
+      >
+        {{ diffOpen ? '줄 비교 접기' : '줄 비교 보기' }}
+      </button>
+      <FileDiffView v-if="diffOpen" :analysis-id="analysisId" :path="file.path" :base="baseId" />
+    </template>
   </section>
 </template>

@@ -86,6 +86,20 @@ public interface FullRunMapper {
     /** 파일에 붙은 요약 (없으면 빈 값). */
     Optional<DigestRow> findFileDigest(@Param("fileId") long fileId);
 
+    // ── 테스트 대상·변경 지도 (AC26·AC32·AC33) ──
+
+    /** 같은 분석에서 요약의 테스트 대상(targets)에 이 경로가 있는 테스트 파일. */
+    List<TestRef> findTestedBy(@Param("analysisId") long analysisId, @Param("path") String path);
+
+    /** 비교 기준 분석: 저장한 기준(지워지지 않은 것), 없으면 같은 프로젝트의 바로 앞 DONE 분석. */
+    Optional<MapBase> findMapBase(@Param("analysisId") long analysisId);
+
+    /** 기준 분석의 같은 경로 파일이 다른 원문이면 그 원문의 요약 (가장 최근 것). */
+    Optional<String> findPreviousSummary(
+            @Param("baseId") long baseId,
+            @Param("path") String path,
+            @Param("contentHash") String contentHash);
+
     List<ModuleRow> findModules(long analysisId);
 
     Optional<ModuleRow> findCachedModule(

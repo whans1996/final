@@ -110,6 +110,43 @@
         WHERE f.analysis_id = #{analysisId}
     </select>
 
+    <!-- AC26: 테스트 요약의 extra.targets(JSON 배열)에 경로가 있는 같은 분석의 TEST 파일 -->
+    <select id="findTestedBy" resultType="com.vibenote.analysis.full.TestRef">
+        SELECT f.id AS file_id, f.path, f.selected, JSON_UNQUOTE(JSON_EXTRACT(d.extra, '$.verifies')) AS verifies
+        FROM analysis_files f
+        JOIN file_digests d ON d.content_hash = f.digest_hash AND d.prompt_version = f.digest_prompt_version
+                           AND d.model = f.digest_model
+        WHERE f.analysis_id = #{analysisId} AND d.kind = 'TEST'
+          AND JSON_CONTAINS(JSON_EXTRACT(d.extra, '$.targets'), JSON_QUOTE(#{path}))
+        ORDER BY f.path
+    </select>
+
+    <!-- AC32: 저장한 기준(P-1b)이 지워졌거나 없으면 "바뀐 부분"의 비교 후보(WP-11 K3) 중 가장 최근 것 -->
+    <select id="findMapBase" resultType="com.vibenote.analysis.full.MapBase">
+        SELECT b.id AS analysis_id, v.number AS version_number
+        FROM analyses a
+        JOIN analyses b ON b.id = COALESCE(
+            (SELECT x.id FROM analyses x WHERE x.id = a.base_analysis_id AND x.deleted_at IS NULL),
+            (SELECT y.id FROM analyses y
+             WHERE y.project_id = a.project_id AND y.user_id = a.user_id AND y.id &lt;&gt; a.id
+               AND y.status = 'DONE' AND y.deleted_at IS NULL
+               AND (y.created_at &lt; a.created_at OR (y.created_at = a.created_at AND y.id &lt; a.id))
+             ORDER BY y.created_at DESC, y.id DESC LIMIT 1))
+        LEFT JOIN project_versions v ON v.id = b.project_version_id
+        WHERE a.id = #{analysisId}
+    </select>
+
+    <!-- AC32: 이전 요약은 기준 파일 원문 해시로 요약 캐시에서 찾는다 (새 LLM 호출 없음). 경로는 대소문자를 구분한다 -->
+    <select id="findPreviousSummary" resultType="string">
+        SELECT d.summary
+        FROM analysis_files bf
+        JOIN file_digests d ON d.content_hash = bf.content_hash
+        WHERE bf.analysis_id = #{baseId} AND bf.path = #{path} COLLATE utf8mb4_bin
+          AND bf.content_hash &lt;&gt; #{contentHash}
+        ORDER BY d.created_at DESC
+        LIMIT 1
+    </select>
+
     <select id="findModules" resultType="com.vibenote.analysis.full.ModuleRow">
         SELECT analysis_id, module_key, layer_group, name, summary, file_count, grounded, cache_key, prompt_version, model
         FROM analysis_modules WHERE analysis_id = #{analysisId}

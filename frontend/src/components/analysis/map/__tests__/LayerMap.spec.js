@@ -77,4 +77,90 @@ describe('LayerMap (AX-1)', () => {
     await wrapper.find('[data-action="toggle-layer"]').trigger('click')
     expect(wrapper.find('[data-module="be/web"]').classes()).toContain('border-dashed')
   })
+
+  function changedMap() {
+    const map = sampleMap()
+    map.layers[0].modules[0].changed = 'MODIFIED'
+    map.layers[0].modules[0].files[1].change = 'ADDED'
+    map.layers[1].modules[0].files[0].change = null
+    return map
+  }
+
+  it('AC32 바뀐 파일·모듈·층에 표시가 붙고 changedOnly면 그것만 그린다', async () => {
+    const wrapper = mount(LayerMap, { props: { layers: changedMap().layers } })
+    expect(wrapper.find('[data-layer="API"] [data-badge="layer-changed"]').text()).toBe(
+      '바뀐 파일 1',
+    )
+    await wrapper.find('[data-layer="API"] [data-action="toggle-layer"]').trigger('click')
+    expect(wrapper.find('[data-badge="module-changed"]').text()).toBe('바뀜')
+    await wrapper.find('[data-action="toggle-module"]').trigger('click')
+    expect(wrapper.findAll('[data-badge="file-change"]').map((b) => b.text())).toEqual(['새 파일'])
+
+    await wrapper.setProps({ changedOnly: true })
+    expect(wrapper.findAll('[data-layer]').map((l) => l.attributes('data-layer'))).toEqual(['API'])
+    expect(wrapper.findAll('[data-file]').map((f) => f.attributes('data-file'))).toEqual(['102'])
+  })
+
+  it('AC33 지워진 파일은 기준 모듈 아래에, 지도에 없는 모듈의 것은 맨 아래에 보인다', async () => {
+    const wrapper = mount(LayerMap, {
+      props: {
+        layers: changedMap().layers,
+        deletedFiles: [
+          { path: 'be/web/LegacyController.java', moduleKey: 'be/web' },
+          { path: 'be/old/Gone.java', moduleKey: 'be/old' },
+        ],
+      },
+    })
+    expect(wrapper.find('[data-section="deleted-modules"]').text()).toContain('be/old/Gone.java')
+    await wrapper.find('[data-layer="API"] [data-action="toggle-layer"]').trigger('click')
+    await wrapper.find('[data-action="toggle-module"]').trigger('click')
+    expect(wrapper.find('[data-section="deleted-files"]').text()).toContain('LegacyController.java')
+  })
+
+  it('AC27 데이터 층을 펼치면 마이그레이션을 버전 순서로 보이고 누르면 연다', async () => {
+    const mig = (fileId, name) => ({
+      fileId,
+      path: `be/db/${name}`,
+      name,
+      layer: 'migration',
+      kind: 'MIGRATION',
+      selected: false,
+      role: null,
+      summarySource: 'DIGEST',
+      tags: [],
+      grounded: true,
+      change: null,
+    })
+    const layers = [
+      {
+        group: 'DATA',
+        label: '데이터',
+        summary: null,
+        grounded: true,
+        fileCount: 3,
+        modules: [
+          {
+            key: 'be/db',
+            name: 'db',
+            summary: null,
+            grounded: true,
+            fileCount: 3,
+            changed: null,
+            files: [mig(3, 'V10__tags.sql'), mig(1, 'V2__todos.sql'), mig(2, 'V1_1__users.sql')],
+          },
+        ],
+      },
+    ]
+    const wrapper = mount(LayerMap, { props: { layers } })
+    expect(wrapper.find('[data-section="migrations"]').exists()).toBe(false)
+    await wrapper.find('[data-action="toggle-layer"]').trigger('click')
+    const items = wrapper.findAll('[data-action="select-migration"]')
+    expect(items.map((i) => i.text())).toEqual([
+      'V1_1__users.sql',
+      'V2__todos.sql',
+      'V10__tags.sql',
+    ])
+    await items[2].trigger('click')
+    expect(wrapper.emitted('select-file')[0][0].fileId).toBe(3)
+  })
 })

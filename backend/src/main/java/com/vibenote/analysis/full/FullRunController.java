@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -88,7 +89,9 @@ public class FullRunController {
             summary = "분석 지도 (층 → 모듈 → 파일)",
             description =
                     "파일을 층 묶음(화면·API 입구·서비스·데이터·설정·테스트·기타)과 폴더 모듈로 묶고 AI 한 줄 요약을 붙인다 (AX-1 AC18)."
-                            + " 주인이 아니면 선별 파일과 그 파일이 속한 모듈·층만 준다 (AC21). 요약이 아직 없으면 null이다.")
+                            + " 주인이 아니면 선별 파일과 그 파일이 속한 모듈·층만 준다 (AC21). 요약이 아직 없으면 null이다."
+                            + " 주인이고 비교할 이전 분석이 있으면 파일·모듈 변화(change·changed)·기준(base)·지워진 파일을 붙이고,"
+                            + " changed=true면 바뀐 파일과 그 모듈·층만 준다 (AC32·AC33).")
     @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
@@ -101,8 +104,11 @@ public class FullRunController {
             @Parameter(in = ParameterIn.HEADER, description = "비밀 링크 토큰 (WP-1 P11)")
                     @RequestHeader(value = ShareTokens.HEADER, required = false)
                     String shareToken,
-            @PathVariable long id) {
-        return service.map(AnalysisViewer.of(user, shareToken), id);
+            @PathVariable long id,
+            @Parameter(description = "true면 기준 분석과 비교해 바뀐(추가·변경) 파일만")
+                    @RequestParam(defaultValue = "false")
+                    boolean changed) {
+        return service.map(AnalysisViewer.of(user, shareToken), id, changed);
     }
 
     @Operation(

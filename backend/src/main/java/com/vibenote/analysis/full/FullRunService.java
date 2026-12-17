@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -124,6 +125,11 @@ public class FullRunService {
     // ── 지도 (AC18·AC21) ──
 
     public AnalysisMapResponse map(AnalysisViewer viewer, long analysisId) {
+        return map(viewer, analysisId, false);
+    }
+
+    /** 주인이면 기준 분석(AC32)과 원문 해시를 비교해 파일·모듈 변화와 지워진 파일(AC33)을 붙인다. changedOnly면 바뀐 파일과 그 모듈·층만 준다. */
+    public AnalysisMapResponse map(AnalysisViewer viewer, long analysisId, boolean changedOnly) {
         AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
         boolean owner = viewer.isOwnerOf(analysis.getUserId());
         List<MapFileRow> rows = mapper.findMapFiles(analysisId);
@@ -134,18 +140,36 @@ public class FullRunService {
         Map<String, ModuleRow> saved = new HashMap<>();
         mapper.findModules(analysisId).forEach(m -> saved.put(m.moduleKey(), m));
 
+        MapBase base = owner ? mapper.findMapBase(analysisId).orElse(null) : null;
+        List<MapFileRow> baseRows =
+                base == null ? List.of() : mapper.findMapFiles(base.analysisId());
+        Map<String, String> baseHashes = new HashMap<>();
+        baseRows.forEach(r -> baseHashes.put(r.path(), r.contentHash()));
+
         Map<LayerGroup, List<AnalysisMapResponse.Module>> layers = new EnumMap<>(LayerGroup.class);
         for (ModuleGrouper.Module m : modules) {
             List<AnalysisMapResponse.File> files = new ArrayList<>();
+            int changed = 0;
+            int added = 0;
             for (FullRunFile f : m.files()) {
                 MapFileRow r = byId.get(f.id());
-                if (owner || r.selected()) {
-                    files.add(file(r));
+                if (!owner && !r.selected()) {
+                    continue;
+                }
+                String change = base == null ? null : change(r, baseHashes);
+                if (change != null) {
+                    changed++;
+                    added += "ADDED".equals(change) ? 1 : 0;
+                }
+                if (!changedOnly || change != null) {
+                    files.add(file(r, change));
                 }
             }
             if (files.isEmpty()) {
                 continue;
             }
+            String moduleChange =
+                    changed == 0 ? null : added == m.files().size() ? "ADDED" : "MODIFIED";
             ModuleRow s = saved.get(m.key());
             layers.computeIfAbsent(m.group(), g -> new ArrayList<>())
                     .add(
@@ -155,6 +179,7 @@ public class FullRunService {
                                     s == null ? null : s.summary(),
                                     s == null || s.grounded(),
                                     files.size(),
+                                    moduleChange,
                                     files));
         }
         List<AnalysisMapResponse.Layer> out = new ArrayList<>();
@@ -174,10 +199,45 @@ public class FullRunService {
                 });
         String status =
                 mapper.findRun(analysisId).map(FullRunRow::status).orElse(FullRunStatus.OFF.name());
-        return new AnalysisMapResponse(status, out);
+        return new AnalysisMapResponse(
+                status,
+                base == null
+                        ? null
+                        : new AnalysisMapResponse.Base(base.analysisId(), base.versionNumber()),
+                out,
+                deletedFiles(rows, baseRows));
     }
 
-    private static AnalysisMapResponse.File file(MapFileRow r) {
+    private static String change(MapFileRow r, Map<String, String> baseHashes) {
+        String before = baseHashes.get(r.path());
+        if (before == null) {
+            return "ADDED";
+        }
+        return before.equals(r.contentHash()) ? null : "MODIFIED";
+    }
+
+    /** AC33: 기준 분석에만 있는 경로. 모듈 키는 기준 분석의 파일로 묶은 것이다. */
+    private static List<AnalysisMapResponse.DeletedFile> deletedFiles(
+            List<MapFileRow> rows, List<MapFileRow> baseRows) {
+        if (baseRows.isEmpty()) {
+            return List.of();
+        }
+        Set<String> paths = new HashSet<>();
+        rows.forEach(r -> paths.add(r.path()));
+        List<AnalysisMapResponse.DeletedFile> out = new ArrayList<>();
+        for (ModuleGrouper.Module m :
+                ModuleGrouper.group(baseRows.stream().map(MapFileRow::asFile).toList())) {
+            for (FullRunFile f : m.files()) {
+                if (!paths.contains(f.path())) {
+                    out.add(new AnalysisMapResponse.DeletedFile(f.path(), m.key()));
+                }
+            }
+        }
+        out.sort(Comparator.comparing(AnalysisMapResponse.DeletedFile::path));
+        return out;
+    }
+
+    private static AnalysisMapResponse.File file(MapFileRow r, String change) {
         String name = r.path().substring(r.path().lastIndexOf('/') + 1);
         boolean explained = r.selected() && r.role() != null;
         String role = explained ? r.role() : r.digestRole();
@@ -192,7 +252,8 @@ public class FullRunService {
                 role,
                 source,
                 FullRunJson.strings(r.digestTags()),
-                explained || r.digestGrounded() == null || r.digestGrounded());
+                explained || r.digestGrounded() == null || r.digestGrounded(),
+                change);
     }
 
     // ── 파일 간단 해설 (AC8) ──
@@ -208,6 +269,16 @@ public class FullRunService {
                 mapper.findFileDigest(file.id())
                         .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_001));
         DigestExtra extra = FullRunJson.extra(d.extra());
+        boolean owner = viewer.isOwnerOf(analysis.getUserId());
+        List<FileDigestResponse.TestedBy> testedBy =
+                mapper.findTestedBy(analysisId, file.path()).stream()
+                        .filter(t -> owner || t.selected())
+                        .map(
+                                t ->
+                                        new FileDigestResponse.TestedBy(
+                                                t.fileId(), t.path(), t.verifies()))
+                        .toList();
+        FileDigestResponse.Previous previous = owner ? previous(analysisId, file) : null;
         return new FileDigestResponse(
                 file.id(),
                 d.kind(),
@@ -219,7 +290,23 @@ public class FullRunService {
                 d.grounded(),
                 extra.verifies(),
                 extra.targets() == null ? List.of() : extra.targets(),
-                extra.schemaChange());
+                extra.schemaChange(),
+                testedBy,
+                previous);
+    }
+
+    /** AC32: 기준 분석의 같은 경로 파일 원문이 달랐으면 그 원문의 요약 (캐시에서, LLM 호출 없음). */
+    private FileDigestResponse.Previous previous(long analysisId, MapFileRow file) {
+        return mapper.findMapBase(analysisId)
+                .flatMap(
+                        b ->
+                                mapper.findPreviousSummary(
+                                                b.analysisId(), file.path(), file.contentHash())
+                                        .map(
+                                                summary ->
+                                                        new FileDigestResponse.Previous(
+                                                                summary, b.analysisId())))
+                .orElse(null);
     }
 
     // ── 요청 경로 (AC24) ──

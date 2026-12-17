@@ -1143,6 +1143,21 @@
       "AnalysisMapResponse" : {
         "description" : "분석 지도 (층 → 모듈 → 파일)",
         "properties" : {
+          "base" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Base"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "비교한 기준 분석 (주인이고 이전 분석이 있을 때만, AC32)"
+          },
+          "deletedFiles" : {
+            "description" : "기준 분석에 있었지만 지금은 없는 파일 (doc 제외, AC33)",
+            "items" : {
+              "$ref" : "#/components/schemas/DeletedFile"
+            },
+            "type" : "array"
+          },
           "fullRunStatus" : {
             "enum" : [ "OFF", "PENDING", "RUNNING", "DONE", "PARTIAL", "FAILED" ],
             "type" : "string"
@@ -1154,7 +1169,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "fullRunStatus", "layers" ],
+        "required" : [ "deletedFiles", "fullRunStatus", "layers" ],
         "type" : "object"
       },
       "AnalysisOverview" : {
@@ -1580,44 +1595,21 @@
         "type" : "object"
       },
       "Base" : {
-        "description" : "비교한 기준 버전",
+        "description" : "비교 기준 분석",
         "properties" : {
           "analysisId" : {
-            "description" : "기준 분석 ID. 기준 분석을 지금 삭제했으면 null",
-            "example" : 120,
-            "format" : "int64",
-            "type" : [ "integer", "null" ]
-          },
-          "commitMessage" : {
-            "description" : "커밋 메시지 첫 줄",
-            "example" : "feat: 할 일 목록",
-            "type" : [ "string", "null" ]
-          },
-          "commitSha" : {
-            "description" : "커밋 SHA (40자)",
-            "example" : "9f2c4e1a7b3d5f60812c9e4a1b2c3d4e5f607182",
-            "type" : [ "string", "null" ]
-          },
-          "committedAt" : {
-            "description" : "커밋 시각",
-            "example" : "2026-11-27T09:40:00+09:00",
-            "format" : "date-time",
-            "type" : [ "string", "null" ]
-          },
-          "versionId" : {
-            "description" : "기준 버전 ID",
-            "example" : 30,
+            "example" : 41,
             "format" : "int64",
             "type" : "integer"
           },
           "versionNumber" : {
-            "description" : "기준 버전 번호",
-            "example" : 1,
+            "description" : "기준 분석의 버전 번호",
+            "example" : 2,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "versionId", "versionNumber" ],
+        "required" : [ "analysisId" ],
         "type" : "object"
       },
       "BaseOption" : {
@@ -3202,6 +3194,22 @@
         "required" : [ "sourceUrl" ],
         "type" : "object"
       },
+      "DeletedFile" : {
+        "description" : "지워진 파일",
+        "properties" : {
+          "moduleKey" : {
+            "description" : "기준 분석에서 속했던 모듈 키",
+            "example" : "backend/src/main/java/com/example/todo/web",
+            "type" : "string"
+          },
+          "path" : {
+            "example" : "backend/src/main/java/com/example/todo/web/LegacyController.java",
+            "type" : "string"
+          }
+        },
+        "required" : [ "moduleKey", "path" ],
+        "type" : "object"
+      },
       "ErrorResponse" : {
         "description" : "실패 응답 (docs/conventions.md 2절)",
         "properties" : {
@@ -3547,6 +3555,11 @@
       "File" : {
         "description" : "지도의 파일",
         "properties" : {
+          "change" : {
+            "description" : "기준 분석과 비교: ADDED(새 파일)·MODIFIED(내용 바뀜)·null(같거나 기준 없음)",
+            "enum" : [ "ADDED", "MODIFIED" ],
+            "type" : [ "string", "null" ]
+          },
           "fileId" : {
             "example" : 101,
             "format" : "int64",
@@ -3641,6 +3654,14 @@
             "example" : "TEST",
             "type" : "string"
           },
+          "previous" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Previous"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "기준 분석에서 내용이 달랐던 같은 경로 파일의 요약 (주인만, 없으면 null, AC32)"
+          },
           "role" : {
             "description" : "역할 한 줄",
             "example" : "할 일 서비스의 생성·완료 규칙을 확인하는 테스트",
@@ -3678,12 +3699,19 @@
             },
             "type" : "array"
           },
+          "testedBy" : {
+            "description" : "이 파일을 대상으로 확인하는 테스트 (주인이 아니면 선별 파일만, AC26)",
+            "items" : {
+              "$ref" : "#/components/schemas/TestedBy"
+            },
+            "type" : "array"
+          },
           "verifies" : {
             "description" : "테스트가 검증하는 것 (TEST만)",
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "evidence", "fileId", "grounded", "kind", "summary", "symbols", "tags", "targets" ],
+        "required" : [ "evidence", "fileId", "grounded", "kind", "summary", "symbols", "tags", "targets", "testedBy" ],
         "type" : "object"
       },
       "FileExplanationItem" : {
@@ -6137,6 +6165,11 @@
       "Module" : {
         "description" : "모듈 (코드가 정한 폴더 묶음)",
         "properties" : {
+          "changed" : {
+            "description" : "모듈 변화: 파일이 모두 새것이면 ADDED, 하나라도 바뀌면 MODIFIED, 그대로면 null",
+            "enum" : [ "ADDED", "MODIFIED" ],
+            "type" : [ "string", "null" ]
+          },
           "fileCount" : {
             "example" : 2,
             "format" : "int32",
@@ -8267,6 +8300,22 @@
           }
         },
         "required" : [ "id", "learned", "name" ],
+        "type" : "object"
+      },
+      "Previous" : {
+        "description" : "기준 분석의 이전 요약",
+        "properties" : {
+          "analysisId" : {
+            "example" : 41,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "summary" : {
+            "example" : "TodoServiceTest는 생성 검증만 확인합니다.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "analysisId", "summary" ],
         "type" : "object"
       },
       "ProjectAnalysisResponse" : {
@@ -11606,6 +11655,27 @@
           }
         },
         "required" : [ "analysisId", "memberCount", "members", "modules", "projectName", "questionCount", "sharedBy", "solvedMemberCount", "totalsHidden" ],
+        "type" : "object"
+      },
+      "TestedBy" : {
+        "description" : "이 파일을 확인하는 테스트",
+        "properties" : {
+          "fileId" : {
+            "example" : 203,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "path" : {
+            "example" : "backend/src/test/java/com/example/todo/TodoServiceTest.java",
+            "type" : "string"
+          },
+          "verifies" : {
+            "description" : "테스트가 검증하는 것",
+            "example" : "할 일 생성 검증과 완료 처리",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "fileId", "path" ],
         "type" : "object"
       },
       "TodayReviewItem" : {
@@ -16689,7 +16759,7 @@
     },
     "/api/analyses/{id}/map" : {
       "get" : {
-        "description" : "파일을 층 묶음(화면·API 입구·서비스·데이터·설정·테스트·기타)과 폴더 모듈로 묶고 AI 한 줄 요약을 붙인다 (AX-1 AC18). 주인이 아니면 선별 파일과 그 파일이 속한 모듈·층만 준다 (AC21). 요약이 아직 없으면 null이다.",
+        "description" : "파일을 층 묶음(화면·API 입구·서비스·데이터·설정·테스트·기타)과 폴더 모듈로 묶고 AI 한 줄 요약을 붙인다 (AX-1 AC18). 주인이 아니면 선별 파일과 그 파일이 속한 모듈·층만 준다 (AC21). 요약이 아직 없으면 null이다. 주인이고 비교할 이전 분석이 있으면 파일·모듈 변화(change·changed)·기준(base)·지워진 파일을 붙이고, changed=true면 바뀐 파일과 그 모듈·층만 준다 (AC32·AC33).",
         "operationId" : "map",
         "parameters" : [ {
           "description" : "비밀 링크 토큰 (WP-1 P11)",
@@ -16706,6 +16776,15 @@
           "schema" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        }, {
+          "description" : "true면 기준 분석과 비교해 바뀐(추가·변경) 파일만",
+          "in" : "query",
+          "name" : "changed",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
           }
         } ],
         "responses" : {

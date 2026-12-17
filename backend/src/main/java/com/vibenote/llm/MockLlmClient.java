@@ -339,6 +339,7 @@ public class MockLlmClient implements LlmClient {
             item.put("layerGuess", layer);
             if (kind.equals("TEST")) {
                 item.put("verifies", "(mock) " + name + "가 확인하는 동작입니다");
+                item.set("targets", testTargets(name, prompt));
             }
             if (kind.equals("MIGRATION")) {
                 Matcher table =
@@ -355,6 +356,29 @@ public class MockLlmClient implements LlmClient {
         }
         obj.set("files", files);
         return JSON.writeValueAsString(obj);
+    }
+
+    private static final Pattern LISTED_PATH = Pattern.compile("(?m)^- (\\S+)$");
+
+    /** AX-1 AC26: 파일 목록에서 {@code XxxTest}의 이름 {@code Xxx}와 같은 파일을 대상으로 고른다. */
+    private static ArrayNode testTargets(String testName, String prompt) {
+        ArrayNode out = JSON.createArrayNode();
+        String base =
+                testName.contains(".") ? testName.substring(0, testName.indexOf('.')) : testName;
+        if (!base.endsWith("Test") || base.length() == 4) {
+            return out;
+        }
+        String target = base.substring(0, base.length() - 4);
+        Matcher m = LISTED_PATH.matcher(prompt);
+        while (m.find()) {
+            String path = m.group(1);
+            String file = path.substring(path.lastIndexOf('/') + 1);
+            int dot = file.indexOf('.');
+            if ((dot < 0 ? file : file.substring(0, dot)).equals(target)) {
+                out.add(path);
+            }
+        }
+        return out;
     }
 
     private static String mockTag(String layer) {

@@ -22,14 +22,16 @@ function digest(over = {}) {
     verifies: null,
     targets: [],
     schemaChange: null,
+    testedBy: [],
+    previous: null,
     ...over,
   }
 }
 
-function mountPanel(file) {
+function mountPanel(file, extra = {}) {
   return mount(MapNodePanel, {
-    props: { analysisId: 42, file },
-    global: { stubs: { RouterLink: RouterLinkStub } },
+    props: { analysisId: 42, file, ...extra },
+    global: { stubs: { RouterLink: RouterLinkStub, FileDiffView: true } },
   })
 }
 
@@ -87,5 +89,67 @@ describe('MapNodePanel (AX-1)', () => {
     await wrapper.find('[data-action="retry-digest"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-field="summary"]').exists()).toBe(true)
+  })
+
+  it('AC26 이 파일을 확인하는 테스트 N개를 보이고 누르면 그 파일을 연다', async () => {
+    fetchFileDigest.mockResolvedValue(
+      digest({
+        testedBy: [
+          { fileId: 301, path: 'be/test/TodoServiceTest.java', verifies: '할 일 생성 검증' },
+        ],
+      }),
+    )
+    const wrapper = mountPanel(mapFile())
+    await flushPromises()
+    expect(wrapper.find('[data-field="tested-by-count"]').text()).toBe(
+      '이 파일을 확인하는 테스트 1개',
+    )
+    expect(wrapper.find('[data-section="tested-by"]').text()).toContain('TodoServiceTest.java')
+    await wrapper.find('[data-action="open-test"]').trigger('click')
+    expect(wrapper.emitted('select-file')).toEqual([[301]])
+  })
+
+  it('AC27 마이그레이션이 바꾼 테이블·열을 보인다', async () => {
+    fetchFileDigest.mockResolvedValue(
+      digest({ kind: 'MIGRATION', schemaChange: ['tags', 'todos.tag_id'] }),
+    )
+    const wrapper = mountPanel(mapFile({ kind: 'MIGRATION' }))
+    await flushPromises()
+    expect(wrapper.findAll('[data-section="schema-change"] li').map((l) => l.text())).toEqual([
+      'tags',
+      'todos.tag_id',
+    ])
+  })
+
+  it('AC32 바뀐 파일은 이전 요약 → 지금 요약과 줄 비교 보기를 보인다', async () => {
+    fetchFileDigest.mockResolvedValue(
+      digest({ previous: { summary: '예전 요약입니다', analysisId: 41 } }),
+    )
+    const wrapper = mountPanel(mapFile({ change: 'MODIFIED' }), { baseId: 41 })
+    await flushPromises()
+    expect(wrapper.find('[data-badge="change"]').text()).toBe('바뀐 파일')
+    expect(wrapper.find('[data-field="previous-summary"]').text()).toContain('예전 요약입니다')
+    expect(wrapper.find('[data-field="current-summary"]').text()).toContain('UserController')
+    expect(wrapper.findComponent({ name: 'FileDiffView' }).exists()).toBe(false)
+    await wrapper.find('[data-action="toggle-diff"]').trigger('click')
+    const diff = wrapper.findComponent({ name: 'FileDiffView' })
+    expect(diff.exists()).toBe(true)
+    expect(diff.props()).toMatchObject({
+      analysisId: 42,
+      path: 'be/web/TodoController.java',
+      base: 41,
+    })
+  })
+
+  it('AC32 새 파일·기준 없음이면 줄 비교가 없다', async () => {
+    fetchFileDigest.mockResolvedValue(digest())
+    const added = mountPanel(mapFile({ change: 'ADDED' }), { baseId: 41 })
+    await flushPromises()
+    expect(added.find('[data-badge="change"]').text()).toBe('새 파일')
+    expect(added.find('[data-action="toggle-diff"]').exists()).toBe(false)
+    const plain = mountPanel(mapFile({ change: null }))
+    await flushPromises()
+    expect(plain.find('[data-badge="change"]').exists()).toBe(false)
+    expect(plain.find('[data-section="previous"]').exists()).toBe(false)
   })
 })

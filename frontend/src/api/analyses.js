@@ -461,7 +461,8 @@ export function startFullRun(id) {
 
 /**
  * 층 → 모듈 → 파일 지도 (AX-1 AC18·AC21). 주인이 아니면 선별 파일과 그 모듈·층만 온다.
- * @returns {Promise<{ fullRunStatus: string, layers: { group: 'SCREEN'|'API'|'SERVICE'|'DATA'|'CONFIG'|'TEST'|'OTHER', label: string, summary: string|null, grounded: boolean, fileCount: number, modules: { key: string, name: string, summary: string|null, grounded: boolean, fileCount: number, files: { fileId: number, path: string, name: string, layer: string, kind: string, selected: boolean, role: string|null, summarySource: 'EXPLANATION'|'DIGEST'|null, tags: string[], grounded: boolean }[] }[] }[] }>}
+ * 주인이고 비교할 이전 분석이 있으면 base·파일 change·모듈 changed·deletedFiles가 붙는다 (AC32·AC33. "바뀐 파일만"은 화면이 거른다).
+ * @returns {Promise<{ fullRunStatus: string, base: { analysisId: number, versionNumber: number|null }|null, layers: { group: 'SCREEN'|'API'|'SERVICE'|'DATA'|'CONFIG'|'TEST'|'OTHER', label: string, summary: string|null, grounded: boolean, fileCount: number, modules: { key: string, name: string, summary: string|null, grounded: boolean, fileCount: number, changed: 'ADDED'|'MODIFIED'|null, files: { fileId: number, path: string, name: string, layer: string, kind: string, selected: boolean, role: string|null, summarySource: 'EXPLANATION'|'DIGEST'|null, tags: string[], grounded: boolean, change: 'ADDED'|'MODIFIED'|null }[] }[] }[], deletedFiles: { path: string, moduleKey: string }[] }>}
  */
 export function fetchAnalysisMap(id) {
   return http.get(`/analyses/${id}/map`).then((res) => res.data)
@@ -478,7 +479,8 @@ export function fetchRoutes(id) {
 
 /**
  * 파일 간단 해설 (AX-1 AC20). 주인, 또는 선별 파일이면 볼 수 있는 사람. 파일·요약이 없으면 404 ANALYSIS_001.
- * @returns {Promise<{ fileId: number, kind: string, role: string|null, summary: string|null, tags: string[], symbols: string[], evidence: { startLine: number, endLine: number, symbol: string|null }[], grounded: boolean, verifies: string|null, targets: string[], schemaChange: string[]|null }>}
+ * testedBy는 이 파일을 대상으로 하는 테스트(AC26), previous는 기준 분석에서 내용이 달랐던 같은 경로 파일의 요약(AC32, 주인만).
+ * @returns {Promise<{ fileId: number, kind: string, role: string|null, summary: string|null, tags: string[], symbols: string[], evidence: { startLine: number, endLine: number, symbol: string|null }[], grounded: boolean, verifies: string|null, targets: string[], schemaChange: string[]|null, testedBy: { fileId: number, path: string, verifies: string|null }[], previous: { summary: string, analysisId: number }|null }>}
  */
 export function fetchFileDigest(id, fileId) {
   return http.get(`/analyses/${id}/files/${fileId}/digest`).then((res) => res.data)

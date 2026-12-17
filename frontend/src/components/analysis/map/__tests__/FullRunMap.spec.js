@@ -140,4 +140,37 @@ describe('FullRunMap (AX-1)', () => {
     await flushPromises()
     expect(wrapper.find('[data-section="layer-map"]').exists()).toBe(true)
   })
+
+  it('AC32 기준이 있으면 "바뀐 파일만" 스위치가 보이고 켜면 바뀐 파일만 그린다', async () => {
+    const map = sampleMap({ base: { analysisId: 41, versionNumber: 2 }, deletedFiles: [] })
+    map.layers[0].modules[0].files[1].change = 'MODIFIED'
+    fetchFullRun.mockResolvedValue(fullRun())
+    fetchAnalysisMap.mockResolvedValue(map)
+    const wrapper = mountMap({ mine: true })
+    await flushPromises()
+    expect(wrapper.find('[data-section="changed-filter"]').text()).toContain('v2')
+    await wrapper.find('[data-action="toggle-changed"]').setValue(true)
+    expect(wrapper.findAll('[data-layer]').map((l) => l.attributes('data-layer'))).toEqual(['API'])
+  })
+
+  it('AC32 기준이 없으면 스위치가 없다', async () => {
+    fetchFullRun.mockResolvedValue(fullRun())
+    fetchAnalysisMap.mockResolvedValue(sampleMap())
+    const wrapper = mountMap()
+    await flushPromises()
+    expect(wrapper.find('[data-section="changed-filter"]').exists()).toBe(false)
+  })
+
+  it('AC26 패널에서 테스트를 누르면 그 파일 패널로 바뀐다', async () => {
+    fetchFullRun.mockResolvedValue(fullRun())
+    fetchAnalysisMap.mockResolvedValue(sampleMap())
+    const wrapper = mountMap({ mine: true })
+    await flushPromises()
+    await wrapper.find('[data-action="toggle-layer"]').trigger('click')
+    await wrapper.find('[data-action="toggle-module"]').trigger('click')
+    await wrapper.find('[data-action="select-file"]').trigger('click')
+    wrapper.findComponent({ name: 'MapNodePanel' }).vm.$emit('select-file', 201)
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'MapNodePanel' }).props('file').fileId).toBe(201)
+  })
 })
