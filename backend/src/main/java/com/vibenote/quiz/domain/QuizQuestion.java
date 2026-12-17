@@ -6,6 +6,7 @@ package com.vibenote.quiz.domain;
  * @param conceptId 문항이 다루는 카드. 없거나 카드가 지워졌으면 null
  * @param choices 선택지 (JSON 문자열 배열). MCQ·CODE_BLANK 4개, OX 2개 (WP-7 AC18)
  * @param answerIndex 정답 위치 (0부터)
+ * @param origin PIPELINE(분석 퀴즈) 또는 EXPANDED(전체 파일 보강 문항, AX-1 AC29)
  */
 public record QuizQuestion(
         long id,
@@ -16,7 +17,8 @@ public record QuizQuestion(
         int answerIndex,
         String explanation,
         QuestionType type,
-        String code) {
+        String code,
+        String origin) {
 
     public QuizQuestion(
             long id,
@@ -35,6 +37,7 @@ public record QuizQuestion(
                 answerIndex,
                 explanation,
                 QuestionType.MCQ,
-                null);
+                null,
+                "PIPELINE");
     }
 }

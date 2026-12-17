@@ -1,0 +1,336 @@
+<script setup>
+// AX-1 AC34~AC36 "먼저 내 말로 설명해 보기" (파일 단위). 주인만 쓴다 (부모가 mine일 때만 둔다).
+// 30~1,000자 글과 근거 줄 칩(0~5개)을 보내면 202로 받고, 그 파일의 내 설명 목록을 2초마다 다시 불러 첨삭 결과를 기다린다.
+// 결과는 내 글의 해당 구절에 빨간 펜(RedPen, 판정마다 글자도 함께), 근거 줄 링크(EvidenceLink), "짚은 것 n · 빠진 것 n · 틀린 말 n" 줄로 보인다.
+// 이번에 보낸 글의 첨삭이 끝나면 done을 내 부모가 AI 설명을 펼친다. 근거 줄을 누르면 cite({start,end})로 부모가 코드 줄을 고정한다.
+// 근거 칩은 지금 코드에 칠한 줄(highlight)을 넣거나 시작·끝 줄 번호를 적어 넣는다.
+import { computed, onMounted, ref, watch } from 'vue'
+import { fetchFileSelfExplanations, requestFileSelfExplanation } from '@/api/analyses'
+import { errorMessage } from '@/api/http'
+import { usePolling } from '@/composables/usePolling'
+import BaseButton from '@/components/common/BaseButton.vue'
+import EvidenceLink from '@/components/analysis/EvidenceLink.vue'
+import RedPen from '@/components/motion/RedPen.vue'
+
+const props = defineProps({
+  analysisId: { type: Number, required: true },
+  fileId: { type: Number, required: true },
+  /** 파일 줄 수 (근거 칩 범위 확인) */
+  lineCount: { type: Number, default: 0 },
+  /** 지금 코드에 칠한 줄 { start, end } */
+  highlight: { type: Object, default: null },
+})
+
+const emit = defineEmits(['done', 'cite'])
+
+const MIN = 30
+const MAX = 1000
+const MAX_CHIPS = 5
+const VERDICT = {
+  CORRECT: { label: '맞음', mark: '○', variant: 'underline', tone: 'ok' },
+  PARTIAL: { label: '부분', mark: '△', variant: 'underline', tone: 'pen' },
+  MISSING: { label: '빠짐', mark: '＋', variant: 'underline', tone: 'pen' },
+  WRONG: { label: '틀린 말', mark: '／', variant: 'strike', tone: 'pen' },
+}
+
+const text = ref('')
+const chips = ref([])
+const startInput = ref(null)
+const endInput = ref(null)
+const chipError = ref('')
+const sending = ref(false)
+const error = ref('')
+const latest = ref(null)
+// 이번 화면에서 보낸 설명 id (그 결과가 오면 done)
+let waitingId = null
+
+const length = computed(() => [...text.value.trim()].length)
+const canSend = computed(() => length.value >= MIN && length.value <= MAX && !sending.value)
+const pending = computed(() => latest.value?.status === 'PENDING')
+const result = computed(() => (latest.value?.status === 'DONE' ? latest.value.result : null))
+
+const tally = computed(() => {
+  const items = result.value?.items ?? []
+  const count = (...v) => items.filter((i) => v.includes(i.verdict)).length
+  return { hit: count('CORRECT', 'PARTIAL'), missing: count('MISSING'), wrong: count('WRONG') }
+})
+
+/** 내 글을 첨삭 구절 기준으로 나눈다. 구절은 앞에서부터 처음 나온 곳 하나만, 겹치면 앞 것을 쓴다 */
+const segments = computed(() => {
+  const body = latest.value?.text ?? ''
+  const marks = []
+  for (const item of result.value?.items ?? []) {
+    if (!item.quote) continue
+    const at = body.indexOf(item.quote)
+    if (at < 0) continue
+    const end = at + item.quote.length
+    if (marks.some((m) => at < m.end && end > m.start)) continue
+    marks.push({ start: at, end, verdict: item.verdict })
+  }
+  marks.sort((a, b) => a.start - b.start)
+  const out = []
+  let pos = 0
+  for (const m of marks) {
+    if (m.start > pos) out.push({ text: body.slice(pos, m.start) })
+    out.push({ text: body.slice(m.start, m.end), verdict: m.verdict })
+    pos = m.end
+  }
+  if (pos < body.length) out.push({ text: body.slice(pos) })
+  return out
+})
+
+const evidenceItems = computed(() =>
+  (result.value?.items ?? []).map((item, i) => ({
+    key: `self-${i}`,
+    kind: VERDICT[item.verdict]?.label ?? item.verdict,
+    name: item.comment,
+    startLine: item.startLine,
+    endLine: item.endLine,
+    grade: null,
+    description: null,
+  })),
+)
+
+const lines = (c) =>
+  c.startLine === c.endLine ? `${c.startLine}줄` : `${c.startLine}–${c.endLine}줄`
+
+function addChip(start, end) {
+  chipError.value = ''
+  const s = Number(start)
+  const e = Number(end ?? start)
+  if (chips.value.length >= MAX_CHIPS) {
+    chipError.value = `근거 줄은 ${MAX_CHIPS}개까지 넣을 수 있어요.`
+    return
+  }
+  if (!Number.isInteger(s) || !Number.isInteger(e) || s < 1 || e < s || e > props.lineCount) {
+    chipError.value = `1~${props.lineCount}줄 안에서 골라 주세요.`
+    return
+  }
+  if (chips.value.some((c) => c.startLine === s && c.endLine === e)) return
+  chips.value.push({ startLine: s, endLine: e })
+  startInput.value = null
+  endInput.value = null
+}
+
+function addHighlight() {
+  if (props.highlight) addChip(props.highlight.start, props.highlight.end ?? props.highlight.start)
+}
+
+function removeChip(i) {
+  chips.value.splice(i, 1)
+}
+
+const polling = usePolling(async (isCurrent) => {
+  try {
+    const { items } = await fetchFileSelfExplanations(props.analysisId, props.fileId)
+    if (!isCurrent()) return false
+    latest.value = items[0] ?? null
+    if (latest.value?.status === 'PENDING') return true
+    if (waitingId != null && latest.value?.id === waitingId) {
+      waitingId = null
+      if (latest.value.status === 'DONE') emit('done')
+    }
+    return false
+  } catch (e) {
+    if (isCurrent()) error.value = errorMessage(e)
+    return false
+  }
+})
+
+async function send() {
+  if (!canSend.value) return
+  sending.value = true
+  error.value = ''
+  try {
+    const accepted = await requestFileSelfExplanation(props.analysisId, props.fileId, {
+      text: text.value.trim(),
+      citedLines: chips.value,
+    })
+    waitingId = accepted.id
+    latest.value = {
+      id: accepted.id,
+      status: 'PENDING',
+      text: text.value.trim(),
+      citedLines: chips.value,
+      result: null,
+    }
+    text.value = ''
+    chips.value = []
+    polling.start()
+  } catch (e) {
+    error.value = errorMessage(e)
+  } finally {
+    sending.value = false
+  }
+}
+
+onMounted(() => polling.start())
+watch(
+  () => props.fileId,
+  () => {
+    latest.value = null
+    waitingId = null
+    text.value = ''
+    chips.value = []
+    polling.start()
+  },
+)
+</script>
+
+<template>
+  <section
+    class="flex flex-col gap-3 rounded-md border border-border bg-surface p-4"
+    data-section="self-explain"
+  >
+    <h4 class="m-0 text-sm font-semibold">먼저 내 말로 설명해 보기</h4>
+    <p class="m-0 text-sm text-text-muted">
+      AI 설명을 보기 전에 이 파일이 하는 일을 내 말로 써 보세요. 코드 줄을 근거로 넣으면 그 줄도
+      함께 봐요.
+    </p>
+    <form class="flex flex-col gap-2" data-form="self-explain" @submit.prevent="send">
+      <label class="sr-only" :for="`self-explain-${fileId}`">내 말로 쓴 설명</label>
+      <textarea
+        :id="`self-explain-${fileId}`"
+        v-model="text"
+        rows="4"
+        :maxlength="MAX + 50"
+        class="rounded-sm border border-border bg-bg p-2 text-sm"
+        placeholder="예: 이 컨트롤러는 /api/todos 요청을 받아 서비스에 넘기고 목록을 JSON으로 돌려준다."
+        data-field="self-explain-text"
+      />
+      <p
+        class="m-0 text-xs"
+        :class="length > MAX ? 'text-danger' : 'text-text-muted'"
+        data-field="length"
+      >
+        {{ length }} / {{ MAX }}자 (30자 이상)
+      </p>
+      <div class="flex flex-wrap items-center gap-2" data-section="cite-chips">
+        <span
+          v-for="(c, i) in chips"
+          :key="`${c.startLine}-${c.endLine}`"
+          class="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 text-xs text-primary"
+          data-chip="cited"
+        >
+          {{ lines(c) }}
+          <button
+            type="button"
+            class="cursor-pointer"
+            :aria-label="`${lines(c)} 근거 빼기`"
+            data-action="remove-chip"
+            @click="removeChip(i)"
+          >
+            ×
+          </button>
+        </span>
+        <BaseButton
+          v-if="highlight"
+          type="button"
+          variant="ghost"
+          size="sm"
+          data-action="cite-highlight"
+          @click="addHighlight"
+        >
+          칠한 줄 근거로 넣기
+        </BaseButton>
+        <label class="flex items-center gap-1 text-xs text-text-muted">
+          <input
+            v-model.number="startInput"
+            type="number"
+            min="1"
+            :max="lineCount"
+            class="w-16 rounded-sm border border-border bg-bg px-1"
+            aria-label="근거 시작 줄"
+            data-field="cite-start"
+          />
+          ~
+          <input
+            v-model.number="endInput"
+            type="number"
+            min="1"
+            :max="lineCount"
+            class="w-16 rounded-sm border border-border bg-bg px-1"
+            aria-label="근거 끝 줄"
+            data-field="cite-end"
+          />
+          줄
+        </label>
+        <BaseButton
+          type="button"
+          variant="ghost"
+          size="sm"
+          :disabled="startInput == null"
+          data-action="cite-lines"
+          @click="addChip(startInput, endInput ?? startInput)"
+        >
+          근거로 넣기
+        </BaseButton>
+      </div>
+      <p v-if="chipError" class="m-0 text-xs text-danger" role="alert" data-error="chip">
+        {{ chipError }}
+      </p>
+      <BaseButton
+        type="submit"
+        size="sm"
+        class="self-start"
+        :disabled="!canSend"
+        :loading="sending"
+        data-action="send-self-explain"
+      >
+        첨삭 받기
+      </BaseButton>
+      <p v-if="error" class="m-0 text-sm text-danger" role="alert" data-error="self-explain">
+        {{ error }}
+      </p>
+    </form>
+
+    <p v-if="pending" class="m-0 text-sm text-text-muted" role="status" data-state="pending">
+      첨삭하는 중이에요…
+    </p>
+    <p
+      v-else-if="latest?.status === 'FAILED'"
+      class="m-0 text-sm text-danger"
+      role="status"
+      data-state="failed"
+    >
+      첨삭을 만들지 못했어요. 오늘 횟수에는 세지 않아요. 다시 보내 주세요.
+    </p>
+    <div v-else-if="result" class="flex flex-col gap-3" data-section="self-explain-result">
+      <p class="m-0 text-sm font-semibold" data-field="tally">
+        짚은 것 {{ tally.hit }} · 빠진 것 {{ tally.missing }} · 틀린 말 {{ tally.wrong }}
+      </p>
+      <p class="m-0 text-sm leading-relaxed whitespace-pre-wrap" data-field="my-text">
+        <template v-for="(s, i) in segments" :key="i">
+          <span v-if="s.verdict" :data-mark="s.verdict" :title="VERDICT[s.verdict]?.label">
+            <RedPen
+              :variant="VERDICT[s.verdict].variant"
+              :tone="VERDICT[s.verdict].tone"
+              :label="VERDICT[s.verdict].label"
+              play
+              >{{ s.text }}</RedPen><sup class="text-pen" aria-hidden="true">{{
+              VERDICT[s.verdict].mark
+            }}</sup>
+          </span>
+          <template v-else>{{ s.text }}</template>
+        </template>
+      </p>
+      <ul class="m-0 flex list-none flex-col gap-2 p-0" data-section="self-explain-items">
+        <li
+          v-for="(item, i) in evidenceItems"
+          :key="item.key"
+          :data-verdict="result.items[i].verdict"
+        >
+          <EvidenceLink
+            v-if="item.startLine != null"
+            :item="item"
+            @pin="emit('cite', { start: item.startLine, end: item.endLine })"
+          />
+          <p v-else class="m-0 text-sm">
+            <span class="font-semibold">{{ item.kind }}</span> · {{ item.name }}
+          </p>
+        </li>
+      </ul>
+      <p class="m-0 text-sm" data-field="feedback">{{ result.feedback }}</p>
+    </div>
+  </section>
+</template>

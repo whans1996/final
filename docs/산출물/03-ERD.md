@@ -1,6 +1,6 @@
 # ER Diagram — 왜이코드
 
-> 작성 상태: 🟡 초안 (Flyway **V1~V68** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료, 12-07 V53~V55(WP-9) `cover_letter_checks`·꼬리 질문 답·고친 소개·자소서 하루 사용 기록, 12-14 V44 학습 루프 표 5개(`learning_days`·`learning_reads`·`concept_prerequisites`·`user_questions`·`self_explanations`)를 그림·테이블 목록에 더해 `Schema.sql`(V67) 테이블 61개와 대조 (ST-1), 12-15 V68(UC-2) `quiz_question_reports`·문항 근거·무효 시각을 `Schema.sql`(V68) 테이블 62개와 대조 (ST-1) · 12-17 전체 관계도 `diagrams/erd.png`(SchemaSpy, 테이블 62개, ST-1)). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
+> 작성 상태: 🟡 초안 (Flyway **V1~V68** 반영 + 12-18 V69(AX-1, 아래 그림·표·이력에만 반영하고 `Schema.sql`·전체 관계도는 ST-1 재생성 때), 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료, 12-07 V53~V55(WP-9) `cover_letter_checks`·꼬리 질문 답·고친 소개·자소서 하루 사용 기록, 12-14 V44 학습 루프 표 5개(`learning_days`·`learning_reads`·`concept_prerequisites`·`user_questions`·`self_explanations`)를 그림·테이블 목록에 더해 `Schema.sql`(V67) 테이블 61개와 대조 (ST-1), 12-15 V68(UC-2) `quiz_question_reports`·문항 근거·무효 시각을 `Schema.sql`(V68) 테이블 62개와 대조 (ST-1) · 12-17 전체 관계도 `diagrams/erd.png`(SchemaSpy, 테이블 62개, ST-1)). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
 > **최종본 전체 그림**(`diagrams/erd.png`, 12-17 ST-1)은 Flyway **V1~V68**을 적용한 실제 DB(테이블 62개, `flyway_schema_history` 제외)에서 SchemaSpy로 만든 관계도다 (계획했던 MySQL Workbench Reverse Engineer 대신, 마이그레이션이 늘면 명령 한 번으로 다시 만들려고). 표마다 PK·FK와 주요 열만 보이고, 열 전체는 아래 도메인별 다이어그램과 `Schema.sql`을 본다.
 > 다시 만들기: 최신 DB를 띄운 MySQL 컨테이너에서 `docker run --rm --network container:<MySQL 컨테이너> -v <출력 폴더>:/output schemaspy/schemaspy -t mysql -host 127.0.0.1 -port 3306 -db <DB> -u <사용자> -p <비밀번호> -s <DB> -I flyway_schema_history -noimplied -norows -vizjs` → `diagrams/summary/relationships.real.compact.svg`를 PNG로 옮긴다 (브라우저 스크린샷 3590×5550).
 
@@ -207,7 +207,13 @@ erDiagram
     users ||--o{ user_questions : "내 문항 (CASCADE, V44)"
     concepts ||--o{ user_questions : "문항 카드 (CASCADE)"
     users ||--o{ self_explanations : "내 말로 설명하기 (CASCADE, V44)"
-    concepts ||--o{ self_explanations : "설명한 카드 (CASCADE)"
+    concepts |o--o{ self_explanations : "설명한 카드 (CASCADE, 파일 대상이면 NULL, V69)"
+    analyses ||--o{ self_explanations : "설명한 분석 (파일 대상, CASCADE, V69)"
+    analysis_files ||--o{ self_explanations : "설명한 파일 (CASCADE, V69)"
+    analyses ||--o| analysis_full_runs : "전체 실행 작업 (CASCADE, V69 AX-1)"
+    analyses ||--o{ analysis_modules : "모듈·층 요약 (CASCADE, V69)"
+    analyses ||--o{ analysis_routes : "요청 경로 (CASCADE, V69)"
+    file_blobs ||--o{ file_digests : "원문 해시로 요약 재사용 (논리 키, FK 없음, V69)"
 
     users {
         bigint id PK
@@ -260,6 +266,7 @@ erDiagram
         int indexed_files "인덱스 파일 수 (V12)"
         int dropped_files "상한으로 버린 수 (V12)"
         bigint base_analysis_id FK "증분 재분석 기준 분석 (V20)"
+        boolean full_analysis "모든 파일 해설 켬, 기존 행 0 (V69 AX-1)"
         bigint base_version_id FK "기준 버전 (V20)"
         int removed_files "기준에만 있던 파일 수 (V20)"
         json removed_paths "그 경로 200개까지 (V20)"
@@ -283,6 +290,10 @@ erDiagram
         char content_hash FK "원문 file_blobs.hash (V20 생성 열 → V37 일반 열·FK)"
         varchar change_type "ADDED|MODIFIED|UNCHANGED (V20)"
         boolean explanation_reused "기준 설명 복사 (V20)"
+        char digest_hash "쓰는 file_digests 키 content_hash (V69)"
+        varchar digest_prompt_version "file_digests 키 (V69)"
+        varchar digest_model "file_digests 키 (V69)"
+        varchar module_key "속한 모듈 analysis_modules.module_key (V69)"
         text summary
         text why_this_way "왜 이렇게 썼나 (V21)"
         text common_misconception "흔한 오해 (V21)"
@@ -482,6 +493,54 @@ erDiagram
         smallint dims
         mediumblob vector "float32 LE"
     }
+    file_digests {
+        char content_hash PK "키 가린 원문 해시 (file_blobs.hash와 같은 값)"
+        varchar prompt_version PK
+        varchar model PK
+        varchar kind "CODE|TEST|MIGRATION|CONFIG"
+        varchar role "한 줄 역할"
+        text summary
+        json tags
+        json symbols "실존 검사를 통과한 이름만"
+        json evidence "[{startLine,endLine,symbol}]"
+        json extra "verifies·targets·schemaChange·layerGuess"
+        boolean grounded "0이면 화면에 추정"
+        int input_tokens
+        int output_tokens
+    }
+    analysis_full_runs {
+        bigint analysis_id PK, FK
+        varchar status "PENDING|RUNNING|DONE|PARTIAL|FAILED"
+        varchar phase "DIGEST|MODULE|ROUTE|EXPAND|EMBED"
+        json phases "단계별 status·done·total·failed"
+        bigint tokens_used
+        varchar error_code
+        int attempts "다시 채우기마다 +1"
+        datetime started_at
+        datetime updated_at "멈춘 작업 감시 기준"
+    }
+    analysis_modules {
+        bigint analysis_id PK, FK
+        varchar module_key PK "층 요약은 #layer:그룹"
+        varchar layer_group "SCREEN|API|SERVICE|DATA|CONFIG|TEST|OTHER"
+        varchar name
+        varchar summary "500"
+        int file_count
+        boolean grounded
+        char cache_key "하위 (path, content_hash) 정렬 해시"
+        varchar prompt_version
+        varchar model
+    }
+    analysis_routes {
+        bigint id PK
+        bigint analysis_id FK
+        varchar method
+        varchar path
+        json steps "단계별 파일·줄 범위·문장"
+        boolean grounded
+        char cache_key
+        datetime created_at
+    }
     concepts {
         bigint id PK
         varchar name UK
@@ -525,6 +584,7 @@ erDiagram
         varchar line_hint "예: L12-L30"
         varchar context_note
         boolean new_in_version "기준에 없던 개념 (V20)"
+        varchar origin "PIPELINE|EXPANDED 전체 파일에서 더 찾음 (V69)"
     }
     concept_reviews {
         bigint id PK
@@ -557,6 +617,7 @@ erDiagram
         text explanation
         json evidence "근거 {path, quote} NULL 가능, V68"
         datetime invalidated_at "신고 인정 무효 NULL 가능, V68"
+        varchar origin "PIPELINE|EXPANDED (V69)"
     }
     quiz_question_reports {
         bigint id PK
@@ -641,9 +702,12 @@ erDiagram
     self_explanations {
         bigint id PK
         bigint user_id FK
-        bigint concept_id FK
+        bigint concept_id FK "NULL 가능, 파일 대상이면 NULL (V69)"
+        bigint analysis_id FK "파일 대상일 때 (V69)"
+        bigint analysis_file_id FK "파일 대상일 때, concept_id와 둘 중 하나 (V69)"
         varchar level "요청 때 회원 수준 (V56)"
         text text "30~1000자, 지우면 NULL (V56)"
+        json cited_lines "근거 줄 [{startLine,endLine}] (V69)"
         enum status "PENDING|DONE|FAILED"
         varchar error_code "V56"
         json result "LLM 피드백"
@@ -793,20 +857,20 @@ erDiagram
 | code_chunk_embeddings | 코드 조각 임베딩 벡터(V58, WP-11 AC23). 조각 원문 SHA-256과 모델이 키라 같은 내용이면 다른 분석·회원과 함께 쓴다. 원문은 두지 않는다(`file_blobs`에만) | - | WP-11 |
 | interview_answers | 면접 질문에 쓴 내 답과 AI 피드백(V24, I-1b). 질문마다 여러 번 답할 수 있고(최신순으로 보인다), 질문마다 피드백을 만드는 중(PENDING) 답은 하나다. 피드백은 요청 시 비동기 생성이고 DONE이면 등급(GOOD·PARTIAL·WEAK, 짚은 포인트 수·개념 오류로 서버가 정함)과 `feedback` JSON(짚은·빠진 포인트 번호, 개념 오류 0~3개, 보완 방향, 복습 추가 결과)을 둔다. 개념 이름은 저장하지 않고 조회 때 지금 숨김이 아닌 카드만 채운다. 질문을 다시 만들거나 분석을 지우면 FK CASCADE로 함께 지워지고(이미 넣은 복습 계획은 남는다), F-28a 면접 피드백 하루 한도는 `user_id`·`requested_at`(보냄·다시 시도 때 지금 시각, V29)으로 FAILED가 아닌 답을 센다 . 꼬리 질문 답은 원래 답 id(`follow_up_of`, 깊이 1)와 꼬리 질문 글을 두고, 버전은 같은 질문·같은 원래 답 안의 순번으로 조회 때 센다. 타이머를 켜면 걸린 초(`elapsed_seconds`)를 둔다(V54, WP-9 K4·I6) | interview_questions 1:N, users 1:N, 자기 참조 | I-1b, WP-9 |
 | concepts | 개념 카드 (상태 DRAFT/PUBLISHED/HIDDEN, 출처 SEED/AI/ADMIN — ADMIN은 관리자가 직접 만든 카드, V7). AI 초안은 분석의 EXTRACTING 단계가 `DRAFT·AI`로 만들고 예제 코드·출처는 비워 둔다(관리자 검수 F-13에서 채움). `name` UNIQUE라 같은 이름이면 기존 카드를 쓴다. 관리자는 DRAFT만 삭제할 수 있고(연결은 FK CASCADE), 시드 재적용(`R__seed_concepts.sql`)은 내용만 덮어쓰고 상태·`wish_count`·`avg_rating`은 유지한다. 카테고리는 12종(`java·spring·web·security·mybatis·vue·database·javascript·tooling·typescript·react·cs`, K-1. 컬럼은 VARCHAR(50) 그대로이고 애플리케이션이 검사). 수준별 한 줄 요약 `summary_beginner/junior/senior`(VARCHAR(300))와 수준별 본문 `body_beginner/junior/senior`(TEXT)는 모두 NULL 가능(V16): AI 초안은 요약 3개만, 시드·관리자는 둘 다 채울 수 있다. 상세 API는 언제나 3개 `levels`로 준다 | - | F-08~13, K-1 |
-| analysis_concepts | 분석 ↔ 개념 연결과 코드 위치(파일 `file_id`, 줄 `line_hint` 예: L12-L30, 맥락 `context_note`). EXTRACTING 단계(F-08)가 채우고, PK `(analysis_id, concept_id)`라 한 분석에서 개념 하나는 위치 하나다. 분석당 최대 15개. 증분 재분석은 안 바뀐 파일의 기준 연결을 복사하고, 기준에 없던 개념은 `new_in_version` TRUE(V20) | analyses N:M concepts | F-08, F-10, P-1b |
+| analysis_concepts | (V69부터 `origin` PIPELINE·EXPANDED: 전체 파일에서 더 찾은 개념) 분석 ↔ 개념 연결과 코드 위치(파일 `file_id`, 줄 `line_hint` 예: L12-L30, 맥락 `context_note`). EXTRACTING 단계(F-08)가 채우고, PK `(analysis_id, concept_id)`라 한 분석에서 개념 하나는 위치 하나다. 분석당 최대 15개. 증분 재분석은 안 바뀐 파일의 기준 연결을 복사하고, 기준에 없던 개념은 `new_in_version` TRUE(V20) | analyses N:M concepts | F-08, F-10, P-1b |
 | concept_reviews | 카드 리뷰(별점 1~5 CHECK, 내용). 회원당 카드 하나에 리뷰 1개(UNIQUE `(concept_id, user_id)`, V2). 쓰고 고치고 지울 때마다 같은 트랜잭션에서 카드 행을 잠그고 `concepts.avg_rating`을 다시 계산한다. 작성자 FK는 RESTRICT(V2)라 탈퇴해도 리뷰가 남는다 | concepts 1:N, users 1:N | F-11 |
 | ncs_units | NCS(국가직무능력표준) 능력단위 = 바탕 오픈데이터(DS-10, 한국산업인력공단·공공데이터포털 15150267, 이용허락범위 제한 없음, V25). 개발 6종 세분류(응용SW·DB·보안·UI/UX엔지니어링, SW아키텍처, IT테스트)만, 구버전 제외(12-02 기준 91건). PK는 원본 코드(`2001020211_23v6`), 세분류 인덱스. 시드(`R__seed_ncs_units.sql`, 스냅샷 `data/ncs/ncs-units.json`에서 생성)와 관리자 동기화가 upsert만 하고 지우지 않는다(카드 연결 보존). 시드는 `synced_at`이 더 최근인 행(관리자 동기화)을 덮어쓰지 않는다 | - | K-2a |
 | concept_ncs_units | 카드 ↔ 능력단위 PK `(concept_id, ncs_code)`, 역방향 인덱스. 개념 카드는 능력단위에 연결된 파생 학습 콘텐츠다. 시드 카드는 frontmatter `ncs:` 또는 카테고리 기본 연결(`resources/ncs/category-defaults.json`)로 시드가 다시 만들고, AI 초안 카드는 저장할 때 카테고리 기본 연결을 붙인다. 카드를 지우면 CASCADE, 능력단위 FK는 RESTRICT | concepts N:M ncs_units | K-2a |
 | concept_wishes | 카드 찜 PK `(user_id, concept_id)`. 찜·해제 때 카드 행을 잠그고 `concepts.wish_count`를 행 수로 다시 센다(탈퇴 회원의 찜도 센다). 찜하면 내일 복습 계획(`WISH`)과 `WISH` 활동이 한 번 생긴다 | concepts N:M users | F-12 |
 | concept_notes | 카드별 내 메모 PK `(user_id, concept_id)`(V40, WP-13a I8). 본인만 보고(공개 프로필·카드 상세·목록에 남의 메모가 나오지 않음), 앞뒤 공백을 뺀 1~2,000자. PUT이 없으면 만들고 있으면 바꾼다(`created_at`·`updated_at`은 서비스 Clock). 탈퇴하면 같은 트랜잭션에서 지운다(리뷰·찜과 달리 남기지 않음). 카드 목록 `scope=MINE`·`hasNote`가 읽는다 | concepts N:M users | WP-13a |
-| quizzes, quiz_questions | 분석별 퀴즈와 문항(선택지 4개 JSON 문자열 배열, 정답 위치 0부터, 해설, 관련 카드 `concept_id` NULL 가능). 분석 파이프라인 QUIZ 단계(F-14)가 분석당 1번 만들고(`analysis_id` UNIQUE, 재생성 없음) 문항 번호는 id 순서다. 생성이 실패하면 행이 없다 | analyses 1:1, concepts 1:N | F-14 |
+| quizzes, quiz_questions | (V69부터 문항 `origin` PIPELINE·EXPANDED: 전체 파일에서 더 찾은 문항) 분석별 퀴즈와 문항(선택지 4개 JSON 문자열 배열, 정답 위치 0부터, 해설, 관련 카드 `concept_id` NULL 가능). 분석 파이프라인 QUIZ 단계(F-14)가 분석당 1번 만들고(`analysis_id` UNIQUE, 재생성 없음) 문항 번호는 id 순서다. 생성이 실패하면 행이 없다 | analyses 1:1, concepts 1:N | F-14 |
 | quiz_attempts, quiz_answers | 풀이 기록(`score` 맞힌 수, `total` 문항 수)과 문항별 답안(UNIQUE `(attempt_id, question_id)`). 같은 퀴즈를 다시 풀면 새 풀이로 쌓인다. 분석을 soft delete해도 남는다(통계·챌린지가 읽음). `partial`(V48)은 틀린 문항만 다시 푼 풀이로, 지난 풀이 요약·팀 이해도의 최근 풀이에서 뺀다 | users·quizzes 1:N | F-14, WP-7b |
 | review_plans | 날짜별 복습 계획. 퀴즈 제출 때 틀린 공개 개념이 `reason=WRONG`(F-14), 찜할 때 `WISH`(F-12가 `ReviewPlanService.addWish` 호출), 카드 상세 "복습에 추가"로 `MANUAL`(F-15), 면접 답 피드백이 빠졌다·틀렸다고 짚은 관련 카드가 `INTERVIEW`(V24, I-1b, 오답과 같은 날짜 규칙), 복습 계획 "능력단위로 담기"로 고른 NCS 능력단위의 아직 학습하지 않은 카드가 `NCS`(V26, K-2b, 내 수준 먼저 최대 5장, 고른 날짜)로 들어간다. 찜 자동 추가는 내일 날짜, 모두 TODO로 시작하고 한 회원·카드의 TODO는 하나만 둔다. 완료하면 `status=DONE`·`done_at`, 완료 방법 `done_via`(V19, L-1c: `CHECK` 체크, `QUIZ` 정답으로 그 개념이 학습함이 되어 자동 완료. 그때 체크로 끝낸 그 개념의 계획도 `QUIZ`로 바뀐다). L-1c부터 오답은 내일부터 그 카드의 계획이 없는 날짜에 넣고 검수 중(DRAFT) 카드도 넣는다. 챌린지 "개념 복습"은 `QUIZ`와 퀴즈가 필요 없는 카드의 완료만 센다. 공개되지 않은 카드의 계획은 목록·API에서 빠진다(행은 둔다). UNIQUE `(user_id, concept_id, plan_date)`, 한 회원·카드의 TODO 하나는 V27 생성 열 `todo_concept_id`(TODO면 `concept_id`, 아니면 NULL)의 UNIQUE `(user_id, todo_concept_id)`로 DB가 강제한다 (#329, 다른 날짜로 동시에 넣거나 되돌려도 둘이 되지 않음) WP-7(V44)부터 4버튼 평가(`grade`)로 완료하면 그 단계(`step` 0~4, 간격 1·3·7·14·30일)로 다음 회차 TODO를 만들고 `source_plan_id`에 원래 계획을 둔다(되돌리기 때 지움). 퀴즈 정답 완료도 확신하면 `GOOD`, 아니면 `HARD`로 평가한다. 퀴즈 정답 완료는 하루 복습 수에 더하지 않으므로 `review_counted`(V64)가 FALSE다 | users·concepts 1:N | F-14, F-15, WP-7 |
 | concept_prerequisites | 카드의 선수 개념 PK `(concept_id, prereq_id)` (V44, WP-7 G9). 시드 frontmatter `prereq:`를 `R__seed_prereqs.sql`이 채운다. 선수는 같은 시드 카드 이름만 쓰고 순환이 없어야 한다(`seed-build` 검사, UC-6에서 77 → 266개, UC-7 뒤 282개). 학습 순서(UC-8 L2 `GET /api/analyses/{id}/learning-path`, 카드 상세 `nextConcepts`)의 재료다 | concepts N:M concepts | WP-7, UC-6 |
 | learning_days | 회원의 학습한 날 PK `(user_id, day)` (V44, WP-7 G8). KST 하루마다 확인 행동 수(퀴즈 답 `quiz_count`·복습 평가 `review_count`)와 카드 읽기 수(`read_count`)를 센다. 하루 목표(`users.daily_goal`)와 비교한다. 퀴즈 제출로 끝낸 복습은 `review_plans.review_counted`(V64)로 되돌릴 때 빼지 않는다 | users 1:N | WP-7 |
 | learning_reads | 카드 읽기 기록 PK `(user_id, concept_id, day)` (V44, WP-7 AC22). 같은 날 같은 카드 읽기는 한 번만 `learning_days.read_count`에 센다 | users 1:N, concepts 1:N | WP-7 |
 | user_questions | 내 문항 (V44, WP-7 I5). 회원이 카드에 직접 만든 객관식(`MCQ`)·OX 문항(질문 300자, 보기 JSON, 정답 위치, 해설 500자). 본인만 보고 오늘 복습 모드에서 푼다 | users 1:N, concepts 1:N | WP-7 |
-| self_explanations | 내 말로 설명하기 (V44, WP-7 G10, V56 WP-7b AC32·AC33). 카드 개념을 내 글(30~1,000자)로 설명하면 LLM 피드백을 비동기로 만든다(PENDING·DONE·FAILED, 요청 때 회원 수준 `level`). 본인만 본다. 지우면 글·결과를 비우고 `deleted_at`만 남긴다(행을 지우면 하루 한도를 되풀이해 넘길 수 있어서, `cover_letter_usages`와 같은 이유). 멈춘 작업 감시는 `started_at`(V67)부터 잰다 | users 1:N, concepts 1:N | WP-7b |
+| self_explanations | 내 말로 설명하기 (V44, WP-7 G10, V56 WP-7b AC32·AC33). 카드 개념을 내 글(30~1,000자)로 설명하면 LLM 피드백을 비동기로 만든다(PENDING·DONE·FAILED, 요청 때 회원 수준 `level`). 본인만 본다. 지우면 글·결과를 비우고 `deleted_at`만 남긴다(행을 지우면 하루 한도를 되풀이해 넘길 수 있어서, `cover_letter_usages`와 같은 이유). 멈춘 작업 감시는 `started_at`(V67)부터 잰다 V69(AX-1)부터 파일 단위도 쓴다: `concept_id`는 NULL 가능, `analysis_id`·`analysis_file_id`(CASCADE)·`cited_lines`(근거 줄 JSON)가 생기고 둘 중 하나(카드 또는 파일)만 채우는 규칙은 코드가 지킨다(MySQL은 CASCADE FK 열에 CHECK를 걸 수 없다). | users 1:N, concepts 1:N | WP-7b |
 | recommendation_llm_calls | 추천 이유 LLM 호출 기록(V45, WP-4 AC3·AC4). 성공·실패·형식 오류를 모두 1행으로 남겨 회원별 하루 한도(`ai-limits.recommendation`, 사용량 종류 `RECOMMENDATION`)를 세고, 마지막 실패 시각으로 실패 유예(기본 10분)를 판단한다. `(user_id, created_at)` 인덱스 | users 1:N (CASCADE) | WP-4 |
 | recommendation_reasons | 추천 이유 캐시. PK `(user_id, concept_id)`, 이유를 만들 때의 신호 키 `signal_key`(예: `w2c1k0l1`, V6)가 지금 신호와 다르면 다시 만든다. LLM이 실패해 규칙 문장을 준 카드는 저장하지 않는다 | users·concepts | F-16 |
 | posts | 게시글 (게시판 `board_type` QNA/REVIEW/FREE, 제목·본문, 조회수, 분석·카드 첨부 각 0~1개). 제목 100자·본문 5000자는 애플리케이션 검증이다. 첨부 분석이 soft delete되면 `analysis_id`는 남고 첨부가 `viewable: false`로 보인다. 공개 분석이라도 **주인이 탈퇴했으면** 작성자 본인 외에는 `viewable: false`다(#92). 카드가 실제로 지워지면 FK `ON DELETE SET NULL`로 첨부가 사라진다. 작성자 FK는 RESTRICT(V2), 글을 지우면 댓글은 CASCADE | users 1:N, analyses·concepts 0..1:N | F-17 |
@@ -823,7 +887,11 @@ erDiagram
 | team_project_participants | 팀 프로젝트에 내 분석을 연결한 멤버 (opt-in) PK `(team_project_id, user_id)`. 연결한 멤버만 이 저장소의 최신 DONE 분석(비공개 포함)이 기준 분석이 되어 팀 이해도에 들어간다. 팀을 떠나거나 내보내지거나 탈퇴하면 서비스가 그 팀의 행을 지우고(다시 가입해도 꺼짐), 팀 프로젝트 삭제·회원 삭제 시 CASCADE (V31) | team_projects·users N:M | WP-1 |
 | team_peer_questions | 팀원끼리 주고받는 코드 질문 (V49, WP-10 P13, LLM 없음). 보낸·받은 사람, 관련 팀 프로젝트·폴더(선택), 질문 500자, 답 2000자와 처음 답한 시각. 팀마다 답을 기다리는 내 질문은 10개(보낸 사람 행을 잠그고 셈). 팀 삭제는 CASCADE, 팀 프로젝트 삭제는 `project_id` NULL, 팀을 떠나거나 내보내지거나 탈퇴하면 서비스가 그 사람이 보내거나 받은 행을 지운다(회원은 soft delete라 FK CASCADE가 돌지 않음) | teams 1:N, users 1:N(보낸·받은), team_projects 1:N | WP-10 |
 | team_challenges | 팀 기간 목표: 공유 분석 하나 + 기간(`start_date`~`end_date`, Asia/Seoul 날짜·양끝 포함·최대 30일) + 목표 정답률 `target_rate`(1~100), 만든 팀장 `created_by`. 달성은 저장하지 않고 조회 때 지금 멤버의 기간 안 최근 풀이로 계산한다. 분석마다 끝나지 않은 목표 1개·팀당 20개(서비스가 `teams` 행 잠금 후 셈). `(team_id, analysis_id)` → `team_analyses` 복합 FK CASCADE라 공유 해제·공유자 탈퇴·팀 삭제 때 함께 지워진다. soft delete된 분석의 목표는 조회·상한에서 거른다 (V10) | team_analyses 1:N | F-20c |
-| llm_usage_logs | LLM 호출 사용량(단계 `stage`: overview·file·flow·concept·quiz·recommend·interview(I-1a), 공급자 `provider`(V13, 분석 상세의 간이 모드 판단), 모델, 입력·출력 토큰, 지연 시간, 성공 여부·오류). 분석이 지워져도 기록을 남기려고 `analysis_id`에는 FK를 걸지 않았고, 회원 FK는 `SET NULL`이다 | users 0..1:N | NF-07 |
+| file_digests | 파일 요약 캐시 (V69, AX-1 AC8·AC15). PK `(content_hash, prompt_version, model)`라 키 가린 원문이 같으면 분석·회원과 무관하게 재사용한다(재분석에서 바뀌지 않은 파일은 LLM 호출 0회). 종류 `kind`(CODE·TEST·MIGRATION·CONFIG), 역할·요약·태그·요약에 쓴 이름 `symbols`·근거 줄 `evidence`(코드에 실존하는 것만), 테스트 대상·스키마 변경 `extra`, 지어내기 검사를 못 넘으면 `grounded=0`("추정"). 분석 FK가 없다 | analysis_files 논리 N:1 | F-34 |
+| analysis_full_runs | 전체 파일 해설 실행 작업 (V69, AX-1 AC3~AC6). 분석당 1행(PK `analysis_id`, CASCADE). 분석이 DONE이 된 뒤 별도로 돌고 `status`·지금 `phase`(DIGEST → MODULE → ROUTE → EXPAND → EMBED)·단계별 `phases` JSON(done·total·failed)·사용 토큰·`attempts`(다시 채우기마다 +1)를 둔다. 멈춘 작업은 감시가 FAILED로 바꾼다 | analyses 1:0..1 | F-34 |
+| analysis_modules | 모듈·층 요약 (V69, AX-1 AC13). 모듈은 코드가 폴더로 묶고 AI는 이름·한 줄만 쓴다. PK `(analysis_id, module_key)`, 층 묶음 요약은 `module_key = '#layer:<group>'` 행. 하위 파일 해시 `cache_key`로 요약을 재사용한다. `analysis_files.module_key`가 소속을 가리킨다 | analyses 1:N | F-34 |
+| analysis_routes | 모든 API 요청 경로 (V69, AX-1 AC22). 코드가 정적으로 이은 엔드포인트별 단계(화면 호출 → 컨트롤러 → 서비스 → 매퍼)와 단계 문장·근거 줄을 `steps` JSON에 둔다. 기존 `analysis_flows`(사용자가 고른 6개)와 별개다 | analyses 1:N | F-34 |
+| llm_usage_logs | LLM 호출 사용량(단계 `stage`: overview·file·flow·concept·quiz·recommend·interview(I-1a), AX-1부터 digest·module·route·concept_expand·file_self_explain, 공급자 `provider`(V13, 분석 상세의 간이 모드 판단), 모델, 입력·출력 토큰, 지연 시간, 성공 여부·오류). 분석이 지워져도 기록을 남기려고 `analysis_id`에는 FK를 걸지 않았고, 회원 FK는 `SET NULL`이다 | users 0..1:N | NF-07 |
 
 ## 마이그레이션 이력
 
@@ -894,6 +962,7 @@ erDiagram
 | V66 | `analysis_flows`·`analysis_interviews`·`analysis_pitches`·`interview_answers`.`attempt`, `analysis_files.explain_attempt` INT(기본 0): 다시 시도·다시 만들기·다시 요청마다 +1, 작업은 시작 때 읽은 번호일 때만 결과·실패를 저장 (감시 FAILED 뒤 다시 시도한 새 시도를 옛 스레드가 덮지 않게) | WP-2 (#386) |
 | V67 | `analysis_flows`·`analysis_interviews`·`interview_answers`·`analysis_pitches`·`cover_letter_checks`·`self_explanations`·`analysis_level_runs`.`started_at`, `analysis_files.explain_started_at`, `analyses.concept_started_at`·`quiz_started_at` (NULL 가능): 실행기에서 시작한 시각. 멈춘 작업 감시가 대기열 시간을 빼고 이 시각부터 잰다 | UC-1 |
 | V68 | `quiz_questions.evidence` JSON(생성 때 원문에서 확인한 근거 `{path, quote}`)·`invalidated_at`(신고 인정 무효, `hidden_at`도 찍힘), 새 테이블 `quiz_question_reports`(UK `(user_id, question_id)`, 인덱스 `(question_id, status)`·`(status, updated_at)`, 회원·문항 FK CASCADE) | UC-2 |
+| V69 | AX-1: `analyses.full_analysis`(기본 0), 새 테이블 `file_digests`·`analysis_full_runs`·`analysis_modules`·`analysis_routes`, `analysis_files.digest_hash`·`digest_prompt_version`·`digest_model`·`module_key`, `analysis_concepts.origin`·`quiz_questions.origin`(PIPELINE·EXPANDED), `self_explanations.concept_id` NULL 허용 + `analysis_id`·`analysis_file_id`(FK CASCADE)·`cited_lines`·인덱스 `(analysis_file_id, user_id, requested_at)` | F-34 (AX-1) |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 

@@ -146,8 +146,41 @@ public class MockLlmClient implements LlmClient {
             content = fillModules(content, request.prompt());
         } else if (request.stage() == LlmStage.ROUTE) {
             content = fillRoutes(content, request.prompt());
+        } else if (request.stage() == LlmStage.CONCEPT_EXPAND) {
+            content = fillExpand(content, request.prompt());
+        } else if (request.stage() == LlmStage.FILE_SELF_EXPLAIN) {
+            content = fillSelfExplainQuote(content, request.prompt());
         }
         return new LlmResponse(content, MODEL, 0, 0);
+    }
+
+    private static final Pattern EXPLANATION_BLOCK =
+            Pattern.compile("<<<EXPLANATION>>>\\R(.+?)\\R<<<END EXPLANATION>>>", Pattern.DOTALL);
+
+    /**
+     * file_self_explain fixture에서 quote가 있는 항목의 quote를 학습자 글 앞 15자로 바꾼다 (AX-1 AC36). 고정 응답이어도 화면에
+     * 빨간 펜 표시가 보이게 한다.
+     */
+    public static String fillSelfExplainQuote(String fixture, String prompt) {
+        Matcher m = EXPLANATION_BLOCK.matcher(prompt == null ? "" : prompt);
+        if (!m.find()) {
+            return fixture;
+        }
+        String text = m.group(1).strip();
+        int end = text.offsetByCodePoints(0, Math.min(15, text.codePointCount(0, text.length())));
+        String quote = text.substring(0, end);
+        JsonNode root = JSON.readTree(fixture);
+        if (root instanceof ObjectNode obj && obj.get("items") instanceof ArrayNode items) {
+            for (JsonNode item : items) {
+                if (item instanceof ObjectNode o
+                        && o.get("quote") != null
+                        && o.get("quote").isString()) {
+                    o.put("quote", quote);
+                }
+            }
+            return JSON.writeValueAsString(obj);
+        }
+        return fixture;
     }
 
     /**
@@ -379,6 +412,43 @@ public class MockLlmClient implements LlmClient {
             }
         }
         return out;
+    }
+
+    private static final Pattern EXPAND_CATALOG_LINE = Pattern.compile("(?m)^(\\d+) \\| ");
+    private static final Pattern EXPAND_FILE = Pattern.compile("(?m)^(\\d+)\\. \\S+ .*? / (.+)$");
+    private static final Pattern NAME_AT_LINE = Pattern.compile("([A-Za-z_$][\\w$]*)@(\\d+)");
+
+    /**
+     * AX-1 AC28: 카드 목록의 첫 카드를, 선별 밖 파일 목록에서 이름@줄이 있는 첫 파일의 첫 이름에 연결한다. 카드나 이름이 없으면 빈 목록. 이미 연결된 카드는
+     * 프롬프트의 카드 목록에서 빠져 있다.
+     */
+    public static String fillExpand(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode sample = root.path("concepts").path(0);
+        if (!(root instanceof ObjectNode obj) || !(sample instanceof ObjectNode template)) {
+            return fixture;
+        }
+        ArrayNode concepts = JSON.createArrayNode();
+        String text = prompt == null ? "" : prompt;
+        Matcher catalog = EXPAND_CATALOG_LINE.matcher(text);
+        Matcher file = EXPAND_FILE.matcher(text);
+        while (catalog.find() && file.find()) {
+            Matcher at = NAME_AT_LINE.matcher(file.group(2));
+            if (!at.find()) {
+                continue;
+            }
+            ObjectNode item = template.deepCopy();
+            item.put("conceptId", Long.parseLong(catalog.group(1)));
+            item.put("name", "");
+            item.put("fileNo", Integer.parseInt(file.group(1)));
+            item.put("line", Integer.parseInt(at.group(2)));
+            item.put("symbol", at.group(1));
+            item.put("contextNote", "(mock) `" + at.group(1) + "`에서 이 개념이 쓰입니다.");
+            concepts.add(item);
+            break;
+        }
+        obj.set("concepts", concepts);
+        return JSON.writeValueAsString(obj);
     }
 
     private static String mockTag(String layer) {

@@ -37,6 +37,16 @@
 
     <!-- O-1a AC9 (#443): 원문을 읽는 파일은 #{limit}개까지. 고르는 순서는 경로 일치 → 선정 파일 → 일치 낱말 수 많은 순 → 경로순이고,
          안쪽 쿼리는 id만 내므로 원문은 고른 파일만 메모리로 읽는다. 돌려주는 순서는 WP-11 그대로(선정 파일 → 경로순) -->
+    <!-- AX-1 AC30·AC31 -->
+    <select id="findAllFiles" resultMap="qaFile">
+        SELECT f.id, f.path, f.selected, b.content
+        FROM analysis_files f
+        JOIN file_blobs b ON b.hash = f.content_hash
+        WHERE f.analysis_id = #{analysisId}
+        <if test="selectedOnly">AND f.selected = TRUE</if>
+        ORDER BY f.id
+    </select>
+
     <select id="findFiles" resultMap="qaFile">
         SELECT f.id, f.path, f.selected, b.content
         FROM analysis_files f

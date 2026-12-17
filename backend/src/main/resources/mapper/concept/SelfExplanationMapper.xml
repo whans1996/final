@@ -25,6 +25,7 @@
     <select id="findOwned" resultMap="explanation">
         SELECT <include refid="columns"/> FROM self_explanations
         WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
+          AND concept_id IS NOT NULL <!-- 파일 단위 행(AX-1)은 파일 목록 API로만 본다 -->
     </select>
 
     <select id="findByConcept" resultMap="explanation">

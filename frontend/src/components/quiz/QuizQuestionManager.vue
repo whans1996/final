@@ -47,7 +47,14 @@ async function toggle(questionId, hidden) {
         :data-manage-question="q.id"
       >
         <span class="w-6 shrink-0 text-sm text-text-muted">{{ q.no }}.</span>
-        <span class="min-w-0 flex-1 text-sm break-words">{{ q.question }}</span>
+        <span class="min-w-0 flex-1 text-sm break-words">
+          <span
+            v-if="q.origin === 'EXPANDED'"
+            class="me-1 text-xs text-text-muted"
+            data-badge="expanded"
+            >[전체 파일에서 더 찾은 문항]</span
+          >{{ q.question }}
+        </span>
         <BaseButton
           variant="ghost"
           size="sm"

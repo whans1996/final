@@ -1,19 +1,28 @@
 package com.vibenote.analysis.full;
 
 import com.vibenote.analysis.AnalysisService;
+import com.vibenote.analysis.concept.AnalysisConceptService;
+import com.vibenote.analysis.concept.ExpandedLink;
+import com.vibenote.analysis.concept.LinkedConcept;
 import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.ApiDetector;
 import com.vibenote.analysis.pipeline.Layer;
+import com.vibenote.analysis.qa.FullEmbedder;
 import com.vibenote.analysis.structure.AnalysisStructureResponse;
 import com.vibenote.analysis.structure.StructureAnalyzer;
 import com.vibenote.analysis.structure.StructureProperties;
 import com.vibenote.analysis.structure.http.ContextPathReader;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.concept.ConceptDraftService;
 import com.vibenote.llm.LlmBudget;
 import com.vibenote.llm.LlmModelNames;
 import com.vibenote.llm.LlmStage;
+import com.vibenote.quiz.GeneratedQuestion;
+import com.vibenote.quiz.QuizDifficulty;
+import com.vibenote.quiz.QuizGenerator;
+import com.vibenote.quiz.QuizSaveService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -36,7 +45,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 전체 파일 해설 작업 한 번 (AX-1 AC3~AC17, AC22~AC25). 분석이 DONE이 된 뒤 실행기에서 돈다: DIGEST(모든 코드 파일 요약) →
- * MODULE(모듈·층 요약) → ROUTE(요청 경로). 나머지 단계는 뒤 커밋에서 채우고 그 전에는 SKIPPED다.
+ * MODULE(모듈·층 요약) → ROUTE(요청 경로) → EXPAND(개념·퀴즈 보강) → EMBED(저장소 전체 임베딩, 쓸 수 없으면 SKIPPED).
  *
  * <p>LLM은 트랜잭션 밖에서 부르고 결과만 짧은 트랜잭션으로 저장한다. 저장·진행률 갱신은 시작 때 읽은 실행 번호로만 한다 (watchdog·다시 채우기 뒤 늦게 끝난
  * 작업이 덮어쓰지 않게). 묶음 하나가 실패하면 그 묶음만 failed로 세고 계속하며(AC5), 하루 토큰 예산이 다 되면 멈추고 PARTIAL·LLM_BUDGET이다
@@ -54,6 +63,12 @@ public class FullAnalysisJob {
     private final DigestGenerator digestGenerator;
     private final ModuleSummarizer moduleSummarizer;
     private final RouteNarrator routeNarrator;
+    private final ConceptExpander conceptExpander;
+    private final AnalysisConceptService analysisConceptService;
+    private final ConceptDraftService conceptDraftService;
+    private final QuizGenerator quizGenerator;
+    private final QuizSaveService quizSaveService;
+    private final FullEmbedder fullEmbedder;
     private final StructureAnalyzer structureAnalyzer;
     private final FullRunProperties properties;
     private final LlmBudget budget;
@@ -67,6 +82,12 @@ public class FullAnalysisJob {
             DigestGenerator digestGenerator,
             ModuleSummarizer moduleSummarizer,
             RouteNarrator routeNarrator,
+            ConceptExpander conceptExpander,
+            AnalysisConceptService analysisConceptService,
+            ConceptDraftService conceptDraftService,
+            QuizGenerator quizGenerator,
+            QuizSaveService quizSaveService,
+            FullEmbedder fullEmbedder,
             StructureProperties structureProperties,
             FullRunProperties properties,
             LlmBudget budget,
@@ -78,6 +99,12 @@ public class FullAnalysisJob {
         this.digestGenerator = digestGenerator;
         this.moduleSummarizer = moduleSummarizer;
         this.routeNarrator = routeNarrator;
+        this.conceptExpander = conceptExpander;
+        this.analysisConceptService = analysisConceptService;
+        this.conceptDraftService = conceptDraftService;
+        this.quizGenerator = quizGenerator;
+        this.quizSaveService = quizSaveService;
+        this.fullEmbedder = fullEmbedder;
         // 뒤에서 도는 작업이라 요청 때보다 시간 상한을 넉넉히 둔다. 간선은 자르지 않는다
         this.structureAnalyzer =
                 new StructureAnalyzer(
@@ -117,8 +144,15 @@ public class FullAnalysisJob {
             } else if (!run.budgetOut.get()) {
                 run.set(FullRunPhase.ROUTE, "SKIPPED", 0, 0, 0);
             }
-            for (FullRunPhase later : List.of(FullRunPhase.EXPAND, FullRunPhase.EMBED)) {
-                run.set(later, "SKIPPED", 0, 0, 0);
+            if (!run.budgetOut.get() && properties.expand()) {
+                expand(run, ctx, analysis, files);
+            } else if (!run.budgetOut.get()) {
+                run.set(FullRunPhase.EXPAND, "SKIPPED", 0, 0, 0);
+            }
+            if (!run.budgetOut.get() && properties.embed()) {
+                embed(run, analysis);
+            } else if (!run.budgetOut.get()) {
+                run.set(FullRunPhase.EMBED, "SKIPPED", 0, 0, 0);
             }
             String status;
             String errorCode = null;
@@ -390,6 +424,135 @@ public class FullAnalysisJob {
                 total,
                 result.failed());
         run.progress(FullRunPhase.ROUTE, 0);
+    }
+
+    // ── EXPAND (AC28·AC29) ──
+
+    /** 두 걸음: 개념 보강(1) → 보강 개념 문항(1). 보강 개념이 없으면 문항 걸음은 바로 끝난다. */
+    private void expand(
+            Run run, DigestGenerator.Context ctx, Analysis analysis, List<FullRunFile> files) {
+        run.set(FullRunPhase.EXPAND, "RUNNING", 0, 2, 0);
+        run.progress(FullRunPhase.EXPAND, 0);
+        Map<Long, DigestBrief> briefs = new HashMap<>();
+        mapper.findBriefs(run.analysisId).forEach(b -> briefs.put(b.fileId(), b));
+        List<FullRunFile> candidates =
+                files.stream()
+                        .filter(f -> !f.selected() && !Layer.DOC.value().equals(f.layer()))
+                        .toList();
+        ConceptExpander.Result found =
+                conceptExpander.expand(
+                        ctx,
+                        conceptDraftService.findAllForMatching(),
+                        analysisConceptService.findLinkedIds(run.analysisId),
+                        mapper.findModules(run.analysisId),
+                        candidates,
+                        briefs,
+                        ex -> budgetCheck(run, ex));
+        if (found.failed()) {
+            run.set(FullRunPhase.EXPAND, phaseStatus(run, 2), 0, 2, 2);
+            run.progress(FullRunPhase.EXPAND, found.tokens());
+            return;
+        }
+        List<ExpandedLink> links =
+                found.concepts().stream()
+                        .map(
+                                c ->
+                                        new ExpandedLink(
+                                                c.conceptId(),
+                                                c.fileId(),
+                                                c.lineHint(),
+                                                c.contextNote()))
+                        .toList();
+        analysisConceptService.saveExpanded(run.analysisId, links);
+        run.set(FullRunPhase.EXPAND, "RUNNING", 1, 2, 0);
+        run.progress(FullRunPhase.EXPAND, found.tokens());
+        if (links.isEmpty() || run.budgetOut.get() || run.stopped.get()) {
+            run.set(FullRunPhase.EXPAND, phaseStatus(run, 0), 2, 2, 0);
+            run.progress(FullRunPhase.EXPAND, 0);
+            return;
+        }
+        int failed = expandQuiz(run, analysis, files, links) ? 0 : 1;
+        run.set(FullRunPhase.EXPAND, phaseStatus(run, failed), 2 - failed, 2, failed);
+        run.progress(FullRunPhase.EXPAND, 0);
+    }
+
+    /** AC29: 보강 개념마다 문항 2개까지, 근거 파일만 보여 주고 지금 퀴즈에 덧붙인다. 호출이 실패하면 false (검수에서 모두 버려진 것은 실패가 아니다). */
+    private boolean expandQuiz(
+            Run run, Analysis analysis, List<FullRunFile> files, List<ExpandedLink> links) {
+        Set<Long> conceptIds = new java.util.HashSet<>();
+        Set<Long> fileIds = new java.util.HashSet<>();
+        links.forEach(
+                l -> {
+                    conceptIds.add(l.conceptId());
+                    fileIds.add(l.fileId());
+                });
+        List<LinkedConcept> concepts =
+                analysisConceptService.findForQuiz(run.analysisId).stream()
+                        .filter(c -> conceptIds.contains(c.conceptId()))
+                        .toList();
+        if (concepts.isEmpty()) {
+            return true;
+        }
+        List<AnalysisFile> sources =
+                files.stream()
+                        .filter(f -> fileIds.contains(f.id()))
+                        .map(FullAnalysisJob::analysisFile)
+                        .toList();
+        List<GeneratedQuestion> questions;
+        try {
+            questions =
+                    quizGenerator.generateMore(
+                            analysis,
+                            concepts,
+                            sources,
+                            Math.min(2 * concepts.size(), 2 * properties.maxConcepts()),
+                            QuizDifficulty.NORMAL,
+                            List.of());
+        } catch (RuntimeException e) {
+            budgetCheck(run, e);
+            log.warn("분석 {} 보강 문항 생성 실패", run.analysisId, e);
+            return false;
+        }
+        Map<Long, Integer> perConcept = new HashMap<>();
+        List<GeneratedQuestion> kept =
+                questions.stream()
+                        .filter(q -> q.conceptId() != null && conceptIds.contains(q.conceptId()))
+                        .filter(q -> perConcept.merge(q.conceptId(), 1, Integer::sum) <= 2)
+                        .toList();
+        if (!kept.isEmpty()) {
+            quizSaveService.appendExpanded(run.analysisId, kept);
+        }
+        return true;
+    }
+
+    // ── EMBED (AC30) ──
+
+    private void embed(Run run, Analysis analysis) {
+        if (!fullEmbedder.available()) {
+            // mock·키 없음·비상 스위치면 건너뛴다. 묻기 탭은 지금 방식(키워드 + 지연 임베딩)이다
+            run.set(FullRunPhase.EMBED, "SKIPPED", 0, 0, 0);
+            run.progress(FullRunPhase.EMBED, 0);
+            return;
+        }
+        FullEmbedder.Result r =
+                fullEmbedder.embed(
+                        analysis.getUserId(),
+                        run.analysisId,
+                        (done, total, failed) -> {
+                            run.set(FullRunPhase.EMBED, "RUNNING", done, total, failed);
+                            run.progress(FullRunPhase.EMBED, 0);
+                        });
+        if (r.skipped()) {
+            run.set(FullRunPhase.EMBED, "SKIPPED", 0, 0, 0);
+        } else {
+            run.set(
+                    FullRunPhase.EMBED,
+                    phaseStatus(run, r.failed()),
+                    r.done(),
+                    r.total(),
+                    r.failed());
+        }
+        run.progress(FullRunPhase.EMBED, 0);
     }
 
     private static AnalysisFile analysisFile(FullRunFile f) {

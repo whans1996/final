@@ -170,7 +170,8 @@ class FullRunIntegrationTest extends IntegrationTestBase {
                 mapper,
                 job,
                 analysisService,
-                new FullRunProperties(true, true, true, true, 10, 6000, 20, 5, 4, 1_000_000, 5),
+                new FullRunProperties(
+                        true, true, true, true, true, true, 10, 6000, 20, 5, 8, 4, 1_000_000, 5),
                 new SyncTaskExecutor(),
                 clock);
     }
@@ -530,7 +531,9 @@ class FullRunIntegrationTest extends IntegrationTestBase {
         long second = sample(me, false);
         runNow(second);
 
-        verify(llmClient, org.mockito.Mockito.never()).complete(any());
+        // 요약(DIGEST·MODULE)만 캐시한다. EXPAND(AC28)·그 퀴즈는 분석마다 다시 부른다
+        assertThat(requests(LlmStage.DIGEST)).isEmpty();
+        assertThat(requests(LlmStage.MODULE)).isEmpty();
         assertThat(run(second).status()).isEqualTo("DONE");
         assertThat(mapper.findModules(second))
                 .extracting(ModuleRow::name)

@@ -144,7 +144,7 @@ public enum ErrorCode {
     /** 실행 흐름 회원 하루 한도 (#458, {@code ai-limits.flow}). 한 요청의 새 흐름·다시 시도를 합쳐 남은 횟수보다 많으면 전체를 거절한다. */
     ANALYSIS_032(HttpStatus.TOO_MANY_REQUESTS, "오늘 실행 흐름 생성 횟수({limit}회)를 모두 썼습니다."),
     /** 전체 파일 해설은 분석이 DONE이어야 시작·다시 채울 수 있음 (AX-1 3절 POST /full-run). */
-    ANALYSIS_033(HttpStatus.CONFLICT, "분석이 끝난 뒤에 모든 파일 해설을 채울 수 있습니다."),
+    ANALYSIS_033(HttpStatus.CONFLICT, "분석이 끝난 뒤에 할 수 있습니다 (모든 파일 해설·파일 단위 내 말로 설명)."),
     /** 전체 파일 해설이 이미 PENDING·RUNNING (AX-1 3절 POST /full-run). */
     ANALYSIS_034(HttpStatus.CONFLICT, "모든 파일 해설을 이미 채우고 있습니다."),
 

@@ -485,3 +485,31 @@ export function fetchRoutes(id) {
 export function fetchFileDigest(id, fileId) {
   return http.get(`/analyses/${id}/files/${fileId}/digest`).then((res) => res.data)
 }
+
+// ── 파일 단위 내 말로 설명 (AX-1 AC35·AC37~AC39). 지우기는 카드 단위 deleteSelfExplanation(api/concepts) ──
+
+/**
+ * 파일 하나를 내 말로 쓴 글과 근거 줄(0~5개)을 보내 첨삭을 요청한다 (202, 하루 한도는 카드 단위와 합산 CONCEPT_004,
+ * 글 30~1000자·근거 줄 개수·범위 COMMON_400, 남의 분석 ANALYSIS_404, DONE 전 ANALYSIS_033).
+ * @param {{ text: string, citedLines: { startLine: number, endLine: number }[] }} body
+ * @returns {Promise<{ id: number, status: 'PENDING' }>}
+ */
+export function requestFileSelfExplanation(analysisId, fileId, body) {
+  return http
+    .post(`/analyses/${analysisId}/files/${fileId}/self-explanations`, body)
+    .then((res) => res.data)
+}
+
+/**
+ * 그 파일의 내 설명 (지운 것 빼고 최근 순 5개). PENDING이 있으면 2초마다 다시 부른다.
+ * @returns {Promise<{ items: { id: number, fileId: number, status: 'PENDING'|'DONE'|'FAILED', text: string,
+ *   citedLines: { startLine: number, endLine: number }[],
+ *   result: { items: { verdict: 'CORRECT'|'PARTIAL'|'MISSING'|'WRONG', quote: string|null, comment: string,
+ *     startLine: number|null, endLine: number|null }[], feedback: string } | null,
+ *   errorCode: string | null, requestedAt: string }[] }>}
+ */
+export function fetchFileSelfExplanations(analysisId, fileId) {
+  return http
+    .get(`/analyses/${analysisId}/files/${fileId}/self-explanations`)
+    .then((res) => res.data)
+}

@@ -139,6 +139,20 @@ public final class ConceptResponseParser {
         return result;
     }
 
+    /**
+     * 이름이 기존 카드의 이름·별칭(괄호 앞뒤)과 같은 카드를 {@link #parse}와 같은 규칙으로 찾는다 (AX-1 AC28 개념 보강). 맞는 카드가 숨긴
+     * 카드뿐이거나 없으면 빈 값.
+     */
+    public static java.util.Optional<Concept> matchExisting(String name, List<Concept> existing) {
+        if (name == null || name.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        Concept same = new NameIndex(existing).find(NameKeys.of(name.strip()));
+        return same == null || same.getStatus() == ConceptStatus.HIDDEN
+                ? java.util.Optional.empty()
+                : java.util.Optional.of(same);
+    }
+
     private static void add(
             List<ExtractedConcept> result, Map<Long, Integer> perFile, ExtractedConcept c) {
         result.add(c);

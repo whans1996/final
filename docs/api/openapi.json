@@ -3762,6 +3762,42 @@
         "required" : [ "fileId", "path", "summary" ],
         "type" : "object"
       },
+      "FileSelfExplanationAcceptedResponse" : {
+        "description" : "파일 단위 첨삭 접수",
+        "properties" : {
+          "id" : {
+            "description" : "설명 ID",
+            "example" : 9,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "description" : "처리 상태 (접수 직후 PENDING)",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "example" : "PENDING",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FileSelfExplanationRequest" : {
+        "description" : "파일 단위 내 말로 설명 요청",
+        "properties" : {
+          "citedLines" : {
+            "description" : "근거로 넣은 코드 줄 범위 (0~5개, 파일 줄 수 안)",
+            "items" : {
+              "$ref" : "#/components/schemas/LineRange"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "text" : {
+            "description" : "파일이 하는 일을 내 말로 쓴 설명 (앞뒤 공백을 뺀 30~1000자)",
+            "example" : "TodoController는 /api/todos 요청을 받아 서비스에 넘기고 결과를 JSON으로 돌려준다.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "FileSymbol" : {
         "description" : "파일 안 함수·메서드 선언",
         "properties" : {
@@ -5883,6 +5919,24 @@
           }
         },
         "required" : [ "text", "type" ],
+        "type" : "object"
+      },
+      "LineRange" : {
+        "description" : "코드 줄 범위 (1부터, 양 끝 포함)",
+        "properties" : {
+          "endLine" : {
+            "description" : "끝 줄",
+            "example" : 14,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "startLine" : {
+            "description" : "시작 줄",
+            "example" : 12,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "LoginRequest" : {
@@ -8834,6 +8888,12 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "origin" : {
+            "description" : "PIPELINE(분석 퀴즈)·EXPANDED(전체 파일에서 더 찾은 문항, AX-1 AC29)",
+            "enum" : [ "PIPELINE", "EXPANDED" ],
+            "example" : "PIPELINE",
+            "type" : "string"
+          },
           "question" : {
             "description" : "질문 (줄바꿈 포함 가능)",
             "example" : "ArticleApi의 updateArticle()이 수정 전에 하는 일은 무엇인가요?",
@@ -8846,7 +8906,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "choices", "id", "no", "question", "type" ],
+        "required" : [ "choices", "id", "no", "origin", "question", "type" ],
         "type" : "object"
       },
       "QuizRegenerationResponse" : {
@@ -15863,6 +15923,158 @@
           }
         },
         "summary" : "파일 설명 요청 (요청 시 설명)",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/files/{fileId}/self-explanations" : {
+      "get" : {
+        "description" : "그 파일에 내가 쓴 설명을 지운 것 빼고 최근 순 5개. PENDING이면 화면이 2초마다 다시 부른다.",
+        "operationId" : "listFileSelfExplanations",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없거나 남의 분석 (ANALYSIS_404), 분석에 없는 파일 (ANALYSIS_001)"
+          }
+        },
+        "summary" : "파일 단위 내 설명 목록",
+        "tags" : [ "분석" ]
+      },
+      "post" : {
+        "description" : "파일이 하는 일을 내 말로 쓴 글(앞뒤 공백을 뺀 30~1000자)과 근거 줄(0~5개)을 받아 202로 접수하고, 실행기에서 LLM이 항목마다 판정(CORRECT·PARTIAL·MISSING·WRONG)·한 문장·근거 줄을 만든다. 근거 줄은 파일 안 범위만 남긴다. 하루 한도는 카드 단위와 합쳐 센다(FAILED 제외, 지운 것 포함).",
+        "operationId" : "requestFileSelfExplanation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FileSelfExplanationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FileSelfExplanationAcceptedResponse"
+                }
+              }
+            },
+            "description" : "접수 (PENDING)"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "글 길이·근거 줄 개수·범위 오류 (COMMON_400, details.text·details.citedLines)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없거나 남의 분석 (ANALYSIS_404), 분석에 없는 파일 (ANALYSIS_001)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 DONE이 아님 (ANALYSIS_033)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "오늘 설명 피드백 한도 소진 (CONCEPT_004)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "AI 기능 일시 중지·서비스 하루 상한 (LLM_001)"
+          }
+        },
+        "summary" : "파일 단위 내 말로 설명 요청",
         "tags" : [ "분석" ]
       }
     },

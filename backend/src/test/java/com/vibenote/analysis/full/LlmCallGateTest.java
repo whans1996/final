@@ -26,7 +26,8 @@ class LlmCallGateTest {
     private final AtomicLong clock = new AtomicLong();
 
     private static FullRunProperties props(int retries, long tpm) {
-        return new FullRunProperties(true, true, true, true, 10, 6000, 20, 5, 2, tpm, retries);
+        return new FullRunProperties(
+                true, true, true, true, true, true, 10, 6000, 20, 5, 8, 2, tpm, retries);
     }
 
     private LlmCallGate gate(LlmClient client, FullRunProperties props) {

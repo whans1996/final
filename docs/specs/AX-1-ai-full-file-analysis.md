@@ -359,7 +359,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 | 항목 | 내용 |
 |---|---|
 | 화면/라우트 | `/analyses/new` → `AnalysisRequestView.vue`(도식·스위치), `/analyses/:id` → `AnalysisDetailView.vue`(머리 한 줄·탭 6·예전 탭 주소 바꿔 보내기) |
-| 컴포넌트 | 새: `analysis/map/LayerMap.vue`(층 → 모듈 → 파일 펼치기), `analysis/map/MapNodePanel.vue`, `analysis/FullRunProgress.vue`(`JobBadge` 재사용), `analysis/RouteList.vue`(실행 흐름 탭 "모든 요청 경로"), `selfexplain/FileSelfExplain.vue`(글·근거 칩·첨삭, `RedPen`·`EvidenceLink` 재사용), `analysis/ResultHeaderBar.vue`(한 줄 바), `analysis/ProjectGlance.vue`(옛 개요 카드). 고침: `AnalysisStructureTab.vue`(위 지도를 기본 보기로, 기존 그래프는 "파일 관계 보기"), `AnalysisFilesTab.vue`(먼저 쓰기·AI 설명 접힘), `AnalysisFlowsTab.vue`, `AnalysisQuizTab.vue`(보강 문항 묶음), `scripts/lib/demo/scenes.mjs` |
+| 컴포넌트 | 새: `analysis/map/LayerMap.vue`(층 → 모듈 → 파일 펼치기), `analysis/map/MapNodePanel.vue`, `analysis/FullRunProgress.vue`(`JobBadge` 재사용), `analysis/RouteList.vue`(실행 흐름 탭 "모든 요청 경로"), `analysis/FileSelfExplain.vue`(글·근거 칩·첨삭, `RedPen`·`EvidenceLink` 재사용), `analysis/ResultHeaderBar.vue`(한 줄 바), `analysis/ProjectGlance.vue`(옛 개요 카드). 고침: `AnalysisStructureTab.vue`(위 지도를 기본 보기로, 기존 그래프는 "파일 관계 보기"), `AnalysisFilesTab.vue`(먼저 쓰기·AI 설명 접힘), `AnalysisFlowsTab.vue`, `AnalysisQuizTab.vue`(보강 문항 묶음), `scripts/lib/demo/scenes.mjs` |
 | store | 새 store 없음. 지도·진행은 탭 컴포넌트 지역 상태, "AI 설명 열림"은 `localStorage` 키 `vibenote.explainOpen.<analysisId>`(기존 `vibenote.*` 키 관례) |
 | API 함수 | `src/api/analyses.js`: `fetchFullRun()`, `startFullRun()`, `fetchAnalysisMap()`, `fetchFileDigest()`, `fetchRoutes()`; `src/api/selfExplanations.js`: `createFileSelfExplanation()`, `fetchFileSelfExplanations()` |
 | 상태별 UI | 지도: 로딩 골격 / 전체 실행 OFF("모든 파일 해설을 켜면 …" + 주인에게 켜기 버튼) / RUNNING 진행 줄 / PARTIAL·FAILED 안내 + 주인 "빠진 것 다시 채우기" / 요약 없는 노드는 이름만. 경로: 0개 빈 상태. 내 말로 설명: PENDING 점 애니메이션(동작 줄이기면 정지) / FAILED 다시 시도 / 한도 429 문구 |
@@ -405,12 +405,12 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 | AC17 | `LlmBudgetTest#AC17_토큰_예산`, `FullAnalysisJobTest#AC17_PARTIAL` | 단위 / 통합 |
 | AC18~AC21 | `AnalysisMapControllerTest#AC21_비주인`, `LayerMap.spec.js`, `MapNodePanel.spec.js`, `FullRunProgress.spec.js` | 통합 / Vitest |
 | AC22·AC24·AC25 | `StaticRouteBuilderTest`(fixture 저장소), `RouteControllerTest`, `RouteList.spec.js` | 단위 / 통합 / Vitest |
-| AC26·AC27 | `DigestGeneratorTest#AC26_테스트_대상`, `#AC27_스키마_변경` | 단위 |
-| AC28·AC29 | `ConceptExpanderTest`, `FullAnalysisJobTest#AC29_보강_문항` | 통합 |
-| AC30·AC31 | `FullEmbedderTest`(해시 가짜 임베딩), `ChunkRetrieverTest#AC31_벡터_후보` | 통합 |
-| AC33 | `AnalysisMapControllerTest#AC33_지워진_파일` | 통합 |
+| AC26·AC27 | `ChangeMapIntegrationTest#AC26_…`·`#AC27_…` (mock이 테스트 대상·스키마 변경을 채움) | 통합 |
+| AC28·AC29 | `ExpandIntegrationTest`(스파이로 보강 응답을 바꿔 근거 줄 실존·이름 매칭·연결 제외를 검사), `AnalysisQuizTab.spec.js`·`QuizQuestionManager`(보강 문항 수·표시) | 통합 / Vitest |
+| AC30·AC31 | `FullEmbedderTest`(해시 낱말 가짜 임베딩, `#AC31_벡터_후보_…` 포함) | 통합 |
+| AC32·AC33 | `ChangeMapIntegrationTest#AC32_…`·`#AC33_…`, `LayerMap.spec.js`·`MapNodePanel.spec.js`·`FullRunMap.spec.js` | 통합 / Vitest |
 | AC34·AC36 | `FileSelfExplain.spec.js`, `AnalysisFilesTab.spec.js#AC34_AI_설명_접힘` | Vitest |
-| AC35·AC37~AC39 | `FileSelfExplanationControllerTest`, `SelfExplanationLimitTest#AC39_카드_파일_합산` | MockMvc 통합 |
+| AC35·AC37~AC39 | `FileSelfExplanationControllerTest`(`#AC39_카드_파일_합산_…` 포함) | MockMvc 통합 |
 | AC40~AC43 | `AnalysisDetailView.spec.js`, `ResultHeaderBar.spec.js` | Vitest |
 | AC44 | `node scripts/demo.mjs --ci`, `ui-verifier`(1280·390, 밝음·어두움) | E2E |
 | AC45 | `PromptEvalRunnerTest`(mock으로 새 단계 보고서 항목) | 단위 |
@@ -442,10 +442,10 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 - [x] C1 ①② BE (AC1~AC17): AC별 실패 테스트(red) → 구현(green) (`0c46a692`)
 - [x] C2 지도 화면 (AC18~AC21) + 요청 화면 스위치·도식 (AC1 FE). 간선은 펼친 파일 줄의 "이어진 파일"로 적는다 (상자 안 선 그리기 대신, 층 상자가 세로로 쌓이는 모바일에서도 읽힌다)
 - [x] C3 요청 경로 (AC22~AC25). 컨트롤러 메서드는 매핑 어노테이션 뒤 첫 메서드 이름으로 찾고(`ApiDetector.handlers`), 다음 단계는 앞 메서드 본문의 `x.메서드(` 호출 중 IMPORT 간선으로 이어진 다음 층 파일에 선언된 메서드만 잇는다 (인터페이스면 본문 있는 구현). 경로 캐시 키는 프롬프트 버전·모델을 해시에 넣어 `analysis_routes.cache_key` 하나로 둔다. 목록은 실행 흐름 탭 맨 위 "모든 요청 경로" 접힘(열 때 불러옴)
-- [ ] C4 테스트·마이그레이션·보강·임베딩·변경 지도 (AC26~AC33)
-- [ ] C5 내 말로 설명 쓰기 (AC34~AC39)
+- [x] C4 테스트·마이그레이션·보강·임베딩·변경 지도 (AC26~AC33). 보강(EXPAND)은 초안 카드를 만들지 않고 카드 목록에 없는 이름은 버린다(이름·별칭 매칭만). 보강 문항이 검수에서 모두 빠져도 단계 실패가 아니다. 요약(DIGEST·MODULE)만 캐시하고 EXPAND는 분석마다 부른다. EMBED는 mock·키 없음이면 SKIPPED(테스트는 해시 낱말 가짜 임베딩으로 `FullEmbedder`·벡터 후보를 직접 검사), 요약 문장은 `digest-summary` 접두를 붙인 해시로 같은 `code_chunk_embeddings`에 둔다. 후보 점수는 조각 유사도와 그 파일 요약 유사도 중 큰 값
+- [x] C5 내 말로 설명 쓰기 (AC34~AC39). 파일 단위 행은 `self_explanations`의 `concept_id` NULL 행이고 하루 한도·지우기·탈퇴 정리·멈춘 작업 실패 처리는 카드 단위 SQL이 표 전체로 한다. 카드 단건 조회(`GET /api/self-explanations/{id}`)는 파일 행을 보이지 않고, 화면은 파일 목록 API를 2초마다 부른다. 근거 칩은 코드에 칠한 줄(주소의 lines) 넣기와 줄 번호 입력 두 가지. 없는 파일은 404 `ANALYSIS_001`. AI 설명 펼침은 `localStorage` `vibenote.fileAiOpen`(분석:파일 최근 500개)
 - [ ] C6 결과 화면 정리 (AC40~AC44, NU-2 머지 뒤)
-- [ ] 평가 러너·fixture 출처 (AC45·AC46)
+- [x] 평가 러너·fixture 출처 (AC45·AC46). 러너는 `-Pstage=digest`(수준 없이 한 번, `DigestEvalProbe`가 앱의 `DigestGenerator`로 모든 파일을 요약하고 검사 전 초안으로 이름 실존률·근거 줄 유효율·층 일치율·태그 준수율·스키마 적합률·추정 비율·파일당 토큰을 잰다). module·route·concept_expand·file_self_explain 단계 지표는 이 PR에 넣지 않고 follow-up 이슈로 남겼다(실호출 평가 때 같이). 출처는 `prompt-eval/fixture-provenance.json` + `FixtureProvenanceTest`(출처가 self·dev인지, 새 단계 프롬프트·fixture·스키마·태그 목록에 eval 저장소 이름이 없는지)
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일, 밝음·어두움)
