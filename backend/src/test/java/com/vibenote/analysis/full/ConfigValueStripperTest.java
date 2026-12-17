@@ -103,6 +103,30 @@ class ConfigValueStripperTest {
     }
 
     @Test
+    void AC7_yml_블록_값은_주석_들여쓰기_표시_태그_목록_항목이어도_본문을_지운다_Codex_리뷰() {
+        String yml =
+                """
+                message: | # 설명
+                  internal-value
+                folded: >-2
+                  folded-secret
+                bin: !!binary |
+                  c2VjcmV0
+                lines:
+                  - |
+                    list-secret
+                next: v
+                """;
+
+        String out = ConfigValueStripper.strip("application.yml", yml);
+
+        assertThat(out)
+                .doesNotContain("internal-value", "folded-secret", "c2VjcmV0", "list-secret")
+                .contains("message: «값 제거»", "folded: «값 제거»", "bin: «값 제거»", "next: «값 제거»");
+        assertThat(out.split("\\n", -1)).hasSize(yml.split("\\n", -1).length - 1);
+    }
+
+    @Test
     void AC7_설정_파일이_아니면_그대로다() {
         String java = "String password = \"abc\";";
         assertThat(ConfigValueStripper.strip("src/A.java", java)).isEqualTo(java);

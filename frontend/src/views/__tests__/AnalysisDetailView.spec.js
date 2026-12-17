@@ -1515,6 +1515,8 @@ describe('AnalysisDetailView 예전 바뀐 부분 주소 (AX-1 AC42)', () => {
     expect(wrapper.findComponent({ name: 'AnalysisStructureTab' }).props('initialChanged')).toBe(
       true,
     )
+    // 기준 유지: base를 지도까지 넘긴다 (Codex 리뷰)
+    expect(wrapper.findComponent({ name: 'AnalysisStructureTab' }).props('initialBase')).toBe(40)
     expect(analysesApi.fetchAnalysisChanges).not.toHaveBeenCalled()
   })
 

@@ -67,6 +67,14 @@ describe('FullRunMap (AX-1)', () => {
     expect(fetchAnalysisMap).toHaveBeenCalledTimes(1)
   })
 
+  it('AC42 예전 바뀐 부분 주소의 기준(initialBase)으로 지도를 받는다 (Codex 리뷰)', async () => {
+    fetchFullRun.mockResolvedValue(fullRun())
+    fetchAnalysisMap.mockResolvedValue(sampleMap())
+    mountMap({ initialBase: 3 })
+    await flushPromises()
+    expect(fetchAnalysisMap).toHaveBeenCalledWith(42, { base: 3 })
+  })
+
   it('AC20 파일을 누르면 패널이 열리고 닫기로 닫힌다', async () => {
     fetchFullRun.mockResolvedValue(fullRun())
     fetchAnalysisMap.mockResolvedValue(sampleMap())

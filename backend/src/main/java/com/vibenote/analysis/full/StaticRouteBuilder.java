@@ -32,7 +32,7 @@ public final class StaticRouteBuilder {
 
     private static final Pattern CALL =
             Pattern.compile(
-                    "\\b[A-Za-z_$][\\w$]*\\s*(?:\\(\\s*\\))?\\s*\\.\\s*([A-Za-z_$][\\w$]*)\\s*\\(");
+                    "\\b([A-Za-z_$][\\w$]*)\\s*(\\(\\s*\\))?\\s*\\.\\s*([A-Za-z_$][\\w$]*)\\s*\\(");
 
     private StaticRouteBuilder() {}
 
@@ -219,22 +219,51 @@ public final class StaticRouteBuilder {
             String body = lines(from.getContent(), at.startLine(), at.endLine());
             Matcher m = CALL.matcher(body);
             while (m.find()) {
-                String name = m.group(1);
+                // 수신자(필드·인자·클래스 이름)의 타입을 알면 그 파일만 본다. 모르는데 같은 이름 메서드가 여러 파일에 있으면 확정할 수 없어
+                // 거기서 멈춘다 (AC22 "단계를 지어내지 않는다", Codex 리뷰)
+                String receiver = m.group(2) == null ? m.group(1) : null;
+                String type = receiver == null ? null : declaredType(from, receiver, targets);
+                String name = m.group(3);
+                List<Callee> found = new ArrayList<>();
                 for (AnalysisFile t : targets) {
+                    if (type != null && !baseName(t.getPath()).equals(type)) {
+                        continue;
+                    }
                     FileSymbol s = method(t, name);
                     if (s == null) {
                         continue;
                     }
-                    if (s.endLine() == s.startLine()) {
-                        Callee impl = implementation(t, name);
-                        if (impl != null) {
-                            return impl;
-                        }
-                    }
-                    return new Callee(t, s);
+                    Callee impl = s.endLine() == s.startLine() ? implementation(t, name) : null;
+                    found.add(impl != null ? impl : new Callee(t, s));
+                }
+                if (found.size() == 1) {
+                    return found.get(0);
+                }
+                if (found.size() > 1) {
+                    return null;
                 }
             }
             return null;
+        }
+
+        /**
+         * 수신자 이름의 선언 타입 (필드·생성자 인자·지역 변수 {@code Type name;}·{@code Type name,}·{@code Type
+         * name)}·{@code Type name =}). 수신자가 대상 파일 이름 그대로면(정적 호출) 그 이름. 못 찾으면 null.
+         */
+        private String declaredType(
+                AnalysisFile from, String receiver, List<AnalysisFile> targets) {
+            for (AnalysisFile t : targets) {
+                if (baseName(t.getPath()).equals(receiver)) {
+                    return receiver;
+                }
+            }
+            Matcher d =
+                    Pattern.compile(
+                                    "\\b([A-Z][\\w$]*)(?:<[^<>]*>)?\\s+"
+                                            + Pattern.quote(receiver)
+                                            + "\\s*[;,)=]")
+                            .matcher(from.getContent() == null ? "" : from.getContent());
+            return d.find() ? d.group(1) : null;
         }
 
         /** 같은 층에서 인터페이스 {@code iface}를 참조하고 이름이 그 이름으로 시작하는 파일 중 본문 있는 메서드. */

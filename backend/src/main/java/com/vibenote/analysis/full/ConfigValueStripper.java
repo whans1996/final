@@ -26,8 +26,10 @@ public final class ConfigValueStripper {
     // JSON 문자열을 앞에서부터 차례로 모두 소비한다. 뒤에 콜론이 붙으면(group 1) 키라 그대로 두고, 아니면(배열 안 값 포함) 지운다.
     // 미리 보기만 쓰면 두 문자열 사이 '": "'가 문자열로 잡힌다
     private static final Pattern JSON_STRING = Pattern.compile("\"(?:[^\"\\\\]|\\\\.)*\"(\\s*:)?");
+    // 여러 줄 값 머리: [- ][key: ][태그·앵커 ]|또는> [들여쓰기·잘라내기 표시] [# 주석]. 목록 항목 "- |"도 (Codex 리뷰)
     private static final Pattern YAML_BLOCK_START =
-            Pattern.compile("^(\\s*)[^#\\s][^:]*:\\s*[|>][-+]?\\s*$");
+            Pattern.compile(
+                    "^(\\s*)(-\\s+)?([^#\\s'\"\\-][^:#]*:\\s*)?(?:[&!]\\S*\\s+)*[|>](?:[1-9][-+]?|[-+][1-9]?)?\\s*(?:#.*)?$");
     private static final Pattern JSON_SCALAR =
             Pattern.compile(
                     "(\"[^\"\\\\]*(?:\\\\.[^\"\\\\]*)*\"\\s*:\\s*)(\"(?:[^\"\\\\]|\\\\.)*\"|-?\\d[\\d.eE+-]*|true|false|null)");
@@ -133,7 +135,10 @@ public final class ConfigValueStripper {
             Matcher block = YAML_BLOCK_START.matcher(line);
             if (block.matches()) {
                 blockIndent = block.group(1).length();
-                out.append(line.substring(0, line.indexOf(':') + 1)).append(' ').append(REMOVED);
+                String head =
+                        (block.group(2) == null ? "" : block.group(2))
+                                + (block.group(3) == null ? "" : block.group(3).stripTrailing());
+                out.append(block.group(1)).append(head.stripTrailing()).append(' ').append(REMOVED);
                 continue;
             }
             Matcher kv = YAML_KEY_VALUE.matcher(line);

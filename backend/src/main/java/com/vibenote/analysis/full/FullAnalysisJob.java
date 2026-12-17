@@ -299,6 +299,9 @@ public class FullAnalysisJob {
         String requested = modelNames.modelFor(LlmStage.DIGEST);
         tx.executeWithoutResult(
                 s -> {
+                    if (!run.holdIfActive()) {
+                        return;
+                    }
                     for (DigestTarget t : batch) {
                         FileDigest found = result.digests().get(t.fileId());
                         if (found == null) {
@@ -366,6 +369,9 @@ public class FullAnalysisJob {
         }
         tx.executeWithoutResult(
                 s -> {
+                    if (!run.holdIfActive()) {
+                        return;
+                    }
                     mapper.deleteModules(run.analysisId);
                     rows.forEach(mapper::insertModule);
                     for (ModuleGrouper.Module m : modules) {
@@ -420,6 +426,9 @@ public class FullAnalysisJob {
         LocalDateTime now = now();
         tx.executeWithoutResult(
                 s -> {
+                    if (!run.holdIfActive()) {
+                        return;
+                    }
                     mapper.deleteRoutes(run.analysisId);
                     for (RouteNarrator.Narrated n : result.routes()) {
                         mapper.insertRoute(
@@ -623,6 +632,18 @@ public class FullAnalysisJob {
             for (FullRunPhase p : FullRunPhase.values()) {
                 phases.put(p, PhaseProgress.pending(p));
             }
+        }
+
+        /**
+         * 결과 저장 트랜잭션 안에서 부른다. 이 실행이 아직 RUNNING이면 그 행을 잠그고 true, 아니면(분석 삭제·watchdog·다시 채우기) 멈춤으로 두고
+         * false라 저장하지 않는다.
+         */
+        boolean holdIfActive() {
+            if (mapper.lockRunning(analysisId, attempt) == 1) {
+                return true;
+            }
+            stopped.set(true);
+            return false;
         }
 
         synchronized void set(FullRunPhase phase, String status, int done, int total, int failed) {

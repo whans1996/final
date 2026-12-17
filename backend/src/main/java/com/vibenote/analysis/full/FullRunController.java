@@ -107,8 +107,14 @@ public class FullRunController {
             @PathVariable long id,
             @Parameter(description = "true면 기준 분석과 비교해 바뀐(추가·변경) 파일만")
                     @RequestParam(defaultValue = "false")
-                    boolean changed) {
-        return service.map(AnalysisViewer.of(user, shareToken), id, changed);
+                    boolean changed,
+            @Parameter(
+                            description =
+                                    "비교할 기준 분석 ID (예전 \"바뀐 부분\" 주소의 base, AC42). 주인만, 같은 프로젝트의 다른"
+                                            + " DONE 분석이어야 하고 아니면 기본 기준을 쓴다")
+                    @RequestParam(required = false)
+                    Long base) {
+        return service.map(AnalysisViewer.of(user, shareToken), id, changed, base);
     }
 
     @Operation(

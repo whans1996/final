@@ -589,6 +589,29 @@ class FullRunIntegrationTest extends IntegrationTestBase {
         assertThat(run(id).status()).isEqualTo("FAILED");
     }
 
+    @Test
+    void AC5_응답을_기다리는_사이_실행이_취소되면_늦게_온_결과를_저장하지_않는다_Codex_리뷰() {
+        long me = user("ac5late");
+        long id = sample(me, false);
+        doAnswer(
+                        inv -> {
+                            LlmRequest req = inv.getArgument(0);
+                            Object out = inv.callRealMethod();
+                            if (req.stage() == LlmStage.MODULE) {
+                                // 모듈 응답이 오는 사이 분석이 지워졌다
+                                mapper.cancelRun(id, "ANALYSIS_404", LocalDateTime.now(clock));
+                            }
+                            return out;
+                        })
+                .when(llmClient)
+                .complete(any());
+
+        runNow(id);
+
+        assertThat(mapper.findModules(id)).isEmpty();
+        assertThat(run(id).status()).isEqualTo("FAILED");
+    }
+
     // ── AC21 남의 지도 ──
 
     @Test

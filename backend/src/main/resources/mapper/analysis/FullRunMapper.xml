@@ -44,6 +44,12 @@
         <if test="before != null">AND updated_at &lt; #{before}</if>
     </update>
 
+    <select id="lockRunning" resultType="int">
+        SELECT COUNT(*) FROM analysis_full_runs
+        WHERE analysis_id = #{analysisId} AND attempts = #{attempt} AND status = 'RUNNING'
+        FOR UPDATE
+    </select>
+
     <update id="cancelRun">
         UPDATE analysis_full_runs SET status = 'FAILED', error_code = #{errorCode}, phase = NULL, updated_at = #{now}
         WHERE analysis_id = #{analysisId} AND status IN ('PENDING', 'RUNNING')
@@ -134,6 +140,15 @@
     </select>
 
     <!-- AC32: 저장한 기준(P-1b)이 지워졌거나 없으면 "바뀐 부분"의 비교 후보(WP-11 K3) 중 가장 최근 것 -->
+    <select id="findChosenMapBase" resultType="com.vibenote.analysis.full.MapBase">
+        SELECT b.id AS analysis_id, v.number AS version_number
+        FROM analyses a
+        JOIN analyses b ON b.id = #{baseId} AND b.id &lt;&gt; a.id AND b.project_id = a.project_id
+                       AND b.user_id = a.user_id AND b.status = 'DONE' AND b.deleted_at IS NULL
+        LEFT JOIN project_versions v ON v.id = b.project_version_id
+        WHERE a.id = #{analysisId}
+    </select>
+
     <select id="findMapBase" resultType="com.vibenote.analysis.full.MapBase">
         SELECT b.id AS analysis_id, v.number AS version_number
         FROM analyses a

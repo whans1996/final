@@ -56,6 +56,12 @@ public interface FullRunMapper {
             @Param("before") LocalDateTime before,
             @Param("now") LocalDateTime now);
 
+    /**
+     * 결과 저장 트랜잭션 맨 앞에서 이 실행(번호)이 아직 RUNNING인지 행 잠금과 함께 본다. 분석 삭제(cancelRun)·watchdog·다시 채우기와 늦은 저장이
+     * 엇갈리지 않게 한다 (Codex 리뷰).
+     */
+    int lockRunning(@Param("analysisId") long analysisId, @Param("attempt") int attempt);
+
     /** 분석을 지우면 진행 중 실행을 FAILED로 바꿔 작업의 다음 진행 저장이 0행이 되어 멈추게 한다 (PR 리뷰). */
     int cancelRun(
             @Param("analysisId") long analysisId,
@@ -102,6 +108,10 @@ public interface FullRunMapper {
 
     /** 비교 기준 분석: 저장한 기준(지워지지 않은 것), 없으면 같은 프로젝트의 바로 앞 DONE 분석. */
     Optional<MapBase> findMapBase(@Param("analysisId") long analysisId);
+
+    /** 고른 기준(예전 바뀐 부분 주소의 base, AC42): 같은 회원·같은 프로젝트의 다른 미삭제 DONE 분석일 때만. */
+    Optional<MapBase> findChosenMapBase(
+            @Param("analysisId") long analysisId, @Param("baseId") long baseId);
 
     /** 기준 분석의 같은 경로 파일이 다른 원문이면 그 원문의 요약 (가장 최근 것). */
     Optional<String> findPreviousSummary(

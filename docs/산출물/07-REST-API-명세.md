@@ -2100,6 +2100,7 @@ PENDING·RUNNING 작업을 CANCELED로 바꾼다. 이미 만든 단위는 남고
 | `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11) | - |
 | `id` | path | 필수 | integer(int64) | - | - |
 | `changed` | query | 선택 | boolean | true면 기준 분석과 비교해 바뀐(추가·변경) 파일만 (기본 `false`) | - |
+| `base` | query | 선택 | integer(int64) | 비교할 기준 분석 ID (예전 "바뀐 부분" 주소의 base, AC42). 주인만, 같은 프로젝트의 다른 DONE 분석이어야 하고 아니면 기본 기준을 쓴다 | - |
 
 **응답**
 

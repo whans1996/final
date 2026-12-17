@@ -130,6 +130,14 @@ public class FullRunService {
 
     /** 주인이면 기준 분석(AC32)과 원문 해시를 비교해 파일·모듈 변화와 지워진 파일(AC33)을 붙인다. changedOnly면 바뀐 파일과 그 모듈·층만 준다. */
     public AnalysisMapResponse map(AnalysisViewer viewer, long analysisId, boolean changedOnly) {
+        return map(viewer, analysisId, changedOnly, null);
+    }
+
+    /**
+     * baseId(예전 바뀐 부분 주소의 기준, AC42)가 고를 수 있는 이전 분석이면 그것과 비교하고, 아니면 기본 기준(AC32)을 쓴다. 주인이 아니면 무시한다.
+     */
+    public AnalysisMapResponse map(
+            AnalysisViewer viewer, long analysisId, boolean changedOnly, Long baseId) {
         AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
         boolean owner = viewer.isOwnerOf(analysis.getUserId());
         List<MapFileRow> rows = mapper.findMapFiles(analysisId);
@@ -140,7 +148,14 @@ public class FullRunService {
         Map<String, ModuleRow> saved = new HashMap<>();
         mapper.findModules(analysisId).forEach(m -> saved.put(m.moduleKey(), m));
 
-        MapBase base = owner ? mapper.findMapBase(analysisId).orElse(null) : null;
+        MapBase base =
+                !owner
+                        ? null
+                        : (baseId == null
+                                        ? java.util.Optional.<MapBase>empty()
+                                        : mapper.findChosenMapBase(analysisId, baseId))
+                                .or(() -> mapper.findMapBase(analysisId))
+                                .orElse(null);
         List<MapFileRow> baseRows =
                 base == null ? List.of() : mapper.findMapFiles(base.analysisId());
         Map<String, String> baseHashes = new HashMap<>();

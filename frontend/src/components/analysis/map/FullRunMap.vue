@@ -18,6 +18,8 @@ const props = defineProps({
   edges: { type: Array, default: () => [] },
   // AX-1 AC42: 처음부터 "바뀐 파일만"을 켠다 (기준 분석이 있을 때만 보인다)
   initialChanged: { type: Boolean, default: false },
+  // AX-1 AC42: 예전 바뀐 부분 주소의 기준 분석(?base=). 지도와 줄 비교가 그 기준을 쓴다
+  initialBase: { type: Number, default: null },
 })
 
 const POLL_MS = 3000
@@ -37,7 +39,7 @@ const poller = usePolling(
     try {
       const [r, m] = await Promise.all([
         fetchFullRun(props.analysisId),
-        fetchAnalysisMap(props.analysisId),
+        fetchAnalysisMap(props.analysisId, { base: props.initialBase }),
       ])
       if (!isCurrent()) return false
       run.value = r

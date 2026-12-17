@@ -248,6 +248,45 @@ class ChangeMapIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void AC42_base로_고른_이전_분석과_비교하고_고를_수_없는_base면_기본_기준을_쓴다_Codex_리뷰() throws Exception {
+        long me = user("ac42b");
+        long[] v = versions(me, true, false);
+        long project =
+                jdbc.queryForObject(
+                        "SELECT project_id FROM analyses WHERE id = ?", Long.class, v[1]);
+        // 셋째 분석은 둘째와 같은 원문이고 저장한 기준이 둘째다
+        long third = analysis(me, project, v[1], false);
+        file(
+                third,
+                SERVICE,
+                "service",
+                true,
+                java("TodoService", "void add() {}\n    void done() {}"));
+        file(third, CONTROLLER, "controller", true, java("TodoController", "void list() {}"));
+        file(third, ADDED, "controller", false, java("TagController", "void tags() {}"));
+        runNow(third);
+
+        perform(get("/api/analyses/{id}/map", third), me)
+                .andExpect(jsonPath("$.base.analysisId").value(v[1]))
+                .andExpect(
+                        jsonPath("$..files[?(@.path=='" + SERVICE + "')].change")
+                                .value(contains((Object) null)));
+        perform(get("/api/analyses/{id}/map", third).param("base", String.valueOf(v[0])), me)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.base.analysisId").value(v[0]))
+                .andExpect(
+                        jsonPath("$..files[?(@.path=='" + SERVICE + "')].change")
+                                .value(contains("MODIFIED")));
+        // 남의 분석·자기 자신은 고를 수 없어 기본 기준
+        long other = user("ac42o");
+        long others = analysis(other, TestProjects.zip(jdbc, other), null, false);
+        perform(get("/api/analyses/{id}/map", third).param("base", String.valueOf(others)), me)
+                .andExpect(jsonPath("$.base.analysisId").value(v[1]));
+        perform(get("/api/analyses/{id}/map", third).param("base", String.valueOf(third)), me)
+                .andExpect(jsonPath("$.base.analysisId").value(v[1]));
+    }
+
+    @Test
     void AC32_저장한_기준이_없어도_비교할_이전_분석이_있으면_그것과_비교한다() throws Exception {
         long me = user("ac32c");
         long[] v = versions(me, false, false);

@@ -330,6 +330,11 @@ watch(
 )
 // 예전 "바뀐 부분" 주소면 코드 지도의 "바뀐 파일만"을 켠 채 연다
 const changedOnlyInitial = computed(() => route.query.changed === '1')
+// AC42 기준 유지: 예전 ?tab=changes&base= 주소의 base를 지도·줄 비교까지 넘긴다 (Codex 리뷰)
+const changedBase = computed(() => {
+  const n = Number(route.query.base)
+  return Number.isInteger(n) && n > 0 ? n : null
+})
 // 머리 바의 ▾ (수준 3칸·고른 기준)
 const resultDetailsOpen = ref(false)
 const tabsEl = ref(null)
@@ -1095,6 +1100,7 @@ watch(
                   :active="activeTab === 'structure'"
                   :data-version="mapDataVersion"
                   :initial-changed="changedOnlyInitial"
+                  :initial-base="changedBase"
                   @select-flow="(...args) => activeTab === 'structure' && selectFlow(...args)"
                   @selection-changed="onMapSelectionChanged"
                   @flows-changed="invalidateOtherTabs('structure')"

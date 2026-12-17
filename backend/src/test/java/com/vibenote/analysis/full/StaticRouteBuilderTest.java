@@ -194,6 +194,47 @@ class StaticRouteBuilderTest {
     }
 
     @Test
+    void AC22_같은_이름_메서드가_여러_서비스에_있으면_호출_수신자의_타입으로_고른다_Codex_리뷰() {
+        List<AnalysisFile> files = new ArrayList<>(project());
+        files.removeIf(f -> f.getId() == 20L);
+        // 감사 서비스를 먼저 참조하고 같은 이름 create()가 있지만, 본문은 todoService.create()만 부른다
+        files.add(
+                file(
+                        20,
+                        "backend/src/main/java/com/example/todo/web/TodoController.java",
+                        "controller",
+                        CONTROLLER
+                                .replace(
+                                        "import com.example.todo.service.TodoService;",
+                                        "import com.example.todo.audit.AuditService;\n"
+                                                + "import com.example.todo.service.TodoService;")
+                                .replace(
+                                        "    private final TodoService todoService;",
+                                        "    private final AuditService auditService;\n"
+                                                + "    private final TodoService todoService;")));
+        files.add(
+                file(
+                        60,
+                        "backend/src/main/java/com/example/todo/audit/AuditService.java",
+                        "service",
+                        """
+                        package com.example.todo.audit;
+
+                        public class AuditService {
+                            public long create(String title) {
+                                return 0L;
+                            }
+                        }
+                        """));
+
+        StaticRoute post = route(build(files), "POST", "/api/todos");
+
+        assertThat(post.steps())
+                .extracting(RouteStep::fileId)
+                .containsExactly(10L, 20L, 30L, 40L, 50L);
+    }
+
+    @Test
     void AC22_서비스_인터페이스는_본문이_있는_구현_메서드로_잇는다() {
         List<AnalysisFile> files = new ArrayList<>(project());
         files.removeIf(f -> f.getId() == 30L);

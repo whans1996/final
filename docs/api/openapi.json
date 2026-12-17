@@ -17122,6 +17122,15 @@
             "default" : false,
             "type" : "boolean"
           }
+        }, {
+          "description" : "비교할 기준 분석 ID (예전 \"바뀐 부분\" 주소의 base, AC42). 주인만, 같은 프로젝트의 다른 DONE 분석이어야 하고 아니면 기본 기준을 쓴다",
+          "in" : "query",
+          "name" : "base",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
         } ],
         "responses" : {
           "200" : {

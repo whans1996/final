@@ -465,8 +465,10 @@ export function startFullRun(id) {
  * 주인이고 비교할 이전 분석이 있으면 base·파일 change·모듈 changed·deletedFiles가 붙는다 (AC32·AC33. "바뀐 파일만"은 화면이 거른다).
  * @returns {Promise<{ fullRunStatus: string, base: { analysisId: number, versionNumber: number|null }|null, layers: { group: 'SCREEN'|'API'|'SERVICE'|'DATA'|'CONFIG'|'TEST'|'OTHER', label: string, summary: string|null, grounded: boolean, fileCount: number, modules: { key: string, name: string, summary: string|null, grounded: boolean, fileCount: number, changed: 'ADDED'|'MODIFIED'|null, files: { fileId: number, path: string, name: string, layer: string, kind: string, selected: boolean, role: string|null, summarySource: 'EXPLANATION'|'DIGEST'|null, tags: string[], grounded: boolean, change: 'ADDED'|'MODIFIED'|null }[] }[] }[], deletedFiles: { path: string, moduleKey: string }[] }>}
  */
-export function fetchAnalysisMap(id) {
-  return http.get(`/analyses/${id}/map`).then((res) => res.data)
+export function fetchAnalysisMap(id, { base } = {}) {
+  // base: 예전 바뀐 부분 주소의 기준 분석 (AC42). 고를 수 없는 값이면 BE가 기본 기준을 쓴다
+  const params = base != null ? { base } : undefined
+  return http.get(`/analyses/${id}/map`, { params }).then((res) => res.data)
 }
 
 /**
