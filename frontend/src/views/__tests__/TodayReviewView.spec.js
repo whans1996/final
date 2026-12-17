@@ -67,13 +67,13 @@ afterEach(() => {
 })
 
 describe('TodayReviewView (WP-7 AC10)', () => {
-  it('WP-7 AC10 한 장씩 "1 / 2", 이름·요약이 보이고 본문은 접혀 있다가 스페이스로 펼친다', async () => {
+  it('WP-7 AC10 NU-3 AC6 한 장씩 "1 / 2", 이름이 보이고(요약은 뒷면) 본문은 접혀 있다가 스페이스로 펼친다', async () => {
     await open()
 
     expect(wrapper.find('[data-position]').text()).toBe('1 / 2')
     expect(wrapper.find('[data-card]').text()).toContain('밀린 복습 · 12월 5일')
     expect(wrapper.find('h2').text()).toBe('카드1')
-    expect(wrapper.text()).toContain('카드1 요약')
+    expect(wrapper.get('[data-face="front"]').text()).not.toContain('카드1 요약')
     expect(wrapper.find('[data-answer]').exists()).toBe(false)
 
     key(' ', 'Space')
@@ -466,5 +466,75 @@ describe('TodayReviewView 3D 카드·오늘 복습 순서 (NU-1f AC-F2)', () => 
     await wrapper.get('[data-action="reveal"]').trigger('click')
     expect(card.attributes('data-revealed')).toBe('true')
     expect(face('back').find('[data-answer]').exists()).toBe(true)
+  })
+})
+
+describe('TodayReviewView 앞면 가리기·내 코드 (NU-3 AC6)', () => {
+  const MY_CODE = {
+    analysisId: 31,
+    analysisTitle: 'studymate',
+    fileId: 412,
+    filePath: 'src/main/java/com/studymate/auth/JwtProvider.java',
+    startLine: 24,
+    endLine: 40,
+  }
+  const front = () => wrapper.get('[data-card] [data-face="front"]')
+  const back = () => wrapper.get('[data-card] [data-face="back"]')
+
+  it('AC6 myCode가 있으면 앞면은 제목과 "내 코드의 이 줄은 왜 이렇게 썼을까?"·파일이름:a–b만 보이고 요약은 없다', async () => {
+    vi.mocked(reviewPlansApi.fetchTodayReview).mockResolvedValue({
+      today: '2026-12-07',
+      total: 1,
+      items: [item(1, { myCode: MY_CODE })],
+    })
+    await open()
+
+    expect(front().find('h2').text()).toBe('카드1')
+    const prompt = front().get('[data-part="front-prompt"]')
+    expect(prompt.text()).toContain('내 코드의 이 줄은 왜 이렇게 썼을까?')
+    expect(prompt.get('[data-part="my-code-ref"]').text()).toBe('JwtProvider.java:24–40')
+    expect(prompt.get('[data-part="my-code-ref"]').attributes('title')).toBe(MY_CODE.filePath)
+    expect(front().text()).not.toContain('카드1 요약')
+  })
+
+  it('AC6 myCode가 없으면 앞면은 "이 개념을 내 말로 설명해 보세요"이고 요약은 없다', async () => {
+    await open()
+
+    expect(front().get('[data-part="front-prompt"]').text()).toBe('이 개념을 내 말로 설명해 보세요')
+    expect(front().find('[data-part="my-code-ref"]').exists()).toBe(false)
+    expect(front().text()).not.toContain('카드1 요약')
+  })
+
+  it('AC6 답 보기를 누르면 뒷면 맨 위에 요약과 "내 코드에서 보기" 링크(분석 파일 탭의 그 줄)가 보인다', async () => {
+    vi.mocked(reviewPlansApi.fetchTodayReview).mockResolvedValue({
+      today: '2026-12-07',
+      total: 1,
+      items: [item(1, { myCode: MY_CODE })],
+    })
+    await open()
+
+    await wrapper.get('[data-action="reveal"]').trigger('click')
+
+    const answer = back().get('[data-answer]')
+    const summary = answer.get('[data-part="summary"]')
+    expect(summary.text()).toBe('카드1 요약')
+    const link = answer.get('[data-action="open-my-code"]')
+    expect(link.text()).toContain('내 코드에서 보기')
+    expect(link.attributes('href')).toBe('/analyses/31?tab=files&file=412&lines=24-40')
+    // 요약·링크가 본문보다 먼저 온다
+    const html = answer.html()
+    expect(html.indexOf('카드1 요약')).toBeLessThan(html.indexOf('카드1 본문'))
+    expect(html.indexOf('open-my-code')).toBeLessThan(html.indexOf('카드1 본문'))
+  })
+
+  it('AC6 myCode가 없으면 뒷면에 요약만 있고 내 코드 링크는 없다. 내 말로 설명하기·평가 버튼은 그대로다', async () => {
+    await open()
+    expect(wrapper.find('[data-action="reveal"]').exists()).toBe(true)
+
+    await wrapper.get('[data-action="reveal"]').trigger('click')
+
+    expect(back().get('[data-part="summary"]').text()).toBe('카드1 요약')
+    expect(back().find('[data-action="open-my-code"]').exists()).toBe(false)
+    expect(wrapper.find('[data-grade="GOOD"]').exists()).toBe(true)
   })
 })

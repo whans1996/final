@@ -10,6 +10,9 @@
 // 답을 펼치거나 평가하면(이미 평가한 카드로 넘어갈 때·되돌리기 포함) 포커스를 카드 영역으로 옮겨, 사라진 버튼·평가 버튼에 포커스가
 // 남지 않고 다음 Space·1~4가 바로 듣게 한다 (평가 버튼에 포커스가 있으면 1~4를 받지 않는다, GradeButtons).
 // 뒷면에도 카드 이름 제목(h2)을 둬서 펼친 뒤(앞면 inert) 보이는 면에 제목이 있다.
+// NU-3 AC6: 앞면은 제목과 질문 한 줄만 — 내 코드 위치(myCode)가 있으면 "내 코드의 이 줄은 왜 이렇게 썼을까?" + 파일이름:a–b,
+// 없으면 "이 개념을 내 말로 설명해 보세요". 개념 요약(답이 되는 정의)은 앞면에서 빼 뒷면 맨 위로 옮기고, 그 아래 "내 코드에서 보기"
+// 링크(퀴즈 근거와 같은 분석 파일 탭 주소, EvidenceLink)를 둔다.
 // NU-3 AC9: 복습 한 화면(ReviewHubView)의 "오늘" 탭으로 embedded일 때는 제목이 h2이고 바깥 폭·여백과 "복습 계획" 링크를 뺀다(탭이 대신한다).
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -27,10 +30,12 @@ import SelfExplainPanel from '@/components/concept/SelfExplainPanel.vue'
 import MyQuestionTry from '@/components/reviewplan/MyQuestionTry.vue'
 import PrerequisiteLine from '@/components/concept/PrerequisiteLine.vue'
 import RedPen from '@/components/motion/RedPen.vue'
+import EvidenceLink from '@/components/quiz/EvidenceLink.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { GRADES, monthDayLabel } from '@/utils/reviewGrade'
+import { fileLinesLabel } from '@/utils/codeLink'
 import InlineMarkdown from '@/components/concept/InlineMarkdown'
 
 /** 되돌리기를 보이는 시간 (AC10) */
@@ -58,6 +63,8 @@ const props = defineProps({
 
 const total = computed(() => items.value.length)
 const current = computed(() => items.value[index.value] ?? null)
+/** 지금 카드의 내 코드 위치 (AC6). 파일이 없으면 null */
+const myCode = computed(() => (current.value?.myCode?.fileId != null ? current.value.myCode : null))
 /** 내 말로 설명하기가 제안한 평가 (WP-7 AC32). 카드가 바뀌면 지운다 */
 const suggestedGrade = ref(null)
 watch(
@@ -345,14 +352,20 @@ load()
                   <h2 class="m-0 text-xl font-black break-words text-text sm:text-2xl">
                     {{ current.concept.name }}
                   </h2>
-                  <p class="m-0 text-lg break-words text-text">
-                    <InlineMarkdown :source="current.concept.summary" />
-                  </p>
-                  <p
-                    class="m-0 flex flex-1 items-center justify-center text-sm text-text-muted"
-                    aria-hidden="true"
-                  >
-                    떠올려 본 뒤 답을 보세요
+                  <!-- AC6: 요약(답)은 뒷면에. 앞면은 떠올릴 질문 한 줄 -->
+                  <p class="m-0 text-lg break-words text-text" data-part="front-prompt">
+                    <template v-if="myCode"
+                      >내 코드의 이 줄은 왜 이렇게 썼을까?
+                      <code
+                        class="font-mono text-base [overflow-wrap:anywhere]"
+                        :title="myCode.filePath ?? undefined"
+                        data-part="my-code-ref"
+                        >{{
+                          fileLinesLabel(myCode.filePath, myCode.startLine, myCode.endLine)
+                        }}</code
+                      ></template
+                    >
+                    <template v-else>이 개념을 내 말로 설명해 보세요</template>
                   </p>
                 </div>
                 <div
@@ -366,6 +379,20 @@ load()
                     <h2 class="m-0 text-xl font-black break-words text-text">
                       {{ current.concept.name }}
                     </h2>
+                    <p
+                      v-if="current.concept.summary"
+                      class="m-0 text-lg break-words text-text"
+                      data-part="summary"
+                    >
+                      <InlineMarkdown :source="current.concept.summary" />
+                    </p>
+                    <EvidenceLink
+                      v-if="myCode"
+                      :analysis-id="myCode.analysisId"
+                      :evidence="myCode"
+                      label="내 코드에서 보기"
+                      action="open-my-code"
+                    />
                     <MarkdownBody v-if="current.concept.body" :source="current.concept.body" />
                     <CodeBlock
                       v-if="current.concept.exampleCode"

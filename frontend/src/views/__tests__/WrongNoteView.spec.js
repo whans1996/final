@@ -88,7 +88,7 @@ describe('WrongNoteView (L-1b SC-27)', () => {
     expect(first.find('[data-answer]').text()).toContain('b')
     expect(first.find('[data-answer]').text()).toContain('정답')
     expect(first.find('[data-part="explanation"]').text()).toBe('해설 22')
-    expect(first.find('[data-part="wrong-count"]').text()).toBe('2번 틀림')
+    expect(first.find('[data-part="wrong-count"]').text()).toBe('틀린 횟수 2') // NU-3 AC5
     expect(first.find('[data-part="analysis"]').text()).toBe('JWT 기반 인증')
     expect(groups[1].find('[data-part="analysis"]').text()).toBe('제목 없는 분석')
   })
@@ -285,5 +285,32 @@ describe('WrongNoteView 빨간 펜 (NU-1f AC-F3)', () => {
     expect(strikeOf(entry)).not.toContain('animation')
     expect(ringOf(entry).attributes('style')).toContain('stroke-dashoffset: 0')
     expect(ringOf(entry).attributes('style')).not.toContain('animation')
+  })
+})
+
+describe('WrongNoteView 근거 링크 (NU-3 AC5)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('AC5 evidence가 있는 문항만 "이 문항 다시 풀기" 옆에 내 코드 근거 링크가 있다', async () => {
+    const data = note()
+    data.groups[0].items[0].evidence = {
+      path: 'src/auth/JwtProvider.java',
+      quote: 'return Jwts.parser();',
+      fileId: 412,
+      startLine: 24,
+      endLine: 24,
+    }
+    quizzesApi.fetchWrongNotes.mockResolvedValue(data)
+
+    const { wrapper } = await mountView()
+
+    const withEvidence = wrapper.get('[data-wrong-note="22"] [data-action="open-evidence"]')
+    expect(withEvidence.text()).toContain('JwtProvider.java:24')
+    expect(withEvidence.attributes('href')).toBe('/analyses/7?tab=files&file=412&lines=24')
+    expect(wrapper.find('[data-wrong-note="23"] [data-action="open-evidence"]').exists()).toBe(
+      false,
+    )
   })
 })

@@ -9,11 +9,12 @@
 // (U-1c AC7, 물음길 AC-G5 "읽는 동안 조용히"). 아래 선은 pop이 있을 때(방금 체크해 DONE)만 자란다.
 // WP-7 AC31: 오늘·밀린 TODO는 체크가 "알았음" 평가라 체크 이름이 바뀌고 옆에 "평가하기" 링크(gradeLink)가 있다.
 // 지우기 직전(deleted)이면 그 자리에 "삭제했어요 · 되돌리기"만 보인다.
+// NU-3 AC26 (시안 q-pi): 계획 한 건은 한 줄 행이다 — 체크 · 카드 이름 링크(/concepts/:id, 길면 말줄임) · 사유 배지 · "평가하기" · 삭제.
+// 요약·평점·찜이 든 ConceptCard 전체는 넣지 않는다 (1280×900에 행 8개 이상).
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import ConceptCard from '@/components/concept/ConceptCard.vue'
 import RedPen from '@/components/motion/RedPen.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 
@@ -79,9 +80,8 @@ const learnState = computed(() => {
     </p>
   </li>
   <li v-else class="relative list-none" :data-plan-id="item.id" :data-status="item.status">
-    <!-- 640 미만에서는 카드가 체크박스 옆 한 줄을 다 쓰고 사유·삭제가 아랫줄로 간다 -->
-    <!-- 이전 전 배치를 지키려고 480px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
-    <div class="flex flex-wrap items-center gap-3 min-[481px]:flex-nowrap">
+    <!-- 한 줄 행 (AC26): 이름만 줄어들고(말줄임) 나머지는 그대로 -->
+    <div class="flex flex-nowrap items-center gap-2 sm:gap-3" data-role="plan-row">
       <!-- 44px 누름 칸. 체크하면 둘레에 ○를 한 번 그린다 (상태는 체크박스 자체가 말한다) -->
       <label class="grid size-11 flex-none cursor-pointer place-items-center" data-role="check">
         <RedPen variant="circle" tone="ok" :play="checked" :instant="settled">
@@ -102,34 +102,46 @@ const learnState = computed(() => {
         </RedPen>
       </label>
       <div
-        class="min-w-0 grow basis-[calc(100%-3.5rem)] min-[481px]:basis-0"
+        class="min-w-0 flex-1"
         :class="{
           'opacity-55 [&_[data-field=name]]:line-through [&_[data-field=name]]:decoration-ok [&_[data-field=name]]:decoration-2':
             item.status === 'DONE',
         }"
         data-role="plan-card"
       >
-        <ConceptCard :concept="item.concept" />
+        <RouterLink
+          :to="`/concepts/${item.concept.id}`"
+          class="block truncate py-2 font-bold text-text"
+          :title="item.concept.name"
+          :data-concept-id="item.concept.id"
+          data-field="name"
+          >{{ item.concept.name }}</RouterLink
+        >
       </div>
-      <div
-        class="ms-14 flex flex-none items-center gap-2 min-[481px]:ms-0 min-[481px]:flex-col min-[481px]:items-end"
+      <BaseBadge
+        class="flex-none"
+        :tone="REASON_TONES[item.reason] ?? 'neutral'"
+        :data-reason="item.reason"
       >
-        <BaseBadge :tone="REASON_TONES[item.reason] ?? 'neutral'" :data-reason="item.reason">
-          {{ REASON_LABELS[item.reason] ?? item.reason }}
-        </BaseBadge>
-        <RouterLink v-if="gradeLink" :to="gradeLink" class="text-sm" data-action="grade-plan"
-          >평가하기</RouterLink
-        >
-        <BaseButton
-          variant="secondary"
-          size="sm"
-          :disabled="busy"
-          data-action="remove"
-          @click="emit('remove')"
-        >
-          삭제
-        </BaseButton>
-      </div>
+        {{ REASON_LABELS[item.reason] ?? item.reason }}
+      </BaseBadge>
+      <RouterLink
+        v-if="gradeLink"
+        :to="gradeLink"
+        class="flex-none text-sm whitespace-nowrap"
+        data-action="grade-plan"
+        >평가하기</RouterLink
+      >
+      <BaseButton
+        class="flex-none"
+        variant="secondary"
+        size="sm"
+        :disabled="busy"
+        data-action="remove"
+        @click="emit('remove')"
+      >
+        삭제
+      </BaseButton>
     </div>
     <p
       v-if="learnState"

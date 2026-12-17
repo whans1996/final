@@ -1047,3 +1047,103 @@ describe('QuizView 빨간 펜 채점 (NU-1f AC-F4)', () => {
     }
   })
 })
+
+describe('QuizView 근거 링크·뒤로 가기 (NU-3 AC4·AC30)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  const EVIDENCE = {
+    path: 'src/study/StudyService.java',
+    quote: 'studyMapper.insert(study);',
+    fileId: 412,
+    startLine: 31,
+    endLine: 31,
+  }
+
+  async function submitAll(results) {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    quizzesApi.submitQuizAttempt.mockResolvedValue(attempt({ results }))
+    const { wrapper } = await mountQuiz()
+    await choose(wrapper, 21, 0)
+    await choose(wrapper, 22, 3)
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+    return wrapper
+  }
+
+  it('AC4 결과가 나오면 개념 등장 위치를 한 번 받아, evidence가 없는 문항은 "개념이 나온 줄" 링크를 단다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [
+        { concept: { id: 57 }, fileId: null, filePath: null, startLine: null, endLine: null },
+        { concept: { id: 57 }, fileId: 9, filePath: 'src/auth/Jwt.java', startLine: 4, endLine: 8 },
+      ],
+      hiddenConcepts: [],
+      pendingCount: 0,
+    })
+    const base = attempt().results
+    const wrapper = await submitAll([
+      { ...base[0], evidence: EVIDENCE },
+      { ...base[1], evidence: null },
+    ])
+
+    expect(analysesApi.fetchAnalysisConcepts).toHaveBeenCalledTimes(1)
+    expect(analysesApi.fetchAnalysisConcepts).toHaveBeenCalledWith(42)
+    const first = wrapper.get('[data-question="21"] [data-part="evidence"]')
+    expect(first.attributes('data-source')).toBe('evidence')
+    expect(first.get('[data-action="open-evidence"]').attributes('href')).toBe(
+      '/analyses/42?tab=files&file=412&lines=31',
+    )
+    const second = wrapper.get('[data-question="22"] [data-part="evidence"]')
+    expect(second.attributes('data-source')).toBe('concept')
+    expect(second.text()).toContain('개념이 나온 줄')
+    expect(second.get('[data-action="open-evidence"]').attributes('href')).toBe(
+      '/analyses/42?tab=files&file=9&lines=4-8',
+    )
+  })
+
+  it('AC4 모든 문항에 evidence가 있으면 개념 위치를 부르지 않는다', async () => {
+    const base = attempt().results
+    await submitAll(base.map((r) => ({ ...r, evidence: EVIDENCE })))
+    expect(analysesApi.fetchAnalysisConcepts).not.toHaveBeenCalled()
+  })
+
+  it('AC4 evidence도 개념 위치도 없으면(개념 조회 실패 포함) 링크가 없다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockRejectedValue(new Error('boom'))
+    const base = attempt().results
+    const wrapper = await submitAll(base.map((r) => ({ ...r, evidence: null })))
+    expect(wrapper.find('[data-part="evidence"]').exists()).toBe(false)
+    expect(wrapper.find('[data-part="explanation"]').exists()).toBe(true)
+  })
+
+  it('AC30 뒤로 가기는 "<분석 제목> 분석으로 돌아가기"이고 퀴즈 탭으로 간다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue({ id: 42, title: 'studymate', projectName: null })
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    const { wrapper } = await mountQuiz()
+
+    expect(analysesApi.fetchAnalysis).toHaveBeenCalledWith(42, expect.anything())
+    const back = wrapper.get('[data-action="back"]')
+    expect(back.text()).toBe('← studymate 분석으로 돌아가기')
+    expect(back.attributes('href')).toBe('/analyses/42?tab=quiz')
+  })
+
+  it('AC30 제목이 없으면 프로젝트 이름, 둘 다 없거나 조회에 실패하면 "분석으로 돌아가기"', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue({ id: 42, title: null, projectName: 'todo-app' })
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    const { wrapper } = await mountQuiz()
+    expect(wrapper.get('[data-action="back"]').text()).toBe('← todo-app 분석으로 돌아가기')
+    wrapper.unmount()
+
+    analysesApi.fetchAnalysis.mockRejectedValue(new Error('boom'))
+    const failed = await mountQuiz()
+    expect(failed.wrapper.get('[data-action="back"]').text()).toBe('← 분석으로 돌아가기')
+  })
+
+  it('AC30 팀·오답 노트에서 들어오면 분석 제목을 부르지 않고 원래 문구다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    const { wrapper } = await mountAt(QuizView, '/analyses/42/quiz?from=wrong-notes')
+    await flushPromises()
+    expect(analysesApi.fetchAnalysis).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-action="back"]').text()).toBe('← 오답 노트로 돌아가기')
+  })
+})
