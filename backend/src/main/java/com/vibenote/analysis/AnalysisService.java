@@ -542,6 +542,18 @@ public class AnalysisService {
         return ids.isEmpty() ? List.of() : analysisMapper.findFilesByIds(analysisId, ids);
     }
 
+    /**
+     * (분석, 경로) 묶음의 파일 원문을 쿼리 한 번으로 읽는다 (선별 밖 포함, content 포함, id 오름차순, NU-3 AC1·AC2). 퀴즈 근거 인용의 줄
+     * 범위를 찾는 데 쓴다. 경로는 열 콜레이션상 대소문자를 무시하고 비교되므로 호출자가 경로를 그대로 다시 맞춰 본다.
+     */
+    @Transactional(readOnly = true)
+    public List<AnalysisFile> findFilesByPaths(java.util.Collection<FileRef> refs) {
+        return refs.isEmpty() ? List.of() : analysisMapper.findFilesByPaths(refs);
+    }
+
+    /** 분석 하나의 파일 경로 (NU-3 {@link #findFilesByPaths}). */
+    public record FileRef(long analysisId, String path) {}
+
     /** 전역 예외 처리기로 보이는 Java 파일(선별 밖 포함, content 포함). 실패 흐름 바깥 층의 "오류 응답" 근거다 (#462). */
     public List<AnalysisFile> findAdviceFiles(long analysisId) {
         return analysisMapper.findAdviceFiles(analysisId);

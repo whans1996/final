@@ -4,6 +4,7 @@ import com.vibenote.common.config.ClockConfig;
 import com.vibenote.concept.ConceptQueryService;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
 import com.vibenote.quiz.domain.WrongNoteRow;
+import com.vibenote.quiz.dto.QuizEvidenceResponse;
 import com.vibenote.quiz.dto.WrongNoteGroupResponse;
 import com.vibenote.quiz.dto.WrongNoteItemResponse;
 import com.vibenote.quiz.dto.WrongNoteResponse;
@@ -33,10 +34,15 @@ public class WrongNoteService {
 
     private final QuizMapper mapper;
     private final ConceptQueryService conceptQueryService;
+    private final EvidenceLocator evidenceLocator;
 
-    public WrongNoteService(QuizMapper mapper, ConceptQueryService conceptQueryService) {
+    public WrongNoteService(
+            QuizMapper mapper,
+            ConceptQueryService conceptQueryService,
+            EvidenceLocator evidenceLocator) {
         this.mapper = mapper;
         this.conceptQueryService = conceptQueryService;
+        this.evidenceLocator = evidenceLocator;
     }
 
     /** 오답 노트 문항 수 (= {@link #getWrongNotes}의 totalCount, L-1c AC11). */
@@ -62,17 +68,25 @@ public class WrongNoteService {
                         .stream()
                         .collect(Collectors.toMap(ConceptSummaryResponse::id, Function.identity()));
 
+        // NU-3 AC2: 근거 원문은 (분석, 경로) 묶음마다 한 번, 쿼리 한 번으로 읽는다
+        List<QuizEvidenceResponse> evidence =
+                evidenceLocator.locate(
+                        rows.stream()
+                                .map(r -> new EvidenceLocator.Target(r.analysisId(), r.evidence()))
+                                .toList());
+
         // 행이 lastAnsweredAt 내림차순 → questionId 오름차순이라 묶음 안 순서가 그대로 맞고, 묶음의 첫 행이 가장 최근 시각이다
         Map<Long, Group> byConcept = new LinkedHashMap<>();
         Group none = new Group(null);
-        for (WrongNoteRow row : rows) {
+        for (int i = 0; i < rows.size(); i++) {
+            WrongNoteRow row = rows.get(i);
             ConceptSummaryResponse concept =
                     row.conceptId() == null ? null : published.get(row.conceptId());
             Group group =
                     concept == null
                             ? none
                             : byConcept.computeIfAbsent(concept.id(), id -> new Group(concept));
-            group.add(row);
+            group.add(row, evidence.get(i));
         }
         List<Group> groups = new ArrayList<>(byConcept.values());
         groups.sort(
@@ -90,7 +104,7 @@ public class WrongNoteService {
                         .toList());
     }
 
-    private static WrongNoteItemResponse item(WrongNoteRow row) {
+    private static WrongNoteItemResponse item(WrongNoteRow row, QuizEvidenceResponse evidence) {
         return new WrongNoteItemResponse(
                 row.questionId(),
                 row.quizId(),
@@ -104,7 +118,8 @@ public class WrongNoteService {
                 row.wrongCount(),
                 row.lastAnsweredAt().atZone(ClockConfig.ZONE).toOffsetDateTime(),
                 row.type(),
-                row.code());
+                row.code(),
+                evidence);
     }
 
     /** 개념 묶음 하나. concept가 null이면 개념 없음·비공개 개념 묶음이다. */
@@ -117,11 +132,11 @@ public class WrongNoteService {
             this.concept = concept;
         }
 
-        void add(WrongNoteRow row) {
+        void add(WrongNoteRow row, QuizEvidenceResponse evidence) {
             if (latest == null) {
                 latest = row.lastAnsweredAt();
             }
-            items.add(item(row));
+            items.add(item(row, evidence));
         }
     }
 }

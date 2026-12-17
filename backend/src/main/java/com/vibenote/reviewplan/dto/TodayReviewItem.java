@@ -25,4 +25,10 @@ public record TodayReviewItem(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "선수 개념 (G9)")
                 List<PrerequisiteItem> prerequisites,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "그 카드의 내 문항 (I5)")
-                List<MyQuestionItem> myQuestions) {}
+                List<MyQuestionItem> myQuestions,
+        @Schema(
+                        nullable = true,
+                        description =
+                                "이 개념이 내 분석에 나온 가장 최근 위치 (NU-3 AC3, F-10 등장 위치와 같은 규칙). 내 분석에 나온 적이"
+                                        + " 없으면 null")
+                MyCodeResponse myCode) {}

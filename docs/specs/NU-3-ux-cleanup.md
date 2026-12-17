@@ -135,7 +135,7 @@ PR 하나로 올리되, 12/20까지 다 못 하면 C6부터 떼어 `NU-3b`로 �
 
 - `QuizQuestionResponse`(풀기 전 문항)에는 넣지 않는다 (답을 보기 전 힌트가 된다).
 - 근거 없음·경로가 분석 파일에 없음 → `evidence: null`. 원문에서 인용을 못 찾음 → `fileId`까지만, `startLine`·`endLine` null.
-- 줄 계산: `QuizEvidence`의 비교 규칙(줄 앞 번호 떼기·공백 정규화)으로 파일 원문(`file_blobs`)에서 인용의 첫 줄을 찾아 줄 수만큼 범위를 잡는다. 새 클래스 `quiz.EvidenceLocator`가 (분석 ID, 경로) 묶음을 한 번에 읽는다.
+- 줄 계산: `QuizEvidence`의 비교 규칙(줄 앞 번호 떼기·공백 정규화)으로 파일 원문(`file_blobs`)에서 인용을 찾아, 찾은 첫 글자와 끝 글자가 있는 원문 줄을 범위로 잡는다(인용 사이 빈 줄도 원문 그대로). 같은 경로 파일이 여럿이면 id가 가장 작은 것. 새 클래스 `quiz.EvidenceLocator`가 (분석 ID, 경로) 묶음을 한 번에 읽는다.
 
 ### 응답 필드 추가: `TodayReviewItem.myCode` (Tag `복습 계획`)
 
@@ -174,7 +174,7 @@ PR 하나로 올리되, 12/20까지 다 못 하면 C6부터 떼어 `NU-3b`로 �
 }
 ```
 
-- `answeredCount` = 답이 하나라도 있는 질문 수, `goodCount` = 가장 최근 DONE 피드백 등급이 `GOOD`인 질문 수. 질문이 없으면 셋 다 0. 쿼리 하나(집계)로 만든다.
+- `answeredCount` = 답이 하나라도 있는 질문 수, `goodCount` = 가장 최근 DONE 피드백 등급이 `GOOD`인 질문 수. **원래 질문에 단 답만 센다**(`follow_up_of IS NULL`, 꼬리 답의 등급은 꼬리 질문에 대한 것이라 뺀다, 구현 중 정함). 질문이 없으면 셋 다 0. 쿼리 하나(집계)로 만든다.
 - 에러
 
 | 상태 | 코드 | 언제 |

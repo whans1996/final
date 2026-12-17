@@ -271,4 +271,57 @@
         WHERE status = 'PENDING'
           <if test="before != null">AND started_at IS NOT NULL AND started_at &lt; #{before}</if>
     </update>
+    <resultMap id="readiness" type="com.vibenote.interview.InterviewReadinessResponse$ProjectReadiness">
+        <constructor>
+            <arg column="project_id" javaType="_long"/>
+            <arg column="project_name" javaType="java.lang.String"/>
+            <arg column="analysis_id" javaType="_long"/>
+            <arg column="analysis_status" javaType="com.vibenote.analysis.AnalysisStatus"/>
+            <arg column="question_count" javaType="_int"/>
+            <arg column="answered_count" javaType="_int"/>
+            <arg column="good_count" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <!--
+      NU-3 AC17: 프로젝트별 최신 미삭제 분석(ProjectMapper.findVisibleByUser와 같은 순서)의 지금 질문 묶음(archived_at IS NULL)을 센다.
+      answered = 원래 답(follow_up_of IS NULL)이 하나라도 있는 질문, good = 원래 답 가운데 가장 최근(id) DONE 답의 등급이 GOOD인 질문.
+      꼬리 답의 등급은 꼬리 질문에 대한 것이라 원래 질문의 준비도에 넣지 않는다
+    -->
+    <select id="findReadiness" resultMap="readiness">
+        WITH latest AS (
+            SELECT p.id AS project_id, p.name AS project_name, a.id AS analysis_id, a.status AS analysis_status,
+                   a.created_at,
+                   ROW_NUMBER() OVER (PARTITION BY p.id ORDER BY a.created_at DESC, a.id DESC) AS rn
+            FROM projects p
+            JOIN analyses a ON a.project_id = p.id AND a.deleted_at IS NULL
+            WHERE p.user_id = #{userId}
+        ),
+        picked AS (
+            SELECT project_id, project_name, analysis_id, analysis_status, created_at
+            FROM latest
+            WHERE rn = 1
+            ORDER BY created_at DESC, project_id DESC
+            LIMIT #{limit}
+        ),
+        questions AS (
+            SELECT k.analysis_id,
+                   EXISTS (SELECT 1 FROM interview_answers ans
+                           WHERE ans.question_id = q.id AND ans.follow_up_of IS NULL) AS answered,
+                   (SELECT ans.grade FROM interview_answers ans
+                    WHERE ans.question_id = q.id AND ans.follow_up_of IS NULL AND ans.status = 'DONE'
+                    ORDER BY ans.id DESC LIMIT 1) = 'GOOD' AS good
+            FROM picked k
+            JOIN analysis_interviews ai ON ai.analysis_id = k.analysis_id
+            JOIN interview_questions q ON q.interview_id = ai.id AND q.archived_at IS NULL
+        )
+        SELECT k.project_id, k.project_name, k.analysis_id, k.analysis_status,
+               COUNT(q.analysis_id) AS question_count,
+               COALESCE(SUM(q.answered), 0) AS answered_count,
+               COALESCE(SUM(q.good), 0) AS good_count
+        FROM picked k
+        LEFT JOIN questions q ON q.analysis_id = k.analysis_id
+        GROUP BY k.project_id, k.project_name, k.analysis_id, k.analysis_status, k.created_at
+        ORDER BY k.created_at DESC, k.project_id DESC
+    </select>
 </mapper>
