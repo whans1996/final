@@ -3,27 +3,28 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-16 12:45 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/NU-1h-rest-mobile
+갱신: 2026-12-17 22:38 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/O-1b-final-deploy
 
 ## 현재 기능
 
-PR #527 `feature/NU-1h-rest-mobile` (NU-1h 함께·계정·설정·관리자·모바일) develop에 맞추기 · spec `docs/specs/NU-1-new-ui-question-path.md` · Opus/high
-#524 NU-1d는 머지됨. spec·로드맵·WBS·간트·frontend/CLAUDE.md는 부모 세션이 만든 다섯 PR 합본 최종본으로 맞췄다 → 이 다섯 파일은 더 고치지 않는다
+**O-1b 최종 배포** · 브랜치 `feature/O-1b-final-deploy` · spec `docs/specs/O-1b-final-deploy.md` **APPROVED (12-17)** · 로드맵 O-1b (12/18~12/20, REL-1 12/21 전) · Opus/high
+PR 둘: PR① 절차·`deploy/preflight.sh`·#506(12/18 오전 머지 목표) → 사람 배포·확인 → PR② 기록.
 
 ## 진행
 
-- [x] NU-1h AC-H1~H4 구현·리뷰·Codex 반영, 완료 표시 (PR #527)
-- [x] 결정 반영 `4da05c26`: `ChallengeProgressNotice` "방금 달성!" RedPen ok 동그라미, spec 9절·결정로그 (로고 유지·보드 연출·bare 로그인·보드 문구 지금대로, 투어 자동 넘김 유지)
-- [x] `git merge origin/develop` + 최종본 적용 (충돌: NOW·spec·로드맵·WBS·간트), 결정로그 12-16 줄을 맨 아래로
-- [x] push → CI 초록·Codex COMPLETE (da6c140)
-- [x] #528(NU-1f) 머지 뒤 develop 다시 받기: `ChallengeProgressNotice` 머리 주석·06 SC-08·SC-11 두 쪽 합침, `AdminChallengeListView` 줄 긋기 테스트를 RedPen `pen-wipe`(vn-wipe) 구조로, verify fe 통과
-- [ ] push → CI·Codex·mergeStateStatus CLEAN 보고
+- [x] PR① 구현: AC11 `QA_TIMEOUT_MS = 300_000`(#506) · AC2·AC3 `deploy/preflight.sh`(읽기 전용, 비밀 키는 컨테이너 안에서 있음/없음) + `deploy.test.mjs` `O1b AC2·AC3`(가짜 docker) · AC1 README 9절 ①~⑧·8절 정리
+- [x] reviewer 8건(9ab9f9db)·Codex 2건(1f834bc0: P1 마무리 ② DONE 흐름 단계·점검, P2 bash 3.2 호환) 반영
+- [ ] **PR① #534 머지 대기**: CI 초록 + Codex ✅ e75e094 (재리뷰 2회) → 사람이 GitHub에서 머지
+- [ ] 사람: 태그 → VM → OpenAI 전환(AC5) → AX-1 머지 뒤 사전 분석(AC6~AC9) → PR②
 
 ## 바로 다음 할 일
 
-1. push(timeout 600000) → `node scripts/codex-review.mjs 527 --request --wait --status`, `gh pr view 527 --json mergeStateStatus`
-2. #526이 먼저 머지되면 작업로그 때문에 `git merge origin/develop` 한 번 더 (부모 세션이 알려 줌). spec·로드맵·WBS·간트·frontend/CLAUDE.md는 충돌 나면 develop 쪽
+1. 사람: PR #534 머지 (develop에 #529·#531(B)이 먼저 들어왔지만 충돌 없음 MERGEABLE. 머지 직전 CI가 오래됐으면 `git merge origin/develop` → push)
+2. spec 상태 DONE·로드맵·WBS·간트 실제 날짜는 PR②(`docs(O-1b): 최종 배포 기록`)에서
+3. 머지 뒤 사람이 README 9절 ①부터 (VM에서 `git pull` 뒤 `deploy/preflight.sh`)
 
 ## 막힌 점 · 주의
 
-- 흔들리는 테스트 #519·LoginView "redirect 없으면 대시보드" 시간 초과·vitest 작업자 시작 시간 초과(PC 과부하): pre-push 거부되면 한 번 다시 push
+- 실제 LLM 호출·VM 작업·`.env`·GitLab push는 모두 사람이 한다 (spec 6절)
+- 이 PC(dh-home)는 다른 세션 검증과 겹치면 bash 프로세스 하나에 ~1초라 O1b 테스트·pre-push가 오래 걸린다 (CI ubuntu는 빠름)
+- AX-1(레인 ax-1) 머지 목표 12/19. 늦으면 사전 분석을 두 번 만든다 (README 9절 ⑧, spec AC10)

@@ -310,15 +310,21 @@ describe('api/analyses (WP-5 PR③)', () => {
     expect(calls[1].data.has('focus')).toBe(false)
   })
 
-  it('WP-11 AC30 askQuestion은 서버가 답을 만드는 시간(LLM 60초·형식 재시도·폴백)을 기다려 180초 동안 끊지 않는다', async () => {
+  it('O1b AC11 askQuestion은 OpenAI→GMS 폴백 최악 대기(약 240초)보다 길게 300초 동안 끊지 않는다 (#506, WP-11 AC30)', async () => {
     const calls = capture({ id: 1 })
 
     await askQuestion(42, { question: 'q' })
+    await createAnalysis({ file: new File(['PK'], 'a.zip'), consent: true })
+    await fetchConversations(42)
 
-    // 기본 15초에 끊으면 서버는 답을 저장하고 횟수를 쓰는데 화면은 실패로 보인다 (PR #444 Codex P1)
+    // 기본 15초에 끊으면 서버는 답을 저장하고 횟수를 쓰는데 화면은 실패로 보인다 (PR #444 Codex P1).
+    // 서버 최악 대기 = 임베딩 + 형식 오류 재시도 2 × (OpenAI 60초 + GMS 60초) ≈ 240초 남짓이라 180초로는 먼저 포기한다 (#506)
     expect(calls[0].method).toBe('post')
     expect(calls[0].url).toBe('/analyses/42/questions')
-    expect(calls[0].timeout).toBe(180_000)
+    expect(calls[0].timeout).toBe(300_000)
+    // 다른 요청의 타임아웃은 그대로다: 업로드 60초, 나머지는 http 기본값
+    expect(calls[1].timeout).toBe(60_000)
+    expect(calls[2].timeout).toBe(http.defaults.timeout)
   })
 
   it('WP-15 AC13·AC14 대화 목록·조회·삭제는 계약 주소로, 비밀 링크면 삭제에도 토큰 헤더를 붙인다', async () => {

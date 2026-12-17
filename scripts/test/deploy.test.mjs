@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { ROOT } from '../lib/common.mjs';
@@ -492,4 +493,300 @@ test('O1a AC10 NCS 전체 마감은 FE 대기보다 짧고 한 쪽 상한(연결
   // 서버는 남은 시간이 한 쪽 상한보다 짧으면 받지 않으므로 마감 안에 끝난다. 마감 + 저장 시간이 FE 대기 안에 들어와야 한다
   assert.ok(total + 10 <= feSeconds, `NCS 마감 ${total}초 + 저장 여유 10초가 FE 대기 ${feSeconds}초를 넘는다`);
   assert.ok(onePage < total, `한 쪽 상한 ${onePage}초가 마감 ${total}초보다 길면 한 쪽도 받지 못한다`);
+});
+
+// ── O-1b 최종 배포 (docs/specs/O-1b-final-deploy.md AC2·AC3) ──
+
+const PREFLIGHT = 'deploy/preflight.sh';
+/** preflight가 원문을 내보내면 안 되는 비밀 키 (backend 컨테이너 환경변수). */
+const SECRET_KEYS = [
+  'OPENAI_API_KEY',
+  'GMS_API_KEY',
+  'GEMINI_API_KEY',
+  'DEMO_PASSWORD',
+  'JWT_SECRET',
+  'GITHUB_TOKEN',
+  'DB_PASSWORD',
+  'MYSQL_ROOT_PASSWORD',
+  'DATA_GO_KR_SERVICE_KEY',
+  'WORK24_RECRUIT_AUTH_KEY',
+];
+/** data/demo/README.md의 공개 시연 비밀번호 (배포 서버에 쓰면 안 되는 값). */
+const PUBLIC_DEMO_PASSWORD = read('data/demo/README.md').match(/공개 비밀번호 \(8명 공통\): \*\*`([^`]+)`\*\*/)[1];
+
+/**
+ * 가짜 docker: `compose … ps`는 서비스·상태·이미지, `exec -T backend sh -c …`는 STUB_ENV_KEY를 KEY로 두고 그 스크립트를 돌리고,
+ * `exec -T mysql …`은 표준입력 SQL을 STUB_SQL_LOG에 남기고 테이블 이름으로 STUB_SQL_* 값을 돌려준다.
+ */
+const DOCKER_STUB = `#!/usr/bin/env bash
+args="$*"
+case "$args" in
+  *" ps "*)
+    printf '%s\\n' "mysql \${STUB_HEALTH:-healthy} mysql:8.4" \\
+      "backend \${STUB_HEALTH:-healthy} ghcr.io/whans1996/vibenote-backend:\${STUB_TAG}" \\
+      "web \${STUB_HEALTH:-healthy} ghcr.io/whans1996/vibenote-web:\${STUB_TAG}"
+    ;;
+  *"exec -T backend sh -c "*)
+    # 컨테이너 안 sh처럼: STUB_ENV_KEY를 KEY로 두고 받은 스크립트를 표준입력과 함께 sh로 돌린다
+    # (CI ubuntu의 sh는 backend 이미지와 같은 dash라 bash 전용 문법을 잡는다)
+    while [ "$1" != "-c" ]; do shift; done
+    (
+      for var in $(compgen -v STUB_ENV_); do export "\${var#STUB_ENV_}=\${!var}"; done
+      exec sh -c "$2"
+    )
+    ;;
+  *"exec -T mysql "*)
+    sql="$(cat)"
+    printf '%s\\n---\\n' "$sql" >> "$STUB_SQL_LOG"
+    case "$sql" in
+      *cover_letter_checks*) printf '%s\\n' "\${STUB_SQL_COVER}" ;;
+      *team_members*) printf '%s\\n' "\${STUB_SQL_TEAMS}" ;;
+      *analysis_flows*) printf '%s\\n' "\${STUB_SQL_FLOWS}" ;;
+      *"FROM analyses"*) printf '%b' "\${STUB_SQL_SAMPLES}" ;;
+      *"FROM users"*) printf '%s\\n' "\${STUB_SQL_DEMO_ID}" ;;
+    esac
+    ;;
+  *) echo "stub docker: 모르는 명령 $args" >&2; exit 9 ;;
+esac
+`;
+
+/** 모두 준비된 발표 서버 (⚠️ 0). 비밀 값에는 SECRET을 넣어 출력에 새는지 본다 */
+const READY = {
+  STUB_TAG: 'deploy-1218',
+  STUB_ENV_LLM_PROVIDER: 'openai',
+  STUB_ENV_ALLOW_MOCK_LLM: 'false',
+  STUB_ENV_LLM_DISABLED: 'false',
+  STUB_ENV_OPENAI_API_KEY: 'sk-SECRET-openai-111',
+  STUB_ENV_GMS_API_KEY: 'gms-SECRET-222',
+  STUB_ENV_GEMINI_API_KEY: 'gem-SECRET-333',
+  STUB_ENV_DEMO_PASSWORD: 'Strong-SECRET-demo-444',
+  STUB_ENV_JWT_SECRET: 'jwt-SECRET-555',
+  STUB_ENV_GITHUB_TOKEN: 'ghp-SECRET-666',
+  STUB_ENV_AUTH_LOGIN_LIMIT: '60',
+  STUB_ENV_AUTH_SIGNUP_LIMIT: '30',
+  STUB_ENV_AUTH_REFRESH_LIMIT: '300',
+  STUB_ENV_SAMPLE_ANALYSIS_IDS: '12,15',
+  STUB_ENV_AI_LIMITS_EXEMPT_USER_IDS: '1,16',
+  STUB_SQL_DEMO_ID: '1',
+  STUB_SQL_TEAMS: '1',
+  STUB_SQL_COVER: '1',
+  STUB_SQL_FLOWS: '1',
+  // 분석 ID<TAB>주인 ID
+  STUB_SQL_SAMPLES: '12\\t1\\n15\\t1\\n',
+};
+
+/**
+ * 가짜 docker를 PATH 앞에 두고 preflight.sh를 돌린다 (Git Bash·CI ubuntu).
+ * backupAgeHours가 null이면 백업 파일이 없다. 돌려주는 sql은 mysql로 보낸 SQL 전부다
+ */
+function runPreflight(env, { backupAgeHours = 1 } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'preflight-'));
+  try {
+    const stubDir = join(dir, 'bin');
+    const backups = join(dir, 'backups');
+    mkdirSync(stubDir);
+    mkdirSync(backups);
+    writeFileSync(join(stubDir, 'docker'), DOCKER_STUB, { mode: 0o755 });
+    if (backupAgeHours !== null) {
+      const file = join(backups, 'db-20261218-043000.sql.gz');
+      writeFileSync(file, '');
+      const at = new Date(Date.now() - backupAgeHours * 3600_000);
+      utimesSync(file, at, at);
+    }
+    const sqlLog = join(dir, 'sql.log');
+    writeFileSync(sqlLog, '');
+    // 백업 폴더는 상대 경로로 준다: preflight가 deploy/로 cd하기 전에 실행 폴더 기준으로 풀어야 한다 (리뷰)
+    const r = spawnSync(
+      'bash',
+      [
+        '-c',
+        'PATH="$(cygpath -u "$STUB_DIR" 2>/dev/null || printf %s "$STUB_DIR"):$PATH"; exec bash "$0" "$@"',
+        join(ROOT, PREFLIGHT),
+        'backups',
+      ],
+      {
+        cwd: dir,
+        encoding: 'utf8',
+        env: { ...process.env, DEMO_EMAIL: '', ...env, STUB_DIR: stubDir, STUB_SQL_LOG: sqlLog.replaceAll('\\', '/') },
+      },
+    );
+    return { ...r, lines: r.stdout.trimEnd().split(/\r?\n/), sql: readFileSync(sqlLog, 'utf8') };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** 준비된 서버 결과는 여러 테스트가 같이 본다 (Windows에서 bash 프로세스가 느리다) */
+let readyRun = null;
+const runReady = () => (readyRun ??= runPreflight(READY));
+
+/** ⚠️로 시작하는 줄 */
+const warnings = (r) => r.lines.filter((line) => line.startsWith('⚠️'));
+
+test('O1b AC2 준비된 서버는 항목마다 ✅ 한 줄, 끝에 ⚠️ 0개, 종료 코드 0', () => {
+  const r = runReady();
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const [last, ...items] = [...r.lines].reverse();
+  assert.match(last, /⚠️ 0개/);
+  for (const line of items) assert.match(line, /^✅ /, `항목 줄은 ✅/⚠️로 시작한다: ${line}`);
+  const out = r.stdout;
+  for (const label of [
+    'mysql',
+    'backend',
+    'web',
+    'deploy-1218',
+    'LLM_PROVIDER',
+    'OPENAI_API_KEY',
+    'GEMINI_API_KEY',
+    'DEMO_PASSWORD',
+    'AUTH_LOGIN_LIMIT',
+    'AUTH_SIGNUP_LIMIT',
+    'AUTH_REFRESH_LIMIT',
+    'SAMPLE_ANALYSIS_IDS',
+    '마무리 사전 분석 ②(#15) DONE 실행 흐름',
+    'AI_LIMITS_EXEMPT_USER_IDS',
+    '팀',
+    '자소서',
+    '백업',
+  ]) {
+    assert.ok(out.includes(label), `${label} 항목이 없다`);
+  }
+});
+
+test('O1b AC2 비밀값 원문은 출력하지 않는다 (키는 있음/없음만)', () => {
+  const r = runReady();
+  assert.doesNotMatch(r.stdout + r.stderr, /SECRET/);
+  assert.match(r.stdout, /OPENAI_API_KEY[^\n]*있음/);
+});
+
+test('O1b AC2 준비 안 된 항목은 ⚠️ 한 줄씩, 끝 개수가 ⚠️ 줄 수와 같고 종료 코드 1', () => {
+  const r = runPreflight(
+    {
+      ...READY,
+      STUB_HEALTH: 'starting',
+      STUB_TAG: 'latest',
+      STUB_ENV_LLM_PROVIDER: 'mock',
+      STUB_ENV_ALLOW_MOCK_LLM: 'true',
+      STUB_ENV_DEMO_PASSWORD: PUBLIC_DEMO_PASSWORD,
+      STUB_ENV_AUTH_LOGIN_LIMIT: '10',
+      STUB_ENV_AI_LIMITS_EXEMPT_USER_IDS: '16',
+      // 15는 DONE·공개가 아니고, 12는 시연 계정(1)이 아닌 회원 7의 분석
+      STUB_SQL_SAMPLES: '12\\t7\\n',
+      STUB_SQL_TEAMS: '0',
+      STUB_SQL_COVER: '0',
+      STUB_SQL_FLOWS: '0',
+    },
+    { backupAgeHours: 30 },
+  );
+  assert.equal(r.status, 1);
+  const warned = warnings(r);
+  const count = Number(r.lines.at(-1).match(/⚠️ (\d+)개/)[1]);
+  assert.equal(count, warned.length);
+  const has = (pattern) => assert.ok(warned.some((line) => pattern.test(line)), `${pattern} ⚠️가 없다:\n${r.stdout}`);
+  has(/^⚠️ mysql: starting/);
+  has(/^⚠️ backend: starting/);
+  has(/^⚠️ web: starting/);
+  has(/^⚠️ 이미지 태그: backend latest, web latest/);
+  has(/LLM_PROVIDER/);
+  has(/DEMO_PASSWORD/);
+  has(/AUTH_LOGIN_LIMIT/);
+  has(/SAMPLE_ANALYSIS_IDS[^\n]*15/);
+  has(/AI_LIMITS_EXEMPT_USER_IDS/);
+  has(/시연 계정\(1\)의 분석이 아닌 사전 분석: 12/);
+  has(/팀/);
+  has(/사전 분석 ①\(#12\) 자소서 확인 기록 없음/);
+  has(/마무리 사전 분석 ②\(#15\)에 DONE 실행 흐름이 없다/);
+  has(/최근 백업 db-[\d-]+\.sql\.gz가 24시간보다 오래됐다/);
+  assert.ok(!warned.some((line) => /AUTH_SIGNUP_LIMIT|AUTH_REFRESH_LIMIT/.test(line)), '발표 값 이상인 AUTH_*는 ✅');
+  // 공개 비밀번호와 같다고 알리지만 그 값은 출력하지 않는다
+  assert.ok(!r.stdout.includes(PUBLIC_DEMO_PASSWORD));
+});
+
+test('O1b AC2 백업·시연 계정이 없어도 멈추지 않고 ⚠️, openai인데 키가 없거나 SAMPLE_ANALYSIS_IDS가 숫자 목록이 아니면 ⚠️', () => {
+  const r = runPreflight(
+    { ...READY, STUB_SQL_DEMO_ID: '', STUB_ENV_OPENAI_API_KEY: '', STUB_ENV_SAMPLE_ANALYSIS_IDS: '12) OR (1=1' },
+    { backupAgeHours: null },
+  );
+  assert.equal(r.status, 1);
+  const warned = warnings(r).join('\n');
+  assert.match(warned, /OPENAI_API_KEY 없음/);
+  assert.match(warned, /백업/);
+  assert.match(warned, /시연 계정/);
+  assert.match(warned, /SAMPLE_ANALYSIS_IDS/);
+  // 공백을 지운 뒤 검사하므로 원문 모양이 아니라 사전 분석 조회 자체가 없어야 한다 (리뷰: 거짓 통과)
+  assert.doesNotMatch(r.sql, /FROM analyses|1=1/, '숫자 목록이 아닌 SAMPLE_ANALYSIS_IDS는 SQL에 넣지 않는다');
+  assert.match(r.lines.at(-1), /⚠️ \d+개/);
+});
+
+test('O1b AC2 DEMO_EMAIL에 따옴표 등 이메일이 아닌 값이 오면 SQL에 넣지 않고 ⚠️', () => {
+  const r = runPreflight({ ...READY, DEMO_EMAIL: "x' OR '1'='1" });
+  assert.equal(r.status, 1);
+  assert.match(warnings(r).join('\n'), /DEMO_EMAIL 형식이 이메일이 아니다/);
+  assert.doesNotMatch(r.sql, /email =|'1'='1/);
+});
+
+test('O1b AC2 DB에는 읽기 전용 트랜잭션의 SELECT만 보낸다', () => {
+  const r = runReady();
+  const statements = r.sql.split('\n---\n').map((s) => s.trim()).filter(Boolean);
+  assert.ok(statements.length >= 4, `DB 조회가 ${statements.length}번뿐이다`);
+  // 장면 5는 사전 분석 ①(SAMPLE_ANALYSIS_IDS 첫 ID)의 기록만 연다 (리뷰)
+  assert.ok(statements.some((sql) => /cover_letter_checks[\s\S]*analysis_id = 12 /.test(sql)), '자소서 기록은 사전 분석 ①로 거른다');
+  for (const sql of statements) {
+    assert.match(sql, /^SET SESSION TRANSACTION READ ONLY;/, sql);
+    assert.doesNotMatch(sql, /\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|GRANT|REPLACE)\b/i, sql);
+  }
+});
+
+test('O1b AC3 preflight.sh는 bash -n 문법 검사를 통과하고 LF·실행 권한이다', () => {
+  const r = spawnSync('bash', ['-n', join(ROOT, PREFLIGHT)], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(!read(PREFLIGHT).includes('\r'), 'CRLF가 있으면 VM bash가 실패한다');
+  const mode = spawnSync('git', ['ls-files', '-s', PREFLIGHT], { cwd: ROOT, encoding: 'utf8' }).stdout;
+  assert.match(mode, /^100755 /, 'git에 실행 권한(100755)으로 넣는다 (git update-index --chmod=+x)');
+});
+
+test('O1b AC3 preflight.sh는 비밀 키 변수를 echo·printf로 내보내지 않고 .env를 통째로 읽거나 set -x를 켜지 않으며 bash 3.2 문법만 쓴다', () => {
+  const script = read(PREFLIGHT);
+  for (const line of script.split('\n')) {
+    if (!/\b(echo|printf)\b/.test(line)) continue;
+    for (const key of SECRET_KEYS) {
+      assert.doesNotMatch(line, new RegExp(`\\$\\{?${key}\\b`), `비밀 키 ${key}를 출력한다: ${line.trim()}`);
+    }
+  }
+  assert.doesNotMatch(script, /^\s*set\s+-[a-z]*x/m, 'set -x는 비밀값을 명령 줄째 출력한다');
+  assert.doesNotMatch(script, /(^|\s)(source|\.)\s+\S*\.env\b/m, '.env를 셸로 읽지 않는다 (컨테이너 환경변수만 본다)');
+  assert.doesNotMatch(script, /\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE)\b/, 'SQL은 SELECT만');
+  // macOS 기본 bash 3.2(js-home)에서도 하네스 테스트가 돈다: bash 4+ 전용 문법을 쓰지 않는다 (Codex 리뷰)
+  assert.doesNotMatch(script, /declare -A|\b(mapfile|readarray)\b|\$\{\w+(,,|\^\^)\}/, 'bash 4+ 전용 문법');
+});
+
+/** README 9절 `deploy/.env` 최종값 표의 키 (첫 칸이 `KEY`인 줄). */
+function readmeFinalEnvKeys() {
+  const section = read('deploy/README.md').split(/^## 9\. /m)[1];
+  assert.ok(section, 'deploy/README.md에 9절이 없다');
+  const body = section.split(/^## /m)[0];
+  return [...body.matchAll(/^\| `([A-Z][A-Z0-9_]*)`/gm)].map((m) => m[1]);
+}
+
+test('O1b AC3 README 9절 .env 표의 키는 모두 compose backend environment에 있다', () => {
+  const keys = readmeFinalEnvKeys();
+  const passed = backendEnvKeys();
+  for (const key of [
+    'LLM_PROVIDER',
+    'ALLOW_MOCK_LLM',
+    'OPENAI_API_KEY',
+    'GMS_API_KEY',
+    'GEMINI_API_KEY',
+    'AI_LIMITS_EXEMPT_USER_IDS',
+    'SAMPLE_ANALYSIS_IDS',
+    'AUTH_LOGIN_LIMIT',
+    'AUTH_SIGNUP_LIMIT',
+    'AUTH_REFRESH_LIMIT',
+    'DEMO_PASSWORD',
+    'LLM_DAILY_CALL_LIMIT',
+  ]) {
+    assert.ok(keys.includes(key), `README 9절 표에 ${key}가 없다 (spec AC1 ②)`);
+  }
+  const missing = keys.filter((key) => !passed.has(key));
+  assert.deepEqual(missing, [], `compose backend environment에 없는 키: ${missing.join(', ')}`);
 });
