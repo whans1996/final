@@ -2,14 +2,14 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | DRAFT <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | O-1b (로드맵 트랙 1, 12/18~12/20, REL-1 리허설 12/21 전) |
 | 우선순위 | T0 (배포는 12/14 동결 대상 밖) |
 | 영역 오너 | A 김동환 |
 | 관련 필수 요구사항 | 배포·발표 시연 (기획서 7.8절 5·6·28·34·35, 결정로그 12-04 ㉘·㉞, 12-13 WP-14, 12-14 O-1c, 12-16 AX-1 ③) |
 | 의존 spec | O-1a 시험 배포(`docs/specs/O-1a-trial-deploy.md`), WP-2 배포 기반, WP-14 시연 모드, O-1c OpenAI 공급자, UC-1 시연 안정성, NU-1·NU-2 새 UI, AX-1 AI 전체 파일 분석(진행 중) |
-| 관련 이슈 | 없음 (흡수 후보는 9절 ④) |
-| 승인 | (승인한 사람, 날짜) |
+| 관련 이슈 | #506 (9절 ④ 흡수, PR①에 `Closes #506`) |
+| 승인 | 김동환 2026-12-17 (9절 ②~⑥ 추천안대로, ①은 AC5 때 사람이 확인) |
 
 ## 1. 목적
 
@@ -43,6 +43,8 @@
 | AC3 | `scripts/test/deploy.test.mjs` | 하네스 테스트가 돌면 | `preflight.sh`가 `bash -n` 문법 검사를 통과하고, `echo`·`printf`로 `.env` 값(`$OPENAI_API_KEY` 등 비밀 키 변수)을 내보내지 않으며, SQL에 `INSERT`·`UPDATE`·`DELETE`·`DROP`·`ALTER`가 없다. README 9절 `.env` 표의 키가 compose backend `environment:`에 모두 있다 (O-1a AC1 검사와 같은 목록 기준) |
 | AC4 | 결정로그·로드맵·WBS·간트·기획서 7.8절 | PR①(AC1~AC3, VM이 `git pull`로 `preflight.sh`를 받으려면 먼저 머지)과 사람 확인 뒤 PR②(기록) | PR①에 9절 결정이 결정로그 새 행으로 들어간다. PR②(`docs(O-1b): 최종 배포 기록`)에 실제 시작·끝 날짜, 사전 분석 ID, 실측값, AX-1 배포 방식(같이/따로)이 로드맵·WBS·간트·spec 상태 DONE에 반영되고, `deploy/README.md` 머리말 "지금 서버"가 새 태그·OpenAI로 바뀐다 |
 
+| AC11 | (#506) `provider=openai`·GMS 키가 있는 배포에서 OpenAI가 응답 없이 시간 초과 | 코드 질문을 보내면 | FE `frontend/src/api/analyses.js`의 `QA_TIMEOUT_MS`가 **300초**라 서버 최악 대기(임베딩 + 형식 오류 재시도 2 × (OpenAI 60초 + GMS 60초) ≈ 240초 남짓)보다 먼저 포기하지 않는다. `analyses.spec.js`가 코드 질문 요청의 `timeout`이 300,000인지 확인한다. 다른 요청의 타임아웃은 바뀌지 않는다 |
+
 ### 사람 확인 (PR 본문 "최종 배포 기록")
 
 | ID | Given | When | Then |
@@ -64,7 +66,7 @@
 
 ## 5. 프론트엔드
 
-변경 없음. 화면 확인은 AC5·AC7 사람 확인과 ST-1 스크린샷 재촬영이 한다.
+`QA_TIMEOUT_MS` 상수 하나만 바꾼다 (AC11). 화면 변경 없음. 화면 확인은 AC5·AC7 사람 확인과 ST-1 스크린샷 재촬영이 한다.
 
 ## 6. LLM
 
@@ -77,7 +79,8 @@
 | AC1·AC4 | `deploy/README.md` 9절·결정로그·로드맵 (reviewer가 1.1절·2절과 대조) | 문서 |
 | AC2·AC3 | `scripts/test/deploy.test.mjs` `O1b AC2 …`·`O1b AC3 …` (`bash -n`은 Git Bash·CI ubuntu에서 돈다) | node --test |
 | AC2 | VM에서 사람이 한 번 실행 (출력에 비밀값 없음 확인) | 사람 확인 |
-| AC5~AC10 | PR 본문 "최종 배포 기록" | 사람 확인 |
+| AC11 | `frontend/src/api/__tests__/analyses.spec.js` `O1b AC11 …` (경로는 기존 파일 위치를 따른다) | Vitest |
+| AC5~AC10 | PR② 본문 "최종 배포 기록" | 사람 확인 |
 
 ## 8. 범위 밖
 
@@ -89,9 +92,11 @@
 
 ## 9. 결정 필요
 
+> 12-17 김동환 "추천안대로 승인": ②~⑥은 추천안으로 확정. ④는 #506 제안 1(FE 타임아웃 300초)로 한다 (서버 마감 150초인 제안 2보다 변경이 작고 시연 전 위험이 낮다).
+
 | | 질문 | 추천안 | 이유 |
 |---|---|---|---|
-| ① | VM의 LLM이 지금 mock인가, 이미 OpenAI인가 | (사실 확인) | README 8절에 미완료로 남아 있다. mock이면 AC5에서 바꾼다 |
+| ① | VM의 LLM이 지금 mock인가, 이미 OpenAI인가 | (사실 확인, 미답) | README 8절에 미완료로 남아 있다. AC5 때 사람이 `.env`를 보고 mock이면 바꾼다 |
 | ② | 저장소에 넣을 것 | **README 9절 + `preflight.sh`(읽기 전용)** | 리허설 2회·발표 당일 아침에 같은 점검을 반복한다. 대안: README만 (AC2·AC3 빼고 문서·사람 확인만) |
 | ③ | 청중 초대 코드 | **1개, 최대 50명, 7일 (12/24까지)**. 발표 뒤 취소 | 발표장 인원 + 평가자. 리허설에는 쓰지 않는다 |
 | ④ | 흡수할 follow-up | **#506 (코드 질문 FE 타임아웃 < OpenAI→GMS 폴백 최악 대기) 흡수** | 시연 서버에서 OpenAI가 느리면 화면이 먼저 포기한다. 작은 FE 상수 변경. 대안: ST-1에서 따로 |
@@ -100,10 +105,10 @@
 
 ## 10. 구현 체크리스트
 
-- [ ] spec 승인 (9절 ①~⑥)
+- [x] spec 승인 (9절 ②~⑥, 12-17)
 - [ ] AC2·AC3 실패 테스트 → `deploy/preflight.sh`
 - [ ] AC1 README 9절·8절 정리, AC4 결정로그·로드맵·기획서 7.8절
-- [ ] (④ 흡수 시) #506 FE 타임아웃 + 테스트
+- [ ] AC11 #506 실패 테스트 → `QA_TIMEOUT_MS` 300초
 - [ ] PR① (CI·Codex) → 사람 머지 (목표 12/18 오전)
 - [ ] 사람: 태그 → VM 업데이트 → OpenAI 전환 → AC5 → (AX-1 대기) → AC6~AC9
 - [ ] PR② 기록: 사람 확인 결과·사전 분석 ID·실측값, 상태 DONE, 로드맵·WBS·간트 실제 날짜
