@@ -17,10 +17,11 @@ const QA_TIMEOUT_MS = 180_000
  * 형식이 틀리면 400 COMMON_400 details.branch·details.subdir).
  * onUploadProgress(percent 0~100)를 주면 올리는 동안 부른다 (WP-4 AC10). 접수 직후 status는 QUEUED (WP-4 AC6).
  * focus(WP-5 AC32, 200자 이하, 넘으면 400 COMMON_400 details.focus)가 비어 있지 않으면 `focus` 파트로 보낸다.
+ * fullAnalysis(AX-1 AC1)를 주면 `fullAnalysis` 파트로 보낸다. 빼면 서버 기본(켬)이다.
  * @returns {Promise<{ analysisId: number, status: string, projectId: number }>} 202
  */
 export function createAnalysis(
-  { file, sourceUrl, level, consent, projectId, branch, subdir, focus },
+  { file, sourceUrl, level, consent, projectId, branch, subdir, focus, fullAnalysis },
   { onUploadProgress } = {},
 ) {
   const form = new FormData()
@@ -32,6 +33,7 @@ export function createAnalysis(
   if (branch) form.append('branch', branch)
   if (subdir) form.append('subdir', subdir)
   if (focus) form.append('focus', focus)
+  if (fullAnalysis != null) form.append('fullAnalysis', String(fullAnalysis))
   const config = { timeout: UPLOAD_TIMEOUT_MS }
   if (onUploadProgress) {
     config.onUploadProgress = (event) => {
@@ -437,4 +439,38 @@ export function fetchFileSymbols(id, fileId) {
  */
 export function rerunAnalysis(id) {
   return http.post(`/analyses/${id}/rerun`).then((res) => res.data)
+}
+
+// 모든 파일 해설 (AX-1, docs/specs/AX-1-ai-full-file-analysis.md 3절).
+
+/**
+ * 전체 실행 진행 (AX-1 AC19). 볼 수 있는 사람이면 누구나, tokensUsed는 주인에게만 온다. 없거나 볼 수 없으면 404 ANALYSIS_404.
+ * @returns {Promise<{ status: 'OFF'|'PENDING'|'RUNNING'|'DONE'|'PARTIAL'|'FAILED', phase: string|null, phases: { phase: string, status: string, done: number, total: number, failed: number }[], tokensUsed: number|null, errorCode: string|null, startedAt: string|null, updatedAt: string|null }>}
+ */
+export function fetchFullRun(id) {
+  return http.get(`/analyses/${id}/full-run`).then((res) => res.data)
+}
+
+/**
+ * 전체 실행 켜기·빠진 것 다시 채우기 (주인, 202). 분석이 DONE이 아니면 409 ANALYSIS_033, 이미 진행 중이면 409 ANALYSIS_034,
+ * 예산 소진이면 503 LLM_001, 남의 분석이면 404 ANALYSIS_404.
+ */
+export function startFullRun(id) {
+  return http.post(`/analyses/${id}/full-run`).then((res) => res.data)
+}
+
+/**
+ * 층 → 모듈 → 파일 지도 (AX-1 AC18·AC21). 주인이 아니면 선별 파일과 그 모듈·층만 온다.
+ * @returns {Promise<{ fullRunStatus: string, layers: { group: 'SCREEN'|'API'|'SERVICE'|'DATA'|'CONFIG'|'TEST'|'OTHER', label: string, summary: string|null, grounded: boolean, fileCount: number, modules: { key: string, name: string, summary: string|null, grounded: boolean, fileCount: number, files: { fileId: number, path: string, name: string, layer: string, kind: string, selected: boolean, role: string|null, summarySource: 'EXPLANATION'|'DIGEST'|null, tags: string[], grounded: boolean }[] }[] }[] }>}
+ */
+export function fetchAnalysisMap(id) {
+  return http.get(`/analyses/${id}/map`).then((res) => res.data)
+}
+
+/**
+ * 파일 간단 해설 (AX-1 AC20). 주인, 또는 선별 파일이면 볼 수 있는 사람. 파일·요약이 없으면 404 ANALYSIS_001.
+ * @returns {Promise<{ fileId: number, kind: string, role: string|null, summary: string|null, tags: string[], symbols: string[], evidence: { startLine: number, endLine: number, symbol: string|null }[], grounded: boolean, verifies: string|null, targets: string[], schemaChange: string[]|null }>}
+ */
+export function fetchFileDigest(id, fileId) {
+  return http.get(`/analyses/${id}/files/${fileId}/digest`).then((res) => res.data)
 }

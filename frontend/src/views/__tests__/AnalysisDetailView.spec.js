@@ -592,6 +592,8 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(tabs[1].text()).toBe('코드 지도')
     expect(tabs[1].attributes('aria-selected')).toBe('true')
     expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42, { scope: 'all' })
+    // AX-1 AC18: 기본은 층 지도라 그래프는 "파일 관계" 보기에서 본다
+    await wrapper.find('[data-view="graph"]').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('[data-role="structure-graph"]').text()).toBe('1'))
 
     // UC-4 AC11: 연결 목록은 펼쳤을 때만 그린다
@@ -689,6 +691,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     const { wrapper } = await mountDetail('/analyses/42?tab=structure')
 
     expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('코드 지도')
+    await wrapper.find('[data-view="graph"]').trigger('click')
     expect(wrapper.find('[data-message="no-edges"]').exists()).toBe(true)
   })
 

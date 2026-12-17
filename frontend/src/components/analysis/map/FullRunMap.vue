@@ -1,0 +1,136 @@
+<script setup>
+// 코드 지도 탭의 층 지도 (AX-1 AC18~AC20). /full-run과 /map을 함께 받고, 전체 실행이 PENDING·RUNNING이면 3초마다 둘 다 다시 받아
+// 새로 채워진 요약을 그 자리에 보인다 (AC19). 펼친 상태는 LayerMap이 지니므로 다시 받아도 닫히지 않는다.
+import { computed, ref, watch } from 'vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import FullRunProgress from '@/components/analysis/FullRunProgress.vue'
+import LayerMap from '@/components/analysis/map/LayerMap.vue'
+import MapNodePanel from '@/components/analysis/map/MapNodePanel.vue'
+import { fetchAnalysisMap, fetchFullRun, startFullRun } from '@/api/analyses'
+import { errorMessage } from '@/api/http'
+import { usePolling } from '@/composables/usePolling'
+
+const props = defineProps({
+  analysisId: { type: Number, required: true },
+  mine: { type: Boolean, default: false },
+  // 구조 간선 (펼친 파일 사이 "이어진 파일")
+  edges: { type: Array, default: () => [] },
+})
+
+const POLL_MS = 3000
+const ACTIVE = new Set(['PENDING', 'RUNNING'])
+
+const run = ref(null)
+const map = ref(null)
+const loading = ref(true)
+const loadError = ref('')
+const selectedFile = ref(null)
+const restarting = ref(false)
+const restartError = ref('')
+
+const poller = usePolling(
+  async (isCurrent) => {
+    try {
+      const [r, m] = await Promise.all([
+        fetchFullRun(props.analysisId),
+        fetchAnalysisMap(props.analysisId),
+      ])
+      if (!isCurrent()) return false
+      run.value = r
+      map.value = m
+      loadError.value = ''
+      return ACTIVE.has(r.status)
+    } catch (e) {
+      if (!isCurrent()) return false
+      // 처음 불러오기 실패만 화면 오류로 보인다. 폴링 중 실패는 다음 차례에 다시 받는다
+      if (!map.value) {
+        loadError.value = errorMessage(e)
+        return false
+      }
+      return true
+    } finally {
+      if (isCurrent()) loading.value = false
+    }
+  },
+  { interval: POLL_MS },
+)
+
+function load() {
+  loading.value = !map.value
+  loadError.value = ''
+  poller.start()
+}
+
+watch(
+  () => props.analysisId,
+  () => {
+    map.value = null
+    run.value = null
+    selectedFile.value = null
+    load()
+  },
+  { immediate: true },
+)
+
+async function restart() {
+  restarting.value = true
+  restartError.value = ''
+  try {
+    run.value = await startFullRun(props.analysisId)
+    poller.start({ delay: POLL_MS })
+  } catch (e) {
+    restartError.value = errorMessage(e)
+  } finally {
+    restarting.value = false
+  }
+}
+
+// 다시 받은 지도에서 열린 파일을 새 값으로 바꾼다 (요약이 막 채워졌을 수 있다)
+watch(map, (m) => {
+  if (!selectedFile.value || !m) return
+  for (const layer of m.layers)
+    for (const mod of layer.modules)
+      for (const f of mod.files) if (f.fileId === selectedFile.value.fileId) selectedFile.value = f
+})
+
+const hasLayers = computed(() => (map.value?.layers ?? []).length > 0)
+</script>
+
+<template>
+  <div class="flex min-w-0 flex-col gap-4" data-section="full-run-map">
+    <p v-if="loading" class="m-0 text-text-muted">지도를 불러오는 중이에요…</p>
+    <div v-else-if="loadError" class="flex flex-col items-start gap-3">
+      <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-map" @click="load"
+        >다시 시도</BaseButton
+      >
+    </div>
+    <template v-else>
+      <FullRunProgress
+        :run="run"
+        :mine="mine"
+        :restarting="restarting"
+        :error="restartError"
+        @restart="restart"
+      />
+      <div v-if="hasLayers" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <LayerMap
+          :layers="map.layers"
+          :selected-file-id="selectedFile?.fileId ?? null"
+          :edges="edges"
+          @select-file="selectedFile = $event"
+        />
+        <MapNodePanel
+          v-if="selectedFile"
+          class="lg:sticky lg:top-28 lg:self-start"
+          :analysis-id="analysisId"
+          :file="selectedFile"
+          @close="selectedFile = null"
+        />
+      </div>
+      <p v-else class="m-0 text-text-muted" data-message="empty-map">
+        지도에 그릴 코드 파일이 없어요.
+      </p>
+    </template>
+  </div>
+</template>

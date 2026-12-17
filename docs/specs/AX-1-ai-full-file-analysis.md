@@ -438,9 +438,9 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/AX-1-ai-full-file-analysis` (레인 `ax-1`, BE :8082 · FE :5175, DB `vibenote_ax_1`)
-- [ ] Flyway `V69__ax1_full_analysis.sql`
-- [ ] C1 ①② BE (AC1~AC17): AC별 실패 테스트(red) → 구현(green)
-- [ ] C2 지도 화면 (AC18~AC21)
+- [x] Flyway `V69__ax1_full_analysis.sql`
+- [x] C1 ①② BE (AC1~AC17): AC별 실패 테스트(red) → 구현(green) (`0c46a692`)
+- [x] C2 지도 화면 (AC18~AC21) + 요청 화면 스위치·도식 (AC1 FE). 간선은 펼친 파일 줄의 "이어진 파일"로 적는다 (상자 안 선 그리기 대신, 층 상자가 세로로 쌓이는 모바일에서도 읽힌다)
 - [ ] C3 요청 경로 (AC22~AC25)
 - [ ] C4 테스트·마이그레이션·보강·임베딩·변경 지도 (AC26~AC33)
 - [ ] C5 내 말로 설명 쓰기 (AC34~AC39)

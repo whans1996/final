@@ -8,11 +8,13 @@
 // WP-5 AC17·AC18: 구조는 scope=all(주인은 인덱스 전체, 남은 선별 파일만)로 받아 폴더 → 파일 → 메서드로 확대한다.
 // 처음은 공통 폴더 아래 1단계 폴더, 폴더를 누르면 안으로, 파일은 더블클릭·+·"메서드 보기"로 메서드 목록, −·경로 표시줄로 위로.
 // 메서드를 누르면 그 줄 범위로 파일 탭을 연다(?lines=). 흐름 겹치기는 단계가 든 폴더·파일을 칠한다.
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+// AX-1 AC18: 기본 보기는 층 → 모듈 → 파일 지도(FullRunMap)이고, 위 그래프는 "파일 관계" 보기로 옮겼다.
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
+import FilterTabs from '@/components/common/FilterTabs.vue'
 import StructureGraphLoader from '@/components/graph/StructureGraphLoader.vue'
 import {
   fetchAnalysisFlows,
@@ -45,11 +47,28 @@ const props = defineProps({
   active: { type: Boolean, default: true },
   // UC-5 D4: 다른 탭에서 파일을 넣거나 빼고, 흐름을 만들거나 지우면 부모가 올린다. 들어온 폴더는 두고 구조·흐름만 다시 받는다 (PR #499 Codex)
   dataVersion: { type: Number, default: 0 },
+  // AX-1 AC18: 처음 보기. 'layers'(층 지도) | 'graph'(파일 관계)
+  defaultMode: { type: String, default: 'layers' },
 })
 
 // selection-changed: 지도에서 분석에 넣음 (부모가 파일 수를 다시 불러온다, WP-5 AC30)
 // flows-changed: "여기서 시작"으로 흐름을 만들었다 (숨겨 둔 흐름 탭을 새로 그리게, PR #499 Codex)
 const emit = defineEmits(['select-flow', 'selection-changed', 'flows-changed'])
+
+// AX-1 AC18: 층 지도는 이 탭을 열 때 따로 불러온다 (정적 import면 분석 상세 청크를 불러오는 화면 이동 테스트가 멈췄다)
+const FullRunMap = defineAsyncComponent(() => import('@/components/analysis/map/FullRunMap.vue'))
+// AX-1 AC18: 층 지도(기본) / 파일 관계 그래프. 흐름을 겹쳐 열었으면 그래프부터 보인다
+const VIEW_ITEMS = [
+  { value: 'layers', label: '층 지도', attrs: { 'data-view': 'layers' } },
+  { value: 'graph', label: '파일 관계', attrs: { 'data-view': 'graph' } },
+]
+const mapMode = ref(props.flowId != null ? 'graph' : props.defaultMode)
+watch(
+  () => props.flowId,
+  (id) => {
+    if (id != null) mapMode.value = 'graph'
+  },
+)
 
 // WP-5 AC29 "여기서 시작": 고른 API·시나리오 흐름이 DONE이면 바로 겹치고, PENDING이면 끝나길 기다리고,
 // 없거나 FAILED면 만들기를 요청한 뒤 3초마다 흐름 목록을 다시 불러 DONE이 되면 겹친다
@@ -324,7 +343,7 @@ function goTo(index) {
 
 let disposeUpKey = null
 watch(
-  () => props.active,
+  () => props.active && mapMode.value === 'graph',
   (on) => {
     disposeUpKey?.()
     disposeUpKey = on ? useHotkeys({ '-': up }, { label: '코드 지도 한 단계 위로' }) : null
@@ -378,274 +397,288 @@ function fileLink(fileId) {
 
 <template>
   <div class="flex min-w-0 flex-col gap-4">
-    <p v-if="loading" class="text-text-muted">구조를 불러오는 중이에요…</p>
+    <FilterTabs v-model="mapMode" :items="VIEW_ITEMS" label="코드 지도 보기" />
+    <FullRunMap
+      v-if="mapMode === 'layers'"
+      :analysis-id="analysisId"
+      :mine="mine"
+      :edges="structure?.edges ?? []"
+    />
+    <template v-else>
+      <p v-if="loading" class="text-text-muted">구조를 불러오는 중이에요…</p>
 
-    <div v-else-if="loadError" class="flex flex-col items-start gap-3">
-      <p class="text-danger" role="alert">{{ loadError }}</p>
-      <BaseButton variant="secondary" size="sm" data-action="retry-load" @click="load">
-        다시 시도
-      </BaseButton>
-    </div>
+      <div v-else-if="loadError" class="flex flex-col items-start gap-3">
+        <p class="text-danger" role="alert">{{ loadError }}</p>
+        <BaseButton variant="secondary" size="sm" data-action="retry-load" @click="load">
+          다시 시도
+        </BaseButton>
+      </div>
 
-    <template v-else-if="structure">
-      <!-- WP-5 AC17: 간선이 없어도 파일이 있으면 지도(폴더·파일·메서드 확대)를 그린다 (Codex #438 P1) -->
-      <template v-if="hasNodes">
-        <div
-          v-if="flows"
-          class="flex flex-wrap items-center gap-2 text-sm"
-          data-section="flow-overlay"
-        >
-          <template v-if="doneFlows.length > 0">
-            <label :for="overlaySelectId" class="font-semibold">흐름 겹치기</label>
-            <select
-              :id="overlaySelectId"
-              class="rounded-sm border border-border bg-surface px-2 py-1 text-text"
-              data-e2e="flow-overlay"
-              :value="overlayFlow ? String(overlayFlow.id) : ''"
-              @change="onFlowChange"
-            >
-              <option value="">겹치지 않음</option>
-              <option v-for="f in doneFlows" :key="f.id" :value="String(f.id)">
-                {{ f.method }} {{ f.path }} ({{ scenarioLabel(scenarioOf(f)) }})
-              </option>
-            </select>
-          </template>
-          <p v-else class="m-0 text-text-muted" data-message="no-flows">
-            흐름을 만들면 지도 위에 겹쳐 볼 수 있어요.
-          </p>
-          <p v-if="overlayOffMap" class="m-0 text-text-muted" data-message="flow-off-map">
-            이 흐름의 파일이 지도에 없어요.
-          </p>
-        </div>
-        <p
-          v-if="startMessage"
-          class="m-0 text-sm text-text-muted"
-          role="status"
-          data-message="start-flow"
-        >
-          {{ startMessage }}
-        </p>
-        <p v-if="startError" class="m-0 text-sm text-danger" role="alert" data-error="start-flow">
-          {{ startError }}
-        </p>
-        <p
-          v-if="includeMessage"
-          class="m-0 text-sm text-text-muted"
-          role="status"
-          data-message="include"
-        >
-          {{ includeMessage }}
-        </p>
-        <p v-if="includeError" class="m-0 text-sm text-danger" role="alert" data-error="include">
-          {{ includeError }}
-        </p>
-        <!-- UC-4 M4: 지도가 첫 화면에 들어오게 범례는 접고 한 줄 안내만 둔다 -->
-        <p class="m-0 text-sm text-text-muted" data-role="map-hint">
-          폴더를 누르면 안으로, 파일은 더블클릭하면 메서드를 봐요. 위치 줄로 위로 갈 수 있어요.
-        </p>
-        <BaseDisclosure label="범례 보기" data-role="legend-toggle">
-          <p class="m-0 text-sm text-text-muted" data-role="legend">
-            종류: 회색 선·닫힌 화살촉 = 코드 참조 · 진한 선·열린 화살촉 + HTTP = API 호출 · 확인:
-            실선 = 코드에서 확정(파일 사이 연결은 모두 확정한 것만 그려요) · 점선 테두리 = 설명하지
-            않은 파일 · 폴더를 누르면 안으로, 파일은 더블클릭·+로 메서드, −로 위로
-            <template v-if="overlay">
-              · 굵은 선 = 흐름 (실선 ■ 코드로 확인 · 점선 □ AI 해석), 숫자 = 단계</template
-            >
-          </p>
-        </BaseDisclosure>
-        <p v-if="!hasEdges" class="text-text-muted" data-message="no-edges">
-          파일 사이 연결을 찾지 못했어요.
-        </p>
-        <p
-          v-if="structure.edgesTruncated"
-          class="rounded-sm bg-bg px-3 py-2 text-sm"
-          role="status"
-          data-message="edges-truncated"
-        >
-          연결이 많아 일부만 보여 줘요.
-        </p>
-        <p
-          v-if="structure.nodesTruncated"
-          class="rounded-sm bg-bg px-3 py-2 text-sm"
-          role="status"
-          data-message="nodes-truncated"
-        >
-          파일이 많아 {{ structure.nodes.length }}개만 보여요.
-        </p>
-
-        <nav
-          aria-label="코드 지도 위치"
-          class="flex flex-wrap items-center gap-1 text-sm"
-          data-role="map-trail"
-        >
-          <template v-for="(crumb, index) in crumbs" :key="crumb.folder">
-            <ChevronRight v-if="index > 0" class="size-3 text-text-muted" aria-hidden="true" />
-            <button
-              type="button"
-              class="rounded-sm px-1 font-mono hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-              :class="index === crumbs.length - 1 && !methodFile ? 'font-bold' : 'text-text-muted'"
-              :aria-current="index === crumbs.length - 1 && !methodFile ? 'location' : undefined"
-              :data-crumb="index"
-              @click="goTo(index)"
-            >
-              {{ crumb.label }}
-            </button>
-          </template>
-          <template v-if="methodFile">
-            <ChevronRight class="size-3 text-text-muted" aria-hidden="true" />
-            <span class="px-1 font-mono font-bold" aria-current="location">{{
-              methodFile.name
-            }}</span>
-          </template>
-          <BaseButton
-            v-if="trail.length > 0 || methodFile"
-            variant="ghost"
-            size="sm"
-            class="ms-auto"
-            data-action="zoom-up"
-            @click="up"
+      <template v-else-if="structure">
+        <!-- WP-5 AC17: 간선이 없어도 파일이 있으면 지도(폴더·파일·메서드 확대)를 그린다 (Codex #438 P1) -->
+        <template v-if="hasNodes">
+          <div
+            v-if="flows"
+            class="flex flex-wrap items-center gap-2 text-sm"
+            data-section="flow-overlay"
           >
-            − 위로
-          </BaseButton>
-        </nav>
-
-        <section v-if="methodFile" class="flex flex-col gap-2" data-section="methods">
-          <h3 class="text-base">{{ methodFile.name }} 메서드</h3>
-          <p v-if="symbolsLoading" class="text-text-muted">불러오는 중</p>
-          <div v-else-if="symbolsError" class="flex flex-col items-start gap-2">
-            <p class="text-danger" role="alert">{{ symbolsError }}</p>
-            <BaseButton
-              variant="secondary"
-              size="sm"
-              data-action="retry-symbols"
-              @click="loadSymbols"
-            >
-              다시 시도
-            </BaseButton>
+            <template v-if="doneFlows.length > 0">
+              <label :for="overlaySelectId" class="font-semibold">흐름 겹치기</label>
+              <select
+                :id="overlaySelectId"
+                class="rounded-sm border border-border bg-surface px-2 py-1 text-text"
+                data-e2e="flow-overlay"
+                :value="overlayFlow ? String(overlayFlow.id) : ''"
+                @change="onFlowChange"
+              >
+                <option value="">겹치지 않음</option>
+                <option v-for="f in doneFlows" :key="f.id" :value="String(f.id)">
+                  {{ f.method }} {{ f.path }} ({{ scenarioLabel(scenarioOf(f)) }})
+                </option>
+              </select>
+            </template>
+            <p v-else class="m-0 text-text-muted" data-message="no-flows">
+              흐름을 만들면 지도 위에 겹쳐 볼 수 있어요.
+            </p>
+            <p v-if="overlayOffMap" class="m-0 text-text-muted" data-message="flow-off-map">
+              이 흐름의 파일이 지도에 없어요.
+            </p>
           </div>
           <p
-            v-else-if="symbols && symbols.length === 0"
-            class="text-text-muted"
-            data-message="no-symbols"
+            v-if="startMessage"
+            class="m-0 text-sm text-text-muted"
+            role="status"
+            data-message="start-flow"
           >
-            이 파일에서 메서드를 찾지 못했어요.
-            <RouterLink :to="fileLink(methodFile.fileId)">코드 보기</RouterLink>
+            {{ startMessage }}
           </p>
-          <ul v-else-if="symbols" class="m-0 flex list-none flex-col ps-0">
-            <li
-              v-for="symbol in symbols"
-              :key="`${symbol.name}-${symbol.startLine}`"
-              class="border-b border-border py-1 last:border-b-0"
+          <p v-if="startError" class="m-0 text-sm text-danger" role="alert" data-error="start-flow">
+            {{ startError }}
+          </p>
+          <p
+            v-if="includeMessage"
+            class="m-0 text-sm text-text-muted"
+            role="status"
+            data-message="include"
+          >
+            {{ includeMessage }}
+          </p>
+          <p v-if="includeError" class="m-0 text-sm text-danger" role="alert" data-error="include">
+            {{ includeError }}
+          </p>
+          <!-- UC-4 M4: 지도가 첫 화면에 들어오게 범례는 접고 한 줄 안내만 둔다 -->
+          <p class="m-0 text-sm text-text-muted" data-role="map-hint">
+            폴더를 누르면 안으로, 파일은 더블클릭하면 메서드를 봐요. 위치 줄로 위로 갈 수 있어요.
+          </p>
+          <BaseDisclosure label="범례 보기" data-role="legend-toggle">
+            <p class="m-0 text-sm text-text-muted" data-role="legend">
+              종류: 회색 선·닫힌 화살촉 = 코드 참조 · 진한 선·열린 화살촉 + HTTP = API 호출 · 확인:
+              실선 = 코드에서 확정(파일 사이 연결은 모두 확정한 것만 그려요) · 점선 테두리 =
+              설명하지 않은 파일 · 폴더를 누르면 안으로, 파일은 더블클릭·+로 메서드, −로 위로
+              <template v-if="overlay">
+                · 굵은 선 = 흐름 (실선 ■ 코드로 확인 · 점선 □ AI 해석), 숫자 = 단계</template
+              >
+            </p>
+          </BaseDisclosure>
+          <p v-if="!hasEdges" class="text-text-muted" data-message="no-edges">
+            파일 사이 연결을 찾지 못했어요.
+          </p>
+          <p
+            v-if="structure.edgesTruncated"
+            class="rounded-sm bg-bg px-3 py-2 text-sm"
+            role="status"
+            data-message="edges-truncated"
+          >
+            연결이 많아 일부만 보여 줘요.
+          </p>
+          <p
+            v-if="structure.nodesTruncated"
+            class="rounded-sm bg-bg px-3 py-2 text-sm"
+            role="status"
+            data-message="nodes-truncated"
+          >
+            파일이 많아 {{ structure.nodes.length }}개만 보여요.
+          </p>
+
+          <nav
+            aria-label="코드 지도 위치"
+            class="flex flex-wrap items-center gap-1 text-sm"
+            data-role="map-trail"
+          >
+            <template v-for="(crumb, index) in crumbs" :key="crumb.folder">
+              <ChevronRight v-if="index > 0" class="size-3 text-text-muted" aria-hidden="true" />
+              <button
+                type="button"
+                class="rounded-sm px-1 font-mono hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                :class="
+                  index === crumbs.length - 1 && !methodFile ? 'font-bold' : 'text-text-muted'
+                "
+                :aria-current="index === crumbs.length - 1 && !methodFile ? 'location' : undefined"
+                :data-crumb="index"
+                @click="goTo(index)"
+              >
+                {{ crumb.label }}
+              </button>
+            </template>
+            <template v-if="methodFile">
+              <ChevronRight class="size-3 text-text-muted" aria-hidden="true" />
+              <span class="px-1 font-mono font-bold" aria-current="location">{{
+                methodFile.name
+              }}</span>
+            </template>
+            <BaseButton
+              v-if="trail.length > 0 || methodFile"
+              variant="ghost"
+              size="sm"
+              class="ms-auto"
+              data-action="zoom-up"
+              @click="up"
             >
-              <RouterLink :to="symbolLink(symbol)" class="font-mono" data-action="open-symbol">
-                {{ symbol.name }}
-              </RouterLink>
-              <span class="text-sm text-text-muted">
-                · {{ KIND_LABELS[symbol.kind] ?? symbol.kind }} · L{{ symbolLines(symbol) }}</span
+              − 위로
+            </BaseButton>
+          </nav>
+
+          <section v-if="methodFile" class="flex flex-col gap-2" data-section="methods">
+            <h3 class="text-base">{{ methodFile.name }} 메서드</h3>
+            <p v-if="symbolsLoading" class="text-text-muted">불러오는 중</p>
+            <div v-else-if="symbolsError" class="flex flex-col items-start gap-2">
+              <p class="text-danger" role="alert">{{ symbolsError }}</p>
+              <BaseButton
+                variant="secondary"
+                size="sm"
+                data-action="retry-symbols"
+                @click="loadSymbols"
+              >
+                다시 시도
+              </BaseButton>
+            </div>
+            <p
+              v-else-if="symbols && symbols.length === 0"
+              class="text-text-muted"
+              data-message="no-symbols"
+            >
+              이 파일에서 메서드를 찾지 못했어요.
+              <RouterLink :to="fileLink(methodFile.fileId)">코드 보기</RouterLink>
+            </p>
+            <ul v-else-if="symbols" class="m-0 flex list-none flex-col ps-0">
+              <li
+                v-for="symbol in symbols"
+                :key="`${symbol.name}-${symbol.startLine}`"
+                class="border-b border-border py-1 last:border-b-0"
+              >
+                <RouterLink :to="symbolLink(symbol)" class="font-mono" data-action="open-symbol">
+                  {{ symbol.name }}
+                </RouterLink>
+                <span class="text-sm text-text-muted">
+                  · {{ KIND_LABELS[symbol.kind] ?? symbol.kind }} · L{{ symbolLines(symbol) }}</span
+                >
+              </li>
+            </ul>
+          </section>
+          <StructureGraphLoader
+            v-else
+            :structure="view"
+            :overlay="overlay"
+            keep-isolated
+            zoomable
+            @enter="enter"
+            @up="up"
+          >
+            <template v-if="mine" #node-actions="{ node }">
+              <MapNodeActions
+                v-if="node.fileId != null"
+                :node="node"
+                :apis="startApisFor(node.fileId)"
+                :busy="starting"
+                :including="includingId === node.fileId"
+                @start="startFlow"
+                @include="includeFile"
+              />
+            </template>
+          </StructureGraphLoader>
+
+          <details
+            v-if="hasEdges && isolatedNodes.length > 0"
+            data-section="isolated"
+            @toggle="onListToggle('isolated', $event)"
+          >
+            <summary class="cursor-pointer font-semibold">
+              연결 없는 파일 {{ isolatedNodes.length }}개
+            </summary>
+            <ul v-if="openLists.has('isolated')" :class="ROWS">
+              <li v-for="n in isolatedNodes" :key="n.fileId">{{ n.path }}</li>
+            </ul>
+          </details>
+
+          <details v-if="hasEdges" data-section="edges" @toggle="onListToggle('edges', $event)">
+            <summary class="cursor-pointer font-semibold">연결 목록</summary>
+            <ul v-if="openLists.has('edges')" :class="ROWS">
+              <li v-for="(edge, index) in structure.edges" :key="index">
+                <RouterLink :to="fileLink(edge.from)">{{ fileName(edge.from) }}</RouterLink>:{{
+                  edge.line
+                }}
+                →
+                <RouterLink :to="fileLink(edge.to)">{{ fileName(edge.to) }}</RouterLink>
+                ({{ edgeTypeLabel(edge.type) }})
+              </li>
+            </ul>
+          </details>
+
+          <!-- 간선이 없으면 설명한 파일을 레이어별 글 목록으로도 둔다 (F-21a AC15) -->
+          <template v-if="!hasEdges">
+            <section v-for="group in layerGroups" :key="group.layer" data-layer-group>
+              <h3 class="text-base">{{ group.label }}</h3>
+              <ul :class="ROWS">
+                <li v-for="n in group.items" :key="n.fileId">{{ n.path }}</li>
+              </ul>
+            </section>
+          </template>
+        </template>
+
+        <p v-else class="text-text-muted" data-message="no-edges">
+          파일 사이 연결을 찾지 못했어요.
+        </p>
+
+        <details
+          v-if="unresolvedGroups.others.length > 0"
+          data-section="unresolved"
+          @toggle="onListToggle('unresolved', $event)"
+        >
+          <summary class="cursor-pointer font-semibold">
+            확인하지 못한 연결 {{ unresolvedGroups.others.length }}개
+          </summary>
+          <ul v-if="openLists.has('unresolved')" :class="ROWS">
+            <li v-for="(item, index) in unresolvedGroups.others" :key="index">
+              {{ fileName(item.fileId) }}:{{ item.line }} · {{ unresolvedReasonLabel(item.reason)
+              }}<template v-if="item.detail">
+                · <code>{{ item.detail }}</code></template
               >
             </li>
           </ul>
-        </section>
-        <StructureGraphLoader
-          v-else
-          :structure="view"
-          :overlay="overlay"
-          keep-isolated
-          zoomable
-          @enter="enter"
-          @up="up"
-        >
-          <template v-if="mine" #node-actions="{ node }">
-            <MapNodeActions
-              v-if="node.fileId != null"
-              :node="node"
-              :apis="startApisFor(node.fileId)"
-              :busy="starting"
-              :including="includingId === node.fileId"
-              @start="startFlow"
-              @include="includeFile"
-            />
-          </template>
-        </StructureGraphLoader>
-
-        <details
-          v-if="hasEdges && isolatedNodes.length > 0"
-          data-section="isolated"
-          @toggle="onListToggle('isolated', $event)"
-        >
-          <summary class="cursor-pointer font-semibold">
-            연결 없는 파일 {{ isolatedNodes.length }}개
-          </summary>
-          <ul v-if="openLists.has('isolated')" :class="ROWS">
-            <li v-for="n in isolatedNodes" :key="n.fileId">{{ n.path }}</li>
-          </ul>
         </details>
 
-        <details v-if="hasEdges" data-section="edges" @toggle="onListToggle('edges', $event)">
-          <summary class="cursor-pointer font-semibold">연결 목록</summary>
-          <ul v-if="openLists.has('edges')" :class="ROWS">
-            <li v-for="(edge, index) in structure.edges" :key="index">
-              <RouterLink :to="fileLink(edge.from)">{{ fileName(edge.from) }}</RouterLink>:{{
-                edge.line
-              }}
-              →
-              <RouterLink :to="fileLink(edge.to)">{{ fileName(edge.to) }}</RouterLink>
-              ({{ edgeTypeLabel(edge.type) }})
+        <details
+          v-if="unresolvedGroups.generated.length > 0"
+          data-section="unresolved-generated"
+          @toggle="onListToggle('generated', $event)"
+        >
+          <summary class="cursor-pointer font-semibold">
+            생성 코드 때문에 확인하지 못한 연결 {{ unresolvedGroups.generated.length }}개
+          </summary>
+          <p class="m-0 text-sm text-text-muted">
+            빌드할 때 만들어지는 코드(GraphQL 타입·상수 등)는 저장소에 없어서 연결을 확인할 수
+            없어요.
+          </p>
+          <ul v-if="openLists.has('generated')" :class="ROWS">
+            <li v-for="(item, index) in unresolvedGroups.generated" :key="index">
+              {{ fileName(item.fileId) }}:{{ item.line
+              }}<template v-if="item.detail">
+                · <code>{{ item.detail }}</code></template
+              >
             </li>
           </ul>
         </details>
-
-        <!-- 간선이 없으면 설명한 파일을 레이어별 글 목록으로도 둔다 (F-21a AC15) -->
-        <template v-if="!hasEdges">
-          <section v-for="group in layerGroups" :key="group.layer" data-layer-group>
-            <h3 class="text-base">{{ group.label }}</h3>
-            <ul :class="ROWS">
-              <li v-for="n in group.items" :key="n.fileId">{{ n.path }}</li>
-            </ul>
-          </section>
-        </template>
       </template>
-
-      <p v-else class="text-text-muted" data-message="no-edges">파일 사이 연결을 찾지 못했어요.</p>
-
-      <details
-        v-if="unresolvedGroups.others.length > 0"
-        data-section="unresolved"
-        @toggle="onListToggle('unresolved', $event)"
-      >
-        <summary class="cursor-pointer font-semibold">
-          확인하지 못한 연결 {{ unresolvedGroups.others.length }}개
-        </summary>
-        <ul v-if="openLists.has('unresolved')" :class="ROWS">
-          <li v-for="(item, index) in unresolvedGroups.others" :key="index">
-            {{ fileName(item.fileId) }}:{{ item.line }} · {{ unresolvedReasonLabel(item.reason)
-            }}<template v-if="item.detail">
-              · <code>{{ item.detail }}</code></template
-            >
-          </li>
-        </ul>
-      </details>
-
-      <details
-        v-if="unresolvedGroups.generated.length > 0"
-        data-section="unresolved-generated"
-        @toggle="onListToggle('generated', $event)"
-      >
-        <summary class="cursor-pointer font-semibold">
-          생성 코드 때문에 확인하지 못한 연결 {{ unresolvedGroups.generated.length }}개
-        </summary>
-        <p class="m-0 text-sm text-text-muted">
-          빌드할 때 만들어지는 코드(GraphQL 타입·상수 등)는 저장소에 없어서 연결을 확인할 수 없어요.
-        </p>
-        <ul v-if="openLists.has('generated')" :class="ROWS">
-          <li v-for="(item, index) in unresolvedGroups.generated" :key="index">
-            {{ fileName(item.fileId) }}:{{ item.line
-            }}<template v-if="item.detail">
-              · <code>{{ item.detail }}</code></template
-            >
-          </li>
-        </ul>
-      </details>
     </template>
   </div>
 </template>
