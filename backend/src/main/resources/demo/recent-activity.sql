@@ -8,8 +8,12 @@
 -- 규칙 (R__seed_demo_data.sql과 같다)
 --   - 팀장·팀원(민준·서연·지호)만 넣는다. 시연 주인공 sprout의 기록은 만들지 않는다 (시연 중 직접 쌓는다).
 --   - 다시 적용해도 중복되지 않는다: learning_days는 (회원, 날짜) 키로 INSERT IGNORE, 복습 계획은 (회원, 카드, 날짜)가 없을 때만.
---     이미 있는 행은 바꾸지 않는다. 날이 바뀐 뒤 다시 띄우면 새 날짜 행이 더해지고 지난 행은 그대로 남는다.
---   - 회원은 이메일, 카드는 이름으로 찾고 NOT NULL 임시 테이블에 담아, 이름이 틀리면 적용이 실패한다.
+--   - 끝낸 복습 계획은 넣기 전에 이 스크립트가 전에 넣은 행(아래 표지)을 지운다. 날이 바뀐 뒤 다시 띄울 때마다 쌓이면
+--     "12월 복습 10번" 챌린지 달성도가 기동한 날 수만큼 올라 달성·알림이 생기기 때문이다 (NU-2 reviewer).
+--     표지: 세 회원 · 아래 카드 · DONE · MANUAL · CHECK · GOOD · created_at = plan_date 전날 0시. learning_days는 기록 수만
+--     늘고 다른 효과가 없어 지우지 않는다 (다른 경로로 생긴 행과 구별할 표지가 없다).
+--   - 회원은 이메일, 카드는 이름(PUBLISHED)으로 JOIN해 찾는다. 없거나 숨긴 카드면 그 행만 건너뛴다(배포 기동을 막지 않는다).
+--     이름 오타는 DemoDataTest NU2_AC7이 행 수로 잡는다.
 --   - 가상 인물·데모 데이터만 쓴다. 평가(eval) 데이터는 쓰지 않는다.
 
 DROP TEMPORARY TABLE IF EXISTS demo_recent_day, demo_recent_plan;
@@ -25,7 +29,7 @@ CREATE TEMPORARY TABLE demo_recent_day (
 );
 
 INSERT INTO demo_recent_day (user_id, day, quiz_count, review_count, read_count)
-SELECT (SELECT id FROM users WHERE email = v.email), CURDATE() - INTERVAL v.ago DAY, v.quiz, v.review, v.readn
+SELECT u.id, CURDATE() - INTERVAL v.ago DAY, v.quiz, v.review, v.readn
 FROM (VALUES
     ROW('minjun@example.com',  0, 4, 2, 1),
     ROW('minjun@example.com',  2, 6, 3, 2),
@@ -39,7 +43,8 @@ FROM (VALUES
     ROW('jiho@example.com',    4, 3, 1, 1),
     ROW('jiho@example.com',   11, 2, 0, 2),
     ROW('jiho@example.com',   24, 4, 1, 0)
-) AS v (email, ago, quiz, review, readn);
+) AS v (email, ago, quiz, review, readn)
+JOIN users u ON u.email = v.email;
 
 INSERT IGNORE INTO learning_days (user_id, day, quiz_count, review_count, read_count)
 SELECT user_id, day, quiz_count, review_count, read_count FROM demo_recent_day;
@@ -54,9 +59,7 @@ CREATE TEMPORARY TABLE demo_recent_plan (
 );
 
 INSERT INTO demo_recent_plan (user_id, concept_id, plan_date)
-SELECT (SELECT id FROM users WHERE email = v.email),
-       (SELECT id FROM concepts WHERE name = v.card AND status = 'PUBLISHED'),
-       CURDATE() - INTERVAL v.ago DAY
+SELECT u.id, c.id, CURDATE() - INTERVAL v.ago DAY
 FROM (VALUES
     ROW('minjun@example.com',  'JWT 기반 인증',                   0),
     ROW('minjun@example.com',  '@Transactional 선언적 트랜잭션',  2),
@@ -65,11 +68,23 @@ FROM (VALUES
     ROW('seoyeon@example.com', '@Transactional 선언적 트랜잭션',  3),
     ROW('jiho@example.com',    'Pinia 스토어',                    4),
     ROW('jiho@example.com',    '네비게이션 가드 (Vue Router)',    11)
-) AS v (email, card, ago);
+) AS v (email, card, ago)
+JOIN users u ON u.email = v.email
+JOIN concepts c ON c.name = v.card AND c.status = 'PUBLISHED';
+
+-- 전에 이 스크립트가 넣은 끝낸 계획을 지운다 (위 표지)
+DELETE r FROM review_plans r
+JOIN users u ON u.id = r.user_id
+JOIN concepts c ON c.id = r.concept_id
+WHERE u.email IN ('minjun@example.com', 'seoyeon@example.com', 'jiho@example.com')
+  AND c.name IN ('JWT 기반 인증', '@Transactional 선언적 트랜잭션', '비밀번호 해싱 (PasswordEncoder)',
+                 'SecurityFilterChain', 'Pinia 스토어', '네비게이션 가드 (Vue Router)')
+  AND r.status = 'DONE' AND r.reason = 'MANUAL' AND r.done_via = 'CHECK' AND r.grade = 'GOOD'
+  AND r.created_at = TIMESTAMP(r.plan_date - INTERVAL 1 DAY);
 
 INSERT INTO review_plans (user_id, concept_id, plan_date, status, reason, done_at, done_via, grade, created_at)
-SELECT s.user_id, s.concept_id, s.plan_date, 'DONE', 'MANUAL', s.plan_date + INTERVAL 21 HOUR, 'CHECK', 'GOOD',
-       s.plan_date - INTERVAL 1 DAY
+SELECT s.user_id, s.concept_id, s.plan_date, 'DONE', 'MANUAL', LEAST(NOW(), s.plan_date + INTERVAL 21 HOUR), 'CHECK',
+       'GOOD', TIMESTAMP(s.plan_date - INTERVAL 1 DAY)
 FROM demo_recent_plan s
 WHERE NOT EXISTS (SELECT 1 FROM review_plans r
                   WHERE r.user_id = s.user_id AND r.concept_id = s.concept_id AND r.plan_date = s.plan_date);

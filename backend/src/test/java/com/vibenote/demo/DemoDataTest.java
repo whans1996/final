@@ -571,6 +571,32 @@ class DemoDataTest extends IntegrationTestBase {
         recentActivitySeed.seed();
         assertThat(count("SELECT COUNT(*) FROM learning_days")).isEqualTo(learning);
         assertThat(count("SELECT COUNT(*) FROM review_plans")).isEqualTo(plans);
+
+        // 이름 오타면 JOIN이 그 행을 건너뛴다 → 스크립트가 넣는 끝낸 계획 7건이 모두 있어야 한다
+        String scriptPlans =
+                "SELECT COUNT(*) FROM review_plans r JOIN users u ON u.id = r.user_id"
+                        + " WHERE u.email IN ('minjun@example.com', 'seoyeon@example.com',"
+                        + " 'jiho@example.com') AND r.status = 'DONE' AND r.reason = 'MANUAL'"
+                        + " AND r.created_at = TIMESTAMP(r.plan_date - INTERVAL 1 DAY)";
+        assertThat(count(scriptPlans)).isEqualTo(7);
+        assertThat(
+                        count(
+                                "SELECT COUNT(*) FROM review_plans WHERE done_at > NOW()"
+                                        + " AND status = 'DONE'"))
+                .isZero();
+
+        // 날이 바뀐 뒤 다시 띄워도(지난 실행 행을 하루 앞으로 옮겨 흉내) 끝낸 계획은 쌓이지 않고 챌린지 달성도는 다시 센 값이다
+        jdbc.update(
+                "UPDATE review_plans r JOIN users u ON u.id = r.user_id"
+                        + " SET r.plan_date = r.plan_date - INTERVAL 1 DAY,"
+                        + " r.created_at = r.created_at - INTERVAL 1 DAY,"
+                        + " r.done_at = r.done_at - INTERVAL 1 DAY"
+                        + " WHERE u.email IN ('minjun@example.com', 'seoyeon@example.com',"
+                        + " 'jiho@example.com') AND r.status = 'DONE' AND r.reason = 'MANUAL'"
+                        + " AND r.created_at = TIMESTAMP(r.plan_date - INTERVAL 1 DAY)");
+        recentActivitySeed.seed();
+        assertThat(count(scriptPlans)).isEqualTo(7);
+        assertThat(count("SELECT COUNT(*) FROM review_plans")).isEqualTo(plans);
     }
 
     // ── 도우미 ──
