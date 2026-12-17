@@ -209,7 +209,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         v-for="tab in tabs"
         :key="tab.level"
         type="button"
-        class="relative flex min-h-16 cursor-pointer flex-col items-start gap-0.5 rounded-sm px-3.5 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-50"
+        class="relative flex min-h-11 cursor-pointer flex-col items-start justify-center gap-0.5 rounded-sm px-3.5 py-2 text-left sm:min-h-16 sm:justify-start sm:py-2.5 disabled:cursor-not-allowed disabled:opacity-50"
         :class="tab.level === modelValue ? '' : 'hover:bg-surface/60'"
         :data-level="tab.level"
         :aria-pressed="tab.level === modelValue ? 'true' : 'false'"

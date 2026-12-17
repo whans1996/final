@@ -66,6 +66,14 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
     wrapper.unmount()
   })
 
+  it('NU-2 AC1 수준 버튼은 640 미만에서 44px로 낮아지고 640 이상은 그대로다', async () => {
+    const { wrapper } = await mountSwitcher()
+    for (const b of wrapper.findAll('[data-level]')) {
+      expect(b.classes()).toEqual(expect.arrayContaining(['min-h-11', 'sm:min-h-16']))
+    }
+    wrapper.unmount()
+  })
+
   it('AC13 탭 3개에 원래 수준 표시가 있고 지금 수준이 눌린 상태다', async () => {
     const { wrapper } = await mountSwitcher()
     // NU-1e AC-E1: 버튼에 수준 설명 한 줄이 함께 있어 이름 칸(data-role=level-name)만 비교한다
