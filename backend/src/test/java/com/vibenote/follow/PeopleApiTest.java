@@ -190,11 +190,39 @@ class PeopleApiTest extends IntegrationTestBase {
         follow(p2, gone);
         follow(p3, gone);
         withdraw(gone);
+        // p1은 팔로워가 없어 활동 기록이 있어야 인기 채우기 후보가 된다 (#530)
+        jdbc.update("INSERT INTO activities (user_id, type, target_id) VALUES (?, 'POST', 1)", p1);
 
         perform(RECOMMENDATIONS, u)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].id").value(contains((int) p3, (int) p2, (int) p1)))
                 .andExpect(jsonPath("$.items[0].reason").value("POPULAR"));
+    }
+
+    @Test
+    void AC18_인기_채우기는_팔로워도_활동도_없는_빈_계정을_빼고_있는_만큼만_준다() throws Exception {
+        long u = insertUser("j4나");
+        long followedOnly = insertUser("j4팔로워만");
+        long activeOnly = insertUser("j4활동만");
+        long empty = insertUser("j4빈계정");
+        long followsOnly = insertUser("j4팔로우만");
+        long goneFan = insertUser("j4탈퇴팬");
+        long fanOfGone = insertUser("j4탈퇴팬대상");
+        onlyThese(List.of(u, followedOnly, activeOnly, empty, followsOnly, goneFan, fanOfGone));
+        follow(followsOnly, followedOnly); // followsOnly는 남을 팔로우만 하고 팔로워·활동이 없다
+        follow(goneFan, fanOfGone); // 탈퇴한 회원의 팔로우는 팔로워로 세지 않는다
+        withdraw(goneFan);
+        jdbc.update(
+                "INSERT INTO activities (user_id, type, target_id) VALUES (?, 'POST', 1)",
+                activeOnly);
+
+        perform(RECOMMENDATIONS, u)
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.items[*].id")
+                                .value(contains((int) followedOnly, (int) activeOnly)))
+                .andExpect(jsonPath("$.items[1].reason").value("POPULAR"))
+                .andExpect(jsonPath("$.items[1].followerCount").value(0));
     }
 
     @Test

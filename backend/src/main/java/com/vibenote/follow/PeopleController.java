@@ -60,7 +60,7 @@ public class PeopleController {
             summary = "추천 회원",
             description =
                     "내 팔로잉이 팔로우한 사람(겹치는 수 많은 순)을 먼저, 모자라면 팔로워 많은 순(같으면 id 순) 회원으로 채워 최대 10명. 나·이미"
-                            + " 팔로우한 사람·탈퇴 회원은 없다 (WP-13b AC18).")
+                        + " 팔로우한 사람·탈퇴 회원은 없고, 채우기에는 팔로워나 활동 기록이 있는 회원만 쓴다 (WP-13b AC18, #530).")
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
             responseCode = "401",
