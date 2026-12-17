@@ -25,6 +25,7 @@ const questions = () => [
   question({ id: 302, no: 2, category: 'FLOW', question: '흐름 질문' }),
 ]
 
+let lastRouter
 async function mountRehearsal(qs = questions()) {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -35,6 +36,7 @@ async function mountRehearsal(qs = questions()) {
   })
   await router.push('/')
   await router.isReady()
+  lastRouter = router
   const wrapper = mount(RehearsalMode, {
     props: { questions: qs },
     global: { plugins: [router] },
@@ -152,6 +154,20 @@ describe('RehearsalMode (NU-3 AC32)', () => {
     await flushPromises()
     expect(wrapper.findComponent(RehearsalSummary).exists()).toBe(true)
     expect(wrapper.find('[data-section="rehearsal-feedback"]').exists()).toBe(false)
+  })
+
+  it('AC32 쓰던 답이 있으면 다른 화면이나 같은 화면의 탭(?tab)으로 갈 때 떠나기를 묻고, 머물면 답이 남는다 (Codex P2)', async () => {
+    wrapper = await mountRehearsal()
+    await wrapper.get('[data-input="rehearsal-answer"]').setValue('쓰던 답')
+
+    lastRouter.push('/?tab=pitch')
+    await flushPromises()
+    const dialog = document.querySelector('[role="dialog"]')
+    expect(dialog?.textContent).toContain('작성 중인 내용이 사라져요')
+    ;[...dialog.querySelectorAll('button')].find((b) => b.textContent.trim() === '머물기').click()
+    await flushPromises()
+    expect(lastRouter.currentRoute.value.query.tab).toBeUndefined()
+    expect(wrapper.get('[data-input="rehearsal-answer"]').element.value).toBe('쓰던 답')
   })
 
   it('AC32 꼬리 질문이 있으면 "꼬리 질문 답하기"로 꼬리 답을 보내고, "넘어가기"면 다음 질문으로 간다', async () => {

@@ -13,6 +13,8 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 import { usePolling } from '@/composables/usePolling'
 import { categoryLabel } from '@/utils/interviewFormat'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
 import RehearsalSummary from '@/components/interview/RehearsalSummary.vue'
 import { answerStateKey } from '@/components/interview/answerState'
@@ -48,6 +50,14 @@ const phase = ref('answer')
 // 돌아보기의 "다시 답하기"로 왔으면 그 질문을 끝낸 뒤 돌아보기로 돌아간다
 const backToSummary = ref(false)
 const draft = ref('')
+// 쓰던 답이 있으면 다른 화면·같은 화면의 탭(?tab)·기준 분석(?analysisId)으로 갈 때와 새로고침 때 묻는다
+// (리허설 중에는 질문별 답 칸이 없어 그 보호를 못 받는다, Codex P2)
+const {
+  open: leaveOpen,
+  stay: leaveStay,
+  leave: leaveGo,
+  dialog: leaveDialog,
+} = useLeaveGuard(() => draft.value.trim().length > 0, { queryKeys: ['tab', 'analysisId'] })
 const sending = ref(false)
 const submitError = ref('')
 const limited = ref(false)
@@ -474,5 +484,11 @@ focusHeading()
         </div>
       </div>
     </template>
+    <ConfirmDialog
+      v-model:open="leaveOpen"
+      v-bind="leaveDialog"
+      @confirm="leaveGo"
+      @cancel="leaveStay"
+    />
   </section>
 </template>
