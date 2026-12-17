@@ -103,7 +103,7 @@ describe('WishButton (F-12 AC12~AC14)', () => {
     expect(button(wrapper).attributes('disabled')).toBeUndefined()
     const message = wrapper.find('[data-message="wish-review-plan"]')
     expect(message.text()).toBe('12월 4일 복습 계획에 추가했어요. 복습 계획 보기')
-    expect(message.find('a').attributes('href')).toBe('/review-plans')
+    expect(message.find('a').attributes('href')).toBe('/review?tab=plans') // NU-3 AC10
     expect(wrapper.emitted('change')).toEqual([[{ wished: true, wishCount: 20 }]])
   })
 

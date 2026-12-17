@@ -44,7 +44,7 @@ const teamId = computed(() => {
   return typeof team === 'string' && /^\d+$/.test(team) ? Number(team) : null
 })
 const backLink = computed(() => {
-  if (route.query.from === 'wrong-notes') return { to: '/wrong-notes', label: '오답 노트로' }
+  if (route.query.from === 'wrong-notes') return { to: '/review?tab=wrong', label: '오답 노트로' }
   if (teamId.value !== null) return { to: `/teams/${teamId.value}`, label: '팀으로' }
   return {
     to: { path: `/analyses/${analysisId.value}`, query: { tab: 'quiz' } },
@@ -346,7 +346,7 @@ watch(
             </p>
             <RouterLink
               v-if="attempt.reviewAdded.length > 0 || completedCount > 0"
-              to="/review-plans"
+              to="/review?tab=plans"
               class="self-start text-sm"
               data-action="review-plans"
               >복습 계획 보기</RouterLink

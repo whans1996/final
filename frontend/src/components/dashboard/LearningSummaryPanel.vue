@@ -45,7 +45,7 @@ const more = computed(() =>
             <div class="rounded-md bg-bg px-3 py-2" data-stat="wrong-notes">
               <dt class="text-sm text-text-muted">오답 노트</dt>
               <dd class="m-0 text-xl font-bold">
-                <RouterLink to="/wrong-notes" data-action="stat-wrong-notes"
+                <RouterLink to="/review?tab=wrong" data-action="stat-wrong-notes"
                   >{{ summary.wrongNoteCount }}개</RouterLink
                 >
               </dd>

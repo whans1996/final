@@ -266,7 +266,7 @@ describe('DashboardView (F-16 SC-04)', () => {
       '101',
       '102',
     ])
-    expect(today.find('a[href="/review-plans"]').text()).toBe('복습 계획 보기')
+    expect(today.find('a[href="/review?tab=plans"]').text()).toBe('복습 계획 보기') // NU-3 AC10
   })
 
   it('WP-7 AC26·이슈466_AC5 처음 시작은 분석 요청 → 퀴즈(최근 퀴즈로 바로) 순서를 ■□로 보이고 카드 둘러보기는 선택이다', async () => {
@@ -341,7 +341,7 @@ describe('DashboardView (F-16 SC-04)', () => {
 
     const link = section(wrapper, 'today').find('[data-action="wrong-notes"]')
     expect(link.text()).toBe('오답 노트')
-    expect(link.attributes('href')).toBe('/wrong-notes')
+    expect(link.attributes('href')).toBe('/review?tab=wrong')
   })
 
   it('AC8 오늘 복습이 5개를 넘으면 5개만 보이고 외 k개를 알린다', async () => {
@@ -495,7 +495,9 @@ describe('DashboardView (F-16 SC-04)', () => {
       expect(stats.find('[data-stat="read"] dd').text()).toBe('3')
       expect(stats.find('[data-stat="accuracy"] dd').text()).toBe('75%')
       expect(stats.find('[data-action="stat-wrong-notes"]').text()).toBe('4개')
-      expect(stats.find('[data-action="stat-wrong-notes"]').attributes('href')).toBe('/wrong-notes')
+      expect(stats.find('[data-action="stat-wrong-notes"]').attributes('href')).toBe(
+        '/review?tab=wrong',
+      )
 
       const cont = section(wrapper, 'continue')
       expect(cont.find('h2').text()).toBe('이어서 학습')
@@ -703,7 +705,9 @@ describe('DashboardView (F-16 SC-04)', () => {
       expect(panel.find('[data-action="start-today"]').attributes('href')).toBe('/review')
       expect(panel.find('[data-action="next-concept"]').attributes('href')).toBe('/concepts/35')
       expect(wrapper.find('[data-action="start-review"]').attributes('href')).toBe('/review')
-      expect(wrapper.find('[data-action="wrong-notes"]').attributes('href')).toBe('/wrong-notes')
+      expect(wrapper.find('[data-action="wrong-notes"]').attributes('href')).toBe(
+        '/review?tab=wrong',
+      )
     })
 
     it('NU1e AC-E5 달력은 그림(aria-hidden)이고 문장 요약을 따로 둔다', async () => {

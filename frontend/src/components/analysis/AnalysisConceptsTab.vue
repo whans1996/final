@@ -259,7 +259,7 @@ async function link(concept) {
       <div role="status">
         <p v-if="bulkMessage" class="m-0 flex flex-wrap gap-x-2 text-sm">
           <span data-message="bulk-review">{{ bulkMessage }}</span>
-          <RouterLink to="/review-plans">복습 계획 보기</RouterLink>
+          <RouterLink to="/review?tab=plans">복습 계획 보기</RouterLink>
         </p>
         <p v-if="linkedName" class="m-0 text-sm" data-message="concept-linked">
           {{ linkedName }} 카드를 연결했어요.

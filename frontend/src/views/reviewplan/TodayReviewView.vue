@@ -10,6 +10,7 @@
 // 답을 펼치거나 평가하면(이미 평가한 카드로 넘어갈 때·되돌리기 포함) 포커스를 카드 영역으로 옮겨, 사라진 버튼·평가 버튼에 포커스가
 // 남지 않고 다음 Space·1~4가 바로 듣게 한다 (평가 버튼에 포커스가 있으면 1~4를 받지 않는다, GradeButtons).
 // 뒷면에도 카드 이름 제목(h2)을 둬서 펼친 뒤(앞면 inert) 보이는 면에 제목이 있다.
+// NU-3 AC9: 복습 한 화면(ReviewHubView)의 "오늘" 탭으로 embedded일 때는 제목이 h2이고 바깥 폭·여백과 "복습 계획" 링크를 뺀다(탭이 대신한다).
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchTodayReview, gradeReviewPlan, undoGrade } from '@/api/reviewPlans'
@@ -49,6 +50,11 @@ const milestone = ref(null)
 let undoTimer = null
 const route = useRoute()
 onBeforeUnmount(() => clearTimeout(undoTimer))
+
+const props = defineProps({
+  /** 복습 한 화면의 탭 안 (NU-3 AC9): 제목 h2, 바깥 폭·여백 없음 */
+  embedded: { type: Boolean, default: false },
+})
 
 const total = computed(() => items.value.length)
 const current = computed(() => items.value[index.value] ?? null)
@@ -214,15 +220,19 @@ load()
 </script>
 
 <template>
-  <section class="mx-auto max-w-[1180px]">
+  <section :class="props.embedded ? undefined : 'mx-auto max-w-[1180px]'">
     <header class="mb-4">
-      <h1 class="text-2xl font-bold text-text">오늘 복습</h1>
+      <component :is="props.embedded ? 'h2' : 'h1'" class="text-2xl font-bold text-text"
+        >오늘 복습</component
+      >
       <p class="mt-1 mb-0 flex items-baseline gap-3 text-sm text-text-muted">
         <span v-if="total && !finished" class="font-num" data-position
           >{{ index + 1 }} / {{ total }}</span
         >
-        <!-- 이슈 466: 하단 탭 "복습"이 이 화면으로 오므로 계획 목록은 여기서 연다 -->
-        <RouterLink to="/review-plans" data-action="review-plans">복습 계획</RouterLink>
+        <!-- 이슈 466: 하단 탭 "복습"이 이 화면으로 오므로 계획 목록은 여기서 연다 (복습 한 화면 안에서는 탭이 대신한다, NU-3 AC9) -->
+        <RouterLink v-if="!props.embedded" to="/review?tab=plans" data-action="review-plans"
+          >복습 계획</RouterLink
+        >
       </p>
     </header>
 
@@ -301,7 +311,7 @@ load()
               <BaseBadge tone="primary">{{ milestone }}일 연속 학습했어요</BaseBadge>
             </p>
             <div class="mt-1 flex flex-wrap justify-center gap-2">
-              <BaseButton variant="secondary" to="/review-plans">복습 계획 보기</BaseButton>
+              <BaseButton variant="secondary" to="/review?tab=plans">복습 계획 보기</BaseButton>
               <BaseButton variant="ghost" to="/dashboard">대시보드</BaseButton>
             </div>
           </div>

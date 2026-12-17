@@ -123,10 +123,10 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h2>{{ todayTitle }}</h2>
           <span class="flex gap-3">
-            <RouterLink to="/wrong-notes" class="text-sm" data-action="wrong-notes"
+            <RouterLink to="/review?tab=wrong" class="text-sm" data-action="wrong-notes"
               >오답 노트</RouterLink
             >
-            <RouterLink to="/review-plans" class="text-sm">복습 계획 보기</RouterLink>
+            <RouterLink to="/review?tab=plans" class="text-sm">복습 계획 보기</RouterLink>
           </span>
         </div>
         <p v-if="today.loading.value" class="text-text-muted">불러오는 중…</p>

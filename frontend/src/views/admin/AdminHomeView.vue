@@ -39,9 +39,11 @@ const CARDS = {
 const route = useRoute()
 const reduced = useReducedMotion()
 
-// matched[0]은 /admin 부모 route 레코드다 (AdminLayout과 같은 목록)
+// matched[0]은 /admin 부모 route 레코드다 (AdminLayout과 같은 목록). 메뉴의 "관리자 홈"(지금 이 화면)은 카드로 두지 않는다 (NU-3 AC31)
 const cards = computed(() =>
-  adminNavItems(route.matched[0]).map((item) => ({ ...item, ...CARDS[item.to.name] })),
+  adminNavItems(route.matched[0])
+    .filter((item) => item.to.name !== 'admin-home')
+    .map((item) => ({ ...item, ...CARDS[item.to.name] })),
 )
 
 // 길 그리기: 동작 줄이기면 transition 없이 바로 끝 상태

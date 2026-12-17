@@ -152,7 +152,9 @@ describe('QuizView (F-14 SC-08)', () => {
       '틀린 개념 1개를 11월 20일 복습 계획에 추가했어요.',
     )
     // F-15 AC12: 문구 뒤에 복습 계획 링크
-    expect(wrapper.find('[data-action="review-plans"]').attributes('href')).toBe('/review-plans')
+    expect(wrapper.find('[data-action="review-plans"]').attributes('href')).toBe(
+      '/review?tab=plans',
+    )
     expect(wrapper.find('input[type="radio"]').exists()).toBe(false)
   })
 
@@ -405,7 +407,7 @@ describe('QuizView (F-14 SC-08)', () => {
 
       const back = wrapper.find('[data-action="back"]')
       expect(back.text()).toBe('← 오답 노트로 돌아가기')
-      expect(back.attributes('href')).toBe('/wrong-notes')
+      expect(back.attributes('href')).toBe('/review?tab=wrong') // NU-3 AC10
     })
 
     it('AC14 조회 중에 분석이 바뀌면 늦게 온 이전 분석의 응답을 버린다', async () => {

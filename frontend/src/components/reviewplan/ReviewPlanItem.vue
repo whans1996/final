@@ -141,7 +141,7 @@ const learnState = computed(() => {
       <template v-else-if="learnState === 'LEARNED'">학습함</template>
       <template v-else>
         읽음 · 퀴즈를 맞히면 학습함 ·
-        <RouterLink to="/wrong-notes" data-action="item-wrong-notes">오답 노트</RouterLink>
+        <RouterLink to="/review?tab=wrong" data-action="item-wrong-notes">오답 노트</RouterLink>
       </template>
     </p>
     <p v-if="error" class="mt-1 ms-14 text-sm text-danger" role="alert" data-message="item-error">

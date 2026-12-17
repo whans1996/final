@@ -131,3 +131,56 @@ describe('AppHeader (NU-1c 아이콘 버튼)', () => {
     }
   })
 })
+
+// NU-3 AC13: 회원 셸 헤더의 이동 경로 (로고와 검색 사이, ≥1024만, <1280은 묶음 이름 없이)
+describe('AppHeader 이동 경로 (NU-3 AC13)', () => {
+  const crumbs = [
+    { kind: 'group', label: '학습' },
+    { kind: 'screen', label: '복습' },
+    { kind: 'tab', label: '틀린 문항' },
+  ]
+
+  it('AC13 nav[aria-label="이동 경로"]가 로고와 검색 사이에 "묶음 / 화면 / 탭"을 그리고 마지막 칸이 aria-current="page"다', async () => {
+    const wrapper = await mountHeader({}, { member: true, crumbs })
+    const nav = wrapper.get('nav[aria-label="이동 경로"]')
+
+    expect(nav.findAll('li').map((li) => li.text())).toEqual(['학습', '/복습', '/틀린 문항'])
+    const current = nav.findAll('[aria-current="page"]')
+    expect(current).toHaveLength(1)
+    expect(current[0].text()).toBe('틀린 문항')
+    // 순서: 로고 → 이동 경로 → 검색
+    const row = wrapper.get('header > div').element
+    const order = [...row.children].map((el) =>
+      el.matches('[data-logo]')
+        ? 'logo'
+        : el.matches('nav[aria-label="이동 경로"]')
+          ? 'crumbs'
+          : el.querySelector('form[role="search"]')
+            ? 'search'
+            : null,
+    )
+    expect(order.filter(Boolean)).toEqual(['logo', 'crumbs', 'search'])
+  })
+
+  it('AC13 1024 미만은 숨기고(lg:flex), 묶음 칸과 그 뒤 구분자는 1280부터 보인다(xl)', async () => {
+    const wrapper = await mountHeader({}, { member: true, crumbs })
+    const nav = wrapper.get('nav[aria-label="이동 경로"]')
+
+    expect(nav.classes()).toEqual(expect.arrayContaining(['hidden', 'lg:flex']))
+    const [group, screen] = nav.findAll('li')
+    expect(group.attributes('data-crumb')).toBe('group')
+    expect(group.classes()).toEqual(expect.arrayContaining(['hidden', 'xl:flex']))
+    expect(screen.classes()).not.toContain('hidden')
+    expect(screen.get('[aria-hidden="true"]').classes()).toEqual(
+      expect.arrayContaining(['hidden', 'xl:inline']),
+    )
+  })
+
+  it('AC13 검색 줄은 그대로 있고, 이동 경로가 없으면(비회원 셸) 그리지 않는다', async () => {
+    const member = await mountHeader({}, { member: true, crumbs })
+    expect(member.findAll('form[role="search"]')).toHaveLength(1)
+
+    const guest = await mountHeader()
+    expect(guest.find('nav[aria-label="이동 경로"]').exists()).toBe(false)
+  })
+})

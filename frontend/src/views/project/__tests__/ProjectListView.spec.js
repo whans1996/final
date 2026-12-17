@@ -41,10 +41,13 @@ describe('ProjectListView (P-1a AC14)', () => {
     })
   })
 
-  it('AC14 메뉴에 "프로젝트" 항목이 있다', () => {
+  // NU-3 AC7·AC8: 옆 메뉴는 "내 프로젝트" 하나이고 프로젝트는 그 묶음 탭 줄의 "프로젝트"다
+  it('AC14 "프로젝트"는 내 프로젝트 묶음 화면이다 (meta.nav는 명령창용)', () => {
     const route = routes.find((r) => r.path === '/projects')
 
-    expect(route.meta.nav).toMatchObject({ label: '프로젝트', show: 'user', group: 'code' }) // WP-12b AC8 내 코드
+    expect(route.meta.nav).toMatchObject({ label: '프로젝트', show: 'user' })
+    expect(route.meta.nav.group).toBeUndefined()
+    expect(route.meta).toMatchObject({ navSection: 'projects', sectionTabs: 'projects' })
   })
 
   it('AC14 프로젝트 카드에 이름·저장소 표시·버전 수·최신 버전·수준 배지가 있고 상세로 간다', async () => {

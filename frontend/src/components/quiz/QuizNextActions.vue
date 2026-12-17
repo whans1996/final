@@ -68,7 +68,7 @@ const hasAny = computed(
         <RouterLink v-if="retryTo" :to="retryTo" data-next="wrong" @click="emit('retry-wrong')"
           >틀린 {{ wrongCount }}문항만 다시 풀기</RouterLink
         >
-        <RouterLink v-else to="/wrong-notes" data-next="wrong"
+        <RouterLink v-else to="/review?tab=wrong" data-next="wrong"
           >틀린 {{ wrongCount }}문항 오답 노트에서 다시 보기</RouterLink
         >
       </li>

@@ -238,7 +238,10 @@ describe('TodayReviewView (WP-7 AC10)', () => {
 
     expect(wrapper.find('[data-action="continue-quiz"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="empty-interview"]').attributes('href')).toBe('/interview')
-    expect(wrapper.find('[data-action="review-plans"]').attributes('href')).toBe('/review-plans')
+    // NU-3 AC10: 새 주소(복습 한 화면의 이번 주 계획 탭)를 직접 가리킨다
+    expect(wrapper.find('[data-action="review-plans"]').attributes('href')).toBe(
+      '/review?tab=plans',
+    )
   })
 
   it('WP-7 AC10 불러오기에 실패하면 오류와 다시 시도를 보인다', async () => {

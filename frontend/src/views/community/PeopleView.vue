@@ -1,6 +1,7 @@
 <script setup>
 // SC-38 함께하는 사람 (WP-13b J4 AC19). 쿼리 q가 정본이다: 입력 300ms 뒤 q를 바꾸고, q가 있으면 닉네임 검색(20명씩 "더 보기"),
 // 없으면 추천 목록(팔로잉의 팔로잉 → 팔로워 많은 순)을 보인다.
+// NU-3 AC11: 피드의 "사람 찾기" 탭(/feed?tab=people)으로 embedded일 때는 제목이 h2이고 바깥 폭·여백을 뺀다. q는 다른 쿼리(tab)를 지키며 바꾼다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -10,6 +11,11 @@ import { PEOPLE_PAGE_SIZE, fetchRecommendations, searchUsers } from '@/api/users
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useMoreList } from '@/composables/useMoreList'
+
+const props = defineProps({
+  /** 피드 탭 안 (NU-3 AC11): 제목 h2, 바깥 폭·여백 없음 */
+  embedded: { type: Boolean, default: false },
+})
 
 const DEBOUNCE_MS = 300
 
@@ -71,9 +77,13 @@ watch(
 
 <template>
   <!-- NU-1h AC-H1 (시안 Q-Social 사람): 제목 + 리드 한 줄, 닉네임 찾기, 사람 행. 연출은 팔로우 체크 하나 (PersonRow) -->
-  <section class="mx-auto max-w-[820px] py-8">
-    <header class="mt-2 mb-6">
-      <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">함께하는 사람</h1>
+  <section :class="props.embedded ? undefined : 'mx-auto max-w-[820px] py-8'">
+    <header :class="props.embedded ? 'mb-6' : 'mt-2 mb-6'">
+      <component
+        :is="props.embedded ? 'h2' : 'h1'"
+        class="m-0 text-2xl font-black tracking-[-0.02em]"
+        >함께하는 사람</component
+      >
       <p class="mt-2 max-w-[68ch] text-text-muted">
         팔로우하면 그 사람의 공개 분석·리뷰·챌린지가 피드에 보여요.
       </p>

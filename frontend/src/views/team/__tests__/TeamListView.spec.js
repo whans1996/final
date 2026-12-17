@@ -55,12 +55,13 @@ describe('TeamListView SC-22 (F-20a AC12)', () => {
     vi.restoreAllMocks()
   })
 
-  it('AC12 헤더 메뉴의 "팀"은 로그인 회원에게만 피드 다음에 보인다', () => {
+  // NU-3 AC7: 함께 묶음은 팀·커뮤니티 순
+  it('AC12 헤더 메뉴의 "팀"은 로그인 회원에게만 커뮤니티 앞에 보인다', () => {
     const guest = navItems(routes, { isLoggedIn: false, isAdmin: false }).map((i) => i.label)
     const user = navItems(routes, { isLoggedIn: true, isAdmin: false }).map((i) => i.label)
 
     expect(guest).not.toContain('팀')
-    expect(user.indexOf('팀')).toBe(user.indexOf('피드') + 1)
+    expect(user.indexOf('팀')).toBe(user.indexOf('커뮤니티') - 1)
   })
 
   it('AC12 비로그인은 /login?redirect=/teams로 간다', () => {

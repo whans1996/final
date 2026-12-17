@@ -229,7 +229,7 @@ async function grade(value) {
       </BaseButton>
       <p v-if="addedDate" class="m-0 text-sm" data-message="review-plan-added">
         {{ planDateLabel(addedDate) }} 복습 계획에 추가했어요.
-        <RouterLink to="/review-plans" data-action="review-plans">복습 계획 보기</RouterLink>
+        <RouterLink to="/review?tab=plans" data-action="review-plans">복습 계획 보기</RouterLink>
       </p>
     </div>
     <p v-if="error" class="m-0 text-sm text-danger" role="alert" data-message="review-plan-error">

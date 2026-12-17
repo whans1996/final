@@ -11,6 +11,8 @@
 // 풀면 평가를 되돌린다(다음 회차를 뺀다). 미래 TODO는 아직 평가할 수 없어(REVIEW_PLAN_003) 지금처럼 완료 체크다. 오늘·밀린 TODO
 // 옆에는 "평가하기"(/review?plan=id). 삭제는 그 자리에 "삭제했어요 · 되돌리기"를 UNDO_MS 보이고, 지나거나 화면을 떠날 때·기간을
 // 옮길 때 그때 DELETE를 보낸다.
+// NU-3 AC9: 복습 한 화면(ReviewHubView)의 "이번 주 계획" 탭(/review?tab=plans)으로 embedded일 때는 제목이 h2이고 바깥 폭을 뺀다.
+// 기간 쿼리(?from=&to=)는 다른 쿼리(tab)를 지키며 바꾼다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
@@ -32,6 +34,11 @@ import { useReducedMotion } from '@/composables/useReducedMotion'
 import { PEN_MS } from '@/components/motion/RedPen.vue'
 import { todayAllDone } from '@/utils/reward'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+
+const props = defineProps({
+  /** 복습 한 화면의 탭 안 (NU-3 AC9): 제목 h2, 바깥 폭 없음 */
+  embedded: { type: Boolean, default: false },
+})
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 /** 삭제를 되돌릴 수 있는 시간 (WP-7 AC31) */
@@ -402,12 +409,12 @@ watch(
 </script>
 
 <template>
-  <section class="mx-auto max-w-[760px]">
-    <h1 class="mb-4">복습 계획</h1>
+  <section :class="props.embedded ? 'max-w-[760px]' : 'mx-auto max-w-[760px]'">
+    <component :is="props.embedded ? 'h2' : 'h1'" class="mb-4">복습 계획</component>
     <p class="text-sm text-text-muted">
       틀린 문항은
-      <RouterLink to="/wrong-notes" data-action="wrong-notes">오답 노트</RouterLink>에서 다시 볼 수
-      있어요.
+      <RouterLink to="/review?tab=wrong" data-action="wrong-notes">오답 노트</RouterLink>에서 다시
+      볼 수 있어요.
     </p>
 
     <div v-if="data" class="flex flex-wrap items-center justify-between gap-3">

@@ -1,26 +1,34 @@
-// 복습 계획 (A F-15), 오늘 복습 (A WP-7)
+// 복습 (A F-15 복습 계획, A WP-7 오늘 복습, A L-1b 오답 노트)
+// NU-3 AC9: /review 한 화면에 탭 3개(오늘·이번 주 계획 ?tab=plans·틀린 문항 ?tab=wrong). 옛 주소(/review-plans·/wrong-notes)는
+// 쿼리(기간 ?from=&to= 등)를 지켜 그 탭으로 보낸다 (AC10). 이름(review-plans·wrong-notes)으로 가는 링크도 그대로 풀린다
+export const REVIEW_TABS = { plans: '이번 주 계획', wrong: '틀린 문항' }
+
 export default [
   {
-    // WP-7 AC10 오늘 복습: 한 장씩 보고 4버튼으로 평가
+    // WP-7 AC10 오늘 복습(기본 탭, ?plan=id면 그 카드부터) · F-15 복습 계획 · L-1b 오답 노트
     path: '/review',
     name: 'today-review',
-    component: () => import('@/views/reviewplan/TodayReviewView.vue'),
+    component: () => import('@/views/reviewplan/ReviewHubView.vue'),
     meta: {
-      title: '오늘 복습',
+      title: '복습',
       requiresAuth: true,
-      nav: { label: '오늘 복습', order: 29, show: 'user', group: 'learn', icon: 'CalendarCheck' },
+      nav: { label: '복습', order: 29, show: 'user', group: 'learn', icon: 'RotateCcw' },
+      navSection: 'review',
+      tabs: REVIEW_TABS,
     },
   },
   {
-    // SC-11 복습 계획
+    // SC-11 복습 계획 → /review?tab=plans
     path: '/review-plans',
     name: 'review-plans',
-    component: () => import('@/views/reviewplan/ReviewPlanView.vue'),
-    meta: {
-      title: '복습 계획',
-      requiresAuth: true,
-      // 이슈 466: 하단 탭 "복습"은 오늘 복습(/review)이라 계획 목록은 이름을 나눈다
-      nav: { label: '복습 계획', order: 30, show: 'user', group: 'learn', icon: 'RotateCcw' },
-    },
+    redirect: (to) => ({ path: '/review', query: { ...to.query, tab: 'plans' } }),
+    meta: { title: '복습 계획' },
+  },
+  {
+    // SC-27 오답 노트 → /review?tab=wrong
+    path: '/wrong-notes',
+    name: 'wrong-notes',
+    redirect: (to) => ({ path: '/review', query: { ...to.query, tab: 'wrong' } }),
+    meta: { title: '오답 노트' },
   },
 ]
