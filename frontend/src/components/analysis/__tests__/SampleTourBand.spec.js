@@ -20,7 +20,7 @@ function mountBand(props) {
 
 describe('SampleTourBand', () => {
   it('AC16 1 설명 → 2 개념 카드 → 3 퀴즈를 보이고, 단계를 누르면 그 탭을 알린다', async () => {
-    const wrapper = mountBand({ tab: 'overview', guest: true })
+    const wrapper = mountBand({ tab: 'structure', guest: true })
     const stations = wrapper.findAll('[data-station]')
     expect(stations.map((s) => s.text())).toEqual(['1 설명', '2 개념 카드', '3 퀴즈'])
 

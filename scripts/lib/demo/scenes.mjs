@@ -156,8 +156,14 @@ async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
   await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=files`);
   const summarySel = '[data-section=file-detail] [data-paragraph=summary] [data-text=paragraph]';
   await page.locator('[data-file-id]').first().click();
+  // AX-1 AC34: 주인에게는 "먼저 내 말로 설명해 보기"가 위에 있고 AI 설명은 접혀 있다 → "AI 설명 열기"를 누른다 (한 번 열면 기억)
+  await page.locator(`${summarySel}, [data-action=open-ai]`).first().waitFor();
+  if (await page.locator('[data-action=open-ai]').isVisible()) await page.locator('[data-action=open-ai]').click();
   await page.locator(summarySel).first().waitFor();
   const original = (await page.locator(summarySel).first().textContent()).trim();
+  // AX-1 AC40: 수준 3칸은 머리 한 줄 바의 ▾ 안에 있다
+  const details = page.locator('[data-action=toggle-result-details]');
+  if ((await details.getAttribute('aria-expanded')) !== 'true') await details.click();
   await page.locator('button[data-level=JUNIOR]').waitFor();
   const pressedLevel = page.locator('button[data-level][aria-pressed=true]');
   const pressed = (await pressedLevel.count()) ? await pressedLevel.first().getAttribute('data-level') : null;

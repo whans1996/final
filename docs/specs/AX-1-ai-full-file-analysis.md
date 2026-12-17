@@ -444,9 +444,9 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 - [x] C3 요청 경로 (AC22~AC25). 컨트롤러 메서드는 매핑 어노테이션 뒤 첫 메서드 이름으로 찾고(`ApiDetector.handlers`), 다음 단계는 앞 메서드 본문의 `x.메서드(` 호출 중 IMPORT 간선으로 이어진 다음 층 파일에 선언된 메서드만 잇는다 (인터페이스면 본문 있는 구현). 경로 캐시 키는 프롬프트 버전·모델을 해시에 넣어 `analysis_routes.cache_key` 하나로 둔다. 목록은 실행 흐름 탭 맨 위 "모든 요청 경로" 접힘(열 때 불러옴)
 - [x] C4 테스트·마이그레이션·보강·임베딩·변경 지도 (AC26~AC33). 보강(EXPAND)은 초안 카드를 만들지 않고 카드 목록에 없는 이름은 버린다(이름·별칭 매칭만). 보강 문항이 검수에서 모두 빠져도 단계 실패가 아니다. 요약(DIGEST·MODULE)만 캐시하고 EXPAND는 분석마다 부른다. EMBED는 mock·키 없음이면 SKIPPED(테스트는 해시 낱말 가짜 임베딩으로 `FullEmbedder`·벡터 후보를 직접 검사), 요약 문장은 `digest-summary` 접두를 붙인 해시로 같은 `code_chunk_embeddings`에 둔다. 후보 점수는 조각 유사도와 그 파일 요약 유사도 중 큰 값
 - [x] C5 내 말로 설명 쓰기 (AC34~AC39). 파일 단위 행은 `self_explanations`의 `concept_id` NULL 행이고 하루 한도·지우기·탈퇴 정리·멈춘 작업 실패 처리는 카드 단위 SQL이 표 전체로 한다. 카드 단건 조회(`GET /api/self-explanations/{id}`)는 파일 행을 보이지 않고, 화면은 파일 목록 API를 2초마다 부른다. 근거 칩은 코드에 칠한 줄(주소의 lines) 넣기와 줄 번호 입력 두 가지. 없는 파일은 404 `ANALYSIS_001`. AI 설명 펼침은 `localStorage` `vibenote.fileAiOpen`(분석:파일 최근 500개)
-- [ ] C6 결과 화면 정리 (AC40~AC44, NU-2 머지 뒤)
+- [x] C6 결과 화면 정리 (AC40~AC43, AC44는 아래 `demo.mjs --ci` 항목). 머리 바는 `ResultHeaderBar`(상태·"분석 완료"·수준 ▾·다음 할 일 링크 하나), ▾ 안에 커버리지 문구·"어떻게 골랐나요?"·수준 3칸. 관리·공유는 제목 옆 ⋯. 탭 묶음 이름은 탭 글에 섞이지 않게 묶음 첫 탭의 `::before`(대체 글 "")로 그린다(`data-group-label`). 개요는 `ProjectGlance` 접힘 카드(?glance=1·샘플이면 펼침), 옛 "바뀐 부분" 탭 컴포넌트(`AnalysisChangesTab`)는 지웠다(줄 비교는 지도 파일 패널 AC33). 샘플 띠 1단계는 코드 지도 탭
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] 평가 러너·fixture 출처 (AC45·AC46). 러너는 `-Pstage=digest`(수준 없이 한 번, `DigestEvalProbe`가 앱의 `DigestGenerator`로 모든 파일을 요약하고 검사 전 초안으로 이름 실존률·근거 줄 유효율·층 일치율·태그 준수율·스키마 적합률·추정 비율·파일당 토큰을 잰다). module·route·concept_expand·file_self_explain 단계 지표는 이 PR에 넣지 않고 follow-up 이슈로 남겼다(실호출 평가 때 같이). 출처는 `prompt-eval/fixture-provenance.json` + `FixtureProvenanceTest`(출처가 self·dev인지, 새 단계 프롬프트·fixture·스키마·태그 목록에 eval 저장소 이름이 없는지)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일, 밝음·어두움)
 - [ ] `demo.mjs --ci` 6장면 통과

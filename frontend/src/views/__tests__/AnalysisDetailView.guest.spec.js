@@ -143,7 +143,8 @@ describe('AnalysisDetailView 비회원 공개 분석 (WP-1 AC6)', () => {
   it('AC6 비회원이면 주인 전용 상태 API를 부르지 않고 상세만 1회 불러와 공개 분석을 보여 준다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
 
-    const { wrapper } = await mountGuest()
+    // AX-1 AC41: 개요는 코드 지도 탭 "프로젝트 한눈에" 카드 (?glance=1이면 펼친 채)
+    const { wrapper } = await mountGuest('/analyses/42?glance=1')
     await vi.advanceTimersByTimeAsync(6000)
     await flushPromises()
 
@@ -163,12 +164,16 @@ describe('AnalysisDetailView 비회원 공개 분석 (WP-1 AC6)', () => {
     expect(wrapper.find('[data-action="delete"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="back-to-mine"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="ask-community"]').exists()).toBe(false)
-    const tabs = wrapper.findAll('[role="tab"]').map((t) => t.text())
+    const tabs = wrapper
+      .findAll('[role="tablist"][aria-label="분석 결과"] [role="tab"]')
+      .map((t) => t.text())
     expect(tabs).not.toContain('퀴즈')
     expect(tabs).not.toContain('면접 준비')
     // WP-11 AC30: 비회원은 묻지 못한다
     expect(tabs).not.toContain('묻기')
-    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('개요')
+    expect(
+      wrapper.find('[role="tablist"][aria-label="분석 결과"] [aria-selected="true"]').text(),
+    ).toBe('코드 지도')
 
     const banner = wrapper.find('[data-section="guest-banner"]')
     expect(banner.exists()).toBe(true)
@@ -299,8 +304,8 @@ describe('AnalysisDetailView 비회원 직무로 보기 (WP-8 AC24)', () => {
     jobsApi.fetchJobFocus.mockResolvedValue(EMPTY_FOCUS)
   })
 
-  it('AC24 비회원이면 개요 자리에 "직무로 보기" 선택(6개)만 있고 배지·한 줄은 없다', async () => {
-    const { wrapper } = await mountGuest()
+  it('AC24 비회원이면 개요(프로젝트 한눈에) 자리에 "직무로 보기" 선택(6개)만 있고 배지·한 줄은 없다', async () => {
+    const { wrapper } = await mountGuest('/analyses/42?glance=1')
 
     expect(jobsApi.fetchJobFocus).toHaveBeenCalledWith(42, undefined, expect.anything())
     const select = wrapper.find('select[data-role="job-select"]')

@@ -49,6 +49,8 @@ const props = defineProps({
   dataVersion: { type: Number, default: 0 },
   // AX-1 AC18: 처음 보기. 'layers'(층 지도) | 'graph'(파일 관계)
   defaultMode: { type: String, default: 'layers' },
+  // AX-1 AC42: 예전 "바뀐 부분" 주소(?tab=changes)로 오면 "바뀐 파일만"을 켠 채 연다
+  initialChanged: { type: Boolean, default: false },
 })
 
 // selection-changed: 지도에서 분석에 넣음 (부모가 파일 수를 다시 불러온다, WP-5 AC30)
@@ -403,6 +405,7 @@ function fileLink(fileId) {
       :analysis-id="analysisId"
       :mine="mine"
       :edges="structure?.edges ?? []"
+      :initial-changed="initialChanged"
     />
     <template v-else>
       <p v-if="loading" class="text-text-muted">구조를 불러오는 중이에요…</p>

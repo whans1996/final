@@ -57,6 +57,9 @@ function status(partial) {
   }
 }
 
+// 결과 탭 줄의 탭만 (코드 지도 탭 안의 "층 지도·파일 관계" 보기 탭은 빼고, AX-1 AC41에서 코드 지도가 기본 탭이 됐다)
+const RESULT_TAB = '[role="tablist"][aria-label="분석 결과"] [role="tab"]'
+
 async function mountDetail(path = '/analyses/42') {
   const mounted = await mountAt(AnalysisDetailView, path, { beforeNavigate: login })
   await flushPromises()
@@ -130,7 +133,7 @@ describe('AnalysisDetailView (F-05a AC15)', () => {
     const { wrapper } = await mountDetail()
     await advance(2000)
 
-    expect(wrapper.find('[data-message="done"]').text()).toContain('분석이 끝났어요')
+    expect(wrapper.find('[data-message="done"]').text()).toBe('분석 완료')
     await advance(10000)
     expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(2)
   })
@@ -298,6 +301,8 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     vi.resetAllMocks()
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    // AX-1 AC41: 탭 순서가 바뀌어 세 번째 탭(실행 흐름)을 여는 테스트가 있다
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
     analysesApi.fetchAnalysisFile.mockImplementation(async (_, fileId) => ({
       ...files.find((f) => f.id === fileId),
       content: 'class A {}',
@@ -308,25 +313,72 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     vi.useRealTimers()
   })
 
-  it('NU1e AC-E1 머리 2단(상태 배지·결과 / 다음 할 일 카드)과 위에 붙는 탭 바, 탭 바 오른쪽 알약이 같은 행동이다', async () => {
+  it('AX1 AC40·AC43 머리는 한 줄 바(상태·수준 ▾·다음 할 일)이고, 다음 할 일은 바 한 곳에만 있다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     analysesApi.fetchAnalysisFlows.mockResolvedValue([])
 
     const { wrapper } = await mountDetail()
 
-    const head = wrapper.get('[data-section="result-head"]')
-    expect(head.find('[data-message="done"]').exists()).toBe(true)
-    const card = head.get('[data-section="next-action"]')
-    expect(card.find('h2').text()).toBe('다음 할 일')
-    expect(card.get('[data-e2e="next-action"]').text()).toBe('실행 흐름 하나 만들기 →')
-    const bar = wrapper.get('[data-tabs-bar]')
-    expect(bar.classes()).toEqual(expect.arrayContaining(['sticky', 'top-14']))
-    expect(bar.get('[data-next-pill]').text()).toBe('다음 할 일 · 실행 흐름 하나 만들기 →')
+    const bar = wrapper.get('[data-section="result-bar"]')
+    expect(bar.find('[data-status="badge"]').exists()).toBe(true)
+    expect(bar.get('[data-message="done"]').text()).toBe('분석 완료')
+    expect(bar.get('[data-next-link]').text()).toBe('다음: 실행 흐름 하나 만들기 →')
     expect(wrapper.findAll('[data-e2e="next-action"]')).toHaveLength(1)
+    // 오른쪽 카드·탭 줄 알약은 없다
+    expect(wrapper.find('[data-section="next-action"]').exists()).toBe(false)
+    expect(wrapper.find('[data-next-pill]').exists()).toBe(false)
+    const tabsBar = wrapper.get('[data-tabs-bar]')
+    expect(tabsBar.classes()).toEqual(expect.arrayContaining(['sticky', 'top-14']))
+    // 수준 3칸·고른 기준은 ▾를 눌러야 보인다
+    const details = bar.get('[data-section="result-details"]')
+    expect(details.attributes('style')).toContain('display: none')
+    await bar.get('[data-action="toggle-result-details"]').trigger('click')
+    expect(details.attributes('style') ?? '').not.toContain('display: none')
+    expect(details.find('[data-message="coverage"]').text()).toContain('설명한 파일')
   })
 
-  it('AC13 처음부터 DONE이면 상세를 1회 불러와 제목과 개요 탭(기본)을 보여 준다', async () => {
+  it('AX1 AC40 관리·공유는 제목 옆 ⋯ 버튼이다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+
+    const { wrapper } = await mountDetail()
+
+    const toggle = wrapper.get('[data-action="toggle-manage"]')
+    expect(toggle.element.parentElement.querySelector('h1')).not.toBeNull()
+    expect(toggle.text()).toContain('⋯')
+    expect(toggle.text()).toContain('관리·공유')
+  })
+
+  it('AX1 AC41 탭 6개는 이해·확인·묻기 세 묶음이고 묶음 첫 탭에 묶음 이름이 붙는다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+
+    const { wrapper } = await mountDetail()
+
+    const tabs = wrapper.findAll(RESULT_TAB)
+    expect(tabs.map((t) => t.attributes('data-tab-group'))).toEqual([
+      'understand',
+      'understand',
+      'understand',
+      'check',
+      'check',
+      'ask',
+    ])
+    expect(tabs.map((t) => t.attributes('data-group-label') ?? null)).toEqual([
+      '이해',
+      null,
+      null,
+      '확인',
+      null,
+      '묻기',
+    ])
+    // 묶음 이름은 ::before(대체 글 "")라 탭 이름에 섞이지 않는다
+    expect(tabs[0].text()).toBe('코드 지도')
+    expect(tabs[3].classes()).toEqual(expect.arrayContaining(['border-l']))
+  })
+
+  it('AC13 처음부터 DONE이면 상세를 1회 불러와 제목과 코드 지도 탭(기본, AX-1 AC41)을 보여 준다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
 
@@ -335,19 +387,22 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(analysesApi.fetchAnalysis).toHaveBeenCalledTimes(1)
     expect(analysesApi.fetchAnalysis).toHaveBeenCalledWith(42, { signal: expect.any(AbortSignal) })
     expect(wrapper.find('h1').text()).toBe('todo-app')
-    const tabs = wrapper.findAll('[role="tab"]')
+    const tabs = wrapper.findAll(RESULT_TAB)
     expect(tabs.map((t) => t.text())).toEqual([
-      '개요',
       '코드 지도',
       '파일',
       '실행 흐름',
       '개념',
       '퀴즈',
-      '면접 준비',
       '묻기',
     ])
     expect(tabs[0].attributes('aria-selected')).toBe('true')
-    expect(wrapper.find('[data-section="summary"]').text()).toContain('Todo 서비스')
+    // 옛 개요는 코드 지도 탭 맨 위 "프로젝트 한눈에" 접힘 카드다
+    const glance = wrapper.get('[data-panel="structure"] [data-section="project-glance"]')
+    expect(glance.find('[data-section="summary"]').exists()).toBe(false)
+    await glance.get('button').trigger('click')
+    await flushPromises()
+    expect(glance.find('[data-section="summary"]').text()).toContain('Todo 서비스')
     expect(analysesApi.fetchAnalysisFiles).not.toHaveBeenCalled()
   })
 
@@ -390,7 +445,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
 
     expect(analysesApi.fetchAnalysis).toHaveBeenCalledTimes(2)
     expect(wrapper.find('h1').text()).toBe('todo-app')
-    expect(wrapper.findAll('[role="tab"]')).toHaveLength(8) // WP-11 AC30 묻기 탭 포함
+    expect(wrapper.findAll(RESULT_TAB)).toHaveLength(6) // WP-11 AC30 묻기 탭 포함 (AX-1 AC41 6탭)
   })
 
   it('AC13 FAILED면 결과 탭 없이 F-05a 실패 화면 그대로다', async () => {
@@ -453,27 +508,27 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     const { wrapper, router } = await mountDetail()
 
-    await wrapper.findAll('[role="tab"]')[2].trigger('mousedown', { button: 0 })
+    await wrapper.find('[data-tab="files"]').trigger('mousedown', { button: 0 })
     await flushPromises()
 
     expect(router.currentRoute.value.query).toEqual({ tab: 'files' })
-    expect(wrapper.findAll('[role="tab"]')[2].attributes('aria-selected')).toBe('true')
+    expect(wrapper.find('[data-tab="files"]').attributes('aria-selected')).toBe('true')
     expect(wrapper.findAll('[data-file-id]')).toHaveLength(2)
   })
 
-  it('WP5_AC5 탭 줄은 BaseTabs(← → 키는 BaseTabs AC11)이고 두 번째 "코드 지도"를 고르면 ?tab=structure다', async () => {
+  it('WP5_AC5 탭 줄은 BaseTabs(← → 키는 BaseTabs AC11)이고 두 번째 "파일"을 고르면 ?tab=files다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     const { wrapper, router } = await mountDetail()
 
-    const tabs = wrapper.findAll('[data-tabs="analysis"] [role="tablist"] [role="tab"]')
-    expect(tabs[1].attributes('data-tab')).toBe('structure')
-    expect(tabs[1].text()).toBe('코드 지도')
+    const tabs = wrapper.findAll(RESULT_TAB)
+    expect(tabs[1].attributes('data-tab')).toBe('files')
+    expect(tabs[1].text()).toBe('파일')
     await tabs[1].trigger('mousedown', { button: 0 })
     await flushPromises()
 
-    expect(router.currentRoute.value.query.tab).toBe('structure')
-    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('코드 지도')
+    expect(router.currentRoute.value.query.tab).toBe('files')
+    expect(wrapper.find(`${RESULT_TAB}[aria-selected="true"]`).text()).toBe('파일')
   })
 
   it('WP5_AC5 키보드로 옮긴 탭은 방문 기록을 쌓지 않고(replace), 누른 탭은 기록에 남긴다(push)', async () => {
@@ -482,13 +537,13 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     const { wrapper, router } = await mountDetail()
     const replace = vi.spyOn(router, 'replace')
     const push = vi.spyOn(router, 'push')
-    const tabs = () => wrapper.findAll('[data-tabs="analysis"] [role="tablist"] [role="tab"]')
+    const tabs = () => wrapper.findAll(RESULT_TAB)
 
     await tabs()[0].trigger('keydown', { key: 'ArrowRight' })
     await tabs()[1].trigger('mousedown', { button: 0 })
     await flushPromises()
     expect(replace).toHaveBeenCalledTimes(1)
-    expect(router.currentRoute.value.query.tab).toBe('structure')
+    expect(router.currentRoute.value.query.tab).toBe('files')
 
     await tabs()[2].trigger('pointerdown')
     await tabs()[2].trigger('mousedown', { button: 0 })
@@ -519,10 +574,12 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(analysesApi.fetchAnalysis).toHaveBeenCalledTimes(1)
   })
 
-  it('AC13 개요의 읽는 순서를 누르면 파일 탭에서 그 파일을 선택한다', async () => {
+  it('AC13 개요(프로젝트 한눈에)의 읽는 순서를 누르면 파일 탭에서 그 파일을 선택한다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
-    const { wrapper, router } = await mountDetail()
+    // AX-1 AC42: 예전 개요 주소는 코드 지도 탭에서 한눈에 카드를 펼친 채 연다
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=overview')
+    expect(router.currentRoute.value.query).toEqual({ tab: 'structure', glance: '1' })
 
     await wrapper.find('[data-section="reading-order"] a').trigger('click')
     await flushPromises()
@@ -562,7 +619,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
 
     const { wrapper, router } = await mountDetail('/analyses/42?tab=flows')
 
-    expect(wrapper.findAll('[role="tab"]')[3].attributes('aria-selected')).toBe('true')
+    expect(wrapper.find('[data-tab="flows"]').attributes('aria-selected')).toBe('true')
     expect(analysesApi.fetchAnalysisFlows).toHaveBeenCalledWith(42)
     expect(wrapper.find('input[data-api="GET /api/todos"]').exists()).toBe(true)
 
@@ -572,7 +629,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(router.currentRoute.value.query).toEqual({ tab: 'files', file: '101', lines: '12-30' })
   })
 
-  it('F-21a AC14 구조 탭은 개요 다음이고, ?tab=structure로 열면 복원하며 연결 목록의 파일을 누르면 파일 탭으로 간다', async () => {
+  it('F-21a AC14 구조(코드 지도) 탭은 첫 탭이고, ?tab=structure로 열면 복원하며 연결 목록의 파일을 누르면 파일 탭으로 간다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     analysesApi.fetchAnalysisStructure.mockResolvedValue({
@@ -588,9 +645,9 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
 
     const { wrapper, router } = await mountDetail('/analyses/42?tab=structure')
 
-    const tabs = wrapper.findAll('[role="tab"]')
-    expect(tabs[1].text()).toBe('코드 지도')
-    expect(tabs[1].attributes('aria-selected')).toBe('true')
+    const tabs = wrapper.findAll(RESULT_TAB)
+    expect(tabs[0].text()).toBe('코드 지도')
+    expect(tabs[0].attributes('aria-selected')).toBe('true')
     expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42, { scope: 'all' })
     // AX-1 AC18: 기본은 층 지도라 그래프는 "파일 관계" 보기에서 본다
     await wrapper.find('[data-view="graph"]').trigger('click')
@@ -618,9 +675,9 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
 
     const { wrapper } = await mountDetail('/analyses/42?tab=map')
 
-    const tabs = wrapper.findAll('[role="tab"]')
-    expect(tabs[1].text()).toBe('코드 지도')
-    expect(tabs[1].attributes('aria-selected')).toBe('true')
+    const tabs = wrapper.findAll(RESULT_TAB)
+    expect(tabs[0].text()).toBe('코드 지도')
+    expect(tabs[0].attributes('aria-selected')).toBe('true')
     expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42, { scope: 'all' })
   })
 
@@ -690,7 +747,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
 
     const { wrapper } = await mountDetail('/analyses/42?tab=structure')
 
-    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('코드 지도')
+    expect(wrapper.find(`${RESULT_TAB}[aria-selected="true"]`).text()).toBe('코드 지도')
     await wrapper.find('[data-view="graph"]').trigger('click')
     expect(wrapper.find('[data-message="no-edges"]').exists()).toBe(true)
   })
@@ -746,18 +803,16 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
 
     const { wrapper, router } = await mountDetail('/analyses/42?tab=concepts')
 
-    const tabs = wrapper.findAll('[role="tab"]')
+    const tabs = wrapper.findAll(RESULT_TAB)
     expect(tabs.map((t) => t.text())).toEqual([
-      '개요',
       '코드 지도',
       '파일',
       '실행 흐름',
       '개념',
       '퀴즈',
-      '면접 준비',
       '묻기',
     ])
-    expect(tabs[4].attributes('aria-selected')).toBe('true')
+    expect(tabs[3].attributes('aria-selected')).toBe('true')
     expect(analysesApi.fetchAnalysisConcepts).toHaveBeenCalledWith(42)
     expect(wrapper.find('[data-concept-id="12"]').exists()).toBe(true)
 
@@ -783,18 +838,16 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
 
     const { wrapper } = await mountDetail('/analyses/42?tab=quiz')
 
-    const tabs = wrapper.findAll('[role="tab"]')
+    const tabs = wrapper.findAll(RESULT_TAB)
     expect(tabs.map((t) => t.text())).toEqual([
-      '개요',
       '코드 지도',
       '파일',
       '실행 흐름',
       '개념',
       '퀴즈',
-      '면접 준비',
       '묻기',
     ])
-    expect(tabs[5].attributes('aria-selected')).toBe('true')
+    expect(tabs[4].attributes('aria-selected')).toBe('true')
     expect(quizzesApi.fetchAnalysisQuiz).toHaveBeenCalledWith(42)
     expect(wrapper.find('[data-message="count"]').text()).toBe('객관식 5문항')
     expect(wrapper.find('[data-action="start-quiz"]').attributes('href')).toBe('/analyses/42/quiz')
@@ -824,9 +877,9 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     await flushPromises()
     expect(wrapper.find('[data-message="generating"]').exists()).toBe(true)
 
-    await wrapper.findAll('[role="tab"]')[0].trigger('mousedown', { button: 0 })
+    await wrapper.findAll(RESULT_TAB)[0].trigger('mousedown', { button: 0 })
     await flushPromises()
-    await wrapper.findAll('[role="tab"]')[5].trigger('mousedown', { button: 0 })
+    await wrapper.find('[data-tab="quiz"]').trigger('mousedown', { button: 0 })
     await flushPromises()
 
     expect(wrapper.find('[data-message="generating"]').exists()).toBe(true)
@@ -1105,8 +1158,7 @@ describe('AnalysisDetailView 분석 관리·공개 분석 (F-19)', () => {
     const owner = wrapper.find('[data-section="owner"] a')
     expect(owner.text()).toBe('vibecoder님의 분석')
     expect(owner.attributes('href')).toBe('/users/7')
-    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).toEqual([
-      '개요',
+    expect(wrapper.findAll(RESULT_TAB).map((t) => t.text())).toEqual([
       '코드 지도',
       '파일',
       '실행 흐름',
@@ -1114,8 +1166,8 @@ describe('AnalysisDetailView 분석 관리·공개 분석 (F-19)', () => {
       // WP-11 AC30: 로그인한 회원에게는 남의 분석에도 묻기 탭
       '묻기',
     ])
-    // ?tab=quiz로 들어와도 개요
-    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('개요')
+    // ?tab=quiz로 들어와도 코드 지도
+    expect(wrapper.find(`${RESULT_TAB}[aria-selected="true"]`).text()).toBe('코드 지도')
     expect(wrapper.find('[aria-label="분석 관리"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="ask-community"]').exists()).toBe(false)
     expect(wrapper.find('[data-section="memo"]').exists()).toBe(false)
@@ -1389,34 +1441,30 @@ describe('AnalysisDetailView 면접 준비 탭 (I-1a AC12·AC13·AC15)', () => {
     vi.useRealTimers()
   })
 
-  it('AC12 주인이면 퀴즈 뒤에 면접 준비 탭이 있고 ?tab=interview로 열면 면접 질문을 조회한다', async () => {
-    analysesApi.fetchAnalysis.mockResolvedValue(detail())
-    interviewsApi.fetchInterview.mockResolvedValue({
-      analysisId: 42,
-      status: 'NONE',
-      errorCode: null,
-      errorMessage: null,
-      regenerationsLeft: 2,
-      generatedAt: null,
-      questions: null,
-    })
+  it('AX1 AC42 예전 ?tab=interview는 내 분석이면 프로젝트 면접 화면으로 바꿔 보낸다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ project: { id: 9, name: 'todo-app' }, version: { id: 3, number: 1 } }),
+    )
 
-    const { wrapper } = await mountDetail('/analyses/42?tab=interview')
+    const { router } = await mountDetail('/analyses/42?tab=interview')
 
-    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('면접 준비')
-    expect(interviewsApi.fetchInterview).toHaveBeenCalledWith(42, expect.any(Object))
-    expect(wrapper.find('[data-action="create"]').exists()).toBe(true)
+    // 면접 화면은 지연 import라 이동이 끝날 때까지 기다린다
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('project-interview'))
+    expect(router.currentRoute.value.params.id).toBe('9')
+    expect(interviewsApi.fetchInterview).not.toHaveBeenCalled()
   })
 
-  it('AC12 남의 공개 분석에는 면접 준비 탭이 없고 ?tab=interview여도 개요다', async () => {
+  it('AX1 AC42 남의 공개 분석이나 프로젝트가 없으면 ?tab=interview여도 코드 지도다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(
       detail({ mine: false, isPublic: true, owner: { id: 7, nickname: 'vibecoder' } }),
     )
 
-    const { wrapper } = await mountDetail('/analyses/42?tab=interview')
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=interview')
 
-    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).not.toContain('면접 준비')
-    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('개요')
+    expect(router.currentRoute.value.query).toEqual({ tab: 'structure' })
+    expect(wrapper.findAll(RESULT_TAB).map((t) => t.text())).not.toContain('면접 준비')
+    expect(wrapper.find(`${RESULT_TAB}[aria-selected="true"]`).text()).toBe('코드 지도')
+    expect(wrapper.find('[data-message="invalid-tab"]').exists()).toBe(false)
     expect(interviewsApi.fetchInterview).not.toHaveBeenCalled()
   })
 
@@ -1444,7 +1492,7 @@ describe('AnalysisDetailView 면접 준비 탭 (I-1a AC12·AC13·AC15)', () => {
   })
 })
 
-describe('AnalysisDetailView 바뀐 부분 탭 (P-1b AC12)', () => {
+describe('AnalysisDetailView 예전 바뀐 부분 주소 (AX-1 AC42)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -1456,109 +1504,34 @@ describe('AnalysisDetailView 바뀐 부분 탭 (P-1b AC12)', () => {
     vi.useRealTimers()
   })
 
-  const empty = {
-    base: null,
-    summary: {
-      added: 0,
-      modified: 0,
-      removed: 0,
-      unchanged: 0,
-      reusedExplanations: 0,
-      newExplanations: 0,
-    },
-    files: [],
-    removedPaths: [],
-    removedPathsTruncated: false,
-    newConcepts: [],
-  }
-
-  it('AC12 기준 버전이 있는 내 분석이면 개요·코드 지도 다음에 바뀐 부분 탭이 있고 ?tab=changes로 열면 조회한다', async () => {
+  it('AX1 AC42 ?tab=changes&base=..는 코드 지도 "바뀐 파일만"을 켠 채 열고 기준(base)을 남긴다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail({ baseVersionNumber: 1 }))
-    analysesApi.fetchAnalysisChanges.mockResolvedValue({
-      ...empty,
-      base: {
-        analysisId: 41,
-        versionId: 30,
-        versionNumber: 1,
-        commitSha: null,
-        commitMessage: null,
-        committedAt: null,
-      },
-    })
 
-    const { wrapper } = await mountDetail('/analyses/42?tab=changes')
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=changes&base=40')
 
-    const tabs = wrapper.findAll('[role="tab"]').map((t) => t.text())
-    expect(tabs.slice(0, 3)).toEqual(['개요', '코드 지도', '바뀐 부분'])
-    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('바뀐 부분')
-    expect(analysesApi.fetchAnalysisChanges).toHaveBeenCalledWith(42, expect.any(Object))
-    expect(wrapper.find('[data-summary]').text()).toContain('v1과 비교')
-  })
-
-  it('AC12 기준 버전이 없으면 바뀐 부분 탭이 없고 ?tab=changes여도 개요다', async () => {
-    analysesApi.fetchAnalysis.mockResolvedValue(detail({ baseVersionNumber: null }))
-
-    const { wrapper } = await mountDetail('/analyses/42?tab=changes')
-
-    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).not.toContain('바뀐 부분')
-    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('개요')
-    expect(analysesApi.fetchAnalysisChanges).not.toHaveBeenCalled()
-  })
-
-  it('AC12 남의 공개 분석에는 기준 버전이 있어도 바뀐 부분 탭이 없다', async () => {
-    analysesApi.fetchAnalysis.mockResolvedValue(
-      detail({
-        mine: false,
-        isPublic: true,
-        owner: { id: 7, nickname: 'vibecoder' },
-        baseVersionNumber: 1,
-      }),
+    expect(router.currentRoute.value.query).toEqual({ tab: 'structure', changed: '1', base: '40' })
+    expect(wrapper.find(`${RESULT_TAB}[aria-selected="true"]`).text()).toBe('코드 지도')
+    expect(wrapper.findAll(RESULT_TAB).map((t) => t.text())).not.toContain('바뀐 부분')
+    expect(wrapper.findComponent({ name: 'AnalysisStructureTab' }).props('initialChanged')).toBe(
+      true,
     )
-
-    const { wrapper } = await mountDetail('/analyses/42?tab=changes')
-
-    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).not.toContain('바뀐 부분')
     expect(analysesApi.fetchAnalysisChanges).not.toHaveBeenCalled()
   })
 
-  it('AC12 바뀐 파일을 누르면 파일 탭에서 그 파일을 연다', async () => {
-    analysesApi.fetchAnalysis.mockResolvedValue(detail({ baseVersionNumber: 1 }))
-    analysesApi.fetchAnalysisFile.mockImplementation(async (_, fileId) => ({
-      ...files.find((f) => f.id === fileId),
-      content: 'a',
-    }))
-    analysesApi.fetchAnalysisChanges.mockResolvedValue({
-      ...empty,
-      base: {
-        analysisId: 41,
-        versionId: 30,
-        versionNumber: 1,
-        commitSha: null,
-        commitMessage: null,
-        committedAt: null,
-      },
-      summary: { ...empty.summary, added: 1 },
-      files: [
-        {
-          fileId: 102,
-          path: 'src/TodoService.java',
-          change: 'ADDED',
-          selected: true,
-          explanationReused: false,
-          role: '서비스',
-        },
-      ],
-    })
+  it('AX1 AC42 ?tab=overview는 코드 지도에서 "프로젝트 한눈에"를 펼친 채 연다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
 
-    const { wrapper, router } = await mountDetail('/analyses/42?tab=changes')
-    await wrapper.find('[data-action="open-file"]').trigger('click')
-    await flushPromises()
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=overview')
 
-    expect(router.currentRoute.value.query).toEqual({ tab: 'files', file: '102' })
+    expect(router.currentRoute.value.query).toEqual({ tab: 'structure', glance: '1' })
+    expect(
+      wrapper.find('[data-section="project-glance"] [data-section="summary"]').text(),
+    ).toContain('Todo 서비스')
+    expect(wrapper.find('[data-message="invalid-tab"]').exists()).toBe(false)
   })
 })
 
-describe('AnalysisDetailView 코드 검색·내보내기·버전 골라 비교 (WP-11 AC14·AC15·AC17)', () => {
+describe('AnalysisDetailView 코드 검색·내보내기 (WP-11 AC14·AC15)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -1572,74 +1545,6 @@ describe('AnalysisDetailView 코드 검색·내보내기·버전 골라 비교 (
 
   afterEach(() => {
     vi.useRealTimers()
-  })
-
-  const v2 = { id: 31, number: 2, commitSha: null, commitMessage: null, committedAt: null }
-  const changesFor = (baseId) => ({
-    base: {
-      analysisId: baseId,
-      versionId: 30,
-      versionNumber: 1,
-      commitSha: null,
-      commitMessage: null,
-      committedAt: null,
-    },
-    summary: {
-      added: 0,
-      modified: 0,
-      removed: 0,
-      unchanged: 2,
-      reusedExplanations: 0,
-      newExplanations: 0,
-    },
-    files: [],
-    removedPaths: [],
-    removedPathsTruncated: false,
-    newConcepts: [],
-    bases: [
-      { analysisId: 41, versionNumber: 1, level: 'SENIOR', createdAt: '2026-12-08T10:00:00+09:00' },
-      {
-        analysisId: 40,
-        versionNumber: 1,
-        level: 'BEGINNER',
-        createdAt: '2026-12-05T09:30:00+09:00',
-      },
-    ],
-  })
-
-  it('AC17 증분 재분석이 아니어도 먼저 끝낸 내 분석이 있으면(canCompare) 바뀐 부분 탭이 있고, ?base=로 고른 이전 분석과 비교한다', async () => {
-    analysesApi.fetchAnalysis.mockResolvedValue(
-      detail({ baseVersionNumber: null, version: { ...v2, number: 1 }, canCompare: true }),
-    )
-    analysesApi.fetchAnalysisChanges.mockImplementation(async (_, { base }) => changesFor(base))
-
-    const { wrapper, router } = await mountDetail('/analyses/42?tab=changes&base=40')
-
-    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('바뀐 부분')
-    expect(analysesApi.fetchAnalysisChanges).toHaveBeenLastCalledWith(
-      42,
-      expect.objectContaining({ base: 40 }),
-    )
-    const select = wrapper.find('select[name="base"]')
-    expect(select.element.value).toBe('40')
-
-    await select.setValue('41')
-    await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ tab: 'changes', base: '41' })
-    expect(analysesApi.fetchAnalysisChanges).toHaveBeenLastCalledWith(
-      42,
-      expect.objectContaining({ base: 41 }),
-    )
-  })
-
-  it('AC17 기준 버전도 비교할 이전 분석도 없으면 버전 2여도 바뀐 부분 탭이 없다', async () => {
-    analysesApi.fetchAnalysis.mockResolvedValue(
-      detail({ baseVersionNumber: null, version: v2, canCompare: false }),
-    )
-
-    const { wrapper } = await mountDetail('/analyses/42?tab=changes')
-
-    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).not.toContain('바뀐 부분')
   })
 
   it('AC14 파일 탭 코드 검색 결과 줄을 누르면 ?tab=files&file=&lines=로 그 줄을 연다', async () => {
@@ -1684,7 +1589,7 @@ describe('AnalysisDetailView 코드 검색·내보내기·버전 골라 비교 (
 
     const { wrapper } = await mountDetail('/analyses/42?tab=qa')
 
-    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('묻기')
+    expect(wrapper.find(`${RESULT_TAB}[aria-selected="true"]`).text()).toBe('묻기')
     expect(wrapper.find('[data-section="code-qa"]').exists()).toBe(true)
     expect(analysesApi.fetchConversations).toHaveBeenCalledWith(42, { page: 1 }, expect.anything())
   })
@@ -1963,7 +1868,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
 
     const { wrapper } = await mountDetail()
 
-    expect(wrapper.find('[data-message="done"]').text()).toContain(
+    expect(wrapper.find('[data-message="coverage"]').text()).toContain(
       '파일 120개 중 중요한 30개를 골라 28개를 설명했어요',
     )
     expect(wrapper.find('[data-message="dropped"]').text()).toBe(
@@ -1972,14 +1877,16 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
     wrapper.unmount()
   })
 
-  it('NU-2 AC1 "어떻게 골랐나요?"는 640 미만에서 빠져 탭 줄이 첫 화면에 들어온다', async () => {
+  it('NU-2 AC1·AX1 AC40 "어떻게 골랐나요?"는 머리 바 ▾ 안에 접혀 있어 탭 줄이 첫 화면에 들어온다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(
       detail({ indexedFileCount: 40, droppedFileCount: 0, fileCount: 30, explainedFileCount: 30 }),
     )
     const { wrapper } = await mountDetail()
-    const wrap = wrapper.find('[data-role="how-selected-wrap"]')
-    expect(wrap.classes()).toEqual(expect.arrayContaining(['hidden', 'sm:block']))
+    const wrap = wrapper.find('[data-section="result-details"] [data-role="how-selected-wrap"]')
+    expect(wrapper.get('[data-section="result-details"]').attributes('style')).toContain(
+      'display: none',
+    )
     expect(wrap.find('[data-section="how-selected"]').exists()).toBe(true)
     wrapper.unmount()
   })
@@ -1990,7 +1897,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
       detail({ indexedFileCount: 40, droppedFileCount: 0, fileCount: 30, explainedFileCount: 30 }),
     )
     const first = await mountDetail()
-    expect(first.wrapper.find('[data-message="done"]').text()).toContain(
+    expect(first.wrapper.find('[data-message="coverage"]').text()).toContain(
       '파일 40개 중 중요한 30개를 골라',
     )
     expect(first.wrapper.find('[data-message="dropped"]').exists()).toBe(false)
@@ -2000,7 +1907,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
       detail({ indexedFileCount: null, droppedFileCount: null }),
     )
     const second = await mountDetail()
-    expect(second.wrapper.find('[data-message="done"]').text()).toContain('설명한 파일 2/2개')
+    expect(second.wrapper.find('[data-message="coverage"]').text()).toContain('설명한 파일 2/2개')
     expect(second.wrapper.find('[data-message="dropped"]').exists()).toBe(false)
     second.wrapper.unmount()
   })
@@ -2108,10 +2015,11 @@ describe('AnalysisDetailView 설명 수준 (WP-6 AC13·AC14)', () => {
     vi.useRealTimers()
   })
 
+  // AX-1 AC41: 개요 글은 코드 지도 탭 "프로젝트 한눈에" 카드 안이다 (?glance=1이면 펼친 채)
   const summaryText = (wrapper) => wrapper.find('[data-section="summary"]').text()
 
   it('AC13 개요 탭 위에 수준 전환이 있고 만든 수준을 누르면 ?level=로 바꿔 개요 글이 그 수준이 된다', async () => {
-    const { wrapper, router } = await mountDetail()
+    const { wrapper, router } = await mountDetail('/analyses/42?glance=1')
     expect(levelApi.fetchLevels).toHaveBeenCalledWith(42)
     expect(wrapper.find('[data-section="level-switcher"]').exists()).toBe(true)
     expect(summaryText(wrapper)).toContain('Todo 서비스')
@@ -2129,7 +2037,7 @@ describe('AnalysisDetailView 설명 수준 (WP-6 AC13·AC14)', () => {
   })
 
   it('AC13 ?level=로 들어오면 그 수준을 보이고, 탭·파일을 옮겨도 level이 남는다', async () => {
-    const { wrapper, router } = await mountDetail('/analyses/42?level=SENIOR')
+    const { wrapper, router } = await mountDetail('/analyses/42?level=SENIOR&glance=1')
     expect(summaryText(wrapper)).toContain('숙련 개요 요약')
     expect(wrapper.find('[data-level="SENIOR"]').attributes('aria-pressed')).toBe('true')
 
@@ -2196,7 +2104,7 @@ describe('AnalysisDetailView 직무 강조 (WP-8 AC24)', () => {
   it('AC24 job이 있으면 개요 탭 위에 직무 한 줄과 상위 파일을 보이고, 파일을 누르면 파일 탭 그 파일로 간다', async () => {
     jobsApi.fetchJobFocus.mockResolvedValue(jobFocus())
 
-    const { wrapper, router } = await mountDetail()
+    const { wrapper, router } = await mountDetail('/analyses/42?glance=1')
 
     expect(jobsApi.fetchJobFocus).toHaveBeenCalledWith(42, undefined, {
       signal: expect.any(AbortSignal),
@@ -2244,7 +2152,7 @@ describe('AnalysisDetailView 직무 강조 (WP-8 AC24)', () => {
   it('AC24 희망 직무가 없으면(job null) "직무로 보기" 선택만 있고 고르면 ?job=으로 다시 부른다', async () => {
     jobsApi.fetchJobFocus.mockResolvedValueOnce(EMPTY_FOCUS).mockResolvedValue(jobFocus())
 
-    const { wrapper } = await mountDetail()
+    const { wrapper } = await mountDetail('/analyses/42?glance=1')
 
     expect(wrapper.find('[data-role="job-focus-line"]').exists()).toBe(false)
     await wrapper.find('select[data-role="job-select"]').setValue('DB')
@@ -2261,11 +2169,11 @@ describe('AnalysisDetailView 직무 강조 (WP-8 AC24)', () => {
       apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
     )
 
-    const { wrapper } = await mountDetail()
+    const { wrapper } = await mountDetail('/analyses/42?glance=1')
 
     expect(wrapper.find('[data-section="job-focus"] [role="alert"]').text()).toContain('서버 오류')
     expect(wrapper.find('[data-section="summary"]').text()).toContain('Todo 서비스')
-    expect(wrapper.findAll('[role="tab"]')).toHaveLength(8) // WP-11 AC30 묻기 탭 포함
+    expect(wrapper.findAll(RESULT_TAB)).toHaveLength(6) // WP-11 AC30 묻기 탭 포함 (AX-1 AC41 6탭)
 
     jobsApi.fetchJobFocus.mockResolvedValue(jobFocus())
     await wrapper.find('[data-action="retry-job-focus"]').trigger('click')
@@ -2424,12 +2332,12 @@ describe('AnalysisDetailView 중점·개념 다시 뽑기·설명 못 만든 파
     expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBeGreaterThan(calls)
   })
 
-  it('UC-5 AC6 주소의 탭이 이 분석에서 볼 수 없으면 개요를 보이며 알리고, 다른 탭으로 가면 conversation을 지운다', async () => {
+  it('UC-5 AC6 주소의 탭이 이 분석에서 볼 수 없으면 코드 지도를 보이며 알리고, 다른 탭으로 가면 conversation을 지운다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     const { wrapper, router } = await mountDetail('/analyses/42?tab=nope&conversation=7')
     expect(wrapper.find('[data-message="invalid-tab"]').exists()).toBe(true)
-    expect(wrapper.find('[data-panel="overview"]').exists()).toBe(true)
+    expect(wrapper.find('[data-panel="structure"]').exists()).toBe(true)
 
     await wrapper.find('[data-tab="files"]').trigger('mousedown', { button: 0 })
     await flushPromises()
@@ -2448,13 +2356,13 @@ describe('AnalysisDetailView 중점·개념 다시 뽑기·설명 못 만든 파
       edgesTruncated: false,
       unresolvedTruncated: false,
     })
-    const { wrapper, router } = await mountDetail('/analyses/42')
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=concepts')
     expect(wrapper.find('[data-panel="structure"]').exists()).toBe(false)
 
     await router.push('/analyses/42?tab=structure')
     await flushPromises()
     expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledTimes(1)
-    await router.push('/analyses/42?tab=overview')
+    await router.push('/analyses/42?tab=concepts')
     await flushPromises()
     await router.push('/analyses/42?tab=structure')
     await flushPromises()

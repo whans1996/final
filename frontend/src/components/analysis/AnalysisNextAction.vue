@@ -20,6 +20,8 @@ const props = defineProps({
   refreshKey: { type: Number, default: 0 },
   /** 분석이 속한 프로젝트 id. 있으면 끝 단계에 면접 준비 링크 (이슈 466) */
   projectId: { type: Number, default: null },
+  /** AX-1 AC43: 카드를 그리지 않고 판단(decided)만 낸다. 분석 결과 머리 바가 그 행동을 한 곳에 보인다 */
+  headless: { type: Boolean, default: false },
 })
 
 // 'flow' | 'quiz' | 'review' | 'map' | null(판단 전)
@@ -106,7 +108,7 @@ watch(
   <!-- NU-1e AC-E1: 머리 오른쪽 "다음 할 일" 카드 (왼쪽 길 막대 + 큰 주 버튼). 탭 바 알약은 부모가 decided로 받아 그린다.
        NU-2 AC1: 640 미만은 시안 Q-Mobile처럼 낮게 (덧붙인 링크는 숨김) 해 탭 줄이 하단 탭 바 위 첫 화면에 들어오게 한다 -->
   <section
-    v-if="action"
+    v-if="action && !headless"
     class="relative overflow-hidden rounded-md border border-border bg-surface py-3 pr-4 pl-5 shadow-1 sm:py-5 sm:pr-5 sm:pl-6"
     aria-labelledby="next-action-title"
     data-section="next-action"

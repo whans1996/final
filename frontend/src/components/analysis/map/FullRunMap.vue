@@ -16,6 +16,8 @@ const props = defineProps({
   mine: { type: Boolean, default: false },
   // 구조 간선 (펼친 파일 사이 "이어진 파일")
   edges: { type: Array, default: () => [] },
+  // AX-1 AC42: 처음부터 "바뀐 파일만"을 켠다 (기준 분석이 있을 때만 보인다)
+  initialChanged: { type: Boolean, default: false },
 })
 
 const POLL_MS = 3000
@@ -28,7 +30,7 @@ const loadError = ref('')
 const selectedFile = ref(null)
 const restarting = ref(false)
 const restartError = ref('')
-const changedOnly = ref(false)
+const changedOnly = ref(props.initialChanged)
 
 const poller = usePolling(
   async (isCurrent) => {
@@ -69,7 +71,7 @@ watch(
     map.value = null
     run.value = null
     selectedFile.value = null
-    changedOnly.value = false
+    changedOnly.value = props.initialChanged
     load()
   },
   { immediate: true },
