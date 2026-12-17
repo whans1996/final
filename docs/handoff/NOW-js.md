@@ -13,7 +13,6 @@
 - ✅ 06 최종 화면: 화면별 절 맨 위 `final-SC-xx-*-{desktop,mobile}.png` 52절 104장, SC-30·32·42 절 추가, 머리말 갱신 (커밋 3350f20e)
   - 촬영 환경: Docker MySQL `waycode-shots-mysql`(127.0.0.1:3307, DB `vibenote_shots`, 사용자 shots/shots-local) + BE `local,demo` + `--app.admin.bootstrap-email=challenge@example.com --app.samples.analysis-ids=1`. sprout가 studymate v1 ZIP 분석 1번(mock)·퀴즈 1회·팀 공유·공개·공유 링크
   - 스크립트는 세션 scratchpad(`shoot.mjs`)라 없어질 수 있다. Vue devtools 겹침(`#__vue-devtools-container__`, `#vue-inspector-container`)은 숨겨서 찍었다
-
 - ✅ 03 ERD 전체 관계도 `docs/산출물/diagrams/erd.png` (사용자 결정: 스크립트 자동). 촬영용 DB(V68, 62표)에서 SchemaSpy `-norows -noimplied -vizjs` → compact SVG → Playwright 3590×5550 PNG. 다시 만드는 명령은 03 머리말 4줄째
 
 ## 바로 다음 할 일
