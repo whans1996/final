@@ -3780,6 +3780,48 @@
         },
         "type" : "object"
       },
+      "FileSelfExplanationItem" : {
+        "description" : "첨삭 항목",
+        "properties" : {
+          "comment" : {
+            "description" : "판정 이유 한 문장",
+            "type" : "string"
+          },
+          "endLine" : {
+            "description" : "근거 끝 줄",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "quote" : {
+            "description" : "내 글에서 가리키는 구절 (내 글에 그대로 있을 때만, MISSING이면 null)",
+            "type" : [ "string", "null" ]
+          },
+          "startLine" : {
+            "description" : "근거 시작 줄 (파일 안 범위일 때만)",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "verdict" : {
+            "description" : "CORRECT 맞음·PARTIAL 부분·MISSING 빠짐·WRONG 틀린 말",
+            "enum" : [ "CORRECT", "PARTIAL", "MISSING", "WRONG" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FileSelfExplanationListResponse" : {
+        "description" : "그 파일의 내 설명 목록",
+        "properties" : {
+          "items" : {
+            "description" : "최근 요청 순, 최대 5개",
+            "items" : {
+              "$ref" : "#/components/schemas/FileSelfExplanationResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "FileSelfExplanationRequest" : {
         "description" : "파일 단위 내 말로 설명 요청",
         "properties" : {
@@ -3794,6 +3836,78 @@
             "description" : "파일이 하는 일을 내 말로 쓴 설명 (앞뒤 공백을 뺀 30~1000자)",
             "example" : "TodoController는 /api/todos 요청을 받아 서비스에 넘기고 결과를 JSON으로 돌려준다.",
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FileSelfExplanationResponse" : {
+        "description" : "파일 단위 내 말로 설명 결과",
+        "properties" : {
+          "citedLines" : {
+            "description" : "근거로 넣은 줄",
+            "items" : {
+              "$ref" : "#/components/schemas/LineRange"
+            },
+            "type" : "array"
+          },
+          "errorCode" : {
+            "description" : "실패 코드 (FAILED일 때만)",
+            "example" : "LLM_502",
+            "type" : [ "string", "null" ]
+          },
+          "fileId" : {
+            "description" : "파일 ID",
+            "example" : 31,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "description" : "설명 ID",
+            "example" : 9,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "requestedAt" : {
+            "description" : "요청 시각",
+            "example" : "2026-12-17T10:01:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "result" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FileSelfExplanationResult"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "첨삭 결과 (DONE일 때만)"
+          },
+          "status" : {
+            "description" : "처리 상태",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "example" : "DONE",
+            "type" : "string"
+          },
+          "text" : {
+            "description" : "내 글",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FileSelfExplanationResult" : {
+        "description" : "파일 단위 첨삭 결과",
+        "properties" : {
+          "feedback" : {
+            "description" : "다음에 보충할 점 (200자 이하)",
+            "example" : "메서드가 무엇을 돌려주는지까지 써 보세요.",
+            "type" : "string"
+          },
+          "items" : {
+            "description" : "첨삭 항목 (1~8개)",
+            "items" : {
+              "$ref" : "#/components/schemas/FileSelfExplanationItem"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -15948,6 +16062,16 @@
           }
         } ],
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FileSelfExplanationListResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
           "401" : {
             "content" : {
               "application/json" : {
