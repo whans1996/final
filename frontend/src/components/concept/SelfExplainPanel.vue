@@ -3,6 +3,8 @@
 // 카드 상세(SC-10)와 오늘 복습(SC-29)이 함께 쓴다. 처리 중이면 2초마다 다시 부르고, 결과의 제안 평가는 부모에게 알린다
 // (오늘 복습은 그 버튼을 강조만 하고 평가는 사람이 누른다). 내 글은 나만 보고 지울 수 있다(오늘 사용 횟수는 그대로).
 // 비회원에게는 부모가 그리지 않는다.
+// NU-3 AC34: 카드 상세(compact 아님)는 받은 최근 5개 중 피드백을 받은(DONE) 기록을 "지난 설명 보기"(접힘)에 날짜·제안 평가로 보이고,
+// 2개 이상이면 "설명 기록 비교"로 ExplanationDiff(단어 diff·결과 수 변화)를 연다. 오늘 복습(compact)은 그대로다.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { usePolling } from '@/composables/usePolling'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
@@ -15,9 +17,10 @@ import {
 } from '@/api/concepts'
 import { errorDetails, errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ExplanationDiff from '@/components/concept/ExplanationDiff.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import { useAiUsageStore } from '@/stores/aiUsage'
-import { GRADES } from '@/utils/reviewGrade'
+import { GRADES, monthDayLabel } from '@/utils/reviewGrade'
 
 const MIN = 30
 const MAX = 1000
@@ -70,6 +73,25 @@ const canSend = computed(
     !tooLong.value,
 )
 const noteId = computed(() => `self-explain-remaining-${props.conceptId}`)
+
+// 지난 설명 (AC34, compact 아님): 최근 순. 새 설명이 DONE이 되면 앞에 더하고 지우면 뺀다
+const history = ref([])
+const comparing = ref(false)
+const doneHistory = computed(() => history.value.filter((item) => item.status === 'DONE'))
+const canCompare = computed(() => doneHistory.value.length >= 2)
+const compareReasonId = computed(() => `self-explain-compare-reason-${props.conceptId}`)
+function historyDate(item) {
+  const at = typeof item.requestedAt === 'string' ? item.requestedAt : ''
+  return at ? `${monthDayLabel(at.slice(0, 10))} ${at.slice(11, 16)}`.trim() : ''
+}
+function remember(explanation) {
+  if (props.compact || explanation?.status !== 'DONE') return
+  history.value = [explanation, ...history.value.filter((item) => item.id !== explanation.id)]
+}
+function forget(id) {
+  history.value = history.value.filter((item) => item.id !== id)
+  if (!canCompare.value) comparing.value = false
+}
 const gradeLabel = (value) => GRADES.find((g) => g.value === value)?.label ?? value
 
 const FAILED_TEXT = {
@@ -89,6 +111,7 @@ function show(explanation) {
   pollErrors = 0
   stalled.value = false
   emit('suggest', explanation?.status === 'DONE' ? explanation.result?.suggestedGrade : null)
+  remember(explanation)
   if (explanation?.status === 'PENDING') {
     if (!disposed) polling.start({ delay: POLL_MS })
   } else {
@@ -125,6 +148,11 @@ const polling = usePolling(
 async function load() {
   try {
     const { items } = await fetchMySelfExplanations(props.conceptId)
+    if (!props.compact && !disposed) {
+      // 방금 보낸 설명이 먼저 DONE이 됐으면 그것을 앞에 남긴다
+      const known = new Set(history.value.map((item) => item.id))
+      history.value = [...history.value, ...(items ?? []).filter((item) => !known.has(item.id))]
+    }
     // 오늘 복습은 답을 보기 전에 떠올려 쓰는 자리라, 지난날 결과(빠진 점·틀린 점)와 그때의 제안을 미리 보이지 않는다
     const last = props.compact
       ? items.find((item) => item.requestedAt?.startsWith(today()))
@@ -179,6 +207,7 @@ async function remove() {
   error.value = ''
   try {
     await deleteSelfExplanation(id)
+    forget(id)
     if (current.value?.id !== id) return
     polling.stop()
     current.value = null
@@ -314,6 +343,46 @@ onBeforeUnmount(() => {
         내 글 지우기
       </BaseButton>
     </div>
+    <details
+      v-if="!compact && doneHistory.length > 0"
+      class="mt-3 rounded-sm border border-border bg-surface px-3 [&[open]]:pb-3"
+      data-section="self-explain-history"
+    >
+      <summary
+        class="-mx-3 flex min-h-11 cursor-pointer items-center rounded-sm px-3 text-sm font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        지난 설명 보기 ({{ doneHistory.length }})
+      </summary>
+      <ol class="m-0 flex list-none flex-col gap-1 p-0 text-sm">
+        <li
+          v-for="item in doneHistory"
+          :key="item.id"
+          :data-history-id="item.id"
+          class="flex flex-wrap items-baseline gap-x-2"
+        >
+          <span class="font-num text-text-muted">{{ historyDate(item) }}</span>
+          <span>제안 평가 {{ gradeLabel(item.result?.suggestedGrade) }}</span>
+          <span class="min-w-0 flex-1 truncate text-text-muted">{{ item.text }}</span>
+        </li>
+      </ol>
+      <div class="mt-2 flex flex-wrap items-center gap-2">
+        <BaseButton
+          size="sm"
+          variant="secondary"
+          :disabled="!canCompare"
+          :aria-expanded="canCompare ? String(comparing) : undefined"
+          :aria-describedby="canCompare ? undefined : compareReasonId"
+          data-action="compare-explanations"
+          @click="comparing = !comparing"
+        >
+          설명 기록 비교
+        </BaseButton>
+        <p v-if="!canCompare" :id="compareReasonId" class="m-0 text-xs text-text-muted">
+          피드백을 받은 설명이 2개 이상 있어야 비교할 수 있어요
+        </p>
+      </div>
+      <ExplanationDiff v-if="comparing && canCompare" :items="doneHistory" />
+    </details>
     <ConfirmDialog
       v-model:open="leaveOpen"
       v-bind="leaveDialog"

@@ -370,3 +370,123 @@ describe('SelfExplainPanel 떠나기 경고 (UC-5 P2)', () => {
     wrapper.unmount()
   })
 })
+
+// NU-3 AC34: 지난 설명 보기(DONE 기록 목록)와 설명 기록 비교
+describe('SelfExplainPanel 지난 설명·기록 비교 (NU-3 AC34)', () => {
+  const older = {
+    ...done,
+    id: 7,
+    text: '토큰은 세션 쿠키가 꼭 필요하다',
+    requestedAt: '2026-12-08T10:30:00+09:00',
+    result: { ...done.result, suggestedGrade: 'AGAIN' },
+  }
+  const newer = { ...done, requestedAt: '2026-12-16T21:05:00+09:00' }
+  const failed = {
+    ...done,
+    id: 8,
+    status: 'FAILED',
+    result: null,
+    errorCode: 'LLM_502',
+    requestedAt: '2026-12-10T09:00:00+09:00',
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('AC34 "지난 설명 보기""를 펼치면 피드백을 받은(DONE) 기록만 날짜·제안 평가와 함께 보인다', async () => {
+    conceptsApi.fetchMySelfExplanations.mockResolvedValue({ items: [newer, failed, older] })
+    const wrapper = await mountPanel()
+
+    const history = wrapper.get('details[data-section="self-explain-history"]')
+    expect(history.attributes('open')).toBeUndefined()
+    expect(history.get('summary').text()).toContain('지난 설명 보기')
+    const rows = history.findAll('[data-history-id]')
+    expect(rows.map((r) => r.attributes('data-history-id'))).toEqual(['9', '7'])
+    expect(rows[0].text()).toContain('12월 16일')
+    expect(rows[0].text()).toContain('어려움')
+    expect(rows[1].text()).toContain('12월 8일')
+    expect(rows[1].text()).toContain('다시')
+  })
+
+  it('AC34 DONE 기록이 2개 이상이면 "설명 기록 비교"로 ExplanationDiff를 연다 (기본 오래된 것 ↔ 최근 것)', async () => {
+    conceptsApi.fetchMySelfExplanations.mockResolvedValue({ items: [newer, failed, older] })
+    const wrapper = await mountPanel()
+
+    const button = wrapper.get('[data-action="compare-explanations"]')
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(button.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.find('[data-section="explanation-diff"]').exists()).toBe(false)
+
+    await button.trigger('click')
+
+    expect(button.attributes('aria-expanded')).toBe('true')
+    const diff = wrapper.get('[data-section="explanation-diff"]')
+    expect(diff.get('select[name="before"]').element.value).toBe('7')
+    expect(diff.get('select[name="after"]').element.value).toBe('9')
+  })
+
+  it('AC34 DONE 기록이 1개면 비교 버튼이 비활성이고 이유를 적는다', async () => {
+    conceptsApi.fetchMySelfExplanations.mockResolvedValue({ items: [newer, failed] })
+    const wrapper = await mountPanel()
+
+    const button = wrapper.get('[data-action="compare-explanations"]')
+    expect(button.attributes('disabled')).toBeDefined()
+    const reason = wrapper.get(`#${button.attributes('aria-describedby')}`)
+    expect(reason.text()).toContain('2개 이상')
+  })
+
+  it('AC34 지난 설명이 없으면 지난 설명 보기가 없다', async () => {
+    conceptsApi.fetchMySelfExplanations.mockResolvedValue({ items: [] })
+    const wrapper = await mountPanel()
+
+    expect(wrapper.find('[data-section="self-explain-history"]').exists()).toBe(false)
+  })
+
+  it('AC34 지금 기록을 지우면 지난 설명 목록에서도 빠진다', async () => {
+    conceptsApi.fetchMySelfExplanations.mockResolvedValue({ items: [newer, older] })
+    conceptsApi.deleteSelfExplanation.mockResolvedValue(undefined)
+    const wrapper = await mountPanel()
+
+    await wrapper.find('[data-action="self-explain-delete"]').trigger('click')
+    await flushPromises()
+
+    const rows = wrapper.findAll('[data-history-id]')
+    expect(rows.map((r) => r.attributes('data-history-id'))).toEqual(['7'])
+    expect(wrapper.get('[data-action="compare-explanations"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('AC34 새로 보낸 설명이 DONE이 되면 지난 설명 맨 앞에 더한다', async () => {
+    vi.useFakeTimers()
+    conceptsApi.fetchMySelfExplanations.mockResolvedValue({ items: [older] })
+    conceptsApi.requestSelfExplanation.mockResolvedValue({ id: 9, status: 'PENDING' })
+    conceptsApi.fetchSelfExplanation.mockResolvedValueOnce(pending).mockResolvedValueOnce(newer)
+    const wrapper = await mountPanel()
+
+    await wrapper.find('textarea').setValue(TEXT)
+    await wrapper.find('[data-action="self-explain"]').trigger('click')
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    const rows = wrapper.findAll('[data-history-id]')
+    expect(rows.map((r) => r.attributes('data-history-id'))).toEqual(['9', '7'])
+    expect(
+      wrapper.get('[data-action="compare-explanations"]').attributes('disabled'),
+    ).toBeUndefined()
+  })
+
+  it('AC34 오늘 복습(compact)에는 지난 설명 보기·비교가 없다', async () => {
+    conceptsApi.fetchMySelfExplanations.mockResolvedValue({ items: [newer, older] })
+    const wrapper = await mountPanel({ compact: true })
+
+    expect(wrapper.find('[data-section="self-explain-history"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="compare-explanations"]').exists()).toBe(false)
+  })
+})
