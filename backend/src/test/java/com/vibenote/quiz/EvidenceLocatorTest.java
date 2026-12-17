@@ -2,6 +2,7 @@ package com.vibenote.quiz;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -104,6 +106,7 @@ class EvidenceLocatorTest {
                                 file(10, 1, "A.java", SOURCE),
                                 file(11, 1, "A.java", "다른 파일"),
                                 file(20, 2, "A.java", "class Other {}")));
+        when(analysisService.viewableIds(anyLong(), any())).thenReturn(Set.of(1L, 2L));
         EvidenceLocator locator = new EvidenceLocator(analysisService);
 
         List<Target> targets = new ArrayList<>();
@@ -113,7 +116,7 @@ class EvidenceLocatorTest {
         targets.add(new Target(2, new QuizEvidence("A.java", "없는 인용 문장")));
         targets.add(new Target(2, new QuizEvidence("B.java", "studyMapper.insert(study);")));
 
-        List<QuizEvidenceResponse> out = locator.locate(targets);
+        List<QuizEvidenceResponse> out = locator.locate(9, targets);
 
         ArgumentCaptor<Collection<FileRef>> refs = ArgumentCaptor.forClass(Collection.class);
         verify(analysisService, times(1)).findFilesByPaths(refs.capture());
@@ -136,9 +139,29 @@ class EvidenceLocatorTest {
         AnalysisService analysisService = mock(AnalysisService.class);
         EvidenceLocator locator = new EvidenceLocator(analysisService);
 
-        assertThat(locator.locate(Arrays.asList(new Target(1, null), new Target(2, null))))
+        assertThat(locator.locate(9, Arrays.asList(new Target(1, null), new Target(2, null))))
                 .containsExactly(null, null);
-        assertThat(locator.locate(List.of())).isEmpty();
+        assertThat(locator.locate(9, List.of())).isEmpty();
+        verify(analysisService, times(0)).findFilesByPaths(any());
+    }
+
+    @Test
+    void AC1_보는_회원이_열_수_없는_분석의_근거는_원문을_읽지_않고_null이다() {
+        // 퀴즈만 공유받은 팀 분석(content_open 거짓)은 근거 링크를 눌러도 ANALYSIS_404라 링크를 주지 않는다 (Codex P2)
+        AnalysisService analysisService = mock(AnalysisService.class);
+        when(analysisService.viewableIds(anyLong(), any())).thenReturn(Set.of());
+        EvidenceLocator locator = new EvidenceLocator(analysisService);
+
+        assertThat(
+                        locator.locate(
+                                9,
+                                List.of(
+                                        new Target(
+                                                1,
+                                                new QuizEvidence(
+                                                        "A.java", "studyMapper.insert(study);")))))
+                .containsExactly((QuizEvidenceResponse) null);
+        verify(analysisService).viewableIds(9, List.of(1L));
         verify(analysisService, times(0)).findFilesByPaths(any());
     }
 }

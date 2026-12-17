@@ -397,6 +397,8 @@ focusHeading()
           :id="inputId"
           ref="textarea"
           v-model="draft"
+          :readonly="sending"
+          :aria-busy="sending ? 'true' : undefined"
           rows="5"
           :maxlength="ANSWER_MAX + 200"
           class="w-full rounded-sm border border-border bg-bg px-3 py-2 text-sm"

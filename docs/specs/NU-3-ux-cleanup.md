@@ -134,7 +134,7 @@ PR 하나로 올리되, 12/20까지 다 못 하면 C6부터 떼어 `NU-3b`로 �
 ```
 
 - `QuizQuestionResponse`(풀기 전 문항)에는 넣지 않는다 (답을 보기 전 힌트가 된다).
-- 근거 없음·경로가 분석 파일에 없음 → `evidence: null`. 원문에서 인용을 못 찾음 → `fileId`까지만, `startLine`·`endLine` null.
+- 근거 없음·경로가 분석 파일에 없음·푼 회원이 그 분석을 열 수 없음(퀴즈만 공유받은 팀 분석처럼 `content_open` 거짓, 누르면 `ANALYSIS_404`라 링크를 주지 않는다. 12-18 Codex 리뷰) → `evidence: null`. 원문에서 인용을 못 찾음 → `fileId`까지만, `startLine`·`endLine` null.
 - 줄 계산: `QuizEvidence`의 비교 규칙(줄 앞 번호 떼기·공백 정규화)으로 파일 원문(`file_blobs`)에서 인용을 찾아, 찾은 첫 글자와 끝 글자가 있는 원문 줄을 범위로 잡는다(인용 사이 빈 줄도 원문 그대로). 같은 경로 파일이 여럿이면 id가 가장 작은 것. 새 클래스 `quiz.EvidenceLocator`가 (분석 ID, 경로) 묶음을 한 번에 읽는다.
 
 ### 응답 필드 추가: `TodayReviewItem.myCode` (Tag `복습 계획`)

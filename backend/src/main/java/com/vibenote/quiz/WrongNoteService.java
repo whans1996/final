@@ -71,6 +71,7 @@ public class WrongNoteService {
         // NU-3 AC2: 근거 원문은 (분석, 경로) 묶음마다 한 번, 쿼리 한 번으로 읽는다
         List<QuizEvidenceResponse> evidence =
                 evidenceLocator.locate(
+                        userId,
                         rows.stream()
                                 .map(r -> new EvidenceLocator.Target(r.analysisId(), r.evidence()))
                                 .toList());

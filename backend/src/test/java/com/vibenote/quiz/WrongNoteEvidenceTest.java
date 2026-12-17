@@ -19,6 +19,7 @@ import com.vibenote.quiz.dto.WrongNoteItemResponse;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -66,6 +67,7 @@ class WrongNoteEvidenceTest {
         a7.setPath("A.java");
         a7.setContent("class A {\n  insert(study);\n  log(x);\n}\n");
         when(analysisService.findFilesByPaths(any())).thenReturn(List.of(a7));
+        when(analysisService.viewableIds(anyLong(), any())).thenReturn(Set.of(7L, 8L));
 
         WrongNoteService service =
                 new WrongNoteService(mapper, concepts, new EvidenceLocator(analysisService));

@@ -291,7 +291,8 @@ public class QuizService {
                 now.toLocalDate(),
                 () -> mapper.countFirstAnswersOfDay(userId, attemptId, today, today.plusDays(1)));
 
-        List<QuizEvidenceResponse> evidence = locateEvidence(quiz.getAnalysisId(), questions);
+        List<QuizEvidenceResponse> evidence =
+                locateEvidence(userId, quiz.getAnalysisId(), questions);
         List<QuizResultItem> results = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
             QuizQuestion q = questions.get(i);
@@ -394,7 +395,7 @@ public class QuizService {
         List<QuizQuestion> answered =
                 questions.stream().filter(q -> answers.containsKey(q.id())).toList();
         Map<Long, QuizEvidenceResponse> evidence = new HashMap<>();
-        List<QuizEvidenceResponse> located = locateEvidence(quiz.getAnalysisId(), answered);
+        List<QuizEvidenceResponse> located = locateEvidence(userId, quiz.getAnalysisId(), answered);
         for (int i = 0; i < answered.size(); i++) {
             evidence.put(answered.get(i).id(), located.get(i));
         }
@@ -442,8 +443,9 @@ public class QuizService {
 
     /** 문항 순서대로 근거의 내 코드 위치 (NU-3 AC1). 원문은 (분석, 경로)마다 한 번에 읽는다. */
     private List<QuizEvidenceResponse> locateEvidence(
-            long analysisId, List<QuizQuestion> questions) {
+            long userId, long analysisId, List<QuizQuestion> questions) {
         return evidenceLocator.locate(
+                userId,
                 questions.stream()
                         .map(q -> new EvidenceLocator.Target(analysisId, q.evidence()))
                         .toList());

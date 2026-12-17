@@ -141,6 +141,20 @@ describe('RehearsalMode (NU-3 AC32)', () => {
     expect(interviewsApi.fetchAnswer).toHaveBeenCalledWith(901)
   })
 
+  it('AC32 답을 보내는 동안 답 칸은 읽기 전용이라 보낸 뒤 고친 글이 응답으로 지워지지 않는다 (Codex P2)', async () => {
+    let resolve
+    interviewsApi.submitAnswer.mockReturnValue(new Promise((r) => (resolve = r)))
+    wrapper = await mountRehearsal()
+
+    await answerWith(wrapper)
+    const box = wrapper.get('[data-input="rehearsal-answer"]')
+    expect(box.attributes('readonly')).toBeDefined()
+
+    resolve(pendingAnswer({ id: 901, questionId: 301 }))
+    await flushPromises()
+    expect(wrapper.find('[data-section="rehearsal-feedback"]').exists()).toBe(true)
+  })
+
   it('AC32 그만한 뒤 늦게 온 응답이 돌아보기를 덮어쓰지 않는다 (Codex P2)', async () => {
     let resolve
     interviewsApi.submitAnswer.mockReturnValue(new Promise((r) => (resolve = r)))

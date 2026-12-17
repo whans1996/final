@@ -57,7 +57,8 @@ class QuizEvidenceLinkTest extends QuizTestSupport {
     }
 
     /** 문항 5개: ① 한 줄 인용 ② 줄 번호 붙은 여러 줄·공백 차이 ③ 원문에 없는 인용 ④ 분석에 없는 경로 ⑤ 근거 없음. */
-    private record Fixture(long userId, long quizId, long fileId, List<Long> questions) {}
+    private record Fixture(
+            long userId, long analysisId, long quizId, long fileId, List<Long> questions) {}
 
     private Fixture fixture(String name) throws Exception {
         long u = createUser(name);
@@ -69,7 +70,7 @@ class QuizEvidenceLinkTest extends QuizTestSupport {
         setEvidence(q.get(1), PATH, "5:   studyMapper.insert(study);\n6:  log.info(\"created\");");
         setEvidence(q.get(2), PATH, "studyMapper.delete(study);");
         setEvidence(q.get(3), "src/main/java/demo/Nope.java", "studyMapper.insert(study);");
-        return new Fixture(u, quiz, fileId, q);
+        return new Fixture(u, analysisId, quiz, fileId, q);
     }
 
     private static void expectEvidence(ResultActions result, String prefix, Fixture f)
@@ -145,5 +146,44 @@ class QuizEvidenceLinkTest extends QuizTestSupport {
                         .andExpect(jsonPath("$.groups", hasSize(1)))
                         .andExpect(jsonPath("$.groups[0].items", hasSize(5)));
         expectEvidence(result, "$.groups[0].items", f);
+    }
+
+    @Test
+    void AC1_퀴즈만_공유받아_분석을_열람할_수_없는_팀원에게는_근거_링크를_주지_않고_내용을_열면_준다() throws Exception {
+        // 퀴즈는 공유(isSharedWith)지만 분석 열람은 content_open이 참이어야 한다 → 링크를 주면 누를 때 ANALYSIS_404 (Codex P2)
+        Fixture f = fixture("nu3ac1t");
+        long member = createUser("nu3ac1tm");
+        long team = insertTeam(f.userId());
+        addMember(team, member, "MEMBER");
+        share(team, f.analysisId());
+        long attempt = insertAttempt(f.quizId(), member, T, f.questions(), 1, 1, 1, 1, 1);
+
+        mockMvc.perform(
+                        get("/api/quizzes/{quizId}/attempts/{attemptId}", f.quizId(), attempt)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results", hasSize(5)))
+                .andExpect(jsonPath("$.results[0].evidence").value(nullValue()))
+                .andExpect(jsonPath("$.results[1].evidence").value(nullValue()));
+        mockMvc.perform(
+                        get("/api/users/me/wrong-notes")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.groups[0].items[0].evidence").value(nullValue()));
+
+        jdbc.update(
+                "UPDATE team_analyses SET content_open = TRUE WHERE team_id = ? AND analysis_id ="
+                        + " ?",
+                team,
+                f.analysisId());
+        ResultActions opened =
+                mockMvc.perform(
+                                get(
+                                                "/api/quizzes/{quizId}/attempts/{attemptId}",
+                                                f.quizId(),
+                                                attempt)
+                                        .header(HttpHeaders.AUTHORIZATION, bearer(member)))
+                        .andExpect(status().isOk());
+        expectEvidence(opened, "$.results", f);
     }
 }

@@ -50,10 +50,13 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -335,6 +338,18 @@ public class AnalysisService {
      */
     public Analysis checkViewable(long userId, long analysisId) {
         return checkViewable(AnalysisViewer.member(userId), analysisId);
+    }
+
+    /**
+     * 회원 {@code userId}가 지금 열 수 있는 분석 id (F-19 볼 수 있는 분석과 같은 조건, 팀 공유는 내용 열기 {@code content_open}이
+     * 참일 때만). 근거 링크처럼 분석 화면으로 보내기 전에 거른다 (NU-3 AC1).
+     */
+    public Set<Long> viewableIds(long userId, Collection<Long> analysisIds) {
+        LocalDateTime at = now();
+        return analysisIds.stream()
+                .distinct()
+                .filter(id -> analysisMapper.findViewable(id, userId, null, at).isPresent())
+                .collect(Collectors.toSet());
     }
 
     /** 비회원도 받는 공개 GET용 (WP-1 AC4). 비회원은 공개·DONE·주인 ACTIVE 분석만 본다. */

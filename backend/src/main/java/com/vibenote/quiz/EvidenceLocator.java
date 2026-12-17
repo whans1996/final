@@ -40,12 +40,23 @@ public class EvidenceLocator {
     record LineRange(int start, int end) {}
 
     /**
-     * @return {@code targets}와 같은 순서의 근거 위치. 근거가 없거나 경로가 분석 파일에 없으면 null, 인용을 원문에서 못 찾으면 줄만 null
+     * @param viewerId 근거를 볼 회원. 이 회원이 열 수 없는 분석(퀴즈만 공유받은 팀 분석 등)의 근거는 누르면 ANALYSIS_404라 null로 둔다
+     * @return {@code targets}와 같은 순서의 근거 위치. 근거가 없거나 경로가 분석 파일에 없거나 분석을 열 수 없으면 null, 인용을 원문에서 못
+     *     찾으면 줄만 null
      */
-    public List<QuizEvidenceResponse> locate(List<Target> targets) {
+    public List<QuizEvidenceResponse> locate(long viewerId, List<Target> targets) {
+        Set<Long> viewable =
+                analysisService.viewableIds(
+                        viewerId,
+                        targets.stream()
+                                .filter(t -> t.evidence() != null && t.evidence().path() != null)
+                                .map(Target::analysisId)
+                                .toList());
         Set<FileRef> refs = new LinkedHashSet<>();
         for (Target t : targets) {
-            if (t.evidence() != null && t.evidence().path() != null) {
+            if (t.evidence() != null
+                    && t.evidence().path() != null
+                    && viewable.contains(t.analysisId())) {
                 refs.add(new FileRef(t.analysisId(), t.evidence().path()));
             }
         }
