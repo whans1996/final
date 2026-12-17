@@ -2,18 +2,33 @@
 // K-2a AC13 카드 목록 "능력단위로 찾기": NCS 세분류 탭 + 능력단위 칩(연결된 공개 카드 수).
 // UC-6: 같은 이름 단위는 수준을 붙이고(C5), 코드로 다루지 않는 단위는 "코드 밖"을 붙인다(C3).
 // 고른 능력단위 코드가 v-model이고 정본은 화면의 라우트 쿼리(?ncsUnit=)다. 목록은 한 번에 받아(91건) 세분류로 나눈다.
+// NU-3 AC24: collapsible이면 절 전체가 <details>로 접힌다(처음엔 접힘, 고른 단위가 있으면 펼친 채 시작). 펼치면 탭·칩은 그대로다.
+// 받은 목록은 loaded로 올린다 (카드 목록의 한 줄 필터 "능력단위" 칸이 같은 목록을 다시 부르지 않게).
 import { computed, onMounted, ref, watch } from 'vue'
 import { fetchNcsUnits } from '@/api/ncsUnits'
 import { isNonCodeUnit, ncsUnitName, ncsUnitTitle } from '@/utils/ncsUnitLabel'
+
+const units = ref([])
+const loadFailed = ref(false)
+const activeSubClass = ref('')
 
 const props = defineProps({
   /** 고른 능력단위 코드. 없으면 빈 문자열 */
   modelValue: { type: String, default: '' },
   /** 절 제목 (K-2b 복습 계획 "능력단위로 담기"는 "능력단위 고르기") */
   title: { type: String, default: '능력단위로 찾기' },
+  /** 접을 수 있는 절(<details>)로 그린다 (NU-3 AC24 카드 목록) */
+  collapsible: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'loaded'])
+
+// 처음 열 때 고른 단위가 있으면 펼친 채 시작한다. 그 뒤로는 사용자가 연 상태를 따른다
+const open = ref(Boolean(props.modelValue))
+const selectedName = computed(() => {
+  const selected = units.value.find((u) => u.code === props.modelValue)
+  return selected ? ncsUnitName(selected, units.value) : ''
+})
 
 // spec AC1의 세분류 6종 순서. 응답에 있는 세분류만 탭으로 보인다
 const SUB_CLASS_ORDER = [
@@ -24,10 +39,6 @@ const SUB_CLASS_ORDER = [
   'SW아키텍처',
   'IT테스트',
 ]
-
-const units = ref([])
-const loadFailed = ref(false)
-const activeSubClass = ref('')
 
 const subClasses = computed(() => {
   const present = new Set(units.value.map((u) => u.subClass))
@@ -58,6 +69,7 @@ function syncActiveTab() {
 onMounted(async () => {
   try {
     units.value = (await fetchNcsUnits()) ?? []
+    emit('loaded', units.value)
   } catch {
     loadFailed.value = true
   }
@@ -75,11 +87,29 @@ const CHIP = 'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-
 </script>
 
 <template>
-  <section
-    class="mt-4 rounded-md border border-border bg-surface p-4"
-    aria-labelledby="ncs-picker-title"
+  <!-- collapsible이면 <details>(요약 줄 = 제목), 아니면 제목이 있는 절. 탭·칩 내용은 같다 -->
+  <component
+    :is="collapsible ? 'details' : 'section'"
+    :open="collapsible ? open : undefined"
+    :data-role="collapsible ? 'ncs-picker' : undefined"
+    :aria-labelledby="collapsible ? undefined : 'ncs-picker-title'"
+    :class="[
+      'rounded-md border border-border bg-surface',
+      collapsible ? 'mt-3 px-4 [&[open]]:pb-4' : 'mt-4 p-4',
+    ]"
+    @toggle="collapsible && (open = $event.target.open)"
   >
-    <h2 id="ncs-picker-title" class="m-0 text-base font-semibold">{{ title }}</h2>
+    <summary
+      v-if="collapsible"
+      class="-mx-4 flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md px-4 text-sm font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden"
+    >
+      <span aria-hidden="true" class="font-mono text-text-muted">{{ open ? '▾' : '▸' }}</span>
+      {{ title }}
+      <span v-if="selectedName" class="font-normal text-text-muted" data-role="ncs-selected">
+        · {{ selectedName }}
+      </span>
+    </summary>
+    <h2 v-else id="ncs-picker-title" class="m-0 text-base font-semibold">{{ title }}</h2>
     <p v-if="loadFailed" class="mt-2 text-sm text-text-muted" data-role="ncs-error">
       능력단위를 불러오지 못했어요
     </p>
@@ -154,5 +184,5 @@ const CHIP = 'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-
         </ul>
       </details>
     </template>
-  </section>
+  </component>
 </template>

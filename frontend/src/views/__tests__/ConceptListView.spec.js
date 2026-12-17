@@ -504,7 +504,8 @@ describe('ConceptListView (WP-13a AC4·AC10 학습 상태·내 카드)', () => {
   })
 
   it('WP-13a AC4 상태 칩으로 거르면 ?status=로 1페이지부터 다시 부르고 쿼리가 정본이다', async () => {
-    const { wrapper, router } = await mountAs('/concepts?category=java&page=3')
+    // NU-3 AC24: 상태 칩은 "내 카드" 탭 안에서만 보인다
+    const { wrapper, router } = await mountAs('/concepts?category=java&scope=MINE&page=3')
 
     const chips = wrapper.findAll('[data-status-chip]').map((c) => c.text())
     expect(chips).toEqual(['전체', '오답 있음', '복습 예정', '학습함', '읽음', '처음'])
@@ -513,27 +514,32 @@ describe('ConceptListView (WP-13a AC4·AC10 학습 상태·내 카드)', () => {
     await wrapper.find('[data-status-chip="LEARNED"]').trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.query).toEqual({ category: 'java', status: 'LEARNED' })
+    expect(router.currentRoute.value.query).toEqual({
+      category: 'java',
+      scope: 'MINE',
+      status: 'LEARNED',
+    })
     expect(lastCall()).toMatchObject({ category: 'java', status: 'LEARNED', page: 1 })
     expect(wrapper.find('[data-status-chip="LEARNED"]').attributes('aria-pressed')).toBe('true')
   })
 
   it('WP-13a AC4 쿼리의 status로 시작하고(새로고침) 모르는 값은 보내지 않는다', async () => {
-    await mountAs('/concepts?status=NONE')
+    await mountAs('/concepts?scope=MINE&status=NONE')
     expect(lastCall().status).toBe('NONE')
 
-    await mountAs('/concepts?status=DONE')
+    await mountAs('/concepts?scope=MINE&status=DONE')
     expect(lastCall().status).toBe('')
   })
 
   it('WP-13a AC4 거른 결과가 없으면 안내와 필터 초기화 버튼', async () => {
     conceptsApi.fetchConcepts.mockResolvedValue(page([]))
-    const { wrapper, router } = await mountAs('/concepts?status=READ')
+    const { wrapper, router } = await mountAs('/concepts?scope=MINE&status=READ')
 
     expect(wrapper.text()).toContain('이 상태의 카드가 없어요')
     await wrapper.find('[data-action="reset-filters"]').trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({})
+    // 필터를 지워도 지금 탭(내 카드)은 남긴다
+    expect(router.currentRoute.value.query).toEqual({ scope: 'MINE' })
   })
 
   it('WP-13a AC4·AC10 비회원에게는 칩과 탭이 없고 쿼리의 status·scope를 보내지 않는다', async () => {
@@ -611,7 +617,10 @@ describe('ConceptListView (NU-1f AC-F1·AC-F5)', () => {
     Boolean(a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING)
 
   it('NU1f AC-F1 범위 탭 → 필터 한 줄(이름 붙은 칸) → 학습 상태 칩·개수 → 카드 3열 격자 순서다', async () => {
-    const { wrapper } = await mountAt(ConceptListView, '/concepts', { beforeNavigate: login })
+    // NU-3 AC24: 상태 칩은 "내 카드" 탭 안에서만 보인다
+    const { wrapper } = await mountAt(ConceptListView, '/concepts?scope=MINE', {
+      beforeNavigate: login,
+    })
     await flushPromises()
 
     const tablist = wrapper.get('[role="tablist"]')
@@ -627,6 +636,7 @@ describe('ConceptListView (NU-1f AC-F1·AC-F5)', () => {
       'data-[state=active]:border-primary',
     )
     // 필터 한 줄: 1024 이상에서 검색어·카테고리·난이도·정렬·검색 버튼이 한 줄 격자이고 칸마다 보이는 이름이 있다
+    // (능력단위를 불러오지 못했거나 없으면 능력단위 칸은 없다. 있을 때는 NU-3 AC24 테스트)
     expect(form.classes().some((c) => c.startsWith('lg:grid-cols-['))).toBe(true)
     expect(form.findAll('label').map((l) => l.element.firstChild.textContent.trim())).toEqual([
       '검색어',
@@ -647,5 +657,137 @@ describe('ConceptListView (NU-1f AC-F1·AC-F5)', () => {
 
     const names = wrapper.findAll('a[data-concept-id] [data-field="name"]').map((n) => n.text())
     expect(names).toEqual(['JWT 기반 인증', '세션'])
+  })
+})
+
+// NU-3 AC24 (시안 Q-Learn): 검색·능력단위·카테고리·정렬 한 줄, "능력단위로 찾기" 칩 묶음은 접힘, 상태 칩은 내 카드 탭만
+describe('ConceptListView 한 줄 필터·접힘 (NU-3 AC24)', () => {
+  const UNITS = [
+    {
+      code: '2001020211_23v6',
+      name: '서버프로그램 구현',
+      level: 5,
+      subClass: '응용SW엔지니어링',
+      conceptCount: 38,
+    },
+    {
+      code: '2001020413_19v4',
+      name: 'SQL활용',
+      level: 4,
+      subClass: 'DB엔지니어링',
+      conceptCount: 9,
+    },
+    {
+      code: '2001020611_25v6',
+      name: '빈 단위',
+      level: 4,
+      subClass: 'DB엔지니어링',
+      conceptCount: 0,
+    },
+  ]
+
+  function login() {
+    useAuthStore().setSession({
+      accessToken: 'access-1',
+      user: { id: 1, nickname: '코딩초보', level: 'JUNIOR', role: 'USER' },
+    })
+  }
+
+  async function mountAs(path, { loggedIn = true } = {}) {
+    const mounted = await mountAt(ConceptListView, path, loggedIn ? { beforeNavigate: login } : {})
+    await flushPromises()
+    return mounted
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    ncsApi.fetchNcsUnits.mockResolvedValue(UNITS)
+    conceptsApi.fetchConcepts.mockResolvedValue(page([concept({ id: 1 })]))
+  })
+
+  it('AC24 검색어·능력단위·카테고리·난이도·정렬이 한 줄 격자이고 능력단위 목록은 한 번만 부른다', async () => {
+    const { wrapper } = await mountAs('/concepts')
+
+    const form = wrapper.get('form[role="search"]')
+    expect(form.classes().some((c) => c.startsWith('lg:grid-cols-['))).toBe(true)
+    expect(form.findAll('label').map((l) => l.element.firstChild.textContent.trim())).toEqual([
+      '검색어',
+      '능력단위',
+      '카테고리',
+      '난이도',
+      '정렬',
+    ])
+    // 능력단위 칸: 전체 + 카드가 있는 단위 (세분류로 묶음)
+    expect(options(wrapper, 'ncsUnit')).toEqual([
+      ['', '전체'],
+      ['2001020211_23v6', '서버프로그램 구현 (38)'],
+      ['2001020413_19v4', 'SQL활용 (9)'],
+    ])
+    expect(
+      form.findAll('select[name="ncsUnit"] optgroup').map((g) => g.attributes('label')),
+    ).toEqual(['응용SW엔지니어링', 'DB엔지니어링'])
+    expect(ncsApi.fetchNcsUnits).toHaveBeenCalledTimes(1)
+  })
+
+  it('AC24 "능력단위로 찾기" 칩 묶음은 처음에 접혀 있고(details) 펼치면 세분류 탭·칩이 그대로다', async () => {
+    const { wrapper } = await mountAs('/concepts')
+
+    const details = wrapper.get('details[data-role="ncs-picker"]')
+    expect(details.attributes('open')).toBeUndefined()
+    expect(details.get('summary').text()).toContain('능력단위로 찾기')
+    expect(details.findAll('[data-role="ncs-subclass"]').length).toBeGreaterThan(0)
+    expect(details.findAll('[data-role="ncs-unit"]').length).toBeGreaterThan(0)
+    // 필터 줄 다음, 카드 격자 앞
+    const form = wrapper.get('form[role="search"]').element
+    expect(
+      form.compareDocumentPosition(details.element) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('AC24 능력단위로 거른 주소로 열면 칩 묶음이 펼쳐져 있고 한 줄 칸에도 그 단위가 골라져 있다', async () => {
+    const { wrapper } = await mountAs('/concepts?ncsUnit=2001020413_19v4')
+
+    expect(wrapper.get('details[data-role="ncs-picker"]').attributes('open')).toBeDefined()
+    expect(wrapper.get('select[name="ncsUnit"]').element.value).toBe('2001020413_19v4')
+    expect(wrapper.get('details[data-role="ncs-picker"] summary').text()).toContain('SQL활용')
+  })
+
+  it('AC24 한 줄의 능력단위 칸을 바꾸면 ?ncsUnit=으로 1페이지부터 다시 부른다', async () => {
+    const { wrapper, router } = await mountAs('/concepts?category=java&page=2')
+
+    await wrapper.get('select[name="ncsUnit"]').setValue('2001020211_23v6')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({
+      category: 'java',
+      ncsUnit: '2001020211_23v6',
+    })
+    expect(lastCall()).toMatchObject({ category: 'java', ncsUnit: '2001020211_23v6', page: 1 })
+  })
+
+  it('AC24 상태 칩은 "내 카드" 탭에서만 보이고, 전체 탭에서는 쿼리의 status를 보내지 않는다', async () => {
+    const { wrapper, router } = await mountAs('/concepts?status=WRONG')
+
+    expect(wrapper.find('[data-status-chip]').exists()).toBe(false)
+    expect(lastCall().status).toBe('')
+    // 개수는 전체 탭에서도 보인다
+    expect(wrapper.get('[data-testid="concept-total"]').text()).toBe('1개')
+
+    await router.push({ query: { scope: 'MINE', status: 'WRONG' } })
+    await flushPromises()
+
+    expect(wrapper.find('[data-status-chip="WRONG"]').attributes('aria-pressed')).toBe('true')
+    expect(lastCall()).toMatchObject({ scope: 'MINE', status: 'WRONG' })
+  })
+
+  it('AC24 내 카드에서 상태로 거른 뒤 전체 탭으로 돌아가면 status를 지운다', async () => {
+    const { wrapper, router } = await mountAs('/concepts?scope=MINE&status=WRONG&category=java')
+
+    const all = wrapper.get('[data-scope="ALL"]')
+    await all.trigger('mousedown', { button: 0 })
+    await all.trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ category: 'java' })
   })
 })
