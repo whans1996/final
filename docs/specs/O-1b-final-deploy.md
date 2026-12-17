@@ -108,7 +108,7 @@
 - [x] spec 승인 (9절 ②~⑥, 12-17)
 - [ ] AC2·AC3 실패 테스트 → `deploy/preflight.sh`
 - [ ] AC1 README 9절·8절 정리, AC4 결정로그·로드맵·기획서 7.8절
-- [ ] AC11 #506 실패 테스트 → `QA_TIMEOUT_MS` 300초
+- [x] AC11 #506 실패 테스트 → `QA_TIMEOUT_MS` 300초
 - [ ] PR① (CI·Codex) → 사람 머지 (목표 12/18 오전)
 - [ ] 사람: 태그 → VM 업데이트 → OpenAI 전환 → AC5 → (AX-1 대기) → AC6~AC9
 - [ ] PR② 기록: 사람 확인 결과·사전 분석 ID·실측값, 상태 DONE, 로드맵·WBS·간트 실제 날짜
