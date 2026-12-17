@@ -46,11 +46,11 @@ for k in '"$SECRET_PRESENCE_KEYS"'; do
 done
 if [ -n "$public_pw" ] && [ "$(printenv DEMO_PASSWORD)" = "$public_pw" ]; then echo DEMO_PASSWORD_PUBLIC=같음; else echo DEMO_PASSWORD_PUBLIC=다름; fi
 '
-declare -A BE_ENV=()
+# macOS 기본 bash 3.2(js-home 하네스 테스트)에는 연관 배열이 없어 키마다 BE_<KEY> 변수에 담는다 (Codex 리뷰)
 load_backend_env() {
   local key value
   while IFS='=' read -r key value; do
-    [ -n "$key" ] && BE_ENV[$key]="$value"
+    [[ "$key" =~ ^[A-Z][A-Z0-9_]*$ ]] && printf -v "BE_$key" '%s' "$value"
   done < <("${COMPOSE[@]}" exec -T backend sh -c "$BACKEND_ENV_SCRIPT" <<<"$1" 2>/dev/null | tr -d '\r')
 }
 
@@ -63,14 +63,14 @@ sql() {
 is_number() { [[ "$1" =~ ^[0-9]+$ ]]; }
 
 # ── 1) 컨테이너 상태·이미지 태그 ──
-declare -A HEALTH=() IMAGE=()
 while read -r service health image; do
-  [ -n "$service" ] || continue
-  HEALTH[$service]="$health"
-  IMAGE[$service]="$image"
+  [[ "$service" =~ ^[a-z]+$ ]] || continue
+  printf -v "HEALTH_$service" '%s' "$health"
+  printf -v "IMAGE_$service" '%s' "$image"
 done < <("${COMPOSE[@]}" ps --format '{{.Service}} {{.Health}} {{.Image}}' 2>/dev/null | tr -d '\r')
 for service in mysql backend web; do
-  health="${HEALTH[$service]:-}"
+  name="HEALTH_$service"
+  health="${!name:-}"
   if [ "$health" = "healthy" ]; then
     ok "$service: healthy"
   else
@@ -80,7 +80,8 @@ done
 
 # 이미지 이름 끝의 :태그 (태그가 없으면 빈 값)
 image_tag() {
-  local image="${IMAGE[$1]:-}"
+  local name="IMAGE_$1" image
+  image="${!name:-}"
   [[ "$image" == *:* ]] && printf '%s' "${image##*:}"
 }
 backend_tag="$(image_tag backend)"
@@ -94,9 +95,9 @@ fi
 # ── 2) LLM 공급자 ──
 public_pw="$(sed -n 's/.*공개 비밀번호 (8명 공통): \*\*`\([^`]*\)`\*\*.*/\1/p' ../data/demo/README.md 2>/dev/null | head -n 1)"
 load_backend_env "$public_pw"
-provider="${BE_ENV[LLM_PROVIDER]:-}"
-allow_mock="${BE_ENV[ALLOW_MOCK_LLM]:-}"
-disabled="${BE_ENV[LLM_DISABLED]:-}"
+provider="${BE_LLM_PROVIDER:-}"
+allow_mock="${BE_ALLOW_MOCK_LLM:-}"
+disabled="${BE_LLM_DISABLED:-}"
 if [ -n "$provider" ] && [ "$provider" != "mock" ] && [ "$allow_mock" = "false" ] && [ "$disabled" != "true" ]; then
   ok "LLM_PROVIDER=$provider, ALLOW_MOCK_LLM=false, LLM_DISABLED=${disabled:-false}"
 else
@@ -104,7 +105,10 @@ else
 fi
 
 # 키는 있음/없음만 본다
-key_present() { [ "${BE_ENV[$1]:-}" = "있음" ]; }
+key_present() {
+  local name="BE_$1"
+  [ "${!name:-}" = "있음" ]
+}
 if key_present OPENAI_API_KEY; then
   ok "OPENAI_API_KEY 있음"
 elif [ "$provider" = "openai" ]; then
@@ -126,9 +130,9 @@ fi
 # ── 3) 시연 계정 비밀번호: data/demo/README.md의 공개 값과 다른지만 본다 (비교는 컨테이너 안에서) ──
 if [ -z "$public_pw" ]; then
   warn "DEMO_PASSWORD: 비교할 공개 비밀번호를 data/demo/README.md에서 찾지 못했다"
-elif [ "${BE_ENV[DEMO_PASSWORD]:-}" != "있음" ]; then
+elif [ "${BE_DEMO_PASSWORD:-}" != "있음" ]; then
   warn "DEMO_PASSWORD 없음"
-elif [ "${BE_ENV[DEMO_PASSWORD_PUBLIC]:-}" != "다름" ]; then
+elif [ "${BE_DEMO_PASSWORD_PUBLIC:-}" != "다름" ]; then
   warn "DEMO_PASSWORD가 저장소에 공개된 시연 비밀번호와 같다 → 바꾸고 up -d (9절 ⑤)"
 else
   ok "DEMO_PASSWORD 있음, 공개 시연 비밀번호와 다름"
@@ -137,7 +141,8 @@ fi
 # ── 4) 로그인·가입·토큰 갱신 한도 (발표 값 이상) ──
 check_min() {
   local key="$1" min="$2" value
-  value="${BE_ENV[$key]:-}"
+  local name="BE_$key"
+  value="${!name:-}"
   if is_number "$value" && [ "$value" -ge "$min" ]; then
     ok "$key=$value (발표 값 $min 이상)"
   else
@@ -150,8 +155,9 @@ check_min AUTH_REFRESH_LIMIT "$MIN_AUTH_REFRESH"
 
 # ── 5) 사전 분석: SAMPLE_ANALYSIS_IDS가 모두 DONE·공개 (SampleMapper showable과 같은 조건) ──
 # 9절 ③대로 첫 ID가 사전 분석 ①(demo.mjs --fallback, 장면 5 자소서 기록이 붙는 분석)이다
-declare -A SAMPLE_OWNER=()
-sample_ids="${BE_ENV[SAMPLE_ANALYSIS_IDS]:-}"
+# 보이는 사전 분석의 "ID:주인 ID" 목록 (공백으로 나눔)
+samples_found=""
+sample_ids="${BE_SAMPLE_ANALYSIS_IDS:-}"
 sample_ids="${sample_ids// /}"
 first_sample=""
 if [ -z "$sample_ids" ]; then
@@ -161,17 +167,31 @@ elif ! [[ "$sample_ids" =~ ^[0-9]+(,[0-9]+)*$ ]]; then
 else
   # 분석 ID와 주인 ID (주인이 시연 계정인지는 6)에서 본다)
   while read -r sid owner; do
-    is_number "$sid" && SAMPLE_OWNER[$sid]="$owner"
+    is_number "$sid" && samples_found="$samples_found $sid:$owner"
   done < <(sql "SELECT a.id, a.user_id FROM analyses a WHERE a.id IN ($sample_ids) AND a.deleted_at IS NULL AND a.is_public = TRUE AND a.status = 'DONE' AND EXISTS (SELECT 1 FROM users u WHERE u.id = a.user_id AND u.status = 'ACTIVE');")
   missing=""
   for id in ${sample_ids//,/ }; do
-    [ -n "${SAMPLE_OWNER[$id]+x}" ] || missing="$missing $id"
+    [[ "$samples_found " == *" $id:"* ]] || missing="$missing $id"
   done
   first_sample="${sample_ids%%,*}"
   if [ -z "$missing" ]; then
     ok "SAMPLE_ANALYSIS_IDS=$sample_ids 모두 DONE·공개"
   else
     warn "SAMPLE_ANALYSIS_IDS 중 DONE·공개가 아닌 분석:$missing (공개로 바꾸거나 목록에서 뺀다)"
+  fi
+
+  # 장면 7 마무리(--finale = 사전 분석 ②)는 흐름을 만들지 않고 이미 있는 DONE 흐름을 코드 지도에 겹친다 (Codex 리뷰)
+  finale="${sample_ids#*,}"
+  finale="${finale%%,*}"
+  if [ "$finale" = "$sample_ids" ]; then
+    warn "SAMPLE_ANALYSIS_IDS에 마무리 사전 분석 ②가 없다 (①,② 순서, 9절 ③)"
+  else
+    flows="$(sql "SELECT COUNT(*) FROM analysis_flows WHERE analysis_id = $finale AND status = 'DONE' AND JSON_LENGTH(steps) > 0;" | head -n 1)"
+    if is_number "$flows" && [ "$flows" -ge 1 ]; then
+      ok "마무리 사전 분석 ②(#$finale) DONE 실행 흐름 ${flows}개 (장면 7)"
+    else
+      warn "마무리 사전 분석 ②(#$finale)에 DONE 실행 흐름이 없다 → 실행 흐름 탭에서 하나 만든다 (장면 7, 9절 ③)"
+    fi
   fi
 fi
 
@@ -187,7 +207,7 @@ if ! is_number "$demo_id"; then
 else
   ok "시연 계정 $DEMO_EMAIL = 회원 $demo_id"
 
-  exempt="${BE_ENV[AI_LIMITS_EXEMPT_USER_IDS]:-}"
+  exempt="${BE_AI_LIMITS_EXEMPT_USER_IDS:-}"
   exempt="${exempt// /}"
   if [[ ",$exempt," == *",$demo_id,"* ]]; then
     ok "AI_LIMITS_EXEMPT_USER_IDS에 시연 계정($demo_id) 있음"
@@ -204,13 +224,15 @@ else
 
   # 사전 분석이 시연 계정 것이어야 장면 2→3~5가 그 분석을 연다 (scenes.mjs "시연 계정의 분석이 아니면 실패")
   others=""
-  for sid in "${!SAMPLE_OWNER[@]}"; do
-    [ "${SAMPLE_OWNER[$sid]}" = "$demo_id" ] || others="$others $sid"
+  found=0
+  for pair in $samples_found; do
+    found=$((found + 1))
+    [ "${pair#*:}" = "$demo_id" ] || others="$others ${pair%%:*}"
   done
-  if [ "${#SAMPLE_OWNER[@]}" -eq 0 ]; then
+  if [ "$found" -eq 0 ]; then
     :
   elif [ -z "$others" ]; then
-    ok "사전 분석 ${#SAMPLE_OWNER[@]}개 모두 시연 계정($demo_id) 것"
+    ok "사전 분석 ${found}개 모두 시연 계정($demo_id) 것"
   else
     warn "시연 계정($demo_id)의 분석이 아닌 사전 분석:$others (시연 계정으로 다시 만든다, 9절 ③)"
   fi

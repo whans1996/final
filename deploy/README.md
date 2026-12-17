@@ -162,7 +162,7 @@ deploy/preflight.sh                  # 항목마다 ✅/⚠️ 한 줄, 끝에 "
 deploy/preflight.sh ~/다른-백업-폴더   # 백업 폴더가 기본(~/vibenote-backups)과 다를 때
 ```
 
-보는 것: 세 컨테이너 healthy, backend·web 이미지가 같은 `deploy-MMDD`, `LLM_PROVIDER`가 mock이 아니고 `ALLOW_MOCK_LLM=false`·`LLM_DISABLED`가 아님, OpenAI·Gemini·GMS 키 있음/없음, `DEMO_PASSWORD`가 `data/demo/README.md`의 공개 시연 비밀번호와 다름, `AUTH_*`가 발표 값 이상, `SAMPLE_ANALYSIS_IDS`가 모두 DONE·공개, 시연 계정(`sprout@example.com`, 다르면 `DEMO_EMAIL=…`)이 있고 한도 면제·팀·자소서 확인 기록이 있음, 가장 최근 DB 백업이 24시간 안. 값은 backend 컨테이너가 실제로 받은 환경변수로 보고, 비밀 키는 컨테이너 안에서 있음/없음만 판단한다(원문을 내보내지 않는다). DB에는 읽기 전용 트랜잭션의 `SELECT`만 보낸다.
+보는 것: 세 컨테이너 healthy, backend·web 이미지가 같은 `deploy-MMDD`, `LLM_PROVIDER`가 mock이 아니고 `ALLOW_MOCK_LLM=false`·`LLM_DISABLED`가 아님, OpenAI·Gemini·GMS 키 있음/없음, `DEMO_PASSWORD`가 `data/demo/README.md`의 공개 시연 비밀번호와 다름, `AUTH_*`가 발표 값 이상, `SAMPLE_ANALYSIS_IDS`가 모두 DONE·공개이고 마무리 ②에 DONE 실행 흐름이 있음, 시연 계정(`sprout@example.com`, 다르면 `DEMO_EMAIL=…`)이 있고 한도 면제·팀·자소서 확인 기록이 있음, 가장 최근 DB 백업이 24시간 안. 값은 backend 컨테이너가 실제로 받은 환경변수로 보고, 비밀 키는 컨테이너 안에서 있음/없음만 판단한다(원문을 내보내지 않는다). DB에는 읽기 전용 트랜잭션의 `SELECT`만 보낸다.
 
 ### ① 새 태그로 배포
 
@@ -210,8 +210,9 @@ OpenAI로 바꾼 직후(12/18, 사전 분석 전) 운영자 계정으로 작은 
 
 1. **① 시연 저장소** 분석: 분석 요청에 `https://github.com/<계정>/studymate-demo` → DONE → 공개로 바꾼다 → ID를 적는다
 2. AX-1이 들어갔으면 ①의 `llm_usage_logs` 비용을 보고 나서 **② 바이브노트 자신**(이 저장소) 분석 → DONE → 공개 → ID. 1,000파일 이상이면 코드 질문 하나의 응답 시간도 잰다 (O-1a AC12)
-3. `deploy/.env`에 `SAMPLE_ANALYSIS_IDS=<①>,<②>` → `up -d` → `https://waycode-app.duckdns.org/samples`에 두 개가 보이는지
-4. 사람 PC에서 시연 6장면이 배포 주소에서 끝까지 도는지 (spec AC7). `--wait 10`(최소값)으로 한 번 더 돌려 장면 2가 사전 분석 ①로 넘어가는지 본다
+3. **②에 실행 흐름 하나**(실제 LLM): ② 화면 **실행 흐름** 탭에서 API 하나(예: 로그인 `POST /api/auth/login`)의 흐름을 요청 → DONE → **구조** 탭 "흐름 겹치기"에서 그 흐름을 고르면 코드 지도에 단계 배지가 보이는지 본다. 장면 7 마무리(`--finale`)는 흐름을 만들지 않고 이미 있는 DONE 흐름을 겹치므로, 없으면 시간 초과로 실패한다 (`deploy/preflight.sh`가 ②의 DONE 흐름을 본다)
+4. `deploy/.env`에 `SAMPLE_ANALYSIS_IDS=<①>,<②>` → `up -d` → `https://waycode-app.duckdns.org/samples`에 두 개가 보이는지
+5. 사람 PC에서 시연 6장면이 배포 주소에서 끝까지 도는지 (spec AC7). `--wait 10`(최소값)으로 한 번 더 돌려 장면 2가 사전 분석 ①로 넘어가는지 본다
 
 ```bash
 DEMO_EMAIL=sprout@example.com DEMO_PASSWORD=… node scripts/demo.mjs --demo \
@@ -262,5 +263,5 @@ gcloud compute scp --recurse waycode:~/vibenote-backups ./vibenote-backups-1218 
 ### ⑧ AX-1이 늦게 들어올 때 (spec AC10)
 
 - **12/19 안에 AX-1 머지**: AX-1이 들어간 develop으로 ①부터 다시 태그(예: `deploy-1219`)를 만들어 올리고 ③~⑦을 한 번에 한다
-- **12/19 안에 안 됨**: 지금 develop으로 ③~⑦을 끝낸다. AX-1 머지 뒤(12/21 리허설 전) ① 새 태그로 다시 배포 → ③ 사전 분석 두 개를 **새로 만든다**(AX-1 결과는 새 분석에만 생긴다) → ④ 새 ①에서 자소서 확인 다시 → `SAMPLE_ANALYSIS_IDS`·`--fallback`·`--finale`를 새 ID로 → 옛 사전 분석은 비공개로 돌린다 → ⑥ 백업·복사 다시 → ⑦ 시연 PC 다시 복구 → `deploy/preflight.sh` ⚠️ 0
+- **12/19 안에 안 됨**: 지금 develop으로 ③~⑦을 끝낸다. AX-1 머지 뒤(12/21 리허설 전) ① 새 태그로 다시 배포 → ③ 사전 분석 두 개와 ②의 실행 흐름을 **새로 만든다**(AX-1 결과는 새 분석에만 생긴다) → ④ 새 ①에서 자소서 확인 다시 → `SAMPLE_ANALYSIS_IDS`·`--fallback`·`--finale`를 새 ID로 → 옛 사전 분석은 비공개로 돌린다 → ⑥ 백업·복사 다시 → ⑦ 시연 PC 다시 복구 → `deploy/preflight.sh` ⚠️ 0
 - AX-1 배포 방식(같이/따로)과 날짜는 PR② 기록과 로드맵에 남긴다

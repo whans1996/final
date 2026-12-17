@@ -541,6 +541,7 @@ case "$args" in
     case "$sql" in
       *cover_letter_checks*) printf '%s\\n' "\${STUB_SQL_COVER}" ;;
       *team_members*) printf '%s\\n' "\${STUB_SQL_TEAMS}" ;;
+      *analysis_flows*) printf '%s\\n' "\${STUB_SQL_FLOWS}" ;;
       *"FROM analyses"*) printf '%b' "\${STUB_SQL_SAMPLES}" ;;
       *"FROM users"*) printf '%s\\n' "\${STUB_SQL_DEMO_ID}" ;;
     esac
@@ -569,6 +570,7 @@ const READY = {
   STUB_SQL_DEMO_ID: '1',
   STUB_SQL_TEAMS: '1',
   STUB_SQL_COVER: '1',
+  STUB_SQL_FLOWS: '1',
   // 분석 ID<TAB>주인 ID
   STUB_SQL_SAMPLES: '12\\t1\\n15\\t1\\n',
 };
@@ -641,6 +643,7 @@ test('O1b AC2 준비된 서버는 항목마다 ✅ 한 줄, 끝에 ⚠️ 0개, 
     'AUTH_SIGNUP_LIMIT',
     'AUTH_REFRESH_LIMIT',
     'SAMPLE_ANALYSIS_IDS',
+    '마무리 사전 분석 ②(#15) DONE 실행 흐름',
     'AI_LIMITS_EXEMPT_USER_IDS',
     '팀',
     '자소서',
@@ -671,6 +674,7 @@ test('O1b AC2 준비 안 된 항목은 ⚠️ 한 줄씩, 끝 개수가 ⚠️ �
       STUB_SQL_SAMPLES: '12\\t7\\n',
       STUB_SQL_TEAMS: '0',
       STUB_SQL_COVER: '0',
+      STUB_SQL_FLOWS: '0',
     },
     { backupAgeHours: 30 },
   );
@@ -691,6 +695,7 @@ test('O1b AC2 준비 안 된 항목은 ⚠️ 한 줄씩, 끝 개수가 ⚠️ �
   has(/시연 계정\(1\)의 분석이 아닌 사전 분석: 12/);
   has(/팀/);
   has(/사전 분석 ①\(#12\) 자소서 확인 기록 없음/);
+  has(/마무리 사전 분석 ②\(#15\)에 DONE 실행 흐름이 없다/);
   has(/최근 백업 db-[\d-]+\.sql\.gz가 24시간보다 오래됐다/);
   assert.ok(!warned.some((line) => /AUTH_SIGNUP_LIMIT|AUTH_REFRESH_LIMIT/.test(line)), '발표 값 이상인 AUTH_*는 ✅');
   // 공개 비밀번호와 같다고 알리지만 그 값은 출력하지 않는다
@@ -740,7 +745,7 @@ test('O1b AC3 preflight.sh는 bash -n 문법 검사를 통과하고 LF·실행 �
   assert.match(mode, /^100755 /, 'git에 실행 권한(100755)으로 넣는다 (git update-index --chmod=+x)');
 });
 
-test('O1b AC3 preflight.sh는 비밀 키 변수를 echo·printf로 내보내지 않고 .env를 통째로 읽거나 set -x를 켜지 않는다', () => {
+test('O1b AC3 preflight.sh는 비밀 키 변수를 echo·printf로 내보내지 않고 .env를 통째로 읽거나 set -x를 켜지 않으며 bash 3.2 문법만 쓴다', () => {
   const script = read(PREFLIGHT);
   for (const line of script.split('\n')) {
     if (!/\b(echo|printf)\b/.test(line)) continue;
@@ -751,6 +756,8 @@ test('O1b AC3 preflight.sh는 비밀 키 변수를 echo·printf로 내보내지 
   assert.doesNotMatch(script, /^\s*set\s+-[a-z]*x/m, 'set -x는 비밀값을 명령 줄째 출력한다');
   assert.doesNotMatch(script, /(^|\s)(source|\.)\s+\S*\.env\b/m, '.env를 셸로 읽지 않는다 (컨테이너 환경변수만 본다)');
   assert.doesNotMatch(script, /\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE)\b/, 'SQL은 SELECT만');
+  // macOS 기본 bash 3.2(js-home)에서도 하네스 테스트가 돈다: bash 4+ 전용 문법을 쓰지 않는다 (Codex 리뷰)
+  assert.doesNotMatch(script, /declare -A|\b(mapfile|readarray)\b|\$\{\w+(,,|\^\^)\}/, 'bash 4+ 전용 문법');
 });
 
 /** README 9절 `deploy/.env` 최종값 표의 키 (첫 칸이 `KEY`인 줄). */

@@ -106,7 +106,7 @@
 ## 10. 구현 체크리스트
 
 - [x] spec 승인 (9절 ②~⑥, 12-17)
-- [x] AC2·AC3 실패 테스트 → `deploy/preflight.sh` (backend 환경변수는 `exec` 한 번으로 읽고 비밀 키는 컨테이너 안에서 있음/없음·공개 값 비교만, DB는 `SET SESSION TRANSACTION READ ONLY` 뒤 `SELECT`. 리뷰 반영: 자소서 기록은 장면 5처럼 사전 분석 ①(`SAMPLE_ANALYSIS_IDS` 첫 ID)에서 찾고, 사전 분석이 시연 계정 것인지도 본다)
+- [x] AC2·AC3 실패 테스트 → `deploy/preflight.sh` (backend 환경변수는 `exec` 한 번으로 읽고 비밀 키는 컨테이너 안에서 있음/없음·공개 값 비교만, DB는 `SET SESSION TRANSACTION READ ONLY` 뒤 `SELECT`. 리뷰 반영: 자소서 기록은 장면 5처럼 사전 분석 ①(`SAMPLE_ANALYSIS_IDS` 첫 ID)에서 찾고, 사전 분석이 시연 계정 것인지도 본다. Codex 리뷰 반영: 마무리 ②에 DONE 실행 흐름이 있는지 보고 README ③에 흐름 만들기 단계, macOS bash 3.2에서도 테스트가 돌게 연관 배열을 쓰지 않는다)
 - [x] AC1 README 9절·8절 정리, AC4 PR① 몫(결정로그 12-17 행). 로드맵·WBS·간트 실제 날짜는 PR②
 - [x] AC11 #506 실패 테스트 → `QA_TIMEOUT_MS` 300초
 - [ ] PR① (CI·Codex) → 사람 머지 (목표 12/18 오전)
