@@ -18,6 +18,7 @@
 /frontend/.dockerignore                      @whans1996 @JoonseobKim
 /backend/src/main/resources/application*.yml @whans1996 @JoonseobKim
 /backend/src/main/resources/db/              @whans1996 @JoonseobKim
+/backend/src/main/resources/demo/            @whans1996 @JoonseobKim
 /backend/src/main/java/com/vibenote/VibeNoteApplication.java @whans1996 @JoonseobKim
 **/vibenote/common/                          @whans1996 @JoonseobKim
 **/vibenote/auth/                            @whans1996 @JoonseobKim

@@ -54,6 +54,26 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
     document.body.innerHTML = ''
   })
 
+  it('NU-2 AC5 단축키 [ ] 안내는 터치 기기(pointer: coarse)에서 숨는다', async () => {
+    const { wrapper } = await mountSwitcher()
+    const hint = wrapper.find('[data-role="level-hotkeys"]')
+    expect(hint.exists()).toBe(true)
+    expect(hint.classes()).toContain('pointer-coarse:hidden')
+    expect(hint.findAll('kbd').length).toBeGreaterThan(0)
+    // 설명 글은 터치 기기에서도 남는다
+    expect(hint.text()).not.toContain('개요·파일')
+    expect(wrapper.text()).toContain('개요·파일·실행 흐름 글이 함께 바뀌어요')
+    wrapper.unmount()
+  })
+
+  it('NU-2 AC1 수준 버튼은 640 미만에서 44px로 낮아지고 640 이상은 그대로다', async () => {
+    const { wrapper } = await mountSwitcher()
+    for (const b of wrapper.findAll('[data-level]')) {
+      expect(b.classes()).toEqual(expect.arrayContaining(['min-h-11', 'sm:min-h-16']))
+    }
+    wrapper.unmount()
+  })
+
   it('AC13 탭 3개에 원래 수준 표시가 있고 지금 수준이 눌린 상태다', async () => {
     const { wrapper } = await mountSwitcher()
     // NU-1e AC-E1: 버튼에 수준 설명 한 줄이 함께 있어 이름 칸(data-role=level-name)만 비교한다

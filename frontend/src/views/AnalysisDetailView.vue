@@ -913,14 +913,19 @@ watch(
                 </template>
               </p>
             </div>
-            <!-- WP-5 AC12: 고른 기준은 접어 둔다 (U10, 내부 용어 대신 쉬운 말) -->
-            <BaseDisclosure v-if="coverage" label="어떻게 골랐나요?" data-section="how-selected">
-              <p class="m-0 text-sm text-text-muted">
-                컨트롤러·서비스·매퍼처럼 요청이 지나가는 층의 파일을 먼저 보고, 다른 파일과 많이
-                이어진 파일일수록 앞에 두었어요.
-                <template v-if="mine">고르지 않은 파일도 파일 탭에서 코드를 볼 수 있어요.</template>
-              </p>
-            </BaseDisclosure>
+            <!-- WP-5 AC12: 고른 기준은 접어 둔다 (U10, 내부 용어 대신 쉬운 말).
+                 NU-2 AC1: 640 미만은 시안 Q-Mobile처럼 빼서 탭 줄이 첫 화면에 들어오게 한다 -->
+            <div v-if="coverage" class="hidden sm:block" data-role="how-selected-wrap">
+              <BaseDisclosure label="어떻게 골랐나요?" data-section="how-selected">
+                <p class="m-0 text-sm text-text-muted">
+                  컨트롤러·서비스·매퍼처럼 요청이 지나가는 층의 파일을 먼저 보고, 다른 파일과 많이
+                  이어진 파일일수록 앞에 두었어요.
+                  <template v-if="mine"
+                    >고르지 않은 파일도 파일 탭에서 코드를 볼 수 있어요.</template
+                  >
+                </p>
+              </BaseDisclosure>
+            </div>
             <LevelSwitcher
               v-if="
                 analysis &&

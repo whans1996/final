@@ -16,6 +16,8 @@ const props = defineProps({
   readonly: { type: Boolean, default: false },
   // UC-5 D3: 화면에 보일 번호 (묶음마다 1부터). 없으면 question.no
   number: { type: Number, default: null },
+  // NU-2 AC4: 목록 위 남은 피드백 줄 id (InterviewAnswerBox noteId)
+  noteId: { type: String, default: null },
 })
 
 defineEmits(['answers-change'])
@@ -75,6 +77,7 @@ const pointsId = `interview-points-${props.question.id}`
     <InterviewAnswerBox
       :question="question"
       :readonly="readonly"
+      :note-id="noteId"
       @change="$emit('answers-change', $event)"
     />
   </article>

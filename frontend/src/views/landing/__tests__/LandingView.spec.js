@@ -166,7 +166,7 @@ describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', 
 
     expect(w.find('[data-reveal]').exists()).toBe(false)
     expect(w.find('[data-reveal-item]').exists()).toBe(false)
-    expect(w.get('[data-highlight]').classes()).toContain('bg-size-[100%_100%]')
+    expect(w.get('[data-highlight]').classes()).toContain('bg-size-[100%_1.04em]')
   })
 
   // NU-1d (spec 1.1절 4): 투어를 히어로 아래 절로 옮기고 기존 절은 남긴다

@@ -1969,6 +1969,18 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
     wrapper.unmount()
   })
 
+  it('NU-2 AC1 "어떻게 골랐나요?"는 640 미만에서 빠져 탭 줄이 첫 화면에 들어온다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ indexedFileCount: 40, droppedFileCount: 0, fileCount: 30, explainedFileCount: 30 }),
+    )
+    const { wrapper } = await mountDetail()
+    const wrap = wrapper.find('[data-role="how-selected-wrap"]')
+    expect(wrap.classes()).toEqual(expect.arrayContaining(['hidden', 'sm:block']))
+    expect(wrap.find('[data-section="how-selected"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('AC10 제외한 파일이 없으면 제외 문구가 없고, 인덱스 수가 없으면(F-26a 이전) 예전 문구다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(

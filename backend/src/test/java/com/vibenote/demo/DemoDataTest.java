@@ -10,6 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.vibenote.challenge.ChallengeParticipantMapper;
 import com.vibenote.common.IntegrationTestBase;
+import com.vibenote.team.DemoRecentActivitySeed;
+import com.vibenote.team.TeamStatusMapper;
+import com.vibenote.team.domain.MemberActivity;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
@@ -101,6 +104,8 @@ class DemoDataTest extends IntegrationTestBase {
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired ChallengeParticipantMapper participantMapper;
+    @Autowired TeamStatusMapper teamStatusMapper;
+    @Autowired DemoRecentActivitySeed recentActivitySeed;
 
     // ── AC7·AC13 ──
 
@@ -518,6 +523,80 @@ class DemoDataTest extends IntegrationTestBase {
                     heroReview);
             rerun(script()); // bio를 시드 값으로 되돌린다
         }
+    }
+
+    // ── NU-2 AC7: 팀 현황 7일·30일 창이 비지 않게 기동일 기준 최근 활동 ──
+
+    @Test
+    void NU2_AC7_팀원의_최근_학습이_기동일_기준_7일_30일_창에_있고_주인공_기록은_만들지_않는다() throws Exception {
+        long teamId =
+                jdbc.queryForObject(
+                        "SELECT t.id FROM teams t JOIN users u ON u.id = t.owner_id"
+                                + " WHERE t.name = '스터디메이트' AND u.email = 'minjun@example.com'",
+                        Long.class);
+        // 시드는 세션 시간대(KST)의 CURDATE() 기준이다. 팀 현황 기간도 KST 오늘까지다
+        LocalDate today = jdbc.queryForObject("SELECT CURDATE()", LocalDate.class);
+        Map<Long, String> emailById = new LinkedHashMap<>();
+        for (String email :
+                List.of("minjun@example.com", "seoyeon@example.com", "jiho@example.com", HERO)) {
+            emailById.put(
+                    jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email),
+                    email);
+        }
+
+        for (int days : List.of(7, 30)) {
+            List<MemberActivity> activities =
+                    teamStatusMapper.findActivities(teamId, today.minusDays(days - 1L), today);
+            assertThat(activities).hasSize(4);
+            for (MemberActivity a : activities) {
+                String email = emailById.get(a.userId());
+                if (HERO.equals(email)) {
+                    continue;
+                }
+                assertThat(a.quizCount() + a.reviewCount())
+                        .as(email + " " + days + "일")
+                        .isPositive();
+                assertThat(a.lastStudyDate()).as(email).isBetween(today.minusDays(6), today);
+                assertThat(a.reviewDone()).as(email + " " + days + "일 복습 완료").isPositive();
+            }
+        }
+        long hero = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, HERO);
+        assertThat(count("SELECT COUNT(*) FROM learning_days WHERE user_id = " + hero)).isZero();
+        assertThat(count("SELECT COUNT(*) FROM review_plans WHERE user_id = " + hero)).isZero();
+
+        // 기동할 때마다 실행된다(위 기록이 그 결과). 같은 날 다시 실행해도 행이 늘지 않는다
+        int learning = count("SELECT COUNT(*) FROM learning_days");
+        int plans = count("SELECT COUNT(*) FROM review_plans");
+        recentActivitySeed.seed();
+        recentActivitySeed.seed();
+        assertThat(count("SELECT COUNT(*) FROM learning_days")).isEqualTo(learning);
+        assertThat(count("SELECT COUNT(*) FROM review_plans")).isEqualTo(plans);
+
+        // 이름 오타면 JOIN이 그 행을 건너뛴다 → 스크립트가 넣는 끝낸 계획 7건이 모두 있어야 한다
+        String scriptPlans =
+                "SELECT COUNT(*) FROM review_plans r JOIN users u ON u.id = r.user_id"
+                        + " WHERE u.email IN ('minjun@example.com', 'seoyeon@example.com',"
+                        + " 'jiho@example.com') AND r.status = 'DONE' AND r.reason = 'MANUAL'"
+                        + " AND r.created_at = TIMESTAMP(r.plan_date - INTERVAL 1 DAY)";
+        assertThat(count(scriptPlans)).isEqualTo(7);
+        assertThat(
+                        count(
+                                "SELECT COUNT(*) FROM review_plans WHERE done_at > NOW()"
+                                        + " AND status = 'DONE'"))
+                .isZero();
+
+        // 날이 바뀐 뒤 다시 띄워도(지난 실행 행을 하루 앞으로 옮겨 흉내) 끝낸 계획은 쌓이지 않고 챌린지 달성도는 다시 센 값이다
+        jdbc.update(
+                "UPDATE review_plans r JOIN users u ON u.id = r.user_id"
+                        + " SET r.plan_date = r.plan_date - INTERVAL 1 DAY,"
+                        + " r.created_at = r.created_at - INTERVAL 1 DAY,"
+                        + " r.done_at = r.done_at - INTERVAL 1 DAY"
+                        + " WHERE u.email IN ('minjun@example.com', 'seoyeon@example.com',"
+                        + " 'jiho@example.com') AND r.status = 'DONE' AND r.reason = 'MANUAL'"
+                        + " AND r.created_at = TIMESTAMP(r.plan_date - INTERVAL 1 DAY)");
+        recentActivitySeed.seed();
+        assertThat(count(scriptPlans)).isEqualTo(7);
+        assertThat(count("SELECT COUNT(*) FROM review_plans")).isEqualTo(plans);
     }
 
     // ── 도우미 ──

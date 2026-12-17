@@ -73,6 +73,21 @@ public class MockLlmClient implements LlmClient {
     private static final Pattern QA_CHUNK =
             Pattern.compile("<<<CHUNK (\\d+) path=[^\\n]*? lines=(\\d+)-(\\d+)>>>");
 
+    /**
+     * 면접·개념·흐름 프롬프트의 파일 블록 머리 줄과 내용 ({@code ExplainPrompts.fileBlock}). 내용은 면접·개념이면 줄 번호가 붙어 있고
+     * 흐름이면 원문이다 (NU-2 AC6).
+     */
+    private static final Pattern FILE_BLOCK =
+            Pattern.compile(
+                    "(?s)<<<FILE no=(\\d+) path=(\\S+) layer=\\S+>>>\n(.*?)\n?<<<END FILE>>>");
+
+    /** 줄 번호를 붙인 내용의 한 줄 {@code 12: ...} 앞 번호. */
+    private static final Pattern LINE_NUMBER = Pattern.compile("(?md)^(\\d+): ");
+
+    /** 면접 프롬프트 "지원자의 담당" 절의 팀원 파일 번호 줄 ({@code InterviewPrompts.ownership}). */
+    private static final Pattern NOT_MINE_FILES =
+            Pattern.compile("팀원이 만든 파일\\(코드 있음\\): ([\\d, ]+)");
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** fixture 경로({@code llm-fixtures/...json}) → 내용. 없으면 null. */
@@ -97,9 +112,20 @@ public class MockLlmClient implements LlmClient {
                 && request.prompt() != null
                 && request.prompt().contains(LlmMarkers.FLOW_FAILURE)) {
             // WP-5 AC23: 실패 경로 흐름 (수준 공통 fixture 하나, 없으면 정상 경로 fixture)
-            content = Objects.requireNonNullElse(fixtures.apply(FLOW_FAILURE_FIXTURE), content);
+            content =
+                    spreadFlowPaths(
+                            Objects.requireNonNullElse(
+                                    fixtures.apply(FLOW_FAILURE_FIXTURE), content),
+                            request.prompt(),
+                            true);
+        } else if (request.stage() == LlmStage.FLOW) {
+            content = spreadFlowPaths(content, request.prompt());
         } else if (request.stage() == LlmStage.CONCEPT) {
-            content = linkConceptNames(content, request.prompt());
+            content =
+                    spreadConceptFiles(
+                            linkConceptNames(content, request.prompt()), request.prompt());
+        } else if (request.stage() == LlmStage.INTERVIEW) {
+            content = spreadInterviewEvidence(content, request.prompt());
         } else if (request.stage() == LlmStage.QUIZ) {
             content = linkQuizConceptNames(content, request.prompt());
         } else if (request.stage() == LlmStage.RECOMMEND) {
@@ -427,5 +453,160 @@ public class MockLlmClient implements LlmClient {
             }
         }
         return null;
+    }
+
+    // ───────── NU-2 AC6: 근거 파일·줄을 프롬프트에 들어간 파일에 나눈다 ─────────
+    // fixture는 dev 저장소(RealWorld) 기준이라 근거가 모두 1·2번 파일 L1-L3에 몰렸다. 입력 저장소마다 파일이 달라 fixture에 적을 수
+    // 없으므로
+    // 프롬프트의 파일 블록을 읽어 돌아가며 붙이고, 줄 범위는 파일 길이 안에서 항목마다 다르게 고른다. 랜덤 없이 순번으로만 정한다.
+
+    /** 프롬프트 파일 블록 하나: 번호, 경로, 마지막 줄 번호(줄 번호가 없으면 0), 오류 처리기({@code @ControllerAdvice}) 여부. */
+    record PromptFile(int no, String path, int lastLine, boolean advice) {}
+
+    /** 개념 파서의 파일당 개념 상한 ({@code ConceptResponseParser.MAX_PER_FILE}과 같게 둔다). */
+    static final int MAX_CONCEPTS_PER_FILE = 3;
+
+    /** 오류 응답 처리기 표지 ({@code FlowContextBuilder}가 실패 흐름에 넣는 파일). */
+    private static final Pattern ADVICE =
+            Pattern.compile("@(?:\\w+\\.)*(?:Rest)?ControllerAdvice\\b");
+
+    static List<PromptFile> promptFiles(String prompt) {
+        List<PromptFile> files = new ArrayList<>();
+        Matcher block = FILE_BLOCK.matcher(prompt == null ? "" : prompt);
+        while (block.find()) {
+            int last = 0;
+            Matcher line = LINE_NUMBER.matcher(block.group(3));
+            while (line.find()) {
+                last = Math.max(last, Integer.parseInt(line.group(1)));
+            }
+            files.add(
+                    new PromptFile(
+                            Integer.parseInt(block.group(1)),
+                            block.group(2),
+                            last,
+                            ADVICE.matcher(block.group(3)).find()));
+        }
+        return files;
+    }
+
+    /** k번째 근거의 줄 범위 {@code Ls-Le}: 길이 2~10줄, 시작은 파일 안에서 k마다 다르다. */
+    static String lineRange(int k, int lastLine) {
+        int length = Math.min(lastLine, 2 + (k * 3) % 9);
+        int start = 1 + (k * 13 + 4) % Math.max(1, lastLine - length + 1);
+        return "L%d-L%d".formatted(start, start + length - 1);
+    }
+
+    /**
+     * interview fixture 문항의 {@code evidence[].fileNo·lines}를 줄 번호가 있는 프롬프트 파일에 돌아가며 붙인다. "내가 안 만든
+     * 부분"({@code NOT_MINE}) 문항은 프롬프트에 적힌 팀원 파일에서만 고른다 (없으면 그대로 둬 파서가 거른다). 파일 블록이 없으면 그대로.
+     */
+    public static String spreadInterviewEvidence(String fixture, String prompt) {
+        List<PromptFile> files =
+                promptFiles(prompt).stream().filter(f -> f.lastLine() > 0).toList();
+        JsonNode root = JSON.readTree(fixture);
+        if (files.isEmpty() || !(root instanceof ObjectNode) || !root.path("questions").isArray()) {
+            return fixture;
+        }
+        List<Integer> notMineNos = new ArrayList<>();
+        Matcher notMine = NOT_MINE_FILES.matcher(prompt);
+        if (notMine.find()) {
+            for (String no : notMine.group(1).split(",")) {
+                if (!no.isBlank()) notMineNos.add(Integer.parseInt(no.strip()));
+            }
+        }
+        List<PromptFile> teammates =
+                files.stream().filter(f -> notMineNos.contains(f.no())).toList();
+        int k = 0;
+        for (JsonNode q : root.path("questions")) {
+            boolean mineOnlyNot = "NOT_MINE".equals(q.path("category").asString());
+            List<PromptFile> pool = mineOnlyNot ? teammates : files;
+            if (pool.isEmpty() || !q.path("evidence").isArray()) {
+                continue;
+            }
+            for (JsonNode e : q.path("evidence")) {
+                if (e instanceof ObjectNode evidence) {
+                    PromptFile file = pool.get(k % pool.size());
+                    evidence.put("fileNo", file.no());
+                    evidence.put("lines", lineRange(k, file.lastLine()));
+                    k++;
+                }
+            }
+        }
+        return JSON.writeValueAsString(root);
+    }
+
+    /**
+     * concept fixture에서 {@code fileNo}가 있는 항목을 줄 번호가 있는 프롬프트 파일에 돌아가며 붙이고, {@code lineHint}가 있던 항목은
+     * 그 파일 길이 안의 범위로 바꾼다. 파일 블록이 없으면 그대로.
+     */
+    public static String spreadConceptFiles(String fixture, String prompt) {
+        List<PromptFile> files =
+                promptFiles(prompt).stream().filter(f -> f.lastLine() > 0).toList();
+        JsonNode root = JSON.readTree(fixture);
+        if (files.isEmpty() || !(root instanceof ObjectNode) || !root.path("concepts").isArray()) {
+            return fixture;
+        }
+        int k = 0;
+        for (JsonNode c : root.path("concepts")) {
+            if (c instanceof ObjectNode concept && concept.has("fileNo")) {
+                if (k >= files.size() * MAX_CONCEPTS_PER_FILE) {
+                    // 파일당 상한을 넘으면 파서가 개념을 통째로 버린다 → 위치 없이 남긴다 (NU-2 reviewer)
+                    concept.remove("fileNo");
+                    concept.remove("lineHint");
+                    k++;
+                    continue;
+                }
+                PromptFile file = files.get(k % files.size());
+                concept.put("fileNo", file.no());
+                if (concept.has("lineHint")) {
+                    concept.put("lineHint", lineRange(k, file.lastLine()));
+                }
+                k++;
+            }
+        }
+        return JSON.writeValueAsString(root);
+    }
+
+    /** 정상 경로 흐름: {@link #spreadFlowPaths(String, String, boolean)}의 failure=false. */
+    public static String spreadFlowPaths(String fixture, String prompt) {
+        return spreadFlowPaths(fixture, prompt, false);
+    }
+
+    /**
+     * flow fixture 단계의 {@code path}를 프롬프트 파일 순서(첫 파일이 controller, 그다음 부르는 파일)대로 바꾸고, 파일보다 단계가 많으면
+     * 마지막 파일을 쓴다. {@code symbol}은 그 파일의 이름(확장자 뺌)으로 바꾼다. 파일 블록이 없으면 그대로.
+     *
+     * <p>실패 경로({@code failure})는 마지막 단계("오류 응답 만들기")를 오류 처리기 파일에 붙이고 나머지 단계는 그 밖의 파일 순서대로 붙인다.
+     * {@code FlowContextBuilder}가 처리기를 두 번째 자리에 넣어 순서대로만 붙이면 설명과 파일이 어긋난다.
+     */
+    public static String spreadFlowPaths(String fixture, String prompt, boolean failure) {
+        List<PromptFile> all = promptFiles(prompt);
+        JsonNode root = JSON.readTree(fixture);
+        if (all.isEmpty() || !(root instanceof ObjectNode) || !root.path("steps").isArray()) {
+            return fixture;
+        }
+        PromptFile advice =
+                failure ? all.stream().filter(PromptFile::advice).findFirst().orElse(null) : null;
+        List<PromptFile> files =
+                advice == null || all.size() == 1
+                        ? all
+                        : all.stream().filter(f -> f != advice).toList();
+        int last = root.path("steps").size() - 1;
+        int k = 0;
+        for (JsonNode s : root.path("steps")) {
+            if (s instanceof ObjectNode step) {
+                String path =
+                        advice != null && k == last && k > 0
+                                ? advice.path()
+                                : files.get(Math.min(k, files.size() - 1)).path();
+                step.put("path", path);
+                String name = path.substring(path.lastIndexOf('/') + 1);
+                step.put(
+                        "symbol",
+                        name.contains(".") ? name.substring(0, name.lastIndexOf('.')) : name);
+                k++;
+            }
+        }
+        return JSON.writeValueAsString(root);
     }
 }

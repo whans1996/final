@@ -212,3 +212,26 @@ describe('QuizQuestion 문항 신고 (UC-2 AC14)', () => {
     expect(landing.find('[data-quiz-report]').exists()).toBe(false)
   })
 })
+
+describe('QuizQuestion 긴 보기 줄바꿈 (NU-2 AC2)', () => {
+  const LONG = 'src/main/resources/mapper/ArticleMapper.xml의insert문이글을저장한다'
+
+  it('NU-2 AC2 풀기 전 보기 글은 공백이 없어도 줄바꿈된다 (390에서 가로 밀림 방지)', () => {
+    const wrapper = mountQuestion({ question: { ...QUESTION, choices: [LONG, 'b', 'c', 'd'] } })
+    const text = wrapper.findAll('[data-part="choice-text"]')[0]
+    expect(text.text()).toBe(LONG)
+    expect(text.classes()).toEqual(expect.arrayContaining(['min-w-0', 'wrap-anywhere']))
+    expect(wrapper.find('[data-part="question"]').classes()).toContain('wrap-anywhere')
+  })
+
+  it('NU-2 AC2 채점 뒤 보기 글(내 오답 빨간 펜 포함)도 줄바꿈된다', () => {
+    const choices = [LONG, LONG + '2', 'c', 'd']
+    const wrapper = mountQuestion({
+      question: { ...QUESTION, choices },
+      result: result({ choices, selectedIndex: 1, answerIndex: 0, correct: false }),
+    })
+    const rows = wrapper.findAll('li[data-choice]')
+    expect(rows[0].find('[data-part="choice-text"]').classes()).toContain('wrap-anywhere')
+    expect(rows[1].find('.wrap-anywhere').text()).toContain(LONG + '2')
+  })
+})

@@ -184,9 +184,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   <div class="flex flex-col gap-2" data-section="level-switcher">
     <p class="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <span class="text-sm font-semibold">설명 수준 바꾸기</span>
+      <!-- NU-2 AC5: 터치 기기에는 키보드가 없어 단축키 키캡만 숨긴다 -->
       <span class="text-xs text-text-muted"
-        ><BaseKbd :keys="['[']" /> <BaseKbd :keys="[']']" /> · 개요·파일·실행 흐름 글이 함께
-        바뀌어요</span
+        ><span class="pointer-coarse:hidden" data-role="level-hotkeys"
+          ><BaseKbd :keys="['[']" /> <BaseKbd :keys="[']']" /> · </span
+        >개요·파일·실행 흐름 글이 함께 바뀌어요</span
       >
     </p>
     <!-- NU-1e AC-E1: 3칸 분할 버튼. 지금 수준의 표시 막대(data-role=level-indicator)가 바뀐 칸으로 0.35초 밀려 간다 -->
@@ -207,7 +209,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         v-for="tab in tabs"
         :key="tab.level"
         type="button"
-        class="relative flex min-h-16 cursor-pointer flex-col items-start gap-0.5 rounded-sm px-3.5 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-50"
+        class="relative flex min-h-11 cursor-pointer flex-col items-start justify-center gap-0.5 rounded-sm px-3.5 py-2 text-left sm:min-h-16 sm:justify-start sm:py-2.5 disabled:cursor-not-allowed disabled:opacity-50"
         :class="tab.level === modelValue ? '' : 'hover:bg-surface/60'"
         :data-level="tab.level"
         :aria-pressed="tab.level === modelValue ? 'true' : 'false'"

@@ -28,6 +28,8 @@ const props = defineProps({
   question: { type: Object, required: true },
   /** 이슈 460: 이전·지난 묶음이면 답 쓰기·다시 시도·꼬리 질문 없이 기록만 */
   readonly: { type: Boolean, default: false },
+  /** NU-2 AC4: 목록 위에 한 번 둔 남은 피드백 줄의 id. 주면 질문마다 줄을 다시 그리지 않고 그 줄을 가리킨다 */
+  noteId: { type: String, default: null },
 })
 
 // 이슈 460: 꼬리 답은 꼬리 질문의 포인트로 채점한다. 옛 꼬리 답(followUpKeyPoints null)은 원래 질문 포인트
@@ -84,7 +86,7 @@ const aiUsage = useAiUsageStore()
 const exhausted = computed(() => aiUsage.isBlocked('INTERVIEW_FEEDBACK'))
 
 const inputId = `interview-answer-${props.question.id}`
-const remainingId = `ai-remaining-feedback-${props.question.id}`
+const remainingId = props.noteId ?? `ai-remaining-feedback-${props.question.id}`
 const latestAnswer = computed(() => answers.value[0] ?? null)
 const older = computed(() => answers.value.slice(1))
 const length = computed(() => draft.value.trim().length)
@@ -368,7 +370,7 @@ onMounted(() => {
           >{{ length }}/{{ ANSWER_MAX }}</span
         >
         <div class="flex flex-wrap items-center justify-end gap-2">
-          <AiRemainingNote :id="remainingId" kind="INTERVIEW_FEEDBACK" />
+          <AiRemainingNote v-if="!noteId" :id="remainingId" kind="INTERVIEW_FEEDBACK" />
           <BaseButton
             size="sm"
             :loading="sending"
