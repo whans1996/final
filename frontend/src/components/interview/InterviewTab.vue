@@ -13,6 +13,7 @@ import { computed, onBeforeMount, onMounted, reactive, ref, watch } from 'vue'
 import { fetchInterview, fetchInterviewArchives, requestInterview } from '@/api/interviews'
 import { errorCode, errorMessage } from '@/api/http'
 import { PAUSED_NOTE } from '@/utils/aiUsageText'
+import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { usePolling } from '@/composables/usePolling'
@@ -32,6 +33,8 @@ const props = defineProps({
 
 const emit = defineEmits(['status'])
 const aiUsage = useAiUsageStore()
+// NU-2 AC4: 남은 피드백 줄은 질문 목록 위에 한 번만 두고, 질문마다의 보내기·다시 시도 버튼이 이 id를 가리킨다
+const feedbackNoteId = `ai-remaining-feedback-list-${props.analysisId}`
 
 const interview = ref(null)
 const loading = ref(true)
@@ -346,6 +349,7 @@ onMounted(reload)
           >
             팀 프로젝트에서 담당 폴더를 고른 뒤 다시 만들면 '내가 안 만든 부분' 질문도 만들어요.
           </p>
+          <AiRemainingNote :id="feedbackNoteId" kind="INTERVIEW_FEEDBACK" />
           <section
             v-for="group in groups"
             :key="group.category"
@@ -359,6 +363,7 @@ onMounted(reload)
               :question="q"
               :number="i + 1"
               :analysis-id="analysisId"
+              :note-id="feedbackNoteId"
               @answers-change="onAnswersChange(q.id, $event)"
             />
           </section>
@@ -373,6 +378,11 @@ onMounted(reload)
                 : '다시 만들기에 실패해 이전 질문과 내 답을 그대로 두었어요. 계속 답할 수 있어요.'
             }}
           </p>
+          <AiRemainingNote
+            v-if="interview.status !== 'PENDING'"
+            :id="feedbackNoteId"
+            kind="INTERVIEW_FEEDBACK"
+          />
           <section
             v-for="group in groups"
             :key="group.category"
@@ -388,6 +398,7 @@ onMounted(reload)
               :number="i + 1"
               :analysis-id="analysisId"
               :readonly="interview.status === 'PENDING'"
+              :note-id="feedbackNoteId"
               @answers-change="onAnswersChange(q.id, $event)"
             />
           </section>

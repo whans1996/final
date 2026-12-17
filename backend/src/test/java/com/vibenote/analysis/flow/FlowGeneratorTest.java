@@ -100,8 +100,11 @@ class FlowGeneratorTest extends FlowTestSupport {
         JsonNode steps = objectMapper.readTree((String) row.get("steps"));
         assertThat(steps.size()).isEqualTo(6);
         assertThat(steps.get(0).get("no").asInt()).isEqualTo(1);
-        // mock fixture는 dev 데이터(realworld) 경로라 이 분석의 파일이 아니다 (AC4)
-        assertThat(steps.get(0).get("fileId").isNull()).isTrue();
+        // NU-2 AC6: Mock이 단계 경로를 프롬프트의 분석 파일로 바꿔 첫 단계가 이 분석 파일에 이어진다
+        // (전에는 dev 데이터 realworld 경로라 fileId가 비었다, AC4)
+        assertThat(steps.get(0).get("path").asString())
+                .isEqualTo("src/main/java/todo/TodoController.java");
+        assertThat(steps.get(0).get("fileId").isNull()).isFalse();
         assertThat(row.get("error_code")).isNull();
         assertThat(row.get("updated_at")).isNotNull();
     }

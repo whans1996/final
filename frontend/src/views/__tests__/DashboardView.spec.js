@@ -537,6 +537,21 @@ describe('DashboardView (F-16 SC-04)', () => {
       ).toBe('/analyses/new')
     })
 
+    it('NU-2 AC3 분석이 하나도 없으면 "모든 퀴즈를 풀었어요" 대신 빈 상태 문구가 보인다', async () => {
+      analysesApi.fetchAnalyses.mockResolvedValue({ items: [], page: 1, size: 3, total: 0 })
+      learningApi.fetchLearningSummary.mockResolvedValue(
+        learningSummary({ continueQuizzes: [], continueTotal: 0 }),
+      )
+      const { wrapper } = await mountView()
+
+      const cont = section(wrapper, 'continue')
+      expect(cont.find('[data-message="continue-empty"]').exists()).toBe(false)
+      expect(cont.text()).not.toContain('모든 퀴즈를 풀었어요')
+      expect(cont.find('[data-message="continue-none"]').text()).toBe(
+        '아직 푼 퀴즈가 없어요. 첫 분석을 요청하면 퀴즈가 만들어져요.',
+      )
+    })
+
     it('AC14 조회가 실패하면 오류와 다시 시도가 보이고, 누르면 다시 부른다', async () => {
       learningApi.fetchLearningSummary.mockRejectedValueOnce(
         apiError(500, { code: 'COMMON_500', message: '서버 오류' }),

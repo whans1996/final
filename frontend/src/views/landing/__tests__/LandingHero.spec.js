@@ -77,11 +77,33 @@ describe('LandingHero 두 칸 배치 (WP-12b AC1)', () => {
         'to-highlight',
         'bg-no-repeat',
         'box-decoration-clone',
-        'bg-size-[100%_100%]',
+        // NU-2 AC8 (J3): 띠는 폭 전체를 처음부터 칠하되 높이는 글자 아래쪽 1.04em만 (윗줄을 가리지 않게)
+        'bg-size-[100%_1.04em]',
+        'bg-position-[0_58%]',
         'text-on-highlight',
       ]),
     )
     expect(mark.classes()).not.toContain('bg-size-[0%_100%]')
+  })
+
+  it('NU-2 AC8 1024 이상에서 제목은 "AI가 쓴 코드, / 이제 내가 설명할 / 수 있게" 세 줄로 나뉜다', () => {
+    const h1 = mountHero().get('h1')
+    const breaks = h1.findAll('br')
+    expect(breaks).toHaveLength(2)
+    for (const br of breaks) expect(br.classes()).toEqual(['hidden', 'lg:block'])
+    const lines = h1.element.innerHTML
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .split(/<br[^>]*>/)
+      .map((part) =>
+        part
+          .replace(/<[^>]+>/g, '')
+          .replace(/\s+/g, ' ')
+          .trim(),
+      )
+    expect(lines).toEqual(['AI가 쓴 코드,', '이제 내가 설명할', '수 있게'])
+    // 읽는 글은 한 문장 그대로다
+    expect(h1.text().replace(/\s+/g, ' ')).toBe('AI가 쓴 코드, 이제 내가 설명할 수 있게')
+    expect(h1.classes()).toContain('leading-[1.2]')
   })
 
   it('NU1d AC-D1 눈썹 줄 "왜 이 코드?"와 로그인 안내가 있다', () => {

@@ -69,6 +69,19 @@ describe('AnalysisNextAction (WP-5 AC11)', () => {
     ])
   })
 
+  it('NU-2 AC1 640 미만에서는 끝 단계 링크를 숨기고 머리를 낮춰 탭 줄이 첫 화면에 들어오게 한다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([{ id: 1, status: 'DONE' }])
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue({ quizId: 3, lastAttempt: { attemptId: 9 } })
+    const w = await mountAction({ mine: true, quizStatus: 'READY', projectId: 5 })
+    const extra = w.find('[data-next-extra]')
+    expect(extra.classes()).toEqual(expect.arrayContaining(['hidden', 'sm:flex']))
+    const section = w.find('[data-section="next-action"]')
+    expect(section.classes()).toEqual(expect.arrayContaining(['py-3', 'sm:py-5']))
+    expect(w.find('[data-e2e="next-action"]').classes()).toEqual(
+      expect.arrayContaining(['min-h-11', 'sm:min-h-13']),
+    )
+  })
+
   it('이슈466_AC1 흐름·퀴즈가 남은 단계에서는 끝 단계 링크를 붙이지 않는다', async () => {
     analysesApi.fetchAnalysisFlows.mockResolvedValue([{ id: 1, status: 'DONE' }])
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue({ quizId: 3, lastAttempt: null })

@@ -461,11 +461,32 @@ describe('InterviewTab 남은 피드백 횟수 (F-28a AC12, Codex P2)', () => {
 
     const wrapper = await mountTab()
 
+    // NU-2 AC4: 안내 줄은 질문 목록 위에 한 번만 있다
     const notes = wrapper.findAll('[data-remaining="INTERVIEW_FEEDBACK"]')
-    expect(notes.length).toBeGreaterThan(1)
-    for (const note of notes)
-      expect(note.text()).toBe('오늘 남은 피드백 1/10회 · 실패하거나 서버 오류면 차감하지 않아요')
+    expect(notes).toHaveLength(1)
+    expect(notes[0].text()).toBe('오늘 남은 피드백 1/10회 · 실패하거나 서버 오류면 차감하지 않아요')
     expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('NU-2 AC4 질문이 여러 개여도 남은 피드백 줄은 목록 위에 한 번이고, 질문마다의 보내기 버튼이 그 줄을 가리킨다', async () => {
+    useAiUsageStore().usage = usage({ feedback: 10 })
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage({ feedback: 10 }))
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+
+    const wrapper = await mountTab()
+
+    const notes = wrapper.findAll('[data-remaining="INTERVIEW_FEEDBACK"]')
+    expect(notes).toHaveLength(1)
+    const noteId = notes[0].attributes('id')
+    const sends = wrapper.findAll('[data-action="send"]')
+    expect(sends.length).toBeGreaterThan(1)
+    for (const send of sends) expect(send.attributes('aria-describedby')).toBe(noteId)
+    // 목록(첫 질문 묶음)보다 앞에 있다
+    const html = wrapper.html()
+    expect(html.indexOf('data-remaining="INTERVIEW_FEEDBACK"')).toBeLessThan(
+      html.indexOf('data-category='),
+    )
     wrapper.unmount()
   })
 })
