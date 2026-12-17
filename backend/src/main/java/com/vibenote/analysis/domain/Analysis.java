@@ -59,6 +59,9 @@ public class Analysis {
     /** 사용자가 적은 중점 (WP-5 AC32, 200자 이하). 없으면 null */
     private String focus;
 
+    /** 모든 파일 해설 동의 (AX-1 AC1·AC2, V69 analyses.full_analysis). */
+    private boolean fullAnalysis;
+
     /** 개념 추출 결과 (WP-5 AC34): READY·EMPTY·FAILED·RUNNING. F-26a 이전·진행 중 분석은 null */
     private ConceptStatus conceptStatus;
 
@@ -114,6 +117,7 @@ public class Analysis {
         analysis.title = failed.title;
         analysis.memo = failed.memo;
         analysis.focus = failed.focus;
+        analysis.fullAnalysis = failed.fullAnalysis;
         // 같은 프로젝트에 붙고 버전은 FETCHING에서 다시 정한다 (P-1a AC12)
         analysis.projectId = failed.projectId;
         return analysis;
@@ -125,6 +129,14 @@ public class Analysis {
 
     public void setFocus(String focus) {
         this.focus = focus;
+    }
+
+    public boolean isFullAnalysis() {
+        return fullAnalysis;
+    }
+
+    public void setFullAnalysis(boolean fullAnalysis) {
+        this.fullAnalysis = fullAnalysis;
     }
 
     public ConceptStatus getConceptStatus() {

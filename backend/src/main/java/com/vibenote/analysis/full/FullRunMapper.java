@@ -1,0 +1,102 @@
+package com.vibenote.analysis.full;
+
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/**
+ * 전체 파일 해설 저장 (AX-1). SQL은 {@code mapper/analysis/FullRunMapper.xml}. 실행 행 갱신은 시작 때 읽은 실행 번호({@code
+ * attempts})와 진행 중 상태일 때만 쓴다 (watchdog·다시 채우기 뒤 늦게 끝난 작업이 덮어쓰지 않게).
+ */
+@Mapper
+public interface FullRunMapper {
+
+    Optional<FullRunRow> findRun(long analysisId);
+
+    /** 행이 없을 때만 PENDING 행을 만든다. 만들었으면 1. */
+    int insertRun(
+            @Param("analysisId") long analysisId,
+            @Param("phases") String phases,
+            @Param("now") LocalDateTime now);
+
+    /** 진행 중이 아니면 실행 번호를 올리고 PENDING으로 되돌린다 (POST /full-run). 바꿨으면 1. */
+    int restartRun(
+            @Param("analysisId") long analysisId,
+            @Param("phases") String phases,
+            @Param("now") LocalDateTime now);
+
+    int markRunning(
+            @Param("analysisId") long analysisId,
+            @Param("attempt") int attempt,
+            @Param("now") LocalDateTime now);
+
+    /** 진행률과 토큰(더하기)을 남긴다. RUNNING이고 실행 번호가 같을 때만. */
+    int updateProgress(
+            @Param("analysisId") long analysisId,
+            @Param("attempt") int attempt,
+            @Param("phase") String phase,
+            @Param("phases") String phases,
+            @Param("tokens") long tokens,
+            @Param("now") LocalDateTime now);
+
+    int finish(
+            @Param("analysisId") long analysisId,
+            @Param("attempt") int attempt,
+            @Param("status") String status,
+            @Param("errorCode") String errorCode,
+            @Param("phases") String phases,
+            @Param("now") LocalDateTime now);
+
+    /** before 이후 갱신이 없는 진행 중 실행을 FAILED로 (AC6 watchdog). before가 null이면 모두 (재기동 복구). */
+    int failStuck(
+            @Param("errorCode") String errorCode,
+            @Param("before") LocalDateTime before,
+            @Param("now") LocalDateTime now);
+
+    /** doc 층을 뺀 분석 파일 + 원문. */
+    List<FullRunFile> findFiles(long analysisId);
+
+    List<DigestRow> findDigests(
+            @Param("hashes") Collection<String> hashes,
+            @Param("promptVersion") String promptVersion,
+            @Param("model") String model);
+
+    /** 같은 키가 있으면 그대로 둔다 (먼저 저장한 것이 캐시다). */
+    int insertDigest(@Param("d") DigestRow digest, @Param("now") LocalDateTime now);
+
+    int attachDigest(
+            @Param("fileId") long fileId,
+            @Param("hash") String hash,
+            @Param("promptVersion") String promptVersion,
+            @Param("model") String model);
+
+    /** 지도용 파일 (doc 제외, 원문 없이) + 선별 파일 설명 역할 + 붙은 요약. */
+    List<MapFileRow> findMapFiles(long analysisId);
+
+    /** 파일 하나 (doc 포함). 없으면 빈 값. */
+    Optional<MapFileRow> findMapFile(
+            @Param("analysisId") long analysisId, @Param("fileId") long fileId);
+
+    /** 분석 파일마다 붙은 요약의 역할·요약 (모듈 요약 입력·지도). */
+    List<DigestBrief> findBriefs(long analysisId);
+
+    /** 파일에 붙은 요약 (없으면 빈 값). */
+    Optional<DigestRow> findFileDigest(@Param("fileId") long fileId);
+
+    List<ModuleRow> findModules(long analysisId);
+
+    Optional<ModuleRow> findCachedModule(
+            @Param("cacheKey") String cacheKey,
+            @Param("promptVersion") String promptVersion,
+            @Param("model") String model);
+
+    int deleteModules(long analysisId);
+
+    int insertModule(@Param("m") ModuleRow module);
+
+    int attachModule(
+            @Param("fileIds") Collection<Long> fileIds, @Param("moduleKey") String moduleKey);
+}

@@ -717,4 +717,42 @@ class AnalysisControllerTest extends AnalysisTestSupport {
         mockMvc.perform(get("/api/users/me/ai-usage").header(HttpHeaders.AUTHORIZATION, bearer(me)))
                 .andExpect(jsonPath("$.aiAvailable").value(false));
     }
+
+    // ───────────── AX-1 AC1·AC2 모든 파일 해설 스위치 ─────────────
+
+    private long requestZip(long userId, String fullAnalysis) throws Exception {
+        MockMultipartHttpServletRequestBuilder req =
+                (MockMultipartHttpServletRequestBuilder)
+                        request(userId)
+                                .file(file("todo-app.zip", sampleZip()))
+                                .part(part("consent", "true"));
+        if (fullAnalysis != null) {
+            req.part(part("fullAnalysis", fullAnalysis));
+        }
+        MvcResult result = mockMvc.perform(req).andExpect(status().isAccepted()).andReturn();
+        return objectMapper
+                .readTree(result.getResponse().getContentAsString())
+                .get("analysisId")
+                .asLong();
+    }
+
+    @Test
+    void AX1_AC1_fullAnalysis를_true로_보내면_full_analysis가_1로_저장된다() throws Exception {
+        long me = createUser("ax1on", "JUNIOR");
+
+        long id = requestZip(me, "true");
+
+        assertThat(analysisRow(id).get("full_analysis")).isEqualTo(true);
+    }
+
+    @Test
+    void AX1_AC2_fullAnalysis를_false로_보내면_0이고_빼고_보낸_예전_요청은_켬으로_본다() throws Exception {
+        long me = createUser("ax1off", "JUNIOR");
+
+        long off = requestZip(me, "false");
+        long legacy = requestZip(me, null);
+
+        assertThat(analysisRow(off).get("full_analysis")).isEqualTo(false);
+        assertThat(analysisRow(legacy).get("full_analysis")).isEqualTo(true);
+    }
 }

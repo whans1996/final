@@ -71,6 +71,9 @@ public class SecurityConfig {
         "/api/analyses/{id:\\d+}/job-focus", // WP-8 H3 직무별 강조 (concepts와 같은 범위)
         "/api/analyses/{id:\\d+}/flows",
         "/api/analyses/{id:\\d+}/structure",
+        "/api/analyses/{id:\\d+}/full-run", // AX-1 AC4 전체 실행 진행. POST(다시 채우기)는 인증 필요
+        "/api/analyses/{id:\\d+}/map", // AX-1 AC18 지도
+        "/api/analyses/{id:\\d+}/files/{fileId:\\d+}/digest", // AX-1 AC8 파일 간단 해설
         "/api/analyses/{id:\\d+}/levels", // WP-6 수준 상태. POST·DELETE /levels/{level}은 인증 필요
         "/api/analyses/{id:\\d+}/explanations", // WP-6 수준별 설명
         "/api/analyses/{id:\\d+}/search", // WP-11 K3 코드 검색 (주인은 인덱스 전체, 그 밖은 선정 파일만)

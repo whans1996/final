@@ -134,6 +134,17 @@ recommendation:
 
 analysis:
   daily-limit: 5
+  # AX-1 전체 파일 해설 (docs/specs/AX-1-ai-full-file-analysis.md 6절). 단계 스위치를 끄면 그 단계는 SKIPPED
+  full:
+    enabled: ${ANALYSIS_FULL_ENABLED:true}
+    digest: true
+    module: true
+    batch-size: 10
+    max-file-chars: 6000
+    modules-per-call: 20
+    concurrency: ${ANALYSIS_FULL_CONCURRENCY:4}
+    tokens-per-minute: ${ANALYSIS_FULL_TPM:200000}
+    max-retries: 5
   # 인덱스 상한 (docs/specs/F-26a-index-selection.md 5.1절). 넘으면 실패시키지 않고 뒤의 파일을 버린다
   max-index-files: 2000
   max-index-bytes: 30MB
@@ -228,6 +239,8 @@ jobs:
     analysis: 30m
     task: 15m
     question: 10m
+    # AX-1 AC6: 전체 파일 해설은 마지막 진행(updated_at)이 이보다 오래면 FAILED·STUCK
+    full-run: 60m
   # 실행기 스레드·대기열 크기 (UC-1 S6). 시연 동시 사용 기준 기본값, 배포 VM에서 ST-1이 실측해 JOBS_EXECUTORS_<이름>_THREADS로 바꾼다
   executors:
     analysis: { threads: 3, queue: 100 }
@@ -235,6 +248,8 @@ jobs:
     level: { threads: 2, queue: 10 }
     file-explain: { threads: 2, queue: 20 }
     quick: { threads: 2, queue: 20 }
+    # AX-1 전체 파일 해설. 한 실행 안의 LLM 동시 호출은 analysis.full.concurrency가 따로 막는다
+    full-run: { threads: 2, queue: 50 }
 
 # 코드 질문 후보 파일 상한 (O-1a AC9, #443, analysis.qa.CodeQuestionService). 원문을 읽는 파일 수. 경로 일치 → 선정 파일 → 일치 낱말 수 순
 qa:
@@ -288,8 +303,9 @@ llm:
   # 비상 스위치 (WP-2 AC19, A7): true면 공급자를 부르지 않고 AI 요청 접수는 503 LLM_001이다. 바꾸면 재시작(docker compose up -d)
   disabled: ${LLM_DISABLED:false}
   budget:
-    # 서비스 전체 하루(Asia/Seoul) 유료 공급자(gms·gemini·openai) 호출 상한 (WP-2 AC20, O-1c). 분석 1회 약 10~15호출 → 약 100회분. O-1a 실측 뒤 조정
-    daily-calls: ${LLM_DAILY_CALL_LIMIT:1500}
+    # 서비스 전체 하루(Asia/Seoul) 유료 공급자(gms·gemini·openai) 토큰 합(입력 + 출력) 예산 (AX-1 AC17, 결정로그 12-16).
+    # 예전 호출 수 상한 daily-calls(LLM_DAILY_CALL_LIMIT)를 대신한다. O-1b 사전 분석 실측 뒤 조정
+    daily-tokens: ${LLM_DAILY_TOKEN_LIMIT:20000000}
   gms:
     api-key: ${GMS_API_KEY:}
     base-url: ${GMS_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
@@ -305,7 +321,9 @@ llm:
     base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
     model: ${OPENAI_MODEL:gpt-4.1-mini}
     # 단계별 모델 (키는 gms와 같다). UC-2 Q15: 퀴즈 검수만 더 강한 모델로 보내려면 quiz_check: gpt-4.1 (기본은 같은 모델, 결정로그 12-14)
-    stage-models: {}
+    # AX-1 (결정로그 12-16): 파일 요약(digest)은 기본 모델, 모듈·층 요약(module)은 상위 모델
+    stage-models:
+      module: ${OPENAI_MODULE_MODEL:gpt-4.1}
     timeout: 60s
     client: ${OPENAI_CLIENT:spring-ai}
   gemini:

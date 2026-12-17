@@ -184,11 +184,29 @@ public class AnalysisController {
                                             maxLength = 200,
                                             example = "로그인과 JWT 인증 흐름"))
                     @RequestPart(value = "focus", required = false)
-                    String focus) {
+                    String focus,
+            @Parameter(
+                            description =
+                                    "모든 파일 해설 (AX-1). 없거나 true면 분석이 끝난 뒤 모든 코드 파일을 비밀·설정값을 지우고 AI로"
+                                            + " 요약한다. false면 선별한 30개만 AI에 보낸다",
+                            schema =
+                                    @Schema(
+                                            type = "string",
+                                            allowableValues = {"true", "false"}))
+                    @RequestPart(value = "fullAnalysis", required = false)
+                    String fullAnalysis) {
         return analysisService.request(
                 user.id(),
                 CreateAnalysisRequest.of(
-                        file, sourceUrl, level, consent, projectId, branch, subdir, focus));
+                        file,
+                        sourceUrl,
+                        level,
+                        consent,
+                        projectId,
+                        branch,
+                        subdir,
+                        focus,
+                        fullAnalysis));
     }
 
     @Operation(

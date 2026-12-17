@@ -143,6 +143,10 @@ public enum ErrorCode {
 
     /** 실행 흐름 회원 하루 한도 (#458, {@code ai-limits.flow}). 한 요청의 새 흐름·다시 시도를 합쳐 남은 횟수보다 많으면 전체를 거절한다. */
     ANALYSIS_032(HttpStatus.TOO_MANY_REQUESTS, "오늘 실행 흐름 생성 횟수({limit}회)를 모두 썼습니다."),
+    /** 전체 파일 해설은 분석이 DONE이어야 시작·다시 채울 수 있음 (AX-1 3절 POST /full-run). */
+    ANALYSIS_033(HttpStatus.CONFLICT, "분석이 끝난 뒤에 모든 파일 해설을 채울 수 있습니다."),
+    /** 전체 파일 해설이 이미 PENDING·RUNNING (AX-1 3절 POST /full-run). */
+    ANALYSIS_034(HttpStatus.CONFLICT, "모든 파일 해설을 이미 채우고 있습니다."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */
@@ -327,7 +331,10 @@ public enum ErrorCode {
     NOTIFICATION_404(HttpStatus.NOT_FOUND, "알림을 찾을 수 없습니다."),
 
     // ── LLM (A) ──
-    /** 비상 스위치(llm.disabled)나 서비스 전체 하루 상한(llm.budget.daily-calls)으로 AI 요청 접수 거절 (WP-2 AC21, A7). */
+    /**
+     * 비상 스위치(llm.disabled)나 서비스 전체 하루 토큰 예산(llm.budget.daily-tokens, AX-1)으로 AI 요청 접수 거절 (WP-2
+     * AC21, A7).
+     */
     LLM_001(HttpStatus.SERVICE_UNAVAILABLE, "AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요."),
     /** 개요 응답이 1회 재시도 후에도 스키마 위반. 파이프라인 FAILED 사유다 (F-06 AC5). */
     LLM_502(HttpStatus.BAD_GATEWAY, "AI 응답 형식이 올바르지 않아 설명을 만들지 못했습니다. 다시 요청해 주세요."),

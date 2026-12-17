@@ -1,0 +1,369 @@
+package com.vibenote.analysis.full;
+
+import com.vibenote.analysis.AnalysisService;
+import com.vibenote.analysis.domain.Analysis;
+import com.vibenote.common.exception.BusinessException;
+import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.llm.LlmBudget;
+import com.vibenote.llm.LlmModelNames;
+import com.vibenote.llm.LlmStage;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * 전체 파일 해설 작업 한 번 (AX-1 AC3~AC17). 분석이 DONE이 된 뒤 실행기에서 돈다: DIGEST(모든 코드 파일 요약) → MODULE(모듈·층 요약).
+ * 나머지 단계는 뒤 커밋에서 채우고 그 전에는 SKIPPED다.
+ *
+ * <p>LLM은 트랜잭션 밖에서 부르고 결과만 짧은 트랜잭션으로 저장한다. 저장·진행률 갱신은 시작 때 읽은 실행 번호로만 한다 (watchdog·다시 채우기 뒤 늦게 끝난
+ * 작업이 덮어쓰지 않게). 묶음 하나가 실패하면 그 묶음만 failed로 세고 계속하며(AC5), 하루 토큰 예산이 다 되면 멈추고 PARTIAL·LLM_BUDGET이다
+ * (AC17).
+ */
+@Component
+public class FullAnalysisJob {
+
+    static final String LLM_BUDGET = "LLM_BUDGET";
+
+    private static final Logger log = LoggerFactory.getLogger(FullAnalysisJob.class);
+
+    private final FullRunMapper mapper;
+    private final AnalysisService analysisService;
+    private final DigestGenerator digestGenerator;
+    private final ModuleSummarizer moduleSummarizer;
+    private final FullRunProperties properties;
+    private final LlmBudget budget;
+    private final LlmModelNames modelNames;
+    private final TransactionTemplate tx;
+    private final Clock clock;
+
+    FullAnalysisJob(
+            FullRunMapper mapper,
+            AnalysisService analysisService,
+            DigestGenerator digestGenerator,
+            ModuleSummarizer moduleSummarizer,
+            FullRunProperties properties,
+            LlmBudget budget,
+            LlmModelNames modelNames,
+            TransactionTemplate tx,
+            Clock clock) {
+        this.mapper = mapper;
+        this.analysisService = analysisService;
+        this.digestGenerator = digestGenerator;
+        this.moduleSummarizer = moduleSummarizer;
+        this.properties = properties;
+        this.budget = budget;
+        this.modelNames = modelNames;
+        this.tx = tx;
+        this.clock = clock;
+    }
+
+    /** 실행 번호 {@code attempt}의 PENDING 실행을 돌린다. 이미 다른 실행이 잡았으면 아무것도 하지 않는다. */
+    public void run(long analysisId, int attempt) {
+        if (mapper.markRunning(analysisId, attempt, now()) != 1) {
+            return;
+        }
+        Run run = new Run(analysisId, attempt);
+        try {
+            Analysis analysis = analysisService.findForPipeline(analysisId);
+            List<FullRunFile> files = mapper.findFiles(analysisId);
+            DigestGenerator.Context ctx = context(analysis, files);
+            if (properties.digest()) {
+                digest(run, ctx, files);
+            } else {
+                run.set(FullRunPhase.DIGEST, "SKIPPED", 0, 0, 0);
+            }
+            if (!run.budgetOut.get() && properties.module()) {
+                module(run, ctx, files);
+            } else if (!run.budgetOut.get()) {
+                run.set(FullRunPhase.MODULE, "SKIPPED", 0, 0, 0);
+            }
+            for (FullRunPhase later :
+                    List.of(FullRunPhase.ROUTE, FullRunPhase.EXPAND, FullRunPhase.EMBED)) {
+                run.set(later, "SKIPPED", 0, 0, 0);
+            }
+            String status;
+            String errorCode = null;
+            if (run.budgetOut.get()) {
+                status = FullRunStatus.PARTIAL.name();
+                errorCode = LLM_BUDGET;
+            } else {
+                status =
+                        run.failedTotal() == 0
+                                ? FullRunStatus.DONE.name()
+                                : FullRunStatus.PARTIAL.name();
+            }
+            mapper.finish(analysisId, attempt, status, errorCode, run.json(), now());
+        } catch (RuntimeException e) {
+            log.warn("분석 {} 전체 파일 해설 실패", analysisId, e);
+            mapper.finish(
+                    analysisId,
+                    attempt,
+                    FullRunStatus.FAILED.name(),
+                    "FULL_RUN_500",
+                    run.json(),
+                    now());
+        }
+    }
+
+    private DigestGenerator.Context context(Analysis analysis, List<FullRunFile> files) {
+        Set<String> known = new LinkedHashSet<>();
+        Set<String> paths = new LinkedHashSet<>();
+        for (FullRunFile f : files) {
+            paths.add(f.path());
+            String name = f.path().substring(f.path().lastIndexOf('/') + 1);
+            int dot = name.indexOf('.');
+            known.add(dot > 0 ? name.substring(0, dot) : name);
+        }
+        return new DigestGenerator.Context(
+                analysis.getId(),
+                analysis.getUserId(),
+                analysis.getProjectName(),
+                analysis.getStackSummary(),
+                known,
+                paths);
+    }
+
+    // ── DIGEST (AC8~AC12, AC15, AC16) ──
+
+    private void digest(Run run, DigestGenerator.Context ctx, List<FullRunFile> files) {
+        List<FullRunFile> todo = files.stream().filter(f -> f.digestHash() == null).toList();
+        int total = files.size();
+        int already = total - todo.size();
+        AtomicInteger done = new AtomicInteger(already);
+        AtomicInteger failed = new AtomicInteger();
+        run.set(FullRunPhase.DIGEST, "RUNNING", done.get(), total, 0);
+        run.progress(FullRunPhase.DIGEST, 0);
+
+        // AC15: 같은 (내용 해시, 프롬프트 버전, 모델) 요약은 다시 만들지 않는다
+        String model = modelNames.modelFor(LlmStage.DIGEST);
+        Map<String, DigestRow> cached = new HashMap<>();
+        List<String> hashes = todo.stream().map(FullRunFile::contentHash).distinct().toList();
+        for (int i = 0; i < hashes.size(); i += 500) {
+            mapper.findDigests(
+                            hashes.subList(i, Math.min(hashes.size(), i + 500)),
+                            DigestPrompts.PROMPT_VERSION,
+                            model)
+                    .forEach(d -> cached.put(d.contentHash(), d));
+        }
+        List<DigestTarget> targets = new ArrayList<>();
+        for (FullRunFile f : todo) {
+            DigestRow hit = cached.get(f.contentHash());
+            if (hit != null) {
+                mapper.attachDigest(f.id(), hit.contentHash(), hit.promptVersion(), hit.model());
+                done.incrementAndGet();
+            } else {
+                targets.add(f.target());
+            }
+        }
+        run.set(FullRunPhase.DIGEST, "RUNNING", done.get(), total, 0);
+        run.progress(FullRunPhase.DIGEST, 0);
+
+        int size = Math.max(1, properties.batchSize());
+        List<List<DigestTarget>> batches = new ArrayList<>();
+        for (int i = 0; i < targets.size(); i += size) {
+            batches.add(targets.subList(i, Math.min(targets.size(), i + size)));
+        }
+        try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<?>> futures = new ArrayList<>();
+            for (List<DigestTarget> batch : batches) {
+                futures.add(pool.submit(() -> digestBatch(run, ctx, batch, done, failed, total)));
+            }
+            for (Future<?> f : futures) {
+                try {
+                    f.get();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("전체 실행 중단", e);
+                } catch (java.util.concurrent.ExecutionException e) {
+                    log.warn("분석 {} 요약 묶음 예외", run.analysisId, e.getCause());
+                }
+            }
+        }
+        run.set(
+                FullRunPhase.DIGEST,
+                phaseStatus(run, failed.get()),
+                done.get(),
+                total,
+                failed.get());
+        run.progress(FullRunPhase.DIGEST, 0);
+    }
+
+    private void digestBatch(
+            Run run,
+            DigestGenerator.Context ctx,
+            List<DigestTarget> batch,
+            AtomicInteger done,
+            AtomicInteger failed,
+            int total) {
+        if (run.budgetOut.get() || run.stopped.get()) {
+            failed.addAndGet(batch.size());
+            return;
+        }
+        DigestGenerator.Result result;
+        try {
+            result = digestGenerator.generate(ctx, batch);
+        } catch (RuntimeException e) {
+            budgetCheck(run, e);
+            failed.addAndGet(batch.size());
+            run.set(FullRunPhase.DIGEST, "RUNNING", done.get(), total, failed.get());
+            run.progress(FullRunPhase.DIGEST, 0);
+            return;
+        }
+        LocalDateTime now = now();
+        tx.executeWithoutResult(
+                s -> {
+                    for (DigestTarget t : batch) {
+                        FileDigest d = result.digests().get(t.fileId());
+                        if (d == null) {
+                            continue;
+                        }
+                        mapper.insertDigest(row(d), now);
+                        mapper.attachDigest(
+                                t.fileId(), d.contentHash(), d.promptVersion(), d.model());
+                    }
+                });
+        done.addAndGet(result.digests().size());
+        failed.addAndGet(batch.size() - result.digests().size());
+        run.set(FullRunPhase.DIGEST, "RUNNING", done.get(), total, failed.get());
+        run.progress(FullRunPhase.DIGEST, result.tokens());
+    }
+
+    static DigestRow row(FileDigest d) {
+        return new DigestRow(
+                d.contentHash(),
+                d.promptVersion(),
+                d.model(),
+                d.kind().name(),
+                d.role(),
+                d.summary(),
+                FullRunJson.write(d.tags()),
+                FullRunJson.write(d.symbols()),
+                FullRunJson.write(d.evidence()),
+                FullRunJson.write(d.extra()),
+                d.grounded(),
+                d.inputTokens(),
+                d.outputTokens());
+    }
+
+    // ── MODULE (AC13~AC15) ──
+
+    private void module(Run run, DigestGenerator.Context ctx, List<FullRunFile> files) {
+        List<ModuleGrouper.Module> modules = ModuleGrouper.group(files);
+        Map<Long, DigestBrief> briefs = new HashMap<>();
+        mapper.findBriefs(run.analysisId).forEach(b -> briefs.put(b.fileId(), b));
+        int total = modules.size();
+        run.set(FullRunPhase.MODULE, "RUNNING", 0, total, 0);
+        run.progress(FullRunPhase.MODULE, 0);
+        Map<LayerGroup, List<ModuleGrouper.Module>> byGroup =
+                new java.util.EnumMap<>(LayerGroup.class);
+        modules.forEach(m -> byGroup.computeIfAbsent(m.group(), g -> new ArrayList<>()).add(m));
+        List<ModuleRow> rows = new ArrayList<>();
+        int done = 0;
+        int failed = 0;
+        for (Map.Entry<LayerGroup, List<ModuleGrouper.Module>> e : byGroup.entrySet()) {
+            if (run.budgetOut.get() || run.stopped.get()) {
+                failed += e.getValue().size();
+                continue;
+            }
+            ModuleSummarizer.Result r =
+                    moduleSummarizer.summarize(
+                            ctx, e.getKey(), e.getValue(), briefs, ex -> budgetCheck(run, ex));
+            rows.addAll(r.rows());
+            failed += r.failed();
+            done += e.getValue().size() - r.failed();
+            run.set(FullRunPhase.MODULE, "RUNNING", done, total, failed);
+            run.progress(FullRunPhase.MODULE, r.tokens());
+        }
+        tx.executeWithoutResult(
+                s -> {
+                    mapper.deleteModules(run.analysisId);
+                    rows.forEach(mapper::insertModule);
+                    for (ModuleGrouper.Module m : modules) {
+                        mapper.attachModule(
+                                m.files().stream().map(FullRunFile::id).toList(), m.key());
+                    }
+                });
+        run.set(FullRunPhase.MODULE, phaseStatus(run, failed), done, total, failed);
+        run.progress(FullRunPhase.MODULE, 0);
+    }
+
+    // ── 공통 ──
+
+    /** 예산 소진·비상 스위치면 실행을 멈추게 표시한다 (AC17). 멈춰야 하면 true. */
+    private boolean budgetCheck(Run run, RuntimeException e) {
+        if (e instanceof BusinessException be
+                && be.getErrorCode() == ErrorCode.LLM_503
+                && !budget.available()) {
+            run.budgetOut.set(true);
+            return true;
+        }
+        return false;
+    }
+
+    private static String phaseStatus(Run run, int failed) {
+        return failed == 0 && !run.budgetOut.get() ? "DONE" : "PARTIAL";
+    }
+
+    private LocalDateTime now() {
+        return LocalDateTime.now(clock);
+    }
+
+    /** 실행 하나의 진행 상태. 묶음 스레드들이 함께 고친다. */
+    private final class Run {
+        final long analysisId;
+        final int attempt;
+        final AtomicBoolean budgetOut = new AtomicBoolean();
+
+        /** watchdog·다시 채우기가 이 실행을 가져갔다 (진행률 갱신 0행). 남은 묶음은 보내지 않는다. */
+        final AtomicBoolean stopped = new AtomicBoolean();
+
+        private final Map<FullRunPhase, PhaseProgress> phases =
+                new java.util.EnumMap<>(FullRunPhase.class);
+        private final AtomicLong pendingTokens = new AtomicLong();
+
+        Run(long analysisId, int attempt) {
+            this.analysisId = analysisId;
+            this.attempt = attempt;
+            for (FullRunPhase p : FullRunPhase.values()) {
+                phases.put(p, PhaseProgress.pending(p));
+            }
+        }
+
+        synchronized void set(FullRunPhase phase, String status, int done, int total, int failed) {
+            phases.put(phase, new PhaseProgress(phase.name(), status, done, total, failed));
+        }
+
+        synchronized String json() {
+            return FullRunJson.write(new ArrayList<>(phases.values()));
+        }
+
+        synchronized int failedTotal() {
+            return phases.values().stream().mapToInt(PhaseProgress::failed).sum();
+        }
+
+        void progress(FullRunPhase phase, long tokens) {
+            long add = pendingTokens.addAndGet(tokens);
+            String json = json();
+            if (mapper.updateProgress(analysisId, attempt, phase.name(), json, add, now()) == 1) {
+                pendingTokens.addAndGet(-add);
+            } else {
+                stopped.set(true);
+            }
+        }
+    }
+}

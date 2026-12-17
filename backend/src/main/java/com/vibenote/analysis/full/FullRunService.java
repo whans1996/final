@@ -1,0 +1,220 @@
+package com.vibenote.analysis.full;
+
+import com.vibenote.analysis.AnalysisService;
+import com.vibenote.analysis.AnalysisStatus;
+import com.vibenote.analysis.AnalysisViewer;
+import com.vibenote.analysis.domain.Analysis;
+import com.vibenote.analysis.domain.AnalysisDetail;
+import com.vibenote.analysis.full.dto.AnalysisMapResponse;
+import com.vibenote.analysis.full.dto.FileDigestResponse;
+import com.vibenote.analysis.full.dto.FullRunResponse;
+import com.vibenote.common.exception.BusinessException;
+import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.llm.LlmBudget;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.stereotype.Service;
+
+/** 전체 파일 해설 조회·다시 채우기와 지도 (AX-1 AC2·AC4·AC5·AC6·AC18·AC21). */
+@Service
+public class FullRunService {
+
+    static final String STUCK = "STUCK";
+    static final String INTERRUPTED = "INTERRUPTED";
+
+    private final FullRunMapper mapper;
+    private final AnalysisService analysisService;
+    private final FullRunLauncher launcher;
+    private final LlmBudget budget;
+    private final Clock clock;
+
+    FullRunService(
+            FullRunMapper mapper,
+            AnalysisService analysisService,
+            FullRunLauncher launcher,
+            LlmBudget budget,
+            Clock clock) {
+        this.mapper = mapper;
+        this.analysisService = analysisService;
+        this.launcher = launcher;
+        this.budget = budget;
+        this.clock = clock;
+    }
+
+    static String initialPhases() {
+        return FullRunJson.write(
+                Arrays.stream(FullRunPhase.values()).map(PhaseProgress::pending).toList());
+    }
+
+    /** AC4: 볼 수 있으면 누구나. 토큰 수는 주인에게만. */
+    public FullRunResponse get(AnalysisViewer viewer, long analysisId) {
+        AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
+        return response(analysisId, viewer.isOwnerOf(analysis.getUserId()));
+    }
+
+    /** 주인이 끈 분석을 켜거나 PARTIAL·FAILED에서 빠진 것만 다시 채운다 (AC5). 이미 요약이 붙은 파일은 다시 보내지 않는다. */
+    public FullRunResponse restart(long userId, long analysisId) {
+        Analysis analysis =
+                analysisService
+                        .findOwned(userId, analysisId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
+        if (analysis.getStatus() != AnalysisStatus.DONE) {
+            throw new BusinessException(ErrorCode.ANALYSIS_033);
+        }
+        if (!budget.available()) {
+            throw new BusinessException(ErrorCode.LLM_001);
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        int attempt;
+        if (mapper.insertRun(analysisId, initialPhases(), now) == 1) {
+            attempt = 1;
+        } else if (mapper.restartRun(analysisId, initialPhases(), now) == 1) {
+            attempt = mapper.findRun(analysisId).map(FullRunRow::attempts).orElseThrow();
+        } else {
+            throw new BusinessException(ErrorCode.ANALYSIS_034);
+        }
+        launcher.submit(analysisId, attempt);
+        return response(analysisId, true);
+    }
+
+    private FullRunResponse response(long analysisId, boolean owner) {
+        return mapper.findRun(analysisId)
+                .map(
+                        r ->
+                                new FullRunResponse(
+                                        r.status(),
+                                        r.phase(),
+                                        FullRunJson.phases(r.phases()),
+                                        owner ? r.tokensUsed() : null,
+                                        r.errorCode(),
+                                        r.startedAt(),
+                                        r.updatedAt()))
+                .orElseGet(
+                        () ->
+                                new FullRunResponse(
+                                        FullRunStatus.OFF.name(),
+                                        null,
+                                        List.of(),
+                                        null,
+                                        null,
+                                        null,
+                                        null));
+    }
+
+    /** AC6 watchdog: before 이후 갱신이 없는 진행 중 실행을 FAILED·STUCK으로. */
+    public int failInterrupted(LocalDateTime before) {
+        return mapper.failStuck(STUCK, before, LocalDateTime.now(clock));
+    }
+
+    /** 재기동 복구: 진행 중이던 실행은 모두 FAILED·INTERRUPTED (주인이 POST로 다시 채운다). */
+    public int failInterrupted() {
+        return mapper.failStuck(INTERRUPTED, null, LocalDateTime.now(clock));
+    }
+
+    // ── 지도 (AC18·AC21) ──
+
+    public AnalysisMapResponse map(AnalysisViewer viewer, long analysisId) {
+        AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
+        boolean owner = viewer.isOwnerOf(analysis.getUserId());
+        List<MapFileRow> rows = mapper.findMapFiles(analysisId);
+        Map<Long, MapFileRow> byId = new HashMap<>();
+        rows.forEach(r -> byId.put(r.id(), r));
+        List<ModuleGrouper.Module> modules =
+                ModuleGrouper.group(rows.stream().map(MapFileRow::asFile).toList());
+        Map<String, ModuleRow> saved = new HashMap<>();
+        mapper.findModules(analysisId).forEach(m -> saved.put(m.moduleKey(), m));
+
+        Map<LayerGroup, List<AnalysisMapResponse.Module>> layers = new EnumMap<>(LayerGroup.class);
+        for (ModuleGrouper.Module m : modules) {
+            List<AnalysisMapResponse.File> files = new ArrayList<>();
+            for (FullRunFile f : m.files()) {
+                MapFileRow r = byId.get(f.id());
+                if (owner || r.selected()) {
+                    files.add(file(r));
+                }
+            }
+            if (files.isEmpty()) {
+                continue;
+            }
+            ModuleRow s = saved.get(m.key());
+            layers.computeIfAbsent(m.group(), g -> new ArrayList<>())
+                    .add(
+                            new AnalysisMapResponse.Module(
+                                    m.key(),
+                                    s == null ? null : s.name(),
+                                    s == null ? null : s.summary(),
+                                    s == null || s.grounded(),
+                                    files.size(),
+                                    files));
+        }
+        List<AnalysisMapResponse.Layer> out = new ArrayList<>();
+        layers.forEach(
+                (g, ms) -> {
+                    ModuleRow s = saved.get(ModuleRow.layerKey(g));
+                    out.add(
+                            new AnalysisMapResponse.Layer(
+                                    g.name(),
+                                    g.label(),
+                                    s == null ? null : s.summary(),
+                                    s == null || s.grounded(),
+                                    ms.stream()
+                                            .mapToInt(AnalysisMapResponse.Module::fileCount)
+                                            .sum(),
+                                    ms));
+                });
+        String status =
+                mapper.findRun(analysisId).map(FullRunRow::status).orElse(FullRunStatus.OFF.name());
+        return new AnalysisMapResponse(status, out);
+    }
+
+    private static AnalysisMapResponse.File file(MapFileRow r) {
+        String name = r.path().substring(r.path().lastIndexOf('/') + 1);
+        boolean explained = r.selected() && r.role() != null;
+        String role = explained ? r.role() : r.digestRole();
+        String source = explained ? "EXPLANATION" : r.digestKind() != null ? "DIGEST" : null;
+        return new AnalysisMapResponse.File(
+                r.id(),
+                r.path(),
+                name,
+                r.layer(),
+                r.digestKind() != null ? r.digestKind() : FileKind.of(r.layer()).name(),
+                r.selected(),
+                role,
+                source,
+                FullRunJson.strings(r.digestTags()),
+                explained || r.digestGrounded() == null || r.digestGrounded());
+    }
+
+    // ── 파일 간단 해설 (AC8) ──
+
+    /** 주인, 또는 선별 파일이면 볼 수 있는 사람. 파일이 없거나 요약이 아직 없으면 ANALYSIS_001. */
+    public FileDigestResponse digest(AnalysisViewer viewer, long analysisId, long fileId) {
+        AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
+        MapFileRow file =
+                mapper.findMapFile(analysisId, fileId)
+                        .filter(f -> f.selected() || viewer.isOwnerOf(analysis.getUserId()))
+                        .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_001));
+        DigestRow d =
+                mapper.findFileDigest(file.id())
+                        .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_001));
+        DigestExtra extra = FullRunJson.extra(d.extra());
+        return new FileDigestResponse(
+                file.id(),
+                d.kind(),
+                d.role(),
+                d.summary(),
+                FullRunJson.strings(d.tags()),
+                FullRunJson.strings(d.symbols()),
+                FullRunJson.evidence(d.evidence()),
+                d.grounded(),
+                extra.verifies(),
+                extra.targets() == null ? List.of() : extra.targets(),
+                extra.schemaChange());
+    }
+}

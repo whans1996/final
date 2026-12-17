@@ -68,7 +68,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC8 | 인덱스에 코드 파일 N개(test·migration 포함, doc 제외)가 있을 때 | DIGEST 단계가 끝나면 | 모든 코드 파일에 `role`(한 줄, 60자 이내)·`summary`(2~3문장)·`tags`(정해진 목록에서 1~3개)·`symbols`(요약에 쓴 클래스·메서드 이름)·`evidence`(줄 범위 0~3개)가 생긴다. 묶음 크기는 `analysis.full.digest.batch-size`(기본 10) |
-| AC9 | 6,000자(`max-file-chars`)를 넘는 파일은 | 입력을 만들 때 | 앞부분 + `SymbolRangeScanner`의 메서드 목록(이름·줄 범위)으로 줄여 보내고, 잘린 사실을 입력에 적는다 |
+| AC9 | 6,000자(`max-file-chars`)를 넘는 파일은 | 입력을 만들 때 | 앞부분 + `FileSymbols`의 메서드 목록(이름·줄 범위)으로 줄여 보내고, 잘린 사실을 입력에 적는다 |
 | AC10 | 요약의 `symbols`나 본문의 백틱 이름(`` `TodoService` ``, `` `create()` ``)이 | 그 파일 본문(키 가린 원문)과 인덱스 심볼 목록에 없으면 | 그 파일만 단독으로 **한 번** 다시 생성한다. 다시 해도 없는 이름이 있으면 그 요약을 `grounded=false`로 저장하고 화면에 "추정" 배지를 단다. 없는 이름은 `symbols`에서 뺀다 |
 | AC11 | `evidence` 줄 범위가 | 파일 줄 수를 넘거나 그 범위에 언급 심볼이 없으면 | 그 근거는 버린다 (화면에는 실존하는 근거 줄 링크만 단다) |
 | AC12 | 태그가 | 정해진 목록(`digest-tags.json`) 밖이면 | 버리고, 남는 태그가 없으면 `[]`다 |
@@ -112,8 +112,8 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 |---|---|---|---|
 | AC26 | test 층 파일이면 | DIGEST가 | `kind=TEST`로 요약하고 `verifies`(무엇을 검증하나, 한 줄)와 `targets`(검증 대상 파일 경로, 인덱스에 실존하는 것만)를 더 채운다. 지도에서 대상 파일 패널에 "이 파일을 확인하는 테스트 N개"가 보인다 |
 | AC27 | migration 층 파일이면 | DIGEST가 | `kind=MIGRATION`으로 요약하고 `schemaChange`(만들거나 바꾼 테이블·열 목록, SQL 본문에 실존하는 이름만)를 채운다. 지도 데이터 층 패널에서 버전 순서로 본다 |
-| AC28 | DIGEST·MODULE이 끝난 주인 분석에서 | EXPAND 단계(개념 보강)가 돌면 | LLM(`concept_expand`)이 모듈 요약·파일 요약·기존 개념 목록을 보고 **선별 밖 파일에서만 쓰인 개념**을 최대 `max-concepts`(기본 8)개 제안한다. 제안마다 근거 `파일:줄`이 실존하고 그 줄에 근거 심볼이 있어야 저장한다(없으면 버림). 기존 개념 매칭은 지금 `ConceptExtractor` 규칙(이름·별칭)을 쓰고, 분석-개념 연결에 `source=EXPANDED`로 남긴다 |
-| AC29 | 보강 개념이 1개 이상이면 | 이어서 | 기존 `quiz`·`quiz_check` 단계로 보강 개념 문항을 개념당 최대 2개 만들어 그 분석 퀴즈에 덧붙인다(`quiz_questions.source=EXPANDED`, 근거 `{path, quote}` 저장). 기존 문항·풀이 기록은 바뀌지 않는다. 퀴즈 탭은 "전체 파일에서 더 찾은 문항" 묶음으로 보인다 |
+| AC28 | DIGEST·MODULE이 끝난 주인 분석에서 | EXPAND 단계(개념 보강)가 돌면 | LLM(`concept_expand`)이 모듈 요약·파일 요약·기존 개념 목록을 보고 **선별 밖 파일에서만 쓰인 개념**을 최대 `max-concepts`(기본 8)개 제안한다. 제안마다 근거 `파일:줄`이 실존하고 그 줄에 근거 심볼이 있어야 저장한다(없으면 버림). 기존 개념 매칭은 지금 `ConceptExtractor` 규칙(이름·별칭)을 쓰고, 분석-개념 연결에 `origin=EXPANDED`로 남긴다 |
+| AC29 | 보강 개념이 1개 이상이면 | 이어서 | 기존 `quiz`·`quiz_check` 단계로 보강 개념 문항을 개념당 최대 2개 만들어 그 분석 퀴즈에 덧붙인다(`quiz_questions.origin=EXPANDED`, 근거 `{path, quote}` 저장). 기존 문항·풀이 기록은 바뀌지 않는다. 퀴즈 탭은 "전체 파일에서 더 찾은 문항" 묶음으로 보인다 |
 | AC30 | EMBED 단계가 | 주인 분석에서 돌면 | 인덱스 전체 코드 조각(60줄)과 파일 요약 문장을 **미리** 임베딩한다 (`code_chunk_embeddings(chunk_hash, model)` 재사용, 있는 것은 다시 부르지 않음). mock·키 없음이면 해시 기반 결정적 가짜 임베딩(테스트)·건너뛰기(운영)다 |
 | AC31 | EMBED가 DONE인 분석에서 묻기 탭 질문이 들어오면 | 후보를 고를 때 | 키워드 BM25 후보 + **전체 조각 벡터 검색** 상위 후보를 합쳐 재정렬하고, 파일 요약 문장이 걸린 파일의 조각을 후보에 더한다. 응답 형식·출처(`파일:줄`)·한도(`qa` 20회)는 그대로다. EMBED 전이면 지금 방식이다 |
 | AC32 | 기준 분석이 있는 재분석(P-1b `baseVersionNumber` 또는 `canCompare`)이면 | 지도 탭에서 "바뀐 파일만" 필터를 켜면 | 추가·변경 파일과 그 모듈·층이 강조되고, 변경 파일 패널에 "이전 요약 → 지금 요약"이 보인다 (이전 요약은 기준 분석의 `content_hash`로 캐시에서 찾는다, 새 LLM 호출 없음). 바뀐 파일만 DIGEST를 부르고 나머지는 AC15로 재사용한다 |
@@ -234,7 +234,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
               "selected": true,
               "role": "할 일 API 요청을 받아 서비스로 넘깁니다",
               "summarySource": "EXPLANATION",
-              "tags": ["할 일", "API"],
+              "tags": ["API", "검증"],
               "grounded": true,
               "change": "MODIFIED"
             }
@@ -261,7 +261,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
   "kind": "TEST",
   "role": "할 일 서비스의 생성·완료 규칙을 확인하는 테스트",
   "summary": "TodoServiceTest는 제목이 비면 예외가 나는지와 complete()가 완료 시각을 남기는지 확인합니다.",
-  "tags": ["할 일", "테스트"],
+  "tags": ["테스트", "비즈니스 로직"],
   "symbols": ["TodoServiceTest", "create", "complete"],
   "evidence": [ { "startLine": 18, "endLine": 31, "symbol": "complete" } ],
   "grounded": true,
@@ -349,7 +349,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
   - `analysis_modules(analysis_id FK CASCADE, module_key VARCHAR(500), layer_group VARCHAR(10), name VARCHAR(60), summary VARCHAR(300), file_count INT, grounded TINYINT(1), cache_key CHAR(64), prompt_version, model, PRIMARY KEY(analysis_id, module_key), KEY(cache_key, prompt_version, model))` — 층 요약은 `module_key = '#layer:<group>'` 행으로 둔다
   - `analysis_routes(id PK, analysis_id FK CASCADE, method VARCHAR(10), path VARCHAR(500), steps JSON, grounded TINYINT(1), cache_key CHAR(64), created_at, KEY(analysis_id))`
   - `analysis_files` + `digest_hash CHAR(64) NULL`·`module_key VARCHAR(500) NULL` (어느 요약·모듈을 쓰는지, 지도 조회 조인용)
-  - `analysis_concepts` + `source ENUM('PIPELINE','EXPANDED') NOT NULL DEFAULT 'PIPELINE'`, `quiz_questions` + `source ENUM('PIPELINE','EXPANDED') NOT NULL DEFAULT 'PIPELINE'`
+  - `analysis_concepts` + `origin VARCHAR(10) NOT NULL DEFAULT 'PIPELINE'`(PIPELINE|EXPANDED, 구현 때 이름 변경: `source`는 V44의 AI|MANUAL 연결 출처), `quiz_questions` + `origin` 같은 꼴
   - `self_explanations`: `concept_id` NULL 허용, + `analysis_id BIGINT NULL`·`analysis_file_id BIGINT NULL`(FK CASCADE)·`cited_lines JSON NULL`, CHECK(`concept_id`와 `analysis_file_id` 중 정확히 하나)
 - 사용 테이블: `analysis_files`, `file_blobs`, `code_chunk_embeddings`(재사용), `llm_usage_logs`(토큰 예산), `analyses`, `project_versions`
 - 산출물 `03-ERD`·`Schema.sql`(`export-schema.mjs`)을 같은 PR에서 고친다 (1.3절 4)
@@ -373,7 +373,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 | 새 `LlmStage` | `DIGEST`(digest), `MODULE`(module), `ROUTE`(route), `CONCEPT_EXPAND`(concept_expand), `FILE_SELF_EXPLAIN`(file_self_explain) |
 | 프롬프트 파일 | 수준 무관 `prompts/digest/common.md`, `module/common.md`, `route/common.md`, `concept_expand/common.md`. `file_self_explain/{beginner,junior,senior}.md`(회원 수준). 구분자 이스케이프·인젝션 방어 문구는 기존 템플릿과 같게. 기존 단계 프롬프트는 고치지 않는다 |
 | 모델 | 설정값 `llm.openai.stage-models`(gms도 같은 키): `digest: gpt-4.1-mini`, `module`·`route`·`concept_expand`: **`gpt-4.1`**, `file_self_explain`: `gpt-4.1-mini`. 새 키는 `stage-models` 키 검증 목록에 더한다 |
-| 입력 | DIGEST: 파일 10개씩 키 가린 원문(설정 파일은 값 제거, 6,000자 넘으면 앞부분 + 메서드 목록) + 파일 경로·층·정적 이웃(들어옴·나감 상위 5개 경로). MODULE: 하위 파일 요약만. ROUTE: 경로 5개씩, 단계별 파일·메서드 본문(메서드 줄 범위만, 단계당 2,000자). CONCEPT_EXPAND: 모듈 요약 + 파일 요약(선별 밖) + 기존 개념 이름 목록. FILE_SELF_EXPLAIN: 파일 원문(번호 붙은 줄) + 내 글 + 근거 칩 |
+| 입력 | DIGEST: 파일 10개씩 키 가린 원문(설정 파일은 값 제거, 6,000자 넘으면 앞부분 + 메서드 목록) + 파일 경로·층·종류(구현 때 정적 이웃 입력은 뺌: 경로 목록으로 테스트 대상만 고른다). MODULE: 하위 파일 요약만. ROUTE: 경로 5개씩, 단계별 파일·메서드 본문(메서드 줄 범위만, 단계당 2,000자). CONCEPT_EXPAND: 모듈 요약 + 파일 요약(선별 밖) + 기존 개념 이름 목록. FILE_SELF_EXPLAIN: 파일 원문(번호 붙은 줄) + 내 글 + 근거 칩 |
 | 출력 JSON 스키마 | `llm-schemas/{digest,module,route,concept_expand,file_self_explain}.json` (아래 요지) |
 | Mock fixture | `llm-fixtures/{digest,module,route,concept_expand}.json`, `llm-fixtures/file_self_explain/<level>.json`. DIGEST·MODULE·ROUTE는 묶음 `no`마다 항목이 있어야 하므로 `MockLlmClient`가 **프롬프트의 번호·경로마다 결정적 항목을 만든다**(`fillQuizChecks`와 같은 방식, 경로 기반 문구, 심볼은 입력에 실제로 있는 첫 메서드 이름). 원본 문구는 dev(DS-02-01)·저장소 자신에서만 |
 | 캐시·재사용 | 파일 요약 `(content_hash, prompt_version, model)`, 모듈 `(하위 해시, prompt_version, model)`, 경로 `(단계 파일 해시들, prompt_version, model)`, 임베딩 `(chunk_hash, model)`. `prompt_version`은 각 `common.md` 첫 줄 `<!-- v1 -->`에서 읽는다 |
@@ -381,7 +381,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 
 ```json
 // digest.json 요지 (묶음 응답)
-{ "files": [ { "no": 1, "role": "…", "summary": "…", "tags": ["할 일"], "symbols": ["TodoService", "create"],
+{ "files": [ { "no": 1, "role": "…", "summary": "…", "tags": ["비즈니스 로직"], "symbols": ["TodoService", "create"],
     "evidence": [ { "startLine": 18, "endLine": 31, "symbol": "create" } ], "layerGuess": "service",
     "verifies": null, "targets": [], "schemaChange": null } ] }
 // module.json: { "modules": [ { "no": 1, "name": "할 일 API", "summary": "…", "symbols": ["TodoController"] } ], "layer": { "summary": "…" } }

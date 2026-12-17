@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- AX-1 전체 파일 해설 (V69). JSON 열은 문자열로 읽고 쓴다 (FullRunJson) -->
+<mapper namespace="com.vibenote.analysis.full.FullRunMapper">
+
+    <select id="findRun" resultType="com.vibenote.analysis.full.FullRunRow">
+        SELECT analysis_id, status, phase, phases, tokens_used, error_code, attempts, started_at, updated_at
+        FROM analysis_full_runs WHERE analysis_id = #{analysisId}
+    </select>
+
+    <insert id="insertRun">
+        INSERT IGNORE INTO analysis_full_runs (analysis_id, status, phases, attempts, updated_at)
+        VALUES (#{analysisId}, 'PENDING', #{phases}, 1, #{now})
+    </insert>
+
+    <update id="restartRun">
+        UPDATE analysis_full_runs
+        SET status = 'PENDING', phase = NULL, phases = #{phases}, error_code = NULL, attempts = attempts + 1,
+            started_at = NULL, updated_at = #{now}
+        WHERE analysis_id = #{analysisId} AND status NOT IN ('PENDING', 'RUNNING')
+    </update>
+
+    <update id="markRunning">
+        UPDATE analysis_full_runs SET status = 'RUNNING', started_at = #{now}, updated_at = #{now}
+        WHERE analysis_id = #{analysisId} AND attempts = #{attempt} AND status = 'PENDING'
+    </update>
+
+    <update id="updateProgress">
+        UPDATE analysis_full_runs
+        SET phase = #{phase}, phases = #{phases}, tokens_used = tokens_used + #{tokens}, updated_at = #{now}
+        WHERE analysis_id = #{analysisId} AND attempts = #{attempt} AND status = 'RUNNING'
+    </update>
+
+    <update id="finish">
+        UPDATE analysis_full_runs
+        SET status = #{status}, error_code = #{errorCode}, phase = NULL, phases = COALESCE(#{phases}, phases), updated_at = #{now}
+        WHERE analysis_id = #{analysisId} AND attempts = #{attempt} AND status IN ('PENDING', 'RUNNING')
+    </update>
+
+    <!-- idx_analysis_full_runs_status -->
+    <update id="failStuck">
+        UPDATE analysis_full_runs SET status = 'FAILED', error_code = #{errorCode}, phase = NULL, updated_at = #{now}
+        WHERE status IN ('PENDING', 'RUNNING')
+        <if test="before != null">AND updated_at &lt; #{before}</if>
+    </update>
+
+    <select id="findFiles" resultType="com.vibenote.analysis.full.FullRunFile">
+        SELECT analysis_files.id, path, layer, selected, content_hash, digest_hash, content
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE analysis_id = #{analysisId} AND layer &lt;&gt; 'doc'
+        ORDER BY path
+    </select>
+
+    <sql id="digestColumns">
+        content_hash, prompt_version, model, kind, role, summary, tags, symbols, evidence, extra, grounded,
+        input_tokens, output_tokens
+    </sql>
+
+    <select id="findDigests" resultType="com.vibenote.analysis.full.DigestRow">
+        SELECT <include refid="digestColumns"/> FROM file_digests
+        WHERE prompt_version = #{promptVersion} AND model = #{model} AND content_hash IN
+        <foreach collection="hashes" item="h" open="(" separator="," close=")">#{h}</foreach>
+    </select>
+
+    <insert id="insertDigest">
+        INSERT IGNORE INTO file_digests (<include refid="digestColumns"/>, created_at)
+        VALUES (#{d.contentHash}, #{d.promptVersion}, #{d.model}, #{d.kind}, #{d.role}, #{d.summary}, #{d.tags},
+                #{d.symbols}, #{d.evidence}, #{d.extra}, #{d.grounded}, #{d.inputTokens}, #{d.outputTokens}, #{now})
+    </insert>
+
+    <update id="attachDigest">
+        UPDATE analysis_files SET digest_hash = #{hash}, digest_prompt_version = #{promptVersion}, digest_model = #{model}
+        WHERE id = #{fileId}
+    </update>
+
+    <select id="findFileDigest" resultType="com.vibenote.analysis.full.DigestRow">
+        SELECT d.content_hash, d.prompt_version, d.model, d.kind, d.role, d.summary, d.tags, d.symbols, d.evidence,
+               d.extra, d.grounded, d.input_tokens, d.output_tokens
+        FROM analysis_files f
+        JOIN file_digests d ON d.content_hash = f.digest_hash AND d.prompt_version = f.digest_prompt_version
+                           AND d.model = f.digest_model
+        WHERE f.id = #{fileId}
+    </select>
+
+    <sql id="mapFile">
+        SELECT f.id, f.path, f.layer, f.selected, f.content_hash, f.role, d.kind AS digest_kind, d.role AS digest_role,
+               d.tags AS digest_tags, d.grounded AS digest_grounded
+        FROM analysis_files f
+        LEFT JOIN file_digests d ON d.content_hash = f.digest_hash AND d.prompt_version = f.digest_prompt_version
+                                AND d.model = f.digest_model
+    </sql>
+
+    <select id="findMapFiles" resultType="com.vibenote.analysis.full.MapFileRow">
+        <include refid="mapFile"/>
+        WHERE f.analysis_id = #{analysisId} AND f.layer &lt;&gt; 'doc'
+        ORDER BY f.path
+    </select>
+
+    <select id="findMapFile" resultType="com.vibenote.analysis.full.MapFileRow">
+        <include refid="mapFile"/>
+        WHERE f.analysis_id = #{analysisId} AND f.id = #{fileId}
+    </select>
+
+    <select id="findBriefs" resultType="com.vibenote.analysis.full.DigestBrief">
+        SELECT f.id, d.kind, d.role, d.summary, d.tags, d.grounded
+        FROM analysis_files f
+        JOIN file_digests d ON d.content_hash = f.digest_hash AND d.prompt_version = f.digest_prompt_version
+                           AND d.model = f.digest_model
+        WHERE f.analysis_id = #{analysisId}
+    </select>
+
+    <select id="findModules" resultType="com.vibenote.analysis.full.ModuleRow">
+        SELECT analysis_id, module_key, layer_group, name, summary, file_count, grounded, cache_key, prompt_version, model
+        FROM analysis_modules WHERE analysis_id = #{analysisId}
+        ORDER BY module_key
+    </select>
+
+    <!-- idx_analysis_modules_cache. 같은 키면 어느 분석 것이든 같은 요약이다 (AC15) -->
+    <select id="findCachedModule" resultType="com.vibenote.analysis.full.ModuleRow">
+        SELECT analysis_id, module_key, layer_group, name, summary, file_count, grounded, cache_key, prompt_version, model
+        FROM analysis_modules
+        WHERE cache_key = #{cacheKey} AND prompt_version = #{promptVersion} AND model = #{model}
+        LIMIT 1
+    </select>
+
+    <delete id="deleteModules">
+        DELETE FROM analysis_modules WHERE analysis_id = #{analysisId}
+    </delete>
+
+    <insert id="insertModule">
+        INSERT INTO analysis_modules (analysis_id, module_key, layer_group, name, summary, file_count, grounded,
+                                      cache_key, prompt_version, model)
+        VALUES (#{m.analysisId}, #{m.moduleKey}, #{m.layerGroup}, #{m.name}, #{m.summary}, #{m.fileCount},
+                #{m.grounded}, #{m.cacheKey}, #{m.promptVersion}, #{m.model})
+    </insert>
+
+    <update id="attachModule">
+        UPDATE analysis_files SET module_key = #{moduleKey} WHERE id IN
+        <foreach collection="fileIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+</mapper>

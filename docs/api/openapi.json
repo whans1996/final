@@ -1140,6 +1140,23 @@
         "required" : [ "id", "layer", "path", "selected", "truncated" ],
         "type" : "object"
       },
+      "AnalysisMapResponse" : {
+        "description" : "분석 지도 (층 → 모듈 → 파일)",
+        "properties" : {
+          "fullRunStatus" : {
+            "enum" : [ "OFF", "PENDING", "RUNNING", "DONE", "PARTIAL", "FAILED" ],
+            "type" : "string"
+          },
+          "layers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Layer"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "fullRunStatus", "layers" ],
+        "type" : "object"
+      },
       "AnalysisOverview" : {
         "description" : "프로젝트 개요 (AI 생성 + 규칙 기반 API 목록)",
         "properties" : {
@@ -3211,6 +3228,28 @@
         },
         "type" : "object"
       },
+      "Evidence" : {
+        "description" : "요약 근거 줄 범위 (실존하는 것만)",
+        "properties" : {
+          "endLine" : {
+            "example" : 31,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "startLine" : {
+            "example" : 18,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "symbol" : {
+            "description" : "그 범위 안의 이름",
+            "example" : "create",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "endLine", "startLine" ],
+        "type" : "object"
+      },
       "EvidenceResponse" : {
         "description" : "근거 인용",
         "properties" : {
@@ -3505,6 +3544,55 @@
         "required" : [ "id", "rating", "title" ],
         "type" : "object"
       },
+      "File" : {
+        "description" : "지도의 파일",
+        "properties" : {
+          "fileId" : {
+            "example" : 101,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "grounded" : {
+            "type" : "boolean"
+          },
+          "kind" : {
+            "enum" : [ "CODE", "TEST", "MIGRATION", "CONFIG" ],
+            "type" : "string"
+          },
+          "layer" : {
+            "example" : "controller",
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "TodoController.java",
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "역할 한 줄",
+            "type" : [ "string", "null" ]
+          },
+          "selected" : {
+            "description" : "선별 30개에 든 파일",
+            "type" : "boolean"
+          },
+          "summarySource" : {
+            "description" : "역할이 어디서 왔나: EXPLANATION(선별 파일 설명)·DIGEST(간단 해설)·null(아직 없음)",
+            "enum" : [ "EXPLANATION", "DIGEST" ],
+            "type" : [ "string", "null" ]
+          },
+          "tags" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "fileId", "grounded", "kind", "layer", "name", "path", "selected", "tags" ],
+        "type" : "object"
+      },
       "FileDiffResponse" : {
         "description" : "파일 줄 단위 차이",
         "properties" : {
@@ -3527,6 +3615,75 @@
           }
         },
         "required" : [ "hunks", "path", "truncated" ],
+        "type" : "object"
+      },
+      "FileDigestResponse" : {
+        "description" : "파일 간단 해설 (AI가 모든 파일에 쓴 짧은 요약)",
+        "properties" : {
+          "evidence" : {
+            "description" : "근거 줄 범위 (실존하는 것만)",
+            "items" : {
+              "$ref" : "#/components/schemas/Evidence"
+            },
+            "type" : "array"
+          },
+          "fileId" : {
+            "example" : 203,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "grounded" : {
+            "description" : "false면 요약 속 이름 일부를 코드에서 찾지 못함 → 화면 \"추정\"",
+            "type" : "boolean"
+          },
+          "kind" : {
+            "enum" : [ "CODE", "TEST", "MIGRATION", "CONFIG" ],
+            "example" : "TEST",
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "역할 한 줄",
+            "example" : "할 일 서비스의 생성·완료 규칙을 확인하는 테스트",
+            "type" : [ "string", "null" ]
+          },
+          "schemaChange" : {
+            "description" : "마이그레이션이 만들거나 바꾼 테이블·열 (MIGRATION만)",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "summary" : {
+            "description" : "요약 2~3문장",
+            "type" : "string"
+          },
+          "symbols" : {
+            "description" : "요약에 쓴 이름 (코드에 있는 것만)",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "tags" : {
+            "description" : "정해진 목록의 태그 0~3개",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "targets" : {
+            "description" : "테스트 대상 경로 (TEST만, 인덱스에 있는 것만)",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "verifies" : {
+            "description" : "테스트가 검증하는 것 (TEST만)",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "evidence", "fileId", "grounded", "kind", "summary", "symbols", "tags", "targets" ],
         "type" : "object"
       },
       "FileExplanationItem" : {
@@ -3926,6 +4083,52 @@
           }
         },
         "required" : [ "followedAt", "id", "level", "nickname" ],
+        "type" : "object"
+      },
+      "FullRunResponse" : {
+        "description" : "모든 파일 해설 진행",
+        "properties" : {
+          "errorCode" : {
+            "description" : "멈춘 이유 (LLM_BUDGET 하루 예산 소진, STUCK 너무 오래 멈춤 등)",
+            "example" : "LLM_BUDGET",
+            "type" : [ "string", "null" ]
+          },
+          "phase" : {
+            "description" : "지금 단계",
+            "enum" : [ "DIGEST", "MODULE", "ROUTE", "EXPAND", "EMBED" ],
+            "example" : "DIGEST",
+            "type" : [ "string", "null" ]
+          },
+          "phases" : {
+            "description" : "단계별 진행 (OFF면 빈 배열)",
+            "items" : {
+              "$ref" : "#/components/schemas/PhaseProgress"
+            },
+            "type" : "array"
+          },
+          "startedAt" : {
+            "example" : "2026-12-17T10:02:11",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "OFF", "PENDING", "RUNNING", "DONE", "PARTIAL", "FAILED" ],
+            "example" : "RUNNING",
+            "type" : "string"
+          },
+          "tokensUsed" : {
+            "description" : "쓴 토큰 (주인에게만)",
+            "example" : 183420,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "updatedAt" : {
+            "example" : "2026-12-17T10:04:40",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "phases", "status" ],
         "type" : "object"
       },
       "GradePreviewResponse" : {
@@ -5191,6 +5394,40 @@
         "required" : [ "status" ],
         "type" : "object"
       },
+      "Layer" : {
+        "description" : "층 묶음",
+        "properties" : {
+          "fileCount" : {
+            "example" : 4,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "grounded" : {
+            "type" : "boolean"
+          },
+          "group" : {
+            "enum" : [ "SCREEN", "API", "SERVICE", "DATA", "CONFIG", "TEST", "OTHER" ],
+            "example" : "API",
+            "type" : "string"
+          },
+          "label" : {
+            "example" : "API 입구",
+            "type" : "string"
+          },
+          "modules" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Module"
+            },
+            "type" : "array"
+          },
+          "summary" : {
+            "description" : "층 요약 2문장 (아직 없으면 null)",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "fileCount", "grounded", "group", "label", "modules" ],
+        "type" : "object"
+      },
       "LayerRole" : {
         "description" : "레이어 하나의 역할",
         "properties" : {
@@ -5895,6 +6132,40 @@
           }
         },
         "required" : [ "mappings", "theme" ],
+        "type" : "object"
+      },
+      "Module" : {
+        "description" : "모듈 (코드가 정한 폴더 묶음)",
+        "properties" : {
+          "fileCount" : {
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "files" : {
+            "items" : {
+              "$ref" : "#/components/schemas/File"
+            },
+            "type" : "array"
+          },
+          "grounded" : {
+            "type" : "boolean"
+          },
+          "key" : {
+            "example" : "backend/src/main/java/com/example/todo/web",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "AI가 붙인 이름 (아직 없으면 null)",
+            "example" : "할 일 API",
+            "type" : [ "string", "null" ]
+          },
+          "summary" : {
+            "description" : "한 줄 요약",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "fileCount", "files", "grounded", "key" ],
         "type" : "object"
       },
       "ModuleUnderstandingResponse" : {
@@ -7514,6 +7785,37 @@
           }
         },
         "required" : [ "bio", "followerCount", "following", "id", "level", "nickname" ],
+        "type" : "object"
+      },
+      "PhaseProgress" : {
+        "description" : "전체 실행 단계별 진행",
+        "properties" : {
+          "done" : {
+            "example" : 148,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "failed" : {
+            "description" : "요약하지 못한 단위 수",
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "phase" : {
+            "enum" : [ "DIGEST", "MODULE", "ROUTE", "EXPAND", "EMBED" ],
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "PENDING", "RUNNING", "DONE", "PARTIAL", "SKIPPED" ],
+            "type" : "string"
+          },
+          "total" : {
+            "example" : 212,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "done", "failed", "phase", "status", "total" ],
         "type" : "object"
       },
       "PitchContent" : {
@@ -13466,6 +13768,11 @@
                     "maxLength" : 200,
                     "type" : "string"
                   },
+                  "fullAnalysis" : {
+                    "description" : "모든 파일 해설 (AX-1). 없거나 true면 분석이 끝난 뒤 모든 코드 파일을 비밀·설정값을 지우고 AI로 요약한다. false면 선별한 30개만 AI에 보낸다",
+                    "enum" : [ "true", "false" ],
+                    "type" : "string"
+                  },
                   "level" : {
                     "description" : "분석 수준. 생략하면 내 프로필 수준",
                     "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
@@ -14427,7 +14734,7 @@
       },
       "get" : {
         "description" : "내 대화의 답을 받은 턴을 오래된 순으로 준다 (최대 10개, WP-15 AC14).",
-        "operationId" : "get_2",
+        "operationId" : "get_3",
         "parameters" : [ {
           "description" : "비밀 링크 토큰 (WP-1 P11)",
           "in" : "header",
@@ -15243,6 +15550,62 @@
         "tags" : [ "분석" ]
       }
     },
+    "/api/analyses/{id}/files/{fileId}/digest" : {
+      "get" : {
+        "description" : "AI가 모든 파일에 쓴 역할·요약·태그·근거 줄 (AX-1 AC8). 근거는 실존하는 것만 주고, grounded=false면 이름 일부를 코드에서 찾지 못한 \"추정\"이다. 주인이 아니면 선별 파일만 본다.",
+        "operationId" : "digest",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11)",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FileDigestResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "볼 수 없는 분석 (ANALYSIS_404), 파일 없음·아직 해설 없음 (ANALYSIS_001)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "파일 간단 해설",
+        "tags" : [ "분석" ]
+      }
+    },
     "/api/analyses/{id}/files/{fileId}/explanation" : {
       "post" : {
         "description" : "내 DONE 분석에서 설명이 없는 파일(선별 밖 또는 분석 때 설명 실패) 하나를 AI로 설명한다 (F-28b). 202와 PENDING인 파일을 바로 주고, 설명은 백그라운드에서 만든다. 파일 단건 조회로 explainStatus가 DONE·FAILED가 될 때까지 확인한다. 이미 PENDING이면 다시 세지 않고 지금 상태를 준다. 하루(Asia/Seoul) 20회이며 FAILED는 세지 않는다.",
@@ -15594,6 +15957,111 @@
           }
         },
         "summary" : "실행 흐름 삭제",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/full-run" : {
+      "get" : {
+        "description" : "분석이 끝난 뒤 뒤에서 모든 코드 파일을 요약하는 작업의 상태·단계별 진행을 준다 (AX-1 AC4). 끈 분석이면 status=OFF. 쓴 토큰 수는 주인에게만 준다.",
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11)",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FullRunResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "모든 파일 해설 진행",
+        "tags" : [ "분석" ]
+      },
+      "post" : {
+        "description" : "주인이 끈 분석을 켜거나 PARTIAL·FAILED로 끝난 해설에서 아직 요약이 없는 것만 다시 채운다 (AX-1 AC5). 202와 PENDING 상태를 준다.",
+        "operationId" : "restart",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FullRunResponse"
+                }
+              }
+            },
+            "description" : "접수됨"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석이거나 다른 회원의 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 DONE이 아님 (ANALYSIS_033) 또는 이미 진행 중 (ANALYSIS_034)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·하루 토큰 예산 소진 (LLM_001)"
+          }
+        },
+        "summary" : "모든 파일 해설 켜기·빠진 것 다시 채우기",
         "tags" : [ "분석" ]
       }
     },
@@ -16113,6 +16581,54 @@
           }
         },
         "summary" : "다른 수준 설명 요청 (수준 전환)",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/map" : {
+      "get" : {
+        "description" : "파일을 층 묶음(화면·API 입구·서비스·데이터·설정·테스트·기타)과 폴더 모듈로 묶고 AI 한 줄 요약을 붙인다 (AX-1 AC18). 주인이 아니면 선별 파일과 그 파일이 속한 모듈·층만 준다 (AC21). 요약이 아직 없으면 null이다.",
+        "operationId" : "map",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11)",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnalysisMapResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "분석 지도 (층 → 모듈 → 파일)",
         "tags" : [ "분석" ]
       }
     },
@@ -18228,7 +18744,7 @@
     "/api/concepts/{conceptId}/check" : {
       "get" : {
         "description" : "카드 요약으로 만든 4지선다. 보기는 같은 분류 공개 카드 요약(모자라면 다른 분류)이고 각 보기 글의 카드 이름은 ○○로 가린다. 같은 날 같은 카드는 같은 문항이다. LLM을 부르지 않고 아무것도 저장하지 않는다.",
-        "operationId" : "get_1",
+        "operationId" : "get_2",
         "parameters" : [ {
           "description" : "카드 ID",
           "example" : 57,

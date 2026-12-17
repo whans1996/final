@@ -29,6 +29,9 @@ import tools.jackson.databind.ObjectMapper;
             "notification.review-due-cron=-",
             "notification.weekly-summary-cron=-",
             "jobs.stuck.cron=-",
+            // AX-1 AC3: 분석 DONE마다 전체 파일 해설이 뒤에서 돌면 LLM 호출 수를 세는 테스트가 흔들린다. 전체 실행 테스트는
+            // FullRunLauncher·FullAnalysisJob을 직접 부른다
+            "analysis.full.enabled=false",
             // WP-2 AC17: 테스트는 같은 IP(127.0.0.1)로 로그인을 많이 하므로 끄고 AuthRateLimitFilterTest만 켠다
             "rate-limit.auth.enabled=false",
             // WP-3 AC5: 기존 가입 테스트는 초대 코드 없이 가입한다. 초대 코드 테스트(SignupInviteTest)만 켠다

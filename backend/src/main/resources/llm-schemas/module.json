@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["modules", "layer"],
+  "properties": {
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["no", "name", "summary", "symbols"],
+        "properties": {
+          "no": { "type": "integer" },
+          "name": { "type": "string" },
+          "summary": { "type": "string" },
+          "symbols": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "symbols"],
+      "properties": {
+        "summary": { "type": "string" },
+        "symbols": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

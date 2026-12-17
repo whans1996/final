@@ -2,25 +2,29 @@
 
 > 레인 `ax-1`(worktree `.claude/worktrees/ax-1`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-16 13:18 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/AX-1-ai-full-file-analysis
+갱신: 2026-12-17 17:13 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/AX-1-ai-full-file-analysis
 
 ## 현재 기능
 
-**AX-1** AI 전체 파일 분석 확장 · 브랜치 `feature/AX-1-ai-full-file-analysis` · 레인 `ax-1` (BE :8082 · FE :5175, DB `vibenote_ax_1`) · spec `docs/specs/AX-1-ai-full-file-analysis.md` **APPROVED (김동환 12-16, 결정 필요 5개 추천안대로)**
+**AX-1** AI 전체 파일 분석 확장 · 브랜치 `feature/AX-1-ai-full-file-analysis` · 레인 `ax-1` (BE :8082 · FE :5175, DB `vibenote_ax_1`) · spec `docs/specs/AX-1-ai-full-file-analysis.md` APPROVED · `/implement` C1 진행 중
 
 ## 진행
-- spec 초안 작성: AC1~AC46, 한 PR·커밋 C1(①② BE)~C6(결과 화면 정리), 단계마다 `analysis.full.*.enabled` 스위치
-- 새 API: `GET/POST /full-run`, `GET /map`, `GET /files/{fileId}/digest`, `GET /routes`, `POST/GET /files/{fileId}/self-explanations`. 새 에러 `ANALYSIS_033`·`ANALYSIS_034`
-- DB: `V69__ax1_full_analysis.sql` 하나 (file_digests·analysis_full_runs·analysis_modules·analysis_routes, analyses.full_analysis, self_explanations 파일 대상 열)
-- 결정로그 12-16 행, 로드맵 AX-1 행(REL-1 아래, 12/16~12/19, 트랙 `8 AI 확장`), 기획서 7.11절, WBS 6.9절, 간트 section 8 반영
+- C1 BE 코드 작성 (미커밋): `analysis/full/` 패키지(FullAnalysisJob·FullRunLauncher·FullRunService·FullRunController·DigestGenerator·ModuleSummarizer·ModuleGrouper·LlmCallGate·GroundingChecker·ConfigValueStripper), `FullRunMapper.xml`, V69(+analysis_files digest 키 3열)
+- LLM: `LlmStage.DIGEST·MODULE`, prompts `digest/`·`module/common.md`, 스키마·fixture, Mock `fillDigests`·`fillModules`, 429 → `LlmRateLimitedException`(전체 실행 단계만 폴백 안 함), `LlmModelNames`, module 모델 gpt-4.1
+- 예산: `llm.budget.daily-calls` → `daily-tokens`(LLM_DAILY_TOKEN_LIMIT 2천만, `sumPaidTokensSince`), .env.example·deploy·backend/CLAUDE.md 반영, 옛 키는 `LegacyBudgetKeyWarning` 경고
+- 요청 `fullAnalysis` 파트 → `analyses.full_analysis`, SecurityConfig 공개 GET 3개, ErrorCode ANALYSIS_033·034, watchdog `jobs.stuck.full-run` 60m·재기동 복구 연결
+- 테스트: `FullRunIntegrationTest`(AC2~AC21), `LlmCallGateTest`, `FallbackRateLimitTest`, `GroundingCheckerTest`, `ModuleGrouperTest`, `ConfigValueStripperTest`, `LegacyBudgetKeyWarningTest`, `GuardedLlmClientTest` 토큰 예산, `AnalysisControllerTest#AX1_AC1·AC2`
+- 2차 실행 실패 8개 고침: V69 `source` 열이 V44와 겹쳐 `origin`으로, `MockLlmClient.DIGEST_FILE` 정규식(`kind=(\w+)[^>\n]*`), `DigestPrompts.body`는 잘린 뒤 메서드만 최대 120개(AC9 테스트 기대 `method150: `)
+- `verify.mjs be --tests "*FullRunIntegrationTest"` ✅ 통과. `verify.mjs be` 전체(openapi.json 재생성 포함) 백그라운드 실행 중
 
 ## 바로 다음 할 일
-1. `/implement AX-1`: `node scripts/next-migration.mjs`로 V69 재확인 → C1부터 AC별 실패 테스트(`FullAnalysisJobTest`, `GroundingCheckerTest`, `DigestCacheTest`, `RateLimitedLlmCallerTest`)
+1. `node scripts/verify.mjs be` 결과 확인 → 통과면 `docs/api/openapi.json` 포함해 커밋 `feat(AX-1): C1 모든 파일 해설 BE (AC1~AC17)` + push → `git merge origin/develop`
+2. C2 지도 화면: `frontend/src/api/analyses.js`에 `fetchFullRun`·`restartFullRun`·`fetchAnalysisMap`·`fetchFileDigest`, 새 `components/analysis/AnalysisLayerMap.vue`(층→모듈→파일 펼침, 3초 폴링 `usePolling`, 파일 패널·"간단 해설"·"추정" 배지)를 `AnalysisStructureTab.vue` 맨 위에 두고 기존 그래프는 접힘으로, Vitest `AnalysisLayerMap.spec.js` AC18~AC20
+3. `AnalysisRequestView.vue`(605~616행 동의 문단)에 한 줄 도식·"모든 파일 해설" 스위치, `createAnalysis`에 `fullAnalysis` 파트 (AC1 FE)
 
 ## 막힌 점 / 결정 필요
-- 없음 (spec 1.3절에 확정 결정: `gpt-4.1`·토큰 예산 2,000만·12/19 머지 못 하면 12/21 전 별도 배포·기획서 F-34)
+- 없음
 
 ## 주의
-- C6(결과 화면 정리)는 nu-2 레인 NU-2(모바일 탭 가림) 머지 뒤 `git merge origin/develop`으로 받고 시작한다. `AnalysisDetailView.vue`가 겹친다
-- 로드맵·WBS·간트는 nu-2도 같은 날 행을 넣는다. GitHub 충돌이면 `git merge origin/develop`로 두 행을 모두 남긴다
-- 기존 단계 프롬프트(EV-3 채택본)는 고치지 않는다. eval 데이터는 fixture·few-shot에 쓰지 않는다
+- C6(결과 화면 정리)는 NU-2 머지 뒤. `AnalysisDetailView.vue`가 겹친다
+- 공통 파일(SecurityConfig·ErrorCode·IntegrationTestBase·V69) 변경 → PR에 @JoonseobKim 멘션. 테스트 기본 `analysis.full.enabled=false`

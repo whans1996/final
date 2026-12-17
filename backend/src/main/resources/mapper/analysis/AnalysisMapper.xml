@@ -6,7 +6,7 @@
         id, user_id, project_id, project_version_id, source_type, source_url, source_ref, source_subdir, stack_summary,
         unsupported_extensions AS unsupported_extensions_json, project_name, title, memo, level, status, progress, is_public,
         error_code, error_message, created_at, updated_at, quiz_status, quiz_regenerations,
-        focus, concept_status, concept_reruns
+        focus, concept_status, concept_reruns, full_analysis
     </sql>
 
     <!-- F-19 "볼 수 있는 분석": 미삭제 AND (내 분석 OR 공개·DONE이고 주인이 ACTIVE).
@@ -49,9 +49,9 @@
     <!-- updated_at은 DB 세션 시간대의 기본값·ON UPDATE 대신 서비스 Clock 값(Asia/Seoul)으로 쓴다 -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO analyses (user_id, project_id, project_version_id, source_type, source_url, source_ref, source_subdir,
-                              project_name, title, memo, focus, level, status, created_at, updated_at)
+                              project_name, title, memo, focus, full_analysis, level, status, created_at, updated_at)
         VALUES (#{userId}, #{projectId}, #{projectVersionId}, #{sourceType}, #{sourceUrl}, #{sourceRef}, #{sourceSubdir},
-                #{projectName}, #{title}, #{memo}, #{focus}, #{level}, #{status}, #{createdAt}, #{createdAt})
+                #{projectName}, #{title}, #{memo}, #{focus}, #{fullAnalysis}, #{level}, #{status}, #{createdAt}, #{createdAt})
     </insert>
 
     <!-- idx_analyses_user_created. deleted_at 조건 없음: 삭제해도 한도는 돌아오지 않는다 (V2 주석).

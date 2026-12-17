@@ -114,6 +114,10 @@ public class MockLlmClient implements LlmClient {
             content = fillCoverLetterSentences(content, request.prompt());
         } else if (request.stage() == LlmStage.QA) {
             content = fillQaCitations(content, request.prompt());
+        } else if (request.stage() == LlmStage.DIGEST) {
+            content = fillDigests(content, request.prompt());
+        } else if (request.stage() == LlmStage.MODULE) {
+            content = fillModules(content, request.prompt());
         }
         return new LlmResponse(content, MODEL, 0, 0);
     }
@@ -251,6 +255,119 @@ public class MockLlmClient implements LlmClient {
     }
 
     /** 수준별 fixture({@code <stage>/<level>.json}) → 공통 fixture({@code <stage>.json}) 순으로 찾는다. */
+    private static final Pattern DIGEST_FILE =
+            Pattern.compile(
+                    "<<<FILE no=(\\d+) path=(\\S+) layer=(\\S+) kind=(\\w+)[^>\\n]*>>>\\n"
+                            + "([\\s\\S]*?)<<<END FILE>>>");
+
+    private static final Pattern DECLARED_NAME =
+            Pattern.compile(
+                    "\\d+: .*?\\b(?:class|interface|enum|record|function)\\s+([A-Za-z_$][\\w$]*)");
+    private static final Pattern MODULE_BLOCK = Pattern.compile("<<<MODULE no=(\\d+) key=(\\S+)");
+
+    /**
+     * digest fixture의 첫 항목을 본보기로 프롬프트의 파일({@code <<<FILE no=n path=… layer=… kind=…>>>})마다 항목 하나씩
+     * 만든다 (AX-1 AC8). 경로로 역할 문구를, 층으로 태그를 정하고, 파일에 선언된 첫 클래스·함수 이름이 있으면 요약에 백틱으로 넣는다 (실존 검사를 통과하는
+     * 결정적 응답). test 파일은 검증 대상을 비워 두고, migration 파일은 SQL의 첫 CREATE TABLE 이름을 스키마 변경으로 쓴다.
+     */
+    public static String fillDigests(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode sample = root.path("files").path(0);
+        if (!(root instanceof ObjectNode obj) || !(sample instanceof ObjectNode template)) {
+            return fixture;
+        }
+        ArrayNode files = JSON.createArrayNode();
+        Matcher m = DIGEST_FILE.matcher(prompt == null ? "" : prompt);
+        while (m.find()) {
+            ObjectNode item = template.deepCopy();
+            String path = m.group(2);
+            String layer = m.group(3);
+            String kind = m.group(4);
+            String body = m.group(5);
+            String name = path.substring(path.lastIndexOf('/') + 1);
+            item.put("no", Integer.parseInt(m.group(1)));
+            item.put("role", "(mock) " + name + " 파일의 역할입니다");
+            Matcher declared = DECLARED_NAME.matcher(body);
+            ArrayNode symbols = JSON.createArrayNode();
+            ArrayNode evidence = JSON.createArrayNode();
+            if (declared.find()) {
+                String symbol = declared.group(1);
+                symbols.add(symbol);
+                String line = body.substring(0, declared.start(1));
+                int lineNo =
+                        Integer.parseInt(line.substring(line.lastIndexOf('\n') + 1).split(":")[0]);
+                ObjectNode ev = JSON.createObjectNode();
+                ev.put("startLine", lineNo);
+                ev.put("endLine", lineNo);
+                ev.put("symbol", symbol);
+                evidence.add(ev);
+                item.put("summary", "(mock) `" + symbol + "`를 선언한 " + name + " 파일의 고정 요약입니다.");
+            } else {
+                item.put("summary", "(mock) " + name + " 파일의 고정 요약입니다.");
+            }
+            item.set("symbols", symbols);
+            item.set("evidence", evidence);
+            item.set("tags", JSON.createArrayNode().add(mockTag(layer)));
+            item.put("layerGuess", layer);
+            if (kind.equals("TEST")) {
+                item.put("verifies", "(mock) " + name + "가 확인하는 동작입니다");
+            }
+            if (kind.equals("MIGRATION")) {
+                Matcher table =
+                        Pattern.compile(
+                                        "(?i)create\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?`?(\\w+)")
+                                .matcher(body);
+                ArrayNode change = JSON.createArrayNode();
+                if (table.find()) {
+                    change.add(table.group(1));
+                }
+                item.set("schemaChange", change);
+            }
+            files.add(item);
+        }
+        obj.set("files", files);
+        return JSON.writeValueAsString(obj);
+    }
+
+    private static String mockTag(String layer) {
+        return switch (layer) {
+            case "controller" -> "API";
+            case "service" -> "비즈니스 로직";
+            case "mapper" -> "데이터 접근";
+            case "domain" -> "도메인 모델";
+            case "config" -> "설정";
+            case "vue", "js" -> "화면";
+            case "test" -> "테스트";
+            case "migration" -> "DB 스키마";
+            default -> "유틸";
+        };
+    }
+
+    /**
+     * module fixture의 첫 항목을 본보기로 프롬프트의 모듈({@code <<<MODULE no=n key=…>>>})마다 이름·요약을 만든다 (AX-1
+     * AC13).
+     */
+    public static String fillModules(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode sample = root.path("modules").path(0);
+        if (!(root instanceof ObjectNode obj) || !(sample instanceof ObjectNode template)) {
+            return fixture;
+        }
+        ArrayNode modules = JSON.createArrayNode();
+        Matcher m = MODULE_BLOCK.matcher(prompt == null ? "" : prompt);
+        while (m.find()) {
+            ObjectNode item = template.deepCopy();
+            String key = m.group(2);
+            String last = key.substring(key.lastIndexOf('/') + 1);
+            item.put("no", Integer.parseInt(m.group(1)));
+            item.put("name", last.length() > 15 ? last.substring(0, 15) : last);
+            item.put("summary", "(mock) " + key + " 폴더의 파일을 묶은 모듈입니다.");
+            modules.add(item);
+        }
+        obj.set("modules", modules);
+        return JSON.writeValueAsString(obj);
+    }
+
     private String fixture(LlmStage stage, Level level) {
         String common = "llm-fixtures/" + stage.key() + ".json";
         String leveled =
