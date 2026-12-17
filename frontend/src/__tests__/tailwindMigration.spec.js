@@ -105,6 +105,7 @@ const sources = import.meta.glob(
     '../components/team/MemberUnderstandingTable.vue',
     '../components/team/TeamAnalysisList.vue',
     '../components/team/TeamCard.vue',
+    '../components/team/WeakSpots.vue',
     '../components/team/TeamChallengeForm.vue',
     '../components/team/TeamChallengeList.vue',
     '../components/team/TeamChallengeProgress.vue',
@@ -235,8 +236,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h 대상 186개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(186)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h·NU-3 대상 187개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(187)
   })
 
   for (const [path, source] of Object.entries(sources)) {

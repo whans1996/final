@@ -4,6 +4,8 @@
 // 프로젝트가 1개면 자동으로 고르고, 0개면 팀 상세(SC-23)에서 등록하라고 안내한다.
 // 기간·프로젝트를 빨리 바꿀 때 늦게 온 응답은 버린다 (useLatestRequest). 404 TEAM_404면 팀 목록으로 간다.
 // 탭 "현황"·"질문"(P13 AC26, ?tab=questions). 담당 지도의 "이 폴더 담당자에게 질문하기"는 질문 탭에 채워진 쓰기 창을 연다.
+// NU-3 C4: 현황 탭 순서는 약한 곳(AC18, 같은 응답의 담당 지도 폴더) → 요약 4칸(AC19) → 멤버 한 줄(AC20) → 담당 지도.
+// 팀 프로젝트 화면의 "담당자에게 묻기"(AC21)는 ?tab=questions&ask=<userId>&path=<폴더>로 와서 채워진 쓰기 창을 열고 ask·path를 지운다.
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { TEAM_STATUS_DAYS, fetchTeamStatus } from '@/api/teams'
@@ -16,6 +18,7 @@ import MemberStatusDrawer from '@/components/team/MemberStatusDrawer.vue'
 import PeerQuestionPanel from '@/components/team/PeerQuestionPanel.vue'
 import TeamMemberStatusList from '@/components/team/TeamMemberStatusList.vue'
 import TeamStatusSummary from '@/components/team/TeamStatusSummary.vue'
+import WeakSpots from '@/components/team/WeakSpots.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -54,11 +57,19 @@ function onAsk({ toUserId, path }) {
   tab.value = 'questions'
 }
 
-const noActivity = computed(() => {
-  const s = data.value?.summary
-  // 합계를 숨겼으면(#454) 활동이 없는지 알 수 없다
-  return !!s && !s.totalsHidden && s.analysisCount + s.quizCount + s.reviewCount === 0
-})
+// AC21 팀 프로젝트에서 온 "담당자에게 묻기": 채운 쓰기 창으로 바꾸고 쿼리는 지운다 (새로 고침에 다시 열리지 않게)
+function draftFromQuery() {
+  const toUserId = Number(route.query.ask)
+  if (route.query.tab !== 'questions' || !Number.isInteger(toUserId) || toUserId <= 0) return null
+  const path = typeof route.query.path === 'string' && route.query.path ? route.query.path : null
+  return { toUserId, projectId: projectId.value, path }
+}
+
+// 약한 곳은 담당 지도를 그릴 수 있을 때만 (프로젝트를 골랐고, 팀원이 2명 이상이고, 담당 폴더가 있을 때)
+const showWeakSpots = computed(
+  () =>
+    !!data.value?.map && data.value.summary.memberCount > 1 && data.value.map.folders.length > 0,
+)
 
 const latest = useLatestRequest()
 
@@ -106,8 +117,11 @@ watch(
     if (route.name !== 'team-status') return
     if (id !== oldId) {
       data.value = null
-      questionDraft.value = null
+      questionDraft.value = draftFromQuery()
       drawerMember.value = null
+      if (route.query.ask != null || route.query.path != null) {
+        replaceQuery({ ask: null, path: null })
+      }
     }
     load()
   },
@@ -156,14 +170,21 @@ function onProjectChange(event) {
       <BaseTabs v-if="data" v-model="tab" :items="TABS" label="팀 현황 보기">
         <template #status>
           <div class="flex min-w-0 flex-col gap-6">
+            <WeakSpots
+              v-if="showWeakSpots"
+              :folders="data.map.folders"
+              :me-id="me?.userId ?? null"
+              @ask="onAsk"
+            />
             <TeamStatusSummary :summary="data.summary" />
-            <p v-if="noActivity" class="m-0 text-text-muted" data-role="no-activity">
-              이번 기간에 학습 기록이 없어요
-            </p>
 
             <section class="flex min-w-0 flex-col gap-3">
               <h2 class="m-0 text-lg">멤버</h2>
-              <TeamMemberStatusList :members="data.members" @open="drawerMember = $event" />
+              <TeamMemberStatusList
+                :members="data.members"
+                :folders="data.map?.folders ?? null"
+                @open="drawerMember = $event"
+              />
             </section>
 
             <section class="flex min-w-0 flex-col gap-3" data-section="ownership-map">
