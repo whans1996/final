@@ -255,18 +255,18 @@ PR 하나로 올리되, 12/20까지 다 못 하면 C6부터 떼어 `NU-3b`로 �
 ## 10. 구현 체크리스트
 
 - [x] 브랜치 `feature/NU-3-ux-cleanup` (레인 `nu-3`, BE :8081 · FE :5174)
-- [ ] C1 BE (AC1~AC3, 테스트 먼저) + FE (AC4~AC6)
-- [ ] C2 메뉴·화면 합치기 (AC7~AC13)
-- [ ] C3 대시보드 (AC14~AC17, BE 준비도 API)
-- [ ] C4 팀 (AC18~AC21)
-- [ ] C5 긴 글·시안 차이·#532 (AC22~AC31, AC25는 AX-1 머지 뒤)
-- [ ] C6 추가 기능 (AC32~AC39, AC39는 AX-1 머지 뒤)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] contract-checker 통과
-- [ ] ui-verifier 통과 (AC41)
-- [ ] 시연 6장면 E2E (AC40)
-- [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (06 화면 설계서·01 요구사항·07 API 명세)
-- [ ] 로드맵·WBS(04)·간트(05) NU-3 행, 결정로그·작업로그
+- [x] C1 BE (AC1~AC3, 테스트 먼저) + FE (AC4~AC6)
+- [x] C2 메뉴·화면 합치기 (AC7~AC13)
+- [x] C3 대시보드 (AC14~AC17, BE 준비도 API)
+- [x] C4 팀 (AC18~AC21)
+- [x] C5 긴 글·시안 차이·#532 (AC22~AC31, **AC23·AC25는 AX-1 머지 뒤**)
+- [x] C6 추가 기능 (AC32~AC39, **AC39는 AX-1 머지 뒤**)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] contract-checker 통과
+- [x] ui-verifier 통과 (AC41, 2회: 이동 경로 묶음 xl 구간 없음 → min-[1280px])
+- [x] 시연 6장면 E2E (AC40, 12-17 레인 :8081·:5174 통과)
+- [x] reviewer 지적 사항 반영
+- [x] 산출물 반영 (06 화면 설계서·01 요구사항·07 API 명세)
+- [x] 로드맵·WBS(04)·간트(05) NU-3 행, 결정로그·작업로그
 - [ ] PR CI 초록 · Codex COMPLETE (`Closes #532`, @JoonseobKim 멘션)
 - [ ] 상태 DONE (PR 머지 후, 머지는 사람이 GitHub에서)
