@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | DRAFT <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | NU-3 (로드맵 `NU-3`, PR 본문 `Roadmap: NU-3`) |
 | 우선순위 | 동결 뒤 예외 (12-16 시안 대조·UX 점검·앱 실측 뒤 사용자가 범위를 정함) |
 | 영역 오너 | A 김동환. 공통(셸·라우터 메뉴 메타·`ConceptListView`·`ConceptDetailView`·`AdminLayout`)과 B 화면(`views/community/FeedView`·`PeopleView`·`routes/community.js`·`views/landing`)도 NU-1·NU-2처럼 A가 고치고 PR에서 김준섭을 @멘션한다 (9절 1) |
@@ -10,7 +10,7 @@
 | 의존 spec | NU-1 (새 UI 물음길), NU-2 (실측 버그), F-14·L-1b·L-1c (퀴즈·오답 노트·복습), UC-2 (문항 근거 `evidence`), F-10 (개념 등장 위치), WP-7b (내 말로 설명), I-1b (면접 피드백), WP-10 (팀 현황), V-3·WP-14 (시연 6장면 선택자), AX-1 C6 (분석 결과 화면·코드 지도, 레인 `ax-1`) |
 | 관련 이슈 | #532 (Q-Mobile 잔여 차이, 이 spec이 흡수. 파일 탭 항목만 AX-1) |
 | 근거 자료 | `.harness/review/02-UX-사용자관점.md`(B1~B8·A1~A6·C1~C9, 5절 상위 5개), `04-앱-실측.md`(2절 API 실측, 8절 FE만/BE 필요 판정), `01-시안-구현-비교.md`(1·3절 근거 없는 차이, 2절 추가 기능 표) |
-| 승인 | (승인한 사람, 날짜) |
+| 승인 | 김동환 2026-12-17 (9절 결정 1~7 추천안대로) |
 
 ## 1. 목적
 
@@ -242,13 +242,14 @@ PR 하나로 올리되, 12/20까지 다 못 하면 C6부터 떼어 `NU-3b`로 �
 
 ## 9. 결정 필요
 
-1. **B 영역·공통 파일**: 피드·사람(`FeedView`·`PeopleView`·`routes/community.js`), 랜딩(`views/landing`), 공통(셸·`navItems.js`·`ConceptListView`·`ConceptDetailView`·`AdminLayout`)을 A가 고친다. 영향: 커뮤니티 묶음(글·공개 분석·피드·사람·챌린지)이 옆 메뉴에서 "커뮤니티" 하나 + 묶음 탭 줄로 바뀌고, `/people`이 `/feed?tab=people`로 간다. 김준섭님이 이 기간에 같은 파일을 고치고 있으면 충돌한다 → PR에서 @JoonseobKim 멘션, 시작 전에 알림 (추천: 진행)
-2. **PR 나누기**: 범위가 1~3일 PR 크기를 넘는다(AC 42개). 추천: PR 하나로 C1→C5 순서로 하고, 12/20 저녁까지 C6(추가 기능 4개)이 끝나지 않으면 C6만 `NU-3b`로 떼어 리허설 뒤로 미룬다. 대안: 처음부터 NU-3a(C1~C5)·NU-3b(C6) 두 PR
-3. **머지·배포 시점**: O-1b 배포 완료(12/20) 뒤 ~ REL-1(12/21) 전, 따로 배포 1회. 배포가 12/20에 끝나지 않으면 NU-3 머지를 리허설 1회차 뒤로 미룰지
-4. **"내 프로젝트" 메뉴가 여는 화면**: 추천 `/analyses`(내 분석 목록, 주 버튼 "분석 요청", 탭 줄 "분석 기록·프로젝트·샘플"). 대안 `/projects`
-5. **설명 준비도 BE API**: 추천 새 집계 API 1개(`GET /api/users/me/interview-readiness`, 3절). 대안: FE가 프로젝트마다 `/api/analyses/{id}/interview`를 불러 센다(요청 최대 3개, BE 변경 없음)
-6. **근거 줄 계산 위치**: 추천 BE(`EvidenceLocator`, 응답에 `fileId`·줄). 대안: DTO에 `{path, quote}`만 주고 FE가 파일 내용을 받아 찾음(파일마다 요청 1개)
-7. **AC25·AC39(AX-1 파일 두 곳)**: AX-1이 12/19까지 머지되지 않으면 두 AC는 NU-3에서 빼고 AX-1 뒤 작은 PR로 한다
+- 없음. 12-17 사용자가 아래 추천안을 모두 승인했다 ("승인하고 머지 전까지 진행해")
+  1. B 영역(피드·사람·`routes/community.js`·랜딩)과 공통 파일(셸·`navItems.js`·`ConceptListView`·`ConceptDetailView`·`AdminLayout`)은 A가 고치고 PR에서 @JoonseobKim을 멘션한다
+  2. PR 하나로 C1→C5 순서로 하고, 12/20까지 C6이 끝나지 않으면 C6만 `NU-3b`로 떼어 리허설 뒤로 미룬다
+  3. O-1b 배포 완료(12/20) 뒤 ~ REL-1(12/21) 전에 머지하고 따로 배포한다. 머지는 사람이 GitHub에서 한다
+  4. "내 프로젝트" 메뉴는 `/analyses`를 연다 (탭 줄 "분석 기록·프로젝트·샘플")
+  5. 설명 준비도는 새 BE 집계 API `GET /api/users/me/interview-readiness`
+  6. 근거 줄은 BE(`EvidenceLocator`)가 계산해 응답에 `fileId`·줄을 준다
+  7. AX-1이 12/19까지 develop에 머지되지 않으면 AC25·AC39는 NU-3에서 빼고 AX-1 뒤 작은 PR로 한다
 
 ## 10. 구현 체크리스트
 
