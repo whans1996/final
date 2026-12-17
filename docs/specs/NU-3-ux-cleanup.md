@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #536) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | NU-3 (로드맵 `NU-3`, PR 본문 `Roadmap: NU-3`) |
 | 우선순위 | 동결 뒤 예외 (12-16 시안 대조·UX 점검·앱 실측 뒤 사용자가 범위를 정함) |
 | 영역 오너 | A 김동환. 공통(셸·라우터 메뉴 메타·`ConceptListView`·`ConceptDetailView`·`AdminLayout`)과 B 화면(`views/community/FeedView`·`PeopleView`·`routes/community.js`·`views/landing`)도 NU-1·NU-2처럼 A가 고치고 PR에서 김준섭을 @멘션한다 (9절 1) |
@@ -268,5 +268,5 @@ PR 하나로 올리되, 12/20까지 다 못 하면 C6부터 떼어 `NU-3b`로 �
 - [x] reviewer 지적 사항 반영
 - [x] 산출물 반영 (06 화면 설계서·01 요구사항·07 API 명세)
 - [x] 로드맵·WBS(04)·간트(05) NU-3 행, 결정로그·작업로그
-- [ ] PR CI 초록 · Codex COMPLETE (`Closes #532`, @JoonseobKim 멘션)
-- [ ] 상태 DONE (PR 머지 후, 머지는 사람이 GitHub에서)
+- [x] PR CI 초록 · Codex COMPLETE (`Closes #532`, @JoonseobKim 멘션, Codex ✅ 7af19bd 재리뷰 5회)
+- [x] 상태 DONE (PR #536, 머지는 사람이 GitHub에서 O-1b 배포 뒤·REL-1 전)
