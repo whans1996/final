@@ -143,9 +143,125 @@ deploy/restore.sh ~/vibenote-backups/db-20261213-043000.sql.gz ~/vibenote-backup
 
 ## 8. 남은 일 (사람, 체크리스트)
 
-- [ ] (12-14부터 OpenAI 키로) 3-2절 순서로 mock 해제 → 샘플 분석 → `SAMPLE_ANALYSIS_IDS` (O-1a AC4). 분석 1회 시간·GMS 호출 수·`docker stats` 메모리 최대, 1,000파일 이상 저장소 코드 질문 응답 시간을 잰다 (AC12)
+발표용 최종 배포에서 할 일(mock 해제·사전 분석·`SAMPLE_ANALYSIS_IDS`·실측, `DEMO_PASSWORD` 교체·노출 초대 코드 취소·청중 코드, 봇 토큰 만료 확인, 백업 복사·복구 연습)은 **9절로 옮겼다** (O-1b, 12-17). 여기에는 그 밖의 일만 남긴다.
+
 - [ ] NCS 동기화를 쓸 거면 `DATA_GO_KR_SERVICE_KEY`를 넣고 관리자 동기화 시간·쪽 수를 한 번 잰다 (전체 마감 `ncs.total-timeout` 기본 100초, 넘거나 남은 시간이 한 쪽 상한(연결 5초 + 읽기 30초)보다 짧으면 저장 없이 502 `NCS_002`. 모자라면 실측 × 1.5로 올리고, 100초를 넘기면 FE `NCS_SYNC_TIMEOUT_MS`(120초)도 마감보다 길게 같이 늘린다, #327)
-- [ ] 발표 전: `DEMO_PASSWORD` 교체, **노출된 초대 코드 취소**(관리자 → 가입 초대), 봇 토큰 만료(2027-01-09) 확인, 발표 청중 코드는 O-1b에서 만든다
-- [ ] 시연·발표 전날: 백업을 사람 PC로 복사(6절)하고 복구 연습(WP-2 AC30)
-- [ ] Gemini 예산 알림 (GCP 예산과 결제 계정이 다르면)
+- [ ] Gemini 예산 알림 (GCP 예산과 결제 계정이 다르면). OpenAI 결제 계정에는 월 한도를 건다 (9절 ②)
 - [ ] 12월 비용 약 2만 원의 원인 확인 (VM 월 약 $35 예상과 대조, 예산 알림 월 7만 원)
+
+## 9. 최종 배포·발표 준비 (O-1b, 12/18~12/20)
+
+발표(12/24)와 리허설(REL-1, 12/21~)에 쓸 최종 서버를 만드는 순서다. 정본 요구사항은 `docs/specs/O-1b-final-deploy.md`. 모두 사람이 VM(IAP SSH)·GitHub·OpenAI 결제 계정·브라우저에서 한다 (실제 LLM 호출 포함). 한 결과는 PR② 본문 "최종 배포 기록"에 붙이고, **비밀값·초대 코드 원문·비밀번호는 어디에도 적지 않는다**.
+
+일정 (spec 9절 ⑤): 12/18 ①·②·⑤·⑥까지 → AX-1 머지(목표 12/19)를 기다렸다가 ③·④ 한 번 → ⑥ 다시 → ⑦. AX-1이 12/19 안에 안 들어오면 ⑧.
+
+준비가 됐는지는 언제든 VM에서 읽기 전용 점검으로 본다 (배포 직후, 리허설 2회 전, 발표 당일 아침):
+
+```bash
+deploy/preflight.sh                  # 항목마다 ✅/⚠️ 한 줄, 끝에 "점검 끝: ⚠️ N개". ⚠️가 있으면 종료 코드 1
+deploy/preflight.sh ~/다른-백업-폴더   # 백업 폴더가 기본(~/vibenote-backups)과 다를 때
+```
+
+보는 것: 세 컨테이너 healthy, backend·web 이미지가 같은 `deploy-MMDD`, `LLM_PROVIDER`가 mock이 아니고 `ALLOW_MOCK_LLM=false`·`LLM_DISABLED`가 아님, OpenAI·Gemini·GMS 키 있음/없음, `DEMO_PASSWORD`가 `data/demo/README.md`의 공개 시연 비밀번호와 다름, `AUTH_*`가 발표 값 이상, `SAMPLE_ANALYSIS_IDS`가 모두 DONE·공개이고 마무리 ②에 DONE 실행 흐름이 있음, 시연 계정(`sprout@example.com`, 다르면 `DEMO_EMAIL=…`)이 있고 한도 면제·팀·자소서 확인 기록이 있음, 가장 최근 DB 백업이 24시간 안. 값은 backend 컨테이너가 실제로 받은 환경변수로 보고, 비밀 키는 컨테이너 안에서 있음/없음만 판단한다(원문을 내보내지 않는다). DB에는 읽기 전용 트랜잭션의 `SELECT`만 보낸다.
+
+### ① 새 태그로 배포
+
+```bash
+# 개발 PC: develop에 머지된 배포할 커밋에 태그 → Actions "배포 이미지"가 backend·web 이미지를 GHCR에 올린다
+git fetch origin && git tag deploy-1218 origin/develop && git push origin deploy-1218
+gh run list --workflow images.yml --limit 1          # 초록인지 확인
+
+# VM (IAP SSH): deploy/.env의 IMAGE_TAG=deploy-1218 로 고치고
+cd ~/final && git switch develop && git pull          # preflight.sh·compose·Caddy 설정도 develop 것을 쓴다
+docker compose -f deploy/compose.yml pull
+docker compose -f deploy/compose.yml up -d
+docker compose -f deploy/compose.yml logs backend | grep -E "Successfully applied|is up to date|Started VibeNoteApplication"
+deploy/preflight.sh
+```
+
+- 기동 거부(`prod 프로필 설정이 안전하지 않아 …`)가 나오면 그 키를 ②대로 고치고 `up -d` (3절)
+- 새 UI 랜딩이 `https://waycode-app.duckdns.org`에 보이는지, Flyway가 최신 버전까지 적용됐는지 본다 (spec AC5)
+- `IMAGE_TAG`는 compose가 이미지 이름에 쓰는 키라 아래 표(backend가 받는 키)에는 없다
+
+### ② `deploy/.env` 발표 값
+
+값 원문은 이 표에도 PR에도 적지 않는다. 바꾼 뒤 `docker compose -f deploy/compose.yml up -d` (backend만 다시 뜬다) → `deploy/preflight.sh`.
+
+OpenAI로 바꾼 직후(12/18, 사전 분석 전) 운영자 계정으로 작은 저장소를 한 번 분석해 전환을 확인한다 (spec AC5): 기동 거부 없음, 4절의 오늘 호출 수 조회에서 `provider`가 `openai`, 분석 1회 시간·호출 수, `docker stats --no-stream` 메모리 최대를 적는다. 이 분석은 사전 분석으로 쓰지 않는다.
+
+| 키 | 발표 값 | 이유 |
+|---|---|---|
+| `LLM_PROVIDER` | `openai` | O-1c (12-14): GMS 추가 발급 불가라 같은 모델(`gpt-4.1-mini`)을 OpenAI로 직접 부른다. O-1a 때는 임시 `mock` |
+| `ALLOW_MOCK_LLM` | `false` | 배포에서 mock 결과(고정 fixture)가 시연에 섞이지 않게 |
+| `OPENAI_API_KEY` | 있음 (결제 계정에 월 한도) | 기본 공급자. 분석 1번 약 $0.15 (AX-1 전, 4절) |
+| `GMS_API_KEY` | 있으면 넣는다 (선택) | 남은 팀 크레딧으로 OpenAI 장애 때 폴백. 시간 초과면 호출 하나가 최대 120초(4절) |
+| `GEMINI_API_KEY` | 있음 | 코드 질문(K2) 임베딩 재정렬. 없으면 키워드 순서로만 답한다 (O-1a AC2) |
+| `LLM_DAILY_CALL_LIMIT` | `1500` (기본 그대로) | 하루 유료 호출 상한 (분석 약 100회분). 사전 분석·리허설로는 차지 않는다. AX-1이 들어가면 그 토큰 예산 키도 이 표에 더한다 |
+| `AI_LIMITS_EXEMPT_USER_IDS` | 시연 계정 ID + 운영자 ID (12-10: `1,16`) | 시연 중 하루 분석·질문 한도에 걸리지 않게. 1번이 `sprout@example.com`인지 `deploy/admin.sh show 1`로 본다 (preflight도 본다) |
+| `SAMPLE_ANALYSIS_IDS` | 사전 분석 ①,② (③에서 정한다) | `/samples` 비회원 체험과 시연 대비 화면 |
+| `AUTH_LOGIN_LIMIT` | `60` 이상 | 발표장 공인 IP 하나를 청중이 같이 쓴다 (UC-1 S4, 4-1절) |
+| `AUTH_SIGNUP_LIMIT` | `30` 이상 | 같은 이유 (청중 가입) |
+| `AUTH_REFRESH_LIMIT` | `300` 이상 | 페이지를 열 때마다 토큰 갱신을 한 번씩 부른다 |
+| `DEMO_PASSWORD` | 새 값 (12자 이상, 공개 값 아님) | 데모 8명 비밀번호가 기동마다 이 값으로 바뀐다. 공개 값 `data/demo/README.md`를 쓰면 누구나 시연 계정으로 실제 LLM을 쓴다 (R16). 원문은 저장소 밖(사람 메모)에만 |
+
+### ③ 사전 분석 두 개 (실제 LLM, AX-1 머지 뒤 한 번)
+
+시연 저장소(`studymate-demo` v1)가 공개 GitHub에 올라가 있어야 한다 (`data/demo/README.md` 2절). 시연 계정(`sprout@example.com`)으로 로그인해서:
+
+1. **① 시연 저장소** 분석: 분석 요청에 `https://github.com/<계정>/studymate-demo` → DONE → 공개로 바꾼다 → ID를 적는다
+2. AX-1이 들어갔으면 ①의 `llm_usage_logs` 비용을 보고 나서 **② 바이브노트 자신**(이 저장소) 분석 → DONE → 공개 → ID. 1,000파일 이상이면 코드 질문 하나의 응답 시간도 잰다 (O-1a AC12)
+3. **②에 실행 흐름 하나**(실제 LLM): ② 화면 **실행 흐름** 탭에서 API 하나(예: 로그인 `POST /api/auth/login`)의 흐름을 요청 → DONE → **구조** 탭 "흐름 겹치기"에서 그 흐름을 고르면 코드 지도에 단계 배지가 보이는지 본다. 장면 7 마무리(`--finale`)는 흐름을 만들지 않고 이미 있는 DONE 흐름을 겹치므로, 없으면 시간 초과로 실패한다 (`deploy/preflight.sh`가 ②의 DONE 흐름을 본다)
+4. `deploy/.env`에 `SAMPLE_ANALYSIS_IDS=<①>,<②>` → `up -d` → `https://waycode-app.duckdns.org/samples`에 두 개가 보이는지
+5. 사람 PC에서 시연 6장면이 배포 주소에서 끝까지 도는지 (spec AC7). `--wait 10`(최소값)으로 한 번 더 돌려 장면 2가 사전 분석 ①로 넘어가는지 본다
+
+```bash
+DEMO_EMAIL=sprout@example.com DEMO_PASSWORD=… node scripts/demo.mjs --demo \
+  --base https://waycode-app.duckdns.org --api https://waycode-app.duckdns.org \
+  --url https://github.com/<계정>/studymate-demo --fallback <①> --finale <②>
+```
+
+ID 세 곳(`SAMPLE_ANALYSIS_IDS`, `--fallback`, `--finale`)은 PR② "최종 배포 기록"과 발표 메모에 같이 적는다. `SAMPLE_ANALYSIS_IDS`는 **①을 맨 앞에** 둔다: `preflight.sh`가 첫 ID를 사전 분석 ①로 보고 장면 5 자소서 기록을 그 분석에서 찾는다. 두 분석 모두 시연 계정 것이어야 한다 (preflight가 본다).
+
+### ④ 장면 5 자소서 확인 기록 하나
+
+장면 5는 그 분석의 프로젝트 자소서 탭에서 이전 **확인** 기록 맨 위를 연다 (쓸 거리 찾기·실패·확인 중은 빼고). 시연 계정으로 사전 분석 ① → 자소서 탭 → `scripts/lib/demo/cover-letter.txt`(팀이 쓴 시연용 글) 내용을 붙여 "확인" → DONE. `deploy/preflight.sh`의 자소서 항목이 ✅가 된다.
+
+### ⑤ 청중 초대 코드·노출 코드 취소·비밀번호
+
+```bash
+deploy/admin.sh invite list                              # 남은 참가자 코드(12/17 만료)·취소 여부
+deploy/admin.sh invite revoke <참가자 코드 ID>             # 아직 살아 있거나 원문이 노출된 코드
+deploy/admin.sh invite create "발표 청중" 50 <12/24까지 일수>   # 12/18에 만들면 6, 12/17이면 7 (spec 9절 ③: 1개·50명·12/24까지)
+```
+
+- 청중 코드 원문은 한 번만 보인다. 발표 자료·사람 메모(저장소 밖)에만 둔다. 리허설에는 쓰지 않고, 발표가 끝나면 `invite revoke`
+- `DEMO_PASSWORD`를 새 값으로, `AUTH_*`를 발표 값으로(②) → `up -d` → `deploy/preflight.sh`가 ⚠️ 0
+- GitHub 봇 토큰 만료(2027-01-09, 1절)가 발표 뒤인지 확인
+
+### ⑥ 백업 → VM 밖 복사 → 복구 연습
+
+```bash
+deploy/backup.sh                                         # VM: ~/vibenote-backups/db-…sql.gz, uploads-…tar.gz
+# 사람 PC (PowerShell 가능): 받을 때마다 새 날짜 폴더로 (이미 있는 폴더로 받으면 그 안에 vibenote-backups가 하나 더 생긴다)
+gcloud compute scp --recurse waycode:~/vibenote-backups ./vibenote-backups-1218 --zone asia-northeast3-c --tunnel-through-iap
+```
+
+복구 연습(WP-2 AC30)은 ⑦의 시연 PC에서 이 실제 백업으로 한다. ③·④가 끝난 뒤(사전 분석이 들어간 상태)에 한 번 더 백업하고 **새 날짜 폴더**(예: `./vibenote-backups-1219`)로 복사한다. 복구할 때는 그 폴더의 가장 최근 `db-…`·`uploads-…`를 쓴다. crontab 매일 KST 04:30 백업이 돌고 있는지 `crontab -l`로 본다 (6절).
+
+### ⑦ 시연 PC compose (대비 화면)
+
+발표장 네트워크나 VM이 죽었을 때 장면 1·3~6을 이어 가는 화면이다. VM 백업을 복구해 사전 분석을 보여 주고, **LLM 키는 넣지 않는다**(현장 분석은 하지 않는다).
+
+1. 시연 PC에 저장소 clone → `git switch develop`. Docker Desktop 실행
+2. `deploy/.env`: `SITE_ADDRESS=localhost`, `IMAGE_TAG=<VM과 같은 태그>`, `LLM_PROVIDER=mock`, `ALLOW_MOCK_LLM=true`, `SAMPLE_ANALYSIS_IDS=<①>,<②>`, `AI_LIMITS_EXEMPT_USER_IDS`는 VM과 같게, `DEMO_PASSWORD`는 12자 이상 아무 값(공개 값 아님), 나머지(`DB_PASSWORD`·`MYSQL_ROOT_PASSWORD`·`JWT_SECRET`·`GITHUB_TOKEN`)는 아무 무작위 값 (2절)
+3. `docker compose -f deploy/compose.yml pull` → `up -d` → 세 컨테이너 healthy
+4. Git Bash에서 **절대 경로로** `deploy/restore.sh /c/Users/<사용자>/vibenote-backups-1219/db-….sql.gz /c/Users/<사용자>/vibenote-backups-1219/uploads-….tar.gz` (⑥에서 받은 폴더) → 확인(`y`). `restore.sh`는 `deploy/`로 옮겨 간 뒤 파일을 찾으므로 `./…` 상대 경로는 찾지 못한다. 끝에 backend를 다시 띄울 때 데모 계정 비밀번호가 이 PC의 `DEMO_PASSWORD`로 다시 설정된다
+5. 시크릿 창으로 `https://localhost` → 시연 계정 로그인 → 사전 분석 ①·②, 팀 "스터디메이트", 장면 5 자소서 기록이 보이는지. `deploy/preflight.sh /c/Users/<사용자>/vibenote-backups-1219`를 돌리면 대비 화면이라 LLM(mock), `GEMINI_API_KEY 없음`, `AUTH_*`(기본값 10/5/60이면) 항목의 ⚠️는 정상이고, 나머지(컨테이너·태그·사전 분석·시연 계정·팀·자소서·백업)는 ✅여야 한다
+
+결과는 PR② "최종 배포 기록"의 복구 연습 칸에 적는다.
+
+### ⑧ AX-1이 늦게 들어올 때 (spec AC10)
+
+- **12/19 안에 AX-1 머지**: AX-1이 들어간 develop으로 ①부터 다시 태그(예: `deploy-1219`)를 만들어 올리고 ③~⑦을 한 번에 한다
+- **12/19 안에 안 됨**: 지금 develop으로 ③~⑦을 끝낸다. AX-1 머지 뒤(12/21 리허설 전) ① 새 태그로 다시 배포 → ③ 사전 분석 두 개와 ②의 실행 흐름을 **새로 만든다**(AX-1 결과는 새 분석에만 생긴다) → ④ 새 ①에서 자소서 확인 다시 → `SAMPLE_ANALYSIS_IDS`·`--fallback`·`--finale`를 새 ID로 → 옛 사전 분석은 비공개로 돌린다 → ⑥ 백업·복사 다시 → ⑦ 시연 PC 다시 복구 → `deploy/preflight.sh` ⚠️ 0
+- AX-1 배포 방식(같이/따로)과 날짜는 PR② 기록과 로드맵에 남긴다
