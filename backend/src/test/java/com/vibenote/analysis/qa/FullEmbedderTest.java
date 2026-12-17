@@ -265,6 +265,50 @@ class FullEmbedderTest extends IntegrationTestBase {
                 .isZero();
     }
 
+    @Test
+    void AC17_예산이_다되면_건너뜀이_아니라_예산_소진으로_알린다_Codex_리뷰() {
+        long id = sample();
+        given(budget.available()).willReturn(false);
+
+        FullEmbedder.Result r = embedder(fake).embed(userOf(id), id, (d, t, f) -> {});
+
+        assertThat(r.skipped()).isFalse();
+        assertThat(r.budgetOut()).isTrue();
+        assertThat(fake.calls).isEmpty();
+    }
+
+    @Test
+    void AC17_묶음_호출이_실패한_뒤_예산이_다됐으면_남은_것을_세고_예산_소진으로_알린다_Codex_리뷰() {
+        long id = sample();
+        java.util.concurrent.atomic.AtomicBoolean out =
+                new java.util.concurrent.atomic.AtomicBoolean();
+        given(budget.available()).willAnswer(inv -> !out.get());
+        EmbeddingClient failing =
+                new EmbeddingClient() {
+                    @Override
+                    public boolean enabled() {
+                        return true;
+                    }
+
+                    @Override
+                    public String model() {
+                        return MODEL;
+                    }
+
+                    @Override
+                    public List<float[]> embed(
+                            String query, List<String> documents, Long userId, Long analysisId) {
+                        out.set(true);
+                        throw new IllegalStateException("budget");
+                    }
+                };
+
+        FullEmbedder.Result r = embedder(failing).embed(userOf(id), id, (d, t, f) -> {});
+
+        assertThat(r.budgetOut()).isTrue();
+        assertThat(r.failed()).isEqualTo(r.total() - r.done());
+    }
+
     private List<String> retrieve(long id, String question) {
         Map<String, Object> ctx = new HashMap<>();
         ctx.put(QaChat.ANALYSIS_ID, id);

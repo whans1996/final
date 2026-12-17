@@ -1122,4 +1122,25 @@ describe('AnalysisFilesTab 먼저 내 말로 설명 (AX-1 AC34)', () => {
     expect(wrapper.find('[data-state="no-summary"]').exists()).toBe(true)
     expect(wrapper.find('[data-section="self-explain"]').exists()).toBe(true)
   })
+
+  it('AC34 전체 실행이 만든 간단 해설이 있는 선별 밖 파일은 그 해설 아래에 같은 칸이 있다 (Codex 리뷰)', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ id: 301, summary: null, role: null, selected: false }),
+    )
+    analysesApi.fetchFileDigest.mockResolvedValue({
+      role: '태그 API 입구',
+      summary: '태그 목록 요청을 받아 서비스로 넘깁니다.',
+      tags: [],
+      grounded: true,
+      previous: null,
+    })
+    const wrapper = await mountTab({ selectedFileId: 301, mine: true, unselectedCount: 5 })
+
+    expect(analysesApi.fetchFileDigest).toHaveBeenCalledWith(42, 301)
+    const digest = wrapper.find('[data-section="digest-summary"]')
+    expect(digest.text()).toContain('간단 해설')
+    expect(digest.text()).toContain('태그 목록 요청을 받아 서비스로 넘깁니다.')
+    expect(wrapper.find('[data-state="no-summary"]').exists()).toBe(false)
+    expect(wrapper.find('[data-section="self-explain"]').exists()).toBe(true)
+  })
 })

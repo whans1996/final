@@ -56,15 +56,23 @@ public class FullEmbedder {
     /**
      * @param skipped 임베딩을 쓸 수 없어 아무것도 하지 않았다
      */
-    public record Result(int done, int total, int failed, boolean skipped) {}
+    /**
+     * @param skipped 임베딩 공급자가 없어(mock·키 없음) 건너뜀
+     * @param budgetOut 하루 토큰 예산이 다되어 멈춤 (AX-1 AC17: 실행은 PARTIAL·LLM_BUDGET)
+     */
+    public record Result(int done, int total, int failed, boolean skipped, boolean budgetOut) {}
 
-    public boolean available() {
-        return client.enabled() && budget.available();
+    /** 임베딩 공급자가 있는가. 예산은 {@link #embed}가 보고 {@code budgetOut}으로 알린다 (Codex 리뷰). */
+    public boolean enabled() {
+        return client.enabled();
     }
 
     public Result embed(long userId, long analysisId, Progress progress) {
-        if (!available()) {
-            return new Result(0, 0, 0, true);
+        if (!client.enabled()) {
+            return new Result(0, 0, 0, true, false);
+        }
+        if (!budget.available()) {
+            return new Result(0, 0, 0, false, true);
         }
         Map<String, String> texts = new LinkedHashMap<>();
         for (QaFile file : questions.findAllFiles(analysisId, false)) {
@@ -89,12 +97,14 @@ public class FullEmbedder {
         int total = texts.size();
         int done = stored.size();
         int failed = 0;
+        boolean budgetOut = false;
         progress.report(done, total, failed);
         List<String> missing = hashes.stream().filter(h -> !stored.contains(h)).toList();
         for (int i = 0; i < missing.size(); i += BATCH) {
             List<String> batch = missing.subList(i, Math.min(missing.size(), i + BATCH));
             if (!budget.available()) {
                 failed += missing.size() - i;
+                budgetOut = true;
                 break;
             }
             try {
@@ -108,11 +118,17 @@ public class FullEmbedder {
                 done += batch.size();
             } catch (RuntimeException e) {
                 log.warn("분석 {} 전체 임베딩 묶음 실패 ({})", analysisId, e.getClass().getSimpleName());
+                if (!budget.available()) {
+                    failed += missing.size() - i;
+                    budgetOut = true;
+                    progress.report(done, total, failed);
+                    break;
+                }
                 failed += batch.size();
             }
             progress.report(done, total, failed);
         }
-        return new Result(done, total, failed, false);
+        return new Result(done, total, failed, false, budgetOut);
     }
 
     /** 요약 문장의 저장 키. 조각 해시와 겹치지 않게 앞에 표시를 붙여 해시한다. */

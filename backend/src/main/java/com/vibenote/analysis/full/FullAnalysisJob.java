@@ -566,8 +566,8 @@ public class FullAnalysisJob {
     // ── EMBED (AC30) ──
 
     private void embed(Run run, Analysis analysis) {
-        if (!fullEmbedder.available()) {
-            // mock·키 없음·비상 스위치면 건너뛴다. 묻기 탭은 지금 방식(키워드 + 지연 임베딩)이다
+        if (!fullEmbedder.enabled()) {
+            // mock·키 없음이면 건너뛴다. 묻기 탭은 지금 방식(키워드 + 지연 임베딩)이다
             run.set(FullRunPhase.EMBED, "SKIPPED", 0, 0, 0);
             run.progress(FullRunPhase.EMBED, 0);
             return;
@@ -580,6 +580,10 @@ public class FullAnalysisJob {
                             run.set(FullRunPhase.EMBED, "RUNNING", done, total, failed);
                             run.progress(FullRunPhase.EMBED, 0);
                         });
+        if (r.budgetOut()) {
+            // 예산 소진은 SKIPPED·일반 실패가 아니라 실행 전체의 PARTIAL·LLM_BUDGET이다 (AC17, Codex 리뷰)
+            run.budgetOut.set(true);
+        }
         if (r.skipped()) {
             run.set(FullRunPhase.EMBED, "SKIPPED", 0, 0, 0);
         } else {

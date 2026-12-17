@@ -19,6 +19,7 @@ import {
   fetchAnalysisFile,
   fetchAnalysisFiles,
   fetchAnalysisFlows,
+  fetchFileDigest,
   updateFileSelected,
 } from '@/api/analyses'
 import { linesQuery } from '@/utils/flowEvidence'
@@ -314,6 +315,21 @@ watch(
 
 const listLatest = useLatestRequest()
 const fileLatest = useLatestRequest()
+// AX-1 AC34: 상세 설명이 없는 선별 밖 파일은 전체 실행이 만든 간단 해설을 보이고 그 아래에 "먼저 내 말로 설명해 보기" 칸 (Codex 리뷰)
+const digest = ref(null)
+const digestLatest = useLatestRequest()
+
+async function loadDigest(target) {
+  const request = digestLatest.begin()
+  digest.value = null
+  if (!target || target.selected !== false || target.summary) return
+  try {
+    const result = await fetchFileDigest(props.analysisId, target.id)
+    if (request.isCurrent()) digest.value = result?.summary ? result : null
+  } catch {
+    // 아직 해설이 없으면(404) 안내만 보인다
+  }
+}
 
 async function loadFiles() {
   const request = listLatest.begin()
@@ -373,6 +389,7 @@ async function loadFile() {
     const result = await fetchAnalysisFile(props.analysisId, fileId)
     if (request.isCurrent()) {
       file.value = result
+      loadDigest(result)
       if (scrollAfterLoad) {
         scrollAfterLoad = false
         await nextTick()
@@ -616,7 +633,17 @@ watch(
                 :text-class="{ 'opacity-60': dimmed }"
               />
               <template v-else-if="!shown.summary">
-                <p class="text-text-muted" data-state="no-summary">
+                <div v-if="digest" class="flex flex-col gap-1" data-section="digest-summary">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <BaseBadge>간단 해설</BaseBadge>
+                    <BaseBadge v-if="!digest.grounded">추정</BaseBadge>
+                  </div>
+                  <p v-if="digest.role" class="m-0 font-medium" data-field="digest-role">
+                    {{ digest.role }}
+                  </p>
+                  <p class="m-0" data-field="digest-summary">{{ digest.summary }}</p>
+                </div>
+                <p v-else class="text-text-muted" data-state="no-summary">
                   {{
                     file.selected === false
                       ? '분석 때 설명하지 않은 파일이에요.'
