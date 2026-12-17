@@ -299,6 +299,28 @@ describe('FeedView 탭 (NU-3 AC11)', () => {
     expect(wrapper.text()).toContain("'스프링' 검색 결과")
   })
 
+  it('AC11 사람 찾기 탭에 다녀오면(팔로우를 바꿨을 수 있음) 소식과 팔로잉 수를 다시 부른다 (Codex P2)', async () => {
+    feedApi.fetchFeed.mockResolvedValue(page([]))
+    followsApi.fetchFollowStatus.mockResolvedValue({
+      following: false,
+      followerCount: 0,
+      followingCount: 0,
+    })
+    const { wrapper } = await open()
+    expect(wrapper.text()).toContain('아직 팔로우한 사람이 없어요')
+
+    await tabs(wrapper)[1].trigger('mousedown', { button: 0 })
+    await flushPromises()
+    // 사람 찾기에서 누군가를 팔로우했다
+    feedApi.fetchFeed.mockResolvedValue(page([activity(3)]))
+    await tabs(wrapper)[0].trigger('mousedown', { button: 0 })
+    await flushPromises()
+
+    expect(feedApi.fetchFeed).toHaveBeenCalledTimes(2)
+    expect(ids(wrapper)).toEqual([3])
+    expect(wrapper.text()).not.toContain('아직 팔로우한 사람이 없어요')
+  })
+
   it('AC11 탭을 바꾸면 주소 쿼리가 바뀌고(검색어는 사람 찾기 탭에서만) 뒤로 가기로 돌아온다', async () => {
     feedApi.fetchFeed.mockResolvedValue(page([activity(3)]))
     const { wrapper, router } = await mountAt(FeedView, '/feed?tab=people&q=a', {

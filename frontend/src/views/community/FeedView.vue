@@ -4,7 +4,7 @@
 // NU-1h AC-H1 (시안 Q-Social 피드): 제목 + 리드 한 줄, 머리 글자를 잇는 세로 시간 줄 위에 활동 카드.
 // 연출(이 화면 하나): 목록이 화면에 들어오면 시간 줄을 위에서 아래로 한 번 그린다 (vn-draw). 동작 줄이기면 다 그린 채로 보인다.
 // NU-3 AC11: 탭 2개 "팔로우 중 소식"(기본)·"사람 찾기"(?tab=people, PeopleView를 embedded로 품고 검색어 ?q=도 그대로).
-// 탭 쿼리 동기화는 ProjectInterviewView와 같고 바꾸면 기록에 남긴다(push). 소식은 그 탭을 처음 열 때 부른다.
+// 탭 쿼리 동기화는 ProjectInterviewView와 같고 바꾸면 기록에 남긴다(push). 소식은 그 탭을 열 때마다 부른다.
 // 소식이 비면 빈 상태에 "사람 찾기" 탭으로 가는 버튼을 둔다. 옛 주소 /people은 라우터가 이 탭으로 보낸다 (AC10).
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -74,13 +74,12 @@ async function load() {
   }
 }
 
-// 소식 탭을 처음 열 때 한 번 부른다 (사람 찾기로 들어오면 소식은 부르지 않는다)
-const feedLoaded = ref(false)
+// 소식 탭을 열 때마다 부른다 (사람 찾기로 들어오면 소식은 부르지 않는다). 사람 찾기 탭에서 팔로우를 바꿨을 수 있어
+// 그 탭에 다녀오면 소식·팔로잉 수를 다시 부른다 — 합치기 전 /people → /feed가 다시 마운트되던 것과 같게 (Codex P2)
 watch(
   tab,
   (value) => {
-    if (value !== 'following' || feedLoaded.value) return
-    feedLoaded.value = true
+    if (value !== 'following') return
     load()
   },
   { immediate: true },

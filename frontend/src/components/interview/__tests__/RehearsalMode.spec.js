@@ -112,6 +112,48 @@ describe('RehearsalMode (NU-3 AC32)', () => {
     expect(document.activeElement).toBe(next.element)
   })
 
+  it('AC32 답을 보내는 중에 넘어가거나 그만두면 늦게 온 응답은 그 질문 기록에만 남고 지금 화면을 바꾸지 않는다 (Codex P2)', async () => {
+    let resolve
+    interviewsApi.submitAnswer.mockReturnValue(new Promise((r) => (resolve = r)))
+    interviewsApi.fetchAnswer.mockResolvedValue(answer({ id: 901, questionId: 301 }))
+    wrapper = await mountRehearsal()
+
+    await answerWith(wrapper)
+    await wrapper.get('[data-action="skip"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-part="rehearsal-question"]').text()).toContain('Q2.')
+    await wrapper.get('[data-input="rehearsal-answer"]').setValue('Q2 초안')
+
+    resolve(pendingAnswer({ id: 901, questionId: 301 }))
+    await flushPromises()
+    // Q2 답 단계 그대로: 입력란·초안 유지, 피드백 칸 없음
+    expect(wrapper.get('[data-part="rehearsal-question"]').text()).toContain('Q2.')
+    expect(wrapper.find('[data-section="rehearsal-feedback"]').exists()).toBe(false)
+    expect(wrapper.get('[data-input="rehearsal-answer"]').element.value).toBe('Q2 초안')
+
+    // 그만하면 돌아보기, Q1 답은 기록에 남는다
+    await wrapper.get('[data-action="stop-rehearsal"]').trigger('click')
+    await advance(3000)
+    const summary = wrapper.getComponent(RehearsalSummary)
+    expect(summary.exists()).toBe(true)
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledWith(901)
+  })
+
+  it('AC32 그만한 뒤 늦게 온 응답이 돌아보기를 덮어쓰지 않는다 (Codex P2)', async () => {
+    let resolve
+    interviewsApi.submitAnswer.mockReturnValue(new Promise((r) => (resolve = r)))
+    interviewsApi.fetchAnswer.mockResolvedValue(answer({ id: 901, questionId: 301 }))
+    wrapper = await mountRehearsal()
+
+    await answerWith(wrapper)
+    await wrapper.get('[data-action="stop-rehearsal"]').trigger('click')
+    await flushPromises()
+    resolve(pendingAnswer({ id: 901, questionId: 301 }))
+    await flushPromises()
+    expect(wrapper.findComponent(RehearsalSummary).exists()).toBe(true)
+    expect(wrapper.find('[data-section="rehearsal-feedback"]').exists()).toBe(false)
+  })
+
   it('AC32 꼬리 질문이 있으면 "꼬리 질문 답하기"로 꼬리 답을 보내고, "넘어가기"면 다음 질문으로 간다', async () => {
     const withFollowUp = answer({
       id: 901,

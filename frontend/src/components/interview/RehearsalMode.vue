@@ -91,7 +91,12 @@ function focusHeading() {
 }
 const textarea = ref(null)
 
+// 화면 차례: 질문을 열거나 그만둘 때마다 늘린다. 보내는 중에 넘어가기·그만하기를 누르면 늦게 온 응답은 그 질문 기록에만
+// 남기고 지금 화면(단계·초안·다음 질문)은 바꾸지 않는다 (Codex P2)
+let screen = 0
+
 function openQuestion(target) {
+  screen += 1
   index.value = target
   phase.value = 'answer'
   draft.value = ''
@@ -110,6 +115,7 @@ function goNext() {
 }
 
 function stop() {
+  screen += 1
   backToSummary.value = false
   phase.value = 'summary'
 }
@@ -126,6 +132,14 @@ function ensureEntry(id) {
 
 // 한도: 보내지 않고 질문별 초안으로 저장한다 (InterviewAnswerBox의 readDraft 형식)
 function saveOnly(question, text, followUpOf, seconds) {
+  saveDraftOnly(question, text, followUpOf, seconds)
+  limited.value = true
+  draft.value = ''
+  goNext()
+}
+
+// 기록만 남긴다 (화면은 그대로). 이미 다른 질문으로 넘어간 뒤 한도 응답이 왔을 때도 쓴다
+function saveDraftOnly(question, text, followUpOf, seconds) {
   const target = ensureEntry(question.id)
   try {
     const followUp =
@@ -145,8 +159,6 @@ function saveOnly(question, text, followUpOf, seconds) {
     target.followUpElapsed = seconds
   }
   limited.value = true
-  draft.value = ''
-  goNext()
 }
 
 async function submit() {
@@ -162,33 +174,41 @@ async function submit() {
     return
   }
   sending.value = true
+  const sentOn = screen
+  const stillHere = () => screen === sentOn
   try {
     const created = await submitAnswer(question.id, text, {
       followUpOf,
       elapsedSeconds: seconds,
     })
     aiUsage.refresh()
-    draft.value = ''
     if (followUpOf != null) {
       target.followUpAnswer = created
       target.followUpElapsed = seconds
       startPolling()
-      goNext()
+      if (stillHere()) {
+        draft.value = ''
+        goNext()
+      }
       return
     }
     target.answer = created
     target.saved = null
     target.followUpAnswer = null
     target.elapsed = seconds
-    phase.value = 'feedback'
     startPolling()
+    if (stillHere()) {
+      draft.value = ''
+      phase.value = 'feedback'
+    }
   } catch (error) {
     if (LIMIT_CODES.includes(errorCode(error))) {
       aiUsage.refresh()
-      saveOnly(question, text, followUpOf, seconds)
+      if (stillHere()) saveOnly(question, text, followUpOf, seconds)
+      else saveDraftOnly(question, text, followUpOf, seconds)
       return
     }
-    submitError.value = errorMessage(error)
+    if (stillHere()) submitError.value = errorMessage(error)
   } finally {
     sending.value = false
   }

@@ -32,6 +32,8 @@ const props = defineProps({
   conceptId: { type: Number, required: true },
   /** 오늘 복습 안에서 쓰면 제목을 작게, 지난 설명은 오늘 쓴 것만 불러온다 */
   compact: { type: Boolean, default: false },
+  /** 같은 경로에서도 이 쿼리가 바뀌면 떠나기로 보고 묻는다 (NU-3: 복습 한 화면의 탭 ?tab=, Codex P2) */
+  guardQuery: { type: Array, default: () => [] },
 })
 
 /** 결과의 제안 평가('AGAIN'|'HARD'|'GOOD'|'EASY') 또는 null */
@@ -45,7 +47,7 @@ const {
   stay: leaveStay,
   leave: leaveGo,
   dialog: leaveDialog,
-} = useLeaveGuard(() => draft.value.trim().length > 0)
+} = useLeaveGuard(() => draft.value.trim().length > 0, { queryKeys: props.guardQuery })
 const current = ref(null)
 const sending = ref(false)
 const deleting = ref(false)

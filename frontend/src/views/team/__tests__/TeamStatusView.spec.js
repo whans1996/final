@@ -444,6 +444,24 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
       expect(wrapper.get('[data-role="no-activity"]').text()).toBe('이번 기간 기록이 없어요')
     })
 
+    it('AC20 팀 집계에서 빠지는 숨김(HIDDEN) 본인 행은 담당 지도 이름 목록으로 설명 여부를 단정하지 않는다 (Codex P2)', async () => {
+      // 서버는 HIDDEN 회원을 understoodBy에서 늘 빼므로 지도로 판정하면 본인이 맞혀도 "아직 설명한 곳이 없어요"가 된다
+      const hiddenMe = {
+        ...ME,
+        shareLevel: 'HIDDEN',
+        ownedPaths: ['backend/team'],
+        mine: { correct: 3, total: 3 },
+      }
+      teamsApi.fetchTeamStatus.mockResolvedValue(
+        status({ projectId: 12, map: WEAK_MAP, members: [hiddenMe] }),
+      )
+      const { wrapper } = await mountView('/teams/12/status?project=12')
+
+      const sentence = wrapper.get('[data-member-row="3"] [data-role="ownership-sentence"]')
+      expect(sentence.text()).toBe('담당 1곳 · 공개 범위가 숨김이라 팀 집계에 넣지 않아요')
+      expect(sentence.text()).not.toContain('아직 설명한 곳이 없어요')
+    })
+
     it('AC20 멤버 행은 한 줄(이름·활동 요약·담당 결과 한 문장)이고 자세한 숫자는 "자세히" 안에 있다', async () => {
       const owner = { ...ME, ownedPaths: ['backend/team'], mine: { correct: 2, total: 3 } }
       const newbie = { ...NEW_MEMBER, ownedPaths: ['frontend/src'] }

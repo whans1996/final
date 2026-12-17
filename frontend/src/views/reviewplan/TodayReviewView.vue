@@ -429,6 +429,7 @@ load()
                 :key="`self-explain-${current.plan.id}`"
                 :concept-id="current.concept.id"
                 compact
+                :guard-query="embedded ? ['tab'] : []"
                 @suggest="suggestedGrade = $event"
               />
               <BaseButton

@@ -32,6 +32,10 @@ function ownershipSentence(member) {
   const total = member.ownedPaths.length
   if (restricted(member) || total === 0) return null
   if (!props.folders) return { mark: '', text: `담당 ${total}곳` }
+  // 공개 범위가 숨김(HIDDEN)인 회원은 서버가 팀 집계(understoodBy)에서 늘 빼므로 지도로 판정하지 않는다 (본인만 이 행을 본다, Codex P2)
+  if (member.shareLevel === 'HIDDEN') {
+    return { mark: '', text: `담당 ${total}곳 · 공개 범위가 숨김이라 팀 집계에 넣지 않아요` }
+  }
   const explained = member.ownedPaths.filter((path) =>
     props.folders.some(
       (f) => f.path === path && f.understoodBy.some((m) => m.userId === member.userId),

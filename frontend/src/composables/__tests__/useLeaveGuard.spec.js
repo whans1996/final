@@ -7,9 +7,12 @@ import { LEAVE_DIALOG, useLeaveGuard } from '@/composables/useLeaveGuard'
 
 // 쓰는 화면을 흉내 낸다: 입력이 있으면 dirty, 떠나기 확인은 ConfirmDialog
 const Editor = defineComponent({
-  props: { dirty: { type: Object, required: true } },
+  props: {
+    dirty: { type: Object, required: true },
+    queryKeys: { type: Array, default: undefined },
+  },
   setup(props) {
-    const guard = useLeaveGuard(props.dirty)
+    const guard = useLeaveGuard(props.dirty, { queryKeys: props.queryKeys })
     return () =>
       h('div', [
         h('textarea', { id: 'draft' }),
@@ -25,7 +28,7 @@ const Editor = defineComponent({
 })
 
 let wrapper
-async function setup(initialDirty = true) {
+async function setup(initialDirty = true, queryKeys = undefined) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -36,7 +39,7 @@ async function setup(initialDirty = true) {
   await router.push('/write')
   const dirty = ref(initialDirty)
   wrapper = mount(Editor, {
-    props: { dirty },
+    props: { dirty, queryKeys },
     global: { plugins: [router] },
     attachTo: document.body,
   })
@@ -88,6 +91,18 @@ describe('useLeaveGuard 앱 안 이동 (WP-12a AC16)', () => {
     await router.push('/list')
     expect(dialog()).toBeNull()
     expect(router.currentRoute.value.path).toBe('/list')
+  })
+
+  it('NU-3 queryKeys에 든 쿼리(탭)가 바뀌는 이동은 같은 경로여도 묻고, 다른 쿼리만 바뀌면 묻지 않는다 (Codex P2)', async () => {
+    const { router } = await setup(true, ['tab'])
+    await router.push('/write?page=2')
+    expect(dialog()).toBeNull()
+    router.push('/write?page=2&tab=plans')
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    button('머물기').click()
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBeUndefined()
   })
 
   it('AC16 화면이 사라지면 가드가 해제된다', async () => {

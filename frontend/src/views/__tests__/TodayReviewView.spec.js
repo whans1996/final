@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { routes } from '@/router'
+import SelfExplainPanel from '@/components/concept/SelfExplainPanel.vue'
 import TodayReviewView from '@/views/reviewplan/TodayReviewView.vue'
 import * as reviewPlansApi from '@/api/reviewPlans'
 import * as learningApi from '@/api/learning'
@@ -79,6 +83,28 @@ describe('TodayReviewView (WP-7 AC10)', () => {
     key(' ', 'Space')
     await flushPromises()
     expect(wrapper.find('[data-answer]').text()).toContain('카드1 본문')
+  })
+
+  it('NU-3 복습 한 화면의 오늘 탭(embedded)이면 내 말로 설명 칸이 탭 쿼리(?tab) 이동도 떠나기로 묻는다 (Codex P2)', async () => {
+    for (const [embedded, expected] of [
+      [true, ['tab']],
+      [false, []],
+    ]) {
+      setActivePinia(createPinia())
+      const router = createRouter({ history: createMemoryHistory(), routes })
+      await router.push('/review')
+      await router.isReady()
+      const view = mount(TodayReviewView, {
+        props: { embedded },
+        global: { plugins: [router] },
+        attachTo: document.body,
+      })
+      await flushPromises()
+      await view.get('[data-action="reveal"]').trigger('click')
+      await flushPromises()
+      expect(view.getComponent(SelfExplainPanel).props('guardQuery')).toEqual(expected)
+      view.unmount()
+    }
   })
 
   it('WP-7 AC10 "답 보기" 버튼으로도 펼친다', async () => {
