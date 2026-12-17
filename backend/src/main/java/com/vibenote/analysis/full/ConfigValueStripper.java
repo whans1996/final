@@ -18,9 +18,6 @@ public final class ConfigValueStripper {
     // properties 공백 구분 (key value)
     private static final Pattern PROPERTIES_SPACE_LINE =
             Pattern.compile("^(\\s*[^#!\\s=:][^\\s=:]*)\\s+\\S.*$");
-    // JSON 문자열을 앞에서부터 차례로 모두 소비한다. 뒤에 콜론이 붙으면(group 1) 키라 그대로 두고, 아니면(배열 안 값 포함) 지운다.
-    // 미리 보기만 쓰면 두 문자열 사이 '": "'가 문자열로 잡힌다
-    private static final Pattern JSON_STRING = Pattern.compile("\"(?:[^\"\\\\]|\\\\.)*\"(\\s*:)?");
     // YAML은 형식을 하나씩 쫓지 않고 허용 목록으로 본다 (Codex 리뷰 2회): 키 줄은 키 이름만, 목록 값은 "-"만 남기고, 값 뒤에 이어지는 줄(여러
     // 줄 값·따옴표 이어쓰기·흐름 모음)과 알아보지 못한 줄은 빈 줄로 둔다. 키는 일반·큰따옴표·작은따옴표 모두
     private static final String YAML_KEY =
@@ -31,11 +28,22 @@ public final class ConfigValueStripper {
     // 값이 앵커·태그뿐이면(base: &base) 아래 줄이 그 키의 하위 키다
     private static final Pattern YAML_ANCHOR_ONLY = Pattern.compile("^(?:[&!]\\S*\\s*)+(?:#.*)?$");
     private static final Pattern YAML_DOC_MARKER = Pattern.compile("^(?:---|\\.\\.\\.)(?:\\s.*)?$");
-    private static final Pattern JSON_SCALAR =
+    // JSON·JS도 허용 목록이다 (Codex 리뷰 3회): 키만 남기고 모든 값 글자(문자열·숫자·true/false/null, 배열 원소 포함)를 지운다.
+    // 문자열을 앞에서부터 통째로 소비하므로 문자열 안의 숫자·낱말은 따로 잡히지 않는다. 뒤에 콜론이 붙은 문자열(group 1)이 키다
+    private static final Pattern JSON_TOKEN =
             Pattern.compile(
-                    "(\"[^\"\\\\]*(?:\\\\.[^\"\\\\]*)*\"\\s*:\\s*)(\"(?:[^\"\\\\]|\\\\.)*\"|-?\\d[\\d.eE+-]*|true|false|null)");
-    private static final Pattern JS_PROPERTY_STRING =
-            Pattern.compile("([\\w$\"']+\\s*:\\s*)(['\"`])(?:(?!\\2)[^\\\\]|\\\\.)*\\2");
+                    "\"(?:[^\"\\\\]|\\\\.)*\"(\\s*:)?|-?\\d[\\d.eE+-]*|\\btrue\\b|\\bfalse\\b|\\bnull\\b");
+    // JS 설정: 주석(group 1)은 둔다. 문자열·템플릿(group 2)과 숫자(group 3)는 지우되, 객체 키 문자열({ 또는 , 뒤, : 앞)과 모듈
+    // 이름(import·from·require( 뒤)은 둔다
+    private static final Pattern JS_TOKEN =
+            Pattern.compile(
+                    "(//[^\\n"
+                        + "]*|/\\*[\\s\\S]*?\\*/)|('(?:[^'\\\\\\n"
+                        + "]|\\\\.)*'|\"(?:[^\"\\\\\\n"
+                        + "]|\\\\.)*\"|`(?:[^`\\\\]|\\\\.)*`)"
+                        + "|((?<![\\w$.])(?:0[xXoObB][\\da-fA-F_]+|\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d+)?|\\.\\d+)n?(?![\\w$]))");
+    private static final Pattern JS_MODULE_BEFORE =
+            Pattern.compile("(?:\\bfrom|\\bimport|\\brequire\\s*\\(|\\bimport\\s*\\()\\s*$");
 
     private ConfigValueStripper() {}
 
@@ -62,15 +70,8 @@ public final class ConfigValueStripper {
             return yaml(content);
         }
         if (name.endsWith(".json")) {
-            String scalars =
-                    JSON_SCALAR
-                            .matcher(content)
-                            .replaceAll(
-                                    m ->
-                                            Matcher.quoteReplacement(
-                                                    m.group(1) + "\"" + REMOVED + "\""));
-            return JSON_STRING
-                    .matcher(scalars)
+            return JSON_TOKEN
+                    .matcher(content)
                     .replaceAll(
                             m ->
                                     Matcher.quoteReplacement(
@@ -78,9 +79,44 @@ public final class ConfigValueStripper {
                                                     ? m.group()
                                                     : "\"" + REMOVED + "\""));
         }
-        return JS_PROPERTY_STRING
-                .matcher(content)
-                .replaceAll(m -> Matcher.quoteReplacement(m.group(1) + "'" + REMOVED + "'"));
+        return javascript(content);
+    }
+
+    private static String javascript(String content) {
+        Matcher m = JS_TOKEN.matcher(content);
+        StringBuilder out = new StringBuilder(content.length());
+        while (m.find()) {
+            String keep;
+            if (m.group(1) != null) {
+                keep = m.group();
+            } else if (m.group(2) != null) {
+                keep = jsKeyOrModule(content, m.start(), m.end()) ? m.group() : "'" + REMOVED + "'";
+            } else {
+                keep = REMOVED;
+            }
+            m.appendReplacement(out, Matcher.quoteReplacement(keep));
+        }
+        m.appendTail(out);
+        return out.toString();
+    }
+
+    /** 객체 키 문자열({ 또는 , 뒤이고 : 앞)이거나 모듈 이름(import·from·require( 뒤)인가. */
+    private static boolean jsKeyOrModule(String content, int start, int end) {
+        int after = end;
+        while (after < content.length() && Character.isWhitespace(content.charAt(after))) {
+            after++;
+        }
+        int before = start - 1;
+        while (before >= 0 && Character.isWhitespace(content.charAt(before))) {
+            before--;
+        }
+        if (after < content.length()
+                && content.charAt(after) == ':'
+                && before >= 0
+                && (content.charAt(before) == '{' || content.charAt(before) == ',')) {
+            return true;
+        }
+        return JS_MODULE_BEFORE.matcher(content.substring(Math.max(0, start - 20), start)).find();
     }
 
     /** 줄 이어쓰기(끝 \\) 뒷줄은 빈 줄로 둬 줄 번호를 지킨다. */

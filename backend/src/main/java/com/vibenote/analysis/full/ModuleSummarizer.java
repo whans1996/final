@@ -53,8 +53,8 @@ class ModuleSummarizer {
     }
 
     /**
-     * 층 묶음 하나를 요약한다. LLM 호출이 실패하면 그 덩어리 모듈만 failed로 센다. 예산 소진 등 호출자가 멈춰야 하는 예외는 {@code stop}이 참이면
-     * 다시 던진다.
+     * 층 묶음 하나를 요약한다. LLM 호출이 실패하면 그 덩어리 모듈만 failed로 센다. 예산 소진 등 호출자가 멈춰야 하는 예외({@code stop}이 참)면 남은
+     * 모듈을 failed로 세고 거기까지 만든 요약을 돌려준다 (AC17: 이미 만든 것은 남긴다, Codex 리뷰).
      */
     Result summarize(
             DigestGenerator.Context ctx,
@@ -90,14 +90,14 @@ class ModuleSummarizer {
         String layerSummary = cachedLayer.map(ModuleRow::summary).orElse(null);
         boolean layerGrounded = cachedLayer.map(ModuleRow::grounded).orElse(true);
         String layerModel = model;
-        if (todo.isEmpty() && cachedLayer.isEmpty()) {
-            // 층 요약만 없으면 앞 모듈들로 층 요약을 받는다 (모듈 요약은 캐시 그대로)
-            todo.addAll(modules.subList(0, Math.min(modules.size(), properties.modulesPerCall())));
-        }
         int failed = 0;
         long tokens = 0;
+        boolean halted = false;
         String layerContent = String.join("\n", contents(modules));
         int chunk = Math.max(1, properties.modulesPerCall());
+        // 층 요약은 층의 모든 모듈을 본 응답에서만 받는다: 모든 모듈을 한 번에 보낸 호출이면 그 응답, 아니면(캐시 모듈이 있거나 여러 덩어리) 모듈
+        // 요약을 모두 모은 뒤 따로 부른다 (AC13, Codex 리뷰)
+        boolean wholeLayerInOneCall = todo.size() == modules.size() && modules.size() <= chunk;
         for (int from = 0; from < todo.size(); from += chunk) {
             List<ModuleGrouper.Module> part =
                     todo.subList(from, Math.min(todo.size(), from + chunk));
@@ -134,7 +134,7 @@ class ModuleSummarizer {
                         d = again.modules().get(r + 1);
                     }
                     if (rows.stream().anyMatch(x -> x.moduleKey().equals(m.key()))) {
-                        continue; // 층 요약만 받으려고 다시 보낸 캐시 모듈
+                        continue; // 이미 요약한 모듈
                     }
                     if (d == null) {
                         failed++;
@@ -150,20 +150,28 @@ class ModuleSummarizer {
                                     cacheKeys.get(m.key()),
                                     LlmModelNames.cacheModel(model, response.model())));
                 }
-                if (layerSummary == null && parsed.layer() != null) {
+                if (wholeLayerInOneCall && layerSummary == null && parsed.layer() != null) {
                     layerSummary = parsed.layer().summary();
-                    layerGrounded =
-                            GroundingChecker.missing(
-                                            GroundingChecker.names(
-                                                    parsed.layer().symbols(), layerSummary),
-                                            layerContent,
-                                            ctx.knownNames())
-                                    .isEmpty();
+                    layerGrounded = layerGrounded(ctx, parsed.layer(), layerContent);
                     layerModel = LlmModelNames.cacheModel(model, response.model());
                 }
             } catch (RuntimeException e) {
                 if (stop.apply(e)) {
-                    throw e;
+                    failed +=
+                            (int)
+                                    todo.subList(from, todo.size()).stream()
+                                            .filter(
+                                                    m ->
+                                                            rows.stream()
+                                                                    .noneMatch(
+                                                                            x ->
+                                                                                    x.moduleKey()
+                                                                                            .equals(
+                                                                                                    m
+                                                                                                            .key())))
+                                            .count();
+                    halted = true;
+                    break;
                 }
                 failed +=
                         (int)
@@ -178,6 +186,21 @@ class ModuleSummarizer {
                                                                                                 m
                                                                                                         .key())))
                                         .count();
+            }
+        }
+        if (layerSummary == null && !halted && !wholeLayerInOneCall && !modules.isEmpty()) {
+            try {
+                LlmResponse response =
+                        gate.call(request(ctx, group, layerBlocks(modules, rows, briefs)));
+                tokens += response.inputTokens() + response.outputTokens();
+                Parsed parsed = parse(response.content());
+                if (parsed.layer() != null) {
+                    layerSummary = parsed.layer().summary();
+                    layerGrounded = layerGrounded(ctx, parsed.layer(), layerContent);
+                    layerModel = LlmModelNames.cacheModel(model, response.model());
+                }
+            } catch (RuntimeException e) {
+                stop.apply(e); // 예산 소진이면 호출자가 멈춘다. 층 요약 없이 모듈 요약은 남긴다
             }
         }
         int fileCount = modules.stream().mapToInt(m -> m.files().size()).sum();
@@ -196,6 +219,15 @@ class ModuleSummarizer {
         return new Result(rows, failed, tokens);
     }
 
+    private static boolean layerGrounded(
+            DigestGenerator.Context ctx, LayerDraft layer, String layerContent) {
+        return GroundingChecker.missing(
+                        GroundingChecker.names(layer.symbols(), layer.summary()),
+                        layerContent,
+                        ctx.knownNames())
+                .isEmpty();
+    }
+
     private LlmResponse call(
             DigestGenerator.Context ctx,
             LayerGroup group,
@@ -203,30 +235,68 @@ class ModuleSummarizer {
             Map<Long, DigestBrief> briefs) {
         StringBuilder blocks = new StringBuilder();
         for (int i = 0; i < part.size(); i++) {
-            ModuleGrouper.Module m = part.get(i);
             if (i > 0) {
                 blocks.append("\n\n");
             }
-            blocks.append(
-                    "<<<MODULE no=%d key=%s files=%d>>>\n"
-                            .formatted(
-                                    i + 1,
-                                    ExplainPrompts.escapeDelimiters(m.key()),
-                                    m.files().size()));
-            for (FullRunFile f : m.files()) {
-                DigestBrief b = briefs.get(f.id());
-                blocks.append("- ")
-                        .append(ExplainPrompts.escapeDelimiters(f.path()))
-                        .append(": ")
-                        .append(
-                                b == null
-                                        ? "(요약 없음)"
-                                        : ExplainPrompts.escapeDelimiters(
-                                                nonNull(b.role()) + " / " + nonNull(b.summary())))
-                        .append('\n');
-            }
-            blocks.append("<<<END MODULE>>>");
+            fileBlock(blocks, i + 1, part.get(i), briefs);
         }
+        return gate.call(request(ctx, group, blocks.toString()));
+    }
+
+    /** 층 요약 전용 호출: 요약이 있는 모듈은 그 이름·요약 한 줄, 없는 모듈은 하위 파일 요약으로 층의 모든 모듈을 보낸다 (AC13). */
+    private static String layerBlocks(
+            List<ModuleGrouper.Module> modules,
+            List<ModuleRow> rows,
+            Map<Long, DigestBrief> briefs) {
+        Map<String, ModuleRow> byKey = new HashMap<>();
+        rows.forEach(r -> byKey.put(r.moduleKey(), r));
+        StringBuilder blocks = new StringBuilder();
+        for (int i = 0; i < modules.size(); i++) {
+            if (i > 0) {
+                blocks.append("\n\n");
+            }
+            ModuleGrouper.Module m = modules.get(i);
+            ModuleRow r = byKey.get(m.key());
+            if (r == null || r.summary() == null) {
+                fileBlock(blocks, i + 1, m, briefs);
+                continue;
+            }
+            blocks.append(
+                            "<<<MODULE no=%d key=%s files=%d>>>\n"
+                                    .formatted(
+                                            i + 1,
+                                            ExplainPrompts.escapeDelimiters(m.key()),
+                                            m.files().size()))
+                    .append("- (모듈 요약) ")
+                    .append(
+                            ExplainPrompts.escapeDelimiters(
+                                    nonNull(r.name()) + " / " + nonNull(r.summary())))
+                    .append("\n<<<END MODULE>>>");
+        }
+        return blocks.toString();
+    }
+
+    private static void fileBlock(
+            StringBuilder blocks, int no, ModuleGrouper.Module m, Map<Long, DigestBrief> briefs) {
+        blocks.append(
+                "<<<MODULE no=%d key=%s files=%d>>>\n"
+                        .formatted(no, ExplainPrompts.escapeDelimiters(m.key()), m.files().size()));
+        for (FullRunFile f : m.files()) {
+            DigestBrief b = briefs.get(f.id());
+            blocks.append("- ")
+                    .append(ExplainPrompts.escapeDelimiters(f.path()))
+                    .append(": ")
+                    .append(
+                            b == null
+                                    ? "(요약 없음)"
+                                    : ExplainPrompts.escapeDelimiters(
+                                            nonNull(b.role()) + " / " + nonNull(b.summary())))
+                    .append('\n');
+        }
+        blocks.append("<<<END MODULE>>>");
+    }
+
+    private LlmRequest request(DigestGenerator.Context ctx, LayerGroup group, String blocks) {
         String prompt =
                 templates.render(
                         LlmStage.MODULE,
@@ -238,9 +308,8 @@ class ModuleSummarizer {
                                 "stack",
                                 ExplainPrompts.stack(ctx.stack()),
                                 "modules",
-                                blocks.toString()));
-        return gate.call(
-                new LlmRequest(LlmStage.MODULE, null, prompt, ctx.userId(), ctx.analysisId()));
+                                blocks));
+        return new LlmRequest(LlmStage.MODULE, null, prompt, ctx.userId(), ctx.analysisId());
     }
 
     private static List<String> missing(

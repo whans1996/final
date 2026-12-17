@@ -168,6 +168,18 @@ public class FullAnalysisJob {
             }
             mapper.finish(analysisId, attempt, status, errorCode, run.json(), now());
         } catch (RuntimeException e) {
+            if (run.budgetOut.get()) {
+                // 예산 소진이 어느 단계에서 예외로 올라와도 일반 실패가 아니라 PARTIAL·LLM_BUDGET이다 (AC17, Codex 리뷰)
+                run.haltRunning();
+                mapper.finish(
+                        analysisId,
+                        attempt,
+                        FullRunStatus.PARTIAL.name(),
+                        LLM_BUDGET,
+                        run.json(),
+                        now());
+                return;
+            }
             log.warn("분석 {} 전체 파일 해설 실패", analysisId, e);
             mapper.finish(
                     analysisId,
@@ -648,6 +660,16 @@ public class FullAnalysisJob {
 
         synchronized void set(FullRunPhase phase, String status, int done, int total, int failed) {
             phases.put(phase, new PhaseProgress(phase.name(), status, done, total, failed));
+        }
+
+        /** 진행 중(RUNNING)으로 남은 단계를 PARTIAL로 닫는다. */
+        synchronized void haltRunning() {
+            phases.replaceAll(
+                    (k, p) ->
+                            "RUNNING".equals(p.status())
+                                    ? new PhaseProgress(
+                                            p.phase(), "PARTIAL", p.done(), p.total(), p.failed())
+                                    : p);
         }
 
         synchronized String json() {

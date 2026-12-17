@@ -175,6 +175,47 @@ class ConfigValueStripperTest {
     }
 
     @Test
+    void AC7_json과_js_설정은_숫자_배열_원소_비문자열_값도_지우고_키와_모듈_이름만_남긴다_Codex_리뷰() {
+        String json =
+                ConfigValueStripper.strip(
+                        "application.json",
+                        "{\"allowedAccountIds\": [123456789, 987654321], \"on\": true, \"x\": null,"
+                                + " \"nested\": {\"port\": 8443}}");
+        assertThat(json)
+                .doesNotContain("123456789", "987654321", "true", "null", "8443")
+                .contains("\"allowedAccountIds\"", "\"nested\"", "\"port\"");
+
+        String js =
+                ConfigValueStripper.strip(
+                        "vite.config.js",
+                        """
+                        import vue from '@vitejs/plugin-vue'
+                        // 개발 서버
+                        export default {
+                          port: 31415,
+                          servers: ['internal.example', "other.internal"],
+                          'quoted-key': `tmpl-secret`,
+                          proxy: { '/api': { target: 'http://10.0.0.5:8080' } },
+                          retries: 0x1F,
+                        };
+                        """);
+        assertThat(js)
+                .doesNotContain(
+                        "31415",
+                        "internal.example",
+                        "other.internal",
+                        "tmpl-secret",
+                        "10.0.0.5",
+                        "0x1F")
+                .contains(
+                        "'@vitejs/plugin-vue'",
+                        "// 개발 서버",
+                        "port: «값 제거»",
+                        "'quoted-key':",
+                        "'/api':");
+    }
+
+    @Test
     void AC7_설정_파일이_아니면_그대로다() {
         String java = "String password = \"abc\";";
         assertThat(ConfigValueStripper.strip("src/A.java", java)).isEqualTo(java);

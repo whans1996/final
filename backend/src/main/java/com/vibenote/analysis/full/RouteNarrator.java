@@ -60,7 +60,7 @@ class RouteNarrator {
 
     /**
      * @param files 단계 파일 (원문·내용 해시)
-     * @param stop 예산 소진 등 멈춰야 하는 예외면 true (그 예외를 다시 던진다)
+     * @param stop 예산 소진 등 멈춰야 하는 예외면 true. 그때는 남은 경로를 문장 없는 단계로 두고 거기까지의 결과를 돌려준다 (AC17)
      */
     Result narrate(
             DigestGenerator.Context ctx,
@@ -138,13 +138,23 @@ class RouteNarrator {
                             new Narrated(apply(r, drafts, files, ctx), cacheKey(r, files, model2));
                 }
             } catch (RuntimeException e) {
-                if (stop.apply(e)) {
-                    throw e;
-                }
                 for (int i : part) {
                     out[i] = new Narrated(routes.get(i), null);
                 }
                 partFailed = part.size();
+                if (stop.apply(e)) {
+                    // 예산 소진: 남은 경로는 코드로 이은 단계만 두고 멈춘다. 이미 만든 문장은 저장되게 돌려준다 (AC17, Codex 리뷰)
+                    int rest = 0;
+                    for (int j = from + part.size(); j < todo.size(); j++) {
+                        int idx = todo.get(j);
+                        out[idx] = new Narrated(routes.get(idx), null);
+                        rest++;
+                    }
+                    failed += partFailed + rest;
+                    tokens += partTokens;
+                    progress.report(done, failed, partTokens);
+                    break;
+                }
             }
             failed += partFailed;
             tokens += partTokens;

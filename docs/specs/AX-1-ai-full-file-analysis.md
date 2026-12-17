@@ -61,7 +61,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 | AC4 | 전체 실행이 진행 중일 때 | `GET /api/analyses/{id}/full-run`을 부르면 | `status`, 현재 `phase`(DIGEST → MODULE → ROUTE → EXPAND → EMBED), 단계별 `done/total`, 사용 토큰을 받는다. 분석을 볼 수 있는 사람이면 누구나 보지만, 주인이 아니면 토큰 수는 `null`이다 |
 | AC5 | 묶음 하나의 LLM 호출이 형식 오류·실패로 끝나면 | 작업이 계속될 때 | 그 묶음 파일만 요약 없이 두고(`failed_units` 증가) 다음 묶음을 계속한다. 끝나면 `DONE`(실패 0) 또는 `PARTIAL`(일부 실패)이다. 주인은 `POST /full-run`으로 빠진 것만 다시 채운다 |
 | AC6 | 작업이 `jobs.stuck.full-run`(기본 60분)보다 오래 갱신되지 않으면 | watchdog이 돌 때 | `FAILED`(`error_code=STUCK`)로 바꾸고, 이미 저장한 요약은 남긴다 (`StuckJobWatchdog` 종류 추가) |
-| AC7 | 비밀 마스킹 | 전체 실행이 어떤 파일을 LLM에 보낼 때 | 모든 파일에 `SecretRedactor`를 적용하고, 설정 파일(`yml`·`yaml`·`properties`·`*.config.*`·`application*.json`)은 **키는 남기고 값을 `«값 제거»`로 바꾼** 본문만 보낸다. 테스트 fixture의 `password: abc123`·`jwt.secret=...`가 프롬프트에 나타나지 않는다. YAML은 허용 목록으로 본다(Codex 리뷰 12-18): 키 줄은 키 이름(일반·따옴표 키)만, 목록 값은 `-`만 남기고 값에 이어지는 줄(여러 줄 값·따옴표 이어쓰기·흐름 모음)과 알아보지 못한 줄은 빈 줄로 둔다(줄 수 유지) |
+| AC7 | 비밀 마스킹 | 전체 실행이 어떤 파일을 LLM에 보낼 때 | 모든 파일에 `SecretRedactor`를 적용하고, 설정 파일(`yml`·`yaml`·`properties`·`*.config.*`·`application*.json`)은 **키는 남기고 값을 `«값 제거»`로 바꾼** 본문만 보낸다. 테스트 fixture의 `password: abc123`·`jwt.secret=...`가 프롬프트에 나타나지 않는다. YAML은 허용 목록으로 본다(Codex 리뷰 12-18): 키 줄은 키 이름(일반·따옴표 키)만, 목록 값은 `-`만 남기고 값에 이어지는 줄(여러 줄 값·따옴표 이어쓰기·흐름 모음)과 알아보지 못한 줄은 빈 줄로 둔다(줄 수 유지) JSON·JS 설정도 허용 목록이다(Codex 리뷰 12-18): 키(JSON 키, JS 객체 키 문자열)와 JS 모듈 이름(import·require)·주석만 두고 문자열·숫자·true/false/null(배열 원소 포함)은 모두 지운다. |
 
 ### 2.2 파일 요약 ①·지어내기 검사 (C1)
 
@@ -77,7 +77,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC13 | DIGEST가 끝난 분석에서 | MODULE 단계가 돌면 | 모듈은 **코드가 정한다**: 파일의 층 묶음(5절 표) 안에서 폴더 경로로 묶고, 파일 2개 미만 폴더는 부모 폴더로 합친다 (LLM이 묶음을 바꾸지 않는다). 모듈마다 LLM이 `name`(15자 이내)·`summary`(한 줄)를 하위 파일 요약만 보고 쓴다. 층 묶음마다 `summary`(2문장)를 모듈 요약을 보고 쓴다 |
+| AC13 | DIGEST가 끝난 분석에서 | MODULE 단계가 돌면 | 모듈은 **코드가 정한다**: 파일의 층 묶음(5절 표) 안에서 폴더 경로로 묶고, 파일 2개 미만 폴더는 부모 폴더로 합친다 (LLM이 묶음을 바꾸지 않는다). 모듈마다 LLM이 `name`(15자 이내)·`summary`(한 줄)를 하위 파일 요약만 보고 쓴다. 층 묶음마다 `summary`(2문장)를 모듈 요약을 보고 쓴다 층 요약은 층의 모든 모듈을 본 응답에서만 받는다(Codex 리뷰 12-18): 모든 모듈을 한 번에 보낸 호출이면 그 응답, 캐시된 모듈이 있거나 여러 덩어리로 나눴으면 모듈 요약을 모두 모은 뒤 모듈 이름·요약으로 한 번 더 부른다. |
 | AC14 | 모듈 이름·요약에 | 하위 파일에 없는 클래스 이름이 나오면 | AC10과 같이 한 번 다시 쓰고, 그래도 틀리면 `grounded=false`("추정")다 |
 
 ### 2.4 캐시·속도·예산 (C1)
@@ -86,7 +86,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 |---|---|---|---|
 | AC15 | 같은 `(content_hash, prompt_version, model)` 요약이 `file_digests`에 있으면 | 어느 분석이든 DIGEST가 돌 때 | LLM을 부르지 않고 재사용한다 (같은 저장소 재분석에서 바뀌지 않은 파일은 호출 0회). 모듈 요약은 `(하위 파일 (path, content_hash) 정렬 해시, prompt_version, model)` 키로 재사용한다 |
 | AC16 | 공급자가 429(또는 `Retry-After`)를 돌려주면 | 작업이 그 묶음을 보낼 때 | `Retry-After`가 있으면 그만큼, 없으면 지수 백오프(2·4·8·16·32초, 상한 `max-retries` 5)로 다시 보내고, 동시 호출 수(`concurrency`, 기본 4)와 분당 토큰(`tokens-per-minute`)을 넘지 않게 보낸다. 5번 다 실패하면 그 묶음만 AC5처럼 처리한다 |
-| AC17 | 오늘(Asia/Seoul) 유료 공급자 토큰 합(`llm_usage_logs.input_tokens + output_tokens`)이 `llm.budget.daily-tokens`에 이르면 | 새 LLM 호출을 하려 할 때 | 호출하지 않는다. 진행 중 전체 실행은 `PARTIAL`(`error_code=LLM_BUDGET`)로 멈추고 이미 만든 것은 남긴다. AI 요청 접수는 지금처럼 503 `LLM_001`이다. **`llm.budget.daily-calls`는 없앤다** (설정 키가 남아 있으면 기동 때 경고만). 사람당 하루 분석 5회(`ANALYSIS_429`)는 그대로이고, 전체 실행은 분석 1회에 포함되어 따로 세지 않는다 토큰 수를 돌려주지 않는 Gemini 일괄 임베딩은 두 글자에 1토큰으로 보수적으로 추정해 `input_tokens`에 남긴다(저장소 전체 임베딩도 예산에 든다, Codex 리뷰 12-18) |
+| AC17 | 오늘(Asia/Seoul) 유료 공급자 토큰 합(`llm_usage_logs.input_tokens + output_tokens`)이 `llm.budget.daily-tokens`에 이르면 | 새 LLM 호출을 하려 할 때 | 호출하지 않는다. 진행 중 전체 실행은 `PARTIAL`(`error_code=LLM_BUDGET`)로 멈추고 이미 만든 것은 남긴다. AI 요청 접수는 지금처럼 503 `LLM_001`이다. **`llm.budget.daily-calls`는 없앤다** (설정 키가 남아 있으면 기동 때 경고만). 사람당 하루 분석 5회(`ANALYSIS_429`)는 그대로이고, 전체 실행은 분석 1회에 포함되어 따로 세지 않는다 토큰 수를 돌려주지 않는 Gemini 일괄 임베딩은 두 글자에 1토큰으로 보수적으로 추정해 `input_tokens`에 남긴다(저장소 전체 임베딩도 예산에 든다, Codex 리뷰 12-18) 예산 소진은 어느 단계(DIGEST·MODULE·ROUTE·EXPAND·EMBED)에서 나도 `PARTIAL`·`LLM_BUDGET`이고, 모듈·경로 단계는 그때까지 만든 요약·문장을 저장한다(Codex 리뷰 12-18). |
 
 ### 2.5 지도 화면 (C2)
 

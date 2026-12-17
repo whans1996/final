@@ -556,6 +556,72 @@ class FullRunIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void AC17_모듈_요약에서_예산이_다되어도_PARTIAL_LLM_BUDGET이고_파일_요약은_남는다_Codex_리뷰() {
+        long me = user("ac17m");
+        long id = sample(me, false);
+        java.util.concurrent.atomic.AtomicBoolean out =
+                new java.util.concurrent.atomic.AtomicBoolean();
+        given(llmBudget.available()).willAnswer(inv -> !out.get());
+        doAnswer(
+                        inv -> {
+                            LlmRequest req = inv.getArgument(0);
+                            if (req.stage() == LlmStage.MODULE) {
+                                // 파일 요약까지는 예산 안, 모듈 요약에서 다 됐다
+                                out.set(true);
+                                throw new BusinessException(ErrorCode.LLM_503);
+                            }
+                            return inv.callRealMethod();
+                        })
+                .when(llmClient)
+                .complete(any());
+
+        runNow(id);
+
+        assertThat(run(id).status()).isEqualTo("PARTIAL");
+        assertThat(run(id).errorCode()).isEqualTo("LLM_BUDGET");
+        assertThat(mapper.findBriefs(id)).isNotEmpty();
+        assertThat(requests(LlmStage.ROUTE)).isEmpty();
+    }
+
+    @Test
+    void AC13_층_요약은_캐시된_모듈까지_층의_모든_모듈을_보고_쓴다_Codex_리뷰() {
+        long me = user("ac13l");
+        long first = analysis(me, true, false);
+        file(first, "be/web/TodoController.java", "controller", true, java("TodoController"));
+        file(first, "be/web/UserController.java", "controller", false, java("UserController"));
+        file(first, "be/api/ApiController.java", "controller", false, java("ApiController"));
+        file(first, "be/api/HookController.java", "controller", false, java("HookController"));
+        runNow(first);
+        org.mockito.Mockito.reset(llmClient);
+
+        long second = analysis(me, true, false);
+        file(second, "be/web/TodoController.java", "controller", true, java("TodoController"));
+        file(second, "be/web/UserController.java", "controller", false, java("UserController"));
+        file(second, "be/api/HookController.java", "controller", false, java("HookController"));
+        file(
+                second,
+                "be/api/ApiController.java",
+                "controller",
+                false,
+                java("ApiController") + "// changed\n");
+        runNow(second);
+
+        // 바뀐 모듈(be/api)만 모듈 요약을 다시 받고, 층 요약은 캐시된 be/web까지 함께 보낸다
+        List<LlmRequest> module = requests(LlmStage.MODULE);
+        assertThat(module)
+                .anySatisfy(
+                        r ->
+                                assertThat(r.prompt())
+                                        .contains("key=be/api")
+                                        .doesNotContain("key=be/web"));
+        assertThat(module)
+                .anySatisfy(
+                        r ->
+                                assertThat(r.prompt())
+                                        .contains("key=be/web", "key=be/api", "(모듈 요약)"));
+    }
+
+    @Test
     void AC5_실행이_멈추면_아직_호출하지_않은_요약_묶음은_부르지_않는다_PR_리뷰() {
         long me = user("ac5stop");
         long id = analysis(me, true, false);
