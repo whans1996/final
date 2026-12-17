@@ -39,7 +39,9 @@ public enum LlmStage {
     /** 분석 뒤 전체 실행, 파일 묶음마다 역할·요약·태그·근거를 쓴다 (AX-1 AC8). 수준 없는 {@code prompts/digest/common.md}. */
     DIGEST,
     /** 분석 뒤 전체 실행, 코드가 정한 모듈의 이름·한 줄 요약과 층 묶음 요약을 쓴다 (AX-1 AC13). 수준 없는 {@code common.md}. */
-    MODULE;
+    MODULE,
+    /** 분석 뒤 전체 실행, 코드가 만든 요청 경로 5개씩 단계마다 한 문장을 쓴다 (AX-1 AC23). 수준 없는 {@code common.md}. */
+    ROUTE;
 
     /** 리소스 경로에 쓰는 소문자 이름 (예: {@code overview}). */
     public String key() {
@@ -51,6 +53,6 @@ public enum LlmStage {
      * 호출자가 기다렸다 다시 보낸다 (AC16).
      */
     public boolean fullRun() {
-        return this == DIGEST || this == MODULE;
+        return this == DIGEST || this == MODULE || this == ROUTE;
     }
 }

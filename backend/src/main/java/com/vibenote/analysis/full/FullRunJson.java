@@ -27,6 +27,10 @@ final class FullRunJson {
         return read(json, new TypeReference<List<PhaseProgress>>() {}, List.of());
     }
 
+    static List<RouteStep> routeSteps(String json) {
+        return read(json, new TypeReference<List<RouteStep>>() {}, List.of());
+    }
+
     static DigestExtra extra(String json) {
         return read(json, new TypeReference<DigestExtra>() {}, DigestExtra.EMPTY);
     }

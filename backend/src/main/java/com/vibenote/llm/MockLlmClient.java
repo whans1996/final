@@ -118,6 +118,8 @@ public class MockLlmClient implements LlmClient {
             content = fillDigests(content, request.prompt());
         } else if (request.stage() == LlmStage.MODULE) {
             content = fillModules(content, request.prompt());
+        } else if (request.stage() == LlmStage.ROUTE) {
+            content = fillRoutes(content, request.prompt());
         }
         return new LlmResponse(content, MODEL, 0, 0);
     }
@@ -365,6 +367,50 @@ public class MockLlmClient implements LlmClient {
             modules.add(item);
         }
         obj.set("modules", modules);
+        return JSON.writeValueAsString(obj);
+    }
+
+    private static final Pattern ROUTE_BLOCK =
+            Pattern.compile("<<<ROUTE no=(\\d+)[^\\n]*>>>\\n([\\s\\S]*?)<<<END ROUTE>>>");
+    private static final Pattern ROUTE_STEP =
+            Pattern.compile("<<<STEP order=(\\d+) [^\\n]*?symbol=(\\S+)[^\\n]*>>>");
+
+    /**
+     * route fixture의 첫 단계 문장을 본보기로 프롬프트의 경로({@code <<<ROUTE no=n …>>>})·단계({@code <<<STEP order=k …
+     * symbol=s …>>>})마다 문장을 만든다 (AX-1 AC23). 단계 메서드 이름이 있으면 문장에 백틱으로 넣는다 (코드에 있는 이름이라 실존 검사를 통과한다).
+     */
+    public static String fillRoutes(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode sample = root.path("routes").path(0).path("steps").path(0);
+        if (!(root instanceof ObjectNode obj) || !(sample instanceof ObjectNode template)) {
+            return fixture;
+        }
+        ArrayNode routes = JSON.createArrayNode();
+        Matcher r = ROUTE_BLOCK.matcher(prompt == null ? "" : prompt);
+        while (r.find()) {
+            ObjectNode route = JSON.createObjectNode();
+            route.put("no", Integer.parseInt(r.group(1)));
+            ArrayNode steps = JSON.createArrayNode();
+            Matcher st = ROUTE_STEP.matcher(r.group(2));
+            while (st.find()) {
+                ObjectNode step = template.deepCopy();
+                int order = Integer.parseInt(st.group(1));
+                String symbol = st.group(2);
+                step.put("order", order);
+                ArrayNode symbols = JSON.createArrayNode();
+                if (symbol.equals("-")) {
+                    step.put("sentence", "(mock) " + order + "번째 단계가 요청을 이어 받습니다.");
+                } else {
+                    symbols.add(symbol);
+                    step.put("sentence", "(mock) `" + symbol + "`가 " + order + "번째 단계를 처리합니다.");
+                }
+                step.set("symbols", symbols);
+                steps.add(step);
+            }
+            route.set("steps", steps);
+            routes.add(route);
+        }
+        obj.set("routes", routes);
         return JSON.writeValueAsString(obj);
     }
 

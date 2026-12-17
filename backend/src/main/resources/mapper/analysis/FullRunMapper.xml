@@ -139,4 +139,24 @@
         UPDATE analysis_files SET module_key = #{moduleKey} WHERE id IN
         <foreach collection="fileIds" item="id" open="(" separator="," close=")">#{id}</foreach>
     </update>
+
+    <select id="findRoutes" resultType="com.vibenote.analysis.full.RouteRow">
+        SELECT id, analysis_id, method, path, steps, grounded, cache_key
+        FROM analysis_routes WHERE analysis_id = #{analysisId}
+        ORDER BY id
+    </select>
+
+    <!-- idx_analysis_routes_cache. 키에 프롬프트 버전·모델이 들어 있다 (AX-1 6절 캐시) -->
+    <select id="findCachedRouteSteps" resultType="string">
+        SELECT steps FROM analysis_routes WHERE cache_key = #{cacheKey} LIMIT 1
+    </select>
+
+    <delete id="deleteRoutes">
+        DELETE FROM analysis_routes WHERE analysis_id = #{analysisId}
+    </delete>
+
+    <insert id="insertRoute">
+        INSERT INTO analysis_routes (analysis_id, method, path, steps, grounded, cache_key, created_at)
+        VALUES (#{r.analysisId}, #{r.method}, #{r.path}, #{r.steps}, #{r.grounded}, #{r.cacheKey}, #{now})
+    </insert>
 </mapper>

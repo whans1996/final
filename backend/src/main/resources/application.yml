@@ -139,9 +139,11 @@ analysis:
     enabled: ${ANALYSIS_FULL_ENABLED:true}
     digest: true
     module: true
+    route: true
     batch-size: 10
     max-file-chars: 6000
     modules-per-call: 20
+    routes-per-call: 5
     concurrency: ${ANALYSIS_FULL_CONCURRENCY:4}
     tokens-per-minute: ${ANALYSIS_FULL_TPM:200000}
     max-retries: 5
@@ -321,9 +323,10 @@ llm:
     base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
     model: ${OPENAI_MODEL:gpt-4.1-mini}
     # 단계별 모델 (키는 gms와 같다). UC-2 Q15: 퀴즈 검수만 더 강한 모델로 보내려면 quiz_check: gpt-4.1 (기본은 같은 모델, 결정로그 12-14)
-    # AX-1 (결정로그 12-16): 파일 요약(digest)은 기본 모델, 모듈·층 요약(module)은 상위 모델
+    # AX-1 (결정로그 12-16): 파일 요약(digest)은 기본 모델, 모듈·층 요약(module)·요청 경로 문장(route)은 상위 모델
     stage-models:
       module: ${OPENAI_MODULE_MODEL:gpt-4.1}
+      route: ${OPENAI_ROUTE_MODEL:gpt-4.1}
     timeout: 60s
     client: ${OPENAI_CLIENT:spring-ai}
   gemini:

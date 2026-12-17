@@ -8,6 +8,7 @@ import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.full.dto.AnalysisMapResponse;
 import com.vibenote.analysis.full.dto.FileDigestResponse;
 import com.vibenote.analysis.full.dto.FullRunResponse;
+import com.vibenote.analysis.full.dto.RoutesResponse;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmBudget;
@@ -17,8 +18,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 
 /** 전체 파일 해설 조회·다시 채우기와 지도 (AX-1 AC2·AC4·AC5·AC6·AC18·AC21). */
@@ -216,5 +220,57 @@ public class FullRunService {
                 extra.verifies(),
                 extra.targets() == null ? List.of() : extra.targets(),
                 extra.schemaChange());
+    }
+
+    // ── 요청 경로 (AC24) ──
+
+    /** 볼 수 있으면 누구나. 주인이 아니면 단계 파일이 모두 선별 파일인 경로만 준다. */
+    public RoutesResponse routes(AnalysisViewer viewer, long analysisId) {
+        AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
+        boolean owner = viewer.isOwnerOf(analysis.getUserId());
+        Optional<FullRunRow> run = mapper.findRun(analysisId);
+        String status =
+                run.map(
+                                r -> {
+                                    String phase =
+                                            FullRunJson.phases(r.phases()).stream()
+                                                    .filter(
+                                                            p ->
+                                                                    p.phase()
+                                                                            .equals(
+                                                                                    FullRunPhase
+                                                                                            .ROUTE
+                                                                                            .name()))
+                                                    .map(PhaseProgress::status)
+                                                    .findFirst()
+                                                    .orElse("PENDING");
+                                    boolean ended =
+                                            !r.status().equals(FullRunStatus.PENDING.name())
+                                                    && !r.status()
+                                                            .equals(FullRunStatus.RUNNING.name());
+                                    // 실행이 끝났는데 이 단계가 못 끝났으면 실행 상태(FAILED·PARTIAL)를 준다
+                                    return ended
+                                                    && (phase.equals("PENDING")
+                                                            || phase.equals("RUNNING"))
+                                            ? r.status()
+                                            : phase;
+                                })
+                        .orElse(FullRunStatus.OFF.name());
+        Set<Long> selected = new HashSet<>();
+        if (!owner) {
+            mapper.findMapFiles(analysisId).stream()
+                    .filter(MapFileRow::selected)
+                    .forEach(f -> selected.add(f.id()));
+        }
+        List<RoutesResponse.Route> routes = new ArrayList<>();
+        for (RouteRow r : mapper.findRoutes(analysisId)) {
+            List<RouteStep> steps = FullRunJson.routeSteps(r.steps());
+            if (steps.isEmpty()
+                    || (!owner && !steps.stream().allMatch(s -> selected.contains(s.fileId())))) {
+                continue;
+            }
+            routes.add(new RoutesResponse.Route(r.method(), r.path(), r.grounded(), steps));
+        }
+        return new RoutesResponse(status, routes);
     }
 }

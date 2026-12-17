@@ -5,6 +5,7 @@ import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.full.dto.AnalysisMapResponse;
 import com.vibenote.analysis.full.dto.FileDigestResponse;
 import com.vibenote.analysis.full.dto.FullRunResponse;
+import com.vibenote.analysis.full.dto.RoutesResponse;
 import com.vibenote.analysis.share.ShareTokens;
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
@@ -124,5 +125,27 @@ public class FullRunController {
             @PathVariable long id,
             @PathVariable long fileId) {
         return service.digest(AnalysisViewer.of(user, shareToken), id, fileId);
+    }
+
+    @Operation(
+            summary = "모든 요청 경로",
+            description =
+                    "찾은 API마다 코드로 이은 단계(FE 호출 → 컨트롤러 → 서비스 → 매퍼 → XML)와 AI가 쓴 단계 문장·근거 줄 (AX-1"
+                        + " AC24). 간선이 끊긴 곳에서 멈추고, grounded=false인 단계는 이름 일부를 코드에서 찾지 못한 \"추정\"이다."
+                        + " 주인이 아니면 단계 파일이 모두 선별 파일인 경로만 준다.")
+    @SecurityRequirements
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/routes")
+    public RoutesResponse routes(
+            @AuthenticationPrincipal AuthUser user,
+            @Parameter(in = ParameterIn.HEADER, description = "비밀 링크 토큰 (WP-1 P11)")
+                    @RequestHeader(value = ShareTokens.HEADER, required = false)
+                    String shareToken,
+            @PathVariable long id) {
+        return service.routes(AnalysisViewer.of(user, shareToken), id);
     }
 }

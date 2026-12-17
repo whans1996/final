@@ -170,7 +170,7 @@ class FullRunIntegrationTest extends IntegrationTestBase {
                 mapper,
                 job,
                 analysisService,
-                new FullRunProperties(true, true, true, 10, 6000, 20, 4, 1_000_000, 5),
+                new FullRunProperties(true, true, true, true, 10, 6000, 20, 5, 4, 1_000_000, 5),
                 new SyncTaskExecutor(),
                 clock);
     }

@@ -99,4 +99,15 @@ public interface FullRunMapper {
 
     int attachModule(
             @Param("fileIds") Collection<Long> fileIds, @Param("moduleKey") String moduleKey);
+
+    // ── 요청 경로 (AC22~AC24) ──
+
+    List<RouteRow> findRoutes(long analysisId);
+
+    /** 같은 캐시 키로 저장된 경로의 단계 JSON (어느 분석 것이든 같은 문장이다). */
+    Optional<String> findCachedRouteSteps(@Param("cacheKey") String cacheKey);
+
+    int deleteRoutes(long analysisId);
+
+    int insertRoute(@Param("r") RouteRow route, @Param("now") LocalDateTime now);
 }

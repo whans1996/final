@@ -2,12 +2,20 @@ package com.vibenote.analysis.full;
 
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.domain.Analysis;
+import com.vibenote.analysis.domain.AnalysisFile;
+import com.vibenote.analysis.explain.ApiDetector;
+import com.vibenote.analysis.pipeline.Layer;
+import com.vibenote.analysis.structure.AnalysisStructureResponse;
+import com.vibenote.analysis.structure.StructureAnalyzer;
+import com.vibenote.analysis.structure.StructureProperties;
+import com.vibenote.analysis.structure.http.ContextPathReader;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmBudget;
 import com.vibenote.llm.LlmModelNames;
 import com.vibenote.llm.LlmStage;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,8 +35,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 전체 파일 해설 작업 한 번 (AX-1 AC3~AC17). 분석이 DONE이 된 뒤 실행기에서 돈다: DIGEST(모든 코드 파일 요약) → MODULE(모듈·층 요약).
- * 나머지 단계는 뒤 커밋에서 채우고 그 전에는 SKIPPED다.
+ * 전체 파일 해설 작업 한 번 (AX-1 AC3~AC17, AC22~AC25). 분석이 DONE이 된 뒤 실행기에서 돈다: DIGEST(모든 코드 파일 요약) →
+ * MODULE(모듈·층 요약) → ROUTE(요청 경로). 나머지 단계는 뒤 커밋에서 채우고 그 전에는 SKIPPED다.
  *
  * <p>LLM은 트랜잭션 밖에서 부르고 결과만 짧은 트랜잭션으로 저장한다. 저장·진행률 갱신은 시작 때 읽은 실행 번호로만 한다 (watchdog·다시 채우기 뒤 늦게 끝난
  * 작업이 덮어쓰지 않게). 묶음 하나가 실패하면 그 묶음만 failed로 세고 계속하며(AC5), 하루 토큰 예산이 다 되면 멈추고 PARTIAL·LLM_BUDGET이다
@@ -45,6 +53,8 @@ public class FullAnalysisJob {
     private final AnalysisService analysisService;
     private final DigestGenerator digestGenerator;
     private final ModuleSummarizer moduleSummarizer;
+    private final RouteNarrator routeNarrator;
+    private final StructureAnalyzer structureAnalyzer;
     private final FullRunProperties properties;
     private final LlmBudget budget;
     private final LlmModelNames modelNames;
@@ -56,6 +66,8 @@ public class FullAnalysisJob {
             AnalysisService analysisService,
             DigestGenerator digestGenerator,
             ModuleSummarizer moduleSummarizer,
+            RouteNarrator routeNarrator,
+            StructureProperties structureProperties,
             FullRunProperties properties,
             LlmBudget budget,
             LlmModelNames modelNames,
@@ -65,6 +77,14 @@ public class FullAnalysisJob {
         this.analysisService = analysisService;
         this.digestGenerator = digestGenerator;
         this.moduleSummarizer = moduleSummarizer;
+        this.routeNarrator = routeNarrator;
+        // 뒤에서 도는 작업이라 요청 때보다 시간 상한을 넉넉히 둔다. 간선은 자르지 않는다
+        this.structureAnalyzer =
+                new StructureAnalyzer(
+                        Integer.MAX_VALUE,
+                        structureProperties.maxUnresolved(),
+                        structureProperties.maxWorkSteps(),
+                        Duration.ofSeconds(30));
         this.properties = properties;
         this.budget = budget;
         this.modelNames = modelNames;
@@ -92,8 +112,12 @@ public class FullAnalysisJob {
             } else if (!run.budgetOut.get()) {
                 run.set(FullRunPhase.MODULE, "SKIPPED", 0, 0, 0);
             }
-            for (FullRunPhase later :
-                    List.of(FullRunPhase.ROUTE, FullRunPhase.EXPAND, FullRunPhase.EMBED)) {
+            if (!run.budgetOut.get() && properties.route()) {
+                route(run, ctx, files);
+            } else if (!run.budgetOut.get()) {
+                run.set(FullRunPhase.ROUTE, "SKIPPED", 0, 0, 0);
+            }
+            for (FullRunPhase later : List.of(FullRunPhase.EXPAND, FullRunPhase.EMBED)) {
                 run.set(later, "SKIPPED", 0, 0, 0);
             }
             String status;
@@ -300,6 +324,82 @@ public class FullAnalysisJob {
                 });
         run.set(FullRunPhase.MODULE, phaseStatus(run, failed), done, total, failed);
         run.progress(FullRunPhase.MODULE, 0);
+    }
+
+    // ── ROUTE (AC22~AC25) ──
+
+    private void route(Run run, DigestGenerator.Context ctx, List<FullRunFile> files) {
+        List<AnalysisFile> all = files.stream().map(FullAnalysisJob::analysisFile).toList();
+        ApiDetector.Detection detection =
+                ApiDetector.scan(
+                        all.stream()
+                                .filter(f -> Layer.CONTROLLER.value().equals(f.getLayer()))
+                                .toList());
+        if (detection.apis().isEmpty()) {
+            // AC25: 엔드포인트가 없는 저장소(FE만·라이브러리)는 건너뛴다
+            tx.executeWithoutResult(s -> mapper.deleteRoutes(run.analysisId));
+            run.set(FullRunPhase.ROUTE, "SKIPPED", 0, 0, 0);
+            run.progress(FullRunPhase.ROUTE, 0);
+            return;
+        }
+        AnalysisStructureResponse structure =
+                structureAnalyzer.analyze(
+                        all,
+                        detection.edgeCandidates(),
+                        ContextPathReader.read(
+                                all.stream().filter(AnalysisFile::isSelected).toList()),
+                        detection.incomplete(),
+                        structureAnalyzer.newBudget());
+        List<StaticRoute> routes = StaticRouteBuilder.build(all, structure, detection.apis());
+        int total = routes.size();
+        run.set(FullRunPhase.ROUTE, "RUNNING", 0, total, 0);
+        run.progress(FullRunPhase.ROUTE, 0);
+        Map<Long, FullRunFile> byId = new HashMap<>();
+        files.forEach(f -> byId.put(f.id(), f));
+        RouteNarrator.Result result =
+                routeNarrator.narrate(
+                        ctx,
+                        routes,
+                        byId,
+                        ex -> budgetCheck(run, ex),
+                        (done, failed, tokens) -> {
+                            run.set(FullRunPhase.ROUTE, "RUNNING", done, total, failed);
+                            run.progress(FullRunPhase.ROUTE, tokens);
+                        });
+        LocalDateTime now = now();
+        tx.executeWithoutResult(
+                s -> {
+                    mapper.deleteRoutes(run.analysisId);
+                    for (RouteNarrator.Narrated n : result.routes()) {
+                        mapper.insertRoute(
+                                new RouteRow(
+                                        0,
+                                        run.analysisId,
+                                        n.route().method(),
+                                        n.route().path(),
+                                        FullRunJson.write(n.route().steps()),
+                                        n.route().grounded(),
+                                        n.cacheKey()),
+                                now);
+                    }
+                });
+        run.set(
+                FullRunPhase.ROUTE,
+                phaseStatus(run, result.failed()),
+                total - result.failed(),
+                total,
+                result.failed());
+        run.progress(FullRunPhase.ROUTE, 0);
+    }
+
+    private static AnalysisFile analysisFile(FullRunFile f) {
+        AnalysisFile a = new AnalysisFile();
+        a.setId(f.id());
+        a.setPath(f.path());
+        a.setLayer(f.layer());
+        a.setSelected(f.selected());
+        a.setContent(f.content());
+        return a;
     }
 
     // ── 공통 ──

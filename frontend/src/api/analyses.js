@@ -468,6 +468,15 @@ export function fetchAnalysisMap(id) {
 }
 
 /**
+ * 모든 요청 경로 (AX-1 AC24). 엔드포인트마다 코드로 이은 단계(FE 호출 → 컨트롤러 → 서비스 → 매퍼 → XML)와 AI 단계 문장.
+ * 주인이 아니면 단계 파일이 모두 선별 파일인 경로만 온다. 볼 수 없으면 404 ANALYSIS_404.
+ * @returns {Promise<{ status: 'OFF'|'PENDING'|'RUNNING'|'DONE'|'PARTIAL'|'SKIPPED'|'FAILED', routes: { method: string, path: string, grounded: boolean, steps: { order: number, layer: string, fileId: number, path: string, symbol: string|null, startLine: number|null, endLine: number|null, sentence: string|null, grounded: boolean }[] }[] }>}
+ */
+export function fetchRoutes(id) {
+  return http.get(`/analyses/${id}/routes`).then((res) => res.data)
+}
+
+/**
  * 파일 간단 해설 (AX-1 AC20). 주인, 또는 선별 파일이면 볼 수 있는 사람. 파일·요약이 없으면 404 ANALYSIS_001.
  * @returns {Promise<{ fileId: number, kind: string, role: string|null, summary: string|null, tags: string[], symbols: string[], evidence: { startLine: number, endLine: number, symbol: string|null }[], grounded: boolean, verifies: string|null, targets: string[], schemaChange: string[]|null }>}
  */

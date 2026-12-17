@@ -6,6 +6,8 @@
 // 다른 수준을 보고 있으면 DONE 흐름의 요약·단계 제목·설명을 그 수준 글로 바꾼다 (WP-6 AC13). 단계 개수·순서·파일은 원래와 같다 (AC4).
 // 웹 바깥 층(W-1 AC11)의 고정 글도 지금 보이는 수준으로 고른다 (수준 정보가 없으면 주니어).
 // WP-5 AC23·AC24: API마다 정상·실패 경로를 따로 고르고(같은 API의 두 시나리오는 다른 흐름), 상한은 FAILED 제외 6개.
+// AX-1 AC24: 맨 위 "모든 요청 경로" 접힘을 열면 찾은 API 전부의 코드 경로(RouteList)를 불러오고, 항목의 "자세한 흐름 만들기"는
+// 그 API의 정상 경로 흐름을 만든다 (이미 있으면 그 흐름을 고른다).
 import { computed, onMounted, ref, watch } from 'vue'
 import ScenarioTabs from '@/components/common/ScenarioTabs.vue'
 import { deleteFlow, fetchAnalysisFlows, requestAnalysisFlows } from '@/api/analyses'
@@ -16,6 +18,7 @@ import { usePolling } from '@/composables/usePolling'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import AnalysisFlowCard from '@/components/analysis/AnalysisFlowCard.vue'
+import RouteList from '@/components/analysis/RouteList.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
@@ -238,6 +241,29 @@ function requestSelected() {
   submit(endpoints)
 }
 
+// AX-1 AC24 "모든 요청 경로": 처음 열 때만 목록을 불러온다 (닫아도 그대로 둔다)
+const routesOpened = ref(false)
+function onRoutesToggle(event) {
+  if (event.target.open) routesOpened.value = true
+}
+
+function makeFlow({ method, path }) {
+  const existing = flowByKey.value.get(key({ method, path }, 'NORMAL'))
+  if (existing) {
+    emit('select-flow', existing.id, { step: null, replace: false })
+    return
+  }
+  if (!props.apis.some((api) => api.method === method && api.path === path)) {
+    requestError.value = '이 API는 실행 흐름 선택지에 없어 자세한 흐름을 만들 수 없어요.'
+    return
+  }
+  if (remaining.value <= 0) {
+    requestError.value = `실행 흐름은 분석 하나에 ${MAX_FLOWS}개까지 만들 수 있어요.`
+    return
+  }
+  submit([{ method, path, scenario: 'NORMAL' }])
+}
+
 function retryFlow(flow) {
   submit([{ method: flow.method, path: flow.path, scenario: scenarioOf(flow) }])
 }
@@ -289,6 +315,25 @@ async function confirmDelete() {
         다시 시도
       </BaseButton>
     </div>
+
+    <details
+      class="rounded-sm border border-border bg-surface-2 px-3 py-2"
+      data-section="all-routes"
+      @toggle="onRoutesToggle"
+    >
+      <summary class="cursor-pointer text-base font-semibold">모든 요청 경로</summary>
+      <p class="mt-1 mb-3 text-sm text-text-muted">
+        찾은 API마다 화면 호출 → 컨트롤러 → 서비스 → 매퍼까지 코드로 이은 길이에요. 줄 번호를 누르면
+        그 코드로 가요.
+      </p>
+      <RouteList
+        v-if="routesOpened"
+        :analysis-id="analysisId"
+        :readonly="readonly"
+        @select-file="(fileId, lines) => emit('select-file', fileId, lines)"
+        @make-flow="makeFlow"
+      />
+    </details>
 
     <!-- 이전 전 배치를 지키려고 768px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
     <div
