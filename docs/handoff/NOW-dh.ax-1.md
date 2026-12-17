@@ -2,22 +2,19 @@
 
 > 레인 `ax-1`(worktree `.claude/worktrees/ax-1`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-17 18:49 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/AX-1-ai-full-file-analysis
+갱신: 2026-12-17 19:25 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/AX-1-ai-full-file-analysis
 
 ## 현재 기능
 
-**AX-1** AI 전체 파일 분석 확장 · 브랜치 `feature/AX-1-ai-full-file-analysis` · 레인 `ax-1` (BE :8082 · FE :5175, DB `vibenote_ax_1`) · spec `docs/specs/AX-1-ai-full-file-analysis.md` APPROVED · `/implement` C2 마무리 → C3
+**AX-1** AI 전체 파일 분석 확장 · 브랜치 `feature/AX-1-ai-full-file-analysis` · 레인 `ax-1` (BE :8082 · FE :5175, DB `vibenote_ax_1`) · spec `docs/specs/AX-1-ai-full-file-analysis.md` APPROVED · `/implement` C1·C2 push 완료 → 다음 C3 (새 세션에서)
 
 ## 진행
 - C1 BE (AC1~AC17) 커밋 `0c46a692` · push 완료 (pre-push 전체 통과). develop 병합 `c40b4f8b`
-- C2 FE (미커밋): `api/analyses.js` `fetchFullRun`·`startFullRun`·`fetchAnalysisMap`·`fetchFileDigest`, `createAnalysis`에 `fullAnalysis` 파트
-- C2 컴포넌트: `components/analysis/FullRunProgress.vue`(OFF·진행·PARTIAL, 주인 다시 채우기), `analysis/map/FullRunMap.vue`(3초 폴링·패널), `map/LayerMap.vue`(층→모듈→파일, 이어진 파일), `map/MapNodePanel.vue`(근거 줄 `?tab=files&file&lines`)
-- `AnalysisStructureTab.vue`: 보기 전환 `mapMode`(층 지도 기본 / 파일 관계), `defaultMode` prop, FullRunMap은 `defineAsyncComponent` (정적 import면 `AnalysisRequestView.spec` 이동 테스트가 멈춤)
-- `AnalysisRequestView.vue`: 한 줄 도식 `data-role=transfer-flow`, 스위치 `input[name=fullAnalysis]`(기본 켬), 긴 안내는 `<details data-role=transfer-detail>`
-- 테스트: `map/__tests__/LayerMap·MapNodePanel·FullRunMap.spec.js`, `AnalysisStructureTab.spec`(기존은 `defaultMode: 'graph'` + AX1 AC18), `AnalysisRequestView.spec`(AX1_AC1 2개, 기존 기대에 `fullAnalysis: true`). 관련 462개 통과, `verify.mjs fe` 전체 실행 중
+- C2 FE 커밋 `664e6e62` push 완료: 층 지도 `analysis/map/FullRunMap·LayerMap·MapNodePanel.vue`, `FullRunProgress.vue`, `AnalysisStructureTab.vue` 보기 전환 `mapMode`(층 지도 기본, FullRunMap 지연 import), 요청 화면 스위치 `input[name=fullAnalysis]`·도식·`<details>`
+- `AnalysisDetailView.spec` 구조 탭 테스트 2개는 `[data-view="graph"]`를 눌러 그래프를 본다. `verify.mjs fe`의 `ConceptDetailView.spec` AC18 실패는 단독 실행 통과(부하로 인한 일시 실패)
 
 ## 바로 다음 할 일
-1. `verify.mjs fe` 통과 확인 → 커밋 `feat(AX-1): C2 층 지도·요청 화면 스위치 (AC1 FE·AC18~AC21)` → push → 메인 세션에 한 줄 보고
+1. 새 세션: `/pickup` → `git merge origin/develop` (#529·#531 머지됨) → 아래 C3. 재료: `analysis/explain/ApiDetector.detect`·`ApiEndpoint`, `analysis/structure/StructureService.analyze`(IMPORT·MYBATIS·HTTP 간선·줄), `structure/http/HttpLinker`, `analysis/flow/FileSymbols`·`SymbolLocator`·`FlowEvidenceGrader`
 2. C3 요청 경로 BE: `analysis/full/RouteBuilder`(ApiDetector 엔드포인트 → HttpLinker FE 호출 → 컨트롤러 → 서비스 → 매퍼 XML, 끊기면 멈춤, AC22), `RouteNarrator`(gpt-4.1 5개씩 문장, GroundingChecker, AC23), `FullAnalysisJob` ROUTE 단계(0개면 total=0 SKIP, AC25), `GET /routes`(비주인은 선별 파일 경로만) → `analysis_routes` 저장
 3. C3 FE: `api` `fetchRoutes`, `components/analysis/RouteList.vue`를 `AnalysisFlowsTab.vue` "모든 요청 경로"에 (AC24)
 
