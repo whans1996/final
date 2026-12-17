@@ -162,17 +162,17 @@ describe('AppHeader 이동 경로 (NU-3 AC13)', () => {
     expect(order.filter(Boolean)).toEqual(['logo', 'crumbs', 'search'])
   })
 
-  it('AC13 1024 미만은 숨기고(lg:flex), 묶음 칸과 그 뒤 구분자는 1280부터 보인다(xl)', async () => {
+  it('AC13 1024 미만은 숨기고(lg:flex), 묶음 칸과 그 뒤 구분자는 1280부터 보인다(min-[1280px]: 이 프로젝트 테마에 xl 구간이 없다)', async () => {
     const wrapper = await mountHeader({}, { member: true, crumbs })
     const nav = wrapper.get('nav[aria-label="이동 경로"]')
 
     expect(nav.classes()).toEqual(expect.arrayContaining(['hidden', 'lg:flex']))
     const [group, screen] = nav.findAll('li')
     expect(group.attributes('data-crumb')).toBe('group')
-    expect(group.classes()).toEqual(expect.arrayContaining(['hidden', 'xl:flex']))
+    expect(group.classes()).toEqual(expect.arrayContaining(['hidden', 'min-[1280px]:flex']))
     expect(screen.classes()).not.toContain('hidden')
     expect(screen.get('[aria-hidden="true"]').classes()).toEqual(
-      expect.arrayContaining(['hidden', 'xl:inline']),
+      expect.arrayContaining(['hidden', 'min-[1280px]:inline']),
     )
   })
 
