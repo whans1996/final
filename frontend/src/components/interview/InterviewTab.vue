@@ -8,6 +8,10 @@
 // 상태가 바뀌면 부모에 알린다 (SC-31 면접 질문 갱신 안내, I-2 AC17).
 // 탭을 열 때 남은 피드백 횟수를 한 번 다시 불러온다: 탭을 떠난 사이 실패한 피드백은 세지 않아 횟수가 돌아왔을 수 있다.
 // 질문 카드(InterviewAnswerBox)들은 load()로 이 값을 함께 쓴다 (F-28a AC12, Codex P2).
+// NU-3 AC27(#532): 번호는 범주와 상관없이 Q1부터 잇고, 첫 질문만 펼치고 나머지는 한 줄(번호·분류·첫 줄·답 상태)이며
+// 여럿 펼칠 수 있다. "다시 만들기"는 목록 아래에 둔다.
+// NU-3 AC32: 질문이 2개 이상이면 "리허설 시작"으로 목록 대신 리허설(RehearsalMode)을 보이고, 끝내면 목록을 다시 불러온다
+// (리허설에서 보낸 답이 카드에 보이고, 한도 때문에 저장만 한 답은 카드의 초안으로 다시 읽힌다).
 import { formatMonthDayTime } from '@/utils/dateFormat'
 import { computed, onBeforeMount, onMounted, reactive, ref, watch } from 'vue'
 import { fetchInterview, fetchInterviewArchives, requestInterview } from '@/api/interviews'
@@ -23,6 +27,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import InterviewQuestionCard from '@/components/interview/InterviewQuestionCard.vue'
+import RehearsalMode from '@/components/interview/RehearsalMode.vue'
 
 const POLL_INTERVAL_MS = 3000
 const MAX_PENDING_POLLS = 120
@@ -90,6 +95,24 @@ const previousShown = computed(
 )
 
 const groups = computed(() => groupByCategory(interview.value?.questions ?? []))
+// 범주 순서로 이은 질문 (번호는 이 순서로 Q1부터, AC27)
+const ordered = computed(() => groups.value.flatMap((g) => g.items))
+const numberOf = computed(() => new Map(ordered.value.map((q, i) => [q.id, i + 1])))
+
+/** 지난 묶음은 그 묶음 안에서 범주 순서로 잇는다 */
+function orderedSet(questions) {
+  return groupByCategory(questions ?? []).flatMap((g) => g.items)
+}
+
+// 리허설 (AC32)
+const REHEARSAL_MIN = 2
+const rehearsing = ref(false)
+const canRehearse = computed(() => ordered.value.length >= REHEARSAL_MIN)
+
+function endRehearsal() {
+  rehearsing.value = false
+  reload()
+}
 
 // 질문 id → { pending, count } (답 영역이 알려 준다)
 const answerState = reactive({})
@@ -261,32 +284,6 @@ onMounted(reload)
         </div>
 
         <template v-else-if="interview.status === 'DONE'">
-          <div class="flex flex-wrap items-center gap-3" data-state="done">
-            <BaseButton
-              variant="secondary"
-              size="sm"
-              :loading="submitting"
-              :disabled="interview.regenerationsLeft <= 0 || feedbackPending"
-              data-action="regenerate"
-              @click="regenerate"
-            >
-              다시 만들기 (남은 {{ interview.regenerationsLeft }}회)
-            </BaseButton>
-            <p
-              v-if="interview.regenerationsLeft <= 0"
-              class="text-sm text-text-muted"
-              data-message="no-regenerations"
-            >
-              다시 만들기 횟수를 모두 썼어요.
-            </p>
-            <p
-              v-else-if="feedbackPending"
-              class="text-sm text-text-muted"
-              data-message="feedback-pending"
-            >
-              피드백을 만드는 중에는 다시 만들 수 없어요.
-            </p>
-          </div>
           <!-- 이슈 473: 다시 만들기가 실패해 이전 묶음으로 돌아온 경우 (상태는 DONE, 실패는 errorCode로만 온다) -->
           <p
             v-if="regenerateFailed && interview.errorCode"
@@ -298,35 +295,6 @@ onMounted(reload)
               interview.errorCode === 'LLM_502' ? '' : ' 다시 만들기 횟수는 돌려 드렸어요.'
             }}
           </p>
-          <div
-            v-if="confirmingRegenerate && !feedbackPending"
-            class="flex flex-col items-start gap-2 rounded-md border border-warning/30 bg-warning-soft px-4 py-3"
-            role="alert"
-            data-confirm="regenerate"
-          >
-            <p class="text-sm">
-              작성한 답 {{ answerTotal }}개와 피드백은 지우지 않고 "지난 질문 묶음"에 보관해요. 다시
-              만들기가 실패하면 지금 질문이 그대로 남아요.
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <BaseButton
-                size="sm"
-                :loading="submitting"
-                data-action="confirm-regenerate"
-                @click="regenerate"
-              >
-                보관하고 다시 만들기
-              </BaseButton>
-              <BaseButton
-                variant="secondary"
-                size="sm"
-                data-action="cancel-regenerate"
-                @click="confirmingRegenerate = false"
-              >
-                취소
-              </BaseButton>
-            </div>
-          </div>
           <div
             v-if="interview.ownedPaths?.length"
             class="flex flex-wrap items-center gap-2 text-sm text-text-muted"
@@ -350,23 +318,110 @@ onMounted(reload)
             팀 프로젝트에서 담당 폴더를 고른 뒤 다시 만들면 '내가 안 만든 부분' 질문도 만들어요.
           </p>
           <AiRemainingNote :id="feedbackNoteId" kind="INTERVIEW_FEEDBACK" />
-          <section
-            v-for="group in groups"
-            :key="group.category"
-            class="flex flex-col gap-3"
-            :data-category="group.category"
-          >
-            <h3 class="text-lg">{{ group.label }}</h3>
-            <InterviewQuestionCard
-              v-for="(q, i) in group.items"
-              :key="q.id"
-              :question="q"
-              :number="i + 1"
-              :analysis-id="analysisId"
-              :note-id="feedbackNoteId"
-              @answers-change="onAnswersChange(q.id, $event)"
-            />
-          </section>
+          <RehearsalMode
+            v-if="rehearsing"
+            :questions="ordered"
+            :note-id="feedbackNoteId"
+            @close="endRehearsal"
+          />
+          <template v-else>
+            <div class="flex flex-wrap items-center gap-3" data-section="rehearsal-start">
+              <BaseButton
+                size="sm"
+                :disabled="!canRehearse"
+                :aria-describedby="canRehearse ? undefined : 'interview-rehearsal-min'"
+                data-action="start-rehearsal"
+                @click="rehearsing = true"
+              >
+                리허설 시작
+              </BaseButton>
+              <p
+                v-if="!canRehearse"
+                id="interview-rehearsal-min"
+                class="text-sm text-text-muted"
+                data-message="rehearsal-min"
+              >
+                질문이 2개 이상이면 리허설을 할 수 있어요.
+              </p>
+              <p v-else class="text-sm text-text-muted">
+                질문을 하나씩 실제 면접처럼 답하고 끝에 돌아봐요.
+              </p>
+            </div>
+            <section
+              v-for="group in groups"
+              :key="group.category"
+              class="flex flex-col gap-3"
+              :data-category="group.category"
+            >
+              <h3 class="text-lg">{{ group.label }}</h3>
+              <InterviewQuestionCard
+                v-for="q in group.items"
+                :key="q.id"
+                :question="q"
+                :number="numberOf.get(q.id)"
+                :analysis-id="analysisId"
+                :note-id="feedbackNoteId"
+                collapsible
+                :default-open="numberOf.get(q.id) === 1"
+                @answers-change="onAnswersChange(q.id, $event)"
+              />
+            </section>
+            <div class="flex flex-wrap items-center gap-3" data-state="done">
+              <BaseButton
+                variant="secondary"
+                size="sm"
+                :loading="submitting"
+                :disabled="interview.regenerationsLeft <= 0 || feedbackPending"
+                data-action="regenerate"
+                @click="regenerate"
+              >
+                다시 만들기 (남은 {{ interview.regenerationsLeft }}회)
+              </BaseButton>
+              <p
+                v-if="interview.regenerationsLeft <= 0"
+                class="text-sm text-text-muted"
+                data-message="no-regenerations"
+              >
+                다시 만들기 횟수를 모두 썼어요.
+              </p>
+              <p
+                v-else-if="feedbackPending"
+                class="text-sm text-text-muted"
+                data-message="feedback-pending"
+              >
+                피드백을 만드는 중에는 다시 만들 수 없어요.
+              </p>
+            </div>
+            <div
+              v-if="confirmingRegenerate && !feedbackPending"
+              class="flex flex-col items-start gap-2 rounded-md border border-warning/30 bg-warning-soft px-4 py-3"
+              role="alert"
+              data-confirm="regenerate"
+            >
+              <p class="text-sm">
+                작성한 답 {{ answerTotal }}개와 피드백은 지우지 않고 "지난 질문 묶음"에 보관해요.
+                다시 만들기가 실패하면 지금 질문이 그대로 남아요.
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <BaseButton
+                  size="sm"
+                  :loading="submitting"
+                  data-action="confirm-regenerate"
+                  @click="regenerate"
+                >
+                  보관하고 다시 만들기
+                </BaseButton>
+                <BaseButton
+                  variant="secondary"
+                  size="sm"
+                  data-action="cancel-regenerate"
+                  @click="confirmingRegenerate = false"
+                >
+                  취소
+                </BaseButton>
+              </div>
+            </div>
+          </template>
         </template>
 
         <!-- 이슈 460: 다시 만드는 중에는 이전 묶음과 내 답을 읽기 전용으로, FAILED로 남았으면 답할 수 있게 보인다 (이슈 473) -->
@@ -392,11 +447,13 @@ onMounted(reload)
           >
             <h3 class="text-lg">{{ group.label }}</h3>
             <InterviewQuestionCard
-              v-for="(q, i) in group.items"
+              v-for="q in group.items"
               :key="q.id"
               :question="q"
-              :number="i + 1"
+              :number="numberOf.get(q.id)"
               :analysis-id="analysisId"
+              collapsible
+              :default-open="numberOf.get(q.id) === 1"
               :readonly="interview.status === 'PENDING'"
               :note-id="feedbackNoteId"
               @answers-change="onAnswersChange(q.id, $event)"
@@ -434,10 +491,12 @@ onMounted(reload)
                 {{ set.generation }}번째 묶음 · {{ archivedLabel(set.archivedAt) }} 보관
               </h3>
               <InterviewQuestionCard
-                v-for="(q, i) in set.questions"
+                v-for="(q, i) in orderedSet(set.questions)"
                 :key="q.id"
                 :question="q"
                 :number="i + 1"
+                collapsible
+                :default-open="i === 0"
                 :analysis-id="analysisId"
                 readonly
               />

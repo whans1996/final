@@ -7,6 +7,7 @@ import * as pitchesApi from '@/api/pitches'
 import * as coverLettersApi from '@/api/coverLetters'
 import BaseTabs from '@/components/common/BaseTabs.vue'
 import PitchTab from '@/components/interview/PitchTab.vue'
+import PortfolioExportButton from '@/components/interview/PortfolioExportButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { apiError, mountAt, untilAborted } from '@/views/__tests__/viewTestUtils'
 import { projectDetail } from '@/views/project/__tests__/fixtures'
@@ -223,6 +224,17 @@ describe('ProjectInterviewView 소개·내보내기·갱신 안내 (I-2 AC14·AC
     await wrapper.find('[data-select="analysis"]').setValue('201')
     await flushPromises()
     expect(wrapper.find('[data-action="export"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('NU-3 AC36 Markdown 복사의 저장소 링크 기본값을 위해 프로젝트의 sourceType·sourceUrl을 내보내기 버튼에 넘긴다', async () => {
+    projectsApi.fetchProject.mockResolvedValue(threeVersions())
+    const { wrapper } = await mountView()
+
+    const button = wrapper.getComponent(PortfolioExportButton)
+    expect(button.props('sourceType')).toBe(threeVersions().sourceType)
+    expect(button.props('sourceUrl')).toBe(threeVersions().sourceUrl)
+    // 공개 여부는 이 화면이 받지 않아 넘기지 않는다 (기본 false → 링크 넣기는 꺼진 채 시작)
+    expect(button.props('isPublic')).toBe(false)
   })
 
   it('AC16 처음 조회한 상태가 탭이 알린 상태보다 늦게 와도 탭의 상태를 따른다', async () => {

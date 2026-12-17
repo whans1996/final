@@ -3,7 +3,9 @@
 // 면접 질문 카드와 소개 자료의 기술 선택 이유가 함께 쓴다.
 // NU-1g AC-T2: `mark`면 칩 앞에 `■ 코드로 확인`(EvidenceMark code)을 붙인다. 면접 질문 카드만 켠다(시안 "면접 질문").
 // 이 칩의 근거는 모두 파일·줄 범위를 가진 코드 근거라 □(AI 추정)는 나오지 않는다.
+// NU-3 AC28: `short`면 `파일이름:a–b`로 짧게 보이고 전체 경로는 title에 둔다 (면접 질문 카드).
 import { RouterLink } from 'vue-router'
+import { shortEvidenceLabel } from '@/components/interview/evidenceLayers'
 import EvidenceMark from '@/components/common/EvidenceMark.vue'
 import { formatLines, lineLabel } from '@/utils/interviewFormat'
 import FilePath from '@/components/analysis/FilePath.vue'
@@ -13,7 +15,17 @@ const props = defineProps({
   analysisId: { type: Number, required: true },
   /** 칩 앞에 ■ 코드로 확인 표시를 붙인다 (NU-1g AC-T2, 면접 질문 카드) */
   mark: { type: Boolean, default: false },
+  /** 파일이름:a–b로 짧게 (전체 경로는 title, NU-3 AC28) */
+  short: { type: Boolean, default: false },
 })
+
+function fullTitle(evidence) {
+  const lines =
+    evidence.startLine === evidence.endLine
+      ? `${evidence.startLine}`
+      : `${evidence.startLine}–${evidence.endLine}`
+  return `${evidence.path}:${lines}`
+}
 
 function evidenceTo(evidence) {
   return {
@@ -31,13 +43,19 @@ function evidenceTo(evidence) {
       v-for="(item, index) in evidence"
       :key="index"
       :to="evidenceTo(item)"
+      :title="short ? fullTitle(item) : undefined"
       class="inline max-w-full rounded-sm border border-border bg-code-bg px-2 py-0.5 font-mono text-xs text-code-text no-underline box-decoration-clone hover:border-primary"
       data-evidence
     >
       <span v-if="mark" class="me-1.5 font-sans"
         ><EvidenceMark kind="code" data-grade="CODE"
       /></span>
-      <FilePath :path="item.path" /><span class="whitespace-nowrap">:{{ lineLabel(item) }}</span>
+      <span v-if="short" class="whitespace-nowrap">{{ shortEvidenceLabel(item) }}</span>
+      <template v-else
+        ><FilePath :path="item.path" /><span class="whitespace-nowrap"
+          >:{{ lineLabel(item) }}</span
+        ></template
+      >
     </RouterLink>
   </div>
 </template>

@@ -1,11 +1,12 @@
 <script setup>
 // SC-30 면접 준비 (I-1b AC16). 옆 메뉴 "준비 > 면접 준비". 내 프로젝트를 골라 그 프로젝트의 면접 준비(SC-31)로 간다.
-// NU-1g AC-T1 (시안 Q-Career-Team "면접 준비"): 카드 위의 작은 코드 층 4장이 포인터·포커스 때 벌어지고 맨 위 판이 길 색이 된다.
-// 이 화면은 프로젝트 목록만 받고 질문(근거 경로)은 받지 않아서(새 요청 없음) 층은 장식이다(aria-hidden). 읽기는 카드 글이 맡는다.
-// 동작 줄이기면 전환 없이 바로 벌어진 모양으로 바뀐다(motion-reduce:transition-none).
+// NU-3 AC12: 카드의 장식 코드 층(NU-1g AC-T1)을 빼고 준비도 한 줄("질문 12 · 답 3 · 잘 답함 1")을 보인다.
+// 준비도는 최근 분석한 프로젝트 10개까지(GET /api/users/me/interview-readiness?limit=10)라, 질문이 0개면
+// "면접 질문을 아직 만들지 않았어요", 목록에 없으면(질문이 있는지 모름) 줄을 숨긴다. 조회가 실패해도 줄만 빼고 카드는 그대로 보인다.
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchProjects } from '@/api/projects'
+import { fetchInterviewReadiness } from '@/api/users'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
@@ -15,8 +16,7 @@ import PageNav from '@/components/common/PageNav.vue'
 import { SOURCE_LABELS, levelLabel } from '@/components/project/projectLabels'
 
 const PAGE_SIZE = 20
-// 아래(0)부터 위(3)로 쌓는 판
-const PLATES = [0, 1, 2, 3]
+const READINESS_LIMIT = 10
 
 const items = ref([])
 const page = ref(1)
@@ -48,7 +48,34 @@ async function load(target) {
   }
 }
 
-onMounted(() => load(1))
+// 프로젝트 id → 준비도. null이면 아직 모르거나 조회 실패(줄을 그리지 않는다)
+const readiness = ref(null)
+const readinessLatest = useLatestRequest()
+
+async function loadReadiness() {
+  const request = readinessLatest.begin()
+  try {
+    const result = await fetchInterviewReadiness(
+      { limit: READINESS_LIMIT },
+      { signal: request.signal },
+    )
+    if (!request.isCurrent()) return
+    readiness.value = new Map((result?.projects ?? []).map((p) => [p.projectId, p]))
+  } catch {
+    // 준비도 줄만 빠진다. 카드와 면접 준비 이동은 그대로다
+  }
+}
+
+function readinessLine(projectId) {
+  const item = readiness.value?.get(projectId)
+  if (!item.questionCount) return '면접 질문을 아직 만들지 않았어요'
+  return `질문 ${item.questionCount} · 답 ${item.answeredCount} · 잘 답함 ${item.goodCount}`
+}
+
+onMounted(() => {
+  load(1)
+  loadReadiness()
+})
 </script>
 
 <template>
@@ -77,27 +104,9 @@ onMounted(() => load(1))
         <li v-for="project in items" :key="project.id">
           <RouterLink
             :to="{ name: 'project-interview', params: { id: project.id } }"
-            class="group flex h-full flex-col gap-3 rounded-md border border-border bg-surface px-5 pt-2 pb-5 text-text no-underline shadow-1 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary dark:bg-surface-raised"
+            class="flex h-full flex-col gap-3 rounded-md border border-border bg-surface px-5 py-5 text-text no-underline shadow-1 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary dark:bg-surface-raised"
             :data-project-id="project.id"
           >
-            <span
-              class="relative block h-[140px] w-full [--lift:16px] [perspective:700px] group-hover:[--lift:30px] group-focus-visible:[--lift:30px]"
-              aria-hidden="true"
-              data-role="code-stack"
-            >
-              <i
-                v-for="i in PLATES"
-                :key="i"
-                class="absolute top-[66px] left-1/2 -ml-[60px] h-[76px] w-[120px] rounded-md border-[1.5px] transition-[transform,border-color,background-color] duration-[550ms] ease-(--vn-ease) [transform:rotateX(58deg)_rotateZ(-40deg)_translateZ(calc(var(--i)*var(--lift)))] motion-reduce:transition-none"
-                :class="
-                  i === 3
-                    ? 'border-path-glow bg-primary-soft group-hover:border-evidence group-hover:bg-evidence group-focus-visible:border-evidence group-focus-visible:bg-evidence'
-                    : 'border-border bg-surface group-hover:border-evidence group-focus-visible:border-evidence'
-                "
-                :style="{ '--i': i }"
-                data-role="code-plate"
-              ></i>
-            </span>
             <span class="flex items-start justify-between gap-2">
               <strong class="min-w-0 wrap-anywhere text-lg">{{ project.name }}</strong>
               <BaseBadge :tone="project.sourceType === 'URL' ? 'info' : 'neutral'">
@@ -113,6 +122,12 @@ onMounted(() => load(1))
               </template>
               <template v-else>버전 정하는 중</template>
             </span>
+            <span
+              v-if="readiness?.has(project.id)"
+              class="font-num text-sm font-semibold text-text"
+              data-role="readiness"
+              >{{ readinessLine(project.id) }}</span
+            >
             <span class="mt-auto flex flex-wrap items-center gap-2">
               <BaseBadge v-for="level in project.levels" :key="level" tone="primary" data-level>
                 {{ levelLabel(level) }}
