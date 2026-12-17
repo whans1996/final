@@ -51,7 +51,7 @@
 |---|---|---|---|
 | AC5 | 새 이미지(`deploy-1218` 등, NU-1h·NU-2 포함)로 올린 서버 | 사람이 OpenAI로 바꾸고 분석 1번을 돌리면 | 기동 거부 없음, Flyway 최신 버전까지 적용, `llm_usage_logs.provider`가 `openai`, 새 UI 랜딩이 보인다. O-1a AC12 실측(분석 1회 시간·호출 수·`docker stats` 메모리 최대·1,000파일 이상 저장소 코드 질문 응답 시간)을 이 분석으로 같이 잰다 |
 | AC6 | 시연 계정(sprout) | 사전 분석 두 개를 만들면 | ① 시연 저장소(`studymate-demo` v1) ② 바이브노트 자신(이 저장소) 분석이 DONE·공개이고, ID를 기록한다. ①에는 장면 5용 자소서 확인 기록이 하나 있다. `SAMPLE_ANALYSIS_IDS`에 넣고 `up -d` 뒤 `/samples`에 보인다 |
-| AC7 | 배포 주소와 사람 PC | `DEMO_EMAIL=… DEMO_PASSWORD=… node scripts/demo.mjs --demo --base <배포 주소> --api <배포 주소> --url <시연 저장소> --fallback <①> --finale <②>`를 돌리면 | 6장면이 끝까지 돈다. `--wait 5`처럼 짧게 주면 장면 2가 사전 분석 ①로 넘어간다 (넘어가기 확인) |
+| AC7 | 배포 주소와 사람 PC | `DEMO_EMAIL=… DEMO_PASSWORD=… node scripts/demo.mjs --demo --base <배포 주소> --api <배포 주소> --url <시연 저장소> --fallback <①> --finale <②>`를 돌리면 | 6장면이 끝까지 돈다. `--wait 10`(허용 최소값 10~600초, `scripts/lib/demo/args.mjs`)처럼 짧게 주면 장면 2가 사전 분석 ①로 넘어간다 (넘어가기 확인) |
 | AC8 | 발표 준비 | 사람이 하면 | 청중 초대 코드(이름표 "발표 청중", 최대 사용 수·유효 일수는 9절 ③)를 만들고 원문은 저장소 밖에 둔다. 남은 참가자 코드는 취소하거나 만료를 확인한다. `DEMO_PASSWORD`를 바꾸고, `AUTH_*` 발표 값을 넣고 `up -d`. `preflight.sh`가 ⚠️ 0 |
 | AC9 | AC6까지 끝난 VM | `backup.sh` → 사람 PC로 `gcloud compute scp` → 시연 PC(또는 사람 PC) 로컬 compose에서 같은 태그로 `restore.sh` | 사전 분석·시연 계정·팀이 그대로 보인다 (WP-2 AC30 복구 연습을 실제 데이터로). 시연 PC는 `SITE_ADDRESS=localhost`로 뜨고, 서버가 죽었을 때 쓸 대비 화면이 된다 (9절 ②) |
 | AC10 | AX-1이 12/19 안에 머지된 경우 / 아닌 경우 | | 머지됐으면 AX-1 포함 태그로 AC5~AC9를 한 번에 한다. 아니면 AC5~AC9를 지금 develop으로 끝내고, AX-1 머지 뒤(12/21 리허설 전) 새 태그로 다시 올려 AC6의 두 분석을 다시 만들고 AC9 백업을 다시 한다 (AX-1 결과는 새 분석에만 생긴다) |
@@ -106,8 +106,8 @@
 ## 10. 구현 체크리스트
 
 - [x] spec 승인 (9절 ②~⑥, 12-17)
-- [ ] AC2·AC3 실패 테스트 → `deploy/preflight.sh`
-- [ ] AC1 README 9절·8절 정리, AC4 결정로그·로드맵·기획서 7.8절
+- [x] AC2·AC3 실패 테스트 → `deploy/preflight.sh` (backend 환경변수는 `exec` 한 번으로 읽고 비밀 키는 컨테이너 안에서 있음/없음·공개 값 비교만, DB는 `SET SESSION TRANSACTION READ ONLY` 뒤 `SELECT`)
+- [x] AC1 README 9절·8절 정리, AC4 PR① 몫(결정로그 12-17 행). 로드맵·WBS·간트 실제 날짜는 PR②
 - [x] AC11 #506 실패 테스트 → `QA_TIMEOUT_MS` 300초
 - [ ] PR① (CI·Codex) → 사람 머지 (목표 12/18 오전)
 - [ ] 사람: 태그 → VM 업데이트 → OpenAI 전환 → AC5 → (AX-1 대기) → AC6~AC9
