@@ -355,4 +355,161 @@ class MockLlmClientTest {
         assertThat(MockLlmClient.fillFlowLevelSteps("{\"steps\":[]}", prompt))
                 .isEqualTo("{\"steps\":[]}");
     }
+
+    // ───────── NU-2 AC6: mock 근거를 프롬프트에 들어간 파일·줄에 맞춘다 ─────────
+
+    /** 줄 번호를 붙인 파일 블록 (ExplainPrompts.fileBlock + numberCodeLines 모양). */
+    private static String numberedBlock(int no, String path, String layer, int lines) {
+        StringBuilder body = new StringBuilder();
+        for (int i = 1; i <= lines; i++) {
+            body.append(i).append(": line ").append(i).append(" of ").append(path).append('\n');
+        }
+        return "<<<FILE no=%d path=%s layer=%s>>>\n%s<<<END FILE>>>"
+                .formatted(no, path, layer, body);
+    }
+
+    private static final Map<Integer, Integer> NU2_LINES = Map.of(1, 12, 2, 40, 3, 25);
+
+    private static String nu2Prompt(String extra) {
+        return "코드\n"
+                + numberedBlock(
+                        1, "src/main/java/com/studymate/auth/AuthController.java", "CONTROLLER", 12)
+                + "\n\n"
+                + numberedBlock(
+                        2, "src/main/java/com/studymate/study/StudyService.java", "SERVICE", 40)
+                + "\n\n"
+                + numberedBlock(3, "src/main/resources/mapper/StudyMapper.xml", "MAPPER", 25)
+                + "\n"
+                + extra;
+    }
+
+    private static void assertRangeInside(int fileNo, int start, int end) {
+        assertThat(NU2_LINES).containsKey(fileNo);
+        assertThat(start).isBetween(1, end);
+        assertThat(end).isLessThanOrEqualTo(NU2_LINES.get(fileNo));
+    }
+
+    @Test
+    void NU2_AC6_interview_근거를_프롬프트의_여러_파일에_나누고_줄_범위를_파일_길이_안에서_다르게_고른다() throws Exception {
+        String prompt =
+                nu2Prompt("담당 폴더:\n- src/main/java/com/studymate/auth\n팀원이 만든 파일(코드 있음): 3");
+        LlmRequest request = new LlmRequest(LlmStage.INTERVIEW, Level.JUNIOR, prompt);
+
+        String content = client.complete(request).content();
+        JsonNode questions = new ObjectMapper().readTree(content).path("questions");
+
+        Set<Integer> files = new java.util.HashSet<>();
+        Set<String> ranges = new java.util.HashSet<>();
+        for (JsonNode q : questions) {
+            for (JsonNode e : q.path("evidence")) {
+                int fileNo = e.path("fileNo").asInt();
+                java.util.regex.Matcher m =
+                        java.util.regex.Pattern.compile("L(\\d+)-L(\\d+)")
+                                .matcher(e.path("lines").asString());
+                assertThat(m.matches()).as(e.toString()).isTrue();
+                assertRangeInside(
+                        fileNo, Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)));
+                files.add(fileNo);
+                ranges.add(fileNo + ":" + e.path("lines").asString());
+                // 내가 안 만든 부분 질문의 근거는 팀원 파일에서만
+                if ("NOT_MINE".equals(q.path("category").asString())) {
+                    assertThat(fileNo).isEqualTo(3);
+                }
+            }
+        }
+        assertThat(files).hasSizeGreaterThanOrEqualTo(2);
+        assertThat(ranges).hasSizeGreaterThanOrEqualTo(5);
+        // 결정적이다
+        assertThat(client.complete(request).content()).isEqualTo(content);
+    }
+
+    @Test
+    void NU2_AC6_concept_등장_파일과_lineHint를_프롬프트_파일에_나눈다() throws Exception {
+        String catalog = "카드 목록\n1 | @RestController와 요청 매핑 | spring\n2 | 의존성 주입 (DI) | spring\n";
+        LlmRequest request = new LlmRequest(LlmStage.CONCEPT, Level.JUNIOR, nu2Prompt(catalog));
+        // 테스트 classpath의 concept.json은 빈 목록이라 main fixture를 직접 읽는다
+        Path main = Path.of("src/main/resources");
+        MockLlmClient mainClient =
+                new MockLlmClient(
+                        path -> {
+                            try {
+                                Path file = main.resolve(path);
+                                return java.nio.file.Files.exists(file)
+                                        ? java.nio.file.Files.readString(file)
+                                        : null;
+                            } catch (java.io.IOException e) {
+                                throw new java.io.UncheckedIOException(e);
+                            }
+                        });
+
+        JsonNode concepts =
+                new ObjectMapper()
+                        .readTree(mainClient.complete(request).content())
+                        .path("concepts");
+        assertThat(concepts).isNotEmpty();
+
+        Set<Integer> files = new java.util.HashSet<>();
+        for (JsonNode c : concepts) {
+            int fileNo = c.path("fileNo").asInt();
+            assertThat(NU2_LINES).containsKey(fileNo);
+            files.add(fileNo);
+            if (c.hasNonNull("lineHint")) {
+                java.util.regex.Matcher m =
+                        java.util.regex.Pattern.compile("L(\\d+)-L(\\d+)")
+                                .matcher(c.path("lineHint").asString());
+                assertThat(m.matches()).isTrue();
+                assertRangeInside(
+                        fileNo, Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)));
+            }
+        }
+        assertThat(files).hasSizeGreaterThanOrEqualTo(2);
+    }
+
+    @Test
+    void NU2_AC6_flow_단계_파일을_프롬프트에_들어간_파일로_바꾼다() throws Exception {
+        String prompt =
+                "흐름\n"
+                        + "<<<FILE no=1 path=src/main/java/com/studymate/study/StudyController.java"
+                        + " layer=CONTROLLER>>>\n"
+                        + "class StudyController {}\n"
+                        + "<<<END FILE>>>\n\n"
+                        + "<<<FILE no=2 path=src/main/java/com/studymate/study/StudyService.java"
+                        + " layer=SERVICE>>>\n"
+                        + "class StudyService {}\n"
+                        + "<<<END FILE>>>";
+        LlmRequest request = new LlmRequest(LlmStage.FLOW, Level.JUNIOR, prompt);
+
+        JsonNode steps =
+                new ObjectMapper().readTree(client.complete(request).content()).path("steps");
+
+        Set<String> paths = new java.util.LinkedHashSet<>();
+        for (JsonNode step : steps) {
+            String path = step.path("path").asString();
+            assertThat(path)
+                    .isIn(
+                            "src/main/java/com/studymate/study/StudyController.java",
+                            "src/main/java/com/studymate/study/StudyService.java");
+            paths.add(path);
+            String cls = path.substring(path.lastIndexOf('/') + 1, path.lastIndexOf('.'));
+            assertThat(step.path("symbol").asString()).isEqualTo(cls);
+        }
+        assertThat(paths).hasSize(2);
+        assertThat(steps.get(0).path("path").asString()).endsWith("StudyController.java");
+    }
+
+    @Test
+    void NU2_AC6_프롬프트에_파일_블록이_없으면_근거를_바꾸지_않는다() throws Exception {
+        String raw =
+                new String(
+                        new ClassPathResource("llm-fixtures/interview.json")
+                                .getInputStream()
+                                .readAllBytes(),
+                        java.nio.charset.StandardCharsets.UTF_8);
+        String content =
+                client.complete(new LlmRequest(LlmStage.INTERVIEW, Level.JUNIOR, "파일 없음"))
+                        .content();
+
+        assertThat(new ObjectMapper().readTree(content))
+                .isEqualTo(new ObjectMapper().readTree(raw));
+    }
 }

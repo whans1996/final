@@ -8,7 +8,7 @@
 | 영역 오너 | A 김동환. 디자인 공통(`views/landing`·`components/common`)·B 화면도 NU-1처럼 A가 고치고 PR에서 김준섭을 @멘션한다 |
 | 관련 필수 요구사항 | ⑬ (화면·UI) |
 | 의존 spec | NU-1 (새 UI 물음길, AC-H4), DS-09 (데모 데이터), WP-10 (팀 현황), V-3·WP-14 (시연 6장면 선택자) |
-| 관련 이슈 | 없음 (B 영역 "함께하는 사람" 추천은 follow-up 이슈로 따로 남긴다, 8절) |
+| 관련 이슈 | 없음 (B 영역 "함께하는 사람" 추천은 follow-up 이슈 #530 → PR #531로 해결, 8절) |
 | 승인 | 김동환 2026-12-16 |
 
 ## 1. 목적
@@ -39,10 +39,11 @@ NU-1a~h 머지 전 실측 점검(`.harness/review/04-앱-실측.md`, 01·02 보�
 ## 4. DB 변경
 
 - Flyway(`db/migration`): 없음
-- 데모 시드(`db/demo`, `demo` 프로필만): 새 반복 마이그레이션 `R__seed_demo_recent_activity.sql` (9절 결정 1)
-  - `learning_days`에 민준·서연·지호의 `CURDATE() - INTERVAL n DAY` 행(최근 1~25일, 퀴즈·복습·읽기 수)을 `INSERT IGNORE`로 넣는다
-  - `review_plans`에 같은 세 사람의 최근 계획 몇 개(시드 카드 이름으로 찾음, DONE/TODO 섞음)를 넣되 같은 (회원, 카드, 날짜)가 있으면 넣지 않는다
-  - 파일 주석에 `${flyway:timestamp}`를 둬 **기동할 때마다 다시 적용**되게 한다 (날짜가 기동일을 따라간다). 기존 `R__seed_demo_data.sql`은 그대로다
+- 데모 시드(`demo` 프로필만): Flyway 밖 스크립트 `src/main/resources/demo/recent-activity.sql`을 `team.DemoRecentActivitySeed`(`@Profile("demo")`, `SmartInitializingSingleton`)가 **기동할 때마다** Flyway 뒤에 실행한다 (9절 결정 1)
+  - `learning_days`에 민준·서연·지호의 `CURDATE() - INTERVAL n DAY` 행(최근 0~24일, 퀴즈·복습·읽기 수)을 `INSERT IGNORE`로 넣는다
+  - `review_plans`에 같은 세 사람의 끝낸 계획(DONE, 시드 카드 이름으로 찾음)을 같은 (회원, 카드, 날짜)가 없을 때만 넣는다. 회원·카드당 TODO 하나 규칙(#329) 때문에 TODO는 넣지 않는다
+  - 넣은 뒤 세 사람의 미달성 챌린지 참여를 `ChallengeProgressService.recountOpen`으로 다시 센다 (DS-09 AC11 "progress = 다시 센 값")
+  - Flyway 반복 마이그레이션으로 두지 않는 이유: 내용이 같으면 다시 적용되지 않아 날짜가 기동일을 따라가지 못하고, 플레이스홀더 치환(`${flyway:timestamp}`)은 꺼져 있다(backend/CLAUDE.md)
 - 사용 테이블: `learning_days`, `review_plans`, `users`, `concepts` (읽기)
 
 ## 5. 프론트엔드
@@ -78,7 +79,7 @@ NU-1a~h 머지 전 실측 점검(`.harness/review/04-앱-실측.md`, 01·02 보�
 | AC4 | `InterviewTab.spec.js#AC4_…` (질문 8개 → 안내 1개, 버튼 aria-describedby), `InterviewAnswerBox.spec.js` 갱신 | Vitest |
 | AC5 | `LevelSwitcher.spec.js#AC5_…` (`pointer-coarse:hidden` 클래스) | Vitest |
 | AC6 | `MockLlmClientTest#AC6_…` (파일 3개 프롬프트 → 근거 fileNo 2개 이상·줄 범위 다름·범위 안, 같은 입력 같은 출력) | JUnit 단위 |
-| AC7 | `DemoDataTest#AC7_…` (demo 위치 적용 후 팀 현황 7일·30일 합계 > 0, 두 번 적용해도 행 수 같음, sprout 행 없음) | Testcontainers 통합 |
+| AC7 | `DemoDataTest#NU2_AC7_…` (기동 뒤 팀 현황 SQL 7일·30일 합계 > 0, 다시 실행해도 행 수 같음, sprout 행 없음) + 기존 AC11 챌린지 달성도 불변식 | Testcontainers 통합 |
 | AC8 | `LandingHero.spec.js#AC8_…` (줄 나눔 요소) + ui-verifier 1280·390 스크린샷 | Vitest + 측정 |
 | AC9 | ui-verifier 390 5화면 스크린샷 ↔ Q-Mobile 보드 | 수동 대조 (spec 9절 기록) |
 | 회귀 | `node scripts/demo.mjs --ci` 6장면 (레인 BE :8081·FE :5174) | E2E 스모크 |
@@ -88,7 +89,7 @@ NU-1a~h 머지 전 실측 점검(`.harness/review/04-앱-실측.md`, 01·02 보�
 - 분석 결과 머리 한 줄 바·탭 9→6·"다음 할 일" 중복 제거 (AX-1 PR)
 - 옆 메뉴 16→7, 대시보드 "오늘의 길"·0 카드 숨기기, 복습 메뉴 통합, 퀴즈·복습 "내 코드 이 줄" 링크 (나중 레인)
 - fixture 본문 글(개요·설명 문장)을 시연 저장소 내용으로 새로 쓰기 (9절 결정 2)
-- **B 영역**: "함께하는 사람" 추천이 활동 없는 빈 계정(e2e 포함)을 거르지 않는 문제 (`PeopleService.recommendations`). 고치지 않고 `follow-up` 이슈(`area:social`, 담당 JoonseobKim)로 남기고 PR 본문에서 김준섭을 멘션한다
+- **B 영역**: "함께하는 사람" 추천이 활동 없는 빈 계정(e2e 포함)을 거르지 않는 문제 (`PeopleMapper.findPopular`). NU-2에서 고치지 않고 follow-up 이슈 #530(`area:B`, 담당 JoonseobKim)으로 넘겼고 PR #531(12-17 머지)로 해결됐다. NU-2 PR 본문에서 김준섭을 멘션한다
 - 랜딩 투어 동작 줄이기 시작 상태, 팀 현황 지표 글꼴(N6), 오늘 복습 앞면(L2·N5)
 
 ## 9. 결정 필요
@@ -107,6 +108,6 @@ NU-1a~h 머지 전 실측 점검(`.harness/review/04-앱-실측.md`, 01·02 보�
 - [ ] reviewer 지적 사항 반영
 - [ ] 산출물 반영 (화면 설계서 06 영향 확인)
 - [ ] 로드맵·WBS(04)·간트(05) NU-2 행, 결정로그·작업로그
-- [ ] follow-up 이슈 (B 추천)
+- [x] follow-up 이슈 (B 추천) — #530, PR #531로 해결
 - [ ] PR CI 초록 · Codex COMPLETE
 - [ ] 상태 DONE (PR 머지 후)
