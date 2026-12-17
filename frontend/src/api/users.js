@@ -65,3 +65,14 @@ export function searchUsers(q, page = 1) {
 export function fetchRecommendations() {
   return http.get('/users/recommendations').then((res) => res.data)
 }
+
+/**
+ * 설명 준비도 (NU-3 AC17). 최근에 분석한 프로젝트 순, 프로젝트마다 최신 분석의 면접 질문 기준
+ * `{ projects: [{ projectId, projectName, analysisId, analysisStatus, questionCount, answeredCount, goodCount }] }`.
+ * 꼬리 질문의 답은 세지 않는다.
+ */
+export function fetchInterviewReadiness({ limit = 3 } = {}, { signal } = {}) {
+  return http
+    .get('/users/me/interview-readiness', { params: { limit }, signal })
+    .then((res) => res.data)
+}
