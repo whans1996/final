@@ -26,8 +26,8 @@ async function submit(wrapper) {
 }
 
 describe('HeaderSearch (F-29b AC8·AC9)', () => {
-  it('AC8 개념 카드·Spring·트랜잭션으로 Enter를 누르면 /concepts?keyword=트랜잭션&category=spring', async () => {
-    const { wrapper, router } = await mountSearch()
+  it('AC8 개념 카드·Spring·트랜잭션으로 Enter를 누르면 /concepts?keyword=트랜잭션&category=spring (펼친 줄)', async () => {
+    const { wrapper, router } = await mountSearch({ stacked: true })
 
     expect(wrapper.find('form').attributes('role')).toBe('search')
     await wrapper.find('select[aria-label="검색 대상"]').setValue('concepts')
@@ -40,7 +40,7 @@ describe('HeaderSearch (F-29b AC8·AC9)', () => {
   })
 
   it('AC8 대상이 커뮤니티면 /community?keyword=… 이고 카테고리 선택은 보이지 않는다', async () => {
-    const { wrapper, router } = await mountSearch()
+    const { wrapper, router } = await mountSearch({ stacked: true })
 
     expect(wrapper.find('select[aria-label="카테고리"]').exists()).toBe(true)
     await wrapper.find('select[aria-label="검색 대상"]').setValue('posts')
@@ -149,5 +149,17 @@ describe('HeaderSearch (F-29b AC8·AC9)', () => {
     expect(wrapper.find('[data-row]').exists()).toBe(false)
     expect(wrapper.find('form').classes()).not.toContain('flex-col')
     expect(wrapper.find('input').classes()).toContain('h-9')
+  })
+
+  it('UX-1 헤더 안 한 줄 검색은 테두리 하나인 칸이고 카테고리 선택이 없으며, 안내 글이 대상을 따른다', async () => {
+    const { wrapper } = await mountSearch({ member: true })
+
+    expect(wrapper.find('form').classes()).toEqual(
+      expect.arrayContaining(['rounded-full', 'focus-within:outline-2']),
+    )
+    expect(wrapper.find('select[aria-label="카테고리"]').exists()).toBe(false)
+    expect(wrapper.find('input').attributes('placeholder')).toBe('개념 카드 검색')
+    await wrapper.find('select[aria-label="검색 대상"]').setValue('posts')
+    expect(wrapper.find('input').attributes('placeholder')).toBe('커뮤니티 검색')
   })
 })

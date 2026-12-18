@@ -28,13 +28,16 @@ const router = useRouter()
 const logout = useLogout()
 const groups = computed(() => navGroups(router.options.routes, auth))
 const crumbs = computed(() => breadcrumb(route, groups.value))
+// UX-1 (AU-1 AC52): 자기 검색 칸이 있는 목록 화면은 헤더 검색을 숨겨 검색 칸이 두 개 보이지 않게 한다
+const OWN_SEARCH_PATHS = ['/concepts', '/community']
+const headerSearch = computed(() => !OWN_SEARCH_PATHS.includes(route.path))
 const sectionTabs = computed(() => route.meta?.sectionTabs ?? null)
 const drawerOpen = ref(false)
 </script>
 
 <template>
   <SkipLink />
-  <AppHeader member :crumbs="crumbs">
+  <AppHeader member :crumbs="crumbs" :search="headerSearch">
     <template #notifications>
       <NotificationBell />
     </template>
