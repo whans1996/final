@@ -3,28 +3,28 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-17 22:38 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/O-1b-final-deploy
+갱신: 2026-12-18 18:44 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/ST-1-deliverables
 
 ## 현재 기능
 
-**O-1b 최종 배포** · 브랜치 `feature/O-1b-final-deploy` · spec `docs/specs/O-1b-final-deploy.md` **APPROVED (12-17)** · 로드맵 O-1b (12/18~12/20, REL-1 12/21 전) · Opus/high
-PR 둘: PR① 절차·`deploy/preflight.sh`·#506(12/18 오전 머지 목표) → 사람 배포·확인 → PR② 기록.
+**ST-1 산출물 마무리** (A + B 몫 03·06·09, 사용자 12-18 지시) · 브랜치 `feature/ST-1-deliverables` · PR #542 · 로드맵 ST-1 (12/15~12/20) · Opus/medium
+함께 진행 중: **O-1b 최종 배포** · 브랜치 `feature/O-1b-final-deploy` (PR① #534 머지, 사람 배포 → PR② 기록 대기)
 
 ## 진행
 
-- [x] PR① 구현: AC11 `QA_TIMEOUT_MS = 300_000`(#506) · AC2·AC3 `deploy/preflight.sh`(읽기 전용, 비밀 키는 컨테이너 안에서 있음/없음) + `deploy.test.mjs` `O1b AC2·AC3`(가짜 docker) · AC1 README 9절 ①~⑧·8절 정리
-- [x] reviewer 8건(9ab9f9db)·Codex 2건(1f834bc0: P1 마무리 ② DONE 흐름 단계·점검, P2 bash 3.2 호환) 반영
-- [ ] **PR① #534 머지 대기**: CI 초록 + Codex ✅ e75e094 (재리뷰 2회) → 사람이 GitHub에서 머지
-- [ ] 사람: 태그 → VM → OpenAI 전환(AC5) → AX-1 머지 뒤 사전 분석(AC6~AC9) → PR②
+- [x] 07·Schema.sql 재생성 변경 없음, 08·03(erd.png V70)·09·datasets.json·로드맵·WBS·결정로그, reviewer 9건 반영, Codex ✅ 6b07337
+- [x] 06 최종 화면 53절 106장 재촬영 (#541·#543 머지 뒤, 면접 탭 → 묻기 탭, 표로 보기 추가) 7426f258
+- [x] #545 머지 반영: develop 병합(09 고지·동의 충돌은 #545 기준으로 합침), SC-05 재촬영 + 동의 영역 한 쌍(108장)
+- [ ] PR #542 CI·Codex 재확인 → 사람 머지
+- [ ] O-1b 사람: 새 태그(AX-1 포함) → VM → OpenAI 전환(AC5) → 사전 분석(AC6~AC9) → PR②
 
 ## 바로 다음 할 일
 
-1. 사람: PR #534 머지 (develop에 #529·#531(B)이 먼저 들어왔지만 충돌 없음 MERGEABLE. 머지 직전 CI가 오래됐으면 `git merge origin/develop` → push)
-2. spec 상태 DONE·로드맵·WBS·간트 실제 날짜는 PR②(`docs(O-1b): 최종 배포 기록`)에서
-3. 머지 뒤 사람이 README 9절 ①부터 (VM에서 `git pull` 뒤 `deploy/preflight.sh`)
+1. PR #542: `node scripts/codex-review.mjs 542 --request --wait`, CI 초록 확인 → 사람이 GitHub에서 머지
+2. O-1b 사람(12/18~19): `deploy/README.md` 9절 ① 태그(develop 6530a54f 이후) → VM pull·`IMAGE_TAG`·up → ② `.env` OpenAI 전환 확인 → ③ 사전 분석·④ 자소서 → ⑤ 청중 코드·`DEMO_PASSWORD` → ⑥ 백업 → `preflight.sh` → ⑦ 시연 PC 복구
+3. O-1b 결과가 모이면 `feature/O-1b-final-deploy`에서 `git merge origin/develop` 뒤 PR② `docs(O-1b): 최종 배포 기록` (spec DONE, 로드맵·WBS·간트 실제 날짜, `Roadmap: O-1b`)
 
 ## 막힌 점 · 주의
 
-- 실제 LLM 호출·VM 작업·`.env`·GitLab push는 모두 사람이 한다 (spec 6절)
-- 이 PC(dh-home)는 다른 세션 검증과 겹치면 bash 프로세스 하나에 ~1초라 O1b 테스트·pre-push가 오래 걸린다 (CI ubuntu는 빠름)
-- AX-1(레인 ax-1) 머지 목표 12/19. 늦으면 사전 분석을 두 번 만든다 (README 9절 ⑧, spec AC10)
+- #251(.env 루트 읽기 제거)은 4대 PC 이전 확인이 필요해 넣지 않음
+- 실제 LLM 호출·VM 작업·`.env`·GitLab push는 사람이 한다
