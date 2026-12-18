@@ -1,9 +1,8 @@
 <script setup>
-// SC-14 게시판 탭 (F-17 AC13, WP-12b AC23 U19). 전체('') + 게시판 3종을 BaseTabs(v2 글자 탭)로 그린다.
-// ←→·Home·End·누르기는 Reka가 맡고, 바뀌면 change로 게시판 값('' = 전체)을 내보내 목록 쿼리(?boardType=)를 바꾼다.
-// 글 목록은 기본 슬롯으로 받아 지금 탭의 패널 안에 둔다 (tab의 aria-controls가 실제 패널을 가리키게)
-import { computed } from 'vue'
-import BaseTabs from '@/components/common/BaseTabs.vue'
+// SC-14 게시판 거르기 (F-17 AC13). 전체('') + 게시판 3종을 칩 필터로 그린다 (UX-1, AU-1 AC54).
+// 예전에는 글자 탭(BaseTabs)이라 묶음 탭 줄(글·공개 분석·소식·챌린지) 아래에 탭 줄이 두 겹이었다. 게시판은 목록을 거르는 값이라
+// 켜짐·꺼짐 버튼(aria-pressed) 묶음으로 두고, 누르면 change로 게시판 값('' = 전체)을 내보내 목록 쿼리(?boardType=)를 바꾼다.
+// 글 목록은 기본 슬롯으로 받아 칩 줄 아래에 둔다.
 import { BOARD_TYPES } from './boardTypes'
 
 const props = defineProps({
@@ -12,25 +11,37 @@ const props = defineProps({
 
 const emit = defineEmits(['change'])
 
-// Reka 탭 값과 슬롯 이름에 빈 문자열을 쓰지 않게 전체는 'ALL'로 둔다
-const ALL = 'ALL'
-const tabs = [{ value: '', label: '전체' }, ...BOARD_TYPES].map(({ value, label }) => ({
-  value: value || ALL,
+const chips = [{ value: '', label: '전체' }, ...BOARD_TYPES].map(({ value, label }) => ({
+  value,
   label,
-  attrs: { 'data-board': value || ALL },
+  board: value || 'ALL',
 }))
 
-const current = computed(() => props.modelValue || ALL)
-
-function onPick(value) {
-  emit('change', value === ALL ? '' : value)
+function pick(value) {
+  if (value !== props.modelValue) emit('change', value)
 }
 </script>
 
 <template>
-  <BaseTabs :model-value="current" :items="tabs" label="게시판" @update:model-value="onPick">
-    <template v-for="tab in tabs" :key="tab.value" #[tab.value]>
-      <slot />
-    </template>
-  </BaseTabs>
+  <div>
+    <div role="group" aria-label="게시판" class="mt-2 flex flex-wrap gap-2">
+      <button
+        v-for="chip in chips"
+        :key="chip.board"
+        type="button"
+        :data-board="chip.board"
+        :aria-pressed="modelValue === chip.value ? 'true' : 'false'"
+        class="inline-flex h-9 items-center rounded-full border-[1.5px] px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        :class="
+          modelValue === chip.value
+            ? 'border-text bg-text text-bg'
+            : 'border-border-input bg-surface text-text-muted hover:bg-primary-soft hover:text-text'
+        "
+        @click="pick(chip.value)"
+      >
+        {{ chip.label }}
+      </button>
+    </div>
+    <slot />
+  </div>
 </template>

@@ -9,7 +9,7 @@ const props = defineProps({
   variant: {
     type: String,
     default: 'primary',
-    validator: (v) => ['primary', 'secondary', 'ghost', 'danger'].includes(v),
+    validator: (v) => ['primary', 'secondary', 'ghost', 'danger', 'danger-outline'].includes(v),
   },
   size: { type: String, default: 'md', validator: (v) => ['sm', 'md'].includes(v) },
   type: { type: String, default: 'button' },
@@ -26,6 +26,8 @@ const VARIANTS = {
   secondary: 'border border-border bg-surface text-text hover:bg-bg',
   ghost: 'bg-transparent text-text hover:bg-text/5',
   danger: 'bg-danger text-on-solid hover:bg-danger/90',
+  // UX-1 (AU-1 AC54·AC63): 되돌릴 수 없지만 자주 누르지 않는 동작(관리자 삭제·팀 떠나기)은 빨간 외곽선. 꽉 찬 빨강은 확인 창의 마지막 버튼에만
+  'danger-outline': 'border-[1.5px] border-danger bg-surface text-danger hover:bg-danger-soft',
 }
 
 const SIZES = {

@@ -27,6 +27,7 @@ describe('BaseButton (F-29a AC7)', () => {
     ['secondary', 'border-border'],
     ['ghost', 'bg-transparent'],
     ['danger', 'bg-danger'],
+    ['danger-outline', 'border-danger'], // UX-1 (AU-1 AC54·AC63)
   ])('AC7 variant %s이면 %s 클래스가 붙는다', (variant, cls) => {
     const button = mountButton({ variant }).find('button')
     expect(button.attributes('data-variant')).toBe(variant)

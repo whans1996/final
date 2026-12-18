@@ -202,7 +202,7 @@ async function onUnshare(item) {
               </button>
               <BaseButton
                 v-if="item.canUnshare"
-                variant="danger"
+                variant="danger-outline"
                 size="sm"
                 data-action="unshare"
                 :disabled="busy"

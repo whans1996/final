@@ -364,11 +364,16 @@ async function onSave(body) {
           >
             수정
           </BaseButton>
-          <BaseButton variant="danger" data-action="delete-team" :disabled="busy" @click="onDelete">
+          <BaseButton
+            variant="danger-outline"
+            data-action="delete-team"
+            :disabled="busy"
+            @click="onDelete"
+          >
             팀 삭제
           </BaseButton>
         </template>
-        <BaseButton variant="danger" data-action="leave" :disabled="busy" @click="onLeave">
+        <BaseButton variant="danger-outline" data-action="leave" :disabled="busy" @click="onLeave">
           팀 떠나기
         </BaseButton>
       </div>
