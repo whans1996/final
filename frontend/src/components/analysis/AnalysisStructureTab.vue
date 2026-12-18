@@ -9,6 +9,8 @@
 // 처음은 공통 폴더 아래 1단계 폴더, 폴더를 누르면 안으로, 파일은 더블클릭·+·"메서드 보기"로 메서드 목록, −·경로 표시줄로 위로.
 // 메서드를 누르면 그 줄 범위로 파일 탭을 연다(?lines=). 흐름 겹치기는 단계가 든 폴더·파일을 칠한다.
 // AX-1 AC18: 기본 보기는 층 → 모듈 → 파일 지도(FullRunMap)이고, 위 그래프는 "파일 관계" 보기로 옮겼다.
+// NU-3 AC39: "표로 보기"는 같은 구조 응답을 CodeMapTable(파일 한 줄씩)로 보인다. 고른 보기는 localStorage
+// `vibenote.mapView`에 남기고, 다시 열 때는 표만 되살린다(층 지도·파일 관계는 화면이 정한 기본을 따른다).
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
@@ -26,6 +28,7 @@ import {
 import { errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
 import MapNodeActions from '@/components/analysis/MapNodeActions.vue'
+import CodeMapTable from '@/components/analysis/map/CodeMapTable.vue'
 import { reachingControllers, startApis } from '@/utils/flowStart'
 import { groupByLayer } from '@/utils/layers'
 import { useHotkeys } from '@/composables/useHotkeys'
@@ -65,8 +68,26 @@ const FullRunMap = defineAsyncComponent(() => import('@/components/analysis/map/
 const VIEW_ITEMS = [
   { value: 'layers', label: '층 지도', attrs: { 'data-view': 'layers' } },
   { value: 'graph', label: '파일 관계', attrs: { 'data-view': 'graph' } },
+  { value: 'table', label: '표로 보기', attrs: { 'data-view': 'table' } },
 ]
-const mapMode = ref(props.flowId != null ? 'graph' : props.defaultMode)
+const MAP_VIEW_KEY = 'vibenote.mapView'
+function storedTable() {
+  try {
+    return localStorage.getItem(MAP_VIEW_KEY) === 'table'
+  } catch {
+    return false // 저장소가 막힌 브라우저
+  }
+}
+const mapMode = ref(props.flowId != null ? 'graph' : storedTable() ? 'table' : props.defaultMode)
+// 사람이 고를 때만 남긴다 (흐름을 겹쳐 그래프로 바뀐 것은 저장값을 덮지 않는다)
+function chooseMode(mode) {
+  mapMode.value = mode
+  try {
+    localStorage.setItem(MAP_VIEW_KEY, mode)
+  } catch {
+    // 저장하지 못해도 이번 방문에서는 고른 보기를 보인다
+  }
+}
 watch(
   () => props.flowId,
   (id) => {
@@ -401,7 +422,12 @@ function fileLink(fileId) {
 
 <template>
   <div class="flex min-w-0 flex-col gap-4">
-    <FilterTabs v-model="mapMode" :items="VIEW_ITEMS" label="코드 지도 보기" />
+    <FilterTabs
+      :model-value="mapMode"
+      :items="VIEW_ITEMS"
+      label="코드 지도 보기"
+      @update:model-value="chooseMode"
+    />
     <FullRunMap
       v-if="mapMode === 'layers'"
       :analysis-id="analysisId"
@@ -419,6 +445,8 @@ function fileLink(fileId) {
           다시 시도
         </BaseButton>
       </div>
+
+      <CodeMapTable v-else-if="structure && mapMode === 'table'" :structure="structure" />
 
       <template v-else-if="structure">
         <!-- WP-5 AC17: 간선이 없어도 파일이 있으면 지도(폴더·파일·메서드 확대)를 그린다 (Codex #438 P1) -->
