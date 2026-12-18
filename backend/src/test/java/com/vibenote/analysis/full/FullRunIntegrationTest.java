@@ -461,6 +461,48 @@ class FullRunIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.tags").value(org.hamcrest.Matchers.contains("API")));
     }
 
+    @Test
+    void AC17_파일_요약_재시도에서_예산이_다되면_첫_초안은_남기고_PARTIAL_LLM_BUDGET이다_Codex_리뷰() throws Exception {
+        long me = user("ac17d");
+        long id = analysis(me, true, false);
+        long fileId =
+                file(id, "be/service/TodoService.java", "service", false, java("TodoService"));
+        String ghost =
+                """
+                {"files":[{"no":1,"role":"할 일 저장","summary":"`GhostRepository`에 저장합니다.",
+                "tags":["API"],"symbols":["TodoService"],"evidence":[],
+                "layerGuess":"service","verifies":null,"targets":[],"schemaChange":null}]}
+                """;
+        java.util.concurrent.atomic.AtomicBoolean out =
+                new java.util.concurrent.atomic.AtomicBoolean();
+        given(llmBudget.available()).willAnswer(inv -> !out.get());
+        doAnswer(
+                        inv -> {
+                            LlmRequest req = inv.getArgument(0);
+                            if (req.stage() != LlmStage.DIGEST) {
+                                return inv.callRealMethod();
+                            }
+                            if (out.get()) {
+                                throw new BusinessException(ErrorCode.LLM_503);
+                            }
+                            // 첫 응답으로 하루 예산이 다 됐다. 이름 실존 검사 재시도는 막힌다
+                            out.set(true);
+                            return new LlmResponse(ghost, "mock-model", 10, 5);
+                        })
+                .when(llmClient)
+                .complete(any());
+
+        runNow(id);
+
+        assertThat(run(id).status()).isEqualTo("PARTIAL");
+        assertThat(run(id).errorCode()).isEqualTo("LLM_BUDGET");
+        assertThat(requests(LlmStage.DIGEST)).hasSize(2);
+        assertThat(requests(LlmStage.MODULE)).isEmpty();
+        perform(get("/api/analyses/{id}/files/{fileId}/digest", id, fileId), me)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.grounded").value(false));
+    }
+
     // ── AC13~AC15 모듈·캐시 ──
 
     @Test

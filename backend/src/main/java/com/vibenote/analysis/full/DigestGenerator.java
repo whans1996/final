@@ -20,7 +20,11 @@ import org.springframework.stereotype.Component;
 class DigestGenerator {
 
     /** 묶음 결과. digests에 없는 대상은 요약하지 못한 것이다 (AC5 failed). */
-    record Result(Map<Long, FileDigest> digests, long tokens) {}
+    /**
+     * @param retryError 이름 실존 검사 재시도가 실패한 예외 중 첫 것(없으면 null). 첫 초안은 남기지만 호출자가 예산 소진인지 보고 실행을 멈추게 한다
+     *     (AC17, Codex 리뷰)
+     */
+    record Result(Map<Long, FileDigest> digests, long tokens, RuntimeException retryError) {}
 
     /**
      * 프로젝트 공통 입력.
@@ -53,6 +57,7 @@ class DigestGenerator {
         Map<Integer, DigestResponseParser.Draft> drafts =
                 DigestResponseParser.parse(response.content());
         Map<Long, FileDigest> out = new LinkedHashMap<>();
+        RuntimeException retryError = null;
         for (int i = 0; i < batch.size(); i++) {
             DigestTarget target = batch.get(i);
             DigestResponseParser.Draft draft = drafts.get(i + 1);
@@ -60,8 +65,8 @@ class DigestGenerator {
                 continue;
             }
             List<String> missing = missing(ctx, target, draft);
-            if (!missing.isEmpty()) {
-                // AC10: 그 파일만 한 번 다시
+            if (!missing.isEmpty() && retryError == null) {
+                // AC10: 그 파일만 한 번 다시. 재시도가 한 번 실패하면(예산 소진 등) 같은 묶음의 나머지는 다시 부르지 않는다
                 try {
                     LlmResponse retry = call(ctx, List.of(target));
                     tokens += retry.inputTokens() + retry.outputTokens();
@@ -73,12 +78,13 @@ class DigestGenerator {
                         response = retry;
                     }
                 } catch (RuntimeException e) {
-                    // 다시 쓰기에 실패하면 첫 초안을 추정으로 남긴다
+                    // 다시 쓰기에 실패하면 첫 초안을 추정으로 남기고, 예외는 호출자에게 알린다
+                    retryError = e;
                 }
             }
             out.put(target.fileId(), digest(ctx, target, draft, missing, response));
         }
-        return new Result(out, tokens);
+        return new Result(out, tokens, retryError);
     }
 
     private LlmResponse call(Context ctx, List<DigestTarget> batch) {

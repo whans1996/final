@@ -307,6 +307,10 @@ public class FullAnalysisJob {
             run.progress(FullRunPhase.DIGEST, 0);
             return;
         }
+        if (result.retryError() != null) {
+            // 재시도에서 예산이 다 됐으면 받은 초안은 저장하고 실행은 PARTIAL·LLM_BUDGET으로 멈춘다 (AC17, Codex 리뷰)
+            budgetCheck(run, result.retryError());
+        }
         LocalDateTime now = now();
         String requested = modelNames.modelFor(LlmStage.DIGEST);
         tx.executeWithoutResult(
