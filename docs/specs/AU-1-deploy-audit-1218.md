@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #549) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | AU-1 (로드맵 `AU-1`, PR 본문 `Roadmap: AU-1`) |
 | 우선순위 | 발표 전 필수 (🔴) + 학습 경험(🟠) + 다듬기(🟡). 기능 동결 예외 (사용자 12-18 결정: "전부 하나의 이슈 하나의 PR") |
 | 영역 오너 | A 김동환. B 영역(카드·커뮤니티·디자인 공통 F-29)과 공통 셸 파일도 A가 고치고 PR에서 김준섭(@JoonseobKim)을 멘션한다 |
@@ -342,5 +342,5 @@ PR과 별도로 사람이 한다. 끝나면 O-1b PR②(최종 배포 기록)에 
 - [x] ui-verifier 통과 (1024·1440·375, 라이트·다크: 콘솔 에러·API 실패·가로 넘침 0) + `demo.mjs --ci` 6장면
 - [x] reviewer 지적 사항 반영 (반드시 1: 시드는 퀴즈 있는 분석만 공유, 권장 7건 모두 반영)
 - [x] 산출물 반영 (06 화면 설계서, 03 ERD V71·Schema.sql, 01 요구사항 F-16, F-16 spec, 결정로그. 로드맵·WBS·간트 날짜는 완료 표시 커밋)
-- [ ] PR CI 초록 + Codex COMPLETE
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록 + Codex COMPLETE (PR #549, Codex 재리뷰 5회: P2 8건 모두 이 PR에서 고침, head 15efb92 지적 없음)
+- [x] 상태 DONE (완료 표시는 머지 전 마지막 커밋, `/pr-review` 10단계)
