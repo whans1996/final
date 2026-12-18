@@ -857,6 +857,24 @@ describe('AnalysisStructureTab UC-4 코드 지도', () => {
     expect(wrapper.find('[data-view-panel="study"]').exists()).toBe(false)
   })
 
+  it('AX-1 AC42·AU-1 AC19 예전 바뀐 부분 주소(initialChanged)로 오면 공부용 지도 대신 비교를 받는 층 지도로 연다 (Codex #549)', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    localStorage.setItem('vibenote.mapView', 'table')
+    const wrapper = mount(AnalysisStructureTab, {
+      props: { analysisId: 42, initialChanged: true, initialBase: 7 },
+      global: { stubs: { RouterLink: RouterLinkStub, FullRunMap: true } },
+    })
+    await flushPromises()
+    localStorage.removeItem('vibenote.mapView')
+
+    const map = wrapper.findComponent({ name: 'FullRunMap' })
+    expect(map.exists()).toBe(true)
+    expect(map.attributes('initial-changed')).toBe('true')
+    expect(map.attributes('initial-base')).toBe('7')
+    expect(wrapper.find('[data-view-panel="study"]').exists()).toBe(false)
+  })
+
   it('AU-1 AC23 공부용 지도에서 파일을 누르면 지도는 그대로 두고 옆 패널을 연다', async () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
     analysesApi.fetchAnalysisFlows.mockResolvedValue([])

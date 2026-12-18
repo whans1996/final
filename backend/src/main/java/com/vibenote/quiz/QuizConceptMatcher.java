@@ -12,9 +12,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * 문항의 {@code conceptId}를 질문·근거와 맞춘다 (AU-1 AC10). 카드 대표 토큰({@link ConceptAnchor#tokens})이 질문·보기·근거
- * 인용·코드에 없으면 근거 파일에 연결된 개념 중 토큰이 맞는 카드로 바꾸고, 없으면 null로 둬 복습에 엉뚱한 카드가 들어가지 않게 한다. 토큰이 없는 일반 카드는 근거
- * 파일의 다른 카드 토큰이 문항에 나올 때만 그 카드로 바꾼다.
+ * 문항의 {@code conceptId}를 질문·근거와 맞춘다 (AU-1 AC10). 카드 대표 토큰({@link ConceptAnchor#tokens})이 질문·정답
+ * 보기·근거 인용·코드에 없으면 근거 파일에 연결된 개념 중 토큰이 맞는 카드로 바꾸고, 없으면 null로 둬 복습에 엉뚱한 카드가 들어가지 않게 한다. 토큰이 없는 일반
+ * 카드는 근거 파일의 다른 카드 토큰이 문항에 나올 때만 그 카드로 바꾼다.
  */
 final class QuizConceptMatcher {
 
@@ -78,7 +78,10 @@ final class QuizConceptMatcher {
 
     private static String text(GeneratedQuestion q) {
         StringBuilder sb = new StringBuilder(q.question());
-        q.choices().forEach(c -> sb.append('\n').append(c));
+        // 보기는 정답만 본다: 오답 보기에만 나온 토큰으로 개념을 확정하면 평가하지 않은 카드의 복습이 바뀐다 (Codex #549)
+        if (q.choices() != null && q.answerIndex() >= 0 && q.answerIndex() < q.choices().size()) {
+            sb.append('\n').append(q.choices().get(q.answerIndex()));
+        }
         if (q.code() != null) {
             sb.append('\n').append(q.code());
         }

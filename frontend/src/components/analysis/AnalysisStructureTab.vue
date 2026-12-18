@@ -86,7 +86,16 @@ function storedTable() {
     return false // 저장소가 막힌 브라우저
   }
 }
-const mapMode = ref(props.flowId != null ? 'graph' : storedTable() ? 'table' : props.defaultMode)
+// 흐름을 겹쳐 열면 그래프, 예전 바뀐 부분 주소(?tab=changes)로 오면 비교를 받는 층 지도(AX-1 AC42, Codex #549), 아니면 저장한 보기·기본값
+const mapMode = ref(
+  props.flowId != null
+    ? 'graph'
+    : props.initialChanged
+      ? 'layers'
+      : storedTable()
+        ? 'table'
+        : props.defaultMode,
+)
 // 사람이 고를 때만 남긴다 (흐름을 겹쳐 그래프로 바뀐 것은 저장값을 덮지 않는다)
 function chooseMode(mode) {
   mapMode.value = mode

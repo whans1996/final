@@ -78,6 +78,34 @@ class QuizConceptMatcherTest {
     }
 
     @Test
+    void AU1_AC10_오답_보기에만_나온_토큰은_근거가_아니고_정답_보기는_근거다() {
+        // Codex #549: 실행 주기를 묻는 @Scheduled 문항에 @Async 카드가 붙고 오답 보기에 @Async가 있으면 그대로 남았다
+        GeneratedQuestion wrongOnly =
+                new GeneratedQuestion(
+                        4L,
+                        "정리 작업은 언제 도나?",
+                        List.of("매일 새벽 3시", "@Async 애너테이션으로 별도 스레드에서 바로", "요청마다", "서버 시작 때 한 번"),
+                        0,
+                        "해설",
+                        QuestionType.MCQ,
+                        null,
+                        new QuizEvidence(JOB, "@Scheduled(cron = \"0 0 3 * * *\")"));
+        assertThat(matched(wrongOnly)).isEqualTo(3L);
+
+        GeneratedQuestion inAnswer =
+                new GeneratedQuestion(
+                        4L,
+                        "이 메서드는 어떻게 실행되나?",
+                        List.of("호출한 스레드에서 바로", "@Async 애너테이션으로 별도 스레드에서", "트랜잭션 안에서", "한 번만"),
+                        1,
+                        "해설",
+                        QuestionType.MCQ,
+                        null,
+                        new QuizEvidence(JOB, "public void cleanup()"));
+        assertThat(matched(inAnswer)).isEqualTo(4L);
+    }
+
+    @Test
     void AU1_AC10_토큰을_확인할_수_없는_일반_카드는_그대로다() {
         assertThat(matched(q(1L, "LocalDate는 무엇인가?", JOB, "LocalDate.now()"))).isEqualTo(1L);
         assertThat(matched(q(1L, "근거 없는 문항", null, null))).isEqualTo(1L);
