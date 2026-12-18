@@ -9191,6 +9191,14 @@
             "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null",
             "type" : [ "string", "null" ]
           },
+          "evidence" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/QuizEvidenceResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "근거 코드 위치 (AU-1 AC33, 풀기 전 \"이 코드 보기\"). 근거가 없거나 경로가 분석에 없거나 분석을 열 수 없으면 null"
+          },
           "id" : {
             "description" : "문항 ID",
             "example" : 21,
@@ -9221,7 +9229,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "choices", "id", "no", "origin", "question", "type" ],
+        "required" : [ "choices", "evidence", "id", "no", "origin", "question", "type" ],
         "type" : "object"
       },
       "QuizRegenerationResponse" : {

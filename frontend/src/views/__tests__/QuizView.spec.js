@@ -997,6 +997,14 @@ describe('QuizView 빨간 펜 채점 (NU-1f AC-F4)', () => {
     expect(aside.find('[data-next-actions]').exists()).toBe(true)
   })
 
+  it('AU-1 AC33 풀기 전에는 빈 오른쪽 열 없이 문항이 본문 폭(최대 960px)을 쓴다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    const { wrapper } = await mountQuiz()
+    const layout = wrapper.get('[data-role="quiz-layout"]').classes()
+    expect(layout).not.toContain('lg:grid-cols-[minmax(0,1fr)_17.5rem]')
+    expect(layout).toContain('max-w-[960px]')
+  })
+
   it('NU1f AC-F4 1024 이상 "다음에 할 일" 칸은 17.5rem으로 고정해 글이 단어마다 꺾이지 않고, 헤더 아래에 붙는다', async () => {
     const wrapper = await submitted()
     const layout = wrapper.get('[data-role="quiz-layout"]').classes()

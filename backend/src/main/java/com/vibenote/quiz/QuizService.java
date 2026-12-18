@@ -114,6 +114,8 @@ public class QuizService {
 
     private QuizResponse quizResponse(long userId, long analysisId, Quiz quiz, boolean owner) {
         List<QuizQuestion> questions = mapper.findQuestions(quiz.getId());
+        // AU-1 AC33: 풀기 전에도 "이 코드 보기"로 근거 줄을 볼 수 있게 채점 결과와 같은 근거 위치를 준다
+        List<QuizEvidenceResponse> evidence = locateEvidence(userId, analysisId, questions);
         List<QuizQuestionResponse> items = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
             QuizQuestion q = questions.get(i);
@@ -125,7 +127,8 @@ public class QuizService {
                             List.of(q.choices()),
                             type(q),
                             q.code(),
-                            q.origin() == null ? "PIPELINE" : q.origin()));
+                            q.origin() == null ? "PIPELINE" : q.origin(),
+                            evidence.get(i)));
         }
         return new QuizResponse(
                 quiz.getId(),

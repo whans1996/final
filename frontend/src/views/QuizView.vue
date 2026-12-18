@@ -377,9 +377,15 @@ watch(
     <AsyncState v-else :loading="loading" :error="loadError" @retry="load">
       <!-- 본문 최대 폭(1080) 안이라 문항 칸을 860으로 묶으면 aside가 110px로 좁아진다. aside를 17.5rem으로 고정한다 (NU-1f 화면 점검).
            1줄 점수·안내 / 2줄 문항·버튼, aside는 오른쪽 열 1~2줄. 2줄을 1fr로 둬 aside가 길어도 점수와 문항 사이가 벌어지지 않는다 -->
+      <!-- AU-1 AC33: 풀기 전에는 오른쪽 열(다음에 할 일)이 없으니 2열을 만들지 않고 문항이 본문 폭(최대 960px)을 쓴다 -->
       <div
         v-if="quiz"
-        class="grid items-start gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:grid-rows-[auto_1fr]"
+        class="grid items-start gap-x-8 gap-y-4"
+        :class="
+          attempt
+            ? 'lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:grid-rows-[auto_1fr]'
+            : 'w-full max-w-[960px]'
+        "
         data-role="quiz-layout"
       >
         <div class="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
