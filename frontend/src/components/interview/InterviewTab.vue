@@ -15,6 +15,7 @@
 // AU-1 AC43: 질문은 한 번에 하나씩(진행 `2 / 8`, "다음 질문"·"이전") 보이고 "전체 질문 보기"로 범주별 목록을 연다.
 // 카드는 모두 마운트해 두고 v-show로 지금 질문만 보인다 (답 수·피드백 대기 상태가 다시 만들기 확인에 그대로 쓰인다).
 // AU-1 AC47: 만드는 동안 단계(코드 읽기 → 질문 고르기 → 꼬리 질문 만들기)와 예상 시간을 보인다 (지난 시간으로 단계를 고른다).
+import StateIcon from '@/components/common/StateIcon.vue'
 import { formatMonthDayTime } from '@/utils/dateFormat'
 import { computed, onBeforeMount, onMounted, reactive, ref, watch } from 'vue'
 import { fetchInterview, fetchInterviewArchives, requestInterview } from '@/api/interviews'
@@ -301,9 +302,10 @@ onMounted(reload)
               :aria-current="i === pendingStep ? 'step' : undefined"
               :class="i === pendingStep ? 'font-semibold' : 'text-text-muted'"
             >
-              <span aria-hidden="true" class="me-1 font-num">{{
-                i <= pendingStep ? '■' : '□'
-              }}</span>{{ step.label }}
+              <StateIcon
+                :state="i < pendingStep ? 'done' : i === pendingStep ? 'partial' : 'todo'"
+                class="me-1"
+              />{{ step.label }}
             </li>
           </ol>
           <p class="text-sm text-text-muted" data-message="pending-estimate">

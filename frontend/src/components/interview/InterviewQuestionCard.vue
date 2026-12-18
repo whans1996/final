@@ -7,6 +7,7 @@
 // 접혀도 본문은 v-show로 남겨 답 칸의 초안·피드백 조회·답 수 알림이 그대로 이어진다.
 // NU-3 AC28: 근거는 `파일이름:a–b`(전체 경로는 title). AU-1 AC46: 층 막대 대신 근거 파일 3개까지(이름·줄 범위·"코드 보기").
 // AU-1 AC42: 분류는 유형 라벨(설계 이유·문제 해결·기초 개념·개선)이다.
+import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -76,7 +77,11 @@ function onAnswersChange(value) {
           >{{ expanded ? question.question : firstLine }}</span
         >
         <span class="shrink-0 text-sm font-normal text-text-muted" :data-answer-state="stateKey"
-          ><span aria-hidden="true" class="me-1 font-num">{{ state.shape }}</span
+          ><StateIcon v-if="state.icon" :state="state.icon" class="me-1" /><span
+            v-else
+            aria-hidden="true"
+            class="me-1 font-num"
+            >{{ state.shape }}</span
           >{{ state.label }}</span
         >
       </button>

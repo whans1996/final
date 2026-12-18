@@ -111,10 +111,10 @@ describe('JobFocusNote 분석 개요의 직무 한 줄 (WP-8 AC24)', () => {
 })
 
 describe('JobBadge (WP-8 AC24)', () => {
-  it('AC24 ■ 표시와 "내 직무" 글자를 함께 보인다 (색만으로 알리지 않는다)', () => {
+  it('AC24 AU-1 AC51 체크 원 표시와 "내 직무" 글자를 함께 보인다 (색만으로 알리지 않는다)', () => {
     const wrapper = mount(JobBadge)
 
-    expect(wrapper.find('[aria-hidden="true"]').text()).toBe('■')
+    expect(wrapper.get('[data-state-icon="done"]').attributes('aria-hidden')).toBe('true')
     expect(wrapper.text()).toContain('내 직무')
   })
 })

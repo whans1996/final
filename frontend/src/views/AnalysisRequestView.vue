@@ -597,7 +597,11 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
 
         <fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
           <legend class="mb-2 font-semibold">설명 수준</legend>
-          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <!-- AU-1 AC49: 1024에서 글자가 세로로 쌓이지 않게 카드 최소 폭 200px(좁으면 세로), 한글은 단어 단위로 -->
+          <div
+            class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2.5 break-keep"
+            data-role="level-cards"
+          >
             <label v-for="item in LEVELS" :key="item.value" :class="choiceClass">
               <input
                 v-model="level"

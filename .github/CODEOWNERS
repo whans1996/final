@@ -87,6 +87,7 @@
 /frontend/src/views/**/NotFoundView.*        @whans1996 @JoonseobKim
 /frontend/src/views/**/UserProfileView.*     @whans1996 @JoonseobKim
 /frontend/src/views/__tests__/viewTestUtils.js @whans1996 @JoonseobKim
+/frontend/src/views/__tests__/levelCards.spec.js @whans1996 @JoonseobKim
 
 # ── A 김동환: 분석·LLM·퀴즈·복습·추천·챌린지·팀 ───────────────
 **/vibenote/analysis/                        @whans1996

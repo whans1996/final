@@ -2,6 +2,7 @@
 // 리허설 돌아보기 (NU-3 AC33). 질문마다 등급(모양+글자, answerState.js)·짚은 것·빠진 것 수·걸린 시간을 표로 보이고 총 걸린 시간을 적는다.
 // 빠진 것이 있거나 답하지 않은(저장만 한·피드백 실패 포함) 질문은 "다시 답하기"로 그 질문에 돌아간다 (`retry`에 순번).
 // 한도 때문에 저장만 한 답이 있으면 "피드백은 한도가 풀리면 받을 수 있어요". 열리면 제목으로 포커스를 옮긴다.
+import StateIcon from '@/components/common/StateIcon.vue'
 import { onMounted, ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { answerState } from '@/components/interview/answerState'
@@ -71,9 +72,14 @@ onMounted(() => heading.value?.focus())
               <span class="font-num font-semibold">Q{{ row.number }}.</span> {{ row.question }}
             </th>
             <td class="py-2 pe-3 whitespace-nowrap" :data-state="row.state">
-              <span aria-hidden="true" class="me-1 font-num">{{
+              <StateIcon
+                v-if="answerState(row.state).icon"
+                :state="answerState(row.state).icon"
+                class="me-1"
+              /><span v-else aria-hidden="true" class="me-1 font-num">{{
                 answerState(row.state).shape
-              }}</span>{{ answerState(row.state).label }}
+              }}</span
+              >{{ answerState(row.state).label }}
             </td>
             <td class="py-2 pe-3 text-end font-num">{{ count(row.covered) }}</td>
             <td class="py-2 pe-3 text-end font-num">{{ count(row.missed) }}</td>

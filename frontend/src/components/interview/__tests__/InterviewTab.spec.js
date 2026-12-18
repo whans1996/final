@@ -294,8 +294,11 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
       'GOOD',
       'PARTIAL',
     ])
-    expect(states[1].text()).toBe('■잘 답함')
-    expect(states[2].text()).toBe('◧일부')
+    // AU-1 AC51: 모양은 글자 ■ 대신 StateIcon(체크 원)이다
+    expect(states[1].text()).toBe('잘 답함')
+    expect(states[1].find('[data-state-icon="done"]').exists()).toBe(true)
+    expect(states[2].text()).toBe('일부')
+    expect(states[2].find('[data-state-icon="partial"]').exists()).toBe(true)
 
     const html = wrapper.html()
     const lastQuestion = html.lastIndexOf('data-question=')
@@ -784,7 +787,13 @@ describe('InterviewTab 한 문제씩·생성 단계 (AU-1 AC43·AC47)', () => {
     interviewsApi.fetchInterview.mockResolvedValue(interview({ status: 'PENDING' }))
     const wrapper = await mountTab()
     const steps = wrapper.findAll('[data-role="pending-steps"] [data-step]')
-    expect(steps.map((s) => s.text())).toEqual(['■코드 읽기', '□질문 고르기', '□꼬리 질문 만들기'])
+    expect(steps.map((s) => s.text())).toEqual(['코드 읽기', '질문 고르기', '꼬리 질문 만들기'])
+    // 지금 단계는 점선 원, 남은 단계는 빈 원 (AU-1 AC51 StateIcon)
+    expect(steps.map((s) => s.get('[data-state-icon]').attributes('data-state-icon'))).toEqual([
+      'partial',
+      'todo',
+      'todo',
+    ])
     expect(steps[0].attributes('aria-current')).toBe('step')
     expect(wrapper.get('[data-message="pending-estimate"]').text()).toContain('45초')
     wrapper.unmount()

@@ -173,7 +173,7 @@ describe('AnalysisConceptsTab 직무 배지 (WP-8 AC24)', () => {
     vi.resetAllMocks()
   })
 
-  it('AC24 내 직무와 이어지는 개념 행에만 "내 직무" 배지(■ + 글자)를 붙인다', async () => {
+  it('AC24 내 직무와 이어지는 개념 행에만 "내 직무" 배지(체크 원 + 글자)를 붙인다', async () => {
     analysesApi.fetchAnalysisConcepts.mockResolvedValue({
       items: [item(), item({ concept: { ...item().concept, id: 40, name: 'JWT 기반 인증' } })],
       pendingCount: 0,
@@ -186,7 +186,8 @@ describe('AnalysisConceptsTab 직무 배지 (WP-8 AC24)', () => {
 
     const rows = wrapper.findAll('[data-concept-item]')
     expect(rows[0].find('[data-job-badge]').exists()).toBe(false)
-    expect(rows[1].find('[data-job-badge]').text()).toContain('■')
+    // AU-1 AC51: 표시는 글자 ■ 대신 체크 원 StateIcon
+    expect(rows[1].find('[data-job-badge] [data-state-icon="done"]').exists()).toBe(true)
     expect(rows[1].find('[data-job-badge]').text()).toContain('내 직무')
   })
 

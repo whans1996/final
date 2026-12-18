@@ -14,6 +14,7 @@
 // 없으면 "이 개념을 내 말로 설명해 보세요". 개념 요약(답이 되는 정의)은 앞면에서 빼 뒷면 맨 위로 옮기고, 그 아래 "내 코드에서 보기"
 // 링크(퀴즈 근거와 같은 분석 파일 탭 주소, EvidenceLink)를 둔다.
 // NU-3 AC9: 복습 한 화면(ReviewHubView)의 "오늘" 탭으로 embedded일 때는 제목이 h2이고 바깥 폭·여백과 "복습 계획" 링크를 뺀다(탭이 대신한다).
+import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchTodayReview, gradeReviewPlan, undoGrade } from '@/api/reviewPlans'
@@ -507,7 +508,10 @@ load()
               :data-order-state="row.state"
               :aria-current="row.state === 'current' ? 'step' : undefined"
             >
-              <span class="font-mono text-text-muted" aria-hidden="true">{{ row.mark }}</span>
+              <StateIcon v-if="row.state !== 'current'" :state="row.state" />
+              <span v-else class="font-mono text-text-muted" aria-hidden="true">{{
+                row.mark
+              }}</span>
               <span class="min-w-0 flex-1 break-words">{{ row.name }}</span>
               <span class="shrink-0 text-sm font-normal text-text-muted">{{ row.note }}</span>
             </li>

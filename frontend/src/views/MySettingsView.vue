@@ -342,7 +342,11 @@ async function onWithdraw() {
           <fieldset class="m-0 flex flex-col gap-2 border-0 p-0" data-field="level">
             <legend class="p-0 text-sm font-semibold">내 학습 수준</legend>
             <p class="m-0 text-sm text-text-muted">새로 요청하는 분석 설명의 기본 난이도가 돼요.</p>
-            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <!-- AU-1 AC49: 1024에서 글자가 세로로 쌓이지 않게 카드 최소 폭 200px(좁으면 세로), 한글은 단어 단위로 -->
+            <div
+              class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2.5 break-keep"
+              data-role="level-cards"
+            >
               <label
                 v-for="item in LEVELS"
                 :key="item.value"

@@ -440,12 +440,13 @@ describe('TodayReviewView 3D 카드·오늘 복습 순서 (NU-1f AC-F2)', () => 
     expect(reviewPlansApi.gradeReviewPlan).toHaveBeenLastCalledWith(2, 'HARD')
   })
 
-  it('NU1f AC-F2 오른쪽 "오늘 복습 순서"는 받은 오늘 목록을 ■평가함·▶지금·□남음으로 보인다 (새 요청 없음)', async () => {
+  it('NU1f AC-F2 오른쪽 "오늘 복습 순서"는 받은 오늘 목록을 체크 원 평가함·▶지금·빈 원 남음(AU-1 AC51)으로 보인다 (새 요청 없음)', async () => {
     await open()
     const aside = wrapper.get('aside[data-section="today-order"]')
     expect(aside.get('h2').text()).toBe('오늘 복습 순서')
     let rows = aside.findAll('li')
-    expect(rows.map((r) => r.text())).toEqual(['▶카드1지금', '□카드2오늘'])
+    expect(rows.map((r) => r.text())).toEqual(['▶카드1지금', '카드2오늘'])
+    expect(rows[1].find('[data-state-icon="todo"]').exists()).toBe(true)
     expect(rows[0].attributes('aria-current')).toBe('step')
 
     await wrapper.get('[data-grade="GOOD"]').trigger('click')
@@ -453,7 +454,8 @@ describe('TodayReviewView 3D 카드·오늘 복습 순서 (NU-1f AC-F2)', () => 
 
     rows = aside.findAll('li')
     expect(rows.map((r) => r.attributes('data-order-state'))).toEqual(['done', 'current'])
-    expect(rows[0].text()).toBe('■카드1평가함')
+    expect(rows[0].text()).toBe('카드1평가함')
+    expect(rows[0].find('[data-state-icon="done"]').exists()).toBe(true)
     expect(reviewPlansApi.fetchTodayReview).toHaveBeenCalledTimes(1)
   })
 
