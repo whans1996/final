@@ -419,6 +419,22 @@ describe('MySettingsView 희망 직무 (WP-8 AC21)', () => {
     expect(wrapper.find('[data-message="profile-saved"]').exists()).toBe(false)
   })
 
+  it('AU-1 AC62 바뀐 희망 직무 저장이 실패하면 "저장했어요"를 보이지 않는다 (Codex #549)', async () => {
+    const { wrapper } = await mountSettings()
+    usersApi.updateMe.mockImplementation(async (body) => {
+      if ('desiredJob' in body) throw apiError(500, { code: 'COMMON_500', message: '서버 오류' })
+      return { ...ME, ...body }
+    })
+
+    await section(wrapper).find('[data-job-option="DB"] input').setValue(true)
+    await wrapper.get('[data-action="save-settings"]').trigger('click')
+    await flushPromises()
+
+    expect(usersApi.updateMe).toHaveBeenCalledTimes(2)
+    expect(section(wrapper).find('[role="alert"]').text()).toContain('서버 오류')
+    expect(wrapper.find('[data-message="profile-saved"]').exists()).toBe(false)
+  })
+
   it('AC21 직무 목록을 불러오지 못하면 이 절에만 에러와 다시 시도를 보인다', async () => {
     jobsApi.fetchJobs.mockRejectedValueOnce(
       apiError(500, { code: 'COMMON_500', message: '서버 오류' }),

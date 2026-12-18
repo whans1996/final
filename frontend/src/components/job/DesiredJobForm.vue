@@ -52,8 +52,9 @@ const saving = ref(false)
 const saved = ref(false)
 const saveError = ref('')
 
+/** 저장한다. 성공하면 true (AU-1 AC62: 설정 화면의 저장 버튼 하나가 성공 여부를 본다) */
 async function onSave() {
-  if (saving.value) return
+  if (saving.value) return false
   saving.value = true
   saved.value = false
   saveError.value = ''
@@ -61,8 +62,10 @@ async function onSave() {
     const me = await updateMe({ desiredJob: selected.value ?? '' })
     saved.value = true
     emit('saved', me)
+    return true
   } catch (e) {
     saveError.value = errorMessage(e)
+    return false
   } finally {
     saving.value = false
   }

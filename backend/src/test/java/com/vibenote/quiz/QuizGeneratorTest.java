@@ -19,6 +19,7 @@ import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmStage;
+import com.vibenote.quiz.domain.QuestionType;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -162,6 +163,38 @@ class QuizGeneratorTest {
 
         assertThat(questionTexts(generate(llm, Level.JUNIOR)))
                 .containsExactly("질문 1", "질문 2", "질문 3", "질문 4", "질문 6");
+    }
+
+    @Test
+    void AU1_AC4_보충을_합칠_때도_근거_파일별_상한을_첫_응답과_이어서_센다() {
+        // Codex #549: 파서의 파일별 카운터는 호출마다 새로 세서, 합친 뒤 A 파일이 상한(2)을 넘었다
+        List<GeneratedQuestion> first =
+                List.of(
+                        withEvidence(1, "A.java"),
+                        withEvidence(2, "A.java"),
+                        withEvidence(3, "B.java"));
+        List<GeneratedQuestion> more =
+                List.of(
+                        withEvidence(4, "A.java"),
+                        withEvidence(5, "A.java"),
+                        withEvidence(6, "C.java"),
+                        withEvidence(7, null),
+                        withEvidence(8, "B.java"));
+
+        assertThat(questionTexts(QuizGenerator.mergeTopUp(first, more, 5, 2)))
+                .containsExactly("질문 1", "질문 2", "질문 3", "질문 6", "질문 7");
+    }
+
+    private static GeneratedQuestion withEvidence(int n, String path) {
+        return new GeneratedQuestion(
+                3L,
+                "질문 " + n,
+                List.of("가", "나", "다", "라"),
+                0,
+                "해설",
+                QuestionType.MCQ,
+                null,
+                path == null ? null : new QuizEvidence(path, "class A {}"));
     }
 
     @Test

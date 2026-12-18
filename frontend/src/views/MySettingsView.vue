@@ -210,8 +210,11 @@ async function saveAll() {
   savingAll.value = true
   try {
     if (!(await onSave())) return
-    if (jobForm.value?.dirty) await jobForm.value.save()
-    if (goalForm.value?.dirty) await goalForm.value.save()
+    // "저장했어요"는 바꾼 절까지 모두 저장됐을 때만 남긴다 (실패한 절은 그 절에 오류를 보인다, Codex #549)
+    let ok = true
+    if (jobForm.value?.dirty) ok = (await jobForm.value.save()) && ok
+    if (goalForm.value?.dirty) ok = (await goalForm.value.save()) && ok
+    if (!ok) saved.value = false
   } finally {
     savingAll.value = false
   }

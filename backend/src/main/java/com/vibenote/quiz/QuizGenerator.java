@@ -12,6 +12,7 @@ import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
 import com.vibenote.llm.LlmUnavailableException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -177,7 +178,7 @@ public class QuizGenerator {
             return new Result(List.of(), 0, false);
         }
         if (topUp && !questions.isEmpty() && questions.size() < min) {
-            questions = topUp(analysis, input, prompt, questions, min);
+            questions = topUp(analysis, input, prompt, questions, min, max);
         }
         if (questions.isEmpty()) {
             return new Result(List.of(), 0, false);
@@ -211,7 +212,8 @@ public class QuizGenerator {
             QuizPrompts.Input input,
             String basePrompt,
             List<GeneratedQuestion> questions,
-            int min) {
+            int min,
+            int max) {
         int need = min - questions.size();
         List<String> asked = questions.stream().map(GeneratedQuestion::question).toList();
         String prompt = basePrompt + QuizPrompts.moreSection(need, QuizDifficulty.NORMAL, asked);
@@ -232,21 +234,52 @@ public class QuizGenerator {
                     e.getErrorCode());
             return questions;
         }
-        Set<String> seen = new HashSet<>(asked);
-        List<GeneratedQuestion> merged = new ArrayList<>(questions);
-        for (GeneratedQuestion q : more) {
-            if (merged.size() >= min) {
-                break;
-            }
-            if (seen.add(q.question())) {
-                merged.add(q);
-            }
-        }
+        List<GeneratedQuestion> merged =
+                mergeTopUp(
+                        questions, more, min, QuizResponseParser.perFileCap(input.sources(), max));
         log.info(
                 "분석 {} 퀴즈 보충: {}문항 + {}문항",
                 analysis.getId(),
                 questions.size(),
                 merged.size() - questions.size());
+        return merged;
+    }
+
+    /**
+     * 보충 문항을 min개까지 뒤에 붙인다. 이미 있는 질문과 같은 문항은 빼고, 근거 파일별 상한은 첫 응답에서 센 수에 이어서 센다 (파서의 카운터는 호출마다 새로
+     * 세므로 합칠 때 다시 본다, Codex #549).
+     */
+    static List<GeneratedQuestion> mergeTopUp(
+            List<GeneratedQuestion> questions,
+            List<GeneratedQuestion> more,
+            int min,
+            int perFileCap) {
+        Set<String> seen = new HashSet<>();
+        Map<String, Integer> perFile = new HashMap<>();
+        for (GeneratedQuestion q : questions) {
+            seen.add(q.question());
+            if (q.evidence() != null) {
+                perFile.merge(q.evidence().path(), 1, Integer::sum);
+            }
+        }
+        List<GeneratedQuestion> merged = new ArrayList<>(questions);
+        for (GeneratedQuestion q : more) {
+            if (merged.size() >= min) {
+                break;
+            }
+            if (seen.contains(q.question())) {
+                continue;
+            }
+            if (q.evidence() != null
+                    && perFile.getOrDefault(q.evidence().path(), 0) >= perFileCap) {
+                continue;
+            }
+            seen.add(q.question());
+            if (q.evidence() != null) {
+                perFile.merge(q.evidence().path(), 1, Integer::sum);
+            }
+            merged.add(q);
+        }
         return merged;
     }
 

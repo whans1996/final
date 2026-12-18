@@ -40,13 +40,14 @@ function validGoal() {
   return Number.isInteger(n) && n >= GOAL_MIN && n <= GOAL_MAX ? n : null
 }
 
+/** 저장한다. 성공하면 true (AU-1 AC62: 설정 화면의 저장 버튼 하나가 성공 여부를 본다) */
 async function onSave() {
-  if (saving.value) return
+  if (saving.value) return false
   saved.value = false
   formError.value = ''
   const dailyGoal = validGoal()
   fieldErrors.value = dailyGoal === null ? { dailyGoal: GOAL_MESSAGE } : {}
-  if (dailyGoal === null) return
+  if (dailyGoal === null) return false
   saving.value = true
   try {
     // 면접일은 바꿨을 때만 보낸다: 지난 면접일이 그대로 가면 "오늘 이후" 검사로 목표량 저장까지 막힌다 (reviewer)
@@ -54,9 +55,11 @@ async function onSave() {
     const me = await updateMe(changed ? { dailyGoal, targetDate: form.targetDate } : { dailyGoal })
     saved.value = true
     emit('saved', me)
+    return true
   } catch (e) {
     fieldErrors.value = errorDetails(e)
     if (Object.keys(fieldErrors.value).length === 0) formError.value = errorMessage(e)
+    return false
   } finally {
     saving.value = false
   }
