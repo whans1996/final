@@ -16,6 +16,23 @@
         JOIN concepts c ON c.id = l.concept_id
     </insert>
 
+    <!-- AX-1 AC28: 개념 보강 -->
+    <insert id="insertExpanded">
+        INSERT IGNORE INTO analysis_concepts (analysis_id, concept_id, file_id, line_hint, context_note, origin)
+        SELECT #{analysisId}, c.id, l.file_id, l.line_hint, l.context_note, 'EXPANDED'
+        FROM (
+            <foreach collection="links" item="l" separator=" UNION ALL ">
+                SELECT #{l.conceptId} AS concept_id, #{l.fileId} AS file_id, #{l.lineHint} AS line_hint,
+                       #{l.contextNote} AS context_note
+            </foreach>
+        ) l
+        JOIN concepts c ON c.id = l.concept_id AND c.status &lt;&gt; 'HIDDEN'
+    </insert>
+
+    <update id="markExpandedReady">
+        UPDATE analyses SET concept_status = 'READY' WHERE id = #{analysisId} AND concept_status = 'EMPTY'
+    </update>
+
     <!-- WP-5 AC34: 파이프라인 개념 추출 결과 -->
     <update id="markExtracted">
         UPDATE analyses

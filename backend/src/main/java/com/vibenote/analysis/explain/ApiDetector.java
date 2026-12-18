@@ -123,12 +123,12 @@ public final class ApiDetector {
                 continue;
             }
             if (file.getPath().toLowerCase(Locale.ROOT).endsWith(".java")) {
-                found.addAll(
-                        detect(
+                detect(
                                 file.getId(),
                                 file.isSelected(),
                                 JavaComments.strip(file.getContent()),
-                                skipped));
+                                skipped)
+                        .forEach(h -> found.add(h.api()));
             }
         }
         Map<String, ApiEndpoint> unique = new LinkedHashMap<>();
@@ -174,19 +174,37 @@ public final class ApiDetector {
         return Boolean.FALSE.equals(api.fileSelected());
     }
 
+    /**
+     * Java 컨트롤러 원문에서 API마다 그 매핑을 단 메서드 이름 (AX-1 AC22 정적 요청 경로). 메서드 이름은 매핑 어노테이션 뒤 첫 {@code 이름(}이다
+     * (다른 어노테이션 이름은 건너뛴다). 찾지 못하면 name이 null이다.
+     */
+    public static List<Handler> handlers(String content) {
+        if (content == null) {
+            return List.of();
+        }
+        return detect(null, true, JavaComments.strip(content), new boolean[1]);
+    }
+
+    /** API 하나와 그 매핑을 단 메서드 이름 (찾지 못하면 null). */
+    public record Handler(ApiEndpoint api, String name) {}
+
+    private static final Pattern HANDLER_NAME =
+            Pattern.compile("(?<![@\\w$.])([A-Za-z_$][\\w$]*)\\s*\\(");
+
     /** skipped[0]은 건너뛴 매핑이 있으면 true가 된다. */
-    private static List<ApiEndpoint> detect(
+    private static List<Handler> detect(
             Long fileId, boolean selected, String code, boolean[] skipped) {
         // 문자열 안의 "class X"를 클래스 위치로 보지 않는다 (#121, WP-5 AC21)
         Matcher type = TYPE_DECLARATION.matcher(blankStrings(code));
         int typeStart = type.find() ? type.start() : 0;
 
         List<String> classPaths = List.of("");
-        List<ApiEndpoint> apis = new ArrayList<>();
+        List<Handler> apis = new ArrayList<>();
         Matcher m = MAPPING.matcher(code);
         while (m.find()) {
             String kind = m.group(1);
             String args = arguments(code, m.end());
+            String name = m.start() < typeStart ? null : handlerName(code, m.end(), args);
             Mapping mapping = parse(args);
             if (m.start() < typeStart) {
                 if (kind.equals("Request") && mapping == null) {
@@ -216,12 +234,36 @@ public final class ApiDetector {
                         continue;
                     }
                     for (String method : methods) {
-                        apis.add(new ApiEndpoint(method, full, fileId, selected));
+                        apis.add(
+                                new Handler(new ApiEndpoint(method, full, fileId, selected), name));
                     }
                 }
             }
         }
         return apis;
+    }
+
+    /** 매핑 어노테이션(인자 포함) 뒤 첫 메서드 선언 이름. 문자열 안은 보지 않는다. */
+    private static String handlerName(String code, int annotationEnd, String args) {
+        int from = annotationEnd;
+        String rest = code.substring(from);
+        int open = rest.indexOf('(');
+        if (!args.isEmpty() && open >= 0 && rest.substring(0, open).isBlank()) {
+            from += open + 1 + args.length() + 1;
+        }
+        if (from > code.length()) {
+            return null;
+        }
+        String tail = blankStrings(code.substring(from, Math.min(code.length(), from + 2000)));
+        Matcher n = HANDLER_NAME.matcher(tail);
+        while (n.find()) {
+            String id = n.group(1);
+            // @A("x") 같은 다른 어노테이션 인자 괄호 앞 이름은 lookbehind가 거른다. 키워드는 건너뛴다
+            if (!id.equals("if") && !id.equals("for") && !id.equals("while")) {
+                return id;
+            }
+        }
+        return null;
     }
 
     /** 문자열·글자 리터럴 안을 공백으로 바꾼다 (길이 그대로). 텍스트 블록도 따옴표 쌍으로 지나간다. */

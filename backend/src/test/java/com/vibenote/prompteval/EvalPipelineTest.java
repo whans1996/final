@@ -449,6 +449,51 @@ class EvalPipelineTest {
     }
 
     @Test
+    void AX1_AC45_digest는_모든_파일을_요약하고_코드로_잰_항목을_보고한다() throws IOException {
+        String draft =
+                """
+                {"no": %d, "role": "할 일을 다룬다", "summary": "요청을 받아 넘긴다",
+                 "tags": ["API", "없는 태그"], "symbols": ["TodoService", "NoSuchThing"],
+                 "evidence": [{"startLine": 1, "endLine": 1, "symbol": null},
+                              {"startLine": 500, "endLine": 501, "symbol": null}],
+                 "layerGuess": "controller", "verifies": null, "targets": [], "schemaChange": null}
+                """;
+        String body =
+                "{\"files\": ["
+                        + String.format(draft, 1)
+                        + ","
+                        + String.format(draft, 2)
+                        + ","
+                        + String.format(draft, 3)
+                        + "]}";
+        LlmClient mock = fake();
+        LlmClient llm =
+                request ->
+                        request.stage() == LlmStage.DIGEST
+                                ? new LlmResponse(body, "fake", 10, 20)
+                                : mock.complete(request);
+
+        Map<String, Object> report =
+                pipeline(llm).run(fixture(todoZip()), options("digest", List.of(Level.JUNIOR)));
+
+        // 수준과 상관없이 한 번만 돈다
+        assertThat(map(report, "results")).isEmpty();
+        assertThat(report).containsEntry("expectedCalls", 1);
+        assertThat(map(report, "digest"))
+                .containsEntry("firstError", null)
+                .containsEntry("files", 3L)
+                .containsEntry("batches", 1)
+                .containsEntry("failedBatches", 0L)
+                .containsEntry("schemaFitRate", 1.0)
+                .containsEntry("nameExistRate", 0.5)
+                .containsEntry("evidenceValidRate", 0.5)
+                .containsEntry("layerMatchRate", 0.333)
+                .containsEntry("tagListRate", 0.5)
+                .containsEntry("guessRate", 1.0)
+                .containsKey("tokensPerFile");
+    }
+
+    @Test
     void AC4_보고서에_index와_units가_있다() throws IOException {
         LlmClient mock = fake();
         int[] fileCalls = {0};

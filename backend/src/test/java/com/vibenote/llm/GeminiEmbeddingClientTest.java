@@ -61,7 +61,16 @@ class GeminiEmbeddingClientTest {
                             assertThat(log.success()).isTrue();
                             assertThat(log.userId()).isEqualTo(7L);
                             assertThat(log.analysisId()).isEqualTo(9L);
+                            // 토큰 수를 주지 않는 API라 추정값으로 하루 토큰 예산에 센다 (AX-1 AC17, Codex 리뷰)
+                            assertThat(log.inputTokens()).isEqualTo(4);
                         });
+    }
+
+    @Test
+    void AC17_임베딩_토큰은_두_글자에_1토큰으로_보수적으로_추정한다_Codex_리뷰() {
+        assertThat(GeminiEmbeddingClient.estimateTokens("abc", List.of("defg", "h".repeat(1000))))
+                .isEqualTo(504);
+        assertThat(GeminiEmbeddingClient.estimateTokens(null, List.of())).isZero();
     }
 
     @Test

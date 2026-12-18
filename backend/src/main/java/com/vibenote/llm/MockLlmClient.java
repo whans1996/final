@@ -140,8 +140,47 @@ public class MockLlmClient implements LlmClient {
             content = fillCoverLetterSentences(content, request.prompt());
         } else if (request.stage() == LlmStage.QA) {
             content = fillQaCitations(content, request.prompt());
+        } else if (request.stage() == LlmStage.DIGEST) {
+            content = fillDigests(content, request.prompt());
+        } else if (request.stage() == LlmStage.MODULE) {
+            content = fillModules(content, request.prompt());
+        } else if (request.stage() == LlmStage.ROUTE) {
+            content = fillRoutes(content, request.prompt());
+        } else if (request.stage() == LlmStage.CONCEPT_EXPAND) {
+            content = fillExpand(content, request.prompt());
+        } else if (request.stage() == LlmStage.FILE_SELF_EXPLAIN) {
+            content = fillSelfExplainQuote(content, request.prompt());
         }
         return new LlmResponse(content, MODEL, 0, 0);
+    }
+
+    private static final Pattern EXPLANATION_BLOCK =
+            Pattern.compile("<<<EXPLANATION>>>\\R(.+?)\\R<<<END EXPLANATION>>>", Pattern.DOTALL);
+
+    /**
+     * file_self_explain fixture에서 quote가 있는 항목의 quote를 학습자 글 앞 15자로 바꾼다 (AX-1 AC36). 고정 응답이어도 화면에
+     * 빨간 펜 표시가 보이게 한다.
+     */
+    public static String fillSelfExplainQuote(String fixture, String prompt) {
+        Matcher m = EXPLANATION_BLOCK.matcher(prompt == null ? "" : prompt);
+        if (!m.find()) {
+            return fixture;
+        }
+        String text = m.group(1).strip();
+        int end = text.offsetByCodePoints(0, Math.min(15, text.codePointCount(0, text.length())));
+        String quote = text.substring(0, end);
+        JsonNode root = JSON.readTree(fixture);
+        if (root instanceof ObjectNode obj && obj.get("items") instanceof ArrayNode items) {
+            for (JsonNode item : items) {
+                if (item instanceof ObjectNode o
+                        && o.get("quote") != null
+                        && o.get("quote").isString()) {
+                    o.put("quote", quote);
+                }
+            }
+            return JSON.writeValueAsString(obj);
+        }
+        return fixture;
     }
 
     /**
@@ -277,6 +316,224 @@ public class MockLlmClient implements LlmClient {
     }
 
     /** 수준별 fixture({@code <stage>/<level>.json}) → 공통 fixture({@code <stage>.json}) 순으로 찾는다. */
+    private static final Pattern DIGEST_FILE =
+            Pattern.compile(
+                    "<<<FILE no=(\\d+) path=(\\S+) layer=(\\S+) kind=(\\w+)[^>\\n]*>>>\\n"
+                            + "([\\s\\S]*?)<<<END FILE>>>");
+
+    private static final Pattern DECLARED_NAME =
+            Pattern.compile(
+                    "\\d+: .*?\\b(?:class|interface|enum|record|function)\\s+([A-Za-z_$][\\w$]*)");
+    private static final Pattern MODULE_BLOCK = Pattern.compile("<<<MODULE no=(\\d+) key=(\\S+)");
+
+    /**
+     * digest fixture의 첫 항목을 본보기로 프롬프트의 파일({@code <<<FILE no=n path=… layer=… kind=…>>>})마다 항목 하나씩
+     * 만든다 (AX-1 AC8). 경로로 역할 문구를, 층으로 태그를 정하고, 파일에 선언된 첫 클래스·함수 이름이 있으면 요약에 백틱으로 넣는다 (실존 검사를 통과하는
+     * 결정적 응답). test 파일은 검증 대상을 비워 두고, migration 파일은 SQL의 첫 CREATE TABLE 이름을 스키마 변경으로 쓴다.
+     */
+    public static String fillDigests(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode sample = root.path("files").path(0);
+        if (!(root instanceof ObjectNode obj) || !(sample instanceof ObjectNode template)) {
+            return fixture;
+        }
+        ArrayNode files = JSON.createArrayNode();
+        Matcher m = DIGEST_FILE.matcher(prompt == null ? "" : prompt);
+        while (m.find()) {
+            ObjectNode item = template.deepCopy();
+            String path = m.group(2);
+            String layer = m.group(3);
+            String kind = m.group(4);
+            String body = m.group(5);
+            String name = path.substring(path.lastIndexOf('/') + 1);
+            item.put("no", Integer.parseInt(m.group(1)));
+            item.put("role", "(mock) " + name + " 파일의 역할입니다");
+            Matcher declared = DECLARED_NAME.matcher(body);
+            ArrayNode symbols = JSON.createArrayNode();
+            ArrayNode evidence = JSON.createArrayNode();
+            if (declared.find()) {
+                String symbol = declared.group(1);
+                symbols.add(symbol);
+                String line = body.substring(0, declared.start(1));
+                int lineNo =
+                        Integer.parseInt(line.substring(line.lastIndexOf('\n') + 1).split(":")[0]);
+                ObjectNode ev = JSON.createObjectNode();
+                ev.put("startLine", lineNo);
+                ev.put("endLine", lineNo);
+                ev.put("symbol", symbol);
+                evidence.add(ev);
+                item.put("summary", "(mock) `" + symbol + "`를 선언한 " + name + " 파일의 고정 요약입니다.");
+            } else {
+                item.put("summary", "(mock) " + name + " 파일의 고정 요약입니다.");
+            }
+            item.set("symbols", symbols);
+            item.set("evidence", evidence);
+            item.set("tags", JSON.createArrayNode().add(mockTag(layer)));
+            item.put("layerGuess", layer);
+            if (kind.equals("TEST")) {
+                item.put("verifies", "(mock) " + name + "가 확인하는 동작입니다");
+                item.set("targets", testTargets(name, prompt));
+            }
+            if (kind.equals("MIGRATION")) {
+                Matcher table =
+                        Pattern.compile(
+                                        "(?i)create\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?`?(\\w+)")
+                                .matcher(body);
+                ArrayNode change = JSON.createArrayNode();
+                if (table.find()) {
+                    change.add(table.group(1));
+                }
+                item.set("schemaChange", change);
+            }
+            files.add(item);
+        }
+        obj.set("files", files);
+        return JSON.writeValueAsString(obj);
+    }
+
+    private static final Pattern LISTED_PATH = Pattern.compile("(?m)^- (\\S+)$");
+
+    /** AX-1 AC26: 파일 목록에서 {@code XxxTest}의 이름 {@code Xxx}와 같은 파일을 대상으로 고른다. */
+    private static ArrayNode testTargets(String testName, String prompt) {
+        ArrayNode out = JSON.createArrayNode();
+        String base =
+                testName.contains(".") ? testName.substring(0, testName.indexOf('.')) : testName;
+        if (!base.endsWith("Test") || base.length() == 4) {
+            return out;
+        }
+        String target = base.substring(0, base.length() - 4);
+        Matcher m = LISTED_PATH.matcher(prompt);
+        while (m.find()) {
+            String path = m.group(1);
+            String file = path.substring(path.lastIndexOf('/') + 1);
+            int dot = file.indexOf('.');
+            if ((dot < 0 ? file : file.substring(0, dot)).equals(target)) {
+                out.add(path);
+            }
+        }
+        return out;
+    }
+
+    private static final Pattern EXPAND_CATALOG_LINE = Pattern.compile("(?m)^(\\d+) \\| ");
+    private static final Pattern EXPAND_FILE = Pattern.compile("(?m)^(\\d+)\\. \\S+ .*? / (.+)$");
+    private static final Pattern NAME_AT_LINE = Pattern.compile("([A-Za-z_$][\\w$]*)@(\\d+)");
+
+    /**
+     * AX-1 AC28: 카드 목록의 첫 카드를, 선별 밖 파일 목록에서 이름@줄이 있는 첫 파일의 첫 이름에 연결한다. 카드나 이름이 없으면 빈 목록. 이미 연결된 카드는
+     * 프롬프트의 카드 목록에서 빠져 있다.
+     */
+    public static String fillExpand(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode sample = root.path("concepts").path(0);
+        if (!(root instanceof ObjectNode obj) || !(sample instanceof ObjectNode template)) {
+            return fixture;
+        }
+        ArrayNode concepts = JSON.createArrayNode();
+        String text = prompt == null ? "" : prompt;
+        Matcher catalog = EXPAND_CATALOG_LINE.matcher(text);
+        Matcher file = EXPAND_FILE.matcher(text);
+        while (catalog.find() && file.find()) {
+            Matcher at = NAME_AT_LINE.matcher(file.group(2));
+            if (!at.find()) {
+                continue;
+            }
+            ObjectNode item = template.deepCopy();
+            item.put("conceptId", Long.parseLong(catalog.group(1)));
+            item.put("name", "");
+            item.put("fileNo", Integer.parseInt(file.group(1)));
+            item.put("line", Integer.parseInt(at.group(2)));
+            item.put("symbol", at.group(1));
+            item.put("contextNote", "(mock) `" + at.group(1) + "`에서 이 개념이 쓰입니다.");
+            concepts.add(item);
+            break;
+        }
+        obj.set("concepts", concepts);
+        return JSON.writeValueAsString(obj);
+    }
+
+    private static String mockTag(String layer) {
+        return switch (layer) {
+            case "controller" -> "API";
+            case "service" -> "비즈니스 로직";
+            case "mapper" -> "데이터 접근";
+            case "domain" -> "도메인 모델";
+            case "config" -> "설정";
+            case "vue", "js" -> "화면";
+            case "test" -> "테스트";
+            case "migration" -> "DB 스키마";
+            default -> "유틸";
+        };
+    }
+
+    /**
+     * module fixture의 첫 항목을 본보기로 프롬프트의 모듈({@code <<<MODULE no=n key=…>>>})마다 이름·요약을 만든다 (AX-1
+     * AC13).
+     */
+    public static String fillModules(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode sample = root.path("modules").path(0);
+        if (!(root instanceof ObjectNode obj) || !(sample instanceof ObjectNode template)) {
+            return fixture;
+        }
+        ArrayNode modules = JSON.createArrayNode();
+        Matcher m = MODULE_BLOCK.matcher(prompt == null ? "" : prompt);
+        while (m.find()) {
+            ObjectNode item = template.deepCopy();
+            String key = m.group(2);
+            String last = key.substring(key.lastIndexOf('/') + 1);
+            item.put("no", Integer.parseInt(m.group(1)));
+            item.put("name", last.length() > 15 ? last.substring(0, 15) : last);
+            item.put("summary", "(mock) " + key + " 폴더의 파일을 묶은 모듈입니다.");
+            modules.add(item);
+        }
+        obj.set("modules", modules);
+        return JSON.writeValueAsString(obj);
+    }
+
+    private static final Pattern ROUTE_BLOCK =
+            Pattern.compile("<<<ROUTE no=(\\d+)[^\\n]*>>>\\n([\\s\\S]*?)<<<END ROUTE>>>");
+    private static final Pattern ROUTE_STEP =
+            Pattern.compile("<<<STEP order=(\\d+) [^\\n]*?symbol=(\\S+)[^\\n]*>>>");
+
+    /**
+     * route fixture의 첫 단계 문장을 본보기로 프롬프트의 경로({@code <<<ROUTE no=n …>>>})·단계({@code <<<STEP order=k …
+     * symbol=s …>>>})마다 문장을 만든다 (AX-1 AC23). 단계 메서드 이름이 있으면 문장에 백틱으로 넣는다 (코드에 있는 이름이라 실존 검사를 통과한다).
+     */
+    public static String fillRoutes(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode sample = root.path("routes").path(0).path("steps").path(0);
+        if (!(root instanceof ObjectNode obj) || !(sample instanceof ObjectNode template)) {
+            return fixture;
+        }
+        ArrayNode routes = JSON.createArrayNode();
+        Matcher r = ROUTE_BLOCK.matcher(prompt == null ? "" : prompt);
+        while (r.find()) {
+            ObjectNode route = JSON.createObjectNode();
+            route.put("no", Integer.parseInt(r.group(1)));
+            ArrayNode steps = JSON.createArrayNode();
+            Matcher st = ROUTE_STEP.matcher(r.group(2));
+            while (st.find()) {
+                ObjectNode step = template.deepCopy();
+                int order = Integer.parseInt(st.group(1));
+                String symbol = st.group(2);
+                step.put("order", order);
+                ArrayNode symbols = JSON.createArrayNode();
+                if (symbol.equals("-")) {
+                    step.put("sentence", "(mock) " + order + "번째 단계가 요청을 이어 받습니다.");
+                } else {
+                    symbols.add(symbol);
+                    step.put("sentence", "(mock) `" + symbol + "`가 " + order + "번째 단계를 처리합니다.");
+                }
+                step.set("symbols", symbols);
+                steps.add(step);
+            }
+            route.set("steps", steps);
+            routes.add(route);
+        }
+        obj.set("routes", routes);
+        return JSON.writeValueAsString(obj);
+    }
+
     private String fixture(LlmStage stage, Level level) {
         String common = "llm-fixtures/" + stage.key() + ".json";
         String leveled =

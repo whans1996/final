@@ -1,0 +1,10 @@
+{
+  "$comment": "AX-1 AC46: AX-1에서 새로 만든 단계의 프롬프트·mock fixture·태그 목록이 어디서 왔는지. source는 self(저장소 자신·손으로 쓴 일반 문장) 또는 data/datasets.json의 dev 저장소 id. eval(DS-02-05~10·DS-03·DS-04)은 쓰지 않는다 (CLAUDE.md 11번). FixtureProvenanceTest가 검사한다",
+  "stages": {
+    "digest": { "source": "self", "note": "태그 목록·층 이름은 앱 코드(FileSelector 층)에서, fixture는 (mock) 일반 문장" },
+    "module": { "source": "self", "note": "fixture는 (mock) 일반 문장, Mock이 프롬프트의 모듈 번호로 채운다" },
+    "route": { "source": "self", "note": "fixture는 (mock) 일반 문장, Mock이 프롬프트의 경로 번호·단계 번호로 채운다" },
+    "concept_expand": { "source": "self", "note": "fixture는 (mock) 일반 문장, Mock이 프롬프트의 카드 목록 첫 이름과 근거 파일 첫 줄로 채운다" },
+    "file_self_explain": { "source": "self", "note": "fixture는 (mock) 판정 두 개, Mock이 학습자 글 앞부분을 인용으로 채운다" }
+  }
+}

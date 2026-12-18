@@ -42,6 +42,9 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "analyses",
                         "analysis_files",
                         "analysis_flows",
+                        "analysis_full_runs", // AX-1 V69
+                        "analysis_modules",
+                        "analysis_routes",
                         "flow_requests",
                         "analysis_concepts",
                         "quizzes",
@@ -96,6 +99,7 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "explanation_notes",
                         "explanation_reports",
                         "file_blobs",
+                        "file_digests", // AX-1 V69
                         // I-1b 면접 답변 피드백 (V24)
                         "interview_answers",
                         // K-2a NCS 능력단위·카드 연결 (V25)

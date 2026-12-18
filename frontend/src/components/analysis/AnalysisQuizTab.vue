@@ -6,7 +6,8 @@
 // 분석 주인에게는 펼침 "문항 관리"로 문항 숨기기·다시 보이기를 둔다 (WP-7 AC19).
 // 남은 다시 만들기 횟수가 있으면 펼침 "문항 더 만들기"로 수(3~10)·난이도를 골라 덧붙인다. 같은 폴링으로 READY를 기다리고
 // 문항 수가 늘었는지로 결과를 알린다 (WP-7 AC20).
-import { onMounted, ref } from 'vue'
+// AX-1 AC29: 전체 파일 보강 문항(origin EXPANDED)은 "전체 파일에서 더 찾은 문항" 수로 따로 알리고, 문항 관리에서 따로 묶는다.
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchAnalysisQuiz, regenerateQuiz } from '@/api/quizzes'
 import { fetchAnalysisStatus } from '@/api/analyses'
@@ -157,6 +158,10 @@ onMounted(() => {
   if (status.value === 'GENERATING') startGenerating()
   else load()
 })
+
+const expandedCount = computed(
+  () => (quiz.value?.questions ?? []).filter((q) => q.origin === 'EXPANDED').length,
+)
 </script>
 
 <template>
@@ -235,6 +240,13 @@ onMounted(() => {
     <template v-else-if="quiz">
       <div class="flex flex-col items-start gap-3">
         <p class="font-bold" data-message="count">객관식 {{ quiz.questions.length }}문항</p>
+        <p
+          v-if="expandedCount > 0"
+          class="m-0 text-sm text-text-muted"
+          data-message="expanded-count"
+        >
+          그중 전체 파일에서 더 찾은 문항 {{ expandedCount }}개
+        </p>
         <p v-if="quiz.lastAttempt" class="text-text-muted" data-message="last-attempt">
           지난 풀이 {{ quiz.lastAttempt.score }}/{{ quiz.lastAttempt.total }} ·
           {{ attemptTime(quiz.lastAttempt.createdAt) }}

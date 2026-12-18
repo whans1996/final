@@ -186,6 +186,7 @@ public class AnalysisService {
         aiUsageService.checkAvailable(user, AiLimitKind.ANALYSIS);
 
         analysis.setFocus(request.focus());
+        analysis.setFullAnalysis(request.fullAnalysis());
         analysisMapper.insert(analysis);
         if (request.file() != null) {
             tempFiles.save(analysis.getId(), request.file());
@@ -789,7 +790,7 @@ public class AnalysisService {
         if (!hashes.isEmpty()) {
             analysisMapper.deleteOrphanBlobs(hashes);
         }
-        events.publishEvent(new AnalysisDeletedEvent(analysisId));
+        events.publishEvent(new AnalysisDeletedEvent(analysisId, hashes));
     }
 
     /**

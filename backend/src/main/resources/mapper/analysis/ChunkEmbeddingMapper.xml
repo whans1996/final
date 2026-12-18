@@ -16,6 +16,22 @@
         <foreach collection="hashes" item="h" open="(" separator="," close=")">#{h}</foreach>
     </select>
 
+    <!-- AX-1 AC31: phases는 [{phase, status, ...}] 배열 -->
+    <select id="embedReady" resultType="boolean">
+        SELECT COALESCE(MAX(JSON_CONTAINS(phases, '{"phase":"EMBED","status":"DONE"}')
+                         OR JSON_CONTAINS(phases, '{"phase":"EMBED","status":"PARTIAL"}')), FALSE)
+        FROM analysis_full_runs WHERE analysis_id = #{analysisId}
+    </select>
+
+    <select id="findDigestSummaries" resultType="com.vibenote.analysis.qa.ChunkEmbeddingMapper$FileSummary">
+        SELECT f.id AS file_id, d.summary
+        FROM analysis_files f
+        JOIN file_digests d ON d.content_hash = f.digest_hash AND d.prompt_version = f.digest_prompt_version
+                           AND d.model = f.digest_model
+        WHERE f.analysis_id = #{analysisId} AND d.summary IS NOT NULL
+        ORDER BY f.id
+    </select>
+
     <insert id="insertIgnore">
         INSERT IGNORE INTO code_chunk_embeddings (chunk_hash, model, dims, vector)
         VALUES (#{hash}, #{model}, #{dims}, #{vector})

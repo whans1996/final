@@ -3,6 +3,7 @@ package com.vibenote.analysis;
 import com.vibenote.analysis.concept.ConceptRerunService;
 import com.vibenote.analysis.explain.FileExplainRequestService;
 import com.vibenote.analysis.flow.FlowService;
+import com.vibenote.analysis.full.FullRunService;
 import com.vibenote.analysis.level.LevelRunService;
 import com.vibenote.analysis.qa.CodeQuestionSaveService;
 import com.vibenote.concept.selfexplain.SelfExplanationSaveService;
@@ -44,6 +45,7 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
     private final SelfExplanationSaveService selfExplanationSaveService;
     private final ConceptRerunService conceptRerunService;
     private final CodeQuestionSaveService codeQuestionSaveService;
+    private final FullRunService fullRunService;
 
     public AnalysisRecovery(
             AnalysisService analysisService,
@@ -57,7 +59,8 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
             CoverLetterSaveService coverLetterSaveService,
             SelfExplanationSaveService selfExplanationSaveService,
             ConceptRerunService conceptRerunService,
-            CodeQuestionSaveService codeQuestionSaveService) {
+            CodeQuestionSaveService codeQuestionSaveService,
+            FullRunService fullRunService) {
         this.analysisService = analysisService;
         this.tempFiles = tempFiles;
         this.flowService = flowService;
@@ -70,6 +73,7 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
         this.selfExplanationSaveService = selfExplanationSaveService;
         this.conceptRerunService = conceptRerunService;
         this.codeQuestionSaveService = codeQuestionSaveService;
+        this.fullRunService = fullRunService;
     }
 
     @Override
@@ -129,6 +133,11 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
         int questions = codeQuestionSaveService.failInterrupted();
         if (questions > 0) {
             log.warn("재시작으로 중단된 코드 질문 {}개를 FAILED로 표시함", questions);
+        }
+        // AX-1: 진행 중이던 모든 파일 해설은 FAILED·INTERRUPTED (이미 만든 요약은 남고, 주인이 POST /full-run으로 빠진 것만 채운다)
+        int fullRuns = fullRunService.failInterrupted();
+        if (fullRuns > 0) {
+            log.warn("재시작으로 중단된 모든 파일 해설 {}개를 FAILED로 표시함", fullRuns);
         }
     }
 }

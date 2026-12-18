@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["concepts"],
+  "properties": {
+    "concepts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["conceptId", "name", "fileNo", "line", "symbol", "contextNote"],
+        "properties": {
+          "conceptId": { "type": ["integer", "null"] },
+          "name": { "type": "string" },
+          "fileNo": { "type": "integer" },
+          "line": { "type": "integer" },
+          "symbol": { "type": "string" },
+          "contextNote": { "type": "string" }
+        }
+      }
+    }
+  }
+}

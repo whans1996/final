@@ -17,6 +17,18 @@
         </foreach>
     </insert>
 
+    <!-- AX-1 AC29: 전체 파일 보강 문항 (origin=EXPANDED) -->
+    <insert id="insertExpandedQuestions">
+        INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index, explanation, type, code, evidence, origin) VALUES
+        <foreach collection="questions" item="q" separator=",">
+            (#{quizId}, #{q.conceptId}, #{q.question},
+             #{q.choices, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+             #{q.answerIndex}, #{q.explanation}, #{q.type}, #{q.code},
+             #{q.evidence, javaType=com.vibenote.quiz.QuizEvidence, jdbcType=VARCHAR,
+               typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}, 'EXPANDED')
+        </foreach>
+    </insert>
+
     <select id="findByAnalysis" resultType="com.vibenote.quiz.domain.Quiz">
         SELECT id, analysis_id, created_at FROM quizzes WHERE analysis_id = #{analysisId}
     </select>
@@ -40,6 +52,7 @@
             <arg column="explanation" javaType="java.lang.String"/>
             <arg column="type" javaType="com.vibenote.quiz.domain.QuestionType"/>
             <arg column="code" javaType="java.lang.String"/>
+            <arg column="origin" javaType="java.lang.String"/>
             <arg column="evidence" javaType="com.vibenote.quiz.QuizEvidence"
                  typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
         </constructor>
@@ -47,19 +60,19 @@
 
     <!-- WP-7 AC19: 숨긴 문항(hidden_at)은 지금 퀴즈에서 빠진다 -->
     <select id="findQuestions" resultMap="question">
-        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, evidence
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, origin, evidence
         FROM quiz_questions WHERE quiz_id = #{quizId} AND hidden_at IS NULL
         ORDER BY id
     </select>
 
     <select id="findAllQuestions" resultMap="question">
-        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, evidence
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, origin, evidence
         FROM quiz_questions WHERE quiz_id = #{quizId}
         ORDER BY id
     </select>
 
     <select id="findHiddenQuestions" resultMap="question">
-        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, evidence
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, origin, evidence
         FROM quiz_questions WHERE quiz_id = #{quizId} AND hidden_at IS NOT NULL
         ORDER BY id
     </select>

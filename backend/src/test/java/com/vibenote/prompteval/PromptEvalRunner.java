@@ -55,7 +55,8 @@ import tools.jackson.databind.json.JsonMapper;
  *       또는 ZIP 경로. ZIP은 파일 이름을 id로 쓴다 ({@code DS-03-01.zip} → 라벨 {@code DS-03-01.json}, split·오염은
  *       datasets.json의 {@code DS-03-01} 또는 {@code DS-03})
  *   <li>{@code stage}: {@code overview}(개요) · {@code file}(개요 + 파일) · {@code flow}(개요 + 흐름) ·
- *       {@code concept}(개념) · {@code quiz}(개념 + 퀴즈) · {@code all}(다섯 단계)
+ *       {@code concept}(개념) · {@code quiz}(개념 + 퀴즈) · {@code all}(다섯 단계) · {@code digest}(AX-1 모든
+ *       파일 요약, 수준 없이 한 번. 이름 실존률·근거 줄 유효율·층 일치율·태그 준수율·스키마 적합률·추정 비율·파일당 토큰)
  *   <li>{@code level}: {@code beginner|junior|senior|all}
  *   <li>{@code batches}: 파일 설명 묶음 수 상한 (기본 전부)
  *   <li>{@code flows}: 수준마다 만드는 흐름 수, 탐지 순서 앞 N개 (기본 3)

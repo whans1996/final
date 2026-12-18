@@ -3,6 +3,7 @@ package com.vibenote.analysis;
 import com.vibenote.analysis.concept.ConceptRerunService;
 import com.vibenote.analysis.explain.FileExplainRequestService;
 import com.vibenote.analysis.flow.FlowService;
+import com.vibenote.analysis.full.FullRunService;
 import com.vibenote.analysis.level.LevelRunService;
 import com.vibenote.analysis.qa.CodeQuestionSaveService;
 import com.vibenote.concept.selfexplain.SelfExplanationSaveService;
@@ -47,6 +48,7 @@ public class StuckJobWatchdog {
     private final SelfExplanationSaveService selfExplanationSaveService;
     private final CodeQuestionSaveService codeQuestionSaveService;
     private final ConceptRerunService conceptRerunService;
+    private final FullRunService fullRunService;
     private final Clock clock;
 
     StuckJobWatchdog(
@@ -62,6 +64,7 @@ public class StuckJobWatchdog {
             SelfExplanationSaveService selfExplanationSaveService,
             CodeQuestionSaveService codeQuestionSaveService,
             ConceptRerunService conceptRerunService,
+            FullRunService fullRunService,
             Clock clock) {
         this.properties = properties;
         this.analysisService = analysisService;
@@ -75,6 +78,7 @@ public class StuckJobWatchdog {
         this.selfExplanationSaveService = selfExplanationSaveService;
         this.codeQuestionSaveService = codeQuestionSaveService;
         this.conceptRerunService = conceptRerunService;
+        this.fullRunService = fullRunService;
         this.clock = clock;
     }
 
@@ -98,6 +102,9 @@ public class StuckJobWatchdog {
         fail("개념 다시 뽑기", () -> conceptRerunService.failInterrupted(taskBefore));
         fail("퀴즈 재생성", () -> analysisService.failInterruptedQuizRegenerations(taskBefore));
         fail("코드 질문", () -> codeQuestionSaveService.failInterrupted(questionBefore));
+        // AX-1 AC6: 전체 파일 해설은 마지막 진행 뒤 오래 멈춘 것만 (이미 만든 요약은 남긴다)
+        LocalDateTime fullRunBefore = now.minus(properties.fullRun());
+        fail("모든 파일 해설", () -> fullRunService.failInterrupted(fullRunBefore));
     }
 
     private void fail(String name, IntSupplier action) {

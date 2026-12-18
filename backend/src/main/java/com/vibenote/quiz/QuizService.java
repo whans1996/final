@@ -119,7 +119,13 @@ public class QuizService {
             QuizQuestion q = questions.get(i);
             items.add(
                     new QuizQuestionResponse(
-                            q.id(), i + 1, q.question(), List.of(q.choices()), type(q), q.code()));
+                            q.id(),
+                            i + 1,
+                            q.question(),
+                            List.of(q.choices()),
+                            type(q),
+                            q.code(),
+                            q.origin() == null ? "PIPELINE" : q.origin()));
         }
         return new QuizResponse(
                 quiz.getId(),

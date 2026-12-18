@@ -24,6 +24,10 @@ public interface QuizMapper {
     void insertQuestions(
             @Param("quizId") long quizId, @Param("questions") List<GeneratedQuestion> questions);
 
+    /** AX-1 AC29: 보강 문항을 {@code origin=EXPANDED}로 덧붙인다. questions가 비면 부르지 않는다. */
+    void insertExpandedQuestions(
+            @Param("quizId") long quizId, @Param("questions") List<GeneratedQuestion> questions);
+
     Optional<Quiz> findByAnalysis(@Param("analysisId") long analysisId);
 
     /** 미삭제 분석의 퀴즈와 분석 주인 id({@code ownerId}). 없거나 분석이 삭제됐으면 empty. 권한은 호출자가 본다 (F-20b AC5). */

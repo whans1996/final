@@ -86,7 +86,7 @@ GMS 키가 아직 없으면 `LLM_PROVIDER=mock`·`ALLOW_MOCK_LLM=true`로 먼저
 - 비용: VM 월 약 $35 (e2-medium + 디스크 30GB + 고정 IP). OpenAI는 사용량 결제(분석 1번 약 $0.15, 월 한도를 건다), GMS는 팀 키 잔여 크레딧(폴백), Gemini 임베딩은 코드 Q&A 질문마다 조금. 예산 알림은 1절
 
 - LLM을 멈추려면 `deploy/.env`의 `LLM_DISABLED=true` → `docker compose -f deploy/compose.yml up -d` (backend만 다시 뜬다). AI 요청은 503 "AI 기능을 잠시 멈췄어요"가 되고 화면의 요청 버튼이 꺼진다.
-- 서비스 전체 하루 유료 호출 상한 `LLM_DAILY_CALL_LIMIT`(기본 1500, 분석 약 100회분). 자정(KST)에 다시 열린다. 실행기 스레드 수만큼 동시에 들어온 호출은 상한을 몇 건 넘을 수 있다.
+- 서비스 전체 하루 유료 토큰 예산 `LLM_DAILY_TOKEN_LIMIT`(입력 + 출력 토큰 합, 기본 20,000,000. AX-1에서 호출 수 상한 `LLM_DAILY_CALL_LIMIT`을 대신함, 결정로그 12-16). 자정(KST)에 다시 열린다. 진행 중인 호출은 끝난 뒤 기록되므로 예산을 조금 넘을 수 있다. 예전 `LLM_DAILY_CALL_LIMIT` 줄은 지워도 되고 남아 있어도 쓰지 않는다.
 - 오늘(KST) 호출 수: `docker compose -f deploy/compose.yml exec mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot vibenote -e "SET time_zone = \"+09:00\"; SELECT provider, COUNT(*) FROM llm_usage_logs WHERE created_at >= CURDATE() GROUP BY provider"'` (MySQL 서버 시간대가 UTC라 `time_zone`을 앱과 같은 +09:00으로 맞춘다. 빼면 KST 0~9시에 어제 호출까지 센다)
 
 ## 4-1. 로그인·가입 요청 한도 (A4)
@@ -196,7 +196,7 @@ OpenAI로 바꾼 직후(12/18, 사전 분석 전) 운영자 계정으로 작은 
 | `OPENAI_API_KEY` | 있음 (결제 계정에 월 한도) | 기본 공급자. 분석 1번 약 $0.15 (AX-1 전, 4절) |
 | `GMS_API_KEY` | 있으면 넣는다 (선택) | 남은 팀 크레딧으로 OpenAI 장애 때 폴백. 시간 초과면 호출 하나가 최대 120초(4절) |
 | `GEMINI_API_KEY` | 있음 | 코드 질문(K2) 임베딩 재정렬. 없으면 키워드 순서로만 답한다 (O-1a AC2) |
-| `LLM_DAILY_CALL_LIMIT` | `1500` (기본 그대로) | 하루 유료 호출 상한 (분석 약 100회분). 사전 분석·리허설로는 차지 않는다. AX-1이 들어가면 그 토큰 예산 키도 이 표에 더한다 |
+| `LLM_DAILY_TOKEN_LIMIT` | `20000000` (기본 그대로) | 하루 유료 토큰 예산(입력 + 출력, AX-1에서 호출 수 상한 `LLM_DAILY_CALL_LIMIT`을 대신함). 사전 분석·리허설로는 차지 않는다. 예전 `LLM_DAILY_CALL_LIMIT` 줄은 쓰지 않는다 |
 | `AI_LIMITS_EXEMPT_USER_IDS` | 시연 계정 ID + 운영자 ID (12-10: `1,16`) | 시연 중 하루 분석·질문 한도에 걸리지 않게. 1번이 `sprout@example.com`인지 `deploy/admin.sh show 1`로 본다 (preflight도 본다) |
 | `SAMPLE_ANALYSIS_IDS` | 사전 분석 ①,② (③에서 정한다) | `/samples` 비회원 체험과 시연 대비 화면 |
 | `AUTH_LOGIN_LIMIT` | `60` 이상 | 발표장 공인 IP 하나를 청중이 같이 쓴다 (UC-1 S4, 4-1절) |

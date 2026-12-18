@@ -101,6 +101,7 @@
 **/vibenote/interview/                       @whans1996
 **/vibenote/coverletter/                     @whans1996
 /backend/src/main/resources/mapper/analysis/ @whans1996
+/backend/src/main/resources/analysis/        @whans1996
 /backend/src/main/resources/mapper/llm/      @whans1996
 /backend/src/main/resources/mapper/quiz/     @whans1996
 /backend/src/main/resources/mapper/reviewplan/ @whans1996

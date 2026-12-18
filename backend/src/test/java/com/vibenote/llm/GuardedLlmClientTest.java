@@ -34,7 +34,7 @@ class GuardedLlmClientTest extends IntegrationTestBase {
 
     private final AtomicInteger providerCalls = new AtomicInteger();
 
-    private LlmClient guarded(boolean disabled, int dailyCalls) {
+    private LlmClient guarded(boolean disabled, long dailyTokens) {
         Clock clock = Clock.fixed(NOW.atZone(KST).toInstant(), KST);
         LlmClient provider =
                 new UsageLoggingLlmClient(
@@ -46,7 +46,7 @@ class GuardedLlmClientTest extends IntegrationTestBase {
                         MockLlmClient.MODEL,
                         mapper);
         return new GuardedLlmClient(
-                provider, new LlmBudget(disabled, dailyCalls, budgetMapper, clock));
+                provider, new LlmBudget(disabled, dailyTokens, budgetMapper, clock));
     }
 
     private static LlmRequest request() {
@@ -54,11 +54,19 @@ class GuardedLlmClientTest extends IntegrationTestBase {
     }
 
     private void insertLog(String provider, boolean success, LocalDateTime at) {
+        insertLog(provider, success, at, 1000);
+    }
+
+    /** 입력·출력 토큰을 반씩 나눠 남긴다 (AX-1 AC17: 예산은 두 합을 센다). */
+    private void insertLog(String provider, boolean success, LocalDateTime at, int tokens) {
         jdbc.update(
-                "INSERT INTO llm_usage_logs (stage, provider, model, success, created_at)"
-                        + " VALUES ('overview', ?, 'wp2-model', ?, ?)",
+                "INSERT INTO llm_usage_logs (stage, provider, model, success, input_tokens,"
+                        + " output_tokens, created_at) VALUES ('overview', ?, 'wp2-model', ?, ?, ?,"
+                        + " ?)",
                 provider,
                 success,
+                tokens / 2,
+                tokens - tokens / 2,
                 at);
     }
 
@@ -71,7 +79,7 @@ class GuardedLlmClientTest extends IntegrationTestBase {
     void AC19_비상_스위치가_켜지면_공급자를_부르지_않고_LLM_503이고_로그가_없다() {
         int before = logRows();
 
-        assertThatThrownBy(() -> guarded(true, 1500).complete(request()))
+        assertThatThrownBy(() -> guarded(true, 20_000_000).complete(request()))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.LLM_503);
@@ -81,19 +89,19 @@ class GuardedLlmClientTest extends IntegrationTestBase {
     }
 
     @Test
-    void AC20_오늘_유료_공급자_행이_상한에_닿으면_막고_어제_행과_mock_행은_세지_않는다() {
+    void AX1_AC17_오늘_유료_공급자_토큰_합이_예산에_닿으면_막고_어제_행과_mock_행은_세지_않는다() {
         jdbc.update("DELETE FROM llm_usage_logs WHERE created_at >= ?", NOW.minusDays(2));
-        insertLog("gms", true, NOW.minusHours(1));
-        insertLog("gemini", false, NOW.minusHours(2)); // 실패 행도 센다
-        insertLog("mock", true, NOW.minusHours(1));
-        insertLog("ollama", true, NOW.minusHours(1));
-        insertLog("gms", true, NOW.minusDays(1)); // 어제
+        insertLog("gms", true, NOW.minusHours(1), 1000);
+        insertLog("gemini", false, NOW.minusHours(2), 1000); // 실패 행의 토큰도 센다
+        insertLog("mock", true, NOW.minusHours(1), 50_000);
+        insertLog("ollama", true, NOW.minusHours(1), 50_000);
+        insertLog("gms", true, NOW.minusDays(1), 50_000); // 어제
 
-        assertThat(guarded(false, 3).complete(request())).isNotNull();
+        assertThat(guarded(false, 3000).complete(request())).isNotNull();
         assertThat(providerCalls).hasValue(1);
 
-        insertLog("gms", false, NOW.minusMinutes(5));
-        assertThatThrownBy(() -> guarded(false, 3).complete(request()))
+        insertLog("openai", false, NOW.minusMinutes(5), 1000);
+        assertThatThrownBy(() -> guarded(false, 3000).complete(request()))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.LLM_503);
@@ -106,7 +114,7 @@ class GuardedLlmClientTest extends IntegrationTestBase {
         insertLog("openai", true, NOW.minusHours(1));
         insertLog("openai", false, NOW.minusHours(2));
 
-        assertThatThrownBy(() -> guarded(false, 2).complete(request()))
+        assertThatThrownBy(() -> guarded(false, 2000).complete(request()))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.LLM_503);
@@ -119,6 +127,6 @@ class GuardedLlmClientTest extends IntegrationTestBase {
         for (int i = 0; i < 3; i++) {
             insertLog("gms", true, NOW.minusDays(1).withHour(23));
         }
-        assertThat(guarded(false, 3).complete(request())).isNotNull();
+        assertThat(guarded(false, 3000).complete(request())).isNotNull();
     }
 }

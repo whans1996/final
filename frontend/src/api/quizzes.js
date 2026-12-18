@@ -4,7 +4,7 @@ import http from '@/api/http'
 
 /**
  * 분석의 퀴즈 (정답·해설·개념은 담지 않는다). 남의·없는 분석이면 404 ANALYSIS_404, 퀴즈가 없으면 404 QUIZ_404.
- * @returns {Promise<{ quizId: number, analysisId: number, questions: { id: number, no: number, question: string, choices: string[], type: 'MCQ' | 'OX' | 'CODE_BLANK', code: string | null }[], lastAttempt: { attemptId: number, score: number, total: number, createdAt: string } | null, owner: boolean, hiddenQuestions: { id: number, question: string, invalidated: boolean }[] }>}
+ * @returns {Promise<{ quizId: number, analysisId: number, questions: { id: number, no: number, question: string, choices: string[], type: 'MCQ' | 'OX' | 'CODE_BLANK', code: string | null, origin: 'PIPELINE' | 'EXPANDED' }[], lastAttempt: { attemptId: number, score: number, total: number, createdAt: string } | null, owner: boolean, hiddenQuestions: { id: number, question: string, invalidated: boolean }[] }>}
  */
 export function fetchAnalysisQuiz(analysisId) {
   return http.get(`/analyses/${analysisId}/quiz`).then((res) => res.data)

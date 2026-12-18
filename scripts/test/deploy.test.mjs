@@ -416,6 +416,9 @@ const NOT_PASSED_TO_BACKEND = {
   GMS_BASE_URL: 'GMS 주소는 application.yml 기본값 하나뿐이다',
   OPENAI_BASE_URL: 'OpenAI 주소는 application.yml 기본값 하나뿐이다 (O-1c, 바꾸면 OpenAI 키가 다른 곳으로 간다)',
   GMS_MODEL: '모델은 코드 기본값으로 고정한다 (평가 EV-3 기준과 같게)',
+  OPENAI_MODULE_MODEL: '단계 모델은 코드 기본값으로 고정한다 (AX-1 spec 6절, 평가와 같게)',
+  OPENAI_ROUTE_MODEL: '단계 모델은 코드 기본값으로 고정한다 (AX-1 spec 6절, 평가와 같게)',
+  OPENAI_CONCEPT_EXPAND_MODEL: '단계 모델은 코드 기본값으로 고정한다 (AX-1 spec 6절, 평가와 같게)',
   GEMINI_MODEL: '배포 공급자는 gms다. Gemini는 K2 임베딩만 쓴다',
   GEMINI_EMBEDDING_MODEL: '임베딩 모델은 코드 기본값으로 고정한다',
   OLLAMA_BASE_URL: '배포 VM(4GB)에는 Ollama를 넣지 않는다 (#391)',
@@ -783,7 +786,7 @@ test('O1b AC3 README 9절 .env 표의 키는 모두 compose backend environment�
     'AUTH_SIGNUP_LIMIT',
     'AUTH_REFRESH_LIMIT',
     'DEMO_PASSWORD',
-    'LLM_DAILY_CALL_LIMIT',
+    'LLM_DAILY_TOKEN_LIMIT',
   ]) {
     assert.ok(keys.includes(key), `README 9절 표에 ${key}가 없다 (spec AC1 ②)`);
   }

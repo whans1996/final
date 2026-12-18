@@ -34,4 +34,10 @@ public record QuizQuestionResponse(
                         allowableValues = {"MCQ", "OX", "CODE_BLANK"})
                 QuestionType type,
         @Schema(description = "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null", nullable = true)
-                String code) {}
+                String code,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "PIPELINE(분석 퀴즈)·EXPANDED(전체 파일에서 더 찾은 문항, AX-1 AC29)",
+                        example = "PIPELINE",
+                        allowableValues = {"PIPELINE", "EXPANDED"})
+                String origin) {}

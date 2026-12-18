@@ -72,6 +72,9 @@ public class SpringAiGmsLlmClient implements LlmClient {
         try {
             response = chatModel.call(new Prompt(new UserMessage(request.prompt()), options));
         } catch (OpenAIServiceException e) {
+            if (e.statusCode() == 429) {
+                throw LlmUnavailableException.rateLimited(provider, null);
+            }
             throw new LlmUnavailableException(provider + " " + e.statusCode());
         } catch (OpenAIException e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;

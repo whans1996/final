@@ -65,6 +65,24 @@ public class QuizSaveService {
         }
     }
 
+    /**
+     * 전체 파일 보강 문항 (AX-1 AC29). 퀴즈가 있으면 뒤에 덧붙이고(기존 문항·풀이 기록은 그대로), 없으면 퀴즈를 만들고 READY로 둔다. 비면 아무것도 하지
+     * 않는다.
+     */
+    @Transactional
+    public void appendExpanded(long analysisId, List<GeneratedQuestion> questions) {
+        if (questions.isEmpty()) {
+            return;
+        }
+        Quiz quiz = mapper.findByAnalysis(analysisId).orElse(null);
+        if (quiz == null) {
+            quiz = Quiz.of(analysisId, LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
+            mapper.insertQuiz(quiz);
+            analysisService.updateQuizStatus(analysisId, QuizStatus.READY);
+        }
+        mapper.insertExpandedQuestions(quiz.getId(), questions);
+    }
+
     /** questions가 비면 아무것도 하지 않는다. */
     private void insert(long analysisId, List<GeneratedQuestion> questions) {
         if (questions.isEmpty()) {
