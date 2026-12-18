@@ -460,6 +460,8 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
   })
 })
 
+const ROUTE_WAIT_MS = 5000
+
 describe('ConceptDetailView 글쓰기 버튼 (F-17 AC18)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
@@ -473,7 +475,10 @@ describe('ConceptDetailView 글쓰기 버튼 (F-17 AC18)', () => {
     const guest = await mountDetail()
     await guest.wrapper.find('[data-action="write-post"]').trigger('click')
     await flushPromises()
-    await vi.waitFor(() => expect(guest.router.currentRoute.value.path).toBe('/login'))
+    // 라우터 이동은 부하가 크면 waitFor 기본 1초를 넘길 수 있다 (#522)
+    await vi.waitFor(() => expect(guest.router.currentRoute.value.path).toBe('/login'), {
+      timeout: ROUTE_WAIT_MS,
+    })
     expect(guest.router.currentRoute.value.query).toEqual({
       redirect: '/community/write?conceptId=57',
     })
@@ -488,8 +493,9 @@ describe('ConceptDetailView 글쓰기 버튼 (F-17 AC18)', () => {
     await flushPromises()
     await member.wrapper.find('[data-action="write-post"]').trigger('click')
     await flushPromises()
-    await vi.waitFor(() =>
-      expect(member.router.currentRoute.value.fullPath).toBe('/community/write?conceptId=57'),
+    await vi.waitFor(
+      () => expect(member.router.currentRoute.value.fullPath).toBe('/community/write?conceptId=57'),
+      { timeout: ROUTE_WAIT_MS },
     )
   })
 })

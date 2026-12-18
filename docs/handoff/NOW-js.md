@@ -1,25 +1,25 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-19 00:15 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-1-fe-polish
+갱신: 2026-12-19 00:26 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-522-concept-detail-waitfor
 
 ## 현재 기능
 
-**UX-1 FE 전체 점검·수정 — 머지 대기** · PR #547 (`feature/UX-1-fe-polish` → develop) · CI 전부 ✅(E2E 스모크 포함) · Codex ✅ 79d86bf (지적 없음, 재리뷰 1회) · Opus/high
+**#522 FE 테스트 불안정 수정** · 브랜치 `feature/issue-522-concept-detail-waitfor` · Opus/medium
 
 ## 진행
-- ✅ 헤더 검색 칸 하나·목록(`/concepts`·`/community`) 숨김(회원·비회원) · AC51 StateIcon·형광펜 연하게·RedPen 테두리 · AC52 능력단위 하나·쪽 · AC53 확인 문항 정답 원문(BE `answerText`·FE `checkAnswerText`)·근거 위치 목록 · AC54 게시판 칩·댓글 아이콘·`danger-outline` · AC55 404·랜딩 칩·프로필 통계·지난 챌린지 · AC63 팀 문구·꺼진 버튼 회색+안내 · 피드→소식 · 샘플 0개 /#sample 버튼 · 프로젝트 삭제 외곽선
-- ✅ verify all(BE 커버리지 95.3%), reviewer 반드시 2·권장 7 반영, 06 UX-1 사진 11장·spec 이후 변경 메모·결정로그 2행, 로드맵·04·05 UX-1 완료(12/19)
-- 뺀 것(PR 본문): 관리자 메뉴 하나로(AC55), 3D 층 판 각도, A 영역 남은 ■□(TodayReviewView·answerState·JobBadge), 확인 문항 오답 문체 맞추기(API 변경 필요)
+- ✅ 12-19 UX-1 FE 전체 점검·수정 머지 (PR #547). 12-19 사용자 판단: FE는 더 손보지 않는다
+- ✅ #522 `frontend/src/views/__tests__/ConceptDetailView.spec.js` F-17 AC18 글쓰기 버튼 테스트의 라우터 이동 `vi.waitFor` 두 곳에 `{ timeout: ROUTE_WAIT_MS }`(5초). 단독 실행 48건 통과
+- 같은 패턴(라우터 이동 waitFor 기본 1초)이 다른 spec 10여 곳에 있으나 실패 보고가 없어 그대로 둠 (PR 본문에 적음)
 
 ## 바로 다음 할 일
-1. 사용자가 GitHub에서 PR #547 머지 (develop이 그사이 바뀌었으면 먼저 `git merge origin/develop` → push → CI 확인)
-2. 머지 뒤 BE 끄기(8080 bootRun), `docker stop waycode-shots-mysql`, develop으로 `git switch develop && git pull`
-3. 12/21~ REL-1 (리허설 2회·보고서·발표 자료·제출 zip). AU-1(A)이 머지되면 바뀐 화면 다시 점검
+1. #522 PR CI·Codex 확인 → 사용자 머지 (`Closes #522`)
+2. 12/21~12/24 REL-1 (A와 공통): 리허설 2회(`node scripts/demo.mjs --demo …`, 사전 분석 ID·DEMO_PASSWORD는 A에게), 보고서(`docs/산출물/10-최종보고서.md`), 발표 자료, 산출물 06 스크린샷·07·Schema.sql 재생성, 제출 zip, GitLab push는 사람
+3. A의 AU-1(#546)·NU-3 머지 뒤 develop 받기. PR #547 본문의 "A와 정할 것" 3건은 B가 더 고치지 않으니 A가 처리하거나 그대로 두기로 전달
 
 ## 막힌 점 / 결정 필요
-- 없음. A의 AU-1이 이 PR보다 늦게 머지되면 A가 충돌 정리(겹치는 파일은 결정로그·로드맵 행뿐)
+- 배포 사이트 샘플 체험·공개 분석이 비어 있음 → A 운영(AU-1 H3 `SAMPLE_ANALYSIS_IDS`)
 
 ## 주의
-- BE 8080 = `DB_URL=jdbc:mysql://127.0.0.1:3307/vibenote_shots`(shots/shots-local) `local,demo`. 끝나면 BE 끄고 컨테이너는 stop만
-- 배포 사이트는 손님으로만, AI 부르는 동작 금지. 과금 LLM 금지. eval 내용 기록 금지. Gradle 한 번에 하나. stash pop 금지
+- 촬영용 DB 다시 쓰기: `docker start waycode-shots-mysql` + BE `DB_URL=jdbc:mysql://127.0.0.1:3307/vibenote_shots`(shots/shots-local) `local,demo`. 끝나면 `docker rm -f`
+- 과금 LLM 금지(mock). eval 내용 기록 금지. Gradle 한 번에 하나. stash pop 금지
