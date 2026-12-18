@@ -3,6 +3,7 @@ package com.vibenote.learning;
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
 import com.vibenote.learning.dto.LearningCalendarResponse;
+import com.vibenote.learning.dto.LearningHeatmapResponse;
 import com.vibenote.learning.dto.LearningSummaryResponse;
 import com.vibenote.learning.dto.NcsProgressResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -56,6 +57,29 @@ public class LearningController {
                     @RequestParam(required = false)
                     String month) {
         return learningCalendarService.month(user.id(), month);
+    }
+
+    @Operation(
+            summary = "최근 N주 학습 히트맵",
+            description =
+                    "(weeks-1)주 전 월요일부터 오늘(KST)까지 퀴즈 답·복습 평가가 있는 날의 수를 날짜순으로 준다. 기록 없는 날은 빼고"
+                            + " 보낸다. 대시보드 학습 히트맵이 쓴다 (AU-1 AC50).")
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @ApiResponse(
+            responseCode = "400",
+            description = "weeks가 1~26 밖이거나 정수가 아님 (COMMON_400, details.weeks)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/users/me/learning-heatmap")
+    public LearningHeatmapResponse getHeatmap(
+            @AuthenticationPrincipal AuthUser user,
+            @Parameter(description = "주 수 1~26. 없으면 12", example = "12")
+                    @RequestParam(required = false)
+                    String weeks) {
+        return learningCalendarService.heatmap(user.id(), weeks);
     }
 
     @Operation(

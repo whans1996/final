@@ -23,6 +23,13 @@ export function fetchNcsProgress() {
  * days는 그달의 가입일~오늘만 온다 (status: MET 목표 채움·FREEZE 쉬는 날·READ 미달이지만 읽음·NONE).
  * @returns {Promise<{ month: string, dailyGoal: number, todayCount: number, streak: number, freezesLeft: number, milestone: number|null, hasPrevious: boolean, days: { date: string, count: number, status: 'MET'|'FREEZE'|'READ'|'NONE' }[] }>}
  */
+/** AU-1 AC50 최근 weeks주(기본 12) 히트맵: { from, to, days: [{ date, quiz, review }] } (기록 없는 날은 없다) */
+export function fetchLearningHeatmap(weeks) {
+  return http
+    .get('/users/me/learning-heatmap', { params: weeks ? { weeks } : {} })
+    .then((res) => res.data)
+}
+
 export function fetchLearningCalendar(month) {
   return http
     .get('/users/me/learning-calendar', { params: month ? { month } : {} })

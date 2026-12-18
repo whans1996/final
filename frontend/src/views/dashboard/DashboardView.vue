@@ -13,6 +13,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import RecommendationList from '@/components/recommendation/RecommendationList.vue'
 import MyChallengeList from '@/components/challenge/MyChallengeList.vue'
 import LearningCalendar from '@/components/dashboard/LearningCalendar.vue'
+import LearningHeatmap from '@/components/dashboard/LearningHeatmap.vue'
 import LearningSummaryPanel from '@/components/dashboard/LearningSummaryPanel.vue'
 import MyProjectsPanel from '@/components/dashboard/MyProjectsPanel.vue'
 import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
@@ -146,6 +147,12 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
         <BaseCard as="section" :class="PANEL" data-section="calendar">
           <h2 class="m-0">이번 달 학습</h2>
           <LearningCalendar />
+        </BaseCard>
+
+        <!-- AU-1 AC50 최근 12주 학습 히트맵 (스스로 불러온다) -->
+        <BaseCard as="section" :class="PANEL" data-section="learning-heatmap">
+          <h2 class="m-0">최근 12주</h2>
+          <LearningHeatmap />
         </BaseCard>
 
         <BaseCard as="section" :class="PANEL" data-section="ai-usage-panel">

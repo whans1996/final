@@ -2,6 +2,7 @@ package com.vibenote.team;
 
 import com.vibenote.team.domain.DayScore;
 import com.vibenote.team.domain.MemberActivity;
+import com.vibenote.team.domain.MemberDay;
 import com.vibenote.team.dto.WeakConceptResponse;
 import java.time.LocalDate;
 import java.util.List;
@@ -20,6 +21,10 @@ public interface TeamStatusMapper {
      * 않는다.
      */
     List<MemberActivity> findActivities(
+            @Param("teamId") long teamId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** 지금 팀 멤버의 from~to 하루 퀴즈·복습 수 (AU-1 AC50 주간 추이). 기록 없는 날은 없다. 공개 수준은 Service가 거른다. */
+    List<MemberDay> findMemberDays(
             @Param("teamId") long teamId, @Param("from") LocalDate from, @Param("to") LocalDate to);
 
     /** userId의 퀴즈 풀이를 날짜(KST)별로 합친다 (from~to 양끝 포함, AC27 서랍). 풀이가 없는 날은 없다. */

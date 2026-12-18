@@ -242,8 +242,8 @@ PR과 별도로 사람이 한다. 끝나면 O-1b PR②(최종 배포 기록)에 
 
 ### 응답 필드 추가: 대시보드·팀 그래프 (AC50)
 
-- `GET /api/users/me/learning-calendar?weeks=12` (새, Tag `학습`) → `{ "days": [{ "date": "2026-12-18", "quiz": 3, "review": 2 }] }` (기존 출석·풀이 기록 집계, 기록 없는 날은 빼고 보냄)
-- 팀 현황 응답에 `weekly: [{ "weekStart": "2026-11-30", "quiz": 12, "review": 8 }]` (최근 4주) 추가
+- `GET /api/users/me/learning-heatmap?weeks=12` (새, Tag `회원`. 구현 때 기존 달 달력 `learning-calendar` 응답 형식을 바꾸지 않게 경로를 나눔) → `{ "from": "2026-09-28", "to": "2026-12-18", "days": [{ "date": "2026-12-18", "quiz": 3, "review": 2 }] }` (`learning_days` 집계, from = (weeks-1)주 전 월요일, 기록 없는 날은 빼고 보냄, weeks 1~26 밖·정수 아님은 400 `details.weeks`)
+- 팀 현황 응답에 `weekly: [{ "weekStart": "2026-11-30", "quiz": 12, "review": 8 }]` (이번 주 포함 최근 4주, KST 월요일 시작, 오래된 순) 추가. 요약처럼 숨김 멤버는 빼고, 요약 합계를 가리는 팀(#454 `totalsHidden`)이면 `null`
 - 능력단위 막대는 기존 직무 역량 응답을 쓴다 (API 변경 없음)
 
 ### 기존 API 동작 변경 (계약 형태 그대로)
@@ -306,7 +306,7 @@ PR과 별도로 사람이 한다. 끝나면 O-1b PR②(최종 배포 기록)에 
 | AC43~AC48 | `ProjectInterviewView.spec.js`, `interviewFlow.spec.js` | Vitest |
 | AC44·AC45 BE | `InterviewFeedbackParserTest#AU1_AC44_*`, `InterviewAnswerControllerTest#AU1_AC45_*` | 단위·MockMvc |
 | AC49~AC63 | 해당 화면 `*.spec.js` + ui-verifier | Vitest·화면 |
-| AC50 BE | `LearningCalendarControllerTest`, `TeamStatusServiceTest#AC50_*` | MockMvc |
+| AC50 BE | `LearningCalendarApiTest#AU1_AC50_*`, `TeamStatusControllerTest#AU1_AC50_*` / FE `LearningHeatmap.spec`·`TeamWeeklyBars.spec` | MockMvc·Vitest |
 | AC65 | `DemoSeedTest#AC65_*` | 통합 |
 | AC66·AC67 | `demo.mjs --ci`, ui-verifier | E2E·화면 |
 

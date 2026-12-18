@@ -18,6 +18,7 @@ import MemberStatusDrawer from '@/components/team/MemberStatusDrawer.vue'
 import PeerQuestionPanel from '@/components/team/PeerQuestionPanel.vue'
 import TeamMemberStatusList from '@/components/team/TeamMemberStatusList.vue'
 import TeamStatusSummary from '@/components/team/TeamStatusSummary.vue'
+import TeamWeeklyBars from '@/components/team/TeamWeeklyBars.vue'
 import WeakSpots from '@/components/team/WeakSpots.vue'
 
 const route = useRoute()
@@ -177,6 +178,8 @@ function onProjectChange(event) {
               @ask="onAsk"
             />
             <TeamStatusSummary :summary="data.summary" />
+            <!-- AU-1 AC50 최근 4주 추이 (합계를 숨기는 팀은 weekly가 null) -->
+            <TeamWeeklyBars v-if="data.weekly?.length" :weeks="data.weekly" />
 
             <section class="flex min-w-0 flex-col gap-3">
               <h2 class="m-0 text-lg">멤버</h2>

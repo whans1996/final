@@ -5891,6 +5891,56 @@
         "required" : [ "dailyGoal", "days", "freezesLeft", "hasPrevious", "month", "streak", "todayCount" ],
         "type" : "object"
       },
+      "LearningHeatmapDay" : {
+        "description" : "히트맵 하루",
+        "properties" : {
+          "date" : {
+            "example" : "2026-12-18",
+            "format" : "date",
+            "type" : "string"
+          },
+          "quiz" : {
+            "description" : "퀴즈 답 수",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "review" : {
+            "description" : "복습 평가 수",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "date", "quiz", "review" ],
+        "type" : "object"
+      },
+      "LearningHeatmapResponse" : {
+        "description" : "최근 N주 날짜별 퀴즈 답·복습 평가 수 (대시보드 히트맵)",
+        "properties" : {
+          "days" : {
+            "description" : "퀴즈·복습이 있는 날만 날짜순",
+            "items" : {
+              "$ref" : "#/components/schemas/LearningHeatmapDay"
+            },
+            "type" : "array"
+          },
+          "from" : {
+            "description" : "첫날 = (weeks-1)주 전 월요일 (KST)",
+            "example" : "2026-09-28",
+            "format" : "date",
+            "type" : "string"
+          },
+          "to" : {
+            "description" : "끝날 = 오늘 (KST)",
+            "example" : "2026-12-18",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "days", "from", "to" ],
+        "type" : "object"
+      },
       "LearningPathResponse" : {
         "properties" : {
           "learned" : {
@@ -12020,6 +12070,13 @@
             "example" : "2026-12-08",
             "format" : "date",
             "type" : "string"
+          },
+          "weekly" : {
+            "description" : "이번 주를 포함한 최근 4주(KST 월요일 시작, 오래된 순) 팀 퀴즈·복습 수. 숨김 멤버는 빼고, 요약 합계를 가리는 팀(summary.totalsHidden)이면 null (AU-1 AC50)",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamWeekResponse"
+            },
+            "type" : [ "array", "null" ]
           }
         },
         "required" : [ "days", "from", "members", "projects", "summary", "to" ],
@@ -12159,6 +12216,30 @@
           }
         },
         "required" : [ "analysisId", "memberCount", "members", "modules", "projectName", "questionCount", "sharedBy", "solvedMemberCount", "totalsHidden" ],
+        "type" : "object"
+      },
+      "TeamWeekResponse" : {
+        "description" : "팀 주간 추이 한 주 (KST 월요일 시작)",
+        "properties" : {
+          "quiz" : {
+            "description" : "퀴즈 답 수",
+            "example" : 12,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "review" : {
+            "description" : "복습 평가 수",
+            "example" : 8,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "weekStart" : {
+            "example" : "2026-11-30",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "quiz", "review", "weekStart" ],
         "type" : "object"
       },
       "TestedBy" : {
@@ -26500,6 +26581,56 @@
           }
         },
         "summary" : "내 학습 달력·연속 학습",
+        "tags" : [ "회원" ]
+      }
+    },
+    "/api/users/me/learning-heatmap" : {
+      "get" : {
+        "description" : "(weeks-1)주 전 월요일부터 오늘(KST)까지 퀴즈 답·복습 평가가 있는 날의 수를 날짜순으로 준다. 기록 없는 날은 빼고 보낸다. 대시보드 학습 히트맵이 쓴다 (AU-1 AC50).",
+        "operationId" : "getHeatmap",
+        "parameters" : [ {
+          "description" : "주 수 1~26. 없으면 12",
+          "example" : 12,
+          "in" : "query",
+          "name" : "weeks",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LearningHeatmapResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "weeks가 1~26 밖이거나 정수가 아님 (COMMON_400, details.weeks)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          }
+        },
+        "summary" : "최근 N주 학습 히트맵",
         "tags" : [ "회원" ]
       }
     },
