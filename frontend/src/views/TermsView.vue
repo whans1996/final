@@ -27,10 +27,15 @@ onMounted(async () => {
 
 const anchor = (id) => `terms-${id}`
 
-// 4절 그림: terms.js transfer 항목(외부 AI·임베딩·저장소·보내지 않는 것)을 한 줄씩 줄였다
+// 4절 그림: terms.js transfer 항목(외부 AI·모든 파일 해설·임베딩·저장소·보내지 않는 것)을 한 줄씩 줄였다 (#544)
 const TRANSFER_FLOW = [
   { from: '선정한 주요 파일·분석 결과 일부', to: 'OpenAI', note: '설명·퀴즈·면접 질문' },
-  { from: '질문과 후보 코드 조각', to: 'Google Gemini 임베딩', note: '묻기 탭' },
+  { from: '나머지 코드 파일', to: 'OpenAI', note: '모든 파일 해설' },
+  {
+    from: '질문·코드 조각·파일 요약',
+    to: 'Google Gemini 임베딩',
+    note: '묻기 탭 · 모든 파일 해설',
+  },
   { from: '공개 저장소 주소', to: 'GitHub · GitLab', note: '코드를 받아 옴' },
   { from: '이메일 · 비밀번호', to: '보내지 않아요', blocked: true },
 ]

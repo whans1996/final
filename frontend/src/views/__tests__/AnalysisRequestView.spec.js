@@ -193,7 +193,7 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
   it('AX1_AC1 한 줄 도식과 모든 파일 해설 스위치(기본 켬)가 보이고, 긴 안내는 자세히 안에 있다', async () => {
     const { wrapper } = await mountRequest()
     expect(wrapper.find('[data-role="transfer-flow"]').text()).toBe(
-      '내 코드 → 비밀·설정값 제거 → OpenAI → 설명',
+      '내 코드 → 비밀로 보이는 값 가림 → OpenAI → 설명',
     )
     const toggle = wrapper.find('input[name="fullAnalysis"]')
     expect(toggle.attributes('role')).toBe('switch')
@@ -1201,5 +1201,50 @@ describe('AnalysisRequestView NU-3 (AC23·AC25)', () => {
 
     await wrapper.find('input[name="level"][value="BEGINNER"]').setValue(true)
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
+  })
+})
+
+describe('AnalysisRequestView 전송 범위 문구 (#544)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+  })
+
+  it('#544 동의 안내는 실제 전송 범위대로 선정 파일(설정 파일 포함)은 비밀 값만 가린 원문, 모든 파일 해설의 값 제거 대상·Gemini 미리 임베딩, 끈 뒤에도 나가는 경로, 읽지 않는 파일을 밝힌다', async () => {
+    const { wrapper } = await mountRequest()
+    const notice = wrapper.get('[data-role="transfer-notice"]')
+    const text = notice.text()
+    // 훑기 쉽게 항목으로 나눈다 (분석 · 모든 파일 해설 · 묻기·AI 설명 받기 · 읽지 않는 것 · 장애 때)
+    expect(notice.findAll('li').length).toBeGreaterThanOrEqual(5)
+
+    // 자세히 설명할 파일: 설정 파일도 포함될 수 있고 비밀로 보이는 값만 가린다
+    expect(text).toContain('선정한 주요 파일이 외부 AI 모델(OpenAI)로 전송돼요')
+    expect(text).toContain(
+      'application.yml·build.gradle·package.json 같은 설정 파일도 포함될 수 있어요',
+    )
+    expect(text).toContain('비밀로 보이는 값만 가린 원문')
+    // 모든 파일 해설: 나머지 파일, 값을 모두 지우는 것은 정해진 형식뿐, 분석 뒤 Gemini 임베딩
+    expect(text).toContain('모든 파일 해설을 켜면 나머지 코드 파일도')
+    expect(text).toContain(
+      'yml·yaml·properties·application*.json 파일과 vite.config.js처럼 이름에 .config.가 든 파일은 값을 모두 지우고 키 이름만 보내요',
+    )
+    expect(text).toContain('그 밖의 파일(package.json·build.gradle 등)은 비밀로 보이는 값만 가려요')
+    expect(text).toContain(
+      '설정 파일을 뺀 코드 조각과 파일 요약을 Google Gemini 임베딩으로 미리 보내요',
+    )
+    // 꺼도 나가는 경로: 묻기 탭 답변·AI 설명 받기
+    expect(text).toContain('묻기 탭 답변')
+    expect(text).toContain('AI 설명 받기')
+    // 아예 읽지 않는 것
+    expect(text).toContain('.env·키 파일(.pem 등)·숨은 폴더는 아예 읽지 않아요')
+    // 넓게 읽히던 예전 문장은 없다
+    expect(text).not.toContain('설정 파일은 값을 지운 채 이름만 보내요')
+  })
+
+  it('#544 모든 파일 해설을 끈 안내는 "분석 때는" 선정 파일만 보낸다고 범위를 한정한다', async () => {
+    const { wrapper } = await mountRequest()
+    await wrapper.find('input[name="fullAnalysis"]').setValue(false)
+    const hint = wrapper.text()
+    expect(hint).toContain('분석 때는 자세히 설명할 파일만 보내요')
   })
 })
