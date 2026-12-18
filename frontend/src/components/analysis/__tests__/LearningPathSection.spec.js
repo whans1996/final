@@ -77,7 +77,8 @@ describe('LearningPathSection (UC-8 L2)', () => {
     ])
     expect(rows[0].get('[data-role="path-origin"]').text()).toBe('선수 개념')
     expect(rows[1].get('[data-role="path-origin"]').text()).toBe('내 코드')
-    expect(rows[1].text()).toContain('2단계')
+    // AU-1 AC35: 번호는 경로 순서 하나뿐이고 "n단계" 깊이 표시는 없다
+    expect(rows[1].text()).not.toContain('단계')
 
     expect(wrapper.findAll('[data-next]')).toHaveLength(1)
     expect(rows[1].attributes('aria-current')).toBe('step')

@@ -381,7 +381,7 @@ describe('AnalysisConceptsTab 여러 장 복습에 담기 (WP-7b AC29)', () => {
     for (const box of boxes) await box.setValue(true)
 
     const button = wrapper.find('[data-action="bulk-review"]')
-    expect(button.text()).toBe('선택한 3개 복습에 담기')
+    expect(button.text()).toBe('3장 복습에 담기')
     await button.trigger('click')
     await flushPromises()
 
@@ -407,7 +407,7 @@ describe('AnalysisConceptsTab 여러 장 복습에 담기 (WP-7b AC29)', () => {
     expect(wrapper.find('[data-message="bulk-review-error"]').text()).toBe(
       '입력값이 올바르지 않아요.',
     )
-    expect(wrapper.find('[data-action="bulk-review"]').text()).toBe('선택한 1개 복습에 담기')
+    expect(wrapper.find('[data-action="bulk-review"]').text()).toBe('1장 복습에 담기')
   })
 
   it('WP5_AC10 코드로 확인한 줄(startLine)이 있으면 그 줄 범위와 함께 select-file을 낸다', async () => {
@@ -420,5 +420,51 @@ describe('AnalysisConceptsTab 여러 장 복습에 담기 (WP-7b AC29)', () => {
     await wrapper.find('[data-action="open-file"]').trigger('click')
 
     expect(wrapper.emitted('select-file')).toEqual([[102, '8-15']])
+  })
+})
+
+describe('AnalysisConceptsTab 순서·담기 (AU-1 AC36·AC37)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('AC36 줄 근거(CODE)가 있는 개념이 먼저, 근거 없는 개념은 뒤 "먼저 알면 좋은 개념" 묶음이다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [
+        item({ concept: { ...item().concept, id: 1, name: '트랜잭션' }, grade: 'AI' }),
+        item({ concept: { ...item().concept, id: 2, name: 'DI' }, grade: 'CODE' }),
+      ],
+      pendingCount: 0,
+      hiddenConcepts: [],
+    })
+    const wrapper = await mountTab()
+    const sections = wrapper.findAll('[data-concept-section]')
+    expect(sections.map((s) => s.attributes('data-concept-section'))).toEqual(['code', 'prereq'])
+    expect(sections[0].text()).toContain('DI')
+    expect(sections[1].get('h3').text()).toContain('먼저 알면 좋은 개념')
+    expect(sections[1].text()).toContain('트랜잭션')
+  })
+
+  it('AC37 하나 이상 고르면 목록 위에 "N장 복습에 담기"가 나오고, 숨기기는 작은 글자 버튼이다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [item({ grade: 'CODE' })],
+      pendingCount: 0,
+      hiddenConcepts: [],
+    })
+    const wrapper = mount(AnalysisConceptsTab, {
+      props: { analysisId: 42, canAddReview: true, owner: true },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-role="bulk-review-bar"]').exists()).toBe(false)
+    await wrapper.get('input[type="checkbox"]').setValue(true)
+    const bar = wrapper.get('[data-role="bulk-review-bar"]')
+    expect(bar.get('[data-action="bulk-review"]').text()).toBe('1장 복습에 담기')
+    const follows = (a, b) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(bar.element, wrapper.get('[data-concept-item]').element)).toBe(true)
+    const hide = wrapper.get('[data-action="hide-concept"]')
+    expect(hide.element.tagName).toBe('BUTTON')
+    expect(hide.classes()).toContain('text-xs')
   })
 })

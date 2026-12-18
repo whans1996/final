@@ -1,6 +1,7 @@
 <script setup>
 // UC-8 L2 개념 탭 맨 위 "학습 경로". 이 분석의 개념과 그 선수 개념을 선수 관계 순서로 보인다.
 // 다음에 배울 단계(첫 비학습)에만 형광펜과 "이 개념부터 보기". 상태는 글자로(✓ 학습함·읽음·아직).
+// AU-1 AC35: 번호는 하나(경로 순서 order)만 보인다. 선수 깊이(stage)는 따로 적지 않는다. "n개 학습함"은 퀴즈를 맞히거나 복습을 끝낸 개념만 센다(BE).
 // 앞 8단계를 보이고 나머지는 "나머지 n단계 보기"로 연다. 빈 경로·읽기 실패면 구획을 그리지 않는다 (개념 목록은 그대로, spec AC6)
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -77,7 +78,6 @@ function isNext(step) {
           }}</span>
         </div>
         <p class="m-0 flex flex-wrap gap-x-2 text-sm text-text-muted">
-          <span>{{ step.stage }}단계</span>
           <span data-role="path-origin">{{
             step.origin === 'CODE' ? '내 코드' : '선수 개념'
           }}</span>

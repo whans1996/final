@@ -85,7 +85,20 @@ onMounted(load)
   <section
     :class="['flex max-w-[980px] flex-col gap-4', props.embedded ? undefined : 'mx-auto py-8']"
   >
-    <component :is="props.embedded ? 'h2' : 'h1'">오답 노트</component>
+    <!-- AU-1 AC34: 제목은 한 겹 ("오답 노트" + 문항 수) -->
+    <component
+      :is="props.embedded ? 'h2' : 'h1'"
+      class="m-0 flex flex-wrap items-baseline gap-2.5"
+      data-role="wrong-title"
+    >
+      오답 노트
+      <span
+        v-if="note && note.totalCount > 0"
+        class="text-base font-normal text-text-muted"
+        data-message="total"
+        >{{ note.totalCount }}문항</span
+      >
+    </component>
 
     <AsyncState
       :loading="loading"
@@ -105,16 +118,13 @@ onMounted(load)
       </template>
 
       <template v-if="note">
-        <div class="flex flex-col gap-1">
-          <p class="text-xl font-bold" data-message="total">다시 볼 문항 {{ note.totalCount }}개</p>
-          <p
-            v-if="note.totalCount > shownCount"
-            class="text-sm text-text-muted"
-            data-message="truncated"
-          >
-            최근 {{ shownCount }}개를 보여 줘요.
-          </p>
-        </div>
+        <p
+          v-if="note.totalCount > shownCount"
+          class="m-0 text-sm text-text-muted"
+          data-message="truncated"
+        >
+          최근 {{ shownCount }}개를 보여 줘요.
+        </p>
 
         <section
           v-for="group in visibleGroups"
