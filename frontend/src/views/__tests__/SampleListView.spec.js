@@ -72,6 +72,15 @@ describe('SampleListView', () => {
     expect(wrapper.find('[data-empty]').text()).toBe('준비된 샘플이 없어요')
   })
 
+  it('UX-1 샘플이 없으면 비회원에게 랜딩 예시 분석(/#sample)으로 가는 버튼을 보인다, 회원에게는 없다', async () => {
+    samplesApi.fetchSamples.mockResolvedValue([])
+    const { wrapper } = await mountList()
+    expect(wrapper.find('[data-action="landing-sample"]').attributes('href')).toBe('/#sample')
+
+    const member = await mountList({ login: true })
+    expect(member.wrapper.find('[data-action="landing-sample"]').exists()).toBe(false)
+  })
+
   it('AC16 실패하면 메시지와 다시 시도', async () => {
     samplesApi.fetchSamples.mockRejectedValueOnce(
       apiError(500, { code: 'COMMON_500', message: '서버 오류가 발생했습니다.' }),
