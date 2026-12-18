@@ -216,6 +216,30 @@ class ConfigValueStripperTest {
     }
 
     @Test
+    void AC7_js_문자열의_백슬래시_줄_이어쓰기도_한_값으로_지우고_줄_수는_그대로다_Codex_리뷰() {
+        for (String nl : new String[] {"\n", "\r\n"}) {
+            String src =
+                    "export default {"
+                            + nl
+                            + "  endpoint: 'internal\\"
+                            + nl
+                            + ".example',"
+                            + nl
+                            + "  other: \"a\\"
+                            + nl
+                            + "secret-tail\","
+                            + nl
+                            + "};"
+                            + nl;
+            String js = ConfigValueStripper.strip("vite.config.js", src);
+            assertThat(js)
+                    .doesNotContain("internal", ".example", "secret-tail")
+                    .contains("endpoint: '«값 제거»'", "other: '«값 제거»'");
+            assertThat(js.split("\n", -1)).hasSameSizeAs(src.split("\n", -1));
+        }
+    }
+
+    @Test
     void AC7_설정_파일이_아니면_그대로다() {
         String java = "String password = \"abc\";";
         assertThat(ConfigValueStripper.strip("src/A.java", java)).isEqualTo(java);

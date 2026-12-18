@@ -34,13 +34,17 @@ public final class ConfigValueStripper {
             Pattern.compile(
                     "\"(?:[^\"\\\\]|\\\\.)*\"(\\s*:)?|-?\\d[\\d.eE+-]*|\\btrue\\b|\\bfalse\\b|\\bnull\\b");
     // JS 설정: 주석(group 1)은 둔다. 문자열·템플릿(group 2)과 숫자(group 3)는 지우되, 객체 키 문자열({ 또는 , 뒤, : 앞)과 모듈
-    // 이름(import·from·require( 뒤)은 둔다
+    // 이름(import·from·require( 뒤)은 둔다. 따옴표 문자열은 백슬래시 줄 이어쓰기(LF·CRLF)까지 한 문자열로 소비한다 (Codex 리뷰)
     private static final Pattern JS_TOKEN =
             Pattern.compile(
                     "(//[^\\n"
                         + "]*|/\\*[\\s\\S]*?\\*/)|('(?:[^'\\\\\\n"
-                        + "]|\\\\.)*'|\"(?:[^\"\\\\\\n"
-                        + "]|\\\\.)*\"|`(?:[^`\\\\]|\\\\.)*`)"
+                        + "]|\\\\(?:\\r"
+                        + "\\n"
+                        + "|[\\s\\S]))*'|\"(?:[^\"\\\\\\n"
+                        + "]|\\\\(?:\\r"
+                        + "\\n"
+                        + "|[\\s\\S]))*\"|`(?:[^`\\\\]|\\\\[\\s\\S])*`)"
                         + "|((?<![\\w$.])(?:0[xXoObB][\\da-fA-F_]+|\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d+)?|\\.\\d+)n?(?![\\w$]))");
     private static final Pattern JS_MODULE_BEFORE =
             Pattern.compile("(?:\\bfrom|\\bimport|\\brequire\\s*\\(|\\bimport\\s*\\()\\s*$");
@@ -90,7 +94,11 @@ public final class ConfigValueStripper {
             if (m.group(1) != null) {
                 keep = m.group();
             } else if (m.group(2) != null) {
-                keep = jsKeyOrModule(content, m.start(), m.end()) ? m.group() : "'" + REMOVED + "'";
+                // 여러 줄 문자열을 지워도 줄 번호가 그대로이게 줄바꿈 수만큼 남긴다
+                keep =
+                        jsKeyOrModule(content, m.start(), m.end())
+                                ? m.group()
+                                : "'" + REMOVED + "'" + "\n".repeat(newlines(m.group()));
             } else {
                 keep = REMOVED;
             }
@@ -98,6 +106,10 @@ public final class ConfigValueStripper {
         }
         m.appendTail(out);
         return out.toString();
+    }
+
+    private static int newlines(String s) {
+        return (int) s.chars().filter(c -> c == '\n').count();
     }
 
     /** 객체 키 문자열({ 또는 , 뒤이고 : 앞)이거나 모듈 이름(import·from·require( 뒤)인가. */
