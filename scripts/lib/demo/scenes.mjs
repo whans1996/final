@@ -151,7 +151,8 @@ async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
   const flowValue = await overlay.locator('option:not([value=""])').first().getAttribute('value');
   await overlay.selectOption(flowValue);
   await page.waitForURL((url) => url.searchParams.get('flow') === flowValue);
-  await page.getByRole('button', { name: '범례 보기' }).click();
+  // AU-1 AC21: 그림 범례는 늘 보이고, 글 범례(흐름 선로 설명)는 "범례 자세히" 안에 접혀 있다
+  await page.getByRole('button', { name: '범례 자세히' }).click();
   await page.locator('[data-role=legend]:has-text("굵은 선 = 흐름"), [data-message=flow-off-map]').first().waitFor();
 
   // 수준 전환 (WP-6 F3): 입문 → 주니어로(지금이 입문이 아니면 입문으로) 바꾸면 같은 파일의 설명 글이 바뀐다. mock은 빨라 "만드는 중"은 요구하지 않는다

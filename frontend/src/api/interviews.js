@@ -42,7 +42,7 @@ export const ANSWER_MAX = 2000
  * @typedef {{ quote: string, correction: string, concept: { id: number, name: string }|null }} ConceptError
  * @typedef {{ conceptId: number, conceptName: string|null, action: 'ADDED'|'ALREADY_PLANNED'|'CARD_PENDING'|'NO_CARD', planDate: string|null }} FeedbackReview
  * @typedef {{ grade: 'GOOD'|'PARTIAL'|'WEAK', coveredPoints: number[], missedPoints: number[], conceptErrors: ConceptError[], advice: string, review: FeedbackReview[], hint: string|null, followUp: string|null }} InterviewFeedback
- * @typedef {{ id: number, questionId: number, status: 'PENDING'|'DONE'|'FAILED', answer: string, errorCode: string|null, errorMessage: string|null, createdAt: string, feedbackAt: string|null, feedback: InterviewFeedback|null, version: number, followUpOf: number|null, followUpQuestion: string|null, elapsedSeconds: number|null }} InterviewAnswer
+ * @typedef {{ id: number, questionId: number, status: 'PENDING'|'DONE'|'FAILED', answer: string, errorCode: string|null, errorMessage: string|null, createdAt: string, feedbackAt: string|null, feedback: InterviewFeedback|null, version: number, followUpOf: number|null, followUpQuestion: string|null, followUpNo: number|null, followUpKeyPoints: string[]|null, elapsedSeconds: number|null }} InterviewAnswer
  */
 
 /**
