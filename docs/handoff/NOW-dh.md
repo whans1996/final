@@ -3,28 +3,28 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-18 18:44 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/ST-1-deliverables
+갱신: 2026-12-18 20:42 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-546-deploy-audit
 
 ## 현재 기능
 
-**ST-1 산출물 마무리** (A + B 몫 03·06·09, 사용자 12-18 지시) · 브랜치 `feature/ST-1-deliverables` · PR #542 · 로드맵 ST-1 (12/15~12/20) · Opus/medium
-함께 진행 중: **O-1b 최종 배포** · 브랜치 `feature/O-1b-final-deploy` (PR① #534 머지, 사람 배포 → PR② 기록 대기)
+**AU-1 배포 점검(12-18) 반영** (이슈 #546, 하나의 PR) · 브랜치 `feature/issue-546-deploy-audit` · spec `docs/specs/AU-1-deploy-audit-1218.md` (DRAFT) · 로드맵 AU-1 (12/18~12/20, 행 추가 예정) · Opus/high
+함께 진행 중: **O-1b 최종 배포** · 브랜치 `feature/O-1b-final-deploy` (PR② 기록 대기, 사람 작업)
 
 ## 진행
 
-- [x] 07·Schema.sql 재생성 변경 없음, 08·03(erd.png V70)·09·datasets.json·로드맵·WBS·결정로그, reviewer 9건 반영, Codex ✅ 6b07337
-- [x] 06 최종 화면 53절 106장 재촬영 (#541·#543 머지 뒤, 면접 탭 → 묻기 탭, 표로 보기 추가) 7426f258
-- [x] #545 머지 반영: develop 병합(09 고지·동의 충돌은 #545 기준으로 합침), SC-05 재촬영 + 동의 영역 한 쌍(108장)
-- [ ] PR #542 CI·Codex 재확인 → 사람 머지
-- [ ] O-1b 사람: 새 태그(AX-1 포함) → VM → OpenAI 전환(AC5) → 사전 분석(AC6~AC9) → PR②
+- [x] 이슈 #546·점검 메모 읽기, 코드 확인(QuizResponseParser·QuizEvidence·QuizRegenerationRunner·StructureAnalyzer·StructureScope)
+- [x] 면접 공개 자료 8개 조사 → spec 2.6절
+- [x] spec 초안 AC1~AC68 (C1 B 버그 → C2 지도 → C3 파일 → C4 퀴즈·복습 → C5 면접 → C6 디자인 → C7 문구 → C8 운영)
+- [ ] 사용자 승인 + 9절 결정 4개 (아카이브 상한·기본 브랜치·청중 digest·문의)
+- [ ] /implement C1부터 (AC별 실패 테스트 먼저)
 
 ## 바로 다음 할 일
 
-1. PR #542: `node scripts/codex-review.mjs 542 --request --wait`, CI 초록 확인 → 사람이 GitHub에서 머지
-2. O-1b 사람(12/18~19): `deploy/README.md` 9절 ① 태그(develop 6530a54f 이후) → VM pull·`IMAGE_TAG`·up → ② `.env` OpenAI 전환 확인 → ③ 사전 분석·④ 자소서 → ⑤ 청중 코드·`DEMO_PASSWORD` → ⑥ 백업 → `preflight.sh` → ⑦ 시연 PC 복구
-3. O-1b 결과가 모이면 `feature/O-1b-final-deploy`에서 `git merge origin/develop` 뒤 PR② `docs(O-1b): 최종 배포 기록` (spec DONE, 로드맵·WBS·간트 실제 날짜, `Roadmap: O-1b`)
+1. 승인 받으면 spec 상태 APPROVED, 로드맵 `AU-1` 행(트랙 6 사용자점검, 12/18~12/20, Opus/high)·결정로그 한 줄 추가, `docs(AU-1): spec 승인` 커밋·push
+2. C1 AC1: `QuizResponseParserTest#AC1_규칙을_어긴_문항만_버리고_남은_문항은_살린다` red → `QuizResponseParser.parse`가 `DropStats` 반환하게
+3. AC7 재현: `StructureAnalyzerLargeRepoTest`로 이 저장소 크기 합성 입력(Java 400·JS/Vue 300) → 예산 소진 여부 확정. `StructureScope.limit` 나머지 순위를 층·최상위 패키지 round-robin으로(AC8)
 
 ## 막힌 점 · 주의
 
-- #251(.env 루트 읽기 제거)은 4대 PC 이전 확인이 필요해 넣지 않음
-- 실제 LLM 호출·VM 작업·`.env`·GitLab push는 사람이 한다
+- 승인 전 구현 금지. 실제 LLM·VM·`.env`·GitLab push는 사람
+- B 영역 파일(개념·커뮤니티·디자인 공통) 수정 → PR에서 @JoonseobKim 멘션
