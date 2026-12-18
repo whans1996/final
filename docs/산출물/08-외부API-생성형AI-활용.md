@@ -1,6 +1,6 @@
 # 외부 API 및 생성형 AI 활용 — 왜이코드
 
-> 작성 상태: 🟡 1절(서비스 AI: 모델·폴백·출력 형식·기준선)과 3절(개발 과정 AI 활용 구조) 작성, 2절과 v2 평가는 구현 후 작성 (WBS 5.5)
+> 작성 상태: ✅ 1절(서비스 AI: 모델·폴백·출력 형식·평가 1~5차·AX-1 전체 파일 해설·OpenAI 직접 전환)·2절(외부 API)·3절(하네스 구조·사례·효과) 작성 (ST-1 12-18 갱신). 발표 뒤 실측(O-1b 사전 분석 토큰·비용)은 REL-1 최종 보고서에서 더한다 (WBS 5.5)
 > 소재 수집: `docs/작업로그.md`의 `AI 활용` 줄, git log, `llm_usage_logs` 통계, 프롬프트 평가 결과(`.harness/prompt-eval/`)
 
 이 프로젝트에서 생성형 AI는 두 곳에 쓰인다.
@@ -75,7 +75,20 @@ CodeQuestionService ─▶ qaChatClient (ChatClient)
 ```yaml
 llm:
   provider: ${LLM_PROVIDER:mock}
-  gms:
+  disabled: ${LLM_DISABLED:false}     # 비상 스위치 (WP-2)
+  budget:
+    daily-tokens: ${LLM_DAILY_TOKEN_LIMIT:20000000}   # 서비스 전체 하루 유료 토큰 예산 (AX-1)
+  openai:                               # O-1c (12-14), provider=openai일 때 맨 앞
+    api-key: ${OPENAI_API_KEY:}
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    model: ${OPENAI_MODEL:gpt-4.1-mini}
+    stage-models:                       # AX-1: 여러 파일을 엮는 단계만 상위 모델
+      module: ${OPENAI_MODULE_MODEL:gpt-4.1}
+      route: ${OPENAI_ROUTE_MODEL:gpt-4.1}
+      "[concept_expand]": ${OPENAI_CONCEPT_EXPAND_MODEL:gpt-4.1}
+    timeout: 60s
+    client: ${OPENAI_CLIENT:spring-ai}
+  gms:                                  # 폴백 (키가 있을 때만)
     api-key: ${GMS_API_KEY:}
     base-url: ${GMS_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
     model: ${GMS_MODEL:gpt-4.1-mini}
@@ -380,7 +393,20 @@ K-3e 시드 재검토·재판정 실측 (2026-12-04 집 PC, 결정로그 12-04):
 - 응답 형식 실패는 2회차와 그 재실행에서 4장(database/subquery·java/exception-custom·java/optional·vue/lazy-route)이 같은 조각(2/2)에서 남았다. 3회차에서 subquery·lazy-route는 판정됐다. java/exception-custom·java/optional(`sentences` 배열 없음)과 3회차에 다시 판정한 java/text-block-var(근거 단락 없는 SUPPORTED)는 3회차와 재실행에서도 판정 실패로 남았다. K-3d와 같은 원인(출력 스키마를 강제하지 않음)으로 보고 더 돌리지 않았다.
 - 결과: 대상 58장의 플래그가 18 → 12로 줄었다 (풀림 7, 새로 1: 판정 실패 java/exception-custom). 어긋남 0, 근거 없음 9장은 모두 K-3d·SF-2에 있던 플래그다. Gemini 기록 토큰 합계는 약 $0.51이다 (1회차 제외).
 
-(구현 후: 일일 분석 횟수 제한, 주요 파일 선별, 결과 캐시, `llm_usage_logs` 기반 사용량 통계 표)
+서비스 한도·캐시 정리 (12-18 기준 `application.yml`, 값은 운영에서 환경변수로 바꾼다):
+
+| 장치 | 단위 | 기본값 | 넘으면 |
+|---|---|---|---|
+| 분석 요청 | 회원 하루 | 5회 (`analysis.daily-limit`) | 요청 거절, 남은 횟수·초기화 시각 표시 (F-28a) |
+| AI 기능별 한도 | 회원 하루 | 면접 피드백 10, 요청 시 파일 설명 20, 추천 이유 20, 자소서 5, 내 말로 설명 20(카드·파일 합산), 코드 질문 20, 실행 흐름 20 (`ai-limits`) | 그 기능만 거절. 추천 이유는 규칙 문장으로 대신 |
+| 시연 계정 | 회원 id | 종류별 100회 (`ai-limits.exempt-*`) | 이메일 문자열이 아니라 회원 id로 지정 (R17) |
+| 서비스 전체 토큰 예산 | 하루(Asia/Seoul) | 유료 공급자 입력+출력 2,000만 토큰 (`llm.budget.daily-tokens`, AX-1) | 새 호출 안 함, 전체 파일 해설은 `PARTIAL(LLM_BUDGET)` |
+| 비상 스위치 | 서비스 | 꺼짐 (`LLM_DISABLED`) | 모든 LLM 호출 중단, 화면은 규칙·저장된 결과로 동작 |
+| 주요 파일 선별 | 분석 1건 | 선별 파일만 설명·개념·퀴즈 입력 (F-05a) | 나머지는 AX-1 전체 파일 해설이 요약만 붙인다 |
+| 결과 캐시 | 분석·파일 | 증분 재분석(P-1b), 파일 요약 `(원문 해시, 프롬프트 버전, 모델)` 캐시(AX-1), 추천 이유 신호 키 캐시(F-16), 조각 임베딩 캐시(WP-11) | 같은 입력이면 다시 부르지 않음 |
+
+- 사용량은 시도마다 `llm_usage_logs`(공급자·모델·단계·토큰·지연·성공)에 남는다 (NF-07). 회원은 `GET /api/users/me/ai-usage`로 기능별 오늘 사용량·남은 횟수를 보고(F-28a), 서비스 전체 통계는 이 표를 공급자·단계별로 모아 SQL로 본다 (관리자 화면은 두지 않았다).
+- AX-1의 한도 값(하루 토큰 예산 2,000만, 동시 호출 4)은 근거가 [추측]이라 O-1b 사전 분석(OpenAI 실호출) 실측 뒤 조정하고 그 결과를 이 절에 더한다.
 
 ---
 
@@ -390,7 +416,8 @@ K-3e 시드 재검토·재판정 실측 (2026-12-04 집 PC, 결정로그 12-04):
 |---|---|---|---|
 | GitHub 저장소 아카이브 | 공개 저장소 기본 브랜치 코드 수집 (F-05b) | `GET https://api.github.com/repos/{owner}/{repo}/zipball` → `codeload.github.com`으로 302 → ZIP | 첫 요청은 설정의 API 주소 + 검증한 owner·repo로만 조립(사용자 입력 주소로 요청하지 않음), 리다이렉트는 같은 스킴·포트의 허용 호스트(`api.github.com`·`codeload.github.com`·`gitlab.com`)만 3회까지, 30MB·60초 상한, ZIP 시그니처 확인. 선택적 `GITHUB_TOKEN`(비인증 60회/시 → 5,000회/시)은 api 호스트 요청에만 붙인다 |
 | GitLab 저장소 아카이브 | 공개 저장소 기본 브랜치 코드 수집 (F-05b) | `GET https://gitlab.com/api/v4/projects/{URL 인코딩한 경로}/repository/archive.zip` | 동일 (토큰 없음) |
-| SSAFY GMS (OpenAI 호환) | 생성형 AI (주 공급자, F-27) | REST(JSON), `POST https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions` (구조화 출력 `json_schema` strict) | 키는 환경변수 `GMS_API_KEY`·`Authorization: Bearer` 헤더, 팀 키 크레딧 총량제(`/gmsapi/key-info`), 사용량 기록, 실패 시 Ollama(간이 모드) 폴백 |
+| OpenAI Chat Completions | 생성형 AI (12-14부터 주 공급자, O-1c) | REST(JSON), `POST https://api.openai.com/v1/chat/completions` (구조화 출력 `json_schema` strict, Spring AI `OpenAiChatModel` 또는 `RestClient`). 모델 `gpt-4.1-mini`, AX-1의 `module`·`route`·`concept_expand`만 `gpt-4.1` | 키는 환경변수 `OPENAI_API_KEY`·`Authorization: Bearer` 헤더, 사용량 결제(월 한도를 공급자 콘솔에 건다), 하루 토큰 예산·429 백오프(AX-1), 실패 시 GMS(키 있을 때) → Ollama 폴백 |
+| SSAFY GMS (OpenAI 호환) | 생성형 AI (11-25~12-14 주 공급자, F-27. 이후 폴백) | REST(JSON), `POST https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions` (구조화 출력 `json_schema` strict) | 키는 환경변수 `GMS_API_KEY`·`Authorization: Bearer` 헤더, 팀 키 크레딧 총량제(`/gmsapi/key-info`), 사용량 기록, 실패 시 Ollama(간이 모드) 폴백 |
 | Gemini API | 생성형 AI (평가 비교용) | REST(JSON), `POST /v1beta/models/{model}:generateContent` | 키는 환경변수·`x-goog-api-key` 헤더, 사용량 기록, 폴백 없음 |
 | Gemini 임베딩 API | 코드 Q&A 후보 조각 재정렬 (WP-11 K2, 서비스에서도 씀) | REST(JSON), `POST /v1beta/models/{model}:batchEmbedContents` (`gemini-embedding-001`, 768차원, 질문 `RETRIEVAL_QUERY`·조각 `RETRIEVAL_DOCUMENT`); AX-1 전체 파일 해설의 EMBED 단계는 인덱스 전체 코드 조각(60줄)과 파일 요약 문장을 분석 뒤 미리 임베딩해 같은 `code_chunk_embeddings`에 두고(있는 것은 다시 부르지 않음), 묻기 때 키워드 후보에 전체 조각 벡터 검색 후보와 요약이 걸린 파일의 조각을 더한다. 키가 없거나 mock이면 건너뛴다 | 키는 `GEMINI_API_KEY`·`x-goog-api-key` 헤더, 질문 1회에 일괄 1번만, 10초 상한, 사용량 1행(`qa_embedding`)으로 서비스 하루 상한에 셈. 벡터만 조각 해시로 저장(원문·질문은 저장·로그 안 함). 키가 없거나 mock·비상 스위치·상한·실패면 부르지 않고 키워드 순서로 답한다 |
 | 고용24 공채속보 (한국고용정보원, DS-11) | 직무별 마감 전 공채 5건 (WP-8 H5) | REST(XML), `GET https://www.work24.go.kr/cm/openApi/call/wk/callOpenApiSvcInfo210L21.do?callTp=L&jobsCd={3자리 직종}` | 키는 환경변수 `WORK24_RECRUIT_AUTH_KEY`(비면 부르지 않음), 로그·예외·응답에 키·요청 주소를 남기지 않음, 직무 단위 3초 상한, 오류는 HTTP 200 + `<GO24><error>` 본문, DOCTYPE 거부. 공고는 저장하지 않고 직무별 메모리 캐시(성공 1시간·실패 5분), 받은 값은 고치지 않고 출처 표시(공공누리 제4유형). 실패하면 고용24 검색 링크만 |
@@ -480,7 +507,37 @@ AI는 턴마다 대화 전체를 다시 읽으므로 비용은 대화 길이에 
 | 2026-12-03 | K-3d 1회차 RFC 카드 근거 없음 49/55 등 | 수정 서브에이전트들이 `PassageSelector`를 흉내 내 "숫자만인 낱말은 세지 않아 상태 코드가 단락을 못 끌어오고, 42만 자 RFC에서 12,000자가 엉뚱한 절에 쓰인다"를 찾음. Claude가 RFC 9110 `rfc9110.html#section-15` 조각은 동작하고 옛 RFC의 `.html` 판은 단락을 뭉갠다는 것을 `-Pjudge=none`(무료)으로 확인 | reference 조각 + 원문 용어 백틱으로 2회차 19장 → 플래그 4. 영어 구절이 과해진 곳은 리뷰에서 정리 |
 | 2026-12-04 | K-3e 1회차 판정 실패 23장, 시범·1회차 뒤 플래그 7장(402·형식 실패 제외: 근거 없음 6·어긋남 1) | Claude가 실패 이유를 카드 이름순으로 늘어놓아 18장이 `tooling/eslint`부터 끝까지 연속 402인 것을 보고 결제 소진으로 좁혔다. 플래그 7장은 판정 결과대로 다시 쓰지 않고 SF-2 사람 확인표와 대조했다. 대조 결과 남은 근거 없음은 이미 사람이 본 판정 단락 밖 문장이었다. 실제로 틀린 문장 2개(MySQL 문서와 어긋난 "보통 `SELECT 1`", RFC 3986이 폐기한 범위를 넓힌 userinfo 문장)만 원문으로 확인해 고쳤다 | 사람의 수정을 덮어쓰지 않고 2회차 25장만 다시 판정 → 대상 57장 플래그 18 → 13, 어긋남 0. PR reviewer가 `## AI 코드에서 보이는 모습` 소제목 아래 빈도 주장 2문장을 검사가 놓친 것을 찾아 검사를 넓히고 3회차 → 58장 플래그 12 |
 | 2026-11-30 | 2회차 뒤 어긋남 25문장 (리뷰 반영 재판정 뒤 27) | Claude가 판정기(GMS `gpt-4.1-mini`)의 이유와 근거 단락 원문을 카드 문장과 나란히 대조 | 27문장 모두 판정기 오판(이유가 카드와 같은 말 11, 단락이 카드를 지지 16)으로 확인. 판정 모델 한 개만 믿지 않고 사람 검수(④)로 넘기는 설계가 필요한 근거 |
+| 2026-12-04 | HP-6b 하네스 보강 리뷰 | reviewer가 `VIBENOTE_ROOT` 환경변수를 git hook도 읽어 `VIBENOTE_ROOT=<다른 클론> git commit`으로 비밀값·보호 브랜치 검사를 우회할 수 있음을 찾음 | Claude Code hook에서만 받게 고침. 하네스 자체도 리뷰 대상이라는 근거 |
+| 2026-12-04 | AM-1 FE 파일 35개 옮기기 | 영역별 병렬 에이전트 4개로 나눠 약 5분에 끝냄. 메인이 에이전트들이 480·720·768px 기준을 `sm`·`lg`로 바꿔 배치가 달라진 것을 보고 되돌림 | 병렬 위임 뒤 메인이 결과를 다시 보는 규칙의 사례 |
+| 2026-12-05 | WP-2 배포 기반 리뷰 | reviewer가 `/api/auth/%6Cogin` 퍼센트 인코딩 경로로 로그인 요청 한도를 우회하는 보안 결함을 찾음 | 회귀 테스트로 재현(401)한 뒤 고침 |
+| 2026-12-05 | WP-3 계정 기능 Codex 리뷰 | Codex가 REPEATABLE READ 스냅샷 경쟁 3건(탈퇴가 동시에 만든 팀을 못 봄, 옛 비밀번호 로그인이 변경 뒤 세션을 남김, readOnly 트랜잭션의 `FOR UPDATE` 500)을 찾음 | 셋 다 동시성 테스트로 재현한 뒤 회원 행 잠금 읽기로 고침. B 영역(12-08 WP-7b 한도 20회)에서도 같은 유형을 Codex가 다시 잡음 |
+| 2026-12-07 | 시드 카드 65장 기술 검수 | 사용자가 기술 검수를 AI에 맡겨, 카드를 쓴 에이전트와 다른 에이전트가 원문·실행으로 대조 | Boot 4 OAuth2 자동 구성 오류, 옛 오류 메시지, 각색 예제 등 사실과 다른 설명 41장을 고침 |
+| 2026-12-11 | 면접 꼬리 질문(#460) | reviewer가 프롬프트·mock fixture에만 새 필드를 넣고 strict 출력 스키마에 빠뜨려 실서비스(GMS·Ollama)에서는 꼬리 포인트가 절대 오지 않는 버그를 찾음 | mock 테스트로는 안 보이는 결함이라 strict 스키마에 필드를 더해 고침. 프롬프트·fixture·스키마를 함께 바꾸는 이유가 된 사례 |
+| 2026-12-13 | 사용자 점검 실호출 한 바퀴 (PL-2) | Claude가 퀴즈 정답 오류(원문 `ok(` → 해설 201)를 GitHub 원문 줄과 대조해 잡고, 에이전트가 개념·퀴즈가 컨트롤러에 몰리는 원인을 모델이 아닌 입력 순서(layer 순 + 예산 break)로 짚음 | UC-2 근거 인용 필수·검수 강화, UC-3 layer 라운드로빈 입력으로 고침 (1.3절) |
+| 2026-12-14 | OpenAI 직접 전환 (O-1c) | reviewer가 `deploy/.env.example`이 `LLM_PROVIDER=gms`로 남아 compose 새 기본값(openai)을 덮어쓰는 것을, CI 배포 테스트가 새 환경변수 `OPENAI_BASE_URL`의 compose 누락을 찾음 | 배포에서 공급자가 조용히 GMS로 남을 뻔한 것을 머지 전에 막음 |
+| 2026-12-15 | 새 UI(NU-1) 화면 이전 | ui-verifier가 1280×800에서 옆 메뉴 마지막 항목이 화면 밖인 것과 390px 가로 넘침을, reviewer가 테스트가 구현을 베낀 것을 찾음. Playwright로 SVG 빛 점이 길 위(거리 0px)인지 실측 | 레인 3개로 화면 묶음을 병렬로 옮기면서도 화면 점검을 기계적으로 유지 |
+| 2026-12-18 | UX 정리(NU-3) Codex 리뷰 | Codex가 퀴즈만 공유받은 팀원에게 근거 링크가 404로 깨지는 권한 경계(`isSharedWith` vs `content_open`)를 찾음 | 근거 위치 계산에 보는 사람 열람 필터를 넣음 |
+| 2026-12-18 | AI 전체 파일 해설(AX-1) 리뷰 | reviewer가 분석 삭제 뒤 AX-1 파생 데이터가 남고 전체 실행이 계속 LLM을 부르는 문제, 파일 설명 하루 한도가 CASCADE로 다시 열리는 문제를 찾음. Codex는 10회 리뷰 동안 설정값 제거의 형식 변형을 세 번 이어 지적 | 삭제 때 실행 중단·한도 보존을 테스트로 고정. 같은 주제가 두 번 나오면 형식별 정규식을 버리고 허용 목록 방식으로 바꾸는 규칙을 적용했고, 6회차 뒤 지적은 모두 다른 주제(캐시 완전성·예산 전달·주석 속 호출)여서 끝까지 고쳐 COMPLETE |
 
 ### 3.6 효과와 한계
 
-(W5 작성: 커밋·PR 수, CI 실패로 막은 결함 수, 교대 횟수와 복원 시간, 한계 — 문자열 기반 가드의 우회 가능성, 무료 플랜의 브랜치 보호 부재 등)
+12-18 기준 수치 (GitHub `whans1996/final`, develop):
+
+| 항목 | 값 |
+|---|---|
+| develop에 머지한 PR | 279개 (김동환 178 · 김준섭 101). 모두 CI 5개 필수 검사 초록 + Codex 리뷰 COMPLETE 뒤 영역 오너가 머지 |
+| develop 커밋 | 3,011개 (머지 커밋 포함) |
+| spec 문서 | 111개 (`docs/specs/`, 사람 승인 뒤 구현) |
+| follow-up 이슈 | 249개 중 235개 닫힘 (미룬 일을 이슈로 남기고 다음 spec이나 `feature/issue-*` 브랜치에서 처리) |
+| 가드 차단 (12-08 주 예) | 14회 (재귀 검색이 `.env`까지 출력 9, `.env`·키 파일 읽기 2, worktree를 레인 스크립트 대신 직접 지우기 3), `docs/진행현황.md` 주간 집계 |
+
+효과:
+- **AI가 쓴 코드를 다른 AI와 기계가 다시 본다**: reviewer·Codex·contract-checker·ui-verifier·pre-push 전체 검증이 각각 다른 종류의 결함(동시성 경쟁, 권한 경계, 스키마 누락, 화면 넘침, 테스트 거짓 통과)을 잡았다 (3.5절). 사람은 spec 승인과 머지 판단에 집중했다.
+- **끊겨도 이어진다**: NOW 파일·작업로그·세션 시작 hook 덕분에 PC 4대와 동시 세션 레인(최대 3개)에서 맥락 없이 이어받았다.
+- **서비스와 같은 문제의식**: 근거(spec·테스트·리뷰 기록)가 남아 "이 코드를 왜 이렇게 썼나"를 사람이 설명할 수 있다. 서비스의 근거 기계 검증(■/□)·지어내기 검사도 같은 생각에서 나왔다.
+
+한계:
+- 문자열을 해석하는 가드라 표기 변형 우회가 계속 나왔다 (3.2.1). 실수 방지이지 보안 경계가 아니다.
+- 리뷰 루프가 길어질 수 있다. Codex가 같은 주제를 반복 지적하면 사람이 끊거나 방식을 바꿔야 했다 (WP-15 4회차를 follow-up으로 넘김, AX-1 허용 목록 전환).
+- PC 부하에 민감하다. 전체 검증이 BE 40분을 넘기거나 시간 상한 테스트가 흔들려 상한을 늘린 일이 여러 번 있었다.
+- 토큰 비용이 대화 길이에 비례해, 단계마다 새 세션을 여는 운영 규칙이 필요했다 (3.3.1).
