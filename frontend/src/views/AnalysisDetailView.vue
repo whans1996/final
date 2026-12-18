@@ -324,8 +324,9 @@ watch(
   },
   { immediate: true },
 )
-// "프로젝트 한눈에" 카드 (옛 개요). 예전 개요 주소(?glance=1)와 샘플 둘러보기는 펼친 채 연다
-const glanceOpen = ref(route.query.glance === '1' || route.query.sample === '1')
+// "프로젝트 한눈에" 카드 (옛 개요). 예전 개요 주소(?glance=1)로 오면 접었어도 다시 펼친다
+// AU-1 AC28: 기본으로 펼친다 (접으면 이번 방문 동안 접힌 채)
+const glanceOpen = ref(true)
 watch(
   () => route.query.glance,
   (value) => {
@@ -1068,6 +1069,29 @@ watch(
                 class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
                 :data-panel="tab.name"
               >
+                <!-- AX-1 AC41: 옛 개요는 코드 지도 탭 "프로젝트 한눈에" 카드. AU-1 AC28: 기본으로 펼쳐 탭 맨 위에 두고 직무 고르기는 개요 아래 -->
+                <ProjectGlance
+                  v-if="tab.name === 'structure'"
+                  v-model:open="glanceOpen"
+                  class="mb-4"
+                >
+                  <AnalysisOverviewTab
+                    :overview="analysis.overview"
+                    :analysis-id="analysis.id"
+                    :stack-summary="analysis.stackSummary ?? null"
+                    :unsupported-files="analysis.unsupportedFiles ?? null"
+                    :mine="mine"
+                  />
+                  <JobFocusNote
+                    :focus="jobFocus"
+                    :jobs="jobFocusJobs"
+                    :selected-job="jobFocusSelected"
+                    :error="jobFocusError"
+                    @select-file="selectFile"
+                    @select-job="selectFocusJob"
+                    @retry="loadJobFocus"
+                  />
+                </ProjectGlance>
                 <!-- WP-5 AC35·AC36: 코드 지도·개념 탭 위에 개념 추출 실패·설명 못 만든 파일 안내 -->
                 <AnalysisConceptRerun
                   v-if="mine && (tab.name === 'structure' || tab.name === 'concepts')"
@@ -1079,29 +1103,6 @@ watch(
                   @updated="onUpdated"
                   @open-files="selectTab('files')"
                 />
-                <!-- AX-1 AC41: 옛 개요는 코드 지도 탭 맨 위 "프로젝트 한눈에" 접힘 카드 -->
-                <ProjectGlance
-                  v-if="tab.name === 'structure'"
-                  v-model:open="glanceOpen"
-                  class="mb-4"
-                >
-                  <JobFocusNote
-                    :focus="jobFocus"
-                    :jobs="jobFocusJobs"
-                    :selected-job="jobFocusSelected"
-                    :error="jobFocusError"
-                    @select-file="selectFile"
-                    @select-job="selectFocusJob"
-                    @retry="loadJobFocus"
-                  />
-                  <AnalysisOverviewTab
-                    :overview="analysis.overview"
-                    :analysis-id="analysis.id"
-                    :stack-summary="analysis.stackSummary ?? null"
-                    :unsupported-files="analysis.unsupportedFiles ?? null"
-                    :mine="mine"
-                  />
-                </ProjectGlance>
                 <AnalysisStructureTab
                   v-if="tab.name === 'structure'"
                   :analysis-id="analysis.id"
@@ -1110,6 +1111,7 @@ watch(
                   :mine="mine"
                   :active="activeTab === 'structure'"
                   :data-version="mapDataVersion"
+                  :total-files="analysis.indexedFileCount ?? null"
                   :initial-changed="changedOnlyInitial"
                   :initial-base="changedBase"
                   @select-flow="(...args) => activeTab === 'structure' && selectFlow(...args)"

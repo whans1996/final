@@ -5,7 +5,9 @@
 // 기술 스택·API 목록은 수준과 무관해 늘 원래 값이다.
 // 서버가 빌드 파일로 감지한 스택 칩(WP-4 AC25)과 읽지 않은 지원 밖 파일 안내(AC19)를 기술 스택 옆에 둔다.
 // 요약은 문단 컴포넌트로 그려 고치기·틀렸어요를 붙이고, 입문 개요의 비유가 있으면 요약 아래 인용 상자로 보인다 (WP-6 AC17·AC20·AC24).
-import { computed } from 'vue'
+import { API_PAGE, prettyApiPath } from '@/utils/apiPath'
+import { computed, ref } from 'vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { layerLabel, sortByLayer } from '@/utils/layers'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
@@ -46,6 +48,9 @@ const readingOrder = computed(() =>
     : (props.overview?.readingOrder ?? []),
 )
 const apis = computed(() => props.overview?.apis ?? [])
+// AU-1 AC27: 50개 뒤는 "더 보기"로 (BE는 최대 300개, 관리자 API는 뒤)
+const apiLimit = ref(API_PAGE)
+const shownApis = computed(() => apis.value.slice(0, apiLimit.value))
 // 그 수준 개요가 있으면 그 비유(입문만 있음), 원래 수준이면 원래 개요의 비유. 만드는 중·빠짐이면 보이지 않는다
 const metaphor = computed(() => {
   if (levelView.value.state === 'level') return leveled.value?.metaphor ?? null
@@ -179,11 +184,13 @@ function fileLink(fileId) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="api in apis" :key="`${api.method} ${api.path}`">
+            <tr v-for="api in shownApis" :key="`${api.method} ${api.path}`">
               <td :class="CELL">
                 <MethodBadge :method="api.method" />
               </td>
-              <td :class="CELL" class="font-mono wrap-anywhere">{{ api.path }}</td>
+              <td :class="CELL" class="font-mono wrap-anywhere" :title="api.path">
+                {{ prettyApiPath(api.path) }}
+              </td>
               <td :class="CELL" class="whitespace-nowrap">
                 <!-- F-26b AC13·F-28b·이슈 468: 선별 밖 파일은 남에게 열리지 않아 링크를 걸지 않는다(주인은 연다).
                      값이 없는 옛 개요는 선별로 본다 -->
@@ -201,6 +208,16 @@ function fileLink(fileId) {
             </tr>
           </tbody>
         </table>
+        <BaseButton
+          v-if="apis.length > shownApis.length"
+          variant="secondary"
+          size="sm"
+          class="mt-2"
+          data-action="more-apis"
+          @click="apiLimit += API_PAGE"
+        >
+          더 보기 ({{ apis.length - shownApis.length }}개 남음)
+        </BaseButton>
       </div>
     </section>
   </div>

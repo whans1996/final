@@ -8,6 +8,7 @@
 // WP-5 AC23·AC24: API마다 정상·실패 경로를 따로 고르고(같은 API의 두 시나리오는 다른 흐름), 상한은 FAILED 제외 6개.
 // AX-1 AC24: 맨 위 "모든 요청 경로" 접힘을 열면 찾은 API 전부의 코드 경로(RouteList)를 불러오고, 항목의 "자세한 흐름 만들기"는
 // 그 API의 정상 경로 흐름을 만든다 (이미 있으면 그 흐름을 고른다).
+import { API_PAGE, prettyApiPath } from '@/utils/apiPath'
 import { computed, onMounted, ref, watch } from 'vue'
 import ScenarioTabs from '@/components/common/ScenarioTabs.vue'
 import { deleteFlow, fetchAnalysisFlows, requestAnalysisFlows } from '@/api/analyses'
@@ -40,6 +41,9 @@ const props = defineProps({
   flowId: { type: Number, default: null },
   step: { type: Number, default: null },
 })
+// AU-1 AC27: 50개 뒤는 "더 보기"로
+const apiLimit = ref(API_PAGE)
+const shownApis = computed(() => props.apis.slice(0, apiLimit.value))
 
 // flows-done: 흐름이 새로 DONE이 됨 (분석 상세 "다음 행동"이 다시 판단한다, WP-5 Codex #434)
 // flow-deleted: 흐름을 지움 (부모가 주소의 ?flow=가 그 흐름이면 지운다, WP-5 AC27)
@@ -372,14 +376,16 @@ async function confirmDelete() {
 
           <ul class="flex list-none flex-col gap-3 ps-0">
             <li
-              v-for="api in apis"
+              v-for="api in shownApis"
               :key="apiKey(api)"
               class="flex min-w-0 flex-col gap-1"
               :data-api-row="apiKey(api)"
             >
               <p class="m-0 flex min-w-0 items-center gap-2">
                 <MethodBadge :method="api.method" />
-                <span class="min-w-0 text-sm"><FilePath :path="api.path" /></span>
+                <span class="min-w-0 text-sm" :title="api.path"
+                  ><FilePath :path="prettyApiPath(api.path)"
+                /></span>
               </p>
               <div class="flex flex-wrap gap-x-4 gap-y-1 ps-1">
                 <label
@@ -409,6 +415,16 @@ async function confirmDelete() {
               </div>
             </li>
           </ul>
+          <BaseButton
+            v-if="apis.length > shownApis.length"
+            variant="secondary"
+            size="sm"
+            class="self-start"
+            data-action="more-apis"
+            @click="apiLimit += API_PAGE"
+          >
+            더 보기 ({{ apis.length - shownApis.length }}개 남음)
+          </BaseButton>
         </template>
 
         <div v-if="requestError" class="flex flex-wrap items-center gap-3">

@@ -398,12 +398,12 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
       '묻기',
     ])
     expect(tabs[0].attributes('aria-selected')).toBe('true')
-    // 옛 개요는 코드 지도 탭 맨 위 "프로젝트 한눈에" 접힘 카드다
+    // 옛 개요는 코드 지도 탭 맨 위 "프로젝트 한눈에" 카드이고 기본으로 펼쳐져 있다 (AU-1 AC28)
     const glance = wrapper.get('[data-panel="structure"] [data-section="project-glance"]')
-    expect(glance.find('[data-section="summary"]').exists()).toBe(false)
+    expect(glance.find('[data-section="summary"]').text()).toContain('Todo 서비스')
     await glance.get('button').trigger('click')
     await flushPromises()
-    expect(glance.find('[data-section="summary"]').text()).toContain('Todo 서비스')
+    expect(glance.find('[data-section="summary"]').exists()).toBe(false)
     expect(analysesApi.fetchAnalysisFiles).not.toHaveBeenCalled()
   })
 
@@ -750,7 +750,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
 
     expect(wrapper.find(`${RESULT_TAB}[aria-selected="true"]`).text()).toBe('코드 지도')
     await wrapper.find('[data-view="graph"]').trigger('click')
-    expect(wrapper.find('[data-message="no-edges"]').exists()).toBe(true)
+    expect(wrapper.find('[data-message="map-no-edges"]').exists()).toBe(true)
   })
 
   it('#200 "← 내 분석" 링크는 내 분석에만 있고, 남의 공개 분석에는 없다', async () => {
