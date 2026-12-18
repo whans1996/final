@@ -9,11 +9,12 @@
 // 그 수준에 빠졌으면 "이 수준 설명이 없어요"를 보인다 (WP-6 AC13·AC14). 코드는 수준과 무관하다.
 // NU-1e AC-E2·AC-E3: 설명 아래 "코드 줄로 확인한 설명"(CodeEvidenceList)은 이미 받는 개념 위치·흐름 단계 중 이 파일 것이다.
 // 항목에 포인터·포커스를 두면 근거선(EvidenceLine)이 코드 범위까지 그려지고 0.42초 뒤(done) 그 줄을 칠한다. 누르면 주소의 lines로 고정한다.
-// AX-1 AC34: 주인에게는 "먼저 내 말로 설명해 보기"(FileSelfExplain)를 위에 두고 AI 설명(요약·왜·흔한 오해)을 접어 둔다. "AI 설명 열기"를
-// 한 번 누르거나 첨삭이 끝나면 펼치고, 그 분석·파일은 브라우저에 기억해 다음에도 열린 채다. 설명이 없는 선별 밖 파일은 안내 아래에 같은 칸을 둔다.
-// 주인이 아니면 칸이 없고 AI 설명이 바로 보인다.
+// AU-1 AC30: AI 설명(요약·왜·흔한 오해)은 기본으로 펼쳐 두고, 주인에게는 그 아래 "내 말로 설명하기"(FileSelfExplain) 선택 칸을 둔다.
+// 설명이 없는 선별 밖 파일은 안내 아래에 같은 칸을 둔다. 주인이 아니면 칸이 없다.
+// AU-1 AC29: 파일 목록은 접을 수 있는 서랍(파일을 고른 채 열면 접힘)이고, 경로는 한 줄(끝 쪽 이름 + title)이다.
 // 큰 화면(1024 이상)은 [설명 | 코드] 2열(코드 상자가 스스로 스크롤), 좁은 화면은 요약 → 근거 목록 → 코드 → 왜·오해 순이고 선은 숨긴다.
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
+import { middleEllipsis } from '@/utils/studyMap'
 import {
   fetchAnalysisConcepts,
   fetchAnalysisFile,
@@ -74,38 +75,11 @@ const fileError = ref('')
 const fileNotFound = ref(false)
 
 const groups = computed(() => groupByLayer(files.value))
+// AU-1 AC29: 파일을 고른 채 열면 목록 서랍을 접어 설명·코드를 넓게 본다 (고른 파일이 없으면 펼친다)
+const listOpen = ref(props.selectedFileId == null)
+const listId = `file-list-${useId()}`
 
-// AX-1 AC34: 주인의 AI 설명 펼침 (분석·파일마다). 연 파일은 이 화면의 반응형 상태가 정본이고,
-// 브라우저 저장소는 다음 방문용으로만 쓴다: 읽기·쓰기가 막혀도(사생활 모드·용량 초과) 이번 화면에서는 열린다 (#540)
-const AI_OPEN_KEY = 'vibenote.fileAiOpen'
-function storedAiOpen() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(AI_OPEN_KEY) ?? '[]')
-    return Array.isArray(saved) ? saved : []
-  } catch {
-    return []
-  }
-}
-const aiOpenKeys = ref(new Set(storedAiOpen()))
-const aiOpen = computed(
-  () => file.value != null && aiOpenKeys.value.has(`${props.analysisId}:${file.value.id}`),
-)
-// 주인이 아니거나 펼쳤으면 AI 설명을 보인다
-const aiShown = computed(() => !props.mine || aiOpen.value)
-function openAi() {
-  if (file.value == null) return
-  const key = `${props.analysisId}:${file.value.id}`
-  aiOpenKeys.value = new Set([...aiOpenKeys.value, key])
-  try {
-    // 다른 탭이 그사이 연 것도 잃지 않게 저장된 목록에 더하고, 너무 많이 쌓이지 않게 최근 500개만
-    const saved = new Set(storedAiOpen())
-    saved.delete(key)
-    saved.add(key)
-    localStorage.setItem(AI_OPEN_KEY, JSON.stringify([...saved].slice(-500)))
-  } catch {
-    // 저장소를 못 쓰면 다음 방문에는 다시 접힌다 (이번 화면은 위 상태로 열려 있다)
-  }
-}
+// AU-1 AC30: AI 설명은 늘 펼쳐 보이고 "내 말로 설명하기"는 그 아래 선택 칸이다 (AX-1 AC34의 접힘·기억은 뺐다)
 const fileLineCount = computed(() => {
   const c = file.value?.content ?? ''
   if (!c) return 0
@@ -150,7 +124,6 @@ function onExplained(updated) {
   if (file.value?.id === updated.id) {
     file.value = { ...file.value, ...updated }
     // 직접 요청해 받은 설명은 바로 보인다 (AX-1 AC34)
-    if (updated.explainStatus === 'DONE') openAi()
   }
   const index = files.value.findIndex((f) => f.id === updated.id)
   if (index !== -1) {
@@ -440,316 +413,356 @@ watch(
 </script>
 
 <template>
-  <div
-    class="grid grid-cols-1 items-start gap-6 sm:grid-cols-[minmax(200px,300px)_minmax(0,1fr)] lg:grid-cols-[216px_minmax(0,1fr)]"
-  >
-    <nav
-      ref="listRoot"
-      class="flex min-w-0 scroll-mt-28 flex-col gap-4"
-      aria-label="파일 목록"
-      data-section="file-list"
+  <div class="flex flex-col gap-3">
+    <!-- AU-1 AC29: 파일 목록 서랍 -->
+    <button
+      type="button"
+      class="inline-flex min-h-11 items-center gap-1.5 self-start rounded-sm py-1 text-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-0"
+      :aria-expanded="listOpen ? 'true' : 'false'"
+      :aria-controls="listId"
+      data-action="toggle-file-list"
+      @click="listOpen = !listOpen"
     >
-      <p v-if="listLoading" class="text-text-muted">파일 목록을 불러오는 중…</p>
-      <div v-else-if="listError" class="flex flex-col items-start gap-2">
-        <p class="text-danger" role="alert">{{ listError }}</p>
-        <BaseButton variant="secondary" size="sm" data-action="retry-files" @click="loadFiles">
-          다시 시도
-        </BaseButton>
-      </div>
-      <p v-else-if="!files.length" class="text-text-muted">저장된 파일이 없어요.</p>
-      <template v-else>
-        <section
-          v-for="group in groups"
-          :key="group.layer"
-          class="scroll-mt-28"
-          :data-layer="group.layer"
-          :data-focused="group.layer === focusLayer ? 'true' : undefined"
-        >
-          <h3
-            class="mb-1 text-sm"
-            :class="
-              group.layer === focusLayer
-                ? 'rounded-sm bg-highlight px-1 font-semibold text-on-highlight'
-                : 'text-text-muted'
-            "
-          >
-            {{ group.label }}
-          </h3>
-          <ul class="flex list-none flex-col gap-1 ps-0">
-            <li v-for="item in group.items" :key="item.id">
-              <button
-                type="button"
-                class="flex w-full cursor-pointer flex-col rounded-sm border px-3 py-2 text-left hover:border-border hover:bg-bg"
-                :class="
-                  item.id === selectedFileId
-                    ? 'border-primary bg-primary-soft'
-                    : 'border-transparent bg-transparent'
-                "
-                :data-file-id="item.id"
-                :aria-current="item.id === selectedFileId ? 'true' : undefined"
-                @click="selectFromList(item.id)"
-              >
-                <FilePath class="text-sm wrap-anywhere" :path="item.path" />
-                <span v-if="item.role" class="text-sm text-text-muted">{{ item.role }}</span>
-                <!-- WP-4 AC18: AI가 앞부분만 읽고 설명한 파일 -->
-                <BaseBadge v-if="item.truncated" class="mt-1 self-start" data-badge="truncated"
-                  >앞부분만 읽음</BaseBadge
-                >
-                <!-- WP-5 AC36: 분석 때 설명을 만들지 못한 파일 (상세에서 "다시 설명 받기") -->
-                <BaseBadge
-                  v-if="mine && !item.summary && item.explainStatus !== 'PENDING'"
-                  class="mt-1 self-start"
-                  data-badge="no-summary"
-                  >설명 없음</BaseBadge
-                >
-                <JobBadge v-if="jobFileIds.includes(item.id)" class="mt-1 self-start" />
-              </button>
-            </li>
-          </ul>
-        </section>
-      </template>
-      <UnselectedFileList
-        v-if="!listLoading && !listError && unselectedCount > 0"
-        ref="unselectedList"
-        :key="unselectedKey"
-        :analysis-id="analysisId"
-        :count="unselectedCount"
-        :selected-file-id="selectedFileId"
-        :mine="mine"
-        @select="selectFromList"
-        @included="onIncluded"
-      />
-    </nav>
-
-    <article
-      ref="detailRoot"
-      class="flex min-w-0 scroll-mt-28 flex-col gap-4 sm:sticky sm:top-28 sm:max-h-[calc(100dvh-8rem)] sm:overflow-y-auto lg:static lg:max-h-none lg:overflow-visible"
-      data-section="file-detail"
+      <span aria-hidden="true" class="font-mono">{{ listOpen ? '◂' : '▸' }}</span>
+      파일 목록 {{ listOpen ? '접기' : '펼치기' }}
+      <span v-if="files.length" class="font-normal text-text-muted">({{ files.length }}개)</span>
+    </button>
+    <div
+      class="grid grid-cols-1 items-start gap-6"
+      :class="
+        listOpen
+          ? 'sm:grid-cols-[minmax(200px,300px)_minmax(0,1fr)] lg:grid-cols-[216px_minmax(0,1fr)]'
+          : ''
+      "
     >
-      <button
-        v-if="selectedFileId != null"
-        type="button"
-        class="self-start text-sm text-text-muted underline sm:hidden"
-        data-action="back-to-list"
-        @click="backToList"
+      <nav
+        v-show="listOpen"
+        :id="listId"
+        ref="listRoot"
+        class="flex min-w-0 scroll-mt-28 flex-col gap-4"
+        aria-label="파일 목록"
+        data-section="file-list"
       >
-        ↑ 목록으로
-      </button>
-      <p class="sr-only" role="status" data-notice="explained">{{ explainNotice }}</p>
-      <p v-if="selectedFileId == null" class="text-text-muted">
-        목록에서 파일을 고르면 설명과 코드를 보여 줘요.
-      </p>
-      <p v-else-if="fileLoading" class="text-text-muted">파일을 불러오는 중…</p>
-      <!-- 남·비회원에게는 선별 밖 파일도 ANALYSIS_001이다 (WP-1 AC3·AC6) -->
-      <p v-else-if="fileNotFound && !mine" class="text-text-muted" data-message="file-outside">
-        공개 범위 밖 파일이에요
-      </p>
-      <p v-else-if="fileNotFound" class="text-danger">파일을 찾을 수 없어요.</p>
-      <div v-else-if="fileError" class="flex flex-col items-start gap-2">
-        <p class="text-danger" role="alert">{{ fileError }}</p>
-        <BaseButton variant="secondary" size="sm" data-action="retry-file" @click="loadFile">
-          다시 시도
-        </BaseButton>
-      </div>
-      <template v-else-if="file">
-        <header class="flex flex-col gap-1">
-          <span
-            class="self-start rounded-full bg-primary-soft px-2 text-xs font-semibold text-primary"
-          >
-            {{ layerLabel(file.layer) }}
-          </span>
-          <h3 class="text-base"><FilePath class="wrap-anywhere" :path="file.path" /></h3>
-          <!-- WP-5 AC31: 분석에 든 파일은 주인이 뺄 수 있다 -->
-          <BaseButton
-            v-if="mine && file.selected !== false"
-            variant="ghost"
-            size="sm"
-            class="self-start"
-            data-action="exclude-file"
-            @click="excludeOpen = true"
-          >
-            분석에서 빼기
+        <p v-if="listLoading" class="text-text-muted">파일 목록을 불러오는 중…</p>
+        <div v-else-if="listError" class="flex flex-col items-start gap-2">
+          <p class="text-danger" role="alert">{{ listError }}</p>
+          <BaseButton variant="secondary" size="sm" data-action="retry-files" @click="loadFiles">
+            다시 시도
           </BaseButton>
-          <p v-if="excludeError" class="m-0 text-sm text-danger" role="alert" data-error="exclude">
-            {{ excludeError }}
-          </p>
-          <p v-if="shown.role" class="text-sm text-text-muted" :class="{ 'opacity-60': dimmed }">
-            {{ shown.role }}
-          </p>
-          <p
-            v-if="file.truncated"
-            class="flex flex-wrap items-center gap-2 text-sm text-text-muted"
-          >
-            <BaseBadge data-badge="truncated">앞부분만 읽음</BaseBadge>
-            <span data-notice="truncated"
-              >AI는 import를 빼고 본문 앞 {{ (file.aiReadChars ?? 0).toLocaleString('ko-KR') }}자만
-              읽고 설명했어요</span
-            >
-          </p>
-        </header>
-        <LevelMissingNote v-if="levelView.state === 'missing'" />
-        <p v-if="dimmed" class="sr-only" data-state="level-pending">
-          이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
-        </p>
-        <div
-          ref="evidenceGrid"
-          class="relative flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-x-12"
-          data-section="file-body"
-        >
-          <div class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
-            <div class="order-1 flex min-w-0 flex-col gap-4">
-              <!-- AX-1 AC34: 주인은 먼저 써 보고 AI 설명을 연다 -->
-              <FileSelfExplain
-                v-if="mine && shown.summary"
-                :analysis-id="analysisId"
-                :file-id="file.id"
-                :line-count="fileLineCount"
-                :highlight="highlight"
-                @done="openAi"
-                @cite="onCite"
-              />
-              <BaseButton
-                v-if="mine && shown.summary && !aiOpen"
-                variant="secondary"
-                size="sm"
-                class="self-start"
-                data-action="open-ai"
-                @click="openAi"
-              >
-                AI 설명 열기
-              </BaseButton>
-              <!-- WP-5 AC8: 파일 설명은 코드로 확인하지 않은 AI 글이다 -->
-              <EvidenceMark
-                v-if="shown.summary && aiShown"
-                kind="ai"
-                class="text-sm"
-                data-e2e="summary-grade"
-              />
-              <ExplanationParagraph
-                v-if="shown.summary && aiShown"
-                :analysis-id="analysisId"
-                target-type="FILE"
-                :target-id="file.id"
-                field="summary"
-                :fallback="shown.summary"
-                :active="paragraphActive"
-                :text-class="{ 'opacity-60': dimmed }"
-              />
-              <template v-else-if="!shown.summary">
-                <div v-if="digest" class="flex flex-col gap-1" data-section="digest-summary">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <BaseBadge>간단 해설</BaseBadge>
-                    <BaseBadge v-if="!digest.grounded">추정</BaseBadge>
-                  </div>
-                  <p v-if="digest.role" class="m-0 font-medium" data-field="digest-role">
-                    {{ digest.role }}
-                  </p>
-                  <p class="m-0" data-field="digest-summary">{{ digest.summary }}</p>
-                </div>
-                <p v-else class="text-text-muted" data-state="no-summary">
-                  {{
-                    file.selected === false
-                      ? '분석 때 설명하지 않은 파일이에요.'
-                      : '이 파일은 설명을 만들지 못했어요.'
-                  }}
-                </p>
-                <FileExplainRequest
-                  v-if="mine"
-                  :key="file.id"
-                  :analysis-id="analysisId"
-                  :file="file"
-                  @explained="onExplained"
-                />
-                <FileSelfExplain
-                  v-if="mine"
-                  :analysis-id="analysisId"
-                  :file-id="file.id"
-                  :line-count="fileLineCount"
-                  :highlight="highlight"
-                  @cite="onCite"
-                />
-              </template>
-            </div>
-            <CodeEvidenceList
-              ref="evidenceList"
-              class="order-2"
-              :items="evidence"
-              :active-key="activeItem?.key ?? null"
-              :pinned-key="pinnedItem?.key ?? null"
-              @preview="onPreview"
-              @leave="onLeave"
-              @pin="onPin"
-            />
-            <div class="order-4 flex min-w-0 flex-col gap-4">
-              <section
-                v-if="shown.whyThisWay && aiShown"
-                class="flex flex-col gap-1"
-                :class="{ 'opacity-60': dimmed }"
-                data-section="why-this-way"
-              >
-                <h4 class="text-sm font-semibold text-text-muted">왜 이렇게 썼나요</h4>
-                <ExplanationParagraph
-                  :analysis-id="analysisId"
-                  target-type="FILE"
-                  :target-id="file.id"
-                  field="whyThisWay"
-                  :fallback="shown.whyThisWay"
-                  :active="paragraphActive"
-                />
-              </section>
-              <section
-                v-if="shown.commonMisconception && aiShown"
-                class="flex flex-col gap-1"
-                :class="{ 'opacity-60': dimmed }"
-                data-section="common-misconception"
-              >
-                <h4 class="text-sm font-semibold text-text-muted">흔한 오해</h4>
-                <ExplanationParagraph
-                  :analysis-id="analysisId"
-                  target-type="FILE"
-                  :target-id="file.id"
-                  field="commonMisconception"
-                  :fallback="shown.commonMisconception"
-                  :active="paragraphActive"
-                />
-              </section>
-            </div>
-          </div>
-          <div class="order-3 min-w-0 lg:sticky lg:top-32">
-            <CodeViewer
-              ref="codeViewer"
-              :content="file.content ?? ''"
-              :label="`${file.path} 코드`"
-              :highlight="highlight"
-              :preview="codePreview"
-              :window-at="previewAt"
-              :focus-on-highlight="focusCode"
-              boxed
-              :scroll-ready="!listLoading"
-            />
-          </div>
-          <!-- 근거선은 큰 화면 2열에서만 보인다 (좁은 화면에서는 코드를 가로지른다). done은 숨겨도 시간으로 온다 -->
-          <div class="hidden lg:contents">
-            <EvidenceLine
-              v-if="lineFrom && lineTo"
-              :from="lineFrom"
-              :to="lineTo"
-              :container="evidenceGrid"
-              @done="lit = true"
-            />
-          </div>
         </div>
-      </template>
-    </article>
+        <p v-else-if="!files.length" class="text-text-muted">저장된 파일이 없어요.</p>
+        <template v-else>
+          <section
+            v-for="group in groups"
+            :key="group.layer"
+            class="scroll-mt-28"
+            :data-layer="group.layer"
+            :data-focused="group.layer === focusLayer ? 'true' : undefined"
+          >
+            <h3
+              class="mb-1 text-sm"
+              :class="
+                group.layer === focusLayer
+                  ? 'rounded-sm bg-highlight px-1 font-semibold text-on-highlight'
+                  : 'text-text-muted'
+              "
+            >
+              {{ group.label }}
+            </h3>
+            <ul class="flex list-none flex-col gap-1 ps-0">
+              <li v-for="item in group.items" :key="item.id">
+                <button
+                  type="button"
+                  class="flex w-full cursor-pointer flex-col rounded-sm border px-3 py-2 text-left hover:border-border hover:bg-bg"
+                  :class="
+                    item.id === selectedFileId
+                      ? 'border-primary bg-primary-soft'
+                      : 'border-transparent bg-transparent'
+                  "
+                  :data-file-id="item.id"
+                  :aria-current="item.id === selectedFileId ? 'true' : undefined"
+                  @click="selectFromList(item.id)"
+                >
+                  <FilePath class="text-sm wrap-anywhere" :path="item.path" />
+                  <span v-if="item.role" class="text-sm text-text-muted">{{ item.role }}</span>
+                  <!-- WP-4 AC18: AI가 앞부분만 읽고 설명한 파일 -->
+                  <BaseBadge
+                    v-if="item.truncated"
+                    class="mt-1 self-start"
+                    data-badge="truncated"
+                    title="파일이 길어 AI가 import를 빼고 본문 앞부분만 읽고 설명했어요"
+                    >앞부분만 읽음</BaseBadge
+                  >
+                  <!-- WP-5 AC36: 분석 때 설명을 만들지 못한 파일 (상세에서 "다시 설명 받기") -->
+                  <BaseBadge
+                    v-if="mine && !item.summary && item.explainStatus !== 'PENDING'"
+                    class="mt-1 self-start"
+                    data-badge="no-summary"
+                    >설명 없음</BaseBadge
+                  >
+                  <JobBadge v-if="jobFileIds.includes(item.id)" class="mt-1 self-start" />
+                </button>
+              </li>
+            </ul>
+          </section>
+        </template>
+        <UnselectedFileList
+          v-if="!listLoading && !listError && unselectedCount > 0"
+          ref="unselectedList"
+          :key="unselectedKey"
+          :analysis-id="analysisId"
+          :count="unselectedCount"
+          :selected-file-id="selectedFileId"
+          :mine="mine"
+          @select="selectFromList"
+          @included="onIncluded"
+        />
+      </nav>
 
-    <ConfirmDialog
-      v-if="mine"
-      v-model:open="excludeOpen"
-      title="이 파일을 분석에서 뺄까요?"
-      message="받은 설명과 개념 연결, 실행 흐름은 그대로 남아요. 나중에 다시 넣을 수 있어요."
-      confirm-label="빼기"
-      :loading="excluding"
-      @confirm="confirmExclude"
-    />
+      <article
+        ref="detailRoot"
+        class="flex min-w-0 scroll-mt-28 flex-col gap-4 sm:sticky sm:top-28 sm:max-h-[calc(100dvh-8rem)] sm:overflow-y-auto lg:static lg:max-h-none lg:overflow-visible"
+        data-section="file-detail"
+      >
+        <button
+          v-if="selectedFileId != null"
+          type="button"
+          class="self-start text-sm text-text-muted underline sm:hidden"
+          data-action="back-to-list"
+          @click="backToList"
+        >
+          ↑ 목록으로
+        </button>
+        <p class="sr-only" role="status" data-notice="explained">{{ explainNotice }}</p>
+        <p v-if="selectedFileId == null" class="text-text-muted">
+          목록에서 파일을 고르면 설명과 코드를 보여 줘요.
+        </p>
+        <p v-else-if="fileLoading" class="text-text-muted">파일을 불러오는 중…</p>
+        <!-- 남·비회원에게는 선별 밖 파일도 ANALYSIS_001이다 (WP-1 AC3·AC6) -->
+        <p v-else-if="fileNotFound && !mine" class="text-text-muted" data-message="file-outside">
+          공개 범위 밖 파일이에요
+        </p>
+        <p v-else-if="fileNotFound" class="text-danger">파일을 찾을 수 없어요.</p>
+        <div v-else-if="fileError" class="flex flex-col items-start gap-2">
+          <p class="text-danger" role="alert">{{ fileError }}</p>
+          <BaseButton variant="secondary" size="sm" data-action="retry-file" @click="loadFile">
+            다시 시도
+          </BaseButton>
+        </div>
+        <template v-else-if="file">
+          <header class="flex flex-col gap-1">
+            <span
+              class="self-start rounded-full bg-primary-soft px-2 text-xs font-semibold text-primary"
+            >
+              {{ layerLabel(file.layer) }}
+            </span>
+            <h3
+              class="m-0 overflow-hidden text-base whitespace-nowrap"
+              :title="file.path"
+              data-field="file-path"
+            >
+              {{ middleEllipsis(file.path, 64) }}
+            </h3>
+            <!-- WP-5 AC31: 분석에 든 파일은 주인이 뺄 수 있다 -->
+            <BaseButton
+              v-if="mine && file.selected !== false"
+              variant="ghost"
+              size="sm"
+              class="self-start"
+              data-action="exclude-file"
+              title="AI 설명·퀴즈 대상에서 이 파일을 빼요. 받은 설명은 남고 다시 넣을 수 있어요."
+              @click="excludeOpen = true"
+            >
+              분석에서 빼기
+            </BaseButton>
+            <p
+              v-if="excludeError"
+              class="m-0 text-sm text-danger"
+              role="alert"
+              data-error="exclude"
+            >
+              {{ excludeError }}
+            </p>
+            <p v-if="shown.role" class="text-sm text-text-muted" :class="{ 'opacity-60': dimmed }">
+              {{ shown.role }}
+            </p>
+            <p
+              v-if="file.truncated"
+              class="flex flex-wrap items-center gap-2 text-sm text-text-muted"
+            >
+              <BaseBadge
+                data-badge="truncated"
+                title="파일이 길어 AI가 import를 빼고 본문 앞부분만 읽고 설명했어요"
+                >앞부분만 읽음</BaseBadge
+              >
+              <span data-notice="truncated"
+                >AI는 import를 빼고 본문 앞
+                {{ (file.aiReadChars ?? 0).toLocaleString('ko-KR') }}자만 읽고 설명했어요</span
+              >
+            </p>
+          </header>
+          <LevelMissingNote v-if="levelView.state === 'missing'" />
+          <p v-if="dimmed" class="sr-only" data-state="level-pending">
+            이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
+          </p>
+          <div
+            ref="evidenceGrid"
+            class="relative flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-[minmax(15rem,1fr)_minmax(0,44rem)] lg:items-start lg:gap-x-8"
+            data-section="file-body"
+          >
+            <div class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+              <div class="order-1 flex min-w-0 flex-col gap-4">
+                <!-- WP-5 AC8: 파일 설명은 코드로 확인하지 않은 AI 글이다 -->
+                <EvidenceMark
+                  v-if="shown.summary"
+                  kind="ai"
+                  class="text-sm"
+                  data-e2e="summary-grade"
+                />
+                <ExplanationParagraph
+                  v-if="shown.summary"
+                  :analysis-id="analysisId"
+                  target-type="FILE"
+                  :target-id="file.id"
+                  field="summary"
+                  :fallback="shown.summary"
+                  :active="paragraphActive"
+                  :text-class="{ 'opacity-60': dimmed }"
+                />
+                <template v-else-if="!shown.summary">
+                  <div v-if="digest" class="flex flex-col gap-1" data-section="digest-summary">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <BaseBadge>간단 해설</BaseBadge>
+                      <BaseBadge v-if="!digest.grounded">추정</BaseBadge>
+                    </div>
+                    <p v-if="digest.role" class="m-0 font-medium" data-field="digest-role">
+                      {{ digest.role }}
+                    </p>
+                    <p class="m-0" data-field="digest-summary">{{ digest.summary }}</p>
+                  </div>
+                  <p v-else class="text-text-muted" data-state="no-summary">
+                    {{
+                      file.selected === false
+                        ? '분석 때 설명하지 않은 파일이에요.'
+                        : '이 파일은 설명을 만들지 못했어요.'
+                    }}
+                  </p>
+                  <FileExplainRequest
+                    v-if="mine"
+                    :key="file.id"
+                    :analysis-id="analysisId"
+                    :file="file"
+                    @explained="onExplained"
+                  />
+                  <FileSelfExplain
+                    v-if="mine"
+                    :analysis-id="analysisId"
+                    :file-id="file.id"
+                    :line-count="fileLineCount"
+                    :highlight="highlight"
+                    @cite="onCite"
+                  />
+                </template>
+              </div>
+              <CodeEvidenceList
+                ref="evidenceList"
+                class="order-2"
+                :items="evidence"
+                :active-key="activeItem?.key ?? null"
+                :pinned-key="pinnedItem?.key ?? null"
+                @preview="onPreview"
+                @leave="onLeave"
+                @pin="onPin"
+              />
+              <div class="order-4 flex min-w-0 flex-col gap-4">
+                <section
+                  v-if="shown.whyThisWay"
+                  class="flex flex-col gap-1"
+                  :class="{ 'opacity-60': dimmed }"
+                  data-section="why-this-way"
+                >
+                  <h4 class="text-sm font-semibold text-text-muted">왜 이렇게 썼나요</h4>
+                  <ExplanationParagraph
+                    :analysis-id="analysisId"
+                    target-type="FILE"
+                    :target-id="file.id"
+                    field="whyThisWay"
+                    :fallback="shown.whyThisWay"
+                    :active="paragraphActive"
+                  />
+                </section>
+                <section
+                  v-if="shown.commonMisconception"
+                  class="flex flex-col gap-1"
+                  :class="{ 'opacity-60': dimmed }"
+                  data-section="common-misconception"
+                >
+                  <h4 class="text-sm font-semibold text-text-muted">흔한 오해</h4>
+                  <ExplanationParagraph
+                    :analysis-id="analysisId"
+                    target-type="FILE"
+                    :target-id="file.id"
+                    field="commonMisconception"
+                    :fallback="shown.commonMisconception"
+                    :active="paragraphActive"
+                  />
+                </section>
+                <!-- AU-1 AC30: AI 설명 아래 선택 칸 -->
+                <section
+                  v-if="mine && shown.summary"
+                  class="flex flex-col gap-2 border-t border-border pt-4"
+                  data-section="self-explain-optional"
+                >
+                  <h4 class="m-0 text-sm font-semibold text-text-muted">
+                    내 말로 설명하기 <span class="font-normal">(선택)</span>
+                  </h4>
+                  <FileSelfExplain
+                    :analysis-id="analysisId"
+                    :file-id="file.id"
+                    :line-count="fileLineCount"
+                    :highlight="highlight"
+                    @cite="onCite"
+                  />
+                </section>
+              </div>
+            </div>
+            <div class="order-3 min-w-0 lg:sticky lg:top-32">
+              <CodeViewer
+                ref="codeViewer"
+                :content="file.content ?? ''"
+                :label="`${file.path} 코드`"
+                :highlight="highlight"
+                :preview="codePreview"
+                :window-at="previewAt"
+                :focus-on-highlight="focusCode"
+                boxed
+                fold-header
+                :scroll-ready="!listLoading"
+              />
+            </div>
+            <!-- 근거선은 큰 화면 2열에서만 보인다 (좁은 화면에서는 코드를 가로지른다). done은 숨겨도 시간으로 온다 -->
+            <div class="hidden lg:contents">
+              <EvidenceLine
+                v-if="lineFrom && lineTo"
+                :from="lineFrom"
+                :to="lineTo"
+                :container="evidenceGrid"
+                @done="lit = true"
+              />
+            </div>
+          </div>
+        </template>
+      </article>
+
+      <ConfirmDialog
+        v-if="mine"
+        v-model:open="excludeOpen"
+        title="이 파일을 분석에서 뺄까요?"
+        message="받은 설명과 개념 연결, 실행 흐름은 그대로 남아요. 나중에 다시 넣을 수 있어요."
+        confirm-label="빼기"
+        :loading="excluding"
+        @confirm="confirmExclude"
+      />
+    </div>
   </div>
 </template>

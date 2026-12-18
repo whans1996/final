@@ -9,6 +9,7 @@
 // WP-5 AC13: 3,000줄을 넘는 파일은 앞 3,000줄(강조 첫 줄이 그 뒤면 앞뒤 1,500줄 창)만 그리고 안내 한 줄을 보인다 (utils/codeWindow.js).
 import { computed, nextTick, ref, watch } from 'vue'
 import { codeWindow } from '@/utils/codeWindow'
+import { foldableHeader } from '@/utils/codeHeader'
 // NU-1e AC-E3 (파일 탭 근거선): preview는 포인터·포커스로 미리 보는 범위다. 주어지면 highlight 대신 그 줄을 칠하고
 // (false면 아무 줄도 칠하지 않는다 — 근거선이 다 그려지기 전), 스크롤·포커스는 하지 않는다. 부모가 reveal로 상자 안만 스크롤한다.
 // boxed면 상자가 세로로도 스스로 스크롤한다(큰 화면 파일 탭, 시안 최대 620px). lineEls(start, end)는 근거선이 잴 첫·끝 줄 요소다.
@@ -24,6 +25,8 @@ const props = defineProps({
   focusOnHighlight: { type: Boolean, default: true },
   // 미리 보려는 줄. 3,000줄을 넘는 파일에서 이 줄이 그리는 창 밖이면 이 줄 기준 창을 그린다 (NU-1e, Codex #525)
   windowAt: { type: Number, default: null },
+  // AU-1 AC31: 앞의 라이선스·import가 5줄을 넘으면 "import N줄 펼치기"로 접는다 (칠할 줄이 그 안이면 펼친다)
+  foldHeader: { type: Boolean, default: false },
 })
 
 const root = ref(null)
@@ -47,11 +50,31 @@ const windowFocus = computed(() => {
   return range.value?.start ?? null
 })
 const view = computed(() => codeWindow(lines.value.length, windowFocus.value))
+const headerLines = computed(() =>
+  props.foldHeader && view.value.from === 1 ? foldableHeader(lines.value) : 0,
+)
+const headerOpened = ref(false)
+watch(
+  () => props.content,
+  () => {
+    headerOpened.value = false
+  },
+)
+const folded = computed(() => {
+  const n = headerLines.value
+  if (n === 0 || headerOpened.value) return 0
+  // 칠하거나 미리 볼 줄·창 기준 줄이 앞머리 안이면 접지 않는다
+  const touches = [range.value, props.preview && props.preview !== false ? props.preview : null]
+    .filter(Boolean)
+    .some((r) => r.start <= n)
+  const at = props.windowAt
+  return touches || (Number.isInteger(at) && at <= n) ? 0 : n
+})
 const shown = computed(() =>
-  lines.value.slice(view.value.from - 1, view.value.to).map((text, i) => ({
-    no: view.value.from + i,
-    text,
-  })),
+  lines.value
+    .slice(view.value.from - 1, view.value.to)
+    .map((text, i) => ({ no: view.value.from + i, text }))
+    .filter((line) => line.no > folded.value),
 )
 
 const shownRange = computed(() => {
@@ -125,7 +148,20 @@ watch(
     >
       {{ view.notice }}
     </p>
-    <pre class="m-0 py-3 font-mono text-sm leading-relaxed break-normal whitespace-pre"><code><span
+    <button
+      v-if="folded > 0"
+      type="button"
+      class="block w-full border-b border-border px-4 py-1.5 text-left font-mono text-xs text-text-muted hover:bg-bg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      :aria-label="`앞의 라이선스·import ${folded}줄 펼치기`"
+      data-action="unfold-header"
+      @click="headerOpened = true"
+    >
+      ▸ import {{ folded }}줄 펼치기 (1–{{ folded }}줄)
+    </button>
+    <!-- AU-1 AC31: code를 스크롤 폭 전체로 늘려 칠한 줄 배경이 오른쪽에서 잘리지 않게 -->
+    <pre
+      class="m-0 py-3 font-mono text-sm leading-relaxed break-normal whitespace-pre"
+    ><code class="inline-block min-w-full"><span
       v-for="line in shown"
       :key="line.no"
       class="block pr-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
