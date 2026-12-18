@@ -244,6 +244,43 @@ class RouteIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void AC23_다시_받아도_문장이_빠진_단계가_있으면_실패로_세고_캐시하지_않는다_Codex_리뷰() {
+        long me = user("ac23p");
+        long first = todoApp(me, false);
+        String partial =
+                """
+                {"routes": [{"no": 1, "steps": [
+                  {"order": 1, "sentence": "`addTodo`가 보냅니다.", "symbols": ["addTodo"]},
+                  {"order": 2, "sentence": "`create`가 받습니다.", "symbols": ["create"]}
+                ]}]}
+                """;
+        doAnswer(inv -> new LlmResponse(partial, "mock-model", 10, 5))
+                .when(llmClient)
+                .complete(argThat(r -> r != null && r.stage() == LlmStage.ROUTE));
+
+        runNow(first);
+
+        assertThat(requests(LlmStage.ROUTE)).hasSize(2);
+        assertThat(route(first, "POST", "/api/todos").cacheKey()).isNull();
+        assertThat(FullRunJson.routeSteps(route(first, "POST", "/api/todos").steps()))
+                .extracting(RouteStep::sentence)
+                .containsExactly("`addTodo`가 보냅니다.", "`create`가 받습니다.", null, null, null);
+        PhaseProgress p = phase(first, FullRunPhase.ROUTE);
+        assertThat(p.status()).isEqualTo("PARTIAL");
+        assertThat(p.failed()).isEqualTo(1);
+
+        // 같은 코드를 다시 분석하면 불완전한 결과를 재사용하지 않고 다시 부른다
+        Mockito.reset(llmClient);
+        Mockito.clearInvocations(llmClient);
+        long second = todoApp(me, false);
+        runNow(second);
+
+        assertThat(requests(LlmStage.ROUTE)).isNotEmpty();
+        assertThat(FullRunJson.routeSteps(route(second, "POST", "/api/todos").steps()))
+                .allMatch(s -> s.sentence() != null);
+    }
+
+    @Test
     void AC25_엔드포인트가_없으면_ROUTE를_건너뛰고_경로는_빈_목록이다() throws Exception {
         long me = user("ac25");
         long id = analysis(me, false);

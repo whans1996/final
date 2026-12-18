@@ -235,6 +235,41 @@ class StaticRouteBuilderTest {
     }
 
     @Test
+    void AC22_주석과_문자열_속_호출은_건너뛰고_실제_호출로_잇는다_Codex_리뷰() {
+        List<AnalysisFile> files = new ArrayList<>(project());
+        files.removeIf(f -> f.getId() == 20L || f.getId() == 30L);
+        files.add(
+                file(
+                        20,
+                        "backend/src/main/java/com/example/todo/web/TodoController.java",
+                        "controller",
+                        CONTROLLER.replace(
+                                "        long id = todoService.create(title);",
+                                "        // todoService.remove(title);\n"
+                                        + "        /* todoService.remove(title); */\n"
+                                        + "        String hint = \"todoService.remove(title)\";\n"
+                                        + "        long id = todoService.create(title);")));
+        files.add(
+                file(
+                        30,
+                        "backend/src/main/java/com/example/todo/service/TodoService.java",
+                        "service",
+                        SERVICE.replace(
+                                "    public long create(String title) {",
+                                "    public void remove(String title) {\n"
+                                        + "        todoMapper.insert(title);\n"
+                                        + "    }\n\n"
+                                        + "    public long create(String title) {")));
+
+        StaticRoute post = route(build(files), "POST", "/api/todos");
+
+        assertThat(post.steps())
+                .extracting(RouteStep::fileId, RouteStep::symbol)
+                .contains(tuple(30L, "create"))
+                .doesNotContain(tuple(30L, "remove"));
+    }
+
+    @Test
     void AC22_서비스_인터페이스는_본문이_있는_구현_메서드로_잇는다() {
         List<AnalysisFile> files = new ArrayList<>(project());
         files.removeIf(f -> f.getId() == 30L);

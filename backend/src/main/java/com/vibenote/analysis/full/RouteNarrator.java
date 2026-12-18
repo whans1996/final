@@ -134,6 +134,12 @@ class RouteNarrator {
                         partFailed++;
                         continue;
                     }
+                    if (!allSteps(r, drafts)) {
+                        // 다시 받아도 문장이 빠진 단계가 있으면 받은 문장은 보이되 실패로 세고 캐시하지 않는다 (AC23·AC5, Codex 리뷰)
+                        out[part.get(i)] = new Narrated(apply(r, drafts, files, ctx), null);
+                        partFailed++;
+                        continue;
+                    }
                     out[part.get(i)] =
                             new Narrated(apply(r, drafts, files, ctx), cacheKey(r, files, model2));
                 }
@@ -168,6 +174,8 @@ class RouteNarrator {
         return mapper.findCachedRouteSteps(key)
                 .map(FullRunJson::routeSteps)
                 .filter(steps -> steps.size() == r.steps().size())
+                // 문장이 빠진 단계가 있는 캐시는 쓰지 않는다 (Codex 리뷰)
+                .filter(steps -> steps.stream().allMatch(c -> c.sentence() != null))
                 .map(
                         steps -> {
                             List<RouteStep> merged = new ArrayList<>();
@@ -245,6 +253,11 @@ class RouteNarrator {
     }
 
     record Draft(String sentence, List<String> symbols) {}
+
+    /** 모든 단계에 문장이 있으면 true. */
+    private static boolean allSteps(StaticRoute r, Map<Integer, Draft> drafts) {
+        return r.steps().stream().allMatch(s -> drafts.get(s.order()) != null);
+    }
 
     /** 모든 단계에 문장이 있고 이름이 모두 코드에 있으면 true. */
     private static boolean complete(

@@ -56,7 +56,7 @@ public final class StaticRouteBuilder {
         }
         Map<Long, List<FileSymbol>> symbols = new HashMap<>();
         Map<Long, List<ApiDetector.Handler>> handlers = new HashMap<>();
-        Builder b = new Builder(byId, imports, mybatis, symbols);
+        Builder b = new Builder(byId, imports, mybatis, symbols, new HashMap<>());
 
         List<StaticRoute> routes = new ArrayList<>();
         for (ApiEndpoint api : apis) {
@@ -131,7 +131,13 @@ public final class StaticRouteBuilder {
             Map<Long, AnalysisFile> byId,
             Map<Long, List<StructureEdge>> imports,
             Map<Long, List<StructureEdge>> mybatis,
-            Map<Long, List<FileSymbol>> symbols) {
+            Map<Long, List<FileSymbol>> symbols,
+            Map<Long, String> masks) {
+
+        String masked(AnalysisFile f) {
+            return masks.computeIfAbsent(
+                    f.getId(), id -> SymbolLocator.maskCode(f.getContent(), f.getPath()));
+        }
 
         List<FileSymbol> symbols(AnalysisFile f) {
             return symbols.computeIfAbsent(
@@ -216,7 +222,8 @@ public final class StaticRouteBuilder {
             if (targets.isEmpty()) {
                 return null;
             }
-            String body = lines(from.getContent(), at.startLine(), at.endLine());
+            // 주석·문자열 속 호출(예: `// service.delete();`)은 실제 호출이 아니다 (AC22, Codex 리뷰)
+            String body = lines(masked(from), at.startLine(), at.endLine());
             Matcher m = CALL.matcher(body);
             while (m.find()) {
                 // 수신자(필드·인자·클래스 이름)의 타입을 알면 그 파일만 본다. 모르는데 같은 이름 메서드가 여러 파일에 있으면 확정할 수 없어
@@ -262,7 +269,7 @@ public final class StaticRouteBuilder {
                                     "\\b([A-Z][\\w$]*)(?:<[^<>]*>)?\\s+"
                                             + Pattern.quote(receiver)
                                             + "\\s*[;,)=]")
-                            .matcher(from.getContent() == null ? "" : from.getContent());
+                            .matcher(masked(from));
             return d.find() ? d.group(1) : null;
         }
 
