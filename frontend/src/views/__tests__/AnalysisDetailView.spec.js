@@ -1985,7 +1985,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
 
       const first = await mountDetail()
       expect(first.wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
-        '오늘 남은 분석 2/5회 · 실패하거나 서버 오류면 차감하지 않아요',
+        '오늘 분석 2회 남음 · 실패하거나 서버 오류면 차감하지 않아요',
       )
       expect(first.wrapper.find('[data-action="rerun"]').attributes('disabled')).toBeUndefined()
       first.wrapper.unmount()
@@ -2015,7 +2015,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
       await flushPromises()
 
       expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
-        '오늘 남은 분석 1/5회 · 실패하거나 서버 오류면 차감하지 않아요',
+        '오늘 분석 1회 남음 · 실패하거나 서버 오류면 차감하지 않아요',
       )
       const button = wrapper.find('[data-action="rerun"]')
       expect(button.attributes('disabled')).toBeUndefined()

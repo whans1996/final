@@ -641,6 +641,11 @@
             "format" : "date",
             "type" : "string"
           },
+          "exempt" : {
+            "description" : "한도 면제 계정(시연 계정, ai-limits.exempt-user-ids)인지. 화면은 사용량 절을 숨긴다 (AU-1 AC59)",
+            "example" : false,
+            "type" : "boolean"
+          },
           "items" : {
             "description" : "종류별 사용량 (분석 → 면접 피드백 → 파일 설명 순)",
             "items" : {
@@ -655,7 +660,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "aiAvailable", "date", "items", "resetsAt" ],
+        "required" : [ "aiAvailable", "date", "exempt", "items", "resetsAt" ],
         "type" : "object"
       },
       "AnalysisChangesResponse" : {

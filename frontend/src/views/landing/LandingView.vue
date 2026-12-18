@@ -119,7 +119,7 @@ const container = 'mx-auto w-full max-w-[1080px] px-4 sm:px-6'
             tabindex="-1"
             class="m-0 text-2xl font-black tracking-[-0.02em] break-keep outline-none"
           >
-            펴진 지도 위에서 한 줄씩 따라가 보세요
+            펼친 지도 위에서 한 줄씩 따라가 보세요
           </h2>
           <p class="m-0 max-w-[40em] text-lg break-keep text-text-muted">
             공개 저장소 <span class="font-mono text-base">{{ sample.projectName }}</span>을 분석한

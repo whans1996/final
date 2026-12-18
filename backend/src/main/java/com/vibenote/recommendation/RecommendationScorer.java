@@ -55,10 +55,22 @@ final class RecommendationScorer {
     static List<ScoredConcept> rank(Input input, int size) {
         return input.candidates().stream()
                 .filter(c -> !input.excludedIds().contains(c.id()))
+                .filter(c -> withinLevel(c, input))
                 .map(c -> score(c, input))
                 .sorted(ORDER)
                 .limit(size)
                 .toList();
+    }
+
+    /**
+     * 내 수준보다 어려운 카드는 추천하지 않는다 (AU-1 AC59). 이미 퀴즈에서 틀렸거나 내 코드에 나온 카드는 만난 적이 있으니 남긴다. 난이도가 없는 카드도
+     * 남긴다.
+     */
+    static boolean withinLevel(ConceptSummaryResponse c, Input input) {
+        if (c.difficulty() == null || input.level() == null) return true;
+        if (c.difficulty().ordinal() <= input.level().ordinal()) return true;
+        return input.wrongCounts().getOrDefault(c.id(), 0) > 0
+                || input.myConceptIds().contains(c.id());
     }
 
     private static ScoredConcept score(ConceptSummaryResponse concept, Input input) {

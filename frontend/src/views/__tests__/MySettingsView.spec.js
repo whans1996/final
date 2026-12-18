@@ -387,6 +387,25 @@ describe('MySettingsView 희망 직무 (WP-8 AC21)', () => {
     })
   })
 
+  it('AU-1 AC62 저장 버튼은 하나이고, 누르면 정보 수정과 바뀐 절(희망 직무)만 저장한다', async () => {
+    const { wrapper } = await mountSettings()
+    usersApi.updateMe.mockImplementation(async (body) => ({ ...ME, ...body }))
+
+    expect(wrapper.findAll('[data-action="save-settings"]')).toHaveLength(1)
+    expect(wrapper.find('[data-action="save-desired-job"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="save-learning-goal"]').exists()).toBe(false)
+
+    await section(wrapper).find('[data-job-option="DB"] input').setValue(true)
+    await wrapper.get('[data-action="save-settings"]').trigger('click')
+    await flushPromises()
+
+    expect(usersApi.updateMe.mock.calls.map(([body]) => Object.keys(body).sort())).toEqual([
+      ['bio', 'level', 'nickname'],
+      ['desiredJob'],
+    ])
+    expect(wrapper.find('[data-message="profile-saved"]').text()).toBe('저장했어요.')
+  })
+
   it('AC21 직무 목록을 불러오지 못하면 이 절에만 에러와 다시 시도를 보인다', async () => {
     jobsApi.fetchJobs.mockRejectedValueOnce(
       apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
@@ -445,7 +464,8 @@ describe('MySettingsView 목차 (NU-1h AC-H3)', () => {
     for (const form of ['profile', 'desired-job', 'learning-goal', 'password', 'withdraw']) {
       expect(wrapper.find(`form[data-form="${form}"]`).exists()).toBe(true)
     }
-    for (const action of ['save-desired-job', 'save-learning-goal', 'logout-all', 'withdraw']) {
+    // AU-1 AC62: 정보 수정·희망 직무·학습 목표는 저장 버튼 하나(save-settings)
+    for (const action of ['save-settings', 'logout-all', 'withdraw']) {
       expect(wrapper.find(`[data-action="${action}"]`).exists()).toBe(true)
     }
     // 처음에는 첫 절이 지금 절이고 점은 움직이지 않고 맨 위에 있다

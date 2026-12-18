@@ -20,6 +20,7 @@ import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
 import TodayPath from '@/components/dashboard/TodayPath.vue'
 import JobMapPanel from '@/components/job/JobMapPanel.vue'
 import AiUsagePanel from '@/components/usage/AiUsagePanel.vue'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { todayInSeoul } from '@/utils/seoulDate'
 
@@ -54,6 +55,8 @@ function useSection(loader, { immediate = true } = {}) {
 const learning = useSection(() => fetchLearningSummary())
 // K-2b AC10 능력단위별 이해도·F-25 AC14 참여 중 챌린지는 기록 더 보기를 펼칠 때 부른다
 const ncsProgress = useSection(() => fetchNcsProgress(), { immediate: false })
+// AU-1 AC59: 한도 면제 계정이면 AI 사용량 카드를 숨긴다 (AiUsagePanel이 같은 store를 채운다)
+const aiUsage = useAiUsageStore()
 const challenges = useSection(
   () => fetchMyChallenges({ status: 'ONGOING', page: 1, size: CHALLENGE_SIZE }),
   { immediate: false },
@@ -155,7 +158,13 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
           <LearningHeatmap />
         </BaseCard>
 
-        <BaseCard as="section" :class="PANEL" data-section="ai-usage-panel">
+        <!-- AU-1 AC59: 한도 면제 계정은 사용량 절을 그리지 않는다 -->
+        <BaseCard
+          v-if="!aiUsage.usage?.exempt"
+          as="section"
+          :class="PANEL"
+          data-section="ai-usage-panel"
+        >
           <AiUsagePanel />
         </BaseCard>
 

@@ -1,7 +1,7 @@
 <script setup>
 // SC-19 내 정보 "학습 목표" (WP-7 AC25, G8·P7). 하루 목표량(확인 행동 1~20개)과 면접일을 PATCH /api/users/me에 보낸다.
 // 면접일을 비우면 ""로 보내 지운다 (null은 "안 바꿈"). 면접일을 정하면 다음 복습이 그 전날을 넘지 않고 대시보드에 D-n이 보인다.
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { updateMe } from '@/api/users'
 import { errorDetails, errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -15,6 +15,8 @@ const props = defineProps({
   dailyGoal: { type: Number, default: 3 },
   /** 'yyyy-MM-dd' 또는 null */
   targetDate: { type: String, default: null },
+  /** AU-1 AC62: 설정 화면의 저장 버튼 하나로 저장하면 이 절의 저장 버튼은 숨긴다 */
+  embedded: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['saved'])
@@ -59,6 +61,12 @@ async function onSave() {
     saving.value = false
   }
 }
+
+// AU-1 AC62: 설정 화면이 바뀐 절만 저장하도록 바뀜 여부와 저장 함수를 내보낸다
+const dirty = computed(
+  () => form.dailyGoal !== String(props.dailyGoal) || form.targetDate !== (props.targetDate ?? ''),
+)
+defineExpose({ dirty, save: onSave })
 
 const INPUT =
   'w-full rounded-sm border border-border-input bg-surface px-3 py-2 font-num text-base text-text aria-invalid:border-danger'
@@ -124,6 +132,7 @@ const INPUT =
     </p>
     <div class="flex flex-wrap items-center gap-3">
       <BaseButton
+        v-if="!embedded"
         type="submit"
         variant="secondary"
         :loading="saving"

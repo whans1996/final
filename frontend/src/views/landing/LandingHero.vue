@@ -6,16 +6,25 @@
 // 1366×768에서 제목과 가입 버튼이 스크롤 없이 보여야 한다 (AC-D3): 윗막대 72px + 위 여백이 작고, 글 칸이 무대 높이에 맞춰 가운데다.
 // 보조 버튼의 스크롤·포커스는 샘플 절을 가진 LandingView가 한다 (show-sample 이벤트).
 // 제목 핵심 구절은 처음부터 형광펜이 칠해져 있다. box-decoration-clone으로 줄마다 칠해진다.
+import { ref } from 'vue'
 import { ArrowDown } from 'lucide-vue-next'
+import { fetchSignupOptions } from '@/api/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
 import LandingHeroStage from './LandingHeroStage.vue'
-import { SIGNUP_TO } from './links'
+import { INVITE_NOTE, SIGNUP_TO } from './links'
 
 defineProps({
   // ?motion=off (ui-check·PR 스크린샷): 무대를 끝 상태로 멈춘다
   still: { type: Boolean, default: false },
 })
 const emit = defineEmits(['show-sample'])
+
+// AU-1 AC64: 서버가 초대 코드를 요구할 때만 "무료로 시작하기" 아래에 초대제 안내를 보인다 (불러오지 못하면 숨김)
+const inviteRequired = ref(false)
+Promise.resolve()
+  .then(() => fetchSignupOptions())
+  .then((options) => (inviteRequired.value = options?.inviteRequired !== false))
+  .catch(() => (inviteRequired.value = false))
 </script>
 
 <template>
@@ -60,6 +69,13 @@ const emit = defineEmits(['show-sample'])
             <ArrowDown class="size-4" aria-hidden="true" />
           </BaseButton>
         </div>
+        <p
+          v-if="inviteRequired"
+          class="m-0 -mt-3 text-sm break-keep text-text-muted"
+          data-role="invite-note"
+        >
+          {{ INVITE_NOTE }}
+        </p>
       </div>
       <LandingHeroStage :still="still" />
     </div>

@@ -510,7 +510,7 @@ describe('InterviewTab 남은 피드백 횟수 (F-28a AC12, Codex P2)', () => {
     // NU-2 AC4: 안내 줄은 질문 목록 위에 한 번만 있다
     const notes = wrapper.findAll('[data-remaining="INTERVIEW_FEEDBACK"]')
     expect(notes).toHaveLength(1)
-    expect(notes[0].text()).toBe('오늘 남은 피드백 1/10회 · 실패하거나 서버 오류면 차감하지 않아요')
+    expect(notes[0].text()).toBe('오늘 피드백 1회 남음 · 실패하거나 서버 오류면 차감하지 않아요')
     expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })

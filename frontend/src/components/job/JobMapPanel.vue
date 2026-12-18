@@ -185,8 +185,17 @@ const pickRows = computed(() => {
 
 const saving = ref(false)
 const saveError = ref('')
-async function pick(code) {
-  if (saving.value) return
+// AU-1 AC59: 고르면 그 직무 지도를 먼저 보이고(미리 보기), "희망 직무로 저장"을 눌러야 저장한다
+function pick(code) {
+  if (!code) return
+  saveError.value = ''
+  viewJob.value = code
+  loadMap()
+}
+
+async function saveViewed() {
+  const code = job.value?.code
+  if (saving.value || !code) return
   saving.value = true
   saveError.value = ''
   try {
@@ -251,9 +260,12 @@ const fetchedText = (value) => formatDateTime(value)
     <div v-else-if="!job" class="flex flex-col gap-3" data-role="job-map-empty">
       <p class="m-0">희망 직무를 정하면 그 직무의 능력단위 지도를 보여 드려요.</p>
       <p v-if="recs && anyScore" class="m-0 text-sm text-text-muted">
-        내 학습 기록과 분석한 코드로 본 추천이에요. 누르면 희망 직무로 정해요.
+        내 학습 기록과 분석한 코드로 본 추천이에요. 누르면 지도를 먼저 보여 드리고, 저장을 눌러야
+        정해져요.
       </p>
-      <p v-else-if="recs" class="m-0 text-sm text-text-muted">누르면 희망 직무로 정해요.</p>
+      <p v-else-if="recs" class="m-0 text-sm text-text-muted">
+        누르면 지도를 먼저 보여 드리고, 저장을 눌러야 정해져요.
+      </p>
       <p v-if="saveError" role="alert" class="m-0 text-sm text-danger">{{ saveError }}</p>
       <RowList
         v-if="recsLoading || recsError || !recs || pickRows.length === 0"
@@ -282,6 +294,26 @@ const fetchedText = (value) => formatDateTime(value)
             <span class="ms-2 text-sm text-text-muted">{{ job.subClass }}</span>
           </p>
           <p class="m-0 text-sm" data-role="job-map-summary">{{ summaryText }}</p>
+          <!-- AU-1 AC59: 희망 직무가 아닌 직무를 보는 중이면 저장 버튼 -->
+          <div
+            v-if="viewJob"
+            class="mt-1 flex flex-wrap items-center gap-2"
+            data-role="job-preview"
+          >
+            <span class="text-sm text-text-muted">미리 보는 중이에요</span>
+            <BaseButton
+              size="sm"
+              :loading="saving"
+              loading-label="저장하는 중…"
+              data-action="save-job"
+              @click="saveViewed"
+            >
+              희망 직무로 저장
+            </BaseButton>
+          </div>
+          <p v-if="viewJob && saveError" role="alert" class="m-0 text-sm text-danger">
+            {{ saveError }}
+          </p>
         </div>
         <label v-if="jobList.length > 0" class="flex flex-col gap-1 text-sm">
           <span class="text-text-muted">다른 직무 보기</span>

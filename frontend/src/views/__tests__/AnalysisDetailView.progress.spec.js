@@ -227,7 +227,11 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     ;({ wrapper } = await mountDetail())
 
     expect(wrapper.find('[data-action="enable-notify"]').exists()).toBe(false)
-    expect(wrapper.find('[data-message="notify-off"]').text()).toBe('브라우저 알림이 꺼져 있어요')
+    expect(wrapper.find('[data-message="notify-off"]').text()).toContain(
+      '브라우저 알림이 꺼져 있어요',
+    )
+    // AU-1 AC62: 켜는 방법은 도움말 FAQ로 간다
+    expect(wrapper.get('[data-action="notify-help"]').attributes('href')).toBe('/help#faq-notify-b')
   })
 
   it('AC10 분석 취소는 확인(첫 포커스 "계속 분석") 뒤 API를 부르고 "분석을 취소했어요"를 보인다', async () => {
@@ -241,6 +245,8 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     )
     ;({ wrapper } = await mountDetail())
 
+    // AU-1 AC62: 되돌릴 수 없는 버튼은 빨간 외곽선
+    expect(wrapper.get('[data-action="cancel-analysis"]').classes()).toContain('border-danger')
     await wrapper.find('[data-action="cancel-analysis"]').trigger('click')
     await flushPromises()
     expect(dialog().textContent).toContain('취소하면 되돌릴 수 없어요')

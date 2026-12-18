@@ -2,7 +2,7 @@
 // SC-19 내 정보 "희망 직무" (WP-8 AC21). 6개 직무 + "정하지 않음"을 라디오 행(JobPicker)으로 고르고 저장하면
 // PATCH /api/users/me에 desiredJob만 보낸다 (정하지 않음은 ""로 지운다). 정보 수정 폼과 따로 저장하므로 다른 필드 저장 동작은 그대로다.
 // 직무 목록(GET /api/jobs)은 이 절에서 따로 불러오고, 실패하면 이 절에만 에러와 다시 시도를 보인다
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { fetchJobs } from '@/api/jobs'
 import { updateMe } from '@/api/users'
 import { errorMessage } from '@/api/http'
@@ -14,6 +14,8 @@ import JobPicker from '@/components/job/JobPicker.vue'
 const props = defineProps({
   /** 지금 저장된 희망 직무 코드 (없으면 null) */
   desiredJob: { type: String, default: null },
+  /** AU-1 AC62: 설정 화면의 저장 버튼 하나로 저장하면 이 절의 버튼은 숨긴다 */
+  embedded: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['saved'])
@@ -65,6 +67,10 @@ async function onSave() {
     saving.value = false
   }
 }
+
+// AU-1 AC62: 설정 화면이 바뀐 절만 저장하도록 바뀜 여부와 저장 함수를 내보낸다
+const dirty = computed(() => (selected.value ?? null) !== (props.desiredJob ?? null))
+defineExpose({ dirty, save: onSave })
 </script>
 
 <template>
@@ -90,6 +96,7 @@ async function onSave() {
       저장했어요.
     </p>
     <BaseButton
+      v-if="!embedded"
       type="submit"
       variant="secondary"
       class="self-start"

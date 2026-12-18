@@ -94,15 +94,27 @@ describe('MyProjectsPanel (NU-3 C3 내 프로젝트)', () => {
     expect(practice.attributes('href')).toBe('/projects/1/interview')
   })
 
-  it('AC17 질문이 없는 프로젝트는 막대 없이 "면접 준비 →"다 (AU-1 AC58)', async () => {
+  it('AC17 질문이 없는 끝난 프로젝트는 막대 없이 "면접 준비 →"다 (AU-1 AC58)', async () => {
+    usersApi.fetchInterviewReadiness.mockResolvedValue({
+      projects: [project(2, { questionCount: 0 })],
+    })
     const wrapper = await mountPanel()
-    const row = wrapper.findAll('[data-project-row]')[1]
+    const row = wrapper.get('[data-project-row]')
 
     expect(row.find('[role="progressbar"]').exists()).toBe(false)
     expect(row.find('[data-action="practice-interview"]').exists()).toBe(false)
     const make = row.get('[data-action="make-questions"]')
     expect(make.text()).toBe('면접 준비 →')
     expect(make.attributes('href')).toBe('/projects/2/interview')
+  })
+
+  it('AU-1 AC59 진행 중이거나 실패한 분석에는 면접 준비 링크가 없다', async () => {
+    const wrapper = await mountPanel()
+    const rows = wrapper.findAll('[data-project-row]')
+    for (const row of rows.slice(1)) {
+      expect(row.find('[data-action="make-questions"]').exists()).toBe(false)
+      expect(row.find('[data-action="practice-interview"]').exists()).toBe(false)
+    }
   })
 
   it('AC17 분석이 없는 프로젝트는 상태 링크 대신 "분석 없음"', async () => {

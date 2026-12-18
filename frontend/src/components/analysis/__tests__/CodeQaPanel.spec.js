@@ -548,7 +548,7 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     const answer = wrapper.find('[data-question="78"] [data-found]')
     expect(answer.attributes('data-found')).toBe('false')
     expect(answer.classes()).toContain('text-text-muted')
-    expect(wrapper.find('[data-remaining="QA"]').text()).toContain('오늘 남은 질문 18/20회')
+    expect(wrapper.find('[data-remaining="QA"]').text()).toContain('오늘 질문 18회 남음')
     expect(wrapper.find('[data-message="selected-only"]').text()).toBe(
       '공개된 선정 파일 안에서만 답해요.',
     )

@@ -66,7 +66,7 @@ describe('SelfExplainPanel (WP-7 AC32·AC33)', () => {
     await wrapper.find('textarea').setValue('짧은 설명')
     expect(wrapper.find('[data-action="self-explain"]').attributes('disabled')).toBeDefined()
     expect(wrapper.text()).toContain('5/1000자')
-    expect(wrapper.find('[data-remaining="SELF_EXPLANATION"]').text()).toContain('18/20회')
+    expect(wrapper.find('[data-remaining="SELF_EXPLANATION"]').text()).toContain('18회 남음')
   })
 
   it('WP-7 AC32 보내면 PENDING을 2초마다 다시 불러 DONE 결과와 제안 평가를 보이고 알린다', async () => {

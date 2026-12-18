@@ -654,11 +654,9 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
           </small>
         </label>
 
-        <div class="flex flex-col gap-2 rounded-sm bg-bg p-4 text-sm">
-          <!-- AX-1 AC1: 한 줄 도식 + 모든 파일 해설 스위치. 긴 안내는 "자세히" 안으로 (DOM에는 남아 링크·검색이 된다) -->
-          <p class="m-0 font-semibold" data-role="transfer-flow">
-            내 코드 → 비밀로 보이는 값 가림 → OpenAI → 설명
-          </p>
+        <!-- AU-1 AC61: "모든 파일 해설"은 동의 박스 밖 분석 옵션이다 -->
+        <fieldset class="m-0 flex flex-col gap-2 border-0 p-0 text-sm" data-role="analysis-options">
+          <legend class="mb-1 font-semibold">분석 옵션</legend>
           <label class="flex items-start gap-2">
             <input
               v-model="fullAnalysis"
@@ -680,6 +678,13 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
               </span>
             </span>
           </label>
+        </fieldset>
+
+        <div class="flex flex-col gap-2 rounded-sm bg-bg p-4 text-sm" data-role="consent-box">
+          <!-- AU-1 AC61: 동의 박스 제목은 한 문장 (AX-1 AC1 도식을 문장으로). 긴 안내는 "자세히" 안으로 -->
+          <p class="m-0 font-semibold" data-role="transfer-flow">
+            내 코드는 비밀값을 가린 뒤 OpenAI로 보내 설명을 만들어요
+          </p>
           <details data-role="transfer-detail">
             <summary class="cursor-pointer font-semibold">자세히</summary>
             <!-- WP-3 AC10: 사용자에게는 내부 이름(SSAFY GMS) 대신 "교육용 AI 게이트웨이"로 쓴다.

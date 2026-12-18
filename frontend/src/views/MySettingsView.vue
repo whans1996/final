@@ -197,6 +197,22 @@ async function onSave() {
   }
 }
 
+// AU-1 AC62: 저장 버튼 하나. 정보 수정은 늘 저장하고, 희망 직무·학습 목표는 바뀌었을 때만 저장한다
+const jobForm = ref(null)
+const goalForm = ref(null)
+const savingAll = ref(false)
+async function saveAll() {
+  if (savingAll.value) return
+  savingAll.value = true
+  try {
+    await onSave()
+    if (jobForm.value?.dirty) await jobForm.value.save()
+    if (goalForm.value?.dirty) await goalForm.value.save()
+  } finally {
+    savingAll.value = false
+  }
+}
+
 function askWithdraw() {
   if (!canLeave.value) return
   leaveDialogOpen.value = true
@@ -292,7 +308,7 @@ async function onWithdraw() {
           :class="[CARD, 'border-border']"
           data-form="profile"
           novalidate
-          @submit.prevent="onSave"
+          @submit.prevent="saveAll"
         >
           <h2 class="m-0 text-lg">정보 수정</h2>
           <p v-if="formError" class="m-0 text-danger" role="alert">{{ formError }}</p>
@@ -367,29 +383,19 @@ async function onWithdraw() {
               {{ fieldErrors.level }}
             </p>
           </fieldset>
-
-          <div class="flex flex-wrap items-center gap-3">
-            <BaseButton type="submit" :loading="saving" loading-label="저장 중…">
-              저장하기
-            </BaseButton>
-            <p
-              v-if="saved"
-              class="m-0 font-bold text-success"
-              data-message="profile-saved"
-              role="status"
-            >
-              저장했어요.
-            </p>
-          </div>
         </form>
 
         <DesiredJobForm
           id="settings-job"
+          ref="jobForm"
+          embedded
           :desired-job="desiredJob"
           @saved="desiredJob = $event?.desiredJob ?? null"
         />
         <LearningGoalSection
           id="settings-goal"
+          ref="goalForm"
+          embedded
           :daily-goal="learningGoal.dailyGoal"
           :target-date="learningGoal.targetDate"
           @saved="
@@ -399,6 +405,32 @@ async function onWithdraw() {
             })
           "
         />
+
+        <!-- AU-1 AC62: 정보 수정·희망 직무·학습 목표를 한 번에 저장하는 버튼 하나 (화면 아래에 붙어 따라온다) -->
+        <div
+          class="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface px-5 py-3 shadow-2"
+          data-role="settings-save-bar"
+        >
+          <BaseButton
+            :loading="savingAll"
+            loading-label="저장 중…"
+            data-action="save-settings"
+            @click="saveAll"
+          >
+            저장하기
+          </BaseButton>
+          <span class="text-sm text-text-muted"
+            >정보 수정·희망 직무·학습 목표 중 바뀐 것을 저장해요</span
+          >
+          <p
+            v-if="saved"
+            class="m-0 font-bold text-success"
+            data-message="profile-saved"
+            role="status"
+          >
+            저장했어요.
+          </p>
+        </div>
 
         <PasswordChangeSection id="settings-password" />
         <SessionSection id="settings-sessions" />

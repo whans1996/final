@@ -24,7 +24,15 @@ const hidden = computed(() => list.value.length - SHOWN)
 
 <template>
   <div class="flex min-w-0 flex-col gap-3">
-    <h2 class="m-0">능력단위별 이해도</h2>
+    <!-- AU-1 AC59: NCS 용어 툴팁 -->
+    <h2 class="m-0">
+      <abbr
+        class="no-underline"
+        title="능력단위: 국가직무능력표준(NCS)이 직무에 필요한 능력을 나눈 단위예요"
+        data-role="ncs-term"
+        >능력단위</abbr
+      >별 이해도
+    </h2>
     <AsyncState
       :loading="loading"
       :error="error"
