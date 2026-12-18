@@ -762,7 +762,7 @@ describe('AnalysisRequestView 빠진 것·업로드 진행률·지원 스택 (WP
   const missing = (wrapper) =>
     wrapper
       .findAll('[data-section="missing"] li[data-done="false"]')
-      .map((li) => li.text().replace(/^□남음: /, ''))
+      .map((li) => li.text().replace(/^남음: /, ''))
 
   beforeEach(() => {
     vi.resetAllMocks()
@@ -788,7 +788,11 @@ describe('AnalysisRequestView 빠진 것·업로드 진행률·지원 스택 (WP
     expect(missing(wrapper)).toEqual([])
     // UC-5 AC11: 동의를 눌러도 줄 수가 그대로다 (■로 바뀔 뿐)
     expect(wrapper.findAll('[data-section="missing"] li')).toHaveLength(before)
-    expect(wrapper.find('[data-section="missing"] li[data-done="true"]').text()).toContain('■')
+    expect(
+      wrapper
+        .find('[data-section="missing"] li[data-done="true"] [data-state-icon="done"]')
+        .exists(),
+    ).toBe(true)
     expect(submitButton(wrapper).attributes('aria-describedby')).toBe('ai-remaining-analysis')
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
   })

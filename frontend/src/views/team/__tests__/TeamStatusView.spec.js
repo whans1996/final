@@ -476,9 +476,9 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
       expect(line.text()).toContain('동환')
       expect(line.get('[data-role="me"]').text()).toBe('나')
       expect(line.get('[data-role="activity"]').text()).toBe('마지막 학습 2026-12-07 · 퀴즈 3')
-      expect(line.get('[data-role="ownership-sentence"]').text()).toBe('■ 담당 1곳 모두 설명했어요')
+      expect(line.get('[data-role="ownership-sentence"]').text()).toBe('담당 1곳 모두 설명했어요')
       expect(row(5).get('[data-role="ownership-sentence"]').text()).toBe(
-        '□ 담당 1곳 중 아직 설명한 곳이 없어요',
+        '담당 1곳 중 아직 설명한 곳이 없어요',
       )
       // 공개하지 않은 행은 수치·담당 결과 대신 공개 범위 문구
       expect(row(7).get('[data-role="activity"]').text()).toBe('합계만 공개')

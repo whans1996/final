@@ -1,5 +1,6 @@
 <script setup>
 // 오늘 복습에서 내 문항 하나 풀어 보기 (WP-7 AC13, I5). 고르면 맞힘·틀림과 해설만 보이고 저장하지 않는다.
+import StateIcon from '@/components/common/StateIcon.vue'
 import { ref } from 'vue'
 
 const props = defineProps({
@@ -31,8 +32,11 @@ const correct = () => picked.value === props.question.answerIndex
     </div>
     <div role="status">
       <p v-if="picked !== null" class="m-0 mt-2 text-sm" data-message="try-result">
-        <template v-if="correct()">■ 맞혔어요</template>
-        <template v-else>□ 틀렸어요 · 정답: {{ question.choices[question.answerIndex] }}</template>
+        <template v-if="correct()"><StateIcon state="done" /> 맞혔어요</template>
+        <template v-else
+          ><StateIcon state="wrong" /> 틀렸어요 · 정답:
+          {{ question.choices[question.answerIndex] }}</template
+        >
         <span v-if="question.explanation" class="text-text-muted">
           · {{ question.explanation }}</span
         >

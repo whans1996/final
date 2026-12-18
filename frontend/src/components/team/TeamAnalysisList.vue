@@ -3,6 +3,7 @@
 // 목록 조회가 실패해도 팀 정보·멤버(부모)는 그대로 보이게 이 영역 안에서만 에러를 보여 준다.
 // 해제에 성공하면 `unshared`를 보낸다 (그 분석의 팀 목표가 함께 지워지므로 부모가 목표 목록을 다시 불러온다, F-20c AC11).
 // 내용 공개(WP-10 AC20 K5): contentOpen이면 "분석 보기"(SC-07), 공유한 사람에게는 켜기·끄기 스위치.
+import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, ref, watch } from 'vue'
 import {
   MAX_TEAM_ANALYSES,
@@ -196,7 +197,7 @@ async function onUnshare(item) {
                 :disabled="busy"
                 @click="onToggleContent(item)"
               >
-                <span aria-hidden="true">{{ item.contentOpen ? '■' : '□' }}</span>
+                <StateIcon :state="item.contentOpen ? 'done' : 'todo'" />
                 내용 공개 {{ item.contentOpen ? '켜짐' : '꺼짐' }}
               </button>
               <BaseButton

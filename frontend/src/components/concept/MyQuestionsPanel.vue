@@ -1,6 +1,7 @@
 <script setup>
 // SC-10 카드 상세 "내 문항" 절 (WP-7 AC13, I5). 나만 보는 OX·4지선다 문항을 만들고 고치고 지운다 (카드마다 20개).
 // 만든 문항은 오늘 복습에서 그 카드를 펼칠 때 풀어 본다 (저장하지 않음). 비회원에게는 부모가 그리지 않는다.
+import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import {
   createMyQuestion,
@@ -162,7 +163,7 @@ async function remove(item) {
               class="wrap-anywhere"
               v-bind="c === item.answerIndex ? { 'data-answer-choice': '' } : {}"
             >
-              <span aria-hidden="true">{{ c === item.answerIndex ? '■' : '□' }}</span>
+              <StateIcon :state="c === item.answerIndex ? 'done' : 'todo'" />
               {{ choice }}<span v-if="c === item.answerIndex" class="text-text-muted"> · 정답</span>
             </li>
           </ol>

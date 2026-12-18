@@ -4,6 +4,7 @@
 // 자세한 숫자(퀴즈·복습·면접 답변, 내 담당·안 만든 부분 정답, 담당 폴더)는 "자세히"(details)를 펼쳐야 보이고,
 // 그 안의 "주별 기록 보기"가 서랍을 연다(`open`, AC28). 개인 값이 null인 남의 행은 수치 대신 공개 범위 문구("합계만 공개"·"비공개").
 // 담당 결과는 담당 지도 폴더(folders)의 understoodBy로 센다. 프로젝트를 고르지 않았으면(folders null) "담당 n곳"만 적는다.
+import StateIcon from '@/components/common/StateIcon.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import RowItem from '@/components/common/RowItem.vue'
 import RowList from '@/components/common/RowList.vue'
@@ -26,6 +27,9 @@ function restricted(member) {
 function hasDetail(member) {
   return !restricted(member) || member.ownedPaths.length > 0
 }
+
+/** 글자 모양(■◧□) → 상태 아이콘 (UX-1, AU-1 AC51) */
+const MARK_STATE = { '■': 'done', '◧': 'partial', '□': 'todo' }
 
 /** 담당 결과 한 문장 (모양 ■◧□ + 글자). 공개하지 않은 행·담당 없는 행은 null */
 function ownershipSentence(member) {
@@ -81,10 +85,11 @@ function ownershipSentence(member) {
             v-if="ownershipSentence(member)"
             class="min-w-0 text-sm lg:truncate"
             data-role="ownership-sentence"
-            ><span v-if="ownershipSentence(member).mark" aria-hidden="true">{{
-              `${ownershipSentence(member).mark} `
-            }}</span
-            >{{ ownershipSentence(member).text }}</span
+            ><StateIcon
+              v-if="ownershipSentence(member).mark"
+              :state="MARK_STATE[ownershipSentence(member).mark]"
+              class="mr-1"
+            />{{ ownershipSentence(member).text }}</span
           >
           <span
             v-if="hasDetail(member)"

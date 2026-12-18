@@ -33,14 +33,15 @@ const props = defineProps({
 
 // 0 0 100 100 상자 위의 손으로 그은 획. preserveAspectRatio="none" + non-scaling-stroke라 글 폭에 맞춰 늘어나도 굵기가 같다
 const PATHS = {
-  circle: 'M56 7C84 6 99 28 96 52C93 79 66 95 42 93C17 91 2 70 5 45C8 21 31 6 62 10',
+  // UX-1 (AU-1 AC51): 손그림 동그라미 대신 반듯한 둥근 테두리 (흔들린 획이 장난스럽고 글을 가렸다)
+  circle: 'M50 4H86C92 4 96 8 96 14V86C96 92 92 96 86 96H14C8 96 4 92 4 86V14C4 8 8 4 14 4H50',
   strike: 'M0 56C30 52 66 54 100 49',
   underline: 'M0 95C32 91 66 93 100 96',
   slash: 'M88 6L14 94',
 }
 // 동그라미·사선은 글 밖으로 조금 나간다
 const OVERFLOW = {
-  circle: 'inset-x-[-14%] inset-y-[-22%]',
+  circle: 'inset-x-[-6%] inset-y-[-16%]',
   slash: 'inset-x-[-6%] inset-y-[-10%]',
   strike: 'inset-0',
   underline: 'inset-x-0 top-0 bottom-[-12%]',

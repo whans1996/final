@@ -4,6 +4,7 @@
 // 행마다 "담당자에게 질문하기"(담당 지도와 같은 대상: 나를 뺀 첫 담당자, `ask` { toUserId, path }).
 // "내 분석에서 이 폴더 보기"는 두지 않는다: 팀 현황 응답에 내 기준 분석 id가 없고 분석 화면에 폴더 쿼리도 없다 (새 API 없이, spec 5절 C4).
 // 수를 숨긴(#454, null) 폴더는 약한 곳으로 세지 않고, 그런 폴더가 있으면 "모두 설명" 대신 숨긴 이유를 적는다.
+import StateIcon from '@/components/common/StateIcon.vue'
 import { computed } from 'vue'
 import RowItem from '@/components/common/RowItem.vue'
 import RowList from '@/components/common/RowList.vue'
@@ -39,7 +40,7 @@ function askTarget(folder) {
         <div class="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-3">
           <span class="font-mono text-sm font-semibold wrap-anywhere">{{ folder.path }}/</span>
           <span class="text-sm" data-role="weak-state"
-            ><span aria-hidden="true">□</span> 설명할 수 있는 팀원 0명</span
+            ><StateIcon state="todo" /> 설명할 수 있는 팀원 0명</span
           >
           <span class="text-sm text-text-muted">
             담당
