@@ -65,24 +65,18 @@ public class ConceptCheckService {
     }
 
     /**
-     * 정답 보기 (UX-1, AU-1 AC53). 카드 상세 맨 위에 요약(summary)이 그대로 보이므로 정답 글은 주니어·숙련 요약을 먼저 쓴다. 가림 글자가 가장
-     * 적은 글을 고르고, 다른 글이 없으면 요약을 쓴다.
+     * 정답 보기 (UX-1, AU-1 AC53). 카드 상세 맨 위에 요약(summary)이 그대로 보이므로 정답 글은 주니어 → 숙련 → 요약 순으로 처음 비어 있지 않은
+     * 글을 쓴다. 답한 뒤 FE(ConceptDetailView {@code checkAnswerText})가 같은 순서의 원문으로 가림을 풀어 보인다.
      */
     private static ConceptCheckChoiceResponse answerChoice(Concept target) {
-        ConceptCheckChoiceResponse best = null;
-        for (String text :
-                new String[] {
-                    target.getSummaryJunior(), target.getSummarySenior(), target.getSummary()
-                }) {
-            if (text == null || text.isBlank()) continue;
-            ConceptCheckChoiceResponse c =
-                    choice(target.getId(), target.getName(), text, target.getName());
-            if (best == null || masks(c.text()) < masks(best.text())) best = c;
-            if (masks(c.text()) <= MAX_MASKS) return c;
+        return choice(target.getId(), target.getName(), answerText(target), target.getName());
+    }
+
+    static String answerText(Concept target) {
+        for (String text : new String[] {target.getSummaryJunior(), target.getSummarySenior()}) {
+            if (text != null && !text.isBlank()) return text;
         }
-        return best != null
-                ? best
-                : choice(target.getId(), target.getName(), target.getSummary(), target.getName());
+        return target.getSummary();
     }
 
     static int masks(String text) {

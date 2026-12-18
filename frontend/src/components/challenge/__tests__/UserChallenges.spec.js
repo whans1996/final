@@ -91,7 +91,7 @@ describe('UserChallenges 프로필 "참여 챌린지" 절 (F-25 AC15)', () => {
     )
     const wrapper = await mountSection({ userId: 3 })
 
-    expect(wrapper.find('[data-role="past-challenges"]').text()).toBe('지난 챌린지 1')
+    expect(wrapper.find('[data-role="past-challenges"]').text()).toBe('지난 챌린지')
     expect(
       wrapper.findAll('[data-list="past"] [data-challenge-id]').map((r) => r.attributes('href')),
     ).toEqual(['/challenges/8'])

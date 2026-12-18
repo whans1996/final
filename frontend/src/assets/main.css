@@ -36,7 +36,8 @@
   /* UX-1 (AU-1 AC51): 형광펜을 연하게. 꽉 찬 노랑이 화면마다 튀어 종이 바탕 위 노랑 35% 섞은 색으로 둔다 (글자는 그대로 잉크) */
   --vn-highlight: #fcf1bc;
   --vn-on-highlight: #14161b;
-  --vn-highlight-line: #fcf1bc;
+  /* 코드 줄 강조는 그대로 진한 노랑 (코드 바탕 위에서 연한 노랑은 거의 구분되지 않는다, UX-1 리뷰) */
+  --vn-highlight-line: #ffe14d;
   --vn-bg: #fbfaf7;
   --vn-surface: #ffffff;
   --vn-surface-raised: #ffffff;

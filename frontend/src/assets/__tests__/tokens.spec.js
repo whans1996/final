@@ -32,7 +32,7 @@ const PALETTE = {
   // UX-1 (AU-1 AC51): 형광펜을 연하게 (spec 5.2절 표도 함께 고침)
   highlight: ['#fcf1bc', '#34311d'],
   'on-highlight': ['#14161b', '#ffe98a'],
-  'highlight-line': ['#fcf1bc', 'rgb(255 225 77 / 0.22)'],
+  'highlight-line': ['#ffe14d', 'rgb(255 225 77 / 0.22)'],
   bg: ['#fbfaf7', '#0d0f14'],
   surface: ['#ffffff', '#161922'],
   'surface-raised': ['#ffffff', '#161922'],

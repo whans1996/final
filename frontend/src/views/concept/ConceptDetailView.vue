@@ -55,6 +55,13 @@ const difficultyLabel = computed(
 const hasLevels = computed(() => availableLevels(concept.value?.levels).length > 0)
 const rating = computed(() => Number(concept.value?.avgRating ?? 0).toFixed(1))
 const rated = computed(() => Number(concept.value?.avgRating ?? 0) > 0) // UC-9 U18
+// 확인 문항 정답 보기의 원문 (UX-1, AU-1 AC53). BE ConceptCheckService.answerText와 같은 순서(주니어 → 숙련 → 요약)라
+// 답한 뒤 가림만 풀리고 문장은 그대로다 (맨 위 요약과 같은 글이면 답이 바로 보여서 바꿨다)
+const checkAnswerText = computed(() => {
+  const levels = Array.isArray(concept.value?.levels) ? concept.value.levels : []
+  const of = (level) => levels.find((l) => l?.level === level)?.summary?.trim()
+  return of('JUNIOR') || of('SENIOR') || concept.value?.summary || ''
+})
 // javascript: 같은 URL이 링크가 되지 않게 http(s)만 <a>로 그린다
 const referenceIsLink = computed(() => /^https?:\/\//i.test(concept.value?.referenceUrl ?? ''))
 
@@ -243,7 +250,7 @@ onScopeDispose(() => disposeEsc?.())
             :key="`check-${concept.id}`"
             :class="SECTION"
             :concept-id="concept.id"
-            :summary="concept.summary"
+            :summary="checkAnswerText"
           />
           <ConceptNoteSection
             v-if="auth.isLoggedIn"

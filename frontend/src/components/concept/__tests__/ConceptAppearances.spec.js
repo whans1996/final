@@ -56,7 +56,7 @@ describe('ConceptAppearances (NU-1f AC-F1)', () => {
     expect(ai.classes()).toContain('border-dashed')
     expect(rows[2].find('[data-grade]').exists()).toBe(false)
     // 등급 표시는 링크 밖에 있다 (UX-1: 링크는 파일 이름 + 줄 범위)
-    expect(rows[0].findComponent(RouterLinkStub).text()).toBe('TodoService.java12–30줄')
+    expect(rows[0].findComponent(RouterLinkStub).text()).toBe('TodoService.java 12–30줄')
   })
 })
 

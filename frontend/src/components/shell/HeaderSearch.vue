@@ -70,7 +70,7 @@ const ui = computed(() =>
         queryRow: 'contents',
         select: [
           inlinePick,
-          'h-9 max-w-28 shrink-0 cursor-pointer rounded-full bg-transparent pr-1 pl-2 text-sm font-semibold text-text-muted hover:text-text',
+          'h-9 max-w-28 shrink-0 cursor-pointer rounded-full bg-transparent pr-1 pl-2 text-sm font-semibold text-text-muted hover:text-text focus-visible:bg-primary-soft focus-visible:text-text',
         ],
         input: [
           inlinePick,

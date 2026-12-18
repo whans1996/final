@@ -51,8 +51,8 @@ function lines(item) {
         class="inline-flex min-h-8 flex-wrap items-baseline gap-x-2 text-sm [overflow-wrap:anywhere]"
         :title="item.filePath || item.analysisTitle"
       >
-        <b class="font-mono font-bold" data-field="file">{{ fileName(item) }}</b>
-        <span v-if="lines(item)" class="font-num text-text-muted" data-field="lines">{{
+        <b class="font-mono font-bold" data-field="file">{{ fileName(item) }}</b>{{ ' '
+        }}<span v-if="lines(item)" class="font-num text-text-muted" data-field="lines">{{
           lines(item)
         }}</span>
       </RouterLink>

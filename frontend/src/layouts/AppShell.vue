@@ -2,6 +2,7 @@
 // 회원 셸 (F-29b AC2~AC5·AC13·AC14): 얇은 헤더 + 옆 메뉴(640 이상) + 본문 + 하단 탭·드로어(640 미만).
 // 메뉴는 route meta.nav의 group으로 만든다 (navGroups). 셸은 데이터를 부르지 않는다.
 // NU-3: 옆 메뉴·드로어는 같은 7개(AC7), 헤더 이동 경로(AC13), meta.sectionTabs가 있는 화면은 본문 머리에 묶음 탭 줄(AC8).
+import { hasOwnSearch } from '@/utils/searchTargets'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { CircleHelp, LogOut, Settings, Shield, User } from 'lucide-vue-next'
@@ -28,9 +29,8 @@ const router = useRouter()
 const logout = useLogout()
 const groups = computed(() => navGroups(router.options.routes, auth))
 const crumbs = computed(() => breadcrumb(route, groups.value))
-// UX-1 (AU-1 AC52): 자기 검색 칸이 있는 목록 화면은 헤더 검색을 숨겨 검색 칸이 두 개 보이지 않게 한다
-const OWN_SEARCH_PATHS = ['/concepts', '/community']
-const headerSearch = computed(() => !OWN_SEARCH_PATHS.includes(route.path))
+// UX-1 (AU-1 AC52): 자기 검색 칸이 있는 목록 화면은 헤더 검색을 숨긴다 (utils/searchTargets.js hasOwnSearch)
+const headerSearch = computed(() => !hasOwnSearch(route.path))
 const sectionTabs = computed(() => route.meta?.sectionTabs ?? null)
 const drawerOpen = ref(false)
 </script>

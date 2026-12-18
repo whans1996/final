@@ -276,4 +276,18 @@ describe('TeamListView 가입 안내 (WP-1 AC14)', () => {
       joinForm(wrapper).find('input[name="inviteCode"]').attributes('aria-describedby'),
     ).toContain(hint.attributes('id'))
   })
+
+  it('UX-1 AU1_AC63 꺼진 버튼 옆에 켜지는 조건을 안내하고, 입력하면 안내가 사라진다', async () => {
+    const { wrapper } = await mountList()
+
+    const createHint = () => createForm(wrapper).find('[data-role="submit-disabled-hint"]')
+    const joinHint = () => joinForm(wrapper).find('[data-role="join-disabled-hint"]')
+    expect(createHint().text()).toBe('팀 이름을 입력하면 켜져요')
+    expect(joinHint().text()).toBe('초대 코드를 입력하면 켜져요')
+
+    await createForm(wrapper).find('input').setValue('스프링 스터디')
+    await joinForm(wrapper).find('input[name="inviteCode"]').setValue('K7M2QX9P')
+    expect(createHint().exists()).toBe(false)
+    expect(joinHint().exists()).toBe(false)
+  })
 })

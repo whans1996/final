@@ -81,9 +81,7 @@ watch(
 
     <MyChallengeList v-if="current.length" :items="current" class="mt-3" />
     <template v-if="past.length">
-      <h3 class="mt-5 mb-0 text-base text-text-muted" data-role="past-challenges">
-        지난 챌린지 {{ past.length }}
-      </h3>
+      <h3 class="mt-5 mb-0 text-base text-text-muted" data-role="past-challenges">지난 챌린지</h3>
       <MyChallengeList :items="past" class="mt-2" data-list="past" />
     </template>
 

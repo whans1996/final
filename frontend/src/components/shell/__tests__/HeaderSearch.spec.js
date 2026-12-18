@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import HeaderSearch from '@/components/shell/HeaderSearch.vue'
-import { SEARCH_TARGETS, searchLocation } from '@/utils/searchTargets'
+import { hasOwnSearch, SEARCH_TARGETS, searchLocation } from '@/utils/searchTargets'
 
 const Blank = { template: '<div />' }
 
@@ -161,5 +161,13 @@ describe('HeaderSearch (F-29b AC8·AC9)', () => {
     expect(wrapper.find('input').attributes('placeholder')).toBe('개념 카드 검색')
     await wrapper.find('select[aria-label="검색 대상"]').setValue('posts')
     expect(wrapper.find('input').attributes('placeholder')).toBe('커뮤니티 검색')
+  })
+
+  it('UX-1 AU1_AC52 헤더 검색을 숨기는 화면은 개념 카드·커뮤니티 목록뿐이다 (상세·다른 화면은 보임)', () => {
+    expect(hasOwnSearch('/concepts')).toBe(true)
+    expect(hasOwnSearch('/community')).toBe(true)
+    expect(hasOwnSearch('/concepts/1')).toBe(false)
+    expect(hasOwnSearch('/community/3')).toBe(false)
+    expect(hasOwnSearch('/dashboard')).toBe(false)
   })
 })
