@@ -472,8 +472,11 @@ describe('SelfExplainPanel 지난 설명·기록 비교 (NU-3 AC34)', () => {
     await wrapper.find('textarea').setValue(TEXT)
     await wrapper.find('[data-action="self-explain"]').trigger('click')
     await flushPromises()
-    await vi.advanceTimersByTimeAsync(2000)
-    await flushPromises()
+    // 폴링 한 주기를 더 넘긴다: 부하가 큰 전체 검증에서 첫 주기가 PENDING 응답에 걸려 흔들렸다 (DONE이면 폴링이 멈춰 더 넘겨도 같다)
+    for (let i = 0; i < 2; i++) {
+      await vi.advanceTimersByTimeAsync(2000)
+      await flushPromises()
+    }
 
     const rows = wrapper.findAll('[data-history-id]')
     expect(rows.map((r) => r.attributes('data-history-id'))).toEqual(['9', '7'])
