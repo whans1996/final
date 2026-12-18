@@ -8,6 +8,7 @@ import { errorMessage } from '@/api/http'
 import MyChallengeList from '@/components/challenge/MyChallengeList.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { todayInSeoul } from '@/utils/seoulDate'
 
 const PAGE_SIZE = 6
 
@@ -23,6 +24,11 @@ const loading = ref(false)
 const error = ref('')
 // 서버가 한 쪽보다 적게 주면 끝이다
 const ended = ref(false)
+
+// UX-1 (AU-1 AC55): 끝난 챌린지는 "지난 챌린지" 묶음으로 아래에 따로 둔다 (진행 중인 것과 섞이지 않게)
+const today = todayInSeoul()
+const current = computed(() => items.value.filter((c) => !(c.endDate && c.endDate < today)))
+const past = computed(() => items.value.filter((c) => c.endDate && c.endDate < today))
 
 const hasMore = computed(
   () => !ended.value && total.value !== null && items.value.length < total.value,
@@ -73,7 +79,13 @@ watch(
   <section class="min-w-0" data-section="challenges">
     <h2 class="mt-6 text-lg">참여 챌린지 {{ total ?? '' }}</h2>
 
-    <MyChallengeList v-if="items.length" :items="items" class="mt-3" />
+    <MyChallengeList v-if="current.length" :items="current" class="mt-3" />
+    <template v-if="past.length">
+      <h3 class="mt-5 mb-0 text-base text-text-muted" data-role="past-challenges">
+        지난 챌린지 {{ past.length }}
+      </h3>
+      <MyChallengeList :items="past" class="mt-2" data-list="past" />
+    </template>
 
     <p v-if="loading" class="text-text-muted">참여 챌린지를 불러오는 중…</p>
     <p v-else-if="error" class="text-danger" role="alert">{{ error }}</p>

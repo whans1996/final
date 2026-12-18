@@ -81,4 +81,23 @@ describe('UserChallenges 프로필 "참여 챌린지" 절 (F-25 AC15)', () => {
 
     expect(wrapper.find('[role="alert"]').text()).toBe('서버 오류가 발생했습니다.')
   })
+
+  it('UX-1 AU1_AC55 끝난 챌린지는 "지난 챌린지" 묶음으로 아래에 따로 보인다', async () => {
+    challengesApi.fetchUserChallenges.mockResolvedValue(
+      page([myChallenge(9, { endDate: '2099-12-31' }), myChallenge(8, { endDate: '2000-01-31' })], {
+        size: 6,
+        total: 2,
+      }),
+    )
+    const wrapper = await mountSection({ userId: 3 })
+
+    expect(wrapper.find('[data-role="past-challenges"]').text()).toBe('지난 챌린지 1')
+    expect(
+      wrapper.findAll('[data-list="past"] [data-challenge-id]').map((r) => r.attributes('href')),
+    ).toEqual(['/challenges/8'])
+    expect(rows(wrapper).map((r) => r.attributes('href'))).toEqual([
+      '/challenges/9',
+      '/challenges/8',
+    ])
+  })
 })
