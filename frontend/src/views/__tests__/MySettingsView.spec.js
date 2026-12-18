@@ -406,6 +406,19 @@ describe('MySettingsView 희망 직무 (WP-8 AC21)', () => {
     expect(wrapper.find('[data-message="profile-saved"]').text()).toBe('저장했어요.')
   })
 
+  it('AU-1 AC62 정보 수정이 입력 오류로 실패하면 바뀐 희망 직무도 저장하지 않는다', async () => {
+    const { wrapper } = await mountSettings()
+    usersApi.updateMe.mockImplementation(async (body) => ({ ...ME, ...body }))
+
+    await wrapper.find('input[name="nickname"]').setValue('!')
+    await section(wrapper).find('[data-job-option="DB"] input').setValue(true)
+    await wrapper.get('[data-action="save-settings"]').trigger('click')
+    await flushPromises()
+
+    expect(usersApi.updateMe).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-message="profile-saved"]').exists()).toBe(false)
+  })
+
   it('AC21 직무 목록을 불러오지 못하면 이 절에만 에러와 다시 시도를 보인다', async () => {
     jobsApi.fetchJobs.mockRejectedValueOnce(
       apiError(500, { code: 'COMMON_500', message: '서버 오류' }),

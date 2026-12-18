@@ -53,6 +53,8 @@ const jobInfo = computed(() => Object.fromEntries(jobList.value.map((j) => [j.co
 const route = useRoute()
 const viewJob = ref(typeof route.query.job === 'string' && route.query.job ? route.query.job : null)
 const map = ref(null)
+// 희망 직무 코드 (viewJob 없이 받은 지도의 직무). 그 직무를 다시 고르면 미리 보기가 아니다 (AU-1 AC59)
+const desiredCode = ref(null)
 const mapLoading = ref(true)
 const mapError = ref('')
 const mapLatest = useLatestRequest()
@@ -65,6 +67,7 @@ async function loadMap() {
     const result = await fetchJobMap(viewJob.value ?? undefined, { signal: request.signal })
     if (!request.isCurrent()) return
     map.value = result ?? null
+    if (viewJob.value === null) desiredCode.value = map.value?.job?.code ?? null
     if (!map.value?.job) loadRecommendations()
   } catch (e) {
     if (!request.isCurrent()) return
@@ -87,7 +90,7 @@ const summaryText = computed(() => {
 
 function selectJob(code) {
   if (!code || code === job.value?.code) return
-  viewJob.value = code
+  viewJob.value = code === desiredCode.value ? null : code
   loadMap()
 }
 
@@ -189,7 +192,7 @@ const saveError = ref('')
 function pick(code) {
   if (!code) return
   saveError.value = ''
-  viewJob.value = code
+  viewJob.value = code === desiredCode.value ? null : code
   loadMap()
 }
 

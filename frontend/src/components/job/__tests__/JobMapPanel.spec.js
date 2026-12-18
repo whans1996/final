@@ -308,6 +308,23 @@ describe('JobMapPanel 직무 역량 지도 (WP-8 AC22·AC23·AC26)', () => {
     expect(wrapper.find('[data-role="job-preview"]').exists()).toBe(false)
   })
 
+  it('AU-1 AC59 다른 직무를 보다가 희망 직무를 다시 고르면 미리 보기가 아니다', async () => {
+    await mountPanel()
+    jobsApi.fetchJobMap.mockResolvedValueOnce(
+      jobMap({ job: { code: 'UI_UX', name: '프론트엔드 개발자', subClass: 'UI/UX엔지니어링' } }),
+    )
+    await wrapper.find('select[data-role="other-job"]').setValue('UI_UX')
+    await flushPromises()
+    expect(wrapper.find('[data-role="job-preview"]').exists()).toBe(true)
+
+    jobsApi.fetchJobMap.mockResolvedValueOnce(jobMap())
+    await wrapper.find('select[data-role="other-job"]').setValue('DB')
+    await flushPromises()
+
+    expect(jobsApi.fetchJobMap).toHaveBeenLastCalledWith(undefined, expect.anything())
+    expect(wrapper.find('[data-role="job-preview"]').exists()).toBe(false)
+  })
+
   it('AC23 저장이 실패하면 서버 message를 보이고 미리 보기에 머문다', async () => {
     jobsApi.fetchJobMap.mockResolvedValueOnce(EMPTY_MAP)
     usersApi.updateMe.mockRejectedValue(

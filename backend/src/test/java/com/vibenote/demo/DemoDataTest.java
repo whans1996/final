@@ -119,7 +119,7 @@ class DemoDataTest extends IntegrationTestBase {
     // ── AU-1 AC65 시연 팀이 비어 보이지 않는다 ──
 
     @Test
-    void AU1_AC65_시연_팀은_프로젝트_3개_공유_분석_1개_진행_중_목표_1개이고_다시_띄워도_늘지_않는다() {
+    void AU1_AC65_시연_팀은_프로젝트_3개_공유_분석_1개_진행_중_목표_1개이고_다시_띄워도_늘지_않는다() throws Exception {
         long teamId =
                 jdbc.queryForObject(
                         "SELECT t.id FROM teams t JOIN users u ON u.id = t.owner_id"
@@ -141,6 +141,12 @@ class DemoDataTest extends IntegrationTestBase {
                 com.vibenote.common.TestProjects.zip(jdbc, owner));
         long analysisId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
         try {
+            // 퀴즈가 없는 끝난 분석은 공유하지 않는다 (화면의 공유 규칙 TEAM_009와 같다. 목표가 영원히 0%가 된다)
+            teamSeed.seed();
+            assertThat(countIn("team_analyses", teamId)).isZero();
+            assertThat(countIn("team_challenges", teamId)).isZero();
+
+            jdbc.update("INSERT INTO quizzes (analysis_id) VALUES (?)", analysisId);
             teamSeed.seed();
             teamSeed.seed();
 
@@ -160,6 +166,12 @@ class DemoDataTest extends IntegrationTestBase {
                                     teamId,
                                     analysisId))
                     .containsExactly(today.plusDays(DemoTeamSeed.GOAL_DAYS - 1L));
+            // 팀 현황 화면도 같은 팀 프로젝트 3개를 보인다 (이슈 #546: 팀이 비었는데 활동 숫자만 보이던 어긋남)
+            mockMvc.perform(
+                            get("/api/teams/{id}/status", teamId)
+                                    .header("Authorization", bearer(login("minjun@example.com"))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.projects.length()").value(3));
         } finally {
             jdbc.update("DELETE FROM team_challenges WHERE team_id = ?", teamId);
             jdbc.update("DELETE FROM team_analyses WHERE team_id = ?", teamId);

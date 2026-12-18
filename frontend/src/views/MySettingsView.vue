@@ -177,11 +177,12 @@ watch(loading, async (isLoading) => {
   watchSections()
 })
 
+/** 정보 수정을 저장한다. 성공하면 true (AU-1 AC62: 실패하면 저장 버튼 하나가 나머지 절을 저장하지 않는다) */
 async function onSave() {
   formError.value = ''
   saved.value = false
   fieldErrors.value = validateProfile(form)
-  if (Object.keys(fieldErrors.value).length > 0) return
+  if (Object.keys(fieldErrors.value).length > 0) return false
 
   saving.value = true
   try {
@@ -189,15 +190,18 @@ async function onSave() {
     fillForm(me)
     auth.updateUser({ nickname: me.nickname, level: me.level })
     saved.value = true
+    return true
   } catch (error) {
     fieldErrors.value = errorDetails(error)
     if (Object.keys(fieldErrors.value).length === 0) formError.value = errorMessage(error)
+    return false
   } finally {
     saving.value = false
   }
 }
 
-// AU-1 AC62: 저장 버튼 하나. 정보 수정은 늘 저장하고, 희망 직무·학습 목표는 바뀌었을 때만 저장한다
+// AU-1 AC62: 저장 버튼 하나. 정보 수정은 늘 저장하고, 희망 직무·학습 목표는 바뀌었을 때만 저장한다.
+// 정보 수정이 실패하면(입력 오류·서버 오류) 나머지도 저장하지 않는다: 일부만 저장되면 무엇이 저장됐는지 알기 어렵다
 const jobForm = ref(null)
 const goalForm = ref(null)
 const savingAll = ref(false)
@@ -205,7 +209,7 @@ async function saveAll() {
   if (savingAll.value) return
   savingAll.value = true
   try {
-    await onSave()
+    if (!(await onSave())) return
     if (jobForm.value?.dirty) await jobForm.value.save()
     if (goalForm.value?.dirty) await goalForm.value.save()
   } finally {

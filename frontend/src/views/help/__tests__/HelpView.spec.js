@@ -156,6 +156,14 @@ describe('HelpView 물음길 모양 (NU-1h AC-H2)', () => {
     expect(wrapper.find('[data-action="feedback"]').exists()).toBe(true)
   })
 
+  it('AU-1 AC62 진행 화면 "켜는 방법" 링크(#faq-notify-b)로 오면 알림 답이 펼쳐져 있다', async () => {
+    const { wrapper } = await mountAt(HelpView, '/help#faq-notify-b')
+    wrappers.push(wrapper)
+    await flushPromises()
+    expect(wrapper.get('#faq-notify-b').attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('#faq-time-b').attributes('aria-expanded')).toBe('false')
+  })
+
   it('NU1h AC-H2 연출: 펼칠 때 답 왼쪽 선이 한 번 그려지고(반복 없음), 접으면 선도 사라진다', async () => {
     mockMatchMedia({})
     const { wrapper } = await mountHelp()

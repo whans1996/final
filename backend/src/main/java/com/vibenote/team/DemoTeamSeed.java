@@ -27,12 +27,15 @@ import org.springframework.stereotype.Component;
  *   <li>팀 프로젝트: {@code app.demo.team-repos}(쉼표로 저장소 주소, 최대 {@value
  *       TeamProjectService#MAX_PROJECTS}개)를 팀장 이름으로 등록한다. 주소 검사·정규화는 화면 등록과 같은 {@link
  *       TeamProjectService#create}를 쓰고, 이미 있거나 상한이면 건너뛴다.
- *   <li>공유 분석: 팀에 공유한 분석이 없으면 팀장·팀원({@link DemoRecentActivitySeed#MEMBERS}, 팀장 먼저)의 가장 최근 끝난 분석 하나를
- *       공유한다. 끝난 분석이 없으면 건너뛴다. 배포 뒤 사람이 O-1b에서 팀장 계정으로 사전 분석을 한 번 돌리고 서버를 다시 띄우면 채워진다.
+ *   <li>공유 분석: 팀에 공유한 분석이 없으면 팀장·팀원({@link DemoRecentActivitySeed#MEMBERS}, 팀장 먼저)의 가장 최근 끝난 분석(화면
+ *       공유처럼 퀴즈가 있는 것) 하나를 공유한다. 끝난 분석이 없으면 건너뛴다. 배포 뒤 사람이 O-1b에서 팀장 계정으로 사전 분석을 한 번 돌리고 서버를 다시 띄우면
+ *       채워진다.
  *   <li>팀 목표: 오늘 진행 중인 팀 목표가 없으면 공유한 분석으로 오늘부터 2주, 목표 정답률 {@value #GOAL_RATE}%짜리를 만든다.
  * </ol>
  *
- * <p>공유·목표는 알림을 보내지 않으려고 서비스 대신 행을 직접 넣는다 (시연 주인공에게 기동마다 알림이 쌓이지 않게). 실패하면 경고만 남기고 기동을 이어 간다.
+ * <p>공유·목표는 알림을 보내지 않으려고 서비스 대신 행을 직접 넣는다 (시연 주인공에게 기동마다 알림이 쌓이지 않게). 다른 도메인 표(analyses·users)를
+ * JdbcTemplate로 직접 읽는 것도 demo 프로필 전용 시드라 둔 예외다 ({@link DemoRecentActivitySeed}와 같다). 실패하면 경고만 남기고
+ * 기동을 이어 간다.
  */
 @Component
 @Profile("demo")
@@ -110,13 +113,19 @@ public class DemoTeamSeed implements SmartInitializingSingleton {
                         });
     }
 
-    /** 이미 공유한 분석이 있으면 그것을, 없으면 팀장·팀원의 가장 최근 끝난 분석을 공유하고 그 id를 돌려준다. */
+    /** 화면의 공유(TeamAnalysisService.share, TEAM_009)처럼 퀴즈가 있는 끝난 분석만 공유한다. 퀴즈가 없으면 목표가 영원히 0%다. */
+    private static final String QUIZ_EXISTS =
+            " AND EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id)";
+
+    /** 이미 공유한 분석이 있으면 그것을, 없으면 팀장·팀원의 가장 최근 끝난 분석(퀴즈 있음)을 공유하고 그 id를 돌려준다. */
     private Long sharedAnalysis(long teamId) {
         List<Long> shared =
                 jdbc.queryForList(
                         "SELECT ta.analysis_id FROM team_analyses ta JOIN analyses a ON a.id ="
                             + " ta.analysis_id WHERE ta.team_id = ? AND a.deleted_at IS NULL AND"
-                            + " a.status = 'DONE' ORDER BY ta.shared_at DESC LIMIT 1",
+                            + " a.status = 'DONE'"
+                                + QUIZ_EXISTS
+                                + " ORDER BY ta.shared_at DESC LIMIT 1",
                         Long.class,
                         teamId);
         if (!shared.isEmpty()) {
@@ -127,8 +136,10 @@ public class DemoTeamSeed implements SmartInitializingSingleton {
                 jdbc.queryForList(
                         "SELECT a.id FROM analyses a JOIN users u ON u.id = a.user_id JOIN"
                             + " team_members m ON m.user_id = u.id AND m.team_id = ? WHERE a.status"
-                            + " = 'DONE' AND a.deleted_at IS NULL AND u.email IN (?, ?, ?) ORDER BY"
-                            + " (u.email = ?) DESC, a.created_at DESC, a.id DESC LIMIT 1",
+                            + " = 'DONE' AND a.deleted_at IS NULL"
+                                + QUIZ_EXISTS
+                                + " AND u.email IN (?, ?, ?) ORDER BY (u.email = ?) DESC,"
+                                + " a.created_at DESC, a.id DESC LIMIT 1",
                         Long.class,
                         teamId,
                         members.get(0),

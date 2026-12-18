@@ -203,7 +203,7 @@ OpenAI로 바꾼 직후(12/18, 사전 분석 전) 운영자 계정으로 작은 
 | `AUTH_SIGNUP_LIMIT` | `30` 이상 | 같은 이유 (청중 가입) |
 | `AUTH_REFRESH_LIMIT` | `300` 이상 | 페이지를 열 때마다 토큰 갱신을 한 번씩 부른다 |
 | `DEMO_PASSWORD` | 새 값 (12자 이상, 공개 값 아님) | 데모 8명 비밀번호가 기동마다 이 값으로 바뀐다. 공개 값 `data/demo/README.md`를 쓰면 누구나 시연 계정으로 실제 LLM을 쓴다 (R16). 원문은 저장소 밖(사람 메모)에만 |
-| `DEMO_TEAM_REPOS` | 시연 팀 저장소 주소 (쉼표로, 최대 3개. 예: `https://github.com/<계정>/studymate-demo`) | AU-1 AC65: 기동 때 시연 팀 "스터디메이트"의 팀 프로젝트로 등록한다 (`team.DemoTeamSeed`). 비우면 등록하지 않는다 |
+| `DEMO_TEAM_REPOS` | 시연 팀 저장소 주소 (쉼표로, 최대 3개. 예: `https://github.com/<계정>/studymate-demo`) | AU-1 AC65: 기동 때 시연 팀 "스터디메이트"의 팀 프로젝트로 등록한다 (`team.DemoTeamSeed`). 팀 화면이 "3/3"이 되려면 3개를 넣는다. 비우면 등록하지 않는다 |
 
 ### ③ 사전 분석 두 개 (실제 LLM, AX-1 머지 뒤 한 번)
 

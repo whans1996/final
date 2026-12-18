@@ -9,7 +9,7 @@
 // 연출(화면에 하나, 누를 때 한 번): 펼친 답 왼쪽에 위에서 아래로 그려지는 선. 닫으면 내용이 사라지므로 다시 펼치면 다시 그린다.
 // 동작 줄이기면 선이 다 그려진 채로 보인다.
 import { computed, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
 import { ChevronDown, Keyboard, MessageCircle } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -87,6 +87,9 @@ const FAQS = [
   },
 ]
 const open = reactive(Object.fromEntries(FAQS.map((faq) => [faq.key, false])))
+// AU-1 AC62: 진행 화면 "켜는 방법" 링크(#faq-notify-b)처럼 질문으로 바로 오면 그 답을 펼쳐 둔다
+const hashKey = /^#faq-(.+)-b$/.exec(useRoute()?.hash ?? '')?.[1]
+if (hashKey && hashKey in open) open[hashKey] = true
 
 // 연출: 펼칠 때마다 답 왼쪽 선을 한 번 그린다 (pathLength 1)
 const reduced = useReducedMotion()
