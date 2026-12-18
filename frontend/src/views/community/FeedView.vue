@@ -111,13 +111,14 @@ function retry() {
 <template>
   <section class="mx-auto max-w-[820px] py-8">
     <div class="mt-2 mb-4">
-      <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">피드</h1>
+      <!-- UX-1 (AU-1 AC58): 묶음 탭·메뉴와 같은 이름 "소식" -->
+      <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">소식</h1>
       <p class="mt-2 max-w-[68ch] text-text-muted">
         내가 팔로우한 사람들이 무엇을 배우고 있는지 보여요.
       </p>
     </div>
 
-    <BaseTabs v-model="tab" :items="TABS" label="피드 보기">
+    <BaseTabs v-model="tab" :items="TABS" label="소식 보기">
       <template #following>
         <div v-if="visibleItems.length" ref="timeline" class="relative">
           <!-- 머리 글자 가운데(22px)를 잇는 시간 줄. 장식이라 aria-hidden -->
