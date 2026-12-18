@@ -24,7 +24,7 @@ function pick(value) {
 
 <template>
   <div>
-    <div role="group" aria-label="게시판" class="mt-2 flex flex-wrap gap-2">
+    <div role="group" aria-label="게시판" class="mt-2 mb-4 flex flex-wrap gap-2">
       <button
         v-for="chip in chips"
         :key="chip.board"

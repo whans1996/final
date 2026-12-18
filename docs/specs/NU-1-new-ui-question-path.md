@@ -188,8 +188,8 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 | 새 `primary-pressed` | #1A36D6 | #A9B8FF | 주 버튼 눌림 |
 | `primary-soft` | #E9EDFF (evidence 10%를 surface에 섞음) | #25293D (12%) | 선택된 행 바탕 |
 | 새 `path-glow` | #6E8BFF | #B7C4FF | 선 위를 흐르는 빛. 장식만, 글자 금지 |
-| `highlight` (mark) · `on-highlight` | #FFE14D · #14161B | #FFE14D · #14161B | 형광펜 바탕과 그 위 글자 |
-| `highlight-line` | #FFE14D | 노랑 22% 투명 | 코드 줄 강조 (UV-1 AC7 유지) |
+| `highlight` (mark) · `on-highlight` | #FCF1BC · #14161B (UX-1 12-18, 전 #FFE14D) | #34311D · #FFE98A (UX-1 12-18, 전 #FFE14D · #14161B) | 형광펜 바탕과 그 위 글자. UX-1(AU-1 AC51)에서 꽉 찬 노랑이 튀어 연하게 바꿈 |
+| `highlight-line` | #FCF1BC (UX-1 12-18, 전 #FFE14D) | 노랑 22% 투명 | 코드 줄 강조 (UV-1 AC7 유지) |
 | `danger` / `pen` | #C0262D | #FF8A80 | 첨삭·오답·오류 |
 | `success` / `ok` | #157A4A | #5FD39A | 정답·완료 (모양 ○ 함께) |
 | `on-solid` | #FFFFFF | #0D0F14 | primary·danger 위 글자 |
