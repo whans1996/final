@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import AnalysisRequestView from '@/views/AnalysisRequestView.vue'
 import * as analysesApi from '@/api/analyses'
 import * as projectsApi from '@/api/projects'
+import * as teamsApi from '@/api/teams'
 import { useAuthStore } from '@/stores/auth'
 import { authGuard, routes } from '@/router'
 import { apiError, mountAt } from './viewTestUtils'
@@ -12,6 +13,7 @@ import { usage } from '@/components/usage/__tests__/fixtures'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/projects')
+vi.mock('@/api/teams')
 
 const MB = 1024 * 1024
 
@@ -1088,19 +1090,22 @@ describe('AnalysisRequestView 물음길 (NU-1e AC-E6)', () => {
     expect(junior.className).toContain('has-[:checked]:border-evidence')
   })
 
-  it('NU1e AC-E6 오른쪽 열(요청 도움말)에 "요청 전에 확인" 목록과 "분석할 수 있는 코드"를 두고, 버튼은 그 목록을 가리킨다', async () => {
+  it('NU1e AC-E6 오른쪽 열에 "요청 전에 확인" 목록과 "분석할 수 있는 코드"를 두고, 버튼은 그 목록을 가리킨다 (NU-3 AC25: 좁으면 목록이 버튼 바로 위)', async () => {
     const { wrapper } = await mountRequest()
 
-    const aside = wrapper.get('aside[aria-label="요청 도움말"]')
+    const aside = wrapper.get('aside[aria-labelledby="request-check-heading"]')
     expect(aside.get('h2').text()).toBe('요청 전에 확인')
     expect(aside.find('#missing-list[data-section="missing"]').exists()).toBe(true)
-    expect(aside.find('[data-section="supported-stacks"]').exists()).toBe(true)
-    // 1024 미만은 폼 아래로 쌓는다: 폼 뒤에 오른쪽 열이 온다
-    const form = wrapper.get('form').element
-    expect(
-      form.compareDocumentPosition(aside.element) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    expect(form.parentElement.className).toContain('lg:grid-cols-[minmax(0,1fr)_380px]')
+    // 1024 이상은 오른쪽 열(2열), 그보다 좁으면 한 줄로 쌓는다
+    const grid = wrapper.get('form')
+    expect(grid.classes()).toContain('lg:grid-cols-[minmax(0,1fr)_380px]')
+    expect(aside.classes()).toContain('lg:col-start-2')
+    const stacks = wrapper.get('[data-section="supported-stacks"]').element.closest('section')
+    expect(stacks.className).toContain('lg:col-start-2')
+    // 쌓는 순서: 입력 칸 → 요청 전에 확인 → 요청 버튼 → 분석할 수 있는 코드
+    const submitBlock = aside.element.nextElementSibling
+    expect(submitBlock.contains(submitButton(wrapper).element)).toBe(true)
+    expect(submitBlock.nextElementSibling).toBe(stacks)
     expect(submitButton(wrapper).attributes('aria-describedby').split(' ')).toContain(
       'missing-list',
     )
@@ -1112,5 +1117,78 @@ describe('AnalysisRequestView 물음길 (NU-1e AC-E6)', () => {
     expect(wrapper.find('input[name="file"][type="file"]').exists()).toBe(true)
     expect(wrapper.find('input[name="consent"][type="checkbox"]').exists()).toBe(true)
     expect(submitButton(wrapper).text()).toBe('분석 요청')
+  })
+})
+
+describe('AnalysisRequestView NU-3 (AC23·AC25)', () => {
+  const rows = (wrapper) =>
+    wrapper.findAll('[data-section="missing"] li').map((li) => li.attributes('data-row'))
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+  })
+
+  it('NU3_AC23 팀이 없는 회원은 ZIP을 골라도 팀 프로젝트 연결 안내를 보지 않는다', async () => {
+    vi.mocked(teamsApi.fetchMyTeams).mockResolvedValue([])
+    const { wrapper } = await mountRequest()
+
+    expect(teamsApi.fetchMyTeams).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('input[name="file"]').exists()).toBe(true)
+    expect(wrapper.find('[data-message="zip-team"]').exists()).toBe(false)
+  })
+
+  it('NU3_AC23 팀이 있는 회원은 지금처럼 ZIP 방식에서 안내를 본다', async () => {
+    vi.mocked(teamsApi.fetchMyTeams).mockResolvedValue([{ id: 3, name: '스터디' }])
+    const { wrapper } = await mountRequest()
+
+    expect(wrapper.find('[data-message="zip-team"]').text()).toContain(
+      'ZIP 분석은 팀 프로젝트에 연결되지 않아요',
+    )
+  })
+
+  it('NU3_AC23 팀 목록을 못 불러오면 안내를 그대로 보인다 (안전한 쪽)', async () => {
+    vi.mocked(teamsApi.fetchMyTeams).mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '오류' }),
+    )
+    const { wrapper } = await mountRequest()
+
+    expect(wrapper.find('[data-message="zip-team"]').exists()).toBe(true)
+  })
+
+  it('NU3_AC25 "요청 전에 확인"은 코드 위치 · 설명 수준 · 코드 전송 동의 순서이고, 모두 ■이면 "요청할 수 있어요"를 보인다', async () => {
+    const { wrapper } = await mountRequest('JUNIOR')
+
+    expect(rows(wrapper)).toEqual(['source', 'level', 'consent'])
+    const level = wrapper.get('[data-section="missing"] li[data-row="level"]')
+    expect(level.attributes('data-done')).toBe('true')
+    expect(level.text()).toContain('설명 수준: 주니어')
+    expect(wrapper.find('[data-message="ready"]').exists()).toBe(false)
+
+    await wrapper.find('input[name="level"][value="SENIOR"]').setValue(true)
+    expect(wrapper.get('li[data-row="level"]').text()).toContain('설명 수준: 숙련')
+
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setValue(true)
+    expect(wrapper.get('[data-message="ready"]').text()).toBe('요청할 수 있어요')
+    // 목록 아래에 온다
+    const list = wrapper.get('#missing-list').element
+    expect(list.nextElementSibling).toBe(wrapper.get('[data-message="ready"]').element)
+    expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
+  it('NU3_AC25 고른 수준이 목록에 없는 값이면 설명 수준 줄이 □이고 버튼을 막는다', async () => {
+    const { wrapper } = await mountRequest('UNKNOWN')
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setValue(true)
+
+    const level = wrapper.get('li[data-row="level"]')
+    expect(level.attributes('data-done')).toBe('false')
+    expect(level.text()).toContain('설명 수준을 골라 주세요')
+    expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-message="ready"]').exists()).toBe(false)
+
+    await wrapper.find('input[name="level"][value="BEGINNER"]').setValue(true)
+    expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 })
