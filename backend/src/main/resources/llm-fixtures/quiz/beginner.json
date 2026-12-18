@@ -34,7 +34,8 @@
       "evidence": {
         "fileNo": 1,
         "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
-      }
+      },
+      "_mockQuote": "spaced"
     },
     {
       "conceptName": "Bean Validation (@Valid)",
@@ -52,7 +53,8 @@
       "evidence": {
         "fileNo": 1,
         "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
-      }
+      },
+      "_mockQuote": "ellipsis"
     },
     {
       "conceptName": "Mapper 인터페이스와 XML 매퍼",
@@ -70,7 +72,8 @@
       "evidence": {
         "fileNo": 1,
         "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
-      }
+      },
+      "_mockQuote": "numbered"
     },
     {
       "conceptName": "JWT 기반 인증",
@@ -100,6 +103,43 @@
       "answerIndex": 0,
       "explanation": "Article 생성자가 제목을 소문자와 하이픈으로 바꿔 슬러그를 만듭니다. 그래서 글 주소에 제목이 드러납니다.",
       "type": "OX",
+      "code": null,
+      "evidence": {
+        "fileNo": 1,
+        "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
+      }
+    },
+    {
+      "conceptName": "@RestController와 요청 매핑",
+      "question": "(AU-1 AC6 회귀용, 파서가 버림) 원문에 없는 근거를 든 문항",
+      "choices": [
+        "이 클래스가 /articles 주소로 들어오는 요청을 맡는다는 것",
+        "articles라는 데이터베이스 표를 새로 만든다는 것",
+        "글 목록 화면의 글자 색과 크기",
+        "글을 쓸 수 있는 최대 글자 수"
+      ],
+      "answerIndex": 0,
+      "explanation": "@RequestMapping은 주소를 정합니다. 이 클래스의 메서드들은 /articles로 시작하는 요청을 받습니다. 표 만들기는 Flyway 마이그레이션, 화면 모양은 프론트엔드, 글자 수 제한은 이 코드에 없습니다.",
+      "type": "MCQ",
+      "code": null,
+      "evidence": {
+        "fileNo": 1,
+        "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
+      },
+      "_mockQuote": "fabricated"
+    },
+    {
+      "conceptName": "@RestController와 요청 매핑",
+      "question": "(AU-1 AC6 회귀용, 파서가 버림) 이 동작을 하는 메서드 이름은?",
+      "choices": [
+        "createArticle",
+        "deleteArticle",
+        "findArticle",
+        "updateArticle"
+      ],
+      "answerIndex": 0,
+      "explanation": "@RequestMapping은 주소를 정합니다. 이 클래스의 메서드들은 /articles로 시작하는 요청을 받습니다. 표 만들기는 Flyway 마이그레이션, 화면 모양은 프론트엔드, 글자 수 제한은 이 코드에 없습니다.",
+      "type": "MCQ",
       "code": null,
       "evidence": {
         "fileNo": 1,

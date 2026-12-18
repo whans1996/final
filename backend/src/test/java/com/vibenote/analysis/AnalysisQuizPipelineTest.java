@@ -30,6 +30,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -269,6 +271,27 @@ class AnalysisQuizPipelineTest extends AnalysisTestSupport {
         assertThat(quizCount(id)).isZero();
         assertThat(row.get("quiz_status")).as("L-1a AC4").isEqualTo("FAILED");
         assertThat(requests(LlmStage.QUIZ)).hasSize(2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"BEGINNER", "JUNIOR", "SENIOR"})
+    void AU1_AC6_mock_fixture가_규칙을_어긴_문항을_섞어도_퀴즈가_5문항_이상_READY(String level) throws IOException {
+        long id = prepare(createUser("au1ac6" + level.charAt(0), level), level);
+
+        pipeline.run(id);
+
+        assertThat(analysisRow(id).get("quiz_status")).isEqualTo("READY");
+        List<Map<String, Object>> questions =
+                jdbc.queryForList(
+                        "SELECT q.question, q.evidence FROM quiz_questions q JOIN quizzes z ON z.id"
+                                + " = q.quiz_id WHERE z.analysis_id = ?",
+                        id);
+        assertThat(questions).hasSizeGreaterThanOrEqualTo(5);
+        // 흐트러진 인용(공백·생략)은 살고, 지어낸 인용·이름 맞히기는 버려졌다
+        assertThat(questions)
+                .anySatisfy(q -> assertThat(q.get("evidence").toString()).contains("// ..."));
+        assertThat(questions)
+                .noneSatisfy(q -> assertThat(q.get("question").toString()).contains("파서가 버림"));
     }
 
     @Test
