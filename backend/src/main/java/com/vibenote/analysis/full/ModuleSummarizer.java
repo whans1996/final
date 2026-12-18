@@ -88,6 +88,7 @@ class ModuleSummarizer {
         Optional<ModuleRow> cachedLayer =
                 mapper.findCachedModule(layerCacheKey, PROMPT_VERSION, model);
         String layerSummary = cachedLayer.map(ModuleRow::summary).orElse(null);
+        boolean layerFromCache = layerSummary != null;
         boolean layerGrounded = cachedLayer.map(ModuleRow::grounded).orElse(true);
         String layerModel = model;
         int failed = 0;
@@ -147,7 +148,8 @@ class ModuleSummarizer {
                                     d.name(),
                                     d.summary(),
                                     missing(ctx, m, d).isEmpty(),
-                                    cacheKeys.get(m.key()),
+                                    // 하위 파일 요약이 빠진 채 쓴 요약은 다시 쓰지 않게 캐시 키 없이 둔다 (AC15, Codex 리뷰)
+                                    complete(m, briefs) ? cacheKeys.get(m.key()) : null,
                                     LlmModelNames.cacheModel(model, response.model())));
                 }
                 if (wholeLayerInOneCall && layerSummary == null && parsed.layer() != null) {
@@ -204,6 +206,21 @@ class ModuleSummarizer {
             }
         }
         int fileCount = modules.stream().mapToInt(m -> m.files().size()).sum();
+        // 새로 쓴 층 요약은 층의 모든 모듈이 캐시해도 되는 완전한 요약일 때만 캐시 키를 단다 (AC15, Codex 리뷰)
+        boolean layerComplete =
+                layerFromCache
+                        || modules.stream()
+                                .allMatch(
+                                        m ->
+                                                rows.stream()
+                                                        .anyMatch(
+                                                                r ->
+                                                                        r.moduleKey()
+                                                                                        .equals(
+                                                                                                m
+                                                                                                        .key())
+                                                                                && r.cacheKey()
+                                                                                        != null));
         rows.add(
                 new ModuleRow(
                         ctx.analysisId(),
@@ -213,7 +230,7 @@ class ModuleSummarizer {
                         layerSummary,
                         fileCount,
                         layerGrounded,
-                        layerSummary == null ? null : layerCacheKey,
+                        layerSummary == null || !layerComplete ? null : layerCacheKey,
                         PROMPT_VERSION,
                         layerModel));
         return new Result(rows, failed, tokens);
@@ -274,6 +291,11 @@ class ModuleSummarizer {
                     .append("\n<<<END MODULE>>>");
         }
         return blocks.toString();
+    }
+
+    /** 모듈의 하위 파일 요약(DIGEST)이 모두 있는가. 하나라도 빠졌으면 그 모듈 요약은 다음 분석이 재사용하지 않는다. */
+    private static boolean complete(ModuleGrouper.Module m, Map<Long, DigestBrief> briefs) {
+        return m.files().stream().allMatch(f -> briefs.containsKey(f.id()));
     }
 
     private static void fileBlock(

@@ -78,6 +78,30 @@ describe('MapNodePanel (AX-1)', () => {
     expect(wrapper.find('[data-message="no-digest"]').exists()).toBe(true)
   })
 
+  it('AC19 폴링으로 열린 파일의 해설이 생기면 다시 불러온다 (Codex 리뷰)', async () => {
+    fetchFileDigest.mockRejectedValueOnce({
+      response: { data: { code: 'ANALYSIS_001', message: '없음' } },
+    })
+    fetchFileDigest.mockResolvedValueOnce(digest())
+    const wrapper = mountPanel(mapFile({ fileId: 102, role: null, summarySource: null }))
+    await flushPromises()
+    expect(wrapper.find('[data-message="no-digest"]').exists()).toBe(true)
+
+    await wrapper.setProps({
+      file: mapFile({ fileId: 102, role: '회원 요청을 받습니다', summarySource: 'DIGEST' }),
+    })
+    await flushPromises()
+    expect(fetchFileDigest).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-field="summary"]').exists()).toBe(true)
+
+    // 같은 값으로 다시 오면 부르지 않는다
+    await wrapper.setProps({
+      file: mapFile({ fileId: 102, role: '회원 요청을 받습니다', summarySource: 'DIGEST' }),
+    })
+    await flushPromises()
+    expect(fetchFileDigest).toHaveBeenCalledTimes(2)
+  })
+
   it('AC20 다른 오류는 문구와 다시 시도를 보인다', async () => {
     fetchFileDigest.mockRejectedValueOnce({
       response: { data: { code: 'COMMON_500', message: '잠시 뒤 다시 시도해 주세요' } },

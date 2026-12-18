@@ -540,6 +540,36 @@ class FullRunIntegrationTest extends IntegrationTestBase {
                 .contains("web", "service");
     }
 
+    @Test
+    void AC15_하위_파일_요약이_빠진_채_쓴_모듈_층_요약은_다음_분석이_재사용하지_않는다_Codex_리뷰() {
+        long me = user("ac15miss");
+        long first = sample(me, false);
+        doAnswer(
+                        inv -> {
+                            LlmRequest req = inv.getArgument(0);
+                            if (req.stage() == LlmStage.DIGEST) {
+                                throw new IllegalStateException("digest down");
+                            }
+                            return inv.callRealMethod();
+                        })
+                .when(llmClient)
+                .complete(any());
+        runNow(first);
+        assertThat(mapper.findBriefs(first)).isEmpty();
+        assertThat(mapper.findModules(first)).isNotEmpty().allMatch(m -> m.cacheKey() == null);
+        org.mockito.Mockito.reset(llmClient);
+
+        long second = sample(me, false);
+        runNow(second);
+
+        // 파일 요약이 다시 생겼으니 모듈·층 요약도 새로 쓰고, 이번에는 캐시 키를 단다
+        assertThat(requests(LlmStage.MODULE)).isNotEmpty();
+        assertThat(mapper.findModules(second))
+                .filteredOn(m -> m.summary() != null)
+                .isNotEmpty()
+                .allMatch(m -> m.cacheKey() != null);
+    }
+
     // ── AC17 예산 ──
 
     @Test

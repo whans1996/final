@@ -47,10 +47,16 @@ async function load() {
   }
 }
 
+// 다른 파일을 열거나, 진행 중 지도 폴링으로 열린 파일의 해설이 생기거나 바뀌면 다시 불러온다 (AC19, Codex 리뷰).
+// 값이 같은 새 객체로 오면 부르지 않게 문자열 키로 본다
 watch(
-  () => [props.analysisId, props.file.fileId],
-  () => {
-    diffOpen.value = false
+  () => [
+    `${props.analysisId}|${props.file.fileId}`,
+    `${props.file.summarySource ?? ''}|${props.file.role ?? ''}|${props.file.grounded}`,
+  ],
+  ([target, info], old) => {
+    if (old && old[0] === target && old[1] === info) return
+    if (!old || old[0] !== target) diffOpen.value = false
     load()
   },
   { immediate: true },
