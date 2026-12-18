@@ -1,3 +1,5 @@
+import { isOriginalAnswer } from '@/components/interview/interviewFlow'
+
 // 면접 질문의 답 상태 (NU-3 AC27 한 줄 목록·AC33 리허설 돌아보기). 상태는 색이 아니라 모양 + 글자로 보인다.
 // 질문의 등급은 원래 질문에 단 가장 최근 답(followUpOf 없음)의 피드백 등급이다. 꼬리 답의 등급은 꼬리 질문에 대한 것이라 뺀다.
 
@@ -14,7 +16,7 @@ export const ANSWER_STATES = {
 /** 답 목록(최신순) → 상태 키 */
 export function answerStateKey(answers = []) {
   if (answers[0]?.status === 'PENDING') return 'PENDING'
-  const original = answers.find((a) => a.followUpOf == null)
+  const original = answers.find(isOriginalAnswer)
   if (!original) return 'NONE'
   if (original.status === 'PENDING') return 'PENDING'
   if (original.status === 'FAILED') return 'FAILED'

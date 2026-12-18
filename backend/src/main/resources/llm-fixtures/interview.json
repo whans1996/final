@@ -18,7 +18,24 @@
           "lines": "L1-L2"
         }
       ],
-      "conceptIds": []
+      "conceptIds": [],
+      "type": "DESIGN",
+      "followUps": [
+        {
+          "question": "그렇게 나누지 않고 한 클래스에서 처리했다면 어떤 문제가 생기나요?",
+          "intent": "ALTERNATIVE",
+          "keyPoints": [
+            "책임이 섞여 바꿀 때 영향 범위가 커진다"
+          ]
+        },
+        {
+          "question": "이 구조가 잘 동작하는지 테스트로 어떻게 확인했나요?",
+          "intent": "VERIFY",
+          "keyPoints": [
+            "계층별로 나눠 단위 테스트를 쓴다"
+          ]
+        }
+      ]
     },
     {
       "category": "STRUCTURE",
@@ -34,7 +51,24 @@
           "lines": "L1-L3"
         }
       ],
-      "conceptIds": []
+      "conceptIds": [],
+      "type": "DESIGN",
+      "followUps": [
+        {
+          "question": "그렇게 나누지 않고 한 클래스에서 처리했다면 어떤 문제가 생기나요?",
+          "intent": "ALTERNATIVE",
+          "keyPoints": [
+            "책임이 섞여 바꿀 때 영향 범위가 커진다"
+          ]
+        },
+        {
+          "question": "이 구조가 잘 동작하는지 테스트로 어떻게 확인했나요?",
+          "intent": "VERIFY",
+          "keyPoints": [
+            "계층별로 나눠 단위 테스트를 쓴다"
+          ]
+        }
+      ]
     },
     {
       "category": "TECH_CHOICE",
@@ -50,7 +84,24 @@
           "lines": "L2-L3"
         }
       ],
-      "conceptIds": []
+      "conceptIds": [],
+      "type": "DESIGN",
+      "followUps": [
+        {
+          "question": "그렇게 나누지 않고 한 클래스에서 처리했다면 어떤 문제가 생기나요?",
+          "intent": "ALTERNATIVE",
+          "keyPoints": [
+            "책임이 섞여 바꿀 때 영향 범위가 커진다"
+          ]
+        },
+        {
+          "question": "이 구조가 잘 동작하는지 테스트로 어떻게 확인했나요?",
+          "intent": "VERIFY",
+          "keyPoints": [
+            "계층별로 나눠 단위 테스트를 쓴다"
+          ]
+        }
+      ]
     },
     {
       "category": "TECH_CHOICE",
@@ -66,7 +117,24 @@
           "lines": "L1-L3"
         }
       ],
-      "conceptIds": []
+      "conceptIds": [],
+      "type": "DESIGN",
+      "followUps": [
+        {
+          "question": "그렇게 나누지 않고 한 클래스에서 처리했다면 어떤 문제가 생기나요?",
+          "intent": "ALTERNATIVE",
+          "keyPoints": [
+            "책임이 섞여 바꿀 때 영향 범위가 커진다"
+          ]
+        },
+        {
+          "question": "이 구조가 잘 동작하는지 테스트로 어떻게 확인했나요?",
+          "intent": "VERIFY",
+          "keyPoints": [
+            "계층별로 나눠 단위 테스트를 쓴다"
+          ]
+        }
+      ]
     },
     {
       "category": "FLOW",
@@ -86,7 +154,24 @@
           "lines": "L1-L3"
         }
       ],
-      "conceptIds": []
+      "conceptIds": [],
+      "type": "FUNDAMENTAL",
+      "followUps": [
+        {
+          "question": "이 흐름에서 그 단계가 꼭 필요한 이유는 무엇인가요?",
+          "intent": "WHY",
+          "keyPoints": [
+            "그 단계가 맡는 책임을 말한다"
+          ]
+        },
+        {
+          "question": "이 동작을 만드는 프레임워크 원리를 설명해 주세요.",
+          "intent": "PRINCIPLE",
+          "keyPoints": [
+            "프록시·빈 주입처럼 쓰인 원리를 말한다"
+          ]
+        }
+      ]
     },
     {
       "category": "FLOW",
@@ -102,7 +187,24 @@
           "lines": "L1-L2"
         }
       ],
-      "conceptIds": []
+      "conceptIds": [],
+      "type": "FUNDAMENTAL",
+      "followUps": [
+        {
+          "question": "이 흐름에서 그 단계가 꼭 필요한 이유는 무엇인가요?",
+          "intent": "WHY",
+          "keyPoints": [
+            "그 단계가 맡는 책임을 말한다"
+          ]
+        },
+        {
+          "question": "이 동작을 만드는 프레임워크 원리를 설명해 주세요.",
+          "intent": "PRINCIPLE",
+          "keyPoints": [
+            "프록시·빈 주입처럼 쓰인 원리를 말한다"
+          ]
+        }
+      ]
     },
     {
       "category": "NOT_MINE",
@@ -118,7 +220,24 @@
           "lines": "L1-L3"
         }
       ],
-      "conceptIds": []
+      "conceptIds": [],
+      "type": "FUNDAMENTAL",
+      "followUps": [
+        {
+          "question": "이 흐름에서 그 단계가 꼭 필요한 이유는 무엇인가요?",
+          "intent": "WHY",
+          "keyPoints": [
+            "그 단계가 맡는 책임을 말한다"
+          ]
+        },
+        {
+          "question": "이 동작을 만드는 프레임워크 원리를 설명해 주세요.",
+          "intent": "PRINCIPLE",
+          "keyPoints": [
+            "프록시·빈 주입처럼 쓰인 원리를 말한다"
+          ]
+        }
+      ]
     },
     {
       "category": "NOT_MINE",
@@ -134,7 +253,24 @@
           "lines": "L1-L3"
         }
       ],
-      "conceptIds": []
+      "conceptIds": [],
+      "type": "FUNDAMENTAL",
+      "followUps": [
+        {
+          "question": "이 흐름에서 그 단계가 꼭 필요한 이유는 무엇인가요?",
+          "intent": "WHY",
+          "keyPoints": [
+            "그 단계가 맡는 책임을 말한다"
+          ]
+        },
+        {
+          "question": "이 동작을 만드는 프레임워크 원리를 설명해 주세요.",
+          "intent": "PRINCIPLE",
+          "keyPoints": [
+            "프록시·빈 주입처럼 쓰인 원리를 말한다"
+          ]
+        }
+      ]
     },
     {
       "category": "LIMITATION",
@@ -150,7 +286,24 @@
           "lines": "L2-L3"
         }
       ],
-      "conceptIds": []
+      "conceptIds": [],
+      "type": "IMPROVEMENT",
+      "followUps": [
+        {
+          "question": "이 약점 때문에 실제로 어떤 장애가 날 수 있나요?",
+          "intent": "LIMIT",
+          "keyPoints": [
+            "실패 상황과 그 영향을 구체적으로 말한다"
+          ]
+        },
+        {
+          "question": "고친 뒤 나아졌는지 어떻게 확인하겠어요?",
+          "intent": "VERIFY",
+          "keyPoints": [
+            "테스트나 측정 지표로 확인한다"
+          ]
+        }
+      ]
     },
     {
       "category": "LIMITATION",
@@ -166,7 +319,31 @@
           "lines": "L1-L3"
         }
       ],
-      "conceptIds": []
+      "conceptIds": [],
+      "type": "TROUBLESHOOT",
+      "followUps": [
+        {
+          "question": "그 문제의 원인을 어떻게 찾았나요?",
+          "intent": "WHY",
+          "keyPoints": [
+            "로그·재현으로 원인을 좁혔다"
+          ]
+        },
+        {
+          "question": "다른 해결 방법도 검토했나요?",
+          "intent": "ALTERNATIVE",
+          "keyPoints": [
+            "검토한 대안과 고르지 않은 이유"
+          ]
+        },
+        {
+          "question": "해결한 뒤 다시 생기지 않는지 어떻게 확인했나요?",
+          "intent": "VERIFY",
+          "keyPoints": [
+            "회귀 테스트를 더했다"
+          ]
+        }
+      ]
     }
   ]
 }

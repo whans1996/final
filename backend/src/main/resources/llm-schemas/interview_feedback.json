@@ -1,7 +1,7 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["coveredPoints", "conceptErrors", "missedConceptIds", "advice", "hint", "followUp", "followUpKeyPoints"],
+  "required": ["coveredPoints", "conceptErrors", "missedConceptIds", "advice", "hint", "followUp", "followUpKeyPoints", "elements", "conclusionFirst", "elementTips"],
   "properties": {
     "coveredPoints": { "type": "array", "items": { "type": "integer" } },
     "conceptErrors": {
@@ -21,6 +21,27 @@
     "advice": { "type": "string" },
     "hint": { "type": ["string", "null"] },
     "followUp": { "type": ["string", "null"] },
-    "followUpKeyPoints": { "type": "array", "items": { "type": "string" } }
+    "followUpKeyPoints": { "type": "array", "items": { "type": "string" } },
+    "elements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evidence", "alternative", "result"],
+      "properties": {
+        "evidence": { "type": "boolean" },
+        "alternative": { "type": "boolean" },
+        "result": { "type": "boolean" }
+      }
+    },
+    "conclusionFirst": { "type": "boolean" },
+    "elementTips": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evidence", "alternative", "result"],
+      "properties": {
+        "evidence": { "type": ["string", "null"] },
+        "alternative": { "type": ["string", "null"] },
+        "result": { "type": ["string", "null"] }
+      }
+    }
   }
 }

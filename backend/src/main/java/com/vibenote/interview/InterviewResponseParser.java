@@ -4,6 +4,7 @@ import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,6 +26,10 @@ public final class InterviewResponseParser {
     static final int MAX_KEY_POINTS = 5;
     static final int MAX_EVIDENCE = 3;
     static final int MAX_CONCEPTS = 3;
+    static final int MAX_FOLLOW_UPS = 3;
+    static final int MIN_FOLLOW_UPS = 2;
+    static final int MAX_FOLLOW_UP_CHARS = 200;
+    static final int MAX_FOLLOW_UP_KEY_POINTS = 3;
 
     private static final Pattern LINES = Pattern.compile("^L(\\d{1,9})(?:-L(\\d{1,9}))?$");
 
@@ -94,13 +99,65 @@ public final class InterviewResponseParser {
         if (keyPoints.isEmpty() || evidence.isEmpty()) {
             return null;
         }
+        InterviewQuestionType type = InterviewQuestionType.parse(string(item.get("type")));
         return new GeneratedQuestion(
                 no,
                 category,
                 LlmJsonCall.cut(question, MAX_QUESTION_CHARS),
                 keyPoints,
                 evidence,
-                conceptIds(item.get("conceptIds"), input.conceptIds()));
+                conceptIds(item.get("conceptIds"), input.conceptIds()),
+                type != null ? type : InterviewQuestionType.of(category),
+                followUps(item.get("followUps")));
+    }
+
+    /**
+     * 꼬리 질문 (AU-1 AC41). 질문·방향·포인트 1개 이상이 있는 것만 3개까지, 왜 → 대안 → 검증 → 한계 → 원리 순으로 둔다. 남은 것이 2개보다 적으면
+     * 꼬리 없이 저장한다 (대표 질문은 버리지 않는다).
+     */
+    static List<InterviewFollowUp> followUps(JsonNode node) {
+        List<InterviewFollowUp> result = new ArrayList<>();
+        if (node == null || !node.isArray()) {
+            return List.of();
+        }
+        for (JsonNode f : node) {
+            if (result.size() == MAX_FOLLOW_UPS) {
+                break;
+            }
+            if (!f.isObject()) {
+                continue;
+            }
+            String question = string(f.get("question"));
+            InterviewFollowUp.Intent intent = intent(string(f.get("intent")));
+            List<String> points = keyPoints(f.get("keyPoints"));
+            if (question == null || intent == null || points.isEmpty()) {
+                continue;
+            }
+            result.add(
+                    new InterviewFollowUp(
+                            LlmJsonCall.cut(question, MAX_FOLLOW_UP_CHARS),
+                            intent,
+                            List.copyOf(
+                                    points.subList(
+                                            0,
+                                            Math.min(points.size(), MAX_FOLLOW_UP_KEY_POINTS)))));
+        }
+        if (result.size() < MIN_FOLLOW_UPS) {
+            return List.of();
+        }
+        result.sort(Comparator.comparing(InterviewFollowUp::intent));
+        return List.copyOf(result);
+    }
+
+    private static InterviewFollowUp.Intent intent(String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return InterviewFollowUp.Intent.valueOf(value.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static InterviewCategory category(JsonNode node) {

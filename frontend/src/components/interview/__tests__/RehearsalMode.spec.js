@@ -328,4 +328,65 @@ describe('RehearsalMode (NU-3 AC32)', () => {
     const rows = wrapper.getComponent(RehearsalSummary).props('rows')
     expect(rows[0].state).toBe('GOOD')
   })
+
+  it('AU-1 AC45 저장한 꼬리 질문은 빠진 요소를 파고드는 것부터 물어 대화처럼 이어 가고, 돌아보기에 3요소 충족 수를 보인다', async () => {
+    const followUps = [
+      { question: '왜 그렇게 나눴나요?', intent: 'WHY', keyPoints: ['책임'] },
+      { question: '다른 방법은요?', intent: 'ALTERNATIVE', keyPoints: ['대안'] },
+      { question: '어떻게 확인했나요?', intent: 'VERIFY', keyPoints: ['테스트'] },
+    ]
+    const qs = [
+      question({ id: 301, no: 1, category: 'STRUCTURE', question: '구조 질문', followUps }),
+      question({ id: 302, no: 2, category: 'FLOW', question: '흐름 질문' }),
+    ]
+    const original = answer({
+      id: 901,
+      questionId: 301,
+      feedback: feedback({
+        followUp: null,
+        elements: { evidence: true, alternative: true, result: false },
+      }),
+    })
+    interviewsApi.submitAnswer
+      .mockResolvedValueOnce(original)
+      .mockResolvedValueOnce(
+        answer({ id: 902, questionId: 301, followUpNo: 3, followUpKeyPoints: ['테스트'] }),
+      )
+      .mockResolvedValueOnce(
+        answer({ id: 903, questionId: 301, followUpNo: 1, followUpKeyPoints: ['책임'] }),
+      )
+    wrapper = await mountRehearsal(qs)
+
+    await answerWith(wrapper)
+    // 결과·검증이 빠져 검증 꼬리 질문(3번)을 먼저 묻는다
+    expect(wrapper.get('[data-role="next-follow-up"]').text()).toContain('어떻게 확인했나요?')
+    await wrapper.get('[data-action="answer-follow-up"]').trigger('click')
+    await flushPromises()
+    await answerWith(wrapper, '통합 테스트로 확인했어요. 실패 경로도 넣었어요.')
+    expect(interviewsApi.submitAnswer).toHaveBeenLastCalledWith(
+      301,
+      '통합 테스트로 확인했어요. 실패 경로도 넣었어요.',
+      { followUpOf: null, followUpNo: 3, elapsedSeconds: 0 },
+    )
+    // 꼬리 답의 피드백을 보이고 다음 꼬리 질문으로 이어 간다
+    expect(wrapper.get('[data-role="answered-follow-up"]').text()).toContain('어떻게 확인했나요?')
+    expect(wrapper.get('[data-role="next-follow-up"]').text()).toContain('왜 그렇게 나눴나요?')
+    await wrapper.get('[data-action="answer-follow-up"]').trigger('click')
+    await flushPromises()
+    await answerWith(wrapper, '책임을 나눠 바꿀 때 영향이 작아요.')
+    expect(interviewsApi.submitAnswer).toHaveBeenLastCalledWith(
+      301,
+      '책임을 나눠 바꿀 때 영향이 작아요.',
+      { followUpOf: null, followUpNo: 1, elapsedSeconds: 0 },
+    )
+    expect(wrapper.get('[data-role="next-follow-up"]').text()).toContain('다른 방법은요?')
+    await wrapper.get('[data-action="skip-follow-up"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-part="rehearsal-question"]').text()).toContain('Q2.')
+
+    await wrapper.get('[data-action="stop-rehearsal"]').trigger('click')
+    await flushPromises()
+    const rows = wrapper.getComponent(RehearsalSummary).props('rows')
+    expect(rows.map((r) => r.elements)).toEqual([2, null])
+  })
 })

@@ -8,7 +8,7 @@ import { answerState } from '@/components/interview/answerState'
 import { elapsedLabel } from '@/utils/interviewFormat'
 
 defineProps({
-  /** [{ id, number, question, state(answerState 키), covered, missed, elapsedSeconds }] (수를 모르면 null) */
+  /** [{ id, number, question, state(answerState 키), covered, missed, elements(3요소 충족 수, AU-1 AC45), elapsedSeconds }] (수를 모르면 null) */
   rows: { type: Array, required: true },
   /** 답한 시간의 합 (초) */
   totalSeconds: { type: Number, default: 0 },
@@ -55,6 +55,7 @@ onMounted(() => heading.value?.focus())
             <th scope="col" class="py-2 pe-3 text-start font-semibold">결과</th>
             <th scope="col" class="py-2 pe-3 text-end font-semibold">짚은 것</th>
             <th scope="col" class="py-2 pe-3 text-end font-semibold">빠진 것</th>
+            <th scope="col" class="py-2 pe-3 text-end font-semibold">3요소</th>
             <th scope="col" class="py-2 pe-3 text-end font-semibold">걸린 시간</th>
             <th scope="col" class="py-2 text-start font-semibold">다시</th>
           </tr>
@@ -76,6 +77,9 @@ onMounted(() => heading.value?.focus())
             </td>
             <td class="py-2 pe-3 text-end font-num">{{ count(row.covered) }}</td>
             <td class="py-2 pe-3 text-end font-num">{{ count(row.missed) }}</td>
+            <td class="py-2 pe-3 text-end font-num" data-role="elements-met">
+              {{ row.elements == null ? '–' : `${row.elements}/3` }}
+            </td>
             <td class="py-2 pe-3 text-end whitespace-nowrap">
               {{ row.elapsedSeconds == null ? '–' : elapsedLabel(row.elapsedSeconds) }}
             </td>

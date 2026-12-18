@@ -51,18 +51,20 @@ export const ANSWER_MAX = 2000
  * 429 INTERVIEW_002(오늘 면접 답 피드백 하루 한도 소진, F-28a).
  * 꼬리 질문에 답하면 `followUpOf`(원래 답 id), 타이머를 켰으면 `elapsedSeconds`(0~3600)를 함께 보낸다 (WP-9 AC35).
  * 원래 답이 맞지 않으면 400 details.followUpOf.
+ * 저장한 꼬리 질문(질문의 followUps)에 답하면 `followUpNo`(1~3)를 보낸다 (AU-1 AC45, followUpOf와 함께 쓰지 않는다).
  * @param {number} questionId
  * @param {string} answer
- * @param {{ followUpOf?: number|null, elapsedSeconds?: number|null }} [options]
+ * @param {{ followUpOf?: number|null, followUpNo?: number|null, elapsedSeconds?: number|null }} [options]
  * @returns {Promise<InterviewAnswer>}
  */
 export function submitAnswer(
   questionId,
   answer,
-  { followUpOf = null, elapsedSeconds = null } = {},
+  { followUpOf = null, followUpNo = null, elapsedSeconds = null } = {},
 ) {
   const body = { answer }
   if (followUpOf != null) body.followUpOf = followUpOf
+  if (followUpNo != null) body.followUpNo = followUpNo
   if (elapsedSeconds != null) body.elapsedSeconds = elapsedSeconds
   return http.post(`/interview-questions/${questionId}/answers`, body).then((res) => res.data)
 }

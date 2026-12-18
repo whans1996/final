@@ -4521,6 +4521,12 @@
             "format" : "int32",
             "type" : [ "integer", "null" ]
           },
+          "followUpNo" : {
+            "description" : "저장한 꼬리 질문(질문의 followUps)에 답할 때 그 번호 1~3 (AU-1 AC45). followUpOf와 함께 쓰지 않는다",
+            "example" : 1,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "followUpOf" : {
             "description" : "꼬리 질문에 답할 때 그 꼬리 질문을 낳은 내 답 ID (같은 질문의 DONE 답, 깊이 1)",
             "example" : 901,
@@ -4583,6 +4589,12 @@
               "type" : "string"
             },
             "type" : [ "array", "null" ]
+          },
+          "followUpNo" : {
+            "description" : "저장한 꼬리 질문(질문의 followUps)에 한 답이면 그 번호 1~3 (AU-1 AC45). 아니면 null",
+            "example" : 1,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "followUpOf" : {
             "description" : "꼬리 질문 답이면 원래 답 ID",
@@ -4737,6 +4749,11 @@
             },
             "type" : "array"
           },
+          "conclusionFirst" : {
+            "description" : "첫 문장이 결론인지 (AU-1 AC44). false면 \"결론 먼저\" 안내. 옛 피드백은 null",
+            "example" : false,
+            "type" : [ "boolean", "null" ]
+          },
           "coveredPoints" : {
             "description" : "짚은 핵심 포인트 번호 (질문 keyPoints의 1부터 센 번호)",
             "items" : {
@@ -4745,6 +4762,22 @@
               "type" : "integer"
             },
             "type" : "array"
+          },
+          "elementTips" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InterviewFeedbackElementTips"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "빠진 요소마다 한 줄 보충 예시 (AU-1 AC44). 옛 피드백은 null"
+          },
+          "elements" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InterviewFeedbackElements"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "답에 들어갈 3요소가 들어갔는지 (AU-1 AC44). 옛 피드백은 null"
           },
           "followUp" : {
             "description" : "꼬리 질문: 답에서 이어지는 질문 하나 (200자 이내). 없으면 null",
@@ -4782,6 +4815,73 @@
         "required" : [ "advice", "conceptErrors", "coveredPoints", "grade", "missedPoints", "review" ],
         "type" : "object"
       },
+      "InterviewFeedbackElementTips" : {
+        "description" : "빠진 요소의 한 줄 보충 예시 (들어간 요소는 null)",
+        "properties" : {
+          "alternative" : {
+            "description" : "대안 비교 보충",
+            "example" : "컨트롤러에서 매퍼를 바로 부르는 방법도 검토했다고 말해 보세요.",
+            "type" : [ "string", "null" ]
+          },
+          "evidence" : {
+            "description" : "근거 보충",
+            "type" : [ "string", "null" ]
+          },
+          "result" : {
+            "description" : "결과·검증 보충",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "InterviewFeedbackElements" : {
+        "description" : "답에 들어갈 3요소 (들어감 true)",
+        "properties" : {
+          "alternative" : {
+            "description" : "대안 비교",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "evidence" : {
+            "description" : "근거: 내 코드에서 무엇을 왜",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "result" : {
+            "description" : "결과 또는 검증",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "alternative", "evidence", "result" ],
+        "type" : "object"
+      },
+      "InterviewFollowUp" : {
+        "description" : "꼬리 질문",
+        "properties" : {
+          "intent" : {
+            "description" : "파고드는 방향: 왜·대안·검증·한계·원리",
+            "enum" : [ "WHY", "ALTERNATIVE", "VERIFY", "LIMIT", "PRINCIPLE" ],
+            "example" : "ALTERNATIVE",
+            "type" : "string"
+          },
+          "keyPoints" : {
+            "description" : "잘 답하려면 짚어야 할 포인트 (1~3개)",
+            "items" : {
+              "example" : "요청 스레드가 LLM 호출을 기다리지 않게",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "question" : {
+            "description" : "꼬리 질문 (200자 이내)",
+            "example" : "동기로 처리했다면 어떤 문제가 생기나요?",
+            "type" : "string"
+          }
+        },
+        "required" : [ "intent", "keyPoints", "question" ],
+        "type" : "object"
+      },
       "InterviewQuestion" : {
         "description" : "면접 질문 하나",
         "properties" : {
@@ -4812,6 +4912,13 @@
             },
             "type" : "array"
           },
+          "followUps" : {
+            "description" : "꼬리 질문 (AU-1 AC41, 0개 또는 2~3개, 왜 → 대안 → 검증 → 한계·원리 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/InterviewFollowUp"
+            },
+            "type" : "array"
+          },
           "id" : {
             "description" : "질문 ID",
             "example" : 301,
@@ -4836,9 +4943,15 @@
             "description" : "질문 (300자 이내)",
             "example" : "글 작성 기능을 controller·service·mapper로 나눈 이유는 무엇인가요?",
             "type" : "string"
+          },
+          "type" : {
+            "description" : "유형 (AU-1 AC42): 설계 이유·문제 해결·기초 개념·개선. 옛 질문은 범주로 매핑한 값",
+            "enum" : [ "DESIGN", "TROUBLESHOOT", "FUNDAMENTAL", "IMPROVEMENT" ],
+            "example" : "DESIGN",
+            "type" : "string"
           }
         },
-        "required" : [ "answers", "category", "concepts", "evidence", "id", "keyPoints", "no", "question" ],
+        "required" : [ "answers", "category", "concepts", "evidence", "followUps", "id", "keyPoints", "no", "question", "type" ],
         "type" : "object"
       },
       "InterviewReadinessResponse" : {

@@ -36,7 +36,35 @@ public final class InterviewFeedbackParser {
             FeedbackGrade grade,
             String hint,
             String followUp,
-            List<String> followUpKeyPoints) {
+            List<String> followUpKeyPoints,
+            StoredFeedback.Elements elements,
+            Boolean conclusionFirst,
+            StoredFeedback.ElementTips elementTips) {
+
+        public Parsed(
+                List<Integer> coveredPoints,
+                List<Integer> missedPoints,
+                List<StoredFeedback.ConceptError> conceptErrors,
+                List<Long> missedConceptIds,
+                String advice,
+                FeedbackGrade grade,
+                String hint,
+                String followUp,
+                List<String> followUpKeyPoints) {
+            this(
+                    coveredPoints,
+                    missedPoints,
+                    conceptErrors,
+                    missedConceptIds,
+                    advice,
+                    grade,
+                    hint,
+                    followUp,
+                    followUpKeyPoints,
+                    null,
+                    null,
+                    null);
+        }
 
         public Parsed(
                 List<Integer> coveredPoints,
@@ -56,7 +84,10 @@ public final class InterviewFeedbackParser {
                     grade,
                     hint,
                     followUp,
-                    List.of());
+                    List.of(),
+                    null,
+                    null,
+                    null);
         }
 
         /** 복습에 넣을 개념: 빠진 개념 ∪ 개념 오류의 카드 (id 오름차순). */
@@ -139,7 +170,48 @@ public final class InterviewFeedbackParser {
                 grade(covered.size(), points, errors.size()),
                 optional(root, "hint", MAX_HINT),
                 followUp,
-                followUp == null ? List.of() : followUpKeyPoints(root));
+                followUp == null ? List.of() : followUpKeyPoints(root),
+                elements(root),
+                bool(root, "conclusionFirst"),
+                elementTips(root, elements(root)));
+    }
+
+    static final int MAX_ELEMENT_TIP = 150;
+
+    /** 3요소 (AU-1 AC44). 세 값이 모두 true/false로 와야 남고, 아니면 null(형식 오류로 보지 않는다). */
+    static StoredFeedback.Elements elements(JsonNode root) {
+        JsonNode e = root.get("elements");
+        if (e == null || !e.isObject()) {
+            return null;
+        }
+        Boolean evidence = bool(e, "evidence");
+        Boolean alternative = bool(e, "alternative");
+        Boolean result = bool(e, "result");
+        if (evidence == null || alternative == null || result == null) {
+            return null;
+        }
+        return new StoredFeedback.Elements(evidence, alternative, result);
+    }
+
+    /** 빠진 요소의 보충 예시만 남긴다. 3요소가 없거나 빠진 요소가 없으면 null. */
+    static StoredFeedback.ElementTips elementTips(JsonNode root, StoredFeedback.Elements elements) {
+        JsonNode t = root.get("elementTips");
+        if (elements == null || t == null || !t.isObject()) {
+            return null;
+        }
+        String evidence = elements.evidence() ? null : optional(t, "evidence", MAX_ELEMENT_TIP);
+        String alternative =
+                elements.alternative() ? null : optional(t, "alternative", MAX_ELEMENT_TIP);
+        String result = elements.result() ? null : optional(t, "result", MAX_ELEMENT_TIP);
+        if (evidence == null && alternative == null && result == null) {
+            return null;
+        }
+        return new StoredFeedback.ElementTips(evidence, alternative, result);
+    }
+
+    private static Boolean bool(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        return value != null && value.isBoolean() ? value.asBoolean() : null;
     }
 
     /**

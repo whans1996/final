@@ -57,7 +57,7 @@ describe('RehearsalSummary (NU-3 AC33)', () => {
     return wrapper
   }
 
-  it('AC33 질문마다 등급(모양+글자)·짚은 것·빠진 것·걸린 시간을 표로 보이고 총 걸린 시간을 보인다', () => {
+  it('AC33 AU-1 AC45 질문마다 등급(모양+글자)·짚은 것·빠진 것·3요소·걸린 시간을 표로 보이고 총 걸린 시간을 보인다', () => {
     mountSummary()
     expect(wrapper.find('table').exists()).toBe(true)
     expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual([
@@ -65,14 +65,15 @@ describe('RehearsalSummary (NU-3 AC33)', () => {
       '결과',
       '짚은 것',
       '빠진 것',
+      '3요소',
       '걸린 시간',
       '다시',
     ])
     const cells = wrapper.findAll('tbody tr').map((tr) => tr.findAll('td').map((td) => td.text()))
-    expect(cells[0].slice(0, 4)).toEqual(['■잘 답함', '2', '0', '1분 35초'])
-    expect(cells[1].slice(0, 4)).toEqual(['◧일부', '1', '1', '40초'])
-    expect(cells[2].slice(0, 4)).toEqual(['–답 없음', '–', '–', '–'])
-    expect(cells[3].slice(0, 4)).toEqual(['–답만 저장', '–', '–', '30초'])
+    expect(cells[0].slice(0, 5)).toEqual(['■잘 답함', '2', '0', '–', '1분 35초'])
+    expect(cells[1].slice(0, 5)).toEqual(['◧일부', '1', '1', '–', '40초'])
+    expect(cells[2].slice(0, 5)).toEqual(['–답 없음', '–', '–', '–', '–'])
+    expect(cells[3].slice(0, 5)).toEqual(['–답만 저장', '–', '–', '–', '30초'])
     expect(wrapper.findAll('tbody th').map((th) => th.text())).toEqual([
       'Q1. 구조 질문',
       'Q2. 흐름 질문',

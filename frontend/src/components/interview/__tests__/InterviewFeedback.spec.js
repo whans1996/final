@@ -219,3 +219,32 @@ describe('InterviewFeedback 빨간 펜 채점 (NU-1g AC-T2)', () => {
     expect(wrapper.find('[data-action="replay-grading"]').exists()).toBe(false)
   })
 })
+
+describe('InterviewFeedback 3요소 (AU-1 AC44)', () => {
+  it('AU-1 AC44 3요소를 들어감·빠짐으로 보이고, 결론이 먼저가 아니면 안내하며 빠진 요소에만 보충 예시를 준다', async () => {
+    const wrapper = await mountFeedback(
+      feedback({
+        elements: { evidence: true, alternative: false, result: false },
+        conclusionFirst: false,
+        elementTips: { evidence: null, alternative: '대안을 말해 보세요.', result: null },
+      }),
+    )
+    const items = wrapper.findAll('[data-section="elements"] [data-element]')
+    expect(items.map((i) => [i.attributes('data-element'), i.attributes('data-met')])).toEqual([
+      ['evidence', 'true'],
+      ['alternative', 'false'],
+      ['result', 'false'],
+    ])
+    expect(items[0].text()).toContain('들어감')
+    expect(items[1].text()).toContain('빠짐')
+    expect(items[1].get('[data-role="element-tip"]').text()).toBe('예: 대안을 말해 보세요.')
+    expect(items[2].find('[data-role="element-tip"]').exists()).toBe(false)
+    expect(wrapper.get('[data-message="conclusion-first"]').text()).toContain('결론 먼저')
+  })
+
+  it('AU-1 AC44 3요소가 없는 옛 피드백은 3요소 영역이 없다', async () => {
+    const wrapper = await mountFeedback(feedback())
+    expect(wrapper.find('[data-section="elements"]').exists()).toBe(false)
+    expect(wrapper.find('[data-message="conclusion-first"]').exists()).toBe(false)
+  })
+})

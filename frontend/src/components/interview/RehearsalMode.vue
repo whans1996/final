@@ -5,19 +5,23 @@
 // 꼬리 질문이 오면 "꼬리 질문 답하기"·"넘어가기"를 고른다 (꼬리 답을 보내면 바로 다음 질문). "그만하기"는 언제든 돌아보기로 간다.
 // 오늘 피드백 한도를 다 썼으면(store 또는 429 INTERVIEW_002·503 LLM_001) 답을 보내지 않고 질문별 초안(sessionStorage
 // `vibenote.interviewDraft.<id>`, InterviewAnswerBox가 다시 읽는 형식)으로 저장만 하고 "피드백은 한도가 풀리면 받을 수 있어요".
+// AU-1 AC45: 꼬리 질문은 피드백의 followUp(원래 답 id로) → 저장한 꼬리 질문 중 빠진 요소를 파고드는 것 → 남은 저장 꼬리 순으로
+// 최대 3개(interviewFlow.nextFollowUp). 꼬리 답을 보내면 그 피드백을 보이고 다음 꼬리 질문으로 대화처럼 이어 가며, 더 없으면 다음 질문.
+// 한 질문에 답을 하나씩만 기다릴 수 있어(409 INTERVIEW_001) 다음 꼬리 질문은 앞 답의 피드백이 끝난 뒤에 고른다.
+// 돌아보기는 질문마다 3요소 충족 수를 함께 보인다.
 // 걸린 시간은 질문을 연 때부터 재서 늘 보낸다 (돌아보기 표·총 걸린 시간에 쓴다). 질문이 바뀌면 제목으로 포커스를 옮긴다.
 import { computed, nextTick, onBeforeMount, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { ANSWER_MAX, ANSWER_MIN, fetchAnswer, submitAnswer } from '@/api/interviews'
 import { errorCode, errorMessage } from '@/api/http'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { usePolling } from '@/composables/usePolling'
-import { categoryLabel } from '@/utils/interviewFormat'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
 import RehearsalSummary from '@/components/interview/RehearsalSummary.vue'
 import { answerStateKey } from '@/components/interview/answerState'
+import { elementsMet, nextFollowUp, typeLabel } from '@/components/interview/interviewFlow'
 import {
   MAX_ELAPSED,
   TIMER_OPTIONS,
@@ -42,7 +46,7 @@ const emit = defineEmits(['close'])
 const aiUsage = useAiUsageStore()
 onBeforeMount(() => aiUsage.load())
 
-// 질문 id → { answer, followUpAnswer, elapsed, followUpElapsed, saved }
+// 질문 id → { answer, followUpAnswer(마지막 꼬리 답), elapsed, followUpElapsed, saved, asked(물은 꼬리: 'feedback'·번호) }
 const entries = reactive({})
 const index = ref(0)
 // 'answer' | 'feedback' | 'follow-up' | 'summary'
@@ -50,6 +54,9 @@ const phase = ref('answer')
 // 돌아보기의 "다시 답하기"로 왔으면 그 질문을 끝낸 뒤 돌아보기로 돌아간다
 const backToSummary = ref(false)
 const draft = ref('')
+// 지금 답하는 꼬리 질문 (nextFollowUp 결과)과 피드백 단계에서 꼬리 답을 보이는 중인가
+const followUp = ref(null)
+const showingFollowUp = ref(false)
 // 쓰던 답이 있으면 다른 화면·같은 화면의 탭(?tab)·기준 분석(?analysisId)으로 갈 때와 새로고침 때 묻는다
 // (리허설 중에는 질문별 답 칸이 없어 그 보호를 못 받는다, Codex P2)
 const {
@@ -109,6 +116,8 @@ function openQuestion(target) {
   screen += 1
   index.value = target
   phase.value = 'answer'
+  followUp.value = null
+  showingFollowUp.value = false
   draft.value = ''
   submitError.value = ''
   restartClock()
@@ -136,21 +145,28 @@ function retry(target) {
 }
 
 function ensureEntry(id) {
-  if (!entries[id]) entries[id] = { answer: null, followUpAnswer: null, elapsed: null, saved: null }
+  if (!entries[id])
+    entries[id] = { answer: null, followUpAnswer: null, elapsed: null, saved: null, asked: [] }
   return entries[id]
 }
 
 // 한도: 보내지 않고 질문별 초안으로 저장한다 (InterviewAnswerBox의 readDraft 형식)
-function saveOnly(question, text, followUpOf, seconds) {
-  saveDraftOnly(question, text, followUpOf, seconds)
+function saveOnly(question, text, followUpOf, seconds, stored = false) {
+  saveDraftOnly(question, text, followUpOf, seconds, stored)
   limited.value = true
   draft.value = ''
   goNext()
 }
 
 // 기록만 남긴다 (화면은 그대로). 이미 다른 질문으로 넘어간 뒤 한도 응답이 왔을 때도 쓴다
-function saveDraftOnly(question, text, followUpOf, seconds) {
+function saveDraftOnly(question, text, followUpOf, seconds, stored = false) {
   const target = ensureEntry(question.id)
+  // 저장한 꼬리 질문의 답은 카드 초안 형식에 자리가 없어 남기지 않는다 (대표 질문 초안을 덮지 않게)
+  if (stored) {
+    target.followUpElapsed = (target.followUpElapsed ?? 0) + seconds
+    limited.value = true
+    return
+  }
   try {
     const followUp =
       followUpOf == null ? null : { of: followUpOf, question: target.answer?.feedback?.followUp }
@@ -175,12 +191,14 @@ async function submit() {
   if (!canSubmit.value || !current.value) return
   const question = current.value
   const target = ensureEntry(question.id)
-  const followUpOf = phase.value === 'follow-up' ? (target.answer?.id ?? null) : null
+  const asking = phase.value === 'follow-up' ? followUp.value : null
+  const followUpOf = asking?.kind === 'feedback' ? (target.answer?.id ?? null) : null
+  const followUpNo = asking?.kind === 'stored' ? asking.no : null
   const text = draft.value
   const seconds = measured()
   submitError.value = ''
   if (aiUsage.isBlocked('INTERVIEW_FEEDBACK')) {
-    saveOnly(question, text, followUpOf, seconds)
+    saveOnly(question, text, followUpOf, seconds, followUpNo != null)
     return
   }
   sending.value = true
@@ -189,22 +207,30 @@ async function submit() {
   try {
     const created = await submitAnswer(question.id, text, {
       followUpOf,
+      ...(followUpNo != null ? { followUpNo } : {}),
       elapsedSeconds: seconds,
     })
     aiUsage.refresh()
-    if (followUpOf != null) {
+    if (asking) {
       target.followUpAnswer = created
-      target.followUpElapsed = seconds
+      target.followUpElapsed = (target.followUpElapsed ?? 0) + seconds
       startPolling()
       if (stillHere()) {
         draft.value = ''
-        goNext()
+        // 더 물을 꼬리 질문이 있으면 이 꼬리 답의 피드백을 보이고 이어 간다 (AC45), 없으면 바로 다음 질문
+        if (nextFollowUp(question, target.answer?.feedback, target.asked)) {
+          showingFollowUp.value = true
+          phase.value = 'feedback'
+        } else {
+          goNext()
+        }
       }
       return
     }
     target.answer = created
     target.saved = null
     target.followUpAnswer = null
+    target.asked = []
     target.elapsed = seconds
     startPolling()
     if (stillHere()) {
@@ -214,8 +240,8 @@ async function submit() {
   } catch (error) {
     if (LIMIT_CODES.includes(errorCode(error))) {
       aiUsage.refresh()
-      if (stillHere()) saveOnly(question, text, followUpOf, seconds)
-      else saveDraftOnly(question, text, followUpOf, seconds)
+      if (stillHere()) saveOnly(question, text, followUpOf, seconds, followUpNo != null)
+      else saveDraftOnly(question, text, followUpOf, seconds, followUpNo != null)
       return
     }
     if (stillHere()) submitError.value = errorMessage(error)
@@ -225,6 +251,11 @@ async function submit() {
 }
 
 function answerFollowUp() {
+  const next = nextQuestionFollowUp.value
+  if (!next || !current.value) return
+  ensureEntry(current.value.id).asked.push(next.kind === 'feedback' ? 'feedback' : next.no)
+  followUp.value = next
+  showingFollowUp.value = false
   phase.value = 'follow-up'
   draft.value = ''
   submitError.value = ''
@@ -281,7 +312,21 @@ function startPolling() {
 }
 
 const latestAnswer = computed(() => entry.value?.answer ?? null)
-const followUpQuestion = computed(() => latestAnswer.value?.feedback?.followUp ?? null)
+// 피드백 단계에 보이는 답: 꼬리 답을 보낸 뒤면 그 꼬리 답, 아니면 대표 질문 답
+const shownAnswer = computed(() =>
+  showingFollowUp.value ? (entry.value?.followUpAnswer ?? null) : latestAnswer.value,
+)
+const shownKeyPoints = computed(() =>
+  showingFollowUp.value && shownAnswer.value?.followUpKeyPoints
+    ? shownAnswer.value.followUpKeyPoints
+    : (current.value?.keyPoints ?? []),
+)
+// 다음 꼬리 질문: 대표 답 피드백이 끝났고 보이는 답(꼬리 답 포함)이 더 기다리지 않을 때 고른다
+const nextQuestionFollowUp = computed(() => {
+  if (latestAnswer.value?.status !== 'DONE' || !current.value) return null
+  if (shownAnswer.value?.status === 'PENDING') return null
+  return nextFollowUp(current.value, latestAnswer.value.feedback, entry.value?.asked ?? [])
+})
 
 // 돌아보기 표
 const rows = computed(() =>
@@ -300,6 +345,7 @@ const rows = computed(() =>
       state,
       covered: fb ? (fb.coveredPoints?.length ?? 0) : null,
       missed: fb ? (fb.missedPoints?.length ?? 0) : null,
+      elements: fb ? elementsMet(fb) : null,
       elapsedSeconds: e && (e.answer || e.saved) ? seconds : null,
     }
   }),
@@ -369,7 +415,9 @@ focusHeading()
 
     <template v-else-if="current">
       <div class="flex flex-col gap-1">
-        <span class="text-sm text-text-muted">{{ categoryLabel(current.category) }}</span>
+        <span class="text-sm text-text-muted" data-role="question-type">{{
+          typeLabel(current)
+        }}</span>
         <h3
           ref="heading"
           tabindex="-1"
@@ -388,7 +436,7 @@ focusHeading()
           data-section="rehearsal-follow-up"
         >
           <span class="text-xs text-text-muted">꼬리 질문</span>
-          <p class="text-sm font-semibold wrap-anywhere">{{ followUpQuestion }}</p>
+          <p class="text-sm font-semibold wrap-anywhere">{{ followUp?.question }}</p>
         </div>
         <label :for="inputId" class="text-sm font-semibold">{{
           phase === 'follow-up' ? '꼬리 질문에 답하기' : '내 답'
@@ -440,14 +488,22 @@ focusHeading()
       </div>
 
       <div
-        v-else-if="phase === 'feedback' && latestAnswer"
+        v-else-if="phase === 'feedback' && shownAnswer"
         class="flex flex-col gap-3"
         data-section="rehearsal-feedback"
       >
-        <p class="rounded-sm bg-bg px-3 py-2 text-sm wrap-anywhere" data-my-answer>
-          {{ latestAnswer.answer }}
+        <p
+          v-if="showingFollowUp && followUp"
+          class="text-sm wrap-anywhere"
+          data-role="answered-follow-up"
+        >
+          <span class="text-xs text-text-muted">꼬리 질문</span>
+          <span class="ms-1 font-semibold">{{ followUp.question }}</span>
         </p>
-        <template v-if="latestAnswer.status === 'PENDING'">
+        <p class="rounded-sm bg-bg px-3 py-2 text-sm wrap-anywhere" data-my-answer>
+          {{ shownAnswer.answer }}
+        </p>
+        <template v-if="shownAnswer.status === 'PENDING'">
           <p role="status" class="text-sm text-text-muted">
             피드백을 만드는 중이에요… 기다리지 않고 다음 질문으로 가도 돌아보기에 남아요.
           </p>
@@ -456,22 +512,22 @@ focusHeading()
           </p>
         </template>
         <InterviewFeedback
-          v-else-if="latestAnswer.status === 'DONE' && latestAnswer.feedback"
-          :feedback="latestAnswer.feedback"
-          :key-points="current.keyPoints"
+          v-else-if="shownAnswer.status === 'DONE' && shownAnswer.feedback"
+          :feedback="shownAnswer.feedback"
+          :key-points="shownKeyPoints"
         />
         <p
-          v-else-if="latestAnswer.status === 'FAILED'"
+          v-else-if="shownAnswer.status === 'FAILED'"
           class="text-sm text-danger"
           data-error="failed"
         >
-          {{ latestAnswer.errorMessage }}
+          {{ shownAnswer.errorMessage }}
         </p>
 
         <div class="flex flex-wrap items-center gap-2">
-          <template v-if="latestAnswer.status === 'DONE' && followUpQuestion">
-            <p class="w-full text-sm">
-              꼬리 질문: <span class="font-semibold">{{ followUpQuestion }}</span>
+          <template v-if="nextQuestionFollowUp">
+            <p class="w-full text-sm" data-role="next-follow-up">
+              꼬리 질문: <span class="font-semibold">{{ nextQuestionFollowUp.question }}</span>
             </p>
             <BaseButton size="sm" data-action="answer-follow-up" @click="answerFollowUp">
               꼬리 질문 답하기

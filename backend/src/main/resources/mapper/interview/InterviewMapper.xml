@@ -12,6 +12,9 @@
         <result column="concept_ids" property="conceptIds"
                 javaType="[Ljava.lang.Long;"
                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        <result column="follow_ups" property="followUps"
+                javaType="[Lcom.vibenote.interview.InterviewFollowUp;"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
     </resultMap>
 
     <resultMap id="interview" type="com.vibenote.interview.AnalysisInterview" autoMapping="true">
@@ -111,18 +114,21 @@
     </select>
 
     <insert id="insertQuestions">
-        INSERT INTO interview_questions (interview_id, generation, no, category, question, key_points, evidence, concept_ids) VALUES
+        INSERT INTO interview_questions (interview_id, generation, no, category, question, key_points, evidence, concept_ids,
+                                         type, follow_ups) VALUES
         <foreach collection="questions" item="q" separator=",">
             (#{interviewId}, #{generation}, #{q.no}, #{q.category}, #{q.question},
              #{q.keyPoints, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
              #{q.evidence, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
-             #{q.conceptIds, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler})
+             #{q.conceptIds, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+             #{q.type},
+             #{q.followUps, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler})
         </foreach>
     </insert>
 
     <!-- 지금 묶음 (#460: 보관한 묶음은 빼고) -->
     <select id="findQuestions" resultMap="question">
-        SELECT id, interview_id, generation, no, category, question, key_points, evidence, concept_ids, archived_at
+        SELECT id, interview_id, generation, no, category, question, key_points, evidence, concept_ids, archived_at, type, follow_ups
         FROM interview_questions WHERE interview_id = #{interviewId} AND archived_at IS NULL
         ORDER BY no
     </select>
@@ -134,7 +140,7 @@
 
     <!-- #460: 보관한 묶음 (최근 묶음 먼저, 묶음 안은 no 순) -->
     <select id="findArchivedQuestions" resultMap="question">
-        SELECT id, interview_id, generation, no, category, question, key_points, evidence, concept_ids, archived_at
+        SELECT id, interview_id, generation, no, category, question, key_points, evidence, concept_ids, archived_at, type, follow_ups
         FROM interview_questions WHERE interview_id = #{interviewId} AND archived_at IS NOT NULL
         ORDER BY generation DESC, no
     </select>
@@ -166,9 +172,10 @@
     <sql id="answerColumns">
         ans.id, ans.question_id, ans.user_id, ans.answer, ans.status, ans.error_code, ans.grade, ans.feedback,
         ans.feedback_at, ans.created_at, ans.updated_at, ans.follow_up_of, ans.follow_up_question, ans.follow_up_key_points,
-        ans.elapsed_seconds, ans.attempt,
+        ans.follow_up_no, ans.elapsed_seconds, ans.attempt,
         (SELECT COUNT(*) FROM interview_answers v
-         WHERE v.question_id = ans.question_id AND v.follow_up_of &lt;=&gt; ans.follow_up_of AND v.id &lt;= ans.id) AS version
+         WHERE v.question_id = ans.question_id AND v.follow_up_of &lt;=&gt; ans.follow_up_of
+           AND v.follow_up_no &lt;=&gt; ans.follow_up_no AND v.id &lt;= ans.id) AS version
     </sql>
 
     <select id="findQuestionTarget" resultMap="answerTarget">
@@ -189,17 +196,17 @@
     </select>
 
     <select id="findQuestion" resultMap="question">
-        SELECT id, interview_id, generation, no, category, question, key_points, evidence, concept_ids, archived_at
+        SELECT id, interview_id, generation, no, category, question, key_points, evidence, concept_ids, archived_at, type, follow_ups
         FROM interview_questions WHERE id = #{questionId}
     </select>
 
     <!-- created_at·updated_at은 서비스 Clock 값(Asia/Seoul)으로 넣는다 (#17) -->
     <insert id="insertAnswer" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO interview_answers (question_id, user_id, answer, status, follow_up_of, follow_up_question,
-                                       follow_up_key_points, elapsed_seconds, requested_at, created_at, updated_at)
+                                       follow_up_key_points, follow_up_no, elapsed_seconds, requested_at, created_at, updated_at)
         VALUES (#{questionId}, #{userId}, #{answer}, #{status}, #{followUpOf}, #{followUpQuestion},
                 #{followUpKeyPoints, javaType=[Ljava.lang.String;, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
-                #{elapsedSeconds}, #{createdAt}, #{createdAt}, #{updatedAt})
+                #{followUpNo}, #{elapsedSeconds}, #{createdAt}, #{createdAt}, #{updatedAt})
     </insert>
 
     <select id="findAnswer" resultMap="answer">
@@ -317,9 +324,9 @@
         questions AS (
             SELECT ip.project_id,
                    EXISTS (SELECT 1 FROM interview_answers ans
-                           WHERE ans.question_id = q.id AND ans.follow_up_of IS NULL) AS answered,
+                           WHERE ans.question_id = q.id AND ans.follow_up_of IS NULL AND ans.follow_up_no IS NULL) AS answered,
                    (SELECT ans.grade FROM interview_answers ans
-                    WHERE ans.question_id = q.id AND ans.follow_up_of IS NULL AND ans.status = 'DONE'
+                    WHERE ans.question_id = q.id AND ans.follow_up_of IS NULL AND ans.follow_up_no IS NULL AND ans.status = 'DONE'
                     ORDER BY ans.id DESC LIMIT 1) = 'GOOD' AS good
             FROM interview_pick ip
             JOIN analysis_interviews ai ON ai.analysis_id = ip.analysis_id

@@ -95,7 +95,10 @@ public class InterviewFeedbackSaveService {
                         review,
                         parsed.hint(),
                         parsed.followUp(),
-                        parsed.followUpKeyPoints());
+                        parsed.followUpKeyPoints(),
+                        parsed.elements(),
+                        parsed.conclusionFirst(),
+                        parsed.elementTips());
         return mapper.completeAnswer(answerId, parsed.grade(), feedback, now, attempt) == 1;
     }
 

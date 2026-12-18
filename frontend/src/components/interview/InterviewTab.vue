@@ -12,6 +12,9 @@
 // 여럿 펼칠 수 있다. "다시 만들기"는 목록 아래에 둔다.
 // NU-3 AC32: 질문이 2개 이상이면 "리허설 시작"으로 목록 대신 리허설(RehearsalMode)을 보이고, 끝내면 목록을 다시 불러온다
 // (리허설에서 보낸 답이 카드에 보이고, 한도 때문에 저장만 한 답은 카드의 초안으로 다시 읽힌다).
+// AU-1 AC43: 질문은 한 번에 하나씩(진행 `2 / 8`, "다음 질문"·"이전") 보이고 "전체 질문 보기"로 범주별 목록을 연다.
+// 카드는 모두 마운트해 두고 v-show로 지금 질문만 보인다 (답 수·피드백 대기 상태가 다시 만들기 확인에 그대로 쓰인다).
+// AU-1 AC47: 만드는 동안 단계(코드 읽기 → 질문 고르기 → 꼬리 질문 만들기)와 예상 시간을 보인다 (지난 시간으로 단계를 고른다).
 import { formatMonthDayTime } from '@/utils/dateFormat'
 import { computed, onBeforeMount, onMounted, reactive, ref, watch } from 'vue'
 import { fetchInterview, fetchInterviewArchives, requestInterview } from '@/api/interviews'
@@ -32,6 +35,14 @@ import RehearsalMode from '@/components/interview/RehearsalMode.vue'
 const POLL_INTERVAL_MS = 3000
 const MAX_PENDING_POLLS = 120
 
+// AC47: 생성 단계 (보통 45초. 지난 초가 at을 넘으면 그 단계)
+const PENDING_STEPS = [
+  { key: 'read', label: '코드 읽기', at: 0 },
+  { key: 'pick', label: '질문 고르기', at: 15 },
+  { key: 'follow-ups', label: '꼬리 질문 만들기', at: 30 },
+]
+const PENDING_ESTIMATE_SECONDS = 45
+
 const props = defineProps({
   analysisId: { type: Number, required: true },
 })
@@ -48,6 +59,10 @@ const requestError = ref('')
 const submitting = ref(false)
 const timedOut = ref(false)
 let pendingPolls = 0
+const pendingSeconds = ref(0)
+const pendingStep = computed(() =>
+  PENDING_STEPS.reduce((step, s, i) => (pendingSeconds.value >= s.at ? i : step), 0),
+)
 
 // 이슈 460: 보관한 지난 묶음 (펼칠 때 한 번 부른다. 다시 만들기가 끝나면 비우고, 펼쳐 둔 채면 바로 다시 부른다)
 const archivesOpen = ref(false)
@@ -98,6 +113,25 @@ const groups = computed(() => groupByCategory(interview.value?.questions ?? []))
 // 범주 순서로 이은 질문 (번호는 이 순서로 Q1부터, AC27)
 const ordered = computed(() => groups.value.flatMap((g) => g.items))
 const numberOf = computed(() => new Map(ordered.value.map((q, i) => [q.id, i + 1])))
+
+// AC43: 한 문제씩 보기
+const viewAll = ref(false)
+const currentIndex = ref(0)
+const currentId = computed(() => ordered.value[currentIndex.value]?.id ?? null)
+watch(
+  () => ordered.value.length,
+  (length) => {
+    if (currentIndex.value >= length) currentIndex.value = 0
+  },
+)
+function shown(q) {
+  return viewAll.value || q.id === currentId.value
+}
+function moveQuestion(step) {
+  const target = currentIndex.value + step
+  if (target < 0 || target >= ordered.value.length) return
+  currentIndex.value = target
+}
 
 /** 지난 묶음은 그 묶음 안에서 범주 순서로 잇는다 */
 function orderedSet(questions) {
@@ -150,6 +184,7 @@ async function poll(isCurrent) {
     loadError.value = ''
     if (result.status !== 'PENDING') return false
     pendingPolls += 1
+    pendingSeconds.value = (pendingPolls * POLL_INTERVAL_MS) / 1000
     if (pendingPolls >= MAX_PENDING_POLLS) {
       timedOut.value = true
       return false
@@ -167,6 +202,7 @@ const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
 
 function reload() {
   pendingPolls = 0
+  pendingSeconds.value = 0
   timedOut.value = false
   requestError.value = ''
   polling.start()
@@ -180,6 +216,7 @@ async function create() {
     latest.invalidate()
     interview.value = result
     pendingPolls = 0
+    pendingSeconds.value = 0
     timedOut.value = false
     // 방금 받은 응답이 최신이므로 다음 조회는 한 주기 뒤에 한다
     polling.start({ delay: POLL_INTERVAL_MS })
@@ -256,6 +293,22 @@ onMounted(reload)
           data-state="pending"
         >
           <p role="status" class="text-text-muted">면접 질문을 만드는 중이에요…</p>
+          <ol class="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-role="pending-steps">
+            <li
+              v-for="(step, i) in PENDING_STEPS"
+              :key="step.key"
+              :data-step="step.key"
+              :aria-current="i === pendingStep ? 'step' : undefined"
+              :class="i === pendingStep ? 'font-semibold' : 'text-text-muted'"
+            >
+              <span aria-hidden="true" class="me-1 font-num">{{
+                i <= pendingStep ? '■' : '□'
+              }}</span>{{ step.label }}
+            </li>
+          </ol>
+          <p class="text-sm text-text-muted" data-message="pending-estimate">
+            보통 {{ PENDING_ESTIMATE_SECONDS }}초쯤 걸려요. 이 탭을 떠나도 계속 만들어요.
+          </p>
           <template v-if="timedOut">
             <p class="text-warning" data-message="timeout">예상보다 오래 걸리고 있어요.</p>
             <BaseButton variant="secondary" size="sm" data-action="recheck" @click="reload">
@@ -347,25 +400,71 @@ onMounted(reload)
                 질문을 하나씩 실제 면접처럼 답하고 끝에 돌아봐요.
               </p>
             </div>
+            <div
+              class="flex flex-wrap items-center justify-between gap-3"
+              data-section="question-nav"
+            >
+              <p
+                v-if="!viewAll"
+                class="font-num text-sm text-text-muted"
+                data-role="question-progress"
+              >
+                {{ currentIndex + 1 }} / {{ ordered.length }}
+              </p>
+              <button
+                type="button"
+                class="text-sm underline"
+                :aria-pressed="viewAll ? 'true' : 'false'"
+                data-action="toggle-all-questions"
+                @click="viewAll = !viewAll"
+              >
+                {{ viewAll ? '한 문제씩 보기' : '전체 질문 보기' }}
+              </button>
+            </div>
             <section
               v-for="group in groups"
+              v-show="viewAll || group.items.some((q) => q.id === currentId)"
               :key="group.category"
               class="flex flex-col gap-3"
               :data-category="group.category"
             >
-              <h3 class="text-lg">{{ group.label }}</h3>
-              <InterviewQuestionCard
-                v-for="q in group.items"
-                :key="q.id"
-                :question="q"
-                :number="numberOf.get(q.id)"
-                :analysis-id="analysisId"
-                :note-id="feedbackNoteId"
-                collapsible
-                :default-open="numberOf.get(q.id) === 1"
-                @answers-change="onAnswersChange(q.id, $event)"
-              />
+              <h3 v-show="viewAll" class="text-lg">{{ group.label }}</h3>
+              <div v-for="q in group.items" v-show="shown(q)" :key="q.id" :data-slot="q.id">
+                <InterviewQuestionCard
+                  :question="q"
+                  :number="numberOf.get(q.id)"
+                  :analysis-id="analysisId"
+                  :note-id="feedbackNoteId"
+                  collapsible
+                  :force-open="!viewAll"
+                  :default-open="numberOf.get(q.id) === 1"
+                  @answers-change="onAnswersChange(q.id, $event)"
+                />
+              </div>
             </section>
+            <div
+              v-if="!viewAll && ordered.length > 1"
+              class="flex flex-wrap items-center gap-4"
+              data-section="question-step"
+            >
+              <button
+                v-if="currentIndex > 0"
+                type="button"
+                class="text-sm underline"
+                data-action="prev-question"
+                @click="moveQuestion(-1)"
+              >
+                이전
+              </button>
+              <BaseButton
+                v-if="currentIndex < ordered.length - 1"
+                size="sm"
+                data-action="next-question"
+                @click="moveQuestion(1)"
+              >
+                다음 질문
+              </BaseButton>
+            </div>
             <div class="flex flex-wrap items-center gap-3" data-state="done">
               <BaseButton
                 variant="secondary"

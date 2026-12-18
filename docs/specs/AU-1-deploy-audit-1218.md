@@ -89,7 +89,7 @@ PR과 별도로 사람이 한다. 끝나면 O-1b PR②(최종 배포 기록)에 
 | AC24 | 범례 칩(연결 종류 필터) | 보거나 누르면 | 칩이 토글 버튼으로 보인다(`aria-pressed`, 켜짐·꺼짐 모양 차이). "코드 참조"를 끄면 그 종류만 사라지고, 모든 종류를 끈 상태가 되면 "모두 보기"를 보인다 (선이 다 사라진 빈 지도만 남지 않는다) |
 | AC25 | 층 분류 | 파일 층을 매기면 | `*AutoConfiguration`·`*Config`·`@Configuration`은 설정 층, `*Request`·`*Response`·`*Dto`·`dto/` 패키지는 DTO(모델) 층으로 가고 컨트롤러 층에 들어가지 않는다. "(분석 밖)" 표기는 "선별 밖"으로 바꾸고 뜻을 툴팁으로 둔다 |
 | AC26 | 모듈 이름·파일 수 | 화면에 보이면 | 내부 키 `…@API`가 보이지 않는다(표시 이름만). 진행 막대와 표의 파일 수가 같은 출처(인덱스 파일 수)를 쓴다. 해설 수가 늘어나는 중이면 "모든 파일 해설이 뒤에서 계속돼요 (N/M)"를 보인다 |
-| AC27 | API·실행 흐름 목록 | 보면 | 50개에서 끊지 않고 "더 보기"로 전부 본다. 경로의 정규식 `{id:\d+}`는 `{id}`로 보인다. 관리자 API(`/api/admin/**`)는 뒤로 보낸다 |
+| AC27 | API·실행 흐름 목록 | 보면 | 50개에서 끊지 않고 (탐지 상한 `ApiDetector.MAX_APIS` 50 → 300) "더 보기"로 전부 본다. 경로의 정규식 `{id:\d+}`는 `{id}`로 보인다. 관리자 API(`/api/admin/**`)는 뒤로 보낸다 |
 | AC28 | 분석 결과 개요 탭 | 열면 | "프로젝트 한눈에"가 기본으로 펼쳐져 맨 위에 오고, 직무 셀렉트는 그 아래로 간다 |
 
 ### 2.3 D — 파일 설명 (C3)
@@ -234,7 +234,11 @@ PR과 별도로 사람이 한다. 끝나면 O-1b PR②(최종 배포 기록)에 
 
 ### 응답 필드 추가: 면접 피드백 (Tag `면접`)
 
-`InterviewAnswerResponse.feedback`에 `elements`(`{evidence, alternative, result}` 각 boolean)와 `conclusionFirst`(boolean)를 더한다. 꼬리 질문 답은 요청에 `followUpNo`(1~3, 없으면 대표 질문)를 받는다.
+`InterviewAnswerResponse.feedback`에 `elements`(`{evidence, alternative, result}` 각 boolean), `conclusionFirst`(boolean), `elementTips`(`{evidence, alternative, result}` 빠진 요소만 한 줄 보충 예시, 들어간 요소는 null)를 더한다. 옛 피드백은 셋 다 null. 저장한 꼬리 질문에 답할 때는 요청에 `followUpNo`(1~3, 없으면 대표 질문)를 보내고, 응답에도 `followUpNo`가 온다. `followUpOf`(피드백 꼬리 질문, NU-3)와 함께 보내거나 없는 번호면 400 `details.followUpNo`.
+
+### 응답 필드 추가: 퀴즈 문항 근거 (Tag `퀴즈`, AC33)
+
+`QuizQuestionResponse`에 `evidence`(nullable, 풀이 결과의 근거와 같은 형태)를 더해 풀기 전에도 "이 코드 보기"로 근거를 보인다.
 
 ### 응답 필드 추가: 대시보드·팀 그래프 (AC50)
 
@@ -250,7 +254,7 @@ PR과 별도로 사람이 한다. 끝나면 O-1b PR②(최종 배포 기록)에 
 
 ## 4. DB 변경
 
-- Flyway: `V71__au1_excluded_files_interview_followups.sql` (`node scripts/next-migration.mjs` 12-18 기준 V71)
+- Flyway: `V71__au1_deploy_audit.sql` (`node scripts/next-migration.mjs` 12-18 기준 V71)
   - `ALTER TABLE analyses ADD COLUMN excluded_files JSON NULL COMMENT '인덱스에서 뺀 경로 {total, paths[≤200]} (AU-1 AC16)'`
   - `ALTER TABLE interview_questions ADD COLUMN follow_ups JSON NULL COMMENT '[{question, intent, keyPoints}] 0~3개 (AU-1 AC41)', ADD COLUMN type VARCHAR(20) NULL COMMENT 'DESIGN·TROUBLESHOOT·FUNDAMENTAL·IMPROVEMENT (NULL이면 category 매핑)'`
   - `ALTER TABLE interview_answers ADD COLUMN follow_up_no INT NULL COMMENT '꼬리 질문 번호 1~3, NULL이면 대표 질문 (AU-1 AC45)'`
@@ -293,14 +297,14 @@ PR과 별도로 사람이 한다. 끝나면 O-1b PR②(최종 배포 기록)에 
 | AC5 | `QuizRegenerationRunnerTest#AC5_*` (Testcontainers) | 통합 |
 | AC6 | `AnalysisPipelineMockQuizTest#AC6_*` | 통합 (mock) |
 | AC7·AC8 | `StructureAnalyzerLargeRepoTest`(합성 입력 생성기), `StructureScopeTest#AC8_*` | 단위 |
-| AC9·AC10 | `ConceptLocationGraderTest`, `QuizConceptMatcherTest` | 단위 |
+| AC9·AC10 | `ConceptAnchorTest`, `ConceptPromptsTest`, `QuizConceptMatcherTest`, `JavaDeclarationScannerTest` | 단위 |
 | AC11·AC12 | `QuizPromptsTest`, `ExplainPromptsTest#AC12_*` | 단위 |
-| AC13·AC14 | `OverviewPromptsTest`, `CodeQaServiceTest#AC14_*` | 단위·통합 |
-| AC15·AC16 | `ZipArchiveReaderTest#AC15_*`, `FetchPropertiesTest`, `AnalysisControllerTest#AC16_*` | 단위·MockMvc |
-| AC17·AC18·AC19~AC40 | 해당 화면 `*.spec.js` + 순수 함수 테스트 | Vitest |
-| AC41~AC42 | `InterviewResponseParserTest`, `InterviewControllerTest` | 단위·MockMvc |
+| AC13·AC14 | `OverviewPromptsTest`, `CodeQuestionControllerTest#AU1_AC14_*` | 단위·MockMvc |
+| AC15·AC16 | `ZipArchiveReaderTest#AC15_*`, `FileSelectorTest`, `AnalysisExcludedFilesTest`, `IncrementalPipelineTest` | 단위·MockMvc |
+| AC17·AC18·AC19~AC40 | 해당 화면 `*.spec.js` + 순수 함수 테스트(`studyMap`·`codeHeader`·`apiPath`·`analysisEstimate`), AC25·AC27 BE `ApiDetectorTest`, AC33 BE `QuizEvidenceLinkTest#AU1_AC33_*` | Vitest·단위 |
+| AC41~AC42 | `InterviewResponseParserTest#AU1_AC41_*·AU1_AC42_*`, `InterviewAnswerControllerTest#AU1_AC45_*`(조회 필드) | 단위·MockMvc |
 | AC43~AC48 | `ProjectInterviewView.spec.js`, `interviewFlow.spec.js` | Vitest |
-| AC44·AC45 BE | `InterviewFeedbackParserTest`, `InterviewAnswerControllerTest#AC45_*` | 단위·MockMvc |
+| AC44·AC45 BE | `InterviewFeedbackParserTest#AU1_AC44_*`, `InterviewAnswerControllerTest#AU1_AC45_*` | 단위·MockMvc |
 | AC49~AC63 | 해당 화면 `*.spec.js` + ui-verifier | Vitest·화면 |
 | AC50 BE | `LearningCalendarControllerTest`, `TeamStatusServiceTest#AC50_*` | MockMvc |
 | AC65 | `DemoSeedTest#AC65_*` | 통합 |
