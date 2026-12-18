@@ -855,7 +855,14 @@ public class AnalysisService {
     /** attempt가 있으면 그 실행 번호일 때만 끝낸다 (UC-1: 감시로 실패한 옛 실행이 다시 요청한 결과를 덮지 않게) */
     @Transactional
     public boolean finishQuizRegeneration(long analysisId, QuizStatus status, Integer attempt) {
-        return analysisMapper.finishQuizRegeneration(analysisId, status, attempt) == 1;
+        return finishQuizRegeneration(analysisId, status, attempt, status == QuizStatus.FAILED);
+    }
+
+    /** {@code refund}면 쓴 재생성 횟수를 하나 돌려준다 (AU-1 AC5: 빈 결과로 끝난 재생성·문항 더 만들기는 차감하지 않는다). */
+    @Transactional
+    public boolean finishQuizRegeneration(
+            long analysisId, QuizStatus status, Integer attempt, boolean refund) {
+        return analysisMapper.finishQuizRegeneration(analysisId, status, attempt, refund) == 1;
     }
 
     /**

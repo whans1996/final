@@ -5,7 +5,7 @@
     <sql id="columns">
         id, user_id, project_id, project_version_id, source_type, source_url, source_ref, source_subdir, stack_summary,
         unsupported_extensions AS unsupported_extensions_json, project_name, title, memo, level, status, progress, is_public,
-        error_code, error_message, created_at, updated_at, quiz_status, quiz_regenerations,
+        error_code, error_message, created_at, updated_at, quiz_status, quiz_regenerations, quiz_regen_refunds,
         focus, concept_status, concept_reruns, full_analysis
     </sql>
 
@@ -452,7 +452,7 @@
         UPDATE analyses
         SET quiz_status = 'GENERATING', quiz_regenerations = quiz_regenerations + 1, quiz_started_at = NULL
         WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
-          AND status = 'DONE' AND quiz_status = 'FAILED' AND quiz_regenerations &lt; #{max}
+          AND status = 'DONE' AND quiz_status = 'FAILED' AND quiz_regenerations - quiz_regen_refunds &lt; #{max}
     </update>
 
     <!-- WP-7 AC20 문항 더 만들기. 시작 조건만 READY로 다르다 -->
@@ -460,13 +460,15 @@
         UPDATE analyses
         SET quiz_status = 'GENERATING', quiz_regenerations = quiz_regenerations + 1, quiz_started_at = NULL
         WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
-          AND status = 'DONE' AND quiz_status = 'READY' AND quiz_regenerations &lt; #{max}
+          AND status = 'DONE' AND quiz_status = 'READY' AND quiz_regenerations - quiz_regen_refunds &lt; #{max}
     </update>
 
-    <!-- L-1a AC6·WP-7 AC20. 덧붙이기(퀴즈 행 있음)가 실패하면 문항은 그대로라 READY로 돌린다 -->
+    <!-- L-1a AC6·WP-7 AC20. 덧붙이기(퀴즈 행 있음)가 실패하면 문항은 그대로라 READY로 돌린다.
+         AU-1 AC5: 실패하면 쓴 횟수를 돌려준다 (quiz_regenerations는 실행 번호라 그대로 두고 돌려준 수를 센다) -->
     <update id="failQuizRegeneration">
         UPDATE analyses a
-        SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED')
+        SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED'),
+            a.quiz_regen_refunds = a.quiz_regen_refunds + 1
         WHERE a.id = #{id} AND a.quiz_status = 'GENERATING' AND a.deleted_at IS NULL
           <if test="attempt != null">AND a.quiz_regenerations = #{attempt}</if>
     </update>
@@ -477,8 +479,9 @@
     </select>
 
     <!-- L-1a AC5·AC6·AC8. 재생성 중이고 삭제되지 않았을 때만 결과를 기록한다 -->
+    <!-- AU-1 AC5: 빈 결과(refund)면 쓴 횟수를 돌려준다 -->
     <update id="finishQuizRegeneration">
-        UPDATE analyses SET quiz_status = #{quizStatus}
+        UPDATE analyses SET quiz_status = #{quizStatus}<if test="refund">, quiz_regen_refunds = quiz_regen_refunds + 1</if>
         WHERE id = #{id} AND quiz_status = 'GENERATING' AND deleted_at IS NULL
           <if test="attempt != null">AND quiz_regenerations = #{attempt}</if>
     </update>
@@ -493,7 +496,8 @@
          WP-7 AC20: 덧붙이던 것(퀴즈 행 있음)은 문항이 그대로라 READY로 돌린다 (FAILED면 startQuizAppend가 영영 409) -->
     <update id="failInterruptedQuizRegenerations">
         UPDATE analyses a
-        SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED')
+        SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED'),
+            a.quiz_regen_refunds = a.quiz_regen_refunds + 1
         WHERE a.quiz_status = 'GENERATING'
           <if test="before != null">AND a.quiz_started_at IS NOT NULL AND a.quiz_started_at &lt; #{before}</if>
     </update>

@@ -71,16 +71,18 @@ class QuizRegenerationRunnerTest extends QuizTestSupport {
 
     private Map<String, Object> row(long id) {
         return jdbc.queryForMap(
-                "SELECT status, quiz_status, quiz_regenerations, deleted_at FROM analyses WHERE id"
-                        + " = ?",
+                "SELECT status, quiz_status, quiz_regenerations, quiz_regen_refunds, deleted_at"
+                        + " FROM analyses WHERE id = ?",
                 id);
     }
 
-    private void assertFailedWithoutRefund(long id) {
+    /** AU-1 AC5: 실패하면 쓴 횟수를 돌려준다 (L-1a AC6 "돌려주지 않는다"에서 바꿈). 실행 번호는 그대로 1. */
+    private void assertFailedWithRefund(long id) {
         Map<String, Object> row = row(id);
         assertThat(row.get("quiz_status")).isEqualTo("FAILED");
         assertThat(row.get("status")).isEqualTo("DONE");
         assertThat(row.get("quiz_regenerations")).isEqualTo(1);
+        assertThat(row.get("quiz_regen_refunds")).isEqualTo(1);
         assertThat(count("quizzes", "analysis_id = ?", id)).isZero();
     }
 
@@ -97,7 +99,7 @@ class QuizRegenerationRunnerTest extends QuizTestSupport {
     }
 
     @Test
-    void AC6_LLM_503으로_빈_결과면_FAILED이고_횟수는_돌려주지_않는다() {
+    void AU1_AC5_LLM_503으로_빈_결과면_FAILED이고_횟수를_돌려준다() {
         long id = generatingAnalysis(createUser("l1aac6l"));
         doThrow(new BusinessException(ErrorCode.LLM_503))
                 .when(llmClient)
@@ -105,7 +107,23 @@ class QuizRegenerationRunnerTest extends QuizTestSupport {
 
         runner.run(id);
 
-        assertFailedWithoutRefund(id);
+        assertFailedWithRefund(id);
+    }
+
+    @Test
+    void AU1_AC5_한도까지_썼어도_실패로_돌려받은_횟수로_다시_시작할_수_있다() {
+        long userId = createUser("au1ac5");
+        long id = generatingAnalysis(userId);
+        // 한도 3회를 모두 쓴 상태에서 마지막 실행이 실패
+        jdbc.update("UPDATE analyses SET quiz_regenerations = 3 WHERE id = ?", id);
+        doThrow(new BusinessException(ErrorCode.LLM_503))
+                .when(llmClient)
+                .complete(argThat(r -> r != null && r.stage() == LlmStage.QUIZ));
+
+        runner.run(id);
+
+        assertThat(row(id).get("quiz_regen_refunds")).isEqualTo(1);
+        assertThat(analysisService.startQuizRegeneration(userId, id, 3)).isTrue();
     }
 
     @Test
@@ -117,7 +135,7 @@ class QuizRegenerationRunnerTest extends QuizTestSupport {
 
         runner.run(id);
 
-        assertFailedWithoutRefund(id);
+        assertFailedWithRefund(id);
     }
 
     @Test
@@ -129,7 +147,7 @@ class QuizRegenerationRunnerTest extends QuizTestSupport {
 
         runner.run(id);
 
-        assertFailedWithoutRefund(id);
+        assertFailedWithRefund(id);
     }
 
     @Test
@@ -160,7 +178,7 @@ class QuizRegenerationRunnerTest extends QuizTestSupport {
                                         }));
 
         assertThat(seenByOtherConnection.get()).isEqualTo("FAILED");
-        assertFailedWithoutRefund(id);
+        assertFailedWithRefund(id);
     }
 
     /** 스레드에 묶인 트랜잭션 자원을 거치지 않고 풀에서 새 커넥션을 받아 커밋된 값만 읽는다. */
@@ -200,7 +218,7 @@ class QuizRegenerationRunnerTest extends QuizTestSupport {
 
         assertThatThrownBy(() -> runner.run(id)).isInstanceOf(StackOverflowError.class);
 
-        assertFailedWithoutRefund(id);
+        assertFailedWithRefund(id);
     }
 
     @Test

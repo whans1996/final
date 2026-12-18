@@ -233,7 +233,7 @@ public record AnalysisDetailResponse(
                 a.isLiteMode(),
                 a.getOverview(),
                 a.getQuizStatus(),
-                Math.max(0, maxRegenerations - a.getQuizRegenerations()),
+                Math.max(0, maxRegenerations - a.getQuizRegenerationsUsed()),
                 // #468: 주인의 프로젝트 이름·id와 커밋 sha·메시지는 주인에게만 준다
                 mine
                         ? new AnalysisProjectRefResponse(a.getProjectId(), a.getProjectRefName())

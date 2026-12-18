@@ -258,7 +258,8 @@ class AnalysisQuizPipelineTest extends AnalysisTestSupport {
     @Test
     void AC4_형식이_두_번_다_틀리면_퀴즈_없이_DONE() throws IOException {
         long id = prepare(createUser("f14ac4f", "JUNIOR"), "JUNIOR");
-        answer(LlmStage.QUIZ, quizJson(4, "null"));
+        // AU-1 AC4: 유효 문항이 1개라도 있으면 형식 오류가 아니므로 유효 문항 0개 응답으로 바꿨다
+        answer(LlmStage.QUIZ, "{\"questions\": []}");
 
         pipeline.run(id);
 
@@ -268,6 +269,22 @@ class AnalysisQuizPipelineTest extends AnalysisTestSupport {
         assertThat(quizCount(id)).isZero();
         assertThat(row.get("quiz_status")).as("L-1a AC4").isEqualTo("FAILED");
         assertThat(requests(LlmStage.QUIZ)).hasSize(2);
+    }
+
+    @Test
+    void AU1_AC4_유효_문항이_min보다_적어도_버리지_않고_보충을_한_번_더_부른_뒤_READY() throws IOException {
+        long id = prepare(createUser("au1ac4p", "JUNIOR"), "JUNIOR");
+        answer(LlmStage.QUIZ, quizJson(4, "null"));
+
+        pipeline.run(id);
+
+        Map<String, Object> row = analysisRow(id);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat(row.get("quiz_status")).isEqualTo("READY");
+        // 보충 응답이 같은 4문항이라 겹친 것을 빼고 4문항
+        assertThat(quizCount(id)).isEqualTo(1);
+        assertThat(requests(LlmStage.QUIZ)).hasSize(2);
+        assertThat(requests(LlmStage.QUIZ).get(1).prompt()).contains("## 문항 더 만들기");
     }
 
     @Test

@@ -69,7 +69,7 @@ public class QuizRegenerationService {
             QuizStatus startable = quiz.isPresent() ? QuizStatus.READY : QuizStatus.FAILED;
             if (analysis.getStatus() != AnalysisStatus.DONE
                     || analysis.getQuizStatus() != startable
-                    || analysis.getQuizRegenerations() < max) {
+                    || analysis.getQuizRegenerationsUsed() < max) {
                 throw new BusinessException(ErrorCode.QUIZ_409);
             }
             throw new BusinessException(
@@ -80,7 +80,7 @@ public class QuizRegenerationService {
         int used =
                 analysisService
                         .findOwned(userId, analysisId)
-                        .map(Analysis::getQuizRegenerations)
+                        .map(Analysis::getQuizRegenerationsUsed)
                         .orElse(max);
         if (quiz.isPresent()
                 && quizMapper.countAllQuestions(quiz.get().getId()) + more.countValue()

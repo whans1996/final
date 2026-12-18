@@ -260,7 +260,8 @@ public interface AnalysisMapper {
     int finishQuizRegeneration(
             @Param("id") long id,
             @Param("quizStatus") QuizStatus quizStatus,
-            @Param("attempt") Integer attempt);
+            @Param("attempt") Integer attempt,
+            @Param("refund") boolean refund);
 
     /** 퀴즈 재생성 중(GENERATING)이고 삭제되지 않은 분석인지 (L-1a AC8). */
     boolean isQuizRegenerating(@Param("id") long id);
