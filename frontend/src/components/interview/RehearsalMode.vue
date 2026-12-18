@@ -154,6 +154,8 @@ function ensureEntry(id) {
 function saveOnly(question, text, followUpOf, seconds, stored = false) {
   saveDraftOnly(question, text, followUpOf, seconds, stored)
   limited.value = true
+  // 저장한 꼬리 질문의 답은 초안으로 남길 자리가 없어, 지우지 않고 그 자리에 둔다 (Codex #549). "넘어가기"로 나간다
+  if (stored) return
   draft.value = ''
   goNext()
 }
@@ -462,7 +464,7 @@ focusHeading()
           >
           <div class="flex flex-wrap items-center gap-2">
             <BaseButton
-              v-if="phase === 'answer'"
+              v-if="phase === 'answer' || (phase === 'follow-up' && limited)"
               variant="ghost"
               size="sm"
               data-action="skip"

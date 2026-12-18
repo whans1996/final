@@ -54,6 +54,8 @@ public final class JavaDeclarationScanner {
         int depth = 0;
         String pending = null;
         boolean pendingMember = false;
+        // 소괄호 깊이: 선언 헤더(레코드 컴포넌트·애너테이션 인자) 안의 { }는 애너테이션 배열이라 본문이 아니다 (Codex #549)
+        int parens = 0;
         for (int i = 0; i < tokens.size(); i++) {
             String t = tokens.get(i);
             if (t.equals("package") && pkg.isEmpty() && stack.isEmpty() && depth == 0) {
@@ -84,9 +86,11 @@ public final class JavaDeclarationScanner {
                 continue;
             }
             switch (t) {
+                case "(" -> parens++;
+                case ")" -> parens = Math.max(0, parens - 1);
                 case "{" -> {
                     depth++;
-                    if (pending != null) {
+                    if (pending != null && parens == 0) {
                         if (pendingMember) {
                             StringBuilder fqn = new StringBuilder(pkg);
                             List<Object[]> outer = new ArrayList<>(stack);

@@ -389,4 +389,38 @@ describe('RehearsalMode (NU-3 AC32)', () => {
     const rows = wrapper.getComponent(RehearsalSummary).props('rows')
     expect(rows.map((r) => r.elements)).toEqual([2, null])
   })
+
+  it('AU-1 AC45 저장한 꼬리 질문 답이 한도에 걸리면 입력을 지우지 않고 그 자리에 머물며, 넘어가기로 나갈 수 있다 (Codex #549)', async () => {
+    const followUps = [{ question: '어떻게 확인했나요?', intent: 'VERIFY', keyPoints: ['테스트'] }]
+    const qs = [
+      question({ id: 301, no: 1, category: 'STRUCTURE', question: '구조 질문', followUps }),
+      question({ id: 302, no: 2, category: 'FLOW', question: '흐름 질문' }),
+    ]
+    interviewsApi.submitAnswer
+      .mockResolvedValueOnce(
+        answer({
+          id: 901,
+          questionId: 301,
+          feedback: feedback({
+            followUp: null,
+            elements: { evidence: true, alternative: true, result: false },
+          }),
+        }),
+      )
+      .mockRejectedValueOnce(apiError(429, { code: 'INTERVIEW_002', message: '한도' }))
+    wrapper = await mountRehearsal(qs)
+
+    await answerWith(wrapper)
+    await wrapper.get('[data-action="answer-follow-up"]').trigger('click')
+    await flushPromises()
+    const text = '통합 테스트로 확인했어요. 실패 경로도 넣었어요.'
+    await answerWith(wrapper, text)
+
+    expect(wrapper.get('[data-input="rehearsal-answer"]').element.value).toBe(text)
+    expect(wrapper.get('[data-part="rehearsal-question"]').text()).toContain('Q1.')
+    expect(wrapper.find('[data-message="feedback-limit"]').exists()).toBe(true)
+    await wrapper.get('[data-action="skip"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-part="rehearsal-question"]').text()).toContain('Q2.')
+  })
 })

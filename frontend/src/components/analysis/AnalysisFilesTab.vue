@@ -335,7 +335,10 @@ function scrollToDetail() {
 }
 
 // UC-5 D1: 1단에서 상세를 읽은 뒤 목록으로 돌아간다
-function backToList() {
+// AU-1 AC29: 주소로 연 파일은 목록이 접혀(v-show) 있어 펼친 뒤 그려지면 스크롤한다 (Codex #549)
+async function backToList() {
+  listOpen.value = true
+  await nextTick()
   listRoot.value?.scrollIntoView?.({ block: 'start' })
 }
 

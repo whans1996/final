@@ -600,6 +600,20 @@ describe('AnalysisFilesTab 목록에서 고른 파일 상세로 스크롤 (F-28b
     expect(scrolled.at(-1)).toBe('file-list')
   })
 
+  it('AU-1 AC29 주소로 연 파일(목록 접힘)에서 "↑ 목록으로"를 누르면 목록을 펼친 뒤 스크롤한다 (Codex #549)', async () => {
+    const wrapper = await mountTab({ selectedFileId: 102 })
+    expect(wrapper.get('[data-action="toggle-file-list"]').attributes('aria-expanded')).toBe(
+      'false',
+    )
+
+    await wrapper.find('[data-action="back-to-list"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-action="toggle-file-list"]').attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('[data-section="file-list"]').isVisible()).toBe(true)
+    expect(scrolled.at(-1)).toBe('file-list')
+  })
+
   it('주소로 바로 연 파일은 스크롤하지 않는다', async () => {
     await mountTab({ selectedFileId: 102 })
     expect(scrolled).not.toContain('file-detail')

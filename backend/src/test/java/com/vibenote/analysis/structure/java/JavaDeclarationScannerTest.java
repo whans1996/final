@@ -68,4 +68,26 @@ class JavaDeclarationScannerTest {
         assertThat(d.pkg()).isEmpty();
         assertThat(d.types()).containsExactly("A");
     }
+
+    @Test
+    void AC7_선언_헤더의_애너테이션_배열_중괄호는_타입_본문이_아니다() {
+        // Codex #549: 레코드 컴포넌트 애너테이션의 {1, 2}를 본문으로 보면 닫는 괄호에서 Payload가 빠져 Item을 놓쳤다
+        String code =
+                "package example;\n"
+                        + "record Payload(@Options({1, 2}) String value) {\n"
+                        + "  public static class Item {}\n"
+                        + "}\n"
+                        + "@Flags({\"a\"}) class Other<T extends @Ann({3}) Object> {\n"
+                        + "  interface Inner {}\n"
+                        + "}\n";
+
+        JavaDeclarationScanner.Declarations d = JavaDeclarationScanner.scan(code);
+
+        assertThat(d.types())
+                .containsExactly(
+                        "example.Payload",
+                        "example.Payload.Item",
+                        "example.Other",
+                        "example.Other.Inner");
+    }
 }
