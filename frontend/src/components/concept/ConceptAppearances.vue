@@ -22,11 +22,19 @@ function target(item) {
   return fileLinesTarget(item.analysisId, item) ?? `/analyses/${item.analysisId}`
 }
 
-/** "분석 제목 · 파일 경로 · 줄 힌트 · 맥락"에서 빈 값은 건너뛴다 */
-function label(item) {
-  return [item.analysisTitle, item.filePath, item.lineHint, item.contextNote]
-    .filter((part) => part)
-    .join(' · ')
+/** 링크 글: 파일 이름(경로 끝), 파일이 없으면 분석 제목 (UX-1, AU-1 AC53) */
+function fileName(item) {
+  return item.filePath ? item.filePath.split('/').pop() : item.analysisTitle
+}
+
+/** 줄 범위: 코드로 확인한 줄(12–30줄)이 있으면 그것, 없으면 줄 힌트 */
+function lines(item) {
+  if (item.startLine) {
+    return item.endLine && item.endLine !== item.startLine
+      ? `${item.startLine}–${item.endLine}줄`
+      : `${item.startLine}줄`
+  }
+  return item.lineHint || ''
 }
 </script>
 
@@ -37,11 +45,24 @@ function label(item) {
       :key="item.analysisId"
       class="flex flex-col gap-1 border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0"
     >
+      <!-- UX-1 (AU-1 AC53): 파일 이름(굵게)·줄 범위가 링크이고, 분석·경로와 설명은 그 아래 따로 둔다 -->
       <RouterLink
         :to="target(item)"
-        class="inline-flex min-h-8 items-center font-mono text-sm font-semibold [overflow-wrap:anywhere]"
-        >{{ label(item) }}</RouterLink
+        class="inline-flex min-h-8 flex-wrap items-baseline gap-x-2 text-sm [overflow-wrap:anywhere]"
+        :title="item.filePath || item.analysisTitle"
       >
+        <b class="font-mono font-bold" data-field="file">{{ fileName(item) }}</b>
+        <span v-if="lines(item)" class="font-num text-text-muted" data-field="lines">{{
+          lines(item)
+        }}</span>
+      </RouterLink>
+      <span
+        v-if="item.filePath"
+        class="font-mono text-xs text-text-muted [overflow-wrap:anywhere]"
+        data-field="where"
+        >{{ item.analysisTitle }} · {{ item.filePath }}</span
+      >
+      <p v-if="item.contextNote" class="m-0 text-sm" data-field="note">{{ item.contextNote }}</p>
       <span v-if="GRADES[item.grade]">
         <span
           class="inline-flex items-baseline gap-1 rounded-full border-[1.5px] px-2 py-0.5 text-sm font-bold whitespace-nowrap"

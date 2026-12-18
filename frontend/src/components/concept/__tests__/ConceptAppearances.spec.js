@@ -55,9 +55,31 @@ describe('ConceptAppearances (NU-1f AC-F1)', () => {
     expect(ai.text().replace(/\s+/g, '')).toBe('□AI해석')
     expect(ai.classes()).toContain('border-dashed')
     expect(rows[2].find('[data-grade]').exists()).toBe(false)
-    // 등급 표시는 링크 밖에 있어 링크 글자(분석 · 파일 · 줄 · 맥락)는 그대로다
-    expect(rows[0].findComponent(RouterLinkStub).text()).toBe(
-      'todo · src/TodoService.java · L12-L30',
-    )
+    // 등급 표시는 링크 밖에 있다 (UX-1: 링크는 파일 이름 + 줄 범위)
+    expect(rows[0].findComponent(RouterLinkStub).text()).toBe('TodoService.java12–30줄')
+  })
+})
+
+describe('ConceptAppearances (UX-1, AU-1 AC53)', () => {
+  it('AU1_AC53 근거 위치는 파일 이름(굵게)·줄 범위 링크, 분석·경로, 설명이 나뉜 목록이다', () => {
+    const w = mount(ConceptAppearances, {
+      props: {
+        items: [
+          { ...base, startLine: 12, endLine: 30, contextNote: '토큰을 검사한다' },
+          { ...base, analysisId: 6, fileId: null, filePath: null, lineHint: null },
+        ],
+      },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+
+    const [first, second] = w.findAll('li')
+    expect(first.get('b[data-field="file"]').text()).toBe('TodoService.java')
+    expect(first.get('[data-field="lines"]').text()).toBe('12–30줄')
+    expect(first.get('[data-field="where"]').text()).toBe('todo · src/TodoService.java')
+    expect(first.get('[data-field="note"]').text()).toBe('토큰을 검사한다')
+    // 파일이 없으면 분석 제목이 링크이고 경로·줄은 없다
+    expect(second.get('[data-field="file"]').text()).toBe('todo')
+    expect(second.find('[data-field="lines"]').exists()).toBe(false)
+    expect(second.find('[data-field="where"]').exists()).toBe(false)
   })
 })
