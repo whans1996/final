@@ -127,7 +127,10 @@ describe('TermsView 물음길 모양 (NU-1h AC-H2)', () => {
     expect(rows[1].text()).toContain('나머지 코드 파일')
     expect(rows[1].text()).toContain('OpenAI')
     expect(rows[1].text()).toContain('모든 파일 해설')
+    // 이 이슈가 고친 넓은 표현("설정 값은 지움")이 그림에 다시 들어가지 않는다
+    expect(rows[1].text()).not.toContain('설정 값은 지움')
     expect(rows[2].text()).toContain('Google Gemini 임베딩')
+    expect(rows[2].text()).toContain('모든 파일 해설')
     expect(rows[3].text()).toContain('GitHub · GitLab')
     expect(rows[4].attributes('data-blocked')).toBe('true')
     expect(rows[4].text()).toContain('보내지 않아요')
@@ -141,13 +144,21 @@ describe('TermsView 물음길 모양 (NU-1h AC-H2)', () => {
   it('#544 4절은 실제 전송 범위를 밝힌다: 선정 파일은 비밀 값만 가린 원문, 모든 파일 해설의 나머지 파일과 값 제거 대상, 읽지 않는 파일', () => {
     const transfer = TERMS_SECTIONS.find((s) => s.id === 'transfer').items.join(' ')
     expect(transfer).toContain(
-      'application.yml·build.gradle·package.json 같은 설정 파일도 들 수 있으며',
+      'application.yml·build.gradle·package.json 같은 설정 파일도 포함될 수 있으며',
     )
     expect(transfer).toContain('비밀로 보이는 값만 가린 원문을 보냅니다')
     expect(transfer).toContain('선정하지 않은 나머지 코드 파일도')
     expect(transfer).toContain(
-      'yml·yaml·properties·application*.json·*.config.* 파일은 값을 모두 지우고 키 이름만 보내고',
+      'yml·yaml·properties·application*.json 파일과 vite.config.js처럼 이름에 .config.가 든 파일은 값을 모두 지우고 키 이름만 보내고',
     )
+    // 모든 파일 해설: 분석 뒤 Gemini 임베딩 미리 보냄
+    expect(transfer).toContain(
+      '설정 파일을 뺀 코드 조각과 파일 요약을 Google Gemini 임베딩 API로 미리 보냅니다',
+    )
+    // 꺼도 나가는 경로를 숨기지 않는다 (예전 "끄면 선정한 주요 파일만" 약속은 없다)
+    expect(transfer).toContain('묻기 탭 답변')
+    expect(transfer).toContain('AI 설명 받기')
+    expect(transfer).not.toContain('끄면 선정한 주요 파일만 보냅니다')
     expect(transfer).toContain('.env 파일·키 파일(.pem 등)·숨은 폴더는 읽지 않습니다')
     expect(transfer).not.toContain('.env 파일과 키처럼 보이는 문자열을 지웁니다')
   })
