@@ -1297,7 +1297,7 @@ describe('AnalysisDetailView 실패 분석 재실행 (L-1a AC9)', () => {
     expect(wrapper.find('[data-message="failed"]').text()).toContain('AI 응답 실패')
   })
 
-  it('AU-1 AC18 크기 때문에 실패한 URL 분석은 다시 실행 대신 ZIP·하위 폴더 안내와 버튼을 보인다', async () => {
+  it('AU-1 AC18 크기 때문에 실패한 URL 분석은 다시 실행 대신 ZIP 안내와 버튼만 보인다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(
       failedStatus({
         progress: 5,
@@ -1313,9 +1313,9 @@ describe('AnalysisDetailView 실패 분석 재실행 (L-1a AC9)', () => {
     expect(wrapper.find('[data-action="rerun"]').exists()).toBe(false)
     expect(wrapper.find('[data-message="too-large"]').exists()).toBe(true)
     expect(wrapper.find('[data-action="zip"]').attributes('href')).toBe('/analyses/new?source=ZIP')
-    expect(wrapper.find('[data-action="subdir"]').attributes('href')).toBe(
-      '/analyses/new?sourceUrl=https://github.com/octo/todo-app&advanced=1',
-    )
+    // Codex #549: 하위 폴더를 골라도 저장소 아카이브 전체를 받으므로 ANALYSIS_413은 그대로라 "하위 폴더만 분석"은 두지 않는다
+    expect(wrapper.find('[data-action="subdir"]').exists()).toBe(false)
+    expect(wrapper.get('[data-message="too-large"]').text()).toContain('필요한 폴더만 ZIP으로')
   })
 
   it('AC9 ZIP 분석이면 ZIP을 다시 올리라고 안내하고 요청 화면 링크를 보여 준다', async () => {

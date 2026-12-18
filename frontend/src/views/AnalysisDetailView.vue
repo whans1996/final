@@ -1223,9 +1223,10 @@ watch(
           <p v-else class="text-danger">{{ status.errorMessage }}</p>
           <!-- AU-1 AC18: 크기 때문에 실패한 URL 분석은 같은 설정으로 다시 돌려도 또 실패하므로 줄이는 방법을 안내한다 -->
           <template v-if="mine && analysis.sourceType === 'URL' && tooLarge">
+            <!-- 하위 폴더를 골라도 저장소 아카이브 전체를 받으므로 크기는 줄지 않는다: ZIP만 안내한다 (Codex #549) -->
             <p class="text-text-muted" data-message="too-large">
-              저장소가 너무 커서 받지 못했어요. 필요한 코드만 ZIP으로 올리거나, 저장소의 하위
-              폴더(예: backend)만 골라 분석해 보세요.
+              저장소가 너무 커서 받지 못했어요. 필요한 폴더만 ZIP으로 묶어 올려 주세요. 저장소
+              주소로는 하위 폴더를 골라도 저장소 전체를 받아서 크기가 줄지 않아요.
             </p>
             <div class="flex flex-wrap gap-2">
               <BaseButton
@@ -1233,16 +1234,6 @@ watch(
                 data-action="zip"
               >
                 ZIP으로 올리기
-              </BaseButton>
-              <BaseButton
-                variant="secondary"
-                :to="{
-                  name: 'analysis-new',
-                  query: sourceLink ? { sourceUrl: sourceLink, advanced: '1' } : { advanced: '1' },
-                }"
-                data-action="subdir"
-              >
-                하위 폴더만 분석
               </BaseButton>
             </div>
           </template>
