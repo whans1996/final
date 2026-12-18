@@ -10,6 +10,7 @@ import AppHeader from '@/components/shell/AppHeader.vue'
 import NavDrawer from '@/components/shell/NavDrawer.vue'
 import { useAuthStore } from '@/stores/auth'
 import { activeNavPath, navGroups, navItems } from '@/utils/navItems'
+import { hasOwnSearch } from '@/utils/searchTargets'
 import SkipLink from './SkipLink.vue'
 
 defineProps({
@@ -32,7 +33,8 @@ const drawerOpen = ref(false)
 
 <template>
   <SkipLink />
-  <AppHeader inline-search-from="lg">
+  <!-- UX-1 (AU-1 AC52): 자기 검색 칸이 있는 목록(개념 카드·커뮤니티)에서는 헤더 검색을 숨긴다 -->
+  <AppHeader inline-search-from="lg" :search="!hasOwnSearch(route.path)">
     <template #menu-button>
       <button
         type="button"

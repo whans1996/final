@@ -14,6 +14,7 @@
 // NU-3 AC23: 팀이 없는 회원에게는 ZIP의 팀 연결 안내를 보이지 않는다 (불러오는 동안은 숨기고, 못 불러오면 보인다).
 // NU-3 AC25: 확인 목록은 코드 위치 · 설명 수준 · 동의 순서이고 모두 ■이면 "요청할 수 있어요". 좁은 화면에서는 목록이
 // 요청 버튼 바로 위에 오도록 폼이 격자 전체를 감싸고 칸 순서를 입력 → 확인 → 버튼 → 지원 코드로 둔다.
+import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -732,12 +733,7 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
             :data-row="row.key"
             :data-done="row.done ? 'true' : 'false'"
           >
-            <span
-              aria-hidden="true"
-              class="font-mono"
-              :class="row.done ? 'text-success' : 'text-text-muted'"
-              >{{ row.done ? '■' : '□' }}</span
-            >
+            <StateIcon :state="row.done ? 'done' : 'todo'" />
             <span
               ><span class="sr-only">{{ row.done ? '됨: ' : '남음: ' }}</span
               >{{ row.text }}</span

@@ -273,3 +273,5 @@ CREATE TABLE concept_notes (
 - [x] 산출물 반영 (06 SC-09·SC-10·SC-18·SC-36, 01, 03 ERD)
 - [x] PR CI 초록
 - [x] 상태 DONE (PR #400)
+
+> **UX-1 (12-18) 이후 변경 (AU-1 AC53)**: AC11 정답 보기 `text`는 카드 상세 맨 위 요약(summary)과 같지 않게 주니어 → 숙련 → 요약 순으로 처음 비어 있지 않은 요약을 쓰고(`ConceptCheckService.answerText`), 오답 보기는 가린 뒤 `○○`가 3개를 넘으면 빼고 다음 후보 카드로 채운다. AC14의 "가리지 않은 요약"은 같은 순서의 원문이다(`ConceptDetailView` `checkAnswerText`). 결정로그 12-18.

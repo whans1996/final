@@ -69,7 +69,7 @@ describe('FeedView (F-04 AC11)', () => {
   it('AC11 /feed는 로그인 필요이고 회원 nav "피드"로 들어온다', () => {
     const feed = routes.find((r) => r.path === '/feed')
     expect(feed.meta.requiresAuth).toBe(true)
-    expect(feed.meta.nav).toMatchObject({ label: '피드', show: 'user' })
+    expect(feed.meta.nav).toMatchObject({ label: '소식', show: 'user' })
     expect(authGuard({ meta: feed.meta, fullPath: '/feed' }, { isLoggedIn: false })).toEqual({
       name: 'login',
       query: { redirect: '/feed' },
@@ -204,7 +204,7 @@ describe('FeedView 시간 줄 (NU-1h AC-H1)', () => {
   it('NU1h AC-H1 제목·리드 한 줄과 시간 줄 위의 활동 카드(보드 선택자)를 보인다', async () => {
     feedApi.fetchFeed.mockResolvedValue(page([activity(3), activity(1, 'REVIEW')]))
     const { wrapper } = await open()
-    expect(wrapper.find('h1').text()).toBe('피드')
+    expect(wrapper.find('h1').text()).toBe('소식')
     expect(wrapper.text()).toContain('내가 팔로우한 사람들이 무엇을 배우고 있는지 보여요.')
     expect(wrapper.find('[data-role="timeline"]').exists()).toBe(true)
     const first = wrapper.find('[data-activity="3"]')

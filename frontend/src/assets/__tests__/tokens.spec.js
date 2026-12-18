@@ -29,8 +29,9 @@ const PALETTE = {
   'primary-soft': ['#e9edff', '#25293d'],
   accent: ['#2347ff', '#8fa2ff'],
   'path-glow': ['#6e8bff', '#b7c4ff'],
-  highlight: ['#ffe14d', '#ffe14d'],
-  'on-highlight': ['#14161b', '#14161b'],
+  // UX-1 (AU-1 AC51): 형광펜을 연하게 (spec 5.2절 표도 함께 고침)
+  highlight: ['#fcf1bc', '#34311d'],
+  'on-highlight': ['#14161b', '#ffe98a'],
   'highlight-line': ['#ffe14d', 'rgb(255 225 77 / 0.22)'],
   bg: ['#fbfaf7', '#0d0f14'],
   surface: ['#ffffff', '#161922'],

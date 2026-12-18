@@ -63,9 +63,10 @@ export default [
     component: () => import('@/views/community/FeedView.vue'),
     // NU-3 AC11: 탭 "팔로우 중 소식"(기본)·"사람 찾기"(?tab=people, 검색어 ?q=)
     meta: {
-      title: '피드',
+      // UX-1 (AU-1 AC58): 화면 이름은 묶음 탭과 같은 "소식"
+      title: '소식',
       requiresAuth: true,
-      nav: { label: '피드', order: 7, show: 'user', icon: 'Rss' },
+      nav: { label: '소식', order: 7, show: 'user', icon: 'Rss' },
       navSection: 'community',
       sectionTabs: 'community',
       tabs: { people: '사람 찾기' },

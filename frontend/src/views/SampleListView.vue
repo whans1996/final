@@ -106,6 +106,16 @@ onMounted(load)
         </RouterLink>
       </li>
     </ul>
+    <!-- UX-1 (배포 점검 12-18): 샘플이 아직 없으면(운영 SAMPLE_ANALYSIS_IDS 전) 빈 화면에서 끝나지 않게
+         랜딩에 넣어 둔 예시 분석으로 잇는다. 랜딩은 비회원 전용이라 비회원에게만 보인다 -->
+    <BaseButton
+      v-if="!loading && !loadError && samples.length === 0 && !auth.isLoggedIn"
+      :to="{ path: '/', hash: '#sample' }"
+      class="self-start"
+      data-action="landing-sample"
+    >
+      예시 분석 결과 둘러보기
+    </BaseButton>
     <BaseButton
       :to="auth.isLoggedIn ? { name: 'analysis-new' } : { name: 'signup' }"
       variant="secondary"

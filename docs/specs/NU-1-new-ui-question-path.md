@@ -188,8 +188,8 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 | 새 `primary-pressed` | #1A36D6 | #A9B8FF | 주 버튼 눌림 |
 | `primary-soft` | #E9EDFF (evidence 10%를 surface에 섞음) | #25293D (12%) | 선택된 행 바탕 |
 | 새 `path-glow` | #6E8BFF | #B7C4FF | 선 위를 흐르는 빛. 장식만, 글자 금지 |
-| `highlight` (mark) · `on-highlight` | #FFE14D · #14161B | #FFE14D · #14161B | 형광펜 바탕과 그 위 글자 |
-| `highlight-line` | #FFE14D | 노랑 22% 투명 | 코드 줄 강조 (UV-1 AC7 유지) |
+| `highlight` (mark) · `on-highlight` | #FCF1BC · #14161B (UX-1 12-18, 전 #FFE14D) | #34311D · #FFE98A (UX-1 12-18, 전 #FFE14D · #14161B) | 형광펜 바탕과 그 위 글자. UX-1(AU-1 AC51)에서 꽉 찬 노랑이 튀어 연하게 바꿈 |
+| `highlight-line` | #FFE14D | 노랑 22% 투명 | 코드 줄 강조 (UV-1 AC7 유지, UX-1에서도 그대로) |
 | `danger` / `pen` | #C0262D | #FF8A80 | 첨삭·오답·오류 |
 | `success` / `ok` | #157A4A | #5FD39A | 정답·완료 (모양 ○ 함께) |
 | `on-solid` | #FFFFFF | #0D0F14 | primary·danger 위 글자 |
@@ -297,3 +297,5 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 - [ ] PR마다 AC별 실패 테스트 작성(red) → 구현(green)
 - [ ] PR마다 ui-verifier·demo `--ci`·reviewer
 - [ ] 상태 DONE (NU-1h 머지 후)
+
+> **UX-1 (12-18) 이후 변경**: AC-H1 프로필 학습 통계 3칸을 잇는 길(연출)은 뺐다(AU-1 AC55 "통계 사이 장식 선 제거"). 5.2절 `highlight`·`on-highlight`를 연한 노랑으로 바꿨다(AU-1 AC51, 표에 적음). `RedPen` circle은 손그림 대신 반듯한 둥근 테두리다. 결정로그 12-18.

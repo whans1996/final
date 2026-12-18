@@ -54,7 +54,7 @@ const rated = computed(() => Number(props.concept.avgRating ?? 0) > 0)
       </template>
     </span>
     <strong
-      class="text-lg leading-snug font-bold tracking-tight [overflow-wrap:anywhere]"
+      class="text-lg leading-snug font-bold tracking-tight break-keep [overflow-wrap:break-word]"
       data-field="name"
       >{{ concept.name }}</strong
     >

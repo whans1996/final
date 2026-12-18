@@ -110,7 +110,8 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
     })
 
     const checklist = wrapper.get('[data-part="onboarding"]')
-    expect(checklist.find('[data-step="analyze"]').text()).toBe('■1.내 코드 분석 요청 (했어요)')
+    expect(checklist.find('[data-step="analyze"]').text()).toBe('1.내 코드 분석 요청 (했어요)')
+    expect(checklist.find('[data-step="analyze"] [data-state-icon="done"]').exists()).toBe(true)
     expect(checklist.find('[data-step="quiz"] a').attributes('href')).toBe('/analyses/41/quiz')
     expect(wrapper.find('[data-role="today-path"]').exists()).toBe(true)
     expect(wrapper.find('[data-action="new-analysis"]').exists()).toBe(false)
@@ -135,7 +136,8 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
     const wrapper = await mountPath({ summary: summary({ todayReviewCount: 0 }) })
 
     const review = wrapper.get('[data-today-review]')
-    expect(review.text()).toContain('■ 오늘 복습 끝')
+    expect(review.text()).toContain('오늘 복습 끝')
+    expect(review.find('[data-state-icon="done"]').exists()).toBe(true)
     expect(review.find('[data-action="start-review"]').exists()).toBe(false)
   })
 
@@ -144,7 +146,7 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
 
     const goal = wrapper.get('[data-goal]')
     expect(goal.text()).toContain('오늘 2장 했어요 / 목표 3장')
-    expect(goal.text()).toContain('□')
+    expect(goal.find('[data-state-icon="todo"]').exists()).toBe(true)
     const bar = goal.get('[role="progressbar"]')
     expect(bar.attributes('aria-valuemin')).toBe('0')
     expect(bar.attributes('aria-valuemax')).toBe('3')
@@ -158,7 +160,8 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
     const wrapper = await mountPath({ summary: summary({ todayCount: 5 }) })
 
     const goal = wrapper.get('[data-goal]')
-    expect(goal.text()).toContain('■ 목표 달성')
+    expect(goal.text()).toContain('목표 달성')
+    expect(goal.find('[data-state-icon="done"]').exists()).toBe(true)
     expect(goal.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('3')
     expect(goal.get('[data-role="goal-fill"]').attributes('style')).toContain('width: 100%')
   })

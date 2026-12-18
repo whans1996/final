@@ -8,6 +8,7 @@
 // - 면접일이 있으면 길 아래에 "면접까지 D-n · 그날까지 복습 n개" 한 줄, 연속 기념일이면 ② 안에 글자 배지 하나
 // 길 연출: 화면에 들어오면 왼→오로 한 번 그려지고(vn-rail-fill) 빛 점이 한 번 지나간다(vn-glow-once, 반복 없음).
 // 동작 줄이기면 길이 다 그려진 채이고 빛 점이 없다. 길·번호는 장식이라 aria-hidden이고 읽을 글은 칸 안의 글자다.
+import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseBadge from '@/components/common/BaseBadge.vue'
@@ -150,7 +151,7 @@ const STOP = 'relative flex min-w-0 flex-col items-start gap-1.5 min-h-9 pl-12 s
                 <b class="text-lg">오늘 복습 {{ summary.todayReviewCount }}개</b>
                 <BaseButton size="sm" to="/review" data-action="start-review">복습 시작</BaseButton>
               </template>
-              <b v-else class="text-lg">■ 오늘 복습 끝</b>
+              <b v-else class="text-lg"><StateIcon state="done" /> 오늘 복습 끝</b>
             </li>
             <li :class="STOP" class="w-full" data-stop="goal" data-goal>
               <span :class="NODE" class="bg-surface text-evidence" aria-hidden="true">2</span>
@@ -171,7 +172,8 @@ const STOP = 'relative flex min-w-0 flex-col items-start gap-1.5 min-h-9 pl-12 s
                 />
               </div>
               <small class="text-sm text-text-muted">
-                {{ goal.met ? '■ 목표 달성' : `□ 목표까지 ${goal.max - goal.done}장` }}
+                <StateIcon :state="goal.met ? 'done' : 'todo'" />
+                {{ goal.met ? '목표 달성' : `목표까지 ${goal.max - goal.done}장` }}
                 <template v-if="summary.streak > 0"> · 연속 {{ summary.streak }}일</template>
               </small>
               <p v-if="summary.milestone" class="m-0" role="status" data-milestone>

@@ -75,7 +75,14 @@ function onSubmit() {
 
     <p v-if="formError" class="text-danger" role="alert" data-error="form">{{ formError }}</p>
 
-    <div class="flex justify-end gap-2">
+    <div class="flex items-center justify-end gap-2">
+      <!-- UX-1 (AU-1 AC63): 꺼진 버튼은 왜 꺼졌는지 옆에 알린다 -->
+      <span
+        v-if="!form.name.trim()"
+        class="mr-auto text-sm text-text-muted sm:mr-1"
+        data-role="submit-disabled-hint"
+        >팀 이름을 입력하면 켜져요</span
+      >
       <BaseButton
         v-if="cancelable"
         variant="secondary"

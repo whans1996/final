@@ -2,7 +2,7 @@
  * 디자인 토큰·기반 스타일 (F-29a 구조, 12-15 NU-1a 새 UI "물음길" 값). 토큰 값의 정본은 이 파일과
  * docs/specs/NU-1-new-ui-question-path.md 5.2·5.3절 표다.
  * - 물음길: 종이 바탕(bg)·잉크 글자(text)·파란 길(primary = evidence, 근거 링크·길 선·주 버튼)·형광펜 노랑(highlight)·
- *   빨간 펜(danger = pen, 첨삭·오답)·초록(success = ok). 다크는 밤 바탕에 밝은 길, 형광펜 위 글자(on-highlight)는 어둡게 둔다.
+ *   빨간 펜(danger = pen, 첨삭·오답)·초록(success = ok). 다크는 밤 바탕에 밝은 길. 형광펜은 연한 노랑(UX-1)이고 그 위 글자(on-highlight)는 라이트 잉크·다크 밝은 노랑이다.
  *   코드 줄 강조는 구문 색이 읽히게 highlight-line(다크 = 투명 노랑)을 쓴다. path-glow·border·border-input은 글자에 쓰지 않는다
  * - 팔레트는 --vn-* 변수로 :root(라이트)와 .dark(다크)에서 바꾸고, @theme inline으로 Tailwind 색 이름에 연결한다
  *   (bg-primary, text-danger, bg-success-soft …). 다크는 <html class="dark"> (useTheme.js, index.html 인라인 스크립트)
@@ -33,8 +33,10 @@
   --vn-primary-soft: #e9edff;
   --vn-accent: #2347ff;
   --vn-path-glow: #6e8bff;
-  --vn-highlight: #ffe14d;
+  /* UX-1 (AU-1 AC51): 형광펜을 연하게. 꽉 찬 노랑이 화면마다 튀어 종이 바탕 위 노랑 35% 섞은 색으로 둔다 (글자는 그대로 잉크) */
+  --vn-highlight: #fcf1bc;
   --vn-on-highlight: #14161b;
+  /* 코드 줄 강조는 그대로 진한 노랑 (코드 바탕 위에서 연한 노랑은 거의 구분되지 않는다, UX-1 리뷰) */
   --vn-highlight-line: #ffe14d;
   --vn-bg: #fbfaf7;
   --vn-surface: #ffffff;
@@ -75,8 +77,9 @@
   --vn-primary-soft: #25293d;
   --vn-accent: #8fa2ff;
   --vn-path-glow: #b7c4ff;
-  --vn-highlight: #ffe14d;
-  --vn-on-highlight: #14161b;
+  /* UX-1 (AU-1 AC51): 다크는 밤 바탕에 노랑 16% 섞은 어두운 노랑 + 밝은 노랑 글자 (꽉 찬 노랑 띠가 눈부셨다) */
+  --vn-highlight: #34311d;
+  --vn-on-highlight: #ffe98a;
   --vn-highlight-line: rgb(255 225 77 / 0.22);
   --vn-bg: #0d0f14;
   --vn-surface: #161922;

@@ -36,7 +36,8 @@ describe('WeakSpots 팀 약한 곳 (NU-3 AC18)', () => {
     expect(rows[0].text()).toContain('준섭')
     expect(rows[0].text()).toContain('새내기')
     // 상태는 색만이 아니라 모양(□)과 글자로
-    expect(rows[0].get('[data-role="weak-state"]').text()).toBe('□ 설명할 수 있는 팀원 0명')
+    expect(rows[0].get('[data-role="weak-state"]').text()).toBe('설명할 수 있는 팀원 0명')
+    expect(rows[0].find('[data-state-icon="todo"]').exists()).toBe(true)
     expect(rows[2].text()).toContain('담당 없음')
   })
 

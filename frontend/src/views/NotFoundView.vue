@@ -13,6 +13,7 @@ const ROAD = 'M120 110a70 70 0 1 1 102 63c-19 10-27 22-27 40v18c0 33 20 50 51 50
 // 끊긴 끝(400, 281)에서 "?" 머리로 되돌아가는 길 (빛 점용)
 const BACK = 'M400 281H246c-31 0-51-17-51-50v-18c0-18 8-30 27-40A70 70 0 1 0 120 110'
 const DRAW_MS = 1600
+// UX-1 (AU-1 AC55): 그림(? 머리 ~ 끊긴 점선)이 상자 오른쪽으로 치우쳐 제목과 가운데가 어긋났다 → viewBox를 48만큼 옮겨 가운데 맞춤
 
 const reduced = useReducedMotion()
 // 처음 그린 뒤 한 프레임 뒤에 켜야 투명 → 보임 전환이 일어난다
@@ -44,12 +45,12 @@ const shown = () => (reduced.value || entered.value ? 'opacity-100' : 'opacity-0
     >
       <QPath
         :d="ROAD"
-        view-box="0 0 560 320"
+        view-box="48 0 560 320"
         :draw-ms="DRAW_MS"
         :stroke-width="9"
         class="absolute inset-0 size-full"
       />
-      <svg viewBox="0 0 560 320" class="absolute inset-0 size-full overflow-visible">
+      <svg viewBox="48 0 560 320" class="absolute inset-0 size-full overflow-visible">
         <path
           data-role="path-break"
           d="M424 281H540"

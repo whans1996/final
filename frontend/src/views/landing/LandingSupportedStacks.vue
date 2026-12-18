@@ -11,7 +11,9 @@ import {
   UNREAD_NOTE,
 } from '@/utils/supportedStacks'
 
-const mono = 'font-mono text-sm text-text'
+// UX-1 (AU-1 AC55): 파일 이름은 글자 나열 대신 칩으로 (표가 아니라 한눈에 훑는 목록)
+const mono =
+  'inline-flex items-center rounded-full border border-border bg-surface-2 px-2 py-0.5 font-mono text-xs text-text'
 </script>
 
 <template>
@@ -26,7 +28,7 @@ const mono = 'font-mono text-sm text-text'
       <RowItem v-for="stack in STRUCTURE_STACKS" :key="stack.name" :data-stack="stack.name">
         <span class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <span class="font-semibold">{{ stack.name }}</span>
-          <span class="flex flex-wrap gap-x-2">
+          <span class="flex flex-wrap gap-1.5">
             <span v-for="file in stack.files" :key="file" :class="mono">{{ file }}</span>
           </span>
           <span class="text-sm text-text-muted">구조·흐름까지</span>
@@ -34,7 +36,7 @@ const mono = 'font-mono text-sm text-text'
       </RowItem>
       <RowItem data-role="summary-only">
         <span class="text-sm font-semibold text-text-muted">요약만</span>
-        <span class="mt-1 flex flex-wrap gap-x-2">
+        <span class="mt-1 flex flex-wrap gap-1.5">
           <span v-for="file in SUMMARY_ONLY" :key="file" :class="mono">{{ file }}</span>
         </span>
         <span class="mt-1 block text-sm text-text-muted">
