@@ -10,10 +10,14 @@
 // 문항마다 "확신해요"를 함께 보내고(AC5), 점수 아래 "다음에 할 일"을 잇는다 (AC14): DOM은 점수 블록 바로 다음이라 1024 미만은
 // 점수 아래(문항 앞)에 쌓이고, 1024 이상은 오른쪽 열에서 점수·문항 두 줄에 걸쳐 붙여 둔다(sticky, 17.5rem).
 // ?only=12,15면 그 문항만 보이고 partial로 제출한다 (AC16, 틀린 문항만 다시 풀기). 같은 주소로 다시 누르면 새 풀이로 되돌린다. 퀴즈에 없는 id는 버리고, 남는 문항이 없으면 전체다.
+// NU-3 AC4: 결과가 나오면 근거(evidence)가 없고 개념이 있는 문항을 위해 그 분석의 개념 등장 위치(/api/analyses/{id}/concepts)를
+// 한 번 받아 개념마다 파일이 있는 첫 위치를 QuizQuestion에 넘긴다 ("개념이 나온 줄" 링크). 모든 문항에 근거가 있으면 부르지 않는다.
+// NU-3 AC30: 분석으로 돌아갈 때 뒤로 가기는 "<분석 제목> 분석으로 돌아가기"다 (제목 → 프로젝트 이름, 못 받으면 "분석으로 돌아가기").
 // 풀던 답·확신 체크는 sessionStorage vibenote.quiz.{quizId}에 두어 새로고침 뒤 돌아오고, 제출 전에 떠나면 확인창을 띄운다 (AC17).
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchAnalysisQuiz, submitQuizAttempt } from '@/api/quizzes'
+import { fetchAnalysis, fetchAnalysisConcepts } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
@@ -43,14 +47,65 @@ const teamId = computed(() => {
   const team = route.query.team
   return typeof team === 'string' && /^\d+$/.test(team) ? Number(team) : null
 })
+const fromWrongNotes = computed(() => route.query.from === 'wrong-notes')
+/** 분석 제목 (AC30). 분석으로 돌아갈 때만 받는다 */
+const analysisTitle = ref(null)
+const titleRequest = useLatestRequest()
 const backLink = computed(() => {
-  if (route.query.from === 'wrong-notes') return { to: '/wrong-notes', label: '오답 노트로' }
+  if (fromWrongNotes.value) return { to: '/review?tab=wrong', label: '오답 노트로' }
   if (teamId.value !== null) return { to: `/teams/${teamId.value}`, label: '팀으로' }
   return {
     to: { path: `/analyses/${analysisId.value}`, query: { tab: 'quiz' } },
-    label: '분석으로',
+    label: analysisTitle.value ? `${analysisTitle.value} 분석으로` : '분석으로',
   }
 })
+
+async function loadTitle() {
+  analysisTitle.value = null
+  if (fromWrongNotes.value || teamId.value !== null) {
+    titleRequest.invalidate()
+    return
+  }
+  const req = titleRequest.begin()
+  try {
+    const analysis = await fetchAnalysis(analysisId.value, { signal: req.signal })
+    if (!req.isCurrent()) return
+    analysisTitle.value = analysis?.title || analysis?.projectName || null
+  } catch {
+    // 제목 없이 "분석으로 돌아가기"
+  }
+}
+
+// ── AC4 개념 등장 위치 (근거가 없는 문항의 대체 링크) ──
+/** conceptId → { fileId, filePath, startLine, endLine } */
+const conceptLocations = ref({})
+const conceptsRequest = useLatestRequest()
+/** 이 분석의 위치를 이미 받았거나 받는 중 */
+let conceptsAsked = false
+async function loadConceptLocations(results) {
+  if (conceptsAsked || !results.some((r) => !r.evidence && r.concept)) return
+  conceptsAsked = true
+  const req = conceptsRequest.begin()
+  try {
+    const response = await fetchAnalysisConcepts(analysisId.value)
+    if (!req.isCurrent()) return
+    const map = {}
+    for (const item of response?.items ?? []) {
+      const id = item.concept?.id
+      if (id == null || item.fileId == null || map[id]) continue
+      const { fileId, filePath, startLine, endLine } = item
+      map[id] = { fileId, filePath, startLine, endLine }
+    }
+    conceptLocations.value = map
+  } catch {
+    // 위치 없이: 근거가 없는 문항은 링크가 없다
+    if (req.isCurrent()) conceptsAsked = false
+  }
+}
+function conceptLocationFor(questionId) {
+  const concept = resultsById.value[questionId]?.concept
+  return concept ? (conceptLocations.value[concept.id] ?? null) : null
+}
 
 const quiz = ref(null)
 const loading = ref(true)
@@ -238,6 +293,7 @@ async function submit() {
       : await submitQuizAttempt(quiz.value.quizId, payload)
     if (!req.isCurrent()) return
     attempt.value = result
+    loadConceptLocations(result.results ?? [])
     clearDraft()
     window.scrollTo?.({ top: 0 })
   } catch (error) {
@@ -298,8 +354,12 @@ watch(
     submitting.value = false
     quiz.value = null
     orders.value = {}
+    conceptsRequest.invalidate()
+    conceptsAsked = false
+    conceptLocations.value = {}
     clearAnswers()
     load()
+    loadTitle()
   },
   { immediate: true },
 )
@@ -346,7 +406,7 @@ watch(
             </p>
             <RouterLink
               v-if="attempt.reviewAdded.length > 0 || completedCount > 0"
-              to="/review-plans"
+              to="/review?tab=plans"
               class="self-start text-sm"
               data-action="review-plans"
               >복습 계획 보기</RouterLink
@@ -390,6 +450,8 @@ watch(
               :result="attempt ? resultsById[q.id] : null"
               :pop-delay="attempt ? (popDelays[q.id] ?? null) : null"
               :confident="confident[q.id] === true"
+              :analysis-id="analysisId"
+              :concept-location="attempt ? conceptLocationFor(q.id) : null"
               @update:model-value="(index) => choose(q.id, index)"
               @update:confident="(value) => setConfident(q.id, value)"
             />

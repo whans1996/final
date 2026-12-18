@@ -18,10 +18,12 @@ const props = defineProps({
 const route = useRoute()
 const { collapsed, setCollapsed } = useSidebarState(() => route.name === 'analysis-detail')
 
+// NU-3 AC8: 옆 메뉴에서 빠진 화면은 meta.navSection의 대표 항목(내 프로젝트·커뮤니티·복습)을 지금 위치로 강조한다
 const activeTo = computed(() =>
   activeNavPath(
     route.path,
     props.groups.flatMap((g) => g.items),
+    route.meta?.navSection,
   ),
 )
 
@@ -44,7 +46,8 @@ const tooltipClass = computed(() =>
       collapsed ? '' : 'lg:w-56',
     ]"
   >
-    <!-- 메뉴 16개가 노트북 높이(1280×800·1366×768)를 넘으므로 펼친 1024 이상에서는 목록만 스크롤하고 접기 버튼은
+    <!-- (NU-3 AC7에서 메뉴는 7개로 줄었다. 관리자·낮은 화면을 위해 스크롤 규칙은 그대로 둔다)
+         메뉴 16개가 노트북 높이(1280×800·1366×768)를 넘으므로 펼친 1024 이상에서는 목록만 스크롤하고 접기 버튼은
          아래에 고정한다 (NU-1c ui-verifier: 1280×800에서 접기 버튼이 화면 밖이었다). 아이콘만 보일 때는 이름 툴팁이
          옆으로 나와야 해서(overflow면 잘림) 스크롤을 두지 않는다. 이름 줄이 sr-only라 높이 800이면 36px × 16칸이
          들어가고, 그보다 낮은 화면만 임의 높이 기준으로 스크롤한다 (툴팁은 잘려도 title·aria-label로 이름이 남는다) -->

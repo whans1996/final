@@ -218,6 +218,16 @@
         ORDER BY id
     </select>
 
+    <!-- NU-3 AC1·AC2: 퀴즈 근거 인용의 줄 범위를 찾을 (분석, 경로) 묶음의 원문을 한 번에 (선별 밖 포함). refs는 비지 않는다 -->
+    <select id="findFilesByPaths" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, content
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE (analysis_id, path) IN
+        <foreach collection="refs" item="r" open="(" separator="," close=")">(#{r.analysisId}, #{r.path})</foreach>
+        ORDER BY id
+    </select>
+
     <!-- F-26b AC10: 구조 계산이 API를 다시 훑는 controller 파일 (선별 밖 포함) -->
     <select id="findControllerFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, selected, content

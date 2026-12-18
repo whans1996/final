@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, RouterLinkStub } from '@vue/test-utils'
 import QuizQuestion from '@/components/quiz/QuizQuestion.vue'
 import {
   mockMatchMedia,
@@ -233,5 +233,84 @@ describe('QuizQuestion 긴 보기 줄바꿈 (NU-2 AC2)', () => {
     const rows = wrapper.findAll('li[data-choice]')
     expect(rows[0].find('[data-part="choice-text"]').classes()).toContain('wrap-anywhere')
     expect(rows[1].find('.wrap-anywhere').text()).toContain(LONG + '2')
+  })
+})
+
+describe('QuizQuestion 근거 링크 (NU-3 AC4)', () => {
+  const EVIDENCE = {
+    path: 'src/study/StudyService.java',
+    quote: 'studyMapper.insert(study);',
+    fileId: 412,
+    startLine: 31,
+    endLine: 31,
+  }
+  const CONCEPT = { id: 57, name: 'JWT' }
+  const mountWith = (props) =>
+    mount(QuizQuestion, {
+      props: { question: QUESTION, analysisId: 42, ...props },
+      global: {
+        stubs: { ConceptCard: true, QuizQuestionReport: true, RouterLink: RouterLinkStub },
+      },
+    })
+
+  it('AC4 evidence가 있으면 해설 바로 아래에 근거 링크와 인용이 있다', () => {
+    const wrapper = mountWith({ result: result({ evidence: EVIDENCE, concept: CONCEPT }) })
+    wrappers.push(wrapper)
+    const explanation = wrapper.get('[data-part="explanation"]')
+    const evidence = wrapper.get('[data-part="evidence"]')
+    expect(explanation.element.nextElementSibling).toBe(evidence.element)
+    expect(evidence.get('[data-action="open-evidence"]').text()).toContain('StudyService.java:31')
+    expect(evidence.attributes('data-source')).toBe('evidence')
+    expect(evidence.text()).toContain('studyMapper.insert(study);')
+  })
+
+  it('AC4 evidence가 없고 개념이 있으면 부모가 준 개념 등장 위치로 "개념이 나온 줄" 링크를 만든다', () => {
+    const wrapper = mountWith({
+      result: result({ evidence: null, concept: CONCEPT }),
+      conceptLocation: { fileId: 9, filePath: 'src/auth/Jwt.java', startLine: 4, endLine: 8 },
+    })
+    wrappers.push(wrapper)
+    const evidence = wrapper.get('[data-part="evidence"]')
+    expect(evidence.attributes('data-source')).toBe('concept')
+    expect(evidence.text()).toContain('개념이 나온 줄')
+    expect(evidence.get('[data-action="open-evidence"]').text()).toContain('Jwt.java:4–8')
+  })
+
+  it('AC4 evidence도 개념 위치도 없으면 링크가 없다', () => {
+    const wrapper = mountWith({ result: result({ evidence: null, concept: CONCEPT }) })
+    wrappers.push(wrapper)
+    expect(wrapper.find('[data-part="evidence"]').exists()).toBe(false)
+    const noConcept = mountWith({
+      result: result({ evidence: null, concept: null }),
+      conceptLocation: { fileId: 9, filePath: 'a.java', startLine: 1, endLine: 1 },
+    })
+    wrappers.push(noConcept)
+    expect(noConcept.find('[data-part="evidence"]').exists()).toBe(false)
+  })
+
+  it('AC4 풀이 모드(결과 전)에는 근거 링크가 없다 (답을 보기 전 힌트가 된다)', () => {
+    const wrapper = mountWith({})
+    wrappers.push(wrapper)
+    expect(wrapper.find('[data-part="evidence"]').exists()).toBe(false)
+  })
+})
+
+describe('QuizQuestion 번호 원 손글씨 장식 (NU-3 AC30)', () => {
+  it('AC30 채점 ○·／는 번호를 감싸지 않고 번호 왼쪽 위에서 시작하는 72px 칸에 그린다 (시안 q-pen)', () => {
+    const ok = mountQuestion({ result: result() })
+    const number = ok.get('[data-role="number"]')
+    const box = ok.get('[data-role="grade-pen-box"]')
+    // 번호 원은 장식 안에 있지 않다 (형제)
+    expect(box.find('[data-role="number"]').exists()).toBe(false)
+    expect(number.element.parentElement).toBe(box.element.parentElement)
+    expect(box.attributes('aria-hidden')).toBe('true')
+    // 번호(40px) 왼쪽 위 16px에서 시작
+    expect(box.attributes('data-anchor')).toBe('top-left')
+    expect(box.get('[data-role="grade-pen"]').attributes('data-variant')).toBe('circle')
+
+    const bad = mountQuestion({ result: result({ selectedIndex: 2, correct: false }) })
+    expect(
+      bad.get('[data-role="grade-pen-box"] [data-role="grade-pen"]').attributes('data-variant'),
+    ).toBe('slash')
   })
 })

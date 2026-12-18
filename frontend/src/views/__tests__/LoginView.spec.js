@@ -26,14 +26,17 @@ describe('LoginView (F-02 AC8)', () => {
 
   it('AC8 로그인하면 store에 세션이 들어가고 redirect 주소로 이동한다', async () => {
     authApi.login.mockResolvedValue(SESSION)
-    const { wrapper, router } = await mountAt(LoginView, '/login?redirect=/review-plans')
+    const { wrapper, router } = await mountAt(LoginView, '/login?redirect=/review?tab=plans')
 
     await fill(wrapper, { email: 'user@example.com', password: 'vibe1234' })
     await submit(wrapper)
 
     expect(authApi.login).toHaveBeenCalledWith({ email: 'user@example.com', password: 'vibe1234' })
     expect(useAuthStore().isLoggedIn).toBe(true)
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/review-plans'))
+    // NU-3: 복습 한 화면(ReviewHubView)은 세 화면을 품어 조각 로드가 길다
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/review?tab=plans'), {
+      timeout: 8000,
+    })
   })
 
   it('AC8 redirect가 없으면 대시보드로 이동한다 (F-16 AC9)', async () => {

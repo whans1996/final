@@ -111,3 +111,41 @@ describe('commandItems (WP-12b AC10)', () => {
     expect(items.map((i) => i.kind)).toEqual(['screen', 'search', 'search', 'search'])
   })
 })
+
+describe('commandItems 묶음 화면 (NU-3 AC7)', () => {
+  it('AC7 옆 메뉴에서 빠진 묶음 화면(meta.navSection + 묶음 없는 meta.nav)도 화면 묶음에 남는다', () => {
+    const withSection = [
+      ...routes,
+      {
+        path: '/projects',
+        meta: { nav: { label: '프로젝트', order: 25, show: 'user' }, navSection: 'projects' },
+      },
+      {
+        path: '/challenges',
+        meta: {
+          nav: { label: '챌린지', order: 9, show: 'all', guestGroup: 'together' },
+          navSection: 'community',
+        },
+      },
+    ]
+
+    expect(labels(byKey(commandSections(withSection, member, ''), 'screens'))).toEqual([
+      '대시보드',
+      '분석 요청',
+      '개념 카드',
+      '커뮤니티',
+      '챌린지',
+      '프로젝트',
+      '내 프로필',
+      '설정',
+      '도움말',
+    ])
+    // 비회원은 챌린지가 윗메뉴 묶음에 있으므로 한 번만
+    expect(labels(byKey(commandSections(withSection, guest, ''), 'screens'))).toEqual([
+      '개념 카드',
+      '커뮤니티',
+      '챌린지',
+      '도움말',
+    ])
+  })
+})

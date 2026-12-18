@@ -139,3 +139,43 @@ describe('ReviewPlanItem 사유 배지 (I-1b AC15)', () => {
     expect(badge.attributes('data-tone')).toBe(tone)
   })
 })
+
+describe('ReviewPlanItem 한 줄 행 (NU-3 AC26)', () => {
+  it('AC26 계획 한 건은 체크·카드 이름 링크·사유 배지·평가하기·삭제가 한 줄이고 ConceptCard 전체는 없다', () => {
+    const wrapper = mountItem({
+      item: item({
+        status: 'TODO',
+        doneAt: null,
+        concept: { id: 104, name: '카드4', summary: '요약' },
+      }),
+      checked: false,
+      gradeLink: '/review?tab=today&plan=4',
+    })
+    const row = wrapper.get('[data-role="plan-row"]')
+    expect(row.classes()).toContain('flex-nowrap')
+    expect(row.find('[data-role="check"] input[type="checkbox"]').exists()).toBe(true)
+    const name = row.get('[data-field="name"]')
+    expect(name.text()).toBe('카드4')
+    const nameLink = wrapper
+      .findAllComponents(RouterLinkStub)
+      .find((c) => c.attributes('data-field') === 'name')
+    expect(nameLink.props('to')).toBe('/concepts/104')
+    expect(row.get('[data-reason]').text()).toBe('오답')
+    expect(row.get('[data-action="grade-plan"]').text()).toBe('평가하기')
+    expect(row.get('[data-action="remove"]').text()).toBe('삭제')
+    // 요약·평점·찜이 든 카드는 빠졌다
+    expect(wrapper.findComponent({ name: 'ConceptCard' }).exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('요약')
+  })
+
+  it('AC26 DONE이면 카드 이름에 초록 가운뎃줄이 있고 학습 상태 줄·삭제 되돌리기는 그대로다', async () => {
+    const wrapper = mountItem({})
+    expect(wrapper.get('[data-role="plan-card"]').classes()).toContain(
+      '[&_[data-field=name]]:line-through',
+    )
+    expect(wrapper.get('[data-learn-state]').text()).toBe('학습함')
+    await wrapper.setProps({ deleted: true })
+    expect(wrapper.get('[data-deleted]').text()).toContain('카드4 삭제했어요')
+    expect(wrapper.find('[data-action="undo-remove"]').exists()).toBe(true)
+  })
+})

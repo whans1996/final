@@ -30,35 +30,31 @@ describe('routes (F-00b AC7)', () => {
     expect(routes.at(-1).name).toBe('not-found')
   })
 
-  it('L-1b AC13 /wrong-notes는 로그인이 필요하고 학습 그룹의 복습 다음(order 35)이다', () => {
-    const wrongNotes = routes.find((r) => r.name === 'wrong-notes')
+  it('NU-3 AC9 /review는 로그인이 필요한 복습 한 화면이고 학습 묶음의 "복습"(order 29)이다', () => {
+    const review = routes.find((r) => r.name === 'today-review')
 
-    expect(wrongNotes.path).toBe('/wrong-notes')
-    expect(wrongNotes.meta).toMatchObject({
+    expect(review.path).toBe('/review')
+    expect(review.meta).toMatchObject({
+      title: '복습',
       requiresAuth: true,
-      nav: { label: '오답 노트', order: 35, show: 'user', group: 'learn', icon: 'NotebookPen' },
+      nav: { label: '복습', order: 29, show: 'user', group: 'learn', icon: 'RotateCcw' },
+      navSection: 'review',
+      tabs: { plans: '이번 주 계획', wrong: '틀린 문항' },
     })
   })
 
-  it('WP-7 AC10 /review는 로그인이 필요하고 탭 제목이 "오늘 복습"이며 학습 그룹의 복습 앞(order 29)이다', () => {
-    const today = routes.find((r) => r.name === 'today-review')
-
-    expect(today.path).toBe('/review')
-    expect(today.meta).toMatchObject({
-      title: '오늘 복습',
-      requiresAuth: true,
-      nav: { label: '오늘 복습', order: 29, show: 'user', group: 'learn', icon: 'CalendarCheck' },
-    })
-  })
-
-  it('F-15 AC12 /review-plans는 로그인이 필요하다', () => {
-    const reviewPlans = routes.find((r) => r.name === 'review-plans')
-
-    expect(reviewPlans.path).toBe('/review-plans')
-    expect(reviewPlans.meta).toMatchObject({
-      requiresAuth: true,
-      nav: { label: '복습 계획', order: 30, show: 'user' },
-    })
+  it('NU-3 AC10 /review-plans·/wrong-notes·/people은 이름을 지닌 redirect라 이름으로 가는 링크도 풀린다', () => {
+    for (const [name, path] of [
+      ['review-plans', '/review-plans'],
+      ['wrong-notes', '/wrong-notes'],
+      ['people', '/people'],
+    ]) {
+      const route = routes.find((r) => r.name === name)
+      expect(route.path).toBe(path)
+      expect(typeof route.redirect).toBe('function')
+      expect(route.component).toBeUndefined()
+      expect(route.meta.nav).toBeUndefined()
+    }
   })
 
   it('F-16 AC9 /dashboard는 로그인이 필요하고 헤더 메뉴 맨 앞(order 1)이다', () => {
@@ -85,6 +81,13 @@ describe('routes (F-00b AC7)', () => {
 
     expect(admin.meta).toMatchObject({ requiresAuth: true, requiresAdmin: true })
     expect(admin.children.find((c) => c.path === '').name).toBe('admin-home')
+  })
+
+  it('NU-3 AC31 관리자 홈(admin-home)은 관리 메뉴 맨 위(order 0) "관리자 홈"이다', () => {
+    const admin = routes.find((r) => r.path === '/admin')
+    const home = admin.children.find((c) => c.name === 'admin-home')
+
+    expect(home.meta.adminNav).toEqual({ label: '관리자 홈', order: 0 })
   })
 })
 

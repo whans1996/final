@@ -107,17 +107,7 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
     const toggles = wrapper.findAll('[data-days]')
     expect(toggles.map((t) => t.attributes('data-days'))).toEqual(['7', '30'])
     expect(wrapper.find('[data-days="7"]').attributes('aria-pressed')).toBe('true')
-    const facts = Object.fromEntries(
-      wrapper
-        .findAll('[data-role="team-summary"] dl > div')
-        .map((d) => [d.find('dt').text(), d.find('dd').text()]),
-    )
-    expect(facts).toEqual({
-      분석: '1개',
-      '퀴즈 풀이': '9개',
-      '복습 완료': '3/5 (60%)',
-      '진행 중 목표 달성': '1/2',
-    })
+    expect(wrapper.findAll('[data-role="team-summary"] [data-stat]')).toHaveLength(4)
     expect(wrapper.find('[data-role="team-summary"]').text()).toContain('숨김 멤버 제외')
     expect(
       wrapper.findAll('[data-member-row]').map((r) => r.attributes('data-member-row')),
@@ -141,14 +131,6 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
     expect(wrapper.find('[data-days="30"]').attributes('aria-pressed')).toBe('true')
   })
 
-  it('AC10 학습 기록이 0이면 빈 문구를 보인다', async () => {
-    const empty = { ...status().summary, analysisCount: 0, quizCount: 0, reviewCount: 0 }
-    teamsApi.fetchTeamStatus.mockResolvedValue(status({ summary: empty, projects: [] }))
-    const { wrapper } = await mountView()
-
-    expect(wrapper.find('[data-role="no-activity"]').text()).toBe('이번 기간에 학습 기록이 없어요')
-  })
-
   it('이슈454 합계를 숨겼으면 목표만 보이고 이유 한 줄, 빈 활동 문구는 보이지 않는다', async () => {
     const hidden = {
       ...status().summary,
@@ -164,7 +146,8 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
     const { wrapper } = await mountView()
 
     const summary = wrapper.find('[data-role="team-summary"]')
-    expect(summary.text()).toContain('진행 중 목표 달성')
+    expect(summary.findAll('[data-stat]').map((s) => s.attributes('data-stat'))).toEqual(['goals'])
+    expect(summary.text()).toContain('진행 중 목표')
     expect(summary.text()).not.toContain('퀴즈 풀이')
     expect(summary.text()).not.toContain('null')
     expect(summary.find('[data-role="totals-hidden"]').text()).toContain(
@@ -178,6 +161,7 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
     const { wrapper } = await mountView()
 
     const row = (id) => wrapper.find(`[data-member-row="${id}"]`)
+    // 자세한 숫자는 접힌 "자세히"(details) 안에 있다 (NU-3 AC20)
     expect(row(3).find('[data-role="me"]').text()).toBe('나')
     expect(row(3).find('[data-role="last-study"]').text()).toContain('2026-12-07')
     expect(row(3).find('[data-role="counts"]').text()).toContain('퀴즈 3')
@@ -333,6 +317,184 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
         projectId: 12,
         path: 'frontend/src',
       })
+    })
+  })
+
+  describe('NU-3 C4 팀 "약한 곳 → 할 일"', () => {
+    const WEAK_MAP = {
+      folders: [
+        {
+          path: 'backend/team',
+          owners: [{ userId: 3, nickname: '동환' }],
+          understoodCount: 1,
+          understoodBy: [{ userId: 3, nickname: '동환' }],
+          missing: false,
+        },
+        {
+          path: 'frontend/src',
+          owners: [{ userId: 5, nickname: '새내기' }],
+          understoodCount: 0,
+          understoodBy: [],
+          missing: false,
+        },
+      ],
+    }
+
+    it('AC18 순서가 h1 → 약한 곳 → 요약 → 멤버 → 담당 지도다', async () => {
+      teamsApi.fetchTeamStatus.mockResolvedValue(status({ projectId: 12, map: WEAK_MAP }))
+      const { wrapper } = await mountView('/teams/12/status?project=12')
+
+      expect(wrapper.get('h1').text()).toBe('팀 현황')
+      const html = wrapper.html()
+      const at = (s) => html.indexOf(s)
+      expect(at('data-section="weak-spots"')).toBeGreaterThan(at('<h1'))
+      expect(at('data-section="weak-spots"')).toBeLessThan(at('data-role="team-summary"'))
+      expect(at('data-role="team-summary"')).toBeLessThan(at('data-member-row'))
+      expect(at('data-member-row')).toBeLessThan(at('data-section="ownership-map"'))
+      // 시연 선택자
+      expect(wrapper.find('[data-member-row] [data-role="me"]').exists()).toBe(true)
+      const spots = wrapper.findAll('[data-section="weak-spots"] [data-weak-spot]')
+      expect(spots.map((s) => s.attributes('data-weak-spot'))).toEqual(['frontend/src'])
+    })
+
+    it('AC18 약한 곳의 "담당자에게 질문하기"는 담당 지도와 같이 질문 탭 쓰기 창을 연다', async () => {
+      teamsApi.fetchTeamStatus.mockResolvedValue(status({ projectId: 12, map: WEAK_MAP }))
+      teamsApi.fetchPeerQuestions.mockResolvedValue([])
+      const { wrapper, router } = await mountView('/teams/12/status?project=12')
+
+      await wrapper
+        .get('[data-weak-spot="frontend/src"] [data-action="ask-owner"]')
+        .trigger('click')
+      await flushPromises()
+
+      expect(router.currentRoute.value.query.tab).toBe('questions')
+      const form = wrapper.get('[data-role="question-form"]')
+      expect(form.get('select[name="toUserId"]').element.value).toBe('5')
+      expect(form.get('[data-role="draft-path"]').text()).toBe('frontend/src/')
+    })
+
+    it('AC18 프로젝트를 고르지 않았으면 약한 곳 절이 없다', async () => {
+      teamsApi.fetchTeamStatus.mockResolvedValue(
+        status({
+          projects: [
+            { id: 12, name: 'a' },
+            { id: 13, name: 'b' },
+          ],
+        }),
+      )
+      const { wrapper } = await mountView()
+
+      expect(wrapper.find('[data-section="weak-spots"]').exists()).toBe(false)
+    })
+
+    it('AC21 팀 프로젝트의 "담당자에게 묻기"(?tab=questions&ask=&path=)로 오면 채워진 쓰기 창을 열고 쿼리를 지운다', async () => {
+      teamsApi.fetchTeamStatus.mockResolvedValue(status({ projectId: 12, map: WEAK_MAP }))
+      teamsApi.fetchPeerQuestions.mockResolvedValue([])
+      const { wrapper, router } = await mountView(
+        '/teams/12/status?project=12&tab=questions&ask=5&path=frontend%2Fsrc',
+      )
+
+      const form = wrapper.get('[data-role="question-form"]')
+      expect(form.get('select[name="toUserId"]').element.value).toBe('5')
+      expect(form.get('[data-role="draft-path"]').text()).toBe('frontend/src/')
+      expect(router.currentRoute.value.query).toMatchObject({ project: '12', tab: 'questions' })
+      expect(router.currentRoute.value.query.ask).toBeUndefined()
+      expect(router.currentRoute.value.query.path).toBeUndefined()
+    })
+
+    it('AC19 요약은 숫자 4칸 카드(진행 중 목표·분석·퀴즈 풀이·복습 완료)이고 본문 글꼴이다', async () => {
+      teamsApi.fetchTeamStatus.mockResolvedValue(status({ projects: [] }))
+      const { wrapper } = await mountView()
+
+      const cards = wrapper.findAll('[data-role="team-summary"] [data-stat]')
+      expect(cards.map((c) => c.find('dt').text())).toEqual([
+        '진행 중 목표',
+        '분석',
+        '퀴즈 풀이',
+        '복습 완료',
+      ])
+      const value = (key) =>
+        wrapper.get(`[data-stat="${key}"] dd`).text().replace(/\s+/g, ' ').trim()
+      expect(value('goals')).toBe('2개 달성 1')
+      expect(value('analysis')).toBe('1개')
+      expect(value('quiz')).toBe('9개')
+      expect(value('review')).toBe('3/5 60%')
+      const summaryHtml = wrapper.get('[data-role="team-summary"]').html()
+      expect(summaryHtml).not.toMatch(/font-mono|font-num|tracking-/)
+      expect(wrapper.find('[data-role="no-activity"]').exists()).toBe(false)
+    })
+
+    it('AC19 4개가 모두 0이면 카드 대신 "이번 기간 기록이 없어요" 한 줄', async () => {
+      const zero = {
+        ...status().summary,
+        analysisCount: 0,
+        quizCount: 0,
+        reviewCount: 0,
+        reviewDue: 0,
+        reviewDone: 0,
+        reviewDoneRate: null,
+        ongoingChallengeCount: 0,
+        achievedChallengeCount: 0,
+      }
+      teamsApi.fetchTeamStatus.mockResolvedValue(status({ summary: zero, projects: [] }))
+      const { wrapper } = await mountView()
+
+      expect(wrapper.findAll('[data-stat]')).toHaveLength(0)
+      expect(wrapper.findAll('[data-role="no-activity"]')).toHaveLength(1)
+      expect(wrapper.get('[data-role="no-activity"]').text()).toBe('이번 기간 기록이 없어요')
+    })
+
+    it('AC20 팀 집계에서 빠지는 숨김(HIDDEN) 본인 행은 담당 지도 이름 목록으로 설명 여부를 단정하지 않는다 (Codex P2)', async () => {
+      // 서버는 HIDDEN 회원을 understoodBy에서 늘 빼므로 지도로 판정하면 본인이 맞혀도 "아직 설명한 곳이 없어요"가 된다
+      const hiddenMe = {
+        ...ME,
+        shareLevel: 'HIDDEN',
+        ownedPaths: ['backend/team'],
+        mine: { correct: 3, total: 3 },
+      }
+      teamsApi.fetchTeamStatus.mockResolvedValue(
+        status({ projectId: 12, map: WEAK_MAP, members: [hiddenMe] }),
+      )
+      const { wrapper } = await mountView('/teams/12/status?project=12')
+
+      const sentence = wrapper.get('[data-member-row="3"] [data-role="ownership-sentence"]')
+      expect(sentence.text()).toBe('담당 1곳 · 공개 범위가 숨김이라 팀 집계에 넣지 않아요')
+      expect(sentence.text()).not.toContain('아직 설명한 곳이 없어요')
+    })
+
+    it('AC20 멤버 행은 한 줄(이름·활동 요약·담당 결과 한 문장)이고 자세한 숫자는 "자세히" 안에 있다', async () => {
+      const owner = { ...ME, ownedPaths: ['backend/team'], mine: { correct: 2, total: 3 } }
+      const newbie = { ...NEW_MEMBER, ownedPaths: ['frontend/src'] }
+      teamsApi.fetchTeamStatus.mockResolvedValue(
+        status({ projectId: 12, map: WEAK_MAP, members: [owner, newbie, SUMMARY_ONLY, HIDDEN] }),
+      )
+      const { wrapper } = await mountView('/teams/12/status?project=12')
+
+      const row = (id) => wrapper.get(`[data-member-row="${id}"]`)
+      const line = row(3).get('[data-role="member-line"]')
+      expect(line.classes()).toContain('lg:flex-nowrap')
+      expect(line.text()).toContain('동환')
+      expect(line.get('[data-role="me"]').text()).toBe('나')
+      expect(line.get('[data-role="activity"]').text()).toBe('마지막 학습 2026-12-07 · 퀴즈 3')
+      expect(line.get('[data-role="ownership-sentence"]').text()).toBe('■ 담당 1곳 모두 설명했어요')
+      expect(row(5).get('[data-role="ownership-sentence"]').text()).toBe(
+        '□ 담당 1곳 중 아직 설명한 곳이 없어요',
+      )
+      // 공개하지 않은 행은 수치·담당 결과 대신 공개 범위 문구
+      expect(row(7).get('[data-role="activity"]').text()).toBe('합계만 공개')
+      expect(row(7).find('[data-role="ownership-sentence"]').exists()).toBe(false)
+
+      // 자세한 숫자는 접힌 "자세히"(details) 안에 있다
+      const detail = row(3).get('[data-role="member-detail"]')
+      expect(detail.element.tagName).toBe('DETAILS')
+      expect(detail.attributes('open')).toBeUndefined()
+      expect(detail.get('summary').text()).toContain('자세히')
+      const body = detail.get('[data-role="member-detail-body"]')
+      expect(body.get('[data-role="counts"]').text()).toContain('퀴즈 3')
+      expect(body.get('[data-role="ownership-result"]').text()).toContain('내 담당 2/3')
+      expect(body.get('[data-role="owned-paths"]').text()).toContain('backend/team/')
+      expect(body.find('[data-action="open-member"]').exists()).toBe(true)
+      expect(line.find('[data-role="counts"]').exists()).toBe(false)
     })
   })
 

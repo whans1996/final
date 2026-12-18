@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import InterviewHomeView from '@/views/interview/InterviewHomeView.vue'
 import * as projectsApi from '@/api/projects'
+import * as usersApi from '@/api/users'
 import { useAuthStore } from '@/stores/auth'
 import { routes } from '@/router'
 import { navGroups } from '@/utils/navItems'
@@ -9,6 +10,7 @@ import { apiError, mountAt } from '@/views/__tests__/viewTestUtils'
 import { projectSummary } from '@/views/project/__tests__/fixtures'
 
 vi.mock('@/api/projects')
+vi.mock('@/api/users')
 
 function login() {
   useAuthStore().setSession({
@@ -26,6 +28,7 @@ async function mountHome() {
 describe('InterviewHomeView (I-1b AC16)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    usersApi.fetchInterviewReadiness.mockResolvedValue({ projects: [] })
   })
 
   it('AC16 옆 메뉴 "내 코드" 그룹(WP-12b AC8)에 "면접 준비"가 있고 /interview로 간다', () => {
@@ -78,25 +81,69 @@ describe('InterviewHomeView (I-1b AC16)', () => {
     expect(wrapper.find('[data-project-id="12"]').exists()).toBe(true)
   })
 
-  it('NU1g AC-T1 카드마다 장식 코드 층 4장이 있고, 포인터·포커스 때 벌어지는 클래스와 맨 위 판 강조가 있다', async () => {
+  it('AC12 카드는 장식 그림 대신 준비도 한 줄(질문 · 답 · 잘 답함)을 보이고, 준비도 목록(최근 10개) 밖 프로젝트는 줄을 숨긴다(질문이 있는지 모르므로)', async () => {
+    projectsApi.fetchProjects.mockResolvedValue({
+      items: [projectSummary(), projectSummary({ id: 13, name: 'blog' })],
+      page: 1,
+      size: 20,
+      total: 2,
+    })
+    usersApi.fetchInterviewReadiness.mockResolvedValue({
+      projects: [
+        {
+          projectId: 12,
+          projectName: 'todo-app',
+          analysisId: 31,
+          analysisStatus: 'DONE',
+          questionCount: 12,
+          answeredCount: 3,
+          goodCount: 1,
+        },
+      ],
+    })
+    const { wrapper } = await mountHome()
+
+    expect(usersApi.fetchInterviewReadiness).toHaveBeenCalledWith(
+      { limit: 10 },
+      { signal: expect.any(AbortSignal) },
+    )
+    const card = wrapper.get('a[data-project-id="12"]')
+    expect(card.find('[data-role="code-stack"]').exists()).toBe(false)
+    expect(card.get('[data-role="readiness"]').text()).toBe('질문 12 · 답 3 · 잘 답함 1')
+    expect(card.attributes('href')).toBe('/projects/12/interview')
+    expect(wrapper.get('a[data-project-id="13"]').find('[data-role="readiness"]').exists()).toBe(
+      false,
+    )
+  })
+
+  it('AC12 질문이 0개인 프로젝트도 아직 만들지 않았다고 알리고, 준비도 조회가 실패해도 카드는 그대로 보인다', async () => {
     projectsApi.fetchProjects.mockResolvedValue({
       items: [projectSummary()],
       page: 1,
       size: 20,
       total: 1,
     })
+    usersApi.fetchInterviewReadiness.mockResolvedValue({
+      projects: [
+        {
+          projectId: 12,
+          projectName: 'todo-app',
+          analysisId: 31,
+          analysisStatus: 'DONE',
+          questionCount: 0,
+          answeredCount: 0,
+          goodCount: 0,
+        },
+      ],
+    })
     const { wrapper } = await mountHome()
+    expect(wrapper.get('[data-role="readiness"]').text()).toBe('면접 질문을 아직 만들지 않았어요')
 
-    const card = wrapper.get('[data-project-id="12"]')
-    expect(card.classes()).toContain('group')
-    const stack = card.get('[data-role="code-stack"]')
-    expect(stack.attributes('aria-hidden')).toBe('true')
-    expect(stack.classes()).toEqual(
-      expect.arrayContaining(['group-hover:[--lift:30px]', 'group-focus-visible:[--lift:30px]']),
+    usersApi.fetchInterviewReadiness.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
     )
-    const plates = stack.findAll('[data-role="code-plate"]')
-    expect(plates).toHaveLength(4)
-    expect(plates[3].classes()).toContain('group-focus-visible:bg-evidence')
-    expect(plates[0].classes()).toContain('motion-reduce:transition-none')
+    const { wrapper: failed } = await mountHome()
+    expect(failed.find('a[data-project-id="12"]').exists()).toBe(true)
+    expect(failed.find('[data-role="readiness"]').exists()).toBe(false)
   })
 })

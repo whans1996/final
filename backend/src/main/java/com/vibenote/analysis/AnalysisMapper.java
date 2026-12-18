@@ -127,6 +127,13 @@ public interface AnalysisMapper {
             @Param("analysisId") long analysisId, @Param("ids") java.util.Collection<Long> ids);
 
     /**
+     * (분석, 경로) 묶음의 파일 (선별 여부와 상관없음, id·analysisId·path·content), id 오름차순 (NU-3 AC1·AC2). refs는 비지
+     * 않는다.
+     */
+    List<AnalysisFile> findFilesByPaths(
+            @Param("refs") java.util.Collection<AnalysisService.FileRef> refs);
+
+    /**
      * 구조 그래프 scope=all 입력 (WP-5 AC15): 인덱스 파일 전체(선별 여부와 상관없음, content·selected·역할·요약 포함), id 오름차순.
      */
     List<AnalysisFile> findStructureFiles(long analysisId);

@@ -196,3 +196,67 @@ describe('AdminLayout·AdminHomeView (NU-1h AC-H3)', () => {
     expect(path.classes()).toContain('group-hover:w-[calc(100%-44px)]')
   })
 })
+
+// NU-3 AC31: 관리 메뉴 맨 위 "관리자 홈" (admin-home의 meta.adminNav order 0, 아이콘 LayoutDashboard). /admin에서만 강조된다
+describe('AdminLayout 관리자 홈 (NU-3 AC31)', () => {
+  const children = [
+    {
+      path: '',
+      name: 'admin-home',
+      component: AdminHomeView,
+      meta: { adminNav: { label: '관리자 홈', order: 0 } },
+    },
+    {
+      path: 'concepts',
+      name: 'admin-concepts',
+      component: Stub,
+      meta: { adminNav: { label: '개념 카드', order: 10 } },
+    },
+    {
+      path: 'quiz-reports',
+      name: 'admin-quiz-reports',
+      component: Stub,
+      meta: { adminNav: { label: '퀴즈 신고', order: 35 } },
+    },
+  ]
+  const nav = (wrapper) => wrapper.find('nav[aria-label="관리 메뉴"]')
+  const current = (wrapper) =>
+    nav(wrapper)
+      .findAll('a[aria-current="page"]')
+      .map((a) => a.text())
+
+  it('AC31 맨 위가 아이콘 달린 "관리자 홈"(/admin)이다', async () => {
+    const wrapper = await mountAdmin(children)
+    const links = nav(wrapper).findAll('a')
+
+    expect(links.map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['관리자 홈', '/admin'],
+      ['개념 카드', '/admin/concepts'],
+      ['퀴즈 신고', '/admin/quiz-reports'],
+    ])
+    expect(links[0].find('svg').attributes('aria-hidden')).toBe('true')
+  })
+
+  it('AC31 /admin에서는 관리자 홈만, 하위 화면에서는 그 항목만 강조된다', async () => {
+    expect(current(await mountAdmin(children, '/admin'))).toEqual(['관리자 홈'])
+    expect(current(await mountAdmin(children, '/admin/concepts'))).toEqual(['개념 카드'])
+    expect(current(await mountAdmin(children, '/admin/quiz-reports'))).toEqual(['퀴즈 신고'])
+  })
+
+  it('AC31 관리자 홈 카드에는 자기 자신(관리자 홈)이 없다', async () => {
+    const wrapper = await mountAdmin(children)
+    expect(wrapper.findAll('[data-admin-card]').map((c) => c.find('b').text())).toEqual([
+      '개념 카드',
+      '퀴즈 신고',
+    ])
+  })
+
+  it('AC31 실제 관리자 route는 관리 메뉴가 7개이고 관리자 홈이 맨 앞이다', async () => {
+    const { routes } = await import('@/router')
+    const { adminNavItems } = await import('@/utils/navItems')
+    const items = adminNavItems(routes.find((r) => r.path === '/admin'))
+
+    expect(items).toHaveLength(7)
+    expect(items[0]).toEqual({ label: '관리자 홈', to: { name: 'admin-home' } })
+  })
+})

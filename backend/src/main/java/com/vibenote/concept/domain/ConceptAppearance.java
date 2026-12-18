@@ -6,6 +6,7 @@ package com.vibenote.concept.domain;
  */
 public class ConceptAppearance {
 
+    private long conceptId;
     private long analysisId;
     private String analysisTitle;
     private Long fileId;
@@ -21,6 +22,15 @@ public class ConceptAppearance {
 
     public void setLineCount(Integer lineCount) {
         this.lineCount = lineCount;
+    }
+
+    /** 등장한 카드 id. 여러 카드를 한 번에 읽는 {@code findLatestAppearances}만 채운다 (NU-3 AC3). */
+    public long getConceptId() {
+        return conceptId;
+    }
+
+    public void setConceptId(long conceptId) {
+        this.conceptId = conceptId;
     }
 
     public long getAnalysisId() {

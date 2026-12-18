@@ -598,6 +598,28 @@ describe('InterviewAnswerBox 버전·힌트·꼬리 질문·타이머 (WP-9 AC39
     expect(wrapper.find('[data-latest] [data-elapsed]').text()).toBe('1분 5초')
   })
 
+  it('NU-3 AC29 타이머 선택지는 끄기·1분·2분·3분이고 기본은 끄기다', async () => {
+    const wrapper = await mountBox()
+    const options = wrapper.findAll('[data-input="timer"] option')
+    expect(options.map((o) => o.text())).toEqual(['끄기', '1분', '2분', '3분'])
+    expect(options.map((o) => o.element.value)).toEqual(['0', '60', '120', '180'])
+    expect(wrapper.find('[data-input="timer"]').element.value).toBe('0')
+  })
+
+  it('NU-3 AC29 옛 저장값 60·120은 1분·2분으로 읽고, 3분을 고르면 180이 남는다', async () => {
+    localStorage.setItem('vibenote.interviewTimer', '60')
+    const wrapper = await mountBox()
+    const select = wrapper.find('[data-input="timer"]')
+    expect(select.element.value).toBe('60')
+    expect(select.element.selectedOptions[0].text).toBe('1분')
+    await select.setValue('180')
+    expect(localStorage.getItem('vibenote.interviewTimer')).toBe('180')
+
+    localStorage.setItem('vibenote.interviewTimer', 'abc')
+    const fallback = await mountBox()
+    expect(fallback.find('[data-input="timer"]').element.value).toBe('0')
+  })
+
   it('AC42 저장된 타이머 값으로 시작한다', async () => {
     localStorage.setItem('vibenote.interviewTimer', '120')
     const wrapper = await mountBox()

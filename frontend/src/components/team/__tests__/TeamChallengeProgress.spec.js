@@ -55,13 +55,15 @@ describe('TeamChallengeProgress SC-24 (F-20c AC12)', () => {
     expect(wrapper.find('[data-role="goal"]').text()).toBe('정답률 80% 이상 · 11-24 ~ 11-30')
     expect(wrapper.find('[data-role="status"]').text()).toBe('6일 남음')
     expect(wrapper.find('[data-role="progress"]').text()).toBe('1/3명 달성')
-    const [owner, member, newbie] = wrapper.findAll('[data-challenge-member]')
+    // NU-3 A5: 멤버 결과는 도식의 점에 붙는다 (달성한 팀원이 앞)
+    const [member, owner, newbie] = wrapper.findAll('[data-challenge-member]')
     expect(owner.text()).toContain('vibecoder')
-    expect(owner.find('[data-role="result"]').text()).toBe('3/5 (60%)')
-    expect(owner.find('[data-role="member-achieved"]').exists()).toBe(false)
-    expect(member.find('[data-role="result"]').text()).toBe('2/3 (67%)')
-    expect(member.find('[data-role="member-achieved"]').text()).toBe('달성')
-    expect(newbie.find('[data-role="result"]').text()).toBe('기간 안 풀이 없음')
+    expect(owner.find('[data-role="result"]').text()).toBe('60%')
+    expect(owner.find('[data-role="result"]').attributes('title')).toBe('3/5 정답')
+    expect(owner.attributes('data-achieved')).toBe('false')
+    expect(member.find('[data-role="result"]').text()).toBe('67%')
+    expect(member.attributes('data-achieved')).toBe('true')
+    expect(newbie.find('[data-role="result"]').text()).toBe('풀이 없음')
   })
 
   it('AC12 예정은 D-n, 종료는 팀 달성·미달성 칩을 보여 준다', () => {
@@ -90,7 +92,7 @@ describe('팀 목표 길 (NU-1g AC-T5)', () => {
     vi.unstubAllGlobals()
   })
 
-  it('NU1g AC-T5 길 그림은 role=img 한 덩어리이고 달성한 팀원을 앞에 놓아 거기까지 채운다', async () => {
+  it('NU1g AC-T5 NU-3 A5 길은 팀원 목록(ol) 하나이고 달성한 팀원을 앞에 놓아 거기까지 채운다', async () => {
     const { mockIntersectionObserver, mockMatchMedia } =
       await import('@/components/motion/__tests__/motionEnv')
     mockMatchMedia()
@@ -98,7 +100,7 @@ describe('팀 목표 길 (NU-1g AC-T5)', () => {
     const wrapper = mount(TeamChallengeProgress, { props: { challenge: challenge() } })
     await nextTick()
     const path = wrapper.get('[data-role="goal-path"]')
-    expect(path.attributes('role')).toBe('img')
+    expect(path.element.tagName).toBe('OL')
     expect(path.attributes('aria-label')).toBe('팀원 3명 중 1명 달성')
     expect(path.attributes('data-drawn')).toBe('false')
     const stations = path.findAll('[data-station]')
@@ -111,8 +113,9 @@ describe('팀 목표 길 (NU-1g AC-T5)', () => {
     await nextTick()
     expect(wrapper.get('[data-role="goal-path"]').attributes('data-drawn')).toBe('true')
     expect(wrapper.get('[data-role="goal-line"]').classes()).toContain('scale-x-100')
-    // 읽기는 아래 글 목록이 맡는다 (기존 목록 유지)
+    // NU-3 A5: 따로 된 아래 목록 없이 길의 점이 곧 목록이다
     expect(wrapper.findAll('[data-challenge-member]')).toHaveLength(3)
+    expect(path.findAll('[data-challenge-member]')).toHaveLength(3)
   })
 
   it('NU1g AC-T5 "다시 보기"가 길을 처음(빈 길)부터 다시 그린다', async () => {
@@ -154,8 +157,29 @@ describe('팀 목표 길 (NU-1g AC-T5)', () => {
     })
     const crowded = many.findAll('[data-station] [data-role="station-label"]').map((s) => s.text())
     expect(crowded).toEqual(['○', '○', '–', '–', '–', '–', '–', '–'])
-    // 이름은 아래 글 목록에 그대로 있다
+    // 이름은 화면 읽기 프로그램용 글로 남는다
     expect(many.findAll('[data-challenge-member]')).toHaveLength(8)
+    expect(many.get('[data-challenge-member="100"]').text()).toContain('member0')
+    expect(few.find('[data-role="crowded-results"]').exists()).toBe(false)
+  })
+
+  it('NU-3 7명 이상이면 점 아래 접힌 "팀원별 결과 보기"에 이름·달성·결과를 눈으로도 보인다 (Codex P2)', () => {
+    const members = Array.from({ length: 7 }, (_, i) => ({
+      userId: 100 + i,
+      nickname: `김민${i}`,
+      role: 'MEMBER',
+      attempt: i === 0 ? { score: 4, total: 5 } : null,
+      achieved: i === 0,
+    }))
+    const many = mount(TeamChallengeProgress, {
+      props: { challenge: challenge({ members, memberCount: 7, achievedMemberCount: 1 }) },
+    })
+    const details = many.get('details[data-role="crowded-results"]')
+    expect(details.get('summary').text()).toBe('팀원별 결과 보기')
+    const rows = details.findAll('li').map((li) => li.text())
+    expect(rows).toHaveLength(7)
+    expect(rows[0]).toBe('○ 김민0 · 80%')
+    expect(rows[1]).toBe('– 김민1 · 풀이 없음')
   })
 
   it('NU1g AC-G3 동작 줄이기면 끝 상태이고 다시 보기 버튼이 없다', async () => {

@@ -7,7 +7,8 @@ export default [
     meta: {
       title: '팀',
       requiresAuth: true,
-      nav: { label: '팀', order: 8, show: 'user', group: 'together', icon: 'Users' },
+      // NU-3 AC7: 함께 묶음은 팀·커뮤니티 순 (커뮤니티 order 6 앞)
+      nav: { label: '팀', order: 5, show: 'user', group: 'together', icon: 'Users' },
     },
   },
   {

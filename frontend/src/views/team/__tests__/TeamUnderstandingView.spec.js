@@ -235,6 +235,21 @@ describe('TeamUnderstandingView SC-24 팀 목표 (F-20c AC12·AC13)', () => {
     expect(wrapper.findAll('[data-challenge-member]')).toHaveLength(2)
   })
 
+  it('AC21 A5 목표 진행은 도식 하나에 숫자를 붙여 한 번만 보인다 (따로 된 멤버 목록 없음)', async () => {
+    teamsApi.fetchTeamChallenges.mockResolvedValue([challenge()])
+    const { wrapper } = await mountAs(9)
+
+    const section = wrapper.get('[data-section="team-challenge"]')
+    expect(section.findAll('[data-role="progress"]')).toHaveLength(1)
+    const path = section.get('[data-role="goal-path"]')
+    // 멤버마다 점 하나: 이름·점수가 도식 안에 붙고, 같은 멤버가 다른 목록에 또 나오지 않는다
+    expect(section.findAll('[data-challenge-member]')).toHaveLength(2)
+    expect(path.findAll('[data-challenge-member]')).toHaveLength(2)
+    expect(path.get('[data-challenge-member="3"] [data-role="result"]').text()).toBe('80%')
+    expect(path.get('[data-challenge-member="9"] [data-role="result"]').text()).toBe('풀이 없음')
+    expect(section.text().match(/newbie/g)).toHaveLength(1)
+  })
+
   it('AC12 예정·진행 중이 없으면 가장 최근 종료 목표를 보여 준다', async () => {
     teamsApi.fetchTeamChallenges.mockResolvedValue([
       challenge({

@@ -135,4 +135,11 @@ public interface InterviewMapper {
 
     /** 실행기에서 시작한 시각 (UC-1 S2). 감시는 이 시각부터 재고, 시작 전 대기는 세지 않는다. 바꾼 행 수. */
     int markAnswerStarted(@Param("id") long id, @Param("now") LocalDateTime now);
+
+    /**
+     * 내 프로젝트별 설명 준비도 (NU-3 AC17). 최근에 분석한 프로젝트 순(최신 미삭제 분석 시각 내림차순, 같으면 프로젝트 id 내림차순) {@code
+     * limit}개, 프로젝트마다 그 최신 분석의 지금 질문 묶음(보관 제외)을 센다. 답은 원래 질문의 답(꼬리 답 제외)만 본다.
+     */
+    List<InterviewReadinessResponse.ProjectReadiness> findReadiness(
+            @Param("userId") long userId, @Param("limit") int limit);
 }

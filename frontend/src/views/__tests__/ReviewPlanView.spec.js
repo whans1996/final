@@ -95,7 +95,8 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     expect(wrapper.find('[data-action="prev"]').text()).toBe('◀ 이전 7일')
     expect(wrapper.find('[data-action="today"]').text()).toBe('오늘')
     // L-1b AC13: 오답 노트 링크
-    expect(wrapper.find('[data-action="wrong-notes"]').attributes('href')).toBe('/wrong-notes')
+    // NU-3 AC10: 앱 안 링크는 새 주소(복습 한 화면의 틀린 문항 탭)를 직접 가리킨다
+    expect(wrapper.find('[data-action="wrong-notes"]').attributes('href')).toBe('/review?tab=wrong')
     expect(wrapper.find('[data-action="next"]').text()).toBe('다음 7일 ▶')
 
     const overdue = wrapper.find('[data-section="overdue"]')
@@ -541,7 +542,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
         '읽음 · 퀴즈를 맞히면 학습함',
       )
       expect(item(wrapper, 4).find('[data-action="item-wrong-notes"]').attributes('href')).toBe(
-        '/wrong-notes',
+        '/review?tab=wrong',
       )
       expect(item(wrapper, 5).find('[data-learn-state]').text()).toBe('학습함')
       expect(item(wrapper, 6).find('[data-learn-state]').exists()).toBe(false)

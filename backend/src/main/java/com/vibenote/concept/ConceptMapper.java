@@ -99,6 +99,14 @@ public interface ConceptMapper {
             @Param("conceptId") long conceptId, @Param("userId") long userId);
 
     /**
+     * 카드마다 {@link #findAppearances}와 같은 조건·순서의 첫 위치(= 가장 최근 분석의 등장 위치) 하나 (NU-3 AC3 오늘 복습 "내 코드").
+     * conceptId를 채운다. conceptIds는 비지 않는다.
+     */
+    List<ConceptAppearance> findLatestAppearances(
+            @Param("conceptIds") java.util.Collection<Long> conceptIds,
+            @Param("userId") long userId);
+
+    /**
      * 모든 회원의 삭제되지 않은 DONE 분석에서 카드와 함께 연결된 PUBLISHED 카드. 함께 등장한 분석 수 → 찜 수 → 평점 → id 순 (F-10 AC6).
      * 요약 컬럼만 채운다.
      */

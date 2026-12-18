@@ -15,6 +15,6 @@ export default [
     path: '/projects/:id(\\d+)/interview',
     name: 'project-interview',
     component: () => import('@/views/interview/ProjectInterviewView.vue'),
-    meta: { title: '면접 준비', requiresAuth: true },
+    meta: { title: '면접 준비', requiresAuth: true, navSection: 'interview' },
   },
 ]

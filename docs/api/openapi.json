@@ -4778,6 +4778,20 @@
         "required" : [ "answers", "category", "concepts", "evidence", "id", "keyPoints", "no", "question" ],
         "type" : "object"
       },
+      "InterviewReadinessResponse" : {
+        "description" : "내 프로젝트별 설명(면접) 준비도",
+        "properties" : {
+          "projects" : {
+            "description" : "최근에 분석한 프로젝트 순, 최대 limit개",
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectReadiness"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "projects" ],
+        "type" : "object"
+      },
       "InterviewResponse" : {
         "description" : "면접 예상 질문",
         "properties" : {
@@ -6463,6 +6477,47 @@
           }
         },
         "required" : [ "completedAt", "endDate", "goalType", "goalValue", "id", "imageUrl", "joinedAt", "progress", "startDate", "status", "title" ],
+        "type" : "object"
+      },
+      "MyCodeResponse" : {
+        "description" : "이 개념이 내 코드에 나온 가장 최근 위치",
+        "properties" : {
+          "analysisId" : {
+            "description" : "분석 ID",
+            "example" : 31,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "analysisTitle" : {
+            "description" : "분석 제목 (없으면 프로젝트 이름, 둘 다 없으면 \"제목 없는 분석\")",
+            "example" : "studymate",
+            "type" : "string"
+          },
+          "endLine" : {
+            "description" : "끝 줄. startLine이 null이면 null",
+            "example" : 40,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "fileId" : {
+            "description" : "등장한 파일 ID (파일을 특정하지 못했으면 null)",
+            "example" : 412,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "filePath" : {
+            "description" : "등장한 파일 경로 (fileId가 null이면 null)",
+            "example" : "src/main/java/com/studymate/auth/JwtProvider.java",
+            "type" : [ "string", "null" ]
+          },
+          "startLine" : {
+            "description" : "첫 줄 (1부터). 줄 범위가 그 파일 안일 때만, 아니면 null",
+            "example" : 24,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "analysisId", "analysisTitle", "endLine", "fileId", "filePath", "startLine" ],
         "type" : "object"
       },
       "MyLearningResponse" : {
@@ -8593,6 +8648,54 @@
         "required" : [ "analyses", "createdAt", "id", "name", "sourceType", "versions" ],
         "type" : "object"
       },
+      "ProjectReadiness" : {
+        "description" : "프로젝트 하나의 설명 준비도",
+        "properties" : {
+          "analysisId" : {
+            "description" : "그 프로젝트의 가장 최근 분석 ID (면접 질문 기준)",
+            "example" : 31,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "analysisStatus" : {
+            "description" : "그 분석의 진행 상태",
+            "enum" : [ "QUEUED", "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
+            "example" : "DONE",
+            "type" : "string"
+          },
+          "answeredCount" : {
+            "description" : "내 답이 하나라도 있는 질문 수 (꼬리 질문 답은 세지 않는다)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "goodCount" : {
+            "description" : "가장 최근 DONE 피드백 등급이 GOOD인 질문 수 (원래 질문의 답 기준, 꼬리 답 제외)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "projectId" : {
+            "description" : "프로젝트 ID",
+            "example" : 5,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "projectName" : {
+            "description" : "프로젝트 이름",
+            "example" : "studymate",
+            "type" : "string"
+          },
+          "questionCount" : {
+            "description" : "지금 면접 질문 수 (보관한 옛 묶음 제외). 질문을 만들지 않았으면 0",
+            "example" : 12,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "analysisId", "analysisStatus", "answeredCount", "goodCount", "projectId", "projectName", "questionCount" ],
+        "type" : "object"
+      },
       "ProjectSummaryResponse" : {
         "description" : "프로젝트 목록 항목",
         "properties" : {
@@ -8954,6 +9057,41 @@
         "required" : [ "attemptId", "createdAt", "score", "total" ],
         "type" : "object"
       },
+      "QuizEvidenceResponse" : {
+        "description" : "문항 근거 코드 위치",
+        "properties" : {
+          "endLine" : {
+            "description" : "인용의 끝 줄. startLine이 null이면 null",
+            "example" : 31,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "fileId" : {
+            "description" : "그 분석에서 같은 경로의 파일 ID",
+            "example" : 412,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "path" : {
+            "description" : "근거 파일 경로",
+            "example" : "src/main/java/com/studymate/study/StudyService.java",
+            "type" : "string"
+          },
+          "quote" : {
+            "description" : "근거 인용 (원문 1~5줄, 줄 앞 번호를 뗀 것)",
+            "example" : "studyMapper.insert(study);",
+            "type" : "string"
+          },
+          "startLine" : {
+            "description" : "원문에서 인용을 찾은 첫 줄 (1부터). 원문에서 못 찾으면 null",
+            "example" : 31,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "endLine", "fileId", "path", "quote", "startLine" ],
+        "type" : "object"
+      },
       "QuizMoreRequest" : {
         "description" : "문항 더 만들기 옵션",
         "properties" : {
@@ -9190,6 +9328,14 @@
             "description" : "맞혔는지",
             "example" : false,
             "type" : "boolean"
+          },
+          "evidence" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/QuizEvidenceResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "문항 근거의 내 코드 위치 (NU-3 AC1). 근거가 없거나 경로가 분석 파일에 없으면 null, 인용을 원문에서 못 찾으면 줄만 null"
           },
           "explanation" : {
             "description" : "해설",
@@ -11867,6 +12013,14 @@
             "description" : "평가별 다음 복습 날짜 (AC3과 같음)",
             "type" : "object"
           },
+          "myCode" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MyCodeResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "이 개념이 내 분석에 나온 가장 최근 위치 (NU-3 AC3, F-10 등장 위치와 같은 규칙). 내 분석에 나온 적이 없으면 null"
+          },
           "myQuestions" : {
             "description" : "그 카드의 내 문항 (I5)",
             "items" : {
@@ -12481,6 +12635,14 @@
           "code" : {
             "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null",
             "type" : [ "string", "null" ]
+          },
+          "evidence" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/QuizEvidenceResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "문항 근거의 내 코드 위치 (NU-3 AC2, 채점 결과와 같은 규칙). 근거가 없거나 경로가 분석 파일에 없으면 null, 인용을 원문에서 못 찾으면 줄만 null"
           },
           "explanation" : {
             "description" : "해설",
@@ -25921,6 +26083,58 @@
         },
         "summary" : "내 챌린지",
         "tags" : [ "챌린지" ]
+      }
+    },
+    "/api/users/me/interview-readiness" : {
+      "get" : {
+        "description" : "최근에 분석한 내 프로젝트 순으로, 프로젝트마다 가장 최근(미삭제) 분석의 지금 면접 질문 수·답한 질문 수·잘 답한(가장 최근 DONE 피드백이 GOOD) 질문 수를 준다. 질문을 만들지 않았으면 셋 다 0이다 (NU-3 AC17).",
+        "operationId" : "readiness",
+        "parameters" : [ {
+          "description" : "프로젝트 수 (1~10, 기본 3)",
+          "example" : 3,
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InterviewReadinessResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "limit가 1~10 밖이거나 숫자가 아님 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰 (AUTH_401)"
+          }
+        },
+        "summary" : "내 프로젝트별 설명 준비도",
+        "tags" : [ "회원" ]
       }
     },
     "/api/users/me/job-map" : {

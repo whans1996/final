@@ -1,0 +1,132 @@
+<script setup>
+// 대시보드 ② 내 프로젝트 (NU-3 AC17). GET /api/users/me/interview-readiness?limit=3 한 번으로
+// 최근 프로젝트 최대 3개를 행으로 보인다: 프로젝트 이름 · 최근 분석 상태(분석 결과 링크) · 설명 준비도
+// "질문 n · 답한 질문 m · 잘 답한 질문 k"와 막대 하나(옅은 칸 = 답한 질문, 진한 칸 = 잘 답한 질문) · "면접 연습 →".
+// 질문이 없으면 막대 없이 "면접 질문 만들기 →". 실패는 이 구역에만 오류와 다시 시도를 보인다.
+// 빈 상태의 분석 요청은 글자 링크다 (AC15: 대시보드 주 버튼은 오늘의 길의 "내 코드 분석 요청" 하나).
+import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { fetchInterviewReadiness } from '@/api/users'
+import { errorMessage } from '@/api/http'
+import BaseBadge from '@/components/common/BaseBadge.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import { useLatestRequest } from '@/composables/useLatestRequest'
+import { STATUS_LABELS, statusTone } from '@/utils/analysisStatus'
+
+const LIMIT = 3
+
+const data = ref(null)
+const loading = ref(true)
+const error = ref('')
+const latest = useLatestRequest()
+
+async function load() {
+  const request = latest.begin()
+  loading.value = true
+  error.value = ''
+  try {
+    const result = await fetchInterviewReadiness({ limit: LIMIT }, { signal: request.signal })
+    if (!request.isCurrent()) return
+    data.value = result
+  } catch (e) {
+    if (!request.isCurrent()) return
+    error.value = errorMessage(e)
+  } finally {
+    if (request.isCurrent()) loading.value = false
+  }
+}
+load()
+
+const projects = computed(() => (data.value?.projects ?? []).slice(0, LIMIT))
+
+const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) / total) * 100) : 0)
+</script>
+
+<template>
+  <div class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="m-0">내 프로젝트</h2>
+      <RouterLink to="/analyses" class="text-sm" data-action="all-projects"
+        >내 프로젝트 전체</RouterLink
+      >
+    </div>
+
+    <p v-if="loading" role="status" class="m-0 text-text-muted">불러오는 중…</p>
+    <div v-else-if="error">
+      <p class="mb-2 text-danger" role="alert">{{ error }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-projects" @click="load">
+        다시 시도
+      </BaseButton>
+    </div>
+    <p v-else-if="projects.length === 0" class="m-0 text-text-muted" data-message="projects-empty">
+      아직 분석한 프로젝트가 없어요.
+      <RouterLink to="/analyses/new" class="font-semibold">첫 분석을 요청해 보세요</RouterLink>
+    </p>
+    <ul v-else class="m-0 flex list-none flex-col p-0">
+      <li
+        v-for="p in projects"
+        :key="p.projectId"
+        class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:gap-4"
+        :data-project-row="p.projectId"
+      >
+        <div class="flex min-w-0 flex-col gap-1 sm:w-56 sm:shrink-0">
+          <strong class="wrap-anywhere">{{ p.projectName }}</strong>
+          <RouterLink
+            v-if="p.analysisId"
+            :to="`/analyses/${p.analysisId}`"
+            class="self-start text-sm no-underline"
+            data-action="open-analysis"
+          >
+            <BaseBadge :tone="statusTone(p.analysisStatus)">
+              {{ STATUS_LABELS[p.analysisStatus] ?? p.analysisStatus }}
+            </BaseBadge>
+          </RouterLink>
+          <span v-else class="text-sm text-text-muted">분석 없음</span>
+        </div>
+
+        <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span class="font-num text-sm" data-role="readiness"
+            >질문 {{ p.questionCount }} · 답한 질문 {{ p.answeredCount }} · 잘 답한 질문
+            {{ p.goodCount }}</span
+          >
+          <div
+            v-if="p.questionCount > 0"
+            role="progressbar"
+            aria-label="설명 준비도"
+            aria-valuemin="0"
+            :aria-valuemax="p.questionCount"
+            :aria-valuenow="Math.min(p.goodCount, p.questionCount)"
+            :aria-valuetext="`질문 ${p.questionCount}개 중 답한 질문 ${p.answeredCount}개, 잘 답한 질문 ${p.goodCount}개`"
+            class="relative h-2 w-full max-w-72 overflow-hidden rounded-full border border-border-input bg-surface"
+          >
+            <span
+              class="absolute inset-y-0 left-0 bg-primary-soft"
+              data-role="answered-fill"
+              :style="{ width: `${percent(p.answeredCount, p.questionCount)}%` }"
+            />
+            <span
+              class="absolute inset-y-0 left-0 bg-evidence"
+              data-role="good-fill"
+              :style="{ width: `${percent(p.goodCount, p.questionCount)}%` }"
+            />
+          </div>
+        </div>
+
+        <RouterLink
+          v-if="p.questionCount > 0"
+          :to="`/projects/${p.projectId}/interview`"
+          class="shrink-0 text-sm font-semibold"
+          data-action="practice-interview"
+          >면접 연습 →</RouterLink
+        >
+        <RouterLink
+          v-else
+          :to="`/projects/${p.projectId}/interview`"
+          class="shrink-0 text-sm font-semibold"
+          data-action="make-questions"
+          >면접 질문 만들기 →</RouterLink
+        >
+      </li>
+    </ul>
+  </div>
+</template>

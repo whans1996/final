@@ -65,18 +65,17 @@ describe('PeopleView (WP-13b AC19)', () => {
     vi.useRealTimers()
   })
 
-  it('AC19 회원 메뉴 "함께하는 사람"(함께 묶음)이고 비회원은 로그인 화면으로 간다', () => {
-    const route = routes.find((r) => r.path === '/people')
-    expect(route.meta.nav).toMatchObject({
-      label: '함께하는 사람',
-      show: 'user',
-      group: 'together',
-    })
-    expect(route.meta.requiresAuth).toBe(true)
-    expect(authGuard({ meta: route.meta, fullPath: '/people' }, { isLoggedIn: false })).toEqual({
-      name: 'login',
-      query: { redirect: '/people' },
-    })
+  // NU-3 AC10·AC11: 옆 메뉴 "함께하는 사람"은 피드의 "사람 찾기" 탭이 됐다. /people은 그리로 보내고 피드는 로그인이 필요하다
+  it('AC19 /people은 피드 "사람 찾기" 탭(/feed?tab=people)으로 가고 그 화면은 비회원이면 로그인 화면으로 간다', async () => {
+    usersApi.searchUsers.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+    const { router } = await mountPeople('/people?q=스프링')
+    expect(router.currentRoute.value.path).toBe('/feed')
+    expect(router.currentRoute.value.query).toEqual({ q: '스프링', tab: 'people' })
+    const feed = routes.find((r) => r.path === '/feed')
+    expect(feed.meta.requiresAuth).toBe(true)
+    expect(
+      authGuard({ meta: feed.meta, fullPath: '/feed?tab=people' }, { isLoggedIn: false }),
+    ).toEqual({ name: 'login', query: { redirect: '/feed?tab=people' } })
   })
 
   it('AC19 검색어가 없으면 추천 목록과 이유 문구를 보인다', async () => {
