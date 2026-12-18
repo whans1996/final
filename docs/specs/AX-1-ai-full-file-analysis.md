@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #539) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | AX-1 (트랙 `8 AI 확장`, 기획서 **F-34** AI 전체 파일 해설) |
 | 우선순위 | 기능 동결(12/14) 예외 — 12-16 사용자 지시 ("비용·기간·동결은 무시", 결정로그 12-16) |
 | 영역 오너 | A 김동환 (AI·분석·학습 루프). 결과 화면·개념·Q&A 화면도 A가 처리하고, 공통 컴포넌트(F-29)를 바꾸면 PR에서 김준섭을 @멘션 |
@@ -457,10 +457,10 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 - [x] C6 결과 화면 정리 (AC40~AC43, AC44는 아래 `demo.mjs --ci` 항목). 머리 바는 `ResultHeaderBar`(상태·"분석 완료"·수준 ▾·다음 할 일 링크 하나), ▾ 안에 커버리지 문구·"어떻게 골랐나요?"·수준 3칸. 관리·공유는 제목 옆 ⋯. 탭 묶음 이름은 탭 글에 섞이지 않게 묶음 첫 탭의 `::before`(대체 글 "")로 그린다(`data-group-label`). 개요는 `ProjectGlance` 접힘 카드(?glance=1·샘플이면 펼침), 옛 "바뀐 부분" 탭 컴포넌트(`AnalysisChangesTab`)는 지웠다(줄 비교는 지도 파일 패널 AC33). 샘플 띠 1단계는 코드 지도 탭
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] 평가 러너·fixture 출처 (AC45·AC46). 러너는 `-Pstage=digest`(수준 없이 한 번, `DigestEvalProbe`가 앱의 `DigestGenerator`로 모든 파일을 요약하고 검사 전 초안으로 이름 실존률·근거 줄 유효율·층 일치율·태그 준수율·스키마 적합률·추정 비율·파일당 토큰을 잰다). module·route·concept_expand·file_self_explain 단계 지표는 이 PR에 넣지 않고 follow-up 이슈로 남겼다(실호출 평가 때 같이). 출처는 `prompt-eval/fixture-provenance.json` + `FixtureProvenanceTest`(출처가 self·dev인지, 새 단계 프롬프트·fixture·스키마·태그 목록에 eval 저장소 이름이 없는지)
-- [ ] contract-checker 통과
-- [ ] ui-verifier 통과 (데스크톱·모바일, 밝음·어두움)
+- [x] contract-checker 통과
+- [x] ui-verifier 통과 (데스크톱·모바일, 밝음·어두움)
 - [x] `demo.mjs --ci` 6장면 통과 (12-18 로컬 local,demo + 임시 MySQL. 장면 3은 C2부터 코드 지도 기본 보기가 층 지도라 "파일 관계" 보기로 바꾼 뒤 흐름을 겹친다)
-- [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (1.3절 4)
-- [ ] PR CI 초록 + Codex COMPLETE
-- [ ] 상태 DONE (PR 머지 후)
+- [x] reviewer 지적 사항 반영 (반드시 수정 4건, 권장 7건 반영·3건 #538)
+- [x] 산출물 반영 (1.3절 4): 01·03·06·07·08·Schema.sql. 전체 관계도 `diagrams/erd.png`는 ST-1 재생성 때
+- [x] PR CI 초록 + Codex COMPLETE (재리뷰 10회, head `e4fcc4f`. 5회 상한은 12-18 사용자 지시로 넘김, 남은 P2는 #540)
+- [x] 상태 DONE (PR 머지 후)
