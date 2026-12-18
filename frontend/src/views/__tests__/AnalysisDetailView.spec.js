@@ -1448,8 +1448,10 @@ describe('AnalysisDetailView 면접 준비 탭 (I-1a AC12·AC13·AC15)', () => {
 
     const { router } = await mountDetail('/analyses/42?tab=interview')
 
-    // 면접 화면은 지연 import라 이동이 끝날 때까지 기다린다
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('project-interview'))
+    // 면접 화면은 지연 import라 이동이 끝날 때까지 기다린다. PC 부하 때 첫 import가 1초를 넘어 넉넉히 둔다 (#522 유형)
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('project-interview'), {
+      timeout: 10000,
+    })
     expect(router.currentRoute.value.params.id).toBe('9')
     expect(interviewsApi.fetchInterview).not.toHaveBeenCalled()
   })

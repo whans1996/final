@@ -356,26 +356,27 @@ public class FullAnalysisJob {
         List<ModuleGrouper.Module> modules = ModuleGrouper.group(files);
         Map<Long, DigestBrief> briefs = new HashMap<>();
         mapper.findBriefs(run.analysisId).forEach(b -> briefs.put(b.fileId(), b));
-        int total = modules.size();
-        run.set(FullRunPhase.MODULE, "RUNNING", 0, total, 0);
-        run.progress(FullRunPhase.MODULE, 0);
         Map<LayerGroup, List<ModuleGrouper.Module>> byGroup =
                 new java.util.EnumMap<>(LayerGroup.class);
         modules.forEach(m -> byGroup.computeIfAbsent(m.group(), g -> new ArrayList<>()).add(m));
+        // 모듈 요약과 층 요약을 함께 센다: 층 요약이 빠져도 PARTIAL이 되어 다시 채우기로 복구한다 (AC13, Codex 리뷰)
+        int total = modules.size() + byGroup.size();
+        run.set(FullRunPhase.MODULE, "RUNNING", 0, total, 0);
+        run.progress(FullRunPhase.MODULE, 0);
         List<ModuleRow> rows = new ArrayList<>();
         int done = 0;
         int failed = 0;
         for (Map.Entry<LayerGroup, List<ModuleGrouper.Module>> e : byGroup.entrySet()) {
             if (run.budgetOut.get() || run.stopped.get()) {
-                failed += e.getValue().size();
+                failed += e.getValue().size() + 1;
                 continue;
             }
             ModuleSummarizer.Result r =
                     moduleSummarizer.summarize(
                             ctx, e.getKey(), e.getValue(), briefs, ex -> budgetCheck(run, ex));
             rows.addAll(r.rows());
-            failed += r.failed();
-            done += e.getValue().size() - r.failed();
+            failed += r.failed() + r.layerFailed();
+            done += e.getValue().size() - r.failed() + 1 - r.layerFailed();
             run.set(FullRunPhase.MODULE, "RUNNING", done, total, failed);
             run.progress(FullRunPhase.MODULE, r.tokens());
         }

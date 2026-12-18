@@ -17,7 +17,7 @@ defineEmits(['restart'])
 
 const PHASE_TEXT = {
   DIGEST: (p) => `파일 ${p.total}개 중 ${p.done}개 해설`,
-  MODULE: (p) => `모듈 ${p.total}개 중 ${p.done}개 요약`,
+  MODULE: (p) => `모듈·층 ${p.total}개 중 ${p.done}개 요약`,
 }
 
 const status = computed(() => props.run?.status ?? null)

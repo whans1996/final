@@ -652,6 +652,58 @@ class FullRunIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void AC13_층_요약_호출이_실패하면_모듈_요약은_남기고_MODULE과_실행은_PARTIAL이다_Codex_리뷰() {
+        long me = user("ac13f");
+        long first = analysis(me, true, false);
+        file(first, "be/web/TodoController.java", "controller", true, java("TodoController"));
+        file(first, "be/web/UserController.java", "controller", false, java("UserController"));
+        file(first, "be/api/ApiController.java", "controller", false, java("ApiController"));
+        file(first, "be/api/HookController.java", "controller", false, java("HookController"));
+        runNow(first);
+        org.mockito.Mockito.reset(llmClient);
+
+        long second = analysis(me, true, false);
+        file(second, "be/web/TodoController.java", "controller", true, java("TodoController"));
+        file(second, "be/web/UserController.java", "controller", false, java("UserController"));
+        file(second, "be/api/HookController.java", "controller", false, java("HookController"));
+        file(
+                second,
+                "be/api/ApiController.java",
+                "controller",
+                false,
+                java("ApiController") + "// changed\n");
+        // 캐시된 모듈(be/web)이 있어 층 요약은 따로 부른다. 그 호출(모듈 요약 줄을 보낸 것)만 실패한다
+        doAnswer(
+                        inv -> {
+                            LlmRequest req = inv.getArgument(0);
+                            if (req.stage() == LlmStage.MODULE
+                                    && req.prompt().contains("(모듈 요약)")) {
+                                throw new IllegalStateException("layer down");
+                            }
+                            return inv.callRealMethod();
+                        })
+                .when(llmClient)
+                .complete(any());
+        runNow(second);
+
+        assertThat(mapper.findModules(second))
+                .filteredOn(m -> !m.moduleKey().startsWith(ModuleRow.LAYER_PREFIX))
+                .isNotEmpty()
+                .allMatch(m -> m.summary() != null);
+        assertThat(mapper.findModules(second))
+                .filteredOn(m -> m.moduleKey().startsWith(ModuleRow.LAYER_PREFIX))
+                .allMatch(m -> m.summary() == null);
+        PhaseProgress p =
+                FullRunJson.phases(run(second).phases()).stream()
+                        .filter(x -> x.phase().equals("MODULE"))
+                        .findFirst()
+                        .orElseThrow();
+        assertThat(p.status()).isEqualTo("PARTIAL");
+        assertThat(p.failed()).isEqualTo(1);
+        assertThat(run(second).status()).isEqualTo("PARTIAL");
+    }
+
+    @Test
     void AC5_실행이_멈추면_아직_호출하지_않은_요약_묶음은_부르지_않는다_PR_리뷰() {
         long me = user("ac5stop");
         long id = analysis(me, true, false);

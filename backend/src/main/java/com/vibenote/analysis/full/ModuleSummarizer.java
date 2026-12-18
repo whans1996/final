@@ -31,7 +31,12 @@ class ModuleSummarizer {
     static final String PROMPT_VERSION = "module-v1";
 
     /** 층 묶음 하나의 결과. rows에 없는 모듈은 요약하지 못한 것이다 (failed). */
-    record Result(List<ModuleRow> rows, int failed, long tokens) {}
+    /**
+     * @param failed 요약을 받지 못한 모듈 수
+     * @param layerFailed 층 요약을 받지 못했으면 1 (모듈이 있는 층에서만). 실행을 PARTIAL로 남겨 다시 채우기로 복구하게 한다 (AC13,
+     *     Codex 리뷰)
+     */
+    record Result(List<ModuleRow> rows, int failed, int layerFailed, long tokens) {}
 
     private final LlmCallGate gate;
     private final PromptTemplates templates;
@@ -233,7 +238,7 @@ class ModuleSummarizer {
                         layerSummary == null || !layerComplete ? null : layerCacheKey,
                         PROMPT_VERSION,
                         layerModel));
-        return new Result(rows, failed, tokens);
+        return new Result(rows, failed, layerSummary == null && !modules.isEmpty() ? 1 : 0, tokens);
     }
 
     private static boolean layerGrounded(
