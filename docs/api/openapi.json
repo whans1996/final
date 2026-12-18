@@ -1176,7 +1176,7 @@
         "description" : "프로젝트 개요 (AI 생성 + 규칙 기반 API 목록)",
         "properties" : {
           "apis" : {
-            "description" : "컨트롤러 매핑 어노테이션으로 탐지한 API (path → method 순, 최대 50개)",
+            "description" : "컨트롤러 매핑 어노테이션으로 탐지한 API (path → method 순, 관리자 API는 뒤, 최대 300개)",
             "items" : {
               "$ref" : "#/components/schemas/ApiEndpoint"
             },

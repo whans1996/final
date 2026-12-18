@@ -141,10 +141,12 @@ class ApiDetectorTest {
     }
 
     @Test
-    void AC7_중복을_제거하고_50개로_자른다() {
+    void AC7_중복을_제거하고_상한으로_자른다() {
+        // AU-1 AC27: 상한을 50에서 MAX_APIS(300)로 올렸다
+        int n = ApiDetector.MAX_APIS + 10;
         StringBuilder code = new StringBuilder("@RequestMapping(\"/api\")\nclass A {\n");
-        for (int i = 0; i < 60; i++) {
-            code.append(String.format("  @GetMapping(\"/r%02d\") void m%d() {}%n", i, i));
+        for (int i = 0; i < n; i++) {
+            code.append(String.format("  @GetMapping(\"/r%03d\") void m%d() {}%n", i, i));
         }
         code.append("}\n");
         List<AnalysisFile> files = new ArrayList<>();
@@ -153,9 +155,10 @@ class ApiDetectorTest {
 
         List<ApiEndpoint> apis = ApiDetector.detect(files);
 
-        assertThat(apis).hasSize(50).doesNotHaveDuplicates();
-        assertThat(apis.get(0)).isEqualTo(new ApiEndpoint("GET", "/api/r00", 1L));
-        assertThat(apis.get(49).path()).isEqualTo("/api/r49");
+        assertThat(apis).hasSize(ApiDetector.MAX_APIS).doesNotHaveDuplicates();
+        assertThat(apis.get(0)).isEqualTo(new ApiEndpoint("GET", "/api/r000", 1L));
+        assertThat(apis.get(ApiDetector.MAX_APIS - 1).path())
+                .isEqualTo("/api/r%03d".formatted(ApiDetector.MAX_APIS - 1));
     }
 
     @Test
@@ -165,12 +168,12 @@ class ApiDetectorTest {
         assertThat(ApiDetector.scan(List.of(controller(1, literal))).incomplete()).isFalse();
 
         StringBuilder many = new StringBuilder("class A {\n");
-        for (int i = 0; i < 51; i++) {
-            many.append(String.format("  @GetMapping(\"/r%02d\") void m%d() {}%n", i, i));
+        for (int i = 0; i <= ApiDetector.MAX_APIS; i++) {
+            many.append(String.format("  @GetMapping(\"/r%03d\") void m%d() {}%n", i, i));
         }
         many.append("}\n");
         ApiDetector.Detection truncated = ApiDetector.scan(List.of(controller(1, many.toString())));
-        assertThat(truncated.apis()).hasSize(50);
+        assertThat(truncated.apis()).hasSize(ApiDetector.MAX_APIS);
         assertThat(truncated.incomplete()).isTrue();
 
         String constantMethod = "class A {\n  @GetMapping(Paths.X) void a() {}\n}\n";
@@ -380,5 +383,21 @@ class ApiDetectorTest {
 
         assertThat(api.fileSelected()).isNull();
         assertThat(api.fileId()).isEqualTo(1L);
+    }
+
+    @Test
+    void AU1_AC27_50개를_넘어도_모두_주고_관리자_API는_뒤로_보낸다() {
+        StringBuilder many = new StringBuilder("@RestController class Many {\n");
+        for (int i = 0; i < 80; i++) {
+            many.append("@GetMapping(\"/api/x%02d\") void m%d() {}\n".formatted(i, i));
+        }
+        many.append("@GetMapping(\"/api/admin/users\") void admin() {}\n");
+        many.append("@GetMapping(\"/api/zoo\") void zoo() {}\n}");
+
+        List<ApiEndpoint> apis = ApiDetector.scan(List.of(controller(1, many.toString()))).apis();
+
+        assertThat(apis).hasSize(82);
+        assertThat(apis.getLast().path()).isEqualTo("/api/admin/users");
+        assertThat(apis.get(apis.size() - 2).path()).isEqualTo("/api/zoo");
     }
 }

@@ -39,8 +39,8 @@ public record AnalysisOverview(
                                 @Schema(
                                         requiredMode = Schema.RequiredMode.REQUIRED,
                                         description =
-                                                "컨트롤러 매핑 어노테이션으로 탐지한 API (path → method 순, 최대"
-                                                        + " 50개)"))
+                                                "컨트롤러 매핑 어노테이션으로 탐지한 API (path → method 순, 관리자 API는"
+                                                        + " 뒤, 최대 300개)"))
                 List<ApiEndpoint> apis,
         @Schema(
                         description = "프로젝트를 관통하는 비유 (WP-6 F2). 입문 개요에만 있고 주니어·숙련·옛 분석·검증 실패면 null",
