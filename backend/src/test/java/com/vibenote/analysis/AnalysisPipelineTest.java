@@ -3,6 +3,7 @@ package com.vibenote.analysis;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.inOrder;
 
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.fetch.FakeRepositoryServer;
+import com.vibenote.analysis.pipeline.ExcludedFiles;
 import com.vibenote.common.Level;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -528,7 +530,7 @@ class AnalysisPipelineTest extends AnalysisTestSupport {
         long id = prepare(createUser("ac10error", "JUNIOR"), zip(springProject()));
         doThrow(new IllegalStateException("db down"))
                 .when(analysisService)
-                .saveFiles(anyLong(), anyList(), anyInt());
+                .saveFiles(anyLong(), anyList(), anyInt(), any(ExcludedFiles.class));
 
         pipeline.run(id);
 
@@ -551,7 +553,7 @@ class AnalysisPipelineTest extends AnalysisTestSupport {
         long id = prepare(createUser("ac10fatal", "JUNIOR"), zip(springProject()));
         doThrow(new StackOverflowError())
                 .when(analysisService)
-                .saveFiles(anyLong(), anyList(), anyInt());
+                .saveFiles(anyLong(), anyList(), anyInt(), any(ExcludedFiles.class));
 
         assertThatThrownBy(() -> pipeline.run(id)).isInstanceOf(StackOverflowError.class);
 

@@ -167,7 +167,8 @@ analysis:
     gitlab-api-base: https://gitlab.com/api/v4
     allowed-hosts: [api.github.com, codeload.github.com, gitlab.com]
     github-token: ${GITHUB_TOKEN:}
-    max-archive-bytes: 30MB
+    # AU-1 AC15: 아카이브는 디스크에 받고 코드 확장자만 인덱스(max-index-bytes)에 넣으므로 이미지가 큰 저장소도 받게 200MB
+    max-archive-bytes: 200MB
     connect-timeout: 5s
     timeout: 60s
     max-redirects: 3

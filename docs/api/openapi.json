@@ -1274,7 +1274,7 @@
           },
           "errorMessage" : {
             "description" : "사용자에게 보여 줄 실패 사유. FAILED가 아니면 null",
-            "example" : "저장소 아카이브가 30MB를 넘습니다. ZIP으로 필요한 코드만 올려 주세요.",
+            "example" : "저장소 아카이브가 200MB를 넘습니다. ZIP으로 필요한 코드만 올려 주세요.",
             "type" : [ "string", "null" ]
           },
           "estimatedSecondsLeft" : {
@@ -1288,6 +1288,17 @@
             "example" : 6,
             "format" : "int32",
             "type" : "integer"
+          },
+          "fullAnalysis" : {
+            "description" : "모든 파일 해설을 켜고 요청했는지 (AX-1 AC1, AU-1 AC17 예상 시간 계산)",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "indexedFileCount" : {
+            "description" : "인덱스에 담은 파일 수 (AU-1 AC17 예상 시간 계산). SELECTING 전이면 null",
+            "example" : 1450,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "overviewReady" : {
             "description" : "개요가 저장되었는지. EXPLAINING 중 true가 되면 화면이 개요를 먼저 보여 준다 (F-28a, #113)",
@@ -1350,7 +1361,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "analysisId", "explainedFileCount", "overviewReady", "progress", "recentFiles", "selectedFileCount", "status", "updatedAt" ],
+        "required" : [ "analysisId", "explainedFileCount", "fullAnalysis", "overviewReady", "progress", "recentFiles", "selectedFileCount", "status", "updatedAt" ],
         "type" : "object"
       },
       "AnalysisStructureResponse" : {
@@ -3275,6 +3286,32 @@
         "required" : [ "path", "quote" ],
         "type" : "object"
       },
+      "ExcludedFilesResponse" : {
+        "description" : "인덱스 상한(개수·합계·단일 파일 크기)으로 뺀 파일",
+        "properties" : {
+          "groups" : {
+            "description" : "폴더별 묶음 (경로 수 많은 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/Group"
+            },
+            "type" : "array"
+          },
+          "shown" : {
+            "description" : "목록에 담은 경로 수 (최대 200. AU-1 전 분석은 0)",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "뺀 파일 수 (분석 결과의 \"N개 파일은 제외했어요\"와 같다)",
+            "example" : 487,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "groups", "shown", "total" ],
+        "type" : "object"
+      },
       "ExplanationNoteRequest" : {
         "description" : "설명 문단 고치기·메모. text·memo가 null이면 그것을 지우고 둘 다 null이면 행을 지운다",
         "properties" : {
@@ -4346,6 +4383,32 @@
           }
         },
         "required" : [ "dates", "planId", "step", "targetDate" ],
+        "type" : "object"
+      },
+      "Group" : {
+        "description" : "폴더 하나의 뺀 파일",
+        "properties" : {
+          "count" : {
+            "description" : "목록에 담은 이 폴더의 경로 수",
+            "example" : 120,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "folder" : {
+            "description" : "폴더 (앞 3단계, 루트 파일은 빈 문자열)",
+            "example" : "backend/src/test",
+            "type" : "string"
+          },
+          "paths" : {
+            "description" : "경로 (읽는 순서)",
+            "example" : [ "backend/src/test/java/a/ATest.java" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "count", "folder", "paths" ],
         "type" : "object"
       },
       "HiddenConceptItem" : {
@@ -15454,6 +15517,55 @@
           }
         },
         "summary" : "자소서 검증 요청",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/excluded-files" : {
+      "get" : {
+        "description" : "인덱스 상한(파일 2,000개·합계 30MB·단일 파일 크기)으로 뺀 파일 경로를 폴더별로 준다 (AU-1 AC16). 경로는 앞 200개까지 저장하고 total은 뺀 파일 전체 수다. 분석 주인만 (공유·공개 분석이어도 남은 404).",
+        "operationId" : "getExcludedFiles",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExcludedFilesResponse"
+                }
+              }
+            },
+            "description" : "조회 성공. 뺀 파일이 없으면 total 0"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 다른 회원의 분석 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "인덱스에서 뺀 파일 목록",
         "tags" : [ "분석" ]
       }
     },

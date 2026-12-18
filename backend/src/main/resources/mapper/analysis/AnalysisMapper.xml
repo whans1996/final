@@ -143,9 +143,25 @@
     </insert>
 
     <update id="updateIndexCounts">
-        UPDATE analyses SET indexed_files = #{indexedFiles}, dropped_files = #{droppedFiles}
+        UPDATE analyses SET indexed_files = #{indexedFiles}, dropped_files = #{droppedFiles},
+            excluded_files = #{excludedFiles, javaType=com.vibenote.analysis.pipeline.ExcludedFiles,
+                               typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
         WHERE id = #{id}
     </update>
+
+    <!-- AU-1 AC16: 주인의 미삭제 분석에서 뺀 파일. 옛 분석(열 NULL)은 dropped_files만 쓴다 -->
+    <resultMap id="excludedRow" type="com.vibenote.analysis.AnalysisMapper$ExcludedRow">
+        <constructor>
+            <arg column="dropped_files" javaType="_int"/>
+            <arg column="excluded_files" javaType="com.vibenote.analysis.pipeline.ExcludedFiles"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findExcludedFiles" resultMap="excludedRow">
+        SELECT COALESCE(dropped_files, 0) AS dropped_files, excluded_files FROM analyses
+        WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
+    </select>
 
     <!-- WP-4 AC21: 최근 DONE 분석의 소요 시간(초). 전체 회원·재실행·삭제 포함, idx_analyses_completed 역순 -->
     <select id="findRecentDurations" resultType="long">
@@ -378,11 +394,12 @@
             <arg column="overview_ready" javaType="_boolean"/>
             <arg column="selected_file_count" javaType="_int"/>
             <arg column="explained_file_count" javaType="_int"/>
+            <arg column="indexed_files" javaType="java.lang.Integer"/>
         </constructor>
     </resultMap>
 
     <select id="findStatusCounts" resultMap="statusCounts">
-        SELECT a.overview IS NOT NULL AS overview_ready,
+        SELECT a.overview IS NOT NULL AS overview_ready, a.indexed_files,
                (SELECT COUNT(*) FROM analysis_files f WHERE f.analysis_id = a.id AND f.selected = TRUE) AS selected_file_count,
                (SELECT COUNT(*) FROM analysis_files f
                 WHERE f.analysis_id = a.id AND f.selected = TRUE AND f.summary IS NOT NULL) AS explained_file_count

@@ -13,7 +13,8 @@ import org.springframework.util.unit.DataSize;
  * @param gitlabApiBase GitLab API 주소 ({@code …/api/v4})
  * @param allowedHosts 리다이렉트를 따라갈 수 있는 호스트 (소문자)
  * @param githubToken 선택. 있으면 GitHub api 호스트 요청에만 붙인다. 로그·{@link #toString()}에 남기지 않는다
- * @param maxArchiveBytes 아카이브 상한. 넘으면 ANALYSIS_413
+ * @param maxArchiveBytes 아카이브 상한. 넘으면 ANALYSIS_413. 디스크에 받아 코드만 인덱스하므로 이미지·문서 사진이 큰 저장소도 받게 200MB
+ *     (AU-1 AC15, 12-18 결정)
  * @param connectTimeout 연결 시간 상한
  * @param timeout 첫 요청부터 본문 끝까지의 시간 상한. 넘으면 ANALYSIS_502
  * @param maxRedirects 따라가는 리다이렉트 수 상한
@@ -26,7 +27,7 @@ public record FetchProperties(
         @DefaultValue({"api.github.com", "codeload.github.com", "gitlab.com"})
                 List<String> allowedHosts,
         String githubToken,
-        @DefaultValue("30MB") DataSize maxArchiveBytes,
+        @DefaultValue("200MB") DataSize maxArchiveBytes,
         @DefaultValue("5s") Duration connectTimeout,
         @DefaultValue("60s") Duration timeout,
         @DefaultValue("3") int maxRedirects,

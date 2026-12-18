@@ -1295,6 +1295,27 @@ describe('AnalysisDetailView 실패 분석 재실행 (L-1a AC9)', () => {
     expect(wrapper.find('[data-message="failed"]').text()).toContain('AI 응답 실패')
   })
 
+  it('AU-1 AC18 크기 때문에 실패한 URL 분석은 다시 실행 대신 ZIP·하위 폴더 안내와 버튼을 보인다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(
+      failedStatus({
+        progress: 5,
+        errorCode: 'ANALYSIS_413',
+        errorMessage: '저장소 아카이브가 200MB를 넘습니다. ZIP으로 필요한 코드만 올려 주세요.',
+        sourceUrl: 'https://github.com/octo/todo-app',
+      }),
+    )
+    analysesApi.fetchAnalysis.mockResolvedValue(failedUrl())
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('[data-action="rerun"]').exists()).toBe(false)
+    expect(wrapper.find('[data-message="too-large"]').exists()).toBe(true)
+    expect(wrapper.find('[data-action="zip"]').attributes('href')).toBe('/analyses/new?source=ZIP')
+    expect(wrapper.find('[data-action="subdir"]').attributes('href')).toBe(
+      '/analyses/new?sourceUrl=https://github.com/octo/todo-app&advanced=1',
+    )
+  })
+
   it('AC9 ZIP 분석이면 ZIP을 다시 올리라고 안내하고 요청 화면 링크를 보여 준다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(failedStatus())
     analysesApi.fetchAnalysis.mockResolvedValue(detail({ status: 'FAILED', overview: null }))

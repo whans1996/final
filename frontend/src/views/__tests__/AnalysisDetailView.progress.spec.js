@@ -277,19 +277,26 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     expect(wrapper.find('[data-message="done"]').exists()).toBe(true)
   })
 
-  it('AC21 진행 중이면 남은 시간을 "약 n분 남음"으로, 60초 미만이면 "1분 안에 끝나요"로 보인다', async () => {
+  it('AU-1 AC17 진행 중이면 파일 수·모든 파일 해설 여부로 예상 시간 범위를 보인다 (고정 "1분 안에" 대신)', async () => {
     analysesApi.fetchAnalysisStatus
-      .mockResolvedValueOnce(status({ estimatedSecondsLeft: 126 }))
-      .mockResolvedValue(status({ estimatedSecondsLeft: 40 }))
+      .mockResolvedValueOnce(
+        status({ indexedFileCount: null, selectedFileCount: 3, fullAnalysis: false }),
+      )
+      .mockResolvedValue(
+        status({ indexedFileCount: 1450, fullAnalysis: true, estimatedSecondsLeft: 40 }),
+      )
     ;({ wrapper } = await mountDetail())
 
-    expect(wrapper.find('[data-message="eta"]').text()).toBe('약 2분 남음')
+    expect(wrapper.find('[data-message="eta"]').text()).toBe('약 2~4분 걸려요')
     await advance(2000)
-    expect(wrapper.find('[data-message="eta"]').text()).toBe('1분 안에 끝나요')
+    expect(wrapper.find('[data-message="eta"]').text()).toBe(
+      '약 17~36분 걸려요 (모든 파일 해설 포함)',
+    )
+    expect(wrapper.text()).not.toContain('1분 안에 끝나요')
   })
 
-  it('AC21 남은 시간이 null이면(표본 부족·대기 중) 표시가 없다', async () => {
-    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ estimatedSecondsLeft: null }))
+  it('AU-1 AC17 끝난 분석에는 예상 시간이 없다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'FAILED', progress: 45 }))
     ;({ wrapper } = await mountDetail())
 
     expect(wrapper.find('[data-message="eta"]').exists()).toBe(false)

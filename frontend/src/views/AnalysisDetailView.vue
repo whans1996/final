@@ -45,6 +45,7 @@ import { usePageTitle } from '@/composables/usePageTitle'
 import { useCompletionNotice } from '@/composables/useCompletionNotice'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isInProgress } from '@/utils/analysisStatus'
+import { estimateLabel } from '@/utils/analysisEstimate'
 import { layerLabel, sortByLayer } from '@/utils/layers'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { useAuthStore } from '@/stores/auth'
@@ -71,6 +72,7 @@ import AnalysisConceptRerun from '@/components/analysis/AnalysisConceptRerun.vue
 import AnalysisExportButton from '@/components/analysis/AnalysisExportButton.vue'
 import CodeSearchBox from '@/components/analysis/CodeSearchBox.vue'
 import CodeQaPanel from '@/components/analysis/CodeQaPanel.vue'
+import ExcludedFilesNote from '@/components/analysis/ExcludedFilesNote.vue'
 import AnalysisQuizTab from '@/components/analysis/AnalysisQuizTab.vue'
 import AnalysisManagePanel from '@/components/analysis/AnalysisManagePanel.vue'
 import JobFocusNote from '@/components/job/JobFocusNote.vue'
@@ -176,14 +178,16 @@ const sourceLink = computed(() => {
   const url = status.value?.sourceUrl ?? analysis.value?.sourceUrl
   return typeof url === 'string' && url.startsWith('https://') ? url : null
 })
+// AU-1 AC18: 크기 때문에 실패(아카이브 상한)
+const tooLarge = computed(() => status.value?.errorCode === 'ANALYSIS_413')
 // 진행 중 "개요 미리 보기" (F-28a AC9): 요약과 레이어 구조만
 const previewLayers = computed(() => sortByLayer(analysis.value?.overview?.layers ?? []))
 // 완료 화면의 커버리지 (F-28a AC10). F-26a 이전 분석(indexedFileCount null)은 예전 문구
-// WP-4 AC21: 60초 미만이면 "1분 안에", 그 밖은 분으로 반올림
+// AU-1 AC17: 고정 문구("1분 안에 끝나요") 대신 파일 수·모든 파일 해설 여부로 범위를 보인다 (진행 중일 때만)
 const etaLabel = computed(() => {
-  const seconds = status.value?.estimatedSecondsLeft
-  if (seconds == null) return ''
-  return seconds < 60 ? '1분 안에 끝나요' : `약 ${Math.round(seconds / 60)}분 남음`
+  const st = status.value
+  if (!st || !isInProgress(st.status)) return ''
+  return estimateLabel(st.indexedFileCount ?? st.selectedFileCount ?? 0, st.fullAnalysis === true)
 })
 // WP-4 AC20: 진행 중에는 상태, 결과 화면에서는 상세의 값을 쓴다
 const sameCommitAnalysisId = computed(
@@ -1001,13 +1005,12 @@ watch(
           :project-id="analysis.project?.id ?? null"
           @decided="nextAction = $event"
         />
-        <p
+        <ExcludedFilesNote
           v-if="coverage && coverage.dropped > 0"
-          class="m-0 text-sm text-text-muted"
-          data-message="dropped"
-        >
-          상한을 넘어 {{ coverage.dropped }}개 파일은 제외했어요
-        </p>
+          :analysis-id="analysis.id"
+          :dropped="coverage.dropped"
+          :mine="mine"
+        />
         <p
           v-if="sameCommitAnalysisId != null"
           class="m-0 text-sm text-text-muted"
@@ -1212,7 +1215,32 @@ watch(
         >
           <p v-if="cancelled" class="font-semibold" data-message="cancelled">분석을 취소했어요</p>
           <p v-else class="text-danger">{{ status.errorMessage }}</p>
-          <template v-if="mine && analysis.sourceType === 'URL'">
+          <!-- AU-1 AC18: 크기 때문에 실패한 URL 분석은 같은 설정으로 다시 돌려도 또 실패하므로 줄이는 방법을 안내한다 -->
+          <template v-if="mine && analysis.sourceType === 'URL' && tooLarge">
+            <p class="text-text-muted" data-message="too-large">
+              저장소가 너무 커서 받지 못했어요. 필요한 코드만 ZIP으로 올리거나, 저장소의 하위
+              폴더(예: backend)만 골라 분석해 보세요.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <BaseButton
+                :to="{ name: 'analysis-new', query: { source: 'ZIP' } }"
+                data-action="zip"
+              >
+                ZIP으로 올리기
+              </BaseButton>
+              <BaseButton
+                variant="secondary"
+                :to="{
+                  name: 'analysis-new',
+                  query: sourceLink ? { sourceUrl: sourceLink, advanced: '1' } : { advanced: '1' },
+                }"
+                data-action="subdir"
+              >
+                하위 폴더만 분석
+              </BaseButton>
+            </div>
+          </template>
+          <template v-else-if="mine && analysis.sourceType === 'URL'">
             <BaseButton
               variant="secondary"
               size="sm"

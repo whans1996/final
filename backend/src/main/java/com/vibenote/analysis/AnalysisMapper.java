@@ -73,11 +73,23 @@ public interface AnalysisMapper {
 
     void insertFiles(@Param("files") List<AnalysisFile> files);
 
-    /** 인덱스에 담은 파일 수와 상한으로 버린 파일 수 (F-26a AC2). */
+    /** 인덱스에 담은 파일 수와 상한으로 버린 파일 수 (F-26a AC2), 뺀 파일 경로 (AU-1 AC16, 없으면 null). */
     void updateIndexCounts(
             @Param("id") long id,
             @Param("indexedFiles") int indexedFiles,
-            @Param("droppedFiles") int droppedFiles);
+            @Param("droppedFiles") int droppedFiles,
+            @Param("excludedFiles") com.vibenote.analysis.pipeline.ExcludedFiles excludedFiles);
+
+    /** 주인의 미삭제 분석에서 뺀 파일 (AU-1 AC16). 분석이 없거나 남의 것이면 empty. */
+    java.util.Optional<ExcludedRow> findExcludedFiles(
+            @Param("id") long id, @Param("userId") long userId);
+
+    /**
+     * @param droppedFiles 상한으로 뺀 파일 수
+     * @param excludedFiles 뺀 파일 경로 (AU-1 전 분석·뺀 파일 없음이면 null)
+     */
+    record ExcludedRow(
+            int droppedFiles, com.vibenote.analysis.pipeline.ExcludedFiles excludedFiles) {}
 
     /** 같은 프로젝트·커밋·수준의 이전 DONE 분석 ID (WP-4 AC20). 없으면 null. */
     Long findSameCommitAnalysisId(@Param("id") long id);

@@ -299,6 +299,26 @@ public class AnalysisController {
     }
 
     @Operation(
+            summary = "인덱스에서 뺀 파일 목록",
+            description =
+                    "인덱스 상한(파일 2,000개·합계 30MB·단일 파일 크기)으로 뺀 파일 경로를 폴더별로 준다 (AU-1 AC16). 경로는 앞"
+                            + " 200개까지 저장하고 total은 뺀 파일 전체 수다. 분석 주인만 (공유·공개 분석이어도 남은 404).")
+    @ApiResponse(responseCode = "200", description = "조회 성공. 뺀 파일이 없으면 total 0")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 분석, 삭제된 분석, 다른 회원의 분석 (ANALYSIS_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/{id:\\d+}/excluded-files")
+    public com.vibenote.analysis.dto.ExcludedFilesResponse getExcludedFiles(
+            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return analysisService.getExcludedFiles(user.id(), id);
+    }
+
+    @Operation(
             summary = "분석 취소",
             description =
                     "진행 중(QUEUED~QUIZ)인 내 분석을 취소한다 (WP-4 AC9). FAILED·ANALYSIS_021이 되고 파이프라인은 다음 단계"

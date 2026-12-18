@@ -312,6 +312,20 @@ watch(
   { immediate: true },
 )
 
+// ?advanced=1 (AU-1 AC18, 크기 실패 화면의 "하위 폴더만 분석"): 저장소 주소 방식으로 바꾸고 고급 설정(하위 폴더)을 펼친다
+watch(
+  () => route.query.advanced,
+  async (raw) => {
+    if (route.name !== 'analysis-new' || route.query.projectId != null || raw !== '1') return
+    if (route.query.sourceUrl == null) {
+      source.value = 'URL'
+      await nextTick()
+    }
+    advancedOpen.value = true
+  },
+  { immediate: true },
+)
+
 function retryProject() {
   const raw = route.query.projectId
   projectError.value = ''
@@ -493,7 +507,7 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
             고급 칸). 저장소 주소만 입력하세요.
           </small>
           <small class="text-sm font-normal text-text-muted">
-            하루 5회 · 저장소 아카이브 30MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요
+            하루 5회 · 저장소 아카이브 200MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요
           </small>
         </label>
 

@@ -309,7 +309,7 @@ describe('AnalysisRequestView 저장소 주소 (F-05b AC13)', () => {
       '공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석해요 (다른 브랜치·폴더는 아래 고급 칸). 저장소 주소만 입력하세요.',
     )
     expect(wrapper.text()).toContain(
-      '저장소 아카이브 30MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요',
+      '저장소 아카이브 200MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요',
     )
     expect(wrapper.text()).not.toContain('코드 파일 200개')
     expect(wrapper.find('input[name="file"]').exists()).toBe(false)
@@ -643,6 +643,17 @@ describe('AnalysisRequestView ?sourceUrl= (T-1a AC16)', () => {
     )
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
     expect(analysesApi.createAnalysis).not.toHaveBeenCalled()
+  })
+
+  it('AU-1 AC18 advanced=1이면 주소를 채운 채 고급 설정(하위 폴더)을 펼친다', async () => {
+    const { wrapper } = await mountWith(
+      `sourceUrl=${encodeURIComponent('https://github.com/demo/study-mate')}&advanced=1`,
+    )
+
+    expect(wrapper.find('input[name="sourceUrl"]').element.value).toBe(
+      'https://github.com/demo/study-mate',
+    )
+    expect(wrapper.find('input[name="subdir"]').exists()).toBe(true)
   })
 
   it('AC16 500자를 넘거나 http로 시작하지 않으면 무시한다', async () => {

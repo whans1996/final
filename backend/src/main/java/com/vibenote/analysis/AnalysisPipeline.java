@@ -171,6 +171,7 @@ public class AnalysisPipeline {
         context.files = index.files();
         context.focusWords = FocusWords.of(analysis.getFocus());
         context.dropped = index.dropped();
+        context.excluded = index.excluded();
         context.unsupported = index.unsupported();
     }
 
@@ -189,7 +190,7 @@ public class AnalysisPipeline {
                                                 f.selected(),
                                                 f.importance()))
                         .toList();
-        analysisService.saveFiles(context.analysisId, index, context.dropped);
+        analysisService.saveFiles(context.analysisId, index, context.dropped, context.excluded);
         // WP-4 AC25·AC19: 스택은 인덱스 전체의 빌드 파일로 정하고, 뒤 단계 프롬프트 첫 줄에 쓴다
         analysisService.saveIndexSummary(
                 context.analysisId, StackDetector.detect(context.files), context.unsupported);
@@ -300,6 +301,8 @@ public class AnalysisPipeline {
         private Path archive;
         private List<SourceFile> files;
         private int dropped;
+        private com.vibenote.analysis.pipeline.ExcludedFiles excluded =
+                com.vibenote.analysis.pipeline.ExcludedFiles.NONE;
         private UnsupportedFiles unsupported = UnsupportedFiles.NONE;
         private List<String> focusWords = List.of();
 

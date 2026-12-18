@@ -23,6 +23,7 @@ import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
 import com.vibenote.analysis.flow.FlowContextBuilder;
 import com.vibenote.analysis.level.LevelMapper;
+import com.vibenote.analysis.pipeline.ExcludedFiles;
 import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.pipeline.UnsupportedFiles;
@@ -418,6 +419,17 @@ public class AnalysisService {
      */
     @Transactional
     public void saveFiles(long analysisId, List<SelectedFile> files, int droppedFiles) {
+        saveFiles(analysisId, files, droppedFiles, ExcludedFiles.NONE);
+    }
+
+    /**
+     * {@link #saveFiles(long, List, int)}와 같고 상한으로 뺀 파일 경로(AU-1 AC16)도 남긴다.
+     *
+     * @param excluded 뺀 파일 수와 경로 앞 200개
+     */
+    @Transactional
+    public void saveFiles(
+            long analysisId, List<SelectedFile> files, int droppedFiles, ExcludedFiles excluded) {
         if (!lockInProgress(analysisId)) {
             return;
         }
@@ -430,7 +442,8 @@ public class AnalysisService {
         for (List<SelectedFile> chunk : chunks(files)) {
             analysisMapper.insertFiles(chunk.stream().map(f -> fileRow(analysisId, f)).toList());
         }
-        analysisMapper.updateIndexCounts(analysisId, files.size(), droppedFiles);
+        analysisMapper.updateIndexCounts(
+                analysisId, files.size(), droppedFiles, excluded.total() == 0 ? null : excluded);
         versionCompareService.compare(analysisId);
     }
 
@@ -523,6 +536,20 @@ public class AnalysisService {
         return analysisMapper
                 .findDetailById(analysisId)
                 .orElseThrow(() -> new IllegalStateException("분석 없음: " + analysisId));
+    }
+
+    /**
+     * 내 분석에서 인덱스 상한으로 뺀 파일 (AU-1 AC16).
+     *
+     * @throws BusinessException ANALYSIS_404 없는·삭제된·남의 분석 (공유·공개여도 주인만)
+     */
+    @Transactional(readOnly = true)
+    public com.vibenote.analysis.dto.ExcludedFilesResponse getExcludedFiles(
+            long userId, long analysisId) {
+        return analysisMapper
+                .findExcludedFiles(analysisId, userId)
+                .map(com.vibenote.analysis.dto.ExcludedFilesResponse::from)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
     }
 
     /** 저장된 선별 파일 전체 (content·importance 포함, id 오름차순). EXPLAINING 이후 단계의 입력이다. */
