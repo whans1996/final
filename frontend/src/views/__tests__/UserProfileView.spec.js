@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import UserMenu from '@/components/shell/UserMenu.vue'
 import UserProfileView from '@/views/UserProfileView.vue'
@@ -9,12 +8,7 @@ import * as followsApi from '@/api/follows'
 import * as challengesApi from '@/api/challenges'
 import { useAuthStore } from '@/stores/auth'
 import { apiError, deferred, mountAt } from './viewTestUtils'
-import {
-  mockIntersectionObserver,
-  mockMatchMedia,
-  REDUCED,
-  restoreBrowserMocks,
-} from '@/components/motion/__tests__/motionEnv'
+import { restoreBrowserMocks } from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/users')
 vi.mock('@/api/concepts')
@@ -73,7 +67,7 @@ describe('UserProfileView (F-03 AC9)', () => {
   })
 
   // NU-1h AC-H1: Q-Social 보드가 FactLine 한 줄을 "3칸을 길로 잇기"로 바꿨다 (spec 5.4 시안 보드가 정한 곳). dl·dt·dd 구조는 그대로
-  it('ST-1·NU1h AC-H1 학습 통계는 dl의 dt·dd 3칸이고 앞 두 칸이 다음 칸으로 잇는 길을 가진다', async () => {
+  it('ST-1·NU1h AC-H1 학습 통계는 dl의 dt·dd 3칸이다 (UX-1: 칸 사이 길은 뺐다)', async () => {
     usersApi.fetchUser.mockResolvedValue(PROFILE)
     usersApi.fetchUserStats.mockResolvedValue({
       analysisCount: 3,
@@ -91,8 +85,7 @@ describe('UserProfileView (F-03 AC9)', () => {
       '퀴즈 정답률',
     ])
     expect(line.findAll('dd').map((d) => d.text())).toEqual(['3', '12', '75%'])
-    expect(wrapper.find('[data-stat="analysisCount"]').classes()).toContain('after:bg-primary')
-    expect(wrapper.find('[data-stat="quizAccuracy"]').classes()).not.toContain('after:bg-primary')
+    expect(wrapper.find('[data-stat="analysisCount"]').classes()).not.toContain('after:bg-primary')
   })
 
   it('AC9 퀴즈 기록이 없으면 정답률을 "-"로 보여 준다', async () => {
@@ -417,8 +410,6 @@ describe('UserProfileView 학습 통계 3칸 잇기 (NU-1h AC-H1)', () => {
   })
   afterEach(restoreBrowserMocks)
 
-  const link = (wrapper, stat) => wrapper.find(`[data-stat="${stat}"]`).attributes('style')
-
   it('NU1h AC-H1 머리 카드(data-section=profile-head) 안에 닉네임·팔로우 영역이 있다', async () => {
     const { wrapper } = await mountAt(UserProfileView, '/users/3')
     await flushPromises()
@@ -427,27 +418,14 @@ describe('UserProfileView 학습 통계 3칸 잇기 (NU-1h AC-H1)', () => {
     expect(head.find('[data-section="follow"] [data-link="followers"]').text()).toBe('팔로워 12')
   })
 
-  it('NU1h AC-H1 학습 통계가 화면에 들어오면 칸 사이 길을 차례로 한 번 잇는다', async () => {
-    mockMatchMedia({})
-    const observers = mockIntersectionObserver()
+  it('UX-1 AU1_AC55 학습 통계 3칸 사이에 장식 선이 없다', async () => {
     const { wrapper } = await mountAt(UserProfileView, '/users/3')
     await flushPromises()
-    expect(link(wrapper, 'analysisCount')).toContain('--link-tf: scaleX(0)')
-    observers.forEach((io) => io.emit(true))
-    await nextTick()
-    expect(link(wrapper, 'analysisCount')).toContain('vn-rail-fill 400ms var(--vn-ease) 200ms')
-    expect(link(wrapper, 'learnedConceptCount')).toContain(
-      'vn-rail-fill 400ms var(--vn-ease) 700ms',
-    )
-    expect(wrapper.find('[data-stat="quizAccuracy"]').attributes('style')).toBeUndefined()
-  })
-
-  it('NU1h AC-H1 동작 줄이기면 길이 이어진 채로 보인다', async () => {
-    mockMatchMedia(REDUCED)
-    mockIntersectionObserver()
-    const { wrapper } = await mountAt(UserProfileView, '/users/3')
-    await flushPromises()
-    expect(link(wrapper, 'analysisCount')).toContain('--link-tf: none')
-    expect(link(wrapper, 'analysisCount')).toContain('--link-anim: none')
+    const cells = wrapper.findAll('[data-role="learning-stats"] > div')
+    expect(cells).toHaveLength(3)
+    cells.forEach((c) => {
+      expect(c.attributes('style')).toBeUndefined()
+      expect(c.classes().some((k) => k.startsWith('after:'))).toBe(false)
+    })
   })
 })
