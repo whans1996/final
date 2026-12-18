@@ -1,5 +1,5 @@
 <script setup>
-// 복습 한 화면 (NU-3 AC9). 탭 3개: 오늘(기본, 쿼리 없음)·이번 주 계획(?tab=plans)·틀린 문항(?tab=wrong).
+// 복습 한 화면 (NU-3 AC9). 탭 3개: 오늘(기본, 쿼리 없음)·복습 계획(?tab=plans)·오답 노트(?tab=wrong, AU-1 AC40 이름).
 // 각 탭은 지금의 오늘 복습(TodayReviewView)·복습 계획(ReviewPlanView)·오답 노트(WrongNoteView)를 embedded로 품는다 (h1 → h2).
 // 탭 쿼리 동기화는 ProjectInterviewView와 같은 방식이고, 탭을 바꾸면 기록에 남겨(push) 뒤로 가기로 이전 탭에 돌아온다.
 // 탭마다 자기 쿼리(오늘 ?plan=, 계획 ?from=&to=)는 그 탭에서만 쓰므로 다른 탭으로 옮길 때 지운다. 옛 주소 /review-plans·/wrong-notes는

@@ -280,10 +280,10 @@ describe('breadcrumb (NU-3 AC13)', () => {
     expect(at('/concepts')).toEqual(['학습', '개념 카드'])
   })
 
-  it('AC13 탭 쿼리가 있으면 탭 이름이 붙는다: 학습 / 복습 / 틀린 문항, 함께 / 피드 / 사람 찾기', () => {
+  it('AC13 탭 쿼리가 있으면 탭 이름이 붙는다: 학습 / 복습 / 오답 노트(AU-1 AC40), 함께 / 피드 / 사람 찾기', () => {
     expect(at('/review')).toEqual(['학습', '복습'])
-    expect(at('/review', { tab: 'wrong' })).toEqual(['학습', '복습', '틀린 문항'])
-    expect(at('/review', { tab: 'plans' })).toEqual(['학습', '복습', '이번 주 계획'])
+    expect(at('/review', { tab: 'wrong' })).toEqual(['학습', '복습', '오답 노트'])
+    expect(at('/review', { tab: 'plans' })).toEqual(['학습', '복습', '복습 계획'])
     expect(at('/review', { tab: 'nope' })).toEqual(['학습', '복습'])
     expect(at('/feed', { tab: 'people' })).toEqual(['함께', '피드', '사람 찾기'])
   })

@@ -12,7 +12,7 @@ vi.mock('@/api/reviewPlans')
 vi.mock('@/api/learning')
 vi.mock('@/api/quizzes')
 
-// 이번 주 계획 탭은 API가 많아(챌린지·추천·NCS) 내용은 ReviewPlanView.spec이 보고, 여기서는 embedded로 품는지만 본다
+// 복습 계획 탭은 API가 많아(챌린지·추천·NCS) 내용은 ReviewPlanView.spec이 보고, 여기서는 embedded로 품는지만 본다
 const ReviewPlanStub = {
   name: 'ReviewPlanView',
   props: { embedded: Boolean },
@@ -56,12 +56,12 @@ afterEach(() => {
 })
 
 describe('ReviewHubView (NU-3 AC9)', () => {
-  it('AC9 /review는 h1 "복습" 아래 탭 3개(오늘·이번 주 계획·틀린 문항)이고 기본은 오늘(쿼리 없음)이다', async () => {
+  it('AC9 /review는 h1 "복습" 아래 탭 3개(오늘·복습 계획·오답 노트, AU-1 AC40)이고 기본은 오늘(쿼리 없음)이다', async () => {
     await open()
 
     expect(wrapper.get('h1').text()).toBe('복습')
     expect(wrapper.findAll('h1')).toHaveLength(1)
-    expect(tabs().map((t) => t.text())).toEqual(['오늘', '이번 주 계획', '틀린 문항'])
+    expect(tabs().map((t) => t.text())).toEqual(['오늘', '복습 계획', '오답 노트'])
     expect(selected()).toBe('오늘')
     // 오늘 복습 내용이 h2로 들어온다 (탭 안이라 "복습 계획" 링크는 빠진다)
     expect(wrapper.get('[role="tabpanel"] h2').text()).toBe('오늘 복습')
@@ -71,12 +71,12 @@ describe('ReviewHubView (NU-3 AC9)', () => {
 
   it('AC9 ?tab=plans·?tab=wrong으로 열면 그 탭이고 내용을 embedded(h1 → h2)로 품는다', async () => {
     await open('/review?tab=plans')
-    expect(selected()).toBe('이번 주 계획')
+    expect(selected()).toBe('복습 계획')
     expect(wrapper.get('[data-stub="plans"]').attributes('data-embedded')).toBe('true')
     wrapper.unmount()
 
     await open('/review?tab=wrong')
-    expect(selected()).toBe('틀린 문항')
+    expect(selected()).toBe('오답 노트')
     expect(wrapper.get('[role="tabpanel"] h2').text()).toBe('오답 노트')
     expect(quizzesApi.fetchWrongNotes).toHaveBeenCalledTimes(1)
     // 다른 탭 내용은 그리지 않는다 (오늘 복습을 부르지 않는다)
@@ -94,7 +94,7 @@ describe('ReviewHubView (NU-3 AC9)', () => {
     await tabs()[2].trigger('mousedown', { button: 0 })
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe('/review?tab=wrong')
-    expect(selected()).toBe('틀린 문항')
+    expect(selected()).toBe('오답 노트')
 
     await tabs()[1].trigger('mousedown', { button: 0 })
     await flushPromises()
@@ -103,7 +103,7 @@ describe('ReviewHubView (NU-3 AC9)', () => {
     router.back()
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/review?tab=wrong'))
     await flushPromises()
-    expect(selected()).toBe('틀린 문항')
+    expect(selected()).toBe('오답 노트')
 
     await tabs()[0].trigger('mousedown', { button: 0 })
     await flushPromises()
@@ -116,7 +116,7 @@ describe('ReviewHubView (NU-3 AC9)', () => {
 
     await tabs()[0].trigger('keydown', { key: 'ArrowRight' })
     await flushPromises()
-    expect(selected()).toBe('이번 주 계획')
+    expect(selected()).toBe('복습 계획')
     expect(router.currentRoute.value.query.tab).toBe('plans')
 
     await tabs()[1].trigger('keydown', { key: 'ArrowLeft' })
@@ -127,7 +127,7 @@ describe('ReviewHubView (NU-3 AC9)', () => {
 
   it('AC9 각 탭의 자기 쿼리는 그 탭에서만 쓴다: 계획의 기간(?from=&to=)은 지키고, 다른 탭으로 옮기면 지운다', async () => {
     const { router } = await open('/review?tab=plans&from=2026-12-04&to=2026-12-10')
-    expect(selected()).toBe('이번 주 계획')
+    expect(selected()).toBe('복습 계획')
     expect(router.currentRoute.value.query).toMatchObject({ from: '2026-12-04', to: '2026-12-10' })
 
     await tabs()[2].trigger('mousedown', { button: 0 })

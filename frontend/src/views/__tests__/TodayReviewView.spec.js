@@ -264,11 +264,35 @@ describe('TodayReviewView (WP-7 AC10)', () => {
 
     expect(wrapper.find('[data-action="continue-quiz"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="empty-interview"]').attributes('href')).toBe('/interview')
-    // NU-3 AC10: 새 주소(복습 한 화면의 이번 주 계획 탭)를 직접 가리킨다
+    // NU-3 AC10: 새 주소(복습 한 화면의 복습 계획 탭)를 직접 가리킨다
     expect(wrapper.find('[data-action="review-plans"]').attributes('href')).toBe(
       '/review?tab=plans',
     )
   })
+
+  it.each([
+    [{ analyzed: false, quizzed: false }, 'empty-analyze', '/analyses/new', false],
+    [{ analyzed: true, quizzed: false }, 'empty-quiz', '/analyses', true],
+    [{ analyzed: true, quizzed: true }, 'empty-wrong', '/review?tab=wrong', true],
+  ])(
+    'AU-1 AC39 빈 오늘 복습은 진행 상태 %o에 따라 %s(%s)를 권하고, 면접은 분석이 있을 때만 권한다',
+    async (onboarding, action, href, interview) => {
+      vi.mocked(reviewPlansApi.fetchTodayReview).mockResolvedValue({
+        today: '2026-12-07',
+        total: 0,
+        items: [],
+      })
+      vi.mocked(learningApi.fetchLearningSummary).mockResolvedValue({
+        continueQuizzes: [],
+        onboarding: { ...onboarding, reviewed: false },
+      })
+      await open()
+
+      const next = wrapper.get('[data-role="empty-next"]')
+      expect(next.get(`[data-action="${action}"]`).attributes('href')).toBe(href)
+      expect(next.find('[data-action="empty-interview"]').exists()).toBe(interview)
+    },
+  )
 
   it('WP-7 AC10 불러오기에 실패하면 오류와 다시 시도를 보인다', async () => {
     vi.mocked(reviewPlansApi.fetchTodayReview).mockRejectedValue(

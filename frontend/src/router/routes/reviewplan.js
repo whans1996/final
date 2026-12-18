@@ -1,7 +1,8 @@
 // 복습 (A F-15 복습 계획, A WP-7 오늘 복습, A L-1b 오답 노트)
-// NU-3 AC9: /review 한 화면에 탭 3개(오늘·이번 주 계획 ?tab=plans·틀린 문항 ?tab=wrong). 옛 주소(/review-plans·/wrong-notes)는
+// NU-3 AC9: /review 한 화면에 탭 3개(오늘·복습 계획 ?tab=plans·오답 노트 ?tab=wrong, AU-1 AC40 이름). 옛 주소(/review-plans·/wrong-notes)는
 // 쿼리(기간 ?from=&to= 등)를 지켜 그 탭으로 보낸다 (AC10). 이름(review-plans·wrong-notes)으로 가는 링크도 그대로 풀린다
-export const REVIEW_TABS = { plans: '이번 주 계획', wrong: '틀린 문항' }
+// AU-1 AC40: 이름은 "복습 계획"·"오답 노트" 하나로 쓴다
+export const REVIEW_TABS = { plans: '복습 계획', wrong: '오답 노트' }
 
 export default [
   {

@@ -878,12 +878,14 @@ describe('ReviewPlanView 능력단위로 담기 (K-2b AC12)', () => {
     vi.resetAllMocks()
   })
 
-  it('AC12 능력단위로 담기에 서버 기준 오늘을 넘기고, 담으면 지금 기간을 다시 불러온다', async () => {
+  it('AC12 AU-1 AC40 직무 능력별로 담기에 서버 기준 오늘을 넘기고, 담으면 지금 기간을 다시 불러온다', async () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
     const { wrapper } = await mountView()
 
     const section = wrapper.get('[data-section="ncs-add"]')
-    expect(section.get('summary').text()).toBe('능력단위로 담기')
+    // AU-1 AC40: "직무 능력별로 담기" + 툴팁
+    expect(section.get('summary').text()).toBe('직무 능력별로 담기')
+    expect(section.get('summary').attributes('title')).toBeTruthy()
     // 열기 전에는 마운트하지 않아 능력단위 목록을 부르지 않는다
     expect(wrapper.findComponent(NcsPlanAdder).exists()).toBe(false)
     expect(ncsApi.fetchNcsUnits).not.toHaveBeenCalled()
