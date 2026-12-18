@@ -177,7 +177,9 @@ onScopeDispose(() => disposeEsc?.())
 
     <template v-else-if="concept">
       <header class="mt-2 grid gap-2.5">
-        <h1 class="m-0 text-xl font-black tracking-tight [overflow-wrap:anywhere] sm:text-2xl">
+        <h1
+          class="m-0 text-xl font-black tracking-tight break-keep [overflow-wrap:break-word] sm:text-2xl"
+        >
           {{ concept.name }}
         </h1>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">

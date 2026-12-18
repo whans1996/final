@@ -32,7 +32,7 @@ const buttonClass =
     >
       이전
     </button>
-    <span>{{ page }} / {{ lastPage }}</span>
+    <span class="font-num">{{ page }} / {{ lastPage }}쪽</span>
     <button
       type="button"
       data-action="next"

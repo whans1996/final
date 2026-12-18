@@ -705,27 +705,19 @@ describe('ConceptListView 한 줄 필터·접힘 (NU-3 AC24)', () => {
     conceptsApi.fetchConcepts.mockResolvedValue(page([concept({ id: 1 })]))
   })
 
-  it('AC24 검색어·능력단위·카테고리·난이도·정렬이 한 줄 격자이고 능력단위 목록은 한 번만 부른다', async () => {
+  it('AC24·UX-1(AU-1 AC52) 검색어·카테고리·난이도·정렬이 한 줄 격자이고 능력단위는 칩 묶음 하나로만 고른다', async () => {
     const { wrapper } = await mountAs('/concepts')
 
     const form = wrapper.get('form[role="search"]')
     expect(form.classes().some((c) => c.startsWith('lg:grid-cols-['))).toBe(true)
     expect(form.findAll('label').map((l) => l.element.firstChild.textContent.trim())).toEqual([
       '검색어',
-      '능력단위',
       '카테고리',
       '난이도',
       '정렬',
     ])
-    // 능력단위 칸: 전체 + 카드가 있는 단위 (세분류로 묶음)
-    expect(options(wrapper, 'ncsUnit')).toEqual([
-      ['', '전체'],
-      ['2001020211_23v6', '서버프로그램 구현 (38)'],
-      ['2001020413_19v4', 'SQL활용 (9)'],
-    ])
-    expect(
-      form.findAll('select[name="ncsUnit"] optgroup').map((g) => g.attributes('label')),
-    ).toEqual(['응용SW엔지니어링', 'DB엔지니어링'])
+    expect(wrapper.find('select[name="ncsUnit"]').exists()).toBe(false)
+    expect(wrapper.findAll('details[data-role="ncs-picker"]')).toHaveLength(1)
     expect(ncsApi.fetchNcsUnits).toHaveBeenCalledTimes(1)
   })
 
@@ -744,25 +736,11 @@ describe('ConceptListView 한 줄 필터·접힘 (NU-3 AC24)', () => {
     ).toBeTruthy()
   })
 
-  it('AC24 능력단위로 거른 주소로 열면 칩 묶음이 펼쳐져 있고 한 줄 칸에도 그 단위가 골라져 있다', async () => {
+  it('AC24 능력단위로 거른 주소로 열면 칩 묶음이 펼쳐져 있고 고른 단위 이름이 보인다', async () => {
     const { wrapper } = await mountAs('/concepts?ncsUnit=2001020413_19v4')
 
     expect(wrapper.get('details[data-role="ncs-picker"]').attributes('open')).toBeDefined()
-    expect(wrapper.get('select[name="ncsUnit"]').element.value).toBe('2001020413_19v4')
     expect(wrapper.get('details[data-role="ncs-picker"] summary').text()).toContain('SQL활용')
-  })
-
-  it('AC24 한 줄의 능력단위 칸을 바꾸면 ?ncsUnit=으로 1페이지부터 다시 부른다', async () => {
-    const { wrapper, router } = await mountAs('/concepts?category=java&page=2')
-
-    await wrapper.get('select[name="ncsUnit"]').setValue('2001020211_23v6')
-    await flushPromises()
-
-    expect(router.currentRoute.value.query).toEqual({
-      category: 'java',
-      ncsUnit: '2001020211_23v6',
-    })
-    expect(lastCall()).toMatchObject({ category: 'java', ncsUnit: '2001020211_23v6', page: 1 })
   })
 
   it('AC24 상태 칩은 "내 카드" 탭에서만 보이고, 전체 탭에서는 쿼리의 status를 보내지 않는다', async () => {
