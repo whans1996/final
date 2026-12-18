@@ -182,6 +182,8 @@ public class QuizGenerator {
         if (questions.isEmpty()) {
             return new Result(List.of(), 0, false);
         }
+        // AU-1 AC10: 카드 대표 토큰이 문항에 없으면 근거 파일의 맞는 카드로 바꾸거나 비운다
+        questions = QuizConceptMatcher.rematch(questions, concepts, files);
         return check(analysis, projectName, input, questions);
     }
 
