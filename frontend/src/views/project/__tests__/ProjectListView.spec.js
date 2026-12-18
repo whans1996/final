@@ -45,7 +45,7 @@ describe('ProjectListView (P-1a AC14)', () => {
   it('AC14 "프로젝트"는 내 프로젝트 묶음 화면이다 (meta.nav는 명령창용)', () => {
     const route = routes.find((r) => r.path === '/projects')
 
-    expect(route.meta.nav).toMatchObject({ label: '프로젝트', show: 'user' })
+    expect(route.meta.nav).toMatchObject({ label: '저장소별 버전', show: 'user' })
     expect(route.meta.nav.group).toBeUndefined()
     expect(route.meta).toMatchObject({ navSection: 'projects', sectionTabs: 'projects' })
   })

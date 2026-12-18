@@ -167,6 +167,7 @@
 /frontend/src/utils/**/apiPath.*             @whans1996
 /frontend/src/utils/**/codeHeader.*          @whans1996
 /frontend/src/utils/**/analysisEstimate.*    @whans1996
+/frontend/src/utils/**/progressLayers.*     @whans1996
 /frontend/src/utils/**/quizFormat.*          @whans1996
 /frontend/src/utils/**/quizShuffle.*         @whans1996
 /frontend/src/views/**/Analysis*             @whans1996

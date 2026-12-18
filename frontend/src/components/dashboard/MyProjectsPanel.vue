@@ -124,7 +124,7 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
           :to="`/projects/${p.projectId}/interview`"
           class="shrink-0 text-sm font-semibold"
           data-action="make-questions"
-          >면접 질문 만들기 →</RouterLink
+          >면접 준비 →</RouterLink
         >
       </li>
     </ul>

@@ -372,8 +372,10 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
       null,
       '확인',
       null,
-      '묻기',
+      // AU-1 AC58: 한 탭짜리 묶음(묻기)은 이름이 탭과 같아 따로 붙이지 않고 길 선만
+      null,
     ])
+    expect(tabs[5].classes()).toEqual(expect.arrayContaining(['border-l']))
     // 묶음 이름은 ::before(대체 글 "")라 탭 이름에 섞이지 않는다
     expect(tabs[0].text()).toBe('코드 지도')
     expect(tabs[3].classes()).toEqual(expect.arrayContaining(['border-l']))
@@ -758,7 +760,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     const own = await mountDetail()
     const back = own.wrapper.find('[data-action="back-to-mine"]')
-    expect(back.text()).toBe('← 내 분석')
+    expect(back.text()).toBe('← 내 프로젝트')
     expect(back.attributes('href')).toBe('/analyses')
 
     analysesApi.fetchAnalysis.mockResolvedValue(
@@ -1625,6 +1627,16 @@ describe('AnalysisDetailView 코드 검색·내보내기 (WP-11 AC14·AC15)', ()
       sourceType: 'ZIP',
       isPublic: false,
     })
+  })
+
+  it('AU-1 AC58 ?tab=ask로 열어도 묻기 탭이 열린다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+
+    const { wrapper } = await mountDetail('/analyses/42?tab=ask')
+
+    expect(wrapper.find(`${RESULT_TAB}[aria-selected="true"]`).text()).toBe('묻기')
+    expect(wrapper.find('[data-section="code-qa"]').exists()).toBe(true)
   })
 
   it('AC30 로그인한 회원에게 묻기 탭이 있고 ?tab=qa로 열면 묻기 판을 보인다', async () => {

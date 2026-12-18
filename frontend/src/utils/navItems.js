@@ -54,8 +54,9 @@ export const SECTION_TABS = {
   projects: {
     label: '내 프로젝트',
     items: [
-      { label: '분석 기록', to: '/analyses' },
-      { label: '프로젝트', to: '/projects' },
+      // AU-1 AC58: "내 분석·분석 기록·프로젝트" 대신 묶음 이름은 내 프로젝트 하나, 탭은 무엇을 보이는지로
+      { label: '전체 분석', to: '/analyses' },
+      { label: '저장소별 버전', to: '/projects' },
       { label: '샘플', to: '/samples' },
     ],
   },

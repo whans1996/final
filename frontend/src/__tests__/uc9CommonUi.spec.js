@@ -94,6 +94,6 @@ describe('UC-9 셸·공통 부품', () => {
     const titleOf = (path) => routes.find((r) => r.path === path)?.meta?.title
     expect(titleOf('/me/settings')).toBe('설정')
     expect(settingsSource).toMatch(/<h1>설정<\/h1>/)
-    expect(projectListSource).toMatch(/<h1>프로젝트<\/h1>/)
+    expect(projectListSource).toMatch(/<h1>저장소별 버전<\/h1>/)
   })
 })

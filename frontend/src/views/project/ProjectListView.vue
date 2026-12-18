@@ -52,7 +52,7 @@ onMounted(() => load(1))
   <section class="flex flex-col gap-6 py-8">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1>프로젝트</h1>
+        <h1>저장소별 버전</h1>
         <p class="mt-1 text-sm text-text-muted">
           같은 저장소·ZIP 프로젝트의 분석을 버전별로 묶어 봐요.
         </p>

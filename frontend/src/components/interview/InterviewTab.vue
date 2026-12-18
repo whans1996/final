@@ -284,7 +284,7 @@ onMounted(reload)
             함께 보여 드려요.
           </p>
           <BaseButton :loading="submitting" data-action="create" @click="create">
-            면접 질문 만들기
+            질문 만들기
           </BaseButton>
         </div>
 

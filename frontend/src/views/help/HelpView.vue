@@ -156,8 +156,8 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
 
                 <p v-else-if="faq.key === 'time'" :class="ANSWER">
                   저장소 크기와 AI 응답 속도에 따라 보통 몇 분 걸려요. 분석 화면에서 지금 어느
-                  단계인지 볼 수 있고, 화면을 떠나도 분석은 계속돼요. 끝난 분석은 내 분석 목록에서
-                  열어요.
+                  단계인지 볼 수 있고, 화면을 떠나도 분석은 계속돼요. 끝난 분석은 내 프로젝트
+                  목록에서 열어요.
                 </p>
 
                 <template v-else-if="faq.key === 'code'">

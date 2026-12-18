@@ -94,14 +94,14 @@ describe('MyProjectsPanel (NU-3 C3 내 프로젝트)', () => {
     expect(practice.attributes('href')).toBe('/projects/1/interview')
   })
 
-  it('AC17 질문이 없는 프로젝트는 막대 없이 "면접 질문 만들기 →"다', async () => {
+  it('AC17 질문이 없는 프로젝트는 막대 없이 "면접 준비 →"다 (AU-1 AC58)', async () => {
     const wrapper = await mountPanel()
     const row = wrapper.findAll('[data-project-row]')[1]
 
     expect(row.find('[role="progressbar"]').exists()).toBe(false)
     expect(row.find('[data-action="practice-interview"]').exists()).toBe(false)
     const make = row.get('[data-action="make-questions"]')
-    expect(make.text()).toBe('면접 질문 만들기 →')
+    expect(make.text()).toBe('면접 준비 →')
     expect(make.attributes('href')).toBe('/projects/2/interview')
   })
 

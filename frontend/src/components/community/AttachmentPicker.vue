@@ -19,7 +19,7 @@ const emit = defineEmits(['update:modelValue'])
 
 const MODES = [
   { value: 'none', label: '없음' },
-  { value: 'analysis', label: '내 분석' },
+  { value: 'analysis', label: '내 프로젝트' },
   { value: 'concept', label: '개념 카드' },
 ]
 const ANALYSIS_PAGE = { page: 1, size: 100 }

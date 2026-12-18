@@ -167,7 +167,7 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue([])
     ;({ wrapper } = await mountDetail())
 
-    expect(document.title).toBe('[45%] 분석 중 · todo-app · 왜이코드')
+    expect(document.title).toBe('[45%] 분석 진행 · todo-app · 왜이코드')
     analysesApi.fetchAnalysis.mockResolvedValue(detail({ status: 'DONE', progress: 100 }))
     await advance(2000)
     expect(document.title).toBe('✓ 분석 완료 · todo-app · 왜이코드')

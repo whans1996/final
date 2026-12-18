@@ -5,10 +5,10 @@ export default [
     name: 'projects',
     component: () => import('@/views/project/ProjectListView.vue'),
     meta: {
-      title: '프로젝트',
+      title: '저장소별 버전',
       requiresAuth: true,
       // 옆 메뉴는 "내 프로젝트"(/analyses) 하나, 이 화면은 그 묶음 탭 줄의 "프로젝트" (NU-3 AC7·AC8)
-      nav: { label: '프로젝트', order: 25, show: 'user', icon: 'FolderGit2' },
+      nav: { label: '저장소별 버전', order: 25, show: 'user', icon: 'FolderGit2' },
       navSection: 'projects',
       sectionTabs: 'projects',
     },

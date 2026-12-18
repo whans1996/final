@@ -149,7 +149,7 @@ usePageTitle(() => {
   if (s.status === 'DONE') return sawProgress.value ? `✓ 분석 완료 · ${title.value}` : title.value
   if (s.status === 'FAILED') return `✕ 분석 실패 · ${title.value}`
   if (s.status === 'QUEUED') return `대기 중 · ${title.value}`
-  return `[${s.progress}%] 분석 중 · ${title.value}`
+  return `[${s.progress}%] 분석 진행 · ${title.value}`
 })
 // QUEUED의 "앞에 n개" (queuePosition은 내 순번, WP-4 AC8)
 const queueAhead = computed(() =>
@@ -298,7 +298,8 @@ const tabs = computed(() =>
   ).filter((t) => !MEMBER_TABS.includes(t.name) || auth.isLoggedIn),
 )
 // UC-4 M7: 사람이 부르기 쉬운 이름도 받는다 (?tab=map → 코드 지도)
-const TAB_ALIASES = { map: 'structure' }
+// AU-1 AC58: ?tab=ask도 묻기 탭을 연다
+const TAB_ALIASES = { map: 'structure', ask: 'qa' }
 const activeTab = computed(() => {
   const tab = TAB_ALIASES[route.query.tab] ?? route.query.tab
   return tabs.value.some((t) => t.name === tab) ? tab : DEFAULT_TAB
@@ -379,8 +380,11 @@ const tabItems = computed(() =>
     const groupStart = i === 0 || tabs.value[i - 1].group !== t.group
     const attrs = { 'data-tab': t.name, 'data-tab-group': t.group }
     if (groupStart) {
-      attrs['data-group-label'] = TAB_GROUPS[t.group]
-      attrs.class = i > 0 ? `${GROUP_FIRST} ${GROUP_DIVIDER}` : GROUP_FIRST
+      // AU-1 AC58: 묶음 이름이 탭 이름과 같으면(묻기) 이름 없이 길 선만 (머리말 "묻기 묻기" 겹침 제거)
+      const named = TAB_GROUPS[t.group] !== t.label
+      if (named) attrs['data-group-label'] = TAB_GROUPS[t.group]
+      const cls = [named ? GROUP_FIRST : '', i > 0 ? GROUP_DIVIDER : ''].filter(Boolean).join(' ')
+      if (cls) attrs.class = cls
     }
     return { value: t.name, label: t.label, attrs }
   }),
@@ -821,13 +825,13 @@ watch(
       :to="{ name: 'analyses' }"
       class="self-start text-sm"
       data-action="back-to-mine"
-      >← 내 분석</RouterLink
+      >← 내 프로젝트</RouterLink
     >
     <!-- 비회원은 진행 중 화면을 보지 않는다 (공개 분석은 늘 DONE). 불러오는 중·404에는 "공개 분석" -->
     <div class="mt-2 flex items-start justify-between gap-3">
       <h1 class="m-0 min-w-0 wrap-anywhere">
         <!-- UC-5 D7: 첫 상태를 받기 전에는 "분석 진행 상태"를 먼저 그리지 않는다 (끝난 분석에서 깜빡임) -->
-        {{ isDone ? title : guest ? '공개 분석' : status ? '분석 진행 상태' : '분석' }}
+        {{ isDone ? title : guest ? '공개 분석' : status ? '분석 진행' : '분석' }}
       </h1>
       <!-- AX-1 AC40: 관리·공유는 제목 옆 ⋯ -->
       <button
@@ -1296,7 +1300,8 @@ watch(
             >
           </p>
           <p class="m-0 text-text-muted">
-            {{ status.progress }}% · 화면을 닫아도 분석은 계속돼요. 내 분석에서 다시 볼 수 있어요.
+            {{ status.progress }}% · 화면을 닫아도 분석은 계속돼요. 내 프로젝트에서 다시 볼 수
+            있어요.
           </p>
           <AnalysisProgressControls
             :analysis-id="status.analysisId"
