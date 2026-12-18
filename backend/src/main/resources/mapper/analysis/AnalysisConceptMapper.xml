@@ -132,11 +132,12 @@
             <arg column="name" javaType="java.lang.String"/>
             <arg column="status" javaType="java.lang.String"/>
             <arg column="context_note" javaType="java.lang.String"/>
+            <arg column="file_id" javaType="java.lang.Long"/>
         </constructor>
     </resultMap>
 
     <select id="findForQuiz" resultMap="linkedConcept">
-        SELECT ac.concept_id, c.name, c.status, ac.context_note
+        SELECT ac.concept_id, c.name, c.status, ac.context_note, ac.file_id
         FROM analysis_concepts ac
         JOIN concepts c ON c.id = ac.concept_id
         WHERE ac.analysis_id = #{analysisId} AND c.status &lt;&gt; 'HIDDEN'

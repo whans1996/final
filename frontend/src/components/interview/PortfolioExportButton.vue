@@ -63,7 +63,7 @@ async function download() {
       />
     </div>
     <p v-if="!ready" class="text-sm text-text-muted" data-message="export-not-ready">
-      소개 자료를 먼저 만들어 주세요.
+      "소개·기술 선택" 탭에서 소개 자료를 먼저 만들어 주세요.
     </p>
     <p v-else-if="error" class="text-sm text-danger" role="alert" data-error="export">
       {{ error }}

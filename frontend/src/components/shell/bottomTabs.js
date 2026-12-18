@@ -4,7 +4,7 @@ export const BOTTOM_TABS = [
   { label: '대시보드', to: '/dashboard', icon: 'LayoutDashboard' },
   // NU-3: 옆 메뉴 "내 프로젝트"(/analyses)와 같은 곳. 분석 요청·프로젝트·샘플(meta.navSection 'projects')에서도 강조된다
   { label: '프로젝트', to: '/analyses', icon: 'FolderGit2' },
-  // 이슈 466: 실제로 복습하는 오늘 복습으로 바로 (이번 주 계획·틀린 문항은 같은 화면의 탭, NU-3 AC9)
+  // 이슈 466: 실제로 복습하는 오늘 복습으로 바로 (복습 계획·오답 노트는 같은 화면의 탭, NU-3 AC9)
   { label: '복습', to: '/review', icon: 'RotateCcw' },
   { label: '카드', to: '/concepts', icon: 'BookOpen' },
 ]

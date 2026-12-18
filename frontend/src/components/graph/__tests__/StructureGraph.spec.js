@@ -278,7 +278,8 @@ describe('StructureGraph', () => {
       ),
     })
     expect(w.find('img').exists()).toBe(false)
-    expect(nodeButton(w, 'f1').text()).toContain('<img src=x onerror=alert(1)>')
+    // AU-1 AC20: 긴 이름은 끝 쪽을 남겨 줄인다 (글자로만)
+    expect(nodeButton(w, 'f1').text()).toContain('onerror=alert(1)>')
   })
 
   it('LP-1 AC9 openableFileIds를 주면 패널의 "이 파일 코드 보기"가 open-file(fileId)을 낸다', async () => {
@@ -463,9 +464,14 @@ describe('StructureGraph', () => {
     expect(fitView).toHaveBeenCalledWith(expect.objectContaining({ duration: 300 }))
   })
 
-  it('AC9·UC-4 AC3 640px 이상이고 노드가 12개 이상이면 작은 미니맵(120×80, 끌기 가능, 레이어 색 클래스)과 점 배경을 그린다', () => {
+  it('AC9·UC-4 AC3·AU-1 AC21 640px 이상이고 노드가 12개 이상이면 미니맵은 접혀 있고 단추로 펼치면 작은 미니맵(120×80, 끌기 가능, 왼쪽 아래)과 점 배경을 그린다', async () => {
     const w = mountGraph(STRUCTURE_12)
+    expect(w.findComponent({ name: 'MiniMap' }).exists()).toBe(false)
+    const toggle = w.get('[data-action="toggle-minimap"]')
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    await toggle.trigger('click')
     const minimap = w.findComponent({ name: 'MiniMap' })
+    expect(minimap.attributes('position')).toBe('bottom-left')
     expect(minimap.exists()).toBe(true)
     expect(minimap.props('pannable')).toBe(true)
     expect(minimap.props('width')).toBe(120)
@@ -482,15 +488,16 @@ describe('StructureGraph', () => {
     expect(w.findComponent({ name: 'MiniMap' }).exists()).toBe(false)
   })
 
-  it('#382·UC-4 AC3 노드가 11개 이하면 640px 이상이어도 미니맵을 그리지 않는다 (작은 그래프를 가리지 않게)', () => {
-    expect(mountGraph(STRUCTURE).findComponent({ name: 'MiniMap' }).exists()).toBe(false)
-    expect(mountGraph(STRUCTURE_2).findComponent({ name: 'MiniMap' }).exists()).toBe(false)
-    expect(mountGraph(STRUCTURE_5).findComponent({ name: 'MiniMap' }).exists()).toBe(false)
-    expect(mountGraph(STRUCTURE_12).findComponent({ name: 'MiniMap' }).exists()).toBe(true)
+  it('#382·UC-4 AC3 노드가 11개 이하면 640px 이상이어도 미니맵 단추가 없다 (작은 그래프를 가리지 않게)', () => {
+    expect(mountGraph(STRUCTURE).find('[data-action="toggle-minimap"]').exists()).toBe(false)
+    expect(mountGraph(STRUCTURE_2).find('[data-action="toggle-minimap"]').exists()).toBe(false)
+    expect(mountGraph(STRUCTURE_5).find('[data-action="toggle-minimap"]').exists()).toBe(false)
+    expect(mountGraph(STRUCTURE_12).find('[data-action="toggle-minimap"]').exists()).toBe(true)
   })
 
   it('#382 미니맵 기준은 그려진 전체 노드 수라 필터로 노드를 숨겨도 미니맵이 사라지지 않는다', async () => {
     const w = mountGraph(STRUCTURE_12)
+    await w.get('[data-action="toggle-minimap"]').trigger('click')
     await w.find('[data-layer-chip="service"]').trigger('click')
     expect(flow(w).props('nodes').length).toBeLessThan(12)
     expect(w.findComponent({ name: 'MiniMap' }).exists()).toBe(true)
@@ -767,10 +774,10 @@ describe('StructureGraph', () => {
 })
 
 describe('StructureGraph UC-4 코드 지도', () => {
-  it('UC-4 AC1 일반 선은 화살촉 10px이고 합친 선도 4px를 넘지 않는다', () => {
+  it('UC-4 AC1·AU-1 AC21 일반 선은 화살촉 20px(예전의 2배)이고 합친 선도 4px를 넘지 않는다', () => {
     const w = mountGraph()
     const edge = flowEdge(w, 'e1-2-IMPORT')
-    expect(edge.markerEnd).toMatchObject({ width: 10, height: 10 })
+    expect(edge.markerEnd).toMatchObject({ width: 20, height: 20 })
     expect(edge.style).toBeUndefined()
 
     const many = mountGraph({
@@ -886,5 +893,23 @@ describe('StructureGraph UC-4 코드 지도', () => {
     expect(JSON.parse(links[1].attributes('data-to'))).toEqual({
       query: { tab: 'files', file: '8', lines: '9' },
     })
+  })
+})
+
+describe('StructureGraph AU-1 지도 칩', () => {
+  it('AU-1 AC24 칩은 aria-pressed 토글이고 꺼지면 점선·취소선이다. 연결 종류를 모두 끄면 "모두 보기"가 나와 되돌린다', async () => {
+    const w = mountGraph()
+    const code = w.get('[data-kind-toggle="code"]')
+    expect(code.attributes('aria-pressed')).toBe('true')
+    expect(w.find('[data-action="show-all-kinds"]').exists()).toBe(false)
+    await code.trigger('click')
+    expect(code.attributes('aria-pressed')).toBe('false')
+    expect(code.classes()).toEqual(expect.arrayContaining(['border-dashed', 'line-through']))
+    const api = w.find('[data-kind-toggle="api"]')
+    if (api.exists()) await api.trigger('click')
+    await w.get('[data-action="show-all-kinds"]').trigger('click')
+    expect(code.attributes('aria-pressed')).toBe('true')
+    expect(w.find('[data-action="show-all-kinds"]').exists()).toBe(false)
+    w.unmount()
   })
 })

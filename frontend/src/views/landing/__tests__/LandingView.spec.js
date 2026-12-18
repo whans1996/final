@@ -193,7 +193,7 @@ describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', 
     const titles = w.findAll('main h1, main h2').map((h) => h.text())
     expect(titles).toEqual([
       'AI가 쓴 코드, 이제 내가 설명할 수 있게',
-      '펴진 지도 위에서 한 줄씩 따라가 보세요',
+      '펼친 지도 위에서 한 줄씩 따라가 보세요',
       '분석할 수 있는 코드',
       '샘플 분석 결과를 직접 눌러 보세요',
       '한 줄의 길로, 읽고 → 정리하고 → 풀고 → 말해요',

@@ -190,16 +190,12 @@ class QuizEvidenceTest {
     }
 
     @Test
-    void AC5_정답이_가장_긴_오답의_1점3배를_넘으면_버리고_이하면_남긴다() {
-        // 가장 긴 오답 10자 → 정답 13자는 남고 14자는 버린다
+    void AC5_정답이_가장_긴_오답의_1점3배를_넘어도_남긴다_AU1_AC3() {
+        // UC-2 Q12는 버렸지만 실제 응답에서 문항이 모자라 퀴즈가 없어졌다 (AU-1 AC3): 남기고 경고로만 센다
         String wrong = "가".repeat(10);
-        List<GeneratedQuestion> kept = parse(List.of(choices("나".repeat(13), wrong, "MCQ")));
-        assertThat(kept).hasSize(1);
-
-        assertThatThrownBy(() -> parse(List.of(choices("나".repeat(14), wrong, "MCQ"))))
-                .isInstanceOf(InvalidResponseException.class);
-        assertThatThrownBy(() -> parse(List.of(choices("나".repeat(14), wrong, "CODE_BLANK"))))
-                .isInstanceOf(InvalidResponseException.class);
+        assertThat(parse(List.of(choices("나".repeat(13), wrong, "MCQ")))).hasSize(1);
+        assertThat(parse(List.of(choices("나".repeat(14), wrong, "MCQ")))).hasSize(1);
+        assertThat(parse(List.of(choices("나".repeat(14), wrong, "CODE_BLANK")))).hasSize(1);
     }
 
     @Test

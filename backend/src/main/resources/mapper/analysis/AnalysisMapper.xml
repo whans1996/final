@@ -5,7 +5,7 @@
     <sql id="columns">
         id, user_id, project_id, project_version_id, source_type, source_url, source_ref, source_subdir, stack_summary,
         unsupported_extensions AS unsupported_extensions_json, project_name, title, memo, level, status, progress, is_public,
-        error_code, error_message, created_at, updated_at, quiz_status, quiz_regenerations,
+        error_code, error_message, created_at, updated_at, quiz_status, quiz_regenerations, quiz_regen_refunds,
         focus, concept_status, concept_reruns, full_analysis
     </sql>
 
@@ -143,9 +143,25 @@
     </insert>
 
     <update id="updateIndexCounts">
-        UPDATE analyses SET indexed_files = #{indexedFiles}, dropped_files = #{droppedFiles}
+        UPDATE analyses SET indexed_files = #{indexedFiles}, dropped_files = #{droppedFiles},
+            excluded_files = #{excludedFiles, javaType=com.vibenote.analysis.pipeline.ExcludedFiles,
+                               typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
         WHERE id = #{id}
     </update>
+
+    <!-- AU-1 AC16: 주인의 미삭제 분석에서 뺀 파일. 옛 분석(열 NULL)은 dropped_files만 쓴다 -->
+    <resultMap id="excludedRow" type="com.vibenote.analysis.AnalysisMapper$ExcludedRow">
+        <constructor>
+            <arg column="dropped_files" javaType="_int"/>
+            <arg column="excluded_files" javaType="com.vibenote.analysis.pipeline.ExcludedFiles"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findExcludedFiles" resultMap="excludedRow">
+        SELECT COALESCE(dropped_files, 0) AS dropped_files, excluded_files FROM analyses
+        WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
+    </select>
 
     <!-- WP-4 AC21: 최근 DONE 분석의 소요 시간(초). 전체 회원·재실행·삭제 포함, idx_analyses_completed 역순 -->
     <select id="findRecentDurations" resultType="long">
@@ -378,11 +394,12 @@
             <arg column="overview_ready" javaType="_boolean"/>
             <arg column="selected_file_count" javaType="_int"/>
             <arg column="explained_file_count" javaType="_int"/>
+            <arg column="indexed_files" javaType="java.lang.Integer"/>
         </constructor>
     </resultMap>
 
     <select id="findStatusCounts" resultMap="statusCounts">
-        SELECT a.overview IS NOT NULL AS overview_ready,
+        SELECT a.overview IS NOT NULL AS overview_ready, a.indexed_files,
                (SELECT COUNT(*) FROM analysis_files f WHERE f.analysis_id = a.id AND f.selected = TRUE) AS selected_file_count,
                (SELECT COUNT(*) FROM analysis_files f
                 WHERE f.analysis_id = a.id AND f.selected = TRUE AND f.summary IS NOT NULL) AS explained_file_count
@@ -452,7 +469,7 @@
         UPDATE analyses
         SET quiz_status = 'GENERATING', quiz_regenerations = quiz_regenerations + 1, quiz_started_at = NULL
         WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
-          AND status = 'DONE' AND quiz_status = 'FAILED' AND quiz_regenerations &lt; #{max}
+          AND status = 'DONE' AND quiz_status = 'FAILED' AND quiz_regenerations - quiz_regen_refunds &lt; #{max}
     </update>
 
     <!-- WP-7 AC20 문항 더 만들기. 시작 조건만 READY로 다르다 -->
@@ -460,13 +477,15 @@
         UPDATE analyses
         SET quiz_status = 'GENERATING', quiz_regenerations = quiz_regenerations + 1, quiz_started_at = NULL
         WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
-          AND status = 'DONE' AND quiz_status = 'READY' AND quiz_regenerations &lt; #{max}
+          AND status = 'DONE' AND quiz_status = 'READY' AND quiz_regenerations - quiz_regen_refunds &lt; #{max}
     </update>
 
-    <!-- L-1a AC6·WP-7 AC20. 덧붙이기(퀴즈 행 있음)가 실패하면 문항은 그대로라 READY로 돌린다 -->
+    <!-- L-1a AC6·WP-7 AC20. 덧붙이기(퀴즈 행 있음)가 실패하면 문항은 그대로라 READY로 돌린다.
+         AU-1 AC5: 실패하면 쓴 횟수를 돌려준다 (quiz_regenerations는 실행 번호라 그대로 두고 돌려준 수를 센다) -->
     <update id="failQuizRegeneration">
         UPDATE analyses a
-        SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED')
+        SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED'),
+            a.quiz_regen_refunds = a.quiz_regen_refunds + 1
         WHERE a.id = #{id} AND a.quiz_status = 'GENERATING' AND a.deleted_at IS NULL
           <if test="attempt != null">AND a.quiz_regenerations = #{attempt}</if>
     </update>
@@ -477,8 +496,9 @@
     </select>
 
     <!-- L-1a AC5·AC6·AC8. 재생성 중이고 삭제되지 않았을 때만 결과를 기록한다 -->
+    <!-- AU-1 AC5: 빈 결과(refund)면 쓴 횟수를 돌려준다 -->
     <update id="finishQuizRegeneration">
-        UPDATE analyses SET quiz_status = #{quizStatus}
+        UPDATE analyses SET quiz_status = #{quizStatus}<if test="refund">, quiz_regen_refunds = quiz_regen_refunds + 1</if>
         WHERE id = #{id} AND quiz_status = 'GENERATING' AND deleted_at IS NULL
           <if test="attempt != null">AND quiz_regenerations = #{attempt}</if>
     </update>
@@ -493,7 +513,8 @@
          WP-7 AC20: 덧붙이던 것(퀴즈 행 있음)은 문항이 그대로라 READY로 돌린다 (FAILED면 startQuizAppend가 영영 409) -->
     <update id="failInterruptedQuizRegenerations">
         UPDATE analyses a
-        SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED')
+        SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED'),
+            a.quiz_regen_refunds = a.quiz_regen_refunds + 1
         WHERE a.quiz_status = 'GENERATING'
           <if test="before != null">AND a.quiz_started_at IS NOT NULL AND a.quiz_started_at &lt; #{before}</if>
     </update>

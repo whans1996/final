@@ -9,7 +9,7 @@
 // 연출(화면에 하나, 누를 때 한 번): 펼친 답 왼쪽에 위에서 아래로 그려지는 선. 닫으면 내용이 사라지므로 다시 펼치면 다시 그린다.
 // 동작 줄이기면 선이 다 그려진 채로 보인다.
 import { computed, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
 import { ChevronDown, Keyboard, MessageCircle } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -48,8 +48,48 @@ const FAQS = [
   { key: 'level', question: '수준은 무엇이 다른가요?' },
   { key: 'review', question: '복습 날짜는 어떻게 정해지나요?' },
   { key: 'public', question: '공개 분석은 누가 보나요?' },
+  // AU-1 AC62: 새 기능 5문항 + 브라우저 알림 켜는 법 (진행 화면 "켜는 방법" 링크가 #faq-notify로 온다)
+  {
+    key: 'full',
+    question: '모든 파일 해설은 무엇인가요?',
+    answer:
+      '자세히 설명할 파일 말고 나머지 코드 파일에도 짧은 해설과 폴더별 요약을 붙여요. 분석 요청 화면의 분석 옵션에서 켜고 끌 수 있고, 끝난 뒤 결과 화면에서 켤 수도 있어요.',
+  },
+  {
+    key: 'ask',
+    question: '묻기 탭에는 무엇을 물을 수 있나요?',
+    answer:
+      '분석한 코드에 대해 "이 요청은 어디서 처리돼?"처럼 물으면 파일·줄 출처가 붙은 답을 받아요. 파일 탭에서 줄을 칠한 뒤 "이 줄에 대해 묻기"로 그 줄을 붙여 물을 수도 있어요.',
+  },
+  {
+    key: 'coverletter',
+    question: '자소서 확인은 어떻게 하나요?',
+    answer:
+      '면접 준비의 자소서 탭에 문장을 붙여 넣으면 문장마다 내 코드에서 근거를 찾아 확인됨·일부·못 찾음으로 알려 줘요. 근거를 못 찾은 문장은 고칠 방향을 함께 보여요.',
+  },
+  {
+    key: 'team',
+    question: '팀은 무엇을 함께 보나요?',
+    answer:
+      '팀 프로젝트를 등록하면 누가 어느 폴더를 맡았는지와 팀원이 서로의 코드를 얼마나 설명할 수 있는지를 담당 지도로 봐요. 공개 수준은 팀원마다 정하고, 숨김이면 합계에도 들어가지 않아요.',
+  },
+  {
+    key: 'flow',
+    question: '실행 흐름은 어떻게 만들어지나요?',
+    answer:
+      '분석 결과의 실행 흐름 탭에서 API를 고르면 요청이 들어와 응답이 나갈 때까지 지나가는 파일과 줄을 차례로 보여 줘요. 코드로 확인한 연결과 AI가 해석한 연결을 표시로 나눠요.',
+  },
+  {
+    key: 'notify',
+    question: '분석이 끝났을 때 알림을 받으려면?',
+    answer:
+      '분석 진행 화면에서 "끝나면 알림 받기"를 누르고 브라우저가 묻는 알림을 허용해요. 이미 거절했다면 주소창 왼쪽 사이트 정보(자물쇠) 아이콘 → 알림 → 허용으로 바꾼 뒤 새로고침해요.',
+  },
 ]
 const open = reactive(Object.fromEntries(FAQS.map((faq) => [faq.key, false])))
+// AU-1 AC62: 진행 화면 "켜는 방법" 링크(#faq-notify-b)처럼 질문으로 바로 오면 그 답을 펼쳐 둔다
+const hashKey = /^#faq-(.+)-b$/.exec(useRoute()?.hash ?? '')?.[1]
+if (hashKey && hashKey in open) open[hashKey] = true
 
 // 연출: 펼칠 때마다 답 왼쪽 선을 한 번 그린다 (pathLength 1)
 const reduced = useReducedMotion()
@@ -156,8 +196,8 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
 
                 <p v-else-if="faq.key === 'time'" :class="ANSWER">
                   저장소 크기와 AI 응답 속도에 따라 보통 몇 분 걸려요. 분석 화면에서 지금 어느
-                  단계인지 볼 수 있고, 화면을 떠나도 분석은 계속돼요. 끝난 분석은 내 분석 목록에서
-                  열어요.
+                  단계인지 볼 수 있고, 화면을 떠나도 분석은 계속돼요. 끝난 분석은 내 프로젝트
+                  목록에서 열어요.
                 </p>
 
                 <template v-else-if="faq.key === 'code'">
@@ -196,6 +236,8 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
                   사람만 봐요. 다시 비공개로 바꾸면 공개 화면과 피드에서는 사라져요. 팀 공유와 비밀
                   링크는 각각 해제해야 받은 사람이 못 봐요.
                 </p>
+
+                <p v-else-if="faq.answer" :class="ANSWER">{{ faq.answer }}</p>
               </CollapsibleContent>
             </CollapsibleRoot>
           </li>
@@ -204,6 +246,11 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
 
       <section aria-labelledby="help-more" class="flex flex-col">
         <h2 id="help-more" class="m-0 text-xl">더 알아보기</h2>
+        <!-- AU-1 AC62: 문의가 공개 글이 된다는 것을 버튼보다 먼저 알린다 -->
+        <p class="m-0 mt-2.5 text-sm text-text-muted" data-role="feedback-public-note">
+          문의는 커뮤니티 "자유" 게시판에 <b class="text-text">누구나 볼 수 있는 공개 글</b>로
+          남아요. 비밀번호나 키는 적지 마세요.
+        </p>
         <div class="mt-3.5 flex flex-wrap gap-3">
           <BaseButton
             variant="secondary"
@@ -219,10 +266,6 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
             문의·피드백 남기기
           </BaseButton>
         </div>
-        <p class="m-0 mt-2.5 text-sm text-text-muted">
-          문의는 커뮤니티 "자유" 게시판 글로 남아요. 다른 사람도 볼 수 있으니 비밀번호나 키는 적지
-          마세요.
-        </p>
       </section>
     </div>
   </section>

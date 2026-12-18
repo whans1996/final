@@ -55,7 +55,7 @@ describe('AttachmentPicker (F-17 AC17)', () => {
     expect(modes.map((m) => m.element.value)).toEqual(['none', 'analysis', 'concept'])
     expect(modes[0].element.checked).toBe(true)
     expect(wrapper.text()).toContain('없음')
-    expect(wrapper.text()).toContain('내 분석')
+    expect(wrapper.text()).toContain('내 프로젝트')
     expect(wrapper.text()).toContain('개념 카드')
   })
 

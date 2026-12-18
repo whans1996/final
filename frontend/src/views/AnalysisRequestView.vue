@@ -313,6 +313,21 @@ watch(
   { immediate: true },
 )
 
+// ?advanced=1 (AU-1 AC18): 저장소 주소 방식으로 바꾸고 고급 설정(하위 폴더)을 펼친다. 크기 실패 화면의 버튼은 뺐다
+// (아카이브 크기 초과에는 하위 폴더가 효과가 없어, Codex #549). 주소로 바로 여는 링크로만 쓴다
+watch(
+  () => route.query.advanced,
+  async (raw) => {
+    if (route.name !== 'analysis-new' || route.query.projectId != null || raw !== '1') return
+    if (route.query.sourceUrl == null) {
+      source.value = 'URL'
+      await nextTick()
+    }
+    advancedOpen.value = true
+  },
+  { immediate: true },
+)
+
 function retryProject() {
   const raw = route.query.projectId
   projectError.value = ''
@@ -494,7 +509,7 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
             고급 칸). 저장소 주소만 입력하세요.
           </small>
           <small class="text-sm font-normal text-text-muted">
-            하루 5회 · 저장소 아카이브 30MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요
+            하루 5회 · 저장소 아카이브 200MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요
           </small>
         </label>
 
@@ -583,7 +598,11 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
 
         <fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
           <legend class="mb-2 font-semibold">설명 수준</legend>
-          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <!-- AU-1 AC49: 1024에서 글자가 세로로 쌓이지 않게 카드 최소 폭 200px(좁으면 세로), 한글은 단어 단위로 -->
+          <div
+            class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2.5 break-keep"
+            data-role="level-cards"
+          >
             <label v-for="item in LEVELS" :key="item.value" :class="choiceClass">
               <input
                 v-model="level"
@@ -636,11 +655,9 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
           </small>
         </label>
 
-        <div class="flex flex-col gap-2 rounded-sm bg-bg p-4 text-sm">
-          <!-- AX-1 AC1: 한 줄 도식 + 모든 파일 해설 스위치. 긴 안내는 "자세히" 안으로 (DOM에는 남아 링크·검색이 된다) -->
-          <p class="m-0 font-semibold" data-role="transfer-flow">
-            내 코드 → 비밀로 보이는 값 가림 → OpenAI → 설명
-          </p>
+        <!-- AU-1 AC61: "모든 파일 해설"은 동의 박스 밖 분석 옵션이다 -->
+        <fieldset class="m-0 flex flex-col gap-2 border-0 p-0 text-sm" data-role="analysis-options">
+          <legend class="mb-1 font-semibold">분석 옵션</legend>
           <label class="flex items-start gap-2">
             <input
               v-model="fullAnalysis"
@@ -662,6 +679,13 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
               </span>
             </span>
           </label>
+        </fieldset>
+
+        <div class="flex flex-col gap-2 rounded-sm bg-bg p-4 text-sm" data-role="consent-box">
+          <!-- AU-1 AC61: 동의 박스 제목은 한 문장 (AX-1 AC1 도식을 문장으로). 긴 안내는 "자세히" 안으로 -->
+          <p class="m-0 font-semibold" data-role="transfer-flow">
+            내 코드는 비밀값을 가린 뒤 OpenAI로 보내 설명을 만들어요
+          </p>
           <details data-role="transfer-detail">
             <summary class="cursor-pointer font-semibold">자세히</summary>
             <!-- WP-3 AC10: 사용자에게는 내부 이름(SSAFY GMS) 대신 "교육용 AI 게이트웨이"로 쓴다.

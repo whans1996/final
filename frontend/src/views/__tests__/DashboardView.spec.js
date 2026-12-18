@@ -259,12 +259,12 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(today.findAll('[data-concept-id]')).toHaveLength(0)
   })
 
-  it('AC16 오늘 복습이 0이면 "오늘 복습 끝"이고 시작 버튼이 없다', async () => {
+  it('AC16 오늘 복습이 0이면 "오늘 복습할 카드가 없어요"이고 시작 버튼이 없다', async () => {
     learningApi.fetchLearningSummary.mockResolvedValue(learningSummary({ todayReviewCount: 0 }))
     const { wrapper } = await mountView()
 
     const today = section(wrapper, 'today-panel')
-    expect(today.get('[data-today-review]').text()).toContain('오늘 복습 끝')
+    expect(today.get('[data-today-review]').text()).toContain('오늘 복습할 카드가 없어요') // AU-1 AC59
     expect(today.find('[data-action="start-review"]').exists()).toBe(false)
   })
 

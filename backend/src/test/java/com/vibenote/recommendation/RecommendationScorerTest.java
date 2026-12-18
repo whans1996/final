@@ -51,6 +51,28 @@ class RecommendationScorerTest {
     }
 
     @Test
+    void AU1_AC59_내_수준보다_어려운_카드는_빼고_틀렸거나_내_코드에_나온_카드는_남긴다() {
+        var ranked =
+                RecommendationScorer.rank(
+                        input(
+                                List.of(
+                                        card(1, "java", Level.SENIOR, 5.0, 99),
+                                        card(2, "java", Level.JUNIOR, 5.0, 99),
+                                        card(3, "java", Level.SENIOR, 0, 0),
+                                        card(4, "java", Level.JUNIOR, 0, 0),
+                                        card(5, "java", Level.BEGINNER, 0, 0)),
+                                Map.of(3L, 1),
+                                Set.of(4L),
+                                Set.of(),
+                                Set.of(),
+                                Level.BEGINNER),
+                        5);
+
+        // 1(SENIOR)·2(JUNIOR)는 BEGINNER에게 어려워 빠진다. 3은 틀린 적이 있고 4는 내 코드에 나와 남는다
+        assertThat(ranked).extracting(s -> s.concept().id()).containsExactlyInAnyOrder(3L, 4L, 5L);
+    }
+
+    @Test
     void 수준_적합도는_같으면_1_한_단계_0_두_단계_마이너스1() {
         assertThat(RecommendationScorer.levelFit(Level.JUNIOR, Level.JUNIOR)).isEqualTo(1);
         assertThat(RecommendationScorer.levelFit(Level.JUNIOR, Level.SENIOR)).isZero();
@@ -103,15 +125,16 @@ class RecommendationScorerTest {
 
     @Test
     void 점수가_0_이하여도_후보에_남는다() {
+        // AU-1 AC59 뒤로 어려운 카드는 빠지므로 쉬운 카드(SENIOR 회원의 BEGINNER 카드, 적합도 -1)로 본다
         var ranked =
                 RecommendationScorer.rank(
                         input(
-                                List.of(card(1, "java", Level.SENIOR, 0, 0)),
+                                List.of(card(1, "java", Level.BEGINNER, 0, 0)),
                                 Map.of(),
                                 Set.of(),
                                 Set.of(),
                                 Set.of(),
-                                Level.BEGINNER),
+                                Level.SENIOR),
                         5);
 
         assertThat(ranked).extracting(ScoredConcept::score).containsExactly(-1);

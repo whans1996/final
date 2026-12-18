@@ -153,6 +153,7 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
         Fixture f = done("u1b");
         answers(f, "DONE", 12);
         usage(f.userId())
+                .andExpect(jsonPath("$.exempt").value(false))
                 .andExpect(jsonPath("$.items[1].used").value(12))
                 .andExpect(jsonPath("$.items[1].remaining").value(0));
 
@@ -167,6 +168,8 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
     void AC2_시연_계정은_종류별_한도가_100이다() throws Exception {
         long demo = exemptUser();
         usage(demo)
+                // AU-1 AC59: 면제 계정이면 exempt=true (화면이 사용량 절을 숨긴다)
+                .andExpect(jsonPath("$.exempt").value(true))
                 .andExpect(jsonPath("$.items[0].limit").value(100))
                 .andExpect(jsonPath("$.items[1].limit").value(100))
                 .andExpect(jsonPath("$.items[1].remaining").value(100));

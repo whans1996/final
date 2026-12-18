@@ -151,16 +151,15 @@ async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
   const flowValue = await overlay.locator('option:not([value=""])').first().getAttribute('value');
   await overlay.selectOption(flowValue);
   await page.waitForURL((url) => url.searchParams.get('flow') === flowValue);
-  await page.getByRole('button', { name: '범례 보기' }).click();
+  // AU-1 AC21: 그림 범례는 늘 보이고, 글 범례(흐름 선로 설명)는 "범례 자세히" 안에 접혀 있다
+  await page.getByRole('button', { name: '범례 자세히' }).click();
   await page.locator('[data-role=legend]:has-text("굵은 선 = 흐름"), [data-message=flow-off-map]').first().waitFor();
 
   // 수준 전환 (WP-6 F3): 입문 → 주니어로(지금이 입문이 아니면 입문으로) 바꾸면 같은 파일의 설명 글이 바뀐다. mock은 빨라 "만드는 중"은 요구하지 않는다
   await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=files`);
   const summarySel = '[data-section=file-detail] [data-paragraph=summary] [data-text=paragraph]';
   await page.locator('[data-file-id]').first().click();
-  // AX-1 AC34: 주인에게는 "먼저 내 말로 설명해 보기"가 위에 있고 AI 설명은 접혀 있다 → "AI 설명 열기"를 누른다 (한 번 열면 기억)
-  await page.locator(`${summarySel}, [data-action=open-ai]`).first().waitFor();
-  if (await page.locator('[data-action=open-ai]').isVisible()) await page.locator('[data-action=open-ai]').click();
+  // AU-1 AC30: AI 설명은 기본으로 펼쳐져 있다 ("내 말로 설명하기"는 그 아래 선택 칸)
   await page.locator(summarySel).first().waitFor();
   const original = (await page.locator(summarySel).first().textContent()).trim();
   // AX-1 AC40: 수준 3칸은 머리 한 줄 바의 ▾ 안에 있다

@@ -205,4 +205,28 @@ class FileSelectorTest {
         assertThat(FileSelector.layer("src/main/java/a/Plain.java", commented))
                 .isEqualTo(Layer.OTHER);
     }
+
+    @Test
+    void AU1_AC25_설정_클래스와_요청_응답_DTO는_컨트롤러_층에_들어가지_않는다() {
+        String advice =
+                "@Configuration\n@ConditionalOnClass(DispatcherServlet.class)\n"
+                        + "public class ErrorMvcAutoConfiguration {\n"
+                        + "  @Controller class BasicErrorController {}\n}";
+        assertThat(
+                        FileSelector.layer(
+                                "sb/autoconfigure/web/ErrorMvcAutoConfiguration.java", advice))
+                .isEqualTo(Layer.CONFIG);
+        assertThat(FileSelector.layer("sb/web/WebControllerConfig.java", "class X {}"))
+                .isEqualTo(Layer.CONFIG);
+        assertThat(FileSelector.layer("sb/web/AppSetup.java", "@Configuration class AppSetup {}"))
+                .isEqualTo(Layer.CONFIG);
+        assertThat(FileSelector.layer("be/web/controller/CreateTodoRequest.java", "record R() {}"))
+                .isEqualTo(Layer.DOMAIN);
+        assertThat(FileSelector.layer("be/web/TodoResponse.java", "record R() {}"))
+                .isEqualTo(Layer.DOMAIN);
+        assertThat(FileSelector.layer("be/web/dto/TodoView.java", "record R() {}"))
+                .isEqualTo(Layer.DOMAIN);
+        assertThat(FileSelector.layer("be/web/TodoController.java", "@RestController class T {}"))
+                .isEqualTo(Layer.CONTROLLER);
+    }
 }

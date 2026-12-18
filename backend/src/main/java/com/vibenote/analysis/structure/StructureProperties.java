@@ -17,6 +17,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param allMaxNodes {@code scope=all} 응답 노드 상한. 넘으면 선별·선별과 이어진 파일 먼저 경로순으로 자르고 nodesTruncated
  *     (WP-5 AC15)
  * @param allMaxEdges {@code scope=all} 응답 간선 상한. 넘으면 edgesTruncated
+ * @param allMaxWorkTime {@code scope=all} 계산 시간 상한 (AU-1 AC7). 인덱스 전체(이 저장소 Java 약 1,000개)는 선별 파일보다
+ *     오래 걸려 따로 둔다. FE 요청 타임아웃(15초) 안이어야 한다
  */
 @ConfigurationProperties("analysis.structure")
 public record StructureProperties(
@@ -28,4 +30,5 @@ public record StructureProperties(
         @DefaultValue("2") int maxConcurrent,
         @DefaultValue("10s") Duration queueTimeout,
         @DefaultValue("400") int allMaxNodes,
-        @DefaultValue("600") int allMaxEdges) {}
+        @DefaultValue("600") int allMaxEdges,
+        @DefaultValue("8s") Duration allMaxWorkTime) {}

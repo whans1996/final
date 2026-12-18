@@ -4,7 +4,7 @@ import com.vibenote.quiz.domain.QuestionType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
-/** 풀이 화면의 문항 하나 (F-14 AC5). 정답·해설·개념은 담지 않는다. */
+/** 풀이 화면의 문항 하나 (F-14 AC5). 정답·해설·개념은 담지 않는다. 근거 코드 위치는 담는다 (AU-1 AC33). */
 @Schema(description = "퀴즈 문항 (정답·해설 없음)")
 public record QuizQuestionResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "문항 ID", example = "21")
@@ -40,4 +40,11 @@ public record QuizQuestionResponse(
                         description = "PIPELINE(분석 퀴즈)·EXPANDED(전체 파일에서 더 찾은 문항, AX-1 AC29)",
                         example = "PIPELINE",
                         allowableValues = {"PIPELINE", "EXPANDED"})
-                String origin) {}
+                String origin,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description =
+                                "근거 코드 위치 (AU-1 AC33, 풀기 전 \"이 코드 보기\"). 근거가 없거나 경로가 분석에 없거나"
+                                        + " 분석을 열 수 없으면 null")
+                QuizEvidenceResponse evidence) {}

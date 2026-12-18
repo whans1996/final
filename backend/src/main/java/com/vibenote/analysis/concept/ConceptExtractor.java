@@ -89,6 +89,8 @@ public class ConceptExtractor {
                                             properties.maxLinks(),
                                             properties.maxDrafts(),
                                             analysis.getId()))
+                    // AU-1 AC9: 줄 범위에 카드 대표 토큰이 없으면 토큰이 나오는 줄로 옮기거나 비운다
+                    .map(items -> ConceptAnchor.realign(items, concepts, files))
                     .or(
                             () -> {
                                 log.warn("분석 {} 개념 추출: 형식 오류로 연결 없이 계속", analysis.getId());

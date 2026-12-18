@@ -208,4 +208,40 @@ class InterviewFeedbackParserTest {
         assertThat(InterviewFeedbackParser.grade(0, 0, 0)).isEqualTo(FeedbackGrade.GOOD);
         assertThat(InterviewFeedbackParser.grade(0, 0, 1)).isEqualTo(FeedbackGrade.PARTIAL);
     }
+
+    @Test
+    void AU1_AC44_3요소와_결론_먼저를_담고_빠진_요소의_보충_예시만_남긴다() {
+        InterviewFeedbackParser.Parsed p =
+                InterviewFeedbackParser.parse(
+                        json(
+                                """
+                                {"advice":"보완",
+                                 "elements":{"evidence":true,"alternative":false,"result":false},
+                                 "conclusionFirst":false,
+                                 "elementTips":{"evidence":"들어간 요소라 버림","alternative":"대안을 말해 보세요","result":""}}
+                                """),
+                        INPUT);
+        assertThat(p.elements()).isEqualTo(new StoredFeedback.Elements(true, false, false));
+        assertThat(p.conclusionFirst()).isFalse();
+        assertThat(p.elementTips())
+                .isEqualTo(new StoredFeedback.ElementTips(null, "대안을 말해 보세요", null));
+    }
+
+    @Test
+    void AU1_AC44_3요소가_없거나_불완전하면_그_칸만_null이고_형식_오류가_아니다() {
+        InterviewFeedbackParser.Parsed none =
+                InterviewFeedbackParser.parse(json("{\"advice\":\"보완\"}"), INPUT);
+        assertThat(none.elements()).isNull();
+        assertThat(none.conclusionFirst()).isNull();
+        assertThat(none.elementTips()).isNull();
+
+        InterviewFeedbackParser.Parsed partial =
+                InterviewFeedbackParser.parse(
+                        json(
+                                "{\"advice\":\"보완\",\"elements\":{\"evidence\":true},"
+                                        + "\"conclusionFirst\":\"yes\"}"),
+                        INPUT);
+        assertThat(partial.elements()).isNull();
+        assertThat(partial.conclusionFirst()).isNull();
+    }
 }

@@ -314,3 +314,41 @@ describe('QuizQuestion 번호 원 손글씨 장식 (NU-3 AC30)', () => {
     ).toBe('slash')
   })
 })
+
+describe('QuizQuestion 풀기 전 근거·확신 툴팁 (AU-1 AC33)', () => {
+  const EVIDENCE = {
+    path: 'src/main/java/demo/StudyService.java',
+    quote: 'studyMapper.insert(study);',
+    fileId: 412,
+    startLine: 5,
+    endLine: 5,
+  }
+
+  it('AC33 근거 인용이 있으면 선지 위에 "이 코드 보기"가 있고 펼치면 파일:줄과 코드가 보인다', async () => {
+    const wrapper = mountQuestion({ question: { ...QUESTION, evidence: EVIDENCE } })
+    const box = wrapper.get('[data-part="pre-evidence"]')
+    expect(box.text()).toContain('이 코드 보기')
+    expect(box.find('[data-part="pre-evidence-code"]').exists()).toBe(false)
+    await box.get('button').trigger('click')
+    expect(box.text()).toContain('StudyService.java:5')
+    expect(box.get('[data-part="pre-evidence-code"]').text()).toContain(
+      'studyMapper.insert(study);',
+    )
+    const follows = (a, b) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(box.element, wrapper.get('fieldset').element)).toBe(true)
+  })
+
+  it('AC33 근거가 없거나 결과 모드면 "이 코드 보기"가 없고, "확신해요"에는 뜻 툴팁이 있다', () => {
+    const plain = mountQuestion()
+    expect(plain.find('[data-part="pre-evidence"]').exists()).toBe(false)
+    expect(plain.get('[data-role="confident-label"]').attributes('title')).toContain(
+      '맞혀도 확신 없음이면 복습에 넣어요',
+    )
+    const done = mountQuestion({
+      question: { ...QUESTION, evidence: EVIDENCE },
+      result: result(),
+    })
+    expect(done.find('[data-part="pre-evidence"]').exists()).toBe(false)
+  })
+})

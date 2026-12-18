@@ -162,7 +162,8 @@ class ConceptPromptsTest {
         ConceptPrompts.Input input = ConceptPrompts.input(List.of(), List.of(java, js), PROPS);
 
         assertThat(input.files())
-                .contains(">>>\n2: \n6: public class A {}\n<<<END FILE>>>")
+                // AU-1 AC12: 앞머리(package·import 사이 빈 줄 포함)는 통째로 빠지고 번호는 원문 그대로다
+                .contains(">>>\n6: public class A {}\n<<<END FILE>>>")
                 .contains(">>>\n3: createApp(App)\n<<<END FILE>>>")
                 .doesNotContain("import");
         assertThat(input.codeLines()).containsEntry(1, 6).containsEntry(2, 3);

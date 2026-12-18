@@ -480,7 +480,7 @@ describe('AnalysisFilesTab 선별 밖 파일·요청 시 설명 (F-28b AC11~AC13
     )
     expect(wrapper.find('[data-action="request-explanation"]').text()).toBe('AI 설명 받기')
     expect(wrapper.find('[data-remaining="FILE_EXPLANATION"]').text()).toBe(
-      '오늘 남은 파일 설명 13/20회 · 실패하거나 서버 오류면 차감하지 않아요',
+      '오늘 파일 설명 13회 남음 · 실패하거나 서버 오류면 차감하지 않아요',
     )
   })
 
@@ -600,6 +600,20 @@ describe('AnalysisFilesTab 목록에서 고른 파일 상세로 스크롤 (F-28b
     expect(scrolled.at(-1)).toBe('file-list')
   })
 
+  it('AU-1 AC29 주소로 연 파일(목록 접힘)에서 "↑ 목록으로"를 누르면 목록을 펼친 뒤 스크롤한다 (Codex #549)', async () => {
+    const wrapper = await mountTab({ selectedFileId: 102 })
+    expect(wrapper.get('[data-action="toggle-file-list"]').attributes('aria-expanded')).toBe(
+      'false',
+    )
+
+    await wrapper.find('[data-action="back-to-list"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-action="toggle-file-list"]').attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('[data-section="file-list"]').isVisible()).toBe(true)
+    expect(scrolled.at(-1)).toBe('file-list')
+  })
+
   it('주소로 바로 연 파일은 스크롤하지 않는다', async () => {
     await mountTab({ selectedFileId: 102 })
     expect(scrolled).not.toContain('file-detail')
@@ -715,7 +729,7 @@ describe('AnalysisFilesTab 앞부분만 읽음 (WP-4 AC18)', () => {
     expect(wrapper.find('[data-file-id="102"] [data-badge="truncated"]').exists()).toBe(false)
   })
 
-  it('AC18 truncated인 파일 상세는 배지와 "AI는 앞 6,000자만 읽고 설명했어요"를 보여 준다', async () => {
+  it('AC18·AU-1 AC12 truncated인 파일 상세는 배지와 "AI는 import를 빼고 본문 앞 6,000자만 읽고 설명했어요"를 보여 준다', async () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
     analysesApi.fetchAnalysisFile.mockResolvedValue(file({ truncated: true, aiReadChars: 6000 }))
 
@@ -724,7 +738,7 @@ describe('AnalysisFilesTab 앞부분만 읽음 (WP-4 AC18)', () => {
     const detail = wrapper.find('[data-section="file-detail"]')
     expect(detail.find('[data-badge="truncated"]').text()).toBe('앞부분만 읽음')
     expect(detail.find('[data-notice="truncated"]').text()).toBe(
-      'AI는 앞 6,000자만 읽고 설명했어요',
+      'AI는 import를 빼고 본문 앞 6,000자만 읽고 설명했어요',
     )
   })
 
@@ -1081,102 +1095,21 @@ describe('AnalysisFilesTab 먼저 내 말로 설명 (AX-1 AC34)', () => {
   })
   afterEach(() => localStorage.clear())
 
-  it('AC34_AI_설명_접힘 주인이면 "먼저 내 말로 설명해 보기"가 위에 있고 AI 설명은 접혀 있다', async () => {
+  it('AU-1 AC30 주인이어도 AI 설명이 바로 보이고, "내 말로 설명하기(선택)"는 그 아래에 있다', async () => {
     analysesApi.fetchAnalysisFile.mockResolvedValue(file())
     const wrapper = await mountTab({ selectedFileId: 101, mine: true })
 
-    expect(wrapper.find('[data-section="self-explain"]').exists()).toBe(true)
-    expect(wrapper.find('[data-action="open-ai"]').text()).toBe('AI 설명 열기')
-    expect(wrapper.text()).not.toContain('@RestController가 붙어 있어')
-  })
-
-  it('AC34 "AI 설명 열기"를 누르면 펼치고, 그 분석·파일은 다음에도 열린 채다', async () => {
-    analysesApi.fetchAnalysisFile.mockResolvedValue(file())
-    const wrapper = await mountTab({ selectedFileId: 101, mine: true })
-
-    await wrapper.find('[data-action="open-ai"]').trigger('click')
     expect(wrapper.text()).toContain('@RestController가 붙어 있어')
     expect(wrapper.find('[data-action="open-ai"]').exists()).toBe(false)
-    wrapper.unmount()
-
-    const again = await mountTab({ selectedFileId: 101, mine: true })
-    expect(again.text()).toContain('@RestController가 붙어 있어')
-    expect(again.find('[data-action="open-ai"]').exists()).toBe(false)
-  })
-
-  describe('브라우저 저장소를 쓸 수 없을 때 (#540)', () => {
-    let setItem
-    beforeEach(() => {
-      setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-        throw new DOMException('QuotaExceededError', 'QuotaExceededError')
-      })
-    })
-    afterEach(() => setItem.mockRestore())
-
-    it('AC34 저장이 실패해도 "AI 설명 열기"를 누르면 이번 화면에서는 열린다', async () => {
-      analysesApi.fetchAnalysisFile.mockResolvedValue(file())
-      const wrapper = await mountTab({ selectedFileId: 101, mine: true })
-
-      await wrapper.find('[data-action="open-ai"]').trigger('click')
-
-      expect(setItem).toHaveBeenCalled()
-      expect(wrapper.text()).toContain('@RestController가 붙어 있어')
-      expect(wrapper.find('[data-action="open-ai"]').exists()).toBe(false)
-    })
-
-    it('AC34 저장이 실패해도 내 말로 설명 첨삭이 끝나면 AI 설명이 펼쳐진다', async () => {
-      analysesApi.fetchAnalysisFile.mockResolvedValue(file())
-      const wrapper = await mountTab({ selectedFileId: 101, mine: true })
-
-      wrapper.findComponent({ name: 'FileSelfExplain' }).vm.$emit('done')
-      await flushPromises()
-
-      expect(wrapper.text()).toContain('@RestController가 붙어 있어')
-      expect(wrapper.find('[data-action="open-ai"]').exists()).toBe(false)
-    })
-
-    it('AC34 저장소 읽기가 막혀도 화면이 깨지지 않고 열 수 있다', async () => {
-      const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-        throw new DOMException('SecurityError', 'SecurityError')
-      })
-      try {
-        analysesApi.fetchAnalysisFile.mockResolvedValue(file())
-        const wrapper = await mountTab({ selectedFileId: 101, mine: true })
-        expect(wrapper.find('[data-action="open-ai"]').exists()).toBe(true)
-
-        await wrapper.find('[data-action="open-ai"]').trigger('click')
-
-        expect(wrapper.text()).toContain('@RestController가 붙어 있어')
-      } finally {
-        getItem.mockRestore()
-      }
-    })
-  })
-
-  it('AC34 열 때 다른 탭이 그사이 저장한 파일도 잃지 않고 함께 남긴다 (#540)', async () => {
-    analysesApi.fetchAnalysisFile.mockResolvedValue(file())
-    const wrapper = await mountTab({ selectedFileId: 101, mine: true })
-    localStorage.setItem('vibenote.fileAiOpen', JSON.stringify(['42:102']))
-
-    await wrapper.find('[data-action="open-ai"]').trigger('click')
-
-    expect(JSON.parse(localStorage.getItem('vibenote.fileAiOpen'))).toEqual(['42:102', '42:101'])
-  })
-
-  it('AC34 다른 파일은 따로 기억한다: 한 파일을 열어도 다른 파일은 접혀 있다', async () => {
-    analysesApi.fetchAnalysisFile.mockImplementation((_, id) =>
-      Promise.resolve(file(id === 102 ? { id: 102, path: 'src/TodoService.java' } : {})),
-    )
-    const wrapper = await mountTab({ selectedFileId: 101, mine: true })
-    await wrapper.find('[data-action="open-ai"]').trigger('click')
-
-    await wrapper.setProps({ selectedFileId: 102 })
-    await flushPromises()
-    expect(wrapper.find('[data-action="open-ai"]').exists()).toBe(true)
-
-    await wrapper.setProps({ selectedFileId: 101 })
-    await flushPromises()
-    expect(wrapper.find('[data-action="open-ai"]').exists()).toBe(false)
+    const optional = wrapper.get('[data-section="self-explain-optional"]')
+    expect(optional.text()).toContain('내 말로 설명하기')
+    expect(optional.text()).toContain('(선택)')
+    expect(optional.find('[data-section="self-explain"]').exists()).toBe(true)
+    // 요약 문단이 선택 칸보다 앞(위)에 있다
+    const summary = wrapper.get('[data-paragraph="summary"]').element
+    expect(
+      summary.compareDocumentPosition(optional.element) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   it('AC34 주인이 아니면 칸이 없고 AI 설명이 바로 보인다', async () => {
@@ -1217,5 +1150,51 @@ describe('AnalysisFilesTab 먼저 내 말로 설명 (AX-1 AC34)', () => {
     expect(digest.text()).toContain('태그 목록 요청을 받아 서비스로 넘깁니다.')
     expect(wrapper.find('[data-state="no-summary"]').exists()).toBe(false)
     expect(wrapper.find('[data-section="self-explain"]').exists()).toBe(true)
+  })
+})
+
+describe('AnalysisFilesTab 파일 목록 서랍 (AU-1 AC29)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue([])
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.fetchFileSelfExplanations.mockResolvedValue({ items: [] })
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage())
+  })
+
+  it('AC29 파일을 고른 채 열면 목록 서랍이 접혀 있고 버튼으로 펼친다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file())
+    const wrapper = await mountTab({ selectedFileId: 101, mine: true })
+
+    const toggle = wrapper.get('[data-action="toggle-file-list"]')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.get('[data-section="file-list"]').element.style.display).toBe('none')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('[data-section="file-list"]').element.style.display).toBe('')
+  })
+
+  it('AC29 고른 파일이 없으면 목록이 펼쳐져 있고, 경로는 한 줄로 끝 쪽 이름을 남긴다', async () => {
+    const wrapper = await mountTab({ selectedFileId: null, mine: true })
+    expect(wrapper.get('[data-action="toggle-file-list"]').attributes('aria-expanded')).toBe('true')
+
+    const long = 'backend/src/main/java/com/example/very/deep/package/name/web/TodoController.java'
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ path: long }))
+    await wrapper.setProps({ selectedFileId: 101 })
+    await flushPromises()
+    const path = wrapper.get('[data-field="file-path"]')
+    expect(path.attributes('title')).toBe(long)
+    expect(path.text().startsWith('…/')).toBe(true)
+    expect(path.text().endsWith('TodoController.java')).toBe(true)
+  })
+
+  it('AC32 "분석에서 빼기"와 "앞부분만 읽음"에 뜻 툴팁이 있다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ truncated: true, aiReadChars: 1200 }))
+    const wrapper = await mountTab({ selectedFileId: 101, mine: true })
+    expect(wrapper.get('[data-action="exclude-file"]').attributes('title')).toContain('빼요')
+    const badge = wrapper.get('[data-section="file-detail"] [data-badge="truncated"]')
+    expect(badge.attributes('title')).toContain('앞부분만')
   })
 })

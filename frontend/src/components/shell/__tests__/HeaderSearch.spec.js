@@ -89,7 +89,7 @@ describe('HeaderSearch (F-29b AC8·AC9)', () => {
   it('AC5 (WP-11) 회원 헤더는 "내 분석"으로 검색하면 /analyses?keyword=… 로 간다', async () => {
     const { wrapper, router } = await mountSearch({ member: true })
     const options = wrapper.findAll('select[aria-label="검색 대상"] option')
-    expect(options.map((o) => o.text())).toEqual(['개념 카드', '커뮤니티', '내 분석'])
+    expect(options.map((o) => o.text())).toEqual(['개념 카드', '커뮤니티', '내 프로젝트'])
 
     await wrapper.find('select[aria-label="검색 대상"]').setValue('analyses')
     await wrapper.find('input[type="search"]').setValue(' 결제 ')

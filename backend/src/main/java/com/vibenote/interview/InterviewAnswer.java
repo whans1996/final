@@ -27,6 +27,22 @@ public class InterviewAnswer {
     /** 꼬리 답이면 채점할 꼬리 질문 포인트 (#460, 원래 답 피드백의 followUpKeyPoints를 복사). 옛 꼬리 답·원래 답은 null. */
     private String[] followUpKeyPoints;
 
+    /** 저장한 꼬리 질문(질문의 followUps)에 한 답이면 그 번호 1~3 (AU-1 AC45). 대표 질문 답·피드백 꼬리 답은 null */
+    private Integer followUpNo;
+
+    public Integer getFollowUpNo() {
+        return followUpNo;
+    }
+
+    public void setFollowUpNo(Integer followUpNo) {
+        this.followUpNo = followUpNo;
+    }
+
+    /** 대표 질문에 한 답인지 (피드백 꼬리 답·저장한 꼬리 답이 아님). */
+    public boolean isOriginal() {
+        return followUpOf == null && followUpNo == null;
+    }
+
     private Integer elapsedSeconds;
 
     static InterviewAnswer pending(long questionId, long userId, String answer, LocalDateTime now) {

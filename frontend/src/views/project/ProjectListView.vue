@@ -7,6 +7,8 @@ import { fetchProjects } from '@/api/projects'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { formatRelativeTime } from '@/utils/relativeTime'
+import { formatDate } from '@/utils/dateFormat'
+import { shortSha } from '@/components/project/projectLabels'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -52,7 +54,7 @@ onMounted(() => load(1))
   <section class="flex flex-col gap-6 py-8">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1>프로젝트</h1>
+        <h1>저장소별 버전</h1>
         <p class="mt-1 text-sm text-text-muted">
           같은 저장소·ZIP 프로젝트의 분석을 버전별로 묶어 봐요.
         </p>
@@ -98,8 +100,23 @@ onMounted(() => load(1))
             <span class="text-sm text-text-muted" data-section="latest-version">
               <template v-if="project.latestVersion">
                 <span class="font-semibold text-text">v{{ project.latestVersion.number }}</span>
-                <template v-if="project.latestVersion.commitMessage">
-                  · {{ project.latestVersion.commitMessage }}
+                <!-- AU-1 AC62: 긴 커밋 메시지 대신 짧은 해시·날짜 (메시지는 툴팁) -->
+                <template v-if="project.latestVersion.commitSha">
+                  ·
+                  <code
+                    class="font-mono text-xs"
+                    data-role="version-sha"
+                    :title="project.latestVersion.commitMessage ?? undefined"
+                    >{{ shortSha(project.latestVersion.commitSha) }}</code
+                  >
+                </template>
+                <template
+                  v-if="project.latestVersion.committedAt ?? project.latestVersion.createdAt"
+                >
+                  ·
+                  <span data-role="version-date">{{
+                    formatDate(project.latestVersion.committedAt ?? project.latestVersion.createdAt)
+                  }}</span>
                 </template>
               </template>
               <template v-else>버전 정하는 중</template>

@@ -27,7 +27,8 @@ import java.util.regex.Pattern;
  */
 public final class ApiDetector {
 
-    public static final int MAX_APIS = 50;
+    /** AU-1 AC27: 화면이 50개에서 끊지 않고 "더 보기"로 전부 보이게 넉넉히 둔다 (프롬프트는 글자 상한으로 따로 자른다). */
+    public static final int MAX_APIS = 300;
 
     /** analysis_flows.endpoint(200자)에 {@code "{METHOD} {path}"}로 들어가도록 이보다 긴 경로는 뺀다 (F-07 5절). */
     static final int MAX_PATH_LENGTH = 190;
@@ -137,6 +138,8 @@ public final class ApiDetector {
         found.stream()
                 .sorted(
                         Comparator.comparing(ApiDetector::outsideSelection)
+                                // AU-1 AC27: 관리자 API(/api/admin/**)는 뒤로
+                                .thenComparing(ApiDetector::isAdmin)
                                 // #436 리뷰: 같은 method+path면 접두를 아는 라우트가 남고 모르는 것이 중복으로 간다
                                 .thenComparing(unprefixed::contains)
                                 .thenComparing(ApiEndpoint::path)
@@ -167,6 +170,15 @@ public final class ApiDetector {
         }
         return new Detection(
                 apis, skipped[0] || unique.size() > MAX_APIS, duplicates, List.copyOf(unprefixed));
+    }
+
+    /** 관리자 API(/api/admin, /admin 아래)면 true (AU-1 AC27). */
+    static boolean isAdmin(ApiEndpoint api) {
+        String path = api.path();
+        return path.startsWith("/api/admin/")
+                || path.equals("/api/admin")
+                || path.startsWith("/admin/")
+                || path.equals("/admin");
     }
 
     /** 선별 밖 파일의 API면 true (정렬에서 선별 파일 API 뒤로 보낸다). */

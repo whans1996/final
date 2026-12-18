@@ -228,4 +228,82 @@ class InterviewResponseParserTest {
                                         tree(Map.of("questions", four)), INPUT, PROPS))
                 .isInstanceOf(InvalidResponseException.class);
     }
+
+    static Map<String, Object> withExtra(Map<String, Object> base, Map<String, Object> extra) {
+        Map<String, Object> m = new java.util.LinkedHashMap<>(base);
+        m.putAll(extra);
+        return m;
+    }
+
+    static Map<String, Object> fu(String question, String intent, List<?> keyPoints) {
+        return Map.of("question", question, "intent", intent, "keyPoints", keyPoints);
+    }
+
+    @Test
+    void AU1_AC41_꼬리_질문은_유효한_것만_3개까지_왜_대안_검증_한계_원리_순으로_둔다() {
+        List<GeneratedQuestion> result =
+                parse(
+                        List.of(
+                                withExtra(
+                                        q("STRUCTURE", "구조"),
+                                        Map.of(
+                                                "followUps",
+                                                List.of(
+                                                        fu("검증은?", "verify", List.of("테스트")),
+                                                        fu("방향 없음", "NOPE", List.of("x")),
+                                                        fu("포인트 없음", "WHY", List.of()),
+                                                        fu(
+                                                                "대안은?",
+                                                                "ALTERNATIVE",
+                                                                List.of("a", "b", "c", "d")),
+                                                        fu("왜?", "WHY", List.of("이유")),
+                                                        fu("한계는?", "LIMIT", List.of("장애")))))));
+
+        List<InterviewFollowUp> followUps = result.get(0).followUps();
+        assertThat(followUps)
+                .extracting(InterviewFollowUp::intent)
+                .containsExactly(
+                        InterviewFollowUp.Intent.WHY,
+                        InterviewFollowUp.Intent.ALTERNATIVE,
+                        InterviewFollowUp.Intent.VERIFY);
+        assertThat(followUps.get(1).keyPoints()).containsExactly("a", "b", "c");
+    }
+
+    @Test
+    void AU1_AC41_유효한_꼬리_질문이_2개보다_적으면_꼬리_없이_질문을_남긴다() {
+        List<GeneratedQuestion> result =
+                parse(
+                        List.of(
+                                withExtra(
+                                        q("FLOW", "흐름"),
+                                        Map.of(
+                                                "followUps",
+                                                List.of(fu("왜?", "WHY", List.of("이유")))))));
+        assertThat(result.get(0).question()).isEqualTo("흐름");
+        assertThat(result.get(0).followUps()).isEmpty();
+        // 꼬리 질문 칸이 없어도 그대로 남는다
+        assertThat(result.get(1).followUps()).isEmpty();
+    }
+
+    @Test
+    void AU1_AC42_유형은_응답값을_쓰고_없거나_모르는_값이면_범주로_정한다() {
+        List<GeneratedQuestion> result =
+                parse(
+                        List.of(
+                                withExtra(q("LIMITATION", "장애"), Map.of("type", "troubleshoot")),
+                                withExtra(q("STRUCTURE", "구조"), Map.of("type", "모름")),
+                                q("TECH_CHOICE", "기술"),
+                                q("FLOW", "흐름"),
+                                q("LIMITATION", "한계")));
+        assertThat(result)
+                .extracting(GeneratedQuestion::type)
+                .startsWith(
+                        InterviewQuestionType.TROUBLESHOOT,
+                        InterviewQuestionType.DESIGN,
+                        InterviewQuestionType.DESIGN,
+                        InterviewQuestionType.FUNDAMENTAL,
+                        InterviewQuestionType.IMPROVEMENT);
+        assertThat(InterviewQuestionType.of(InterviewCategory.NOT_MINE))
+                .isEqualTo(InterviewQuestionType.FUNDAMENTAL);
+    }
 }

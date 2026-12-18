@@ -192,7 +192,14 @@ const CELL = 'border-b border-border px-3 py-2 text-left align-top'
                 <RouterLink :to="fileLink(row.fileId)" class="font-semibold break-all">
                   <span data-field="name">{{ row.name }}</span>
                 </RouterLink>
-                <span v-if="!row.selected" class="ms-1 text-xs text-text-muted">(분석 밖)</span>
+                <!-- AU-1 AC25: 뜻을 툴팁으로 -->
+                <span
+                  v-if="!row.selected"
+                  class="ms-1 text-xs text-text-muted"
+                  title="AI가 설명할 핵심 파일로 고르지 않은 파일이에요. 코드와 연결은 볼 수 있어요."
+                  data-role="unselected-mark"
+                  >(선별 밖)</span
+                >
                 <span class="block font-mono text-xs break-all text-text-muted">{{
                   row.path
                 }}</span>

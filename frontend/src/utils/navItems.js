@@ -8,7 +8,7 @@
 //         새 화면은 group을 달지 말고 meta.navSection으로 묶음 대표 항목에 붙이고, 필요하면 SECTION_TABS에 탭을 더한다
 //   묶음 대표 강조: meta.navSection = NAV_SECTIONS의 key (그 화면에 있으면 대표 메뉴 항목이 지금 위치로 강조된다, NU-3 AC8)
 //   묶음 탭 줄: meta.sectionTabs = SECTION_TABS의 key (회원 셸이 화면 머리에 SectionTabs를 그린다, NU-3 AC8)
-//   이동 경로 탭 이름: meta.tabs = { <?tab 값>: '탭 이름' } (NU-3 AC13 "학습 / 복습 / 틀린 문항")
+//   이동 경로 탭 이름: meta.tabs = { <?tab 값>: '탭 이름' } (NU-3 AC13 "학습 / 복습 / 오답 노트")
 //   관리자 사이드 메뉴: /admin 자식 route의 meta.adminNav = { label, order }
 
 const byOrder = (a, b) => a.order - b.order
@@ -54,8 +54,9 @@ export const SECTION_TABS = {
   projects: {
     label: '내 프로젝트',
     items: [
-      { label: '분석 기록', to: '/analyses' },
-      { label: '프로젝트', to: '/projects' },
+      // AU-1 AC58: "내 분석·분석 기록·프로젝트" 대신 묶음 이름은 내 프로젝트 하나, 탭은 무엇을 보이는지로
+      { label: '전체 분석', to: '/analyses' },
+      { label: '저장소별 버전', to: '/projects' },
       { label: '샘플', to: '/samples' },
     ],
   },
@@ -139,7 +140,7 @@ export function activeNavPath(path, items, section) {
 }
 
 /**
- * 헤더 이동 경로 (NU-3 AC13): `[{ kind: 'group' | 'screen' | 'tab', label }]`. "함께 / 챌린지", "학습 / 복습 / 틀린 문항".
+ * 헤더 이동 경로 (NU-3 AC13): `[{ kind: 'group' | 'screen' | 'tab', label }]`. "함께 / 챌린지", "학습 / 복습 / 오답 노트".
  * 묶음은 지금 강조되는 메뉴 항목(activeNavPath)의 묶음 이름(제목 없는 home 묶음은 빼고), 화면은 meta.title(없으면 메뉴 이름),
  * 탭은 meta.tabs[?tab]이다 (기본 탭은 쿼리가 없어 붙지 않는다).
  * @param {{ path: string, query?: object, meta?: object }} route

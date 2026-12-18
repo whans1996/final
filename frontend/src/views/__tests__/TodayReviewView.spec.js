@@ -264,11 +264,35 @@ describe('TodayReviewView (WP-7 AC10)', () => {
 
     expect(wrapper.find('[data-action="continue-quiz"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="empty-interview"]').attributes('href')).toBe('/interview')
-    // NU-3 AC10: 새 주소(복습 한 화면의 이번 주 계획 탭)를 직접 가리킨다
+    // NU-3 AC10: 새 주소(복습 한 화면의 복습 계획 탭)를 직접 가리킨다
     expect(wrapper.find('[data-action="review-plans"]').attributes('href')).toBe(
       '/review?tab=plans',
     )
   })
+
+  it.each([
+    [{ analyzed: false, quizzed: false }, 'empty-analyze', '/analyses/new', false],
+    [{ analyzed: true, quizzed: false }, 'empty-quiz', '/analyses', true],
+    [{ analyzed: true, quizzed: true }, 'empty-wrong', '/review?tab=wrong', true],
+  ])(
+    'AU-1 AC39 빈 오늘 복습은 진행 상태 %o에 따라 %s(%s)를 권하고, 면접은 분석이 있을 때만 권한다',
+    async (onboarding, action, href, interview) => {
+      vi.mocked(reviewPlansApi.fetchTodayReview).mockResolvedValue({
+        today: '2026-12-07',
+        total: 0,
+        items: [],
+      })
+      vi.mocked(learningApi.fetchLearningSummary).mockResolvedValue({
+        continueQuizzes: [],
+        onboarding: { ...onboarding, reviewed: false },
+      })
+      await open()
+
+      const next = wrapper.get('[data-role="empty-next"]')
+      expect(next.get(`[data-action="${action}"]`).attributes('href')).toBe(href)
+      expect(next.find('[data-action="empty-interview"]').exists()).toBe(interview)
+    },
+  )
 
   it('WP-7 AC10 불러오기에 실패하면 오류와 다시 시도를 보인다', async () => {
     vi.mocked(reviewPlansApi.fetchTodayReview).mockRejectedValue(
@@ -416,12 +440,13 @@ describe('TodayReviewView 3D 카드·오늘 복습 순서 (NU-1f AC-F2)', () => 
     expect(reviewPlansApi.gradeReviewPlan).toHaveBeenLastCalledWith(2, 'HARD')
   })
 
-  it('NU1f AC-F2 오른쪽 "오늘 복습 순서"는 받은 오늘 목록을 ■평가함·▶지금·□남음으로 보인다 (새 요청 없음)', async () => {
+  it('NU1f AC-F2 오른쪽 "오늘 복습 순서"는 받은 오늘 목록을 체크 원 평가함·▶지금·빈 원 남음(AU-1 AC51)으로 보인다 (새 요청 없음)', async () => {
     await open()
     const aside = wrapper.get('aside[data-section="today-order"]')
     expect(aside.get('h2').text()).toBe('오늘 복습 순서')
     let rows = aside.findAll('li')
-    expect(rows.map((r) => r.text())).toEqual(['▶카드1지금', '□카드2오늘'])
+    expect(rows.map((r) => r.text())).toEqual(['▶카드1지금', '카드2오늘'])
+    expect(rows[1].find('[data-state-icon="todo"]').exists()).toBe(true)
     expect(rows[0].attributes('aria-current')).toBe('step')
 
     await wrapper.get('[data-grade="GOOD"]').trigger('click')
@@ -429,7 +454,8 @@ describe('TodayReviewView 3D 카드·오늘 복습 순서 (NU-1f AC-F2)', () => 
 
     rows = aside.findAll('li')
     expect(rows.map((r) => r.attributes('data-order-state'))).toEqual(['done', 'current'])
-    expect(rows[0].text()).toBe('■카드1평가함')
+    expect(rows[0].text()).toBe('카드1평가함')
+    expect(rows[0].find('[data-state-icon="done"]').exists()).toBe(true)
     expect(reviewPlansApi.fetchTodayReview).toHaveBeenCalledTimes(1)
   })
 

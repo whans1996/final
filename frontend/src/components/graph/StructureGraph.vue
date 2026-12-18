@@ -8,7 +8,7 @@ import { MiniMap } from '@vue-flow/minimap'
 import { Background } from '@vue-flow/background'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/minimap/dist/style.css'
-import { Maximize, Minus, Plus } from 'lucide-vue-next'
+import { Map as MapIcon, Maximize, Minus, Plus } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
 import StructureNode from '@/components/graph/StructureNode.vue'
 import StructureNodePanel from '@/components/graph/StructureNodePanel.vue'
@@ -42,8 +42,8 @@ const NARROW_FIT_MIN_ZOOM = 0.6
 const MINIMAP_MIN_NODES = 12
 const MINIMAP_WIDTH = 120
 const MINIMAP_HEIGHT = 80
-// UC-4 M1: 선·화살촉을 줄여 노드 글자를 덮지 않게
-const EDGE_MARKER = 10
+// UC-4 M1: 선·화살촉을 줄여 노드 글자를 덮지 않게. AU-1 AC21: 그래도 잘 안 보여 화살촉을 2배로
+const EDGE_MARKER = 20
 const MOTION_MS = 300
 // StructureNode 버튼 크기 (w-[200px], 두 줄 글자 + py-1.5). 화면 밖 판정과 가운데 맞추기에 쓴다
 const NODE_WIDTH = 200
@@ -83,11 +83,18 @@ const layerChips = computed(() => {
   }
   return [...seen.values()].sort((a, b) => topOf.get(a.layer) - topOf.get(b.layer))
 })
-const showMinimap = computed(() => wide.value && base.value.nodes.length >= MINIMAP_MIN_NODES)
+const canMinimap = computed(() => wide.value && base.value.nodes.length >= MINIMAP_MIN_NODES)
+// AU-1 AC21: 미니맵은 기본으로 접고(노드를 가리지 않게) 단추로 펼친다. 펼치면 조절 단추와 겹치지 않는 왼쪽 아래에 둔다
+const minimapOpen = ref(false)
+const showMinimap = computed(() => canMinimap.value && minimapOpen.value)
 const hasApi = computed(() => base.value.edges.some((e) => e.kind === 'api'))
 
 const hiddenLayers = ref(new Set())
 const hiddenKinds = ref(new Set())
+// AU-1 AC24: 연결 종류를 모두 끄면 "모두 보기"로 한 번에 되돌린다
+const allKindsHidden = computed(
+  () => hiddenKinds.value.has('code') && (!hasApi.value || hiddenKinds.value.has('api')),
+)
 const visible = computed(() =>
   filterGraph(base.value, { hiddenLayers: hiddenLayers.value, hiddenKinds: hiddenKinds.value }),
 )
@@ -446,10 +453,13 @@ function minimapClass(node) {
 
 const chipBase =
   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+// AU-1 AC24: 켜짐은 실선 테두리·채움, 꺼짐은 점선 테두리·취소선이라 색이 아니어도 구분된다
 function chipClass(on) {
   return [
     chipBase,
-    on ? 'border-primary bg-primary-soft text-text' : 'border-border bg-surface text-text-muted',
+    on
+      ? 'border-primary bg-primary-soft text-text'
+      : 'border-dashed border-border bg-surface text-text-muted line-through',
   ]
 }
 // WP-5 AC22: 640px 미만에서 고른 노드 패널은 화면 아래 시트로 연다 (그래프를 밀어내지 않게). 코드 지도 탭(zoomable)만:
@@ -500,6 +510,15 @@ const controlClass =
       >
         API 호출
       </button>
+      <BaseButton
+        v-if="allKindsHidden"
+        variant="secondary"
+        size="sm"
+        data-action="show-all-kinds"
+        @click="hiddenKinds = new Set()"
+      >
+        모두 보기
+      </BaseButton>
       <BaseButton
         v-if="moved"
         variant="secondary"
@@ -562,14 +581,13 @@ const controlClass =
           <Background variant="dots" :gap="20" :size="1" />
           <MiniMap
             v-if="showMinimap"
-            position="bottom-right"
+            position="bottom-left"
             pannable
             zoomable
             aria-label="미니맵"
             :node-class-name="minimapClass"
             :width="MINIMAP_WIDTH"
             :height="MINIMAP_HEIGHT"
-            class="!right-12"
           />
         </VueFlow>
 
@@ -603,6 +621,18 @@ const controlClass =
             @click="fitAll"
           >
             <Maximize class="size-4" aria-hidden="true" />
+          </button>
+          <button
+            v-if="canMinimap"
+            type="button"
+            :class="controlClass"
+            :aria-label="minimapOpen ? '미니맵 접기' : '미니맵 펼치기'"
+            :title="minimapOpen ? '미니맵 접기' : '미니맵 펼치기'"
+            :aria-pressed="minimapOpen ? 'true' : 'false'"
+            data-action="toggle-minimap"
+            @click="minimapOpen = !minimapOpen"
+          >
+            <MapIcon class="size-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -655,7 +685,8 @@ const controlClass =
 
 .structure-graph-box :deep(.structure-edge .vue-flow__edge-path) {
   stroke: var(--color-text-muted);
-  stroke-width: 1;
+  /* AU-1 AC21: 라이트·다크 모두 배경과 3:1 이상인 text-muted, 2px */
+  stroke-width: 2;
 }
 
 /* 이슈463: 코드로 확정한 HTTP 간선은 실선 + 강조색 (점선은 AI 해석 선로에만 쓴다) */
@@ -665,7 +696,7 @@ const controlClass =
 
 .structure-graph-box :deep(.structure-edge.is-active .vue-flow__edge-path) {
   stroke: var(--color-primary);
-  stroke-width: 2;
+  stroke-width: 3;
 }
 
 .structure-graph-box :deep(.structure-edge.is-dimmed) {

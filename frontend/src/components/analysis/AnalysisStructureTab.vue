@@ -11,6 +11,8 @@
 // AX-1 AC18: 기본 보기는 층 → 모듈 → 파일 지도(FullRunMap)이고, 위 그래프는 "파일 관계" 보기로 옮겼다.
 // NU-3 AC39: "표로 보기"는 같은 구조 응답을 CodeMapTable(파일 한 줄씩)로 보인다. 고른 보기는 localStorage
 // `vibenote.mapView`에 남기고, 다시 열 때는 표만 되살린다(층 지도·파일 관계는 화면이 정한 기본을 따른다).
+// AU-1 AC19: 기본 보기는 공부용 지도(선별 파일 10~15개를 층 순서로, StudyMap)이고 폴더 드릴다운은 "폴더로 보기"다.
+// AU-1 AC22: 지도 안내는 mapNotice 한 줄만. AC23: 파일 더블클릭·"메서드 보기"는 지도를 두고 옆 패널(MapMethodPanel)을 연다.
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
@@ -21,7 +23,6 @@ import StructureGraphLoader from '@/components/graph/StructureGraphLoader.vue'
 import {
   fetchAnalysisFlows,
   fetchAnalysisStructure,
-  fetchFileSymbols,
   requestAnalysisFlows,
   updateFileSelected,
 } from '@/api/analyses'
@@ -29,12 +30,16 @@ import { errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
 import MapNodeActions from '@/components/analysis/MapNodeActions.vue'
 import CodeMapTable from '@/components/analysis/map/CodeMapTable.vue'
+import MapLegend from '@/components/analysis/map/MapLegend.vue'
+import MapMethodPanel from '@/components/analysis/map/MapMethodPanel.vue'
+import StudyMap from '@/components/analysis/map/StudyMap.vue'
+import { mapNotice } from '@/utils/studyMap'
 import { reachingControllers, startApis } from '@/utils/flowStart'
 import { groupByLayer } from '@/utils/layers'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { flowOverlay } from '@/utils/structureGraph'
-import { commonDir, projectOverlay, startTrail, symbolLines, zoomView } from '@/utils/structureZoom'
+import { commonDir, projectOverlay, startTrail, zoomView } from '@/utils/structureZoom'
 import { splitGenerated } from '@/utils/unresolvedGroups'
 import { edgeTypeLabel, unresolvedReasonLabel } from '@/utils/structure'
 import { flowKey, scenarioLabel, scenarioOf } from '@/utils/flowScenario'
@@ -50,8 +55,10 @@ const props = defineProps({
   active: { type: Boolean, default: true },
   // UC-5 D4: 다른 탭에서 파일을 넣거나 빼고, 흐름을 만들거나 지우면 부모가 올린다. 들어온 폴더는 두고 구조·흐름만 다시 받는다 (PR #499 Codex)
   dataVersion: { type: Number, default: 0 },
-  // AX-1 AC18: 처음 보기. 'layers'(층 지도) | 'graph'(파일 관계)
-  defaultMode: { type: String, default: 'layers' },
+  // 처음 보기. 'study'(공부용 지도, AU-1 AC19) | 'layers'(층 지도) | 'graph'(폴더로 보기)
+  defaultMode: { type: String, default: 'study' },
+  // AU-1 AC22: 인덱스 파일 수 ("N개 중 M개만 보여요"). 모르면 null
+  totalFiles: { type: Number, default: null },
   // AX-1 AC42: 예전 "바뀐 부분" 주소(?tab=changes)로 오면 "바뀐 파일만"을 켠 채 연다
   initialChanged: { type: Boolean, default: false },
   // AX-1 AC42: 예전 바뀐 부분 주소의 기준 분석 ID
@@ -66,8 +73,9 @@ const emit = defineEmits(['select-flow', 'selection-changed', 'flows-changed'])
 const FullRunMap = defineAsyncComponent(() => import('@/components/analysis/map/FullRunMap.vue'))
 // AX-1 AC18: 층 지도(기본) / 파일 관계 그래프. 흐름을 겹쳐 열었으면 그래프부터 보인다
 const VIEW_ITEMS = [
+  { value: 'study', label: '공부용 지도', attrs: { 'data-view': 'study' } },
   { value: 'layers', label: '층 지도', attrs: { 'data-view': 'layers' } },
-  { value: 'graph', label: '파일 관계', attrs: { 'data-view': 'graph' } },
+  { value: 'graph', label: '폴더로 보기', attrs: { 'data-view': 'graph' } },
   { value: 'table', label: '표로 보기', attrs: { 'data-view': 'table' } },
 ]
 const MAP_VIEW_KEY = 'vibenote.mapView'
@@ -78,7 +86,16 @@ function storedTable() {
     return false // 저장소가 막힌 브라우저
   }
 }
-const mapMode = ref(props.flowId != null ? 'graph' : storedTable() ? 'table' : props.defaultMode)
+// 흐름을 겹쳐 열면 그래프, 예전 바뀐 부분 주소(?tab=changes)로 오면 비교를 받는 층 지도(AX-1 AC42, Codex #549), 아니면 저장한 보기·기본값
+const mapMode = ref(
+  props.flowId != null
+    ? 'graph'
+    : props.initialChanged
+      ? 'layers'
+      : storedTable()
+        ? 'table'
+        : props.defaultMode,
+)
 // 사람이 고를 때만 남긴다 (흐름을 겹쳐 그래프로 바뀐 것은 저장값을 덮지 않는다)
 function chooseMode(mode) {
   mapMode.value = mode
@@ -318,6 +335,8 @@ function onListToggle(name, event) {
   openLists.value = next
 }
 const hasEdges = computed(() => (structure.value?.edges.length ?? 0) > 0)
+const notice = computed(() => mapNotice(structure.value, { total: props.totalFiles }))
+const hasApiEdges = computed(() => (structure.value?.edges ?? []).some((e) => e.type === 'HTTP'))
 const hasNodes = computed(() => (structure.value?.nodes.length ?? 0) > 0)
 // scope=all에는 선별 밖 파일(테스트·문서 등, 최대 400개)이 섞이므로 목록은 선별 파일만 (WP-5 리뷰)
 const selectedNodes = computed(() =>
@@ -349,8 +368,12 @@ function enter(data) {
     trail.value = [...trail.value, data.folder]
     return
   }
+  openPanel(data)
+}
+
+// AU-1 AC23: 파일은 지도를 바꾸지 않고 옆 패널로 연다
+function openPanel(data) {
   methodFile.value = { fileId: data.fileId, name: data.name, path: data.path }
-  loadSymbols()
 }
 
 function up() {
@@ -377,36 +400,6 @@ watch(
 )
 // watch 안에서 다시 등록한 단축키는 컴포넌트 scope 밖이라 자동으로 풀리지 않는다 (PR 501 Codex)
 onBeforeUnmount(() => disposeUpKey?.())
-
-const symbols = ref(null)
-const symbolsLoading = ref(false)
-const symbolsError = ref('')
-const symbolsLatest = useLatestRequest()
-
-async function loadSymbols() {
-  const file = methodFile.value
-  if (!file) return
-  const request = symbolsLatest.begin()
-  symbols.value = null
-  symbolsLoading.value = true
-  symbolsError.value = ''
-  try {
-    const result = await fetchFileSymbols(props.analysisId, file.fileId)
-    if (request.isCurrent()) symbols.value = result.symbols
-  } catch (error) {
-    if (request.isCurrent()) symbolsError.value = errorMessage(error)
-  } finally {
-    if (request.isCurrent()) symbolsLoading.value = false
-  }
-}
-
-function symbolLink(symbol) {
-  return {
-    query: { tab: 'files', file: String(methodFile.value.fileId), lines: symbolLines(symbol) },
-  }
-}
-
-const KIND_LABELS = { METHOD: '메서드', CONSTRUCTOR: '생성자', FUNCTION: '함수' }
 
 // 접힌 목록 공통 모양 (연결 없는 파일·연결 목록·확인하지 못한 연결·레이어 묶음)
 const ROWS = 'mt-2 flex flex-col gap-1 ps-4 text-sm [&_li]:wrap-anywhere'
@@ -447,6 +440,32 @@ function fileLink(fileId) {
       </div>
 
       <CodeMapTable v-else-if="structure && mapMode === 'table'" :structure="structure" />
+
+      <!-- AU-1 AC19 공부용 지도 + AC23 옆 패널 -->
+      <template v-else-if="structure && mapMode === 'study'">
+        <p
+          v-if="notice.text"
+          class="m-0 rounded-sm bg-bg px-3 py-2 text-sm"
+          role="status"
+          :data-message="`map-${notice.kind}`"
+        >
+          {{ notice.text }}
+        </p>
+        <div class="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start">
+          <StudyMap
+            class="min-w-0 flex-1"
+            :structure="structure"
+            :open-file-id="methodFile?.fileId ?? null"
+            @open="openPanel"
+          />
+          <MapMethodPanel
+            v-if="methodFile"
+            :analysis-id="analysisId"
+            :file="methodFile"
+            @close="methodFile = null"
+          />
+        </div>
+      </template>
 
       <template v-else-if="structure">
         <!-- WP-5 AC17: 간선이 없어도 파일이 있으면 지도(폴더·파일·메서드 확대)를 그린다 (Codex #438 P1) -->
@@ -504,7 +523,8 @@ function fileLink(fileId) {
           <p class="m-0 text-sm text-text-muted" data-role="map-hint">
             폴더를 누르면 안으로, 파일은 더블클릭하면 메서드를 봐요. 위치 줄로 위로 갈 수 있어요.
           </p>
-          <BaseDisclosure label="범례 보기" data-role="legend-toggle">
+          <MapLegend :api="hasApiEdges" />
+          <BaseDisclosure label="범례 자세히" data-role="legend-toggle">
             <p class="m-0 text-sm text-text-muted" data-role="legend">
               종류: 회색 선·닫힌 화살촉 = 코드 참조 · 진한 선·열린 화살촉 + HTTP = API 호출 · 확인:
               실선 = 코드에서 확정(파일 사이 연결은 모두 확정한 것만 그려요) · 점선 테두리 =
@@ -514,24 +534,14 @@ function fileLink(fileId) {
               >
             </p>
           </BaseDisclosure>
-          <p v-if="!hasEdges" class="text-text-muted" data-message="no-edges">
-            파일 사이 연결을 찾지 못했어요.
-          </p>
+          <!-- AU-1 AC22: 안내는 한 줄만 (연결 없음과 잘림이 함께 나오지 않는다) -->
           <p
-            v-if="structure.edgesTruncated"
-            class="rounded-sm bg-bg px-3 py-2 text-sm"
+            v-if="notice.text"
+            class="m-0 rounded-sm bg-bg px-3 py-2 text-sm"
             role="status"
-            data-message="edges-truncated"
+            :data-message="`map-${notice.kind}`"
           >
-            연결이 많아 일부만 보여 줘요.
-          </p>
-          <p
-            v-if="structure.nodesTruncated"
-            class="rounded-sm bg-bg px-3 py-2 text-sm"
-            role="status"
-            data-message="nodes-truncated"
-          >
-            파일이 많아 {{ structure.nodes.length }}개만 보여요.
+            {{ notice.text }}
           </p>
 
           <nav
@@ -544,24 +554,16 @@ function fileLink(fileId) {
               <button
                 type="button"
                 class="rounded-sm px-1 font-mono hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-                :class="
-                  index === crumbs.length - 1 && !methodFile ? 'font-bold' : 'text-text-muted'
-                "
-                :aria-current="index === crumbs.length - 1 && !methodFile ? 'location' : undefined"
+                :class="index === crumbs.length - 1 ? 'font-bold' : 'text-text-muted'"
+                :aria-current="index === crumbs.length - 1 ? 'location' : undefined"
                 :data-crumb="index"
                 @click="goTo(index)"
               >
                 {{ crumb.label }}
               </button>
             </template>
-            <template v-if="methodFile">
-              <ChevronRight class="size-3 text-text-muted" aria-hidden="true" />
-              <span class="px-1 font-mono font-bold" aria-current="location">{{
-                methodFile.name
-              }}</span>
-            </template>
             <BaseButton
-              v-if="trail.length > 0 || methodFile"
+              v-if="trail.length > 0"
               variant="ghost"
               size="sm"
               class="ms-auto"
@@ -572,64 +574,35 @@ function fileLink(fileId) {
             </BaseButton>
           </nav>
 
-          <section v-if="methodFile" class="flex flex-col gap-2" data-section="methods">
-            <h3 class="text-base">{{ methodFile.name }} 메서드</h3>
-            <p v-if="symbolsLoading" class="text-text-muted">불러오는 중</p>
-            <div v-else-if="symbolsError" class="flex flex-col items-start gap-2">
-              <p class="text-danger" role="alert">{{ symbolsError }}</p>
-              <BaseButton
-                variant="secondary"
-                size="sm"
-                data-action="retry-symbols"
-                @click="loadSymbols"
-              >
-                다시 시도
-              </BaseButton>
-            </div>
-            <p
-              v-else-if="symbols && symbols.length === 0"
-              class="text-text-muted"
-              data-message="no-symbols"
+          <div class="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start">
+            <StructureGraphLoader
+              class="min-w-0 flex-1"
+              :structure="view"
+              :overlay="overlay"
+              keep-isolated
+              zoomable
+              @enter="enter"
+              @up="up"
             >
-              이 파일에서 메서드를 찾지 못했어요.
-              <RouterLink :to="fileLink(methodFile.fileId)">코드 보기</RouterLink>
-            </p>
-            <ul v-else-if="symbols" class="m-0 flex list-none flex-col ps-0">
-              <li
-                v-for="symbol in symbols"
-                :key="`${symbol.name}-${symbol.startLine}`"
-                class="border-b border-border py-1 last:border-b-0"
-              >
-                <RouterLink :to="symbolLink(symbol)" class="font-mono" data-action="open-symbol">
-                  {{ symbol.name }}
-                </RouterLink>
-                <span class="text-sm text-text-muted">
-                  · {{ KIND_LABELS[symbol.kind] ?? symbol.kind }} · L{{ symbolLines(symbol) }}</span
-                >
-              </li>
-            </ul>
-          </section>
-          <StructureGraphLoader
-            v-else
-            :structure="view"
-            :overlay="overlay"
-            keep-isolated
-            zoomable
-            @enter="enter"
-            @up="up"
-          >
-            <template v-if="mine" #node-actions="{ node }">
-              <MapNodeActions
-                v-if="node.fileId != null"
-                :node="node"
-                :apis="startApisFor(node.fileId)"
-                :busy="starting"
-                :including="includingId === node.fileId"
-                @start="startFlow"
-                @include="includeFile"
-              />
-            </template>
-          </StructureGraphLoader>
+              <template v-if="mine" #node-actions="{ node }">
+                <MapNodeActions
+                  v-if="node.fileId != null"
+                  :node="node"
+                  :apis="startApisFor(node.fileId)"
+                  :busy="starting"
+                  :including="includingId === node.fileId"
+                  @start="startFlow"
+                  @include="includeFile"
+                />
+              </template>
+            </StructureGraphLoader>
+            <MapMethodPanel
+              v-if="methodFile"
+              :analysis-id="analysisId"
+              :file="methodFile"
+              @close="methodFile = null"
+            />
+          </div>
 
           <details
             v-if="hasEdges && isolatedNodes.length > 0"
@@ -669,8 +642,8 @@ function fileLink(fileId) {
           </template>
         </template>
 
-        <p v-else class="text-text-muted" data-message="no-edges">
-          파일 사이 연결을 찾지 못했어요.
+        <p v-else class="text-text-muted" data-message="map-no-edges">
+          {{ notice.text }}
         </p>
 
         <details

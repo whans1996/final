@@ -5,16 +5,16 @@
 // analysisId를 받아 분석 상세 경로로 보낸다.
 // NU-3 AC27: `collapsible`이면 머리 줄이 펼치기 버튼이고, 접히면 번호·분류·질문 첫 줄·답 상태 모양(■◧□–)만 보인다.
 // 접혀도 본문은 v-show로 남겨 답 칸의 초안·피드백 조회·답 수 알림이 그대로 이어진다.
-// NU-3 AC28: 근거는 `파일이름:a–b`(전체 경로는 title), 근거 층 막대(LayerStack, 근거 파일이 있는 층에만 파일)와 범례 한 줄.
+// NU-3 AC28: 근거는 `파일이름:a–b`(전체 경로는 title). AU-1 AC46: 층 막대 대신 근거 파일 3개까지(이름·줄 범위·"코드 보기").
+// AU-1 AC42: 분류는 유형 라벨(설계 이유·문제 해결·기초 개념·개선)이다.
+import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EvidenceLinks from '@/components/interview/EvidenceLinks.vue'
 import InterviewAnswerBox from '@/components/interview/InterviewAnswerBox.vue'
-import LayerStack, { STACK_LAYERS } from '@/components/replay/LayerStack.vue'
 import { answerState, answerStateKey } from '@/components/interview/answerState'
-import { evidenceLayers } from '@/components/interview/evidenceLayers'
-import { categoryLabel } from '@/utils/interviewFormat'
+import { typeLabel } from '@/components/interview/interviewFlow'
 
 const props = defineProps({
   question: { type: Object, required: true },
@@ -28,6 +28,8 @@ const props = defineProps({
   // NU-3 AC27: 한 줄로 접을 수 있는 카드인가, 처음에 펼쳐 둘지
   collapsible: { type: Boolean, default: false },
   defaultOpen: { type: Boolean, default: true },
+  // AU-1 AC43: 한 문제씩 보기에서 지금 질문은 접지 않고 펼쳐 둔다
+  forceOpen: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['answers-change'])
@@ -43,8 +45,7 @@ const firstLine = computed(() => String(props.question.question ?? '').split('\n
 const stateKey = ref(answerStateKey(props.question.answers ?? []))
 const state = computed(() => answerState(stateKey.value))
 
-const layers = computed(() => evidenceLayers(props.question.evidence ?? []))
-const showStack = computed(() => layers.value.steps.some((s) => STACK_LAYERS.includes(s.layer)))
+const evidence = computed(() => (props.question.evidence ?? []).slice(0, 3))
 
 function onAnswersChange(value) {
   emit('answers-change', value)
@@ -56,7 +57,7 @@ function onAnswersChange(value) {
     class="flex min-w-0 flex-col gap-3 rounded-md border border-border bg-surface p-4"
     :data-question="question.no"
   >
-    <h4 v-if="collapsible" class="text-base font-semibold">
+    <h4 v-if="collapsible && !forceOpen" class="text-base font-semibold">
       <button
         type="button"
         class="flex w-full min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 rounded-sm text-start focus-visible:outline-2 focus-visible:outline-primary"
@@ -66,8 +67,8 @@ function onAnswersChange(value) {
         @click="expanded = !expanded"
       >
         <span class="shrink-0 font-num text-primary">Q{{ number ?? question.no }}</span>
-        <span class="shrink-0 text-sm font-normal text-text-muted">{{
-          categoryLabel(question.category)
+        <span class="shrink-0 text-sm font-normal text-text-muted" data-role="question-type">{{
+          typeLabel(question)
         }}</span>
         <span
           class="min-w-0 flex-1 wrap-anywhere"
@@ -76,32 +77,33 @@ function onAnswersChange(value) {
           >{{ expanded ? question.question : firstLine }}</span
         >
         <span class="shrink-0 text-sm font-normal text-text-muted" :data-answer-state="stateKey"
-          ><span aria-hidden="true" class="me-1 font-num">{{ state.shape }}</span
+          ><StateIcon v-if="state.icon" :state="state.icon" class="me-1" /><span
+            v-else
+            aria-hidden="true"
+            class="me-1 font-num"
+            >{{ state.shape }}</span
           >{{ state.label }}</span
         >
       </button>
     </h4>
     <h4 v-else class="flex gap-2 text-base font-semibold">
       <span class="shrink-0 text-primary">Q{{ number ?? question.no }}.</span>
+      <span
+        v-if="forceOpen"
+        class="shrink-0 text-sm font-normal text-text-muted"
+        data-role="question-type"
+        >{{ typeLabel(question) }}</span
+      >
       <span class="min-w-0 wrap-anywhere">{{ question.question }}</span>
     </h4>
 
     <div
-      v-show="expanded"
+      v-show="expanded || forceOpen"
       :id="bodyId"
       class="flex min-w-0 flex-col gap-3"
       data-part="question-body"
     >
-      <EvidenceLinks :evidence="question.evidence" :analysis-id="analysisId" mark short />
-
-      <div
-        v-if="expanded && layers.steps.length"
-        class="flex flex-col gap-2"
-        data-section="evidence-layers"
-      >
-        <LayerStack v-if="showStack" :steps="layers.steps" class="max-w-sm" />
-        <p class="text-sm text-text-muted" data-role="layer-legend">{{ layers.legend }}</p>
-      </div>
+      <EvidenceLinks :evidence="evidence" :analysis-id="analysisId" mark short view-label />
 
       <div v-if="question.concepts.length" class="flex flex-wrap items-center gap-2">
         <span class="text-sm text-text-muted">관련 카드</span>

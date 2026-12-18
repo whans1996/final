@@ -215,10 +215,13 @@ public final class ExplainPrompts {
      */
     public static String numberCodeLines(String content) {
         StringBuilder out = new StringBuilder(content.length() + 64);
+        // AU-1 AC12: 앞 라이선스 주석·package·import 블록도 뺀다 (번호는 원문 그대로라 생략이 드러난다)
+        int header = headerLines(content.lines().toList());
         int no = 0;
         for (String line : (Iterable<String>) content.lines()::iterator) {
             no++;
-            if (line.length() <= MAX_IMPORT_LINE && IMPORT_LINE.matcher(line).matches()) {
+            if (no <= header
+                    || line.length() <= MAX_IMPORT_LINE && IMPORT_LINE.matcher(line).matches()) {
                 continue;
             }
             if (!out.isEmpty()) {
@@ -300,7 +303,83 @@ public final class ExplainPrompts {
                         no,
                         escapeDelimiters(path),
                         layer,
-                        escapeDelimiters(truncate(content, maxChars)));
+                        escapeDelimiters(truncate(bodyFirst(content, maxChars), maxChars)));
+    }
+
+    /**
+     * 상한보다 긴 원문은 앞머리(라이선스·머리 주석, package·import, 빈 줄)를 빼고 본문부터 준다 (AU-1 AC12). 뺀 줄 수와 본문이 원문 몇
+     * 줄부터인지 첫 줄에 알린다. 상한 안이거나 뺄 앞머리가 없으면 그대로다. 줄 번호를 붙인 내용({@code 12: })은 앞머리가 없어 그대로다.
+     */
+    public static String bodyFirst(String content, int maxChars) {
+        if (content == null || content.length() <= maxChars) {
+            return content;
+        }
+        List<String> lines = content.lines().toList();
+        int header = headerLines(lines);
+        if (header == 0) {
+            return content;
+        }
+        return "// (앞 import·라이선스 "
+                + header
+                + "줄 생략. 아래는 원문 "
+                + (header + 1)
+                + "줄부터)\n"
+                + String.join("\n", lines.subList(header, lines.size()));
+    }
+
+    private static final Pattern LICENSE =
+            Pattern.compile("(?i)licen[cs]e|copyright|\\(c\\)\\s*\\d{4}|spdx");
+
+    /**
+     * 앞머리 줄 수 (AU-1 AC12): 처음부터 이어지는 빈 줄·주석 블록·package·import 한 줄 문장 중 마지막 package·import(또는 라이선스
+     * 주석)까지와 그 뒤 빈 줄. package·import 뒤의 클래스 주석은 본문이라 남긴다.
+     */
+    static int headerLines(List<String> lines) {
+        int n = lines.size();
+        int i = 0;
+        int end = 0;
+        while (i < n) {
+            String t = lines.get(i).strip();
+            if (t.isEmpty()) {
+                i++;
+            } else if (t.startsWith("/*")) {
+                int j = i;
+                boolean license = false;
+                while (j < n) {
+                    license |= LICENSE.matcher(lines.get(j)).find();
+                    if (lines.get(j).contains("*/")) {
+                        break;
+                    }
+                    j++;
+                }
+                if (j >= n) {
+                    break;
+                }
+                i = j + 1;
+                if (license) {
+                    end = i;
+                }
+            } else if (t.startsWith("//")) {
+                boolean license = false;
+                while (i < n && lines.get(i).strip().startsWith("//")) {
+                    license |= LICENSE.matcher(lines.get(i)).find();
+                    i++;
+                }
+                if (license) {
+                    end = i;
+                }
+            } else if (lines.get(i).length() <= MAX_IMPORT_LINE
+                    && IMPORT_LINE.matcher(lines.get(i)).matches()) {
+                i++;
+                end = i;
+            } else {
+                break;
+            }
+        }
+        while (end > 0 && end < n && lines.get(end).isBlank()) {
+            end++;
+        }
+        return end;
     }
 
     /** 파일 묶음. 번호는 1부터 묶음 안 순서다. */
@@ -372,7 +451,10 @@ public final class ExplainPrompts {
             int maxChars,
             int readmeMaxChars) {
         int metaChars = maxChars / META_SHARE;
-        String buildSummary = buildSummary(index, StackDetector.detectIndex(index), unsupported);
+        // AU-1 AC13: 기능 단서(API 묶음·모듈·진입점/라이브러리 단서)를 빌드 요약 앞에 둔다
+        String hints = limitLines(featureHints(index, apis), Math.min(600, metaChars / 2));
+        String build = buildSummary(index, StackDetector.detectIndex(index), unsupported);
+        String buildSummary = hints.isEmpty() ? build : hints + "\n" + build;
         String readme = readme(index, Math.min(readmeMaxChars, metaChars));
         String fileTree =
                 limitLines(
@@ -434,6 +516,130 @@ public final class ExplainPrompts {
             }
         }
         return new OverviewInput(readme, fileTree, apiLines, sources.toString(), buildSummary);
+    }
+
+    private static final Pattern MAIN_METHOD = Pattern.compile("static\\s+void\\s+main\\s*\\(");
+    private static final Pattern ENTRY_PATH =
+            Pattern.compile("(?:^|/)(?:src/main\\.[jt]s|(?:main|app|manage)\\.py|main\\.go)$");
+    private static final Pattern LIBRARY_DIR =
+            Pattern.compile(
+                    "(?i)[\\w.-]*-starter|[\\w.-]*autoconfigure[\\w.-]*|samples?|examples?");
+
+    /**
+     * 개요의 기능 단서 (AU-1 AC13): API 경로 묶음 상위 5개, 최상위 폴더와 Java 주요 패키지, 실행 진입점 유무, {@code
+     * *-starter}·{@code autoconfigure}·{@code samples} 폴더. 개요가 "controller → service" 같은 일반론 대신 이
+     * 저장소의 기능 이름으로 쓰고, 라이브러리·샘플을 구분하게 한다.
+     */
+    static List<String> featureHints(List<AnalysisFile> index, List<ApiEndpoint> apis) {
+        List<String> lines = new ArrayList<>();
+        Map<String, Integer> groups = new HashMap<>();
+        apis.forEach(a -> groups.merge(apiGroup(a.path()), 1, Integer::sum));
+        String apiTop = top(groups, 5, "개");
+        if (!apiTop.isEmpty()) {
+            lines.add("API 묶음(상위 5): " + apiTop);
+        }
+        Map<String, Integer> dirs = new HashMap<>();
+        Map<String, Integer> packages = new HashMap<>();
+        List<List<String>> javaDirs = new ArrayList<>();
+        Set<String> libraryDirs = new java.util.TreeSet<>();
+        List<String> entries = new ArrayList<>();
+        for (AnalysisFile f : index) {
+            String path = f.getPath();
+            if (path == null) {
+                continue;
+            }
+            List<String> parts = List.of(path.split("/"));
+            if (parts.size() > 1) {
+                dirs.merge(parts.get(0), 1, Integer::sum);
+            }
+            for (String dir : parts.subList(0, Math.max(0, parts.size() - 1))) {
+                if (LIBRARY_DIR.matcher(dir).matches()) {
+                    libraryDirs.add(dir);
+                }
+            }
+            int java = path.indexOf("src/main/java/");
+            if (java >= 0) {
+                List<String> pkg = List.of(path.substring(java + 14).split("/"));
+                javaDirs.add(pkg.subList(0, pkg.size() - 1));
+            }
+            String content = f.getContent();
+            if (entries.size() < 5
+                    && (ENTRY_PATH.matcher(path).find()
+                            || content != null
+                                    && (content.contains("@SpringBootApplication")
+                                            || MAIN_METHOD.matcher(content).find()))) {
+                entries.add(escapeDelimiters(path));
+            }
+        }
+        int common = commonPrefix(javaDirs);
+        javaDirs.stream()
+                .filter(d -> d.size() > common)
+                .forEach(d -> packages.merge(d.get(common), 1, Integer::sum));
+        String dirTop = top(dirs, 8, "개 파일");
+        if (!dirTop.isEmpty()) {
+            lines.add("최상위 폴더: " + dirTop);
+        }
+        String pkgTop = top(packages, 12, "개");
+        if (!pkgTop.isEmpty()) {
+            lines.add("주요 Java 패키지: " + pkgTop);
+        }
+        lines.add(
+                entries.isEmpty()
+                        ? "실행 진입점: 없음 (main·앱 시작 파일이 없으면 라이브러리일 수 있음)"
+                        : "실행 진입점: " + String.join(", ", entries));
+        if (!libraryDirs.isEmpty()) {
+            lines.add(
+                    "라이브러리·예제 폴더: "
+                            + escapeDelimiters(
+                                    libraryDirs.stream()
+                                            .limit(8)
+                                            .collect(Collectors.joining(", "))));
+        }
+        return lines;
+    }
+
+    /** {@code /api/analyses/{id}} → {@code /api/analyses}: 앞 버전·api 접두사 뒤 첫 이름까지. */
+    static String apiGroup(String path) {
+        List<String> parts = new ArrayList<>();
+        for (String seg : (path == null ? "" : path).split("/")) {
+            if (seg.isEmpty() || seg.startsWith("{") || seg.startsWith(":")) {
+                continue;
+            }
+            parts.add(seg);
+            boolean prefix = seg.equals("api") || seg.matches("v\\d+");
+            if (!prefix) {
+                break;
+            }
+        }
+        return "/" + String.join("/", parts);
+    }
+
+    private static int commonPrefix(List<List<String>> dirs) {
+        if (dirs.isEmpty()) {
+            return 0;
+        }
+        List<String> first = dirs.get(0);
+        int k = first.size();
+        for (List<String> d : dirs) {
+            int i = 0;
+            while (i < Math.min(k, d.size()) && d.get(i).equals(first.get(i))) {
+                i++;
+            }
+            k = i;
+        }
+        return k;
+    }
+
+    private static String top(Map<String, Integer> counts, int limit, String unit) {
+        return escapeDelimiters(
+                counts.entrySet().stream()
+                        .sorted(
+                                Map.Entry.<String, Integer>comparingByValue()
+                                        .reversed()
+                                        .thenComparing(Map.Entry.comparingByKey()))
+                        .limit(limit)
+                        .map(e -> e.getKey() + " " + e.getValue() + unit)
+                        .collect(Collectors.joining(", ")));
     }
 
     /**

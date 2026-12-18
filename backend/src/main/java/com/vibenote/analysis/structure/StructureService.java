@@ -48,7 +48,7 @@ public class StructureService {
                         Integer.MAX_VALUE,
                         properties.maxUnresolved(),
                         properties.maxWorkSteps(),
-                        properties.maxWorkTime());
+                        properties.allMaxWorkTime());
         this.allMaxNodes = properties.allMaxNodes();
         this.allMaxEdges = properties.allMaxEdges();
     }

@@ -3,6 +3,7 @@ package com.vibenote.analysis;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.inOrder;
 
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.fetch.FakeRepositoryServer;
+import com.vibenote.analysis.pipeline.ExcludedFiles;
 import com.vibenote.common.Level;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -172,7 +174,12 @@ class AnalysisPipelineTest extends AnalysisTestSupport {
                                 String.class,
                                 id))
                 .containsExactlyElementsOf(
-                        quizFixture.valueStream().map(q -> q.path("question").asString()).toList());
+                        // AU-1 AC6: fixture에 섞은 규칙 위반 문항("파서가 버림")은 저장되지 않는다
+                        quizFixture
+                                .valueStream()
+                                .map(q -> q.path("question").asString())
+                                .filter(q -> !q.contains("파서가 버림"))
+                                .toList());
     }
 
     @Test
@@ -523,7 +530,7 @@ class AnalysisPipelineTest extends AnalysisTestSupport {
         long id = prepare(createUser("ac10error", "JUNIOR"), zip(springProject()));
         doThrow(new IllegalStateException("db down"))
                 .when(analysisService)
-                .saveFiles(anyLong(), anyList(), anyInt());
+                .saveFiles(anyLong(), anyList(), anyInt(), any(ExcludedFiles.class));
 
         pipeline.run(id);
 
@@ -546,7 +553,7 @@ class AnalysisPipelineTest extends AnalysisTestSupport {
         long id = prepare(createUser("ac10fatal", "JUNIOR"), zip(springProject()));
         doThrow(new StackOverflowError())
                 .when(analysisService)
-                .saveFiles(anyLong(), anyList(), anyInt());
+                .saveFiles(anyLong(), anyList(), anyInt(), any(ExcludedFiles.class));
 
         assertThatThrownBy(() -> pipeline.run(id)).isInstanceOf(StackOverflowError.class);
 

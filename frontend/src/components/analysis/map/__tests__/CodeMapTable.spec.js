@@ -151,7 +151,10 @@ describe('CodeMapTable (NU-3 AC38)', () => {
   it('AC38 선별 밖 파일은 글자로 알리고, 연결이 잘렸으면 안내한다', () => {
     const w = mountTable({ structure: { ...STRUCTURE, edgesTruncated: true } })
 
-    expect(w.get('tr[data-file-id="5"]').text()).toContain('분석 밖')
+    expect(w.get('tr[data-file-id="5"]').text()).toContain('선별 밖')
+    expect(
+      w.get('tr[data-file-id="5"] [data-role="unselected-mark"]').attributes('title'),
+    ).toContain('핵심 파일로 고르지 않은')
     expect(w.text()).toContain('연결이 많아 일부만 셌어요')
   })
 

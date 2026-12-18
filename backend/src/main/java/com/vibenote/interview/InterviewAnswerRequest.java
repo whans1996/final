@@ -16,4 +16,16 @@ public record InterviewAnswerRequest(
                         nullable = true)
                 Long followUpOf,
         @Schema(description = "답을 쓰는 데 걸린 초 (0~3600, 타이머를 켰을 때)", example = "95", nullable = true)
-                Integer elapsedSeconds) {}
+                Integer elapsedSeconds,
+        @Schema(
+                        description =
+                                "저장한 꼬리 질문(질문의 followUps)에 답할 때 그 번호 1~3 (AU-1 AC45). followUpOf와"
+                                        + " 함께 쓰지 않는다",
+                        example = "1",
+                        nullable = true)
+                Integer followUpNo) {
+
+    public InterviewAnswerRequest(String answer, Long followUpOf, Integer elapsedSeconds) {
+        this(answer, followUpOf, elapsedSeconds, null);
+    }
+}

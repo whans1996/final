@@ -49,7 +49,7 @@ public record AnalysisStatusResponse(
                 String errorCode,
         @Schema(
                         description = "사용자에게 보여 줄 실패 사유. FAILED가 아니면 null",
-                        example = "저장소 아카이브가 30MB를 넘습니다. ZIP으로 필요한 코드만 올려 주세요.",
+                        example = "저장소 아카이브가 200MB를 넘습니다. ZIP으로 필요한 코드만 올려 주세요.",
                         nullable = true)
                 String errorMessage,
         @Schema(
@@ -121,7 +121,17 @@ public record AnalysisStatusResponse(
                                         + " 안내용. 간이 모드로 끝난 분석은 세지 않고, 주인이 아니거나 없으면 null",
                         example = "41",
                         nullable = true)
-                Long sameCommitAnalysisId) {
+                Long sameCommitAnalysisId,
+        @Schema(
+                        description = "인덱스에 담은 파일 수 (AU-1 AC17 예상 시간 계산). SELECTING 전이면 null",
+                        example = "1450",
+                        nullable = true)
+                Integer indexedFileCount,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "모든 파일 해설을 켜고 요청했는지 (AX-1 AC1, AU-1 AC17 예상 시간 계산)",
+                        example = "true")
+                boolean fullAnalysis) {
 
     public static AnalysisStatusResponse from(
             Analysis analysis,
@@ -145,6 +155,8 @@ public record AnalysisStatusResponse(
                 queuePosition,
                 recentFiles,
                 estimatedSecondsLeft,
-                sameCommitAnalysisId);
+                sameCommitAnalysisId,
+                counts.indexedFileCount(),
+                analysis.isFullAnalysis());
     }
 }

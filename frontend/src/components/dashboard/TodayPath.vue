@@ -3,7 +3,7 @@
 // 학습 현황(learning-summary) 한 응답으로 그린다. 상태는 셋이다.
 // - 분석이 0개인 새 회원(onboarding.analyzed=false): "처음 오셨네요" 체크리스트 + 주 버튼 "내 코드 분석 요청" 하나.
 //   0만 있는 칸(오늘 복습 0개·0/3·연속 0일)은 그리지 않는다 (AC15)
-// - 분석이 있는 회원: ① 오늘 복습 n개 → "복습 시작"(0이면 "■ 오늘 복습 끝") ② 오늘 진행 막대 "오늘 N장 했어요 / 목표 M장"
+// - 분석이 있는 회원: ① 오늘 복습 n개 → "복습 시작"(0이면 "오늘 복습할 카드가 없어요", AU-1 AC59) ② 오늘 진행 막대 "오늘 N장 했어요 / 목표 M장"
 //   ③ 다음 개념(학습 경로 다음, 없으면 개념 카드 둘러보기) 세 칸의 한 줄 길 (AC16). 퀴즈를 아직 안 풀었으면 체크리스트를 길 위에 함께 둔다
 // - 면접일이 있으면 길 아래에 "면접까지 D-n · 그날까지 복습 n개" 한 줄, 연속 기념일이면 ② 안에 글자 배지 하나
 // 길 연출: 화면에 들어오면 왼→오로 한 번 그려지고(vn-rail-fill) 빛 점이 한 번 지나간다(vn-glow-once, 반복 없음).
@@ -151,7 +151,8 @@ const STOP = 'relative flex min-w-0 flex-col items-start gap-1.5 min-h-9 pl-12 s
                 <b class="text-lg">오늘 복습 {{ summary.todayReviewCount }}개</b>
                 <BaseButton size="sm" to="/review" data-action="start-review">복습 시작</BaseButton>
               </template>
-              <b v-else class="text-lg"><StateIcon state="done" /> 오늘 복습 끝</b>
+              <!-- AU-1 AC59: 0장은 "끝"이 아니라 할 카드가 없는 것 -->
+              <b v-else class="text-lg" data-message="no-review-today">오늘 복습할 카드가 없어요</b>
             </li>
             <li :class="STOP" class="w-full" data-stop="goal" data-goal>
               <span :class="NODE" class="bg-surface text-evidence" aria-hidden="true">2</span>

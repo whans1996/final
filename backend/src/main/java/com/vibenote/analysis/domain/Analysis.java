@@ -56,6 +56,9 @@ public class Analysis {
     /** 퀴즈 재생성 요청 수 (L-1a AC5). */
     private int quizRegenerations;
 
+    /** 실패해 돌려준 재생성 횟수 (AU-1 AC5). {@link #quizRegenerations}는 실행 번호로도 쓰여 줄이지 않는다 */
+    private int quizRegenRefunds;
+
     /** 사용자가 적은 중점 (WP-5 AC32, 200자 이하). 없으면 null */
     private String focus;
 
@@ -337,5 +340,18 @@ public class Analysis {
 
     public void setQuizRegenerations(int quizRegenerations) {
         this.quizRegenerations = quizRegenerations;
+    }
+
+    public int getQuizRegenRefunds() {
+        return quizRegenRefunds;
+    }
+
+    public void setQuizRegenRefunds(int quizRegenRefunds) {
+        this.quizRegenRefunds = quizRegenRefunds;
+    }
+
+    /** 쓴 재생성 횟수 = 요청 수 - 실패해 돌려준 수 (AU-1 AC5). */
+    public int getQuizRegenerationsUsed() {
+        return quizRegenerations - quizRegenRefunds;
     }
 }

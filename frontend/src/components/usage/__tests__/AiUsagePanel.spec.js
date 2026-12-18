@@ -35,7 +35,7 @@ describe('AiUsagePanel (F-28a AC13)', () => {
     expect(bar.find('div').attributes('style')).toContain('width: 60%')
 
     const feedback = wrapper.find('[data-usage="INTERVIEW_FEEDBACK"]')
-    expect(feedback.text()).toContain('면접 피드백')
+    expect(feedback.text()).toContain('면접 답 피드백')
     expect(feedback.text()).toContain('0회 남음')
     expect(feedback.find('[role="progressbar"] div').attributes('style')).toContain('width: 100%')
     expect(wrapper.find('[data-message="resets"]').text()).toBe('자정(한국 시간)에 다시 채워져요')
@@ -95,7 +95,33 @@ describe('AiUsagePanel (F-28a AC13)', () => {
     const wrapper = await mountPanel()
 
     const item = wrapper.find('[data-usage="RECOMMENDATION"]')
-    expect(item.text()).toContain('추천 이유')
+    expect(item.text()).toContain('추천 카드')
     expect(item.text()).toContain('3/20회')
+  })
+
+  it('AU-1 AC59 쓴 기능만 화면 이름으로 보이고, 하나도 안 썼으면 한 줄 안내다', async () => {
+    const data = usage({ analysis: 5, feedback: 10, file: 20, coverLetter: 4 })
+    aiUsageApi.fetchAiUsage.mockResolvedValue(data)
+    const wrapper = await mountPanel()
+    expect(wrapper.findAll('[data-usage]').map((i) => i.attributes('data-usage'))).toEqual([
+      'COVER_LETTER',
+    ])
+    expect(wrapper.get('[data-usage="COVER_LETTER"]').text()).toContain('자소서')
+
+    aiUsageApi.fetchAiUsage.mockResolvedValue(
+      usage({ analysis: 5, feedback: 10, file: 20, coverLetter: 5 }),
+    )
+    setActivePinia(createPinia())
+    const empty = await mountPanel()
+    expect(empty.findAll('[data-usage]')).toHaveLength(0)
+    expect(empty.get('[data-message="no-usage"]').text()).toBe(
+      '오늘은 아직 AI 기능을 쓰지 않았어요',
+    )
+  })
+
+  it('AU-1 AC59 한도 없는 계정(exempt)에는 사용량 판을 그리지 않는다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue({ ...usage(), exempt: true })
+    const wrapper = await mountPanel()
+    expect(wrapper.find('[data-section="ai-usage"]').exists()).toBe(false)
   })
 })

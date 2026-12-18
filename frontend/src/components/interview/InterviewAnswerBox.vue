@@ -1,4 +1,5 @@
 <script setup>
+import { isOriginalAnswer } from '@/components/interview/interviewFlow'
 // 질문 하나의 "내 답 쓰기" (I-1b AC12·AC13). 답을 보내면 PENDING 답을 맨 앞에 두고 3초마다 다시 조회해
 // PENDING이 아니면 멈춘다 (화면을 떠나면 unmount로 멈춤, 120회(6분) 넘으면 "상태 다시 확인").
 // 최신 답이 DONE이면 피드백, FAILED면 "다시 시도", 이전 답은 접어 둔다. 답 수·진행 중 여부를 부모(탭)에 알린다.
@@ -44,7 +45,7 @@ const props = defineProps({
 
 // 이슈 460: 꼬리 답은 꼬리 질문의 포인트로 채점한다. 옛 꼬리 답(followUpKeyPoints null)은 원래 질문 포인트
 function keyPointsOf(answer) {
-  return answer?.followUpOf != null && answer.followUpKeyPoints
+  return answer && !isOriginalAnswer(answer) && answer.followUpKeyPoints
     ? answer.followUpKeyPoints
     : props.question.keyPoints
 }
@@ -394,9 +395,9 @@ onMounted(() => {
     >
       <p class="flex flex-wrap gap-2 text-xs text-text-muted" data-answer-meta>
         <span class="font-semibold" data-version>{{
-          latestAnswer.followUpOf
-            ? `꼬리 답 버전 ${latestAnswer.version}`
-            : `버전 ${latestAnswer.version}`
+          isOriginalAnswer(latestAnswer)
+            ? `버전 ${latestAnswer.version}`
+            : `꼬리 답 버전 ${latestAnswer.version}`
         }}</span>
         <span v-if="latestAnswer.elapsedSeconds != null" data-elapsed>{{
           elapsedLabel(latestAnswer.elapsedSeconds)
@@ -437,7 +438,7 @@ onMounted(() => {
         :feedback="latestAnswer.feedback"
         :key-points="keyPointsOf(latestAnswer)"
         :summary-first="!readonly"
-        :can-follow-up="!readonly && latestAnswer.followUpOf == null"
+        :can-follow-up="!readonly && isOriginalAnswer(latestAnswer)"
         @answer-again="answerAgain"
         @follow-up="startFollowUp"
       />

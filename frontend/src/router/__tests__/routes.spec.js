@@ -39,7 +39,7 @@ describe('routes (F-00b AC7)', () => {
       requiresAuth: true,
       nav: { label: '복습', order: 29, show: 'user', group: 'learn', icon: 'RotateCcw' },
       navSection: 'review',
-      tabs: { plans: '이번 주 계획', wrong: '틀린 문항' },
+      tabs: { plans: '복습 계획', wrong: '오답 노트' },
     })
   })
 

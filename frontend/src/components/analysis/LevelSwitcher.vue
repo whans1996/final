@@ -273,7 +273,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <template v-if="store.running.totalUnits > 0">
           {{ store.running.doneUnits }}/{{ store.running.totalUnits }}
         </template>
-        <template v-if="remaining != null"> · 남은 {{ remaining }}회</template>
+        <template v-if="remaining != null"> · 오늘 {{ remaining }}회 남음</template>
         · {{ NO_CHARGE_NOTE }}
       </span>
       <button

@@ -18,7 +18,7 @@ describe('PortfolioExportButton (I-2 AC16)', () => {
 
     expect(wrapper.find('[data-action="export"]').attributes('disabled')).toBeDefined()
     expect(wrapper.find('[data-message="export-not-ready"]').text()).toBe(
-      '소개 자료를 먼저 만들어 주세요.',
+      '"소개·기술 선택" 탭에서 소개 자료를 먼저 만들어 주세요.',
     )
   })
 

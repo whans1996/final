@@ -16,7 +16,8 @@ const props = defineProps({
 defineEmits(['restart'])
 
 const PHASE_TEXT = {
-  DIGEST: (p) => `파일 ${p.total}개 중 ${p.done}개 해설`,
+  // AU-1 AC26: 진행 막대와 같은 수(해설 대상 파일)를 쓴다
+  DIGEST: (p) => `모든 파일 해설이 뒤에서 계속돼요 (${p.done}/${p.total})`,
   MODULE: (p) => `모듈·층 ${p.total}개 중 ${p.done}개 요약`,
 }
 

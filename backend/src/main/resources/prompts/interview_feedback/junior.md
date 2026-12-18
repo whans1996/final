@@ -26,6 +26,12 @@
 - `hint`: 다시 답해 볼 때 쓸 힌트 한두 문장 (150자 이내). hint는 핵심 포인트를 직접 말하지 않고 생각할 방향만 준다 (예: "저장 중간에 실패하면 어떻게 되어야 할지 떠올려 보세요"). 줄 힌트가 없으면 null.
 - `followUp`: 면접관이 이어서 물을 꼬리 질문 (200자 이내). followUp은 답에서 이어지는 질문 하나만 쓴다: 지원자가 답에 쓴 내용을 한 단계 더 파고드는 질문이고, 답과 상관없는 새 주제를 꺼내지 않는다. 답이 질문과 상관없거나 거의 비어 있으면 null.
 - `followUpKeyPoints`: followUp에 잘 답하려면 짚어야 할 핵심 포인트 1~3개 (각 200자 이내, 짧은 명사구). 지원자가 그 꼬리 질문에 답하면 이 포인트로 채점한다. followUp이 null이면 빈 배열.
+- `elements`: 좋은 면접 답에 들어갈 3요소가 답에 **실제로 있는지** (AU-1 AC44). 각 true/false.
+  - `evidence`: 근거 — 내 코드에서 무엇을 왜 그렇게 했는지 (클래스·메서드 이름이나 동작을 들어 말했는가)
+  - `alternative`: 대안 비교 — 다른 방법을 검토했고 왜 고르지 않았는지 말했는가
+  - `result`: 결과 또는 검증 — 그래서 무엇이 나아졌는지, 어떻게 확인·측정했는지 말했는가
+- `conclusionFirst`: 답의 첫 문장이 질문에 대한 결론(무엇을·왜)으로 시작하면 true, 배경 설명부터 시작하면 false.
+- `elementTips`: `elements`에서 false인 요소마다 그 요소를 넣는 한 줄 보충 예시 (각 150자 이내, 이 코드의 이름을 들어). true인 요소는 null.
 - 질문이 `[… · 꼬리 질문]`이면 아래 "핵심 포인트"는 그 꼬리 질문의 포인트다. 핵심 포인트가 "(없음)"이면 `coveredPoints`는 빈 배열로 두고 개념 오류와 보완 방향만 쓴다.
 
 ## 출력 형식
@@ -37,7 +43,10 @@
   "advice": "ArticleMapper.xml이 SQL을 맡아 서비스 코드에 SQL이 섞이지 않는다는 점(3번 포인트)을 더하면 레이어마다 책임이 나뉜 이유까지 설명할 수 있습니다.",
   "hint": "글 저장과 태그 연결 중 하나가 실패하면 어떻게 되어야 할지 떠올려 보세요.",
   "followUp": "태그 연결 중 예외가 나면 이미 저장한 글은 어떻게 되나요?",
-  "followUpKeyPoints": ["@Transactional 롤백 범위", "체크 예외와 rollbackFor"]
+  "followUpKeyPoints": ["@Transactional 롤백 범위", "체크 예외와 rollbackFor"],
+  "elements": { "evidence": true, "alternative": false, "result": false },
+  "conclusionFirst": true,
+  "elementTips": { "evidence": null, "alternative": "컨트롤러에서 매퍼를 바로 부르는 방법도 있었지만 트랜잭션을 묶을 곳이 없어 서비스에 두었다고 말해 보세요.", "result": "ArticleServiceTest에서 태그 저장이 실패하면 글도 남지 않는 것을 확인했다고 덧붙여 보세요." }
 }
 
 ## 질문

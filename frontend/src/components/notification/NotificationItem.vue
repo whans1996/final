@@ -7,6 +7,7 @@
 import { computed, ref, watch } from 'vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { formatRelativeTime } from '@/utils/relativeTime'
+import { formatDateTime } from '@/utils/dateFormat'
 import { notificationIcon } from './notificationIcons'
 
 const props = defineProps({
@@ -28,6 +29,8 @@ const sentence = computed(() =>
   props.notification.actor ? `님이 ${props.notification.message}` : props.notification.message,
 )
 const time = computed(() => formatRelativeTime(props.notification.createdAt, props.now))
+// AU-1 AC62: 보이는 것은 상대 시간 하나, 정확한 날짜는 툴팁
+const timeTitle = computed(() => formatDateTime(props.notification.createdAt))
 
 const reduced = useReducedMotion()
 const sweep = ref(null)
@@ -68,7 +71,7 @@ watch(
         }}</strong
         >{{ sentence }}</span
       >
-      <span class="text-sm text-text-muted">{{ time }}</span>
+      <span class="text-sm text-text-muted" :title="timeTitle" data-role="time">{{ time }}</span>
     </span>
     <span
       v-if="!notification.read"
@@ -103,7 +106,9 @@ watch(
         }}</strong
         >{{ sentence }}</span
       >
-      <span class="mt-0.5 block text-xs text-text-muted">{{ time }}</span>
+      <span class="mt-0.5 block text-xs text-text-muted" :title="timeTitle" data-role="time">{{
+        time
+      }}</span>
     </span>
     <span
       v-if="!notification.read"

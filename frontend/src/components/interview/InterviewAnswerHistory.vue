@@ -1,4 +1,5 @@
 <script setup>
+import { isOriginalAnswer } from '@/components/interview/interviewFlow'
 // 질문 하나의 이전 답 (I-1b AC13). "이전 답 n개"를 누르면 최신순으로 펼치고, 답을 누르면 그 피드백을 보인다.
 // WP-9 AC39(I6): 답마다 "버전 n"(꼬리 답은 "꼬리 답 버전 n")·걸린 시간. 원래 질문의 답이 2개 이상이면 "버전 비교"에서
 // 두 버전을 골라 나란히 본다: 글·등급·걸린 시간과 짚은 포인트 변화("새로 짚음 2번 · 놓침 3번").
@@ -20,7 +21,7 @@ const open = ref(false)
 
 // 버전 비교: 원래 질문의 답만 (꼬리 답은 다른 질문이라 섞지 않는다), 버전 오름차순
 const versions = computed(() =>
-  props.allAnswers.filter((a) => a.followUpOf == null).sort((a, b) => a.version - b.version),
+  props.allAnswers.filter(isOriginalAnswer).sort((a, b) => a.version - b.version),
 )
 const compareOpen = ref(false)
 const leftId = ref(null)
@@ -60,7 +61,7 @@ const changeLabel = computed(() => {
 })
 
 function versionLabel(answer) {
-  return answer.followUpOf ? `꼬리 답 버전 ${answer.version}` : `버전 ${answer.version}`
+  return isOriginalAnswer(answer) ? `버전 ${answer.version}` : `꼬리 답 버전 ${answer.version}`
 }
 const selected = ref(null)
 
@@ -168,7 +169,7 @@ function statusLabel(answer) {
             v-if="answer.status === 'DONE' && answer.feedback"
             :feedback="answer.feedback"
             :key-points="
-              answer.followUpOf != null && answer.followUpKeyPoints
+              !isOriginalAnswer(answer) && answer.followUpKeyPoints
                 ? answer.followUpKeyPoints
                 : keyPoints
             "

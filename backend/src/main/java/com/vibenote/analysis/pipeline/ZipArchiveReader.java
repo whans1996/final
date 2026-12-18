@@ -155,10 +155,13 @@ public class ZipArchiveReader {
             long total = 0;
             int dropped = 0;
             List<SourceFile> files = new ArrayList<>();
+            // AU-1 AC16: 버린 파일 경로를 앞 200개까지 남긴다 ("목록 보기")
+            List<String> droppedPaths = new ArrayList<>();
             for (int i = 0; i < candidates.size(); i++) {
                 Candidate candidate = candidates.get(i);
                 if (files.size() >= properties.maxIndexFiles() || total > maxIndexBytes) {
                     dropped += candidates.size() - i;
+                    keepPaths(droppedPaths, candidates, i);
                     break;
                 }
                 // 헤더가 이미 단일 파일 상한을 넘는다고 하면 읽지 않는다. 헤더가 작다고 속인 엔트리는 읽다가 걸리고,
@@ -169,6 +172,7 @@ public class ZipArchiveReader {
                                 : readAtMost(zipFile, candidate.entry(), maxFileBytes);
                 if (bytes == null) {
                     dropped++;
+                    keepPaths(droppedPaths, candidates.subList(i, i + 1), 0);
                     if (candidate.entry().getSize() <= maxFileBytes) {
                         total += maxFileBytes;
                     }
@@ -176,6 +180,7 @@ public class ZipArchiveReader {
                 }
                 if (total + bytes.length > maxIndexBytes) {
                     dropped += candidates.size() - i;
+                    keepPaths(droppedPaths, candidates, i);
                     break;
                 }
                 total += bytes.length;
@@ -187,7 +192,18 @@ public class ZipArchiveReader {
             if (files.stream().noneMatch(f -> CODE_EXTENSIONS.contains(extension(f.path())))) {
                 throw new AnalysisFailedException(ErrorCode.ANALYSIS_415);
             }
-            return new IndexResult(List.copyOf(files), dropped, UnsupportedFiles.of(unsupported));
+            return new IndexResult(
+                    List.copyOf(files),
+                    dropped,
+                    UnsupportedFiles.of(unsupported),
+                    List.copyOf(droppedPaths));
+        }
+    }
+
+    /** {@code from}부터 경로를 {@link ExcludedFiles#MAX_PATHS}개가 될 때까지 담는다. */
+    private static void keepPaths(List<String> out, List<Candidate> candidates, int from) {
+        for (int k = from; k < candidates.size() && out.size() < ExcludedFiles.MAX_PATHS; k++) {
+            out.add(candidates.get(k).path());
         }
     }
 

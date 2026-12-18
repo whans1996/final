@@ -1,6 +1,7 @@
 <script setup>
 // 진행 화면의 알림·취소 (WP-4 AC10·AC11). 취소는 확인 한 번(되돌릴 수 없어 첫 포커스는 "계속 분석") 뒤 API를 부르고,
 // 이미 끝났으면(409) 최신 상태를 다시 불러오라고 알린다. 알림 권한은 버튼을 누를 때만 묻는다.
+import { RouterLink } from 'vue-router'
 import { ref } from 'vue'
 import { cancelAnalysis } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
@@ -44,6 +45,14 @@ async function confirmCancel() {
       data-message="notify-off"
     >
       브라우저 알림이 꺼져 있어요
+      <!-- AU-1 AC62: 켜는 방법 안내 -->
+      <RouterLink
+        v-if="notifyPermission === 'denied'"
+        :to="{ path: '/help', hash: '#faq-notify-b' }"
+        class="ms-1"
+        data-action="notify-help"
+        >켜는 방법</RouterLink
+      >
     </p>
     <p v-else-if="notifyEnabled" class="m-0 text-sm text-text-muted" data-message="notify-on">
       끝나면 알려 드릴게요
@@ -57,8 +66,9 @@ async function confirmCancel() {
     >
       끝나면 알림 받기
     </BaseButton>
+    <!-- AU-1 AC62: 되돌릴 수 없는 버튼은 빨간 외곽선 (확인 창의 꽉 찬 빨강과 구분) -->
     <BaseButton
-      variant="ghost"
+      variant="danger-outline"
       size="sm"
       data-action="cancel-analysis"
       :disabled="cancelling"

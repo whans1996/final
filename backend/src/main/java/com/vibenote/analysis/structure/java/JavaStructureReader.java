@@ -7,7 +7,6 @@ import com.github.javaparser.Problem;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.ImportDeclaration;
 import com.github.javaparser.ast.Node;
-import com.github.javaparser.ast.PackageDeclaration;
 import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.Parameter;
 import com.github.javaparser.ast.body.TypeDeclaration;
@@ -40,6 +39,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -71,7 +71,8 @@ public final class JavaStructureReader {
             List<AnalysisFile> javaFiles, StructureLinks out, WorkBudget budget) {
         List<AnalysisFile> files =
                 javaFiles.stream().sorted(Comparator.comparing(AnalysisFile::getId)).toList();
-        List<Parsed> parsed = files.stream().map(f -> parseWithin(f, budget)).toList();
+        // AU-1 AC7: 1차(타입 색인)는 JavaParser 없이 선언만 읽는다. 전체 파싱을 두 번 하면 큰 저장소에서 1차에 시간 예산을 다 써 간선이 0개였다
+        List<Parsed> parsed = files.stream().map(f -> declarations(f, budget)).toList();
 
         Map<String, Long> types = new HashMap<>();
         List<String> packages = new ArrayList<>();
@@ -83,22 +84,27 @@ public final class JavaStructureReader {
         }
         JavaTypeIndex index = new JavaTypeIndex(Map.copyOf(types), rootPackage(packages));
 
-        for (Parsed p : parsed) {
-            if (p.error() != null) {
-                out.parseError(p.file().getId(), p.errorLine(), p.error());
-            } else if (budget.exhausted()) {
+        // AU-1 AC7: 예산이 모자라도 설명한(선별) 파일의 연결은 먼저 찾는다. 예산을 다 쓰기 전에 찾은 간선은 그대로 남는다
+        List<Parsed> order =
+                parsed.stream()
+                        .sorted(
+                                Comparator.comparing((Parsed p) -> !p.file().isSelected())
+                                        .thenComparing(p -> p.file().getId()))
+                        .toList();
+        for (Parsed p : order) {
+            if (budget.exhausted()) {
                 out.parseFailure(p.file().getId(), budget);
-            } else {
-                try {
-                    ParseResult<CompilationUnit> result = parseCode(p.file(), budget);
-                    if (result.getResult().isEmpty()) {
-                        out.parseFailure(p.file().getId(), budget);
-                        continue;
-                    }
-                    new FileReader(p, result.getResult().get(), index, budget).read(out);
-                } catch (RuntimeException | StackOverflowError e) {
-                    out.parseFailure(p.file().getId(), budget);
+                continue;
+            }
+            try {
+                ParseResult<CompilationUnit> result = parseCode(p.file(), budget);
+                if (!result.isSuccessful() || result.getResult().isEmpty()) {
+                    syntaxError(p.file(), result, out);
+                    continue;
                 }
+                new FileReader(p, result.getResult().get(), index, budget).read(out);
+            } catch (RuntimeException | StackOverflowError e) {
+                out.parseFailure(p.file().getId(), budget);
             }
         }
         return index;
@@ -118,59 +124,47 @@ public final class JavaStructureReader {
         return new JavaParser(config).parse(code);
     }
 
-    /** 예산 안에서 파싱한다. 예산을 다 썼거나 예외가 나면 파일 이름만으로 타입을 등록한 실패 결과다. */
-    private static Parsed parseWithin(AnalysisFile file, WorkBudget budget) {
-        try {
-            if (!budget.exhausted()) {
-                return parse(file, budget);
-            }
-        } catch (RuntimeException | StackOverflowError e) {
-            // 아래 실패 결과
-        }
-        String detail =
-                budget.exhausted() ? WorkBudget.EXHAUSTED_DETAIL : StructureLinks.FAILED_DETAIL;
+    /**
+     * 1차: 패키지와 선언한 타입 FQN ({@link JavaDeclarationScanner}). 글자 수의 1/16을 예산으로 쓴다(토큰만 읽는다). 예산을 다 썼거나
+     * 예외면 파일 이름만으로 타입을 등록한다.
+     */
+    private static Parsed declarations(AnalysisFile file, WorkBudget budget) {
+        Set<String> declared = new LinkedHashSet<>();
         String pkg = "";
         try {
-            Matcher m = PACKAGE_LINE.matcher(file.getContent() == null ? "" : file.getContent());
-            pkg = m.find() ? m.group(1) : "";
+            String code = file.getContent() == null ? "" : file.getContent();
+            if (!budget.exhausted()) {
+                budget.spend(code.length() / 16 + 1);
+                JavaDeclarationScanner.Declarations d = JavaDeclarationScanner.scan(code);
+                pkg = d.pkg();
+                declared.addAll(d.types());
+            }
+            if (pkg.isEmpty()) {
+                Matcher m = PACKAGE_LINE.matcher(code);
+                pkg = m.find() ? m.group(1) : "";
+            }
         } catch (RuntimeException | StackOverflowError e) {
-            // 패키지를 모르면 단순 이름만 등록한다
+            // 패키지를 모르면 파일 이름 타입만 등록한다 (2차에서 PARSE_ERROR가 된다)
         }
-        return new Parsed(file, pkg, Set.of(qualify(pkg, fileTypeName(file.getPath()))), detail, 1);
+        declared.add(qualify(pkg, fileTypeName(file.getPath())));
+        return new Parsed(file, pkg, declared);
     }
 
     /** Java 문법 오류 detail (UC-1 M10). 화면에 "N번째 줄"과 함께 보인다. */
     static final String JAVA_SYNTAX_DETAIL = "Java 문법을 해석하지 못했습니다. 이 줄 근처의 괄호·세미콜론·주석을 확인해 보세요.";
 
-    private static Parsed parse(AnalysisFile file, WorkBudget budget) {
-        String fileType = fileTypeName(file.getPath());
-        ParseResult<CompilationUnit> result = parseCode(file, budget);
-        if (!result.isSuccessful() || result.getResult().isEmpty()) {
-            Matcher m = PACKAGE_LINE.matcher(file.getContent() == null ? "" : file.getContent());
-            String pkg = m.find() ? m.group(1) : "";
-            Problem problem = result.getProblems().isEmpty() ? null : result.getProblems().get(0);
-            // UC-1 M10: JavaParser의 영어 원문 대신 고정 문구 (줄 번호는 그대로 보인다)
-            String message = JAVA_SYNTAX_DETAIL;
-            int line =
-                    problem == null
-                            ? 1
-                            : problem.getLocation()
-                                    .flatMap(range -> range.toRange())
-                                    .map(range -> range.begin.line)
-                                    .orElse(1);
-            return new Parsed(
-                    file, pkg, Set.of(qualify(pkg, fileType)), truncate(message.strip()), line);
-        }
-        CompilationUnit unit = result.getResult().get();
-        String pkg =
-                unit.getPackageDeclaration().map(PackageDeclaration::getNameAsString).orElse("");
-        Set<String> declared = new HashSet<>();
-        declared.add(qualify(pkg, fileType));
-        for (TypeDeclaration<?> type : unit.findAll(TypeDeclaration.class)) {
-            budget.spend();
-            type.getFullyQualifiedName().ifPresent(declared::add);
-        }
-        return new Parsed(file, pkg, declared, null, 0);
+    /** UC-1 M10: JavaParser의 영어 원문 대신 고정 문구 (줄 번호는 그대로 보인다). */
+    private static void syntaxError(
+            AnalysisFile file, ParseResult<CompilationUnit> result, StructureLinks out) {
+        Problem problem = result.getProblems().isEmpty() ? null : result.getProblems().get(0);
+        int line =
+                problem == null
+                        ? 1
+                        : problem.getLocation()
+                                .flatMap(range -> range.toRange())
+                                .map(range -> range.begin.line)
+                                .orElse(1);
+        out.parseError(file.getId(), line, truncate(JAVA_SYNTAX_DETAIL.strip()));
     }
 
     /** 선별된 모든 Java 파일 패키지의 공통 접두. 2단 미만이면 빈 문자열 (AC2). */
@@ -204,13 +198,8 @@ public final class JavaStructureReader {
         return text.length() <= MAX_DETAIL ? text : text.substring(0, MAX_DETAIL);
     }
 
-    /** 1차 파싱 결과. error가 null이면 파싱에 성공했다 (AST는 보관하지 않는다). */
-    private record Parsed(
-            AnalysisFile file,
-            String pkg,
-            Set<String> declaredTypes,
-            String error,
-            int errorLine) {}
+    /** 1차 결과: 패키지와 선언한 타입 FQN (AST는 보관하지 않는다). */
+    private record Parsed(AnalysisFile file, String pkg, Set<String> declaredTypes) {}
 
     /** 해석 결과. fileId가 null이면 선별 파일이 아니고, fqn이 null이면 FQN을 모른다. */
     private record Target(Long fileId, String fqn) {}

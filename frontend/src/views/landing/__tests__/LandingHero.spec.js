@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import LandingHero from '../LandingHero.vue'
+import * as authApi from '@/api/auth'
+
+vi.mock('@/api/auth')
+beforeEach(() => {
+  vi.mocked(authApi.fetchSignupOptions).mockResolvedValue({ inviteRequired: true })
+})
 
 // 무대 자체는 LandingHeroStage.spec.js가 본다. 여기서는 자리·순서만 본다 (NU-1d: 투어는 히어로 아래 절로 옮겼다)
 const stubs = {
@@ -114,5 +120,27 @@ describe('LandingHero 두 칸 배치 (WP-12b AC1)', () => {
 
     expect(w.find('a[href="/login"]').exists()).toBe(false)
     expect(w.text()).not.toContain('이미 계정이 있다면')
+  })
+})
+
+describe('LandingHero 초대제 안내 (AU-1 AC64)', () => {
+  it('AU1 AC64 초대 코드가 필요하면 "무료로 시작하기" 아래에 초대제 안내 한 줄이 있다', async () => {
+    const w = mountHero()
+    await flushPromises()
+    expect(w.get('[data-role="invite-note"]').text()).toBe(
+      '지금은 초대 코드로 가입해요. 코드는 팀장·강사에게 받아요.',
+    )
+  })
+
+  it('AU1 AC64 초대 코드가 필요 없거나 불러오지 못하면 안내를 숨긴다', async () => {
+    vi.mocked(authApi.fetchSignupOptions).mockResolvedValue({ inviteRequired: false })
+    const open = mountHero()
+    await flushPromises()
+    expect(open.find('[data-role="invite-note"]').exists()).toBe(false)
+
+    vi.mocked(authApi.fetchSignupOptions).mockRejectedValue(new Error('network'))
+    const failed = mountHero()
+    await flushPromises()
+    expect(failed.find('[data-role="invite-note"]').exists()).toBe(false)
   })
 })

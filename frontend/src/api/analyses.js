@@ -77,6 +77,14 @@ export function fetchAnalysisStatus(id) {
 }
 
 /**
+ * 내 분석에서 인덱스 상한으로 뺀 파일 (AU-1 AC16). 경로는 앞 200개만 폴더별로 묶어 준다. 남의 분석·삭제된 분석은 404 ANALYSIS_404.
+ * @returns {Promise<{ total: number, shown: number, groups: { folder: string, count: number, paths: string[] }[] }>}
+ */
+export function fetchExcludedFiles(id) {
+  return http.get(`/analyses/${id}/excluded-files`).then((res) => res.data)
+}
+
+/**
  * 진행 중(QUEUED~QUIZ)인 내 분석을 취소한다 (WP-4 AC9). 200과 상태 응답(status FAILED, errorCode ANALYSIS_021)을 준다.
  * 이미 끝났으면 409 ANALYSIS_020, 남의 것·없음이면 404 ANALYSIS_404.
  */

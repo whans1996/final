@@ -7,7 +7,7 @@ export default [
     name: 'analyses',
     component: () => import('@/views/AnalysisListView.vue'),
     meta: {
-      title: '내 분석',
+      title: '내 프로젝트',
       requiresAuth: true,
       nav: { label: '내 프로젝트', order: 20, show: 'user', group: 'code', icon: 'FolderGit2' },
       navSection: 'projects',

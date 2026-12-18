@@ -75,7 +75,7 @@ describe('commandItems (WP-12b AC10)', () => {
     expect(labels(search)).toEqual([
       "개념 카드에서 'api' 검색",
       "커뮤니티에서 'api' 검색",
-      "내 분석에서 'api' 검색",
+      "내 프로젝트에서 'api' 검색",
     ])
     expect(search.items[0].to).toEqual({ path: '/concepts', query: { keyword: 'api' } })
     expect(search.items[1].to).toEqual({ path: '/community', query: { keyword: 'api' } })

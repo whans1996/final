@@ -62,6 +62,9 @@ public class MockLlmClient implements LlmClient {
     /** 줄 번호 {@code 12: } 뒤의 내용. */
     private static final Pattern NUMBERED_LINE = Pattern.compile("^\\d+: (.*)$");
 
+    /** 주석 줄 ({@code //}·{@code /*}·{@code *}·{@code #}·{@code <!--}로 시작). */
+    private static final Pattern COMMENT_LINE = Pattern.compile("^(//|/\\*|\\*|#|<!--)");
+
     /** QUIZ_CHECK 프롬프트 문항 머리 줄 ({@code QuizCheck.questions}). */
     private static final Pattern QUIZ_CHECK_QUESTION = Pattern.compile("<<<QUESTION no=(\\d+)>>>");
 
@@ -644,33 +647,64 @@ public class MockLlmClient implements LlmClient {
     }
 
     /**
-     * 문항마다 근거 인용(UC-2 Q9)을 채운다. 프롬프트 코드 구획의 파일마다 5자 이상인 첫 줄을 고르고, 문항을 파일에 돌아가며 붙인다 (UC-3 Q3 파일당 문항
+     * 문항마다 근거 인용(UC-2 Q9)을 채운다. 프롬프트 코드 구획의 파일마다 5자 이상인 줄을 모으고, 문항을 파일에 돌아가며 붙인다 (UC-3 Q3 파일당 문항
      * 상한에 걸리지 않게). 입력 저장소마다 코드가 달라 fixture에 근거를 적을 수 없다. 코드 구획이 없으면 그대로 둔다 (그러면 파서가 문항을 버린다).
+     *
+     * <p>AU-1 AC6: 실제 응답처럼 인용을 흐트러뜨린다. 문항의 {@code _mockQuote}(응답에서는 뺀다)가 {@code spaced}면 공백·들여쓰기를
+     * 바꾸고, {@code ellipsis}면 파일의 첫 줄과 마지막 줄 사이를 {@code // ...}로 줄이고, {@code numbered}면 줄 번호를 붙이고,
+     * {@code fabricated}면 원문에 없는 줄을 지어낸다 (파서가 버려야 한다).
      */
     private static void fillQuizEvidence(ArrayNode questions, String prompt) {
-        List<String[]> quotes = new ArrayList<>();
+        List<String> fileNos = new ArrayList<>();
+        List<List<String[]>> lines = new ArrayList<>();
         Matcher block = QUIZ_FILE_BLOCK.matcher(prompt == null ? "" : prompt);
         while (block.find()) {
+            List<String[]> usable = new ArrayList<>();
             for (String line : (Iterable<String>) block.group(2).lines()::iterator) {
                 Matcher numbered = NUMBERED_LINE.matcher(line);
                 String text = numbered.matches() ? numbered.group(1).strip() : "";
                 if (text.length() >= 5 && text.length() <= 300) {
-                    quotes.add(new String[] {block.group(1), text});
-                    break;
+                    usable.add(new String[] {line.substring(0, line.indexOf(':')), text});
                 }
             }
-        }
-        if (quotes.isEmpty()) {
-            return;
+            if (!usable.isEmpty()) {
+                fileNos.add(block.group(1));
+                lines.add(usable);
+            }
         }
         int k = 0;
         for (JsonNode q : questions) {
-            if (q instanceof ObjectNode entry) {
-                String[] quote = quotes.get(k++ % quotes.size());
-                ObjectNode evidence = entry.putObject("evidence");
-                evidence.put("fileNo", Integer.parseInt(quote[0]));
-                evidence.put("quote", quote[1]);
+            if (!(q instanceof ObjectNode entry)) {
+                continue;
             }
+            JsonNode mode = entry.remove("_mockQuote");
+            if (fileNos.isEmpty()) {
+                continue;
+            }
+            int f = k++ % fileNos.size();
+            List<String[]> usable = lines.get(f);
+            // 실제 응답처럼 주석이 아닌 첫 코드 줄을 인용한다 (모두 주석이면 첫 줄). 퀴즈 개념 재매칭(AU-1 AC10)이 인용으로 카드를 확인한다
+            String first =
+                    usable.stream()
+                            .map(u -> u[1])
+                            .filter(t -> !COMMENT_LINE.matcher(t).find())
+                            .findFirst()
+                            .orElse(usable.get(0)[1]);
+            String quote =
+                    switch (mode == null ? "" : mode.asString()) {
+                        case "spaced" -> "    " + first.replace(" ", "   ") + "  ";
+                        case "ellipsis" ->
+                                usable.size() < 2
+                                        ? first + " ..."
+                                        : first + "\n    // ...\n" + usable.getLast()[1];
+                        case "numbered" -> usable.get(0)[0] + ":   " + first;
+                        case "fabricated" ->
+                                first + "\nthis.repository.deleteEverything(); // 원문에 없음";
+                        default -> first;
+                    };
+            ObjectNode evidence = entry.putObject("evidence");
+            evidence.put("fileNo", Integer.parseInt(fileNos.get(f)));
+            evidence.put("quote", quote);
         }
     }
 

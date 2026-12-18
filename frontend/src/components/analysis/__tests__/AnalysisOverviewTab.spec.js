@@ -285,3 +285,23 @@ describe('AnalysisOverviewTab 감지한 스택·지원 밖 파일 (WP-4 AC19·AC
     expect(none.wrapper.find('[data-notice="unsupported"]').exists()).toBe(false)
   })
 })
+
+describe('AnalysisOverviewTab API 목록 (AU-1 AC27)', () => {
+  it('AC27 50개 뒤는 "더 보기"로 모두 보고, 경로의 정규식은 지워 보인다', async () => {
+    const apis = Array.from({ length: 60 }, (_, i) => ({
+      method: 'GET',
+      path: `/api/items/{id:\\d+}/x${String(i).padStart(2, '0')}`,
+      fileId: 101,
+    }))
+    const { wrapper } = await mountTab({ overview: { ...overview, apis } })
+    const rows = () => wrapper.findAll('[data-section="apis"] tbody tr')
+    expect(rows()).toHaveLength(50)
+    expect(rows()[0].text()).toContain('/api/items/{id}/x00')
+    expect(rows()[0].text()).not.toContain('\\d+')
+    const more = wrapper.get('[data-action="more-apis"]')
+    expect(more.text()).toContain('10개 남음')
+    await more.trigger('click')
+    expect(rows()).toHaveLength(60)
+    expect(wrapper.find('[data-action="more-apis"]').exists()).toBe(false)
+  })
+})

@@ -8,7 +8,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["category", "question", "keyPoints", "evidence", "conceptIds"],
+        "required": ["category", "question", "keyPoints", "evidence", "conceptIds", "type", "followUps"],
         "properties": {
           "category": { "type": "string" },
           "question": { "type": "string" },
@@ -25,7 +25,21 @@
               }
             }
           },
-          "conceptIds": { "type": ["array", "null"], "items": { "type": "integer" } }
+          "conceptIds": { "type": ["array", "null"], "items": { "type": "integer" } },
+          "type": { "type": "string" },
+          "followUps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["question", "intent", "keyPoints"],
+              "properties": {
+                "question": { "type": "string" },
+                "intent": { "type": "string" },
+                "keyPoints": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
         }
       }
     }

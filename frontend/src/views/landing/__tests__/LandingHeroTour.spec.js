@@ -393,3 +393,12 @@ describe('LandingHeroTour 수준 탭·개념 요약 (NU-1d AC-D2)', () => {
     addDoc.mockRestore()
   })
 })
+
+describe('LandingHeroTour 코드 상자 높이 (AU-1 AC60)', () => {
+  it('AU1 AC60 코드 상자는 가장 긴 단계의 줄 수만큼 최소 높이를 잡아 자동 넘김 때 아래가 튀지 않는다', () => {
+    const w = mountTour({ still: true })
+    const style = w.get('[data-role="tour-code"]').attributes('style')
+    // jsdom은 calc 안의 곱을 미리 계산해 둔다 (13줄이면 calc(13em + 1.25rem) 꼴)
+    expect(style).toMatch(/min-height: calc\(/)
+  })
+})

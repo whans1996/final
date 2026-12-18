@@ -132,12 +132,13 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
     expect(start.attributes('href')).toBe('/review')
   })
 
-  it('AC16 오늘 복습이 0이면 ①은 "오늘 복습 끝" 표시로 바뀌고 시작 버튼이 없다', async () => {
+  it('AC16 오늘 복습이 0이면 ①은 "오늘 복습할 카드가 없어요" 표시로 바뀌고 시작 버튼이 없다', async () => {
     const wrapper = await mountPath({ summary: summary({ todayReviewCount: 0 }) })
 
     const review = wrapper.get('[data-today-review]')
-    expect(review.text()).toContain('오늘 복습 끝')
-    expect(review.find('[data-state-icon="done"]').exists()).toBe(true)
+    expect(review.text()).toContain('오늘 복습할 카드가 없어요') // AU-1 AC59
+    // 할 카드가 없는 것은 "끝냄"(done)이 아니다
+    expect(review.find('[data-state-icon="done"]').exists()).toBe(false)
     expect(review.find('[data-action="start-review"]').exists()).toBe(false)
   })
 

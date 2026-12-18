@@ -1,6 +1,7 @@
 package com.vibenote.analysis.version;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.verify;
 
 import com.vibenote.analysis.AnalysisPipeline;
 import com.vibenote.analysis.AnalysisService;
+import com.vibenote.analysis.pipeline.ExcludedFiles;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmResponse;
@@ -282,7 +284,8 @@ class IncrementalPipelineTest extends VersionTestSupport {
                             return null;
                         })
                 .when(analysisService)
-                .saveFiles(eq(v2), anyList(), anyInt());
+                // AU-1 AC16: 파이프라인은 제외 파일 목록을 함께 넘기는 4인자 saveFiles를 부른다
+                .saveFiles(eq(v2), anyList(), anyInt(), any(ExcludedFiles.class));
 
         pipeline.run(v2);
 

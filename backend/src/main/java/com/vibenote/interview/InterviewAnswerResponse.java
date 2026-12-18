@@ -64,7 +64,13 @@ public record InterviewAnswerResponse(
                         nullable = true)
                 List<String> followUpKeyPoints,
         @Schema(description = "답을 쓰는 데 걸린 초. 타이머를 끄고 보냈으면 null", example = "95", nullable = true)
-                Integer elapsedSeconds) {
+                Integer elapsedSeconds,
+        @Schema(
+                        description =
+                                "저장한 꼬리 질문(질문의 followUps)에 한 답이면 그 번호 1~3 (AU-1 AC45). 아니면 null",
+                        example = "1",
+                        nullable = true)
+                Integer followUpNo) {
 
     @Schema(name = "InterviewFeedback", description = "답 피드백")
     public record Feedback(
@@ -113,7 +119,45 @@ public record InterviewAnswerResponse(
                             description = "꼬리 질문: 답에서 이어지는 질문 하나 (200자 이내). 없으면 null",
                             example = "태그 연결이 실패하면 글 저장은 어떻게 되나요?",
                             nullable = true)
-                    String followUp) {}
+                    String followUp,
+            @Schema(description = "답에 들어갈 3요소가 들어갔는지 (AU-1 AC44). 옛 피드백은 null", nullable = true)
+                    Elements elements,
+            @Schema(
+                            description =
+                                    "첫 문장이 결론인지 (AU-1 AC44). false면 \"결론 먼저\" 안내. 옛 피드백은 null",
+                            example = "false",
+                            nullable = true)
+                    Boolean conclusionFirst,
+            @Schema(description = "빠진 요소마다 한 줄 보충 예시 (AU-1 AC44). 옛 피드백은 null", nullable = true)
+                    ElementTips elementTips) {}
+
+    @Schema(name = "InterviewFeedbackElements", description = "답에 들어갈 3요소 (들어감 true)")
+    public record Elements(
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "근거: 내 코드에서 무엇을 왜",
+                            example = "true")
+                    boolean evidence,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "대안 비교",
+                            example = "false")
+                    boolean alternative,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "결과 또는 검증",
+                            example = "true")
+                    boolean result) {}
+
+    @Schema(name = "InterviewFeedbackElementTips", description = "빠진 요소의 한 줄 보충 예시 (들어간 요소는 null)")
+    public record ElementTips(
+            @Schema(description = "근거 보충", nullable = true) String evidence,
+            @Schema(
+                            description = "대안 비교 보충",
+                            example = "컨트롤러에서 매퍼를 바로 부르는 방법도 검토했다고 말해 보세요.",
+                            nullable = true)
+                    String alternative,
+            @Schema(description = "결과·검증 보충", nullable = true) String result) {}
 
     @Schema(name = "InterviewConceptError", description = "답의 개념 오류")
     public record ConceptError(

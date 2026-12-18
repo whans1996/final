@@ -1,10 +1,13 @@
 package com.vibenote.analysis.structure;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.IntStream;
 
 /**
@@ -47,20 +50,26 @@ public enum StructureScope {
                     connected.add(e.from());
                 }
             }
-            Set<Long> kept = new HashSet<>();
+            Comparator<StructureNode> byPath =
+                    Comparator.comparing(StructureNode::path)
+                            .thenComparingLong(StructureNode::fileId);
+            List<StructureNode> ordered = new ArrayList<>();
+            List<StructureNode> rest = new ArrayList<>();
             nodes.stream()
-                    .sorted(
-                            Comparator.comparingInt(
-                                            (StructureNode n) ->
-                                                    selected.contains(n.fileId())
-                                                            ? 0
-                                                            : connected.contains(n.fileId())
-                                                                    ? 1
-                                                                    : 2)
-                                    .thenComparing(StructureNode::path)
-                                    .thenComparingLong(StructureNode::fileId))
-                    .limit(Math.max(0, maxNodes))
-                    .forEach(n -> kept.add(n.fileId()));
+                    .filter(n -> selected.contains(n.fileId()))
+                    .sorted(byPath)
+                    .forEach(ordered::add);
+            nodes.stream()
+                    .filter(n -> !selected.contains(n.fileId()) && connected.contains(n.fileId()))
+                    .sorted(byPath)
+                    .forEach(ordered::add);
+            nodes.stream()
+                    .filter(n -> !selected.contains(n.fileId()) && !connected.contains(n.fileId()))
+                    .sorted(byPath)
+                    .forEach(rest::add);
+            ordered.addAll(byLayer(rest));
+            Set<Long> kept = new HashSet<>();
+            ordered.stream().limit(Math.max(0, maxNodes)).forEach(n -> kept.add(n.fileId()));
             nodes = nodes.stream().filter(n -> kept.contains(n.fileId())).toList();
         }
         Set<Long> ids = new HashSet<>();
@@ -78,6 +87,70 @@ public enum StructureScope {
                 nodesTruncated,
                 full.httpCalls(),
                 full.budgetExhausted());
+    }
+
+    /** 층(layer)별로 나눠 각 층을 폴더별로 고르게 편 뒤 층을 번갈아 잇는다 (AU-1 AC8). 입력은 경로순이다. */
+    private static List<StructureNode> byLayer(List<StructureNode> nodes) {
+        Map<String, List<StructureNode>> layers = new TreeMap<>();
+        nodes.forEach(
+                n ->
+                        layers.computeIfAbsent(String.valueOf(n.layer()), k -> new ArrayList<>())
+                                .add(n));
+        List<List<StructureNode>> spread = new ArrayList<>();
+        layers.values().forEach(group -> spread.add(byFolder(group)));
+        return roundRobin(spread);
+    }
+
+    /**
+     * 공통 폴더 다음 폴더별로 나눠 각 묶음을 다시 고르게 편 뒤 번갈아 잇는다. 공통 폴더 바로 안의 파일은 한 묶음이다. 입력은 경로순이고 묶음도 경로순으로 돈다.
+     */
+    private static List<StructureNode> byFolder(List<StructureNode> nodes) {
+        if (nodes.size() <= 1) {
+            return nodes;
+        }
+        int common = commonDirLength(nodes);
+        Map<String, List<StructureNode>> folders = new TreeMap<>();
+        for (StructureNode n : nodes) {
+            String rest = n.path().substring(common);
+            int slash = rest.indexOf('/');
+            folders.computeIfAbsent(
+                            slash < 0 ? "" : rest.substring(0, slash), k -> new ArrayList<>())
+                    .add(n);
+        }
+        if (folders.size() == 1) {
+            return nodes;
+        }
+        List<List<StructureNode>> spread = new ArrayList<>();
+        folders.forEach((folder, group) -> spread.add(folder.isEmpty() ? group : byFolder(group)));
+        return roundRobin(spread);
+    }
+
+    /** 모든 경로가 함께 쓰는 폴더 접두사의 길이(끝 {@code /} 포함). */
+    private static int commonDirLength(List<StructureNode> nodes) {
+        String first = nodes.get(0).path();
+        int end = first.lastIndexOf('/') + 1;
+        for (StructureNode n : nodes) {
+            String path = n.path();
+            int k = 0;
+            int max = Math.min(end, path.length());
+            while (k < max && path.charAt(k) == first.charAt(k)) {
+                k++;
+            }
+            end = first.lastIndexOf('/', k - 1) + 1;
+        }
+        return end;
+    }
+
+    private static List<StructureNode> roundRobin(List<List<StructureNode>> groups) {
+        List<StructureNode> out = new ArrayList<>();
+        for (int i = 0; out.size() < groups.stream().mapToInt(List::size).sum(); i++) {
+            for (List<StructureNode> group : groups) {
+                if (i < group.size()) {
+                    out.add(group.get(i));
+                }
+            }
+        }
+        return out;
     }
 
     /**

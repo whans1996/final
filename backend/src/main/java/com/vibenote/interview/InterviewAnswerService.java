@@ -100,6 +100,15 @@ public class InterviewAnswerService {
                         .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
         User user = userService.lockActiveMember(userId);
         lockAndCheck(userId, target);
+        if (request.followUpOf() != null && request.followUpNo() != null) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400, Map.of("followUpNo", "꼬리 질문 번호와 원래 답을 함께 보낼 수 없어요."));
+        }
+        // AU-1 AC45: 저장한 꼬리 질문에 답하면 그 꼬리 질문 글·포인트로 채점한다
+        InterviewFollowUp stored =
+                request.followUpNo() == null
+                        ? null
+                        : storedFollowUp(questionId, request.followUpNo());
         StoredFeedback parentFeedback =
                 request.followUpOf() == null
                         ? null
@@ -119,6 +128,11 @@ public class InterviewAnswerService {
                                     parentFeedback.followUpKeyPoints(), List.<String>of())
                             .toArray(String[]::new));
         }
+        if (stored != null) {
+            created.setFollowUpNo(request.followUpNo());
+            created.setFollowUpQuestion(stored.question());
+            created.setFollowUpKeyPoints(stored.keyPoints().toArray(String[]::new));
+        }
         created.setElapsedSeconds(elapsed);
         mapper.insertAnswer(created);
         events.publishEvent(new InterviewFeedbackRequestedEvent(created.getId()));
@@ -129,10 +143,22 @@ public class InterviewAnswerService {
      * 꼬리 질문을 낳은 원래 답의 꼬리 질문 글 (AC35). 같은 질문의 내 원래 답(꼬리 답이 아님, 깊이 1)이고 피드백이 DONE이며 {@code followUp}이
      * 있어야 한다. 아니면 400 {@code details.followUpOf} (남의 답·없는 답도 같다).
      */
+    /** 질문의 저장한 꼬리 질문 {@code no}번 (1부터). 없으면 400 {@code details.followUpNo}. */
+    private InterviewFollowUp storedFollowUp(long questionId, int no) {
+        List<InterviewFollowUp> followUps =
+                mapper.findQuestion(questionId)
+                        .map(InterviewQuestionRow::followUpList)
+                        .orElse(List.of());
+        if (no < 1 || no > followUps.size()) {
+            throw new BusinessException(ErrorCode.COMMON_400, Map.of("followUpNo", "없는 꼬리 질문이에요."));
+        }
+        return followUps.get(no - 1);
+    }
+
     private StoredFeedback followUpParent(long userId, long questionId, long parentId) {
         return mapper.findAnswer(parentId)
                 .filter(p -> p.getUserId() == userId && p.getQuestionId() == questionId)
-                .filter(p -> p.getFollowUpOf() == null)
+                .filter(InterviewAnswer::isOriginal)
                 .filter(p -> p.getStatus() == InterviewAnswerStatus.DONE && p.getFeedback() != null)
                 .map(InterviewAnswer::getFeedback)
                 .filter(f -> f.followUp() != null && !f.followUp().isBlank())
@@ -270,10 +296,11 @@ public class InterviewAnswerService {
                 a.getFollowUpOf(),
                 a.getFollowUpQuestion(),
                 // 옛 꼬리 답(#460 전, 원래 질문 포인트로 채점)은 null이라 화면이 원래 포인트를 쓴다
-                a.getFollowUpOf() == null || a.getFollowUpKeyPoints() == null
+                a.isOriginal() || a.getFollowUpKeyPoints() == null
                         ? null
                         : List.of(a.getFollowUpKeyPoints()),
-                a.getElapsedSeconds());
+                a.getElapsedSeconds(),
+                a.getFollowUpNo());
     }
 
     private static InterviewAnswerResponse.Feedback feedback(
@@ -307,7 +334,20 @@ public class InterviewAnswerService {
                                                 r.planDate()))
                         .toList(),
                 f.hint(),
-                f.followUp());
+                f.followUp(),
+                f.elements() == null
+                        ? null
+                        : new InterviewAnswerResponse.Elements(
+                                f.elements().evidence(),
+                                f.elements().alternative(),
+                                f.elements().result()),
+                f.conclusionFirst(),
+                f.elementTips() == null
+                        ? null
+                        : new InterviewAnswerResponse.ElementTips(
+                                f.elementTips().evidence(),
+                                f.elementTips().alternative(),
+                                f.elementTips().result()));
     }
 
     static String errorMessage(String errorCode) {

@@ -4,6 +4,8 @@
 // 회원은 카드를 골라 한 번에 복습에 담는다 (WP-7 AC29, U11).
 // 맨 위에 학습 경로(UC-8 L2, LearningPathSection)를 두고, 경로를 못 읽으면 그 구획만 없다.
 // 주인은 연결을 숨기고(숨긴 연결 n개에서 되살림) 공개 카드를 검색해 직접 연결한다 (WP-7 AC28, I4). 직접 연결은 "직접 연결" 표시.
+// AU-1 AC36: 이 코드에 줄 근거(grade CODE)가 있는 개념을 먼저, 근거가 없는 개념은 뒤 "먼저 알면 좋은 개념" 묶음으로 보인다.
+// AU-1 AC37: 하나 이상 고르면 목록 위에 "N장 복습에 담기"가 나온다. "숨기기"는 작은 글자 버튼이다.
 import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -51,6 +53,16 @@ async function load() {
 }
 
 onMounted(load)
+
+/** AU-1 AC36: 근거 있는 개념 / 먼저 알면 좋은 개념 */
+const codeItems = computed(() => (result.value?.items ?? []).filter((i) => i.grade === 'CODE'))
+const otherItems = computed(() => (result.value?.items ?? []).filter((i) => i.grade !== 'CODE'))
+const sections = computed(() =>
+  [
+    { key: 'code', title: '이 코드에 쓰인 개념', items: codeItems.value },
+    { key: 'prereq', title: '먼저 알면 좋은 개념', items: otherItems.value },
+  ].filter((s) => s.items.length > 0),
+)
 
 /** 고른 카드 id (WP-7 AC29) */
 const selected = ref([])
@@ -178,74 +190,88 @@ async function link(concept) {
         v-if="result.items.length === 0"
         message="이 분석에서 연결된 개념 카드가 없어요."
       />
-      <ul
-        v-else
-        class="grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-4 ps-0"
+      <!-- AU-1 AC37: 고르면 목록 위에 담기 버튼 -->
+      <div
+        v-if="canAddReview && selectedInList.length"
+        class="sticky top-16 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-surface px-4 py-2 shadow-1"
+        data-role="bulk-review-bar"
       >
-        <li
-          v-for="item in result.items"
-          :key="item.concept.id"
-          class="flex min-w-0 flex-col gap-2"
-          data-concept-item
+        <BaseButton :loading="bulkSaving" data-action="bulk-review" @click="addSelected">
+          {{ selectedInList.length }}장 복습에 담기
+        </BaseButton>
+        <span class="text-sm text-text-muted">고른 카드를 복습 계획에 넣어요</span>
+      </div>
+      <section
+        v-for="section in sections"
+        v-show="result.items.length"
+        :key="section.key"
+        class="flex min-w-0 flex-col gap-2"
+        :data-concept-section="section.key"
+      >
+        <h3 v-if="sections.length > 1 || section.key === 'prereq'" class="m-0 text-base font-bold">
+          {{ section.title }}
+          <span class="text-sm font-normal text-text-muted">{{ section.items.length }}개</span>
+        </h3>
+        <ul
+          class="grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-4 ps-0"
         >
-          <label
-            v-if="canAddReview"
-            class="flex cursor-pointer items-center gap-2 self-start text-sm text-text-muted"
+          <li
+            v-for="item in section.items"
+            :key="item.concept.id"
+            class="flex min-w-0 flex-col gap-2"
+            data-concept-item
           >
-            <input
-              v-model="selected"
-              type="checkbox"
-              :value="item.concept.id"
-              :aria-label="`${item.concept.name} 고르기`"
-            />
-            복습에 담을 카드
-          </label>
-          <ConceptCard :concept="item.concept" />
-          <div
-            v-if="item.source === 'MANUAL' || owner"
-            class="flex flex-wrap items-center gap-x-3 text-sm text-text-muted"
-          >
-            <span v-if="item.source === 'MANUAL'" data-role="manual-link">직접 연결</span>
-            <BaseButton
-              v-if="owner"
-              variant="ghost"
-              size="sm"
-              :disabled="busyId !== null"
-              data-action="hide-concept"
-              @click="setHidden(item.concept.id, true)"
+            <label
+              v-if="canAddReview"
+              class="flex cursor-pointer items-center gap-2 self-start text-sm text-text-muted"
             >
-              숨기기
-            </BaseButton>
-          </div>
-          <JobBadge v-if="jobConceptIds.includes(item.concept.id)" class="self-start" />
-          <!-- 카드 아래 위치 링크라 BaseButton(버튼 모양) 대신 링크 모양 버튼으로 둔다 -->
-          <button
-            v-if="item.fileId"
-            type="button"
-            class="max-w-full cursor-pointer self-start text-left text-sm text-primary wrap-anywhere hover:underline"
-            data-action="open-file"
-            :data-e2e="item.startLine != null ? 'concept-lines' : undefined"
-            @click="emit('select-file', item.fileId, linesQuery(item.startLine, item.endLine))"
-          >
-            <FilePath v-if="item.filePath" :path="item.filePath" /><span v-if="item.lineHint">
-              · {{ item.lineHint }}</span
+              <input
+                v-model="selected"
+                type="checkbox"
+                :value="item.concept.id"
+                :aria-label="`${item.concept.name} 고르기`"
+              />
+              복습에 담을 카드
+            </label>
+            <ConceptCard :concept="item.concept" />
+            <div
+              v-if="item.source === 'MANUAL' || owner"
+              class="flex flex-wrap items-center gap-x-3 text-sm text-text-muted"
             >
-          </button>
-          <p v-if="item.contextNote" class="text-sm wrap-anywhere" data-role="note">
-            {{ item.contextNote }}
-          </p>
-        </li>
-      </ul>
+              <span v-if="item.source === 'MANUAL'" data-role="manual-link">직접 연결</span>
+              <button
+                v-if="owner"
+                type="button"
+                class="cursor-pointer text-xs text-text-muted underline hover:text-text disabled:cursor-not-allowed disabled:opacity-50"
+                :disabled="busyId !== null"
+                data-action="hide-concept"
+                @click="setHidden(item.concept.id, true)"
+              >
+                숨기기
+              </button>
+            </div>
+            <JobBadge v-if="jobConceptIds.includes(item.concept.id)" class="self-start" />
+            <!-- 카드 아래 위치 링크라 BaseButton(버튼 모양) 대신 링크 모양 버튼으로 둔다 -->
+            <button
+              v-if="item.fileId"
+              type="button"
+              class="max-w-full cursor-pointer self-start text-left text-sm text-primary wrap-anywhere hover:underline"
+              data-action="open-file"
+              :data-e2e="item.startLine != null ? 'concept-lines' : undefined"
+              @click="emit('select-file', item.fileId, linesQuery(item.startLine, item.endLine))"
+            >
+              <FilePath v-if="item.filePath" :path="item.filePath" /><span v-if="item.lineHint">
+                · {{ item.lineHint }}</span
+              >
+            </button>
+            <p v-if="item.contextNote" class="text-sm wrap-anywhere" data-role="note">
+              {{ item.contextNote }}
+            </p>
+          </li>
+        </ul>
+      </section>
 
       <div v-if="canAddReview" class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <BaseButton
-          v-if="selectedInList.length"
-          :loading="bulkSaving"
-          data-action="bulk-review"
-          @click="addSelected"
-        >
-          선택한 {{ selectedInList.length }}개 복습에 담기
-        </BaseButton>
         <p
           v-if="bulkError"
           class="m-0 text-sm text-danger"

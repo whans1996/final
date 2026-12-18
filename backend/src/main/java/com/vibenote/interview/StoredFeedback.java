@@ -23,7 +23,39 @@ public record StoredFeedback(
         List<ReviewItem> review,
         String hint,
         String followUp,
-        List<String> followUpKeyPoints) {
+        List<String> followUpKeyPoints,
+        Elements elements,
+        Boolean conclusionFirst,
+        ElementTips elementTips) {
+
+    public StoredFeedback(
+            List<Integer> coveredPoints,
+            List<Integer> missedPoints,
+            List<ConceptError> conceptErrors,
+            String advice,
+            List<ReviewItem> review,
+            String hint,
+            String followUp,
+            List<String> followUpKeyPoints) {
+        this(
+                coveredPoints,
+                missedPoints,
+                conceptErrors,
+                advice,
+                review,
+                hint,
+                followUp,
+                followUpKeyPoints,
+                null,
+                null,
+                null);
+    }
+
+    /** 답에 들어갈 3요소 (AU-1 AC44): 근거·대안 비교·결과 또는 검증. */
+    public record Elements(boolean evidence, boolean alternative, boolean result) {}
+
+    /** 빠진 요소의 한 줄 보충 예시 (들어간 요소는 null). */
+    public record ElementTips(String evidence, String alternative, String result) {}
 
     public StoredFeedback(
             List<Integer> coveredPoints,
@@ -33,7 +65,18 @@ public record StoredFeedback(
             List<ReviewItem> review,
             String hint,
             String followUp) {
-        this(coveredPoints, missedPoints, conceptErrors, advice, review, hint, followUp, null);
+        this(
+                coveredPoints,
+                missedPoints,
+                conceptErrors,
+                advice,
+                review,
+                hint,
+                followUp,
+                null,
+                null,
+                null,
+                null);
     }
 
     /**

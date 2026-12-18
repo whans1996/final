@@ -28,7 +28,14 @@ public record AiUsageResponse(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "종류별 사용량 (분석 → 면접 피드백 → 파일 설명 순)")
-                List<Item> items) {
+                List<Item> items,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "한도 면제 계정(시연 계정, ai-limits.exempt-user-ids)인지. 화면은 사용량 절을 숨긴다 (AU-1"
+                                        + " AC59)",
+                        example = "false")
+                boolean exempt) {
 
     @Schema(description = "한 종류의 하루 사용량")
     public record Item(

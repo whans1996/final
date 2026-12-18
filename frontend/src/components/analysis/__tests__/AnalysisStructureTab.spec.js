@@ -194,15 +194,13 @@ describe('AnalysisStructureTab (F-21a)', () => {
     )
   })
 
-  it('AC14 간선이 잘렸으면 일부만 보여 준다고 알린다', async () => {
+  it('AC14·AU-1 AC22 간선이 잘렸으면 몇 개만 보이는지 한 줄로 알린다', async () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure({ edgesTruncated: true }))
 
     const wrapper = mountTab()
     await flushPromises()
 
-    expect(wrapper.find('[data-message="edges-truncated"]').text()).toBe(
-      '연결이 많아 일부만 보여 줘요.',
-    )
+    expect(wrapper.find('[data-message="map-truncated"]').text()).toBe('연결이 많아 3개만 보여요')
   })
 
   it('AC15 연결 목록은 줄마다 "파일:줄 → 파일 (종류)"이고 양쪽 파일 이름은 파일 탭 링크다', async () => {
@@ -254,7 +252,11 @@ describe('AnalysisStructureTab (F-21a)', () => {
       expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
     )
 
-    expect(wrapper.find('[data-message="no-edges"]').text()).toBe('파일 사이 연결을 찾지 못했어요.')
+    // AU-1 AC22: 이유를 붙인 한 줄
+    expect(wrapper.find('[data-message="map-no-edges"]').text()).toBe(
+      '연결을 찾지 못했어요 (확인하지 못한 연결 2개는 아래 목록에 있어요)',
+    )
+    expect(wrapper.findAll('[data-message^="map-"]')).toHaveLength(1)
     // Codex #438 P1: 연결이 없는 분석도 폴더 → 파일 → 메서드로 들어갈 수 있다
     expect(wrapper.find('[data-role="map-trail"]').exists()).toBe(true)
     expect(wrapper.find('[data-role="legend-toggle"]').exists()).toBe(true)
@@ -443,16 +445,22 @@ describe('AnalysisStructureTab 코드 지도 확대 (WP-5 AC17·AC18)', () => {
     expect(graph().attributes('data-nodes')).toBe('frontend/src,src/main/java/com/example/todo')
   })
 
-  it('WP5_AC17 선별 밖 파일이 잘렸으면 몇 개만 보이는지 알린다', async () => {
-    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure({ nodesTruncated: true }))
-    const w = mountTab()
+  it('WP5_AC17·AU-1 AC22 선별 밖 파일이 잘렸으면 인덱스 파일 N개 중 몇 개만 보이는지 알린다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(
+      structure({ nodesTruncated: true, edgesTruncated: true }),
+    )
+    const w = mountTab({ totalFiles: 1450 })
     await flushPromises()
 
-    expect(w.find('[data-message="nodes-truncated"]').text()).toBe('파일이 많아 5개만 보여요.')
+    expect(w.find('[data-message="map-truncated"]').text()).toBe('파일 1450개 중 5개만 보여요')
+    expect(w.findAll('[data-message^="map-"]')).toHaveLength(1)
   })
 
-  it('WP5_AC18 파일에서 한 단계 더 들어가면 메서드 목록이고 메서드는 그 줄 범위로 파일 탭을 연다', async () => {
+  it('WP5_AC18·AU-1 AC23 파일을 더블클릭하면 지도는 그대로 두고 옆 패널에 메서드와 코드를 보이며, 메서드를 누르면 패널 안에서 그 줄을 보인다', async () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    analysesApi.fetchAnalysisFile.mockResolvedValue({
+      content: Array.from({ length: 60 }, (_, i) => `line ${i + 1}`).join('\n'),
+    })
     analysesApi.fetchFileSymbols.mockResolvedValue({
       symbols: [
         { name: 'create', kind: 'METHOD', startLine: 40, endLine: 52 },
@@ -472,21 +480,24 @@ describe('AnalysisStructureTab 코드 지도 확대 (WP-5 AC17·AC18)', () => {
     await flushPromises()
 
     expect(analysesApi.fetchFileSymbols).toHaveBeenCalledWith(42, 102)
-    expect(w.find('[data-role="structure-graph"]').exists()).toBe(false)
-    const links = w
-      .findAll('[data-action="open-symbol"]')
-      .map((l) => l.findComponent(RouterLinkStub))
-    expect(links.map((l) => l.props('to'))).toEqual([
-      { query: { tab: 'files', file: '102', lines: '40-52' } },
-      { query: { tab: 'files', file: '102', lines: '12' } },
-    ])
-    expect(w.find('[data-section="methods"]').text()).toContain('메서드 · L40-52')
-
-    await w.find('[data-action="zoom-up"]').trigger('click')
-    await flushPromises()
+    expect(analysesApi.fetchAnalysisFile).toHaveBeenCalledWith(42, 102)
+    // 지도를 바꾸지 않는다
     expect(w.find('[data-role="structure-graph"]').attributes('data-nodes')).toBe(
       'TodoController.java,TodoService.java,TodoDto.java',
     )
+    const methods = w.get('[data-section="methods"]')
+    expect(methods.text()).toContain('메서드 · L40-52')
+    await methods.findAll('[data-action="open-symbol"]')[0].trigger('click')
+    const preview = methods.get('[data-role="code-preview"]').text()
+    expect(preview).toContain('line 40')
+    expect(preview).toContain('line 52')
+    expect(preview).not.toContain('line 53')
+    expect(methods.getComponent(RouterLinkStub).props('to')).toEqual({
+      query: { tab: 'files', file: '102', lines: '40-52' },
+    })
+
+    await w.find('[data-action="close-methods"]').trigger('click')
+    expect(w.find('[data-section="methods"]').exists()).toBe(false)
   })
 
   it('WP5_AC18 메서드가 없으면 안내, 실패하면 다시 시도', async () => {
@@ -496,6 +507,7 @@ describe('AnalysisStructureTab 코드 지도 확대 (WP-5 AC17·AC18)', () => {
         apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없어요.' }),
       )
       .mockResolvedValueOnce({ symbols: [] })
+    analysesApi.fetchAnalysisFile.mockResolvedValue({ content: 'x' })
     const w = mountTab()
     await flushPromises()
     w.findComponent({ name: 'StructureGraph' }).vm.$emit('enter', {
@@ -733,14 +745,16 @@ describe('AnalysisStructureTab UC-4 코드 지도', () => {
     vi.resetAllMocks()
   })
 
-  it('UC-4 AC5 범례는 접혀 있고 "범례 보기"로 펼치며, 한 줄 안내가 보인다', async () => {
+  it('UC-4 AC5·AU-1 AC21 그림 범례는 늘 보이고 자세한 글 범례는 접혀 있어 "범례 자세히"로 펼친다', async () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
     const w = mountTab()
     await flushPromises()
 
     expect(w.find('[data-role="map-hint"]').text()).toContain('폴더를 누르면 안으로')
+    expect(w.find('[data-role="map-legend"]').text()).toContain('A가 B를 불러 씀')
+    expect(w.find('[data-role="map-legend"]').text()).toContain('선 위 숫자 = 호출 수')
     const toggle = w.find('[data-role="legend-toggle"] button')
-    expect(toggle.text()).toContain('범례 보기')
+    expect(toggle.text()).toContain('범례 자세히')
     expect(toggle.attributes('aria-expanded')).toBe('false')
     expect(w.find('[data-role="legend"]').exists()).toBe(false)
 
@@ -822,15 +836,61 @@ describe('AnalysisStructureTab UC-4 코드 지도', () => {
     expect(edges.findAll('li')).toHaveLength(0)
   })
 
-  it('AX1 AC18 기본 보기는 층 지도이고 "파일 관계"로 바꾸면 그래프가 보인다', async () => {
+  it('AU-1 AC19 기본 보기는 공부용 지도(선별 파일을 층 순서로)이고 "층 지도"·"폴더로 보기"는 보조 보기다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
     const wrapper = mount(AnalysisStructureTab, {
       props: { analysisId: 42 },
       global: { stubs: { RouterLink: RouterLinkStub, FullRunMap: true } },
     })
     await flushPromises()
+    expect(wrapper.find('[data-view-panel="study"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-study-node]').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('[data-study-edge]').length).toBeGreaterThan(0)
+    expect(wrapper.get('[data-view="graph"]').text()).toBe('폴더로 보기')
+    expect(wrapper.findComponent({ name: 'FullRunMap' }).exists()).toBe(false)
+
+    await wrapper.find('[data-view="layers"]').trigger('click')
     expect(wrapper.findComponent({ name: 'FullRunMap' }).exists()).toBe(true)
     await wrapper.find('[data-view="graph"]').trigger('click')
     expect(wrapper.findComponent({ name: 'FullRunMap' }).exists()).toBe(false)
+    expect(wrapper.find('[data-view-panel="study"]').exists()).toBe(false)
+  })
+
+  it('AX-1 AC42·AU-1 AC19 예전 바뀐 부분 주소(initialChanged)로 오면 공부용 지도 대신 비교를 받는 층 지도로 연다 (Codex #549)', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    localStorage.setItem('vibenote.mapView', 'table')
+    const wrapper = mount(AnalysisStructureTab, {
+      props: { analysisId: 42, initialChanged: true, initialBase: 7 },
+      global: { stubs: { RouterLink: RouterLinkStub, FullRunMap: true } },
+    })
+    await flushPromises()
+    localStorage.removeItem('vibenote.mapView')
+
+    const map = wrapper.findComponent({ name: 'FullRunMap' })
+    expect(map.exists()).toBe(true)
+    expect(map.attributes('initial-changed')).toBe('true')
+    expect(map.attributes('initial-base')).toBe('7')
+    expect(wrapper.find('[data-view-panel="study"]').exists()).toBe(false)
+  })
+
+  it('AU-1 AC23 공부용 지도에서 파일을 누르면 지도는 그대로 두고 옆 패널을 연다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.fetchFileSymbols.mockResolvedValue({ symbols: [] })
+    analysesApi.fetchAnalysisFile.mockResolvedValue({ content: 'class A {}' })
+    const wrapper = mount(AnalysisStructureTab, {
+      props: { analysisId: 42 },
+      global: { stubs: { RouterLink: RouterLinkStub, FullRunMap: true } },
+    })
+    await flushPromises()
+    const node = wrapper.get('[data-study-node="102"]')
+    await node.trigger('dblclick')
+    await flushPromises()
+    expect(wrapper.find('[data-view-panel="study"]').exists()).toBe(true)
+    expect(wrapper.get('[data-section="methods"]').text()).toContain('TodoService.java')
+    expect(node.attributes('aria-pressed')).toBe('true')
   })
 })
 
@@ -893,11 +953,11 @@ describe('AnalysisStructureTab 표로 보기 (NU-3 AC39)', () => {
     expect(withFlow.findComponent({ name: 'StructureGraph' }).exists()).toBe(true)
   })
 
-  it('NU3_AC39 저장값이 표가 아니면 화면이 정한 기본 보기를 따른다 (AX-1 AC18)', async () => {
+  it('NU3_AC39 저장값이 표가 아니면 화면이 정한 기본 보기(공부용 지도, AU-1 AC19)를 따른다', async () => {
     localStorage.setItem(KEY, 'graph')
     const wrapper = mountDefault()
     await flushPromises()
-    expect(wrapper.findComponent({ name: 'FullRunMap' }).exists()).toBe(true)
+    expect(wrapper.find('[data-view-panel="study"]').exists()).toBe(true)
   })
 
   it('NU3_AC39 저장소가 막혀도 이번 방문에서는 표 보기로 바뀐다', async () => {
@@ -909,7 +969,7 @@ describe('AnalysisStructureTab 표로 보기 (NU-3 AC39)', () => {
     })
     const wrapper = mountDefault()
     await flushPromises()
-    expect(wrapper.findComponent({ name: 'FullRunMap' }).exists()).toBe(true)
+    expect(wrapper.find('[data-view-panel="study"]').exists()).toBe(true)
 
     await wrapper.get('[data-view="table"]').trigger('click')
     await flushPromises()

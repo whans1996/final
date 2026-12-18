@@ -28,3 +28,10 @@ export function fetchLearningCalendar(month) {
     .get('/users/me/learning-calendar', { params: month ? { month } : {} })
     .then((res) => res.data)
 }
+
+/** AU-1 AC50 최근 weeks주(기본 12) 히트맵: { from, to, days: [{ date, quiz, review }] } (기록 없는 날은 없다) */
+export function fetchLearningHeatmap(weeks) {
+  return http
+    .get('/users/me/learning-heatmap', { params: weeks ? { weeks } : {} })
+    .then((res) => res.data)
+}

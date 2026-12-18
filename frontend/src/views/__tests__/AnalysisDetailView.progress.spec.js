@@ -167,7 +167,7 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue([])
     ;({ wrapper } = await mountDetail())
 
-    expect(document.title).toBe('[45%] 분석 중 · todo-app · 왜이코드')
+    expect(document.title).toBe('[45%] 분석 진행 · todo-app · 왜이코드')
     analysesApi.fetchAnalysis.mockResolvedValue(detail({ status: 'DONE', progress: 100 }))
     await advance(2000)
     expect(document.title).toBe('✓ 분석 완료 · todo-app · 왜이코드')
@@ -227,7 +227,11 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     ;({ wrapper } = await mountDetail())
 
     expect(wrapper.find('[data-action="enable-notify"]').exists()).toBe(false)
-    expect(wrapper.find('[data-message="notify-off"]').text()).toBe('브라우저 알림이 꺼져 있어요')
+    expect(wrapper.find('[data-message="notify-off"]').text()).toContain(
+      '브라우저 알림이 꺼져 있어요',
+    )
+    // AU-1 AC62: 켜는 방법은 도움말 FAQ로 간다
+    expect(wrapper.get('[data-action="notify-help"]').attributes('href')).toBe('/help#faq-notify-b')
   })
 
   it('AC10 분석 취소는 확인(첫 포커스 "계속 분석") 뒤 API를 부르고 "분석을 취소했어요"를 보인다', async () => {
@@ -241,6 +245,8 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     )
     ;({ wrapper } = await mountDetail())
 
+    // AU-1 AC62: 되돌릴 수 없는 버튼은 빨간 외곽선
+    expect(wrapper.get('[data-action="cancel-analysis"]').classes()).toContain('border-danger')
     await wrapper.find('[data-action="cancel-analysis"]').trigger('click')
     await flushPromises()
     expect(dialog().textContent).toContain('취소하면 되돌릴 수 없어요')
@@ -277,19 +283,26 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     expect(wrapper.find('[data-message="done"]').exists()).toBe(true)
   })
 
-  it('AC21 진행 중이면 남은 시간을 "약 n분 남음"으로, 60초 미만이면 "1분 안에 끝나요"로 보인다', async () => {
+  it('AU-1 AC17 진행 중이면 파일 수·모든 파일 해설 여부로 예상 시간 범위를 보인다 (고정 "1분 안에" 대신)', async () => {
     analysesApi.fetchAnalysisStatus
-      .mockResolvedValueOnce(status({ estimatedSecondsLeft: 126 }))
-      .mockResolvedValue(status({ estimatedSecondsLeft: 40 }))
+      .mockResolvedValueOnce(
+        status({ indexedFileCount: null, selectedFileCount: 3, fullAnalysis: false }),
+      )
+      .mockResolvedValue(
+        status({ indexedFileCount: 1450, fullAnalysis: true, estimatedSecondsLeft: 40 }),
+      )
     ;({ wrapper } = await mountDetail())
 
-    expect(wrapper.find('[data-message="eta"]').text()).toBe('약 2분 남음')
+    expect(wrapper.find('[data-message="eta"]').text()).toBe('약 2~4분 걸려요')
     await advance(2000)
-    expect(wrapper.find('[data-message="eta"]').text()).toBe('1분 안에 끝나요')
+    expect(wrapper.find('[data-message="eta"]').text()).toBe(
+      '약 17~36분 걸려요 (모든 파일 해설 포함)',
+    )
+    expect(wrapper.text()).not.toContain('1분 안에 끝나요')
   })
 
-  it('AC21 남은 시간이 null이면(표본 부족·대기 중) 표시가 없다', async () => {
-    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ estimatedSecondsLeft: null }))
+  it('AU-1 AC17 끝난 분석에는 예상 시간이 없다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'FAILED', progress: 45 }))
     ;({ wrapper } = await mountDetail())
 
     expect(wrapper.find('[data-message="eta"]').exists()).toBe(false)
