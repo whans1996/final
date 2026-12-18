@@ -35,7 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 @TestPropertySource(properties = "app.signup.invite-required=true")
 class SignupInviteTest extends IntegrationTestBase {
 
-    static final String TERMS_VERSION = "2026-12-14";
+    static final String TERMS_VERSION = "2026-12-18";
     static final String CODE = "K7QM-X4RT-9PWA";
     static final String TAB = String.valueOf((char) 9);
     static final String NEWLINE = String.valueOf((char) 10);
