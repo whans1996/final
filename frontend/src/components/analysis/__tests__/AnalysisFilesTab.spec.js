@@ -1104,6 +1104,81 @@ describe('AnalysisFilesTab 먼저 내 말로 설명 (AX-1 AC34)', () => {
     expect(again.find('[data-action="open-ai"]').exists()).toBe(false)
   })
 
+  describe('브라우저 저장소를 쓸 수 없을 때 (#540)', () => {
+    let setItem
+    beforeEach(() => {
+      setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('QuotaExceededError', 'QuotaExceededError')
+      })
+    })
+    afterEach(() => setItem.mockRestore())
+
+    it('AC34 저장이 실패해도 "AI 설명 열기"를 누르면 이번 화면에서는 열린다', async () => {
+      analysesApi.fetchAnalysisFile.mockResolvedValue(file())
+      const wrapper = await mountTab({ selectedFileId: 101, mine: true })
+
+      await wrapper.find('[data-action="open-ai"]').trigger('click')
+
+      expect(setItem).toHaveBeenCalled()
+      expect(wrapper.text()).toContain('@RestController가 붙어 있어')
+      expect(wrapper.find('[data-action="open-ai"]').exists()).toBe(false)
+    })
+
+    it('AC34 저장이 실패해도 내 말로 설명 첨삭이 끝나면 AI 설명이 펼쳐진다', async () => {
+      analysesApi.fetchAnalysisFile.mockResolvedValue(file())
+      const wrapper = await mountTab({ selectedFileId: 101, mine: true })
+
+      wrapper.findComponent({ name: 'FileSelfExplain' }).vm.$emit('done')
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('@RestController가 붙어 있어')
+      expect(wrapper.find('[data-action="open-ai"]').exists()).toBe(false)
+    })
+
+    it('AC34 저장소 읽기가 막혀도 화면이 깨지지 않고 열 수 있다', async () => {
+      const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new DOMException('SecurityError', 'SecurityError')
+      })
+      try {
+        analysesApi.fetchAnalysisFile.mockResolvedValue(file())
+        const wrapper = await mountTab({ selectedFileId: 101, mine: true })
+        expect(wrapper.find('[data-action="open-ai"]').exists()).toBe(true)
+
+        await wrapper.find('[data-action="open-ai"]').trigger('click')
+
+        expect(wrapper.text()).toContain('@RestController가 붙어 있어')
+      } finally {
+        getItem.mockRestore()
+      }
+    })
+  })
+
+  it('AC34 열 때 다른 탭이 그사이 저장한 파일도 잃지 않고 함께 남긴다 (#540)', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file())
+    const wrapper = await mountTab({ selectedFileId: 101, mine: true })
+    localStorage.setItem('vibenote.fileAiOpen', JSON.stringify(['42:102']))
+
+    await wrapper.find('[data-action="open-ai"]').trigger('click')
+
+    expect(JSON.parse(localStorage.getItem('vibenote.fileAiOpen'))).toEqual(['42:102', '42:101'])
+  })
+
+  it('AC34 다른 파일은 따로 기억한다: 한 파일을 열어도 다른 파일은 접혀 있다', async () => {
+    analysesApi.fetchAnalysisFile.mockImplementation((_, id) =>
+      Promise.resolve(file(id === 102 ? { id: 102, path: 'src/TodoService.java' } : {})),
+    )
+    const wrapper = await mountTab({ selectedFileId: 101, mine: true })
+    await wrapper.find('[data-action="open-ai"]').trigger('click')
+
+    await wrapper.setProps({ selectedFileId: 102 })
+    await flushPromises()
+    expect(wrapper.find('[data-action="open-ai"]').exists()).toBe(true)
+
+    await wrapper.setProps({ selectedFileId: 101 })
+    await flushPromises()
+    expect(wrapper.find('[data-action="open-ai"]').exists()).toBe(false)
+  })
+
   it('AC34 주인이 아니면 칸이 없고 AI 설명이 바로 보인다', async () => {
     analysesApi.fetchAnalysisFile.mockResolvedValue(file())
     const wrapper = await mountTab({ selectedFileId: 101, mine: false })

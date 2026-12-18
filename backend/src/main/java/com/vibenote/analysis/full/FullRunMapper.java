@@ -98,6 +98,12 @@ public interface FullRunMapper {
     /** 분석 파일마다 붙은 요약의 역할·요약 (모듈 요약 입력·지도). */
     List<DigestBrief> findBriefs(long analysisId);
 
+    /**
+     * 보강 연결(origin=EXPANDED) 중 이 분석 퀴즈에 보강 문항이 하나도 없는 것 (AC29, #540). 문항 생성이 실패한 개념을 다시 채우기가 되살린다.
+     * 숨긴 카드·주인이 숨긴 연결은 뺀다. 숨긴 문항도 문항으로 센다.
+     */
+    List<com.vibenote.analysis.concept.ExpandedLink> findExpandedWithoutQuestions(long analysisId);
+
     /** 파일에 붙은 요약 (없으면 빈 값). */
     Optional<DigestRow> findFileDigest(@Param("fileId") long fileId);
 

@@ -128,6 +128,19 @@
         WHERE f.analysis_id = #{analysisId}
     </select>
 
+    <!-- AC29·#540: 문항이 0개인 보강 연결 (문항 생성 실패를 다시 채우기로 복구) -->
+    <select id="findExpandedWithoutQuestions" resultType="com.vibenote.analysis.concept.ExpandedLink">
+        SELECT ac.concept_id, ac.file_id, ac.line_hint, ac.context_note
+        FROM analysis_concepts ac
+        JOIN concepts c ON c.id = ac.concept_id AND c.status &lt;&gt; 'HIDDEN'
+        WHERE ac.analysis_id = #{analysisId} AND ac.origin = 'EXPANDED' AND ac.hidden_at IS NULL
+          AND ac.file_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM quiz_questions q JOIN quizzes z ON z.id = q.quiz_id
+                          WHERE z.analysis_id = ac.analysis_id AND q.concept_id = ac.concept_id
+                            AND q.origin = 'EXPANDED')
+        ORDER BY ac.concept_id
+    </select>
+
     <!-- AC26: 테스트 요약의 extra.targets(JSON 배열)에 경로가 있는 같은 분석의 TEST 파일 -->
     <select id="findTestedBy" resultType="com.vibenote.analysis.full.TestRef">
         SELECT f.id AS file_id, f.path, f.selected, JSON_UNQUOTE(JSON_EXTRACT(d.extra, '$.verifies')) AS verifies
