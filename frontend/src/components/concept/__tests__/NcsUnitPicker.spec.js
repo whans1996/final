@@ -131,3 +131,46 @@ describe('NcsUnitPicker (UC-9 C4)', () => {
     )
   })
 })
+
+describe('NcsUnitPicker 접힘 (NU-3 AC24)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    ncsApi.fetchNcsUnits.mockResolvedValue(UNITS)
+  })
+
+  it('AC24 collapsible이면 <details>로 접혀 시작하고 요약 줄이 제목이며, 펼치면 탭·칩이 그대로다', async () => {
+    const wrapper = mount(NcsUnitPicker, { props: { modelValue: '', collapsible: true } })
+    await flushPromises()
+
+    const details = wrapper.get('details[data-role="ncs-picker"]')
+    expect(details.attributes('open')).toBeUndefined()
+    expect(details.get('summary').text()).toContain('능력단위로 찾기')
+    expect(wrapper.find('h2').exists()).toBe(false)
+    expect(tabs(wrapper)).toHaveLength(3)
+    expect(chips(wrapper).map((c) => c.text())).toEqual(['서버프로그램 구현 38', '화면 구현 12'])
+
+    details.element.open = true
+    await details.trigger('toggle')
+    expect(details.get('summary').text()).toContain('▾')
+  })
+
+  it('AC24 고른 단위가 있으면 펼친 채 시작하고 요약 줄에 그 단위 이름을 보인다', async () => {
+    const wrapper = mount(NcsUnitPicker, {
+      props: { modelValue: '2001020413_19v4', collapsible: true },
+    })
+    await flushPromises()
+
+    const details = wrapper.get('details[data-role="ncs-picker"]')
+    expect(details.attributes('open')).toBeDefined()
+    expect(details.get('[data-role="ncs-selected"]').text()).toContain('SQL활용')
+  })
+
+  it('AC24 받은 목록을 loaded로 한 번 올린다', async () => {
+    const wrapper = await mountPicker()
+
+    expect(wrapper.emitted('loaded')).toEqual([[UNITS]])
+    // 접지 않는 기본 모양(복습 계획 "능력단위 고르기")은 그대로 제목 있는 절이다
+    expect(wrapper.find('details[data-role="ncs-picker"]').exists()).toBe(false)
+    expect(wrapper.get('h2').text()).toBe('능력단위로 찾기')
+  })
+})

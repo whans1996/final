@@ -20,7 +20,8 @@ export default [
       {
         path: '',
         name: 'admin-home',
-        meta: { title: '관리자' },
+        // NU-3 AC31: 관리 메뉴 맨 위 "관리자 홈" (AdminLayout은 /admin에 있을 때만 강조, 관리자 홈 카드에는 빠진다)
+        meta: { title: '관리자', adminNav: { label: '관리자 홈', order: 0 } },
         component: () => import('@/views/admin/AdminHomeView.vue'),
       },
       ...conceptAdmin,

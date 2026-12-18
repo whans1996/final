@@ -1,7 +1,8 @@
 <script setup>
 // SC-24 팀 목표 하나의 멤버별 진행 (F-20c AC12). 달성 판정은 서버 값을 그대로 쓴다.
 // NU-1g AC-T5 팀 목표 길 (시안 Q-Career-Team "팀 분석"): 들어올 때 길이 달성한 팀원까지 1.2초에 한 번 그려지고 팀원 점이 차례로 찍힌다.
-// 그림은 role=img 하나("팀원 N명 중 M명 달성")이고 읽기는 아래 글 목록이 맡는다. "다시 보기"가 한 번 더 그린다.
+// 길은 팀원 목록(ol, "팀원 N명 중 M명 달성") 하나이고 점마다 이름·달성(○·–)·정답률을 붙인다 (NU-3 A5: 같은 내용을
+// 도식과 아래 목록으로 두 번 보이지 않는다). "다시 보기"가 한 번 더 그린다.
 // 동작 줄이기면 끝 상태로 바로 보이고 "다시 보기"가 없다.
 import { computed, ref } from 'vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
@@ -26,12 +27,13 @@ const stations = computed(() => {
     nickname: m.nickname,
     initial: [...(m.nickname ?? '?')][0]?.toUpperCase() ?? '?',
     achieved: Boolean(m.achieved),
+    attempt: m.attempt ?? null,
     left: n <= 1 ? 50 : 8 + (i * 84) / (n - 1),
     // 점은 길(1.2초) 안팎에 모두 찍는다: 사람이 많으면 간격을 줄인다
     delay: `${(0.3 + i * Math.min(0.3, 1.2 / n)).toFixed(2)}s`,
   }))
 })
-// 팀은 최대 10명이라 좁은 화면에서 점이 겹치지 않게 6명이 넘으면 점을 줄이고 이름을 뺀다(이름은 아래 목록에 있다)
+// 팀은 최대 10명이라 좁은 화면에서 점이 겹치지 않게 6명이 넘으면 점을 줄이고 이름을 뺀다(이름은 아래 접힌 "팀원별 결과 보기"에 있다)
 const crowded = computed(() => stations.value.length > 6)
 const stationLabel = (s) => `${s.achieved ? '○' : '–'}${crowded.value ? '' : ` ${s.nickname}`}`
 // 길(4%~96%) 안에서 마지막으로 달성한 팀원 점까지 채운다
@@ -67,16 +69,19 @@ const pathLabel = computed(
       </button>
     </p>
 
-    <div
+    <ol
       v-if="stations.length"
       ref="pathRoot"
-      class="relative mt-2 h-24 min-w-0"
-      role="img"
+      class="relative m-0 mt-2 h-32 min-w-0 list-none ps-0"
       :aria-label="pathLabel"
       data-role="goal-path"
       :data-drawn="seen ? 'true' : 'false'"
     >
-      <span class="absolute inset-x-[4%] top-[20px] h-1 rounded-full bg-border">
+      <li
+        class="absolute inset-x-[4%] top-[20px] h-1 rounded-full bg-border"
+        aria-hidden="true"
+        data-role="goal-track"
+      >
         <i
           class="absolute inset-y-0 left-0 origin-left rounded-full bg-evidence"
           :class="
@@ -87,8 +92,8 @@ const pathLabel = computed(
           :style="{ width: `${fillPercent}%`, transitionDelay: seen ? '0.2s' : '0s' }"
           data-role="goal-line"
         ></i>
-      </span>
-      <span
+      </li>
+      <li
         v-for="s in stations"
         :key="s.userId"
         class="absolute top-0 flex -translate-x-1/2 flex-col items-center gap-1"
@@ -100,6 +105,7 @@ const pathLabel = computed(
         ]"
         :style="{ left: `${s.left}%`, transitionDelay: seen ? s.delay : '0s' }"
         :data-station="s.userId"
+        :data-challenge-member="s.userId"
         :data-achieved="s.achieved ? 'true' : 'false'"
       >
         <span
@@ -110,17 +116,38 @@ const pathLabel = computed(
               ? 'border-evidence bg-primary-soft text-primary'
               : 'border-dashed border-border bg-surface text-text-muted',
           ]"
+          aria-hidden="true"
           >{{ s.initial }}</span
         >
-        <!-- 상태는 색만이 아니라 모양으로도: 달성 ○, 아직 – (사람이 많으면 이름은 아래 목록에만) -->
+        <!-- 상태는 색만이 아니라 모양으로도: 달성 ○, 아직 – (사람이 많으면 이름은 화면 읽기용 글로만) -->
         <small
           class="max-w-full truncate text-xs"
           :class="s.achieved ? 'font-bold text-text' : 'text-text-muted'"
           data-role="station-label"
           >{{ stationLabel(s) }}</small
         >
-      </span>
-    </div>
+        <span v-if="crowded" class="sr-only">{{ s.nickname }}</span>
+        <span class="sr-only">{{ s.achieved ? '달성' : '미달성' }},</span>
+        <!-- NU-3 A5: 점수는 따로 된 목록 대신 그 팀원 점 아래에 붙인다 -->
+        <small
+          class="max-w-full truncate text-xs text-text-muted"
+          :title="s.attempt ? `${s.attempt.score}/${s.attempt.total} 정답` : undefined"
+          data-role="result"
+          >{{ s.attempt ? `${attemptRate(s.attempt)}%` : '풀이 없음' }}</small
+        >
+      </li>
+    </ol>
+
+    <!-- 7명 이상이면 점에서 이름을 빼므로, 같은 첫 글자 팀원을 구별할 수 있게 접힌 목록으로 이름·달성·결과를 둔다 (Codex P2) -->
+    <details v-if="crowded" class="text-sm" data-role="crowded-results">
+      <summary class="cursor-pointer text-text-muted">팀원별 결과 보기</summary>
+      <ul class="m-0 mt-1 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
+        <li v-for="s in stations" :key="s.userId">
+          {{ s.achieved ? '○' : '–' }} {{ s.nickname }} ·
+          {{ s.attempt ? `${attemptRate(s.attempt)}%` : '풀이 없음' }}
+        </li>
+      </ul>
+    </details>
 
     <p class="flex flex-wrap items-center gap-2">
       <span data-role="progress"
@@ -131,22 +158,5 @@ const pathLabel = computed(
         미달성
       </BaseBadge>
     </p>
-    <ul class="m-0 flex list-none flex-col gap-1 ps-0">
-      <li
-        v-for="m in challenge.members"
-        :key="m.userId"
-        class="flex min-w-0 flex-wrap items-center gap-2"
-        :data-challenge-member="m.userId"
-      >
-        <span class="wrap-anywhere">{{ m.nickname }}</span>
-        <span class="text-sm text-text-muted" data-role="result">
-          <template v-if="m.attempt">
-            {{ m.attempt.score }}/{{ m.attempt.total }} ({{ attemptRate(m.attempt) }}%)
-          </template>
-          <template v-else>기간 안 풀이 없음</template>
-        </span>
-        <BaseBadge v-if="m.achieved" tone="primary" data-role="member-achieved">달성</BaseBadge>
-      </li>
-    </ul>
   </div>
 </template>

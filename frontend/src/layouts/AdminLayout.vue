@@ -7,10 +7,22 @@
 // 신고 3종은 같은 탭 머리(ReportTabs)를 공유하고, 탭을 누르면 라우트가 바뀌므로 이 메뉴의 지금 항목(isActive)도 함께 바뀐다.
 import { computed } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
-import { BookOpen, ChartColumn, Flag, MessageCircle, Ticket, Trophy } from 'lucide-vue-next'
+import {
+  BookOpen,
+  ChartColumn,
+  Flag,
+  LayoutDashboard,
+  MessageCircle,
+  Ticket,
+  Trophy,
+} from 'lucide-vue-next'
 import { adminNavItems } from '@/utils/navItems'
 
+/** 빈 경로 자식(/admin)이라 vue-router가 다른 자식에서도 isActive로 보는 항목: 정확히 그 주소일 때만 강조한다 (NU-3 AC31) */
+const EXACT = new Set(['admin-home'])
+
 const ICONS = {
+  'admin-home': LayoutDashboard,
   'admin-concepts': BookOpen,
   'admin-challenges': Trophy,
   'admin-explanation-reports': ChartColumn,
@@ -49,13 +61,17 @@ const items = computed(() => adminNavItems(route.matched[0]))
       >
         <li v-for="item in items" :key="item.to.name">
           <!-- NU-1c AC-C5: 회원 옆 메뉴와 같은 지금 위치 표시. 중첩 자식 route에서도 aria-current를 단다 (형제 route인 새로 만들기·고치기 화면은 전처럼 강조 없음) -->
-          <RouterLink v-slot="{ href, navigate, isActive }" :to="item.to" custom>
+          <RouterLink v-slot="{ href, navigate, isActive, isExactActive }" :to="item.to" custom>
             <a
               :href="href"
-              :aria-current="isActive ? 'page' : undefined"
+              :aria-current="
+                (EXACT.has(item.to.name) ? isExactActive : isActive) ? 'page' : undefined
+              "
               :class="[
                 'flex h-10 items-center gap-2.5 rounded-sm px-2.5 text-sm whitespace-nowrap sm:h-11 text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[current=page]:shadow-[inset_3px_0_0_var(--color-evidence)]',
-                isActive ? 'bg-primary-soft font-bold text-evidence' : '',
+                (EXACT.has(item.to.name) ? isExactActive : isActive)
+                  ? 'bg-primary-soft font-bold text-evidence'
+                  : '',
               ]"
               @click="navigate"
             >

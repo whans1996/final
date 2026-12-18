@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 222개 · 스키마 344개
+> WayCode API v1 · 엔드포인트 223개 · 스키마 348개
 
 ## 공통 규칙
 
@@ -36,6 +36,7 @@
 | `GET` | /api/users/me | 내 프로필 조회 | 로그인 |
 | `PATCH` | /api/users/me | 내 프로필 수정 | 로그인 |
 | `DELETE` | /api/users/me | 회원 탈퇴 | 로그인 |
+| `GET` | /api/users/me/interview-readiness | 내 프로젝트별 설명 준비도 | 로그인 |
 | `GET` | /api/users/me/job-map | 내 직무 역량 지도 | 로그인 |
 | `GET` | /api/users/me/job-recommendations | 직무 추천 | 로그인 |
 | `GET` | /api/users/me/learning-calendar | 내 학습 달력·연속 학습 | 로그인 |
@@ -596,6 +597,26 @@ email·role을 포함한 내 정보를 준다.
 | 400 | 비밀번호 누락 (COMMON_400) 또는 불일치 (USER_001), details.password | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료·이미 탈퇴 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 403 | demo 프로필의 시연 계정 (USER_003) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/me/interview-readiness
+
+**내 프로젝트별 설명 준비도** · 권한: 로그인
+
+최근에 분석한 내 프로젝트 순으로, 프로젝트마다 가장 최근(미삭제) 분석의 지금 면접 질문 수·답한 질문 수·잘 답한(가장 최근 DONE 피드백이 GOOD) 질문 수를 준다. 질문을 만들지 않았으면 셋 다 0이다 (NU-3 AC17).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `limit` | query | 선택 | integer(int32) | 프로젝트 수 (1~10, 기본 3) (기본 `3`) | `3` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [InterviewReadinessResponse](#interviewreadinessresponse) |
+| 400 | limit가 1~10 밖이거나 숫자가 아님 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/users/me/job-map
 
@@ -6362,6 +6383,14 @@ API 하나 (개요 apis의 method·path 그대로)
 | `no` | integer(int32) | 필수 | 번호 (1부터) | `1` |
 | `question` | string | 필수 | 질문 (300자 이내) | `글 작성 기능을 controller·service·mapper로 나눈 이유는 무엇인가요?` |
 
+### InterviewReadinessResponse
+
+내 프로젝트별 설명(면접) 준비도
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `projects` | [ProjectReadiness](#projectreadiness)[] | 필수 | 최근에 분석한 프로젝트 순, 최대 limit개 | - |
+
 ### InterviewResponse
 
 면접 예상 질문
@@ -6916,6 +6945,19 @@ API 하나 (개요 apis의 method·path 그대로)
 | `startDate` | string(date) | 필수 | 시작일 | `2026-11-20` |
 | `status` | string: UPCOMING · ONGOING · ENDED | 필수 | 상태 (UPCOMING 예정, ONGOING 진행 중, ENDED 종료). 오늘(Asia/Seoul) 기준으로 계산 | `ONGOING` |
 | `title` | string | 필수 | 제목 | `12월 퀴즈 챌린지` |
+
+### MyCodeResponse
+
+이 개념이 내 코드에 나온 가장 최근 위치
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) | 필수 | 분석 ID | `31` |
+| `analysisTitle` | string | 필수 | 분석 제목 (없으면 프로젝트 이름, 둘 다 없으면 "제목 없는 분석") | `studymate` |
+| `endLine` | integer(int32) · null 가능 | 필수 | 끝 줄. startLine이 null이면 null | `40` |
+| `fileId` | integer(int64) · null 가능 | 필수 | 등장한 파일 ID (파일을 특정하지 못했으면 null) | `412` |
+| `filePath` | string · null 가능 | 필수 | 등장한 파일 경로 (fileId가 null이면 null) | `src/main/java/com/studymate/auth/JwtProvider.java` |
+| `startLine` | integer(int32) · null 가능 | 필수 | 첫 줄 (1부터). 줄 범위가 그 파일 안일 때만, 아니면 null | `24` |
 
 ### MyLearningResponse
 
@@ -7633,6 +7675,20 @@ NCS 능력단위 요약
 | `sourceUrl` | string · null 가능 | 선택 | 정규화한 저장소 주소. ZIP이면 null | `https://github.com/octo/todo-app` |
 | `versions` | [ProjectVersionResponse](#projectversionresponse)[] | 필수 | 버전 (번호 내림차순). 삭제하지 않은 분석이 없는 버전은 빠져 번호가 빌 수 있다 | - |
 
+### ProjectReadiness
+
+프로젝트 하나의 설명 준비도
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) | 필수 | 그 프로젝트의 가장 최근 분석 ID (면접 질문 기준) | `31` |
+| `analysisStatus` | string: QUEUED · FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 그 분석의 진행 상태 | `DONE` |
+| `answeredCount` | integer(int32) | 필수 | 내 답이 하나라도 있는 질문 수 (꼬리 질문 답은 세지 않는다) | `3` |
+| `goodCount` | integer(int32) | 필수 | 가장 최근 DONE 피드백 등급이 GOOD인 질문 수 (원래 질문의 답 기준, 꼬리 답 제외) | `1` |
+| `projectId` | integer(int64) | 필수 | 프로젝트 ID | `5` |
+| `projectName` | string | 필수 | 프로젝트 이름 | `studymate` |
+| `questionCount` | integer(int32) | 필수 | 지금 면접 질문 수 (보관한 옛 묶음 제외). 질문을 만들지 않았으면 0 | `12` |
+
 ### ProjectSummaryResponse
 
 프로젝트 목록 항목
@@ -7757,6 +7813,18 @@ NCS 능력단위 요약
 | `score` | integer(int32) | 필수 | 맞힌 문항 수 | `5` |
 | `total` | integer(int32) | 필수 | 문항 수 | `6` |
 
+### QuizEvidenceResponse
+
+문항 근거 코드 위치
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `endLine` | integer(int32) · null 가능 | 필수 | 인용의 끝 줄. startLine이 null이면 null | `31` |
+| `fileId` | integer(int64) | 필수 | 그 분석에서 같은 경로의 파일 ID | `412` |
+| `path` | string | 필수 | 근거 파일 경로 | `src/main/java/com/studymate/study/StudyService.java` |
+| `quote` | string | 필수 | 근거 인용 (원문 1~5줄, 줄 앞 번호를 뗀 것) | `studyMapper.insert(study);` |
+| `startLine` | integer(int32) · null 가능 | 필수 | 원문에서 인용을 찾은 첫 줄 (1부터). 원문에서 못 찾으면 null | `31` |
+
 ### QuizMoreRequest
 
 문항 더 만들기 옵션
@@ -7835,6 +7903,7 @@ NCS 능력단위 요약
 | `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null | - |
 | `concept` | (복합 스키마) | 선택 | 관련 개념 카드. 없거나 공개되지 않은 카드면 null | - |
 | `correct` | boolean | 필수 | 맞혔는지 | `false` |
+| `evidence` | (복합 스키마) | 선택 | 문항 근거의 내 코드 위치 (NU-3 AC1). 근거가 없거나 경로가 분석 파일에 없으면 null, 인용을 원문에서 못 찾으면 줄만 null | - |
 | `explanation` | string | 필수 | 해설 | `jwtService.getSubFromToken()으로 사용자 id를 꺼내 SecurityContextHolder에 넣습니다.` |
 | `no` | integer(int32) | 필수 | 문항 번호 | `2` |
 | `question` | string | 필수 | 질문 | `JwtTokenFilter가 Authorization 헤더에서 토큰을 꺼낸 뒤 하는 일로 알맞은 것은?` |
@@ -8689,6 +8758,7 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 |---|---|---|---|---|
 | `concept` | [ReviewCardResponse](#reviewcardresponse) | 필수 | 카드 (내 수준의 요약·본문) | - |
 | `gradePreview` | map<string, string(date)> | 필수 | 평가별 다음 복습 날짜 (AC3과 같음) | - |
+| `myCode` | (복합 스키마) | 선택 | 이 개념이 내 분석에 나온 가장 최근 위치 (NU-3 AC3, F-10 등장 위치와 같은 규칙). 내 분석에 나온 적이 없으면 null | - |
 | `myQuestions` | [MyQuestionItem](#myquestionitem)[] | 필수 | 그 카드의 내 문항 (I5) | - |
 | `overdue` | boolean | 필수 | 오늘 이전 날짜(밀린 복습)인지 | `true` |
 | `plan` | [ReviewPlanItemResponse](#reviewplanitemresponse) | 필수 | 복습 계획 | - |
@@ -8948,6 +9018,7 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `answerIndex` | integer(int32) | 필수 | 정답 위치 | `1` |
 | `choices` | string[] | 필수 | 선택지 4개 | - |
 | `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null | - |
+| `evidence` | (복합 스키마) | 선택 | 문항 근거의 내 코드 위치 (NU-3 AC2, 채점 결과와 같은 규칙). 근거가 없거나 경로가 분석 파일에 없으면 null, 인용을 원문에서 못 찾으면 줄만 null | - |
 | `explanation` | string | 필수 | 해설 | `jwtService.getSubFromToken()으로 사용자 id를 꺼내 SecurityContextHolder에 넣습니다.` |
 | `lastAnsweredAt` | string(date-time) | 필수 | 마지막으로 답한 시각 | `2026-11-30T21:14:03+09:00` |
 | `question` | string | 필수 | 질문 | `JwtTokenFilter가 Authorization 헤더에서 토큰을 꺼낸 뒤 하는 일로 알맞은 것은?` |

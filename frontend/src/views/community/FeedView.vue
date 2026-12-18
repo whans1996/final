@@ -3,8 +3,11 @@
 // 빈 피드면 내 팔로잉 수(AC4)로 "팔로우한 사람이 없음"과 "새 활동 없음"을 나눈다.
 // NU-1h AC-H1 (시안 Q-Social 피드): 제목 + 리드 한 줄, 머리 글자를 잇는 세로 시간 줄 위에 활동 카드.
 // 연출(이 화면 하나): 목록이 화면에 들어오면 시간 줄을 위에서 아래로 한 번 그린다 (vn-draw). 동작 줄이기면 다 그린 채로 보인다.
-import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+// NU-3 AC11: 탭 2개 "팔로우 중 소식"(기본)·"사람 찾기"(?tab=people, PeopleView를 embedded로 품고 검색어 ?q=도 그대로).
+// 탭 쿼리 동기화는 ProjectInterviewView와 같고 바꾸면 기록에 남긴다(push). 소식은 그 탭을 열 때마다 부른다.
+// 소식이 비면 빈 상태에 "사람 찾기" 탭으로 가는 버튼을 둔다. 옛 주소 /people은 라우터가 이 탭으로 보낸다 (AC10).
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useInView } from '@/composables/useInView'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { FEED_PAGE_SIZE, fetchFeed } from '@/api/feed'
@@ -14,11 +17,36 @@ import { useAuthStore } from '@/stores/auth'
 import { useMoreList } from '@/composables/useMoreList'
 import { isKnownFeedType } from '@/components/feed/feedTypes'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseTabs from '@/components/common/BaseTabs.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import RowList from '@/components/common/RowList.vue'
 import FeedItem from '@/components/feed/FeedItem.vue'
+import PeopleView from '@/views/community/PeopleView.vue'
 
 const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
+
+const TABS = [
+  { value: 'following', label: '팔로우 중 소식', attrs: { 'data-feed-tab': 'following' } },
+  { value: 'people', label: '사람 찾기', attrs: { 'data-feed-tab': 'people' } },
+]
+/** 탭마다 그 탭 안에서만 쓰는 쿼리 (사람 찾기 검색어) */
+const OWN_QUERY = { following: [], people: ['q'] }
+
+const tab = computed({
+  get: () => (route.query.tab === 'people' ? 'people' : 'following'),
+  set: (value) => {
+    if (value === tab.value) return
+    const query = { ...route.query }
+    for (const key of OWN_QUERY[tab.value] ?? []) delete query[key]
+    if (value === 'people') query.tab = 'people'
+    else delete query.tab
+    router.push({ query })
+  },
+})
+/** 빈 소식의 "사람 찾기" 버튼이 가는 곳 */
+const peopleTo = computed(() => ({ query: { ...route.query, tab: 'people' } }))
 const list = useMoreList(fetchFeed, FEED_PAGE_SIZE)
 // 빈 피드일 때만 센다. 실패하면 null로 두고 "새 활동이 없습니다"를 보인다
 const followingCount = ref(null)
@@ -46,7 +74,16 @@ async function load() {
   }
 }
 
-onMounted(load)
+// 소식 탭을 열 때마다 부른다 (사람 찾기로 들어오면 소식은 부르지 않는다). 사람 찾기 탭에서 팔로우를 바꿨을 수 있어
+// 그 탭에 다녀오면 소식·팔로잉 수를 다시 부른다 — 합치기 전 /people → /feed가 다시 마운트되던 것과 같게 (Codex P2)
+watch(
+  tab,
+  (value) => {
+    if (value !== 'following') return
+    load()
+  },
+  { immediate: true },
+)
 
 // 시간 줄: 목록이 화면에 들어오면 한 번 그린다 (화면보다 긴 목록이라 threshold 0)
 const timeline = ref(null)
@@ -73,62 +110,82 @@ function retry() {
 
 <template>
   <section class="mx-auto max-w-[820px] py-8">
-    <div class="mt-2 mb-6">
+    <div class="mt-2 mb-4">
       <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">피드</h1>
       <p class="mt-2 max-w-[68ch] text-text-muted">
         내가 팔로우한 사람들이 무엇을 배우고 있는지 보여요.
       </p>
     </div>
 
-    <div v-if="visibleItems.length" ref="timeline" class="relative">
-      <!-- 머리 글자 가운데(22px)를 잇는 시간 줄. 장식이라 aria-hidden -->
-      <svg
-        class="absolute top-[22px] bottom-[22px] left-[21px] h-[calc(100%-44px)] w-0.5 overflow-visible"
-        viewBox="0 0 2 100"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <line
-          data-role="timeline"
-          x1="1"
-          y1="0"
-          x2="1"
-          y2="100"
-          pathLength="1"
-          class="stroke-primary"
-          stroke-width="2"
-          stroke-opacity="0.55"
-          vector-effect="non-scaling-stroke"
-          :style="lineStyle"
+    <BaseTabs v-model="tab" :items="TABS" label="피드 보기">
+      <template #following>
+        <div v-if="visibleItems.length" ref="timeline" class="relative">
+          <!-- 머리 글자 가운데(22px)를 잇는 시간 줄. 장식이라 aria-hidden -->
+          <svg
+            class="absolute top-[22px] bottom-[22px] left-[21px] h-[calc(100%-44px)] w-0.5 overflow-visible"
+            viewBox="0 0 2 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <line
+              data-role="timeline"
+              x1="1"
+              y1="0"
+              x2="1"
+              y2="100"
+              pathLength="1"
+              class="stroke-primary"
+              stroke-width="2"
+              stroke-opacity="0.55"
+              vector-effect="non-scaling-stroke"
+              :style="lineStyle"
+            />
+          </svg>
+          <ul class="m-0 flex list-none flex-col gap-3.5 p-0">
+            <FeedItem v-for="item in visibleItems" :key="item.id" :item="item" :now="now" />
+          </ul>
+        </div>
+
+        <p v-if="loading" class="text-text-muted">불러오는 중…</p>
+        <RowList
+          v-else-if="list.error.value"
+          :error="errorMessage(list.error.value)"
+          class="mt-2"
+          @retry="retry"
         />
-      </svg>
-      <ul class="m-0 flex list-none flex-col gap-3.5 p-0">
-        <FeedItem v-for="item in visibleItems" :key="item.id" :item="item" :now="now" />
-      </ul>
-    </div>
-
-    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-    <RowList
-      v-else-if="list.error.value"
-      :error="errorMessage(list.error.value)"
-      class="mt-2"
-      @retry="retry"
-    />
-    <template v-else-if="list.total.value === 0">
-      <EmptyState v-if="followingCount === 0" message="아직 팔로우한 사람이 없어요">
-        <template #action>
-          <RouterLink to="/community" data-action="browse-community">커뮤니티 둘러보기</RouterLink>
+        <template v-else-if="list.total.value === 0">
+          <EmptyState v-if="followingCount === 0" message="아직 팔로우한 사람이 없어요">
+            <template #action>
+              <BaseButton :to="peopleTo" variant="secondary" size="sm" data-action="find-people"
+                >사람 찾기</BaseButton
+              >
+              <RouterLink to="/community" data-action="browse-community"
+                >커뮤니티 둘러보기</RouterLink
+              >
+            </template>
+          </EmptyState>
+          <EmptyState v-else message="새 활동이 없어요">
+            <template #action>
+              <BaseButton :to="peopleTo" variant="secondary" size="sm" data-action="find-people"
+                >사람 찾기</BaseButton
+              >
+            </template>
+          </EmptyState>
         </template>
-      </EmptyState>
-      <EmptyState v-else message="새 활동이 없어요" />
-    </template>
 
-    <div
-      v-if="list.hasMore.value && !loading && !list.error.value"
-      class="mt-4 flex justify-center"
-    >
-      <BaseButton variant="secondary" data-action="more" @click="list.more()">더 보기</BaseButton>
-    </div>
+        <div
+          v-if="list.hasMore.value && !loading && !list.error.value"
+          class="mt-4 flex justify-center"
+        >
+          <BaseButton variant="secondary" data-action="more" @click="list.more()"
+            >더 보기</BaseButton
+          >
+        </div>
+      </template>
+      <template #people>
+        <PeopleView embedded />
+      </template>
+    </BaseTabs>
   </section>
 </template>

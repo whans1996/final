@@ -15,7 +15,7 @@ export const GOAL_TYPES = [
     value: 'REVIEW_COUNT',
     label: '개념 복습',
     icon: '📚',
-    action: { label: '복습하러 가기', to: { name: 'review-plans' } },
+    action: { label: '복습하러 가기', to: { path: '/review', query: { tab: 'plans' } } },
     criterion: '학습함이 된 복습만 세어요 (퀴즈로 끝냈거나, 풀 퀴즈가 없는 카드의 복습 완료).',
   },
   {

@@ -21,6 +21,7 @@ import com.vibenote.quiz.dto.QuizAttemptDetailResponse;
 import com.vibenote.quiz.dto.QuizAttemptRequest;
 import com.vibenote.quiz.dto.QuizAttemptResponse;
 import com.vibenote.quiz.dto.QuizAttemptSummaryResponse;
+import com.vibenote.quiz.dto.QuizEvidenceResponse;
 import com.vibenote.quiz.dto.QuizQuestionResponse;
 import com.vibenote.quiz.dto.QuizResponse;
 import com.vibenote.quiz.dto.QuizResultItem;
@@ -71,6 +72,7 @@ public class QuizService {
     private final TeamAnalysisAccess teamAnalysisAccess;
     private final ChallengeProgressService challengeProgressService;
     private final LearningDayService learningDayService;
+    private final EvidenceLocator evidenceLocator;
     private final Clock clock;
 
     public QuizService(
@@ -81,6 +83,7 @@ public class QuizService {
             TeamAnalysisAccess teamAnalysisAccess,
             ChallengeProgressService challengeProgressService,
             LearningDayService learningDayService,
+            EvidenceLocator evidenceLocator,
             Clock clock) {
         this.mapper = mapper;
         this.analysisService = analysisService;
@@ -89,6 +92,7 @@ public class QuizService {
         this.teamAnalysisAccess = teamAnalysisAccess;
         this.challengeProgressService = challengeProgressService;
         this.learningDayService = learningDayService;
+        this.evidenceLocator = evidenceLocator;
         this.clock = clock;
     }
 
@@ -287,6 +291,8 @@ public class QuizService {
                 now.toLocalDate(),
                 () -> mapper.countFirstAnswersOfDay(userId, attemptId, today, today.plusDays(1)));
 
+        List<QuizEvidenceResponse> evidence =
+                locateEvidence(userId, quiz.getAnalysisId(), questions);
         List<QuizResultItem> results = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
             QuizQuestion q = questions.get(i);
@@ -312,7 +318,8 @@ public class QuizService {
                                     reset,
                                     completed),
                             type(q),
-                            q.code()));
+                            q.code(),
+                            evidence.get(i)));
         }
         List<ReviewAddedItem> reviewAdded =
                 wrongResults.values().stream()
@@ -375,7 +382,7 @@ public class QuizService {
      */
     @Transactional(readOnly = true)
     public QuizAttemptDetailResponse getAttempt(long userId, long quizId, long attemptId) {
-        openQuiz(userId, quizId);
+        Quiz quiz = openQuiz(userId, quizId);
         QuizAttempt attempt =
                 mapper.findAttempt(quizId, userId, attemptId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.QUIZ_001));
@@ -385,6 +392,13 @@ public class QuizService {
         // 지난 풀이는 그때 문항 그대로 보인다 (뒤에 숨긴 문항 포함, WP-7 AC19)
         List<QuizQuestion> questions = mapper.findAllQuestions(quizId);
         Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions);
+        List<QuizQuestion> answered =
+                questions.stream().filter(q -> answers.containsKey(q.id())).toList();
+        Map<Long, QuizEvidenceResponse> evidence = new HashMap<>();
+        List<QuizEvidenceResponse> located = locateEvidence(userId, quiz.getAnalysisId(), answered);
+        for (int i = 0; i < answered.size(); i++) {
+            evidence.put(answered.get(i).id(), located.get(i));
+        }
         List<QuizResultItem> results = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
             QuizQuestion q = questions.get(i);
@@ -405,7 +419,8 @@ public class QuizService {
                             q.conceptId() == null ? null : published.get(q.conceptId()),
                             null,
                             type(q),
-                            q.code()));
+                            q.code(),
+                            evidence.get(q.id())));
         }
         return new QuizAttemptDetailResponse(
                 attempt.getId(),
@@ -424,6 +439,16 @@ public class QuizService {
                                         || teamAnalysisAccess.isSharedWith(
                                                 userId, q.getAnalysisId()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.QUIZ_404));
+    }
+
+    /** 문항 순서대로 근거의 내 코드 위치 (NU-3 AC1). 원문은 (분석, 경로)마다 한 번에 읽는다. */
+    private List<QuizEvidenceResponse> locateEvidence(
+            long userId, long analysisId, List<QuizQuestion> questions) {
+        return evidenceLocator.locate(
+                userId,
+                questions.stream()
+                        .map(q -> new EvidenceLocator.Target(analysisId, q.evidence()))
+                        .toList());
     }
 
     /** 문항들의 공개 개념 카드 (개념 id → 요약). */

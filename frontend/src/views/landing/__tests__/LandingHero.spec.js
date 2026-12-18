@@ -42,7 +42,7 @@ describe('LandingHero 두 칸 배치 (WP-12b AC1)', () => {
     expect(w.emitted('show-sample')).toHaveLength(1)
   })
 
-  it('AC1 알약 배지와 아이콘 줄이 없고 같은 내용이 흐린 글자 한 줄로 있다', () => {
+  it('AC1 알약 배지와 아이콘 줄이 없다', () => {
     const w = mountHero()
 
     const copy = w.get('[data-role="hero-copy"]')
@@ -54,17 +54,14 @@ describe('LandingHero 두 칸 배치 (WP-12b AC1)', () => {
     expect(copy.find('ul').exists()).toBe(false)
     // 아이콘은 "샘플 분석 보기" 버튼의 화살표 하나뿐이다
     expect(copy.findAll('svg')).toHaveLength(1)
-    const line = copy.get('[data-role="hero-points"]')
-    expect(line.element.tagName).toBe('P')
-    expect(line.classes()).toContain('text-text-muted')
-    for (const words of [
-      'AI로 만든 프로젝트를 내 지식으로',
-      '수준별 설명',
-      '형광펜',
-      '퀴즈와 복습',
-    ]) {
-      expect(line.text()).toContain(words)
-    }
+  })
+
+  it('AC22 학습 흐름 점 목록 한 줄("AI로 만든 프로젝트를 내 지식으로 · …")이 없다 (흐름은 LandingSteps 한 번만)', () => {
+    const copy = mountHero().get('[data-role="hero-copy"]')
+
+    expect(copy.find('[data-role="hero-points"]').exists()).toBe(false)
+    expect(copy.text()).not.toContain('AI로 만든 프로젝트를 내 지식으로')
+    expect(copy.text()).not.toContain(' · ')
   })
 
   it('AC1 h1 형광펜 구절은 처음부터 칠해진 상태다 (형광펜 위 글자색)', () => {
@@ -106,10 +103,16 @@ describe('LandingHero 두 칸 배치 (WP-12b AC1)', () => {
     expect(h1.classes()).toContain('leading-[1.2]')
   })
 
-  it('NU1d AC-D1 눈썹 줄 "왜 이 코드?"와 로그인 안내가 있다', () => {
+  it('NU1d AC-D1 눈썹 줄 "왜 이 코드?"가 있다', () => {
     const copy = mountHero().get('[data-role="hero-copy"]')
 
     expect(copy.get('[data-role="hero-eye"]').text()).toContain('“왜 이 코드?”에 근거로 답해요')
-    expect(copy.get('a[href="/login"]').text()).toBe('로그인')
+  })
+
+  it('AC22 히어로에 "이미 계정이 있다면 로그인" 안내가 없다 (로그인은 윗막대에만)', () => {
+    const w = mountHero()
+
+    expect(w.find('a[href="/login"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('이미 계정이 있다면')
   })
 })

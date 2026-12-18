@@ -4,7 +4,8 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import InterviewTab from '@/components/interview/InterviewTab.vue'
 import * as interviewsApi from '@/api/interviews'
 import { apiError } from '@/views/__tests__/viewTestUtils'
-import { answer, doneInterview, interview, pendingAnswer, question } from './fixtures'
+import { answer, doneInterview, feedback, interview, pendingAnswer, question } from './fixtures'
+import RehearsalMode from '@/components/interview/RehearsalMode.vue'
 import { createPinia, setActivePinia } from 'pinia'
 import * as aiUsageApi from '@/api/aiUsage'
 import { useAiUsageStore } from '@/stores/aiUsage'
@@ -239,24 +240,63 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
     expect(wrapper.find('[data-error="load"]').exists()).toBe(false)
   })
 
-  it('UC-5 AC3 묶음마다 Q1부터 번호를 다시 매긴다', async () => {
+  it('NU-3 AC27 번호는 분류와 상관없이 Q1부터 이어지고, 첫 질문만 펼치고 나머지는 한 줄이며 여럿 펼칠 수 있다', async () => {
     interviewsApi.fetchInterview.mockResolvedValue(
       doneInterview({
         questions: [
           question({ id: 301, no: 1, category: 'STRUCTURE', question: '구조 1' }),
           question({ id: 302, no: 2, category: 'STRUCTURE', question: '구조 2' }),
-          question({ id: 303, no: 3, category: 'LIMITATION', question: '한계 1' }),
+          question({ id: 303, no: 3, category: 'LIMITATION', question: '한계 1\n자세히' }),
         ],
       }),
     )
     const wrapper = await mountTab()
-    expect(
-      wrapper
-        .find('[data-category="STRUCTURE"]')
-        .findAll('h4')
-        .map((h) => h.text().slice(0, 3)),
-    ).toEqual(['Q1.', 'Q2.'])
-    expect(wrapper.find('[data-category="LIMITATION"] h4').text()).toMatch(/^Q1\./)
+    const toggles = wrapper.findAll('[data-action="toggle-question"]')
+    expect(toggles.map((t) => t.text().match(/^Q\d+/)[0])).toEqual(['Q1', 'Q2', 'Q3'])
+    expect(toggles.map((t) => t.attributes('aria-expanded'))).toEqual(['true', 'false', 'false'])
+    expect(toggles[2].text()).toContain('한계와 개선')
+    expect(toggles[2].text()).toContain('한계 1')
+    expect(toggles[2].text()).not.toContain('자세히')
+
+    await toggles[2].trigger('click')
+    expect(toggles.map((t) => t.attributes('aria-expanded'))).toEqual(['true', 'false', 'true'])
+  })
+
+  it('NU-3 AC27 한 줄에는 답 상태 모양과 글자가 있고, "다시 만들기"는 목록 아래에 있다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(
+      doneInterview({
+        questions: [
+          question({ id: 301, no: 1, category: 'STRUCTURE', question: '구조 1' }),
+          question({
+            id: 302,
+            no: 2,
+            category: 'FLOW',
+            question: '흐름 1',
+            answers: [answer({ id: 905, questionId: 302, feedback: feedback({ grade: 'GOOD' }) })],
+          }),
+          question({
+            id: 303,
+            no: 3,
+            category: 'FLOW',
+            question: '흐름 2',
+            answers: [answer({ id: 906, questionId: 303 })],
+          }),
+        ],
+      }),
+    )
+    const wrapper = await mountTab()
+    const states = wrapper.findAll('[data-answer-state]')
+    expect(states.map((s) => s.attributes('data-answer-state'))).toEqual([
+      'NONE',
+      'GOOD',
+      'PARTIAL',
+    ])
+    expect(states[1].text()).toBe('■잘 답함')
+    expect(states[2].text()).toBe('◧일부')
+
+    const html = wrapper.html()
+    const lastQuestion = html.lastIndexOf('data-question=')
+    expect(html.indexOf('data-action="regenerate"')).toBeGreaterThan(lastQuestion)
   })
 
   it('T-1b AC8 담당 폴더로 만든 질문이면 "내가 안 만든 부분" 묶음과 담당 폴더 칩을 보인다', async () => {
@@ -657,5 +697,47 @@ describe('InterviewTab 이전 묶음·지난 묶음 (이슈 460)', () => {
     interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
     const wrapper = await mountTab()
     expect(wrapper.find('[data-section="archives"]').exists()).toBe(false)
+  })
+})
+
+describe('InterviewTab 리허설 시작 (NU-3 AC32)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+  })
+
+  it('AC32 질문이 2개 이상이면 "리허설 시작"을 누를 수 있고, 누르면 목록 대신 리허설을 보이고 끝내면 목록을 다시 불러온다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    const wrapper = await mountTab()
+
+    const start = wrapper.get('[data-action="start-rehearsal"]')
+    expect(start.attributes('disabled')).toBeUndefined()
+    await start.trigger('click')
+    await flushPromises()
+
+    const rehearsal = wrapper.getComponent(RehearsalMode)
+    // 목록과 같은 순서(범주 순서)로 넘긴다
+    expect(rehearsal.props('questions').map((q) => q.id)).toEqual([301, 302, 303])
+    expect(wrapper.find('[data-action="toggle-question"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="regenerate"]').exists()).toBe(false)
+
+    rehearsal.vm.$emit('close')
+    await flushPromises()
+    expect(wrapper.findComponent(RehearsalMode).exists()).toBe(false)
+    expect(wrapper.findAll('[data-action="toggle-question"]')).toHaveLength(3)
+    expect(interviewsApi.fetchInterview).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+
+  it('AC32 질문이 1개면 "리허설 시작"이 비활성이고 이유를 적는다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview({ questions: [question()] }))
+    const wrapper = await mountTab()
+
+    const start = wrapper.get('[data-action="start-rehearsal"]')
+    expect(start.attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-message="rehearsal-min"]').text()).toBe(
+      '질문이 2개 이상이면 리허설을 할 수 있어요.',
+    )
+    wrapper.unmount()
   })
 })

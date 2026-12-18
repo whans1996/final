@@ -10,8 +10,13 @@
 // (QuizView가 문항 순서대로 늦춘다). popDelay가 없으면(지난 풀이 상세) 바로 그린다. 동작 줄이기면 끝 상태다 (U-1c 튀기를 대신한다).
 // 유형(WP-7 AC18): OX는 "맞다"·"아니다" 두 칸을 한 줄에, CODE_BLANK는 질문 아래 코드 상자(빈칸 ____)를 보인다.
 // 결과 모드에는 "문항 신고"를 붙인다 (UC-2 R1 AC14).
+// NU-3 AC4: 결과 모드면 해설 바로 아래에 내 코드 근거 링크(EvidenceLink)를 둔다. result.evidence가 있으면 그 줄과 인용,
+// 없고 개념이 있으면 부모(QuizView)가 준 개념 등장 위치(conceptLocation)로 "개념이 나온 줄" 링크, 둘 다 없으면 링크가 없다.
+// NU-3 AC30 (시안 q-pen): ○·／ 장식은 번호를 감싸지 않고 번호 왼쪽 위 16px에서 시작하는 72px 칸에 그린다(번호 형제).
+// RedPen은 글 밖으로 circle 14%·22%, slash 6%·10% 나가므로, 그만큼 줄인 빈 칸을 감싸 72px이 되게 한다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import CodeBlock from '@/components/common/CodeBlock.vue'
+import EvidenceLink from '@/components/quiz/EvidenceLink.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import RedPen from '@/components/motion/RedPen.vue'
 import QuizQuestionReport from '@/components/quiz/QuizQuestionReport.vue'
@@ -32,6 +37,10 @@ const props = defineProps({
   popDelay: { type: Number, default: null },
   /** 확신해요 체크 (WP-7 AC5) */
   confident: { type: Boolean, default: false },
+  /** 근거 링크가 가리킬 분석 (NU-3 AC4). 없으면 링크 없음 (지난 풀이 상세·랜딩 샘플) */
+  analysisId: { type: Number, default: null },
+  /** 근거가 없을 때 쓸 개념 등장 위치 { fileId, filePath, startLine, endLine } (NU-3 AC4) */
+  conceptLocation: { type: Object, default: null },
 })
 
 const emit = defineEmits(['update:modelValue', 'update:confident'])
@@ -89,6 +98,26 @@ function choiceClass(index) {
   return 'border-border'
 }
 const isMyWrong = (index) => index === props.result.selectedIndex && !props.result.correct
+
+/** 해설 아래 근거 링크 (AC4): { evidence, source, note } 또는 null */
+const evidenceLink = computed(() => {
+  const result = props.result
+  if (!result || props.analysisId == null) return null
+  if (result.evidence?.fileId != null) return { evidence: result.evidence, source: 'evidence' }
+  if (!result.evidence && result.concept && props.conceptLocation?.fileId != null) {
+    return { evidence: props.conceptLocation, source: 'concept', note: '개념이 나온 줄' }
+  }
+  return null
+})
+
+/** 채점 장식 칸 (AC30): 번호(40px) 왼쪽 위 16px에서 시작해 72px이 되게 빈 칸 크기·위치를 변형별로 둔다 */
+const PEN_BOX = {
+  circle: { at: 'top-[-5px] left-[-8px]', size: 'h-[50px] w-14' },
+  slash: { at: 'top-[-10px] left-[-12px]', size: 'h-[60px] w-16' },
+}
+const penBox = computed(() =>
+  props.result ? PEN_BOX[props.result.correct ? 'circle' : 'slash'] : null,
+)
 </script>
 
 <template>
@@ -96,25 +125,31 @@ const isMyWrong = (index) => index === props.result.selectedIndex && !props.resu
     class="relative flex min-w-0 flex-col gap-3 rounded-md border border-border bg-surface py-5 pr-4 pl-16 shadow-1 sm:py-6 sm:pr-6 sm:pl-[84px]"
     :data-question="question.id"
   >
-    <!-- 번호 동그라미. 채점 뒤 그 위에 ○(맞음)·／(틀림)를 그린다. 읽기는 아래 "n." · 정답/오답 글이 맡는다 -->
-    <span class="absolute top-5 left-3 sm:top-[22px] sm:left-6" aria-hidden="true">
-      <RedPen
-        v-if="result"
-        :variant="result.correct ? 'circle' : 'slash'"
-        :tone="result.correct ? 'ok' : 'pen'"
-        :play="markOn"
-        data-role="grade-pen"
-      >
-        <span
-          class="grid size-10 place-items-center rounded-full bg-surface-2 font-num text-lg font-bold text-text"
-          >{{ question.no }}</span
-        >
-      </RedPen>
+    <!-- 번호 동그라미. 채점 뒤 번호 왼쪽 위에서 시작하는 칸에 ○(맞음)·／(틀림)를 그린다 (AC30).
+         읽기는 아래 "n." · 정답/오답 글이 맡는다 -->
+    <span class="absolute top-5 left-3 size-10 sm:top-[22px] sm:left-6" aria-hidden="true">
       <span
-        v-else
         class="grid size-10 place-items-center rounded-full bg-surface-2 font-num text-lg font-bold text-text"
+        data-role="number"
         >{{ question.no }}</span
       >
+      <span
+        v-if="result"
+        class="pointer-events-none absolute flex"
+        :class="penBox.at"
+        aria-hidden="true"
+        data-role="grade-pen-box"
+        data-anchor="top-left"
+      >
+        <RedPen
+          :variant="result.correct ? 'circle' : 'slash'"
+          :tone="result.correct ? 'ok' : 'pen'"
+          :play="markOn"
+          data-role="grade-pen"
+        >
+          <span class="block" :class="penBox.size" />
+        </RedPen>
+      </span>
     </span>
     <p class="m-0 flex items-center gap-2 font-bold">
       <span class="sr-only">{{ question.no }}.</span>
@@ -207,6 +242,14 @@ const isMyWrong = (index) => index === props.result.selectedIndex && !props.resu
       >
         {{ result.explanation }}
       </p>
+      <EvidenceLink
+        v-if="evidenceLink"
+        :analysis-id="analysisId"
+        :evidence="evidenceLink.evidence"
+        :note="evidenceLink.note ?? ''"
+        data-part="evidence"
+        :data-source="evidenceLink.source"
+      />
       <p
         v-if="reviewLabel(result.review)"
         class="m-0 self-start text-sm"

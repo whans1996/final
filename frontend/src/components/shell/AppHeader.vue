@@ -4,6 +4,8 @@
 //   #account: 닉네임 메뉴·로그인 버튼, #menu-button: 640 미만 햄버거(비회원)
 // 좁은 폭에서는 검색 줄이 숨고 🔍 버튼을 누르면 헤더 아래로 펼쳐진다. 기본은 640 미만,
 // 메뉴 링크·로그인 버튼까지 한 줄에 넣는 비회원 헤더는 1024 미만(inlineSearchFrom="lg").
+// NU-3 AC13: 회원 셸은 로고와 검색 사이에 이동 경로(crumbs, utils/navItems.js breadcrumb)를 1024 이상에서 보이고,
+// 1280 미만은 묶음 이름을 빼고 화면 이름(+탭)만 보인다(테마에 xl 구간이 없어 min-[1280px]). 마지막 칸이 aria-current="page"다.
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Search, X } from 'lucide-vue-next'
@@ -17,6 +19,8 @@ const props = defineProps({
   inlineSearchFrom: { type: String, default: 'sm' },
   /** 회원 셸(AppShell)이면 true: 헤더 검색에 "내 분석" 대상이 더해진다 (WP-11 U6 AC5) */
   member: { type: Boolean, default: false },
+  /** 이동 경로 `[{ kind: 'group' | 'screen' | 'tab', label }]` (회원 셸, NU-3 AC13). 비면 그리지 않는다 */
+  crumbs: { type: Array, default: () => [] },
 })
 
 const searchOpen = ref(false)
@@ -53,6 +57,42 @@ const iconButton =
         >
       </RouterLink>
       <slot name="nav" />
+      <nav
+        v-if="crumbs.length"
+        aria-label="이동 경로"
+        class="hidden max-w-[22rem] min-w-0 shrink items-center lg:flex"
+        data-breadcrumb
+      >
+        <ol class="m-0 flex min-w-0 list-none items-center gap-1.5 p-0 text-sm">
+          <li
+            v-for="(crumb, i) in crumbs"
+            :key="`${crumb.kind}:${crumb.label}`"
+            :data-crumb="crumb.kind"
+            :class="[
+              'flex min-w-0 items-center gap-1.5',
+              crumb.kind === 'group' ? 'hidden min-[1280px]:flex' : '',
+            ]"
+          >
+            <span
+              v-if="i > 0"
+              aria-hidden="true"
+              :class="[
+                'text-text-muted',
+                i === 1 && crumbs[0].kind === 'group' ? 'hidden min-[1280px]:inline' : '',
+              ]"
+              >/</span
+            >
+            <span
+              :aria-current="i === crumbs.length - 1 ? 'page' : undefined"
+              :class="[
+                'truncate whitespace-nowrap',
+                i === crumbs.length - 1 ? 'font-semibold text-text' : 'text-text-muted',
+              ]"
+              >{{ crumb.label }}</span
+            >
+          </li>
+        </ol>
+      </nav>
       <div :class="[inlineClass, 'max-w-xl min-w-0 flex-1']">
         <HeaderSearch :member="member" />
       </div>

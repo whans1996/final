@@ -59,4 +59,10 @@ public record WrongNoteItemResponse(
                         allowableValues = {"MCQ", "OX", "CODE_BLANK"})
                 QuestionType type,
         @Schema(description = "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null", nullable = true)
-                String code) {}
+                String code,
+        @Schema(
+                        nullable = true,
+                        description =
+                                "문항 근거의 내 코드 위치 (NU-3 AC2, 채점 결과와 같은 규칙). 근거가 없거나 경로가 분석 파일에 없으면"
+                                        + " null, 인용을 원문에서 못 찾으면 줄만 null")
+                QuizEvidenceResponse evidence) {}
