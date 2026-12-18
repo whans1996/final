@@ -1134,8 +1134,19 @@ describe('AnalysisRequestView NU-3 (AC23·AC25)', () => {
     const { wrapper } = await mountRequest()
 
     expect(teamsApi.fetchMyTeams).toHaveBeenCalledTimes(1)
-    expect(wrapper.find('input[name="file"]').exists()).toBe(true)
+    await chooseFile(wrapper, zipFile())
     expect(wrapper.find('[data-message="zip-team"]').exists()).toBe(false)
+  })
+
+  it('NU3_AC23 팀 목록을 불러오는 동안에는 안내를 그리지 않는다 (팀 없는 회원에게 잠깐 보였다 사라지지 않게)', async () => {
+    let resolve
+    vi.mocked(teamsApi.fetchMyTeams).mockReturnValue(new Promise((r) => (resolve = r)))
+    const { wrapper } = await mountRequest()
+    expect(wrapper.find('[data-message="zip-team"]').exists()).toBe(false)
+
+    resolve([{ id: 3, name: '스터디' }])
+    await flushPromises()
+    expect(wrapper.find('[data-message="zip-team"]').exists()).toBe(true)
   })
 
   it('NU3_AC23 팀이 있는 회원은 지금처럼 ZIP 방식에서 안내를 본다', async () => {

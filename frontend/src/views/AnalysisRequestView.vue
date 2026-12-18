@@ -11,7 +11,7 @@
 // 프로젝트의 최신 커밋을 이미 같은 수준으로 분석했으면 요청 전에 같은 커밋 안내(AC20)를 보인다.
 // NU-1e AC-E6 (Q-Home-Analyze 보드 "분석 요청"): 입력 방식·설명 수준은 고르는 카드형 라디오(고른 카드는 파란 선·밑줄),
 // 1024 이상은 오른쪽 열에 "요청 전에 확인"(빠진 것 목록)과 "분석할 수 있는 코드"를 두고, 그보다 좁으면 한 줄로 쌓는다.
-// NU-3 AC23: 팀이 없는 회원에게는 ZIP의 팀 연결 안내를 보이지 않는다 (못 불러오면 보인다).
+// NU-3 AC23: 팀이 없는 회원에게는 ZIP의 팀 연결 안내를 보이지 않는다 (불러오는 동안은 숨기고, 못 불러오면 보인다).
 // NU-3 AC25: 확인 목록은 코드 위치 · 설명 수준 · 동의 순서이고 모두 ■이면 "요청할 수 있어요". 좁은 화면에서는 목록이
 // 요청 버튼 바로 위에 오도록 폼이 격자 전체를 감싸고 칸 순서를 입력 → 확인 → 버튼 → 지원 코드로 둔다.
 import { computed, nextTick, ref, useId, watch } from 'vue'
@@ -76,8 +76,9 @@ const typicalSeconds = ref(null)
 const latestCommit = ref(null)
 // ZIP 업로드 진행률 (0~100). 주소 요청이거나 아직 진행 이벤트가 없으면 null
 const uploadPercent = ref(null)
-// 내 팀이 있는지 (NU-3 AC23). 모르면(불러오는 중·실패) null이고 안내를 보인다
-const hasTeam = ref(null)
+// 내 팀 조회 상태 (NU-3 AC23): 'loading' | 'none' | 'has' | 'error'.
+// 불러오는 동안은 그리지 않아(팀 없는 회원에게 잠깐 보였다 사라지지 않게) 팀이 있거나 못 불러왔을 때만 안내한다
+const teamState = ref('loading')
 
 // ?projectId= 프로젝트 (P-1a AC15)
 const project = ref(null)
@@ -109,7 +110,7 @@ const branchMessage = computed(() => branchFormatError.value || fieldErrors.valu
 const subdirMessage = computed(() => subdirFormatError.value || fieldErrors.value.subdir)
 const scopeOk = computed(() => !branchFormatError.value && !subdirFormatError.value)
 const levelLabel = computed(() => LEVELS.find((l) => l.value === level.value)?.label ?? '')
-const showZipTeamNote = computed(() => hasTeam.value !== false)
+const showZipTeamNote = computed(() => teamState.value === 'has' || teamState.value === 'error')
 const estimateLabel = computed(() =>
   typicalSeconds.value == null
     ? ''
@@ -277,9 +278,9 @@ loadEstimate()
 async function loadTeams() {
   try {
     const teams = await fetchMyTeams()
-    if (Array.isArray(teams)) hasTeam.value = teams.length > 0
+    teamState.value = !Array.isArray(teams) ? 'error' : teams.length > 0 ? 'has' : 'none'
   } catch {
-    hasTeam.value = null
+    teamState.value = 'error'
   }
 }
 loadTeams()
@@ -433,14 +434,14 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
     </div>
 
     <!-- 폼이 격자 전체를 감싼다: 좁으면 입력 → 요청 전에 확인 → 요청 버튼 → 지원 코드 순서로 쌓이고 (NU-3 AC25),
-         1024 이상은 왼쪽 열에 입력·버튼, 오른쪽 열에 확인·지원 코드 -->
+         1024 이상은 왼쪽 열에 입력(1·2행)·버튼(3행), 오른쪽 열에 확인(1행)·지원 코드(2행). 2행을 1fr로 두어 입력 카드의 남는 높이가 2행으로 가고 지원 코드가 확인 바로 아래 붙는다 -->
     <form
-      class="grid grid-cols-1 items-start gap-x-7 gap-y-5 lg:grid-cols-[minmax(0,1fr)_380px]"
+      class="grid grid-cols-1 items-start gap-x-7 gap-y-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr_auto]"
       novalidate
       @submit.prevent="onSubmit"
     >
       <div
-        class="flex min-w-0 flex-col gap-5 rounded-md border border-border bg-surface p-6 shadow-1 lg:col-start-1 lg:row-start-1 dark:bg-surface-raised"
+        class="flex min-w-0 flex-col gap-5 rounded-md border border-border bg-surface p-6 shadow-1 lg:col-start-1 lg:row-span-2 lg:row-start-1 dark:bg-surface-raised"
       >
         <p v-if="formError" class="text-danger" role="alert">{{ formError }}</p>
         <!-- projectId 오류(저장소 주소가 다름·방식 불일치)는 고정된 입력 칸 대신 폼 위에 보인다 (P-1a AC5) -->
@@ -722,7 +723,7 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
         </p>
       </aside>
 
-      <div class="flex flex-col items-start gap-2 lg:col-start-1 lg:row-start-2">
+      <div class="flex flex-col items-start gap-2 lg:col-start-1 lg:row-start-3">
         <BaseButton
           type="submit"
           :disabled="!canSubmit"
