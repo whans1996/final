@@ -13,8 +13,9 @@ import FormField from '@/components/common/FormField.vue'
 import TeamCard from '@/components/team/TeamCard.vue'
 import TeamForm from '@/components/team/TeamForm.vue'
 
+// UX-1 (AU-1 AC63): 괄호 없는 짧은 문장 두 개
 const JOIN_SHARE_HINT =
-  "팀에 보이는 것: 닉네임·학습 수준·담당 폴더. 퀴즈 결과는 기본 '합계만'(팀 합계에만 들어가고 내 점수는 안 보여요). 팀 상세에서 바꿀 수 있어요"
+  '팀원에게는 닉네임·학습 수준·담당 폴더가 보여요. 퀴즈 점수는 팀 합계에만 들어가고, 팀 상세에서 바꿀 수 있어요.'
 
 const route = useRoute()
 const router = useRouter()
@@ -170,7 +171,13 @@ async function onJoin() {
           <p v-if="joinError" class="text-danger" role="alert" data-error="form">
             {{ joinError }}
           </p>
-          <div class="flex justify-end">
+          <div class="flex items-center justify-end gap-3">
+            <span
+              v-if="!joinCode.trim()"
+              class="text-sm text-text-muted"
+              data-role="join-disabled-hint"
+              >초대 코드를 입력하면 켜져요</span
+            >
             <BaseButton type="submit" :disabled="!joinCode.trim() || joining">가입</BaseButton>
           </div>
         </form>

@@ -22,7 +22,9 @@ const props = defineProps({
 const emit = defineEmits(['click'])
 
 const VARIANTS = {
-  primary: 'bg-primary text-on-solid hover:bg-primary/90',
+  // UX-1 (AU-1 AC63): 꺼진 주 버튼은 흐린 파랑 대신 회색 (눌러도 되는 버튼처럼 보였다)
+  primary:
+    'bg-primary text-on-solid hover:bg-primary/90 disabled:bg-border disabled:text-text-muted disabled:opacity-100',
   secondary: 'border border-border bg-surface text-text hover:bg-bg',
   ghost: 'bg-transparent text-text hover:bg-text/5',
   danger: 'bg-danger text-on-solid hover:bg-danger/90',
@@ -39,7 +41,8 @@ const SIZES = {
 const classes = computed(() => [
   'inline-flex items-center justify-center gap-2 rounded-sm font-semibold no-underline',
   'transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-  'disabled:cursor-not-allowed disabled:opacity-50',
+  'disabled:cursor-not-allowed',
+  props.variant === 'primary' ? '' : 'disabled:opacity-50',
   VARIANTS[props.variant],
   SIZES[props.size],
 ])
