@@ -451,7 +451,10 @@ public final class ExplainPrompts {
             int maxChars,
             int readmeMaxChars) {
         int metaChars = maxChars / META_SHARE;
-        String buildSummary = buildSummary(index, StackDetector.detectIndex(index), unsupported);
+        // AU-1 AC13: 기능 단서(API 묶음·모듈·진입점/라이브러리 단서)를 빌드 요약 앞에 둔다
+        String hints = limitLines(featureHints(index, apis), Math.min(600, metaChars / 2));
+        String build = buildSummary(index, StackDetector.detectIndex(index), unsupported);
+        String buildSummary = hints.isEmpty() ? build : hints + "\n" + build;
         String readme = readme(index, Math.min(readmeMaxChars, metaChars));
         String fileTree =
                 limitLines(
@@ -513,6 +516,130 @@ public final class ExplainPrompts {
             }
         }
         return new OverviewInput(readme, fileTree, apiLines, sources.toString(), buildSummary);
+    }
+
+    private static final Pattern MAIN_METHOD = Pattern.compile("static\\s+void\\s+main\\s*\\(");
+    private static final Pattern ENTRY_PATH =
+            Pattern.compile("(?:^|/)(?:src/main\\.[jt]s|(?:main|app|manage)\\.py|main\\.go)$");
+    private static final Pattern LIBRARY_DIR =
+            Pattern.compile(
+                    "(?i)[\\w.-]*-starter|[\\w.-]*autoconfigure[\\w.-]*|samples?|examples?");
+
+    /**
+     * 개요의 기능 단서 (AU-1 AC13): API 경로 묶음 상위 5개, 최상위 폴더와 Java 주요 패키지, 실행 진입점 유무, {@code
+     * *-starter}·{@code autoconfigure}·{@code samples} 폴더. 개요가 "controller → service" 같은 일반론 대신 이
+     * 저장소의 기능 이름으로 쓰고, 라이브러리·샘플을 구분하게 한다.
+     */
+    static List<String> featureHints(List<AnalysisFile> index, List<ApiEndpoint> apis) {
+        List<String> lines = new ArrayList<>();
+        Map<String, Integer> groups = new HashMap<>();
+        apis.forEach(a -> groups.merge(apiGroup(a.path()), 1, Integer::sum));
+        String apiTop = top(groups, 5, "개");
+        if (!apiTop.isEmpty()) {
+            lines.add("API 묶음(상위 5): " + apiTop);
+        }
+        Map<String, Integer> dirs = new HashMap<>();
+        Map<String, Integer> packages = new HashMap<>();
+        List<List<String>> javaDirs = new ArrayList<>();
+        Set<String> libraryDirs = new java.util.TreeSet<>();
+        List<String> entries = new ArrayList<>();
+        for (AnalysisFile f : index) {
+            String path = f.getPath();
+            if (path == null) {
+                continue;
+            }
+            List<String> parts = List.of(path.split("/"));
+            if (parts.size() > 1) {
+                dirs.merge(parts.get(0), 1, Integer::sum);
+            }
+            for (String dir : parts.subList(0, Math.max(0, parts.size() - 1))) {
+                if (LIBRARY_DIR.matcher(dir).matches()) {
+                    libraryDirs.add(dir);
+                }
+            }
+            int java = path.indexOf("src/main/java/");
+            if (java >= 0) {
+                List<String> pkg = List.of(path.substring(java + 14).split("/"));
+                javaDirs.add(pkg.subList(0, pkg.size() - 1));
+            }
+            String content = f.getContent();
+            if (entries.size() < 5
+                    && (ENTRY_PATH.matcher(path).find()
+                            || content != null
+                                    && (content.contains("@SpringBootApplication")
+                                            || MAIN_METHOD.matcher(content).find()))) {
+                entries.add(escapeDelimiters(path));
+            }
+        }
+        int common = commonPrefix(javaDirs);
+        javaDirs.stream()
+                .filter(d -> d.size() > common)
+                .forEach(d -> packages.merge(d.get(common), 1, Integer::sum));
+        String dirTop = top(dirs, 8, "개 파일");
+        if (!dirTop.isEmpty()) {
+            lines.add("최상위 폴더: " + dirTop);
+        }
+        String pkgTop = top(packages, 12, "개");
+        if (!pkgTop.isEmpty()) {
+            lines.add("주요 Java 패키지: " + pkgTop);
+        }
+        lines.add(
+                entries.isEmpty()
+                        ? "실행 진입점: 없음 (main·앱 시작 파일이 없으면 라이브러리일 수 있음)"
+                        : "실행 진입점: " + String.join(", ", entries));
+        if (!libraryDirs.isEmpty()) {
+            lines.add(
+                    "라이브러리·예제 폴더: "
+                            + escapeDelimiters(
+                                    libraryDirs.stream()
+                                            .limit(8)
+                                            .collect(Collectors.joining(", "))));
+        }
+        return lines;
+    }
+
+    /** {@code /api/analyses/{id}} → {@code /api/analyses}: 앞 버전·api 접두사 뒤 첫 이름까지. */
+    static String apiGroup(String path) {
+        List<String> parts = new ArrayList<>();
+        for (String seg : (path == null ? "" : path).split("/")) {
+            if (seg.isEmpty() || seg.startsWith("{") || seg.startsWith(":")) {
+                continue;
+            }
+            parts.add(seg);
+            boolean prefix = seg.equals("api") || seg.matches("v\\d+");
+            if (!prefix) {
+                break;
+            }
+        }
+        return "/" + String.join("/", parts);
+    }
+
+    private static int commonPrefix(List<List<String>> dirs) {
+        if (dirs.isEmpty()) {
+            return 0;
+        }
+        List<String> first = dirs.get(0);
+        int k = first.size();
+        for (List<String> d : dirs) {
+            int i = 0;
+            while (i < Math.min(k, d.size()) && d.get(i).equals(first.get(i))) {
+                i++;
+            }
+            k = i;
+        }
+        return k;
+    }
+
+    private static String top(Map<String, Integer> counts, int limit, String unit) {
+        return escapeDelimiters(
+                counts.entrySet().stream()
+                        .sorted(
+                                Map.Entry.<String, Integer>comparingByValue()
+                                        .reversed()
+                                        .thenComparing(Map.Entry.comparingByKey()))
+                        .limit(limit)
+                        .map(e -> e.getKey() + " " + e.getValue() + unit)
+                        .collect(Collectors.joining(", ")));
     }
 
     /**
