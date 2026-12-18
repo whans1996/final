@@ -498,4 +498,31 @@ class CodeQuestionControllerTest extends AnalysisTestSupport {
                                 me))
                 .isEqualTo(2L);
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "entry, 이 프로젝트는 어디서 시작하나요?",
+        "storage, 데이터는 어디에 저장되나요?",
+        "errors, 오류는 어떻게 처리하나요?"
+    })
+    void AU1_AC14_추천_질문은_검색_근거가_비어도_진입점_선별_파일로_답한다(String preset, String text) throws Exception {
+        long me = createUser("au1qa" + preset, "BEGINNER");
+        long id = sample(me);
+
+        ask(me, id, "{\"question\":\"" + text + "\",\"presetKey\":\"" + preset + "\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.found").value(true))
+                .andExpect(jsonPath("$.citations[0].path").value("src/order/OrderService.java"));
+    }
+
+    @Test
+    void AU1_AC14_개요형_질문은_미리_정한_질문이_아니어도_진입점으로_답하고_무관한_질문은_그대로다() throws Exception {
+        long me = createUser("au1qa4", "BEGINNER");
+        long id = sample(me);
+
+        ask(me, id, "{\"question\":\"이 프로젝트 전체 흐름은?\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.found").value(true));
+        ask(me, id, "{\"question\":\"zebra quantum\"}").andExpect(jsonPath("$.found").value(false));
+    }
 }

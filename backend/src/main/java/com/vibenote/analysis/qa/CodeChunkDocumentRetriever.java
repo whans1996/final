@@ -2,9 +2,11 @@ package com.vibenote.analysis.qa;
 
 import com.vibenote.common.mybatis.LikeEscape;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.rag.Query;
 import org.springframework.ai.rag.retrieval.search.DocumentRetriever;
@@ -97,6 +99,62 @@ public class CodeChunkDocumentRetriever implements DocumentRetriever {
         if (pinned != null) out.add(pinned);
         for (CodeChunk c : ranked) {
             if (pinned == null || !c.sameRange(pinned)) out.add(c);
+        }
+        if (out.isEmpty() && overviewType(search, presetKey)) {
+            // AU-1 AC14: 개요형 질문은 검색 근거가 비어도 진입점·선별 파일 앞부분을 근거로 넣는다
+            out.addAll(fallback(mapper.findAllFiles(analysisId, selectedOnly), presetKey));
+        }
+        return out;
+    }
+
+    /** 개요형 질문 (미리 정한 질문, 시작·구조·흐름·읽는 순서·무엇을 하는지). */
+    private static final Pattern OVERVIEW_QUESTION =
+            Pattern.compile(
+                    "어디서\\s*시작|시작점|진입점|구조|전체\\s*흐름|흐름은|읽는\\s*순서|무엇을\\s*하는|뭐\\s*하는|어떤\\s*프로젝트");
+
+    static boolean overviewType(String question, String presetKey) {
+        return presetKey != null || question != null && OVERVIEW_QUESTION.matcher(question).find();
+    }
+
+    private static final Pattern ENTRY_FILE =
+            Pattern.compile(
+                    "(?i)(?:^|/)(?:\\w*Application\\.(?:java|kt)|Main\\.(?:java|kt)|main\\.[jt]s|App\\.vue"
+                        + "|router(?:/index)?\\.[jt]s|(?:main|app|manage)\\.py|main\\.go)$");
+    private static final Map<String, Pattern> PRESET_FILE =
+            Map.of(
+                    "storage",
+                            Pattern.compile("(?i)(mapper|repository|dao|schema|migration|entity)"),
+                    "errors", Pattern.compile("(?i)(exception|error|advice|handler)"));
+    static final int FALLBACK_CHUNKS = 4;
+
+    /**
+     * 대체 근거 (AU-1 AC14): 미리 정한 질문에 맞는 파일(저장·오류) → 실행 진입점(main 클래스, FE {@code main.js}·router) → 선별
+     * 파일 순으로 파일 앞부분 조각을 {@value #FALLBACK_CHUNKS}개까지.
+     */
+    static List<CodeChunk> fallback(List<QaFile> files, String presetKey) {
+        List<QaFile> ordered = new ArrayList<>();
+        Pattern preset = presetKey == null ? null : PRESET_FILE.get(presetKey);
+        if (preset != null) {
+            files.stream().filter(f -> preset.matcher(f.path()).find()).forEach(ordered::add);
+        }
+        files.stream()
+                .filter(
+                        f ->
+                                ENTRY_FILE.matcher(f.path()).find()
+                                        || f.content() != null
+                                                && f.content().contains("@SpringBootApplication"))
+                .forEach(ordered::add);
+        files.stream().filter(QaFile::selected).forEach(ordered::add);
+        List<CodeChunk> out = new ArrayList<>();
+        Set<Long> seen = new HashSet<>();
+        for (QaFile f : ordered) {
+            if (out.size() >= FALLBACK_CHUNKS) {
+                break;
+            }
+            CodeChunk chunk = seen.add(f.id()) ? ChunkRetriever.pin(f, null, null) : null;
+            if (chunk != null) {
+                out.add(chunk);
+            }
         }
         return out;
     }
