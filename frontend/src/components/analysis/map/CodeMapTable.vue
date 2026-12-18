@@ -3,7 +3,7 @@
 // 파일(파일 탭 링크 ?tab=files&file=<id>) · 층 · 나가는 연결 · 들어오는 연결 · 미확인 연결.
 // 연결 수 옆에 종류(utils/structure.js edgeTypeLabel)를 글자로 붙인다. 열 머리의 버튼으로 정렬하고(aria-sort),
 // 파일 이름·경로 검색으로 거른다. 정렬 버튼·링크·검색 칸 모두 키보드로 다룬다.
-// 코드 지도 탭의 "표로 보기" 토글 연결(AC39)은 AX-1 머지 뒤에 한다 (여기서는 컴포넌트만).
+// 코드 지도 탭(AnalysisStructureTab)의 "표로 보기"가 이 컴포넌트를 연다 (AC39).
 import { computed, ref, useId } from 'vue'
 import { RouterLink } from 'vue-router'
 import { LAYER_ORDER, layerLabel } from '@/utils/layers'

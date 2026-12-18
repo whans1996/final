@@ -10,13 +10,17 @@
 // 제출 근처에 "보통 약 n분 걸려요"(AC21), ZIP 방식이면 팀 프로젝트에 연결되지 않는다는 안내(AC26),
 // 프로젝트의 최신 커밋을 이미 같은 수준으로 분석했으면 요청 전에 같은 커밋 안내(AC20)를 보인다.
 // NU-1e AC-E6 (Q-Home-Analyze 보드 "분석 요청"): 입력 방식·설명 수준은 고르는 카드형 라디오(고른 카드는 파란 선·밑줄),
-// 1024 이상은 오른쪽 열에 "요청 전에 확인"(빠진 것 목록)과 "분석할 수 있는 코드"를 두고, 그보다 좁으면 폼 아래로 쌓는다.
+// 1024 이상은 오른쪽 열에 "요청 전에 확인"(빠진 것 목록)과 "분석할 수 있는 코드"를 두고, 그보다 좁으면 한 줄로 쌓는다.
+// NU-3 AC23: 팀이 없는 회원에게는 ZIP의 팀 연결 안내를 보이지 않는다 (불러오는 동안은 숨기고, 못 불러오면 보인다).
+// NU-3 AC25: 확인 목록은 코드 위치 · 설명 수준 · 동의 순서이고 모두 ■이면 "요청할 수 있어요". 좁은 화면에서는 목록이
+// 요청 버튼 바로 위에 오도록 폼이 격자 전체를 감싸고 칸 순서를 입력 → 확인 → 버튼 → 지원 코드로 둔다.
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { createAnalysis, fetchAnalysisEstimate } from '@/api/analyses'
 import { fetchLatestCommit, fetchProject } from '@/api/projects'
+import { fetchMyTeams } from '@/api/teams'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { LEVELS } from '@/utils/authValidation'
@@ -72,6 +76,9 @@ const typicalSeconds = ref(null)
 const latestCommit = ref(null)
 // ZIP 업로드 진행률 (0~100). 주소 요청이거나 아직 진행 이벤트가 없으면 null
 const uploadPercent = ref(null)
+// 내 팀 조회 상태 (NU-3 AC23): 'loading' | 'none' | 'has' | 'error'.
+// 불러오는 동안은 그리지 않아(팀 없는 회원에게 잠깐 보였다 사라지지 않게) 팀이 있거나 못 불러왔을 때만 안내한다
+const teamState = ref('loading')
 
 // ?projectId= 프로젝트 (P-1a AC15)
 const project = ref(null)
@@ -102,6 +109,8 @@ const subdirFormatError = computed(() =>
 const branchMessage = computed(() => branchFormatError.value || fieldErrors.value.branch)
 const subdirMessage = computed(() => subdirFormatError.value || fieldErrors.value.subdir)
 const scopeOk = computed(() => !branchFormatError.value && !subdirFormatError.value)
+const levelLabel = computed(() => LEVELS.find((l) => l.value === level.value)?.label ?? '')
+const showZipTeamNote = computed(() => teamState.value === 'has' || teamState.value === 'error')
 const estimateLabel = computed(() =>
   typicalSeconds.value == null
     ? ''
@@ -125,6 +134,7 @@ const canSubmit = computed(
     hasSource.value &&
     urlFormatOk.value &&
     scopeOk.value &&
+    !!levelLabel.value &&
     consent.value &&
     !submitting.value &&
     !aiUsage.isBlocked('ANALYSIS') &&
@@ -150,6 +160,11 @@ const checklist = computed(() => {
     rows.push({ key: 'scope', text: '브랜치·폴더 형식을 확인해 주세요 (고급 칸)', done: false })
   }
   rows.push({
+    key: 'level',
+    text: levelLabel.value ? `설명 수준: ${levelLabel.value}` : '설명 수준을 골라 주세요',
+    done: !!levelLabel.value,
+  })
+  rows.push({
     key: 'consent',
     text: consent.value ? '외부 AI 전송에 동의했어요' : '외부 AI 전송에 동의해 주세요',
     done: consent.value,
@@ -157,6 +172,7 @@ const checklist = computed(() => {
   for (const text of blockers.value) rows.push({ key: text, text, done: false })
   return rows
 })
+const ready = computed(() => !submitting.value && checklist.value.every((row) => row.done))
 const missing = computed(() =>
   submitting.value ? [] : checklist.value.filter((row) => !row.done).map((row) => row.text),
 )
@@ -257,6 +273,17 @@ async function loadEstimate() {
   }
 }
 loadEstimate()
+
+// 안내 하나를 위한 조회라 실패하면 안내를 그대로 둔다 (AC23)
+async function loadTeams() {
+  try {
+    const teams = await fetchMyTeams()
+    teamState.value = !Array.isArray(teams) ? 'error' : teams.length > 0 ? 'has' : 'none'
+  } catch {
+    teamState.value = 'error'
+  }
+}
+loadTeams()
 
 // 같은 화면에서 쿼리만 바뀌는 경우(프로젝트 → 메뉴의 "분석 요청")도 따라간다. 다른 화면으로 떠나는 중이면 건드리지 않는다
 watch(
@@ -406,11 +433,15 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
       </p>
     </div>
 
-    <div class="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_380px]">
-      <form
-        class="flex min-w-0 flex-col gap-5 rounded-md border border-border bg-surface p-6 shadow-1 dark:bg-surface-raised"
-        novalidate
-        @submit.prevent="onSubmit"
+    <!-- 폼이 격자 전체를 감싼다: 좁으면 입력 → 요청 전에 확인 → 요청 버튼 → 지원 코드 순서로 쌓이고 (NU-3 AC25),
+         1024 이상은 왼쪽 열에 입력(1·2행)·버튼(3행), 오른쪽 열에 확인(1행)·지원 코드(2행). 2행을 1fr로 두어 입력 카드의 남는 높이가 2행으로 가고 지원 코드가 확인 바로 아래 붙는다 -->
+    <form
+      class="grid grid-cols-1 items-start gap-x-7 gap-y-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr_auto]"
+      novalidate
+      @submit.prevent="onSubmit"
+    >
+      <div
+        class="flex min-w-0 flex-col gap-5 rounded-md border border-border bg-surface p-6 shadow-1 lg:col-start-1 lg:row-span-2 lg:row-start-1 dark:bg-surface-raised"
       >
         <p v-if="formError" class="text-danger" role="alert">{{ formError }}</p>
         <!-- projectId 오류(저장소 주소가 다름·방식 불일치)는 고정된 입력 칸 대신 폼 위에 보인다 (P-1a AC5) -->
@@ -540,7 +571,10 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
           <small v-else class="text-sm font-normal text-text-muted">
             하루 5회 · ZIP {{ MAX_ZIP_MB }}MB 이하 · 큰 프로젝트는 중요한 파일 30개를 골라 설명해요
           </small>
-          <small class="text-sm font-normal text-text-muted" data-message="zip-team"
+          <small
+            v-if="showZipTeamNote"
+            class="text-sm font-normal text-text-muted"
+            data-message="zip-team"
             >ZIP 분석은 팀 프로젝트에 연결되지 않아요. 팀과 함께 보려면 저장소 주소로
             분석하세요.</small
           >
@@ -652,78 +686,81 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
             {{ fieldErrors.consent }}
           </small>
         </div>
+      </div>
 
-        <div class="flex flex-col items-start gap-2">
-          <BaseButton
-            type="submit"
-            :disabled="!canSubmit"
-            :loading="submitting"
-            :loading-label="submitLoadingLabel"
-            :aria-describedby="submitDescribedBy"
-          >
-            분석 요청
-          </BaseButton>
-          <AiRemainingNote id="ai-remaining-analysis" kind="ANALYSIS" fresh />
-          <p v-if="estimateLabel" class="m-0 text-sm text-text-muted" data-message="estimate">
-            {{ estimateLabel }}
-          </p>
-        </div>
-      </form>
-
-      <aside class="flex flex-col gap-4 lg:sticky lg:top-18" aria-label="요청 도움말">
-        <section
-          class="flex flex-col gap-1 rounded-md border border-border bg-surface p-5 shadow-1 dark:bg-surface-raised"
-          aria-labelledby="request-check-heading"
+      <aside
+        class="flex flex-col gap-1 rounded-md border border-border bg-surface p-5 shadow-1 lg:col-start-2 lg:row-start-1 dark:bg-surface-raised"
+        aria-labelledby="request-check-heading"
+      >
+        <h2 id="request-check-heading" class="m-0 text-lg">요청 전에 확인</h2>
+        <ul
+          id="missing-list"
+          class="m-0 flex list-none flex-col ps-0 text-text-muted"
+          data-section="missing"
         >
-          <h2 id="request-check-heading" class="m-0 text-lg">요청 전에 확인</h2>
-          <ul
-            id="missing-list"
-            class="m-0 flex list-none flex-col ps-0 text-text-muted"
-            data-section="missing"
+          <li
+            v-for="row in checklist"
+            :key="row.key"
+            class="flex gap-2.5 border-t border-border py-2 first:border-t-0"
+            :class="{ 'text-text': !row.done }"
+            :data-row="row.key"
+            :data-done="row.done ? 'true' : 'false'"
           >
-            <li
-              v-for="row in checklist"
-              :key="row.key"
-              class="flex gap-2.5 border-t border-border py-2 first:border-t-0"
-              :class="{ 'text-text': !row.done }"
-              :data-done="row.done ? 'true' : 'false'"
+            <span
+              aria-hidden="true"
+              class="font-mono"
+              :class="row.done ? 'text-success' : 'text-text-muted'"
+              >{{ row.done ? '■' : '□' }}</span
             >
-              <span
-                aria-hidden="true"
-                class="font-mono"
-                :class="row.done ? 'text-success' : 'text-text-muted'"
-                >{{ row.done ? '■' : '□' }}</span
-              >
-              <span
-                ><span class="sr-only">{{ row.done ? '됨: ' : '남음: ' }}</span
-                >{{ row.text }}</span
-              >
-            </li>
-          </ul>
-        </section>
-        <section
-          class="rounded-md border border-border bg-surface p-5 shadow-1 dark:bg-surface-raised"
-        >
-          <BaseDisclosure label="분석할 수 있는 코드" data-section="supported-stacks">
-            <div class="flex flex-col gap-2 text-sm">
-              <p class="m-0">구조와 실행 흐름까지 봐요</p>
-              <ul class="m-0 flex flex-col gap-1 ps-5">
-                <li v-for="stack in STRUCTURE_STACKS" :key="stack.name">
-                  {{ stack.name }} <span class="text-text-muted">{{ stack.files.join(' ') }}</span>
-                </li>
-              </ul>
-              <p class="m-0">
-                설명·요약만 해요 <span class="text-text-muted">{{ SUMMARY_ONLY.join(' ') }}</span>
-              </p>
-              <p class="m-0 text-text-muted">{{ UNREAD_NOTE }}</p>
-              <p class="m-0 text-text-muted">
-                ZIP {{ MAX_ZIP_MB }}MB 이하 · 주소는 {{ REPO_HOSTS.join('·') }} 공개 저장소.
-                {{ PRIVATE_REPO_NOTE }}
-              </p>
-            </div>
-          </BaseDisclosure>
-        </section>
+            <span
+              ><span class="sr-only">{{ row.done ? '됨: ' : '남음: ' }}</span
+              >{{ row.text }}</span
+            >
+          </li>
+        </ul>
+        <p v-if="ready" class="m-0 pt-1 text-sm font-semibold text-success" data-message="ready">
+          요청할 수 있어요
+        </p>
       </aside>
-    </div>
+
+      <div class="flex flex-col items-start gap-2 lg:col-start-1 lg:row-start-3">
+        <BaseButton
+          type="submit"
+          :disabled="!canSubmit"
+          :loading="submitting"
+          :loading-label="submitLoadingLabel"
+          :aria-describedby="submitDescribedBy"
+        >
+          분석 요청
+        </BaseButton>
+        <AiRemainingNote id="ai-remaining-analysis" kind="ANALYSIS" fresh />
+        <p v-if="estimateLabel" class="m-0 text-sm text-text-muted" data-message="estimate">
+          {{ estimateLabel }}
+        </p>
+      </div>
+
+      <section
+        class="rounded-md border border-border bg-surface p-5 shadow-1 lg:col-start-2 lg:row-start-2 dark:bg-surface-raised"
+      >
+        <BaseDisclosure label="분석할 수 있는 코드" data-section="supported-stacks">
+          <div class="flex flex-col gap-2 text-sm">
+            <p class="m-0">구조와 실행 흐름까지 봐요</p>
+            <ul class="m-0 flex flex-col gap-1 ps-5">
+              <li v-for="stack in STRUCTURE_STACKS" :key="stack.name">
+                {{ stack.name }} <span class="text-text-muted">{{ stack.files.join(' ') }}</span>
+              </li>
+            </ul>
+            <p class="m-0">
+              설명·요약만 해요 <span class="text-text-muted">{{ SUMMARY_ONLY.join(' ') }}</span>
+            </p>
+            <p class="m-0 text-text-muted">{{ UNREAD_NOTE }}</p>
+            <p class="m-0 text-text-muted">
+              ZIP {{ MAX_ZIP_MB }}MB 이하 · 주소는 {{ REPO_HOSTS.join('·') }} 공개 저장소.
+              {{ PRIVATE_REPO_NOTE }}
+            </p>
+          </div>
+        </BaseDisclosure>
+      </section>
+    </form>
   </section>
 </template>
