@@ -105,11 +105,63 @@ class QuizGeneratorTest {
 
     @Test
     void AC4_형식이_두_번_다_틀리면_빈_결과() {
+        // AU-1 AC4: 유효 문항이 1개라도 있으면 형식 오류가 아니므로, 두 번 다 유효 문항 0개인 응답으로 바꿨다
         FakeLlmClient llm =
-                new FakeLlmClient().answer(questions(valid(4))).answer("{\"questions\": 1}");
+                new FakeLlmClient().answer("{\"questions\": []}").answer("{\"questions\": 1}");
 
         assertThat(generate(llm, Level.JUNIOR)).isEmpty();
         assertThat(llm.requests).hasSize(2);
+    }
+
+    // ── AU-1 AC4: 모자라면 남은 문항을 살리고 모자란 수만 다시 만든다 ──
+
+    @Test
+    void AU1_AC4_유효_문항이_min보다_적으면_모자란_수만_더_받아_합친다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(questions(valid(3)))
+                        .answer(questions(List.of(item(4, "null"), item(5, "null"))))
+                        .answer(allUnique(5));
+
+        List<GeneratedQuestion> result = generate(llm, Level.JUNIOR);
+
+        assertThat(questionTexts(result)).containsExactly("질문 1", "질문 2", "질문 3", "질문 4", "질문 5");
+        assertThat(llm.requests)
+                .extracting(r -> r.stage())
+                .containsExactly(LlmStage.QUIZ, LlmStage.QUIZ, LlmStage.QUIZ_CHECK);
+        assertThat(llm.requests.get(1).prompt())
+                .contains("## 문항 더 만들기")
+                .contains("정확히 2개")
+                .contains("질문 1");
+    }
+
+    @Test
+    void AU1_AC4_보충이_실패해도_남은_문항으로_계속한다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(questions(valid(2)))
+                        .answer("not json")
+                        .answer("not json")
+                        .answer(allUnique(2));
+
+        List<GeneratedQuestion> result = generate(llm, Level.JUNIOR);
+
+        assertThat(questionTexts(result)).containsExactly("질문 1", "질문 2");
+        assertThat(llm.requests)
+                .extracting(r -> r.stage())
+                .containsExactly(LlmStage.QUIZ, LlmStage.QUIZ, LlmStage.QUIZ, LlmStage.QUIZ_CHECK);
+    }
+
+    @Test
+    void AU1_AC4_보충에서_이미_있는_질문과_같은_문항은_빼고_합친다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(questions(valid(4)))
+                        .answer(questions(List.of(item(4, "null"), item(6, "null"))))
+                        .answer(allUnique(5));
+
+        assertThat(questionTexts(generate(llm, Level.JUNIOR)))
+                .containsExactly("질문 1", "질문 2", "질문 3", "질문 4", "질문 6");
     }
 
     @Test

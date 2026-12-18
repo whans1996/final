@@ -11,12 +11,16 @@ import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
 import com.vibenote.llm.LlmUnavailableException;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * 분석의 퀴즈를 LLM으로 만든다 (F-14 AC2·AC4). 형식 오류는 1회 재시도하고, 두 번 다 틀리거나 LLM이 응답하지 못하면 퀴즈 없이 계속하도록 빈 목록을
@@ -146,20 +150,16 @@ public class QuizGenerator {
                                         "files", input.files(),
                                         "perFileMax", QuizPrompts.perFileMax(input.sources(), max)))
                         + extra;
+        // AU-1 AC4: 기본 퀴즈는 유효 문항이 1개라도 있으면 받고, min보다 모자란 수만 한 번 더 받아 합친다 (남은 문항을 버리지 않는다)
+        boolean topUp = extra.isEmpty() && min > 1;
+        int firstMin = topUp ? 1 : min;
         List<GeneratedQuestion> questions;
         try {
             questions =
                     LlmJsonCall.call(
                                     llm,
                                     request(LlmStage.QUIZ, analysis, prompt),
-                                    root ->
-                                            QuizResponseParser.parse(
-                                                    root,
-                                                    input.conceptIds(),
-                                                    input.sources(),
-                                                    analysis.getId(),
-                                                    min,
-                                                    max))
+                                    root -> parse(analysis, input, root, firstMin, max))
                             .orElseGet(
                                     () -> {
                                         if (strict) {
@@ -176,10 +176,76 @@ public class QuizGenerator {
             log.warn("분석 {} 퀴즈 생성: LLM 실패로 퀴즈 없이 계속 ({})", analysis.getId(), e.getErrorCode());
             return new Result(List.of(), 0, false);
         }
+        if (topUp && !questions.isEmpty() && questions.size() < min) {
+            questions = topUp(analysis, input, prompt, questions, min);
+        }
         if (questions.isEmpty()) {
             return new Result(List.of(), 0, false);
         }
         return check(analysis, projectName, input, questions);
+    }
+
+    /** 응답을 파싱하고 버린 이유를 규칙별로 남긴다 (AU-1 AC1). 유효 문항이 {@code min}보다 적으면 형식 오류. */
+    private static List<GeneratedQuestion> parse(
+            Analysis analysis, QuizPrompts.Input input, JsonNode root, int min, int max) {
+        QuizResponseParser.Parsed parsed =
+                QuizResponseParser.parseAll(
+                        root, input.conceptIds(), input.sources(), analysis.getId(), max);
+        if (!parsed.dropped().isEmpty() || parsed.lengthWarnings() > 0) {
+            log.info("분석 {} 퀴즈 문항 검사: {}", analysis.getId(), parsed.summary());
+        }
+        if (parsed.questions().size() < min) {
+            throw new LlmJsonCall.InvalidResponseException(
+                    "유효 문항 " + parsed.questions().size() + "개 (" + parsed.summary() + ")");
+        }
+        return parsed.questions();
+    }
+
+    /**
+     * 모자란 수만 "문항 더 만들기" 지시로 한 번 더 받아 뒤에 붙인다 (AU-1 AC4). 이미 있는 질문과 같은 문항은 뺀다. 보충이 실패하면 있는 문항 그대로다.
+     */
+    private List<GeneratedQuestion> topUp(
+            Analysis analysis,
+            QuizPrompts.Input input,
+            String basePrompt,
+            List<GeneratedQuestion> questions,
+            int min) {
+        int need = min - questions.size();
+        List<String> asked = questions.stream().map(GeneratedQuestion::question).toList();
+        String prompt = basePrompt + QuizPrompts.moreSection(need, QuizDifficulty.NORMAL, asked);
+        List<GeneratedQuestion> more;
+        try {
+            more =
+                    LlmJsonCall.call(
+                                    llm,
+                                    request(LlmStage.QUIZ, analysis, prompt),
+                                    // 겹친 문항을 빼고도 채울 수 있게 넉넉히 읽고 아래에서 need개만 붙인다
+                                    root -> parse(analysis, input, root, 1, min))
+                            .orElse(List.of());
+        } catch (BusinessException e) {
+            log.warn(
+                    "분석 {} 퀴즈 보충: LLM 실패로 {}문항으로 계속 ({})",
+                    analysis.getId(),
+                    questions.size(),
+                    e.getErrorCode());
+            return questions;
+        }
+        Set<String> seen = new HashSet<>(asked);
+        List<GeneratedQuestion> merged = new ArrayList<>(questions);
+        for (GeneratedQuestion q : more) {
+            if (merged.size() >= min) {
+                break;
+            }
+            if (seen.add(q.question())) {
+                merged.add(q);
+            }
+        }
+        log.info(
+                "분석 {} 퀴즈 보충: {}문항 + {}문항",
+                analysis.getId(),
+                questions.size(),
+                merged.size() - questions.size());
+        return merged;
     }
 
     private Result check(
