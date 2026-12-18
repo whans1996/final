@@ -172,7 +172,12 @@ class AnalysisPipelineTest extends AnalysisTestSupport {
                                 String.class,
                                 id))
                 .containsExactlyElementsOf(
-                        quizFixture.valueStream().map(q -> q.path("question").asString()).toList());
+                        // AU-1 AC6: fixture에 섞은 규칙 위반 문항("파서가 버림")은 저장되지 않는다
+                        quizFixture
+                                .valueStream()
+                                .map(q -> q.path("question").asString())
+                                .filter(q -> !q.contains("파서가 버림"))
+                                .toList());
     }
 
     @Test
