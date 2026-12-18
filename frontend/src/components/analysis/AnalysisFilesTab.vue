@@ -582,8 +582,8 @@ watch(
           >
             <BaseBadge data-badge="truncated">앞부분만 읽음</BaseBadge>
             <span data-notice="truncated"
-              >AI는 앞 {{ (file.aiReadChars ?? 0).toLocaleString('ko-KR') }}자만 읽고
-              설명했어요</span
+              >AI는 import를 빼고 본문 앞 {{ (file.aiReadChars ?? 0).toLocaleString('ko-KR') }}자만
+              읽고 설명했어요</span
             >
           </p>
         </header>

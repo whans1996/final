@@ -215,10 +215,13 @@ public final class ExplainPrompts {
      */
     public static String numberCodeLines(String content) {
         StringBuilder out = new StringBuilder(content.length() + 64);
+        // AU-1 AC12: 앞 라이선스 주석·package·import 블록도 뺀다 (번호는 원문 그대로라 생략이 드러난다)
+        int header = headerLines(content.lines().toList());
         int no = 0;
         for (String line : (Iterable<String>) content.lines()::iterator) {
             no++;
-            if (line.length() <= MAX_IMPORT_LINE && IMPORT_LINE.matcher(line).matches()) {
+            if (no <= header
+                    || line.length() <= MAX_IMPORT_LINE && IMPORT_LINE.matcher(line).matches()) {
                 continue;
             }
             if (!out.isEmpty()) {
@@ -300,7 +303,83 @@ public final class ExplainPrompts {
                         no,
                         escapeDelimiters(path),
                         layer,
-                        escapeDelimiters(truncate(content, maxChars)));
+                        escapeDelimiters(truncate(bodyFirst(content, maxChars), maxChars)));
+    }
+
+    /**
+     * 상한보다 긴 원문은 앞머리(라이선스·머리 주석, package·import, 빈 줄)를 빼고 본문부터 준다 (AU-1 AC12). 뺀 줄 수와 본문이 원문 몇
+     * 줄부터인지 첫 줄에 알린다. 상한 안이거나 뺄 앞머리가 없으면 그대로다. 줄 번호를 붙인 내용({@code 12: })은 앞머리가 없어 그대로다.
+     */
+    public static String bodyFirst(String content, int maxChars) {
+        if (content == null || content.length() <= maxChars) {
+            return content;
+        }
+        List<String> lines = content.lines().toList();
+        int header = headerLines(lines);
+        if (header == 0) {
+            return content;
+        }
+        return "// (앞 import·라이선스 "
+                + header
+                + "줄 생략. 아래는 원문 "
+                + (header + 1)
+                + "줄부터)\n"
+                + String.join("\n", lines.subList(header, lines.size()));
+    }
+
+    private static final Pattern LICENSE =
+            Pattern.compile("(?i)licen[cs]e|copyright|\\(c\\)\\s*\\d{4}|spdx");
+
+    /**
+     * 앞머리 줄 수 (AU-1 AC12): 처음부터 이어지는 빈 줄·주석 블록·package·import 한 줄 문장 중 마지막 package·import(또는 라이선스
+     * 주석)까지와 그 뒤 빈 줄. package·import 뒤의 클래스 주석은 본문이라 남긴다.
+     */
+    static int headerLines(List<String> lines) {
+        int n = lines.size();
+        int i = 0;
+        int end = 0;
+        while (i < n) {
+            String t = lines.get(i).strip();
+            if (t.isEmpty()) {
+                i++;
+            } else if (t.startsWith("/*")) {
+                int j = i;
+                boolean license = false;
+                while (j < n) {
+                    license |= LICENSE.matcher(lines.get(j)).find();
+                    if (lines.get(j).contains("*/")) {
+                        break;
+                    }
+                    j++;
+                }
+                if (j >= n) {
+                    break;
+                }
+                i = j + 1;
+                if (license) {
+                    end = i;
+                }
+            } else if (t.startsWith("//")) {
+                boolean license = false;
+                while (i < n && lines.get(i).strip().startsWith("//")) {
+                    license |= LICENSE.matcher(lines.get(i)).find();
+                    i++;
+                }
+                if (license) {
+                    end = i;
+                }
+            } else if (lines.get(i).length() <= MAX_IMPORT_LINE
+                    && IMPORT_LINE.matcher(lines.get(i)).matches()) {
+                i++;
+                end = i;
+            } else {
+                break;
+            }
+        }
+        while (end > 0 && end < n && lines.get(end).isBlank()) {
+            end++;
+        }
+        return end;
     }
 
     /** 파일 묶음. 번호는 1부터 묶음 안 순서다. */

@@ -715,7 +715,7 @@ describe('AnalysisFilesTab 앞부분만 읽음 (WP-4 AC18)', () => {
     expect(wrapper.find('[data-file-id="102"] [data-badge="truncated"]').exists()).toBe(false)
   })
 
-  it('AC18 truncated인 파일 상세는 배지와 "AI는 앞 6,000자만 읽고 설명했어요"를 보여 준다', async () => {
+  it('AC18·AU-1 AC12 truncated인 파일 상세는 배지와 "AI는 import를 빼고 본문 앞 6,000자만 읽고 설명했어요"를 보여 준다', async () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
     analysesApi.fetchAnalysisFile.mockResolvedValue(file({ truncated: true, aiReadChars: 6000 }))
 
@@ -724,7 +724,7 @@ describe('AnalysisFilesTab 앞부분만 읽음 (WP-4 AC18)', () => {
     const detail = wrapper.find('[data-section="file-detail"]')
     expect(detail.find('[data-badge="truncated"]').text()).toBe('앞부분만 읽음')
     expect(detail.find('[data-notice="truncated"]').text()).toBe(
-      'AI는 앞 6,000자만 읽고 설명했어요',
+      'AI는 import를 빼고 본문 앞 6,000자만 읽고 설명했어요',
     )
   })
 
