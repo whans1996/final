@@ -561,3 +561,101 @@ describe('TeamProjectView 직무 분포 (WP-8 AC25)', () => {
     expect(find(second.wrapper, '[data-section="job-distribution"]').exists()).toBe(false)
   })
 })
+
+describe('TeamProjectView 가장 약한 층 1줄 (NU-3 AC21)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  const CONTROLLER_OWNER = {
+    ...OTHER,
+    shareLevel: 'DETAIL',
+    ownedPaths: ['backend/src/main/java/com/demo/controller'],
+  }
+
+  it('AC21 맨 위에 설명할 수 있는 팀원이 가장 적은 층 한 줄과 "담당자에게 묻기"·"내 분석에서 이 층 보기"', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(detail({ members: [ME, CONTROLLER_OWNER] }))
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    const weakest = find(wrapper, '[data-section="weakest-layer"]')
+    // 컨트롤러: 동환 1/2(50%)·프론트담당 풀이 없음 → 0명, 화면(Vue): 1/1 → 1명. 기타는 세지 않는다
+    expect(weakest.get('[data-role="weakest-line"]').text()).toBe(
+      '컨트롤러 층을 설명할 수 있는 팀원이 0/2명',
+    )
+    const html = wrapper.html()
+    expect(html.indexOf('data-section="weakest-layer"')).toBeLessThan(
+      html.indexOf('data-section="my-status"'),
+    )
+
+    const ask = new URL(
+      weakest.get('[data-action="ask-layer-owner"]').attributes('href'),
+      'http://x',
+    )
+    expect(ask.pathname).toBe('/teams/12/status')
+    expect(Object.fromEntries(ask.searchParams)).toEqual({
+      tab: 'questions',
+      project: '7',
+      ask: '5',
+      path: 'backend/src/main/java/com/demo/controller',
+    })
+    expect(weakest.get('[data-action="ask-layer-owner"]').text()).toBe('담당자에게 묻기')
+    const mine = weakest.get('[data-action="open-weakest-layer"]')
+    expect(mine.text()).toBe('내 분석에서 이 층 보기')
+    expect(mine.attributes('href')).toBe('/analyses/42?tab=files&layer=controller')
+  })
+
+  it('AC21 그 층 담당자가 없으면 질문 탭만 열고, 내 분석이 없으면 "내 분석에서 이 층 보기"가 없다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({ me: { userId: 3, analysisId: null, participating: true } }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    const weakest = find(wrapper, '[data-section="weakest-layer"]')
+    const ask = new URL(
+      weakest.get('[data-action="ask-layer-owner"]').attributes('href'),
+      'http://x',
+    )
+    expect(Object.fromEntries(ask.searchParams)).toEqual({ tab: 'questions', project: '7' })
+    expect(weakest.find('[data-action="open-weakest-layer"]').exists()).toBe(false)
+  })
+
+  it('AC21 아무도 풀지 않았으면 약한 층 줄이 없다', async () => {
+    const unsolved = { ...ME, lastAttempt: null, modules: [], mine: null, notMine: null }
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({ modules: [], solvedMemberCount: 0, members: [unsolved, OTHER] }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    expect(find(wrapper, '[data-section="weakest-layer"]').exists()).toBe(false)
+  })
+
+  it('AC21 레이어별·멤버별 표와 능력단위별 이해도는 접힌 "전체 표 보기" 안에 있다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({
+        ncsUnits: [
+          {
+            code: '2001020212_23v6',
+            name: '인터페이스 구현',
+            subClass: '응용SW엔지니어링',
+            correct: 1,
+            total: 3,
+            correctRate: 33,
+          },
+        ],
+      }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    const all = find(wrapper, '[data-section="all-tables"]')
+    expect(all.element.tagName).toBe('DETAILS')
+    expect(all.attributes('open')).toBeUndefined()
+    expect(all.get('summary').text()).toContain('전체 표 보기')
+    expect(all.find('[data-section="layers"]').exists()).toBe(true)
+    expect(all.find('[data-role="members-table"]').exists()).toBe(true)
+    expect(all.find('[data-section="ncs-units"]').exists()).toBe(true)
+  })
+})

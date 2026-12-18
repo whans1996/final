@@ -1067,3 +1067,80 @@ describe('AnalysisFilesTab 코드 줄 근거 (NU-1e AC-E2·AC-E3)', () => {
     expect(body.find('[role="region"]').element.closest('.order-3')).not.toBeNull()
   })
 })
+
+describe('AnalysisFilesTab 먼저 내 말로 설명 (AX-1 AC34)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    localStorage.clear()
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue([])
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.fetchFileSelfExplanations.mockResolvedValue({ items: [] })
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage())
+  })
+  afterEach(() => localStorage.clear())
+
+  it('AC34_AI_설명_접힘 주인이면 "먼저 내 말로 설명해 보기"가 위에 있고 AI 설명은 접혀 있다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file())
+    const wrapper = await mountTab({ selectedFileId: 101, mine: true })
+
+    expect(wrapper.find('[data-section="self-explain"]').exists()).toBe(true)
+    expect(wrapper.find('[data-action="open-ai"]').text()).toBe('AI 설명 열기')
+    expect(wrapper.text()).not.toContain('@RestController가 붙어 있어')
+  })
+
+  it('AC34 "AI 설명 열기"를 누르면 펼치고, 그 분석·파일은 다음에도 열린 채다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file())
+    const wrapper = await mountTab({ selectedFileId: 101, mine: true })
+
+    await wrapper.find('[data-action="open-ai"]').trigger('click')
+    expect(wrapper.text()).toContain('@RestController가 붙어 있어')
+    expect(wrapper.find('[data-action="open-ai"]').exists()).toBe(false)
+    wrapper.unmount()
+
+    const again = await mountTab({ selectedFileId: 101, mine: true })
+    expect(again.text()).toContain('@RestController가 붙어 있어')
+    expect(again.find('[data-action="open-ai"]').exists()).toBe(false)
+  })
+
+  it('AC34 주인이 아니면 칸이 없고 AI 설명이 바로 보인다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file())
+    const wrapper = await mountTab({ selectedFileId: 101, mine: false })
+
+    expect(wrapper.find('[data-section="self-explain"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="open-ai"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('@RestController가 붙어 있어')
+  })
+
+  it('AC34 설명이 없는 선별 밖 파일은 안내 아래에 같은 칸이 있다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ id: 301, summary: null, role: null, selected: false }),
+    )
+    const wrapper = await mountTab({ selectedFileId: 301, mine: true, unselectedCount: 5 })
+
+    expect(wrapper.find('[data-state="no-summary"]').exists()).toBe(true)
+    expect(wrapper.find('[data-section="self-explain"]').exists()).toBe(true)
+  })
+
+  it('AC34 전체 실행이 만든 간단 해설이 있는 선별 밖 파일은 그 해설 아래에 같은 칸이 있다 (Codex 리뷰)', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ id: 301, summary: null, role: null, selected: false }),
+    )
+    analysesApi.fetchFileDigest.mockResolvedValue({
+      role: '태그 API 입구',
+      summary: '태그 목록 요청을 받아 서비스로 넘깁니다.',
+      tags: [],
+      grounded: true,
+      previous: null,
+    })
+    const wrapper = await mountTab({ selectedFileId: 301, mine: true, unselectedCount: 5 })
+
+    expect(analysesApi.fetchFileDigest).toHaveBeenCalledWith(42, 301)
+    const digest = wrapper.find('[data-section="digest-summary"]')
+    expect(digest.text()).toContain('간단 해설')
+    expect(digest.text()).toContain('태그 목록 요청을 받아 서비스로 넘깁니다.')
+    expect(wrapper.find('[data-state="no-summary"]').exists()).toBe(false)
+    expect(wrapper.find('[data-section="self-explain"]').exists()).toBe(true)
+  })
+})

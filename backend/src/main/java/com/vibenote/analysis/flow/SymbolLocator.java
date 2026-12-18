@@ -26,6 +26,23 @@ public final class SymbolLocator {
     private SymbolLocator() {}
 
     /**
+     * 주석·문자열(JS 계열은 정규식 리터럴도)을 공백으로 지운 원문. 줄바꿈은 그대로라 줄 번호가 같다. 읽지 못하면 원문을 그대로 준다 (AX-1 AC22: 요청 경로는
+     * 실제 코드 호출만 잇는다).
+     */
+    public static String maskCode(String content, String path) {
+        if (content == null) {
+            return "";
+        }
+        String ext = path == null ? "" : SymbolRangeScanner.extension(path);
+        try {
+            return SymbolRangeScanner.maskCode(
+                    content, !ext.equals("java"), ext.equals("jsx") || ext.equals("tsx"));
+        } catch (RuntimeException e) {
+            return content;
+        }
+    }
+
+    /**
      * @param content 파일 원문
      * @param symbol 흐름 단계 symbol
      * @param path 확장자로 언어를 고른다

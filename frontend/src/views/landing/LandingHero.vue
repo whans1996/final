@@ -1,11 +1,11 @@
 <script setup>
 // 랜딩 히어로 (LP-1 AC3, WP-12b AC1, NU-1d AC-D1·AC-D3 시안 Q-Landing). 1024px 이상은 왼쪽 글 + 오른쪽 무대(LandingHeroStage:
 // "?"가 길이 되어 층 지도를 지난다), 그 아래는 글 → 무대 한 칸. 샘플 코드 지도 투어는 히어로 아래 절(#sample)로 옮겼다 (spec 1.1절 4).
-// 글: 눈썹 한 줄·한 줄 가치 제안(h1)·보조 문구·주 버튼(가입 → 분석 요청)·보조 버튼(샘플 절로 이동)·흐린 글자 한 줄·로그인 안내.
+// 글: 눈썹 한 줄·한 줄 가치 제안(h1)·보조 문구·주 버튼(가입 → 분석 요청)·보조 버튼(샘플 절로 이동).
+// NU-3 AC22: 학습 흐름 점 목록 한 줄은 뺐다(흐름은 LandingSteps 정거장 4개 한 번만, A6). 로그인 안내도 뺐다(윗막대 로그인만, C9).
 // 1366×768에서 제목과 가입 버튼이 스크롤 없이 보여야 한다 (AC-D3): 윗막대 72px + 위 여백이 작고, 글 칸이 무대 높이에 맞춰 가운데다.
 // 보조 버튼의 스크롤·포커스는 샘플 절을 가진 LandingView가 한다 (show-sample 이벤트).
 // 제목 핵심 구절은 처음부터 형광펜이 칠해져 있다. box-decoration-clone으로 줄마다 칠해진다.
-import { RouterLink } from 'vue-router'
 import { ArrowDown } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
 import LandingHeroStage from './LandingHeroStage.vue'
@@ -60,13 +60,6 @@ const emit = defineEmits(['show-sample'])
             <ArrowDown class="size-4" aria-hidden="true" />
           </BaseButton>
         </div>
-        <p data-role="hero-points" class="m-0 max-w-[36em] text-sm break-keep text-text-muted">
-          AI로 만든 프로젝트를 내 지식으로 · 입문·주니어·숙련 수준별 설명 · 개념이 나온 코드 줄에
-          형광펜 · 내 코드로 만든 퀴즈와 복습
-        </p>
-        <p class="m-0 text-sm text-text-muted">
-          이미 계정이 있다면 <RouterLink to="/login" class="font-bold">로그인</RouterLink>
-        </p>
       </div>
       <LandingHeroStage :still="still" />
     </div>

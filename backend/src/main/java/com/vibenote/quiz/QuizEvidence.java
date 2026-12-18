@@ -79,11 +79,11 @@ public record QuizEvidence(String path, String quote) {
         return spaces(stripLineNumbers(text));
     }
 
-    private static String spaces(String text) {
+    static String spaces(String text) {
         return SPACES.matcher(text).replaceAll(" ").strip();
     }
 
-    private static String stripLineNumbers(String text) {
+    static String stripLineNumbers(String text) {
         return text.lines()
                 .map(line -> LINE_NO.matcher(line).replaceFirst("").strip())
                 .collect(Collectors.joining("\n"));

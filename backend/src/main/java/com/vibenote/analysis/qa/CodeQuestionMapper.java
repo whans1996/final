@@ -21,6 +21,10 @@ public interface CodeQuestionMapper {
             @Param("terms") Collection<String> terms,
             @Param("limit") int limit);
 
+    /** 분석의 모든 파일 원문 (AX-1 AC30·AC31 전체 임베딩·벡터 후보). selectedOnly면 선정 파일만. */
+    List<QaFile> findAllFiles(
+            @Param("analysisId") long analysisId, @Param("selectedOnly") boolean selectedOnly);
+
     /** 분석의 파일 하나. selectedOnly면 선정 파일일 때만 (AC27). */
     Optional<QaFile> findFile(
             @Param("analysisId") long analysisId,

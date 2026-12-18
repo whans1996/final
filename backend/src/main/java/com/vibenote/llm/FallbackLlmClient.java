@@ -33,6 +33,10 @@ public class FallbackLlmClient implements LlmClient {
             try {
                 return chain.get(i).complete(request);
             } catch (LlmUnavailableException e) {
+                if (e.isRateLimited() && request.stage().fullRun()) {
+                    // AX-1 AC16: 전체 실행은 속도 제한이면 폴백하지 않고 호출자가 기다렸다 다시 보낸다
+                    throw new LlmRateLimitedException(e.retryAfter());
+                }
                 // 메시지는 "<공급자> <상태>"뿐이라 키·프롬프트가 없다
                 boolean last = i == chain.size() - 1;
                 log.warn(

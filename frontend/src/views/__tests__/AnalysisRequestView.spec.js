@@ -140,6 +140,7 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
         file,
         level: 'BEGINNER',
         consent: true,
+        fullAnalysis: true,
       },
       expect.any(Object),
     )
@@ -164,7 +165,7 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     await submitForm(wrapper)
 
     expect(analysesApi.createAnalysis).toHaveBeenCalledWith(
-      { file, level: 'JUNIOR', consent: true, focus: '로그인과 JWT 인증 흐름' },
+      { file, level: 'JUNIOR', consent: true, fullAnalysis: true, focus: '로그인과 JWT 인증 흐름' },
       expect.any(Object),
     )
   })
@@ -185,6 +186,33 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
 
     expect(analysesApi.createAnalysis.mock.calls[0][0]).not.toHaveProperty('focus')
     expect(wrapper.find('[data-error="focus"]').text()).toBe('중점은 200자 이하로 적어 주세요.')
+  })
+
+  it('AX1_AC1 한 줄 도식과 모든 파일 해설 스위치(기본 켬)가 보이고, 긴 안내는 자세히 안에 있다', async () => {
+    const { wrapper } = await mountRequest()
+    expect(wrapper.find('[data-role="transfer-flow"]').text()).toBe(
+      '내 코드 → 비밀·설정값 제거 → OpenAI → 설명',
+    )
+    const toggle = wrapper.find('input[name="fullAnalysis"]')
+    expect(toggle.attributes('role')).toBe('switch')
+    expect(toggle.element.checked).toBe(true)
+    expect(
+      wrapper.find('[data-role="transfer-detail"] [data-role="transfer-notice"]').exists(),
+    ).toBe(true)
+    expect(wrapper.find('input[name="consent"]').exists()).toBe(true)
+  })
+
+  it('AX1_AC1 스위치를 끄면 fullAnalysis=false로 보낸다', async () => {
+    const { wrapper } = await mountRequest()
+    analysesApi.createAnalysis.mockResolvedValue({ analysisId: 7, status: 'QUEUED' })
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="fullAnalysis"]').setValue(false)
+    await wrapper.find('input[name="consent"]').setValue(true)
+    await submitForm(wrapper)
+    expect(analysesApi.createAnalysis).toHaveBeenCalledWith(
+      expect.objectContaining({ fullAnalysis: false }),
+      expect.any(Object),
+    )
   })
 
   it('AC14 요청 중에는 버튼이 비활성화된다', async () => {
@@ -314,6 +342,7 @@ describe('AnalysisRequestView 저장소 주소 (F-05b AC13)', () => {
         sourceUrl: REPO,
         level: 'SENIOR',
         consent: true,
+        fullAnalysis: true,
       },
       expect.any(Object),
     )
@@ -415,6 +444,7 @@ describe('AnalysisRequestView 프로젝트 새 버전 (P-1a AC15)', () => {
         sourceUrl: 'https://github.com/octo/todo-app',
         level: 'SENIOR',
         consent: true,
+        fullAnalysis: true,
         projectId: 12,
       },
       expect.any(Object),
@@ -446,6 +476,7 @@ describe('AnalysisRequestView 프로젝트 새 버전 (P-1a AC15)', () => {
         file,
         level: 'JUNIOR',
         consent: true,
+        fullAnalysis: true,
         projectId: 13,
       },
       expect.any(Object),
@@ -942,7 +973,14 @@ describe('AnalysisRequestView 나중 항목 (WP-4 AC20·AC21·AC24·AC26)', () =
     await submitForm(wrapper)
 
     expect(analysesApi.createAnalysis).toHaveBeenCalledWith(
-      { sourceUrl: REPO, level: 'JUNIOR', consent: true, branch: 'dev', subdir: 'backend' },
+      {
+        sourceUrl: REPO,
+        level: 'JUNIOR',
+        consent: true,
+        fullAnalysis: true,
+        branch: 'dev',
+        subdir: 'backend',
+      },
       expect.any(Object),
     )
   })
@@ -986,6 +1024,7 @@ describe('AnalysisRequestView 나중 항목 (WP-4 AC20·AC21·AC24·AC26)', () =
       sourceUrl: REPO,
       level: 'JUNIOR',
       consent: true,
+      fullAnalysis: true,
       projectId: 12,
       branch: 'dev',
       subdir: 'backend',

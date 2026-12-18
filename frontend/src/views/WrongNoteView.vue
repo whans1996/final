@@ -3,6 +3,7 @@
 // 개념 묶음은 서버 순서 그대로(문항 수가 많은 개념부터, 개념 없는 묶음은 맨 뒤). 항목마다 그 문항만 다시 풀 수 있다 (WP-7 AC16).
 // 묶음은 GROUP_PAGE개씩 보이고 "더 보기"로 늘린다. 서버가 한 번에 주므로 화면에서 자른다 (WP-7 AC21).
 // 틀린 문항이 없으면 learning-summary로 다음 행동을 고른다: 오늘 복습이 있으면 /review, 없으면 이어서 풀 퀴즈, 둘 다 없으면 내 분석 (AC21).
+// NU-3 AC9: 복습 한 화면(ReviewHubView)의 "틀린 문항" 탭(/review?tab=wrong)으로 embedded일 때는 제목이 h2이고 바깥 폭·여백을 뺀다.
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchWrongNotes } from '@/api/quizzes'
@@ -12,6 +13,11 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import WrongNoteItem from '@/components/quiz/WrongNoteItem.vue'
+
+const props = defineProps({
+  /** 복습 한 화면의 탭 안 (NU-3 AC9): 제목 h2, 바깥 폭·여백 없음 */
+  embedded: { type: Boolean, default: false },
+})
 
 const note = ref(null)
 const loading = ref(true)
@@ -76,8 +82,10 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-[980px] flex-col gap-4 py-8">
-    <h1>오답 노트</h1>
+  <section
+    :class="['flex max-w-[980px] flex-col gap-4', props.embedded ? undefined : 'mx-auto py-8']"
+  >
+    <component :is="props.embedded ? 'h2' : 'h1'">오답 노트</component>
 
     <AsyncState
       :loading="loading"

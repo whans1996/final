@@ -358,4 +358,21 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
     const shared = await mountTab()
     expect(shared.find('[data-disclosure="question-manager"]').exists()).toBe(false)
   })
+
+  it('AX-1 AC29 보강 문항이 있으면 "전체 파일에서 더 찾은 문항" 수를 따로 보인다', async () => {
+    const q = quiz()
+    q.questions[4].origin = 'EXPANDED'
+    q.questions[5].origin = 'EXPANDED'
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(q)
+    const wrapper = await mountTab()
+    expect(wrapper.find('[data-message="expanded-count"]').text()).toBe(
+      '그중 전체 파일에서 더 찾은 문항 2개',
+    )
+  })
+
+  it('AX-1 AC29 보강 문항이 없으면 따로 알리지 않는다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    const wrapper = await mountTab()
+    expect(wrapper.find('[data-message="expanded-count"]').exists()).toBe(false)
+  })
 })

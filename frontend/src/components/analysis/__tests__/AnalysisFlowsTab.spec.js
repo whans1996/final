@@ -902,4 +902,69 @@ describe('AnalysisFlowsTab 흐름 삭제 (WP-5 AC27)', () => {
     )
     expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBeGreaterThan(before)
   })
+
+  describe('AX-1 AC24 모든 요청 경로', () => {
+    const routes = {
+      status: 'DONE',
+      routes: [
+        {
+          method: 'POST',
+          path: '/api/todos',
+          grounded: true,
+          steps: [
+            {
+              order: 1,
+              layer: 'controller',
+              fileId: 101,
+              path: 'be/web/TodoController.java',
+              symbol: 'create',
+              startLine: 16,
+              endLine: 19,
+              sentence: '`create()`가 받습니다.',
+              grounded: true,
+            },
+          ],
+        },
+      ],
+    }
+
+    async function openRoutes(wrapper) {
+      const details = wrapper.find('[data-section="all-routes"]')
+      details.element.open = true
+      await details.trigger('toggle')
+      await flushPromises()
+    }
+
+    it('접힘을 열 때 경로를 불러오고 근거 줄은 select-file로 올린다', async () => {
+      analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+      analysesApi.fetchRoutes.mockResolvedValue(routes)
+      const wrapper = await mountTab()
+      expect(analysesApi.fetchRoutes).not.toHaveBeenCalled()
+
+      await openRoutes(wrapper)
+      await wrapper.find('[data-action="open-lines"]').trigger('click')
+
+      expect(analysesApi.fetchRoutes).toHaveBeenCalledWith(42)
+      expect(wrapper.emitted('select-file')).toEqual([[101, '16-19']])
+      wrapper.unmount()
+    })
+
+    it('"자세한 흐름 만들기"는 그 API의 정상 경로 흐름을 요청하고, 이미 있으면 그 흐름을 고른다', async () => {
+      analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+      analysesApi.fetchRoutes.mockResolvedValue(routes)
+      analysesApi.requestAnalysisFlows.mockResolvedValue([flow({ id: 9 })])
+      const wrapper = await mountTab()
+      await openRoutes(wrapper)
+
+      await wrapper.find('[data-action="make-flow"]').trigger('click')
+      await flushPromises()
+
+      expect(analysesApi.requestAnalysisFlows).toHaveBeenCalledWith(42, [
+        { method: 'POST', path: '/api/todos', scenario: 'NORMAL' },
+      ])
+      await wrapper.find('[data-action="make-flow"]').trigger('click')
+      expect(wrapper.emitted('select-flow')).toEqual([[9, { step: null, replace: false }]])
+      wrapper.unmount()
+    })
+  })
 })

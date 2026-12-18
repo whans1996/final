@@ -71,7 +71,9 @@ describe('ReviewPlanAddButton (F-15 AC11)', () => {
     expect(button(wrapper).attributes('disabled')).toBeUndefined()
     const message = wrapper.find('[data-message="review-plan-added"]')
     expect(message.text()).toBe('11월 21일 복습 계획에 추가했어요. 복습 계획 보기')
-    expect(message.find('[data-action="review-plans"]').attributes('href')).toBe('/review-plans')
+    expect(message.find('[data-action="review-plans"]').attributes('href')).toBe(
+      '/review?tab=plans',
+    )
   })
 
   it('AC11 실패(409)하면 서버 message를 버튼 옆에 보여 준다', async () => {

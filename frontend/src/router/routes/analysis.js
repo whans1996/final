@@ -1,4 +1,6 @@
 // 분석 (A F-05~07·F-19)
+// NU-3 AC7·AC8: 옆 메뉴는 "내 프로젝트"(/analyses) 하나이고, 분석 요청·프로젝트·샘플은 meta.navSection 'projects'로 그 항목을 강조하고
+// 화면 머리에 묶음 탭 줄(meta.sectionTabs 'projects': 분석 기록·프로젝트·샘플)을 둔다. 오답 노트 행은 routes/reviewplan.js로 옮겼다
 export default [
   {
     path: '/analyses',
@@ -7,7 +9,9 @@ export default [
     meta: {
       title: '내 분석',
       requiresAuth: true,
-      nav: { label: '내 분석', order: 20, show: 'user', group: 'code', icon: 'FileSearch' },
+      nav: { label: '내 프로젝트', order: 20, show: 'user', group: 'code', icon: 'FolderGit2' },
+      navSection: 'projects',
+      sectionTabs: 'projects',
     },
   },
   {
@@ -17,7 +21,10 @@ export default [
     meta: {
       title: '분석 요청',
       requiresAuth: true,
-      nav: { label: '분석 요청', order: 10, show: 'user', group: 'code', icon: 'FilePlus2' },
+      // 옆 메뉴에서 빠졌다 (NU-3 AC7). 명령창 화면 목록에는 남는다 (utils/commandItems.js)
+      nav: { label: '분석 요청', order: 10, show: 'user', icon: 'FilePlus2' },
+      navSection: 'projects',
+      sectionTabs: 'projects',
     },
   },
   {
@@ -25,7 +32,7 @@ export default [
     name: 'analysis-detail',
     component: () => import('@/views/AnalysisDetailView.vue'),
     // 비회원도 공개 분석을 본다 (WP-1 AC6). 볼 수 없으면 화면이 404 안내와 로그인 버튼을 보인다
-    meta: { title: '분석 결과', wide: true },
+    meta: { title: '분석 결과', wide: true, navSection: 'projects' },
   },
   {
     // 비회원 샘플 체험 (WP-4 AC16·AC17). 샘플을 고르면 /analyses/{id}?sample=1 (설명 → 개념 카드 → 퀴즈 띠)
@@ -34,7 +41,10 @@ export default [
     component: () => import('@/views/SampleListView.vue'),
     meta: {
       title: '샘플 체험',
-      nav: { label: '샘플 체험', order: 30, show: 'all', group: 'code', icon: 'Compass' },
+      // 비회원 윗메뉴에만 (NU-3 AC7). 회원은 내 프로젝트 탭 줄의 "샘플"로 온다
+      nav: { label: '샘플 체험', order: 30, show: 'all', guestGroup: 'code', icon: 'Compass' },
+      navSection: 'projects',
+      sectionTabs: 'projects',
     },
   },
   {
@@ -49,18 +59,7 @@ export default [
     path: '/analyses/:id(\\d+)/quiz',
     name: 'analysis-quiz',
     component: () => import('@/views/QuizView.vue'),
-    meta: { title: '퀴즈', requiresAuth: true },
-  },
-  {
-    // SC-27 오답 노트 (L-1b)
-    path: '/wrong-notes',
-    name: 'wrong-notes',
-    component: () => import('@/views/WrongNoteView.vue'),
-    meta: {
-      title: '오답 노트',
-      requiresAuth: true,
-      nav: { label: '오답 노트', order: 35, show: 'user', group: 'learn', icon: 'NotebookPen' },
-    },
+    meta: { title: '퀴즈', requiresAuth: true, navSection: 'projects' },
   },
 ]
 

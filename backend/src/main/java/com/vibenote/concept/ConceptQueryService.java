@@ -3,6 +3,8 @@ package com.vibenote.concept;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.domain.Concept;
+import com.vibenote.concept.domain.ConceptAppearance;
+import com.vibenote.concept.dto.ConceptAppearanceResponse;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -55,6 +57,24 @@ public class ConceptQueryService {
         }
         return conceptMapper.findPublishedFullByIds(List.copyOf(new LinkedHashSet<>(ids))).stream()
                 .collect(Collectors.toMap(Concept::getId, Function.identity()));
+    }
+
+    /**
+     * 카드마다 회원의 분석에서 가장 최근에 나온 위치, 카드 id → 위치 (NU-3 AC3). F-10 상세 등장 위치(최신순 첫 행)와 같은 조건·줄 판정이고, 나온
+     * 적이 없는 카드는 빠진다. 쿼리 한 번이다.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, ConceptAppearanceResponse> findLatestAppearances(
+            long userId, java.util.Collection<Long> conceptIds) {
+        if (conceptIds.isEmpty()) {
+            return Map.of();
+        }
+        return conceptMapper.findLatestAppearances(conceptIds, userId).stream()
+                .collect(
+                        Collectors.toMap(
+                                ConceptAppearance::getConceptId,
+                                ConceptAppearanceResponse::from,
+                                (first, second) -> first));
     }
 
     /** PUBLISHED 카드 전체의 요약, id 오름차순 (F-16 추천 후보). */

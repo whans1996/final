@@ -1,8 +1,8 @@
 <script setup>
-// SC-41 팀 요약 (WP-10 AC10). 기간 안 합계이고 공개 수준 "숨김" 멤버는 빠진다 (서버 계산).
-// 숫자 타일 대신 사실 한 줄 (FactLine, 확장 계획 2부 "피할 것")
+// SC-41 팀 요약 (WP-10 AC10, NU-3 AC19). 기간 안 합계이고 공개 수준 "숨김" 멤버는 빠진다 (서버 계산).
+// 시안처럼 숫자 4칸 카드(진행 중 목표·분석·퀴즈 풀이·복습 완료). 글꼴은 본문 글꼴(고정폭·넓은 자간 아님, 04 N6).
+// 4개가 모두 0이면 카드 대신 "이번 기간 기록이 없어요" 한 줄(C8, 이전 화면의 no-activity 문구를 흡수).
 import { computed } from 'vue'
-import FactLine from '@/components/common/FactLine.vue'
 import { TOTALS_HIDDEN_NOTE } from '@/components/team/teamLabels'
 
 const props = defineProps({
@@ -10,27 +10,70 @@ const props = defineProps({
   summary: { type: Object, required: true },
 })
 
-const items = computed(() => {
+const cards = computed(() => {
   const s = props.summary
-  const challenge = {
-    label: '진행 중 목표 달성',
-    value: `${s.achievedChallengeCount}/${s.ongoingChallengeCount}`,
+  const goals = {
+    key: 'goals',
+    label: '진행 중 목표',
+    value: s.ongoingChallengeCount,
+    unit: '개',
+    note: `달성 ${s.achievedChallengeCount}`,
   }
   // 역산할 수 있어 서버가 합계를 비웠으면 목표만 보인다 (#454)
-  if (s.totalsHidden) return [challenge]
-  const rate = s.reviewDoneRate == null ? '' : ` (${s.reviewDoneRate}%)`
+  if (s.totalsHidden) return [goals]
   return [
-    { label: '분석', value: `${s.analysisCount}개` },
-    { label: '퀴즈 풀이', value: `${s.quizCount}개` },
-    { label: '복습 완료', value: `${s.reviewDone}/${s.reviewDue}${rate}` },
-    challenge,
+    goals,
+    { key: 'analysis', label: '분석', value: s.analysisCount, unit: '개' },
+    { key: 'quiz', label: '퀴즈 풀이', value: s.quizCount, unit: '개' },
+    {
+      key: 'review',
+      label: '복습 완료',
+      value: s.reviewDone,
+      unit: `/${s.reviewDue}`,
+      note: s.reviewDoneRate == null ? '' : `${s.reviewDoneRate}%`,
+    },
   ]
+})
+
+// 합계를 숨겼으면(#454) 활동이 없는지 알 수 없다
+const noActivity = computed(() => {
+  const s = props.summary
+  if (s.totalsHidden) return false
+  return (
+    s.ongoingChallengeCount +
+      (s.analysisCount ?? 0) +
+      (s.quizCount ?? 0) +
+      (s.reviewDone ?? 0) +
+      (s.reviewCount ?? 0) ===
+    0
+  )
 })
 </script>
 
 <template>
-  <section class="flex flex-col gap-1" data-role="team-summary">
-    <FactLine :items="items" />
+  <section class="flex flex-col gap-2" data-role="team-summary" aria-label="팀 요약">
+    <p v-if="noActivity" class="m-0 text-text-muted" data-role="no-activity">
+      이번 기간 기록이 없어요
+    </p>
+    <dl v-else class="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div
+        v-for="card in cards"
+        :key="card.key"
+        class="flex min-w-0 flex-col gap-1 rounded-md border border-border bg-surface px-4 py-3"
+        :data-stat="card.key"
+      >
+        <dt class="text-sm text-text-muted">{{ card.label }}</dt>
+        <dd class="m-0 flex flex-wrap items-baseline gap-x-1.5">
+          <span
+            ><strong class="text-2xl font-bold">{{ card.value }}</strong
+            ><span class="text-sm">{{ card.unit }}</span></span
+          >
+          <template v-if="card.note">
+            {{ ' ' }}<span class="text-sm text-text-muted">{{ card.note }}</span>
+          </template>
+        </dd>
+      </div>
+    </dl>
     <p v-if="summary.totalsHidden" class="m-0 text-sm text-text-muted" data-role="totals-hidden">
       {{ TOTALS_HIDDEN_NOTE }}
     </p>

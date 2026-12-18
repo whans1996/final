@@ -59,6 +59,11 @@
 /frontend/src/utils/**/supportedStacks.*     @whans1996 @JoonseobKim
 /frontend/src/utils/**/commandItems.*        @whans1996 @JoonseobKim
 /frontend/src/utils/**/dateFormat.*          @whans1996 @JoonseobKim
+# NU-3: 근거 링크·Markdown 복사·설명 차이 (공통 컴포넌트 CopyMarkdownButton·ConceptAppearances·ExplanationDiff가 쓴다)
+/frontend/src/utils/**/clipboard.*           @whans1996 @JoonseobKim
+/frontend/src/utils/**/codeLink.*            @whans1996 @JoonseobKim
+/frontend/src/utils/**/markdownCopy.*        @whans1996 @JoonseobKim
+/frontend/src/utils/**/wordDiff.*            @whans1996 @JoonseobKim
 /frontend/src/components/common/             @whans1996 @JoonseobKim
 /frontend/src/components/shell/              @whans1996 @JoonseobKim
 /frontend/src/components/motion/             @whans1996 @JoonseobKim
@@ -96,6 +101,7 @@
 **/vibenote/interview/                       @whans1996
 **/vibenote/coverletter/                     @whans1996
 /backend/src/main/resources/mapper/analysis/ @whans1996
+/backend/src/main/resources/analysis/        @whans1996
 /backend/src/main/resources/mapper/llm/      @whans1996
 /backend/src/main/resources/mapper/quiz/     @whans1996
 /backend/src/main/resources/mapper/reviewplan/ @whans1996

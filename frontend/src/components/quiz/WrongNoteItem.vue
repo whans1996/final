@@ -5,9 +5,12 @@
 // NU-1f AC-F3 (시안 Q-Learn 오답 노트 q-wch): 항목이 화면에 들어오면 한 번, 내 답 글에 빨간 줄(RedPen strike)을 긋고
 // 정답 칸 둘레에 초록 ○ 고리를 그린다. 고리는 칸 전체를 감싸 RedPen(글 밖으로 14% 나감)보다 조금만 나가게 직접 그린다.
 // 표시는 "정답"·"내 답 (오답)" 글자가 말하고 획은 aria-hidden이다. 동작 줄이기면 끝 상태로 바로 보인다.
+// NU-3 AC5: 문항 근거(evidence)에 파일이 있으면 "이 문항 다시 풀기" 옆에 내 코드 근거 링크(EvidenceLink, 퀴즈 결과와 같은 주소)를 둔다.
+// 틀린 횟수는 빨간 굵은 글이 아니라 회색 보조 글 "틀린 횟수 n"이다 (오답 표시는 보기의 빨간 펜이 맡는다).
 import { computed, ref, watch } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import CodeBlock from '@/components/common/CodeBlock.vue'
+import EvidenceLink from '@/components/quiz/EvidenceLink.vue'
 import RedPen from '@/components/motion/RedPen.vue'
 import QuizQuestionReport from '@/components/quiz/QuizQuestionReport.vue'
 import { useInView } from '@/composables/useInView'
@@ -117,20 +120,31 @@ const ringStyle = computed(() => {
     </p>
     <QuizQuestionReport :question-id="item.questionId" />
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
-      <span class="font-bold text-pen" data-part="wrong-count">{{ item.wrongCount }}번 틀림</span>
+      <span class="text-text-muted" data-part="wrong-count">틀린 횟수 {{ item.wrongCount }}</span>
       <span data-part="answered-at">{{ attemptTime(item.lastAnsweredAt) }}</span>
       <span class="min-w-0 break-words" data-part="analysis">{{ item.analysisTitle }}</span>
-      <BaseButton
-        class="ms-auto"
-        variant="secondary"
-        size="sm"
-        :to="{
-          path: `/analyses/${item.analysisId}/quiz`,
-          query: { from: 'wrong-notes', only: String(item.questionId) },
-        }"
-        data-action="retry-quiz"
-        >이 문항 다시 풀기</BaseButton
+      <div
+        class="ms-auto flex min-w-0 flex-wrap items-start justify-end gap-x-3 gap-y-2"
+        data-role="wrong-actions"
       >
+        <EvidenceLink
+          v-if="item.evidence?.fileId != null"
+          class="text-text"
+          :analysis-id="item.analysisId"
+          :evidence="item.evidence"
+          data-part="evidence"
+        />
+        <BaseButton
+          variant="secondary"
+          size="sm"
+          :to="{
+            path: `/analyses/${item.analysisId}/quiz`,
+            query: { from: 'wrong-notes', only: String(item.questionId) },
+          }"
+          data-action="retry-quiz"
+          >이 문항 다시 풀기</BaseButton
+        >
+      </div>
     </div>
   </li>
 </template>

@@ -27,4 +27,17 @@ public interface EmbeddingClient {
      * @return {@code [질문 벡터, 문서 벡터...]}. 실패하면 {@link LlmUnavailableException}
      */
     List<float[]> embed(String query, List<String> documents, Long userId, Long analysisId);
+
+    /**
+     * 문서만 미리 임베딩한다 (AX-1 AC30). 기본 구현은 첫 문서를 질문 자리에 한 번 더 넣고 그 벡터를 버린다.
+     *
+     * @return 문서 순서의 벡터
+     */
+    default List<float[]> embedDocuments(List<String> documents, Long userId, Long analysisId) {
+        if (documents.isEmpty()) {
+            return List.of();
+        }
+        List<float[]> all = embed(documents.get(0), documents, userId, analysisId);
+        return all.subList(1, all.size());
+    }
 }

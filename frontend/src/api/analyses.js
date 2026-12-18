@@ -18,10 +18,11 @@ const QA_TIMEOUT_MS = 300_000
  * 형식이 틀리면 400 COMMON_400 details.branch·details.subdir).
  * onUploadProgress(percent 0~100)를 주면 올리는 동안 부른다 (WP-4 AC10). 접수 직후 status는 QUEUED (WP-4 AC6).
  * focus(WP-5 AC32, 200자 이하, 넘으면 400 COMMON_400 details.focus)가 비어 있지 않으면 `focus` 파트로 보낸다.
+ * fullAnalysis(AX-1 AC1)를 주면 `fullAnalysis` 파트로 보낸다. 빼면 서버 기본(켬)이다.
  * @returns {Promise<{ analysisId: number, status: string, projectId: number }>} 202
  */
 export function createAnalysis(
-  { file, sourceUrl, level, consent, projectId, branch, subdir, focus },
+  { file, sourceUrl, level, consent, projectId, branch, subdir, focus, fullAnalysis },
   { onUploadProgress } = {},
 ) {
   const form = new FormData()
@@ -33,6 +34,7 @@ export function createAnalysis(
   if (branch) form.append('branch', branch)
   if (subdir) form.append('subdir', subdir)
   if (focus) form.append('focus', focus)
+  if (fullAnalysis != null) form.append('fullAnalysis', String(fullAnalysis))
   const config = { timeout: UPLOAD_TIMEOUT_MS }
   if (onUploadProgress) {
     config.onUploadProgress = (event) => {
@@ -438,4 +440,79 @@ export function fetchFileSymbols(id, fileId) {
  */
 export function rerunAnalysis(id) {
   return http.post(`/analyses/${id}/rerun`).then((res) => res.data)
+}
+
+// 모든 파일 해설 (AX-1, docs/specs/AX-1-ai-full-file-analysis.md 3절).
+
+/**
+ * 전체 실행 진행 (AX-1 AC19). 볼 수 있는 사람이면 누구나, tokensUsed는 주인에게만 온다. 없거나 볼 수 없으면 404 ANALYSIS_404.
+ * @returns {Promise<{ status: 'OFF'|'PENDING'|'RUNNING'|'DONE'|'PARTIAL'|'FAILED', phase: string|null, phases: { phase: string, status: string, done: number, total: number, failed: number }[], tokensUsed: number|null, errorCode: string|null, startedAt: string|null, updatedAt: string|null }>}
+ */
+export function fetchFullRun(id) {
+  return http.get(`/analyses/${id}/full-run`).then((res) => res.data)
+}
+
+/**
+ * 전체 실행 켜기·빠진 것 다시 채우기 (주인, 202). 분석이 DONE이 아니면 409 ANALYSIS_033, 이미 진행 중이면 409 ANALYSIS_034,
+ * 예산 소진이면 503 LLM_001, 남의 분석이면 404 ANALYSIS_404.
+ */
+export function startFullRun(id) {
+  return http.post(`/analyses/${id}/full-run`).then((res) => res.data)
+}
+
+/**
+ * 층 → 모듈 → 파일 지도 (AX-1 AC18·AC21). 주인이 아니면 선별 파일과 그 모듈·층만 온다.
+ * 주인이고 비교할 이전 분석이 있으면 base·파일 change·모듈 changed·deletedFiles가 붙는다 (AC32·AC33. "바뀐 파일만"은 화면이 거른다).
+ * @returns {Promise<{ fullRunStatus: string, base: { analysisId: number, versionNumber: number|null }|null, layers: { group: 'SCREEN'|'API'|'SERVICE'|'DATA'|'CONFIG'|'TEST'|'OTHER', label: string, summary: string|null, grounded: boolean, fileCount: number, modules: { key: string, name: string, summary: string|null, grounded: boolean, fileCount: number, changed: 'ADDED'|'MODIFIED'|null, files: { fileId: number, path: string, name: string, layer: string, kind: string, selected: boolean, role: string|null, summarySource: 'EXPLANATION'|'DIGEST'|null, tags: string[], grounded: boolean, change: 'ADDED'|'MODIFIED'|null }[] }[] }[], deletedFiles: { path: string, moduleKey: string }[] }>}
+ */
+export function fetchAnalysisMap(id, { base } = {}) {
+  // base: 예전 바뀐 부분 주소의 기준 분석 (AC42). 고를 수 없는 값이면 BE가 기본 기준을 쓴다
+  const params = base != null ? { base } : undefined
+  return http.get(`/analyses/${id}/map`, { params }).then((res) => res.data)
+}
+
+/**
+ * 모든 요청 경로 (AX-1 AC24). 엔드포인트마다 코드로 이은 단계(FE 호출 → 컨트롤러 → 서비스 → 매퍼 → XML)와 AI 단계 문장.
+ * 주인이 아니면 단계 파일이 모두 선별 파일인 경로만 온다. 볼 수 없으면 404 ANALYSIS_404.
+ * @returns {Promise<{ status: 'OFF'|'PENDING'|'RUNNING'|'DONE'|'PARTIAL'|'SKIPPED'|'FAILED', routes: { method: string, path: string, grounded: boolean, steps: { order: number, layer: string, fileId: number, path: string, symbol: string|null, startLine: number|null, endLine: number|null, sentence: string|null, grounded: boolean }[] }[] }>}
+ */
+export function fetchRoutes(id) {
+  return http.get(`/analyses/${id}/routes`).then((res) => res.data)
+}
+
+/**
+ * 파일 간단 해설 (AX-1 AC20). 주인, 또는 선별 파일이면 볼 수 있는 사람. 파일·요약이 없으면 404 ANALYSIS_001.
+ * testedBy는 이 파일을 대상으로 하는 테스트(AC26), previous는 기준 분석에서 내용이 달랐던 같은 경로 파일의 요약(AC32, 주인만).
+ * @returns {Promise<{ fileId: number, kind: string, role: string|null, summary: string|null, tags: string[], symbols: string[], evidence: { startLine: number, endLine: number, symbol: string|null }[], grounded: boolean, verifies: string|null, targets: string[], schemaChange: string[]|null, testedBy: { fileId: number, path: string, verifies: string|null }[], previous: { summary: string, analysisId: number }|null }>}
+ */
+export function fetchFileDigest(id, fileId) {
+  return http.get(`/analyses/${id}/files/${fileId}/digest`).then((res) => res.data)
+}
+
+// ── 파일 단위 내 말로 설명 (AX-1 AC35·AC37~AC39). 지우기는 카드 단위 deleteSelfExplanation(api/concepts) ──
+
+/**
+ * 파일 하나를 내 말로 쓴 글과 근거 줄(0~5개)을 보내 첨삭을 요청한다 (202, 하루 한도는 카드 단위와 합산 CONCEPT_004,
+ * 글 30~1000자·근거 줄 개수·범위 COMMON_400, 남의 분석 ANALYSIS_404, DONE 전 ANALYSIS_033).
+ * @param {{ text: string, citedLines: { startLine: number, endLine: number }[] }} body
+ * @returns {Promise<{ id: number, status: 'PENDING' }>}
+ */
+export function requestFileSelfExplanation(analysisId, fileId, body) {
+  return http
+    .post(`/analyses/${analysisId}/files/${fileId}/self-explanations`, body)
+    .then((res) => res.data)
+}
+
+/**
+ * 그 파일의 내 설명 (지운 것 빼고 최근 순 5개). PENDING이 있으면 2초마다 다시 부른다.
+ * @returns {Promise<{ items: { id: number, fileId: number, status: 'PENDING'|'DONE'|'FAILED', text: string,
+ *   citedLines: { startLine: number, endLine: number }[],
+ *   result: { items: { verdict: 'CORRECT'|'PARTIAL'|'MISSING'|'WRONG', quote: string|null, comment: string,
+ *     startLine: number|null, endLine: number|null }[], feedback: string } | null,
+ *   errorCode: string | null, requestedAt: string }[] }>}
+ */
+export function fetchFileSelfExplanations(analysisId, fileId) {
+  return http
+    .get(`/analyses/${analysisId}/files/${fileId}/self-explanations`)
+    .then((res) => res.data)
 }

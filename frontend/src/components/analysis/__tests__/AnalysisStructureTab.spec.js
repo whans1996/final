@@ -84,8 +84,9 @@ function structure(partial) {
 
 function mountTab(props = {}) {
   return mount(AnalysisStructureTab, {
-    props: { analysisId: 42, ...props },
-    global: { stubs: { RouterLink: RouterLinkStub } },
+    // AX-1: 기본 보기는 층 지도라 이 파일의 그래프 테스트는 '파일 관계' 보기로 연다
+    props: { analysisId: 42, defaultMode: 'graph', ...props },
+    global: { stubs: { RouterLink: RouterLinkStub, FullRunMap: true } },
   })
 }
 
@@ -819,5 +820,16 @@ describe('AnalysisStructureTab UC-4 코드 지도', () => {
     edges.element.open = false
     await edges.trigger('toggle')
     expect(edges.findAll('li')).toHaveLength(0)
+  })
+
+  it('AX1 AC18 기본 보기는 층 지도이고 "파일 관계"로 바꾸면 그래프가 보인다', async () => {
+    const wrapper = mount(AnalysisStructureTab, {
+      props: { analysisId: 42 },
+      global: { stubs: { RouterLink: RouterLinkStub, FullRunMap: true } },
+    })
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'FullRunMap' }).exists()).toBe(true)
+    await wrapper.find('[data-view="graph"]').trigger('click')
+    expect(wrapper.findComponent({ name: 'FullRunMap' }).exists()).toBe(false)
   })
 })

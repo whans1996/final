@@ -60,6 +60,7 @@ public class GeminiEmbeddingClient implements EmbeddingClient {
         List<Map<String, Object>> requests = new ArrayList<>();
         requests.add(request(query, "RETRIEVAL_QUERY"));
         documents.forEach(d -> requests.add(request(d, "RETRIEVAL_DOCUMENT")));
+        int estimated = estimateTokens(query, documents);
         long start = System.nanoTime();
         try {
             JsonNode body =
@@ -71,16 +72,29 @@ public class GeminiEmbeddingClient implements EmbeddingClient {
                             .retrieve()
                             .body(JsonNode.class);
             List<float[]> vectors = parse(body, requests.size());
-            record(userId, analysisId, start, true, null);
+            record(userId, analysisId, start, estimated, true, null);
             return vectors;
         } catch (RestClientException e) {
             LlmUnavailableException failure = LlmUnavailableException.of(PROVIDER, e);
-            record(userId, analysisId, start, false, failure.getMessage());
+            record(userId, analysisId, start, 0, false, failure.getMessage());
             throw failure;
         } catch (LlmUnavailableException e) {
-            record(userId, analysisId, start, false, e.getMessage());
+            // 응답은 받았으니(형식만 틀림) 쓴 것으로 센다
+            record(userId, analysisId, start, estimated, false, e.getMessage());
             throw e;
         }
+    }
+
+    /**
+     * 일괄 임베딩 응답에는 토큰 수가 없어 보수적으로 추정한다: 두 글자에 1토큰 (한글·코드가 섞여도 실제보다 많게). 하루 토큰 예산(AX-1 AC17)이 저장소 전체
+     * 임베딩도 세게 한다 (Codex 리뷰).
+     */
+    static int estimateTokens(String query, List<String> documents) {
+        long chars = query == null ? 0 : query.length();
+        for (String d : documents) {
+            chars += d == null ? 0 : d.length();
+        }
+        return (int) Math.min(Integer.MAX_VALUE, (chars + 1) / 2);
     }
 
     private Map<String, Object> request(String text, String taskType) {
@@ -115,7 +129,8 @@ public class GeminiEmbeddingClient implements EmbeddingClient {
         return vectors;
     }
 
-    private void record(Long userId, Long analysisId, long start, boolean ok, String error) {
+    private void record(
+            Long userId, Long analysisId, long start, int tokens, boolean ok, String error) {
         int latencyMs = (int) ((System.nanoTime() - start) / 1_000_000);
         try {
             usageLogMapper.insert(
@@ -125,7 +140,7 @@ public class GeminiEmbeddingClient implements EmbeddingClient {
                             USAGE_STAGE,
                             "gemini",
                             model,
-                            0,
+                            tokens,
                             0,
                             latencyMs,
                             ok,

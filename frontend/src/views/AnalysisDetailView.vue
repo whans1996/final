@@ -24,6 +24,10 @@
 // 10초마다 확인해 끝나면 알린다 (WP-4 AC8·AC10·AC11·AC12).
 // 진행 중에는 "약 n분 남음"(estimatedSecondsLeft), 같은 커밋·같은 수준의 이전 분석이 있으면 진행·결과 화면 모두에 안내와 링크를 둔다 (WP-4 AC20·AC21).
 // ?sample=1(샘플 체험 목록에서 옴)이면 탭 위에 "1 설명 → 2 개념 카드 → 3 퀴즈" 띠를 두고, 퀴즈 탭은 샘플 퀴즈(화면에서만 채점)다 (WP-4 AC16·AC17).
+// AX-1 C6 (AC40~AC43): 결과 머리는 한 줄 바(ResultHeaderBar: 상태 · 수준 ▾ · 다음 할 일 하나)이고 수준 3칸·고른 기준은 ▾ 안에 둔다.
+// "관리·공유"는 제목 옆 ⋯ 버튼. 탭은 6개(이해: 코드 지도·파일·실행 흐름 → 확인: 개념·퀴즈 → 묻기)이고 개요는 코드 지도 탭 맨 위
+// "프로젝트 한눈에" 접힘 카드로 옮겼다. 예전 주소 ?tab=overview는 코드 지도(카드 펼침, ?glance=1), ?tab=changes는 코드 지도
+// "바뀐 파일만"(?changed=1, base 유지), ?tab=interview는 프로젝트 면접 화면으로 바꿔 보낸다 (AC42).
 import TabActiveScope from '@/components/common/TabActiveScope.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
@@ -57,18 +61,18 @@ import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
 import LevelSwitcher from '@/components/analysis/LevelSwitcher.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import AnalysisNextAction from '@/components/analysis/AnalysisNextAction.vue'
+import ResultHeaderBar from '@/components/analysis/ResultHeaderBar.vue'
+import ProjectGlance from '@/components/analysis/ProjectGlance.vue'
 import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue'
 import AnalysisFilesTab from '@/components/analysis/AnalysisFilesTab.vue'
 import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
 import AnalysisConceptsTab from '@/components/analysis/AnalysisConceptsTab.vue'
 import AnalysisConceptRerun from '@/components/analysis/AnalysisConceptRerun.vue'
-import AnalysisChangesTab from '@/components/analysis/AnalysisChangesTab.vue'
 import AnalysisExportButton from '@/components/analysis/AnalysisExportButton.vue'
 import CodeSearchBox from '@/components/analysis/CodeSearchBox.vue'
 import CodeQaPanel from '@/components/analysis/CodeQaPanel.vue'
 import AnalysisQuizTab from '@/components/analysis/AnalysisQuizTab.vue'
 import AnalysisManagePanel from '@/components/analysis/AnalysisManagePanel.vue'
-import InterviewTab from '@/components/interview/InterviewTab.vue'
 import JobFocusNote from '@/components/job/JobFocusNote.vue'
 import { useJobFocus } from '@/components/job/useJobFocus'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
@@ -83,21 +87,23 @@ const POLL_MAX_FAILURES = 5
 // 알림을 켰을 때 숨긴 탭에서 확인하는 간격 (WP-4 AC12)
 const HIDDEN_POLL_INTERVAL_MS = 10000
 // WP-5 AC5: 구조 탭을 "코드 지도"로 부르고 개요 다음 두 번째에 둔다 (주소는 예전 링크대로 ?tab=structure)
+// AX-1 AC41: 이해 → 확인 → 묻기 세 묶음 6탭
 const TABS = [
-  { name: 'overview', label: '개요' },
-  { name: 'structure', label: '코드 지도' },
-  { name: 'changes', label: '바뀐 부분' },
-  { name: 'files', label: '파일' },
-  { name: 'flows', label: '실행 흐름' },
-  { name: 'concepts', label: '개념' },
-  { name: 'quiz', label: '퀴즈' },
-  { name: 'interview', label: '면접 준비' },
-  { name: 'qa', label: '묻기' },
+  { name: 'structure', label: '코드 지도', group: 'understand' },
+  { name: 'files', label: '파일', group: 'understand' },
+  { name: 'flows', label: '실행 흐름', group: 'understand' },
+  { name: 'concepts', label: '개념', group: 'check' },
+  { name: 'quiz', label: '퀴즈', group: 'check' },
+  { name: 'qa', label: '묻기', group: 'ask' },
 ]
-// 설명 수준이 바꾸는 탭 (WP-6 AC13)
-const LEVEL_TABS = ['overview', 'files', 'flows']
-// 주인만 보는 탭: 퀴즈는 주인만 풀고(F-14, F-19 AC14), 면접 준비도 주인만 (I-1a AC12). 바뀐 부분도 주인만 (P-1b AC12)
-const OWNER_TABS = ['changes', 'quiz', 'interview']
+const TAB_GROUPS = { understand: '이해', check: '확인', ask: '묻기' }
+const DEFAULT_TAB = 'structure'
+// 예전 탭 주소 (AX-1 AC42). 지금 탭으로 바꿔 보낸다
+const LEGACY_TABS = ['overview', 'changes', 'interview']
+// 설명 수준이 바꾸는 탭 (WP-6 AC13). 코드 지도는 맨 위 "프로젝트 한눈에"(옛 개요)
+const LEVEL_TABS = ['structure', 'files', 'flows']
+// 주인만 보는 탭: 퀴즈는 주인만 푼다 (F-14, F-19 AC14)
+const OWNER_TABS = ['quiz']
 // 로그인한 회원만 보는 탭: 코드에 묻기 (WP-11 AC30, 비회원은 묻지 못한다)
 const MEMBER_TABS = ['qa']
 
@@ -252,7 +258,7 @@ const mapDataVersion = ref(0)
 // 한 탭이 분석 데이터(선별 파일·실행 흐름)를 바꾸면, 숨겨 둔 다른 탭은 지우고 다시 열 때 새로 그린다.
 // 코드 지도만은 들어간 폴더를 지키려고 지우지 않고 구조·흐름을 다시 받는다 (mapDataVersion, PR #499 Codex)
 // 선별 파일·흐름에 기대는 탭만 지운다. 묻기·면접 탭은 쓰던 글이 있어 남긴다
-const DATA_DEPENDENT_TABS = new Set(['files', 'flows', 'concepts', 'changes'])
+const DATA_DEPENDENT_TABS = new Set(['files', 'flows', 'concepts'])
 // 지금 보이는 탭이 데이터에 기대는데 바꾼 곳이 다른 탭(숨긴 지도의 흐름 만들기 등)이면 다시 그려 새로 받게 한다 (PR 499 Codex)
 const panelEpoch = ref({})
 function invalidateOtherTabs(source) {
@@ -282,32 +288,55 @@ function onFileExplained(file) {
 }
 // 샘플 체험 (WP-4 AC16). 퀴즈 탭은 주인이 아니어도 샘플 퀴즈로 보인다
 const sampleMode = computed(() => route.query.sample === '1')
-// 바뀐 부분은 기준 버전이 있는(증분 재분석한) 분석이나, 같은 프로젝트에 먼저 끝낸 내 분석이 있어 비교할 수 있는
-// 분석(canCompare, 수준·버전 번호와 관계없음)에만 있다 (P-1b AC12, WP-11 AC17)
-const hasChanges = computed(
-  () => analysis.value?.baseVersionNumber != null || analysis.value?.canCompare === true,
-)
 const tabs = computed(() =>
   TABS.filter(
     (t) => mine.value || !OWNER_TABS.includes(t.name) || (sampleMode.value && t.name === 'quiz'),
-  )
-    .filter((t) => t.name !== 'changes' || hasChanges.value)
-    .filter((t) => !MEMBER_TABS.includes(t.name) || auth.isLoggedIn),
+  ).filter((t) => !MEMBER_TABS.includes(t.name) || auth.isLoggedIn),
 )
-// 바뀐 부분에서 고른 이전 분석 (?base=, WP-11 AC17)
-const selectedBase = computed(() => {
-  const value = Number.parseInt(route.query.base, 10)
-  return Number.isInteger(value) && value > 0 ? value : null
-})
-function selectBase(baseId) {
-  router.push({ query: { ...route.query, tab: 'changes', base: String(baseId) } })
-}
 // UC-4 M7: 사람이 부르기 쉬운 이름도 받는다 (?tab=map → 코드 지도)
 const TAB_ALIASES = { map: 'structure' }
 const activeTab = computed(() => {
   const tab = TAB_ALIASES[route.query.tab] ?? route.query.tab
-  return tabs.value.some((t) => t.name === tab) ? tab : 'overview'
+  return tabs.value.some((t) => t.name === tab) ? tab : DEFAULT_TAB
 })
+// AX-1 AC42: 예전 주소를 지금 화면으로 바꿔 보낸다 (기록을 쌓지 않게 replace). 면접 준비는 프로젝트 면접 화면으로 옮겨
+// 프로젝트를 알아야 하므로 상세를 불러온 뒤에 보낸다. 프로젝트가 없거나 남의 분석이면 코드 지도로
+watch(
+  [() => route.query.tab, analysis],
+  ([tab]) => {
+    if (!LEGACY_TABS.includes(tab)) return
+    const query = { ...route.query, tab: DEFAULT_TAB }
+    if (tab === 'interview') {
+      if (!analysis.value) return
+      const projectId = analysis.value.project?.id
+      if (mine.value && projectId != null) {
+        router.replace({ name: 'project-interview', params: { id: projectId } })
+        return
+      }
+    }
+    if (tab === 'overview') query.glance = '1'
+    if (tab === 'changes') query.changed = '1'
+    router.replace({ query })
+  },
+  { immediate: true },
+)
+// "프로젝트 한눈에" 카드 (옛 개요). 예전 개요 주소(?glance=1)와 샘플 둘러보기는 펼친 채 연다
+const glanceOpen = ref(route.query.glance === '1' || route.query.sample === '1')
+watch(
+  () => route.query.glance,
+  (value) => {
+    if (value === '1') glanceOpen.value = true
+  },
+)
+// 예전 "바뀐 부분" 주소면 코드 지도의 "바뀐 파일만"을 켠 채 연다
+const changedOnlyInitial = computed(() => route.query.changed === '1')
+// AC42 기준 유지: 예전 ?tab=changes&base= 주소의 base를 지도·줄 비교까지 넘긴다 (Codex 리뷰)
+const changedBase = computed(() => {
+  const n = Number(route.query.base)
+  return Number.isInteger(n) && n > 0 ? n : null
+})
+// 머리 바의 ▾ (수준 3칸·고른 기준)
+const resultDetailsOpen = ref(false)
 const tabsEl = ref(null)
 // UC-5 D6: 주소의 탭 값이 이 분석에서 볼 수 없는 탭이면(오타·남의 분석의 퀴즈 등) 개요를 보이며 알린다.
 // 탭 목록은 분석을 다 불러온 뒤 정해지므로 그 전에는 알리지 않는다
@@ -315,8 +344,9 @@ const invalidTab = computed(
   () =>
     Boolean(analysis.value) &&
     typeof route.query.tab === 'string' &&
-    route.query.tab !== 'overview' &&
-    activeTab.value === 'overview',
+    !LEGACY_TABS.includes(route.query.tab) &&
+    route.query.tab !== DEFAULT_TAB &&
+    activeTab.value === DEFAULT_TAB,
 )
 // UC-5 D4: 열어 본 탭 (BaseTabs keep-mounted와 함께 처음 열 때만 그린다)
 const visitedTabs = ref(new Set())
@@ -335,8 +365,20 @@ watch(
   },
 )
 // WP-5 AC5 (U19): 탭 줄은 BaseTabs가 맡는다 (← → Home End). 고르면 주소(?tab=)를 바꾼다
+// AX-1 AC41: 묶음의 첫 탭 앞에 묶음 이름(::before, 대체 글 ""라 읽기 이름은 탭 이름만)과, 두 번째 묶음부터 얇은 길 선을 붙인다
+const GROUP_FIRST =
+  'before:me-2 before:text-xs before:font-medium before:text-text-muted before:content-[attr(data-group-label)_/_""]'
+const GROUP_DIVIDER = 'ms-2 border-l border-l-primary'
 const tabItems = computed(() =>
-  tabs.value.map((t) => ({ value: t.name, label: t.label, attrs: { 'data-tab': t.name } })),
+  tabs.value.map((t, i) => {
+    const groupStart = i === 0 || tabs.value[i - 1].group !== t.group
+    const attrs = { 'data-tab': t.name, 'data-tab-group': t.group }
+    if (groupStart) {
+      attrs['data-group-label'] = TAB_GROUPS[t.group]
+      attrs.class = i > 0 ? `${GROUP_FIRST} ${GROUP_DIVIDER}` : GROUP_FIRST
+    }
+    return { value: t.name, label: t.label, attrs }
+  }),
 )
 // 화살표 키로 탭을 옮길 때는 방문 기록을 쌓지 않는다 (Reka 자동 활성화라 키 한 번마다 탭이 바뀐다, WP-5 리뷰).
 // 누른 탭은 지금처럼 기록에 남아 뒤로 가기로 돌아온다
@@ -777,10 +819,26 @@ watch(
       >← 내 분석</RouterLink
     >
     <!-- 비회원은 진행 중 화면을 보지 않는다 (공개 분석은 늘 DONE). 불러오는 중·404에는 "공개 분석" -->
-    <h1 class="mt-2 wrap-anywhere">
-      <!-- UC-5 D7: 첫 상태를 받기 전에는 "분석 진행 상태"를 먼저 그리지 않는다 (끝난 분석에서 깜빡임) -->
-      {{ isDone ? title : guest ? '공개 분석' : status ? '분석 진행 상태' : '분석' }}
-    </h1>
+    <div class="mt-2 flex items-start justify-between gap-3">
+      <h1 class="m-0 min-w-0 wrap-anywhere">
+        <!-- UC-5 D7: 첫 상태를 받기 전에는 "분석 진행 상태"를 먼저 그리지 않는다 (끝난 분석에서 깜빡임) -->
+        {{ isDone ? title : guest ? '공개 분석' : status ? '분석 진행 상태' : '분석' }}
+      </h1>
+      <!-- AX-1 AC40: 관리·공유는 제목 옆 ⋯ -->
+      <button
+        v-if="mine && manageDetail"
+        ref="manageToggle"
+        type="button"
+        class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border bg-surface text-lg font-bold text-text hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        :aria-expanded="manageOpen ? 'true' : 'false'"
+        aria-controls="analysis-manage"
+        data-action="toggle-manage"
+        @click="manageOpen = !manageOpen"
+      >
+        <span aria-hidden="true">⋯</span>
+        <span class="sr-only">관리·공유</span>
+      </button>
+    </div>
     <template v-if="projectLabel">
       <RouterLink
         v-if="mine"
@@ -821,18 +879,6 @@ watch(
       class="mt-3 flex flex-col items-start gap-2"
       @keydown.esc="closeManage"
     >
-      <button
-        ref="manageToggle"
-        type="button"
-        class="inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
-        :aria-expanded="manageOpen ? 'true' : 'false'"
-        aria-controls="analysis-manage"
-        data-action="toggle-manage"
-        @click="manageOpen = !manageOpen"
-      >
-        <span aria-hidden="true" class="font-mono">{{ manageOpen ? '▾' : '▸' }}</span>
-        관리·공유
-      </button>
       <div
         v-show="manageOpen"
         id="analysis-manage"
@@ -893,65 +939,60 @@ watch(
       </BaseButton>
 
       <div v-if="status && isDone" class="result mt-4 flex flex-col gap-4">
-        <!-- NU-1e AC-E1 머리 2단: 왼쪽 상태 배지·결과 한 줄·수준 전환, 오른쪽 "다음 할 일" 카드 -->
-        <div
-          class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,412px)] lg:items-start"
-          data-section="result-head"
+        <!-- AX-1 AC40·AC43: 머리 한 줄 바. "다음 할 일"은 이 바 한 곳에만 있다 (샘플 둘러보기에서는 띠가 대신 안내한다) -->
+        <ResultHeaderBar
+          v-model:open="resultDetailsOpen"
+          :status="status.status"
+          :progress="status.progress"
+          :level-label="analysis ? levelLabel(displayLevel ?? analysis.level) : ''"
+          :next-action="sampleMode ? null : nextAction"
         >
-          <div class="flex min-w-0 flex-col gap-4">
-            <div class="flex flex-wrap items-center gap-3">
-              <AnalysisStatusBadge :status="status.status" :progress="status.progress" />
-              <p class="font-semibold text-text-muted" data-message="done" role="status">
-                분석이 끝났어요.
-                <template v-if="analysis && coverage">
-                  {{ levelLabel(analysis.level) }} 수준 · 파일 {{ coverage.indexed }}개 중 중요한
-                  {{ analysis.fileCount }}개를 골라 {{ analysis.explainedFileCount }}개를 설명했어요
-                </template>
-                <template v-else-if="analysis">
-                  {{ levelLabel(analysis.level) }} 수준 · 설명한 파일
-                  {{ analysis.explainedFileCount }}/{{ analysis.fileCount }}개
-                </template>
+          <p v-if="analysis" class="m-0 text-sm text-text-muted" data-message="coverage">
+            <template v-if="coverage">
+              {{ levelLabel(analysis.level) }} 수준 · 파일 {{ coverage.indexed }}개 중 중요한
+              {{ analysis.fileCount }}개를 골라 {{ analysis.explainedFileCount }}개를 설명했어요
+            </template>
+            <template v-else>
+              {{ levelLabel(analysis.level) }} 수준 · 설명한 파일
+              {{ analysis.explainedFileCount }}/{{ analysis.fileCount }}개
+            </template>
+          </p>
+          <!-- WP-5 AC12: 고른 기준은 접어 둔다 (U10, 내부 용어 대신 쉬운 말) -->
+          <div v-if="coverage" data-role="how-selected-wrap">
+            <BaseDisclosure label="어떻게 골랐나요?" data-section="how-selected">
+              <p class="m-0 text-sm text-text-muted">
+                컨트롤러·서비스·매퍼처럼 요청이 지나가는 층의 파일을 먼저 보고, 다른 파일과 많이
+                이어진 파일일수록 앞에 두었어요.
+                <template v-if="mine">고르지 않은 파일도 파일 탭에서 코드를 볼 수 있어요.</template>
               </p>
-            </div>
-            <!-- WP-5 AC12: 고른 기준은 접어 둔다 (U10, 내부 용어 대신 쉬운 말).
-                 NU-2 AC1: 640 미만은 시안 Q-Mobile처럼 빼서 탭 줄이 첫 화면에 들어오게 한다 -->
-            <div v-if="coverage" class="hidden sm:block" data-role="how-selected-wrap">
-              <BaseDisclosure label="어떻게 골랐나요?" data-section="how-selected">
-                <p class="m-0 text-sm text-text-muted">
-                  컨트롤러·서비스·매퍼처럼 요청이 지나가는 층의 파일을 먼저 보고, 다른 파일과 많이
-                  이어진 파일일수록 앞에 두었어요.
-                  <template v-if="mine"
-                    >고르지 않은 파일도 파일 탭에서 코드를 볼 수 있어요.</template
-                  >
-                </p>
-              </BaseDisclosure>
-            </div>
-            <LevelSwitcher
-              v-if="
-                analysis &&
-                !detailLoading &&
-                !detailError &&
-                levelsReady &&
-                LEVEL_TABS.includes(activeTab)
-              "
-              :model-value="displayLevel"
-              :mine="mine"
-              :focus-file-id="activeTab === 'files' ? selectedFileId : null"
-              @update:model-value="selectLevel"
-            />
+            </BaseDisclosure>
           </div>
-          <!-- WP-5 AC11 다음 행동 (B6). 샘플 둘러보기(?sample=1)에서는 띠가 대신 안내한다 -->
-          <AnalysisNextAction
-            v-if="analysis && !sampleMode"
-            :key="analysis.id"
-            :analysis-id="analysis.id"
+          <LevelSwitcher
+            v-if="
+              analysis &&
+              !detailLoading &&
+              !detailError &&
+              levelsReady &&
+              LEVEL_TABS.includes(activeTab)
+            "
+            :model-value="displayLevel"
             :mine="mine"
-            :quiz-status="analysis.quizStatus ?? null"
-            :refresh-key="flowsDoneTick"
-            :project-id="analysis.project?.id ?? null"
-            @decided="nextAction = $event"
+            :focus-file-id="activeTab === 'files' ? selectedFileId : null"
+            @update:model-value="selectLevel"
           />
-        </div>
+        </ResultHeaderBar>
+        <!-- WP-5 AC11 다음 행동 (B6). 카드는 그리지 않고 판단만 받아 머리 바에 보인다 (AX-1 AC43) -->
+        <AnalysisNextAction
+          v-if="analysis && !sampleMode"
+          :key="analysis.id"
+          headless
+          :analysis-id="analysis.id"
+          :mine="mine"
+          :quiz-status="analysis.quizStatus ?? null"
+          :refresh-key="flowsDoneTick"
+          :project-id="analysis.project?.id ?? null"
+          @decided="nextAction = $event"
+        />
         <p
           v-if="coverage && coverage.dropped > 0"
           class="m-0 text-sm text-text-muted"
@@ -993,7 +1034,7 @@ watch(
           </p>
           <SampleTourBand v-if="sampleMode" :tab="activeTab" :guest="guest" @select="selectTab" />
           <p v-if="invalidTab" class="m-0 text-sm text-text-muted" data-message="invalid-tab">
-            볼 수 없는 탭이라 개요를 보여 드려요.
+            볼 수 없는 탭이라 코드 지도를 보여 드려요.
           </p>
           <BaseTabs
             ref="tabsEl"
@@ -1006,16 +1047,6 @@ watch(
             data-tabs="analysis"
             bar
           >
-            <!-- NU-1e AC-E1: 탭 바 오른쪽 알약 (다음 할 일 카드와 같은 행동, 640 이상) -->
-            <template #end>
-              <RouterLink
-                v-if="nextAction && !sampleMode"
-                :to="nextAction.to"
-                class="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-sm whitespace-nowrap text-text no-underline hover:border-primary"
-                data-next-pill
-                >다음 할 일 · <b class="text-primary">{{ nextAction.label }}</b></RouterLink
-              >
-            </template>
             <template v-for="tab in tabs" :key="tab.name" #[tab.name]>
               <!-- UC-5 D4: 한 번 연 탭만 그리고, 다른 탭으로 가도 지우지 않는다 (다시 불러오지 않고 지도 위치 등 상태 유지) -->
               <!-- 숨긴 패널 안의 폴링(흐름·퀴즈·면접 피드백 등)은 TabActiveScope가 멈춘다 -->
@@ -1026,9 +1057,9 @@ watch(
                 class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
                 :data-panel="tab.name"
               >
-                <!-- WP-5 AC35·AC36: 개요·개념 탭 위에 개념 추출 실패·설명 못 만든 파일 안내 -->
+                <!-- WP-5 AC35·AC36: 코드 지도·개념 탭 위에 개념 추출 실패·설명 못 만든 파일 안내 -->
                 <AnalysisConceptRerun
-                  v-if="mine && (tab.name === 'overview' || tab.name === 'concepts')"
+                  v-if="mine && (tab.name === 'structure' || tab.name === 'concepts')"
                   class="mb-4"
                   :analysis-id="analysis.id"
                   :concept-status="analysis.conceptStatus ?? null"
@@ -1037,33 +1068,39 @@ watch(
                   @updated="onUpdated"
                   @open-files="selectTab('files')"
                 />
-                <JobFocusNote
-                  v-if="tab.name === 'overview'"
+                <!-- AX-1 AC41: 옛 개요는 코드 지도 탭 맨 위 "프로젝트 한눈에" 접힘 카드 -->
+                <ProjectGlance
+                  v-if="tab.name === 'structure'"
+                  v-model:open="glanceOpen"
                   class="mb-4"
-                  :focus="jobFocus"
-                  :jobs="jobFocusJobs"
-                  :selected-job="jobFocusSelected"
-                  :error="jobFocusError"
-                  @select-file="selectFile"
-                  @select-job="selectFocusJob"
-                  @retry="loadJobFocus"
-                />
-                <AnalysisOverviewTab
-                  v-if="tab.name === 'overview'"
-                  :overview="analysis.overview"
-                  :analysis-id="analysis.id"
-                  :stack-summary="analysis.stackSummary ?? null"
-                  :unsupported-files="analysis.unsupportedFiles ?? null"
-                  :mine="mine"
-                />
+                >
+                  <JobFocusNote
+                    :focus="jobFocus"
+                    :jobs="jobFocusJobs"
+                    :selected-job="jobFocusSelected"
+                    :error="jobFocusError"
+                    @select-file="selectFile"
+                    @select-job="selectFocusJob"
+                    @retry="loadJobFocus"
+                  />
+                  <AnalysisOverviewTab
+                    :overview="analysis.overview"
+                    :analysis-id="analysis.id"
+                    :stack-summary="analysis.stackSummary ?? null"
+                    :unsupported-files="analysis.unsupportedFiles ?? null"
+                    :mine="mine"
+                  />
+                </ProjectGlance>
                 <AnalysisStructureTab
-                  v-else-if="tab.name === 'structure'"
+                  v-if="tab.name === 'structure'"
                   :analysis-id="analysis.id"
                   :flow-id="selectedFlowId"
                   :apis="analysis.overview?.apis ?? []"
                   :mine="mine"
                   :active="activeTab === 'structure'"
                   :data-version="mapDataVersion"
+                  :initial-changed="changedOnlyInitial"
+                  :initial-base="changedBase"
                   @select-flow="(...args) => activeTab === 'structure' && selectFlow(...args)"
                   @selection-changed="onMapSelectionChanged"
                   @flows-changed="invalidateOtherTabs('structure')"
@@ -1125,17 +1162,6 @@ watch(
                   :can-add-review="auth.isLoggedIn"
                   @links-changed="onConceptLinksChanged"
                   @select-file="selectFile"
-                />
-                <AnalysisChangesTab
-                  v-else-if="tab.name === 'changes' && mine"
-                  :analysis-id="analysis.id"
-                  :selected-base="selectedBase"
-                  @select-file="selectFile"
-                  @select-base="selectBase"
-                />
-                <InterviewTab
-                  v-else-if="tab.name === 'interview' && mine"
-                  :analysis-id="analysis.id"
                 />
                 <CodeQaPanel
                   v-else-if="tab.name === 'qa' && auth.isLoggedIn"

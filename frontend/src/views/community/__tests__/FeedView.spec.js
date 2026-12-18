@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import FeedView from '@/views/community/FeedView.vue'
 import * as feedApi from '@/api/feed'
 import * as followsApi from '@/api/follows'
+import * as usersApi from '@/api/users'
 import { authGuard, routes } from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import { apiError, mountAt } from '@/views/__tests__/viewTestUtils'
@@ -19,6 +20,11 @@ vi.mock('@/api/feed', async (importOriginal) => ({
   fetchFeed: vi.fn(),
 }))
 vi.mock('@/api/follows')
+vi.mock('@/api/users', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchRecommendations: vi.fn(),
+  searchUsers: vi.fn(),
+}))
 
 const ME = 1
 
@@ -216,7 +222,8 @@ describe('FeedView 시간 줄 (NU-1h AC-H1)', () => {
     const { wrapper } = await open()
     const head = wrapper.find('h1').element.parentElement
     expect([...head.children].map((el) => el.tagName)).toEqual(['H1', 'P'])
-    expect(wrapper.text()).not.toContain('사람 찾기')
+    // NU-3 AC11: "사람 찾기"는 머리 버튼이 아니라 탭이다
+    expect(head.textContent).not.toContain('사람 찾기')
   })
 
   it('NU1h AC-H1 목록이 화면에 들어오면 시간 줄을 한 번 그린다', async () => {
@@ -240,4 +247,121 @@ describe('FeedView 시간 줄 (NU-1h AC-H1)', () => {
     expect(line).toContain('stroke-dashoffset: 0')
     expect(line).not.toContain('animation')
   })
+})
+
+// NU-3 AC11: 피드는 탭 2개 "팔로우 중 소식"(기본)·"사람 찾기"(?tab=people, PeopleView)
+describe('FeedView 탭 (NU-3 AC11)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    followsApi.fetchFollowStatus.mockResolvedValue({
+      following: false,
+      followerCount: 0,
+      followingCount: 2,
+    })
+    usersApi.fetchRecommendations.mockResolvedValue({ items: [] })
+    usersApi.searchUsers.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+  })
+
+  const tabs = (wrapper) => wrapper.findAll('[role="tab"]')
+  const selected = (wrapper) =>
+    tabs(wrapper)
+      .find((t) => t.attributes('aria-selected') === 'true')
+      ?.text()
+
+  it('AC11 탭 2개이고 기본은 팔로우 중 소식이다 (사람 찾기는 그리지 않고 부르지 않는다)', async () => {
+    feedApi.fetchFeed.mockResolvedValue(page([activity(3)]))
+    const { wrapper } = await open()
+
+    expect(tabs(wrapper).map((t) => t.text())).toEqual(['팔로우 중 소식', '사람 찾기'])
+    expect(selected(wrapper)).toBe('팔로우 중 소식')
+    expect(ids(wrapper)).toEqual([3])
+    expect(usersApi.fetchRecommendations).not.toHaveBeenCalled()
+  })
+
+  it('AC11 ?tab=people이면 사람 찾기(PeopleView, 제목 h2)이고 소식은 부르지 않는다', async () => {
+    const { wrapper } = await mountAt(FeedView, '/feed?tab=people', { beforeNavigate: login })
+    await flushPromises()
+
+    expect(selected(wrapper)).toBe('사람 찾기')
+    expect(wrapper.get('[role="tabpanel"] h2').text()).toBe('함께하는 사람')
+    expect(wrapper.findAll('h1')).toHaveLength(1)
+    expect(usersApi.fetchRecommendations).toHaveBeenCalledTimes(1)
+    expect(feedApi.fetchFeed).not.toHaveBeenCalled()
+  })
+
+  it('AC11 사람 찾기 탭에서도 검색어 ?q=가 그대로 동작한다', async () => {
+    const { wrapper } = await mountAt(FeedView, '/feed?tab=people&q=스프링', {
+      beforeNavigate: login,
+    })
+    await flushPromises()
+
+    expect(usersApi.searchUsers).toHaveBeenCalledWith('스프링', 1)
+    expect(wrapper.text()).toContain("'스프링' 검색 결과")
+  })
+
+  it('AC11 사람 찾기 탭에 다녀오면(팔로우를 바꿨을 수 있음) 소식과 팔로잉 수를 다시 부른다 (Codex P2)', async () => {
+    feedApi.fetchFeed.mockResolvedValue(page([]))
+    followsApi.fetchFollowStatus.mockResolvedValue({
+      following: false,
+      followerCount: 0,
+      followingCount: 0,
+    })
+    const { wrapper } = await open()
+    expect(wrapper.text()).toContain('아직 팔로우한 사람이 없어요')
+
+    await tabs(wrapper)[1].trigger('mousedown', { button: 0 })
+    await flushPromises()
+    // 사람 찾기에서 누군가를 팔로우했다
+    feedApi.fetchFeed.mockResolvedValue(page([activity(3)]))
+    await tabs(wrapper)[0].trigger('mousedown', { button: 0 })
+    await flushPromises()
+
+    expect(feedApi.fetchFeed).toHaveBeenCalledTimes(2)
+    expect(ids(wrapper)).toEqual([3])
+    expect(wrapper.text()).not.toContain('아직 팔로우한 사람이 없어요')
+  })
+
+  it('AC11 탭을 바꾸면 주소 쿼리가 바뀌고(검색어는 사람 찾기 탭에서만) 뒤로 가기로 돌아온다', async () => {
+    feedApi.fetchFeed.mockResolvedValue(page([activity(3)]))
+    const { wrapper, router } = await mountAt(FeedView, '/feed?tab=people&q=a', {
+      beforeNavigate: login,
+    })
+    await flushPromises()
+
+    await tabs(wrapper)[0].trigger('mousedown', { button: 0 })
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/feed')
+    expect(selected(wrapper)).toBe('팔로우 중 소식')
+    expect(feedApi.fetchFeed).toHaveBeenCalledTimes(1)
+
+    router.back()
+    await vi.waitFor(() => expect(router.currentRoute.value.query.tab).toBe('people'))
+    await flushPromises()
+    expect(selected(wrapper)).toBe('사람 찾기')
+  })
+
+  it.each([
+    [0, '아직 팔로우한 사람이 없어요'],
+    [2, '새 활동이 없어요'],
+  ])(
+    'AC11 소식이 비면(팔로잉 %i) 빈 상태에 "사람 찾기" 탭으로 가는 버튼이 있다',
+    async (count, message) => {
+      feedApi.fetchFeed.mockResolvedValue(page([]))
+      followsApi.fetchFollowStatus.mockResolvedValue({
+        following: false,
+        followerCount: 0,
+        followingCount: count,
+      })
+      const { wrapper, router } = await open()
+
+      expect(wrapper.text()).toContain(message)
+      const button = wrapper.get('[data-action="find-people"]')
+      expect(button.text()).toBe('사람 찾기')
+      expect(button.attributes('href')).toBe('/feed?tab=people')
+      await button.trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.query.tab).toBe('people')
+      expect(selected(wrapper)).toBe('사람 찾기')
+    },
+  )
 })

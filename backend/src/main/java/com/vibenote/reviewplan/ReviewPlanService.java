@@ -8,6 +8,7 @@ import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ConceptPrerequisiteService;
 import com.vibenote.concept.ConceptQueryService;
 import com.vibenote.concept.domain.Concept;
+import com.vibenote.concept.dto.ConceptAppearanceResponse;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
 import com.vibenote.concept.dto.MyQuestionItem;
 import com.vibenote.concept.dto.PrerequisiteItem;
@@ -21,6 +22,7 @@ import com.vibenote.reviewplan.domain.DueCount;
 import com.vibenote.reviewplan.domain.NcsCandidate;
 import com.vibenote.reviewplan.domain.ReviewPlan;
 import com.vibenote.reviewplan.dto.GradePreviewResponse;
+import com.vibenote.reviewplan.dto.MyCodeResponse;
 import com.vibenote.reviewplan.dto.NcsPlanAddResponse;
 import com.vibenote.reviewplan.dto.ReviewCardResponse;
 import com.vibenote.reviewplan.dto.ReviewGradeResponse;
@@ -871,6 +873,9 @@ public class ReviewPlanService {
                 conceptPrerequisiteService.find(userId, cards.keySet());
         Map<Long, List<MyQuestionItem>> myQuestions =
                 myQuestionService.findByConcepts(userId, cards.keySet());
+        // NU-3 AC3: 카드마다 내 분석의 가장 최근 등장 위치 (한 번에)
+        Map<Long, ConceptAppearanceResponse> myCode =
+                conceptQueryService.findLatestAppearances(userId, cards.keySet());
         List<TodayReviewItem> items =
                 due.stream()
                         .filter(plan -> cards.containsKey(plan.getConceptId()))
@@ -888,7 +893,10 @@ public class ReviewPlanService {
                                             ReviewSchedule.preview(
                                                     today, plan.getStep(), user.getTargetDate()),
                                             prerequisites.getOrDefault(card.getId(), List.of()),
-                                            myQuestions.getOrDefault(card.getId(), List.of()));
+                                            myQuestions.getOrDefault(card.getId(), List.of()),
+                                            myCode.containsKey(card.getId())
+                                                    ? MyCodeResponse.from(myCode.get(card.getId()))
+                                                    : null);
                                 })
                         .toList();
         return new TodayReviewResponse(today, items.size(), items);

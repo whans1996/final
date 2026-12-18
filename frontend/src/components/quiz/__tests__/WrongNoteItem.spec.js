@@ -45,3 +45,40 @@ describe('WrongNoteItem 긴 보기 줄바꿈 (NU-2 AC2)', () => {
     expect(rows[1].find('.wrap-anywhere').text()).toContain(LONG + '2')
   })
 })
+
+describe('WrongNoteItem 근거 링크·틀린 횟수 (NU-3 AC5)', () => {
+  const EVIDENCE = {
+    path: 'src/study/StudyService.java',
+    quote: 'studyMapper.insert(study);',
+    fileId: 412,
+    startLine: 31,
+    endLine: 32,
+  }
+
+  it('AC5 evidence가 있으면 "이 문항 다시 풀기" 옆에 근거 링크가 있다', () => {
+    const wrapper = mountItem({ evidence: EVIDENCE })
+    const actions = wrapper.get('[data-role="wrong-actions"]')
+    expect(actions.find('[data-action="retry-quiz"]').exists()).toBe(true)
+    const link = actions.get('[data-action="open-evidence"]')
+    expect(link.text()).toContain('StudyService.java:31–32')
+    const to = wrapper
+      .findAllComponents(RouterLinkStub)
+      .find((c) => c.attributes('data-action') === 'open-evidence')
+      .props('to')
+    expect(to).toBe('/analyses/7?tab=files&file=412&lines=31-32')
+  })
+
+  it('AC5 evidence가 없으면 근거 링크가 없다', () => {
+    const wrapper = mountItem({ evidence: null })
+    expect(wrapper.find('[data-action="open-evidence"]').exists()).toBe(false)
+  })
+
+  it('AC5 틀린 횟수는 빨간 글자가 아니라 회색 보조 글자 "틀린 횟수 n"이다', () => {
+    const wrapper = mountItem({ wrongCount: 3 })
+    const count = wrapper.get('[data-part="wrong-count"]')
+    expect(count.text()).toBe('틀린 횟수 3')
+    expect(count.classes()).not.toContain('text-pen')
+    expect(count.classes()).not.toContain('font-bold')
+    expect(count.classes()).toContain('text-text-muted')
+  })
+})

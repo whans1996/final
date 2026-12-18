@@ -1,6 +1,6 @@
 -- 왜이코드 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V68
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V70
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -58,6 +58,7 @@ CREATE TABLE `analyses` (
   `concept_reruns` tinyint NOT NULL DEFAULT '0' COMMENT '개념 다시 뽑기 횟수 (analysis.concept.max-reruns)',
   `concept_started_at` datetime DEFAULT NULL COMMENT '개념 다시 뽑기를 실행기에서 시작한 시각 (UC-1 S5)',
   `quiz_started_at` datetime DEFAULT NULL COMMENT '퀴즈 재생성을 실행기에서 시작한 시각 (UC-1 S5)',
+  `full_analysis` tinyint(1) NOT NULL DEFAULT '0' COMMENT '모든 파일 해설 켬 (AX-1 AC1)',
   PRIMARY KEY (`id`),
   KEY `idx_analyses_user_created` (`user_id`,`created_at`),
   KEY `idx_analyses_project_created` (`project_id`,`created_at`),
@@ -81,6 +82,7 @@ CREATE TABLE `analysis_concepts` (
   `new_in_version` tinyint(1) DEFAULT NULL COMMENT '기준 분석에 없던 개념. 기준이 없으면 NULL (P-1b)',
   `hidden_at` datetime DEFAULT NULL COMMENT '분석 주인이 숨긴 시각 (WP-7 I4)',
   `source` enum('AI','MANUAL') NOT NULL DEFAULT 'AI' COMMENT '연결 출처 (WP-7 I4)',
+  `origin` varchar(10) NOT NULL DEFAULT 'PIPELINE' COMMENT 'PIPELINE|EXPANDED (AX-1)',
   PRIMARY KEY (`analysis_id`,`concept_id`),
   KEY `idx_analysis_concepts_concept` (`concept_id`),
   KEY `fk_analysis_concepts_file` (`file_id`),
@@ -109,6 +111,10 @@ CREATE TABLE `analysis_files` (
   `explained_at` datetime DEFAULT NULL COMMENT 'WP-4 B5 설명 저장 시각 (진행 기록 순서). 재사용 복사도 기록',
   `explain_attempt` int NOT NULL DEFAULT '0',
   `explain_started_at` datetime DEFAULT NULL COMMENT '파일 설명을 실행기에서 시작한 시각 (UC-1)',
+  `digest_hash` char(64) DEFAULT NULL COMMENT '쓰는 file_digests 키 (AX-1): content_hash',
+  `digest_prompt_version` varchar(20) DEFAULT NULL COMMENT '쓰는 file_digests 키: prompt_version',
+  `digest_model` varchar(60) DEFAULT NULL COMMENT '쓰는 file_digests 키: model',
+  `module_key` varchar(500) DEFAULT NULL COMMENT 'analysis_modules.module_key (AX-1)',
   PRIMARY KEY (`id`),
   KEY `idx_analysis_files_analysis` (`analysis_id`),
   KEY `idx_analysis_files_selected` (`analysis_id`,`selected`),
@@ -135,6 +141,21 @@ CREATE TABLE `analysis_flows` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_analysis_flows_endpoint_scenario` (`analysis_id`,`endpoint`,`scenario`),
   CONSTRAINT `fk_analysis_flows_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `analysis_full_runs` (
+  `analysis_id` bigint NOT NULL,
+  `status` varchar(12) NOT NULL COMMENT 'PENDING|RUNNING|DONE|PARTIAL|FAILED',
+  `phase` varchar(10) DEFAULT NULL COMMENT '지금 단계 DIGEST|MODULE|ROUTE|EXPAND|EMBED',
+  `phases` json DEFAULT NULL COMMENT '단계별 status·done·total·failed',
+  `tokens_used` bigint NOT NULL DEFAULT '0',
+  `error_code` varchar(40) DEFAULT NULL,
+  `attempts` int NOT NULL DEFAULT '0' COMMENT '실행 번호. 다시 채우기 때 1 늘고 작업은 시작 때 읽은 번호로만 저장한다',
+  `started_at` datetime DEFAULT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`analysis_id`),
+  KEY `idx_analysis_full_runs_status` (`status`,`updated_at`),
+  CONSTRAINT `fk_analysis_full_runs_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `analysis_interviews` (
@@ -193,6 +214,22 @@ CREATE TABLE `analysis_level_runs` (
   CONSTRAINT `fk_analysis_level_runs_user` FOREIGN KEY (`requested_by`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE `analysis_modules` (
+  `analysis_id` bigint NOT NULL,
+  `module_key` varchar(500) NOT NULL,
+  `layer_group` varchar(10) NOT NULL COMMENT 'SCREEN|API|SERVICE|DATA|CONFIG|TEST|OTHER',
+  `name` varchar(60) DEFAULT NULL,
+  `summary` varchar(500) DEFAULT NULL,
+  `file_count` int NOT NULL DEFAULT '0',
+  `grounded` tinyint(1) NOT NULL DEFAULT '1',
+  `cache_key` char(64) DEFAULT NULL COMMENT '하위 (path, content_hash) 정렬 해시 (AC15)',
+  `prompt_version` varchar(20) DEFAULT NULL,
+  `model` varchar(60) DEFAULT NULL,
+  PRIMARY KEY (`analysis_id`,`module_key`),
+  KEY `idx_analysis_modules_cache` (`cache_key`,`prompt_version`,`model`),
+  CONSTRAINT `fk_analysis_modules_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `analysis_pitches` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `analysis_id` bigint NOT NULL,
@@ -213,6 +250,21 @@ CREATE TABLE `analysis_pitches` (
   UNIQUE KEY `uk_analysis_pitches_analysis` (`analysis_id`),
   KEY `idx_analysis_pitches_status` (`status`),
   CONSTRAINT `fk_analysis_pitches_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `analysis_routes` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `analysis_id` bigint NOT NULL,
+  `method` varchar(10) NOT NULL,
+  `path` varchar(500) NOT NULL,
+  `steps` json NOT NULL,
+  `grounded` tinyint(1) NOT NULL DEFAULT '1',
+  `cache_key` char(64) DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_analysis_routes_analysis` (`analysis_id`),
+  KEY `idx_analysis_routes_cache` (`cache_key`),
+  CONSTRAINT `fk_analysis_routes_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `analysis_share_links` (
@@ -503,6 +555,24 @@ CREATE TABLE `file_blobs` (
   PRIMARY KEY (`hash`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='파일 원문 공유 저장 (N8). 어떤 analysis_files도 참조하지 않으면 분석 삭제 때 지운다 (AC29)';
 
+CREATE TABLE `file_digests` (
+  `content_hash` char(64) NOT NULL COMMENT 'file_blobs.hash와 같은 값',
+  `prompt_version` varchar(20) NOT NULL,
+  `model` varchar(60) NOT NULL,
+  `kind` varchar(12) NOT NULL COMMENT 'CODE|TEST|MIGRATION|CONFIG',
+  `role` varchar(200) DEFAULT NULL,
+  `summary` text,
+  `tags` json DEFAULT NULL,
+  `symbols` json DEFAULT NULL COMMENT '요약에 쓴 클래스·메서드 이름 (실존 검사를 통과한 것만)',
+  `evidence` json DEFAULT NULL COMMENT '[{startLine,endLine,symbol}] 실존 근거만',
+  `extra` json DEFAULT NULL COMMENT 'verifies·targets·schemaChange·layerGuess',
+  `grounded` tinyint(1) NOT NULL DEFAULT '1' COMMENT '0이면 화면에 "추정" (AC10)',
+  `input_tokens` int NOT NULL DEFAULT '0',
+  `output_tokens` int NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`content_hash`,`prompt_version`,`model`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `flow_requests` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `user_id` bigint NOT NULL,
@@ -766,6 +836,7 @@ CREATE TABLE `quiz_questions` (
   `hidden_at` datetime DEFAULT NULL COMMENT '분석 주인이 숨긴 시각 (WP-7 I5)',
   `evidence` json DEFAULT NULL COMMENT '근거 {path, quote} (UC-2 Q9)',
   `invalidated_at` datetime DEFAULT NULL COMMENT '신고 인정으로 무효 (UC-2 R1). 무효 문항은 hidden_at도 찍히고 주인이 다시 보이게 할 수 없다',
+  `origin` varchar(10) NOT NULL DEFAULT 'PIPELINE' COMMENT 'PIPELINE|EXPANDED (AX-1)',
   PRIMARY KEY (`id`),
   KEY `idx_quiz_questions_quiz` (`quiz_id`),
   KEY `idx_quiz_questions_concept` (`concept_id`),
@@ -848,9 +919,12 @@ CREATE TABLE `review_plans` (
 CREATE TABLE `self_explanations` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `user_id` bigint NOT NULL,
-  `concept_id` bigint NOT NULL,
+  `concept_id` bigint DEFAULT NULL,
+  `analysis_id` bigint DEFAULT NULL COMMENT '파일 대상일 때 (AX-1)',
+  `analysis_file_id` bigint DEFAULT NULL COMMENT '파일 대상일 때 (AX-1)',
   `level` varchar(10) NOT NULL DEFAULT 'JUNIOR' COMMENT '요청 때 회원 수준 (카드 본문·프롬프트 수준)',
   `text` text COMMENT '내 글 (30~1000자). 지우면 NULL',
+  `cited_lines` json DEFAULT NULL COMMENT '[{startLine,endLine}] 근거 칩 (AX-1)',
   `status` enum('PENDING','DONE','FAILED') NOT NULL DEFAULT 'PENDING',
   `error_code` varchar(40) DEFAULT NULL,
   `result` json DEFAULT NULL,
@@ -862,7 +936,11 @@ CREATE TABLE `self_explanations` (
   KEY `idx_self_explanations_user_requested` (`user_id`,`requested_at`),
   KEY `idx_self_explanations_concept_user` (`concept_id`,`user_id`,`requested_at`),
   KEY `idx_self_explanations_status` (`status`),
+  KEY `idx_self_explanations_file_user` (`analysis_file_id`,`user_id`,`requested_at`),
+  KEY `fk_self_explanations_analysis` (`analysis_id`),
+  CONSTRAINT `fk_self_explanations_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_self_explanations_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_self_explanations_file` FOREIGN KEY (`analysis_file_id`) REFERENCES `analysis_files` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_self_explanations_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 

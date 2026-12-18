@@ -4,7 +4,7 @@
 // NU-1f AC-F1 (시안 Q-Learn .q-apps): 한 줄씩 선으로 나누고, 링크 아래에 grade 표시(■ 코드로 확인 / □ AI 해석)를 둔다.
 import { RouterLink } from 'vue-router'
 import { EVIDENCE_KINDS } from '@/components/common/EvidenceMark.vue'
-import { linesQuery } from '@/utils/flowEvidence'
+import { fileLinesTarget } from '@/utils/codeLink'
 
 // NU-1f AC-F1: ConceptLocation.grade → 근거 모양. 코드로 확인은 실선 파란 상자, AI 해석은 점선 흐린 상자 (색만으로 구분하지 않는다: ■/□와 글자)
 const GRADES = {
@@ -17,11 +17,9 @@ defineProps({
   items: { type: Array, required: true },
 })
 
+// 파일이 있으면 파일 탭의 그 줄(NU-3 AC4 근거 링크와 같은 규칙), 없으면 분석 상세
 function target(item) {
-  if (item.fileId == null) return `/analyses/${item.analysisId}`
-  const lines = linesQuery(item.startLine, item.endLine)
-  const base = `/analyses/${item.analysisId}?tab=files&file=${item.fileId}`
-  return lines ? `${base}&lines=${lines}` : base
+  return fileLinesTarget(item.analysisId, item) ?? `/analyses/${item.analysisId}`
 }
 
 /** "분석 제목 · 파일 경로 · 줄 힌트 · 맥락"에서 빈 값은 건너뛴다 */

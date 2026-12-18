@@ -1,19 +1,20 @@
 <script setup>
 // 회원 셸 (F-29b AC2~AC5·AC13·AC14): 얇은 헤더 + 옆 메뉴(640 이상) + 본문 + 하단 탭·드로어(640 미만).
 // 메뉴는 route meta.nav의 group으로 만든다 (navGroups). 셸은 데이터를 부르지 않는다.
+// NU-3: 옆 메뉴·드로어는 같은 7개(AC7), 헤더 이동 경로(AC13), meta.sectionTabs가 있는 화면은 본문 머리에 묶음 탭 줄(AC8).
 import { computed, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { CircleHelp, LogOut, Settings, Shield, User } from 'lucide-vue-next'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
+import SectionTabs from '@/components/common/SectionTabs.vue'
 import AppBottomTabs from '@/components/shell/AppBottomTabs.vue'
 import AppHeader from '@/components/shell/AppHeader.vue'
 import AppSidebar from '@/components/shell/AppSidebar.vue'
 import NavDrawer from '@/components/shell/NavDrawer.vue'
 import UserMenu from '@/components/shell/UserMenu.vue'
-import { withoutTabs } from '@/components/shell/bottomTabs'
 import { useLogout } from '@/components/shell/useLogout'
 import { useAuthStore } from '@/stores/auth'
-import { navGroups } from '@/utils/navItems'
+import { breadcrumb, navGroups } from '@/utils/navItems'
 import SkipLink from './SkipLink.vue'
 
 defineProps({
@@ -22,16 +23,18 @@ defineProps({
 })
 
 const auth = useAuthStore()
+const route = useRoute()
 const router = useRouter()
 const logout = useLogout()
 const groups = computed(() => navGroups(router.options.routes, auth))
-const drawerGroups = computed(() => withoutTabs(groups.value))
+const crumbs = computed(() => breadcrumb(route, groups.value))
+const sectionTabs = computed(() => route.meta?.sectionTabs ?? null)
 const drawerOpen = ref(false)
 </script>
 
 <template>
   <SkipLink />
-  <AppHeader member>
+  <AppHeader member :crumbs="crumbs">
     <template #notifications>
       <NotificationBell />
     </template>
@@ -47,12 +50,13 @@ const drawerOpen = ref(false)
       class="min-w-0 flex-1 px-4 pb-[calc(72px+env(safe-area-inset-bottom))] outline-none sm:px-6 sm:pb-8"
     >
       <div :class="['mx-auto w-full', wide ? 'max-w-[1440px]' : 'max-w-[1080px]']">
+        <SectionTabs v-if="sectionTabs" :section="sectionTabs" />
         <slot />
       </div>
     </main>
   </div>
   <AppBottomTabs :more-open="drawerOpen" @more="drawerOpen = true" />
-  <NavDrawer v-model:open="drawerOpen" :groups="drawerGroups">
+  <NavDrawer v-model:open="drawerOpen" :groups="groups">
     <template #default="{ rowClass }">
       <template v-if="auth.user">
         <RouterLink :to="{ name: 'user-profile', params: { id: auth.user.id } }" :class="rowClass">

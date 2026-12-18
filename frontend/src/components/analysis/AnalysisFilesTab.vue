@@ -9,6 +9,9 @@
 // 그 수준에 빠졌으면 "이 수준 설명이 없어요"를 보인다 (WP-6 AC13·AC14). 코드는 수준과 무관하다.
 // NU-1e AC-E2·AC-E3: 설명 아래 "코드 줄로 확인한 설명"(CodeEvidenceList)은 이미 받는 개념 위치·흐름 단계 중 이 파일 것이다.
 // 항목에 포인터·포커스를 두면 근거선(EvidenceLine)이 코드 범위까지 그려지고 0.42초 뒤(done) 그 줄을 칠한다. 누르면 주소의 lines로 고정한다.
+// AX-1 AC34: 주인에게는 "먼저 내 말로 설명해 보기"(FileSelfExplain)를 위에 두고 AI 설명(요약·왜·흔한 오해)을 접어 둔다. "AI 설명 열기"를
+// 한 번 누르거나 첨삭이 끝나면 펼치고, 그 분석·파일은 브라우저에 기억해 다음에도 열린 채다. 설명이 없는 선별 밖 파일은 안내 아래에 같은 칸을 둔다.
+// 주인이 아니면 칸이 없고 AI 설명이 바로 보인다.
 // 큰 화면(1024 이상)은 [설명 | 코드] 2열(코드 상자가 스스로 스크롤), 좁은 화면은 요약 → 근거 목록 → 코드 → 왜·오해 순이고 선은 숨긴다.
 import { computed, nextTick, ref, watch } from 'vue'
 import {
@@ -16,6 +19,7 @@ import {
   fetchAnalysisFile,
   fetchAnalysisFiles,
   fetchAnalysisFlows,
+  fetchFileDigest,
   updateFileSelected,
 } from '@/api/analyses'
 import { linesQuery } from '@/utils/flowEvidence'
@@ -30,6 +34,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import CodeViewer from '@/components/analysis/CodeViewer.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import FileExplainRequest from '@/components/analysis/FileExplainRequest.vue'
+import FileSelfExplain from '@/components/analysis/FileSelfExplain.vue'
 import UnselectedFileList from '@/components/analysis/UnselectedFileList.vue'
 import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
@@ -70,6 +75,44 @@ const fileNotFound = ref(false)
 
 const groups = computed(() => groupByLayer(files.value))
 
+// AX-1 AC34: 주인의 AI 설명 펼침 (분석·파일마다 브라우저에 기억)
+const AI_OPEN_KEY = 'vibenote.fileAiOpen'
+function aiOpenSet() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(AI_OPEN_KEY) ?? '[]'))
+  } catch {
+    return new Set()
+  }
+}
+const aiOpenVersion = ref(0)
+const aiOpen = computed(() => {
+  void aiOpenVersion.value
+  return file.value != null && aiOpenSet().has(`${props.analysisId}:${file.value.id}`)
+})
+// 주인이 아니거나 펼쳤으면 AI 설명을 보인다
+const aiShown = computed(() => !props.mine || aiOpen.value)
+function openAi() {
+  if (file.value == null) return
+  const set = aiOpenSet()
+  set.add(`${props.analysisId}:${file.value.id}`)
+  try {
+    // 너무 많이 쌓이지 않게 최근 500개만
+    localStorage.setItem(AI_OPEN_KEY, JSON.stringify([...set].slice(-500)))
+  } catch {
+    // 저장소를 못 쓰면 이번 화면에서만 연다
+  }
+  aiOpenVersion.value++
+}
+const fileLineCount = computed(() => {
+  const c = file.value?.content ?? ''
+  if (!c) return 0
+  const n = c.split(/\r?\n/).length
+  return c.endsWith('\n') ? n - 1 : n
+})
+function onCite(range) {
+  if (file.value) emit('select', file.value.id, linesQuery(range.start, range.end))
+}
+
 const levelStore = useAnalysisExplanationsStore()
 // 설명이 없는 파일(원래 수준에도 없음)은 수준과 무관하게 원래 안내·설명 요청을 보인다
 const levelView = computed(() =>
@@ -101,7 +144,11 @@ const explainNotice = ref('')
 
 function onExplained(updated) {
   explainNotice.value = updated.explainStatus === 'DONE' ? 'AI 설명을 받았어요.' : ''
-  if (file.value?.id === updated.id) file.value = { ...file.value, ...updated }
+  if (file.value?.id === updated.id) {
+    file.value = { ...file.value, ...updated }
+    // 직접 요청해 받은 설명은 바로 보인다 (AX-1 AC34)
+    if (updated.explainStatus === 'DONE') openAi()
+  }
   const index = files.value.findIndex((f) => f.id === updated.id)
   if (index !== -1) {
     files.value[index] = {
@@ -268,6 +315,21 @@ watch(
 
 const listLatest = useLatestRequest()
 const fileLatest = useLatestRequest()
+// AX-1 AC34: 상세 설명이 없는 선별 밖 파일은 전체 실행이 만든 간단 해설을 보이고 그 아래에 "먼저 내 말로 설명해 보기" 칸 (Codex 리뷰)
+const digest = ref(null)
+const digestLatest = useLatestRequest()
+
+async function loadDigest(target) {
+  const request = digestLatest.begin()
+  digest.value = null
+  if (!target || target.selected !== false || target.summary) return
+  try {
+    const result = await fetchFileDigest(props.analysisId, target.id)
+    if (request.isCurrent()) digest.value = result?.summary ? result : null
+  } catch {
+    // 아직 해설이 없으면(404) 안내만 보인다
+  }
+}
 
 async function loadFiles() {
   const request = listLatest.begin()
@@ -327,6 +389,7 @@ async function loadFile() {
     const result = await fetchAnalysisFile(props.analysisId, fileId)
     if (request.isCurrent()) {
       file.value = result
+      loadDigest(result)
       if (scrollAfterLoad) {
         scrollAfterLoad = false
         await nextTick()
@@ -532,15 +595,35 @@ watch(
         >
           <div class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
             <div class="order-1 flex min-w-0 flex-col gap-4">
+              <!-- AX-1 AC34: 주인은 먼저 써 보고 AI 설명을 연다 -->
+              <FileSelfExplain
+                v-if="mine && shown.summary"
+                :analysis-id="analysisId"
+                :file-id="file.id"
+                :line-count="fileLineCount"
+                :highlight="highlight"
+                @done="openAi"
+                @cite="onCite"
+              />
+              <BaseButton
+                v-if="mine && shown.summary && !aiOpen"
+                variant="secondary"
+                size="sm"
+                class="self-start"
+                data-action="open-ai"
+                @click="openAi"
+              >
+                AI 설명 열기
+              </BaseButton>
               <!-- WP-5 AC8: 파일 설명은 코드로 확인하지 않은 AI 글이다 -->
               <EvidenceMark
-                v-if="shown.summary"
+                v-if="shown.summary && aiShown"
                 kind="ai"
                 class="text-sm"
                 data-e2e="summary-grade"
               />
               <ExplanationParagraph
-                v-if="shown.summary"
+                v-if="shown.summary && aiShown"
                 :analysis-id="analysisId"
                 target-type="FILE"
                 :target-id="file.id"
@@ -549,8 +632,18 @@ watch(
                 :active="paragraphActive"
                 :text-class="{ 'opacity-60': dimmed }"
               />
-              <template v-else>
-                <p class="text-text-muted" data-state="no-summary">
+              <template v-else-if="!shown.summary">
+                <div v-if="digest" class="flex flex-col gap-1" data-section="digest-summary">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <BaseBadge>간단 해설</BaseBadge>
+                    <BaseBadge v-if="!digest.grounded">추정</BaseBadge>
+                  </div>
+                  <p v-if="digest.role" class="m-0 font-medium" data-field="digest-role">
+                    {{ digest.role }}
+                  </p>
+                  <p class="m-0" data-field="digest-summary">{{ digest.summary }}</p>
+                </div>
+                <p v-else class="text-text-muted" data-state="no-summary">
                   {{
                     file.selected === false
                       ? '분석 때 설명하지 않은 파일이에요.'
@@ -563,6 +656,14 @@ watch(
                   :analysis-id="analysisId"
                   :file="file"
                   @explained="onExplained"
+                />
+                <FileSelfExplain
+                  v-if="mine"
+                  :analysis-id="analysisId"
+                  :file-id="file.id"
+                  :line-count="fileLineCount"
+                  :highlight="highlight"
+                  @cite="onCite"
                 />
               </template>
             </div>
@@ -578,7 +679,7 @@ watch(
             />
             <div class="order-4 flex min-w-0 flex-col gap-4">
               <section
-                v-if="shown.whyThisWay"
+                v-if="shown.whyThisWay && aiShown"
                 class="flex flex-col gap-1"
                 :class="{ 'opacity-60': dimmed }"
                 data-section="why-this-way"
@@ -594,7 +695,7 @@ watch(
                 />
               </section>
               <section
-                v-if="shown.commonMisconception"
+                v-if="shown.commonMisconception && aiShown"
                 class="flex flex-col gap-1"
                 :class="{ 'opacity-60': dimmed }"
                 data-section="common-misconception"

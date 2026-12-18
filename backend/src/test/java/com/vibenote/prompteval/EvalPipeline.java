@@ -18,6 +18,7 @@ import com.vibenote.analysis.explain.PromptTemplates;
 import com.vibenote.analysis.flow.FlowGenerator;
 import com.vibenote.analysis.flow.FlowGenerator.FlowSource;
 import com.vibenote.analysis.flow.FlowResult;
+import com.vibenote.analysis.full.DigestEvalProbe;
 import com.vibenote.analysis.pipeline.AnalysisFailedException;
 import com.vibenote.analysis.pipeline.ImportanceRanker;
 import com.vibenote.analysis.pipeline.Layer;
@@ -70,8 +71,13 @@ final class EvalPipeline {
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
 
+    /** 앱 기본값과 같다 ({@code analysis.full.batch-size}·{@code max-file-chars}) */
+    private static final int DIGEST_BATCH = 10;
+
+    private static final int DIGEST_MAX_CHARS = 6000;
+
     static final List<String> STAGES =
-            List.of("overview", "file", "flow", "concept", "quiz", "all");
+            List.of("overview", "file", "flow", "concept", "quiz", "all", "digest");
 
     /** 단계 옵션 → 실제로 도는 단계. 흐름은 개요 요약·API가, 퀴즈는 개념이 필요하다. */
     private static final Map<String, Set<String>> RUNS =
@@ -81,7 +87,9 @@ final class EvalPipeline {
                     "flow", Set.of("overview", "flow"),
                     "concept", Set.of("concept"),
                     "quiz", Set.of("concept", "quiz"),
-                    "all", Set.of("overview", "file", "flow", "concept", "quiz"));
+                    "all", Set.of("overview", "file", "flow", "concept", "quiz"),
+                    // AX-1 AC45: 모든 파일 요약. 수준이 없어 한 번만 돈다 (all에 넣지 않는다: 호출 수가 파일 수에 비례)
+                    "digest", Set.of("digest"));
 
     /**
      * @param stage {@link #STAGES} 중 하나
@@ -94,6 +102,11 @@ final class EvalPipeline {
             if (!RUNS.containsKey(stage)) {
                 throw new IllegalArgumentException("stage는 " + STAGES + " 중 하나: " + stage);
             }
+        }
+
+        /** 수준과 상관없는 단계만 돈다 (AX-1 digest) */
+        boolean digestOnly() {
+            return RUNS.get(stage).equals(Set.of("digest"));
         }
 
         boolean runs(String step) {
@@ -111,6 +124,7 @@ final class EvalPipeline {
     private final ConceptExtractor conceptExtractor;
     private final QuizGenerator quizGenerator;
     private final List<Map<String, Object>> units = new ArrayList<>();
+    private int indexed;
 
     /**
      * @param catalog 기존 카드 전체 (상태 무관, 앱의 {@code findAllForMatching}과 같다). 개념 단계를 돌리지 않으면 비어도 된다
@@ -136,13 +150,28 @@ final class EvalPipeline {
         List<AnalysisFile> baseFiles = baseIndex.stream().filter(AnalysisFile::isSelected).toList();
         List<AnalysisFile> baseApiFiles = apiAndFlowFiles(baseIndex);
         List<ApiEndpoint> apis = ApiDetector.detect(baseApiFiles);
+        indexed = (int) baseIndex.stream().filter(f -> f.getContent() != null).count();
         int expected = expectedCalls(options, baseFiles.size(), apis.size());
         System.out.printf(
                 "[prompt-eval] 예상 호출 수 %d (수준 %d개, 형식 재시도·일시 오류 재전송 제외)%n",
                 expected, options.levels().size());
 
         Map<String, Object> results = new LinkedHashMap<>();
-        for (Level level : options.levels()) {
+        Map<String, Object> digest = null;
+        if (options.runs("digest")) {
+            // 요약은 수준이 없다. 호출 기록(totals)은 첫 수준 칸에 둔다
+            llm.startLevel(options.levels().get(0));
+            digest =
+                    DigestEvalProbe.run(
+                            llm,
+                            baseIndex.stream().map(EvalPipeline::copy).toList(),
+                            fixture.name(),
+                            null,
+                            DIGEST_BATCH,
+                            DIGEST_MAX_CHARS,
+                            options.batches());
+        }
+        for (Level level : options.digestOnly() ? List.<Level>of() : options.levels()) {
             llm.startLevel(level);
             // 파일 설명의 역할(role)이 개념 프롬프트에 들어가므로 수준끼리 섞이지 않게 수준마다 새로 만든다
             List<AnalysisFile> index = baseIndex.stream().map(EvalPipeline::copy).toList();
@@ -166,6 +195,9 @@ final class EvalPipeline {
         report.put("apis", apis);
         report.put("structure", structure(baseFiles, baseApiFiles, apis));
         report.put("results", results);
+        if (digest != null) {
+            report.put("digest", digest);
+        }
         report.put("units", units);
         report.put("totals", llm.totals());
         return report;
@@ -559,6 +591,9 @@ final class EvalPipeline {
 
     /** 수준 하나의 예상 호출 수 × 수준 수. 형식 재시도·일시 오류 재전송은 빼고 센다. */
     private int expectedCalls(Options options, int selected, int apis) {
+        if (options.digestOnly()) {
+            return Math.min(options.batches(), (indexed + DIGEST_BATCH - 1) / DIGEST_BATCH);
+        }
         int perLevel = 0;
         if (options.runs("overview")) {
             perLevel++;

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- AX-1 AC35·AC39 파일 단위 내 말로 설명 (self_explanations의 concept_id NULL 행) -->
+<mapper namespace="com.vibenote.analysis.selfexplain.FileSelfExplanationMapper">
+
+    <resultMap id="explanation" type="com.vibenote.analysis.selfexplain.FileSelfExplanation" autoMapping="true">
+        <result column="cited_lines" property="citedLines"
+                javaType="[Lcom.vibenote.analysis.selfexplain.LineRange;"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        <result column="result" property="result"
+                javaType="com.vibenote.analysis.selfexplain.FileSelfExplanationResult"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+    </resultMap>
+
+    <sql id="columns">
+        id, user_id, analysis_id, analysis_file_id, level, text, cited_lines, status, error_code, result, requested_at
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO self_explanations (user_id, concept_id, analysis_id, analysis_file_id, level, text, cited_lines,
+                                       status, requested_at)
+        VALUES (#{userId}, NULL, #{analysisId}, #{analysisFileId}, #{level}, #{text},
+                #{citedLines, javaType=[Lcom.vibenote.analysis.selfexplain.LineRange;, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+                #{status}, #{requestedAt})
+    </insert>
+
+    <select id="findById" resultMap="explanation">
+        SELECT <include refid="columns"/> FROM self_explanations
+        WHERE id = #{id} AND analysis_file_id IS NOT NULL
+    </select>
+
+    <select id="findByFile" resultMap="explanation">
+        SELECT <include refid="columns"/> FROM self_explanations
+        WHERE analysis_file_id = #{fileId} AND user_id = #{userId} AND deleted_at IS NULL
+        ORDER BY requested_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findContext" resultType="com.vibenote.analysis.selfexplain.FileSelfExplanationMapper$FileContext">
+        SELECT f.path, b.content, d.summary, a.project_name
+        FROM self_explanations s
+        JOIN analysis_files f ON f.id = s.analysis_file_id
+        JOIN file_blobs b ON b.hash = f.content_hash
+        JOIN analyses a ON a.id = s.analysis_id
+        LEFT JOIN file_digests d ON d.content_hash = f.digest_hash AND d.prompt_version = f.digest_prompt_version
+                                AND d.model = f.digest_model
+        WHERE s.id = #{id}
+    </select>
+
+    <update id="softDeleteByAnalysis">
+        UPDATE self_explanations
+        SET text = NULL, result = NULL, cited_lines = NULL, deleted_at = COALESCE(deleted_at, #{now})
+        WHERE analysis_id = #{analysisId}
+    </update>
+
+    <update id="complete">
+        UPDATE self_explanations
+        SET status = 'DONE', error_code = NULL, completed_at = #{now},
+            result = IF(deleted_at IS NULL,
+                        #{result, javaType=com.vibenote.analysis.selfexplain.FileSelfExplanationResult, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+                        NULL)
+        WHERE id = #{id} AND status = 'PENDING' AND analysis_file_id IS NOT NULL
+    </update>
+</mapper>

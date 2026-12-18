@@ -4,6 +4,8 @@
 // 내 담당·안 만든 부분 정답을 보여 주고, 레이어마다 내 분석의 그 레이어 파일 설명으로 보낸다.
 // 내 분석은 "내 분석 연결"을 켠 멤버만 팀에 들어간다 (WP-1 V1 AC14). 켤 때는 무엇이 보이는지 확인 창을 거치고, 끌 때는 바로 끊는다.
 // 다른 멤버의 공개 수준이 '합계만'·'숨김'이면 표에 점수 대신 "합계만 공개"·"비공개"가 보인다 (TeamProjectMembersTable).
+// NU-3 AC21 (02 T3): 맨 위에 설명할 수 있는 팀원이 가장 적은 층 한 줄 + "담당자에게 묻기"(팀 현황 질문 탭, 그 층 폴더 담당자가 있으면
+// 받는 사람·폴더를 채움) + "내 분석에서 이 층 보기". 레이어별·멤버별 표와 능력단위별 이해도는 접힌 "전체 표 보기"(details) 안에 둔다.
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ExternalLink } from 'lucide-vue-next'
@@ -22,6 +24,8 @@ import OwnershipPicker from '@/components/team/OwnershipPicker.vue'
 import TeamProjectMembersTable from '@/components/team/TeamProjectMembersTable.vue'
 import TeamJobDistribution from '@/components/team/TeamJobDistribution.vue'
 import { levelLabel, safeSourceLink } from '@/components/project/projectLabels'
+import { folderLayer } from '@/components/team/ownershipLayers'
+import { layerLabel } from '@/utils/layers'
 
 const route = useRoute()
 
@@ -66,6 +70,59 @@ function layerLink(layer) {
   if (myAnalysisId.value === null || layer === 'other') return null
   return { path: `/analyses/${myAnalysisId.value}`, query: { tab: 'files', layer } }
 }
+
+// AC21 가장 약한 층: 그 층 문항 정답률이 60% 이상(팀 현황 "설명할 수 있는 팀원"과 같은 하한)인 팀원이 가장 적은 층.
+// 같으면 팀 정답률이 낮은 층, 그다음 표 순서. 기타는 파일 묶음이 아니라 세지 않는다. 공개하지 않은 팀원은 수치가 없어 세지 못한다.
+const UNDERSTOOD_RATE = 60
+const weakestLayer = computed(() => {
+  if (!project.value) return null
+  const rate = (layer) => project.value.modules.find((m) => m.layer === layer)?.correctRate ?? 101
+  const candidates = layers.value
+    .filter((layer) => layer !== 'other')
+    .map((layer, index) => ({
+      layer,
+      index,
+      count: project.value.members.filter((member) =>
+        member.modules.some(
+          (m) => m.layer === layer && m.total > 0 && m.correct * 100 >= m.total * UNDERSTOOD_RATE,
+        ),
+      ).length,
+    }))
+    .sort((a, b) => a.count - b.count || rate(a.layer) - rate(b.layer) || a.index - b.index)
+  return candidates[0] ?? null
+})
+const someHidden = computed(() =>
+  (project.value?.members ?? []).some(
+    (m) => m.userId !== project.value.me.userId && m.shareLevel && m.shareLevel !== 'DETAIL',
+  ),
+)
+// 분석 레이어 → 담당 지도 층 (ownershipLayers.js의 폴더 이름 규칙과 맞춘다)
+const MODULE_TO_OWNERSHIP_LAYER = {
+  vue: '화면 (Vue)',
+  js: '화면 (Vue)',
+  controller: '컨트롤러·보안',
+  config: '컨트롤러·보안',
+  service: '서비스',
+  domain: '서비스',
+  mapper: '저장소·DB',
+}
+/** 그 층 폴더를 맡은 첫 팀원(나 제외)과 폴더. 없으면 null */
+function layerOwner(layer) {
+  const target = MODULE_TO_OWNERSHIP_LAYER[layer]
+  if (!target) return null
+  for (const member of project.value.members) {
+    if (member.userId === project.value.me.userId) continue
+    const path = member.ownedPaths.find((p) => folderLayer(p) === target)
+    if (path) return { userId: member.userId, path }
+  }
+  return null
+}
+const askLink = computed(() => {
+  const query = { tab: 'questions', project: String(projectId.value) }
+  const owner = weakestLayer.value ? layerOwner(weakestLayer.value.layer) : null
+  if (owner) Object.assign(query, { ask: String(owner.userId), path: owner.path })
+  return { path: `/teams/${teamId.value}/status`, query }
+})
 
 // 다른 팀 프로젝트로 옮기면 이전 요청을 취소하고 늦게 온 응답은 버린다 (V-4)
 const latest = useLatestRequest()
@@ -187,6 +244,36 @@ async function onOwnershipSaved() {
             {{ project.solvedMemberCount }}명 퀴즈 풀이
           </p>
         </header>
+
+        <section
+          v-if="weakestLayer"
+          class="flex flex-col gap-3 rounded-md border border-border bg-surface px-4 py-4"
+          data-section="weakest-layer"
+          aria-labelledby="weakest-layer-title"
+        >
+          <h2 id="weakest-layer-title" class="sr-only">가장 약한 층</h2>
+          <p class="m-0 text-lg font-semibold" data-role="weakest-line">
+            {{ layerLabel(weakestLayer.layer) }} 층을 설명할 수 있는 팀원이
+            {{ weakestLayer.count }}/{{ project.memberCount }}명
+          </p>
+          <p v-if="someHidden" class="m-0 text-sm text-text-muted" data-role="weakest-hidden">
+            결과를 공개하지 않은 팀원은 세지 않았어요
+          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <BaseButton size="sm" :to="askLink" data-action="ask-layer-owner">
+              담당자에게 묻기
+            </BaseButton>
+            <BaseButton
+              v-if="layerLink(weakestLayer.layer)"
+              size="sm"
+              variant="secondary"
+              :to="layerLink(weakestLayer.layer)"
+              data-action="open-weakest-layer"
+            >
+              내 분석에서 이 층 보기
+            </BaseButton>
+          </div>
+        </section>
 
         <BaseCard data-section="my-status">
           <div class="flex flex-col gap-3">
@@ -338,55 +425,66 @@ async function onOwnershipSaved() {
           </p>
         </ConfirmDialog>
 
-        <section class="flex flex-col gap-3" data-section="layers">
-          <h2 class="text-lg">레이어별 이해도</h2>
-          <p
-            v-if="project.totalsHidden"
-            class="m-0 text-sm text-text-muted"
-            data-role="totals-hidden"
+        <details class="group flex flex-col" data-section="all-tables">
+          <summary
+            class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 self-start rounded-sm py-1 text-sm font-semibold text-text hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-0 [&::-webkit-details-marker]:hidden"
           >
-            {{ TOTALS_HIDDEN_NOTE }}
-          </p>
-          <p
-            v-else-if="project.modules.length === 0"
-            class="m-0 rounded-md border border-dashed border-border px-4 py-5 text-center text-sm text-text-muted"
-            data-role="no-solves"
-          >
-            <template v-if="layers.length > 0">
-              팀 합계에 들어간 풀이가 아직 없어요. 내 공개 범위가 "숨김"이면 내 풀이는 나에게만
-              보여요.
-            </template>
-            <template v-else>
-              아직 퀴즈를 푼 팀원이 없어요. 각자 분석하고 퀴즈를 풀면 레이어별 이해도가 보여요.
-            </template>
-          </p>
-          <ModuleUnderstandingBars
-            v-else
-            :modules="project.modules"
-            weakest-label="가장 약한 레이어"
-            :link-for="layerLink"
-            glow
-          />
-          <!-- 본인 행은 팀 합계와 관계없이 보인다 (WP-1 AC13) -->
-          <template v-if="layers.length > 0">
-            <h2 class="mt-2 text-lg">멤버별</h2>
-            <TeamProjectMembersTable
-              :layers="layers"
-              :members="project.members"
-              :me-id="project.me.userId"
-              :job-names="jobNames"
-            />
-          </template>
-        </section>
+            <span aria-hidden="true" class="font-mono group-open:hidden">▸</span>
+            <span aria-hidden="true" class="hidden font-mono group-open:inline">▾</span>
+            전체 표 보기
+          </summary>
+          <div class="flex flex-col gap-6 pt-3">
+            <section class="flex flex-col gap-3" data-section="layers">
+              <h2 class="text-lg">레이어별 이해도</h2>
+              <p
+                v-if="project.totalsHidden"
+                class="m-0 text-sm text-text-muted"
+                data-role="totals-hidden"
+              >
+                {{ TOTALS_HIDDEN_NOTE }}
+              </p>
+              <p
+                v-else-if="project.modules.length === 0"
+                class="m-0 rounded-md border border-dashed border-border px-4 py-5 text-center text-sm text-text-muted"
+                data-role="no-solves"
+              >
+                <template v-if="layers.length > 0">
+                  팀 합계에 들어간 풀이가 아직 없어요. 내 공개 범위가 "숨김"이면 내 풀이는 나에게만
+                  보여요.
+                </template>
+                <template v-else>
+                  아직 퀴즈를 푼 팀원이 없어요. 각자 분석하고 퀴즈를 풀면 레이어별 이해도가 보여요.
+                </template>
+              </p>
+              <ModuleUnderstandingBars
+                v-else
+                :modules="project.modules"
+                weakest-label="가장 약한 레이어"
+                :link-for="layerLink"
+                glow
+              />
+              <!-- 본인 행은 팀 합계와 관계없이 보인다 (WP-1 AC13) -->
+              <template v-if="layers.length > 0">
+                <h2 class="mt-2 text-lg">멤버별</h2>
+                <TeamProjectMembersTable
+                  :layers="layers"
+                  :members="project.members"
+                  :me-id="project.me.userId"
+                  :job-names="jobNames"
+                />
+              </template>
+            </section>
 
-        <section
-          v-if="project.ncsUnits?.length > 0"
-          class="flex flex-col gap-3"
-          data-section="ncs-units"
-        >
-          <h2 class="text-lg">능력단위별 이해도</h2>
-          <NcsUnderstandingBars :units="project.ncsUnits" />
-        </section>
+            <section
+              v-if="project.ncsUnits?.length > 0"
+              class="flex flex-col gap-3"
+              data-section="ncs-units"
+            >
+              <h2 class="text-lg">능력단위별 이해도</h2>
+              <NcsUnderstandingBars :units="project.ncsUnits" />
+            </section>
+          </div>
+        </details>
 
         <TeamJobDistribution :jobs="project.jobs ?? []" />
       </template>

@@ -73,6 +73,15 @@ public interface AnalysisConceptMapper {
      * @param hidden 주인이 숨긴 연결 (조회 때만 채운다, WP-7 AC28)
      * @param lineCount 연결 파일의 줄 수 (조회 때만 채운다, 파일이 없으면 null, WP-5 AC3)
      */
+    // ── AX-1 AC28 개념 보강 (연결된 카드 id는 findLinkedConceptIds) ──
+
+    /** 보강 연결을 {@code origin=EXPANDED}로 넣는다. 이미 연결된 카드·숨긴 카드는 건너뛴다. 넣은 행 수. */
+    int insertExpanded(
+            @Param("analysisId") long analysisId, @Param("links") List<ExpandedLink> links);
+
+    /** 개념 상태가 EMPTY였으면 READY로 (보강 연결이 생겼을 때). */
+    int markExpandedReady(@Param("analysisId") long analysisId);
+
     record LinkRow(
             long conceptId,
             Long fileId,

@@ -145,6 +145,23 @@ describe('LandingView 학습 흐름·마무리 (LP-1 AC12)', () => {
   })
 })
 
+describe('LandingView 긴 글 줄이기 (NU-3 AC22)', () => {
+  it('AC22 학습 흐름은 길 위 정거장 4개 한 번만 나오고 히어로 점 목록·히어로 로그인 안내가 없다', async () => {
+    const w = await mountView()
+
+    expect(w.findAll('[data-role="steps"]')).toHaveLength(1)
+    expect(w.findAll('[data-role="steps"] > li')).toHaveLength(4)
+    expect(w.find('[data-role="hero-points"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('AI로 만든 프로젝트를 내 지식으로')
+    expect(w.text()).not.toContain('이미 계정이 있다면')
+    // 로그인 링크는 윗막대에만 있다
+    expect(w.findAll('a[href="/login"]')).toHaveLength(1)
+    expect(w.get('header').find('a[href="/login"]').exists()).toBe(true)
+    // 장면 1 투어 자리는 그대로다 (선택자 region·data-tour-step은 LandingHeroTour.spec.js)
+    expect(w.find('#sample [data-role="tour-stub"]').exists()).toBe(true)
+  })
+})
+
 describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', () => {
   it('NU1d AC-D1 히어로에는 무대가, 투어는 히어로 아래 #sample 절에 있고 기본은 자동 재생(still 아님)이다', async () => {
     const w = await mountView()

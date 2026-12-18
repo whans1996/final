@@ -210,3 +210,62 @@ describe('AppSidebar (NU-1c AC-C2)', () => {
     expect(localStorage.getItem(SIDEBAR_KEY)).toBe('expanded')
   })
 })
+
+// NU-3 AC8: 옆 메뉴에서 빠진 화면은 meta.navSection의 대표 항목을 지금 위치로 강조한다
+describe('AppSidebar (NU-3 AC8)', () => {
+  beforeEach(() => localStorage.clear())
+
+  const sevenGroups = [
+    {
+      key: 'home',
+      label: '',
+      items: [{ label: '대시보드', to: '/dashboard', icon: 'LayoutDashboard' }],
+    },
+    {
+      key: 'code',
+      label: '내 코드',
+      items: [
+        { label: '내 프로젝트', to: '/analyses', icon: 'FolderGit2' },
+        { label: '면접 준비', to: '/interview', icon: 'Mic' },
+      ],
+    },
+    {
+      key: 'together',
+      label: '함께',
+      items: [
+        { label: '팀', to: '/teams', icon: 'Users' },
+        { label: '커뮤니티', to: '/community', icon: 'MessagesSquare' },
+      ],
+    },
+  ]
+
+  async function mountSection(path, navSection) {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/dashboard', component: Blank },
+        { path: path.replace(/\/\d+$/, '/:id'), component: Blank, meta: { navSection } },
+      ],
+    })
+    router.push(path)
+    await router.isReady()
+    const wrapper = mount(AppSidebar, {
+      props: { groups: sevenGroups },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  it.each([
+    ['/projects', 'projects', '내 프로젝트'],
+    ['/samples', 'projects', '내 프로젝트'],
+    ['/analyses/new', 'projects', '내 프로젝트'],
+    ['/challenges', 'community', '커뮤니티'],
+    ['/showcase', 'community', '커뮤니티'],
+    ['/feed', 'community', '커뮤니티'],
+    ['/projects/3/interview', 'interview', '면접 준비'],
+  ])('AC8 %s(navSection %s)에서는 %s가 지금 위치다', async (path, section, label) => {
+    expect(current(await mountSection(path, section))).toEqual([label])
+  })
+})

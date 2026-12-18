@@ -1,4 +1,6 @@
 // 커뮤니티 게시판·댓글 (B F-17·F-18), 활동 피드 (B F-04), 공개 분석 쇼케이스 (B WP-13a P14), 함께하는 사람 (B WP-13b J4)
+// NU-3 AC7·AC8: 회원 옆 메뉴는 "커뮤니티" 하나이고 공개 분석·피드·챌린지는 meta.navSection 'community'로 그 항목을 강조하고
+// 화면 머리에 묶음 탭 줄(글·공개 분석·소식·챌린지)을 둔다. 사람 찾기는 피드의 탭(/feed?tab=people, AC11)이고 /people은 그리로 보낸다
 export default [
   {
     path: '/community',
@@ -7,43 +9,35 @@ export default [
     meta: {
       title: '커뮤니티',
       nav: { label: '커뮤니티', order: 6, show: 'all', group: 'together', icon: 'MessagesSquare' },
+      navSection: 'community',
+      sectionTabs: 'community',
     },
   },
   {
     // 숫자가 아닌 id는 여기 걸리지 않고 not-found로 간다
     path: '/community/:id(\\d+)',
     name: 'post-detail',
-    meta: { title: '게시글' },
+    meta: { title: '게시글', navSection: 'community' },
     component: () => import('@/views/community/PostDetailView.vue'),
   },
   {
     path: '/community/write',
     name: 'post-write',
     component: () => import('@/views/community/PostWriteView.vue'),
-    meta: { title: '글쓰기', requiresAuth: true },
+    meta: { title: '글쓰기', requiresAuth: true, navSection: 'community' },
   },
   {
     path: '/community/:id(\\d+)/edit',
     name: 'post-edit',
     component: () => import('@/views/community/PostWriteView.vue'),
-    meta: { title: '글 수정', requiresAuth: true },
+    meta: { title: '글 수정', requiresAuth: true, navSection: 'community' },
   },
   {
-    // WP-13b J4 회원 검색·추천 (?q=)
+    // WP-13b J4 회원 검색·추천은 피드의 "사람 찾기" 탭이 됐다 (NU-3 AC10·AC11). 옛 주소는 검색어(?q=) 등 쿼리를 지켜 보낸다
     path: '/people',
     name: 'people',
-    component: () => import('@/views/community/PeopleView.vue'),
-    meta: {
-      title: '함께하는 사람',
-      requiresAuth: true,
-      nav: {
-        label: '함께하는 사람',
-        order: 8.5,
-        show: 'user',
-        group: 'together',
-        icon: 'UserSearch',
-      },
-    },
+    redirect: (to) => ({ path: '/feed', query: { ...to.query, tab: 'people' }, hash: to.hash }),
+    meta: { title: '사람 찾기' },
   },
   {
     path: '/showcase',
@@ -51,17 +45,30 @@ export default [
     component: () => import('@/views/showcase/ShowcaseView.vue'),
     meta: {
       title: '공개 분석',
-      nav: { label: '공개 분석', order: 6.5, show: 'all', group: 'together', icon: 'LayoutGrid' },
+      // 비회원 윗메뉴에만 (NU-3 AC7). 회원은 커뮤니티 탭 줄의 "공개 분석"으로 온다
+      nav: {
+        label: '공개 분석',
+        order: 6.5,
+        show: 'all',
+        guestGroup: 'together',
+        icon: 'LayoutGrid',
+      },
+      navSection: 'community',
+      sectionTabs: 'community',
     },
   },
   {
     path: '/feed',
     name: 'feed',
     component: () => import('@/views/community/FeedView.vue'),
+    // NU-3 AC11: 탭 "팔로우 중 소식"(기본)·"사람 찾기"(?tab=people, 검색어 ?q=)
     meta: {
       title: '피드',
       requiresAuth: true,
-      nav: { label: '피드', order: 7, show: 'user', group: 'together', icon: 'Rss' },
+      nav: { label: '피드', order: 7, show: 'user', icon: 'Rss' },
+      navSection: 'community',
+      sectionTabs: 'community',
+      tabs: { people: '사람 찾기' },
     },
   },
 ]

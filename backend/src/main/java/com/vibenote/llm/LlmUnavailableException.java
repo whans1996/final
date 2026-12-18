@@ -1,5 +1,6 @@
 package com.vibenote.llm;
 
+import java.time.Duration;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
@@ -13,8 +14,38 @@ import org.springframework.web.client.RestClientResponseException;
  */
 public class LlmUnavailableException extends RuntimeException {
 
+    private final boolean rateLimited;
+    private final Duration retryAfter;
+
     public LlmUnavailableException(String message) {
+        this(message, false, null);
+    }
+
+    private LlmUnavailableException(String message, boolean rateLimited, Duration retryAfter) {
         super(message);
+        this.rateLimited = rateLimited;
+        this.retryAfter = retryAfter;
+    }
+
+    /** 공급자가 429(요청·토큰 속도 제한)로 거절함 (AX-1 AC16). {@code retryAfter}는 응답의 Retry-After(초), 없으면 null. */
+    public static LlmUnavailableException rateLimited(String provider, Duration retryAfter) {
+        return new LlmUnavailableException(provider + " 429", true, retryAfter);
+    }
+
+    public boolean isRateLimited() {
+        return rateLimited;
+    }
+
+    public Duration retryAfter() {
+        return retryAfter;
+    }
+
+    /** Retry-After 헤더 값(초 단위 정수)을 읽는다. 없거나 날짜 형식이면 null. */
+    static Duration parseRetryAfter(String value) {
+        if (value == null || !value.trim().matches("\\d{1,6}")) {
+            return null;
+        }
+        return Duration.ofSeconds(Long.parseLong(value.trim()));
     }
 
     /**
@@ -23,6 +54,14 @@ public class LlmUnavailableException extends RuntimeException {
      */
     static LlmUnavailableException of(String provider, RestClientException e) {
         if (e instanceof RestClientResponseException response) {
+            if (response.getStatusCode().value() == 429) {
+                return rateLimited(
+                        provider,
+                        response.getResponseHeaders() == null
+                                ? null
+                                : parseRetryAfter(
+                                        response.getResponseHeaders().getFirst("Retry-After")));
+            }
             return new LlmUnavailableException(provider + " " + response.getStatusCode().value());
         }
         if (e instanceof ResourceAccessException && e.getCause() != null) {

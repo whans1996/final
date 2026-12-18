@@ -35,10 +35,34 @@ public enum LlmStage {
     /**
      * 분석 밖, 사용자 요청 시 분석 코드에 대한 질문에 답한다 (WP-11 K2). 키워드·임베딩으로 고른 코드 조각만 근거로 쓰고 출처는 조각 번호와 줄 범위로 받는다.
      */
-    QA;
+    QA,
+    /** 분석 뒤 전체 실행, 파일 묶음마다 역할·요약·태그·근거를 쓴다 (AX-1 AC8). 수준 없는 {@code prompts/digest/common.md}. */
+    DIGEST,
+    /** 분석 뒤 전체 실행, 코드가 정한 모듈의 이름·한 줄 요약과 층 묶음 요약을 쓴다 (AX-1 AC13). 수준 없는 {@code common.md}. */
+    MODULE,
+    /** 분석 뒤 전체 실행, 코드가 만든 요청 경로 5개씩 단계마다 한 문장을 쓴다 (AX-1 AC23). 수준 없는 {@code common.md}. */
+    ROUTE,
+    /**
+     * 분석 뒤 전체 실행, 모듈·파일 요약과 기존 카드 목록을 보고 선별 밖 파일에서만 쓰인 개념을 근거 줄과 함께 제안한다 (AX-1 AC28). 수준 없는 {@code
+     * common.md}.
+     */
+    CONCEPT_EXPAND,
+    /**
+     * 분석 밖, 사용자 요청 시 파일 하나를 내 말로 쓴 설명을 코드와 견주어 첨삭한다 (AX-1 AC35). 항목마다 판정·한 문장·근거 줄. 수준 없는 {@code
+     * common.md}.
+     */
+    FILE_SELF_EXPLAIN;
 
     /** 리소스 경로에 쓰는 소문자 이름 (예: {@code overview}). */
     public String key() {
         return name().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * 전체 실행(AX-1) 단계인가. 이 단계는 공급자가 429로 거절하면 다음 공급자로 넘기지 않고 {@link LlmRateLimitedException}으로 알려
+     * 호출자가 기다렸다 다시 보낸다 (AC16).
+     */
+    public boolean fullRun() {
+        return this == DIGEST || this == MODULE || this == ROUTE || this == CONCEPT_EXPAND;
     }
 }

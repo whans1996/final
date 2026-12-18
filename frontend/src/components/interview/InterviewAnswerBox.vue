@@ -4,8 +4,10 @@
 // 최신 답이 DONE이면 피드백, FAILED면 "다시 시도", 이전 답은 접어 둔다. 답 수·진행 중 여부를 부모(탭)에 알린다.
 // 부모가 다시 조회해 answers를 바꾸면 반영하고(#323), 보내는 중 고친 초안은 지우지 않는다(#324).
 // 오늘 남은 피드백 횟수를 보이고 다 썼으면 "AI 피드백 받기"·"다시 시도"를 막는다. 202·429 뒤 사용량을 다시 부른다 (F-28a AC12).
-// WP-9: 답마다 "버전 n"·걸린 시간(AC39), 최신 피드백은 힌트 먼저·꼬리 질문에 답하기(AC41), 타이머 끔·60·120초(AC42,
+// WP-9: 답마다 "버전 n"·걸린 시간(AC39), 최신 피드백은 힌트 먼저·꼬리 질문에 답하기(AC41), 타이머(AC42,
 // localStorage `vibenote.interviewTimer`. 쓰기 시작하면 줄고 0이 돼도 보내기는 막지 않는다. 켰으면 걸린 초를 보낸다).
+// NU-3 AC29: 타이머 선택지는 끄기·1분·2분·3분(interviewTimer.js, 옛 값 60·120 그대로 읽힘).
+// NU-3 AC27: 질문 한 줄 목록의 답 상태 모양을 위해 답 목록이 바뀌면 `state`(answerState.js 키)도 알린다.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ANSWER_MAX, ANSWER_MIN, fetchAnswer, retryAnswer, submitAnswer } from '@/api/interviews'
 import { errorCode, errorMessage } from '@/api/http'
@@ -19,6 +21,14 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import InterviewAnswerHistory from '@/components/interview/InterviewAnswerHistory.vue'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
+import { answerStateKey } from '@/components/interview/answerState'
+import {
+  MAX_ELAPSED,
+  TIMER_OPTIONS,
+  clockLabel,
+  saveTimer,
+  storedTimer,
+} from '@/components/interview/interviewTimer'
 
 const POLL_INTERVAL_MS = 3000
 const MAX_PENDING_POLLS = 120
@@ -39,7 +49,7 @@ function keyPointsOf(answer) {
     : props.question.keyPoints
 }
 
-const emit = defineEmits(['change'])
+const emit = defineEmits(['change', 'state'])
 
 const answers = ref([...(props.question.answers ?? [])])
 // UC-5 P1: 보내지 않은 답은 질문별로 sessionStorage에 두어 새로고침·다시 열기에도 남긴다 (탭을 닫으면 사라진다)
@@ -118,20 +128,7 @@ function startFollowUp(text) {
   focusInput()
 }
 
-// 타이머 (AC42)
-const TIMER_KEY = 'vibenote.interviewTimer'
-const TIMER_OPTIONS = [
-  { value: 0, label: '끔' },
-  { value: 60, label: '60초' },
-  { value: 120, label: '120초' },
-]
-const MAX_ELAPSED = 3600
-
-function storedTimer() {
-  const value = Number(localStorage.getItem(TIMER_KEY))
-  return TIMER_OPTIONS.some((o) => o.value === value) ? value : 0
-}
-
+// 타이머 (AC42, NU-3 AC29)
 const timerLimit = ref(storedTimer())
 const startedAt = ref(null)
 const now = ref(Date.now())
@@ -151,7 +148,7 @@ function startTicker() {
 }
 
 watch(timerLimit, (value) => {
-  localStorage.setItem(TIMER_KEY, String(value))
+  saveTimer(value)
   startedAt.value = null
   stopTicker()
 })
@@ -168,9 +165,7 @@ const elapsed = computed(() =>
   startedAt.value == null ? 0 : Math.floor((now.value - startedAt.value) / 1000),
 )
 const remaining = computed(() => Math.max(0, timerLimit.value - elapsed.value))
-const remainingLabel = computed(
-  () => `${Math.floor(remaining.value / 60)}:${String(remaining.value % 60).padStart(2, '0')}`,
-)
+const remainingLabel = computed(() => clockLabel(remaining.value))
 
 onBeforeUnmount(stopTicker)
 
@@ -268,7 +263,10 @@ async function retry() {
 
 watch(
   answers,
-  (list) => emit('change', { pending: list[0]?.status === 'PENDING', count: list.length }),
+  (list) => {
+    emit('change', { pending: list[0]?.status === 'PENDING', count: list.length })
+    emit('state', answerStateKey(list))
+  },
   { immediate: true },
 )
 

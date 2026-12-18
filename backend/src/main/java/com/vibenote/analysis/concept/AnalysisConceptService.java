@@ -145,6 +145,28 @@ public class AnalysisConceptService {
         return getConcepts(AnalysisViewer.member(userId), analysisId);
     }
 
+    /** 이 분석에 연결된 카드 id (숨긴 연결 포함, AX-1 AC28). 전체 실행이 부르므로 소유를 확인하지 않는다. */
+    @Transactional(readOnly = true)
+    public java.util.Set<Long> findLinkedIds(long analysisId) {
+        return new java.util.HashSet<>(mapper.findLinkedConceptIds(analysisId));
+    }
+
+    /**
+     * 보강 연결을 {@code origin=EXPANDED}로 남기고 (이미 있는 카드는 건너뜀), 연결이 생겼으면 EMPTY 개념 상태를 READY로 바꾼다 (AX-1
+     * AC28). 넣은 연결 수.
+     */
+    @Transactional
+    public int saveExpanded(long analysisId, List<ExpandedLink> links) {
+        if (links.isEmpty()) {
+            return 0;
+        }
+        int inserted = mapper.insertExpanded(analysisId, links);
+        if (inserted > 0) {
+            mapper.markExpandedReady(analysisId);
+        }
+        return inserted;
+    }
+
     /** 퀴즈 프롬프트에 넣을 연결 개념 (F-14 AC2). 파이프라인이 부르므로 소유를 확인하지 않는다. */
     @Transactional(readOnly = true)
     public List<LinkedConcept> findForQuiz(long analysisId) {

@@ -7,15 +7,17 @@ import CommandPalette from '@/components/shell/CommandPalette.vue'
 import HotkeyHelpDialog from '@/components/shell/HotkeyHelpDialog.vue'
 import { routes } from '@/router'
 import { useAuthStore } from '@/stores/auth'
-import { fetchReviewPlans } from '@/api/reviewPlans'
+import { fetchLearningSummary } from '@/api/learning'
 
 // 대시보드가 부르는 API (로그아웃 회귀 테스트). 다른 화면은 실제 호출이 실패해도 셸만 본다
 vi.mock('@/api/auth', () => ({ logout: vi.fn().mockResolvedValue(undefined) }))
-vi.mock('@/api/reviewPlans', () => ({
-  fetchReviewPlans: vi.fn().mockResolvedValue({ today: '2026-11-27', items: [], overdue: [] }),
+// NU-3 대시보드 3구역: 오늘의 길(학습 현황)·내 프로젝트(설명 준비도), 기록 더 보기는 펼칠 때 부른다
+vi.mock('@/api/learning', () => ({
+  fetchLearningSummary: vi.fn().mockResolvedValue({}),
+  fetchNcsProgress: vi.fn().mockResolvedValue({ units: [] }),
 }))
-vi.mock('@/api/analyses', () => ({
-  fetchAnalyses: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, size: 20 }),
+vi.mock('@/api/users', () => ({
+  fetchInterviewReadiness: vi.fn().mockResolvedValue({ projects: [] }),
 }))
 vi.mock('@/api/challenges', () => ({
   fetchMyChallenges: vi.fn().mockResolvedValue({ items: [], total: 0 }),
@@ -85,31 +87,21 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
   it('AC2 회원은 공개 화면(개념 카드)에서도 회원 셸: 그룹 옆 메뉴·하단 탭·닉네임 메뉴 (관리자 없음)', async () => {
     const wrapper = await mountApp('/concepts', 'USER')
 
-    expect(wrapper.find('header nav').exists()).toBe(false)
+    // 비회원 윗메뉴(주 메뉴)는 없고 헤더에는 이동 경로만 있다 (NU-3 AC13)
+    expect(wrapper.find('header nav[aria-label="주 메뉴"]').exists()).toBe(false)
+    expect(wrapper.find('header nav[aria-label="이동 경로"]').exists()).toBe(true)
+    // NU-3 AC7: 옆 메뉴 7개 (빠진 화면은 묶음 탭 줄·이동 경로로)
     expect(sidebarLinks(wrapper)).toEqual([
       '대시보드',
-      '분석 요청',
-      '내 분석',
-      '프로젝트',
-      '샘플 체험',
+      '내 프로젝트',
       '면접 준비',
-      '오늘 복습',
-      '복습 계획',
-      '오답 노트',
+      '복습',
       '개념 카드',
-      '커뮤니티',
-      '공개 분석', // WP-13a 쇼케이스
-      '피드',
       '팀',
-      '함께하는 사람', // WP-13b J4
-      '챌린지',
+      '커뮤니티',
     ])
     // WP-12b AC8: 대시보드는 제목 없는 맨 위 한 줄
-    expect(wrapper.findAll('aside h2').map((h) => h.text())).toEqual([
-      '내 코드',
-      '오늘 할 학습',
-      '함께',
-    ])
+    expect(wrapper.findAll('aside h2').map((h) => h.text())).toEqual(['내 코드', '학습', '함께'])
     expect(wrapper.find('aside a[aria-current="page"]').attributes('aria-label')).toBe('개념 카드')
     expect(wrapper.find('nav[aria-label="하단 탭"]').exists()).toBe(true)
     expect(wrapper.find('header button[aria-haspopup="menu"]').text()).toContain('코딩초보')
@@ -158,7 +150,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
   it('AC11 회원이 /dashboard에서 로그아웃하면 home(랜딩, LP-1 AC2)에 도착하고, 대시보드가 비회원 셸에서 다시 마운트되지 않는다', async () => {
     const wrapper = await mountApp('/dashboard', 'USER')
     const router = wrapper.vm.$router
-    expect(fetchReviewPlans).toHaveBeenCalledTimes(1)
+    expect(fetchLearningSummary).toHaveBeenCalledTimes(1)
 
     await wrapper.find('header button[aria-haspopup="menu"]').trigger('keydown', { key: 'Enter' })
     await flushPromises()
@@ -169,7 +161,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     await flushPromises()
 
     expect(useAuthStore().isLoggedIn).toBe(false)
-    expect(fetchReviewPlans).toHaveBeenCalledTimes(1)
+    expect(fetchLearningSummary).toHaveBeenCalledTimes(1)
     expect(wrapper.find('aside').exists()).toBe(false)
     expect(wrapper.find('header a[href="/login"]').exists()).toBe(true)
   })
@@ -188,7 +180,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
 
     expect(router.currentRoute.value.name).toBe('dashboard')
     expect(wrapper.find('aside').exists()).toBe(true)
-    expect(fetchReviewPlans).toHaveBeenCalledTimes(1)
+    expect(fetchLearningSummary).toHaveBeenCalledTimes(1)
   })
 
   it('LP-1 AC1 비회원이 /에 오면 앱 셸 없이 랜딩(윗막대·본문·푸터)만 그린다', async () => {

@@ -1,7 +1,8 @@
 // 떠나기 경고 (WP-12a AC16·AC17). dirty(ref·getter)가 참인 동안
 // - 앱 안 다른 화면으로 가면 ConfirmDialog("작성 중인 내용이 사라져요" · 머물기/떠나기)로 묻는다. 머물기면 이동을 취소한다
 //   (App.vue는 aborted 이동에 셸을 바꾸지 않는다), 떠나기면 이동한다. 경로가 바뀌는 이동은 모두 묻고(같은 화면 안 params 변경 포함),
-//   같은 경로에서 쿼리·해시만 바뀌는 이동은 묻지 않는다
+//   같은 경로에서 쿼리·해시만 바뀌는 이동은 묻지 않는다. 단 options.queryKeys에 든 쿼리(예: 한 화면 탭 'tab', NU-3 복습 탭)가
+//   바뀌면 묻는다 — 탭을 바꾸면 그 탭 내용이 지워져서 (Codex P2)
 // - 새로고침·탭 닫기는 beforeunload로 브라우저 기본 경고를 띄운다
 // 저장 성공 뒤 이동은 dirty를 거짓으로 만든 다음 한다. 화면이 RouterView 밖에서 떠도(테스트) 동작하도록 router.beforeEach를 쓴다.
 //
@@ -18,7 +19,7 @@ export const LEAVE_DIALOG = Object.freeze({
   initialFocus: 'cancel', // 머무는 쪽이 안전하다 (Enter로 바로 떠나지 않게)
 })
 
-export function useLeaveGuard(dirty) {
+export function useLeaveGuard(dirty, { queryKeys = [] } = {}) {
   const router = useRouter()
   const open = ref(false)
   let pending = null
@@ -33,7 +34,9 @@ export function useLeaveGuard(dirty) {
   // 라우터 없이 그려지는 부품(단독 테스트·미리보기)은 새로고침 경고만 둔다 (UC-5 P1)
   const removeGuard = router
     ? router.beforeEach((to, from) => {
-        if (!toValue(dirty) || to.path === from.path) return true
+        const sameScreen =
+          to.path === from.path && (queryKeys ?? []).every((k) => to.query[k] === from.query[k])
+        if (!toValue(dirty) || sameScreen) return true
         settle(false) // 묻는 중에 또 이동하면 앞의 이동은 취소
         open.value = true
         return new Promise((resolve) => {
