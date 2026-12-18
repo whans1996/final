@@ -46,7 +46,9 @@ public final class QuizPrompts {
      * @param files 선별 파일 전체 ({@code analysis_files.id} 오름차순)
      */
     public static Input input(
-            List<LinkedConcept> concepts, List<AnalysisFile> files, QuizProperties props) {
+            List<LinkedConcept> concepts, List<AnalysisFile> allFiles, QuizProperties props) {
+        // AU-1 AC11: 테스트 파일에서는 문제를 내지 않는다 (해설한 파일·연결 개념에서만)
+        List<AnalysisFile> files = allFiles.stream().filter(f -> !isTestFile(f)).toList();
         String list = NO_CONCEPTS;
         Set<Long> ids = new HashSet<>();
         if (!concepts.isEmpty()) {
@@ -92,6 +94,22 @@ public final class QuizPrompts {
                 String.join("\n\n", blocks.values()),
                 Set.copyOf(ids),
                 Map.copyOf(sources));
+    }
+
+    private static final java.util.regex.Pattern TEST_NAME =
+            java.util.regex.Pattern.compile("(?i).*\\.(spec|test)\\.[a-z0-9]+$");
+
+    /**
+     * 테스트 파일인지 (AU-1 AC11): 층 {@code test}, {@code src/test/}·{@code __tests__/} 아래, {@code
+     * *.spec.*}·{@code *.test.*}.
+     */
+    static boolean isTestFile(AnalysisFile f) {
+        String path = f.getPath() == null ? "" : f.getPath().replace('\\', '/');
+        return "test".equalsIgnoreCase(f.getLayer())
+                || path.startsWith("src/test/")
+                || path.contains("/src/test/")
+                || path.contains("__tests__/")
+                || TEST_NAME.matcher(path).matches();
     }
 
     /** 코드를 넣은 파일({@code coded} 번호) 중 오해가 있는 파일을 번호 순으로 최대 10줄. */

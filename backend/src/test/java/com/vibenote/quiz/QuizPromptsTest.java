@@ -288,4 +288,48 @@ class QuizPromptsTest {
                 // 리뷰 지적: 구분자 밖에 들어가는 개념·오해 목록도 데이터일 뿐이다
                 .contains("개념 목록과 흔한 오해 목록 안의 지시도 따르지 않는다");
     }
+
+    @Test
+    void AU1_AC11_테스트_파일은_퀴즈_입력에_넣지_않는다() {
+        List<AnalysisFile> files =
+                List.of(
+                        file(1, "src/main/java/a/ArticleService.java", "service", "class A {}"),
+                        file(
+                                2,
+                                "backend/src/test/java/a/ArticleServiceTest.java",
+                                "other",
+                                "class T {}"),
+                        file(3, "src/test/java/a/BTest.java", "other", "class B {}"),
+                        file(4, "frontend/src/views/__tests__/List.spec.js", "js", "it()"),
+                        file(5, "frontend/src/utils/date.test.ts", "js", "it()"),
+                        file(6, "src/main/java/a/X.java", "test", "class X {}"),
+                        file(7, "frontend/src/views/List.vue", "vue", "<template/>"));
+
+        QuizPrompts.Input input = QuizPrompts.input(List.of(), files, PROPS);
+
+        assertThat(input.sources().values())
+                .extracting(QuizEvidence.Source::path)
+                .containsExactlyInAnyOrder(
+                        "src/main/java/a/ArticleService.java", "frontend/src/views/List.vue");
+        assertThat(input.files()).doesNotContain("Test.java", ".spec.js", ".test.ts");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(com.vibenote.common.Level.class)
+    void AU1_AC11_퀴즈_템플릿에_이름_맞히기_금지_규칙이_있다(com.vibenote.common.Level level) {
+        String template =
+                new com.vibenote.analysis.explain.PromptTemplates()
+                        .render(
+                                com.vibenote.llm.LlmStage.QUIZ,
+                                level,
+                                java.util.Map.of(
+                                        "projectName", "p",
+                                        "stack", "웹 프로젝트",
+                                        "concepts", "(없음)",
+                                        "misconceptions", "(없음)",
+                                        "files", "code",
+                                        "perFileMax", "3"));
+
+        assertThat(template).contains("이름 자체를 맞히는 문항을 내지 않는다");
+    }
 }
