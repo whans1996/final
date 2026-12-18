@@ -75,33 +75,36 @@ const fileNotFound = ref(false)
 
 const groups = computed(() => groupByLayer(files.value))
 
-// AX-1 AC34: 주인의 AI 설명 펼침 (분석·파일마다 브라우저에 기억)
+// AX-1 AC34: 주인의 AI 설명 펼침 (분석·파일마다). 연 파일은 이 화면의 반응형 상태가 정본이고,
+// 브라우저 저장소는 다음 방문용으로만 쓴다: 읽기·쓰기가 막혀도(사생활 모드·용량 초과) 이번 화면에서는 열린다 (#540)
 const AI_OPEN_KEY = 'vibenote.fileAiOpen'
-function aiOpenSet() {
+function storedAiOpen() {
   try {
-    return new Set(JSON.parse(localStorage.getItem(AI_OPEN_KEY) ?? '[]'))
+    const saved = JSON.parse(localStorage.getItem(AI_OPEN_KEY) ?? '[]')
+    return Array.isArray(saved) ? saved : []
   } catch {
-    return new Set()
+    return []
   }
 }
-const aiOpenVersion = ref(0)
-const aiOpen = computed(() => {
-  void aiOpenVersion.value
-  return file.value != null && aiOpenSet().has(`${props.analysisId}:${file.value.id}`)
-})
+const aiOpenKeys = ref(new Set(storedAiOpen()))
+const aiOpen = computed(
+  () => file.value != null && aiOpenKeys.value.has(`${props.analysisId}:${file.value.id}`),
+)
 // 주인이 아니거나 펼쳤으면 AI 설명을 보인다
 const aiShown = computed(() => !props.mine || aiOpen.value)
 function openAi() {
   if (file.value == null) return
-  const set = aiOpenSet()
-  set.add(`${props.analysisId}:${file.value.id}`)
+  const key = `${props.analysisId}:${file.value.id}`
+  aiOpenKeys.value = new Set([...aiOpenKeys.value, key])
   try {
-    // 너무 많이 쌓이지 않게 최근 500개만
-    localStorage.setItem(AI_OPEN_KEY, JSON.stringify([...set].slice(-500)))
+    // 다른 탭이 그사이 연 것도 잃지 않게 저장된 목록에 더하고, 너무 많이 쌓이지 않게 최근 500개만
+    const saved = new Set(storedAiOpen())
+    saved.delete(key)
+    saved.add(key)
+    localStorage.setItem(AI_OPEN_KEY, JSON.stringify([...saved].slice(-500)))
   } catch {
-    // 저장소를 못 쓰면 이번 화면에서만 연다
+    // 저장소를 못 쓰면 다음 방문에는 다시 접힌다 (이번 화면은 위 상태로 열려 있다)
   }
-  aiOpenVersion.value++
 }
 const fileLineCount = computed(() => {
   const c = file.value?.content ?? ''

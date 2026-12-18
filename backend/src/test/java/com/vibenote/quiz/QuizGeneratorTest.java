@@ -7,11 +7,13 @@ import static com.vibenote.quiz.QuizResponseParserTest.item;
 import static com.vibenote.quiz.QuizResponseParserTest.questions;
 import static com.vibenote.quiz.QuizResponseParserTest.valid;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.vibenote.analysis.concept.LinkedConcept;
 import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.FakeLlmClient;
+import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.PromptTemplates;
 import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
@@ -116,6 +118,49 @@ class QuizGeneratorTest {
 
         assertThat(generate(llm, Level.JUNIOR)).isEmpty();
         assertThat(llm.requests).hasSize(1);
+    }
+
+    // ── AX-1 AC29·#540 보강 문항: 생성 호출 실패를 예외로 올린다 ──
+
+    private static List<GeneratedQuestion> generateMoreOrThrow(FakeLlmClient llm) {
+        return new QuizGenerator(llm, new PromptTemplates(), PROPS)
+                .generateMoreOrThrow(
+                        analysis(Level.JUNIOR),
+                        CONCEPTS,
+                        FILES,
+                        2,
+                        QuizDifficulty.NORMAL,
+                        List.of());
+    }
+
+    @Test
+    void AC29_보강_문항은_LLM_503을_빈_결과_대신_그대로_올린다() {
+        FakeLlmClient llm = new FakeLlmClient().fail(new BusinessException(ErrorCode.LLM_503));
+
+        assertThatThrownBy(() -> generateMoreOrThrow(llm))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.LLM_503);
+        assertThat(llm.requests).hasSize(1);
+    }
+
+    @Test
+    void AC29_보강_문항은_형식_오류_2회도_예외다() {
+        FakeLlmClient llm = new FakeLlmClient().answer("not json").answer("not json");
+
+        assertThatThrownBy(() -> generateMoreOrThrow(llm))
+                .isInstanceOf(LlmJsonCall.InvalidResponseException.class);
+        assertThat(llm.requests).hasSize(2);
+    }
+
+    @Test
+    void AC29_보강_문항도_점검이_모두_빼면_예외가_아니라_빈_목록이다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(questions(valid(2)))
+                        .answer(checks("1:WRONG", "2:AMBIGUOUS"));
+
+        assertThat(generateMoreOrThrow(llm)).isEmpty();
     }
 
     // ── F-27b AC8~AC10 정답 유일 2차 점검 ──

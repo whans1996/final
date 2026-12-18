@@ -71,7 +71,8 @@ public class QuizGenerator {
                 files,
                 "",
                 properties.minQuestions(),
-                properties.maxQuestions());
+                properties.maxQuestions(),
+                false);
     }
 
     /**
@@ -91,17 +92,46 @@ public class QuizGenerator {
                         files,
                         QuizPrompts.moreSection(count, difficulty, existingQuestions),
                         1,
-                        count)
+                        count,
+                        false)
                 .questions();
     }
 
+    /**
+     * {@link #generateMore}와 같지만 문항 생성 호출의 LLM 실패·형식 오류 2회를 빈 목록 대신 예외로 올린다. 전체 파일 보강 문항(AX-1
+     * AC29)이 실패를 다시 채우기 대상으로 세려고 쓴다 (#540). 점검이 모두 뺀 빈 목록과 점검 호출 실패(점검 없이 돌려줌)는 그대로다.
+     *
+     * @throws RuntimeException 문항 생성 호출이 실패했을 때 ({@code BusinessException(LLM_503)} 등은 그대로)
+     */
+    public List<GeneratedQuestion> generateMoreOrThrow(
+            Analysis analysis,
+            List<LinkedConcept> concepts,
+            List<AnalysisFile> files,
+            int count,
+            QuizDifficulty difficulty,
+            List<String> existingQuestions) {
+        return generate(
+                        analysis,
+                        concepts,
+                        files,
+                        QuizPrompts.moreSection(count, difficulty, existingQuestions),
+                        1,
+                        count,
+                        true)
+                .questions();
+    }
+
+    /**
+     * @param strict 문항 생성 호출의 LLM 실패·형식 오류 2회를 예외로 올린다 (아니면 빈 목록)
+     */
     private Result generate(
             Analysis analysis,
             List<LinkedConcept> concepts,
             List<AnalysisFile> files,
             String extra,
             int min,
-            int max) {
+            int max,
+            boolean strict) {
         QuizPrompts.Input input = QuizPrompts.input(concepts, files, properties);
         String projectName = ExplainPrompts.escapeDelimiters(analysis.getProjectName());
         String prompt =
@@ -132,10 +162,17 @@ public class QuizGenerator {
                                                     max))
                             .orElseGet(
                                     () -> {
+                                        if (strict) {
+                                            throw new LlmJsonCall.InvalidResponseException(
+                                                    "퀴즈 생성 형식 오류 2회");
+                                        }
                                         log.warn("분석 {} 퀴즈 생성: 형식 오류로 퀴즈 없이 계속", analysis.getId());
                                         return List.of();
                                     });
         } catch (BusinessException e) {
+            if (strict) {
+                throw e;
+            }
             log.warn("분석 {} 퀴즈 생성: LLM 실패로 퀴즈 없이 계속 ({})", analysis.getId(), e.getErrorCode());
             return new Result(List.of(), 0, false);
         }
