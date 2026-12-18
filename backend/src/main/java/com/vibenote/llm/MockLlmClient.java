@@ -62,6 +62,9 @@ public class MockLlmClient implements LlmClient {
     /** 줄 번호 {@code 12: } 뒤의 내용. */
     private static final Pattern NUMBERED_LINE = Pattern.compile("^\\d+: (.*)$");
 
+    /** 주석 줄 ({@code //}·{@code /*}·{@code *}·{@code #}·{@code <!--}로 시작). */
+    private static final Pattern COMMENT_LINE = Pattern.compile("^(//|/\\*|\\*|#|<!--)");
+
     /** QUIZ_CHECK 프롬프트 문항 머리 줄 ({@code QuizCheck.questions}). */
     private static final Pattern QUIZ_CHECK_QUESTION = Pattern.compile("<<<QUESTION no=(\\d+)>>>");
 
@@ -680,7 +683,13 @@ public class MockLlmClient implements LlmClient {
             }
             int f = k++ % fileNos.size();
             List<String[]> usable = lines.get(f);
-            String first = usable.get(0)[1];
+            // 실제 응답처럼 주석이 아닌 첫 코드 줄을 인용한다 (모두 주석이면 첫 줄). 퀴즈 개념 재매칭(AU-1 AC10)이 인용으로 카드를 확인한다
+            String first =
+                    usable.stream()
+                            .map(u -> u[1])
+                            .filter(t -> !COMMENT_LINE.matcher(t).find())
+                            .findFirst()
+                            .orElse(usable.get(0)[1]);
             String quote =
                     switch (mode == null ? "" : mode.asString()) {
                         case "spaced" -> "    " + first.replace(" ", "   ") + "  ";
