@@ -49,6 +49,7 @@ services:
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://${SITE_ADDRESS}}
       JWT_SECRET: ${JWT_SECRET:-}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      DEMO_TEAM_REPOS: ${DEMO_TEAM_REPOS:-}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       # O-1c (12-14): 같은 모델을 OpenAI로 직접 부르고 GMS 잔여 크레딧은 폴백 (GMS_API_KEY가 있을 때만)
       LLM_PROVIDER: ${LLM_PROVIDER:-openai}

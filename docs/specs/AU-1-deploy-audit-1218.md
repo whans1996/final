@@ -182,6 +182,8 @@ PR과 별도로 사람이 한다. 끝나면 O-1b PR②(최종 배포 기록)에 
 | AC64 | 랜딩·가입 화면 | 처음 온 사람이 보면 | 랜딩 "무료로 시작하기" 근처에 "지금은 초대 코드로 가입해요"와 코드 받는 방법 한 줄이 있고, 가입 화면 초대 코드 칸에 같은 설명이 있다 |
 | AC65 | 데모 시드 팀 "스터디메이트" | 시드를 넣으면 | 팀 프로젝트 3/3, 팀 목표 1개, 공유 분석 1개 이상이 있고, 팀 현황 숫자(퀴즈 수·복습 완료율)가 공유 분석·목표와 어긋나지 않는다 |
 
+> AC65 구현 (12-19 사용자 결정 "기동 때 사전 분석 연결"): 공유 분석·팀 목표는 끝난 분석을 가리켜야 해서 SQL 시드로 만들 수 없다. demo 프로필 기동 때 `team.DemoTeamSeed`가 ① `app.demo.team-repos`(`DEMO_TEAM_REPOS`, 최대 3개)를 팀 프로젝트로 등록하고 ② 팀장·팀원의 가장 최근 끝난 분석(팀장 먼저)을 팀에 공유하고 ③ 진행 중 목표가 없으면 오늘부터 2주·정답률 80% 목표를 만든다. 없을 때만 넣어 다시 띄워도 늘지 않고, 알림은 보내지 않는다. 사람(O-1b): 팀장 minjun 계정으로 사전 분석 1회 → 서버 재기동.
+
 ### 2.10 공통 (회귀·접근성·문서)
 
 | ID | Given | When | Then |
@@ -305,9 +307,9 @@ PR과 별도로 사람이 한다. 끝나면 O-1b PR②(최종 배포 기록)에 
 | AC41~AC42 | `InterviewResponseParserTest#AU1_AC41_*·AU1_AC42_*`, `InterviewAnswerControllerTest#AU1_AC45_*`(조회 필드) | 단위·MockMvc |
 | AC43~AC48 | `ProjectInterviewView.spec.js`, `interviewFlow.spec.js` | Vitest |
 | AC44·AC45 BE | `InterviewFeedbackParserTest#AU1_AC44_*`, `InterviewAnswerControllerTest#AU1_AC45_*` | 단위·MockMvc |
-| AC49~AC63 | 해당 화면 `*.spec.js` + ui-verifier | Vitest·화면 |
+| AC49~AC63 | 해당 화면 `*.spec.js` + ui-verifier. AC57 `progressLayers.spec`, AC59 BE `RecommendationScorerTest#AU1_AC59_*`·`AiUsageLimitTest`(exempt) | Vitest·화면·단위 |
 | AC50 BE | `LearningCalendarApiTest#AU1_AC50_*`, `TeamStatusControllerTest#AU1_AC50_*` / FE `LearningHeatmap.spec`·`TeamWeeklyBars.spec` | MockMvc·Vitest |
-| AC65 | `DemoSeedTest#AC65_*` | 통합 |
+| AC65 | `DemoDataTest#AU1_AC65_*` (demo 프로필 Testcontainers, `team.DemoTeamSeed`) | 통합 |
 | AC66·AC67 | `demo.mjs --ci`, ui-verifier | E2E·화면 |
 
 ## 8. 범위 밖
@@ -326,16 +328,16 @@ PR과 별도로 사람이 한다. 끝나면 O-1b PR②(최종 배포 기록)에 
 ## 10. 구현 체크리스트
 
 - [x] 브랜치 `feature/issue-546-deploy-audit`
-- [ ] Flyway V71
-- [ ] C1 B 버그 (AC1~AC18) — AC별 실패 테스트 먼저
-- [ ] C2 코드 지도 (AC19~AC28)
-- [ ] C3 파일 설명 (AC29~AC32)
-- [ ] C4 퀴즈·복습·개념 (AC33~AC40)
-- [ ] C5 면접 (AC41~AC48)
-- [ ] C6 디자인 (AC49~AC57)
-- [ ] C7 문구 (AC58~AC63)
-- [ ] C8 운영 코드 몫 (AC64~AC65)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] Flyway V71
+- [x] C1 B 버그 (AC1~AC18) — AC별 실패 테스트 먼저
+- [x] C2 코드 지도 (AC19~AC28)
+- [x] C3 파일 설명 (AC29~AC32)
+- [x] C4 퀴즈·복습·개념 (AC33~AC40)
+- [x] C5 면접 (AC41~AC48)
+- [x] C6 디자인 (AC49~AC57) — AC51 형광·AC52·AC53~55 일부는 UX-1(#547)이 먼저 함
+- [x] C7 문구 (AC58~AC63) — AC63은 UX-1(#547)이 함
+- [x] C8 운영 코드 몫 (AC64~AC65) — AC65는 기동 때 연결(`team.DemoTeamSeed`, `DEMO_TEAM_REPOS`), 공유 분석·목표는 O-1b 사전 분석 뒤 채워짐
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (1024·1440·375, 라이트·다크)
 - [ ] reviewer 지적 사항 반영

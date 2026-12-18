@@ -203,6 +203,7 @@ OpenAI로 바꾼 직후(12/18, 사전 분석 전) 운영자 계정으로 작은 
 | `AUTH_SIGNUP_LIMIT` | `30` 이상 | 같은 이유 (청중 가입) |
 | `AUTH_REFRESH_LIMIT` | `300` 이상 | 페이지를 열 때마다 토큰 갱신을 한 번씩 부른다 |
 | `DEMO_PASSWORD` | 새 값 (12자 이상, 공개 값 아님) | 데모 8명 비밀번호가 기동마다 이 값으로 바뀐다. 공개 값 `data/demo/README.md`를 쓰면 누구나 시연 계정으로 실제 LLM을 쓴다 (R16). 원문은 저장소 밖(사람 메모)에만 |
+| `DEMO_TEAM_REPOS` | 시연 팀 저장소 주소 (쉼표로, 최대 3개. 예: `https://github.com/<계정>/studymate-demo`) | AU-1 AC65: 기동 때 시연 팀 "스터디메이트"의 팀 프로젝트로 등록한다 (`team.DemoTeamSeed`). 비우면 등록하지 않는다 |
 
 ### ③ 사전 분석 두 개 (실제 LLM, AX-1 머지 뒤 한 번)
 
@@ -211,8 +212,9 @@ OpenAI로 바꾼 직후(12/18, 사전 분석 전) 운영자 계정으로 작은 
 1. **① 시연 저장소** 분석: 분석 요청에 `https://github.com/<계정>/studymate-demo` → DONE → 공개로 바꾼다 → ID를 적는다
 2. AX-1이 들어갔으면 ①의 `llm_usage_logs` 비용을 보고 나서 **② 바이브노트 자신**(이 저장소) 분석 → DONE → 공개 → ID. 1,000파일 이상이면 코드 질문 하나의 응답 시간도 잰다 (O-1a AC12)
 3. **②에 실행 흐름 하나**(실제 LLM): ② 화면 **실행 흐름** 탭에서 API 하나(예: 로그인 `POST /api/auth/login`)의 흐름을 요청 → DONE → **구조** 탭 "흐름 겹치기"에서 그 흐름을 고르면 코드 지도에 단계 배지가 보이는지 본다. 장면 7 마무리(`--finale`)는 흐름을 만들지 않고 이미 있는 DONE 흐름을 겹치므로, 없으면 시간 초과로 실패한다 (`deploy/preflight.sh`가 ②의 DONE 흐름을 본다)
-4. `deploy/.env`에 `SAMPLE_ANALYSIS_IDS=<①>,<②>` → `up -d` → `https://waycode-app.duckdns.org/samples`에 두 개가 보이는지
-5. 사람 PC에서 시연 6장면이 배포 주소에서 끝까지 도는지 (spec AC7). `--wait 10`(최소값)으로 한 번 더 돌려 장면 2가 사전 분석 ①로 넘어가는지 본다
+4. **시연 팀 채우기 (AU-1 AC65)**: 팀장 계정(`minjun@example.com`, 비밀번호는 `DEMO_PASSWORD`)으로 로그인해 시연 저장소를 한 번 분석한다 → DONE. 다음 `up -d`(재기동) 때 `team.DemoTeamSeed`가 이 분석을 팀에 공유하고 2주짜리 팀 목표(정답률 80%)를 만든다. 팀 현황 화면에서 팀 프로젝트(`DEMO_TEAM_REPOS`)·공유 분석 1·목표 1이 보이는지 본다
+5. `deploy/.env`에 `SAMPLE_ANALYSIS_IDS=<①>,<②>` → `up -d` → `https://waycode-app.duckdns.org/samples`에 두 개가 보이는지
+6. 사람 PC에서 시연 6장면이 배포 주소에서 끝까지 도는지 (spec AC7). `--wait 10`(최소값)으로 한 번 더 돌려 장면 2가 사전 분석 ①로 넘어가는지 본다
 
 ```bash
 DEMO_EMAIL=sprout@example.com DEMO_PASSWORD=… node scripts/demo.mjs --demo \
