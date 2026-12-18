@@ -15,7 +15,16 @@ class StructureCacheTest {
 
     private static final StructureProperties PROPERTIES =
             new StructureProperties(
-                    150, 100, 1_000, Duration.ofSeconds(3), 8, 2, Duration.ofSeconds(1), 400, 600);
+                    150,
+                    100,
+                    1_000,
+                    Duration.ofSeconds(3),
+                    8,
+                    2,
+                    Duration.ofSeconds(1),
+                    400,
+                    600,
+                    Duration.ofSeconds(8));
 
     private static final AnalysisStructureResponse EMPTY =
             new AnalysisStructureResponse(

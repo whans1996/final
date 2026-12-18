@@ -53,7 +53,8 @@ class StructureServiceTest {
                         maxConcurrent,
                         queueTimeout,
                         400,
-                        600);
+                        600,
+                        Duration.ofSeconds(3));
         cache = new StructureCache(properties);
         return new StructureService(analysisService, properties, cache);
     }
