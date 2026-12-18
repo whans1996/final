@@ -3,6 +3,7 @@
 // 둘 다 끝나면 그리지 않는다 (onboardingDone). NU-3 AC15부터 오늘의 길(TodayPath) 안의 상태라 구역(section)이 아니다.
 // 이슈 466: 실제 행동 순서대로 ① 분석 요청(끝난 분석 1개) → ② 퀴즈 풀고 복습 시작(퀴즈 풀이 1개)으로 두고,
 // ②는 이어서 풀 퀴즈가 있으면 그 퀴즈로 바로 간다. 개념 카드 둘러보기는 끝냄 판정이 없는 선택 줄로 내린다.
+import StateIcon from '@/components/common/StateIcon.vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -36,7 +37,7 @@ const steps = computed(() => {
         :data-step="step.key"
         :data-done="step.done ? '' : undefined"
       >
-        <span aria-hidden="true">{{ step.done ? '■' : '□' }}</span>
+        <StateIcon :state="step.done ? 'done' : 'todo'" />
         <span class="text-text-muted">{{ i + 1 }}.</span>
         <span v-if="step.done" class="text-text-muted">{{ step.label }} (했어요)</span>
         <RouterLink v-else :to="step.to">{{ step.label }}</RouterLink>

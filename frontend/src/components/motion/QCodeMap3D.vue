@@ -98,7 +98,7 @@ const mapStyle = computed(() => ({
         :class="i === currentIndex ? 'border-evidence' : ''"
         :style="{ transform: `translateZ(${plane.z}px)`, transformStyle: 'preserve-3d' }"
       >
-        <span class="absolute bottom-2 left-3 text-xs font-bold whitespace-nowrap text-evidence">
+        <span class="absolute bottom-2 left-3 text-sm font-bold whitespace-nowrap text-evidence">
           {{ plane.name }}
         </span>
         <ul
@@ -110,7 +110,7 @@ const mapStyle = computed(() => ({
             :key="slot"
             :data-file="file"
             :data-current="isCurrent(i, slot) ? 'true' : undefined"
-            class="max-w-full truncate rounded-sm border px-2 py-1 font-mono text-xs leading-none"
+            class="max-w-full truncate rounded-sm border px-2 py-1 font-mono text-sm leading-none"
             :class="
               isCurrent(i, slot)
                 ? 'border-evidence bg-evidence font-bold text-on-solid'

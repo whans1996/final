@@ -32,7 +32,9 @@ describe('PostRow (F-17 AC13)', () => {
     expect(wrapper.find('[data-role="title"]').text()).toBe(
       '@Transactional이 안 먹는 이유가 뭔가요?',
     )
-    expect(wrapper.find('[data-role="comments"]').text()).toBe('[3]')
+    // UX-1 (AU-1 AC54): 말풍선 아이콘 + 숫자 (읽기용 "댓글")
+    expect(wrapper.find('[data-role="comments"]').text()).toBe('댓글3')
+    expect(wrapper.find('[data-role="comments"] svg').attributes('aria-hidden')).toBe('true')
     expect(wrapper.find('[data-role="author"]').text()).toBe('코딩초보')
     expect(wrapper.find('[data-role="date"]').text()).toBe('11/20')
     expect(wrapper.find('[data-role="views"]').text()).toContain('42')

@@ -139,6 +139,7 @@ const container = 'mx-auto w-full max-w-[1080px] px-4 sm:px-6'
 
       <div class="border-y border-border bg-surface py-12 sm:py-16">
         <section
+          id="sample"
           :class="[container, 'flex flex-col gap-6']"
           aria-labelledby="landing-sample-detail-title"
         >

@@ -21,6 +21,8 @@ const props = defineProps({
   member: { type: Boolean, default: false },
   /** 이동 경로 `[{ kind: 'group' | 'screen' | 'tab', label }]` (회원 셸, NU-3 AC13). 비면 그리지 않는다 */
   crumbs: { type: Array, default: () => [] },
+  /** 헤더 검색을 보일지. 자기 검색 칸이 있는 목록 화면(개념 카드·커뮤니티)은 끈다 (UX-1, AU-1 AC52) */
+  search: { type: Boolean, default: true },
 })
 
 const searchOpen = ref(false)
@@ -93,11 +95,12 @@ const iconButton =
           </li>
         </ol>
       </nav>
-      <div :class="[inlineClass, 'max-w-xl min-w-0 flex-1']">
+      <div v-if="search" :class="[inlineClass, 'max-w-md min-w-0 flex-1']">
         <HeaderSearch :member="member" />
       </div>
       <div class="ml-auto flex shrink-0 items-center gap-1">
         <button
+          v-if="search"
           type="button"
           :class="[iconButton, compactOnly]"
           aria-controls="mobile-search"
@@ -116,7 +119,7 @@ const iconButton =
       </div>
     </div>
     <div
-      v-if="searchOpen"
+      v-if="search && searchOpen"
       id="mobile-search"
       :class="['border-t border-border px-3 py-2', compactOnly]"
     >

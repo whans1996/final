@@ -36,19 +36,22 @@ const when = computed(() => formatRelativeTime(props.item.createdAt, props.now))
         >{{ initial }}</span
       >
     </RouterLink>
-    <div
-      class="flex min-w-0 flex-col gap-1 rounded-md border border-border bg-surface px-4.5 py-3.5 shadow-1"
-    >
+    <div class="flex min-w-0 flex-col gap-1 rounded-md border border-border bg-surface px-4.5 py-3">
       <p class="m-0 wrap-anywhere">
         <RouterLink
           :to="`/users/${item.actor.id}`"
-          class="me-1 font-bold text-text"
+          class="me-1 font-bold text-text no-underline hover:underline"
           data-link="actor"
           >{{ item.actor.nickname }}</RouterLink
         >
         <span data-role="sentence">{{ kind.sentence }}</span>
         <span aria-hidden="true"> · </span>
-        <RouterLink :to="kind.to(item.target.id)" class="font-semibold" data-link="target">
+        <!-- UX-1: 한 줄에 밑줄 링크가 셋이라 시끄러웠다 → 밑줄은 올렸을 때만 -->
+        <RouterLink
+          :to="kind.to(item.target.id)"
+          class="font-semibold no-underline hover:underline"
+          data-link="target"
+        >
           {{ item.target.title }}
           <span
             v-if="item.target.rating != null"

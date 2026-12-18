@@ -183,4 +183,11 @@ describe('AppHeader 이동 경로 (NU-3 AC13)', () => {
     const guest = await mountHeader()
     expect(guest.find('nav[aria-label="이동 경로"]').exists()).toBe(false)
   })
+
+  it('UX-1 (AU-1 AC52) search=false면 헤더 검색 칸과 🔍 버튼을 그리지 않는다', async () => {
+    const wrapper = await mountHeader({}, { member: true, search: false })
+
+    expect(wrapper.find('form[role="search"]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-controls="mobile-search"]').exists()).toBe(false)
+  })
 })

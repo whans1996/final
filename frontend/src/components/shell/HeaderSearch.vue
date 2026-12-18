@@ -23,8 +23,16 @@ const targetKey = ref(targets.value[0].key)
 const category = ref('')
 const keyword = ref('')
 
-const hasCategory = computed(() =>
-  (targets.value.find((t) => t.key === targetKey.value)?.filters ?? []).includes('category'),
+const placeholder = computed(
+  () => `${targets.value.find((t) => t.key === targetKey.value)?.label ?? ''} 검색`,
+)
+
+// UX-1: 헤더 안 한 줄 검색은 카테고리 선택을 두지 않는다 (개념 카드 목록에 카테고리 필터가 있다).
+// 🔍로 펼친 줄(stacked)은 넓어서 그대로 둔다
+const hasCategory = computed(
+  () =>
+    props.stacked &&
+    (targets.value.find((t) => t.key === targetKey.value)?.filters ?? []).includes('category'),
 )
 
 async function onSubmit() {
@@ -37,6 +45,8 @@ async function onSubmit() {
 
 const field =
   'rounded-sm border border-border bg-surface px-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
+// 칸 안의 선택·입력은 각자 테두리·초점선을 그리지 않는다 (바깥 칸이 focus-within으로 그린다)
+const inlinePick = 'border-0 outline-none'
 const submitButton =
   'flex shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
 
@@ -52,13 +62,21 @@ const ui = computed(() =>
         button: [submitButton, 'size-11 sm:size-9'],
       }
     : {
-        form: 'flex w-full min-w-0 items-center gap-1',
+        // UX-1: 헤더 안에서는 테두리 하나인 검색 칸 하나로 보인다 (대상·카테고리는 칸 안의 작은 선택, 버튼은 돋보기).
+        // 예전에는 선택 2개·입력·버튼이 따로 떠 있어 헤더가 입력 양식처럼 무거웠다
+        form: 'flex w-full min-w-0 items-center rounded-full border-[1.5px] border-border-input bg-surface pl-1.5 pr-0.5 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-primary',
         // 한 줄일 때 행 묶음은 상자를 만들지 않는다 (display: contents)
         pickRow: 'contents',
         queryRow: 'contents',
-        select: [field, 'h-9 shrink-0'],
-        input: [field, 'h-9 min-w-28 flex-1'],
-        button: [submitButton, 'size-9'],
+        select: [
+          inlinePick,
+          'h-9 max-w-28 shrink-0 cursor-pointer rounded-full bg-transparent pr-1 pl-2 text-sm font-semibold text-text-muted hover:text-text focus-visible:bg-primary-soft focus-visible:text-text',
+        ],
+        input: [
+          inlinePick,
+          'h-9 min-w-28 flex-1 border-l border-border bg-transparent px-3 text-sm text-text placeholder:text-text-muted',
+        ],
+        button: [submitButton, 'size-8 rounded-full'],
       },
 )
 </script>
@@ -84,7 +102,7 @@ const ui = computed(() =>
         type="search"
         maxlength="50"
         aria-label="검색어"
-        placeholder="검색어"
+        :placeholder="placeholder"
         :class="ui.input"
       />
       <button type="submit" aria-label="검색" :class="ui.button">

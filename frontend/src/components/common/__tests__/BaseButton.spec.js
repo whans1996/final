@@ -27,6 +27,7 @@ describe('BaseButton (F-29a AC7)', () => {
     ['secondary', 'border-border'],
     ['ghost', 'bg-transparent'],
     ['danger', 'bg-danger'],
+    ['danger-outline', 'border-danger'], // UX-1 (AU-1 AC54·AC63)
   ])('AC7 variant %s이면 %s 클래스가 붙는다', (variant, cls) => {
     const button = mountButton({ variant }).find('button')
     expect(button.attributes('data-variant')).toBe(variant)
@@ -107,5 +108,16 @@ describe('BaseButton (F-29a AC7)', () => {
     expect(wrapper.find('[data-loading-label]').exists()).toBe(false)
     expect(wrapper.find('[data-content]').classes()).not.toContain('invisible')
     expect(wrapper.find('button').text()).toBe('저장')
+  })
+
+  it('UX-1 AU1_AC63 꺼진 주 버튼은 회색이고, 처리 중인 주 버튼과 다른 버튼은 흐리게만', () => {
+    const off = mountButton({ disabled: true }).find('button').classes()
+    expect(off).toEqual(expect.arrayContaining(['disabled:bg-border', 'disabled:text-text-muted']))
+    expect(off).not.toContain('disabled:opacity-50')
+    const busy = mountButton({ loading: true }).find('button').classes()
+    expect(busy).toContain('disabled:opacity-50')
+    expect(busy).not.toContain('disabled:bg-border')
+    const secondary = mountButton({ variant: 'secondary', disabled: true }).find('button').classes()
+    expect(secondary).toContain('disabled:opacity-50')
   })
 })

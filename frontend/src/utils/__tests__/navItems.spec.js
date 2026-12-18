@@ -38,7 +38,7 @@ describe('navItems (F-00b AC8)', () => {
     { label: '팀', to: '/teams' },
     { label: '커뮤니티', to: '/community' },
     { label: '공개 분석', to: '/showcase' }, // WP-13a 쇼케이스
-    { label: '피드', to: '/feed' },
+    { label: '소식', to: '/feed' },
     { label: '챌린지', to: '/challenges' },
     { label: '분석 요청', to: '/analyses/new' },
     { label: '내 프로젝트', to: '/analyses' },
@@ -257,7 +257,7 @@ describe('activeNavPath (NU-3 AC8)', () => {
   it('NU-3 AC7 명령창용 sectionScreens: 회원은 옆 메뉴에서 빠진 묶음 화면을, 비회원은 없다', () => {
     expect(labels(sectionScreens(routes, user))).toEqual([
       '공개 분석',
-      '피드',
+      '소식',
       '챌린지',
       '분석 요청',
       '프로젝트',
@@ -285,7 +285,7 @@ describe('breadcrumb (NU-3 AC13)', () => {
     expect(at('/review', { tab: 'wrong' })).toEqual(['학습', '복습', '오답 노트'])
     expect(at('/review', { tab: 'plans' })).toEqual(['학습', '복습', '복습 계획'])
     expect(at('/review', { tab: 'nope' })).toEqual(['학습', '복습'])
-    expect(at('/feed', { tab: 'people' })).toEqual(['함께', '피드', '사람 찾기'])
+    expect(at('/feed', { tab: 'people' })).toEqual(['함께', '소식', '사람 찾기'])
   })
 
   it('AC13 칸마다 종류(group·screen·tab)를 단다 (셸이 1280 미만에서 묶음만 숨긴다)', () => {

@@ -100,6 +100,37 @@ class ConceptCheckControllerTest extends IntegrationTestBase {
         assertThat(choiceOf(body, y).get("name").asString()).isEqualTo("zck12 해시 함수");
     }
 
+    // ── UX-1 (AU-1 AC53) ──
+
+    @Test
+    void AU1_AC53_정답_보기는_화면_위_요약과_다른_주니어_요약으로_낸다() throws Exception {
+        long x = insert("zck53 엑스", "zck53cat", "엑스는 화면 맨 위에 보이는 요약이다.", "PUBLISHED");
+        jdbc.update("UPDATE concepts SET summary_junior = ? WHERE id = ?", "엑스는 값을 한곳에 모아 둔다.", x);
+        for (int i = 0; i < 3; i++) insert("zck53 보기" + i, "zck53cat", "보기 요약 " + i, "PUBLISHED");
+
+        assertThat(choiceOf(check(x), x).get("text").asString()).isEqualTo("○○는 값을 한곳에 모아 둔다.");
+    }
+
+    @Test
+    void AU1_AC53_가림_글자가_3개를_넘는_오답_보기는_빼고_다른_카드로_채운다() throws Exception {
+        long x = insert("zck53b 엑스 와이", "zck53bcat", "요약", "PUBLISHED");
+        // 묻는 카드 이름 조각("엑스"·"와이")이 많이 든 글: 가리면 ○○가 4개라 보기로 쓰지 않는다
+        long noisy = insert("zck53b 시끄러움", "zck53bcat", "엑스와 와이, 엑스와 와이를 비교", "PUBLISHED");
+        // 같은 분류는 시끄러운 카드 + 깨끗한 카드 2장뿐이라 예전에는 늘 시끄러운 카드가 보기에 들어갔다
+        for (int i = 0; i < 2; i++) insert("zck53b 보기" + i, "zck53bcat", "보기 " + i, "PUBLISHED");
+
+        for (int d = 0; d < 5; d++) {
+            ((MutableClock) clock).set(DAY1.plusDays(d));
+            JsonNode body = check(x);
+            assertThat(ids(body)).hasSize(4).doesNotContain(noisy);
+            body.get("choices")
+                    .forEach(
+                            c ->
+                                    assertThat(c.get("text").asString().split("○○", -1).length - 1)
+                                            .isLessThanOrEqualTo(3));
+        }
+    }
+
     // ── AC13 ──
 
     @Test

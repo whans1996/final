@@ -204,9 +204,10 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     const links = appearances.findAll('a')
     expect(links).toHaveLength(2)
     expect(links[0].attributes('href')).toBe('/analyses/31?tab=files&file=412')
-    expect(links[0].text()).toBe(
-      '쇼핑몰 과제 · src/JwtProvider.java · L24-L40 · 로그인 성공 시 토큰을 만든다',
-    )
+    // UX-1 (AU-1 AC53): 링크는 파일 이름·줄, 분석·경로와 설명은 링크 밖 줄
+    expect(links[0].text()).toBe('JwtProvider.java L24-L40')
+    expect(appearances.text()).toContain('쇼핑몰 과제 · src/JwtProvider.java')
+    expect(appearances.text()).toContain('로그인 성공 시 토큰을 만든다')
     expect(links[1].attributes('href')).toBe('/analyses/28')
     expect(links[1].text()).toBe('todo-app')
   })
@@ -459,6 +460,8 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
   })
 })
 
+const ROUTE_WAIT_MS = 5000
+
 describe('ConceptDetailView 글쓰기 버튼 (F-17 AC18)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
@@ -472,7 +475,10 @@ describe('ConceptDetailView 글쓰기 버튼 (F-17 AC18)', () => {
     const guest = await mountDetail()
     await guest.wrapper.find('[data-action="write-post"]').trigger('click')
     await flushPromises()
-    await vi.waitFor(() => expect(guest.router.currentRoute.value.path).toBe('/login'))
+    // 라우터 이동은 부하가 크면 waitFor 기본 1초를 넘길 수 있다 (#522)
+    await vi.waitFor(() => expect(guest.router.currentRoute.value.path).toBe('/login'), {
+      timeout: ROUTE_WAIT_MS,
+    })
     expect(guest.router.currentRoute.value.query).toEqual({
       redirect: '/community/write?conceptId=57',
     })
@@ -487,8 +493,9 @@ describe('ConceptDetailView 글쓰기 버튼 (F-17 AC18)', () => {
     await flushPromises()
     await member.wrapper.find('[data-action="write-post"]').trigger('click')
     await flushPromises()
-    await vi.waitFor(() =>
-      expect(member.router.currentRoute.value.fullPath).toBe('/community/write?conceptId=57'),
+    await vi.waitFor(
+      () => expect(member.router.currentRoute.value.fullPath).toBe('/community/write?conceptId=57'),
+      { timeout: ROUTE_WAIT_MS },
     )
   })
 })
@@ -735,6 +742,22 @@ describe('ConceptDetailView (WP-13a AC4·AC9·AC14 배지·메모·확인 문항
       user: { id: 1, nickname: '코딩초보', level: 'JUNIOR', role: 'USER' },
     })
   }
+
+  it('UX-1 AU1_AC53 확인 문항 정답 원문은 BE와 같은 순서(주니어 → 숙련 → 요약)로 넘긴다', async () => {
+    const level = (lvl, summary) => ({ level: lvl, summary, body: null })
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({ levels: [level('BEGINNER', '입문 요약'), level('JUNIOR', '주니어 요약')] }),
+    )
+    const { wrapper } = await mountDetail()
+    const quiz = wrapper.findComponent({ name: 'ConceptCheckQuiz' })
+    expect(quiz.props('summary')).toBe('주니어 요약')
+
+    conceptsApi.fetchConcept.mockResolvedValue(detail({ levels: [] }))
+    const second = await mountDetail()
+    expect(second.wrapper.findComponent({ name: 'ConceptCheckQuiz' }).props('summary')).toBe(
+      'JWT는 서명한 토큰이다.',
+    )
+  })
 
   it('WP-13a AC4 제목 옆에 학습 상태 배지가 있고 null이면 없다', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(detail({ learningStatus: 'PLANNED' }))

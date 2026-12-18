@@ -64,13 +64,13 @@ describe('PostListView (F-17 AC13·AC14)', () => {
     const { wrapper, router } = await mountList('/community?keyword=jwt&page=3')
 
     expect(lastCall()).toEqual({ boardType: '', keyword: 'jwt', page: 3, size: 20 })
-    // Reka 탭은 mousedown으로 바뀐다 (WP-12b AC23 BaseTabs)
-    await wrapper.find('[data-board="REVIEW"]').trigger('mousedown', { button: 0 })
+    // UX-1 (AU-1 AC54): 게시판은 칩 버튼이다
+    await wrapper.find('[data-board="REVIEW"]').trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.query).toEqual({ boardType: 'REVIEW', keyword: 'jwt' })
     expect(lastCall()).toEqual({ boardType: 'REVIEW', keyword: 'jwt', page: 1, size: 20 })
-    expect(wrapper.find('[data-board="REVIEW"]').attributes('aria-selected')).toBe('true')
+    expect(wrapper.find('[data-board="REVIEW"]').attributes('aria-pressed')).toBe('true')
   })
 
   it('AC13 쿼리의 게시판·검색어·페이지로 시작하고 PageNav로 페이지를 옮긴다', async () => {
@@ -241,33 +241,15 @@ describe('PostListView (F-17 AC13·AC14)', () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('다시 불러온 글')
   })
-
-  it('WP-12b AC23 →로 다음 게시판으로 옮기면 ?boardType=이 바뀌어 목록을 다시 부르고, 글 목록이 탭 패널 안에 있다', async () => {
-    postsApi.fetchPosts.mockResolvedValue(page([post()]))
-    const { wrapper, router } = await mountList('/community?keyword=jwt', {
-      attachTo: document.body,
-    })
-    await flushPromises()
-
-    const all = wrapper.find('[data-board="ALL"]')
-    const panel = wrapper.find(`#${CSS.escape(all.attributes('aria-controls'))}`)
-    expect(panel.find('[data-post-id]').exists()).toBe(true)
-
-    all.element.focus()
-    await all.trigger('keydown', { key: 'ArrowRight' })
-    await flushPromises()
-
-    expect(router.currentRoute.value.query).toEqual({ boardType: 'QNA', keyword: 'jwt' })
-    expect(lastCall()).toEqual({ boardType: 'QNA', keyword: 'jwt', page: 1, size: 20 })
-    wrapper.unmount()
-  })
 })
 
 describe('PostListView 시안 모양 (NU-1h AC-H1)', () => {
   beforeEach(() => vi.resetAllMocks())
 
   it('NU1h AC-H1 제목·리드 한 줄·글쓰기, 게시판 칩·제목·댓글 수 행이고 연출 없이 조용하다', async () => {
-    postsApi.fetchPosts.mockResolvedValue(page([post({ attachmentType: 'ANALYSIS' })]))
+    postsApi.fetchPosts.mockResolvedValue(
+      page([post({ attachmentType: 'ANALYSIS', commentCount: 2 })]),
+    )
     const { wrapper } = await mountList()
     expect(wrapper.find('h1').text()).toBe('커뮤니티')
     expect(wrapper.text()).toContain('이해가 안 되는 코드나 배운 점을 나눠요.')

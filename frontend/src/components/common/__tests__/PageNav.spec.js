@@ -24,7 +24,7 @@ describe('PageNav (F-00b AC11)', () => {
     const first = mount(PageNav, { props: { page: 1, size: 20, total: 41 } })
     expect(prev(first).attributes('disabled')).toBeDefined()
     expect(next(first).attributes('disabled')).toBeUndefined()
-    expect(first.text()).toContain('1 / 3')
+    expect(first.text()).toContain('1 / 3쪽')
 
     const last = mount(PageNav, { props: { page: 3, size: 20, total: 41 } })
     expect(prev(last).attributes('disabled')).toBeUndefined()

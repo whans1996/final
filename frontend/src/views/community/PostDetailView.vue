@@ -206,7 +206,12 @@ async function onDelete() {
         <BaseButton variant="secondary" :to="`/community/${post.id}/edit`" data-action="edit">
           수정
         </BaseButton>
-        <BaseButton variant="danger" data-action="delete" :disabled="deleting" @click="onDelete">
+        <BaseButton
+          variant="danger-outline"
+          data-action="delete"
+          :disabled="deleting"
+          @click="onDelete"
+        >
           삭제
         </BaseButton>
       </div>
@@ -223,7 +228,7 @@ async function onDelete() {
         </BaseButton>
         <BaseButton
           v-if="canAdminDelete"
-          variant="danger"
+          variant="danger-outline"
           size="sm"
           data-action="admin-delete"
           :disabled="deleting"

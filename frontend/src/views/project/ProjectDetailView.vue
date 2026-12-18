@@ -232,8 +232,9 @@ async function onRename() {
             <BaseButton variant="ghost" size="sm" data-action="merge" @click="mergeOpen = true">
               다른 프로젝트와 합치기
             </BaseButton>
+            <!-- UX-1: 합치기와 같은 모양이라 지우는 버튼인지 구분되지 않았다 → 빨간 외곽선 -->
             <BaseButton
-              variant="ghost"
+              variant="danger-outline"
               size="sm"
               data-action="delete-project"
               @click="((manageError = ''), (deleteOpen = true))"

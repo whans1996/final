@@ -270,10 +270,24 @@ describe('TeamListView 가입 안내 (WP-1 AC14)', () => {
 
     const hint = joinForm(wrapper).find('[data-role="share-hint"]')
     expect(hint.text()).toBe(
-      "팀에 보이는 것: 닉네임·학습 수준·담당 폴더. 퀴즈 결과는 기본 '합계만'(팀 합계에만 들어가고 내 점수는 안 보여요). 팀 상세에서 바꿀 수 있어요",
+      '팀원에게는 닉네임·학습 수준·담당 폴더가 보여요. 퀴즈 점수는 팀 합계에만 들어가고, 팀 상세에서 바꿀 수 있어요.',
     )
     expect(
       joinForm(wrapper).find('input[name="inviteCode"]').attributes('aria-describedby'),
     ).toContain(hint.attributes('id'))
+  })
+
+  it('UX-1 AU1_AC63 꺼진 버튼 옆에 켜지는 조건을 안내하고, 입력하면 안내가 사라진다', async () => {
+    const { wrapper } = await mountList()
+
+    const createHint = () => createForm(wrapper).find('[data-role="submit-disabled-hint"]')
+    const joinHint = () => joinForm(wrapper).find('[data-role="join-disabled-hint"]')
+    expect(createHint().text()).toBe('팀 이름을 입력하면 켜져요')
+    expect(joinHint().text()).toBe('초대 코드를 입력하면 켜져요')
+
+    await createForm(wrapper).find('input').setValue('스프링 스터디')
+    await joinForm(wrapper).find('input[name="inviteCode"]').setValue('K7M2QX9P')
+    expect(createHint().exists()).toBe(false)
+    expect(joinHint().exists()).toBe(false)
   })
 })

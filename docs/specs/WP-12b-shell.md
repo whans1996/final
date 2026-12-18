@@ -202,3 +202,5 @@ UI v2 토큰(UV-1)과 공통 부품(WP-12a)은 들어왔지만 셸은 메뉴 12�
 - [x] PR 본문 `Roadmap: WP-12b`, `Closes #368`, 공통·A 파일 @whans1996 멘션
 - [x] PR CI 초록
 - [x] 상태 DONE (PR 머지 후)
+
+> **UX-1 (12-18) 이후 변경**: AC23의 커뮤니티 게시판은 `BaseTabs` 글자 탭이 아니라 켜짐·꺼짐 칩 필터(`BoardTabs`, `role=group` + `aria-pressed`, 누르면 바로 다시 조회)다. 묶음 탭 줄 아래 두 번째 탭 줄이 되던 문제를 AU-1 AC54로 바꿨다 (결정로그 12-18).
