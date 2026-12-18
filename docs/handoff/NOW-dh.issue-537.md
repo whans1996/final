@@ -2,7 +2,7 @@
 
 > 레인 `issue-537`(worktree `.claude/worktrees/issue-537`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-18 16:31 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-537-nu3-after-ax1
+갱신: 2026-12-18 16:39 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-537-nu3-after-ax1
 
 ## 현재 기능
 
@@ -18,9 +18,9 @@
 - 커밋 4개(… cfb9b74a 리뷰 반영: 1024 이상 `lg:grid-rows-[auto_1fr_auto]`, 팀 조회 상태 `teamState` loading/none/has/error로 조회 중 안내 숨김). `verify.mjs fe` 통과, ui-verifier 1280·390 통과, reviewer 반드시 수정 0·권장 3 모두 반영. 코드 지도 표 보기는 레인 DB에 완료 분석이 없어 Vitest로만 확인
 
 ## 바로 다음 할 일
-1. ui-verifier가 `.harness/screens/issue537-request-{desktop,mobile}.png`를 찍으면 `docs/산출물/screens/SC-05-request-check-{desktop,mobile}.png`로 복사·커밋
-2. `git push -u origin feature/issue-537-nu3-after-ax1` → `node scripts/pr-screens.mjs SC-05` 출력을 PR 설명 초안 `.harness/pr-issue-537.md`의 SCREENSHOTS 자리에 → `gh pr create --base develop --title "feat(NU-3): AX-1 뒤 남은 분석 요청·코드 지도 표 보기·Markdown 복사 저장소 정보 (#537)" --body-file .harness/pr-issue-537.md`
-3. `node scripts/codex-review.mjs <PR> --request --wait --status` 백그라운드 → COMPLETE까지
+1. PR #541 (https://github.com/whans1996/final/pull/541, `Closes #537`) — Codex ✅ 52be69f (지적 없음, 재리뷰 1회). 이 NOW 커밋(문서만)은 push 안 함 → 다음 push 때 함께
+2. `gh pr checks 541` CI 초록 확인 (Frontend 검증·E2E 스모크 진행 중이었음). 초록이면 머지는 사람이 GitHub에서
+3. 머지 뒤 레인 정리 `node scripts/lane.mjs done issue-537` (사람 승인), 그다음 O-1b 배포 태그·ST-1 재촬영(코드 지도 표 보기 화면 포함)
 
 ## 막힌 점 / 결정 필요
 - 없음
