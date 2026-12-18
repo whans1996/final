@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import AnalysisDetailView from '@/views/AnalysisDetailView.vue'
+import AnalysisExportButton from '@/components/analysis/AnalysisExportButton.vue'
 import * as analysesApi from '@/api/analyses'
 import * as quizzesApi from '@/api/quizzes'
 import * as challengesApi from '@/api/challenges'
@@ -1585,6 +1586,24 @@ describe('AnalysisDetailView 코드 검색·내보내기 (WP-11 AC14·AC15)', ()
     )
     const other = await mountDetail('/analyses/42')
     expect(other.wrapper.find('[data-action="export-markdown"]').exists()).toBe(false)
+  })
+
+  it('NU3 #537 내보내기 버튼에 분석의 sourceType·sourceUrl·isPublic을 넘겨 Markdown 복사의 저장소 링크 기본값을 정한다', async () => {
+    const REPO = 'https://github.com/octo/todo-app'
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ sourceType: 'URL', sourceUrl: REPO, isPublic: true }),
+    )
+    const { wrapper } = await mountDetail('/analyses/42')
+    const button = wrapper.findComponent(AnalysisExportButton)
+    expect(button.props()).toMatchObject({ sourceType: 'URL', sourceUrl: REPO, isPublic: true })
+    wrapper.unmount()
+
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    const zip = await mountDetail('/analyses/42')
+    expect(zip.wrapper.findComponent(AnalysisExportButton).props()).toMatchObject({
+      sourceType: 'ZIP',
+      isPublic: false,
+    })
   })
 
   it('AC30 로그인한 회원에게 묻기 탭이 있고 ?tab=qa로 열면 묻기 판을 보인다', async () => {

@@ -833,3 +833,86 @@ describe('AnalysisStructureTab UC-4 코드 지도', () => {
     expect(wrapper.findComponent({ name: 'FullRunMap' }).exists()).toBe(false)
   })
 })
+
+describe('AnalysisStructureTab 표로 보기 (NU-3 AC39)', () => {
+  const KEY = 'vibenote.mapView'
+
+  function mountDefault(props = {}) {
+    return mount(AnalysisStructureTab, {
+      props: { analysisId: 42, ...props },
+      global: { stubs: { RouterLink: RouterLinkStub, FullRunMap: true } },
+    })
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    localStorage.clear()
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    localStorage.clear()
+  })
+
+  it('NU3_AC39 "표로 보기"를 누르면 층 지도·그래프 대신 CodeMapTable이 보이고 선택을 localStorage에 남긴다', async () => {
+    const wrapper = mountDefault()
+    await flushPromises()
+    expect(wrapper.get('[data-view="table"]').text()).toBe('표로 보기')
+    expect(wrapper.findComponent({ name: 'CodeMapTable' }).exists()).toBe(false)
+
+    await wrapper.get('[data-view="table"]').trigger('click')
+    await flushPromises()
+    const table = wrapper.findComponent({ name: 'CodeMapTable' })
+    expect(table.exists()).toBe(true)
+    expect(table.props('structure').nodes).toHaveLength(NODES.length)
+    expect(wrapper.findComponent({ name: 'FullRunMap' }).exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'StructureGraph' }).exists()).toBe(false)
+    expect(localStorage.getItem(KEY)).toBe('table')
+
+    await wrapper.get('[data-view="layers"]').trigger('click')
+    expect(wrapper.findComponent({ name: 'FullRunMap' }).exists()).toBe(true)
+    expect(localStorage.getItem(KEY)).toBe('layers')
+  })
+
+  it('NU3_AC39 저장해 둔 표 보기로 다시 열고, 흐름을 겹쳐 열면 그래프가 먼저다', async () => {
+    localStorage.setItem(KEY, 'table')
+    const wrapper = mountDefault()
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'CodeMapTable' }).exists()).toBe(true)
+    // 흐름 겹치기로 그래프가 되어도 사람이 고른 저장값은 그대로다
+    await wrapper.setProps({ flowId: 7 })
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'StructureGraph' }).exists()).toBe(true)
+    expect(localStorage.getItem(KEY)).toBe('table')
+
+    const withFlow = mountDefault({ flowId: 7 })
+    await flushPromises()
+    expect(withFlow.findComponent({ name: 'CodeMapTable' }).exists()).toBe(false)
+    expect(withFlow.findComponent({ name: 'StructureGraph' }).exists()).toBe(true)
+  })
+
+  it('NU3_AC39 저장값이 표가 아니면 화면이 정한 기본 보기를 따른다 (AX-1 AC18)', async () => {
+    localStorage.setItem(KEY, 'graph')
+    const wrapper = mountDefault()
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'FullRunMap' }).exists()).toBe(true)
+  })
+
+  it('NU3_AC39 저장소가 막혀도 이번 방문에서는 표 보기로 바뀐다', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const wrapper = mountDefault()
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'FullRunMap' }).exists()).toBe(true)
+
+    await wrapper.get('[data-view="table"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'CodeMapTable' }).exists()).toBe(true)
+  })
+})

@@ -471,7 +471,10 @@ public class FullAnalysisJob {
 
     // ── EXPAND (AC28·AC29) ──
 
-    /** 두 걸음: 개념 보강(1) → 보강 개념 문항(1). 보강 개념이 없으면 문항 걸음은 바로 끝난다. */
+    /**
+     * 두 걸음: 개념 보강(1) → 보강 개념 문항(1). 문항 걸음의 대상은 이번에 찾은 개념과, 앞 실행에서 연결만 되고 문항 생성이 실패해 보강 문항이 0개인 개념이다
+     * (#540, 다시 채우기로 복구). 대상이 없으면 문항 걸음은 바로 끝난다.
+     */
     private void expand(
             Run run, DigestGenerator.Context ctx, Analysis analysis, List<FullRunFile> files) {
         run.set(FullRunPhase.EXPAND, "RUNNING", 0, 2, 0);
@@ -509,17 +512,27 @@ public class FullAnalysisJob {
         analysisConceptService.saveExpanded(run.analysisId, links);
         run.set(FullRunPhase.EXPAND, "RUNNING", 1, 2, 0);
         run.progress(FullRunPhase.EXPAND, found.tokens());
-        if (links.isEmpty() || run.budgetOut.get() || run.stopped.get()) {
+        // 새로 넣은 연결도 문항이 0개라 여기에 들어간다 (INSERT IGNORE로 빠진 연결은 빠진다)
+        List<ExpandedLink> targets = mapper.findExpandedWithoutQuestions(run.analysisId);
+        if (targets.isEmpty() || run.budgetOut.get() || run.stopped.get()) {
             run.set(FullRunPhase.EXPAND, phaseStatus(run, 0), 2, 2, 0);
             run.progress(FullRunPhase.EXPAND, 0);
             return;
         }
-        int failed = expandQuiz(run, analysis, files, links) ? 0 : 1;
+        // 한 호출에 max-concepts개까지 (프롬프트·문항 수 상한). 남은 개념은 실패로 세어 PARTIAL이고 다음 다시 채우기가 이어 채운다
+        boolean more = targets.size() > properties.maxConcepts();
+        if (more) {
+            targets = targets.subList(0, properties.maxConcepts());
+        }
+        int failed = expandQuiz(run, analysis, files, targets) && !more ? 0 : 1;
         run.set(FullRunPhase.EXPAND, phaseStatus(run, failed), 2 - failed, 2, failed);
         run.progress(FullRunPhase.EXPAND, 0);
     }
 
-    /** AC29: 보강 개념마다 문항 2개까지, 근거 파일만 보여 주고 지금 퀴즈에 덧붙인다. 호출이 실패하면 false (검수에서 모두 버려진 것은 실패가 아니다). */
+    /**
+     * AC29: 보강 개념마다 문항 2개까지, 근거 파일만 보여 주고 지금 퀴즈에 덧붙인다. 문항 생성 호출이 실패하면 false다: 실행이 PARTIAL로 남고 다음 다시
+     * 채우기가 문항 0개 개념을 다시 채운다 (#540). 검수에서 모두 버려진 것은 실패가 아니다.
+     */
     private boolean expandQuiz(
             Run run, Analysis analysis, List<FullRunFile> files, List<ExpandedLink> links) {
         Set<Long> conceptIds = new java.util.HashSet<>();
@@ -544,7 +557,7 @@ public class FullAnalysisJob {
         List<GeneratedQuestion> questions;
         try {
             questions =
-                    quizGenerator.generateMore(
+                    quizGenerator.generateMoreOrThrow(
                             analysis,
                             concepts,
                             sources,
@@ -563,7 +576,13 @@ public class FullAnalysisJob {
                         .filter(q -> perConcept.merge(q.conceptId(), 1, Integer::sum) <= 2)
                         .toList();
         if (!kept.isEmpty()) {
-            quizSaveService.appendExpanded(run.analysisId, kept);
+            // 이 실행이 아직 RUNNING일 때만 덧붙인다: watchdog이 끝낸 옛 실행과 다시 채우기가 같은 0문항 개념에 겹쳐 붙이지 않게 (#540 리뷰)
+            tx.executeWithoutResult(
+                    s -> {
+                        if (run.holdIfActive()) {
+                            quizSaveService.appendExpanded(run.analysisId, kept);
+                        }
+                    });
         }
         return true;
     }

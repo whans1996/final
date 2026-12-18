@@ -890,7 +890,15 @@ watch(
           @updated="onUpdated"
           @deleted="onDeleted"
         />
-        <AnalysisExportButton v-if="isDone" :analysis-id="analysis.id" :level="displayLevel" />
+        <!-- NU-3 #537: 저장소 정보를 넘겨 "Markdown 복사"가 공개 URL 분석이면 저장소 링크를 넣은 채 시작한다 -->
+        <AnalysisExportButton
+          v-if="isDone"
+          :analysis-id="analysis.id"
+          :level="displayLevel"
+          :source-type="analysis.sourceType"
+          :source-url="analysis.sourceUrl"
+          :is-public="analysis.isPublic === true"
+        />
         <RouterLink
           v-if="isDone"
           :to="{ name: 'post-write', query: { analysisId: String(analysis.id) } }"

@@ -113,7 +113,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 | AC26 | test 층 파일이면 | DIGEST가 | `kind=TEST`로 요약하고 `verifies`(무엇을 검증하나, 한 줄)와 `targets`(검증 대상 파일 경로, 인덱스에 실존하는 것만)를 더 채운다. 지도에서 대상 파일 패널에 "이 파일을 확인하는 테스트 N개"가 보인다 |
 | AC27 | migration 층 파일이면 | DIGEST가 | `kind=MIGRATION`으로 요약하고 `schemaChange`(만들거나 바꾼 테이블·열 목록, SQL 본문에 실존하는 이름만)를 채운다. 지도 데이터 층 패널에서 버전 순서로 본다 |
 | AC28 | DIGEST·MODULE이 끝난 주인 분석에서 | EXPAND 단계(개념 보강)가 돌면 | LLM(`concept_expand`)이 모듈 요약·파일 요약·기존 개념 목록을 보고 **선별 밖 파일에서만 쓰인 개념**을 최대 `max-concepts`(기본 8)개 제안한다. 제안마다 근거 `파일:줄`이 실존하고 그 줄에 근거 심볼이 있어야 저장한다(없으면 버림). 기존 개념 매칭은 지금 `ConceptExtractor` 규칙(이름·별칭)을 쓰고, 분석-개념 연결에 `origin=EXPANDED`로 남긴다 |
-| AC29 | 보강 개념이 1개 이상이면 | 이어서 | 기존 `quiz`·`quiz_check` 단계로 보강 개념 문항을 개념당 최대 2개 만들어 그 분석 퀴즈에 덧붙인다(`quiz_questions.origin=EXPANDED`, 근거 `{path, quote}` 저장). 기존 문항·풀이 기록은 바뀌지 않는다. 퀴즈 탭은 "전체 파일에서 더 찾은 문항" 묶음으로 보인다 |
+| AC29 | 보강 개념이 1개 이상이면 | 이어서 | 기존 `quiz`·`quiz_check` 단계로 보강 개념 문항을 개념당 최대 2개 만들어 그 분석 퀴즈에 덧붙인다(`quiz_questions.origin=EXPANDED`, 근거 `{path, quote}` 저장). 기존 문항·풀이 기록은 바뀌지 않는다. 퀴즈 탭은 "전체 파일에서 더 찾은 문항" 묶음으로 보인다. 문항 생성 호출이 실패(LLM 실패·형식 오류 2회)하면 EXPAND가 PARTIAL이고, 다음 실행(다시 채우기)은 새 보강 개념이 없어도 보강 문항이 0개인 보강 연결(숨긴 카드·숨긴 연결 제외)의 문항을 다시 만든다. 검수에서 모두 빠진 것은 실패가 아니다 (#540) |
 | AC30 | EMBED 단계가 | 주인 분석에서 돌면 | 인덱스 전체 코드 조각(60줄)과 파일 요약 문장을 **미리** 임베딩한다 (`code_chunk_embeddings(chunk_hash, model)` 재사용, 있는 것은 다시 부르지 않음). mock·키 없음이면 해시 기반 결정적 가짜 임베딩(테스트)·건너뛰기(운영)다 |
 | AC31 | EMBED가 DONE인 분석에서 묻기 탭 질문이 들어오면 | 후보를 고를 때 | 키워드 BM25 후보 + **전체 조각 벡터 검색** 상위 후보를 합쳐 재정렬하고, 파일 요약 문장이 걸린 파일의 조각을 후보에 더한다. 응답 형식·출처(`파일:줄`)·한도(`qa` 20회)는 그대로다. EMBED 전이면 지금 방식이다 |
 | AC32 | 기준 분석이 있는 재분석(P-1b `baseVersionNumber` 또는 `canCompare`)이면 | 지도 탭에서 "바뀐 파일만" 필터를 켜면 | 추가·변경 파일과 그 모듈·층이 강조되고, 변경 파일 패널에 "이전 요약 → 지금 요약"이 보인다 (이전 요약은 기준 분석의 `content_hash`로 캐시에서 찾는다, 새 LLM 호출 없음). 바뀐 파일만 DIGEST를 부르고 나머지는 AC15로 재사용한다 |
@@ -123,7 +123,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC34 | 주인이 파일 탭에서 선별 파일을 열면 | 처음 볼 때 | "먼저 내 말로 설명해 보기" 칸이 위에 있고 AI 설명은 접혀 있다("AI 설명 열기"). 한 번 열면 그 분석·파일은 다음에도 열린 채다(브라우저 저장). 선별 밖 파일은 간단 해설 아래에 같은 칸이 있다. 주인이 아니면 칸이 없고 AI 설명이 바로 보인다 선별 밖 파일의 간단 해설은 전체 실행 요약(`GET /files/{fileId}/digest`)을 "간단 해설" 배지와 함께 보인다(Codex 리뷰 12-18). |
+| AC34 | 주인이 파일 탭에서 선별 파일을 열면 | 처음 볼 때 | "먼저 내 말로 설명해 보기" 칸이 위에 있고 AI 설명은 접혀 있다("AI 설명 열기"). 한 번 열면 그 분석·파일은 다음에도 열린 채다(브라우저 저장). 저장소 읽기·쓰기가 막혀도(사생활 모드·용량 초과) 이번 화면에서는 열리고 첨삭 뒤 자동 펼침도 된다 (#540). 선별 밖 파일은 간단 해설 아래에 같은 칸이 있다. 주인이 아니면 칸이 없고 AI 설명이 바로 보인다 선별 밖 파일의 간단 해설은 전체 실행 요약(`GET /files/{fileId}/digest`)을 "간단 해설" 배지와 함께 보인다(Codex 리뷰 12-18). |
 | AC35 | 30~1,000자 글과 근거 줄 칩(코드 줄을 칠해 "근거로 넣기", 0~5개)을 넣고 | `POST /api/analyses/{id}/files/{fileId}/self-explanations`를 보내면 | 202와 `PENDING` id를 받고, 비동기로 첨삭한다. 결과 항목마다 `verdict`(`CORRECT` 맞음·`PARTIAL` 부분·`MISSING` 빠짐·`WRONG` 틀린 말), 한 문장, 근거 줄 범위가 온다. 근거 줄은 파일 안에 실존하는 범위만 남긴다 |
 | AC36 | 첨삭 결과가 오면 | 화면에서 | 내 글의 해당 구절에 빨간 펜(`RedPen`) 표시, 근거 줄 링크(`EvidenceLink`), "짚은 것 n · 빠진 것 n · 틀린 말 n" 줄이 보인다. 그 뒤 AI 설명이 저절로 펼쳐진다 |
 | AC37 | 글이 30자 미만·1,000자 초과, 근거 칩 6개 이상, 파일 줄 수를 넘는 칩이면 | 요청할 때 | 400 `COMMON_400`(필드 오류)이다 |
@@ -416,10 +416,10 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 | AC18~AC21 | `AnalysisMapControllerTest#AC21_비주인`, `LayerMap.spec.js`, `MapNodePanel.spec.js`, `FullRunProgress.spec.js` | 통합 / Vitest |
 | AC22·AC24·AC25 | `StaticRouteBuilderTest`(fixture 저장소), `RouteControllerTest`, `RouteList.spec.js` | 단위 / 통합 / Vitest |
 | AC26·AC27 | `ChangeMapIntegrationTest#AC26_…`·`#AC27_…` (mock이 테스트 대상·스키마 변경을 채움) | 통합 |
-| AC28·AC29 | `ExpandIntegrationTest`(스파이로 보강 응답을 바꿔 근거 줄 실존·이름 매칭·연결 제외를 검사), `AnalysisQuizTab.spec.js`·`QuizQuestionManager`(보강 문항 수·표시) | 통합 / Vitest |
+| AC28·AC29 | `ExpandIntegrationTest`(스파이로 보강 응답을 바꿔 근거 줄 실존·이름 매칭·연결 제외를 검사, 문항 생성 실패 → 다시 채우기 복구 #540), `QuizGeneratorTest#AC29_보강_문항…`, `AnalysisQuizTab.spec.js`·`QuizQuestionManager`(보강 문항 수·표시) | 통합 / Vitest |
 | AC30·AC31 | `FullEmbedderTest`(해시 낱말 가짜 임베딩, `#AC31_벡터_후보_…` 포함) | 통합 |
 | AC32·AC33 | `ChangeMapIntegrationTest#AC32_…`·`#AC33_…`, `LayerMap.spec.js`·`MapNodePanel.spec.js`·`FullRunMap.spec.js` | 통합 / Vitest |
-| AC34·AC36 | `FileSelfExplain.spec.js`, `AnalysisFilesTab.spec.js#AC34_AI_설명_접힘` | Vitest |
+| AC34·AC36 | `FileSelfExplain.spec.js`, `AnalysisFilesTab.spec.js#AC34_AI_설명_접힘`·`브라우저 저장소를 쓸 수 없을 때 (#540)` | Vitest |
 | AC35·AC37~AC39 | `FileSelfExplanationControllerTest`(`#AC39_카드_파일_합산_…` 포함) | MockMvc 통합 |
 | AC40~AC43 | `AnalysisDetailView.spec.js`, `ResultHeaderBar.spec.js` | Vitest |
 | AC44 | `node scripts/demo.mjs --ci`, `ui-verifier`(1280·390, 밝음·어두움) | E2E |
