@@ -314,7 +314,7 @@ class WithdrawalApiTest extends UserTestSupport {
                                                         "level", "BEGINNER",
                                                         "agreeTerms", true,
                                                         "ageOver14", true,
-                                                        "termsVersion", "2026-12-14"))))
+                                                        "termsVersion", "2026-12-18"))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(not((int) me)));
     }

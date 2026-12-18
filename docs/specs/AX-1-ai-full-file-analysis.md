@@ -55,7 +55,7 @@ PR 하나로 내고 커밋은 아래 단계로 나눈다. **각 단계는 설정
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC1 | 로그인한 사용자가 분석 요청 화면에서 | "모든 파일 해설" 스위치를 건드리지 않고 동의 후 요청하면 | 요청 본문에 `fullAnalysis=true`가 가고 `analyses.full_analysis=1`로 저장된다. 화면에는 한 줄 도식 `내 코드 → 비밀·설정값 제거 → OpenAI → 설명`과 스위치(기본 켜짐)가 보이고, 기존 긴 안내 문단은 "자세히" 접힘 안으로 들어간다. `input[name=consent]`는 그대로다 |
+| AC1 | 로그인한 사용자가 분석 요청 화면에서 | "모든 파일 해설" 스위치를 건드리지 않고 동의 후 요청하면 | 요청 본문에 `fullAnalysis=true`가 가고 `analyses.full_analysis=1`로 저장된다. 화면에는 한 줄 도식 `내 코드 → 비밀·설정값 제거 → OpenAI → 설명`(12-18 #544에서 선별 파일은 비밀 가림만 한다는 실제 범위에 맞춰 `내 코드 → 비밀로 보이는 값 가림 → OpenAI → 설명`으로 고침)과 스위치(기본 켜짐)가 보이고, 기존 긴 안내 문단은 "자세히" 접힘 안으로 들어간다. `input[name=consent]`는 그대로다 |
 | AC2 | 사용자가 스위치를 끄고 요청하면 | 분석이 DONE이 되어도 | 전체 실행을 시작하지 않는다 (`full_analysis=0`, 지금처럼 선별 30개만 LLM에 보낸다). `GET /full-run`은 `status=OFF`다. 필드를 빼고 보낸 예전 클라이언트도 `true`로 본다 |
 | AC3 | `full_analysis=1`인 분석이 | DONE이 되면 (`AnalysisCompletedEvent`) | 결과 화면·`/status`는 기존 시간 그대로 DONE을 보이고, 뒤에서 전체 실행 작업이 `PENDING → RUNNING`으로 시작한다. 분석 DONE을 늦추지 않는다 (파이프라인 안 단계가 아니다) |
 | AC4 | 전체 실행이 진행 중일 때 | `GET /api/analyses/{id}/full-run`을 부르면 | `status`, 현재 `phase`(DIGEST → MODULE → ROUTE → EXPAND → EMBED), 단계별 `done/total`, 사용 토큰을 받는다. 분석을 볼 수 있는 사람이면 누구나 보지만, 주인이 아니면 토큰 수는 `null`이다 |

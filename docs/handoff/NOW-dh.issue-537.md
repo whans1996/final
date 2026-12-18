@@ -2,29 +2,27 @@
 
 > 레인 `issue-537`(worktree `.claude/worktrees/issue-537`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-18 16:39 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-537-nu3-after-ax1
+갱신: 2026-12-18 18:06 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-544-consent-wording
 
 ## 현재 기능
 
-**issue-537** (NU-3 AX-1 뒤 남은 4건) · 브랜치 `feature/issue-537-nu3-after-ax1` · 레인 `issue-537` (BE :8081 · FE :5174)
+**issue-544** 분석 요청 동의 문구·이용 안내 전송 범위 · 브랜치 `feature/issue-544-consent-wording` · PR #545 (`Closes #544`) · 레인 `issue-537` (BE :8081 · FE :5174)
+- 앞 작업 #537은 PR #541로 머지됨 (12-18)
 
 ## 진행
-- AC23 `AnalysisRequestView`: `fetchMyTeams()`로 팀이 없으면 ZIP 팀 연결 안내(`data-message=zip-team`) 숨김, 실패·모름이면 보임 (spec 문구대로 "팀 없는 회원에게 안 보임")
-- AC25 같은 화면: 확인 목록 `source · level · consent`(`li[data-row]`), 모두 ■이면 `[data-message=ready]` "요청할 수 있어요". 폼이 격자 전체를 감싸 좁으면 입력 → 확인 → 버튼 → 지원 코드 순서 (aside는 `aria-labelledby=request-check-heading`, sticky 뺌)
-- AC39 `AnalysisStructureTab`: FilterTabs 세 번째 "표로 보기"(`data-view=table`) → `CodeMapTable`. 사람이 고를 때만 `localStorage vibenote.mapView` 저장, 다시 열 때 'table'만 되살림, 흐름(?flow=)이면 그래프 먼저
-- `AnalysisDetailView` → `AnalysisExportButton`에 sourceType·sourceUrl·isPublic 전달
-- 테스트: AnalysisRequestView·AnalysisStructureTab·AnalysisDetailView spec green. spec NU-3 체크리스트·06 화면 설계서 SC-05·07·로드맵 NU-3 행 반영
-
-- 커밋 4개(… cfb9b74a 리뷰 반영: 1024 이상 `lg:grid-rows-[auto_1fr_auto]`, 팀 조회 상태 `teamState` loading/none/has/error로 조회 중 안내 숨김). `verify.mjs fe` 통과, ui-verifier 1280·390 통과, reviewer 반드시 수정 0·권장 3 모두 반영. 코드 지도 표 보기는 레인 DB에 완료 분석이 없어 Vitest로만 확인
+- 문구를 BE 코드와 맞춤 (전송 로직 변경 없음): 도식 `내 코드 → 비밀로 보이는 값 가림 → OpenAI → 설명`, 요청 화면 "자세히"는 `<ul>` 5항목(분석·모든 파일 해설·묻기와 AI 설명 받기·읽지 않는 것·장애 때), 스위치 끔 안내 "분석 때는 자세히 설명할 파일만", 이용 안내 4절 항목·그림 5줄
+- 근거: `SecretRedactor`(선정 파일 가림만), `ConfigValueStripper.isConfig`(값 제거 형식), `FullEmbedder`(분석 뒤 Gemini 미리 임베딩), `CodeQuestionService` selectedOnly=!owner·`FileExplainRequestService`(꺼도 선정 밖 파일), `ZipArchiveReader.isIgnored`
+- 고지 버전 2026-12-18 (FE `TERMS_VERSION`, BE `app.terms.version`·`TermsProperties`, 테스트 상수 4곳)
+- reviewer 반드시 수정 4건 반영. pre-push 전체 검증 통과, **Codex ✅ d56b351** (첫 리뷰 failed → 재요청 뒤 COMPLETE)
 
 ## 바로 다음 할 일
-1. PR #541 (https://github.com/whans1996/final/pull/541, `Closes #537`) — Codex ✅ 52be69f (지적 없음, 재리뷰 1회). 이 NOW 커밋(문서만)은 push 안 함 → 다음 push 때 함께
-2. `gh pr checks 541` CI 초록 확인 (Frontend 검증·E2E 스모크 진행 중이었음). 초록이면 머지는 사람이 GitHub에서
-3. 머지 뒤 레인 정리 `node scripts/lane.mjs done issue-537` (사람 승인), 그다음 O-1b 배포 태그·ST-1 재촬영(코드 지도 표 보기 화면 포함)
+1. PR #545 CI 초록 확인 (`gh pr checks 545` 한 번) → 사람이 GitHub에서 머지
+2. 머지 전에 ST-1 PR #542 등 상대·다른 레인 PR이 develop에 먼저 머지되면 `git merge origin/develop` → push로 CI 재확인 (09-데이터셋 충돌 가능)
+3. 머지 뒤 #544 닫혔는지 확인, 레인 정리는 메인 세션에서 `node scripts/lane.mjs done issue-537`
 
 ## 막힌 점 / 결정 필요
 - 없음
 
 ## 주의
-- 레인 issue-540이 `FullAnalysisJob`·`ConceptExpander`·`AnalysisFilesTab`을 고치는 중 → 그 파일은 건드리지 않는다
-- python으로 파일을 쓰면 CRLF가 들어가 commit hook prettier가 실패했다 → sed로 LF 정리
+- `SelfExplainPanel.spec.js` AC34가 전체 병렬 검증 때만 한 번 흔들림 (단독 3회 통과, B 영역): 재현되면 이슈로 남긴다
+- python으로 파일을 쓸 때 `newline='\n'`

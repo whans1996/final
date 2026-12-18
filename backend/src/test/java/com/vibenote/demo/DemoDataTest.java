@@ -283,7 +283,7 @@ class DemoDataTest extends IntegrationTestBase {
                                                         "level", "BEGINNER",
                                                         "agreeTerms", true,
                                                         "ageOver14", true,
-                                                        "termsVersion", "2026-12-14"))))
+                                                        "termsVersion", "2026-12-18"))))
                 .andExpect(status().isCreated());
         String body =
                 loginStatus("wp2-leaver@vibe.dev", "vibe1234")

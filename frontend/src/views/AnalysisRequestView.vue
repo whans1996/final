@@ -638,7 +638,7 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
         <div class="flex flex-col gap-2 rounded-sm bg-bg p-4 text-sm">
           <!-- AX-1 AC1: 한 줄 도식 + 모든 파일 해설 스위치. 긴 안내는 "자세히" 안으로 (DOM에는 남아 링크·검색이 된다) -->
           <p class="m-0 font-semibold" data-role="transfer-flow">
-            내 코드 → 비밀·설정값 제거 → OpenAI → 설명
+            내 코드 → 비밀로 보이는 값 가림 → OpenAI → 설명
           </p>
           <label class="flex items-start gap-2">
             <input
@@ -656,7 +656,7 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
                 {{
                   fullAnalysis
                     ? '자세히 설명할 파일 말고 나머지 코드 파일에도 짧은 해설과 폴더별 요약을 붙여요. 분석이 끝난 뒤 이어서 채워요.'
-                    : '자세히 설명할 파일만 보내요. 나중에 결과 화면에서 켤 수 있어요.'
+                    : '분석 때는 자세히 설명할 파일만 보내요. 나중에 결과 화면에서 켤 수 있어요.'
                 }}
               </span>
             </span>
@@ -664,19 +664,45 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
           <details data-role="transfer-detail">
             <summary class="cursor-pointer font-semibold">자세히</summary>
             <!-- WP-3 AC10: 사용자에게는 내부 이름(SSAFY GMS) 대신 "교육용 AI 게이트웨이"로 쓴다.
-               O-1c AC9: 기본은 OpenAI 직접 호출, 게이트웨이는 장애 때 폴백 -->
-            <p data-role="transfer-notice">
-              분석을 위해 선정한 주요 파일이 외부 AI 모델(OpenAI)로 전송돼요. 모든 파일 해설을 켜면
-              나머지 코드 파일도 보내고, 설정 파일은 값을 지운 채 이름만 보내요. 장애 때는 교육용 AI
-              게이트웨이를 거쳐 같은 모델로 보낼 수 있어요. 둘 다 쓸 수 없을 때 서버에 로컬 AI가
-              있으면 그것으로 간이 분석하며, 이때는 외부로 전송되지 않아요. 비공개·민감한 코드는
-              올리지 마세요.
-              <code>.env</code>와 키 패턴은 전송 전에 지워요. 묻기 탭에서 질문하면 질문과 관련 코드
-              조각을 찾으려고 Google Gemini 임베딩으로 보내요.
-              <RouterLink :to="{ name: 'terms' }" target="_blank" data-role="terms-link"
-                >이용 안내·개인정보 처리 방침</RouterLink
-              >
-            </p>
+               O-1c AC9: 기본은 OpenAI 직접 호출, 게이트웨이는 장애 때 폴백.
+               #544: 전송 범위는 BE 코드가 정본이다. 선정 파일은 SecretRedactor 가림만,
+               모든 파일 해설의 값 제거는 ConfigValueStripper.isConfig 형식만, 미리 임베딩은 FullEmbedder(설정 파일 제외),
+               주인 묻기는 선정 밖 파일도 후보(CodeQuestionService), 읽지 않는 파일은 ZipArchiveReader.isIgnored -->
+            <div data-role="transfer-notice" class="flex flex-col gap-2">
+              <ul class="flex list-disc flex-col gap-1.5 pl-5">
+                <li>
+                  분석을 위해 선정한 주요 파일이 외부 AI 모델(OpenAI)로 전송돼요.
+                  application.yml·build.gradle·package.json 같은 설정 파일도 포함될 수 있어요.
+                  키처럼 보이는 문자열이나 password·secret 같은 이름의 값처럼 비밀로 보이는 값만
+                  가린 원문이 가요.
+                </li>
+                <li>
+                  모든 파일 해설을 켜면 나머지 코드 파일도 짧은 해설·폴더별 요약·보강 퀴즈를
+                  만들려고 보내요. 이때 yml·yaml·properties·application*.json 파일과
+                  vite.config.js처럼 이름에 .config.가 든 파일은 값을 모두 지우고 키 이름만 보내요.
+                  그 밖의 파일(package.json·build.gradle 등)은 비밀로 보이는 값만 가려요. 분석이
+                  끝나면 묻기 탭 검색을 위해 설정 파일을 뺀 코드 조각과 파일 요약을 Google Gemini
+                  임베딩으로 미리 보내요.
+                </li>
+                <li>
+                  묻기 탭에서 질문하면 질문과 관련 코드 조각을 찾으려고 Google Gemini 임베딩으로
+                  보내고, 묻기 탭 답변을 만들려고 찾은 조각을 OpenAI로 보내요. 내 분석에서는
+                  선정하지 않은 파일의 조각도 쓰일 수 있어요. 파일 목록의 "AI 설명 받기"는 고른
+                  파일을 OpenAI로 보내요.
+                </li>
+                <li><code>.env</code>·키 파일(.pem 등)·숨은 폴더는 아예 읽지 않아요.</li>
+                <li>
+                  장애 때는 교육용 AI 게이트웨이를 거쳐 같은 모델로 보낼 수 있어요. 둘 다 쓸 수 없을
+                  때 서버에 로컬 AI가 있으면 그것으로 간이 분석하며, 이때는 외부로 전송되지 않아요.
+                </li>
+              </ul>
+              <p>
+                비공개·민감한 코드는 올리지 마세요.
+                <RouterLink :to="{ name: 'terms' }" target="_blank" data-role="terms-link"
+                  >이용 안내·개인정보 처리 방침</RouterLink
+                >
+              </p>
+            </div>
           </details>
           <label class="flex items-start gap-2 font-semibold">
             <input v-model="consent" type="checkbox" name="consent" class="mt-1" />
