@@ -120,4 +120,40 @@ class StructureAnalyzerLargeRepoTest {
                         .collect(Collectors.toSet());
         assertThat(calls).contains(service);
     }
+
+    @Test
+    void AC8_scope_all을_400개로_잘라도_최상위_패키지가_5개_이상_남는다() {
+        List<AnalysisFile> files = repoFiles();
+        StructureAnalyzer analyzer =
+                new StructureAnalyzer(
+                        Integer.MAX_VALUE,
+                        100,
+                        StructureAnalyzer.DEFAULT_MAX_WORK_STEPS,
+                        StructureAnalyzer.DEFAULT_MAX_WORK_TIME);
+        AnalysisStructureResponse full =
+                analyzer.analyze(files, List.of(), null, false, analyzer.newBudget());
+
+        AnalysisStructureResponse limited = StructureScope.limit(full, 400, 600);
+
+        Set<String> packages =
+                limited.nodes().stream().map(n -> topPackage(n.path())).collect(Collectors.toSet());
+        System.out.printf("AU-1 AC8: 최상위 패키지 %d개 %s%n", packages.size(), packages);
+        assertThat(limited.nodes()).hasSize(400);
+        assertThat(packages).hasSizeGreaterThanOrEqualTo(5);
+        // 백엔드 한쪽만 남지 않는다 (선별·이어진 파일이 백엔드여도 나머지는 층별로 번갈아 고른다)
+        assertThat(packages).anyMatch(p -> p.startsWith("fe:"));
+        assertThat(packages.size()).isGreaterThanOrEqualTo(10);
+    }
+
+    /** backend는 com/vibenote 다음 폴더, frontend는 src 다음 폴더. */
+    private static String topPackage(String path) {
+        String base = "backend/src/main/java/com/vibenote/";
+        String rest =
+                path.startsWith(base)
+                        ? path.substring(base.length())
+                        : path.substring(path.indexOf("/src/") + 5);
+        int slash = rest.indexOf('/');
+        return (path.startsWith(base) ? "be:" : "fe:")
+                + (slash < 0 ? "" : rest.substring(0, slash));
+    }
 }
