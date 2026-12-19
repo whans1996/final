@@ -47,7 +47,8 @@ function markerFor(line) {
 
 // 마우스를 올리거나 키보드로 고른 파일이 먼저, 없으면 옆 패널에 연 파일의 선을 강조한다
 const hoveredId = ref(null)
-const focusId = computed(() => hoveredId.value ?? props.openFileId)
+const focusedId = ref(null)
+const focusId = computed(() => hoveredId.value ?? focusedId.value ?? props.openFileId)
 const focusVisible = computed(() => focusId.value != null && nodeById.value.has(focusId.value))
 function lineState(line) {
   if (!focusVisible.value) return 'normal'
@@ -154,7 +155,7 @@ watch(box, () => {
             :data-key="`${line.from}-${line.to}`"
             :data-kind="line.kind"
             :data-state="lineState(line)"
-            :class="lineState(line) === 'off' ? 'opacity-15' : ''"
+            :class="lineState(line) === 'off' ? 'opacity-30' : ''"
           >
             <path
               :d="line.d"
@@ -213,8 +214,8 @@ watch(box, () => {
           @dblclick="emit('open', n)"
           @mouseenter="hoveredId = n.fileId"
           @mouseleave="hoveredId = null"
-          @focus="hoveredId = n.fileId"
-          @blur="hoveredId = null"
+          @focus="focusedId = n.fileId"
+          @blur="focusedId = null"
         >
           <span
             class="h-8 w-1 shrink-0 rounded-full"

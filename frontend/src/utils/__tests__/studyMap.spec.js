@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapNotice, middleEllipsis, studyEdges, studyLayout } from '@/utils/studyMap'
+import { STUDY_NODE, mapNotice, middleEllipsis, studyEdges, studyLayout } from '@/utils/studyMap'
 
 const node = (fileId, path, layer, selected = true) => ({
   fileId,
@@ -125,7 +125,7 @@ describe('studyLayout·studyEdges 선 얽힘 줄이기 (UX-3)', () => {
     const view = layout.nodes.find((n) => n.fileId === 1)
     expect(back.kind).toBe('back')
     expect(back.d.startsWith(`M${router.x},`)).toBe(true)
-    expect(back.d).toMatch(new RegExp(` ${view.x + 188},[\\d.]+$`))
+    expect(back.d).toMatch(new RegExp(` ${view.x + STUDY_NODE.width},[\\d.]+$`))
     expect(edgeOf(edges, 2, 3).kind).toBe('same')
   })
 
@@ -151,6 +151,36 @@ describe('studyLayout·studyEdges 선 얽힘 줄이기 (UX-3)', () => {
       false,
     )
     expect(long.d).toContain(` L`)
+  })
+
+  it('UX-3 위쪽 줄끼리 잇는 긴 선도 열 이름 줄(top 위)이 아니라 첫 줄 아래 틈으로 지나간다', () => {
+    const layout = studyLayout({
+      nodes: [
+        node(1, 'be/AController.java', 'controller'),
+        node(2, 'be/AService.java', 'service'),
+        node(3, 'be/BService.java', 'service'),
+        node(4, 'be/AMapper.java', 'mapper'),
+        node(5, 'be/BMapper.java', 'mapper'),
+      ],
+      edges: [
+        { from: 1, to: 2, type: 'IMPORT' },
+        { from: 1, to: 3, type: 'IMPORT' },
+        { from: 1, to: 4, type: 'IMPORT' },
+        { from: 2, to: 5, type: 'IMPORT' },
+      ],
+    })
+    const top = 28
+    const edges = studyEdges(layout, { top })
+    const long = edgeOf(edges, 1, 4)
+    expect(long.labelY).toBeGreaterThan(top + STUDY_NODE.height)
+    // 노드 위쪽으로 가는 짧은 선이 긴 선보다 위 점에서 나가 서로 가로지르지 않는다
+    const startY = (e) => Number(e.d.match(/^M[\d.]+,([\d.]+)/)[1])
+    const upper = edgeOf(
+      edges,
+      1,
+      layout.nodes.find((n) => n.layer === 'service' && n.y === 0).fileId,
+    )
+    expect(startY(upper)).toBeLessThan(startY(long))
   })
 })
 

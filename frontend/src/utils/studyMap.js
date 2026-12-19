@@ -28,7 +28,7 @@ function layerRank(layer) {
 
 /**
  * 선별 파일을 최대 max개(기본 15) 골라 층 순서 열로 놓는다 (AC19). 연결이 많은 파일을 먼저 고르고,
- * 열 안에서는 경로순이다. 고른 파일 사이 연결만 선으로 돌려준다 (같은 쌍은 하나로 묶어 수를 센다).
+ * 열 안 순서는 선 교차가 적게 고른다(UX-3 orderRows, 처음 순서·같은 값일 때는 경로순). 고른 파일 사이 연결만 선으로 돌려준다 (같은 쌍은 하나로 묶어 수를 센다).
  * @returns {{ nodes: {fileId,name,path,layer,x,y}[], edges: {from,to,type,count}[], columns: {layer,x}[], width, height, total }}
  */
 export function studyLayout(structure, { max = 15 } = {}) {
@@ -162,7 +162,7 @@ function orderRows(columnItems, edges) {
  * 열이 다른 두 선이 겹치는 열 구간 양 끝에서 위아래가 바뀌면 한 번 교차한 것으로 센다
  * (선을 줄 위치 사이 직선으로 본 근사).
  */
-export function countCrossings(links, col, rowOf) {
+function countCrossings(links, col, rowOf) {
   const segs = links.map(([a, b]) => {
     const [p, q] = col.get(a) < col.get(b) ? [a, b] : [b, a]
     return { c1: col.get(p), r1: rowOf.get(p), c2: col.get(q), r2: rowOf.get(q) }
@@ -195,11 +195,24 @@ export function countCrossings(links, col, rowOf) {
 export function studyEdges(layout, { top = 0 } = {}) {
   const byId = new Map(layout.nodes.map((n) => [n.fileId, n]))
   const colOf = (n) => Math.round(n.x / COLUMN_WIDTH)
+  const rows = Math.max(1, Math.round(layout.height / ROW_HEIGHT))
+  const center = (n) => top + n.y + STUDY_NODE.height / 2
+  // 줄 틈 하나를 여러 선이 함께 쓰면 조금씩 위아래로 비켜 그린다. 맨 위 틈(열 이름 줄과 겹침)은 쓰지 않는다
+  const laneUse = new Map()
+  const gapY = (y1, y2) => {
+    const mid = (y1 + y2) / 2 - top
+    const k = Math.round((mid - STUDY_NODE.height - ROW_GAP / 2) / ROW_HEIGHT)
+    const kk = Math.min(rows - 1, Math.max(0, k))
+    const used = laneUse.get(kk) ?? 0
+    laneUse.set(kk, used + 1)
+    const offsets = [0, -6, 6, -10, 10]
+    return top + kk * ROW_HEIGHT + STUDY_NODE.height + ROW_GAP / 2 + offsets[used % offsets.length]
+  }
   const sides = new Map()
-  const port = (node, side, other, ref) => {
+  const port = (node, side, sortY, sortX, ref, end) => {
     const key = `${node.fileId}:${side}`
-    if (!sides.has(key)) sides.set(key, [])
-    sides.get(key).push({ other, ref })
+    if (!sides.has(key)) sides.set(key, { node, list: [] })
+    sides.get(key).list.push({ sortY, sortX, ref, end })
   }
   const edges = layout.edges.map((e) => {
     const a = byId.get(e.from)
@@ -207,43 +220,24 @@ export function studyEdges(layout, { top = 0 } = {}) {
     const span = colOf(b) - colOf(a)
     const kind = span > 0 ? 'forward' : span < 0 ? 'back' : 'same'
     const out = { ...e, kind, a, b, span: Math.abs(span) }
+    // 두 열 이상 건너는 선은 줄 틈 높이(gy)로 꺾이므로, 면 위 순서도 상대 노드가 아니라 gy로 고른다
+    if (kind !== 'same' && out.span > 1) out.gy = gapY(center(a), center(b))
     const fromSide = kind === 'back' ? 'left' : 'right'
     const toSide = kind === 'forward' ? 'left' : 'right'
-    out.fromKey = `${a.fileId}:${fromSide}`
-    out.toKey = `${b.fileId}:${toSide}`
-    port(a, fromSide, b, out)
-    port(b, toSide, a, out)
+    port(a, fromSide, out.gy ?? center(b), b.x, out, 'y1')
+    port(b, toSide, out.gy ?? center(a), a.x, out, 'y2')
     return out
   })
-  // 면마다 상대 노드가 위에 있는 선부터 위쪽 점을 준다
-  const ys = new Map()
-  for (const [key, list] of sides) {
-    const node = byId.get(Number(key.split(':')[0]))
-    list.sort((p, q) => p.other.y - q.other.y || p.other.x - q.other.x)
+  // 면마다 위로 가는 선부터 위쪽 점을 준다
+  for (const { node, list } of sides.values()) {
+    list.sort((p, q) => p.sortY - q.sortY || p.sortX - q.sortX)
     const step = STUDY_NODE.height / (list.length + 1)
     list.forEach((p, i) => {
-      if (!ys.has(p.ref)) ys.set(p.ref, {})
-      const slot = ys.get(p.ref)
-      const y = top + node.y + step * (i + 1)
-      if (p.ref.fromKey === key && slot.y1 === undefined) slot.y1 = y
-      else slot.y2 = y
+      p.ref[p.end] = top + node.y + step * (i + 1)
     })
   }
-  // 줄 틈 하나를 여러 선이 함께 쓰면 조금씩 위아래로 비켜 그린다
-  const laneUse = new Map()
-  const gapY = (y1, y2) => {
-    const mid = (y1 + y2) / 2 - top
-    const k = Math.round((mid - STUDY_NODE.height - ROW_GAP / 2) / ROW_HEIGHT)
-    const rows = Math.max(1, Math.round(layout.height / ROW_HEIGHT))
-    const kk = Math.min(rows - 1, Math.max(-1, k))
-    const used = laneUse.get(kk) ?? 0
-    laneUse.set(kk, used + 1)
-    const offsets = [0, -6, 6, -10, 10]
-    return top + kk * ROW_HEIGHT + STUDY_NODE.height + ROW_GAP / 2 + offsets[used % offsets.length]
-  }
   return edges.map((e) => {
-    const { a, b, kind } = e
-    const { y1, y2 } = ys.get(e)
+    const { a, b, kind, y1, y2 } = e
     let d
     let labelX
     let labelY
@@ -264,10 +258,11 @@ export function studyEdges(layout, { top = 0 } = {}) {
         labelX = mx
         labelY = (y1 + y2) / 2
       } else {
-        // 출발 열 바로 옆 틈에서 줄 틈 높이로 내려가 가로로 지나고, 도착 열 바로 옆 틈에서 다시 꺾는다
-        const gy = gapY(y1, y2)
-        const ax = x1 + dir * (COLUMN_GAP / 2)
-        const bx = x2 - dir * (COLUMN_GAP / 2)
+        // 출발 열 바로 옆 틈에서 줄 틈 높이로 꺾어 가로로 지나고, 도착 열 바로 옆 틈에서 다시 꺾는다.
+        // 세로 구간은 틈의 1/4 지점이라 한 열만 건너는 곡선의 가운데(틈 1/2)와 겹치지 않는다
+        const gy = e.gy
+        const ax = x1 + dir * (COLUMN_GAP / 4)
+        const bx = x2 - dir * (COLUMN_GAP / 4)
         const r = 10
         d = [
           `M${x1},${y1}`,

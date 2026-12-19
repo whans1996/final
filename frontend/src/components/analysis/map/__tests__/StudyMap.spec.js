@@ -152,5 +152,11 @@ describe('StudyMap 선 얽힘 줄이기 (UX-3)', () => {
 
     await w.get('[data-study-node="4"]').trigger('focus')
     expect(edge(w, 1, 4).attributes('data-state')).toBe('on')
+
+    // 키보드 초점을 둔 채 마우스가 다른 파일을 지나가도 초점 파일 강조로 돌아온다
+    await w.get('[data-study-node="2"]').trigger('mouseenter')
+    expect(edge(w, 3, 2).attributes('data-state')).toBe('on')
+    await w.get('[data-study-node="2"]').trigger('mouseleave')
+    expect(edge(w, 1, 4).attributes('data-state')).toBe('on')
   })
 })
