@@ -2,11 +2,13 @@
 // AU-1 AC19 공부용 지도: 코드 지도 탭의 첫 화면. 선별 파일 10~15개를 층 순서(화면 → 컨트롤러 → 서비스 → 매퍼·DB → 설정) 열로 놓고
 // 파일 사이 연결을 선으로 그린다. 노드를 누르거나 더블클릭하면 지도는 그대로 두고 옆 패널(MapMethodPanel)을 연다 (AC23).
 // 이름은 끝 쪽을 남기고(AC20) 전체 경로는 title로, 선은 2px·큰 화살촉, 같은 쌍의 연결이 여럿이면 선 위에 수를 적는다 (AC21).
+// UX-3: 선 얽힘 — 경로는 studyEdges가 정하고(면 나눠 찍기·줄 틈 돌리기), 거꾸로 가는 선은 점선,
+// 파일에 마우스·키보드 초점을 두거나 옆 패널에 연 파일이 있으면 그 파일의 선만 진하게 하고 나머지는 흐리게 한다.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MapLegend from '@/components/analysis/map/MapLegend.vue'
 import { layerLabel } from '@/utils/layers'
 import { layerColorToken } from '@/utils/structureGraph'
-import { STUDY_NODE, middleEllipsis, studyLayout } from '@/utils/studyMap'
+import { STUDY_NODE, middleEllipsis, studyEdges, studyLayout } from '@/utils/studyMap'
 
 const props = defineProps({
   structure: { type: Object, required: true },
@@ -20,30 +22,51 @@ const layout = computed(() => studyLayout(props.structure))
 const nodeById = computed(() => new Map(layout.value.nodes.map((n) => [n.fileId, n])))
 const hasApi = computed(() => layout.value.edges.some((e) => e.type === 'HTTP'))
 
-// 왼쪽 열 → 오른쪽 열은 노드 오른쪽 가운데에서 왼쪽 가운데로, 같은 열이나 거꾸로 가면 아래에서 위로 휜다
 const lines = computed(() =>
-  layout.value.edges.map((e) => {
+  studyEdges(layout.value, { top: HEADER }).map((e) => {
     const a = nodeById.value.get(e.from)
     const b = nodeById.value.get(e.to)
-    const forward = b.x > a.x
-    const x1 = forward ? a.x + STUDY_NODE.width : a.x + STUDY_NODE.width / 2
-    const y1 = HEADER + (forward ? a.y + STUDY_NODE.height / 2 : a.y + STUDY_NODE.height)
-    const x2 = forward ? b.x : b.x + STUDY_NODE.width / 2
-    const y2 = HEADER + (forward ? b.y + STUDY_NODE.height / 2 : b.y)
-    const mx = (x1 + x2) / 2
-    const d = forward
-      ? `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`
-      : `M${x1},${y1} C${x1 + 60},${(y1 + y2) / 2} ${x2 + 60},${(y1 + y2) / 2} ${x2},${y2}`
     return {
       ...e,
-      d,
       api: e.type === 'HTTP',
-      labelX: mx,
-      labelY: (y1 + y2) / 2,
+      back: e.kind === 'back',
       label: `${a.name} → ${b.name}${e.count > 1 ? ` (${e.count}개)` : ''}`,
     }
   }),
 )
+const hasBack = computed(() => lines.value.some((l) => l.back))
+const markers = [
+  { id: 'study-arrow', fill: 'fill-text-muted' },
+  { id: 'study-arrow-api', fill: 'fill-accent' },
+  { id: 'study-arrow-on', fill: 'fill-primary' },
+]
+function markerFor(line) {
+  if (lineState(line) === 'on') return 'study-arrow-on'
+  return line.api ? 'study-arrow-api' : 'study-arrow'
+}
+
+// 마우스를 올리거나 키보드로 고른 파일이 먼저, 없으면 옆 패널에 연 파일의 선을 강조한다
+const hoveredId = ref(null)
+const focusId = computed(() => hoveredId.value ?? props.openFileId)
+const focusVisible = computed(() => focusId.value != null && nodeById.value.has(focusId.value))
+function lineState(line) {
+  if (!focusVisible.value) return 'normal'
+  return line.from === focusId.value || line.to === focusId.value ? 'on' : 'off'
+}
+const linked = computed(() => {
+  const set = new Set()
+  if (!focusVisible.value) return set
+  for (const l of lines.value) {
+    if (l.from === focusId.value) set.add(l.to)
+    if (l.to === focusId.value) set.add(l.from)
+  }
+  return set
+})
+// 강조한 선은 흐린 선 위에 보이도록 맨 뒤에 그린다
+const orderedLines = computed(() => {
+  const rank = { off: 0, normal: 1, on: 2 }
+  return [...lines.value].sort((p, q) => rank[lineState(p)] - rank[lineState(q)])
+})
 const box = computed(() => ({
   width: layout.value.width,
   height: layout.value.height + HEADER,
@@ -83,12 +106,13 @@ watch(box, () => {
   <section class="flex min-w-0 flex-col gap-2" data-view-panel="study" aria-label="공부용 지도">
     <p class="m-0 text-sm text-text-muted" data-role="study-hint">
       AI가 설명한 핵심 파일 {{ layout.nodes.length }}개를 왼쪽 화면부터 오른쪽 DB·설정 순서로
-      놓았어요. 파일을 누르면 옆에 메서드와 코드가 열려요.
+      놓았어요. 파일을 누르면 그 파일의 연결만 진하게 보이고 옆에 메서드와 코드가 열려요 (마우스를
+      올려도 연결이 보여요).
       <template v-if="layout.total > layout.nodes.length">
         (설명한 파일 {{ layout.total }}개 중 연결이 많은 {{ layout.nodes.length }}개)</template
       >
     </p>
-    <MapLegend :api="hasApi" />
+    <MapLegend :api="hasApi" :back="hasBack" />
     <p v-if="overflowing" class="m-0 text-sm text-text-muted" data-role="study-scroll-hint">
       열이 많아 오른쪽이 가려져 있어요. 지도를 옆으로 밀면 나머지 층이 보여요 →
     </p>
@@ -110,7 +134,9 @@ watch(box, () => {
         >
           <defs>
             <marker
-              id="study-arrow"
+              v-for="m in markers"
+              :id="m.id"
+              :key="m.id"
               viewBox="0 0 10 10"
               refX="9"
               refY="5"
@@ -118,16 +144,31 @@ watch(box, () => {
               markerHeight="10"
               orient="auto-start-reverse"
             >
-              <path d="M0,0 L10,5 L0,10 z" class="fill-text-muted" />
+              <path d="M0,0 L10,5 L0,10 z" :class="m.fill" />
             </marker>
           </defs>
-          <g v-for="line in lines" :key="`${line.from}-${line.to}`" data-study-edge>
+          <g
+            v-for="line in orderedLines"
+            :key="`${line.from}-${line.to}`"
+            data-study-edge
+            :data-key="`${line.from}-${line.to}`"
+            :data-kind="line.kind"
+            :data-state="lineState(line)"
+            :class="lineState(line) === 'off' ? 'opacity-15' : ''"
+          >
             <path
               :d="line.d"
               fill="none"
-              stroke-width="2"
-              :class="line.api ? 'stroke-accent' : 'stroke-text-muted'"
-              marker-end="url(#study-arrow)"
+              :stroke-width="lineState(line) === 'on' ? 2.5 : 2"
+              :stroke-dasharray="line.back ? '6 4' : null"
+              :class="
+                lineState(line) === 'on'
+                  ? 'stroke-primary'
+                  : line.api
+                    ? 'stroke-accent'
+                    : 'stroke-text-muted'
+              "
+              :marker-end="`url(#${markerFor(line)})`"
             />
             <text
               v-if="line.count > 1"
@@ -154,7 +195,10 @@ watch(box, () => {
           :key="n.fileId"
           type="button"
           class="absolute flex items-center gap-2 overflow-hidden rounded-md border bg-surface px-2 text-left shadow-1 hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          :class="openFileId === n.fileId ? 'border-primary' : 'border-border'"
+          :class="[
+            openFileId === n.fileId ? 'border-primary' : 'border-border',
+            focusVisible && focusId !== n.fileId && !linked.has(n.fileId) ? 'opacity-60' : '',
+          ]"
           :style="{
             left: `${n.x}px`,
             top: `${n.y + HEADER}px`,
@@ -167,6 +211,10 @@ watch(box, () => {
           :data-study-node="n.fileId"
           @click="emit('open', n)"
           @dblclick="emit('open', n)"
+          @mouseenter="hoveredId = n.fileId"
+          @mouseleave="hoveredId = null"
+          @focus="hoveredId = n.fileId"
+          @blur="hoveredId = null"
         >
           <span
             class="h-8 w-1 shrink-0 rounded-full"
