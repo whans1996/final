@@ -3,7 +3,7 @@
 // 새 버전 분석(저장소 "최신 커밋 분석"·ZIP "ZIP 다시 올리기" → /analyses/new?projectId=), 이름 바꾸기,
 // 프로젝트 삭제·다른 프로젝트와 합치기 (WP-11 U16 AC11).
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ExternalLink, Pencil } from 'lucide-vue-next'
 import { PROJECT_NAME_MAX, deleteProject, fetchProject, updateProject } from '@/api/projects'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
@@ -16,6 +16,7 @@ import ProjectMergeDialog from '@/components/project/ProjectMergeDialog.vue'
 import LatestCommitBadge from '@/components/project/LatestCommitBadge.vue'
 import ProjectVersionList from '@/components/project/ProjectVersionList.vue'
 import { SOURCE_LABELS, safeSourceLink } from '@/components/project/projectLabels'
+import BackLink from '@/components/common/BackLink.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -137,9 +138,7 @@ async function onRename() {
 
 <template>
   <section class="flex flex-col gap-6 py-8">
-    <RouterLink :to="{ name: 'projects' }" class="text-sm" data-action="back"
-      >← 내 프로젝트</RouterLink
-    >
+    <BackLink :to="{ name: 'projects' }" data-action="back">내 프로젝트</BackLink>
 
     <p
       v-if="notFound"

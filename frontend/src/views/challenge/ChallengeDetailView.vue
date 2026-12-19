@@ -2,12 +2,11 @@
 // SC-13 챌린지 상세 (F-25 AC13). 누구나 볼 수 있다. 참여·취소 버튼은 ChallengeJoinPanel이 맡고, 결과로 참여자 수·달성도를 바꾼다.
 // D-n은 서울 오늘 기준이다: 진행 중은 종료일까지, 예정은 시작일까지, 종료는 없다.
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { useRoute } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { fetchChallenge } from '@/api/challenges'
 import { errorCode, errorMessage } from '@/api/http'
 import ChallengeJoinPanel from '@/components/challenge/ChallengeJoinPanel.vue'
-import { ChevronLeft } from 'lucide-vue-next'
 import {
   goalCriterion,
   goalLabel,
@@ -18,6 +17,7 @@ import {
 import { goalTypeIcon } from '@/components/challenge/goalIcons'
 import { dDayLabel, todayInSeoul } from '@/utils/seoulDate'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import BackLink from '@/components/common/BackLink.vue'
 
 const route = useRoute()
 
@@ -72,12 +72,7 @@ function applyParticipation({ participantCount, participation }) {
        연출은 진행 길 그리기 하나 (ChallengeProgressPath) -->
   <section class="mx-auto flex max-w-[1040px] flex-col gap-4 py-8">
     <!-- UC-5 U15: 목록으로 돌아가는 길, 오류면 다시 시도, 없으면 목록 링크 -->
-    <RouterLink
-      :to="{ name: 'challenge-list' }"
-      class="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-text-muted no-underline hover:text-text"
-      data-action="back-to-challenges"
-      ><ChevronLeft class="size-[18px]" aria-hidden="true" />챌린지</RouterLink
-    >
+    <BackLink :to="{ name: 'challenge-list' }" data-action="back-to-challenges">챌린지</BackLink>
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
     <div
       v-else-if="notFound"

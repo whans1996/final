@@ -3,8 +3,8 @@
 // ?board=로 게시판 미리 고름 WP-12b AC20)와
 // /community/:id/edit(내 글 수정)이 같은 화면을 쓴다. 로그인 필요(라우트 meta.requiresAuth).
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ChevronLeft, Code } from 'lucide-vue-next'
+import { useRoute, useRouter } from 'vue-router'
+import { Code } from 'lucide-vue-next'
 import { createPost, fetchPost, updatePost } from '@/api/posts'
 import { fetchAnalysis } from '@/api/analyses'
 import { fetchConcept } from '@/api/concepts'
@@ -25,6 +25,7 @@ import {
 } from '@/components/community/boardTypes'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
+import BackLink from '@/components/common/BackLink.vue'
 
 const TITLE_MAX = 100
 const CONTENT_MAX = 5000
@@ -234,12 +235,7 @@ async function onSubmit() {
 <template>
   <!-- NU-1h AC-H1 (시안 Q-Social 글쓰기): 뒤로 링크, 제목, 카드 한 장 폼(게시판 고르기 칸·제목·본문·첨부·등록). 연출 없음 -->
   <section class="py-8">
-    <RouterLink
-      :to="{ name: 'community' }"
-      class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-muted no-underline hover:text-text"
-      data-action="back-to-community"
-      ><ChevronLeft class="size-[18px]" aria-hidden="true" />커뮤니티</RouterLink
-    >
+    <BackLink :to="{ name: 'community' }" data-action="back-to-community">커뮤니티</BackLink>
     <h1 class="mt-2 mb-6 text-2xl font-black tracking-[-0.02em]">
       {{ isEdit ? '글 수정' : '글쓰기' }}
     </h1>

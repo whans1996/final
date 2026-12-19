@@ -125,13 +125,20 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
       @toggle="onToggle"
     >
       <summary
-        class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden"
+        class="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden"
       >
-        <span aria-hidden="true" class="font-num">
-          <span class="group-open:hidden">▸</span><span class="hidden group-open:inline">▾</span>
+        <!-- UX-5: 좁은 화면에서 "기록 더 보기"가 두 줄로 꺾여 옆 설명과 엉켰다 → 제목은 한 줄로 두고 설명은 자리가 없으면 아래 줄로 -->
+        <span
+          class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap"
+          data-field="more-title"
+        >
+          <span aria-hidden="true" class="font-num">
+            <span class="group-open:hidden">▸</span><span class="hidden group-open:inline">▾</span>
+          </span>
+          기록 더 보기
         </span>
-        기록 더 보기
-        <span class="text-sm font-normal text-text-muted"
+        <span
+          class="min-w-0 basis-full pl-5 text-sm font-normal text-text-muted sm:basis-auto sm:pl-0"
           >학습 현황 · AI 사용량 · 능력단위 · 직무 지도 · 챌린지 · 추천</span
         >
       </summary>

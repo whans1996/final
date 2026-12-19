@@ -15,6 +15,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import AdminConceptForm from '@/components/concept/admin/AdminConceptForm.vue'
 import { sourceLabel, statusLabel } from '@/components/concept/admin/labels'
 import { askConfirm } from '@/composables/useConfirmDialog'
+import BackLink from '@/components/common/BackLink.vue'
 
 const AI_NOTICE = 'AI가 만든 초안이에요. 사실관계·예제를 확인한 뒤 공개하세요.'
 const SEED_NOTICE =
@@ -197,9 +198,7 @@ async function remove() {
 
 <template>
   <section>
-    <RouterLink :to="{ name: 'admin-concepts' }" class="text-text-muted no-underline"
-      >← 목록</RouterLink
-    >
+    <BackLink :to="{ name: 'admin-concepts' }">목록</BackLink>
     <h1 class="mt-2 mb-4">{{ isNew ? '새 개념 카드' : '개념 카드 편집' }}</h1>
 
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>

@@ -3,7 +3,7 @@
 // 본문은 텍스트 보간 + pre-wrap으로 글자 그대로 보여 준다 (v-html·마크다운 금지, spec 5절).
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronLeft, Eye, Flag } from 'lucide-vue-next'
+import { Eye, Flag } from 'lucide-vue-next'
 import { deletePost, fetchPost } from '@/api/posts'
 import { errorCode, errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -17,6 +17,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ReportDialog from '@/components/community/ReportDialog.vue'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { askConfirm } from '@/composables/useConfirmDialog'
+import BackLink from '@/components/common/BackLink.vue'
 
 // UC-9 B5: 같은 탭에서 이미 본 글을 다시 열면(댓글 쓰고 돌아오기·새로 고침) 조회수를 다시 세지 않는다.
 // 탭을 닫으면 지워지는 sessionStorage에 본 글 id를 둔다 (작성자 본인 조회는 서버가 세지 않는다)
@@ -150,12 +151,7 @@ async function onDelete() {
   <!-- NU-1h AC-H1 (시안 Q-Social 글 상세): 뒤로 링크, 게시판 칩·큰 제목·작성자 줄, 본문(70자 폭), 첨부 카드, 댓글.
        연출은 알림에서 연 댓글 형광펜 하나 (CommentItem) -->
   <article class="py-8">
-    <RouterLink
-      to="/community"
-      class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-muted no-underline hover:text-text"
-      data-action="back-to-list"
-      ><ChevronLeft class="size-[18px]" aria-hidden="true" />목록으로</RouterLink
-    >
+    <BackLink to="/community" data-action="back-to-list">목록으로</BackLink>
 
     <p v-if="notice" class="mt-4 rounded-sm bg-bg px-4 py-3" role="status">{{ notice }}</p>
 

@@ -4,8 +4,10 @@
 // 사용자가 검색(Enter·버튼)하거나 선택을 바꾸면 입력란 전체 값을 change로 올린다. 로그인하면 정렬에 "내 수준 먼저"가 생긴다 (K-2a AC14).
 // NU-3 AC24 (시안 Q-Learn): units(능력단위 목록)를 주면 검색어 다음에 "능력단위" 칸이 생겨 검색·능력단위·카테고리·정렬이 한 줄이다.
 // 칸에는 카드가 있는 단위(와 고른 단위)만 세분류별로 묶어 보인다. 전체 칩 묶음은 화면이 접힌 NcsUnitPicker로 따로 둔다.
+// UX-5: 640 미만에서는 검색어 칸만 두고 능력단위·카테고리·난이도·정렬은 "거르기·정렬" 버튼으로 펼친다
+// (모두 펼쳐 두면 첫 화면을 거르기 칸이 다 차지해 카드가 한 장도 보이지 않았다). 640 이상은 늘 펼친 그대로다.
 import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
-import { computed, reactive, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { LEVELS } from '@/utils/authValidation'
 import { ncsUnitName } from '@/utils/ncsUnitLabel'
 import { CONCEPT_CATEGORIES } from '@/utils/conceptCategories'
@@ -51,6 +53,14 @@ const hasUnits = computed(() => unitGroups.value.length > 0)
 
 const form = reactive({ ...props.filters })
 
+// UX-5 좁은 화면의 거르기 칸 펼침. 적용 중인 거르기 수(정렬 제외)를 버튼에 보인다
+const moreOpen = ref(false)
+const activeCount = computed(
+  () => ['category', 'difficulty', 'ncsUnit'].filter((key) => !!props.filters[key]).length,
+)
+/** 640 미만에서 접힌 동안 숨길 칸 */
+const MORE = computed(() => (moreOpen.value ? '' : 'max-sm:hidden'))
+
 // 뒤로 가기·필터 초기화로 쿼리가 바뀌면 입력란도 따라간다
 watch(
   () => props.filters,
@@ -89,7 +99,18 @@ const { searchNow } = useDebouncedSearch(() => form.keyword, apply, {
         :class="FIELD"
       />
     </label>
-    <label v-if="hasUnits" :class="LABEL">
+    <button
+      type="button"
+      class="inline-flex min-h-11 cursor-pointer items-center justify-self-start rounded-sm border border-border-input bg-surface px-3 text-sm font-semibold text-text sm:hidden"
+      :aria-expanded="moreOpen ? 'true' : 'false'"
+      aria-controls="concept-filter-more"
+      data-action="toggle-filters"
+      @click="moreOpen = !moreOpen"
+    >
+      {{ moreOpen ? '거르기·정렬 접기' : '거르기·정렬' }}
+      <span v-if="activeCount > 0" class="ml-1 text-evidence">({{ activeCount }}개 적용)</span>
+    </button>
+    <label v-if="hasUnits" :class="[LABEL, MORE]" data-filter-more>
       능력단위
       <select v-model="form.ncsUnit" name="ncsUnit" :class="FIELD" @change="apply">
         <option value="">전체</option>
@@ -100,7 +121,7 @@ const { searchNow } = useDebouncedSearch(() => form.keyword, apply, {
         </optgroup>
       </select>
     </label>
-    <label :class="LABEL">
+    <label id="concept-filter-more" :class="[LABEL, MORE]" data-filter-more>
       카테고리
       <select v-model="form.category" name="category" :class="FIELD" @change="apply">
         <option value="">전체</option>
@@ -109,14 +130,14 @@ const { searchNow } = useDebouncedSearch(() => form.keyword, apply, {
         </option>
       </select>
     </label>
-    <label :class="LABEL">
+    <label :class="[LABEL, MORE]" data-filter-more>
       난이도
       <select v-model="form.difficulty" name="difficulty" :class="FIELD" @change="apply">
         <option value="">전체</option>
         <option v-for="l in LEVELS" :key="l.value" :value="l.value">{{ l.label }}</option>
       </select>
     </label>
-    <label :class="LABEL">
+    <label :class="[LABEL, MORE]" data-filter-more>
       정렬
       <select v-model="form.sort" name="sort" :class="FIELD" @change="apply">
         <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>

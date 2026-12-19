@@ -34,6 +34,7 @@ import RedPen from '@/components/motion/RedPen.vue'
 import { planDateLabel } from '@/utils/quizFormat'
 import { identityOrder, reshuffle } from '@/utils/quizShuffle'
 import { learnedConceptCount, quizCelebration } from '@/utils/reward'
+import BackLink from '@/components/common/BackLink.vue'
 
 /** 문항마다 채점 표시를 늦추는 간격 (시안: --i * .3s) */
 const PEN_STAGGER_MS = 300
@@ -367,9 +368,7 @@ watch(
 
 <template>
   <section class="mx-auto flex max-w-[1180px] flex-col gap-4 py-8">
-    <RouterLink :to="backLink.to" class="self-start text-sm" data-action="back"
-      >← {{ backLink.label }} 돌아가기</RouterLink
-    >
+    <BackLink :to="backLink.to" data-action="back">{{ backLink.label }} 돌아가기</BackLink>
     <h1 class="break-words">코드 이해 퀴즈</h1>
 
     <EmptyState v-if="!loading && missing" message="이 분석은 퀴즈를 만들지 못했어요." />

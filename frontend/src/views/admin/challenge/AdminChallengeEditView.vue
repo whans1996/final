@@ -15,6 +15,7 @@ import { LOCK_MESSAGE, statusLabel } from '@/components/challenge/labels'
 import { validateChallengeForm } from '@/components/challenge/admin/validation'
 import { todayInSeoul } from '@/utils/seoulDate'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import BackLink from '@/components/common/BackLink.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -164,9 +165,7 @@ function showSubmitError(error) {
 
 <template>
   <section>
-    <RouterLink :to="{ name: 'admin-challenges' }" class="text-text-muted no-underline"
-      >← 목록</RouterLink
-    >
+    <BackLink :to="{ name: 'admin-challenges' }">목록</BackLink>
     <h1 class="mt-2 mb-4">{{ isNew ? '새 챌린지' : '챌린지 수정' }}</h1>
 
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
