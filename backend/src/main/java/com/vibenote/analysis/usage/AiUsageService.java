@@ -115,7 +115,8 @@ public class AiUsageService {
                 today,
                 today.plusDays(1).atStartOfDay().atZone(ClockConfig.ZONE).toOffsetDateTime(),
                 llmBudget.available(),
-                items);
+                items,
+                user.getId() != null && exemptUserIds.contains(user.getId()));
     }
 
     private AiUsageCounter counter(AiLimitKind kind) {

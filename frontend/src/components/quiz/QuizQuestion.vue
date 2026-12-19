@@ -14,8 +14,12 @@
 // 없고 개념이 있으면 부모(QuizView)가 준 개념 등장 위치(conceptLocation)로 "개념이 나온 줄" 링크, 둘 다 없으면 링크가 없다.
 // NU-3 AC30 (시안 q-pen): ○·／ 장식은 번호를 감싸지 않고 번호 왼쪽 위 16px에서 시작하는 72px 칸에 그린다(번호 형제).
 // RedPen은 글 밖으로 circle 14%·22%, slash 6%·10% 나가므로, 그만큼 줄인 빈 칸을 감싸 72px이 되게 한다.
+// AU-1 AC33: 풀이 모드에서 문항에 근거 인용(question.evidence.quote)이 있으면 선지 위에 "이 코드 보기" 펼침(근거 줄 미리 보기)을 둔다.
+// "확신해요"에는 뜻 툴팁이 있다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import CodeBlock from '@/components/common/CodeBlock.vue'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
+import { fileLinesLabel } from '@/utils/codeLink'
 import EvidenceLink from '@/components/quiz/EvidenceLink.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import RedPen from '@/components/motion/RedPen.vue'
@@ -25,7 +29,7 @@ import { reviewLabel } from '@/utils/quizFormat'
 import { identityOrder } from '@/utils/quizShuffle'
 
 const props = defineProps({
-  /** { id, no, question, choices, type?, code? } */
+  /** { id, no, question, choices, type?, code?, evidence? } */
   question: { type: Object, required: true },
   /** 고른 선택지의 저장된 위치 (0~3). 풀이 모드에서 v-model로 쓴다 */
   modelValue: { type: Number, default: null },
@@ -44,6 +48,13 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue', 'update:confident'])
+
+// AU-1 AC33: 풀기 전 근거 미리 보기 (인용이 있을 때만)
+const preEvidence = computed(() => {
+  const e = props.question.evidence
+  if (!e?.quote) return null
+  return { where: fileLinesLabel(e.path, e.startLine, e.endLine), path: e.path, quote: e.quote }
+})
 
 // UC-2: 저장된 문항(숫자 id)만 신고한다. 랜딩 샘플 퀴즈(B, id 'landing-sample')는 비회원·저장 안 된 문항이라 신고 버튼이 없다
 const reportId = computed(() => {
@@ -167,6 +178,15 @@ const penBox = computed(() =>
     </p>
     <CodeBlock v-if="blankCode" :code="blankCode" data-part="code" />
 
+    <div v-if="!result && preEvidence" class="min-w-0" data-part="pre-evidence">
+      <BaseDisclosure label="이 코드 보기">
+        <p class="m-0 mb-1 font-mono text-xs text-text-muted" :title="preEvidence.path">
+          {{ preEvidence.where }}
+        </p>
+        <CodeBlock :code="preEvidence.quote" data-part="pre-evidence-code" />
+      </BaseDisclosure>
+    </div>
+
     <fieldset v-if="!result" class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
       <legend class="sr-only">{{ question.no }}번 선택지</legend>
       <div
@@ -192,6 +212,8 @@ const penBox = computed(() =>
       </div>
       <label
         class="mt-1 flex min-h-11 cursor-pointer items-center gap-2 self-start text-sm text-text-muted"
+        title="맞혀도 확신 없음이면 복습에 넣어요. 확신하고 틀리면 그 카드 복습을 내일로 당겨요"
+        data-role="confident-label"
       >
         <input
           type="checkbox"

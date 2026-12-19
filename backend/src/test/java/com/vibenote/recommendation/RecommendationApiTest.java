@@ -105,13 +105,14 @@ class RecommendationApiTest extends RecommendationTestSupport {
         insertWish(other, d);
         insertWish(other, f);
 
+        // AU-1 AC59: 내 수준(JUNIOR)보다 어려운 C(SENIOR, 틀린 적·내 코드 없음)는 후보에서 빠진다
         recommend(me, "")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items", hasSize(5)))
+                .andExpect(jsonPath("$.items", hasSize(4)))
                 .andExpect(
                         jsonPath("$.items[*].concept.id")
-                                .value(contains((int) a, (int) b, (int) d, (int) c, (int) e)))
-                .andExpect(jsonPath("$.items[*].score").value(contains(7, 6, 1, 1, 0)))
+                                .value(contains((int) a, (int) b, (int) d, (int) e)))
+                .andExpect(jsonPath("$.items[*].score").value(contains(7, 6, 1, 0)))
                 .andExpect(jsonPath("$.items[0].concept.name").value("f16-test-A"))
                 .andExpect(jsonPath("$.items[0].concept.category").value("security"))
                 .andExpect(jsonPath("$.items[0].concept.difficulty").value("JUNIOR"))
@@ -127,10 +128,9 @@ class RecommendationApiTest extends RecommendationTestSupport {
                 .andExpect(jsonPath("$.items[1].signals.wrongCount").value(1))
                 .andExpect(jsonPath("$.items[1].signals.inMyCode").value(true))
                 .andExpect(jsonPath("$.items[2].signals.wishedCategory").value(false))
-                .andExpect(jsonPath("$.items[3].signals.wishedCategory").value(true))
                 .andExpect(jsonPath("$.items[3].signals.levelFit").value(0))
-                .andExpect(jsonPath("$.items[4].signals.wrongCount").value(0))
-                .andExpect(jsonPath("$.items[4].signals.inMyCode").value(false));
+                .andExpect(jsonPath("$.items[3].signals.wrongCount").value(0))
+                .andExpect(jsonPath("$.items[3].signals.inMyCode").value(false));
     }
 
     // ── AC2 제외 규칙 ──
@@ -330,7 +330,8 @@ class RecommendationApiTest extends RecommendationTestSupport {
     void AC6_LLM이_실패하면_규칙_문장을_RULE로_주고_저장하지_않는다() throws Exception {
         long me = createUser("f16ac6", "JUNIOR");
         long p = insertConcept("P", "java", "JUNIOR", "PUBLISHED", 0, 0.0);
-        long q = insertConcept("Q", "java", "SENIOR", "PUBLISHED", 1, 0.0);
+        // AU-1 AC59: 내 수준보다 어려운 카드는 빠지므로 수준이 낮은 인기 카드로 둔다
+        long q = insertConcept("Q", "java", "BEGINNER", "PUBLISHED", 1, 0.0);
         doThrow(new BusinessException(ErrorCode.LLM_503))
                 .when(llmClient)
                 .complete(argThat(r -> r != null && r.stage() == LlmStage.RECOMMEND));

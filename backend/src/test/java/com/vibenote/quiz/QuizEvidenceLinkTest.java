@@ -116,6 +116,18 @@ class QuizEvidenceLinkTest extends QuizTestSupport {
     }
 
     @Test
+    void AU1_AC33_풀기_전_퀴즈_문항에도_같은_근거를_준다() throws Exception {
+        Fixture f = fixture("au1ac33");
+        ResultActions result =
+                mockMvc.perform(
+                                get("/api/analyses/{id}/quiz", f.analysisId())
+                                        .header(HttpHeaders.AUTHORIZATION, bearer(f.userId())))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.questions", hasSize(5)));
+        expectEvidence(result, "$.questions", f);
+    }
+
+    @Test
     void AC1_지난_풀이_상세에도_같은_근거를_준다() throws Exception {
         Fixture f = fixture("nu3ac1d");
         long attempt = insertAttempt(f.quizId(), f.userId(), T, f.questions(), 1, 1, 1, 1, 1);

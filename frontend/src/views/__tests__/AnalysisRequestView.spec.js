@@ -190,10 +190,16 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     expect(wrapper.find('[data-error="focus"]').text()).toBe('중점은 200자 이하로 적어 주세요.')
   })
 
-  it('AX1_AC1 한 줄 도식과 모든 파일 해설 스위치(기본 켬)가 보이고, 긴 안내는 자세히 안에 있다', async () => {
+  it('AX1_AC1·AU-1 AC61 동의 박스 제목은 한 문장이고, 모든 파일 해설 스위치(기본 켬)는 박스 밖 분석 옵션에 있다', async () => {
     const { wrapper } = await mountRequest()
     expect(wrapper.find('[data-role="transfer-flow"]').text()).toBe(
-      '내 코드 → 비밀로 보이는 값 가림 → OpenAI → 설명',
+      '내 코드는 비밀값을 가린 뒤 OpenAI로 보내 설명을 만들어요',
+    )
+    const options = wrapper.get('[data-role="analysis-options"]')
+    expect(options.get('legend').text()).toBe('분석 옵션')
+    expect(options.find('input[name="fullAnalysis"]').exists()).toBe(true)
+    expect(wrapper.find('[data-role="consent-box"] input[name="fullAnalysis"]').exists()).toBe(
+      false,
     )
     const toggle = wrapper.find('input[name="fullAnalysis"]')
     expect(toggle.attributes('role')).toBe('switch')
@@ -309,7 +315,7 @@ describe('AnalysisRequestView 저장소 주소 (F-05b AC13)', () => {
       '공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석해요 (다른 브랜치·폴더는 아래 고급 칸). 저장소 주소만 입력하세요.',
     )
     expect(wrapper.text()).toContain(
-      '저장소 아카이브 30MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요',
+      '저장소 아카이브 200MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요',
     )
     expect(wrapper.text()).not.toContain('코드 파일 200개')
     expect(wrapper.find('input[name="file"]').exists()).toBe(false)
@@ -645,6 +651,17 @@ describe('AnalysisRequestView ?sourceUrl= (T-1a AC16)', () => {
     expect(analysesApi.createAnalysis).not.toHaveBeenCalled()
   })
 
+  it('AU-1 AC18 advanced=1이면 주소를 채운 채 고급 설정(하위 폴더)을 펼친다', async () => {
+    const { wrapper } = await mountWith(
+      `sourceUrl=${encodeURIComponent('https://github.com/demo/study-mate')}&advanced=1`,
+    )
+
+    expect(wrapper.find('input[name="sourceUrl"]').element.value).toBe(
+      'https://github.com/demo/study-mate',
+    )
+    expect(wrapper.find('input[name="subdir"]').exists()).toBe(true)
+  })
+
   it('AC16 500자를 넘거나 http로 시작하지 않으면 무시한다', async () => {
     const { wrapper } = await mountWith('sourceUrl=javascript:alert(1)')
 
@@ -677,7 +694,7 @@ describe('AnalysisRequestView 남은 분석 횟수 (F-28a AC11)', () => {
   it('AC11 남은 분석 횟수를 제출 버튼 근처에 보인다', async () => {
     const { wrapper } = await mountRequest()
     expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
-      '오늘 남은 분석 2/5회 · 실패하거나 서버 오류면 차감하지 않아요',
+      '오늘 분석 2회 남음 · 실패하거나 서버 오류면 차감하지 않아요',
     )
   })
 
@@ -730,7 +747,7 @@ describe('AnalysisRequestView 남은 분석 횟수 (F-28a AC11)', () => {
     await wrapper.find('input[name="consent"]').setValue(true)
 
     expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
-      '오늘 남은 분석 1/5회 · 실패하거나 서버 오류면 차감하지 않아요',
+      '오늘 분석 1회 남음 · 실패하거나 서버 오류면 차감하지 않아요',
     )
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
   })

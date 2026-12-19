@@ -160,3 +160,14 @@ describe('FileSelfExplain (AX-1 AC35·AC36)', () => {
     expect(wrapper.find('[data-error="self-explain"]').text()).toContain('20회')
   })
 })
+
+describe('FileSelfExplain 줄 범위 라벨 (AU-1 AC32)', () => {
+  it('AC32 줄 범위 칸에 "시작 줄"·"끝 줄" 라벨이 보이고 근거 버튼에 툴팁이 있다', async () => {
+    const wrapper = await mountBox()
+    const start = wrapper.get('[data-field="cite-start"]').element.closest('label')
+    const end = wrapper.get('[data-field="cite-end"]').element.closest('label')
+    expect(start.textContent).toContain('시작 줄')
+    expect(end.textContent).toContain('끝 줄')
+    expect(wrapper.get('[data-action="cite-lines"]').attributes('title')).toContain('근거')
+  })
+})

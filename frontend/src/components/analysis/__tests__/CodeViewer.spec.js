@@ -144,3 +144,41 @@ describe('CodeViewer (F-06 6절, I-1a AC15)', () => {
     wrapper.unmount()
   })
 })
+
+describe('CodeViewer 앞머리 접기 (AU-1 AC31)', () => {
+  const JAVA = [
+    '/*',
+    ' * Licensed under the Apache License',
+    ' */',
+    'package demo;',
+    'import a.A;',
+    'import b.B;',
+    'import c.C;',
+    'public class X {',
+    '  void run() {}',
+    '}',
+  ].join('\n')
+
+  it('AC31 라이선스·import가 5줄을 넘으면 접고 "import N줄 펼치기"로 펼친다', async () => {
+    const wrapper = mount(CodeViewer, { props: { content: JAVA, foldHeader: true } })
+    const button = wrapper.get('[data-action="unfold-header"]')
+    expect(button.text()).toContain('import 7줄 펼치기')
+    expect(wrapper.find('[data-line="1"]').exists()).toBe(false)
+    expect(wrapper.find('[data-line="8"]').text()).toContain('public class X')
+    await button.trigger('click')
+    expect(wrapper.find('[data-line="1"]').exists()).toBe(true)
+    expect(wrapper.find('[data-action="unfold-header"]').exists()).toBe(false)
+  })
+
+  it('AC31 칠할 줄이 앞머리 안이면 접지 않고, foldHeader가 없으면 그대로다', () => {
+    const inHeader = mount(CodeViewer, {
+      props: { content: JAVA, foldHeader: true, highlight: { start: 5, end: 5 } },
+    })
+    expect(inHeader.find('[data-action="unfold-header"]').exists()).toBe(false)
+    const plain = mount(CodeViewer, { props: { content: JAVA } })
+    expect(plain.find('[data-action="unfold-header"]').exists()).toBe(false)
+    expect(plain.find('code').classes()).toEqual(
+      expect.arrayContaining(['inline-block', 'min-w-full']),
+    )
+  })
+})

@@ -3,28 +3,27 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-18 18:44 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/ST-1-deliverables
+갱신: 2026-12-19 06:25 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-546-deploy-audit
 
 ## 현재 기능
 
-**ST-1 산출물 마무리** (A + B 몫 03·06·09, 사용자 12-18 지시) · 브랜치 `feature/ST-1-deliverables` · PR #542 · 로드맵 ST-1 (12/15~12/20) · Opus/medium
-함께 진행 중: **O-1b 최종 배포** · 브랜치 `feature/O-1b-final-deploy` (PR① #534 머지, 사람 배포 → PR② 기록 대기)
+**AU-1 배포 점검(12-18) 반영** (이슈 #546) · 브랜치 `feature/issue-546-deploy-audit` · **PR #549 머지 대기** · spec DONE · 로드맵 AU-1 (12/18~12/19)
+함께 진행 중: **O-1b 최종 배포** · 브랜치 `feature/O-1b-final-deploy` (PR② 기록 대기, 사람 작업)
 
 ## 진행
 
-- [x] 07·Schema.sql 재생성 변경 없음, 08·03(erd.png V70)·09·datasets.json·로드맵·WBS·결정로그, reviewer 9건 반영, Codex ✅ 6b07337
-- [x] 06 최종 화면 53절 106장 재촬영 (#541·#543 머지 뒤, 면접 탭 → 묻기 탭, 표로 보기 추가) 7426f258
-- [x] #545 머지 반영: develop 병합(09 고지·동의 충돌은 #545 기준으로 합침), SC-05 재촬영 + 동의 영역 한 쌍(108장)
-- [ ] PR #542 CI·Codex 재확인 → 사람 머지
-- [ ] O-1b 사람: 새 태그(AX-1 포함) → VM → OpenAI 전환(AC5) → 사전 분석(AC6~AC9) → PR②
+- [x] AC1~AC68 구현, contract-checker·ui-verifier·`demo.mjs --ci` 6/6·reviewer(반드시 1·권장 7) 반영
+- [x] Codex ✅ 15efb92 (재리뷰 5회, P2 8건 모두 이 PR에서 고침) · CI 초록(Backend 확인 필요 시 `gh pr checks 549`)
+- [x] 완료 표시 커밋: spec DONE, 로드맵·WBS·간트 AU-1 12/18~12/19
+- [ ] 사람이 GitHub에서 PR #549 머지 (머지 전 develop이 앞서 있으면 `git merge origin/develop` → push → CI 다시 초록)
 
 ## 바로 다음 할 일
 
-1. PR #542: `node scripts/codex-review.mjs 542 --request --wait`, CI 초록 확인 → 사람이 GitHub에서 머지
-2. O-1b 사람(12/18~19): `deploy/README.md` 9절 ① 태그(develop 6530a54f 이후) → VM pull·`IMAGE_TAG`·up → ② `.env` OpenAI 전환 확인 → ③ 사전 분석·④ 자소서 → ⑤ 청중 코드·`DEMO_PASSWORD` → ⑥ 백업 → `preflight.sh` → ⑦ 시연 PC 복구
-3. O-1b 결과가 모이면 `feature/O-1b-final-deploy`에서 `git merge origin/develop` 뒤 PR② `docs(O-1b): 최종 배포 기록` (spec DONE, 로드맵·WBS·간트 실제 날짜, `Roadmap: O-1b`)
+1. 머지 확인 뒤 `/pickup`: develop으로 바꾸고 `node scripts/roadmap.mjs --next --after AU-1`. 머지일이 12/19가 아니면 로드맵·WBS·간트 AU-1 끝 날짜를 고치는 첫 커밋
+2. O-1b 최종 배포(사람): 새 태그 재배포·OpenAI 전환·사전 분석 + AU-1 AC65 시연 팀 채우기(아래)
+3. 12/21 리허설 1 → 12/21~23 보고서·발표 자료 → 12/23 리허설 2 → 12/24 제출·발표
 
 ## 막힌 점 · 주의
 
-- #251(.env 루트 읽기 제거)은 4대 PC 이전 확인이 필요해 넣지 않음
-- 실제 LLM 호출·VM 작업·`.env`·GitLab push는 사람이 한다
+- AC65는 사람 작업: O-1b 때 팀장 minjun 계정으로 시연 저장소 1회 분석(퀴즈까지 DONE) + `DEMO_TEAM_REPOS` 3개 → 재기동 (deploy/README.md 9절 ③-4). 리허설에서 팀원 계정으로 공유 분석 퀴즈를 한두 번 풀어 둔다
+- 실제 LLM·VM·`.env`·GitLab push는 사람

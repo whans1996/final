@@ -16,6 +16,7 @@ import QLogo from '@/components/motion/QLogo.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import SkipLink from '@/layouts/SkipLink.vue'
 import { fetchSignupOptions, signup } from '@/api/auth'
+import { INVITE_NOTE } from '@/views/landing/links'
 import { errorDetails, errorMessage } from '@/api/http'
 import { redirectTarget } from '@/router'
 import { LEVELS, validateSignup } from '@/utils/authValidation'
@@ -158,7 +159,7 @@ const INPUT =
           v-if="inviteRequired === true"
           class="m-0 text-sm break-keep text-text-muted lg:mt-auto lg:text-base"
         >
-          가입은 초대 코드로만 돼요. 코드는 나눠 준 사람(팀장·강사)에게 받아요.
+          {{ INVITE_NOTE }}
         </p>
       </div>
 
@@ -205,7 +206,7 @@ const INPUT =
               v-slot="{ id, describedBy, invalid }"
               label="초대 코드"
               :error="fieldErrors.inviteCode"
-              hint="받은 초대 코드 12자 (대소문자·- 상관없음)"
+              :hint="`${INVITE_NOTE} 12자이고 대소문자·-는 상관없어요.`"
               data-field="inviteCode"
             >
               <input

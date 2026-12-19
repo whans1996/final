@@ -64,6 +64,18 @@ describe('api/interviews 답·피드백 (I-1b)', () => {
     expect(JSON.parse(calls[0].data)).toEqual({ answer: '제 답입니다' })
   })
 
+  it('AU-1 AC45 저장한 꼬리 질문에 답하면 followUpNo를 함께 보낸다', async () => {
+    const calls = capture({ id: 902, status: 'PENDING' })
+
+    await submitAnswer(301, '꼬리 답입니다', { followUpNo: 2, elapsedSeconds: 40 })
+
+    expect(JSON.parse(calls[0].data)).toEqual({
+      answer: '꼬리 답입니다',
+      followUpNo: 2,
+      elapsedSeconds: 40,
+    })
+  })
+
   it('AC9 fetchAnswer는 GET /api/interview-answers/{id}에 signal을 넘긴다', async () => {
     const calls = capture({ id: 901, status: 'DONE' })
     const controller = new AbortController()

@@ -679,7 +679,7 @@ describe('AnalysisFlowsTab AI 잠시 멈춤 (WP-2b #383)', () => {
     ])
 
     const wrapper = await mountTab()
-    expect(wrapper.find('#flow-usage-note').text()).toContain('오늘 남은 실행 흐름 3/20회')
+    expect(wrapper.find('#flow-usage-note').text()).toContain('오늘 실행 흐름 3회 남음')
     const before = aiUsageApi.fetchAiUsage.mock.calls.length
     await checkbox(wrapper, 'GET /api/todos').setValue(true)
     await wrapper.find('[data-action="request-flows"]').trigger('click')

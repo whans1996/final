@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.vibenote.challenge.ChallengeParticipantMapper;
 import com.vibenote.common.IntegrationTestBase;
 import com.vibenote.team.DemoRecentActivitySeed;
+import com.vibenote.team.DemoTeamSeed;
 import com.vibenote.team.TeamStatusMapper;
 import com.vibenote.team.domain.MemberActivity;
 import java.io.IOException;
@@ -41,6 +42,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import tools.jackson.databind.JsonNode;
 
@@ -53,6 +55,12 @@ import tools.jackson.databind.JsonNode;
  * <p>챌린지 상태(진행 중·종료)는 오늘 날짜로 정해지므로, 시계를 발표일 2026-12-24 10:00(KST)로 고정해 실행 날짜와 관계없이 같게 본다 (#285).
  */
 @ActiveProfiles("demo")
+@TestPropertySource(
+        properties =
+                "app.demo.team-repos=https://github.com/demo-team/studymate-api,"
+                        + "https://github.com/demo-team/studymate-web,"
+                        + "https://github.com/demo-team/studymate-docs,"
+                        + "https://github.com/demo-team/fourth-repo")
 class DemoDataTest extends IntegrationTestBase {
 
     static final String DEMO_DB = "vibenote_demo";
@@ -106,6 +114,75 @@ class DemoDataTest extends IntegrationTestBase {
     @Autowired ChallengeParticipantMapper participantMapper;
     @Autowired TeamStatusMapper teamStatusMapper;
     @Autowired DemoRecentActivitySeed recentActivitySeed;
+    @Autowired DemoTeamSeed teamSeed;
+
+    // ── AU-1 AC65 시연 팀이 비어 보이지 않는다 ──
+
+    @Test
+    void AU1_AC65_시연_팀은_프로젝트_3개_공유_분석_1개_진행_중_목표_1개이고_다시_띄워도_늘지_않는다() throws Exception {
+        long teamId =
+                jdbc.queryForObject(
+                        "SELECT t.id FROM teams t JOIN users u ON u.id = t.owner_id"
+                                + " WHERE t.name = '스터디메이트' AND u.email = 'minjun@example.com'",
+                        Long.class);
+        long owner =
+                jdbc.queryForObject(
+                        "SELECT id FROM users WHERE email = 'minjun@example.com'", Long.class);
+        // 기동 때는 끝난 분석이 없어 프로젝트만 채운다 (설정한 4개 중 상한 3개까지)
+        assertThat(countIn("team_projects", teamId)).isEqualTo(3);
+        assertThat(countIn("team_analyses", teamId)).isZero();
+
+        // 사람이 O-1b에서 팀장 계정으로 사전 분석을 돌린 뒤 다시 띄운 상황
+        jdbc.update(
+                "INSERT INTO analyses (user_id, project_id, source_type, project_name, title,"
+                        + " level, status, progress, created_at) VALUES (?, ?, 'ZIP', 'studymate',"
+                        + " 'studymate', 'JUNIOR', 'DONE', 100, NOW())",
+                owner,
+                com.vibenote.common.TestProjects.zip(jdbc, owner));
+        long analysisId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        try {
+            // 퀴즈가 없는 끝난 분석은 공유하지 않는다 (화면의 공유 규칙 TEAM_009와 같다. 목표가 영원히 0%가 된다)
+            teamSeed.seed();
+            assertThat(countIn("team_analyses", teamId)).isZero();
+            assertThat(countIn("team_challenges", teamId)).isZero();
+
+            jdbc.update("INSERT INTO quizzes (analysis_id) VALUES (?)", analysisId);
+            teamSeed.seed();
+            teamSeed.seed();
+
+            assertThat(countIn("team_projects", teamId)).isEqualTo(3);
+            assertThat(
+                            jdbc.queryForList(
+                                    "SELECT analysis_id FROM team_analyses WHERE team_id = ?",
+                                    Long.class,
+                                    teamId))
+                    .containsExactly(analysisId);
+            LocalDate today = LocalDate.now(clock);
+            assertThat(
+                            jdbc.queryForList(
+                                    "SELECT end_date FROM team_challenges WHERE team_id = ?"
+                                            + " AND analysis_id = ?",
+                                    LocalDate.class,
+                                    teamId,
+                                    analysisId))
+                    .containsExactly(today.plusDays(DemoTeamSeed.GOAL_DAYS - 1L));
+            // 팀 현황 화면도 같은 팀 프로젝트 3개를 보인다 (이슈 #546: 팀이 비었는데 활동 숫자만 보이던 어긋남)
+            mockMvc.perform(
+                            get("/api/teams/{id}/status", teamId)
+                                    .header("Authorization", bearer(login("minjun@example.com"))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.projects.length()").value(3));
+        } finally {
+            jdbc.update("DELETE FROM team_challenges WHERE team_id = ?", teamId);
+            jdbc.update("DELETE FROM team_analyses WHERE team_id = ?", teamId);
+            jdbc.update("DELETE FROM analyses WHERE id = ?", analysisId);
+        }
+    }
+
+    private int countIn(String table, long teamId) {
+        return jdbc.queryForObject(
+                "SELECT COUNT(*) FROM " + table + " WHERE team_id = ?", Integer.class, teamId);
+    }
 
     // ── AC7·AC13 ──
 

@@ -64,8 +64,8 @@ describe('InterviewQuestionCard (I-1a AC13)', () => {
     const chips = wrapper.findAll('[data-evidence]')
     // NU-1g AC-T2: 칩 앞에 `■ 코드로 확인` 표시가 붙는다
     expect(chips.map((c) => c.text())).toEqual([
-      '■코드로 확인TodoController.java:12–30',
-      '■코드로 확인TodoService.java:7',
+      '■코드로 확인TodoController.java:12–30코드 보기',
+      '■코드로 확인TodoService.java:7코드 보기',
     ])
     expect(chips[0].attributes('title')).toBe('src/main/java/todo/TodoController.java:12–30')
     expect(chips[0].get('[data-kind="code"]').attributes('data-grade')).toBe('CODE')
@@ -84,33 +84,43 @@ describe('InterviewQuestionCard (I-1a AC13)', () => {
     expect(empty.text()).not.toContain('관련 카드')
   })
 
-  it('NU-3 AC28 근거 층 막대(LayerStack)에 근거 파일이 있는 층만 파일이 놓이고 범례 한 줄이 있다', async () => {
+  it('AU-1 AC46 근거는 층 막대 없이 파일 3개까지 이름·줄 범위·"코드 보기"로 보인다', async () => {
+    const ev = (fileId, name, startLine) => ({
+      fileId,
+      path: `src/main/java/todo/${name}`,
+      startLine,
+      endLine: startLine + 2,
+    })
     const { wrapper } = await mountCard(
       question({
         evidence: [
-          { fileId: 102, path: 'src/main/java/todo/TodoService.java', startLine: 7, endLine: 7 },
-          {
-            fileId: 103,
-            path: 'src/main/java/todo/TodoServiceImpl.java',
-            startLine: 1,
-            endLine: 9,
-          },
+          ev(101, 'A.java', 1),
+          ev(102, 'B.java', 5),
+          ev(103, 'C.java', 9),
+          ev(104, 'D.java', 3),
         ],
       }),
     )
-    const section = wrapper.get('[data-section="evidence-layers"]')
-    expect(section.find('[data-role="layer-stack"]').exists()).toBe(true)
-    expect(section.get('[data-role="layer-legend"]').text()).toBe(
-      '근거 2곳 모두 서비스 층에 있어요',
-    )
-
-    const { wrapper: mixed } = await mountCard()
-    expect(mixed.get('[data-role="layer-legend"]').text()).toBe('근거 2곳: 컨트롤러 1 · 서비스 1')
+    const chips = wrapper.findAll('[data-evidence]')
+    expect(chips).toHaveLength(3)
+    expect(chips.map((c) => c.get('[data-role="view-code"]').text())).toEqual([
+      '코드 보기',
+      '코드 보기',
+      '코드 보기',
+    ])
+    expect(wrapper.find('[data-section="evidence-layers"]').exists()).toBe(false)
+    expect(wrapper.find('[data-role="layer-stack"]').exists()).toBe(false)
   })
 
-  it('NU-3 AC28 근거가 없으면 층 막대와 범례가 없다', async () => {
-    const { wrapper } = await mountCard(question({ evidence: [] }))
-    expect(wrapper.find('[data-section="evidence-layers"]').exists()).toBe(false)
+  it('AU-1 AC42 분류는 유형 라벨이고, 유형이 없는 옛 질문은 범주로 매핑한다', async () => {
+    const { wrapper } = await mountCard(question({ type: 'TROUBLESHOOT' }), {
+      collapsible: true,
+    })
+    expect(wrapper.get('[data-role="question-type"]').text()).toBe('문제 해결')
+    const { wrapper: old } = await mountCard(question({ category: 'NOT_MINE', type: undefined }), {
+      collapsible: true,
+    })
+    expect(old.get('[data-role="question-type"]').text()).toBe('기초 개념')
   })
 
   it('NU-3 AC27 접을 수 있는 카드는 접히면 번호·분류·질문 첫 줄·답 상태 모양만 보이고 누르면 펼쳐진다', async () => {
@@ -121,7 +131,7 @@ describe('InterviewQuestionCard (I-1a AC13)', () => {
     const toggle = wrapper.get('[data-action="toggle-question"]')
     expect(toggle.attributes('aria-expanded')).toBe('false')
     expect(toggle.text()).toContain('Q3')
-    expect(toggle.text()).toContain('구조')
+    expect(toggle.text()).toContain('설계 이유')
     expect(toggle.text()).toContain('첫 줄 질문')
     expect(toggle.text()).not.toContain('둘째 줄 설명')
     expect(wrapper.get('[data-answer-state]').attributes('data-answer-state')).toBe('NONE')
@@ -135,6 +145,6 @@ describe('InterviewQuestionCard (I-1a AC13)', () => {
     expect(wrapper.get('[data-part="question-body"]').attributes('style') ?? '').not.toContain(
       'display: none',
     )
-    expect(wrapper.find('[data-section="evidence-layers"]').exists()).toBe(true)
+    expect(wrapper.find('[data-section="evidence"]').exists()).toBe(true)
   })
 })

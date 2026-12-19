@@ -19,6 +19,7 @@ import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmStage;
+import com.vibenote.quiz.domain.QuestionType;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -105,11 +106,95 @@ class QuizGeneratorTest {
 
     @Test
     void AC4_형식이_두_번_다_틀리면_빈_결과() {
+        // AU-1 AC4: 유효 문항이 1개라도 있으면 형식 오류가 아니므로, 두 번 다 유효 문항 0개인 응답으로 바꿨다
         FakeLlmClient llm =
-                new FakeLlmClient().answer(questions(valid(4))).answer("{\"questions\": 1}");
+                new FakeLlmClient().answer("{\"questions\": []}").answer("{\"questions\": 1}");
 
         assertThat(generate(llm, Level.JUNIOR)).isEmpty();
         assertThat(llm.requests).hasSize(2);
+    }
+
+    // ── AU-1 AC4: 모자라면 남은 문항을 살리고 모자란 수만 다시 만든다 ──
+
+    @Test
+    void AU1_AC4_유효_문항이_min보다_적으면_모자란_수만_더_받아_합친다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(questions(valid(3)))
+                        .answer(questions(List.of(item(4, "null"), item(5, "null"))))
+                        .answer(allUnique(5));
+
+        List<GeneratedQuestion> result = generate(llm, Level.JUNIOR);
+
+        assertThat(questionTexts(result)).containsExactly("질문 1", "질문 2", "질문 3", "질문 4", "질문 5");
+        assertThat(llm.requests)
+                .extracting(r -> r.stage())
+                .containsExactly(LlmStage.QUIZ, LlmStage.QUIZ, LlmStage.QUIZ_CHECK);
+        assertThat(llm.requests.get(1).prompt())
+                .contains("## 문항 더 만들기")
+                .contains("정확히 2개")
+                .contains("질문 1");
+    }
+
+    @Test
+    void AU1_AC4_보충이_실패해도_남은_문항으로_계속한다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(questions(valid(2)))
+                        .answer("not json")
+                        .answer("not json")
+                        .answer(allUnique(2));
+
+        List<GeneratedQuestion> result = generate(llm, Level.JUNIOR);
+
+        assertThat(questionTexts(result)).containsExactly("질문 1", "질문 2");
+        assertThat(llm.requests)
+                .extracting(r -> r.stage())
+                .containsExactly(LlmStage.QUIZ, LlmStage.QUIZ, LlmStage.QUIZ, LlmStage.QUIZ_CHECK);
+    }
+
+    @Test
+    void AU1_AC4_보충에서_이미_있는_질문과_같은_문항은_빼고_합친다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(questions(valid(4)))
+                        .answer(questions(List.of(item(4, "null"), item(6, "null"))))
+                        .answer(allUnique(5));
+
+        assertThat(questionTexts(generate(llm, Level.JUNIOR)))
+                .containsExactly("질문 1", "질문 2", "질문 3", "질문 4", "질문 6");
+    }
+
+    @Test
+    void AU1_AC4_보충을_합칠_때도_근거_파일별_상한을_첫_응답과_이어서_센다() {
+        // Codex #549: 파서의 파일별 카운터는 호출마다 새로 세서, 합친 뒤 A 파일이 상한(2)을 넘었다
+        List<GeneratedQuestion> first =
+                List.of(
+                        withEvidence(1, "A.java"),
+                        withEvidence(2, "A.java"),
+                        withEvidence(3, "B.java"));
+        List<GeneratedQuestion> more =
+                List.of(
+                        withEvidence(4, "A.java"),
+                        withEvidence(5, "A.java"),
+                        withEvidence(6, "C.java"),
+                        withEvidence(7, null),
+                        withEvidence(8, "B.java"));
+
+        assertThat(questionTexts(QuizGenerator.mergeTopUp(first, more, 5, 2)))
+                .containsExactly("질문 1", "질문 2", "질문 3", "질문 6", "질문 7");
+    }
+
+    private static GeneratedQuestion withEvidence(int n, String path) {
+        return new GeneratedQuestion(
+                3L,
+                "질문 " + n,
+                List.of("가", "나", "다", "라"),
+                0,
+                "해설",
+                QuestionType.MCQ,
+                null,
+                path == null ? null : new QuizEvidence(path, "class A {}"));
     }
 
     @Test

@@ -37,6 +37,13 @@ describe('NcsProgressPanel (K-2b AC10)', () => {
     expect(wrapper.get('[data-action="toggle-all"]').text()).toBe('접기')
   })
 
+  it('AU-1 AC59 제목의 "능력단위"는 처음 보는 사람을 위해 뜻을 툴팁으로 단다', () => {
+    const wrapper = mountPanel([1].map(unit))
+    const term = wrapper.get('h2 [data-role="ncs-term"]')
+    expect(term.element.tagName).toBe('ABBR')
+    expect(term.attributes('title')).toContain('NCS')
+  })
+
   it('AC10 5개 이하면 전체 보기가 없다', () => {
     const wrapper = mountPanel([1, 2, 3, 4, 5].map(unit))
 

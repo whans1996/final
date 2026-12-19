@@ -207,6 +207,39 @@ class TeamStatusControllerTest extends TeamProjectTestSupport {
     }
 
     @Test
+    void AU1_AC50_최근_4주_팀_퀴즈_복습_추이를_월요일_시작으로_주고_숨김_멤버는_뺀다() throws Exception {
+        Ac1 t = ac1Team("50");
+        shareLevel(t.team(), t.s(), "DETAIL");
+
+        // 이번 주 12-07~: U 1·1 (H 12-08 퀴즈 5는 숨김이라 뺀다)
+        // 11-30 주: U 2+9, V 2, S 4·2 (V 12-06 읽기만은 0)
+        perform(get(STATUS, t.team()), t.u())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weekly", hasSize(4)))
+                .andExpect(
+                        jsonPath("$.weekly[*].weekStart")
+                                .value(
+                                        contains(
+                                                "2026-11-16",
+                                                "2026-11-23",
+                                                "2026-11-30",
+                                                "2026-12-07")))
+                .andExpect(jsonPath("$.weekly[*].quiz").value(contains(0, 0, 17, 1)))
+                .andExpect(jsonPath("$.weekly[*].review").value(contains(0, 0, 2, 1)));
+    }
+
+    @Test
+    void AU1_AC50_합계를_숨기는_팀이면_주간_추이도_null이다() throws Exception {
+        Ac1 t = ac1Team("51");
+        // #454: 보는 사람과 DETAIL을 빼면 SUMMARY가 S 하나 → 합계 숨김
+
+        perform(get(STATUS, t.team()), t.u())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.totalsHidden").value(true))
+                .andExpect(jsonPath("$.weekly").value(nullValue()));
+    }
+
+    @Test
     void 이슈454_AC1_보는_사람과_DETAIL을_빼면_SUMMARY가_한_명이면_합계를_숨긴다() throws Exception {
         Ac1 t = ac1Team("41");
 

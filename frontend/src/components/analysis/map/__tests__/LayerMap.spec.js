@@ -43,6 +43,16 @@ describe('LayerMap (AX-1)', () => {
     expect(wrapper.find('[data-module="be/web"] .font-medium').text()).toBe('web')
   })
 
+  it('AU-1 AC26 모듈 내부 키(be/web@API)는 화면에 보이지 않고 표시 이름만 보인다', async () => {
+    const map = sampleMap()
+    map.layers[0].modules[0].name = null
+    map.layers[0].modules[0].key = 'be/web@API'
+    const wrapper = mount(LayerMap, { props: { layers: map.layers } })
+    await wrapper.find('[data-layer="API"] [data-action="toggle-layer"]').trigger('click')
+    expect(wrapper.find('[data-module="be/web@API"] .font-medium').text()).toBe('web')
+    expect(wrapper.text()).not.toContain('@API')
+  })
+
   it('AC18 펼치기는 버튼이라 키보드(Enter·Space)로도 된다', () => {
     const wrapper = mountMap()
     for (const b of wrapper.findAll('[data-action="toggle-layer"]')) {

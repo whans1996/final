@@ -8,4 +8,14 @@ package com.vibenote.analysis.domain;
  * @param explainedFileCount 설명(summary)이 저장된 선별 파일 수
  */
 public record AnalysisStatusCounts(
-        boolean overviewReady, int selectedFileCount, int explainedFileCount) {}
+        boolean overviewReady,
+        int selectedFileCount,
+        int explainedFileCount,
+        Integer indexedFileCount) {
+
+    /** 인덱스 수 없이 (AU-1 전 형식). */
+    public AnalysisStatusCounts(
+            boolean overviewReady, int selectedFileCount, int explainedFileCount) {
+        this(overviewReady, selectedFileCount, explainedFileCount, null);
+    }
+}

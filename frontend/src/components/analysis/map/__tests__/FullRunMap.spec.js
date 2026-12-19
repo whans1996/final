@@ -39,7 +39,7 @@ describe('FullRunMap (AX-1)', () => {
     const wrapper = mountMap()
     await flushPromises()
     expect(wrapper.find('[data-message="full-run-progress"]').text()).toBe(
-      '파일 212개 중 148개 해설',
+      '모든 파일 해설이 뒤에서 계속돼요 (148/212)',
     )
     expect(wrapper.find('[data-layer="API"]').text()).not.toContain('컨트롤러가 있습니다')
     // 펼쳐 둔 층은 다시 받아도 닫히지 않는다

@@ -87,6 +87,7 @@
 /frontend/src/views/**/NotFoundView.*        @whans1996 @JoonseobKim
 /frontend/src/views/**/UserProfileView.*     @whans1996 @JoonseobKim
 /frontend/src/views/__tests__/viewTestUtils.js @whans1996 @JoonseobKim
+/frontend/src/views/__tests__/levelCards.spec.js @whans1996 @JoonseobKim
 
 # ── A 김동환: 분석·LLM·퀴즈·복습·추천·챌린지·팀 ───────────────
 **/vibenote/analysis/                        @whans1996
@@ -162,6 +163,11 @@
 /frontend/src/utils/**/flowScenario.*        @whans1996
 /frontend/src/utils/**/flowMarkdown.*        @whans1996
 /frontend/src/utils/**/flowStart.*           @whans1996
+/frontend/src/utils/**/studyMap.*            @whans1996
+/frontend/src/utils/**/apiPath.*             @whans1996
+/frontend/src/utils/**/codeHeader.*          @whans1996
+/frontend/src/utils/**/analysisEstimate.*    @whans1996
+/frontend/src/utils/**/progressLayers.*     @whans1996
 /frontend/src/utils/**/quizFormat.*          @whans1996
 /frontend/src/utils/**/quizShuffle.*         @whans1996
 /frontend/src/views/**/Analysis*             @whans1996

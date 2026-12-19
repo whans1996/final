@@ -102,6 +102,10 @@ const playing = computed(
 )
 
 const current = computed(() => STEPS[index.value])
+// AU-1 AC60: 자동 넘김 때 코드 상자 높이가 바뀌어 아래가 튀지 않게 가장 긴 단계의 줄 수만큼 높이를 잡는다
+// (text-sm·leading-relaxed 한 줄 1.625em + 위아래 py-2.5)
+const CODE_MAX_LINES = Math.max(...STEPS.map((s) => s.lines.length))
+const codeBoxStyle = { minHeight: `calc(${CODE_MAX_LINES} * 1.625em + 1.25rem)` }
 
 // 오른쪽 칸: 수준별 지금 파일 설명 (sample.json levels, 서버를 부르지 않는다)
 const levelTabs = LEVELS.map(({ value, label }) => ({ value, label }))
@@ -255,6 +259,8 @@ onBeforeUnmount(() => {
           :key="current.key"
           aria-label="코드"
           class="m-0 list-none overflow-x-auto rounded-sm border-[1.5px] border-border bg-code-bg p-0 py-2.5 font-mono text-sm leading-relaxed text-code-text"
+          :style="codeBoxStyle"
+          data-role="tour-code"
         >
           <li
             v-for="line in current.lines"

@@ -112,19 +112,20 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
           </div>
         </div>
 
+        <!-- AU-1 AC59: 끝난(DONE) 분석만 면접 준비로 잇는다 (실패·진행 중이면 링크 없음) -->
         <RouterLink
-          v-if="p.questionCount > 0"
+          v-if="p.analysisStatus === 'DONE' && p.questionCount > 0"
           :to="`/projects/${p.projectId}/interview`"
           class="shrink-0 text-sm font-semibold"
           data-action="practice-interview"
           >면접 연습 →</RouterLink
         >
         <RouterLink
-          v-else
+          v-else-if="p.analysisStatus === 'DONE'"
           :to="`/projects/${p.projectId}/interview`"
           class="shrink-0 text-sm font-semibold"
           data-action="make-questions"
-          >면접 질문 만들기 →</RouterLink
+          >면접 준비 →</RouterLink
         >
       </li>
     </ul>

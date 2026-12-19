@@ -42,7 +42,7 @@ describe('navItems (F-00b AC8)', () => {
     { label: '챌린지', to: '/challenges' },
     { label: '분석 요청', to: '/analyses/new' },
     { label: '내 프로젝트', to: '/analyses' },
-    { label: '프로젝트', to: '/projects' },
+    { label: '저장소별 버전', to: '/projects' },
     { label: '복습', to: '/review' },
     { label: '샘플 체험', to: '/samples' },
     { label: '개념 카드', to: '/concepts' },
@@ -223,10 +223,10 @@ describe('activeNavPath (NU-3 AC8)', () => {
     expect(activeNavPath('/challenges', [{ to: '/challenges' }], 'projects')).toBe('/challenges')
   })
 
-  it('AC8 묶음 탭 줄: 내 프로젝트 = 분석 기록·프로젝트·샘플, 커뮤니티 = 글·공개 분석·소식·챌린지', () => {
+  it('AC8 묶음 탭 줄: 내 프로젝트 = 전체 분석·저장소별 버전·샘플(AU-1 AC58), 커뮤니티 = 글·공개 분석·소식·챌린지', () => {
     expect(SECTION_TABS.projects.items).toEqual([
-      { label: '분석 기록', to: '/analyses' },
-      { label: '프로젝트', to: '/projects' },
+      { label: '전체 분석', to: '/analyses' },
+      { label: '저장소별 버전', to: '/projects' },
       { label: '샘플', to: '/samples' },
     ])
     expect(SECTION_TABS.community.items.map((i) => [i.label, i.to])).toEqual([
@@ -260,7 +260,7 @@ describe('activeNavPath (NU-3 AC8)', () => {
       '소식',
       '챌린지',
       '분석 요청',
-      '프로젝트',
+      '저장소별 버전',
       '샘플 체험',
     ])
     expect(sectionScreens(routes, loggedOut)).toEqual([])
@@ -276,14 +276,14 @@ describe('breadcrumb (NU-3 AC13)', () => {
 
   it('AC13 "묶음 / 화면": 챌린지는 함께 / 챌린지, 프로젝트는 내 코드 / 프로젝트', () => {
     expect(at('/challenges')).toEqual(['함께', '챌린지'])
-    expect(at('/projects')).toEqual(['내 코드', '프로젝트'])
+    expect(at('/projects')).toEqual(['내 코드', '저장소별 버전'])
     expect(at('/concepts')).toEqual(['학습', '개념 카드'])
   })
 
-  it('AC13 탭 쿼리가 있으면 탭 이름이 붙는다: 학습 / 복습 / 틀린 문항, 함께 / 피드 / 사람 찾기', () => {
+  it('AC13 탭 쿼리가 있으면 탭 이름이 붙는다: 학습 / 복습 / 오답 노트(AU-1 AC40), 함께 / 피드 / 사람 찾기', () => {
     expect(at('/review')).toEqual(['학습', '복습'])
-    expect(at('/review', { tab: 'wrong' })).toEqual(['학습', '복습', '틀린 문항'])
-    expect(at('/review', { tab: 'plans' })).toEqual(['학습', '복습', '이번 주 계획'])
+    expect(at('/review', { tab: 'wrong' })).toEqual(['학습', '복습', '오답 노트'])
+    expect(at('/review', { tab: 'plans' })).toEqual(['학습', '복습', '복습 계획'])
     expect(at('/review', { tab: 'nope' })).toEqual(['학습', '복습'])
     expect(at('/feed', { tab: 'people' })).toEqual(['함께', '소식', '사람 찾기'])
   })

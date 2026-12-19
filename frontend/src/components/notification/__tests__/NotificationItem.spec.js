@@ -26,6 +26,10 @@ describe('NotificationItem (NT-1 AC15)', () => {
     expect(wrapper.text()).toContain('java러버님이 회원님의 글에 댓글을 남겼어요 · Spring 질문')
     expect(wrapper.find('strong').text()).toBe('java러버')
     expect(wrapper.text()).toContain('57분 전')
+    // AU-1 AC62: 보이는 시간은 상대 시간 하나, 정확한 날짜는 툴팁
+    const time = wrapper.get('[data-role="time"]')
+    expect(time.text()).toBe('57분 전')
+    expect(time.attributes('title')).toMatch(/2026/)
     expect(wrapper.find('[data-testid="unread-dot"]').exists()).toBe(true)
     expect(wrapper.attributes('data-read')).toBe('false')
   })

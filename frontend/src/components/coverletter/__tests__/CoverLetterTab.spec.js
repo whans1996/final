@@ -94,7 +94,7 @@ describe('CoverLetterTab 입력 (WP-9 AC22)', () => {
       'AI 확인은 틀릴 수 있어요. 문장을 고쳐 주거나 대신 쓰지 않아요',
     )
     expect(wrapper.find('[data-remaining="COVER_LETTER"]').text()).toContain(
-      '오늘 남은 자소서 확인 4/5회',
+      '오늘 자소서 확인 4회 남음',
     )
     expect(wrapper.find('[data-action="submit"]').text()).toContain('확인하기')
   })

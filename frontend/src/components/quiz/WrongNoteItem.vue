@@ -3,18 +3,18 @@
 // 분석 제목과 "이 문항 다시 풀기"(그 문항만, ?from=wrong-notes&only=, WP-7 AC16)를 보여 준다. 선택지는 저장된 순서다.
 // 코드 빈칸(CODE_BLANK, WP-7 AC18) 문항은 질문 아래에 코드 상자(빈칸 ____)를 보인다 (#416). 해설 아래에 "문항 신고" (UC-2 R1 AC14).
 // NU-1f AC-F3 (시안 Q-Learn 오답 노트 q-wch): 항목이 화면에 들어오면 한 번, 내 답 글에 빨간 줄(RedPen strike)을 긋고
-// 정답 칸 둘레에 초록 ○ 고리를 그린다. 고리는 칸 전체를 감싸 RedPen(글 밖으로 14% 나감)보다 조금만 나가게 직접 그린다.
-// 표시는 "정답"·"내 답 (오답)" 글자가 말하고 획은 aria-hidden이다. 동작 줄이기면 끝 상태로 바로 보인다.
+// 정답 칸은 손그림 ○ 고리 대신 체크 아이콘·초록 칸으로 보인다 (AU-1 AC34). 표시는 "정답"·"내 답 (오답)" 글자가 말한다.
+// AU-1 AC34: OX 문항은 다시 풀어도 두 칸 중 하나라 "이 문항 다시 풀기"를 두지 않는다 (객관식·코드 빈칸만).
 // NU-3 AC5: 문항 근거(evidence)에 파일이 있으면 "이 문항 다시 풀기" 옆에 내 코드 근거 링크(EvidenceLink, 퀴즈 결과와 같은 주소)를 둔다.
 // 틀린 횟수는 빨간 굵은 글이 아니라 회색 보조 글 "틀린 횟수 n"이다 (오답 표시는 보기의 빨간 펜이 맡는다).
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
+import { Check } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
 import CodeBlock from '@/components/common/CodeBlock.vue'
 import EvidenceLink from '@/components/quiz/EvidenceLink.vue'
 import RedPen from '@/components/motion/RedPen.vue'
 import QuizQuestionReport from '@/components/quiz/QuizQuestionReport.vue'
 import { useInView } from '@/composables/useInView'
-import { useReducedMotion } from '@/composables/useReducedMotion'
 import { attemptTime } from '@/utils/quizFormat'
 
 defineProps({
@@ -33,17 +33,6 @@ watch(
   },
   { immediate: true },
 )
-
-const reduced = useReducedMotion()
-const ringStyle = computed(() => {
-  if (!played.value) return { strokeDasharray: 1, strokeDashoffset: 1 }
-  if (reduced.value) return { strokeDasharray: 1, strokeDashoffset: 0 }
-  return {
-    strokeDasharray: 1,
-    strokeDashoffset: 0,
-    animation: 'vn-draw 600ms var(--vn-ease) both',
-  }
-})
 </script>
 
 <template>
@@ -63,7 +52,7 @@ const ringStyle = computed(() => {
         class="relative flex min-h-12 min-w-0 items-center gap-3 rounded-sm border-[1.5px] px-4 py-2 break-words"
         :class="
           index === item.answerIndex
-            ? 'border-ok'
+            ? 'border-ok bg-success-soft'
             : index === item.selectedIndex
               ? 'border-pen'
               : 'border-border'
@@ -72,28 +61,6 @@ const ringStyle = computed(() => {
         :data-answer="index === item.answerIndex ? '' : undefined"
         :data-selected="index === item.selectedIndex ? '' : undefined"
       >
-        <!-- 정답 칸 둘레 ○ 고리 (시안 q-ring) -->
-        <svg
-          v-if="index === item.answerIndex"
-          class="pointer-events-none absolute -top-[7px] -left-1.5 h-[calc(100%+14px)] w-[calc(100%+12px)] overflow-visible text-ok"
-          viewBox="0 0 400 30"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          focusable="false"
-          data-role="answer-ring"
-        >
-          <!-- non-scaling-stroke + pathLength면 넓은 칸에서 대시가 화면 기준으로 잘려 고리가 끊긴다(Chrome). 칸이 납작해도 가로·세로 배율이 비슷해 획 굵기 차이는 작다 -->
-          <path
-            data-role="pen-stroke"
-            d="M200 2C320 1 398 5 398 15S320 29 200 29 2 25 2 15 90 1 230 3"
-            pathLength="1"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="0.8"
-            stroke-linecap="round"
-            :style="ringStyle"
-          />
-        </svg>
         <RedPen
           v-if="index === item.selectedIndex"
           class="min-w-0 wrap-anywhere"
@@ -102,8 +69,11 @@ const ringStyle = computed(() => {
           >{{ choice }}</RedPen
         >
         <span v-else class="min-w-0 wrap-anywhere" data-part="choice-text">{{ choice }}</span>
-        <span v-if="index === item.answerIndex" class="ms-auto shrink-0 text-sm font-bold text-ok"
-          >정답</span
+        <span
+          v-if="index === item.answerIndex"
+          class="ms-auto inline-flex shrink-0 items-center gap-1 text-sm font-bold text-ok"
+          data-role="answer-check"
+          ><Check class="size-4" aria-hidden="true" stroke-width="3" />정답</span
         >
         <span
           v-if="index === item.selectedIndex"
@@ -135,6 +105,7 @@ const ringStyle = computed(() => {
           data-part="evidence"
         />
         <BaseButton
+          v-if="item.type !== 'OX'"
           variant="secondary"
           size="sm"
           :to="{

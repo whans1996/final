@@ -139,7 +139,20 @@ public record InterviewResponse(
                                     @Schema(
                                             requiredMode = Schema.RequiredMode.REQUIRED,
                                             description = "이 질문에 쓴 내 답과 AI 피드백 (최신순, I-1b)"))
-                    List<InterviewAnswerResponse> answers) {}
+                    List<InterviewAnswerResponse> answers,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "유형 (AU-1 AC42): 설계 이유·문제 해결·기초 개념·개선. 옛 질문은 범주로 매핑한 값",
+                            example = "DESIGN")
+                    InterviewQuestionType type,
+            @ArraySchema(
+                            arraySchema =
+                                    @Schema(
+                                            requiredMode = Schema.RequiredMode.REQUIRED,
+                                            description =
+                                                    "꼬리 질문 (AU-1 AC41, 0개 또는 2~3개, 왜 → 대안 → 검증 →"
+                                                            + " 한계·원리 순)"))
+                    List<InterviewFollowUp> followUps) {}
 
     @Schema(name = "InterviewConceptRef", description = "관련 개념 카드")
     public record ConceptRef(

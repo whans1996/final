@@ -177,11 +177,12 @@ watch(loading, async (isLoading) => {
   watchSections()
 })
 
+/** 정보 수정을 저장한다. 성공하면 true (AU-1 AC62: 실패하면 저장 버튼 하나가 나머지 절을 저장하지 않는다) */
 async function onSave() {
   formError.value = ''
   saved.value = false
   fieldErrors.value = validateProfile(form)
-  if (Object.keys(fieldErrors.value).length > 0) return
+  if (Object.keys(fieldErrors.value).length > 0) return false
 
   saving.value = true
   try {
@@ -189,11 +190,33 @@ async function onSave() {
     fillForm(me)
     auth.updateUser({ nickname: me.nickname, level: me.level })
     saved.value = true
+    return true
   } catch (error) {
     fieldErrors.value = errorDetails(error)
     if (Object.keys(fieldErrors.value).length === 0) formError.value = errorMessage(error)
+    return false
   } finally {
     saving.value = false
+  }
+}
+
+// AU-1 AC62: 저장 버튼 하나. 정보 수정은 늘 저장하고, 희망 직무·학습 목표는 바뀌었을 때만 저장한다.
+// 정보 수정이 실패하면(입력 오류·서버 오류) 나머지도 저장하지 않는다: 일부만 저장되면 무엇이 저장됐는지 알기 어렵다
+const jobForm = ref(null)
+const goalForm = ref(null)
+const savingAll = ref(false)
+async function saveAll() {
+  if (savingAll.value) return
+  savingAll.value = true
+  try {
+    if (!(await onSave())) return
+    // "저장했어요"는 바꾼 절까지 모두 저장됐을 때만 남긴다 (실패한 절은 그 절에 오류를 보인다, Codex #549)
+    let ok = true
+    if (jobForm.value?.dirty) ok = (await jobForm.value.save()) && ok
+    if (goalForm.value?.dirty) ok = (await goalForm.value.save()) && ok
+    if (!ok) saved.value = false
+  } finally {
+    savingAll.value = false
   }
 }
 
@@ -292,7 +315,7 @@ async function onWithdraw() {
           :class="[CARD, 'border-border']"
           data-form="profile"
           novalidate
-          @submit.prevent="onSave"
+          @submit.prevent="saveAll"
         >
           <h2 class="m-0 text-lg">정보 수정</h2>
           <p v-if="formError" class="m-0 text-danger" role="alert">{{ formError }}</p>
@@ -342,7 +365,11 @@ async function onWithdraw() {
           <fieldset class="m-0 flex flex-col gap-2 border-0 p-0" data-field="level">
             <legend class="p-0 text-sm font-semibold">내 학습 수준</legend>
             <p class="m-0 text-sm text-text-muted">새로 요청하는 분석 설명의 기본 난이도가 돼요.</p>
-            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <!-- AU-1 AC49: 1024에서 글자가 세로로 쌓이지 않게 카드 최소 폭 200px(좁으면 세로), 한글은 단어 단위로 -->
+            <div
+              class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2.5 break-keep"
+              data-role="level-cards"
+            >
               <label
                 v-for="item in LEVELS"
                 :key="item.value"
@@ -363,29 +390,19 @@ async function onWithdraw() {
               {{ fieldErrors.level }}
             </p>
           </fieldset>
-
-          <div class="flex flex-wrap items-center gap-3">
-            <BaseButton type="submit" :loading="saving" loading-label="저장 중…">
-              저장하기
-            </BaseButton>
-            <p
-              v-if="saved"
-              class="m-0 font-bold text-success"
-              data-message="profile-saved"
-              role="status"
-            >
-              저장했어요.
-            </p>
-          </div>
         </form>
 
         <DesiredJobForm
           id="settings-job"
+          ref="jobForm"
+          embedded
           :desired-job="desiredJob"
           @saved="desiredJob = $event?.desiredJob ?? null"
         />
         <LearningGoalSection
           id="settings-goal"
+          ref="goalForm"
+          embedded
           :daily-goal="learningGoal.dailyGoal"
           :target-date="learningGoal.targetDate"
           @saved="
@@ -395,6 +412,32 @@ async function onWithdraw() {
             })
           "
         />
+
+        <!-- AU-1 AC62: 정보 수정·희망 직무·학습 목표를 한 번에 저장하는 버튼 하나 (화면 아래에 붙어 따라온다) -->
+        <div
+          class="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface px-5 py-3 shadow-2"
+          data-role="settings-save-bar"
+        >
+          <BaseButton
+            :loading="savingAll"
+            loading-label="저장 중…"
+            data-action="save-settings"
+            @click="saveAll"
+          >
+            저장하기
+          </BaseButton>
+          <span class="text-sm text-text-muted"
+            >정보 수정·희망 직무·학습 목표 중 바뀐 것을 저장해요</span
+          >
+          <p
+            v-if="saved"
+            class="m-0 font-bold text-success"
+            data-message="profile-saved"
+            role="status"
+          >
+            저장했어요.
+          </p>
+        </div>
 
         <PasswordChangeSection id="settings-password" />
         <SessionSection id="settings-sessions" />

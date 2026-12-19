@@ -34,7 +34,8 @@
       "evidence": {
         "fileNo": 1,
         "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
-      }
+      },
+      "_mockQuote": "spaced"
     },
     {
       "conceptName": "Bean Validation (@Valid)",
@@ -52,7 +53,8 @@
       "evidence": {
         "fileNo": 1,
         "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
-      }
+      },
+      "_mockQuote": "ellipsis"
     },
     {
       "conceptName": "Mapper 인터페이스와 XML 매퍼",
@@ -70,7 +72,8 @@
       "evidence": {
         "fileNo": 1,
         "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
-      }
+      },
+      "_mockQuote": "numbered"
     },
     {
       "conceptName": "JWT 기반 인증",
@@ -100,6 +103,43 @@
       "answerIndex": 0,
       "explanation": "AuthorizationService.canWriteArticle(user, article)이 false면 NoAuthorizationException을 던져 작성자만 수정하게 합니다. 제목·본문 변경은 이 검사를 통과한 뒤 article.update()에서 일어납니다.",
       "type": "OX",
+      "code": null,
+      "evidence": {
+        "fileNo": 1,
+        "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
+      }
+    },
+    {
+      "conceptName": "@RestController와 요청 매핑",
+      "question": "(AU-1 AC6 회귀용, 파서가 버림) 원문에 없는 근거를 든 문항",
+      "choices": [
+        "/articles로 오는 HTTP 요청을 이 클래스의 메서드에 연결하고, 메서드가 돌려준 값을 응답 본문(JSON)으로 내보낸다",
+        "/articles 경로에 맞는 HTML 화면 템플릿을 찾아 서버에서 렌더링한 뒤 그 HTML을 응답으로 보낸다",
+        "articles 테이블과 클래스를 연결해 SQL 없이 저장하게 한다",
+        "/articles 요청에는 로그인 검사를 하지 않도록 보안 설정을 끈다"
+      ],
+      "answerIndex": 0,
+      "explanation": "@RestController는 메서드의 반환값을 뷰 이름이 아니라 응답 본문으로 쓰게 하고, 클래스의 @RequestMapping(path = \"/articles\")는 그 아래 메서드 주소의 앞부분이 됩니다. 테이블 매핑은 MyBatis 매퍼가, 인증 예외는 WebSecurityConfig가 맡습니다.",
+      "type": "MCQ",
+      "code": null,
+      "evidence": {
+        "fileNo": 1,
+        "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
+      },
+      "_mockQuote": "fabricated"
+    },
+    {
+      "conceptName": "@RestController와 요청 매핑",
+      "question": "(AU-1 AC6 회귀용, 파서가 버림) 이 동작을 하는 메서드 이름은?",
+      "choices": [
+        "createArticle",
+        "deleteArticle",
+        "findArticle",
+        "updateArticle"
+      ],
+      "answerIndex": 0,
+      "explanation": "@RestController는 메서드의 반환값을 뷰 이름이 아니라 응답 본문으로 쓰게 하고, 클래스의 @RequestMapping(path = \"/articles\")는 그 아래 메서드 주소의 앞부분이 됩니다. 테이블 매핑은 MyBatis 매퍼가, 인증 예외는 WebSecurityConfig가 맡습니다.",
+      "type": "MCQ",
       "code": null,
       "evidence": {
         "fileNo": 1,

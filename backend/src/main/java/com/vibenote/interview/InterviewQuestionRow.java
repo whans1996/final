@@ -14,6 +14,38 @@ public class InterviewQuestionRow {
     private InterviewEvidence[] evidence;
     private Long[] conceptIds;
 
+    /** 유형 (AU-1 AC42). 옛 행은 null이라 범주로 매핑한다 */
+    private InterviewQuestionType type;
+
+    /** 꼬리 질문 (AU-1 AC41). 옛 행은 null */
+    private InterviewFollowUp[] followUps;
+
+    public InterviewQuestionType getType() {
+        return type;
+    }
+
+    public void setType(InterviewQuestionType type) {
+        this.type = type;
+    }
+
+    /** 유형: 저장값, 없으면 범주의 기본 유형. */
+    public InterviewQuestionType shownType() {
+        return type != null ? type : InterviewQuestionType.of(category);
+    }
+
+    public InterviewFollowUp[] getFollowUps() {
+        return followUps;
+    }
+
+    public void setFollowUps(InterviewFollowUp[] followUps) {
+        this.followUps = followUps;
+    }
+
+    /** 꼬리 질문 목록 (없으면 빈 목록). */
+    public java.util.List<InterviewFollowUp> followUpList() {
+        return followUps == null ? java.util.List.of() : java.util.List.of(followUps);
+    }
+
     public Long getId() {
         return id;
     }

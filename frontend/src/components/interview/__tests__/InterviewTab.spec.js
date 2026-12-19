@@ -251,10 +251,12 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
       }),
     )
     const wrapper = await mountTab()
+    // AU-1 AC43: 목록(한 줄 접기)은 "전체 질문 보기"에서 보인다
+    await wrapper.get('[data-action="toggle-all-questions"]').trigger('click')
     const toggles = wrapper.findAll('[data-action="toggle-question"]')
     expect(toggles.map((t) => t.text().match(/^Q\d+/)[0])).toEqual(['Q1', 'Q2', 'Q3'])
     expect(toggles.map((t) => t.attributes('aria-expanded'))).toEqual(['true', 'false', 'false'])
-    expect(toggles[2].text()).toContain('한계와 개선')
+    expect(toggles[2].text()).toContain('개선')
     expect(toggles[2].text()).toContain('한계 1')
     expect(toggles[2].text()).not.toContain('자세히')
 
@@ -285,14 +287,18 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
       }),
     )
     const wrapper = await mountTab()
+    await wrapper.get('[data-action="toggle-all-questions"]').trigger('click')
     const states = wrapper.findAll('[data-answer-state]')
     expect(states.map((s) => s.attributes('data-answer-state'))).toEqual([
       'NONE',
       'GOOD',
       'PARTIAL',
     ])
-    expect(states[1].text()).toBe('■잘 답함')
-    expect(states[2].text()).toBe('◧일부')
+    // AU-1 AC51: 모양은 글자 ■ 대신 StateIcon(체크 원)이다
+    expect(states[1].text()).toBe('잘 답함')
+    expect(states[1].find('[data-state-icon="done"]').exists()).toBe(true)
+    expect(states[2].text()).toBe('일부')
+    expect(states[2].find('[data-state-icon="partial"]').exists()).toBe(true)
 
     const html = wrapper.html()
     const lastQuestion = html.lastIndexOf('data-question=')
@@ -504,7 +510,7 @@ describe('InterviewTab 남은 피드백 횟수 (F-28a AC12, Codex P2)', () => {
     // NU-2 AC4: 안내 줄은 질문 목록 위에 한 번만 있다
     const notes = wrapper.findAll('[data-remaining="INTERVIEW_FEEDBACK"]')
     expect(notes).toHaveLength(1)
-    expect(notes[0].text()).toBe('오늘 남은 피드백 1/10회 · 실패하거나 서버 오류면 차감하지 않아요')
+    expect(notes[0].text()).toBe('오늘 피드백 1회 남음 · 실패하거나 서버 오류면 차감하지 않아요')
     expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
@@ -709,6 +715,7 @@ describe('InterviewTab 리허설 시작 (NU-3 AC32)', () => {
   it('AC32 질문이 2개 이상이면 "리허설 시작"을 누를 수 있고, 누르면 목록 대신 리허설을 보이고 끝내면 목록을 다시 불러온다', async () => {
     interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
     const wrapper = await mountTab()
+    await wrapper.get('[data-action="toggle-all-questions"]').trigger('click')
 
     const start = wrapper.get('[data-action="start-rehearsal"]')
     expect(start.attributes('disabled')).toBeUndefined()
@@ -738,6 +745,57 @@ describe('InterviewTab 리허설 시작 (NU-3 AC32)', () => {
     expect(wrapper.get('[data-message="rehearsal-min"]').text()).toBe(
       '질문이 2개 이상이면 리허설을 할 수 있어요.',
     )
+    wrapper.unmount()
+  })
+})
+
+describe('InterviewTab 한 문제씩·생성 단계 (AU-1 AC43·AC47)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+  })
+
+  it('AU-1 AC43 질문은 한 번에 하나씩 진행 n / 전체와 "다음 질문"으로 보이고, "전체 질문 보기"로 목록을 연다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    const wrapper = await mountTab()
+    const slots = () =>
+      wrapper.findAll('[data-slot]').filter((s) => s.element.style.display !== 'none')
+
+    expect(wrapper.get('[data-role="question-progress"]').text()).toBe('1 / 3')
+    expect(slots().map((s) => s.attributes('data-slot'))).toEqual(['301'])
+    expect(wrapper.find('[data-action="prev-question"]').exists()).toBe(false)
+    // 지금 질문은 펼쳐 둔다
+    expect(slots()[0].find('[data-action="toggle-question"]').exists()).toBe(false)
+
+    await wrapper.get('[data-action="next-question"]').trigger('click')
+    expect(wrapper.get('[data-role="question-progress"]').text()).toBe('2 / 3')
+    expect(slots().map((s) => s.attributes('data-slot'))).toEqual(['302'])
+    await wrapper.get('[data-action="next-question"]').trigger('click')
+    expect(wrapper.find('[data-action="next-question"]').exists()).toBe(false)
+    await wrapper.get('[data-action="prev-question"]').trigger('click')
+    expect(wrapper.get('[data-role="question-progress"]').text()).toBe('2 / 3')
+
+    await wrapper.get('[data-action="toggle-all-questions"]').trigger('click')
+    expect(slots()).toHaveLength(3)
+    expect(wrapper.find('[data-role="question-progress"]').exists()).toBe(false)
+    expect(wrapper.get('[data-action="toggle-all-questions"]').text()).toBe('한 문제씩 보기')
+    wrapper.unmount()
+  })
+
+  it('AU-1 AC47 만드는 동안 단계(코드 읽기 → 질문 고르기 → 꼬리 질문 만들기)와 예상 시간을 보인다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(interview({ status: 'PENDING' }))
+    const wrapper = await mountTab()
+    const steps = wrapper.findAll('[data-role="pending-steps"] [data-step]')
+    expect(steps.map((s) => s.text())).toEqual(['코드 읽기', '질문 고르기', '꼬리 질문 만들기'])
+    // 지금 단계는 점선 원, 남은 단계는 빈 원 (AU-1 AC51 StateIcon)
+    expect(steps.map((s) => s.get('[data-state-icon]').attributes('data-state-icon'))).toEqual([
+      'partial',
+      'todo',
+      'todo',
+    ])
+    expect(steps[0].attributes('aria-current')).toBe('step')
+    expect(wrapper.get('[data-message="pending-estimate"]').text()).toContain('45초')
     wrapper.unmount()
   })
 })

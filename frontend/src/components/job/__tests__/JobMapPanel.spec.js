@@ -289,7 +289,7 @@ describe('JobMapPanel 직무 역량 지도 (WP-8 AC22·AC23·AC26)', () => {
     expect(rows[0].text()).toContain('DB엔지니어링 한 줄 설명')
   })
 
-  it('AC23 추천 직무를 누르면 희망 직무로 저장한 뒤 지도를 그린다', async () => {
+  it('AC23·AU-1 AC59 추천 직무를 누르면 저장하지 않고 그 직무 지도를 미리 보이고, 저장을 눌러야 희망 직무가 된다', async () => {
     jobsApi.fetchJobMap.mockResolvedValueOnce(EMPTY_MAP)
     usersApi.updateMe.mockResolvedValue({ id: 1, desiredJob: 'DB' })
     await mountPanel()
@@ -297,13 +297,36 @@ describe('JobMapPanel 직무 역량 지도 (WP-8 AC22·AC23·AC26)', () => {
     await wrapper.find('button[data-job-option="DB"]').trigger('click')
     await flushPromises()
 
-    expect(usersApi.updateMe).toHaveBeenCalledWith({ desiredJob: 'DB' })
-    expect(jobsApi.fetchJobMap).toHaveBeenCalledTimes(2)
+    expect(usersApi.updateMe).not.toHaveBeenCalled()
+    expect(jobsApi.fetchJobMap).toHaveBeenLastCalledWith('DB', expect.anything())
     expect(wrapper.findAll('[data-station]')).toHaveLength(4)
+    expect(wrapper.get('[data-role="job-preview"]').text()).toContain('미리 보는 중이에요')
+
+    await wrapper.get('[data-action="save-job"]').trigger('click')
+    await flushPromises()
+    expect(usersApi.updateMe).toHaveBeenCalledWith({ desiredJob: 'DB' })
+    expect(wrapper.find('[data-role="job-preview"]').exists()).toBe(false)
   })
 
-  it('AC23 저장이 실패하면 서버 message를 보이고 빈 상태에 머문다', async () => {
-    jobsApi.fetchJobMap.mockResolvedValue(EMPTY_MAP)
+  it('AU-1 AC59 다른 직무를 보다가 희망 직무를 다시 고르면 미리 보기가 아니다', async () => {
+    await mountPanel()
+    jobsApi.fetchJobMap.mockResolvedValueOnce(
+      jobMap({ job: { code: 'UI_UX', name: '프론트엔드 개발자', subClass: 'UI/UX엔지니어링' } }),
+    )
+    await wrapper.find('select[data-role="other-job"]').setValue('UI_UX')
+    await flushPromises()
+    expect(wrapper.find('[data-role="job-preview"]').exists()).toBe(true)
+
+    jobsApi.fetchJobMap.mockResolvedValueOnce(jobMap())
+    await wrapper.find('select[data-role="other-job"]').setValue('DB')
+    await flushPromises()
+
+    expect(jobsApi.fetchJobMap).toHaveBeenLastCalledWith(undefined, expect.anything())
+    expect(wrapper.find('[data-role="job-preview"]').exists()).toBe(false)
+  })
+
+  it('AC23 저장이 실패하면 서버 message를 보이고 미리 보기에 머문다', async () => {
+    jobsApi.fetchJobMap.mockResolvedValueOnce(EMPTY_MAP)
     usersApi.updateMe.mockRejectedValue(
       apiError(400, { code: 'COMMON_400', message: '희망 직무는 6개 중 하나예요.' }),
     )
@@ -311,9 +334,11 @@ describe('JobMapPanel 직무 역량 지도 (WP-8 AC22·AC23·AC26)', () => {
 
     await wrapper.find('button[data-job-option="DB"]').trigger('click')
     await flushPromises()
+    await wrapper.get('[data-action="save-job"]').trigger('click')
+    await flushPromises()
 
     expect(wrapper.find('[role="alert"]').text()).toContain('희망 직무는 6개 중 하나예요.')
-    expect(wrapper.findAll('button[data-job-option]')).toHaveLength(3)
+    expect(wrapper.find('[data-role="job-preview"]').exists()).toBe(true)
   })
 
   it('AC23 모두 score 0이면 추천 없이 6개 직무 목록만 보인다', async () => {

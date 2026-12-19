@@ -71,7 +71,9 @@ describe('WrongNoteView (L-1b SC-27)', () => {
 
     const { wrapper } = await mountView()
 
-    expect(wrapper.find('[data-message="total"]').text()).toBe('다시 볼 문항 3개')
+    // AU-1 AC34: 제목 한 겹 "오답 노트 3문항"
+    expect(wrapper.find('[data-message="total"]').text()).toBe('3문항')
+    expect(wrapper.get('[data-role="wrong-title"]').text()).toContain('오답 노트')
     expect(wrapper.find('[data-message="truncated"]').exists()).toBe(false)
     const groups = wrapper.findAll('[data-group]')
     expect(groups.map((g) => g.attributes('data-group'))).toEqual(['57', 'none'])
@@ -136,7 +138,7 @@ describe('WrongNoteView (L-1b SC-27)', () => {
 
     const { wrapper } = await mountView()
 
-    expect(wrapper.find('[data-message="total"]').text()).toBe('다시 볼 문항 230개')
+    expect(wrapper.find('[data-message="total"]').text()).toBe('230문항')
     expect(wrapper.find('[data-message="truncated"]').text()).toBe('최근 200개를 보여 줘요.')
   })
 
@@ -236,9 +238,8 @@ describe('WrongNoteView 빨간 펜 (NU-1f AC-F3)', () => {
   // 내 답 줄(RedPen strike)은 겉 상자를 왼→오로 잘라 펼친다(vn-wipe). 그리기 전에는 clip-path로 다 가린다
   const strikeOf = (entry) =>
     entry.get('[data-selected] [data-role="pen-wipe"]').attributes('style') ?? ''
-  const ringOf = (entry) => entry.get('[data-answer] [data-role="answer-ring"] path')
 
-  it('NU1f AC-F3 들어오면 내 답에 빨간 줄, 정답 칸에 초록 ○ 고리가 그려지고 글자가 함께 있다', async () => {
+  it('NU1f AC-F3 AU-1 AC34 들어오면 내 답에 빨간 줄, 정답 칸은 손그림 고리 대신 체크 아이콘·초록 칸이다', async () => {
     const { wrapper } = await mountView()
     const entry = wrapper.get('[data-wrong-note="22"]')
 
@@ -246,45 +247,51 @@ describe('WrongNoteView 빨간 펜 (NU-1f AC-F3)', () => {
     expect(entry.get('[data-selected] [data-variant="strike"] svg').classes()).toContain('text-pen')
     expect(entry.get('[data-selected]').text()).toContain('내 답 (오답)')
 
-    const ring = entry.get('[data-answer] [data-role="answer-ring"]')
-    expect(ring.attributes('aria-hidden')).toBe('true')
-    expect(ring.classes()).toContain('text-ok')
-    expect(ringOf(entry).attributes('style')).toContain('vn-draw')
-    // pathLength 대시를 화면 기준으로 자르는 non-scaling-stroke를 쓰지 않는다 (넓은 칸에서 고리가 끊겼다, NU-1f 화면 점검)
-    expect(ringOf(entry).attributes('vector-effect')).toBeUndefined()
-    expect(entry.get('[data-answer]').text()).toContain('정답')
-    // 다른 선지에는 표시가 없다
-    expect(entry.findAll('[data-role="pen-stroke"]')).toHaveLength(2)
+    expect(entry.find('[data-role="answer-ring"]').exists()).toBe(false)
+    const answer = entry.get('[data-answer]')
+    expect(answer.classes()).toEqual(expect.arrayContaining(['border-ok', 'bg-success-soft']))
+    const check = answer.get('[data-role="answer-check"]')
+    expect(check.text()).toContain('정답')
+    expect(check.find('svg[aria-hidden="true"]').exists()).toBe(true)
+    // 손그림 획은 내 답 줄 하나뿐이다
+    expect(entry.findAll('[data-role="pen-stroke"]')).toHaveLength(1)
   })
 
-  it('NU1f AC-F3 화면 밖 항목은 들어올 때 한 번 그리고, 다시 나가도 지우지 않는다', async () => {
+  it('NU1f AC-F3 화면 밖 항목은 들어올 때 한 번 긋고, 다시 나가도 지우지 않는다', async () => {
     const observers = mockIntersectionObserver()
     const { wrapper } = await mountView()
     const entry = wrapper.get('[data-wrong-note="22"]')
     expect(strikeOf(entry)).toContain('clip-path')
     expect(strikeOf(entry)).not.toContain('vn-wipe')
-    expect(ringOf(entry).attributes('style')).not.toContain('vn-draw')
 
     const observer = observers.find((o) => [...o.targets].includes(entry.element))
     observer.emit(true)
     await flushPromises()
     expect(strikeOf(entry)).toContain('vn-wipe')
-    expect(ringOf(entry).attributes('style')).toContain('vn-draw')
 
     observer.emit(false)
     await flushPromises()
-    expect(ringOf(entry).attributes('style')).toContain('stroke-dashoffset: 0')
     expect(strikeOf(entry)).toContain('vn-wipe')
   })
 
-  it('NU1f AC-G3 동작 줄이기면 줄과 고리가 끝 상태로 바로 보인다', async () => {
+  it('NU1f AC-G3 동작 줄이기면 줄이 끝 상태로 바로 보인다', async () => {
     mockMatchMedia(REDUCED)
     const { wrapper } = await mountView()
     const entry = wrapper.get('[data-wrong-note="22"]')
     expect(strikeOf(entry)).not.toContain('clip-path')
     expect(strikeOf(entry)).not.toContain('animation')
-    expect(ringOf(entry).attributes('style')).toContain('stroke-dashoffset: 0')
-    expect(ringOf(entry).attributes('style')).not.toContain('animation')
+  })
+
+  it('AU-1 AC34 OX 문항에는 "이 문항 다시 풀기"가 없고 객관식에는 있다', async () => {
+    const data = note()
+    data.groups[0].items[0].type = 'OX'
+    quizzesApi.fetchWrongNotes.mockResolvedValue(data)
+    const { wrapper } = await mountView()
+    const ox = data.groups[0].items[0].questionId
+    expect(wrapper.find(`[data-wrong-note="${ox}"] [data-action="retry-quiz"]`).exists()).toBe(
+      false,
+    )
+    expect(wrapper.findAll('[data-action="retry-quiz"]').length).toBeGreaterThan(0)
   })
 })
 

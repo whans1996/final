@@ -14,6 +14,7 @@
 // 없으면 "이 개념을 내 말로 설명해 보세요". 개념 요약(답이 되는 정의)은 앞면에서 빼 뒷면 맨 위로 옮기고, 그 아래 "내 코드에서 보기"
 // 링크(퀴즈 근거와 같은 분석 파일 탭 주소, EvidenceLink)를 둔다.
 // NU-3 AC9: 복습 한 화면(ReviewHubView)의 "오늘" 탭으로 embedded일 때는 제목이 h2이고 바깥 폭·여백과 "복습 계획" 링크를 뺀다(탭이 대신한다).
+import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchTodayReview, gradeReviewPlan, undoGrade } from '@/api/reviewPlans'
@@ -122,10 +123,17 @@ async function load() {
   }
 }
 
+// AU-1 AC39: 빈 화면 추천을 고르는 진행 상태 (learning-summary onboarding). 모르면 분석은 있고 퀴즈는 안 푼 것으로 본다
+const progress = ref({ analyzed: true, quizzed: false })
+
 async function loadContinueQuiz() {
   try {
     const summary = await fetchLearningSummary()
     continueQuiz.value = summary.continueQuizzes?.[0] ?? null
+    progress.value = {
+      analyzed: summary.onboarding?.analyzed ?? true,
+      quizzed: summary.onboarding?.quizzed ?? false,
+    }
   } catch {
     continueQuiz.value = null
   }
@@ -229,7 +237,10 @@ load()
 <template>
   <section :class="props.embedded ? undefined : 'mx-auto max-w-[1180px]'">
     <header class="mb-4">
-      <component :is="props.embedded ? 'h2' : 'h1'" class="text-2xl font-bold text-text"
+      <!-- AU-1 AC38: 복습 한 화면 안에서는 탭 이름이 제목을 대신한다 -->
+      <component
+        :is="props.embedded ? 'h2' : 'h1'"
+        :class="props.embedded ? 'sr-only' : 'text-2xl font-bold text-text'"
         >오늘 복습</component
       >
       <p class="mt-1 mb-0 flex items-baseline gap-3 text-sm text-text-muted">
@@ -251,18 +262,44 @@ load()
       @retry="load"
     >
       <template #empty-action>
-        <BaseButton
-          v-if="continueQuiz"
-          variant="secondary"
-          :to="`/analyses/${continueQuiz.analysisId}/quiz`"
-          data-action="continue-quiz"
-        >
-          퀴즈 이어서 풀기 · {{ continueQuiz.analysisTitle }}
-        </BaseButton>
-        <!-- 이슈 466: 풀 퀴즈도 없으면 분석 목록(→ 상세 → 다시 여기)으로 돌리지 않고 면접 준비를 권한다 -->
-        <BaseButton v-else variant="secondary" to="/interview" data-action="empty-interview">
-          면접 질문에 답해 보기
-        </BaseButton>
+        <!-- AU-1 AC39: 분석 없음 → 분석 요청, 분석만 있음 → 퀴즈 풀기, 퀴즈를 풀었음 → 오답 노트. 면접은 분석이 있을 때만 -->
+        <div class="flex flex-wrap justify-center gap-2" data-role="empty-next">
+          <BaseButton
+            v-if="!progress.analyzed"
+            variant="secondary"
+            to="/analyses/new"
+            data-action="empty-analyze"
+          >
+            분석 요청하기
+          </BaseButton>
+          <BaseButton
+            v-else-if="continueQuiz && !progress.quizzed"
+            variant="secondary"
+            :to="`/analyses/${continueQuiz.analysisId}/quiz`"
+            data-action="continue-quiz"
+          >
+            퀴즈 이어서 풀기 · {{ continueQuiz.analysisTitle }}
+          </BaseButton>
+          <BaseButton
+            v-else-if="!progress.quizzed"
+            variant="secondary"
+            to="/analyses"
+            data-action="empty-quiz"
+          >
+            퀴즈 풀기
+          </BaseButton>
+          <BaseButton v-else variant="secondary" to="/review?tab=wrong" data-action="empty-wrong">
+            오답 노트 보기
+          </BaseButton>
+          <BaseButton
+            v-if="progress.analyzed"
+            variant="ghost"
+            to="/interview"
+            data-action="empty-interview"
+          >
+            면접 질문에 답해 보기
+          </BaseButton>
+        </div>
       </template>
 
       <!-- 본문 최대 폭(1080) 안이라 카드 칸을 820으로 묶으면 aside가 116px로 좁아진다. aside를 17.5rem으로 고정한다 (QuizView와 같다) -->
@@ -471,7 +508,10 @@ load()
               :data-order-state="row.state"
               :aria-current="row.state === 'current' ? 'step' : undefined"
             >
-              <span class="font-mono text-text-muted" aria-hidden="true">{{ row.mark }}</span>
+              <StateIcon v-if="row.state !== 'current'" :state="row.state" />
+              <span v-else class="font-mono text-text-muted" aria-hidden="true">{{
+                row.mark
+              }}</span>
               <span class="min-w-0 flex-1 break-words">{{ row.name }}</span>
               <span class="shrink-0 text-sm font-normal text-text-muted">{{ row.note }}</span>
             </li>

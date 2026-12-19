@@ -194,6 +194,10 @@ describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
     const button = () => wrapper.find('button[type="submit"]')
 
     expect(wrapper.find('input[name="inviteCode"]').exists()).toBe(true)
+    // AU-1 AC64: 초대 코드 칸 설명은 랜딩 안내와 같은 말
+    expect(wrapper.get('[data-field="inviteCode"]').text()).toContain(
+      '지금은 초대 코드로 가입해요. 코드는 팀장·강사에게 받아요.',
+    )
     expect(button().attributes('disabled')).toBeDefined()
     await wrapper.find('input[name="agreeTerms"]').setValue(true)
     expect(button().attributes('disabled')).toBeDefined()

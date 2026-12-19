@@ -243,7 +243,9 @@ public class InterviewService {
                                                                 new InterviewResponse.ConceptRef(
                                                                         id, visible.get(id)))
                                                 .toList(),
-                                        answers.getOrDefault(q.getId(), List.of())))
+                                        answers.getOrDefault(q.getId(), List.of()),
+                                        q.shownType(),
+                                        q.followUpList()))
                 .toList();
     }
 

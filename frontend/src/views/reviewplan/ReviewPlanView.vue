@@ -410,7 +410,10 @@ watch(
 
 <template>
   <section :class="props.embedded ? 'max-w-[760px]' : 'mx-auto max-w-[760px]'">
-    <component :is="props.embedded ? 'h2' : 'h1'" class="mb-4">복습 계획</component>
+    <!-- AU-1 AC38: 복습 한 화면 안에서는 탭 이름이 제목을 대신한다 (읽기 프로그램용 제목만 남김) -->
+    <component :is="props.embedded ? 'h2' : 'h1'" :class="props.embedded ? 'sr-only' : 'mb-4'"
+      >복습 계획</component
+    >
     <p class="text-sm text-text-muted">
       틀린 문항은
       <RouterLink to="/review?tab=wrong" data-action="wrong-notes">오답 노트</RouterLink>에서 다시
@@ -456,8 +459,12 @@ watch(
       data-section="ncs-add"
       @toggle="onNcsAddToggle"
     >
-      <summary class="cursor-pointer font-semibold" data-action="open-ncs-add">
-        능력단위로 담기
+      <summary
+        class="cursor-pointer font-semibold"
+        data-action="open-ncs-add"
+        title="직무 능력(NCS 능력단위)을 고르면 그 능력과 이어진 카드를 최대 5장 복습 계획에 넣어요"
+      >
+        직무 능력별로 담기
       </summary>
       <!-- 처음 열 때 마운트해 능력단위 목록을 그때 부른다 (닫힌 details도 내용을 렌더링한다) -->
       <div v-if="ncsAddOpened" class="mt-3">

@@ -62,7 +62,9 @@ const orphanDeleted = computed(() => {
 
 const fileName = (path) => path.slice(path.lastIndexOf('/') + 1)
 // 모듈 이름은 LLM 요약이 없거나 실패하면 null이다 (BE Module.name nullable). 폴더 이름으로 대신한다 (PR 리뷰)
-const moduleName = (m) => m.name || fileName(m.key.replace(/\/+$/, '')) || m.key
+// AU-1 AC26: 내부 키(`be/web@API`)의 층 접미사는 보이지 않는다. 표시 이름만
+const plainKey = (key) => key.replace(/@[A-Z_]+$/, '').replace(/\/+$/, '')
+const moduleName = (m) => m.name || fileName(plainKey(m.key)) || plainKey(m.key)
 
 // V12__x.sql·V1_2__y.sql 같은 Flyway 이름의 버전 (없으면 맨 뒤)
 function version(name) {
@@ -186,7 +188,6 @@ const guessBox = (grounded, summary) => (summary && !grounded ? 'border-dashed' 
               }}</BaseBadge>
             </span>
             <span v-if="m.summary" class="text-sm text-text-muted">{{ m.summary }}</span>
-            <code class="text-xs text-text-muted">{{ m.key }}</code>
           </button>
 
           <ul

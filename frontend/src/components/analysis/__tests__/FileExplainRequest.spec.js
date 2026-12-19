@@ -54,7 +54,7 @@ describe('FileExplainRequest (F-28b AC12·AC13)', () => {
     expect(button(wrapper).text()).toBe('AI 설명 받기')
     expect(button(wrapper).attributes('disabled')).toBeUndefined()
     const note = wrapper.find('[data-remaining="FILE_EXPLANATION"]')
-    expect(note.text()).toBe('오늘 남은 파일 설명 13/20회 · 실패하거나 서버 오류면 차감하지 않아요')
+    expect(note.text()).toBe('오늘 파일 설명 13회 남음 · 실패하거나 서버 오류면 차감하지 않아요')
     expect(button(wrapper).attributes('aria-describedby')).toBe(note.attributes('id'))
   })
 

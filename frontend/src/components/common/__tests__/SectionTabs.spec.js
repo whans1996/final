@@ -31,17 +31,17 @@ const tabs = (wrapper) => wrapper.findAll('a').map((a) => [a.text(), a.attribute
 const current = (wrapper) => wrapper.findAll('a[aria-current="page"]').map((a) => a.text())
 
 describe('SectionTabs (NU-3 AC8)', () => {
-  it('AC8 내 프로젝트 묶음 탭 줄은 nav[data-section-tabs]의 링크 "분석 기록·프로젝트·샘플"이다', async () => {
+  it('AC8 내 프로젝트 묶음 탭 줄은 nav[data-section-tabs]의 링크 "전체 분석·저장소별 버전·샘플"이다 (AU-1 AC58)', async () => {
     const { wrapper } = await mountTabs('projects', '/projects')
     const nav = wrapper.get('nav[data-section-tabs="projects"]')
 
     expect(nav.attributes('aria-label')).toBe('내 프로젝트 화면')
     expect(tabs(wrapper)).toEqual([
-      ['분석 기록', '/analyses'],
-      ['프로젝트', '/projects'],
+      ['전체 분석', '/analyses'],
+      ['저장소별 버전', '/projects'],
       ['샘플', '/samples'],
     ])
-    expect(current(wrapper)).toEqual(['프로젝트'])
+    expect(current(wrapper)).toEqual(['저장소별 버전'])
   })
 
   it('AC8 커뮤니티 묶음 탭 줄은 "글·공개 분석·소식·챌린지"이고 지금 화면만 aria-current다', async () => {

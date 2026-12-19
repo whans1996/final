@@ -19,35 +19,35 @@ const props = defineProps({
 
 const TEXT = {
   ANALYSIS: {
-    remaining: (i) => `오늘 남은 분석 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
+    remaining: (i) => `오늘 분석 ${i.remaining}회 남음 · ${NO_CHARGE_NOTE}`,
     exhausted: '오늘 분석 횟수를 모두 썼어요. 내일 다시 요청할 수 있어요.',
   },
   INTERVIEW_FEEDBACK: {
-    remaining: (i) => `오늘 남은 피드백 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
+    remaining: (i) => `오늘 피드백 ${i.remaining}회 남음 · ${NO_CHARGE_NOTE}`,
     exhausted: '오늘 피드백 횟수를 모두 썼어요. 내일 다시 받을 수 있어요.',
   },
   FILE_EXPLANATION: {
-    remaining: (i) => `오늘 남은 파일 설명 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
+    remaining: (i) => `오늘 파일 설명 ${i.remaining}회 남음 · ${NO_CHARGE_NOTE}`,
     exhausted: '오늘 파일 설명 횟수를 모두 썼어요. 내일 다시 받을 수 있어요.',
   },
   // WP-7 AC33: 내 말로 설명하기 피드백
   SELF_EXPLANATION: {
-    remaining: (i) => `오늘 남은 설명 피드백 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
+    remaining: (i) => `오늘 설명 피드백 ${i.remaining}회 남음 · ${NO_CHARGE_NOTE}`,
     exhausted: '오늘 설명 피드백 횟수를 모두 썼어요. 내일 다시 받을 수 있어요.',
   },
   // WP-9 AC22: 자소서 확인·쓸 거리 찾기를 합쳐 센다
   COVER_LETTER: {
-    remaining: (i) => `오늘 남은 자소서 확인 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
+    remaining: (i) => `오늘 자소서 확인 ${i.remaining}회 남음 · ${NO_CHARGE_NOTE}`,
     exhausted: '오늘 자소서 확인 횟수를 모두 썼어요. 내일 다시 확인할 수 있어요.',
   },
   // WP-11 AC30: 코드 질문
   QA: {
-    remaining: (i) => `오늘 남은 질문 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
+    remaining: (i) => `오늘 질문 ${i.remaining}회 남음 · ${NO_CHARGE_NOTE}`,
     exhausted: '오늘 코드 질문 횟수를 모두 썼어요. 내일 다시 물을 수 있어요.',
   },
   // 이슈 458: 실행 흐름 만들기·다시 만들기 (지운 흐름도 센다)
   FLOW: {
-    remaining: (i) => `오늘 남은 실행 흐름 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
+    remaining: (i) => `오늘 실행 흐름 ${i.remaining}회 남음 · ${NO_CHARGE_NOTE}`,
     exhausted: '오늘 실행 흐름 만들기 횟수를 모두 썼어요. 내일 다시 만들 수 있어요.',
   },
 }

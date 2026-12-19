@@ -91,6 +91,58 @@ class LearningCalendarApiTest extends QuizTestSupport {
         calendar(u, "2026-11").andExpect(status().isOk());
     }
 
+    private ResultActions heatmap(long userId, String weeks) throws Exception {
+        var req =
+                get("/api/users/me/learning-heatmap")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(userId));
+        return mockMvc.perform(weeks == null ? req : req.param("weeks", weeks));
+    }
+
+    @Test
+    void AU1_AC50_히트맵은_12주_전_월요일부터_오늘까지_퀴즈_복습이_있는_날만_준다() throws Exception {
+        long u = learner("au1heat");
+        // 12주 범위 밖(첫 월요일 2026-08-31 전날)은 빠진다
+        jdbc.update(
+                "INSERT INTO learning_days (user_id, day, quiz_count, review_count, read_count)"
+                        + " VALUES (?, '2026-08-30', 5, 0, 0), (?, '2026-08-31', 1, 0, 0)",
+                u,
+                u);
+
+        heatmap(u, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.from").value("2026-08-31"))
+                .andExpect(jsonPath("$.to").value("2026-11-19"))
+                .andExpect(
+                        jsonPath("$.days[*].date")
+                                .value(
+                                        contains(
+                                                "2026-08-31",
+                                                "2026-11-15",
+                                                "2026-11-18",
+                                                "2026-11-19")))
+                .andExpect(jsonPath("$.days[*].quiz").value(contains(1, 2, 1, 2)))
+                .andExpect(jsonPath("$.days[*].review").value(contains(0, 0, 1, 1)));
+
+        heatmap(u, "1")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.from").value("2026-11-16"))
+                .andExpect(jsonPath("$.days", hasSize(2)));
+    }
+
+    @Test
+    void AU1_AC50_히트맵_주_수가_1_26_밖이거나_정수가_아니면_400_로그인_안_했으면_401() throws Exception {
+        long u = learner("au1heat400");
+        for (String weeks : new String[] {"0", "27", "abc"}) {
+            heatmap(u, weeks)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("COMMON_400"))
+                    .andExpect(jsonPath("$.details.weeks").isString());
+        }
+        mockMvc.perform(get("/api/users/me/learning-heatmap"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_401"));
+    }
+
     @Test
     void WP7_AC23_로그인하지_않으면_401() throws Exception {
         mockMvc.perform(get("/api/users/me/learning-calendar"))

@@ -270,4 +270,56 @@ class ExplainPromptsTest {
                 .contains("POST /api/admin/notices (admin/NoticeController.java)")
                 .doesNotContain("?");
     }
+
+    private static final String LICENSED =
+            """
+            /*
+             * Copyright 2024 Example. Licensed under the Apache License 2.0.
+             */
+            package com.x.web;
+
+            import java.util.List;
+            import org.springframework.web.bind.annotation.RestController;
+
+            /** 글 API. */
+            @RestController
+            public class ArticleController {
+                BODY
+            }
+            """;
+
+    @Test
+    void AU1_AC12_상한을_넘는_파일은_앞_라이선스와_import를_빼고_본문부터_준다() {
+        String content = LICENSED.replace("BODY", "x".repeat(200));
+
+        String block =
+                ExplainPrompts.fileBlock(
+                        1, "web/ArticleController.java", "controller", content, 150);
+
+        assertThat(block)
+                .contains("// (앞 import·라이선스 8줄 생략. 아래는 원문 9줄부터)\n/** 글 API. */")
+                .doesNotContain("Copyright", "import java.util.List");
+    }
+
+    @Test
+    void AU1_AC12_상한_안이거나_앞머리가_없으면_그대로다() {
+        String small = LICENSED.replace("BODY", "int a;");
+        assertThat(ExplainPrompts.bodyFirst(small, 6000)).isEqualTo(small);
+        String plain = "public class A {\n" + "x".repeat(300) + "\n}";
+        assertThat(ExplainPrompts.bodyFirst(plain, 100)).isEqualTo(plain);
+    }
+
+    @Test
+    void AU1_AC12_라이선스가_아닌_머리_주석은_import가_뒤에_없으면_남긴다() {
+        List<String> lines = List.of("/** 앱 진입점. */", "public class App {}");
+        assertThat(ExplainPrompts.headerLines(lines)).isZero();
+        List<String> licenseOnly = List.of("// SPDX-License-Identifier: MIT", "", "const a = 1;");
+        assertThat(ExplainPrompts.headerLines(licenseOnly)).isEqualTo(2);
+    }
+
+    @Test
+    void AU1_AC12_번호_붙은_코드에서도_앞_라이선스_주석을_빼고_번호는_원문대로다() {
+        String numbered = ExplainPrompts.numberCodeLines(LICENSED.replace("BODY", "int a;"));
+        assertThat(numbered).startsWith("9: /** 글 API. */").doesNotContain("Copyright");
+    }
 }

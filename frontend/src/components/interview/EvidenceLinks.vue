@@ -17,6 +17,8 @@ const props = defineProps({
   mark: { type: Boolean, default: false },
   /** 파일이름:a–b로 짧게 (전체 경로는 title, NU-3 AC28) */
   short: { type: Boolean, default: false },
+  /** 칩 끝에 "코드 보기"를 붙인다 (AU-1 AC46, 면접 질문 카드) */
+  viewLabel: { type: Boolean, default: false },
 })
 
 function fullTitle(evidence) {
@@ -50,7 +52,12 @@ function evidenceTo(evidence) {
       <span v-if="mark" class="me-1.5 font-sans"
         ><EvidenceMark kind="code" data-grade="CODE"
       /></span>
-      <span v-if="short" class="whitespace-nowrap">{{ shortEvidenceLabel(item) }}</span>
+      <span v-if="short" class="whitespace-nowrap">{{ shortEvidenceLabel(item) }}</span><span
+        v-if="viewLabel"
+        class="ms-1.5 font-sans text-primary underline"
+        data-role="view-code"
+        >코드 보기</span
+      >
       <template v-else
         ><FilePath :path="item.path" /><span class="whitespace-nowrap"
           >:{{ lineLabel(item) }}</span

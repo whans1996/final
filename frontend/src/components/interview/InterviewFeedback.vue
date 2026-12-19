@@ -15,6 +15,7 @@ import RedPen from '@/components/motion/RedPen.vue'
 import { useInView } from '@/composables/useInView'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { gradeLabel } from '@/utils/interviewFormat'
+import { ELEMENTS } from '@/components/interview/interviewFlow'
 import { reviewLabel } from '@/utils/quizFormat'
 
 const props = defineProps({
@@ -241,6 +242,44 @@ onBeforeUnmount(stopTimer)
             {{ error.concept.name }}
           </RouterLink>
         </div>
+      </div>
+
+      <!-- AU-1 AC44: 답에 들어갈 3요소 (옛 피드백은 elements가 없어 감춘다). 표시는 ○·／ 글자와 "들어감·빠짐"을 함께 -->
+      <div v-if="feedback.elements" class="flex flex-col gap-1" data-section="elements">
+        <h5 class="text-sm font-semibold">답에 들어갈 3요소</h5>
+        <p
+          v-if="feedback.conclusionFirst === false"
+          class="text-sm wrap-anywhere"
+          data-message="conclusion-first"
+        >
+          <span class="font-semibold">결론 먼저</span> 첫 문장에 답의 결론을 말하고 근거를 이어
+          보세요.
+        </p>
+        <ul class="flex flex-col gap-1 text-sm">
+          <li
+            v-for="item in ELEMENTS"
+            :key="item.key"
+            class="wrap-anywhere"
+            :data-element="item.key"
+            :data-met="feedback.elements[item.key] ? 'true' : 'false'"
+          >
+            <span
+              aria-hidden="true"
+              class="me-1 font-num"
+              :class="feedback.elements[item.key] ? 'text-ok' : 'text-pen'"
+              >{{ feedback.elements[item.key] ? '○' : '／' }}</span><span class="font-semibold">{{
+              item.label
+            }}</span>
+            <span class="text-text-muted">({{ item.hint }})</span>
+            {{ feedback.elements[item.key] ? '들어감' : '빠짐' }}
+            <span
+              v-if="!feedback.elements[item.key] && feedback.elementTips?.[item.key]"
+              class="block ps-5 text-text-muted"
+              data-role="element-tip"
+              >예: {{ feedback.elementTips[item.key] }}</span
+            >
+          </li>
+        </ul>
       </div>
 
       <div class="flex flex-col gap-1" data-section="advice">

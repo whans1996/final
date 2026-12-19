@@ -5,6 +5,7 @@ import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.team.TeamProjectUnderstandingCalculator.Member;
 import com.vibenote.team.domain.DayScore;
 import com.vibenote.team.domain.MemberActivity;
+import com.vibenote.team.domain.MemberDay;
 import com.vibenote.team.domain.TeamMember;
 import com.vibenote.team.domain.TeamProject;
 import com.vibenote.team.dto.CorrectCountResponse;
@@ -17,6 +18,7 @@ import com.vibenote.team.dto.TeamProjectMemberResponse;
 import com.vibenote.team.dto.TeamProjectRefResponse;
 import com.vibenote.team.dto.TeamStatusResponse;
 import com.vibenote.team.dto.TeamStatusSummaryResponse;
+import com.vibenote.team.dto.TeamWeekResponse;
 import com.vibenote.user.UserService;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -25,8 +27,10 @@ import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +48,10 @@ public class TeamStatusService {
     static final String DAYS_INVALID = "기간은 7일 또는 30일만 고를 수 있습니다.";
     static final String PROJECT_INVALID = "팀 프로젝트 ID는 1 이상의 숫자여야 합니다.";
     static final int DRAWER_WEEKS = 4;
+
+    /** 팀 현황 주간 추이 주 수 (AU-1 AC50) */
+    static final int WEEKLY_WEEKS = 4;
+
     static final int WEAK_CONCEPTS = 3;
 
     private final TeamMapper teamMapper;
@@ -153,8 +161,9 @@ public class TeamStatusService {
                                                 owned.getOrDefault(m.getUserId(), List.of()),
                                                 understandingByUser.get(m.getUserId())))
                         .toList();
+        List<TeamWeekResponse> weekly = summary.totalsHidden() ? null : weekly(teamId, teamMembers);
         return new TeamStatusResponse(
-                period, from, to, summary, projects, teamProjectId, rows, map);
+                period, from, to, summary, projects, teamProjectId, rows, map, weekly);
     }
 
     /**
@@ -193,6 +202,30 @@ public class TeamStatusService {
         }
         return new MemberStatusResponse(
                 weeks, teamStatusMapper.findWeakConcepts(targetId, from, to, WEAK_CONCEPTS));
+    }
+
+    /** 이번 주를 포함한 최근 4주(KST 월요일 시작, 오래된 순) 팀 퀴즈·복습 수 (AU-1 AC50). 요약처럼 숨김 멤버는 세지 않는다. */
+    private List<TeamWeekResponse> weekly(long teamId, List<TeamMember> teamMembers) {
+        LocalDate thisMonday =
+                LocalDate.now(clock).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate from = thisMonday.minusWeeks(WEEKLY_WEEKS - 1L);
+        Set<Long> counted = new HashSet<>();
+        for (TeamMember m : teamMembers) {
+            if (m.getShareLevel().countsInTeam()) counted.add(m.getUserId());
+        }
+        int[] quiz = new int[WEEKLY_WEEKS];
+        int[] review = new int[WEEKLY_WEEKS];
+        for (MemberDay d : teamStatusMapper.findMemberDays(teamId, from, LocalDate.now(clock))) {
+            if (!counted.contains(d.userId())) continue;
+            int week = (int) (ChronoUnit.DAYS.between(from, d.day()) / 7);
+            quiz[week] += d.quiz();
+            review[week] += d.review();
+        }
+        List<TeamWeekResponse> weeks = new ArrayList<>();
+        for (int i = 0; i < WEEKLY_WEEKS; i++) {
+            weeks.add(new TeamWeekResponse(from.plusWeeks(i), quiz[i], review[i]));
+        }
+        return weeks;
     }
 
     private TeamStatusSummaryResponse summary(

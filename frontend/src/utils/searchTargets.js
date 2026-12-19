@@ -4,7 +4,7 @@
 export const SEARCH_TARGETS = [
   { key: 'concepts', label: '개념 카드', to: '/concepts', filters: ['category'] }, // GET /api/concepts
   { key: 'posts', label: '커뮤니티', to: '/community' }, // GET /api/posts
-  { key: 'analyses', label: '내 분석', to: '/analyses', auth: true }, // GET /api/analyses (WP-11 U6)
+  { key: 'analyses', label: '내 프로젝트', to: '/analyses', auth: true }, // GET /api/analyses (WP-11 U6)
 ]
 
 /** 로그인 여부에 맞는 검색 대상. 비회원에게는 auth 대상(내 분석)을 숨긴다 */

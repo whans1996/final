@@ -229,11 +229,14 @@ watch(
           variant="ghost"
           size="sm"
           data-action="cite-highlight"
+          title="코드에서 칠한 줄 범위를 내 설명의 근거로 붙여요"
           @click="addHighlight"
         >
           칠한 줄 근거로 넣기
         </BaseButton>
+        <!-- AU-1 AC32: 줄 범위 칸에 보이는 라벨 -->
         <label class="flex items-center gap-1 text-xs text-text-muted">
+          시작 줄
           <input
             v-model.number="startInput"
             type="number"
@@ -243,7 +246,9 @@ watch(
             aria-label="근거 시작 줄"
             data-field="cite-start"
           />
-          ~
+        </label>
+        <label class="flex items-center gap-1 text-xs text-text-muted">
+          끝 줄
           <input
             v-model.number="endInput"
             type="number"
@@ -253,7 +258,6 @@ watch(
             aria-label="근거 끝 줄"
             data-field="cite-end"
           />
-          줄
         </label>
         <BaseButton
           type="button"
@@ -261,6 +265,7 @@ watch(
           size="sm"
           :disabled="startInput == null"
           data-action="cite-lines"
+          title="적은 줄 범위를 내 설명의 근거로 붙여요"
           @click="addChip(startInput, endInput ?? startInput)"
         >
           근거로 넣기

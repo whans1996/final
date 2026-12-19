@@ -132,6 +132,13 @@ public class EvidenceLocator {
                 return new LineRange(lineOf.get(at), lineOf.get(at + needle.length() - 1));
             }
         }
+        // AU-1 AC2: 생략 표시로 줄이거나 줄을 건너뛴 인용은 첫 조각부터 끝 조각까지
+        for (String candidate : List.of(QuizEvidence.stripLineNumbers(raw), raw)) {
+            int[] span = QuizEvidence.match(haystack, QuizEvidence.pieces(candidate));
+            if (span != null) {
+                return new LineRange(lineOf.get(span[0]), lineOf.get(span[1] - 1));
+            }
+        }
         return null;
     }
 }

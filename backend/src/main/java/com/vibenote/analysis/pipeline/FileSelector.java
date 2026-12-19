@@ -42,6 +42,14 @@ public final class FileSelector {
     private static final Pattern CONFIGURATION_ANNOTATION =
             Pattern.compile("@(?:\\w+\\.)*Configuration\\b");
 
+    /** 설정 클래스 이름 (AU-1 AC25): {@code *AutoConfiguration}·{@code *Configuration}·{@code *Config}. */
+    private static final Pattern CONFIG_CLASS_NAME =
+            Pattern.compile(".+(?:AutoConfiguration|Configuration|Config)\\.java");
+
+    /** 요청·응답 DTO 이름 (AU-1 AC25). */
+    private static final Pattern DTO_NAME =
+            Pattern.compile(".+(?:Request|Response|Dto|DTO)\\.java");
+
     private static final Pattern DOMAIN_ANNOTATION =
             Pattern.compile("@(?:\\w+\\.)*(?:Entity|Table)\\b");
 
@@ -141,6 +149,15 @@ public final class FileSelector {
         }
 
         String code = lower.endsWith(".java") && content != null ? JavaComments.strip(content) : "";
+        // AU-1 AC25: 자동 설정·설정 클래스와 요청·응답 DTO는 컨트롤러 이름·어노테이션이 섞여도 컨트롤러 층에 넣지 않는다
+        if (lower.endsWith(".java")
+                && (CONFIG_CLASS_NAME.matcher(name).matches()
+                        || CONFIGURATION_ANNOTATION.matcher(code).find())) {
+            return Layer.CONFIG;
+        }
+        if (lower.endsWith(".java") && (DTO_NAME.matcher(name).matches() || dirs.contains("dto"))) {
+            return Layer.DOMAIN;
+        }
         if (name.endsWith("Controller.java") || CONTROLLER_ANNOTATION.matcher(code).find()) {
             return Layer.CONTROLLER;
         }

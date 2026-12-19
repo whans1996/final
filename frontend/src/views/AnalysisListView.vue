@@ -153,7 +153,7 @@ watch(
 <template>
   <section class="flex flex-col gap-6 py-8">
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <h1>내 분석</h1>
+      <h1>내 프로젝트</h1>
       <div class="flex flex-wrap items-center gap-2">
         <BaseButton variant="secondary" :to="{ name: 'projects' }" data-action="by-project">
           <FolderGit2 class="size-4" aria-hidden="true" />

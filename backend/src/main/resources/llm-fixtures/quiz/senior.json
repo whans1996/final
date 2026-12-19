@@ -34,7 +34,8 @@
       "evidence": {
         "fileNo": 1,
         "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
-      }
+      },
+      "_mockQuote": "spaced"
     },
     {
       "conceptName": "Mapper 인터페이스와 XML 매퍼",
@@ -52,7 +53,8 @@
       "evidence": {
         "fileNo": 1,
         "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
-      }
+      },
+      "_mockQuote": "ellipsis"
     },
     {
       "conceptName": "JWT 기반 인증",
@@ -70,7 +72,8 @@
       "evidence": {
         "fileNo": 1,
         "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
-      }
+      },
+      "_mockQuote": "numbered"
     },
     {
       "conceptId": null,
@@ -82,6 +85,43 @@
       "answerIndex": 0,
       "explanation": "update()는 제목이 비어 있지 않으면 title과 함께 slug도 새 제목으로 다시 만듭니다. 그래서 예전 주소로 들어온 링크는 글을 찾지 못합니다.",
       "type": "OX",
+      "code": null,
+      "evidence": {
+        "fileNo": 1,
+        "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
+      }
+    },
+    {
+      "conceptName": "@RestController와 요청 매핑",
+      "question": "(AU-1 AC6 회귀용, 파서가 버림) 원문에 없는 근거를 든 문항",
+      "choices": [
+        "응답이 읽기 모델(ArticleData) 모양으로 통일되는 대신 쓰기 요청마다 조회 쿼리가 추가로 실행된다",
+        "저장과 응답용 조회가 하나의 트랜잭션으로 묶여, 조회가 실패하면 저장도 롤백된다",
+        "Article 객체가 JSON으로 직렬화되지 않아 응답 본문이 비게 된다",
+        "같은 요청이 두 번 들어와도 글이 한 번만 저장되도록 요청 키로 중복 저장을 막는다"
+      ],
+      "answerIndex": 0,
+      "explanation": "createArticle()은 저장 뒤 findById(article.getId(), user)를 불러 ArticleData로 응답합니다. 트랜잭션은 저장소 save() 안에서 끝나므로 조회와 묶이지 않고, 중복 방지는 이 재조회가 아니라 입력 검증(@DuplicatedArticleConstraint)이 맡으며, Article 직렬화 문제 때문이 아니라 응답 모양을 읽기 모델로 맞추려는 선택입니다.",
+      "type": "MCQ",
+      "code": null,
+      "evidence": {
+        "fileNo": 1,
+        "quote": "(mock이 프롬프트 코드 구획의 첫 파일에서 채운다)"
+      },
+      "_mockQuote": "fabricated"
+    },
+    {
+      "conceptName": "@RestController와 요청 매핑",
+      "question": "(AU-1 AC6 회귀용, 파서가 버림) 이 동작을 하는 메서드 이름은?",
+      "choices": [
+        "createArticle",
+        "deleteArticle",
+        "findArticle",
+        "updateArticle"
+      ],
+      "answerIndex": 0,
+      "explanation": "createArticle()은 저장 뒤 findById(article.getId(), user)를 불러 ArticleData로 응답합니다. 트랜잭션은 저장소 save() 안에서 끝나므로 조회와 묶이지 않고, 중복 방지는 이 재조회가 아니라 입력 검증(@DuplicatedArticleConstraint)이 맡으며, Article 직렬화 문제 때문이 아니라 응답 모양을 읽기 모델로 맞추려는 선택입니다.",
+      "type": "MCQ",
       "code": null,
       "evidence": {
         "fileNo": 1,

@@ -32,4 +32,10 @@ public record TeamStatusResponse(
                         description = "멤버 행 (팀장 → 가입 순, 점수 순 정렬 없음)")
                 List<TeamMemberStatusResponse> members,
         @Schema(description = "담당 지도. 프로젝트를 고르지 않았으면 null", nullable = true)
-                OwnershipMapResponse map) {}
+                OwnershipMapResponse map,
+        @Schema(
+                        description =
+                                "이번 주를 포함한 최근 4주(KST 월요일 시작, 오래된 순) 팀 퀴즈·복습 수. 숨김 멤버는 빼고, 요약 합계를"
+                                        + " 가리는 팀(summary.totalsHidden)이면 null (AU-1 AC50)",
+                        nullable = true)
+                List<TeamWeekResponse> weekly) {}

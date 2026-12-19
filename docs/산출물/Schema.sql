@@ -1,6 +1,6 @@
 -- 왜이코드 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V70
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V71
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -59,6 +59,8 @@ CREATE TABLE `analyses` (
   `concept_started_at` datetime DEFAULT NULL COMMENT '개념 다시 뽑기를 실행기에서 시작한 시각 (UC-1 S5)',
   `quiz_started_at` datetime DEFAULT NULL COMMENT '퀴즈 재생성을 실행기에서 시작한 시각 (UC-1 S5)',
   `full_analysis` tinyint(1) NOT NULL DEFAULT '0' COMMENT '모든 파일 해설 켬 (AX-1 AC1)',
+  `quiz_regen_refunds` int NOT NULL DEFAULT '0' COMMENT '실패해 돌려준 퀴즈 재생성 횟수 (AU-1 AC5)',
+  `excluded_files` json DEFAULT NULL COMMENT '인덱스 상한으로 뺀 경로 {total, paths[≤200]} (AU-1 AC16)',
   PRIMARY KEY (`id`),
   KEY `idx_analyses_user_created` (`user_id`,`created_at`),
   KEY `idx_analyses_project_created` (`project_id`,`created_at`),
@@ -614,6 +616,7 @@ CREATE TABLE `interview_answers` (
   `elapsed_seconds` int DEFAULT NULL COMMENT 'K4 답을 쓰는 데 걸린 초 (0~3600)',
   `attempt` int NOT NULL DEFAULT '0',
   `started_at` datetime DEFAULT NULL COMMENT '실행기에서 시작한 시각 (UC-1)',
+  `follow_up_no` int DEFAULT NULL COMMENT '꼬리 질문 번호 1~3, NULL이면 대표 질문 (AU-1 AC45)',
   PRIMARY KEY (`id`),
   KEY `idx_interview_answers_question` (`question_id`,`id`),
   KEY `idx_interview_answers_status` (`status`),
@@ -636,6 +639,8 @@ CREATE TABLE `interview_questions` (
   `evidence` json NOT NULL COMMENT '[{fileId, path, startLine, endLine}] (1~3개)',
   `concept_ids` json NOT NULL COMMENT '관련 카드 id 배열 (0~3개). 조회 때 숨김·삭제 카드를 뺀다',
   `archived_at` datetime DEFAULT NULL,
+  `follow_ups` json DEFAULT NULL COMMENT '[{question, intent, keyPoints}] 0~3개 (AU-1 AC41)',
+  `type` varchar(20) DEFAULT NULL COMMENT 'DESIGN·TROUBLESHOOT·FUNDAMENTAL·IMPROVEMENT (NULL이면 category 매핑, AU-1 AC42)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_interview_questions_generation_no` (`interview_id`,`generation`,`no`),
   CONSTRAINT `fk_interview_questions_interview` FOREIGN KEY (`interview_id`) REFERENCES `analysis_interviews` (`id`) ON DELETE CASCADE

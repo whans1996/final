@@ -4,6 +4,7 @@
 // 연결선이 붙을 Handle은 보이지 않게 두고 연결 만들기는 끈다(nodesConnectable=false).
 // WP-5 AC17: 폴더 노드(kind 'folder')는 이름·파일 수·선별 수를 보이고, 선별 밖 파일은 흐린 점선 테두리 + "설명 없음"이다.
 // 더블클릭·`+`는 한 단계 안으로(enter), `-`는 한 단계 위로(up). 확대 단계가 없는 화면(랜딩)은 두 이벤트를 듣지 않는다.
+import { middleEllipsis } from '@/utils/studyMap'
 import { Folder } from 'lucide-vue-next'
 import { Handle, Position } from '@vue-flow/core'
 
@@ -77,7 +78,10 @@ function label(data) {
       >{{ data.steps.join('·') }}</span
     >
     <span class="flex min-w-0 flex-col">
-      <span class="truncate text-sm font-semibold">{{ data.name }}</span>
+      <!-- AU-1 AC20: 같은 앞부분으로 잘리지 않게 끝 쪽 이름을 남긴다 (전체 경로는 title) -->
+      <span class="text-sm font-semibold whitespace-nowrap">{{
+        middleEllipsis(data.name, 22)
+      }}</span>
       <span class="truncate text-xs text-text-muted">
         <template v-if="data.kind === 'folder'"
           >파일 {{ data.fileCount }}개 · 설명 {{ data.selectedCount }}개</template

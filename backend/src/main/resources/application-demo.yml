@@ -12,6 +12,9 @@ spring:
 app:
   demo:
     password: ${DEMO_PASSWORD:}
+    # AU-1 AC65: 시연 팀 "스터디메이트"에 기동 때 등록할 팀 프로젝트 저장소 주소 (쉼표로, 최대 3개. team.DemoTeamSeed).
+    # 공유 분석·팀 목표는 팀장(minjun) 계정의 끝난 분석이 있으면 기동 때 채운다 (O-1b 사전 분석 뒤 다시 띄운다)
+    team-repos: ${DEMO_TEAM_REPOS:}
     emails:
       - sprout@example.com
       - minjun@example.com

@@ -45,7 +45,7 @@ describe('ProjectListView (P-1a AC14)', () => {
   it('AC14 "프로젝트"는 내 프로젝트 묶음 화면이다 (meta.nav는 명령창용)', () => {
     const route = routes.find((r) => r.path === '/projects')
 
-    expect(route.meta.nav).toMatchObject({ label: '프로젝트', show: 'user' })
+    expect(route.meta.nav).toMatchObject({ label: '저장소별 버전', show: 'user' })
     expect(route.meta.nav.group).toBeUndefined()
     expect(route.meta).toMatchObject({ navSection: 'projects', sectionTabs: 'projects' })
   })
@@ -85,7 +85,11 @@ describe('ProjectListView (P-1a AC14)', () => {
     expect(repo.find('[data-source]').text()).toBe('저장소')
     expect(repo.text()).toContain('버전 2개')
     expect(repo.find('[data-section="latest-version"]').text()).toContain('v2')
-    expect(repo.find('[data-section="latest-version"]').text()).toContain('feat: JWT 로그인')
+    // AU-1 AC62: 커밋 메시지 대신 짧은 해시·날짜, 메시지는 툴팁
+    const latest = repo.get('[data-section="latest-version"]')
+    expect(latest.text()).not.toContain('feat: JWT 로그인')
+    expect(latest.get('[data-role="version-sha"]').attributes('title')).toBe('feat: JWT 로그인')
+    expect(latest.find('[data-role="version-date"]').exists()).toBe(true)
     expect(repo.findAll('[data-level]').map((b) => b.text())).toEqual(['입문', '주니어'])
 
     const zip = wrapper.find('[data-project-id="13"]')

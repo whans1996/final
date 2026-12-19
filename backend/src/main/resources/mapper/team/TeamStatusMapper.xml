@@ -41,6 +41,22 @@
         FROM team_members tm
         WHERE tm.team_id = #{teamId}
     </select>
+    <!-- AU-1 AC50 주간 추이: 지금 멤버의 하루 퀴즈·복습 수 -->
+    <resultMap id="memberDay" type="com.vibenote.team.domain.MemberDay">
+        <constructor>
+            <arg column="user_id" javaType="_long"/>
+            <arg column="day" javaType="java.time.LocalDate"/>
+            <arg column="quiz_count" javaType="_int"/>
+            <arg column="review_count" javaType="_int"/>
+        </constructor>
+    </resultMap>
+    <select id="findMemberDays" resultMap="memberDay">
+        SELECT d.user_id, d.day, d.quiz_count, d.review_count
+        FROM learning_days d
+        JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = #{teamId}
+        WHERE d.day BETWEEN #{from} AND #{to}
+          AND d.quiz_count + d.review_count &gt; 0
+    </select>
     <!-- WP-10 AC27 서랍: 날짜별 풀이 합계. idx_quiz_attempts_user_created -->
     <resultMap id="dayScore" type="com.vibenote.team.domain.DayScore">
         <constructor>

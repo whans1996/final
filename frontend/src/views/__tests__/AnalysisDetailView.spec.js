@@ -372,8 +372,10 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
       null,
       '확인',
       null,
-      '묻기',
+      // AU-1 AC58: 한 탭짜리 묶음(묻기)은 이름이 탭과 같아 따로 붙이지 않고 길 선만
+      null,
     ])
+    expect(tabs[5].classes()).toEqual(expect.arrayContaining(['border-l']))
     // 묶음 이름은 ::before(대체 글 "")라 탭 이름에 섞이지 않는다
     expect(tabs[0].text()).toBe('코드 지도')
     expect(tabs[3].classes()).toEqual(expect.arrayContaining(['border-l']))
@@ -398,12 +400,12 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
       '묻기',
     ])
     expect(tabs[0].attributes('aria-selected')).toBe('true')
-    // 옛 개요는 코드 지도 탭 맨 위 "프로젝트 한눈에" 접힘 카드다
+    // 옛 개요는 코드 지도 탭 맨 위 "프로젝트 한눈에" 카드이고 기본으로 펼쳐져 있다 (AU-1 AC28)
     const glance = wrapper.get('[data-panel="structure"] [data-section="project-glance"]')
-    expect(glance.find('[data-section="summary"]').exists()).toBe(false)
+    expect(glance.find('[data-section="summary"]').text()).toContain('Todo 서비스')
     await glance.get('button').trigger('click')
     await flushPromises()
-    expect(glance.find('[data-section="summary"]').text()).toContain('Todo 서비스')
+    expect(glance.find('[data-section="summary"]').exists()).toBe(false)
     expect(analysesApi.fetchAnalysisFiles).not.toHaveBeenCalled()
   })
 
@@ -750,7 +752,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
 
     expect(wrapper.find(`${RESULT_TAB}[aria-selected="true"]`).text()).toBe('코드 지도')
     await wrapper.find('[data-view="graph"]').trigger('click')
-    expect(wrapper.find('[data-message="no-edges"]').exists()).toBe(true)
+    expect(wrapper.find('[data-message="map-no-edges"]').exists()).toBe(true)
   })
 
   it('#200 "← 내 분석" 링크는 내 분석에만 있고, 남의 공개 분석에는 없다', async () => {
@@ -758,7 +760,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     const own = await mountDetail()
     const back = own.wrapper.find('[data-action="back-to-mine"]')
-    expect(back.text()).toBe('← 내 분석')
+    expect(back.text()).toBe('← 내 프로젝트')
     expect(back.attributes('href')).toBe('/analyses')
 
     analysesApi.fetchAnalysis.mockResolvedValue(
@@ -1295,6 +1297,27 @@ describe('AnalysisDetailView 실패 분석 재실행 (L-1a AC9)', () => {
     expect(wrapper.find('[data-message="failed"]').text()).toContain('AI 응답 실패')
   })
 
+  it('AU-1 AC18 크기 때문에 실패한 URL 분석은 다시 실행 대신 ZIP 안내와 버튼만 보인다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(
+      failedStatus({
+        progress: 5,
+        errorCode: 'ANALYSIS_413',
+        errorMessage: '저장소 아카이브가 200MB를 넘습니다. ZIP으로 필요한 코드만 올려 주세요.',
+        sourceUrl: 'https://github.com/octo/todo-app',
+      }),
+    )
+    analysesApi.fetchAnalysis.mockResolvedValue(failedUrl())
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('[data-action="rerun"]').exists()).toBe(false)
+    expect(wrapper.find('[data-message="too-large"]').exists()).toBe(true)
+    expect(wrapper.find('[data-action="zip"]').attributes('href')).toBe('/analyses/new?source=ZIP')
+    // Codex #549: 하위 폴더를 골라도 저장소 아카이브 전체를 받으므로 ANALYSIS_413은 그대로라 "하위 폴더만 분석"은 두지 않는다
+    expect(wrapper.find('[data-action="subdir"]').exists()).toBe(false)
+    expect(wrapper.get('[data-message="too-large"]').text()).toContain('필요한 폴더만 ZIP으로')
+  })
+
   it('AC9 ZIP 분석이면 ZIP을 다시 올리라고 안내하고 요청 화면 링크를 보여 준다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(failedStatus())
     analysesApi.fetchAnalysis.mockResolvedValue(detail({ status: 'FAILED', overview: null }))
@@ -1604,6 +1627,16 @@ describe('AnalysisDetailView 코드 검색·내보내기 (WP-11 AC14·AC15)', ()
       sourceType: 'ZIP',
       isPublic: false,
     })
+  })
+
+  it('AU-1 AC58 ?tab=ask로 열어도 묻기 탭이 열린다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+
+    const { wrapper } = await mountDetail('/analyses/42?tab=ask')
+
+    expect(wrapper.find(`${RESULT_TAB}[aria-selected="true"]`).text()).toBe('묻기')
+    expect(wrapper.find('[data-section="code-qa"]').exists()).toBe(true)
   })
 
   it('AC30 로그인한 회원에게 묻기 탭이 있고 ?tab=qa로 열면 묻기 판을 보인다', async () => {
@@ -1952,7 +1985,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
 
       const first = await mountDetail()
       expect(first.wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
-        '오늘 남은 분석 2/5회 · 실패하거나 서버 오류면 차감하지 않아요',
+        '오늘 분석 2회 남음 · 실패하거나 서버 오류면 차감하지 않아요',
       )
       expect(first.wrapper.find('[data-action="rerun"]').attributes('disabled')).toBeUndefined()
       first.wrapper.unmount()
@@ -1982,7 +2015,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
       await flushPromises()
 
       expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
-        '오늘 남은 분석 1/5회 · 실패하거나 서버 오류면 차감하지 않아요',
+        '오늘 분석 1회 남음 · 실패하거나 서버 오류면 차감하지 않아요',
       )
       const button = wrapper.find('[data-action="rerun"]')
       expect(button.attributes('disabled')).toBeUndefined()

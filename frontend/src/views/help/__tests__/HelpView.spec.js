@@ -26,6 +26,13 @@ const QUESTIONS = [
   '수준은 무엇이 다른가요?',
   '복습 날짜는 어떻게 정해지나요?',
   '공개 분석은 누가 보나요?',
+  // AU-1 AC62: 새 기능 5문항 + 브라우저 알림
+  '모든 파일 해설은 무엇인가요?',
+  '묻기 탭에는 무엇을 물을 수 있나요?',
+  '자소서 확인은 어떻게 하나요?',
+  '팀은 무엇을 함께 보나요?',
+  '실행 흐름은 어떻게 만들어지나요?',
+  '분석이 끝났을 때 알림을 받으려면?',
 ]
 
 const wrappers = []
@@ -50,7 +57,7 @@ describe('HelpView (WP-12b AC19~AC21)', () => {
     expect(help.meta.guestOnly).toBeFalsy()
   })
 
-  it('AC19 제목과 FAQ 6개를 펼침 버튼으로 보이고, 처음에는 접혀 있다', async () => {
+  it('AC19 제목과 FAQ 12개(AU-1 AC62)를 펼침 버튼으로 보이고, 처음에는 접혀 있다', async () => {
     const { wrapper } = await mountHelp()
 
     expect(wrapper.find('h1').text()).toBe('도움말')
@@ -132,6 +139,12 @@ describe('HelpView 물음길 모양 (NU-1h AC-H2)', () => {
       'level',
       'review',
       'public',
+      'full',
+      'ask',
+      'coverletter',
+      'team',
+      'flow',
+      'notify',
     ])
     const button = wrapper.find('[data-faq="time"] h3 button')
     await button.trigger('click')
@@ -141,6 +154,14 @@ describe('HelpView 물음길 모양 (NU-1h AC-H2)', () => {
     expect(button.attributes('aria-controls')).toBe(region.attributes('id'))
     expect(wrapper.find('[data-action="show-hotkeys"]').exists()).toBe(true)
     expect(wrapper.find('[data-action="feedback"]').exists()).toBe(true)
+  })
+
+  it('AU-1 AC62 진행 화면 "켜는 방법" 링크(#faq-notify-b)로 오면 알림 답이 펼쳐져 있다', async () => {
+    const { wrapper } = await mountAt(HelpView, '/help#faq-notify-b')
+    wrappers.push(wrapper)
+    await flushPromises()
+    expect(wrapper.get('#faq-notify-b').attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('#faq-time-b').attributes('aria-expanded')).toBe('false')
   })
 
   it('NU1h AC-H2 연출: 펼칠 때 답 왼쪽 선이 한 번 그려지고(반복 없음), 접으면 선도 사라진다', async () => {

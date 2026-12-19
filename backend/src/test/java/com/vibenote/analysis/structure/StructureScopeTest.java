@@ -108,4 +108,53 @@ class StructureScopeTest {
         assertThat(limited.edges()).containsExactly(edge(4, 1), edge(1, 2), edge(2, 3));
         assertThat(limited.edgesTruncated()).isTrue();
     }
+
+    private static StructureNode node(long id, String path, String layer) {
+        return new StructureNode(id, path, path, layer, null, null, List.of(), false);
+    }
+
+    private static AnalysisStructureResponse only(List<StructureNode> nodes) {
+        return new AnalysisStructureResponse(
+                nodes, List.of(), List.of(), false, false, false, List.of(), false);
+    }
+
+    @Test
+    void AU1_AC8_나머지는_패키지별로_번갈아_남겨_한_패키지만_남지_않는다() {
+        List<StructureNode> nodes = new java.util.ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            nodes.add(node(i + 1, "src/main/java/com/x/analysis/A" + i + ".java", "other"));
+        }
+        nodes.add(node(20, "src/main/java/com/x/quiz/Quiz.java", "other"));
+        nodes.add(node(21, "src/main/java/com/x/team/Team.java", "other"));
+        nodes.add(node(22, "src/main/java/com/x/user/User.java", "other"));
+
+        AnalysisStructureResponse limited = StructureScope.limit(only(nodes), 4, 600);
+
+        assertThat(limited.nodes())
+                .extracting(StructureNode::path)
+                .containsExactly(
+                        "src/main/java/com/x/analysis/A0.java",
+                        "src/main/java/com/x/quiz/Quiz.java",
+                        "src/main/java/com/x/team/Team.java",
+                        "src/main/java/com/x/user/User.java");
+    }
+
+    @Test
+    void AU1_AC8_층별로도_번갈아_남기고_하위_폴더까지_고르게_고른다() {
+        List<StructureNode> nodes =
+                List.of(
+                        node(1, "be/a/deep/one/X1.java", "service"),
+                        node(2, "be/a/deep/one/X2.java", "service"),
+                        node(3, "be/a/deep/two/Y1.java", "service"),
+                        node(4, "be/b/Z.java", "service"),
+                        node(5, "fe/views/V1.vue", "vue"),
+                        node(6, "fe/views/V2.vue", "vue"));
+
+        AnalysisStructureResponse limited = StructureScope.limit(only(nodes), 4, 600);
+
+        // service에서 a·b 패키지 하나씩, vue에서 두 개 (층을 번갈아, 층 안에서는 패키지를 번갈아)
+        assertThat(limited.nodes())
+                .extracting(StructureNode::fileId)
+                .containsExactly(1L, 4L, 5L, 6L);
+    }
 }

@@ -736,4 +736,50 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
+
+    @Test
+    void AU1_AC45_저장한_꼬리_질문에_답하면_그_꼬리_질문_글과_포인트로_채점하고_번호를_돌려준다() throws Exception {
+        Fixture f = done("au1ac45");
+        jdbc.update(
+                "UPDATE interview_questions SET follow_ups = ? WHERE id = ?",
+                objectMapper.writeValueAsString(
+                        List.of(
+                                java.util.Map.of(
+                                        "question", "왜 그렇게 했나요?",
+                                        "intent", "WHY",
+                                        "keyPoints", List.of("이유")),
+                                java.util.Map.of(
+                                        "question", "다른 방법은 검토했나요?",
+                                        "intent", "ALTERNATIVE",
+                                        "keyPoints", List.of("대안", "고르지 않은 이유")))),
+                f.questionId());
+
+        submit(f.questionId(), f.userId(), "{\"answer\":\"" + VALID_ANSWER + "\",\"followUpNo\":2}")
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.followUpNo").value(2))
+                .andExpect(jsonPath("$.followUpOf").value(nullValue()))
+                .andExpect(jsonPath("$.followUpQuestion").value("다른 방법은 검토했나요?"))
+                .andExpect(jsonPath("$.followUpKeyPoints[1]").value("고르지 않은 이유"))
+                .andExpect(jsonPath("$.version").value(1));
+
+        // 없는 번호·원래 답과 함께 보내면 400
+        jdbc.update("DELETE FROM interview_answers WHERE question_id = ?", f.questionId());
+        submit(f.questionId(), f.userId(), "{\"answer\":\"" + VALID_ANSWER + "\",\"followUpNo\":3}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.followUpNo").isNotEmpty());
+        submit(
+                        f.questionId(),
+                        f.userId(),
+                        "{\"answer\":\"" + VALID_ANSWER + "\",\"followUpNo\":1,\"followUpOf\":1}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.followUpNo").isNotEmpty());
+
+        // 면접 조회에 유형(옛 행은 범주 매핑)과 꼬리 질문이 실린다
+        mockMvc.perform(
+                        get("/api/analyses/" + f.analysisId() + "/interview")
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(jsonPath("$.questions[0].type").isNotEmpty())
+                .andExpect(jsonPath("$.questions[0].followUps.length()").value(2))
+                .andExpect(jsonPath("$.questions[0].followUps[0].intent").value("WHY"));
+    }
 }

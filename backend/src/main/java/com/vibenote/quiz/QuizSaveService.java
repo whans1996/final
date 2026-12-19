@@ -59,7 +59,9 @@ public class QuizSaveService {
     @Transactional
     public void saveMore(
             long analysisId, long quizId, List<GeneratedQuestion> questions, Integer attempt) {
-        if (analysisService.finishQuizRegeneration(analysisId, QuizStatus.READY, attempt)
+        // AU-1 AC5: 하나도 못 만들었으면 READY로 돌리되 쓴 횟수는 돌려준다
+        if (analysisService.finishQuizRegeneration(
+                        analysisId, QuizStatus.READY, attempt, questions.isEmpty())
                 && !questions.isEmpty()) {
             mapper.insertQuestions(quizId, questions);
         }

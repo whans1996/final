@@ -607,4 +607,70 @@ class ZipArchiveReaderTest {
                             e -> assertThat(e.code()).isEqualTo(ErrorCode.ANALYSIS_415));
         }
     }
+
+    @Test
+    void AU1_AC15_이미지_PDF_글꼴_압축_같은_코드_아닌_큰_파일은_인덱스_합계에_세지_않는다() throws IOException {
+        String big = "x".repeat(50_000);
+        Path zip =
+                zip(
+                        entries(
+                                "repo/docs/산출물/screens/SC-01.png", big,
+                                "repo/docs/report.pdf", big,
+                                "repo/frontend/public/font.woff2", big,
+                                "repo/deploy/backup.zip", big,
+                                "repo/demo.mp4", big,
+                                "repo/src/main/java/a/App.java", "class App {}",
+                                "repo/frontend/src/main.js", "createApp(App)"));
+
+        // 인덱스 합계 상한(10,000바이트)보다 큰 바이너리가 다섯 개여도 코드는 모두 담기고 버린 파일은 없다
+        IndexResult result = reader.read(zip);
+
+        assertThat(paths(result))
+                .containsExactly("frontend/src/main.js", "src/main/java/a/App.java");
+        assertThat(result.dropped()).isZero();
+    }
+
+    @Test
+    void AU1_AC15_URL_아카이브_상한_기본값과_설정값은_200MB다() throws IOException {
+        org.springframework.boot.context.properties.bind.Binder empty =
+                new org.springframework.boot.context.properties.bind.Binder(
+                        new org.springframework.boot.context.properties.source
+                                .MapConfigurationPropertySource(Map.of()));
+        assertThat(
+                        empty.bindOrCreate(
+                                        "analysis.fetch",
+                                        com.vibenote.analysis.fetch.FetchProperties.class)
+                                .maxArchiveBytes())
+                .isEqualTo(DataSize.ofMegabytes(200));
+        var yml =
+                new org.springframework.boot.env.YamlPropertySourceLoader()
+                        .load(
+                                "app",
+                                new org.springframework.core.io.ClassPathResource(
+                                        "application.yml"))
+                        .getFirst();
+        assertThat(String.valueOf(yml.getProperty("analysis.fetch.max-archive-bytes")))
+                .isEqualTo("200MB");
+    }
+
+    @Test
+    void AU1_AC16_상한으로_버린_파일_경로를_읽는_순서로_200개까지_남긴다() throws IOException {
+        Map<String, String> many = new LinkedHashMap<>();
+        for (int i = 0; i < 260; i++) {
+            many.put("repo/src/F%03d.java".formatted(i), "class F" + i + " {}");
+        }
+        many.put("repo/src/Big.java", "x".repeat(2_000));
+        ZipArchiveReader small = new ZipArchiveReader(props(5, 1_000_000, 1_000));
+
+        IndexResult result = small.read(zip(many));
+
+        // Big.java(단일 파일 상한 초과)는 경로순으로 앞이라 먼저 버려지고, 그 뒤 F000~F004를 담고 개수 상한으로 F005부터 버린다
+        assertThat(result.dropped()).isEqualTo(256);
+        assertThat(result.droppedPaths()).hasSize(200);
+        assertThat(result.droppedPaths().get(0)).isEqualTo("src/Big.java");
+        assertThat(result.droppedPaths().get(1)).isEqualTo("src/F005.java");
+        assertThat(result.excluded().total()).isEqualTo(256);
+        assertThat(reader.read(zip(entries("repo/src/A.java", "class A {}"))).excluded())
+                .isEqualTo(ExcludedFiles.NONE);
+    }
 }
