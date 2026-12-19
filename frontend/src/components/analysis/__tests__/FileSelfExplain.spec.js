@@ -63,13 +63,13 @@ describe('FileSelfExplain (AX-1 AC35·AC36)', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('UX-2 줄 번호 칸은 다른 입력칸과 같은 높이·입력 선이다 (알약처럼 납작하지 않게)', async () => {
+  it('UX-2 줄 번호 칸은 옆 sm 버튼과 같은 높이(모바일 44px·640 이상 32px)·입력 선이다', async () => {
     analysesApi.fetchFileSelfExplanations.mockResolvedValue({ items: [] })
     const wrapper = await mountBox()
 
     for (const field of ['cite-start', 'cite-end']) {
       const classes = wrapper.get(`[data-field="${field}"]`).classes()
-      expect(classes).toContain('h-8')
+      expect(classes).toEqual(expect.arrayContaining(['min-h-11', 'sm:h-8', 'sm:min-h-0']))
       expect(classes).toContain('border-border-input')
     }
   })

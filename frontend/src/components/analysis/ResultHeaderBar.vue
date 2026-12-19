@@ -1,5 +1,5 @@
 <script setup>
-// AX-1 AC40·AC43 분석 결과 머리 한 줄 바: `[상태 배지] 분석 완료 · 주니어 ▾ · 다음: 확인 퀴즈 풀기 →`.
+// AX-1 AC40·AC43 분석 결과 머리 한 줄 바: `[상태 배지(분석 완료)] · 주니어 ▾ · 다음: 확인 퀴즈 풀기 →` (UX-2: 배지 옆 같은 글자는 뺌).
 // ▾를 누르면 아래에 기본 슬롯(수준 3칸·남은 횟수 안내·"어떻게 골랐나요?" 등)을 펼친다. "다음 할 일"은 화면에서 이 바 한 곳에만 둔다.
 // 상태 배지는 AnalysisStatusBadge 그대로라 [data-status=badge]를 유지한다.
 import { RouterLink } from 'vue-router'
@@ -29,9 +29,9 @@ function plain(label) {
     >
       <!-- UX-2: 배지 글자가 이미 "분석 완료"라 같은 글자를 옆에 한 번 더 쓰지 않는다.
            시연 E2E가 기다리는 [data-message=done]은 배지를 감싸 그대로 둔다 -->
-      <span data-message="done" role="status"
-        ><AnalysisStatusBadge :status="status" :progress="progress"
-      /></span>
+      <div data-message="done" role="status">
+        <AnalysisStatusBadge :status="status" :progress="progress" />
+      </div>
       <span aria-hidden="true" class="text-text-muted">·</span>
       <button
         type="button"

@@ -2,7 +2,7 @@
 // AU-1 AC19 공부용 지도: 코드 지도 탭의 첫 화면. 선별 파일 10~15개를 층 순서(화면 → 컨트롤러 → 서비스 → 매퍼·DB → 설정) 열로 놓고
 // 파일 사이 연결을 선으로 그린다. 노드를 누르거나 더블클릭하면 지도는 그대로 두고 옆 패널(MapMethodPanel)을 연다 (AC23).
 // 이름은 끝 쪽을 남기고(AC20) 전체 경로는 title로, 선은 2px·큰 화살촉, 같은 쌍의 연결이 여럿이면 선 위에 수를 적는다 (AC21).
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MapLegend from '@/components/analysis/map/MapLegend.vue'
 import { layerLabel } from '@/utils/layers'
 import { layerColorToken } from '@/utils/structureGraph'
@@ -49,19 +49,34 @@ const box = computed(() => ({
   height: layout.value.height + HEADER,
 }))
 
-// UX-2: 층 열이 많아 상자보다 넓으면 오른쪽 열(DB·설정)이 가려진 채 보였다 → 넘칠 때만 옆으로 밀어 보라는 안내
+// UX-2: 층 열이 많아 상자보다 넓으면 오른쪽 열(DB·설정)이 가려진 채 보였다 → 넘칠 때만 옆으로 밀어 보라는 안내.
+// 상자 폭은 창 크기 말고도 옆 패널(MapMethodPanel)·옆 메뉴 접기·숨긴 탭 다시 보이기로 바뀌므로 ResizeObserver로 상자와 지도를 함께 본다
 const scroller = ref(null)
+const canvas = ref(null)
 const overflowing = ref(false)
 function measure() {
   const el = scroller.value
   overflowing.value = !!el && el.scrollWidth > el.clientWidth + 1
 }
+let observer = null
 onMounted(() => {
   measure()
-  window.addEventListener('resize', measure)
+  if (typeof ResizeObserver === 'undefined') {
+    window.addEventListener('resize', measure)
+    return
+  }
+  observer = new ResizeObserver(() => measure())
+  observer.observe(scroller.value)
+  if (canvas.value) observer.observe(canvas.value)
 })
-onBeforeUnmount(() => window.removeEventListener('resize', measure))
-watch(box, () => requestAnimationFrame(measure))
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  window.removeEventListener('resize', measure)
+})
+// ResizeObserver가 없는 환경은 지도 크기가 바뀐 뒤 그려진 다음에 다시 잰다
+watch(box, () => {
+  if (!observer) nextTick(measure)
+})
 </script>
 
 <template>
@@ -82,7 +97,11 @@ watch(box, () => requestAnimationFrame(measure))
       class="overflow-x-auto rounded-md border border-border bg-bg p-3"
       data-role="study-box"
     >
-      <div class="relative" :style="{ width: `${box.width}px`, height: `${box.height}px` }">
+      <div
+        ref="canvas"
+        class="relative"
+        :style="{ width: `${box.width}px`, height: `${box.height}px` }"
+      >
         <svg
           class="pointer-events-none absolute inset-0"
           :width="box.width"

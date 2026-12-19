@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import StudyMap from '@/components/analysis/map/StudyMap.vue'
 
@@ -28,35 +28,71 @@ describe('StudyMap (AU-1 AC19·AC20)', () => {
 })
 
 describe('StudyMap 가로 넘침 안내 (UX-2)', () => {
-  function stubWidths(scroll, client) {
+  let widths
+  beforeEach(() => {
+    widths = { scroll: 0, client: 0 }
     Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
       configurable: true,
-      get: () => scroll,
+      get: () => widths.scroll,
     })
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
       configurable: true,
-      get: () => client,
+      get: () => widths.client,
     })
-    return () => {
-      // HTMLElement.prototype에 덮은 값을 지우면 Element.prototype의 원래 값이 다시 보인다
-      delete HTMLElement.prototype.scrollWidth
-      delete HTMLElement.prototype.clientWidth
-    }
-  }
+  })
+  afterEach(() => {
+    // HTMLElement.prototype에 덮은 값을 지우면 Element.prototype의 원래 값이 다시 보인다
+    delete HTMLElement.prototype.scrollWidth
+    delete HTMLElement.prototype.clientWidth
+    vi.unstubAllGlobals()
+  })
 
   it('UX-2 지도가 상자보다 넓으면 옆으로 밀어 보라는 안내를 보인다', async () => {
-    const restore = stubWidths(1344, 1100)
+    widths = { scroll: 1344, client: 1100 }
     const w = mount(StudyMap, { props: { structure } })
     await w.vm.$nextTick()
     expect(w.find('[data-role="study-scroll-hint"]').exists()).toBe(true)
-    restore()
   })
 
   it('UX-2 상자 안에 다 들어가면 안내가 없다', async () => {
-    const restore = stubWidths(600, 1100)
+    widths = { scroll: 600, client: 1100 }
     const w = mount(StudyMap, { props: { structure } })
     await w.vm.$nextTick()
     expect(w.find('[data-role="study-scroll-hint"]').exists()).toBe(false)
-    restore()
+  })
+
+  it('UX-2 창 크기가 아니라 옆 패널·메뉴로 상자 폭이 바뀌어도 다시 잰다 (ResizeObserver)', async () => {
+    const observers = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb) {
+          this.cb = cb
+          this.targets = []
+          this.disconnected = false
+          observers.push(this)
+        }
+        observe(el) {
+          this.targets.push(el)
+        }
+        disconnect() {
+          this.disconnected = true
+        }
+      },
+    )
+    widths = { scroll: 1100, client: 1100 }
+    const w = mount(StudyMap, { props: { structure } })
+    await w.vm.$nextTick()
+    expect(w.find('[data-role="study-scroll-hint"]').exists()).toBe(false)
+    expect(observers[0].targets.length).toBeGreaterThan(0)
+
+    // 옆 패널이 열려 상자가 716px로 줄었다
+    widths = { scroll: 1100, client: 716 }
+    observers[0].cb([])
+    await w.vm.$nextTick()
+    expect(w.find('[data-role="study-scroll-hint"]').exists()).toBe(true)
+
+    w.unmount()
+    expect(observers[0].disconnected).toBe(true)
   })
 })

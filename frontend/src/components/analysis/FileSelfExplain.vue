@@ -234,7 +234,7 @@ watch(
         >
           칠한 줄 근거로 넣기
         </BaseButton>
-        <!-- AU-1 AC32: 줄 범위 칸에 보이는 라벨. UX-2: 칸 높이 h-8(글자 높이만이면 반경 10px에 알약처럼 보였다) -->
+        <!-- AU-1 AC32: 줄 범위 칸에 보이는 라벨. UX-2: 칸 높이는 옆 sm 버튼과 같게(640 미만 44px·이상 32px, 글자 높이만이면 알약처럼 보였다), 4자리 줄 번호가 들어가게 w-20 -->
         <label class="flex items-center gap-1 text-xs text-text-muted">
           시작 줄
           <input
@@ -242,7 +242,7 @@ watch(
             type="number"
             min="1"
             :max="lineCount"
-            class="h-8 w-16 rounded-sm border border-border-input bg-surface px-2 text-sm text-text"
+            class="min-h-11 w-20 rounded-sm border border-border-input bg-surface px-2 text-sm text-text sm:h-8 sm:min-h-0"
             aria-label="근거 시작 줄"
             data-field="cite-start"
           />
@@ -254,7 +254,7 @@ watch(
             type="number"
             min="1"
             :max="lineCount"
-            class="h-8 w-16 rounded-sm border border-border-input bg-surface px-2 text-sm text-text"
+            class="min-h-11 w-20 rounded-sm border border-border-input bg-surface px-2 text-sm text-text sm:h-8 sm:min-h-0"
             aria-label="근거 끝 줄"
             data-field="cite-end"
           />
