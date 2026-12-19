@@ -78,6 +78,7 @@ import AnalysisManagePanel from '@/components/analysis/AnalysisManagePanel.vue'
 import JobFocusNote from '@/components/job/JobFocusNote.vue'
 import { useJobFocus } from '@/components/job/useJobFocus'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
+import BackLink from '@/components/common/BackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTabs from '@/components/common/BaseTabs.vue'
 import { LEVELS } from '@/utils/authValidation'
@@ -820,12 +821,11 @@ watch(
         가입하고 내 코드로 분석하기
       </BaseButton>
     </div>
-    <RouterLink
+    <BackLink
       v-if="!guest && (!isDone || analysis?.mine !== false)"
       :to="{ name: 'analyses' }"
-      class="self-start text-sm"
       data-action="back-to-mine"
-      >← 내 프로젝트</RouterLink
+      >내 프로젝트</BackLink
     >
     <!-- 비회원은 진행 중 화면을 보지 않는다 (공개 분석은 늘 DONE). 불러오는 중·404에는 "공개 분석" -->
     <div class="mt-2 flex items-start justify-between gap-3">

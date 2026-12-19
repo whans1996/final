@@ -760,7 +760,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     const own = await mountDetail()
     const back = own.wrapper.find('[data-action="back-to-mine"]')
-    expect(back.text()).toBe('← 내 프로젝트')
+    expect(back.text()).toBe('내 프로젝트')
     expect(back.attributes('href')).toBe('/analyses')
 
     analysesApi.fetchAnalysis.mockResolvedValue(

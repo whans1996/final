@@ -293,7 +293,7 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
       const backSpy = vi.spyOn(router, 'back')
 
       const button = wrapper.find('[data-action="back-to-list"]')
-      expect(button.text()).toBe('← 돌아가기')
+      expect(button.text()).toBe('돌아가기')
       await button.trigger('click')
 
       expect(backSpy).toHaveBeenCalledTimes(1)
@@ -305,7 +305,7 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     conceptsApi.fetchConcept.mockResolvedValue(detail())
     const { wrapper } = await mountWithBack(null)
 
-    expect(wrapper.find('[data-action="back-to-list"]').text()).toBe('← 개념 카드 목록')
+    expect(wrapper.find('[data-action="back-to-list"]').text()).toBe('개념 카드 목록')
     // 하는 일이 없는 Esc는 단축키 도움말(?)에 보이지 않는다 (PR 리뷰)
     expect(registeredHotkeys().map((h) => h.label)).not.toContain('직전 화면으로 돌아가기')
     wrapper.unmount()

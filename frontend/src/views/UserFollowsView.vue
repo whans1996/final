@@ -1,8 +1,7 @@
 <script setup>
 // SC-18 팔로우 목록 (F-04 AC10). 누구나 볼 수 있다. 탭은 ?tab=followers|followings와 맞추고 잘못된 값이면 followers.
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ChevronLeft } from 'lucide-vue-next'
+import { useRoute, useRouter } from 'vue-router'
 import { fetchUser } from '@/api/users'
 import { FOLLOW_PAGE_SIZE, fetchFollowStatus, fetchFollowers, fetchFollowings } from '@/api/follows'
 import { errorCode, errorMessage } from '@/api/http'
@@ -11,6 +10,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import FollowUserItem from '@/components/follow/FollowUserItem.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import BackLink from '@/components/common/BackLink.vue'
 
 const TABS = [
   {
@@ -96,12 +96,7 @@ watch(
 <template>
   <!-- NU-1h AC-H1 (시안 Q-Social 팔로우): 뒤로 링크, 제목, 굵은 밑줄 탭(수는 흐린 숫자), 사람 행. 연출 없음 -->
   <section class="mx-auto max-w-[820px] py-8">
-    <RouterLink
-      :to="`/users/${userId}`"
-      class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-muted no-underline hover:text-text"
-      data-link="profile"
-      ><ChevronLeft class="size-[18px]" aria-hidden="true" />프로필로</RouterLink
-    >
+    <BackLink :to="`/users/${userId}`" data-link="profile">프로필로</BackLink>
 
     <p v-if="notFound" class="text-text-muted">탈퇴했거나 없는 사용자예요.</p>
     <template v-else>

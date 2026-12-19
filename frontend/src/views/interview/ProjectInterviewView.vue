@@ -26,6 +26,7 @@ import InterviewUpdateNotice from '@/components/interview/InterviewUpdateNotice.
 import PitchTab from '@/components/interview/PitchTab.vue'
 import PortfolioExportButton from '@/components/interview/PortfolioExportButton.vue'
 import { levelLabel } from '@/components/project/projectLabels'
+import BackLink from '@/components/common/BackLink.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -168,9 +169,7 @@ watch(
 
 <template>
   <section class="flex flex-col gap-6 py-8">
-    <RouterLink :to="{ name: 'interview-home' }" class="text-sm" data-action="back"
-      >← 면접 준비</RouterLink
-    >
+    <BackLink :to="{ name: 'interview-home' }" data-action="back">면접 준비</BackLink>
 
     <p
       v-if="notFound"

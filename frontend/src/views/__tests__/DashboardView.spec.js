@@ -313,6 +313,21 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
   })
 })
 
+describe('DashboardView 기록 더 보기 제목 (UX-5)', () => {
+  it('UX-5 "기록 더 보기" 제목은 꺾이지 않는 한 덩어리이고, 설명은 좁으면 아래 줄로 간다', async () => {
+    const { wrapper } = await mountView()
+    const summary = wrapper.get('details[data-section="more-records"] summary')
+    const title = summary.get('[data-field="more-title"]')
+
+    expect(title.text()).toContain('기록 더 보기')
+    expect(title.classes()).toEqual(expect.arrayContaining(['whitespace-nowrap', 'shrink-0']))
+    expect(summary.classes()).toContain('flex-wrap')
+    expect(summary.findAll('span').at(-1).classes()).toEqual(
+      expect.arrayContaining(['basis-full', 'sm:basis-auto']),
+    )
+  })
+})
+
 describe('DashboardView 기록 더 보기 안의 패널 (NU-3 AC14로 옮김)', () => {
   it('AC14(F-16 AC8) 맞춤 추천은 추천 카드를 보여 준다', async () => {
     const { wrapper } = await mountView()

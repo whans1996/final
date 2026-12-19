@@ -293,14 +293,14 @@ describe('QuizView (F-14 SC-08)', () => {
     await flushPromises()
 
     const back = () => wrapper.find('[data-action="back"]')
-    expect(back().text()).toBe('← 팀으로 돌아가기')
+    expect(back().text()).toBe('팀으로 돌아가기')
     expect(back().attributes('href')).toBe('/teams/12')
 
     await choose(wrapper, 21, 0)
     await choose(wrapper, 22, 3)
     await submitButton(wrapper).trigger('click')
     await flushPromises()
-    expect(back().text()).toBe('← 팀으로 돌아가기')
+    expect(back().text()).toBe('팀으로 돌아가기')
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     await wrapper.find('[data-action="retry-quiz"]').trigger('click')
     expect(router.currentRoute.value.query.team).toBe('12')
@@ -324,7 +324,7 @@ describe('QuizView (F-14 SC-08)', () => {
     await flushPromises()
 
     const back = wrapper.find('[data-action="back"]')
-    expect(back.text()).toBe('← 분석으로 돌아가기')
+    expect(back.text()).toBe('분석으로 돌아가기')
     expect(back.attributes('href')).toBe('/analyses/42?tab=quiz')
   })
 
@@ -406,7 +406,7 @@ describe('QuizView (F-14 SC-08)', () => {
       await flushPromises()
 
       const back = wrapper.find('[data-action="back"]')
-      expect(back.text()).toBe('← 오답 노트로 돌아가기')
+      expect(back.text()).toBe('오답 노트로 돌아가기')
       expect(back.attributes('href')).toBe('/review?tab=wrong') // NU-3 AC10
     })
 
@@ -1131,7 +1131,7 @@ describe('QuizView 근거 링크·뒤로 가기 (NU-3 AC4·AC30)', () => {
 
     expect(analysesApi.fetchAnalysis).toHaveBeenCalledWith(42, expect.anything())
     const back = wrapper.get('[data-action="back"]')
-    expect(back.text()).toBe('← studymate 분석으로 돌아가기')
+    expect(back.text()).toBe('studymate 분석으로 돌아가기')
     expect(back.attributes('href')).toBe('/analyses/42?tab=quiz')
   })
 
@@ -1139,12 +1139,12 @@ describe('QuizView 근거 링크·뒤로 가기 (NU-3 AC4·AC30)', () => {
     analysesApi.fetchAnalysis.mockResolvedValue({ id: 42, title: null, projectName: 'todo-app' })
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
     const { wrapper } = await mountQuiz()
-    expect(wrapper.get('[data-action="back"]').text()).toBe('← todo-app 분석으로 돌아가기')
+    expect(wrapper.get('[data-action="back"]').text()).toBe('todo-app 분석으로 돌아가기')
     wrapper.unmount()
 
     analysesApi.fetchAnalysis.mockRejectedValue(new Error('boom'))
     const failed = await mountQuiz()
-    expect(failed.wrapper.get('[data-action="back"]').text()).toBe('← 분석으로 돌아가기')
+    expect(failed.wrapper.get('[data-action="back"]').text()).toBe('분석으로 돌아가기')
   })
 
   it('AC30 팀·오답 노트에서 들어오면 분석 제목을 부르지 않고 원래 문구다', async () => {
@@ -1152,6 +1152,6 @@ describe('QuizView 근거 링크·뒤로 가기 (NU-3 AC4·AC30)', () => {
     const { wrapper } = await mountAt(QuizView, '/analyses/42/quiz?from=wrong-notes')
     await flushPromises()
     expect(analysesApi.fetchAnalysis).not.toHaveBeenCalled()
-    expect(wrapper.get('[data-action="back"]').text()).toBe('← 오답 노트로 돌아가기')
+    expect(wrapper.get('[data-action="back"]').text()).toBe('오답 노트로 돌아가기')
   })
 })

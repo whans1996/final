@@ -34,6 +34,7 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { usePageTitle } from '@/composables/usePageTitle'
 import InlineMarkdown from '@/components/concept/InlineMarkdown'
+import BackLink from '@/components/common/BackLink.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -163,9 +164,9 @@ onScopeDispose(() => disposeEsc?.())
 
 <template>
   <article class="min-w-0 py-8">
-    <BaseButton variant="ghost" size="sm" data-action="back-to-list" @click="goBack">
-      {{ cameFromApp ? '← 돌아가기' : '← 개념 카드 목록' }}
-    </BaseButton>
+    <BackLink data-action="back-to-list" @click="goBack">
+      {{ cameFromApp ? '돌아가기' : '개념 카드 목록' }}
+    </BackLink>
 
     <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
 

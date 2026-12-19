@@ -126,6 +126,10 @@ function dayLabel(date) {
   return `${monthDay(date)} (${WEEKDAYS[toUtc(date).getUTCDay()]})`
 }
 
+// UX-5 밑줄 글자 버튼 (이전 7일·오늘)
+const TEXT_BUTTON =
+  'inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 text-sm text-text underline underline-offset-4 hover:text-evidence focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-wait disabled:text-text-muted'
+
 const periodLabel = computed(() =>
   data.value ? `${monthDay(data.value.from)} ~ ${monthDay(data.value.to)}` : '',
 )
@@ -422,33 +426,28 @@ watch(
 
     <div v-if="data" class="flex flex-wrap items-center justify-between gap-3">
       <strong class="font-num text-lg" data-message="period">{{ periodLabel }}</strong>
-      <div class="flex flex-wrap gap-2">
-        <BaseButton
-          variant="secondary"
-          size="sm"
+      <!-- UX-5 (금지 목록 "같은 크기 이전·다음 버튼"): 앞으로 가는 "다음 7일"만 검정 버튼, "이전 7일"·"오늘"은 밑줄 글자 -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button
+          type="button"
+          :class="TEXT_BUTTON"
           data-action="prev"
           :disabled="loading"
           @click="move(-PERIOD_DAYS)"
         >
-          ◀ 이전 7일
-        </BaseButton>
-        <BaseButton
-          variant="secondary"
-          size="sm"
+          이전 7일
+        </button>
+        <button
+          type="button"
+          :class="TEXT_BUTTON"
           data-action="today"
           :disabled="loading"
           @click="load()"
         >
           오늘
-        </BaseButton>
-        <BaseButton
-          variant="secondary"
-          size="sm"
-          data-action="next"
-          :disabled="loading"
-          @click="move(PERIOD_DAYS)"
-        >
-          다음 7일 ▶
+        </button>
+        <BaseButton size="sm" data-action="next" :disabled="loading" @click="move(PERIOD_DAYS)">
+          다음 7일
         </BaseButton>
       </div>
     </div>

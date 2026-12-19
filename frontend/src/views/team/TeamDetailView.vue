@@ -29,6 +29,7 @@ import TeamAnalysisList from '@/components/team/TeamAnalysisList.vue'
 import TeamChallengeList from '@/components/team/TeamChallengeList.vue'
 import TeamProjectList from '@/components/team/TeamProjectList.vue'
 import TeamShareLevelPicker from '@/components/team/TeamShareLevelPicker.vue'
+import BackLink from '@/components/common/BackLink.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -262,9 +263,7 @@ async function onSave(body) {
 
 <template>
   <article class="flex flex-col gap-4 py-8">
-    <RouterLink to="/teams" class="self-start text-sm" data-action="back-to-list"
-      >← 내 팀</RouterLink
-    >
+    <BackLink to="/teams" data-action="back-to-list">내 팀</BackLink>
 
     <div v-if="notFound" class="flex flex-wrap items-center gap-3">
       <p class="m-0">팀을 찾을 수 없어요.</p>

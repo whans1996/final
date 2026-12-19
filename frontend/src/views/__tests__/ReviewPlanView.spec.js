@@ -92,12 +92,16 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     expect(reviewPlansApi.fetchReviewPlans).toHaveBeenCalledWith(undefined)
     expect(wrapper.find('h1').text()).toBe('복습 계획')
     expect(wrapper.find('[data-message="period"]').text()).toBe('11월 20일 ~ 11월 26일')
-    expect(wrapper.find('[data-action="prev"]').text()).toBe('◀ 이전 7일')
+    expect(wrapper.find('[data-action="prev"]').text()).toBe('이전 7일')
     expect(wrapper.find('[data-action="today"]').text()).toBe('오늘')
     // L-1b AC13: 오답 노트 링크
     // NU-3 AC10: 앱 안 링크는 새 주소(복습 한 화면의 틀린 문항 탭)를 직접 가리킨다
     expect(wrapper.find('[data-action="wrong-notes"]').attributes('href')).toBe('/review?tab=wrong')
-    expect(wrapper.find('[data-action="next"]').text()).toBe('다음 7일 ▶')
+    expect(wrapper.find('[data-action="next"]').text()).toBe('다음 7일')
+    // UX-5 금지 목록: 같은 크기 이전·다음 버튼 대신 검정 "다음" 하나 + 밑줄 글자 "이전"·"오늘"
+    expect(wrapper.find('[data-action="prev"]').classes()).toContain('underline')
+    expect(wrapper.find('[data-action="today"]').classes()).toContain('underline')
+    expect(wrapper.find('[data-action="next"]').classes()).not.toContain('underline')
 
     const overdue = wrapper.find('[data-section="overdue"]')
     expect(overdue.find('h2').text()).toBe('밀린 복습 2개')

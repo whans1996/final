@@ -15,6 +15,7 @@ import MemberUnderstandingTable from '@/components/team/MemberUnderstandingTable
 import TeamChallengeProgress from '@/components/team/TeamChallengeProgress.vue'
 import TeamChallengeForm from '@/components/team/TeamChallengeForm.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import BackLink from '@/components/common/BackLink.vue'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -121,12 +122,8 @@ watch(
 
 <template>
   <article class="flex min-w-0 flex-col gap-6 py-8">
-    <RouterLink
-      v-if="notFound !== 'team'"
-      :to="`/teams/${teamId}`"
-      class="self-start text-text-muted no-underline"
-      data-action="back-to-team"
-      >← 팀으로</RouterLink
+    <BackLink v-if="notFound !== 'team'" :to="`/teams/${teamId}`" data-action="back-to-team"
+      >팀으로</BackLink
     >
 
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>

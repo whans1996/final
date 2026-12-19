@@ -20,6 +20,7 @@ import TeamMemberStatusList from '@/components/team/TeamMemberStatusList.vue'
 import TeamStatusSummary from '@/components/team/TeamStatusSummary.vue'
 import TeamWeeklyBars from '@/components/team/TeamWeeklyBars.vue'
 import WeakSpots from '@/components/team/WeakSpots.vue'
+import BackLink from '@/components/common/BackLink.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -137,12 +138,7 @@ function onProjectChange(event) {
 
 <template>
   <article class="flex min-w-0 flex-col gap-6 py-8">
-    <RouterLink
-      :to="`/teams/${teamId}`"
-      class="self-start text-text-muted no-underline"
-      data-action="back-to-team"
-      >← 팀으로</RouterLink
-    >
+    <BackLink :to="`/teams/${teamId}`" data-action="back-to-team">팀으로</BackLink>
 
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div class="flex flex-col gap-1">

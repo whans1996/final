@@ -334,6 +334,13 @@ function retryProject() {
   loadProject(Array.isArray(raw) ? raw[0] : raw)
 }
 
+/** UX-5 고른 파일 크기 한 줄 (1MB 미만은 KB) */
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes)) return ''
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))}KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)}MB`
+}
+
 function onFileChange(event) {
   file.value = event.target.files?.[0] ?? null
   fieldErrors.value = { ...fieldErrors.value, file: undefined }
@@ -573,14 +580,35 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
 
         <label v-if="!isUrl" class="flex flex-col gap-1 font-semibold">
           <span>프로젝트 ZIP 파일</span>
-          <input
-            name="file"
-            type="file"
-            accept=".zip,application/zip"
-            class="max-w-full rounded-sm border border-border bg-surface p-2 font-normal text-text aria-[invalid=true]:border-danger"
-            :aria-invalid="!!fileError"
-            @change="onFileChange"
-          />
+          <!-- UX-5: 브라우저 기본 파일 칸은 "Choose File No file chosen"처럼 영어로 보였다 → 한국어 버튼 + 고른 파일 이름·크기.
+               실제 입력(name=file)은 버튼 위에 투명하게 겹쳐 두어 누르기·키보드·시연 E2E(setInputFiles)가 그대로 된다 -->
+          <span class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 font-normal">
+            <span
+              class="relative inline-flex min-h-11 shrink-0 items-center rounded-sm border bg-surface px-4 font-semibold text-text has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary hover:bg-primary-soft"
+              :class="fileError ? 'border-danger' : 'border-border-input'"
+              data-role="file-button"
+            >
+              <!-- 보이는 글은 읽지 않는다: 입력의 이름은 "프로젝트 ZIP 파일", 고른 파일은 브라우저가 읽는다 -->
+              <span aria-hidden="true">{{ file ? '다른 파일 고르기' : 'ZIP 파일 고르기' }}</span>
+              <input
+                name="file"
+                type="file"
+                accept=".zip,application/zip"
+                class="absolute inset-0 size-full cursor-pointer opacity-0"
+                :aria-invalid="!!fileError"
+                @change="onFileChange"
+              />
+            </span>
+            <span
+              class="min-w-0 text-sm break-all"
+              :class="file ? 'text-text' : 'text-text-muted'"
+              data-field="file-name"
+              aria-hidden="true"
+              >{{
+                file ? `${file.name} · ${formatBytes(file.size)}` : '아직 고른 파일이 없어요'
+              }}</span
+            >
+          </span>
           <small v-if="fileError" class="text-sm font-normal text-danger" data-error="file">
             {{ fileError }}
           </small>

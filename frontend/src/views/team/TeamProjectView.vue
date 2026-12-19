@@ -26,6 +26,7 @@ import TeamJobDistribution from '@/components/team/TeamJobDistribution.vue'
 import { levelLabel, safeSourceLink } from '@/components/project/projectLabels'
 import { folderLayer } from '@/components/team/ownershipLayers'
 import { layerLabel } from '@/utils/layers'
+import BackLink from '@/components/common/BackLink.vue'
 
 const route = useRoute()
 
@@ -205,9 +206,7 @@ async function onOwnershipSaved() {
 
 <template>
   <section class="flex flex-col gap-6 py-8">
-    <RouterLink :to="`/teams/${teamId}`" class="text-sm" data-action="back-to-team"
-      >← 팀으로</RouterLink
-    >
+    <BackLink :to="`/teams/${teamId}`" data-action="back-to-team">팀으로</BackLink>
 
     <div
       v-if="notFound"

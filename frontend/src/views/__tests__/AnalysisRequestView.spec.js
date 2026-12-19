@@ -1132,6 +1132,25 @@ describe('AnalysisRequestView 물음길 (NU-1e AC-E6)', () => {
     )
   })
 
+  it('UX-5 파일 칸은 영어 기본 모양 대신 한국어 버튼이고, 고르면 파일 이름·크기를 보인다', async () => {
+    const { wrapper } = await mountRequest()
+    const button = wrapper.get('[data-role="file-button"]')
+
+    expect(button.text()).toBe('ZIP 파일 고르기')
+    expect(button.find('input[name="file"]').classes()).toContain('opacity-0')
+    // 보이는 글은 입력의 이름에 겹쳐 읽히지 않는다
+    expect(button.get('span[aria-hidden="true"]').text()).toBe('ZIP 파일 고르기')
+    expect(wrapper.get('[data-field="file-name"]').attributes('aria-hidden')).toBe('true')
+    expect(wrapper.get('[data-field="file-name"]').text()).toBe('아직 고른 파일이 없어요')
+
+    await chooseFile(wrapper, zipFile('todo-app.zip', 3 * 1024 * 1024))
+    expect(button.text()).toBe('다른 파일 고르기')
+    expect(wrapper.get('[data-field="file-name"]').text()).toBe('todo-app.zip · 3.0MB')
+
+    await chooseFile(wrapper, zipFile('tiny.zip', 2048))
+    expect(wrapper.get('[data-field="file-name"]').text()).toBe('tiny.zip · 2KB')
+  })
+
   it('NU1e AC-E6 장면 2 선택자(파일 칸·동의·"분석 요청" 버튼)를 그대로 둔다', async () => {
     const { wrapper } = await mountRequest()
 

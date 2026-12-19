@@ -78,7 +78,7 @@ describe('ProjectDetailView (P-1a AC15)', () => {
 
     const { wrapper } = await mountDetail()
 
-    expect(wrapper.get('[data-action="back"]').text()).toBe('← 내 프로젝트')
+    expect(wrapper.get('[data-action="back"]').text()).toBe('내 프로젝트')
   })
 
   it('AC15 버전별로 묶인 분석(번호 내림차순, 수준·상태)을 보고 누르면 분석 상세로 간다', async () => {
