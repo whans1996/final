@@ -69,9 +69,21 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
       'js',
     ])
     expect(groups[0].text()).toContain('컨트롤러')
-    expect(groups[0].text()).toContain('src/TodoController.java')
+    expect(groups[0].text()).toContain('TodoController.java')
+    expect(groups[0].find('[title="src/TodoController.java"]').exists()).toBe(true)
     expect(groups[0].text()).toContain('할 일 API 컨트롤러')
     expect(groups[2].text()).toContain('화면(Vue)')
+  })
+
+  it('UX-2 목록 항목은 파일 이름을 첫 줄에, 폴더를 흐린 둘째 줄에 두고 전체 경로는 툴팁으로 준다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+
+    const wrapper = await mountTab()
+
+    const item = wrapper.get('[data-file-id="108"]')
+    expect(item.get('[data-field="file-name"]').text()).toBe('todo.js')
+    expect(item.get('[data-field="file-dir"]').text()).toBe('frontend/src/stores')
+    expect(item.attributes('title')).toBe('frontend/src/stores/todo.js')
   })
 
   it('AC14 파일을 누르면 select 이벤트로 파일 id를 알린다', async () => {

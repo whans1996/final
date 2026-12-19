@@ -63,6 +63,17 @@ describe('FileSelfExplain (AX-1 AC35·AC36)', () => {
   })
   afterEach(() => vi.useRealTimers())
 
+  it('UX-2 줄 번호 칸은 옆 sm 버튼과 같은 높이(모바일 44px·640 이상 32px)·입력 선이다', async () => {
+    analysesApi.fetchFileSelfExplanations.mockResolvedValue({ items: [] })
+    const wrapper = await mountBox()
+
+    for (const field of ['cite-start', 'cite-end']) {
+      const classes = wrapper.get(`[data-field="${field}"]`).classes()
+      expect(classes).toEqual(expect.arrayContaining(['min-h-11', 'sm:h-8', 'sm:min-h-0']))
+      expect(classes).toContain('border-border-input')
+    }
+  })
+
   it('AC35 30자 미만이면 보내지 못하고, 근거 칩을 넣어 보내면 글·칩을 함께 보낸다', async () => {
     analysesApi.fetchFileSelfExplanations
       .mockResolvedValueOnce({ items: [] })

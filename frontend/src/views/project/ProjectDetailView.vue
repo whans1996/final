@@ -138,7 +138,7 @@ async function onRename() {
 <template>
   <section class="flex flex-col gap-6 py-8">
     <RouterLink :to="{ name: 'projects' }" class="text-sm" data-action="back"
-      >← 프로젝트</RouterLink
+      >← 내 프로젝트</RouterLink
     >
 
     <p

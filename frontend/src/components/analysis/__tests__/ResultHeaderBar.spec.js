@@ -25,6 +25,14 @@ describe('ResultHeaderBar (AX-1 AC40·AC43)', () => {
     expect(next.attributes('data-next')).toBe('quiz')
   })
 
+  it('UX-2 "분석 완료"는 바에 한 번만 보인다 (배지와 글자가 겹치지 않음)', () => {
+    const wrapper = mountBar()
+    const row = wrapper.get('[data-section="result-bar"] > div')
+
+    expect(row.text().match(/분석 완료/g)).toHaveLength(1)
+    expect(wrapper.get('[data-message="done"] [data-status="badge"]').text()).toBe('분석 완료')
+  })
+
   it('AC40 수준 3칸 등은 ▾를 눌러야 펼쳐진다', async () => {
     const wrapper = mountBar()
     const details = wrapper.find('[data-section="result-details"]')
