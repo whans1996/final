@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 230개 · 스키마 369개
+> WayCode API v1 · 엔드포인트 232개 · 스키마 377개
 
 ## 공통 규칙
 
@@ -40,6 +40,7 @@
 | `GET` | /api/users/me/job-map | 내 직무 역량 지도 | 로그인 |
 | `GET` | /api/users/me/job-recommendations | 직무 추천 | 로그인 |
 | `GET` | /api/users/me/learning-calendar | 내 학습 달력·연속 학습 | 로그인 |
+| `GET` | /api/users/me/learning-heatmap | 최근 N주 학습 히트맵 | 로그인 |
 | `GET` | /api/users/me/learning-summary | 내 학습 현황·이어서 학습 | 로그인 |
 | `GET` | /api/users/me/ncs-progress | 내 능력단위별 학습 진척 | 로그인 |
 | `GET` | /api/users/me/notification-settings | 내 알림 설정 | 로그인 |
@@ -96,6 +97,7 @@
 | `DELETE` | /api/analyses/{id}/conversations/{conversationId} | 코드 질문 대화 삭제 | 로그인 |
 | `GET` | /api/analyses/{id}/cover-letters | 자소서 확인 기록 | 로그인 |
 | `POST` | /api/analyses/{id}/cover-letters | 자소서 검증 요청 | 로그인 |
+| `GET` | /api/analyses/{id}/excluded-files | 인덱스에서 뺀 파일 목록 | 로그인 |
 | `PUT` | /api/analyses/{id}/explanation-notes | 설명 문단 고치기·메모 | 로그인 |
 | `DELETE` | /api/analyses/{id}/explanation-notes | 설명 문단 고친 글·메모 지우기 | 로그인 |
 | `POST` | /api/analyses/{id}/explanation-reports | 설명 문단 "틀렸어요" 신고 | 로그인 |
@@ -676,6 +678,26 @@ email·role을 포함한 내 정보를 준다.
 |---|---|---|
 | 200 | 조회 성공 | [LearningCalendarResponse](#learningcalendarresponse) |
 | 400 | month 형식이 틀리거나 가입한 달 전·이번 달 뒤 (COMMON_400, details.month) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/me/learning-heatmap
+
+**최근 N주 학습 히트맵** · 권한: 로그인
+
+(weeks-1)주 전 월요일부터 오늘(KST)까지 퀴즈 답·복습 평가가 있는 날의 수를 날짜순으로 준다. 기록 없는 날은 빼고 보낸다. 대시보드 학습 히트맵이 쓴다 (AU-1 AC50).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `weeks` | query | 선택 | string | 주 수 1~26. 없으면 12 | `12` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [LearningHeatmapResponse](#learningheatmapresponse) |
+| 400 | weeks가 1~26 밖이거나 정수가 아님 (COMMON_400, details.weeks) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/users/me/learning-summary
@@ -1523,6 +1545,26 @@ ZIP 파일(file) 또는 공개 GitHub·GitLab(gitlab.com) 저장소 주소(sourc
 | 409 | 분석이 DONE이 아님, 이 분석에 처리 중인 내 검증이 있음 (COVER_LETTER_409) | [ErrorResponse](#errorresponse) |
 | 429 | 오늘 자소서 확인 횟수 소진 (COVER_LETTER_429) | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·서비스 전체 하루 상한 (LLM_001) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/excluded-files
+
+**인덱스에서 뺀 파일 목록** · 권한: 로그인
+
+인덱스 상한(파일 2,000개·합계 30MB·단일 파일 크기)으로 뺀 파일 경로를 폴더별로 준다 (AU-1 AC16). 경로는 앞 200개까지 저장하고 total은 뺀 파일 전체 수다. 분석 주인만 (공유·공개 분석이어도 남은 404).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공. 뺀 파일이 없으면 total 0 | [ExcludedFilesResponse](#excludedfilesresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 삭제된 분석, 다른 회원의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 
 #### `PUT` /api/analyses/{id}/explanation-notes
 
@@ -5312,6 +5354,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 |---|---|---|---|---|
 | `aiAvailable` | boolean | 필수 | 지금 AI 요청을 받는지. 비상 스위치·서비스 전체 하루 상한이면 false이고 요청 버튼을 끈다 (WP-2 AC22) | `true` |
 | `date` | string(date) | 필수 | 기준 날짜 (Asia/Seoul) | `2026-12-04` |
+| `exempt` | boolean | 필수 | 한도 면제 계정(시연 계정, ai-limits.exempt-user-ids)인지. 화면은 사용량 절을 숨긴다 (AU-1 AC59) | `false` |
 | `items` | [Item](#item)[] | 필수 | 종류별 사용량 (분석 → 면접 피드백 → 파일 설명 순) | - |
 | `resetsAt` | string(date-time) | 필수 | 횟수가 다시 채워지는 시각 (다음 날 0시) | `2026-12-05T00:00:00+09:00` |
 
@@ -5458,7 +5501,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `apis` | [ApiEndpoint](#apiendpoint)[] | 필수 | 컨트롤러 매핑 어노테이션으로 탐지한 API (path → method 순, 최대 50개) | - |
+| `apis` | [ApiEndpoint](#apiendpoint)[] | 필수 | 컨트롤러 매핑 어노테이션으로 탐지한 API (path → method 순, 관리자 API는 뒤, 최대 300개) | - |
 | `layers` | [LayerRole](#layerrole)[] | 필수 | 레이어별 역할 | - |
 | `metaphor` | (복합 스키마) | 선택 | 프로젝트를 관통하는 비유 (WP-6 F2). 입문 개요에만 있고 주니어·숙련·옛 분석·검증 실패면 null | - |
 | `readingOrder` | [ReadingStep](#readingstep)[] | 필수 | 처음 읽을 파일 순서 (최대 5개) | - |
@@ -5491,9 +5534,11 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `42` |
 | `errorCode` | string: ANALYSIS_004 · ANALYSIS_400 · ANALYSIS_413 · ANALYSIS_415 · ANALYSIS_021 · ANALYSIS_022 · ANALYSIS_500 · ANALYSIS_502 · ANALYSIS_503 · LLM_502 · LLM_503 · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null. ANALYSIS_021은 주인이 취소함 (WP-4 AC9), ANALYSIS_022는 저장소는 있는데 고른 브랜치가 없음 (WP-4 AC22). ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는 실패하지 않는다 | `ANALYSIS_413` |
-| `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `저장소 아카이브가 30MB를 넘습니다. ZIP으로 필요한 코드만 올려 주세요.` |
+| `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `저장소 아카이브가 200MB를 넘습니다. ZIP으로 필요한 코드만 올려 주세요.` |
 | `estimatedSecondsLeft` | integer(int32) · null 가능 | 선택 | 남은 예상 시간(초) = round(최근 DONE 20개 소요 시간 중앙값 × (100 − 진행률) / 100) (WP-4 AC21). 표본이 3개 미만이거나 대기 중·끝난 분석이면 null | `126` |
 | `explainedFileCount` | integer(int32) | 필수 | 설명이 저장된 선별 파일 수 (상세의 explainedFileCount와 같다). 진행 화면의 "파일 설명 n/m" | `6` |
+| `fullAnalysis` | boolean | 필수 | 모든 파일 해설을 켜고 요청했는지 (AX-1 AC1, AU-1 AC17 예상 시간 계산) | `true` |
+| `indexedFileCount` | integer(int32) · null 가능 | 선택 | 인덱스에 담은 파일 수 (AU-1 AC17 예상 시간 계산). SELECTING 전이면 null | `1450` |
 | `overviewReady` | boolean | 필수 | 개요가 저장되었는지. EXPLAINING 중 true가 되면 화면이 개요를 먼저 보여 준다 (F-28a, #113) | `true` |
 | `progress` | integer(int32) | 필수 | 진행률 (0~100). FAILED면 실패 직전 값 | `15` |
 | `queuePosition` | integer(int32) · null 가능 | 선택 | QUEUED일 때 대기 순번 (내 앞에서 기다리는 분석 수 + 1, 전체 회원 기준). 그 밖에는 null (WP-4 AC6) | `2` |
@@ -6167,6 +6212,16 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `path` | string | 필수 | 파일 경로 | `src/main/java/io/spring/api/ArticlesApi.java` |
 | `quote` | string | 필수 | 원문 인용 | `return ResponseEntity.ok(` |
 
+### ExcludedFilesResponse
+
+인덱스 상한(개수·합계·단일 파일 크기)으로 뺀 파일
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `groups` | [Group](#group)[] | 필수 | 폴더별 묶음 (경로 수 많은 순) | - |
+| `shown` | integer(int32) | 필수 | 목록에 담은 경로 수 (최대 200. AU-1 전 분석은 0) | `200` |
+| `total` | integer(int32) | 필수 | 뺀 파일 수 (분석 결과의 "N개 파일은 제외했어요"와 같다) | `487` |
+
 ### ExplanationNoteRequest
 
 설명 문단 고치기·메모. text·memo가 null이면 그것을 지우고 둘 다 null이면 행을 지운다
@@ -6542,6 +6597,16 @@ API 하나 (개요 apis의 method·path 그대로)
 | `step` | integer(int32) | 필수 | 지금 간격 단계 0~4 | `2` |
 | `targetDate` | string(date) · null 가능 | 필수 | 목표일(면접일). 다음 날짜가 넘으면 그 전날로 당긴다 | `2026-12-15` |
 
+### Group
+
+폴더 하나의 뺀 파일
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `count` | integer(int32) | 필수 | 목록에 담은 이 폴더의 경로 수 | `120` |
+| `folder` | string | 필수 | 폴더 (앞 3단계, 루트 파일은 빈 문자열) | `backend/src/test` |
+| `paths` | string[] | 필수 | 경로 (읽는 순서) | `["backend/src/test/java/a/ATest.java"]` |
+
 ### HiddenConceptItem
 
 숨긴 개념 연결
@@ -6590,6 +6655,7 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `answer` | string | 필수 | 내 답. 앞뒤 공백을 뗀 뒤 10~2,000자 | `ArticleService가 @Transactional로 글 저장과 태그 연결을 한 번에 처리합니다.` |
 | `elapsedSeconds` | integer(int32) · null 가능 | 선택 | 답을 쓰는 데 걸린 초 (0~3600, 타이머를 켰을 때) | `95` |
+| `followUpNo` | integer(int32) · null 가능 | 선택 | 저장한 꼬리 질문(질문의 followUps)에 답할 때 그 번호 1~3 (AU-1 AC45). followUpOf와 함께 쓰지 않는다 | `1` |
 | `followUpOf` | integer(int64) · null 가능 | 선택 | 꼬리 질문에 답할 때 그 꼬리 질문을 낳은 내 답 ID (같은 질문의 DONE 답, 깊이 1) | `901` |
 
 ### InterviewAnswerResponse
@@ -6606,6 +6672,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | `feedback` | (복합 스키마) | 선택 | AI 피드백. DONE이 아니면 null | - |
 | `feedbackAt` | string(date-time) · null 가능 | 선택 | 피드백이 만들어진 시각. DONE이 아니면 null | `2026-12-03T10:12:18+09:00` |
 | `followUpKeyPoints` | string[] · null 가능 | 선택 | 꼬리 답이면 채점한 꼬리 질문의 핵심 포인트 (#460, coveredPoints·missedPoints가 이 번호다). 비었으면 포인트 없이 등급만 매겼다. 원래 답과 #460 전에 만든 꼬리 답(원래 질문 포인트로 채점)은 null | `["체크 예외는 기본으로 롤백하지 않는다"]` |
+| `followUpNo` | integer(int32) · null 가능 | 선택 | 저장한 꼬리 질문(질문의 followUps)에 한 답이면 그 번호 1~3 (AU-1 AC45). 아니면 null | `1` |
 | `followUpOf` | integer(int64) · null 가능 | 선택 | 꼬리 질문 답이면 원래 답 ID | `900` |
 | `followUpQuestion` | string · null 가능 | 선택 | 꼬리 질문 답이면 그 꼬리 질문 글 | `중간에 실패하면 어떻게 되나요?` |
 | `id` | integer(int64) | 필수 | 답 ID | `901` |
@@ -6661,12 +6728,45 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `advice` | string | 필수 | 보완 방향 (600자 이내) | `ArticleMapper.xml이 SQL을 맡는다는 점을 더하면 레이어 책임까지 설명할 수 있습니다.` |
 | `conceptErrors` | [InterviewConceptError](#interviewconcepterror)[] | 필수 | 개념 오류 (0~3개) | - |
+| `conclusionFirst` | boolean · null 가능 | 선택 | 첫 문장이 결론인지 (AU-1 AC44). false면 "결론 먼저" 안내. 옛 피드백은 null | `false` |
 | `coveredPoints` | integer(int32)[] | 필수 | 짚은 핵심 포인트 번호 (질문 keyPoints의 1부터 센 번호) | - |
+| `elementTips` | (복합 스키마) | 선택 | 빠진 요소마다 한 줄 보충 예시 (AU-1 AC44). 옛 피드백은 null | - |
+| `elements` | (복합 스키마) | 선택 | 답에 들어갈 3요소가 들어갔는지 (AU-1 AC44). 옛 피드백은 null | - |
 | `followUp` | string · null 가능 | 선택 | 꼬리 질문: 답에서 이어지는 질문 하나 (200자 이내). 없으면 null | `태그 연결이 실패하면 글 저장은 어떻게 되나요?` |
 | `grade` | string: GOOD · PARTIAL · WEAK | 필수 | 등급: GOOD 모든 포인트·개념 오류 없음, PARTIAL 일부, WEAK 짚은 포인트 없음 | `PARTIAL` |
 | `hint` | string · null 가능 | 선택 | 힌트: 핵심 포인트를 직접 말하지 않고 생각할 방향만 (150자 이내). 없으면 null | `글 저장과 태그 연결이 어떤 순서로 일어나는지 떠올려 보세요.` |
 | `missedPoints` | integer(int32)[] | 필수 | 빠진 핵심 포인트 번호 | - |
 | `review` | [InterviewReviewOutcome](#interviewreviewoutcome)[] | 필수 | 빠지거나 틀린 개념의 복습 추가 결과 (개념 id 오름차순) | - |
+
+### InterviewFeedbackElementTips
+
+빠진 요소의 한 줄 보충 예시 (들어간 요소는 null)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `alternative` | string · null 가능 | 선택 | 대안 비교 보충 | `컨트롤러에서 매퍼를 바로 부르는 방법도 검토했다고 말해 보세요.` |
+| `evidence` | string · null 가능 | 선택 | 근거 보충 | - |
+| `result` | string · null 가능 | 선택 | 결과·검증 보충 | - |
+
+### InterviewFeedbackElements
+
+답에 들어갈 3요소 (들어감 true)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `alternative` | boolean | 필수 | 대안 비교 | `false` |
+| `evidence` | boolean | 필수 | 근거: 내 코드에서 무엇을 왜 | `true` |
+| `result` | boolean | 필수 | 결과 또는 검증 | `true` |
+
+### InterviewFollowUp
+
+꼬리 질문
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `intent` | string: WHY · ALTERNATIVE · VERIFY · LIMIT · PRINCIPLE | 필수 | 파고드는 방향: 왜·대안·검증·한계·원리 | `ALTERNATIVE` |
+| `keyPoints` | string[] | 필수 | 잘 답하려면 짚어야 할 포인트 (1~3개) | - |
+| `question` | string | 필수 | 꼬리 질문 (200자 이내) | `동기로 처리했다면 어떤 문제가 생기나요?` |
 
 ### InterviewQuestion
 
@@ -6678,10 +6778,12 @@ API 하나 (개요 apis의 method·path 그대로)
 | `category` | string: STRUCTURE · TECH_CHOICE · FLOW · LIMITATION · NOT_MINE | 필수 | 범주: 구조·기술 선택 이유·핵심 흐름·한계와 개선·내가 안 만든 부분(NOT_MINE, T-1b) | `STRUCTURE` |
 | `concepts` | [InterviewConceptRef](#interviewconceptref)[] | 필수 | 관련 개념 카드 (0~3개, 지금 숨김이 아닌 카드만) | - |
 | `evidence` | [InterviewEvidence](#interviewevidence)[] | 필수 | 근거 코드 (1~3개) | - |
+| `followUps` | [InterviewFollowUp](#interviewfollowup)[] | 필수 | 꼬리 질문 (AU-1 AC41, 0개 또는 2~3개, 왜 → 대안 → 검증 → 한계·원리 순) | - |
 | `id` | integer(int64) | 필수 | 질문 ID | `301` |
 | `keyPoints` | string[] | 필수 | 답의 핵심 포인트 (1~5개, 항목 200자 이내) | - |
 | `no` | integer(int32) | 필수 | 번호 (1부터) | `1` |
 | `question` | string | 필수 | 질문 (300자 이내) | `글 작성 기능을 controller·service·mapper로 나눈 이유는 무엇인가요?` |
+| `type` | string: DESIGN · TROUBLESHOOT · FUNDAMENTAL · IMPROVEMENT | 필수 | 유형 (AU-1 AC42): 설계 이유·문제 해결·기초 개념·개선. 옛 질문은 범주로 매핑한 값 | `DESIGN` |
 
 ### InterviewReadinessResponse
 
@@ -7019,6 +7121,26 @@ API 하나 (개요 apis의 method·path 그대로)
 | `month` | string | 필수 | 달 (yyyy-MM) | `2026-12` |
 | `streak` | integer(int32) | 필수 | 연속 학습 일수. 오늘 미달이면 어제부터 센다. 쉬는 날은 잇기만 하고 세지 않는다 | `6` |
 | `todayCount` | integer(int32) | 필수 | 오늘 확인 수 (퀴즈 답 + 복습 평가) | `2` |
+
+### LearningHeatmapDay
+
+히트맵 하루
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `date` | string(date) | 필수 | - | `2026-12-18` |
+| `quiz` | integer(int32) | 필수 | 퀴즈 답 수 | `3` |
+| `review` | integer(int32) | 필수 | 복습 평가 수 | `2` |
+
+### LearningHeatmapResponse
+
+최근 N주 날짜별 퀴즈 답·복습 평가 수 (대시보드 히트맵)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `days` | [LearningHeatmapDay](#learningheatmapday)[] | 필수 | 퀴즈·복습이 있는 날만 날짜순 | - |
+| `from` | string(date) | 필수 | 첫날 = (weeks-1)주 전 월요일 (KST) | `2026-09-28` |
+| `to` | string(date) | 필수 | 끝날 = 오늘 (KST) | `2026-12-18` |
 
 ### LearningPathResponse
 
@@ -8199,6 +8321,7 @@ NCS 능력단위 요약
 |---|---|---|---|---|
 | `choices` | string[] | 필수 | 선택지 (MCQ·CODE_BLANK 4개, OX 2개) | `["작성자인지 확인한다","slug를 바꾼다","토큰을 새로 발급한다","글을 지우고 다시 만든다"]` |
 | `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null | - |
+| `evidence` | (복합 스키마) | 필수 | 근거 코드 위치 (AU-1 AC33, 풀기 전 "이 코드 보기"). 근거가 없거나 경로가 분석에 없거나 분석을 열 수 없으면 null | - |
 | `id` | integer(int64) | 필수 | 문항 ID | `21` |
 | `no` | integer(int32) | 필수 | 문항 번호 (1부터) | `1` |
 | `origin` | string: PIPELINE · EXPANDED | 필수 | PIPELINE(분석 퀴즈)·EXPANDED(전체 파일에서 더 찾은 문항, AX-1 AC29) | `PIPELINE` |
@@ -9108,6 +9231,7 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `projects` | [TeamProjectRefResponse](#teamprojectrefresponse)[] | 필수 | 팀 프로젝트 목록 (등록 최신순) | - |
 | `summary` | [TeamStatusSummaryResponse](#teamstatussummaryresponse) | 필수 | - | - |
 | `to` | string(date) | 필수 | 기간 끝일 = 오늘 (KST) | `2026-12-08` |
+| `weekly` | [TeamWeekResponse](#teamweekresponse)[] · null 가능 | 선택 | 이번 주를 포함한 최근 4주(KST 월요일 시작, 오래된 순) 팀 퀴즈·복습 수. 숨김 멤버는 빼고, 요약 합계를 가리는 팀(summary.totalsHidden)이면 null (AU-1 AC50) | - |
 
 ### TeamStatusSummaryResponse
 
@@ -9143,6 +9267,16 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `solvedMemberCount` | integer(int32) | 필수 | 푼 멤버 수 | `2` |
 | `title` | string | 선택 | 분석 제목 (없으면 null) | `spring-realworld` |
 | `totalsHidden` | boolean | 필수 | 팀 합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계로 그 멤버 값을 역산할 수 있어 모듈 정답률(correctRate)을 null로 준다 | `false` |
+
+### TeamWeekResponse
+
+팀 주간 추이 한 주 (KST 월요일 시작)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `quiz` | integer(int32) | 필수 | 퀴즈 답 수 | `12` |
+| `review` | integer(int32) | 필수 | 복습 평가 수 | `8` |
+| `weekStart` | string(date) | 필수 | - | `2026-11-30` |
 
 ### TestedBy
 
