@@ -41,6 +41,8 @@
 | AC11 | 공용 `PageNav`(page, size, total)와 `EmptyState`(message, action 슬롯)로 | 렌더링·클릭하면 | `PageNav`는 total ≤ size면 숨고, 1페이지에서 이전·마지막 페이지에서 다음이 비활성이며, 클릭 시 `change(page)`를 emit한다. `EmptyState`는 문구와 슬롯을 보인다. `AnalysisListView`가 두 컴포넌트를 쓰도록 바뀌어도 기존 `AnalysisListView.spec.js`가 통과한다 |
 | AC12 | 375px·1440px 폭에서 | `/`, `/analyses`, `/admin`(ADMIN)을 열면 | 가로 스크롤이 없고, 관리자 사이드 메뉴는 375px에서 본문 위 가로 메뉴로 접힌다 (NF-02, ui-verifier) |
 
+> **UX-4(12-19)로 바뀜** (AU-1 AC55, 결정로그 12-19): AC9 "관리자 홈"은 첫 관리 화면(개념 카드)으로 읽는다. `/admin`은 개념 카드로 보내므로 비로그인은 `/login?redirect=/admin/concepts`로 간다. 관리 메뉴는 본문 머리 관리 탭 줄이다.
+
 ## 3. API 계약
 
 > 새 엔드포인트 없음. `docs/api/openapi.json` 변경 없음 (ErrorCode는 응답 스키마에 나오지 않는다).
