@@ -131,12 +131,6 @@ const cameFromApp = computed(() => {
   return typeof router.options.history.state?.back === 'string'
 })
 
-/** 앱 안에서 왔으면 직전 화면으로(검색 조건·스크롤 복원, F-10 AC12 목록 쿼리 포함), 직접 열었으면 목록 첫 화면으로 */
-function goBack() {
-  if (cameFromApp.value) router.back()
-  else router.push('/concepts')
-}
-
 // Esc는 앱 안에서 왔을 때만 등록한다 (직접 연 화면의 단축키 도움말에 하는 일 없는 Esc가 보이지 않게, PR 리뷰).
 // 대화상자·팝오버 안의 Esc는 useHotkeys가 그쪽에 넘기고, 리뷰 입력창 안의 Esc는 쓰던 글을 잃지 않게 무시한다
 const TYPING = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]'
@@ -164,7 +158,13 @@ onScopeDispose(() => disposeEsc?.())
 
 <template>
   <article class="min-w-0 py-8">
-    <BackLink data-action="back-to-list" @click="goBack">
+    <!-- 앱 안에서 왔으면 직전 화면으로 돌아가는 버튼(검색 조건·스크롤 복원, F-10 AC12 목록 쿼리 포함),
+         직접 열었으면 목록 첫 화면 링크 (UX-6: 새 탭으로 열기·주소 복사가 된다) -->
+    <BackLink
+      data-action="back-to-list"
+      :to="cameFromApp ? null : '/concepts'"
+      @click="router.back()"
+    >
       {{ cameFromApp ? '돌아가기' : '개념 카드 목록' }}
     </BackLink>
 

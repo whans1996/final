@@ -305,7 +305,11 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     conceptsApi.fetchConcept.mockResolvedValue(detail())
     const { wrapper } = await mountWithBack(null)
 
-    expect(wrapper.find('[data-action="back-to-list"]').text()).toBe('개념 카드 목록')
+    const back = wrapper.find('[data-action="back-to-list"]')
+    expect(back.text()).toBe('개념 카드 목록')
+    // UX-6: 직접 열었으면 버튼이 아니라 /concepts 링크다 (새 탭으로 열기·주소 복사가 된다)
+    expect(back.element.tagName).toBe('A')
+    expect(back.attributes('href')).toBe('/concepts')
     // 하는 일이 없는 Esc는 단축키 도움말(?)에 보이지 않는다 (PR 리뷰)
     expect(registeredHotkeys().map((h) => h.label)).not.toContain('직전 화면으로 돌아가기')
     wrapper.unmount()
