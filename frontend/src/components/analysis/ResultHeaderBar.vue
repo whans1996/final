@@ -27,8 +27,11 @@ function plain(label) {
     <div
       class="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border pb-3 text-sm sm:text-base"
     >
-      <AnalysisStatusBadge :status="status" :progress="progress" />
-      <span class="font-semibold" data-message="done" role="status">분석 완료</span>
+      <!-- UX-2: 배지 글자가 이미 "분석 완료"라 같은 글자를 옆에 한 번 더 쓰지 않는다.
+           시연 E2E가 기다리는 [data-message=done]은 배지를 감싸 그대로 둔다 -->
+      <span data-message="done" role="status"
+        ><AnalysisStatusBadge :status="status" :progress="progress"
+      /></span>
       <span aria-hidden="true" class="text-text-muted">·</span>
       <button
         type="button"

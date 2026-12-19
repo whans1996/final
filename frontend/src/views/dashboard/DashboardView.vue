@@ -98,7 +98,8 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-[960px] flex-col gap-4">
+  <section class="mx-auto flex max-w-[960px] flex-col gap-4 py-8">
+    <!-- UX-2: 다른 화면과 같은 위아래 여백(py-8). 없을 때 제목이 헤더에 붙어 보였다 -->
     <h1>대시보드</h1>
 
     <!-- ① 오늘의 길 (시연 6장면이 이 선택자를 기다린다) -->

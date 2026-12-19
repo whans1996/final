@@ -15,6 +15,7 @@
 // 큰 화면(1024 이상)은 [설명 | 코드] 2열(코드 상자가 스스로 스크롤), 좁은 화면은 요약 → 근거 목록 → 코드 → 왜·오해 순이고 선은 숨긴다.
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { middleEllipsis } from '@/utils/studyMap'
+import { baseName } from '@/utils/progressLayers'
 import {
   fetchAnalysisConcepts,
   fetchAnalysisFile,
@@ -33,7 +34,6 @@ import { groupByLayer, layerLabel } from '@/utils/layers'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import CodeViewer from '@/components/analysis/CodeViewer.vue'
-import FilePath from '@/components/analysis/FilePath.vue'
 import FileExplainRequest from '@/components/analysis/FileExplainRequest.vue'
 import FileSelfExplain from '@/components/analysis/FileSelfExplain.vue'
 import UnselectedFileList from '@/components/analysis/UnselectedFileList.vue'
@@ -42,6 +42,13 @@ import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
 import EvidenceMark from '@/components/common/EvidenceMark.vue'
 import JobBadge from '@/components/job/JobBadge.vue'
+
+// UX-2 목록 항목: 파일 이름과 그 폴더(없으면 빈 글자)
+const fileName = (path) => baseName(path ?? '')
+function folderOf(path) {
+  const at = String(path ?? '').lastIndexOf('/')
+  return at > 0 ? path.slice(0, at) : ''
+}
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -484,9 +491,22 @@ watch(
                   "
                   :data-file-id="item.id"
                   :aria-current="item.id === selectedFileId ? 'true' : undefined"
+                  :title="item.path"
                   @click="selectFromList(item.id)"
                 >
-                  <FilePath class="text-sm wrap-anywhere" :path="item.path" />
+                  <!-- UX-2: 좁은 목록에서 전체 경로가 4줄씩 꺾이던 것을 이름 한 줄 + 흐린 폴더 한 줄로 -->
+                  <span
+                    class="font-mono text-sm font-semibold wrap-anywhere"
+                    data-field="file-name"
+                    >{{ fileName(item.path) }}</span
+                  >
+                  <span
+                    v-if="folderOf(item.path)"
+                    class="truncate font-mono text-xs text-text-muted"
+                    dir="rtl"
+                    data-field="file-dir"
+                    ><bdi>{{ folderOf(item.path) }}</bdi></span
+                  >
                   <span v-if="item.role" class="text-sm text-text-muted">{{ item.role }}</span>
                   <!-- WP-4 AC18: AI가 앞부분만 읽고 설명한 파일 -->
                   <BaseBadge
