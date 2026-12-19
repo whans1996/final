@@ -79,6 +79,10 @@ describe('ConceptFilterBar 좁은 화면 접기 (UX-5)', () => {
     expect(toggle.classes()).toContain('sm:hidden')
     expect(toggle.attributes('aria-expanded')).toBe('false')
     expect(w.find('input[name="keyword"]').exists()).toBe(true)
+    // 버튼이 가리키는 칸이 모두 있다 (펼치는 칸 전부)
+    const ids = toggle.attributes('aria-controls').split(' ')
+    expect(ids).toHaveLength(3)
+    for (const id of ids) expect(w.find(`#${id}`).attributes('data-filter-more')).toBeDefined()
 
     await toggle.trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('true')

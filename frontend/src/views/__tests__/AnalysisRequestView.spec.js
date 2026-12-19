@@ -1138,6 +1138,9 @@ describe('AnalysisRequestView 물음길 (NU-1e AC-E6)', () => {
 
     expect(button.text()).toBe('ZIP 파일 고르기')
     expect(button.find('input[name="file"]').classes()).toContain('opacity-0')
+    // 보이는 글은 입력의 이름에 겹쳐 읽히지 않는다
+    expect(button.get('span[aria-hidden="true"]').text()).toBe('ZIP 파일 고르기')
+    expect(wrapper.get('[data-field="file-name"]').attributes('aria-hidden')).toBe('true')
     expect(wrapper.get('[data-field="file-name"]').text()).toBe('아직 고른 파일이 없어요')
 
     await chooseFile(wrapper, zipFile('todo-app.zip', 3 * 1024 * 1024))

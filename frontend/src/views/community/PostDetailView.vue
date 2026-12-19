@@ -157,7 +157,7 @@ async function onDelete() {
 
     <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
 
-    <!-- 돌아갈 길은 위 "← 목록으로" 하나로 충분하다 (ST-1) -->
+    <!-- 돌아갈 길은 위 "목록으로"(BackLink) 하나로 충분하다 (ST-1) -->
     <p v-else-if="notFound" class="mt-6">게시글을 찾을 수 없어요.</p>
 
     <p v-else-if="loadError" class="mt-4 text-danger" role="alert">{{ loadError }}</p>

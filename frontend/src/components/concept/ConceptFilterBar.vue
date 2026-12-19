@@ -60,6 +60,17 @@ const activeCount = computed(
 )
 /** 640 미만에서 접힌 동안 숨길 칸 */
 const MORE = computed(() => (moreOpen.value ? '' : 'max-sm:hidden'))
+/** 버튼이 펼치는 칸들의 id (aria-controls) */
+const moreIds = computed(() =>
+  [
+    hasUnits.value && 'concept-filter-unit',
+    'concept-filter-category',
+    'concept-filter-difficulty',
+    'concept-filter-sort',
+  ]
+    .filter(Boolean)
+    .join(' '),
+)
 
 // 뒤로 가기·필터 초기화로 쿼리가 바뀌면 입력란도 따라간다
 watch(
@@ -103,14 +114,14 @@ const { searchNow } = useDebouncedSearch(() => form.keyword, apply, {
       type="button"
       class="inline-flex min-h-11 cursor-pointer items-center justify-self-start rounded-sm border border-border-input bg-surface px-3 text-sm font-semibold text-text sm:hidden"
       :aria-expanded="moreOpen ? 'true' : 'false'"
-      aria-controls="concept-filter-more"
+      :aria-controls="moreIds"
       data-action="toggle-filters"
       @click="moreOpen = !moreOpen"
     >
       {{ moreOpen ? '거르기·정렬 접기' : '거르기·정렬' }}
       <span v-if="activeCount > 0" class="ml-1 text-evidence">({{ activeCount }}개 적용)</span>
     </button>
-    <label v-if="hasUnits" :class="[LABEL, MORE]" data-filter-more>
+    <label v-if="hasUnits" id="concept-filter-unit" :class="[LABEL, MORE]" data-filter-more>
       능력단위
       <select v-model="form.ncsUnit" name="ncsUnit" :class="FIELD" @change="apply">
         <option value="">전체</option>
@@ -121,7 +132,7 @@ const { searchNow } = useDebouncedSearch(() => form.keyword, apply, {
         </optgroup>
       </select>
     </label>
-    <label id="concept-filter-more" :class="[LABEL, MORE]" data-filter-more>
+    <label id="concept-filter-category" :class="[LABEL, MORE]" data-filter-more>
       카테고리
       <select v-model="form.category" name="category" :class="FIELD" @change="apply">
         <option value="">전체</option>
@@ -130,14 +141,14 @@ const { searchNow } = useDebouncedSearch(() => form.keyword, apply, {
         </option>
       </select>
     </label>
-    <label :class="[LABEL, MORE]" data-filter-more>
+    <label id="concept-filter-difficulty" :class="[LABEL, MORE]" data-filter-more>
       난이도
       <select v-model="form.difficulty" name="difficulty" :class="FIELD" @change="apply">
         <option value="">전체</option>
         <option v-for="l in LEVELS" :key="l.value" :value="l.value">{{ l.label }}</option>
       </select>
     </label>
-    <label :class="[LABEL, MORE]" data-filter-more>
+    <label id="concept-filter-sort" :class="[LABEL, MORE]" data-filter-more>
       정렬
       <select v-model="form.sort" name="sort" :class="FIELD" @change="apply">
         <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>

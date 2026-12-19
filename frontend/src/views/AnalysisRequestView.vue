@@ -584,11 +584,12 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
                실제 입력(name=file)은 버튼 위에 투명하게 겹쳐 두어 누르기·키보드·시연 E2E(setInputFiles)가 그대로 된다 -->
           <span class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 font-normal">
             <span
-              class="relative inline-flex min-h-11 shrink-0 items-center rounded-sm border bg-surface px-4 font-semibold text-text focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary hover:bg-primary-soft"
+              class="relative inline-flex min-h-11 shrink-0 items-center rounded-sm border bg-surface px-4 font-semibold text-text has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary hover:bg-primary-soft"
               :class="fileError ? 'border-danger' : 'border-border-input'"
               data-role="file-button"
             >
-              {{ file ? '다른 파일 고르기' : 'ZIP 파일 고르기' }}
+              <!-- 보이는 글은 읽지 않는다: 입력의 이름은 "프로젝트 ZIP 파일", 고른 파일은 브라우저가 읽는다 -->
+              <span aria-hidden="true">{{ file ? '다른 파일 고르기' : 'ZIP 파일 고르기' }}</span>
               <input
                 name="file"
                 type="file"
@@ -602,6 +603,7 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
               class="min-w-0 text-sm break-all"
               :class="file ? 'text-text' : 'text-text-muted'"
               data-field="file-name"
+              aria-hidden="true"
               >{{
                 file ? `${file.name} · ${formatBytes(file.size)}` : '아직 고른 파일이 없어요'
               }}</span
