@@ -96,3 +96,67 @@ describe('StudyMap 가로 넘침 안내 (UX-2)', () => {
     expect(observers[0].disconnected).toBe(true)
   })
 })
+
+describe('StudyMap 선 얽힘 줄이기 (UX-3)', () => {
+  const file = (fileId, path, layer) => ({
+    fileId,
+    path,
+    name: path.split('/').at(-1),
+    layer,
+    selected: true,
+  })
+  const linked = {
+    nodes: [
+      file(1, 'fe/views/A.vue', 'vue'),
+      file(2, 'fe/views/B.vue', 'vue'),
+      file(3, 'fe/router/index.js', 'js'),
+      file(4, 'fe/api/a.js', 'js'),
+    ],
+    edges: [
+      { from: 3, to: 1, type: 'IMPORT' },
+      { from: 3, to: 2, type: 'IMPORT' },
+      { from: 1, to: 4, type: 'IMPORT' },
+    ],
+  }
+  const edge = (w, from, to) =>
+    w.findAll('[data-study-edge]').find((g) => g.attributes('data-key') === `${from}-${to}`)
+
+  it('UX-3 거꾸로 가는 선(라우터 → 화면)은 점선이고 범례에 점선 뜻이 보인다', () => {
+    const w = mount(StudyMap, { props: { structure: linked } })
+    const back = edge(w, 3, 1)
+    expect(back.attributes('data-kind')).toBe('back')
+    expect(back.get('path').attributes('stroke-dasharray')).toBe('6 4')
+    expect(edge(w, 1, 4).get('path').attributes('stroke-dasharray')).toBeUndefined()
+    expect(w.find('[data-role="legend-back"]').exists()).toBe(true)
+  })
+
+  it('UX-3 파일에 마우스를 올리면 그 파일의 선만 진하게, 나머지 선과 이어지지 않은 파일은 흐리게 한다', async () => {
+    const w = mount(StudyMap, { props: { structure: linked } })
+    expect(w.findAll('[data-state="normal"]')).toHaveLength(3)
+
+    await w.get('[data-study-node="4"]').trigger('mouseenter')
+    expect(edge(w, 1, 4).attributes('data-state')).toBe('on')
+    expect(edge(w, 3, 1).attributes('data-state')).toBe('off')
+    expect(w.get('[data-study-node="2"]').classes()).toContain('opacity-60')
+    expect(w.get('[data-study-node="1"]').classes()).not.toContain('opacity-60')
+
+    await w.get('[data-study-node="4"]').trigger('mouseleave')
+    expect(w.findAll('[data-state="normal"]')).toHaveLength(3)
+  })
+
+  it('UX-3 옆 패널에 연 파일이 있으면 그 파일의 선을 강조하고, 키보드 초점도 같다', async () => {
+    const w = mount(StudyMap, { props: { structure: linked, openFileId: 3 } })
+    expect(edge(w, 3, 1).attributes('data-state')).toBe('on')
+    expect(edge(w, 3, 2).attributes('data-state')).toBe('on')
+    expect(edge(w, 1, 4).attributes('data-state')).toBe('off')
+
+    await w.get('[data-study-node="4"]').trigger('focus')
+    expect(edge(w, 1, 4).attributes('data-state')).toBe('on')
+
+    // 키보드 초점을 둔 채 마우스가 다른 파일을 지나가도 초점 파일 강조로 돌아온다
+    await w.get('[data-study-node="2"]').trigger('mouseenter')
+    expect(edge(w, 3, 2).attributes('data-state')).toBe('on')
+    await w.get('[data-study-node="2"]').trigger('mouseleave')
+    expect(edge(w, 1, 4).attributes('data-state')).toBe('on')
+  })
+})

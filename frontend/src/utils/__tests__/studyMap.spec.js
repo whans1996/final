@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapNotice, middleEllipsis, studyLayout } from '@/utils/studyMap'
+import { STUDY_NODE, mapNotice, middleEllipsis, studyEdges, studyLayout } from '@/utils/studyMap'
 
 const node = (fileId, path, layer, selected = true) => ({
   fileId,
@@ -60,6 +60,127 @@ describe('studyLayout (AU-1 AC19)', () => {
     expect(layout.nodes).toHaveLength(15)
     expect(layout.nodes.map((n) => n.fileId)).toEqual(expect.arrayContaining([29, 30]))
     expect(layout.total).toBe(30)
+  })
+})
+
+describe('studyLayout·studyEdges 선 얽힘 줄이기 (UX-3)', () => {
+  const rowOf = (layout, id) => layout.nodes.find((n) => n.fileId === id).y
+  const edgeOf = (edges, from, to) => edges.find((e) => e.from === from && e.to === to)
+
+  it('UX-3 열 안 순서는 경로순이 아니라 선이 덜 엇갈리게 고른다', () => {
+    // 경로순이면 A→b, B→a 두 선이 X자로 엇갈린다
+    const layout = studyLayout({
+      nodes: [
+        node(1, 'fe/A.vue', 'vue'),
+        node(2, 'fe/B.vue', 'vue'),
+        node(3, 'fe/a.js', 'js'),
+        node(4, 'fe/b.js', 'js'),
+      ],
+      edges: [
+        { from: 1, to: 4, type: 'IMPORT' },
+        { from: 2, to: 3, type: 'IMPORT' },
+      ],
+    })
+    expect(rowOf(layout, 1) < rowOf(layout, 2)).toBe(rowOf(layout, 4) < rowOf(layout, 3))
+  })
+
+  it('UX-3 한 노드에서 나가는 선 여럿은 한 점이 아니라 상대 노드 높이 순으로 옆면에 나눠 찍는다', () => {
+    const layout = studyLayout({
+      nodes: [
+        node(1, 'fe/A.vue', 'vue'),
+        node(2, 'fe/a.js', 'js'),
+        node(3, 'fe/b.js', 'js'),
+        node(4, 'fe/c.js', 'js'),
+      ],
+      edges: [
+        { from: 1, to: 2, type: 'IMPORT' },
+        { from: 1, to: 3, type: 'IMPORT' },
+        { from: 1, to: 4, type: 'IMPORT' },
+      ],
+    })
+    const edges = studyEdges(layout)
+    const startY = (e) => Number(e.d.match(/^M[\d.]+,([\d.]+)/)[1])
+    const ordered = [...edges].sort((p, q) => rowOf(layout, p.to) - rowOf(layout, q.to))
+    const ys = ordered.map(startY)
+    expect(new Set(ys).size).toBe(3)
+    expect(ys).toEqual([...ys].sort((p, q) => p - q))
+    expect(edges.every((e) => e.kind === 'forward')).toBe(true)
+  })
+
+  it('UX-3 거꾸로 가는 선은 back으로 왼쪽 면에서 나가 상대 오른쪽 면으로 들어가고, 같은 열 선은 same이다', () => {
+    const layout = studyLayout({
+      nodes: [
+        node(1, 'fe/views/A.vue', 'vue'),
+        node(2, 'fe/router/index.js', 'js'),
+        node(3, 'fe/api/a.js', 'js'),
+      ],
+      edges: [
+        { from: 2, to: 1, type: 'IMPORT' },
+        { from: 2, to: 3, type: 'IMPORT' },
+      ],
+    })
+    const edges = studyEdges(layout)
+    const back = edgeOf(edges, 2, 1)
+    const router = layout.nodes.find((n) => n.fileId === 2)
+    const view = layout.nodes.find((n) => n.fileId === 1)
+    expect(back.kind).toBe('back')
+    expect(back.d.startsWith(`M${router.x},`)).toBe(true)
+    expect(back.d).toMatch(new RegExp(` ${view.x + STUDY_NODE.width},[\\d.]+$`))
+    expect(edgeOf(edges, 2, 3).kind).toBe('same')
+  })
+
+  it('UX-3 두 열 이상 건너는 선은 노드 줄 사이 틈으로 돌아 지나간다', () => {
+    const layout = studyLayout({
+      nodes: [
+        node(1, 'be/AController.java', 'controller'),
+        node(2, 'be/AService.java', 'service'),
+        node(3, 'be/BService.java', 'service'),
+        node(4, 'be/AMapper.java', 'mapper'),
+      ],
+      edges: [
+        { from: 1, to: 2, type: 'IMPORT' },
+        { from: 1, to: 3, type: 'IMPORT' },
+        { from: 1, to: 4, type: 'IMPORT' },
+      ],
+    })
+    const top = 28
+    const long = edgeOf(studyEdges(layout, { top }), 1, 4)
+    // 가로로 지나는 높이가 서비스 열 노드(높이 52, 줄 간격 76) 어느 것과도 겹치지 않는다
+    const services = layout.nodes.filter((n) => n.layer === 'service')
+    expect(services.some((n) => long.labelY > top + n.y && long.labelY < top + n.y + 52)).toBe(
+      false,
+    )
+    expect(long.d).toContain(` L`)
+  })
+
+  it('UX-3 위쪽 줄끼리 잇는 긴 선도 열 이름 줄(top 위)이 아니라 첫 줄 아래 틈으로 지나간다', () => {
+    const layout = studyLayout({
+      nodes: [
+        node(1, 'be/AController.java', 'controller'),
+        node(2, 'be/AService.java', 'service'),
+        node(3, 'be/BService.java', 'service'),
+        node(4, 'be/AMapper.java', 'mapper'),
+        node(5, 'be/BMapper.java', 'mapper'),
+      ],
+      edges: [
+        { from: 1, to: 2, type: 'IMPORT' },
+        { from: 1, to: 3, type: 'IMPORT' },
+        { from: 1, to: 4, type: 'IMPORT' },
+        { from: 2, to: 5, type: 'IMPORT' },
+      ],
+    })
+    const top = 28
+    const edges = studyEdges(layout, { top })
+    const long = edgeOf(edges, 1, 4)
+    expect(long.labelY).toBeGreaterThan(top + STUDY_NODE.height)
+    // 노드 위쪽으로 가는 짧은 선이 긴 선보다 위 점에서 나가 서로 가로지르지 않는다
+    const startY = (e) => Number(e.d.match(/^M[\d.]+,([\d.]+)/)[1])
+    const upper = edgeOf(
+      edges,
+      1,
+      layout.nodes.find((n) => n.layer === 'service' && n.y === 0).fileId,
+    )
+    expect(startY(upper)).toBeLessThan(startY(long))
   })
 })
 

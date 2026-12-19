@@ -3,6 +3,8 @@
 defineProps({
   // API 호출 선 견본도 보일지
   api: { type: Boolean, default: false },
+  // UX-3 거꾸로 가는(오른쪽 층 → 왼쪽 층) 점선 견본도 보일지
+  back: { type: Boolean, default: false },
 })
 </script>
 
@@ -43,6 +45,20 @@ defineProps({
         <line x1="2" y1="6" x2="40" y2="6" class="stroke-accent" stroke-width="2" />
       </svg>
       <span>화면이 API로 부름</span>
+    </span>
+    <span v-if="back" class="inline-flex items-center gap-1.5" data-role="legend-back">
+      <svg width="44" height="12" viewBox="0 0 44 12" aria-hidden="true">
+        <line
+          x1="2"
+          y1="6"
+          x2="40"
+          y2="6"
+          class="stroke-text-muted"
+          stroke-width="2"
+          stroke-dasharray="6 4"
+        />
+      </svg>
+      <span>점선 = 오른쪽 층이 왼쪽 층을 부름 (예: 라우터 → 화면)</span>
     </span>
     <span><b class="text-text">선 위 숫자</b> = 호출 수</span>
   </div>
