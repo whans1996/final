@@ -1,7 +1,7 @@
 <script setup>
 // 관리자 신고 3종이 함께 쓰는 탭 머리 (NU-1h AC-H3, spec 1.1 #3, 시안 Q-Settings-Admin "신고 처리").
 // 라우트 3개(/admin/explanation-reports·quiz-reports·community-reports)는 그대로 두고 탭 = RouterLink다.
-// 그래서 탭을 누르면 주소가 바뀌고, 관리 메뉴(AdminLayout)의 지금 항목도 같은 라우트로 함께 바뀐다.
+// 그래서 탭을 누르면 주소가 바뀐다. 관리 탭(AdminLayout)은 세 라우트 모두 "신고 처리"가 지금 위치다 (UX-4).
 // 지금 탭은 aria-current="page" + 잉크 굵은 글자 + 파란 길 밑줄(끝에 빛 점)이다. 패널을 두지 않는 링크 묶음이라 tablist가 아닌 nav다.
 import { RouterLink } from 'vue-router'
 

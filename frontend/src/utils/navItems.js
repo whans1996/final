@@ -113,15 +113,6 @@ export function sectionScreens(routes, auth) {
     .map(({ label, to }) => ({ label, to }))
 }
 
-/** /admin route의 자식 중 meta.adminNav가 있는 것을 order 순서로 `{ label, to: { name } }`로 만든다. */
-export function adminNavItems(adminRoute) {
-  return (adminRoute?.children ?? [])
-    .filter((c) => c.meta?.adminNav)
-    .map((c) => ({ ...c.meta.adminNav, to: { name: c.name } }))
-    .sort(byOrder)
-    .map(({ label, to }) => ({ label, to }))
-}
-
 /** UX-4 (AU-1 AC55): 관리 탭에서 여러 화면을 하나로 묶는 adminNav.group과 그 탭 이름 */
 export const ADMIN_TAB_GROUPS = { reports: '신고 처리' }
 

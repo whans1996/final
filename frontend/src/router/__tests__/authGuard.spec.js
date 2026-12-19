@@ -40,6 +40,20 @@ describe('authGuard', () => {
     expect(authGuard(to, admin)).toBe(true)
   })
 
+  it('UX-4 /admin으로 가면 첫 관리 탭(개념 카드)으로 옮겨지고 거기도 관리자 전용이다', async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/admin')
+    const to = router.currentRoute.value
+
+    expect(to.name).toBe('admin-concepts')
+    expect(to.meta).toMatchObject({ requiresAuth: true, requiresAdmin: true })
+    expect(authGuard(to, loggedOut)).toEqual({
+      name: 'login',
+      query: { redirect: '/admin/concepts' },
+    })
+    expect(authGuard(to, user)).toEqual({ name: 'dashboard' })
+  })
+
   it('F-02 AC8 guestOnly 화면(로그인·회원가입)은 로그인 상태면 대시보드로 보낸다 (LP-1 AC2)', () => {
     expect(authGuard(route({ guestOnly: true }), user)).toEqual({ name: 'dashboard' })
     expect(authGuard(route({ guestOnly: true }), loggedOut)).toBe(true)

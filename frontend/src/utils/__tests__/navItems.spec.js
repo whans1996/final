@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { routes } from '@/router'
 import {
   activeNavPath,
-  adminNavItems,
   adminTabs,
   breadcrumb,
   NAV_GROUPS,
@@ -75,39 +74,6 @@ describe('navItems (F-00b AC8)', () => {
     expect(labels(navItems(fake, loggedOut))).toEqual(['C'])
     expect(labels(navItems(fake, user))).toEqual(['C'])
     expect(labels(navItems(fake, admin))).toEqual(['C'])
-  })
-})
-
-describe('adminNavItems (F-00b AC9)', () => {
-  it('AC9 자식 route의 meta.adminNav를 order 순서로 메뉴로 만든다', () => {
-    const adminRoute = {
-      path: '/admin',
-      children: [
-        { path: '', name: 'admin-home' },
-        {
-          path: 'challenges',
-          name: 'admin-challenges',
-          meta: { adminNav: { label: '챌린지', order: 20 } },
-        },
-        {
-          path: 'concepts',
-          name: 'admin-concepts',
-          meta: { adminNav: { label: '카드', order: 10 } },
-        },
-      ],
-    }
-
-    expect(adminNavItems(adminRoute)).toEqual([
-      { label: '카드', to: { name: 'admin-concepts' } },
-      { label: '챌린지', to: { name: 'admin-challenges' } },
-    ])
-  })
-
-  it('AC9 메뉴가 붙은 자식이 없으면 빈 목록', () => {
-    expect(adminNavItems({ path: '/admin', children: [{ path: '', name: 'admin-home' }] })).toEqual(
-      [],
-    )
-    expect(adminNavItems(undefined)).toEqual([])
   })
 })
 

@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import AdminChallengeListView from '@/views/admin/challenge/AdminChallengeListView.vue'
 import * as adminApi from '@/api/adminChallenges'
 import { routes } from '@/router'
-import { adminNavItems } from '@/utils/navItems'
+import { adminTabs } from '@/utils/navItems'
 import { apiError, mountAt } from './viewTestUtils'
 import {
   REDUCED,
@@ -67,17 +67,17 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
     mountedWrappers.splice(0).forEach((w) => w.unmount())
   })
 
-  it('AC11 관리자 사이드 메뉴에 개념 카드 다음으로 "챌린지"가 있다', () => {
+  it('AC11 관리 탭(UX-4)에 개념 카드 다음으로 "챌린지"가 있다', () => {
     const admin = routes.find((r) => r.path === '/admin')
-    const labels = adminNavItems(admin).map((item) => item.label)
+    const labels = adminTabs(admin).map((item) => item.label)
 
-    // 뒤에 다른 관리 화면(WP-6 설명 신고·수준 지표 등)이 붙어도 개념 카드 바로 다음이 챌린지다
+    // 뒤에 다른 관리 화면(신고 처리 등)이 붙어도 개념 카드 바로 다음이 챌린지다
     expect(labels.slice(labels.indexOf('개념 카드'), labels.indexOf('개념 카드') + 2)).toEqual([
       '개념 카드',
       '챌린지',
     ])
-    expect(labels).toContain('설명 신고·수준 지표')
-    expect(adminNavItems(admin).find((item) => item.label === '챌린지').to).toEqual({
+    expect(labels).toContain('신고 처리')
+    expect(adminTabs(admin).find((item) => item.label === '챌린지').to).toEqual({
       name: 'admin-challenges',
     })
   })
