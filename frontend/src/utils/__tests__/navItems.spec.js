@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { routes } from '@/router'
 import {
   activeNavPath,
-  adminNavItems,
+  adminTabs,
   breadcrumb,
   NAV_GROUPS,
   navGroups,
@@ -74,39 +74,6 @@ describe('navItems (F-00b AC8)', () => {
     expect(labels(navItems(fake, loggedOut))).toEqual(['C'])
     expect(labels(navItems(fake, user))).toEqual(['C'])
     expect(labels(navItems(fake, admin))).toEqual(['C'])
-  })
-})
-
-describe('adminNavItems (F-00b AC9)', () => {
-  it('AC9 자식 route의 meta.adminNav를 order 순서로 메뉴로 만든다', () => {
-    const adminRoute = {
-      path: '/admin',
-      children: [
-        { path: '', name: 'admin-home' },
-        {
-          path: 'challenges',
-          name: 'admin-challenges',
-          meta: { adminNav: { label: '챌린지', order: 20 } },
-        },
-        {
-          path: 'concepts',
-          name: 'admin-concepts',
-          meta: { adminNav: { label: '카드', order: 10 } },
-        },
-      ],
-    }
-
-    expect(adminNavItems(adminRoute)).toEqual([
-      { label: '카드', to: { name: 'admin-concepts' } },
-      { label: '챌린지', to: { name: 'admin-challenges' } },
-    ])
-  })
-
-  it('AC9 메뉴가 붙은 자식이 없으면 빈 목록', () => {
-    expect(adminNavItems({ path: '/admin', children: [{ path: '', name: 'admin-home' }] })).toEqual(
-      [],
-    )
-    expect(adminNavItems(undefined)).toEqual([])
   })
 })
 
@@ -312,5 +279,41 @@ describe('breadcrumb (NU-3 AC13)', () => {
       { kind: 'group', label: '함께' },
       { kind: 'screen', label: '팀' },
     ])
+  })
+})
+
+describe('adminTabs (UX-4, AU-1 AC55)', () => {
+  it('UX-4 adminNav를 order 순서로 탭으로 만들고 group이 같은 항목은 첫 항목으로 가는 탭 하나로 묶는다', () => {
+    const adminRoute = {
+      path: '/admin',
+      children: [
+        { path: '', name: 'admin-home' },
+        {
+          path: 'quiz-reports',
+          name: 'admin-quiz-reports',
+          meta: { adminNav: { label: '퀴즈 신고', order: 35, group: 'reports' } },
+        },
+        {
+          path: 'explanation-reports',
+          name: 'admin-explanation-reports',
+          meta: { adminNav: { label: '설명 신고', order: 30, group: 'reports' } },
+        },
+        {
+          path: 'concepts',
+          name: 'admin-concepts',
+          meta: { adminNav: { label: '카드', order: 10 } },
+        },
+      ],
+    }
+
+    expect(adminTabs(adminRoute)).toEqual([
+      { label: '카드', to: { name: 'admin-concepts' }, paths: ['concepts'] },
+      {
+        label: '신고 처리',
+        to: { name: 'admin-explanation-reports' },
+        paths: ['explanation-reports', 'quiz-reports'],
+      },
+    ])
+    expect(adminTabs(undefined)).toEqual([])
   })
 })

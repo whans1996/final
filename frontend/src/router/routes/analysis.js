@@ -69,13 +69,16 @@ export const adminChildren = [
     path: 'explanation-reports',
     name: 'admin-explanation-reports',
     component: () => import('@/views/admin/AdminExplanationReportsView.vue'),
-    meta: { title: '설명 신고·수준 지표', adminNav: { label: '설명 신고·수준 지표', order: 30 } },
+    meta: {
+      title: '설명 신고·수준 지표',
+      adminNav: { label: '설명 신고·수준 지표', order: 30, group: 'reports' },
+    },
   },
   // UC-2 R1 퀴즈 문항 신고 처리
   {
     path: 'quiz-reports',
     name: 'admin-quiz-reports',
     component: () => import('@/views/admin/AdminQuizReportsView.vue'),
-    meta: { title: '퀴즈 신고', adminNav: { label: '퀴즈 신고', order: 35 } },
+    meta: { title: '퀴즈 신고', adminNav: { label: '퀴즈 신고', order: 35, group: 'reports' } },
   },
 ]

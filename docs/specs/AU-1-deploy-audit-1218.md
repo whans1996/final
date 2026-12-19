@@ -334,7 +334,7 @@ PR과 별도로 사람이 한다. 끝나면 O-1b PR②(최종 배포 기록)에 
 - [x] C3 파일 설명 (AC29~AC32)
 - [x] C4 퀴즈·복습·개념 (AC33~AC40)
 - [x] C5 면접 (AC41~AC48)
-- [x] C6 디자인 (AC49~AC57) — AC51 형광·AC52·AC53~55 일부는 UX-1(#547)이 먼저 함
+- [x] C6 디자인 (AC49~AC57) — AC51 형광·AC52·AC53~55 일부는 UX-1(#547)이 먼저 함, AC55 관리자 메뉴는 UX-4
 - [x] C7 문구 (AC58~AC63) — AC63은 UX-1(#547)이 함
 - [x] C8 운영 코드 몫 (AC64~AC65) — AC65는 기동 때 연결(`team.DemoTeamSeed`, `DEMO_TEAM_REPOS`), 공유 분석·목표는 O-1b 사전 분석 뒤 채워짐
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신

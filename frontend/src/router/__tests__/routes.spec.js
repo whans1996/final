@@ -83,11 +83,12 @@ describe('routes (F-00b AC7)', () => {
     expect(admin.children.find((c) => c.path === '').name).toBe('admin-home')
   })
 
-  it('NU-3 AC31 관리자 홈(admin-home)은 관리 메뉴 맨 위(order 0) "관리자 홈"이다', () => {
+  it('UX-4 (AU-1 AC55, NU-3 AC31 대체) 관리자 홈(admin-home)은 관리 탭에 없고 첫 탭 개념 카드로 보낸다', () => {
     const admin = routes.find((r) => r.path === '/admin')
     const home = admin.children.find((c) => c.name === 'admin-home')
 
-    expect(home.meta.adminNav).toEqual({ label: '관리자 홈', order: 0 })
+    expect(home.meta.adminNav).toBeUndefined()
+    expect(home.redirect).toEqual({ name: 'admin-concepts' })
   })
 })
 

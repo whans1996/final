@@ -46,28 +46,28 @@ describe('ReportTabs (NU-1h AC-H3)', () => {
     expect(wrapper.find('[data-role="report-tab-path"]').attributes('aria-hidden')).toBe('true')
   })
 
-  it('NU1h AC-H3 탭을 누르면 주소가 바뀌고 관리 메뉴의 지금 항목도 함께 바뀐다', async () => {
+  it('NU1h AC-H3 탭을 누르면 주소가 바뀌고, 관리 탭은 계속 "신고 처리"가 지금 위치다 (UX-4)', async () => {
     const { wrapper, router } = await mountReports('/admin/explanation-reports')
     expect(current(tabs(wrapper))).toEqual(['설명 신고·수준 지표'])
-    expect(current(menu(wrapper))).toEqual(['설명 신고·수준 지표'])
+    expect(current(menu(wrapper))).toEqual(['신고 처리'])
 
     await tabs(wrapper)[2].trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('admin-community-reports')
     expect(current(tabs(wrapper))).toEqual(['글 신고'])
-    expect(current(menu(wrapper))).toEqual(['글 신고'])
+    expect(current(menu(wrapper))).toEqual(['신고 처리'])
   })
 
-  it('NU1h AC-H3 관리 메뉴에서 신고 항목을 고르면 탭 머리의 지금 탭도 따라간다', async () => {
-    const { wrapper } = await mountReports('/admin/community-reports')
+  it('UX-4 관리 탭 "신고 처리"를 누르면 첫 신고 종류(설명 신고)로 간다', async () => {
+    const { wrapper, router } = await mountReports('/admin/community-reports')
 
     await menu(wrapper)
-      .find((a) => a.text() === '퀴즈 신고')
+      .find((a) => a.text() === '신고 처리')
       .trigger('click')
     await flushPromises()
 
-    expect(current(tabs(wrapper))).toEqual(['퀴즈 신고'])
-    expect(current(menu(wrapper))).toEqual(['퀴즈 신고'])
+    expect(router.currentRoute.value.name).toBe('admin-explanation-reports')
+    expect(current(tabs(wrapper))).toEqual(['설명 신고·수준 지표'])
   })
 })

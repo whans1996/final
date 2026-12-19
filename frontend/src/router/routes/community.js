@@ -80,6 +80,6 @@ export const adminChildren = [
     path: 'community-reports',
     name: 'admin-community-reports',
     component: () => import('@/views/admin/AdminCommunityReportsView.vue'),
-    meta: { title: '글 신고', adminNav: { label: '글 신고', order: 40 } },
+    meta: { title: '글 신고', adminNav: { label: '글 신고', order: 40, group: 'reports' } },
   },
 ]
