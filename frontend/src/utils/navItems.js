@@ -9,7 +9,8 @@
 //   묶음 대표 강조: meta.navSection = NAV_SECTIONS의 key (그 화면에 있으면 대표 메뉴 항목이 지금 위치로 강조된다, NU-3 AC8)
 //   묶음 탭 줄: meta.sectionTabs = SECTION_TABS의 key (회원 셸이 화면 머리에 SectionTabs를 그린다, NU-3 AC8)
 //   이동 경로 탭 이름: meta.tabs = { <?tab 값>: '탭 이름' } (NU-3 AC13 "학습 / 복습 / 오답 노트")
-//   관리자 사이드 메뉴: /admin 자식 route의 meta.adminNav = { label, order }
+//   관리 탭: /admin 자식 route의 meta.adminNav = { label, order, group? } (UX-4: 관리자 화면 머리의 링크 탭 줄.
+//         group이 같은 항목(신고 3종 'reports')은 ADMIN_TAB_GROUPS 이름의 탭 하나로 묶는다)
 
 const byOrder = (a, b) => a.order - b.order
 
@@ -119,6 +120,38 @@ export function adminNavItems(adminRoute) {
     .map((c) => ({ ...c.meta.adminNav, to: { name: c.name } }))
     .sort(byOrder)
     .map(({ label, to }) => ({ label, to }))
+}
+
+/** UX-4 (AU-1 AC55): 관리 탭에서 여러 화면을 하나로 묶는 adminNav.group과 그 탭 이름 */
+export const ADMIN_TAB_GROUPS = { reports: '신고 처리' }
+
+/**
+ * UX-4 (AU-1 AC55) 관리 탭 줄: adminNav 항목을 order 순서로 탭으로 만들고, group이 같은 항목은 탭 하나로 묶는다
+ * (첫 항목으로 간다). `paths`는 그 탭에 속한 자식 경로라 하위 화면(`concepts/new` 등)에서도 탭을 지금 위치로 본다.
+ * @returns {{ label: string, to: { name: string }, paths: string[] }[]}
+ */
+export function adminTabs(adminRoute) {
+  const items = (adminRoute?.children ?? [])
+    .filter((c) => c.meta?.adminNav)
+    .map((c) => ({ ...c.meta.adminNav, name: c.name, path: c.path }))
+    .sort(byOrder)
+  const tabs = []
+  const grouped = new Map()
+  for (const item of items) {
+    const existing = item.group ? grouped.get(item.group) : null
+    if (existing) {
+      existing.paths.push(item.path)
+      continue
+    }
+    const tab = {
+      label: (item.group && ADMIN_TAB_GROUPS[item.group]) || item.label,
+      to: { name: item.name },
+      paths: [item.path],
+    }
+    if (item.group) grouped.set(item.group, tab)
+    tabs.push(tab)
+  }
+  return tabs
 }
 
 /**

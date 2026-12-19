@@ -3,6 +3,7 @@ import { routes } from '@/router'
 import {
   activeNavPath,
   adminNavItems,
+  adminTabs,
   breadcrumb,
   NAV_GROUPS,
   navGroups,
@@ -312,5 +313,41 @@ describe('breadcrumb (NU-3 AC13)', () => {
       { kind: 'group', label: '함께' },
       { kind: 'screen', label: '팀' },
     ])
+  })
+})
+
+describe('adminTabs (UX-4, AU-1 AC55)', () => {
+  it('UX-4 adminNav를 order 순서로 탭으로 만들고 group이 같은 항목은 첫 항목으로 가는 탭 하나로 묶는다', () => {
+    const adminRoute = {
+      path: '/admin',
+      children: [
+        { path: '', name: 'admin-home' },
+        {
+          path: 'quiz-reports',
+          name: 'admin-quiz-reports',
+          meta: { adminNav: { label: '퀴즈 신고', order: 35, group: 'reports' } },
+        },
+        {
+          path: 'explanation-reports',
+          name: 'admin-explanation-reports',
+          meta: { adminNav: { label: '설명 신고', order: 30, group: 'reports' } },
+        },
+        {
+          path: 'concepts',
+          name: 'admin-concepts',
+          meta: { adminNav: { label: '카드', order: 10 } },
+        },
+      ],
+    }
+
+    expect(adminTabs(adminRoute)).toEqual([
+      { label: '카드', to: { name: 'admin-concepts' }, paths: ['concepts'] },
+      {
+        label: '신고 처리',
+        to: { name: 'admin-explanation-reports' },
+        paths: ['explanation-reports', 'quiz-reports'],
+      },
+    ])
+    expect(adminTabs(undefined)).toEqual([])
   })
 })

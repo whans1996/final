@@ -1,6 +1,6 @@
 // 관리자 (공통 F-00b). 자식 route는 각 도메인 파일의 adminChildren에서 가져온다.
 // 부모의 requiresAuth·requiresAdmin은 vue-router가 자식의 to.meta에 합쳐 주므로 자식에 다시 달지 않는다.
-// 사이드 메뉴는 자식의 meta.adminNav = { label, order }로 만든다 (utils/navItems.js adminNavItems)
+// 관리 탭은 자식의 meta.adminNav = { label, order, group? }로 만든다 (utils/navItems.js adminTabs, UX-4)
 import { adminChildren as analysisAdmin } from './analysis'
 import { adminChildren as challengeAdmin } from './challenge'
 import { adminChildren as communityAdmin } from './community'
@@ -20,9 +20,10 @@ export default [
       {
         path: '',
         name: 'admin-home',
-        // NU-3 AC31: 관리 메뉴 맨 위 "관리자 홈" (AdminLayout은 /admin에 있을 때만 강조, 관리자 홈 카드에는 빠진다)
-        meta: { title: '관리자', adminNav: { label: '관리자 홈', order: 0 } },
-        component: () => import('@/views/admin/AdminHomeView.vue'),
+        // UX-4 (AU-1 AC55): 관리자 홈의 카드 6개는 관리 탭과 같은 목록이라 뺐다. /admin은 첫 관리 탭으로 보낸다
+        // (NU-3 AC31 "관리자 홈" 메뉴 대체, 결정로그 12-19)
+        meta: { title: '관리자' },
+        redirect: { name: 'admin-concepts' },
       },
       ...conceptAdmin,
       ...challengeAdmin,

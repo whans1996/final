@@ -69,7 +69,6 @@ const sources = import.meta.glob(
     '../components/concept/admin/AdminConceptTable.vue',
     '../layouts/AdminLayout.vue',
     '../components/admin/ReportTabs.vue',
-    '../views/admin/AdminHomeView.vue',
     '../views/NotFoundView.vue',
     '../views/SharedLinkView.vue',
     '../views/admin/challenge/AdminChallengeListView.vue',
@@ -241,8 +240,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h·NU-3·AX-1 대상 192개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(192)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h·NU-3·AX-1·UX-4 대상 191개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(191)
   })
 
   for (const [path, source] of Object.entries(sources)) {
