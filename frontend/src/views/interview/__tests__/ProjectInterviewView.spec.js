@@ -281,9 +281,11 @@ describe('ProjectInterviewView 질문 자동 만들기 (UX-7 AC66)', () => {
     const { wrapper } = await mountView()
 
     await wrapper.find('[data-select="analysis"]').setValue('190')
+    // 주소 바꾸기 → 조회 → 자동 만들기가 이어서 돌아 부하가 크면 flushPromises 한 번으로 모자랐다 (pre-push에서 흔들림)
+    await vi.waitFor(() =>
+      expect(interviewsApi.fetchInterview).toHaveBeenLastCalledWith(190, expect.anything()),
+    )
     await flushPromises()
-
-    expect(interviewsApi.fetchInterview).toHaveBeenLastCalledWith(190, expect.anything())
     expect(interviewsApi.requestInterview).toHaveBeenCalledTimes(1)
   })
 })
