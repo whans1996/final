@@ -180,6 +180,33 @@ class JourneyApiTest extends IntegrationTestBase {
     }
 
     @Test
+    void UX7_AC49_분석에서_뺀_파일은_읽기_목표와_다음_파일에서_빠진다() throws Exception {
+        long me = user("j49s");
+        long[] s = setup(me, false);
+        mockMvc.perform(put(PATH + "/tour", s[0]).header("Authorization", bearer(me)))
+                .andExpect(status().isOk());
+        // 읽는 순서 4개 중 첫 두 파일을 분석에서 뺀다 (개요는 그대로)
+        jdbc.update("UPDATE analysis_files SET selected = FALSE WHERE id IN (?, ?)", s[1], s[2]);
+
+        mockMvc.perform(get(PATH, s[0]).header("Authorization", bearer(me)))
+                .andExpect(jsonPath("$.read.totalFiles").value(2))
+                .andExpect(jsonPath("$.read.goal").value(2))
+                .andExpect(jsonPath("$.next.kind").value("FILE"))
+                .andExpect(jsonPath("$.next.targetId").value(s[3]));
+        for (long f : new long[] {s[3], s[4]}) {
+            mockMvc.perform(
+                            put(PATH + "/files/{fileId}", s[0], f)
+                                    .header("Authorization", bearer(me))
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content("{\"read\":true}"))
+                    .andExpect(status().isOk());
+        }
+        mockMvc.perform(get(PATH, s[0]).header("Authorization", bearer(me)))
+                .andExpect(jsonPath("$.read.readFiles").value(2))
+                .andExpect(jsonPath("$.read.done").value(true));
+    }
+
+    @Test
     void UX7_AC49_퀴즈가_있으면_전체_제출_전까지_풀기가_남는다() throws Exception {
         long me = user("j49q");
         long[] s = setup(me, false);

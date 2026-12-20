@@ -418,6 +418,26 @@ describe('AnalysisQuizTab 푸는 방식 (UX-7 AC59·AC60)', () => {
     expect(again.findComponent(RouterLinkStub).props('to')).toBe('/analyses/42/quiz')
   })
 
+  it('UX-7 AC59 한 문항씩 풀다가 "한 번에 보기"로 바꿨다 돌아와도 풀던 답과 문항이 남는다 (PR #561 Codex)', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    const wrapper = await mountTab()
+    await wrapper.get('[data-action="start-quiz"]').trigger('click')
+    await wrapper.find('[data-question] input[value="0"]').setValue(true)
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    const progress = wrapper.get('[data-message="one-progress"]').text()
+
+    await wrapper.get('[data-action="quiz-mode"][data-mode="all"]').trigger('click')
+    expect(wrapper.get('[data-section="quiz-one"]').attributes('style')).toContain('display: none')
+    await wrapper.get('[data-action="quiz-mode"][data-mode="one"]').trigger('click')
+
+    expect(wrapper.get('[data-section="quiz-one"]').attributes('style') ?? '').not.toContain(
+      'display: none',
+    )
+    expect(wrapper.get('[data-message="one-progress"]').text()).toBe(progress)
+    await wrapper.get('[data-action="one-prev"]').trigger('click')
+    expect(wrapper.find('[data-question] input[value="0"]').element.checked).toBe(true)
+  })
+
   it('UX-7 AC59·AC60 한 문항씩 다 풀면 기존 API로 한 번 제출하고, 지난 풀이를 고치고, 틀린 문항만 다시 풀기가 있다', async () => {
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue(
       quiz({ questions: quiz().questions.slice(0, 2) }),

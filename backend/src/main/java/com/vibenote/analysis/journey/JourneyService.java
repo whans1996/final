@@ -44,6 +44,8 @@ public class JourneyService {
 
         // 읽기
         Map<Long, String> order = readingOrder(analysis.getOverview());
+        // 개요는 분석 때 저장한 그대로라, 뒤에 "분석에서 빼기"로 뺀 파일은 읽을 수 없으니 목표·다음 파일에서 뺀다
+        order.keySet().retainAll(new HashSet<>(mapper.findSelectedFileIds(analysisId)));
         List<Long> readIds = mapper.findReadFileIds(userId, analysisId);
         Set<Long> readSet = new HashSet<>(readIds);
         int readInOrder = (int) order.keySet().stream().filter(readSet::contains).count();

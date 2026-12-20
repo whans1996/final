@@ -331,8 +331,10 @@ const expandedCount = computed(
           </BaseButton>
         </template>
       </div>
+      <!-- "한 번에 보기"로 바꿔도 풀던 답이 사라지지 않게 숨기기만 한다 (PR #561 Codex) -->
       <QuizOneByOne
-        v-if="mode === 'one' && solving && quiz.questions.length > 0"
+        v-if="solving && quiz.questions.length > 0"
+        v-show="mode === 'one'"
         :key="quiz.questions.map((q) => q.id).join(',')"
         :analysis-id="analysisId"
         :quiz="quiz"

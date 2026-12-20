@@ -19,6 +19,9 @@ public interface JourneyMapper {
             @Param("analysisId") long analysisId,
             @Param("now") LocalDateTime now);
 
+    /** 지금 선별된 파일 id (선별 해제한 파일은 읽기 목표에서 뺀다) */
+    List<Long> findSelectedFileIds(@Param("analysisId") long analysisId);
+
     List<Long> findReadFileIds(@Param("userId") long userId, @Param("analysisId") long analysisId);
 
     /** 읽음 표시 (이미 있으면 그대로, 멱등) */

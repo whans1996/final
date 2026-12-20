@@ -14,6 +14,11 @@
         ON DUPLICATE KEY UPDATE tour_done_at = COALESCE(analysis_journey.tour_done_at, j.tour_done_at)
     </insert>
 
+    <!-- 지금 선별된(분석에 들어 있는) 파일. "분석에서 빼기"로 뺀 파일은 읽기 목표·다음 파일에서 뺀다 -->
+    <select id="findSelectedFileIds" resultType="long">
+        SELECT id FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = TRUE
+    </select>
+
     <select id="findReadFileIds" resultType="long">
         SELECT file_id FROM analysis_journey_file
         WHERE user_id = #{userId} AND analysis_id = #{analysisId}
