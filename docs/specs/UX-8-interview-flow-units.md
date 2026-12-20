@@ -190,7 +190,7 @@
 }
 ```
 
-- `ui`: `FLOW_UNITS` | `CLASSIC`(스위치 꺼짐). `status`: `OFF`(전체 실행 꺼짐) · `PENDING` · `RUNNING` · `DONE` · `PARTIAL` · `NONE`(고를 흐름 0개). `nextStage`: `READ` · `CHECK` · `EXPLAIN` · `INTERVIEW` · `DONE`. 비회원은 `progress`가 모두 false·0
+- `ui`: `FLOW_UNITS` | `CLASSIC`(스위치 꺼짐). `status`: `OFF`(전체 실행 꺼짐) · `PENDING` · `RUNNING` · `DONE` · `PARTIAL` · `NONE`(고를 흐름 0개). 실행 행이 아직 없으면 분석 DONE은 `OFF`, 진행 중은 `PENDING`이고, UX-8 전에 끝난 실행(FLOWS 안 돎)은 흐름이 있으면 `PARTIAL`, 없으면 `NONE`이다(11절). 단계의 `sentence`·`why`·`symbol`·`startLine`·`endLine`은 null일 수 있다. `nextStage`: `READ` · `CHECK` · `EXPLAIN` · `INTERVIEW` · `DONE`. 비회원은 `progress`가 모두 false·0
 - 에러: 404 `ANALYSIS_404`(없음·볼 수 없음)
 
 ### 3.2 `POST /api/analyses/{id}/flow-units`
@@ -201,8 +201,10 @@
 |---|---|---|
 | 404 | ANALYSIS_404 | 없음·주인 아님 |
 | 409 | ANALYSIS_033 | 분석이 DONE이 아님 |
-| 409 | ANALYSIS_035 | 흐름이 이미 `DONE` (새 코드. 12-20 기준 마지막 ANALYSIS_034, 커밋 직전 다시 확인) |
+| 409 | ANALYSIS_034 | 전체 실행(ROUTE 또는 FLOWS)이 아직 진행 중 (기존 코드, 12-21 구현 때 더함) |
+| 409 | ANALYSIS_035 | 흐름이 이미 `DONE` (새 코드) |
 | 409 | ANALYSIS_036 | 요청 경로(ROUTE)가 아직 없음 (새 코드) |
+| 503 | LLM_001 | 비상 스위치·하루 토큰 상한 |
 
 ### 3.3 `GET /api/analyses/{id}/flow-units/{unitId}`
 
@@ -258,7 +260,7 @@
 
 ### 3.4 `PUT /api/analyses/{id}/flow-units/{unitId}/read`
 
-- 권한: 로그인. 요청 `{ "read": true }`. 응답 `200` `{ "read": true }`. 에러: 401 `AUTH_401`, 404 `ANALYSIS_404`·`ANALYSIS_037`, 400 `COMMON_400`(`read` 없음)
+- 권한: 로그인(남의 공유 분석은 3.1처럼 `X-Share-Token` 헤더를 함께 보낸다). 요청 `{ "read": true }`. 응답 `200` `{ "read": true }`. 에러: 401 `AUTH_401`, 404 `ANALYSIS_404`·`ANALYSIS_037`, 400 `COMMON_400`(`read` 없음)
 
 ### 3.5 확인 문제 제출 (기존)
 
@@ -303,7 +305,8 @@
 | 401 | AUTH_401 | 비회원 |
 | 404 | ANALYSIS_404 / ANALYSIS_037 | 분석 없음·주인 아님 / 흐름 없음 |
 | 409 | ANALYSIS_033 | 분석이 DONE이 아님 |
-| 429 | (카드·파일 단위와 같은 코드) | 하루 20회 (카드·파일·흐름 합산) |
+| 429 | CONCEPT_004 (카드·파일 단위와 같은 코드) | 하루 20회 (카드·파일·흐름 합산) |
+| 503 | LLM_001 | 비상 스위치·하루 토큰 상한 |
 
 ### 3.8 기존 응답에 더하는 필드
 
