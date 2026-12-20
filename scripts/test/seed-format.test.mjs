@@ -217,3 +217,16 @@ test('WP7_AC35_코드_문법·SQL·코드_블록_속_메시지는_원문_인용�
   });
   assert.deepEqual(issues(ok, 'error'), []);
 });
+
+test('UX7_AC70_그림·실무·면접_절은_선택이고_그림_첫_줄은_Mermaid_종류여야_한다', () => {
+  const ok = card('exception', {
+    diagram: 'flowchart LR\n  A[호출] --> B[예외]',
+    practice_note: '- 실무에서는 예외를 로그에 남긴다.',
+    interview_note: '- Q. 검사 예외와 비검사 예외의 차이는?',
+  });
+  assert.deepEqual(issues(ok), []);
+  const bad = card('exception', { diagram: 'A --> B' });
+  assert.deepEqual(items(issues(bad, 'error')), ['diagram']);
+  const fenced = card('exception', { diagram: '```mermaid\nflowchart LR\n```' });
+  assert.deepEqual(items(issues(fenced, 'error')), ['diagram']);
+});

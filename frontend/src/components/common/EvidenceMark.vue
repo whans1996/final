@@ -11,6 +11,7 @@ export const EVIDENCE_KINDS = {
 
 <script setup>
 // 근거 표시 (WP-12a AC7). 기호와 글자가 늘 함께 나온다 (기호만 쓰지 않는다). 기호는 aria-hidden, 글자가 읽힌다.
+// UX-7 AC13: 글자 배지 테두리(글자 색과 같은 currentColor)로 감싸 □가 체크박스로 읽히지 않게 한다.
 // 색을 쓰지 않는다: 코드로 확인·일부는 잉크, 나머지는 흐린 글자. 자소서는 label로 "확인됨·일부·못 찾음"을 쓴다
 import { computed } from 'vue'
 
@@ -25,7 +26,8 @@ const def = computed(() => EVIDENCE_KINDS[props.kind])
 <template>
   <span
     :data-kind="kind"
-    class="inline-flex items-baseline gap-1 text-sm whitespace-nowrap"
+    class="inline-flex items-baseline gap-1 rounded-sm border px-1.5 text-sm whitespace-nowrap"
+    data-shape="badge"
     :class="def.ink ? 'text-text' : 'text-text-muted'"
   >
     <span data-mark aria-hidden="true" class="font-mono">{{ def.mark }}</span>

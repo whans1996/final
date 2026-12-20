@@ -65,7 +65,7 @@ const when = formatMonthDayTime
         data-control="thread-select"
         @change="onSelectChange"
       >
-        <option value="">새 대화</option>
+        <option value="">새로 묻기</option>
         <option
           v-for="item in items"
           :key="item.conversationId"

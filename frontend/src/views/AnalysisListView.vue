@@ -8,7 +8,6 @@ import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { formatDate } from '@/utils/dateFormat'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { FolderGit2 } from 'lucide-vue-next'
 import { fetchAnalyses } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import RowList from '@/components/common/RowList.vue'
@@ -155,10 +154,6 @@ watch(
     <div class="flex flex-wrap items-center justify-between gap-4">
       <h1>내 프로젝트</h1>
       <div class="flex flex-wrap items-center gap-2">
-        <BaseButton variant="secondary" :to="{ name: 'projects' }" data-action="by-project">
-          <FolderGit2 class="size-4" aria-hidden="true" />
-          프로젝트별로 보기
-        </BaseButton>
         <BaseButton :to="{ name: 'analysis-new' }">분석 요청</BaseButton>
       </div>
     </div>

@@ -107,4 +107,49 @@ class ConceptAnchorTest {
         assertThat(one(new ExtractedConcept(null, draft, 10L, null, "n")))
                 .isEqualTo(new ExtractedConcept(null, draft, 11L, "L6", "n"));
     }
+
+    @Test
+    void UX7_B1_Java_문법_카드가_JS_파일에_붙으면_그_연결을_버리고_Java_파일이면_둔다() {
+        Concept record = concept(40, "record");
+        record.setCategory("java");
+        Concept spring = concept(41, "빈 등록");
+        spring.setCategory("spring");
+        AnalysisFile client = new AnalysisFile();
+        client.setId(20L);
+        client.setPath("frontend/src/api/client.js");
+        client.setContent("export const http = axios.create({})\n");
+        AnalysisFile dto = file(21, "public record UserDto(String name) {}\n");
+        List<ExtractedConcept> out =
+                ConceptAnchor.realign(
+                        List.of(
+                                new ExtractedConcept(40L, null, 20L, "L1", "axios"),
+                                new ExtractedConcept(40L, null, 21L, "L1", "DTO"),
+                                new ExtractedConcept(41L, null, 20L, "L1", "분류가 언어가 아니면 그대로")),
+                        List.of(record, spring),
+                        List.of(client, dto));
+
+        assertThat(out)
+                .extracting(ExtractedConcept::fileId, ExtractedConcept::conceptId)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(21L, 40L),
+                        org.assertj.core.groups.Tuple.tuple(20L, 41L));
+    }
+
+    @Test
+    void UX7_B1_JS_초안_카드가_Java_파일에_붙어도_버린다() {
+        AnalysisFile svc = file(22, "class A {}\n");
+        List<ExtractedConcept> out =
+                ConceptAnchor.realign(
+                        List.of(
+                                new ExtractedConcept(
+                                        null,
+                                        new NewConcept(
+                                                "Promise", "javascript", Level.JUNIOR, "s", "b"),
+                                        22L,
+                                        "L1",
+                                        null)),
+                        List.of(),
+                        List.of(svc));
+        assertThat(out).isEmpty();
+    }
 }

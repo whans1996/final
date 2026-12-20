@@ -5,7 +5,7 @@
 // 맨 위에 학습 경로(UC-8 L2, LearningPathSection)를 두고, 경로를 못 읽으면 그 구획만 없다.
 // 주인은 연결을 숨기고(숨긴 연결 n개에서 되살림) 공개 카드를 검색해 직접 연결한다 (WP-7 AC28, I4). 직접 연결은 "직접 연결" 표시.
 // AU-1 AC36: 이 코드에 줄 근거(grade CODE)가 있는 개념을 먼저, 근거가 없는 개념은 뒤 "먼저 알면 좋은 개념" 묶음으로 보인다.
-// AU-1 AC37: 하나 이상 고르면 목록 위에 "N장 복습에 담기"가 나온다. "숨기기"는 작은 글자 버튼이다.
+// AU-1 AC37: 하나 이상 고르면 목록 위에 "N장 복습에 담기"가 나온다. "숨기기"는 작은 글자 버튼이다 (UX-7 AC17: 글은 "복습에 담기"·"이 개념 빼기").
 import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -231,9 +231,9 @@ async function link(concept) {
                 :value="item.concept.id"
                 :aria-label="`${item.concept.name} 고르기`"
               />
-              복습에 담을 카드
+              복습에 담기
             </label>
-            <ConceptCard :concept="item.concept" />
+            <ConceptCard :concept="item.concept" hide-empty-rating />
             <div
               v-if="item.source === 'MANUAL' || owner"
               class="flex flex-wrap items-center gap-x-3 text-sm text-text-muted"
@@ -247,7 +247,7 @@ async function link(concept) {
                 data-action="hide-concept"
                 @click="setHidden(item.concept.id, true)"
               >
-                숨기기
+                이 개념 빼기
               </button>
             </div>
             <JobBadge v-if="jobConceptIds.includes(item.concept.id)" class="self-start" />

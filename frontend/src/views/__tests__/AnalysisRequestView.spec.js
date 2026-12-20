@@ -91,7 +91,8 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     expect(wrapper.text()).toContain('서버에 로컬 AI가 있으면 그것으로 간이 분석')
     // UC-5 N2: 분석 모델은 게이트웨이 문구 그대로, 묻기 탭 질문 검색(임베딩)만 Gemini로 보낸다고 적는다
     expect(wrapper.find('[data-role="transfer-notice"]').text()).toContain('Google Gemini 임베딩')
-    expect(wrapper.text()).toContain('하루 5회')
+    // UX-7 AC7: 고정 "하루 5회" 문구는 없다 (남은 횟수는 서버 값 하나, AiRemainingNote)
+    expect(wrapper.text()).not.toContain('하루 5회')
     // F-26a부터 코드 파일 수로 실패하지 않는다 (#155)
     expect(wrapper.text()).toContain(
       'ZIP 10MB 이하 · 큰 프로젝트는 중요한 파일 30개를 골라 설명해요',

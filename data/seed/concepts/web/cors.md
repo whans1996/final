@@ -84,6 +84,33 @@ CORS는 브라우저가 막고 서버가 허용 범위를 선언하는 구조다
 - `allowCredentials`는 설정한 도메인을 높게 신뢰하는 선택이다. 쿠키·CSRF 토큰 같은 사용자별 민감 정보가 노출될 표면이 넓어진다.
 - 자격 증명을 켠 상태에서 `allowedHeaders`·`allowedMethods`의 `"*"`는 preflight 요청의 헤더·메서드를 그대로 복사해 돌려준다. `exposedHeaders`의 `"*"`는 자격 증명 여부와 상관없이 와일드카드 그대로 쓰인다. 편하지만 가능하면 유한한 값 목록을 둔다.
 
+## diagram
+sequenceDiagram
+participant B as 브라우저
+participant S as API 서버
+B->>S: OPTIONS 사전 요청 (Origin)
+S-->>B: Access-Control-Allow-Origin
+alt 허용된 출처
+B->>S: 실제 요청
+S-->>B: 응답
+else 허용 안 됨
+Note over B: 브라우저가 응답을 막음
+end
+
+## practice
+- 화면(5173)과 API(8080) 주소가 다르면 출처가 달라 CORS 오류가 난다. 개발에서는 프록시나 서버 설정으로 푼다.
+- 허용 출처는 `*` 대신 실제 화면 주소만 적는다. 쿠키를 쓰면 `*`는 쓸 수 없다.
+- 오류가 나면 서버 로그가 아니라 브라우저 콘솔과 응답 헤더를 먼저 본다.
+- Spring Security를 쓰면 CORS 설정을 보안 필터 쪽에도 켜야 사전 요청이 막히지 않는다.
+
+## interview
+- **Q. CORS는 왜 있나요?**
+  - 다른 출처의 스크립트가 사용자 로그인 상태로 내 API를 마음대로 읽는 것을 막으려는 브라우저 정책이다.
+- **Q. 사전 요청(preflight)이란?**
+  - 실제 요청 전에 브라우저가 OPTIONS로 허용 여부를 묻는 요청이다. 헤더나 메서드가 단순하지 않을 때 보낸다.
+- **Q. CORS 오류는 서버가 막은 건가요?**
+  - 서버는 응답을 보내고, 허용 헤더가 없으면 브라우저가 응답을 못 읽게 막는다.
+
 ## example
 
 ```java

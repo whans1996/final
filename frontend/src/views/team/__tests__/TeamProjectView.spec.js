@@ -581,7 +581,7 @@ describe('TeamProjectView 가장 약한 층 1줄 (NU-3 AC21)', () => {
     const weakest = find(wrapper, '[data-section="weakest-layer"]')
     // 컨트롤러: 동환 1/2(50%)·프론트담당 풀이 없음 → 0명, 화면(Vue): 1/1 → 1명. 기타는 세지 않는다
     expect(weakest.get('[data-role="weakest-line"]').text()).toBe(
-      '컨트롤러 층을 설명할 수 있는 팀원이 0/2명',
+      'API 입구 층을 설명할 수 있는 팀원이 0/2명',
     )
     const html = wrapper.html()
     expect(html.indexOf('data-section="weakest-layer"')).toBeLessThan(

@@ -224,6 +224,10 @@ const penBox = computed(() =>
         />
         확신해요
       </label>
+      <!-- UX-7 AC18: 툴팁은 입문자가 못 찾는다 → 뜻을 한 줄로 늘 보인다 -->
+      <p class="m-0 text-xs text-text-muted" data-role="confident-hint">
+        확신 없이 맞힌 문항은 더 빨리 다시 나와요.
+      </p>
     </fieldset>
 
     <template v-else>

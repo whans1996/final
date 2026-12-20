@@ -3,6 +3,8 @@
 defineProps({
   // API 호출 선 견본도 보일지
   api: { type: Boolean, default: false },
+  // UX-7 AC34: DB(MyBatis 매퍼) 선 견본도 보일지
+  db: { type: Boolean, default: false },
   // UX-3 거꾸로 가는(오른쪽 층 → 왼쪽 층) 점선 견본도 보일지
   back: { type: Boolean, default: false },
 })
@@ -38,13 +40,19 @@ defineProps({
           marker-end="url(#legend-arrow)"
         />
       </svg>
-      <span><b class="text-text">A → B</b> = A가 B를 불러 씀</span>
+      <span><b class="text-text">회색 A → B</b> = A가 B를 불러 씀(import)</span>
     </span>
     <span v-if="api" class="inline-flex items-center gap-1.5">
       <svg width="44" height="12" viewBox="0 0 44 12" aria-hidden="true">
-        <line x1="2" y1="6" x2="40" y2="6" class="stroke-accent" stroke-width="2" />
+        <line x1="2" y1="6" x2="40" y2="6" class="stroke-primary" stroke-width="2" />
       </svg>
-      <span>화면이 API로 부름</span>
+      <span><b class="text-primary">파란 선</b> = 화면이 HTTP로 API를 부름</span>
+    </span>
+    <span v-if="db" class="inline-flex items-center gap-1.5" data-role="legend-db">
+      <svg width="44" height="12" viewBox="0 0 44 12" aria-hidden="true">
+        <line x1="2" y1="6" x2="40" y2="6" class="stroke-success" stroke-width="2" />
+      </svg>
+      <span><b class="text-success">초록 선</b> = 매퍼가 DB(SQL)를 씀</span>
     </span>
     <span v-if="back" class="inline-flex items-center gap-1.5" data-role="legend-back">
       <svg width="44" height="12" viewBox="0 0 44 12" aria-hidden="true">

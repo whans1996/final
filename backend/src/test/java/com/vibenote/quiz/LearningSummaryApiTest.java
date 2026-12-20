@@ -100,6 +100,35 @@ class LearningSummaryApiTest extends QuizTestSupport {
     }
 
     @Test
+    void UX7_AC19_AC20_오늘_다음으로_잡힌_복습_날짜와_그날_장_수를_주고_없으면_null이다() throws Exception {
+        long u = createUser("ux7nr");
+        summary(u)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextReview").value(nullValue()));
+
+        long a = insertConcept("ux7nr-a", "PUBLISHED");
+        long b = insertConcept("ux7nr-b", "PUBLISHED");
+        long c = insertConcept("ux7nr-c", "PUBLISHED");
+        long hidden = insertConcept("ux7nr-h", "HIDDEN");
+        // 이 테스트의 오늘은 고정 시계(QuizTestSupport)다
+        java.time.LocalDate today = java.time.LocalDate.now(clock);
+        String plan =
+                "INSERT INTO review_plans (user_id, concept_id, plan_date, status, reason) VALUES"
+                        + " (?, ?, ?, 'TODO', 'MANUAL')";
+        jdbc.update(plan, u, a, today); // 오늘 것은 "다음"이 아니다
+        jdbc.update(plan, u, b, today.plusDays(2));
+        jdbc.update(plan, u, c, today.plusDays(2));
+        jdbc.update(plan, u, hidden, today.plusDays(2)); // 숨긴 카드는 세지 않는다
+        long d = insertConcept("ux7nr-d", "PUBLISHED");
+        jdbc.update(plan, u, d, today.plusDays(5));
+        String expected = today.plusDays(2).toString();
+
+        summary(u)
+                .andExpect(jsonPath("$.nextReview.date").value(expected))
+                .andExpect(jsonPath("$.nextReview.count").value(2));
+    }
+
+    @Test
     void AC11_로그인하지_않으면_401() throws Exception {
         mockMvc.perform(get("/api/users/me/learning-summary"))
                 .andExpect(status().isUnauthorized())

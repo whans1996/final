@@ -43,7 +43,8 @@ class ConceptSummaryResponseTest {
                         "wishCount",
                         "learningStatus",
                         "wished",
-                        "hasNote");
+                        "hasNote",
+                        "summaryBeginner"); // UX-7 AC16 입문 요약 (없으면 null)
         assertThat(json.get("avgRating").isNumber()).isTrue();
         assertThat(json.get("avgRating").asDouble()).isEqualTo(4.5);
         assertThat(json.get("wishCount").asInt()).isEqualTo(12);

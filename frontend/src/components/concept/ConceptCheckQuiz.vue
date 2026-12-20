@@ -84,6 +84,14 @@ async function addToReview() {
         <legend class="mb-3 p-0 font-semibold [overflow-wrap:anywhere]" data-field="question">
           {{ check.question }}
         </legend>
+        <!-- UX-7 AC23: ○○가 빈칸 채우기처럼 보여 헷갈렸다 → 뜻을 한 줄로 -->
+        <p
+          v-if="!answered && check.choices.some((c) => c.text?.includes('○○'))"
+          class="mt-0 mb-2 text-sm text-text-muted"
+          data-role="mask-hint"
+        >
+          보기 속 ○○는 그 보기 카드의 이름을 가린 자리예요.
+        </p>
         <ul class="m-0 grid list-none gap-2 border-t border-border p-0">
           <li
             v-for="choice in check.choices"

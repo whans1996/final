@@ -262,3 +262,22 @@ export function fetchMySelfExplanations(id) {
 export function deleteSelfExplanation(explanationId) {
   return http.delete(`/self-explanations/${explanationId}`).then(() => undefined)
 }
+
+// ── 개념 카드 트랙 (UX-7 AC74). 로그인 없이 부를 수 있고, 로그인하면 내 진행(readCount·read)이 채워진다 ──
+
+/**
+ * 트랙 목록 (정해진 순서). readCount는 트랙 카드 중 한 번이라도 읽은 수 (비로그인 0).
+ * @returns {Promise<{ key: string, name: string, description: string, cardCount: number, readCount: number }[]>}
+ */
+export function fetchConceptTracks() {
+  return http.get('/concept-tracks').then((res) => res.data)
+}
+
+/**
+ * 트랙 상세. 카드는 읽는 순서이고 nextConceptId는 아직 읽지 않은 첫 카드(모두 읽었으면 null). 없는 key면 404 CONCEPT_007.
+ * @param {string} key
+ * @returns {Promise<{ key: string, name: string, description: string, cardCount: number, readCount: number, nextConceptId: number|null, cards: { id: number, name: string, category: string, difficulty: 'BEGINNER'|'JUNIOR'|'SENIOR', summaryBeginner: string, read: boolean }[] }>}
+ */
+export function fetchConceptTrack(key) {
+  return http.get(`/concept-tracks/${encodeURIComponent(key)}`).then((res) => res.data)
+}

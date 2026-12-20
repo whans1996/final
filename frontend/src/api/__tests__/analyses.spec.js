@@ -18,6 +18,8 @@ import {
   rerunConcepts,
   askQuestion,
   deleteConversation,
+  completeJourneyTour,
+  markJourneyFile,
   fetchConversation,
   fetchConversations,
 } from '@/api/analyses'
@@ -347,6 +349,30 @@ describe('api/analyses (WP-5 PR③)', () => {
     expect(calls[2].headers['X-Share-Token']).toBeUndefined()
     // http 인터셉터는 GET에만 토큰을 붙이므로 DELETE는 함수가 직접 붙인다 (PR 리뷰)
     expect(calls[3].headers['X-Share-Token']).toBe('secret-token')
+    sessionStorage.clear()
+  })
+
+  it('UX-7 AC51 학습 길 투어·파일 읽음(PUT)은 비밀 링크로 연 분석이면 토큰 헤더를 붙인다 (PR #561 Codex)', async () => {
+    const calls = capture({})
+    sessionStorage.clear()
+
+    await completeJourneyTour(42)
+    await markJourneyFile(42, 7, true)
+    saveShareToken(43, 'secret-token')
+    await completeJourneyTour(43)
+    await markJourneyFile(43, 8, false)
+
+    expect(calls.map((c) => [c.method, c.url])).toEqual([
+      ['put', '/analyses/42/journey/tour'],
+      ['put', '/analyses/42/journey/files/7'],
+      ['put', '/analyses/43/journey/tour'],
+      ['put', '/analyses/43/journey/files/8'],
+    ])
+    expect(calls[0].headers['X-Share-Token']).toBeUndefined()
+    expect(calls[1].headers['X-Share-Token']).toBeUndefined()
+    expect(calls[2].headers['X-Share-Token']).toBe('secret-token')
+    expect(calls[3].headers['X-Share-Token']).toBe('secret-token')
+    expect(JSON.parse(calls[3].data)).toEqual({ read: false })
     sessionStorage.clear()
   })
 })

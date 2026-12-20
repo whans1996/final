@@ -77,7 +77,7 @@ describe('TeamUnderstandingView SC-24 (F-20b AC12)', () => {
 
     const modules = wrapper.findAll('[data-module]')
     expect(modules).toHaveLength(3)
-    expect(modules[0].text()).toContain('컨트롤러')
+    expect(modules[0].text()).toContain('API 입구')
     expect(modules[0].text()).toContain('2문항')
     expect(modules[0].text()).toContain('75%')
     expect(modules[0].find('[data-role="bar"]').attributes('style')).toContain('width: 75%')

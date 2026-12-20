@@ -11,6 +11,8 @@ import { routes } from '@/router'
 import * as levelApi from '@/api/analysisExplanations'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { explanationsResponse, fileExplanation, levelsResponse, showLevel } from './levelFixtures'
+import { useAuthStore } from '@/stores/auth'
+import { resetJourneys } from '@/composables/useJourney'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/aiUsage')
@@ -68,11 +70,11 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
       'vue',
       'js',
     ])
-    expect(groups[0].text()).toContain('컨트롤러')
+    expect(groups[0].text()).toContain('API 입구')
     expect(groups[0].text()).toContain('TodoController.java')
     expect(groups[0].find('[title="src/TodoController.java"]').exists()).toBe(true)
     expect(groups[0].text()).toContain('할 일 API 컨트롤러')
-    expect(groups[2].text()).toContain('화면(Vue)')
+    expect(groups[2].text()).toContain('화면')
   })
 
   it('UX-2 목록 항목은 파일 이름을 첫 줄에, 폴더를 흐린 둘째 줄에 두고 전체 경로는 툴팁으로 준다', async () => {
@@ -1202,11 +1204,211 @@ describe('AnalysisFilesTab 파일 목록 서랍 (AU-1 AC29)', () => {
     expect(path.text().endsWith('TodoController.java')).toBe(true)
   })
 
-  it('AC32 "분석에서 빼기"와 "앞부분만 읽음"에 뜻 툴팁이 있다', async () => {
+  it('AC32 → UX-7 AC12 "분석에서 빼기"는 "⋯ 관리" 안에 뜻 한 줄과 함께 있고 "앞부분만 읽음"에 뜻 툴팁이 있다', async () => {
     analysesApi.fetchAnalysisFile.mockResolvedValue(file({ truncated: true, aiReadChars: 1200 }))
     const wrapper = await mountTab({ selectedFileId: 101, mine: true })
-    expect(wrapper.get('[data-action="exclude-file"]').attributes('title')).toContain('빼요')
+    const manage = wrapper.get('details[data-fold="file-manage"]')
+    expect(manage.element.open).toBe(false)
+    expect(manage.get('summary').text()).toContain('관리')
+    expect(manage.find('[data-action="exclude-file"]').exists()).toBe(true)
+    expect(manage.text()).toContain('빼요')
     const badge = wrapper.get('[data-section="file-detail"] [data-badge="truncated"]')
     expect(badge.attributes('title')).toContain('앞부분만')
+  })
+})
+
+describe('AnalysisFilesTab 학습 길 (UX-7 AC54~AC57)', () => {
+  // 앞 테스트가 남긴 탭(분석 42)이 같은 진행 store를 보지 않게 다른 분석 id를 쓰고, 이 묶음의 탭은 테스트마다 내린다
+  const ID = 77
+  const opened = []
+  async function mountUx(props) {
+    const wrapper = await mountTab({ analysisId: ID, ...props })
+    opened.push(wrapper)
+    return wrapper
+  }
+  const javaFile = (partial = {}) =>
+    file({
+      summary: 'findAll()로 목록을 읽어 돌려줘요.',
+      content:
+        'class TodoController {\n  List<Todo> findAll() {\n    return repo.findAll();\n  }\n}\n',
+      ...partial,
+    })
+
+  function login() {
+    useAuthStore().setSession({
+      accessToken: 'a',
+      user: { id: 1, nickname: 'n', level: 'BEGINNER', role: 'USER' },
+    })
+  }
+
+  async function openLevel(original) {
+    levelApi.fetchLevels.mockResolvedValue(levelsResponse({ original }))
+    levelApi.fetchExplanations.mockResolvedValue(
+      explanationsResponse(original, { status: 'ORIGINAL', files: [] }),
+    )
+    await useAnalysisExplanationsStore().open(ID, { mine: true, loggedIn: true })
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    resetJourneys()
+    window.localStorage.clear()
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(javaFile())
+  })
+
+  afterEach(() => {
+    opened.splice(0).forEach((w) => w.unmount())
+    resetJourneys()
+    window.localStorage.clear()
+  })
+
+  it('UX-7 AC54 해설 끝이 보이면 안 읽은 파일을 한 번 읽음으로 남긴다', async () => {
+    login()
+    analysesApi.fetchJourney.mockResolvedValue({ read: { readFileIds: [] } })
+    analysesApi.markJourneyFile.mockResolvedValue({ read: { readFileIds: [101] } })
+
+    const wrapper = await mountUx({ selectedFileId: 101 })
+
+    expect(analysesApi.fetchJourney).toHaveBeenCalledWith(ID)
+    expect(wrapper.find('[data-role="explain-end"]').exists()).toBe(true)
+    expect(analysesApi.markJourneyFile).toHaveBeenCalledTimes(1)
+    expect(analysesApi.markJourneyFile).toHaveBeenCalledWith(ID, 101, true)
+    expect(wrapper.get('[data-action="mark-read"]').text()).toContain('읽음 취소')
+  })
+
+  it('UX-7 AC54 "읽음 취소"·"읽음으로 표시"로 바꾸고, 취소한 뒤에는 다시 저절로 남기지 않는다', async () => {
+    login()
+    analysesApi.fetchJourney.mockResolvedValue({ read: { readFileIds: [101] } })
+    analysesApi.markJourneyFile.mockImplementation(async (_, id, read) => ({
+      read: { readFileIds: read ? [id] : [] },
+    }))
+    const wrapper = await mountUx({ selectedFileId: 101 })
+    expect(analysesApi.markJourneyFile).not.toHaveBeenCalled()
+    const button = () => wrapper.get('[data-action="mark-read"]')
+    expect(button().attributes('aria-pressed')).toBe('true')
+
+    await button().trigger('click')
+    await flushPromises()
+    expect(analysesApi.markJourneyFile).toHaveBeenLastCalledWith(ID, 101, false)
+    expect(button().text()).toContain('읽음으로 표시')
+    expect(button().attributes('aria-pressed')).toBe('false')
+    expect(analysesApi.markJourneyFile).toHaveBeenCalledTimes(1)
+
+    await button().trigger('click')
+    await flushPromises()
+    expect(analysesApi.markJourneyFile).toHaveBeenLastCalledWith(ID, 101, true)
+    expect(button().text()).toContain('읽음 취소')
+  })
+
+  it('UX-7 AC54 비회원은 진행을 부르지 않고 읽음 버튼이 없다', async () => {
+    const wrapper = await mountUx({ selectedFileId: 101 })
+
+    expect(analysesApi.fetchJourney).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-action="mark-read"]').exists()).toBe(false)
+    expect(analysesApi.markJourneyFile).not.toHaveBeenCalled()
+  })
+
+  it('UX-7 AC55 해설 끝 "다음 읽을 파일 →"은 읽는 순서의 다음 파일을 고른다', async () => {
+    const wrapper = await mountUx({
+      selectedFileId: 101,
+      readingOrder: [{ fileId: 101 }, { fileId: 109 }],
+    })
+
+    const next = wrapper.get('[data-action="next-file"]')
+    expect(next.text()).toContain('다음 읽을 파일')
+    expect(next.text()).toContain('App.vue')
+    await next.trigger('click')
+    expect(wrapper.emitted('select')).toEqual([[109]])
+  })
+
+  it('UX-7 AC55 읽는 순서의 마지막이면 같은 층 다음 파일, 그것도 없으면 숨긴다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue([
+      ...files,
+      { id: 103, path: 'src/AuthController.java', layer: 'controller', summary: '설명' },
+    ])
+    const wrapper = await mountUx({
+      analysisId: ID,
+      selectedFileId: 101,
+      readingOrder: [{ fileId: 101 }],
+    })
+    await wrapper.get('[data-action="next-file"]').trigger('click')
+    expect(wrapper.emitted('select')).toEqual([[103]])
+
+    analysesApi.fetchAnalysisFile.mockResolvedValue(javaFile({ id: 102, layer: 'service' }))
+    await wrapper.setProps({ selectedFileId: 102 })
+    await flushPromises()
+    expect(wrapper.find('[data-action="next-file"]').exists()).toBe(false)
+  })
+
+  it('UX-7 AC56 입문·주니어 주인은 해설 전에 "먼저 내 말로 써 보기 / 바로 보기"를 고르고, "바로 보기"는 분석마다 기억한다', async () => {
+    login()
+    analysesApi.fetchJourney.mockResolvedValue({ read: { readFileIds: [] } })
+    analysesApi.markJourneyFile.mockResolvedValue({ read: { readFileIds: [101] } })
+    await openLevel('BEGINNER')
+    const wrapper = await mountUx({ selectedFileId: 101, mine: true })
+
+    expect(wrapper.find('[data-section="explain-gate"]').exists()).toBe(true)
+    expect(wrapper.find('[data-paragraph="summary"]').exists()).toBe(false)
+    // 접힌 해설은 끝까지 본 것이 아니라 읽음으로 남기지 않는다 (AC54)
+    expect(analysesApi.markJourneyFile).not.toHaveBeenCalled()
+
+    await wrapper.get('[data-action="show-explain"]').trigger('click')
+    expect(wrapper.find('[data-paragraph="summary"]').exists()).toBe(true)
+    expect(window.localStorage.getItem('vibenote.explainGate.77')).toBe('show')
+    await flushPromises()
+    expect(analysesApi.markJourneyFile).toHaveBeenCalledWith(ID, 101, true)
+
+    const again = await mountUx({ selectedFileId: 101, mine: true })
+    expect(again.find('[data-section="explain-gate"]').exists()).toBe(false)
+    expect(again.find('[data-paragraph="summary"]').exists()).toBe(true)
+  })
+
+  it('UX-7 AC56 "먼저 내 말로 써 보기"를 고르면 내 말 칸으로 가고 해설은 "AI 해설 보기"로 접혀 있다', async () => {
+    await openLevel('JUNIOR')
+    const scrolled = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.getAttribute('data-section'))
+    }
+    try {
+      const wrapper = await mountUx({ selectedFileId: 101, mine: true })
+      await wrapper.get('[data-action="self-first"]').trigger('click')
+      await flushPromises()
+
+      expect(window.localStorage.getItem('vibenote.explainGate.77')).toBe('self')
+      expect(scrolled).toContain('self-explain-optional')
+      expect(wrapper.find('[data-paragraph="summary"]').exists()).toBe(false)
+      const reveal = wrapper.get('[data-action="reveal-explain"]')
+      expect(reveal.text()).toContain('AI 해설 보기')
+
+      await reveal.trigger('click')
+      expect(wrapper.find('[data-paragraph="summary"]').exists()).toBe(true)
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
+  it('UX-7 AC56 숙련 수준과 남의 분석은 바로 펼친다', async () => {
+    await openLevel('SENIOR')
+    const senior = await mountUx({ selectedFileId: 101, mine: true })
+    expect(senior.find('[data-section="explain-gate"]').exists()).toBe(false)
+    expect(senior.find('[data-paragraph="summary"]').exists()).toBe(true)
+
+    setActivePinia(createPinia())
+    await openLevel('BEGINNER')
+    const others = await mountUx({ selectedFileId: 101, mine: false })
+    expect(others.find('[data-section="explain-gate"]').exists()).toBe(false)
+    expect(others.find('[data-paragraph="summary"]').exists()).toBe(true)
+  })
+
+  it('UX-7 AC57 해설 속 메서드 이름을 누르면 코드 그 줄을 고른다', async () => {
+    const wrapper = await mountUx({ selectedFileId: 101 })
+
+    const symbol = wrapper.get('[data-action="goto-symbol"]')
+    expect(symbol.attributes('data-symbol')).toBe('findAll')
+    await symbol.trigger('click')
+    expect(wrapper.emitted('select')).toEqual([[101, '2']])
   })
 })

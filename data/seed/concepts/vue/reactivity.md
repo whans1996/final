@@ -84,6 +84,31 @@ AI가 만든 Vue 3 코드의 `<script setup>`에서 `const items = ref([])`, `co
 - 옵션 API에서 `data()`에 없던 속성을 `this`에 직접 붙이면 반응형 업데이트를 일으키지 못한다.
 - 디바운스처럼 상태를 가진 함수를 `methods`에 바로 두면 인스턴스끼리 공유되어 서로 간섭한다.
 
+## diagram
+sequenceDiagram
+  participant T as 템플릿
+  participant R as ref 값
+  participant E as 이벤트
+  T->>R: 화면을 그리며 값을 읽음
+  Note over T,R: 읽은 곳을 기억함
+  E->>R: count.value 변경
+  R-->>T: 이 값을 쓴 곳만 다시 그리게 알림
+  T->>R: 새 값으로 다시 그림
+
+## practice
+- 숫자·문자열 같은 단일 값은 ref, 여러 필드를 묶은 객체는 reactive나 ref 객체로 둔다.
+- 스크립트에서는 .value로 읽고 쓰고, 템플릿에서는 .value 없이 쓴다.
+- reactive 객체를 구조 분해하면 반응성이 끊기니 toRefs나 속성 접근을 쓴다.
+- 값에서 파생되는 것은 따로 저장하지 말고 computed로 만든다.
+
+## interview
+- **Q. ref와 reactive는 언제 각각 쓰나요?**
+  - 기본값 하나는 ref, 관련 필드 묶음은 reactive를 쓰되 한 가지로 통일하면 읽기 쉽다.
+- **Q. 왜 ref에는 .value가 필요한가요?**
+  - 값을 감싼 객체를 읽고 쓸 때 변화를 추적하려고 접근 지점을 만든 것이다.
+- **Q. 구조 분해하면 반응성이 사라지는 이유는요?**
+  - 속성 값을 그냥 복사해서 가져오므로 원래 객체와 연결이 끊기기 때문이다.
+
 ## example
 
 ```vue

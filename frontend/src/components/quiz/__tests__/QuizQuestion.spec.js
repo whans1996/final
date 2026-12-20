@@ -345,6 +345,10 @@ describe('QuizQuestion 풀기 전 근거·확신 툴팁 (AU-1 AC33)', () => {
     expect(plain.get('[data-role="confident-label"]').attributes('title')).toContain(
       '맞혀도 확신 없음이면 복습에 넣어요',
     )
+    // UX-7 AC18: 뜻이 한 줄로 늘 보인다
+    expect(plain.get('[data-role="confident-hint"]').text()).toBe(
+      '확신 없이 맞힌 문항은 더 빨리 다시 나와요.',
+    )
     const done = mountQuestion({
       question: { ...QUESTION, evidence: EVIDENCE },
       result: result(),

@@ -52,7 +52,7 @@ describe('CodeQaThreadList (WP-15 AC15·AC16)', () => {
 
     const options = wrapper.findAll('[data-control="thread-select"] option')
     expect(options.map((o) => o.text())).toEqual([
-      '새 대화',
+      '새로 묻기', // UX-7 AC27
       '롤백은 언제 되나요? (3)',
       '주문 저장은 어디서? (1)',
     ])

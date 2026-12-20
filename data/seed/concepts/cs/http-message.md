@@ -85,6 +85,29 @@ RFC 9112는 HTTP/1.1의 문법과 연결 관리만 다루고, 의미는 RFC 9110
 ## 위험
 - request smuggling은 수신자들 사이의 파싱 차이를 이용해 무해해 보이는 요청 안에 다른 요청을 숨기는 기법이다. 공백을 너그럽게 받아 주는 파싱이나 `Content-Length`와 `Transfer-Encoding`이 함께 온 요청이 통로가 된다. 서버는 둘 다 있는 요청을 거부하거나 `Transfer-Encoding`만으로 처리할 수 있지만, 어느 쪽이든 응답 뒤에 연결을 닫아야 한다.
 
+## diagram
+sequenceDiagram
+participant B as 브라우저
+participant S as 서버
+B->>S: 요청 줄 + 헤더 + 본문
+Note over B,S: GET /notes HTTP/1.1
+S-->>B: 상태 줄 + 헤더 + 본문
+Note over B,S: 200 OK + JSON
+
+## practice
+- 개발자 도구 Network 탭에서 요청 헤더와 응답 헤더를 열어 보며 버그 원인을 찾는다.
+- `Content-Type`이 본문 형식과 맞는지 먼저 확인한다. JSON을 보내면서 헤더가 다르면 서버가 못 읽는다.
+- 상태 줄의 코드로 클라이언트 잘못인지 서버 잘못인지 가른다.
+- 인증 토큰은 `Authorization` 헤더에 싣고, 로그에는 값을 남기지 않는다.
+
+## interview
+- **Q. HTTP 요청 메시지는 어떻게 생겼나요?**
+  - 요청 줄(메서드·경로·버전), 헤더들, 빈 줄, 본문 순서다.
+- **Q. 헤더와 본문은 각각 무엇을 담나요?**
+  - 헤더는 형식·인증·캐시 같은 부가 정보, 본문은 실제 데이터다. GET은 보통 본문이 없다.
+- **Q. HTTP는 왜 무상태라고 하나요?**
+  - 요청마다 독립이라 서버가 이전 요청을 기억하지 않는다. 쿠키·토큰으로 보완한다.
+
 ## example
 
 ```text

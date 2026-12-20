@@ -65,7 +65,7 @@ describe('AnalysisFlowCard (F-07)', () => {
     const steps = wrapper.findAll('[data-step]')
     expect(steps).toHaveLength(2)
     expect(steps[0].text()).toContain('1')
-    expect(steps[0].text()).toContain('컨트롤러')
+    expect(steps[0].text()).toContain('API 입구')
     expect(steps[0].text()).toContain('요청 받기')
     expect(steps[0].text()).toContain('TodoController.create')
     expect(steps[0].text()).toContain('@RequestBody로 본문을 받습니다.')

@@ -41,6 +41,28 @@ function leaveFeedback() {
 // 외부 전송은 이용 안내(WP-3 고지)와 같은 문장을 그대로 쓴다 (AC19 "같은 말")
 const TRANSFER_ITEMS = TERMS_SECTIONS.find((section) => section.id === 'transfer').items
 
+// UX-7 AC79 도움말 문서 세 편 (routes/concept.js /help/*)
+const HELP_DOCS = [
+  {
+    key: 'start',
+    to: '/help/start',
+    title: '처음 시작하기',
+    desc: '왜이코드가 무엇인지, 학습 길 4단계, 분석 요청하는 법',
+  },
+  {
+    key: 'map',
+    to: '/help/map',
+    title: '코드 지도 읽는 법',
+    desc: '층 이름, 선 색의 뜻, 지도 따라 읽기',
+  },
+  {
+    key: 'glossary',
+    to: '/help/glossary',
+    title: '용어 사전',
+    desc: '해설에 자주 나오는 말의 한 줄 뜻',
+  },
+]
+
 const FAQS = [
   { key: 'stacks', question: '어떤 코드를 분석하나요?' },
   { key: 'time', question: '분석은 얼마나 걸리나요?' },
@@ -120,6 +142,23 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
     </header>
 
     <div class="mt-7 flex max-w-[860px] flex-col gap-10">
+      <!-- UX-7 AC79: 도움말 문서 세 편을 FAQ보다 먼저 보인다 -->
+      <section aria-labelledby="help-docs" class="flex flex-col">
+        <h2 id="help-docs" class="m-0 text-xl">처음이라면</h2>
+        <ul class="m-0 mt-4 flex list-none flex-col gap-2.5 ps-0" data-role="help-docs">
+          <li v-for="doc in HELP_DOCS" :key="doc.to">
+            <RouterLink
+              :to="doc.to"
+              :data-help-link="doc.key"
+              class="flex min-h-15 flex-col justify-center gap-0.5 rounded-md border border-border bg-surface px-5 py-3 text-text no-underline hover:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <b class="text-base font-semibold">{{ doc.title }}</b>
+              <span class="text-sm text-text-muted">{{ doc.desc }}</span>
+            </RouterLink>
+          </li>
+        </ul>
+      </section>
+
       <section aria-labelledby="help-faq" class="flex flex-col">
         <h2 id="help-faq" class="m-0 text-xl">자주 묻는 질문</h2>
         <ul class="m-0 mt-4 flex list-none flex-col gap-2.5 ps-0">

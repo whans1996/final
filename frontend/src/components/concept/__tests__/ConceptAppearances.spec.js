@@ -12,6 +12,20 @@ const base = {
 }
 
 describe('ConceptAppearances (F-10 AC10, WP-5 AC10)', () => {
+  it('UX-7 AC24 같은 분석·파일·줄 범위는 하나만 보이고 줄이 다르면 둘 다 보인다', () => {
+    const w = mount(ConceptAppearances, {
+      props: {
+        items: [
+          { ...base, startLine: 12, endLine: 30 },
+          { ...base, startLine: 12, endLine: 30 },
+          { ...base, startLine: 40, endLine: 44 },
+        ],
+      },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    expect(w.findAll('li')).toHaveLength(2)
+  })
+
   it('WP5_AC10 코드로 확인한 줄이 있으면 파일 탭의 그 줄로, 없으면 파일만, 파일이 없으면 분석으로 간다', () => {
     const w = mount(ConceptAppearances, {
       props: {

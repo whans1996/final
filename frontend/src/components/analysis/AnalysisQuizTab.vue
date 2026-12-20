@@ -7,6 +7,8 @@
 // 남은 다시 만들기 횟수가 있으면 펼침 "문항 더 만들기"로 수(3~10)·난이도를 골라 덧붙인다. 같은 폴링으로 READY를 기다리고
 // 문항 수가 늘었는지로 결과를 알린다 (WP-7 AC20).
 // AX-1 AC29: 전체 파일 보강 문항(origin EXPANDED)은 "전체 파일에서 더 찾은 문항" 수로 따로 알리고, 문항 관리에서 따로 묶는다.
+// UX-7 AC59: 기본은 "한 문항씩"(QuizOneByOne, 이 탭 안에서 푼다)이고 "한 번에 보기"를 고르면 기존 풀이 화면(SC-08) 링크다.
+// 고른 방식은 localStorage vibenote.quizMode('one'·'all')에 기억한다.
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchAnalysisQuiz, regenerateQuiz } from '@/api/quizzes'
@@ -19,6 +21,7 @@ import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import QuizAttemptHistory from '@/components/quiz/QuizAttemptHistory.vue'
 import QuizQuestionManager from '@/components/quiz/QuizQuestionManager.vue'
+import QuizOneByOne from '@/components/analysis/QuizOneByOne.vue'
 import { attemptTime } from '@/utils/quizFormat'
 
 const POLL_INTERVAL_MS = 2000
@@ -34,7 +37,8 @@ const props = defineProps({
   failReason: { type: String, default: null },
 })
 // 탭을 떠났다 돌아오면 상세의 값으로 다시 시작하므로, 바뀐 퀴즈 상태·남은 횟수를 상세에 올린다
-const emit = defineEmits(['updated'])
+// submitted: 탭 안에서 풀이를 제출했다 (부모가 학습 길 진행을 다시 받는다, PR #561 Codex)
+const emit = defineEmits(['updated', 'submitted'])
 
 const quiz = ref(null)
 const loading = ref(true)
@@ -177,6 +181,38 @@ onMounted(() => {
   else load()
 })
 
+// ── UX-7 AC59 푸는 방식 ──
+const MODE_KEY = 'vibenote.quizMode'
+const MODES = [
+  { value: 'one', label: '한 문항씩' },
+  { value: 'all', label: '한 번에 보기' },
+]
+function savedMode() {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'all' ? 'all' : 'one'
+  } catch {
+    return 'one'
+  }
+}
+const mode = ref(savedMode())
+/** 한 문항씩 풀기를 시작했는지 */
+const solving = ref(false)
+function setMode(value) {
+  mode.value = value
+  try {
+    localStorage.setItem(MODE_KEY, value)
+  } catch {
+    // 저장소를 못 쓰면 이번 화면에서만 바뀐다
+  }
+}
+/** 전체 풀이를 제출하면 "지난 풀이"와 풀이 기록을 바로 고친다 (일부만 다시 푼 풀이는 지난 풀이에서 빠진다, WP-7 AC16) */
+function onSubmitted({ attempt, partial }) {
+  emit('submitted', { partial })
+  if (partial || !quiz.value) return
+  const { attemptId, score, total, createdAt } = attempt
+  quiz.value = { ...quiz.value, lastAttempt: { attemptId, score, total, createdAt } }
+}
+
 const expandedCount = computed(
   () => (quiz.value?.questions ?? []).filter((q) => q.origin === 'EXPANDED').length,
 )
@@ -267,7 +303,8 @@ const expandedCount = computed(
           class="m-0 text-sm text-text-muted"
           data-message="expanded-count"
         >
-          그중 전체 파일에서 더 찾은 문항 {{ expandedCount }}개
+          <!-- UX-7 AC21: "그중 …더 찾은" 대신 두 묶음을 나란히 -->
+          핵심 파일 {{ quiz.questions.length - expandedCount }}개 + 다른 파일 {{ expandedCount }}개
         </p>
         <p v-if="quiz.lastAttempt" class="text-text-muted" data-message="last-attempt">
           지난 풀이 {{ quiz.lastAttempt.score }}/{{ quiz.lastAttempt.total }} ·
@@ -277,15 +314,54 @@ const expandedCount = computed(
         <p v-if="quiz.questions.length === 0" class="text-text-muted" data-message="no-visible">
           풀 문항이 남지 않았어요. 신고로 무효가 된 문항은 퀴즈에서 빠져요.
         </p>
-        <RouterLink
-          v-else
-          :to="`/analyses/${analysisId}/quiz`"
-          class="inline-flex h-10 items-center rounded-sm bg-primary px-4 font-semibold text-on-solid no-underline hover:bg-primary/90"
-          data-action="start-quiz"
-        >
-          {{ quiz.lastAttempt ? '다시 풀기' : '퀴즈 풀기' }}
-        </RouterLink>
+        <template v-else>
+          <!-- UX-7 AC59: 푸는 방식 고르기 -->
+          <div
+            role="group"
+            aria-label="푸는 방식"
+            class="flex flex-wrap gap-x-4 gap-y-1 text-sm"
+            data-role="quiz-mode"
+          >
+            <button
+              v-for="m in MODES"
+              :key="m.value"
+              type="button"
+              class="min-h-9 border-b-2 px-0.5"
+              :class="
+                mode === m.value
+                  ? 'border-text font-bold text-text'
+                  : 'border-transparent text-text-muted'
+              "
+              :aria-pressed="mode === m.value"
+              data-action="quiz-mode"
+              :data-mode="m.value"
+              @click="setMode(m.value)"
+            >
+              {{ m.label }}
+            </button>
+          </div>
+          <RouterLink
+            v-if="mode === 'all'"
+            :to="`/analyses/${analysisId}/quiz`"
+            class="inline-flex h-10 items-center rounded-sm bg-primary px-4 font-semibold text-on-solid no-underline hover:bg-primary/90"
+            data-action="start-quiz"
+          >
+            {{ quiz.lastAttempt ? '다시 풀기' : '퀴즈 풀기' }}
+          </RouterLink>
+          <BaseButton v-else-if="!solving" data-action="start-quiz" @click="solving = true">
+            {{ quiz.lastAttempt ? '다시 풀기' : '퀴즈 풀기' }}
+          </BaseButton>
+        </template>
       </div>
+      <!-- "한 번에 보기"로 바꿔도 풀던 답이 사라지지 않게 숨기기만 한다 (PR #561 Codex) -->
+      <QuizOneByOne
+        v-if="solving && quiz.questions.length > 0"
+        v-show="mode === 'one'"
+        :key="quiz.questions.map((q) => q.id).join(',')"
+        :analysis-id="analysisId"
+        :quiz="quiz"
+        @submitted="onSubmitted"
+      />
       <p v-if="moreResult" class="m-0 text-sm" role="status" data-message="more-result">
         {{ moreResult }}
       </p>
@@ -336,7 +412,11 @@ const expandedCount = computed(
           >
         </form>
       </BaseDisclosure>
-      <QuizAttemptHistory v-if="quiz.lastAttempt" :quiz-id="quiz.quizId" />
+      <QuizAttemptHistory
+        v-if="quiz.lastAttempt"
+        :key="quiz.lastAttempt.attemptId"
+        :quiz-id="quiz.quizId"
+      />
     </template>
 
     <p v-if="regenerateError" class="text-danger" role="alert" data-error="regenerate">

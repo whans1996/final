@@ -1,6 +1,6 @@
 <script setup>
 // "다음 행동" 한 줄 (WP-5 AC11, B6). DONE 분석 상세의 "분석이 끝났습니다" 아래에 둔다.
-// 내 분석: DONE 흐름이 없으면 흐름 만들기 → 퀴즈가 READY이고 아직 풀지 않았으면 퀴즈 → 그 밖은 오늘 복습.
+// 내 분석: (입문이면 안 푼 퀴즈 먼저, UX-7 AC8) DONE 흐름이 없으면 흐름 만들기 → 퀴즈가 READY이고 아직 풀지 않았으면 퀴즈 → 그 밖은 오늘 복습.
 // 남의 공개 분석(비회원 포함)은 "코드 지도 보기"만. 흐름·퀴즈를 못 불러오면 그 조건은 건너뛴다(복습으로 떨어진다).
 // 판단 전에는 아무것도 그리지 않는다 (줄이 바뀌며 튀지 않게).
 // 이슈 466: 흐름·퀴즈를 끝낸 뒤(복습 단계)에는 끝에 "개념 카드"·"이 프로젝트 면접 준비"(프로젝트가 있을 때)를 덧붙여 학습이 이어지게 한다.
@@ -22,6 +22,8 @@ const props = defineProps({
   projectId: { type: Number, default: null },
   /** AX-1 AC43: 카드를 그리지 않고 판단(decided)만 낸다. 분석 결과 머리 바가 그 행동을 한 곳에 보인다 */
   headless: { type: Boolean, default: false },
+  /** UX-7 AC8: 분석 수준. 입문(BEGINNER)이면 안 푼 퀴즈를 흐름 만들기보다 먼저 권한다 (지도 → 파일 → 퀴즈 순) */
+  level: { type: String, default: null },
 })
 
 // 'flow' | 'quiz' | 'review' | 'map' | null(판단 전)
@@ -75,6 +77,15 @@ async function quizUnsolved() {
 
 async function decide() {
   const req = latest.begin()
+  // UX-7 AC8: 입문은 AI로 새로 만드는 실행 흐름보다 이미 있는 퀴즈를 먼저 푼다
+  if (props.level === 'BEGINNER' && props.quizStatus === 'READY') {
+    const unsolved = await quizUnsolved()
+    if (!req.isCurrent()) return
+    if (unsolved) {
+      kind.value = 'quiz'
+      return
+    }
+  }
   const flowDone = await hasDoneFlow()
   if (!req.isCurrent()) return
   if (!flowDone) {

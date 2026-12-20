@@ -128,7 +128,25 @@ public record ConceptDetailResponse(
                         description =
                                 "다음 개념: 이 카드를 선수로 갖는 공개 카드, 이름순 5장 (UC-8 L4). 비로그인이면 learned는 모두"
                                         + " false")
-                List<PrerequisiteItem> nextConcepts) {
+                List<PrerequisiteItem> nextConcepts,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description = "그림 (Mermaid 원문, UX-7 AC67). 없으면 null",
+                        example = "flowchart LR\n  A[요청] --> B[필터] --> C[컨트롤러]")
+                String diagram,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description = "실무에서는 (Markdown, UX-7 AC73). 없으면 null",
+                        example = "- 토큰 만료는 짧게, 갱신은 HttpOnly 쿠키로 한다.")
+                String practiceNote,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description = "면접에서 이렇게 물어요 (Markdown, UX-7 AC73). 없으면 null",
+                        example = "- Q. 세션과 JWT의 차이는?")
+                String interviewNote) {
 
     public static ConceptDetailResponse of(
             Concept concept,
@@ -161,6 +179,9 @@ public record ConceptDetailResponse(
                 learningStatus,
                 myLearning,
                 prerequisites,
-                nextConcepts);
+                nextConcepts,
+                concept.getDiagram(),
+                concept.getPracticeNote(),
+                concept.getInterviewNote());
     }
 }

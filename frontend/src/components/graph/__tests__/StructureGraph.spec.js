@@ -215,7 +215,7 @@ describe('StructureGraph', () => {
     const w = mountGraph()
     const btn = nodeButton(w, 'f1')
     expect(btn.text()).toContain('TodoController.java')
-    expect(btn.text()).toContain('컨트롤러')
+    expect(btn.text()).toContain('API 입구')
     expect(btn.attributes('title')).toBe('src/TodoController.java')
     expect(w.find('[data-role="layer-stripe"]').attributes('style')).toContain(
       'var(--color-primary)',
@@ -307,7 +307,7 @@ describe('StructureGraph', () => {
     const panel = w.find('[data-role="node-panel"]')
     expect(panel.text()).toContain('TodoController.java')
     expect(panel.find('[data-field="path"]').text()).toBe('src/TodoController.java')
-    expect(panel.find('[data-field="layer"]').text()).toBe('컨트롤러')
+    expect(panel.find('[data-field="layer"]').text()).toBe('API 입구')
     expect(panel.find('[data-field="role"]').text()).toBe('요청을 받는다')
     expect(panel.find('[data-field="counts"]').text()).toBe(
       '이 파일이 쓰는 파일 1개 · 이 파일을 쓰는 파일 1개',
@@ -561,7 +561,7 @@ describe('StructureGraph', () => {
     const box = w.find('[data-role="graph-box"]')
     expect(box.attributes('role')).toBe('group')
     expect(box.attributes('aria-label')).toBe('파일 의존 그래프 (노드 4개, 연결 3개)')
-    expect(nodeButton(w, 'f1').attributes('aria-label')).toBe('TodoController.java, 컨트롤러')
+    expect(nodeButton(w, 'f1').attributes('aria-label')).toBe('TodoController.java, API 입구')
     expect(flow(w).props('nodesFocusable')).toBe(false)
     expect(w.find('[data-role="node-panel"]').attributes('aria-live')).toBe('polite')
 

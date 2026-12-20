@@ -33,7 +33,10 @@ import CodeMapTable from '@/components/analysis/map/CodeMapTable.vue'
 import MapLegend from '@/components/analysis/map/MapLegend.vue'
 import MapMethodPanel from '@/components/analysis/map/MapMethodPanel.vue'
 import StudyMap from '@/components/analysis/map/StudyMap.vue'
-import { mapNotice } from '@/utils/studyMap'
+import StudyMapList from '@/components/analysis/map/StudyMapList.vue'
+import { defaultTour, flowTour } from '@/utils/mapTour'
+import { fetchAnalysisConcepts } from '@/api/analyses'
+import { mapNotice, studyLayout } from '@/utils/studyMap'
 import { reachingControllers, startApis } from '@/utils/flowStart'
 import { groupByLayer } from '@/utils/layers'
 import { useHotkeys } from '@/composables/useHotkeys'
@@ -63,21 +66,42 @@ const props = defineProps({
   initialChanged: { type: Boolean, default: false },
   // AX-1 AC42: 예전 바뀐 부분 주소의 기준 분석 ID
   initialBase: { type: Number, default: null },
+  // 개념 탭에서 연결을 숨기거나 되살리면 부모가 올린다. 파일 패널의 관련 개념을 다시 받는다 (PR #561 Codex)
+  conceptsVersion: { type: Number, default: 0 },
+  // UX-7 AC52: 학습 길 "지도 따라 읽기"(?tour=1)로 들어오면 투어를 바로 연다
+  autoTour: { type: Boolean, default: false },
 })
 
 // selection-changed: 지도에서 분석에 넣음 (부모가 파일 수를 다시 불러온다, WP-5 AC30)
 // flows-changed: "여기서 시작"으로 흐름을 만들었다 (숨겨 둔 흐름 탭을 새로 그리게, PR #499 Codex)
-const emit = defineEmits(['select-flow', 'selection-changed', 'flows-changed'])
+// tour-done: 지도 따라 읽기를 끝까지 봤다 (UX-7 AC50)
+const emit = defineEmits(['select-flow', 'selection-changed', 'flows-changed', 'tour-done'])
 
 // AX-1 AC18: 층 지도는 이 탭을 열 때 따로 불러온다 (정적 import면 분석 상세 청크를 불러오는 화면 이동 테스트가 멈췄다)
 const FullRunMap = defineAsyncComponent(() => import('@/components/analysis/map/FullRunMap.vue'))
 // AX-1 AC18: 층 지도(기본) / 파일 관계 그래프. 흐름을 겹쳐 열었으면 그래프부터 보인다
+// UX-7 AC38: 탭은 "코드 지도"(공부용)·"목록 보기" 둘이고, 나머지 보기는 "다른 보기 ▾" 안에 둔다
 const VIEW_ITEMS = [
-  { value: 'study', label: '공부용 지도', attrs: { 'data-view': 'study' } },
-  { value: 'layers', label: '층 지도', attrs: { 'data-view': 'layers' } },
-  { value: 'graph', label: '폴더로 보기', attrs: { 'data-view': 'graph' } },
-  { value: 'table', label: '표로 보기', attrs: { 'data-view': 'table' } },
+  { value: 'study', label: '코드 지도', attrs: { 'data-view': 'study' } },
+  { value: 'list', label: '목록 보기', attrs: { 'data-view': 'list' } },
 ]
+const OTHER_VIEWS = [
+  { value: 'layers', label: '층별로 보기' },
+  { value: 'graph', label: '폴더로 보기' },
+  { value: 'table', label: '표로 보기' },
+]
+const otherOpen = ref(false)
+const otherLabel = computed(
+  () => OTHER_VIEWS.find((v) => v.value === mapMode.value)?.label ?? '다른 보기',
+)
+// UX-7 AC42: 좁은 화면(<640)은 목록 보기가 기본
+function narrow() {
+  try {
+    return window.matchMedia?.('(max-width: 639px)').matches === true
+  } catch {
+    return false
+  }
+}
 const MAP_VIEW_KEY = 'vibenote.mapView'
 function storedTable() {
   try {
@@ -94,11 +118,15 @@ const mapMode = ref(
       ? 'layers'
       : storedTable()
         ? 'table'
-        : props.defaultMode,
+        : props.defaultMode === 'study' && narrow()
+          ? 'list'
+          : props.defaultMode,
 )
 // 사람이 고를 때만 남긴다 (흐름을 겹쳐 그래프로 바뀐 것은 저장값을 덮지 않는다)
 function chooseMode(mode) {
   mapMode.value = mode
+  otherOpen.value = false
+  tourIndex.value = null
   try {
     localStorage.setItem(MAP_VIEW_KEY, mode)
   } catch {
@@ -108,7 +136,8 @@ function chooseMode(mode) {
 watch(
   () => props.flowId,
   (id) => {
-    if (id != null) mapMode.value = 'graph'
+    // UX-7 AC41: 공부용 지도에서 고른 흐름은 그 지도에 번호 배지로 겹친다 (보기를 바꾸지 않는다)
+    if (id != null && mapMode.value !== 'study') mapMode.value = 'graph'
   },
 )
 
@@ -287,6 +316,7 @@ async function reloadStructure() {
 onMounted(() => {
   load()
   loadFlows()
+  loadConcepts()
 })
 
 function refreshKeepingPlace() {
@@ -373,8 +403,105 @@ function enter(data) {
 
 // AU-1 AC23: 파일은 지도를 바꾸지 않고 옆 패널로 연다
 function openPanel(data) {
-  methodFile.value = { fileId: data.fileId, name: data.name, path: data.path }
+  if (methodFile.value?.fileId !== data.fileId) whyEdge.value = null
+  methodFile.value = { fileId: data.fileId, name: data.name, path: data.path, role: data.role }
 }
+
+// UX-7 AC35·AC36: 선 이름표(패널이 근거 줄에서 뽑음)와 "왜 연결됐나"로 고른 선
+const edgeLabels = ref({})
+const whyEdge = ref(null)
+function onLabels(labels) {
+  edgeLabels.value = { ...edgeLabels.value, ...labels }
+}
+function explainEdge(edge) {
+  const from = nodesById.value.get(edge.from)
+  if (from) openPanel(from)
+  whyEdge.value = edge
+}
+// StudyMap 선은 합친 선이라 원래 간선(줄 번호)을 찾아 쓴다
+function explainLine(line) {
+  const edge = (structure.value?.edges ?? []).find((e) => e.from === line.from && e.to === line.to)
+  explainEdge(edge ?? line)
+}
+
+// UX-7 AC32: 패널의 "관련 개념"용 이 분석의 개념 연결 (실패해도 패널은 그대로)
+const fileConcepts = ref([])
+async function loadConcepts() {
+  try {
+    const result = await fetchAnalysisConcepts(props.analysisId)
+    fileConcepts.value = (result?.items ?? [])
+      .filter((item) => item.fileId != null && item.concept)
+      .map((item) => ({ conceptId: item.concept.id, name: item.concept.name, fileId: item.fileId }))
+  } catch {
+    fileConcepts.value = []
+  }
+}
+
+// UX-7 AC39·AC40 지도 따라 읽기: 기본 투어 또는 고른 실행 흐름 순서
+const tourSource = ref('default')
+const tourIndex = ref(null)
+// 투어는 공부용 지도에 실제로 그린 파일(선별 파일 중 최대 15개)만 따라간다 (PR #561 Codex)
+const studyVisibleIds = computed(
+  () => new Set(studyLayout(structure.value).nodes.map((n) => n.fileId)),
+)
+const tourSteps = computed(() => {
+  if (!structure.value) return []
+  if (tourSource.value !== 'default') {
+    const flow = doneFlows.value.find((f) => String(f.id) === tourSource.value)
+    if (flow) return flowTour(flow, structure.value, studyVisibleIds.value)
+  }
+  return defaultTour(structure.value, studyVisibleIds.value)
+})
+const tourStep = computed(() =>
+  tourIndex.value == null ? null : (tourSteps.value[tourIndex.value] ?? null),
+)
+function startTour() {
+  if (tourSteps.value.length === 0) return
+  tourIndex.value = 0
+}
+function moveTour(delta) {
+  const next = (tourIndex.value ?? 0) + delta
+  if (next < 0 || next >= tourSteps.value.length) return
+  tourIndex.value = next
+}
+function endTour() {
+  tourIndex.value = null
+}
+// UX-7 AC50: 끝까지 읽으면 부모가 학습 길에 투어 완료를 남긴다 (로그인 회원만)
+function finishTourStep() {
+  endTour()
+  emit('tour-done')
+}
+watch(
+  () => props.conceptsVersion,
+  () => loadConcepts(),
+)
+// 지도와 투어 단계가 준비되면 한 번만 연다
+let autoTourDone = false
+watch(
+  () => props.autoTour && tourSteps.value.length > 0,
+  (ready) => {
+    if (!ready || autoTourDone) return
+    autoTourDone = true
+    if (mapMode.value !== 'study') mapMode.value = 'study'
+    startTour()
+  },
+  { immediate: true },
+)
+watch(tourStep, (step) => {
+  const node = step ? nodesById.value.get(step.fileId) : null
+  if (node) openPanel(node)
+})
+
+function flowLabel(f) {
+  return `${f.method} ${f.path} (${scenarioLabel(scenarioOf(f))})`
+}
+
+// UX-7 AC41: 공부용 지도의 흐름 번호 배지 { fileId: [단계 번호] }
+const studyBadges = computed(() => {
+  const result = flowOverlay(overlayFlow.value)
+  return result ? Object.fromEntries(result.steps) : {}
+})
 
 function up() {
   if (methodFile.value) {
@@ -415,12 +542,44 @@ function fileLink(fileId) {
 
 <template>
   <div class="flex min-w-0 flex-col gap-4">
-    <FilterTabs
-      :model-value="mapMode"
-      :items="VIEW_ITEMS"
-      label="코드 지도 보기"
-      @update:model-value="chooseMode"
-    />
+    <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+      <FilterTabs
+        :model-value="mapMode"
+        :items="VIEW_ITEMS"
+        label="코드 지도 보기"
+        @update:model-value="chooseMode"
+      />
+      <!-- UX-7 AC38: 자주 안 쓰는 보기는 한 단계 안에 -->
+      <details
+        class="relative text-sm"
+        data-role="other-views"
+        :open="otherOpen"
+        @toggle="otherOpen = $event.target.open"
+      >
+        <summary
+          class="cursor-pointer rounded-sm px-2 py-1 hover:bg-surface-raised"
+          :class="OTHER_VIEWS.some((v) => v.value === mapMode) ? 'font-bold' : 'text-text-muted'"
+        >
+          {{ otherLabel }} ▾
+        </summary>
+        <ul
+          class="absolute z-10 m-0 mt-1 flex w-40 list-none flex-col rounded-md border border-border bg-surface p-1 ps-1 shadow-1"
+        >
+          <li v-for="v in OTHER_VIEWS" :key="v.value">
+            <button
+              type="button"
+              class="w-full rounded-sm px-2 py-1.5 text-left hover:bg-surface-raised"
+              :class="mapMode === v.value ? 'font-bold' : ''"
+              :aria-pressed="mapMode === v.value ? 'true' : 'false'"
+              :data-view="v.value"
+              @click="chooseMode(v.value)"
+            >
+              {{ v.label }}
+            </button>
+          </li>
+        </ul>
+      </details>
+    </div>
     <FullRunMap
       v-if="mapMode === 'layers'"
       :analysis-id="analysisId"
@@ -451,21 +610,135 @@ function fileLink(fileId) {
         >
           {{ notice.text }}
         </p>
+        <!-- UX-7 AC39·AC40 지도 따라 읽기 · AC41 흐름 겹치기 -->
+        <div class="flex flex-wrap items-center gap-2 text-sm" data-section="map-tour">
+          <template v-if="tourStep == null">
+            <BaseButton size="sm" data-action="start-tour" @click="startTour">
+              지도 따라 읽기
+            </BaseButton>
+            <label v-if="doneFlows.length" class="flex items-center gap-1">
+              <span class="text-text-muted">순서</span>
+              <select
+                v-model="tourSource"
+                class="rounded-sm border border-border-input bg-surface px-2 py-1"
+                data-role="tour-source"
+              >
+                <option value="default">화면부터 DB까지 (기본)</option>
+                <option v-for="f in doneFlows" :key="f.id" :value="String(f.id)">
+                  흐름: {{ flowLabel(f) }}
+                </option>
+              </select>
+            </label>
+            <label v-if="doneFlows.length" class="flex items-center gap-1">
+              <span class="text-text-muted">흐름 겹치기</span>
+              <select
+                :value="overlayFlow ? String(overlayFlow.id) : ''"
+                class="rounded-sm border border-border-input bg-surface px-2 py-1"
+                data-role="study-flow-overlay"
+                @change="onFlowChange"
+              >
+                <option value="">겹치지 않음</option>
+                <option v-for="f in doneFlows" :key="f.id" :value="String(f.id)">
+                  {{ flowLabel(f) }}
+                </option>
+              </select>
+            </label>
+          </template>
+          <div
+            v-else
+            class="flex w-full flex-col gap-1 rounded-md border border-primary bg-primary-soft p-3"
+            role="region"
+            aria-label="지도 따라 읽기"
+            aria-live="polite"
+            data-role="tour-step"
+          >
+            <p class="m-0 font-bold">
+              {{ tourIndex + 1 }}/{{ tourSteps.length }} · {{ tourStep.title }}
+            </p>
+            <p class="m-0">{{ tourStep.text }}</p>
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                class="text-sm underline disabled:opacity-40"
+                :disabled="tourIndex === 0"
+                data-action="tour-prev"
+                @click="moveTour(-1)"
+              >
+                이전
+              </button>
+              <BaseButton
+                v-if="tourIndex < tourSteps.length - 1"
+                size="sm"
+                data-action="tour-next"
+                @click="moveTour(1)"
+              >
+                다음
+              </BaseButton>
+              <BaseButton v-else size="sm" data-action="tour-done" @click="finishTourStep">
+                다 읽었어요
+              </BaseButton>
+              <button
+                type="button"
+                class="text-sm underline"
+                data-action="tour-end"
+                @click="endTour"
+              >
+                그만 보기
+              </button>
+            </div>
+          </div>
+        </div>
         <div class="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start">
           <StudyMap
             class="min-w-0 flex-1"
             :structure="structure"
             :open-file-id="methodFile?.fileId ?? null"
+            :edge-labels="edgeLabels"
+            :step-badges="studyBadges"
+            :tour-step="tourStep"
             @open="openPanel"
+            @edge="explainLine"
           />
           <MapMethodPanel
             v-if="methodFile"
             :analysis-id="analysisId"
             :file="methodFile"
+            :structure="structure"
+            :why-edge="whyEdge"
+            :concepts="fileConcepts"
             @close="methodFile = null"
+            @select-file="openPanel"
+            @why="explainEdge"
+            @labels="onLabels"
           />
         </div>
       </template>
+
+      <!-- UX-7 AC42 목록 보기 -->
+      <div
+        v-else-if="structure && mapMode === 'list'"
+        class="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start"
+      >
+        <StudyMapList
+          class="min-w-0 flex-1"
+          :structure="structure"
+          :edge-labels="edgeLabels"
+          :open-file-id="methodFile?.fileId ?? null"
+          @open="openPanel"
+        />
+        <MapMethodPanel
+          v-if="methodFile"
+          :analysis-id="analysisId"
+          :file="methodFile"
+          :structure="structure"
+          :why-edge="whyEdge"
+          :concepts="fileConcepts"
+          @close="methodFile = null"
+          @select-file="openPanel"
+          @why="explainEdge"
+          @labels="onLabels"
+        />
+      </div>
 
       <template v-else-if="structure">
         <!-- WP-5 AC17: 간선이 없어도 파일이 있으면 지도(폴더·파일·메서드 확대)를 그린다 (Codex #438 P1) -->
@@ -600,7 +873,13 @@ function fileLink(fileId) {
               v-if="methodFile"
               :analysis-id="analysisId"
               :file="methodFile"
+              :structure="structure"
+              :why-edge="whyEdge"
+              :concepts="fileConcepts"
               @close="methodFile = null"
+              @select-file="openPanel"
+              @why="explainEdge"
+              @labels="onLabels"
             />
           </div>
 

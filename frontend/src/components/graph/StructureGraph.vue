@@ -199,7 +199,10 @@ function select(id) {
     emit('enter', data)
     return
   }
-  selectedId.value = selectedId.value === id ? null : id
+  const picking = selectedId.value !== id
+  selectedId.value = picking ? id : null
+  // UX-7 AC43: 폴더로 보기에서 파일은 한 번 눌러도 옆 패널(설명·연결·코드)이 열린다 (더블클릭을 몰라도 된다)
+  if (props.zoomable && picking && data?.kind === 'file') emit('enter', data)
 }
 
 // WP-5 AC17 한 단계 안으로 (폴더 → 그 안, 파일 → 메서드 목록)
