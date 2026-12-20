@@ -299,13 +299,15 @@ public class ZipArchiveReader {
                 }
             }
         }
-        // #556: 예제 폴더 밖에 코드가 하나도 없으면 예제가 곧 프로젝트이므로 그대로 읽는다
+        // #556: 예제 폴더 밖에 분석 대상 코드(설정·테스트·문서 제외, Codex 리뷰)가 하나도 없으면 예제가 곧 프로젝트이므로 그대로 읽는다
         boolean codeOutside =
                 supported.stream()
                         .anyMatch(
                                 c ->
-                                        c.bundle() != EXAMPLE_BUNDLE
-                                                && CODE_EXTENSIONS.contains(extension(c.path())));
+                                        c.bundle() == 1
+                                                && CODE_EXTENSIONS.contains(extension(c.path()))
+                                                && FileSelector.layer(c.path(), null)
+                                                        != Layer.CONFIG);
         if (!codeOutside) {
             supported.replaceAll(
                     c ->

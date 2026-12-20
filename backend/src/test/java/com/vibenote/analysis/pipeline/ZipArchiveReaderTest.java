@@ -195,6 +195,21 @@ class ZipArchiveReaderTest {
     }
 
     @Test
+    void 이슈556_예제_밖이_설정_테스트_파일뿐이면_예제도_읽는다() throws IOException {
+        // Codex 리뷰: 루트 vite.config.js만 있고 앱이 examples/ 아래면 앱이 모두 빠졌다
+        IndexResult result =
+                reader.read(
+                        zip(
+                                entries(
+                                        "vite.config.js", "export default {}",
+                                        "test/a.test.js", "t",
+                                        "examples/app/src/main.js", "m")));
+
+        assertThat(paths(result)).contains("examples/app/src/main.js", "vite.config.js");
+        assertThat(result.dropped()).isZero();
+    }
+
+    @Test
     void AC5_지원_확장자와_파일명() throws IOException {
         Path zip =
                 zip(
