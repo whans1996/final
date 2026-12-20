@@ -85,6 +85,28 @@ AI가 만든 스프링 부트 프로젝트에 `SecurityConfig` 클래스가 있�
 - 체인 순서를 잘못 두면 넓은 패턴의 체인이 먼저 잡아 다른 체인 규칙이 적용되지 않는다.
 - 인증이 필요한 자원에 인증 없이 오면 `RequestCache`가 요청을 저장했다가 인증 뒤 다시 보낸다. 세션을 쓰지 않는 API라면 `NullRequestCache`로 저장하지 않게 할 수 있다. 보통 필터 순서를 다 알 필요는 없지만, 필요하면 `FilterOrderRegistration` 코드를 확인한다.
 
+## diagram
+flowchart LR
+A[요청] --> B[CORS 필터]
+B --> C[CSRF 필터]
+C --> D[JWT 검증 필터]
+D --> E[인가 필터]
+E --> F[DispatcherServlet]
+
+## practice
+- JWT 검증 필터는 `addFilterBefore`로 로그인 폼 필터 앞에 끼워 넣는다.
+- 필터 순서가 틀리면 인증 정보가 없는 채로 인가 검사가 돌아 모든 요청이 403이 된다.
+- 공개 경로(로그인·문서)는 `permitAll`로 열고 나머지는 `authenticated`로 닫는다.
+- 401·403 응답 모양은 `AuthenticationEntryPoint`·`AccessDeniedHandler`로 맞춘다.
+
+## interview
+- **Q. SecurityFilterChain이란?**
+  - 요청이 컨트롤러에 닿기 전에 지나는 보안 필터들의 줄이다. 빈으로 등록해 설정한다.
+- **Q. 필터 순서가 중요한 이유는?**
+  - 앞 필터가 만든 인증 정보를 뒤 필터가 쓰기 때문이다. 인증 필터는 인가 필터보다 앞에 있어야 한다.
+- **Q. 커스텀 JWT 필터는 어디에 두나요?**
+  - 보통 `UsernamePasswordAuthenticationFilter` 앞에 둔다.
+
 ## example
 
 ```java

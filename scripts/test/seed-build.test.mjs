@@ -6,10 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { ROOT } from '../lib/common.mjs';
-import { LEVEL_SECTIONS, buildSql, parseCard, readCards, renderCard, sqlString, toRow } from '../lib/seed/card.mjs';
+import { EXTRA_SECTIONS, LEVEL_SECTIONS, buildSql, parseCard, readCards, renderCard, sqlString, toRow } from '../lib/seed/card.mjs';
 
 /** 수준별 선택 절이 없을 때의 6칸 (K-1 AC13) */
-const NO_LEVELS = Object.fromEntries(Object.values(LEVEL_SECTIONS).map((c) => [c, null]));
+// UX-7: 그림·실무·면접 선택 절도 없으면 null
+const NO_LEVELS = Object.fromEntries([...Object.values(LEVEL_SECTIONS), ...Object.values(EXTRA_SECTIONS)].map((c) => [c, null]));
 
 const row = (over = {}) => ({
   name: '예외 처리',
@@ -234,7 +235,8 @@ test('K1_AC13_INSERT와_ON_DUPLICATE_KEY_UPDATE에_6칸이_들어가고_절이_�
   assert.match(rowA, /\n '입문', NULL, NULL,\n/);
   assert.match(rowA, /\n NULL, '## 주니어', NULL,\n/);
   const rowB = sql.slice(sql.indexOf('-- data/seed/concepts/java/b.md'));
-  assert.equal((rowB.match(/NULL, NULL, NULL,/g) ?? []).length, 2);
+  // 수준별 요약 3칸·본문 3칸 + UX-7 그림·실무·면접 3칸
+  assert.equal((rowB.match(/NULL, NULL, NULL,/g) ?? []).length, 3);
 });
 
 test('WP7_AC12_prereq_out을_빼고_out만_주면_선수_개념_SQL은_out_옆에_쓰고_진짜_생성본은_그대로', () => {
@@ -254,4 +256,18 @@ test('WP7_AC12_prereq_out을_빼고_out만_주면_선수_개념_SQL은_out_옆�
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('UX7_AC67_그림·실무·면접_절이_있으면_SQL에_들어가고_없으면_NULL이다', async () => {
+  const { buildSql, parseCard } = await import('../lib/seed/card.mjs');
+  const text = [
+    '---', 'name: 그림 카드', 'category: java', 'difficulty: BEGINNER', 'reference: https://docs.oracle.com/x', '---', '',
+    '## summary', '', '요약', '', '## body', '', '본문', '',
+    '## diagram', '', 'flowchart LR', '  A --> B', '',
+    '## practice', '', '실무', '',
+    '## example', '', '```java', 'int a = 1;', '```', '',
+  ].join('\n');
+  const sql = buildSql([parseCard(text, 'data/seed/concepts/java/x.md')]);
+  assert.match(sql, /'flowchart LR\n {2}A --> B', '실무', NULL,/);
+  assert.match(sql, /diagram {7}= seed\.diagram/);
 });

@@ -18,7 +18,8 @@
 --   - 작은따옴표와 역슬래시는 생성기가 이스케이프한다 (MySQL 기본 모드에서 역슬래시는 이스케이프 문자).
 
 INSERT INTO concepts (name, category, difficulty, summary, summary_beginner, summary_junior, summary_senior,
-                      body, body_beginner, body_junior, body_senior, example_code, status, source, reference_url) VALUES
+                      body, body_beginner, body_junior, body_senior, example_code, diagram, practice_note, interview_note,
+                      status, source, reference_url) VALUES
 
 -- ───────────── java ─────────────
 
@@ -126,6 +127,7 @@ class MemberDemo {
         // m.passwordHash = "...";                       // 컴파일 오류: private
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html'),
 
 -- data/seed/concepts/java/collection-framework.md
@@ -232,6 +234,7 @@ class StudyLog {
         System.out.println(solved);                      // [트랜잭션, 트랜잭션]
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/doc-files/coll-overview.html'),
 
 -- data/seed/concepts/java/completable-future.md
@@ -336,6 +339,7 @@ public class StudyDashboard {
         }
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/CompletableFuture.html'),
 
 -- data/seed/concepts/java/custom-annotation.md
@@ -447,6 +451,7 @@ class PromptReader {
         System.out.println(QuizGenerator.class.isAnnotationPresent(Draft.class)); // false
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html'),
 
 -- data/seed/concepts/java/enum.md
@@ -549,6 +554,7 @@ class ReviewDemo {
         System.out.println(step == ReviewStep.SECOND);           // true: 상수는 하나뿐이라 == 비교
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/java/javaOO/enum.html'),
 
 -- data/seed/concepts/java/exception-custom.md
@@ -664,6 +670,7 @@ class ExceptionDemo {
         }
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html'),
 
 -- data/seed/concepts/java/generics.md
@@ -776,6 +783,7 @@ class GenericsDemo {
         // String third = names.items().get(2);              // 여기서 ClassCastException
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html'),
 
 -- data/seed/concepts/java/immutable-collections.md
@@ -880,6 +888,7 @@ class ImmutableDemo {
         System.out.println(quiz.choices().size());               // 2: 스냅숏은 그대로
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/core/creating-immutable-lists-sets-and-maps.html'),
 
 -- data/seed/concepts/java/interface-polymorphism.md
@@ -993,6 +1002,7 @@ class GraderDemo {
         System.out.println(sessions.get(1).submit("불변이다"));              // 오답 (5점)
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/java/IandI/createinterface.html'),
 
 -- data/seed/concepts/java/java-time.md
@@ -1101,7 +1111,124 @@ class ReviewCalendar {
         // 2026-12-06 10:30 +09:00 = 2026-12-05 20:30 -05:00
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/package-summary.html'),
+
+-- data/seed/concepts/java/junit-nested-display-name.md
+('JUnit 테스트 구조화 (@Nested·@DisplayName·Given-When-Then)', 'java', 'JUNIOR',
+ '`@Nested`는 테스트 클래스 안에 상황별 안쪽 클래스를 두는 JUnit 기능이고, `@DisplayName`은 테스트 이름을 읽기 좋은 글로 보여 준다. 준비(Given)·실행(When)·확인(Then)으로 나눠 쓰면 테스트가 요구사항 문서처럼 읽힌다.',
+ '`@Nested`는 서랍 안의 칸막이, `@DisplayName`은 서랍에 붙인 이름표예요. 테스트가 많아져도 어느 상황의 어떤 확인인지 쉽게 찾을 수 있어요.', '상황별로 `@Nested` 클래스에 묶고, 읽기 좋은 이름은 `@DisplayName`으로 붙인다. 테스트는 Given-When-Then 순서에 한 가지 행동만 확인한다. 중첩은 두 단계 안으로 둔다.', '테스트 구조는 요구사항의 지도다. 상황별 중첩으로 공통 준비의 범위를 제한하고 이름으로 의도를 드러내면 실패 보고서만 읽어도 무엇이 깨졌는지 알 수 있다. 과한 중첩과 거대한 준비 블록은 피한다.',
+ '## 핵심
+- `@Nested` 클래스는 바깥 테스트 클래스의 안쪽(비정적) 클래스다. 상황(예: "로그인한 경우", "비어 있는 경우")별로 묶고, 바깥의 `@BeforeEach`가 먼저 실행된 뒤 안쪽 준비가 이어진다.
+- `@DisplayName("글")`은 클래스·메서드에 붙여 보고서와 IDE 결과에 쓰는 이름을 바꾼다. 한글 문장도 쓸 수 있다.
+- 한 테스트는 준비(Given) → 실행(When) → 확인(Then) 순서로 쓰고, 하나의 행동을 확인하게 한다.
+- 메서드 이름은 짧게 두고 설명은 `@DisplayName`에 쓰는 방식이 흔하다.
+
+## 주의
+- `@Nested`는 정적 중첩 클래스가 아니라 안쪽 클래스여야 한다. 정적으로 선언하면 실행되지 않는다.
+- 중첩이 깊어지면 오히려 읽기 어렵다. 두 단계 정도로 둔다.
+- `@DisplayName`을 길게 써도 테스트가 여러 가지를 한꺼번에 확인하면 실패 원인을 찾기 어렵다.',
+ '도서관을 떠올려 보세요. 책이 "소설", "과학" 칸으로 나뉘어 있으면 찾기 쉽죠. `@Nested`가 테스트를 상황별 칸으로 나눠요. `@DisplayName`은 책등에 붙인 이름표고요.
+
+테스트 한 개는 세 단계로 써요. 재료를 준비하고(Given), 실행하고(When), 결과를 확인해요(Then).
+
+## 용어
+- **@Nested**: 테스트 안에 상황별 안쪽 클래스를 만드는 표시예요.
+- **@DisplayName**: 결과 화면에 보일 이름이에요.
+- **Given-When-Then**: 준비, 실행, 확인의 순서예요.
+- **단언**: 결과가 맞는지 확인하는 문장이에요.
+
+## 언제 보게 되나
+- 테스트 결과 화면이 트리처럼 접히고 한글 문장이 보일 때 만나요.
+- 테스트 클래스가 길어져서 정리하고 싶을 때 보게 돼요.', '## 예제로 보는 쓰임
+1. 바깥 `CartTest`는 테스트할 장바구니 `Cart`를 둔다. 바깥 `@BeforeEach`가 빈 장바구니를 만든다.
+2. `@Nested class WhenEmpty`는 "빈 장바구니" 상황이다. 합계가 0이어야 한다.
+3. `@Nested class WithItems`는 안쪽 `@BeforeEach`에서 상품을 담는다. 바깥 준비가 먼저 돈 뒤 이 준비가 실행된다.
+4. 각 테스트는 given·when·then 주석으로 구역을 나눈다.
+5. 예제에는 외부 라이브러리 없이 JUnit만 쓴다.
+
+## 주의
+- 안쪽 클래스에서 바깥 필드를 쓸 수 있지만, 테스트끼리 상태를 공유하게 되므로 각 테스트 전에 새로 만드는 `@BeforeEach`를 쓴다.
+- `@Nested` 클래스에 정적 멤버를 두는 것은 JUnit 버전에 따라 제한이 있다. 단순하게 유지한다.', '## 상황이 준비를 소유한다
+상황별 중첩의 이점은 공통 준비가 그 상황에만 적용된다는 점이다. 거대한 단일 `@BeforeEach`가 모든 테스트의 사전 조건을 한꺼번에 만들면 어떤 테스트가 무엇에 기대는지 보이지 않는다. 상황 클래스가 준비를 소유하게 하면 테스트가 자기 설명적이 된다.
+
+## 보고서가 문서가 된다
+`@DisplayName`을 요구사항 문장으로 쓰면 실패한 테스트 목록이 곧 깨진 요구사항 목록이다. 이름은 구현이 아니라 관찰 가능한 행동을 서술한다.
+
+## 한계
+중첩과 이름 규칙은 구조를 돕는 도구일 뿐이다. 한 테스트가 여러 행동을 확인하거나 준비가 지나치게 길면 설계(대상 클래스의 책임)를 의심한다.
+
+## 피할 것
+- 세 단계 이상의 깊은 중첩.
+- 구현 용어로만 쓴 이름("calculate_test_1").',
+ 'import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class Cart {
+    private final List<Integer> prices = new ArrayList<>();
+    void add(int price) { prices.add(price); }
+    int total() { return prices.stream().mapToInt(Integer::intValue).sum(); }
+}
+
+@DisplayName("장바구니")
+class CartTest {
+    Cart cart;
+
+    @BeforeEach
+    void setUp() { cart = new Cart(); }
+
+    @Nested
+    @DisplayName("비어 있을 때")
+    class WhenEmpty {
+        @Test
+        @DisplayName("합계는 0원이다")
+        void totalIsZero() {
+            // given: 빈 장바구니 (바깥 setUp)
+            // when
+            int total = cart.total();
+            // then
+            assertEquals(0, total);
+        }
+    }
+
+    @Nested
+    @DisplayName("상품이 담겨 있을 때")
+    class WithItems {
+        @BeforeEach
+        void addItems() { cart.add(1000); cart.add(2500); }
+
+        @Test
+        @DisplayName("합계는 가격의 합이다")
+        void totalIsSum() {
+            // when
+            int total = cart.total();
+            // then
+            assertEquals(3500, total);
+        }
+    }
+}',
+ 'flowchart TD
+  A[CartTest] --> B[@Nested 빈 장바구니]
+  A --> C[@Nested 상품이 있는 장바구니]
+  B --> B1[합계는 0원]
+  C --> C1[합계는 가격 합]
+  C --> C2[수량 변경 반영]', '- 클래스 하나에 테스트가 열 개를 넘으면 상황별 `@Nested`로 나눈다.
+- 리포트에 보이는 문장이 요구사항을 설명하게 `@DisplayName`을 쓴다.
+- 테스트 본문에 `// given`, `// when`, `// then` 주석으로 구역을 나눠 리뷰를 쉽게 한다.
+- AI가 만든 테스트가 한 메서드에서 여러 행동을 확인하면 쪼개 달라고 요청한다.', '- **Q. `@Nested`를 왜 쓰나요?**
+  - 상황별로 테스트를 묶어 구조를 드러내고, 상황별 공통 준비를 그 안에 모아 중복을 줄인다.
+- **Q. `@DisplayName`의 장점은?**
+  - 메서드 이름 제약 없이 읽기 좋은 설명을 결과 화면에 보여 준다.
+- **Q. Given-When-Then이란?**
+  - 준비·실행·확인으로 테스트를 나누는 방식이다. 무엇을 하고 무엇을 기대하는지 분명해진다.',
+ 'PUBLISHED', 'SEED', 'https://docs.junit.org/current/user-guide/'),
 
 -- data/seed/concepts/java/junit5.md
 ('JUnit 테스트 기본 (@Test·@BeforeEach·단언)', 'java', 'BEGINNER',
@@ -1207,7 +1334,112 @@ class CartTest {                          // public 없이 package-private
         System.out.println("전체 끝");
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.junit.org/current/writing-tests/test-classes-and-methods.html'),
+
+-- data/seed/concepts/java/jvm-memory-areas.md
+('JVM 메모리 영역 (스택·힙)', 'java', 'JUNIOR',
+ 'JVM은 실행 중인 프로그램의 데이터를 용도별 영역에 나눠 둔다. 메서드를 부를 때마다 쌓이는 지역 변수는 스레드별 스택에, `new`로 만든 객체는 모든 스레드가 함께 쓰는 힙에 놓인다.',
+ '스택은 지금 하는 일을 적은 메모장이고, 힙은 모두가 같이 쓰는 큰 창고예요. 메서드를 부르면 메모장에 한 장 붙고 끝나면 떼어요. 객체는 창고에 두고, 메모장에는 창고 위치만 적어요.', '지역 변수·참조는 스레드별 스택 프레임에, 객체는 공유 힙에 있다. 메서드에 객체를 넘기면 참조 값이 복사돼 같은 객체를 가리킨다. 무한 재귀는 `StackOverflowError`, 객체가 쌓여 못 치우면 `OutOfMemoryError`로 나타난다.', '스레드 격리(스택)와 공유(힙)의 경계가 동시성 안전성의 출발점이다. 지역 변수에 머문 객체는 스레드 안전하지만 힙으로 새어 나가면 동기화가 필요하다. 힙 크기·GC 선택은 지연과 처리량의 교환이므로 증상(OOM 종류)부터 구분해 진단한다.',
+ '## 핵심
+- 스택은 스레드마다 하나씩 있고, 메서드를 부르면 프레임이 쌓이고 끝나면 사라진다. 지역 변수와 기본 타입 값, 객체를 가리키는 참조가 프레임에 들어 있다.
+- 힙에는 `new`로 만든 객체가 놓이고 모든 스레드가 공유한다. 더 이상 참조되지 않는 객체는 가비지 컬렉터가 치운다.
+- 클래스 정보와 메서드 코드, 상수는 메서드 영역(HotSpot에서는 메타스페이스)에 있다.
+- 변수에는 객체 자체가 아니라 힙 객체의 참조가 들어 있다. 메서드에 객체를 넘기면 참조 값이 복사된다.
+
+## 주의
+- 재귀가 끝나지 않으면 스택이 가득 차 `StackOverflowError`가 난다. 힙이 가득 차면 `OutOfMemoryError`다.
+- 힙은 스레드가 공유하므로 같은 객체를 여러 스레드가 고치면 경쟁 상태가 생긴다. 스택의 지역 변수는 그 스레드만 본다.',
+ '회사 책상을 떠올려 보세요. 책상 위 메모지에는 지금 하는 일이 적혀 있고, 일이 끝나면 버려요. 큰 물건은 공용 창고에 두고, 메모지에는 "창고 3번 선반"처럼 위치만 적어요.
+
+자바도 똑같아요.
+- **스택**: 메서드를 부를 때마다 메모지 한 장(프레임)이 쌓여요. 안에는 지역 변수가 있어요. 메서드가 끝나면 그 장이 사라져요.
+- **힙**: `new`로 만든 객체가 놓이는 공용 창고예요. 아무도 위치를 모르게 되면 청소 담당(가비지 컬렉터)이 치워요.
+
+그래서 `int a = 3`의 3은 메모지에 바로 적히고, `Member m = new Member()`에서는 창고에 `Member`가 생기고 메모지에는 그 위치만 적혀요.
+
+## 용어
+- **프레임**: 메서드 한 번 실행에 쓰는 스택의 한 칸이에요.
+- **참조**: 객체가 있는 위치를 가리키는 값이에요.
+- **가비지 컬렉터(GC)**: 쓰지 않는 객체를 자동으로 치우는 장치예요.
+- **StackOverflowError**: 메서드 호출이 너무 깊게 쌓였을 때 나는 오류예요.
+
+## 언제 보게 되나
+- 재귀 함수를 잘못 짰을 때 `StackOverflowError`를 만나요.
+- 서버가 오래 돌다가 `OutOfMemoryError`로 멈췄을 때 힙 이야기가 나와요.', '## 예제로 보는 쓰임
+1. `depth`는 호출될 때마다 스택에 프레임을 하나씩 쌓는다. 종료 조건이 없으니 결국 `StackOverflowError`가 난다. 이 오류는 `catch`로 받아 깊이를 출력할 수 있다.
+2. `rename(m)`에는 참조 값이 복사되어 넘어간다. 안에서 `m.name`을 바꾸면 호출한 쪽 객체도 바뀐다.
+3. 같은 메서드 안에서 `m = new Member(...)`로 참조를 바꾸면 호출한 쪽에는 영향이 없다. 복사된 참조만 다른 곳을 가리키기 때문이다.
+4. `-Xmx512m`, `-Xss1m` 같은 옵션으로 힙 최대 크기와 스레드별 스택 크기를 정한다.
+
+## 주의
+- 지역 변수에 있는 `List`가 다른 곳으로 반환되거나 필드에 저장되면 그 객체는 호출이 끝나도 힙에 남는다. 컬렉션을 static 필드에 계속 쌓으면 GC가 치우지 못해 메모리 누수처럼 보인다.
+- 스택 오류와 힙 오류는 원인이 다르다. 깊은 호출을 고칠지, 객체 수를 줄일지 먼저 가려야 한다.', '## 격리와 공유가 곧 안전성
+스택에 있는 값은 그 스레드만 접근하므로 별도 동기화가 필요 없다. 같은 객체라도 지역 변수 안에서만 쓰고 밖으로 내보내지 않으면 스레드 안전하다. 반대로 힙의 공유 객체는 불변으로 만들거나 동기화로 보호해야 한다. 설계 때 "이 객체가 몇 개의 스레드에 노출되는가"를 먼저 묻는 이유다.
+
+## 메모리 오류의 진단
+`StackOverflowError`는 호출 깊이 문제라서 재귀를 반복문으로 바꾸거나 종료 조건을 고쳐서 해결한다. `OutOfMemoryError: Java heap space`는 살아 있는 객체가 너무 많다는 뜻이므로 힙 덤프로 누가 붙잡고 있는지를 본다. 힙을 키우는 일은 원인을 가릴 수 있어 마지막 수단이다.
+
+## 구현 세부는 바뀐다
+JVM 명세는 영역의 역할만 정하고 배치와 GC 방식은 구현이 고른다. 메타스페이스, 세대별 힙 같은 용어는 HotSpot 기준이며 버전마다 달라질 수 있다. 운영 설정은 쓰는 JDK 문서를 확인하고 지표를 보며 조정한다.
+
+## 피할 것
+- 정적 컬렉션에 캐시를 무한히 쌓는 일. 크기 상한이나 만료가 필요하다.
+- 스택 크기를 늘려 재귀 문제를 덮는 일. 입력이 더 커지면 다시 터진다.',
+ 'class Member {
+    String name;
+    Member(String name) { this.name = name; }
+}
+
+class JvmMemoryDemo {
+    static int depth = 0;
+
+    static void recurse() {
+        depth++;
+        recurse();                       // 종료 조건이 없어 스택 프레임이 계속 쌓인다
+    }
+
+    static void rename(Member m) {
+        m.name = "바뀐 이름";             // 참조 값 복사본으로 같은 객체를 고친다
+        m = new Member("새 객체");        // 복사본만 다른 곳을 가리킨다
+    }
+
+    public static void main(String[] args) {
+        int local = 3;                   // 스택 프레임 안의 기본 타입 값
+        Member member = new Member("원래");  // 객체는 힙, 참조는 스택
+        rename(member);
+        System.out.println(local + " " + member.name);  // 3 바뀐 이름
+
+        try {
+            recurse();
+        } catch (StackOverflowError e) {
+            System.out.println("스택이 가득 참: " + (depth > 1000));  // true
+        }
+
+        Runtime rt = Runtime.getRuntime();
+        System.out.println("힙 최대 > 0: " + (rt.maxMemory() > 0));   // true
+    }
+}',
+ 'flowchart LR
+subgraph 스레드 A
+a[(스택 A)]
+end
+subgraph 스레드 B
+b[(스택 B)]
+end
+h[힙 객체]
+m[메서드 영역]
+a -->|참조| h
+b -->|참조| h
+a --> m', '- 운영 서버를 띄울 때 `-Xmx`를 컨테이너 메모리 한도보다 낮게 잡고, OOM이 나면 힙 덤프가 남게 설정한다.
+- 코드 리뷰에서 static 컬렉션이나 싱글턴이 객체를 계속 쌓는지 본다.
+- 재귀로 짠 코드는 입력이 커졌을 때 깊이를 점검하고 필요하면 반복문으로 바꾼다.', '- **Q. 스택과 힙의 차이는 무엇인가요?**
+  - 스택은 스레드별로 메서드 호출 프레임과 지역 변수를 담고, 힙은 모든 스레드가 공유하며 객체를 담는다. 힙 객체는 GC가 치운다.
+- **Q. 자바는 값 전달인가요, 참조 전달인가요?**
+  - 항상 값 전달이다. 객체를 넘길 때는 참조 값이 복사되므로, 객체 내용은 바뀌지만 호출한 쪽 변수가 다른 객체를 가리키게 되지는 않는다.
+- **Q. StackOverflowError와 OutOfMemoryError는 어떻게 다른가요?**
+  - 앞의 것은 호출이 너무 깊어서, 뒤의 것은 힙에 살아 있는 객체가 너무 많아서 난다.',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-2.html'),
 
 -- data/seed/concepts/java/lambda-functional-interface.md
 ('람다와 함수형 인터페이스', 'java', 'JUNIOR',
@@ -1322,6 +1554,7 @@ class LambdaDemo {
         System.out.println(log);                         // [트랜잭션(4), record(3), 인덱스(1)]
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html'),
 
 -- data/seed/concepts/java/lombok.md
@@ -1419,7 +1652,124 @@ class MemberForm {
 
 // 바꿀 필요 없는 값 묶음이면 record로 충분하다
 record MemberView(String email, String nickname) { }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://projectlombok.org/features/Data'),
+
+-- data/seed/concepts/java/oop-four-pillars.md
+('객체지향 4대 특성 (캡슐화·상속·추상화·다형성)', 'java', 'JUNIOR',
+ '객체지향은 데이터와 그 데이터를 다루는 동작을 객체로 묶어 설계하는 방식이다. 흔히 캡슐화, 상속, 추상화, 다형성을 4대 특성으로 꼽으며, 서로 맞물려 변경에 강한 코드를 만든다.',
+ '자동차 운전을 생각해 봐요. 엔진 속은 몰라도 핸들과 페달만 쓰면 돼요(캡슐화·추상화). 새 차 모델은 기본 차를 바탕으로 기능을 더해요(상속). 어떤 차든 "달려"라고 하면 각자 방식으로 달려요(다형성).', '캡슐화는 `private` 필드와 규칙을 지키는 메서드, 상속은 `extends`로 재사용·확장, 추상화는 인터페이스·추상 클래스로 동작만 노출, 다형성은 부모 타입 변수로 자식 구현을 호출하는 것이다. 상속보다 합성을 먼저 고려한다.', '4대 특성은 목적이 아니라 변경 비용을 낮추는 수단이다. 캡슐화로 불변식을 지키고, 추상화로 의존 방향을 정하며, 다형성으로 분기문을 구현 교체로 바꾼다. 상속은 결합이 가장 강하므로 계약(리스코프 치환)을 지킬 수 있을 때만 쓴다.',
+ '## 핵심
+- **캡슐화**: 필드를 `private`으로 감추고 메서드로만 다루게 해, 객체가 자기 상태의 규칙을 스스로 지킨다.
+- **상속**: 부모 클래스의 필드와 메서드를 자식이 물려받아 재사용하고 확장한다. `extends`로 쓴다.
+- **추상화**: 세부 구현은 가리고 필요한 동작만 드러낸다. 인터페이스와 추상 클래스가 그 도구다.
+- **다형성**: 같은 타입의 변수로 여러 구현을 다룬다. 호출하는 쪽은 실제 타입을 몰라도 된다.
+
+## 주의
+- 상속은 코드 재사용만을 위해 쓰면 부모가 바뀔 때 자식이 함께 깨진다. "이다(is-a)" 관계일 때만 쓰고, 아니면 필드로 가지는 합성을 먼저 고려한다.
+- getter·setter를 모든 필드에 기계적으로 만들면 캡슐화가 아니다. 상태를 바꾸는 이유가 드러나는 메서드(`deposit`)를 둔다.',
+ '은행 계좌를 예로 들어 볼게요.
+
+**캡슐화**: 계좌의 잔액은 금고 안에 있어요. 아무나 숫자를 고칠 수 없고, "입금"이나 "출금" 창구를 통해서만 바꿀 수 있어요. 창구가 "잔액보다 많이 출금할 수 없다"는 규칙을 지켜요.
+
+**상속**: 일반 계좌의 기능(입금, 출금)을 물려받아, 이자 계산만 더한 적금 계좌를 만들어요.
+
+**추상화**: 손님은 "출금해 주세요"만 말해요. 돈이 어떻게 세어지는지는 몰라도 돼요.
+
+**다형성**: 일반 계좌든 적금 계좌든 "한 달이 지났다"고 알리면 각자 알맞게 처리해요. 호출하는 쪽은 종류를 가리지 않아요.
+
+## 용어
+- **캡슐화**: 데이터를 감추고 정해진 통로로만 다루게 하는 일이에요.
+- **상속**: 기존 클래스의 기능을 물려받는 일이에요.
+- **추상화**: 중요한 것만 남기고 세부는 감추는 일이에요.
+- **다형성**: 같은 이름의 요청에 종류마다 다르게 반응하는 성질이에요.
+- **합성**: 다른 객체를 필드로 가져 쓰는 방법이에요.
+
+## 언제 보게 되나
+- 클래스를 설계하거나 코드 리뷰에서 "필드를 왜 public으로 열었나요"를 들을 때 만나요.
+- 인터페이스를 만들고 구현체를 바꿔 끼울 때 써요.', '## 예제로 보는 쓰임
+1. `Account`의 `balance`는 `private`이고 `withdraw`만이 값을 바꾼다. 잔액이 모자라면 예외를 던져 음수 잔액을 막는다. 이것이 캡슐화다.
+2. `SavingsAccount`는 `Account`를 `extends`해 `deposit`·`withdraw`를 물려받고 `monthEnd`만 새로 정의한다. 이것이 상속이다.
+3. `Account`는 추상 메서드 `monthEnd()`만 선언한다. 호출하는 쪽은 `monthEnd`가 무엇을 하는지 세부는 모른다. 이것이 추상화다.
+4. `for (Account a : accounts) a.monthEnd();`는 실제 타입에 따라 서로 다른 구현을 부른다. `if (a instanceof ...)` 분기가 필요 없다. 이것이 다형성이다.
+
+## 주의
+- 자식에서 부모 메서드를 재정의할 때는 부모의 약속(반환·예외·의미)을 깨지 않아야 한다. 깨면 다형성이 오히려 버그를 만든다.
+- 생성자에서 재정의 가능한 메서드를 부르면 자식 필드가 초기화되기 전에 호출될 수 있다.
+- 단순 코드 재사용이면 상속보다 합성이나 유틸 메서드가 안전하다.', '## 특성이 아니라 변경 비용으로 본다
+캡슐화는 "상태가 바뀌는 곳을 한 군데로 모아 불변식을 지키는" 기법이다. 추상화는 "의존 방향을 구현이 아닌 계약으로 돌리는" 기법이고, 다형성은 그 계약 뒤의 구현을 바꿔 끼우는 장치다. 이 셋이 맞물리면 새 요구가 기존 코드 수정이 아니라 새 구현 추가로 처리된다.
+
+## 상속의 비용
+상속은 부모의 내부 구현에 자식이 묶이는 가장 강한 결합이다. 부모가 호출 순서를 바꾸거나 메서드를 추가하면 자식이 깨질 수 있다(깨지기 쉬운 기반 클래스 문제). 그래서 상속을 염두에 두지 않은 클래스는 `final`로 막고, 확장 지점은 인터페이스·전략 객체로 열어 둔다. `sealed`로 허용 자식을 제한하는 방법도 있다.
+
+## 빈약한 도메인 모델을 경계한다
+객체가 getter·setter만 갖고 규칙은 서비스에 흩어지면 캡슐화가 무너진다. 규칙은 데이터를 가진 객체에 두고(`account.withdraw`), 서비스는 흐름을 조율하게 나눈다. 단, 영속 계층과 맞물려 모든 규칙을 엔티티에 넣을 수는 없으므로 팀의 합의가 필요하다.
+
+## 피할 것
+- 깊은 상속 계층. 세 단계를 넘으면 구조를 합성으로 바꿀 수 있는지 본다.
+- 부모 타입 변수에서 `instanceof`로 자식을 분기하는 코드. 다형성을 우회한 신호다.',
+ 'import java.util.List;
+
+abstract class Account {
+    private long balance;                       // 캡슐화: 밖에서 직접 못 고친다
+
+    void deposit(long amount) {
+        if (amount <= 0) throw new IllegalArgumentException("입금액은 양수");
+        balance += amount;
+    }
+
+    void withdraw(long amount) {
+        if (amount > balance) throw new IllegalStateException("잔액 부족");
+        balance -= amount;
+    }
+
+    long balance() { return balance; }
+
+    abstract void monthEnd();                   // 추상화: 무엇을 할지만 선언
+}
+
+class SavingsAccount extends Account {          // 상속: 입출금을 물려받는다
+    @Override
+    void monthEnd() { deposit(balance() / 100); }   // 이자 1%
+}
+
+class CheckingAccount extends Account {
+    @Override
+    void monthEnd() { withdraw(Math.min(500, balance())); }   // 수수료
+}
+
+class OopDemo {
+    public static void main(String[] args) {
+        Account s = new SavingsAccount();
+        Account c = new CheckingAccount();
+        s.deposit(10_000);
+        c.deposit(10_000);
+
+        List<Account> accounts = List.of(s, c);
+        for (Account a : accounts) a.monthEnd();    // 다형성: 실제 타입에 따라 다르게 동작
+
+        System.out.println(s.balance() + " " + c.balance());   // 10100 9500
+        try {
+            c.withdraw(1_000_000);
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage());     // 잔액 부족
+        }
+    }
+}',
+ 'flowchart TD
+acc[Account: 추상화] --> sav[SavingsAccount: 상속]
+acc --> chk[CheckingAccount: 상속]
+sav --> poly{monthEnd 호출: 다형성}
+chk --> poly
+acc -.->|private balance| enc[캡슐화]', '- 코드 리뷰에서 필드가 `public`이거나 setter가 남발되면, 상태를 바꾸는 의미 있는 메서드로 바꾸자고 제안한다.
+- 새 기능을 상속으로 붙이기 전에 "이다 관계인가, 합성으로 되지 않나"를 먼저 묻는다.
+- `if/else`나 `switch`로 타입별 분기가 늘어나면 인터페이스와 구현 클래스로 나눈다.', '- **Q. 객체지향의 4대 특성을 설명해 주세요.**
+  - 캡슐화(상태를 감추고 메서드로만 접근), 상속(기능 물려받기), 추상화(핵심 동작만 노출), 다형성(같은 요청에 구현별로 다르게 동작)이다.
+- **Q. 상속보다 합성을 권하는 이유는 무엇인가요?**
+  - 상속은 부모 구현에 강하게 묶여 변경에 취약하다. 합성은 필요한 동작을 객체로 가져 쓰므로 교체와 테스트가 쉽다.
+- **Q. 오버로딩과 오버라이딩의 차이는요?**
+  - 오버로딩은 같은 이름에 매개변수를 달리하는 것(컴파일 때 결정)이고, 오버라이딩은 자식이 부모 메서드를 다시 정의하는 것(실행 때 실제 타입으로 결정)이다.',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/java/concepts/index.html'),
 
 -- data/seed/concepts/java/optional.md
 ('Optional', 'java', 'JUNIOR',
@@ -1538,6 +1888,7 @@ class OptionalDemo {
         System.out.println(found);                            // [민지]
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Optional.html'),
 
 -- data/seed/concepts/java/parameterized-test.md
@@ -1656,6 +2007,7 @@ class SignupRulesTest {
                 arguments(100, true), arguments(101, false));
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.junit.org/current/writing-tests/parameterized-classes-and-tests.html'),
 
 -- data/seed/concepts/java/pattern-matching-switch.md
@@ -1762,6 +2114,7 @@ class Grading {
         // 음수 점수, 문자열 6자, 기타 Double
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/21/language/pattern-matching-switch.html'),
 
 -- data/seed/concepts/java/record.md
@@ -1871,6 +2224,7 @@ class RecordDemo {
         System.out.println(loads.get(0));                     // Load[day=2026-12-07, count=2]
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/language/records.html'),
 
 -- data/seed/concepts/java/sealed-class.md
@@ -1982,7 +2336,213 @@ class SealedDemo {
         System.out.println(new MemoNote().title());             // 메모
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/language/sealed-classes-and-interfaces.html'),
+
+-- data/seed/concepts/java/singleton-pattern.md
+('싱글턴 패턴', 'java', 'JUNIOR',
+ '싱글턴 패턴은 클래스의 인스턴스를 프로그램 전체에서 하나만 만들고 어디서든 같은 객체를 쓰게 하는 설계다. 자바에서는 생성자를 `private`으로 막고 정적 메서드로 하나를 돌려주며, 동시에 여러 번 만들어지지 않도록 안전하게 만들어야 한다.',
+ '학교에 교장 선생님이 한 명뿐인 것과 같아요. 누가 "교장 선생님 불러 주세요" 해도 늘 같은 분이에요. 새로 한 명 더 만들 수 없게 막아 두는 방식이에요.', '`private` 생성자와 정적 `getInstance()`로 인스턴스를 하나만 둔다. 지연 생성에 `if (null)`만 쓰면 멀티스레드에서 둘이 생기므로 홀더 클래스나 enum을 쓴다. 상태를 가지면 동기화가 필요하고 테스트가 어렵다. 스프링에서는 빈 스코프에 맡긴다.', '싱글턴은 편리하지만 전역 상태와 숨은 의존을 만든다. 의존성이 코드 안에 박혀 테스트에서 교체할 수 없다. 객체가 하나여야 하는 요구는 직접 구현하지 말고 DI 컨테이너의 싱글턴 스코프로 달성하고, 상태 없는 객체로 설계하는 편이 안전하다.',
+ '## 핵심
+- 생성자를 `private`으로 닫고, 유일한 인스턴스를 정적 필드에 둔 뒤 `getInstance()` 같은 정적 메서드로 돌려준다.
+- 가장 간단하고 안전한 방법은 클래스 로딩 때 한 번 만드는 즉시 초기화, 또는 홀더 클래스(지연 초기화)다. JVM의 클래스 초기화가 스레드 안전을 보장한다.
+- 원소가 하나인 `enum`으로도 만들 수 있다. 직렬화·리플렉션 공격에도 안전하다.
+- 필요한 곳에 같은 객체가 공유되므로 상태를 가지면 여러 스레드가 함께 건드린다.
+
+## 주의
+- 지연 생성을 `if (instance == null)`로만 하면 두 스레드가 동시에 들어와 객체가 둘 생길 수 있다. 동기화나 홀더 방식을 쓴다.
+- 전역 상태라서 테스트에서 값이 다음 테스트로 새어 나가고, 가짜로 바꾸기 어렵다.
+- 스프링 빈의 기본 스코프도 싱글턴이지만, 이쪽은 컨테이너가 하나씩 관리하는 것이라 코드에 패턴을 직접 쓸 필요가 없다.',
+ '회사에 "회계 장부"가 딱 하나 있다고 해 봐요. 여러 부서가 각자 장부를 만들면 숫자가 서로 안 맞겠죠. 그래서 장부는 하나만 두고 모두가 그걸 가져다 써요.
+
+자바에서는 이렇게 해요.
+- 누구도 `new`로 새로 만들지 못하게 막아요. (생성자를 `private`으로)
+- "장부 주세요"라고 요청하면 늘 같은 장부를 줘요.
+
+조심할 점이 있어요. 여러 사람이 동시에 장부를 처음 만들려고 하면 두 개가 생길 수 있어요. 그래서 처음 만드는 방법에 규칙이 필요해요.
+
+## 용어
+- **싱글턴**: 인스턴스가 딱 하나뿐인 클래스예요.
+- **인스턴스**: `new`로 만든 객체 하나예요.
+- **지연 초기화**: 처음 필요할 때 만드는 방식이에요.
+- **스레드 안전**: 여러 스레드가 동시에 써도 문제가 없다는 뜻이에요.
+
+## 언제 보게 되나
+- 설정 값, 로거, 캐시처럼 공유하는 객체를 만들 때 만나요.
+- 스프링에서는 빈이 기본적으로 하나씩만 만들어져서, 직접 구현하지 않아도 같은 효과를 봐요.', '## 예제로 보는 쓰임
+1. `EagerConfig`는 클래스가 로딩될 때 인스턴스를 하나 만든다. 간단하고 스레드 안전하지만, 안 써도 만들어진다.
+2. `LazyHolder`는 안쪽 `Holder` 클래스가 처음 쓰일 때 인스턴스가 만들어진다. JVM의 클래스 초기화 규칙 덕에 락 없이 지연 생성과 스레드 안전을 얻는다.
+3. `enum`으로 만든 `Registry.INSTANCE`는 가장 짧다. 직렬화나 리플렉션으로 두 번째 인스턴스를 만들기 어렵다.
+4. `main`에서 `getInstance()`를 두 번 부르면 `==`로 같은 객체임을 확인할 수 있다.
+5. 상태가 있는 싱글턴은 필드를 `volatile`이나 동기화로 보호해야 하며, 가능하면 상태를 두지 않는다.
+
+## 주의
+- `if (instance == null) instance = new X();`는 스레드 안전하지 않다. 이중 확인 잠금을 쓰면 `volatile`이 필수다.
+- 테스트 사이에 싱글턴 상태를 초기화하는 방법이 없으면 순서에 따라 결과가 달라진다.
+- 서로 다른 클래스 로더가 같은 클래스를 따로 로드하면 하나가 아닐 수 있다.', '## 하나여야 한다는 요구의 위치
+"객체가 하나뿐이어야 한다"는 요구는 클래스가 강제할 수도 있고, 생성하는 쪽(컨테이너)이 보장할 수도 있다. 클래스가 강제하면 호출자가 `getInstance()`에 직접 묶여 교체와 테스트가 어렵다. 컨테이너가 보장하면 클래스는 평범한 객체로 남고, 의존성은 생성자로 주입받는다. 대부분의 애플리케이션 코드에서는 후자가 낫다.
+
+## 구현 선택
+홀더 방식이나 enum은 락 없이 안전하고 읽기 쉽다. 이중 확인 잠금은 `volatile` 없이는 부분 초기화 객체를 노출할 수 있어 실수하기 쉽다. 직렬화가 필요하면 `readResolve`를 두거나 enum을 쓴다. 이 선택보다 중요한 것은 인스턴스가 불변이거나 무상태인가다.
+
+## 전역 상태의 비용
+싱글턴은 사실상 전역 변수라 어디서 바뀌는지 추적하기 어렵다. 멀티스레드에서는 공유 상태에 대한 동기화와 가시성 문제를 낳고, 단위 테스트에서는 격리를 깬다. 설정·로거·캐시처럼 한 번 정하면 거의 바뀌지 않는 객체에 한정해 쓰고, 나머지는 주입으로 푼다.
+
+## 피할 것
+- 가변 상태를 가진 싱글턴을 락 없이 공유하는 일.
+- 테스트에서 싱글턴을 초기화하려고 리플렉션으로 필드를 건드리는 일.',
+ 'class EagerConfig {
+    private static final EagerConfig INSTANCE = new EagerConfig();   // 클래스 로딩 때 한 번
+
+    private EagerConfig() { }                                       // 밖에서 new 금지
+
+    static EagerConfig getInstance() { return INSTANCE; }
+}
+
+class LazyHolder {
+    private LazyHolder() { }
+
+    private static class Holder {                                    // 처음 쓸 때 로딩된다
+        static final LazyHolder INSTANCE = new LazyHolder();
+    }
+
+    static LazyHolder getInstance() { return Holder.INSTANCE; }
+}
+
+enum Registry {
+    INSTANCE;                                                        // 가장 짧은 방법
+
+    private int count;
+
+    synchronized int next() { return ++count; }
+}
+
+class SingletonDemo {
+    public static void main(String[] args) {
+        System.out.println(EagerConfig.getInstance() == EagerConfig.getInstance());  // true
+        System.out.println(LazyHolder.getInstance() == LazyHolder.getInstance());    // true
+        System.out.println(Registry.INSTANCE.next());                                // 1
+        System.out.println(Registry.INSTANCE.next());                                // 2
+    }
+}',
+ 'flowchart LR
+a[호출자 A] --> g{getInstance}
+b[호출자 B] --> g
+g --> i[(유일한 인스턴스)]', '- 공유가 필요한 객체는 직접 싱글턴을 만들지 말고 스프링 빈으로 등록해 생성자 주입으로 쓴다.
+- 코드 리뷰에서 `static` 필드에 가변 객체를 두는 곳을 찾아 스레드 안전한지, 테스트가 격리되는지 본다.
+- 어쩔 수 없이 직접 구현해야 하면 홀더 방식이나 enum으로 쓴다.', '- **Q. 싱글턴을 스레드 안전하게 구현하는 방법은?**
+  - 즉시 초기화, 홀더 클래스, enum, 또는 `volatile`을 쓴 이중 확인 잠금이 있다. 홀더 방식은 JVM 클래스 초기화를 활용한다.
+- **Q. 싱글턴의 단점은 무엇인가요?**
+  - 전역 상태가 되어 결합이 높아지고, 테스트에서 교체하기 어렵고, 멀티스레드에서 상태 공유 문제가 생긴다.
+- **Q. 스프링 빈의 싱글턴은 GoF 싱글턴과 같은가요?**
+  - 아니다. 스프링은 컨테이너 안에서 빈 이름당 하나를 관리할 뿐 클래스가 강제하지 않는다. 같은 클래스를 다른 이름으로 여러 개 등록할 수도 있다.',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/java/javaOO/enum.html'),
+
+-- data/seed/concepts/java/strategy-pattern.md
+('전략 패턴 (Strategy)', 'java', 'JUNIOR',
+ '전략 패턴은 바꿔 끼울 수 있는 알고리즘을 인터페이스 뒤로 빼서, 사용하는 쪽이 구현을 몰라도 되게 하는 설계다. 자바의 `Comparator`가 대표적인 예로, 정렬 로직은 그대로 두고 비교 기준만 갈아 끼운다.',
+ '내비게이션에서 "최단 거리"와 "무료 도로 우선"을 고르는 것과 같아요. 길 안내 프로그램은 그대로고 길 찾는 규칙만 바꿔 끼워요. 새 규칙이 생겨도 프로그램은 고치지 않아도 돼요.', '알고리즘을 `interface`로 정의하고 구현체를 객체로 주입해 쓴다. `if`/`switch` 분기 대신 전략 선택으로 바꾸고, 메서드 하나짜리 전략은 람다로 넘긴다. `Comparator`, 스프링의 여러 구현체 주입이 같은 구조다.', '전략 패턴은 변하는 부분과 변하지 않는 부분을 인터페이스 경계로 나눈다. 개방-폐쇄 원칙을 구현하는 가장 흔한 방법이지만, 전략 선택 로직이 다른 곳의 조건문으로 옮겨 갈 뿐일 수 있다. 선택은 한 곳(팩토리·설정)에 모으고 전략은 무상태로 둔다.',
+ '## 핵심
+- 알고리즘마다 클래스를 만들고 같은 인터페이스를 구현한다. 사용하는 객체(컨텍스트)는 인터페이스 타입만 안다.
+- 실행 중에 전략을 바꿀 수 있고, 새 전략은 기존 코드를 고치지 않고 클래스를 추가해 넣는다.
+- 자바 8 이후에는 메서드가 하나뿐인 인터페이스를 람다로 바로 넘길 수 있어, 전략 클래스를 따로 만들지 않아도 된다.
+- 조건문(`if`/`switch`)으로 알고리즘을 고르던 코드를 객체 선택으로 바꾸는 방법이다.
+
+## 주의
+- 전략이 두세 개고 앞으로도 안 늘어날 것이면 `switch`가 더 단순하다. 패턴은 변하는 부분이 실제로 있을 때 쓴다.
+- 전략이 상태를 가지면 여러 스레드에서 공유할 때 위험하다. 가능하면 상태 없이 만든다.',
+ '점심에 뭘 먹을지 정할 때 "가장 가까운 곳", "가장 싼 곳", "가장 평점 높은 곳"처럼 고르는 기준이 여러 개 있어요. 식당 목록은 그대로인데 기준만 바꾸면 순서가 달라져요.
+
+코드에서도 똑같이 해요. 정렬하는 기계는 그대로 두고, "어떻게 비교할지"라는 기준을 따로 만들어서 필요할 때 끼워 넣어요. 이 기준 하나하나가 전략이에요.
+
+이렇게 하면 좋은 점이 있어요.
+- 새 기준(예: 가장 매운 곳)이 생겨도 기존 코드는 안 고쳐요.
+- 기준마다 따로 테스트하기 쉬워요.
+
+## 용어
+- **전략**: 바꿔 끼울 수 있는 알고리즘 하나예요.
+- **컨텍스트**: 전략을 가져다 쓰는 쪽이에요.
+- **인터페이스**: 전략이 지켜야 할 약속(메서드 목록)이에요.
+- **주입**: 전략 객체를 밖에서 넣어 주는 일이에요.
+
+## 언제 보게 되나
+- 할인 정책, 정렬 기준, 결제 수단처럼 "방식이 여러 가지"인 곳에서 만나요.
+- `list.sort(Comparator...)`를 쓸 때도 이미 쓰고 있어요.', '## 예제로 보는 쓰임
+1. `DiscountPolicy`는 `discount(int price)` 하나만 가진 전략 인터페이스다. `NoDiscount`, `RateDiscount`는 클래스 구현체다.
+2. `Checkout`은 정책을 생성자로 받아 `total`에서 호출만 한다. 정책 종류는 모른다.
+3. `new Checkout(price -> 1000)`처럼 람다로 일회성 전략을 넣을 수 있다. 메서드가 하나뿐인 인터페이스라 가능하다.
+4. `Comparator<String>`을 `sort`에 넘기는 것도 전략이다. `Comparator.comparing(String::length)`로 기준을 만들어 쓴다.
+5. 스프링에서는 같은 인터페이스의 구현 빈을 `Map<String, 인터페이스>`로 받아 이름으로 전략을 고르는 방법을 쓴다.
+
+## 주의
+- 전략 인터페이스에 메서드를 계속 추가하면 구현체가 모두 깨진다. 작게 유지한다.
+- 전략을 고르는 `switch`가 컨텍스트 안에 남아 있으면 패턴의 이점이 사라진다.
+- 구현체가 늘면 이름이 비슷해 헷갈린다. 정책의 의미가 드러나게 짓는다.', '## 변경 축을 찾는 일
+전략은 "무엇이 자주 바뀌는가"에 대한 답이다. 할인 규칙이 해마다 바뀐다면 그 규칙을 전략으로 빼고, 결제 흐름 자체는 안정된 코드로 둔다. 변경 축이 없는데 미리 추상화하면 읽는 비용만 늘어난다. 같은 분기가 세 곳 이상에 반복될 때가 도입 시점의 신호다.
+
+## 선택의 책임
+전략을 바꿔 끼울 수 있게 되면 "누가 어떤 전략을 고르는가"가 새 문제가 된다. 설정 값으로 고르거나 팩토리, DI 컨테이너에 맡겨 선택을 한 곳으로 모은다. 선택 로직이 여러 곳에 흩어지면 조건문이 단지 위치만 옮긴 셈이다.
+
+## 상태와 동시성
+전략 객체를 싱글턴으로 공유하는 경우가 많으므로 무상태로 만드는 것이 안전하다. 필요한 값은 메서드 인자로 받는다. 람다는 쓰기 쉽지만 이름이 없어 로그·테스트에서 구분하기 어려우니, 중요한 정책은 이름 있는 클래스로 둔다.
+
+## 피할 것
+- 전략이 컨텍스트의 내부 필드를 직접 건드리는 구조. 필요한 데이터를 인자로 넘긴다.
+- 구현체가 하나뿐이고 늘 일 없는데 인터페이스부터 만드는 일.',
+ 'import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+interface DiscountPolicy {
+    int discount(int price);
+}
+
+class NoDiscount implements DiscountPolicy {
+    public int discount(int price) { return 0; }
+}
+
+class RateDiscount implements DiscountPolicy {
+    private final int percent;
+
+    RateDiscount(int percent) { this.percent = percent; }
+
+    public int discount(int price) { return price * percent / 100; }
+}
+
+class Checkout {
+    private final DiscountPolicy policy;       // 구현이 아니라 인터페이스에 의존
+
+    Checkout(DiscountPolicy policy) { this.policy = policy; }
+
+    int total(int price) { return price - policy.discount(price); }
+}
+
+class StrategyDemo {
+    public static void main(String[] args) {
+        System.out.println(new Checkout(new NoDiscount()).total(10_000));       // 10000
+        System.out.println(new Checkout(new RateDiscount(10)).total(10_000));   // 9000
+        System.out.println(new Checkout(price -> 1000).total(10_000));          // 9000, 람다 전략
+
+        List<String> words = new ArrayList<>(List.of("kiwi", "banana", "fig"));
+        words.sort(Comparator.comparing(String::length));      // 비교 기준이 전략
+        System.out.println(words);                              // [fig, kiwi, banana]
+        words.sort(Comparator.<String>naturalOrder().reversed());
+        System.out.println(words);                              // [kiwi, fig, banana]
+    }
+}',
+ 'flowchart LR
+ctx[Checkout] --> st{DiscountPolicy}
+st --> a[NoDiscount]
+st --> b[RateDiscount]
+st --> c[람다 전략]', '- 정책이 자주 바뀌는 곳(할인·알림 방식·정렬 기준)을 `if` 대신 인터페이스와 구현체로 나눈다.
+- 스프링에서는 구현체를 빈으로 등록하고 `Map<String, Policy>`로 받아 키로 고른다.
+- 전략마다 단위 테스트를 따로 쓰고, 컨텍스트는 가짜 전략으로 테스트한다.', '- **Q. 전략 패턴은 어떤 문제를 푸나요?**
+  - 알고리즘을 인터페이스 뒤로 빼서, 사용하는 코드를 고치지 않고 구현을 바꾸거나 추가하게 한다. 조건문 분기를 줄인다.
+- **Q. 자바 표준 라이브러리에서 전략 패턴의 예는요?**
+  - `Comparator`가 대표적이다. 정렬 알고리즘은 같고 비교 기준을 `Comparator`로 넘긴다.
+- **Q. 상태 패턴과 무엇이 다른가요?**
+  - 구조는 비슷하지만, 전략은 사용하는 쪽이 외부에서 고르고, 상태는 객체 내부 상태에 따라 스스로 바뀐다.',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Comparator.html'),
 
 -- data/seed/concepts/java/stream-api.md
 ('스트림 API', 'java', 'JUNIOR',
@@ -2091,6 +2651,7 @@ class StreamDemo {
         }
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/package-summary.html'),
 
 -- data/seed/concepts/java/string-stringbuilder.md
@@ -2190,6 +2751,7 @@ class ReportBuilder {
         System.out.println(joiner);                             // [record, enum, sealed]
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StringBuilder.html'),
 
 -- data/seed/concepts/java/switch-expression-instanceof.md
@@ -2298,7 +2860,226 @@ class SwitchDemo {
         // 서술형 5자, 객관식 2번, 알 수 없는 답
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/language/switch-expressions-and-statements.html'),
+
+-- data/seed/concepts/java/template-method-pattern.md
+('템플릿 메서드 패턴', 'java', 'JUNIOR',
+ '템플릿 메서드 패턴은 부모 클래스가 작업의 전체 순서를 정하고, 그중 달라지는 단계만 자식이 채우게 하는 설계다. 흐름은 한 곳에 고정되고 세부 동작만 바뀌므로, 중복된 절차 코드를 없앨 수 있다.',
+ '라면 끓이는 순서는 정해져 있어요. 물 끓이기, 면과 스프 넣기, 기다리기, 먹기. 그런데 어떤 라면을 넣는지만 달라요. 순서는 설명서에 고정해 두고, 달라지는 칸만 채우게 하는 방식이에요.', '부모 추상 클래스의 `final` 메서드가 절차를 고정하고, 달라지는 단계는 추상 메서드로 두어 자식이 구현한다. 공통 흐름(열기→처리→닫기)을 반복 작성하지 않아도 된다. 스프링의 `JdbcTemplate`은 같은 아이디어를 콜백으로 구현한 예다.', '템플릿 메서드는 불변하는 알고리즘 골격을 상속으로 고정한다. 순서를 강제하는 대신 자식과 부모의 결합이 커지므로, 확장 지점을 최소한의 추상 메서드로 줄이고 `final`로 골격을 보호한다. 변형이 많아지면 콜백이나 전략으로 바꾸는 편이 낫다.',
+ '## 핵심
+- 추상 클래스에 `final` 메서드로 절차(템플릿)를 쓰고, 달라지는 단계는 `abstract` 메서드로 비워 둔다.
+- 자식은 비워진 단계만 구현한다. 절차 자체는 바꿀 수 없다.
+- 기본 동작이 있지만 필요하면 바꿀 수 있는 단계는 일반 메서드(훅)로 둔다.
+- 상속으로 구현하므로 "흐름은 부모, 세부는 자식"이라는 제어의 역전이 일어난다. 부모가 자식을 부른다.
+
+## 주의
+- 상속에 묶이므로 자식은 부모 하나만 고를 수 있다. 단계가 많아지면 클래스 수가 늘어난다.
+- 부모가 정한 호출 순서를 자식이 알아야 해서, 부모를 고치면 자식이 영향받는다.
+- 흐름을 바꿀 필요가 없고 동작만 바꾸려면 전략 패턴(합성)이 더 유연하다.',
+ '학교 시험 감독을 떠올려 보세요. 순서는 늘 같아요. 문제지를 나눠 주고, 시험을 보게 하고, 답안지를 걷어요. 그런데 "시험 과목"은 날마다 달라요.
+
+이럴 때 "시험 진행 순서"는 규칙으로 고정해 두고, "과목별 문제"만 각 선생님이 채우면 돼요. 순서를 잊거나 뒤바꿀 일이 없어요.
+
+코드에서는 순서를 적어 둔 부모 클래스가 있고, 달라지는 칸만 자식 클래스가 채워요. 순서를 바꿀 수 없게 막아 두면 실수도 줄어요.
+
+## 용어
+- **템플릿 메서드**: 작업 순서를 정해 둔 메서드예요.
+- **추상 메서드**: 이름만 있고 내용은 자식이 채우는 메서드예요.
+- **훅**: 바꿔도 되고 안 바꿔도 되는 선택 단계예요.
+- **final**: 자식이 바꾸지 못하게 막는 표시예요.
+
+## 언제 보게 되나
+- 파일 읽기, DB 작업처럼 "열기→처리→닫기" 흐름이 반복되는 곳에서 만나요.
+- 보고서나 내보내기 기능이 형식(CSV, JSON)만 다를 때 써요.', '## 예제로 보는 쓰임
+1. `Exporter.export`는 `final`이라 자식이 순서를 못 바꾼다. 순서는 헤더 → 각 행 → 마무리다.
+2. `header()`와 `row()`는 추상 메서드다. 형식마다 자식이 다르게 구현한다.
+3. `footer()`는 기본으로 빈 문자열을 돌려주는 훅이다. 필요한 자식(`JsonExporter`)만 재정의한다.
+4. `CsvExporter`와 `JsonExporter`는 같은 `export`를 호출해도 다른 결과를 낸다. 절차 코드가 한 곳에만 있다.
+5. 스프링의 `JdbcTemplate`, `RestClient`처럼 연결·정리는 라이브러리가 하고 내 코드는 콜백만 넘기는 방식도 같은 취지다.
+
+## 주의
+- 자식이 부모의 단계를 건너뛰거나 순서를 바꾸게 만들지 않는다. 템플릿 메서드는 `final`로 둔다.
+- 생성자 안에서 템플릿을 호출하면 자식 필드가 아직 초기화되지 않았을 수 있다.
+- 추상 메서드가 너무 많으면 자식 구현이 부담스러워진다. 5개 안쪽으로 유지한다.', '## 제어의 역전
+일반 상속에서는 자식이 부모를 부르지만 템플릿 메서드에서는 부모가 자식을 부른다. 프레임워크가 흐름을 소유하고 사용자 코드가 빈칸을 채우는 구조의 기본형이다. 흐름의 규칙(예외 처리, 자원 정리, 로깅)을 한 곳에 보장할 수 있어 누락 버그를 줄인다.
+
+## 상속과 합성의 경계
+골격이 정말로 고정돼 있으면 템플릿 메서드가 단순하다. 하지만 변형 축이 둘 이상이면 클래스 조합이 폭발한다. 이때는 변하는 단계를 객체(전략)나 람다(콜백)로 받아 합성하는 편이 낫다. 자바에서는 `JdbcTemplate`처럼 템플릿 클래스에 콜백을 넘기는 형태가 흔하다.
+
+## 계약 설계
+부모는 자식이 구현해야 할 단계의 계약(언제 불리는지, 예외를 던져도 되는지, 몇 번 불리는지)을 문서화해야 한다. 훅을 많이 열수록 부모 변경이 자식을 깨뜨릴 위험이 커지므로 열린 지점은 최소로 둔다.
+
+## 피할 것
+- 템플릿 메서드를 재정의 가능하게 열어 두는 일.
+- 훅에서 부모의 내부 상태를 직접 바꾸게 하는 일.',
+ 'import java.util.List;
+
+abstract class Exporter {
+    // 템플릿 메서드: 순서를 고정하고 자식이 바꾸지 못하게 final
+    final String export(List<String> items) {
+        StringBuilder sb = new StringBuilder(header());
+        for (String item : items) {
+            sb.append(row(item));
+        }
+        sb.append(footer());
+        return sb.toString();
+    }
+
+    abstract String header();           // 자식이 채울 단계
+    abstract String row(String item);
+
+    String footer() { return ""; }      // 훅: 기본은 아무것도 안 함
+}
+
+class CsvExporter extends Exporter {
+    String header() { return "name\\n"; }
+    String row(String item) { return item + "\\n"; }
+}
+
+class JsonExporter extends Exporter {
+    String header() { return "["; }
+    String row(String item) { return "\\"" + item + "\\","; }
+    @Override
+    String footer() { return "]"; }
+}
+
+class TemplateMethodDemo {
+    public static void main(String[] args) {
+        List<String> names = List.of("record", "deadlock");
+        System.out.print(new CsvExporter().export(names));
+        // name
+        // record
+        // deadlock
+        System.out.println(new JsonExporter().export(names));   // ["record","deadlock",]
+    }
+}',
+ 'flowchart TD
+t[export: final 절차] --> h[header: 자식 구현]
+h --> r[row 반복: 자식 구현]
+r --> f[footer: 훅]', '- 여러 클래스에 같은 순서의 코드(준비→실행→정리)가 복사돼 있으면 부모 클래스로 올리고 달라지는 단계만 추상 메서드로 뺀다.
+- 템플릿 메서드에는 `final`을 붙이고 주석으로 호출 순서를 남긴다.
+- 변형이 늘어나면 상속 대신 콜백·전략으로 바꾸는 리팩터링을 검토한다.', '- **Q. 템플릿 메서드 패턴이란 무엇인가요?**
+  - 부모가 알고리즘의 순서를 정하고 달라지는 단계만 자식이 구현하게 해서, 흐름은 재사용하고 세부는 확장하는 패턴이다.
+- **Q. 전략 패턴과의 차이는 무엇인가요?**
+  - 템플릿 메서드는 상속으로 단계를 바꾸고 흐름이 고정된다. 전략은 합성으로 알고리즘 전체를 교체한다.
+- **Q. 스프링에서 템플릿 메서드와 비슷한 예는요?**
+  - `JdbcTemplate`이 연결과 정리를 맡고, 쿼리와 결과 매핑만 콜백으로 받는 방식이다.',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/java/IandI/abstract.html'),
+
+-- data/seed/concepts/java/test-doubles.md
+('테스트 더블 (스텁·페이크·목)', 'java', 'JUNIOR',
+ '테스트 더블은 테스트 대상이 기대는 진짜 협력 객체 대신 끼워 넣는 가짜 객체를 통틀어 부르는 말이다. 정해진 값을 돌려주는 스텁, 가볍게 동작하는 대용품인 페이크, 호출을 기록해 검증하는 목으로 나눈다.',
+ '테스트 더블은 영화 촬영의 대역 배우 같아요. 진짜 배우(진짜 DB·외부 서비스)가 없어도 연습할 수 있게 가짜를 세워 두는 거예요.', '스텁은 값을 돌려주고, 페이크는 가볍게 동작하며, 목은 호출을 기록해 검증한다. 협력 객체를 인터페이스 뒤에 두고 생성자로 주입하면 더블로 바꾸기 쉽다. 목은 꼭 필요한 경계에만 쓴다.', '더블은 테스트의 결정성과 속도를 사는 대가로 현실과의 거리를 만든다. 상태 검증이 가능하면 스텁·페이크로 결과를 보고, 목은 부수 효과가 유일한 출력일 때만 쓴다. 경계는 통합 테스트로 보완한다.',
+ '## 핵심
+- 더블을 쓰는 이유는 느리거나(DB·네트워크) 매번 결과가 달라지거나(현재 시각·외부 API) 일부러 만들기 어려운 상황(장애)을 테스트에서 통제하기 위해서다.
+- **스텁**은 미리 정한 값을 돌려준다. 대상이 그 값을 받고 어떻게 행동하는지 본다.
+- **페이크**는 실제로 동작하는 가벼운 구현이다. 메모리에 저장하는 리포지토리가 대표적이다.
+- **목**은 어떤 메서드가 어떤 인자로 몇 번 불렸는지 기록하고, 테스트가 그것을 검증한다. Mockito 같은 도구가 이런 객체를 만들어 준다.
+- 협력 객체가 인터페이스 뒤에 있으면 생성자로 더블을 넣기 쉽다.
+
+## 주의
+- 목을 너무 많이 쓰면 구현 세부(어떤 메서드를 몇 번 불렀나)에 테스트가 묶여, 리팩터링만 해도 깨진다. 결과 값을 검증할 수 있으면 그쪽을 먼저 택한다.
+- 더블이 진짜와 다르게 행동하면 테스트는 통과해도 실제로는 실패한다. 중요한 경계는 통합 테스트로 한 번 더 확인한다.
+- 테스트 대상 자신을 목으로 바꾸지 않는다. 그러면 아무것도 검증하지 않는다.',
+ '영화에서 위험한 장면은 대역 배우가 대신 찍어요. 테스트도 비슷해요. 진짜 결제 서버를 부르면 돈이 나가니까, 결제 서버인 척하는 가짜를 대신 세워요.
+
+가짜에도 종류가 있어요.
+- **스텁**: 물어보면 늘 같은 답을 하는 가짜예요. "날씨는? 맑음"처럼요.
+- **페이크**: 진짜처럼 조금 동작하는 가벼운 가짜예요. 메모리에 저장하는 보관함이 그래요.
+- **목**: 누가 언제 무엇을 불렀는지 적어 두는 가짜예요. 나중에 "메일을 한 번 보냈나?"를 확인해요.
+
+## 용어
+- **협력 객체**: 테스트 대상이 일을 시키는 다른 객체예요.
+- **스텁**: 정해진 답만 하는 가짜예요.
+- **페이크**: 단순하게 동작하는 대용품이에요.
+- **목**: 호출 기록을 남겨 검증하는 가짜예요.
+
+## 언제 보게 되나
+- 서비스 테스트에서 리포지토리나 외부 API를 대신할 때 만나요.
+- AI가 만든 테스트에 `mock(...)`이 잔뜩 있을 때 보게 돼요.', '## 예제로 보는 쓰임
+1. `PaymentGateway`는 인터페이스다. 운영에서는 진짜 결제 서버를 부르고, 테스트에서는 더블로 바꾼다.
+2. `StubGateway`는 항상 같은 결과를 돌려주는 스텁이다. 실패 응답이 왔을 때 `OrderService`가 어떻게 하는지 확인한다.
+3. `SpyGateway`는 호출한 금액을 리스트에 기록하는 손으로 만든 목(스파이)이다. 호출 인자를 검증한다.
+4. `InMemoryOrders`는 맵에 저장하는 페이크다. 저장하고 다시 읽는 흐름을 DB 없이 시험한다.
+5. 같은 `OrderService`에 더블만 바꿔 끼우는 것은 생성자 주입 덕분이다.
+
+## 주의
+- Mockito 목은 호출하지 않은 메서드가 기본값(null·0)을 돌려준다. 의도치 않은 null이 테스트를 통과시킬 수 있다.
+- 목에서 `verify`를 남발하면 구현이 바뀔 때마다 테스트도 고쳐야 한다.
+- 시간·난수도 협력 객체다. `Clock` 같은 것을 주입받으면 더블로 고정할 수 있다.', '## 상태 검증과 상호작용 검증
+더블 선택은 무엇을 검증하느냐의 문제다. 결과 상태(반환값·저장된 내용)가 출력이면 스텁과 페이크로 충분하고, 부수 효과(메일 발송)가 유일한 출력이면 목으로 상호작용을 확인한다. 상태 검증 테스트가 리팩터링에 더 강하다.
+
+## 경계에만 둔다
+도메인 내부 객체끼리는 진짜를 쓰고, 프로세스 밖 경계(DB·네트워크·시계)에서만 더블을 쓴다. 내부 협력을 모두 목으로 바꾸면 설계가 바뀔 때 테스트가 전부 깨진다.
+
+## 현실과의 간극
+페이크가 진짜와 어긋나면 초록 테스트가 거짓 안심이 된다. 같은 계약 테스트를 진짜 구현과 페이크 양쪽에 돌리거나, 중요한 경로는 Testcontainers 같은 통합 테스트로 확인한다.
+
+## 피할 것
+- 대상 클래스의 일부 메서드만 부분 목으로 바꾸는 것은 대개 클래스가 너무 많은 일을 한다는 신호다.
+- 목 설정이 테스트 본문보다 길면 설계를 의심한다.',
+ 'import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+interface PaymentGateway {
+    boolean pay(long amount);
+}
+
+class OrderService {
+    private final PaymentGateway gateway;
+    private final Map<Integer, String> orders;
+    private int nextId = 1;
+
+    OrderService(PaymentGateway gateway, Map<Integer, String> orders) {
+        this.gateway = gateway;
+        this.orders = orders;
+    }
+
+    String place(long amount) {
+        if (!gateway.pay(amount)) return "FAILED";
+        orders.put(nextId++, "PAID:" + amount);
+        return "PAID";
+    }
+}
+
+class TestDoubleDemo {
+    static class StubGateway implements PaymentGateway {   // 스텁: 정한 값만 돌려준다
+        final boolean result;
+        StubGateway(boolean result) { this.result = result; }
+        public boolean pay(long amount) { return result; }
+    }
+
+    static class SpyGateway implements PaymentGateway {    // 손으로 만든 목: 호출을 기록한다
+        final List<Long> calls = new ArrayList<>();
+        public boolean pay(long amount) { calls.add(amount); return true; }
+    }
+
+    public static void main(String[] args) {
+        Map<Integer, String> fake = new HashMap<>();       // 페이크: 메모리 저장소
+        System.out.println(new OrderService(new StubGateway(false), fake).place(500)); // FAILED
+        SpyGateway spy = new SpyGateway();
+        System.out.println(new OrderService(spy, fake).place(700));                    // PAID
+        System.out.println(spy.calls + " " + fake);        // [700] {1=PAID:700}
+    }
+}',
+ 'flowchart LR
+  T[테스트] --> S[대상 서비스]
+  S --> R{협력 객체}
+  R -->|운영| D[(진짜 DB)]
+  R -->|테스트| F[더블]
+  F -.-> V[값·호출 확인]', '- 외부 API·메일·결제 호출은 인터페이스로 감싸고, 테스트에서는 스텁이나 목으로 바꾼다.
+- 리포지토리처럼 단순한 저장소는 메모리 페이크를 만들어 여러 테스트가 같이 쓴다.
+- 스프링 테스트에서는 `@MockitoBean`으로 빈 하나만 목으로 바꿀 수 있다.
+- 리뷰에서 목 호출 횟수만 검증하는 테스트를 보면 결과 값 검증으로 바꿀 수 있는지 먼저 묻는다.', '- **Q. 스텁과 목의 차이는 무엇인가요?**
+  - 스텁은 정해진 값을 돌려주는 쪽이고, 목은 호출 기록을 검증하는 쪽이다. 스텁은 입력을 통제하고 목은 출력(상호작용)을 확인한다.
+- **Q. 페이크를 언제 쓰나요?**
+  - 동작하는 가벼운 대용품이 필요할 때다. 메모리 리포지토리처럼 여러 테스트에서 상태를 읽고 쓰는 경우에 쓴다.
+- **Q. 목을 많이 쓰면 왜 문제가 되나요?**
+  - 구현 세부에 테스트가 묶여 리팩터링 때 의미 없이 깨지고, 진짜 협력 객체와의 불일치를 놓칠 수 있다.',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/testing/unit.html'),
 
 -- data/seed/concepts/java/text-block-var.md
 ('텍스트 블록과 var', 'java', 'BEGINNER',
@@ -2397,6 +3178,7 @@ class PromptTemplate {
         System.out.println(names.size());                     // 2
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/text-blocks/index.html'),
 
 -- data/seed/concepts/java/try-with-resources.md
@@ -2503,6 +3285,7 @@ class UploadAnalyzer {
         }
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html'),
 
 -- data/seed/concepts/java/virtual-thread.md
@@ -2605,6 +3388,7 @@ public class FileExplainBatch {
         t.join();
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html'),
 
 -- ───────────── spring ─────────────
@@ -2671,6 +3455,7 @@ management:
 
 # 확인
 GET /actuator/health   ->  {"status":"UP"}',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/actuator/endpoints.html'),
 
 -- data/seed/concepts/spring/aop.md
@@ -2735,6 +3520,25 @@ public class TimingAspect {
         }
     }
 }',
+ 'sequenceDiagram
+participant C as 호출자
+participant P as 프록시
+participant A as 부가 기능
+participant T as 대상 빈
+C->>P: 메서드 호출
+P->>A: 앞 처리 (로그·트랜잭션)
+P->>T: 실제 메서드
+T-->>P: 결과
+P->>A: 뒤 처리
+P-->>C: 결과', '- 로깅, 실행 시간 측정, 트랜잭션처럼 여러 곳에 반복되는 일을 한 곳에 모은다.
+- `@Transactional`·`@Cacheable`·`@Async`가 모두 프록시로 동작한다.
+- 같은 클래스 안에서 `this.메서드()`로 부르면 프록시를 거치지 않아 적용되지 않는다.
+- 포인트컷을 너무 넓게 잡으면 모든 빈에 영향을 주니 패키지·애너테이션으로 좁힌다.', '- **Q. AOP란?**
+  - 핵심 로직과 섞이는 공통 관심사를 따로 떼어 선언적으로 끼워 넣는 방식이다.
+- **Q. 스프링 AOP는 어떻게 동작하나요?**
+  - 대상 빈 앞에 프록시를 두고, 호출이 프록시를 지나며 부가 기능이 실행된다.
+- **Q. 자기 호출에서 AOP가 안 먹는 이유는?**
+  - 같은 객체 안의 호출은 프록시가 아니라 대상 객체를 직접 부르기 때문이다.',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/aop/introduction-defn.html'),
 
 -- data/seed/concepts/spring/async.md
@@ -2804,6 +3608,7 @@ public class AnalysisWorker {
 }
 
 // Controller → Service가 저장 후 다른 빈의 @Async 메서드 호출 → 즉시 202 응답',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/integration/scheduling.html'),
 
 -- data/seed/concepts/spring/auto-configuration.md
@@ -2864,6 +3669,7 @@ spring:
     password: change-me
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/using/auto-configuration.html'),
 
 -- data/seed/concepts/spring/bean-lifecycle.md
@@ -2968,6 +3774,7 @@ class LifecycleDemo {
         } // 닫히며 5 → 6 → 7
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html'),
 
 -- data/seed/concepts/spring/bean-scope.md
@@ -3040,6 +3847,7 @@ public class AnalysisService {
         log.info("[{}] 분석 요청", requestContext.traceId());
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html'),
 
 -- data/seed/concepts/spring/cacheable.md
@@ -3108,6 +3916,7 @@ public class ConceptService {
         conceptMapper.update(id, req);
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/integration/cache/annotations.html'),
 
 -- data/seed/concepts/spring/component-scan.md
@@ -3169,6 +3978,7 @@ package com.example.app.user;
 
 @Service                 // 자동으로 빈 등록
 public class UserService { }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html'),
 
 -- data/seed/concepts/spring/configuration-bean.md
@@ -3223,6 +4033,7 @@ public class SecurityBeans {
         return new BCryptPasswordEncoder();
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/java/bean-annotation.html'),
 
 -- data/seed/concepts/spring/configuration-properties.md
@@ -3282,6 +4093,7 @@ app:
   upload:
     dir: ./uploads
     max-bytes: 2097152',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/features/external-config.html'),
 
 -- data/seed/concepts/spring/dependency-injection.md
@@ -3341,6 +4153,23 @@ public class OrderService {
         this.paymentClient = paymentClient;
     }
 }',
+ 'flowchart LR
+subgraph 직접 new
+A[OrderService] -->|new로 생성| B[MySqlRepo]
+end
+subgraph 컨테이너가 건네줌
+C[컨테이너] -->|주입| D[OrderService]
+C -->|주입| E[Repository 인터페이스]
+D --> E
+end', '- 생성자 주입을 기본으로 쓴다. 필드를 `final`로 두면 빠진 의존성이 컴파일 때 드러난다.
+- 필드 주입(`@Autowired`)은 테스트에서 가짜 객체를 넣기 어려워 피한다.
+- 구현 클래스가 아니라 인터페이스에 의존하게 만들어 테스트에서 쉽게 바꾼다.
+- 의존성이 너무 많아지면 클래스 책임이 큰 신호로 보고 쪼갠다.', '- **Q. 의존성 주입이란?**
+  - 필요한 객체를 내가 만들지 않고 밖에서 건네받는 방식이다.
+- **Q. 생성자 주입을 권장하는 이유는?**
+  - 불변으로 둘 수 있고, 의존성 누락을 일찍 알며, 스프링 없이도 테스트할 수 있다.
+- **Q. 순환 의존이 생기면?**
+  - 설계가 얽힌 신호다. 책임을 나누거나 한쪽을 이벤트·별도 서비스로 분리해 끊는다.',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html'),
 
 -- data/seed/concepts/spring/flyway.md
@@ -3405,7 +4234,69 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/how-to/data-initialization.html'),
+
+-- data/seed/concepts/spring/graceful-shutdown.md
+('무중단 배포와 우아한 종료 (롤링·블루그린)', 'spring', 'SENIOR',
+ '무중단 배포는 새 버전을 올리는 동안에도 요청을 계속 받는 방식이다. 롤링은 서버를 하나씩 교체하고, 블루그린은 새 환경을 통째로 띄운 뒤 트래픽을 한 번에 돌린다. 어느 쪽이든 스프링의 우아한 종료로 진행 중인 요청을 끝내야 한다.',
+ '가게를 닫지 않고 인테리어를 하는 것과 같아요. 한 칸씩 고치거나(롤링), 옆에 새 가게를 완성한 뒤 간판만 옮겨요(블루그린). 손님 주문은 끝까지 받고 닫아요.', '롤링은 서버를 순차 교체, 블루그린은 새 환경 준비 후 전환이다. `server.shutdown=graceful`과 종료 대기 시간을 설정하고, 헬스 체크가 통과한 서버만 트래픽을 받게 한다. 교체 중 두 버전이 공존함을 가정해 호환성을 지킨다.', '무중단의 핵심은 교체 방식보다 호환성과 종료 절차다. 두 버전이 공존하는 구간의 스키마·API 호환, 로드 밸런서 제외와 종료 대기 순서, 롤백 경로를 설계해야 한다. 자원과 위험을 놓고 롤링과 블루그린을 고른다.',
+ '## 핵심
+- 롤링은 서버 N대를 한 대씩 새 버전으로 바꾼다. 자원이 적게 들지만 교체 중에는 두 버전이 함께 떠 있다.
+- 블루그린은 현재(블루)와 새(그린) 환경을 둘 다 띄우고 라우팅만 전환한다. 문제가 생기면 되돌리기 쉽지만 환경이 두 벌 필요하다.
+- 스프링 부트는 `server.shutdown=graceful`로 종료 신호를 받으면 새 요청은 거절하고 진행 중인 요청이 끝나길 기다린다.
+- 기다리는 최대 시간은 `spring.lifecycle.timeout-per-shutdown-phase`로 정한다.
+- 로드 밸런서는 헬스 체크가 통과한 서버로만 요청을 보내므로, 새 서버는 준비가 끝난 뒤에만 합류한다.
+
+## 주의
+- 로드 밸런서가 종료 중인 서버를 목록에서 빼기 전에 서버가 먼저 죽으면 요청이 끊긴다. 종료 대기 시간을 넉넉히 둔다.
+- 두 버전이 동시에 떠 있는 동안 DB 스키마와 API는 양쪽 버전을 모두 받아 줘야 한다.',
+ '식당을 닫지 않고 주방 기계를 바꾼다고 생각해 보세요. 한 번에 다 바꾸면 영업이 멈춰요. 그래서 두 가지 방법을 써요.
+
+첫째 롤링은 주방을 한 칸씩 차례로 바꾸는 방법이에요. 둘째 블루그린은 옆에 새 주방을 완성해 두고 손님을 한꺼번에 옮기는 방법이에요. 어느 쪽이든 이미 시킨 주문은 끝까지 만들어야 해서, 앱도 꺼지기 전에 "하던 일 마무리"를 해요. 그게 우아한 종료예요.
+
+## 용어
+- **롤링 배포**: 서버를 하나씩 새 버전으로 바꾸는 방식이에요.
+- **블루그린 배포**: 새 환경을 따로 띄우고 한 번에 전환하는 방식이에요.
+- **우아한 종료**: 하던 요청을 끝내고 꺼지는 것이에요.
+
+## 언제 보게 되나
+- 배포할 때 잠깐 502 오류가 나서 사용자가 불편을 겪을 때 만나요.
+- 로드 밸런서와 서버를 여러 대 운영하기 시작할 때 만나요.', '## 설정과 확인
+1. `server.shutdown=graceful`을 켜면 종료 신호(SIGTERM) 후 새 연결은 막고 진행 중 요청은 마무리한다.
+2. `spring.lifecycle.timeout-per-shutdown-phase=30s`로 최대 대기 시간을 정한다. 초과하면 강제 종료된다.
+3. 컨테이너 환경에서는 종료 유예 시간(stop grace period)이 이 값보다 길어야 한다.
+4. 헬스 체크 엔드포인트가 정상일 때만 로드 밸런서가 새 서버로 요청을 보낸다.
+5. DB 컬럼을 지울 때는 새 코드를 먼저 배포해 안 쓰게 한 뒤 다음 배포에서 삭제한다.
+
+## 주의
+- 요청이 30초보다 오래 걸리는 작업은 우아한 종료로도 못 지킨다. 비동기 작업으로 빼는 편이 좋다.
+- 롤링 중 세션을 서버 메모리에 두면 교체 시 로그인이 풀린다.', '## 방식 선택
+롤링은 추가 자원이 거의 없지만 공존 구간이 길고 롤백이 느리다. 블루그린은 전환과 롤백이 즉각적이나 자원이 두 배이고 DB는 공유하므로 스키마 호환 문제가 그대로 남는다. 서비스 규모와 허용 위험으로 고른다.
+
+## 호환성 규칙
+두 버전이 같은 DB·캐시·메시지를 쓰므로 변경은 확장(추가) 후 정리(삭제)의 두 단계로 나눈다. 새 필드는 선택으로 시작하고, 이전 버전이 모르는 값이 있어도 동작해야 한다.
+
+## 종료 순서
+이상적인 순서는 헬스 체크 실패 표시 → 로드 밸런서가 제외 → 진행 요청 완료 → 프로세스 종료다. 제외 전파에 걸리는 지연보다 대기 시간을 길게 잡는다.',
+ '# application-prod.properties
+server.shutdown=graceful
+spring.lifecycle.timeout-per-shutdown-phase=30s
+
+# 로드 밸런서·오케스트레이터가 쓸 헬스 체크
+management.endpoint.health.probes.enabled=true
+management.endpoints.web.exposure.include=health',
+ 'flowchart LR
+  lb{로드 밸런서} --> v1[서버 v1]
+  lb --> v2[서버 v2]
+  v1 -->|종료 신호| drain[요청 마무리]
+  drain --> stop[종료]', '- 배포 직후 헬스 체크가 통과한 뒤에만 이전 서버를 내린다.
+- 스키마 변경은 호환되는 단계로 나눠 여러 번에 배포한다.
+- 배포 중 오류율을 대시보드로 보고 이상하면 즉시 이전 버전으로 되돌린다.', '- **Q. 롤링과 블루그린의 차이는?**
+  - 롤링은 서버를 순차 교체해 자원이 적고, 블루그린은 새 환경 전환이라 롤백이 빠르지만 자원이 두 벌 든다.
+- **Q. 우아한 종료가 없으면 어떻게 되나?**
+  - 처리 중인 요청이 끊겨 사용자가 오류를 본다.',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/web/graceful-shutdown.html'),
 
 -- data/seed/concepts/spring/graphql-controller.md
 ('Spring for GraphQL 컨트롤러 (@QueryMapping)', 'spring', 'JUNIOR',
@@ -3520,6 +4411,7 @@ public class BookController {
         return authorService.find(book.authorId());
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-graphql/reference/controllers.html'),
 
 -- data/seed/concepts/spring/ioc-container-bean.md
@@ -3585,6 +4477,20 @@ public class GreetingController {
         this.greetingService = greetingService;
     }
 }',
+ 'flowchart TD
+A[설정·애너테이션] --> B[IoC 컨테이너]
+B --> C[빈 생성]
+C --> D[의존성 연결]
+D --> E[(빈 저장소)]
+E --> F[필요한 곳에 주입]', '- `@Service`·`@Component`를 붙이면 컨테이너가 빈으로 등록한다. 직접 `new`로 만든 객체는 빈이 아니다.
+- 외부 라이브러리 객체는 `@Configuration` 클래스의 `@Bean` 메서드로 등록한다.
+- 빈이 안 만들어지면 컴포넌트 스캔 범위(패키지)와 애너테이션 누락부터 확인한다.
+- 같은 타입 빈이 둘이면 `@Primary`나 이름으로 고른다.', '- **Q. IoC란 무엇인가요?**
+  - 객체 생성과 연결의 제어권을 코드가 아니라 컨테이너가 가지는 것이다.
+- **Q. 빈이란?**
+  - 스프링 컨테이너가 만들고 관리하는 객체다. 기본은 하나만 만들어 공유하는 싱글톤이다.
+- **Q. ApplicationContext와 BeanFactory의 차이는?**
+  - ApplicationContext가 BeanFactory에 이벤트, 메시지, 환경 설정 같은 기능을 더한 것이다. 보통 ApplicationContext를 쓴다.',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/basics.html'),
 
 -- data/seed/concepts/spring/layered-architecture.md
@@ -3664,6 +4570,23 @@ public class UserService {
         return UserResponse.from(user);
     }
 }',
+ 'flowchart TD
+A[클라이언트] --> B[Controller]
+B --> C[Service]
+C --> D[Mapper]
+D --> E[(DB)]
+E -.-> D
+D -.-> C
+C -.-> B
+B -.-> A', '- 컨트롤러는 요청 받기·검증·응답 변환만 하고, 규칙과 흐름은 서비스에 둔다.
+- 트랜잭션은 서비스 메서드에 건다. 컨트롤러나 매퍼에 걸지 않는다.
+- 컨트롤러가 매퍼를 직접 부르면 리뷰에서 서비스를 거치게 고치자고 한다.
+- 엔티티를 그대로 응답하지 않고 DTO로 바꿔 화면에 필요한 값만 내보낸다.', '- **Q. 계층을 왜 나누나요?**
+  - 책임을 분리해 변경 범위를 줄이고, 계층별로 따로 테스트하기 위해서다.
+- **Q. 서비스 계층이 하는 일은?**
+  - 업무 규칙을 담고 여러 매퍼 호출을 묶어 하나의 트랜잭션 단위로 처리한다.
+- **Q. 계층 사이 의존 방향은?**
+  - 위에서 아래로만 의존한다. 아래 계층이 위 계층을 알면 안 된다.',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html#beans-stereotype-annotations'),
 
 -- data/seed/concepts/spring/logging.md
@@ -3741,6 +4664,7 @@ logging:
     root: info
     com.vibenote: debug
     org.springframework.security: warn',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/features/logging.html'),
 
 -- data/seed/concepts/spring/mockito-bean.md
@@ -3853,6 +4777,7 @@ class CheckoutServiceTest {
         assertThat(checkoutService.pay(1L, 10000)).isEqualTo(5000);
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/testing/annotations/integration-spring/annotation-mockitobean.html'),
 
 -- data/seed/concepts/spring/modular-monolith.md
@@ -3947,6 +4872,7 @@ class ModularityTests {
         modules.forEach(System.out::println);
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-modulith/reference/fundamentals.html'),
 
 -- data/seed/concepts/spring/profile.md
@@ -4013,6 +4939,7 @@ public class MailConfig {
         return new SmtpMailSender();
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/environment.html'),
 
 -- data/seed/concepts/spring/resilience-retryable.md
@@ -4131,6 +5058,7 @@ class ConceptExplainService {
         return new RetryTemplate(policy).invoke(() -> llmGateway.call(code));
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/resilience.html'),
 
 -- data/seed/concepts/spring/rest-client.md
@@ -4221,6 +5149,7 @@ GithubApi api = HttpServiceProxyFactory
         .builderFor(RestClientAdapter.create(githubRestClient))
         .build()
         .createClient(GithubApi.class);',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/integration/rest-clients.html'),
 
 -- data/seed/concepts/spring/scheduled.md
@@ -4292,6 +5221,7 @@ public class CleanupJob {
     @Scheduled(fixedDelay = 60_000)   // 끝나고 1분 뒤 다시
     public void retryFailedNotifications() { ... }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/integration/scheduling.html#scheduling-annotation-support-scheduled'),
 
 -- data/seed/concepts/spring/spring-boot-test.md
@@ -4367,7 +5297,83 @@ class ConceptControllerTest {
                 .andExpect(jsonPath("$.name").value("AOP"));
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html'),
+
+-- data/seed/concepts/spring/structured-logging.md
+('구조화 로그 (JSON 로그)', 'spring', 'JUNIOR',
+ '구조화 로그는 로그 한 줄을 사람이 읽는 문장 대신 키와 값이 있는 JSON으로 남기는 방식이다. 기계가 필드로 검색·집계할 수 있어, 여러 서버의 로그를 한곳에 모아 볼 때 유리하다.',
+ '일기를 줄글로 쓰면 나중에 찾기 힘들지만, 표(날짜·기분·장소)로 쓰면 바로 찾아요. 구조화 로그가 표처럼 칸을 나눠 적은 로그예요.', '로그를 JSON으로 남겨 필드 단위로 검색한다. 부트의 `logging.structured.format.console`로 형식을 정하고, 요청 ID 같은 맥락 값을 MDC로 붙인다. 운영 레벨은 INFO 이상, 민감 정보는 제외한다.', '로그는 사람이 읽는 글이 아니라 기계가 질의하는 데이터로 설계한다. 필드 이름 규약, 상관 ID, 레벨 정책, 민감 정보 마스킹, 수집 비용을 함께 정해야 장애 때 로그가 쓸모 있다.',
+ '## 핵심
+- 일반 로그는 한 줄 문자열이라 "특정 사용자의 오류만" 같은 검색이 정규식에 의존한다. 구조화 로그는 `level`, `userId` 같은 필드로 바로 거른다.
+- 스프링 부트는 `logging.structured.format.console` 설정으로 콘솔 로그를 ECS·Logstash 같은 JSON 형식으로 바꿀 수 있다.
+- 로그 수준(레벨)은 ERROR·WARN·INFO·DEBUG·TRACE 순으로 상세해진다. 운영은 보통 INFO 이상만 남긴다.
+- 요청마다 요청 ID를 로그에 같이 남기면 한 요청의 흐름을 따라갈 수 있다(MDC).
+- 로그는 파일보다 표준 출력으로 내보내고 수집기가 모으는 구성이 컨테이너에서 흔하다.
+
+## 주의
+- 비밀번호·토큰·개인정보를 로그에 남기지 않는다.
+- DEBUG 로그를 운영에서 켜 두면 양이 폭증해 디스크와 비용이 늘어난다.',
+ '택배 송장을 떠올려 보세요. "홍길동 씨 물건이 어제 도착했어요"라고 글로 쓰면 찾기 어렵지만, 이름·날짜·상태 칸이 있는 송장은 칸만 보면 돼요.
+
+구조화 로그가 칸이 나뉜 송장 같아요. 예제는 로그 한 줄이 시간, 레벨, 메시지, 사용자 번호 칸으로 나뉜 JSON이에요. 컴퓨터가 "레벨이 ERROR인 줄만" 쉽게 골라낼 수 있어요.
+
+## 용어
+- **JSON 로그**: 로그 한 줄을 JSON 한 개로 남긴 거예요.
+- **로그 레벨**: 로그의 중요도예요. ERROR가 가장 심각해요.
+- **요청 ID**: 한 요청에서 나온 로그를 묶는 번호예요.
+
+## 언제 보게 되나
+- 서버가 여러 대가 되어 한곳에서 로그를 검색해야 할 때 만나요.
+- 장애 원인을 찾을 때 만나요.', '## 적용 방법
+1. 부트 설정에 `logging.structured.format.console=ecs`처럼 형식을 지정한다.
+2. 로그 호출은 평소처럼 SLF4J로 한다. 형식만 바뀐다.
+3. 요청 필터에서 `MDC.put("requestId", id)`로 맥락을 넣고, 응답 후 `MDC.clear()`로 비운다.
+4. 레벨은 패키지별로 `logging.level.com.example=DEBUG`처럼 조정한다.
+5. 개발 환경은 읽기 쉬운 일반 형식, 운영은 JSON처럼 프로파일로 나눈다.
+
+## 주의
+- 예외 스택 트레이스는 길어서 한 줄 JSON 안에 들어간다. 수집기가 줄 길이 제한이 없는지 확인한다.
+- 같은 정보를 필드와 메시지에 중복해 쓰면 양만 늘어난다.', '## 필드 규약
+팀이 필드 이름(`timestamp`, `level`, `traceId`, `userId`)을 정해야 서비스가 달라도 같은 질의로 검색된다. 표준 스키마(ECS 등)를 쓰면 도구와의 호환이 쉽다.
+
+## 비용과 가치
+로그는 저장·전송·색인 비용이 든다. 레벨 정책과 샘플링으로 양을 조절하고, 지표(metric)로 충분한 값은 로그로 남기지 않는다.
+
+## 보안
+민감 정보는 남기기 전에 마스킹한다. 로그 접근 권한도 운영 데이터와 같은 수준으로 관리한다. 요청 본문 전체를 기본으로 남기는 설정은 피한다.',
+ '// 로그 한 줄을 JSON 한 개로 남기는 작은 예제
+function log(level, message, fields = {}) {
+  const line = {
+    timestamp: new Date(0).toISOString(), // 예제를 고정하려고 0으로 둔다
+    level,
+    message,
+    ...fields,
+  };
+  console.log(JSON.stringify(line));
+}
+
+log("INFO", "퀴즈 제출", { requestId: "r-1", userId: 7, correct: true });
+log("ERROR", "점수 저장 실패", { requestId: "r-1", userId: 7 });
+
+// 필드로 거르기: ERROR만 골라낸다
+const lines = [
+  ''{"level":"INFO","userId":7}'',
+  ''{"level":"ERROR","userId":7}'',
+];
+const errors = lines.map(JSON.parse).filter((l) => l.level === "ERROR");
+console.log(errors.length); // 1',
+ 'flowchart LR
+  app[앱 JSON 로그] --> out[표준 출력]
+  out --> agent[수집기]
+  agent --> store[(로그 저장소)]
+  store --> search[검색·알림]', '- 모든 요청에 요청 ID를 붙이고 응답 헤더에도 돌려줘 문의 때 추적한다.
+- 새 로그 코드 리뷰에서 개인정보가 들어가는지 먼저 본다.
+- 운영 레벨을 바꿔야 할 때를 대비해 설정으로 조정 가능하게 둔다.', '- **Q. 구조화 로그의 장점은?**
+  - 필드로 검색·집계할 수 있어 여러 서버의 로그를 분석하기 쉽다.
+- **Q. 운영에서 DEBUG를 켜 두면 안 되는 이유는?**
+  - 양이 많아 성능·비용 문제가 생기고 민감 정보가 남을 위험이 커진다.',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/features/logging.html'),
 
 -- data/seed/concepts/spring/test-levels.md
 ('테스트 단계와 피라미드 (단위·통합·시스템·인수)', 'spring', 'BEGINNER',
@@ -4473,6 +5479,7 @@ class QuizFlowIntegrationTest {
         assertNotNull(context);
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/testing/integration.html'),
 
 -- data/seed/concepts/spring/testcontainers.md
@@ -4542,6 +5549,7 @@ class ConceptMapperTest {
         assertThat(result).allMatch(c -> c.status() == Status.PUBLISHED);
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/testing/testcontainers.html'),
 
 -- data/seed/concepts/spring/transaction-propagation.md
@@ -4603,6 +5611,7 @@ public class AuditService {
 
 @Transactional(rollbackFor = IOException.class)
 public void importFile(Path path) throws IOException { }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html'),
 
 -- data/seed/concepts/spring/transactional-event-listener.md
@@ -4677,6 +5686,7 @@ public class AnalysisStarter {
         worker.run(event.analysisId());
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/data-access/transaction/event.html'),
 
 -- data/seed/concepts/spring/transactional.md
@@ -4736,6 +5746,28 @@ public class OrderService {
         // checked 예외는 rollbackFor로 정하지 않으면 커밋된다
     }
 }',
+ 'sequenceDiagram
+participant S as 서비스 호출
+participant P as 트랜잭션 프록시
+participant M as 서비스 메서드
+participant D as DB
+S->>P: 메서드 호출
+P->>D: 트랜잭션 시작
+P->>M: 실행
+alt 정상 종료
+P->>D: COMMIT
+else 런타임 예외
+P->>D: ROLLBACK
+end
+P-->>S: 결과 또는 예외', '- 여러 테이블을 함께 바꾸는 서비스 메서드에 `@Transactional`을 걸어 전부 성공하거나 전부 취소되게 한다.
+- 조회만 하는 메서드에는 `readOnly = true`를 붙여 의도를 드러낸다.
+- 체크 예외는 기본으로 롤백되지 않는다. 필요하면 `rollbackFor`를 지정한다.
+- 같은 클래스 내부 호출과 `private` 메서드에는 적용되지 않는다.', '- **Q. @Transactional은 어떻게 동작하나요?**
+  - AOP 프록시가 메서드 앞뒤로 트랜잭션을 시작하고, 정상이면 커밋, 런타임 예외면 롤백한다.
+- **Q. 어떤 예외에서 롤백되나요?**
+  - 기본은 RuntimeException과 Error다. 체크 예외는 `rollbackFor`로 지정해야 한다.
+- **Q. 트랜잭션 경계는 어디에 두나요?**
+  - 보통 서비스 계층 메서드다. 한 업무 단위가 하나의 트랜잭션이 되게 한다.',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html'),
 
 -- data/seed/concepts/spring/value-annotation.md
@@ -4822,6 +5854,7 @@ class JwtSettings {
 app.jwt.secret=${JWT_SECRET}
 app.cors.origins=http://localhost:5173,https://vibenote.example
 # app.jwt.expire-minutes 는 적지 않아 기본값 30이 쓰인다',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/value-annotations.html'),
 
 -- ───────────── web ─────────────
@@ -4942,6 +5975,28 @@ loadDashboard().then(console.log);
 // { me: ''/api/users/me'', today: ''/api/review-plans/today'', unread: ''알림 서버 점검 중'' }
 forgotAwait().then(console.log); // undefined
 // 실제로는 undefined가 가장 먼저 찍힌다. forgotAwait는 아무 요청도 기다리지 않기 때문이다',
+ 'sequenceDiagram
+  participant F as async 함수
+  participant P as Promise
+  participant C as 호출한 쪽
+  C->>F: 함수 호출
+  F->>P: await 요청 보냄
+  F-->>C: 일단 Promise 반환 후 양보
+  Note over C,F: 기다리는 동안 다른 코드 실행
+  P-->>F: 결과 도착
+  alt 성공
+    F->>F: 다음 줄 계속
+  else 실패
+    F->>F: catch로 이동
+  end', '- 서로 상관없는 요청은 await를 줄줄이 쓰지 말고 Promise.all로 함께 보낸다.
+- await 호출은 try/catch나 공통 오류 처리로 감싸 실패 화면을 보여 준다.
+- async 함수는 항상 Promise를 반환하므로 호출한 쪽에서도 await나 then으로 받는다.
+- 반복문 안의 await는 순서대로 느리게 도니 병렬로 가능한지 먼저 따져 본다.', '- **Q. async/await는 Promise와 무엇이 다른가요?**
+  - 같은 Promise를 동기 코드처럼 읽히게 쓰는 문법이며, 내부 동작은 Promise 기반이다.
+- **Q. await는 스레드를 막나요?**
+  - 아니다. 함수만 잠시 멈추고 제어권을 돌려주므로 다른 코드는 계속 실행된다.
+- **Q. 요청 세 개를 빠르게 보내려면요?**
+  - 각각 await하지 않고 Promise.all로 동시에 시작해 한꺼번에 기다린다.',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises'),
 
 -- data/seed/concepts/web/bean-validation.md
@@ -5008,6 +6063,7 @@ public record SignupRequest(
 
 @PostMapping("/api/auth/signup")
 public ResponseEntity<Void> signup(@Valid @RequestBody SignupRequest req) { ... }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/validation/beanvalidation.html'),
 
 -- data/seed/concepts/web/cookie-session.md
@@ -5094,6 +6150,23 @@ async function loadMyCart() {
 
 // HttpOnly 쿠키는 스크립트에 보이지 않는다
 // shop.example 페이지에서 document.cookie를 읽으면 "lang=ko"만 나온다',
+ 'flowchart LR
+subgraph 세션 방식
+A[브라우저] -->|세션 ID 쿠키| B[서버]
+B --> C[(세션 저장소)]
+end
+subgraph 토큰 방식
+D[브라우저] -->|토큰 헤더| E[서버]
+E --> F[서명만 검증]
+end', '- 로그인 후 상태를 서버 메모리에 두면 서버를 늘릴 때 세션 공유 문제가 생긴다. 그래서 토큰이나 공용 저장소를 고민한다.
+- 쿠키에는 `HttpOnly`·`Secure`·`SameSite`를 붙여 탈취와 위조를 줄인다.
+- 세션 방식은 서버에서 바로 로그아웃시킬 수 있고, 토큰 방식은 만료 전까지 막기 어렵다. 이 차이로 방식을 고른다.
+- 쿠키 값에 비밀번호 같은 민감 정보를 직접 넣지 않는다.', '- **Q. 쿠키와 세션의 차이는?**
+  - 쿠키는 브라우저에 저장되고, 세션은 서버에 저장된다. 세션 ID만 쿠키로 오간다.
+- **Q. 세션 방식과 토큰 방식은 어떻게 고르나요?**
+  - 서버 상태를 둘 수 있고 즉시 로그아웃이 필요하면 세션, 서버 확장이 쉽고 여러 클라이언트에 쓰려면 토큰이다.
+- **Q. HttpOnly는 왜 쓰나요?**
+  - 자바스크립트가 쿠키를 읽지 못하게 해 XSS로 세션이 새는 것을 줄인다.',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/Cookies'),
 
 -- data/seed/concepts/web/cors.md
@@ -5157,6 +6230,25 @@ public class CorsConfig implements WebMvcConfigurer {
                 .allowCredentials(true);
     }
 }',
+ 'sequenceDiagram
+participant B as 브라우저
+participant S as API 서버
+B->>S: OPTIONS 사전 요청 (Origin)
+S-->>B: Access-Control-Allow-Origin
+alt 허용된 출처
+B->>S: 실제 요청
+S-->>B: 응답
+else 허용 안 됨
+Note over B: 브라우저가 응답을 막음
+end', '- 화면(5173)과 API(8080) 주소가 다르면 출처가 달라 CORS 오류가 난다. 개발에서는 프록시나 서버 설정으로 푼다.
+- 허용 출처는 `*` 대신 실제 화면 주소만 적는다. 쿠키를 쓰면 `*`는 쓸 수 없다.
+- 오류가 나면 서버 로그가 아니라 브라우저 콘솔과 응답 헤더를 먼저 본다.
+- Spring Security를 쓰면 CORS 설정을 보안 필터 쪽에도 켜야 사전 요청이 막히지 않는다.', '- **Q. CORS는 왜 있나요?**
+  - 다른 출처의 스크립트가 사용자 로그인 상태로 내 API를 마음대로 읽는 것을 막으려는 브라우저 정책이다.
+- **Q. 사전 요청(preflight)이란?**
+  - 실제 요청 전에 브라우저가 OPTIONS로 허용 여부를 묻는 요청이다. 헤더나 메서드가 단순하지 않을 때 보낸다.
+- **Q. CORS 오류는 서버가 막은 건가요?**
+  - 서버는 응답을 보내고, 허용 헤더가 없으면 브라우저가 응답을 못 읽게 막는다.',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc-cors.html'),
 
 -- data/seed/concepts/web/custom-validator.md
@@ -5269,6 +6361,7 @@ class CardController {
 class CardService {
     public String move(@AllowedCategory String category, @NotBlank String name) { return category + "/" + name; }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/validation/beanvalidation.html'),
 
 -- data/seed/concepts/web/dispatcher-servlet.md
@@ -5361,6 +6454,25 @@ class HelloController {
     @GetMapping("/hello")
     String hello() { return "hi"; }
 }',
+ 'sequenceDiagram
+participant C as 클라이언트
+participant D as 디스패처
+participant H as 매핑 탐색
+participant K as 컨트롤러
+C->>D: HTTP 요청
+D->>H: 처리할 핸들러 찾기
+H-->>D: 컨트롤러 메서드
+D->>K: 호출 (인자 바인딩)
+K-->>D: 반환값
+D-->>C: JSON 응답', '- 요청이 컨트롤러에 안 닿으면 URL 매핑, 메서드, 필터에서 막혔는지 순서대로 확인한다.
+- 컨트롤러는 DispatcherServlet이 호출해 주므로 직접 `new` 해서 쓰지 않는다.
+- 400이 나면 인자 바인딩과 검증 단계, 404면 핸들러 매핑 단계를 의심한다.
+- 디버깅할 때 컨트롤러 첫 줄에 중단점을 걸어 요청이 거기까지 오는지부터 본다.', '- **Q. DispatcherServlet이 하는 일은?**
+  - 모든 요청을 가장 먼저 받아 알맞은 핸들러를 찾아 호출하고 결과를 응답으로 만든다(프런트 컨트롤러).
+- **Q. 요청 처리 순서를 말해 보세요.**
+  - 핸들러 매핑 → 핸들러 어댑터가 호출 → 반환값을 메시지 컨버터로 JSON 변환 → 응답.
+- **Q. 필터와 DispatcherServlet 중 무엇이 먼저인가요?**
+  - 필터가 먼저다. 필터는 서블릿 앞, 인터셉터는 서블릿 안쪽에서 동작한다.',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet.html'),
 
 -- data/seed/concepts/web/fetch-api.md
@@ -5458,6 +6570,7 @@ globalThis.fetch = async (path, init) => {
 
 submitQuiz(1, 2).then(console.log); // { correct: true }
 submitQuiz(99, 1).catch((e) => console.log(e.message)); // 404 퀴즈를 찾을 수 없습니다',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/API/Fetch_API/Using_Fetch'),
 
 -- data/seed/concepts/web/filter-interceptor.md
@@ -5576,6 +6689,21 @@ class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(new RequestTimeInterceptor()).addPathPatterns("/api/**");
     }
 }',
+ 'flowchart LR
+A[요청] --> B[필터]
+B --> C[DispatcherServlet]
+C --> D[인터셉터 preHandle]
+D --> E[컨트롤러]
+E --> F[인터셉터 postHandle]
+F --> G[응답]', '- 인코딩, CORS, 인증 토큰 검사처럼 스프링 밖에서도 필요한 일은 필터에 둔다.
+- 로그인 사용자 확인, 실행 시간 로깅처럼 컨트롤러 정보가 필요한 일은 인터셉터에 둔다.
+- 필터에서 던진 예외는 `@RestControllerAdvice`가 못 받는다. 응답을 직접 써야 한다.
+- 인터셉터는 `addPathPatterns`로 적용 경로를 좁혀 불필요한 호출을 줄인다.', '- **Q. 필터와 인터셉터의 차이는?**
+  - 필터는 서블릿 컨테이너 기능으로 DispatcherServlet 앞에서 동작하고, 인터셉터는 스프링 MVC 안에서 컨트롤러 전후에 동작한다.
+- **Q. 어느 쪽이 먼저 실행되나요?**
+  - 요청은 필터 → 인터셉터 → 컨트롤러, 응답은 반대 방향이다.
+- **Q. 인증은 어디에 두나요?**
+  - 스프링 시큐리티는 필터로 구현한다. 요청이 컨트롤러에 닿기 전에 막아야 하기 때문이다.',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/filters.html'),
 
 -- data/seed/concepts/web/jackson-json.md
@@ -5635,6 +6763,7 @@ Jackson 2와 3이 함께 있으면 Jackson 2를 우선할지를 영역마다 따
         @JsonProperty("joinedAt") LocalDateTime createdAt) { }
 
 // 응답: {"id":1,"nickname":"vibecoder","joinedAt":"2026-11-18T10:00:00"}',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/features/json.html'),
 
 -- data/seed/concepts/web/mock-mvc.md
@@ -5740,6 +6869,7 @@ class TagControllerTest {
                 .andExpect(jsonPath("$.name").value("spring"));
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html'),
 
 -- data/seed/concepts/web/multipart-upload.md
@@ -5813,6 +6943,7 @@ spring:
     multipart:
       max-file-size: 2MB
       max-request-size: 3MB',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/multipart-forms.html'),
 
 -- data/seed/concepts/web/problem-detail.md
@@ -5909,7 +7040,84 @@ HTTP/1.1 404 Not Found
 Content-Type: application/problem+json
 
 {"type":"https://vibenote.example/problems/card-not-found","title":"카드를 찾을 수 없음","status":404,"detail":"카드 4번이 없습니다","code":"CARD_404"}',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html'),
+
+-- data/seed/concepts/web/rate-limit.md
+('레이트 리밋 (429 Too Many Requests)', 'web', 'JUNIOR',
+ '레이트 리밋은 같은 사용자나 IP가 일정 시간에 보낼 수 있는 요청 수를 제한하는 장치다. 한도를 넘으면 서버는 429 상태 코드로 거절하며, 무차별 대입 공격과 과도한 호출로부터 서비스를 지킨다.',
+ '놀이공원 입장 줄처럼 한 번에 들어오는 사람 수를 정해 두는 거예요. 너무 많이 몰리면 "잠시 후에 오세요(429)"라고 돌려보내요. 서버가 쓰러지지 않게 지키는 방법이에요.', '일정 시간 요청 수를 세어 초과하면 429와 `Retry-After`로 거절한다. 토큰 버킷이 흔한 방식이며 기준은 IP·사용자·API 키다. 로그인 같은 민감한 곳은 더 낮게 잡고, 서버가 여럿이면 공유 저장소로 센다.', '레이트 리밋은 보호와 공정성의 도구다. 한도 값, 기준 단위, 거절 시 클라이언트 안내, 분산 환경의 계수 일관성, 정상 트래픽 오탐을 함께 설계한다. 앱 안보다 앞단에서 막으면 자원이 덜 든다.',
+ '## 핵심
+- 시간당 요청 수 상한을 두고, 넘으면 처리하지 않고 HTTP 429를 돌려준다.
+- 응답에 `Retry-After` 헤더를 넣어 몇 초 뒤에 다시 시도하라고 알려 줄 수 있다.
+- 대표 알고리즘은 토큰 버킷이다. 버킷에 토큰이 일정 속도로 채워지고, 요청마다 토큰 하나를 쓴다. 비면 거절한다.
+- 제한 기준은 IP, 로그인 사용자, API 키 중 목적에 맞게 고른다.
+- 로그인·인증 코드 발송 같은 민감한 곳은 더 엄격히 제한한다.
+
+## 주의
+- IP만 기준으로 하면 같은 공유기를 쓰는 사용자가 함께 막힌다.
+- 서버가 여러 대면 각자 세는 한도가 따로 놀아서, 공유 저장소(Redis 등)나 앞단 게이트웨이에서 센다.',
+ '식당에서 한 사람이 음식을 100번 연달아 주문하면 주방이 마비돼요. 그래서 "1분에 5번까지만 주문 가능"이라고 규칙을 둬요. 6번째 주문은 "잠깐만요"라고 거절해요.
+
+서버에서는 이 거절 응답이 429예요. 예제는 토큰이 3개 든 주머니예요. 요청마다 하나씩 쓰고, 다 쓰면 거절해요. 시간이 지나면 토큰이 다시 채워져요.
+
+## 용어
+- **레이트 리밋**: 일정 시간 요청 수를 제한하는 거예요.
+- **429**: 요청이 너무 많다는 HTTP 상태 코드예요.
+- **토큰 버킷**: 토큰을 쓰고 채우는 방식으로 속도를 제한하는 알고리즘이에요.
+
+## 언제 보게 되나
+- 로그인 시도를 막을 때 만나요.
+- 외부 API를 호출하다 "너무 많은 요청" 오류를 받을 때 만나요.', '## 적용 방법
+1. 제한 단위를 정한다. 예: 로그인은 IP당 분당 5회, 일반 API는 사용자당 분당 100회.
+2. 필터나 인터셉터에서 요청 직전에 카운트를 확인한다.
+3. 초과하면 429와 `Retry-After`(초)를 응답하고, 본문에 이유를 짧게 적는다.
+4. 클라이언트는 429를 받으면 바로 재시도하지 않고 대기 후 점차 간격을 늘린다.
+5. 한도에 가까워지면 알 수 있게 남은 횟수 헤더를 내려 주기도 한다.
+
+## 주의
+- 429도 오류 응답이므로 오류 응답 형식을 일관되게 맞춘다.
+- 정상 사용자의 갑작스러운 몰림은 버킷 크기를 넉넉히 하면 흡수된다.', '## 알고리즘 선택
+고정 창은 구현이 쉽지만 창 경계에서 두 배가 몰릴 수 있다. 슬라이딩 창은 정확하나 저장이 더 든다. 토큰 버킷은 평균 속도를 제한하면서 짧은 몰림은 허용해 API에 잘 맞는다.
+
+## 분산 환경
+서버별 메모리로 세면 한도가 서버 수만큼 커진다. 공유 저장소의 원자적 증가 연산으로 세거나, 게이트웨이·프록시 계층에서 제한한다. 저장소 장애 시 막을지 열어 둘지(실패 정책)를 정한다.
+
+## 오탐과 우회
+프록시 뒤에서는 실제 클라이언트 IP를 신뢰할 헤더로만 읽어야 한다. 헤더를 그대로 믿으면 공격자가 값을 바꿔 한도를 피한다.',
+ 'class TokenBucket {
+  constructor(capacity, refillPerSec) {
+    this.capacity = capacity;
+    this.tokens = capacity;
+    this.refillPerSec = refillPerSec;
+    this.last = 0;
+  }
+  take(nowSec) {
+    const gained = (nowSec - this.last) * this.refillPerSec;
+    this.tokens = Math.min(this.capacity, this.tokens + gained);
+    this.last = nowSec;
+    if (this.tokens >= 1) {
+      this.tokens -= 1;
+      return { status: 200 };
+    }
+    return { status: 429, retryAfter: Math.ceil((1 - this.tokens) / this.refillPerSec) };
+  }
+}
+
+const bucket = new TokenBucket(3, 1); // 최대 3개, 초당 1개 충전
+for (let i = 0; i < 5; i++) console.log(bucket.take(0).status); // 200 200 200 429 429
+console.log(bucket.take(2).status);   // 2초 뒤 토큰이 채워져 200',
+ 'flowchart LR
+  req[요청] --> chk{토큰 남음}
+  chk -->|있음| ok[처리 200]
+  chk -->|없음| deny[429 거절]
+  deny --> retry[Retry-After 후 재시도]', '- 로그인·비밀번호 재설정 API에 별도의 엄격한 한도를 둔다.
+- 429 응답에 `Retry-After`를 넣고 클라이언트는 대기 후 재시도하도록 만든다.
+- 한도 값은 설정으로 빼서 운영 중 조정한다.', '- **Q. 429는 언제 쓰나?**
+  - 일정 시간 안에 보낸 요청이 한도를 넘었을 때 쓴다.
+- **Q. 서버가 여러 대일 때 레이트 리밋의 어려움은?**
+  - 서버마다 따로 세면 한도가 어긋나서 공유 저장소나 앞단에서 세어야 한다.',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429'),
 
 -- data/seed/concepts/web/request-binding.md
 ('요청 파라미터 바인딩 (@PathVariable·@RequestParam·@RequestBody)', 'web', 'BEGINNER',
@@ -5967,6 +7175,7 @@ public PageResponse<ConceptResponse> search(
 
 @PatchMapping("/api/posts/{id}")
 public PostResponse update(@PathVariable long id, @RequestBody PostUpdateRequest req) { ... }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/arguments.html'),
 
 -- data/seed/concepts/web/response-entity.md
@@ -6031,6 +7240,7 @@ public ResponseEntity<Void> delete(@PathVariable long id) {
     postService.delete(id);
     return ResponseEntity.noContent().build();
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/ResponseEntity.html'),
 
 -- data/seed/concepts/web/rest-controller-advice.md
@@ -6109,6 +7319,7 @@ public ProblemDetail handle(BusinessException e) {
     return pd;
 }
 // {"type":"about:blank","title":"요청을 처리할 수 없습니다","status":404,"detail":"...","code":"USER_404"}',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-exceptionhandler.html'),
 
 -- data/seed/concepts/web/rest-controller.md
@@ -6171,6 +7382,7 @@ public class PostController {
     @DeleteMapping("/{id}")
     public void delete(@PathVariable long id) { postService.delete(id); }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-requestmapping.html'),
 
 -- data/seed/concepts/web/rest-http-methods.md
@@ -6224,6 +7436,23 @@ POST   /api/posts               생성 (201 + Location)
 PATCH  /api/posts/42            일부 수정
 DELETE /api/posts/42            삭제 (204)
 POST   /api/posts/42/likes      하위 자원 생성 (좋아요)',
+ 'flowchart LR
+C[클라이언트] -->|GET| R[조회]
+C -->|POST| N[생성]
+C -->|PUT·PATCH| U[수정]
+C -->|DELETE| D[삭제]
+R --> S[(자원 /notes)]
+N --> S
+U --> S
+D --> S', '- 자원은 명사 복수형 경로(`/notes/{id}`)로, 동작은 HTTP 메서드로 나타낸다.
+- 조회 API는 데이터를 바꾸지 않게 만든다. GET으로 삭제하면 크롤러가 지운다.
+- 생성은 201과 `Location` 헤더, 삭제는 204처럼 상태 코드를 메서드에 맞춘다.
+- 코드 리뷰에서 `/getNotes`·`/deleteNote` 같은 동사 경로를 메서드로 바꾸자고 지적한다.', '- **Q. PUT과 PATCH의 차이는?**
+  - PUT은 자원 전체 교체, PATCH는 일부 수정이다. 둘 다 같은 요청을 반복해도 결과가 같게 설계한다.
+- **Q. 멱등성이란?**
+  - 같은 요청을 여러 번 보내도 결과가 한 번과 같은 성질이다. GET·PUT·DELETE는 멱등, POST는 아니다.
+- **Q. REST의 핵심 원칙은?**
+  - 자원을 URI로 나타내고 메서드로 행위를 표현하며, 요청마다 필요한 정보를 다 담는다(무상태).',
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc9110.html#section-9'),
 
 -- data/seed/concepts/web/springdoc-openapi.md
@@ -6287,6 +7516,7 @@ public class PostController {
 public record PostResponse(
         @Schema(description = "게시글 ID", example = "42") long id,
         @Schema(description = "제목", example = "MyBatis 질문") String title) { }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://springdoc.org/'),
 
 -- data/seed/concepts/web/sse.md
@@ -6362,6 +7592,7 @@ const source = new EventSource("/api/analyses/42/events");
 source.addEventListener("progress", (e) => {
   const { status, progress } = JSON.parse(e.data);
 });',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-async.html'),
 
 -- ───────────── security ─────────────
@@ -6419,6 +7650,20 @@ remember-me 로그인과 완전 인증을 같은 것으로 취급하면 민감�
 if (post.userId() != loginUserId) {
     throw new BusinessException(ErrorCode.FORBIDDEN);
 }',
+ 'flowchart LR
+A[요청] --> B{누구인가}
+B -->|인증 실패| C[401 Unauthorized]
+B -->|인증 성공| D{권한이 있나}
+D -->|권한 없음| E[403 Forbidden]
+D -->|권한 있음| F[요청 처리]', '- 로그인·토큰 검증은 인증, "이 사용자가 이 글을 지울 수 있나"는 인가로 구분해 코드를 나눈다.
+- 로그인 안 한 요청은 401, 로그인했지만 권한이 없으면 403으로 응답한다.
+- 화면에서 버튼을 숨기는 것만으로는 막은 게 아니다. 서버에서 반드시 권한을 확인한다.
+- 내 글만 수정할 수 있게 소유자 확인을 서비스에서 한다.', '- **Q. 인증과 인가의 차이는?**
+  - 인증은 누구인지 확인하는 것, 인가는 그 사람이 무엇을 할 수 있는지 확인하는 것이다.
+- **Q. 401과 403은 언제 쓰나요?**
+  - 신원을 모르면 401, 신원은 알지만 권한이 없으면 403이다.
+- **Q. 인가를 프런트에서만 하면 안 되는 이유는?**
+  - 요청은 화면을 거치지 않고 직접 보낼 수 있어서 서버 검사가 없으면 뚫린다.',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/authorization/architecture.html'),
 
 -- data/seed/concepts/security/authentication-principal.md
@@ -6517,6 +7762,7 @@ class MeController {
         return context.getAuthentication().getAuthorities().toString();
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html'),
 
 -- data/seed/concepts/security/authorize-http-requests.md
@@ -6597,6 +7843,7 @@ class AuthorizationConfig {
         return http.build();
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html'),
 
 -- data/seed/concepts/security/csrf.md
@@ -6662,7 +7909,103 @@ http.csrf(csrf -> csrf
 // 토큰은 지연 로딩이라 첫 요청에 쿠키가 없을 수 있다.
 // 토큰을 한 번 읽어 주는 필터를 추가한다 (공식 문서 Single-Page Applications 절)
 // 프론트: 상태를 바꾸는 요청마다 X-XSRF-TOKEN 헤더에 XSRF-TOKEN 쿠키 값을 담는다',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html'),
+
+-- data/seed/concepts/security/dependabot.md
+('Dependabot 경고와 업데이트 PR', 'security', 'JUNIOR',
+ 'Dependabot은 저장소가 쓰는 라이브러리에 알려진 취약점이 있으면 경고를 띄우고, 고쳐진 버전으로 올리는 PR을 자동으로 만들어 주는 GitHub 기능이다. 경고(alerts)와 버전 업데이트(version updates)는 따로 설정한다.',
+ 'Dependabot은 가게의 유통기한 점검원 같아요. 쓰고 있는 재료(라이브러리)에 문제가 알려지면 알려 주고, 새 재료로 바꾸는 주문서(PR)까지 만들어 줘요.', '취약점이 알려진 의존성을 경고하고 보안 업데이트 PR을 만든다. 버전 업데이트는 `dependabot.yml`로 주기를 정한다. CI 결과와 변경 내역을 보고 사람이 머지하며, 실제 영향 여부를 판단한다.', 'Dependabot은 의존성 위험 관리를 자동화하지만 판단은 사람 몫이다. 도달 가능성 평가, 주 버전 변경의 호환성 검증, PR 소음 관리, 우선순위 정책을 갖춰야 의미 있는 신호가 된다.',
+ '## 핵심
+- **Dependabot 경고**는 의존성 그래프에서 알려진 취약점(권고 데이터베이스)과 일치하는 라이브러리를 찾아 알린다.
+- **보안 업데이트**는 취약점이 있는 의존성을 고친 버전으로 올리는 PR을 자동으로 연다.
+- **버전 업데이트**는 취약점과 무관하게 정해진 주기로 새 버전 PR을 만든다. 저장소의 `dependabot.yml` 파일로 설정한다.
+- PR이 열리면 CI가 돌아 기존 테스트가 통과하는지 확인할 수 있다.
+
+## 주의
+- 경고가 곧 "내 코드가 공격받는다"는 뜻은 아니다. 취약한 기능을 실제로 쓰는지, 개발 도구에서만 쓰는지 판단해야 한다.
+- 업데이트 PR을 테스트 없이 합치면 호환성 문제가 생길 수 있다. 특히 주 버전(major) 변경은 동작이 달라질 수 있다.
+- PR이 너무 많이 열리면 묶음 설정(그룹)이나 주기로 줄인다.',
+ '우리 프로젝트는 남이 만든 부품(라이브러리)을 많이 써요. 어느 날 그 부품에 "이 버전은 위험해요"라는 소식이 나올 수 있어요. Dependabot이 그 소식을 알려 주고, 안전한 버전으로 바꾸는 요청서(PR)를 만들어요.
+
+요청서는 자동 승인이 아니에요. 테스트가 통과하는지 보고 사람이 합쳐요.
+
+## 용어
+- **의존성**: 내 프로젝트가 가져다 쓰는 외부 라이브러리예요.
+- **취약점**: 공격에 이용될 수 있는 약점이에요.
+- **PR**: 코드 변경을 합쳐 달라는 요청이에요.
+- **주 버전(major)**: 버전 숫자의 첫째 자리예요. 바뀌면 동작이 달라질 수 있어요.
+
+## 언제 보게 되나
+- GitHub 저장소 Security 탭이나 메일에 경고가 올 때 만나요.
+- `dependabot/npm_and_yarn/...` 이름의 PR이 열려 있을 때 보게 돼요.', '## 예제로 보는 쓰임
+1. 예제의 `advisories`는 취약점 권고를 흉내 낸 목록이다. "버전 4.17.21 미만"처럼 영향 범위가 있다.
+2. `isVulnerable`은 설치 버전이 그 범위 안인지 비교한다. 실제 도구가 하는 핵심 비교다.
+3. `dependabot.yml`은 주기·생태계를 정한다(예제의 주석 참고).
+4. 처리 순서: 경고 확인 → 업데이트 PR의 CI 확인 → 변경 내역 읽기 → 머지.
+
+## 주의
+- 버전 비교를 문자열로 하면 `10.0.0`이 `9.0.0`보다 작게 나온다. 숫자로 나눠 비교해야 한다.
+- 락 파일(`package-lock.json`)이 PR에서 함께 바뀌는지 확인한다. 설치 버전을 정하는 것은 락 파일이다.', '## 신호 대 잡음
+경고를 모두 같은 우선순위로 다루면 피로가 쌓인다. 심각도, 취약 기능의 도달 가능성, 운영 노출 여부로 분류하고, 개발 전용 의존성은 낮은 우선순위로 모아 처리한다.
+
+## 호환성 방어선
+업데이트 PR의 신뢰는 테스트가 만든다. 커버리지가 낮은 영역의 라이브러리는 올리기 전에 테스트를 보강하거나 단계적으로 올린다. 그룹 업데이트로 연관 패키지를 함께 올리면 중간 불일치를 줄인다.
+
+## 공급망 관점
+의존성 자동 업데이트는 새 코드를 저장소로 가져오는 경로이기도 하다. 변경 내역을 읽고, 전이 의존성의 갑작스러운 변화에 주의하며, 권한이 큰 CI 비밀을 PR 검증에 노출하지 않는다.
+
+## 피할 것
+- 경고 무시나 일괄 자동 머지.
+- 락 파일 없이 버전 범위만 믿는 것.',
+ '// 취약점 권고와 설치 버전을 비교하는 흉내
+const advisories = [
+  { name: "lodash", below: "4.17.21", severity: "high" },
+  { name: "axios", below: "1.6.0", severity: "moderate" },
+];
+const installed = { lodash: "4.17.15", axios: "1.7.2" };
+
+function parse(v) {
+  return v.split(".").map(Number);
+}
+function isLess(a, b) {          // 문자열이 아니라 숫자로 비교한다
+  const [x, y] = [parse(a), parse(b)];
+  for (let i = 0; i < 3; i++) {
+    if (x[i] !== y[i]) return x[i] < y[i];
+  }
+  return false;
+}
+function isVulnerable(adv) {
+  return isLess(installed[adv.name], adv.below);
+}
+
+for (const adv of advisories) {
+  if (isVulnerable(adv)) console.log(`경고: ${adv.name} ${installed[adv.name]} (${adv.severity})`);
+}
+// 경고: lodash 4.17.15 (high)
+
+// dependabot.yml (참고)
+// version: 2
+// updates:
+//   - package-ecosystem: "npm"
+//     directory: "/"
+//     schedule: { interval: "weekly" }',
+ 'flowchart LR
+  A[취약점 권고 공개] --> B[Dependabot 경고]
+  B --> C[업데이트 PR 자동 생성]
+  C --> D[CI 테스트]
+  D --> E{통과?}
+  E -->|예| F[리뷰 후 머지]
+  E -->|아니오| G[호환 문제 수정]', '- 경고가 오면 심각도·사용 여부를 보고 우선순위를 정하고, 보안 PR은 가능하면 빨리 처리한다.
+- 업데이트 PR은 변경 내역(릴리스 노트)과 CI 결과를 확인한 뒤 사람이 머지한다.
+- `dependabot.yml`로 주기(주 1회 등)와 묶음을 정해 PR 소음을 줄인다.
+- 개발 도구에서만 쓰는 라이브러리 경고는 위험이 낮아도 기록해 두고 정기 업데이트에 포함한다.', '- **Q. Dependabot 경고와 버전 업데이트의 차이는?**
+  - 경고·보안 업데이트는 알려진 취약점 때문에, 버전 업데이트는 정해진 주기로 새 버전을 따라가기 위해 PR을 만든다.
+- **Q. 경고가 뜨면 바로 올려도 되나요?**
+  - 테스트로 호환성을 확인하고, 주 버전 변경이면 변경 내역을 읽는다. 취약 기능 사용 여부도 평가한다.
+- **Q. 의존성 취약점에 대응하는 다른 수단은?**
+  - `npm audit` 같은 도구를 CI에서 돌리고, 락 파일로 설치 버전을 고정해 재현성을 확보한다.',
+ 'PUBLISHED', 'SEED', 'https://docs.github.com/en/code-security/dependabot/dependabot-alerts/about-dependabot-alerts'),
 
 -- data/seed/concepts/security/exception-handling.md
 ('인증·인가 실패 응답 (AuthenticationEntryPoint·AccessDeniedHandler)', 'security', 'JUNIOR',
@@ -6757,6 +8100,7 @@ class SecurityConfig {
         response.getWriter().write("{\\"code\\":\\"" + code + "\\"}");
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/architecture.html'),
 
 -- data/seed/concepts/security/jwt.md
@@ -6822,6 +8166,23 @@ if (token != null && jwtTokenProvider.isValid(token)) {
             new AuthUser(userId), null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
     SecurityContextHolder.getContext().setAuthentication(auth);
 }',
+ 'sequenceDiagram
+participant C as 클라이언트
+participant S as 서버
+C->>S: 로그인 (아이디·비밀번호)
+S->>S: 확인 후 서명해 JWT 발급
+S-->>C: JWT
+C->>S: 요청 + Authorization 헤더
+S->>S: 서명·만료 검증
+S-->>C: 응답', '- 로그인 성공 시 사용자 ID와 만료 시각을 담은 JWT를 서명해 내려준다.
+- 요청마다 필터가 `Authorization: Bearer` 헤더에서 토큰을 꺼내 서명과 만료를 검증한다.
+- JWT 본문은 암호화가 아니라 인코딩이라 누구나 읽는다. 비밀번호 같은 값을 넣지 않는다.
+- 서명 키는 환경 변수로 받고 코드나 저장소에 두지 않는다.', '- **Q. JWT의 구성은?**
+  - 헤더·페이로드·서명 세 부분을 점으로 이어 붙인다. 서명으로 위조를 막는다.
+- **Q. JWT는 안전한가요?**
+  - 서명이 있어 변조는 막지만 내용은 누구나 읽을 수 있다. 짧은 만료와 HTTPS가 필요하다.
+- **Q. 발급한 JWT를 취소할 수 있나요?**
+  - 서버가 상태를 안 두므로 만료 전에는 어렵다. 짧은 만료와 refresh 토큰, 차단 목록으로 보완한다.',
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc7519'),
 
 -- data/seed/concepts/security/method-security.md
@@ -6892,6 +8253,7 @@ public class AdminConceptService {
 
 @PreAuthorize("#userId == authentication.principal.id")
 public ProfileResponse getMyProfile(long userId) { ... }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html'),
 
 -- data/seed/concepts/security/oauth2-login.md
@@ -6996,6 +8358,7 @@ class SocialLoginConfig {
         };
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/oauth2/login/core.html'),
 
 -- data/seed/concepts/security/password-encoder.md
@@ -7087,7 +8450,87 @@ public class PasswordHashTour {
         System.out.println(delegating.matches("quiz-master-77", first));                // true
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html'),
+
+-- data/seed/concepts/security/push-protection.md
+('푸시 보호 (Push protection)', 'security', 'BEGINNER',
+ '푸시 보호는 키·토큰처럼 보이는 값이 든 커밋을 GitHub에 올리는 순간 막아 주는 기능이다. 이미 올라간 뒤에 알리는 비밀 스캔과 달리, 올리기 전에 차단해 유출 자체를 줄인다.',
+ '푸시 보호는 우체통 앞의 검사원 같아요. 편지(코드)에 열쇠가 들어 있으면 부치기 전에 "잠깐, 이거 넣으면 안 돼요" 하고 막아 줘요.', '푸시 때 비밀 형식이 있으면 거부한다. 값을 빼고 환경 변수화한 뒤 커밋을 고쳐 다시 올린다. 우회는 사유를 남기고 최소화한다. 알려진 형식만 잡으므로 다른 장치와 같이 쓴다.', '푸시 보호는 유출 경로를 좁히는 사전 차단 장치다. 탐지 범위가 알려진 형식에 한정되므로 키 권한 최소화·만료·사후 스캔과 층을 이룬다. 우회 정책과 거짓 경보 처리 절차를 팀 규칙으로 둔다.',
+ '## 핵심
+- `git push` 때 GitHub가 올라가는 내용에 알려진 형식의 비밀이 있는지 검사하고, 있으면 푸시를 거부하며 어느 파일·줄인지 알려 준다.
+- 막힌 뒤의 올바른 대응은 값을 코드에서 빼고 환경 변수로 옮긴 뒤 다시 커밋하는 것이다. 이미 로컬 커밋에 들어갔다면 그 커밋을 고쳐야 통과한다.
+- 정말 문제없는 값(가짜 테스트 키 등)이면 사유를 골라 우회할 수 있다. 우회 기록은 남는다.
+- 공개 저장소에서는 기본으로 제공되고, 비공개 저장소는 설정에 따라 켠다.
+
+## 주의
+- 푸시 보호는 알려진 형식만 찾는다. 임의의 비밀번호 문자열은 놓칠 수 있다.
+- 키를 쓰던 시점부터 로컬에 이미 있었다면 그 키가 다른 곳(로그·메신저)으로 샜는지는 따로 확인한다.
+- 우회 버튼은 마지막 수단이다. 습관적으로 누르면 장치의 의미가 사라진다.',
+ '편지를 부치려는데 우체국 직원이 봉투를 훑어봐요. 안에 집 열쇠가 있으면 "이건 보내지 마세요" 하고 돌려줘요. 푸시 보호가 이 직원이에요.
+
+돌려받으면 열쇠를 편지에서 빼고 다시 보내면 돼요. 코드에서는 키를 `.env`나 환경 변수로 옮겨요.
+
+## 용어
+- **푸시**: 내 커밋을 GitHub로 올리는 일이에요.
+- **푸시 보호**: 비밀이 든 푸시를 막는 기능이에요.
+- **환경 변수**: 코드 밖에 두는 설정 값이에요.
+- **우회**: 경고를 알고도 그냥 올리는 일이에요.
+
+## 언제 보게 되나
+- `git push` 했는데 "비밀이 감지되었다"며 거부될 때 만나요.
+- AI가 예시 키를 코드에 넣었을 때 보게 돼요.', '## 예제로 보는 쓰임
+1. 예제의 `canPush`는 푸시 전에 변경 줄을 검사하는 흉내다. 비밀 모양이 있으면 막는다.
+2. 막히면 `fixLine`처럼 값을 환경 변수 읽기로 바꾼다.
+3. 고친 뒤 다시 `canPush`를 통과하는지 확인한다.
+4. 로컬 커밋에 이미 값이 있다면 마지막 커밋이면 `git commit --amend`로, 더 이전이면 해당 커밋을 고친 뒤 올린다(이 저장소는 force push 금지 규칙이므로 푸시 전에 고친다).
+
+## 주의
+- 푸시 보호가 통과했다고 안전하다는 뜻은 아니다. 일반 문자열 비밀번호는 못 잡는다.
+- 우회 사유를 "테스트 값"으로 고르고 실제 키를 올리는 일이 없어야 한다.', '## 층으로 막는다
+사전(푸시 보호·커밋 전 hook), 사후(저장소 스캔), 영향 축소(키 권한·만료)가 서로 다른 실패를 덮는다. 푸시 보호는 서버 쪽이므로 로컬 hook이 꺼진 PC에서도 동작한다는 점이 장점이다.
+
+## 우회 정책
+우회가 가능해야 거짓 경보로 개발이 멈추지 않지만, 우회가 쉬우면 장치가 무의미하다. 사유 기록·알림·주기적 검토로 균형을 잡는다.
+
+## 한계를 인지한다
+커스텀 형식 비밀(사내 토큰)은 별도 패턴 등록이 필요하다. 형식이 알려지지 않은 비밀은 구조적으로 막지 못하므로 비밀을 코드에 두지 않는 규칙 자체가 본질이다.
+
+## 피할 것
+- "푸시 보호가 있으니 괜찮다"는 판단으로 키 관리 규칙을 느슨하게 하는 것.
+- 우회 사유를 형식적으로 고르는 것.',
+ '// 푸시 전에 변경된 줄을 검사하는 흉내
+const secretPattern = /(KEY|SECRET|TOKEN)\\s*=\\s*["'']?[A-Za-z0-9_\\-]{16,}/;
+
+function canPush(changedLines) {
+  const blocked = changedLines.filter((l) => secretPattern.test(l));
+  return { ok: blocked.length === 0, blocked };
+}
+
+const before = [''const apiKey = "x"'', "OPENAI_API_KEY=sk-demo-0123456789abcdef"];
+console.log(canPush(before).ok); // false
+
+// 값을 코드에서 빼고 환경 변수에서 읽게 고친다
+function fixLine() {
+  return "const apiKey = process.env.OPENAI_API_KEY;";
+}
+const after = [fixLine()];
+console.log(canPush(after).ok); // true',
+ 'flowchart LR
+  A[git push] --> B{비밀 있나?}
+  B -->|없음| C[저장소에 반영]
+  B -->|있음| D[푸시 거부]
+  D --> E[값 제거·환경 변수화]
+  E --> A', '- 푸시가 막히면 메시지의 파일·줄을 확인해 값을 코드에서 빼고 환경 변수로 바꾼다.
+- 로컬 커밋에 이미 들어간 값은 그 커밋을 고쳐 다시 만들고, 이미 어딘가에 쓰인 키라면 폐기도 한다.
+- 테스트용 가짜 키는 처음부터 진짜처럼 보이지 않는 형식(`test-key` 등)으로 쓴다.
+- 우회할 때는 사유를 정확히 고르고, 팀 규칙에 맞게 리뷰어에게 알린다.', '- **Q. 비밀 스캔과 푸시 보호는 무엇이 다른가요?**
+  - 스캔은 이미 저장소에 있는 값을 찾아 알리는 사후 탐지, 푸시 보호는 올리는 순간 막는 사전 차단이다.
+- **Q. 푸시 보호만 켜면 충분한가요?**
+  - 아니다. 알려진 형식만 찾으므로 `.gitignore`, 환경 변수 규칙, 키 권한 최소화와 같이 쓴다.
+- **Q. 막힌 푸시를 어떻게 해결하나요?**
+  - 값을 제거하고 환경 변수로 옮긴 뒤 비밀이 든 커밋을 고쳐 다시 푸시한다.',
+ 'PUBLISHED', 'SEED', 'https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection'),
 
 -- data/seed/concepts/security/refresh-token.md
 ('Refresh 토큰과 Access 토큰 재발급', 'security', 'JUNIOR',
@@ -7168,7 +8611,112 @@ Cache-Control: no-store
 Pragma: no-cache
 
 {"error":"invalid_grant"}',
+ 'sequenceDiagram
+participant C as 클라이언트
+participant S as 서버
+C->>S: 요청 + access 토큰
+S-->>C: 401 (만료)
+C->>S: refresh 토큰으로 재발급 요청
+S->>S: refresh 토큰 확인
+S-->>C: 새 access 토큰
+C->>S: 원래 요청 다시 보냄
+S-->>C: 정상 응답', '- access 토큰은 짧게(분 단위), refresh 토큰은 길게(일 단위) 만든다.
+- 클라이언트는 401을 받으면 한 번만 재발급을 시도하고, 실패하면 로그인 화면으로 보낸다.
+- refresh 토큰은 서버에 저장해 로그아웃 때 폐기할 수 있게 한다.
+- refresh 토큰은 `HttpOnly` 쿠키처럼 스크립트가 읽지 못하는 곳에 둔다.', '- **Q. refresh 토큰을 왜 쓰나요?**
+  - access 토큰을 짧게 해 탈취 피해를 줄이면서도 사용자가 자주 다시 로그인하지 않게 하려는 것이다.
+- **Q. refresh 토큰이 탈취되면?**
+  - 서버 저장소에서 폐기하고, 재발급 때마다 새 refresh 토큰으로 바꾸는 회전 방식으로 피해를 줄인다.
+- **Q. 재발급 요청이 동시에 여러 개 오면?**
+  - 한 번만 재발급하고 나머지는 그 결과를 기다리게 해 중복 호출을 막는다.',
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc6749'),
+
+-- data/seed/concepts/security/secret-leak-response.md
+('비밀 값이 저장소에 올라갔을 때 (키 회수와 비밀 스캔)', 'security', 'JUNIOR',
+ 'API 키·비밀번호가 저장소에 올라가면 코드를 지워도 커밋 기록에 남아 있다. 가장 먼저 할 일은 기록을 지우는 것이 아니라 그 키를 서비스에서 폐기하고 새로 발급하는 것이다. GitHub의 비밀 스캔은 이런 값을 찾아 알려 준다.',
+ '열쇠 사진을 인터넷에 올렸다면 사진을 지워도 소용없어요. 이미 본 사람이 있을 수 있으니, 열쇠 자물쇠를 바꿔야 해요. 키는 폐기하고 새로 받는 거예요.', '올라간 비밀은 유출로 본다. 폐기·재발급이 우선이고, 환경 변수 이전과 사용 기록 점검이 뒤따른다. 기록 삭제는 보조 수단이다. 비밀 스캔과 `.gitignore`로 재발을 막는다.', '유출 대응의 원칙은 "비밀의 수명을 끝낸다"이다. 기록 재작성은 노출 면적을 줄일 뿐 회수가 아니다. 대응 순서와 담당을 미리 정해 두고, 예방(스캔·푸시 보호)과 탐지(사용 기록)를 함께 설계한다.',
+ '## 핵심
+- 올라간 순간 유출된 것으로 본다. 공개 저장소라면 자동 수집 도구가 몇 분 안에 긁어 갈 수 있다.
+- 대응 순서: ① 키를 발급한 서비스에서 폐기(회수)하고 새 키를 만든다 ② 새 키를 환경 변수·비밀 저장소로 옮긴다 ③ 사용 기록에서 남용 흔적을 확인한다 ④ 필요하면 기록에서 값을 지우고 재발방지 설정을 한다.
+- GitHub 비밀 스캔(secret scanning)은 저장소의 알려진 형식의 키를 찾아 경고한다.
+- `.gitignore`에 `.env`를 넣고, 예시는 `.env.example`에 값 없이 둔다.
+
+## 주의
+- 마지막 커밋에서 파일을 지우거나 `git revert`를 해도 이전 커밋에 값이 그대로 남는다. 기록을 다시 써서 지워도 이미 복제·캐시된 사본은 회수되지 않는다.
+- 회수 전에 기록 정리부터 하면 그동안 키가 계속 유효해 위험하다.
+- 새 키도 같은 실수로 다시 올리지 않게 hook·스캔 같은 장치를 같이 둔다.',
+ '집 열쇠를 찍은 사진을 단체방에 올렸다고 생각해 봐요. 사진을 지워도 누군가 이미 저장했을 수 있어요. 그래서 할 일은 사진 지우기가 아니라 자물쇠를 바꾸는 거예요.
+
+저장소도 같아요. 키를 올렸다면 파일을 지우기 전에, 그 키를 만든 서비스 사이트에 들어가서 키를 끄고 새 키를 받아요. 그다음 새 키는 코드가 아니라 환경 변수에 넣어요.
+
+## 용어
+- **폐기(회수)**: 키를 더 쓰지 못하게 서비스에서 끄는 일이에요.
+- **재발급**: 새 키를 다시 받는 일이에요.
+- **환경 변수**: 코드 밖에서 값을 넘겨주는 방법이에요.
+- **비밀 스캔**: 저장소에서 키처럼 생긴 값을 찾아 알려 주는 기능이에요.
+
+## 언제 보게 되나
+- 저장소에 경고 메일이 왔을 때 만나요.
+- AI가 만든 코드에 예시 키가 그대로 박혀 있을 때 보게 돼요.', '## 예제로 보는 쓰임
+1. 예제의 `looksLikeSecret`은 줄에서 `KEY=긴 값` 모양을 찾는 아주 단순한 검사다. 실제 비밀 스캔은 서비스별 키 형식을 알고 있어 훨씬 정확하다.
+2. 찾은 줄은 값을 가려서 출력한다(`mask`). 로그에 키가 다시 남지 않게 하려는 것이다.
+3. `.env.example`에는 이름만 있고 값이 비어 있어 검사에 걸리지 않는다.
+4. 실제 대응: 서비스 콘솔에서 폐기 → 새 키를 CI 비밀 설정·배포 환경 변수에 등록 → 코드는 `process.env`로 읽기.
+
+## 주의
+- 기록에서 값을 지우는 도구를 써도 팀원의 로컬 복제본과 포크에는 남아 있다. 회수가 우선이다.
+- 로그·스크린샷·이슈 본문에 키가 붙는 경우도 같은 유출로 본다.
+- 거짓 경보(테스트용 가짜 키)는 사유를 적고 닫아 경고 피로를 줄인다.', '## 회수 우선, 정리는 보조
+키의 유효 기간이 곧 위험 기간이다. 폐기·재발급으로 그 기간을 끝내는 것이 유일한 확실한 대응이고, 기록 재작성은 이후 노출을 줄이는 보조 수단이다. 키를 쓰는 곳이 많으면 새 키 배포 순서(새 키 배포 → 검증 → 옛 키 폐기)를 정해 서비스 중단을 피한다.
+
+## 탐지와 예방을 겹친다
+저장소 스캔은 사후 탐지, 푸시 보호와 커밋 전 hook은 사전 차단이다. 어느 하나만으로는 새는 경로(로컬 로그, CI 출력, 붙여 넣은 대화)를 다 막지 못한다. 키는 가능하면 범위(권한)를 좁히고 만료를 두어 유출 피해를 줄인다.
+
+## 절차를 문서로 둔다
+누가 폐기 권한을 갖는지, 어떤 서비스에 어떤 키가 쓰이는지 목록이 없으면 유출 때 지연된다. 키 인벤토리와 대응 절차를 평소에 둔다.
+
+## 피할 것
+- 기록 정리 후 "끝났다"고 판단하는 것.
+- 새 키를 같은 방식(코드 안)에 다시 넣는 것.',
+ '// 아주 단순한 비밀 스캔 흉내: 이름=긴 값 모양의 줄을 찾는다
+const lines = [
+  "PORT=8080",
+  "OPENAI_API_KEY=sk-demo-0123456789abcdefABCDEF",
+  "DB_PASSWORD=",
+  "# 예시는 값 없이 둔다",
+];
+
+const pattern = /^([A-Z0-9_]*(KEY|SECRET|TOKEN|PASSWORD)[A-Z0-9_]*)=(.{12,})$/;
+
+function mask(value) {
+  return value.slice(0, 3) + "*".repeat(Math.max(0, value.length - 3));
+}
+
+function looksLikeSecret(line) {
+  const m = pattern.exec(line);
+  return m ? { name: m[1], masked: mask(m[3]) } : null;
+}
+
+for (const line of lines) {
+  const hit = looksLikeSecret(line);
+  if (hit) console.log("의심:", hit.name, hit.masked);
+}
+// 의심: OPENAI_API_KEY sk-*****************************',
+ 'flowchart TD
+  A[키 유출 발견] --> B[서비스에서 키 폐기]
+  B --> C[새 키 발급]
+  C --> D[환경 변수로 교체]
+  D --> E[사용 기록 점검]
+  E --> F[재발 방지 설정]', '- 유출을 알면 사람을 찾기 전에 먼저 키부터 폐기한다. 폐기는 되돌릴 수 있지만 유출은 되돌릴 수 없다.
+- 키를 쓰던 서버·CI에 새 키를 배포한 뒤 옛 키를 완전히 끈다.
+- 공개 저장소는 GitHub 비밀 스캔 경고를 켜 두고, 경고가 오면 거짓 경보인지 확인한 뒤 닫는다.
+- AI에게 코드를 시킬 때 키를 대화에 붙여 넣지 않는다. 환경 변수 이름만 알려 준다.', '- **Q. 실수로 키를 커밋했습니다. 첫 번째로 무엇을 하나요?**
+  - 그 키를 발급한 서비스에서 즉시 폐기하고 새로 발급한다. 기록 정리는 그다음이다.
+- **Q. 파일을 지우고 다시 커밋하면 안전한가요?**
+  - 아니다. 이전 커밋 기록에 값이 남고 복제된 사본도 있다.
+- **Q. 재발을 막으려면?**
+  - `.gitignore`·`.env.example` 규칙, 커밋 전 hook, 서버 쪽 비밀 스캔과 푸시 보호를 같이 쓴다.',
+ 'PUBLISHED', 'SEED', 'https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning'),
 
 -- data/seed/concepts/security/secret-management.md
 ('비밀 값 관리 (환경 변수로 키 받기)', 'security', 'JUNIOR',
@@ -7251,6 +8799,7 @@ java -jar demo.jar
 
 # 저장소 밖 파일 위치를 더할 때는 명령줄 인자로 준다
 java -jar demo.jar --spring.config.additional-location=optional:file:/etc/demo/secret.properties',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/features/external-config.html'),
 
 -- data/seed/concepts/security/security-filter-chain.md
@@ -7317,6 +8866,20 @@ public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilte
         .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
     return http.build();
 }',
+ 'flowchart LR
+A[요청] --> B[CORS 필터]
+B --> C[CSRF 필터]
+C --> D[JWT 검증 필터]
+D --> E[인가 필터]
+E --> F[DispatcherServlet]', '- JWT 검증 필터는 `addFilterBefore`로 로그인 폼 필터 앞에 끼워 넣는다.
+- 필터 순서가 틀리면 인증 정보가 없는 채로 인가 검사가 돌아 모든 요청이 403이 된다.
+- 공개 경로(로그인·문서)는 `permitAll`로 열고 나머지는 `authenticated`로 닫는다.
+- 401·403 응답 모양은 `AuthenticationEntryPoint`·`AccessDeniedHandler`로 맞춘다.', '- **Q. SecurityFilterChain이란?**
+  - 요청이 컨트롤러에 닿기 전에 지나는 보안 필터들의 줄이다. 빈으로 등록해 설정한다.
+- **Q. 필터 순서가 중요한 이유는?**
+  - 앞 필터가 만든 인증 정보를 뒤 필터가 쓰기 때문이다. 인증 필터는 인가 필터보다 앞에 있어야 한다.
+- **Q. 커스텀 JWT 필터는 어디에 두나요?**
+  - 보통 `UsernamePasswordAuthenticationFilter` 앞에 둔다.',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/architecture.html'),
 
 -- data/seed/concepts/security/security-headers.md
@@ -7403,6 +8966,7 @@ class ApiHeaderConfig {
         return http.build();
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/exploits/headers.html'),
 
 -- data/seed/concepts/security/security-test.md
@@ -7506,6 +9070,7 @@ class ArticleSecurityTest {
                 .andExpect(status().isCreated());
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/test/method.html'),
 
 -- data/seed/concepts/security/session-management.md
@@ -7594,6 +9159,7 @@ class SessionConfig {
         return new HttpSessionEventPublisher();
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html'),
 
 -- data/seed/concepts/security/threat-model.md
@@ -7693,6 +9259,7 @@ entries:
     requirements:
       - 키는 서버 환경변수로만 두고 프런트엔드로 보내지 않음
       - 사용자별 호출 한도',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc3552.html'),
 
 -- data/seed/concepts/security/xss.md
@@ -7791,6 +9358,7 @@ const safeHref = computed(() => {
   <div v-html="safeExplanation"></div>
   <a :href="safeHref">참고 링크</a>
 </template>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS'),
 
 -- ───────────── mybatis ─────────────
@@ -7861,6 +9429,7 @@ public interface FollowMapper {
             """)
     List<FollowerRow> findFollowers(long userId);
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/java-api.html'),
 
 -- data/seed/concepts/mybatis/association-collection.md
@@ -7942,6 +9511,7 @@ AI가 만든 매퍼 XML의 `<resultMap>` 안에서 `<association>`·`<collection
     WHERE b.id = #{id}
   </select>
 </mapper>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/sqlmap-xml.html'),
 
 -- data/seed/concepts/mybatis/dynamic-sql.md
@@ -8004,6 +9574,7 @@ MyBatis 3는 이전 버전보다 익혀야 할 엘리먼트를 절반 이하로 
     </if>
   </where>
 </select>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/dynamic-sql.html'),
 
 -- data/seed/concepts/mybatis/foreach-batch.md
@@ -8074,6 +9645,7 @@ MyBatis 3는 동적 SQL 엘리먼트를 `if`·`choose`·`trim`·`foreach` 정도
     </foreach>
   </insert>
 </mapper>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/dynamic-sql.html'),
 
 -- data/seed/concepts/mybatis/generated-keys.md
@@ -8132,6 +9704,7 @@ MyBatis는 키 생성을 직접 하지 않고 JDBC 드라이버의 `getGenerated
 PostInsert param = new PostInsert(userId, req.title());
 int rows = postMapper.insert(param);   // rows = 1 (행 수)
 long newId = param.getId();            // 생성된 id',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/sqlmap-xml.html'),
 
 -- data/seed/concepts/mybatis/hash-vs-dollar.md
@@ -8195,6 +9768,7 @@ MyBatis는 `#{}`를 PreparedStatement 파라미터로 만들어, 안전한 바�
     <otherwise>created_at DESC</otherwise>
   </choose>
 </select>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/sqlmap-xml.html'),
 
 -- data/seed/concepts/mybatis/mapper-xml.md
@@ -8254,6 +9828,7 @@ public interface PostMapper {
     SELECT id, user_id, title, created_at FROM posts WHERE id = #{id}
   </select>
 </mapper>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/getting-started.html'),
 
 -- data/seed/concepts/mybatis/mybatis-test.md
@@ -8351,6 +9926,7 @@ class TagMapperTest {
         // 테스트가 끝나면 롤백되어 다음 테스트에는 남지 않는다
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/spring-boot-starter/mybatis-spring-boot-test-autoconfigure/'),
 
 -- data/seed/concepts/mybatis/n-plus-one.md
@@ -8438,6 +10014,7 @@ class TagMapperTest {
   <result property="username" column="username"/>
   <result property="email" column="email"/>
 </resultMap>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/sqlmap-xml.html'),
 
 -- data/seed/concepts/mybatis/paging.md
@@ -8509,6 +10086,7 @@ SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 �
 long total = conceptMapper.count(query);
 List<Concept> items = conceptMapper.findPage(query);   // query.offset() = (page - 1) * size
 return new PageResponse<>(items, total, query.page(), query.size());',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/sqlmap-xml.html'),
 
 -- data/seed/concepts/mybatis/param-annotation.md
@@ -8587,6 +10165,7 @@ interface ArticleMapper {
     @Update("UPDATE articles SET title = #{title} WHERE id = #{id}")
     int updateTitle(@Param("id") long id, @Param("title") String title);
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/java-api.html'),
 
 -- data/seed/concepts/mybatis/result-map.md
@@ -8657,6 +10236,7 @@ association·collection 중첩 단계에는 제한이 없어서 하나의 result
   LEFT JOIN comments c ON c.post_id = p.id
   WHERE p.id = #{id}
 </select>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/sqlmap-xml.html#Result_Maps'),
 
 -- data/seed/concepts/mybatis/spring-boot-starter.md
@@ -8715,6 +10295,7 @@ mybatis:
   configuration:
     map-underscore-to-camel-case: true
     default-fetch-size: 100',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/spring-boot-starter/mybatis-spring-boot-autoconfigure/'),
 
 -- data/seed/concepts/mybatis/sql-include.md
@@ -8786,6 +10367,7 @@ MyBatis는 SQL을 개발자가 직접 쓰게 하는 대신, 반복을 줄일 도
     ORDER BY p.created_at DESC
   </select>
 </mapper>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/sqlmap-xml.html'),
 
 -- data/seed/concepts/mybatis/type-handler.md
@@ -8858,6 +10440,7 @@ MyBatis는 구문이 실행될 때까지 데이터 타입을 모르고, DB 메�
 
 <result property="steps" column="steps" javaType="com.example.FlowStep[]"
         typeHandler="com.example.common.mybatis.JsonTypeHandler"/>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/configuration.html#typeHandlers'),
 
 -- ───────────── vue ─────────────
@@ -8950,6 +10533,7 @@ const { data, error } = useFetch(() => `/api/posts/${props.id}`);
   <pre v-else-if="data">{{ data }}</pre>
   <p v-else>불러오는 중...</p>
 </template>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/reusability/composables'),
 
 -- data/seed/concepts/vue/computed-watch.md
@@ -9015,6 +10599,7 @@ watch(keyword, async (value) => {
   concepts.value = await fetchConcepts({ keyword: value });
 });
 </script>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/essentials/watchers'),
 
 -- data/seed/concepts/vue/dynamic-route-matching.md
@@ -9090,6 +10675,24 @@ watch(
   { immediate: true },
 );
 </script>',
+ 'sequenceDiagram
+  participant U as 사용자
+  participant R as 라우터
+  participant V as 화면 컴포넌트
+  U->>R: /users/42 주소 이동
+  R->>R: /users/:id 규칙과 맞춤
+  R->>V: params.id = 42 전달
+  V-->>U: 42번 사용자 화면 표시
+  U->>R: /users/43 이동
+  R->>V: 같은 컴포넌트에 params만 바뀜', '- 목록과 상세는 /posts, /posts/:id처럼 경로를 나누고 상세는 params로 대상을 구분한다.
+- params가 바뀌어도 컴포넌트는 재사용되므로 watch나 가드로 데이터를 다시 불러온다.
+- params 값은 문자열이라 숫자로 쓰려면 변환하고, 잘못된 값은 오류 화면으로 보낸다.
+- 정의되지 않은 주소는 catch-all 경로로 404 화면을 보여 준다.', '- **Q. 동적 라우트 매칭이 무엇인가요?**
+  - 경로 일부를 :id 같은 자리표시자로 두고 실제 주소의 값을 params로 받는 방식이다.
+- **Q. 같은 경로에서 id만 바뀌면 화면이 갱신되지 않아요. 왜죠?**
+  - 컴포넌트가 재사용되어 생성 훅이 다시 안 돌기 때문이다. params를 watch해서 다시 불러온다.
+- **Q. params와 query는 어떻게 구분하나요?**
+  - params는 경로의 일부로 대상을 정하고, query는 정렬·검색 같은 선택 조건에 쓴다.',
  'PUBLISHED', 'SEED', 'https://router.vuejs.org/guide/essentials/dynamic-matching.html'),
 
 -- data/seed/concepts/vue/event-modifiers.md
@@ -9169,6 +10772,7 @@ function clear(reason, event) {
   <button type="button" @click.ctrl.exact="clear(''ctrl'', $event)">Ctrl+클릭</button>
   <p>{{ message }}</p>
 </template>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/essentials/event-handling'),
 
 -- data/seed/concepts/vue/lazy-route.md
@@ -9251,6 +10855,7 @@ export default defineConfig({
     },
   },
 })',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://router.vuejs.org/guide/advanced/lazy-loading.html'),
 
 -- data/seed/concepts/vue/lifecycle-hooks.md
@@ -9322,6 +10927,7 @@ onMounted(() => {
 
 onUnmounted(() => clearInterval(timer)); // 화면을 떠나면 멈춘다
 </script>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/api/composition-api-lifecycle'),
 
 -- data/seed/concepts/vue/navigation-guards.md
@@ -9382,6 +10988,7 @@ router.beforeEach((to) => {
 
 // 라우트 정의
 const routes = [{ path: "/analyses", component: AnalysisList, meta: { requiresAuth: true } }];',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://router.vuejs.org/guide/advanced/navigation-guards.html'),
 
 -- data/seed/concepts/vue/pinia-store.md
@@ -9452,6 +11059,21 @@ export const useAuthStore = defineStore("auth", () => {
 
   return { user, isLoggedIn, login, logout };
 });',
+ 'flowchart LR
+  A[컴포넌트 A] -->|액션 호출| S[(Pinia 스토어)]
+  B[컴포넌트 B] -->|액션 호출| S
+  S -->|상태 변경| ST[state]
+  ST --> G[getters 계산]
+  G --> A
+  G --> B', '- 여러 화면이 함께 쓰는 값(로그인 사용자, 장바구니)만 스토어에 두고, 한 화면 안 값은 컴포넌트에 둔다.
+- API 호출과 상태 변경은 액션에 모아 컴포넌트는 호출만 하게 한다.
+- 스토어에서 값을 꺼내 구조 분해할 때는 storeToRefs를 쓴다.
+- 새로고침에도 남겨야 하는 값만 따로 저장하고, 스토어 전체를 저장하지 않는다.', '- **Q. Pinia는 왜 쓰나요?**
+  - 여러 컴포넌트가 공유하는 상태를 한 곳에 두고 같은 규칙으로 읽고 바꾸기 위해서다.
+- **Q. state·getters·actions는 각각 무엇인가요?**
+  - 상태 데이터, 상태에서 계산한 값, 상태를 바꾸는 동작이다.
+- **Q. 모든 상태를 스토어에 넣으면 안 되는 이유는요?**
+  - 전역이 되면 어디서 바뀌는지 추적하기 어렵고 결합이 커지므로 공유가 필요한 것만 둔다.',
  'PUBLISHED', 'SEED', 'https://pinia.vuejs.org/core-concepts/'),
 
 -- data/seed/concepts/vue/props-emit.md
@@ -9521,6 +11143,19 @@ const emit = defineEmits(["wish"]);
 
 <!-- 부모 -->
 <ConceptItem v-for="c in concepts" :key="c.id" :concept="c" @wish="toggleWish" />',
+ 'flowchart TD
+  P[부모 컴포넌트] -->|props 아래로| C[자식 컴포넌트]
+  C -->|emit 위로| P
+  P --> S[(부모의 상태)]
+  C -.->|직접 수정은 안 함| S', '- 자식은 props를 읽기만 하고, 바꾸고 싶으면 이벤트를 emit해서 부모가 상태를 바꾸게 한다.
+- defineProps와 defineEmits에 타입이나 검증을 적어 컴포넌트의 입출력을 한눈에 보이게 한다.
+- 이벤트 이름은 "무엇이 일어났나"로 짓고(예: save, select) 부모가 처리 방법을 정한다.
+- props가 너무 많아지면 객체 하나로 묶거나 컴포넌트를 나눌 신호로 본다.', '- **Q. props와 emit의 데이터 흐름을 설명해 보세요.**
+  - 데이터는 부모에서 자식으로 props로 내려가고, 변화는 자식에서 부모로 이벤트로 올라간다.
+- **Q. 자식에서 props를 직접 바꾸면 안 되는 이유는요?**
+  - 데이터 출처가 둘이 되어 흐름을 추적하기 어렵고, 부모 상태와 어긋나기 때문이다.
+- **Q. 깊은 컴포넌트까지 값을 넘길 때는 어떻게 하나요?**
+  - props 연쇄가 길어지면 provide/inject나 스토어 같은 대안을 고려한다.',
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/components/props'),
 
 -- data/seed/concepts/vue/provide-inject.md
@@ -9604,6 +11239,7 @@ const { errors } = inject(FormKey);
   <slot />
   <p v-if="errors[props.name]" class="error">{{ errors[props.name] }}</p>
 </template>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/components/provide-inject'),
 
 -- data/seed/concepts/vue/reactivity.md
@@ -9675,6 +11311,23 @@ function add(text) {
   <p>할 일 {{ count }}개</p>
   <button @click="add(''새 할 일'')">추가</button>
 </template>',
+ 'sequenceDiagram
+  participant T as 템플릿
+  participant R as ref 값
+  participant E as 이벤트
+  T->>R: 화면을 그리며 값을 읽음
+  Note over T,R: 읽은 곳을 기억함
+  E->>R: count.value 변경
+  R-->>T: 이 값을 쓴 곳만 다시 그리게 알림
+  T->>R: 새 값으로 다시 그림', '- 숫자·문자열 같은 단일 값은 ref, 여러 필드를 묶은 객체는 reactive나 ref 객체로 둔다.
+- 스크립트에서는 .value로 읽고 쓰고, 템플릿에서는 .value 없이 쓴다.
+- reactive 객체를 구조 분해하면 반응성이 끊기니 toRefs나 속성 접근을 쓴다.
+- 값에서 파생되는 것은 따로 저장하지 말고 computed로 만든다.', '- **Q. ref와 reactive는 언제 각각 쓰나요?**
+  - 기본값 하나는 ref, 관련 필드 묶음은 reactive를 쓰되 한 가지로 통일하면 읽기 쉽다.
+- **Q. 왜 ref에는 .value가 필요한가요?**
+  - 값을 감싼 객체를 읽고 쓸 때 변화를 추적하려고 접근 지점을 만든 것이다.
+- **Q. 구조 분해하면 반응성이 사라지는 이유는요?**
+  - 속성 값을 그냥 복사해서 가져오므로 원래 객체와 연결이 끊기기 때문이다.',
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/essentials/reactivity-fundamentals'),
 
 -- data/seed/concepts/vue/router-link.md
@@ -9765,6 +11418,7 @@ function goAbout() {
     <RouterView />
   </main>
 </template>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://router.vuejs.org/guide/'),
 
 -- data/seed/concepts/vue/slots.md
@@ -9842,6 +11496,7 @@ AI가 만든 모달, 카드, 레이아웃 컴포넌트에서 `<slot />`과 부�
 <DataList :items="concepts">
   <template #default="{ item }">{{ item.name }} · {{ item.difficulty }}</template>
 </DataList>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/components/slots'),
 
 -- data/seed/concepts/vue/store-to-refs.md
@@ -9903,6 +11558,7 @@ const { logout } = store;                         // 액션은 그대로
   <span v-if="isLoggedIn">{{ user.nickname }}</span>
   <button v-if="isLoggedIn" @click="logout">로그아웃</button>
 </template>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://pinia.vuejs.org/core-concepts/#Destructuring-from-a-Store'),
 
 -- data/seed/concepts/vue/template-ref.md
@@ -9967,6 +11623,7 @@ onMounted(() => {
 <template>
   <input ref="search" type="search" placeholder="개념 검색" />
 </template>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/essentials/template-refs'),
 
 -- data/seed/concepts/vue/v-html-sanitize.md
@@ -10038,6 +11695,7 @@ const safeHtml = computed(() => DOMPurify.sanitize(marked.parse(props.source)))
   <h2>{{ props.source.split(''\\n'')[0] }}</h2>
   <article v-html="safeHtml"></article>
 </template>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/best-practices/security'),
 
 -- data/seed/concepts/vue/v-if-v-for-key.md
@@ -10104,6 +11762,7 @@ const published = computed(() => props.concepts.filter((c) => c.status === "PUBL
     </li>
   </ul>
 </template>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/essentials/list'),
 
 -- data/seed/concepts/vue/v-model.md
@@ -10176,6 +11835,7 @@ const keyword = ref("");
   <SearchInput v-model="keyword" />
   <p>검색어: {{ keyword }}</p>
 </template>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/components/v-model'),
 
 -- ───────────── database ─────────────
@@ -10272,7 +11932,85 @@ SELECT TABLE_NAME, COLUMN_NAME, COLLATION_NAME
 FROM INFORMATION_SCHEMA.COLUMNS
 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (''users'', ''share_links'')
 ORDER BY TABLE_NAME, ORDINAL_POSITION;',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/charset-unicode-sets.html'),
+
+-- data/seed/concepts/database/connection-pool.md
+('커넥션 풀 (HikariCP)', 'database', 'JUNIOR',
+ '커넥션 풀은 DB 연결을 미리 몇 개 만들어 두고 빌려 쓰고 돌려주는 장치다. 요청마다 연결을 새로 맺는 비용을 줄이고 동시 연결 수에 상한을 두며, 스프링 부트의 기본 풀은 HikariCP다.',
+ '커넥션 풀은 식당의 정해진 개수의 테이블 같아요. 손님(요청)이 오면 빈 테이블을 쓰고 식사가 끝나면 비워 줘요. 테이블이 다 찼으면 손님은 줄을 서요.', '풀이 연결을 재사용하고 `maximum-pool-size`로 동시 연결을 제한한다. 모두 사용 중이면 `connection-timeout`까지 기다리다 실패한다. 트랜잭션 범위를 짧게 유지하고 풀 크기는 DB 한계와 서버 수를 보고 정한다.', '풀 고갈은 대개 풀이 작아서가 아니라 연결을 오래 쥐는 코드 때문이다. 크기를 늘리기 전에 트랜잭션 범위, 느린 쿼리, 외부 호출 위치를 먼저 본다. 풀 합계는 DB의 최대 연결 수 아래에 둔다.',
+ '## 핵심
+- DB 연결을 맺는 일은 비싸다. 풀은 연결을 미리 만들어 두었다가 요청이 오면 빌려주고, 끝나면 돌려받아 재사용한다.
+- 풀 크기(`maximum-pool-size`)가 동시에 쓸 수 있는 연결 수의 상한이다. 부트의 HikariCP 기본값은 10이다.
+- 풀의 연결이 모두 사용 중이면 새 요청은 기다리고, 대기 시간(`connection-timeout`)을 넘기면 오류가 난다.
+- `@Transactional` 메서드는 시작할 때 연결을 빌려 끝날 때 돌려준다. 메서드가 길수록 연결을 오래 쥐고 있다.
+- 풀 크기는 DB가 감당하는 연결 수를 넘지 않게 정한다. 서버가 여러 대면 합계를 따진다.
+
+## 주의
+- 풀을 무작정 키우면 DB가 오히려 느려진다. 동시에 처리할 수 있는 양에는 한계가 있다.
+- 트랜잭션 안에서 외부 API를 부르면 응답을 기다리는 동안 연결을 점유해 풀이 말라 버린다.',
+ 'DB에 말을 걸려면 전화선(연결)이 필요한데, 선을 새로 까는 데 시간이 걸려요. 그래서 전화선 10개를 미리 깔아 두고 필요할 때 빌려 써요. 다 쓰면 돌려놔요.
+
+10개를 다 쓰는 중이면 11번째 손님은 기다려요. 너무 오래 기다리면 "연결을 못 얻었어요" 오류가 나요. 예제는 연결 2개짜리 작은 풀로 이 흐름을 흉내 내요.
+
+## 용어
+- **연결(커넥션)**: 앱과 DB 사이의 통로예요.
+- **풀 크기**: 동시에 쓸 수 있는 연결의 최대 개수예요.
+- **대기 시간**: 빈 연결이 나기를 기다리는 한도예요.
+
+## 언제 보게 되나
+- 사용자가 몰릴 때 "연결을 얻지 못했다"는 오류를 만나요.
+- 설정 파일에서 `hikari` 옵션을 볼 때 만나요.', '## 설정과 점검
+1. 스프링 부트 기본 설정으로 HikariCP가 붙는다. 조정은 `spring.datasource.hikari.maximum-pool-size`, `connection-timeout`에서 한다.
+2. 대기 오류가 나면 풀 크기를 올리기 전에 어느 코드가 연결을 오래 쥐는지 본다.
+3. `@Transactional`은 필요한 범위만 감싼다. 트랜잭션 안에서 외부 API 호출·파일 처리를 하지 않는다.
+4. 느린 쿼리는 인덱스로 줄이면 연결 점유 시간이 줄어든다.
+5. 메트릭(활성·대기 연결 수)을 모니터링해 풀이 가득 차는지 본다.
+
+## 주의
+- 서버 3대가 각각 풀 크기 10이면 DB는 연결 30개를 받는다. 합계가 DB 한도를 넘지 않게 한다.
+- 오래 쓰는 연결은 DB·방화벽이 끊을 수 있어 `max-lifetime`을 DB 설정보다 짧게 둔다.', '## 크기 정하기
+풀 크기는 클수록 좋지 않다. DB의 코어·디스크가 동시에 처리하는 양이 한계라, 작은 풀이 대기열로 부하를 걸러 주는 편이 처리량에 유리한 경우가 많다. 부하 테스트로 대기 시간과 처리량을 보고 조정한다.
+
+## 고갈의 원인 추적
+풀 고갈은 증상이다. 느린 쿼리, 긴 트랜잭션, 트랜잭션 안 외부 호출, 연결 누수(반환 안 함)를 순서대로 본다. 누수 감지 옵션으로 오래 쥔 연결의 호출 위치를 찾을 수 있다.
+
+## 가상 스레드와의 관계
+요청 스레드가 늘어도 연결 수는 풀이 정한다. 스레드를 늘린다고 DB 처리량이 늘지 않으므로 풀 상한이 사실상 동시 DB 작업의 한도다.',
+ '// 연결 2개짜리 풀을 흉내 낸 예제
+class Pool {
+  constructor(size) {
+    this.free = Array.from({ length: size }, (_, i) => `conn-${i + 1}`);
+    this.waiting = [];
+  }
+  acquire() {
+    if (this.free.length > 0) return this.free.pop();
+    return null; // 빈 연결이 없으면 기다려야 한다
+  }
+  release(conn) {
+    this.free.push(conn);
+  }
+}
+
+const pool = new Pool(2);
+const a = pool.acquire();
+const b = pool.acquire();
+const c = pool.acquire();
+console.log(a, b, c);          // conn-2 conn-1 null
+pool.release(a);               // 하나 돌려주면
+console.log(pool.acquire());   // conn-2',
+ 'flowchart LR
+  req[요청] --> pool{커넥션 풀}
+  pool -->|빈 연결 있음| use[연결 사용]
+  pool -->|모두 사용 중| wait[대기]
+  use --> db[(DB)]
+  use -->|반환| pool', '- 트랜잭션 범위를 서비스 메서드 단위로 짧게 유지하는지 리뷰에서 본다.
+- 풀 설정 변경은 DB 최대 연결 수와 서버 대수와 함께 검토한다.
+- 대기 오류가 나면 느린 쿼리 로그와 풀 메트릭을 같이 본다.', '- **Q. 커넥션 풀을 쓰는 이유는?**
+  - 연결 생성 비용을 줄이고 동시 연결 수에 상한을 두기 위해서다.
+- **Q. 풀 크기를 크게 하면 항상 좋은가?**
+  - 아니다. DB가 감당할 한계가 있어 오히려 느려질 수 있다.',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/data/sql.html'),
 
 -- data/seed/concepts/database/constraints-default-check.md
 ('제약 조건 (NOT NULL·DEFAULT·CHECK)', 'database', 'BEGINNER',
@@ -10371,7 +12109,78 @@ SELECT CONSTRAINT_NAME, CHECK_CLAUSE
 FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS
 WHERE CONSTRAINT_SCHEMA = DATABASE()
 ORDER BY CONSTRAINT_NAME;',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/create-table-check-constraints.html'),
+
+-- data/seed/concepts/database/cursor-pagination.md
+('커서 기반 페이지네이션 (오프셋과 비교)', 'database', 'SENIOR',
+ '오프셋 페이징은 앞의 N건을 건너뛰고 읽어서 뒤 페이지로 갈수록 느리고, 목록이 바뀌면 항목이 중복되거나 빠진다. 커서 페이징은 마지막으로 본 항목의 위치값을 기준으로 다음을 읽어 이 두 문제를 줄인다.',
+ '오프셋은 책에서 "앞의 1000쪽을 넘기고 읽어 줘"라고 하는 것이고, 커서는 "책갈피 꽂은 곳부터 읽어 줘"라고 하는 거예요. 책갈피가 훨씬 빨라요.', '오프셋은 깊어질수록 느리고 목록 변경 시 중복·누락이 생긴다. 커서는 마지막 항목의 키를 조건에 걸어 인덱스로 바로 찾는다. 정렬 키가 유일해야 하므로 ID를 함께 쓰고, 응답에 다음 커서를 담는다.', '커서 페이징은 위치를 번호가 아닌 값으로 가리켜 일정한 비용과 안정적인 순회를 얻는 대신 임의 페이지 이동을 포기한다. 정렬 키 유일성, 커서 노출·검증, 총 개수 필요성을 따져 고른다.',
+ '## 핵심
+- 오프셋 방식은 `LIMIT 20 OFFSET 10000`처럼 쓴다. DB가 앞의 10000건을 읽고 버리므로 깊은 페이지가 느리다.
+- 커서 방식은 `WHERE id < :마지막id ORDER BY id DESC LIMIT 20`처럼 마지막 항목의 키를 조건으로 건다. 인덱스를 타서 깊이와 상관없이 일정하다.
+- 커서는 보통 클라이언트가 다음 요청에 돌려주는 값(마지막 ID나 정렬 키)이다.
+- 커서 방식은 "다음"만 자연스럽다. 7페이지로 바로 점프하는 번호 이동은 어렵다.
+- 스프링 데이터는 이런 방식을 스크롤(Scroll) API로 지원한다.
+
+## 주의
+- 정렬 기준이 유일하지 않으면(예: 같은 시각의 항목이 여러 개) 항목이 빠지거나 중복된다. ID 같은 유일한 값을 보조 정렬로 함께 쓴다.
+- 커서 값은 클라이언트가 바꿀 수 있으므로 서버에서 형식을 검증한다.',
+ '무한 스크롤 화면을 생각해 보세요. 맨 아래에 닿으면 다음 글이 더 나와요. 이때 서버가 "지금 마지막으로 보낸 글이 몇 번이었지?"를 기억해 그 다음부터 보내요. 그 "마지막 글 번호"가 커서예요.
+
+오프셋 방식은 "앞의 글 100개는 건너뛰고 보내 줘"예요. 건너뛸 글이 많아질수록 서버가 힘들어요. 새 글이 올라오면 같은 글이 또 보일 수도 있어요.
+
+## 용어
+- **커서**: 다음 데이터를 읽기 시작할 위치를 가리키는 값이에요.
+- **오프셋**: 앞에서 몇 건을 건너뛸지 정하는 숫자예요.
+- **무한 스크롤**: 아래로 내리면 계속 이어서 불러오는 화면이에요.
+
+## 언제 보게 되나
+- 피드·알림·댓글처럼 계속 쌓이는 목록을 만들 때 만나요.
+- 페이지가 깊어질수록 목록 API가 느려질 때 만나요.', '## 쿼리 모양
+1. 첫 요청: `SELECT ... ORDER BY id DESC LIMIT 21`. 하나 더(21개) 읽어 다음 페이지 유무를 안다.
+2. 응답: 20개와 `nextCursor`(마지막 항목 id), 다음이 있는지 표시를 준다.
+3. 다음 요청: `WHERE id < :cursor ORDER BY id DESC LIMIT 21`.
+4. 정렬이 시각 기준이면 `(created_at, id)` 두 값을 커서로 쓰고 복합 인덱스를 둔다.
+5. 총 개수가 필요 없으면 `COUNT`도 생략해 비용을 아낀다.
+
+## 주의
+- 정렬 기준 컬럼에 인덱스가 없으면 커서여도 느리다.
+- 삭제된 항목이 커서일 수 있으므로 "그 항목의 값보다 작은 것" 조건처럼 값 비교로 짠다.', '## 선택 기준
+관리자 화면처럼 번호 이동과 전체 개수가 필요하면 오프셋이 낫고, 데이터가 크고 빠르게 쌓이며 "더 보기"만 있으면 커서가 맞다. 둘은 사용자 경험의 차이다.
+
+## 설계 포인트
+- 정렬 키는 불변이고 유일해야 한다. 수정으로 값이 바뀌는 컬럼(수정일)을 단독 키로 쓰면 항목이 옮겨 다닌다.
+- 커서는 불투명한 문자열(인코딩)로 내려주어 내부 구조를 숨기고 바뀌어도 호환되게 한다.
+- 정렬 방향이 바뀌거나 필터가 바뀌면 이전 커서는 무효로 처리한다.
+- 복합 정렬은 `(a, b)` 비교를 인덱스 순서와 맞춰야 범위 스캔이 된다.',
+ 'const rows = Array.from({ length: 10 }, (_, i) => ({ id: i + 1 })).reverse(); // id 10..1
+
+function page(afterId, size) {
+  const filtered = afterId == null ? rows : rows.filter((r) => r.id < afterId);
+  const items = filtered.slice(0, size + 1); // 하나 더 읽어 다음 유무 확인
+  const hasNext = items.length > size;
+  const picked = items.slice(0, size);
+  const nextCursor = hasNext ? picked[picked.length - 1].id : null;
+  return { ids: picked.map((r) => r.id), nextCursor };
+}
+
+const first = page(null, 4);
+console.log(first);                       // { ids: [10,9,8,7], nextCursor: 7 }
+const second = page(first.nextCursor, 4);
+console.log(second);                      // { ids: [6,5,4,3], nextCursor: 3 }
+console.log(page(second.nextCursor, 4));  // { ids: [2,1], nextCursor: null }',
+ 'flowchart LR
+  c1[요청 1] --> r1[20건 + nextCursor]
+  r1 --> c2[요청 2 cursor]
+  c2 --> r2[다음 20건 + nextCursor]
+  r2 --> c3[요청 3 cursor]', '- 목록 API 응답에 `items`, `nextCursor`, `hasNext`를 둔다.
+- 정렬 컬럼과 보조 키(id)에 맞는 복합 인덱스가 있는지 `EXPLAIN`으로 확인한다.
+- 페이지 번호 UI가 필요한지 기획과 먼저 합의한다.', '- **Q. 오프셋 페이징이 느린 이유는?**
+  - 앞의 N건을 읽고 버려야 해서 깊은 페이지일수록 읽는 양이 늘어난다.
+- **Q. 커서 방식의 단점은?**
+  - 임의 페이지로 바로 이동하기 어렵고 정렬 키가 유일해야 한다.',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-data/commons/reference/repositories/scrolling.html'),
 
 -- data/seed/concepts/database/datetime-types.md
 ('날짜·시간 타입 (DATETIME·TIMESTAMP)', 'database', 'BEGINNER',
@@ -10459,6 +12268,7 @@ FROM study_logs WHERE badge_until IS NOT NULL;
 
 -- badge_until을 TIMESTAMP로 만들었다면 2099년 값은 범위 밖이라 들어가지 않는다
 -- ALTER TABLE study_logs MODIFY badge_until TIMESTAMP NULL;  -- 기존 2099년 값 때문에 실패',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/datetime.html'),
 
 -- data/seed/concepts/database/erd-relationships.md
@@ -10571,6 +12381,7 @@ erDiagram
         bigint concept_id PK, FK
         datetime created_at
     }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/workbench/en/wb-relationship-tools.html'),
 
 -- data/seed/concepts/database/explain.md
@@ -10656,6 +12467,7 @@ WHERE status = ''DONE'' ORDER BY created_at DESC;
 -- 단계 구조는 트리 형식으로, 실제 행 수와 시간은 ANALYZE로
 EXPLAIN FORMAT=TREE SELECT id, title FROM analyses WHERE user_id = 1;
 EXPLAIN ANALYZE SELECT id, title FROM analyses WHERE user_id = 1 ORDER BY created_at DESC;',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/explain-output.html'),
 
 -- data/seed/concepts/database/group-by-aggregate.md
@@ -10759,6 +12571,7 @@ SELECT COUNT(*) AS n, SUM(score) AS s, MAX(score) AS m FROM quiz_attempts WHERE 
 
 -- 상태별 개수와 마지막 합계 줄
 SELECT status, COUNT(*) AS cnt FROM review_plans GROUP BY status WITH ROLLUP;',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/aggregate-functions.html'),
 
 -- data/seed/concepts/database/index.md
@@ -10854,6 +12667,20 @@ EXPLAIN SELECT user_id, concept_id FROM review_plans WHERE plan_date = ''2026-12
 -- 지우기 전에 옵티마이저에게서만 숨겨 보고 되돌린다
 ALTER TABLE review_plans ALTER INDEX idx_review_plans_user_status_date INVISIBLE;
 ALTER TABLE review_plans ALTER INDEX idx_review_plans_user_status_date VISIBLE;',
+ 'flowchart TD
+  Q[WHERE email = 값] --> R[루트 노드]
+  R -->|범위 비교| M[중간 노드]
+  M -->|범위 비교| L[리프 노드]
+  L -->|행 위치| T[(테이블 행)]
+  Q -.->|인덱스 없으면| S[테이블 전체 훑기]', '- 자주 조회하는 WHERE·JOIN·ORDER BY 컬럼에 인덱스를 만들고, 만든 뒤 EXPLAIN으로 실제로 쓰이는지 확인한다.
+- 복합 인덱스는 같음 조건 컬럼을 앞에, 범위 조건 컬럼을 뒤에 둔다.
+- 인덱스는 쓰기를 느리게 하므로 쓰지 않는 인덱스는 리뷰에서 정리한다.
+- 컬럼에 함수를 씌우거나 앞부분 와일드카드로 찾으면 인덱스가 안 타니 쿼리를 고친다.', '- **Q. 인덱스는 왜 빠른가요?**
+  - 책 색인처럼 정렬된 트리에서 값을 찾아가서 전체를 읽지 않고 필요한 행만 간다.
+- **Q. 인덱스를 많이 만들면 안 되는 이유는요?**
+  - 삽입·수정·삭제 때 인덱스도 함께 고쳐야 해서 쓰기가 느려지고 저장 공간도 쓴다.
+- **Q. 복합 인덱스에서 컬럼 순서가 왜 중요하죠?**
+  - 왼쪽 컬럼부터 정렬되어 있어서, 앞 컬럼 조건 없이는 뒤 컬럼만으로 효율적으로 찾기 어렵다.',
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html'),
 
 -- data/seed/concepts/database/isolation-level.md
@@ -10948,6 +12775,26 @@ COMMIT;
 
 -- 한 번만 적용한 설정은 끝났고 세션 값이 남아 있다
 SELECT @@transaction_isolation;',
+ 'sequenceDiagram
+  participant A as 트랜잭션 A
+  participant B as 트랜잭션 B
+  participant D as DB
+  A->>D: 잔액 조회 100
+  B->>D: 잔액을 50으로 수정 후 커밋
+  A->>D: 같은 조회 다시
+  alt READ COMMITTED
+    D-->>A: 50 (값이 바뀜)
+  else REPEATABLE READ
+    D-->>A: 100 (처음 본 그대로)
+  end', '- 대부분 기본값(InnoDB는 REPEATABLE READ)을 그대로 쓰고, 정말 필요한 곳만 바꾼다.
+- 재고 차감처럼 읽고 고치는 흐름은 격리 수준만 믿지 말고 잠금 읽기나 조건부 UPDATE를 함께 쓴다.
+- 트랜잭션은 짧게 유지해서 다른 트랜잭션이 오래 기다리지 않게 한다.
+- 데드락이나 갱신 유실이 보이면 로그에서 두 트랜잭션의 순서를 먼저 그려 본다.', '- **Q. 격리 수준은 무엇을 정하나요?**
+  - 동시에 도는 트랜잭션이 서로의 변경을 언제 볼 수 있는지를 정한다.
+- **Q. 더티 리드와 반복 불가능 읽기는 어떻게 달라요?**
+  - 더티 리드는 커밋 전 값을 읽는 것이고, 반복 불가능 읽기는 같은 조회가 커밋된 변경 때문에 다른 값을 내는 것이다.
+- **Q. 격리 수준을 높이면 무엇을 잃나요?**
+  - 이상 현상은 줄지만 잠금과 충돌이 늘어 동시 처리 성능이 떨어진다.',
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html'),
 
 -- data/seed/concepts/database/join.md
@@ -11053,6 +12900,19 @@ SELECT concept_id, rating
 FROM concept_wishes
 JOIN concept_reviews USING (user_id, concept_id)
 WHERE user_id = 2;',
+ 'flowchart LR
+  A[회원 3명] --> J{JOIN 종류}
+  B[주문 2건] --> J
+  J -->|INNER| R1[주문 있는 회원만 나옴]
+  J -->|LEFT| R2[회원 전부, 주문 없으면 NULL]', '- 목록 화면 쿼리는 기준 테이블을 먼저 정하고, 없어도 보여야 하면 LEFT JOIN을 쓴다.
+- LEFT JOIN한 쪽 조건은 WHERE가 아니라 ON에 둔다. WHERE에 두면 INNER처럼 줄어든다.
+- 1:N을 조인하면 행이 늘어나므로 COUNT나 합계 전에 중복이 생기는지 확인한다.
+- 느린 조인은 EXPLAIN으로 조인 컬럼에 인덱스가 쓰이는지 먼저 본다.', '- **Q. INNER JOIN과 LEFT JOIN의 차이는요?**
+  - INNER는 양쪽에 짝이 있는 행만, LEFT는 왼쪽 행을 모두 두고 짝이 없으면 오른쪽을 NULL로 채운다.
+- **Q. LEFT JOIN인데 결과가 INNER처럼 줄었어요. 왜죠?**
+  - 오른쪽 테이블 조건을 WHERE에 걸어 NULL 행이 걸러졌기 때문이다. ON으로 옮기면 된다.
+- **Q. 조인이 느릴 때 어디를 보나요?**
+  - 조인 컬럼 인덱스와 실행 계획, 그리고 먼저 줄일 수 있는 조건을 확인한다.',
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/join.html'),
 
 -- data/seed/concepts/database/locking-read.md
@@ -11154,6 +13014,7 @@ SELECT used FROM analysis_quotas WHERE user_id = 1 AND quota_date = ''2026-12-06
 COMMIT;
 
 SELECT id, user_id, status FROM analyses ORDER BY id;',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html'),
 
 -- data/seed/concepts/database/mysqldump.md
@@ -11253,6 +13114,7 @@ FROM concepts;
 -- 카테고리별로 나눠 보면 어긋난 곳을 좁히기 쉽다
 SELECT category, COUNT(*) AS row_count
 FROM concepts GROUP BY category ORDER BY category;',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html'),
 
 -- data/seed/concepts/database/normalization.md
@@ -11373,6 +13235,19 @@ JOIN users u ON u.id = a.user_id
 JOIN analysis_concepts ac ON ac.analysis_id = a.id
 JOIN concepts c ON c.id = ac.concept_id
 ORDER BY a.id, c.id;',
+ 'flowchart LR
+  A["주문 한 줄에 고객 정보와 상품 목록이 같이 있음"] --> B[1NF: 한 칸에 값 하나]
+  B --> C[2NF: 일부 키에만 매달린 값 분리]
+  C --> D[3NF: 키가 아닌 값끼리의 의존 분리]
+  D --> E[고객·주문·상품 테이블]', '- 새 테이블을 설계할 때 같은 값이 여러 행에 반복되면 별도 테이블로 뺄 수 있는지 먼저 본다.
+- 한 컬럼에 쉼표로 여러 값을 넣고 있으면 1NF 위반이니 연결 테이블로 바꾼다.
+- 조회가 너무 복잡하거나 느릴 때만 근거를 남기고 일부러 반정규화한다.
+- 반정규화한 값은 어디서 갱신하는지 코드와 문서에 적어 둔다.', '- **Q. 정규화를 왜 하나요?**
+  - 같은 정보를 한 곳에만 두어 수정·삭제·삽입 때 값이 어긋나는 이상 현상을 막으려는 것이다.
+- **Q. 1NF·2NF·3NF를 한 줄로 설명해 보세요.**
+  - 칸마다 값 하나, 키 일부에만 의존하는 값 분리, 키가 아닌 값에 의존하는 값 분리 순서다.
+- **Q. 반정규화는 언제 하나요?**
+  - 조인 비용이 실제로 문제일 때, 중복 관리 부담을 알고도 읽기 속도를 얻으려고 선택한다.',
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/glossary.html#glos_normalized'),
 
 -- data/seed/concepts/database/primary-foreign-key.md
@@ -11469,7 +13344,103 @@ SELECT (SELECT COUNT(*) FROM analyses) AS analyses, (SELECT COUNT(*) FROM analys
 SELECT CONSTRAINT_NAME, TABLE_NAME, REFERENCED_TABLE_NAME, DELETE_RULE
 FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
 WHERE CONSTRAINT_SCHEMA = DATABASE() ORDER BY CONSTRAINT_NAME;',
+ 'flowchart LR
+  subgraph 회원 테이블
+    U[id 기본 키]
+  end
+  subgraph 주문 테이블
+    O[id 기본 키]
+    F[member_id 외래 키]
+  end
+  F -->|값이 가리킴| U
+  X{없는 회원 번호?} -.->|넣기 거부| F', '- 테이블마다 기본 키를 먼저 정하고, 보통 값이 바뀌지 않는 자동 증가 숫자 컬럼을 쓴다.
+- 외래 키 컬럼에는 인덱스를 두어 조인과 삭제 검사가 느려지지 않게 한다.
+- 삭제 규칙(ON DELETE)은 "회원을 지우면 주문은?"처럼 업무 질문으로 정해서 리뷰에 적는다.
+- 마이그레이션 파일에서 외래 키 제약 이름을 직접 붙여 오류 메시지를 알아보기 쉽게 한다.', '- **Q. 기본 키와 외래 키는 어떻게 달라요?**
+  - 기본 키는 한 행을 구분하는 값이고, 외래 키는 다른 테이블의 기본 키를 가리켜 관계를 지킨다.
+- **Q. 외래 키를 걸면 무엇이 막히나요?**
+  - 없는 부모 값을 참조하는 행을 넣거나, 자식이 남은 부모를 지우는 일이 막힌다.
+- **Q. 기본 키로 자연 키보다 대리 키를 쓰는 이유는요?**
+  - 자연 키는 바뀔 수 있어서 연결된 모든 곳을 고쳐야 하므로, 변하지 않는 번호를 따로 둔다.',
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html'),
+
+-- data/seed/concepts/database/redis-cache.md
+('Redis 캐시 저장소', 'database', 'JUNIOR',
+ 'Redis는 메모리에 키와 값을 저장하는 빠른 저장소다. DB 앞에 두어 자주 읽는 결과를 잠시 보관하면 DB 부담이 줄고, 만료 시간(TTL)으로 오래된 값이 자동으로 사라진다.',
+ 'Redis는 자주 쓰는 물건을 책상 위에 올려 둔 것 같아요. 서랍(DB)까지 가지 않아도 바로 꺼낼 수 있어요. 대신 오래 두면 낡을 수 있어서 유통기한(TTL)을 붙여요.', '캐시 어사이드로 먼저 Redis를 조회하고, 없으면 DB를 읽어 TTL과 함께 저장한다. 데이터가 바뀌면 해당 키를 지운다. 스프링에서는 `@Cacheable`과 Redis 캐시 매니저로 연결한다.', '캐시는 정합성을 일부 내주고 속도를 사는 거래다. 키 설계, TTL, 무효화 시점, 캐시가 죽었을 때 DB로 떨어지는 부하(동시 폭주)까지 계산해야 한다. 원본은 항상 DB에 둔다.',
+ '## 핵심
+- Redis는 데이터를 메모리에 두기 때문에 읽기가 매우 빠르다. 대신 용량이 DB보다 작고 재시작하면 사라질 수 있다.
+- 흔한 사용법은 캐시 어사이드다. 먼저 캐시를 보고, 없으면 DB에서 읽어 캐시에 넣는다.
+- 키마다 만료 시간(TTL)을 줄 수 있어, 지나면 자동으로 지워진다.
+- 스프링은 Spring Data Redis와 캐시 추상화(`@Cacheable`)로 Redis를 쓸 수 있다.
+- 여러 서버가 같은 Redis를 쓰면 서버 간에 캐시를 공유한다. 서버 메모리 캐시와의 큰 차이다.
+
+## 주의
+- 원본 데이터가 바뀌었는데 캐시가 남아 있으면 오래된 값을 읽는다. 갱신 시 캐시를 지우거나 TTL을 짧게 둔다.
+- Redis는 원본 저장소가 아니다. 없어져도 DB에서 다시 만들 수 있는 데이터만 둔다.',
+ '식당 주방을 생각해 보세요. 인기 메뉴 재료를 냉장고(DB)에서 매번 꺼내면 느려요. 그래서 조리대 옆 작은 선반(Redis)에 미리 올려 둬요.
+
+선반은 작아서 오래된 재료는 치워야 해요. 그게 TTL(유통기한)이에요. 선반에 있으면 바로 쓰고(캐시 적중), 없으면 냉장고에서 가져와 선반에 올려요. 예제가 바로 그 흐름이에요.
+
+## 용어
+- **캐시**: 자주 쓰는 결과를 빠른 곳에 잠시 보관한 것이에요.
+- **TTL**: 보관 만료 시간이에요.
+- **캐시 적중(hit)**: 찾는 값이 캐시에 있는 경우예요.
+
+## 언제 보게 되나
+- 같은 조회가 반복돼 DB가 느려질 때 만나요.
+- 로그인 세션이나 임시 코드 저장에도 써요.', '## 사용 흐름
+1. 키를 정한다. 예: `concept:42`처럼 종류와 식별자를 붙인다.
+2. 조회 시 캐시를 먼저 본다. 있으면 반환한다.
+3. 없으면 DB에서 읽어 TTL을 붙여 저장한다.
+4. 수정·삭제 시 해당 키를 지운다(무효화).
+5. 스프링에서는 `@Cacheable(cacheNames = "concepts", key = "#id")`로 같은 흐름을 선언하고, 캐시 설정에서 TTL을 정한다.
+
+## 주의
+- 객체를 저장할 때 직렬화 방식(JSON 등)을 정해야 한다. 클래스가 바뀌면 이전 값을 못 읽을 수 있다.
+- 값이 큰 키는 네트워크 비용이 커진다. 필요한 필드만 둔다.', '## 설계 판단
+캐시 후보는 읽기가 많고 변경이 적으며 약간 오래된 값이 허용되는 데이터다. 결제처럼 정확성이 필수인 값은 캐시하지 않는다.
+
+## 장애 시나리오
+- 인기 키가 동시에 만료되면 요청이 한꺼번에 DB로 몰린다. TTL에 무작위 오차를 주거나 한 요청만 재조회하게 잠근다.
+- Redis가 내려가도 서비스가 DB로 계속 동작하도록 캐시 오류를 삼키고 우회한다.
+
+## 서버 메모리 캐시와의 선택
+서버 한 대면 메모리 캐시가 단순하다. 서버가 여러 대이거나 재배포 때 캐시를 유지해야 하면 공유 저장소가 맞다. 대신 네트워크 지연과 운영 대상이 하나 늘어난다.',
+ '// Redis 없이 같은 흐름을 흉내 낸 캐시 어사이드 예제
+const cache = new Map();
+let dbCalls = 0;
+
+function readFromDb(id) {
+  dbCalls++;
+  return { id, name: `개념 ${id}` };
+}
+
+function getConcept(id, now, ttlMs = 1000) {
+  const key = `concept:${id}`;
+  const hit = cache.get(key);
+  if (hit && hit.expiresAt > now) return hit.value;   // 캐시 적중
+  const value = readFromDb(id);                       // 없으면 DB
+  cache.set(key, { value, expiresAt: now + ttlMs });  // TTL과 함께 저장
+  return value;
+}
+
+console.log(getConcept(1, 0).name);    // 개념 1 (DB)
+console.log(getConcept(1, 500).name);  // 개념 1 (캐시)
+console.log(getConcept(1, 2000).name); // 개념 1 (만료되어 DB)
+console.log("DB 호출 수:", dbCalls);   // 2',
+ 'flowchart TD
+  app[앱] --> q{캐시에 있나}
+  q -->|있음| hit[캐시 값 반환]
+  q -->|없음| db[(DB 조회)]
+  db --> save[TTL과 함께 저장]
+  save --> hit', '- 캐시 키에 버전이나 종류를 붙여 충돌을 피한다.
+- 데이터를 고치는 코드 옆에 무효화 코드를 함께 두고 리뷰에서 확인한다.
+- 적중률을 모니터링해 캐시가 실제로 효과가 있는지 본다.', '- **Q. 캐시 어사이드란?**
+  - 앱이 캐시를 먼저 보고 없으면 DB에서 읽어 캐시에 채우는 방식이다.
+- **Q. 캐시와 DB 값이 달라지는 문제는 어떻게 줄이나?**
+  - 수정 시 키를 지우고 TTL을 짧게 두어 낡은 값이 오래 남지 않게 한다.',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-data/redis/reference/index.html'),
 
 -- data/seed/concepts/database/subquery.md
 ('서브쿼리 (IN·EXISTS·스칼라)', 'database', 'BEGINNER',
@@ -11566,6 +13537,7 @@ WHERE t.wishes >= 2;
 
 -- 스칼라 자리에 여러 행이 오면 오류다
 -- SELECT name FROM concepts WHERE id = (SELECT concept_id FROM quiz_questions WHERE concept_id IS NOT NULL);',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/subqueries.html'),
 
 -- data/seed/concepts/database/transaction-commit-rollback.md
@@ -11676,6 +13648,7 @@ ROLLBACK;
 SELECT a.user_id, a.score, r.concept_id
 FROM quiz_attempts a LEFT JOIN review_plans r ON r.user_id = a.user_id
 ORDER BY r.concept_id;  -- score 1, 10번 카드만 남는다',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/commit.html'),
 
 -- data/seed/concepts/database/upsert.md
@@ -11764,6 +13737,7 @@ SELECT user_id, study_date, solved, correct FROM study_stats ORDER BY user_id;  
 REPLACE INTO recommendation_reasons (user_id, concept_id, reason)
 VALUES (1, 10, ''REPLACE로 덮어쓴 이유'');
 SELECT reason, refreshed_at FROM recommendation_reasons;',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/insert-on-duplicate.html'),
 
 -- data/seed/concepts/database/user-privileges.md
@@ -11842,6 +13816,7 @@ ALTER USER ''vn_stats''@''%'' ACCOUNT LOCK;
 -- 지금 접속한 계정, 켜진 역할, 가진 권한 확인 (권한을 바꾸지 않는 문장)
 SELECT CURRENT_USER(), CURRENT_ROLE();
 SHOW GRANTS;',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/grant.html'),
 
 -- ───────────── javascript ─────────────
@@ -11944,6 +13919,7 @@ try {
 } catch (e) {
   console.log(e.name); // TypeError
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Indexed_collections'),
 
 -- data/seed/concepts/javascript/axios-cancellation.md
@@ -12057,6 +14033,7 @@ async function demo() {
 }
 
 demo();',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://axios.rest/pages/advanced/cancellation'),
 
 -- data/seed/concepts/javascript/axios-error-handling.md
@@ -12172,6 +14149,7 @@ async function demo() {
 }
 
 demo();',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://axios.rest/pages/advanced/error-handling'),
 
 -- data/seed/concepts/javascript/axios-instance.md
@@ -12275,6 +14253,7 @@ async function demo() {
 }
 
 demo();',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://axios.rest/pages/advanced/create-an-instance'),
 
 -- data/seed/concepts/javascript/axios-interceptors.md
@@ -12387,6 +14366,7 @@ async function demo() {
 }
 
 demo();',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://axios.rest/pages/advanced/interceptors'),
 
 -- data/seed/concepts/javascript/axios-request-config.md
@@ -12491,6 +14471,7 @@ async function demo() {
 }
 
 demo();',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://axios.rest/pages/advanced/request-config'),
 
 -- data/seed/concepts/javascript/class-syntax.md
@@ -12615,6 +14596,7 @@ try {
 }
 // QuizSession("JSON") → new 없이 부르면 TypeError
 // s.#answers → 클래스 밖에서 쓰면 실행 전 SyntaxError',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_classes'),
 
 -- data/seed/concepts/javascript/closure.md
@@ -12718,6 +14700,7 @@ const viaLet = [];
 for (let k = 1; k <= 3; k++) viaLet.push(() => `카드 ${k}`);
 console.log(viaVar.map((f) => f())); // [ ''카드 4'', ''카드 4'', ''카드 4'' ]
 console.log(viaLet.map((f) => f())); // [ ''카드 1'', ''카드 2'', ''카드 3'' ]',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/JavaScript/Closures'),
 
 -- data/seed/concepts/javascript/destructuring-spread.md
@@ -12830,6 +14813,7 @@ let left = ''퀴즈'';
 let right = ''복습'';
 [left, right] = [right, left];
 console.log(left, right); // 복습 퀴즈',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operators/Destructuring_assignment'),
 
 -- data/seed/concepts/javascript/equality-truthy.md
@@ -12923,6 +14907,7 @@ console.log(NaN === NaN, Object.is(NaN, NaN)); // false true
 console.log([NaN].indexOf(NaN), [NaN].includes(NaN)); // -1 true
 console.log(Boolean([]), Boolean("0"), Boolean("")); // true true false
 console.log("10" < "9"); // true : 글자 순서로 비교',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Expressions_and_operators'),
 
 -- data/seed/concepts/javascript/error-handling.md
@@ -13041,6 +15026,7 @@ async function loadReviewCount(fetchPlan) {
 }
 loadReviewCount(() => Promise.reject(new Error("network"))).then(console.log); // 0
 loadReviewCount(async () => ({ items: ["클로저", "이벤트 루프"] })).then(console.log); // 2',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Control_flow_and_error_handling'),
 
 -- data/seed/concepts/javascript/es-modules.md
@@ -13139,6 +15125,7 @@ export async function openQuiz(cardId) {
   const quizPanel = await import("./quizPanel.js");
   return quizPanel.start(cardId);
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/JavaScript/Guide/Modules'),
 
 -- data/seed/concepts/javascript/event-loop.md
@@ -13224,7 +15211,117 @@ log("3 제출 처리 끝");
 // 6 queueMicrotask: 오답 노트 표시
 // 7 then이 넣은 마이크로태스크: 복습 일정 갱신
 // 8 타이머 태스크: 다음 문제 불러오기',
+ 'sequenceDiagram
+  participant S as 콜 스택
+  participant M as 마이크로태스크 큐
+  participant T as 태스크 큐
+  S->>S: 동기 코드 실행
+  S->>M: Promise then 등록
+  S->>T: setTimeout 콜백 등록
+  Note over S,M: 스택이 비면 마이크로태스크를 먼저 모두 실행
+  M->>S: then 콜백 실행
+  T->>S: 그다음 타이머 콜백 하나 실행', '- 오래 걸리는 동기 계산은 화면을 멈추므로 나누거나 워커로 옮긴다.
+- 출력 순서가 이상한 버그는 Promise와 setTimeout이 섞인 곳부터 보고, 마이크로태스크가 먼저임을 떠올린다.
+- 화면 갱신 직전에 하는 일은 requestAnimationFrame, 나중에 하는 일은 타이머로 나눠 쓴다.
+- 테스트에서 비동기 완료를 기다릴 때는 임의의 시간 대기보다 Promise를 기다린다.', '- **Q. 자바스크립트는 싱글 스레드인데 어떻게 비동기를 처리하나요?**
+  - 오래 걸리는 일은 브라우저나 런타임에 맡기고, 끝난 콜백을 큐에 넣어 이벤트 루프가 스택이 빌 때 꺼내 실행한다.
+- **Q. 마이크로태스크와 태스크의 차이는요?**
+  - 마이크로태스크(Promise 콜백)는 현재 작업 직후 모두 처리되고, 태스크(타이머 등)는 그다음 한 개씩 처리된다.
+- **Q. setTimeout 0이 바로 실행되지 않는 이유는요?**
+  - 콜백이 태스크 큐에 들어가서 현재 코드와 마이크로태스크가 끝난 뒤에 실행되기 때문이다.',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/API/HTML_DOM_API/Microtask_guide'),
+
+-- data/seed/concepts/javascript/fetch-streaming.md
+('스트리밍 응답 읽기 (Fetch·ReadableStream)', 'javascript', 'JUNIOR',
+ 'fetch 응답의 `body`는 ReadableStream이라서, 응답이 끝나기를 기다리지 않고 도착하는 조각을 하나씩 읽을 수 있다. AI 답변이 글자 단위로 흘러나오는 화면이 이 방식이다.',
+ '스트림은 수도꼭지에서 물이 흐르는 것과 같아요. 물통이 가득 찰 때까지 기다리지 않고, 흘러나오는 대로 바로 컵에 받을 수 있어요.', '`res.body.getReader()`로 조각을 반복해 읽고 `TextDecoder`로 글자로 바꾼다. 조각 경계에서 글자·줄이 잘릴 수 있어 버퍼링이 필요하다. 취소는 `AbortController`로 한다.', '스트리밍은 전체 완료 전에 부분 결과를 쓰게 해 체감 지연을 줄이지만, 프레이밍(어디서 한 메시지가 끝나는가)을 직접 책임져야 한다. 취소, 오류 중단, 부분 결과의 일관성 처리가 설계 포인트다.',
+ '## 핵심
+- `const res = await fetch(url)` 뒤에 `res.body.getReader()`로 리더를 얻고, `await reader.read()`를 반복하면 `{ done, value }`가 온다. `value`는 바이트 조각(`Uint8Array`)이다.
+- 바이트를 글자로 바꾸려면 `TextDecoder`를 쓴다. 한글 같은 여러 바이트 글자가 조각 사이에서 잘릴 수 있어 `decode(value, { stream: true })`로 이어서 해석한다.
+- `done`이 `true`가 되면 서버가 응답을 끝낸 것이다.
+- 중간에 멈추려면 `AbortController`의 `signal`을 `fetch`에 넘기고 `abort()`를 부른다.
+
+## 주의
+- 한 조각이 항상 한 줄·한 JSON 단위인 것은 아니다. 줄 단위로 처리하려면 버퍼에 모아 줄바꿈으로 자르고, 마지막 덜 온 줄은 남겨 둔다.
+- 스트림은 한 번 읽으면 다시 읽지 못한다. `res.json()`과 `res.body`를 같이 쓰지 않는다.
+- 네트워크가 끊기면 `read()`가 오류를 던질 수 있어 `try/catch`가 필요하다.',
+ '편지를 한 번에 다 받지 않고 한 줄씩 도착하는 걸 상상해 보세요. 도착하는 대로 읽을 수 있어서 기다리는 시간이 줄어요. AI 챗봇이 글자를 하나씩 보여 주는 화면이 바로 이거예요.
+
+`fetch`로 요청한 뒤 "리더"라는 읽는 도구를 받아서, `read()`를 계속 불러요. 더 올 게 없으면 `done`이 `true`가 돼요.
+
+## 용어
+- **스트림**: 데이터가 조금씩 이어서 도착하는 흐름이에요.
+- **리더**: 스트림에서 조각을 하나씩 꺼내는 도구예요.
+- **TextDecoder**: 바이트를 글자로 바꿔 주는 도구예요.
+- **조각(chunk)**: 한 번에 도착하는 데이터 덩어리예요.
+
+## 언제 보게 되나
+- AI 답변이 글자 단위로 나오는 화면을 만들 때 만나요.
+- 큰 파일 다운로드 진행률을 보여 줄 때도 보게 돼요.', '## 예제로 보는 쓰임
+1. `fakeBody`는 서버 응답 대신 쓰는 ReadableStream이다. 일부러 한글 한 글자의 바이트를 두 조각으로 나눠 보낸다.
+2. `getReader()`로 리더를 얻고 `while (true)` 안에서 `await reader.read()`를 부른다.
+3. `done`이 `true`이면 반복을 끝낸다.
+4. `TextDecoder.decode(value, { stream: true })`는 잘린 바이트를 기억했다가 다음 조각과 합쳐 해석한다. 덕분에 "안녕"이 깨지지 않는다.
+5. 실제 요청에서는 `fakeBody` 자리에 `(await fetch(url)).body`가 온다.
+
+## 주의
+- `stream: true`를 빼면 잘린 바이트가 깨진 글자(�)로 나온다.
+- 응답이 JSON 한 덩어리인데 스트림처럼 읽으면 조각만으로는 파싱할 수 없다. 끝까지 모아야 한다.
+- 브라우저와 서버 중간의 프록시가 응답을 모아서 보내면 스트리밍 효과가 사라질 수 있다.', '## 프레이밍은 직접 책임진다
+스트림은 바이트 흐름일 뿐 메시지 경계를 알려 주지 않는다. 줄바꿈 구분(NDJSON, SSE)이나 길이 접두 같은 규약을 정하고, 버퍼에 쌓아 완결된 단위만 처리한다. 덜 온 꼬리는 다음 조각까지 보관한다.
+
+## 취소와 역압
+사용자 이탈·재요청에서 `AbortController`로 연결을 끊어 서버 자원을 반환한다. 소비가 생산보다 느리면 스트림의 내부 큐가 쌓일 수 있으므로, 화면 갱신을 묶어서(배치) 처리하는 것이 비용이 덜 든다.
+
+## 부분 결과의 일관성
+중간에 오류가 나면 이미 그려 둔 부분 결과를 유지할지 지울지 정해야 한다. 서버 오류를 스트림 안의 이벤트로 알릴지 상태 코드로 알릴지도 미리 정한다(헤더가 이미 나간 뒤에는 상태 코드를 바꿀 수 없다).
+
+## 피할 것
+- 조각을 곧바로 `JSON.parse`하는 것.
+- 중간 프록시의 버퍼링을 확인하지 않고 "스트리밍이 안 된다"고 코드만 고치는 것.',
+ '// 서버 응답을 흉내 낸 ReadableStream (한글 한 글자를 두 조각으로 쪼갠다)
+const bytes = new TextEncoder().encode("안녕, 스트림");
+const fakeBody = new ReadableStream({
+  start(controller) {
+    controller.enqueue(bytes.slice(0, 4));   // "안" + "녕"의 앞 1바이트
+    controller.enqueue(bytes.slice(4));      // 나머지
+    controller.close();
+  },
+});
+
+async function readAll(body) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    text += decoder.decode(value, { stream: true }); // 잘린 바이트를 이어서 해석
+    console.log("지금까지:", text);
+  }
+  return text + decoder.decode();
+}
+
+readAll(fakeBody).then((t) => console.log("완료:", t));
+// 실제로는 const res = await fetch(url); readAll(res.body)',
+ 'sequenceDiagram
+  participant C as 화면
+  participant S as 서버
+  C->>S: fetch 요청
+  S-->>C: 조각 1
+  C->>C: 화면에 덧붙임
+  S-->>C: 조각 2
+  C->>C: 화면에 덧붙임
+  S-->>C: 끝 (done)', '- AI 채팅 답변처럼 오래 걸리는 응답은 스트림으로 읽어 첫 글자를 빨리 보여 준다.
+- 서버가 `text/event-stream`을 보내면 줄 단위(`data:`)로 잘라 처리한다.
+- 컴포넌트가 사라질 때 `AbortController`로 요청을 취소해 불필요한 읽기를 멈춘다.
+- 조각 경계 때문에 생기는 깨진 글자·잘린 JSON은 버퍼링 코드부터 의심한다.', '- **Q. `res.json()`과 스트림 읽기는 무엇이 다른가요?**
+  - `res.json()`은 응답 전체가 도착해야 값을 준다. 스트림은 도착하는 대로 조각을 처리할 수 있다.
+- **Q. 스트림에서 한글이 깨질 수 있는 이유는?**
+  - 한 글자가 여러 바이트인데 조각 경계에서 잘릴 수 있다. `TextDecoder`를 `stream: true`로 써서 이어 붙여 해석한다.
+- **Q. 스트림 읽기를 중간에 멈추려면?**
+  - `AbortController`의 signal을 fetch에 넘기고 `abort()`를 호출하거나 `reader.cancel()`을 부른다.',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams'),
 
 -- data/seed/concepts/javascript/json.md
 ('JSON.parse와 JSON.stringify', 'javascript', 'BEGINNER',
@@ -13330,6 +15427,7 @@ try {
 } catch (e) {
   console.log(e.name); // TypeError
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON'),
 
 -- data/seed/concepts/javascript/map-set.md
@@ -13434,6 +15532,7 @@ console.log(openedAt.get(card), openedAt.get({ id: 12 })); // 12-06 undefined
 
 // NaN도 하나로 본다
 console.log(new Set([NaN, NaN, 0, -0]).size); // 2',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Keyed_collections'),
 
 -- data/seed/concepts/javascript/optional-chaining-nullish.md
@@ -13539,6 +15638,7 @@ try {
 // ??와 ||를 섞을 때는 괄호가 필요하다
 const label = (partial.title || null) ?? ''제목 없음'';
 console.log(label); // 제목 없음',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operators/Optional_chaining'),
 
 -- data/seed/concepts/javascript/regex.md
@@ -13644,6 +15744,7 @@ try {
 } catch (e) {
   console.log(e.name); // SyntaxError
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions'),
 
 -- data/seed/concepts/javascript/template-literals.md
@@ -13751,6 +15852,7 @@ console.log(seen.size, Object.isFrozen([...seen][0])); // 1 true
 const pattern = String.raw`(\\d+)문제 중 (\\d+)문제`;
 console.log(pattern); // (\\d+)문제 중 (\\d+)문제
 console.log(new RegExp(pattern).exec(''10문제 중 7문제'').slice(1)); // [ ''10'', ''7'' ]',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals'),
 
 -- data/seed/concepts/javascript/this-arrow-function.md
@@ -13861,6 +15963,7 @@ console.log(timer.remaining); // 3
 
 const Arrow = () => {};
 try { new Arrow(); } catch (e) { console.log(e.constructor.name); } // TypeError : 생성자가 아니다',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Functions/Arrow_functions'),
 
 -- data/seed/concepts/javascript/web-storage.md
@@ -13962,9 +16065,102 @@ if (typeof window !== "undefined") {
   // 탭을 닫으면 버려도 되는 퀴즈 답안 임시본
   sessionStorage.setItem("vibenote.quizDraft.7", "클로저는 함수와 환경의 묶음");
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API/Using_the_Web_Storage_API'),
 
 -- ───────────── tooling ─────────────
+
+-- data/seed/concepts/tooling/ai-code-review-checklist.md
+('AI가 만든 코드 검토 체크리스트', 'tooling', 'JUNIOR',
+ 'AI가 쓴 코드도 합치기 전에 사람이 읽고 책임진다. 요구와 맞는지, 실제로 돌려 봤는지, 보안·의존성·테스트·이해 가능성을 순서대로 확인하는 체크리스트를 두면 놓치는 것이 줄어든다.',
+ 'AI가 쓴 코드는 신입이 낸 과제 같아요. 겉보기에 멀쩡해도 한 번 읽고, 돌려 보고, 이해한 뒤에 받아야 해요.', '요구 일치, 실행 확인, 존재 확인, 보안, 의존성, 테스트 단언, 설명 가능성 순으로 본다. 변경은 작게 받고 테스트 파일 변경은 따로 살핀다. 합치는 사람이 책임진다.', '생성 코드 검토는 신뢰의 문제가 아니라 검증 비용의 배분이다. 변경 크기 제한, 자동 검사(CI·스캔)로 기계적 항목을 넘기고, 사람은 요구 적합성·설계·위험 판단에 집중한다. 이해하지 못한 코드는 부채로 본다.',
+ '## 핵심
+- **요구 일치**: 시킨 일만 했는지, 시키지 않은 파일·기능을 건드리지 않았는지 변경 목록(diff)으로 본다.
+- **실행 확인**: 테스트를 돌리고 실제 화면·API를 한 번 눌러 본다. 컴파일이 되어도 동작이 다를 수 있다.
+- **존재 확인**: AI가 쓴 함수·옵션·패키지가 실제로 있는지 문서로 확인한다.
+- **보안**: 입력 검증, 인증·인가, 비밀 값이 코드에 들어갔는지, SQL·HTML 조립 방식을 본다.
+- **의존성**: 새로 추가한 패키지가 필요한지, 이름이 정확한지, 유지되는 패키지인지 본다.
+- **테스트**: 새 동작에 테스트가 있는지, 테스트가 의미 있는 단언을 하는지(통과만 시키려는 느슨한 단언이 아닌지) 본다.
+- **이해 가능성**: 내가 한 줄씩 설명할 수 있는가. 설명하지 못하면 합치지 않는다.
+
+## 주의
+- 코드가 그럴듯하고 길수록 훑어보고 넘기기 쉽다. 변경을 작게 나눠 받는다.
+- AI가 "테스트를 고쳐서" 통과시켰을 수 있다. 테스트 파일 변경은 따로 눈여겨본다.
+- 체크리스트는 사람의 판단을 대신하지 않는다. 팀 규칙에 맞춰 줄이고 늘린다.',
+ '친구가 대신 써 준 숙제를 그대로 내면 안 되죠. 내가 읽고 이해해야 해요. AI 코드도 같아요.
+
+이런 순서로 확인해 보세요.
+1. 내가 시킨 것만 바뀌었나요?
+2. 실제로 돌려 봤나요?
+3. 처음 보는 함수나 패키지는 진짜 있는 건가요?
+4. 비밀번호나 키가 코드에 들어 있지 않나요?
+5. 한 줄씩 내 말로 설명할 수 있나요?
+
+## 용어
+- **diff**: 바뀐 부분만 보여 주는 비교 화면이에요.
+- **PR**: 내 변경을 합쳐 달라는 요청이에요.
+- **단언**: 테스트에서 "결과가 이래야 한다"고 확인하는 문장이에요.
+- **의존성**: 가져다 쓰는 외부 라이브러리예요.
+
+## 언제 보게 되나
+- AI에게 기능을 시킨 뒤 PR을 만들기 전에 만나요.
+- 팀 리뷰에서 "이거 왜 이렇게 했어요?"라는 질문을 받을 때 보게 돼요.', '## 예제로 보는 쓰임
+1. 예제의 `checks`는 체크리스트를 코드로 표현한 것이다. 각 항목은 이름과 판정 함수를 가진다.
+2. 변경 요약(`change`)에는 바뀐 파일, 새 패키지, 테스트 변경 여부 같은 사실만 담는다.
+3. `noSecrets`, `hasTests`처럼 기계로 확인할 수 있는 항목은 CI로 넘길 수 있다. 사람이 볼 항목(요구 일치, 설명 가능성)은 사람이 체크한다.
+4. 결과가 모두 통과여야 머지 요청을 한다.
+
+## 주의
+- 자동으로 확인되는 항목이 통과했다고 사람 검토를 건너뛰지 않는다.
+- 테스트 파일과 구현 파일이 같이 크게 바뀌면 둘이 서로 맞춰진 것일 수 있다. 테스트가 요구를 대변하는지 따로 읽는다.', '## 검증 비용을 설계한다
+생성 속도가 빨라지면 검토가 병목이 된다. 변경 단위를 작게 제한하고, 포맷·린트·타입·테스트·비밀 스캔 같은 기계 검사를 CI로 올려 사람의 주의를 요구 적합성과 설계 판단에 쓴다.
+
+## 실패 유형을 안다
+생성 코드의 흔한 위험은 존재하지 않는 API 호출, 시키지 않은 범위 확장, 오류를 삼키는 처리, 통과용 테스트다. 이를 체크리스트 항목으로 구체화해 두면 리뷰 품질이 사람에 덜 의존한다.
+
+## 책임과 이해
+머지 책임은 사람에게 있다. 이해하지 못한 코드는 장애 때 고치지 못하는 부채가 되므로, 설명하지 못하면 단순한 구현으로 다시 받거나 학습 후 합친다.
+
+## 피할 것
+- "AI가 썼으니 맞겠지"로 diff 읽기를 생략하는 것.
+- 체크리스트를 형식적으로 채우는 것.',
+ '// 체크리스트를 코드로 표현한 작은 예
+const change = {
+  files: ["src/UserService.java", "src/UserServiceTest.java", "package.json"],
+  newPackages: ["left-pad-pro"],
+  testFilesChanged: true,
+  diffText: "const url = ''https://api.example.com''; const key = ''sk-demo-0123456789abcdef'';",
+};
+
+const checks = [
+  { name: "비밀 값이 없다", pass: (c) => !/sk-[A-Za-z0-9\\-]{12,}/.test(c.diffText) },
+  { name: "새 패키지가 없거나 확인했다", pass: (c) => c.newPackages.length === 0 },
+  { name: "테스트가 함께 변경되었다", pass: (c) => c.files.some((f) => /Test/.test(f)) },
+];
+
+for (const check of checks) {
+  console.log(check.pass(change) ? "통과" : "확인 필요", "-", check.name);
+}
+// 확인 필요 - 비밀 값이 없다
+// 확인 필요 - 새 패키지가 없거나 확인했다
+// 통과 - 테스트가 함께 변경되었다',
+ 'flowchart TD
+  A[AI 변경 받음] --> B[요구와 diff 비교]
+  B --> C[테스트·직접 실행]
+  C --> D[보안·의존성 점검]
+  D --> E[테스트 단언 점검]
+  E --> F{설명 가능?}
+  F -->|예| G[머지 요청]
+  F -->|아니오| H[질문하고 다시 수정]', '- PR 설명에 AI를 어디에 썼는지, 직접 확인한 항목이 무엇인지 적는다.
+- 새 패키지·새 설정 파일·환경 변수 추가는 코드보다 먼저 본다.
+- 테스트가 구현을 그대로 베낀 단언(계산 결과를 같은 식으로 다시 계산)이 아닌지 본다.
+- 이해가 안 되는 부분은 AI에게 근거를 묻고 문서로 확인한 뒤, 그래도 모르면 단순한 구현으로 바꾼다.', '- **Q. AI가 만든 코드를 리뷰할 때 특히 무엇을 보나요?**
+  - 시키지 않은 변경, 존재하지 않는 API·패키지, 비밀 값과 보안 구멍, 통과만 시키는 약한 테스트를 본다.
+- **Q. 테스트가 통과하면 믿어도 되나요?**
+  - 테스트가 무엇을 확인하는지부터 본다. 단언이 약하거나 AI가 테스트를 바꿨을 수 있다.
+- **Q. 책임은 누구에게 있나요?**
+  - 합치는 사람이다. 도구가 쓴 코드라도 설명하고 유지보수할 수 있어야 한다.',
+ 'PUBLISHED', 'SEED', 'https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/about-pull-request-reviews'),
 
 -- data/seed/concepts/tooling/codeowners.md
 ('CODEOWNERS와 브랜치 보호 (변경 통제)', 'tooling', 'JUNIOR',
@@ -14047,6 +16243,7 @@ CODEOWNERS가 그 게시판이에요. "백엔드 폴더는 백엔드 팀, 화면
 
 # 6) 오너 없음: 쓰기 권한이 있는 누구나 승인할 수 있다
 /docs/notes/',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners'),
 
 -- data/seed/concepts/tooling/docker-compose.md
@@ -14140,7 +16337,73 @@ services:
 
 volumes:
   db-data:',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.docker.com/reference/compose-file/services/'),
+
+-- data/seed/concepts/tooling/docker-healthcheck.md
+('컨테이너 헬스 체크 (HEALTHCHECK)', 'tooling', 'JUNIOR',
+ 'HEALTHCHECK는 컨테이너가 떠 있는 것을 넘어 실제로 일을 할 수 있는지 주기적으로 확인하는 명령이다. 앱의 헬스 엔드포인트를 호출해 성공이면 healthy, 계속 실패하면 unhealthy로 표시한다.',
+ '건강 검진처럼 컨테이너가 "숨만 쉬는지"가 아니라 "일을 할 수 있는지" 주기적으로 물어보는 거예요. 대답이 계속 없으면 아프다(unhealthy)고 표시해요.', 'Dockerfile `HEALTHCHECK`로 헬스 엔드포인트를 주기 호출해 healthy·unhealthy를 표시한다. `interval`·`timeout`·`retries`·`start-period`를 조절하고, Compose의 `service_healthy` 조건으로 시작 순서를 맞춘다.', '헬스 체크는 유일한 진실이 아니라 신호다. 얕은 검사(살아 있음)와 깊은 검사(의존성 포함)를 구분하고, 의존성 장애 때 재시작 폭주가 일어나지 않도록 기준과 유예 시간을 설계한다.',
+ '## 핵심
+- 프로세스가 살아 있어도 앱이 DB 연결 실패 등으로 요청을 못 받을 수 있다. 헬스 체크는 이런 상태를 잡아낸다.
+- Dockerfile에 `HEALTHCHECK --interval=30s --timeout=3s CMD curl -f http://localhost:8080/actuator/health || exit 1`처럼 쓴다.
+- 명령이 0으로 끝나면 성공, 1이면 실패다. 연속 실패가 `--retries` 횟수를 넘으면 unhealthy가 된다.
+- `--start-period`는 앱이 시작하는 동안의 유예 시간이다. 이 동안의 실패는 세지 않는다.
+- Compose에서는 `depends_on`의 `condition: service_healthy`로 DB가 준비된 뒤에 앱을 시작하게 할 수 있다.
+
+## 주의
+- 헬스 체크 이미지에 `curl`이 없으면 항상 실패한다. 이미지에 있는 도구로 체크한다.
+- 너무 자주 호출하거나 무거운 검사를 하면 오히려 앱에 부담이 된다.',
+ '학교에서 출석을 부를 때, 자리에 앉아 있어도 대답을 못 하면 문제가 있는 거예요. 컨테이너도 켜져 있는 것과 일을 잘하는 것은 달라요.
+
+그래서 30초마다 "괜찮니?"(헬스 주소 호출)라고 물어봐요. 대답이 오면 healthy, 여러 번 연속 못 하면 unhealthy예요. 처음 시작할 때는 준비 시간이 필요해서 잠시 봐줘요(start-period).
+
+## 용어
+- **healthy**: 검사에 성공한 상태예요.
+- **unhealthy**: 연속으로 검사에 실패한 상태예요.
+- **start-period**: 시작 직후 실패를 세지 않는 유예 시간이에요.
+
+## 언제 보게 되나
+- `docker ps`의 상태 칸에 healthy가 보일 때 만나요.
+- Compose에서 DB가 준비되기 전에 앱이 먼저 떠서 실패할 때 만나요.', '## 설정 방법
+1. 스프링 앱은 Actuator의 `/actuator/health`를 헬스 주소로 쓴다.
+2. Dockerfile에 `HEALTHCHECK`를 쓰거나 Compose의 `healthcheck:`로 정의한다.
+3. 시작이 느린 앱은 `start-period`를 넉넉히 준다.
+4. DB 컨테이너에도 헬스 체크(예: `mysqladmin ping`)를 두고 앱의 `depends_on`에 `service_healthy`로 건다.
+5. 상태는 `docker ps`나 `docker inspect`로 확인한다.
+
+## 주의
+- 헬스 체크가 unhealthy라고 Docker가 컨테이너를 자동으로 재시작하지는 않는다. 재시작은 오케스트레이터가 하는 일이다.
+- 의존 서비스까지 검사하면 DB 장애 때 앱 전체가 unhealthy로 보일 수 있다.', '## 얕은 검사와 깊은 검사
+얕은 검사는 프로세스가 요청을 받는지만 보고, 깊은 검사는 DB·외부 API까지 본다. 재시작 판단(살아 있나)과 트래픽 투입 판단(준비됐나)은 목적이 달라 나누어 두는 편이 안전하다.
+
+## 재시작 폭주 방지
+의존성 장애를 이유로 앱을 재시작하면 장애가 풀릴 때까지 재시작만 반복한다. 재시작용 검사는 앱 자체만 보고, 의존성은 준비 검사에서 본다.
+
+## 값 정하기
+`interval`은 감지 속도와 부하의 균형, `timeout`은 정상 응답 시간보다 약간 길게, `retries`는 일시적 지연을 흡수할 만큼 정한다.',
+ 'FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY app.jar app.jar
+EXPOSE 8080
+
+# 30초마다 헬스 주소를 호출, 시작 후 40초는 실패를 세지 않는다
+HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \\
+  CMD curl -f http://localhost:8080/actuator/health || exit 1
+
+ENTRYPOINT ["java", "-jar", "app.jar"]',
+ 'flowchart LR
+  start[컨테이너 시작] --> sp[start-period 유예]
+  sp --> chk{헬스 호출}
+  chk -->|성공| h[healthy]
+  chk -->|연속 실패| u[unhealthy]
+  h --> chk', '- 새 서비스를 만들면 헬스 엔드포인트와 Compose 헬스 체크를 함께 추가한다.
+- DB가 준비된 뒤에 앱이 뜨도록 `service_healthy` 조건을 건다.
+- 이미지에 헬스 체크용 도구(`curl` 등)가 있는지 확인한다.', '- **Q. 컨테이너가 실행 중인 것과 healthy의 차이는?**
+  - 실행 중은 프로세스가 살아 있다는 뜻이고, healthy는 검사를 통과해 요청을 처리할 수 있다는 뜻이다.
+- **Q. start-period는 왜 필요한가?**
+  - 시작에 시간이 걸리는 앱이 준비되기 전의 실패를 unhealthy로 세지 않기 위해서다.',
+ 'PUBLISHED', 'SEED', 'https://docs.docker.com/reference/dockerfile/'),
 
 -- data/seed/concepts/tooling/docker-port-publishing.md
 ('포트 공개와 네트워크 분리 (Docker)', 'tooling', 'JUNIOR',
@@ -14238,7 +16501,72 @@ docker run -d --name db --network vibenote-net \\
 docker run -d --name backend --network vibenote-net \\
   -p 127.0.0.1:8080:8080 vibenote-backend                           # 루프백에만 공개
 docker port backend    # 8080/tcp -> 127.0.0.1:8080 이 보여야 한다',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.docker.com/engine/network/port-publishing/'),
+
+-- data/seed/concepts/tooling/docker-volume.md
+('Docker 볼륨과 데이터 보존', 'tooling', 'JUNIOR',
+ '컨테이너 안에 쓴 데이터는 컨테이너를 지우면 함께 사라진다. 볼륨은 Docker가 관리하는 컨테이너 밖 저장 공간이라, DB 데이터처럼 남겨야 하는 것을 볼륨에 두면 컨테이너를 다시 만들어도 보존된다.',
+ '컨테이너는 일회용 도시락통 같아요. 통을 버리면 안의 음식도 사라져요. 볼륨은 통 밖의 냉장고예요. 통을 바꿔도 냉장고의 음식은 그대로예요.', '컨테이너 파일은 삭제 시 사라지므로 DB 데이터 경로를 볼륨에 연결한다. Compose에서 이름 있는 볼륨을 선언하고 서비스에 마운트한다. 바인드 마운트는 개발용이고, `down -v`는 데이터를 지우니 주의하며 별도 백업을 둔다.', '볼륨은 컨테이너와 데이터의 수명을 분리하는 장치다. 이름 있는 볼륨과 바인드 마운트의 용도, 권한·백업·복구 절차, 볼륨이 단일 호스트 디스크라는 한계를 알고 데이터 위치를 설계한다.',
+ '## 핵심
+- 컨테이너의 파일 시스템은 일회용이다. `docker rm`이나 재생성 때 안에서 쓴 파일은 없어진다.
+- 볼륨은 컨테이너 수명과 따로 존재하는 저장 공간이다. 컨테이너에 붙여(마운트) 특정 경로를 볼륨에 저장하게 한다.
+- Compose에서는 서비스의 `volumes: - db-data:/var/lib/mysql`처럼 연결하고, 최상위 `volumes:`에 이름을 선언한다.
+- 호스트 폴더를 직접 연결하는 바인드 마운트는 소스 코드 공유 같은 개발 용도에 쓴다.
+- `docker compose down`은 볼륨을 남기고, `-v` 옵션을 주면 볼륨까지 지운다.
+
+## 주의
+- `down -v`는 DB 데이터까지 지운다. 운영에서는 습관적으로 쓰지 않는다.
+- 볼륨은 백업이 아니다. 디스크 고장에 대비해 덤프 같은 별도 백업이 필요하다.',
+ 'MySQL 컨테이너에 글을 저장했는데, 컨테이너를 지우고 다시 만들었더니 글이 다 사라졌다고 상상해 보세요. 컨테이너 안은 임시 공간이기 때문이에요.
+
+그래서 "DB 파일은 이 냉장고(볼륨)에 넣어 줘"라고 연결해 둬요. 예제의 `db-data`가 냉장고 이름이에요. 컨테이너를 새로 만들어도 같은 냉장고를 다시 연결하면 데이터가 그대로 있어요.
+
+## 용어
+- **볼륨**: Docker가 관리하는 컨테이너 밖 저장 공간이에요.
+- **마운트**: 저장 공간을 컨테이너의 경로에 연결하는 거예요.
+- **바인드 마운트**: 내 컴퓨터의 폴더를 그대로 컨테이너에 연결하는 방식이에요.
+
+## 언제 보게 되나
+- Compose로 MySQL을 띄울 때 `volumes:` 항목을 만나요.
+- 컨테이너를 재생성했더니 데이터가 사라져서 놀랄 때 만나요.', '## 사용 방법
+1. DB의 데이터 경로(MySQL은 `/var/lib/mysql`)를 이름 있는 볼륨에 연결한다.
+2. 최상위 `volumes:`에 볼륨 이름을 선언한다.
+3. 코드 수정을 바로 반영하고 싶은 개발 환경에서는 소스 폴더를 바인드 마운트한다.
+4. `docker volume ls`로 목록을, `docker volume inspect 이름`으로 위치를 본다.
+5. 정리할 때 `docker compose down`은 볼륨을 유지한다. 데이터를 초기화하려면 의도를 확인하고 `-v`를 쓴다.
+
+## 주의
+- 볼륨에 남은 이전 데이터가 새 설정과 충돌할 수 있다. 초기화 스크립트는 볼륨이 비었을 때만 실행된다.
+- 호스트 폴더 권한이 맞지 않으면 컨테이너가 쓰기에 실패한다.', '## 데이터 수명 설계
+상태가 없는 컨테이너와 상태를 가진 볼륨을 분리하면 앱은 마음껏 교체하고 데이터는 유지된다. 어떤 경로가 상태인지 목록으로 관리한다.
+
+## 운영 고려
+- 볼륨은 호스트 한 대의 디스크에 있다. 호스트 장애나 이전에 대비해 정기 덤프를 다른 곳에 저장한다.
+- 백업은 복구 시험까지 해야 의미가 있다.
+- 읽기 전용 마운트(`:ro`)로 설정 파일을 연결하면 컨테이너가 파일을 바꾸지 못한다.
+- 여러 컨테이너가 같은 볼륨에 동시에 쓰면 데이터가 손상될 수 있으므로 한 쓰기 주체만 둔다.',
+ 'services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db-data:/var/lib/mysql          # 이름 있는 볼륨: 컨테이너를 지워도 남는다
+      - ./init:/docker-entrypoint-initdb.d:ro   # 바인드 마운트: 초기 스크립트(읽기 전용)
+
+volumes:
+  db-data:',
+ 'flowchart LR
+  c1[컨테이너 v1] --> vol[(db-data 볼륨)]
+  c1 -.->|삭제| gone[컨테이너 사라짐]
+  c2[새 컨테이너] --> vol', '- 새 DB 서비스를 Compose에 넣을 때 데이터 볼륨부터 선언한다.
+- `down -v`를 쓰는 명령은 리뷰에서 한 번 더 확인한다.
+- 정기 덤프를 스크립트로 만들어 볼륨과 별개로 보관한다.', '- **Q. 컨테이너를 지우면 데이터는 어떻게 되나?**
+  - 컨테이너 안의 데이터는 사라지고, 볼륨에 둔 데이터는 남는다.
+- **Q. 볼륨과 바인드 마운트의 차이는?**
+  - 볼륨은 Docker가 위치를 관리하고, 바인드 마운트는 호스트의 특정 폴더를 직접 연결한다.',
+ 'PUBLISHED', 'SEED', 'https://docs.docker.com/engine/storage/volumes/'),
 
 -- data/seed/concepts/tooling/dockerfile.md
 ('Dockerfile과 멀티 스테이지 빌드', 'tooling', 'JUNIOR',
@@ -14313,7 +16641,106 @@ RUN npm run build
 FROM nginx:alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80',
+ 'flowchart LR
+  D[Dockerfile] -->|docker build| I[이미지]
+  I -->|docker run| C1[컨테이너 1]
+  I -->|docker run| C2[컨테이너 2]
+  subgraph 이미지 층
+    L1[기반 이미지]
+    L2[의존성 설치]
+    L3[앱 코드 복사]
+  end', '- 자주 안 바뀌는 단계(의존성 설치)를 위에, 자주 바뀌는 단계(코드 복사)를 아래에 둬 빌드 캐시를 살린다.
+- 멀티 스테이지로 빌드 도구는 빼고 실행에 필요한 것만 최종 이미지에 담는다.
+- .dockerignore로 불필요한 파일과 비밀 파일이 이미지에 들어가지 않게 한다.
+- 기반 이미지 버전을 고정해 같은 결과가 나오게 하고, 루트가 아닌 사용자로 실행한다.', '- **Q. 이미지와 컨테이너의 차이는요?**
+  - 이미지는 실행에 필요한 것을 담은 읽기 전용 틀이고, 컨테이너는 그 이미지를 실행한 프로세스다.
+- **Q. Dockerfile 명령 순서가 왜 중요하죠?**
+  - 각 줄이 층으로 캐시되어, 위쪽이 바뀌면 아래 층을 모두 다시 만들기 때문이다.
+- **Q. 멀티 스테이지 빌드의 이점은요?**
+  - 빌드용 도구를 최종 이미지에서 빼서 크기와 공격 면을 줄인다.',
  'PUBLISHED', 'SEED', 'https://docs.docker.com/build/building/multi-stage/'),
+
+-- data/seed/concepts/tooling/e2e-testing.md
+('E2E 테스트 (사용자 흐름 자동화)', 'tooling', 'JUNIOR',
+ 'E2E(End-to-End) 테스트는 실제 브라우저로 화면을 열고 사용자가 하는 순서대로 누르고 입력해, 화면부터 서버·DB까지 한 흐름이 끝까지 되는지 확인하는 테스트다. 느리고 깨지기 쉬워서 핵심 흐름 몇 개만 둔다.',
+ 'E2E 테스트는 로봇이 사용자 대신 브라우저를 열고 가입부터 결제까지 직접 눌러 보며 끝까지 되는지 확인하는 거예요.', '핵심 사용자 흐름(가입·로그인·주문)을 실제 브라우저로 자동 실행한다. 요소는 역할·이름표로 찾고, 조건으로 기다리고, 테스트마다 데이터를 따로 만든다. 외부 API는 가짜 응답으로 바꾼다.', 'E2E는 계층 사이 계약이 실제로 맞물리는지 확인하는 마지막 안전망이다. 비용(속도·불안정)이 크므로 흐름 수를 줄이고, 실패하면 화면 녹화·로그로 원인을 바로 볼 수 있게 설계한다.',
+ '## 핵심
+- 단위 테스트는 함수 하나, 통합 테스트는 계층 몇 개를 묶어 본다. E2E는 사용자가 보는 화면에서 시작해 실제 서버와 DB까지 모두 지난다.
+- 테스트는 사용자의 말로 쓴다. "로그인 화면에서 이메일을 넣고 로그인을 누르면 대시보드 제목이 보인다"처럼 행동과 기대 결과를 적는다.
+- 요소는 화면 구조(CSS 클래스·순서)보다 역할·이름표·테스트용 속성으로 찾는다. 디자인을 바꿔도 테스트가 덜 깨진다.
+- 결과를 기다릴 때는 고정 시간(sleep) 대신 "이 글자가 보일 때까지"처럼 조건으로 기다린다.
+
+## 주의
+- 테스트끼리 데이터를 나눠 쓰면 순서에 따라 결과가 바뀐다. 테스트마다 계정·데이터를 따로 만들거나 시작 전에 비운다.
+- 외부 서비스(결제·AI)는 실제로 부르지 않고 테스트용 응답으로 바꾼다. 느리고 비용이 들고 결과가 매번 다르기 때문이다.
+- 모든 경우를 E2E로 확인하려 하지 않는다. 경계값·오류 처리는 단위 테스트가 더 빠르고 정확하다.',
+ '새 자동차를 만들면 부품마다 검사하고 나서, 마지막에 실제로 시동을 걸고 도로를 한 바퀴 달려 봐요. E2E 테스트가 이 "한 바퀴 시운전"이에요.
+
+웹 서비스에서는 로봇이 브라우저를 열고 이런 순서로 움직여요.
+- 로그인 화면을 연다
+- 이메일과 비밀번호 칸에 글자를 넣는다
+- "로그인" 버튼을 누른다
+- 대시보드 제목이 보이는지 확인한다
+
+화면, 서버, DB가 모두 진짜로 움직이기 때문에 "각각은 되는데 붙이면 안 되는" 문제를 찾을 수 있어요. 대신 한 번 돌리는 데 시간이 오래 걸려서, 가장 중요한 흐름 몇 개만 만들어요.
+
+## 용어
+- **E2E**: 처음(화면)부터 끝(DB)까지라는 뜻이에요.
+- **사용자 흐름**: 사용자가 목적을 이루려고 하는 순서예요. 예: 가입 → 로그인 → 글쓰기.
+- **선택자**: 테스트가 눌러야 할 버튼이나 칸을 찾는 방법이에요.
+- **불안정한 테스트**: 코드는 그대로인데 돌릴 때마다 성공했다 실패했다 하는 테스트예요.
+
+## 언제 보게 되나
+- 저장소의 `e2e/` 폴더나 CI의 "E2E" 단계에서 만나요.
+- 배포 전에 "로그인·핵심 기능이 되는지" 마지막으로 확인할 때 돌려요.', '## 예제로 보는 쓰임
+1. `page.goto(''/login'')`으로 화면을 연다. 주소는 설정의 기준 주소에 붙는다.
+2. `getByLabel(''이메일'')`처럼 이름표로 입력 칸을 찾는다. 화면 글을 바꾸지 않는 한 레이아웃이 바뀌어도 그대로다.
+3. `getByRole(''button'', { name: ''로그인'' })`으로 버튼을 역할과 이름으로 찾는다.
+4. `expect(...).toBeVisible()`은 보일 때까지 정해진 시간 안에서 다시 확인한다. 고정 대기가 필요 없다.
+5. 테스트마다 `uniqueEmail()`로 새 계정을 만들어 다른 테스트와 데이터가 섞이지 않게 한다.
+
+## 주의
+- CI에서는 화면 없는 브라우저(headless)로 돌린다. 실패하면 스크린샷·화면 녹화를 산출물로 남겨 원인을 본다.
+- 테스트가 가끔 실패하면 재시도 횟수를 늘리기 전에 기다리는 조건과 데이터 격리부터 본다.', '## 피라미드에서의 자리
+E2E는 사용자 가치에 가장 가깝지만 실행 비용과 불안정성이 가장 크다. 그래서 수를 늘리기보다 "이 흐름이 깨지면 서비스가 멈춘다"는 경로만 고른다. 나머지 조합은 아래 계층(단위·통합)에서 확인하고, E2E는 계층 사이 계약이 맞물리는지만 본다.
+
+## 불안정성 관리
+불안정한 테스트는 신뢰를 갉아먹어 결국 아무도 결과를 보지 않게 만든다. 원인은 대개 시간에 기대는 대기, 테스트 사이 공유 상태, 외부 의존성이다. 조건 대기, 테스트별 데이터, 외부 호출 대체로 이 셋을 구조적으로 없애고, 격리하기 어려운 테스트는 별도 단계로 분리해 본 흐름을 막지 않게 한다.',
+ '// Playwright로 쓴 로그인 흐름 E2E 테스트 (npx playwright test로 실행)
+import { test, expect } from ''@playwright/test''
+
+function uniqueEmail() {
+  return `user-${Date.now()}@example.com`
+}
+
+test(''가입한 사용자는 로그인하면 대시보드를 본다'', async ({ page }) => {
+  const email = uniqueEmail()
+
+  await page.goto(''/signup'')
+  await page.getByLabel(''이메일'').fill(email)
+  await page.getByLabel(''비밀번호'').fill(''test-password-1'')
+  await page.getByRole(''button'', { name: ''가입하기'' }).click()
+
+  await page.goto(''/login'')
+  await page.getByLabel(''이메일'').fill(email)
+  await page.getByLabel(''비밀번호'').fill(''test-password-1'')
+  await page.getByRole(''button'', { name: ''로그인'' }).click()
+
+  await expect(page.getByRole(''heading'', { name: ''대시보드'' })).toBeVisible()
+})',
+ 'flowchart LR
+  T((테스트)) -->|화면 열기| B[브라우저]
+  B -->|HTTP 요청| S[서버 API]
+  S -->|SQL| D[(DB)]
+  D -.->|결과| S
+  S -.->|응답| B
+  B -->|화면 확인| T', '- 가입·로그인·핵심 기능 1~2개처럼 "깨지면 서비스가 멈추는 흐름"만 E2E로 만든다.
+- CI에서 실패하면 스크린샷·녹화·서버 로그를 함께 남겨 다시 돌리지 않고도 원인을 본다.
+- 버튼에 `data-testid`나 접근성 이름표를 달아 두어 디자인을 바꿔도 테스트가 그대로 돌게 한다.', '- **Q. 단위 테스트와 E2E 테스트는 어떻게 나눠 쓰나요?**
+  - 단위는 빠르고 많이, 경계값·오류 처리를 촘촘히. E2E는 느리니 핵심 사용자 흐름 몇 개만 끝까지 확인합니다.
+- **Q. E2E 테스트가 가끔 실패하면 어떻게 하나요?**
+  - 고정 대기를 조건 대기로 바꾸고, 테스트마다 데이터를 따로 만들고, 외부 호출을 가짜 응답으로 바꿔 원인을 없앱니다.',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Testing/Automated_testing'),
 
 -- data/seed/concepts/tooling/eslint.md
 ('ESLint 설정과 규칙', 'tooling', 'BEGINNER',
@@ -14403,6 +16830,7 @@ export default defineConfig([
     },
   },
 ]);',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://eslint.org/docs/latest/use/configure/configuration-files'),
 
 -- data/seed/concepts/tooling/git-branch-merge.md
@@ -14467,6 +16895,20 @@ git merge --ff-only origin/develop
 
 # fast-forward가 가능해도 병합 커밋을 남기기
 git merge --no-ff feature/login',
+ 'flowchart LR
+  M1[main 커밋] --> M2[main 커밋]
+  M1 --> F1[feature 커밋]
+  F1 --> F2[feature 커밋]
+  M2 --> G((merge 커밋))
+  F2 --> G', '- 기능마다 브랜치를 새로 만들어 main에는 직접 커밋하지 않는다.
+- 병합하기 전에 main의 최신 내용을 내 브랜치로 먼저 받아 충돌을 내 쪽에서 푼다.
+- 충돌이 나면 표시된 양쪽을 읽고 의도를 합쳐 고친 뒤 테스트를 돌리고 커밋한다.
+- 병합이 끝난 브랜치는 지워 목록을 깔끔하게 둔다.', '- **Q. 브랜치를 왜 쓰나요?**
+  - 안정된 코드를 건드리지 않고 기능마다 독립해 작업하고 나중에 합치기 위해서다.
+- **Q. merge 충돌은 언제 나고 어떻게 풀어요?**
+  - 같은 부분을 서로 다르게 고쳤을 때 나며, 양쪽 의도를 보고 직접 합쳐서 커밋한다.
+- **Q. fast-forward 병합과 merge 커밋은 어떻게 달라요?**
+  - 갈라진 적이 없으면 포인터만 옮기고, 갈라졌으면 두 갈래를 잇는 새 커밋이 생긴다.',
  'PUBLISHED', 'SEED', 'https://git-scm.com/docs/git-merge'),
 
 -- data/seed/concepts/tooling/git-hooks.md
@@ -14555,6 +16997,7 @@ git config core.hooksPath .githooks
 git commit -m "오타 수정"                 # 거부: 형식이 맞지 않음
 git commit -m "fix(quiz): 정답 판정 오타 수정"   # 통과
 git commit --no-verify -m "오타 수정"     # 훅을 건너뜀 → CI에서 다시 걸러야 한다',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://git-scm.com/book/en/v2/Customizing-Git-Git-Hooks'),
 
 -- data/seed/concepts/tooling/git-pull-request.md
@@ -14628,6 +17071,27 @@ git push
 
 # 6) CI(Checks 탭) 결과 확인
 gh pr checks',
+ 'sequenceDiagram
+  participant D as 작성자
+  participant G as GitHub
+  participant R as 리뷰어
+  participant CI as 자동 검사
+  D->>G: 브랜치 push 후 PR 생성
+  G->>CI: 테스트·린트 실행
+  R->>G: 코드 리뷰와 의견
+  G-->>D: 수정 요청
+  D->>G: 추가 커밋
+  CI-->>G: 통과
+  R->>G: 승인
+  D->>G: 병합', '- PR은 작게 만들고 설명에 무엇을, 왜 바꿨는지와 확인 방법을 적는다.
+- 올리기 전에 내가 먼저 변경 내용을 훑어 불필요한 파일이나 디버그 코드를 지운다.
+- 리뷰 의견에는 고친 뒤 답하거나 이유를 적어 근거를 남긴다.
+- CI가 통과하고 승인을 받은 뒤에만 병합한다.', '- **Q. PR은 왜 쓰나요?**
+  - 병합 전에 변경을 보여 주고 리뷰와 자동 검사를 거쳐 품질을 확인하는 협업 절차다.
+- **Q. 좋은 PR의 조건은요?**
+  - 변경 범위가 작고 목적이 분명하며 테스트와 설명이 함께 있어 리뷰어가 빨리 이해할 수 있다.
+- **Q. 리뷰 의견에 동의하지 않으면요?**
+  - 근거를 들어 논의하고, 합의가 안 되면 팀 기준이나 담당자의 결정을 따른다.',
  'PUBLISHED', 'SEED', 'https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests'),
 
 -- data/seed/concepts/tooling/git-rebase.md
@@ -14698,6 +17162,7 @@ git reset --hard feature/quiz@{1}
 # 공유 브랜치(develop 등)는 rebase 대신 merge로 받는다
 git switch feature/quiz
 git merge origin/develop',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://git-scm.com/docs/git-rebase'),
 
 -- data/seed/concepts/tooling/github-actions.md
@@ -14791,6 +17256,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo "backend와 frontend 검사 통과"',
+ 'flowchart LR
+  E[push 또는 PR] --> W[워크플로 파일 실행]
+  W --> J[job: 가상 서버 준비]
+  J --> S1[코드 가져오기]
+  S1 --> S2[의존성 설치]
+  S2 --> S3[테스트·빌드]
+  S3 -->|실패| X[PR에 빨간 표시]
+  S3 -->|통과| OK[PR에 초록 표시]', '- 워크플로를 .github/workflows 폴더에 YAML로 두고 PR마다 테스트와 린트를 돌린다.
+- 의존성 캐시를 켜서 매번 설치하는 시간을 줄인다.
+- 비밀 값은 저장소 Secrets에 넣고 코드나 로그에 찍지 않는다.
+- CI가 실패하면 로그의 첫 실패 단계부터 읽고 같은 명령을 로컬에서 재현한다.', '- **Q. CI를 왜 쓰나요?**
+  - 변경이 올라올 때마다 자동으로 빌드·테스트해서 문제를 병합 전에 빨리 찾기 위해서다.
+- **Q. 워크플로, job, step은 어떻게 구분해요?**
+  - 워크플로가 전체 자동화이고, 그 안에 job들이 있으며, job은 순서대로 실행되는 step으로 이뤄진다.
+- **Q. CI에서 비밀 값은 어떻게 다루나요?**
+  - Secrets로 등록해 환경 변수로만 주입하고 저장소에는 넣지 않는다.',
  'PUBLISHED', 'SEED', 'https://docs.github.com/en/actions/get-started/understand-github-actions'),
 
 -- data/seed/concepts/tooling/gitignore.md
@@ -14855,6 +17336,7 @@ dist/
 # 이미 커밋된 .env를 추적에서 빼려면 (터미널에서)
 #   git rm --cached .env
 #   git commit -m "chore: .env 추적 중지"',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://git-scm.com/docs/gitignore'),
 
 -- data/seed/concepts/tooling/gradle-dependencies.md
@@ -14932,6 +17414,7 @@ dependencies {
 }
 
 // 구성별 의존성 트리 보기:  ./gradlew dependencies --configuration runtimeClasspath',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.gradle.org/current/userguide/declaring_dependencies.html'),
 
 -- data/seed/concepts/tooling/issue-templates.md
@@ -15052,6 +17535,7 @@ contact_links:
   - name: 사용법 질문
     url: https://example.com/help
     about: 결함이 아닌 질문은 여기에 남겨 주세요.',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository'),
 
 -- data/seed/concepts/tooling/jacoco-coverage.md
@@ -15160,6 +17644,7 @@ tasks.named(''jacocoTestCoverageVerification'') {
 tasks.named(''check'') {
     dependsOn ''jacocoTestCoverageVerification'' // 기본으로는 연결되지 않는다
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.gradle.org/current/userguide/jacoco_plugin.html'),
 
 -- data/seed/concepts/tooling/mermaid-class-diagram.md
@@ -15283,6 +17768,7 @@ class QuizGrader {
                 .count();
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams'),
 
 -- data/seed/concepts/tooling/mermaid-sequence-diagram.md
@@ -15380,7 +17866,96 @@ class QuizGrader {
     else status가 FAILED
         B->>B: 실패 안내와 다시 시도 버튼
     end',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams'),
+
+-- data/seed/concepts/tooling/npm-audit.md
+('npm audit으로 의존성 취약점 확인', 'tooling', 'BEGINNER',
+ '`npm audit`은 프로젝트가 설치한 패키지(전이 의존성 포함)에 알려진 취약점이 있는지 npm 권고 데이터와 대조해 보여 주는 명령이다. 심각도별로 목록을 주고, `npm audit fix`로 안전한 버전으로 올려 볼 수 있다.',
+ 'npm audit은 건강검진 같아요. 내 프로젝트가 쓰는 부품들을 쭉 검사해서 "이 부품에 문제가 알려졌어요" 하고 알려 줘요.', '락 파일 기준으로 취약 패키지를 심각도별로 보여 준다. `audit fix`로 안전 범위 업그레이드, CI에서는 `--audit-level`·`--omit=dev`로 기준을 정한다. 강제 수정은 테스트와 함께 쓴다.', 'audit은 알려진 취약점의 존재를 알리는 신호이지 위험도 판정이 아니다. 도달 가능성, 운영 노출, 고쳐진 버전 유무로 우선순위를 정하고, CI 기준과 예외 관리 절차를 정해야 경고 피로 없이 쓸 수 있다.',
+ '## 핵심
+- `npm audit`은 `package-lock.json`에 적힌 설치 버전을 기준으로 취약한 패키지와 심각도(low·moderate·high·critical)를 출력한다.
+- `npm audit fix`는 의존성 범위 안에서 고쳐진 버전으로 올린다. 범위를 넘는 큰 변경이 필요하면 `--force`가 따로 필요한데, 호환이 깨질 수 있어 신중히 쓴다.
+- `--omit=dev`로 개발 전용 의존성을 빼고 운영에 들어가는 것만 점검할 수 있다. `--audit-level=high`와 함께 쓰면 그 수준 이상일 때만 실패 코드를 돌려줘 CI에 쓰기 좋다.
+- `--json`으로 결과를 기계가 읽는 형태로 받는다.
+
+## 주의
+- 결과가 곧 실제 위험도는 아니다. 취약한 기능을 내 코드가 쓰는지, 도구 전용인지 따져야 한다.
+- `npm audit fix --force`는 주 버전을 올릴 수 있어 빌드·동작이 달라질 수 있다. 테스트를 돌린다.
+- 락 파일이 없거나 오래되면 현재 상태를 정확히 반영하지 못한다.',
+ '요리하다 보면 재료에 "리콜" 소식이 올 때가 있죠. `npm audit`은 내 프로젝트의 재료 목록(락 파일)을 리콜 목록과 맞춰 보는 명령이에요.
+
+터미널에 `npm audit`이라고 치면 "high 1개, moderate 2개"처럼 결과가 나와요. `npm audit fix`를 치면 자동으로 안전한 버전으로 바꿔 보려고 해요.
+
+## 용어
+- **취약점**: 공격에 이용될 수 있는 약점이에요.
+- **심각도**: 위험한 정도예요. low부터 critical까지 있어요.
+- **전이 의존성**: 내가 직접 설치하지 않았지만 설치한 패키지가 필요로 하는 패키지예요.
+- **락 파일**: 설치된 정확한 버전을 적은 `package-lock.json`이에요.
+
+## 언제 보게 되나
+- `npm install` 끝에 "N vulnerabilities" 문구가 보일 때 만나요.
+- CI에서 audit 단계가 실패했을 때 보게 돼요.', '## 예제로 보는 쓰임
+1. 예제는 `npm audit --json` 결과를 흉내 낸 객체에서 심각도별 개수를 센다.
+2. `failOn`이 `high`이면 high·critical이 하나라도 있을 때 실패로 본다. CI가 `--audit-level=high`로 하는 일과 같다.
+3. 실제 CI 명령 예: `npm ci && npm audit --omit=dev --audit-level=high`.
+4. 실패하면 `npm audit`의 "fix available" 항목을 보고 `npm audit fix`를 시도하고, 안 되면 직접 버전을 올린다.
+
+## 주의
+- 개발 도구(`devDependencies`)의 취약점은 운영에 배포되지 않을 수 있다. 그래도 개발자 PC·CI는 영향을 받을 수 있어 방치하지 않는다.
+- `fix` 후 락 파일 변경 범위가 큰지 확인한다.', '## 신호의 해석
+audit 결과는 "버전이 권고와 일치한다"는 사실이다. 취약 코드 경로를 내 앱이 실제로 타는지는 별도 분석이다. 입력이 신뢰되지 않는 경계(파싱·정규식·요청 처리)의 패키지는 높게, 빌드 도구 내부는 낮게 본다.
+
+## 정책으로 만든다
+기준 수준, 예외 허용(만료일 있는 억제 목록), 처리 기한을 팀 규칙으로 둔다. 기준 없이 모두 막으면 개발이 멈추고, 모두 무시하면 신호가 사라진다.
+
+## 한계
+고쳐진 버전이 없거나 유지보수가 끊긴 패키지는 audit만으로 해결되지 않는다. 대체 패키지, 벤더링, 사용 범위 축소 같은 설계적 대응이 필요하다. 락 파일 고정과 정기 갱신으로 재현성과 최신성을 균형 있게 유지한다.
+
+## 피할 것
+- 경고를 줄이려고 `--force`를 습관적으로 쓰는 것.
+- 락 파일을 커밋하지 않아 환경마다 다른 결과가 나오는 것.',
+ '// npm audit --json 결과를 흉내 낸 데이터로 CI 기준을 판정한다
+const report = {
+  vulnerabilities: {
+    lodash: { severity: "high", fixAvailable: true },
+    minimist: { severity: "moderate", fixAvailable: true },
+    "old-lib": { severity: "critical", fixAvailable: false },
+  },
+};
+
+const order = ["low", "moderate", "high", "critical"];
+
+function summarize(r) {
+  const counts = { low: 0, moderate: 0, high: 0, critical: 0 };
+  for (const v of Object.values(r.vulnerabilities)) counts[v.severity] += 1;
+  return counts;
+}
+
+function shouldFail(r, failOn) {
+  const min = order.indexOf(failOn);
+  return Object.values(r.vulnerabilities).some((v) => order.indexOf(v.severity) >= min);
+}
+
+console.log(summarize(report));              // { low: 0, moderate: 1, high: 1, critical: 1 }
+console.log(shouldFail(report, "high"));     // true  (CI 실패)
+console.log(shouldFail({ vulnerabilities: {} }, "high")); // false',
+ 'flowchart LR
+  A[package-lock.json] --> B[npm audit]
+  B --> C[권고 데이터 대조]
+  C --> D{취약점 있음?}
+  D -->|없음| E[통과]
+  D -->|있음| F[audit fix·수동 업그레이드]
+  F --> G[테스트 재실행]', '- CI에서 `npm audit --omit=dev --audit-level=high`를 돌려 운영 의존성의 높은 위험만 실패로 삼는다.
+- `audit fix` 뒤에는 `package-lock.json` 변경을 확인하고 테스트·빌드를 돌린다.
+- 고칠 수 없는 경고(고쳐진 버전이 아직 없음)는 이슈로 기록하고 대체 패키지나 완화책을 검토한다.
+- AI가 추가한 패키지가 있으면 이름이 실제 패키지인지, 주간 사용량이 정상인지도 같이 본다.', '- **Q. `npm audit`은 무엇을 보고 판단하나요?**
+  - 락 파일의 설치 버전을 npm 권고 데이터에 대조해 알려진 취약점이 있는 패키지를 찾는다.
+- **Q. `npm audit fix --force`가 위험한 이유는?**
+  - 의존성 범위를 넘어 주 버전을 올릴 수 있어 동작이 깨질 수 있다.
+- **Q. CI에는 어떻게 넣나요?**
+  - `--audit-level`로 기준을 정하고 `--omit=dev`로 운영 의존성만 점검해, 기준 이상이면 빌드를 실패시킨다.',
+ 'PUBLISHED', 'SEED', 'https://docs.npmjs.com/cli/commands/npm-audit'),
 
 -- data/seed/concepts/tooling/package-json.md
 ('package.json과 의존성 버전 범위', 'tooling', 'BEGINNER',
@@ -15451,6 +18026,7 @@ class QuizGrader {
     "node": ">=20"
   }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.npmjs.com/cli/v11/configuring-npm/package-json'),
 
 -- data/seed/concepts/tooling/package-lock.md
@@ -15512,7 +18088,70 @@ git status
 
 # 4) 운영 이미지처럼 dev 의존성이 필요 없을 때
 npm ci --omit=dev',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json'),
+
+-- data/seed/concepts/tooling/terminal-basics.md
+('터미널 명령줄 기초 (cd·ls·pwd)', 'tooling', 'BEGINNER',
+ '터미널은 글자로 컴퓨터에 일을 시키는 창이다. 지금 위치를 `pwd`로 보고, `ls`로 내용을 보고, `cd`로 옮겨 다니며, 서버 접속·빌드·배포 같은 개발 작업의 출발점이 된다.',
+ '터미널은 마우스 대신 글자로 컴퓨터에 부탁하는 창이에요. "지금 어디야?(pwd)", "뭐가 있어?(ls)", "저기로 가(cd)" 세 마디만 알아도 길을 잃지 않아요.', '`pwd`·`ls`·`cd`로 위치를 확인하고 이동하며, 상대·절대 경로를 구분해 쓴다. `mkdir`·`cp`·`mv`·`rm`·`cat`으로 파일을 다루고 `--help`로 옵션을 찾는다. `rm -r`은 복구가 안 되므로 경로를 확인한 뒤 실행한다.', '명령줄은 GUI보다 재현 가능하다. 같은 명령을 스크립트와 CI에 그대로 옮길 수 있기 때문이다. 다만 파괴적 명령은 대상 경로와 현재 서버를 확인하는 습관이 사고를 막는다.',
+ '## 핵심
+- 터미널은 항상 "현재 폴더" 한 곳에 서 있다. `pwd`는 그 위치를 보여 주고, `ls`는 그 폴더의 파일을 나열하며, `cd 폴더`는 위치를 옮긴다.
+- `cd ..`는 한 단계 위로, `cd ~`는 내 홈 폴더로 간다. 경로가 `/`로 시작하면 절대 경로, 아니면 현재 위치 기준 상대 경로다.
+- `mkdir`은 폴더를, `touch`는 빈 파일을, `cp`는 복사를, `mv`는 이동·이름 변경을, `rm`은 삭제를 한다. `cat`은 파일 내용을 출력한다.
+- 명령 뒤에 붙이는 `-l` 같은 글자를 옵션이라 하고, 모르면 `명령 --help`로 설명을 본다.
+- 위 화살표 키로 이전 명령을 다시 불러오고, Tab 키로 이름을 자동 완성한다.
+
+## 주의
+- `rm`은 휴지통 없이 바로 지운다. 특히 `rm -r`은 폴더째 지우므로 엔터 전에 경로를 다시 읽는다.
+- 운영 서버에서 명령을 칠 때는 지금 어느 서버·폴더인지 먼저 확인한다.',
+ '터미널은 건물 안내 데스크에 말로 부탁하는 것과 비슷해요. 먼저 "여기가 몇 층이죠?"라고 묻고(`pwd`), "이 층에 뭐가 있죠?"라고 묻고(`ls`), "3층으로 갈게요"라고 이동해요(`cd`).
+
+예제처럼 폴더를 만들고(`mkdir`), 그 안으로 들어가고(`cd`), 파일을 만들어(`touch`) 확인해(`ls`) 볼 수 있어요. 처음에는 낯설어도 같은 명령을 계속 쓰게 돼요.
+
+## 용어
+- **경로**: 파일이 있는 주소예요. `src/main/App.java`처럼 폴더를 `/`로 이어요.
+- **옵션**: 명령의 동작을 바꾸는 `-l` 같은 글자예요.
+- **홈 폴더**: 내 개인 파일을 두는 기본 폴더예요. `~`로 줄여 써요.
+
+## 언제 보게 되나
+- git 명령, `npm install`, 서버 접속(SSH) 같은 개발 작업이 모두 터미널에서 이뤄져요.
+- 클라우드 서버에는 화면이 없어서 터미널로만 조작해요.', '## 실무 사용법
+1. 프로젝트 폴더로 이동한 뒤 `ls -la`로 숨김 파일(`.env`, `.git`)까지 본다.
+2. 상대 경로는 현재 위치가 바뀌면 가리키는 곳도 바뀐다. 스크립트에서는 `cd`를 먼저 하거나 절대 경로를 쓴다.
+3. `cat 파일 | grep 단어`처럼 파이프(`|`)로 앞 명령의 출력을 뒤 명령에 넘겨 필요한 줄만 추린다.
+4. `>`는 출력을 파일에 덮어쓰고 `>>`는 이어 붙인다.
+5. 명령이 오래 걸리면 Ctrl+C로 중단한다.
+
+## 주의
+- 공백이 든 경로는 따옴표로 감싼다. 안 그러면 두 개의 인자로 쪼개진다.
+- 와일드카드(`*`)가 든 `rm`은 의도보다 많이 지울 수 있으니 먼저 같은 패턴으로 `ls`를 해 본다.', '## 명령줄을 쓰는 이유
+GUI 조작은 기록이 남지 않지만 명령은 문서·스크립트·CI 단계로 그대로 옮겨 재현할 수 있다. 배포 절차를 "클릭 순서"가 아니라 명령 목록으로 남기면 사람이 바뀌어도 같은 결과가 나온다.
+
+## 안전하게 쓰는 습관
+- 파괴적 명령 앞에는 같은 대상을 읽기만 하는 명령(`ls`, `echo`)으로 먼저 확인한다.
+- 운영과 개발 서버를 헷갈리지 않도록 프롬프트에 호스트 이름이 보이게 하고, 스크립트는 실패하면 즉시 멈추게(`set -e`) 짠다.
+- 셸마다(bash·zsh·PowerShell) 문법이 달라 이식성이 필요한 스크립트는 사용할 셸을 맨 윗줄에 명시한다.',
+ 'pwd                      # 지금 위치
+mkdir -p demo/logs       # 폴더 만들기 (중간 폴더도 함께)
+cd demo                  # 이동
+touch logs/app.log       # 빈 파일 만들기
+echo "server started" >> logs/app.log   # 파일 끝에 한 줄 추가
+ls -l logs               # 파일 목록(자세히)
+cat logs/app.log         # 내용 보기
+cd ..                    # 한 단계 위로
+rm -r demo               # 폴더째 삭제 (되돌릴 수 없다)',
+ 'flowchart LR
+  pwd[pwd 위치 확인] --> ls[ls 목록 보기]
+  ls --> cd[cd 이동]
+  cd --> work[작업 실행]
+  work --> pwd', '- 서버에 접속하면 먼저 `pwd`와 호스트 이름으로 지금 어디인지 확인한다.
+- 자주 쓰는 명령 순서는 셸 스크립트로 저장해 팀이 같은 절차를 쓴다.
+- 삭제 전에는 같은 경로를 `ls`로 보고, 필요하면 리뷰어에게 명령을 공유한다.', '- **Q. 상대 경로와 절대 경로의 차이는?**
+  - 절대 경로는 `/`부터 시작해 어디서나 같은 곳을 가리키고, 상대 경로는 현재 폴더 기준이라 위치에 따라 달라진다.
+- **Q. `>`와 `>>`의 차이는?**
+  - `>`는 파일을 덮어쓰고 `>>`는 끝에 이어 붙인다.',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line'),
 
 -- data/seed/concepts/tooling/vite-dev-proxy.md
 ('Vite 개발 서버 프록시 (server.proxy)', 'tooling', 'JUNIOR',
@@ -15604,6 +18243,7 @@ export async function fetchUsers() {
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   return res.json()
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://vite.dev/config/server-options'),
 
 -- data/seed/concepts/tooling/vite-env-mode.md
@@ -15680,7 +18320,81 @@ if (env.DEV) {
 
 // VITE_ 접두사가 없는 변수는 클라이언트에서 undefined다
 // console.log(env.DB_PASSWORD); // undefined',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://vite.dev/guide/env-and-mode'),
+
+-- data/seed/concepts/tooling/vm-deploy.md
+('클라우드 가상 서버(VM)에 배포하기', 'tooling', 'JUNIOR',
+ '클라우드 VM은 빌려 쓰는 원격 리눅스 컴퓨터다. SSH로 접속해 Docker를 설치하고 이미지를 받아 컨테이너를 실행한 뒤, 방화벽에서 필요한 포트만 열면 내 서비스가 인터넷에 공개된다.',
+ 'VM은 클라우드에서 월세로 빌린 원격 컴퓨터예요. 열쇠(SSH 키)로 들어가 앱을 올리고, 문(포트)을 열어 주면 누구나 내 서비스에 들어올 수 있어요.', 'SSH로 VM에 접속해 Docker를 설치하고 이미지를 받아 `docker run`으로 띄운다. 보안 그룹에서 필요한 포트만 열고, 재시작 정책과 환경 변수로 운영 설정을 준다. 배포 절차는 스크립트로 남긴다.', 'VM 배포는 가장 단순한 운영 형태지만 서버 한 대가 단일 장애점이다. 이미지 태그로 버전을 고정하고 롤백 경로, 방화벽 최소 개방, 비밀 값 주입 방식을 먼저 정해 두면 이후 확장이 쉽다.',
+ '## 핵심
+- VM은 클라우드 업체가 제공하는 가상 서버로, 공인 IP와 SSH 접속 키를 받는다. 접속 후에는 터미널로만 조작한다.
+- 배포의 기본 흐름은 접속 → Docker 설치 → 이미지 받기(`docker pull`) → 컨테이너 실행(`docker run`)이다.
+- 컨테이너로 배포하면 서버에 JDK·Node를 직접 맞춰 설치하지 않아도 로컬과 같은 환경으로 실행된다.
+- 바깥 접속은 보안 그룹(방화벽)에서 허용한 포트만 가능하다. 웹은 80·443, 관리용 SSH는 22다.
+- 서버를 재부팅해도 서비스가 살아나게 `--restart unless-stopped` 같은 재시작 정책을 둔다.
+
+## 주의
+- DB 포트(3306)와 관리 포트는 인터넷에 열지 않는다. SSH는 내 IP로 제한하는 편이 안전하다.
+- 비밀 값은 이미지에 굽지 말고 실행할 때 환경 변수나 파일로 넘긴다.',
+ '내 노트북에서 돌아가는 앱을 남에게 보여 주려면 24시간 켜진 컴퓨터가 필요해요. 클라우드 VM이 그 컴퓨터예요. 집이 아니라 업체 건물에 있는 컴퓨터를 빌리는 거예요.
+
+순서는 이래요. 열쇠로 접속하고, 앱을 담은 상자(Docker 이미지)를 가져오고, 상자를 열어 실행해요. 마지막으로 방화벽에서 손님이 들어올 문(80·443 포트)만 열어요.
+
+## 용어
+- **VM**: 클라우드에서 빌려 쓰는 가상 컴퓨터예요.
+- **SSH**: 원격 컴퓨터에 안전하게 접속하는 방법이에요.
+- **보안 그룹**: 어떤 포트로 들어올 수 있는지 정하는 방화벽 규칙이에요.
+- **공인 IP**: 인터넷에서 찾아올 수 있는 서버 주소예요.
+
+## 언제 보게 되나
+- 팀 프로젝트를 발표용으로 공개 배포할 때 만나요.
+- 클라우드 가입 후 인스턴스를 만들면 가장 먼저 접속하게 돼요.', '## 배포 순서
+1. 인스턴스를 만들고 키 파일(권한 `chmod 400`)로 `ssh`에 접속한다.
+2. 공식 문서 방법으로 Docker를 설치한다.
+3. 이미지를 레지스트리에서 받아(`docker pull 이름:태그`) 실행한다. `latest`보다 버전 태그를 고정해 롤백이 쉽게 한다.
+4. 설정은 `-e`나 `--env-file`로 주입한다.
+5. 보안 그룹에서 80·443만 열고 `curl http://서버IP/`로 확인한다.
+6. 로그는 `docker logs -f 이름`으로 본다.
+
+## 주의
+- 이미지 태그를 `latest`로만 쓰면 어떤 버전이 떠 있는지 알기 어렵다.
+- 디스크가 차면 서비스가 멈춘다. 오래된 이미지는 주기적으로 정리한다.', '## 단일 서버의 한계
+VM 한 대에 컨테이너를 올리는 구조는 배포가 단순하지만, 서버 장애나 배포 중 재시작이 곧 중단이다. 트래픽이 늘면 앞단에 로드 밸런서를 두고 서버를 여러 대로 늘리는 방향을 염두에 둔다.
+
+## 운영 판단
+- 이미지는 불변 산출물로 취급하고 버전 태그로 배포·롤백한다. 서버에서 코드를 직접 고치지 않는다.
+- 접속 키·DB 암호는 저장소에 넣지 않고 비밀 관리 수단으로 주입한다.
+- 배포 절차는 수동 명령이 아닌 스크립트나 CI 단계로 옮겨 사람 실수를 줄인다.
+- 백업과 모니터링은 배포와 함께 정한다. 데이터는 컨테이너 밖 볼륨에 둔다.',
+ '# 내 PC에서 서버 접속
+chmod 400 mykey.pem
+ssh -i mykey.pem ubuntu@203.0.113.10
+
+# 서버에서: 이미지 받고 실행
+docker pull ghcr.io/example/waycode-api:1.4.0
+docker run -d --name api \\
+  --restart unless-stopped \\
+  -p 80:8080 \\
+  --env-file /etc/waycode/api.env \\
+  ghcr.io/example/waycode-api:1.4.0
+
+# 확인
+docker ps
+curl -s http://localhost/actuator/health
+docker logs --tail 50 api',
+ 'flowchart LR
+  dev[개발자] -->|SSH| vm[클라우드 VM]
+  vm --> pull[이미지 받기]
+  pull --> run[컨테이너 실행]
+  user[사용자] -->|80·443| fw{보안 그룹}
+  fw --> run', '- 배포 명령은 README나 스크립트로 남겨 누구나 같은 순서로 배포한다.
+- 보안 그룹에는 80·443만 열고 SSH는 팀 IP로 제한한다.
+- 이미지 태그에 커밋 해시나 버전을 붙여 롤백 가능하게 한다.', '- **Q. VM에 직접 설치하는 것과 컨테이너로 배포하는 것의 차이는?**
+  - 컨테이너는 실행 환경을 이미지에 담아 서버마다 같게 돌리고, 직접 설치는 서버마다 버전을 맞춰야 한다.
+- **Q. 보안 그룹은 왜 필요한가?**
+  - 필요한 포트만 외부에 열어 공격 면적을 줄인다.',
+ 'PUBLISHED', 'SEED', 'https://docs.docker.com/engine/install/'),
 
 -- ───────────── typescript ─────────────
 
@@ -15793,6 +18507,7 @@ function useLibrary(options: GreetingLib.Options.Log) {
   g.showGreeting();
   return { result, one, all, verbose: options.verbose };
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/declaration-files/by-example.html'),
 
 -- data/seed/concepts/typescript/enum-literal-union.md
@@ -15893,6 +18608,7 @@ function publish(status: CardStatus): CardStatus {
 
 const key: StatusKey = "Draft";
 console.log(nameOfUp, Status[key], level, walk(ODirection.Down), publish("DRAFT"));',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/enums.html'),
 
 -- data/seed/concepts/typescript/everyday-types.md
@@ -15986,6 +18702,7 @@ changeable = "Bye";
 count = scores.length;
 console.log(greet(userName, count), fixed, changeable);
 printId(101);',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/2/everyday-types.html'),
 
 -- data/seed/concepts/typescript/mapped-types.md
@@ -16085,6 +18802,7 @@ const handlers: Handlers = {
   circle: (e) => console.log(e.radius),
 };
 console.log(flags, acc, user, getters.getName(), props.radius, handlers);',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/2/mapped-types.html'),
 
 -- data/seed/concepts/typescript/narrowing.md
@@ -16193,6 +18911,7 @@ function format(x: Date | string): string {
 console.log(getArea({ kind: "circle", radius: 2 }), format(new Date()));
 printAll(["a", "b"]);
 move({ swim: () => console.log("헤엄") });',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/2/narrowing.html'),
 
 -- data/seed/concepts/typescript/object-types-interface.md
@@ -16288,6 +19007,7 @@ function move({ x = 0, y = 0 }: Partial<Point>): Point {
 }
 
 console.log(describe(admin), p.label, scores["math"], move({ x: 3 }));',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/2/objects.html'),
 
 -- data/seed/concepts/typescript/strict-mode.md
@@ -16371,6 +19091,7 @@ function titleLength(t: string | null): number {
 }
 
 console.log(upperSafe("ts"), titleLength(title));',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/2/basic-types.html'),
 
 -- data/seed/concepts/typescript/ts-functions.md
@@ -16475,6 +19196,7 @@ function len(x: any[] | string) {
 
 console.log(formatPrice(1000), repeat("ab"), multiply(10, 1, 2), angle, d1, d2, len("hi"));
 logAll(["a", "b"]);',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/2/functions.html'),
 
 -- data/seed/concepts/typescript/ts-generics.md
@@ -16582,6 +19304,7 @@ const s = new Stack<number>();
 s.push(1);
 
 console.log(identityAny(1), a, b, res.data[0].name, s.pop());',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/2/generics.html'),
 
 -- data/seed/concepts/typescript/tsconfig.md
@@ -16654,6 +19377,7 @@ npx tsc src/index.ts             # 입력 파일을 주면 tsconfig.json은 무�
   "include": ["src/**/*"],
   "exclude": ["**/*.spec.ts"]
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/tsconfig/'),
 
 -- data/seed/concepts/typescript/type-assertion.md
@@ -16742,6 +19466,7 @@ const req2 = { url: "https://example.com", method: "GET" };
 handleRequest(req2.url, req2.method as "GET");
 
 console.log(forced, riskyLength("ab"), safeLength(null));',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/2/everyday-types.html'),
 
 -- data/seed/concepts/typescript/unknown-never.md
@@ -16849,6 +19574,7 @@ function runLater(cb: () => void): void {
 f1({ b: () => {} });
 f2("ts");
 runLater(() => console.log(show("abc")));',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/2/functions.html'),
 
 -- data/seed/concepts/typescript/utility-types.md
@@ -16945,6 +19671,7 @@ const created: Created = createTodo(...args);
 const updated = updateTodo(created, { completed: true });
 const preview: TodoPreview = { id: updated.id, title: updated.title, completed: updated.completed };
 console.log(saved.title, labels.done, preview);',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/utility-types.html'),
 
 -- ───────────── react ─────────────
@@ -17029,6 +19756,7 @@ export default function PackingList() {
     </section>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/learn/conditional-rendering'),
 
 -- data/seed/concepts/react/controlled-input.md
@@ -17113,6 +19841,7 @@ export default function SignupForm() {
     </form>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/reference/react-dom/components/input'),
 
 -- data/seed/concepts/react/custom-hook.md
@@ -17204,6 +19933,7 @@ export default function ProfileForm() {
     </form>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/learn/reusing-logic-with-custom-hooks'),
 
 -- data/seed/concepts/react/jsx-component.md
@@ -17274,6 +20004,7 @@ export default function App() {
     </main>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/learn/writing-markup-with-jsx'),
 
 -- data/seed/concepts/react/lazy-suspense.md
@@ -17355,6 +20086,7 @@ export default function MarkdownEditor() {
     </>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/reference/react/lazy'),
 
 -- data/seed/concepts/react/lifting-state-up.md
@@ -17437,6 +20169,7 @@ function Panel({ title, children, isActive, onShow }) {
     </section>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/learn/sharing-state-between-components'),
 
 -- data/seed/concepts/react/list-key.md
@@ -17532,6 +20265,7 @@ export default function WrongAnswerNote({ concept }) {
     </>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/learn/rendering-lists'),
 
 -- data/seed/concepts/react/react-props.md
@@ -17608,7 +20342,178 @@ export default function Profile() {
     </Card>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/learn/passing-props-to-a-component'),
+
+-- data/seed/concepts/react/server-components.md
+('서버 컴포넌트와 클라이언트 컴포넌트', 'react', 'JUNIOR',
+ '서버 컴포넌트는 브라우저가 아니라 서버(또는 빌드 시점)에서만 실행되는 React 컴포넌트다. 데이터를 직접 읽을 수 있고 그 코드는 브라우저로 내려가지 않는다. 클릭·입력 같은 상호작용이 필요한 부분만 클라이언트 컴포넌트로 만든다.',
+ '서버 컴포넌트는 주방에서 요리를 다 만들어 접시만 내보내는 방식이에요. 손님(브라우저)은 요리 도구를 받지 않고 완성된 접시만 받아요.', '서버 컴포넌트는 서버에서만 실행되어 DB를 직접 읽고 번들에 안 들어간다. 상태와 이벤트가 필요한 곳은 `''use client''`로 만든 클라이언트 컴포넌트로 나눈다. 경계를 작게 유지하는 것이 요점이다.', '서버/클라이언트 경계는 번들 크기, 데이터 경로, 보안 경계를 함께 정한다. 읽기 중심 트리는 서버에 두고 상호작용 잎사귀만 클라이언트로 내린다. 경계를 넘는 props는 직렬화 가능해야 하고 비밀은 넘기지 않는다.',
+ '## 핵심
+- 서버 컴포넌트는 결과(렌더된 화면 정보)만 브라우저로 보낸다. 컴포넌트 코드와 쓴 라이브러리가 번들에 들어가지 않아 크기가 줄어든다.
+- 서버 컴포넌트에서는 DB·파일·비공개 API를 직접 읽을 수 있고, `async` 컴포넌트로 데이터를 기다릴 수 있다.
+- `useState`·`useEffect`·`onClick` 같은 상태와 이벤트는 서버 컴포넌트에서 쓸 수 없다. 이런 곳은 파일 맨 위에 `''use client''`를 적은 클라이언트 컴포넌트로 만든다.
+- 서버 컴포넌트가 클라이언트 컴포넌트를 자식으로 넣을 수 있다. 반대 방향으로 서버 컴포넌트를 import하지는 못하지만 `children`으로 받을 수는 있다.
+
+## 주의
+- `''use client''`는 그 파일과 거기서 import한 것을 모두 클라이언트 쪽으로 만든다. 큰 화면 위쪽에 붙이면 이점이 사라진다.
+- 서버에서 클라이언트로 넘기는 props는 직렬화할 수 있는 값이어야 한다. 함수 같은 것은 넘기지 못한다.
+- 서버 컴포넌트의 비밀 값은 안전하지만, 그 값을 props로 클라이언트에 넘기면 노출된다.',
+ '식당을 떠올려 보세요. 서버 컴포넌트는 주방에서 요리를 끝내서 접시로 내보내요. 손님은 완성된 음식만 받아요. 클라이언트 컴포넌트는 테이블에서 직접 굽는 불판이에요. 손님이 직접 만져야 하는 곳(버튼 누르기, 글 입력)에만 필요해요.
+
+## 용어
+- **서버 컴포넌트**: 서버에서만 실행되는 컴포넌트예요.
+- **클라이언트 컴포넌트**: 브라우저에서도 실행되는 컴포넌트예요. `''use client''`를 써요.
+- **번들**: 브라우저로 내려가는 JS 파일 묶음이에요.
+- **직렬화**: 값을 글자 형태로 바꿔 보낼 수 있게 하는 일이에요.
+
+## 언제 보게 되나
+- Next.js 같은 프레임워크 프로젝트에서 파일 맨 위 `''use client''`를 볼 때 만나요.
+- "useState는 서버 컴포넌트에서 쓸 수 없다" 오류를 만났을 때 보게 돼요.', '## 예제로 보는 쓰임
+1. `sortedPosts`는 서버 컴포넌트가 하는 일을 흉내 낸다. 데이터를 읽고 가공해서 결과만 만든다.
+2. `renderOnServer`는 서버 쪽 결과를 문자열로 만든다. 브라우저는 이 결과를 받는다.
+3. `LikeButton`처럼 클릭 상태가 있는 곳만 클라이언트 몫이다. 예제의 `clientPart`가 이 경계를 나타낸다.
+4. 실제 코드에서는 서버 컴포넌트가 `<LikeButton />`을 자식으로 놓고, `LikeButton` 파일 위에 `''use client''`를 적는다.
+
+## 주의
+- 서버 컴포넌트에서 `useState`를 쓰면 오류가 난다. 해결은 그 부분을 클라이언트 컴포넌트로 분리하는 것이다.
+- 클라이언트 컴포넌트에서 서버 전용 모듈(DB 클라이언트)을 import하면 번들에 들어가 문제가 된다.', '## 경계를 잎사귀로 내린다
+`''use client''`는 모듈 경계 선언이다. 이 파일이 import하는 전이 의존성이 모두 클라이언트 번들이 된다. 따라서 상호작용 컴포넌트를 작게 쪼개 트리의 잎사귀에 두고, 상위는 서버에 남겨 두는 것이 번들과 데이터 경로에 유리하다.
+
+## 데이터와 보안
+서버 컴포넌트는 서버 자원에 직접 접근하므로 API 계층을 하나 덜 거친다. 반면 접근 제어는 컴포넌트 안에서 해야 하고, 직렬화되는 props는 곧 브라우저에 보이는 데이터다. 비밀·내부 필드를 props에 실으면 그대로 노출된다.
+
+## 조합 규칙
+클라이언트 컴포넌트는 서버 컴포넌트를 import할 수 없지만 `children` 슬롯으로 받을 수 있다. 이 슬롯 패턴으로 상호작용 래퍼 안에 서버 렌더 결과를 넣는다.
+
+## 피할 것
+- 페이지 전체를 습관적으로 클라이언트로 만드는 것.
+- 서버 컴포넌트와 SSR을 같은 개념으로 설명하는 것.',
+ '// 서버 컴포넌트가 하는 일을 흉내 낸 코드 (실제 React 없이 경계만 보여 준다)
+const db = [
+  { id: 1, title: "트랜잭션", likes: 3 },
+  { id: 2, title: "인덱스", likes: 9 },
+];
+
+// 서버 쪽: 데이터를 직접 읽고 가공한다. 이 코드는 브라우저로 내려가지 않는다.
+function sortedPosts() {
+  return [...db].sort((a, b) => b.likes - a.likes);
+}
+
+// 클라이언트 쪽: 클릭 상태가 필요한 작은 부분만 브라우저로 내려간다.
+function clientPart(post) {
+  let liked = false;
+  return {
+    label: () => `${post.title} ${liked ? "♥" : "♡"}`,
+    click: () => { liked = !liked; },
+  };
+}
+
+// 서버가 만든 결과(직렬화 가능한 값)만 경계를 넘는다.
+const payload = JSON.stringify(sortedPosts());
+const received = JSON.parse(payload);
+const part = clientPart(received[0]);
+console.log(part.label()); // 인덱스 ♡
+part.click();
+console.log(part.label()); // 인덱스 ♥',
+ 'sequenceDiagram
+  participant B as 브라우저
+  participant S as 서버
+  participant D as DB
+  B->>S: 페이지 요청
+  S->>D: 서버 컴포넌트가 직접 조회
+  D-->>S: 데이터
+  S-->>B: 렌더 결과 전달
+  Note over B,S: 클라이언트 컴포넌트만 JS로 내려감', '- 목록·상세처럼 읽기 위주 화면은 서버 컴포넌트로 두고, 버튼·폼 같은 작은 부분만 클라이언트 컴포넌트로 뺀다.
+- 리뷰에서 `''use client''`가 페이지 최상단에 붙어 있으면 꼭 필요한지 묻는다.
+- 서버 컴포넌트에서 쓰는 환경 변수가 클라이언트 props로 새지 않는지 확인한다.
+- 문제가 생기면 "이 코드는 서버에서 도나, 브라우저에서 도나"부터 확인한다.', '- **Q. 서버 컴포넌트의 장점은 무엇인가요?**
+  - 코드가 번들에 안 들어가 JS가 줄고, 서버에서 데이터를 직접 읽어 요청 왕복이 줄어든다.
+- **Q. 클라이언트 컴포넌트는 언제 필요한가요?**
+  - 상태·이벤트 핸들러·브라우저 API가 필요할 때다. 그 부분만 `''use client''`로 분리한다.
+- **Q. 서버 컴포넌트와 서버 사이드 렌더링(SSR)은 같은가요?**
+  - 다르다. SSR은 클라이언트 컴포넌트도 서버에서 첫 HTML로 그리지만 코드는 브라우저로도 내려간다. 서버 컴포넌트는 코드가 내려가지 않는다.',
+ 'PUBLISHED', 'SEED', 'https://react.dev/reference/rsc/server-components'),
+
+-- data/seed/concepts/react/start-new-react-project.md
+('React 프레임워크로 시작하기 (Next.js 같은 풀스택 프레임워크)', 'react', 'BEGINNER',
+ 'React는 화면을 그리는 라이브러리라서, 실제 앱에는 라우팅·데이터 가져오기·빌드 같은 것이 더 필요하다. 새 프로젝트는 이를 한 묶음으로 주는 프레임워크(Next.js 등)로 시작하는 길과, Vite 같은 빌드 도구로 직접 조립하는 길이 있다.',
+ 'React는 레고 블록 같은 부품이고, 프레임워크는 설명서와 바닥판까지 든 세트예요. 부품만 있으면 길도 방도 내가 직접 만들어야 해요.', 'React는 UI만 맡으므로 라우팅·데이터 로딩·빌드가 필요하다. Next.js 같은 프레임워크는 이를 규칙으로 제공하고, Vite SPA는 직접 조립한다. 팀의 기존 선택과 서버 렌더링 필요 여부로 정한다.', '프레임워크 선택은 어떤 결정을 위임할지의 문제다. 라우팅·데이터 경로·렌더링 위치를 맡기면 빨라지지만 규칙과 배포 환경에 묶인다. 요구가 클라이언트 중심이면 가벼운 조립이 낫다.',
+ '## 핵심
+- React 자체는 컴포넌트로 화면을 만드는 부분만 맡는다. 주소별 화면(라우팅), 서버에서 데이터 가져오기, 코드 분할, 서버 렌더링은 따로 채워야 한다.
+- 프레임워크(Next.js 등)는 이런 부분을 미리 정해진 방식으로 제공한다. 폴더 구조가 곧 주소가 되는 식이다.
+- Vite 같은 빌드 도구로 시작하면 가볍고 자유롭지만, 라우터·데이터 로딩 방식은 직접 고른다.
+- 공식 문서는 새 앱을 만들 때 프레임워크를 먼저 고려하도록 안내한다.
+
+## 주의
+- 프레임워크마다 규칙(폴더 이름, 서버·클라이언트 구분)이 다르다. 한 프레임워크 코드를 다른 곳에 그대로 옮기기 어렵다.
+- 서버에서 실행되는 코드가 생기므로 비밀 값을 브라우저 코드에 섞지 않게 주의한다.',
+ 'React는 "버튼, 목록 같은 화면 조각을 만드는 도구"예요. 그런데 진짜 서비스에는 주소마다 다른 화면, 서버에서 데이터 가져오기, 파일 묶기 같은 일도 필요해요.
+
+프레임워크는 이런 것을 미리 갖춘 세트예요. 예를 들어 `app/about/page.js` 파일을 만들면 `/about` 주소가 생겨요. 대신 정해진 폴더 규칙을 지켜야 해요.
+
+## 용어
+- **프레임워크**: 앱의 뼈대와 규칙을 함께 주는 도구 묶음이에요.
+- **라우팅**: 주소에 따라 다른 화면을 보여 주는 일이에요.
+- **번들**: 여러 파일을 하나로 묶는 일이에요.
+- **서버 렌더링**: 서버에서 화면 HTML을 미리 만드는 일이에요.
+
+## 언제 보게 되나
+- 새 React 프로젝트를 만들 때 "무엇으로 시작하지?" 하고 고를 때 만나요.
+- AI가 만든 프로젝트 폴더에 `app/`·`pages/` 폴더가 있을 때 보게 돼요.', '## 예제로 보는 쓰임
+1. 예제는 파일 경로로 주소가 정해지는 규칙을 흉내 낸 작은 함수다. 파일 `app/blog/page.js`는 `/blog`가 된다.
+2. 동적 구간은 대괄호(`[id]`)로 쓴다. `app/post/[id]/page.js`는 `/post/7` 같은 주소를 받는다.
+3. Vite SPA라면 같은 일을 라우터 라이브러리의 경로 설정으로 직접 적는다.
+4. 선택 기준: 검색 노출·첫 화면 속도가 중요하면 서버 렌더링이 되는 프레임워크, 내부 도구처럼 로그인 뒤 화면 위주면 SPA도 충분하다.
+
+## 주의
+- 프레임워크 버전이 올라가면 규칙이 바뀐다(예: 폴더 구조). 문서의 버전을 확인한다.
+- 서버 전용 코드와 브라우저 코드가 한 프로젝트에 섞이므로 환경 변수 노출 규칙을 확인한다.', '## 결정을 위임하는 비용
+프레임워크는 라우팅·데이터 경로·렌더링 위치(서버/클라이언트)·빌드 최적화를 한꺼번에 위임받는다. 이득은 일관성과 속도, 비용은 규칙 종속과 배포 환경 제약(서버 런타임 필요 여부)이다.
+
+## 렌더링 위치가 설계를 바꾼다
+서버에서 데이터를 가져오면 클라이언트 번들이 줄고 API 호출 지연이 줄지만, 상호작용 코드는 클라이언트에 남아야 한다. 이 경계를 어디에 긋느냐가 구조의 핵심이다.
+
+## 이관 비용
+SPA에서 프레임워크로, 또는 반대로 옮길 때 라우팅·데이터 로딩·환경 변수 처리를 다시 짜야 한다. 초기에 렌더링 요구(SEO·초기 로딩)를 확인해 두면 되돌림이 줄어든다.
+
+## 피할 것
+- 요구 분석 없이 유행으로 고르는 것.
+- 프레임워크 규칙을 모르는 채 AI 생성 코드를 그대로 붙이는 것.',
+ '// 파일 경로로 주소를 정하는 규칙을 흉내 낸 작은 함수
+function routeOf(filePath) {
+  const parts = filePath
+    .replace(/^app\\//, "")
+    .replace(/\\/?page\\.js$/, "")
+    .split("/")
+    .filter(Boolean)
+    .map((p) => (p.startsWith("[") ? ":" + p.slice(1, -1) : p));
+  return "/" + parts.join("/");
+}
+
+const files = ["app/page.js", "app/about/page.js", "app/post/[id]/page.js"];
+for (const f of files) {
+  console.log(f, "->", routeOf(f));
+}
+// app/page.js -> /
+// app/about/page.js -> /about
+// app/post/[id]/page.js -> /post/:id',
+ 'flowchart LR
+  A[React 라이브러리] --> B[라우팅]
+  A --> C[데이터 가져오기]
+  A --> D[빌드·번들]
+  B --> F[프레임워크]
+  C --> F
+  D --> F
+  F --> G[배포되는 앱]', '- 팀에서 이미 쓰는 구조(Vite SPA인지, Next.js인지)를 먼저 확인하고 그 규칙을 따른다.
+- AI에게 코드를 시킬 때 어떤 프레임워크·버전인지 함께 알려 준다. 같은 React 코드도 폴더 규칙이 달라진다.
+- 새 프로젝트 후보를 비교할 때 라우팅·서버 렌더링·배포 방식이 요구와 맞는지 본다.', '- **Q. React만으로 앱을 만들 수 있나요?**
+  - 화면은 가능하지만 라우팅·데이터 로딩·빌드는 직접 고르거나 프레임워크를 써야 한다.
+- **Q. 프레임워크를 쓰면 무엇이 좋은가요?**
+  - 흔히 필요한 결정(라우팅, 서버 렌더링, 코드 분할)이 미리 정해져 있어 시작이 빠르다. 대신 그 규칙에 맞춰야 한다.
+- **Q. Vite로 직접 조립하는 쪽은 언제 고르나요?**
+  - 서버 렌더링이 필요 없고 구조를 직접 통제하고 싶은 클라이언트 중심 앱일 때다.',
+ 'PUBLISHED', 'SEED', 'https://react.dev/learn/start-a-new-react-project'),
 
 -- data/seed/concepts/react/use-context.md
 ('Context로 깊이 전달 (useContext)', 'react', 'JUNIOR',
@@ -17688,6 +20593,7 @@ export default function App() {
     </>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/learn/passing-data-deeply-with-context'),
 
 -- data/seed/concepts/react/use-effect.md
@@ -17776,6 +20682,7 @@ export default function Page({ person }) {
     </section>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/reference/react/useEffect'),
 
 -- data/seed/concepts/react/use-memo-callback.md
@@ -17865,6 +20772,7 @@ export default function TodoPage({ todos, setTodos }) {
     </div>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/reference/react/useMemo'),
 
 -- data/seed/concepts/react/use-reducer.md
@@ -17969,6 +20877,7 @@ export default function TodoList({ username }) {
     </>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/reference/react/useReducer'),
 
 -- data/seed/concepts/react/use-ref.md
@@ -18062,6 +20971,7 @@ export default function Stopwatch() {
     </>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/reference/react/useRef'),
 
 -- data/seed/concepts/react/use-state.md
@@ -18151,9 +21061,115 @@ export default function TodoApp() {
     </div>
   );
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://react.dev/reference/react/useState'),
 
 -- ───────────── cs ─────────────
+
+-- data/seed/concepts/cs/array-list.md
+('배열과 리스트 (ArrayList·LinkedList)', 'cs', 'BEGINNER',
+ '배열은 같은 크기의 칸을 메모리에 이어 붙인 자료구조라서 번호(인덱스)로 곧바로 읽는다. 자바 `ArrayList`는 배열 위에 크기가 자라는 목록을 얹은 것이고, `LinkedList`는 노드를 서로 연결한 목록이다.',
+ '배열은 번호가 붙은 사물함 줄 같아요. 번호만 알면 바로 열 수 있어요. 그 줄 한가운데에 사물함을 끼워 넣으려면 뒤를 전부 옆으로 밀어야 해요.', '`ArrayList`는 인덱스 조회가 빠르고 끝 추가가 평균적으로 빠르지만 중간 삽입·삭제는 뒤 원소를 민다. `LinkedList`는 노드 연결이라 위치를 찾는 데 시간이 든다. 대부분은 `ArrayList`를 고르고, 처음 용량을 알면 미리 준다.', '배열 기반 목록은 메모리가 연속이라 캐시 효율이 좋고, 연결 목록은 이론상 삽입이 싸도 포인터 추적 비용이 크다. 실제 선택은 접근 패턴과 측정으로 정하며, 큐·덱이 필요하면 `ArrayDeque`가 대개 낫다.',
+ '## 핵심
+- 배열은 인덱스로 읽고 쓰는 데 한 번의 계산이면 된다. 중간에 끼워 넣거나 지우면 뒤 원소를 모두 밀거나 당겨야 해서 원소 수에 비례해 시간이 든다.
+- `ArrayList`는 내부 배열이 꽉 차면 더 큰 배열을 만들어 옮긴다. 그래서 끝에 추가하는 일은 평균적으로 빠르다.
+- `LinkedList`는 노드마다 앞뒤 노드를 가리킨다. 이미 위치를 알면 끼워 넣기가 쉽지만, n번째 원소를 찾으려면 처음부터 따라가야 한다.
+- 중간 삽입·삭제와 인덱스 조회를 둘 다 많이 하는 경우는 드물고, 대부분의 코드는 `ArrayList`로 충분하다.
+
+## 주의
+- `LinkedList`가 삽입에 강하다는 말만 믿고 고르면, 위치를 찾는 비용 때문에 오히려 느려질 수 있다.
+- 순회하면서 같은 목록을 `remove`하면 `ConcurrentModificationException`이 난다. `removeIf`나 반복자를 쓴다.',
+ '사물함 줄을 떠올려 보세요. 사물함에 1번부터 번호가 붙어 있으면 7번을 열 때 앞쪽을 볼 필요가 없어요. 배열이 이런 구조라서 번호로 찾기가 아주 빨라요.
+
+대신 3번과 4번 사이에 새 사물함을 끼우려면 4번부터 끝까지 한 칸씩 밀어야 해요. 줄이 길수록 일이 많아져요.
+
+연결 목록은 보물찾기 쪽지와 비슷해요. 쪽지마다 "다음 쪽지는 저기"라고 적혀 있어서, 끼워 넣기는 쪽지 두 장만 고치면 돼요. 하지만 5번째 쪽지를 보려면 처음부터 차례로 따라가야 해요.
+
+예제는 `ArrayList`와 `LinkedList`에서 같은 일을 하고 어떤 값이 나오는지 보여 줘요.
+
+## 용어
+- **배열**: 같은 종류의 값을 칸 순서대로 붙여 둔 묶음이에요.
+- **인덱스**: 칸 번호예요. 0부터 시작해요.
+- **노드**: 값과 다음 칸의 위치를 함께 가진 조각이에요.
+- **용량**: `ArrayList`가 미리 잡아 둔 내부 칸 수예요.
+
+## 언제 보게 되나
+- 조회 결과 여러 개를 `List`에 담아 돌려줄 때 만나요.
+- 코딩 테스트에서 입력을 배열이나 리스트에 담아 처리할 때 만나요.', '## 예제로 보는 쓰임
+1. `ArrayList.get(i)`는 내부 배열의 i번 칸을 바로 읽는다. 원소 수와 상관없이 비용이 거의 같다.
+2. `add(0, x)`는 모든 원소를 한 칸씩 밀어야 한다. 원소 10만 개에 맨 앞 삽입을 반복하면 눈에 띄게 느려진다.
+3. `LinkedList.get(i)`는 앞이나 뒤에서부터 노드를 따라가야 한다.
+4. `new ArrayList<>(100000)`처럼 처음 용량을 주면 내부 배열을 다시 만드는 횟수가 줄어든다.
+
+## 주의
+- `List.of(...)`가 돌려주는 목록은 고칠 수 없다. 고쳐야 하면 `new ArrayList<>(List.of(...))`로 복사한다.
+- `remove(int)`와 `remove(Object)`는 다른 메서드다. `List<Integer>`에서 값을 지우려면 `Integer.valueOf`로 감싼다.', '## 설계 판단
+이론상의 시간 복잡도만 보면 `LinkedList`가 삽입에 유리하지만, 실제로는 노드가 메모리에 흩어져 있어 순회할 때 캐시를 잘 못 쓰고 객체 하나당 머리말 비용이 든다. 그래서 중간 삽입이 잦아도 원소 수가 아주 크지 않다면 `ArrayList`가 더 빠른 경우가 많다. 판단은 접근 패턴을 먼저 적고 측정해서 한다.
+
+## 다른 선택지
+- **양 끝 추가·제거**: 큐나 스택이 필요하면 `ArrayDeque`가 양쪽 끝 연산에 적합하다.
+- **고정 크기·기본형**: 값이 많은 숫자 배열은 `int[]`가 박싱 비용이 없어 메모리와 속도에서 유리하다.
+- **동시 접근**: 여러 스레드가 읽는 일이 많으면 `CopyOnWriteArrayList`를 검토한다.
+
+## 위험
+- 반환 타입으로 내부 목록을 그대로 내보내면 호출자가 고칠 수 있다. 복사본이나 불변 목록으로 내보낸다.
+- 용량 증가는 복사를 동반하므로, 크기를 아는데도 기본 용량으로 시작하면 대량 적재에서 낭비가 생긴다.',
+ 'import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
+
+public class ListDemo {
+
+    static long timeAddFront(List<Integer> list, int n) {
+        long start = System.nanoTime();
+        for (int i = 0; i < n; i++) {
+            list.add(0, i);                 // 맨 앞 삽입
+        }
+        return (System.nanoTime() - start) / 1_000_000;
+    }
+
+    public static void main(String[] args) {
+        List<Integer> array = new ArrayList<>();
+        List<Integer> linked = new LinkedList<>();
+        for (int i = 0; i < 5; i++) {
+            array.add(i);
+            linked.add(i);
+        }
+        System.out.println(array.get(3));               // 3: 인덱스로 바로 읽음
+        System.out.println(linked.get(3));              // 3: 노드를 따라가서 읽음
+
+        array.add(2, 99);                               // 중간 삽입: 뒤 원소를 민다
+        System.out.println(array);                      // [0, 1, 99, 2, 3, 4]
+
+        array.remove(Integer.valueOf(99));              // 값으로 지우기
+        array.remove(0);                                // 0번 칸 지우기
+        System.out.println(array);                      // [1, 2, 3, 4]
+
+        List<Integer> fixed = List.of(1, 2, 3);
+        try {
+            fixed.add(4);                               // 고칠 수 없는 목록
+        } catch (UnsupportedOperationException e) {
+            System.out.println("고칠 수 없는 목록");
+        }
+
+        int n = 20000;
+        System.out.println("앞 삽입(ms) ArrayList=" + timeAddFront(new ArrayList<>(), n)
+                + " LinkedList=" + timeAddFront(new LinkedList<>(), n));
+    }
+}',
+ 'flowchart LR
+  A[인덱스로 읽기] --> B[배열: 바로 접근]
+  A --> C[연결 목록: 따라가기]
+  D[중간에 끼우기] --> E[배열: 뒤를 밀기]
+  D --> F[연결 목록: 링크만 고침]', '- 조회 결과처럼 읽기가 많은 목록은 `ArrayList`로 시작하고, 크기를 알면 처음 용량을 준다.
+- 서비스가 내부 목록을 반환할 때는 `List.copyOf`나 `Collections.unmodifiableList`로 막는다.
+- 코드 리뷰에서 맨 앞 삽입이나 반복 `remove(0)`이 보이면 `ArrayDeque`로 바꿀 수 있는지 묻는다.', '- **Q. 배열과 연결 리스트의 차이를 설명해 보세요.**
+  - 배열은 연속 메모리라 인덱스 접근이 빠르고 중간 삽입이 느리다. 연결 리스트는 위치 이동이 느리지만 링크만 고쳐 삽입한다.
+- **Q. ArrayList는 꽉 차면 어떻게 되나요?**
+  - 더 큰 배열을 새로 만들어 원소를 복사한다. 그래서 끝 추가는 평균적으로 상수 시간에 가깝다.
+- **Q. LinkedList를 언제 쓰나요?**
+  - 실무에서는 드물다. 양 끝 연산이 필요하면 `ArrayDeque`를 먼저 고려한다.',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html'),
 
 -- data/seed/concepts/cs/base64.md
 ('Base64 인코딩', 'cs', 'BEGINNER',
@@ -18243,7 +21259,206 @@ public class Base64Tour {
         System.out.println(new String(lenient, StandardCharsets.UTF_8)); // 퀴즈
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc4648'),
+
+-- data/seed/concepts/cs/big-o.md
+('시간 복잡도 (Big-O)', 'cs', 'BEGINNER',
+ '시간 복잡도는 입력 크기 n이 커질 때 알고리즘이 하는 일의 양이 얼마나 빨리 늘어나는지를 나타낸다. Big-O 표기는 그중 가장 크게 자라는 항만 남겨 O(1), O(log n), O(n), O(n log n), O(n²)처럼 적는다.',
+ '짐을 옮기는 일에 비유할 수 있어요. 상자 10개를 옮길 때와 1000개를 옮길 때 일이 얼마나 느는지가 시간 복잡도예요. 일이 상자 수만큼 느는지, 상자 수의 제곱만큼 느는지가 중요해요.', 'Big-O는 입력 n에 대한 연산 횟수의 증가율이다. 상수·낮은 차수는 버린다. 중첩 반복은 곱하고 순서대로 나열된 반복은 더한다. 해시 조회는 평균 O(1), 정렬된 탐색은 O(log n), 비교 정렬은 O(n log n)이다.', '복잡도는 규모가 커질 때의 병목을 예측하는 도구다. 입력 크기 상한과 허용 시간으로 쓸 수 있는 알고리즘을 역산하고, 상수 비용·메모리·캐시 효과는 측정으로 보완한다. 평균 복잡도의 가정(해시 분포 등)도 함께 본다.',
+ '## 핵심
+- 초 단위 시간이 아니라 입력이 커질 때의 증가 모양을 본다. 컴퓨터가 빨라져도 증가 모양은 변하지 않는다.
+- 상수와 낮은 차수는 버린다. `3n + 5`는 O(n), `n² + n`은 O(n²)다.
+- 반복문 하나는 보통 O(n), 중첩 반복문은 O(n²), 매번 절반으로 줄이면 O(log n)이다.
+- 같은 알고리즘도 최선·평균·최악이 다를 수 있다. 보통 최악을 말한다.
+
+## 주의
+- O(1)이 항상 빠른 것은 아니다. 상수가 아주 크면 작은 입력에서 O(n)이 더 빠를 수 있다.
+- 공간 복잡도도 있다. 시간을 줄이려고 메모리를 쓰는 선택을 흔히 한다.',
+ '도서관에서 책 한 권을 찾는다고 해 보세요. 책장을 처음부터 끝까지 훑으면 책이 많을수록 시간이 비례해서 늘어요. 이게 O(n)이에요. 책이 번호순으로 꽂혀 있어서 가운데부터 보고 반씩 줄이면, 책이 두 배가 돼도 한 번만 더 보면 돼요. 이게 O(log n)이에요.
+
+책 모든 쌍을 서로 비교한다면 책이 10배일 때 일은 100배가 돼요. 이게 O(n²)이고, 입력이 크면 금방 못 쓰게 돼요.
+
+예제는 같은 일을 여러 방법으로 하면서 연산 횟수를 세어 증가 모양을 비교해요.
+
+## 용어
+- **n**: 입력의 크기예요. 배열의 길이처럼요.
+- **O(1)**: 입력이 커져도 일의 양이 같아요.
+- **O(n)**: 일의 양이 입력에 비례해요.
+- **O(n²)**: 일의 양이 입력의 제곱에 비례해요.
+- **최악의 경우**: 가장 일이 많아지는 입력이에요.
+
+## 언제 보게 되나
+- 코딩 테스트의 입력 크기 제한에서 어떤 방법을 쓸지 정할 때 만나요.
+- 코드 리뷰에서 반복문 안의 반복문이나 느린 조회가 보일 때 만나요.', '## 예제로 보는 쓰임
+1. `countLinear`는 배열을 한 번 훑는다. 비교 횟수가 n에 비례한다.
+2. `countPairs`는 이중 반복이라 n=100이면 약 5000번, n=1000이면 약 50만 번이다. 증가 모양이 제곱임을 보여 준다.
+3. `countHalving`은 매번 절반으로 줄이는 반복이라 n이 늘어도 횟수가 거의 안 는다.
+4. 중복 확인은 이중 반복(O(n²)) 대신 `Set`을 쓰면 평균 O(n)이다. 같은 결과에 모양이 달라진다.
+
+## 주의
+- 중첩 반복 안에서 배열의 `includes`나 `indexOf`를 부르면 반복이 몰래 하나 더 중첩된 것과 같다.
+- 입력 크기가 작다고 확신할 수 없는 곳(사용자 입력, 목록 조회)에서는 처음부터 증가 모양을 따진다.', '## 설계 판단
+복잡도 분석은 성능 문제를 설계 단계에서 걸러 내는 도구다. 허용 시간이 1초이고 입력이 10만이면 O(n²)은 100억 번이라 어렵고, O(n log n)은 충분하다는 식으로 역산한다. 다만 표기는 상수와 메모리 계층을 지우므로 후보를 좁힌 뒤에는 실제 입력으로 측정한다.
+
+## 다른 선택지
+- **상각 분석**: 가끔 비싼 연산이 있어도 평균 비용이 낮은 경우(`ArrayList`의 추가)를 설명한다.
+- **공간과 시간의 교환**: 캐시나 해시 맵으로 시간을 줄이고 메모리를 쓴다.
+- **근사·병렬화**: 정확도나 순서를 양보하면 증가 모양 자체를 바꿀 수 있다.
+
+## 위험
+- 평균 복잡도는 입력 분포 가정에 기댄다. 외부 입력이 분포를 깨는 해시 충돌 공격은 최악을 현실로 만든다.
+- 데이터베이스 쿼리는 코드 복잡도와 별개로 풀 스캔 여부가 성능을 가른다. 실행 계획을 함께 본다.',
+ 'function countLinear(arr, target) {
+  let ops = 0;
+  for (const x of arr) {
+    ops++;
+    if (x === target) break;
+  }
+  return ops;
+}
+
+function countPairs(arr) {
+  let ops = 0;
+  for (let i = 0; i < arr.length; i++) {
+    for (let j = i + 1; j < arr.length; j++) ops++;   // 모든 쌍
+  }
+  return ops;
+}
+
+function countHalving(n) {
+  let ops = 0;
+  while (n > 1) {
+    n = Math.floor(n / 2);                           // 매번 절반
+    ops++;
+  }
+  return ops;
+}
+
+for (const n of [100, 1000, 10000]) {
+  const arr = Array.from({ length: n }, (_, i) => i);
+  console.log(n, countLinear(arr, -1), countPairs(arr), countHalving(n));
+}
+// 100   100   4950      6
+// 1000  1000  499500    9
+// 10000 10000 49995000  13
+
+function hasDuplicateSlow(arr) {                      // O(n^2)
+  return arr.some((x, i) => arr.indexOf(x) !== i);
+}
+function hasDuplicateFast(arr) {                      // 평균 O(n)
+  return new Set(arr).size !== arr.length;
+}
+console.log(hasDuplicateSlow([1, 2, 3, 2]), hasDuplicateFast([1, 2, 3, 2])); // true true',
+ 'flowchart LR
+  A[O 1] --> B[O log n]
+  B --> C[O n]
+  C --> D[O n log n]
+  D --> E[O n 제곱]
+  E --> F[O 2 의 n제곱]', '- 리뷰에서 반복문 안의 `indexOf`·`includes`·DB 호출을 찾아 `Map`·`Set`이나 일괄 조회로 바꾼다.
+- 기능 설계 때 예상 데이터 크기의 상한을 적고, 그 크기에서 복잡도가 감당되는지 확인한다.
+- 성능 개선은 먼저 측정으로 병목을 찾은 뒤 복잡도를 줄인다.', '- **Q. O(n)과 O(n²)의 차이를 예로 설명해 보세요.**
+  - 배열을 한 번 훑으면 O(n), 모든 쌍을 비교하면 O(n²)이다. 입력이 10배면 일은 각각 10배, 100배다.
+- **Q. 왜 상수와 낮은 차수를 버리나요?**
+  - n이 충분히 커지면 가장 큰 항이 증가 모양을 정하기 때문이다.
+- **Q. 최선·평균·최악의 차이는요?**
+  - 입력에 따라 일의 양이 달라서다. 퀵 정렬은 평균 O(n log n), 최악 O(n²)이다.',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html'),
+
+-- data/seed/concepts/cs/binary-search.md
+('이분 탐색', 'cs', 'JUNIOR',
+ '이분 탐색은 정렬된 배열에서 가운데 값과 비교해 찾는 범위를 매번 절반으로 줄이는 탐색이다. 원소가 n개여도 약 log n번만 비교하면 끝난다. 정렬되어 있어야 한다는 전제가 핵심이다.',
+ '숫자 맞히기 게임과 같아요. 1~100 중 상대가 고른 숫자를 맞힐 때 "50?" 하고 물으면 높은지 낮은지 알려 줘서 범위가 반으로 줄어요. 이 방법으로 7번 안에 맞힐 수 있어요.', '정렬된 배열에서 `low`·`high` 범위의 가운데를 비교해 절반을 버린다. O(log n)이다. 경계 조건을 틀리기 쉬우니 `while (low <= high)`와 `mid ± 1` 규칙을 하나로 정해 쓰고, 자바는 `Arrays.binarySearch`를 쓴다.', '이분 탐색은 정렬이 아니라 단조성(어느 지점을 기준으로 거짓에서 참으로 한 번만 바뀐다)에 의존한다. 그래서 답 자체를 탐색하는 매개변수 탐색에도 쓰인다. 구현의 불변식을 한 줄로 정해 두면 경계 오류가 줄어든다.',
+ '## 핵심
+- 범위 `[low, high]`의 가운데 `mid`를 보고, 찾는 값이 더 작으면 왼쪽, 크면 오른쪽 절반만 남긴다.
+- 시간은 O(log n)이다. 100만 개도 20번 안쪽이면 끝난다.
+- 가운데를 `Math.floor((low + high) / 2)`로 구한다. 자바 같은 고정 크기 정수에서는 `low + (high - low) / 2`가 넘침을 막는다.
+- 값 하나 찾기뿐 아니라 "조건이 처음 참이 되는 위치"를 찾는 데도 쓴다.
+
+## 주의
+- 정렬되지 않은 배열에 쓰면 답이 틀린다. 정렬 비용(n log n)까지 계산해 선형 탐색보다 이득인지 본다.
+- 경계 조건(`<` 와 `<=`, `mid + 1` 과 `mid`)이 어긋나면 무한 반복하거나 한 칸을 놓친다.',
+ '1부터 100까지 숫자 중 친구가 고른 것을 맞히는 게임을 해 보세요. 처음부터 1, 2, 3 하고 물으면 오래 걸려요. 가운데인 50을 물으면 "더 커"라는 답에 1~50을 한 번에 버려요. 다음은 75를 묻고, 이렇게 계속 반으로 줄여요.
+
+이분 탐색이 이 방법이에요. 대신 숫자가 순서대로 놓여 있어야 해요. 순서가 뒤죽박죽이면 "더 커" 라는 말로 범위를 줄일 수 없어요.
+
+예제는 정렬된 배열에서 값을 찾고, 없으면 -1을 돌려줘요. 비교한 횟수도 같이 세어서 얼마나 적은지 보여 줘요.
+
+## 용어
+- **정렬된 배열**: 작은 값부터 큰 값까지 순서대로 놓인 배열이에요.
+- **low·high**: 아직 찾아볼 범위의 양 끝이에요.
+- **mid**: 범위의 가운데 칸이에요.
+- **O(log n)**: 원소가 두 배가 돼도 비교가 한 번만 늘어나는 빠르기예요.
+
+## 언제 보게 되나
+- 정렬된 목록에서 값을 찾거나, 값이 들어갈 자리를 찾을 때 만나요.
+- 코딩 테스트에서 "최솟값을 구하라" 같은 문제를 이분 탐색으로 풀 때 만나요.', '## 예제로 보는 쓰임
+1. `binarySearch`는 `low = 0`, `high = length - 1`로 시작하고, `low <= high`인 동안 `mid`를 비교한다.
+2. 같으면 `mid`를 돌려주고, 찾는 값이 작으면 `high = mid - 1`, 크면 `low = mid + 1`로 줄인다. 범위가 비면 -1이다.
+3. `lowerBound`는 찾는 값 이상인 첫 위치를 구한다. 같은 값이 여러 개일 때 맨 앞 위치를 알 수 있다.
+4. 비교 횟수를 세어 보면 1000개 배열에서도 10번 안팎이다.
+
+## 주의
+- 같은 값이 여럿일 때 `binarySearch`가 어느 위치를 돌려줄지는 보장이 없다. 첫 위치가 필요하면 `lowerBound` 방식으로 따로 짠다.
+- 자바 `Arrays.binarySearch`는 못 찾으면 삽입 위치를 `-(위치) - 1`로 돌려준다. 음수를 그대로 인덱스로 쓰지 않는다.', '## 설계 판단
+이분 탐색의 본질은 "버릴 절반을 확신할 수 있는가"다. 정렬된 배열은 그 예이고, 더 일반적으로는 조건이 어느 지점부터 참이 되는 단조 함수라면 어디에나 쓸 수 있다. 이 관점이면 배포 이력에서 처음 문제가 생긴 버전을 찾는 일(`git bisect`)도 같은 구조다.
+
+## 다른 선택지
+- **해시 테이블**: 정렬이 필요 없고 값 존재만 확인하면 평균 상수 시간이 더 빠르다.
+- **트리 맵**: 삽입·삭제가 섞이면 정렬 배열 유지 비용이 크므로 `TreeMap`이 낫다.
+- **선형 탐색**: 원소가 아주 적거나 한 번만 찾을 때는 정렬 비용이 더 크다.
+
+## 위험
+- 경계 갱신을 `mid`로 하면 범위가 줄지 않아 무한 반복한다. 불변식(답은 항상 `[low, high]` 안)을 주석으로 남긴다.
+- 정수 중간값 계산의 넘침은 큰 배열에서 오래 숨어 있다 터지는 버그다.',
+ 'function binarySearch(sorted, target) {
+  let low = 0;
+  let high = sorted.length - 1;
+  let steps = 0;
+  while (low <= high) {
+    steps++;
+    const mid = Math.floor((low + high) / 2);
+    if (sorted[mid] === target) return { index: mid, steps };
+    if (sorted[mid] < target) low = mid + 1;
+    else high = mid - 1;
+  }
+  return { index: -1, steps };
+}
+
+function lowerBound(sorted, target) {     // target 이상인 첫 위치
+  let low = 0;
+  let high = sorted.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (sorted[mid] < target) low = mid + 1;
+    else high = mid;                      // mid도 답일 수 있어 남긴다
+  }
+  return low;
+}
+
+const nums = [1, 3, 5, 7, 7, 7, 9, 12];
+console.log(binarySearch(nums, 9));       // { index: 6, steps: 3 }
+console.log(binarySearch(nums, 4));       // { index: -1, steps: 3 }
+console.log(lowerBound(nums, 7));         // 3: 첫 7의 위치
+console.log(lowerBound(nums, 100));       // 8: 끝에 들어갈 자리
+
+const big = Array.from({ length: 1_000_000 }, (_, i) => i * 2);
+console.log(binarySearch(big, 777_776).steps); // 19 안팎',
+ 'flowchart LR
+  A[범위 설정] --> B{가운데 비교}
+  B -->|같다| C[찾음]
+  B -->|작다| D[왼쪽 절반]
+  B -->|크다| E[오른쪽 절반]
+  D --> B
+  E --> B', '- 정렬된 목록에서 값을 찾을 때는 직접 짜지 말고 `Arrays.binarySearch` 같은 표준 함수를 쓴다.
+- 배포 후 장애가 처음 시작된 커밋은 `git bisect`로 이분 탐색한다.
+- 코드 리뷰에서 경계 조건(`<=`, `mid ± 1`)과 정렬 전제가 문서에 적혀 있는지 확인한다.', '- **Q. 이분 탐색의 시간 복잡도와 조건은요?**
+  - O(log n)이고 정렬된 데이터여야 한다. 매 단계 범위가 절반이 된다.
+- **Q. 같은 값이 여러 개일 때 첫 위치를 찾으려면요?**
+  - 찾아도 멈추지 않고 왼쪽 범위를 계속 줄이거나, 찾는 값 이상인 첫 위치를 구하는 방식으로 짠다.
+- **Q. 정렬되지 않은 배열에도 쓸 수 있나요?**
+  - 그대로는 못 쓴다. 정렬한 뒤 쓰되 정렬 비용을 따져 선형 탐색보다 이득인지 본다.',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html'),
 
 -- data/seed/concepts/cs/browser-rendering.md
 ('브라우저 렌더링 과정', 'cs', 'JUNIOR',
@@ -18306,7 +21521,236 @@ public class Base64Tour {
           → 높이를 안 잡은 영역: 아래 내용이 밀림 (레이아웃 → 페인트 → 합성 다시)
           → min-height로 자리를 잡은 영역: 주변 요소는 밀리지 않음
 [애니메이션] 카드 펼치기에 transform 사용 → 합성 단계에서 처리 가능',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/Performance/Guides/How_browsers_work'),
+
+-- data/seed/concepts/cs/deadlock.md
+('교착 상태 (데드락)', 'cs', 'JUNIOR',
+ '교착 상태는 둘 이상의 스레드가 서로 상대가 가진 자원을 기다리며 영원히 멈추는 현상이다. 경쟁 상태를 막으려고 건 잠금이 서로 맞물릴 때 생기며, 잠금을 잡는 순서를 통일하면 대부분 피할 수 있다.',
+ '좁은 복도에서 두 사람이 마주 보고 서로 비켜 주길 기다리는 상황이에요. 둘 다 기다리기만 하니 영원히 못 지나가요. 규칙을 정해 "항상 오른쪽 사람이 먼저"처럼 순서를 맞추면 풀려요.', 'A는 잠금 1→2, B는 2→1 순서로 잡으면 서로 기다리며 멈춘다. 잠금 순서를 통일하고, 한 번에 잡는 잠금을 줄이고, `tryLock`에 시간 제한을 두어 예방한다. 멈췄다면 스레드 덤프에서 `deadlock` 표시를 찾는다.', '교착은 네 조건이 겹쳐야 하므로 설계 단계에서 하나를 깨는 방식(전역 잠금 순서, 시간 제한, 잠금 범위 축소)이 가장 싸다. 감지·복구에 의존하면 장애가 되므로, 중첩 잠금을 줄이고 락 밖에서 외부 호출을 하지 않는 규칙으로 구조를 단순하게 만든다.',
+ '## 핵심
+- 스레드 A가 잠금 1을 잡고 잠금 2를 기다리는 동안, 스레드 B가 잠금 2를 잡고 잠금 1을 기다리면 둘 다 영원히 진행하지 못한다.
+- 교착이 일어나려면 네 조건이 함께 필요하다. 상호 배제, 점유하며 대기, 빼앗을 수 없음, 순환 대기다. 하나만 깨도 교착은 없어진다.
+- 가장 흔한 예방책은 모든 코드가 잠금을 같은 순서로 잡게 하는 것이다. 순환 대기가 깨진다.
+- 시간 제한이 있는 잠금(`tryLock`)을 쓰면 못 잡았을 때 물러나 다시 시도할 수 있다.
+
+## 주의
+- 교착은 타이밍이 맞을 때만 나타나서 테스트는 통과하고 운영에서 가끔 멈추기도 한다.
+- 교착과 달리, 스레드가 계속 움직이지만 진전이 없는 라이브락, 한 스레드만 계속 밀리는 기아도 있다.',
+ '식당 주방에서 요리사 두 명이 있다고 해 봐요. 한 명은 칼을 들고 도마를 기다려요. 다른 한 명은 도마를 들고 칼을 기다려요. 둘 다 자기 것을 내려놓지 않으면 아무도 요리를 못 해요. 이게 교착 상태예요.
+
+컴퓨터에서는 칼과 도마 대신 "잠금"이 있어요. 여러 스레드가 같은 데이터를 건드리지 않게 잠금을 거는데, 서로 잠금을 쥔 채 상대 것을 기다리면 멈춰요.
+
+풀어 주는 규칙은 간단해요. "칼을 먼저 잡고, 그다음 도마"처럼 모두가 같은 순서로 집으면 돼요.
+
+## 용어
+- **잠금(락)**: 한 번에 한 스레드만 들어오게 하는 장치예요.
+- **교착 상태**: 서로 기다리느라 아무도 못 움직이는 상태예요.
+- **스레드 덤프**: 각 스레드가 지금 뭘 하는지 찍어 둔 기록이에요.
+
+## 언제 보게 되나
+- 서버가 에러 없이 응답을 안 하고 멈췄을 때 의심해요.
+- DB 트랜잭션이 서로의 행 잠금을 기다릴 때도 같은 구조예요. DB는 보통 한쪽을 골라 실패시켜요.', '## 예제로 보는 쓰임
+1. `transfer(from, to)`가 `from`의 잠금을 먼저, `to`의 잠금을 나중에 잡는다. 두 스레드가 서로 반대 방향으로 이체하면 서로의 잠금을 기다린다.
+2. 고친 버전은 두 계좌의 `id`를 비교해 항상 작은 쪽 잠금을 먼저 잡는다. 호출 방향이 달라도 순서가 같아 순환 대기가 없다.
+3. `tryLock(시간)`을 쓰면 정해진 시간 안에 못 잡을 때 포기하고 재시도하거나 오류로 알릴 수 있다.
+4. 멈춘 JVM은 `jstack <pid>`로 덤프를 뜨면 "Found one Java-level deadlock" 구간으로 어느 스레드가 어느 잠금을 기다리는지 볼 수 있다.
+
+## 주의
+- 잠금을 잡은 채 외부 호출(HTTP, DB)을 하면 대기 시간이 길어져 교착이 아니어도 전체가 막힌다.
+- `synchronized` 메서드끼리 서로 부르는 구조에서도 순서가 엇갈리면 교착이 생긴다.
+- DB의 행 잠금은 접근하는 행 순서를 맞추면 줄일 수 있다.', '## 네 조건을 하나씩 깨는 설계
+상호 배제는 자원 성격이라 깨기 어렵다. 점유 대기는 필요한 잠금을 한 번에 얻거나 못 얻으면 모두 놓게 해서 깬다. 비선점은 `tryLock` 시간 제한으로 사실상 깬다. 순환 대기는 전역 잠금 순서로 깬다. 실무에서는 순서 통일과 시간 제한 두 가지가 비용 대비 효과가 크다.
+
+## 구조로 줄인다
+교착은 잠금이 중첩될 때 생긴다. 잠금 하나로 끝나는 짧은 임계 구역, 락 안에서 외부 호출 금지, 불변 객체와 메시지 전달 같은 방식으로 아예 중첩을 없애는 편이 낫다. 잠금 순서 규칙은 코드 리뷰에서 지켜지는지 확인하기 어렵기 때문이다.
+
+## 감지와 대응
+운영에서는 스레드 덤프나 모니터링으로 교착을 감지할 수 있지만 감지는 사후 대응이다. 재현하기 어려우므로 중단 시 덤프를 자동 수집하게 해 두고, 타임아웃과 재시도 정책을 명시해 장애가 번지지 않게 한다.
+
+## 피할 것
+- 순서를 안 정한 채 여러 락을 중첩하는 일.
+- 타임아웃 없는 무한 대기 잠금을 외부 호출과 함께 쓰는 일.',
+ 'import java.util.concurrent.locks.ReentrantLock;
+
+class Account {
+    final int id;
+    final ReentrantLock lock = new ReentrantLock();
+    int balance;
+
+    Account(int id, int balance) {
+        this.id = id;
+        this.balance = balance;
+    }
+}
+
+class DeadlockDemo {
+    // 항상 id가 작은 계좌의 잠금을 먼저 잡아 순환 대기를 없앤다
+    static void transfer(Account from, Account to, int amount) {
+        Account first = from.id < to.id ? from : to;
+        Account second = first == from ? to : from;
+        first.lock.lock();
+        try {
+            second.lock.lock();
+            try {
+                from.balance -= amount;
+                to.balance += amount;
+            } finally {
+                second.lock.unlock();
+            }
+        } finally {
+            first.lock.unlock();
+        }
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        Account a = new Account(1, 1000);
+        Account b = new Account(2, 1000);
+        Thread t1 = new Thread(() -> { for (int i = 0; i < 1000; i++) transfer(a, b, 1); });
+        Thread t2 = new Thread(() -> { for (int i = 0; i < 1000; i++) transfer(b, a, 1); });
+        t1.start();
+        t2.start();
+        t1.join();
+        t2.join();
+        System.out.println(a.balance + " " + b.balance);  // 1000 1000, 멈추지 않는다
+    }
+}',
+ 'flowchart LR
+A((스레드 A)) -->|보유| L1[잠금 1]
+B((스레드 B)) -->|보유| L2[잠금 2]
+A -.->|대기| L2
+B -.->|대기| L1', '- 여러 자원을 잠글 때는 팀 규칙으로 잠금 순서(예: id 오름차순)를 정하고 코드에 주석으로 남긴다.
+- 운영 중 멈춤 신고가 오면 먼저 스레드 덤프를 여러 번 떠서 같은 스레드가 같은 자리에 머무는지 본다.
+- DB 트랜잭션은 짧게 유지하고 여러 행을 갱신할 때 항상 같은 순서로 접근한다.', '- **Q. 교착 상태가 생기는 네 가지 조건은 무엇인가요?**
+  - 상호 배제, 점유하며 대기, 비선점, 순환 대기다. 하나라도 깨면 교착이 생기지 않는다.
+- **Q. 자바에서 교착을 어떻게 예방하나요?**
+  - 잠금 순서 통일, `tryLock`의 시간 제한, 잠금 범위 축소가 대표적이다.
+- **Q. 교착이 의심될 때 어떻게 확인하나요?**
+  - 스레드 덤프를 떠서 서로의 잠금을 기다리는 스레드 쌍이 있는지 확인한다.',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/essential/concurrency/deadlock.html'),
+
+-- data/seed/concepts/cs/dfs-bfs.md
+('DFS와 BFS (깊이·너비 우선 탐색)', 'cs', 'JUNIOR',
+ 'DFS는 한 방향으로 갈 수 있는 데까지 깊이 들어갔다가 돌아오는 탐색이고, BFS는 가까운 정점부터 한 층씩 넓게 퍼지는 탐색이다. DFS는 스택(또는 재귀), BFS는 큐를 쓰며 둘 다 시간은 정점 수 + 간선 수에 비례한다.',
+ '미로 찾기와 비슷해요. DFS는 한 길을 끝까지 가 보고 막다른 길이면 되돌아와 다른 길을 가요. BFS는 입구에서 가까운 길부터 한 칸씩 같이 넓혀 가요. 가장 짧은 길을 찾을 때는 BFS가 맞아요.', 'DFS는 스택이나 재귀로, BFS는 큐로 구현하고 둘 다 방문 집합이 필요하다. 가중치 없는 최단 거리는 BFS, 경로 존재·사이클·위상 정렬은 DFS가 자연스럽다. 복잡도는 O(V + E)다.', '두 탐색은 방문 순서 정책만 다르고 뼈대는 같다. 최단 거리 보장이 필요하면 BFS, 메모리가 부담이면 DFS를 고른다. 그래프가 깊거나 클 때는 재귀 깊이와 큐 크기를 먼저 살핀다.',
+ '## 핵심
+- DFS는 이웃 하나를 골라 끝까지 내려간 뒤 막히면 되돌아온다. 경로 존재, 사이클 검사, 연결 요소 세기에 쓴다.
+- BFS는 시작점에서 가까운 순서(간선 수 기준)로 방문한다. 가중치가 없는 그래프의 최단 거리에 쓴다.
+- 둘 다 방문한 정점을 기록해 같은 정점을 두 번 다루지 않는다. 그래야 사이클에서 무한 반복하지 않는다.
+- 시간은 O(V + E)이고, 공간은 방문 기록과 스택·큐 크기만큼 든다.
+
+## 주의
+- BFS는 정점을 큐에 넣을 때 방문 표시를 해야 같은 정점이 큐에 여러 번 들어가지 않는다.
+- 깊은 그래프를 재귀 DFS로 돌면 호출 스택이 넘칠 수 있다.',
+ '미로에 들어갔다고 해 보세요. DFS는 한쪽 길로 쭉 가요. 막히면 갈림길까지 돌아와서 다른 길을 가요. 한 길을 깊게 파고드는 방식이에요.
+
+BFS는 입구에서 한 칸 거리의 모든 곳을 먼저 보고, 그다음 두 칸 거리를 봐요. 물에 돌을 던지면 동그라미가 퍼지는 모양이에요. 그래서 도착점에 처음 닿았을 때가 가장 짧은 길이에요.
+
+둘 다 이미 와 본 곳을 표시해 둬야 해요. 안 그러면 빙빙 돌아요. 예제는 친구 관계에서 두 방식으로 방문 순서를 보고, BFS로 두 사람 사이의 최소 단계를 구해요.
+
+## 용어
+- **방문 집합**: 이미 가 본 정점을 기억하는 `Set`이에요.
+- **깊이 우선**: 깊이 들어가는 걸 먼저 하는 방식이에요.
+- **너비 우선**: 가까운 곳을 먼저 도는 방식이에요.
+- **최단 거리**: 간선 수가 가장 적은 길이에요.
+
+## 언제 보게 되나
+- 길 찾기, 친구 소개 단계, 섬 개수 세기 같은 코딩 테스트 문제에서 만나요.
+- 의존성 순서를 정하거나 순환 의존을 찾는 곳에서 만나요.', '## 예제로 보는 쓰임
+1. `dfs`는 스택에 시작점을 넣고, 꺼낸 정점이 처음이면 방문 순서에 적고 이웃을 스택에 넣는다.
+2. `bfs`는 큐를 쓰고, 큐에 넣는 순간 방문 표시를 한다. 그래서 한 정점이 여러 번 들어가지 않는다.
+3. `shortest`는 BFS 중에 각 정점의 거리를 이전 정점 거리 + 1로 기록한다. 도착점이 나오면 그 거리가 최소 간선 수다.
+4. 연결되지 않은 정점은 -1을 돌려준다.
+
+## 주의
+- 이웃을 스택에 넣는 순서에 따라 DFS 방문 순서가 달라진다. 순서가 중요하면 문제의 규칙을 따른다.
+- 격자 문제에서는 상하좌우 이동과 범위 검사를 빠뜨리기 쉽다.', '## 설계 판단
+BFS는 큐에 한 층 전체가 들어가 메모리가 넓게 퍼지는 그래프에서 부담이 되고, DFS는 깊이가 깊을 때 재귀가 부담이다. 최단 거리가 필요하면 BFS이고 가중치가 있으면 다익스트라로 넘어간다. 위상 정렬과 강한 연결 요소는 DFS의 종료 순서를 활용한다.
+
+## 다른 선택지
+- **양방향 BFS**: 시작과 끝에서 동시에 퍼지면 탐색 범위가 크게 준다.
+- **반복 깊이 DFS**: 메모리는 DFS 수준으로 쓰면서 BFS와 같은 최단 깊이를 찾는다.
+- **다익스트라·A\\***: 간선 비용이 다르거나 목표 방향 힌트가 있을 때 쓴다.
+
+## 위험
+- 방문 표시를 큐에서 꺼낼 때 하면 같은 정점이 중복 적재되어 큐가 크게 늘 수 있다.
+- 입력이 사용자 데이터면 그래프 크기와 깊이에 상한을 둔다.',
+ 'const graph = new Map([
+  [''A'', [''B'', ''C'']],
+  [''B'', [''A'', ''D'']],
+  [''C'', [''A'', ''D'', ''E'']],
+  [''D'', [''B'', ''C'', ''F'']],
+  [''E'', [''C'']],
+  [''F'', [''D'']],
+  [''G'', []],                                // 따로 떨어진 정점
+]);
+
+function dfs(start) {
+  const seen = new Set();
+  const order = [];
+  const stack = [start];
+  while (stack.length > 0) {
+    const v = stack.pop();
+    if (seen.has(v)) continue;
+    seen.add(v);
+    order.push(v);
+    for (const next of [...graph.get(v)].reverse()) stack.push(next);
+  }
+  return order;
+}
+
+function bfs(start) {
+  const seen = new Set([start]);            // 큐에 넣을 때 표시한다
+  const order = [];
+  const queue = [start];
+  for (let head = 0; head < queue.length; head++) {
+    const v = queue[head];
+    order.push(v);
+    for (const next of graph.get(v)) {
+      if (!seen.has(next)) {
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return order;
+}
+
+function shortest(from, to) {
+  const dist = new Map([[from, 0]]);
+  const queue = [from];
+  for (let head = 0; head < queue.length; head++) {
+    const v = queue[head];
+    if (v === to) return dist.get(v);
+    for (const next of graph.get(v)) {
+      if (!dist.has(next)) {
+        dist.set(next, dist.get(v) + 1);
+        queue.push(next);
+      }
+    }
+  }
+  return -1;
+}
+
+console.log(dfs(''A'').join(''''));             // ABDCEF
+console.log(bfs(''A'').join(''''));             // ABCDEF
+console.log(shortest(''A'', ''F''));            // 3
+console.log(shortest(''A'', ''G''));            // -1',
+ 'flowchart LR
+  S((시작)) --> A((A))
+  S --> B((B))
+  A --> C((C))
+  B --> D((D))
+  C --> E((E))
+  D --> E', '- 최소 단계 수(환승, 촌수)는 BFS, 모든 경로 존재나 순환 검사는 DFS로 푼다.
+- 큰 그래프에서는 재귀 DFS 대신 명시적 스택을 써서 스택 오버플로를 피한다.
+- 리뷰에서 방문 집합과 입력 범위 검사가 있는지 확인한다.', '- **Q. DFS와 BFS의 차이를 설명해 보세요.**
+  - DFS는 스택으로 깊이 들어가고, BFS는 큐로 가까운 정점부터 넓게 간다. BFS는 간선 수 기준 최단 거리를 준다.
+- **Q. 시간 복잡도는요?**
+  - 둘 다 정점 수 + 간선 수에 비례하는 O(V + E)다.
+- **Q. 사이클이 있으면 어떻게 하나요?**
+  - 방문 집합에 기록해 이미 본 정점은 다시 다루지 않는다.',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set'),
 
 -- data/seed/concepts/cs/dns.md
 ('DNS 이름 해석', 'cs', 'BEGINNER',
@@ -18379,7 +21823,196 @@ dig @1.1.1.1 vibenote.example A +short
 
 # 6) 등록자·만료일은 whois
 whois vibenote.example',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_domain_name'),
+
+-- data/seed/concepts/cs/dynamic-programming.md
+('동적 계획법 기초 (메모이제이션)', 'cs', 'JUNIOR',
+ '동적 계획법은 큰 문제를 작은 문제로 나누고, 같은 작은 문제를 여러 번 풀지 않도록 답을 저장해 두고 재사용하는 방법이다. 저장하며 위에서 내려가면 메모이제이션, 작은 문제부터 표를 채워 올라가면 타뷸레이션이라 한다.',
+ '공책에 풀이를 적어 두는 공부법과 같아요. 같은 문제를 또 만나면 다시 풀지 않고 공책을 보면 돼요. 작은 문제의 답을 적어 두고 큰 문제를 풀 때 가져다 써요.', '겹치는 부분 문제가 있으면 상태와 점화식을 정하고 답을 `Map`이나 배열에 저장한다. 위에서 내려가는 재귀 + 메모는 짜기 쉽고, 아래에서 채우는 표는 스택 걱정이 없다. 계단 오르기·동전 문제가 대표 예다.', 'DP의 어려움은 상태 정의다. 점화식이 정해지면 구현은 기계적이다. 시간은 상태 수에 비례하므로 상태 공간 크기를 먼저 추정하고, 이전 행만 쓰면 공간을 줄이는 최적화를 한다.',
+ '## 핵심
+- 쓸 수 있으려면 두 가지가 필요하다. 겹치는 부분 문제(같은 작은 문제가 반복해서 나옴)와 최적 부분 구조(작은 문제의 최적 답으로 큰 문제의 최적 답을 만듦)다.
+- 피보나치를 단순 재귀로 풀면 같은 값을 지수적으로 많이 다시 구한다. 답을 저장하면 n번만 계산한다.
+- 설계는 세 단계다. 상태가 무엇인지 정하고, 상태 사이의 점화식을 쓰고, 시작 값(기저)을 정한다.
+- 시간은 대체로 상태 수 × 상태 하나를 계산하는 비용이다.
+
+## 주의
+- 상태에 필요한 정보가 빠지면 답이 틀리고, 불필요한 정보가 들어가면 상태 수가 폭발한다.
+- 메모이제이션 재귀는 깊이가 크면 호출 스택이 넘친다. 표를 채우는 반복문이 안전하다.',
+ '문제집을 풀 때 풀이를 공책에 적어 두면, 같은 문제가 다시 나왔을 때 베껴 쓰면 돼요. 동적 계획법이 이 방법이에요.
+
+예를 들어 계단을 한 칸 또는 두 칸씩 올라 10칸에 닿는 방법의 수를 센다고 해요. 10칸에 오는 방법은 "9칸에서 한 칸 올라오기"와 "8칸에서 두 칸 올라오기"의 합이에요. 9칸과 8칸의 답은 다시 더 작은 칸의 답으로 만들어져요. 이 값을 매번 새로 구하지 않고 적어 두면 훨씬 빨라요.
+
+예제에서는 피보나치 수를 적어 두지 않고 구하는 방법과 적어 두고 구하는 방법의 호출 횟수를 비교해요. 그다음 동전 문제를 표로 풀어 봐요.
+
+## 용어
+- **메모이제이션**: 한 번 구한 답을 저장해 두고 재사용하는 일이에요.
+- **점화식**: 큰 문제의 답을 작은 문제의 답으로 쓰는 식이에요.
+- **기저**: 더 쪼갤 수 없는 가장 작은 문제와 그 답이에요.
+- **상태**: 부분 문제를 구별하는 값이에요.
+
+## 언제 보게 되나
+- 코딩 테스트의 계단·동전·배낭 문제에서 만나요.
+- 편집 거리나 문자열 비교처럼 두 입력을 맞추는 문제에서 만나요.', '## 예제로 보는 쓰임
+1. `fibNaive`는 같은 값을 반복해서 구해 호출 횟수가 크게 는다. n=25면 20만 번이 넘는다.
+2. `fibMemo`는 `Map`에 구한 값을 저장해 호출이 n에 비례한다.
+3. `minCoins`는 금액 0부터 목표까지 표를 채운다. 금액 a의 답은 각 동전 c에 대해 금액 a-c의 답 + 1 중 최솟값이다.
+4. 만들 수 없는 금액은 `Infinity`로 두고, 끝에서 -1로 바꿔 돌려준다.
+
+## 주의
+- 그리디로 풀리는 줄 알고 동전 문제를 큰 동전부터 쓰면 틀리는 경우가 있다. 동전이 1, 3, 4이고 6원이면 4+1+1이 아닌 3+3이 최소다.
+- 표 크기를 목표 금액까지 잡을 때 인덱스가 하나 어긋나기 쉽다.', '## 설계 판단
+DP는 "이 상태에서 앞으로 필요한 정보가 이것뿐인가"를 묻는 일이다. 상태에 과거 정보가 필요 없다는 성질이 있어야 저장한 답을 재사용할 수 있다. 탐욕 선택이 최적임을 증명할 수 없을 때 DP가 안전한 대안이고, 상태 수가 크면 근사나 가지치기를 고려한다.
+
+## 다른 선택지
+- **탐욕법**: 지역 최선이 전체 최선임을 증명할 수 있으면 더 빠르고 간단하다.
+- **분할 정복**: 부분 문제가 겹치지 않으면 메모가 필요 없다(병합 정렬).
+- **공간 최적화**: 이전 행·직전 값만 쓰면 표 전체 대신 몇 칸만 유지한다.
+
+## 위험
+- 메모 `Map`의 키를 객체나 배열로 두면 값이 같아도 다른 키로 보여 적중하지 않는다. 문자열이나 숫자로 인코딩한다.
+- 메모가 요청 사이에 남아 있는 전역 캐시라면 크기 상한과 비우는 시점을 정한다.',
+ 'let calls = 0;
+
+function fibNaive(n) {
+  calls++;
+  if (n < 2) return n;
+  return fibNaive(n - 1) + fibNaive(n - 2);
+}
+
+function fibMemo(n, memo = new Map()) {
+  calls++;
+  if (n < 2) return n;
+  if (memo.has(n)) return memo.get(n);          // 저장된 답 재사용
+  const value = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);
+  memo.set(n, value);
+  return value;
+}
+
+calls = 0;
+console.log(fibNaive(25), calls);               // 75025 242785
+calls = 0;
+console.log(fibMemo(25), calls);                // 75025 49
+
+function minCoins(coins, target) {
+  const best = new Array(target + 1).fill(Infinity);
+  best[0] = 0;                                  // 기저: 0원은 동전 0개
+  for (let amount = 1; amount <= target; amount++) {
+    for (const c of coins) {
+      if (amount >= c) best[amount] = Math.min(best[amount], best[amount - c] + 1);
+    }
+  }
+  return best[target] === Infinity ? -1 : best[target];
+}
+
+console.log(minCoins([1, 3, 4], 6));            // 2 (3+3)
+console.log(minCoins([2], 3));                  // -1',
+ 'flowchart TD
+  A[fib 5] --> B[fib 4]
+  A --> C[fib 3]
+  B --> D[fib 3]
+  B --> E[fib 2]
+  D -.->|저장된 답 재사용| C', '- 반복해서 같은 입력으로 비싼 계산을 하는 코드는 `Map` 메모로 바꿀 수 있는지 본다.
+- 코드 리뷰에서 메모 키가 값 비교가 되는 타입인지, 캐시 크기에 상한이 있는지 확인한다.
+- DP 풀이에는 상태 정의와 점화식을 주석으로 적어 두어야 다음 사람이 읽는다.', '- **Q. 동적 계획법을 언제 쓰나요?**
+  - 같은 부분 문제가 반복해서 나오고 작은 답으로 큰 답을 만들 수 있을 때 쓴다.
+- **Q. 메모이제이션과 타뷸레이션의 차이는요?**
+  - 메모이제이션은 위에서 재귀로 내려가며 저장하고, 타뷸레이션은 작은 문제부터 표를 채운다.
+- **Q. 피보나치를 재귀로 풀면 왜 느린가요?**
+  - 같은 값을 지수적으로 다시 계산하기 때문이다. 저장하면 선형 시간으로 줄어든다.',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map'),
+
+-- data/seed/concepts/cs/graph.md
+('그래프 (정점·간선·인접 리스트)', 'cs', 'JUNIOR',
+ '그래프는 점(정점)과 점 사이를 잇는 선(간선)으로 관계를 나타내는 자료구조다. 코드에서는 정점마다 이웃 목록을 두는 인접 리스트가 가장 흔하고, 간선이 방향을 가지는지와 가중치가 있는지를 먼저 정해야 한다.',
+ '그래프는 지하철 노선도 같아요. 역이 정점이고 역을 잇는 선이 간선이에요. 각 역마다 "여기서 갈 수 있는 이웃 역" 목록을 적어 두는 방식이 인접 리스트예요.', '그래프는 정점과 간선이고, 코드에서는 `Map`이나 배열로 정점별 이웃 목록(인접 리스트)을 만든다. 무방향이면 양쪽에 넣고, 가중치가 있으면 이웃과 비용을 함께 담는다. 탐색에서는 방문 기록이 필수다.', '그래프 표현은 연산 비용을 정한다. 간선이 적은 희소 그래프는 인접 리스트가, 조밀하거나 연결 확인이 잦으면 행렬이 맞다. 모델링 단계에서 방향·가중치·사이클 가능성을 정해야 이후 알고리즘이 정해진다.',
+ '## 핵심
+- 방향 그래프는 간선에 방향이 있고, 무방향 그래프는 양쪽으로 갈 수 있다. 무방향은 간선을 양쪽 목록에 모두 넣는다.
+- 인접 리스트는 정점마다 이웃 목록을 둔다. 메모리가 정점 수 + 간선 수에 비례한다.
+- 인접 행렬은 정점 수 × 정점 수 표에 간선 여부를 적는다. 두 정점의 연결 확인이 빠르지만 간선이 적으면 공간이 낭비된다.
+- 트리는 사이클이 없는 연결 그래프의 한 종류다.
+
+## 주의
+- 사이클이 있는 그래프를 순회할 때는 방문한 정점을 기록하지 않으면 무한히 돈다.
+- 정점 번호가 1부터인지 0부터인지 입력 형식을 확인한다. 하나 어긋나면 모든 답이 틀린다.',
+ '지하철 노선도를 떠올려 보세요. 역이 정점이고 역 사이의 선로가 간선이에요. 사람들은 노선도에서 "이 역에서 갈 수 있는 다음 역"을 봐요.
+
+그래프를 코드로 만들 때도 같아요. 역마다 갈 수 있는 이웃 역을 목록으로 적어요. 이걸 인접 리스트라고 해요. 두 역이 서로 오갈 수 있으면 양쪽 목록에 모두 적어요.
+
+예제에서는 친구 관계를 그래프로 만들고, 한 사람의 친구 목록과 두 사람이 바로 이어졌는지를 확인해요.
+
+## 용어
+- **정점**: 그래프의 점이에요. 사람, 도시, 페이지 같은 것이에요.
+- **간선**: 두 정점을 잇는 선이에요.
+- **차수**: 정점에 붙은 간선 수예요.
+- **가중치**: 간선에 붙은 값이에요. 거리나 비용 같은 것이에요.
+
+## 언제 보게 되나
+- 친구 관계, 길 찾기, 의존성 목록처럼 관계가 얽힌 데이터에서 만나요.
+- 코딩 테스트의 탐색·최단 경로 문제에서 만나요.', '## 예제로 보는 쓰임
+1. `addEdge`는 무방향 간선을 만들려고 두 정점의 목록에 서로를 넣는다.
+2. 목록은 `Map`에 정점 이름을 키로 해서 담는다. 정점이 문자열이어도 번호 배열처럼 쓸 수 있다.
+3. `neighbors`는 이웃 목록을, `hasEdge`는 목록 안에 있는지로 연결 여부를 본다. 목록 탐색이므로 이웃이 많으면 `Set`이 낫다.
+4. `degree`는 이웃 수다. 가장 연결이 많은 정점을 찾을 때 쓴다.
+
+## 주의
+- 같은 간선을 두 번 넣으면 중복 이웃이 생겨 탐색 결과가 어긋난다. `Set`이면 자연히 막힌다.
+- 가중치 그래프는 이웃에 비용을 함께 넣어야 하고, 음수 가중치는 알고리즘 선택에 영향을 준다.', '## 설계 판단
+그래프 문제의 반은 모델링이다. 무엇이 정점이고 무엇이 간선인지, 방향이 있는지, 사이클이 허용되는지를 먼저 적으면 알고리즘이 거의 정해진다. 의존성이면 방향이 있는 비순환 그래프(DAG)여서 위상 정렬이 가능하다.
+
+## 다른 선택지
+- **인접 행렬**: 정점이 수천 개 이하이고 연결 확인이 잦을 때 단순하다.
+- **간선 목록**: 간선을 정렬하거나 한꺼번에 처리하는 알고리즘(크루스칼)에 적합하다.
+- **그래프 데이터베이스**: 관계 탐색이 핵심이면 전용 저장소를 검토하지만, 먼저 관계형 DB로 충분한지 본다.
+
+## 위험
+- 큰 그래프를 메모리에 모두 올리면 부담이다. 필요한 부분만 불러오는 방식을 생각한다.
+- 순환 의존이 있는 입력을 받는 서비스는 사이클 검출을 넣어야 한다.',
+ 'class Graph {
+  constructor() {
+    this.adj = new Map();                   // 정점 -> 이웃 집합
+  }
+
+  addVertex(v) {
+    if (!this.adj.has(v)) this.adj.set(v, new Set());
+  }
+
+  addEdge(a, b) {                           // 무방향: 양쪽에 넣는다
+    this.addVertex(a);
+    this.addVertex(b);
+    this.adj.get(a).add(b);
+    this.adj.get(b).add(a);
+  }
+
+  neighbors(v) { return [...(this.adj.get(v) ?? [])]; }
+  hasEdge(a, b) { return this.adj.get(a)?.has(b) ?? false; }
+  degree(v) { return this.adj.get(v)?.size ?? 0; }
+}
+
+const friends = new Graph();
+friends.addEdge(''지민'', ''하나'');
+friends.addEdge(''지민'', ''도윤'');
+friends.addEdge(''하나'', ''서연'');
+friends.addEdge(''도윤'', ''서연'');
+friends.addEdge(''지민'', ''하나'');            // 중복은 Set이 막는다
+
+console.log(friends.neighbors(''지민''));      // [ ''하나'', ''도윤'' ]
+console.log(friends.hasEdge(''하나'', ''지민''), friends.hasEdge(''지민'', ''서연'')); // true false
+console.log(friends.degree(''서연''));         // 2
+console.log(friends.degree(''없는사람''));      // 0',
+ 'flowchart LR
+  A((지민)) --- B((하나))
+  A --- C((도윤))
+  B --- D((서연))
+  C --- D', '- 모듈 의존성이나 작업 순서는 방향 그래프로 그리고 순환이 없는지 검사한다.
+- 추천이나 친구 소개처럼 이웃의 이웃을 찾는 기능은 그래프 탐색으로 푼다.
+- 리뷰에서 정점 번호 기준(0 또는 1)과 중복 간선 처리를 확인한다.', '- **Q. 인접 리스트와 인접 행렬의 차이는요?**
+  - 리스트는 정점 수 + 간선 수 공간이고 이웃 순회가 빠르다. 행렬은 정점 수의 제곱 공간이지만 연결 확인이 바로 된다.
+- **Q. 방향 그래프와 무방향 그래프는요?**
+  - 방향 그래프는 간선에 방향이 있고, 무방향은 양쪽으로 오간다. 무방향은 양쪽 목록에 모두 넣는다.
+- **Q. 트리와 그래프의 관계는요?**
+  - 트리는 사이클이 없고 연결된 그래프의 특수한 경우다.',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map'),
 
 -- data/seed/concepts/cs/hash-table.md
 ('해시 테이블과 equals·hashCode', 'cs', 'JUNIOR',
@@ -18485,6 +22118,7 @@ public class ConceptCounter {
         System.out.println(memo.getOrDefault("enum", "메모 없음"));                 // 메모 없음
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html'),
 
 -- data/seed/concepts/cs/http-caching.md
@@ -18576,6 +22210,7 @@ Host: vibenote.example
 HTTP/1.1 200 OK
 Content-Type: application/json
 Cache-Control: no-store',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/Caching'),
 
 -- data/seed/concepts/cs/http-message.md
@@ -18668,6 +22303,21 @@ POST /api/posts HTTP/1.1
 Host: localhost:8080
 Content-Length: 4
 Transfer-Encoding: chunked',
+ 'sequenceDiagram
+participant B as 브라우저
+participant S as 서버
+B->>S: 요청 줄 + 헤더 + 본문
+Note over B,S: GET /notes HTTP/1.1
+S-->>B: 상태 줄 + 헤더 + 본문
+Note over B,S: 200 OK + JSON', '- 개발자 도구 Network 탭에서 요청 헤더와 응답 헤더를 열어 보며 버그 원인을 찾는다.
+- `Content-Type`이 본문 형식과 맞는지 먼저 확인한다. JSON을 보내면서 헤더가 다르면 서버가 못 읽는다.
+- 상태 줄의 코드로 클라이언트 잘못인지 서버 잘못인지 가른다.
+- 인증 토큰은 `Authorization` 헤더에 싣고, 로그에는 값을 남기지 않는다.', '- **Q. HTTP 요청 메시지는 어떻게 생겼나요?**
+  - 요청 줄(메서드·경로·버전), 헤더들, 빈 줄, 본문 순서다.
+- **Q. 헤더와 본문은 각각 무엇을 담나요?**
+  - 헤더는 형식·인증·캐시 같은 부가 정보, 본문은 실제 데이터다. GET은 보통 본문이 없다.
+- **Q. HTTP는 왜 무상태라고 하나요?**
+  - 요청마다 독립이라 서버가 이전 요청을 기억하지 않는다. 쿠키·토큰으로 보완한다.',
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc9112'),
 
 -- data/seed/concepts/cs/http-status-codes.md
@@ -18762,7 +22412,199 @@ HTTP/1.1 409 Conflict
 
 # 8) 처리 중 예상하지 못한 예외 → 500
 HTTP/1.1 500 Internal Server Error',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc9110.html#section-15'),
+
+-- data/seed/concepts/cs/load-balancer.md
+('로드 밸런서 (부하 분산)', 'cs', 'JUNIOR',
+ '로드 밸런서는 들어오는 요청을 여러 서버에 나눠 보내는 중간 장치다. 한 서버가 감당하지 못하는 요청을 여러 대로 나누고, 죽은 서버는 빼서 서비스가 계속 응답하게 한다.',
+ '식당 입구에서 손님을 빈 테이블로 안내하는 직원 같아요. 손님은 입구만 알면 되고, 직원이 손님을 여러 테이블에 골고루 나눠 앉혀요. 고장 난 테이블에는 안내하지 않아요.', '로드 밸런서는 하나의 주소로 받은 요청을 여러 서버에 라운드 로빈 등으로 나누고, 헬스 체크로 죽은 서버를 뺀다. 서버가 세션을 메모리에 두면 문제가 되므로 무상태로 만들거나 공유 세션 저장소를 쓴다. 원래 IP는 `X-Forwarded-For`로 받는다.', '로드 밸런싱은 확장성과 가용성을 주지만 새로운 단일 장애점과 상태 공유 문제를 만든다. L4는 빠르고 단순하며 L7은 경로·헤더 기반 라우팅이 가능하다. 알고리즘보다 무상태 설계, 헬스 체크 기준, 연결 종료(드레이닝) 정책이 안정성을 좌우한다.',
+ '## 핵심
+- 클라이언트는 로드 밸런서 주소 하나만 알고, 뒤의 서버 목록은 모른다. 서버를 늘리거나 빼도 클라이언트 설정은 그대로다.
+- 분산 방식은 순서대로 돌리는 라운드 로빈, 연결이 적은 쪽에 주는 최소 연결, 같은 사용자를 같은 서버로 보내는 해시 방식 등이 있다.
+- 헬스 체크로 서버가 살아 있는지 주기적으로 확인해 응답 없는 서버는 대상에서 뺀다.
+- 서버는 로드 밸런서를 거치므로 클라이언트 IP를 직접 못 본다. 로드 밸런서가 `X-Forwarded-For` 헤더에 원래 IP를 담아 준다.
+
+## 주의
+- 로그인 정보를 서버 메모리에 두면 다음 요청이 다른 서버로 갔을 때 사라진다. 서버는 상태 없이 만들거나 세션을 공유 저장소에 둔다.
+- `X-Forwarded-For`는 클라이언트도 위조해 보낼 수 있다. 신뢰하는 프록시가 붙인 값만 믿어야 한다.
+- 로드 밸런서 자체가 한 대면 그곳이 단일 장애점이다.',
+ '인기 있는 빵집에 계산대가 세 개 있다고 해 봐요. 손님이 한 줄로 서면 안내 직원이 "1번, 2번, 3번 계산대로" 하고 차례로 보내 줘요. 그래서 한 계산대에만 줄이 길어지지 않아요.
+
+컴퓨터에서는 계산대가 서버고, 안내 직원이 로드 밸런서예요. 중요한 점이 두 가지 있어요.
+- 어떤 서버가 쉬고 있는지 자주 물어봐요. 대답이 없으면 그 서버에는 손님을 보내지 않아요.
+- 서버를 한 대 더 사서 붙여도 손님은 입구만 알면 돼요.
+
+다만 손님이 1번 계산대에 맡긴 짐을 2번 계산대에서는 모르는 일이 생길 수 있어요. 그래서 짐(로그인 정보)은 공용 보관함에 두는 편이 좋아요.
+
+## 용어
+- **로드 밸런서**: 요청을 여러 서버로 나눠 주는 장치예요.
+- **라운드 로빈**: 서버를 차례대로 돌아가며 고르는 방법이에요.
+- **헬스 체크**: 서버가 살아 있는지 확인하는 정기 점검이에요.
+- **무상태(stateless)**: 서버가 이전 요청을 기억하지 않아도 동작하는 구조예요.
+
+## 언제 보게 되나
+- 서버를 2대 이상으로 늘릴 때, 클라우드의 로드 밸런서 서비스를 쓸 때 만나요.
+- 배포 중에 서버를 하나씩 빼고 넣는 롤링 배포에서도 써요.', '## 예제로 보는 쓰임
+1. `pool`은 서버 3대를 담고 있다. `healthy` 값이 거짓인 서버는 선택 대상에서 제외된다.
+2. `pick`은 라운드 로빈으로 다음 서버를 고르되, 죽은 서버는 건너뛴다. 모든 서버가 죽었으면 오류를 던진다.
+3. `forward`는 서버에 요청을 보내면서 원래 클라이언트 IP를 `x-forwarded-for` 헤더에 덧붙인다. 이미 프록시를 거쳤다면 뒤에 이어 붙여 경로가 남는다.
+4. 서버를 `app2` 한 대 죽이면 요청이 `app1`, `app3`로만 번갈아 간다.
+
+## 주의
+- 서버 코드에서 클라이언트 IP가 로드 밸런서 주소로만 보이면 `X-Forwarded-For` 처리가 빠진 것이다. 스프링은 `forward-headers-strategy` 설정을 확인한다.
+- 헬스 체크 주소는 가벼워야 한다. DB까지 확인하게 하면 DB 지연이 서버 전체를 빼 버릴 수 있다.
+- 업로드 중인 연결을 끊지 않으려면 서버를 뺄 때 기존 연결이 끝나길 기다리는 드레이닝을 설정한다.', '## 상태를 어디에 둘 것인가
+분산 방식 선택 이전에 서버를 교체 가능하게 만드는 일이 먼저다. 세션 고정(sticky session)은 쉽지만 서버가 죽으면 그 사용자의 세션이 사라지고 부하도 쏠린다. 세션을 Redis 같은 공유 저장소나 토큰으로 옮기면 어느 서버로 가도 같은 결과가 나온다.
+
+## L4와 L7의 선택
+L4는 IP·포트만 보므로 처리량이 높고 프로토콜을 가리지 않는다. L7은 HTTP를 읽으므로 경로별 라우팅, 헤더 기반 분기, TLS 종료, 재시도 같은 기능이 가능하지만 비용과 지연이 든다. 보통 앞단 L4와 뒷단 L7을 함께 쓰기도 한다.
+
+## 가용성 설계
+헬스 체크는 거짓 양성(정상인데 뺌)과 거짓 음성(고장인데 둠)을 모두 고려해 횟수·간격을 정한다. 로드 밸런서 자체는 다중화하고, 배포 때는 드레이닝으로 진행 중인 요청을 마친다. 한 서버가 느려질 때 쏠림을 막으려면 최소 연결 같은 부하 반영 방식이 유리하다.
+
+## 피할 것
+- 서버 로컬 디스크나 메모리에 사용자 상태를 두는 일.
+- 신뢰하지 않는 클라이언트가 보낸 `X-Forwarded-For`를 그대로 믿고 권한·차단에 쓰는 일.',
+ '// 라운드 로빈 + 헬스 체크를 흉내 낸 최소 로드 밸런서
+const pool = [
+  { name: ''app1'', healthy: true },
+  { name: ''app2'', healthy: true },
+  { name: ''app3'', healthy: true },
+];
+let next = 0;
+
+function pick() {
+  for (let i = 0; i < pool.length; i++) {
+    const server = pool[next % pool.length];
+    next++;
+    if (server.healthy) return server;     // 죽은 서버는 건너뛴다
+  }
+  throw new Error(''사용 가능한 서버가 없음'');
+}
+
+function forward(request, clientIp) {
+  const server = pick();
+  const prior = request.headers[''x-forwarded-for''];
+  const forwarded = prior ? `${prior}, ${clientIp}` : clientIp;
+  return `${server.name} <- ${request.path} (for=${forwarded})`;
+}
+
+const req = { path: ''/api/cards'', headers: {} };
+console.log(forward(req, ''203.0.113.7''));  // app1 <- /api/cards (for=203.0.113.7)
+console.log(forward(req, ''203.0.113.8''));  // app2 <- ...
+
+pool[2].healthy = false;                   // app3이 헬스 체크에 실패했다고 하자
+const seen = [];
+for (let i = 0; i < 4; i++) seen.push(pick().name);
+console.log(seen.join('',''));               // app1,app2,app1,app2 (app3 제외)',
+ 'flowchart LR
+c((클라이언트)) --> lb{로드 밸런서}
+lb --> s1[서버 1]
+lb --> s2[서버 2]
+lb -.->|제외| s3[서버 3]', '- 서버를 2대 이상 띄울 때 세션·캐시·업로드 파일을 서버 밖(공유 저장소)에 두었는지 리뷰한다.
+- 헬스 체크용 엔드포인트(예: `/actuator/health`)를 가볍게 만들고 로드 밸런서에 등록한다.
+- 로그에 남기는 클라이언트 IP는 신뢰하는 프록시 설정을 거친 값인지 확인한다.', '- **Q. 로드 밸런서는 왜 쓰나요?**
+  - 요청을 여러 서버로 나눠 처리량을 늘리고, 죽은 서버를 빼서 가용성을 높이기 위해서다.
+- **Q. 로드 밸런싱 방식에는 어떤 것이 있나요?**
+  - 라운드 로빈, 최소 연결, IP 해시 등이 있다. 서버 성능이 다르면 가중치를 둔다.
+- **Q. 서버가 여러 대일 때 세션은 어떻게 처리하나요?**
+  - 세션 고정을 쓰거나, 세션을 공유 저장소에 두거나, 토큰 방식으로 서버를 무상태로 만든다.',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Forwarded-For'),
+
+-- data/seed/concepts/cs/network-layers.md
+('OSI·TCP/IP 계층 모델', 'cs', 'JUNIOR',
+ '네트워크 통신을 역할별 층으로 나눈 것이 계층 모델이다. 각 층은 바로 아래 층의 기능만 쓰고, 보낼 때는 층마다 머리글(헤더)을 덧붙이고 받을 때는 한 겹씩 벗긴다. 그래서 층 하나를 바꿔도 나머지가 영향을 받지 않는다.',
+ '편지를 보낼 때 내용을 봉투에 넣고, 그 위에 받는 사람 주소를 쓰고, 우체국이 상자에 담아 옮기는 것과 같아요. 층마다 맡은 일이 달라서 하나를 바꿔도 다른 층은 몰라도 돼요.', 'TCP/IP 4층(링크·인터넷·전송·응용)에서 데이터는 보낼 때 층마다 헤더가 붙고(캡슐화), 받을 때 벗겨진다. 포트는 전송, IP는 인터넷, MAC은 링크 계층의 주소다. "L4 로드 밸런서"처럼 장비가 보는 층 이름으로 기능 범위를 가늠한다.', '계층화의 이득은 관심사 분리와 교체 가능성이다. IPv4→IPv6, TCP→QUIC처럼 한 층을 갈아도 위 층이 유지된다. 실무에서는 문제를 층별로 좁히는 도구로 쓴다. 연결 불가는 아래에서 위로(링크→IP→포트→앱) 순서대로 확인한다.',
+ '## 핵심
+- TCP/IP는 보통 4층으로 설명한다. 링크(이더넷·Wi-Fi), 인터넷(IP), 전송(TCP·UDP), 응용(HTTP·DNS 등)이다. OSI는 이를 7층으로 더 잘게 나눈 참고 모형이다.
+- 응용 계층 데이터는 전송 계층에서 포트 번호가 붙고, 인터넷 계층에서 IP 주소가 붙고, 링크 계층에서 MAC 주소가 붙는다. 보낼 때마다 이렇게 감싸는 것을 캡슐화라고 한다.
+- 각 층은 같은 층끼리만 대화한다고 생각한다. HTTP는 TCP가 어떻게 전달하는지 모른다.
+- 장비도 층에 대응한다. 스위치는 링크, 라우터는 인터넷, 로드 밸런서·프록시는 주로 전송·응용 층에서 일한다.
+
+## 주의
+- OSI 7층은 설명용 모형이고, 실제 인터넷은 TCP/IP 구조로 돌아간다. 면접에서는 두 모델의 대응을 함께 묻는다.
+- "L4 장비"처럼 숫자로 부르는 것은 OSI 번호다. TCP/IP의 4층과 헷갈리지 않게 어느 모델인지 확인한다.',
+ '친구에게 선물을 택배로 보낸다고 해 봐요.
+1. 선물을 상자에 넣어요. (내용: 응용 계층)
+2. 상자에 "몇 호에 전달"이라는 요청을 붙여요. (전송 계층: 포트)
+3. 택배 송장에 받는 집 주소를 써요. (인터넷 계층: IP 주소)
+4. 택배 기사가 트럭에 실어 옮겨요. (링크 계층)
+
+받는 쪽은 반대로 해요. 트럭에서 내리고, 송장을 떼고, 호수를 확인하고, 상자를 열어 선물을 꺼내요.
+
+이렇게 층마다 맡은 일이 정해져 있어서, 트럭이 바뀌어도(Wi-Fi가 이더넷으로) 선물과 상자는 그대로예요.
+
+## 용어
+- **계층(층)**: 통신 일을 역할별로 나눈 단계예요.
+- **헤더**: 각 층이 데이터 앞에 붙이는 안내문이에요.
+- **캡슐화**: 보낼 때 층마다 헤더로 감싸는 일이에요.
+- **포트**: 한 컴퓨터 안에서 어떤 프로그램에게 줄지 가리키는 번호예요.
+
+## 언제 보게 되나
+- "연결이 안 돼요" 문제를 찾을 때 어느 층 문제인지 나눠서 봐요.
+- 로드 밸런서를 고를 때 L4냐 L7이냐를 만나요.', '## 예제로 보는 쓰임
+1. `layers`는 TCP/IP 4층을 위에서 아래 순서로 담았다. 각 층의 이름과 붙는 정보(포트, IP, MAC)가 있다.
+2. `send`는 응용 데이터에서 시작해 층을 내려가며 헤더를 앞에 붙인다. 가장 바깥이 링크 계층 헤더다.
+3. `receive`는 반대로 가장 바깥부터 헤더를 하나씩 벗겨 올라가 처음 데이터를 얻는다.
+4. 실제 문제 확인은 아래에서 위로 한다. 링크 연결(`ip link`), IP 도달(`ping`), 포트 열림(`nc -vz host 443`), 응답(`curl`) 순서다.
+
+## 주의
+- 포트가 열려 있어도 응용 계층에서 오류(`500`)일 수 있다. 어느 층에서 실패했는지 구분해서 본다.
+- 방화벽·보안 그룹은 주로 IP·포트(전송·인터넷 층)를 기준으로 막는다.
+- HTTPS의 TLS는 OSI에 딱 맞는 층이 없어 보통 전송과 응용 사이로 설명한다.', '## 계층 분리의 이득과 비용
+층마다 인터페이스만 지키면 구현을 바꿀 수 있어서 인터넷이 규모를 키울 수 있었다. 비용은 헤더 오버헤드와, 층 경계를 넘나드는 최적화가 어렵다는 점이다. QUIC이 전송 기능을 UDP 위 응용 층에 구현하는 것은 이 경계를 의도적으로 넘은 예다.
+
+## 장비와 층
+장비가 어느 층 정보까지 보는지가 기능을 정한다. L4 장비는 IP·포트만 보므로 빠르지만 URL로 나눌 수 없고, L7 장비는 HTTP 내용을 읽어 경로·헤더로 분기하지만 비용이 든다. 보안·관찰성 요구에 맞춰 층을 고른다.
+
+## 장애 진단
+증상을 층으로 번역하면 탐색 범위가 줄어든다. 이름이 안 풀리면 DNS(응용), 연결 시간 초과는 IP 경로·방화벽, 연결 거부는 포트에 서버가 없음, 연결 후 오류 응답은 응용 로직이다.
+
+## 피할 것
+- "OSI 7층을 외우는 것"에 그치는 일. 장애를 어느 층으로 좁히는 데 쓰는 것이 목적이다.
+- OSI와 TCP/IP의 층 번호를 섞어 말하는 일.',
+ '// 보낼 때는 층마다 헤더를 붙이고, 받을 때는 바깥부터 벗긴다
+const layers = [
+  { name: ''transport'', header: (ctx) => `[port:${ctx.port}]` },
+  { name: ''internet'', header: (ctx) => `[ip:${ctx.ip}]` },
+  { name: ''link'', header: (ctx) => `[mac:${ctx.mac}]` },
+];
+
+function send(appData, ctx) {
+  let packet = appData;
+  for (const layer of layers) {
+    packet = layer.header(ctx) + packet;   // 한 겹씩 감싼다 (캡슐화)
+  }
+  return packet;
+}
+
+function receive(packet, ctx) {
+  let data = packet;
+  for (const layer of [...layers].reverse()) {
+    const header = layer.header(ctx);
+    if (!data.startsWith(header)) throw new Error(`${layer.name} 헤더가 맞지 않음`);
+    data = data.slice(header.length);      // 바깥 헤더부터 벗긴다
+  }
+  return data;
+}
+
+const ctx = { port: 443, ip: ''203.0.113.7'', mac: ''aa:bb:cc'' };
+const packet = send(''GET /'', ctx);
+console.log(packet);                       // [mac:aa:bb:cc][ip:203.0.113.7][port:443]GET /
+console.log(receive(packet, ctx));         // GET /',
+ 'flowchart TD
+app[응용: HTTP·DNS] --> tr[전송: TCP·UDP 포트]
+tr --> ip[인터넷: IP 주소]
+ip --> link[링크: MAC·이더넷]', '- 서비스에 접속이 안 될 때 DNS, ping, 포트, 응답 코드 순서로 확인해 어느 층 문제인지 먼저 좁힌다.
+- 보안 그룹·방화벽 규칙은 IP·포트 단위로 쓰고, 경로 단위 차단은 응용 계층(게이트웨이)에서 한다.
+- 로드 밸런서를 고를 때 단순 분산이면 L4, URL·헤더로 나눠야 하면 L7을 선택한다.', '- **Q. TCP/IP 4계층을 설명해 주세요.**
+  - 링크, 인터넷(IP), 전송(TCP·UDP), 응용(HTTP 등)이다. 보낼 때 층마다 헤더를 붙이고 받을 때 벗긴다.
+- **Q. OSI 7계층과 TCP/IP는 어떻게 대응되나요?**
+  - 물리·데이터 링크는 링크, 네트워크는 인터넷, 전송은 전송, 세션·표현·응용은 응용에 해당한다.
+- **Q. L4와 L7 스위치의 차이는 무엇인가요?**
+  - L4는 IP·포트로 분산하고, L7은 HTTP 내용(경로·헤더)을 보고 분산한다.',
+ 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc1122'),
 
 -- data/seed/concepts/cs/process-thread.md
 ('프로세스와 스레드', 'cs', 'JUNIOR',
@@ -18855,7 +22697,98 @@ public class AnalysisWorkers {
         System.out.println(text.lines().findFirst().orElse(""));
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/essential/concurrency/procthread.html'),
+
+-- data/seed/concepts/cs/proxy.md
+('프록시와 리버스 프록시', 'cs', 'JUNIOR',
+ '프록시는 클라이언트와 서버 사이에서 요청을 대신 전달하는 중간 서버다. 클라이언트 쪽에 서서 나가는 요청을 대신하면 포워드 프록시, 서버 쪽에 서서 들어오는 요청을 대신 받으면 리버스 프록시라고 한다.',
+ '프록시는 대신 심부름해 주는 사람이에요. 내가 직접 가지 않고 심부름꾼이 가게에 가서 사 와요. 가게 입장에서는 심부름꾼만 보여요. 반대로 가게 앞에 서서 손님을 맞고 안쪽 직원에게 전해 주는 안내원은 리버스 프록시예요.', '포워드 프록시는 클라이언트 편에서 외부 요청을 대신하고, 리버스 프록시(Nginx 등)는 서버 편에서 요청을 받아 내부 서버로 전달한다. 리버스 프록시에서 HTTPS 종료, 경로 라우팅, 캐시를 처리하고 원래 IP는 `X-Forwarded-For`로 넘긴다. 개발 서버 프록시도 같은 원리다.', '프록시는 관심사를 가장자리로 모으는 지점이다. 인증서·압축·속도 제한·라우팅을 앞단 한곳에 두면 애플리케이션이 단순해지지만, 헤더 신뢰 경계와 장애 지점이 새로 생긴다. 어느 프록시가 어떤 헤더를 덮어쓰는지 체인 전체를 문서화해야 한다.',
+ '## 핵심
+- 포워드 프록시는 클라이언트를 대신해 인터넷에 나간다. 회사 망에서 외부 접속을 통제하거나 접속자의 IP를 숨길 때 쓴다.
+- 리버스 프록시는 서버를 대신해 요청을 받아 뒤의 실제 서버로 넘긴다. 클라이언트는 뒤에 어떤 서버가 있는지 모른다.
+- 리버스 프록시는 TLS 종료, 정적 파일 캐시, 압축, 경로별 라우팅, 로드 밸런싱을 맡는 경우가 많다.
+- 프록시를 거치면 서버는 프록시 IP만 본다. 원래 클라이언트는 `X-Forwarded-For`나 `Forwarded` 헤더로 전달한다.
+
+## 주의
+- 프록시가 붙인 헤더를 서버가 무조건 믿으면 안 된다. 클라이언트가 같은 헤더를 직접 보낼 수도 있다.
+- 프록시는 요청을 바꿀 수 있어서 설정이 틀리면 경로·호스트 헤더·리다이렉트 주소가 어긋난다.
+- 로드 밸런서와 리버스 프록시는 겹치는 역할이 많다. 분산에 초점을 두면 로드 밸런서, 요청 가공에 초점을 두면 리버스 프록시라고 부른다.',
+ '회사 로비의 안내 데스크를 떠올려 보세요. 손님은 안내 데스크 직원에게만 말하고, 직원이 알맞은 부서에 연락해요. 손님은 어느 층 누가 일하는지 몰라도 돼요. 이게 리버스 프록시예요.
+
+반대로, 내가 어떤 가게에 직접 가지 않고 대리인에게 부탁해서 사 오게 하면 그 대리인이 포워드 프록시예요. 가게는 대리인만 알아요.
+
+둘 다 "가운데 있는 사람"이라는 점은 같고, 누구 편에 서 있느냐가 달라요.
+- 내 편에 있으면 포워드 프록시
+- 서버 편에 있으면 리버스 프록시
+
+## 용어
+- **포워드 프록시**: 클라이언트 편에서 대신 요청하는 중간 서버예요.
+- **리버스 프록시**: 서버 편에서 요청을 대신 받는 중간 서버예요.
+- **TLS 종료**: 프록시에서 HTTPS를 풀어 안쪽에는 일반 HTTP로 넘기는 방식이에요.
+- **업스트림**: 프록시가 요청을 넘겨 주는 뒤쪽 서버예요.
+
+## 언제 보게 되나
+- 서비스 앞에 Nginx를 두고 `/api`는 백엔드로, 나머지는 정적 파일로 보낼 때 써요.
+- 개발 중 프런트에서 백엔드로 요청을 넘기는 Vite 프록시도 같은 개념이에요.', '## 예제로 보는 쓰임
+1. `routes`는 경로 접두사와 업스트림 주소를 짝지은 표다. 리버스 프록시가 보는 라우팅 규칙이다.
+2. `proxy`는 요청 경로로 업스트림을 고르고, 맞는 규칙이 없으면 404를 돌려준다.
+3. 고른 뒤 `x-forwarded-for`에 원래 클라이언트 IP를, `x-forwarded-proto`에 원래 프로토콜(https)을 붙여 업스트림이 알 수 있게 한다.
+4. 접두사 `/api`는 떼고 넘긴다. 업스트림은 `/cards`로 받는다. 실제 Nginx에서는 `proxy_pass`의 끝 슬래시 유무로 이 동작이 달라진다.
+
+## 주의
+- Host 헤더를 프록시가 바꾸면 업스트림이 만드는 절대 주소가 어긋날 수 있다. 원래 호스트를 `X-Forwarded-Host`로 넘기도록 설정한다.
+- 스프링 부트 뒤에서 `https`를 인식하려면 `server.forward-headers-strategy` 같은 설정으로 프록시 헤더를 신뢰하도록 알려야 한다.
+- 프록시 캐시가 개인 응답을 같이 쓰지 않게 `Cache-Control`을 확인한다.', '## 신뢰 경계를 그린다
+프록시가 붙인 헤더는 그 프록시를 신뢰할 때만 의미가 있다. 가장 바깥 프록시에서 외부가 보낸 `X-Forwarded-*`를 지우거나 덮어쓰고, 애플리케이션은 알려진 프록시 주소에서 온 요청의 헤더만 반영한다. 그렇지 않으면 IP 기반 접근 제어나 속도 제한이 위조당한다.
+
+## 책임을 앞단으로 모으는 대가
+TLS, 압축, 정적 캐시, 인증 검사, 속도 제한을 프록시가 맡으면 서비스 코드는 줄지만 프록시 설정이 숨은 로직이 된다. 설정을 코드처럼 저장소에서 관리하고 리뷰하며, 로컬 개발 환경에서도 같은 구조로 재현해야 환경 간 차이를 줄일 수 있다.
+
+## 장애와 지연
+프록시는 한 홉을 더하므로 지연과 장애 지점이 늘어난다. 타임아웃, 재시도, 연결 재사용, 버퍼 크기를 업스트림 성격에 맞게 정하고, 긴 연결(SSE·WebSocket)은 별도 설정이 필요하다.
+
+## 피할 것
+- 프록시 체인에서 어느 단계가 헤더를 추가하는지 모르는 채 IP를 믿는 일.
+- 프록시 타임아웃보다 긴 요청을 서버가 처리하게 두는 일.',
+ '// 경로 접두사로 업스트림을 고르는 리버스 프록시의 핵심 로직
+const routes = [
+  { prefix: ''/api'', upstream: ''backend:8080'', strip: true },
+  { prefix: ''/'', upstream: ''static:80'', strip: false },
+];
+
+function proxy(request) {
+  const rule = routes.find((r) => request.path.startsWith(r.prefix));
+  if (!rule) return { status: 404, body: ''no route'' };
+
+  const path = rule.strip ? request.path.slice(rule.prefix.length) || ''/'' : request.path;
+  const headers = {
+    ...request.headers,
+    ''x-forwarded-for'': request.clientIp,       // 원래 클라이언트를 알린다
+    ''x-forwarded-proto'': ''https'',
+  };
+  return { status: 200, to: `http://${rule.upstream}${path}`, headers };
+}
+
+const a = proxy({ path: ''/api/cards'', clientIp: ''203.0.113.7'', headers: {} });
+console.log(a.to);                              // http://backend:8080/cards
+console.log(a.headers[''x-forwarded-for'']);      // 203.0.113.7
+
+const b = proxy({ path: ''/index.html'', clientIp: ''203.0.113.9'', headers: {} });
+console.log(b.to);                              // http://static:80/index.html',
+ 'flowchart LR
+c((브라우저)) --> rp{리버스 프록시}
+rp -->|/api| be[백엔드]
+rp -->|/| fe[정적 파일]
+be --> db[(DB)]', '- 로컬에서 Vite 프록시로 `/api`를 백엔드에 넘기고, 운영에서는 Nginx가 같은 규칙을 맡게 맞춘다.
+- 백엔드는 프록시 뒤에서 원래 IP·프로토콜을 올바르게 받는지(`X-Forwarded-*` 설정) 확인한다.
+- 프록시 설정 파일을 저장소에 두고 변경은 PR 리뷰를 거친다.', '- **Q. 포워드 프록시와 리버스 프록시의 차이는 무엇인가요?**
+  - 포워드는 클라이언트 편에서 외부로 나가는 요청을 대신하고, 리버스는 서버 편에서 들어오는 요청을 대신 받아 내부로 넘긴다.
+- **Q. 리버스 프록시를 쓰면 무엇이 좋은가요?**
+  - TLS 종료, 캐시, 압축, 경로 라우팅, 로드 밸런싱을 앞단에서 처리하고 내부 서버를 숨길 수 있다.
+- **Q. 프록시 뒤에서 클라이언트 IP는 어떻게 알아내나요?**
+  - 프록시가 붙인 `X-Forwarded-For` 헤더를 보되, 신뢰하는 프록시에서 온 값인지 확인한다.',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Proxy_servers_and_tunneling'),
 
 -- data/seed/concepts/cs/race-condition.md
 ('경쟁 상태와 동기화', 'cs', 'SENIOR',
@@ -18956,7 +22889,100 @@ public class QuizSubmitRace {
         System.out.println("회원 1 최고 점수 = " + stats.bestScore.get(1L)); // 99
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html'),
+
+-- data/seed/concepts/cs/recursion.md
+('재귀', 'cs', 'BEGINNER',
+ '재귀는 함수가 자기 자신을 다시 불러 문제를 더 작은 같은 문제로 줄여 푸는 방법이다. 더 이상 줄일 수 없는 경우(기저 조건)에서 멈추고, 호출될 때마다 호출 스택에 쌓인다.',
+ '러시아 인형을 열면 더 작은 인형이 나오고, 또 열면 더 작은 인형이 나와요. 마지막 인형까지 열고 나면 다시 하나씩 닫아요. 재귀는 문제를 이렇게 같은 모양의 작은 문제로 계속 쪼개 풀어요.', '재귀 함수는 기저 조건에서 멈추고, 그 밖에는 더 작은 입력으로 자신을 부른다. 호출은 호출 스택에 쌓이므로 깊이가 크면 반복문과 명시적 스택으로 바꾼다. 트리 순회와 분할 정복이 대표 용도다.', '재귀는 구조가 재귀적인 데이터(트리, 중첩 JSON)를 가장 자연스럽게 표현한다. 정확성은 기저와 진행(입력이 반드시 줄어듦)으로 증명하고, 비용은 호출 깊이와 중복 계산으로 평가한다. 깊이를 통제할 수 없으면 반복으로 바꾼다.',
+ '## 핵심
+- 재귀 함수에는 두 부분이 있다. 멈추는 기저 조건과, 문제를 줄여 자신을 부르는 재귀 단계다.
+- 호출은 호출 스택에 쌓이고, 기저에 닿으면 한 겹씩 풀리며 결과를 돌려준다.
+- 기저 조건이 없거나 문제가 줄지 않으면 호출이 끝없이 쌓여 스택 오버플로(자바스크립트는 `RangeError`)가 난다.
+- 재귀로 쓴 코드는 명시적 스택과 반복문으로도 바꿀 수 있다.
+
+## 주의
+- 같은 작은 문제를 반복해서 푸는 재귀(피보나치)는 매우 느리다. 답을 저장하면 해결된다.
+- 깊이가 수만 이상이면 호출 스택이 넘칠 수 있다. 반복문으로 바꾼다.',
+ '러시아 인형(마트료시카)을 떠올려 보세요. 인형을 열면 더 작은 인형이 나오고, 또 열면 더 작은 인형이 나와요. 더 열 수 없는 작은 인형이 나오면 멈춰요. 이 마지막 인형이 기저 조건이에요.
+
+함수가 자기 자신을 부른다는 말은 "내가 할 일의 일부를 나와 똑같은 일을 하는 작은 나에게 맡긴다"는 뜻이에요. 맡길 때마다 문제가 작아져야 해요. 안 작아지면 끝나지 않아요.
+
+예제는 1부터 n까지 더하기, 중첩된 목록 안의 숫자 모두 세기, 일부러 멈추지 않는 함수의 오류를 보여 줘요.
+
+## 용어
+- **기저 조건**: 더 줄이지 않고 바로 답을 돌려주는 경우예요.
+- **재귀 단계**: 문제를 줄여 자기 자신을 부르는 부분이에요.
+- **호출 스택**: 함수 호출이 차례로 쌓이는 곳이에요.
+- **스택 오버플로**: 호출이 너무 깊이 쌓여 넘치는 오류예요.
+
+## 언제 보게 되나
+- 폴더나 트리, 중첩된 JSON처럼 안에 같은 구조가 들어 있는 데이터를 다룰 때 만나요.
+- 코딩 테스트의 순열·조합·DFS 문제에서 만나요.', '## 예제로 보는 쓰임
+1. `sumTo(n)`은 n이 0이면 0을 돌려주고(기저), 아니면 `n + sumTo(n - 1)`로 줄인다.
+2. `flattenCount`는 배열 안에 배열이 또 있는 중첩 구조에서 숫자 개수를 센다. 원소가 배열이면 자신을 다시 부른다.
+3. `sumToLoop`는 같은 일을 반복문으로 한다. 입력이 매우 커도 호출 스택을 쓰지 않는다.
+4. `endless`는 기저가 없어서 `RangeError`가 난다. 오류를 잡아 메시지를 확인한다.
+
+## 주의
+- 재귀 호출에서 인자를 줄이지 않으면(예: `n`을 그대로 전달) 기저에 닿지 못한다.
+- 자바스크립트는 꼬리 호출 최적화를 기대할 수 없다. 깊은 재귀는 반복문으로 바꾼다.', '## 설계 판단
+재귀는 데이터의 구조와 코드의 구조를 일치시켜 읽기 쉽게 만든다. 문제는 깊이를 호출자가 통제하지 못할 때다. 사용자 입력으로 깊이가 정해지는 중첩 JSON이나 트리는 깊이 제한을 두거나 명시적 스택으로 바꿔야 한다. 중복 계산이 있으면 메모이제이션으로 동적 계획법에 접어든다.
+
+## 다른 선택지
+- **반복문 + 스택**: 재귀를 직접 스택으로 옮기면 깊이 제한이 없고 중간 상태를 관리하기 쉽다.
+- **꼬리 재귀**: 재귀 호출이 마지막 동작이면 반복으로 바꾸기 쉽다. 언어가 최적화해 주는지는 별개다.
+- **스트림·반복자**: 큰 구조를 순회할 때 재귀 대신 지연 순회를 쓸 수 있다.
+
+## 위험
+- 외부 입력이 재귀 깊이를 결정하면 일부러 매우 깊은 입력으로 서비스를 죽일 수 있다. 깊이 상한을 둔다.
+- 재귀 안에서 예외를 잡아 삼키면 어느 깊이에서 실패했는지 알 수 없다.',
+ 'function sumTo(n) {
+  if (n === 0) return 0;                  // 기저 조건
+  return n + sumTo(n - 1);                // 문제를 줄여 자신을 부른다
+}
+
+function sumToLoop(n) {
+  let total = 0;
+  for (let i = 1; i <= n; i++) total += i;
+  return total;
+}
+
+function flattenCount(items) {
+  let count = 0;
+  for (const item of items) {
+    count += Array.isArray(item) ? flattenCount(item) : 1;
+  }
+  return count;
+}
+
+function endless(n) {
+  return endless(n + 1);                  // 기저가 없다
+}
+
+console.log(sumTo(5));                    // 15
+console.log(sumToLoop(100000));           // 5000050000
+console.log(flattenCount([1, [2, 3, [4]], [], 5])); // 5
+
+try {
+  endless(0);
+} catch (e) {
+  console.log(e instanceof RangeError);   // true: 호출 스택이 넘쳤다
+}',
+ 'flowchart TD
+  A[sumTo 3] --> B[3 더하기 sumTo 2]
+  B --> C[2 더하기 sumTo 1]
+  C --> D[1 더하기 sumTo 0]
+  D --> E[기저: 0 반환]', '- 트리·메뉴·중첩 댓글 같은 구조는 재귀로 짜고 깊이 상한을 둔다.
+- 코드 리뷰에서 기저 조건과 입력이 줄어드는지를 먼저 확인한다.
+- 깊이가 사용자 입력에 좌우되는 곳은 반복문과 명시적 스택으로 바꾼다.', '- **Q. 재귀 함수에 꼭 필요한 것은 무엇인가요?**
+  - 멈추는 기저 조건과 문제를 줄이는 재귀 단계다. 둘 중 하나라도 빠지면 끝나지 않는다.
+- **Q. 재귀와 반복문은 어떻게 고르나요?**
+  - 구조가 재귀적이면 재귀가 읽기 쉽다. 깊이가 크거나 성능이 중요하면 반복문이다.
+- **Q. 스택 오버플로는 왜 생기나요?**
+  - 호출이 끝나지 않은 채 너무 깊이 쌓여서다. 기저 누락이나 매우 깊은 입력이 원인이다.',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Glossary/Recursion'),
 
 -- data/seed/concepts/cs/requirement-keywords.md
 ('요구사항 키워드 (MUST·SHOULD·MAY, RFC 2119)', 'cs', 'BEGINNER',
@@ -19024,7 +23050,212 @@ public class QuizSubmitRace {
 | AC1 | 로그인한 사용자          | 저장소 URL로 분석 요청 | 202와 analysisId를 받는다                 |
 | AC2 | 진행 중인 분석이 하나 있음 | 다시 분석 요청          | 409와 에러 코드를 받고 새 분석은 생기지 않는다 |
 | AC3 | 수준 값 없이 요청        | 분석이 끝나면           | 결과의 수준은 junior이다                  |',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc2119.html'),
+
+-- data/seed/concepts/cs/sorting.md
+('정렬 알고리즘 (버블·삽입·병합·퀵)', 'cs', 'JUNIOR',
+ '정렬은 원소를 정해진 기준의 순서로 늘어놓는 일이다. 버블·삽입 정렬은 구현이 쉽지만 원소 수의 제곱에 비례해 느리고, 병합·퀵 정렬은 평균적으로 n log n 시간에 끝난다. 실무에서는 언어가 제공하는 정렬을 쓴다.',
+ '정렬은 카드를 순서대로 늘어놓는 일이에요. 손으로 한 장씩 제자리에 끼우는 방법도 있고, 반으로 나눠 각자 정렬한 뒤 합치는 방법도 있어요. 카드가 많을수록 영리한 방법이 훨씬 빨라요.', '버블·삽입은 O(n²), 병합은 항상 O(n log n)에 추가 공간이 들고 안정적이며, 퀵은 평균 O(n log n)이고 최악 O(n²)다. 실무는 내장 정렬을 쓰고, 숫자는 비교 함수를 반드시 준다. 직접 구현은 원리를 이해하려고 한다.', '정렬 선택은 입력 크기, 거의 정렬된 정도, 안정성, 추가 공간을 따져 정한다. 내장 정렬은 이런 상황에 맞춘 하이브리드이므로 직접 구현할 이유가 드물다. 대신 비교 기준의 일관성과 안정성에 기대는 코드를 점검한다.',
+ '## 핵심
+- 버블·선택·삽입 정렬은 평균과 최악이 O(n²)이다. 삽입 정렬은 이미 거의 정렬된 입력에서 빠르다.
+- 병합 정렬은 반으로 나눠 각각 정렬한 뒤 합친다. 항상 O(n log n)이고 추가 공간이 필요하다. 같은 값의 순서를 유지한다(안정 정렬).
+- 퀵 정렬은 기준값(피벗)으로 작은 쪽과 큰 쪽을 나눈다. 평균 O(n log n)이지만 나쁜 피벗이 반복되면 O(n²)이다.
+- 비교만으로 정렬하는 방식은 O(n log n)보다 빠를 수 없다.
+
+## 주의
+- 자바스크립트 `Array.prototype.sort`는 비교 함수를 안 주면 원소를 문자열로 바꿔 비교한다. 숫자는 `(a, b) => a - b`를 준다.
+- `sort`는 원본 배열을 바꾼다. 원본을 지키려면 먼저 복사한다.',
+ '트럼프 카드를 손에 들고 정렬한다고 해 보세요. 한 장씩 뽑아 이미 정렬된 카드 사이 알맞은 자리에 끼워요. 이게 삽입 정렬이에요. 쉽지만 카드가 많으면 끼울 자리를 찾느라 오래 걸려요.
+
+병합 정렬은 카드를 반으로 나눠 각자 정렬하고, 두 줄을 앞에서부터 비교하며 합쳐요. 퀵 정렬은 기준 카드 하나를 정해 작은 카드는 왼쪽, 큰 카드는 오른쪽으로 보내요.
+
+예제는 삽입·병합·퀵을 직접 만들어 같은 결과가 나오는지 보여 주고, 내장 `sort`의 숫자 함정도 보여 줘요.
+
+## 용어
+- **안정 정렬**: 값이 같은 원소의 원래 순서를 지키는 정렬이에요.
+- **피벗**: 퀵 정렬에서 기준으로 삼는 값이에요.
+- **제자리 정렬**: 입력 배열 안에서 정렬해 추가 공간이 거의 없는 정렬이에요.
+- **비교 함수**: 두 값 중 무엇이 앞인지 알려 주는 함수예요.
+
+## 언제 보게 되나
+- 목록을 점수나 날짜순으로 보여 줄 때 만나요.
+- 코딩 테스트에서 정렬 후 푸는 문제를 자주 만나요.', '## 예제로 보는 쓰임
+1. `insertionSort`는 각 원소를 앞쪽의 정렬된 부분 안에서 알맞은 자리까지 민다. 이중 반복이라 O(n²)다.
+2. `mergeSort`는 반으로 나눠 재귀로 정렬하고 `merge`가 두 정렬된 배열을 하나로 합친다. `<=`로 비교하면 안정적이다.
+3. `quickSort`는 피벗보다 작은 것, 같은 것, 큰 것으로 나눠 재귀한다. 읽기 쉬운 대신 추가 배열을 쓴다.
+4. 마지막 두 줄은 내장 `sort`를 비교 함수 없이 쓰면 `[1, 10, 2]`가 문자열 순서 그대로 남고, 숫자 비교 함수를 주면 `[1, 2, 10]`이 되는 차이를 보여 준다.
+
+## 주의
+- 이미 정렬된 입력에 맨 앞을 피벗으로 쓰면 퀵 정렬이 최악이 된다. 가운데나 무작위 값을 쓴다.
+- 비교 함수에서 `a - b`는 값이 아주 크면 넘칠 수 있다. 안전하게 `a < b ? -1 : 1`로도 쓴다.', '## 설계 판단
+O(n log n) 정렬은 많고, 차이는 상수와 부수 성질에서 난다. 병합 정렬은 최악이 안정적이고 안정 정렬이라 다단계 정렬(이름순 후 점수순)에 맞다. 퀵 정렬은 제자리에 가까워 캐시에 유리하다. 현대 언어의 내장 정렬은 병합과 삽입을 섞은 방식 등으로 두 장점을 취한다.
+
+## 다른 선택지
+- **계수·기수 정렬**: 값의 범위가 작은 정수라면 비교 없이 선형에 가깝게 정렬할 수 있다.
+- **부분 정렬**: 상위 k개만 필요하면 전체 정렬 대신 힙이나 선택 알고리즘이 낫다.
+- **DB에서 정렬**: 데이터가 DB에 있으면 `ORDER BY`와 인덱스에 맡기는 편이 전송량이 적다.
+
+## 위험
+- 비교 함수가 일관되지 않으면(a < b, b < a가 동시에) 결과가 구현마다 달라진다.
+- 정렬 키가 `null`일 때의 위치를 정하지 않으면 화면마다 순서가 달라진다.',
+ 'function insertionSort(input) {
+  const arr = [...input];
+  for (let i = 1; i < arr.length; i++) {
+    const cur = arr[i];
+    let j = i - 1;
+    while (j >= 0 && arr[j] > cur) {
+      arr[j + 1] = arr[j];                  // 큰 값을 한 칸 민다
+      j--;
+    }
+    arr[j + 1] = cur;
+  }
+  return arr;
+}
+
+function merge(left, right) {
+  const out = [];
+  let i = 0;
+  let j = 0;
+  while (i < left.length && j < right.length) {
+    out.push(left[i] <= right[j] ? left[i++] : right[j++]); // <= 로 안정성 유지
+  }
+  return out.concat(left.slice(i), right.slice(j));
+}
+
+function mergeSort(arr) {
+  if (arr.length <= 1) return arr;
+  const mid = Math.floor(arr.length / 2);
+  return merge(mergeSort(arr.slice(0, mid)), mergeSort(arr.slice(mid)));
+}
+
+function quickSort(arr) {
+  if (arr.length <= 1) return arr;
+  const pivot = arr[Math.floor(arr.length / 2)];
+  const less = arr.filter((x) => x < pivot);
+  const same = arr.filter((x) => x === pivot);
+  const more = arr.filter((x) => x > pivot);
+  return [...quickSort(less), ...same, ...quickSort(more)];
+}
+
+const data = [5, 2, 9, 1, 5, 6, 3];
+console.log(insertionSort(data)); // [1, 2, 3, 5, 5, 6, 9]
+console.log(mergeSort(data));     // [1, 2, 3, 5, 5, 6, 9]
+console.log(quickSort(data));     // [1, 2, 3, 5, 5, 6, 9]
+
+console.log([1, 10, 2].sort());                 // [ 1, 10, 2 ]: 문자열 순서
+console.log([1, 10, 2].sort((a, b) => a - b));  // [ 1, 2, 10 ]',
+ 'flowchart TD
+  A[배열 나누기] --> B[왼쪽 정렬]
+  A --> C[오른쪽 정렬]
+  B --> D[두 줄 합치기]
+  C --> D
+  D --> E[정렬 완료]', '- 목록 정렬은 먼저 DB의 `ORDER BY`로 해결할 수 있는지 본다. 앱에서는 내장 `sort`를 쓴다.
+- 숫자 배열을 정렬할 때 비교 함수가 빠진 코드를 리뷰에서 잡는다.
+- 정렬 기준이 여러 개면 비교 함수에서 차례로 비교하고, 같은 값의 순서 보장이 필요한지 확인한다.', '- **Q. 퀵 정렬과 병합 정렬을 비교해 보세요.**
+  - 둘 다 평균 O(n log n)이다. 병합은 항상 그렇고 안정적이지만 추가 공간이 든다. 퀵은 제자리에 가깝지만 최악이 O(n²)다.
+- **Q. 안정 정렬이란 무엇인가요?**
+  - 값이 같은 원소의 원래 순서를 지키는 정렬이다. 여러 기준으로 차례로 정렬할 때 필요하다.
+- **Q. 이미 거의 정렬된 데이터에는 무엇이 좋나요?**
+  - 삽입 정렬이 거의 선형 시간에 끝난다.',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort'),
+
+-- data/seed/concepts/cs/stack-queue.md
+('스택과 큐', 'cs', 'BEGINNER',
+ '스택은 가장 나중에 넣은 것을 가장 먼저 꺼내는 구조(LIFO)이고, 큐는 가장 먼저 넣은 것을 가장 먼저 꺼내는 구조(FIFO)다. 둘 다 넣고 빼는 위치가 정해져 있어 규칙이 단순하다.',
+ '스택은 접시 더미예요. 맨 위에 올리고 맨 위부터 집어요. 큐는 줄서기예요. 먼저 선 사람이 먼저 들어가요.', '스택은 `push`·`pop`으로 마지막 원소를, 큐는 `offer`·`poll`로 첫 원소를 다룬다. 자바에서는 둘 다 `ArrayDeque`로 만든다. 자바스크립트에서 큐는 `shift`가 느릴 수 있어 큰 입력에는 인덱스로 머리를 옮긴다.', '스택은 재귀와 되돌리기를, 큐는 순서 보장과 작업 흐름 제어를 표현한다. 선택은 처리 순서 요구에서 정해지며, 메시지 큐처럼 경계를 넘으면 순서·중복·유실 보장까지 함께 설계해야 한다.',
+ '## 핵심
+- 스택은 한쪽 끝에서만 넣고(push) 뺀다(pop). 함수 호출, 되돌리기, 괄호 짝 검사에 쓴다.
+- 큐는 한쪽 끝으로 넣고(enqueue) 반대쪽 끝에서 뺀다(dequeue). 작업 대기열과 너비 우선 탐색에 쓴다.
+- 자바에서는 스택·큐 모두 `ArrayDeque`가 권장된다. 오래된 `Stack` 클래스는 쓰지 않는다.
+- 두 구조의 넣기·빼기는 모두 상수 시간이다.
+
+## 주의
+- 자바스크립트 배열의 `shift()`는 맨 앞을 빼고 나머지를 당기므로 큐로 쓰면 원소가 많을 때 느려질 수 있다. 큰 큐는 머리 위치를 따로 기억한다.
+- 빈 구조에서 꺼내면 오류나 `null`이 나온다. 꺼내기 전에 비었는지 본다.',
+ '접시 더미를 떠올려 보세요. 새 접시는 맨 위에 올리고, 꺼낼 때도 맨 위 접시를 집어요. 그래서 나중에 올린 접시가 먼저 나와요. 이게 스택이에요.
+
+식당 대기 줄은 달라요. 먼저 온 손님이 먼저 입장해요. 이게 큐예요.
+
+예제는 괄호가 제대로 짝지어졌는지 스택으로 확인해요. 여는 괄호는 올려 두고, 닫는 괄호가 나오면 맨 위와 짝이 맞는지 봐요. 그다음 큐로 작업을 들어온 순서대로 꺼내 봐요.
+
+## 용어
+- **LIFO**: 마지막에 들어간 것이 먼저 나온다는 뜻이에요.
+- **FIFO**: 먼저 들어간 것이 먼저 나온다는 뜻이에요.
+- **push·pop**: 스택에 넣고 빼는 동작이에요.
+- **enqueue·dequeue**: 큐에 넣고 빼는 동작이에요.
+
+## 언제 보게 되나
+- 괄호 검사, 계산기, 되돌리기 기능에서 스택을 만나요.
+- 작업 대기열이나 너비 우선 탐색에서 큐를 만나요.', '## 예제로 보는 쓰임
+1. `isBalanced`는 여는 괄호를 스택에 쌓고 닫는 괄호가 오면 맨 위와 짝을 비교한다. 끝났을 때 스택이 비어야 참이다.
+2. 배열의 `push`·`pop`은 끝에서 일어나므로 스택으로 충분하다.
+3. 큐는 `queue`와 머리 위치 `head`로 만든다. `shift` 대신 `head`를 올리면 원소를 당기지 않는다.
+4. 처리가 끝난 칸이 쌓이므로, 오래 도는 큐라면 가끔 앞부분을 잘라 낸다.
+
+## 주의
+- 닫는 괄호가 먼저 오는 경우(`)(`)도 빈 스택에서 꺼내려 하므로 먼저 비었는지 본다.
+- 자바에서 `Deque`를 스택으로 쓸 때 `push`는 앞에 넣고 `pop`은 앞에서 뺀다. 방향을 섞어 쓰지 않는다.', '## 설계 판단
+스택과 큐는 접근 지점이 정해져 있다는 제약을 드러내서 코드를 읽기 쉽게 만든다. 호출 스택은 재귀를 스택으로 바꿀 수 있다는 뜻이기도 해서, 깊은 재귀를 반복문과 명시적 스택으로 옮기면 스택 오버플로를 피한다.
+
+## 다른 선택지
+- **우선순위 큐**: 순서가 도착 순이 아니라 우선순위라면 힙 기반 `PriorityQueue`를 쓴다. 넣기·빼기가 로그 시간이다.
+- **덱**: 양쪽 끝이 모두 필요하면 `Deque`가 스택과 큐를 모두 대신한다.
+- **경계를 넘는 큐**: 프로세스 간 큐는 순서·재시도·중복 처리 정책이 필요하다.
+
+## 위험
+- 무한히 자라는 큐는 메모리 문제로 이어진다. 상한과 거절 정책을 정한다.
+- 공유 큐를 여러 스레드가 쓰면 동기화된 구현(`BlockingQueue`)을 쓴다.',
+ 'function isBalanced(text) {
+  const pairs = { '')'': ''('', '']'': ''['', ''}'': ''{'' };
+  const stack = [];
+  for (const ch of text) {
+    if (''([{''.includes(ch)) {
+      stack.push(ch);                       // 여는 괄호는 쌓는다
+    } else if (ch in pairs) {
+      if (stack.length === 0) return false; // 짝이 없다
+      if (stack.pop() !== pairs[ch]) return false;
+    }
+  }
+  return stack.length === 0;
+}
+
+class Queue {
+  constructor() {
+    this.items = [];
+    this.head = 0;                          // shift 대신 머리 위치를 옮긴다
+  }
+  enqueue(x) { this.items.push(x); }
+  dequeue() {
+    if (this.head >= this.items.length) return undefined;
+    return this.items[this.head++];
+  }
+  get size() { return this.items.length - this.head; }
+}
+
+console.log(isBalanced(''{[()]}''));          // true
+console.log(isBalanced(''([)]''));            // false
+console.log(isBalanced('')(''));              // false
+
+const jobs = new Queue();
+[''분석'', ''카드'', ''퀴즈''].forEach((j) => jobs.enqueue(j));
+console.log(jobs.dequeue(), jobs.size);     // 분석 2
+console.log(jobs.dequeue(), jobs.dequeue(), jobs.dequeue()); // 카드 퀴즈 undefined',
+ 'flowchart LR
+  subgraph 스택
+    S1[push] --> S2[맨 위] --> S3[pop]
+  end
+  subgraph 큐
+    Q1[enqueue] --> Q2[줄] --> Q3[dequeue]
+  end', '- 되돌리기 기능은 변경 내역을 스택에 쌓고 뒤에서부터 꺼내 되돌린다.
+- 비동기 작업 대기열은 큐로 두고 처리 속도와 최대 길이를 제한한다.
+- 리뷰에서 자바 `Stack`·`Vector` 사용이 보이면 `ArrayDeque`로 바꾸자고 제안한다.', '- **Q. 스택과 큐의 차이는 무엇인가요?**
+  - 스택은 마지막에 넣은 것이 먼저 나오고(LIFO), 큐는 먼저 넣은 것이 먼저 나온다(FIFO).
+- **Q. 스택 두 개로 큐를 만들 수 있나요?**
+  - 입력용·출력용 스택을 두고, 출력용이 비면 입력용을 모두 옮겨 담는다. 평균 상수 시간에 동작한다.
+- **Q. 괄호 검사를 어떻게 푸나요?**
+  - 여는 괄호를 쌓고 닫는 괄호에서 맨 위와 짝을 비교한다. 끝에 스택이 비어야 한다.',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html'),
 
 -- data/seed/concepts/cs/tcp-udp.md
 ('TCP와 UDP', 'cs', 'BEGINNER',
@@ -19091,6 +23322,7 @@ UDP는 엽서처럼 인사 없이 바로 보내요. 준비 과정이 없어 가�
   | --- 데이터그램 1 ----------------------> |
   | --- 데이터그램 2 ----X (손실)             |
   | <-- 데이터그램 (응답) ------------------ |  잃어버린 2는 앱이 알아서 다시 보낸다',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc9293'),
 
 -- data/seed/concepts/cs/tls-https.md
@@ -19163,7 +23395,126 @@ ClientHello
 # * 는 서버가 클라이언트 인증을 요구할 때만
 # key_share가 맞지 않으면: ClientHello → HelloRetryRequest → ClientHello(다시) → ...
 # 0-RTT: 이전 연결의 PSK로 ClientHello와 함께 (early data)를 보낸다 → 재전송 방어 없음',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc8446'),
+
+-- data/seed/concepts/cs/tree.md
+('트리 (이진 트리·이진 탐색 트리)', 'cs', 'JUNIOR',
+ '트리는 뿌리에서 가지로 뻗는 계층 구조이고, 이진 트리는 노드마다 자식이 최대 둘이다. 이진 탐색 트리는 왼쪽 자손이 더 작고 오른쪽 자손이 더 큰 규칙을 지켜서, 값을 찾을 때 한 번에 절반쯤을 버릴 수 있다.',
+ '트리는 가계도처럼 위에서 아래로 갈라지는 모양이에요. 이진 탐색 트리는 "작으면 왼쪽, 크면 오른쪽"으로 길을 안내하는 안내판 같아서, 찾는 값을 몇 번 만에 만나요.', 'BST는 노드마다 왼쪽은 작고 오른쪽은 큰 규칙을 지킨다. 탐색과 삽입이 높이에 비례하고, 중위 순회는 정렬 순서가 된다. 한쪽으로 치우치면 느려지므로 실무에서는 `TreeMap`·`TreeSet`처럼 균형 트리를 쓴다.', '트리는 정렬 순서를 유지하면서 삽입·삭제·범위 조회를 로그 시간에 지원하는 구조다. 균형이 깨지면 이점이 사라지므로 자가 균형 트리나 B-트리 계열(디스크 인덱스)을 상황에 맞게 고른다.',
+ '## 핵심
+- 트리에는 뿌리(루트)가 하나 있고, 자식이 없는 노드를 잎이라 한다. 깊이는 뿌리에서 아래로 내려간 단계 수다.
+- 이진 탐색 트리(BST)는 모든 노드에서 왼쪽 값 < 노드 값 < 오른쪽 값이어야 한다.
+- 탐색·삽입은 높이에 비례한다. 균형이 잡히면 높이가 원소 수의 로그라 빠르다.
+- 중위 순회(왼쪽 → 자신 → 오른쪽)를 하면 BST는 정렬된 순서로 나온다.
+
+## 주의
+- 정렬된 값을 차례로 넣으면 한쪽으로만 자라 연결 목록처럼 되고 탐색이 원소 수에 비례해진다.
+- 자바의 `TreeMap`은 균형을 스스로 유지하는 트리(레드-블랙 트리)를 쓰므로 직접 만들 일은 드물다.',
+ '가계도를 떠올려 보세요. 맨 위 조상에서 아래로 자식이 갈라져요. 이진 트리는 한 사람에게 자식이 둘까지만 있는 가계도예요.
+
+이진 탐색 트리에는 약속이 하나 있어요. 어떤 노드보다 작은 값은 왼쪽에, 큰 값은 오른쪽에 둬요. 그래서 7을 찾을 때 루트가 10이면 "10보다 작으니 왼쪽만 본다"로 절반을 한 번에 버려요.
+
+예제에서는 값 몇 개를 넣고, 찾고, 정렬된 순서로 꺼내 봐요. 마지막에는 일부러 정렬된 값을 넣어 높이가 얼마나 커지는지도 봐요.
+
+## 용어
+- **루트**: 가장 위의 노드예요.
+- **잎**: 자식이 없는 노드예요.
+- **높이**: 가장 깊은 곳까지 내려가는 단계 수예요.
+- **순회**: 모든 노드를 정해진 순서로 방문하는 일이에요.
+
+## 언제 보게 되나
+- 폴더 구조, 화면 컴포넌트 구조, DOM이 트리예요.
+- 코딩 테스트에서 트리 순회와 BST 탐색이 자주 나와요.', '## 예제로 보는 쓰임
+1. `insert`는 값이 작으면 왼쪽, 크면 오른쪽으로 내려가다 빈 자리에 노드를 만든다. 재귀로 쓰면 코드가 짧다.
+2. `contains`도 같은 방향으로 내려가 값을 찾거나 빈 자리를 만나면 끝낸다.
+3. `inorder`는 왼쪽 → 자신 → 오른쪽 순으로 방문해 정렬된 배열을 만든다.
+4. `height`는 두 자식 중 큰 높이에 1을 더한다. 정렬된 값 5개를 넣으면 높이가 5가 된다.
+
+## 주의
+- 같은 값을 넣는 규칙(무시할지, 한쪽으로 보낼지)을 정해 두지 않으면 구현마다 결과가 다르다.
+- 노드를 지울 때는 자식이 둘이면 오른쪽 가장 작은 값으로 대체하는 식의 처리가 필요하다.', '## 설계 판단
+BST의 성능은 높이가 결정한다. 입력 순서에 따라 높이가 로그에서 선형까지 변하므로, 입력을 통제할 수 없는 곳에서는 레드-블랙 트리나 AVL 같은 자가 균형 트리를 써야 한다. 자바 `TreeMap`·`TreeSet`이 그 구현이다.
+
+## 다른 선택지
+- **해시 테이블**: 순서와 범위 조회가 필요 없으면 평균 상수 시간인 해시가 더 빠르다.
+- **B-트리**: 데이터베이스 인덱스는 디스크 읽기 횟수를 줄이려고 노드를 크게 만든 다진 트리를 쓴다.
+- **힙**: 가장 작은 값만 필요하면 힙(`PriorityQueue`)이 더 단순하다.
+
+## 위험
+- 깊은 트리를 재귀로 순회하면 호출 스택이 넘칠 수 있다. 높이가 크게 자랄 수 있다면 반복문과 명시적 스택을 쓴다.
+- 비교 기준이 `equals`와 어긋난 `Comparator`는 `TreeMap`에서 같은 키를 다르게 취급하는 문제를 만든다.',
+ 'class Node {
+  constructor(value) {
+    this.value = value;
+    this.left = null;
+    this.right = null;
+  }
+}
+
+class Bst {
+  constructor() { this.root = null; }
+
+  insert(value) {
+    const insertAt = (node) => {
+      if (node === null) return new Node(value);
+      if (value < node.value) node.left = insertAt(node.left);
+      else if (value > node.value) node.right = insertAt(node.right);
+      return node;                          // 같은 값은 무시한다
+    };
+    this.root = insertAt(this.root);
+  }
+
+  contains(value) {
+    let node = this.root;
+    while (node !== null) {
+      if (value === node.value) return true;
+      node = value < node.value ? node.left : node.right;
+    }
+    return false;
+  }
+
+  inorder() {
+    const out = [];
+    const walk = (node) => {
+      if (node === null) return;
+      walk(node.left);
+      out.push(node.value);
+      walk(node.right);
+    };
+    walk(this.root);
+    return out;
+  }
+
+  height() {
+    const h = (node) => (node === null ? 0 : 1 + Math.max(h(node.left), h(node.right)));
+    return h(this.root);
+  }
+}
+
+const tree = new Bst();
+[8, 3, 10, 1, 6, 14].forEach((v) => tree.insert(v));
+console.log(tree.inorder());                // [1, 3, 6, 8, 10, 14]
+console.log(tree.contains(6), tree.contains(7)); // true false
+console.log(tree.height());                 // 3
+
+const skewed = new Bst();
+[1, 2, 3, 4, 5].forEach((v) => skewed.insert(v));
+console.log(skewed.height());               // 5: 한쪽으로만 자란다',
+ 'flowchart TD
+  A((8)) --> B((3))
+  A --> C((10))
+  B --> D((1))
+  B --> E((6))
+  C --> F((14))', '- 정렬된 상태와 범위 조회가 필요하면 `TreeMap`·`TreeSet`을 쓰고, 순서가 필요 없으면 `HashMap`을 쓴다.
+- 폴더·메뉴·댓글 같은 계층 데이터는 트리로 모델링하고 깊이 제한을 둔다.
+- 코드 리뷰에서 재귀 순회의 깊이 상한과 종료 조건을 확인한다.', '- **Q. 이진 탐색 트리에서 탐색 시간은 어떻게 되나요?**
+  - 높이에 비례한다. 균형이 잡히면 로그 시간이고 한쪽으로 치우치면 선형 시간이다.
+- **Q. 전위·중위·후위 순회의 차이는요?**
+  - 자신을 방문하는 시점이 앞, 가운데, 뒤다. BST의 중위 순회는 정렬 순서가 된다.
+- **Q. 균형 트리가 왜 필요한가요?**
+  - 입력 순서와 상관없이 높이를 로그로 유지해 최악의 성능을 막기 위해서다.',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html'),
 
 -- data/seed/concepts/cs/uri-url.md
 ('URI 구조 (스킴·호스트·경로·쿼리)', 'cs', 'BEGINNER',
@@ -19245,6 +23596,7 @@ HTTP://www.EXAMPLE.com/   = http://www.example.com/    (스킴·호스트는 대
 http://example.com/%7Euser = http://example.com/~user  (unreserved 문자 인코딩)
 http://example.com:80/    = http://example.com/        (기본 포트 생략)
 http://example.com/a%2Fb  ≠ http://example.com/a/b     (예약 문자는 인코딩하면 다른 URI)',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc3986'),
 
 -- data/seed/concepts/cs/utf8-unicode.md
@@ -19344,6 +23696,7 @@ public class Utf8Demo {
         return sb.toString();
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc3629'),
 
 -- data/seed/concepts/cs/websocket.md
@@ -19420,6 +23773,7 @@ Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
   (서버가 TCP 연결을 닫는다)
 
 # 101이 아닌 응답(예: Origin이 허용되지 않음 → 403)이면 WebSocket 연결은 열리지 않는다',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc6455'),
 
 -- ───────────── html ─────────────
@@ -19526,6 +23880,7 @@ function submit() {
     <p role="status">{{ result }}</p>
   </section>
 </template>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Learn_web_development/Core/Accessibility/HTML'),
 
 -- data/seed/concepts/html/form-label-input.md
@@ -19643,6 +23998,7 @@ async function signUp() {
     <button type="submit" :disabled="sending">가입하기</button>
   </form>
 </template>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Learn_web_development/Extensions/Forms/Your_first_form'),
 
 -- data/seed/concepts/html/head-meta.md
@@ -19725,6 +24081,7 @@ SPA는 `index.html` 하나를 모든 경로에 돌려주므로 `head`도 하나�
     <div id="app"></div>
   </body>
 </html>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Learn_web_development/Core/Structuring_content/Webpage_metadata'),
 
 -- data/seed/concepts/html/script-defer-async.md
@@ -19808,6 +24165,7 @@ HTML 파서는 스크립트가 `document.write`로 뒤에 올 문서를 바꿀 �
     <div id="app"></div>
   </body>
 </html>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/HTML/Reference/Elements/script'),
 
 -- data/seed/concepts/html/semantic-elements.md
@@ -19900,6 +24258,7 @@ HTML은 내용이 무엇인지를 적고, 어떻게 보일지는 CSS에 맡긴�
     <small>© 왜이코드 팀</small>
   </footer>
 </body>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Glossary/Semantics'),
 
 -- data/seed/concepts/html/wireframe.md
@@ -20017,6 +24376,7 @@ HTML은 내용이 무엇인지를 적고, 어떻게 보일지는 CSS에 맡긴�
 
   <footer>출처 · 라이선스</footer>
 </body>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Your_first_website/What_will_your_website_look_like'),
 
 -- ───────────── css ─────────────
@@ -20108,6 +24468,7 @@ AI가 만든 CSS 파일 맨 위에 `* { box-sizing: border-box; }` 같은 줄이
  * *, *::before, *::after { box-sizing: border-box; }
  */
 </style>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/CSS/Reference/Properties/box-sizing'),
 
 -- data/seed/concepts/css/cascade-specificity.md
@@ -20192,6 +24553,7 @@ AI가 고친 CSS가 화면에 안 먹어서 다시 물어보면 `!important`를 
 :is(#quiz-12, .quiz) .hint { color: #5c5c5c; } /* 1-1-0 */
 
 /* Vue scoped로 쓰면 .choice[data-v-해시]가 되어 0-2-0이다 */',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/CSS/Guides/Cascade/Specificity'),
 
 -- data/seed/concepts/css/color-contrast.md
@@ -20298,6 +24660,7 @@ function passesAA(fg, bg, largeText = false) {
 console.log(contrastRatio("#767676", "#ffffff").toFixed(2)); // 4.54
 console.log(contrastRatio("#595959", "#ffffff").toFixed(2)); // 7.00
 console.log(passesAA("#6b7280", "#f3f4f6")); // false (4.39)',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/Accessibility/Guides/Understanding_WCAG/Perceivable/Color_contrast'),
 
 -- data/seed/concepts/css/custom-properties.md
@@ -20405,6 +24768,7 @@ defineProps({
   );
 }
 </style>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties'),
 
 -- data/seed/concepts/css/flexbox.md
@@ -20517,6 +24881,7 @@ defineProps({
   text-overflow: ellipsis;
 }
 </style>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Learn_web_development/Core/CSS_layout/Flexbox'),
 
 -- data/seed/concepts/css/focus-visible.md
@@ -20634,6 +24999,7 @@ function onClick(event) {
   transform: none; /* 앞의 :active 효과도 덮는다 */
 }
 </style>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:focus-visible'),
 
 -- data/seed/concepts/css/grid.md
@@ -20749,6 +25115,7 @@ const weekdays = [''일'', ''월'', ''화'', ''수'', ''목'', ''금'', ''토'']
   }
 }
 </style>',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/CSS/Guides/Grid_layout'),
 
 -- data/seed/concepts/css/responsive-design.md
@@ -20844,6 +25211,7 @@ CSS 파일 아래쪽에 `@media (min-width: ...)`로 시작하는 묶음이 보�
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Learn_web_development/Core/CSS_layout/Responsive_Design'),
 
 -- ───────────── jpa ─────────────
@@ -20962,6 +25330,7 @@ class AnalysisFile {
 interface AnalysisRepository extends JpaRepository<Analysis, Long> {
     List<Analysis> findByMember_Id(Long memberId); // member 연관을 따라가 회원 키로 거른다
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.hibernate.org/orm/7.0/userguide/html_single/Hibernate_User_Guide.html#associations'),
 
 -- data/seed/concepts/jpa/entity-mapping.md
@@ -21077,6 +25446,7 @@ enum Level {
     JUNIOR,
     SENIOR
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-data/jpa/reference/jpa/entity-persistence.html'),
 
 -- data/seed/concepts/jpa/fetch-join.md
@@ -21189,6 +25559,7 @@ class FeedService {
         return items;
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html#jpa.entity-graph'),
 
 -- data/seed/concepts/jpa/persistence-context.md
@@ -21295,6 +25666,7 @@ class QuizAttemptService {
         return members.findById(memberId).orElseThrow().getPoint();
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.hibernate.org/orm/7.0/userguide/html_single/Hibernate_User_Guide.html#pc-managed-state'),
 
 -- data/seed/concepts/jpa/spring-data-repository.md
@@ -21401,6 +25773,7 @@ class ConceptService {
         return concepts.save(new Concept(name, category, difficulty));
     }
 }',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-data/jpa/reference/repositories/core-concepts.html')
 
 AS seed
@@ -21417,5 +25790,8 @@ ON DUPLICATE KEY UPDATE
     body_junior   = seed.body_junior,
     body_senior   = seed.body_senior,
     example_code  = seed.example_code,
+    diagram       = seed.diagram,
+    practice_note = seed.practice_note,
+    interview_note = seed.interview_note,
     source        = seed.source,
     reference_url = seed.reference_url;

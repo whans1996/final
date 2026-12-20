@@ -11,6 +11,7 @@ import { errorCode, errorMessage } from '@/api/http'
 import CodeBlock from '@/components/concept/CodeBlock.vue'
 import ConceptAppearances from '@/components/concept/ConceptAppearances.vue'
 import ConceptCheckQuiz from '@/components/concept/ConceptCheckQuiz.vue'
+import ConceptDiagram from '@/components/concept/ConceptDiagram.vue'
 import ConceptNoteSection from '@/components/concept/ConceptNoteSection.vue'
 import MyQuestionsPanel from '@/components/concept/MyQuestionsPanel.vue'
 import LearningStatusBadge from '@/components/concept/LearningStatusBadge.vue'
@@ -28,7 +29,7 @@ import ReviewPlanAddButton from '@/components/reviewplan/ReviewPlanAddButton.vue
 import { useAuthStore } from '@/stores/auth'
 import { LEVELS } from '@/utils/authValidation'
 import { categoryLabel } from '@/utils/conceptCategories'
-import { availableLevels } from '@/utils/conceptLevels'
+import { availableLevels, initialLevel } from '@/utils/conceptLevels'
 import { planDateLabel } from '@/utils/quizFormat'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useHotkeys } from '@/composables/useHotkeys'
@@ -62,6 +63,13 @@ const checkAnswerText = computed(() => {
   const levels = Array.isArray(concept.value?.levels) ? concept.value.levels : []
   const of = (level) => levels.find((l) => l?.level === level)?.summary?.trim()
   return of('JUNIOR') || of('SENIOR') || concept.value?.summary || ''
+})
+// UX-7 AC76: 맨 위 한 줄은 내 수준(없으면 가까운 수준) 요약이고, 사전식 정의(summary)는 "정확한 정의" 접기 안에 둔다
+const topSummary = computed(() => {
+  const levels = Array.isArray(concept.value?.levels) ? concept.value.levels : []
+  const withSummary = levels.filter((l) => l?.summary?.trim()).map((l) => l.level)
+  const level = initialLevel(withSummary, concept.value?.viewerLevel ?? auth.user?.level ?? null)
+  return levels.find((l) => l?.level === level)?.summary?.trim() || ''
 })
 // javascript: 같은 URL이 링크가 되지 않게 http(s)만 <a>로 그린다
 const referenceIsLink = computed(() => /^https?:\/\//i.test(concept.value?.referenceUrl ?? ''))
@@ -211,7 +219,18 @@ onScopeDispose(() => disposeEsc?.())
           <BaseBadge>{{ categoryLabel(concept.category) }}</BaseBadge>
           <BaseBadge>{{ difficultyLabel }}</BaseBadge>
         </div>
-        <p class="m-0 max-w-[46em] text-text-muted [overflow-wrap:anywhere]">
+        <template v-if="topSummary">
+          <p class="m-0 max-w-[46em] [overflow-wrap:anywhere]" data-field="level-summary">
+            <InlineMarkdown :source="topSummary" />
+          </p>
+          <details v-if="concept.summary" class="max-w-[46em] text-sm" data-fold="definition">
+            <summary class="cursor-pointer text-text-muted">정확한 정의</summary>
+            <p class="mt-1 mb-0 text-text-muted [overflow-wrap:anywhere]">
+              <InlineMarkdown :source="concept.summary" />
+            </p>
+          </details>
+        </template>
+        <p v-else class="m-0 max-w-[46em] text-text-muted [overflow-wrap:anywhere]">
           <InlineMarkdown :source="concept.summary" />
         </p>
         <!-- UC-8 L4 · NU-1f: 선수 → 이 개념 → 다음 길 (오늘 복습 카드는 PrerequisiteLine 그대로) -->
@@ -241,6 +260,12 @@ onScopeDispose(() => disposeEsc?.())
             <MarkdownBody :source="concept.body" />
           </section>
 
+          <!-- UX-7 AC68: 수준별 설명 바로 아래 그림 -->
+          <section v-if="concept.diagram" :class="SECTION" data-section="diagram">
+            <h2 :class="SECTION_TITLE">그림으로 보기</h2>
+            <ConceptDiagram :source="concept.diagram" :title="`${concept.name} 그림`" />
+          </section>
+
           <section v-if="concept.exampleCode" :class="SECTION" data-section="example">
             <h2 :class="SECTION_TITLE">예제 코드</h2>
             <CodeBlock :code="concept.exampleCode" />
@@ -253,6 +278,38 @@ onScopeDispose(() => disposeEsc?.())
             :concept-id="concept.id"
             :summary="checkAnswerText"
           />
+          <!-- UX-7 AC77: 설명 → 그림 → 확인 문항 → 복습에 담기 → 내 코드 → 실무·면접 → 메모·리뷰 -->
+          <section :class="SECTION" data-section="review-plan">
+            <h2 :class="SECTION_TITLE">복습</h2>
+            <ReviewPlanAddButton
+              :concept-id="concept.id"
+              :my-learning="concept.myLearning ?? null"
+            />
+            <BaseButton
+              variant="secondary"
+              class="mt-4"
+              data-action="write-post"
+              @click="writePost"
+            >
+              이 카드로 글쓰기
+            </BaseButton>
+          </section>
+
+          <section v-if="concept.appearances?.length" :class="SECTION" data-section="appearances">
+            <h2 :class="SECTION_TITLE">내 코드에서 등장한 위치</h2>
+            <ConceptAppearances :items="concept.appearances" />
+          </section>
+
+          <!-- UX-7 AC73: 실무에서는 · 면접에서 이렇게 물어요 -->
+          <section v-if="concept.practiceNote" :class="SECTION" data-section="practice">
+            <h2 :class="SECTION_TITLE">실무에서는</h2>
+            <MarkdownBody :source="concept.practiceNote" />
+          </section>
+          <section v-if="concept.interviewNote" :class="SECTION" data-section="interview">
+            <h2 :class="SECTION_TITLE">면접에서 이렇게 물어요</h2>
+            <MarkdownBody :source="concept.interviewNote" />
+          </section>
+
           <ConceptNoteSection
             v-if="auth.isLoggedIn"
             :key="`note-${concept.id}`"
@@ -280,27 +337,6 @@ onScopeDispose(() => disposeEsc?.())
 
         <!-- 오른쪽: 이 카드와 나 -->
         <aside class="flex min-w-0 flex-col gap-5" aria-label="이 카드와 나">
-          <section :class="SECTION" data-section="review-plan">
-            <h2 :class="SECTION_TITLE">복습</h2>
-            <ReviewPlanAddButton
-              :concept-id="concept.id"
-              :my-learning="concept.myLearning ?? null"
-            />
-            <BaseButton
-              variant="secondary"
-              class="mt-4"
-              data-action="write-post"
-              @click="writePost"
-            >
-              이 카드로 글쓰기
-            </BaseButton>
-          </section>
-
-          <section v-if="concept.appearances?.length" :class="SECTION" data-section="appearances">
-            <h2 :class="SECTION_TITLE">내 코드에서 등장한 위치</h2>
-            <ConceptAppearances :items="concept.appearances" />
-          </section>
-
           <section v-if="concept.ncsUnits?.length" :class="SECTION" data-section="ncs">
             <h2 :class="SECTION_TITLE">NCS 능력단위</h2>
             <ConceptNcsUnits :units="concept.ncsUnits" />

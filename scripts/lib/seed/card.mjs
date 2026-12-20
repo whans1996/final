@@ -19,6 +19,14 @@ export const LEVEL_SECTIONS = {
   'body-junior': 'body_junior',
   'body-senior': 'body_senior',
 };
+/**
+ * 선택 절 (UX-7 AC67·AC73): 그림(Mermaid 원문, 펜스 없이)·실무에서는·면접에서 이렇게 물어요. 없으면 DB 값이 NULL이다. 절 이름 → DB 컬럼
+ */
+export const EXTRA_SECTIONS = {
+  diagram: 'diagram',
+  practice: 'practice_note',
+  interview: 'interview_note',
+};
 export const DIFFICULTIES = ['BEGINNER', 'JUNIOR', 'SENIOR'];
 /** 예제 실행(②) 대상 언어. 아래 UNCHECKED_LANGS는 허용하되 "검사 안 함"으로 보고한다 */
 export const CHECKED_LANGS = ['java', 'sql', 'xml', 'yaml', 'js', 'jsx', 'ts', 'tsx', 'vue', 'json'];
@@ -163,7 +171,7 @@ export function toRow(card) {
     example_code: card.blocks.map((b) => b.code).join('\n\n'),
     reference_url: f.reference ?? '',
   };
-  for (const [section, column] of Object.entries(LEVEL_SECTIONS)) {
+  for (const [section, column] of Object.entries({ ...LEVEL_SECTIONS, ...EXTRA_SECTIONS })) {
     const v = card.sections[section];
     row[column] = v === undefined || v === '' ? null : v;
   }
@@ -187,7 +195,7 @@ export function renderCard(row, blocks) {
   out.push(`difficulty: ${frontValue(row.difficulty)}`);
   out.push(`reference: ${frontValue(row.reference_url)}`);
   out.push('---', '', '## summary', '', row.summary, '', '## body', '', row.body, '');
-  for (const [section, column] of Object.entries(LEVEL_SECTIONS)) {
+  for (const [section, column] of Object.entries({ ...LEVEL_SECTIONS, ...EXTRA_SECTIONS })) {
     if (row[column] != null) out.push(`## ${section}`, '', row[column], '');
   }
   out.push('## example', '');
@@ -256,6 +264,9 @@ ON DUPLICATE KEY UPDATE
     body_junior   = seed.body_junior,
     body_senior   = seed.body_senior,
     example_code  = seed.example_code,
+    diagram       = seed.diagram,
+    practice_note = seed.practice_note,
+    interview_note = seed.interview_note,
     source        = seed.source,
     reference_url = seed.reference_url;
 `;
@@ -265,7 +276,8 @@ export function buildSql(cards) {
   const out = [
     HEADER,
     'INSERT INTO concepts (name, category, difficulty, summary, summary_beginner, summary_junior, summary_senior,',
-    '                      body, body_beginner, body_junior, body_senior, example_code, status, source, reference_url) VALUES',
+    '                      body, body_beginner, body_junior, body_senior, example_code, diagram, practice_note, interview_note,',
+    '                      status, source, reference_url) VALUES',
   ];
   const sorted = sortCards(cards);
   let lastCategory = null;
@@ -284,6 +296,7 @@ export function buildSql(cards) {
       ` ${sqlString(r.body)},`,
       ` ${sqlNullable(r.body_beginner)}, ${sqlNullable(r.body_junior)}, ${sqlNullable(r.body_senior)},`,
       ` ${sqlString(r.example_code)},`,
+      ` ${sqlNullable(r.diagram)}, ${sqlNullable(r.practice_note)}, ${sqlNullable(r.interview_note)},`,
       ` 'PUBLISHED', 'SEED', ${sqlString(r.reference_url)})${idx < sorted.length - 1 ? ',' : ''}`,
     );
   });

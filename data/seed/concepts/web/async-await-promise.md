@@ -90,6 +90,36 @@ Vue 컴포넌트나 Pinia 스토어에서 서버 API를 부르는 함수를 열�
 ## 위험
 아무도 받지 않은 거부는 콘솔 경고와 전역 `unhandledrejection` 이벤트로만 드러난다. 전역 처리기에서는 어느 화면의 어느 요청이었는지 알기 어렵다. 비동기 함수를 부르면 결과를 `return`하거나 `await`해서, 실패가 그 화면의 `catch`까지 올라오게 한다.
 
+## diagram
+sequenceDiagram
+  participant F as async 함수
+  participant P as Promise
+  participant C as 호출한 쪽
+  C->>F: 함수 호출
+  F->>P: await 요청 보냄
+  F-->>C: 일단 Promise 반환 후 양보
+  Note over C,F: 기다리는 동안 다른 코드 실행
+  P-->>F: 결과 도착
+  alt 성공
+    F->>F: 다음 줄 계속
+  else 실패
+    F->>F: catch로 이동
+  end
+
+## practice
+- 서로 상관없는 요청은 await를 줄줄이 쓰지 말고 Promise.all로 함께 보낸다.
+- await 호출은 try/catch나 공통 오류 처리로 감싸 실패 화면을 보여 준다.
+- async 함수는 항상 Promise를 반환하므로 호출한 쪽에서도 await나 then으로 받는다.
+- 반복문 안의 await는 순서대로 느리게 도니 병렬로 가능한지 먼저 따져 본다.
+
+## interview
+- **Q. async/await는 Promise와 무엇이 다른가요?**
+  - 같은 Promise를 동기 코드처럼 읽히게 쓰는 문법이며, 내부 동작은 Promise 기반이다.
+- **Q. await는 스레드를 막나요?**
+  - 아니다. 함수만 잠시 멈추고 제어권을 돌려주므로 다른 코드는 계속 실행된다.
+- **Q. 요청 세 개를 빠르게 보내려면요?**
+  - 각각 await하지 않고 Promise.all로 동시에 시작해 한꺼번에 기다린다.
+
 ## example
 
 ```js

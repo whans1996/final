@@ -84,6 +84,27 @@ DB는 먼저 `ON`으로 짝을 짓고, `LEFT JOIN`이면 짝 없는 왼쪽 행�
 - 1:N 조인 위에서 `COUNT(*)`·`SUM()`을 하면 반복된 줄까지 세어 숫자가 부푼다.
 - `LEFT JOIN`의 `NULL`은 자바 객체 필드에 그대로 들어온다. 기본형 필드에 매핑하거나 서비스 코드가 `null`을 처리하지 않으면 실행 중에 실패한다.
 
+## diagram
+flowchart LR
+  A[회원 3명] --> J{JOIN 종류}
+  B[주문 2건] --> J
+  J -->|INNER| R1[주문 있는 회원만 나옴]
+  J -->|LEFT| R2[회원 전부, 주문 없으면 NULL]
+
+## practice
+- 목록 화면 쿼리는 기준 테이블을 먼저 정하고, 없어도 보여야 하면 LEFT JOIN을 쓴다.
+- LEFT JOIN한 쪽 조건은 WHERE가 아니라 ON에 둔다. WHERE에 두면 INNER처럼 줄어든다.
+- 1:N을 조인하면 행이 늘어나므로 COUNT나 합계 전에 중복이 생기는지 확인한다.
+- 느린 조인은 EXPLAIN으로 조인 컬럼에 인덱스가 쓰이는지 먼저 본다.
+
+## interview
+- **Q. INNER JOIN과 LEFT JOIN의 차이는요?**
+  - INNER는 양쪽에 짝이 있는 행만, LEFT는 왼쪽 행을 모두 두고 짝이 없으면 오른쪽을 NULL로 채운다.
+- **Q. LEFT JOIN인데 결과가 INNER처럼 줄었어요. 왜죠?**
+  - 오른쪽 테이블 조건을 WHERE에 걸어 NULL 행이 걸러졌기 때문이다. ON으로 옮기면 된다.
+- **Q. 조인이 느릴 때 어디를 보나요?**
+  - 조인 컬럼 인덱스와 실행 계획, 그리고 먼저 줄일 수 있는 조건을 확인한다.
+
 ## example
 
 ```sql
