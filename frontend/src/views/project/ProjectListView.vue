@@ -1,9 +1,13 @@
 <script setup>
 // SC-25 내 프로젝트 목록 (P-1a AC14). 분석이 하나 이상 남은 내 프로젝트를 마지막 분석 요청 최신순으로 보여 준다.
-import { onMounted, ref } from 'vue'
+// UX-7 AC64: 프로젝트(저장소) 하나에 카드 하나. 카드 아래에 최근 분석의 진행 막대와 실패 사유·"다시 시도"를 두고
+// 이전 분석은 접어 둔다. 프로젝트 목록 응답에는 분석 상태가 없어 내 분석 목록(최신 100개)을 함께 불러 프로젝트별로 묶고,
+// 실패 사유는 실패한 최근 분석만 상태 API로 묻는다. 이 둘이 실패하면 상태 줄만 숨긴다.
+import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { FolderGit2, FileArchive } from 'lucide-vue-next'
 import { fetchProjects } from '@/api/projects'
+import { fetchAnalyses, fetchAnalysisStatus, rerunAnalysis } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { formatRelativeTime } from '@/utils/relativeTime'
@@ -14,8 +18,11 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { SOURCE_LABELS, levelLabel } from '@/components/project/projectLabels'
+import ProjectAnalysisStatus from '@/components/project/ProjectAnalysisStatus.vue'
 
 const PAGE_SIZE = 20
+// AC64: 프로젝트별 최근 분석을 찾을 내 분석 목록 크기 (서버 상한 100)
+const ANALYSIS_SIZE = 100
 
 const items = ref([])
 const page = ref(1)
@@ -39,11 +46,75 @@ async function load(target) {
     items.value = result.items
     total.value = result.total
     page.value = result.page
+    loadAnalyses()
   } catch (error) {
     if (!request.isCurrent()) return
     loadError.value = errorMessage(error)
   } finally {
     if (request.isCurrent()) loading.value = false
+  }
+}
+
+// ── AC64 프로젝트별 최근 분석 상태 ──
+const analyses = ref([])
+const failureReasons = reactive({})
+const retrying = reactive({})
+const retryErrors = reactive({})
+const analysesLatest = useLatestRequest()
+
+async function loadAnalyses() {
+  const request = analysesLatest.begin()
+  try {
+    const result = await fetchAnalyses({ page: 1, size: ANALYSIS_SIZE }, { signal: request.signal })
+    if (!request.isCurrent()) return
+    analyses.value = result?.items ?? []
+    loadFailureReasons()
+  } catch {
+    if (request.isCurrent()) analyses.value = []
+  }
+}
+
+/** 프로젝트 ID → { latest, older } (내 분석 목록이 최신순이라 처음 것이 최근) */
+const byProject = computed(() => {
+  const groups = {}
+  for (const a of analyses.value) {
+    if (a.projectId == null) continue
+    if (!groups[a.projectId]) groups[a.projectId] = { latest: a, older: [] }
+    else groups[a.projectId].older.push(a)
+  }
+  return groups
+})
+
+// 지금 쪽에 보이는 프로젝트 중 최근 분석이 실패한 것만 사유를 묻는다
+async function loadFailureReasons() {
+  const failed = items.value
+    .map((p) => byProject.value[p.id]?.latest)
+    .filter((a) => a?.status === 'FAILED' && !(a.id in failureReasons))
+  await Promise.all(
+    failed.map(async (a) => {
+      try {
+        const status = await fetchAnalysisStatus(a.id)
+        failureReasons[a.id] = status?.errorMessage ?? ''
+      } catch {
+        failureReasons[a.id] = ''
+      }
+    }),
+  )
+}
+
+async function retry(project) {
+  const latestAnalysis = byProject.value[project.id]?.latest
+  if (!latestAnalysis || retrying[project.id]) return
+  retrying[project.id] = true
+  retryErrors[project.id] = ''
+  try {
+    await rerunAnalysis(latestAnalysis.id)
+    // 실패한 분석은 지워지고 새 분석이 접수된다. 목록을 다시 불러 새 상태를 보인다
+    await load(page.value)
+  } catch (error) {
+    retryErrors[project.id] = errorMessage(error)
+  } finally {
+    retrying[project.id] = false
   }
 }
 
@@ -76,10 +147,15 @@ onMounted(() => load(1))
       </template>
 
       <ul class="grid list-none grid-cols-1 gap-4 ps-0 sm:grid-cols-2 lg:grid-cols-3">
-        <li v-for="project in items" :key="project.id">
+        <li
+          v-for="project in items"
+          :key="project.id"
+          class="flex h-full flex-col rounded-md border border-border bg-surface shadow-1 transition-colors hover:border-primary dark:bg-surface-raised"
+          :data-project-card="project.id"
+        >
           <RouterLink
             :to="{ name: 'project-detail', params: { id: project.id } }"
-            class="flex h-full flex-col gap-3 rounded-md border border-border bg-surface p-4 text-text no-underline shadow-1 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary dark:bg-surface-raised"
+            class="flex flex-1 flex-col gap-3 rounded-md p-4 text-text no-underline focus-visible:outline-2 focus-visible:outline-primary"
             :data-project-id="project.id"
           >
             <span class="flex items-start justify-between gap-2">
@@ -132,6 +208,18 @@ onMounted(() => load(1))
               {{ formatRelativeTime(project.lastAnalyzedAt) }}
             </span>
           </RouterLink>
+          <!-- UX-7 AC64: 최근 분석 진행·실패 사유·다시 시도, 이전 분석은 접기 -->
+          <div v-if="byProject[project.id]" class="border-t border-border px-4 py-3">
+            <ProjectAnalysisStatus
+              :latest="byProject[project.id].latest"
+              :older="byProject[project.id].older"
+              :failure-reason="failureReasons[byProject[project.id].latest.id] ?? ''"
+              :can-retry="project.sourceType === 'URL'"
+              :retrying="!!retrying[project.id]"
+              :retry-error="retryErrors[project.id] ?? ''"
+              @retry="retry(project)"
+            />
+          </div>
         </li>
       </ul>
 

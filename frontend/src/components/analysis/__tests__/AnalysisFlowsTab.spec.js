@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { RouterLinkStub, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
 import * as analysesApi from '@/api/analyses'
@@ -59,7 +59,10 @@ function doneFlows(n) {
 }
 
 async function mountTab(props = {}) {
-  const wrapper = mount(AnalysisFlowsTab, { props: { analysisId: 42, apis, ...props } })
+  const wrapper = mount(AnalysisFlowsTab, {
+    props: { analysisId: 42, apis, ...props },
+    global: { stubs: { RouterLink: RouterLinkStub } },
+  })
   await flushPromises()
   return wrapper
 }
@@ -473,6 +476,13 @@ describe('AnalysisFlowsTab 읽기 전용 (F-19 AC14)', () => {
 
     expect(wrapper.text()).toContain('아직 만든 실행 흐름이 없어요.')
     expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0)
+  })
+
+  it('UX-7 AC65 흐름이 없으면 지도 따라 읽기로 안내한다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    const wrapper = await mountTab()
+    const link = wrapper.getComponent('[data-action="empty-tour"]')
+    expect(link.props('to')).toEqual({ query: { tab: 'structure', tour: '1' } })
   })
 })
 

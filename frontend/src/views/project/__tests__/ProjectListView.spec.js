@@ -2,12 +2,34 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import ProjectListView from '@/views/project/ProjectListView.vue'
 import * as projectsApi from '@/api/projects'
+import * as analysesApi from '@/api/analyses'
 import { useAuthStore } from '@/stores/auth'
 import { authGuard, routes } from '@/router'
 import { apiError, deferred, mountAt } from '@/views/__tests__/viewTestUtils'
 import { projectSummary } from './fixtures'
 
 vi.mock('@/api/projects')
+vi.mock('@/api/analyses')
+
+function analysisItem(id, projectId, partial) {
+  return {
+    id,
+    projectId,
+    projectName: 'todo-app',
+    title: 'todo-app',
+    level: 'JUNIOR',
+    status: 'DONE',
+    progress: 100,
+    versionNumber: 2,
+    sourceType: 'URL',
+    createdAt: '2026-11-28T17:30:00+09:00',
+    ...partial,
+  }
+}
+
+function analysisPage(items) {
+  return { items, page: 1, size: 100, total: items.length }
+}
 
 function login() {
   useAuthStore().setSession({
@@ -29,6 +51,7 @@ async function mountList() {
 describe('ProjectListView (P-1a AC14)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    analysesApi.fetchAnalyses.mockResolvedValue(analysisPage([]))
   })
 
   it('AC14 로그인하지 않았으면 인증 가드가 로그인 화면으로 보낸다', () => {
@@ -157,5 +180,118 @@ describe('ProjectListView (P-1a AC14)', () => {
       expect.anything(),
     )
     expect(wrapper.find('[data-project-id="99"]').exists()).toBe(true)
+  })
+
+  it('UX-7 AC64 프로젝트마다 최근 분석의 진행 막대를 보이고 이전 분석은 접어 둔다', async () => {
+    projectsApi.fetchProjects.mockResolvedValue(
+      page([projectSummary(), projectSummary({ id: 13, name: 'shop', sourceType: 'ZIP' })]),
+    )
+    analysesApi.fetchAnalyses.mockResolvedValue(
+      analysisPage([
+        analysisItem(130, 13, { status: 'EXPLAINING', progress: 42, versionNumber: 1 }),
+        analysisItem(128, 12, { versionNumber: 2 }),
+        analysisItem(120, 12, { versionNumber: 1, level: 'BEGINNER' }),
+        analysisItem(119, 12, { versionNumber: 1, status: 'FAILED', progress: 30 }),
+      ]),
+    )
+
+    const { wrapper } = await mountList()
+
+    expect(analysesApi.fetchAnalyses).toHaveBeenCalledWith(
+      { page: 1, size: 100 },
+      expect.anything(),
+    )
+    const repo = wrapper.get('[data-project-card="12"]')
+    const bar = repo.get('[role="progressbar"]')
+    expect(bar.attributes('aria-valuenow')).toBe('100')
+    expect(repo.get('[data-role="progress-text"]').text()).toBe('분석 완료 · 100%')
+    const older = repo.get('details[data-role="older-analyses"]')
+    expect(older.element.open).toBe(false)
+    expect(older.get('summary').text()).toContain('이전 분석 2개')
+    expect(older.findAll('[data-older-analysis]').map((li) => li.text())).toEqual([
+      'v1 · 입문 · 분석 완료',
+      'v1 · 주니어 · 분석 실패',
+    ])
+    expect(older.get('a').attributes('href')).toBe('/analyses/120')
+
+    const zip = wrapper.get('[data-project-card="13"]')
+    expect(zip.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('42')
+    expect(zip.get('[data-role="progress-text"]').text()).toBe('설명 생성 중 · 42%')
+    expect(zip.find('[data-role="older-analyses"]').exists()).toBe(false)
+    // 실패가 아니면 사유를 묻지 않는다
+    expect(analysesApi.fetchAnalysisStatus).not.toHaveBeenCalled()
+  })
+
+  it('UX-7 AC64 최근 분석이 실패면 사유와 다시 시도를 보이고, 누르면 다시 접수해 목록을 새로 부른다', async () => {
+    projectsApi.fetchProjects.mockResolvedValue(page([projectSummary()]))
+    analysesApi.fetchAnalyses.mockResolvedValue(
+      analysisPage([analysisItem(140, 12, { status: 'FAILED', progress: 35 })]),
+    )
+    analysesApi.fetchAnalysisStatus.mockResolvedValue({
+      analysisId: 140,
+      status: 'FAILED',
+      errorMessage: '저장소를 받지 못했어요.',
+    })
+    analysesApi.rerunAnalysis.mockResolvedValue({ analysisId: 141, status: 'QUEUED' })
+
+    const { wrapper } = await mountList()
+
+    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledWith(140)
+    const card = wrapper.get('[data-project-card="12"]')
+    expect(card.get('[data-role="failure-reason"]').text()).toBe('저장소를 받지 못했어요.')
+    expect(card.get('[data-role="progress-text"]').text()).toBe('분석 실패 · 35%')
+
+    await card.get('[data-action="retry-analysis"]').trigger('click')
+    await flushPromises()
+    expect(analysesApi.rerunAnalysis).toHaveBeenCalledWith(140)
+    expect(projectsApi.fetchProjects).toHaveBeenCalledTimes(2)
+  })
+
+  it('UX-7 AC64 다시 시도가 실패하면 그 카드에 오류를 보인다', async () => {
+    projectsApi.fetchProjects.mockResolvedValue(page([projectSummary()]))
+    analysesApi.fetchAnalyses.mockResolvedValue(
+      analysisPage([analysisItem(140, 12, { status: 'FAILED', progress: 35 })]),
+    )
+    analysesApi.fetchAnalysisStatus.mockRejectedValue(apiError(500, { message: 'x' }))
+    analysesApi.rerunAnalysis.mockRejectedValue(
+      apiError(429, { code: 'ANALYSIS_429', message: '오늘 분석 횟수를 다 썼어요.' }),
+    )
+
+    const { wrapper } = await mountList()
+    const card = wrapper.get('[data-project-card="12"]')
+    // 사유를 못 받으면 기본 문구
+    expect(card.get('[data-role="failure-reason"]').text()).toBe('분석이 중간에 멈췄어요.')
+
+    await card.get('[data-action="retry-analysis"]').trigger('click')
+    await flushPromises()
+    expect(card.get('[data-role="retry-error"]').text()).toBe('오늘 분석 횟수를 다 썼어요.')
+    expect(projectsApi.fetchProjects).toHaveBeenCalledTimes(1)
+  })
+
+  it('UX-7 AC64 ZIP 프로젝트가 실패하면 다시 시도 대신 ZIP 다시 올리기 링크다', async () => {
+    projectsApi.fetchProjects.mockResolvedValue(
+      page([projectSummary({ sourceType: 'ZIP', sourceUrl: null })]),
+    )
+    analysesApi.fetchAnalyses.mockResolvedValue(
+      analysisPage([analysisItem(140, 12, { status: 'FAILED', progress: 10 })]),
+    )
+    analysesApi.fetchAnalysisStatus.mockResolvedValue({ errorMessage: '압축을 풀지 못했어요.' })
+
+    const { wrapper } = await mountList()
+    const card = wrapper.get('[data-project-card="12"]')
+    expect(card.find('[data-action="retry-analysis"]').exists()).toBe(false)
+    expect(card.get('[data-action="request-again"]').attributes('href')).toBe(
+      '/analyses/new?source=ZIP',
+    )
+  })
+
+  it('UX-7 AC64 내 분석 목록을 못 불러오면 상태 줄만 숨기고 카드는 그대로다', async () => {
+    projectsApi.fetchProjects.mockResolvedValue(page([projectSummary()]))
+    analysesApi.fetchAnalyses.mockRejectedValue(apiError(500, { message: '오류' }))
+
+    const { wrapper } = await mountList()
+    expect(wrapper.findAll('[data-project-id]')).toHaveLength(1)
+    expect(wrapper.find('[data-role="analysis-status"]').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 })

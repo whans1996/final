@@ -8,6 +8,7 @@
 // WP-5 AC23·AC24: API마다 정상·실패 경로를 따로 고르고(같은 API의 두 시나리오는 다른 흐름), 상한은 FAILED 제외 6개.
 // AX-1 AC24: 맨 위 "모든 요청 경로" 접힘을 열면 찾은 API 전부의 코드 경로(RouteList)를 불러오고, 항목의 "자세한 흐름 만들기"는
 // 그 API의 정상 경로 흐름을 만든다 (이미 있으면 그 흐름을 고른다).
+import { RouterLink } from 'vue-router'
 import { API_PAGE, prettyApiPath } from '@/utils/apiPath'
 import { filterApis, groupApis, recommendApis } from '@/utils/apiPicker'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -503,7 +504,16 @@ async function confirmDelete() {
         <p v-if="deleteError" class="text-danger" role="alert" data-error="delete">
           {{ deleteError }}
         </p>
-        <p v-if="flows.length === 0" class="text-text-muted">아직 만든 실행 흐름이 없어요.</p>
+        <!-- UX-7 AC65: 대표 흐름 대신 기본 투어가 있으므로 빈 상태는 지도 따라 읽기로 안내한다 -->
+        <div v-if="flows.length === 0" class="flex flex-col gap-1" data-message="flows-empty">
+          <p class="m-0 text-text-muted">아직 만든 실행 흐름이 없어요.</p>
+          <p class="m-0 text-sm text-text-muted">
+            먼저 코드 지도에서 요청이 지나가는 길을 따라가 보세요.
+            <RouterLink :to="{ query: { tab: 'structure', tour: '1' } }" data-action="empty-tour"
+              >지도 따라 읽기 →</RouterLink
+            >
+          </p>
+        </div>
         <div
           v-for="group in groups"
           :key="group.key"

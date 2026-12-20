@@ -13,7 +13,19 @@
 // 설명이 없는 선별 밖 파일은 안내 아래에 같은 칸을 둔다. 주인이 아니면 칸이 없다.
 // AU-1 AC29: 파일 목록은 접을 수 있는 서랍(파일을 고른 채 열면 접힘)이고, 경로는 한 줄(끝 쪽 이름 + title)이다.
 // 큰 화면(1024 이상)은 [설명 | 코드] 2열(코드 상자가 스스로 스크롤), 좁은 화면은 요약 → 근거 목록 → 코드 → 왜·오해 순이고 선은 숨긴다.
+// UX-7 AC54: 로그인 회원은 해설 끝에 "읽음으로 표시"/"읽음 취소"가 있고, 해설 끝(ExplainEndMark)이 화면에 들어오면 안 읽은 파일을 한 번 읽음으로 남긴다
+// (사용자가 취소한 파일은 다시 저절로 남기지 않는다). 진행은 useJourney로 개요 읽는 순서 체크·맨 위 막대와 같은 값을 쓴다.
+// UX-7 AC55: 해설 끝 "다음 읽을 파일 →"은 개요 읽는 순서(readingOrder)의 다음, 없으면 같은 층 목록의 다음 파일이다. 둘 다 없으면 숨긴다.
+// UX-7 AC56: 입문·주니어 수준의 내 분석은 AI 해설(요약·왜·흔한 오해) 전에 "먼저 내 말로 써 보기 / 바로 보기"를 고른다 (분석마다 기억).
+// "먼저 써 보기"면 내 말 칸으로 가고 해설은 "AI 해설 보기"로 접힌다(첨삭이 끝나도 펼친다). 숙련 수준·남의 분석(내 말 칸이 없음)은 바로 펼친다.
+// UX-7 AC57: 해설 속 코드의 메서드 이름을 누르면 그 줄을 주소의 lines로 고정한다 (근거 줄 인용과 같은 길).
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import { useAuthStore } from '@/stores/auth'
+import { useJourney } from '@/composables/useJourney'
+import { codeSymbols } from '@/utils/symbolLines'
+import { nextReadingFileId, readExplainGate, saveExplainGate } from '@/utils/fileReading'
+import ExplainEndMark from '@/components/analysis/ExplainEndMark.vue'
+import StateIcon from '@/components/common/StateIcon.vue'
 import { middleEllipsis } from '@/utils/studyMap'
 import { baseName } from '@/utils/progressLayers'
 import {
@@ -66,6 +78,8 @@ const props = defineProps({
   selectionVersion: { type: Number, default: 0 },
   /** 개념 탭에서 개념 연결을 숨기거나 되살리면 부모가 올린다. 코드 줄 근거 목록을 다시 부른다 (NU-1e, Codex #525) */
   evidenceVersion: { type: Number, default: 0 },
+  /** 개요의 읽는 순서 [{ fileId, path }] (UX-7 AC55 "다음 읽을 파일"). 없으면 같은 층 목록의 다음 파일 */
+  readingOrder: { type: Array, default: () => [] },
 })
 
 // explained: 요청 설명이 끝남 (부모가 분석 상세의 설명 수·간이 모드를 다시 불러온다, Codex P2)
@@ -121,6 +135,106 @@ const dimmed = computed(() => levelView.value.state === 'pending')
 const paragraphActive = computed(() => ['original', 'level'].includes(levelView.value.state))
 
 const unselectedList = ref(null)
+
+// ---------- UX-7 AC54 읽음 ----------
+const auth = useAuthStore()
+const { journey, isRead, load: loadJourney, setRead } = useJourney(() => props.analysisId)
+watch(
+  () => props.analysisId,
+  (id) => {
+    if (id == null || !auth.isLoggedIn || journey.value) return
+    // 진행을 못 불러와도 파일 탭은 그대로 쓴다
+    Promise.resolve()
+      .then(() => loadJourney())
+      .catch(() => {})
+  },
+  { immediate: true },
+)
+const canMarkRead = computed(() => journey.value != null && file.value?.selected !== false)
+const fileRead = computed(() => file.value != null && isRead(file.value.id))
+const marking = ref(false)
+// 저절로 남기기를 이미 해 봤거나 사용자가 직접 바꾼 파일 (취소한 파일을 다시 남기지 않는다)
+const autoTried = new Set()
+
+async function toggleRead() {
+  const target = file.value
+  if (!target || marking.value) return
+  autoTried.add(target.id)
+  marking.value = true
+  try {
+    await setRead(target.id, !isRead(target.id))
+  } finally {
+    marking.value = false
+  }
+}
+
+function onExplainEndSeen() {
+  const id = file.value?.id
+  if (id == null || autoTried.has(id)) return
+  autoTried.add(id)
+  if (!isRead(id)) setRead(id, true)
+}
+
+// ---------- UX-7 AC55 다음 읽을 파일 ----------
+const orderedFiles = computed(() => groups.value.flatMap((g) => g.items))
+const nextFileId = computed(() =>
+  nextReadingFileId(file.value?.id ?? null, props.readingOrder, orderedFiles.value),
+)
+const nextFileName = computed(() => {
+  const id = nextFileId.value
+  if (id == null) return ''
+  const path =
+    orderedFiles.value.find((f) => f.id === id)?.path ??
+    props.readingOrder.find((item) => item?.fileId === id)?.path ??
+    ''
+  return fileName(path)
+})
+
+function goNext() {
+  const id = nextFileId.value
+  if (id == null) return
+  scrollAfterLoad = 'top'
+  emit('select', id)
+}
+
+// ---------- UX-7 AC56 먼저 내 말로 ----------
+const GATED_LEVELS = ['BEGINNER', 'JUNIOR']
+const gateChoice = ref(readExplainGate(props.analysisId))
+watch(
+  () => props.analysisId,
+  (id) => {
+    gateChoice.value = readExplainGate(id)
+  },
+)
+const revealed = ref(false)
+const gated = computed(
+  () =>
+    props.mine &&
+    !!shown.value?.summary &&
+    levelStore.analysisId === props.analysisId &&
+    GATED_LEVELS.includes(levelStore.shownLevel),
+)
+const explainOpen = computed(() => !gated.value || gateChoice.value === 'show' || revealed.value)
+const selfSection = ref(null)
+
+function chooseShow() {
+  gateChoice.value = 'show'
+  saveExplainGate(props.analysisId, 'show')
+}
+
+async function chooseSelf() {
+  gateChoice.value = 'self'
+  saveExplainGate(props.analysisId, 'self')
+  await nextTick()
+  selfSection.value?.scrollIntoView?.({ block: 'start' })
+  selfSection.value?.querySelector('textarea')?.focus?.({ preventScroll: true })
+}
+
+// ---------- UX-7 AC57 메서드 이름 → 코드 줄 ----------
+const symbols = computed(() => codeSymbols(file.value?.content ?? ''))
+function onGotoLine(line) {
+  onCite({ start: line, end: line })
+}
 
 /** 요청 설명이 끝나면 상세·목록 항목을 고친다 (F-28b AC13). */
 // 설명이 끝나면 스크린 리더에 알린다 (요청 영역은 설명이 생기면 사라진다, reviewer 권장)
@@ -293,6 +407,7 @@ watch(
   () => {
     hoveredKey.value = null
     listPin.value = null
+    revealed.value = false
   },
 )
 
@@ -377,9 +492,12 @@ async function loadFile() {
       file.value = result
       loadDigest(result)
       if (scrollAfterLoad) {
+        // 'top': 해설 끝 "다음 읽을 파일"에서 왔다 (화면 너비와 상관없이 새 파일 머리로)
+        const mode = scrollAfterLoad
         scrollAfterLoad = false
         await nextTick()
-        scrollToDetail()
+        if (mode === 'top') detailRoot.value?.scrollIntoView?.({ block: 'start' })
+        else scrollToDetail()
       }
     }
   } catch (error) {
@@ -652,23 +770,60 @@ watch(
             <div class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
               <div class="order-1 flex min-w-0 flex-col gap-4">
                 <!-- WP-5 AC8: 파일 설명은 코드로 확인하지 않은 AI 글이다 -->
-                <EvidenceMark
-                  v-if="shown.summary"
-                  kind="ai"
-                  class="text-sm"
-                  data-e2e="summary-grade"
-                />
-                <ExplanationParagraph
-                  v-if="shown.summary"
-                  :analysis-id="analysisId"
-                  target-type="FILE"
-                  :target-id="file.id"
-                  field="summary"
-                  :fallback="shown.summary"
-                  :active="paragraphActive"
-                  :text-class="{ 'opacity-60': dimmed }"
-                />
-                <template v-else-if="!shown.summary">
+                <template v-if="shown.summary && explainOpen">
+                  <EvidenceMark kind="ai" class="text-sm" data-e2e="summary-grade" />
+                  <ExplanationParagraph
+                    :analysis-id="analysisId"
+                    target-type="FILE"
+                    :target-id="file.id"
+                    field="summary"
+                    :fallback="shown.summary"
+                    :active="paragraphActive"
+                    :text-class="{ 'opacity-60': dimmed }"
+                    :symbols="symbols"
+                    @goto-line="onGotoLine"
+                  />
+                </template>
+                <!-- UX-7 AC56: 입문·주니어 내 분석은 해설 전에 고른다 -->
+                <div
+                  v-else-if="shown.summary"
+                  class="flex flex-col items-start gap-2 rounded-sm border border-border p-3"
+                  data-section="explain-gate"
+                >
+                  <template v-if="gateChoice === 'self'">
+                    <p class="m-0 text-sm text-text-muted">
+                      아래에 내 말로 먼저 써 본 뒤 AI 해설과 비교해 보세요.
+                    </p>
+                    <BaseButton
+                      variant="secondary"
+                      size="sm"
+                      data-action="reveal-explain"
+                      @click="revealed = true"
+                    >
+                      AI 해설 보기
+                    </BaseButton>
+                  </template>
+                  <template v-else>
+                    <p class="m-0 text-sm font-semibold">AI 해설을 보기 전에 골라 주세요</p>
+                    <p class="m-0 text-sm text-text-muted">
+                      내 말로 먼저 써 보면 더 오래 기억에 남아요.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <BaseButton size="sm" data-action="self-first" @click="chooseSelf">
+                        먼저 내 말로 써 보기
+                      </BaseButton>
+                      <BaseButton
+                        variant="secondary"
+                        size="sm"
+                        data-action="show-explain"
+                        @click="chooseShow"
+                      >
+                        바로 보기
+                      </BaseButton>
+                    </div>
+                  </template>
+                </div>
+                <template v-else>
                   <div v-if="digest" class="flex flex-col gap-1" data-section="digest-summary">
                     <div class="flex flex-wrap items-center gap-2">
                       <BaseBadge>간단 해설</BaseBadge>
@@ -715,7 +870,7 @@ watch(
               />
               <div class="order-4 flex min-w-0 flex-col gap-4">
                 <section
-                  v-if="shown.whyThisWay"
+                  v-if="shown.whyThisWay && explainOpen"
                   class="flex flex-col gap-1"
                   :class="{ 'opacity-60': dimmed }"
                   data-section="why-this-way"
@@ -728,10 +883,12 @@ watch(
                     field="whyThisWay"
                     :fallback="shown.whyThisWay"
                     :active="paragraphActive"
+                    :symbols="symbols"
+                    @goto-line="onGotoLine"
                   />
                 </section>
                 <section
-                  v-if="shown.commonMisconception"
+                  v-if="shown.commonMisconception && explainOpen"
                   class="flex flex-col gap-1"
                   :class="{ 'opacity-60': dimmed }"
                   data-section="common-misconception"
@@ -744,12 +901,51 @@ watch(
                     field="commonMisconception"
                     :fallback="shown.commonMisconception"
                     :active="paragraphActive"
+                    :symbols="symbols"
+                    @goto-line="onGotoLine"
                   />
                 </section>
+                <!-- UX-7 AC54·AC55: 해설 끝. 보이면 읽음으로 남기고, 다음 읽을 파일로 간다 -->
+                <ExplainEndMark
+                  v-if="canMarkRead || nextFileId != null"
+                  :key="file.id"
+                  class="flex flex-col items-start gap-2"
+                  :active="canMarkRead && !!shown.summary && explainOpen"
+                  @seen="onExplainEndSeen"
+                >
+                  <div v-if="canMarkRead" class="flex flex-wrap items-center gap-2 text-sm">
+                    <span
+                      v-if="fileRead"
+                      class="inline-flex items-center gap-1"
+                      data-role="read-state"
+                      ><StateIcon state="done" />읽었어요</span
+                    >
+                    <BaseButton
+                      variant="ghost"
+                      size="sm"
+                      :aria-pressed="fileRead ? 'true' : 'false'"
+                      :disabled="marking"
+                      data-action="mark-read"
+                      @click="toggleRead"
+                    >
+                      {{ fileRead ? '읽음 취소' : '읽음으로 표시' }}
+                    </BaseButton>
+                  </div>
+                  <BaseButton
+                    v-if="nextFileId != null"
+                    size="sm"
+                    data-action="next-file"
+                    @click="goNext"
+                  >
+                    다음 읽을 파일 →
+                    <span v-if="nextFileName" class="font-mono">{{ nextFileName }}</span>
+                  </BaseButton>
+                </ExplainEndMark>
                 <!-- AU-1 AC30: AI 설명 아래 선택 칸 -->
                 <section
                   v-if="mine && shown.summary"
-                  class="flex flex-col gap-2 border-t border-border pt-4"
+                  ref="selfSection"
+                  class="flex scroll-mt-28 flex-col gap-2 border-t border-border pt-4"
                   data-section="self-explain-optional"
                 >
                   <h4 class="m-0 text-sm font-semibold text-text-muted">
@@ -761,6 +957,7 @@ watch(
                     :line-count="fileLineCount"
                     :highlight="highlight"
                     @cite="onCite"
+                    @done="revealed = true"
                   />
                 </section>
               </div>

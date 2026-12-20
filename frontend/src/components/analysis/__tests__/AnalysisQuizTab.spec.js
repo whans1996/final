@@ -35,6 +35,8 @@ async function mountTab() {
 describe('AnalysisQuizTab (F-14)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    // 이 묶음은 기존 "한 번에 보기"(풀이 화면 링크)를 본다. 기본 "한 문항씩"은 아래 UX-7 묶음
+    localStorage.setItem('vibenote.quizMode', 'all')
     quizzesApi.fetchQuizAttempts.mockResolvedValue([])
   })
 
@@ -374,5 +376,88 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
     const wrapper = await mountTab()
     expect(wrapper.find('[data-message="expanded-count"]').exists()).toBe(false)
+  })
+})
+
+describe('AnalysisQuizTab 푸는 방식 (UX-7 AC59·AC60)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    localStorage.removeItem('vibenote.quizMode')
+    quizzesApi.fetchQuizAttempts.mockResolvedValue([])
+  })
+  afterEach(() => localStorage.removeItem('vibenote.quizMode'))
+
+  it('UX-7 AC59 기본은 "한 문항씩": "퀴즈 풀기"를 누르면 탭 안에서 첫 문항 하나만 보인다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    const wrapper = await mountTab()
+
+    const one = wrapper.get('[data-action="quiz-mode"][data-mode="one"]')
+    expect(one.attributes('aria-pressed')).toBe('true')
+    expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(false)
+    expect(wrapper.find('[data-section="quiz-one"]').exists()).toBe(false)
+
+    await wrapper.get('[data-action="start-quiz"]').trigger('click')
+    expect(wrapper.find('[data-section="quiz-one"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-question]')).toHaveLength(1)
+    expect(wrapper.find('[data-action="start-quiz"]').exists()).toBe(false)
+  })
+
+  it('UX-7 AC59 "한 번에 보기"를 고르면 기존 풀이 화면 링크로 바뀌고 vibenote.quizMode에 기억한다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    const wrapper = await mountTab()
+
+    await wrapper.get('[data-action="quiz-mode"][data-mode="all"]').trigger('click')
+    expect(localStorage.getItem('vibenote.quizMode')).toBe('all')
+    expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe('/analyses/42/quiz')
+
+    // 다시 열어도 기억한다
+    const again = await mountTab()
+    expect(again.get('[data-action="quiz-mode"][data-mode="all"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
+    expect(again.findComponent(RouterLinkStub).props('to')).toBe('/analyses/42/quiz')
+  })
+
+  it('UX-7 AC59·AC60 한 문항씩 다 풀면 기존 API로 한 번 제출하고, 지난 풀이를 고치고, 틀린 문항만 다시 풀기가 있다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(
+      quiz({ questions: quiz().questions.slice(0, 2) }),
+    )
+    const attempt = {
+      attemptId: 30,
+      score: 1,
+      total: 2,
+      createdAt: '2026-12-20T09:00:00+09:00',
+      results: [21, 22].map((id) => ({
+        questionId: id,
+        no: id - 20,
+        question: `질문 ${id - 20}`,
+        choices: ['a', 'b', 'c', 'd'],
+        selectedIndex: 0,
+        answerIndex: id === 21 ? 0 : 1,
+        correct: id === 21,
+        explanation: '해설',
+        concept: null,
+        review: null,
+      })),
+      reviewAdded: [],
+    }
+    quizzesApi.submitQuizAttempt.mockResolvedValue(attempt)
+    const wrapper = await mountTab()
+    await wrapper.get('[data-action="start-quiz"]').trigger('click')
+
+    for (let i = 0; i < 2; i += 1) {
+      await wrapper.find('[data-question] input[value="0"]').setValue(true)
+      await wrapper.get('[data-action="one-next"]').trigger('click')
+      await flushPromises()
+    }
+    expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledWith(3, [
+      { questionId: 21, selectedIndex: 0, confident: false },
+      { questionId: 22, selectedIndex: 0, confident: false },
+    ])
+    expect(wrapper.get('[data-message="last-attempt"]').text()).toContain('지난 풀이 1/2')
+
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    expect(wrapper.get('[data-action="retry-wrong"]').text()).toBe('틀린 1문항만 다시 풀기')
   })
 })

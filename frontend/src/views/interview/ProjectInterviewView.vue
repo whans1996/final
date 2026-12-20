@@ -8,14 +8,22 @@
 // 없어지므로 먼저 묻는다 (AC23. 경로가 바뀌는 이동은 탭 안 useLeaveGuard가 묻는다).
 // NU-3 AC36: Markdown 복사의 저장소 링크 기본값용으로 프로젝트의 sourceType·sourceUrl과 고른 기준 분석의 공개 여부를
 // 내보내기 버튼에 넘긴다 (공개된 저장소 주소 분석이면 "저장소 링크 넣기"가 켜진 채 시작).
+// UX-7 AC66: 면접 질문 탭이 "질문 없음(NONE)"을 처음 알리면 화면이 한 번만 질문 만들기를 부른다(사용자 한도 차감).
+// 성공하면 탭을 다시 띄워 만드는 중(PENDING)부터 보이고, 실패하면 탭의 "질문 만들기" 버튼을 그대로 두고 오류를 보인다.
+// 화면 하나에 한 번뿐이라(분석을 바꿔도 다시 하지 않음) 되풀이되지 않는다.
+// UX-7 AC87: 취업 목표의 면접일이 오늘 이후면 머리에 "면접 D-n"을 보이고, 공고 키워드를 면접 질문 탭에 넘겨 그쪽 질문을 강조한다.
+// 준비도를 불러오지 못하면 표시만 빠진다 (면접 준비는 그대로).
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchProject } from '@/api/projects'
 import { fetchPitch } from '@/api/pitches'
+import { requestInterview } from '@/api/interviews'
+import { fetchCareerReadiness } from '@/api/career'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { LEAVE_DIALOG } from '@/composables/useLeaveGuard'
 import { doneAnalyses } from '@/utils/interviewFormat'
+import { dDayLabel, todayInSeoul } from '@/utils/seoulDate'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTabs from '@/components/common/BaseTabs.vue'
@@ -135,6 +143,66 @@ watch(
   { immediate: true },
 )
 
+// ── AC66 처음 열 때 질문 자동 만들기 (화면에 한 번) ──
+let autoCreateTried = false
+const autoCreating = ref(false)
+const autoCreateError = ref('')
+// 자동 만들기가 끝나면 탭을 다시 띄워 새 상태를 읽게 한다
+const interviewTabRun = ref(0)
+
+async function autoCreate(id) {
+  autoCreating.value = true
+  autoCreateError.value = ''
+  try {
+    await requestInterview(id)
+    if (id === selectedId.value) interviewTabRun.value += 1
+  } catch (error) {
+    autoCreateError.value = errorMessage(error)
+  } finally {
+    autoCreating.value = false
+  }
+}
+
+// 같은 수준의 이전 버전 분석이 있으면 자동으로 만들지 않는다. 그때는 "이전 버전 질문 보기" 안내(I-2 AC17)와
+// 만들기 버튼 중에서 사용자가 고른다 (한도를 쓰지 않고 이전 질문으로 충분할 수 있다)
+function hasOlderSameLevel(id) {
+  const list = candidates.value
+  const current = list.find((a) => a.id === id)
+  if (!current || current.versionNumber == null) return false
+  return list.some(
+    (a) =>
+      a.id !== id &&
+      a.level === current.level &&
+      a.versionNumber != null &&
+      a.versionNumber < current.versionNumber,
+  )
+}
+
+function onInterviewStatus(status) {
+  interviewStatus.value = status
+  if (status !== 'NONE' || autoCreateTried || selectedId.value == null) return
+  if (hasOlderSameLevel(selectedId.value)) return
+  autoCreateTried = true
+  autoCreate(selectedId.value)
+}
+
+// ── UX-7 AC87 면접 D-day·공고 키워드 (화면에 한 번) ──
+const career = ref(null)
+async function loadCareer() {
+  try {
+    career.value = (await fetchCareerReadiness()) ?? null
+  } catch {
+    // 표시만 빠진다
+  }
+}
+loadCareer()
+const postingKeywords = computed(() => career.value?.posting?.keywords ?? [])
+const interviewDday = computed(() => {
+  const date = career.value?.interviewDate
+  const today = todayInSeoul()
+  return date && date >= today ? dDayLabel(today, date) : null
+})
+
 // 다른 프로젝트로 옮기거나 화면을 떠나면 이전 요청을 취소하고 늦게 온 응답은 버린다 (V-4)
 const latest = useLatestRequest()
 
@@ -184,6 +252,21 @@ watch(
       <template v-if="project">
         <header class="flex flex-col gap-3">
           <h1 class="min-w-0 wrap-anywhere">{{ project.name }} 면접 준비</h1>
+          <p
+            v-if="interviewDday || postingKeywords.length"
+            class="m-0 flex flex-wrap gap-x-3 text-sm"
+            data-role="career-interview"
+          >
+            <strong v-if="interviewDday" class="font-num" data-field="interview-dday"
+              >면접 {{ interviewDday }}</strong
+            >
+            <span
+              v-if="postingKeywords.length"
+              class="text-text-muted"
+              data-field="posting-keywords"
+              >공고 키워드 {{ postingKeywords.length }}개와 맞는 질문을 표시했어요</span
+            >
+          </p>
           <RouterLink
             :to="{ name: 'project-detail', params: { id: project.id } }"
             class="self-start text-sm"
@@ -239,10 +322,29 @@ watch(
                   :selected-id="selectedId"
                   :selected-status="interviewStatus"
                 />
+                <p
+                  v-if="autoCreating"
+                  role="status"
+                  class="m-0 text-sm text-text-muted"
+                  data-message="auto-create"
+                >
+                  아직 질문이 없어서 지금 만들고 있어요…
+                </p>
+                <p
+                  v-else-if="autoCreateError"
+                  role="alert"
+                  class="m-0 text-sm text-danger"
+                  data-error="auto-create"
+                >
+                  {{ autoCreateError }}
+                </p>
+                <!-- 자동 만들기 요청 중에는 탭(만들기 버튼)을 숨겨 두 번 요청하지 않게 한다 -->
                 <InterviewTab
-                  :key="selectedId"
+                  v-show="!autoCreating"
+                  :key="`${selectedId}-${interviewTabRun}`"
                   :analysis-id="selectedId"
-                  @status="interviewStatus = $event"
+                  :posting-keywords="postingKeywords"
+                  @status="onInterviewStatus"
                 />
               </div>
             </template>

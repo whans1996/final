@@ -7,8 +7,12 @@ import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
 import * as levelApi from '@/api/analysisExplanations'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { explanationsResponse, levelsResponse, showLevel } from './levelFixtures'
+import * as analysesApi from '@/api/analyses'
+import { useAuthStore } from '@/stores/auth'
+import { resetJourneys } from '@/composables/useJourney'
 
 vi.mock('@/api/analysisExplanations')
+vi.mock('@/api/analyses')
 
 const overview = {
   summary: '할 일을 등록하고 완료 표시하는 Todo 웹 서비스입니다.',
@@ -324,5 +328,48 @@ describe('AnalysisOverviewTab API 목록 (AU-1 AC27)', () => {
     await more.trigger('click')
     expect(rows()).toHaveLength(60)
     expect(wrapper.find('[data-action="more-apis"]').exists()).toBe(false)
+  })
+
+  describe('UX-7 AC54 읽는 순서의 읽음 체크', () => {
+    afterEach(() => resetJourneys())
+
+    async function mountLoggedIn(readFileIds) {
+      setActivePinia(createPinia())
+      useAuthStore().setSession({
+        accessToken: 'a',
+        user: { id: 1, nickname: 'n', level: 'BEGINNER', role: 'USER' },
+      })
+      analysesApi.fetchJourney.mockResolvedValue({ read: { readFileIds } })
+      const router = createRouter({ history: createMemoryHistory(), routes })
+      await router.push('/analyses/42')
+      await router.isReady()
+      const wrapper = mount(AnalysisOverviewTab, {
+        props: { overview, analysisId: 42 },
+        global: { plugins: [router] },
+      })
+      await flushPromises()
+      return wrapper
+    }
+
+    it('UX-7 AC54 로그인하면 진행을 불러와 읽은 파일 옆에 체크와 "읽음" 글자를 보인다', async () => {
+      const wrapper = await mountLoggedIn([101])
+
+      expect(analysesApi.fetchJourney).toHaveBeenCalledWith(42)
+      const marks = wrapper.findAll('[data-section="reading-order"] [data-role="read-mark"]')
+      expect(marks.map((m) => m.attributes('data-read'))).toEqual(['true', 'false'])
+      expect(marks[0].find('[data-state-icon="done"]').exists()).toBe(true)
+      expect(marks[0].text()).toBe('읽음')
+      expect(marks[1].find('[data-state-icon="todo"]').exists()).toBe(true)
+      expect(marks[1].text()).toBe('안 읽음')
+    })
+
+    it('UX-7 AC54 비회원은 진행을 부르지 않고 체크도 없다', async () => {
+      analysesApi.fetchJourney.mockReset()
+      const { wrapper } = await mountTab({ overview, analysisId: 42 })
+      await flushPromises()
+
+      expect(analysesApi.fetchJourney).not.toHaveBeenCalled()
+      expect(wrapper.find('[data-role="read-mark"]').exists()).toBe(false)
+    })
   })
 })

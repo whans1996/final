@@ -26,6 +26,39 @@ describe('ConceptDiagram (UX-7 AC68)', () => {
     ])
   })
 
+  it('AC68 subgraph는 묶음 테두리와 이름을 그리고 소속을 읽어 준다 (PR #561 Codex)', () => {
+    const w = mount(ConceptDiagram, {
+      props: {
+        title: '메모리',
+        source: [
+          'flowchart LR',
+          '  subgraph A["스레드 A"]',
+          '    S1[스택 A]',
+          '  end',
+          '  subgraph B["스레드 B"]',
+          '    S2[스택 B]',
+          '  end',
+          '  S1 --> H[(힙)]',
+          '  S2 --> H',
+        ].join('\n'),
+      },
+    })
+    const groups = w.findAll('[data-diagram-group]')
+    expect(groups.map((g) => g.text())).toEqual(['스레드 A', '스레드 B'])
+    const label = w.get('svg[data-kind="flow"]').attributes('aria-label')
+    expect(label).toContain('스레드 A: 스택 A')
+    expect(label).toContain('스레드 B: 스택 B')
+    // 묶음 테두리는 그림 안에 있다
+    const svg = w.get('svg')
+    for (const g of groups) {
+      const rect = g.get('rect')
+      expect(Number(rect.attributes('y'))).toBeGreaterThanOrEqual(0)
+      expect(Number(rect.attributes('x')) + Number(rect.attributes('width'))).toBeLessThanOrEqual(
+        Number(svg.attributes('width')),
+      )
+    }
+  })
+
   it('AC68 읽을 수 없는 그림은 원문을 접어 두고 그림을 그리지 않는다', () => {
     const w = mount(ConceptDiagram, { props: { source: 'pie\n  "a": 1' } })
     expect(w.find('svg').exists()).toBe(false)

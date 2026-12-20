@@ -13,7 +13,9 @@ import { apiError, mountAt } from './viewTestUtils'
 import * as aiUsageApi from '@/api/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
 import * as jobsApi from '@/api/jobs'
+import * as careerApi from '@/api/career'
 import { jobMap, jobs } from '@/components/job/__tests__/fixtures'
+import { resetJourneys } from '@/composables/useJourney'
 
 vi.mock('@/api/reviewPlans')
 vi.mock('@/api/analyses')
@@ -22,6 +24,7 @@ vi.mock('@/api/challenges')
 vi.mock('@/api/learning')
 vi.mock('@/api/jobs')
 vi.mock('@/api/users')
+vi.mock('@/api/career')
 
 function concept(id) {
   return {
@@ -95,6 +98,20 @@ function readinessProject(projectId, partial = {}) {
   }
 }
 
+/** UX-7 AC86 목표 직무 준비도 응답 */
+function careerReadiness(partial = {}) {
+  return {
+    set: true,
+    jobRole: 'BACKEND',
+    jobRoleName: '백엔드',
+    company: null,
+    interviewDate: null,
+    posting: { hasPosting: false, total: 0, ready: 0, proven: 0, keywords: [] },
+    tracks: [],
+    ...partial,
+  }
+}
+
 async function mountView(path = '/dashboard') {
   const mounted = await mountAt(DashboardView, path)
   await flushPromises()
@@ -125,6 +142,11 @@ vi.mock('@/api/aiUsage', async () => {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  resetJourneys()
+  // UX-7 AC62: 기본은 학습 길이 없어 예전 이어서 하기(퀴즈·개념)로 돌아간다
+  analysesApi.fetchJourney.mockRejectedValue(
+    apiError(404, { code: 'ANALYSIS_404', message: '없음' }),
+  )
   vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
   recommendationsApi.fetchRecommendations.mockResolvedValue({
     items: [recommendation(51), recommendation(52)],
@@ -152,6 +174,8 @@ beforeEach(() => {
   })
   jobsApi.fetchJobs.mockResolvedValue(jobs())
   jobsApi.fetchJobMap.mockResolvedValue(jobMap())
+  careerApi.fetchCareerGoal.mockResolvedValue({ set: true, jobRole: 'BACKEND' })
+  careerApi.fetchCareerReadiness.mockResolvedValue(careerReadiness())
 })
 
 describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
@@ -167,6 +191,57 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     )
   })
 
+  it('UX-7 AC62 이어서 하기는 최근 끝난 분석(내 프로젝트 첫 DONE 행)의 학습 길 다음 할 일을 주 버튼으로 보인다', async () => {
+    analysesApi.fetchJourney.mockImplementation(async (id) => ({
+      read: { done: true },
+      organize: { done: true },
+      solve: { done: true },
+      speak: { done: false },
+      next: { kind: 'INTERVIEW', targetId: null, name: null },
+      analysisId: id,
+    }))
+    const { wrapper } = await mountView()
+
+    const card = wrapper.get('[data-section="continue-card"] [data-role="continue-card"]')
+    expect(card.attributes('data-kind')).toBe('journey')
+    expect(card.text()).toContain('project1')
+    expect(card.get('[data-role="continue-what"]').text()).toContain('지금 단계: 말해 보기')
+    const button = card.get('[data-action="continue"]')
+    expect(button.text()).toBe('면접 질문에 답해 보기')
+    expect(button.attributes('href')).toBe('/projects/1/interview')
+    // 내 프로젝트 행과 같은 분석이라 한 번만 부른다
+    expect(analysesApi.fetchJourney).toHaveBeenCalledTimes(2)
+    expect(analysesApi.fetchJourney.mock.calls.map((c) => c[0]).sort()).toEqual([101, 102])
+  })
+
+  it('UX-7 AC62 끝난 분석이 내 프로젝트에 없으면 학습 현황의 가장 최근 분석 학습 길을 쓴다', async () => {
+    usersApi.fetchInterviewReadiness.mockResolvedValue({
+      projects: [readinessProject(1, { analysisStatus: 'EXPLAINING' })],
+    })
+    analysesApi.fetchJourney.mockImplementation(async () => ({
+      read: { done: false },
+      organize: { done: false },
+      solve: { done: false },
+      speak: { done: false },
+      next: { kind: 'TOUR', targetId: null, name: null },
+    }))
+    const { wrapper } = await mountView()
+
+    // 퀴즈 41·다음 개념 42 중 더 최근인 42
+    expect(analysesApi.fetchJourney).toHaveBeenCalledWith(42)
+    const button = wrapper.get('[data-action="continue"]')
+    expect(button.text()).toBe('코드 지도 따라 읽기')
+    expect(button.attributes('href')).toBe('/analyses/42?tab=structure&tour=1')
+  })
+
+  it('UX-7 AC62 학습 길을 못 불러오면 예전처럼 이어 풀 퀴즈를 가리킨다', async () => {
+    const { wrapper } = await mountView()
+
+    const card = wrapper.get('[data-role="continue-card"]')
+    expect(card.attributes('data-kind')).toBe('quiz')
+    expect(card.get('[data-action="continue"]').attributes('href')).toBe('/analyses/41/quiz')
+  })
+
   it('AC14 구역이 (이어서 하기)·오늘의 길·내 프로젝트·기록 더 보기(기본 접힘)다 (UX-7 AC1)', async () => {
     const { wrapper } = await mountView()
 
@@ -175,6 +250,7 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
       'section:continue-card',
       'section:today-panel',
       'section:my-projects',
+      'section:career-readiness',
       'details:more-records',
     ])
     const more = wrapper.get('details[data-section="more-records"]')
@@ -548,5 +624,33 @@ describe('DashboardView 기록 더 보기 안의 패널 (NU-3 AC14로 옮김)', 
 
     expect(section(wrapper, 'job-map-card').find('[role="alert"]').text()).toContain('서버 오류')
     expect(section(wrapper, 'today-panel').find('[role="alert"]').exists()).toBe(false)
+  })
+})
+
+describe('DashboardView 시작 안내·목표 직무 준비도 (UX-7 AC84·AC86)', () => {
+  it('UX-7 AC84 목표가 없으면 맨 위에 시작 안내가 뜨고, 목표가 있으면 뜨지 않는다', async () => {
+    careerApi.fetchCareerGoal.mockResolvedValue({ set: false, jobRole: null })
+    const { wrapper } = await mountView()
+    expect(wrapper.find('[data-section="start-guide"]').exists()).toBe(true)
+    expect(topSections(wrapper)[0]).toBe('section:start-guide')
+
+    careerApi.fetchCareerGoal.mockResolvedValue({ set: true, jobRole: 'DATA' })
+    const again = await mountView()
+    expect(again.wrapper.find('[data-section="start-guide"]').exists()).toBe(false)
+  })
+
+  it('UX-7 AC86 시작 안내에서 목표를 저장하면 준비도를 다시 불러온다', async () => {
+    careerApi.fetchCareerGoal.mockResolvedValue({ set: false, jobRole: null })
+    careerApi.saveCareerGoal.mockResolvedValue({ set: true, jobRole: 'BACKEND' })
+    const { wrapper } = await mountView()
+    expect(careerApi.fetchCareerReadiness).toHaveBeenCalledTimes(1)
+
+    const guide = wrapper.get('[data-section="start-guide"]')
+    await guide.get('[data-job-option="BACKEND"] input').setValue(true)
+    await guide.get('[data-action="start-guide-next"]').trigger('click')
+    await guide.get('[data-action="start-guide-save-goal"]').trigger('click')
+    await flushPromises()
+
+    expect(careerApi.fetchCareerReadiness).toHaveBeenCalledTimes(2)
   })
 })

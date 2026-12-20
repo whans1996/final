@@ -19,11 +19,15 @@ import MyProjectsPanel from '@/components/dashboard/MyProjectsPanel.vue'
 import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
 import TodayPath from '@/components/dashboard/TodayPath.vue'
 import ContinueCard from '@/components/dashboard/ContinueCard.vue'
+import CareerReadinessPanel from '@/components/dashboard/CareerReadinessPanel.vue'
+import StartGuideCard from '@/components/dashboard/StartGuideCard.vue'
 import JobMapPanel from '@/components/job/JobMapPanel.vue'
 import AiUsagePanel from '@/components/usage/AiUsagePanel.vue'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { todayInSeoul } from '@/utils/seoulDate'
+import { loadJourney, useJourney } from '@/composables/useJourney'
+import { journeyAction } from '@/utils/journeyNext'
 
 const CHALLENGE_SIZE = 3
 const JOB_MAP_HASH = '#job-map'
@@ -90,14 +94,60 @@ function onToggle(event) {
 
 // 분석이 하나도 끝나지 않았으면(onboarding.analyzed=false) 빈 이어서 학습에 분석 요청 링크를 보인다 (NU-2 AC3)
 const noAnalyses = computed(() => learning.data.value?.onboarding?.analyzed === false)
-// UX-7 AC1: 이어 할 퀴즈나 다음 개념이 있을 때만 카드를 그린다
-const continueVisible = computed(() => {
+// UX-7 AC62: 최근 분석 = 내 프로젝트(최근 분석순)에서 끝난 분석이 있는 첫 행. 없으면(실패 포함) 학습 현황의
+// 이어 풀 퀴즈·다음 개념 분석 중 가장 최근(ID가 큰) 것. 내 프로젝트가 행과 학습 길을 다 부른 뒤에 정한다
+const projectRows = ref(null)
+function onProjectsLoaded(rows) {
+  projectRows.value = rows ?? []
+}
+const recent = computed(() => {
+  if (projectRows.value === null) return null
+  const row = projectRows.value.find((p) => p.analysisStatus === 'DONE' && p.analysisId != null)
+  if (row) return { analysisId: row.analysisId, projectId: row.projectId, title: row.projectName }
   const s = learning.data.value
-  return !!(s && !noAnalyses.value && (s.continueQuizzes?.length || s.nextConcept?.concept))
+  const candidates = [s?.continueQuizzes?.[0], s?.nextConcept].filter((c) => c?.analysisId != null)
+  if (candidates.length === 0) return null
+  const pick = candidates.reduce((a, b) => (b.analysisId > a.analysisId ? b : a))
+  return { analysisId: pick.analysisId, projectId: null, title: pick.analysisTitle }
+})
+const recentId = computed(() => recent.value?.analysisId ?? null)
+const { journey: recentJourney } = useJourney(recentId)
+const journeyLoading = ref(false)
+watch(
+  recentId,
+  async (id) => {
+    // 내 프로젝트가 이미 불렀으면 같은 저장소 값을 쓴다
+    if (id == null || recentJourney.value) return
+    journeyLoading.value = true
+    try {
+      await loadJourney(id)
+    } catch {
+      // 못 불러오면 퀴즈·개념 카드로 돌아간다
+    } finally {
+      journeyLoading.value = false
+    }
+  },
+  { immediate: true },
+)
+const journeyHasNext = computed(
+  () =>
+    !!recentJourney.value &&
+    !!journeyAction(recentId.value, recentJourney.value.next, recent.value?.projectId),
+)
+// UX-7 AC1·AC62: 학습 길 다음 할 일, 또는 이어 할 퀴즈·다음 개념이 있을 때만 카드를 그린다
+// (최근 분석을 정하고 학습 길을 다 불러온 뒤에 그려 버튼이 바뀌지 않게)
+const continueVisible = computed(() => {
+  if (projectRows.value === null || journeyLoading.value || noAnalyses.value) return false
+  if (journeyHasNext.value) return true
+  const s = learning.data.value
+  return !!(s && (s.continueQuizzes?.length || s.nextConcept?.concept))
 })
 const myChallenges = computed(() => challenges.data.value?.items ?? [])
 // D-n은 서버가 쓰는 서울 날짜 기준이다 (F-25 AC16)
 const seoulToday = todayInSeoul()
+
+// UX-7 AC84·AC86: 시작 안내에서 목표를 저장하면 목표 직무 준비도를 다시 불러온다
+const careerPanel = ref(null)
 
 // 절 상자. 안에 끼운 패널(학습 현황·AI 사용량·능력단위 이해도)의 h2도 대시보드 절 제목 크기로 맞춘다
 const PANEL = 'min-w-0 [&_h2]:text-lg'
@@ -119,9 +169,18 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
       </BaseButton>
     </div>
 
+    <!-- UX-7 AC84·AC85: 목표가 없는 첫 방문이면 시작 안내 3단계 (건너뛸 수 있다) -->
+    <StartGuideCard @done="careerPanel?.load()" />
+
     <!-- UX-7 AC1: 이어서 하기 카드가 맨 위 (접힌 기록 더 보기 밖) -->
     <BaseCard v-if="continueVisible" as="section" :class="PANEL" data-section="continue-card">
-      <ContinueCard :summary="learning.data.value" />
+      <ContinueCard
+        :summary="learning.data.value"
+        :journey="recentJourney"
+        :analysis-id="recentId"
+        :project-id="recent?.projectId ?? null"
+        :title="recent?.title ?? ''"
+      />
     </BaseCard>
 
     <!-- ① 오늘의 길 (시연 6장면이 이 선택자를 기다린다) -->
@@ -136,7 +195,12 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
 
     <!-- ② 내 프로젝트 (설명 준비도, 스스로 불러옴) -->
     <BaseCard as="section" :class="PANEL" data-section="my-projects">
-      <MyProjectsPanel />
+      <MyProjectsPanel @loaded="onProjectsLoaded" />
+    </BaseCard>
+
+    <!-- UX-7 AC83·AC86 목표 직무 준비도 (스스로 불러옴) -->
+    <BaseCard as="section" :class="PANEL" data-section="career-readiness">
+      <CareerReadinessPanel ref="careerPanel" />
     </BaseCard>
 
     <!-- ③ 기록 더 보기: 기본 접힘, 펼칠 때 마운트 -->

@@ -49,6 +49,9 @@ import { estimateLabel } from '@/utils/analysisEstimate'
 import { layerLabel, sortByLayer } from '@/utils/layers'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { useAuthStore } from '@/stores/auth'
+import { useJourney } from '@/composables/useJourney'
+import { journeyAction } from '@/utils/journeyNext'
+import JourneyBar from '@/components/analysis/JourneyBar.vue'
 import { isViewableLevel, useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { parseLines } from '@/utils/interviewFormat'
 import AnalysisStatusBadge from '@/components/analysis/AnalysisStatusBadge.vue'
@@ -74,6 +77,8 @@ import CodeSearchBox from '@/components/analysis/CodeSearchBox.vue'
 import CodeQaPanel from '@/components/analysis/CodeQaPanel.vue'
 import ExcludedFilesNote from '@/components/analysis/ExcludedFilesNote.vue'
 import AnalysisQuizTab from '@/components/analysis/AnalysisQuizTab.vue'
+import PracticeTasks from '@/components/analysis/PracticeTasks.vue'
+import AnalysisPortfolioButton from '@/components/analysis/AnalysisPortfolioButton.vue'
 import AnalysisManagePanel from '@/components/analysis/AnalysisManagePanel.vue'
 import JobFocusNote from '@/components/job/JobFocusNote.vue'
 import { useJobFocus } from '@/components/job/useJobFocus'
@@ -90,16 +95,18 @@ const POLL_MAX_FAILURES = 5
 // 알림을 켰을 때 숨긴 탭에서 확인하는 간격 (WP-4 AC12)
 const HIDDEN_POLL_INTERVAL_MS = 10000
 // WP-5 AC5: 구조 탭을 "코드 지도"로 부르고 개요 다음 두 번째에 둔다 (주소는 예전 링크대로 ?tab=structure)
-// AX-1 AC41: 이해 → 확인 → 묻기 세 묶음 6탭
+// AX-1 AC41 → UX-7 AC53: 학습 길 4단계 이름으로 묶는다. 읽기(코드 지도·파일·실행 흐름) → 정리(개념) → 풀기(퀴즈),
+// 말하기는 프로젝트 면접 화면이라 탭 줄 끝 링크다. 묻기는 탭이 아니라 어디서나 여는 오른쪽 아래 버튼(AC58)
 const TABS = [
-  { name: 'structure', label: '코드 지도', group: 'understand' },
-  { name: 'files', label: '파일', group: 'understand' },
-  { name: 'flows', label: '실행 흐름', group: 'understand' },
-  { name: 'concepts', label: '개념', group: 'check' },
-  { name: 'quiz', label: '퀴즈', group: 'check' },
-  { name: 'qa', label: '묻기', group: 'ask' },
+  { name: 'structure', label: '코드 지도', group: 'read' },
+  { name: 'files', label: '파일', group: 'read' },
+  { name: 'flows', label: '실행 흐름', group: 'read' },
+  { name: 'concepts', label: '개념', group: 'organize' },
+  { name: 'quiz', label: '퀴즈', group: 'solve' },
 ]
-const TAB_GROUPS = { understand: '이해', check: '확인', ask: '묻기' }
+const TAB_GROUPS = { read: '읽기', organize: '정리', solve: '풀기' }
+// UX-7 AC58: 예전 묻기 탭 주소(?tab=qa·ask·question)는 지금 탭 위에 묻기 패널을 연다 (?ask=1)
+const QA_TAB_NAMES = ['qa', 'ask', 'question']
 const DEFAULT_TAB = 'structure'
 // 예전 탭 주소 (AX-1 AC42). 지금 탭으로 바꿔 보낸다
 const LEGACY_TABS = ['overview', 'changes', 'interview']
@@ -107,8 +114,8 @@ const LEGACY_TABS = ['overview', 'changes', 'interview']
 const LEVEL_TABS = ['structure', 'files', 'flows']
 // 주인만 보는 탭: 퀴즈는 주인만 푼다 (F-14, F-19 AC14)
 const OWNER_TABS = ['quiz']
-// 로그인한 회원만 보는 탭: 코드에 묻기 (WP-11 AC30, 비회원은 묻지 못한다)
-const MEMBER_TABS = ['qa']
+// 로그인한 회원만 보는 탭 (코드에 묻기는 UX-7 AC58부터 패널이라 없음)
+const MEMBER_TABS = []
 
 const route = useRoute()
 const router = useRouter()
@@ -303,17 +310,37 @@ const tabs = computed(() =>
 // UX-7 AC26: 단수형·흔한 이름(flow·file·concept·quizzes·question)도 그 탭으로 (안내 없이)
 const TAB_ALIASES = {
   map: 'structure',
-  ask: 'qa',
   flow: 'flows',
   file: 'files',
   concept: 'concepts',
   quizzes: 'quiz',
-  question: 'qa',
 }
 const activeTab = computed(() => {
   const tab = TAB_ALIASES[route.query.tab] ?? route.query.tab
   return tabs.value.some((t) => t.name === tab) ? tab : DEFAULT_TAB
 })
+// UX-7 AC49~AC52 학습 길 진행: 끝난 분석을 로그인 회원이 볼 때만. 퀴즈·개념·흐름이 바뀌면 다시 받는다
+const journeyAnalysisId = computed(() =>
+  isDone.value && auth.isLoggedIn && analysis.value && !sampleMode.value ? analysis.value.id : null,
+)
+const journey = useJourney(journeyAnalysisId)
+watch(journeyAnalysisId, (id) => id != null && journey.load({ force: true }), { immediate: true })
+// UX-7 AC52: 머리 바 "다음" 버튼은 학습 길 next로 간다. 진행을 못 받으면 예전 판단(AnalysisNextAction)
+const headerNextAction = computed(() => {
+  const j = journey.journey.value
+  const action =
+    j && analysis.value
+      ? journeyAction(analysis.value.id, j.next, analysis.value.project?.id ?? null)
+      : null
+  return action ? { kind: `journey-${j.next.kind.toLowerCase()}`, ...action } : nextAction.value
+})
+// 퀴즈 제출·개념 읽기 등은 다른 탭·화면에서 바뀌므로 탭을 옮길 때 진행을 다시 받는다 (가벼운 GET 한 번)
+watch(activeTab, () => {
+  if (journeyAnalysisId.value != null) journey.load({ force: true })
+})
+function onTourDone() {
+  if (auth.isLoggedIn) journey.finishTour()
+}
 // AX-1 AC42: 예전 주소를 지금 화면으로 바꿔 보낸다 (기록을 쌓지 않게 replace). 면접 준비는 프로젝트 면접 화면으로 옮겨
 // 프로젝트를 알아야 하므로 상세를 불러온 뒤에 보낸다. 프로젝트가 없거나 남의 분석이면 코드 지도로
 watch(
@@ -456,15 +483,21 @@ const focusLayer = computed(() =>
 // 형식이 틀리면 null(강조 없음). 파일 줄 수를 넘는지는 CodeViewer가 본다 (I-1a AC15)
 const highlightLines = computed(() => (selectedFileId.value ? parseLines(route.query.lines) : null))
 // "묻기" 탭에 붙인 파일·줄 범위 (WP-11 AC32): 파일 탭에서 칠한 줄을 그대로 ?tab=qa&file=&lines=로 가져온다
-const qaAttach = computed(() =>
-  activeTab.value === 'qa' && highlightLines.value
-    ? {
-        fileId: selectedFileId.value,
-        startLine: highlightLines.value.start,
-        endLine: highlightLines.value.end,
-      }
-    : null,
-)
+// UX-7 AC58: 묻기 패널을 열 때 파일 탭에서 보던 파일이 있으면 (줄을 칠하지 않았어도) 그 파일을 맥락으로 붙인다
+const qaAttach = computed(() => {
+  if (!qaOpen.value || selectedFileId.value == null) return null
+  if (qaAttachDismissed.value === selectedFileId.value) return null
+  if (highlightLines.value) {
+    return {
+      fileId: selectedFileId.value,
+      startLine: highlightLines.value.start,
+      endLine: highlightLines.value.end,
+    }
+  }
+  return activeTab.value === 'files'
+    ? { fileId: selectedFileId.value, startLine: null, endLine: null }
+    : null
+})
 
 // 설명 수준 (WP-6 AC13). 이 분석의 수준 목록을 받은 뒤에만 정한다
 const levelStore = useAnalysisExplanationsStore()
@@ -610,18 +643,8 @@ function levelLabel(level) {
 
 function selectTab(name, { replace = false } = {}) {
   if (name === activeTab.value) return
+  // 묻기 패널은 탭을 바꿔도 열린 채 대화(?conversation)를 그대로 둔다 (UX-7 AC58)
   const query = { ...route.query, tab: name }
-  // UC-5 D6: 묻기 탭의 대화 id는 그 탭을 떠나면 주소에서 지운다. 다만 남긴 초안이 그 대화에 이어 묻는 글일 수 있어
-  // 기억했다가 묻기 탭으로 돌아오면 다시 연다 (숨긴 동안 새 대화가 생겼으면 그 대화, PR 499 Codex)
-  if (name !== 'qa') {
-    if (activeTab.value === 'qa' && route.query.conversation) {
-      pendingQaConversation ??= Number(route.query.conversation)
-    }
-    delete query.conversation
-  } else if (pendingQaConversation != null) {
-    query.conversation = String(pendingQaConversation)
-    pendingQaConversation = null
-  }
   const to = { query }
   if (replace) router.replace(to)
   else router.push(to)
@@ -656,13 +679,42 @@ function selectFile(fileId, lines = null) {
   router.push({ query })
 }
 
-// 파일 탭 "이 줄에 대해 묻기" (WP-11 AC32): 파일·줄은 그대로 두고 묻기 탭으로 간다
+// 파일 탭 "이 줄에 대해 묻기" (WP-11 AC32): 파일·줄은 그대로 두고 묻기 패널을 연다 (UX-7 AC58)
 function askAboutLines() {
-  const query = { ...route.query, tab: 'qa' }
-  delete query.flow
-  delete query.step
+  openQa()
+}
+
+// UX-7 AC58: 묻기 패널. 탭 위에 겹쳐 열고(?ask=1), 닫으면 대화 id를 기억했다가 다시 열 때 그 대화로 (UC-5 D6, PR 499 Codex)
+const qaOpen = computed(
+  () => auth.isLoggedIn && (route.query.ask === '1' || QA_TAB_NAMES.includes(route.query.tab)),
+)
+function openQa() {
+  if (qaOpen.value) return
+  const query = { ...route.query, ask: '1' }
+  if (pendingQaConversation != null) {
+    query.conversation = String(pendingQaConversation)
+    pendingQaConversation = null
+  }
   router.push({ query })
 }
+function closeQa() {
+  const query = { ...route.query }
+  if (route.query.conversation) pendingQaConversation = Number(route.query.conversation)
+  delete query.ask
+  delete query.conversation
+  if (QA_TAB_NAMES.includes(query.tab)) query.tab = DEFAULT_TAB
+  router.push({ query })
+}
+// 예전 묻기 탭 주소는 지금 탭(파일을 골랐으면 파일 탭) + 묻기 패널로 바꿔 보낸다 (기록을 쌓지 않게 replace)
+watch(
+  () => route.query.tab,
+  (tab) => {
+    if (!QA_TAB_NAMES.includes(tab)) return
+    const query = { ...route.query, ask: '1', tab: route.query.file ? 'files' : DEFAULT_TAB }
+    router.replace({ query })
+  },
+  { immediate: true },
+)
 
 // 묻기 탭에서 고른 대화 (WP-15 AC15): ?conversation=<id>로 남겨 새로 고침 뒤에도 같은 대화를 연다
 const qaConversation = computed(() => {
@@ -674,23 +726,29 @@ const qaConversation = computed(() => {
 // 묻기 탭을 숨겨 둔 동안 새 대화 응답이 오면 탭을 바꾸지 않고 기억했다가 묻기 탭을 다시 열 때 그 대화를 연다 (PR #499 Codex)
 let pendingQaConversation = null
 function selectQaConversation(id) {
-  if (activeTab.value !== 'qa') {
+  if (!qaOpen.value) {
     pendingQaConversation = id
     return
   }
   pendingQaConversation = null
-  const query = { ...route.query, tab: 'qa' }
+  const query = { ...route.query, ask: '1' }
   if (id == null) delete query.conversation
   else query.conversation = String(id)
   router.replace({ query })
 }
 
-// 묻기 탭에서 붙인 줄 범위를 뺀다
+// 묻기 패널에서 붙인 맥락을 뺀다. 칠한 줄이면 줄만 빼고(파일 탭 선택은 그대로), 파일 전체면 이 파일을 다시 고를 때까지 붙이지 않는다
+const qaAttachDismissed = ref(null)
+watch(selectedFileId, () => {
+  qaAttachDismissed.value = null
+})
 function clearQaAttach() {
-  const query = { ...route.query }
-  delete query.file
-  delete query.lines
-  router.replace({ query })
+  if (highlightLines.value) {
+    const query = { ...route.query }
+    delete query.lines
+    router.replace({ query })
+  }
+  qaAttachDismissed.value = selectedFileId.value
 }
 
 // 비회원은 /status(주인 전용, 401)를 부르지 않고 공개 상세를 1회만 불러온다 (WP-1 AC6). 공개 분석은 늘 DONE이라 폴링할 것이 없다.
@@ -910,6 +968,8 @@ watch(
           :source-url="analysis.sourceUrl"
           :is-public="analysis.isPublic === true"
         />
+        <!-- UX-7 AC90: 포트폴리오 Markdown (주인만, 요약·스택·한 장 그림·증명된 역량·내가 답한 면접 질문) -->
+        <AnalysisPortfolioButton v-if="isDone && mine" :analysis-id="analysis.id" :ready="isDone" />
         <RouterLink
           v-if="isDone"
           :to="{ name: 'post-write', query: { analysisId: String(analysis.id) } }"
@@ -964,7 +1024,7 @@ watch(
           :status="status.status"
           :progress="status.progress"
           :level-label="analysis ? levelLabel(displayLevel ?? analysis.level) : ''"
-          :next-action="sampleMode ? null : nextAction"
+          :next-action="sampleMode ? null : headerNextAction"
         >
           <p v-if="analysis" class="m-0 text-sm text-text-muted" data-message="coverage">
             <template v-if="coverage">
@@ -1012,6 +1072,12 @@ watch(
           :project-id="analysis.project?.id ?? null"
           :level="analysis.level ?? null"
           @decided="nextAction = $event"
+        />
+        <!-- UX-7 AC52: 학습 길 4단계 막대 (로그인 회원, 진행을 받았을 때만) -->
+        <JourneyBar
+          v-if="journey.journey.value"
+          :journey="journey.journey.value"
+          :project-id="mine ? (analysis?.project?.id ?? null) : null"
         />
         <ExcludedFilesNote
           v-if="coverage && coverage.dropped > 0"
@@ -1109,6 +1175,9 @@ watch(
                   :total-files="analysis.indexedFileCount ?? null"
                   :initial-changed="changedOnlyInitial"
                   :initial-base="changedBase"
+                  :concepts-version="conceptLinksVersion"
+                  :auto-tour="route.query.tour === '1'"
+                  @tour-done="onTourDone"
                   @select-flow="(...args) => activeTab === 'structure' && selectFlow(...args)"
                   @selection-changed="onMapSelectionChanged"
                   @flows-changed="invalidateOtherTabs('structure')"
@@ -1157,6 +1226,7 @@ watch(
                   </div>
                   <AnalysisFilesTab
                     :analysis-id="analysis.id"
+                    :reading-order="analysis.overview?.readingOrder ?? []"
                     :selected-file-id="selectedFileId"
                     :highlight="highlightLines"
                     :focus-layer="focusLayer"
@@ -1193,16 +1263,6 @@ watch(
                   @links-changed="onConceptLinksChanged"
                   @select-file="selectFile"
                 />
-                <CodeQaPanel
-                  v-else-if="tab.name === 'qa' && auth.isLoggedIn"
-                  :analysis-id="analysis.id"
-                  :mine="mine"
-                  :attach="qaAttach"
-                  :conversation-id="qaConversation"
-                  @select-file="selectFile"
-                  @clear-attach="clearQaAttach"
-                  @select-conversation="selectQaConversation"
-                />
                 <SampleQuiz
                   v-else-if="tab.name === 'quiz' && sampleMode"
                   :analysis-id="analysis.id"
@@ -1215,9 +1275,66 @@ watch(
                   :regenerations-left="analysis.quizRegenerationsLeft ?? 0"
                   @updated="onUpdated"
                 />
+                <!-- UX-7 AC89: 풀기 묶음 끝에 실무 수준으로 고쳐 보기 과제 (규칙으로 찾음, 근거 줄은 파일 탭) -->
+                <PracticeTasks
+                  v-if="tab.name === 'quiz' && mine && !sampleMode"
+                  class="mt-8"
+                  :analysis-id="analysis.id"
+                  @select-file="selectFile"
+                />
               </TabActiveScope>
             </template>
+            <!-- UX-7 AC53: 말하기는 프로젝트 면접 화면이라 탭 줄 끝 링크 -->
+            <template v-if="mine && analysis.project?.id != null" #end>
+              <RouterLink
+                :to="{ name: 'project-interview', params: { id: analysis.project.id } }"
+                class="text-sm font-medium"
+                data-action="journey-speak"
+              >
+                <span class="text-xs text-text-muted">말하기</span> 면접 질문 →
+              </RouterLink>
+            </template>
           </BaseTabs>
+          <!-- UX-7 AC58: AI에게 묻기는 어느 탭에서나 오른쪽 아래 버튼으로 연다 -->
+          <button
+            v-if="auth.isLoggedIn && !qaOpen"
+            type="button"
+            class="fixed right-4 bottom-20 z-30 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-on-solid shadow-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:bottom-6"
+            data-action="open-qa"
+            @click="openQa"
+          >
+            AI에게 묻기
+          </button>
+          <aside
+            v-if="auth.isLoggedIn && qaOpen"
+            class="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-border bg-surface shadow-2 sm:w-[28rem]"
+            aria-label="AI에게 묻기"
+            data-role="qa-panel"
+            @keydown.esc="closeQa"
+          >
+            <div class="flex items-center justify-between border-b border-border px-4 py-3">
+              <h2 class="m-0 text-base font-semibold">AI에게 묻기</h2>
+              <button
+                type="button"
+                class="text-sm underline"
+                data-action="close-qa"
+                @click="closeQa"
+              >
+                닫기
+              </button>
+            </div>
+            <div class="min-h-0 flex-1 overflow-y-auto p-4">
+              <CodeQaPanel
+                :analysis-id="analysis.id"
+                :mine="mine"
+                :attach="qaAttach"
+                :conversation-id="qaConversation"
+                @select-file="selectFile"
+                @clear-attach="clearQaAttach"
+                @select-conversation="selectQaConversation"
+              />
+            </div>
+          </aside>
         </template>
       </div>
 

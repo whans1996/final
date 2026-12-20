@@ -5,9 +5,14 @@
 // 기술 스택·API 목록은 수준과 무관해 늘 원래 값이다.
 // 서버가 빌드 파일로 감지한 스택 칩(WP-4 AC25)과 읽지 않은 지원 밖 파일 안내(AC19)를 기술 스택 옆에 둔다.
 // 요약은 문단 컴포넌트로 그려 고치기·틀렸어요를 붙이고, 입문 개요의 비유가 있으면 요약 아래 인용 상자로 보인다 (WP-6 AC17·AC20·AC24).
+// 요약 속 사전 용어 툴팁(UX-7 AC78)은 ExplanationParagraph가 붙인다.
+// UX-7 AC54: 로그인 회원이면 학습 길 진행(useJourney)을 불러와 읽는 순서 파일 옆에 읽음(체크)·안 읽음(빈 원)을 글자와 함께 보인다. 비회원·실패면 없다.
 import { useMapHover } from '@/composables/useMapHover'
 import { API_PAGE, prettyApiPath } from '@/utils/apiPath'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useAuthStore } from '@/stores/auth'
+import { useJourney } from '@/composables/useJourney'
+import StateIcon from '@/components/common/StateIcon.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { layerLabel, sortByLayer } from '@/utils/layers'
@@ -66,6 +71,21 @@ const unsupportedNotice = computed(() => {
   const exts = (u.extensions ?? []).map((e) => `.${e.ext} ${e.count}`).join(', ')
   return `지원하지 않는 파일 ${u.count}개는 읽지 않았어요${exts ? ` (${exts})` : ''}`
 })
+// UX-7 AC54 읽음 체크. 다른 화면(맨 위 막대·파일 탭)이 이미 불렀으면 같은 값을 쓴다
+const auth = useAuthStore()
+const { journey, isRead, load: loadJourney } = useJourney(() => props.analysisId)
+watch(
+  () => props.analysisId,
+  (id) => {
+    if (id == null || !auth.isLoggedIn || journey.value) return
+    // 진행을 못 불러와도 개요는 그대로 보인다
+    Promise.resolve()
+      .then(() => loadJourney())
+      .catch(() => {})
+  },
+  { immediate: true },
+)
+
 const paragraphActive = computed(() => ['original', 'level'].includes(levelView.value.state))
 
 // 표 칸 공통 모양 (예전 th·td 규칙)
@@ -175,6 +195,15 @@ function fileLink(fileId) {
       <h2 class="mb-2 text-base">이 순서로 읽어 보세요</h2>
       <ol class="flex flex-col gap-2 ps-[1.4em]">
         <li v-for="item in readingOrder" :key="item.fileId ?? item.path">
+          <span
+            v-if="journey && item.fileId != null"
+            class="me-1.5 inline-flex items-center"
+            data-role="read-mark"
+            :data-read="isRead(item.fileId) ? 'true' : 'false'"
+            ><StateIcon :state="isRead(item.fileId) ? 'done' : 'todo'" /><span class="sr-only">{{
+              isRead(item.fileId) ? '읽음' : '안 읽음'
+            }}</span></span
+          >
           <RouterLink
             v-if="item.fileId != null"
             :to="fileLink(item.fileId)"

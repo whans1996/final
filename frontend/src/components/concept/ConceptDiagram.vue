@@ -18,6 +18,9 @@ const BOX_H = 44
 const GAP_X = 56
 const GAP_Y = 28
 const PAD = 8
+// subgraph 묶음 테두리 안쪽 여백과 이름 줄 높이 (PR #561 Codex: 묶음 이름·소속이 그림에 보여야 한다)
+const GROUP_INSET = 10
+const GROUP_TITLE = 20
 
 /** 상자 안 글을 두 줄까지 나눈다 (한국어 한 줄 약 9자) */
 function wrap(label) {
@@ -45,6 +48,14 @@ const flow = computed(() => {
   }
   const maxRank = Math.max(...byRank.keys())
   const lanes = Math.max(...[...byRank.values()].map((list) => list.length))
+  // 같은 묶음 상자가 한 단계 안에서 붙어 있게 묶음 순서로 놓는다 (묶음 없는 상자는 뒤)
+  const groupOrder = new Map((d.groups ?? []).map((g, i) => [g.id, i]))
+  const groupRank = (n) => (n.group != null ? (groupOrder.get(n.group) ?? 0) : groupOrder.size)
+  for (const list of byRank.values()) list.sort((a, b) => groupRank(a) - groupRank(b))
+  // 묶음이 있으면 이름 줄과 테두리가 들어갈 자리만큼 전체를 민다
+  const hasGroups = (d.groups ?? []).length > 0
+  const shiftX = hasGroups ? GROUP_INSET : 0
+  const shiftY = hasGroups ? GROUP_INSET + GROUP_TITLE : 0
   const pos = new Map()
   for (const [r, list] of byRank) {
     const step = reverse ? maxRank - r : r
@@ -53,15 +64,32 @@ const flow = computed(() => {
       const offset = (lanes - list.length) / 2 + i
       const x = horizontal ? step * (BOX_W + GAP_X) : offset * (BOX_W + GAP_X)
       const y = horizontal ? offset * (BOX_H + GAP_Y) : step * (BOX_H + GAP_Y * 1.6)
-      pos.set(n.id, { x: x + PAD, y: y + PAD })
+      pos.set(n.id, { x: x + PAD + shiftX, y: y + PAD + shiftY })
     })
   }
-  const width = horizontal
-    ? (maxRank + 1) * (BOX_W + GAP_X) - GAP_X + PAD * 2
-    : lanes * (BOX_W + GAP_X) - GAP_X + PAD * 2
-  const height = horizontal
-    ? lanes * (BOX_H + GAP_Y) - GAP_Y + PAD * 2
-    : (maxRank + 1) * (BOX_H + GAP_Y * 1.6) - GAP_Y * 1.6 + PAD * 2
+  const width =
+    (horizontal
+      ? (maxRank + 1) * (BOX_W + GAP_X) - GAP_X + PAD * 2
+      : lanes * (BOX_W + GAP_X) - GAP_X + PAD * 2) +
+    shiftX * 2
+  const height =
+    (horizontal
+      ? lanes * (BOX_H + GAP_Y) - GAP_Y + PAD * 2
+      : (maxRank + 1) * (BOX_H + GAP_Y * 1.6) - GAP_Y * 1.6 + PAD * 2) +
+    shiftY +
+    GROUP_INSET * (hasGroups ? 1 : 0)
+  // 묶음마다 속한 상자를 감싸는 테두리와 이름
+  const groups = (d.groups ?? [])
+    .map((g) => {
+      const members = d.nodes.filter((n) => n.group === g.id).map((n) => pos.get(n.id))
+      if (members.length === 0) return null
+      const x = Math.min(...members.map((m) => m.x)) - GROUP_INSET
+      const y = Math.min(...members.map((m) => m.y)) - GROUP_INSET - GROUP_TITLE
+      const x2 = Math.max(...members.map((m) => m.x)) + BOX_W + GROUP_INSET
+      const y2 = Math.max(...members.map((m) => m.y)) + BOX_H + GROUP_INSET
+      return { id: g.id, label: g.label, x, y, width: x2 - x, height: y2 - y }
+    })
+    .filter(Boolean)
   const nodes = d.nodes.map((n) => ({ ...n, ...pos.get(n.id), lines: wrap(n.label) }))
   const edges = d.edges
     .filter((e) => e.from !== e.to)
@@ -96,7 +124,7 @@ const flow = computed(() => {
         arrow: e.arrow,
       }
     })
-  return { nodes, edges, width, height, groups: d.groups }
+  return { nodes, edges, width, height, groups }
 })
 
 const SEQ_COL = 150
@@ -138,9 +166,15 @@ const description = computed(() => {
   if (d.error) return ''
   if (d.kind === 'flow') {
     const label = new Map(d.nodes.map((n) => [n.id, n.label]))
-    return d.edges
-      .map((e) => `${label.get(e.from)} → ${label.get(e.to)}${e.label ? ` (${e.label})` : ''}`)
-      .join('. ')
+    const lines = d.edges.map(
+      (e) => `${label.get(e.from)} → ${label.get(e.to)}${e.label ? ` (${e.label})` : ''}`,
+    )
+    // 묶음 소속도 읽어 준다 (예: "스레드 A: 스택, PC 레지스터")
+    for (const g of d.groups ?? []) {
+      const members = d.nodes.filter((n) => n.group === g.id).map((n) => n.label)
+      if (members.length > 0) lines.push(`${g.label}: ${members.join(', ')}`)
+    }
+    return lines.join('. ')
   }
   const label = new Map(d.participants.map((p) => [p.id, p.label]))
   return d.items
@@ -185,6 +219,26 @@ const SHAPE_RX = { box: 6, round: 18, circle: 22, diamond: 2, db: 10 }
             <path d="M 0 0 L 10 5 L 0 10 z" class="fill-text-muted" />
           </marker>
         </defs>
+        <g v-for="g in flow.groups" :key="g.id" :data-diagram-group="g.id">
+          <rect
+            :x="g.x"
+            :y="g.y"
+            :width="g.width"
+            :height="g.height"
+            rx="10"
+            fill="none"
+            class="stroke-border-input"
+            stroke-width="1.5"
+            stroke-dasharray="6 4"
+          />
+          <text
+            :x="g.x + 10"
+            :y="g.y + GROUP_TITLE - 4"
+            class="fill-text-muted text-[12px] font-semibold"
+          >
+            {{ g.label }}
+          </text>
+        </g>
         <g v-for="e in flow.edges" :key="e.key" data-diagram-edge>
           <path
             :d="e.d"

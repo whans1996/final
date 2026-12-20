@@ -97,4 +97,29 @@ describe('mapEdges (UX-7 AC35·AC36)', () => {
     expect(whySentence({ type: 'IMPORT', line: 1 }, 'A', 'B')).toContain('import')
     expect(EDGE_CONCEPT.HTTP.keyword).toBe('REST')
   })
+
+  it('지도에 그린 파일만 따라가고, 그 사이에 선이 없으면 선을 밝히지 않는다 (PR #561 Codex)', () => {
+    const structure = {
+      nodes: [
+        { fileId: 1, name: 'A.vue', layer: 'vue' },
+        { fileId: 2, name: 'b.js', layer: 'js' },
+        { fileId: 3, name: 'C.java', layer: 'controller' },
+      ],
+      edges: [
+        { from: 1, to: 2, type: 'IMPORT' },
+        { from: 2, to: 3, type: 'HTTP' },
+      ],
+    }
+    const flow = {
+      steps: [
+        { no: 1, fileId: 1 },
+        { no: 2, fileId: 2 },
+        { no: 3, fileId: 3 },
+      ],
+    }
+    const steps = flowTour(flow, structure, new Set([1, 3]))
+    expect(steps.map((s) => s.fileId)).toEqual([1, 3])
+    expect(steps[1].edgeKey).toBeNull()
+    expect(defaultTour(structure, new Set([2, 3])).map((s) => s.fileId)).toEqual([2, 3])
+  })
 })

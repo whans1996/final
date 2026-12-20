@@ -36,7 +36,7 @@ import StudyMap from '@/components/analysis/map/StudyMap.vue'
 import StudyMapList from '@/components/analysis/map/StudyMapList.vue'
 import { defaultTour, flowTour } from '@/utils/mapTour'
 import { fetchAnalysisConcepts } from '@/api/analyses'
-import { mapNotice } from '@/utils/studyMap'
+import { mapNotice, studyLayout } from '@/utils/studyMap'
 import { reachingControllers, startApis } from '@/utils/flowStart'
 import { groupByLayer } from '@/utils/layers'
 import { useHotkeys } from '@/composables/useHotkeys'
@@ -66,11 +66,16 @@ const props = defineProps({
   initialChanged: { type: Boolean, default: false },
   // AX-1 AC42: 예전 바뀐 부분 주소의 기준 분석 ID
   initialBase: { type: Number, default: null },
+  // 개념 탭에서 연결을 숨기거나 되살리면 부모가 올린다. 파일 패널의 관련 개념을 다시 받는다 (PR #561 Codex)
+  conceptsVersion: { type: Number, default: 0 },
+  // UX-7 AC52: 학습 길 "지도 따라 읽기"(?tour=1)로 들어오면 투어를 바로 연다
+  autoTour: { type: Boolean, default: false },
 })
 
 // selection-changed: 지도에서 분석에 넣음 (부모가 파일 수를 다시 불러온다, WP-5 AC30)
 // flows-changed: "여기서 시작"으로 흐름을 만들었다 (숨겨 둔 흐름 탭을 새로 그리게, PR #499 Codex)
-const emit = defineEmits(['select-flow', 'selection-changed', 'flows-changed'])
+// tour-done: 지도 따라 읽기를 끝까지 봤다 (UX-7 AC50)
+const emit = defineEmits(['select-flow', 'selection-changed', 'flows-changed', 'tour-done'])
 
 // AX-1 AC18: 층 지도는 이 탭을 열 때 따로 불러온다 (정적 import면 분석 상세 청크를 불러오는 화면 이동 테스트가 멈췄다)
 const FullRunMap = defineAsyncComponent(() => import('@/components/analysis/map/FullRunMap.vue'))
@@ -435,13 +440,17 @@ async function loadConcepts() {
 // UX-7 AC39·AC40 지도 따라 읽기: 기본 투어 또는 고른 실행 흐름 순서
 const tourSource = ref('default')
 const tourIndex = ref(null)
+// 투어는 공부용 지도에 실제로 그린 파일(선별 파일 중 최대 15개)만 따라간다 (PR #561 Codex)
+const studyVisibleIds = computed(
+  () => new Set(studyLayout(structure.value).nodes.map((n) => n.fileId)),
+)
 const tourSteps = computed(() => {
   if (!structure.value) return []
   if (tourSource.value !== 'default') {
     const flow = doneFlows.value.find((f) => String(f.id) === tourSource.value)
-    if (flow) return flowTour(flow, structure.value)
+    if (flow) return flowTour(flow, structure.value, studyVisibleIds.value)
   }
-  return defaultTour(structure.value)
+  return defaultTour(structure.value, studyVisibleIds.value)
 })
 const tourStep = computed(() =>
   tourIndex.value == null ? null : (tourSteps.value[tourIndex.value] ?? null),
@@ -458,6 +467,27 @@ function moveTour(delta) {
 function endTour() {
   tourIndex.value = null
 }
+// UX-7 AC50: 끝까지 읽으면 부모가 학습 길에 투어 완료를 남긴다 (로그인 회원만)
+function finishTourStep() {
+  endTour()
+  emit('tour-done')
+}
+watch(
+  () => props.conceptsVersion,
+  () => loadConcepts(),
+)
+// 지도와 투어 단계가 준비되면 한 번만 연다
+let autoTourDone = false
+watch(
+  () => props.autoTour && tourSteps.value.length > 0,
+  (ready) => {
+    if (!ready || autoTourDone) return
+    autoTourDone = true
+    if (mapMode.value !== 'study') mapMode.value = 'study'
+    startTour()
+  },
+  { immediate: true },
+)
 watch(tourStep, (step) => {
   const node = step ? nodesById.value.get(step.fileId) : null
   if (node) openPanel(node)
@@ -644,7 +674,7 @@ function fileLink(fileId) {
               >
                 다음
               </BaseButton>
-              <BaseButton v-else size="sm" data-action="tour-done" @click="endTour">
+              <BaseButton v-else size="sm" data-action="tour-done" @click="finishTourStep">
                 다 읽었어요
               </BaseButton>
               <button

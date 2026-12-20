@@ -9,6 +9,8 @@
 // 카드 밖 아래에 있고, 오른쪽(1024 이상) "오늘 복습 순서"는 이미 받은 오늘 목록을 ■(평가함)·▶(지금)·□(남음)로 보인다.
 // 답을 펼치거나 평가하면(이미 평가한 카드로 넘어갈 때·되돌리기 포함) 포커스를 카드 영역으로 옮겨, 사라진 버튼·평가 버튼에 포커스가
 // 남지 않고 다음 Space·1~4가 바로 듣게 한다 (평가 버튼에 포커스가 있으면 1~4를 받지 않는다, GradeButtons).
+// UX-7 AC61: 입문 사용자(useAuthStore level BEGINNER)는 평가 버튼이 두 개("다시 볼래요"=AGAIN·"알겠어요"=GOOD, 1·2 키)이고,
+// 주니어·숙련은 4버튼 그대로다. 같은 평가 API를 부른다.
 // 뒷면에도 카드 이름 제목(h2)을 둬서 펼친 뒤(앞면 inert) 보이는 면에 제목이 있다.
 // NU-3 AC6: 앞면은 제목과 질문 한 줄만 — 내 코드 위치(myCode)가 있으면 "내 코드의 이 줄은 왜 이렇게 썼을까?" + 파일이름:a–b,
 // 없으면 "이 개념을 내 말로 설명해 보세요". 개념 요약(답이 되는 정의)은 앞면에서 빼 뒷면 맨 위로 옮기고, 그 아래 "내 코드에서 보기"
@@ -26,7 +28,8 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseKbd from '@/components/common/BaseKbd.vue'
 import CodeBlock from '@/components/concept/CodeBlock.vue'
 import MarkdownBody from '@/components/concept/MarkdownBody.vue'
-import GradeButtons from '@/components/reviewplan/GradeButtons.vue'
+import GradeButtons, { SIMPLE_GRADES } from '@/components/reviewplan/GradeButtons.vue'
+import { useAuthStore } from '@/stores/auth'
 import SelfExplainPanel from '@/components/concept/SelfExplainPanel.vue'
 import MyQuestionTry from '@/components/reviewplan/MyQuestionTry.vue'
 import PrerequisiteLine from '@/components/concept/PrerequisiteLine.vue'
@@ -49,13 +52,17 @@ const index = ref(0)
 const revealed = ref(false)
 const busy = ref(false)
 const actionError = ref('')
-/** 방금 평가한 항목 { index, planId, label, nextDate }. UNDO_MS 뒤 지운다 */
+/** 방금 평가한 항목 { index, planId, label(보일 문장), nextDate }. UNDO_MS 뒤 지운다 */
 const lastGraded = ref(null)
 const continueQuiz = ref(null)
 const milestone = ref(null)
 let undoTimer = null
 const route = useRoute()
 onBeforeUnmount(() => clearTimeout(undoTimer))
+
+const auth = useAuthStore()
+/** 입문 사용자는 두 버튼 (UX-7 AC61) */
+const simpleGrades = computed(() => auth.level === 'BEGINNER')
 
 const props = defineProps({
   /** 복습 한 화면의 탭 안 (NU-3 AC9): 제목 h2, 바깥 폭·여백 없음 */
@@ -173,6 +180,14 @@ function showUndo(entry) {
   undoTimer = setTimeout(() => (lastGraded.value = null), UNDO_MS)
 }
 
+/** 되돌리기 줄 문구. 두 버튼은 "다시 볼래요"처럼 문장이라 "…를 골랐어요"로 쓴다 (UX-7 AC61) */
+function gradedText(value) {
+  if (simpleGrades.value) {
+    return `"${SIMPLE_GRADES.find((g) => g.value === value)?.label ?? value}"를 골랐어요`
+  }
+  return `${GRADES.find((g) => g.value === value).label}으로 평가했어요`
+}
+
 async function grade(value) {
   const item = current.value
   if (!item || busy.value) return
@@ -183,7 +198,7 @@ async function grade(value) {
     showUndo({
       index: index.value,
       planId: item.plan.id,
-      label: GRADES.find((g) => g.value === value).label,
+      label: gradedText(value),
       nextDate: result.nextPlan?.planDate ?? null,
     })
     index.value += 1
@@ -342,7 +357,8 @@ load()
               data-undo
             >
               <span
-                >{{ lastGraded.label }}으로 평가했어요<template v-if="lastGraded.nextDate">
+                >{{ lastGraded.label
+                }}<template v-if="lastGraded.nextDate">
                   · {{ monthDayLabel(lastGraded.nextDate) }}에 다시 볼게요</template
                 ></span
               >
@@ -498,11 +514,14 @@ load()
                 답 보기 <BaseKbd :keys="['Space']" />
               </BaseButton>
               <div>
-                <p class="mb-2 text-sm text-text-muted">얼마나 기억났나요? (1~4 키)</p>
+                <p class="mb-2 text-sm text-text-muted" data-message="grade-hint">
+                  얼마나 기억났나요? ({{ simpleGrades ? '1·2' : '1~4' }} 키)
+                </p>
                 <GradeButtons
                   :dates="current.gradePreview"
                   :disabled="busy"
                   :suggested="suggestedGrade"
+                  :simple="simpleGrades"
                   hotkeys
                   @grade="grade"
                 />

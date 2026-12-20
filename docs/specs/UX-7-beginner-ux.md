@@ -116,7 +116,7 @@
 | AC56 | 파일 탭 AI 해설은 "먼저 내 말로 써 보기 / 바로 보기"를 고른 뒤 펼친다(분석마다 선택 기억). 숙련 수준은 바로 펼친다 |
 | AC57 | 해설 문장 속 메서드 이름(코드에 있는 식별자)을 누르면 코드 그 줄로 간다 |
 | AC58 | "AI에게 묻기"는 탭이 아니라 분석 화면 어디서나 여는 오른쪽 아래 버튼(패널)이다. 지금 보는 파일이 있으면 질문 맥락에 붙는다. `?tab=qa` 주소는 패널을 연다 |
-| AC59 | 퀴즈는 기본 "한 문항씩" 모드: 답을 고르면 바로 정답·해설·근거 코드를 보이고 다음으로 간다. "한 번에 보기"로 바꿀 수 있다. 제출 API는 그대로 |
+| AC59 | 퀴즈는 기본 "한 문항씩" 모드: 한 화면에 한 문항을 풀고, 다 풀면 한 번 제출한 뒤 문항마다 정답·해설·근거 코드를 차례로 보인다(12-20 구현 조정: 조회 API에 정답이 없고 문항마다 제출하면 풀이·챌린지 횟수가 늘어난다). "한 번에 보기"로 바꿀 수 있다(분석 퀴즈 탭, `vibenote.quizMode`). 제출 API는 그대로 |
 | AC60 | 퀴즈 결과에서 틀린 문항만 다시 풀기가 있다 |
 | AC61 | 입문 사용자의 오늘 복습 평가는 버튼 두 개("다시 볼래요"=AGAIN, "알겠어요"=GOOD)이고, 주니어·숙련은 지금 4단계 |
 | AC62 | 대시보드 첫 카드 "이어서 하기"는 최근 분석의 journey `next`를 보인다 |
@@ -170,7 +170,7 @@
 | PUT | `/api/analyses/{id}/journey/tour` | 투어 완료 | AC50 |
 | GET | `/api/concept-tracks` | 트랙 목록·내 진행 | AC74 |
 | GET | `/api/concept-tracks/{key}` | 트랙 상세 | AC74 |
-| GET·PUT·DELETE | `/api/users/me/career-goal` | 직무·목표 회사·공고 본문 | AC81·AC82 |
+| GET·PUT·DELETE | `/api/users/me/career-goal` | 직무·목표 회사·공고 본문. GET은 `set`(목표 있음)·`ncsJob`(뒤에서 매핑한 NCS 직무)·`interviewDate`(학습 목표의 면접일 `users.target_date`)도 준다. PUT은 `{jobRole, company≤100, postingText≤5000}`을 통째로 바꾸고 직무를 처음 정하거나 바꿀 때만 `users.desired_job`을 매핑 값으로 바꾼다(백엔드·풀스택 → APP_SW, 프론트엔드 → UI_UX, 데이터 → DB, 아직 모름 → 지움). DELETE는 "공고 지우기": 회사·공고만 지우고 직무는 남긴다 | AC81·AC82·AC84 |
 | GET | `/api/users/me/career-readiness` | 직무 준비도·공고 키워드 대조 | AC83·AC86 |
 | GET | `/api/analyses/{id}/practice-tasks` | 실무 개선 과제 | AC89 |
 | GET | `/api/analyses/{id}/portfolio.md` | 포트폴리오 Markdown | AC90 |
@@ -181,8 +181,8 @@
 
 - `analysis_journey_file(user_id, analysis_id, file_id, read_at)`, `analysis_journey(user_id, analysis_id, tour_done_at)` — AC50
 - `concepts.diagram`·`concepts.practice_note`·`concepts.interview_note` TEXT NULL (V72) — AC67·AC73
-- `concept_track(track_key, title, description, sort)`, `concept_track_card(track_key, card_id, sort)` — AC74
-- `user_career_goal(user_id, job_role, company, posting_text, updated_at)` — AC81·AC82
+- `concept_tracks(track_key, name, description, sort_order)`, `concept_track_items(track_key, position, concept_id)` (V74, 정의는 `data/seed/tracks.json` → `R__seed_tracks.sql`) — AC74
+- `user_career_goal(user_id, job_role, company, posting_text, updated_at)` — AC81·AC82 (V75). 면접일(AC87)은 새 칸 없이 기존 `users.target_date`(WP-7 학습 목표의 면접일)를 쓴다. 기존 `users.desired_job`은 남기고 V75가 채용 직무로 이관한다(APP_SW → BACKEND, UI_UX → FRONTEND, DB → DATA, 나머지 → UNDECIDED, AC91)
 
 ## 6. 범위 밖
 

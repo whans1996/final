@@ -1103,6 +1103,29 @@ describe('AnalysisStructureTab 코드 지도 2차 (UX-7 7b)', () => {
     expect(wrapper.get('[data-step-badge="105"]').text()).toBe('2')
   })
 
+  it('AC50 투어 끝까지 읽으면 tour-done을 알리고, ?tour=1이면 지도 따라 읽기를 바로 연다', async () => {
+    const wrapper = mountStudy()
+    await flushPromises()
+    await wrapper.setProps({ autoTour: true })
+    await flushPromises()
+    expect(wrapper.find('[data-role="tour-step"]').exists()).toBe(true)
+    for (let i = 0; i < 10 && wrapper.find('[data-action="tour-next"]').exists(); i++) {
+      await wrapper.get('[data-action="tour-next"]').trigger('click')
+    }
+    await wrapper.get('[data-action="tour-done"]').trigger('click')
+    expect(wrapper.emitted('tour-done')).toHaveLength(1)
+    expect(wrapper.find('[data-role="tour-step"]').exists()).toBe(false)
+  })
+
+  it('개념 연결이 바뀌면(conceptsVersion) 파일 패널의 관련 개념을 다시 받는다 (PR #561 Codex)', async () => {
+    const wrapper = mountStudy()
+    await flushPromises()
+    expect(analysesApi.fetchAnalysisConcepts).toHaveBeenCalledTimes(1)
+    await wrapper.setProps({ conceptsVersion: 1 })
+    await flushPromises()
+    expect(analysesApi.fetchAnalysisConcepts).toHaveBeenCalledTimes(2)
+  })
+
   it('AC42 목록 보기는 층별 접힘 목록에 연결을 글로 적는다', async () => {
     const wrapper = mountStudy()
     await flushPromises()

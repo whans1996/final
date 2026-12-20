@@ -74,16 +74,23 @@ function walk(start, byId, out) {
  * 실행 흐름 투어 (AC40): 흐름 단계 순서대로 파일을 밝힌다. 파일이 바뀌는 단계만 선을 밝힌다.
  * @param {{steps: {no, fileId, title?, description?}[]}} flow
  */
-export function flowTour(flow, structure) {
-  const byId = new Map((structure?.nodes ?? []).map((n) => [n.fileId, n]))
+export function flowTour(flow, structure, visible = null) {
+  const byId = new Map(
+    (structure?.nodes ?? [])
+      .filter((n) => !visible || visible.has(n.fileId))
+      .map((n) => [n.fileId, n]),
+  )
+  // 지도에 그린 선만 강조한다 (빠진 파일을 건너뛰면 앞뒤 파일 사이에 선이 없을 수 있다, PR #561 Codex)
+  const edgeKeys = new Set((structure?.edges ?? []).map((e) => `${e.from}-${e.to}`))
   const result = []
   let previous = null
   for (const step of flow?.steps ?? []) {
     if (step.fileId == null || !byId.has(step.fileId)) continue
     const node = byId.get(step.fileId)
+    const key = previous != null ? `${previous}-${step.fileId}` : null
     result.push({
       fileId: step.fileId,
-      edgeKey: previous != null && previous !== step.fileId ? `${previous}-${step.fileId}` : null,
+      edgeKey: key && previous !== step.fileId && edgeKeys.has(key) ? key : null,
       title: `${step.no}단계 · ${node.name}`,
       text: step.title || step.description || STEP_TEXT[node.layer] || '',
     })
