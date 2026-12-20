@@ -62,15 +62,16 @@ public class JourneyService {
         JourneyResponse.Organize organize =
                 new JourneyResponse.Organize(checked, organizeGoal, concepts.size(), organizeDone);
 
-        // 풀기
-        int total = mapper.countQuizQuestions(analysisId);
+        // 풀기 (분석 결과 화면의 퀴즈 탭은 주인만 연다. 공개 분석 방문자에게 풀 수 없는 퀴즈를 다음 할 일로 두지 않는다)
+        int total = owner ? mapper.countQuizQuestions(analysisId) : 0;
         boolean submitted = total > 0 && mapper.hasFullAttempt(userId, analysisId);
         JourneyResponse.Solve solve =
                 new JourneyResponse.Solve(
                         total == 0 ? 0 : mapper.countAnsweredQuestions(userId, analysisId),
                         total,
                         submitted,
-                        total == 0 || submitted);
+                        owner,
+                        !owner || total == 0 || submitted);
 
         // 말하기 (면접 질문은 분석 주인만 쓴다)
         int questions = owner ? mapper.countInterviewQuestions(analysisId) : 0;

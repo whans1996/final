@@ -80,7 +80,11 @@ describe('journeyAction (UX-7 AC52·AC62)', () => {
   it('AC62 INTERVIEW면 프로젝트 면접 화면으로, 프로젝트를 모르면 분석의 면접 주소로 간다', () => {
     expect(journeyAction(7, { kind: 'INTERVIEW' }, 12)).toEqual({
       label: '면접 질문에 답해 보기',
-      to: '/projects/12/interview',
+      to: {
+        name: 'project-interview',
+        params: { id: '12' },
+        query: { analysisId: '7' },
+      },
     })
     expect(journeyAction(7, { kind: 'INTERVIEW' }).to).toEqual({
       name: 'analysis-detail',

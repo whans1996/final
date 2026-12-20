@@ -11419,6 +11419,11 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "available" : {
+            "description" : "이 화면에서 퀴즈를 풀 수 있는 사람인지 (분석 주인). 아니면 단계를 마친 것으로 본다",
+            "example" : true,
+            "type" : "boolean"
+          },
           "done" : {
             "description" : "단계를 마쳤는지",
             "example" : false,

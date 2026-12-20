@@ -243,6 +243,32 @@ class JourneyApiTest extends IntegrationTestBase {
     }
 
     @Test
+    void UX7_AC51_남의_공개_분석에_퀴즈가_있어도_방문자는_풀기가_없고_다음_할_일이_퀴즈가_아니다() throws Exception {
+        long owner = user("j51qo");
+        long other = user("j51qx");
+        long[] s = setup(owner, true);
+        jdbc.update("INSERT INTO quizzes (analysis_id) VALUES (?)", s[0]);
+        long quiz =
+                jdbc.queryForObject(
+                        "SELECT id FROM quizzes WHERE analysis_id = ?", Long.class, s[0]);
+        jdbc.update(
+                "INSERT INTO quiz_questions (quiz_id, concept_id, question, choices,"
+                        + " answer_index) VALUES (?, ?, 'Q', '[\"a\",\"b\",\"c\",\"d\"]', 0)",
+                quiz,
+                s[5]);
+
+        mockMvc.perform(get(PATH, s[0]).header("Authorization", bearer(other)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.solve.available").value(false))
+                .andExpect(jsonPath("$.solve.total").value(0))
+                .andExpect(jsonPath("$.solve.done").value(true))
+                .andExpect(jsonPath("$.next.kind").value(org.hamcrest.Matchers.not("QUIZ")));
+        mockMvc.perform(get(PATH, s[0]).header("Authorization", bearer(owner)))
+                .andExpect(jsonPath("$.solve.available").value(true))
+                .andExpect(jsonPath("$.solve.total").value(1));
+    }
+
+    @Test
     void UX7_AC51_볼_수_없는_분석은_404이고_로그인이_필요하다() throws Exception {
         long owner = user("j51p");
         long other = user("j51q");

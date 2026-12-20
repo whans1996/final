@@ -35,7 +35,8 @@ const props = defineProps({
   regenerationsLeft: { type: Number, default: 0 },
 })
 // 탭을 떠났다 돌아오면 상세의 값으로 다시 시작하므로, 바뀐 퀴즈 상태·남은 횟수를 상세에 올린다
-const emit = defineEmits(['updated'])
+// submitted: 탭 안에서 풀이를 제출했다 (부모가 학습 길 진행을 다시 받는다, PR #561 Codex)
+const emit = defineEmits(['updated', 'submitted'])
 
 const quiz = ref(null)
 const loading = ref(true)
@@ -188,6 +189,7 @@ function setMode(value) {
 }
 /** 전체 풀이를 제출하면 "지난 풀이"와 풀이 기록을 바로 고친다 (일부만 다시 푼 풀이는 지난 풀이에서 빠진다, WP-7 AC16) */
 function onSubmitted({ attempt, partial }) {
+  emit('submitted', { partial })
   if (partial || !quiz.value) return
   const { attemptId, score, total, createdAt } = attempt
   quiz.value = { ...quiz.value, lastAttempt: { attemptId, score, total, createdAt } }

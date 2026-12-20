@@ -338,6 +338,10 @@ const headerNextAction = computed(() => {
 watch(activeTab, () => {
   if (journeyAnalysisId.value != null) journey.load({ force: true })
 })
+// 탭 안에서 퀴즈를 다 제출하면 학습 길(풀기 → 말하기)을 바로 다시 받는다 (같은 탭이라 탭 변경 watch가 안 돈다)
+function onQuizSubmitted({ partial } = {}) {
+  if (!partial && journeyAnalysisId.value != null) journey.load({ force: true })
+}
 function onTourDone() {
   if (auth.isLoggedIn) journey.finishTour()
 }
@@ -352,7 +356,11 @@ watch(
       if (!analysis.value) return
       const projectId = analysis.value.project?.id
       if (mine.value && projectId != null) {
-        router.replace({ name: 'project-interview', params: { id: projectId } })
+        router.replace({
+          name: 'project-interview',
+          params: { id: projectId },
+          query: { analysisId: String(analysis.value.id) },
+        })
         return
       }
     }
@@ -697,6 +705,21 @@ function openQa() {
   }
   router.push({ query })
 }
+// 묻기 패널을 한 번이라도 열었는지 (닫으면 숨기기만). 다른 분석으로 가면 새로 그린다
+const qaMounted = ref(false)
+watch(
+  () => qaOpen.value,
+  (open) => {
+    if (open) qaMounted.value = true
+  },
+  { immediate: true },
+)
+watch(
+  () => route.params.id,
+  () => {
+    qaMounted.value = qaOpen.value
+  },
+)
 function closeQa() {
   const query = { ...route.query }
   if (route.query.conversation) pendingQaConversation = Number(route.query.conversation)
@@ -1078,6 +1101,7 @@ watch(
           v-if="journey.journey.value"
           :journey="journey.journey.value"
           :project-id="mine ? (analysis?.project?.id ?? null) : null"
+          :analysis-id="analysis?.id ?? null"
         />
         <ExcludedFilesNote
           v-if="coverage && coverage.dropped > 0"
@@ -1274,6 +1298,7 @@ watch(
                   :quiz-status="analysis.quizStatus ?? null"
                   :regenerations-left="analysis.quizRegenerationsLeft ?? 0"
                   @updated="onUpdated"
+                  @submitted="onQuizSubmitted"
                 />
                 <!-- UX-7 AC89: 풀기 묶음 끝에 실무 수준으로 고쳐 보기 과제 (규칙으로 찾음, 근거 줄은 파일 탭) -->
                 <PracticeTasks
@@ -1287,7 +1312,11 @@ watch(
             <!-- UX-7 AC53: 말하기는 프로젝트 면접 화면이라 탭 줄 끝 링크 -->
             <template v-if="mine && analysis.project?.id != null" #end>
               <RouterLink
-                :to="{ name: 'project-interview', params: { id: analysis.project.id } }"
+                :to="{
+                  name: 'project-interview',
+                  params: { id: analysis.project.id },
+                  query: { analysisId: String(analysis.id) },
+                }"
                 class="text-sm font-medium"
                 data-action="journey-speak"
               >
@@ -1305,8 +1334,11 @@ watch(
           >
             AI에게 묻기
           </button>
+          <!-- 한 번 연 패널은 닫아도 지우지 않고 숨긴다: 보내지 않은 질문 초안이 남는다 (PR #561 Codex) -->
           <aside
-            v-if="auth.isLoggedIn && qaOpen"
+            v-if="auth.isLoggedIn && qaMounted"
+            v-show="qaOpen"
+            :key="analysis.id"
             class="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-border bg-surface shadow-2 sm:w-[28rem]"
             aria-label="AI에게 묻기"
             data-role="qa-panel"

@@ -208,7 +208,7 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(card.get('[data-role="continue-what"]').text()).toContain('지금 단계: 말해 보기')
     const button = card.get('[data-action="continue"]')
     expect(button.text()).toBe('면접 질문에 답해 보기')
-    expect(button.attributes('href')).toBe('/projects/1/interview')
+    expect(button.attributes('href')).toBe('/projects/1/interview?analysisId=101')
     // 내 프로젝트 행과 같은 분석이라 한 번만 부른다
     expect(analysesApi.fetchJourney).toHaveBeenCalledTimes(2)
     expect(analysesApi.fetchJourney.mock.calls.map((c) => c[0]).sort()).toEqual([101, 102])

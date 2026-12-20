@@ -375,6 +375,27 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(next.attributes('href')).toBe('/analyses/42?tab=files&file=101')
   })
 
+  it('UX-7 AC52 퀴즈 탭 안에서 전체 풀이를 제출하면 학습 길 진행을 다시 받는다 (PR #561 Codex)', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue({
+      quizId: 3,
+      analysisId: 42,
+      questions: [],
+      lastAttempt: null,
+    })
+    const { wrapper } = await mountDetail('/analyses/42?tab=quiz')
+    const before = analysesApi.fetchJourney.mock.calls.length
+
+    const tab = wrapper.findComponent({ name: 'AnalysisQuizTab' })
+    tab.vm.$emit('submitted', { partial: true })
+    await flushPromises()
+    expect(analysesApi.fetchJourney.mock.calls.length).toBe(before)
+    tab.vm.$emit('submitted', { partial: false })
+    await flushPromises()
+    expect(analysesApi.fetchJourney.mock.calls.length).toBe(before + 1)
+  })
+
   it('AX1 AC40 관리·공유는 제목 옆 ⋯ 버튼이다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
@@ -1803,11 +1824,17 @@ describe('AnalysisDetailView 코드 검색·내보내기 (WP-11 AC14·AC15)', ()
     await flushPromises()
     expect(router.currentRoute.value.query.conversation).toBe('70')
 
+    // 보내지 않은 질문을 쓰다가 닫아도 (PR #561 Codex) 패널은 숨기기만 해서 초안이 남는다
+    await wrapper
+      .get('aside[data-role="qa-panel"] textarea[name="question"]')
+      .setValue('이 줄은 왜?')
     // 닫으면 ask·conversation을 지우고 대화 id를 기억한다
     await wrapper.get('[data-action="close-qa"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ tab: 'files', file: '101' })
-    expect(wrapper.find('aside[data-role="qa-panel"]').exists()).toBe(false)
+    expect(wrapper.get('aside[data-role="qa-panel"]').attributes('style')).toContain(
+      'display: none',
+    )
 
     // 다시 열면 기억한 대화로
     await wrapper.get('[data-action="open-qa"]').trigger('click')
@@ -1819,6 +1846,9 @@ describe('AnalysisDetailView 코드 검색·내보내기 (WP-11 AC14·AC15)', ()
       conversation: '70',
     })
     expect(wrapper.findComponent({ name: 'CodeQaPanel' }).props('conversationId')).toBe(70)
+    expect(wrapper.get('aside[data-role="qa-panel"] textarea[name="question"]').element.value).toBe(
+      '이 줄은 왜?',
+    )
   })
 
   it('UC-5 AC6 → UX-7 AC58 다른 분석으로 옮기면 기억한 대화 id를 버린다 (PR 499 Codex)', async () => {

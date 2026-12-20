@@ -12,6 +12,8 @@ const props = defineProps({
   journey: { type: Object, required: true },
   /** AC88: 분석이 속한 프로젝트 (주인일 때만). 있으면 말해 보기 단계에 "1분 프로젝트 소개" 링크 */
   projectId: { type: Number, default: null },
+  /** 면접 화면이 이 분석을 고르게 넘긴다 */
+  analysisId: { type: Number, default: null },
 })
 
 function progressText(key, j) {
@@ -26,6 +28,7 @@ function progressText(key, j) {
       : `카드 ${j.organize.checked}/${j.organize.goal}`
   }
   if (key === 'solve') {
+    if (j.solve.available === false) return '분석 주인만'
     if (j.solve.total === 0) return '퀴즈 없음'
     return j.solve.submitted ? '제출함' : `${j.solve.answered}/${j.solve.total}문항`
   }
@@ -79,7 +82,13 @@ const steps = computed(() =>
           <!-- UX-7 AC88: 말해 보기는 1분 소개를 내가 먼저 써 보고 첨삭받는 데서 시작한다 -->
           <RouterLink
             v-if="step.key === 'speak' && projectId != null && journey.speak.available"
-            :to="{ path: `/projects/${projectId}/interview`, query: { tab: 'pitch' } }"
+            :to="{
+              path: `/projects/${projectId}/interview`,
+              query:
+                analysisId != null
+                  ? { tab: 'pitch', analysisId: String(analysisId) }
+                  : { tab: 'pitch' },
+            }"
             class="text-xs"
             data-action="journey-pitch"
             >1분 프로젝트 소개 →</RouterLink

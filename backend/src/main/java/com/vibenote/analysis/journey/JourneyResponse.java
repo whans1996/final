@@ -34,6 +34,10 @@ public record JourneyResponse(
             @Schema(description = "한 번이라도 답한 문항 수", example = "3") int answered,
             @Schema(description = "숨기지 않은 문항 수 (퀴즈 없으면 0)", example = "8") int total,
             @Schema(description = "전체 문항을 제출한 적이 있는지", example = "false") boolean submitted,
+            @Schema(
+                            description = "이 화면에서 퀴즈를 풀 수 있는 사람인지 (분석 주인). 아니면 단계를 마친 것으로 본다",
+                            example = "true")
+                    boolean available,
             @Schema(description = "단계를 마쳤는지", example = "false") boolean done) {}
 
     @Schema(description = "말하기: 면접 질문 답 (분석 주인만)")

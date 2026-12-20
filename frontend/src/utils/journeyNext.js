@@ -64,9 +64,14 @@ export function journeyAction(analysisId, next, projectId = null) {
     case 'INTERVIEW':
       return {
         label: '면접 질문에 답해 보기',
+        // 같은 프로젝트에 분석이 여럿이어도 이 분석의 면접 질문으로 가게 analysisId를 넘긴다 (PR #561 Codex)
         to:
           projectId != null
-            ? `/projects/${projectId}/interview`
+            ? {
+                name: 'project-interview',
+                params: { id: String(projectId) },
+                query: { analysisId: String(analysisId) },
+              }
             : analysisTo(analysisId, { tab: 'interview' }),
       }
     case 'DONE':

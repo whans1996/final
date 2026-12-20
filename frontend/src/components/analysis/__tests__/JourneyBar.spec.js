@@ -64,4 +64,20 @@ describe('JourneyBar (UX-7 AC52)', () => {
     const none = mount(JourneyBar, { props: { journey: journey() }, ...stubs })
     expect(none.find('[data-action="journey-pitch"]').exists()).toBe(false)
   })
+
+  it('PR #561 Codex: 퀴즈를 풀 수 없는 방문자는 풀기 단계가 "분석 주인만"이다', () => {
+    const w = mount(JourneyBar, {
+      props: {
+        journey: journey({
+          solve: { answered: 0, total: 0, submitted: false, available: false, done: true },
+        }),
+      },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    const solve = w.get('[data-journey-step="solve"]')
+    expect(solve.get('[data-role="journey-progress"]').text()).toBe('분석 주인만')
+    expect(w.get('[data-journey-step="read"] [data-role="journey-progress"]').text()).toBe(
+      '지도 ✓ · 핵심 파일 3/3',
+    )
+  })
 })
