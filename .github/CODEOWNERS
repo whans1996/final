@@ -64,6 +64,9 @@
 /frontend/src/utils/**/codeLink.*            @whans1996 @JoonseobKim
 /frontend/src/utils/**/markdownCopy.*        @whans1996 @JoonseobKim
 /frontend/src/utils/**/wordDiff.*            @whans1996 @JoonseobKim
+/frontend/src/utils/**/glossary.*            @whans1996 @JoonseobKim
+/frontend/src/utils/**/conceptSummary.*      @whans1996 @JoonseobKim
+/frontend/src/utils/**/miniDiagram.*         @whans1996 @JoonseobKim
 /frontend/src/components/common/             @whans1996 @JoonseobKim
 /frontend/src/components/shell/              @whans1996 @JoonseobKim
 /frontend/src/components/motion/             @whans1996 @JoonseobKim
@@ -160,6 +163,12 @@
 /frontend/src/utils/**/structureZoom.*        @whans1996
 /frontend/src/utils/**/codeWindow.*          @whans1996
 /frontend/src/utils/**/flowOverlay.*         @whans1996
+/frontend/src/utils/**/mapEdges.*            @whans1996
+/frontend/src/utils/**/mapTour.*             @whans1996
+/frontend/src/utils/**/apiPicker.*           @whans1996
+/frontend/src/utils/**/journeyNext.*         @whans1996
+/frontend/src/utils/**/symbolLines.*         @whans1996
+/frontend/src/utils/**/fileReading.*         @whans1996
 /frontend/src/utils/**/flowScenario.*        @whans1996
 /frontend/src/utils/**/flowMarkdown.*        @whans1996
 /frontend/src/utils/**/flowStart.*           @whans1996
@@ -230,6 +239,7 @@
 /backend/src/main/resources/mapper/job/      @whans1996
 /backend/src/test/resources/ncs/             @whans1996
 /frontend/src/api/**/jobs.*                  @whans1996
+/frontend/src/api/**/career.*                @whans1996
 /frontend/src/components/job/                @whans1996
 /frontend/src/utils/**/ncsPlanResult.*       @whans1996
 /frontend/src/router/routes/team.js          @whans1996

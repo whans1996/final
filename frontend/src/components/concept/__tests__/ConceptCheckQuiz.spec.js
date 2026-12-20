@@ -81,6 +81,12 @@ describe('ConceptCheckQuiz (WP-13a AC14)', () => {
     expect(wrapper.find('[data-action="check-add-review"]').exists()).toBe(false)
   })
 
+  it('UX-7 AC23 답하기 전에는 ○○가 이름을 가린 자리라는 한 줄 뜻이 보인다', async () => {
+    conceptsApi.fetchConceptCheck.mockResolvedValue(CHECK)
+    const wrapper = await mountQuiz()
+    expect(wrapper.get('[data-role="mask-hint"]').text()).toContain('이름을 가린 자리')
+  })
+
   it('ST-1 보기 글·가리지 않은 요약의 백틱은 코드로 보인다', async () => {
     conceptsApi.fetchConceptCheck.mockResolvedValue({
       ...CHECK,

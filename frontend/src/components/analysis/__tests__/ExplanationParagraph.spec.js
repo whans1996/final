@@ -6,6 +6,7 @@ import * as api from '@/api/analysisExplanations'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { apiError } from '@/views/__tests__/viewTestUtils'
 import { explanationsResponse, fileExplanation, levelsResponse } from './levelFixtures'
+import { codeSymbols } from '@/utils/symbolLines'
 
 vi.mock('@/api/analysisExplanations')
 
@@ -19,7 +20,10 @@ const P = (text, extra = {}) => ({
 })
 
 /** 원래 수준 JUNIOR 설명에 파일 12의 요약 문단을 넣고 그 수준을 보게 한다. */
-async function mountParagraph(paragraph, { mine = false, loggedIn = true, active = true } = {}) {
+async function mountParagraph(
+  paragraph,
+  { mine = false, loggedIn = true, active = true, props = {} } = {},
+) {
   setActivePinia(createPinia())
   api.fetchLevels.mockResolvedValue(levelsResponse())
   api.fetchExplanations.mockResolvedValue(
@@ -40,6 +44,7 @@ async function mountParagraph(paragraph, { mine = false, loggedIn = true, active
       field: 'summary',
       fallback: '상세의 원래 글',
       active,
+      ...props,
     },
     attachTo: document.body,
   })
@@ -67,6 +72,20 @@ describe('ExplanationParagraph (WP-6 I3 AC24 · C5 AC20)', () => {
     expect(text(wrapper)).toBe('AI 원문')
     await wrapper.find('[data-action="toggle-original"]').trigger('click')
     expect(text(wrapper)).toBe('고친 글')
+  })
+
+  it('UX-7 AC13 고치지 않은 문단의 고치기·틀렸어요 줄은 마우스를 올리거나 포커스할 때만 보이고, 고친 문단은 늘 보인다', async () => {
+    const { wrapper } = await mountParagraph(P('AI 원문'), { mine: true })
+    const actions = wrapper.get('[data-role="paragraph-actions"]')
+    expect(actions.classes()).toContain('group-hover/para:opacity-100')
+    expect(actions.classes()).toContain('group-focus-within/para:opacity-100')
+
+    const edited = await mountParagraph(P('고친 글', { edited: true, aiText: 'AI' }), {
+      mine: true,
+    })
+    expect(edited.wrapper.get('[data-role="paragraph-actions"]').classes()).not.toContain(
+      'group-hover/para:opacity-100',
+    )
   })
 
   it('AC24 주인은 그 자리에서 고치고 메모를 적어 저장한다', async () => {
@@ -208,5 +227,42 @@ describe('ExplanationParagraph (WP-6 I3 AC24 · C5 AC20)', () => {
     expect(text(wrapper)).toBe('상세의 원래 글')
     expect(wrapper.find('[data-action="edit-paragraph"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="report-paragraph"]').exists()).toBe(false)
+  })
+
+  it('UX-7 AC78 문단 속 사전 용어는 처음 한 번만 점선 밑줄 용어 버튼이 되고 글은 그대로 읽힌다', async () => {
+    const { wrapper } = await mountParagraph(P('컨트롤러가 API 요청을 받아요. API는 한 번만'))
+
+    const terms = wrapper.findAll('[data-text="paragraph"] [data-glossary]')
+    expect(terms.map((t) => t.attributes('data-glossary'))).toEqual(['컨트롤러', 'API'])
+    expect(text(wrapper)).toBe('컨트롤러가 API 요청을 받아요. API는 한 번만')
+  })
+
+  it('UX-7 AC57 코드에 있는 메서드 이름은 버튼이 되고 누르면 그 줄 번호를 알린다', async () => {
+    const symbols = codeSymbols(
+      'class A {\n  List<Todo> findAll() {\n    return repo.findAll();\n  }\n}\n',
+    )
+    const { wrapper } = await mountParagraph(
+      P('findAll()이 API로 목록을 돌려줘요. findAll은 한 번만'),
+      {
+        props: { symbols },
+      },
+    )
+
+    const buttons = wrapper.findAll('[data-action="goto-symbol"]')
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0].attributes('data-symbol')).toBe('findAll')
+    expect(buttons[0].text()).toBe('findAll()')
+    // 용어와 함께 쓴다
+    expect(wrapper.find('[data-glossary="API"]').exists()).toBe(true)
+    expect(text(wrapper)).toBe('findAll()이 API로 목록을 돌려줘요. findAll은 한 번만')
+
+    await buttons[0].trigger('click')
+    expect(wrapper.emitted('goto-line')).toEqual([[2]])
+  })
+
+  it('UX-7 AC57 코드가 없으면 메서드 이름 버튼이 없다', async () => {
+    const { wrapper } = await mountParagraph(P('findAll()이 목록을 돌려줘요'))
+
+    expect(wrapper.find('[data-action="goto-symbol"]').exists()).toBe(false)
   })
 })

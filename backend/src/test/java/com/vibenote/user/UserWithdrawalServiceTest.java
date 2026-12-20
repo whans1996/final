@@ -12,6 +12,7 @@ import com.vibenote.concept.myquestion.MyQuestionService;
 import com.vibenote.concept.note.ConceptNoteService;
 import com.vibenote.concept.selfexplain.SelfExplanationService;
 import com.vibenote.follow.FollowService;
+import com.vibenote.job.career.CareerGoalService;
 import com.vibenote.notification.NotificationService;
 import com.vibenote.team.TeamService;
 import com.vibenote.user.domain.User;
@@ -43,6 +44,7 @@ class UserWithdrawalServiceTest {
         MyQuestionService myQuestionService = mock(MyQuestionService.class);
         SelfExplanationService selfExplanationService = mock(SelfExplanationService.class);
         CodeQuestionService codeQuestionService = mock(CodeQuestionService.class);
+        CareerGoalService careerGoalService = mock(CareerGoalService.class);
 
         new UserWithdrawalService(
                         userService,
@@ -56,6 +58,7 @@ class UserWithdrawalServiceTest {
                         myQuestionService,
                         selfExplanationService,
                         codeQuestionService,
+                        careerGoalService,
                         new DemoProperties(java.util.List.of(), null))
                 .withdraw(1L, "vibe1234");
 
@@ -70,7 +73,8 @@ class UserWithdrawalServiceTest {
                         conceptNoteService,
                         myQuestionService,
                         selfExplanationService,
-                        codeQuestionService);
+                        codeQuestionService,
+                        careerGoalService);
         order.verify(userService).lockActiveMember(1L);
         order.verify(userService).markWithdrawn(1L);
         order.verify(authService).revokeAll(1L);
@@ -88,5 +92,7 @@ class UserWithdrawalServiceTest {
         order.verify(selfExplanationService).removeAllOf(1L);
         // WP-11 K2: 남의 분석에 한 코드 질문과 사용 기록도 지운다
         order.verify(codeQuestionService).removeAllOf(1L);
+        // UX-7 AC92: 취업 목표·채용 공고 본문도 지운다
+        order.verify(careerGoalService).removeAllOf(1L);
     }
 }

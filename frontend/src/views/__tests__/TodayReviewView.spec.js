@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { routes } from '@/router'
 import SelfExplainPanel from '@/components/concept/SelfExplainPanel.vue'
 import TodayReviewView from '@/views/reviewplan/TodayReviewView.vue'
+import { useAuthStore } from '@/stores/auth'
 import * as reviewPlansApi from '@/api/reviewPlans'
 import * as learningApi from '@/api/learning'
 import { apiError, mountAt } from './viewTestUtils'
@@ -40,8 +41,16 @@ function item(id, partial = {}) {
 }
 
 let wrapper
-async function open(path = '/review') {
-  ;({ wrapper } = await mountAt(TodayReviewView, path, { attachTo: document.body }))
+// 기존 테스트는 4버튼(주니어)을 본다. 입문 두 버튼은 UX-7 AC61 묶음
+async function open(path = '/review', level = 'JUNIOR') {
+  ;({ wrapper } = await mountAt(TodayReviewView, path, {
+    attachTo: document.body,
+    beforeNavigate: () =>
+      useAuthStore().setSession({
+        accessToken: 't',
+        user: { id: 1, nickname: 'n', level, role: 'USER' },
+      }),
+  }))
   await flushPromises()
   return wrapper
 }
@@ -293,6 +302,26 @@ describe('TodayReviewView (WP-7 AC10)', () => {
       expect(next.find('[data-action="empty-interview"]').exists()).toBe(interview)
     },
   )
+
+  it('UX-7 AC20 오늘 복습이 0이면 다음 복습 예고와 "새 개념 1장 배우기"가 보인다', async () => {
+    vi.mocked(reviewPlansApi.fetchTodayReview).mockResolvedValue({
+      today: '2026-12-20',
+      total: 0,
+      items: [],
+    })
+    vi.mocked(learningApi.fetchLearningSummary).mockResolvedValue({
+      continueQuizzes: [],
+      onboarding: { analyzed: true, quizzed: true, reviewed: true },
+      nextReview: { date: '2026-12-22', count: 2 },
+      nextConcept: { concept: { id: 35, name: '트랜잭션' } },
+    })
+    await open()
+
+    expect(wrapper.get('[data-message="next-review"]').text()).toBe(
+      '다음 복습은 12월 22일 · 2장이에요.',
+    )
+    expect(wrapper.get('[data-action="empty-new-concept"]').attributes('href')).toBe('/concepts/35')
+  })
 
   it('WP-7 AC10 불러오기에 실패하면 오류와 다시 시도를 보인다', async () => {
     vi.mocked(reviewPlansApi.fetchTodayReview).mockRejectedValue(
@@ -588,5 +617,40 @@ describe('TodayReviewView 앞면 가리기·내 코드 (NU-3 AC6)', () => {
     expect(back().get('[data-part="summary"]').text()).toBe('카드1 요약')
     expect(back().find('[data-action="open-my-code"]').exists()).toBe(false)
     expect(wrapper.find('[data-grade="GOOD"]').exists()).toBe(true)
+  })
+})
+
+describe('TodayReviewView 입문 두 버튼 (UX-7 AC61)', () => {
+  it('UX-7 AC61 입문 사용자는 "다시 볼래요"(AGAIN)·"알겠어요"(GOOD) 두 버튼이고 같은 평가 API를 부른다', async () => {
+    await open('/review', 'BEGINNER')
+
+    const buttons = wrapper.findAll('[data-grade]')
+    expect(buttons.map((b) => b.attributes('data-grade'))).toEqual(['AGAIN', 'GOOD'])
+    expect(buttons[0].text()).toContain('다시 볼래요')
+    expect(buttons[1].text()).toContain('알겠어요')
+    expect(wrapper.get('[data-message="grade-hint"]').text()).toContain('1·2 키')
+
+    await buttons[1].trigger('click')
+    await flushPromises()
+    expect(reviewPlansApi.gradeReviewPlan).toHaveBeenCalledWith(1, 'GOOD')
+    expect(wrapper.get('[data-undo]').text()).toContain('"알겠어요"를 골랐어요')
+
+    key('1', 'Digit1')
+    await flushPromises()
+    expect(reviewPlansApi.gradeReviewPlan).toHaveBeenLastCalledWith(2, 'AGAIN')
+  })
+
+  it('UX-7 AC61 주니어·숙련은 지금 4버튼 그대로다', async () => {
+    for (const level of ['JUNIOR', 'SENIOR']) {
+      await open('/review', level)
+      expect(wrapper.findAll('[data-grade]').map((b) => b.attributes('data-grade'))).toEqual([
+        'AGAIN',
+        'HARD',
+        'GOOD',
+        'EASY',
+      ])
+      wrapper.unmount()
+      wrapper = null
+    }
   })
 })

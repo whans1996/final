@@ -16,7 +16,8 @@ const props = defineProps({
   /** 고른 능력단위 코드. 없으면 빈 문자열 */
   modelValue: { type: String, default: '' },
   /** 절 제목 (K-2b 복습 계획 "능력단위로 담기"는 "능력단위 고르기") */
-  title: { type: String, default: '능력단위로 찾기' },
+  // UX-7 AC22: 입문자에게 낯선 "능력단위" 대신 "직무로 찾기" (주소 ?ncsUnit=·칩 이름은 그대로)
+  title: { type: String, default: '직무로 찾기' },
   /** 접을 수 있는 절(<details>)로 그린다 (NU-3 AC24 카드 목록) */
   collapsible: { type: Boolean, default: false },
 })

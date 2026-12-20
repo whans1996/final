@@ -905,7 +905,7 @@ describe('ConceptDetailView (NU-1f AC-F1·AC-F5)', () => {
 
   const sectionsIn = (el) => el.findAll('[data-section]').map((s) => s.attributes('data-section'))
 
-  it('NU1f AC-F1 본문은 1024 이상 2열: 왼쪽 학습(수준별 설명·예제·확인 문항·리뷰), 오른쪽 aside(복습·등장 위치·NCS·관련·출처)', async () => {
+  it('NU1f AC-F1·UX-7 AC77 본문은 1024 이상 2열: 왼쪽 학습(설명·예제·확인 문항·복습·내 코드·리뷰 순), 오른쪽 aside(NCS·관련·출처)', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(full())
     const { wrapper } = await mountDetail()
 
@@ -915,22 +915,26 @@ describe('ConceptDetailView (NU-1f AC-F1·AC-F5)', () => {
     const aside = columns.get('aside')
     expect(aside.attributes('aria-label')).toBe('이 카드와 나')
     expect(sectionsIn(learn)).toEqual(
-      expect.arrayContaining(['body', 'example', 'check', 'reviews']),
+      expect.arrayContaining(['body', 'example', 'check', 'review-plan', 'appearances', 'reviews']),
     )
-    expect(sectionsIn(aside)).toEqual(['review-plan', 'appearances', 'ncs', 'related', 'reference'])
-    expect(sectionsIn(learn)).not.toContain('appearances')
+    expect(sectionsIn(aside)).toEqual(['ncs', 'related', 'reference'])
+    // UX-7 AC77: 확인 문항 → 복습에 담기 → 내 코드 → 리뷰 순서
+    const order = sectionsIn(learn)
+    expect(order.indexOf('check')).toBeLessThan(order.indexOf('review-plan'))
+    expect(order.indexOf('review-plan')).toBeLessThan(order.indexOf('appearances'))
+    expect(order.indexOf('appearances')).toBeLessThan(order.indexOf('reviews'))
     // 복습 상자에 복습 버튼과 "이 카드로 글쓰기"가 함께 있다
-    const plan = aside.get('[data-section="review-plan"]')
+    const plan = learn.get('[data-section="review-plan"]')
     expect(plan.get('h2').text()).toBe('복습')
     expect(plan.find('[data-action="login-to-review"]').exists()).toBe(true)
     expect(plan.find('[data-action="write-post"]').exists()).toBe(true)
     // 등장 위치는 ■ 코드로 확인 표시가 붙는다
-    expect(aside.get('[data-section="appearances"] [data-grade="CODE"]').text()).toContain(
+    expect(learn.get('[data-section="appearances"] [data-grade="CODE"]').text()).toContain(
       '코드로 확인',
     )
   })
 
-  it('NU1f AC-F5 상세 h1은 카드 이름이고, 회원의 "복습에 추가"는 aside 복습 상자 안에 하나뿐이다', async () => {
+  it('NU1f AC-F5 상세 h1은 카드 이름이고, 회원의 "복습에 추가"는 복습 상자 안에 하나뿐이다 (UX-7 AC77: 학습 열)', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(full())
     const { wrapper } = await mountAt(ConceptDetailView, '/concepts/57', { beforeNavigate: login })
     await flushPromises()
@@ -939,7 +943,53 @@ describe('ConceptDetailView (NU-1f AC-F1·AC-F5)', () => {
     const buttons = wrapper.findAll('[data-action="add-review-plan"]')
     expect(buttons).toHaveLength(1)
     expect(
-      wrapper.get('aside [data-section="review-plan"]').element.contains(buttons[0].element),
+      wrapper
+        .get('[data-column="learn"] [data-section="review-plan"]')
+        .element.contains(buttons[0].element),
     ).toBe(true)
+  })
+})
+
+describe('ConceptDetailView 그림·실무·면접·내 수준 요약 (UX-7)', () => {
+  it('AC76 맨 위는 내 수준 요약이고 사전식 정의는 "정확한 정의" 접기 안이다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({
+        viewerLevel: 'BEGINNER',
+        levels: [
+          { level: 'BEGINNER', summary: '입문 한 줄', body: '입문 본문' },
+          { level: 'JUNIOR', summary: '주니어 한 줄', body: null },
+        ],
+      }),
+    )
+    const { wrapper } = await mountDetail()
+    expect(wrapper.get('[data-field="level-summary"]').text()).toBe('입문 한 줄')
+    const fold = wrapper.get('details[data-fold="definition"]')
+    expect(fold.get('summary').text()).toBe('정확한 정의')
+    expect(fold.text()).toContain('JWT는 서명한 토큰이다.')
+  })
+
+  it('AC68·AC73 그림·실무·면접 칸은 값이 있을 때만 보이고 그림은 설명 바로 아래다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({
+        levels: [{ level: 'JUNIOR', summary: '주니어 요약', body: '주니어 본문' }],
+        diagram: 'flowchart LR\n  A[로그인] --> B[토큰]',
+        practiceNote: '- 만료는 짧게',
+        interviewNote: '- **Q. 세션과 차이?**',
+      }),
+    )
+    const { wrapper } = await mountDetail()
+    const order = wrapper
+      .get('[data-column="learn"]')
+      .findAll('[data-section]')
+      .map((s) => s.attributes('data-section'))
+    expect(order.indexOf('diagram')).toBe(order.indexOf('body') + 1)
+    expect(wrapper.find('[data-section="diagram"] svg[role="img"]').exists()).toBe(true)
+    expect(wrapper.get('[data-section="practice"]').text()).toContain('만료는 짧게')
+    expect(wrapper.get('[data-section="interview"] h2').text()).toBe('면접에서 이렇게 물어요')
+
+    conceptsApi.fetchConcept.mockResolvedValue(detail({}))
+    const { wrapper: plain } = await mountDetail()
+    expect(plain.find('[data-section="diagram"]').exists()).toBe(false)
+    expect(plain.find('[data-section="practice"]').exists()).toBe(false)
   })
 })

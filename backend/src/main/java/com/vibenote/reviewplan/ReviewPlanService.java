@@ -914,6 +914,12 @@ public class ReviewPlanService {
         return mapper.findDueCounts(today);
     }
 
+    /** 오늘 다음으로 잡힌 복습 날짜와 그날 공개 카드 수, 없으면 null (UX-7 AC19·AC20). */
+    @Transactional(readOnly = true)
+    public com.vibenote.reviewplan.domain.NextReview findNextReview(long userId) {
+        return mapper.findNextReview(userId, today());
+    }
+
     /** 공개 카드의 TODO 중 {@code before} 전날까지 잡힌 수 (WP-7 AC25). */
     @Transactional(readOnly = true)
     public int countTodoBefore(long userId, LocalDate before) {

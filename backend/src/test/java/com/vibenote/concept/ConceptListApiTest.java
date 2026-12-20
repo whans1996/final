@@ -220,6 +220,21 @@ class ConceptListApiTest extends IntegrationTestBase {
     }
 
     @Test
+    void UX7_AC16_목록_항목은_입문_요약을_함께_주고_없으면_null이다() throws Exception {
+        long id = insert(Card.published("zqux16 카드"));
+        jdbc.update("UPDATE concepts SET summary_beginner = ? WHERE id = ?", "쉬운 한 줄", id);
+        insert(Card.published("zqux16 요약없음"));
+
+        list("keyword=zqux16")
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.items[?(@.name=='zqux16 카드')].summaryBeginner").value("쉬운 한 줄"))
+                .andExpect(
+                        jsonPath("$.items[?(@.name=='zqux16 요약없음')].summaryBeginner")
+                                .value(org.hamcrest.Matchers.contains((Object) null)));
+    }
+
+    @Test
     void AC3_대소문자를_무시하고_앞뒤_공백은_trim한다() throws Exception {
         insert(Card.published("ZQA3CASE 카드"));
 

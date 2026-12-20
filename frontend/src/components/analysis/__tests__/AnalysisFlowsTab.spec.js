@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { RouterLinkStub, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
 import * as analysesApi from '@/api/analyses'
@@ -59,7 +59,10 @@ function doneFlows(n) {
 }
 
 async function mountTab(props = {}) {
-  const wrapper = mount(AnalysisFlowsTab, { props: { analysisId: 42, apis, ...props } })
+  const wrapper = mount(AnalysisFlowsTab, {
+    props: { analysisId: 42, apis, ...props },
+    global: { stubs: { RouterLink: RouterLinkStub } },
+  })
   await flushPromises()
   return wrapper
 }
@@ -473,6 +476,13 @@ describe('AnalysisFlowsTab 읽기 전용 (F-19 AC14)', () => {
 
     expect(wrapper.text()).toContain('아직 만든 실행 흐름이 없어요.')
     expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0)
+  })
+
+  it('UX-7 AC65 흐름이 없으면 지도 따라 읽기로 안내한다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    const wrapper = await mountTab()
+    const link = wrapper.getComponent('[data-action="empty-tour"]')
+    expect(link.props('to')).toEqual({ query: { tab: 'structure', tour: '1' } })
   })
 })
 
@@ -966,5 +976,43 @@ describe('AnalysisFlowsTab 흐름 삭제 (WP-5 AC27)', () => {
       expect(wrapper.emitted('select-flow')).toEqual([[9, { step: null, replace: false }]])
       wrapper.unmount()
     })
+  })
+})
+
+describe('AnalysisFlowsTab API 고르기 (UX-7 AC44)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+  const many = [
+    { method: 'DELETE', path: '/api/studies/{id}' },
+    { method: 'GET', path: '/api/studies' },
+    { method: 'POST', path: '/api/auth/login' },
+    { method: 'GET', path: '/api/members/me' },
+    { method: 'PUT', path: '/api/members/me' },
+    { method: 'GET', path: '/api/studies/{id}' },
+  ]
+
+  it('AC44 검색 칸·첫 경로 조각 묶음·추천 3개가 있고 추천을 누르면 정상 경로가 골라진다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    const wrapper = await mountTab({ apis: many })
+    expect(wrapper.findAll('[data-api-group]').map((g) => g.text())).toEqual([
+      'studies',
+      'auth',
+      'members',
+    ])
+    const rec = wrapper.findAll('[data-recommended]')
+    expect(rec.map((b) => b.attributes('data-recommended'))).toEqual([
+      'GET /api/studies',
+      'GET /api/members/me',
+      'POST /api/auth/login',
+    ])
+    await rec[0].trigger('click')
+    expect(checkbox(wrapper, 'GET /api/studies').element.checked).toBe(true)
+
+    await wrapper.get('[data-role="api-search"]').setValue('login')
+    expect(wrapper.findAll('[data-api-row]')).toHaveLength(1)
+    await wrapper.get('[data-role="api-search"]').setValue('없는것')
+    expect(wrapper.get('[data-message="no-api-match"]').text()).toContain('없는것')
   })
 })

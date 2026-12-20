@@ -145,7 +145,8 @@ async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
   // 범례는 접혀 있어(UC-4 M4) 펼쳐서 본다. NU-2 AC6부터 mock 흐름 단계도 이 분석 파일을 가리켜 보통 범례 쪽이다
   // AX-1 AC18: 코드 지도 기본 보기는 층 지도라 흐름 겹치기가 있는 "파일 관계" 보기로 바꾼다
   await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=structure`);
-  await page.locator('[role=tab][data-view=graph]').click();
+  await page.locator('[data-role=other-views] summary').click(); // UX-7 AC38: 폴더로 보기는 "다른 보기 ▾" 안
+  await page.locator('[data-role=other-views] [data-view=graph]').click();
   const overlay = page.locator('[data-e2e=flow-overlay]');
   await overlay.waitFor();
   const flowValue = await overlay.locator('option:not([value=""])').first().getAttribute('value');
@@ -159,7 +160,11 @@ async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
   await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=files`);
   const summarySel = '[data-section=file-detail] [data-paragraph=summary] [data-text=paragraph]';
   await page.locator('[data-file-id]').first().click();
-  // AU-1 AC30: AI 설명은 기본으로 펼쳐져 있다 ("내 말로 설명하기"는 그 아래 선택 칸)
+  // AU-1 AC30: AI 설명은 기본으로 펼쳐져 있다 ("내 말로 설명하기"는 그 아래 선택 칸).
+  // UX-7 AC56: 입문·주니어 내 분석은 해설 전에 "먼저 내 말로 써 보기 / 바로 보기"를 고른다 (분석마다 기억) → 시연은 바로 보기
+  const showExplain = page.locator('[data-section=explain-gate] [data-action=show-explain]');
+  await page.locator(`${summarySel}, [data-section=explain-gate] [data-action=show-explain]`).first().waitFor();
+  if (await showExplain.count()) await showExplain.first().click();
   await page.locator(summarySel).first().waitFor();
   const original = (await page.locator(summarySel).first().textContent()).trim();
   // AX-1 AC40: 수준 3칸은 머리 한 줄 바의 ▾ 안에 있다
@@ -436,6 +441,9 @@ const FINALE = {
       return;
     }
     await page.goto(`${ctx.base}/analyses/${ctx.finale}?tab=structure`);
+    // UX-7 AC28 (B4): 기본 보기(공부용 지도)에는 흐름 겹치기가 없어 장면 3처럼 "파일 관계" 보기로 바꾼다
+    await page.locator('[data-role=other-views] summary').click(); // UX-7 AC38: 폴더로 보기는 "다른 보기 ▾" 안
+    await page.locator('[data-role=other-views] [data-view=graph]').click();
     const overlay = page.locator('[data-e2e=flow-overlay]');
     await overlay.waitFor();
     const flowValue = await overlay.locator('option:not([value=""])').first().getAttribute('value');

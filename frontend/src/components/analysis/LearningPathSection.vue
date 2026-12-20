@@ -2,7 +2,7 @@
 // UC-8 L2 개념 탭 맨 위 "학습 경로". 이 분석의 개념과 그 선수 개념을 선수 관계 순서로 보인다.
 // 다음에 배울 단계(첫 비학습)에만 형광펜과 "이 개념부터 보기". 상태는 글자로(✓ 학습함·읽음·아직).
 // AU-1 AC35: 번호는 하나(경로 순서 order)만 보인다. 선수 깊이(stage)는 따로 적지 않는다. "n개 학습함"은 퀴즈를 맞히거나 복습을 끝낸 개념만 센다(BE).
-// 앞 8단계를 보이고 나머지는 "나머지 n단계 보기"로 연다. 빈 경로·읽기 실패면 구획을 그리지 않는다 (개념 목록은 그대로, spec AC6)
+// 앞 5단계(UX-7 AC14)를 보이고 나머지는 "나머지 n단계 보기"로 연다. 빈 경로·읽기 실패면 구획을 그리지 않는다 (개념 목록은 그대로, spec AC6)
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchLearningPath } from '@/api/analyses'
@@ -17,7 +17,8 @@ const props = defineProps({
 const emit = defineEmits(['select-file'])
 
 /** 처음 보이는 단계 수 */
-const VISIBLE = 8
+// UX-7 AC14: 입문자가 한눈에 볼 만큼 앞 5단계만 펼친다
+const VISIBLE = 5
 
 const path = ref(null)
 
@@ -34,6 +35,10 @@ const steps = computed(() => path.value?.steps ?? [])
 const shown = computed(() => (showAll.value ? steps.value : steps.value.slice(0, VISIBLE)))
 const hiddenCount = computed(() => steps.value.length - shown.value.length)
 
+// UX-7 AC15 (B2): "n개 학습함"은 아래 단계 표시와 같은 기준(단계 status LEARNED)으로 센다.
+// BE learned는 경로 밖 개념까지 세어 "1개 학습함인데 모두 아직"이 나왔다
+const learnedCount = computed(() => steps.value.filter((s) => s.status === 'LEARNED').length)
+
 const STATUS = { LEARNED: '✓ 학습함', READ: '읽음', TODO: '아직' }
 
 function isNext(step) {
@@ -46,7 +51,7 @@ function isNext(step) {
     <header class="flex flex-wrap items-baseline gap-x-3">
       <h3 class="m-0 text-base font-bold">학습 경로</h3>
       <p class="m-0 text-sm text-text-muted" data-role="path-progress">
-        {{ path.total }}단계 중 {{ path.learned }}개 학습함
+        {{ steps.length }}단계 중 {{ learnedCount }}개 학습함
       </p>
     </header>
     <p class="m-0 text-sm text-text-muted">선수 개념부터 순서대로 보면 이 코드가 쉬워져요.</p>

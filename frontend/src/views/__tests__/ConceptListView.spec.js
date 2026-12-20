@@ -366,7 +366,7 @@ describe('ConceptListView 능력단위·내 수준 먼저 (K-2a AC13·AC14)', ()
   it('AC13 위에 "능력단위로 찾기"가 있고 칩을 누르면 ?ncsUnit= 쿼리로 목록을 거른다', async () => {
     const { wrapper, router } = await mountAs('/concepts?category=java')
 
-    expect(wrapper.text()).toContain('능력단위로 찾기')
+    expect(wrapper.text()).toContain('직무로 찾기')
     await wrapper.find('[data-role="ncs-unit"]').trigger('click')
     await flushPromises()
 
@@ -726,7 +726,7 @@ describe('ConceptListView 한 줄 필터·접힘 (NU-3 AC24)', () => {
 
     const details = wrapper.get('details[data-role="ncs-picker"]')
     expect(details.attributes('open')).toBeUndefined()
-    expect(details.get('summary').text()).toContain('능력단위로 찾기')
+    expect(details.get('summary').text()).toContain('직무로 찾기')
     expect(details.findAll('[data-role="ncs-subclass"]').length).toBeGreaterThan(0)
     expect(details.findAll('[data-role="ncs-unit"]').length).toBeGreaterThan(0)
     // 필터 줄 다음, 카드 격자 앞

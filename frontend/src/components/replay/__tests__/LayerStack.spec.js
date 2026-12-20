@@ -21,7 +21,7 @@ describe('LayerStack (NU-1e AC-E4)', () => {
 
   it('NU1e AC-E4 utils/layers 라벨의 판 4장을 쌓고, 다른 층(도메인 등) 단계에서는 지금 위치가 없다', () => {
     const { layers, current } = stackOf(steps, 1)
-    expect(layers.map((l) => l.name)).toEqual(['설정', '컨트롤러', '서비스', '매퍼(DB)'])
+    expect(layers.map((l) => l.name)).toEqual(['설정·보안', 'API 입구', '업무 처리', '데이터 접근'])
     expect(stackOf(steps, 3).current).toBeNull()
     expect(layers[1].files).toEqual(['ArticleController.java'])
     expect(current).toEqual({ layer: 1, file: 'ArticleController.java' })
@@ -33,9 +33,11 @@ describe('LayerStack (NU-1e AC-E4)', () => {
     const wrapper = mount(LayerStack, { props: { steps, index: 2 } })
     expect(wrapper.attributes('aria-hidden')).toBe('true')
     expect(wrapper.find('[data-current="true"]').text()).toBe('ArticleService.java')
-    expect(wrapper.find('[data-role="request-dot"]').attributes('data-layer-at')).toBe('서비스')
+    expect(wrapper.find('[data-role="request-dot"]').attributes('data-layer-at')).toBe('업무 처리')
     await wrapper.setProps({ index: 4 })
-    expect(wrapper.find('[data-role="request-dot"]').attributes('data-layer-at')).toBe('매퍼(DB)')
+    expect(wrapper.find('[data-role="request-dot"]').attributes('data-layer-at')).toBe(
+      '데이터 접근',
+    )
   })
 
   it('NU1e AC-G3 동작 줄이기면 요청 점이 옮겨 가는 전환 없이 그 층에 있다', () => {

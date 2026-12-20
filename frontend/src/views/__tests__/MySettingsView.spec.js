@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import { authGuard, routes } from '@/router'
 import { apiError, mountAt } from './viewTestUtils'
 import * as jobsApi from '@/api/jobs'
+import * as careerApi from '@/api/career'
 import { jobs } from '@/components/job/__tests__/fixtures'
 import {
   REDUCED,
@@ -17,6 +18,7 @@ import {
 
 vi.mock('@/api/users')
 vi.mock('@/api/jobs')
+vi.mock('@/api/career')
 
 const ME = {
   id: 1,
@@ -314,129 +316,142 @@ describe('MySettingsView 절 구성·탈퇴 확인창 (WP-13b AC6)', () => {
   })
 })
 
-describe('MySettingsView 희망 직무 (WP-8 AC21)', () => {
+describe('MySettingsView 희망 직무·채용 공고 (UX-7 AC81·AC82, WP-8 AC21 대체)', () => {
+  const GOAL = {
+    set: true,
+    jobRole: 'DATA',
+    jobRoleName: '데이터',
+    ncsJob: 'DB',
+    company: '왜이코드',
+    postingText: 'SQL 경험',
+    interviewDate: null,
+    updatedAt: '2026-12-20T10:00:00',
+  }
+
   beforeEach(() => {
     vi.resetAllMocks()
     jobsApi.fetchJobs.mockResolvedValue(jobs())
+    careerApi.fetchCareerGoal.mockResolvedValue(GOAL)
   })
 
   const section = (wrapper) => wrapper.find('form[data-form="desired-job"]')
 
-  it('AC21 6개 직무 + "정하지 않음"을 라디오 행으로 보이고 지금 희망 직무를 고른 상태로 시작한다', async () => {
-    usersApi.fetchMe.mockResolvedValue({ ...ME, desiredJob: 'DB' })
-    const { wrapper } = await mountAt(MySettingsView, '/me/settings', { beforeNavigate: login })
-    await flushPromises()
-
-    const radios = section(wrapper).findAll('input[type="radio"]')
-    expect(radios).toHaveLength(7)
-    expect(section(wrapper).find('[data-job-option="DB"] input').element.checked).toBe(true)
-    expect(section(wrapper).find('[data-job-option="DB"]').text()).toContain(
-      'DB엔지니어링 한 줄 설명',
-    )
-  })
-
-  it('AC21 고르고 저장하면 desiredJob만 PATCH로 보내고, "정하지 않음"은 ""로 지운다', async () => {
+  it('UX-7 AC81 채용 직무명 5개를 라디오 행으로 보이고 지금 직무를 고른 상태로 시작한다', async () => {
     const { wrapper } = await mountSettings()
-    usersApi.updateMe.mockResolvedValueOnce({ ...ME, desiredJob: 'UI_UX' })
 
-    await section(wrapper).find('[data-job-option="UI_UX"] input').setValue(true)
-    await section(wrapper).trigger('submit')
-    await flushPromises()
-
-    expect(usersApi.updateMe).toHaveBeenCalledWith({ desiredJob: 'UI_UX' })
-    expect(section(wrapper).find('[data-message="desired-job-saved"]').exists()).toBe(true)
-
-    usersApi.updateMe.mockResolvedValueOnce({ ...ME, desiredJob: null })
-    await section(wrapper).find('[data-job-option=""] input').setValue(true)
-    await section(wrapper).trigger('submit')
-    await flushPromises()
-
-    expect(usersApi.updateMe).toHaveBeenLastCalledWith({ desiredJob: '' })
+    const options = section(wrapper).findAll('[data-job-option]')
+    expect(options.map((o) => o.find('strong').text())).toEqual([
+      '백엔드',
+      '프론트엔드',
+      '풀스택',
+      '데이터',
+      '아직 모름',
+    ])
+    expect(section(wrapper).find('[data-job-option="DATA"] input').element.checked).toBe(true)
+    expect(section(wrapper).find('input[name="company"]').element.value).toBe('왜이코드')
+    expect(section(wrapper).find('textarea[name="postingText"]').element.value).toBe('SQL 경험')
+    expect(section(wrapper).text()).not.toContain('APP_SW')
   })
 
-  it('AC21 저장이 실패하면 서버 message를 보여 준다', async () => {
+  it('UX-7 AC82 공고 칸은 5,000자 상한과 글자 수를 보인다', async () => {
     const { wrapper } = await mountSettings()
-    usersApi.updateMe.mockRejectedValue(
-      apiError(400, {
-        code: 'COMMON_400',
-        message: '입력값이 올바르지 않아요.',
-        details: {
-          desiredJob: '희망 직무는 APP_SW·DB·SECURITY·UI_UX·ARCHITECTURE·TEST 중 하나예요.',
-        },
-      }),
-    )
+    const area = section(wrapper).find('textarea[name="postingText"]')
 
-    await section(wrapper).find('[data-job-option="DB"] input').setValue(true)
-    await section(wrapper).trigger('submit')
-    await flushPromises()
-
-    expect(section(wrapper).find('[role="alert"]').text()).toBe('입력값이 올바르지 않아요.')
+    expect(area.attributes('maxlength')).toBe('5000')
+    await area.setValue('가'.repeat(1234))
+    expect(section(wrapper).find('[data-role="posting-count"]').text()).toBe('1,234 / 5,000자')
   })
 
-  it('AC21 정보 수정 저장은 그대로 닉네임·소개·수준만 보낸다', async () => {
-    const { wrapper } = await mountSettings()
-    usersApi.updateMe.mockResolvedValue({ ...ME, desiredJob: null })
-
-    await section(wrapper).find('[data-job-option="DB"] input').setValue(true)
-    await saveProfile(wrapper)
-
-    expect(usersApi.updateMe).toHaveBeenCalledWith({
-      nickname: ME.nickname,
-      bio: ME.bio,
-      level: ME.level,
-    })
-  })
-
-  it('AU-1 AC62 저장 버튼은 하나이고, 누르면 정보 수정과 바뀐 절(희망 직무)만 저장한다', async () => {
+  it('UX-7 AC81 AC82 저장 버튼 하나로 바뀐 직무·회사·공고를 PUT으로 보낸다 (빈 칸은 null)', async () => {
     const { wrapper } = await mountSettings()
     usersApi.updateMe.mockImplementation(async (body) => ({ ...ME, ...body }))
+    careerApi.saveCareerGoal.mockResolvedValue({ ...GOAL, jobRole: 'BACKEND', company: null })
 
-    expect(wrapper.findAll('[data-action="save-settings"]')).toHaveLength(1)
     expect(wrapper.find('[data-action="save-desired-job"]').exists()).toBe(false)
-    expect(wrapper.find('[data-action="save-learning-goal"]').exists()).toBe(false)
-
-    await section(wrapper).find('[data-job-option="DB"] input').setValue(true)
+    await section(wrapper).find('[data-job-option="BACKEND"] input').setValue(true)
+    await section(wrapper).find('input[name="company"]').setValue('  ')
     await wrapper.get('[data-action="save-settings"]').trigger('click')
     await flushPromises()
 
+    expect(careerApi.saveCareerGoal).toHaveBeenCalledWith({
+      jobRole: 'BACKEND',
+      company: null,
+      postingText: 'SQL 경험',
+    })
+    // 정보 수정은 그대로 닉네임·소개·수준만 보낸다 (희망 직무는 PATCH로 보내지 않는다)
     expect(usersApi.updateMe.mock.calls.map(([body]) => Object.keys(body).sort())).toEqual([
       ['bio', 'level', 'nickname'],
-      ['desiredJob'],
     ])
     expect(wrapper.find('[data-message="profile-saved"]').text()).toBe('저장했어요.')
   })
 
-  it('AU-1 AC62 정보 수정이 입력 오류로 실패하면 바뀐 희망 직무도 저장하지 않는다', async () => {
+  it('UX-7 AC81 바꾸지 않았으면 직무 절은 저장하지 않는다', async () => {
     const { wrapper } = await mountSettings()
     usersApi.updateMe.mockImplementation(async (body) => ({ ...ME, ...body }))
 
-    await wrapper.find('input[name="nickname"]').setValue('!')
-    await section(wrapper).find('[data-job-option="DB"] input').setValue(true)
     await wrapper.get('[data-action="save-settings"]').trigger('click')
     await flushPromises()
 
-    expect(usersApi.updateMe).not.toHaveBeenCalled()
-    expect(wrapper.find('[data-message="profile-saved"]').exists()).toBe(false)
+    expect(careerApi.saveCareerGoal).not.toHaveBeenCalled()
   })
 
-  it('AU-1 AC62 바뀐 희망 직무 저장이 실패하면 "저장했어요"를 보이지 않는다 (Codex #549)', async () => {
-    const { wrapper } = await mountSettings()
-    usersApi.updateMe.mockImplementation(async (body) => {
-      if ('desiredJob' in body) throw apiError(500, { code: 'COMMON_500', message: '서버 오류' })
-      return { ...ME, ...body }
+  it('UX-7 AC81 직무를 고르지 않고 공고만 넣으면 직무를 고르라고 하고 저장하지 않는다', async () => {
+    careerApi.fetchCareerGoal.mockResolvedValue({
+      ...GOAL,
+      set: false,
+      jobRole: null,
+      company: null,
+      postingText: null,
     })
+    const { wrapper } = await mountSettings()
+    usersApi.updateMe.mockImplementation(async (body) => ({ ...ME, ...body }))
 
-    await section(wrapper).find('[data-job-option="DB"] input').setValue(true)
+    await section(wrapper).find('textarea[name="postingText"]').setValue('Spring')
     await wrapper.get('[data-action="save-settings"]').trigger('click')
     await flushPromises()
 
-    expect(usersApi.updateMe).toHaveBeenCalledTimes(2)
-    expect(section(wrapper).find('[role="alert"]').text()).toContain('서버 오류')
+    expect(careerApi.saveCareerGoal).not.toHaveBeenCalled()
+    expect(section(wrapper).find('[data-error="jobRole"]').text()).toBe('희망 직무를 골라 주세요.')
     expect(wrapper.find('[data-message="profile-saved"]').exists()).toBe(false)
   })
 
-  it('AC21 직무 목록을 불러오지 못하면 이 절에만 에러와 다시 시도를 보인다', async () => {
-    jobsApi.fetchJobs.mockRejectedValueOnce(
+  it('UX-7 AC82 저장이 실패하면 서버 message와 필드 사유를 보이고 "저장했어요"를 보이지 않는다', async () => {
+    const { wrapper } = await mountSettings()
+    usersApi.updateMe.mockImplementation(async (body) => ({ ...ME, ...body }))
+    careerApi.saveCareerGoal.mockRejectedValue(
+      apiError(400, {
+        code: 'COMMON_400',
+        message: '입력값이 올바르지 않아요.',
+        details: { company: '목표 회사는 100자 이하로 입력하세요.' },
+      }),
+    )
+
+    await section(wrapper).find('input[name="company"]').setValue('다른 회사')
+    await wrapper.get('[data-action="save-settings"]').trigger('click')
+    await flushPromises()
+
+    expect(section(wrapper).find('[role="alert"]').text()).toBe('입력값이 올바르지 않아요.')
+    expect(section(wrapper).find('[data-field="company"]').text()).toContain('100자 이하')
+    expect(wrapper.find('[data-message="profile-saved"]').exists()).toBe(false)
+  })
+
+  it('UX-7 AC82 "공고 지우기"는 DELETE로 회사·공고를 바로 지운다', async () => {
+    const { wrapper } = await mountSettings()
+    careerApi.clearCareerPosting.mockResolvedValue({ ...GOAL, company: null, postingText: null })
+
+    await section(wrapper).find('[data-action="clear-posting"]').trigger('click')
+    await flushPromises()
+
+    expect(careerApi.clearCareerPosting).toHaveBeenCalledTimes(1)
+    expect(section(wrapper).find('textarea[name="postingText"]').element.value).toBe('')
+    expect(section(wrapper).find('[data-message="desired-job-saved"]').text()).toBe(
+      '공고를 지웠어요.',
+    )
+    expect(section(wrapper).find('[data-action="clear-posting"]').exists()).toBe(false)
+  })
+
+  it('UX-7 AC82 목표를 불러오지 못하면 이 절에만 에러와 다시 시도를 보인다', async () => {
+    careerApi.fetchCareerGoal.mockRejectedValueOnce(
       apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
     )
     const { wrapper } = await mountSettings()
@@ -446,7 +461,7 @@ describe('MySettingsView 희망 직무 (WP-8 AC21)', () => {
 
     await section(wrapper).find('[role="alert"] button').trigger('click')
     await flushPromises()
-    expect(section(wrapper).findAll('input[type="radio"]')).toHaveLength(7)
+    expect(section(wrapper).findAll('input[type="radio"]')).toHaveLength(5)
   })
 })
 

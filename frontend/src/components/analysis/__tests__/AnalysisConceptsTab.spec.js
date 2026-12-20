@@ -227,6 +227,16 @@ describe('AnalysisConceptsTab 연결 숨기기·직접 연결 (WP-7b AC28)', () 
     expect(wrapper.find('[data-section="link-concept"]').exists()).toBe(false)
   })
 
+  it('UX-7 AC17 주인의 빼기 버튼은 "이 개념 빼기"다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [item({ source: 'AI' })],
+      pendingCount: 0,
+      hiddenConcepts: [],
+    })
+    const wrapper = await mountOwnerTab()
+    expect(wrapper.get('[data-action="hide-concept"]').text()).toBe('이 개념 빼기')
+  })
+
   it('WP-7b AC28 주인이 숨기기를 누르면 PATCH하고 받은 탭으로 바꾸며, 숨긴 연결에서 되살린다', async () => {
     analysesApi.fetchAnalysisConcepts.mockResolvedValue({
       items: [item({ source: 'AI' })],

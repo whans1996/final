@@ -62,7 +62,12 @@ const ADOPTED = [
   'views/reviewplan/ReviewPlanView.vue',
   // A 영역 (WP-8)
   'components/job/JobMapPanel.vue',
-  'components/job/DesiredJobForm.vue',
+  'components/job/CareerGoalForm.vue',
+  // UX-7
+  'components/dashboard/CareerReadinessPanel.vue',
+  'components/concept/ConceptTrackRow.vue',
+  'views/concept/ConceptTrackView.vue',
+  'components/analysis/PracticeTasks.vue',
   'components/job/useJobFocus.js',
 ]
 

@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../common.mjs';
-import { CHECKED_LANGS, DIFFICULTIES, FRONT_KEYS, LEVEL_SECTIONS, OPTIONAL_FRONT_KEYS, SECTIONS, UNCHECKED_LANGS, toRow } from './card.mjs';
+import { CHECKED_LANGS, DIFFICULTIES, EXTRA_SECTIONS, FRONT_KEYS, LEVEL_SECTIONS, OPTIONAL_FRONT_KEYS, SECTIONS, UNCHECKED_LANGS, toRow } from './card.mjs';
+// UX-7 AC70: 카드 화면이 그리는 것과 같은 파서로 그림을 검사한다 (순수 ESM 파일)
+import { parseDiagram } from '../../../frontend/src/utils/miniDiagram.js';
 import { prereqProblems } from './prereq.mjs';
 
 export const SEED_SRC = 'data/seed/concepts';
@@ -130,7 +132,7 @@ function checkCard(card, rules, add) {
   const keys = [...FRONT_KEYS, ...OPTIONAL_FRONT_KEYS];
   for (const k of Object.keys(f)) if (!keys.includes(k)) err(k, `모르는 frontmatter 키 (허용: ${keys.join('·')})`);
   for (const s of SECTIONS) if (!Object.hasOwn(card.sections, s)) err(s, `## ${s} 섹션이 없음`);
-  const allowed = [...SECTIONS, ...Object.keys(LEVEL_SECTIONS)];
+  const allowed = [...SECTIONS, ...Object.keys(LEVEL_SECTIONS), ...Object.keys(EXTRA_SECTIONS)];
   for (const s of Object.keys(card.sections)) if (!allowed.includes(s)) err(s, `모르는 섹션 ## ${s} (허용: ${allowed.join('·')})`);
 
   const r = toRow(card);
@@ -177,6 +179,20 @@ function checkCard(card, rules, add) {
     const max = column.startsWith('summary') ? LIMITS.levelSummaryMax : LIMITS.levelBodyMax;
     if (v == null || !v.trim()) err(section, `## ${section} 절이 비어 있음 (쓰지 않을 거면 절을 지운다)`);
     else if (len(v) > max) err(section, `${section} ${len(v)}자 > ${max}자`);
+  }
+  // UX-7 AC70: 그림·실무·면접 선택 절. 쓰면 비어 있지 않아야 하고, 그림은 펜스 없는 Mermaid 원문이며 첫 줄이 허용 종류다
+  for (const [section, column] of Object.entries(EXTRA_SECTIONS)) {
+    if (!Object.hasOwn(card.sections, section)) continue;
+    const v = r[column];
+    if (v == null || !v.trim()) err(section, `## ${section} 절이 비어 있음 (쓰지 않을 거면 절을 지운다)`);
+    else if (bytes(v) > LIMITS.textMaxBytes) err(section, `${section} ${bytes(v)}바이트 > ${LIMITS.textMaxBytes}바이트 (DB 한도 TEXT)`);
+  }
+  if (r.diagram) {
+    if (r.diagram.trim().startsWith('```')) err('diagram', '## diagram 절은 펜스(```) 없이 Mermaid 원문만 쓴다');
+    else {
+      const parsed = parseDiagram(r.diagram);
+      if (parsed.error) err('diagram', `그림을 읽을 수 없음: ${parsed.error}`);
+    }
   }
   if (Object.hasOwn(card.sections, 'example')) {
     if (!card.blocks.length || !r.example_code.trim()) err('example', '예제 코드 블록이 없거나 비어 있음');

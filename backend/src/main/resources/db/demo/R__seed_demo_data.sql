@@ -367,12 +367,17 @@ WHERE NOT EXISTS (SELECT 1 FROM activities a
 -- 초대 코드는 InviteCodeGenerator 문자 집합(I·O·0·1 제외) 안의 고정값이다. 분석 공유·팀 챌린지는 ST-1에서 화면으로 만든다.
 
 INSERT INTO teams (name, description, owner_id, invite_code, created_at, updated_at)
-SELECT '스터디메이트', '스터디 모임 모집 앱을 만드는 3인 팀. 서로의 코드를 설명할 수 있을 때까지 같이 공부해요.',
+SELECT '스터디메이트', '스터디 모임 모집 앱을 만드는 팀. 서로의 코드를 설명할 수 있을 때까지 같이 공부해요.',
        (SELECT id FROM users WHERE email = 'minjun@example.com'), 'STUDYM8T',
        '2026-11-02 10:30:00', '2026-11-02 10:30:00'
 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM teams t JOIN users u ON u.id = t.owner_id
                   WHERE t.name = '스터디메이트' AND u.email = 'minjun@example.com');
+
+-- UX-7 AC30: 소개의 "3인 팀"이 실제 멤버 수(4명 이상)와 맞지 않았다 → 인원 수를 빼고, 이미 만든 팀의 소개도 고친다
+UPDATE teams t JOIN users u ON u.id = t.owner_id
+SET t.description = '스터디 모임 모집 앱을 만드는 팀. 서로의 코드를 설명할 수 있을 때까지 같이 공부해요.'
+WHERE t.name = '스터디메이트' AND u.email = 'minjun@example.com' AND t.description LIKE '%3인 팀%';
 
 CREATE TEMPORARY TABLE demo_team_member (
     team_id   BIGINT   NOT NULL,

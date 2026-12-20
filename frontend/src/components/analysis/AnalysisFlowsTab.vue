@@ -8,7 +8,9 @@
 // WP-5 AC23·AC24: API마다 정상·실패 경로를 따로 고르고(같은 API의 두 시나리오는 다른 흐름), 상한은 FAILED 제외 6개.
 // AX-1 AC24: 맨 위 "모든 요청 경로" 접힘을 열면 찾은 API 전부의 코드 경로(RouteList)를 불러오고, 항목의 "자세한 흐름 만들기"는
 // 그 API의 정상 경로 흐름을 만든다 (이미 있으면 그 흐름을 고른다).
+import { RouterLink } from 'vue-router'
 import { API_PAGE, prettyApiPath } from '@/utils/apiPath'
+import { filterApis, groupApis, recommendApis } from '@/utils/apiPicker'
 import { computed, onMounted, ref, watch } from 'vue'
 import ScenarioTabs from '@/components/common/ScenarioTabs.vue'
 import { deleteFlow, fetchAnalysisFlows, requestAnalysisFlows } from '@/api/analyses'
@@ -43,7 +45,20 @@ const props = defineProps({
 })
 // AU-1 AC27: 50개 뒤는 "더 보기"로
 const apiLimit = ref(API_PAGE)
-const shownApis = computed(() => props.apis.slice(0, apiLimit.value))
+// UX-7 AC44: 검색 → 첫 경로 조각별 묶음. 묶음 제목은 그 묶음 첫 행 위에 한 번
+const apiQuery = ref('')
+const filteredApis = computed(() => filterApis(props.apis, apiQuery.value))
+const shownApis = computed(() =>
+  groupApis(filteredApis.value)
+    .flatMap((g) => g.items.map((api, i) => ({ api, group: i === 0 ? g.key : null })))
+    .slice(0, apiLimit.value),
+)
+const recommended = computed(() => (props.apis.length > 3 ? recommendApis(props.apis) : []))
+function pickRecommended(api) {
+  const k = key(api, 'NORMAL')
+  if (selected.value.includes(k) || isDisabled(api, 'NORMAL')) return
+  selected.value = [...selected.value, k]
+}
 
 // flows-done: 흐름이 새로 DONE이 됨 (분석 상세 "다음 행동"이 다시 판단한다, WP-5 Codex #434)
 // flow-deleted: 흐름을 지움 (부모가 주소의 ?flow=가 그 흐름이면 지운다, WP-5 AC27)
@@ -374,13 +389,57 @@ async function confirmDelete() {
             <AiRemainingNote id="flow-usage-note" kind="FLOW" />
           </div>
 
+          <div
+            v-if="recommended.length"
+            class="flex flex-col gap-1 text-sm"
+            data-section="recommended-apis"
+          >
+            <p class="m-0 font-semibold">처음이면 이 API부터 보세요</p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-for="api in recommended"
+                :key="apiKey(api)"
+                type="button"
+                class="rounded-sm border border-border px-2 py-1 font-mono text-xs hover:bg-surface-raised"
+                :aria-pressed="selected.includes(key(api, 'NORMAL')) ? 'true' : 'false'"
+                :data-recommended="apiKey(api)"
+                @click="pickRecommended(api)"
+              >
+                {{ api.method }} {{ prettyApiPath(api.path) }}
+              </button>
+            </div>
+          </div>
+          <label v-if="apis.length > 5" class="flex flex-col gap-1 text-sm">
+            <span class="font-semibold">API 찾기</span>
+            <input
+              v-model="apiQuery"
+              type="search"
+              class="rounded-sm border border-border-input bg-surface px-2 py-1.5"
+              placeholder="예: login, studies, POST"
+              data-role="api-search"
+            />
+          </label>
+          <p
+            v-if="apiQuery && filteredApis.length === 0"
+            class="m-0 text-sm text-text-muted"
+            data-message="no-api-match"
+          >
+            "{{ apiQuery }}"에 맞는 API가 없어요.
+          </p>
           <ul class="flex list-none flex-col gap-3 ps-0">
             <li
-              v-for="api in shownApis"
+              v-for="{ api, group } in shownApis"
               :key="apiKey(api)"
               class="flex min-w-0 flex-col gap-1"
               :data-api-row="apiKey(api)"
             >
+              <p
+                v-if="group"
+                class="m-0 mt-1 border-b border-border pb-1 text-xs font-bold text-text-muted"
+                :data-api-group="group"
+              >
+                {{ group }}
+              </p>
               <p class="m-0 flex min-w-0 items-center gap-2">
                 <MethodBadge :method="api.method" />
                 <span class="min-w-0 text-sm" :title="api.path"
@@ -416,14 +475,14 @@ async function confirmDelete() {
             </li>
           </ul>
           <BaseButton
-            v-if="apis.length > shownApis.length"
+            v-if="filteredApis.length > shownApis.length"
             variant="secondary"
             size="sm"
             class="self-start"
             data-action="more-apis"
             @click="apiLimit += API_PAGE"
           >
-            더 보기 ({{ apis.length - shownApis.length }}개 남음)
+            더 보기 ({{ filteredApis.length - shownApis.length }}개 남음)
           </BaseButton>
         </template>
 
@@ -445,7 +504,16 @@ async function confirmDelete() {
         <p v-if="deleteError" class="text-danger" role="alert" data-error="delete">
           {{ deleteError }}
         </p>
-        <p v-if="flows.length === 0" class="text-text-muted">아직 만든 실행 흐름이 없어요.</p>
+        <!-- UX-7 AC65: 대표 흐름 대신 기본 투어가 있으므로 빈 상태는 지도 따라 읽기로 안내한다 -->
+        <div v-if="flows.length === 0" class="flex flex-col gap-1" data-message="flows-empty">
+          <p class="m-0 text-text-muted">아직 만든 실행 흐름이 없어요.</p>
+          <p class="m-0 text-sm text-text-muted">
+            먼저 코드 지도에서 요청이 지나가는 길을 따라가 보세요.
+            <RouterLink :to="{ query: { tab: 'structure', tour: '1' } }" data-action="empty-tour"
+              >지도 따라 읽기 →</RouterLink
+            >
+          </p>
+        </div>
         <div
           v-for="group in groups"
           :key="group.key"

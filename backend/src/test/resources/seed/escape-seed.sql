@@ -18,7 +18,8 @@
 --   - 작은따옴표와 역슬래시는 생성기가 이스케이프한다 (MySQL 기본 모드에서 역슬래시는 이스케이프 문자).
 
 INSERT INTO concepts (name, category, difficulty, summary, summary_beginner, summary_junior, summary_senior,
-                      body, body_beginner, body_junior, body_senior, example_code, status, source, reference_url) VALUES
+                      body, body_beginner, body_junior, body_senior, example_code, diagram, practice_note, interview_note,
+                      status, source, reference_url) VALUES
 
 -- ───────────── java ─────────────
 
@@ -31,6 +32,7 @@ INSERT INTO concepts (name, category, difficulty, summary, summary_beginner, sum
  NULL, NULL, NULL,
  'Pattern digits = Pattern.compile("\\\\d+");
 String path = "C:\\\\temp\\\\It''s";',
+ NULL, NULL, NULL,
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/essential/regex/')
 
 AS seed
@@ -47,5 +49,8 @@ ON DUPLICATE KEY UPDATE
     body_junior   = seed.body_junior,
     body_senior   = seed.body_senior,
     example_code  = seed.example_code,
+    diagram       = seed.diagram,
+    practice_note = seed.practice_note,
+    interview_note = seed.interview_note,
     source        = seed.source,
     reference_url = seed.reference_url;

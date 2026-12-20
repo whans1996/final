@@ -81,6 +81,32 @@ refresh 토큰을 두면 access 토큰을 자원 소유자(resource owner)가 �
 ## 위험
 - 클라이언트 인증이 불가능하면 묶음을 확인할 수 없으므로, 인가 서버는 refresh 토큰 오용을 찾아낼 다른 수단을 두는 것이 권장된다.
 
+## diagram
+sequenceDiagram
+participant C as 클라이언트
+participant S as 서버
+C->>S: 요청 + access 토큰
+S-->>C: 401 (만료)
+C->>S: refresh 토큰으로 재발급 요청
+S->>S: refresh 토큰 확인
+S-->>C: 새 access 토큰
+C->>S: 원래 요청 다시 보냄
+S-->>C: 정상 응답
+
+## practice
+- access 토큰은 짧게(분 단위), refresh 토큰은 길게(일 단위) 만든다.
+- 클라이언트는 401을 받으면 한 번만 재발급을 시도하고, 실패하면 로그인 화면으로 보낸다.
+- refresh 토큰은 서버에 저장해 로그아웃 때 폐기할 수 있게 한다.
+- refresh 토큰은 `HttpOnly` 쿠키처럼 스크립트가 읽지 못하는 곳에 둔다.
+
+## interview
+- **Q. refresh 토큰을 왜 쓰나요?**
+  - access 토큰을 짧게 해 탈취 피해를 줄이면서도 사용자가 자주 다시 로그인하지 않게 하려는 것이다.
+- **Q. refresh 토큰이 탈취되면?**
+  - 서버 저장소에서 폐기하고, 재발급 때마다 새 refresh 토큰으로 바꾸는 회전 방식으로 피해를 줄인다.
+- **Q. 재발급 요청이 동시에 여러 개 오면?**
+  - 한 번만 재발급하고 나머지는 그 결과를 기다리게 해 중복 호출을 막는다.
+
 ## example
 
 ```http
