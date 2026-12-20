@@ -1,4 +1,5 @@
 <script setup>
+// 좁은 칸은 선택 상자, 넓은 칸은 대화 행 목록. 기준은 CodeQaPanel 2단과 같은 담는 칸 폭(@container @3xl = 48rem, PR #564 Codex)
 // "묻기" 탭 대화 목록 (WP-15 AC15·AC16). 데스크톱(1024 이상)은 왼쪽 행 목록, 그보다 좁으면 위 선택 상자로 고른다.
 // 고르기·새 대화·삭제는 부모(CodeQaPanel)에 알린다. 삭제 확인(ConfirmDialog)과 서버 호출도 부모가 한다.
 // emphasizeNew면 대화가 길어 더 이어 갈 수 없다는 안내와 함께 "새 대화" 버튼을 강조한다 (AC16 400).
@@ -56,7 +57,7 @@ const when = formatMonthDayTime
     </button>
 
     <!-- 좁은 화면: 위 선택 상자 -->
-    <div class="flex items-center gap-2 lg:hidden">
+    <div class="flex items-center gap-2 @3xl:hidden">
       <label class="sr-only" for="qa-thread-select">대화 고르기</label>
       <select
         id="qa-thread-select"
@@ -88,7 +89,7 @@ const when = formatMonthDayTime
     </div>
 
     <!-- 넓은 화면: 왼쪽 행 목록 -->
-    <div class="hidden lg:block">
+    <div class="hidden @3xl:block">
       <RowList
         :loading="loading && items.length === 0"
         :error="error"

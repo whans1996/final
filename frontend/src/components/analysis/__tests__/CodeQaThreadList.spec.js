@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import CodeQaThreadList from '@/components/analysis/CodeQaThreadList.vue'
+import panelSource from '@/components/analysis/CodeQaPanel.vue?raw'
 
 const items = [
   {
@@ -93,5 +94,16 @@ describe('CodeQaThreadList (WP-15 AC15·AC16)', () => {
     await wrapper.find('[data-action="more-conversations"]').trigger('click')
     expect(wrapper.emitted('more')).toHaveLength(1)
     expect(mountList().find('[data-action="more-conversations"]').exists()).toBe(false)
+  })
+
+  it('UX-7 선택 상자·행 목록 전환은 화면 폭이 아니라 CodeQaPanel 2단과 같은 담는 칸 폭(@3xl)이다 (PR #564 Codex)', () => {
+    const wrapper = mountList()
+    const select = wrapper.get('[data-control="thread-select"]').element.parentElement
+    const list = wrapper.get('[data-conversation]').element.closest('div.hidden')
+    expect(select.className).toContain('@3xl:hidden')
+    expect(list.className).toContain('@3xl:block')
+    expect(`${select.className} ${list.className}`).not.toMatch(/\blg:/)
+    // 패널의 2단 기준과 같아야 좁은 오른쪽 패널(28rem)에서 선택 상자 + 한 칸이 된다
+    expect(panelSource).toContain('@3xl:grid-cols-')
   })
 })
