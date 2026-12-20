@@ -10,6 +10,7 @@ import { fetchProjects } from '@/api/projects'
 import { fetchAnalyses, fetchAnalysisStatus, rerunAnalysis } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { usePolling } from '@/composables/usePolling'
 import { formatRelativeTime } from '@/utils/relativeTime'
 import { formatDate } from '@/utils/dateFormat'
 import { shortSha } from '@/components/project/projectLabels'
@@ -69,6 +70,8 @@ async function loadAnalyses() {
     if (!request.isCurrent()) return
     analyses.value = result?.items ?? []
     loadFailureReasons()
+    if (inProgress.value.length > 0) statusPoller.start({ delay: STATUS_POLL_MS })
+    else statusPoller.stop()
   } catch {
     if (request.isCurrent()) analyses.value = []
   }
@@ -84,6 +87,39 @@ const byProject = computed(() => {
   }
   return groups
 })
+
+// 지금 쪽에 보이는 프로젝트의 최근 분석 중 아직 진행 중인 것은 상태 API로 다시 물어 막대·실패 사유를 고친다.
+// 모두 끝나거나(DONE·FAILED) 화면을 떠나면 멈춘다 (PR #561 Codex, frontend/CLAUDE.md 폴링 규칙)
+const STATUS_POLL_MS = 3000
+const inProgress = computed(() =>
+  items.value
+    .map((p) => byProject.value[p.id]?.latest)
+    .filter((a) => a && a.status !== 'DONE' && a.status !== 'FAILED'),
+)
+const statusPoller = usePolling(
+  async (isCurrent) => {
+    const targets = inProgress.value
+    if (targets.length === 0) return false
+    const results = await Promise.all(
+      targets.map((a) => fetchAnalysisStatus(a.id).catch(() => null)),
+    )
+    if (!isCurrent()) return false
+    const fresh = new Map()
+    targets.forEach((a, i) => {
+      const r = results[i]
+      if (!r?.status) return
+      fresh.set(a.id, { status: r.status, progress: r.progress })
+      if (r.status === 'FAILED') failureReasons[a.id] = r.errorMessage ?? ''
+    })
+    if (fresh.size > 0) {
+      analyses.value = analyses.value.map((a) =>
+        fresh.has(a.id) ? { ...a, ...fresh.get(a.id) } : a,
+      )
+    }
+    return inProgress.value.length > 0
+  },
+  { interval: STATUS_POLL_MS },
+)
 
 // 지금 쪽에 보이는 프로젝트 중 최근 분석이 실패한 것만 사유를 묻는다
 async function loadFailureReasons() {

@@ -222,6 +222,45 @@ describe('ProjectListView (P-1a AC14)', () => {
     expect(analysesApi.fetchAnalysisStatus).not.toHaveBeenCalled()
   })
 
+  it('UX-7 AC64 진행 중인 최근 분석은 상태를 다시 물어 막대를 고치고, 끝나면 묻지 않는다 (PR #561 Codex)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      projectsApi.fetchProjects.mockResolvedValue(page([projectSummary()]))
+      analysesApi.fetchAnalyses.mockResolvedValue(
+        analysisPage([analysisItem(140, 12, { status: 'EXPLAINING', progress: 40 })]),
+      )
+      analysesApi.fetchAnalysisStatus
+        .mockResolvedValueOnce({ analysisId: 140, status: 'EXPLAINING', progress: 70 })
+        .mockResolvedValueOnce({
+          analysisId: 140,
+          status: 'FAILED',
+          progress: 70,
+          errorMessage: '설명을 만들지 못했어요.',
+        })
+
+      const { wrapper } = await mountList()
+      const card = () => wrapper.get('[data-project-card="12"]')
+      expect(card().get('[role="progressbar"]').attributes('aria-valuenow')).toBe('40')
+      expect(analysesApi.fetchAnalysisStatus).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(3000)
+      await flushPromises()
+      expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledWith(140)
+      expect(card().get('[role="progressbar"]').attributes('aria-valuenow')).toBe('70')
+
+      await vi.advanceTimersByTimeAsync(3000)
+      await flushPromises()
+      expect(card().get('[data-role="progress-text"]').text()).toContain('70%')
+      expect(card().get('[data-role="failure"]').text()).toContain('설명을 만들지 못했어요.')
+
+      await vi.advanceTimersByTimeAsync(9000)
+      await flushPromises()
+      expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('UX-7 AC64 최근 분석이 실패면 사유와 다시 시도를 보이고, 누르면 다시 접수해 목록을 새로 부른다', async () => {
     projectsApi.fetchProjects.mockResolvedValue(page([projectSummary()]))
     analysesApi.fetchAnalyses.mockResolvedValue(
