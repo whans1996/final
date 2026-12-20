@@ -1,0 +1,113 @@
+[
+  {
+    "key": "web-basics",
+    "name": "웹 기본 (처음 시작)",
+    "description": "주소창에 주소를 넣으면 무슨 일이 일어나는지부터 HTTP·REST·쿠키·CORS까지, 웹 개발을 시작할 때 먼저 알아 두면 좋은 카드를 쉬운 순서로 모았어요.",
+    "cards": [
+      "URI 구조 (스킴·호스트·경로·쿼리)",
+      "DNS 이름 해석",
+      "TCP와 UDP",
+      "HTTP 메시지 구조 (요청 줄·헤더·본문)",
+      "HTTP 상태 코드 (2xx·4xx·5xx)",
+      "REST API와 HTTP 메서드",
+      "JSON.parse와 JSON.stringify",
+      "쿠키와 세션",
+      "브라우저 렌더링 과정",
+      "CORS"
+    ]
+  },
+  {
+    "key": "spring-backend",
+    "name": "Spring 백엔드 입문",
+    "description": "빈과 의존성 주입에서 시작해 컨트롤러·서비스·매퍼로 API 하나를 끝까지 만드는 데 필요한 카드를 순서대로 읽어요.",
+    "cards": [
+      "IoC 컨테이너와 빈",
+      "컴포넌트 스캔과 스테레오타입",
+      "의존성 주입 (DI)",
+      "@RestController와 요청 매핑",
+      "요청 파라미터 바인딩 (@PathVariable·@RequestParam·@RequestBody)",
+      "ResponseEntity와 HTTP 상태 코드",
+      "계층형 구조 (Controller·Service·Mapper)",
+      "MyBatis 스프링 부트 설정",
+      "Mapper 인터페이스와 XML 매퍼",
+      "Bean Validation (@Valid)",
+      "전역 예외 처리 (@RestControllerAdvice)",
+      "@Transactional 선언적 트랜잭션"
+    ]
+  },
+  {
+    "key": "vue-frontend",
+    "name": "Vue 프론트엔드 입문",
+    "description": "반응성과 템플릿 문법부터 컴포넌트 사이 데이터 주고받기, 라우터와 Pinia까지 Vue 화면 하나를 만드는 순서로 모았어요.",
+    "cards": [
+      "ES 모듈 (import·export)",
+      "반응성 (ref·reactive)",
+      "v-if·v-for와 key",
+      "이벤트 처리와 수식어 (@submit.prevent)",
+      "props와 emit",
+      "v-model과 defineModel",
+      "computed와 watch",
+      "생명주기 훅 (onMounted·onUnmounted)",
+      "라우트와 동적 매칭 (Vue Router)",
+      "RouterLink와 이름 있는 라우트",
+      "Pinia 스토어",
+      "컴포저블"
+    ]
+  },
+  {
+    "key": "db-sql",
+    "name": "DB·SQL 기초",
+    "description": "테이블을 잇는 키와 관계부터 JOIN·집계·인덱스·트랜잭션까지, 내 프로젝트의 테이블과 쿼리를 설명할 수 있게 돕는 카드예요.",
+    "cards": [
+      "기본 키와 외래 키",
+      "제약 조건 (NOT NULL·DEFAULT·CHECK)",
+      "ERD와 관계 (1:1·1:N·N:M)",
+      "JOIN (INNER·LEFT)",
+      "GROUP BY와 집계 함수",
+      "서브쿼리 (IN·EXISTS·스칼라)",
+      "정규화 (1NF·2NF·3NF)와 반정규화",
+      "인덱스와 복합 인덱스",
+      "EXPLAIN 실행 계획",
+      "트랜잭션 기본 (START TRANSACTION·COMMIT·ROLLBACK)",
+      "중복 키 처리 (UNIQUE·ON DUPLICATE KEY UPDATE)",
+      "트랜잭션 격리 수준 (InnoDB)"
+    ]
+  },
+  {
+    "key": "cs-basics",
+    "name": "CS 기초 (자료구조·운영체제)",
+    "description": "배열·스택·해시 테이블 같은 자료구조와 시간 복잡도, 스레드와 동기화까지 코딩 테스트와 면접에서 자주 만나는 기초를 다져요.",
+    "cards": [
+      "배열과 리스트 (ArrayList·LinkedList)",
+      "시간 복잡도 (Big-O)",
+      "스택과 큐",
+      "재귀",
+      "이분 탐색",
+      "정렬 알고리즘 (버블·삽입·병합·퀵)",
+      "해시 테이블과 equals·hashCode",
+      "트리 (이진 트리·이진 탐색 트리)",
+      "프로세스와 스레드",
+      "경쟁 상태와 동기화",
+      "교착 상태 (데드락)"
+    ]
+  },
+  {
+    "key": "interview-core",
+    "name": "면접 대비 핵심",
+    "description": "백엔드 주니어 면접에서 자주 묻는 객체지향·스프링·DB·보안 주제를 골랐어요. 내 프로젝트 코드와 엮어 설명해 보세요.",
+    "cards": [
+      "인터페이스와 다형성",
+      "객체지향 4대 특성 (캡슐화·상속·추상화·다형성)",
+      "프로세스와 스레드",
+      "의존성 주입 (DI)",
+      "AOP (관점 지향 프로그래밍)",
+      "인증과 인가",
+      "JWT 기반 인증",
+      "인덱스와 복합 인덱스",
+      "@Transactional 선언적 트랜잭션",
+      "트랜잭션 격리 수준 (InnoDB)",
+      "N+1 쿼리 문제",
+      "HTTPS와 TLS 핸드셰이크"
+    ]
+  }
+]

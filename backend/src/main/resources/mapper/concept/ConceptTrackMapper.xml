@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- UX-7 AC74 개념 카드 트랙 (A). 공개(PUBLISHED) 카드만 세고, 내 진행은 learning_reads에 한 번이라도 있는 카드 수.
+     컬럼 순서 = ConceptTrackRow·ConceptTrackCardRow 생성자 순서 -->
+<mapper namespace="com.vibenote.concept.track.ConceptTrackMapper">
+
+    <sql id="trackWithCounts">
+        SELECT t.track_key, t.name, t.description,
+               (SELECT COUNT(*)
+                  FROM concept_track_items i
+                  JOIN concepts c ON c.id = i.concept_id
+                 WHERE i.track_key = t.track_key AND c.status = 'PUBLISHED') AS card_count,
+        <choose>
+            <when test="userId != null">
+               (SELECT COUNT(*)
+                  FROM concept_track_items i
+                  JOIN concepts c ON c.id = i.concept_id
+                 WHERE i.track_key = t.track_key AND c.status = 'PUBLISHED'
+                   AND EXISTS (SELECT 1 FROM learning_reads lr
+                                WHERE lr.user_id = #{userId} AND lr.concept_id = c.id)) AS read_count
+            </when>
+            <otherwise>0 AS read_count</otherwise>
+        </choose>
+        FROM concept_tracks t
+    </sql>
+
+    <select id="findAll" resultType="com.vibenote.concept.track.ConceptTrackRow">
+        <include refid="trackWithCounts"/>
+        ORDER BY t.sort_order, t.track_key
+    </select>
+
+    <select id="findByKey" resultType="com.vibenote.concept.track.ConceptTrackRow">
+        <include refid="trackWithCounts"/>
+        WHERE t.track_key = #{key}
+    </select>
+
+    <select id="findCards" resultType="com.vibenote.concept.track.ConceptTrackCardRow">
+        SELECT c.id, c.name, c.category, c.difficulty,
+               COALESCE(NULLIF(c.summary_beginner, ''), c.summary) AS summary_beginner,
+        <choose>
+            <when test="userId != null">
+               EXISTS (SELECT 1 FROM learning_reads lr
+                        WHERE lr.user_id = #{userId} AND lr.concept_id = c.id) AS is_read
+            </when>
+            <otherwise>FALSE AS is_read</otherwise>
+        </choose>
+        FROM concept_track_items i
+        JOIN concepts c ON c.id = i.concept_id
+        WHERE i.track_key = #{key} AND c.status = 'PUBLISHED'
+        ORDER BY i.position
+    </select>
+</mapper>
