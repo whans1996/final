@@ -286,7 +286,7 @@ public class AnalysisPipeline {
         long id = context.analysisId;
         quizSaveService.save(
                 id,
-                quizGenerator.generate(
+                quizGenerator.generateChecked(
                         analysisService.findForPipeline(id),
                         analysisConceptService.findForQuiz(id),
                         analysisService.findFiles(id)));

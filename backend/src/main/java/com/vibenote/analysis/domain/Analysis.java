@@ -6,6 +6,7 @@ import com.vibenote.analysis.concept.ConceptStatus;
 import com.vibenote.analysis.fetch.RepositoryUrl;
 import com.vibenote.analysis.fetch.SourceScope;
 import com.vibenote.common.Level;
+import com.vibenote.quiz.QuizFailReason;
 import com.vibenote.quiz.QuizStatus;
 import java.time.LocalDateTime;
 
@@ -52,6 +53,9 @@ public class Analysis {
 
     /** 퀴즈 상태. QUIZ 단계를 끝내기 전에는 null (L-1a AC4). */
     private QuizStatus quizStatus;
+
+    /** 퀴즈 실패 이유. FAILED가 아니거나 이유를 모르면 null (#559). */
+    private QuizFailReason quizFailReason;
 
     /** 퀴즈 재생성 요청 수 (L-1a AC5). */
     private int quizRegenerations;
@@ -332,6 +336,14 @@ public class Analysis {
 
     public void setQuizStatus(QuizStatus quizStatus) {
         this.quizStatus = quizStatus;
+    }
+
+    public QuizFailReason getQuizFailReason() {
+        return quizFailReason;
+    }
+
+    public void setQuizFailReason(QuizFailReason quizFailReason) {
+        this.quizFailReason = quizFailReason;
     }
 
     public int getQuizRegenerations() {
