@@ -8,13 +8,11 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["no", "verdict", "reason", "rewriteChoice", "rewriteText"],
+        "required": ["no", "verdict", "reason"],
         "properties": {
           "no": { "type": "integer" },
           "verdict": { "type": "string", "enum": ["UNIQUE", "AMBIGUOUS", "WRONG"] },
-          "reason": { "type": "string" },
-          "rewriteChoice": { "type": ["integer", "null"] },
-          "rewriteText": { "type": ["string", "null"] }
+          "reason": { "type": "string" }
         }
       }
     }

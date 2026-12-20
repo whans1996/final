@@ -53,10 +53,6 @@ public final class QuizCheck {
                 body.append(c + 1).append(") ").append(q.choices().get(c)).append('\n');
             }
             body.append("표시된 정답: ").append(q.answerIndex() + 1).append('\n');
-            // #559: 정답만 길면 오답 하나를 정답보다 길게 다시 쓰게 한다
-            if (rewritable(q)) {
-                body.append("정답이 가장 긴 보기: 예\n");
-            }
             // UC-2 Q10: 해설이 코드와 맞는지도 보도록 해설과 근거 인용을 넘긴다
             body.append("해설: ").append(q.explanation()).append('\n');
             if (q.evidence() != null) {
@@ -132,95 +128,6 @@ public final class QuizCheck {
         } catch (IllegalArgumentException e) {
             throw new InvalidResponseException("checks[].verdict가 UNIQUE·AMBIGUOUS·WRONG이 아님");
         }
-    }
-
-    /** 오답 하나를 다시 쓴 결과 (#559). {@code choice}는 0부터. */
-    public record Rewrite(int choice, String text) {}
-
-    /**
-     * 점검 결과: 뺄 문항과 다시 쓴 오답 (#559).
-     *
-     * @param rejected {@link #rejected}와 같다
-     * @param rewrites 문항 번호(1부터) → 검증을 통과한 다시 쓴 오답
-     */
-    public record Outcome(Map<Integer, String> rejected, Map<Integer, Rewrite> rewrites) {}
-
-    /** {@link #rejected}에 더해, 남길 문항 중 정답이 홀로 가장 긴 객관식의 다시 쓴 오답을 읽는다. 규칙에 안 맞는 다시 쓰기는 버린다. */
-    public static Outcome read(JsonNode root, List<GeneratedQuestion> questions) {
-        Map<Integer, String> rejected = rejected(root, questions.size());
-        Map<Integer, Rewrite> rewrites = new HashMap<>();
-        for (JsonNode item : root.get("checks")) {
-            int n = item.get("no").asInt();
-            if (n < 1 || n > questions.size() || rejected.containsKey(n)) {
-                continue;
-            }
-            Rewrite rewrite = rewrite(questions.get(n - 1), item);
-            if (rewrite != null) {
-                rewrites.putIfAbsent(n, rewrite);
-            }
-        }
-        return new Outcome(rejected, rewrites);
-    }
-
-    /** 다시 쓰기를 맡길 문항: 정답이 홀로 가장 긴 객관식 (빈칸·O/X는 보기 길이로 답이 드러나지 않거나 바꾸면 위험하다). */
-    static boolean rewritable(GeneratedQuestion q) {
-        return q.type() == QuestionType.MCQ && QuizResponseParser.longestOnly(q);
-    }
-
-    /**
-     * 정답이 아닌 보기 번호, 비지 않고 {@value QuizResponseParser#MAX_CHOICE}자 이하, 다른 보기와 겹치지 않고, 정답 이상 길이일 때만
-     * 받는다.
-     */
-    private static Rewrite rewrite(GeneratedQuestion q, JsonNode item) {
-        JsonNode no = item.get("rewriteChoice");
-        JsonNode text = item.get("rewriteText");
-        if (!rewritable(q)
-                || no == null
-                || !no.isIntegralNumber()
-                || text == null
-                || !text.isString()) {
-            return null;
-        }
-        int choice = no.asInt() - 1;
-        String value = text.asString().strip();
-        if (choice < 0
-                || choice >= q.choices().size()
-                || choice == q.answerIndex()
-                || value.isEmpty()
-                || value.length() > QuizResponseParser.MAX_CHOICE
-                || q.choices().contains(value)
-                || QuizResponseParser.length(value)
-                        < QuizResponseParser.length(q.choices().get(q.answerIndex()))) {
-            return null;
-        }
-        return new Rewrite(choice, value);
-    }
-
-    /** 다시 쓴 오답을 넣은 문항 (번호는 1부터, 순서 유지). */
-    static List<GeneratedQuestion> apply(
-            List<GeneratedQuestion> questions, Map<Integer, Rewrite> rewrites) {
-        List<GeneratedQuestion> out = new ArrayList<>(questions.size());
-        for (int i = 0; i < questions.size(); i++) {
-            GeneratedQuestion q = questions.get(i);
-            Rewrite r = rewrites.get(i + 1);
-            if (r == null) {
-                out.add(q);
-                continue;
-            }
-            List<String> choices = new ArrayList<>(q.choices());
-            choices.set(r.choice(), r.text());
-            out.add(
-                    new GeneratedQuestion(
-                            q.conceptId(),
-                            q.question(),
-                            List.copyOf(choices),
-                            q.answerIndex(),
-                            q.explanation(),
-                            q.type(),
-                            q.code(),
-                            q.evidence()));
-        }
-        return out;
     }
 
     /** 뺄 번호를 뺀 문항 (순서 유지). */

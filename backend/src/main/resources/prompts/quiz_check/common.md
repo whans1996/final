@@ -15,17 +15,12 @@
   - `WRONG`: 표시된 정답이 코드로 틀리거나 코드로 확인되지 않는다.
 - `no`: 문항 번호를 그대로 쓴다. 모든 문항에 판정을 하나씩 낸다.
 - `reason`: 판정 근거 1~2문장, 300자 이내. 판정에 쓴 코드 줄을 `경로 L12`처럼 줄 번호로 인용하고, 맞는 보기 번호를 적는다.
-- `정답이 가장 긴 보기: 예` 줄이 있는 문항은 정답만 길어서 학습자가 "가장 긴 보기를 고르는" 요령으로 맞힐 수 있다. 판정이 `UNIQUE`이면 정답이 아닌 보기 하나를 골라 **정답보다 길게** 다시 써서 `rewriteChoice`(그 보기 번호 1~4)와 `rewriteText`(다시 쓴 보기)에 넣는다.
-  - 다시 쓴 보기는 원래 보기와 같은 오해를 유지하고 **코드로 분명히 틀려야** 한다. 정답과 같은 내용, 정답을 포함하는 내용, 정답과 동시에 맞을 수 있는 내용을 쓰지 않는다. 정답과 같은 경우·조건을 다른 말로 바꿔 쓴 것도 정답과 같은 내용이다 (예: 정답이 "id로 조회되지 않을 때"면 "이미 삭제돼 찾을 수 없을 때"도 같은 말이다).
-  - 그럴듯한 조건이나 이유를 한 마디 덧붙여 길이를 늘린다. 300자 이내.
-  - 그 줄이 없는 문항과 판정이 `UNIQUE`가 아닌 문항은 `rewriteChoice`·`rewriteText`를 둘 다 null로 쓴다.
 
 ## 출력 형식
 
 {
   "checks": [
-    { "no": 1, "verdict": "UNIQUE", "reason": "src/ArticleCommandService.java L24에서 createArticle()만 저장을 맡으므로 2번만 맞습니다.", "rewriteChoice": null, "rewriteText": null },
-    { "no": 2, "verdict": "UNIQUE", "reason": "src/ArticleController.java L31에서 201을 돌려주므로 1번만 맞습니다.", "rewriteChoice": 3, "rewriteText": "요청 본문 검증을 통과하면 저장 결과와 관계없이 항상 200 OK를 돌려줍니다." }
+    { "no": 1, "verdict": "UNIQUE", "reason": "src/ArticleCommandService.java L24에서 createArticle()만 저장을 맡으므로 2번만 맞습니다." }
   ]
 }
 
