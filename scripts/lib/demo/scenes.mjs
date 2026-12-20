@@ -193,6 +193,17 @@ async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
   );
 }
 
+/**
+ * 분석 결과 첫 화면 (UX-8 AC40): 흐름 단원이 켜져 있으면 "한눈에 + 흐름 목록"(흐름이 있거나 고르는 중),
+ * 꺼졌거나(FLOW_UNITS_UI=false) 흐름이 없으면 지금 탭 화면이다. 둘 중 하나가 그려질 때까지 기다리고, 흐름 화면이면 목록 행이나 고르는 중 줄을 본다
+ */
+async function analysisHome(page) {
+  await page.locator('[data-section=flow-home], [role=tablist][aria-label="분석 결과"]').first().waitFor();
+  if (await page.locator('[data-section=flow-home]').count()) {
+    await page.locator('[data-role=flow-unit-list] [data-flow-unit], [data-state=flow-picking]').first().waitFor();
+  }
+}
+
 /** @type {Array<{ no: number, name: string, timeoutMs: number, needs?: number[], run: (page, ctx) => Promise<void> }>} */
 export const SCENES = [
   {
@@ -215,6 +226,7 @@ export const SCENES = [
     run: async (page, ctx) => {
       await analyzeTeamRepo(page, ctx);
       await page.locator('[data-status=badge]', { hasText: '분석 완료' }).first().waitFor();
+      await analysisHome(page);
     },
   },
   {
