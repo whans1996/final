@@ -17,10 +17,10 @@
 ## 바로 다음 할 일
 
 1. `/lane`으로 UX-8a(`feature/UX-8a-flow-units-api`)·UX-8b(`feature/UX-8b-flow-units-ui`)·UX-8c(`feature/UX-8c-nav-copy`) 레인을 띄울지 사용자에게 묻기 (승인 없이 `lane.mjs new` 금지)
-2. 레인 시작은 #561(UX-7) 머지 뒤 develop에서. 12/21 오전까지 안 되면 `feature/UX-7-beginner-ux`에서 갈라 시작, PR base는 develop
+2. 레인은 develop에서 시작 (#561 UX-7은 12/20 머지됨, 로드맵 의존 UX-7c·UX-7e 충족)
 3. 각 레인 세션은 `/implement UX-8a`(또는 8b·8c)로 시작. 8.2절 파일 경계 밖은 고치지 않는다
 
 ## 막힌 점 · 주의
 
-- #561이 로드맵 UX-7 행을 UX-6 뒤에 넣는다. 이 PR은 AX-1 뒤에 넣어 충돌을 피했다. 결정로그는 `merge=union`
+- #561 머지 뒤 develop을 받아 로드맵·결정로그 충돌 없음 확인 (12/20)
 - 새 에러 코드 ANALYSIS_035~037, 마이그레이션 V76은 A 레인이 커밋 직전 다시 확인
