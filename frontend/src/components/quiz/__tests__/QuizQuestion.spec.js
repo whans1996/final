@@ -356,3 +356,41 @@ describe('QuizQuestion 풀기 전 근거·확신 툴팁 (AU-1 AC33)', () => {
     expect(done.find('[data-part="pre-evidence"]').exists()).toBe(false)
   })
 })
+
+describe('QuizQuestion 흐름 예측 문항 (UX-8 AC35)', () => {
+  it('AC35 PREDICT_NEXT는 "이 코드 다음에 실행되는 곳은?" 머리 + 코드 칸 + 4지 보기, 결과에도 코드가 남는다', () => {
+    const question = {
+      id: 903,
+      no: 3,
+      question: '이 코드 다음에 실행되는 곳은?',
+      choices: [
+        'TodoMapper.xml · insert',
+        'TodoView.vue · addTodo',
+        'TodoController.java · create',
+        'AuthService.java · login',
+      ],
+      type: 'PREDICT_NEXT',
+      code: 'public TodoResponse create() {\n    todoMapper.insert(todo);\n}',
+    }
+    const solving = mount(QuizQuestion, { props: { question } })
+    expect(solving.get('[data-part="predict-head"]').text()).toBe(
+      '흐름 예측 · 이 코드 다음에 실행되는 곳은?',
+    )
+    expect(solving.get('[data-part="code"]').text()).toContain('todoMapper.insert(todo);')
+    expect(solving.findAll('input[name="q-903"]')).toHaveLength(4)
+
+    const done = mount(QuizQuestion, {
+      props: {
+        question,
+        result: {
+          ...result({ questionId: 903, choices: question.choices }),
+          type: 'PREDICT_NEXT',
+          code: question.code,
+        },
+      },
+      global: { stubs: { ConceptCard: true } },
+    })
+    expect(done.get('[data-part="code"]').text()).toContain('todoMapper.insert(todo);')
+    expect(done.find('[data-part="predict-head"]').exists()).toBe(true)
+  })
+})

@@ -8,6 +8,7 @@
 // NU-3 AC28: 근거는 `파일이름:a–b`(전체 경로는 title). AU-1 AC46: 층 막대 대신 근거 파일 3개까지(이름·줄 범위·"코드 보기").
 // AU-1 AC42: 분류는 유형 라벨(설계 이유·문제 해결·기초 개념·개선)이다.
 // UX-7 AC87: 채용 공고 키워드 쪽 질문(관련 카드나 질문 글이 키워드와 맞음)은 왼쪽 굵은 선과 "공고 키워드" 표시로 강조한다.
+// UX-8 AC37: 흐름 단원 질문(flowUnitId)은 "로그인 흐름 →" 칩이 그 분석의 그 흐름(?flow=)으로 간다.
 import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -34,6 +35,8 @@ const props = defineProps({
   forceOpen: { type: Boolean, default: false },
   // UX-7 AC87: 채용 공고 키워드 (GET /api/users/me/career-readiness posting.keywords)
   postingKeywords: { type: Array, default: () => [] },
+  // UX-8 AC37: 흐름 단원 id → 이름. 흐름 질문(flowUnitId)에 "로그인 흐름" 칩을 붙인다 (없으면 "흐름 보기")
+  flowTitles: { type: Object, default: () => ({}) },
 })
 
 const emit = defineEmits(['answers-change'])
@@ -71,6 +74,21 @@ function onAnswersChange(value) {
     >
       공고 키워드 · {{ matchedKeywords.join(', ') }}
     </p>
+    <!-- UX-8 AC37: 흐름 단원 면접 질문은 그 흐름으로 가는 칩 -->
+    <RouterLink
+      v-if="question.flowUnitId != null"
+      :to="{
+        name: 'analysis-detail',
+        params: { id: String(analysisId) },
+        query: { flow: String(question.flowUnitId) },
+      }"
+      class="self-start rounded-sm border border-primary px-2 py-0.5 text-xs font-semibold text-primary no-underline"
+      :data-flow-chip="question.flowUnitId"
+      >{{
+        flowTitles[question.flowUnitId] ? `${flowTitles[question.flowUnitId]} 흐름` : '흐름 보기'
+      }}
+      →</RouterLink
+    >
     <h4 v-if="collapsible && !forceOpen" class="text-base font-semibold">
       <button
         type="button"

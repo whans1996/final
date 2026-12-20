@@ -19,6 +19,7 @@ import StateIcon from '@/components/common/StateIcon.vue'
 import { formatMonthDayTime } from '@/utils/dateFormat'
 import { computed, onBeforeMount, onMounted, reactive, ref, watch } from 'vue'
 import { fetchInterview, fetchInterviewArchives, requestInterview } from '@/api/interviews'
+import { fetchFlowUnits } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { PAUSED_NOTE } from '@/utils/aiUsageText'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
@@ -51,6 +52,24 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['status'])
+
+// UX-8 AC37: 흐름 단원 질문 칩 이름. 흐름 목록을 한 번 받고, 못 받으면 칩은 "흐름 보기"
+const flowTitles = ref({})
+const flowTitlesLatest = useLatestRequest()
+async function loadFlowTitles(id) {
+  const req = flowTitlesLatest.begin()
+  flowTitles.value = {}
+  try {
+    const list = await fetchFlowUnits(id, { signal: req.signal })
+    if (!req.isCurrent()) return
+    flowTitles.value = Object.fromEntries(
+      (list?.units ?? []).map((u) => [u.id, u.title?.trim() || `${u.method} ${u.path}`]),
+    )
+  } catch {
+    // 이름 없이 칩만 보인다
+  }
+}
+watch(() => props.analysisId, loadFlowTitles, { immediate: true })
 const aiUsage = useAiUsageStore()
 // NU-2 AC4: 남은 피드백 줄은 질문 목록 위에 한 번만 두고, 질문마다의 보내기·다시 시도 버튼이 이 id를 가리킨다
 const feedbackNoteId = `ai-remaining-feedback-list-${props.analysisId}`
@@ -440,6 +459,7 @@ onMounted(reload)
                   :analysis-id="analysisId"
                   :note-id="feedbackNoteId"
                   :posting-keywords="postingKeywords"
+                  :flow-titles="flowTitles"
                   collapsible
                   :force-open="!viewAll"
                   :default-open="numberOf.get(q.id) === 1"
@@ -561,6 +581,7 @@ onMounted(reload)
               :readonly="interview.status === 'PENDING'"
               :note-id="feedbackNoteId"
               :posting-keywords="postingKeywords"
+              :flow-titles="flowTitles"
               @answers-change="onAnswersChange(q.id, $event)"
             />
           </section>

@@ -584,3 +584,69 @@ export async function downloadAnalysisPortfolio(id) {
     filename: filenameFromDisposition(res.headers?.['content-disposition']) ?? `portfolio-${id}.md`,
   }
 }
+
+// ── 흐름 단원 (UX-8, docs/specs/UX-8-interview-flow-units.md 3절). 확인 문제 제출은 submitQuizAttempt(api/quizzes), 면접 답은 기존 면접 API ──
+
+/**
+ * 핵심 흐름 목록과 진행 (3.1). 볼 수 있는 사람이면 누구나(비회원 공개 분석 포함), 비주인은 선별 파일만 거친 흐름만 온다.
+ * ui: FLOW_UNITS | CLASSIC(되돌리기 스위치 꺼짐). status: OFF·PENDING·RUNNING·DONE·PARTIAL·NONE. 없거나 볼 수 없으면 404 ANALYSIS_404.
+ * @returns {Promise<{ ui: 'FLOW_UNITS'|'CLASSIC', status: 'OFF'|'PENDING'|'RUNNING'|'DONE'|'PARTIAL'|'NONE',
+ *   summary: { total: number, explained: number },
+ *   units: { id: number, no: number, title: string, oneLine: string|null, method: string, path: string, stepCount: number, grounded: boolean,
+ *     progress: { read: boolean, checked: boolean, explained: boolean, interviewAnswered: number },
+ *     nextStage: 'READ'|'CHECK'|'EXPLAIN'|'INTERVIEW'|'DONE' }[] }>}
+ */
+export function fetchFlowUnits(id, { signal } = {}) {
+  return http.get(`/analyses/${id}/flow-units`, { signal }).then((res) => res.data)
+}
+
+/**
+ * 흐름 만들기 (3.2, 주인, 202 { status: 'PENDING' }). 409 ANALYSIS_033(DONE 아님)·ANALYSIS_035(이미 있음)·ANALYSIS_036(요청 경로 없음).
+ */
+export function startFlowUnits(id) {
+  return http.post(`/analyses/${id}/flow-units`).then((res) => res.data)
+}
+
+/**
+ * 흐름 하나 (3.3): 단계·확인 문항(정답 없음)·면접 질문·내 말로 설명 마지막 결과·진행. 비주인은 checks·interview·selfExplanation이 available=false.
+ * 404 ANALYSIS_404(분석) / ANALYSIS_037(흐름 없음·볼 수 없음).
+ * @returns {Promise<{ id: number, no: number, title: string, oneLine: string|null, method: string, path: string, grounded: boolean,
+ *   steps: { order: number, layer: string, fileId: number, path: string, symbol: string|null, startLine: number|null, endLine: number|null,
+ *     sentence: string|null, why: string|null, grounded: boolean }[],
+ *   checks: { available: boolean, quizId: number|null, questions: { id: number, type: string, question: string, code: string|null,
+ *     choices: string[], stepOrder: number|null, lastResult: 'CORRECT'|'WRONG'|null }[] },
+ *   interview: { available: boolean, questions: { id: number, question: string, stepOrders: number[], lastGrade: string|null }[] },
+ *   selfExplanation: { available: boolean, last: { id: number, status: 'PENDING'|'DONE'|'FAILED', passed: boolean|null }|null },
+ *   progress: { read: boolean, checked: boolean, explained: boolean, interviewAnswered: number },
+ *   nextStage: 'READ'|'CHECK'|'EXPLAIN'|'INTERVIEW'|'DONE' }>}
+ */
+export function fetchFlowUnit(id, unitId, { signal } = {}) {
+  return http.get(`/analyses/${id}/flow-units/${unitId}`, { signal }).then((res) => res.data)
+}
+
+/** 흐름을 다 읽었다고 남긴다 (3.4, 로그인, 멱등). 응답 { read: true } */
+export function markFlowUnitRead(id, unitId) {
+  return http
+    .put(`/analyses/${id}/flow-units/${unitId}/read`, { read: true }, { headers: shareHeaders(id) })
+    .then((res) => res.data)
+}
+
+/**
+ * 흐름을 내 말로 쓴 글(30~1,000자)로 첨삭을 요청한다 (3.6, 주인, 202 { id, status: 'PENDING' }).
+ * 400 COMMON_400(글 길이) · 409 ANALYSIS_033 · 429(카드·파일·흐름 합산 하루 20회).
+ */
+export function requestFlowSelfExplanation(id, unitId, text) {
+  return http
+    .post(`/analyses/${id}/flow-units/${unitId}/self-explanations`, { text })
+    .then((res) => res.data)
+}
+
+/**
+ * 그 흐름의 내 설명 최근 5개 (3.7, 주인). PENDING이면 2초마다 다시 부른다.
+ * @returns {Promise<{ items: { id: number, flowUnitId: number, status: 'PENDING'|'DONE'|'FAILED', text: string, passed: boolean|null,
+ *   result: { items: { verdict: 'CORRECT'|'PARTIAL'|'MISSING'|'WRONG', quote: string|null, comment: string, stepOrder: number|null,
+ *     startLine: number|null, endLine: number|null }[], feedback: string }|null, errorCode: string|null, requestedAt: string }[] }>}
+ */
+export function fetchFlowSelfExplanations(id, unitId) {
+  return http.get(`/analyses/${id}/flow-units/${unitId}/self-explanations`).then((res) => res.data)
+}

@@ -9,6 +9,7 @@
 // "정답"·"내 답" 글자가 함께 말한다. popDelay를 받으면(방금 제출한 결과) 그 지연 뒤 ○·／를, STRIKE_LAG_MS 뒤 줄을 그린다
 // (QuizView가 문항 순서대로 늦춘다). popDelay가 없으면(지난 풀이 상세) 바로 그린다. 동작 줄이기면 끝 상태다 (U-1c 튀기를 대신한다).
 // 유형(WP-7 AC18): OX는 "맞다"·"아니다" 두 칸을 한 줄에, CODE_BLANK는 질문 아래 코드 상자(빈칸 ____)를 보인다.
+// UX-8 AC35: PREDICT_NEXT(흐름 예측)는 "이 코드 다음에 실행되는 곳은?" 머리와 같은 코드 상자, 4지 보기.
 // 결과 모드에는 "문항 신고"를 붙인다 (UC-2 R1 AC14).
 // NU-3 AC4: 결과 모드면 해설 바로 아래에 내 코드 근거 링크(EvidenceLink)를 둔다. result.evidence가 있으면 그 줄과 인용,
 // 없고 개념이 있으면 부모(QuizView)가 준 개념 등장 위치(conceptLocation)로 "개념이 나온 줄" 링크, 둘 다 없으면 링크가 없다.
@@ -90,10 +91,15 @@ onBeforeUnmount(clearTimers)
 
 const choices = computed(() => props.result?.choices ?? props.question.choices)
 const isOx = computed(() => (props.result?.type ?? props.question.type) === 'OX')
-const blankCode = computed(() => {
-  const type = props.result?.type ?? props.question.type
-  return type === 'CODE_BLANK' ? (props.result?.code ?? props.question.code ?? null) : null
-})
+// UX-8 AC35: 예측 문항(PREDICT_NEXT)도 CODE_BLANK와 같은 코드 칸에 그 단계 코드를 보이고, 질문 위에 머리 한 줄을 단다
+const CODE_TYPES = ['CODE_BLANK', 'PREDICT_NEXT']
+const questionType = computed(() => props.result?.type ?? props.question.type)
+const isPredict = computed(() => questionType.value === 'PREDICT_NEXT')
+const blankCode = computed(() =>
+  CODE_TYPES.includes(questionType.value)
+    ? (props.result?.code ?? props.question.code ?? null)
+    : null,
+)
 /** [{ index: 저장된 위치, text }] 화면 순서 */
 const shown = computed(() =>
   (props.order ?? identityOrder(choices.value.length)).map((index) => ({
@@ -172,6 +178,9 @@ const penBox = computed(() =>
         ><span class="me-1" aria-hidden="true">{{ result.correct ? '○' : '／' }}</span
         ><span data-result>{{ result.correct ? '정답' : '오답' }}</span></span
       >
+    </p>
+    <p v-if="isPredict" class="m-0 text-xs font-semibold text-text-muted" data-part="predict-head">
+      흐름 예측 · 이 코드 다음에 실행되는 곳은?
     </p>
     <p class="m-0 text-lg font-bold whitespace-pre-wrap wrap-anywhere" data-part="question">
       {{ question.question }}
