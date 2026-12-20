@@ -80,4 +80,25 @@ describe('JourneyBar (UX-7 AC52)', () => {
       '지도 ✓ · 핵심 파일 3/3',
     )
   })
+
+  it('UX-7 AC52 읽는 순서가 없는 분석은 읽기 단계에 "핵심 파일 0/0" 대신 지도만 보인다', () => {
+    const w = mount(JourneyBar, {
+      props: {
+        journey: journey({
+          read: {
+            tourDone: false,
+            readFiles: 0,
+            totalFiles: 0,
+            goal: 0,
+            readFileIds: [],
+            done: false,
+          },
+        }),
+      },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    expect(w.get('[data-journey-step="read"] [data-role="journey-progress"]').text()).toBe(
+      '지도 따라 읽기',
+    )
+  })
 })

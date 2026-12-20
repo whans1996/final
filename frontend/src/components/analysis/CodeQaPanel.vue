@@ -1,4 +1,5 @@
 <script setup>
+// 대화 목록·질문 칸 2단은 화면 폭이 아니라 담는 칸 폭(@container, 48rem 이상)으로 정한다: 분석 상세 오른쪽 패널(28rem)에서는 한 칸 (UX-7)
 // 분석 상세 "묻기" 탭: 코드 Q&A 챗봇 (WP-11 K2 AC30~AC32, WP-15 AC15·AC16). 이 분석의 코드에 묻고 파일:줄 출처가 붙은 답을 받는다.
 // 대화 목록(CodeQaThreadList, 데스크톱 왼쪽·좁은 화면 위 선택 상자) + 고른 대화의 턴을 오래된 순 말풍선(질문 오른쪽·답 왼쪽)으로 보이고 입력창은 아래.
 // 고른 대화는 부모가 ?tab=qa&conversation=<id>로 주소에 남긴다(prop conversationId, 바꿀 때 select-conversation). null이면 새 대화.
@@ -388,7 +389,7 @@ onMounted(() => {
 
 <template>
   <section
-    class="grid min-w-0 gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]"
+    class="grid min-w-0 gap-4 @3xl:grid-cols-[16rem_minmax(0,1fr)]"
     data-section="code-qa"
     aria-label="코드에 묻기"
   >

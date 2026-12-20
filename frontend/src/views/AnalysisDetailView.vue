@@ -1356,7 +1356,7 @@ watch(
                 닫기
               </button>
             </div>
-            <div class="min-h-0 flex-1 overflow-y-auto p-4">
+            <div class="@container min-h-0 flex-1 overflow-y-auto p-4">
               <CodeQaPanel
                 :analysis-id="analysis.id"
                 :mine="mine"

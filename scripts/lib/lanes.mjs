@@ -14,7 +14,7 @@ export const LANES_DIR_REL = '.claude/worktrees';
  * 동시 세션 상한 (메인 작업 트리 포함). 기획서 7.8절 18: worktree 세션 2개로 시작하고 12/08 중간 점검에서 늦으면 3개로 늘린다.
  * 늘리기로 하면 이 값을 바꾸는 하네스 PR을 낸다 (결정로그에 남긴다)
  */
-export const MAX_SESSIONS = 3; // 12-15 2 → 3 (NU-1d~h 화면 이전 병렬, 기획서 7.8절 43)
+export const MAX_SESSIONS = 8; // 12-20 3 → 8 (UX-8a·b·c 레인 셋을 동시에, 기획서 7.8절 44). 12-15 2 → 3 (NU-1d~h, 7.8절 43)
 
 /** 레인 번호 slot의 dev 서버 포트 (메인 0 = BE 8080·FE 5173) */
 export const BASE_PORTS = Object.freeze({ be: 8080, fe: 5173 });
