@@ -5701,6 +5701,39 @@
         "required" : [ "teamId" ],
         "type" : "object"
       },
+      "JourneyFileRequest" : {
+        "properties" : {
+          "read" : {
+            "description" : "true면 읽음, false면 읽음 취소",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "read" ],
+        "type" : "object"
+      },
+      "JourneyResponse" : {
+        "description" : "분석 하나의 학습 길(읽기·정리·풀기·말하기) 진행",
+        "properties" : {
+          "next" : {
+            "$ref" : "#/components/schemas/Next"
+          },
+          "organize" : {
+            "$ref" : "#/components/schemas/Organize"
+          },
+          "read" : {
+            "$ref" : "#/components/schemas/Read"
+          },
+          "solve" : {
+            "$ref" : "#/components/schemas/Solve"
+          },
+          "speak" : {
+            "$ref" : "#/components/schemas/Speak"
+          }
+        },
+        "required" : [ "next", "organize", "read", "solve", "speak" ],
+        "type" : "object"
+      },
       "LastAttemptResponse" : {
         "description" : "내 가장 최근 풀이",
         "properties" : {
@@ -7313,6 +7346,29 @@
         "required" : [ "category", "conceptId", "name" ],
         "type" : "object"
       },
+      "Next" : {
+        "description" : "지금 할 일 하나",
+        "properties" : {
+          "kind" : {
+            "description" : "할 일 종류",
+            "enum" : [ "TOUR", "FILE", "CONCEPT", "QUIZ", "INTERVIEW", "DONE" ],
+            "example" : "FILE",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "대상 이름 (파일 경로·카드 이름)",
+            "example" : "src/api/study.js",
+            "type" : [ "string", "null" ]
+          },
+          "targetId" : {
+            "description" : "대상 id (FILE은 파일 id, CONCEPT은 카드 id)",
+            "example" : 105,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "NextConceptResponse" : {
         "properties" : {
           "analysisId" : {
@@ -7510,6 +7566,35 @@
           }
         },
         "required" : [ "analyzed", "quizzed", "reviewed" ],
+        "type" : "object"
+      },
+      "Organize" : {
+        "description" : "정리: 이 분석의 개념 카드 읽기",
+        "properties" : {
+          "checked" : {
+            "description" : "이 분석 개념 중 내가 읽은 카드 수",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "done" : {
+            "description" : "단계를 마쳤는지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "goal" : {
+            "description" : "목표 (최대 5, 연결된 개념이 적으면 그 수)",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "linked" : {
+            "description" : "이 분석에 연결된 개념 수",
+            "example" : 9,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "OverviewExplanation" : {
@@ -9669,6 +9754,49 @@
         "required" : [ "answerIndex", "choices", "correct", "explanation", "no", "question", "questionId", "selectedIndex", "type" ],
         "type" : "object"
       },
+      "Read" : {
+        "description" : "읽기: 지도 투어와 읽는 순서 파일",
+        "properties" : {
+          "done" : {
+            "description" : "단계를 마쳤는지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "goal" : {
+            "description" : "이 단계를 마친 것으로 보는 읽은 파일 수 (최대 3)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "readFileIds" : {
+            "description" : "읽음 표시한 파일 id (읽는 순서 밖 파일 포함)",
+            "example" : [ 101, 105 ],
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "readFiles" : {
+            "description" : "읽는 순서 파일 중 읽은 수",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalFiles" : {
+            "description" : "읽는 순서 파일 수",
+            "example" : 6,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tourDone" : {
+            "description" : "코드 지도 따라 읽기를 끝냈는지",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ReadingStep" : {
         "description" : "읽는 순서 항목",
         "properties" : {
@@ -10903,6 +11031,68 @@
           }
         },
         "required" : [ "id" ],
+        "type" : "object"
+      },
+      "Solve" : {
+        "description" : "풀기: 이 분석 퀴즈",
+        "properties" : {
+          "answered" : {
+            "description" : "한 번이라도 답한 문항 수",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "done" : {
+            "description" : "단계를 마쳤는지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "submitted" : {
+            "description" : "전체 문항을 제출한 적이 있는지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "total" : {
+            "description" : "숨기지 않은 문항 수 (퀴즈 없으면 0)",
+            "example" : 8,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Speak" : {
+        "description" : "말하기: 면접 질문 답 (분석 주인만)",
+        "properties" : {
+          "answered" : {
+            "description" : "답을 쓴 질문 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "available" : {
+            "description" : "면접 질문을 쓸 수 있는 사람인지 (분석 주인)",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "done" : {
+            "description" : "단계를 마쳤는지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "goal" : {
+            "description" : "목표 (최대 3)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "questions" : {
+            "description" : "지금 묶음의 면접 질문 수 (없으면 0)",
+            "example" : 10,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "StarView" : {
@@ -17344,6 +17534,181 @@
         },
         "security" : [ ],
         "summary" : "분석의 직무별 강조",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/journey" : {
+      "get" : {
+        "description" : "읽기(지도 투어·읽는 순서 파일), 정리(이 분석 개념 카드 읽기), 풀기(퀴즈), 말하기(면접 질문 답, 분석 주인만)의 진행과 다음 할 일 하나. 남의 공개·공유 분석은 요청한 회원의 진행이다.",
+        "operationId" : "getJourney",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JourneyResponse"
+                }
+              }
+            },
+            "description" : "진행"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없거나 볼 수 없는 분석 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "학습 길 진행",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/journey/files/{fileId}" : {
+      "put" : {
+        "description" : "read=true면 읽음, false면 취소. 여러 번 불러도 결과가 같다.",
+        "operationId" : "markFileRead",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JourneyFileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JourneyResponse"
+                }
+              }
+            },
+            "description" : "바뀐 진행"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "read 없음 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없거나 볼 수 없는 분석 (ANALYSIS_404), 볼 수 없는 파일 (ANALYSIS_001)"
+          }
+        },
+        "summary" : "파일 읽음 표시",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/journey/tour" : {
+      "put" : {
+        "description" : "코드 지도 따라 읽기를 끝냈다고 남긴다. 여러 번 불러도 처음 시각을 둔다.",
+        "operationId" : "completeTour",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JourneyResponse"
+                }
+              }
+            },
+            "description" : "바뀐 진행"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없거나 볼 수 없는 분석 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "지도 투어 완료",
         "tags" : [ "분석" ]
       }
     },
