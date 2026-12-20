@@ -88,6 +88,74 @@ public class FullRunService {
         return response(analysisId, true);
     }
 
+    /**
+     * 실행 상태와 단계별 상태 (UX-8a 흐름 단원 목록·만들기). 실행 행이 없으면 empty.
+     *
+     * @param phases 단계 이름 → 상태 (PENDING·RUNNING·DONE·PARTIAL·SKIPPED)
+     */
+    public record Snapshot(String status, Map<String, String> phases) {
+
+        public String phase(FullRunPhase phase) {
+            return phases.getOrDefault(phase.name(), "PENDING");
+        }
+
+        public boolean inProgress() {
+            return FullRunStatus.valueOf(status).inProgress();
+        }
+    }
+
+    /** 선별 파일 ID (비주인에게 보일 흐름·경로를 거를 때, AX-1 AC21·UX-8a AC11). */
+    public Set<Long> selectedFileIds(long analysisId) {
+        Set<Long> selected = new HashSet<>();
+        mapper.findMapFiles(analysisId).stream()
+                .filter(MapFileRow::selected)
+                .forEach(f -> selected.add(f.id()));
+        return selected;
+    }
+
+    public Optional<Snapshot> snapshot(long analysisId) {
+        return mapper.findRun(analysisId)
+                .map(
+                        r -> {
+                            Map<String, String> phases = new HashMap<>();
+                            FullRunJson.phases(r.phases())
+                                    .forEach(p -> phases.put(p.phase(), p.status()));
+                            return new Snapshot(r.status(), phases);
+                        });
+    }
+
+    /**
+     * 흐름 단원만 다시 만든다 (UX-8a AC10). 호출자가 주인·DONE·ROUTE 끝남을 확인한 뒤 부른다. 실행이 진행 중이면 ANALYSIS_034, 서비스 전체
+     * 한도면 LLM_001.
+     */
+    public void restartFlows(long analysisId) {
+        if (!budget.available()) {
+            throw new BusinessException(ErrorCode.LLM_001);
+        }
+        FullRunRow row =
+                mapper.findRun(analysisId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_036));
+        List<PhaseProgress> phases = new ArrayList<>();
+        boolean seen = false;
+        for (PhaseProgress p : FullRunJson.phases(row.phases())) {
+            if (p.phase().equals(FullRunPhase.FLOWS.name())) {
+                phases.add(PhaseProgress.pending(FullRunPhase.FLOWS));
+                seen = true;
+            } else {
+                phases.add(p);
+            }
+        }
+        if (!seen) {
+            phases.add(PhaseProgress.pending(FullRunPhase.FLOWS));
+        }
+        if (mapper.restartFlows(analysisId, FullRunJson.write(phases), LocalDateTime.now(clock))
+                != 1) {
+            throw new BusinessException(ErrorCode.ANALYSIS_034);
+        }
+        launcher.submitFlows(
+                analysisId, mapper.findRun(analysisId).map(FullRunRow::attempts).orElseThrow());
+    }
+
     private FullRunResponse response(long analysisId, boolean owner) {
         return mapper.findRun(analysisId)
                 .map(

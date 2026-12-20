@@ -152,7 +152,12 @@ public record InterviewResponse(
                                             description =
                                                     "꼬리 질문 (AU-1 AC41, 0개 또는 2~3개, 왜 → 대안 → 검증 →"
                                                             + " 한계·원리 순)"))
-                    List<InterviewFollowUp> followUps) {}
+                    List<InterviewFollowUp> followUps,
+            @Schema(
+                            nullable = true,
+                            description = "흐름 면접 질문이면 그 흐름 단원 ID (UX-8a AC18). 아니면 null",
+                            example = "42")
+                    Long flowUnitId) {}
 
     @Schema(name = "InterviewConceptRef", description = "관련 개념 카드")
     public record ConceptRef(

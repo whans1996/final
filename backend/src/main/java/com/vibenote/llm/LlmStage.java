@@ -51,7 +51,16 @@ public enum LlmStage {
      * 분석 밖, 사용자 요청 시 파일 하나를 내 말로 쓴 설명을 코드와 견주어 첨삭한다 (AX-1 AC35). 항목마다 판정·한 문장·근거 줄. 수준 없는 {@code
      * common.md}.
      */
-    FILE_SELF_EXPLAIN;
+    FILE_SELF_EXPLAIN,
+    /**
+     * 분석 뒤 전체 실행 FLOWS, 코드가 고른 흐름 단원(요청 경로 3~5개)을 한 번에 묶어 이름·한 줄·단계마다 "왜"·확인 문항·면접 질문을 쓴다 (UX-8a
+     * AC4). 수준 없는 {@code common.md}에 {@code {{level}}}로 문장 난이도만.
+     */
+    FLOW_UNIT,
+    /**
+     * 분석 밖, 사용자 요청 시 흐름 하나를 내 말로 쓴 설명을 흐름 단계 코드와 견주어 첨삭한다 (UX-8a AC15). 수준 없는 {@code common.md}.
+     */
+    FLOW_SELF_EXPLAIN;
 
     /** 리소스 경로에 쓰는 소문자 이름 (예: {@code overview}). */
     public String key() {
@@ -63,6 +72,10 @@ public enum LlmStage {
      * 호출자가 기다렸다 다시 보낸다 (AC16).
      */
     public boolean fullRun() {
-        return this == DIGEST || this == MODULE || this == ROUTE || this == CONCEPT_EXPAND;
+        return this == DIGEST
+                || this == MODULE
+                || this == ROUTE
+                || this == CONCEPT_EXPAND
+                || this == FLOW_UNIT;
     }
 }

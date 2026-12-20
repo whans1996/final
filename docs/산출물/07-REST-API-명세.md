@@ -134,6 +134,12 @@
 | `POST` | /api/analyses/{id}/questions | 코드 질문하기 | 로그인 |
 | `POST` | /api/analyses/{id}/rerun | 실패한 저장소 분석 재실행 | 로그인 |
 | `GET` | /api/analyses/{id}/routes | 모든 요청 경로 | 공개 |
+| `GET` | /api/analyses/{id}/flow-units | 흐름 단원 목록 (UX-8a) | 공개 |
+| `POST` | /api/analyses/{id}/flow-units | 흐름 단원 만들기 (UX-8a) | 로그인 |
+| `GET` | /api/analyses/{id}/flow-units/{unitId} | 흐름 단원 상세 (UX-8a) | 공개 |
+| `PUT` | /api/analyses/{id}/flow-units/{unitId}/read | 흐름 따라 읽음 표시 (UX-8a) | 로그인 |
+| `POST` | /api/analyses/{id}/flow-units/{unitId}/self-explanations | 흐름 내 말로 설명 요청 (UX-8a) | 로그인 |
+| `GET` | /api/analyses/{id}/flow-units/{unitId}/self-explanations | 흐름 내 말로 설명 목록 (UX-8a) | 로그인 |
 | `GET` | /api/analyses/{id}/search | 분석 안 코드 검색 | 공개 |
 | `GET` | /api/analyses/{id}/share-links | 비밀 링크 목록 | 로그인 |
 | `POST` | /api/analyses/{id}/share-links | 비밀 링크 만들기 | 로그인 |

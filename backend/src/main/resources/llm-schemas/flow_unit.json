@@ -1,0 +1,62 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["flows"],
+  "properties": {
+    "flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["no", "title", "oneLine", "steps", "checks", "interview"],
+        "properties": {
+          "no": { "type": "integer" },
+          "title": { "type": "string" },
+          "oneLine": { "type": "string" },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["order", "why", "symbols"],
+              "properties": {
+                "order": { "type": "integer" },
+                "why": { "type": "string" },
+                "symbols": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["question", "choices", "answerIndex", "explanation", "stepOrder", "symbols"],
+              "properties": {
+                "question": { "type": "string" },
+                "choices": { "type": "array", "items": { "type": "string" } },
+                "answerIndex": { "type": "integer" },
+                "explanation": { "type": "string" },
+                "stepOrder": { "type": "integer" },
+                "symbols": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "interview": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["question", "keyPoints", "stepOrders"],
+              "properties": {
+                "question": { "type": "string" },
+                "keyPoints": { "type": "array", "items": { "type": "string" } },
+                "stepOrders": { "type": "array", "items": { "type": "integer" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

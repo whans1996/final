@@ -128,7 +128,11 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "concept_track_items",
 
                         // UX-7 취업 목표 (V75)
-                        "user_career_goal");
+                        "user_career_goal",
+
+                        // UX-8a 흐름 단원 (V77)
+                        "analysis_flow_units",
+                        "flow_unit_reads");
     }
 
     @Test

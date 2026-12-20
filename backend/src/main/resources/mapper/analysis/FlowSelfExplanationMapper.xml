@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- UX-8a AC15·AC16 흐름 단위 내 말로 설명 (self_explanations의 flow_unit_id 행) -->
+<mapper namespace="com.vibenote.analysis.flow.unit.FlowSelfExplanationMapper">
+
+    <resultMap id="explanation" type="com.vibenote.analysis.flow.unit.FlowSelfExplanation" autoMapping="true">
+        <result column="result" property="result"
+                javaType="com.vibenote.analysis.flow.unit.FlowSelfExplanationResult"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+    </resultMap>
+
+    <sql id="columns">
+        id, user_id, analysis_id, flow_unit_id, level, text, status, passed, error_code, result, requested_at
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO self_explanations (user_id, concept_id, analysis_id, flow_unit_id, level, text, status, requested_at)
+        VALUES (#{userId}, NULL, #{analysisId}, #{flowUnitId}, #{level}, #{text}, #{status}, #{requestedAt})
+    </insert>
+
+    <select id="findById" resultMap="explanation">
+        SELECT <include refid="columns"/> FROM self_explanations
+        WHERE id = #{id} AND flow_unit_id IS NOT NULL
+    </select>
+
+    <select id="findByUnit" resultMap="explanation">
+        SELECT <include refid="columns"/> FROM self_explanations
+        WHERE flow_unit_id = #{unitId} AND user_id = #{userId} AND deleted_at IS NULL
+        ORDER BY requested_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findContents" resultType="com.vibenote.analysis.flow.unit.FlowSelfExplanationMapper$FileContent">
+        SELECT f.id, f.path, b.content
+        FROM analysis_files f
+        JOIN file_blobs b ON b.hash = f.content_hash
+        WHERE f.analysis_id = #{analysisId} AND f.id IN
+        <foreach collection="fileIds" item="fid" open="(" separator="," close=")">#{fid}</foreach>
+    </select>
+
+    <!-- 그사이 지웠으면 결과를 남기지 않는다 (파일 단위와 같은 규칙) -->
+    <update id="complete">
+        UPDATE self_explanations
+        SET status = 'DONE', error_code = NULL, completed_at = #{now},
+            result = IF(deleted_at IS NULL,
+                        #{result, javaType=com.vibenote.analysis.flow.unit.FlowSelfExplanationResult, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+                        NULL),
+            passed = #{passed}
+        WHERE id = #{id} AND status = 'PENDING' AND flow_unit_id IS NOT NULL
+    </update>
+</mapper>

@@ -128,7 +128,9 @@ public class QuizService {
                             type(q),
                             q.code(),
                             q.origin() == null ? "PIPELINE" : q.origin(),
-                            evidence.get(i)));
+                            evidence.get(i),
+                            q.flowUnitId(),
+                            q.stepOrder()));
         }
         return new QuizResponse(
                 quiz.getId(),
@@ -328,7 +330,9 @@ public class QuizService {
                                     completed),
                             type(q),
                             q.code(),
-                            evidence.get(i)));
+                            evidence.get(i),
+                            q.flowUnitId(),
+                            q.stepOrder()));
         }
         List<ReviewAddedItem> reviewAdded =
                 wrongResults.values().stream()
@@ -429,7 +433,9 @@ public class QuizService {
                             null,
                             type(q),
                             q.code(),
-                            evidence.get(q.id())));
+                            evidence.get(q.id()),
+                            q.flowUnitId(),
+                            q.stepOrder()));
         }
         return new QuizAttemptDetailResponse(
                 attempt.getId(),

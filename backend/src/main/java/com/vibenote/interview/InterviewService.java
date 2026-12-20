@@ -121,6 +121,12 @@ public class InterviewService {
                                 null);
                     }
                 }
+                case NONE -> {
+                    // UX-8a AC18: 흐름 질문만 있으면 "질문 없음"이라 처음 만들기와 같다
+                    if (mapper.startFirst(interviewId, now) != 1) {
+                        throw new BusinessException(ErrorCode.INTERVIEW_409);
+                    }
+                }
                 default -> throw new BusinessException(ErrorCode.INTERVIEW_409);
             }
         }
@@ -158,6 +164,7 @@ public class InterviewService {
         String errorCode = failed || done ? interview.getErrorCode() : null;
         // #460 I-4: 다시 만들기 중(PENDING)·실패(FAILED)여도 이전 묶음이 남아 있으면 그 질문·답을 그대로 보인다
         List<InterviewQuestionRow> current = mapper.findQuestions(interview.getId());
+        // UX-8a AC18: 흐름 질문만 있으면(NONE) 상태는 "질문 없음" 그대로 두고 흐름 질문만 보인다
         boolean shown = done || !current.isEmpty();
         Map<Long, String> visible = shown ? visibleConcepts(interview.getAnalysisId()) : Map.of();
         Map<Long, List<InterviewAnswerResponse>> answers =
@@ -245,8 +252,36 @@ public class InterviewService {
                                                 .toList(),
                                         answers.getOrDefault(q.getId(), List.of()),
                                         q.shownType(),
-                                        q.followUpList()))
+                                        q.followUpList(),
+                                        q.getFlowUnitId()))
                 .toList();
+    }
+
+    /**
+     * 흐름 면접 질문을 붙인다 (UX-8a AC17). 면접 행이 없으면 질문 만들기 전(NONE) 행을 만든다. 다시 만들기·보관은 흐름 질문을 옮기지 않는다
+     * (AC18). 흐름 단원 저장 트랜잭션 안에서 부른다.
+     */
+    @Transactional
+    public void attachFlowQuestions(long analysisId, List<FlowInterviewQuestion> questions) {
+        if (questions.isEmpty()) {
+            return;
+        }
+        long interviewId =
+                mapper.findByAnalysis(analysisId)
+                        .map(AnalysisInterview::getId)
+                        .orElseGet(
+                                () -> {
+                                    AnalysisInterview created =
+                                            AnalysisInterview.none(analysisId, now());
+                                    mapper.insert(created);
+                                    return created.getId();
+                                });
+        int no = mapper.nextFlowNo(interviewId);
+        List<FlowInterviewQuestion> numbered = new java.util.ArrayList<>();
+        for (FlowInterviewQuestion q : questions) {
+            numbered.add(q.withNo(no++));
+        }
+        mapper.insertFlowQuestions(interviewId, numbered);
     }
 
     static String errorMessage(String errorCode) {

@@ -619,7 +619,7 @@
           },
           "type" : {
             "description" : "문항 유형",
-            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "enum" : [ "MCQ", "OX", "CODE_BLANK", "PREDICT_NEXT" ],
             "example" : "OX",
             "type" : "string"
           }
@@ -1044,6 +1044,11 @@
           "explainStatus" : {
             "description" : "요청 시 설명 상태 (F-28b). 요청한 적 없거나 분석 파이프라인이 만든 설명이면 null",
             "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "type" : [ "string", "null" ]
+          },
+          "explanationSource" : {
+            "description" : "해설 출처 (UX-8a AC19). 전체 실행이 만든 선별 밖 파일 해설이면 FULL_RUN, 그 밖에는 null",
+            "enum" : [ "FULL_RUN" ],
             "type" : [ "string", "null" ]
           },
           "id" : {
@@ -4471,6 +4476,152 @@
         "required" : [ "createdAt", "id", "method", "path", "scenario", "status" ],
         "type" : "object"
       },
+      "FlowSelfExplanationAcceptedResponse" : {
+        "description" : "흐름 내 말로 설명 접수",
+        "properties" : {
+          "id" : {
+            "description" : "설명 ID",
+            "example" : 931,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "description" : "처리 상태",
+            "example" : "PENDING",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowSelfExplanationItem" : {
+        "description" : "흐름 첨삭 항목",
+        "properties" : {
+          "comment" : {
+            "description" : "판정 이유 한 문장",
+            "type" : "string"
+          },
+          "endLine" : {
+            "description" : "근거 끝 줄",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "quote" : {
+            "description" : "내 글에서 가리키는 구절 (내 글에 그대로 있을 때만, MISSING이면 null)",
+            "type" : [ "string", "null" ]
+          },
+          "startLine" : {
+            "description" : "근거 시작 줄 (그 단계 코드 범위 안일 때만)",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "stepOrder" : {
+            "description" : "가리키는 단계 순서 (흐름에 있는 단계만)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "verdict" : {
+            "description" : "CORRECT 맞음·PARTIAL 부분·MISSING 빠짐·WRONG 틀린 말",
+            "enum" : [ "CORRECT", "PARTIAL", "MISSING", "WRONG" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowSelfExplanationListResponse" : {
+        "description" : "흐름 내 말로 설명 목록",
+        "properties" : {
+          "items" : {
+            "description" : "최근 순",
+            "items" : {
+              "$ref" : "#/components/schemas/FlowSelfExplanationResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowSelfExplanationRequest" : {
+        "description" : "흐름 내 말로 설명 요청",
+        "properties" : {
+          "text" : {
+            "description" : "내 설명 (30~1,000자)",
+            "example" : "할 일 추가 요청은 화면의 addTodo가 보내고, 컨트롤러가 @Valid로 검사한 다음 서비스가 저장을 맡겨요.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ],
+        "type" : "object"
+      },
+      "FlowSelfExplanationResponse" : {
+        "description" : "흐름 내 말로 설명 결과",
+        "properties" : {
+          "errorCode" : {
+            "description" : "실패 코드 (FAILED일 때만)",
+            "example" : "LLM_502",
+            "type" : [ "string", "null" ]
+          },
+          "flowUnitId" : {
+            "description" : "흐름 ID",
+            "example" : 42,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "description" : "설명 ID",
+            "example" : 931,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "passed" : {
+            "description" : "통과 = WRONG 0·MISSING 1 이하·CORRECT 2 이상 (DONE일 때만)",
+            "type" : [ "boolean", "null" ]
+          },
+          "requestedAt" : {
+            "description" : "요청 시각",
+            "example" : "2026-12-21T14:02:11+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "result" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FlowSelfExplanationResult"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "첨삭 결과 (DONE일 때만)"
+          },
+          "status" : {
+            "description" : "처리 상태",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "example" : "DONE",
+            "type" : "string"
+          },
+          "text" : {
+            "description" : "내 글",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowSelfExplanationResult" : {
+        "description" : "흐름 단위 첨삭 결과",
+        "properties" : {
+          "feedback" : {
+            "description" : "다음에 보충할 점 (200자 이하)",
+            "example" : "응답으로 무엇을 돌려주는지까지 말해 보세요.",
+            "type" : "string"
+          },
+          "items" : {
+            "description" : "첨삭 항목 (1~8개)",
+            "items" : {
+              "$ref" : "#/components/schemas/FlowSelfExplanationItem"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "FlowStep" : {
         "description" : "실행 흐름 단계",
         "properties" : {
@@ -4575,6 +4726,446 @@
           }
         },
         "required" : [ "description", "no", "title" ],
+        "type" : "object"
+      },
+      "FlowUnitCheckQuestion" : {
+        "description" : "확인 문항 (정답 없이)",
+        "properties" : {
+          "choices" : {
+            "description" : "보기 4개",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "code" : {
+            "description" : "PREDICT_NEXT의 코드 (최대 15줄)",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "description" : "문항 ID",
+            "example" : 901,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lastResult" : {
+            "description" : "내 마지막 결과 (안 풀었으면 null)",
+            "enum" : [ "CORRECT", "WRONG" ],
+            "type" : [ "string", "null" ]
+          },
+          "question" : {
+            "description" : "문항",
+            "type" : "string"
+          },
+          "stepOrder" : {
+            "description" : "틀리면 돌아갈 단계 순서",
+            "example" : 2,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "type" : {
+            "description" : "유형",
+            "enum" : [ "MCQ", "PREDICT_NEXT" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowUnitChecks" : {
+        "description" : "확인 문항 (주인만)",
+        "properties" : {
+          "available" : {
+            "description" : "false면 주인이 아니라 볼 수 없음",
+            "type" : "boolean"
+          },
+          "questions" : {
+            "description" : "문항 (퀴즈가 없거나 비주인이면 빈 배열)",
+            "items" : {
+              "$ref" : "#/components/schemas/FlowUnitCheckQuestion"
+            },
+            "type" : "array"
+          },
+          "quizId" : {
+            "description" : "문항이 든 퀴즈 ID (제출은 POST /api/quizzes/{quizId}/attempts)",
+            "example" : 77,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "FlowUnitDetailResponse" : {
+        "description" : "흐름 단원 상세",
+        "properties" : {
+          "checks" : {
+            "$ref" : "#/components/schemas/FlowUnitChecks",
+            "description" : "확인 문항"
+          },
+          "grounded" : {
+            "description" : "false면 \"추정\"",
+            "type" : "boolean"
+          },
+          "id" : {
+            "description" : "흐름 ID",
+            "example" : 42,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "interview" : {
+            "$ref" : "#/components/schemas/FlowUnitInterview",
+            "description" : "면접 질문"
+          },
+          "method" : {
+            "description" : "HTTP 메서드",
+            "example" : "POST",
+            "type" : "string"
+          },
+          "nextStage" : {
+            "description" : "처음 안 끝난 단계",
+            "enum" : [ "READ", "CHECK", "EXPLAIN", "INTERVIEW", "DONE" ],
+            "type" : "string"
+          },
+          "no" : {
+            "description" : "번호",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "oneLine" : {
+            "description" : "한 줄 설명",
+            "type" : [ "string", "null" ]
+          },
+          "path" : {
+            "description" : "요청 경로",
+            "example" : "/api/todos",
+            "type" : "string"
+          },
+          "progress" : {
+            "$ref" : "#/components/schemas/FlowUnitProgress",
+            "description" : "내 진행"
+          },
+          "selfExplanation" : {
+            "$ref" : "#/components/schemas/FlowUnitSelfExplanation",
+            "description" : "내 말로 설명"
+          },
+          "steps" : {
+            "description" : "단계 (순서대로)",
+            "items" : {
+              "$ref" : "#/components/schemas/FlowUnitStep"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "description" : "흐름 이름",
+            "example" : "할 일 추가",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowUnitInterview" : {
+        "description" : "흐름 면접 질문 (주인만)",
+        "properties" : {
+          "available" : {
+            "description" : "false면 주인이 아니라 볼 수 없음",
+            "type" : "boolean"
+          },
+          "questions" : {
+            "description" : "질문 (비주인이면 빈 배열)",
+            "items" : {
+              "$ref" : "#/components/schemas/FlowUnitInterviewQuestion"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowUnitInterviewQuestion" : {
+        "description" : "흐름 면접 질문",
+        "properties" : {
+          "id" : {
+            "description" : "면접 질문 ID (답은 POST /api/interview-questions/{qid}/answers)",
+            "example" : 5120,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lastGrade" : {
+            "description" : "내 마지막 원래 답 등급 (없으면 null)",
+            "enum" : [ "GOOD", "PARTIAL", "WEAK" ],
+            "type" : [ "string", "null" ]
+          },
+          "question" : {
+            "description" : "질문",
+            "type" : "string"
+          },
+          "stepOrders" : {
+            "description" : "다루는 단계 순서",
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowUnitItem" : {
+        "description" : "흐름 목록 행",
+        "properties" : {
+          "grounded" : {
+            "description" : "false면 이름 일부를 코드에서 찾지 못한 \"추정\"",
+            "type" : "boolean"
+          },
+          "id" : {
+            "description" : "흐름 ID",
+            "example" : 41,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "method" : {
+            "description" : "HTTP 메서드",
+            "example" : "POST",
+            "type" : "string"
+          },
+          "nextStage" : {
+            "description" : "처음 안 끝난 단계",
+            "enum" : [ "READ", "CHECK", "EXPLAIN", "INTERVIEW", "DONE" ],
+            "type" : "string"
+          },
+          "no" : {
+            "description" : "번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "oneLine" : {
+            "description" : "한 줄 설명 (실패하면 null)",
+            "type" : [ "string", "null" ]
+          },
+          "path" : {
+            "description" : "요청 경로",
+            "example" : "/api/auth/login",
+            "type" : "string"
+          },
+          "progress" : {
+            "$ref" : "#/components/schemas/FlowUnitProgress",
+            "description" : "내 진행"
+          },
+          "stepCount" : {
+            "description" : "단계 수",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "description" : "흐름 이름 (실패하면 METHOD 경로)",
+            "example" : "로그인",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowUnitListResponse" : {
+        "description" : "흐름 단원 목록",
+        "properties" : {
+          "status" : {
+            "description" : "OFF 전체 실행 꺼짐, PENDING·RUNNING 만드는 중, DONE, PARTIAL 일부 실패, NONE 고를 흐름 없음",
+            "enum" : [ "OFF", "PENDING", "RUNNING", "DONE", "PARTIAL", "NONE" ],
+            "type" : "string"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/FlowUnitSummary",
+            "description" : "흐름 수와 설명할 수 있는 흐름 수"
+          },
+          "ui" : {
+            "description" : "화면 스위치: FLOW_UNITS 흐름 화면, CLASSIC 지금(UX-7) 화면",
+            "enum" : [ "FLOW_UNITS", "CLASSIC" ],
+            "type" : "string"
+          },
+          "units" : {
+            "description" : "흐름 목록 (번호순)",
+            "items" : {
+              "$ref" : "#/components/schemas/FlowUnitItem"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowUnitProgress" : {
+        "description" : "흐름 단원 내 진행",
+        "properties" : {
+          "checked" : {
+            "description" : "확인 문항마다 내 마지막 답이 정답 (문항 0개면 true)",
+            "type" : "boolean"
+          },
+          "explained" : {
+            "description" : "통과한 내 말로 설명이 하나라도 있음",
+            "type" : "boolean"
+          },
+          "interviewAnswered" : {
+            "description" : "이 흐름 면접 질문에 낸 답(DONE) 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "read" : {
+            "description" : "따라 읽음 표시가 있음",
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowUnitReadRequest" : {
+        "description" : "따라 읽음 표시 요청",
+        "properties" : {
+          "read" : {
+            "description" : "true 읽음, false 지움",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "read" ],
+        "type" : "object"
+      },
+      "FlowUnitReadResponse" : {
+        "description" : "따라 읽음 표시 결과",
+        "properties" : {
+          "read" : {
+            "description" : "지금 읽음 상태",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowUnitSelfExplanation" : {
+        "description" : "내 말로 설명 요약 (주인만)",
+        "properties" : {
+          "available" : {
+            "description" : "false면 주인이 아니라 쓸 수 없음",
+            "type" : "boolean"
+          },
+          "last" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FlowUnitSelfExplanationLast"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "내 마지막 설명 (없으면 null)"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowUnitSelfExplanationLast" : {
+        "description" : "내 마지막 흐름 설명",
+        "properties" : {
+          "id" : {
+            "description" : "설명 ID",
+            "example" : 930,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "passed" : {
+            "description" : "통과 여부 (DONE일 때만)",
+            "type" : [ "boolean", "null" ]
+          },
+          "status" : {
+            "description" : "처리 상태",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowUnitStartResponse" : {
+        "description" : "흐름 단원 만들기 접수",
+        "properties" : {
+          "status" : {
+            "description" : "접수 상태",
+            "example" : "PENDING",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowUnitStep" : {
+        "description" : "흐름 단원 단계",
+        "properties" : {
+          "endLine" : {
+            "description" : "근거 줄 끝",
+            "example" : 38,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "fileId" : {
+            "description" : "파일 ID",
+            "example" : 101,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "grounded" : {
+            "description" : "문장 속 이름을 코드에서 모두 찾았는가. false면 \"추정\"",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "layer" : {
+            "description" : "파일 layer (vue·js·controller·service·mapper)",
+            "example" : "controller",
+            "type" : "string"
+          },
+          "order" : {
+            "description" : "순서 (1부터)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "path" : {
+            "description" : "파일 경로",
+            "example" : "backend/src/main/java/com/example/todo/web/TodoController.java",
+            "type" : "string"
+          },
+          "sentence" : {
+            "description" : "요청 경로 단계 문장 (AX-1 ROUTE)",
+            "example" : "`TodoController.create()`가 본문을 @Valid로 검사하고 서비스로 넘겨요.",
+            "type" : [ "string", "null" ]
+          },
+          "startLine" : {
+            "description" : "근거 줄 시작 (1부터)",
+            "example" : 30,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "symbol" : {
+            "description" : "단계 메서드·함수 이름",
+            "example" : "create",
+            "type" : [ "string", "null" ]
+          },
+          "why" : {
+            "description" : "왜 이 단계가 필요한가 (80자 이내). 생성 실패면 null",
+            "example" : "잘못된 입력을 업무 로직 전에 막아요.",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "fileId", "grounded", "layer", "order", "path" ],
+        "type" : "object"
+      },
+      "FlowUnitSummary" : {
+        "description" : "흐름 요약",
+        "properties" : {
+          "explained" : {
+            "description" : "통과한 내 말로 설명이 있는 흐름 수",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "흐름 수",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "FlowWebLayer" : {
@@ -5263,6 +5854,12 @@
               "$ref" : "#/components/schemas/InterviewEvidence"
             },
             "type" : "array"
+          },
+          "flowUnitId" : {
+            "description" : "흐름 면접 질문이면 그 흐름 단원 ID (UX-8a AC18). 아니면 null",
+            "example" : 42,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
           },
           "followUps" : {
             "description" : "꼬리 질문 (AU-1 AC41, 0개 또는 2~3개, 왜 → 대안 → 검증 → 한계·원리 순)",
@@ -7678,7 +8275,7 @@
         "properties" : {
           "kind" : {
             "description" : "할 일 종류",
-            "enum" : [ "TOUR", "FILE", "CONCEPT", "QUIZ", "INTERVIEW", "DONE" ],
+            "enum" : [ "TOUR", "FILE", "CONCEPT", "QUIZ", "INTERVIEW", "FLOW_UNIT", "DONE" ],
             "example" : "FILE",
             "type" : "string"
           },
@@ -7687,9 +8284,26 @@
             "example" : "src/api/study.js",
             "type" : [ "string", "null" ]
           },
+          "stage" : {
+            "description" : "FLOW_UNIT의 처음 안 끝난 단계",
+            "enum" : [ "READ", "CHECK", "EXPLAIN", "INTERVIEW" ],
+            "example" : "CHECK",
+            "type" : [ "string", "null" ]
+          },
           "targetId" : {
             "description" : "대상 id (FILE은 파일 id, CONCEPT은 카드 id)",
             "example" : 105,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "title" : {
+            "description" : "FLOW_UNIT의 흐름 이름",
+            "example" : "할 일 추가",
+            "type" : [ "string", "null" ]
+          },
+          "unitId" : {
+            "description" : "FLOW_UNIT의 흐름 ID (UX-8a AC20)",
+            "example" : 42,
             "format" : "int64",
             "type" : [ "integer", "null" ]
           }
@@ -8736,6 +9350,12 @@
       "PhaseProgress" : {
         "description" : "전체 실행 단계별 진행",
         "properties" : {
+          "capped" : {
+            "description" : "EXPLAIN만: 상한(파일 수·토큰)에 닿아 해설하지 못한 파일 수 (UX-8a AC19)",
+            "example" : 12,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "done" : {
             "example" : 148,
             "format" : "int32",
@@ -8748,7 +9368,7 @@
             "type" : "integer"
           },
           "phase" : {
-            "enum" : [ "DIGEST", "MODULE", "ROUTE", "EXPAND", "EMBED" ],
+            "enum" : [ "DIGEST", "MODULE", "ROUTE", "FLOWS", "EXPAND", "EMBED", "EXPLAIN" ],
             "type" : "string"
           },
           "status" : {
@@ -9876,6 +10496,12 @@
             } ],
             "description" : "근거 코드 위치 (AU-1 AC33, 풀기 전 \"이 코드 보기\"). 근거가 없거나 경로가 분석에 없거나 분석을 열 수 없으면 null"
           },
+          "flowUnitId" : {
+            "description" : "흐름 확인 문항이면 그 흐름 ID (UX-8a). 그 밖에는 null",
+            "example" : 42,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
           "id" : {
             "description" : "문항 ID",
             "example" : 21,
@@ -9889,8 +10515,8 @@
             "type" : "integer"
           },
           "origin" : {
-            "description" : "PIPELINE(분석 퀴즈)·EXPANDED(전체 파일에서 더 찾은 문항, AX-1 AC29)",
-            "enum" : [ "PIPELINE", "EXPANDED" ],
+            "description" : "PIPELINE(분석 퀴즈)·EXPANDED(전체 파일에서 더 찾은 문항, AX-1 AC29)·FLOW(흐름 확인 문항, UX-8a)",
+            "enum" : [ "PIPELINE", "EXPANDED", "FLOW" ],
             "example" : "PIPELINE",
             "type" : "string"
           },
@@ -9899,9 +10525,15 @@
             "example" : "ArticleApi의 updateArticle()이 수정 전에 하는 일은 무엇인가요?",
             "type" : "string"
           },
+          "stepOrder" : {
+            "description" : "틀리면 돌아갈 흐름 단계 순서 (UX-8a). 그 밖에는 null",
+            "example" : 2,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "type" : {
             "description" : "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
-            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "enum" : [ "MCQ", "OX", "CODE_BLANK", "PREDICT_NEXT" ],
             "example" : "MCQ",
             "type" : "string"
           }
@@ -10090,6 +10722,12 @@
             "example" : "jwtService.getSubFromToken()으로 사용자 id를 꺼내 SecurityContextHolder에 넣습니다.",
             "type" : "string"
           },
+          "flowUnitId" : {
+            "description" : "흐름 확인 문항이면 그 흐름 ID (UX-8a). 그 밖에는 null",
+            "example" : 42,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
           "no" : {
             "description" : "문항 번호",
             "example" : 2,
@@ -10121,9 +10759,15 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "stepOrder" : {
+            "description" : "틀리면 돌아갈 흐름 단계 순서 (UX-8a). 그 밖에는 null",
+            "example" : 2,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "type" : {
             "description" : "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
-            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "enum" : [ "MCQ", "OX", "CODE_BLANK", "PREDICT_NEXT" ],
             "example" : "MCQ",
             "type" : "string"
           }
@@ -10854,7 +11498,7 @@
           },
           "type" : {
             "description" : "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
-            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "enum" : [ "MCQ", "OX", "CODE_BLANK", "PREDICT_NEXT" ],
             "example" : "MCQ",
             "type" : "string"
           }
@@ -13589,6 +14233,12 @@
             "example" : "jwtService.getSubFromToken()으로 사용자 id를 꺼내 SecurityContextHolder에 넣습니다.",
             "type" : "string"
           },
+          "flowUnitId" : {
+            "description" : "흐름 확인 문항이면 그 흐름 ID (UX-8a). 그 밖에는 null",
+            "example" : 42,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
           "lastAnsweredAt" : {
             "description" : "마지막으로 답한 시각",
             "example" : "2026-11-30T21:14:03+09:00",
@@ -13618,9 +14268,15 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "stepOrder" : {
+            "description" : "틀리면 돌아갈 흐름 단계 순서 (UX-8a). 그 밖에는 null",
+            "example" : 2,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "type" : {
             "description" : "문항 유형 (WP-7 AC18, #416). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
-            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "enum" : [ "MCQ", "OX", "CODE_BLANK", "PREDICT_NEXT" ],
             "example" : "MCQ",
             "type" : "string"
           },
@@ -13674,7 +14330,7 @@
     "/api/admin/challenges" : {
       "get" : {
         "description" : "상태(오늘 기준으로 계산)로 거르고 시작일 최신순(같으면 id 역순)으로 페이지 조회한다. 항목마다 참여자 수가 있다.",
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "description" : "상태 (없으면 전체). 오늘(Asia/Seoul)과 기간으로 계산한다",
           "example" : "ONGOING",
@@ -14186,7 +14842,7 @@
     "/api/admin/concepts" : {
       "get" : {
         "description" : "상태와 상관없이 모든 카드를 상태·출처·키워드(이름·요약 부분 일치)로 거르고 수정일 최신순으로 페이지 조회한다.",
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "description" : "상태 (없으면 전체)",
           "example" : "DRAFT",
@@ -14746,7 +15402,7 @@
     "/api/admin/quiz-reports" : {
       "get" : {
         "description" : "그 상태의 신고가 있는 문항을 문항마다 한 행으로 묶어 최근 신고 순으로 준다.",
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "parameters" : [ {
           "description" : "신고 상태",
           "in" : "query",
@@ -14940,7 +15596,7 @@
     "/api/admin/signup-invites" : {
       "get" : {
         "description" : "최근 만든 순. 원문 코드(code)는 null이다.",
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "responses" : {
           "200" : {
             "content" : {
@@ -16031,7 +16687,7 @@
     "/api/analyses/{id}/conversations" : {
       "get" : {
         "description" : "그 분석에서 내가 한 대화만 마지막 질문 최신순으로 준다. 제목은 첫 질문, turns는 답을 받은 턴 수. 답을 받은 턴이 없는 대화는 빠진다 (WP-15 AC13).",
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "parameters" : [ {
           "description" : "비밀 링크 토큰 (WP-1 P11)",
           "in" : "header",
@@ -16684,7 +17340,7 @@
     "/api/analyses/{id}/explanations" : {
       "get" : {
         "description" : "그 수준에서 만든 개요·파일·흐름 설명만 준다. level을 빼거나 원래 수준이면 분석 때 만든 설명을 같은 모양으로 준다. 작업이 없는 수준이면 status NONE과 빈 목록이다. 남·비회원·링크 열람자에게는 선별 파일만 준다. 개요의 techStack·apis는 수준과 무관하므로 분석 상세 응답 값을 쓴다.",
-        "operationId" : "explanations",
+        "operationId" : "explanations_1",
         "parameters" : [ {
           "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
           "in" : "header",
@@ -17406,6 +18062,384 @@
         },
         "security" : [ ],
         "summary" : "파일 메서드 목록",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/flow-units" : {
+      "get" : {
+        "description" : "분석에서 코드가 고른 핵심 요청 흐름 3~5개와 내 진행 (UX-8a AC9·AC13). ui=CLASSIC이면 화면 스위치가 꺼진 것이다. 전체 실행을 끈 분석은 status=OFF. 비주인은 단계 파일이 모두 선별 파일인 흐름만, 비회원은 진행이 모두 false·0이다.",
+        "operationId" : "list_7",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11)",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlowUnitListResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "흐름 단원 목록",
+        "tags" : [ "분석" ]
+      },
+      "post" : {
+        "description" : "요청 경로(ROUTE)가 끝났는데 흐름이 없거나 일부만 만든 분석에서 흐름 단원 단계만 다시 돌린다 (UX-8a AC10). 202와 PENDING을 준다.",
+        "operationId" : "start",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlowUnitStartResponse"
+                }
+              }
+            },
+            "description" : "접수됨"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석이거나 다른 회원의 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 DONE이 아님 (ANALYSIS_033), 전체 실행이 진행 중 (ANALYSIS_034), 흐름이 이미 DONE (ANALYSIS_035), 요청 경로가 아직 없음 (ANALYSIS_036)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·하루 토큰 예산 소진 (LLM_001)"
+          }
+        },
+        "summary" : "흐름 단원 만들기",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/flow-units/{unitId}" : {
+      "get" : {
+        "description" : "단계(파일·줄·문장·왜), 확인 문항(정답 없이, 내 마지막 결과), 면접 질문(내 마지막 등급), 내 마지막 내 말로 설명과 진행 (UX-8a AC11). 비주인은 문항·질문·설명이 available=false다.",
+        "operationId" : "detail_6",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11)",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "unitId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlowUnitDetailResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "볼 수 없는 분석 (ANALYSIS_404), 없는·볼 수 없는 흐름 (ANALYSIS_037)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "흐름 단원 상세",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/flow-units/{unitId}/read" : {
+      "put" : {
+        "description" : "본인 기준 따라 읽음을 남기거나(true) 지운다(false) (UX-8a AC12). 멱등이다.",
+        "operationId" : "read",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11)",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "unitId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FlowUnitReadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlowUnitReadResponse"
+                }
+              }
+            },
+            "description" : "표시함"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "read 없음 (COMMON_400)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "볼 수 없는 분석 (ANALYSIS_404), 없는·볼 수 없는 흐름 (ANALYSIS_037)"
+          }
+        },
+        "summary" : "흐름 따라 읽음 표시",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/flow-units/{unitId}/self-explanations" : {
+      "get" : {
+        "description" : "그 흐름의 내 설명, 지운 것 빼고 최근 순 5개 (UX-8a 3.7절). PENDING이면 화면이 2초마다 다시 부른다.",
+        "operationId" : "explanations",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "unitId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlowSelfExplanationListResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·다른 회원의 분석 (ANALYSIS_404), 없는 흐름 (ANALYSIS_037)"
+          }
+        },
+        "summary" : "흐름 내 말로 설명 목록",
+        "tags" : [ "분석" ]
+      },
+      "post" : {
+        "description" : "흐름을 내 말로 쓴 글(30~1,000자)을 흐름 단계 코드로 첨삭한다 (UX-8a AC15). 202 PENDING을 주고 뒤에서 처리한다. 통과 = WRONG 0·MISSING 1 이하·CORRECT 2 이상. 하루 한도는 카드·파일 단위와 합산이다.",
+        "operationId" : "explain",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "unitId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FlowSelfExplanationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlowSelfExplanationAcceptedResponse"
+                }
+              }
+            },
+            "description" : "접수됨"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "글 길이 위반 (COMMON_400)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·다른 회원의 분석 (ANALYSIS_404), 없는 흐름 (ANALYSIS_037)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 DONE이 아님 (ANALYSIS_033)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "내 말로 설명 하루 한도 (CONCEPT_004, 카드·파일·흐름 합산)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·하루 토큰 예산 소진 (LLM_001)"
+          }
+        },
+        "summary" : "흐름 내 말로 설명 요청",
         "tags" : [ "분석" ]
       }
     },
@@ -20396,7 +21430,7 @@
     "/api/challenges" : {
       "get" : {
         "description" : "상태(오늘 기준, 기본 진행 중)로 거른다. 진행 중은 종료일 오름차순, 예정은 시작일 오름차순, 종료는 종료일 내림차순이고 모두 다음 기준 id 역순이다. 비로그인도 쓸 수 있고, 로그인했으면 항목마다 참여 여부(joined)를 채운다.",
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "parameters" : [ {
           "description" : "상태 (없으면 ONGOING). 오늘(Asia/Seoul)과 기간으로 계산한다",
           "example" : "ONGOING",
@@ -20698,7 +21732,7 @@
     "/api/concepts" : {
       "get" : {
         "description" : "공개(PUBLISHED) 카드를 키워드(이름·요약 부분 일치)·카테고리·난이도로 거르고 인기순(찜 수→평점) 또는 최신순으로 페이지 조회한다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "parameters" : [ {
           "description" : "이름·요약 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시)",
           "example" : "jwt",
@@ -22400,7 +23434,7 @@
     "/api/jobs" : {
       "get" : {
         "description" : "희망 직무로 고를 수 있는 6개 직무(NCS 세분류)를 고정 순서로 준다. 본선 능력단위 수, 환승역 수, 고용24 채용 검색 링크가 있다 (WP-8). 로그인하지 않아도 된다.",
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "responses" : {
           "200" : {
             "content" : {
@@ -22474,7 +23508,7 @@
     "/api/ncs-units" : {
       "get" : {
         "description" : "공공데이터포털 NCS(한국산업인력공단)의 개발 6종 세분류 능력단위를 코드 순(세분류별로 모임)으로 조회한다. 항목마다 연결된 공개 카드 수가 있다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "description" : "세분류로 거르기 (없으면 전체)",
           "example" : "응용SW엔지니어링",
@@ -22549,7 +23583,7 @@
     "/api/notifications" : {
       "get" : {
         "description" : "내가 받은 알림을 최신순(같으면 id 내림차순)으로 페이지 조회한다. actor는 일으킨 회원의 지금 닉네임이다. unread=true면 안 읽은 알림만, total도 안 읽은 수다 (WP-13b AC15).",
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
@@ -23528,7 +24562,7 @@
     "/api/projects" : {
       "get" : {
         "description" : "삭제하지 않은 분석이 하나 이상 있는 내 프로젝트를 마지막 분석 요청 최신순으로 준다.",
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
@@ -23892,7 +24926,7 @@
     "/api/public-analyses" : {
       "get" : {
         "description" : "공개로 바꾼 완료(DONE) 분석을 최신순으로 페이지 조회한다. 삭제한 분석과 탈퇴한 회원의 분석, 비밀 링크로만 볼 수 있는 비공개 분석은 나오지 않는다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "description" : "이 회원의 공개 분석만. 탈퇴했거나 없는 회원이면 빈 목록",
           "example" : 7,
@@ -24876,7 +25910,7 @@
     "/api/samples" : {
       "get" : {
         "description" : "설정 app.samples.analysis-ids(SAMPLE_ANALYSIS_IDS)의 분석 중 공개·완료·미삭제·주인 활동 중인 것을 설정 순서로 준다. 설정이 비었으면 빈 배열. 비회원·회원 모두 같다.",
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "responses" : {
           "200" : {
             "content" : {

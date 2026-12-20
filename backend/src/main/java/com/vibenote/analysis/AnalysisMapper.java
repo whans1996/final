@@ -161,6 +161,16 @@ public interface AnalysisMapper {
     Optional<AnalysisFile> findFile(
             @Param("analysisId") long analysisId, @Param("fileId") long fileId);
 
+    /**
+     * 전체 실행 EXPLAIN 대상 (UX-8a AC19): 선별 밖 코드 파일(doc·test·migration 제외) 중 설명이 없고 요청 시 설명이 진행 중이 아닌
+     * 것, 중요도 높은 순(같으면 경로순).
+     */
+    List<Long> findExplainTargetIds(long analysisId);
+
+    /** EXPLAIN 해설 저장 (UX-8a AC19). 그사이 설명이 생겼거나 요청 시 설명이 진행 중이면 바꾸지 않는다. 바꾼 행 수. */
+    int saveFullRunExplanation(
+            @Param("e") com.vibenote.analysis.explain.FileExplanation explanation);
+
     /** 파일 하나(content 포함)를 id로 찾는다. 요청 시 설명 작업용 (F-28b). 분석 삭제로 행이 지워졌으면 empty. */
     Optional<AnalysisFile> findFileById(long fileId);
 

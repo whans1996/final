@@ -494,6 +494,39 @@ class EvalPipelineTest {
     }
 
     @Test
+    void UX8a_AC22_flow_self_explain은_mock으로_흐름_단원과_첨삭을_끝까지_돈다() throws IOException {
+        Map<String, Object> report =
+                pipeline(fake())
+                        .run(
+                                fixture(todoZip()),
+                                options("flow_self_explain", List.of(Level.JUNIOR)));
+
+        // 수준과 상관없이 한 번만 돈다
+        assertThat(map(report, "results")).isEmpty();
+        assertThat(report).containsEntry("expectedCalls", 6);
+        Map<String, Object> flows = map(report, "flowUnits");
+        assertThat(flows)
+                .containsKeys(
+                        "routes",
+                        "picked",
+                        "drafted",
+                        "schemaRate",
+                        "groundedRate",
+                        "checks",
+                        "predict",
+                        "interview",
+                        "tokens");
+        int picked = (Integer) flows.get("picked");
+        assertThat(flows.get("drafted")).isEqualTo(picked);
+        Map<String, Object> self = map(flows, "selfExplain");
+        assertThat(self).containsEntry("calls", picked);
+        if (picked > 0) {
+            assertThat(flows).containsEntry("schemaRate", 1.0);
+            assertThat(self).containsEntry("schemaRate", 1.0);
+        }
+    }
+
+    @Test
     void AC4_보고서에_index와_units가_있다() throws IOException {
         LlmClient mock = fake();
         int[] fileCalls = {0};
