@@ -1671,6 +1671,213 @@
         },
         "type" : "object"
       },
+      "CareerCardResponse" : {
+        "description" : "직무 트랙 카드",
+        "properties" : {
+          "conceptId" : {
+            "description" : "카드 id",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "카드 이름",
+            "example" : "의존성 주입 (DI)",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "내 상태",
+            "enum" : [ "PROVEN", "STUDIED", "TODO" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CareerGoalRequest" : {
+        "description" : "취업 목표 저장 요청. 보낸 값으로 통째로 바꾼다",
+        "properties" : {
+          "company" : {
+            "description" : "목표 회사 (100자 이하, 선택)",
+            "example" : "왜이코드",
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "jobRole" : {
+            "description" : "희망 직무 (채용 직무명)",
+            "enum" : [ "BACKEND", "FRONTEND", "FULLSTACK", "DATA", "UNDECIDED" ],
+            "example" : "BACKEND",
+            "pattern" : "BACKEND|FRONTEND|FULLSTACK|DATA|UNDECIDED",
+            "type" : "string"
+          },
+          "postingText" : {
+            "description" : "채용 공고 본문 (5,000자 이하, 선택. 본인만 본다)",
+            "maxLength" : 5000,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "jobRole" ],
+        "type" : "object"
+      },
+      "CareerGoalResponse" : {
+        "description" : "내 취업 목표. 정하지 않았으면 set=false이고 직무·회사·공고가 null",
+        "properties" : {
+          "company" : {
+            "description" : "목표 회사",
+            "example" : "왜이코드",
+            "type" : [ "string", "null" ]
+          },
+          "interviewDate" : {
+            "description" : "면접일 (학습 목표의 면접일)",
+            "example" : "2026-12-30",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "jobRole" : {
+            "description" : "희망 직무 (채용 직무명)",
+            "enum" : [ "BACKEND", "FRONTEND", "FULLSTACK", "DATA", "UNDECIDED" ],
+            "example" : "BACKEND",
+            "type" : [ "string", "null" ]
+          },
+          "jobRoleName" : {
+            "description" : "희망 직무 이름",
+            "example" : "백엔드",
+            "type" : [ "string", "null" ]
+          },
+          "ncsJob" : {
+            "description" : "뒤에서 매핑한 NCS 직무 (WP-8 희망 직무 코드)",
+            "example" : "APP_SW",
+            "type" : [ "string", "null" ]
+          },
+          "postingText" : {
+            "description" : "채용 공고 본문 (본인만)",
+            "type" : [ "string", "null" ]
+          },
+          "set" : {
+            "description" : "목표를 정했는지 (첫 방문 시작 안내 AC84)",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "updatedAt" : {
+            "description" : "마지막 저장 시각",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "CareerKeywordResponse" : {
+        "description" : "공고 키워드 하나",
+        "properties" : {
+          "conceptId" : {
+            "description" : "카드 id",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "keyword" : {
+            "description" : "공고에서 찾은 말",
+            "example" : "Spring",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "카드 이름",
+            "example" : "IoC 컨테이너와 빈",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "내 상태",
+            "enum" : [ "PROVEN", "STUDIED", "TODO" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CareerReadinessResponse" : {
+        "description" : "목표 직무 준비도. 목표를 정하지 않았으면 set=false, 빈 트랙·빈 키워드",
+        "properties" : {
+          "company" : {
+            "description" : "목표 회사",
+            "example" : "왜이코드",
+            "type" : [ "string", "null" ]
+          },
+          "interviewDate" : {
+            "description" : "면접일 (학습 목표의 면접일, AC87 D-day)",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "jobRole" : {
+            "description" : "희망 직무 (채용 직무명)",
+            "enum" : [ "BACKEND", "FRONTEND", "FULLSTACK", "DATA", "UNDECIDED" ],
+            "example" : "BACKEND",
+            "type" : [ "string", "null" ]
+          },
+          "jobRoleName" : {
+            "description" : "희망 직무 이름",
+            "example" : "백엔드",
+            "type" : [ "string", "null" ]
+          },
+          "posting" : {
+            "$ref" : "#/components/schemas/PostingMatchResponse",
+            "description" : "공고 키워드 대조"
+          },
+          "set" : {
+            "description" : "목표를 정했는지",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "tracks" : {
+            "description" : "직무 트랙 준비도 (직무마다 정한 순서)",
+            "items" : {
+              "$ref" : "#/components/schemas/CareerTrackResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CareerTrackResponse" : {
+        "description" : "직무 트랙 준비도",
+        "properties" : {
+          "cards" : {
+            "description" : "트랙 순서대로 카드",
+            "items" : {
+              "$ref" : "#/components/schemas/CareerCardResponse"
+            },
+            "type" : "array"
+          },
+          "key" : {
+            "description" : "트랙 키",
+            "example" : "spring-backend",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "트랙 이름",
+            "example" : "Spring 백엔드 입문",
+            "type" : "string"
+          },
+          "proven" : {
+            "description" : "코드로 증명된 카드 수",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "studied" : {
+            "description" : "공부한 카드 수 (증명됨 제외)",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "공개 카드 수",
+            "example" : 14,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "ChallengeDetailResponse" : {
         "description" : "챌린지 상세",
         "properties" : {
@@ -2785,6 +2992,126 @@
           }
         },
         "required" : [ "avgRating", "category", "difficulty", "hasNote", "id", "learningStatus", "name", "summary", "summaryBeginner", "wishCount", "wished" ],
+        "type" : "object"
+      },
+      "ConceptTrackCardResponse" : {
+        "description" : "트랙 카드",
+        "properties" : {
+          "category" : {
+            "description" : "카테고리",
+            "example" : "cs",
+            "type" : "string"
+          },
+          "difficulty" : {
+            "description" : "난이도",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "BEGINNER",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "카드 ID",
+            "example" : 57,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "카드 이름",
+            "example" : "DNS 이름 해석",
+            "type" : "string"
+          },
+          "read" : {
+            "description" : "내가 한 번이라도 읽었는가 (비로그인은 false)",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "summaryBeginner" : {
+            "description" : "입문 수준 요약 (없으면 기본 요약)",
+            "example" : "도메인 이름을 IP 주소로 바꾸는 과정이에요.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "category", "difficulty", "id", "name", "read", "summaryBeginner" ],
+        "type" : "object"
+      },
+      "ConceptTrackDetailResponse" : {
+        "description" : "개념 카드 트랙 상세",
+        "properties" : {
+          "cardCount" : {
+            "description" : "트랙의 공개 카드 수",
+            "example" : 10,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cards" : {
+            "description" : "공개 카드 (읽는 순서)",
+            "items" : {
+              "$ref" : "#/components/schemas/ConceptTrackCardResponse"
+            },
+            "type" : "array"
+          },
+          "description" : {
+            "description" : "트랙 설명",
+            "example" : "주소창에 주소를 넣으면 무슨 일이 일어나는지부터 차근차근 읽어요.",
+            "type" : "string"
+          },
+          "key" : {
+            "description" : "트랙 key",
+            "example" : "web-basics",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "트랙 이름",
+            "example" : "웹 기본 (처음 시작)",
+            "type" : "string"
+          },
+          "nextConceptId" : {
+            "description" : "아직 읽지 않은 첫 카드 ID. 모두 읽었거나 카드가 없으면 null",
+            "example" : 58,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "readCount" : {
+            "description" : "그중 내가 한 번이라도 읽은 카드 수 (비로그인은 0)",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cardCount", "cards", "description", "key", "name", "nextConceptId", "readCount" ],
+        "type" : "object"
+      },
+      "ConceptTrackSummaryResponse" : {
+        "description" : "개념 카드 트랙 요약",
+        "properties" : {
+          "cardCount" : {
+            "description" : "트랙의 공개 카드 수",
+            "example" : 10,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "description" : {
+            "description" : "트랙 설명",
+            "example" : "주소창에 주소를 넣으면 무슨 일이 일어나는지부터 차근차근 읽어요.",
+            "type" : "string"
+          },
+          "key" : {
+            "description" : "트랙 key (URL에 쓴다)",
+            "example" : "web-basics",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "트랙 이름",
+            "example" : "웹 기본 (처음 시작)",
+            "type" : "string"
+          },
+          "readCount" : {
+            "description" : "그중 내가 한 번이라도 읽은 카드 수 (비로그인은 0)",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cardCount", "description", "key", "name", "readCount" ],
         "type" : "object"
       },
       "ConceptWishResponse" : {
@@ -8865,6 +9192,56 @@
         "required" : [ "attachmentType", "authorId", "authorNickname", "boardType", "commentCount", "createdAt", "id", "title", "viewCount" ],
         "type" : "object"
       },
+      "PostingMatchResponse" : {
+        "description" : "공고 키워드 대조",
+        "properties" : {
+          "hasPosting" : {
+            "description" : "공고 본문을 넣었는지",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "keywords" : {
+            "description" : "공고에 처음 나온 순서",
+            "items" : {
+              "$ref" : "#/components/schemas/CareerKeywordResponse"
+            },
+            "type" : "array"
+          },
+          "proven" : {
+            "description" : "코드로 증명된 키워드 수",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "ready" : {
+            "description" : "증명됨이거나 공부한 키워드 수 (m)",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "찾은 키워드 수 (n)",
+            "example" : 8,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PracticeTasksResponse" : {
+        "description" : "실무 수준으로 고쳐 보기 과제 (규칙 기반, 최대 3개)",
+        "properties" : {
+          "tasks" : {
+            "description" : "과제 (중요한 규칙 먼저, 규칙마다 하나가 원칙. 못 찾으면 빈 배열)",
+            "items" : {
+              "$ref" : "#/components/schemas/Task"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "tasks" ],
+        "type" : "object"
+      },
       "PrerequisiteItem" : {
         "description" : "선수 개념",
         "properties" : {
@@ -11308,6 +11685,57 @@
           }
         },
         "required" : [ "count", "from", "to" ],
+        "type" : "object"
+      },
+      "Task" : {
+        "description" : "과제 하나. 비밀값 규칙이면 값은 주지 않고 줄 번호만 준다",
+        "properties" : {
+          "endLine" : {
+            "description" : "근거 끝 줄",
+            "example" : 13,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fileId" : {
+            "description" : "근거 파일 ID (analysis_files.id, 선정 파일)",
+            "example" : 101,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "fixHint" : {
+            "description" : "어떻게 고치는지 힌트",
+            "example" : "필드를 private final로 바꾸고 생성자 매개변수로 받아 보세요.",
+            "type" : "string"
+          },
+          "path" : {
+            "description" : "근거 파일 경로",
+            "example" : "src/main/java/com/example/todo/TodoController.java",
+            "type" : "string"
+          },
+          "rule" : {
+            "description" : "규칙",
+            "enum" : [ "HARDCODED_SECRET", "EMPTY_CATCH", "FIELD_INJECTION", "SYSTEM_OUT", "CONSOLE_LOG", "SELECT_STAR" ],
+            "example" : "FIELD_INJECTION",
+            "type" : "string"
+          },
+          "startLine" : {
+            "description" : "근거 시작 줄 (1부터)",
+            "example" : 12,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "description" : "과제 제목",
+            "example" : "필드 주입을 생성자 주입으로 바꿔 보기",
+            "type" : "string"
+          },
+          "why" : {
+            "description" : "왜 고치는지 (입문자용 한 문장)",
+            "example" : "필드에 @Autowired를 붙이면 테스트에서 가짜 객체를 넣기 어려워요.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "endLine", "fileId", "fixHint", "path", "rule", "startLine", "title", "why" ],
         "type" : "object"
       },
       "TeamAnalysisContentResponse" : {
@@ -18366,6 +18794,122 @@
         "tags" : [ "분석" ]
       }
     },
+    "/api/analyses/{id}/portfolio.md" : {
+      "get" : {
+        "description" : "내 DONE 분석을 포트폴리오 Markdown 파일로 준다: 프로젝트 요약, 기술 스택, 한 장 그림(개요 레이어 순서의 Mermaid flowchart), 증명된 역량(이 분석에 붙은 숨기지 않은 공개 개념), 내가 답한 면접 질문(지금 묶음, 질문마다 가장 최근 원래 답). 소개 자료가 없어도 되고 AI를 쓰지 않는다. 파일 이름은 Content-Disposition filename*(UTF-8).",
+        "operationId" : "portfolio",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/markdown" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "Markdown 첨부"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 남의 분석, 삭제된 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 끝나지 않음 (ANALYSIS_031)"
+          }
+        },
+        "summary" : "포트폴리오 Markdown 내보내기",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/practice-tasks" : {
+      "get" : {
+        "description" : "선정 파일 원문을 규칙으로 훑어 고쳐 볼 곳을 최대 3개 준다(비밀값 하드코딩, 빈 catch, 필드 주입 @Autowired, System.out·printStackTrace, console.log, SELECT * 순). 규칙마다 하나가 원칙이고 2개가 안 되면 같은 규칙의 다른 곳으로 채운다. 테스트 파일은 보지 않는다. 비밀값은 돌려주지 않고 줄 번호만 준다. AI를 쓰지 않는다.",
+        "operationId" : "practiceTasks",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PracticeTasksResponse"
+                }
+              }
+            },
+            "description" : "과제 (못 찾으면 빈 배열)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 볼 수 없는 분석, 삭제된 분석 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "실무 수준으로 고쳐 보기 과제",
+        "tags" : [ "분석" ]
+      }
+    },
     "/api/analyses/{id}/questions" : {
       "get" : {
         "description" : "그 분석에 내가 한 질문만 최신순으로 준다 (답을 만든 것만, WP-11 AC29).",
@@ -20055,6 +20599,71 @@
         },
         "summary" : "챌린지 참여",
         "tags" : [ "챌린지" ]
+      }
+    },
+    "/api/concept-tracks" : {
+      "get" : {
+        "description" : "트랙(주제별 읽는 순서가 정해진 카드 묶음)을 정해진 순서로 조회한다. 항목마다 공개 카드 수가 있고, 로그인하면 그중 한 번이라도 읽은 카드 수(readCount)를 함께 받는다. 비로그인은 readCount가 0이다.",
+        "operationId" : "listTracks",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConceptTrackSummaryResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          }
+        },
+        "security" : [ ],
+        "summary" : "개념 카드 트랙 목록",
+        "tags" : [ "개념 카드" ]
+      }
+    },
+    "/api/concept-tracks/{key}" : {
+      "get" : {
+        "description" : "트랙의 공개 카드를 읽는 순서대로 조회한다. 로그인하면 카드마다 읽음 여부와 아직 읽지 않은 첫 카드(nextConceptId)를 받는다. 비로그인은 모두 읽지 않음이고 nextConceptId는 첫 카드다.",
+        "operationId" : "trackDetail",
+        "parameters" : [ {
+          "description" : "트랙 key",
+          "example" : "web-basics",
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConceptTrackDetailResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 트랙 key (CONCEPT_007)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "개념 카드 트랙 상세",
+        "tags" : [ "개념 카드" ]
       }
     },
     "/api/concepts" : {
@@ -26731,6 +27340,142 @@
         },
         "summary" : "오늘 AI 사용량",
         "tags" : [ "분석" ]
+      }
+    },
+    "/api/users/me/career-goal" : {
+      "delete" : {
+        "description" : "목표 회사와 채용 공고 본문을 지운다. 희망 직무는 남는다. 목표가 없어도 200이다 (UX-7 AC82).",
+        "operationId" : "clearPosting",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CareerGoalResponse"
+                }
+              }
+            },
+            "description" : "지움. 남은 목표"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료·탈퇴 회원 (AUTH_401)"
+          }
+        },
+        "summary" : "채용 공고 지우기",
+        "tags" : [ "회원" ]
+      },
+      "get" : {
+        "description" : "희망 직무(채용 직무명)·뒤에서 매핑한 NCS 직무·목표 회사·채용 공고 본문·면접일(학습 목표의 면접일)을 준다. 정하지 않았으면 set=false다 (UX-7 AC81·AC82·AC84).",
+        "operationId" : "getCareerGoal",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CareerGoalResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료·탈퇴 회원 (AUTH_401)"
+          }
+        },
+        "summary" : "내 취업 목표",
+        "tags" : [ "회원" ]
+      },
+      "put" : {
+        "description" : "희망 직무·목표 회사(100자)·채용 공고 본문(5,000자)을 통째로 바꾼다. 회사·공고가 빈 값이면 지운다. 직무를 처음 정하거나 바꾸면 NCS 희망 직무도 매핑 값(백엔드·풀스택 → APP_SW, 프론트엔드 → UI_UX, 데이터 → DB, 아직 모름 → 지움)으로 바꾼다 (UX-7 AC81·AC82).",
+        "operationId" : "saveCareerGoal",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CareerGoalRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CareerGoalResponse"
+                }
+              }
+            },
+            "description" : "저장 성공. 저장된 목표"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "검증 실패 (COMMON_400, details.jobRole·company·postingText)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료·탈퇴 회원 (AUTH_401)"
+          }
+        },
+        "summary" : "내 취업 목표 저장",
+        "tags" : [ "회원" ]
+      }
+    },
+    "/api/users/me/career-readiness" : {
+      "get" : {
+        "description" : "공고 본문에서 개념 카드 이름·별칭 사전으로 뽑은 키워드(AI 없음)와 직무 트랙 카드마다 내 상태(PROVEN 코드로 증명됨 · STUDIED 공부함 · TODO 아직)를 준다. 공고 본문 자체는 담지 않는다 (UX-7 AC83·AC86·AC87).",
+        "operationId" : "careerReadiness",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CareerReadinessResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료·탈퇴 회원 (AUTH_401)"
+          }
+        },
+        "summary" : "목표 직무 준비도",
+        "tags" : [ "회원" ]
       }
     },
     "/api/users/me/challenges" : {

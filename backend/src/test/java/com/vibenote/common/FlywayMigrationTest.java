@@ -121,7 +121,14 @@ class FlywayMigrationTest extends IntegrationTestBase {
 
                         // UX-7 학습 길 진행 (V73)
                         "analysis_journey",
-                        "analysis_journey_file");
+                        "analysis_journey_file",
+
+                        // UX-7 개념 카드 트랙 (V74)
+                        "concept_tracks",
+                        "concept_track_items",
+
+                        // UX-7 취업 목표 (V75)
+                        "user_career_goal");
     }
 
     @Test

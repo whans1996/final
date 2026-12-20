@@ -53,6 +53,11 @@ mybatis:
     map-underscore-to-camel-case: true
     default-enum-type-handler: org.apache.ibatis.type.EnumTypeHandler
 
+# UX-7 AC92: 채용 공고 본문이 로그에 나가지 않게 취업 목표 매퍼는 local의 com.vibenote: debug에서도 SQL 인자를 찍지 않는다
+logging:
+  level:
+    com.vibenote.job.career.CareerGoalMapper: info
+
 springdoc:
   api-docs:
     path: /v3/api-docs

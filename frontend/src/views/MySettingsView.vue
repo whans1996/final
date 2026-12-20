@@ -10,7 +10,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import FormField from '@/components/common/FormField.vue'
 import PasswordInput from '@/components/common/PasswordInput.vue'
-import DesiredJobForm from '@/components/job/DesiredJobForm.vue'
+import CareerGoalForm from '@/components/job/CareerGoalForm.vue'
 import LearningGoalSection from '@/components/settings/LearningGoalSection.vue'
 import NotificationSettingsSection from '@/components/settings/NotificationSettingsSection.vue'
 import PasswordChangeSection from '@/components/settings/PasswordChangeSection.vue'
@@ -26,7 +26,6 @@ const router = useRouter()
 const loading = ref(true)
 const loadError = ref('')
 const email = ref('')
-const desiredJob = ref(null) // WP-8 AC21 희망 직무 (따로 저장)
 const learningGoal = reactive({ dailyGoal: 3, targetDate: null }) // WP-7 AC25 (따로 저장)
 
 const form = reactive({ nickname: '', bio: '', level: '' })
@@ -151,7 +150,6 @@ function fillForm(me) {
   form.nickname = me.nickname
   form.bio = me.bio ?? ''
   form.level = me.level
-  desiredJob.value = me.desiredJob ?? null
   learningGoal.dailyGoal = me.dailyGoal ?? 3
   learningGoal.targetDate = me.targetDate ?? null
 }
@@ -392,13 +390,8 @@ async function onWithdraw() {
           </fieldset>
         </form>
 
-        <DesiredJobForm
-          id="settings-job"
-          ref="jobForm"
-          embedded
-          :desired-job="desiredJob"
-          @saved="desiredJob = $event?.desiredJob ?? null"
-        />
+        <!-- UX-7 AC81·AC82: 희망 직무는 채용 직무명 + 목표 회사·채용 공고 (NCS 직무는 서버가 뒤에서 매핑) -->
+        <CareerGoalForm id="settings-job" ref="jobForm" embedded />
         <LearningGoalSection
           id="settings-goal"
           ref="goalForm"

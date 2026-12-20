@@ -46,6 +46,8 @@ const PENDING_ESTIMATE_SECONDS = 45
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
+  // UX-7 AC87: 채용 공고 키워드. 맞는 질문을 강조한다 (프로젝트 면접 화면이 준다)
+  postingKeywords: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['status'])
@@ -437,6 +439,7 @@ onMounted(reload)
                   :number="numberOf.get(q.id)"
                   :analysis-id="analysisId"
                   :note-id="feedbackNoteId"
+                  :posting-keywords="postingKeywords"
                   collapsible
                   :force-open="!viewAll"
                   :default-open="numberOf.get(q.id) === 1"
@@ -557,6 +560,7 @@ onMounted(reload)
               :default-open="numberOf.get(q.id) === 1"
               :readonly="interview.status === 'PENDING'"
               :note-id="feedbackNoteId"
+              :posting-keywords="postingKeywords"
               @answers-change="onAnswersChange(q.id, $event)"
             />
           </section>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- UX-7 AC89 실무 과제(선정 파일 원문), AC90 포트폴리오(개념·내가 답한 면접 질문) -->
+<mapper namespace="com.vibenote.analysis.practice.PracticeMapper">
+
+    <resultMap id="source" type="com.vibenote.analysis.practice.PracticeRules$Source">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="path" javaType="String"/>
+            <arg column="content" javaType="String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findSelectedSources" resultMap="source">
+        SELECT analysis_files.id, analysis_files.path, file_blobs.content
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE analysis_files.analysis_id = #{analysisId} AND analysis_files.selected = TRUE
+        ORDER BY analysis_files.path, analysis_files.id
+    </select>
+
+    <select id="findConceptNames" resultType="String">
+        SELECT c.name
+        FROM analysis_concepts ac
+        JOIN concepts c ON c.id = ac.concept_id
+        WHERE ac.analysis_id = #{analysisId} AND ac.hidden_at IS NULL AND c.status = 'PUBLISHED'
+        ORDER BY c.id
+    </select>
+
+    <resultMap id="answered" type="com.vibenote.analysis.practice.PracticeMapper$AnsweredQuestion">
+        <constructor>
+            <arg column="no" javaType="_int"/>
+            <arg column="question" javaType="String"/>
+            <arg column="answer" javaType="String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 원래 답 = 꼬리 질문 답(follow_up_of·follow_up_no)이 아닌 답. 여러 번 고쳐 썼으면 가장 최근 것 -->
+    <select id="findAnsweredQuestions" resultMap="answered">
+        SELECT iq.no, iq.question, ia.answer
+        FROM interview_questions iq
+        JOIN analysis_interviews ai ON ai.id = iq.interview_id
+        JOIN interview_answers ia ON ia.id = (
+            SELECT MAX(x.id) FROM interview_answers x
+            WHERE x.question_id = iq.id AND x.user_id = #{userId}
+              AND x.follow_up_of IS NULL AND x.follow_up_no IS NULL)
+        WHERE ai.analysis_id = #{analysisId} AND iq.archived_at IS NULL
+        ORDER BY iq.no, iq.id
+    </select>
+</mapper>

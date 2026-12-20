@@ -524,3 +524,53 @@ export function fetchFileSelfExplanations(analysisId, fileId) {
     .get(`/analyses/${analysisId}/files/${fileId}/self-explanations`)
     .then((res) => res.data)
 }
+
+// ── 학습 길 진행 (UX-7 AC49~AC51). 진행은 요청한 회원 기준이다 ──
+
+/**
+ * 읽기·정리·풀기·말하기 진행과 다음 할 일 하나. 로그인 필요, 볼 수 없는 분석이면 404 ANALYSIS_404.
+ * next.kind: TOUR(지도 따라 읽기) · FILE(targetId 파일) · CONCEPT(targetId 카드) · QUIZ · INTERVIEW · DONE
+ * @returns {Promise<{ read: { tourDone: boolean, readFiles: number, totalFiles: number, goal: number, readFileIds: number[], done: boolean },
+ *   organize: { checked: number, goal: number, linked: number, done: boolean },
+ *   solve: { answered: number, total: number, submitted: boolean, done: boolean },
+ *   speak: { answered: number, goal: number, questions: number, available: boolean, done: boolean },
+ *   next: { kind: 'TOUR'|'FILE'|'CONCEPT'|'QUIZ'|'INTERVIEW'|'DONE', targetId: number|null, name: string|null } }>}
+ */
+export function fetchJourney(id, { signal } = {}) {
+  return http.get(`/analyses/${id}/journey`, { signal }).then((res) => res.data)
+}
+
+/** 코드 지도 따라 읽기를 끝냈다고 남긴다 (멱등). 바뀐 진행을 돌려준다 */
+export function completeJourneyTour(id) {
+  return http.put(`/analyses/${id}/journey/tour`).then((res) => res.data)
+}
+
+/** 파일 읽음(read=true)·취소(false). 볼 수 없는 파일이면 404 ANALYSIS_001. 바뀐 진행을 돌려준다 */
+export function markJourneyFile(id, fileId, read) {
+  return http.put(`/analyses/${id}/journey/files/${fileId}`, { read }).then((res) => res.data)
+}
+
+// ── 실무 수준으로 고쳐 보기 (UX-7 AC89), 포트폴리오 Markdown (AC90). 규칙으로 만들고 AI를 쓰지 않는다 ──
+
+/**
+ * 선정 파일에서 규칙으로 찾은 고쳐 볼 곳 (최대 3개, 중요한 규칙 먼저). 로그인 필요, 볼 수 없는 분석이면 404 ANALYSIS_404.
+ * 비밀값 규칙(HARDCODED_SECRET)은 값 없이 줄 번호만 준다.
+ * @returns {Promise<{ tasks: Array<{ rule: 'HARDCODED_SECRET'|'EMPTY_CATCH'|'FIELD_INJECTION'|'SYSTEM_OUT'|'CONSOLE_LOG'|'SELECT_STAR',
+ *   title: string, why: string, fixHint: string, fileId: number, path: string, startLine: number, endLine: number }> }>}
+ */
+export function fetchPracticeTasks(id, { signal } = {}) {
+  return http.get(`/analyses/${id}/practice-tasks`, { signal }).then((res) => res.data)
+}
+
+/**
+ * 포트폴리오 Markdown(요약·스택·Mermaid 한 장 그림·증명된 역량·내가 답한 면접 질문)을 받는다. 주인·완료 분석만,
+ * 남의 분석은 404 ANALYSIS_404, 끝나지 않은 분석은 409 ANALYSIS_031. 소개 자료(pitches.js downloadPortfolio)와 다른 파일이다.
+ * @returns {Promise<{ blob: Blob, filename: string }>}
+ */
+export async function downloadAnalysisPortfolio(id) {
+  const res = await http.get(`/analyses/${id}/portfolio.md`, { responseType: 'blob' })
+  return {
+    blob: res.data,
+    filename: filenameFromDisposition(res.headers?.['content-disposition']) ?? `portfolio-${id}.md`,
+  }
+}
