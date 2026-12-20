@@ -145,7 +145,8 @@ async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
   // 범례는 접혀 있어(UC-4 M4) 펼쳐서 본다. NU-2 AC6부터 mock 흐름 단계도 이 분석 파일을 가리켜 보통 범례 쪽이다
   // AX-1 AC18: 코드 지도 기본 보기는 층 지도라 흐름 겹치기가 있는 "파일 관계" 보기로 바꾼다
   await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=structure`);
-  await page.locator('[role=tab][data-view=graph]').click();
+  await page.locator('[data-role=other-views] summary').click(); // UX-7 AC38: 폴더로 보기는 "다른 보기 ▾" 안
+  await page.locator('[data-role=other-views] [data-view=graph]').click();
   const overlay = page.locator('[data-e2e=flow-overlay]');
   await overlay.waitFor();
   const flowValue = await overlay.locator('option:not([value=""])').first().getAttribute('value');
@@ -436,6 +437,9 @@ const FINALE = {
       return;
     }
     await page.goto(`${ctx.base}/analyses/${ctx.finale}?tab=structure`);
+    // UX-7 AC28 (B4): 기본 보기(공부용 지도)에는 흐름 겹치기가 없어 장면 3처럼 "파일 관계" 보기로 바꾼다
+    await page.locator('[data-role=other-views] summary').click(); // UX-7 AC38: 폴더로 보기는 "다른 보기 ▾" 안
+    await page.locator('[data-role=other-views] [data-view=graph]').click();
     const overlay = page.locator('[data-e2e=flow-overlay]');
     await overlay.waitFor();
     const flowValue = await overlay.locator('option:not([value=""])').first().getAttribute('value');

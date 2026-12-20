@@ -300,7 +300,16 @@ const tabs = computed(() =>
 )
 // UC-4 M7: 사람이 부르기 쉬운 이름도 받는다 (?tab=map → 코드 지도)
 // AU-1 AC58: ?tab=ask도 묻기 탭을 연다
-const TAB_ALIASES = { map: 'structure', ask: 'qa' }
+// UX-7 AC26: 단수형·흔한 이름(flow·file·concept·quizzes·question)도 그 탭으로 (안내 없이)
+const TAB_ALIASES = {
+  map: 'structure',
+  ask: 'qa',
+  flow: 'flows',
+  file: 'files',
+  concept: 'concepts',
+  quizzes: 'quiz',
+  question: 'qa',
+}
 const activeTab = computed(() => {
   const tab = TAB_ALIASES[route.query.tab] ?? route.query.tab
   return tabs.value.some((t) => t.name === tab) ? tab : DEFAULT_TAB
@@ -335,6 +344,8 @@ watch(
     if (value === '1') glanceOpen.value = true
   },
 )
+// UX-7 AC10: 직무 고르기 접힘 (?job=으로 오면 펼친다)
+const jobFocusOpen = ref(Boolean(route.query.job))
 // 예전 "바뀐 부분" 주소면 코드 지도의 "바뀐 파일만"을 켠 채 연다
 const changedOnlyInitial = computed(() => route.query.changed === '1')
 // AC42 기준 유지: 예전 ?tab=changes&base= 주소의 base를 지도·줄 비교까지 넘긴다 (Codex 리뷰)
@@ -345,16 +356,7 @@ const changedBase = computed(() => {
 // 머리 바의 ▾ (수준 3칸·고른 기준)
 const resultDetailsOpen = ref(false)
 const tabsEl = ref(null)
-// UC-5 D6: 주소의 탭 값이 이 분석에서 볼 수 없는 탭이면(오타·남의 분석의 퀴즈 등) 개요를 보이며 알린다.
-// 탭 목록은 분석을 다 불러온 뒤 정해지므로 그 전에는 알리지 않는다
-const invalidTab = computed(
-  () =>
-    Boolean(analysis.value) &&
-    typeof route.query.tab === 'string' &&
-    !LEGACY_TABS.includes(route.query.tab) &&
-    route.query.tab !== DEFAULT_TAB &&
-    activeTab.value === DEFAULT_TAB,
-)
+// UC-5 D6 → UX-7 AC26: 볼 수 없는 탭 값이면 안내 없이 코드 지도를 보인다 ("볼 수 없는 탭" 문구가 입문자를 헷갈리게 했다)
 // UC-5 D4: 열어 본 탭 (BaseTabs keep-mounted와 함께 처음 열 때만 그린다)
 const visitedTabs = ref(new Set())
 watch(
@@ -1008,6 +1010,7 @@ watch(
           :quiz-status="analysis.quizStatus ?? null"
           :refresh-key="flowsDoneTick"
           :project-id="analysis.project?.id ?? null"
+          :level="analysis.level ?? null"
           @decided="nextAction = $event"
         />
         <ExcludedFilesNote
@@ -1049,9 +1052,6 @@ watch(
             일부 결과는 간이 모드(서버의 로컬 AI)로 만들어 설명이 짧거나 덜 정확할 수 있어요.
           </p>
           <SampleTourBand v-if="sampleMode" :tab="activeTab" :guest="guest" @select="selectTab" />
-          <p v-if="invalidTab" class="m-0 text-sm text-text-muted" data-message="invalid-tab">
-            볼 수 없는 탭이라 코드 지도를 보여 드려요.
-          </p>
           <BaseTabs
             ref="tabsEl"
             v-model="tabModel"
@@ -1086,15 +1086,6 @@ watch(
                     :unsupported-files="analysis.unsupportedFiles ?? null"
                     :mine="mine"
                   />
-                  <JobFocusNote
-                    :focus="jobFocus"
-                    :jobs="jobFocusJobs"
-                    :selected-job="jobFocusSelected"
-                    :error="jobFocusError"
-                    @select-file="selectFile"
-                    @select-job="selectFocusJob"
-                    @retry="loadJobFocus"
-                  />
                 </ProjectGlance>
                 <!-- WP-5 AC35·AC36: 코드 지도·개념 탭 위에 개념 추출 실패·설명 못 만든 파일 안내 -->
                 <AnalysisConceptRerun
@@ -1122,6 +1113,28 @@ watch(
                   @selection-changed="onMapSelectionChanged"
                   @flows-changed="invalidateOtherTabs('structure')"
                 />
+                <!-- UX-7 AC10: 직무 고르기는 지도 아래 "더 보기"로 내린다 (접혀도 DOM은 남아 주소 ?glance=1 등이 그대로) -->
+                <details
+                  v-if="tab.name === 'structure'"
+                  class="mt-4 rounded-sm border border-border px-3 py-2"
+                  data-fold="job-focus"
+                  :open="jobFocusOpen"
+                  @toggle="jobFocusOpen = $event.target.open"
+                >
+                  <summary class="cursor-pointer text-sm font-semibold">
+                    더 보기: 내 직무에서 먼저 볼 파일
+                  </summary>
+                  <JobFocusNote
+                    class="mt-2"
+                    :focus="jobFocus"
+                    :jobs="jobFocusJobs"
+                    :selected-job="jobFocusSelected"
+                    :error="jobFocusError"
+                    @select-file="selectFile"
+                    @select-job="selectFocusJob"
+                    @retry="loadJobFocus"
+                  />
+                </details>
                 <template v-else-if="tab.name === 'files'">
                   <CodeSearchBox
                     class="mb-4"

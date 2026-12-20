@@ -13,17 +13,26 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import LearningStatusBadge from '@/components/concept/LearningStatusBadge.vue'
 import InlineMarkdown from '@/components/concept/InlineMarkdown'
 import { Heart, NotebookPen } from 'lucide-vue-next'
+import { getActivePinia } from 'pinia'
+import { useAuthStore } from '@/stores/auth'
+import { summaryForLevel } from '@/utils/conceptSummary'
 
 const props = defineProps({
   /** { id, name, category, difficulty, summary, avgRating, wishCount, learningStatus?, wished?, hasNote? } */
   concept: { type: Object, required: true },
   /** 내 찜·내 메모 표시 (WP-13a AC10 내 카드 탭) */
   marks: { type: Boolean, default: false },
+  /** UX-7 AC17: 평가가 없으면 "아직 평가 없음" 글을 빼고 칸을 비운다 (분석 개념 탭처럼 공부 중인 목록) */
+  hideEmptyRating: { type: Boolean, default: false },
 })
 
 const difficultyLabel = computed(
   () => LEVELS.find((l) => l.value === props.concept.difficulty)?.label ?? props.concept.difficulty,
 )
+// UX-7 AC16: 입문 회원(비회원 기본 포함)에게는 입문 요약(summaryBeginner)이 있으면 그것을 보인다
+// pinia 없이 단독으로 그리는 곳(미리보기·일부 테스트)은 기본 요약
+const auth = getActivePinia() ? useAuthStore() : null
+const summaryText = computed(() => summaryForLevel(props.concept, auth?.level))
 const rating = computed(() => Number(props.concept.avgRating ?? 0).toFixed(1))
 // UC-9 U18: 평가가 없으면(평균 없음·0) "★ 0.0" 대신 "아직 평가 없음", 찜 0이면 ♥를 숨긴다
 const rated = computed(() => Number(props.concept.avgRating ?? 0) > 0)
@@ -59,14 +68,16 @@ const rated = computed(() => Number(props.concept.avgRating ?? 0) > 0)
       >{{ concept.name }}</strong
     >
     <p class="m-0 line-clamp-2 text-sm text-text-muted" data-field="summary">
-      <InlineMarkdown :source="concept.summary" />
+      <InlineMarkdown :source="summaryText" />
     </p>
     <span class="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
       <span class="flex gap-4">
         <span v-if="rated" class="text-warning" data-field="rating" :aria-label="`평점 ${rating}`"
           >★ {{ rating }}</span
         >
-        <span v-else class="text-text-muted" data-field="rating">아직 평가 없음</span>
+        <span v-else-if="!hideEmptyRating" class="text-text-muted" data-field="rating"
+          >아직 평가 없음</span
+        >
         <span
           v-if="concept.wishCount > 0"
           class="text-danger"

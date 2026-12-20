@@ -121,6 +121,18 @@ describe('StudyMap 선 얽힘 줄이기 (UX-3)', () => {
   const edge = (w, from, to) =>
     w.findAll('[data-study-edge]').find((g) => g.attributes('data-key') === `${from}-${to}`)
 
+  it('UX-7 AC29 같은 이름 파일의 선은 대체 글에서 폴더 한 단계로 구분한다', () => {
+    const w = mount(StudyMap, {
+      props: {
+        structure: {
+          nodes: [file(1, 'fe/stores/auth.js', 'js'), file(2, 'fe/api/auth.js', 'js')],
+          edges: [{ from: 1, to: 2, type: 'IMPORT' }],
+        },
+      },
+    })
+    expect(w.get('.sr-only').text()).toContain('stores/auth.js → api/auth.js')
+  })
+
   it('UX-3 거꾸로 가는 선(라우터 → 화면)은 점선이고 범례에 점선 뜻이 보인다', () => {
     const w = mount(StudyMap, { props: { structure: linked } })
     const back = edge(w, 3, 1)
@@ -158,5 +170,33 @@ describe('StudyMap 선 얽힘 줄이기 (UX-3)', () => {
     expect(edge(w, 3, 2).attributes('data-state')).toBe('on')
     await w.get('[data-study-node="2"]').trigger('mouseleave')
     expect(edge(w, 1, 4).attributes('data-state')).toBe('on')
+  })
+})
+
+describe('StudyMap 해설 연동 (UX-7 AC48)', () => {
+  it('AC48 해설 속 파일에 마우스를 올리면(useMapHover) 그 노드의 선만 진하고 나머지 노드는 흐리다', async () => {
+    const { useMapHover } = await import('@/composables/useMapHover')
+    const { hoverFile, clearHover } = useMapHover()
+    const two = {
+      nodes: [
+        { fileId: 1, path: 'src/a/A.java', name: 'A.java', layer: 'controller', selected: true },
+        { fileId: 2, path: 'src/a/B.java', name: 'B.java', layer: 'service', selected: true },
+        { fileId: 3, path: 'src/a/C.java', name: 'C.java', layer: 'mapper', selected: true },
+      ],
+      edges: [{ from: 1, to: 2, type: 'IMPORT' }],
+    }
+    const w = mount(StudyMap, { props: { structure: two } })
+    const first = 1
+    hoverFile(first)
+    await w.vm.$nextTick()
+    const dim = w.findAll('[data-study-node]').filter((n) => n.classes().includes('opacity-60'))
+    expect(dim.length).toBeGreaterThan(0)
+    expect(w.get(`[data-study-node="${first}"]`).classes()).not.toContain('opacity-60')
+    expect(w.get('[data-study-node="3"]').classes()).toContain('opacity-60')
+    clearHover()
+    await w.vm.$nextTick()
+    expect(w.findAll('[data-study-node]').some((n) => n.classes().includes('opacity-60'))).toBe(
+      false,
+    )
   })
 })

@@ -54,7 +54,7 @@ describe('buildGraph', () => {
       name: 'A.java',
       path: 'src/A.java',
       layer: 'controller',
-      layerLabel: '컨트롤러',
+      layerLabel: 'API 입구',
       role: '요청을 받는다',
       // WP-5 AC4: 설명 요약이 없으면 null
       summary: null,

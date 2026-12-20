@@ -294,6 +294,26 @@ describe('TodayReviewView (WP-7 AC10)', () => {
     },
   )
 
+  it('UX-7 AC20 오늘 복습이 0이면 다음 복습 예고와 "새 개념 1장 배우기"가 보인다', async () => {
+    vi.mocked(reviewPlansApi.fetchTodayReview).mockResolvedValue({
+      today: '2026-12-20',
+      total: 0,
+      items: [],
+    })
+    vi.mocked(learningApi.fetchLearningSummary).mockResolvedValue({
+      continueQuizzes: [],
+      onboarding: { analyzed: true, quizzed: true, reviewed: true },
+      nextReview: { date: '2026-12-22', count: 2 },
+      nextConcept: { concept: { id: 35, name: '트랜잭션' } },
+    })
+    await open()
+
+    expect(wrapper.get('[data-message="next-review"]').text()).toBe(
+      '다음 복습은 12월 22일 · 2장이에요.',
+    )
+    expect(wrapper.get('[data-action="empty-new-concept"]').attributes('href')).toBe('/concepts/35')
+  })
+
   it('WP-7 AC10 불러오기에 실패하면 오류와 다시 시도를 보인다', async () => {
     vi.mocked(reviewPlansApi.fetchTodayReview).mockRejectedValue(
       apiError(500, { message: '서버 오류' }),

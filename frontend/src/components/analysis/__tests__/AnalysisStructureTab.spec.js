@@ -264,11 +264,11 @@ describe('AnalysisStructureTab (F-21a)', () => {
     expect(wrapper.find('details[data-section="isolated"]').exists()).toBe(false)
     const groups = wrapper.findAll('[data-layer-group]')
     expect(groups.map((g) => g.find('h3').text())).toEqual([
-      '컨트롤러',
-      '서비스',
-      '화면(Vue)',
-      '스크립트',
-      '도메인·DTO',
+      'API 입구',
+      '업무 처리',
+      '화면',
+      '화면 도우미',
+      '데이터 모양',
     ])
     expect(groups[0].findAll('li').map((li) => li.text())).toEqual([
       'src/main/java/com/example/todo/TodoController.java',
@@ -491,7 +491,13 @@ describe('AnalysisStructureTab 코드 지도 확대 (WP-5 AC17·AC18)', () => {
     const preview = methods.get('[data-role="code-preview"]').text()
     expect(preview).toContain('line 40')
     expect(preview).toContain('line 52')
-    expect(preview).not.toContain('line 53')
+    // UX-7 AC11: 앞뒤 맥락 2줄까지 보이고 메서드 줄(40~52)만 칠한다
+    expect(preview).toContain('line 54')
+    expect(preview).not.toContain('line 55')
+    const hl = methods.findAll('[data-role="code-preview"] [data-hl]').map((l) => l.text())
+    expect(hl).toHaveLength(13)
+    expect(hl[0]).toContain('line 40')
+    expect(hl.at(-1)).toContain('line 52')
     expect(methods.getComponent(RouterLinkStub).props('to')).toEqual({
       query: { tab: 'files', file: '102', lines: '40-52' },
     })
@@ -974,5 +980,147 @@ describe('AnalysisStructureTab 표로 보기 (NU-3 AC39)', () => {
     await wrapper.get('[data-view="table"]').trigger('click')
     await flushPromises()
     expect(wrapper.findComponent({ name: 'CodeMapTable' }).exists()).toBe(true)
+  })
+})
+
+describe('AnalysisStructureTab 코드 지도 2차 (UX-7 7b)', () => {
+  function mountStudy() {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([
+      {
+        id: 9,
+        status: 'DONE',
+        method: 'GET',
+        path: '/api/todos',
+        scenario: 'NORMAL',
+        steps: [
+          { no: 1, fileId: 106, title: '목록 화면' },
+          { no: 2, fileId: 105, title: '요청 보내기' },
+          { no: 3, fileId: 101, title: '요청 받기' },
+        ],
+      },
+    ])
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [{ concept: { id: 7, name: 'REST API' }, fileId: 101 }],
+    })
+    analysesApi.fetchFileSymbols.mockResolvedValue({ symbols: [] })
+    analysesApi.fetchAnalysisFile.mockResolvedValue({
+      content: Array.from({ length: 20 }, (_, i) =>
+        i === 17 ? '    todoService.findAll();' : `// ${i + 1}`,
+      ).join('\n'),
+    })
+    return mount(AnalysisStructureTab, {
+      props: { analysisId: 42, defaultMode: 'study' },
+      global: { stubs: { RouterLink: RouterLinkStub, FullRunMap: true } },
+    })
+  }
+
+  beforeEach(() => localStorage.clear())
+
+  it('AC38 보기 탭은 "코드 지도"·"목록 보기"이고 나머지 보기는 "다른 보기 ▾" 안에 있다', async () => {
+    const wrapper = mountStudy()
+    await flushPromises()
+    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).toEqual(['코드 지도', '목록 보기'])
+    const other = wrapper.get('[data-role="other-views"]')
+    expect(other.get('summary').text()).toContain('다른 보기')
+    expect(other.findAll('[data-view]').map((b) => b.text())).toEqual([
+      '층별로 보기',
+      '폴더로 보기',
+      '표로 보기',
+    ])
+  })
+
+  it('AC32·AC33·AC35 파일을 고르면 패널이 역할 → 부르는 곳 → 불리는 곳 → 메서드 → 관련 개념 → 코드(접힘) 순서이고, 그 파일 선에 이름표가 붙는다', async () => {
+    const wrapper = mountStudy()
+    await flushPromises()
+    await wrapper.get('[data-study-node="101"]').trigger('click')
+    await flushPromises()
+    const panel = wrapper.get('[data-section="methods"]')
+    const order = panel
+      .findAll('[data-section], [data-fold]')
+      .map((el) => el.attributes('data-section') ?? el.attributes('data-fold'))
+    expect(order).toEqual(['calls', 'called-by', 'file-concepts', 'code'])
+    expect(panel.get('[data-section="calls"]').text()).toContain('TodoService.java')
+    expect(panel.get('[data-section="called-by"]').text()).toContain('todoApi.js')
+    expect(panel.get('[data-section="file-concepts"]').text()).toContain('REST API')
+    expect(panel.get('[data-fold="code"]').attributes('open')).toBeUndefined()
+    // AC35 근거 줄(18번째)의 호출 이름
+    expect(wrapper.get('[data-key="101-102"] [data-role="edge-label"]').text()).toBe(
+      'findAll() 호출',
+    )
+    // AC33 연결 항목을 누르면 그 파일이 고른 파일이 된다
+    await panel.get('[data-section="called-by"] [data-action="select-connection"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-section="methods"] h3').text()).toBe('todoApi.js')
+  })
+
+  it('AC34·AC36 선 종류마다 모양이 다르고, 선을 누르면 "왜 연결됐나" 카드가 근거 줄·쉬운 문장·관련 개념을 보인다', async () => {
+    const wrapper = mountStudy()
+    await flushPromises()
+    const http = wrapper.get('[data-key="105-101"] path[data-type="HTTP"]')
+    expect(http.classes()).toContain('stroke-primary')
+    expect(wrapper.get('[data-key="101-102"] path[data-type="IMPORT"]').classes()).toContain(
+      'stroke-text-muted',
+    )
+    await wrapper.get('[data-key="105-101"] [data-action="edge-why"]').trigger('click')
+    await flushPromises()
+    const why = wrapper.get('[data-section="why-edge"]')
+    expect(why.text()).toContain('HTTP 요청')
+    expect(why.get('[data-action="why-evidence"]').text()).toContain('todoApi.js:7')
+    expect(why.findComponent('[data-action="why-concept"]').props('to')).toEqual({
+      path: '/concepts',
+      query: { keyword: 'REST' },
+    })
+  })
+
+  it('AC39 지도 따라 읽기는 단계마다 노드와 선 하나를 밝히고 이전·다음·끝이 있다', async () => {
+    const wrapper = mountStudy()
+    await flushPromises()
+    await wrapper.get('[data-action="start-tour"]').trigger('click')
+    await flushPromises()
+    const step = wrapper.get('[data-role="tour-step"]')
+    expect(step.text()).toContain('1/')
+    expect(step.text()).toContain('화면 · TodoView.vue')
+    await wrapper.get('[data-action="tour-next"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-key="106-105"]').attributes('data-state')).toBe('on')
+    expect(wrapper.get('[data-key="101-102"]').attributes('data-state')).toBe('off')
+    await wrapper.get('[data-action="tour-end"]').trigger('click')
+    expect(wrapper.find('[data-role="tour-step"]').exists()).toBe(false)
+  })
+
+  it('AC40·AC41 실행 흐름을 투어 순서로 고를 수 있고, 공부용 지도에 흐름 번호 배지를 겹친다', async () => {
+    const wrapper = mountStudy()
+    await flushPromises()
+    await wrapper.get('[data-role="tour-source"]').setValue('9')
+    await wrapper.get('[data-action="start-tour"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-role="tour-step"]').text()).toContain('1단계 · TodoView.vue')
+
+    await wrapper.setProps({ flowId: 9 })
+    await flushPromises()
+    expect(wrapper.find('[data-view-panel="study"]').exists()).toBe(true)
+    expect(wrapper.get('[data-step-badge="105"]').text()).toBe('2')
+  })
+
+  it('AC42 목록 보기는 층별 접힘 목록에 연결을 글로 적는다', async () => {
+    const wrapper = mountStudy()
+    await flushPromises()
+    await wrapper.get('[role="tab"][data-view="list"]').trigger('click')
+    await flushPromises()
+    const list = wrapper.get('[data-view-panel="list"]')
+    expect(list.findAll('summary').map((s) => s.text().split(' ')[0])).toContain('API')
+    expect(list.text()).toContain('todoApi.js → TodoController.java (HTTP 호출)')
+  })
+
+  it('AC47 처음 방문이면 "파일 상자 하나를 눌러 보세요" 도움말이 한 번 보이고 닫으면 다시 안 보인다', async () => {
+    const wrapper = mountStudy()
+    await flushPromises()
+    expect(wrapper.get('[data-role="map-tip"]').text()).toContain('파일 상자 하나를 눌러 보세요')
+    await wrapper.get('[data-action="close-map-tip"]').trigger('click')
+    expect(wrapper.find('[data-role="map-tip"]').exists()).toBe(false)
+    const again = mountStudy()
+    await flushPromises()
+    expect(again.find('[data-role="map-tip"]').exists()).toBe(false)
   })
 })

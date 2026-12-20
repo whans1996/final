@@ -89,6 +89,20 @@ describe('ProjectInterviewView (I-1b AC17)', () => {
     expect(wrapper.find('[data-action="project"]').attributes('href')).toBe('/projects/12')
   })
 
+  it('UX-7 AC25 탭 위에 ①소개 → ②질문 → ③자소서 순서 안내가 있고 탭에 번호가 붙으며, 내보내기는 탭 아래에 있다', async () => {
+    projectsApi.fetchProject.mockResolvedValue(threeVersions())
+    const { wrapper } = await mountView()
+
+    expect(wrapper.get('[data-role="interview-steps"]').text()).toContain('① 1분 소개')
+    const tabs = wrapper.findAll('[role="tab"]').map((t) => t.text())
+    expect(tabs).toEqual(['① 소개·기술 선택', '② 면접 질문', '③ 자소서'])
+    const bottom = wrapper.get('[data-role="export-bottom"]')
+    const tablist = wrapper.get('[role="tablist"]')
+    expect(
+      tablist.element.compareDocumentPosition(bottom.element) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
   it('AC17 분석을 바꾸면 주소 analysisId가 바뀌고 그 분석의 면접 준비를 연다', async () => {
     projectsApi.fetchProject.mockResolvedValue(threeVersions())
     const { wrapper, router } = await mountView()

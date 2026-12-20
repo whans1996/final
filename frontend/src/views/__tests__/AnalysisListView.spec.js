@@ -240,14 +240,12 @@ describe('AnalysisListView 프로젝트 진입 (P-1a 5절)', () => {
     vi.resetAllMocks()
   })
 
-  it('AC14 목록 머리에 "프로젝트별로 보기" 링크(→ /projects)가 있다', async () => {
+  it('UX-7 AC6 목록 머리에 "프로젝트별로 보기" 버튼이 없다 (상단 탭 "저장소별 버전"과 같은 곳)', async () => {
     analysesApi.fetchAnalyses.mockResolvedValue(page([item()]))
 
     const { wrapper } = await mountList()
 
-    const link = wrapper.find('a[data-action="by-project"]')
-    expect(link.text()).toContain('프로젝트별로 보기')
-    expect(link.attributes('href')).toBe('/projects')
+    expect(wrapper.find('[data-action="by-project"]').exists()).toBe(false)
   })
 
   it('WP-12b AC22 다른 쪽을 부르다 실패하면 "다시 시도"가 그 쪽으로 다시 불러 목록을 보인다', async () => {

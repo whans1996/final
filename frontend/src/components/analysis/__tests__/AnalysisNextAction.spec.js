@@ -39,6 +39,17 @@ describe('AnalysisNextAction (WP-5 AC11)', () => {
     expect(link(w).props('to')).toEqual({ query: { tab: 'quiz' } })
   })
 
+  it('UX-7 AC8 입문 분석은 흐름이 없어도 안 푼 퀴즈를 먼저 권하고, 퀴즈를 풀었으면 흐름 만들기로', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue({ quizId: 3, lastAttempt: null })
+    const w = await mountAction({ mine: true, quizStatus: 'READY', level: 'BEGINNER' })
+    expect(link(w).text()).toBe('확인 퀴즈 풀기 →')
+
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue({ quizId: 3, lastAttempt: { attemptId: 9 } })
+    const solved = await mountAction({ mine: true, quizStatus: 'READY', level: 'BEGINNER' })
+    expect(link(solved).text()).toBe('실행 흐름 하나 만들기 →')
+  })
+
   it('WP5_AC11 퀴즈를 풀었거나 READY가 아니면 "오늘 복습하기 →"(/review)', async () => {
     analysesApi.fetchAnalysisFlows.mockResolvedValue([{ id: 1, status: 'DONE' }])
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue({ quizId: 3, lastAttempt: { attemptId: 9 } })

@@ -8,6 +8,7 @@ import { RouterLink } from 'vue-router'
 import { fetchLearningPath } from '@/api/analyses'
 import { fetchLearningSummary } from '@/api/learning'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { monthDayLabel } from '@/utils/reviewGrade'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -21,6 +22,8 @@ const props = defineProps({
 const emit = defineEmits(['retry-wrong'])
 
 const todayTotal = ref(0)
+/** UX-7 AC19: 제출로 복습에 들어간 카드의 다음 복습 (learning-summary nextReview) */
+const nextReview = ref(null)
 const nextQuiz = ref(null)
 /** 학습 경로의 다음 개념 카드 요약 (UC-8 AC10) */
 const pathNext = ref(null)
@@ -44,6 +47,7 @@ async function load() {
   loaded.value = true
   const s = summary.status === 'fulfilled' ? summary.value : null
   todayTotal.value = s?.todayReviewCount ?? 0
+  nextReview.value = s?.nextReview ?? null
   nextQuiz.value = (s?.continueQuizzes ?? []).find((q) => q.analysisId !== props.analysisId) ?? null
   pathNext.value = path.status === 'fulfilled' ? nextOf(path.value) : null
 }
@@ -58,6 +62,9 @@ const hasAny = computed(
 <template>
   <div v-if="hasAny || loaded" class="flex flex-col gap-1" data-next-actions>
     <p class="text-sm font-semibold text-text">다음에 할 일</p>
+    <p v-if="nextReview" class="m-0 text-sm text-text-muted" data-message="next-review">
+      다음 복습: {{ monthDayLabel(nextReview.date) }} · {{ nextReview.count }}장
+    </p>
     <ul class="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm">
       <li v-if="pathNext">
         <RouterLink :to="`/concepts/${pathNext.id}`" data-next="path"

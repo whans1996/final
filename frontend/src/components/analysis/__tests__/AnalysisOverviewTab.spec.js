@@ -53,10 +53,10 @@ describe('AnalysisOverviewTab (F-06 AC13)', () => {
 
     const rows = wrapper.findAll('[data-section="layers"] li').map((li) => li.text())
     expect(rows).toHaveLength(3)
-    expect(rows[0]).toContain('컨트롤러')
+    expect(rows[0]).toContain('API 입구')
     expect(rows[0]).toContain('HTTP 요청을 받습니다.')
-    expect(rows[1]).toContain('매퍼(DB)')
-    expect(rows[2]).toContain('화면(Vue)')
+    expect(rows[1]).toContain('데이터 접근')
+    expect(rows[2]).toContain('화면')
   })
 
   it('AC13 읽는 순서를 누르면 파일 탭에서 그 파일을 선택한다', async () => {
@@ -200,7 +200,7 @@ describe('AnalysisOverviewTab 프로젝트 비유 (WP-6 F2 AC17)', () => {
     expect(box.element.tagName).toBe('BLOCKQUOTE')
     expect(box.text()).toContain('이 프로젝트의 비유: 식당')
     const rows = box.findAll('li').map((li) => li.text())
-    expect(rows[0]).toContain('컨트롤러')
+    expect(rows[0]).toContain('API 입구')
     expect(rows[0]).toContain('→ 주문을 받는 직원')
     expect(rows[1]).toContain('요리사')
   })
@@ -246,13 +246,34 @@ describe('AnalysisOverviewTab 감지한 스택·지원 밖 파일 (WP-4 AC19·AC
     })
 
     const section = wrapper.find('[data-section="detected-stack"]')
-    expect(section.find('h2').text()).toBe('감지한 스택')
+    // UX-7 AC9: 따로 "감지한 스택" 제목을 두지 않고 기술 스택 절 안의 한 줄이다
+    expect(wrapper.findAll('h2').map((h) => h.text())).not.toContain('감지한 스택')
+    expect(section.element.closest('[data-section="tech-stack"]')).not.toBeNull()
     expect(section.find('[data-chip="stack"]').text()).toBe(
       'Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트',
     )
     // NU-1e 화면 점검: 긴 요약도 좁은 화면에서 줄바꿈된다 (가로 스크롤 없음)
     expect(section.find('[data-chip="stack"]').classes()).toContain('wrap-anywhere')
     expect(section.find('[data-chip="stack"]').classes()).not.toContain('whitespace-nowrap')
+  })
+
+  it('UX-7 AC9·AC10 비유·층별 역할은 "비유로 보기" 하나로, API 목록은 개수와 함께 접혀 있다', async () => {
+    const { wrapper } = await mountTab({
+      overview: {
+        ...overview,
+        metaphor: { theme: '식당', mappings: [{ layer: 'CONTROLLER', role: '주문 받는 직원' }] },
+      },
+    })
+    const fold = wrapper.get('details[data-fold="metaphor"]')
+    expect(fold.element.open).toBe(false)
+    expect(fold.get('summary').text()).toBe('비유로 보기')
+    expect(fold.find('[data-section="metaphor"]').exists()).toBe(true)
+    expect(fold.find('[data-section="layers"]').exists()).toBe(true)
+
+    const apis = wrapper.get('details[data-section="apis"]')
+    expect(apis.element.open).toBe(false)
+    expect(apis.get('summary').text()).toContain('API 목록')
+    expect(apis.get('summary').text()).toContain(`${overview.apis.length}개`)
   })
 
   it('AC25 스택이 없는 이전 분석이면 칩이 없다', async () => {

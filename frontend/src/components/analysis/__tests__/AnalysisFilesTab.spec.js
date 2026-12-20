@@ -68,11 +68,11 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
       'vue',
       'js',
     ])
-    expect(groups[0].text()).toContain('컨트롤러')
+    expect(groups[0].text()).toContain('API 입구')
     expect(groups[0].text()).toContain('TodoController.java')
     expect(groups[0].find('[title="src/TodoController.java"]').exists()).toBe(true)
     expect(groups[0].text()).toContain('할 일 API 컨트롤러')
-    expect(groups[2].text()).toContain('화면(Vue)')
+    expect(groups[2].text()).toContain('화면')
   })
 
   it('UX-2 목록 항목은 파일 이름을 첫 줄에, 폴더를 흐린 둘째 줄에 두고 전체 경로는 툴팁으로 준다', async () => {
@@ -1202,10 +1202,14 @@ describe('AnalysisFilesTab 파일 목록 서랍 (AU-1 AC29)', () => {
     expect(path.text().endsWith('TodoController.java')).toBe(true)
   })
 
-  it('AC32 "분석에서 빼기"와 "앞부분만 읽음"에 뜻 툴팁이 있다', async () => {
+  it('AC32 → UX-7 AC12 "분석에서 빼기"는 "⋯ 관리" 안에 뜻 한 줄과 함께 있고 "앞부분만 읽음"에 뜻 툴팁이 있다', async () => {
     analysesApi.fetchAnalysisFile.mockResolvedValue(file({ truncated: true, aiReadChars: 1200 }))
     const wrapper = await mountTab({ selectedFileId: 101, mine: true })
-    expect(wrapper.get('[data-action="exclude-file"]').attributes('title')).toContain('빼요')
+    const manage = wrapper.get('details[data-fold="file-manage"]')
+    expect(manage.element.open).toBe(false)
+    expect(manage.get('summary').text()).toContain('관리')
+    expect(manage.find('[data-action="exclude-file"]').exists()).toBe(true)
+    expect(manage.text()).toContain('빼요')
     const badge = wrapper.get('[data-section="file-detail"] [data-badge="truncated"]')
     expect(badge.attributes('title')).toContain('앞부분만')
   })

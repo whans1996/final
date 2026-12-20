@@ -245,7 +245,8 @@ const expandedCount = computed(
           class="m-0 text-sm text-text-muted"
           data-message="expanded-count"
         >
-          그중 전체 파일에서 더 찾은 문항 {{ expandedCount }}개
+          <!-- UX-7 AC21: "그중 …더 찾은" 대신 두 묶음을 나란히 -->
+          핵심 파일 {{ quiz.questions.length - expandedCount }}개 + 다른 파일 {{ expandedCount }}개
         </p>
         <p v-if="quiz.lastAttempt" class="text-text-muted" data-message="last-attempt">
           지난 풀이 {{ quiz.lastAttempt.score }}/{{ quiz.lastAttempt.total }} ·

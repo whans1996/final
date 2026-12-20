@@ -682,5 +682,7 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
   it('UC-5 AC12 질문 검색에 Google Gemini를 쓴다고 적혀 있다', async () => {
     const wrapper = await mountPanel()
     expect(wrapper.find('[data-role="embedding-notice"]').text()).toContain('Google Gemini')
+    // UX-7 AC27: 입문자에게 낯선 "임베딩"은 쓰지 않는다
+    expect(wrapper.find('[data-role="embedding-notice"]').text()).not.toContain('임베딩')
   })
 })

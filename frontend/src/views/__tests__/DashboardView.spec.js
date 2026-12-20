@@ -155,11 +155,24 @@ beforeEach(() => {
 })
 
 describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
-  it('AC14 구역이 오늘의 길·내 프로젝트·기록 더 보기(기본 접힘) 3개뿐이다', async () => {
+  it('UX-7 AC1·AC4 이어서 하기 카드가 첫 구역이고 퀴즈를 가리키며, 분석이 있으면 새 프로젝트 분석 버튼이 보인다', async () => {
+    const { wrapper } = await mountView()
+    const card = wrapper.get('[data-section="continue-card"] [data-role="continue-card"]')
+    expect(card.text()).toContain('이어서 하기')
+    expect(card.get('[data-action="continue"]').attributes('href')).toMatch(
+      /^\/analyses\/\d+\/quiz$/,
+    )
+    expect(wrapper.get('[data-action="dashboard-new-analysis"]').attributes('href')).toBe(
+      '/analyses/new',
+    )
+  })
+
+  it('AC14 구역이 (이어서 하기)·오늘의 길·내 프로젝트·기록 더 보기(기본 접힘)다 (UX-7 AC1)', async () => {
     const { wrapper } = await mountView()
 
     expect(wrapper.find('h1').text()).toBe('대시보드')
     expect(topSections(wrapper)).toEqual([
+      'section:continue-card',
       'section:today-panel',
       'section:my-projects',
       'details:more-records',
@@ -253,7 +266,7 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(today.find('h2').text()).toBe('오늘의 길')
     expect(today.find('[data-part="onboarding"]').exists()).toBe(false)
     expect(today.get('[data-action="start-review"]').attributes('href')).toBe('/review')
-    expect(today.get('[data-goal]').text()).toContain('오늘 2장 했어요 / 목표 3장')
+    expect(today.get('[data-goal]').text()).toContain('오늘 2개 했어요 / 목표 3개')
     expect(today.get('[data-goal] [role="progressbar"]').attributes('aria-valuenow')).toBe('2')
     expect(today.get('[data-action="next-concept"]').attributes('href')).toBe('/concepts/35')
     expect(today.findAll('[data-concept-id]')).toHaveLength(0)

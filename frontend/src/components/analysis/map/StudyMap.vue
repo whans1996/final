@@ -6,6 +6,7 @@
 // 파일에 마우스·키보드 초점을 두거나 옆 패널에 연 파일이 있으면 그 파일의 선만 진하게 하고 나머지는 흐리게 한다.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MapLegend from '@/components/analysis/map/MapLegend.vue'
+import { useMapHover } from '@/composables/useMapHover'
 import { layerLabel } from '@/utils/layers'
 import { layerColorToken } from '@/utils/structureGraph'
 import { STUDY_NODE, middleEllipsis, studyEdges, studyLayout } from '@/utils/studyMap'
@@ -14,13 +15,60 @@ const props = defineProps({
   structure: { type: Object, required: true },
   // 옆 패널에 열린 파일 id
   openFileId: { type: Number, default: null },
+  // UX-7 AC35: 선 이름표 { 'from-to': '호출 이름' } (고른 파일의 선에만 보인다)
+  edgeLabels: { type: Object, default: () => ({}) },
+  // UX-7 AC41: 흐름 겹치기 단계 배지 { fileId: [단계 번호] }
+  stepBadges: { type: Object, default: () => ({}) },
+  // UX-7 AC39: 지도 따라 읽기 지금 단계 { fileId, edgeKey } (없으면 null)
+  tourStep: { type: Object, default: null },
 })
-const emit = defineEmits(['open'])
+// open: 파일을 고름 · edge: 선을 누름 (UX-7 AC36 "왜 연결됐나")
+const emit = defineEmits(['open', 'edge'])
+
+// UX-7 AC47: 처음 방문 때만 "파일을 눌러 보세요" 한 줄 (닫으면 다시 안 보임)
+const TIP_KEY = 'vibenote.mapTipSeen'
+function tipSeen() {
+  try {
+    return localStorage.getItem(TIP_KEY) === '1'
+  } catch {
+    return true // 저장소가 막혔으면 매번 보이지 않게
+  }
+}
+const showTip = ref(!tipSeen())
+function closeTip() {
+  showTip.value = false
+  try {
+    localStorage.setItem(TIP_KEY, '1')
+  } catch {
+    // 저장하지 못해도 이번 방문에서는 닫힌다
+  }
+}
+
+// UX-7 AC34: 선 종류마다 색·화살촉이 다르다 (불러 씀 회색 · HTTP 파랑 · DB 초록). 고른 파일은 굵기로 강조한다
+const EDGE_KIND = {
+  IMPORT: { stroke: 'stroke-text-muted', marker: 'study-arrow' },
+  HTTP: { stroke: 'stroke-primary', marker: 'study-arrow-api' },
+  MYBATIS: { stroke: 'stroke-success', marker: 'study-arrow-db' },
+}
+const edgeKind = (line) => EDGE_KIND[line.type] ?? EDGE_KIND.IMPORT
 
 const HEADER = 28
 const layout = computed(() => studyLayout(props.structure))
 const nodeById = computed(() => new Map(layout.value.nodes.map((n) => [n.fileId, n])))
 const hasApi = computed(() => layout.value.edges.some((e) => e.type === 'HTTP'))
+const hasDb = computed(() => layout.value.edges.some((e) => e.type === 'MYBATIS'))
+
+// UX-7 AC29 (B8): 같은 이름 파일(api/auth.js·stores/auth.js)은 대체 글에서 폴더 한 단계로 구분한다
+const dupNames = computed(() => {
+  const count = new Map()
+  for (const n of layout.value.nodes) count.set(n.name, (count.get(n.name) ?? 0) + 1)
+  return new Set([...count].filter(([, c]) => c > 1).map(([name]) => name))
+})
+function altName(node) {
+  if (!dupNames.value.has(node.name) || !node.path) return node.name
+  const parts = node.path.split('/')
+  return parts.length > 1 ? `${parts[parts.length - 2]}/${node.name}` : node.name
+}
 
 const lines = computed(() =>
   studyEdges(layout.value, { top: HEADER }).map((e) => {
@@ -30,27 +78,44 @@ const lines = computed(() =>
       ...e,
       api: e.type === 'HTTP',
       back: e.kind === 'back',
-      label: `${a.name} → ${b.name}${e.count > 1 ? ` (${e.count}개)` : ''}`,
+      label: `${altName(a)} → ${altName(b)}${e.count > 1 ? ` (${e.count}개)` : ''}`,
     }
   }),
 )
 const hasBack = computed(() => lines.value.some((l) => l.back))
 const markers = [
   { id: 'study-arrow', fill: 'fill-text-muted' },
-  { id: 'study-arrow-api', fill: 'fill-accent' },
-  { id: 'study-arrow-on', fill: 'fill-primary' },
+  { id: 'study-arrow-api', fill: 'fill-primary' },
+  { id: 'study-arrow-db', fill: 'fill-success' },
 ]
 function markerFor(line) {
-  if (lineState(line) === 'on') return 'study-arrow-on'
-  return line.api ? 'study-arrow-api' : 'study-arrow'
+  return edgeKind(line).marker
+}
+// UX-7 AC35: 고른(또는 투어 중인) 파일의 선에만 이름표
+function labelFor(line) {
+  if (lineState(line) !== 'on') return ''
+  return props.edgeLabels[`${line.from}-${line.to}`] ?? ''
 }
 
 // 마우스를 올리거나 키보드로 고른 파일이 먼저, 없으면 옆 패널에 연 파일의 선을 강조한다
 const hoveredId = ref(null)
 const focusedId = ref(null)
-const focusId = computed(() => hoveredId.value ?? focusedId.value ?? props.openFileId)
+// UX-7 AC48: 해설(읽는 순서)의 파일 이름에 마우스를 올려도 그 노드를 밝힌다
+const { hoveredFileId: textHoverId } = useMapHover()
+const focusId = computed(
+  () =>
+    hoveredId.value ??
+    focusedId.value ??
+    textHoverId.value ??
+    props.tourStep?.fileId ??
+    props.openFileId,
+)
 const focusVisible = computed(() => focusId.value != null && nodeById.value.has(focusId.value))
 function lineState(line) {
+  // 투어 중이면 그 단계의 선 하나만 밝힌다 (UX-7 AC39)
+  if (props.tourStep?.edgeKey && hoveredId.value == null && focusedId.value == null) {
+    return `${line.from}-${line.to}` === props.tourStep.edgeKey ? 'on' : 'off'
+  }
   if (!focusVisible.value) return 'normal'
   return line.from === focusId.value || line.to === focusId.value ? 'on' : 'off'
 }
@@ -113,7 +178,25 @@ watch(box, () => {
         (설명한 파일 {{ layout.total }}개 중 연결이 많은 {{ layout.nodes.length }}개)</template
       >
     </p>
-    <MapLegend :api="hasApi" :back="hasBack" />
+    <p
+      v-if="showTip"
+      class="m-0 flex items-center gap-2 rounded-sm bg-highlight px-3 py-2 text-sm text-on-highlight"
+      role="status"
+      data-role="map-tip"
+    >
+      <span class="flex-1"
+        >처음이면 <b>파일 상자 하나를 눌러 보세요.</b> 그 파일이 하는 일과 연결이 옆에 열려요.</span
+      >
+      <button
+        type="button"
+        class="rounded-sm px-2 py-1 text-sm underline"
+        data-action="close-map-tip"
+        @click="closeTip"
+      >
+        알겠어요
+      </button>
+    </p>
+    <MapLegend :api="hasApi" :db="hasDb" :back="hasBack" />
     <p v-if="overflowing" class="m-0 text-sm text-text-muted" data-role="study-scroll-hint">
       열이 많아 오른쪽이 가려져 있어요. 지도를 옆으로 밀면 나머지 층이 보여요 →
     </p>
@@ -160,17 +243,37 @@ watch(box, () => {
             <path
               :d="line.d"
               fill="none"
-              :stroke-width="lineState(line) === 'on' ? 2.5 : 2"
+              :stroke-width="lineState(line) === 'on' ? 3.5 : 2"
               :stroke-dasharray="line.back ? '6 4' : null"
-              :class="
-                lineState(line) === 'on'
-                  ? 'stroke-primary'
-                  : line.api
-                    ? 'stroke-accent'
-                    : 'stroke-text-muted'
-              "
+              :class="edgeKind(line).stroke"
+              :data-type="line.type"
               :marker-end="`url(#${markerFor(line)})`"
             />
+            <!-- UX-7 AC36: 선을 누르면 "왜 연결됐나" (얇은 선을 누르기 쉽게 넓은 투명 선을 겹친다) -->
+            <path
+              :d="line.d"
+              fill="none"
+              stroke="transparent"
+              stroke-width="14"
+              class="pointer-events-auto cursor-pointer"
+              data-action="edge-why"
+              @click="emit('edge', line)"
+            >
+              <title>{{ line.label }} — 왜 연결됐는지 보기</title>
+            </path>
+            <text
+              v-if="labelFor(line)"
+              :x="line.labelX"
+              :y="line.labelY + 12"
+              text-anchor="middle"
+              class="fill-text text-xs font-semibold"
+              paint-order="stroke"
+              stroke="var(--color-bg)"
+              stroke-width="4"
+              data-role="edge-label"
+            >
+              {{ labelFor(line) }}
+            </text>
             <text
               v-if="line.count > 1"
               :x="line.labelX"
@@ -197,7 +300,9 @@ watch(box, () => {
           type="button"
           class="absolute flex items-center gap-2 overflow-hidden rounded-md border bg-surface px-2 text-left shadow-1 hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           :class="[
-            openFileId === n.fileId ? 'border-primary' : 'border-border',
+            openFileId === n.fileId || tourStep?.fileId === n.fileId
+              ? 'border-2 border-primary'
+              : 'border-border',
             focusVisible && focusId !== n.fileId && !linked.has(n.fileId) ? 'opacity-60' : '',
           ]"
           :style="{
@@ -222,6 +327,13 @@ watch(box, () => {
             :style="{ backgroundColor: `var(--color-${layerColorToken(n.layer)})` }"
             aria-hidden="true"
           />
+          <span
+            v-if="stepBadges[n.fileId]?.length"
+            class="absolute -top-2 -right-2 rounded-full border border-primary bg-surface px-1.5 font-num text-xs font-bold text-primary"
+            :data-step-badge="n.fileId"
+            :aria-label="`흐름 ${stepBadges[n.fileId].join('·')}단계`"
+            >{{ stepBadges[n.fileId].join('·') }}</span
+          >
           <span class="flex min-w-0 flex-col">
             <!-- UX-2: 글자 폭이 상자(188px)보다 길면 옆 화살표 위로 넘쳤다 → 상자 안에서 자른다 -->
             <span class="truncate text-sm font-semibold" data-field="node-name">{{

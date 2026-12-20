@@ -154,6 +154,10 @@ public interface ReviewPlanMapper {
     /** 공개 카드의 TODO 중 {@code before} 전날까지의 수 (WP-7 AC25 "그날까지 복습 n개"). */
     int countTodoBefore(@Param("userId") long userId, @Param("before") LocalDate before);
 
+    /** 오늘 다음으로 잡힌 공개 카드 복습 날짜와 그날 수 (UX-7 AC19·AC20). 없으면 null. */
+    com.vibenote.reviewplan.domain.NextReview findNextReview(
+            @Param("userId") long userId, @Param("today") LocalDate today);
+
     /** 확신하고 틀린 개념의 TODO를 단계 0·그 날짜로 당긴다 (AC5). 호출자가 그 날짜에 행이 없는지 먼저 본다. */
     int resetTodo(
             @Param("userId") long userId,

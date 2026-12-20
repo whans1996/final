@@ -516,7 +516,7 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
             고급 칸). 저장소 주소만 입력하세요.
           </small>
           <small class="text-sm font-normal text-text-muted">
-            하루 5회 · 저장소 아카이브 200MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요
+            저장소 아카이브 200MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요
           </small>
         </label>
 
@@ -613,7 +613,7 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
             {{ fileError }}
           </small>
           <small v-else class="text-sm font-normal text-text-muted">
-            하루 5회 · ZIP {{ MAX_ZIP_MB }}MB 이하 · 큰 프로젝트는 중요한 파일 30개를 골라 설명해요
+            ZIP {{ MAX_ZIP_MB }}MB 이하 · 큰 프로젝트는 중요한 파일 30개를 골라 설명해요
           </small>
           <small
             v-if="showZipTeamNote"

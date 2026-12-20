@@ -142,17 +142,29 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
     expect(review.find('[data-action="start-review"]').exists()).toBe(false)
   })
 
-  it('AC16 ② 오늘 진행 막대는 "오늘 N장 했어요 / 목표 M장"이고 progressbar 값이 붙는다', async () => {
+  it('UX-7 AC2 오늘 복습이 0이면 ①에 "새 개념 1장 배우기"가 다음 개념 카드로 잇는다 (없으면 카드 목록)', async () => {
+    const wrapper = await mountPath({ summary: summary({ todayReviewCount: 0 }) })
+    const learn = wrapper.get('[data-today-review] [data-action="learn-new-concept"]')
+    expect(learn.text()).toContain('새 개념 1장 배우기')
+    expect(learn.attributes('href')).toBe('/concepts/35')
+
+    const none = await mountPath({ summary: summary({ todayReviewCount: 0, nextConcept: null }) })
+    expect(
+      none.get('[data-today-review] [data-action="learn-new-concept"]').attributes('href'),
+    ).toBe('/concepts')
+  })
+
+  it('AC16 ② 오늘 진행 막대는 "오늘 N개 했어요 / 목표 M개"(UX-7 AC3)이고 progressbar 값이 붙는다', async () => {
     const wrapper = await mountPath()
 
     const goal = wrapper.get('[data-goal]')
-    expect(goal.text()).toContain('오늘 2장 했어요 / 목표 3장')
+    expect(goal.text()).toContain('오늘 2개 했어요 / 목표 3개')
     expect(goal.find('[data-state-icon="todo"]').exists()).toBe(true)
     const bar = goal.get('[role="progressbar"]')
     expect(bar.attributes('aria-valuemin')).toBe('0')
     expect(bar.attributes('aria-valuemax')).toBe('3')
     expect(bar.attributes('aria-valuenow')).toBe('2')
-    expect(bar.attributes('aria-valuetext')).toBe('오늘 2장 했어요 / 목표 3장')
+    expect(bar.attributes('aria-valuetext')).toBe('오늘 2개 했어요 / 목표 3개')
     expect(goal.get('[data-role="goal-fill"]').attributes('style')).toContain('width: 67%')
     expect(goal.text()).toContain('연속 4일')
   })
@@ -173,12 +185,12 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
     expect(wrapper.get('[data-goal]').text()).not.toContain('연속')
   })
 
-  it('AC16 ③ 다음 개념은 학습 경로 다음 카드 링크와 "분석의 n단계"다', async () => {
+  it('AC16 ③ 다음 개념은 학습 경로 다음 카드 링크와 "학습 경로 n번째"다 (UX-7 AC3)', async () => {
     const wrapper = await mountPath()
 
     const next = wrapper.get('[data-next-concept]')
     expect(next.text()).toContain('다음 개념')
-    expect(next.text()).toContain('realworld 분석의 2단계')
+    expect(next.text()).toContain('realworld 학습 경로 2번째')
     const link = next.get('[data-action="next-concept"]')
     expect(link.text()).toBe('개념35')
     expect(link.attributes('href')).toBe('/concepts/35')

@@ -82,10 +82,11 @@ function select(event) {
   guarded(() => router.replace({ query: { ...route.query, analysisId: value } }))
 }
 
+// UX-7 AC25: 추천 순서(소개 → 질문 → 자소서)대로 번호를 붙여 둔다. 기본 탭(주소 없음)은 예전대로 면접 질문
 const TABS = [
-  { value: 'interview', label: '면접 질문' },
-  { value: 'pitch', label: '소개·기술 선택' },
-  { value: 'cover-letter', label: '자소서' },
+  { value: 'pitch', label: '① 소개·기술 선택' },
+  { value: 'interview', label: '② 면접 질문' },
+  { value: 'cover-letter', label: '③ 자소서' },
 ]
 const QUERY_TABS = ['pitch', 'cover-letter']
 
@@ -225,16 +226,11 @@ watch(
               data-action="analysis"
               >분석 상세 보기</RouterLink
             >
-            <PortfolioExportButton
-              :key="selectedId"
-              :analysis-id="selectedId"
-              :ready="pitchStatus === 'DONE'"
-              :source-type="project.sourceType"
-              :source-url="project.sourceUrl"
-              :is-public="selectedIsPublic"
-              class="sm:ms-auto"
-            />
           </div>
+          <p class="m-0 text-sm text-text-muted" data-role="interview-steps">
+            이 순서로 준비해 보세요: ① 1분 소개를 내 말로 → ② 면접 질문에 답하기 → ③ 자소서 문장
+            확인
+          </p>
           <BaseTabs v-model="tab" :items="TABS" label="면접 준비">
             <template #interview>
               <div class="flex flex-col gap-4">
@@ -261,6 +257,21 @@ watch(
               />
             </template>
           </BaseTabs>
+          <!-- UX-7 AC25: 내보내기는 준비가 끝난 뒤 하는 일이라 화면 아래에 둔다 (소개 자료가 없으면 꺼져 있다) -->
+          <div
+            class="flex flex-wrap items-center gap-3 border-t border-border pt-4"
+            data-role="export-bottom"
+          >
+            <PortfolioExportButton
+              :key="selectedId"
+              :analysis-id="selectedId"
+              :ready="pitchStatus === 'DONE'"
+              :source-type="project.sourceType"
+              :source-url="project.sourceUrl"
+              :is-public="selectedIsPublic"
+              class="self-start"
+            />
+          </div>
           <ConfirmDialog
             v-model:open="switchOpen"
             v-bind="SWITCH_DIALOG"

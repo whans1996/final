@@ -2388,11 +2388,20 @@ describe('AnalysisDetailView 중점·개념 다시 뽑기·설명 못 만든 파
     expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBeGreaterThan(calls)
   })
 
-  it('UC-5 AC6 주소의 탭이 이 분석에서 볼 수 없으면 코드 지도를 보이며 알리고, 다른 탭으로 가면 conversation을 지운다', async () => {
+  it('UX-7 AC26 단수형 탭 이름(flow)은 그 탭(flows)을 안내 없이 연다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    const { wrapper } = await mountDetail('/analyses/42?tab=flow')
+    expect(wrapper.find('[data-panel="flows"]').exists()).toBe(true)
+    expect(wrapper.find('[data-message="invalid-tab"]').exists()).toBe(false)
+  })
+
+  it('UC-5 AC6 → UX-7 AC26 주소의 탭이 이 분석에서 볼 수 없으면 안내 없이 코드 지도를 보이고, 다른 탭으로 가면 conversation을 지운다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     const { wrapper, router } = await mountDetail('/analyses/42?tab=nope&conversation=7')
-    expect(wrapper.find('[data-message="invalid-tab"]').exists()).toBe(true)
+    expect(wrapper.find('[data-message="invalid-tab"]').exists()).toBe(false)
     expect(wrapper.find('[data-panel="structure"]').exists()).toBe(true)
 
     await wrapper.find('[data-tab="files"]').trigger('mousedown', { button: 0 })

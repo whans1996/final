@@ -69,6 +69,20 @@ describe('ExplanationParagraph (WP-6 I3 AC24 · C5 AC20)', () => {
     expect(text(wrapper)).toBe('고친 글')
   })
 
+  it('UX-7 AC13 고치지 않은 문단의 고치기·틀렸어요 줄은 마우스를 올리거나 포커스할 때만 보이고, 고친 문단은 늘 보인다', async () => {
+    const { wrapper } = await mountParagraph(P('AI 원문'), { mine: true })
+    const actions = wrapper.get('[data-role="paragraph-actions"]')
+    expect(actions.classes()).toContain('group-hover/para:opacity-100')
+    expect(actions.classes()).toContain('group-focus-within/para:opacity-100')
+
+    const edited = await mountParagraph(P('고친 글', { edited: true, aiText: 'AI' }), {
+      mine: true,
+    })
+    expect(edited.wrapper.get('[data-role="paragraph-actions"]').classes()).not.toContain(
+      'group-hover/para:opacity-100',
+    )
+  })
+
   it('AC24 주인은 그 자리에서 고치고 메모를 적어 저장한다', async () => {
     const { wrapper } = await mountParagraph(P('AI 원문'), { mine: true })
     api.saveExplanationNote.mockResolvedValue(

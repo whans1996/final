@@ -586,18 +586,34 @@ watch(
             >
               {{ middleEllipsis(file.path, 64) }}
             </h3>
-            <!-- WP-5 AC31: 분석에 든 파일은 주인이 뺄 수 있다 -->
-            <BaseButton
+            <!-- WP-5 AC31: 분석에 든 파일은 주인이 뺄 수 있다. UX-7 AC12: 읽는 중에 눈에 띄지 않게 "⋯ 관리" 안에 둔다 -->
+            <details
               v-if="mine && file.selected !== false"
-              variant="ghost"
-              size="sm"
-              class="self-start"
-              data-action="exclude-file"
-              title="AI 설명·퀴즈 대상에서 이 파일을 빼요. 받은 설명은 남고 다시 넣을 수 있어요."
-              @click="excludeOpen = true"
+              class="self-start text-sm"
+              data-fold="file-manage"
             >
-              분석에서 빼기
-            </BaseButton>
+              <summary
+                class="inline-flex min-h-11 cursor-pointer list-none items-center rounded-sm px-2 text-text-muted hover:bg-primary-soft sm:min-h-8 [&::-webkit-details-marker]:hidden"
+                aria-label="이 파일 관리"
+              >
+                ⋯ 관리
+              </summary>
+              <div
+                class="mt-1 flex flex-col items-start gap-1 rounded-sm border border-border bg-surface p-2"
+              >
+                <BaseButton
+                  variant="ghost"
+                  size="sm"
+                  data-action="exclude-file"
+                  @click="excludeOpen = true"
+                >
+                  분석에서 빼기
+                </BaseButton>
+                <p class="m-0 text-xs text-text-muted">
+                  AI 설명·퀴즈 대상에서 이 파일을 빼요. 받은 설명은 남고 다시 넣을 수 있어요.
+                </p>
+              </div>
+            </details>
             <p
               v-if="excludeError"
               class="m-0 text-sm text-danger"

@@ -71,7 +71,7 @@ describe('CodeMapTable (NU-3 AC38)', () => {
     expect(table.findAll('tbody tr')).toHaveLength(5)
     const row = w.get('tr[data-file-id="2"]')
     expect(row.get('[data-field="name"]').text()).toBe('TodoService.java')
-    expect(row.get('[data-field="layer"]').text()).toBe('서비스')
+    expect(row.get('[data-field="layer"]').text()).toBe('업무 처리')
     expect(row.get('[data-field="out"]').text()).toContain('2')
     expect(row.get('[data-field="in"]').text()).toContain('1')
     expect(row.get('[data-field="unresolved"]').text()).toBe('1')

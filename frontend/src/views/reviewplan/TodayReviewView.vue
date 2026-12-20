@@ -125,11 +125,16 @@ async function load() {
 
 // AU-1 AC39: 빈 화면 추천을 고르는 진행 상태 (learning-summary onboarding). 모르면 분석은 있고 퀴즈는 안 푼 것으로 본다
 const progress = ref({ analyzed: true, quizzed: false })
+// UX-7 AC20: 오늘 복습이 없을 때 다음 복습 예고와 새 개념 1장
+const nextReview = ref(null)
+const nextConcept = ref(null)
 
 async function loadContinueQuiz() {
   try {
     const summary = await fetchLearningSummary()
     continueQuiz.value = summary.continueQuizzes?.[0] ?? null
+    nextReview.value = summary.nextReview ?? null
+    nextConcept.value = summary.nextConcept?.concept ?? null
     progress.value = {
       analyzed: summary.onboarding?.analyzed ?? true,
       quizzed: summary.onboarding?.quizzed ?? false,
@@ -263,7 +268,22 @@ load()
     >
       <template #empty-action>
         <!-- AU-1 AC39: 분석 없음 → 분석 요청, 분석만 있음 → 퀴즈 풀기, 퀴즈를 풀었음 → 오답 노트. 면접은 분석이 있을 때만 -->
+        <p
+          v-if="nextReview"
+          class="m-0 mb-3 text-center text-sm text-text-muted"
+          data-message="next-review"
+        >
+          다음 복습은 {{ monthDayLabel(nextReview.date) }} · {{ nextReview.count }}장이에요.
+        </p>
         <div class="flex flex-wrap justify-center gap-2" data-role="empty-next">
+          <BaseButton
+            v-if="progress.analyzed"
+            variant="secondary"
+            :to="nextConcept ? `/concepts/${nextConcept.id}` : '/concepts'"
+            data-action="empty-new-concept"
+          >
+            새 개념 1장 배우기
+          </BaseButton>
           <BaseButton
             v-if="!progress.analyzed"
             variant="secondary"

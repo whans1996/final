@@ -18,6 +18,7 @@ import LearningSummaryPanel from '@/components/dashboard/LearningSummaryPanel.vu
 import MyProjectsPanel from '@/components/dashboard/MyProjectsPanel.vue'
 import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
 import TodayPath from '@/components/dashboard/TodayPath.vue'
+import ContinueCard from '@/components/dashboard/ContinueCard.vue'
 import JobMapPanel from '@/components/job/JobMapPanel.vue'
 import AiUsagePanel from '@/components/usage/AiUsagePanel.vue'
 import { useAiUsageStore } from '@/stores/aiUsage'
@@ -89,6 +90,11 @@ function onToggle(event) {
 
 // 분석이 하나도 끝나지 않았으면(onboarding.analyzed=false) 빈 이어서 학습에 분석 요청 링크를 보인다 (NU-2 AC3)
 const noAnalyses = computed(() => learning.data.value?.onboarding?.analyzed === false)
+// UX-7 AC1: 이어 할 퀴즈나 다음 개념이 있을 때만 카드를 그린다
+const continueVisible = computed(() => {
+  const s = learning.data.value
+  return !!(s && !noAnalyses.value && (s.continueQuizzes?.length || s.nextConcept?.concept))
+})
 const myChallenges = computed(() => challenges.data.value?.items ?? [])
 // D-n은 서버가 쓰는 서울 날짜 기준이다 (F-25 AC16)
 const seoulToday = todayInSeoul()
@@ -100,7 +106,23 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
 <template>
   <section class="mx-auto flex max-w-[960px] flex-col gap-4 py-8">
     <!-- UX-2: 다른 화면과 같은 위아래 여백(py-8). 없을 때 제목이 헤더에 붙어 보였다 -->
-    <h1>대시보드</h1>
+    <!-- UX-7 AC4: 분석이 있어도 새 분석을 바로 시작할 수 있게 (새 회원은 오늘의 길 주 버튼 하나) -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="m-0">대시보드</h1>
+      <BaseButton
+        v-if="learning.data.value && !noAnalyses"
+        variant="secondary"
+        to="/analyses/new"
+        data-action="dashboard-new-analysis"
+      >
+        새 프로젝트 분석
+      </BaseButton>
+    </div>
+
+    <!-- UX-7 AC1: 이어서 하기 카드가 맨 위 (접힌 기록 더 보기 밖) -->
+    <BaseCard v-if="continueVisible" as="section" :class="PANEL" data-section="continue-card">
+      <ContinueCard :summary="learning.data.value" />
+    </BaseCard>
 
     <!-- ① 오늘의 길 (시연 6장면이 이 선택자를 기다린다) -->
     <BaseCard as="section" :class="PANEL" data-section="today-panel">

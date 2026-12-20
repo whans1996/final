@@ -35,7 +35,7 @@
     </select>
 
     <select id="findPublishedPageByUser" resultType="com.vibenote.concept.domain.Concept">
-        SELECT c.id, c.name, c.category, c.difficulty, c.summary, c.wish_count, c.avg_rating
+        SELECT c.id, c.name, c.category, c.difficulty, c.summary, c.summary_beginner, c.wish_count, c.avg_rating
         FROM concept_wishes w
         JOIN concepts c ON c.id = w.concept_id
         WHERE w.user_id = #{userId} AND c.status = 'PUBLISHED'

@@ -64,7 +64,14 @@ public record ConceptSummaryResponse(
                         nullable = true,
                         description = "내 메모가 있는지 (WP-13a I8). 비회원이거나 카드 목록 밖 API면 null",
                         example = "false")
-                Boolean hasNote) {
+                Boolean hasNote,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description =
+                                "입문 수준 한 줄 요약 (UX-7 AC16, 입문 회원 화면이 summary 대신 보인다). 없으면 null",
+                        example = "로그인한 사람에게 서버가 도장 찍어 준 출입증이에요.")
+                String summaryBeginner) {
 
     /** 회원 기준 필드(learningStatus·wished·hasNote)를 null로 둔 요약. 카드 목록 밖 API가 쓴다. */
     public ConceptSummaryResponse(
@@ -75,7 +82,7 @@ public record ConceptSummaryResponse(
             String summary,
             double avgRating,
             int wishCount) {
-        this(id, name, category, difficulty, summary, avgRating, wishCount, null, null, null);
+        this(id, name, category, difficulty, summary, avgRating, wishCount, null, null, null, null);
     }
 
     public static ConceptSummaryResponse from(Concept concept) {
@@ -90,7 +97,8 @@ public record ConceptSummaryResponse(
                     row.getWishCount(),
                     row.getLearningStatus(),
                     row.getWished(),
-                    row.getHasNote());
+                    row.getHasNote(),
+                    row.getSummaryBeginner());
         }
         return new ConceptSummaryResponse(
                 concept.getId(),
@@ -99,6 +107,10 @@ public record ConceptSummaryResponse(
                 concept.getDifficulty(),
                 concept.getSummary(),
                 concept.getAvgRating().doubleValue(),
-                concept.getWishCount());
+                concept.getWishCount(),
+                null,
+                null,
+                null,
+                concept.getSummaryBeginner());
     }
 }

@@ -2346,6 +2346,11 @@
             "example" : "security",
             "type" : "string"
           },
+          "diagram" : {
+            "description" : "그림 (Mermaid 원문, UX-7 AC67). 없으면 null",
+            "example" : "flowchart LR\n  A[요청] --> B[필터] --> C[컨트롤러]",
+            "type" : [ "string", "null" ]
+          },
           "difficulty" : {
             "description" : "난이도",
             "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
@@ -2362,6 +2367,11 @@
             "example" : 57,
             "format" : "int64",
             "type" : "integer"
+          },
+          "interviewNote" : {
+            "description" : "면접에서 이렇게 물어요 (Markdown, UX-7 AC73). 없으면 null",
+            "example" : "- Q. 세션과 JWT의 차이는?",
+            "type" : [ "string", "null" ]
           },
           "learningStatus" : {
             "description" : "내 학습 상태 (WP-13a G4, 카드 목록과 같은 규칙). 처음이거나 비로그인이면 null",
@@ -2405,6 +2415,11 @@
             },
             "type" : "array"
           },
+          "practiceNote" : {
+            "description" : "실무에서는 (Markdown, UX-7 AC73). 없으면 null",
+            "example" : "- 토큰 만료는 짧게, 갱신은 HttpOnly 쿠키로 한다.",
+            "type" : [ "string", "null" ]
+          },
           "prerequisites" : {
             "description" : "선수 개념 (공개 카드, 이름순, WP-7 AC12). 비로그인이면 learned는 모두 false",
             "items" : {
@@ -2447,7 +2462,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "appearances", "avgRating", "body", "category", "difficulty", "exampleCode", "id", "learningStatus", "levels", "myLearning", "name", "ncsUnits", "nextConcepts", "prerequisites", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
+        "required" : [ "appearances", "avgRating", "body", "category", "diagram", "difficulty", "exampleCode", "id", "interviewNote", "learningStatus", "levels", "myLearning", "name", "ncsUnits", "nextConcepts", "practiceNote", "prerequisites", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
         "type" : "object"
       },
       "ConceptLevelResponse" : {
@@ -2752,6 +2767,11 @@
             "example" : "서버가 서명한 토큰으로 요청한 사람을 확인하는 방식이다.",
             "type" : "string"
           },
+          "summaryBeginner" : {
+            "description" : "입문 수준 한 줄 요약 (UX-7 AC16, 입문 회원 화면이 summary 대신 보인다). 없으면 null",
+            "example" : "로그인한 사람에게 서버가 도장 찍어 준 출입증이에요.",
+            "type" : [ "string", "null" ]
+          },
           "wishCount" : {
             "description" : "찜 수",
             "example" : 12,
@@ -2764,7 +2784,7 @@
             "type" : [ "boolean", "null" ]
           }
         },
-        "required" : [ "avgRating", "category", "difficulty", "hasNote", "id", "learningStatus", "name", "summary", "wishCount", "wished" ],
+        "required" : [ "avgRating", "category", "difficulty", "hasNote", "id", "learningStatus", "name", "summary", "summaryBeginner", "wishCount", "wished" ],
         "type" : "object"
       },
       "ConceptWishResponse" : {
@@ -6089,6 +6109,14 @@
             } ],
             "description" : "다음에 배울 개념 (UC-8 L3): 최근 완료 분석 5개 중 학습 경로에 다음 개념이 있는 첫 분석의 그 단계. 없으면 null"
           },
+          "nextReview" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/NextReviewResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "오늘 다음으로 잡힌 복습 (UX-7 AC19·AC20): 날짜와 그날 장 수. 잡힌 복습이 없으면 null"
+          },
           "onboarding" : {
             "$ref" : "#/components/schemas/OnboardingResponse",
             "description" : "처음 시작 단계 진행 (WP-7 AC26)"
@@ -6142,7 +6170,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "continueQuizzes", "continueTotal", "dailyGoal", "learnedCount", "nextConcept", "onboarding", "readCount", "streak", "todayCount", "todayReviewCount", "wrongNoteCount" ],
+        "required" : [ "continueQuizzes", "continueTotal", "dailyGoal", "learnedCount", "nextConcept", "nextReview", "onboarding", "readCount", "streak", "todayCount", "todayReviewCount", "wrongNoteCount" ],
         "type" : "object"
       },
       "LevelRequest" : {
@@ -7326,6 +7354,25 @@
           }
         },
         "required" : [ "analysisId", "analysisTitle", "concept", "origin", "stage" ],
+        "type" : "object"
+      },
+      "NextReviewResponse" : {
+        "description" : "다음 복습",
+        "properties" : {
+          "count" : {
+            "description" : "그날 장 수",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "date" : {
+            "description" : "복습 날짜 (서울)",
+            "example" : "2026-12-22",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "date" ],
         "type" : "object"
       },
       "NotMentioned" : {

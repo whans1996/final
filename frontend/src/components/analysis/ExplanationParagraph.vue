@@ -129,7 +129,7 @@ async function chooseReason(reason) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-1" :data-paragraph="field">
+  <div class="group/para flex flex-col gap-1" :data-paragraph="field">
     <form
       v-if="editing"
       class="flex flex-col gap-2"
@@ -179,9 +179,17 @@ async function chooseReason(reason) {
     </form>
     <p v-else class="whitespace-pre-line" :class="textClass" data-text="paragraph">{{ text }}</p>
 
+    <!-- UX-7 AC13: 문단마다 반복되던 고치기·틀렸어요는 마우스를 올리거나 포커스할 때만 보인다 (마우스가 없는 터치 화면은 늘 보임).
+         고친 문단·신고 중이면 늘 보인다 -->
     <div
       v-if="paragraph && !editing"
       class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted"
+      :class="
+        edited || reporting
+          ? ''
+          : '[@media(hover:hover)]:opacity-0 group-hover/para:opacity-100 group-focus-within/para:opacity-100'
+      "
+      data-role="paragraph-actions"
     >
       <span v-if="edited" class="font-semibold" data-mark="edited">작성자 수정</span>
       <button

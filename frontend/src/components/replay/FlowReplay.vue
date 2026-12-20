@@ -26,6 +26,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import ShikiCode from '@/components/replay/ShikiCode.vue'
 import LayerStack from '@/components/replay/LayerStack.vue'
+import FlowSequence from '@/components/replay/FlowSequence.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -227,6 +228,9 @@ if (tabActive != null) {
         </BaseButton>
       </div>
     </div>
+
+    <!-- UX-7 AC45·AC46: 레인 순서도 (단계를 누르면 그 단계로) -->
+    <FlowSequence v-if="steps.length > 1" :steps="steps" :index="index" @go="go" />
 
     <ol class="m-0 flex list-none flex-wrap gap-2 ps-0" aria-label="단계">
       <li v-for="(item, i) in steps" :key="item.no">

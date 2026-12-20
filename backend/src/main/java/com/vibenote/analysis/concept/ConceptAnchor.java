@@ -14,12 +14,21 @@ import java.util.regex.Pattern;
 /**
  * 개념 위치를 카드 대표 토큰으로 바로잡는다 (AU-1 AC9). 대표 토큰은 카드 이름에 든 애너테이션({@code @Scheduled}·{@code @Async} 등)이다.
  * 모델이 준 줄 범위에 토큰이 없으면 같은 파일에서 토큰이 처음 나오는 줄로, 거기에도 없으면 다른 선별 파일(id 순)에서 찾아 옮기고, 어디에도 없으면 줄을 비워 등급이
- * {@code AI}가 되게 한다. 토큰이 없는 일반 개념은 그대로 둔다.
+ * {@code AI}가 되게 한다. 토큰이 없는 일반 개념은 그대로 둔다. UX-7 B1: 한 언어 문법 카드(java·javascript·typescript)가 다른 언어
+ * 파일에 붙으면 그 연결은 버린다.
  */
 public final class ConceptAnchor {
 
     private static final Pattern ANNOTATION = Pattern.compile("@[A-Za-z_][\\w]*");
     private static final Pattern LINE_HINT = Pattern.compile("^L(\\d{1,9})(?:-L(\\d{1,9}))?$");
+
+    /** UX-7 B1: 한 언어 문법 카드 분류 → 그 카드가 붙을 수 있는 파일 확장자. 여기 없는 분류(spring·web·database 등)는 거르지 않는다. */
+    private static final Map<String, Set<String>> LANGUAGE_EXTENSIONS =
+            Map.of(
+                    "java", Set.of("java", "kt", "kts", "groovy", "gradle"),
+                    "javascript",
+                            Set.of("js", "mjs", "cjs", "jsx", "ts", "tsx", "vue", "html", "svelte"),
+                    "typescript", Set.of("ts", "tsx", "mts", "cts", "vue", "svelte"));
 
     private ConceptAnchor() {}
 
@@ -42,7 +51,14 @@ public final class ConceptAnchor {
     public static List<ExtractedConcept> realign(
             List<ExtractedConcept> items, List<Concept> concepts, List<AnalysisFile> files) {
         Map<Long, String> names = new HashMap<>();
-        concepts.forEach(c -> names.put(c.getId(), c.getName()));
+        Map<Long, String> categories = new HashMap<>();
+        concepts.forEach(
+                c -> {
+                    names.put(c.getId(), c.getName());
+                    if (c.getCategory() != null) {
+                        categories.put(c.getId(), c.getCategory());
+                    }
+                });
         Map<Long, AnalysisFile> byId = new HashMap<>();
         files.forEach(f -> byId.put(f.getId(), f));
         List<ExtractedConcept> out = new ArrayList<>(items.size());
@@ -51,6 +67,14 @@ public final class ConceptAnchor {
                     item.conceptId() != null
                             ? names.get(item.conceptId())
                             : item.draft() == null ? null : item.draft().name();
+            String category =
+                    item.conceptId() != null
+                            ? categories.get(item.conceptId())
+                            : item.draft() == null ? null : item.draft().category();
+            if (wrongLanguage(category, byId.get(item.fileId()))) {
+                // UX-7 B1: Java 카드(record)가 JS 파일(client.js)에 붙는 것처럼 언어가 다른 파일 연결은 버린다
+                continue;
+            }
             Set<String> tokens = tokens(name);
             if (tokens.isEmpty() || item.fileId() == null) {
                 out.add(item);
@@ -85,6 +109,23 @@ public final class ConceptAnchor {
             }
         }
         return with(item, item.fileId(), 0);
+    }
+
+    /** 카드 분류가 한 언어에만 쓰이는데 파일 확장자가 그 언어가 아니면 true. 분류·파일·확장자를 모르면 false (그대로 둔다). */
+    static boolean wrongLanguage(String category, AnalysisFile file) {
+        if (category == null || file == null || file.getPath() == null) {
+            return false;
+        }
+        Set<String> allowed = LANGUAGE_EXTENSIONS.get(category.toLowerCase(java.util.Locale.ROOT));
+        if (allowed == null) {
+            return false;
+        }
+        String path = file.getPath();
+        int dot = path.lastIndexOf('.');
+        if (dot < 0 || dot < path.lastIndexOf('/')) {
+            return false;
+        }
+        return !allowed.contains(path.substring(dot + 1).toLowerCase(java.util.Locale.ROOT));
     }
 
     private static ExtractedConcept with(ExtractedConcept item, Long fileId, int line) {

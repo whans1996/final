@@ -177,8 +177,8 @@ const SECTION = 'flex flex-col gap-3 border-t border-border py-7'
     <section :class="SECTION" aria-labelledby="licenses-open-data">
       <h2 id="licenses-open-data" class="m-0 text-lg font-bold">바탕 오픈데이터</h2>
       <p class="m-0 max-w-[40em]">
-        개념 카드는 아래 공공데이터의 능력단위에 연결되어 있습니다. 카드 목록의 "능력단위로 찾기"와
-        카드 상세의 "NCS 능력단위"가 이 데이터를 씁니다.
+        개념 카드는 아래 공공데이터의 능력단위에 연결되어 있습니다. 카드 목록의 "직무로 찾기"와 카드
+        상세의 "NCS 능력단위"가 이 데이터를 씁니다.
       </p>
       <ul class="m-0 grid list-none gap-3.5 ps-0">
         <li v-for="data in openData" :key="data.url" data-role="open-data" :class="CARD">
