@@ -315,7 +315,10 @@ onMounted(reload)
           data-state="pending"
         >
           <p role="status" class="text-text-muted">면접 질문을 만드는 중이에요…</p>
-          <ol class="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-role="pending-steps">
+          <ol
+            class="flex list-none flex-wrap gap-x-4 gap-y-1 ps-0 text-sm"
+            data-role="pending-steps"
+          >
             <li
               v-for="(step, i) in PENDING_STEPS"
               :key="step.key"
