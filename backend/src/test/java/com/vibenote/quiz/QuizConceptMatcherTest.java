@@ -110,4 +110,34 @@ class QuizConceptMatcherTest {
         assertThat(matched(q(1L, "LocalDate는 무엇인가?", JOB, "LocalDate.now()"))).isEqualTo(1L);
         assertThat(matched(q(1L, "근거 없는 문항", null, null))).isEqualTo(1L);
     }
+
+    @Test
+    void 이슈559_애너테이션_없는_카드는_이름_낱말이_더_맞는_연결_카드로_바꾼다() {
+        // 배포 점검 실제 사례: @Transactional 롤백을 묻는 문항에 '예외 처리와 커스텀 예외' 카드가 붙었다
+        String service = "src/main/java/com/x/ArticleService.java";
+        List<AnalysisFile> files = List.of(file(20, service));
+        List<LinkedConcept> concepts =
+                List.of(
+                        new LinkedConcept(7, "예외 처리와 커스텀 예외", "PUBLISHED", null, 20L),
+                        new LinkedConcept(8, "트랜잭션 전파와 롤백 규칙", "PUBLISHED", null, 20L));
+        GeneratedQuestion tx = q(7L, "이 메서드에서 예외가 나면 트랜잭션은 롤백되나?", service, "@Transactional");
+        assertThat(QuizConceptMatcher.rematch(List.of(tx), concepts, files).get(0).conceptId())
+                .isEqualTo(8L);
+
+        GeneratedQuestion ex = q(7L, "커스텀 예외는 어디서 던지나?", service, "throw new ArticleNotFound()");
+        assertThat(QuizConceptMatcher.rematch(List.of(ex), concepts, files).get(0).conceptId())
+                .isEqualTo(7L);
+    }
+
+    @Test
+    void 이슈559_이름_낱말은_조사를_떼고_흔한_낱말과_짧은_영문은_뺀다() {
+        assertThat(QuizConceptMatcher.words("예외 처리와 커스텀 예외")).containsExactly("예외", "커스텀");
+        assertThat(QuizConceptMatcher.words("트랜잭션 기본 (START TRANSACTION·COMMIT·ROLLBACK)"))
+                .containsExactly("트랜잭션", "start", "transaction", "commit", "rollback");
+        assertThat(QuizConceptMatcher.words("JOIN (INNER·LEFT)"))
+                .containsExactly("join", "inner", "left");
+        // 영문 낱말은 이름 글자 안에 든 것을 세지 않는다
+        assertThat(QuizConceptMatcher.score("JOIN (INNER·LEFT)", "joined는?", "")).isZero();
+        assertThat(QuizConceptMatcher.score("JOIN (INNER·LEFT)", "left join은?", "")).isEqualTo(4);
+    }
 }
