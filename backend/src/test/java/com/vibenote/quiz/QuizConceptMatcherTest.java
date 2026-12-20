@@ -140,4 +140,17 @@ class QuizConceptMatcherTest {
         assertThat(QuizConceptMatcher.score("JOIN (INNER·LEFT)", "joined는?", "")).isZero();
         assertThat(QuizConceptMatcher.score("JOIN (INNER·LEFT)", "left join은?", "")).isEqualTo(4);
     }
+
+    @Test
+    void 이슈559_Codex_애너테이션_카드는_이름_낱말만으로_고르지_않는다() {
+        // CompletableFuture 비동기 문항이 @Async를 포함하지 않는데 '@Async 비동기 실행' 카드에 붙으면 안 된다
+        assertThat(
+                        matched(
+                                q(
+                                        null,
+                                        "CompletableFuture의 비동기 실행은 어떤 스레드에서 동작하나?",
+                                        JOB,
+                                        "CompletableFuture.runAsync(task);")))
+                .isNull();
+    }
 }

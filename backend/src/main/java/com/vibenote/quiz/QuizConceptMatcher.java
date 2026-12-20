@@ -110,6 +110,11 @@ final class QuizConceptMatcher {
             if (assigned != null && c.conceptId() == assigned.conceptId()) {
                 continue;
             }
+            // 애너테이션 카드는 그 애너테이션이 문항에 있을 때만 후보다 (AC10 토큰 검증을 이름 낱말로 우회하지 않게, Codex #560)
+            Set<String> tokens = ConceptAnchor.tokens(c.name());
+            if (!tokens.isEmpty() && !ConceptAnchor.mentions(text(q), tokens)) {
+                continue;
+            }
             int score = score(c.name(), question, rest);
             boolean tieOnFile =
                     best != null
