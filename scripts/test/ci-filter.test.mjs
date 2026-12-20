@@ -61,7 +61,9 @@ test('HP-4 AC7: 필터의 scripts 항목은 실행하는 파일만 나열하고 
   const { be, fe } = ciFilters();
   for (const [name, list, runs] of [['be', be, BE_RUNS], ['fe', fe, FE_RUNS]]) {
     const scripts = list.filter((p) => p.startsWith('scripts/'));
-    assert.deepEqual([...scripts].sort(), [...runs].sort(), `${name}: scripts 항목 = import 닫힘`);
+    // 앱 파일(예: 시드 검사기가 쓰는 frontend/src/utils/miniDiagram.js, UX-7 AC70)은 frontend/src/** 필터가 이미 덮는다
+    const runScripts = [...runs].filter((f) => f.startsWith('scripts/'));
+    assert.deepEqual([...scripts].sort(), runScripts.sort(), `${name}: scripts 항목 = import 닫힘`);
     assert.ok(!list.some((p) => p.includes('*') && /^(scripts|\.github|\.claude)\//.test(p)), `${name}: 하네스 쪽 넓은 glob 금지`);
     for (const f of HARNESS_ONLY) assert.ok(!matches(list, f), `${name} 필터가 하네스 전용 파일을 포함: ${f}`);
   }

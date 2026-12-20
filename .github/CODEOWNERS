@@ -64,6 +64,9 @@
 /frontend/src/utils/**/codeLink.*            @whans1996 @JoonseobKim
 /frontend/src/utils/**/markdownCopy.*        @whans1996 @JoonseobKim
 /frontend/src/utils/**/wordDiff.*            @whans1996 @JoonseobKim
+/frontend/src/utils/**/glossary.*            @whans1996 @JoonseobKim
+/frontend/src/utils/**/conceptSummary.*      @whans1996 @JoonseobKim
+/frontend/src/utils/**/miniDiagram.*         @whans1996 @JoonseobKim
 /frontend/src/components/common/             @whans1996 @JoonseobKim
 /frontend/src/components/shell/              @whans1996 @JoonseobKim
 /frontend/src/components/motion/             @whans1996 @JoonseobKim
@@ -160,6 +163,9 @@
 /frontend/src/utils/**/structureZoom.*        @whans1996
 /frontend/src/utils/**/codeWindow.*          @whans1996
 /frontend/src/utils/**/flowOverlay.*         @whans1996
+/frontend/src/utils/**/mapEdges.*            @whans1996
+/frontend/src/utils/**/mapTour.*             @whans1996
+/frontend/src/utils/**/apiPicker.*           @whans1996
 /frontend/src/utils/**/flowScenario.*        @whans1996
 /frontend/src/utils/**/flowMarkdown.*        @whans1996
 /frontend/src/utils/**/flowStart.*           @whans1996
