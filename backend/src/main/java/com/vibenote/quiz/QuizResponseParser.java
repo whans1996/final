@@ -93,9 +93,13 @@ public final class QuizResponseParser {
      * @param questions 규칙을 지킨 문항 (앞에서부터 max개까지)
      * @param dropped 버린 문항 수 (이유별, 0은 넣지 않음)
      * @param lengthWarnings 정답이 가장 긴 오답의 1.3배를 넘지만 남긴 문항 수
+     * @param longestAnswers 정답이 홀로 가장 긴 보기인 객관식·빈칸 문항 수 (#559, 길이 요령으로 맞힐 수 있는 문항)
      */
     public record Parsed(
-            List<GeneratedQuestion> questions, Map<Drop, Integer> dropped, int lengthWarnings) {
+            List<GeneratedQuestion> questions,
+            Map<Drop, Integer> dropped,
+            int lengthWarnings,
+            int longestAnswers) {
 
         /** 로그용 한 줄: {@code 남김 4, EVIDENCE=2 PER_FILE=1, 긴 정답 1}. */
         public String summary() {
@@ -103,6 +107,9 @@ public final class QuizResponseParser {
             dropped.forEach((drop, n) -> out.append(", ").append(drop).append('=').append(n));
             if (lengthWarnings > 0) {
                 out.append(", 긴 정답 ").append(lengthWarnings);
+            }
+            if (longestAnswers > 0) {
+                out.append(", 가장 긴 보기가 정답 ").append(longestAnswers);
             }
             return out.toString();
         }
@@ -125,6 +132,7 @@ public final class QuizResponseParser {
         List<GeneratedQuestion> result = new ArrayList<>();
         Map<Drop, Integer> dropped = new EnumMap<>(Drop.class);
         int[] lengthWarnings = {0};
+        int longestAnswers = 0;
         int perFileCap = perFileCap(sources, max);
         Map<String, Integer> perFile = new HashMap<>();
         for (JsonNode item : items) {
@@ -146,9 +154,13 @@ public final class QuizResponseParser {
             if (checked.longAnswer()) {
                 lengthWarnings[0]++;
             }
+            if (longestOnly(q)) {
+                longestAnswers++;
+            }
             result.add(q);
         }
-        return new Parsed(List.copyOf(result), Map.copyOf(dropped), lengthWarnings[0]);
+        return new Parsed(
+                List.copyOf(result), Map.copyOf(dropped), lengthWarnings[0], longestAnswers);
     }
 
     /** 문항 하나의 검사 결과: 남길 문항 또는 버린 이유. */
@@ -271,6 +283,20 @@ public final class QuizResponseParser {
                         evidence),
                 null,
                 longAnswer);
+    }
+
+    /** 정답이 다른 어느 보기보다 긴지 (같은 길이 오답이 있으면 아님). O/X는 세지 않는다. */
+    static boolean longestOnly(GeneratedQuestion q) {
+        if (q.type() == QuestionType.OX) {
+            return false;
+        }
+        int answer = length(q.choices().get(q.answerIndex()));
+        for (int i = 0; i < q.choices().size(); i++) {
+            if (i != q.answerIndex() && length(q.choices().get(i)) >= answer) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** 정답 길이가 가장 긴 오답의 1.3배 이하인지 (UC-2 Q12, 글자 수). */

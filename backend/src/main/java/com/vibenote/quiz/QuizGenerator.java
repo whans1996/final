@@ -194,7 +194,9 @@ public class QuizGenerator {
         QuizResponseParser.Parsed parsed =
                 QuizResponseParser.parseAll(
                         root, input.conceptIds(), input.sources(), analysis.getId(), max);
-        if (!parsed.dropped().isEmpty() || parsed.lengthWarnings() > 0) {
+        if (!parsed.dropped().isEmpty()
+                || parsed.lengthWarnings() > 0
+                || parsed.longestAnswers() > 0) {
             log.info("분석 {} 퀴즈 문항 검사: {}", analysis.getId(), parsed.summary());
         }
         if (parsed.questions().size() < min) {
