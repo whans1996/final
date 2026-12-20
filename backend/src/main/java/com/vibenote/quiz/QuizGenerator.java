@@ -321,13 +321,13 @@ public class QuizGenerator {
                                 QuizCheck.questions(questions),
                                 "files",
                                 input.files()));
-        Optional<Map<Integer, String>> rejected;
+        Optional<QuizCheck.Outcome> outcome;
         try {
-            rejected =
+            outcome =
                     LlmJsonCall.call(
                             llm,
                             request(LlmStage.QUIZ_CHECK, analysis, prompt),
-                            root -> QuizCheck.rejected(root, questions.size()));
+                            root -> QuizCheck.read(root, questions));
         } catch (BusinessException e) {
             log.warn("분석 {} 퀴즈 점검: LLM 실패로 점검 없이 저장 ({})", analysis.getId(), e.getErrorCode());
             return new Result(questions, 0, true);
@@ -336,11 +336,21 @@ public class QuizGenerator {
             log.warn("분석 {} 퀴즈 점검: LLM 실패로 점검 없이 저장 ({})", analysis.getId(), e.getMessage());
             return new Result(questions, 0, true);
         }
-        if (rejected.isEmpty()) {
+        if (outcome.isEmpty()) {
             log.warn("분석 {} 퀴즈 점검: 형식 오류로 점검 없이 저장", analysis.getId());
             return new Result(questions, 0, true);
         }
-        Map<Integer, String> removed = rejected.get();
+        Map<Integer, String> removed = outcome.get().rejected();
+        Map<Integer, QuizCheck.Rewrite> rewrites = outcome.get().rewrites();
+        long longest = questions.stream().filter(QuizCheck::rewritable).count();
+        if (longest > 0) {
+            // #559: 정답만 길던 문항 중 오답을 다시 써서 고친 수 (나머지는 그대로 남는다)
+            log.info(
+                    "분석 {} 퀴즈 점검: 정답이 가장 긴 문항 {}개 중 {}개의 오답을 다시 씀",
+                    analysis.getId(),
+                    longest,
+                    rewrites.size());
+        }
         if (!removed.isEmpty()) {
             log.info(
                     "분석 {} 퀴즈 점검: {}문항 중 {}문항 제외 {}",
@@ -349,7 +359,10 @@ public class QuizGenerator {
                     removed.size(),
                     removed);
         }
-        return new Result(QuizCheck.keep(questions, removed.keySet()), removed.size(), false);
+        return new Result(
+                QuizCheck.keep(QuizCheck.apply(questions, rewrites), removed.keySet()),
+                removed.size(),
+                false);
     }
 
     private static LlmRequest request(LlmStage stage, Analysis analysis, String prompt) {

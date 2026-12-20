@@ -310,7 +310,7 @@ public final class QuizResponseParser {
         return length(choices.get(answer)) * 10 <= longestWrong * MAX_CORRECT_TENTHS;
     }
 
-    private static int length(String text) {
+    static int length(String text) {
         return text.codePointCount(0, text.length());
     }
 
