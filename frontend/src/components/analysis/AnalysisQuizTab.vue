@@ -188,6 +188,11 @@ const expandedCount = computed(
 
     <div v-else-if="missing && status === 'FAILED'" class="flex flex-col items-start gap-3">
       <p>퀴즈를 만들지 못했어요.</p>
+      <!-- #559: 이유 없이 실패만 보이지 않게, 흔한 원인과 할 수 있는 일을 알린다 -->
+      <p class="m-0 text-sm text-text-muted" data-message="quiz-failed-reason">
+        AI가 코드에서 근거를 확인할 수 있는 문항을 충분히 만들지 못했어요. 설정·문서 파일이 많거나
+        핵심 파일이 아주 길면 생길 수 있어요. 다시 만들면 다른 문항으로 시도해요.
+      </p>
       <BaseButton
         v-if="left > 0"
         variant="secondary"
