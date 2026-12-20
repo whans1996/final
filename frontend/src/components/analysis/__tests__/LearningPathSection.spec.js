@@ -92,7 +92,18 @@ describe('LearningPathSection (UC-8 L2)', () => {
     expect(wrapper.emitted('select-file')[0]).toEqual([812, '12-30'])
   })
 
-  it('AC6 9단계 이상이면 8단계만 보이고 나머지를 연다', async () => {
+  it('UX-7 AC15 "n개 학습함"은 단계 표시와 같은 기준으로 센다 (BE learned가 달라도)', async () => {
+    analysesApi.fetchLearningPath.mockResolvedValue({
+      steps: [step(1, { status: 'TODO' }), step(2, { order: 2, status: 'TODO' })],
+      nextConceptId: 1,
+      total: 2,
+      learned: 1,
+    })
+    const wrapper = await mountSection()
+    expect(wrapper.get('[data-role="path-progress"]').text()).toBe('2단계 중 0개 학습함')
+  })
+
+  it('AC6 → UX-7 AC14 6단계 이상이면 앞 5단계만 보이고 나머지를 연다', async () => {
     const steps = Array.from({ length: 11 }, (_, i) => step(i + 1, { order: i + 1 }))
     analysesApi.fetchLearningPath.mockResolvedValue({
       steps,
@@ -103,9 +114,9 @@ describe('LearningPathSection (UC-8 L2)', () => {
 
     const wrapper = await mountSection()
 
-    expect(wrapper.findAll('[data-path-step]')).toHaveLength(8)
+    expect(wrapper.findAll('[data-path-step]')).toHaveLength(5)
     const more = wrapper.get('[data-action="path-more"]')
-    expect(more.text()).toBe('나머지 3단계 보기')
+    expect(more.text()).toBe('나머지 6단계 보기')
     await more.trigger('click')
     expect(wrapper.findAll('[data-path-step]')).toHaveLength(11)
     expect(wrapper.find('[data-action="path-more"]').exists()).toBe(false)

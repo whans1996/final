@@ -35,6 +35,8 @@ async function mountTab() {
 describe('AnalysisQuizTab (F-14)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    // 이 묶음은 기존 "한 번에 보기"(풀이 화면 링크)를 본다. 기본 "한 문항씩"은 아래 UX-7 묶음
+    localStorage.setItem('vibenote.quizMode', 'all')
     quizzesApi.fetchQuizAttempts.mockResolvedValue([])
   })
 
@@ -359,14 +361,14 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
     expect(shared.find('[data-disclosure="question-manager"]').exists()).toBe(false)
   })
 
-  it('AX-1 AC29 보강 문항이 있으면 "전체 파일에서 더 찾은 문항" 수를 따로 보인다', async () => {
+  it('AX-1 AC29 → UX-7 AC21 보강 문항이 있으면 "핵심 파일 M개 + 다른 파일 N개"로 나눠 보인다', async () => {
     const q = quiz()
     q.questions[4].origin = 'EXPANDED'
     q.questions[5].origin = 'EXPANDED'
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue(q)
     const wrapper = await mountTab()
     expect(wrapper.find('[data-message="expanded-count"]').text()).toBe(
-      '그중 전체 파일에서 더 찾은 문항 2개',
+      `핵심 파일 ${q.questions.length - 2}개 + 다른 파일 2개`,
     )
   })
 
@@ -374,5 +376,109 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
     const wrapper = await mountTab()
     expect(wrapper.find('[data-message="expanded-count"]').exists()).toBe(false)
+  })
+})
+
+describe('AnalysisQuizTab 푸는 방식 (UX-7 AC59·AC60)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    localStorage.removeItem('vibenote.quizMode')
+    sessionStorage.clear() // 한 문항씩 풀던 답 초안이 다음 테스트로 넘어가지 않게
+    quizzesApi.fetchQuizAttempts.mockResolvedValue([])
+  })
+  afterEach(() => localStorage.removeItem('vibenote.quizMode'))
+
+  it('UX-7 AC59 기본은 "한 문항씩": "퀴즈 풀기"를 누르면 탭 안에서 첫 문항 하나만 보인다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    const wrapper = await mountTab()
+
+    const one = wrapper.get('[data-action="quiz-mode"][data-mode="one"]')
+    expect(one.attributes('aria-pressed')).toBe('true')
+    expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(false)
+    expect(wrapper.find('[data-section="quiz-one"]').exists()).toBe(false)
+
+    await wrapper.get('[data-action="start-quiz"]').trigger('click')
+    expect(wrapper.find('[data-section="quiz-one"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-question]')).toHaveLength(1)
+    expect(wrapper.find('[data-action="start-quiz"]').exists()).toBe(false)
+  })
+
+  it('UX-7 AC59 "한 번에 보기"를 고르면 기존 풀이 화면 링크로 바뀌고 vibenote.quizMode에 기억한다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    const wrapper = await mountTab()
+
+    await wrapper.get('[data-action="quiz-mode"][data-mode="all"]').trigger('click')
+    expect(localStorage.getItem('vibenote.quizMode')).toBe('all')
+    expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe('/analyses/42/quiz')
+
+    // 다시 열어도 기억한다
+    const again = await mountTab()
+    expect(again.get('[data-action="quiz-mode"][data-mode="all"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
+    expect(again.findComponent(RouterLinkStub).props('to')).toBe('/analyses/42/quiz')
+  })
+
+  it('UX-7 AC59 한 문항씩 풀다가 "한 번에 보기"로 바꿨다 돌아와도 풀던 답과 문항이 남는다 (PR #561 Codex)', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    const wrapper = await mountTab()
+    await wrapper.get('[data-action="start-quiz"]').trigger('click')
+    await wrapper.find('[data-question] input[value="0"]').setValue(true)
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    const progress = wrapper.get('[data-message="one-progress"]').text()
+
+    await wrapper.get('[data-action="quiz-mode"][data-mode="all"]').trigger('click')
+    expect(wrapper.get('[data-section="quiz-one"]').attributes('style')).toContain('display: none')
+    await wrapper.get('[data-action="quiz-mode"][data-mode="one"]').trigger('click')
+
+    expect(wrapper.get('[data-section="quiz-one"]').attributes('style') ?? '').not.toContain(
+      'display: none',
+    )
+    expect(wrapper.get('[data-message="one-progress"]').text()).toBe(progress)
+    await wrapper.get('[data-action="one-prev"]').trigger('click')
+    expect(wrapper.find('[data-question] input[value="0"]').element.checked).toBe(true)
+  })
+
+  it('UX-7 AC59·AC60 한 문항씩 다 풀면 기존 API로 한 번 제출하고, 지난 풀이를 고치고, 틀린 문항만 다시 풀기가 있다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(
+      quiz({ questions: quiz().questions.slice(0, 2) }),
+    )
+    const attempt = {
+      attemptId: 30,
+      score: 1,
+      total: 2,
+      createdAt: '2026-12-20T09:00:00+09:00',
+      results: [21, 22].map((id) => ({
+        questionId: id,
+        no: id - 20,
+        question: `질문 ${id - 20}`,
+        choices: ['a', 'b', 'c', 'd'],
+        selectedIndex: 0,
+        answerIndex: id === 21 ? 0 : 1,
+        correct: id === 21,
+        explanation: '해설',
+        concept: null,
+        review: null,
+      })),
+      reviewAdded: [],
+    }
+    quizzesApi.submitQuizAttempt.mockResolvedValue(attempt)
+    const wrapper = await mountTab()
+    await wrapper.get('[data-action="start-quiz"]').trigger('click')
+
+    for (let i = 0; i < 2; i += 1) {
+      await wrapper.find('[data-question] input[value="0"]').setValue(true)
+      await wrapper.get('[data-action="one-next"]').trigger('click')
+      await flushPromises()
+    }
+    expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledWith(3, [
+      { questionId: 21, selectedIndex: 0, confident: false },
+      { questionId: 22, selectedIndex: 0, confident: false },
+    ])
+    expect(wrapper.get('[data-message="last-attempt"]').text()).toContain('지난 풀이 1/2')
+
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    expect(wrapper.get('[data-action="retry-wrong"]').text()).toBe('틀린 1문항만 다시 풀기')
   })
 })

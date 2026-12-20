@@ -4,16 +4,24 @@
 // "질문 n · 답한 질문 m · 잘 답한 질문 k"와 막대 하나(옅은 칸 = 답한 질문, 진한 칸 = 잘 답한 질문) · "면접 연습 →".
 // 질문이 없으면 막대 없이 "면접 질문 만들기 →". 실패는 이 구역에만 오류와 다시 시도를 보인다.
 // 빈 상태의 분석 요청은 글자 링크다 (AC15: 대시보드 주 버튼은 오늘의 길의 "내 코드 분석 요청" 하나).
-import { computed, ref } from 'vue'
+// UX-7 AC63: 끝난(DONE) 분석이 있는 행(앞 5개까지)은 학습 길의 지금 단계와 다음 할 일을 한 줄 더 보인다.
+// 진행을 못 불러오면 그 줄만 숨긴다. 다 부르면 'loaded'로 행을 알린다 (대시보드 이어서 하기가 최근 분석을 고른다).
+import { computed, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchInterviewReadiness } from '@/api/users'
 import { errorMessage } from '@/api/http'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { loadJourney } from '@/composables/useJourney'
 import { STATUS_LABELS, statusTone } from '@/utils/analysisStatus'
+import { journeyAction, journeyStep } from '@/utils/journeyNext'
 
 const LIMIT = 3
+// AC63: 학습 길을 부르는 행 수 상한
+const JOURNEY_ROWS = 5
+
+const emit = defineEmits(['loaded'])
 
 const data = ref(null)
 const loading = ref(true)
@@ -28,9 +36,13 @@ async function load() {
     const result = await fetchInterviewReadiness({ limit: LIMIT }, { signal: request.signal })
     if (!request.isCurrent()) return
     data.value = result
+    loading.value = false
+    await loadJourneys(projects.value)
+    if (request.isCurrent()) emit('loaded', projects.value)
   } catch (e) {
     if (!request.isCurrent()) return
     error.value = errorMessage(e)
+    emit('loaded', [])
   } finally {
     if (request.isCurrent()) loading.value = false
   }
@@ -38,6 +50,40 @@ async function load() {
 load()
 
 const projects = computed(() => (data.value?.projects ?? []).slice(0, LIMIT))
+
+// 분석 ID → 학습 길 (못 불러오면 null이라 줄을 그리지 않는다)
+const journeys = reactive({})
+
+async function loadJourneys(rows) {
+  const ids = rows
+    .slice(0, JOURNEY_ROWS)
+    .filter((p) => p.analysisStatus === 'DONE' && p.analysisId != null)
+    .map((p) => p.analysisId)
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        journeys[id] = await loadJourney(id)
+      } catch {
+        journeys[id] = null
+      }
+    }),
+  )
+}
+
+/** 프로젝트 ID → 지금 단계·다음 할 일. 끝난 분석이 아니거나 진행이 없으면 없다 */
+const journeyLines = computed(() => {
+  const lines = {}
+  for (const p of projects.value) {
+    if (p.analysisStatus !== 'DONE' || p.analysisId == null) continue
+    const journey = journeys[p.analysisId]
+    if (!journey) continue
+    lines[p.projectId] = {
+      step: journeyStep(journey),
+      action: journeyAction(p.analysisId, journey.next, p.projectId),
+    }
+  }
+  return lines
+})
 
 const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) / total) * 100) : 0)
 </script>
@@ -110,6 +156,24 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
               :style="{ width: `${percent(p.goodCount, p.questionCount)}%` }"
             />
           </div>
+          <!-- UX-7 AC63: 학습 길 지금 단계와 다음 할 일 -->
+          <p
+            v-if="journeyLines[p.projectId]"
+            class="m-0 flex flex-wrap items-baseline gap-x-2 text-sm"
+            data-role="journey-line"
+          >
+            <span class="text-text-muted" data-role="journey-step"
+              >지금 단계:
+              <strong class="text-text">{{ journeyLines[p.projectId].step.label }}</strong></span
+            >
+            <RouterLink
+              v-if="journeyLines[p.projectId].action"
+              :to="journeyLines[p.projectId].action.to"
+              class="font-semibold"
+              data-action="journey-next"
+              >{{ journeyLines[p.projectId].action.label }} →</RouterLink
+            >
+          </p>
         </div>
 
         <!-- AU-1 AC59: 끝난(DONE) 분석만 면접 준비로 잇는다 (실패·진행 중이면 링크 없음) -->

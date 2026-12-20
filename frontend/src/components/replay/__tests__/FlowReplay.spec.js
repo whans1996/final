@@ -88,7 +88,7 @@ const FLOW = {
       fileId: null,
       path: 'application.yml',
       symbol: null,
-      title: '설정',
+      title: '설정·보안',
       description: '분석 밖 파일',
     },
   ],
@@ -152,7 +152,7 @@ describe('FlowReplay 재생 패널 (U-1a AC7)', () => {
     const chips = wrapper.findAll('[data-step-chip]')
     expect(chips).toHaveLength(4)
     expect(chips[0].text()).toContain('1')
-    expect(chips[0].text()).toContain('컨트롤러')
+    expect(chips[0].text()).toContain('API 입구')
     expect(chips[0].attributes('aria-current')).toBe('step')
     expect(chips[1].attributes('aria-current')).toBeUndefined()
     expect(wrapper.text()).toContain('요청 받기')

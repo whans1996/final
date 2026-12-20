@@ -18,6 +18,13 @@ export default [
     component: () => import('@/views/concept/ConceptDetailView.vue'),
   },
   {
+    // UX-7 AC75 트랙 화면 (순서대로 읽는 카드 묶음). 공개, 메뉴에 없고 개념 카드 목록 위 트랙 줄에서 연결
+    path: '/concepts/tracks/:key',
+    name: 'concept-track',
+    meta: { title: '개념 카드 트랙' },
+    component: () => import('@/views/concept/ConceptTrackView.vue'),
+  },
+  {
     // 카드가 참고한 공식 문서와 라이선스 (#291, 09 DS-01 규칙 ⑥). 메뉴에 없고 랜딩 푸터·카드 출처 절에서 연결
     path: '/licenses',
     name: 'licenses',
@@ -30,6 +37,25 @@ export default [
     name: 'help',
     meta: { title: '도움말' },
     component: () => import('@/views/help/HelpView.vue'),
+  },
+  // UX-7 AC79 도움말 문서 세 편. 공개, 메뉴에 없고 도움말 첫 화면 "처음이라면"에서 연결
+  {
+    path: '/help/start',
+    name: 'help-start',
+    meta: { title: '처음 시작하기' },
+    component: () => import('@/views/help/HelpStartView.vue'),
+  },
+  {
+    path: '/help/map',
+    name: 'help-map',
+    meta: { title: '코드 지도 읽는 법' },
+    component: () => import('@/views/help/HelpMapView.vue'),
+  },
+  {
+    path: '/help/glossary',
+    name: 'help-glossary',
+    meta: { title: '용어 사전' },
+    component: () => import('@/views/help/HelpGlossaryView.vue'),
   },
 ]
 

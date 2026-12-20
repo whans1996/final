@@ -78,6 +78,36 @@ prereq: 트랜잭션 기본 (START TRANSACTION·COMMIT·ROLLBACK), IoC 컨테이
 - 스프링은 고급 애플리케이션 서버처럼 원격 호출을 넘어 트랜잭션 컨텍스트를 전파하지 않는다. 문서도 보통은 트랜잭션이 원격 호출에 걸치지 않기를 원한다고 말한다.
 - checked 예외는 기본 규칙으로 롤백되지 않으므로, 롤백이 필요한 업무 예외는 규칙에 넣었는지 확인한다.
 
+## diagram
+sequenceDiagram
+participant S as 서비스 호출
+participant P as 트랜잭션 프록시
+participant M as 서비스 메서드
+participant D as DB
+S->>P: 메서드 호출
+P->>D: 트랜잭션 시작
+P->>M: 실행
+alt 정상 종료
+P->>D: COMMIT
+else 런타임 예외
+P->>D: ROLLBACK
+end
+P-->>S: 결과 또는 예외
+
+## practice
+- 여러 테이블을 함께 바꾸는 서비스 메서드에 `@Transactional`을 걸어 전부 성공하거나 전부 취소되게 한다.
+- 조회만 하는 메서드에는 `readOnly = true`를 붙여 의도를 드러낸다.
+- 체크 예외는 기본으로 롤백되지 않는다. 필요하면 `rollbackFor`를 지정한다.
+- 같은 클래스 내부 호출과 `private` 메서드에는 적용되지 않는다.
+
+## interview
+- **Q. @Transactional은 어떻게 동작하나요?**
+  - AOP 프록시가 메서드 앞뒤로 트랜잭션을 시작하고, 정상이면 커밋, 런타임 예외면 롤백한다.
+- **Q. 어떤 예외에서 롤백되나요?**
+  - 기본은 RuntimeException과 Error다. 체크 예외는 `rollbackFor`로 지정해야 한다.
+- **Q. 트랜잭션 경계는 어디에 두나요?**
+  - 보통 서비스 계층 메서드다. 한 업무 단위가 하나의 트랜잭션이 되게 한다.
+
 ## example
 
 ```java

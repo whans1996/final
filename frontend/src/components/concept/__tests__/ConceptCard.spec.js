@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { createPinia, setActivePinia } from 'pinia'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
+import { useAuthStore } from '@/stores/auth'
 
 const concept = {
   id: 12,
@@ -23,6 +25,20 @@ function mountCard(props) {
 
 // F-00b AC10: 카드 목록(F-09)·찜(F-12)·추천(F-16)이 함께 쓰는 카드 요약
 describe('ConceptCard (F-00b AC10)', () => {
+  it('UX-7 AC16 입문 회원에게는 입문 요약을, 주니어 회원·입문 요약 없음이면 기본 요약을 보인다', () => {
+    setActivePinia(createPinia())
+    const auth = useAuthStore()
+    auth.user = { id: 1, nickname: 'n', level: 'BEGINNER', role: 'USER' }
+    const easy = { ...concept, summaryBeginner: '로그인한 사람에게 주는 출입증이에요.' }
+    expect(mountCard({ concept: easy }).find('[data-field="summary"]').text()).toBe(
+      '로그인한 사람에게 주는 출입증이에요.',
+    )
+    expect(mountCard({ concept }).find('[data-field="summary"]').text()).toBe(concept.summary)
+    auth.user = { id: 1, nickname: 'n', level: 'JUNIOR', role: 'USER' }
+    expect(mountCard({ concept: easy }).find('[data-field="summary"]').text()).toBe(concept.summary)
+    setActivePinia(undefined)
+  })
+
   it('AC10 이름, 카테고리, 난이도 라벨, 요약, 평점(소수 1자리), 찜 수를 보인다', () => {
     const wrapper = mountCard({ concept })
 
@@ -32,6 +48,13 @@ describe('ConceptCard (F-00b AC10)', () => {
     expect(wrapper.find('[data-field="summary"]').text()).toBe(concept.summary)
     expect(wrapper.find('[data-field="rating"]').text()).toContain('4.0')
     expect(wrapper.find('[data-field="wish"]').text()).toContain('12')
+  })
+
+  it('UX-7 AC17 hideEmptyRating이면 평가가 없을 때 "아직 평가 없음"을 빼고, 평가가 있으면 그대로다', () => {
+    const none = mountCard({ concept: { ...concept, avgRating: 0 }, hideEmptyRating: true })
+    expect(none.find('[data-field="rating"]').exists()).toBe(false)
+    const rated = mountCard({ concept, hideEmptyRating: true })
+    expect(rated.find('[data-field="rating"]').text()).toContain('4.0')
   })
 
   it('AC10 카드 전체가 /concepts/{id} 링크다', () => {

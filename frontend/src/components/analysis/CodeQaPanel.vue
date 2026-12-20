@@ -503,7 +503,8 @@ onMounted(() => {
           </button>
         </p>
         <label class="flex flex-col gap-1 text-sm font-semibold">
-          {{ conversationId == null ? '새 대화 질문' : '이어서 묻기' }}
+          <!-- UX-7 AC27: "새 대화"가 버튼·목록·라벨에 겹쳐 나왔다 → 라벨은 "질문" -->
+          {{ conversationId == null ? '질문' : '이어서 묻기' }}
           <textarea
             v-model="draft"
             name="question"
@@ -537,7 +538,7 @@ onMounted(() => {
         </p>
         <!-- UC-5 N2: 질문 검색(임베딩)은 Google Gemini로 보낸다 -->
         <p class="m-0 text-xs text-text-muted" data-role="embedding-notice">
-          관련 코드를 찾으려고 질문과 코드 조각을 Google Gemini 임베딩으로 보내요.
+          관련 코드를 찾으려고 질문과 코드 조각을 Google Gemini에 보내요.
         </p>
       </form>
     </div>

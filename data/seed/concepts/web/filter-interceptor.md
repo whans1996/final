@@ -88,6 +88,29 @@ prereq: DispatcherServlet 요청 처리 흐름
 - 인터셉터는 컨트롤러 경로 매칭과 어긋날 수 있어 보안 계층으로는 맞지 않다. 문서는 스프링 시큐리티나 서블릿 필터 체인으로 가능한 한 일찍 적용하라고 권한다.
 - `@ResponseBody`·`ResponseEntity` 메서드는 `postHandle` 전에 응답이 이미 쓰여 커밋되므로 `postHandle`에서 헤더를 바꿀 수 없다.
 
+## diagram
+flowchart LR
+A[요청] --> B[필터]
+B --> C[DispatcherServlet]
+C --> D[인터셉터 preHandle]
+D --> E[컨트롤러]
+E --> F[인터셉터 postHandle]
+F --> G[응답]
+
+## practice
+- 인코딩, CORS, 인증 토큰 검사처럼 스프링 밖에서도 필요한 일은 필터에 둔다.
+- 로그인 사용자 확인, 실행 시간 로깅처럼 컨트롤러 정보가 필요한 일은 인터셉터에 둔다.
+- 필터에서 던진 예외는 `@RestControllerAdvice`가 못 받는다. 응답을 직접 써야 한다.
+- 인터셉터는 `addPathPatterns`로 적용 경로를 좁혀 불필요한 호출을 줄인다.
+
+## interview
+- **Q. 필터와 인터셉터의 차이는?**
+  - 필터는 서블릿 컨테이너 기능으로 DispatcherServlet 앞에서 동작하고, 인터셉터는 스프링 MVC 안에서 컨트롤러 전후에 동작한다.
+- **Q. 어느 쪽이 먼저 실행되나요?**
+  - 요청은 필터 → 인터셉터 → 컨트롤러, 응답은 반대 방향이다.
+- **Q. 인증은 어디에 두나요?**
+  - 스프링 시큐리티는 필터로 구현한다. 요청이 컨트롤러에 닿기 전에 막아야 하기 때문이다.
+
 ## example
 
 ```java

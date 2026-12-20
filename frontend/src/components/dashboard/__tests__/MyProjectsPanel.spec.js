@@ -3,8 +3,21 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import MyProjectsPanel from '@/components/dashboard/MyProjectsPanel.vue'
 import * as usersApi from '@/api/users'
+import * as analysesApi from '@/api/analyses'
+import { resetJourneys } from '@/composables/useJourney'
 
 vi.mock('@/api/users')
+vi.mock('@/api/analyses')
+
+function journey(next, done = {}) {
+  return {
+    read: { done: !!done.read },
+    organize: { done: !!done.organize },
+    solve: { done: !!done.solve },
+    speak: { done: !!done.speak },
+    next,
+  }
+}
 
 function project(projectId, partial = {}) {
   return {
@@ -22,7 +35,10 @@ function project(projectId, partial = {}) {
 async function mountPanel() {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/:p(.*)*', component: { render: () => null } }],
+    routes: [
+      { path: '/analyses/:id', name: 'analysis-detail', component: { render: () => null } },
+      { path: '/:p(.*)*', component: { render: () => null } },
+    ],
   })
   await router.push('/dashboard')
   await router.isReady()
@@ -40,6 +56,8 @@ function apiError(message) {
 describe('MyProjectsPanel (NU-3 C3 내 프로젝트)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    resetJourneys()
+    analysesApi.fetchJourney.mockRejectedValue(apiError('진행 없음'))
     usersApi.fetchInterviewReadiness.mockResolvedValue({
       projects: [
         project(1),
@@ -168,5 +186,41 @@ describe('MyProjectsPanel (NU-3 C3 내 프로젝트)', () => {
     expect(usersApi.fetchInterviewReadiness).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.findAll('[data-project-row]')).toHaveLength(1)
+  })
+
+  it('UX-7 AC63 끝난 분석 행은 학습 길 지금 단계와 다음 할 일 링크를 보인다', async () => {
+    analysesApi.fetchJourney.mockImplementation(async (id) =>
+      id === 101
+        ? journey({ kind: 'FILE', targetId: 31, name: 'src/AuthController.java' })
+        : journey({ kind: 'QUIZ' }, { read: true, organize: true }),
+    )
+    usersApi.fetchInterviewReadiness.mockResolvedValue({
+      projects: [project(1), project(2), project(3, { analysisStatus: 'FAILED' })],
+    })
+    const wrapper = await mountPanel()
+    const rows = wrapper.findAll('[data-project-row]')
+
+    // DONE 분석만 부른다 (실패한 행은 부르지 않는다)
+    expect(analysesApi.fetchJourney.mock.calls.map((c) => c[0]).sort()).toEqual([101, 102])
+    expect(rows[0].get('[data-role="journey-step"]').text()).toBe('지금 단계: 읽기')
+    const next = rows[0].get('[data-action="journey-next"]')
+    expect(next.text()).toBe('AuthController.java 읽기 →')
+    expect(next.attributes('href')).toBe('/analyses/101?tab=files&file=31')
+    expect(rows[1].get('[data-role="journey-step"]').text()).toBe('지금 단계: 풀어 보기')
+    expect(rows[1].get('[data-action="journey-next"]').attributes('href')).toBe(
+      '/analyses/102?tab=quiz',
+    )
+    expect(rows[2].find('[data-role="journey-line"]').exists()).toBe(false)
+    expect(wrapper.emitted('loaded')[0][0]).toHaveLength(3)
+  })
+
+  it('UX-7 AC63 학습 길을 못 불러오면 그 줄만 숨기고 행은 그대로다', async () => {
+    const wrapper = await mountPanel()
+    const rows = wrapper.findAll('[data-project-row]')
+
+    expect(rows).toHaveLength(3)
+    expect(wrapper.find('[data-role="journey-line"]').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(rows[0].get('[data-role="readiness"]').exists()).toBe(true)
   })
 })

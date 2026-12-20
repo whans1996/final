@@ -193,7 +193,7 @@ const sources = import.meta.glob(
     '../components/job/JobMapPanel.vue',
     '../components/job/JobFocusNote.vue',
     '../components/job/JobBadge.vue',
-    '../components/job/DesiredJobForm.vue',
+    '../components/job/CareerGoalForm.vue',
     '../components/team/TeamJobDistribution.vue',
     // WP-7 학습 루프
     '../views/reviewplan/TodayReviewView.vue',
@@ -206,6 +206,24 @@ const sources = import.meta.glob(
     '../components/settings/LearningGoalSection.vue', // WP-7b AC25
     '../components/quiz/QuizQuestionManager.vue', // WP-7b AC19
     '../components/quiz/EvidenceLink.vue', // NU-3 AC4
+    // UX-7 입문자 UX: 새 화면 부품
+    '../components/analysis/JourneyBar.vue',
+    '../components/analysis/PracticeTasks.vue', // AC89
+    '../components/analysis/AnalysisPortfolioButton.vue', // AC90
+    '../components/analysis/QuizOneByOne.vue',
+    '../components/analysis/map/StudyMapList.vue',
+    '../components/replay/FlowSequence.vue',
+    '../components/project/ProjectAnalysisStatus.vue',
+    '../components/common/GlossaryTerm.vue',
+    '../components/concept/ConceptDiagram.vue',
+    '../views/concept/ConceptTrackView.vue',
+    '../components/concept/ConceptTrackRow.vue',
+    '../views/help/HelpStartView.vue',
+    '../views/help/HelpMapView.vue',
+    '../views/help/HelpGlossaryView.vue',
+    '../components/job/CareerRolePicker.vue',
+    '../components/dashboard/CareerReadinessPanel.vue',
+    '../components/dashboard/StartGuideCard.vue',
   ],
   { query: '?raw', import: 'default', eager: true },
 )
@@ -240,8 +258,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h·NU-3·AX-1·UX-4 대상 191개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(191)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h·NU-3·AX-1·UX-4·UX-7 대상 208개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(208)
   })
 
   for (const [path, source] of Object.entries(sources)) {

@@ -80,4 +80,27 @@ describe('GradeButtons (WP-7 AC10·AC11)', () => {
     }
     expect(wrapper.emitted('grade')).toBeUndefined()
   })
+
+  it('UX-7 AC61 simple이면 "다시 볼래요"(AGAIN)·"알겠어요"(GOOD) 두 버튼만, 1·2 키로 누른다', async () => {
+    wrapper = mount(GradeButtons, {
+      props: { dates, hotkeys: true, simple: true },
+      attachTo: document.body,
+    })
+
+    const buttons = wrapper.findAll('button')
+    expect(buttons.map((b) => b.attributes('data-grade'))).toEqual(['AGAIN', 'GOOD'])
+    expect(buttons.map((b) => b.text())).toEqual(['1다시 볼래요12월 8일', '2알겠어요12월 21일'])
+    await buttons[1].trigger('click')
+    press('1', 'Digit1')
+    press('2', 'Digit2')
+    press('4', 'Digit4')
+    expect(wrapper.emitted('grade')).toEqual([['GOOD'], ['AGAIN'], ['GOOD']])
+  })
+
+  it('UX-7 AC61 simple이면 제안 평가 HARD는 "다시 볼래요", EASY는 "알겠어요"에 붙인다', async () => {
+    wrapper = mount(GradeButtons, { props: { dates, simple: true, suggested: 'EASY' } })
+    expect(wrapper.get('[data-suggested]').attributes('data-grade')).toBe('GOOD')
+    await wrapper.setProps({ suggested: 'HARD' })
+    expect(wrapper.get('[data-suggested]').attributes('data-grade')).toBe('AGAIN')
+  })
 })

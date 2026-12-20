@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- UX-7 AC49·AC50 학습 길 진행 (보는 사람 기준, AC51) -->
+<mapper namespace="com.vibenote.analysis.journey.JourneyMapper">
+
+    <select id="findTourDoneAt" resultType="java.time.LocalDateTime">
+        SELECT tour_done_at FROM analysis_journey
+        WHERE user_id = #{userId} AND analysis_id = #{analysisId}
+    </select>
+
+    <insert id="markTour">
+        INSERT INTO analysis_journey (user_id, analysis_id, tour_done_at)
+        VALUES (#{userId}, #{analysisId}, #{now}) AS j
+        ON DUPLICATE KEY UPDATE tour_done_at = COALESCE(analysis_journey.tour_done_at, j.tour_done_at)
+    </insert>
+
+    <!-- 지금 선별된(분석에 들어 있는) 파일. "분석에서 빼기"로 뺀 파일은 읽기 목표·다음 파일에서 뺀다 -->
+    <select id="findSelectedFileIds" resultType="long">
+        SELECT id FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = TRUE
+    </select>
+
+    <select id="findReadFileIds" resultType="long">
+        SELECT file_id FROM analysis_journey_file
+        WHERE user_id = #{userId} AND analysis_id = #{analysisId}
+        ORDER BY read_at, file_id
+    </select>
+
+    <insert id="markFileRead">
+        INSERT IGNORE INTO analysis_journey_file (user_id, analysis_id, file_id, read_at)
+        VALUES (#{userId}, #{analysisId}, #{fileId}, #{now})
+    </insert>
+
+    <delete id="unmarkFileRead">
+        DELETE FROM analysis_journey_file WHERE user_id = #{userId} AND file_id = #{fileId}
+    </delete>
+
+    <resultMap id="conceptMark" type="com.vibenote.analysis.journey.JourneyMapper$ConceptMark">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="name" javaType="String"/>
+            <arg column="is_read" javaType="_boolean"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findConcepts" resultMap="conceptMark">
+        SELECT c.id AS concept_id, c.name,
+               EXISTS (SELECT 1 FROM learning_reads lr
+                       WHERE lr.user_id = #{userId} AND lr.concept_id = c.id) AS is_read
+        FROM analysis_concepts ac
+        JOIN concepts c ON c.id = ac.concept_id
+        WHERE ac.analysis_id = #{analysisId} AND ac.hidden_at IS NULL AND c.status = 'PUBLISHED'
+        ORDER BY c.id
+    </select>
+
+    <select id="countQuizQuestions" resultType="int">
+        SELECT COUNT(*) FROM quiz_questions qq
+        JOIN quizzes q ON q.id = qq.quiz_id
+        WHERE q.analysis_id = #{analysisId} AND qq.hidden_at IS NULL
+    </select>
+
+    <select id="countAnsweredQuestions" resultType="int">
+        SELECT COUNT(DISTINCT qa.question_id) FROM quiz_answers qa
+        JOIN quiz_attempts at ON at.id = qa.attempt_id
+        JOIN quizzes q ON q.id = at.quiz_id
+        JOIN quiz_questions qq ON qq.id = qa.question_id
+        WHERE q.analysis_id = #{analysisId} AND at.user_id = #{userId} AND qq.hidden_at IS NULL
+    </select>
+
+    <select id="hasFullAttempt" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM quiz_attempts at JOIN quizzes q ON q.id = at.quiz_id
+                       WHERE q.analysis_id = #{analysisId} AND at.user_id = #{userId}
+                         AND at.partial = FALSE)
+    </select>
+
+    <select id="countInterviewQuestions" resultType="int">
+        SELECT COUNT(*) FROM interview_questions iq
+        JOIN analysis_interviews ai ON ai.id = iq.interview_id
+        WHERE ai.analysis_id = #{analysisId} AND iq.archived_at IS NULL
+    </select>
+
+    <select id="countAnsweredInterview" resultType="int">
+        SELECT COUNT(DISTINCT ia.question_id) FROM interview_answers ia
+        JOIN interview_questions iq ON iq.id = ia.question_id
+        JOIN analysis_interviews ai ON ai.id = iq.interview_id
+        WHERE ai.analysis_id = #{analysisId} AND ia.user_id = #{userId} AND iq.archived_at IS NULL
+    </select>
+</mapper>

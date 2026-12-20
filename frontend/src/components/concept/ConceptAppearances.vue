@@ -2,6 +2,7 @@
 // 내 코드에서 이 개념이 등장한 위치 (F-10 AC10). 파일이 있으면 분석의 파일 탭, 없으면 분석 상세로 간다.
 // WP-5 AC10: 서버가 코드로 확인한 줄(startLine·endLine)이 있으면 파일 탭의 그 줄(&lines=12-30)로 간다.
 // NU-1f AC-F1 (시안 Q-Learn .q-apps): 한 줄씩 선으로 나누고, 링크 아래에 grade 표시(■ 코드로 확인 / □ AI 해석)를 둔다.
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { EVIDENCE_KINDS } from '@/components/common/EvidenceMark.vue'
 import { fileLinesTarget } from '@/utils/codeLink'
@@ -12,10 +13,30 @@ const GRADES = {
   AI: { ...EVIDENCE_KINDS.ai, box: 'border-dashed border-text-muted text-text-muted' },
 }
 
-defineProps({
+const props = defineProps({
   /** [{ analysisId, analysisTitle, fileId, filePath, lineHint, contextNote, startLine?, endLine?, grade? }] */
   items: { type: Array, required: true },
 })
+
+// UX-7 AC24: 같은 분석·파일·줄 범위가 여러 번 오면(개념이 한 파일에 여러 번 연결됨) 처음 것 하나만 보인다
+const uniqueItems = computed(() => {
+  const seen = new Set()
+  return props.items.filter((item) => {
+    const key = [
+      item.analysisId,
+      item.fileId ?? item.filePath ?? '',
+      item.startLine ?? item.lineHint ?? '',
+      item.endLine ?? '',
+    ].join('|')
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+})
+
+function itemKey(item, i) {
+  return `${item.analysisId}-${item.fileId ?? item.filePath ?? ''}-${item.startLine ?? i}`
+}
 
 // 파일이 있으면 파일 탭의 그 줄(NU-3 AC4 근거 링크와 같은 규칙), 없으면 분석 상세
 function target(item) {
@@ -41,8 +62,8 @@ function lines(item) {
 <template>
   <ul class="m-0 flex list-none flex-col p-0">
     <li
-      v-for="item in items"
-      :key="item.analysisId"
+      v-for="(item, i) in uniqueItems"
+      :key="itemKey(item, i)"
       class="flex flex-col gap-1 border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0"
     >
       <!-- UX-1 (AU-1 AC53): 파일 이름(굵게)·줄 범위가 링크이고, 분석·경로와 설명은 그 아래 따로 둔다 -->

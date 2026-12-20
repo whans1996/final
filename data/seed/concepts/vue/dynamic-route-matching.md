@@ -80,6 +80,32 @@ Vue Router는 URL 경로와 화면 컴포넌트를 연결한다. /users/:id처�
 ## 위험
 History 모드를 쓰면 서버 설정도 문서 지침대로 맞춰야 한다. 경로 문법은 express에서 영감을 받은 자체 문법이라, 선택 param이나 사용자 정규식 같은 고급 패턴은 별도 문서를 확인한다.
 
+## diagram
+sequenceDiagram
+  participant U as 사용자
+  participant R as 라우터
+  participant V as 화면 컴포넌트
+  U->>R: /users/42 주소 이동
+  R->>R: /users/:id 규칙과 맞춤
+  R->>V: params.id = 42 전달
+  V-->>U: 42번 사용자 화면 표시
+  U->>R: /users/43 이동
+  R->>V: 같은 컴포넌트에 params만 바뀜
+
+## practice
+- 목록과 상세는 /posts, /posts/:id처럼 경로를 나누고 상세는 params로 대상을 구분한다.
+- params가 바뀌어도 컴포넌트는 재사용되므로 watch나 가드로 데이터를 다시 불러온다.
+- params 값은 문자열이라 숫자로 쓰려면 변환하고, 잘못된 값은 오류 화면으로 보낸다.
+- 정의되지 않은 주소는 catch-all 경로로 404 화면을 보여 준다.
+
+## interview
+- **Q. 동적 라우트 매칭이 무엇인가요?**
+  - 경로 일부를 :id 같은 자리표시자로 두고 실제 주소의 값을 params로 받는 방식이다.
+- **Q. 같은 경로에서 id만 바뀌면 화면이 갱신되지 않아요. 왜죠?**
+  - 컴포넌트가 재사용되어 생성 훅이 다시 안 돌기 때문이다. params를 watch해서 다시 불러온다.
+- **Q. params와 query는 어떻게 구분하나요?**
+  - params는 경로의 일부로 대상을 정하고, query는 정렬·검색 같은 선택 조건에 쓴다.
+
 ## example
 
 ```js

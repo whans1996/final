@@ -22,6 +22,10 @@ public class Concept {
     private String bodyJunior;
     private String bodySenior;
     private String exampleCode;
+    // UX-7 AC67·AC73: 그림(Mermaid 원문)·실무에서는·면접에서 이렇게 물어요 (V72, 없으면 null)
+    private String diagram;
+    private String practiceNote;
+    private String interviewNote;
     private ConceptStatus status;
     private ConceptSource source;
     private String referenceUrl;
@@ -228,5 +232,29 @@ public class Concept {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getDiagram() {
+        return diagram;
+    }
+
+    public void setDiagram(String diagram) {
+        this.diagram = diagram;
+    }
+
+    public String getPracticeNote() {
+        return practiceNote;
+    }
+
+    public void setPracticeNote(String practiceNote) {
+        this.practiceNote = practiceNote;
+    }
+
+    public String getInterviewNote() {
+        return interviewNote;
+    }
+
+    public void setInterviewNote(String interviewNote) {
+        this.interviewNote = interviewNote;
     }
 }

@@ -16,18 +16,31 @@ export const LAYER_ORDER = [
   'doc',
 ]
 
+// UX-7 AC37: 코드 지도의 모든 보기(공부용 지도·층 목록·폴더·표)와 파일 탭이 같은 이름 한 벌을 쓴다.
+// 입문자가 기술 이름(컨트롤러·매퍼) 대신 하는 일로 읽게 한다. 기술 이름은 LAYER_TECH로 옆에 작게 붙인다
 export const LAYER_LABELS = {
-  controller: '컨트롤러',
-  service: '서비스',
-  mapper: '매퍼(DB)',
-  vue: '화면(Vue)',
-  js: '스크립트',
-  config: '설정',
-  domain: '도메인·DTO',
+  vue: '화면',
+  js: '화면 도우미',
+  controller: 'API 입구',
+  service: '업무 처리',
+  mapper: '데이터 접근',
+  domain: '데이터 모양',
+  config: '설정·보안',
   other: '기타',
   test: '테스트',
   migration: '마이그레이션',
   doc: '문서',
+}
+
+/** 층의 기술 이름 (UX-7 AC37, 툴팁·보조 글) */
+export const LAYER_TECH = {
+  vue: 'Vue 컴포넌트',
+  js: 'JS·TS 모듈',
+  controller: '컨트롤러',
+  service: '서비스',
+  mapper: '매퍼·리포지토리',
+  domain: '도메인·DTO',
+  config: '설정',
 }
 
 export function layerLabel(layer) {

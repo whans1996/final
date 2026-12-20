@@ -80,4 +80,24 @@ public record LearningSummaryResponse(
                         description =
                                 "다음에 배울 개념 (UC-8 L3): 최근 완료 분석 5개 중 학습 경로에 다음 개념이 있는 첫 분석의 그 단계."
                                         + " 없으면 null")
-                NextConceptResponse nextConcept) {}
+                NextConceptResponse nextConcept,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description = "오늘 다음으로 잡힌 복습 (UX-7 AC19·AC20): 날짜와 그날 장 수. 잡힌 복습이 없으면 null")
+                NextReviewResponse nextReview) {
+
+    /** 다음 복습 날짜와 그날 장 수 (UX-7 AC19·AC20). */
+    @Schema(description = "다음 복습")
+    public record NextReviewResponse(
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "복습 날짜 (서울)",
+                            example = "2026-12-22")
+                    LocalDate date,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "그날 장 수",
+                            example = "3")
+                    int count) {}
+}

@@ -3,11 +3,16 @@
 // 고친 문단이면 누구에게나 "작성자 수정"과 "원본 보기"(AI 원문으로 바꿔 보기), 주인에게는 "고치기"(그 자리 편집·메모, Esc 취소)와
 // "되돌리기"를 보인다. 로그인 회원에게는 "틀렸어요"(이유 3개)가 있고, 이미 신고했으면 "신고함 · 이유 바꾸기"다.
 // 그 수준 문단이 아직 없거나(만드는 중·빠짐·불러오는 중) active가 false면 fallback 글만 보인다.
+// UX-7 AC78: 글 속 사전 용어는 처음 한 번만 점선 밑줄 GlossaryTerm(뜻·카드 링크)이 된다.
+// UX-7 AC57: symbols(코드의 메서드 이름 → 줄)를 받으면 용어가 아닌 조각 속 그 이름을 버튼으로 만들고, 누르면 goto-line(줄 번호)을 알린다.
 import { computed, nextTick, ref, watch } from 'vue'
 import { errorMessage } from '@/api/http'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { REPORT_REASONS } from '@/utils/explanationParagraphs'
 import BaseButton from '@/components/common/BaseButton.vue'
+import GlossaryTerm from '@/components/common/GlossaryTerm.vue'
+import { splitGlossary } from '@/utils/glossary'
+import { splitSymbols } from '@/utils/symbolLines'
 
 const props = defineProps({
   analysisId: { type: Number, default: null },
@@ -19,7 +24,11 @@ const props = defineProps({
   /** false면 고치기·신고를 보이지 않는다 (만드는 중이라 흐린 원래 글 등) */
   active: { type: Boolean, default: true },
   textClass: { type: [String, Array, Object], default: '' },
+  /** 코드의 메서드 이름 → 줄 번호 (utils/symbolLines `codeSymbols`). 없으면 이름 버튼을 만들지 않는다 (UX-7 AC57) */
+  symbols: { type: Map, default: null },
 })
+
+const emit = defineEmits(['goto-line'])
 
 const store = useAnalysisExplanationsStore()
 const target = computed(() => ({
@@ -38,6 +47,14 @@ const showOriginal = ref(false)
 const text = computed(() => {
   if (!paragraph.value) return props.fallback
   return showOriginal.value && edited.value ? paragraph.value.aiText : paragraph.value.text
+})
+
+// 용어로 먼저 나누고, 용어가 아닌 조각 안에서 코드 이름을 찾는다 (이름은 문단에서 처음 한 번만)
+const pieces = computed(() => {
+  const seen = new Set()
+  return splitGlossary(text.value ?? '').flatMap((piece) =>
+    piece.entry ? [piece] : splitSymbols(piece.text, props.symbols, seen),
+  )
 })
 
 const editing = ref(false)
@@ -129,7 +146,7 @@ async function chooseReason(reason) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-1" :data-paragraph="field">
+  <div class="group/para flex flex-col gap-1" :data-paragraph="field">
     <form
       v-if="editing"
       class="flex flex-col gap-2"
@@ -177,11 +194,34 @@ async function chooseReason(reason) {
         </BaseButton>
       </div>
     </form>
-    <p v-else class="whitespace-pre-line" :class="textClass" data-text="paragraph">{{ text }}</p>
+    <p v-else class="whitespace-pre-line" :class="textClass" data-text="paragraph">
+      <template v-for="(piece, i) in pieces" :key="i"
+        ><GlossaryTerm v-if="piece.entry" :entry="piece.entry">{{ piece.text }}</GlossaryTerm
+        ><button
+          v-else-if="piece.symbol"
+          type="button"
+          class="inline cursor-pointer p-0 text-left font-mono text-primary underline underline-offset-2 [font-size:inherit] hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+          data-action="goto-symbol"
+          :data-symbol="piece.symbol"
+          :aria-label="`${piece.symbol}: 코드 ${piece.line}번째 줄로 가기`"
+          @click="emit('goto-line', piece.line)"
+        >
+          {{ piece.text }}</button
+        ><template v-else>{{ piece.text }}</template></template
+      >
+    </p>
 
+    <!-- UX-7 AC13: 문단마다 반복되던 고치기·틀렸어요는 마우스를 올리거나 포커스할 때만 보인다 (마우스가 없는 터치 화면은 늘 보임).
+         고친 문단·신고 중이면 늘 보인다 -->
     <div
       v-if="paragraph && !editing"
       class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted"
+      :class="
+        edited || reporting
+          ? ''
+          : '[@media(hover:hover)]:opacity-0 group-hover/para:opacity-100 group-focus-within/para:opacity-100'
+      "
+      data-role="paragraph-actions"
     >
       <span v-if="edited" class="font-semibold" data-mark="edited">작성자 수정</span>
       <button

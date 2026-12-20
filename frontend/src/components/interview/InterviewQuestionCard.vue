@@ -7,6 +7,7 @@
 // 접혀도 본문은 v-show로 남겨 답 칸의 초안·피드백 조회·답 수 알림이 그대로 이어진다.
 // NU-3 AC28: 근거는 `파일이름:a–b`(전체 경로는 title). AU-1 AC46: 층 막대 대신 근거 파일 3개까지(이름·줄 범위·"코드 보기").
 // AU-1 AC42: 분류는 유형 라벨(설계 이유·문제 해결·기초 개념·개선)이다.
+// UX-7 AC87: 채용 공고 키워드 쪽 질문(관련 카드나 질문 글이 키워드와 맞음)은 왼쪽 굵은 선과 "공고 키워드" 표시로 강조한다.
 import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -15,6 +16,7 @@ import EvidenceLinks from '@/components/interview/EvidenceLinks.vue'
 import InterviewAnswerBox from '@/components/interview/InterviewAnswerBox.vue'
 import { answerState, answerStateKey } from '@/components/interview/answerState'
 import { typeLabel } from '@/components/interview/interviewFlow'
+import { postingKeywordsOf } from '@/components/interview/postingMatch'
 
 const props = defineProps({
   question: { type: Object, required: true },
@@ -30,6 +32,8 @@ const props = defineProps({
   defaultOpen: { type: Boolean, default: true },
   // AU-1 AC43: 한 문제씩 보기에서 지금 질문은 접지 않고 펼쳐 둔다
   forceOpen: { type: Boolean, default: false },
+  // UX-7 AC87: 채용 공고 키워드 (GET /api/users/me/career-readiness posting.keywords)
+  postingKeywords: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['answers-change'])
@@ -39,6 +43,7 @@ const pointsId = `interview-points-${props.question.id}`
 const bodyId = `interview-question-${props.question.id}`
 
 const expanded = ref(!props.collapsible || props.defaultOpen)
+const matchedKeywords = computed(() => postingKeywordsOf(props.question, props.postingKeywords))
 const firstLine = computed(() => String(props.question.question ?? '').split('\n')[0])
 
 // 답 칸이 알려 주는 상태 (처음은 받은 답 목록으로)
@@ -55,8 +60,17 @@ function onAnswersChange(value) {
 <template>
   <article
     class="flex min-w-0 flex-col gap-3 rounded-md border border-border bg-surface p-4"
+    :class="matchedKeywords.length ? 'border-l-4 border-l-primary' : ''"
     :data-question="question.no"
+    :data-posting-match="matchedKeywords.length ? 'true' : null"
   >
+    <p
+      v-if="matchedKeywords.length"
+      class="m-0 text-sm font-semibold text-primary"
+      data-role="posting-keyword"
+    >
+      공고 키워드 · {{ matchedKeywords.join(', ') }}
+    </p>
     <h4 v-if="collapsible && !forceOpen" class="text-base font-semibold">
       <button
         type="button"

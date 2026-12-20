@@ -7,11 +7,12 @@
 
     <sql id="columns">
         id, name, category, difficulty, summary, summary_beginner, summary_junior, summary_senior,
-        body, body_beginner, body_junior, body_senior, example_code, status, source, reference_url,
-        wish_count, avg_rating, created_at, updated_at
+        body, body_beginner, body_junior, body_senior, example_code, diagram, practice_note, interview_note,
+        status, source, reference_url, wish_count, avg_rating, created_at, updated_at
     </sql>
 
-    <sql id="summaryColumns">id, name, category, difficulty, summary, wish_count, avg_rating</sql>
+    <!-- UX-7 AC16: 입문 요약도 함께 읽는다 (입문 회원 카드 요약) -->
+    <sql id="summaryColumns">id, name, category, difficulty, summary, summary_beginner, wish_count, avg_rating</sql>
 
     <select id="findById" resultType="com.vibenote.concept.domain.Concept">
         SELECT <include refid="columns"/> FROM concepts WHERE id = #{id}
@@ -126,7 +127,7 @@
     </sql>
 
     <select id="findPublished" resultType="com.vibenote.concept.domain.ConceptListRow">
-        SELECT c.id, c.name, c.category, c.difficulty, c.summary, c.wish_count, c.avg_rating
+        SELECT c.id, c.name, c.category, c.difficulty, c.summary, c.summary_beginner, c.wish_count, c.avg_rating
         <if test="userId != null">
             , <include refid="learningStatusExpr"/> AS learning_status,
             mw.concept_id IS NOT NULL AS wished, mn.concept_id IS NOT NULL AS has_note
@@ -209,14 +210,14 @@
 
     <!-- F-10 상세: 같은 분석에 함께 연결된 공개 카드 (모든 회원 기준) -->
     <select id="findCoOccurring" resultType="com.vibenote.concept.domain.Concept">
-        SELECT c.id, c.name, c.category, c.difficulty, c.summary, c.wish_count, c.avg_rating
+        SELECT c.id, c.name, c.category, c.difficulty, c.summary, c.summary_beginner, c.wish_count, c.avg_rating
         FROM analysis_concepts me
         JOIN analyses a ON a.id = me.analysis_id AND a.status = 'DONE' AND a.deleted_at IS NULL
         JOIN analysis_concepts other
           ON other.analysis_id = me.analysis_id AND other.concept_id &lt;&gt; me.concept_id
         JOIN concepts c ON c.id = other.concept_id AND c.status = 'PUBLISHED'
         WHERE me.concept_id = #{conceptId}
-        GROUP BY c.id, c.name, c.category, c.difficulty, c.summary, c.wish_count, c.avg_rating
+        GROUP BY c.id, c.name, c.category, c.difficulty, c.summary, c.summary_beginner, c.wish_count, c.avg_rating
         ORDER BY COUNT(DISTINCT me.analysis_id) DESC, c.wish_count DESC, c.avg_rating DESC, c.id ASC
         LIMIT #{limit}
     </select>

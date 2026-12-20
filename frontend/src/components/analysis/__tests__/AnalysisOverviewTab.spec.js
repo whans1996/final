@@ -7,8 +7,12 @@ import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
 import * as levelApi from '@/api/analysisExplanations'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { explanationsResponse, levelsResponse, showLevel } from './levelFixtures'
+import * as analysesApi from '@/api/analyses'
+import { useAuthStore } from '@/stores/auth'
+import { resetJourneys } from '@/composables/useJourney'
 
 vi.mock('@/api/analysisExplanations')
+vi.mock('@/api/analyses')
 
 const overview = {
   summary: '할 일을 등록하고 완료 표시하는 Todo 웹 서비스입니다.',
@@ -53,10 +57,10 @@ describe('AnalysisOverviewTab (F-06 AC13)', () => {
 
     const rows = wrapper.findAll('[data-section="layers"] li').map((li) => li.text())
     expect(rows).toHaveLength(3)
-    expect(rows[0]).toContain('컨트롤러')
+    expect(rows[0]).toContain('API 입구')
     expect(rows[0]).toContain('HTTP 요청을 받습니다.')
-    expect(rows[1]).toContain('매퍼(DB)')
-    expect(rows[2]).toContain('화면(Vue)')
+    expect(rows[1]).toContain('데이터 접근')
+    expect(rows[2]).toContain('화면')
   })
 
   it('AC13 읽는 순서를 누르면 파일 탭에서 그 파일을 선택한다', async () => {
@@ -200,7 +204,7 @@ describe('AnalysisOverviewTab 프로젝트 비유 (WP-6 F2 AC17)', () => {
     expect(box.element.tagName).toBe('BLOCKQUOTE')
     expect(box.text()).toContain('이 프로젝트의 비유: 식당')
     const rows = box.findAll('li').map((li) => li.text())
-    expect(rows[0]).toContain('컨트롤러')
+    expect(rows[0]).toContain('API 입구')
     expect(rows[0]).toContain('→ 주문을 받는 직원')
     expect(rows[1]).toContain('요리사')
   })
@@ -246,13 +250,34 @@ describe('AnalysisOverviewTab 감지한 스택·지원 밖 파일 (WP-4 AC19·AC
     })
 
     const section = wrapper.find('[data-section="detected-stack"]')
-    expect(section.find('h2').text()).toBe('감지한 스택')
+    // UX-7 AC9: 따로 "감지한 스택" 제목을 두지 않고 기술 스택 절 안의 한 줄이다
+    expect(wrapper.findAll('h2').map((h) => h.text())).not.toContain('감지한 스택')
+    expect(section.element.closest('[data-section="tech-stack"]')).not.toBeNull()
     expect(section.find('[data-chip="stack"]').text()).toBe(
       'Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트',
     )
     // NU-1e 화면 점검: 긴 요약도 좁은 화면에서 줄바꿈된다 (가로 스크롤 없음)
     expect(section.find('[data-chip="stack"]').classes()).toContain('wrap-anywhere')
     expect(section.find('[data-chip="stack"]').classes()).not.toContain('whitespace-nowrap')
+  })
+
+  it('UX-7 AC9·AC10 비유·층별 역할은 "비유로 보기" 하나로, API 목록은 개수와 함께 접혀 있다', async () => {
+    const { wrapper } = await mountTab({
+      overview: {
+        ...overview,
+        metaphor: { theme: '식당', mappings: [{ layer: 'CONTROLLER', role: '주문 받는 직원' }] },
+      },
+    })
+    const fold = wrapper.get('details[data-fold="metaphor"]')
+    expect(fold.element.open).toBe(false)
+    expect(fold.get('summary').text()).toBe('비유로 보기')
+    expect(fold.find('[data-section="metaphor"]').exists()).toBe(true)
+    expect(fold.find('[data-section="layers"]').exists()).toBe(true)
+
+    const apis = wrapper.get('details[data-section="apis"]')
+    expect(apis.element.open).toBe(false)
+    expect(apis.get('summary').text()).toContain('API 목록')
+    expect(apis.get('summary').text()).toContain(`${overview.apis.length}개`)
   })
 
   it('AC25 스택이 없는 이전 분석이면 칩이 없다', async () => {
@@ -303,5 +328,48 @@ describe('AnalysisOverviewTab API 목록 (AU-1 AC27)', () => {
     await more.trigger('click')
     expect(rows()).toHaveLength(60)
     expect(wrapper.find('[data-action="more-apis"]').exists()).toBe(false)
+  })
+
+  describe('UX-7 AC54 읽는 순서의 읽음 체크', () => {
+    afterEach(() => resetJourneys())
+
+    async function mountLoggedIn(readFileIds) {
+      setActivePinia(createPinia())
+      useAuthStore().setSession({
+        accessToken: 'a',
+        user: { id: 1, nickname: 'n', level: 'BEGINNER', role: 'USER' },
+      })
+      analysesApi.fetchJourney.mockResolvedValue({ read: { readFileIds } })
+      const router = createRouter({ history: createMemoryHistory(), routes })
+      await router.push('/analyses/42')
+      await router.isReady()
+      const wrapper = mount(AnalysisOverviewTab, {
+        props: { overview, analysisId: 42 },
+        global: { plugins: [router] },
+      })
+      await flushPromises()
+      return wrapper
+    }
+
+    it('UX-7 AC54 로그인하면 진행을 불러와 읽은 파일 옆에 체크와 "읽음" 글자를 보인다', async () => {
+      const wrapper = await mountLoggedIn([101])
+
+      expect(analysesApi.fetchJourney).toHaveBeenCalledWith(42)
+      const marks = wrapper.findAll('[data-section="reading-order"] [data-role="read-mark"]')
+      expect(marks.map((m) => m.attributes('data-read'))).toEqual(['true', 'false'])
+      expect(marks[0].find('[data-state-icon="done"]').exists()).toBe(true)
+      expect(marks[0].text()).toBe('읽음')
+      expect(marks[1].find('[data-state-icon="todo"]').exists()).toBe(true)
+      expect(marks[1].text()).toBe('안 읽음')
+    })
+
+    it('UX-7 AC54 비회원은 진행을 부르지 않고 체크도 없다', async () => {
+      analysesApi.fetchJourney.mockReset()
+      const { wrapper } = await mountTab({ overview, analysisId: 42 })
+      await flushPromises()
+
+      expect(analysesApi.fetchJourney).not.toHaveBeenCalled()
+      expect(wrapper.find('[data-role="read-mark"]').exists()).toBe(false)
+    })
   })
 })

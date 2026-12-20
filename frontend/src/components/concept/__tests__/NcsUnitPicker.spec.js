@@ -34,7 +34,7 @@ describe('NcsUnitPicker (K-2a AC13)', () => {
   it('AC13 "능력단위로 찾기" 아래 세분류 탭을 spec 순서로 보이고, 첫 탭의 능력단위 칩을 카드 수와 함께 보인다', async () => {
     const wrapper = await mountPicker()
 
-    expect(wrapper.text()).toContain('능력단위로 찾기')
+    expect(wrapper.text()).toContain('직무로 찾기')
     expect(tabs(wrapper).map((t) => t.text())).toEqual([
       '응용SW엔지니어링',
       'DB엔지니어링',
@@ -144,7 +144,7 @@ describe('NcsUnitPicker 접힘 (NU-3 AC24)', () => {
 
     const details = wrapper.get('details[data-role="ncs-picker"]')
     expect(details.attributes('open')).toBeUndefined()
-    expect(details.get('summary').text()).toContain('능력단위로 찾기')
+    expect(details.get('summary').text()).toContain('직무로 찾기')
     expect(wrapper.find('h2').exists()).toBe(false)
     expect(tabs(wrapper)).toHaveLength(3)
     expect(chips(wrapper).map((c) => c.text())).toEqual(['서버프로그램 구현 38', '화면 구현 12'])
@@ -171,6 +171,6 @@ describe('NcsUnitPicker 접힘 (NU-3 AC24)', () => {
     expect(wrapper.emitted('loaded')).toEqual([[UNITS]])
     // 접지 않는 기본 모양(복습 계획 "능력단위 고르기")은 그대로 제목 있는 절이다
     expect(wrapper.find('details[data-role="ncs-picker"]').exists()).toBe(false)
-    expect(wrapper.get('h2').text()).toBe('능력단위로 찾기')
+    expect(wrapper.get('h2').text()).toBe('직무로 찾기')
   })
 })

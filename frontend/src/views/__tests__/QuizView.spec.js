@@ -682,6 +682,18 @@ describe('QuizView WP-7 학습 루프', () => {
     vi.useRealTimers()
   })
 
+  it('UX-7 AC19 제출 뒤 다음 복습 날짜와 장 수가 보인다 (잡힌 복습이 없으면 없음)', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue({
+      todayReviewCount: 0,
+      continueQuizzes: [],
+      nextReview: { date: '2026-12-22', count: 3 },
+    })
+    const wrapper = await submitWith(attempt())
+    expect(wrapper.get('[data-next-actions] [data-message="next-review"]').text()).toBe(
+      '다음 복습: 12월 22일 · 3장',
+    )
+  })
+
   it('WP-7 AC14 점수 아래 "다음에 할 일": 틀린 문항만 다시 풀기·오늘 복습·다른 분석의 이어서 풀 퀴즈', async () => {
     learningApi.fetchLearningSummary.mockResolvedValue({
       todayReviewCount: 4,

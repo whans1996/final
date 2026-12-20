@@ -5,6 +5,7 @@
 // NU-1f AC-F1 (시안 Q-Learn 개념 카드 목록): 범위 탭 → 검색 한 줄 → 능력단위 → 학습 상태 칩·개수 → 카드 3열 격자 → 쪽 이동.
 // NU-3 AC24: 검색·카테고리·난이도·정렬이 한 줄(UX-1 AU-1 AC52로 능력단위 칸은 뺌)이고, "능력단위로 찾기" 칩 묶음은
 // 접힌 details(능력단위로 거른 주소면 펼친 채)다. 학습 상태 칩·?status=는 "내 카드" 탭에서만 쓴다 (전체 탭에서는 보내지 않는다).
+// UX-7 AC75: 제목 아래 트랙 줄(이름·장 수·내 진행, 누르면 /concepts/tracks/:key)을 둔다.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchConcepts } from '@/api/concepts'
@@ -15,6 +16,7 @@ import ConceptFilterBar from '@/components/concept/ConceptFilterBar.vue'
 import NcsUnitPicker from '@/components/concept/NcsUnitPicker.vue'
 import ConceptStatusChips from '@/components/concept/ConceptStatusChips.vue'
 import ConceptScopeTabs from '@/components/concept/ConceptScopeTabs.vue'
+import ConceptTrackRow from '@/components/concept/ConceptTrackRow.vue'
 import { STATUS_FILTERS } from '@/utils/learningStatus'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
@@ -183,6 +185,8 @@ function resetFilters() {
 <template>
   <section class="py-8">
     <h1 class="m-0 text-xl font-black tracking-tight sm:text-2xl">개념 카드</h1>
+
+    <ConceptTrackRow />
 
     <!-- 회원은 목록이 지금 탭(전체·내 카드)의 패널이다 (WP-13a AC10). 검색·거르기 줄은 탭 줄과 패널 사이에 한 번만 -->
     <ConceptScopeTabs

@@ -5,6 +5,8 @@ import * as projectsApi from '@/api/projects'
 import * as interviewsApi from '@/api/interviews'
 import * as pitchesApi from '@/api/pitches'
 import * as coverLettersApi from '@/api/coverLetters'
+import * as careerApi from '@/api/career'
+import { addDays, todayInSeoul } from '@/utils/seoulDate'
 import BaseTabs from '@/components/common/BaseTabs.vue'
 import PitchTab from '@/components/interview/PitchTab.vue'
 import PortfolioExportButton from '@/components/interview/PortfolioExportButton.vue'
@@ -17,6 +19,7 @@ import { donePitch, pitch } from '@/components/interview/__tests__/pitchFixtures
 vi.mock('@/api/projects')
 vi.mock('@/api/interviews')
 vi.mock('@/api/pitches')
+vi.mock('@/api/career')
 vi.mock('@/api/coverLetters', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchCoverLetters: vi.fn(),
@@ -87,6 +90,20 @@ describe('ProjectInterviewView (I-1b AC17)', () => {
     })
     expect(wrapper.find('[data-action="analysis"]').attributes('href')).toBe('/analyses/202')
     expect(wrapper.find('[data-action="project"]').attributes('href')).toBe('/projects/12')
+  })
+
+  it('UX-7 AC25 탭 위에 ①소개 → ②질문 → ③자소서 순서 안내가 있고 탭에 번호가 붙으며, 내보내기는 탭 아래에 있다', async () => {
+    projectsApi.fetchProject.mockResolvedValue(threeVersions())
+    const { wrapper } = await mountView()
+
+    expect(wrapper.get('[data-role="interview-steps"]').text()).toContain('① 1분 소개')
+    const tabs = wrapper.findAll('[role="tab"]').map((t) => t.text())
+    expect(tabs).toEqual(['① 소개·기술 선택', '② 면접 질문', '③ 자소서'])
+    const bottom = wrapper.get('[data-role="export-bottom"]')
+    const tablist = wrapper.get('[role="tablist"]')
+    expect(
+      tablist.element.compareDocumentPosition(bottom.element) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   it('AC17 분석을 바꾸면 주소 analysisId가 바뀌고 그 분석의 면접 준비를 연다', async () => {
@@ -175,6 +192,101 @@ function interviewsBy(statusById) {
       : interview({ analysisId: id, status: statusById[id] ?? 'NONE' }),
   )
 }
+
+describe('ProjectInterviewView 질문 자동 만들기 (UX-7 AC66)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    pitchesApi.fetchPitch.mockResolvedValue(pitch())
+    projectsApi.fetchProject.mockResolvedValue(threeVersions())
+  })
+
+  it('AC66 처음 열 때 질문이 없으면 한 번 만들고, 탭을 다시 띄워 만드는 중부터 보인다', async () => {
+    interviewsApi.fetchInterview
+      .mockResolvedValueOnce(interview({ analysisId: 202, status: 'NONE' }))
+      .mockResolvedValue(interview({ analysisId: 202, status: 'PENDING' }))
+    interviewsApi.requestInterview.mockResolvedValue(
+      interview({ analysisId: 202, status: 'PENDING' }),
+    )
+    const { wrapper } = await mountView()
+
+    expect(interviewsApi.requestInterview).toHaveBeenCalledTimes(1)
+    expect(interviewsApi.requestInterview).toHaveBeenCalledWith(202)
+    expect(interviewsApi.fetchInterview).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-state="pending"]').exists()).toBe(true)
+    expect(wrapper.find('[data-error="auto-create"]').exists()).toBe(false)
+  })
+
+  it('AC66 같은 수준의 이전 버전 분석이 있으면 자동으로 만들지 않는다 (이전 질문 안내와 버튼 중 고르게)', async () => {
+    projectsApi.fetchProject.mockResolvedValue(
+      projectDetail({
+        versions: [
+          {
+            id: 33,
+            number: 3,
+            commitSha: null,
+            commitMessage: null,
+            committedAt: null,
+            createdAt: '',
+          },
+          {
+            id: 32,
+            number: 2,
+            commitSha: null,
+            commitMessage: null,
+            committedAt: null,
+            createdAt: '',
+          },
+        ],
+        analyses: [
+          analysis(204, 33, 'BEGINNER', 'DONE', '2026-12-01T12:00:00+09:00'),
+          analysis(190, 32, 'BEGINNER', 'DONE', '2026-11-30T10:00:00+09:00'),
+        ],
+      }),
+    )
+    interviewsApi.fetchInterview.mockImplementation(async (id) =>
+      id === 204 ? interview({ analysisId: 204, status: 'NONE' }) : doneInterview(),
+    )
+    const { wrapper } = await mountView()
+
+    expect(interviewsApi.requestInterview).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-state="none"] [data-action="create"]').exists()).toBe(true)
+  })
+
+  it('AC66 질문이 이미 있으면 만들지 않는다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    await mountView()
+
+    expect(interviewsApi.requestInterview).not.toHaveBeenCalled()
+  })
+
+  it('AC66 자동 만들기가 실패하면 오류를 보이고 질문 만들기 버튼을 그대로 두며 다시 부르지 않는다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(interview({ analysisId: 202, status: 'NONE' }))
+    interviewsApi.requestInterview.mockRejectedValue(
+      apiError(429, { code: 'INTERVIEW_429', message: '오늘 만들 수 있는 횟수를 다 썼어요.' }),
+    )
+    const { wrapper } = await mountView()
+
+    expect(interviewsApi.requestInterview).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('[data-error="auto-create"]').text()).toBe(
+      '오늘 만들 수 있는 횟수를 다 썼어요.',
+    )
+    expect(wrapper.find('[data-state="none"] [data-action="create"]').exists()).toBe(true)
+  })
+
+  it('AC66 분석을 바꿔 다시 질문이 없어도 화면에 한 번만 자동으로 만든다', async () => {
+    interviewsApi.fetchInterview.mockImplementation(async (id) =>
+      interview({ analysisId: id, status: 'NONE' }),
+    )
+    interviewsApi.requestInterview.mockRejectedValue(apiError(500, { message: '오류' }))
+    const { wrapper } = await mountView()
+
+    await wrapper.find('[data-select="analysis"]').setValue('190')
+    await flushPromises()
+
+    expect(interviewsApi.fetchInterview).toHaveBeenLastCalledWith(190, expect.anything())
+    expect(interviewsApi.requestInterview).toHaveBeenCalledTimes(1)
+  })
+})
 
 describe('ProjectInterviewView 소개·내보내기·갱신 안내 (I-2 AC14·AC16·AC17)', () => {
   beforeEach(() => {
@@ -400,5 +512,76 @@ describe('ProjectInterviewView 자소서 탭 (WP-9 AC22·AC23)', () => {
 
     expect(dialog()).toBeNull()
     expect(router.currentRoute.value.query.tab).toBe('pitch')
+  })
+})
+
+describe('ProjectInterviewView 면접 D-day·공고 키워드 (UX-7 AC87)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    pitchesApi.fetchPitch.mockResolvedValue(pitch())
+    projectsApi.fetchProject.mockResolvedValue(threeVersions())
+  })
+
+  const readiness = (partial = {}) => ({
+    set: true,
+    jobRole: 'BACKEND',
+    jobRoleName: '백엔드',
+    company: null,
+    interviewDate: null,
+    posting: { hasPosting: true, total: 0, ready: 0, proven: 0, keywords: [] },
+    tracks: [],
+    ...partial,
+  })
+
+  it('UX-7 AC87 면접일이 오늘 이후면 머리에 "면접 D-n"을 보인다', async () => {
+    careerApi.fetchCareerReadiness.mockResolvedValue(
+      readiness({ interviewDate: addDays(todayInSeoul(), 3) }),
+    )
+    const { wrapper } = await mountView()
+
+    expect(wrapper.get('[data-field="interview-dday"]').text()).toBe('면접 D-3')
+  })
+
+  it('UX-7 AC87 면접일이 없거나 지났거나 준비도를 못 불러오면 D-day를 보이지 않는다', async () => {
+    careerApi.fetchCareerReadiness.mockResolvedValue(
+      readiness({ interviewDate: addDays(todayInSeoul(), -1) }),
+    )
+    let mounted = await mountView()
+    expect(mounted.wrapper.find('[data-role="career-interview"]').exists()).toBe(false)
+
+    careerApi.fetchCareerReadiness.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+    mounted = await mountView()
+    expect(mounted.wrapper.find('[data-role="career-interview"]').exists()).toBe(false)
+    expect(mounted.wrapper.find('h1').text()).toBe('todo-app 면접 준비')
+  })
+
+  it('UX-7 AC87 공고 키워드와 맞는 질문(관련 카드·질문 글)을 강조한다', async () => {
+    careerApi.fetchCareerReadiness.mockResolvedValue(
+      readiness({
+        posting: {
+          hasPosting: true,
+          total: 2,
+          ready: 0,
+          proven: 0,
+          keywords: [
+            { keyword: '계층형 구조', conceptId: 12, name: '계층형 아키텍처', status: 'TODO' },
+            { keyword: '한계', conceptId: 99, name: '다른 카드', status: 'TODO' },
+          ],
+        },
+      }),
+    )
+    const { wrapper } = await mountView()
+
+    expect(wrapper.get('[data-field="posting-keywords"]').text()).toContain('공고 키워드 2개')
+    const matched = wrapper.findAll('[data-posting-match="true"]')
+    expect(matched).toHaveLength(3)
+    const limit = wrapper.get('article[data-question="3"]')
+    expect(limit.get('[data-role="posting-keyword"]').text()).toBe('공고 키워드 · 한계')
+    expect(wrapper.get('article[data-question="1"] [data-role="posting-keyword"]').text()).toBe(
+      '공고 키워드 · 계층형 구조',
+    )
   })
 })

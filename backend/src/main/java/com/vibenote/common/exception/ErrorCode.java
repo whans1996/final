@@ -171,6 +171,8 @@ public enum ErrorCode {
     CONCEPT_005(HttpStatus.CONFLICT, "카드마다 내 문항은 20개까지 만들 수 있어요."),
     /** 내 설명이 없음·남의 것·지운 것 (WP-7 AC32, WP-7b 구현 중 추가). */
     CONCEPT_006(HttpStatus.NOT_FOUND, "설명 기록을 찾을 수 없습니다."),
+    /** 없는 트랙 key (UX-7 AC74). */
+    CONCEPT_007(HttpStatus.NOT_FOUND, "트랙을 찾을 수 없습니다."),
 
     // ── NCS (A K-2a) ──
     /** 없는 능력단위 코드 (K-2a AC6). */
