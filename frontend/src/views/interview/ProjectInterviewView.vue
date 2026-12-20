@@ -264,7 +264,8 @@ watch(
               v-if="postingKeywords.length"
               class="text-text-muted"
               data-field="posting-keywords"
-              >공고 키워드 {{ postingKeywords.length }}개와 맞는 질문을 표시했어요</span
+              >공고 키워드 {{ postingKeywords.length }}개 · 이 키워드가 들어간 질문에 표시가
+              붙어요</span
             >
           </p>
           <RouterLink

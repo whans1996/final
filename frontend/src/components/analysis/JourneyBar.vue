@@ -16,7 +16,8 @@ const props = defineProps({
 
 function progressText(key, j) {
   if (key === 'read') {
-    const files = `파일 ${j.read.readFiles}/${j.read.goal}`
+    // 분모는 완료 기준(읽는 순서 중 핵심 파일, 최대 3개)이라 "핵심 파일"로 적는다 (전체 읽는 순서 수와 헷갈리지 않게)
+    const files = `핵심 파일 ${Math.min(j.read.readFiles, j.read.goal)}/${j.read.goal}`
     return j.read.tourDone ? `지도 ✓ · ${files}` : `지도 따라 읽기 · ${files}`
   }
   if (key === 'organize') {

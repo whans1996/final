@@ -106,7 +106,7 @@
 
 | ID | Then |
 |---|---|
-| AC49 | `GET /api/analyses/{id}/journey`가 단계별 진행을 돌려준다: read(투어 완료·읽은 핵심 파일 수/총), organize(확인한 개념 수/5), solve(퀴즈 답함/총, 제출 여부), speak(답한 면접 질문 수/3), `next`(다음 할 일 종류·대상·이름) |
+| AC49 | `GET /api/analyses/{id}/journey`가 단계별 진행을 돌려준다: read(투어 완료·읽은 핵심 파일 수/목표 — 목표는 읽는 순서 앞 최대 3개, 화면은 "핵심 파일 n/3"), organize(확인한 개념 수/5), solve(퀴즈 답함/총, 제출 여부), speak(답한 면접 질문 수/3), `next`(다음 할 일 종류·대상·이름) |
 | AC50 | `PUT /api/analyses/{id}/journey/files/{fileId}`로 파일 "읽음"을, `PUT …/journey/tour`로 투어 완료를 남긴다(본인, 멱등) |
 | AC51 | 공개·공유 분석을 남이 보면 journey는 그 사람 기준이고 원 작성자 진행에 섞이지 않는다 |
 | AC52 | 분석 결과 맨 위에 4단계 막대(읽기·정리하기·풀어 보기·말해 보기)와 단계별 진행이 보이고, "지금 할 일" 버튼 하나가 `next`로 간다 |
@@ -172,7 +172,7 @@
 | GET | `/api/concept-tracks/{key}` | 트랙 상세 | AC74 |
 | GET·PUT·DELETE | `/api/users/me/career-goal` | 직무·목표 회사·공고 본문. GET은 `set`(목표 있음)·`ncsJob`(뒤에서 매핑한 NCS 직무)·`interviewDate`(학습 목표의 면접일 `users.target_date`)도 준다. PUT은 `{jobRole, company≤100, postingText≤5000}`을 통째로 바꾸고 직무를 처음 정하거나 바꿀 때만 `users.desired_job`을 매핑 값으로 바꾼다(백엔드·풀스택 → APP_SW, 프론트엔드 → UI_UX, 데이터 → DB, 아직 모름 → 지움). DELETE는 "공고 지우기": 회사·공고만 지우고 직무는 남긴다 | AC81·AC82·AC84 |
 | GET | `/api/users/me/career-readiness` | 직무 준비도·공고 키워드 대조 | AC83·AC86 |
-| GET | `/api/analyses/{id}/practice-tasks` | 실무 개선 과제 | AC89 |
+| GET | `/api/analyses/{id}/practice-tasks` | 실무 개선 과제 (볼 수 있는 분석의 선정 파일만, 비밀 링크 열람자는 `X-Share-Token` 헤더. 화면은 주인 퀴즈 탭에서만 부름) | AC89 |
 | GET | `/api/analyses/{id}/portfolio.md` | 포트폴리오 Markdown | AC90 |
 
 오류 코드는 기존 것(`ANALYSIS_NOT_FOUND`, `FORBIDDEN`, `VALIDATION_FAILED`)을 쓴다.
