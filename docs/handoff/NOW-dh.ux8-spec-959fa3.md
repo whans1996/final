@@ -16,11 +16,12 @@
 
 ## 바로 다음 할 일
 
-1. `/lane`으로 UX-8a(`feature/UX-8a-flow-units-api`)·UX-8b(`feature/UX-8b-flow-units-ui`)·UX-8c(`feature/UX-8c-nav-copy`) 레인을 띄울지 사용자에게 묻기 (승인 없이 `lane.mjs new` 금지)
-2. 레인은 develop에서 시작 (#561 UX-7은 12/20 머지됨, 로드맵 의존 UX-7c·UX-7e 충족)
-3. 각 레인 세션은 `/implement UX-8a`(또는 8b·8c)로 시작. 8.2절 파일 경계 밖은 고치지 않는다
+1. 레인 셋 띄움 (12-20, 사용자 승인): ux-8a(`feature/UX-8a-flow-units-api`, BE :8081)·ux-8b(`feature/UX-8b-flow-units-ui`, :8084/:5177)·ux-8c(`feature/UX-8c-nav-copy`, :8085/:5178). 각 브랜치에 이 브랜치를 합쳐 spec이 있다(#562 머지 뒤 develop과 같아짐)
+2. 각 레인 세션은 `/pickup` → `/implement UX-8a`(또는 8b·8c). 8.2절 파일 경계 밖은 고치지 않는다
+3. 이 레인(ux8-spec)은 #562 머지 뒤 다른 세션에서 `node scripts/lane.mjs done ux8-spec-959fa3`로 정리
 
 ## 막힌 점 · 주의
 
 - #561 머지 뒤 develop을 받아 로드맵·결정로그 충돌 없음 확인 (12/20)
+- 세션 상한 3 → 8 (`chore(harness)`, 결정로그·기획서 7.8절 44). issue-537 레인 정리, ux7a는 세션 사용 중이라 잠겨 남김
 - 새 에러 코드 ANALYSIS_035~037, 마이그레이션 V76은 A 레인이 커밋 직전 다시 확인
