@@ -3,6 +3,7 @@ package com.vibenote.analysis.concept;
 import static com.vibenote.analysis.explain.LlmJsonCall.cut;
 
 import com.vibenote.analysis.concept.ExtractedConcept.NewConcept;
+import com.vibenote.analysis.explain.LineRange;
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
 import com.vibenote.common.Level;
 import com.vibenote.concept.ConceptStatus;
@@ -54,8 +55,6 @@ public final class ConceptResponseParser {
 
     /** {@code analysis_concepts.line_hint VARCHAR(50)}. */
     static final int MAX_LINE_HINT = 50;
-
-    private static final Pattern LINE_HINT = Pattern.compile("^L(\\d{1,9})(?:-L(\\d{1,9}))?$");
 
     /** 끝의 {@code (…)} 부분. 앞부분 키와 괄호 안 키를 만든다 (5.4절). */
     private static final Pattern TRAILING_PAREN = Pattern.compile("^(.*?)\\s*\\(([^()]*)\\)\\s*$");
@@ -180,13 +179,9 @@ public final class ConceptResponseParser {
         String hint = value.asString().strip();
         int no = item.get("fileNo").asInt();
         Integer visible = input.codeLines().get(no);
-        Matcher range = LINE_HINT.matcher(hint);
-        if (hint.length() > MAX_LINE_HINT || !range.matches() || visible == null) {
-            return null;
-        }
-        long start = Long.parseLong(range.group(1));
-        long end = range.group(2) == null ? start : Long.parseLong(range.group(2));
-        return start >= 1 && start <= end && end <= visible ? hint : null;
+        // #558: L 없이 쓴 범위도 받고 "L시작-L끝" 꼴로 저장한다
+        LineRange range = hint.length() > MAX_LINE_HINT ? null : LineRange.parse(hint);
+        return range != null && visible != null && range.within(visible) ? range.toString() : null;
     }
 
     /** 문자열이면 앞뒤 공백을 떼고 {@code max}에서 자른다. 없거나 비면 null. */

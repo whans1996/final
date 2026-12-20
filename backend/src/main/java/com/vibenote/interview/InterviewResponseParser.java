@@ -1,6 +1,7 @@
 package com.vibenote.interview;
 
 import com.vibenote.analysis.domain.AnalysisFile;
+import com.vibenote.analysis.explain.LineRange;
 import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
 import java.util.ArrayList;
@@ -10,8 +11,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -30,8 +29,6 @@ public final class InterviewResponseParser {
     static final int MIN_FOLLOW_UPS = 2;
     static final int MAX_FOLLOW_UP_CHARS = 200;
     static final int MAX_FOLLOW_UP_KEY_POINTS = 3;
-
-    private static final Pattern LINES = Pattern.compile("^L(\\d{1,9})(?:-L(\\d{1,9}))?$");
 
     /** 1개 이상 있어야 하는 범주 (#460 I-3). */
     static final Set<InterviewCategory> REQUIRED_CATEGORIES =
@@ -53,11 +50,13 @@ public final class InterviewResponseParser {
         }
         List<GeneratedQuestion> result = new ArrayList<>();
         int notMine = 0;
+        // #558: 버린 이유별 수 [범주·질문, 담당 없음 NOT_MINE, 핵심 포인트, 근거]. 형식 오류 로그로 원인을 바로 보게 한다
+        int[] drops = new int[4];
         for (JsonNode item : root.path("questions")) {
             if (result.size() >= props.maxQuestions()) {
                 break;
             }
-            GeneratedQuestion q = question(item, input, result.size() + 1);
+            GeneratedQuestion q = question(item, input, result.size() + 1, drops);
             if (q == null) {
                 continue;
             }
@@ -68,7 +67,14 @@ public final class InterviewResponseParser {
         }
         if (result.size() < props.minQuestions()) {
             throw new InvalidResponseException(
-                    "유효한 질문 " + result.size() + "개 (최소 " + props.minQuestions() + "개)");
+                    "유효한 질문 %d개 (최소 %d개, 버림: 범주·질문 %d, 담당 밖 %d, 핵심 포인트 %d, 근거 %d)"
+                            .formatted(
+                                    result.size(),
+                                    props.minQuestions(),
+                                    drops[0],
+                                    drops[1],
+                                    drops[2],
+                                    drops[3]));
         }
         // #460 I-3: 구조·기술 선택 이유·핵심 흐름·한계와 개선은 1개 이상 (사다리 L3 "왜"가 빠지지 않게).
         // NOT_MINE은 근거가 팀원 파일이어야 남아 강제하면 묶음 전체가 실패할 수 있어 강제하지 않는다
@@ -81,22 +87,27 @@ public final class InterviewResponseParser {
     }
 
     /** 버릴 질문이면 null. */
-    private static GeneratedQuestion question(JsonNode item, InterviewPrompts.Input input, int no) {
-        if (!item.isObject()) {
-            return null;
-        }
-        InterviewCategory category = category(item.get("category"));
-        String question = string(item.get("question"));
+    private static GeneratedQuestion question(
+            JsonNode item, InterviewPrompts.Input input, int no, int[] drops) {
+        InterviewCategory category = item.isObject() ? category(item.get("category")) : null;
+        String question = item.isObject() ? string(item.get("question")) : null;
         if (category == null || question == null) {
+            drops[0]++;
             return null;
         }
         if (category == InterviewCategory.NOT_MINE && input.notMineFileNos().isEmpty()) {
+            drops[1]++;
             return null;
         }
         List<String> keyPoints = keyPoints(item.get("keyPoints"));
+        if (keyPoints.isEmpty()) {
+            drops[2]++;
+            return null;
+        }
         List<InterviewEvidence> evidence =
                 evidence(item.get("evidence"), input, category == InterviewCategory.NOT_MINE);
-        if (keyPoints.isEmpty() || evidence.isEmpty()) {
+        if (evidence.isEmpty()) {
+            drops[3]++;
             return null;
         }
         InterviewQuestionType type = InterviewQuestionType.parse(string(item.get("type")));
@@ -234,17 +245,12 @@ public final class InterviewResponseParser {
         if (visible == null || lines == null) {
             return null;
         }
-        Matcher m = LINES.matcher(lines);
-        if (!m.matches()) {
-            return null;
-        }
-        int start = Integer.parseInt(m.group(1));
-        int end = m.group(2) == null ? start : Integer.parseInt(m.group(2));
-        if (start < 1 || start > end || end > visible) {
+        LineRange range = LineRange.parse(lines);
+        if (range == null || !range.within(visible)) {
             return null;
         }
         AnalysisFile file = input.orderedFiles().get(fileNo.asInt() - 1);
-        return new InterviewEvidence(file.getId(), file.getPath(), start, end);
+        return new InterviewEvidence(file.getId(), file.getPath(), range.start(), range.end());
     }
 
     public static List<Long> conceptIds(JsonNode node, Set<Long> allowed) {
