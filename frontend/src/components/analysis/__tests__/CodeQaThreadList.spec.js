@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import CodeQaThreadList from '@/components/analysis/CodeQaThreadList.vue'
 import panelSource from '@/components/analysis/CodeQaPanel.vue?raw'
+import listSource from '@/components/analysis/CodeQaThreadList.vue?raw'
 
 const items = [
   {
@@ -96,6 +97,14 @@ describe('CodeQaThreadList (WP-15 AC15·AC16)', () => {
     expect(mountList().find('[data-action="more-conversations"]').exists()).toBe(false)
   })
 
+  it('UX-7 목록을 못 불러오면 좁은 칸용 오류·다시 시도도 담는 칸 폭(@3xl)으로 보인다 (PR #564 Codex)', async () => {
+    const wrapper = mountList({ error: '대화 목록을 불러오지 못했어요.' })
+    const alert = wrapper.get('[data-error="threads"]')
+    expect(alert.classes()).toContain('@3xl:hidden')
+    await alert.get('[data-action="retry-threads"]').trigger('click')
+    expect(wrapper.emitted('retry')).toHaveLength(1)
+  })
+
   it('UX-7 선택 상자·행 목록 전환은 화면 폭이 아니라 CodeQaPanel 2단과 같은 담는 칸 폭(@3xl)이다 (PR #564 Codex)', () => {
     const wrapper = mountList()
     const select = wrapper.get('[data-control="thread-select"]').element.parentElement
@@ -105,5 +114,8 @@ describe('CodeQaThreadList (WP-15 AC15·AC16)', () => {
     expect(`${select.className} ${list.className}`).not.toMatch(/\blg:/)
     // 패널의 2단 기준과 같아야 좁은 오른쪽 패널(28rem)에서 선택 상자 + 한 칸이 된다
     expect(panelSource).toContain('@3xl:grid-cols-')
+    // 좁은 칸용 오류·다시 시도도 같은 기준이고, 보이기·숨기기를 화면 폭(lg:)으로 정하는 곳이 남지 않는다 (PR #564 Codex 2차)
+    expect(listSource).not.toMatch(/\blg:/)
+    expect(panelSource).not.toMatch(/\blg:/)
   })
 })

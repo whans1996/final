@@ -145,7 +145,7 @@ const when = formatMonthDayTime
     <!-- 좁은 화면은 행 목록이 숨으므로 에러와 다시 시도를 여기에 (Codex 리뷰) -->
     <div
       v-if="error"
-      class="flex flex-wrap items-center gap-2 lg:hidden"
+      class="flex flex-wrap items-center gap-2 @3xl:hidden"
       role="alert"
       data-error="threads"
     >
