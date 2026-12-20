@@ -160,7 +160,11 @@ async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
   await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=files`);
   const summarySel = '[data-section=file-detail] [data-paragraph=summary] [data-text=paragraph]';
   await page.locator('[data-file-id]').first().click();
-  // AU-1 AC30: AI 설명은 기본으로 펼쳐져 있다 ("내 말로 설명하기"는 그 아래 선택 칸)
+  // AU-1 AC30: AI 설명은 기본으로 펼쳐져 있다 ("내 말로 설명하기"는 그 아래 선택 칸).
+  // UX-7 AC56: 입문·주니어 내 분석은 해설 전에 "먼저 내 말로 써 보기 / 바로 보기"를 고른다 (분석마다 기억) → 시연은 바로 보기
+  const showExplain = page.locator('[data-section=explain-gate] [data-action=show-explain]');
+  await page.locator(`${summarySel}, [data-section=explain-gate] [data-action=show-explain]`).first().waitFor();
+  if (await showExplain.count()) await showExplain.first().click();
   await page.locator(summarySel).first().waitFor();
   const original = (await page.locator(summarySel).first().textContent()).trim();
   // AX-1 AC40: 수준 3칸은 머리 한 줄 바의 ▾ 안에 있다

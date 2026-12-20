@@ -2,7 +2,7 @@
 
 > 레인 `ux7a`(worktree `.claude/worktrees/ux7a`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-20 19:11 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UX-7-beginner-ux
+갱신: 2026-12-20 19:27 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UX-7-beginner-ux
 
 ## 현재 기능
 
@@ -10,7 +10,7 @@
 
 ## 진행
 - 7a~7e 구현 끝: 7a+7b 6020ad6 · 7d 카드 23e2a67·4232f52, 트랙·도움말·프롬프트 d9a3639 · 7c API 10030dd, 화면(학습 길 막대·탭 읽기/정리/풀기·AI에게 묻기 패널 `?ask=1`·파일 읽음·다음 파일·한 문항씩 퀴즈·대시보드/프로젝트/면접) 이 커밋 · 7e 58b9724
-- push fb11838 완료, PR 본문 Roadmap UX-7a~7e. contract-checker 경미 2건 f221e8d, Codex 2차 P2 4건(면접 주소 analysisId·방문자 퀴즈 available·제출 뒤 journey 갱신·묻기 초안 보존) c48cce9, Codex 3차 P2 2건(선별 해제 파일은 읽기 목표에서 뺌·퀴즈 방식 바꿔도 답 보존) 2d863cb, Codex 4차 P2 1건(한 문항씩 풀던 답 sessionStorage 초안·떠나기 확인) f985932, Codex 5차 P2 1건(프로젝트 목록 진행 중 분석 상태 3초 폴링) 이 커밋
+- push fb11838 완료, PR 본문 Roadmap UX-7a~7e. contract-checker 경미 2건 f221e8d, Codex 2차 P2 4건(면접 주소 analysisId·방문자 퀴즈 available·제출 뒤 journey 갱신·묻기 초안 보존) c48cce9, Codex 3차 P2 2건(선별 해제 파일은 읽기 목표에서 뺌·퀴즈 방식 바꿔도 답 보존) 2d863cb, Codex 4차 P2 1건(한 문항씩 풀던 답 sessionStorage 초안·떠나기 확인) f985932, Codex 5차 P2 1건(프로젝트 목록 진행 중 분석 상태 3초 폴링) cfbe9eb → **Codex COMPLETE(cfbe9eb)**. E2E 스모크 장면 3이 해설 고르기 단계(AC56)에서 멈춤 → 시연 스크립트가 "바로 보기"를 누르게 고침(이 커밋)
 - Codex 1차 P2 3건(투어=보이는 파일만, 개념 변경 재조회, ConceptDiagram subgraph) 이 커밋에 반영
 - 검증: FE 전체 4064개·ESLint·Prettier, BE 전체 `./gradlew test` 통과(12-20 17:4x)
 - 문서: 결정로그 7e 행, 화면설계서 UX-7 절, ERD V72~V75, conventions CONCEPT_007
