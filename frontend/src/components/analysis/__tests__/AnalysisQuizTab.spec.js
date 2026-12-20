@@ -383,6 +383,7 @@ describe('AnalysisQuizTab 푸는 방식 (UX-7 AC59·AC60)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     localStorage.removeItem('vibenote.quizMode')
+    sessionStorage.clear() // 한 문항씩 풀던 답 초안이 다음 테스트로 넘어가지 않게
     quizzesApi.fetchQuizAttempts.mockResolvedValue([])
   })
   afterEach(() => localStorage.removeItem('vibenote.quizMode'))

@@ -3,7 +3,13 @@
 // 정답·해설은 제출 응답에만 있다(GET 퀴즈는 정답을 담지 않는다). 그래서 문항마다 따로 제출하지 않고(풀이 기록·챌린지가
 // 문항 수만큼 늘어난다) 마지막 문항 뒤 기존 제출 API(submitQuizAttempt)를 한 번 부르고, 정답·해설·근거 코드를 문항마다 차례로 보인다.
 // 결과 끝에는 "틀린 n문항만 다시 풀기"(AC60)가 있어, 그 문항만 한 문항씩 다시 풀고 partial로 제출한다 (WP-7 AC16과 같은 API).
-import { computed, ref } from 'vue'
+// 제출 전 답·확신·지금 문항은 sessionStorage vibenote.quizOne.{회원 id}.{quizId}에 두어 화면을 떠났다 와도(탭을 바꿔도) 이어 풀고,
+// 답을 하나라도 고른 채 다른 화면으로 가면 확인창을 띄운다 (전체 풀이 화면 QuizView AC17과 같은 보호, PR #561 Codex).
+import { computed, ref, watch } from 'vue'
+import { getActivePinia } from 'pinia'
+import { useAuthStore } from '@/stores/auth'
+import { useLeaveGuard } from '@/composables/useLeaveGuard'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { submitQuizAttempt } from '@/api/quizzes'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -58,6 +64,68 @@ const wrongIds = computed(() =>
   (attempt.value?.results ?? []).filter((r) => !r.correct).map((r) => r.questionId),
 )
 
+// ── 풀던 답 보존 ──
+// 같은 브라우저를 다른 계정이 쓰면 섞이지 않게 회원 id로 나눈다 (QuizView와 같은 규칙. 전체 풀이 화면과는 답 형식이 달라 키를 나눈다)
+const auth = getActivePinia() ? useAuthStore() : null
+const storageKey = `vibenote.quizOne.${auth?.user?.id ?? 0}.${props.quiz.quizId}`
+function saveDraft() {
+  if (phase.value !== 'answer') return
+  try {
+    if (Object.keys(answers.value).length === 0) sessionStorage.removeItem(storageKey)
+    else
+      sessionStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          answers: answers.value,
+          confident: confident.value,
+          index: index.value,
+          onlyIds: onlyIds.value ? [...onlyIds.value] : null,
+        }),
+      )
+  } catch {
+    // 저장소를 못 쓰면 보존만 빠진다
+  }
+}
+function clearDraft() {
+  try {
+    sessionStorage.removeItem(storageKey)
+  } catch {
+    // 무시
+  }
+}
+function restoreDraft() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null')
+    if (!saved) return
+    const ids = new Set(props.quiz.questions.map((q) => q.id))
+    const keep = (map) =>
+      Object.fromEntries(Object.entries(map ?? {}).filter(([id]) => ids.has(Number(id))))
+    answers.value = keep(saved.answers)
+    confident.value = keep(saved.confident)
+    const only = (saved.onlyIds ?? []).filter((id) => ids.has(id))
+    onlyIds.value = only.length > 0 ? new Set(only) : null
+    const at = Number(saved.index)
+    index.value = Number.isInteger(at) && at >= 0 && at < questions.value.length ? at : 0
+  } catch {
+    // 깨진 값은 무시한다
+  }
+}
+restoreDraft()
+watch([answers, confident, index], saveDraft)
+
+/** 하나라도 답했고 제출 전이면 다른 화면으로 떠날 때 묻는다 */
+const dirty = computed(
+  () => phase.value === 'answer' && questions.value.some((q) => answers.value[q.id] !== undefined),
+)
+const { open: leaveOpen, stay, leave } = useLeaveGuard(dirty)
+const LEAVE_QUIZ = {
+  title: '푼 답이 사라질 수 있어요',
+  message: '제출하지 않고 떠나면 고른 답은 이 브라우저 탭에만 잠시 남아요.',
+  confirmLabel: '떠나기',
+  cancelLabel: '머물기',
+  initialFocus: 'cancel',
+}
+
 function choose(index) {
   answers.value = { ...answers.value, [current.value.id]: index }
 }
@@ -94,6 +162,7 @@ async function submit() {
       : await submitQuizAttempt(props.quiz.quizId, payload)
     if (!req.isCurrent()) return
     attempt.value = result
+    clearDraft()
     phase.value = 'review'
     index.value = 0
     emit('submitted', { attempt: result, partial: partial.value })
@@ -114,6 +183,7 @@ function restart(ids = null) {
   submitting.value = false
   submitError.value = ''
   attempt.value = null
+  clearDraft()
   answers.value = {}
   confident.value = {}
   onlyIds.value = ids ? new Set(ids) : null
@@ -208,5 +278,6 @@ function restart(ids = null) {
         </button>
       </div>
     </div>
+    <ConfirmDialog v-model:open="leaveOpen" v-bind="LEAVE_QUIZ" @confirm="leave" @cancel="stay" />
   </section>
 </template>

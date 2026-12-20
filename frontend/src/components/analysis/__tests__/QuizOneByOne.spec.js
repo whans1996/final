@@ -60,9 +60,37 @@ beforeEach(() => {
     reviewAdded: [{ conceptId: 5, planDate: '2026-12-21' }],
   })
 })
-afterEach(() => wrapper?.unmount())
+afterEach(() => {
+  wrapper?.unmount()
+  sessionStorage.clear()
+})
 
 describe('QuizOneByOne (UX-7 AC59·AC60)', () => {
+  it('UX-7 AC59 제출 전에 떠났다 돌아오면 고른 답과 지금 문항으로 이어 풀고, 제출하면 초안을 지운다 (PR #561 Codex)', async () => {
+    mountOne()
+    await pick(0)
+    await next()
+    await pick(1)
+    wrapper.unmount()
+
+    mountOne()
+    expect(wrapper.get('[data-message="one-progress"]').text()).toContain('2 / 3')
+    expect(wrapper.find('[data-question] input[value="1"]').element.checked).toBe(true)
+    await wrapper.get('[data-action="one-prev"]').trigger('click')
+    expect(wrapper.find('[data-question] input[value="0"]').element.checked).toBe(true)
+
+    await next()
+    await next()
+    await pick(2)
+    await next()
+    expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledWith(3, [
+      { questionId: 21, selectedIndex: 0, confident: false },
+      { questionId: 22, selectedIndex: 1, confident: false },
+      { questionId: 23, selectedIndex: 2, confident: false },
+    ])
+    expect(Object.keys(sessionStorage).filter((k) => k.startsWith('vibenote.quizOne.'))).toEqual([])
+  })
+
   it('UX-7 AC59 한 번에 한 문항만 보이고, 답을 골라야 다음으로 간다', async () => {
     mountOne()
 
