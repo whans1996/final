@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
+import { useAuthStore } from '@/stores/auth'
 
 vi.mock('@/api/analyses', () => ({
   fetchJourney: vi.fn(),
@@ -62,5 +64,38 @@ describe('useJourney (UX-7 AC49·AC50)', () => {
     const a = useJourney(9)
     await a.load()
     expect(a.journey.value).toBeNull()
+  })
+
+  it('AC51 진행은 회원마다 따로 두고, 로그아웃하면 이전 회원 진행을 보이지도 묻지도 않는다 (PR #561 Codex)', async () => {
+    setActivePinia(createPinia())
+    const auth = useAuthStore()
+    try {
+      auth.setSession({
+        accessToken: 'a',
+        user: { id: 1, nickname: 'a', level: 'BEGINNER', role: 'USER' },
+      })
+      fetchJourney.mockResolvedValueOnce(base({ read: { ...base().read, readFileIds: [5] } }))
+      const j = useJourney(7)
+      await loadJourney(7)
+      expect(j.isRead(5)).toBe(true)
+
+      auth.clear()
+      await nextTick()
+      expect(j.journey.value).toBeNull()
+      expect(await loadJourney(7)).toBeNull()
+      expect(fetchJourney).toHaveBeenCalledTimes(1)
+
+      auth.setSession({
+        accessToken: 'b',
+        user: { id: 2, nickname: 'b', level: 'BEGINNER', role: 'USER' },
+      })
+      fetchJourney.mockResolvedValueOnce(base())
+      expect(j.journey.value).toBeNull()
+      await loadJourney(7)
+      expect(j.isRead(5)).toBe(false)
+      expect(fetchJourney).toHaveBeenCalledTimes(2)
+    } finally {
+      setActivePinia(undefined)
+    }
   })
 })

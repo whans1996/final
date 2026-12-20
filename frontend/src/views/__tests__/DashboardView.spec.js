@@ -16,6 +16,7 @@ import * as jobsApi from '@/api/jobs'
 import * as careerApi from '@/api/career'
 import { jobMap, jobs } from '@/components/job/__tests__/fixtures'
 import { resetJourneys } from '@/composables/useJourney'
+import { useAuthStore } from '@/stores/auth'
 
 vi.mock('@/api/reviewPlans')
 vi.mock('@/api/analyses')
@@ -113,7 +114,14 @@ function careerReadiness(partial = {}) {
 }
 
 async function mountView(path = '/dashboard') {
-  const mounted = await mountAt(DashboardView, path)
+  // 대시보드는 회원 화면이다 (학습 길 진행은 회원별로만 묻는다)
+  const mounted = await mountAt(DashboardView, path, {
+    beforeNavigate: () =>
+      useAuthStore().setSession({
+        accessToken: 'access-1',
+        user: { id: 1, nickname: '코딩초보', level: 'JUNIOR', role: 'USER' },
+      }),
+  })
   await flushPromises()
   return mounted
 }

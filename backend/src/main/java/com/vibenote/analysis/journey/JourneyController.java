@@ -1,9 +1,13 @@
 package com.vibenote.analysis.journey;
 
 import com.vibenote.analysis.AnalysisApiDocs;
+import com.vibenote.analysis.AnalysisViewer;
+import com.vibenote.analysis.share.ShareTokens;
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -14,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /** UX-7 AC49~AC51 분석 학습 길(읽기·정리·풀기·말하기) 진행. 볼 수 있는 분석이면 누구나, 진행은 요청한 회원 기준이다. */
@@ -24,6 +29,9 @@ public class JourneyController {
     private static final String PATH = "/api/analyses/{id:\\d+}/journey";
 
     private final JourneyService service;
+
+    private static final String SHARE_TOKEN_DESC =
+            "비밀 링크 토큰. 비밀 링크로 연 남의 비공개 분석이면 함께 보내 그 회원의 진행으로 보고 남긴다";
 
     public JourneyController(JourneyService service) {
         this.service = service;
@@ -45,8 +53,12 @@ public class JourneyController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping(PATH)
     public JourneyResponse getJourney(
-            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        return service.get(user.id(), id);
+            @AuthenticationPrincipal AuthUser user,
+            @Parameter(in = ParameterIn.HEADER, description = SHARE_TOKEN_DESC)
+                    @RequestHeader(value = ShareTokens.HEADER, required = false)
+                    String shareToken,
+            @PathVariable long id) {
+        return service.get(AnalysisViewer.of(user, shareToken), id);
     }
 
     @Operation(summary = "지도 투어 완료", description = "코드 지도 따라 읽기를 끝냈다고 남긴다. 여러 번 불러도 처음 시각을 둔다.")
@@ -61,8 +73,12 @@ public class JourneyController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PutMapping(PATH + "/tour")
     public JourneyResponse completeTour(
-            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        return service.markTour(user.id(), id);
+            @AuthenticationPrincipal AuthUser user,
+            @Parameter(in = ParameterIn.HEADER, description = SHARE_TOKEN_DESC)
+                    @RequestHeader(value = ShareTokens.HEADER, required = false)
+                    String shareToken,
+            @PathVariable long id) {
+        return service.markTour(AnalysisViewer.of(user, shareToken), id);
     }
 
     @Operation(summary = "파일 읽음 표시", description = "read=true면 읽음, false면 취소. 여러 번 불러도 결과가 같다.")
@@ -82,9 +98,12 @@ public class JourneyController {
     @PutMapping(PATH + "/files/{fileId:\\d+}")
     public JourneyResponse markFileRead(
             @AuthenticationPrincipal AuthUser user,
+            @Parameter(in = ParameterIn.HEADER, description = SHARE_TOKEN_DESC)
+                    @RequestHeader(value = ShareTokens.HEADER, required = false)
+                    String shareToken,
             @PathVariable long id,
             @PathVariable long fileId,
             @Valid @RequestBody JourneyFileRequest request) {
-        return service.markFile(user.id(), id, fileId, request.read());
+        return service.markFile(AnalysisViewer.of(user, shareToken), id, fileId, request.read());
     }
 }

@@ -17975,6 +17975,14 @@
         "description" : "읽기(지도 투어·읽는 순서 파일), 정리(이 분석 개념 카드 읽기), 풀기(퀴즈), 말하기(면접 질문 답, 분석 주인만)의 진행과 다음 할 일 하나. 남의 공개·공유 분석은 요청한 회원의 진행이다.",
         "operationId" : "getJourney",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰. 비밀 링크로 연 남의 비공개 분석이면 함께 보내 그 회원의 진행으로 보고 남긴다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -18024,6 +18032,14 @@
         "description" : "read=true면 읽음, false면 취소. 여러 번 불러도 결과가 같다.",
         "operationId" : "markFileRead",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰. 비밀 링크로 연 남의 비공개 분석이면 함께 보내 그 회원의 진행으로 보고 남긴다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -18101,6 +18117,14 @@
         "description" : "코드 지도 따라 읽기를 끝냈다고 남긴다. 여러 번 불러도 처음 시각을 둔다.",
         "operationId" : "completeTour",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰. 비밀 링크로 연 남의 비공개 분석이면 함께 보내 그 회원의 진행으로 보고 남긴다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,

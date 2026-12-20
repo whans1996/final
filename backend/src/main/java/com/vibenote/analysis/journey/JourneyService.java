@@ -37,8 +37,8 @@ public class JourneyService {
     }
 
     @Transactional(readOnly = true)
-    public JourneyResponse get(long userId, long analysisId) {
-        AnalysisViewer viewer = AnalysisViewer.member(userId);
+    public JourneyResponse get(AnalysisViewer viewer, long analysisId) {
+        long userId = viewer.userId();
         AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
         boolean owner = viewer.isOwnerOf(analysis.getUserId());
 
@@ -48,13 +48,19 @@ public class JourneyService {
         order.keySet().retainAll(new HashSet<>(mapper.findSelectedFileIds(analysisId)));
         List<Long> readIds = mapper.findReadFileIds(userId, analysisId);
         Set<Long> readSet = new HashSet<>(readIds);
-        int readInOrder = (int) order.keySet().stream().filter(readSet::contains).count();
+        // 목표는 읽는 순서 앞 최대 3개(AC49). 뒤쪽 파일을 읽어도 앞 핵심 파일을 건너뛰지 않게 그 3개만 센다 (PR #561 Codex)
+        Map<Long, String> goalFiles = new LinkedHashMap<>();
+        for (Map.Entry<Long, String> e : order.entrySet()) {
+            if (goalFiles.size() >= READ_GOAL) break;
+            goalFiles.put(e.getKey(), e.getValue());
+        }
+        int readInGoal = (int) goalFiles.keySet().stream().filter(readSet::contains).count();
         boolean tourDone = mapper.findTourDoneAt(userId, analysisId) != null;
-        int readGoal = Math.min(READ_GOAL, order.size());
-        boolean readDone = tourDone && readInOrder >= readGoal;
+        int readGoal = goalFiles.size();
+        boolean readDone = tourDone && readInGoal >= readGoal;
         JourneyResponse.Read read =
                 new JourneyResponse.Read(
-                        tourDone, readInOrder, order.size(), readGoal, readIds, readDone);
+                        tourDone, readInGoal, order.size(), readGoal, readIds, readDone);
 
         // 정리
         List<ConceptMark> concepts = mapper.findConcepts(userId, analysisId);
@@ -88,7 +94,7 @@ public class JourneyService {
                 organize,
                 solve,
                 speak,
-                next(read, order, readSet, organize, concepts, solve, speak));
+                next(read, goalFiles, readSet, organize, concepts, solve, speak));
     }
 
     /** 다음 할 일: 앞 단계부터 마치지 않은 첫 단계의 첫 대상 */
@@ -130,18 +136,20 @@ public class JourneyService {
 
     /** AC50 투어 완료 (멱등). 볼 수 없는 분석이면 ANALYSIS_404 */
     @Transactional
-    public JourneyResponse markTour(long userId, long analysisId) {
-        analysisService.checkViewable(AnalysisViewer.member(userId), analysisId);
-        mapper.markTour(userId, analysisId, LocalDateTime.now(clock));
-        return get(userId, analysisId);
+    public JourneyResponse markTour(AnalysisViewer viewer, long analysisId) {
+        analysisService.checkViewable(viewer, analysisId);
+        mapper.markTour(viewer.userId(), analysisId, LocalDateTime.now(clock));
+        return get(viewer, analysisId);
     }
 
     /** AC50 파일 읽음·취소 (멱등). 볼 수 없는 파일이면 ANALYSIS_404·ANALYSIS_001 */
     @Transactional
-    public JourneyResponse markFile(long userId, long analysisId, long fileId, boolean read) {
-        analysisService.findViewableFile(AnalysisViewer.member(userId), analysisId, fileId);
+    public JourneyResponse markFile(
+            AnalysisViewer viewer, long analysisId, long fileId, boolean read) {
+        analysisService.findViewableFile(viewer, analysisId, fileId);
+        long userId = viewer.userId();
         if (read) mapper.markFileRead(userId, analysisId, fileId, LocalDateTime.now(clock));
         else mapper.unmarkFileRead(userId, fileId);
-        return get(userId, analysisId);
+        return get(viewer, analysisId);
     }
 }

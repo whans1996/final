@@ -542,12 +542,22 @@ export function fetchJourney(id, { signal } = {}) {
 
 /** 코드 지도 따라 읽기를 끝냈다고 남긴다 (멱등). 바뀐 진행을 돌려준다 */
 export function completeJourneyTour(id) {
-  return http.put(`/analyses/${id}/journey/tour`).then((res) => res.data)
+  return http
+    .put(`/analyses/${id}/journey/tour`, null, { headers: shareHeaders(id) })
+    .then((res) => res.data)
 }
 
 /** 파일 읽음(read=true)·취소(false). 볼 수 없는 파일이면 404 ANALYSIS_001. 바뀐 진행을 돌려준다 */
 export function markJourneyFile(id, fileId, read) {
-  return http.put(`/analyses/${id}/journey/files/${fileId}`, { read }).then((res) => res.data)
+  return http
+    .put(`/analyses/${id}/journey/files/${fileId}`, { read }, { headers: shareHeaders(id) })
+    .then((res) => res.data)
+}
+
+/** 비밀 링크로 연 분석이면 학습 길 쓰기(PUT)에도 토큰을 붙인다 (GET은 http가 붙인다) */
+function shareHeaders(id) {
+  const token = shareTokenOf(id)
+  return token ? { [SHARE_TOKEN_HEADER]: token } : undefined
 }
 
 // ── 실무 수준으로 고쳐 보기 (UX-7 AC89), 포트폴리오 Markdown (AC90). 규칙으로 만들고 AI를 쓰지 않는다 ──

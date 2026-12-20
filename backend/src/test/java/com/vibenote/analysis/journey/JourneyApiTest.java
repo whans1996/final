@@ -1,10 +1,12 @@
 package com.vibenote.analysis.journey;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import com.vibenote.common.IntegrationTestBase;
 import com.vibenote.common.TestBlobs;
 import com.vibenote.common.TestProjects;
@@ -177,6 +179,75 @@ class JourneyApiTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.read.readFiles").value(2))
                 .andExpect(jsonPath("$.next.kind").value("FILE"))
                 .andExpect(jsonPath("$.next.targetId").value(s[3]));
+    }
+
+    @Test
+    void UX7_AC49_읽기_완료는_읽는_순서_앞_3개로만_보고_다음_파일도_그_안에서_고른다() throws Exception {
+        long me = user("j49f");
+        long[] s = setup(me, false);
+        mockMvc.perform(put(PATH + "/tour", s[0]).header("Authorization", bearer(me)))
+                .andExpect(status().isOk());
+        // 순서 A·B·C·D 중 뒤 셋(B·C·D)만 읽어도 앞 3개(A·B·C) 중 A가 남아 읽기는 끝나지 않는다 (PR #561 Codex)
+        for (long f : new long[] {s[2], s[3], s[4]}) {
+            mockMvc.perform(
+                            put(PATH + "/files/{fileId}", s[0], f)
+                                    .header("Authorization", bearer(me))
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content("{\"read\":true}"))
+                    .andExpect(status().isOk());
+        }
+        mockMvc.perform(get(PATH, s[0]).header("Authorization", bearer(me)))
+                .andExpect(jsonPath("$.read.readFiles").value(2))
+                .andExpect(jsonPath("$.read.goal").value(3))
+                .andExpect(jsonPath("$.read.done").value(false))
+                .andExpect(jsonPath("$.next.kind").value("FILE"))
+                .andExpect(jsonPath("$.next.targetId").value(s[1]));
+    }
+
+    @Test
+    void UX7_AC51_비밀_링크로_연_남의_비공개_분석도_토큰을_보내면_진행을_보고_남긴다() throws Exception {
+        long owner = user("j51so");
+        long other = user("j51sx");
+        long[] s = setup(owner, false);
+        String json =
+                mockMvc.perform(
+                                post("/api/analyses/{id}/share-links", s[0])
+                                        .header("Authorization", bearer(owner))
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content("{\"expiresInDays\":7}"))
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        String token = JsonPath.read(json, "$.token");
+
+        // 토큰 없이는 볼 수 없다
+        mockMvc.perform(get(PATH, s[0]).header("Authorization", bearer(other)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(
+                        get(PATH, s[0])
+                                .header("Authorization", bearer(other))
+                                .header("X-Share-Token", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.read.tourDone").value(false));
+        mockMvc.perform(
+                        put(PATH + "/tour", s[0])
+                                .header("Authorization", bearer(other))
+                                .header("X-Share-Token", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.read.tourDone").value(true));
+        mockMvc.perform(
+                        put(PATH + "/files/{fileId}", s[0], s[1])
+                                .header("Authorization", bearer(other))
+                                .header("X-Share-Token", token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"read\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.read.readFileIds[0]").value(s[1]));
+        // 주인 진행에는 섞이지 않는다
+        mockMvc.perform(get(PATH, s[0]).header("Authorization", bearer(owner)))
+                .andExpect(jsonPath("$.read.tourDone").value(false))
+                .andExpect(jsonPath("$.read.readFileIds.length()").value(0));
     }
 
     @Test
