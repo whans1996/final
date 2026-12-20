@@ -131,7 +131,7 @@
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC41 | 회원 옆 메뉴(≥640)·더보기 드로어·명령창 | 그릴 때 | 대시보드(묶음 이름 없음) 아래 네 묶음이다. **내 프로젝트**: 내 프로젝트(분석·학습) · 분석 요청 · 팀 · 개념 카드. **복습**: 오늘 복습 · 오답 노트(`/review?tab=wrong`). **면접 준비**: 면접 질문(`/interview`) · 포트폴리오·자소서(`/interview?tab=cover-letter`). **둘러보기**: 커뮤니티 · 공개 분석 · 소식 · 챌린지 |
+| AC41 | 회원 옆 메뉴(≥640)·더보기 드로어·명령창 | 그릴 때 | 대시보드(묶음 이름 없음) 아래 네 묶음이다. **내 프로젝트**: 내 프로젝트(분석·학습) · 분석 요청 · 팀 · 개념 카드. **복습**: 오늘 복습 · 오답 노트(`/review?tab=wrong`). **면접 준비**: 면접 질문(`/interview`) · 포트폴리오·자소서(`/interview?tab=cover-letter`). 면접 준비 홈(`InterviewHomeView`)은 받은 `tab`(`ProjectInterviewView`가 받는 `pitch`·`cover-letter`만, 그 밖의 값은 버림)을 프로젝트 링크(`project-interview`)의 query로 그대로 넘겨서, 프로젝트를 고르면 그 탭이 열린다(테스트: `?tab=cover-letter`로 홈을 열고 프로젝트를 누르면 자소서 탭). 쿼리가 붙은 메뉴 항목(오답 노트·포트폴리오·자소서)은 주소의 `tab`이 같을 때만 현재 항목(`aria-current`)이고, 그때 같은 경로의 쿼리 없는 항목(오늘 복습·면접 질문)은 현재 항목이 아니다 **둘러보기**: 커뮤니티 · 공개 분석 · 소식 · 챌린지 |
 | AC42 | 지금 있는 메뉴 항목·route는 | 바꾼 뒤 | 하나도 없어지지 않는다(테스트: 바꾸기 전 `meta.nav` 항목 목록 ⊆ 바꾼 뒤 메뉴·탭 줄·명령창 항목). 주소는 그대로이고 묶음·이름·순서만 바뀐다 |
 | AC43 | 640 미만 하단 탭 | 그릴 때 | 대시보드 · 내 프로젝트 · 복습 · 면접 준비 4개(카드는 드로어의 내 프로젝트 묶음으로) |
 | AC44 | 비회원 윗메뉴 | 그릴 때 | 샘플 체험 · 개념 카드 · 둘러보기(커뮤니티·공개 분석·챌린지) · 로그인·회원가입. 지금 `guestGroup` 규칙을 새 묶음 key로 옮긴다 |
@@ -262,7 +262,7 @@
 
 ### 3.5 확인 문제 제출 (기존)
 
-- `POST /api/quizzes/{quizId}/attempts` `{ "answers": [{ "questionId": 901, "choiceIndex": 0 }, { "questionId": 902, "choiceIndex": 1 }, { "questionId": 903, "choiceIndex": 0 }], "partial": true }` — 응답의 `results[]`(`questionId`·정답 여부·해설·근거)는 지금 형식 그대로. 필드 이름은 기존 `QuizAttemptRequest`·`QuizAnswerRequest`를 따른다
+- `POST /api/quizzes/{quizId}/attempts` `{ "answers": [{ "questionId": 901, "selectedIndex": 0 }, { "questionId": 902, "selectedIndex": 1 }, { "questionId": 903, "selectedIndex": 0 }], "partial": true }` — 응답의 `results[]`(`questionId`·정답 여부·해설·근거)는 지금 형식 그대로. 필드 이름은 기존 `QuizAttemptRequest`·`QuizAnswerRequest`를 따른다
 
 ### 3.6 `POST /api/analyses/{id}/flow-units/{unitId}/self-explanations`
 
@@ -333,7 +333,7 @@
 | 화면/라우트 | 새 route 없음. `/analyses/:id`(흐름 목록) · `/analyses/:id?flow=42`(흐름 하나) · `?view=classic`(되돌리기). router 파일은 C만 고친다 |
 | B 컴포넌트 (새) | `components/analysis/flow/FlowUnitHome.vue`(한눈에 + 목록 + 한 문장), `FlowGlance.vue`, `FlowUnitRow.vue`, `FlowUnitView.vue`(4단계 틀), `FlowStageSteps.vue`(읽기 → 확인 → 내 말로 → 면접 진행 표시), `FlowReadStep.vue`, `FlowCheckStep.vue`, `FlowExplainStep.vue`, `FlowInterviewStep.vue`, `FlowToolsBar.vue`(보조 도구) |
 | B 고침 | `views/AnalysisDetailView.vue`(분기·`?flow`·`?view`), `components/analysis/AnalysisQuizTab.vue`·`QuizOneByOne.vue`(흐름 묶음), `components/quiz/QuizQuestion.vue`·`WrongNoteItem.vue`(PREDICT_NEXT), `components/analysis/AnalysisFilesTab.vue`(전체 해설 배지), `views/interview/ProjectInterviewView.vue`(흐름 칩), `scripts/lib/demo/scenes.mjs` |
-| C 컴포넌트 | 새 `components/common/MoreText.vue`, `utils/tagline.js`. 고침: `utils/navItems.js`, `components/shell/*`(AppSidebar·NavDrawer·bottomTabs·CommandPalette 항목), `layouts/AppShell.vue`·`GuestShell.vue`, `router/routes/*.js`(**`meta.nav`만**), `utils/commandItems.js`, `utils/journeyNext.js`, `views/landing/**`, `views/dashboard/DashboardView.vue`(문구·MoreText만), `views/AnalysisRequestView.vue`(안내 문단만), `views/reviewplan/ReviewHubView.vue`(안내만), `views/interview/InterviewHomeView.vue`(안내만), `views/help/HelpStartView.vue`, `index.html`, `README.md` 첫 줄 |
+| C 컴포넌트 | 새 `components/common/MoreText.vue`, `utils/tagline.js`. 고침: `utils/navItems.js`, `components/shell/*`(AppSidebar·NavDrawer·bottomTabs·CommandPalette 항목), `layouts/AppShell.vue`·`GuestShell.vue`, `router/routes/*.js`(**`meta.nav`만**), `utils/commandItems.js`, `utils/journeyNext.js`, `views/landing/**`, `views/dashboard/DashboardView.vue`(문구·MoreText만), `views/AnalysisRequestView.vue`(안내 문단만), `views/reviewplan/ReviewHubView.vue`(안내만), `views/interview/InterviewHomeView.vue`(안내 문단 + 프로젝트 링크에 `tab` 쿼리 넘기기, AC41), `views/help/HelpStartView.vue`, `index.html`, `README.md` 첫 줄 |
 | store | 새 store 없음. 흐름 화면은 지역 상태 + `useLatestRequest` |
 | API 함수 (B) | `src/api/analyses.js`: `fetchFlowUnits()`, `fetchFlowUnit()`, `startFlowUnits()`, `markFlowUnitRead()`, `requestFlowSelfExplanation()`, `fetchFlowSelfExplanations()`. 문항 제출·면접 답은 기존 함수 |
 | 상태별 UI | 목록: 골격 / PENDING·RUNNING 진행 줄 / NONE·OFF·CLASSIC → 지금 화면 / 에러 → 지금 화면 + 작은 안내. 흐름: 단계별 빈 상태(문항 0개, 질문 0개), 비주인 잠금 문구, PENDING 점(동작 줄이기면 정지), FAILED "다시 시도", 429 한도 문구 |
@@ -418,7 +418,7 @@
 | AC23~AC34 | `flow/__tests__/*.spec.js`(Vitest), `AnalysisDetailView.spec.js`(`?flow`·`?view=classic`·CLASSIC·OFF·NONE·에러 분기) |
 | AC35~AC38 | `QuizQuestion.spec.js`·`WrongNoteItem.spec.js`(PREDICT_NEXT), `AnalysisFilesTab.spec.js`, `ProjectInterviewView.spec.js`, `ResultHeaderBar.spec.js`(C의 `journeyNext.js` 머지 전에는 mock) |
 | AC39·AC40 | ui-verifier(1440·375 × 라이트·다크), `demo.mjs --ci` |
-| AC41~AC44 | `navItems.spec.js`(네 묶음·항목 보존 집합 비교), `AppSidebar.spec.js`·`NavDrawer.spec.js`·`AppBottomTabs.spec.js`·`CommandPalette.spec.js`, `routes.spec.js` |
+| AC41~AC44 | `navItems.spec.js`(네 묶음·항목 보존 집합 비교·쿼리 항목 현재 표시), `InterviewHomeView.spec.js`(`tab` 넘기기), `AppSidebar.spec.js`·`NavDrawer.spec.js`·`AppBottomTabs.spec.js`·`CommandPalette.spec.js`, `routes.spec.js` |
 | AC45~AC48 | `MoreText.spec.js`, `tagline.spec.js`(각 위치 문구 일치), `LandingSteps.spec.js`, `journeyNext.spec.js`, `DashboardView.spec.js`(이어서 하기가 흐름 단원으로) |
 | AC49·AC50 | PR 본문 확인, ui-verifier |
 | 계약 | contract-checker: 3절 ↔ `openapi.json` ↔ `src/api/analyses.js` (B가 A 머지 뒤) |
