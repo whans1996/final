@@ -2,7 +2,7 @@
 
 > 레인 `ux7a`(worktree `.claude/worktrees/ux7a`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-20 21:32 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-563-ux7-ui-fixes
+갱신: 2026-12-20 21:55 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-563-ux7-ui-fixes
 
 ## 현재 기능
 
@@ -17,7 +17,7 @@
   - `JourneyBar.vue` read.goal 0이면 "지도 따라 읽기"만 (+ `JourneyBar.spec`). FE 테스트 797개 통과
 
 ## 바로 다음 할 일
-1. `git push -u origin feature/issue-563-ux7-ui-fixes`(백그라운드) → PR(base develop, 본문 `Closes #563`, 설명 `.harness/pr-issue-563.md`)
+1. push 결과 확인(`.harness/i563-push.log`. 첫 push는 pre-push FE에서 `ProjectInterviewView.spec.js` AC66이 부하로 흔들려 거부 → `vi.waitFor`로 고쳐 커밋 뒤 다시 push 중) → `gh pr create --base develop --body-file .harness/pr-issue-563.md`(`Closes #563`)
 2. `node scripts/codex-review.mjs <PR> --request --wait --status` → 지적 반영, `gh pr checks <PR>`
 3. CI 초록·Codex COMPLETE면 사람 머지 요청. 머지 뒤 `node scripts/lane.mjs done ux7a`로 레인 정리(사람 승인)
 
