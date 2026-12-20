@@ -344,7 +344,7 @@ public class QuizGenerator {
         Map<Integer, QuizCheck.Rewrite> rewrites = outcome.get().rewrites();
         long longest = questions.stream().filter(QuizCheck::rewritable).count();
         if (longest > 0) {
-            // #559: 정답만 길던 문항 중 오답을 다시 써서 고친 수 (나머지는 그대로 남는다)
+            // #559: 정답만 길던 문항 중 오답을 다시 쓴 수 (재점검 전)
             log.info(
                     "분석 {} 퀴즈 점검: 정답이 가장 긴 문항 {}개 중 {}개의 오답을 다시 씀",
                     analysis.getId(),
@@ -359,10 +359,66 @@ public class QuizGenerator {
                     removed.size(),
                     removed);
         }
-        return new Result(
-                QuizCheck.keep(QuizCheck.apply(questions, rewrites), removed.keySet()),
-                removed.size(),
-                false);
+        List<GeneratedQuestion> rewritten =
+                rewrites.isEmpty()
+                        ? questions
+                        : recheck(analysis, projectName, input, questions, rewrites);
+        return new Result(QuizCheck.keep(rewritten, removed.keySet()), removed.size(), false);
+    }
+
+    /**
+     * 다시 쓴 오답이 정답과 같은 말이 되지 않았는지 다시 쓴 문항만 한 번 더 점검한다 (#559, promptEval에서 10개 중 1개가 정답과 같은 뜻이 됨).
+     * {@code UNIQUE}가 아니거나 판정이 없으면 그 문항은 원래 보기로 돌리고, 점검 호출이 실패하면 모두 원래 보기로 돌린다. 문항은 빼지 않는다.
+     */
+    private List<GeneratedQuestion> recheck(
+            Analysis analysis,
+            String projectName,
+            QuizPrompts.Input input,
+            List<GeneratedQuestion> questions,
+            Map<Integer, QuizCheck.Rewrite> rewrites) {
+        List<Integer> numbers = rewrites.keySet().stream().sorted().toList();
+        List<GeneratedQuestion> applied = QuizCheck.apply(questions, rewrites);
+        List<GeneratedQuestion> subset = numbers.stream().map(n -> applied.get(n - 1)).toList();
+        String prompt =
+                templates.render(
+                        LlmStage.QUIZ_CHECK,
+                        Map.of(
+                                "stack",
+                                ExplainPrompts.stack(analysis.getStackSummary()),
+                                "projectName",
+                                projectName,
+                                "questions",
+                                QuizCheck.questions(subset),
+                                "files",
+                                input.files()));
+        Optional<Map<Integer, String>> verdicts;
+        try {
+            verdicts =
+                    LlmJsonCall.call(
+                            llm,
+                            request(LlmStage.QUIZ_CHECK, analysis, prompt),
+                            root -> QuizCheck.rejected(root, subset.size()));
+        } catch (BusinessException | LlmUnavailableException e) {
+            log.warn("분석 {} 퀴즈 점검: 다시 쓴 오답 재점검 실패로 원래 보기 유지", analysis.getId());
+            return questions;
+        }
+        if (verdicts.isEmpty()) {
+            log.warn("분석 {} 퀴즈 점검: 다시 쓴 오답 재점검 형식 오류로 원래 보기 유지", analysis.getId());
+            return questions;
+        }
+        Map<Integer, QuizCheck.Rewrite> kept = new HashMap<>();
+        for (int i = 0; i < numbers.size(); i++) {
+            if (!verdicts.get().containsKey(i + 1)) {
+                kept.put(numbers.get(i), rewrites.get(numbers.get(i)));
+            }
+        }
+        log.info(
+                "분석 {} 퀴즈 점검: 다시 쓴 오답 {}개 중 {}개 유지 (나머지는 원래 보기) {}",
+                analysis.getId(),
+                rewrites.size(),
+                kept.size(),
+                verdicts.get());
+        return QuizCheck.apply(questions, kept);
     }
 
     private static LlmRequest request(LlmStage stage, Analysis analysis, String prompt) {
