@@ -4,7 +4,7 @@ import TeamListView from '@/views/team/TeamListView.vue'
 import * as teamsApi from '@/api/teams'
 import { authGuard, routes } from '@/router'
 import { useAuthStore } from '@/stores/auth'
-import { navItems } from '@/utils/navItems'
+import { navGroups, navItems } from '@/utils/navItems'
 import { apiError, mountAt } from '@/views/__tests__/viewTestUtils'
 
 vi.mock('@/api/teams', async (importOriginal) => {
@@ -55,13 +55,15 @@ describe('TeamListView SC-22 (F-20a AC12)', () => {
     vi.restoreAllMocks()
   })
 
-  // NU-3 AC7: 함께 묶음은 팀·커뮤니티 순
-  it('AC12 헤더 메뉴의 "팀"은 로그인 회원에게만 커뮤니티 앞에 보인다', () => {
+  // UX-8 AC41: 팀은 내 프로젝트 묶음(내 프로젝트 · 분석 요청 · 팀 · 개념 카드)에 있다
+  it('AC12 AC41 메뉴의 "팀"은 로그인 회원에게만 내 프로젝트 묶음에서 분석 요청 다음에 보인다', () => {
     const guest = navItems(routes, { isLoggedIn: false, isAdmin: false }).map((i) => i.label)
-    const user = navItems(routes, { isLoggedIn: true, isAdmin: false }).map((i) => i.label)
+    const project = navGroups(routes, { isLoggedIn: true, isAdmin: false })
+      .find((g) => g.key === 'project')
+      .items.map((i) => i.label)
 
     expect(guest).not.toContain('팀')
-    expect(user.indexOf('팀')).toBe(user.indexOf('커뮤니티') - 1)
+    expect(project.indexOf('팀')).toBe(project.indexOf('분석 요청') + 1)
   })
 
   it('AC12 비로그인은 /login?redirect=/teams로 간다', () => {
