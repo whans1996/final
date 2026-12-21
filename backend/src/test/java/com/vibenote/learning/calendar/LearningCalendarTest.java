@@ -15,6 +15,15 @@ class LearningCalendarTest {
 
     private static final LocalDate DEC1 = LocalDate.of(2026, 12, 1);
 
+    /** {@code start}부터 {@code counts[i]}, 읽기 없음. */
+    private static Map<LocalDate, DayActivity> daysFrom(LocalDate start, int[] counts) {
+        Map<LocalDate, DayActivity> map = new HashMap<>();
+        for (int i = 0; i < counts.length; i++) {
+            map.put(start.plusDays(i), new DayActivity(counts[i], 0));
+        }
+        return map;
+    }
+
     /** 12/01부터 {@code counts[i]}. {@code readDays}는 읽기가 있는 날 (1부터). */
     private static Map<LocalDate, DayActivity> days(int[] counts, int... readDays) {
         Map<LocalDate, DayActivity> map = new HashMap<>();
@@ -124,5 +133,21 @@ class LearningCalendarTest {
 
         assertThat(r.streak()).isEqualTo(7);
         assertThat(r.milestone()).isNull();
+    }
+
+    @Test
+    void FR1g_AC83_연속_3일_14일_30일은_축하하지_않고_7일만_축하한다() {
+        for (int n : new int[] {3, 14, 30, 50, 100}) {
+            int[] counts = new int[n];
+            java.util.Arrays.fill(counts, 2);
+            Result r =
+                    LearningCalendar.compute(
+                            LocalDate.of(2026, 8, 1),
+                            LocalDate.of(2026, 8, 1).plusDays(n - 1),
+                            2,
+                            daysFrom(LocalDate.of(2026, 8, 1), counts));
+            assertThat(r.streak()).isEqualTo(n);
+            assertThat(r.milestone()).as("연속 %d일", n).isNull();
+        }
     }
 }

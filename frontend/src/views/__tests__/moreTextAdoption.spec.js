@@ -7,9 +7,9 @@ import HelpStartView from '@/views/help/HelpStartView.vue'
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
 
-// UX-8 AC45: 안내 문단은 MoreText(한 줄 + 점 최대 3개 + 더 보기)로 줄인다
+// UX-8 AC45: 안내 문단은 MoreText(한 줄 + 점 최대 3개 + 더 보기)로 줄인다.
+// 대시보드는 FR-1g AC85(주 지표가 맨 위, 나머지는 접힘)로 안내 문단을 뺐다
 const VIEWS = {
-  대시보드: '../dashboard/DashboardView.vue',
   '분석 요청': '../AnalysisRequestView.vue',
   '면접 준비 홈': '../interview/InterviewHomeView.vue',
   '복습 허브': '../reviewplan/ReviewHubView.vue',

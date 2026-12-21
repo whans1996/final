@@ -5,6 +5,7 @@ import com.vibenote.learning.domain.ConceptLearningTime;
 import com.vibenote.learning.domain.LearningCounts;
 import com.vibenote.learning.domain.NcsProgressRow;
 import com.vibenote.learning.domain.UnsolvedQuizRow;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -52,4 +53,30 @@ public interface LearningMapper {
 
     /** 퀴즈 정답률(%, 정수). 풀이가 없으면 null (F-03과 같은 식). */
     Integer findQuizAccuracy(@Param("userId") long userId);
+
+    /**
+     * {@code since} 뒤 퀴즈 정답률(%, 정수). 숨긴 문항을 빼는 식은 {@link #findQuizAccuracy}와 같다. 풀이가 없으면 null
+     * (FR-1g AC80).
+     */
+    Integer findQuizAccuracySince(
+            @Param("userId") long userId, @Param("since") LocalDateTime since);
+
+    /** {@code since} 뒤 평가한 복습 중 "다시"가 아닌 비율(%, 정수). 평가가 없으면 null (FR-1g AC80). */
+    Integer findReviewRetentionSince(
+            @Param("userId") long userId, @Param("since") LocalDateTime since);
+
+    /** 설명 통과한 흐름 단원 수, 같은 단원 한 번. 지운 분석의 단원은 빼고 지운 설명은 센다 (FR-1g AC78). */
+    int countExplainedFlowUnits(@Param("userId") long userId);
+
+    /**
+     * 흐름을 하나라도 설명해 통과했는지 (FR-1g AC84). 주 지표와 달리 지운 분석·다시 만든 단원도 센다: 한 번 채운 첫 여정 칸이 다시 비지 않게 (이슈
+     * 466과 같은 원칙).
+     */
+    boolean hasFlowExplained(@Param("userId") long userId);
+
+    /** 흐름 단원을 하나라도 따라 읽었는지 (FR-1g AC84). */
+    boolean hasFlowRead(@Param("userId") long userId);
+
+    /** 복습을 하나라도 끝냈는지 (FR-1g AC84 "오늘의 길 복습 하나"). */
+    boolean hasReviewDone(@Param("userId") long userId);
 }

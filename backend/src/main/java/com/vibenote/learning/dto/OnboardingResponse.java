@@ -19,4 +19,19 @@ public record OnboardingResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "복습 계획이 한 번이라도 생겼는지",
                         example = "false")
-                boolean reviewed) {}
+                boolean reviewed,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "흐름 단원을 하나라도 따라 읽었는지 (FR-1g AC84 첫 여정)",
+                        example = "false")
+                boolean flowRead,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "흐름 단원을 하나라도 내 말로 설명해 통과했는지 (FR-1g AC84 첫 여정)",
+                        example = "false")
+                boolean flowExplained,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "복습을 하나라도 끝냈는지 (FR-1g AC84 첫 여정 \"오늘의 길 복습 하나\")",
+                        example = "false")
+                boolean reviewDone) {}
