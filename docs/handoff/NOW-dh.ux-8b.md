@@ -2,7 +2,7 @@
 
 > 레인 `ux-8b`(worktree `.claude/worktrees/ux-8b`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-21 10:45 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/UX-8b-flow-units-ui
+갱신: 2026-12-21 10:47 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/UX-8b-flow-units-ui
 
 ## 현재 기능
 
@@ -11,8 +11,7 @@
 ## 진행
 - ✅ AC23~AC38 코드·테스트 (bd51ec1e), AC40 일부 (9c8db4a3: 시연 장면 2가 흐름 목록 또는 탭 화면을 기다림), 06-화면설계서 UX-8b 절
 - ✅ 12-21 dh-ssafy: develop 합침(#560 퀴즈 실패 이유 `:fail-reason` 충돌 1건 해결), FE 분석·퀴즈·면접 테스트 55파일 794개 통과
-- ✅ 12-21 contract-checker: spec 3절(UX-8a 브랜치 보정본) ↔ UX-8a `openapi.json` ↔ `src/api/analyses.js` 흐름 6함수 **어긋남 0건**. 3.8 필드·X-Share-Token·null 단계 필드 모두 맞음. JSDoc 에러 코드만 보강
-- 확인함: POST 202 뒤 BE `restartFlows`가 실행 행을 PENDING으로 바꿔 목록 status=PENDING → FE 폴링이 이어진다
+- ✅ 12-21 contract-checker: spec 3절(UX-8a 브랜치 보정본) ↔ UX-8a `openapi.json` ↔ `src/api/analyses.js` 흐름 6함수 **어긋남 0건**. 3.8 필드·X-Share-Token·null 단계 필드 모두 맞음. JSDoc 에러 코드만 보강. POST 202 뒤 BE가 실행 행을 PENDING으로 바꿔 FE 폴링이 이어짐을 확인
 
 ## 바로 다음 할 일
 (UX-8a 머지 뒤, 12/22 오전. UX-8a를 이 작업 트리에 직접 합치지 않는다)
@@ -29,4 +28,3 @@
 ## 주의
 - router/**·shell/**·layouts/**·navItems.js·journeyNext.js·dashboard·landing·backend는 고치지 않는다 (C·A 레인)
 - components/interview/InterviewQuestionCard·InterviewTab을 고쳤다 (A 영역, spec 8.2 표에는 ProjectInterviewView만 — PR 본문에 적기)
-- 같은 PC 레인 3개라 무거운 검증은 하나씩
