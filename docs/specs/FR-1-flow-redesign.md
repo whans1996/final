@@ -278,7 +278,7 @@ drawerContext = {
 |---|---|---|
 | FR-1b | `GET·PUT /api/users/me/onboarding` | `{welcomeDoneAt, hasProject, coachSeen: [str]}` |
 | FR-1b | 기존 `GET /api/analyses/{id}/flow-units`·`/{unitId}` | 공개 샘플 분석이면 비회원 허용 (읽음·설명·만들기는 회원만) |
-| FR-1c | 기존 `POST /api/analyses/{id}/questions` | 요청에 `room`(enum)·`context`(0.2절 객체) 추가, 응답 출처에 `kind`·`conceptId` 추가 (기존 필드 유지) |
+| FR-1c | 기존 `POST /api/analyses/{id}/questions` | 요청에 `room`(enum)·`context`(0.2절 객체) 추가, 응답에 `room`·`context`, 출처에 `kind`·`conceptId`·`ref`(카드·NCS 이름, 기록 요약) 추가 (기존 필드 유지, CODE 밖 출처는 파일·줄이 null) |
 | FR-1d | `POST /api/analyses/{id}/flow-units/custom` | `{fileIds: [int] (1~5)}` 또는 `{modulePath: str}` → 202 `{unitId, status}` |
 | FR-1d | 기존 흐름 단원 응답 | `source: "ROUTE" \| "CUSTOM"` 추가 |
 | FR-1e | `POST /api/interview-questions/{questionId}/transcriptions` | multipart `audio` → `{text, durationSeconds}` |
@@ -325,7 +325,7 @@ drawerContext = {
 |---|---|---|
 | FR-1a | `router/__tests__/analysisRooms.spec.js`(별칭 표), 방 View 컴포넌트 테스트, `scripts/demo.mjs --ci` | Vitest·E2E 스모크 |
 | FR-1b | `OnboardingControllerTest`, `FlowUnitControllerTest`(공개 샘플), `views/onboarding/__tests__`, `CoachMark.spec.js` | MockMvc·Vitest |
-| FR-1c | `CodeQuestionControllerTest#AC28~`, `CoachAnswerGuardTest`, `ConceptCardRetrieverTest`, `CodeQaPanel.spec.js` | MockMvc·단위·Vitest |
+| FR-1c | `CodeQuestionContextTest`(AC28)·`CodeQuestionKnowledgeTest`(AC29~31·33·34·38), `qa/CoachAnswerGuardTest`(AC34), `LlmSchemasTest`·`MockLlmClientTest`·`PromptTemplatesTest`(AC27·39), `CodeQaPanel.spec.js`(AC29·33·35~37) | MockMvc·단위·Vitest. 카드 고르기는 `ConceptCardRetrieverTest` 대신 통합 테스트(실제 DB의 카드·연결·NCS)로 본다 |
 | FR-1d | `FlowUnitCustomControllerTest`, `useReducedMotion.spec.js`, 배우기 방 컴포넌트 테스트 | MockMvc·Vitest |
 | FR-1e | `InterviewMatchServiceTest`, `TranscriptionControllerTest`(mock·크기·형식·한도), `VoiceAnswerRecorder.spec.js`(MediaRecorder 가짜) | MockMvc·단위·Vitest |
 | FR-1f | `CoverLetterInterviewTest`, `NewsCollectorTest`(가짜 HTTP), `JobFocusTest` | MockMvc·단위 |
@@ -345,3 +345,4 @@ drawerContext = {
 
 - 12-21 인터뷰 결정 1~24: 기획서 7.12, 결정로그 12-21.
 - 12-21 spec 정리(김동환 사전 위임): spec은 묶음별 8편 대신 **한 파일**(UX-8 방식)로 둔다 — 레인들이 같은 0절 계약을 한곳에서 본다. 마이그레이션 번호는 미리 나누지 않는다(0.4절). 예약 LLM 단계는 FR-1c 첫 커밋(0.3절).
+- 12-21 FR-1c 구현: 카드·NCS·내 기록 출처는 LLM이 아니라 코드가 검색 결과로 붙인다(지어낸 카드 ID 방지). 맥락의 파일·줄은 요청에 `fileId`가 없을 때 붙인 파일처럼 쓰고, 흐름 단계는 못 쓰면(없음·선정 밖·줄 범위 밖) 조용히 건너뛴다. 코치 답이 정답·해설과 15자 이상 이어서 겹치면 같은 질문 안에서 1회 다시 만들고 또 겹치면 고정 문구(한도는 한 번). 맥락 칩은 FR-1-ui 4.3절대로 고른 것마다 ✕. AC36 카드 메모는 기존 `/api/concepts/{id}/note`(새 API 없음). AC40(나중)은 #586으로 미룬다.

@@ -690,14 +690,16 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     expect(wrapper.find('[data-role="embedding-notice"]').text()).not.toContain('임베딩')
   })
 
-  it('FR-1c AC37 서랍 맥락이면 방 이름과 맥락 칩을 보이고 room·context를 보내며 칩을 지우면 맥락 없이 묻는다', async () => {
+  it('FR-1c AC37 서랍 맥락이면 방 칩(고정)과 고른 것 칩을 보이고 room·context를 보내며 칩마다 ✕로 그 맥락만 뺀다', async () => {
     analysesApi.fetchAnalysisFile.mockResolvedValue({ id: 9, path: 'src/auth/AuthService.java' })
     analysesApi.askQuestion.mockResolvedValue(answered)
     const context = { room: 'MAP', fileId: 9, startLine: 42, endLine: 60, nodeId: 'module:auth' }
     const wrapper = await mountPanel({ context })
 
-    expect(wrapper.find('[data-room]').text()).toContain('지도 방에서 묻기')
-    expect(wrapper.find('[data-context-chip]').text()).toContain('지도 · AuthService.java:L42-L60')
+    expect(wrapper.find('[data-room]').text()).toBe('지도')
+    expect(wrapper.find('[data-context]').text()).toContain('질문에 함께 보내요')
+    expect(wrapper.find('[data-context-chip="file"]').text()).toContain('AuthService.java:L42-L60')
+    expect(wrapper.find('[data-context-chip="node"]').text()).toContain('module:auth')
     await type(wrapper, '여기서 무엇을 검사하나요?')
     await submit(wrapper)
     expect(analysesApi.askQuestion).toHaveBeenLastCalledWith(42, {
@@ -707,22 +709,37 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
       context,
     })
 
-    await wrapper.find('[data-action="clear-context"]').trigger('click')
-    expect(wrapper.find('[data-context-chip]').exists()).toBe(false)
+    await wrapper.find('[data-action="clear-context-file"]').trigger('click')
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+    expect(wrapper.find('[data-context-chip="node"]').exists()).toBe(true)
     await type(wrapper, '그럼 전체 구조는요?')
     await submit(wrapper)
-    expect(analysesApi.askQuestion.mock.lastCall[1]).toEqual({
-      question: '그럼 전체 구조는요?',
-      presetKey: null,
+    expect(analysesApi.askQuestion.mock.lastCall[1].context).toEqual({
       room: 'MAP',
+      nodeId: 'module:auth',
     })
 
-    // 서랍이 새 맥락을 넘기면 칩이 다시 붙는다
+    // 서랍이 새 맥락을 넘기면 뺀 칩이 다시 붙는다
     await wrapper.setProps({
-      context: { room: 'LEARN', flowUnitId: 3, stepOrder: 2, quizQuestionId: 5 },
+      context: { room: 'LEARN', fileId: 9, flowUnitId: 3, stepOrder: 2, quizQuestionId: 5 },
     })
     await flushPromises()
-    expect(wrapper.find('[data-context-chip]').text()).toContain('배우기 · 흐름 2단계 · 푸는 문항')
+    expect(wrapper.find('[data-room]').text()).toBe('배우기')
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(true)
+    expect(wrapper.find('[data-context-chip="flow"]').text()).toContain('흐름 2단계')
+    expect(wrapper.find('[data-context-chip="quiz"]').text()).toContain('푸는 문항')
+  })
+
+  it('FR-1c AC33 배우기 방 답에는 "힌트 모드 — 정답 대신 되물어요" 이름표가 붙는다', async () => {
+    analysesApi.fetchConversation.mockResolvedValue([
+      { ...answered, conversationId: 70, room: 'LEARN' },
+      { ...notFound, id: 79, conversationId: 70, room: 'MAP' },
+    ])
+    const wrapper = await mountPanel({ conversationId: 70 })
+
+    const badges = wrapper.findAll('[data-badge="hint-mode"]')
+    expect(badges).toHaveLength(1)
+    expect(badges[0].text()).toBe('힌트 모드 — 정답 대신 되물어요')
   })
 
   it('FR-1c AC29 출처는 종류별로: 코드만 번호, 카드는 카드 화면 링크, NCS·기록은 이름표', async () => {
@@ -776,5 +793,41 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
       content.startsWith('내 메모\n\n[AI에게 물은 것] 주문 저장은 어디서 트랜잭션을 거나요?'),
     ).toBe(true)
     expect(wrapper.text()).toContain('카드 내 메모에 저장했어요.')
+  })
+
+  it('FR-1c AC35·AC36 이미 있거나 공개 전인 카드는 따로 알리고, 메모가 2000자를 넘으면 자르지 않고 알린다 (계약 검사)', async () => {
+    analysesApi.fetchConversation.mockResolvedValue([
+      {
+        ...answered,
+        conversationId: 70,
+        citations: [
+          { kind: 'CARD', conceptId: 15, ref: '트랜잭션' },
+          { kind: 'CARD', conceptId: 16, ref: '격리 수준' },
+        ],
+      },
+    ])
+    reviewPlansApi.bulkAddReviewPlans.mockResolvedValue({
+      results: [
+        { conceptId: 15, action: 'ALREADY_PLANNED', planDate: null },
+        { conceptId: 16, action: 'NOT_PUBLISHED', planDate: null },
+      ],
+    })
+    conceptsApi.fetchConceptNote.mockImplementation(async (id) => ({
+      content: id === 15 ? 'x'.repeat(1990) : null,
+      updatedAt: null,
+    }))
+    conceptsApi.saveConceptNote.mockResolvedValue({ content: 'x', updatedAt: 'y' })
+    const wrapper = await mountPanel({ conversationId: 70 })
+
+    await wrapper.find('[data-action="add-review"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('1장은 이미 복습 계획에 있어요.')
+    expect(wrapper.text()).toContain('1장은 아직 공개 전이라 넣지 못했어요.')
+
+    await wrapper.find('[data-action="save-note"]').trigger('click')
+    await flushPromises()
+    expect(conceptsApi.saveConceptNote).toHaveBeenCalledTimes(1)
+    expect(conceptsApi.saveConceptNote.mock.lastCall[0]).toBe(16)
+    expect(wrapper.text()).toContain('1장은 메모가 2000자를 넘어 저장하지 못했어요.')
   })
 })

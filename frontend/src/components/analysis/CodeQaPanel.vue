@@ -95,27 +95,49 @@ const shown = ref(null)
 const attachPath = ref('')
 /** 맥락 칩의 파일 경로 (맥락에는 fileId만 있다) */
 const contextPath = ref('')
-/** 칩 ✕로 맥락을 뺐는지. 서랍이 새 맥락을 넘기면 다시 붙인다 */
-const contextCleared = ref(false)
+/** 칩 ✕로 뺀 맥락 묶음 (file·node·flow·quiz). 서랍이 새 맥락을 넘기면 다시 붙인다 */
+const removed = ref(new Set())
 
 const ROOM_LABEL = { OVERVIEW: '한눈에', MAP: '지도', LEARN: '배우기', TALK: '말하기' }
+/** 칩 묶음별로 context에서 빼는 필드 */
+const CHIP_FIELDS = {
+  file: ['fileId', 'startLine', 'endLine'],
+  node: ['nodeId'],
+  flow: ['flowUnitId', 'stepOrder'],
+  quiz: ['quizQuestionId'],
+}
 const roomLabel = computed(() => ROOM_LABEL[props.context?.room] ?? null)
-/** 맥락 칩에 보일 것 (파일·줄 > 흐름 단계 > 노드 순으로 하나, 풀고 있는 문항은 덧붙임). 없으면 null */
-const contextChip = computed(() => {
+/** 고른 것 칩 (FR-1 UI 4.3절: 파일:줄·노드·흐름 단계·문항, 각각 ✕로 뺀다) */
+const contextChips = computed(() => {
   const ctx = props.context
-  if (!ctx || contextCleared.value) return null
-  const parts = []
+  if (!ctx) return []
+  const chips = []
   if (ctx.fileId != null) {
     const name = contextPath.value ? contextPath.value.split('/').pop() : `파일 ${ctx.fileId}`
-    parts.push(ctx.startLine != null ? `${name}:${lineLabel(ctx)}` : name)
-  } else if (ctx.flowUnitId != null) {
-    parts.push(ctx.stepOrder != null ? `흐름 ${ctx.stepOrder}단계` : '흐름')
-  } else if (ctx.nodeId) {
-    parts.push(ctx.nodeId)
+    chips.push({
+      key: 'file',
+      label: ctx.startLine != null ? `${name}:${lineLabel(ctx)}` : name,
+      mono: true,
+    })
   }
-  if (ctx.quizQuestionId != null) parts.push('푸는 문항')
-  return parts.length ? parts.join(' · ') : null
+  if (ctx.nodeId) chips.push({ key: 'node', label: ctx.nodeId, mono: true })
+  if (ctx.flowUnitId != null) {
+    chips.push({ key: 'flow', label: ctx.stepOrder != null ? `흐름 ${ctx.stepOrder}단계` : '흐름' })
+  }
+  if (ctx.quizQuestionId != null) chips.push({ key: 'quiz', label: '푸는 문항' })
+  return chips.filter((c) => !removed.value.has(c.key))
 })
+
+function removeChip(key) {
+  removed.value = new Set([...removed.value, key])
+}
+
+/** 보낼 맥락: 뺀 칩의 필드를 지운 사본 */
+function sentContext() {
+  const ctx = { ...props.context }
+  for (const key of removed.value) for (const field of CHIP_FIELDS[key]) delete ctx[field]
+  return ctx
+}
 const deleting = ref(null)
 const deleteBusy = ref(false)
 const threadsRequest = useLatestRequest()
@@ -308,7 +330,7 @@ async function send() {
     body.endLine = props.attach.endLine
   }
   if (props.context?.room) body.room = props.context.room
-  if (props.context && !contextCleared.value) body.context = { ...props.context }
+  if (props.context) body.context = sentContext()
   const analysisId = props.analysisId
   const conversationId = props.conversationId
   const listVersion = threadsVersion
@@ -426,7 +448,7 @@ async function loadContextPath() {
 watch(
   () => props.context,
   () => {
-    contextCleared.value = false
+    removed.value = new Set()
     loadContextPath()
   },
   { deep: true },
@@ -497,6 +519,13 @@ onMounted(() => {
             data-bubble="answer"
           >
             <p
+              v-if="item.room === 'LEARN'"
+              class="m-0 self-start rounded-full border-[1.5px] border-ink bg-peach px-3 font-cute text-xs text-text"
+              data-badge="hint-mode"
+            >
+              힌트 모드 — 정답 대신 되물어요
+            </p>
+            <p
               class="m-0 text-sm whitespace-pre-line"
               :class="item.found ? 'text-text' : 'text-text-muted'"
               :data-found="String(item.found)"
@@ -529,29 +558,36 @@ onMounted(() => {
             {{ preset.text }}
           </button>
         </div>
-        <p
-          v-if="roomLabel"
-          class="m-0 flex flex-wrap items-center gap-1 self-start text-xs text-text-muted"
-          data-context
-        >
-          <span data-room>{{ roomLabel }} 방에서 묻기</span>
-          <span
-            v-if="contextChip"
-            class="flex items-center gap-1 rounded-sm bg-primary-soft px-2 py-1 font-mono text-text"
-            data-context-chip
-          >
-            {{ roomLabel }} · {{ contextChip }}
-            <button
-              type="button"
-              class="ms-1 rounded-sm px-1 hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary"
-              aria-label="맥락 빼고 묻기"
-              data-action="clear-context"
-              @click="contextCleared = true"
+        <div v-if="roomLabel" class="flex flex-col gap-1" data-context>
+          <p class="m-0 flex flex-wrap items-center gap-2 text-sm">
+            <span class="text-text-muted">맥락:</span>
+            <span
+              class="rounded-full border-[1.5px] border-ink bg-bg px-3 text-sm text-text"
+              data-room
             >
-              ✕
-            </button>
-          </span>
-        </p>
+              {{ roomLabel }}
+            </span>
+            <span
+              v-for="chip in contextChips"
+              :key="chip.key"
+              class="flex items-center gap-1 rounded-full border-[1.5px] border-ink bg-bg px-3 text-sm text-text"
+              :class="{ 'font-mono': chip.mono }"
+              :data-context-chip="chip.key"
+            >
+              {{ chip.label }}
+              <button
+                type="button"
+                class="rounded-full px-1 hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+                :aria-label="`맥락에서 ${chip.label} 빼기`"
+                :data-action="`clear-context-${chip.key}`"
+                @click="removeChip(chip.key)"
+              >
+                ✕
+              </button>
+            </span>
+          </p>
+          <p class="m-0 text-xs text-text-muted">질문에 함께 보내요</p>
+        </div>
         <p
           v-if="attach"
           class="m-0 flex items-center gap-1 self-start rounded-sm bg-primary-soft px-2 py-1 font-mono text-xs"

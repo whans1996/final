@@ -39,13 +39,24 @@ async function addReview() {
   actionError.value = ''
   try {
     const { results } = await bulkAddReviewPlans(cards.value.map((c) => c.conceptId))
-    const added = results.filter((r) => r.action === 'ADDED').length
-    reviewDone.value = added > 0 ? `복습에 ${added}장 넣었어요.` : '이미 복습 계획에 있는 카드예요.'
+    reviewDone.value = reviewMessage(results)
   } catch (e) {
     actionError.value = errorMessage(e)
   } finally {
     reviewBusy.value = false
   }
+}
+
+/** 복습 담기 결과 문구 (ADDED·ALREADY_PLANNED·NOT_PUBLISHED를 나눠 센다) */
+function reviewMessage(results) {
+  const count = (action) => results.filter((r) => r.action === action).length
+  const parts = []
+  if (count('ADDED')) parts.push(`복습에 ${count('ADDED')}장 넣었어요.`)
+  if (count('ALREADY_PLANNED'))
+    parts.push(`${count('ALREADY_PLANNED')}장은 이미 복습 계획에 있어요.`)
+  if (count('NOT_PUBLISHED'))
+    parts.push(`${count('NOT_PUBLISHED')}장은 아직 공개 전이라 넣지 못했어요.`)
+  return parts.join(' ')
 }
 
 /** 질문·답 요약 한 덩어리 (답은 앞 300자) */
@@ -59,12 +70,23 @@ async function saveNote() {
   noteBusy.value = true
   actionError.value = ''
   try {
+    let full = 0
     for (const card of cards.value) {
       const { content } = await fetchConceptNote(card.conceptId)
       const next = content ? `${content}\n\n${summary()}` : summary()
-      await saveConceptNote(card.conceptId, next.slice(0, NOTE_MAX))
+      // 메모 상한을 넘으면 붙인 요약이 잘려 사라지므로 저장하지 않고 알린다 (계약 검사)
+      if (next.length > NOTE_MAX) {
+        full += 1
+        continue
+      }
+      await saveConceptNote(card.conceptId, next)
     }
-    noteDone.value = '카드 내 메모에 저장했어요.'
+    noteDone.value =
+      full === 0
+        ? '카드 내 메모에 저장했어요.'
+        : full === cards.value.length
+          ? `카드 내 메모가 ${NOTE_MAX}자를 넘어 저장하지 못했어요. 카드 화면에서 메모를 줄여 주세요.`
+          : `${full}장은 메모가 ${NOTE_MAX}자를 넘어 저장하지 못했어요.`
   } catch (e) {
     actionError.value = errorMessage(e)
   } finally {
@@ -121,7 +143,7 @@ async function saveNote() {
       </BaseButton>
       <BaseButton
         size="sm"
-        variant="ghost"
+        variant="secondary"
         :loading="noteBusy"
         :disabled="!!noteDone"
         data-action="save-note"
