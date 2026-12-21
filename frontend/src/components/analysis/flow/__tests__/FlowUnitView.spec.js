@@ -8,6 +8,7 @@ import * as analysesApi from '@/api/analyses'
 import * as quizzesApi from '@/api/quizzes'
 import * as interviewsApi from '@/api/interviews'
 import { flowUnit, guestFlowUnit } from './fixtures'
+import { setMotionPreference } from '@/composables/useReducedMotion'
 import { question as interviewQuestion } from '@/components/interview/__tests__/fixtures'
 
 vi.mock('@/api/analyses')
@@ -16,7 +17,7 @@ vi.mock('@/api/interviews')
 
 const Blank = { template: '<div />' }
 
-async function mountUnit(props = {}) {
+async function mountUnit(props = {}, options = {}) {
   setActivePinia(createPinia())
   const router = createRouter({
     history: createMemoryHistory(),
@@ -32,6 +33,7 @@ async function mountUnit(props = {}) {
   const wrapper = mount(FlowUnitView, {
     props: { analysisId: 42, unitId: 42, loggedIn: true, projectId: 7, ...props },
     global: { plugins: [router] },
+    ...options,
   })
   await flushPromises()
   return wrapper
@@ -86,7 +88,8 @@ describe('FlowUnitView 읽기 (UX-8 AC29·AC34)', () => {
     expect(read.find('[data-role="flow-sequence"]').exists()).toBe(true)
     expect(read.get('[data-read-step]').attributes('data-read-step')).toBe('1')
     expect(read.get('[data-field="sentence"]').text()).toContain('addTodo()')
-    expect(read.get('[data-field="why"]').text()).toBe(
+    // FR-1d AC45: 왜? 줄 끝에 "AI 설명" 표시가 붙는다
+    expect(read.get('[data-field="why"]').text()).toContain(
       '왜? 화면에서 받은 입력을 서버로 넘기는 시작점이에요.',
     )
     expect(read.get('[data-action="step-file"]').text()).toBe('TodoView.vue:2–3')
@@ -146,6 +149,42 @@ describe('FlowUnitView 읽기 (UX-8 AC29·AC34)', () => {
     expect(wrapper.get('header').find('[data-badge="guess"]').exists()).toBe(true)
     expect(wrapper.get('[data-read-step]').attributes('data-read-step')).toBe('3')
     expect(wrapper.get('[data-read-step]').find('[data-badge="guess"]').exists()).toBe(true)
+  })
+})
+
+describe('FlowUnitView 따라가기 스텝퍼 (FR-1d AC42·AC45)', () => {
+  it('AC42 지금 단계의 코드 줄과 순서도 노드가 같은 길 색(way)이고, ←/→ 키로 넘긴다', async () => {
+    const wrapper = await mountUnit({ stage: 'read' }, { attachTo: document.body })
+
+    const current = wrapper.get('[data-role="flow-sequence"] [aria-current="step"]')
+    expect(current.find('[data-trace="node"]').classes()).toContain('stroke-way')
+    const line = wrapper.get('[data-role="step-code"] [data-highlighted="true"]')
+    expect(line.classes()).toContain('border-way')
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    expect(await follow(wrapper)).toEqual({ stage: 'read', step: 2, replace: true })
+    expect(wrapper.get('[data-read-step]').attributes('data-read-step')).toBe('2')
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
+    expect(await follow(wrapper)).toEqual({ stage: 'read', step: 1, replace: true })
+    wrapper.unmount()
+  })
+
+  it('AC45 확인 문항은 "AI 설명"(문항 글)과 "코드에서 확인"(돌아갈 단계·예측 코드)을 함께 단다', async () => {
+    const wrapper = await mountUnit({ stage: 'check' })
+    const facts = wrapper.get('[data-field="check-facts"]')
+    expect(facts.findAll('[data-fact]').map((f) => f.attributes('data-fact'))).toEqual([
+      'ai',
+      'code',
+    ])
+  })
+
+  it('AC45 파일·줄 위치는 "코드에서 확인", AI가 쓴 단계 문장과 왜? 줄은 "AI 설명" (PR #592 Codex)', async () => {
+    const wrapper = await mountUnit({ stage: 'read' })
+    const read = wrapper.get('[data-section="flow-read"]')
+    expect(read.get('[data-field="step-where"] [data-fact]').attributes('data-fact')).toBe('code')
+    expect(read.get('[data-field="sentence"] [data-fact]').attributes('data-fact')).toBe('ai')
+    expect(read.get('[data-field="why"] [data-fact]').attributes('data-fact')).toBe('ai')
   })
 })
 
@@ -218,37 +257,89 @@ describe('FlowUnitView 확인 (UX-8 AC30)', () => {
   })
 })
 
-describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
-  const doneItem = (passed) => ({
-    id: 931,
-    flowUnitId: 42,
-    status: 'DONE',
-    text: '할 일 추가 요청은 컨트롤러가 @Valid로 검사한 다음 서비스가 사용자 id를 붙여 저장해요.',
-    passed,
-    result: {
-      items: [
-        {
-          verdict: 'CORRECT',
-          quote: '@Valid로 검사한 다음',
-          comment: '맞아요.',
-          stepOrder: 2,
-          startLine: 1,
-          endLine: 2,
-        },
-        {
-          verdict: 'MISSING',
-          quote: null,
-          comment: '응답이 빠졌어요.',
-          stepOrder: 3,
-          startLine: 1,
-          endLine: 1,
-        },
-      ],
-      feedback: '응답까지 말하면 더 단단해요.',
-    },
-    errorCode: null,
+describe('FlowUnitView 선택 단원 만드는 중 (FR-1d AC46)', () => {
+  it('AC46 만드는 중(PENDING)인 선택 단원은 "만드는 중"을 보이고 2초마다 다시 받아 끝나면 4단계를 연다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const pending = {
+      ...flowUnit({ id: 77, source: 'CUSTOM', method: 'CUSTOM', path: 'src/A.java' }),
+      status: 'PENDING',
+      steps: [],
+    }
+    analysesApi.fetchFlowUnit.mockResolvedValueOnce(pending).mockResolvedValue({
+      ...flowUnit({ id: 77, source: 'CUSTOM', method: 'CUSTOM', path: 'src/A.java' }),
+      status: 'DONE',
+    })
+    const wrapper = await mountUnit({ unitId: 77 })
+
+    expect(wrapper.get('[data-state="custom-pending"]').text()).toContain('만드는 중')
+    expect(wrapper.find('[data-section="flow-read"]').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-state="custom-pending"]').exists()).toBe(false)
+    expect(wrapper.get('[data-field="flow-route"]').text()).toBe('src/A.java')
+    expect(wrapper.find('[data-role="flow-stage-steps"], nav, ol').exists()).toBe(true)
   })
 
+  it('AC46 만들기에 실패한(FAILED) 선택 단원은 실패 문구를 보인다', async () => {
+    analysesApi.fetchFlowUnit.mockResolvedValue({ ...flowUnit({ id: 77 }), status: 'FAILED' })
+    const wrapper = await mountUnit({ unitId: 77 })
+    expect(wrapper.get('[data-state="custom-failed"]').text()).toContain('만들지 못했어요')
+  })
+})
+
+describe('FlowUnitView 확인 근거 (FR-1d AC44)', () => {
+  it('AC44 돌아갈 단계(근거 줄)가 없는 AI 확인 문항은 보이지 않는다', async () => {
+    const unit = flowUnit()
+    analysesApi.fetchFlowUnit.mockResolvedValue({
+      ...unit,
+      checks: {
+        ...unit.checks,
+        questions: [
+          ...unit.checks.questions,
+          { ...unit.checks.questions[0], id: 904, question: '근거 없는 문항', stepOrder: null },
+        ],
+      },
+    })
+    const wrapper = await mountUnit({ stage: 'check' })
+    const solver = wrapper.getComponent({ name: 'QuizOneByOne' })
+    expect(solver.props('quiz').questions.map((q) => q.id)).toEqual([901, 903])
+  })
+})
+
+/** 끝난 첨삭 하나 (UX-8 AC31·FR-1d AC51) */
+const doneItem = (passed) => ({
+  id: 931,
+  flowUnitId: 42,
+  status: 'DONE',
+  text: '할 일 추가 요청은 컨트롤러가 @Valid로 검사한 다음 서비스가 사용자 id를 붙여 저장해요.',
+  passed,
+  result: {
+    items: [
+      {
+        verdict: 'CORRECT',
+        quote: '@Valid로 검사한 다음',
+        comment: '맞아요.',
+        stepOrder: 2,
+        startLine: 1,
+        endLine: 2,
+      },
+      {
+        verdict: 'MISSING',
+        quote: null,
+        comment: '응답이 빠졌어요.',
+        stepOrder: 3,
+        startLine: 1,
+        endLine: 1,
+      },
+    ],
+    feedback: '응답까지 말하면 더 단단해요.',
+  },
+  errorCode: null,
+})
+
+describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
   it('AC31 도움 한 줄 아래 쓰고 제출 → PENDING → 통과면 "설명할 수 있음"과 면접 단계 버튼', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     analysesApi.fetchFlowSelfExplanations
@@ -396,6 +487,53 @@ describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
     await wrapper.get('[data-action="explain-rewrite"]').trigger('click')
 
     expect(wrapper.get('[data-field="flow-explain-text"]').element.value).toBe(doneItem(false).text)
+  })
+})
+
+describe('FlowUnitView 흐름 완료 축하 (FR-1d AC51)', () => {
+  afterEach(() => {
+    setMotionPreference(null)
+  })
+
+  async function passOnce() {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchFlowSelfExplanations
+      .mockResolvedValueOnce({ items: [] })
+      .mockResolvedValue({ items: [doneItem(true)] })
+    analysesApi.requestFlowSelfExplanation.mockResolvedValue({ id: 931, status: 'PENDING' })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    const form = wrapper.get('[data-form="flow-explain"]')
+    await form.get('textarea').setValue(doneItem(true).text)
+    await form.trigger('submit')
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    return wrapper
+  }
+
+  it('AC51 설명이 통과한 그때 축하(길잡이 점프·별 퍼짐 + 글)를 한 번 보인다', async () => {
+    const wrapper = await passOnce()
+    const party = wrapper.get('[data-role="flow-celebration"]')
+    expect(party.attributes('role')).toBe('status')
+    expect(party.text()).toContain('이 흐름을 내 말로 설명할 수 있어요')
+    expect(party.attributes('data-motion')).toBe('on')
+    expect(party.findAll('[data-part="star"]')).toHaveLength(6)
+  })
+
+  it('AC51 모션 끄기면 움직임 없이 글로만 축하한다', async () => {
+    setMotionPreference('off')
+    const wrapper = await passOnce()
+    const party = wrapper.get('[data-role="flow-celebration"]')
+    expect(party.attributes('data-motion')).toBe('off')
+    expect(party.findAll('[data-part="star"]')).toHaveLength(0)
+    expect(party.text()).toContain('이 흐름을 내 말로 설명할 수 있어요')
+  })
+
+  it('AC51 이미 통과한 결과를 다시 열면 축하하지 않는다 (이때만)', async () => {
+    analysesApi.fetchFlowSelfExplanations.mockResolvedValue({ items: [doneItem(true)] })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    expect(wrapper.get('[data-badge="explained"]').exists()).toBe(true)
+    expect(wrapper.find('[data-role="flow-celebration"]').exists()).toBe(false)
   })
 })
 
