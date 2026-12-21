@@ -90,18 +90,29 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     // 비회원 윗메뉴(주 메뉴)는 없고 헤더에는 이동 경로만 있다 (NU-3 AC13)
     expect(wrapper.find('header nav[aria-label="주 메뉴"]').exists()).toBe(false)
     expect(wrapper.find('header nav[aria-label="이동 경로"]').exists()).toBe(true)
-    // NU-3 AC7: 옆 메뉴 7개 (빠진 화면은 묶음 탭 줄·이동 경로로)
+    // UX-8 AC41: 옆 메뉴는 대시보드 아래 네 묶음
     expect(sidebarLinks(wrapper)).toEqual([
       '대시보드',
       '내 프로젝트',
-      '면접 준비',
-      '복습',
-      '개념 카드',
+      '분석 요청',
       '팀',
+      '개념 카드',
+      '오늘 복습',
+      '오답 노트',
+      '면접 질문',
+      '포트폴리오·자소서',
       '커뮤니티',
+      '공개 분석',
+      '소식',
+      '챌린지',
     ])
     // WP-12b AC8: 대시보드는 제목 없는 맨 위 한 줄
-    expect(wrapper.findAll('aside h2').map((h) => h.text())).toEqual(['내 코드', '학습', '함께'])
+    expect(wrapper.findAll('aside h2').map((h) => h.text())).toEqual([
+      '내 프로젝트',
+      '복습',
+      '면접 준비',
+      '둘러보기',
+    ])
     expect(wrapper.find('aside a[aria-current="page"]').attributes('aria-label')).toBe('개념 카드')
     expect(wrapper.find('nav[aria-label="하단 탭"]').exists()).toBe(true)
     expect(wrapper.find('header button[aria-haspopup="menu"]').text()).toContain('코딩초보')

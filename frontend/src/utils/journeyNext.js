@@ -11,6 +11,14 @@ export const JOURNEY_STEPS = [
 
 const DONE_STEP = { key: 'done', label: '다 했어요' }
 
+/** UX-8 AC48: 흐름 단원 단계(journey next.stage, 목록 nextStage)의 이름 */
+export const FLOW_STAGE_LABELS = {
+  READ: '따라 읽기',
+  CHECK: '확인 문제 풀기',
+  EXPLAIN: '내 말로 설명하기',
+  INTERVIEW: '면접 질문 답하기',
+}
+
 /**
  * 지금 단계: 아직 끝나지 않은 첫 단계. 모두 끝났으면 'done'. 진행을 모르면 null.
  * @returns {{ key: 'read'|'organize'|'solve'|'speak'|'done', label: string } | null}
@@ -35,13 +43,21 @@ function analysisTo(analysisId, query) {
 /**
  * 다음 할 일 버튼의 글자와 갈 곳.
  * @param {number} analysisId 분석 ID
- * @param {{ kind: string, targetId?: number|null, name?: string|null } | null} next journey.next
+ * @param {{ kind: string, targetId?: number|null, name?: string|null, unitId?: number, title?: string, stage?: string } | null} next journey.next
  * @param {number|null} [projectId] 면접 질문으로 갈 프로젝트 (없으면 분석 화면의 예전 면접 주소로 보내 화면이 옮겨 준다)
  * @returns {{ label: string, to: string|object } | null}
  */
 export function journeyAction(analysisId, next, projectId = null) {
   if (!next || analysisId == null) return null
   switch (next.kind) {
+    case 'FLOW_UNIT': {
+      // UX-8 AC48: "로그인 흐름 · 확인 문제 풀기" → 분석 화면의 그 흐름 (?flow=)
+      const stage = FLOW_STAGE_LABELS[next.stage]
+      return {
+        label: next.title && stage ? `${next.title} 흐름 · ${stage}` : '다음 흐름 따라가기',
+        to: analysisTo(analysisId, { flow: String(next.unitId) }),
+      }
+    }
     case 'TOUR':
       return {
         label: '코드 지도 따라 읽기',

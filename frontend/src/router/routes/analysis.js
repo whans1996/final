@@ -9,7 +9,8 @@ export default [
     meta: {
       title: '내 프로젝트',
       requiresAuth: true,
-      nav: { label: '내 프로젝트', order: 20, show: 'user', group: 'code', icon: 'FolderGit2' },
+      // UX-8 AC41: 내 프로젝트 묶음 = 내 프로젝트 · 분석 요청 · 팀 · 개념 카드
+      nav: { label: '내 프로젝트', order: 20, show: 'user', group: 'project', icon: 'FolderGit2' },
       navSection: 'projects',
       sectionTabs: 'projects',
     },
@@ -21,8 +22,8 @@ export default [
     meta: {
       title: '분석 요청',
       requiresAuth: true,
-      // 옆 메뉴에서 빠졌다 (NU-3 AC7). 명령창 화면 목록에는 남는다 (utils/commandItems.js)
-      nav: { label: '분석 요청', order: 10, show: 'user', icon: 'FilePlus2' },
+      // UX-8 AC41: 옆 메뉴 내 프로젝트 묶음으로 돌아왔다 (NU-3 AC7에서는 명령창에만 있었다)
+      nav: { label: '분석 요청', order: 21, show: 'user', group: 'project', icon: 'FilePlus2' },
       navSection: 'projects',
       sectionTabs: 'projects',
     },
@@ -41,8 +42,8 @@ export default [
     component: () => import('@/views/SampleListView.vue'),
     meta: {
       title: '샘플 체험',
-      // 비회원 윗메뉴에만 (NU-3 AC7). 회원은 내 프로젝트 탭 줄의 "샘플"로 온다
-      nav: { label: '샘플 체험', order: 30, show: 'all', guestGroup: 'code', icon: 'Compass' },
+      // 비회원 윗메뉴 맨 앞에만 (NU-3 AC7, UX-8 AC44). 회원은 내 프로젝트 탭 줄의 "샘플"로 온다
+      nav: { label: '샘플 체험', order: 15, show: 'all', guestGroup: 'home', icon: 'Compass' },
       navSection: 'projects',
       sectionTabs: 'projects',
     },
