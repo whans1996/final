@@ -2,7 +2,7 @@
 
 > 레인 `fr-1h`(worktree `.claude/worktrees/fr-1h`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-22 02:05 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1h-team-authors
+갱신: 2026-12-22 02:28 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1h-team-authors
 
 ## 현재 기능
 
@@ -11,7 +11,7 @@
 ## 진행
 - BE·FE 구현 완료 (AC88~AC96·AC98, AC97 [나중]은 안 함). 산출물 01·03·06, conventions 3절, spec 3·4·10절 반영
 - FE 팀 테스트 25파일 227건 통과. BE 대상 테스트 48/50 통과, 실패 2건은 테스트 기대값만 고침(`GitHubAuthorFetcherTest#AC92` 쿼리 `%2F` 인코딩, `TeamInsightApiTest#AC95_AC96` `contains((int) s.m())`)
-- 커밋: 구현은 `wip` 561995cf (정식 커밋 hook이 PC 부하로 FE 워커 시간 초과 4회), develop 합침. FR-1d #592가 V78·V79라 마이그레이션을 V80으로 `git mv`(12-22). push는 메모리 부족으로 한 번 중단됨
+- 커밋: 구현은 `wip` 561995cf (정식 커밋 hook이 PC 부하로 FE 워커 시간 초과 4회), develop 합침. FR-1d #592가 V78·V79라 마이그레이션을 V80으로 `git mv`(12-22). develop 합침 565c076c. push는 pre-push 전체 검증(be fe) 도중 PC 메모리 부족으로 Claude Code가 2번 중단 → 원격 브랜치 없음
 
 ## 바로 다음 할 일
 1. 메모리 여유가 생기면(다른 레인 세션·dev 서버 정리 뒤) `git push -u origin feature/FR-1h-team-authors` 다시 (pre-push 전체 검증, `--no-verify` 금지)
