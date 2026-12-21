@@ -38,13 +38,14 @@
   --vn-on-highlight: #14161b;
   /* 코드 줄 강조는 그대로 진한 노랑 (코드 바탕 위에서 연한 노랑은 거의 구분되지 않는다, UX-1 리뷰) */
   --vn-highlight-line: #ffe14d;
-  --vn-bg: #fbfaf7;
+  /* UX-9: 바탕을 한 단계 어둡게 해 흰 카드·목록 틀과 구분되게 (팀 의견 "블록 구분이 안 돼 읽기 어렵다") */
+  --vn-bg: #f3f2ee;
   --vn-surface: #ffffff;
   --vn-surface-raised: #ffffff;
   --vn-text: #14161b;
   --vn-text-muted: #5a5f6b;
-  --vn-border: #e4e2dc;
-  --vn-border-input: #e4e2dc;
+  --vn-border: #dedbd3;
+  --vn-border-input: #cfccc3;
   --vn-code-bg: #f3f1ec;
   --vn-code-text: #14161b;
   --vn-on-solid: #ffffff;
@@ -58,7 +59,7 @@
   --vn-danger-soft: #fce7e5;
 
   /* 그림자는 라이트만 한 단계 (잉크 #14161b). 카드 shadow-1, 팝오버·대화상자 shadow-2 */
-  --vn-shadow-1: 0 10px 30px -8px rgb(20 22 27 / 0.12);
+  --vn-shadow-1: 0 1px 2px rgb(20 22 27 / 0.05), 0 6px 20px -8px rgb(20 22 27 / 0.12);
   --vn-shadow-2: 0 18px 48px -12px rgb(20 22 27 / 0.18);
   --vn-text-hero: 3rem;
 

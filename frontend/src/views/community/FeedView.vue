@@ -150,6 +150,7 @@ function retry() {
 
         <p v-if="loading" class="text-text-muted">불러오는 중…</p>
         <RowList
+          framed
           v-else-if="list.error.value"
           :error="errorMessage(list.error.value)"
           class="mt-2"

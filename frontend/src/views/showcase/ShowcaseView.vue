@@ -158,8 +158,9 @@ const emptyMessage = computed(() =>
       <BaseButton type="submit" variant="secondary">검색</BaseButton>
     </form>
 
-    <div class="mt-4 border-t border-border">
+    <div class="mt-4">
       <RowList
+        framed
         :loading="loading"
         :error="loadError"
         :empty="items.length === 0"

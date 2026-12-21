@@ -7,7 +7,7 @@ defineProps({
 
 <template>
   <div
-    class="empty mt-6 flex flex-col items-center gap-4 rounded-md border border-dashed border-border px-4 py-8 text-center text-text-muted"
+    class="empty mt-6 flex flex-col items-center gap-4 rounded-md border border-dashed border-border-input bg-surface px-4 py-8 text-center text-text-muted dark:bg-surface-raised"
   >
     <p>{{ message }}</p>
     <slot name="action" />

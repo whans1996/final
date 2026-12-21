@@ -33,13 +33,13 @@ const PALETTE = {
   highlight: ['#fcf1bc', '#34311d'],
   'on-highlight': ['#14161b', '#ffe98a'],
   'highlight-line': ['#ffe14d', 'rgb(255 225 77 / 0.22)'],
-  bg: ['#fbfaf7', '#0d0f14'],
+  bg: ['#f3f2ee', '#0d0f14'],
   surface: ['#ffffff', '#161922'],
   'surface-raised': ['#ffffff', '#161922'],
   text: ['#14161b', '#eef0f5'],
   'text-muted': ['#5a5f6b', '#a3a9b8'],
-  border: ['#e4e2dc', '#2a2f3d'],
-  'border-input': ['#e4e2dc', '#353b4d'],
+  border: ['#dedbd3', '#2a2f3d'],
+  'border-input': ['#cfccc3', '#353b4d'],
   'code-bg': ['#f3f1ec', '#1e2230'],
   'code-text': ['#14161b', '#eef0f5'],
   'on-solid': ['#ffffff', '#0d0f14'],
@@ -213,7 +213,9 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
     expect(theme['--shadow-1']).toBe('var(--vn-shadow-1)')
     expect(theme['--shadow-2']).toBe('var(--vn-shadow-2)')
     // 라이트 카드: 한 단계 (잉크 #14161b 12%)
-    expect(light['--vn-shadow-1']).toBe('0 10px 30px -8px rgb(20 22 27 / 0.12)')
+    expect(light['--vn-shadow-1']).toBe(
+      '0 1px 2px rgb(20 22 27 / 0.05), 0 6px 20px -8px rgb(20 22 27 / 0.12)',
+    )
     expect(light['--vn-shadow-2']).toBe('0 18px 48px -12px rgb(20 22 27 / 0.18)')
     // 다크 카드는 그림자 없음. Tailwind가 box-shadow를 여러 겹 목록으로 합치므로 none 대신 투명 그림자(shadow-none과 같은 값)
     expect(dark['--vn-shadow-1']).toBe('0 0 #0000')

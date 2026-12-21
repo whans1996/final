@@ -113,6 +113,7 @@ async function markAll() {
     <BaseTabs v-model="filter" :items="TABS" label="알림 거르기">
       <template v-for="tab in TABS" :key="tab.value" #[tab.value]>
         <RowList
+          framed
           :loading="firstLoading"
           :error="list.items.value.length === 0 ? listError : ''"
           :empty="list.items.value.length === 0"
