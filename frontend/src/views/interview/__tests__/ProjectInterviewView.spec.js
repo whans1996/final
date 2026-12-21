@@ -18,6 +18,7 @@ import { donePitch, pitch } from '@/components/interview/__tests__/pitchFixtures
 
 vi.mock('@/api/projects')
 vi.mock('@/api/interviews')
+vi.mock('@/api/analyses')
 vi.mock('@/api/pitches')
 vi.mock('@/api/career')
 vi.mock('@/api/coverLetters', async (importOriginal) => ({

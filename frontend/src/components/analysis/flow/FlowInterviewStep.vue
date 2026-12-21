@@ -1,0 +1,129 @@
+<script setup>
+// UX-8 AC32 흐름 면접 단계: 그 흐름의 면접 질문 2개. 답하기는 기존 면접 카드(InterviewQuestionCard → InterviewAnswerBox)와 API 그대로다.
+// 흐름 상세의 질문은 id·글만 주므로, 분석 면접 질문(GET /analyses/{id}/interview)을 받아 같은 id의 질문(핵심 포인트·지난 답 포함)을 그린다.
+// 면접 질문이 아직 없으면(면접 질문을 만들기 전) 흐름 상세의 질문 글만 보이고 면접 화면으로 보낸다. "모든 면접 질문 보기"는 /projects/:id/interview.
+import { computed, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
+import { fetchInterview } from '@/api/interviews'
+import { errorMessage } from '@/api/http'
+import { useLatestRequest } from '@/composables/useLatestRequest'
+import InterviewQuestionCard from '@/components/interview/InterviewQuestionCard.vue'
+
+const props = defineProps({
+  analysisId: { type: Number, required: true },
+  /** 흐름 상세 interview { available, questions: [{ id, question, stepOrders, lastGrade }] } */
+  interview: { type: Object, required: true },
+  projectId: { type: Number, default: null },
+})
+const emit = defineEmits(['answered', 'go-step'])
+
+const full = ref(null)
+const loading = ref(true)
+const error = ref('')
+const latest = useLatestRequest()
+
+async function load() {
+  const req = latest.begin()
+  loading.value = true
+  error.value = ''
+  try {
+    const data = await fetchInterview(props.analysisId, { signal: req.signal })
+    if (!req.isCurrent()) return
+    full.value = data
+  } catch (e) {
+    if (req.isCurrent()) error.value = errorMessage(e)
+  } finally {
+    if (req.isCurrent()) loading.value = false
+  }
+}
+watch(() => props.analysisId, load, { immediate: true })
+
+const byId = computed(() => new Map((full.value?.questions ?? []).map((q) => [q.id, q])))
+const questions = computed(() =>
+  (props.interview.questions ?? []).map((q, i) => ({
+    ...q,
+    no: i + 1,
+    full: byId.value.get(q.id) ?? null,
+  })),
+)
+const interviewTo = computed(() =>
+  props.projectId != null
+    ? {
+        name: 'project-interview',
+        params: { id: String(props.projectId) },
+        query: { analysisId: String(props.analysisId) },
+      }
+    : null,
+)
+
+// 답 칸(InterviewAnswerBox)은 { pending, count }를 처음 한 번(받은 답 목록)과 바뀔 때마다 보낸다.
+// 처음 값은 기억만 하고, 답이 늘었거나 채점이 끝났을 때(pending true → false) 진행을 다시 받게 answered를 낸다
+const seen = new Map()
+function onAnswersChange(questionId, state) {
+  const now = { pending: state?.pending === true, count: state?.count ?? 0 }
+  const before = seen.get(questionId)
+  seen.set(questionId, now)
+  if (!before) return
+  const finished = before.pending && !now.pending
+  if (!now.pending && (finished || now.count > before.count)) emit('answered')
+}
+</script>
+
+<template>
+  <div class="flex min-w-0 flex-col gap-4" data-section="flow-interview">
+    <p v-if="questions.length === 0" class="m-0 text-text-muted" data-message="no-interview">
+      이 흐름의 면접 질문이 아직 없어요.
+    </p>
+    <template v-else>
+      <p class="m-0 text-sm text-text-muted">
+        방금 따라간 흐름을 면접관에게 설명하듯 답해 보세요. 답을 내면 AI가 피드백을 줘요.
+      </p>
+      <p v-if="loading" class="m-0 text-sm text-text-muted">불러오는 중…</p>
+      <p v-else-if="error" class="m-0 text-sm text-danger" role="alert">{{ error }}</p>
+      <div v-else class="flex flex-col gap-4">
+        <template v-for="q in questions" :key="q.id">
+          <InterviewQuestionCard
+            v-if="q.full"
+            :question="q.full"
+            :number="q.no"
+            :analysis-id="analysisId"
+            @answers-change="(state) => onAnswersChange(q.id, state)"
+          />
+          <article
+            v-else
+            class="flex flex-col gap-2 rounded-md border border-border p-4"
+            :data-flow-question="q.id"
+          >
+            <p class="m-0 font-semibold wrap-anywhere">{{ q.no }}. {{ q.question }}</p>
+            <p class="m-0 text-sm text-text-muted">면접 화면에서 답할 수 있어요.</p>
+          </article>
+        </template>
+      </div>
+      <p
+        v-if="questions.some((q) => q.stepOrders?.length)"
+        class="m-0 flex flex-wrap gap-2 text-sm"
+      >
+        <span class="text-text-muted">관련 단계</span>
+        <button
+          v-for="order in [...new Set(questions.flatMap((q) => q.stepOrders ?? []))].sort(
+            (a, b) => a - b,
+          )"
+          :key="order"
+          type="button"
+          class="rounded-sm border border-border px-2 text-xs font-semibold hover:bg-surface-2"
+          :data-action="`interview-step-${order}`"
+          @click="emit('go-step', order)"
+        >
+          {{ order }}단계
+        </button>
+      </p>
+    </template>
+    <RouterLink
+      v-if="interviewTo"
+      :to="interviewTo"
+      class="self-start text-sm font-semibold"
+      data-action="all-interview"
+      >모든 면접 질문 보기 →</RouterLink
+    >
+  </div>
+</template>

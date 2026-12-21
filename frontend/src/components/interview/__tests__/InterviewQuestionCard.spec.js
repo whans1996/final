@@ -148,3 +148,24 @@ describe('InterviewQuestionCard (I-1a AC13)', () => {
     expect(wrapper.find('[data-section="evidence"]').exists()).toBe(true)
   })
 })
+
+describe('InterviewQuestionCard 흐름 칩 (UX-8 AC37)', () => {
+  it('AC37 flowUnitId가 있는 질문은 "로그인 흐름" 칩이 붙고 그 분석의 그 흐름(?flow=)으로 간다', async () => {
+    const { wrapper, router } = await mountCard(question({ flowUnitId: 41 }), {
+      flowTitles: { 41: '로그인' },
+    })
+
+    const chip = wrapper.get('[data-flow-chip="41"]')
+    expect(chip.text()).toBe('로그인 흐름 →')
+    await chip.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/analyses/42?flow=41'))
+  })
+
+  it('AC37 흐름 이름을 모르면 "흐름 보기", flowUnitId가 없으면 칩이 없다', async () => {
+    const { wrapper } = await mountCard(question({ flowUnitId: 41 }))
+    expect(wrapper.get('[data-flow-chip="41"]').text()).toBe('흐름 보기 →')
+
+    const { wrapper: plain } = await mountCard(question({ flowUnitId: null }))
+    expect(plain.find('[data-flow-chip]').exists()).toBe(false)
+  })
+})

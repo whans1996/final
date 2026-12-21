@@ -771,7 +771,15 @@ watch(
               <div class="order-1 flex min-w-0 flex-col gap-4">
                 <!-- WP-5 AC8: 파일 설명은 코드로 확인하지 않은 AI 글이다 -->
                 <template v-if="shown.summary && explainOpen">
-                  <EvidenceMark kind="ai" class="text-sm" data-e2e="summary-grade" />
+                  <!-- UX-8 AC36: 선별 밖 파일인데 전체 실행(EXPLAIN)이 자세한 해설을 만들었으면 "전체 해설" 배지 -->
+                  <div class="flex flex-wrap items-center gap-2">
+                    <EvidenceMark kind="ai" class="text-sm" data-e2e="summary-grade" />
+                    <BaseBadge
+                      v-if="file.explanationSource === 'FULL_RUN'"
+                      data-badge="full-explain"
+                      >전체 해설</BaseBadge
+                    >
+                  </div>
                   <ExplanationParagraph
                     :analysis-id="analysisId"
                     target-type="FILE"

@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (UX-8c PR #567 · UX-8a PR #568 · UX-8b PR #571, 12-21) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | UX-8 (로드맵 `UX-8a` 분석 확장 BE · `UX-8b` 흐름 단원 화면 FE · `UX-8c` 정리 FE 공통·문구. PR 본문 `Roadmap: UX-8a` 등) |
 | 우선순위 | 발표 전 마지막 재설계 (기능 동결 예외, 사용자 12-20 "12/22 밤까지 A·B·C 모두") |
 | 영역 오너 | A 김동환 (세 레인 모두). 메뉴·레이아웃(UX-8c)과 공통 컴포넌트는 B 영역이라 그 PR에서 김준섭(@JoonseobKim)을 멘션한다 |

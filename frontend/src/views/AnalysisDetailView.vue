@@ -28,6 +28,10 @@
 // "관리·공유"는 제목 옆 ⋯ 버튼. 탭은 6개(이해: 코드 지도·파일·실행 흐름 → 확인: 개념·퀴즈 → 묻기)이고 개요는 코드 지도 탭 맨 위
 // "프로젝트 한눈에" 접힘 카드로 옮겼다. 예전 주소 ?tab=overview는 코드 지도(카드 펼침, ?glance=1), ?tab=changes는 코드 지도
 // "바뀐 파일만"(?changed=1, base 유지), ?tab=interview는 프로젝트 면접 화면으로 바꿔 보낸다 (AC42).
+// UX-8 AC23~AC34 흐름 단원: 흐름 목록 API가 ui=FLOW_UNITS이고 흐름이 있으면(또는 고르는 중이면) 첫 화면은 탭 대신
+// "한눈에 + 흐름 목록"(FlowUnitHome), ?flow={unitId}면 흐름 하나(FlowUnitView, ?stage=·?step=)다. 맨 위 학습 길 막대는 흐름 진행 한 문장으로 바뀐다.
+// 보조 도구(?tab=…)를 누르면 지금 탭 화면을 "흐름으로 돌아가기"와 함께 보인다 (그때 ?flow=는 예전처럼 실행 흐름 id).
+// AC27 되돌리기: ui=CLASSIC · status OFF·NONE · ?view=classic · 목록 API 실패 · 샘플 둘러보기면 지금(UX-7) 화면 그대로다.
 import TabActiveScope from '@/components/common/TabActiveScope.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
@@ -36,7 +40,10 @@ import {
   fetchAnalysis,
   fetchAnalysisFiles,
   fetchAnalysisStatus,
+  fetchFlowUnits,
+  fetchFullRun,
   rerunAnalysis,
+  startFlowUnits,
 } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { shareTokenOf } from '@/api/shareToken'
@@ -52,6 +59,10 @@ import { useAuthStore } from '@/stores/auth'
 import { useJourney } from '@/composables/useJourney'
 import { journeyAction } from '@/utils/journeyNext'
 import JourneyBar from '@/components/analysis/JourneyBar.vue'
+import FlowUnitHome from '@/components/analysis/flow/FlowUnitHome.vue'
+import FlowUnitView from '@/components/analysis/flow/FlowUnitView.vue'
+import FlowSummaryLine from '@/components/analysis/flow/FlowSummaryLine.vue'
+import { stageOfNext } from '@/components/analysis/flow/flowStages'
 import { isViewableLevel, useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { parseLines } from '@/utils/interviewFormat'
 import AnalysisStatusBadge from '@/components/analysis/AnalysisStatusBadge.vue'
@@ -332,7 +343,14 @@ const headerNextAction = computed(() => {
     j && analysis.value
       ? journeyAction(analysis.value.id, j.next, analysis.value.project?.id ?? null)
       : null
-  return action ? { kind: `journey-${j.next.kind.toLowerCase()}`, ...action } : nextAction.value
+  if (!action) return nextAction.value
+  // UX-8 AC38: 흐름 단원 다음은 그 흐름의 목적 단계(?stage=)까지 연다. journeyNext는 ?flow=만 주므로, 이미 그 흐름을
+  // 보고 있으면 처음 연 단계로 돌아가 버린다 (Codex P2)
+  const to =
+    j.next.kind === 'FLOW_UNIT' && j.next.stage && j.next.stage !== 'DONE'
+      ? { ...action.to, query: { ...action.to.query, stage: stageOfNext(j.next.stage) } }
+      : action.to
+  return { kind: `journey-${j.next.kind.toLowerCase()}`, ...action, to }
 })
 // 퀴즈 제출·개념 읽기 등은 다른 탭·화면에서 바뀌므로 탭을 옮길 때 진행을 다시 받는다 (가벼운 GET 한 번)
 watch(activeTab, () => {
@@ -344,6 +362,128 @@ function onQuizSubmitted({ partial } = {}) {
 }
 function onTourDone() {
   if (auth.isLoggedIn) journey.finishTour()
+}
+
+// ── UX-8 흐름 단원 ──
+// 끝난 분석을 열면 흐름 목록을 한 번 받는다 (샘플 둘러보기·?view=classic은 부르지 않는다). 고르는 중이면 3초마다 다시 받는다.
+const FLOW_POLL_MS = 3000
+const classicRequested = computed(() => route.query.view === 'classic')
+const flowAnalysisId = computed(() =>
+  isDone.value && analysis.value && !sampleMode.value && !classicRequested.value
+    ? analysis.value.id
+    : null,
+)
+const flowList = ref(null)
+const flowListFailed = ref(false)
+const flowFullRun = ref(null)
+const flowLatest = useLatestRequest()
+const flowPicking = computed(() => ['PENDING', 'RUNNING'].includes(flowList.value?.status))
+async function loadFlowList() {
+  const id = flowAnalysisId.value
+  if (id == null) return false
+  const req = flowLatest.begin()
+  try {
+    const list = await fetchFlowUnits(id, { signal: req.signal })
+    if (!req.isCurrent()) return false
+    flowList.value = list
+    flowListFailed.value = false
+    // CLASSIC(스위치 꺼짐)은 탭 화면 그대로라 고르는 중이어도 다시 받지 않는다
+    if (list.ui === 'FLOW_UNITS' && ['PENDING', 'RUNNING'].includes(list.status)) {
+      const run = await fetchFullRun(id).catch(() => null)
+      if (!req.isCurrent()) return false
+      flowFullRun.value = run
+      return true
+    }
+    return false
+  } catch {
+    if (!req.isCurrent()) return false
+    // 고르는 중에 한 번 실패하면 멈추지 않고 다음 폴링에서 다시 받는다 (끝난 목록으로 넘어가게, Codex P2)
+    if (flowPicking.value) return true
+    // AC27: 목록을 못 받으면 지금 화면 그대로 (탭)
+    flowListFailed.value = true
+    return false
+  }
+}
+const flowPolling = usePolling(() => loadFlowList(), { interval: FLOW_POLL_MS })
+watch(
+  flowAnalysisId,
+  (id) => {
+    flowLatest.invalidate()
+    flowList.value = null
+    flowListFailed.value = false
+    flowFullRun.value = null
+    if (id != null) flowPolling.start()
+    else flowPolling.stop()
+  },
+  { immediate: true },
+)
+// 흐름 화면을 쓰는가 (ui=FLOW_UNITS, 흐름이 있거나 고르는 중)
+const flowMode = computed(() => {
+  const list = flowList.value
+  if (flowAnalysisId.value == null || !list || list.ui !== 'FLOW_UNITS') return false
+  if (flowPicking.value) return true
+  return ['DONE', 'PARTIAL'].includes(list.status) && (list.units?.length ?? 0) > 0
+})
+// 목록을 기다리는 중 (탭이 먼저 그려졌다 흐름 화면으로 바뀌는 깜빡임을 막는다)
+const flowListLoading = computed(
+  () => flowAnalysisId.value != null && flowList.value == null && !flowListFailed.value,
+)
+const flowUnitId = computed(() => {
+  if (!flowMode.value || route.query.tab) return null
+  const id = Number(route.query.flow)
+  return Number.isInteger(id) && id > 0 ? id : null
+})
+const flowStep = computed(() => {
+  const n = Number(route.query.step)
+  return Number.isInteger(n) && n > 0 ? n : null
+})
+// 보조 도구(지금 탭 화면)를 보는 중
+const flowTools = computed(() => flowMode.value && Boolean(route.query.tab))
+// AC27: 흐름을 찾지 못한 분석 (지도 위 한 줄, 주인에게 "흐름 만들기")
+const flowNone = computed(
+  () => flowList.value?.ui === 'FLOW_UNITS' && flowList.value.status === 'NONE',
+)
+function flowQuery() {
+  const query = { ...route.query }
+  for (const key of ['tab', 'flow', 'stage', 'step']) delete query[key]
+  return query
+}
+function openFlowUnit(unit) {
+  router.push({ query: { ...flowQuery(), flow: String(unit.id) } })
+}
+function navigateFlowUnit({ stage, step, replace = false }) {
+  const query = { ...flowQuery(), flow: String(flowUnitId.value) }
+  if (stage) query.stage = stage
+  if (step != null) query.step = String(step)
+  if (replace) router.replace({ query })
+  else router.push({ query })
+}
+function backToFlows() {
+  router.push({ query: flowQuery() })
+}
+function openFlowTool(tab) {
+  router.push({ query: { ...flowQuery(), tab } })
+}
+// 흐름 화면에서 진행이 바뀌면 목록(한 문장·점)과 학습 길(머리 바 다음)을 다시 받는다
+function onFlowChanged() {
+  loadFlowList()
+  if (journeyAnalysisId.value != null) journey.load({ force: true })
+}
+// 흐름 만들기 (AC10·AC27, 주인)
+const flowStarting = ref(false)
+const flowStartError = ref('')
+async function makeFlows() {
+  if (flowStarting.value || !analysis.value) return
+  flowStarting.value = true
+  flowStartError.value = ''
+  try {
+    await startFlowUnits(analysis.value.id)
+    flowPolling.start()
+  } catch (error) {
+    flowStartError.value = errorMessage(error)
+  } finally {
+    flowStarting.value = false
+  }
 }
 // AX-1 AC42: 예전 주소를 지금 화면으로 바꿔 보낸다 (기록을 쌓지 않게 replace). 면접 준비는 프로젝트 면접 화면으로 옮겨
 // 프로젝트를 알아야 하므로 상세를 불러온 뒤에 보낸다. 프로젝트가 없거나 남의 분석이면 코드 지도로
@@ -683,6 +823,7 @@ function selectFile(fileId, lines = null) {
   delete query.lines
   delete query.flow
   delete query.step
+  delete query.stage
   if (lines) query.lines = String(lines)
   router.push({ query })
 }
@@ -1097,8 +1238,10 @@ watch(
           @decided="nextAction = $event"
         />
         <!-- UX-7 AC52: 학습 길 4단계 막대 (로그인 회원, 진행을 받았을 때만) -->
+        <!-- UX-8 AC32: 흐름 화면이면 학습 길 막대 대신 흐름 진행 한 문장 -->
+        <FlowSummaryLine v-if="flowMode" :summary="flowList.summary" :mine="mine" />
         <JourneyBar
-          v-if="journey.journey.value"
+          v-else-if="journey.journey.value"
           :journey="journey.journey.value"
           :project-id="mine ? (analysis?.project?.id ?? null) : null"
           :analysis-id="analysis?.id ?? null"
@@ -1142,189 +1285,244 @@ watch(
             일부 결과는 간이 모드(서버의 로컬 AI)로 만들어 설명이 짧거나 덜 정확할 수 있어요.
           </p>
           <SampleTourBand v-if="sampleMode" :tab="activeTab" :guest="guest" @select="selectTab" />
-          <BaseTabs
-            ref="tabsEl"
-            v-model="tabModel"
-            :items="tabItems"
-            keep-mounted
-            @keydown.capture="tabKeyNav = true"
-            @pointerdown.capture="tabKeyNav = false"
-            label="분석 결과"
-            data-tabs="analysis"
-            bar
-          >
-            <template v-for="tab in tabs" :key="tab.name" #[tab.name]>
-              <!-- UC-5 D4: 한 번 연 탭만 그리고, 다른 탭으로 가도 지우지 않는다 (다시 불러오지 않고 지도 위치 등 상태 유지) -->
-              <!-- 숨긴 패널 안의 폴링(흐름·퀴즈·면접 피드백 등)은 TabActiveScope가 멈춘다 -->
-              <TabActiveScope
-                v-if="visitedTabs.has(tab.name)"
-                :key="`${tab.name}:${panelEpoch[tab.name] ?? 0}`"
-                :active="activeTab === tab.name"
-                class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
-                :data-panel="tab.name"
+          <p v-if="flowListLoading" class="m-0 text-text-muted" data-state="flow-loading">
+            결과를 불러오는 중…
+          </p>
+          <FlowUnitView
+            v-else-if="flowUnitId != null"
+            :analysis-id="analysis.id"
+            :unit-id="flowUnitId"
+            :stage="typeof route.query.stage === 'string' ? route.query.stage : null"
+            :step="flowStep"
+            :logged-in="auth.isLoggedIn"
+            :project-id="mine ? (analysis.project?.id ?? null) : null"
+            @navigate="navigateFlowUnit"
+            @back="backToFlows"
+            @changed="onFlowChanged"
+            @select-file="selectFile"
+          />
+          <FlowUnitHome
+            v-else-if="flowMode && !flowTools"
+            :analysis="analysis"
+            :list="flowList"
+            :mine="mine"
+            :full-run="flowFullRun"
+            @open="openFlowUnit"
+            @tool="openFlowTool"
+          />
+          <template v-else>
+            <button
+              v-if="flowTools"
+              type="button"
+              class="self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
+              data-action="back-to-flows"
+              @click="backToFlows"
+            >
+              흐름으로 돌아가기
+            </button>
+            <div v-if="flowNone" class="flex flex-wrap items-center gap-3" data-section="flow-none">
+              <p class="m-0 text-sm text-text-muted" data-message="flow-none">
+                이 저장소에서는 요청 흐름을 찾지 못했어요.
+              </p>
+              <BaseButton
+                v-if="mine"
+                variant="secondary"
+                size="sm"
+                data-action="make-flows"
+                :loading="flowStarting"
+                loading-label="요청하는 중…"
+                @click="makeFlows"
               >
-                <!-- AX-1 AC41: 옛 개요는 코드 지도 탭 "프로젝트 한눈에" 카드. AU-1 AC28: 기본으로 펼쳐 탭 맨 위에 두고 직무 고르기는 개요 아래 -->
-                <ProjectGlance
-                  v-if="tab.name === 'structure'"
-                  v-model:open="glanceOpen"
-                  class="mb-4"
+                흐름 만들기
+              </BaseButton>
+              <p v-if="flowStartError" class="m-0 text-sm text-danger" role="alert">
+                {{ flowStartError }}
+              </p>
+            </div>
+            <BaseTabs
+              ref="tabsEl"
+              v-model="tabModel"
+              :items="tabItems"
+              keep-mounted
+              @keydown.capture="tabKeyNav = true"
+              @pointerdown.capture="tabKeyNav = false"
+              label="분석 결과"
+              data-tabs="analysis"
+              bar
+            >
+              <template v-for="tab in tabs" :key="tab.name" #[tab.name]>
+                <!-- UC-5 D4: 한 번 연 탭만 그리고, 다른 탭으로 가도 지우지 않는다 (다시 불러오지 않고 지도 위치 등 상태 유지) -->
+                <!-- 숨긴 패널 안의 폴링(흐름·퀴즈·면접 피드백 등)은 TabActiveScope가 멈춘다 -->
+                <TabActiveScope
+                  v-if="visitedTabs.has(tab.name)"
+                  :key="`${tab.name}:${panelEpoch[tab.name] ?? 0}`"
+                  :active="activeTab === tab.name"
+                  class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
+                  :data-panel="tab.name"
                 >
-                  <AnalysisOverviewTab
-                    :overview="analysis.overview"
-                    :analysis-id="analysis.id"
-                    :stack-summary="analysis.stackSummary ?? null"
-                    :unsupported-files="analysis.unsupportedFiles ?? null"
-                    :mine="mine"
-                  />
-                </ProjectGlance>
-                <!-- WP-5 AC35·AC36: 코드 지도·개념 탭 위에 개념 추출 실패·설명 못 만든 파일 안내 -->
-                <AnalysisConceptRerun
-                  v-if="mine && (tab.name === 'structure' || tab.name === 'concepts')"
-                  class="mb-4"
-                  :analysis-id="analysis.id"
-                  :concept-status="analysis.conceptStatus ?? null"
-                  :reruns-left="analysis.conceptRerunsLeft ?? 0"
-                  :failed-file-count="failedFileCount"
-                  @updated="onUpdated"
-                  @open-files="selectTab('files')"
-                />
-                <AnalysisStructureTab
-                  v-if="tab.name === 'structure'"
-                  :analysis-id="analysis.id"
-                  :flow-id="selectedFlowId"
-                  :apis="analysis.overview?.apis ?? []"
-                  :mine="mine"
-                  :active="activeTab === 'structure'"
-                  :data-version="mapDataVersion"
-                  :total-files="analysis.indexedFileCount ?? null"
-                  :initial-changed="changedOnlyInitial"
-                  :initial-base="changedBase"
-                  :concepts-version="conceptLinksVersion"
-                  :auto-tour="route.query.tour === '1'"
-                  @tour-done="onTourDone"
-                  @select-flow="(...args) => activeTab === 'structure' && selectFlow(...args)"
-                  @selection-changed="onMapSelectionChanged"
-                  @flows-changed="invalidateOtherTabs('structure')"
-                />
-                <!-- UX-7 AC10: 직무 고르기는 지도 아래 "더 보기"로 내린다 (접혀도 DOM은 남아 주소 ?glance=1 등이 그대로) -->
-                <details
-                  v-if="tab.name === 'structure'"
-                  class="mt-4 rounded-sm border border-border px-3 py-2"
-                  data-fold="job-focus"
-                  :open="jobFocusOpen"
-                  @toggle="jobFocusOpen = $event.target.open"
-                >
-                  <summary class="cursor-pointer text-sm font-semibold">
-                    더 보기: 내 직무에서 먼저 볼 파일
-                  </summary>
-                  <JobFocusNote
-                    class="mt-2"
-                    :focus="jobFocus"
-                    :jobs="jobFocusJobs"
-                    :selected-job="jobFocusSelected"
-                    :error="jobFocusError"
-                    @select-file="selectFile"
-                    @select-job="selectFocusJob"
-                    @retry="loadJobFocus"
-                  />
-                </details>
-                <template v-else-if="tab.name === 'files'">
-                  <CodeSearchBox
+                  <!-- AX-1 AC41: 옛 개요는 코드 지도 탭 "프로젝트 한눈에" 카드. AU-1 AC28: 기본으로 펼쳐 탭 맨 위에 두고 직무 고르기는 개요 아래 -->
+                  <ProjectGlance
+                    v-if="tab.name === 'structure'"
+                    v-model:open="glanceOpen"
+                    class="mb-4"
+                  >
+                    <AnalysisOverviewTab
+                      :overview="analysis.overview"
+                      :analysis-id="analysis.id"
+                      :stack-summary="analysis.stackSummary ?? null"
+                      :unsupported-files="analysis.unsupportedFiles ?? null"
+                      :mine="mine"
+                    />
+                  </ProjectGlance>
+                  <!-- WP-5 AC35·AC36: 코드 지도·개념 탭 위에 개념 추출 실패·설명 못 만든 파일 안내 -->
+                  <AnalysisConceptRerun
+                    v-if="mine && (tab.name === 'structure' || tab.name === 'concepts')"
                     class="mb-4"
                     :analysis-id="analysis.id"
-                    @select="(fileId, line) => selectFile(fileId, line)"
+                    :concept-status="analysis.conceptStatus ?? null"
+                    :reruns-left="analysis.conceptRerunsLeft ?? 0"
+                    :failed-file-count="failedFileCount"
+                    @updated="onUpdated"
+                    @open-files="selectTab('files')"
                   />
-                  <div
-                    v-if="auth.isLoggedIn && highlightLines"
-                    class="mb-2 flex justify-end"
-                    data-section="ask-lines"
-                  >
-                    <BaseButton
-                      variant="secondary"
-                      size="sm"
-                      data-action="ask-lines"
-                      @click="askAboutLines"
-                    >
-                      이 줄에 대해 묻기
-                    </BaseButton>
-                  </div>
-                  <AnalysisFilesTab
+                  <AnalysisStructureTab
+                    v-if="tab.name === 'structure'"
                     :analysis-id="analysis.id"
-                    :reading-order="analysis.overview?.readingOrder ?? []"
-                    :selected-file-id="selectedFileId"
-                    :highlight="highlightLines"
-                    :focus-layer="focusLayer"
+                    :flow-id="selectedFlowId"
+                    :apis="analysis.overview?.apis ?? []"
                     :mine="mine"
-                    :unselected-count="mine ? unselectedCount : null"
-                    :job-file-ids="jobFileIds"
-                    :selection-version="filesSelectionVersion"
-                    :evidence-version="conceptLinksVersion"
-                    @select="(id, lines) => activeTab === 'files' && selectFile(id, lines)"
-                    @explained="onFileExplained"
-                    @selection-changed="onFilesSelectionChanged"
+                    :active="activeTab === 'structure'"
+                    :data-version="mapDataVersion"
+                    :total-files="analysis.indexedFileCount ?? null"
+                    :initial-changed="changedOnlyInitial"
+                    :initial-base="changedBase"
+                    :concepts-version="conceptLinksVersion"
+                    :auto-tour="route.query.tour === '1'"
+                    @tour-done="onTourDone"
+                    @select-flow="(...args) => activeTab === 'structure' && selectFlow(...args)"
+                    @selection-changed="onMapSelectionChanged"
+                    @flows-changed="invalidateOtherTabs('structure')"
                   />
-                </template>
-                <AnalysisFlowsTab
-                  v-else-if="tab.name === 'flows'"
-                  :analysis-id="analysis.id"
-                  :apis="analysis.overview?.apis ?? []"
-                  :readonly="!mine"
-                  :flow-id="selectedFlowId"
-                  :step="selectedStep"
-                  @select-file="selectFile"
-                  @select-flow="selectFlow"
-                  @flow-deleted="onFlowDeleted"
-                  @flows-done="onFlowsDone"
-                />
-                <!-- WP-5 AC35: 다시 뽑기가 끝나 상태가 바뀌면 개념 목록을 새로 부른다 -->
-                <AnalysisConceptsTab
-                  v-else-if="tab.name === 'concepts'"
-                  :key="analysis.conceptStatus ?? 'none'"
-                  :analysis-id="analysis.id"
-                  :job-concept-ids="jobConceptIds"
-                  :owner="mine"
-                  :can-add-review="auth.isLoggedIn"
-                  @links-changed="onConceptLinksChanged"
-                  @select-file="selectFile"
-                />
-                <SampleQuiz
-                  v-else-if="tab.name === 'quiz' && sampleMode"
-                  :analysis-id="analysis.id"
-                  :guest="guest"
-                />
-                <AnalysisQuizTab
-                  v-else-if="mine"
-                  :analysis-id="analysis.id"
-                  :quiz-status="analysis.quizStatus ?? null"
-                  :regenerations-left="analysis.quizRegenerationsLeft ?? 0"
-                  :fail-reason="analysis.quizFailReason ?? null"
-                  @updated="onUpdated"
-                  @submitted="onQuizSubmitted"
-                />
-                <!-- UX-7 AC89: 풀기 묶음 끝에 실무 수준으로 고쳐 보기 과제 (규칙으로 찾음, 근거 줄은 파일 탭) -->
-                <PracticeTasks
-                  v-if="tab.name === 'quiz' && mine && !sampleMode"
-                  class="mt-8"
-                  :analysis-id="analysis.id"
-                  @select-file="selectFile"
-                />
-              </TabActiveScope>
-            </template>
-            <!-- UX-7 AC53: 말하기는 프로젝트 면접 화면이라 탭 줄 끝 링크 -->
-            <template v-if="mine && analysis.project?.id != null" #end>
-              <RouterLink
-                :to="{
-                  name: 'project-interview',
-                  params: { id: analysis.project.id },
-                  query: { analysisId: String(analysis.id) },
-                }"
-                class="text-sm font-medium"
-                data-action="journey-speak"
-              >
-                <span class="text-xs text-text-muted">말하기</span> 면접 질문 →
-              </RouterLink>
-            </template>
-          </BaseTabs>
+                  <!-- UX-7 AC10: 직무 고르기는 지도 아래 "더 보기"로 내린다 (접혀도 DOM은 남아 주소 ?glance=1 등이 그대로) -->
+                  <details
+                    v-if="tab.name === 'structure'"
+                    class="mt-4 rounded-sm border border-border px-3 py-2"
+                    data-fold="job-focus"
+                    :open="jobFocusOpen"
+                    @toggle="jobFocusOpen = $event.target.open"
+                  >
+                    <summary class="cursor-pointer text-sm font-semibold">
+                      더 보기: 내 직무에서 먼저 볼 파일
+                    </summary>
+                    <JobFocusNote
+                      class="mt-2"
+                      :focus="jobFocus"
+                      :jobs="jobFocusJobs"
+                      :selected-job="jobFocusSelected"
+                      :error="jobFocusError"
+                      @select-file="selectFile"
+                      @select-job="selectFocusJob"
+                      @retry="loadJobFocus"
+                    />
+                  </details>
+                  <template v-else-if="tab.name === 'files'">
+                    <CodeSearchBox
+                      class="mb-4"
+                      :analysis-id="analysis.id"
+                      @select="(fileId, line) => selectFile(fileId, line)"
+                    />
+                    <div
+                      v-if="auth.isLoggedIn && highlightLines"
+                      class="mb-2 flex justify-end"
+                      data-section="ask-lines"
+                    >
+                      <BaseButton
+                        variant="secondary"
+                        size="sm"
+                        data-action="ask-lines"
+                        @click="askAboutLines"
+                      >
+                        이 줄에 대해 묻기
+                      </BaseButton>
+                    </div>
+                    <AnalysisFilesTab
+                      :analysis-id="analysis.id"
+                      :reading-order="analysis.overview?.readingOrder ?? []"
+                      :selected-file-id="selectedFileId"
+                      :highlight="highlightLines"
+                      :focus-layer="focusLayer"
+                      :mine="mine"
+                      :unselected-count="mine ? unselectedCount : null"
+                      :job-file-ids="jobFileIds"
+                      :selection-version="filesSelectionVersion"
+                      :evidence-version="conceptLinksVersion"
+                      @select="(id, lines) => activeTab === 'files' && selectFile(id, lines)"
+                      @explained="onFileExplained"
+                      @selection-changed="onFilesSelectionChanged"
+                    />
+                  </template>
+                  <AnalysisFlowsTab
+                    v-else-if="tab.name === 'flows'"
+                    :analysis-id="analysis.id"
+                    :apis="analysis.overview?.apis ?? []"
+                    :readonly="!mine"
+                    :flow-id="selectedFlowId"
+                    :step="selectedStep"
+                    @select-file="selectFile"
+                    @select-flow="selectFlow"
+                    @flow-deleted="onFlowDeleted"
+                    @flows-done="onFlowsDone"
+                  />
+                  <!-- WP-5 AC35: 다시 뽑기가 끝나 상태가 바뀌면 개념 목록을 새로 부른다 -->
+                  <AnalysisConceptsTab
+                    v-else-if="tab.name === 'concepts'"
+                    :key="analysis.conceptStatus ?? 'none'"
+                    :analysis-id="analysis.id"
+                    :job-concept-ids="jobConceptIds"
+                    :owner="mine"
+                    :can-add-review="auth.isLoggedIn"
+                    @links-changed="onConceptLinksChanged"
+                    @select-file="selectFile"
+                  />
+                  <SampleQuiz
+                    v-else-if="tab.name === 'quiz' && sampleMode"
+                    :analysis-id="analysis.id"
+                    :guest="guest"
+                  />
+                  <AnalysisQuizTab
+                    v-else-if="mine"
+                    :analysis-id="analysis.id"
+                    :quiz-status="analysis.quizStatus ?? null"
+                    :regenerations-left="analysis.quizRegenerationsLeft ?? 0"
+                    :fail-reason="analysis.quizFailReason ?? null"
+                    @updated="onUpdated"
+                    @submitted="onQuizSubmitted"
+                  />
+                  <!-- UX-7 AC89: 풀기 묶음 끝에 실무 수준으로 고쳐 보기 과제 (규칙으로 찾음, 근거 줄은 파일 탭) -->
+                  <PracticeTasks
+                    v-if="tab.name === 'quiz' && mine && !sampleMode"
+                    class="mt-8"
+                    :analysis-id="analysis.id"
+                    @select-file="selectFile"
+                  />
+                </TabActiveScope>
+              </template>
+              <!-- UX-7 AC53: 말하기는 프로젝트 면접 화면이라 탭 줄 끝 링크 -->
+              <template v-if="mine && analysis.project?.id != null" #end>
+                <RouterLink
+                  :to="{
+                    name: 'project-interview',
+                    params: { id: analysis.project.id },
+                    query: { analysisId: String(analysis.id) },
+                  }"
+                  class="text-sm font-medium"
+                  data-action="journey-speak"
+                >
+                  <span class="text-xs text-text-muted">말하기</span> 면접 질문 →
+                </RouterLink>
+              </template>
+            </BaseTabs>
+          </template>
           <!-- UX-7 AC58: AI에게 묻기는 어느 탭에서나 오른쪽 아래 버튼으로 연다 -->
           <button
             v-if="auth.isLoggedIn && !qaOpen"

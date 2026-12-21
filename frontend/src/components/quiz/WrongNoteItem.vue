@@ -41,10 +41,22 @@ watch(
     class="flex min-w-0 flex-col gap-3 rounded-md border border-border bg-surface px-5 py-5 shadow-1 sm:px-6"
     :data-wrong-note="item.questionId"
   >
+    <!-- UX-8 AC35: 흐름 예측 문항은 머리 한 줄과 같은 코드 칸 -->
+    <p
+      v-if="item.type === 'PREDICT_NEXT'"
+      class="m-0 text-xs font-semibold text-text-muted"
+      data-part="predict-head"
+    >
+      흐름 예측
+    </p>
     <p class="text-lg font-bold whitespace-pre-wrap wrap-anywhere" data-part="question">
       {{ item.question }}
     </p>
-    <CodeBlock v-if="item.type === 'CODE_BLANK' && item.code" :code="item.code" data-part="code" />
+    <CodeBlock
+      v-if="['CODE_BLANK', 'PREDICT_NEXT'].includes(item.type) && item.code"
+      :code="item.code"
+      data-part="code"
+    />
     <ol class="m-0 flex min-w-0 list-none flex-col gap-2 p-0">
       <li
         v-for="(choice, index) in item.choices"

@@ -1412,3 +1412,32 @@ describe('AnalysisFilesTab 학습 길 (UX-7 AC54~AC57)', () => {
     expect(wrapper.emitted('select')).toEqual([[101, '2']])
   })
 })
+
+describe('AnalysisFilesTab 전체 해설 배지 (UX-8 AC36)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('AC36 선별 밖 파일에 전체 실행(EXPLAIN) 해설이 있으면 자세한 해설과 "전체 해설" 배지, 간단 해설은 없다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ selected: false, explanationSource: 'FULL_RUN' }),
+    )
+    const wrapper = await mountTab({ selectedFileId: 101 })
+
+    const detail = wrapper.get('[data-section="file-detail"]')
+    expect(detail.get('[data-badge="full-explain"]').text()).toBe('전체 해설')
+    expect(detail.text()).toContain('@RestController가 붙어 있어')
+    expect(detail.find('[data-section="digest-summary"]').exists()).toBe(false)
+    expect(analysesApi.fetchFileDigest).not.toHaveBeenCalled()
+  })
+
+  it('AC36 해설 출처가 전체 실행이 아니면 배지가 없다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file())
+    const wrapper = await mountTab({ selectedFileId: 101 })
+
+    expect(wrapper.find('[data-badge="full-explain"]').exists()).toBe(false)
+  })
+})
