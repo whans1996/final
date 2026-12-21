@@ -73,8 +73,10 @@ export default [
   },
   {
     // 예전 route 이름 'analysis-detail' (다른 묶음 파일이 아직 쓴다). 쿼리를 별칭 표대로 새 방 주소로 바꾼다.
-    // 새 링크는 utils/codeLink.js의 roomLink·codeLink를 쓴다 (FR-1a AC14)
-    path: '/analyses/:id(\\d+)/detail',
+    // 새 링크는 utils/codeLink.js의 roomLink·codeLink를 쓴다 (FR-1a AC14).
+    // 경로는 한눈에 방과 같아 링크 주소(href)가 예전 그대로 깔끔하다. 주소로 들어오면 먼저 등록한 한눈에 방이 받으므로
+    // 이 기록은 이름으로 이동할 때만 쓰인다 (analysisRooms.spec.js가 확인)
+    path: '/analyses/:id(\\d+)',
     name: 'analysis-detail',
     meta: { title: '분석 결과' },
     redirect: (to) => legacyRoomTarget(to.params.id, to.query) ?? roomLink(to.params.id),

@@ -5,10 +5,9 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { roomOfRouteName } from '@/utils/codeLink'
 import { parseLines } from '@/utils/interviewFormat'
+import { useDrawerMemory } from '@/composables/useAnalysisRoom'
 
 const TABS = ['ask', 'card']
-// 같은 탭에서 닫았다 다시 여는 묻기 대화 (분석마다)
-const rememberedConversation = new Map()
 
 function positiveInt(value) {
   const n = Number(value)
@@ -48,6 +47,14 @@ export function useRoomDrawer() {
   const conversationId = computed(() => positiveInt(route.query.conversation))
   const context = computed(() => drawerContextOf(route))
   const analysisKey = () => String(route.params.id ?? '')
+  const memory = useDrawerMemory() ?? { analysisId: null, conversation: null }
+  function remembered() {
+    return memory.analysisId === analysisKey() ? memory.conversation : null
+  }
+  function remember(conversation) {
+    memory.analysisId = analysisKey()
+    memory.conversation = conversation
+  }
 
   function push(query, replace = false) {
     if (replace) router.replace({ query })
@@ -55,8 +62,8 @@ export function useRoomDrawer() {
   }
   function openAsk() {
     const query = { ...route.query, drawer: 'ask' }
-    const remembered = rememberedConversation.get(analysisKey())
-    if (query.conversation == null && remembered != null) query.conversation = String(remembered)
+    const last = remembered()
+    if (query.conversation == null && last != null) query.conversation = String(last)
     push(query)
   }
   function openCard(id) {
@@ -70,7 +77,7 @@ export function useRoomDrawer() {
   }
   function close() {
     const query = { ...route.query }
-    if (query.conversation != null) rememberedConversation.set(analysisKey(), query.conversation)
+    if (query.conversation != null) remember(query.conversation)
     delete query.drawer
     delete query.card
     delete query.conversation
@@ -80,7 +87,7 @@ export function useRoomDrawer() {
     const query = { ...route.query }
     if (id == null) {
       delete query.conversation
-      rememberedConversation.delete(analysisKey())
+      remember(null)
     } else query.conversation = String(id)
     push(query, true)
   }

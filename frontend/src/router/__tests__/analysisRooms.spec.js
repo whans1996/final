@@ -65,6 +65,11 @@ describe('FR-1a 분석 방 주소 (FR-1 0.1절)', () => {
 
   it('AC3 예전 route 이름 analysis-detail도 새 주소로 간다 (다른 묶음 링크)', async () => {
     const router = createRouter({ history: createMemoryHistory(), routes: stubbed(analysisRoutes) })
+    // 링크 주소는 예전처럼 깔끔하고, 주소로 들어오면 한눈에 방이 받는다
+    expect(router.resolve({ name: 'analysis-detail', params: { id: '42' } }).href).toBe(
+      '/analyses/42',
+    )
+    expect(router.resolve('/analyses/42').name).toBe('analysis-overview')
     await router.push({
       name: 'analysis-detail',
       params: { id: '42' },
@@ -73,6 +78,7 @@ describe('FR-1a 분석 방 주소 (FR-1 0.1절)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/analyses/42/map?tab=files&file=3&lines=2-4')
     await router.push({ name: 'analysis-detail', params: { id: '42' } })
     expect(router.currentRoute.value.fullPath).toBe('/analyses/42')
+    expect(router.currentRoute.value.name).toBe('analysis-overview')
   })
 
   it('AC14 roomLink·codeLink는 별칭을 거치지 않는 새 주소를 만든다', () => {

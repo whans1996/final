@@ -23,7 +23,9 @@ const KEEP = ['sample', 'level']
 
 const route = useRoute()
 const items = computed(() => {
-  const keep = Object.fromEntries(KEEP.filter((k) => route.query[k] != null).map((k) => [k, route.query[k]]))
+  const keep = Object.fromEntries(
+    KEEP.filter((k) => route.query[k] != null).map((k) => [k, route.query[k]]),
+  )
   return ROOMS.map((r, i) => ({ ...r, no: i + 1, to: roomLink(props.analysisId, r.key, keep) }))
 })
 </script>
@@ -61,9 +63,14 @@ const items = computed(() => {
       data-role="rail-next"
     >
       <span class="text-xs text-text-muted">다음 할 일</span>
-      <RouterLink :to="nextAction.to" class="font-semibold" data-action="rail-next">{{
-        nextAction.label
-      }}</RouterLink>
+      <RouterLink
+        :to="nextAction.to"
+        class="font-semibold"
+        data-action="rail-next"
+        data-e2e="next-action"
+        :data-next="nextAction.kind"
+        >{{ nextAction.label }}</RouterLink
+      >
     </p>
   </nav>
 </template>

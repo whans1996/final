@@ -1,0 +1,267 @@
+// FR-1a 방 틀: 옆 서랍(AC5·AC7), 대기 화면 먼저 채운 것·예측(AC8), 파일 크기(AC12)
+// (spec docs/specs/FR-1-flow-redesign.md 2.1절. 방 주소·별칭은 router/__tests__/analysisRooms.spec.js, 여정 막대·한눈에 방은 flow spec)
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import * as analysesApi from '@/api/analyses'
+import * as conceptsApi from '@/api/concepts'
+import { useAuthStore } from '@/stores/auth'
+import { resetJourneys } from '@/composables/useJourney'
+import { mountAt, RouterViewHost } from './viewTestUtils'
+
+vi.mock('@/api/analyses')
+vi.mock('@/api/concepts')
+vi.mock('@/api/quizzes')
+vi.mock('@/api/challenges')
+vi.mock('@/api/interviews')
+vi.mock('@/api/analysisExplanations')
+vi.mock('@/api/jobs')
+vi.mock('@/api/aiUsage', async () => {
+  const { usage } = await import('@/components/usage/__tests__/fixtures')
+  return { fetchAiUsage: vi.fn(() => Promise.resolve(usage())) }
+})
+
+function login() {
+  useAuthStore().setSession({
+    accessToken: 'access-1',
+    user: { id: 1, nickname: '코딩초보', level: 'JUNIOR', role: 'USER' },
+  })
+}
+
+function detail(partial) {
+  return {
+    id: 42,
+    title: 'todo-app',
+    memo: null,
+    mine: true,
+    owner: { id: 1, nickname: '코딩초보' },
+    projectName: 'todo-app',
+    project: null,
+    sourceType: 'ZIP',
+    level: 'JUNIOR',
+    status: 'DONE',
+    progress: 100,
+    isPublic: false,
+    fileCount: 2,
+    explainedFileCount: 2,
+    liteMode: false,
+    overview: {
+      summary: '할 일을 등록하는 Todo 서비스입니다. 회원별로 목록을 나눕니다.',
+      techStack: ['Spring Boot'],
+      layers: [{ layer: 'controller', role: 'HTTP 요청을 받습니다.' }],
+      readingOrder: [],
+      apis: [
+        { method: 'GET', path: '/api/todos' },
+        { method: 'POST', path: '/api/todos' },
+      ],
+    },
+    ...partial,
+  }
+}
+
+const concepts = {
+  items: [
+    {
+      concept: {
+        id: 12,
+        name: '의존성 주입 (DI)',
+        category: 'spring',
+        difficulty: 'BEGINNER',
+        summary: '요약',
+        avgRating: 0,
+        wishCount: 0,
+      },
+      fileId: 102,
+      filePath: 'src/TodoService.java',
+      lineHint: 'L8',
+      contextNote: '생성자로 받습니다.',
+    },
+  ],
+  pendingCount: 0,
+}
+
+async function mountDetail(path = '/analyses/42') {
+  const mounted = await mountAt(RouterViewHost, path, { beforeNavigate: login })
+  await flushPromises()
+  return mounted
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  resetJourneys()
+  localStorage.clear()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  analysesApi.fetchAnalysisStatus.mockResolvedValue({
+    analysisId: 42,
+    status: 'DONE',
+    progress: 100,
+  })
+  analysesApi.fetchAnalysis.mockResolvedValue(detail())
+  analysesApi.fetchAnalysisFiles.mockResolvedValue([])
+  analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+  analysesApi.fetchAnalysisConcepts.mockResolvedValue(concepts)
+  analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('옆 서랍 (FR-1a AC5·AC6)', () => {
+  it('AC5 ?drawer=ask로 새로 열면 서랍이 열린 채 시작하고, 닫으면 주소에서 지운다', async () => {
+    const { wrapper, router } = await mountDetail('/analyses/42/learn?tab=concepts&drawer=ask')
+
+    const drawer = wrapper.get('aside[data-role="side-drawer"]')
+    expect(drawer.isVisible()).toBe(true)
+    expect(drawer.find('[data-section="code-qa"]').exists()).toBe(true)
+    // AC6: 배우기 방에서 연 묻기는 지금 방을 맥락으로 받는다
+    expect(wrapper.findComponent({ name: 'CodeQaPanel' }).vm.$attrs.context).toMatchObject({
+      room: 'LEARN',
+      fileId: null,
+    })
+
+    await wrapper.get('[data-action="close-drawer"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/analyses/42/learn?tab=concepts')
+    expect(wrapper.find('[data-action="open-drawer"]').exists()).toBe(true)
+  })
+})
+
+describe('개념 이름은 서랍 카드로 (FR-1a AC7)', () => {
+  it('AC7 배우기 방 개념을 누르면 화면을 옮기지 않고 서랍 카드에 요약과 내 코드 등장 줄을 보인다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue({
+      id: 12,
+      name: '의존성 주입 (DI)',
+      summary: '공통 요약',
+      viewerLevel: 'JUNIOR',
+      levels: [{ level: 'JUNIOR', summary: '필요한 객체를 밖에서 넣어 줘요.' }],
+      appearances: [
+        { analysisId: 42, fileId: 102, filePath: 'src/TodoService.java', startLine: 8, endLine: 9 },
+        { analysisId: 99, fileId: 5, filePath: 'other/X.java', startLine: 1, endLine: 1 },
+      ],
+    })
+    const { wrapper, router } = await mountDetail('/analyses/42/learn?tab=concepts')
+
+    await wrapper.get('[data-panel="concepts"] a[href="/concepts/12"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/analyses/42/learn')
+    expect(router.currentRoute.value.query).toEqual({ tab: 'concepts', drawer: 'card', card: '12' })
+    expect(conceptsApi.fetchConcept).toHaveBeenCalledWith(12)
+    const card = wrapper.get('aside[data-role="side-drawer"] [data-section="drawer-card"]')
+    expect(card.get('[data-field="drawer-card-name"]').text()).toBe('의존성 주입 (DI)')
+    expect(card.get('[data-field="drawer-card-summary"]').text()).toBe(
+      '필요한 객체를 밖에서 넣어 줘요.',
+    )
+    // 이 분석의 줄만, 지도 방 파일 보기로 바로 가는 주소
+    const lines = card.findAll('[data-action="drawer-card-line"]')
+    expect(lines).toHaveLength(1)
+    expect(lines[0].attributes('href')).toBe('/analyses/42/map?tab=files&file=102&lines=8-9')
+    expect(card.get('[data-action="drawer-card-open"]').attributes('href')).toBe('/concepts/12')
+  })
+
+  it('AC7 Ctrl을 누른 채 누르면(새 탭) 서랍을 열지 않는다', async () => {
+    const { wrapper, router } = await mountDetail('/analyses/42/learn?tab=concepts')
+    await wrapper
+      .get('[data-panel="concepts"] a[href="/concepts/12"]')
+      .trigger('click', { ctrlKey: true })
+    await flushPromises()
+    expect(router.currentRoute.value.query.drawer).toBeUndefined()
+  })
+})
+
+describe('대기 화면 (FR-1a AC8·AC9)', () => {
+  function running(partial) {
+    return {
+      analysisId: 42,
+      status: 'EXPLAINING',
+      progress: 51,
+      overviewReady: true,
+      selectedFileCount: 2,
+      explainedFileCount: 1,
+      ...partial,
+    }
+  }
+
+  it('AC8·AC9 진행 중이면 저장된 요약·스택·층·API부터 표시와 함께 보이고, 예측을 고르면 끝난 뒤 한눈에 방이 비교한다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(running())
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ status: 'EXPLAINING', progress: 51 }))
+
+    const { wrapper } = await mountDetail()
+
+    const preview = wrapper.get('[data-section="overview-preview"]')
+    expect(preview.get('h2').text()).toBe('먼저 채워진 것')
+    expect(preview.get('[data-field="preview-summary"] [data-fact="ai"]').text()).toContain(
+      'AI 설명',
+    )
+    expect(preview.get('[data-field="preview-stack"]').text()).toContain('Spring Boot')
+    expect(preview.find('[data-field="preview-stack"] [data-fact="code"]').exists()).toBe(true)
+    expect(preview.find('[data-preview-layer="controller"]').exists()).toBe(true)
+    expect(preview.get('[data-field="preview-apis"]').text()).toContain('API 2개')
+    // 결과 방은 아직 없다
+    expect(wrapper.find('[data-role="journey-rail"]').exists()).toBe(false)
+
+    await wrapper.get('[data-section="predict"] [data-guess="few"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-message="predict-saved"]').exists()).toBe(true)
+    wrapper.unmount()
+
+    // 끝난 뒤: 실제 API 2개 → 1~5개를 고른 예측은 맞음
+    analysesApi.fetchAnalysisStatus.mockResolvedValue({
+      analysisId: 42,
+      status: 'DONE',
+      progress: 100,
+    })
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    const done = await mountDetail()
+    expect(done.wrapper.get('[data-message="prediction"]').text()).toContain('1~5개 → 맞혔어요')
+  })
+
+  it('AC8 아직 저장된 것이 없으면 미리 보기 대신 단계만 보이고, 층·API는 응답에 있는 것만 보인다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(
+      running({ overviewReady: false, progress: 30 }),
+    )
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ status: 'EXPLAINING', overview: null }))
+    const { wrapper } = await mountDetail()
+    expect(wrapper.find('[data-section="overview-preview"]').exists()).toBe(false)
+    expect(wrapper.find('[data-section="predict"]').exists()).toBe(true)
+    wrapper.unmount()
+
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(running())
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({
+        status: 'EXPLAINING',
+        overview: { summary: '요약만 있어요.', techStack: [], layers: [], apis: [] },
+      }),
+    )
+    const partial = await mountDetail()
+    const preview = partial.wrapper.get('[data-section="overview-preview"]')
+    expect(preview.text()).toContain('요약만 있어요.')
+    expect(preview.find('[data-preview-layer]').exists()).toBe(false)
+    expect(preview.find('[data-field="preview-apis"]').exists()).toBe(false)
+  })
+})
+
+describe('파일 나누기 (FR-1a AC12)', () => {
+  const FILES = [
+    'views/AnalysisDetailView.vue',
+    'views/analysis/rooms/OverviewRoom.vue',
+    'views/analysis/rooms/MapRoom.vue',
+    'views/analysis/rooms/LearnRoom.vue',
+    'views/analysis/rooms/TalkRoom.vue',
+    'components/analysis/room/RoomLayout.vue',
+    'components/analysis/room/JourneyRail.vue',
+    'components/analysis/room/SideDrawer.vue',
+    'components/analysis/room/DrawerConceptCard.vue',
+    'components/analysis/room/FactBadge.vue',
+    'components/analysis/AnalysisProgressPanel.vue',
+    'composables/useAnalysisRoom.js',
+    'composables/useRoomDrawer.js',
+  ]
+
+  it.each(FILES)('AC12 %s는 500줄 이하다', (path) => {
+    const lines = readFileSync(resolve('src', path), 'utf8').split('\n').length
+    expect(lines).toBeLessThanOrEqual(500)
+  })
+})

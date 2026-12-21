@@ -130,7 +130,7 @@ const glanceOpen = ref(false)
       </div>
     </section>
 
-    <ProjectGlance v-model:open="glanceOpen" data-section="project-detail">
+    <ProjectGlance v-model:open="glanceOpen">
       <AnalysisOverviewTab
         :overview="overview"
         :analysis-id="analysis.id"

@@ -216,7 +216,7 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(card.get('[data-role="continue-what"]').text()).toContain('지금 단계: 말해 보기')
     const button = card.get('[data-action="continue"]')
     expect(button.text()).toBe('면접 질문에 답해 보기')
-    expect(button.attributes('href')).toBe('/projects/1/interview?analysisId=101')
+    expect(button.attributes('href')).toBe('/analyses/101/talk')
     // 내 프로젝트 행과 같은 분석이라 한 번만 부른다
     expect(analysesApi.fetchJourney).toHaveBeenCalledTimes(2)
     expect(analysesApi.fetchJourney.mock.calls.map((c) => c[0]).sort()).toEqual([101, 102])
@@ -237,7 +237,7 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(card.get('[data-role="continue-what"]').text()).toContain('지금 흐름: 로그인')
     const button = card.get('[data-action="continue"]')
     expect(button.text()).toBe('로그인 흐름 · 확인 문제 풀기')
-    expect(button.attributes('href')).toBe('/analyses/101?flow=9')
+    expect(button.attributes('href')).toBe('/analyses/101/learn/9')
   })
 
   it('UX-7 AC62 끝난 분석이 내 프로젝트에 없으면 학습 현황의 가장 최근 분석 학습 길을 쓴다', async () => {
@@ -257,7 +257,7 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(analysesApi.fetchJourney).toHaveBeenCalledWith(42)
     const button = wrapper.get('[data-action="continue"]')
     expect(button.text()).toBe('코드 지도 따라 읽기')
-    expect(button.attributes('href')).toBe('/analyses/42?tab=structure&tour=1')
+    expect(button.attributes('href')).toBe('/analyses/42/map?tab=structure&tour=1')
   })
 
   it('UX-7 AC62 학습 길을 못 불러오면 예전처럼 이어 풀 퀴즈를 가리킨다', async () => {

@@ -157,22 +157,19 @@ describe('AnalysisDetailView 비회원 공개 분석 (WP-1 AC6)', () => {
   it('AC6 관리 패널·내 분석 링크·질문·퀴즈·면접 탭이 없고 상단에 가입 안내가 있다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
 
-    const { wrapper } = await mountGuest('/analyses/42?tab=quiz')
+    const { wrapper, router } = await mountGuest('/analyses/42?tab=quiz')
 
     expect(wrapper.find('[data-action="visibility"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="delete"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="back-to-mine"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="ask-community"]').exists()).toBe(false)
-    const tabs = wrapper
-      .findAll('[role="tablist"][aria-label="분석 결과"] [role="tab"]')
-      .map((t) => t.text())
+    // FR-1a: ?tab=quiz는 배우기 방 퀴즈 보기로 가지만 비회원에게는 퀴즈 보기가 없어 개념을 보인다
+    expect(router.currentRoute.value.path).toBe('/analyses/42/learn')
+    const tabs = wrapper.findAll('[data-tabs="learn"] [role="tab"]').map((t) => t.text())
     expect(tabs).not.toContain('퀴즈')
-    expect(tabs).not.toContain('면접 준비')
-    // WP-11 AC30: 비회원은 묻지 못한다
-    expect(tabs).not.toContain('묻기')
-    expect(
-      wrapper.find('[role="tablist"][aria-label="분석 결과"] [aria-selected="true"]').text(),
-    ).toBe('코드 지도')
+    expect(wrapper.find('[data-tabs="learn"] [aria-selected="true"]').text()).toBe('개념')
+    // WP-11 AC30·FR-1a AC11: 비회원은 묻지 못한다 (서랍은 카드만)
+    expect(wrapper.find('[data-action="open-drawer"]').text()).toBe('개념 카드')
 
     const banner = wrapper.find('[data-section="guest-banner"]')
     expect(banner.exists()).toBe(true)
@@ -304,7 +301,8 @@ describe('AnalysisDetailView 비회원 직무로 보기 (WP-8 AC24)', () => {
   })
 
   it('AC24 비회원이면 개요(프로젝트 한눈에) 자리에 "직무로 보기" 선택(6개)만 있고 배지·한 줄은 없다', async () => {
-    const { wrapper } = await mountGuest('/analyses/42?glance=1')
+    // FR-1a: 직무 고르기는 지도 방 코드 지도 아래
+    const { wrapper } = await mountGuest('/analyses/42/map')
 
     expect(jobsApi.fetchJobFocus).toHaveBeenCalledWith(42, undefined, expect.anything())
     const select = wrapper.find('select[data-role="job-select"]')

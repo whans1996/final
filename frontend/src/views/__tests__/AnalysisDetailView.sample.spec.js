@@ -108,14 +108,17 @@ describe('AnalysisDetailView 샘플 체험 (WP-4 AC16·AC17)', () => {
     const { wrapper, router } = await mount('/analyses/42?sample=1')
 
     expect(wrapper.find('[data-section="sample-tour"]').exists()).toBe(true)
-    expect(tabNames(wrapper)).toContain('퀴즈')
+    // FR-1a AC11: 샘플 비회원도 방 네 개를 오간다
+    expect(wrapper.findAll('[data-role="journey-rail"] [data-room]')).toHaveLength(4)
     expect(wrapper.find('[data-section="sample-tour"] [data-action="sample-cta"]').text()).toBe(
       '가입하고 내 코드로 분석하기',
     )
 
     await wrapper.findAll('[data-section="sample-tour"] [data-station]')[2].trigger('click')
     await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/analyses/42/learn')
     expect(router.currentRoute.value.query).toMatchObject({ sample: '1', tab: 'quiz' })
+    expect(tabNames(wrapper)).toContain('퀴즈')
     expect(wrapper.find('[data-section="sample-quiz"]').exists()).toBe(true)
     expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(42)
 
@@ -126,7 +129,7 @@ describe('AnalysisDetailView 샘플 체험 (WP-4 AC16·AC17)', () => {
   })
 
   it('AC16 ?sample=1이 없으면 띠도 남의 퀴즈 탭도 없다', async () => {
-    const { wrapper } = await mount('/analyses/42')
+    const { wrapper } = await mount('/analyses/42/learn')
     expect(wrapper.find('[data-section="sample-tour"]').exists()).toBe(false)
     expect(tabNames(wrapper)).not.toContain('퀴즈')
   })
@@ -138,6 +141,30 @@ describe('AnalysisDetailView 샘플 체험 (WP-4 AC16·AC17)', () => {
     expect(cta.text()).toBe('내 코드로 분석하기')
     expect(cta.attributes('href')).toBe('/analyses/new')
     expect(wrapper.find('[data-section="sample-quiz"]').exists()).toBe(true)
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('FR-1a AC11 샘플 비회원은 방 네 개를 LLM 호출 없이 열고, 서랍은 카드 탭만, 말하기 방은 가입 안내다', async () => {
+    const { wrapper, router } = await mount('/analyses/42/talk?sample=1')
+
+    expect(wrapper.get('[data-message="talk-signup"]').text()).toContain('가입하고 답해 보기')
+    // 길잡이 버튼은 비회원에게 "개념 카드"이고, 서랍에 묻기 탭 대신 가입 안내가 있다
+    const guide = wrapper.get('[data-action="open-drawer"]')
+    expect(guide.text()).toBe('개념 카드')
+    await guide.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toMatchObject({ sample: '1', drawer: 'card' })
+    const drawer = wrapper.get('aside[data-role="side-drawer"]')
+    expect(drawer.findAll('[role="tab"]').map((t) => t.text())).toEqual(['개념 카드'])
+    expect(drawer.find('[data-message="drawer-signup"]').exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'CodeQaPanel' }).exists()).toBe(false)
+
+    for (const room of ['OVERVIEW', 'MAP', 'LEARN']) {
+      await wrapper.get(`[data-role="journey-rail"] [data-room="${room}"]`).trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.query.sample).toBe('1')
+    }
+    // 묻기·LLM을 부르는 쓰기 요청은 없다
     expect(post).not.toHaveBeenCalled()
   })
 })

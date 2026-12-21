@@ -247,7 +247,7 @@ function settlePreview(el) {
         API {{ apis.length }}개를 찾았어요 <FactBadge kind="code" />
       </p>
       <p class="m-0 text-sm text-text-muted" data-message="preview-hint">
-        분석이 끝나면 흐름·개념·퀴즈가 열려요
+        분석이 끝나면 파일·흐름·개념·퀴즈가 열려요
       </p>
     </section>
 

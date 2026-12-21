@@ -145,7 +145,8 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
 
   it('AC7 /analyses/:id와 팀 분석 상세는 wide다', () => {
     const meta = (name) => routes.find((r) => r.name === name)?.meta
-    expect(meta('analysis-detail').wide).toBe(true)
+    // FR-1a: 분석 방 네 개는 부모 route(/analyses/:id)의 wide를 물려받는다
+    expect(routes.find((r) => r.path === '/analyses/:id(\\d+)' && r.children)?.meta.wide).toBe(true)
     expect(meta('team-understanding').wide).toBe(true)
   })
 

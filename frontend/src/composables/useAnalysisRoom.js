@@ -24,6 +24,7 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useJourney } from '@/composables/useJourney'
 import { isInProgress } from '@/utils/analysisStatus'
 import { journeyAction } from '@/utils/journeyNext'
+import { legacyRoomTarget } from '@/utils/codeLink'
 import { stageOfNext } from '@/components/analysis/flow/flowStages'
 import { useAuthStore } from '@/stores/auth'
 import { isViewableLevel, useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
@@ -39,6 +40,11 @@ export function useAnalysisRoomContext() {
   const ctx = inject(ROOM_KEY, null)
   if (!ctx) throw new Error('useAnalysisRoomContext: AnalysisDetailView 안에서만 쓴다')
   return ctx
+}
+
+/** 서랍이 닫았다 다시 열 때 붙일 묻기 대화 기억 (분석 화면 하나에 한 칸, 없으면 null) */
+export function useDrawerMemory() {
+  return inject(ROOM_KEY, null)?.drawerMemory ?? null
 }
 
 export function provideAnalysisRoom() {
@@ -136,13 +142,20 @@ export function provideAnalysisRoom() {
   }
   // 학습 길을 못 받으면 예전 판단(AnalysisNextAction headless)이 정한 행동
   const fallbackNextAction = ref(null)
+  // 예전 판단은 같은 화면 쿼리(?tab=flows)를 주므로 방 주소로 바로 바꾼다 (FR-1a AC14)
+  function directFallback() {
+    const fallback = fallbackNextAction.value
+    const to = fallback?.to
+    if (!fallback || !analysis.value || !to || to.path || to.name || !to.query) return fallback
+    return { ...fallback, to: legacyRoomTarget(analysis.value.id, to.query) ?? to }
+  }
   const nextAction = computed(() => {
     const j = journey.journey.value
     const action =
       j && analysis.value
         ? journeyAction(analysis.value.id, j.next, analysis.value.project?.id ?? null)
         : null
-    if (!action) return fallbackNextAction.value
+    if (!action) return directFallback()
     // UX-8 AC38: 흐름 단원 다음은 그 흐름의 목적 단계(?stage=)까지 연다
     const to =
       j.next.kind === 'FLOW_UNIT' && j.next.stage && j.next.stage !== 'DONE'
@@ -451,6 +464,8 @@ export function provideAnalysisRoom() {
     levelsReady,
     displayLevel,
     selectLevel,
+    // 서랍 묻기 대화 기억: 다른 분석으로 옮기면 버린다 (UC-5 AC6, PR 499 Codex)
+    drawerMemory: { analysisId: null, conversation: null },
   }
   provide(ROOM_KEY, ctx)
   return ctx
