@@ -24,24 +24,6 @@ vi.mock('@/components/graph/StructureGraph.vue', async () => {
     default: defineComponent({ name: 'StructureGraph', setup: () => () => h('div') }),
   }
 })
-// AC38: 흐름 단원 "다음:" 글자·주소는 C 레인 journeyNext.js(AC48)가 정한다. C 머지 전에는 같은 규칙의 mock
-vi.mock('@/utils/journeyNext', async (importOriginal) => {
-  const actual = await importOriginal()
-  return {
-    ...actual,
-    journeyAction: (analysisId, next, projectId) =>
-      next?.kind === 'FLOW_UNIT'
-        ? {
-            label: `${next.title} 흐름 · 확인 문제 풀기`,
-            to: {
-              name: 'analysis-detail',
-              params: { id: String(analysisId) },
-              query: { flow: String(next.unitId) },
-            },
-          }
-        : actual.journeyAction(analysisId, next, projectId),
-  }
-})
 vi.mock('@/api/aiUsage', async () => {
   const { usage } = await import('@/components/usage/__tests__/fixtures')
   return { fetchAiUsage: vi.fn(() => Promise.resolve(usage())) }
