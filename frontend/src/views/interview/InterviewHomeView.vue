@@ -3,8 +3,10 @@
 // NU-3 AC12: 카드의 장식 코드 층(NU-1g AC-T1)을 빼고 준비도 한 줄("질문 12 · 답 3 · 잘 답함 1")을 보인다.
 // 준비도는 최근 분석한 프로젝트 10개까지(GET /api/users/me/interview-readiness?limit=10)라, 질문이 0개면
 // "면접 질문을 아직 만들지 않았어요", 목록에 없으면(질문이 있는지 모름) 줄을 숨긴다. 조회가 실패해도 줄만 빼고 카드는 그대로 보인다.
-import { onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+// UX-8 AC41: 메뉴 "포트폴리오·자소서"(?tab=cover-letter)로 오면 프로젝트 링크에 그 tab을 넘겨 고른 프로젝트의 자소서 탭이 열린다.
+// ProjectInterviewView가 받는 tab(pitch·cover-letter)만 넘기고 그 밖의 값은 버린다.
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { fetchProjects } from '@/api/projects'
 import { fetchInterviewReadiness } from '@/api/users'
 import { errorMessage } from '@/api/http'
@@ -17,6 +19,21 @@ import { SOURCE_LABELS, levelLabel } from '@/components/project/projectLabels'
 
 const PAGE_SIZE = 20
 const READINESS_LIMIT = 10
+const PASSED_TABS = ['pitch', 'cover-letter']
+
+const route = useRoute()
+const passedTab = computed(() =>
+  PASSED_TABS.includes(route.query.tab) ? String(route.query.tab) : null,
+)
+const CARD_ACTIONS = { pitch: '1분 소개 보기 →', 'cover-letter': '포트폴리오·자소서 보기 →' }
+const cardAction = computed(() => CARD_ACTIONS[passedTab.value] ?? '면접 질문 보기 →')
+function projectTo(projectId) {
+  return {
+    name: 'project-interview',
+    params: { id: projectId },
+    ...(passedTab.value ? { query: { tab: passedTab.value } } : {}),
+  }
+}
 
 const items = ref([])
 const page = ref(1)
@@ -103,7 +120,7 @@ onMounted(() => {
       <ul class="grid list-none grid-cols-1 gap-5 ps-0 sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="project in items" :key="project.id">
           <RouterLink
-            :to="{ name: 'project-interview', params: { id: project.id } }"
+            :to="projectTo(project.id)"
             class="flex h-full flex-col gap-3 rounded-md border border-border bg-surface px-5 py-5 text-text no-underline shadow-1 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary dark:bg-surface-raised"
             :data-project-id="project.id"
           >
@@ -133,7 +150,7 @@ onMounted(() => {
                 {{ levelLabel(level) }}
               </BaseBadge>
             </span>
-            <span class="text-sm font-bold text-primary" aria-hidden="true">면접 질문 보기 →</span>
+            <span class="text-sm font-bold text-primary" aria-hidden="true">{{ cardAction }}</span>
           </RouterLink>
         </li>
       </ul>

@@ -4,8 +4,10 @@
 //         (all은 로그인 여부와 상관없이 모두에게, user는 ADMIN에게도 보인다)
 //         group은 NAV_GROUPS의 key(회원 옆 메뉴·드로어·비회원 윗메뉴), guestGroup은 비회원 윗메뉴에만 넣을 때의 key,
 //         icon은 utils/navIcons.js의 Lucide 이름 (F-29b 옆 메뉴)
-//         NU-3 AC7: 회원 옆 메뉴는 7개로 고정했다(대시보드 / 내 프로젝트·면접 준비 / 복습·개념 카드 / 팀·커뮤니티).
+//         UX-8 AC41: 회원 옆 메뉴는 대시보드 아래 네 묶음(내 프로젝트·복습·면접 준비·둘러보기)이다.
 //         새 화면은 group을 달지 말고 meta.navSection으로 묶음 대표 항목에 붙이고, 필요하면 SECTION_TABS에 탭을 더한다
+//         extra: [{ label, order, query, icon? }] = 같은 route의 쿼리 탭을 메뉴 항목으로 하나 더 (UX-8 AC41 "오답 노트"
+//         `/review?tab=wrong`). show·group은 원래 항목을 따르고, 주소의 쿼리가 같을 때만 지금 위치다(activeNavPath)
 //   묶음 대표 강조: meta.navSection = NAV_SECTIONS의 key (그 화면에 있으면 대표 메뉴 항목이 지금 위치로 강조된다, NU-3 AC8)
 //   묶음 탭 줄: meta.sectionTabs = SECTION_TABS의 key (회원 셸이 화면 머리에 SectionTabs를 그린다, NU-3 AC8)
 //   이동 경로 탭 이름: meta.tabs = { <?tab 값>: '탭 이름' } (NU-3 AC13 "학습 / 복습 / 오답 노트")
@@ -22,7 +24,26 @@ function visible(show, auth) {
   return false
 }
 
-/** 최상위 route 중 meta.nav가 있고 지금 사용자에게 보이는 것을 order 순서로 `{ label, to }`로 만든다. */
+/** `/review` + { tab: 'wrong' } → `/review?tab=wrong` */
+function withQuery(path, query) {
+  const search = new URLSearchParams(query ?? {}).toString()
+  return search ? `${path}?${search}` : path
+}
+
+/** meta.nav가 있는 최상위 route를 메뉴 항목으로 편다. extra(쿼리 탭 항목)는 원래 항목의 show·group·guestGroup·icon을 물려받는다 */
+function navEntries(routes) {
+  return routes
+    .filter((r) => r.meta?.nav)
+    .flatMap((r) => {
+      const { extra = [], ...nav } = r.meta.nav
+      return [
+        { ...nav, to: r.path },
+        ...extra.map((e) => ({ ...nav, ...e, to: withQuery(r.path, e.query) })),
+      ]
+    })
+}
+
+/** 최상위 route 중 meta.nav가 있고 지금 사용자에게 보이는 것을 order 순서로 `{ label, to }`로 만든다 (extra 항목은 빼고 route당 하나). */
 export function navItems(routes, auth) {
   return routes
     .filter((r) => r.meta?.nav && visible(r.meta.nav.show, auth))
@@ -32,14 +53,16 @@ export function navItems(routes, auth) {
 }
 
 /**
- * 옆 메뉴·드로어 묶음 순서·제목 (WP-12b AC8, 12-05 사용자 결정, NU-3 AC7). 맨 위 home은 제목 없이 대시보드 한 줄이다
- * (label '' → 셸이 제목을 그리지 않는다). 내 코드(내 프로젝트·면접 준비) · 학습(복습·개념 카드) · 함께(팀·커뮤니티)
+ * 옆 메뉴·드로어 묶음 순서·제목 (WP-12b AC8, UX-8 AC41 12-20 사용자 결정 "면접 설명으로 좁힘"). 맨 위 home은 제목 없이
+ * 대시보드 한 줄이다(label '' → 셸이 제목을 그리지 않는다. 비회원은 샘플 체험·개념 카드). 내 프로젝트(내 프로젝트·분석 요청·팀·개념 카드)
+ * · 복습(오늘 복습·오답 노트) · 면접 준비(면접 질문·포트폴리오·자소서) · 둘러보기(커뮤니티·공개 분석·소식·챌린지)
  */
 export const NAV_GROUPS = [
   { key: 'home', label: '' },
-  { key: 'code', label: '내 코드' },
-  { key: 'learn', label: '학습' },
-  { key: 'together', label: '함께' },
+  { key: 'project', label: '내 프로젝트' },
+  { key: 'review', label: '복습' },
+  { key: 'interview', label: '면접 준비' },
+  { key: 'explore', label: '둘러보기' },
 ]
 
 /** 묶음 대표 메뉴 항목 (meta.navSection → 강조할 메뉴의 to, NU-3 AC8) */
@@ -82,9 +105,9 @@ function groupOf(nav, auth) {
  * 그룹 안은 order 순이고, 보이는 항목이 없는 그룹·묶음이 없는 항목(로그인·관리자 등)은 뺀다.
  */
 export function navGroups(routes, auth) {
-  const entries = routes
-    .filter((r) => r.meta?.nav && groupOf(r.meta.nav, auth) && visible(r.meta.nav.show, auth))
-    .map((r) => ({ ...r.meta.nav, group: groupOf(r.meta.nav, auth), to: r.path }))
+  const entries = navEntries(routes)
+    .filter((e) => groupOf(e, auth) && visible(e.show, auth))
+    .map((e) => ({ ...e, group: groupOf(e, auth) }))
     .sort(byOrder)
   return NAV_GROUPS.map(({ key, label }) => ({
     key,
@@ -147,38 +170,47 @@ export function adminTabs(adminRoute) {
 
 /**
  * 지금 경로에 맞는 메뉴의 `to`를 고른다 (F-29b AC2). 같거나 하위 경로(`/analyses/12` → `/analyses`)면 맞고,
- * 여럿이 맞으면 가장 긴 것. 맞는 메뉴가 없으면 null.
- * NU-3 AC8: section(route.meta.navSection)의 대표 항목이 메뉴에 있으면 경로보다 먼저 그것을 고른다
- * (`/challenges` → 커뮤니티, `/projects/3` → 내 프로젝트).
+ * 여럿이 맞으면 가장 긴 것. 경로로 맞는 메뉴가 없으면 section(route.meta.navSection, NU-3 AC8)의 대표 항목
+ * (`/projects/3` → 내 프로젝트, `/projects/3/interview` → 면접 질문), 그것도 메뉴에 없으면 null.
+ * UX-8 AC41: 쿼리가 붙은 항목(`/review?tab=wrong`)은 경로(또는 section 대표 경로)가 같고 주소의 쿼리 값이 모두 같을 때만 맞고,
+ * 그때는 같은 경로의 쿼리 없는 항목(오늘 복습)보다 먼저 고른다.
  */
-export function activeNavPath(path, items, section) {
+export function activeNavPath(path, items, section, query = {}) {
   const representative = section ? NAV_SECTIONS[section] : undefined
-  if (representative && items.some((i) => i.to === representative)) return representative
+  for (const { to } of items) {
+    if (typeof to !== 'string' || !to.includes('?')) continue
+    const [base, search] = to.split('?')
+    if (base !== path && base !== representative) continue
+    const params = [...new URLSearchParams(search)]
+    if (params.every(([key, value]) => String(query?.[key] ?? '') === value)) return to
+  }
   let best = null
   for (const { to } of items) {
-    if (typeof to !== 'string') continue
+    if (typeof to !== 'string' || to.includes('?')) continue
     const hit = path === to || path.startsWith(to.endsWith('/') ? to : `${to}/`)
     if (hit && (best === null || to.length > best.length)) best = to
   }
-  return best
+  if (best) return best
+  if (representative && items.some((i) => i.to === representative)) return representative
+  return null
 }
 
 /**
- * 헤더 이동 경로 (NU-3 AC13): `[{ kind: 'group' | 'screen' | 'tab', label }]`. "함께 / 챌린지", "학습 / 복습 / 오답 노트".
+ * 헤더 이동 경로 (NU-3 AC13): `[{ kind: 'group' | 'screen' | 'tab', label }]`. "둘러보기 / 챌린지", "복습 / 오답 노트".
  * 묶음은 지금 강조되는 메뉴 항목(activeNavPath)의 묶음 이름(제목 없는 home 묶음은 빼고), 화면은 meta.title(없으면 메뉴 이름),
- * 탭은 meta.tabs[?tab]이다 (기본 탭은 쿼리가 없어 붙지 않는다).
+ * 탭은 meta.tabs[?tab]이다 (기본 탭은 쿼리가 없어 붙지 않는다). UX-8: 묶음 이름과 화면 이름이 같으면("복습 / 복습") 묶음은 뺀다.
  * @param {{ path: string, query?: object, meta?: object }} route
  * @param {Array} groups navGroups() 결과
  */
 export function breadcrumb(route, groups) {
   const meta = route.meta ?? {}
   const entries = groups.flatMap((g) => g.items.map((item) => ({ ...item, group: g.label })))
-  const activeTo = activeNavPath(route.path, entries, meta.navSection)
+  const activeTo = activeNavPath(route.path, entries, meta.navSection, route.query)
   const active = entries.find((e) => e.to === activeTo)
   const screen = meta.title || meta.nav?.label || active?.label
   const tab = typeof route.query?.tab === 'string' ? meta.tabs?.[route.query.tab] : undefined
   return [
-    active?.group ? { kind: 'group', label: active.group } : null,
+    active?.group && active.group !== screen ? { kind: 'group', label: active.group } : null,
     screen ? { kind: 'screen', label: screen } : null,
     tab ? { kind: 'tab', label: tab } : null,
   ].filter(Boolean)

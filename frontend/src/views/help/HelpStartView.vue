@@ -5,6 +5,7 @@
 // 분석 결과 머리 바(ResultHeaderBar) 한 곳에 있다 (AX-1 AC43).
 import BackLink from '@/components/common/BackLink.vue'
 import { JOURNEY_STEPS } from '@/utils/journeyNext'
+import { TAGLINE } from '@/utils/tagline'
 
 // 단계 이름은 학습 길 막대와 같은 상수를 쓰고 여기서는 설명만 붙인다
 const STEP_BODY = {
@@ -32,10 +33,11 @@ const TEXT = 'm-0 text-base leading-relaxed'
     <div class="mt-7 flex max-w-[860px] flex-col gap-10">
       <section aria-labelledby="start-what" :class="SECTION">
         <h2 id="start-what" class="m-0 text-xl">왜이코드는 무엇인가요?</h2>
+        <!-- UX-8 AC46: 첫 문장은 서비스 한 줄 문구(utils/tagline.js) -->
         <p :class="TEXT">
-          AI가 써 준 코드를 "왜 이렇게 짰는지" 이해하도록 돕는 학습 도구예요. 내 프로젝트를 분석하면
-          수준별 해설, 개념 카드, 퀴즈와 복습, 면접 연습으로 이어져서 내 코드를 근거를 들어 설명할
-          수 있게 돼요.
+          {{ TAGLINE }}. AI가 써 준 코드를 "왜 이렇게 짰는지" 이해하도록 돕는 학습 도구예요. 내
+          프로젝트를 분석하면 수준별 해설, 개념 카드, 퀴즈와 복습, 면접 연습으로 이어져서 내 코드를
+          근거를 들어 설명할 수 있게 돼요.
         </p>
       </section>
 

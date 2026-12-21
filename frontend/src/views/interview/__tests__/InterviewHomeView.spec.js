@@ -19,8 +19,8 @@ function login() {
   })
 }
 
-async function mountHome() {
-  const mounted = await mountAt(InterviewHomeView, '/interview', { beforeNavigate: login })
+async function mountHome(path = '/interview') {
+  const mounted = await mountAt(InterviewHomeView, path, { beforeNavigate: login })
   await flushPromises()
   return mounted
 }
@@ -31,14 +31,36 @@ describe('InterviewHomeView (I-1b AC16)', () => {
     usersApi.fetchInterviewReadiness.mockResolvedValue({ projects: [] })
   })
 
-  it('AC16 옆 메뉴 "내 코드" 그룹(WP-12b AC8)에 "면접 준비"가 있고 /interview로 간다', () => {
+  it('AC16·UX-8 AC41 옆 메뉴 "면접 준비" 묶음에 "면접 질문"(/interview)과 "포트폴리오·자소서"가 있다', () => {
     const route = routes.find((r) => r.name === 'interview-home')
     expect(route.path).toBe('/interview')
     expect(route.meta.requiresAuth).toBe(true)
-    const code = navGroups(routes, { isLoggedIn: true, isAdmin: false }).find(
-      (g) => g.key === 'code',
+    const group = navGroups(routes, { isLoggedIn: true, isAdmin: false }).find(
+      (g) => g.key === 'interview',
     )
-    expect(code.items.map((i) => i.label)).toContain('면접 준비')
+    expect(group.label).toBe('면접 준비')
+    expect(group.items.map((i) => [i.label, i.to])).toEqual([
+      ['면접 질문', '/interview'],
+      ['포트폴리오·자소서', '/interview?tab=cover-letter'],
+    ])
+  })
+
+  it('UX-8 AC41 ?tab=cover-letter로 열면 프로젝트 링크가 그 프로젝트의 자소서 탭으로 간다 (pitch·cover-letter만 넘긴다)', async () => {
+    projectsApi.fetchProjects.mockResolvedValue({
+      items: [projectSummary()],
+      page: 1,
+      size: 20,
+      total: 1,
+    })
+    const { wrapper } = await mountHome('/interview?tab=cover-letter')
+    const card = wrapper.get('[data-project-id="12"]')
+    expect(card.attributes('href')).toBe('/projects/12/interview?tab=cover-letter')
+    expect(card.text()).toContain('포트폴리오·자소서 보기')
+
+    const other = await mountHome('/interview?tab=nope')
+    expect(other.wrapper.get('[data-project-id="12"]').attributes('href')).toBe(
+      '/projects/12/interview',
+    )
   })
 
   it('AC16 내 프로젝트 카드를 보이고 누르면 그 프로젝트의 면접 준비로 간다', async () => {

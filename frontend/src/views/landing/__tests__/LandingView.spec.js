@@ -89,7 +89,7 @@ describe('LandingView 히어로 (LP-1 AC3)', () => {
   it('AC3 한 줄 가치 제안과 "무료로 시작하기"(가입 후 분석 요청 링크)·"샘플 분석 보기"가 있다', async () => {
     const w = await mountView()
 
-    expect(w.get('h1').text()).toBe('AI가 쓴 코드, 이제 내가 설명할 수 있게')
+    expect(w.get('h1').text()).toBe('AI가 만든 내 프로젝트, 면접에서 설명할 수 있게')
     const start = w.get('[data-action="hero-signup"]')
     expect(start.text()).toBe('무료로 시작하기')
     expect(start.attributes('href')).toBe(SIGNUP_TO)
@@ -192,7 +192,7 @@ describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', 
 
     const titles = w.findAll('main h1, main h2').map((h) => h.text())
     expect(titles).toEqual([
-      'AI가 쓴 코드, 이제 내가 설명할 수 있게',
+      'AI가 만든 내 프로젝트, 면접에서 설명할 수 있게',
       '펼친 지도 위에서 한 줄씩 따라가 보세요',
       '분석할 수 있는 코드',
       '샘플 분석 결과를 직접 눌러 보세요',

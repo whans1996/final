@@ -1,5 +1,5 @@
 <script setup>
-// 비회원 셸 (F-29b AC6): 옆 메뉴 없이 윗쪽 메뉴(로고·개념 카드·커뮤니티·챌린지·검색·다크 토글·로그인·회원가입).
+// 비회원 셸 (F-29b AC6, UX-8 AC44): 옆 메뉴 없이 윗쪽 메뉴(로고·샘플 체험·개념 카드·둘러보기(커뮤니티·공개 분석·챌린지)·검색·다크 토글·로그인·회원가입).
 // 640 미만에서는 메뉴와 로그인·회원가입이 햄버거 드로어로 접힌다.
 // 메뉴는 group이 있는 meta.nav(navGroups), 로그인·회원가입은 group 없는 show: 'guest' 항목이다.
 import { computed, ref } from 'vue'
@@ -27,7 +27,7 @@ const accountLinks = computed(() => {
   const grouped = new Set(links.value.map((i) => i.to))
   return navItems(router.options.routes, auth).filter((i) => !grouped.has(i.to))
 })
-const activeTo = computed(() => activeNavPath(route.path, links.value))
+const activeTo = computed(() => activeNavPath(route.path, links.value, undefined, route.query))
 const drawerOpen = ref(false)
 </script>
 
