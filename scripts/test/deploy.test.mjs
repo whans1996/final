@@ -419,6 +419,7 @@ const NOT_PASSED_TO_BACKEND = {
   OPENAI_MODULE_MODEL: '단계 모델은 코드 기본값으로 고정한다 (AX-1 spec 6절, 평가와 같게)',
   OPENAI_ROUTE_MODEL: '단계 모델은 코드 기본값으로 고정한다 (AX-1 spec 6절, 평가와 같게)',
   OPENAI_CONCEPT_EXPAND_MODEL: '단계 모델은 코드 기본값으로 고정한다 (AX-1 spec 6절, 평가와 같게)',
+  OPENAI_FLOW_UNIT_MODEL: '단계 모델은 코드 기본값으로 고정한다 (UX-8 spec 6절, 평가와 같게)',
   GEMINI_MODEL: '배포 공급자는 gms다. Gemini는 K2 임베딩만 쓴다',
   GEMINI_EMBEDDING_MODEL: '임베딩 모델은 코드 기본값으로 고정한다',
   OLLAMA_BASE_URL: '배포 VM(4GB)에는 Ollama를 넣지 않는다 (#391)',
