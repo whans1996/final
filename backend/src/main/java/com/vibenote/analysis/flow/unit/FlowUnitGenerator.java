@@ -39,6 +39,14 @@ public class FlowUnitGenerator {
     static final int ONE_LINE_MAX = 60;
     static final int WHY_MAX = 80;
 
+    /**
+     * 흐름마다 받아야 하는 최소 확인 문항·면접 질문 수 (AC4). 모자라면 형식 오류처럼 그 흐름만 한 번 다시 부르고, 그래도 모자라면 초안 없이 PARTIAL이다
+     * (AC5). 질문이 없는 흐름은 면접 단계를 끝낼 수 없어 진행이 멈춘다 (AC13).
+     */
+    static final int MIN_CHECKS = 2;
+
+    static final int MIN_INTERVIEW = 2;
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** 생성 입력. stack은 분석의 스택 요약, knownNames는 인덱스의 파일·선언 이름(실존 검사 보조). */
@@ -232,7 +240,8 @@ public class FlowUnitGenerator {
 
     /**
      * {@code flows[].no} → 초안. 이름이 비었거나 깨진 흐름은 빠진다(형식 오류). 문항은 4지선다·정답 범위·단계 order가 맞는 것만, 질문은 글이
-     * 있는 것만 남긴다. 글자 상한을 넘으면 자른다.
+     * 있는 것만 남긴다. 그러고도 문항이 {@link #MIN_CHECKS}개, 질문이 {@link #MIN_INTERVIEW}개보다 적으면 그 흐름은 빠진다. 글자 상한을
+     * 넘으면 자른다.
      */
     static Map<Integer, FlowUnitDraft> parse(String content, List<StaticRoute> routes) {
         Map<Integer, FlowUnitDraft> out = new HashMap<>();
@@ -311,6 +320,9 @@ public class FlowUnitGenerator {
                                         .map(x -> clip(x, 200))
                                         .toList(),
                                 refs));
+            }
+            if (checks.size() < MIN_CHECKS || interview.size() < MIN_INTERVIEW) {
+                continue;
             }
             out.put(
                     no,

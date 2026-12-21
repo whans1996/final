@@ -151,8 +151,12 @@ public class FullAnalysisJob {
             return;
         }
         Run run = new Run(analysisId, attempt, null);
-        // 다시 채우기가 앞 실행의 끝난 FLOWS를 남겼으면 흐름 단원을 다시 만들지 않는다 (FullRunService#restartPhases)
+        // 다시 채우기가 앞 실행의 끝난 FLOWS를 남겼으면 흐름 단원을 다시 만들지 않는다 (FullRunService#restartPhases).
+        // 첫 진행 저장(DIGEST)보다 먼저 넣어야 중간에 멈춰도 실행 행의 FLOWS DONE이 PENDING으로 덮이지 않는다
         PhaseProgress keptFlows = doneFlows(analysisId);
+        if (keptFlows != null) {
+            run.put(keptFlows);
+        }
         try {
             Analysis analysis = analysisService.findForPipeline(analysisId);
             List<FullRunFile> files = mapper.findFiles(analysisId);
@@ -172,11 +176,10 @@ public class FullAnalysisJob {
             } else if (!run.budgetOut.get()) {
                 run.set(FullRunPhase.ROUTE, "SKIPPED", 0, 0, 0);
             }
-            if (keptFlows != null) {
-                run.put(keptFlows);
-            } else if (!run.budgetOut.get() && properties.flows()) {
+            // keptFlows가 있으면 위에서 넣은 앞 실행 진행을 그대로 둔다
+            if (keptFlows == null && !run.budgetOut.get() && properties.flows()) {
                 flows(run, ctx, analysis, files);
-            } else if (!run.budgetOut.get()) {
+            } else if (keptFlows == null && !run.budgetOut.get()) {
                 run.set(FullRunPhase.FLOWS, "SKIPPED", 0, 0, 0);
             }
             if (!run.budgetOut.get() && properties.expand()) {

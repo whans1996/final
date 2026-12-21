@@ -114,6 +114,33 @@ class InterviewFeedbackGeneratorTest extends InterviewAnswerTestSupport {
     }
 
     @Test
+    void UX8a_AC17_근거_파일이_선별_밖이어도_피드백_프롬프트에_근거_코드가_실린다() throws IOException {
+        // 흐름 면접 질문은 선별 밖 단계 파일을 근거로 들 수 있다 (Codex 리뷰)
+        String fixture =
+                Files.readString(
+                        Path.of("src/main/resources/llm-fixtures/interview_feedback.json"),
+                        StandardCharsets.UTF_8);
+        long card = concept("선별밖근거", "PUBLISHED");
+        Fixture f = done("fb17", card);
+        jdbc.update(
+                "UPDATE analysis_files SET selected = FALSE WHERE analysis_id = ?", f.analysisId());
+        long answerId = insertAnswer(f.questionId(), f.userId(), "PENDING", null);
+        org.mockito.Mockito.doAnswer(
+                        inv ->
+                                response(
+                                        com.vibenote.llm.MockLlmClient.fillMissedConcept(
+                                                fixture, inv.<LlmRequest>getArgument(0).prompt())))
+                .when(llmClient)
+                .complete(any());
+
+        generator.generate(answerId);
+
+        assertThat(requests().get(0).prompt())
+                .contains("<<<EVIDENCE path=src/main/java/todo/TodoController.java lines=1-4>>>")
+                .contains("1: @RestController");
+    }
+
+    @Test
     void AC1_사용량에_stage_interview_feedback과_user_analysis가_기록된다() {
         Fixture f = done("fb2");
         long answerId = insertAnswer(f.questionId(), f.userId(), "PENDING", null);

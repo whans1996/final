@@ -46,6 +46,7 @@ class FlowUnitIntegrationTest extends IntegrationTestBase {
     @Autowired JdbcTemplate jdbc;
     @Autowired FullRunMapper mapper;
     @Autowired FullAnalysisJob job;
+    @Autowired FullRunService fullRunService;
     @Autowired FlowSelfExplanationGenerator explanationGenerator;
     @Autowired Clock clock;
 
@@ -473,6 +474,30 @@ class FlowUnitIntegrationTest extends IntegrationTestBase {
                                 Integer.class,
                                 id))
                 .isEqualTo(3);
+    }
+
+    @Test
+    void AC4_다시_채우기가_흐름_전에_멈춰도_끝난_FLOWS는_DONE으로_남는다() {
+        long me = user("ac4h");
+        long id = sample(me, false, true);
+        runNow(id);
+        long unitId = unitId(id);
+        // 요약이 없는 새 파일이 있어야 DIGEST가 LLM을 부르고, 그때 예산이 다해 실행이 흐름 전에 멈춘다
+        file(
+                id,
+                "backend/src/main/java/com/example/todo/web/NewController.java",
+                "controller",
+                false,
+                "public class NewController { void ping() {} }");
+        jdbc.update("UPDATE analysis_full_runs SET status = 'PARTIAL' WHERE analysis_id = ?", id);
+        mapper.restartRun(id, fullRunService.restartPhases(id), LocalDateTime.now(clock));
+        given(llmBudget.available()).willReturn(false);
+
+        job.run(id, 2);
+
+        assertThat(mapper.findRun(id).orElseThrow().status()).isEqualTo("PARTIAL");
+        assertThat(phase(id, FullRunPhase.FLOWS).status()).isEqualTo("DONE");
+        assertThat(unitId(id)).isEqualTo(unitId);
     }
 
     @Test
