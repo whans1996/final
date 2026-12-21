@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-22 06:53 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1-relay
+갱신: 2026-12-22 06:54 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1-relay
 
 ## 현재 기능
 
@@ -27,5 +27,4 @@
 ## 막힌 점 · 주의
 
 - 결정 대기: conventions 7절 "wip 섞이면 Squash" ↔ 사용자 "앞으로 머지 커밋" → 바꾸면 conventions 7절·결정로그 한 줄
-- 예약 단계 충돌 규칙: custom_unit=FR-1d(develop), qa_coach=FR-1c, interview_*=FR-1e · dh-home 정리: 임시 worktree `…/scratchpad/fr1a-merge`(사람이 `git worktree remove`), 옛 레인 ux-7·ux-8b·ux7a, 세션 #546·Scrolltide 보관
-- REL-1 사람 작업: minjun 팀 분석·`DEMO_TEAM_REPOS`, #11, 리허설 1 / 12/23 리허설 2·재배포, 12/24 발표
+- 예약 단계 충돌 규칙: custom_unit=FR-1d(develop), qa_coach=FR-1c, interview_*=FR-1e · dh-home 정리: 임시 worktree `…/scratchpad/fr1a-merge`(사람이 `git worktree remove`), 옛 레인 ux-7·ux-8b·ux7a, 세션 #546·Scrolltide 보관 · REL-1 사람 작업: minjun 팀 분석·`DEMO_TEAM_REPOS`, #11, 리허설 1 / 12/23 리허설 2·재배포, 12/24 발표
