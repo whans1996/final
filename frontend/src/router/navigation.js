@@ -5,13 +5,14 @@
 // - AC14 탭 제목 `{meta.title} · 왜이코드`(없으면 nav.label). 상세 화면은 usePageTitle로 데이터 제목을 덮는다
 // - AC15 앱 안에서 다른 경로로 가면 포커스를 #main으로 (첫 진입·쿼리만 바뀐 이동·새 화면이 이미 #main 안에 포커스를 둔 경우 제외)
 import { nextTick, ref } from 'vue'
+import { TAGLINE } from '@/utils/tagline'
 
 export const SITE_TITLE = '왜이코드'
 
-/** route → 탭 제목. meta.title이 빈 문자열이면(랜딩) 사이트 이름만 */
+/** route → 탭 제목. meta.title이 빈 문자열이면(랜딩) 사이트 이름 + 한 줄 문구 (UX-8 AC46, index.html title과 같다) */
 export function routeTitle(to) {
   const title = to.meta?.title ?? to.meta?.nav?.label
-  return title ? `${title} · ${SITE_TITLE}` : SITE_TITLE
+  return title ? `${title} · ${SITE_TITLE}` : `${SITE_TITLE} · ${TAGLINE}`
 }
 
 function focusMain() {

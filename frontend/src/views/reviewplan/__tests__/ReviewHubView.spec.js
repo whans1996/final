@@ -69,6 +69,17 @@ describe('ReviewHubView (NU-3 AC9)', () => {
     expect(reviewPlansApi.fetchTodayReview).toHaveBeenCalledTimes(1)
   })
 
+  it('UX-8 AC45 h1 아래 안내는 한 줄 + 탭마다 한 점(3개)이다', async () => {
+    await open()
+
+    expect(wrapper.get('[data-lead]').text()).toContain('복습 계획')
+    expect(wrapper.findAll('[data-points] li').map((li) => li.text().split(':')[0])).toEqual([
+      '오늘',
+      '복습 계획',
+      '오답 노트',
+    ])
+  })
+
   it('AC9 ?tab=plans·?tab=wrong으로 열면 그 탭이고 내용을 embedded(h1 → h2)로 품는다', async () => {
     await open('/review?tab=plans')
     expect(selected()).toBe('복습 계획')

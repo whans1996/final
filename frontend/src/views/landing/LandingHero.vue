@@ -6,10 +6,12 @@
 // 1366×768에서 제목과 가입 버튼이 스크롤 없이 보여야 한다 (AC-D3): 윗막대 72px + 위 여백이 작고, 글 칸이 무대 높이에 맞춰 가운데다.
 // 보조 버튼의 스크롤·포커스는 샘플 절을 가진 LandingView가 한다 (show-sample 이벤트).
 // 제목 핵심 구절은 처음부터 형광펜이 칠해져 있다. box-decoration-clone으로 줄마다 칠해진다.
+// UX-8 AC46: 제목은 서비스 한 줄 문구(utils/tagline.js)라 탭 제목·OG·README·도움말과 같다.
 import { ref } from 'vue'
 import { ArrowDown } from 'lucide-vue-next'
 import { fetchSignupOptions } from '@/api/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
+import { TAGLINE_LEAD, TAGLINE_MARK_LINES } from '@/utils/tagline'
 import LandingHeroStage from './LandingHeroStage.vue'
 import { INVITE_NOTE, SIGNUP_TO } from './links'
 
@@ -49,18 +51,20 @@ Promise.resolve()
           id="landing-title"
           class="m-0 text-hero leading-[1.2] font-black tracking-[-0.03em] break-keep"
         >
-          <!-- NU-2 AC8: 1024 이상은 시안대로 "AI가 쓴 코드, / 이제 내가 설명할 / 수 있게" 세 줄 (좁으면 자연 줄바꿈).
+          <!-- NU-2 AC8·UX-8 AC46: 1024 이상은 "AI가 만든 내 프로젝트, / 면접에서 설명할 / 수 있게" 세 줄 (좁으면 자연 줄바꿈).
                형광펜 띠는 줄 높이 전체가 아니라 글자 아래쪽(58% 위치, 1.04em)만 칠해 윗줄 글자를 가리지 않는다 (J3) -->
-          AI가 쓴 코드, <br class="hidden lg:block" />이제
+          {{ TAGLINE_LEAD }} <br class="hidden lg:block" />
           <span
             data-highlight
             class="box-decoration-clone bg-linear-to-r from-highlight to-highlight bg-size-[100%_1.04em] bg-position-[0_58%] bg-no-repeat px-1 text-on-highlight"
-            >내가 설명할 <br class="hidden lg:block" />수 있게</span
+            >{{ TAGLINE_MARK_LINES[0] }} <br class="hidden lg:block" />{{
+              TAGLINE_MARK_LINES[1]
+            }}</span
           >
         </h1>
         <p class="m-0 max-w-[30em] text-lg leading-relaxed break-keep text-text-muted">
-          <b class="font-bold text-text">수준별 설명 → 개념 카드 → 퀴즈·복습</b>으로 내 프로젝트를
-          근거를 들어 설명하세요.
+          <b class="font-bold text-text">핵심 흐름을 따라 읽고 → 확인하고 → 내 말로 설명</b>해서 내
+          프로젝트를 근거를 들어 말할 수 있게 돼요.
         </p>
         <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <BaseButton :to="SIGNUP_TO" data-action="hero-signup">무료로 시작하기</BaseButton>

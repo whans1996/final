@@ -7,7 +7,22 @@ export default [
     meta: {
       title: '면접 준비',
       requiresAuth: true,
-      nav: { label: '면접 준비', order: 40, show: 'user', group: 'code', icon: 'Mic' },
+      // UX-8 AC41: 면접 준비 묶음 = 면접 질문 · 포트폴리오·자소서(?tab=cover-letter, 홈이 프로젝트 링크에 tab을 넘긴다)
+      nav: {
+        label: '면접 질문',
+        order: 40,
+        show: 'user',
+        group: 'interview',
+        icon: 'Mic',
+        extra: [
+          {
+            label: '포트폴리오·자소서',
+            order: 41,
+            query: { tab: 'cover-letter' },
+            icon: 'FileText',
+          },
+        ],
+      },
     },
   },
   {
