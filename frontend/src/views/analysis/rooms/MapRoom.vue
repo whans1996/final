@@ -250,7 +250,7 @@ const {
               @select="(fileId, line) => selectFile(fileId, line)"
             />
             <CustomUnitPicker
-              v-if="mine"
+              v-if="mine && ctx.flowList.value?.status !== 'OFF'"
               class="mb-4"
               :analysis-id="analysis.id"
               :file-id="selectedFileId"

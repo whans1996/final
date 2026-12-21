@@ -45,8 +45,14 @@ watch(
 const paths = ref({})
 onMounted(async () => {
   try {
-    const files = await fetchAnalysisFiles(props.analysisId)
-    paths.value = Object.fromEntries((files ?? []).map((f) => [f.id, f.path]))
+    // 선별 밖 파일(F-28b)도 파일 보기에서 열 수 있어 함께 받는다
+    const [picked, others] = await Promise.all([
+      fetchAnalysisFiles(props.analysisId),
+      fetchAnalysisFiles(props.analysisId, { selected: false }).catch(() => []),
+    ])
+    paths.value = Object.fromEntries(
+      [...(others ?? []), ...(picked ?? [])].map((f) => [f.id, f.path]),
+    )
   } catch {
     // 이름을 못 받아도 담기·만들기는 된다
   }

@@ -89,5 +89,9 @@ describe('useReducedMotion 모션 끄기 (FR-1d AC43)', () => {
     expect(reduced.value).toBe(false)
     await router.push('/a?motion=off')
     expect(reduced.value).toBe(true)
+    // CSS 움직임도 멈추게 <html class="vn-motion-off">, 주소에서 빠지면 뗀다
+    expect(document.documentElement.classList.contains('vn-motion-off')).toBe(true)
+    await router.push('/a')
+    expect(document.documentElement.classList.contains('vn-motion-off')).toBe(false)
   })
 })

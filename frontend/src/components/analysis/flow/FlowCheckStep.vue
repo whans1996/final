@@ -6,6 +6,7 @@ import { computed, ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import QuizOneByOne from '@/components/analysis/QuizOneByOne.vue'
 import { isGroundedQuestion } from '@/utils/quizGrounding'
+import FactBadge from '@/components/analysis/room/FactBadge.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -46,6 +47,15 @@ function onSubmitted({ attempt: result }) {
 
 <template>
   <div class="flex min-w-0 flex-col gap-4" data-section="flow-check">
+    <!-- FR-1d AC45: 문항 글은 AI가 코드 단계를 보고 만든 것, 돌아갈 단계·예측 코드는 코드에서 -->
+    <p
+      v-if="questions.length > 0"
+      class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
+      data-field="check-facts"
+    >
+      문항은 AI가 이 흐름의 단계를 보고 만들었어요 <FactBadge kind="ai" /> · 틀리면 돌아갈 단계와
+      예측 문제 코드는 내 코드 그대로예요 <FactBadge kind="code" />
+    </p>
     <template v-if="questions.length === 0">
       <p class="m-0 text-text-muted" data-message="no-checks">확인 문제 없음</p>
       <BaseButton class="self-start" data-action="check-next" @click="emit('next')">

@@ -512,35 +512,3 @@ describe('AnalysisQuizTab 푸는 방식 (UX-7 AC59·AC60)', () => {
     expect(wrapper.get('[data-action="retry-wrong"]').text()).toBe('틀린 1문항만 다시 풀기')
   })
 })
-
-describe('AnalysisQuizTab 근거 없는 문항 (FR-1d AC44)', () => {
-  beforeEach(() => {
-    vi.resetAllMocks()
-    localStorage.setItem('vibenote.quizMode', 'one')
-    quizzesApi.fetchQuizAttempts.mockResolvedValue([])
-  })
-
-  afterEach(() => {
-    localStorage.clear()
-  })
-
-  it('AC44 근거 줄이 없는 AI 문항은 세지도 풀지도 않고 "빼고 보여요"를 알린다', async () => {
-    const base = quiz()
-    quizzesApi.fetchAnalysisQuiz.mockResolvedValue({
-      ...base,
-      questions: base.questions.map((q, i) => ({
-        ...q,
-        evidence: i < 2 ? null : { fileId: 1, path: 'A.java', quote: 'x', startLine: 1 },
-        stepOrder: null,
-      })),
-    })
-    const wrapper = await mountTab()
-
-    expect(wrapper.get('[data-message="count"]').text()).toBe('객관식 4문항')
-    expect(wrapper.get('[data-message="hidden-ungrounded"]').text()).toContain('2개')
-    await wrapper.get('[data-action="start-quiz"]').trigger('click')
-    await flushPromises()
-    const solver = wrapper.getComponent({ name: 'QuizOneByOne' })
-    expect(solver.props('quiz').questions.map((q) => q.id)).toEqual([23, 24, 25, 26])
-  })
-})

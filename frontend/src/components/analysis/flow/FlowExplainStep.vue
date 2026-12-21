@@ -13,6 +13,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import EvidenceLink from '@/components/analysis/EvidenceLink.vue'
 import RedPen from '@/components/motion/RedPen.vue'
 import FlowCelebration from './FlowCelebration.vue'
+import FactBadge from '@/components/analysis/room/FactBadge.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -285,7 +286,9 @@ watch(
             </p>
           </li>
         </ul>
-        <p class="m-0 text-sm" data-field="feedback">{{ result.feedback }}</p>
+        <p class="m-0 text-sm" data-field="feedback">
+          {{ result.feedback }} <FactBadge kind="ai" class="ms-1 align-middle" />
+        </p>
         <div class="flex flex-wrap items-center gap-4">
           <BaseButton v-if="passed" data-action="explain-next" @click="emit('next')">
             면접 질문으로

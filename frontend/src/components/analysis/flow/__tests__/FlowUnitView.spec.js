@@ -170,6 +170,15 @@ describe('FlowUnitView 따라가기 스텝퍼 (FR-1d AC42·AC45)', () => {
     wrapper.unmount()
   })
 
+  it('AC45 확인 문항은 "AI 설명"(문항 글)과 "코드에서 확인"(돌아갈 단계·예측 코드)을 함께 단다', async () => {
+    const wrapper = await mountUnit({ stage: 'check' })
+    const facts = wrapper.get('[data-field="check-facts"]')
+    expect(facts.findAll('[data-fact]').map((f) => f.attributes('data-fact'))).toEqual([
+      'ai',
+      'code',
+    ])
+  })
+
   it('AC45 단계 문장은 "코드에서 확인", 왜? 줄은 "AI 설명", 근거가 약한 단계 문장은 표시 대신 추정', async () => {
     const wrapper = await mountUnit({ stage: 'read' })
     const read = wrapper.get('[data-section="flow-read"]')

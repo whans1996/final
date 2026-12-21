@@ -3,7 +3,7 @@
 // 2) 앱 설정 "모션 끄기" — localStorage `vn.motion`이 'off' (setMotionPreference로 바꾸면 모든 화면이 바로 따라간다)
 // 3) 주소의 `?motion=off` — 라우터가 있는 화면은 지금 route, 없으면 지금 주소
 // matchMedia가 없는 환경(jsdom 등)은 OS 설정을 줄이지 않음(false)으로 본다.
-import { computed, getCurrentInstance, getCurrentScope, onScopeDispose, ref } from 'vue'
+import { computed, getCurrentInstance, getCurrentScope, onScopeDispose, ref, watch } from 'vue'
 
 const QUERY = '(prefers-reduced-motion: reduce)'
 const STORAGE_KEY = 'vn.motion'
@@ -61,5 +61,9 @@ export function useReducedMotion() {
     if (typeof window === 'undefined') return false
     return new URLSearchParams(window.location.search).get('motion') === 'off'
   })
+  // ?motion=off도 CSS 움직임(hl-sweep 등)까지 멈추게 <html> 클래스를 맞춘다 (설정이 꺼짐이면 그대로 둔다)
+  if (getCurrentScope()) {
+    watch(urlOff, (off) => syncMotionClass(off || preference.value === 'off'), { immediate: true })
+  }
   return computed(() => osReduced.value || preference.value === 'off' || urlOff.value)
 }
