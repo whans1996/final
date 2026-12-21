@@ -22,7 +22,17 @@ public record FlowUnitDetailResponse(
         @Schema(
                         description = "처음 안 끝난 단계",
                         allowableValues = {"READ", "CHECK", "EXPLAIN", "INTERVIEW", "DONE"})
-                String nextStage) {
+                String nextStage,
+        @Schema(
+                        description = "출처: ROUTE 코드가 고른 요청 경로 흐름, CUSTOM 내가 고른 코드 (FR-1d AC48)",
+                        allowableValues = {"ROUTE", "CUSTOM"})
+                String source,
+        @Schema(
+                        description =
+                                "생성 상태 (FR-1d AC46). 선택 단원은 PENDING이면 2초마다 다시 부르고, FAILED면 단계·문항 없이"
+                                        + " 끝난 것이다",
+                        allowableValues = {"PENDING", "DONE", "FAILED"})
+                String status) {
 
     @Schema(name = "FlowUnitChecks", description = "확인 문항 (주인만)")
     public record Checks(

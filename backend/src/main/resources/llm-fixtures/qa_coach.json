@@ -1,0 +1,11 @@
+{
+  "reply": "(mock) 정답을 바로 알려 드리기보다 코드에서 함께 찾아볼게요.",
+  "hint": "(mock) 요청을 처음 받는 메서드가 어느 파일에 있는지부터 보세요.",
+  "askBack": "(mock) 이 요청에서 가장 먼저 실행되는 줄은 어디일까요?",
+  "citations": [
+    { "kind": "CODE", "ref": "(mock) 코드 조각 1", "fileId": 1, "startLine": 1, "endLine": 1, "conceptId": null },
+    { "kind": "CARD", "ref": "(mock) 개념 카드", "fileId": null, "startLine": null, "endLine": null, "conceptId": 1 },
+    { "kind": "NCS", "ref": "(mock) NCS 능력단위", "fileId": null, "startLine": null, "endLine": null, "conceptId": null },
+    { "kind": "RECORD", "ref": "(mock) 내 학습 기록", "fileId": null, "startLine": null, "endLine": null, "conceptId": null }
+  ]
+}

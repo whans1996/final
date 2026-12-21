@@ -153,6 +153,8 @@ public enum ErrorCode {
     ANALYSIS_036(HttpStatus.CONFLICT, "요청 경로를 다 찾은 뒤에 흐름 단원을 만들 수 있습니다."),
     /** 없는·볼 수 없는 흐름 단원 (UX-8a 3.3절). */
     ANALYSIS_037(HttpStatus.NOT_FOUND, "흐름 단원을 찾을 수 없습니다."),
+    /** 선택 단원 하루 한도(3개, KST, 실패 제외) 소진 (FR-1d AC47 POST /flow-units/custom). */
+    ANALYSIS_038(HttpStatus.TOO_MANY_REQUESTS, "오늘 만들 수 있는 선택 단원(3개)을 모두 만들었습니다. 내일 다시 만들어 주세요."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */

@@ -15,6 +15,7 @@ import LearningGoalSection from '@/components/settings/LearningGoalSection.vue'
 import NotificationSettingsSection from '@/components/settings/NotificationSettingsSection.vue'
 import PasswordChangeSection from '@/components/settings/PasswordChangeSection.vue'
 import SessionSection from '@/components/settings/SessionSection.vue'
+import MotionSettingSection from '@/components/settings/MotionSettingSection.vue'
 import { fetchMe, updateMe, withdraw } from '@/api/users'
 import { errorDetails, errorMessage } from '@/api/http'
 import { BIO_MAX, LEVELS, validateProfile } from '@/utils/authValidation'
@@ -57,6 +58,7 @@ const TOC = [
   { id: 'settings-password', label: '비밀번호 변경' },
   { id: 'settings-sessions', label: '로그인 기기' },
   { id: 'notifications', label: '알림' },
+  { id: 'settings-motion', label: '움직임 줄이기' }, // FR-1d AC43
   { id: 'settings-withdraw', label: '회원 탈퇴', danger: true },
 ]
 const TOC_STEP = 52 // 목차 한 줄 높이(px). 점은 줄마다 이만큼 내려간다
@@ -435,6 +437,7 @@ async function onWithdraw() {
         <PasswordChangeSection id="settings-password" />
         <SessionSection id="settings-sessions" />
         <NotificationSettingsSection />
+        <MotionSettingSection id="settings-motion" />
 
         <form
           id="settings-withdraw"

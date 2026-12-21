@@ -60,7 +60,26 @@ public enum LlmStage {
     /**
      * 분석 밖, 사용자 요청 시 흐름 하나를 내 말로 쓴 설명을 흐름 단계 코드와 견주어 첨삭한다 (UX-8a AC15). 수준 없는 {@code common.md}.
      */
-    FLOW_SELF_EXPLAIN;
+    FLOW_SELF_EXPLAIN,
+    /**
+     * 분석 밖, 배우기 방 서랍 묻기에서 풀고 있는 문항이 있을 때 정답 대신 힌트·되묻기로 답한다 (FR-1c AC33). 수준 없는 {@code common.md}.
+     * FR-1 0.3절 예약 단계 6개는 FR-1c가 첫 커밋에 스키마·fixture·자리 표시 프롬프트와 함께 넣고, 각 묶음은 프롬프트 본문·fixture 내용만
+     * 고친다.
+     */
+    QA_COACH,
+    /** 분석 밖, 면접 답변에서 코드로 확인할 주장을 최대 5개 뽑는다 (FR-1e, FR-1 0.3절 예약). 수준 없는 {@code common.md}. */
+    INTERVIEW_CLAIMS,
+    /**
+     * 분석 밖, 면접 답변의 주장마다 코드 근거를 판정하고 루브릭·꼬리 질문을 쓴다 (FR-1e·FR-1f, FR-1 0.3절 예약). 수준 없는 {@code
+     * common.md}.
+     */
+    INTERVIEW_MATCH,
+    /** 분석 밖, 지도에서 고른 파일 1~5개로 선택 단원을 만든다 (FR-1d, FR-1 0.3절 예약). 수준 없는 {@code common.md}. */
+    CUSTOM_UNIT,
+    /** 분석 밖, 자소서 문장·코드 근거 라벨로 면접 질문 3개를 만든다 (FR-1f, FR-1 0.3절 예약). 수준 없는 {@code common.md}. */
+    COVER_LETTER_QUESTION,
+    /** 분석 밖, 뉴스 제목마다 시드 개념 키를 붙인다 (FR-1f, FR-1 0.3절 예약). 수준 없는 {@code common.md}. */
+    NEWS_TAG;
 
     /** 리소스 경로에 쓰는 소문자 이름 (예: {@code overview}). */
     public String key() {

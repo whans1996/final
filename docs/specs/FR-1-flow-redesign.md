@@ -279,8 +279,8 @@ drawerContext = {
 | FR-1b | `GET·PUT /api/users/me/onboarding` | `{welcomeDoneAt, hasProject, coachSeen: [str]}` |
 | FR-1b | 기존 `GET /api/analyses/{id}/flow-units`·`/{unitId}` | 공개 샘플 분석이면 비회원 허용 (읽음·설명·만들기는 회원만) |
 | FR-1c | 기존 `POST /api/analyses/{id}/questions` | 요청에 `room`(enum)·`context`(0.2절 객체) 추가, 응답 출처에 `kind`·`conceptId` 추가 (기존 필드 유지) |
-| FR-1d | `POST /api/analyses/{id}/flow-units/custom` | `{fileIds: [int] (1~5)}` 또는 `{modulePath: str}` → 202 `{unitId, status}` |
-| FR-1d | 기존 흐름 단원 응답 | `source: "ROUTE" \| "CUSTOM"` 추가 |
+| FR-1d | `POST /api/analyses/{id}/flow-units/custom` | `{fileIds: [int] (1~5)}` 또는 `{modulePath: str}` → 202 `{unitId, status}`. 409 `ANALYSIS_033` = DONE 아님·전체 실행 끔·퀴즈 없음(확인 3문항을 담을 곳), 429 `ANALYSIS_038` |
+| FR-1d | 기존 흐름 단원 응답 | `source: "ROUTE" \| "CUSTOM"`·`status: "PENDING" \| "DONE" \| "FAILED"`(선택 단원 생성 상태, 목록은 FAILED를 뺀다) 추가. 자동 흐름이 없어도(FLOWS SKIPPED) 선택 단원이 있으면 목록 `status`는 `DONE`. 화면은 상세를 2초마다 불러 PENDING을 기다린다. 선택 단원은 `method: "CUSTOM"`, `path` = 모듈 경로나 첫 파일 경로, 번호 101부터 |
 | FR-1e | `POST /api/interview-questions/{questionId}/transcriptions` | multipart `audio` → `{text, durationSeconds}` |
 | FR-1e | 기존 `POST /api/interview-questions/{questionId}/answers` | 요청에 `source: TEXT\|VOICE`, `delivery {syllablesPerMinute, longPauses, fillers}` 추가. 답변 응답에 `claims[]`(판정·줄)·`rubric {evidence, why, tradeoff, delivery, total}`·`followUp` |
 | FR-1f | `POST /api/cover-letters/{id}/interview-questions` | 202, 질문 3개 생성 |
@@ -295,7 +295,7 @@ drawerContext = {
 |---|---|
 | FR-1b | `user_onboarding(user_id PK, welcome_done_at, has_project, coach_seen JSON)` |
 | FR-1c | `code_questions`에 `room VARCHAR(16) NULL`, `context JSON NULL` (출처 `kind`는 기존 citations JSON 안) |
-| FR-1d | `analysis_flow_units`에 `source VARCHAR(8) NOT NULL DEFAULT 'ROUTE'`, `created_by BIGINT NULL` |
+| FR-1d | `analysis_flow_units`에 `source VARCHAR(8) NOT NULL DEFAULT 'ROUTE'`, `status VARCHAR(10) NOT NULL DEFAULT 'DONE'`(접수 즉시 `unitId`를 주려고 행을 PENDING으로 먼저 만든다), `created_by BIGINT NULL`(users FK SET NULL) — V78. FLOWS를 다시 돌려도 CUSTOM 단원은 남는다 |
 | FR-1e | `interview_answers`에 `source VARCHAR(8) NOT NULL DEFAULT 'TEXT'`, `claims JSON NULL`, `rubric JSON NULL`, `delivery JSON NULL` (음성 원본 칼럼 없음) |
 | FR-1f | `interview_questions`에 `cover_letter_id BIGINT NULL`, `news_items(id, source, url UNIQUE, title, excerpt, published_at, concept_keys JSON, created_at)` |
 | FR-1g | 없음 (집계 조회만) |
@@ -356,6 +356,13 @@ drawerContext = {
   - 대기 화면 예측(AC8)은 API가 이미 채워져 답이 보이면 새로 묻지 않는다 (이미 고른 예측은 남긴다).
   - 서랍을 닫으면 포커스가 연 자리(누른 개념 링크, 없으면 길잡이 버튼)로 돌아온다. 640px 미만 아래 시트는 0.2절의 Reka Dialog 대신 같은 `aside`를 아래에 붙여 쓴다 (본문을 막지 않는 보조 패널이라 포커스를 가두지 않는다).
   - 서랍 맥락(0.2절)의 `nodeId`(`?node=`)·`quizQuestionId`(`?question=`)는 FR-1a가 읽기만 하고, 그 쿼리를 다는 쪽은 지도 노드를 고르는 화면(FR-1d 이후)과 배우기 방 문항(FR-1d)이다. 그 전에는 null이다.
+- 12-22 FR-1d 구현 중 정함 (spec 범위 안의 세부, PR #592. 후속 #591 AC50·AC52 [나중]·#580 지도 방 markMapSeen):
+  - 모션 끄기(AC43): `useReducedMotion()`이 OS·설정·`?motion=off` 셋 중 하나라도 켜지면 참. 설정은 앱 전체가 함께 보는 값이라 설정 화면에서 바꾸면 열린 화면도 바로 따른다. CSS 움직임(`hl-sweep` 등)은 `<html class="vn-motion-off">`로 OS 동작 줄이기처럼 끝 상태다 (`?motion=off`는 JS 분기만, CSS 클래스는 설정만).
+  - 근거 없는 문항(AC44): **BE가 저장할 때 숨긴다**(`hidden_at` = 저장 시각, `QuizSaveService`). 근거 없음 = 분석 퀴즈 문항(PIPELINE·EXPANDED, `flow_unit_id` 없음)은 저장된 `evidence`가 없고, 흐름 확인 문항은 돌아갈 단계(`step_order`)가 없다. 규칙으로 만든 예측 문항(`PREDICT_NEXT`)은 코드 자체가 근거라 늘 남긴다. 판정은 저장된 값 기준이라 보는 사람 권한과 무관하다(팀 "퀴즈만 공유" 팀원은 근거 위치가 null이어도 문항을 받는다). 퀴즈에 근거 있는 보이는 문항이 하나도 없으면(근거를 저장하기 전 옛 퀴즈) 숨기지 않는다. 모든 조회가 `hidden_at IS NULL`을 보이는 문항으로 쓰므로 퀴즈·제출 전체 집합(partial 아님)·여정·팀 집계가 같은 집합을 본다. 주인은 문항 관리(WP-7 AC19 숨긴 문항)에서 되살릴 수 있다. 이미 저장된 문항은 V79가 같은 규칙으로 숨긴다. (처음 구현은 FE가 `evidence == null`로 걸렀으나 팀원에게 문항이 모두 사라지고 전체 풀이가 될 수 없어 바꿈, 12-22 PR 전 리뷰)
+  - 다음 추천(AC41): 추천 순서 = BE 목록 순서(`no`). 내 분석이고 흐름을 고르는 중이 아니면 아직 안 끝난(`nextStage != DONE`) 첫 흐름을 큰 카드로, 목록은 그대로 모두 누를 수 있다.
+  - 축하(AC51): 이 화면에서 보낸 설명이 통과한 그때만. 이미 통과한 결과를 다시 열면 없다.
+  - 선택 단원(AC46) 고르기는 지도 방 파일 보기에서 "지금 파일 담기"로 1~5개(분석별 sessionStorage). 만들면 배우기 방의 그 단원(`/learn/:unitId`)으로 바로 가서 PENDING이면 2초마다 기다린다 (PR 리뷰 12-22).
+  - 단계 표시(AC45, PR #592 Codex): 단계 문장(`RouteNarrator`·`custom_unit`이 씀)은 "AI 설명", 파일·줄 위치와 코드는 "코드에서 확인". `grounded`는 문장 속 이름이 코드에 있는지만 보므로 문장을 사실로 표시하지 않는다 (거짓이면 "추정"도 함께).
 - 12-21 FR-1h 구현 결정 (레인 fr-1h, 사전 위임 범위 안):
   - ① "자세히 공유"(AC91)는 4절의 `team_project_participants.share_detail` 칼럼 대신 기존 팀 공개 수준 `team_members.share_level = 'DETAIL'`로 둔다 (켜면 DETAIL, 끄면 SUMMARY, 숨김은 그대로). 같은 뜻의 설정이 둘이면 기존 팀원별 상태·상세 서랍과 어긋나고, API가 팀 단위(`/teams/{id}/me/share-detail`)라 팀 단위 값이 맞다.
   - ② 영역(결정 16의 5칸 FE·BE·통신·네트워크·CS·DB): 문항은 개념 카드 분류(css·html·javascript·typescript·react·vue → FE, java·spring·security → BE, web → 통신·네트워크, cs·tooling → CS, database·mybatis·jpa → DB), 개념 분류가 없거나 모르면 파일 층(vue·js → FE, controller·service·domain·config → BE, mapper → DB). 흐름 단원 설명은 단계 파일의 층. 모듈은 AX-1 `module_key`, 없으면 파일의 상위 폴더. "설명할 수 있다"(AC95) = 그 모듈을 지나는 흐름 설명 통과 또는 그 모듈 문항을 1개 이상·절반 이상 맞힘. 히트맵·설명 가능 인원은 T-1a와 같이 HIDDEN을 빼고, 합계로 SUMMARY 한 명을 알아낼 수 있으면 비운다(#454 규칙).
@@ -365,4 +372,5 @@ drawerContext = {
   - ⑥ GitHub(AC92·AC94): 키 없이 부르고 서버 전체 지난 1시간 60회 상한(넘으면 부르지 않고 503 `TEAM_027`), 파일당 기본 브랜치 최근 커밋 100개, 팀이 확정한 파일은 다시 불러오지 않는다. GitHub이 아니거나(GitLab) 흐름 단계 파일이 없으면 409 `TEAM_026`(직접 지정). 핵심 파일은 내 기준 분석 먼저·흐름 순서로 최대 30개.
   - ⑦ 리뷰 반영(12-22): "만든 사람만 아는 모듈"(`onlyAuthorsKnow`)은 만든 사람 이름과 함께 보이므로, 본인·DETAIL·HIDDEN을 뺀 만든 사람(SUMMARY)이 한 명인데 그 사람이 설명자면 null로 숨긴다(#454 규칙을 모듈 단위로, 버스 팩터·격차 카드는 그대로). 팀 단위로 숨겨져 설명 가능 인원이 모두 null이면 패널에 이유 한 줄. 만든 사람 저장은 기준 분석들의 흐름 단계 파일·이미 저장된 경로만 받는다. 같은 팀 프로젝트에서 다른 팀원이 쓰는 GitHub 아이디는 400. GitHub 불러오기는 지난 1시간 안에 받은 초안을 다시 부르지 않고(두 번 눌러도 서버 한도를 쓰지 않음), 한 번에 전체 마감 40초.
   - ⑧ 한계: 모듈 이름은 분석마다 `module_key`(AX-1) 또는 상위 폴더라 팀원 기준 분석의 AX-1 여부가 다르면 같은 파일이 두 모듈로 갈릴 수 있다. 레이더 목표 직무는 팀 Mapper가 `user_career_goal`을 읽는다(`job/*`는 FR-1f 레인). 둘 다 #596.
+  - ⑨ FR-1d(#592) 선택 단원과의 관계: 핵심 파일·"이 흐름 단원 배정" 추천은 코드가 고른 요청 경로 단원(`source = ROUTE`, `status = DONE`)만 쓴다. 선택 단원(CUSTOM)의 설명 통과는 "설명할 수 있다"에 그대로 센다.
   - AC97 [나중] 지도 방 겹치기는 이 PR에서 하지 않는다 (#596).
