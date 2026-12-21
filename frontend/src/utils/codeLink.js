@@ -21,6 +21,16 @@ export function roomOfRouteName(name) {
   return Object.keys(ROOM_ROUTES).find((key) => ROOM_ROUTES[key] === name) ?? null
 }
 
+/** 방·단원을 옮겨도 이어 주는 쿼리: 샘플·설명 수준과 열린 서랍·이어 가던 대화 (UC-5 AC6, FR-1a) */
+export const ROOM_KEEP_QUERY = ['sample', 'level', 'drawer', 'conversation', 'card']
+
+/** 지금 쿼리에서 방을 옮겨도 이어 줄 것만 */
+export function keepRoomQuery(query) {
+  return Object.fromEntries(
+    ROOM_KEEP_QUERY.filter((k) => query?.[k] != null).map((k) => [k, query[k]]),
+  )
+}
+
 /**
  * 방 주소. LEARN에 query.unitId를 주면 흐름 단원 하나(/learn/:unitId)로 간다.
  * 빈 값(undefined·null·'')은 쿼리에서 뺀다.

@@ -141,24 +141,25 @@ describe('개념 이름은 서랍 카드로 (FR-1a AC7)', () => {
       summary: '공통 요약',
       viewerLevel: 'JUNIOR',
       levels: [{ level: 'JUNIOR', summary: '필요한 객체를 밖에서 넣어 줘요.' }],
+      // 카드 상세의 appearances는 보는 사람의 최근 분석 10개뿐이라 이 분석 줄이 없을 수 있다 (PR #584 Codex)
       appearances: [
-        {
-          analysisId: 42,
-          fileId: 102,
-          filePath: 'src/TodoService.java',
-          startLine: 8,
-          endLine: 9,
-          grade: 'CODE',
-        },
-        {
-          analysisId: 42,
-          fileId: 103,
-          filePath: 'src/TodoRepository.java',
-          startLine: 3,
-          endLine: 3,
-          grade: 'AI',
-        },
         { analysisId: 99, fileId: 5, filePath: 'other/X.java', startLine: 1, endLine: 1 },
+      ],
+    })
+    const item = (fileId, filePath, startLine, endLine, grade) => ({
+      ...concepts.items[0],
+      fileId,
+      filePath,
+      startLine,
+      endLine,
+      grade,
+    })
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      ...concepts,
+      items: [
+        item(102, 'src/TodoService.java', 8, 9, 'CODE'),
+        item(103, 'src/TodoRepository.java', 3, 3, 'AI'),
+        { ...item(104, 'src/Other.java', 1, 1, 'CODE'), concept: { id: 13, name: '다른 개념' } },
       ],
     })
     const { wrapper, router } = await mountDetail('/analyses/42/learn?tab=concepts')
@@ -166,6 +167,7 @@ describe('개념 이름은 서랍 카드로 (FR-1a AC7)', () => {
     await wrapper.get('[data-panel="concepts"] a[href="/concepts/12"]').trigger('click')
     await flushPromises()
 
+    expect(analysesApi.fetchAnalysisConcepts).toHaveBeenCalledWith(42)
     expect(router.currentRoute.value.path).toBe('/analyses/42/learn')
     expect(router.currentRoute.value.query).toEqual({ tab: 'concepts', drawer: 'card', card: '12' })
     expect(conceptsApi.fetchConcept).toHaveBeenCalledWith(12)
@@ -174,7 +176,7 @@ describe('개념 이름은 서랍 카드로 (FR-1a AC7)', () => {
     expect(card.get('[data-field="drawer-card-summary"]').text()).toBe(
       '필요한 객체를 밖에서 넣어 줘요.',
     )
-    // 이 분석의 줄만, 지도 방 파일 보기로 바로 가는 주소
+    // 이 분석 범위 목록에서 이 개념의 줄만, 지도 방 파일 보기로 바로 가는 주소
     const lines = card.findAll('[data-action="drawer-card-line"]')
     expect(lines).toHaveLength(2)
     expect(lines[0].attributes('href')).toBe('/analyses/42/map?tab=files&file=102&lines=8-9')

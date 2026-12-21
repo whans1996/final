@@ -6,7 +6,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAnalysisRoomContext } from '@/composables/useAnalysisRoom'
-import { roomLink } from '@/utils/codeLink'
+import { keepRoomQuery, roomLink } from '@/utils/codeLink'
 import { useJobFocus } from '@/components/job/useJobFocus'
 import BaseTabs from '@/components/common/BaseTabs.vue'
 import TabActiveScope from '@/components/common/TabActiveScope.vue'
@@ -27,12 +27,7 @@ const ctx = useAnalysisRoomContext()
 const { analysis, mine, auth, guest, sampleMode, flowList, flowMode, flowNone } = ctx
 
 // 단원·단계·방을 옮겨도 샘플·수준과 열린 서랍·이어 가던 대화는 그대로 (UC-5 AC6, FR-1c AC33 되묻기)
-const KEEP = ['sample', 'level', 'drawer', 'conversation', 'card']
-function keep() {
-  return Object.fromEntries(
-    KEEP.filter((k) => route.query[k] != null).map((k) => [k, route.query[k]]),
-  )
-}
+const keep = () => keepRoomQuery(route.query)
 
 const unitId = computed(() => {
   const id = Number(route.params.unitId)

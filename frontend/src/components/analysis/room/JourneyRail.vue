@@ -3,7 +3,7 @@
 // 640px 이상은 화면 왼쪽 세로 막대(붙어 있음), 미만은 위쪽 가로 막대. 방을 옮겨도 샘플(?sample=1)·수준(?level=)은 유지한다
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { roomLink } from '@/utils/codeLink'
+import { keepRoomQuery, roomLink } from '@/utils/codeLink'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -19,14 +19,10 @@ const ROOMS = [
   { key: 'LEARN', label: '배우기', hint: '흐름을 따라' },
   { key: 'TALK', label: '말하기', hint: '내 말로 설명' },
 ]
-// 방을 옮겨도 샘플·수준과 열린 서랍·이어 가던 대화는 그대로 (UC-5 AC6)
-const KEEP = ['sample', 'level', 'drawer', 'conversation', 'card']
-
 const route = useRoute()
+// 방을 옮겨도 샘플·수준과 열린 서랍·이어 가던 대화는 그대로 (UC-5 AC6)
 const items = computed(() => {
-  const keep = Object.fromEntries(
-    KEEP.filter((k) => route.query[k] != null).map((k) => [k, route.query[k]]),
-  )
+  const keep = keepRoomQuery(route.query)
   return ROOMS.map((r, i) => ({ ...r, no: i + 1, to: roomLink(props.analysisId, r.key, keep) }))
 })
 </script>

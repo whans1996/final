@@ -2312,12 +2312,15 @@ describe('AnalysisDetailView 설명 수준 (WP-6 AC13·AC14)', () => {
     await flushPromises()
     expect(router.currentRoute.value.query.level).toBe('SENIOR')
     expect(summaryText(wrapper)).toContain('숙련 개요 요약')
+    // 첫 화면 한 문장도 같은 수준 (PR #584 Codex)
+    expect(wrapper.get('[data-field="one-line"]').text()).toContain('숙련 개요 요약')
 
     // 원래 수준으로 돌아가면 level을 뺀다
     await wrapper.find('[data-level="JUNIOR"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query.level).toBeUndefined()
     expect(summaryText(wrapper)).toContain('Todo 서비스')
+    expect(wrapper.get('[data-field="one-line"]').text()).toContain('Todo 서비스')
   })
 
   it('AC13 ?level=로 들어오면 그 수준을 보이고, 방·보기·파일을 옮겨도 level이 남는다', async () => {

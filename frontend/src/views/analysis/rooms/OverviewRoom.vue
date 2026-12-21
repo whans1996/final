@@ -7,7 +7,8 @@ import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAnalysisRoomContext } from '@/composables/useAnalysisRoom'
 import { comparePrediction } from '@/utils/analysisPrediction'
-import { roomLink } from '@/utils/codeLink'
+import { keepRoomQuery, roomLink } from '@/utils/codeLink'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { flowTitle } from '@/components/analysis/flow/flowStages'
 import ProjectGlance from '@/components/analysis/ProjectGlance.vue'
 import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
@@ -19,9 +20,14 @@ const ctx = useAnalysisRoomContext()
 const { analysis, mine, flowUnits, flowPicking, flowListLoading, flowNone, sampleMode } = ctx
 
 const overview = computed(() => analysis.value.overview ?? null)
+// 고른 설명 수준의 개요가 있으면 그 요약 (아래 "프로젝트 한눈에"의 AnalysisOverviewTab과 같은 규칙)
+const levelStore = useAnalysisExplanationsStore()
+const levelView = computed(() => levelStore.overviewView(analysis.value.id))
+const levelDimmed = computed(() => levelView.value.state === 'pending')
 // 한 문장: 요약의 첫 문장
 const oneLine = computed(() => {
-  const summary = overview.value?.summary ?? ''
+  const leveled = levelView.value.state === 'level' ? levelView.value.item : null
+  const summary = leveled?.summary?.text ?? overview.value?.summary ?? ''
   const first = summary.split(/(?<=[.!?。])\s+|\n/)[0] ?? ''
   return first.trim()
 })
@@ -34,7 +40,8 @@ const stackKind = computed(() => (analysis.value.stackSummary ? 'code' : 'ai'))
 const apiCount = computed(() => overview.value?.apis?.length ?? 0)
 const prediction = computed(() => comparePrediction(analysis.value.id, apiCount.value))
 const topFlows = computed(() => flowUnits.value.slice(0, 5))
-const keep = computed(() => (route.query.sample ? { sample: route.query.sample } : {}))
+// 대표 흐름·지도로 가도 샘플·수준과 열린 서랍·대화는 그대로 (UC-5 AC6, 예전 flowQuery)
+const keep = computed(() => keepRoomQuery(route.query))
 const glanceOpen = ref(false)
 </script>
 
@@ -46,7 +53,12 @@ const glanceOpen = ref(false)
       data-section="project-id"
     >
       <h2 id="project-id-title" class="m-0 text-lg">이 프로젝트는</h2>
-      <p v-if="oneLine" class="m-0 text-base wrap-anywhere" data-field="one-line">
+      <p
+        v-if="oneLine"
+        class="m-0 text-base wrap-anywhere"
+        :class="{ 'opacity-60': levelDimmed }"
+        data-field="one-line"
+      >
         {{ oneLine }} <FactBadge kind="ai" />
       </p>
       <dl class="m-0 grid gap-2 text-sm sm:grid-cols-[6rem_minmax(0,1fr)]">

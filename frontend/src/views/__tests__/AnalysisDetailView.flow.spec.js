@@ -137,6 +137,17 @@ describe('한눈에 방 대표 흐름 (FR-1a AC1)', () => {
     wrapper.unmount()
   })
 
+  it('AC1 대표 흐름·지도 링크도 열린 서랍·대화·설명 수준을 이어 준다 (PR #584 Codex)', async () => {
+    analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+    analysesApi.fetchConversation.mockResolvedValue([])
+    const { wrapper } = await mountDetail('/analyses/42?drawer=ask&conversation=70&level=SENIOR')
+    const flows = wrapper.findAll('[data-top-flow]')
+    expect(flows[0].attributes('href')).toBe(
+      '/analyses/42/learn/41?level=SENIOR&drawer=ask&conversation=70',
+    )
+    wrapper.unmount()
+  })
+
   it('AC1 흐름이 5개를 넘으면 한눈에 방은 앞 5개만 보인다', async () => {
     const base = flowList().units[1]
     const units = Array.from({ length: 7 }, (_, i) => ({

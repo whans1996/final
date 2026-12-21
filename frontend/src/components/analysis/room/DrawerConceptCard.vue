@@ -4,6 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchConcept } from '@/api/concepts'
+import { fetchAnalysisConcepts } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { codeLink, fileLinesLabel } from '@/utils/codeLink'
@@ -39,6 +40,23 @@ async function load(id) {
 }
 watch(() => props.conceptId, load, { immediate: true })
 
+// 이 분석에서 개념이 나온 줄은 분석 범위 목록(GET /analyses/{id}/concepts)에서 고른다.
+// 카드 상세의 appearances는 보는 사람의 최근 분석 10개뿐이라 남의 공개 분석·예전 분석 줄이 빠진다 (PR #584 Codex)
+const analysisItems = ref(null)
+const itemsLatest = useLatestRequest()
+async function loadItems(analysisId) {
+  const req = itemsLatest.begin()
+  analysisItems.value = null
+  try {
+    const result = await fetchAnalysisConcepts(analysisId)
+    if (req.isCurrent()) analysisItems.value = result?.items ?? []
+  } catch {
+    // 못 받으면 카드 상세의 등장 위치로 대신한다
+    if (req.isCurrent()) analysisItems.value = null
+  }
+}
+watch(() => props.analysisId, loadItems, { immediate: true })
+
 // 보는 사람 수준의 요약이 있으면 그것을, 없으면 공통 요약
 const summary = computed(() => {
   const c = concept.value
@@ -49,8 +67,12 @@ const summary = computed(() => {
 // 이 분석에서 내 코드에 나온 줄 (같은 파일·줄은 하나만)
 const appearances = computed(() => {
   const seen = new Set()
-  return (concept.value?.appearances ?? [])
-    .filter((a) => a.analysisId === props.analysisId && a.fileId != null)
+  const scoped =
+    analysisItems.value != null && props.conceptId != null
+      ? analysisItems.value.filter((item) => item.concept?.id === props.conceptId)
+      : (concept.value?.appearances ?? []).filter((a) => a.analysisId === props.analysisId)
+  return scoped
+    .filter((a) => a.fileId != null)
     .filter((a) => {
       const key = `${a.fileId}:${a.startLine ?? ''}:${a.endLine ?? ''}`
       if (seen.has(key)) return false
