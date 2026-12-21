@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { createPinia, setActivePinia } from 'pinia'
 import TodayPath from '@/components/dashboard/TodayPath.vue'
+import { useAuthStore } from '@/stores/auth'
 import {
   REDUCED,
   mockIntersectionObserver,
@@ -37,7 +39,14 @@ function summary(partial = {}) {
       filePath: null,
       lineHint: null,
     },
-    onboarding: { analyzed: true, quizzed: true, reviewed: true },
+    onboarding: {
+      analyzed: true,
+      quizzed: true,
+      reviewed: true,
+      flowRead: true,
+      flowExplained: true,
+      reviewDone: true,
+    },
     ...partial,
   }
 }
@@ -49,7 +58,14 @@ const NEW_MEMBER = {
   nextConcept: null,
   continueQuizzes: [],
   continueTotal: 0,
-  onboarding: { analyzed: false, quizzed: false, reviewed: false },
+  onboarding: {
+    analyzed: false,
+    quizzed: false,
+    reviewed: false,
+    flowRead: false,
+    flowExplained: false,
+    reviewDone: false,
+  },
 }
 
 async function mountPath(props = {}) {
@@ -59,9 +75,16 @@ async function mountPath(props = {}) {
   })
   await router.push('/dashboard')
   await router.isReady()
+  // 첫 여정 지도 칸은 회원별로 남긴다 (회원 1)
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  useAuthStore().setSession({
+    accessToken: 'access-1',
+    user: { id: 1, nickname: '코딩초보', level: 'JUNIOR', role: 'USER' },
+  })
   const wrapper = mount(TodayPath, {
     props: { summary: summary(), loading: false, error: '', ...props },
-    global: { plugins: [router] },
+    global: { plugins: [router, pinia] },
   })
   await flushPromises()
   return wrapper
@@ -73,12 +96,13 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
     vi.useRealTimers()
   })
 
-  it('AC15 분석이 0개인 새 회원은 "처음 오셨네요" 체크리스트가 첫 상태이고 주 버튼은 "내 코드 분석 요청" 하나다', async () => {
+  it('AC15·FR-1g AC84 분석이 0개인 새 회원은 "첫 여정 5칸" 체크리스트가 첫 상태이고 주 버튼은 "내 코드 분석 요청" 하나다', async () => {
     const wrapper = await mountPath({ summary: summary(NEW_MEMBER) })
 
     expect(wrapper.find('h2').text()).toBe('오늘의 길')
     const checklist = wrapper.get('[data-part="onboarding"]')
-    expect(checklist.text()).toContain('처음 오셨네요')
+    expect(checklist.text()).toContain('첫 여정 5칸')
+    expect(checklist.get('[data-field="journey-count"]').text()).toBe('0/5')
     expect(checklist.findAll('[data-done]')).toHaveLength(0)
 
     const primary = wrapper.findAll('[data-action="new-analysis"]')
@@ -104,17 +128,58 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
     expect(wrapper.text()).not.toContain('오늘 복습 0개')
   })
 
-  it('AC15 분석은 했지만 퀴즈를 아직 안 풀었으면 체크리스트(분석 ■)와 길을 함께 보인다', async () => {
+  it('FR-1g AC84 첫 여정 5칸은 분석 시작 → 지도 보기 → 첫 흐름 읽기 → 첫 설명 통과 → 오늘의 길 복습 하나이고 길과 함께 보인다', async () => {
+    localStorage.removeItem('vibenote.firstJourney.mapSeen.1')
     const wrapper = await mountPath({
-      summary: summary({ onboarding: { analyzed: true, quizzed: false, reviewed: false } }),
+      analysisId: 41,
+      summary: summary({
+        onboarding: { analyzed: true, flowRead: false, flowExplained: false, reviewDone: false },
+      }),
     })
 
     const checklist = wrapper.get('[data-part="onboarding"]')
-    expect(checklist.find('[data-step="analyze"]').text()).toBe('1.내 코드 분석 요청 (했어요)')
+    expect(checklist.findAll('li').map((li) => li.attributes('data-step'))).toEqual([
+      'analyze',
+      'map',
+      'flow-read',
+      'flow-explained',
+      'review',
+    ])
+    expect(checklist.find('[data-step="analyze"]').text()).toBe('1.분석 시작 (했어요)')
     expect(checklist.find('[data-step="analyze"] [data-state-icon="done"]').exists()).toBe(true)
-    expect(checklist.find('[data-step="quiz"] a').attributes('href')).toBe('/analyses/41/quiz')
+    expect(checklist.get('[data-field="journey-count"]').text()).toBe('1/5')
+    // 남은 첫 칸(지도 보기)이 지금 할 일이다
+    const map = checklist.get('[data-step="map"] a')
+    expect(map.attributes('href')).toBe('/analyses/41/map')
+    expect(map.attributes('aria-current')).toBe('step')
+    // 흐름 단원은 배우기 방 (FR-1a 새 주소)
+    expect(checklist.get('[data-step="flow-read"] a').attributes('href')).toBe('/analyses/41/learn')
+    expect(checklist.get('[data-step="flow-explained"] a').attributes('href')).toBe(
+      '/analyses/41/learn',
+    )
+    expect(checklist.get('[data-step="review"] a').attributes('href')).toBe('/review')
     expect(wrapper.find('[data-role="today-path"]').exists()).toBe(true)
     expect(wrapper.find('[data-action="new-analysis"]').exists()).toBe(false)
+  })
+
+  it('FR-1g AC84 지도 칸은 이 브라우저에서 지도 방을 열었거나 흐름을 따라 읽었으면 채워진다', async () => {
+    localStorage.setItem('vibenote.firstJourney.mapSeen.1', '1')
+    const seen = await mountPath({
+      summary: summary({ onboarding: { analyzed: true, flowRead: false } }),
+    })
+    expect(seen.find('[data-step="map"][data-done]').exists()).toBe(true)
+    localStorage.removeItem('vibenote.firstJourney.mapSeen.1')
+
+    const read = await mountPath({
+      summary: summary({ onboarding: { analyzed: true, flowRead: true } }),
+    })
+    expect(read.find('[data-step="map"][data-done]').exists()).toBe(true)
+    expect(read.find('[data-step="flow-read"][data-done]').exists()).toBe(true)
+  })
+
+  it('FR-1g AC84 다섯 칸을 다 채우면 체크리스트가 접힌다(그리지 않는다)', async () => {
+    const wrapper = await mountPath()
+    expect(wrapper.find('[data-part="onboarding"]').exists()).toBe(false)
   })
 
   it('AC16 분석이 있으면 ① 오늘 복습 → ② 오늘 진행 → ③ 다음 개념 순서의 길이다', async () => {
@@ -166,7 +231,8 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
     expect(bar.attributes('aria-valuenow')).toBe('2')
     expect(bar.attributes('aria-valuetext')).toBe('오늘 2개 했어요 / 목표 3개')
     expect(goal.get('[data-role="goal-fill"]').attributes('style')).toContain('width: 67%')
-    expect(goal.text()).toContain('연속 4일')
+    // FR-1g AC82: 연속 기록은 위 연속 기록 카드로 옮겼다
+    expect(goal.text()).not.toContain('연속')
   })
 
   it('AC16 목표를 채웠으면 ■ 목표 달성이 글자로 보이고 막대는 가득 찬다', async () => {
@@ -204,14 +270,13 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
     expect(next.get('[data-action="browse-concepts"]').attributes('href')).toBe('/concepts')
   })
 
-  it('WP-7 AC24 연속 7일이 된 날은 글자 배지 한 줄이 보인다', async () => {
+  it('FR-1g AC82 연속 기록·7일 축하는 위 연속 기록 카드가 맡아 오늘의 길에는 없다', async () => {
     const wrapper = await mountPath({
       summary: summary({ streak: 7, todayCount: 3, milestone: 7 }),
     })
 
-    const badge = wrapper.get('[data-milestone]')
-    expect(badge.text()).toBe('7일 연속 학습했어요')
-    expect(badge.find('[data-tone]').exists()).toBe(true)
+    expect(wrapper.find('[data-milestone]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('연속 7일')
   })
 
   it('WP-7 AC25 면접일이 있으면 길 아래에 D-n과 그날까지 복습 수가 한 줄로 보인다', async () => {
