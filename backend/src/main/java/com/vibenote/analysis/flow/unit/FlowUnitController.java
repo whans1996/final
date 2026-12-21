@@ -172,7 +172,8 @@ public class FlowUnitController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "404",
-            description = "볼 수 없는 분석 (ANALYSIS_404), 없는·볼 수 없는 흐름 (ANALYSIS_037)",
+            description =
+                    "볼 수 없는 분석 (ANALYSIS_404), 없는·볼 수 없는 흐름·만드는 중이거나 실패한 선택 단원 (ANALYSIS_037)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PutMapping("/{unitId:\\d+}/read")
     public FlowUnitReadResponse read(

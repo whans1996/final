@@ -32,7 +32,7 @@ public class FlowUnitCustomSaver {
     }
 
     /**
-     * @return 저장했으면 true. 그사이 FAILED가 됐으면(오래 걸려 정리됨) 아무것도 쓰지 않고 false
+     * @return 저장했으면 true. 그사이 FAILED가 됐으면(오래 걸려 정리됨·분석 삭제) 단원·확인 문항·면접 질문을 아무것도 쓰지 않고 false
      */
     @Transactional
     public boolean complete(
@@ -42,6 +42,9 @@ public class FlowUnitCustomSaver {
             FlowUnitGenerator.Generated generated,
             Map<Long, String> contents,
             String model) {
+        // 첫 문장으로 분석을 잠근다: 같은 분석의 다른 선택 단원 완료가 끝난 뒤에 읽어야 면접 행·번호가 겹치지 않고,
+        // 그사이 삭제됐으면 단원이 FAILED라 아래 completeCustom이 0행이다
+        mapper.lockAnalysis(unit.analysisId());
         FlowUnitDraft d = generated.draft();
         List<FlowUnitStep> steps =
                 route.steps().stream()

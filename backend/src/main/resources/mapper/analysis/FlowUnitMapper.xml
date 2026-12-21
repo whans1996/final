@@ -78,14 +78,29 @@
         WHERE id = #{unitId} AND source = 'CUSTOM' AND status = 'PENDING'
     </update>
 
+    <!--
+      FR-1d: 같은 분석의 선택 단원 완료(확인 문항·면접 질문 덧붙이기)와 분석 삭제를 줄 세운다. 완료 트랜잭션의 첫 문장으로 불러
+      기다린 뒤의 읽기가 앞 트랜잭션이 넣은 면접 행·번호를 보게 한다
+    -->
+    <select id="lockAnalysis" resultType="java.lang.Long">
+        SELECT id FROM analyses WHERE id = #{analysisId} FOR UPDATE
+    </select>
+
     <update id="failCustom">
         UPDATE analysis_flow_units SET status = 'FAILED'
         WHERE id = #{unitId} AND source = 'CUSTOM' AND status = 'PENDING'
     </update>
 
-    <!-- 분석 삭제: 요청 경로처럼 코드 위치·문장을 지운다. 행을 지우면 FLOW 문항과 그 풀이(정답률 집계)가 CASCADE로 사라진다 -->
+    <!--
+      분석 삭제: 요청 경로처럼 코드 위치·문장을 지운다. 행을 지우면 FLOW 문항과 그 풀이(정답률 집계)가 CASCADE로 사라진다.
+      FR-1d: 만드는 중(PENDING)인 선택 단원은 FAILED로 둔다. 실행기가 뒤늦게 끝나도 completeCustom(PENDING일 때만)이 0행이라
+      지운 분석에 단계·확인 문항·면접 질문을 다시 쓰지 않는다
+    -->
     <update id="clearUnits">
-        UPDATE analysis_flow_units SET steps = JSON_ARRAY(), one_line = NULL WHERE analysis_id = #{analysisId}
+        UPDATE analysis_flow_units
+        SET steps = JSON_ARRAY(), one_line = NULL,
+            status = CASE WHEN source = 'CUSTOM' AND status = 'PENDING' THEN 'FAILED' ELSE status END
+        WHERE analysis_id = #{analysisId}
     </update>
 
     <!-- AC12: 본인 읽음 표시 (멱등) -->

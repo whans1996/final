@@ -980,6 +980,7 @@ erDiagram
 | V76 | #559(배포 점검 12-20): `analyses.quiz_fail_reason`(퀴즈 생성이 문항 없이 끝난 이유 LLM_UNAVAILABLE·NO_VALID_QUESTIONS·ALL_REJECTED, 다시 만들기를 시작하면 NULL, 중단·감시 실패는 NULL). | F-14 (#559) |
 | V77 | 새 테이블 `analysis_flow_units`(흐름 단원)·`flow_unit_reads`(따라 읽음), `quiz_questions.type`에 `PREDICT_NEXT` + `flow_unit_id`(CASCADE)·`step_order`, `interview_questions.flow_unit_id`(CASCADE)·`step_orders` JSON, `analysis_files.explain_source`(EXPLAIN 해설이면 FULL_RUN), `self_explanations.flow_unit_id`(SET NULL, V70과 같은 이유)·`passed`·인덱스 `(flow_unit_id, user_id, requested_at)`. 그림·`Schema.sql`은 제출 전 다시 만든다 | UX-8a |
 | V78 | `analysis_flow_units`에 `source`(기본 ROUTE)·`status`(기본 DONE)·`created_by`(users FK SET NULL)와 인덱스 `(created_by, created_at)` (선택 단원). 그림·`Schema.sql`은 제출 전 다시 만든다 | FR-1d |
+| V79 | 데이터만: 근거 있는 보이는 문항이 있는 퀴즈에서 근거 없는 AI 문항(분석 퀴즈 `evidence` NULL, 흐름 확인 `step_order` NULL, `PREDICT_NEXT` 제외)의 `quiz_questions.hidden_at`을 채운다 (AC44, 새 문항은 저장 때 같은 규칙). 스키마 변경 없음 | FR-1d |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 | R | `R__seed_tracks.sql` 개념 카드 트랙 다시 만들기 (`data/seed/tracks.json`에서 생성, 이름순으로 카드·선수 시드 뒤) | UX-7 |

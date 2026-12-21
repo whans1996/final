@@ -83,7 +83,9 @@ public class QuizSaveService {
         if (analysisService.finishQuizRegeneration(
                         analysisId, QuizStatus.READY, attempt, questions.isEmpty())
                 && !questions.isEmpty()) {
+            long after = lockAndMaxId(quizId);
             mapper.insertQuestions(quizId, questions);
+            hideUngrounded(quizId, after);
         }
     }
 
@@ -102,7 +104,9 @@ public class QuizSaveService {
             mapper.insertQuiz(quiz);
             analysisService.updateQuizStatus(analysisId, QuizStatus.READY);
         }
+        long after = lockAndMaxId(quiz.getId());
         mapper.insertExpandedQuestions(quiz.getId(), questions);
+        hideUngrounded(quiz.getId(), after);
     }
 
     /**
@@ -116,7 +120,9 @@ public class QuizSaveService {
             return false;
         }
         if (!questions.isEmpty()) {
+            long after = lockAndMaxId(quiz.getId());
             mapper.insertFlowQuestions(quiz.getId(), questions);
+            hideUngrounded(quiz.getId(), after);
         }
         return true;
     }
@@ -129,5 +135,24 @@ public class QuizSaveService {
         Quiz quiz = Quiz.of(analysisId, LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
         mapper.insertQuiz(quiz);
         mapper.insertQuestions(quiz.getId(), questions);
+        hideUngrounded(quiz.getId(), 0);
+    }
+
+    /** 덧붙이기 전: 퀴즈 행을 잠가(덧붙이기·숨김을 줄 세움) 지금 문항 id 상한을 얻는다. 이보다 큰 id가 이번에 넣은 문항이다. */
+    private long lockAndMaxId(long quizId) {
+        mapper.lockQuiz(quizId);
+        return mapper.maxQuestionId(quizId);
+    }
+
+    /**
+     * FR-1d AC44: 이번에 넣은 문항(id > afterId) 가운데 근거 줄이 없는 것을 지금 시각으로 숨긴다. 퀴즈에 근거 있는 보이는 문항이 하나도
+     * 없으면(근거를 저장하기 전 형식) 숨기지 않는다: 퀴즈가 통째로 비지 않게. 그전에 있던 문항(주인이 되살린 것 포함)은 건드리지 않는다. 주인은 문항 관리(WP-7
+     * AC19)에서 되살릴 수 있다.
+     */
+    private void hideUngrounded(long quizId, long afterId) {
+        if (mapper.existsVisibleGrounded(quizId)) {
+            mapper.hideUngroundedAfter(
+                    quizId, afterId, LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
+        }
     }
 }

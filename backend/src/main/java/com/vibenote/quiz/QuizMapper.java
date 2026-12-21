@@ -32,6 +32,21 @@ public interface QuizMapper {
     void insertFlowQuestions(
             @Param("quizId") long quizId, @Param("questions") List<FlowQuizQuestion> questions);
 
+    /**
+     * 그 퀴즈 문항 id 가운데 가장 큰 것 (숨김 포함, 없으면 0). 덧붙이기 전에 불러 새 문항을 가른다 (FR-1d AC44). 잠금 읽기라 트랜잭션 앞쪽 스냅숏이
+     * 아니라 커밋된 최신 값을 본다.
+     */
+    long maxQuestionId(@Param("quizId") long quizId);
+
+    /** 그 퀴즈에 근거 있는 보이는 문항이 있는지 (FR-1d AC44). */
+    boolean existsVisibleGrounded(@Param("quizId") long quizId);
+
+    /** id가 {@code afterId}보다 큰 보이는 문항 가운데 근거 없는 것을 {@code now}로 숨긴다 (FR-1d AC44). 숨긴 행 수. */
+    int hideUngroundedAfter(
+            @Param("quizId") long quizId,
+            @Param("afterId") long afterId,
+            @Param("now") LocalDateTime now);
+
     Optional<Quiz> findByAnalysis(@Param("analysisId") long analysisId);
 
     /** 미삭제 분석의 퀴즈와 분석 주인 id({@code ownerId}). 없거나 분석이 삭제됐으면 empty. 권한은 호출자가 본다 (F-20b AC5). */

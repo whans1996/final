@@ -42,6 +42,31 @@
         </foreach>
     </insert>
 
+    <!--
+      FR-1d AC44: 근거 줄이 없는 문항. 분석 퀴즈 문항(flow_unit_id NULL)은 evidence가 없고, 흐름 확인 문항은 돌아갈 단계(step_order)가 없다.
+      규칙으로 만든 예측 문항(PREDICT_NEXT)은 코드 자체가 근거라 늘 근거 있음. V79 마이그레이션과 같은 판정이다
+    -->
+    <sql id="ungrounded">
+        (type &lt;&gt; 'PREDICT_NEXT'
+         AND ((flow_unit_id IS NULL AND (evidence IS NULL OR JSON_TYPE(evidence) = 'NULL'))
+              OR (flow_unit_id IS NOT NULL AND step_order IS NULL)))
+    </sql>
+
+    <select id="maxQuestionId" resultType="long">
+        SELECT COALESCE(MAX(id), 0) FROM quiz_questions WHERE quiz_id = #{quizId} FOR SHARE
+    </select>
+
+    <select id="existsVisibleGrounded" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM quiz_questions
+                       WHERE quiz_id = #{quizId} AND hidden_at IS NULL AND NOT <include refid="ungrounded"/>)
+    </select>
+
+    <!-- FR-1d AC44: 방금 넣은 문항(id > afterId) 가운데 근거 없는 것을 숨긴다 -->
+    <update id="hideUngroundedAfter">
+        UPDATE quiz_questions SET hidden_at = #{now}
+        WHERE quiz_id = #{quizId} AND id &gt; #{afterId} AND hidden_at IS NULL AND <include refid="ungrounded"/>
+    </update>
+
     <select id="findByAnalysis" resultType="com.vibenote.quiz.domain.Quiz">
         SELECT id, analysis_id, created_at FROM quizzes WHERE analysis_id = #{analysisId}
     </select>

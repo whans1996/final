@@ -20,7 +20,10 @@ public interface FlowUnitMapper {
 
     int deleteUnits(long analysisId);
 
-    /** 분석 삭제(soft delete) 때 단계·한 줄 설명을 비운다. 행은 흐름 문항의 풀이 기록(FK)을 지키려고 남긴다. */
+    /**
+     * 분석 삭제(soft delete) 때 단계·한 줄 설명을 비우고 만드는 중(PENDING)인 선택 단원을 FAILED로 둔다 (FR-1d). 행은 흐름 문항의 풀이
+     * 기록(FK)을 지키려고 남긴다.
+     */
     int clearUnits(long analysisId);
 
     int markRead(
@@ -76,6 +79,9 @@ public interface FlowUnitMapper {
             @Param("model") String model);
 
     int failCustom(long unitId);
+
+    /** 분석 행을 잠근다 (선택 단원 완료를 같은 분석의 다른 완료·삭제와 줄 세운다). 없으면 null. */
+    Long lockAnalysis(long analysisId);
 
     /** 선택 단원에 고른 파일 (FR-1d). content는 키를 가린 원문. */
     record CustomFile(long id, String path, String layer, String content) {}

@@ -295,7 +295,10 @@ public class FlowUnitService {
     @Transactional
     public boolean markRead(AnalysisViewer viewer, long analysisId, long unitId, boolean read) {
         AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
-        visibleUnit(viewer, analysis, unitId);
+        // FR-1d: 만드는 중·실패한 선택 단원은 읽을 단계가 없다 (requestExplanation과 같이 다 만든 단원만)
+        if (!visibleUnit(viewer, analysis, unitId).done()) {
+            throw new BusinessException(ErrorCode.ANALYSIS_037);
+        }
         if (read) {
             mapper.markRead(viewer.userId(), unitId, now());
         } else {
