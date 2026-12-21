@@ -8,6 +8,7 @@ import * as analysesApi from '@/api/analyses'
 import * as quizzesApi from '@/api/quizzes'
 import * as interviewsApi from '@/api/interviews'
 import { flowUnit, guestFlowUnit } from './fixtures'
+import { setMotionPreference } from '@/composables/useReducedMotion'
 import { question as interviewQuestion } from '@/components/interview/__tests__/fixtures'
 
 vi.mock('@/api/analyses')
@@ -265,37 +266,38 @@ describe('FlowUnitView 확인 근거 (FR-1d AC44)', () => {
   })
 })
 
-describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
-  const doneItem = (passed) => ({
-    id: 931,
-    flowUnitId: 42,
-    status: 'DONE',
-    text: '할 일 추가 요청은 컨트롤러가 @Valid로 검사한 다음 서비스가 사용자 id를 붙여 저장해요.',
-    passed,
-    result: {
-      items: [
-        {
-          verdict: 'CORRECT',
-          quote: '@Valid로 검사한 다음',
-          comment: '맞아요.',
-          stepOrder: 2,
-          startLine: 1,
-          endLine: 2,
-        },
-        {
-          verdict: 'MISSING',
-          quote: null,
-          comment: '응답이 빠졌어요.',
-          stepOrder: 3,
-          startLine: 1,
-          endLine: 1,
-        },
-      ],
-      feedback: '응답까지 말하면 더 단단해요.',
-    },
-    errorCode: null,
-  })
+/** 끝난 첨삭 하나 (UX-8 AC31·FR-1d AC51) */
+const doneItem = (passed) => ({
+  id: 931,
+  flowUnitId: 42,
+  status: 'DONE',
+  text: '할 일 추가 요청은 컨트롤러가 @Valid로 검사한 다음 서비스가 사용자 id를 붙여 저장해요.',
+  passed,
+  result: {
+    items: [
+      {
+        verdict: 'CORRECT',
+        quote: '@Valid로 검사한 다음',
+        comment: '맞아요.',
+        stepOrder: 2,
+        startLine: 1,
+        endLine: 2,
+      },
+      {
+        verdict: 'MISSING',
+        quote: null,
+        comment: '응답이 빠졌어요.',
+        stepOrder: 3,
+        startLine: 1,
+        endLine: 1,
+      },
+    ],
+    feedback: '응답까지 말하면 더 단단해요.',
+  },
+  errorCode: null,
+})
 
+describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
   it('AC31 도움 한 줄 아래 쓰고 제출 → PENDING → 통과면 "설명할 수 있음"과 면접 단계 버튼', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     analysesApi.fetchFlowSelfExplanations
@@ -443,6 +445,53 @@ describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
     await wrapper.get('[data-action="explain-rewrite"]').trigger('click')
 
     expect(wrapper.get('[data-field="flow-explain-text"]').element.value).toBe(doneItem(false).text)
+  })
+})
+
+describe('FlowUnitView 흐름 완료 축하 (FR-1d AC51)', () => {
+  afterEach(() => {
+    setMotionPreference(null)
+  })
+
+  async function passOnce() {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchFlowSelfExplanations
+      .mockResolvedValueOnce({ items: [] })
+      .mockResolvedValue({ items: [doneItem(true)] })
+    analysesApi.requestFlowSelfExplanation.mockResolvedValue({ id: 931, status: 'PENDING' })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    const form = wrapper.get('[data-form="flow-explain"]')
+    await form.get('textarea').setValue(doneItem(true).text)
+    await form.trigger('submit')
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    return wrapper
+  }
+
+  it('AC51 설명이 통과한 그때 축하(길잡이 점프·별 퍼짐 + 글)를 한 번 보인다', async () => {
+    const wrapper = await passOnce()
+    const party = wrapper.get('[data-role="flow-celebration"]')
+    expect(party.attributes('role')).toBe('status')
+    expect(party.text()).toContain('이 흐름을 내 말로 설명할 수 있어요')
+    expect(party.attributes('data-motion')).toBe('on')
+    expect(party.findAll('[data-part="star"]')).toHaveLength(6)
+  })
+
+  it('AC51 모션 끄기면 움직임 없이 글로만 축하한다', async () => {
+    setMotionPreference('off')
+    const wrapper = await passOnce()
+    const party = wrapper.get('[data-role="flow-celebration"]')
+    expect(party.attributes('data-motion')).toBe('off')
+    expect(party.findAll('[data-part="star"]')).toHaveLength(0)
+    expect(party.text()).toContain('이 흐름을 내 말로 설명할 수 있어요')
+  })
+
+  it('AC51 이미 통과한 결과를 다시 열면 축하하지 않는다 (이때만)', async () => {
+    analysesApi.fetchFlowSelfExplanations.mockResolvedValue({ items: [doneItem(true)] })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    expect(wrapper.get('[data-badge="explained"]').exists()).toBe(true)
+    expect(wrapper.find('[data-role="flow-celebration"]').exists()).toBe(false)
   })
 })
 

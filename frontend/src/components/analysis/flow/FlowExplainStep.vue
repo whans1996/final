@@ -12,6 +12,7 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EvidenceLink from '@/components/analysis/EvidenceLink.vue'
 import RedPen from '@/components/motion/RedPen.vue'
+import FlowCelebration from './FlowCelebration.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -64,6 +65,8 @@ const canSend = computed(() => length.value >= MIN && length.value <= MAX && !se
 const pending = computed(() => latest.value?.status === 'PENDING')
 const result = computed(() => (latest.value?.status === 'DONE' ? latest.value.result : null))
 const passed = computed(() => latest.value?.status === 'DONE' && latest.value.passed === true)
+// FR-1d AC51: 축하는 이 화면에서 보낸 설명이 통과한 그때만 (다시 연 통과 결과에는 없다)
+const celebrating = ref(false)
 const showForm = computed(
   () => !pending.value && (rewriting.value || !latest.value || latest.value.status === 'FAILED'),
 )
@@ -133,7 +136,10 @@ const polling = usePolling(async (isCurrent) => {
     }
     if (waitingId != null && latest.value?.id === waitingId) {
       waitingId = null
-      if (latest.value.status === 'DONE' && latest.value.passed) emit('explained')
+      if (latest.value.status === 'DONE' && latest.value.passed) {
+        celebrating.value = true
+        emit('explained')
+      }
       // 첨삭 생성이 실패하면 보낸 글을 쓰는 칸에 되돌려 다시 쓰지 않아도 되게 (Codex P2)
       if (latest.value.status === 'FAILED' && !text.value.trim())
         text.value = latest.value.text ?? ''
@@ -247,6 +253,7 @@ watch(
         aria-label="첨삭 결과"
         data-section="flow-explain-result"
       >
+        <FlowCelebration v-if="celebrating && passed" />
         <p class="m-0 flex flex-wrap items-center gap-2 text-sm font-semibold" data-field="tally">
           <BaseBadge v-if="passed" tone="success" data-badge="explained">설명할 수 있음</BaseBadge>
           짚은 것 {{ tally.hit }} · 빠진 것 {{ tally.missing }} · 틀린 말 {{ tally.wrong }}

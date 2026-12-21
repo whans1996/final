@@ -14,7 +14,13 @@ const props = defineProps({
 const emit = defineEmits(['open'])
 
 const title = computed(() => flowTitle(props.unit))
-const route = computed(() => `${props.unit.method ?? ''} ${props.unit.path ?? ''}`.trim())
+// FR-1d AC48: 내가 고른 코드로 만든 단원은 METHOD 대신 고른 코드 경로만
+const custom = computed(() => props.unit.source === 'CUSTOM')
+const route = computed(() =>
+  custom.value
+    ? (props.unit.path ?? '')
+    : `${props.unit.method ?? ''} ${props.unit.path ?? ''}`.trim(),
+)
 const label = computed(() => (props.readOnly ? '읽어 보기' : continueLabel(props.unit)))
 </script>
 
@@ -32,6 +38,7 @@ const label = computed(() => (props.readOnly ? '읽어 보기' : continueLabel(p
       <p class="m-0 flex flex-wrap items-center gap-2 font-semibold wrap-anywhere">
         <span class="sr-only">{{ unit.no }}.</span>
         <span data-field="flow-title">{{ title }}</span>
+        <BaseBadge v-if="custom" tone="info" data-badge="custom">내가 고른 코드</BaseBadge>
         <BaseBadge v-if="unit.grounded === false" tone="neutral" data-badge="guess">추정</BaseBadge>
       </p>
       <p v-if="unit.oneLine" class="m-0 text-sm wrap-anywhere text-text-muted">
