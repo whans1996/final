@@ -204,7 +204,7 @@ public class FlowUnitController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "분석이 DONE이 아님 (ANALYSIS_033)",
+            description = "분석이 DONE이 아니거나 전체 실행을 껐거나 확인 문항을 담을 퀴즈가 없음 (ANALYSIS_033)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "429",

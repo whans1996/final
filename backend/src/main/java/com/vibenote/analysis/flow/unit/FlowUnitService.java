@@ -106,9 +106,11 @@ public class FlowUnitService {
             items.add(item(u, p));
         }
         boolean hasRouteUnits = units.stream().anyMatch(u -> FlowUnitRow.ROUTE.equals(u.source()));
+        boolean hasCustomUnits =
+                units.stream().anyMatch(u -> FlowUnitRow.CUSTOM.equals(u.source()));
         return new FlowUnitListResponse(
                 ui,
-                status(analysis, hasRouteUnits),
+                status(analysis, hasRouteUnits, hasCustomUnits),
                 new FlowUnitListResponse.Summary(total, explained),
                 items);
     }
@@ -165,9 +167,9 @@ public class FlowUnitService {
     /**
      * FLOWS 단계 상태를 목록 상태로 바꾼다 (AC9). 실행이 없으면 분석이 끝났으면 OFF(전체 실행을 쓰지 않음), 아니면 PENDING. 실행은 끝났는데
      * FLOWS가 돌지 않았으면(UX-8 전 실행·중간 실패) 흐름이 있으면 PARTIAL, 없으면 NONE이다. 선택 단원(FR-1d)은 FLOWS와 따로라
-     * hasUnits는 ROUTE 단원만 본다.
+     * hasUnits는 ROUTE 단원만 본다. 자동 흐름이 없어도 선택 단원이 있으면 그 목록을 보여 주게 DONE이다 (AC48, PR #592 Codex).
      */
-    private String status(Analysis analysis, boolean hasUnits) {
+    private String status(Analysis analysis, boolean hasUnits, boolean hasCustom) {
         Optional<FullRunService.Snapshot> run = fullRunService.snapshot(analysis.getId());
         if (run.isEmpty()) {
             return analysis.getStatus() == AnalysisStatus.DONE ? "OFF" : "PENDING";
@@ -176,8 +178,11 @@ public class FlowUnitService {
             case "DONE" -> "DONE";
             case "PARTIAL" -> "PARTIAL";
             case "RUNNING" -> "RUNNING";
-            case "SKIPPED" -> hasUnits ? "PARTIAL" : "NONE";
-            default -> run.get().inProgress() ? "PENDING" : hasUnits ? "PARTIAL" : "NONE";
+            case "SKIPPED" -> hasUnits ? "PARTIAL" : hasCustom ? "DONE" : "NONE";
+            default ->
+                    run.get().inProgress()
+                            ? "PENDING"
+                            : hasUnits ? "PARTIAL" : hasCustom ? "DONE" : "NONE";
         };
     }
 

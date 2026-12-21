@@ -66,8 +66,8 @@ public class FlowUnitCustomService {
 
     /**
      * @throws BusinessException COMMON_400 고른 파일 0개·6개 이상·둘 다 없음·둘 다 있음·모듈 아래 파일 없음, ANALYSIS_404
-     *     남의·없는 분석, ANALYSIS_033 DONE이 아니거나 전체 실행을 끈 분석, ANALYSIS_001 그 분석의 파일이 아님, ANALYSIS_038 하루
-     *     한도, LLM_001 서비스 전체 한도
+     *     남의·없는 분석, ANALYSIS_033 DONE이 아니거나 전체 실행을 끈·퀴즈가 없는 분석, ANALYSIS_001 그 분석의 파일이 아님,
+     *     ANALYSIS_038 하루 한도, LLM_001 서비스 전체 한도
      */
     @Transactional
     public FlowUnitCustomResponse create(
@@ -79,7 +79,10 @@ public class FlowUnitCustomService {
                 analysisService
                         .findOwned(userId, analysisId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
-        if (analysis.getStatus() != AnalysisStatus.DONE || !analysis.isFullAnalysis()) {
+        // 확인 3문항을 담을 퀴즈가 없으면(퀴즈 만들기 실패) 4단계를 끝낼 수 없다 (AC46, PR #592 Codex)
+        if (analysis.getStatus() != AnalysisStatus.DONE
+                || !analysis.isFullAnalysis()
+                || !mapper.hasQuiz(analysisId)) {
             throw new BusinessException(ErrorCode.ANALYSIS_033);
         }
         List<FlowUnitMapper.CustomFile> files = files(analysisId, target);

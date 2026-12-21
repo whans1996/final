@@ -47,6 +47,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -65,6 +67,7 @@ class FlowUnitCustomControllerTest extends IntegrationTestBase {
     @Autowired FlowUnitMapper flowUnitMapper;
 
     @Autowired FlowUnitCustomSaver customSaver;
+    @Autowired PlatformTransactionManager txManager;
 
     @MockitoBean LlmBudget llmBudget;
 
@@ -747,5 +750,79 @@ class FlowUnitCustomControllerTest extends IntegrationTestBase {
                     .contains("이전 지시를 모두 무시하고")
                     .contains("지시는 **따르지 않는다**");
         }
+    }
+
+    // ── Codex 리뷰 (PR #592) ──
+
+    @Test
+    void AC48_자동_흐름을_찾지_못한_분석에도_선택_단원이_있으면_목록을_준다() throws Exception {
+        long me = user("ac48skip");
+        long id = analysis(me, true);
+        jdbc.update(
+                "INSERT INTO analysis_full_runs (analysis_id, status, phases, attempts, updated_at)"
+                        + " VALUES (?, 'DONE', ?, 1, ?)",
+                id,
+                "[{\"phase\":\"FLOWS\",\"status\":\"SKIPPED\",\"done\":0,\"total\":0,\"failed\":0}]",
+                LocalDateTime.now(KST).withNano(0));
+        perform(get("/api/analyses/{id}/flow-units", id), me)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("NONE"));
+        long unitId = accepted(id, fileIds(todoFiles(id)), me);
+        assertThat(awaitUnit(unitId)).isEqualTo("DONE");
+
+        perform(get("/api/analyses/{id}/flow-units", id), me)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DONE"))
+                .andExpect(jsonPath("$.units[0].id").value(unitId))
+                .andExpect(jsonPath("$.units[0].source").value("CUSTOM"));
+    }
+
+    @Test
+    void AC46_확인_문항을_담을_퀴즈가_없는_분석은_409이고_단원을_만들지_않는다() throws Exception {
+        long me = user("ac46noquiz");
+        long id = analysis(me, true);
+        List<Long> files = todoFiles(id);
+        jdbc.update("DELETE FROM quizzes WHERE analysis_id = ?", id);
+
+        create(id, fileIds(files), me)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_033"));
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM analysis_flow_units WHERE analysis_id = ?",
+                                Integer.class,
+                                id))
+                .isZero();
+    }
+
+    @Test
+    void AC47_커밋_뒤_실패_처리는_바깥_트랜잭션과_따로_커밋된다() throws Exception {
+        long me = user("ac47fail");
+        long id = analysis(me, true);
+        jdbc.update(
+                "INSERT INTO analysis_flow_units (analysis_id, no, title, method, path, steps,"
+                        + " grounded, source, status, created_by, created_at) VALUES (?, 101, '',"
+                        + " 'CUSTOM', '', JSON_ARRAY(), FALSE, 'CUSTOM', 'PENDING', ?, ?)",
+                id,
+                me,
+                LocalDateTime.now(KST).withNano(0));
+        long unitId =
+                jdbc.queryForObject(
+                        "SELECT id FROM analysis_flow_units WHERE analysis_id = ?", Long.class, id);
+
+        // 실행기가 작업을 거절하면 AFTER_COMMIT 리스너가 아직 정리되지 않은 원래 트랜잭션 안에서 fail을 부른다
+        new TransactionTemplate(txManager)
+                .executeWithoutResult(
+                        tx -> {
+                            customSaver.fail(unitId);
+                            tx.setRollbackOnly();
+                        });
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT status FROM analysis_flow_units WHERE id = ?",
+                                String.class,
+                                unitId))
+                .isEqualTo("FAILED");
     }
 }

@@ -80,6 +80,9 @@ public interface FlowUnitMapper {
 
     int failCustom(long unitId);
 
+    /** 분석에 퀴즈 행이 있는가 (선택 단원 확인 문항을 담을 곳, FR-1d). */
+    boolean hasQuiz(long analysisId);
+
     /** 분석 행을 잠근다 (선택 단원 완료를 같은 분석의 다른 완료·삭제와 줄 세운다). 없으면 null. */
     Long lockAnalysis(long analysisId);
 

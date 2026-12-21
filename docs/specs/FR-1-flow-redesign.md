@@ -279,8 +279,8 @@ drawerContext = {
 | FR-1b | `GET·PUT /api/users/me/onboarding` | `{welcomeDoneAt, hasProject, coachSeen: [str]}` |
 | FR-1b | 기존 `GET /api/analyses/{id}/flow-units`·`/{unitId}` | 공개 샘플 분석이면 비회원 허용 (읽음·설명·만들기는 회원만) |
 | FR-1c | 기존 `POST /api/analyses/{id}/questions` | 요청에 `room`(enum)·`context`(0.2절 객체) 추가, 응답 출처에 `kind`·`conceptId` 추가 (기존 필드 유지) |
-| FR-1d | `POST /api/analyses/{id}/flow-units/custom` | `{fileIds: [int] (1~5)}` 또는 `{modulePath: str}` → 202 `{unitId, status}` |
-| FR-1d | 기존 흐름 단원 응답 | `source: "ROUTE" \| "CUSTOM"`·`status: "PENDING" \| "DONE" \| "FAILED"`(선택 단원 생성 상태, 목록은 FAILED를 뺀다) 추가. 화면은 상세를 2초마다 불러 PENDING을 기다린다. 선택 단원은 `method: "CUSTOM"`, `path` = 모듈 경로나 첫 파일 경로, 번호 101부터 |
+| FR-1d | `POST /api/analyses/{id}/flow-units/custom` | `{fileIds: [int] (1~5)}` 또는 `{modulePath: str}` → 202 `{unitId, status}`. 409 `ANALYSIS_033` = DONE 아님·전체 실행 끔·퀴즈 없음(확인 3문항을 담을 곳), 429 `ANALYSIS_038` |
+| FR-1d | 기존 흐름 단원 응답 | `source: "ROUTE" \| "CUSTOM"`·`status: "PENDING" \| "DONE" \| "FAILED"`(선택 단원 생성 상태, 목록은 FAILED를 뺀다) 추가. 자동 흐름이 없어도(FLOWS SKIPPED) 선택 단원이 있으면 목록 `status`는 `DONE`. 화면은 상세를 2초마다 불러 PENDING을 기다린다. 선택 단원은 `method: "CUSTOM"`, `path` = 모듈 경로나 첫 파일 경로, 번호 101부터 |
 | FR-1e | `POST /api/interview-questions/{questionId}/transcriptions` | multipart `audio` → `{text, durationSeconds}` |
 | FR-1e | 기존 `POST /api/interview-questions/{questionId}/answers` | 요청에 `source: TEXT\|VOICE`, `delivery {syllablesPerMinute, longPauses, fillers}` 추가. 답변 응답에 `claims[]`(판정·줄)·`rubric {evidence, why, tradeoff, delivery, total}`·`followUp` |
 | FR-1f | `POST /api/cover-letters/{id}/interview-questions` | 202, 질문 3개 생성 |

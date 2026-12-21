@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -77,7 +78,11 @@ public class FlowUnitCustomSaver {
                 units.add(new FlowCheckBuilder.Unit(other.id(), otherSteps, null));
             }
         }
-        quizSaveService.appendFlow(unit.analysisId(), FlowCheckBuilder.build(units, contents));
+        // 문항을 담을 퀴즈가 없으면 확인 단계 없는 단원이 되므로 되돌리고 FAILED로 둔다 (요청 때 막지만 그사이 지워진 경우)
+        if (!quizSaveService.appendFlow(
+                unit.analysisId(), FlowCheckBuilder.build(units, contents))) {
+            throw new IllegalStateException("선택 단원 " + unit.id() + ": 확인 문항을 담을 퀴즈가 없음");
+        }
         List<FlowInterviewQuestion> interview =
                 d.interview().stream()
                         .limit(FlowUnitSaver.INTERVIEW_PER_FLOW)
@@ -87,7 +92,11 @@ public class FlowUnitCustomSaver {
         return true;
     }
 
-    @Transactional
+    /**
+     * 커밋 뒤(AFTER_COMMIT) 리스너에서도 불리므로 따로 커밋한다 (PR #592 Codex, SelfExplanationSaveService.markFailed와
+     * 같음).
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void fail(long unitId) {
         mapper.failCustom(unitId);
     }

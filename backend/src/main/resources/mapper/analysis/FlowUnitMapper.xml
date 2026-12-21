@@ -82,6 +82,10 @@
       FR-1d: 같은 분석의 선택 단원 완료(확인 문항·면접 질문 덧붙이기)와 분석 삭제를 줄 세운다. 완료 트랜잭션의 첫 문장으로 불러
       기다린 뒤의 읽기가 앞 트랜잭션이 넣은 면접 행·번호를 보게 한다
     -->
+    <select id="hasQuiz" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM quizzes WHERE analysis_id = #{analysisId})
+    </select>
+
     <select id="lockAnalysis" resultType="java.lang.Long">
         SELECT id FROM analyses WHERE id = #{analysisId} FOR UPDATE
     </select>
