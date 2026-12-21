@@ -2,7 +2,7 @@
 
 > 레인 `ux-8b`(worktree `.claude/worktrees/ux-8b`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-21 10:47 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/UX-8b-flow-units-ui
+갱신: 2026-12-21 10:51 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/UX-8b-flow-units-ui
 
 ## 현재 기능
 
@@ -23,7 +23,7 @@
 
 ## 막힌 점 / 결정 필요
 - UX-8a(BE) develop 머지 대기 (실제 API·화면 확인 AC39·AC40)
-- 결정 필요(사람): status=PARTIAL(일부 흐름만)일 때 "흐름 만들기" 다시 시도 버튼을 둘지. 지금은 NONE+주인만 버튼(AC27 "흐름이 없으면"), BE는 PARTIAL에서도 POST 허용(AC10)
+- 결정(12-21 사람): "흐름 만들기" 버튼은 지금처럼 status=NONE+주인일 때만 (AC27). PARTIAL엔 다시 시도 버튼을 두지 않는다 (BE POST 허용은 그대로)
 
 ## 주의
 - router/**·shell/**·layouts/**·navItems.js·journeyNext.js·dashboard·landing·backend는 고치지 않는다 (C·A 레인)
