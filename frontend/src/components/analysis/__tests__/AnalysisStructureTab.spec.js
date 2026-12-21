@@ -1058,9 +1058,9 @@ describe('AnalysisStructureTab 코드 지도 2차 (UX-7 7b)', () => {
     const wrapper = mountStudy()
     await flushPromises()
     const http = wrapper.get('[data-key="105-101"] path[data-type="HTTP"]')
-    expect(http.classes()).toContain('stroke-primary')
+    expect(http.classes()).toContain('stroke-sky')
     expect(wrapper.get('[data-key="101-102"] path[data-type="IMPORT"]').classes()).toContain(
-      'stroke-text-muted',
+      'stroke-night-muted',
     )
     await wrapper.get('[data-key="105-101"] [data-action="edge-why"]').trigger('click')
     await flushPromises()
