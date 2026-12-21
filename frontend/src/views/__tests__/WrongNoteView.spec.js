@@ -315,7 +315,7 @@ describe('WrongNoteView 근거 링크 (NU-3 AC5)', () => {
 
     const withEvidence = wrapper.get('[data-wrong-note="22"] [data-action="open-evidence"]')
     expect(withEvidence.text()).toContain('JwtProvider.java:24')
-    expect(withEvidence.attributes('href')).toBe('/analyses/7?tab=files&file=412&lines=24')
+    expect(withEvidence.attributes('href')).toBe('/analyses/7/map?tab=files&file=412&lines=24')
     expect(wrapper.find('[data-wrong-note="23"] [data-action="open-evidence"]').exists()).toBe(
       false,
     )

@@ -1,5 +1,8 @@
 // UX-7 AC52·AC62·AC63 학습 길(journey)의 지금 단계와 "다음 할 일" 버튼을 정한다.
 // 분석 화면 맨 위 막대·대시보드 이어서 하기·내 프로젝트 행이 같은 규칙을 쓴다.
+// FR-1a AC14: 갈 곳은 분석 방 새 주소(roomLink)다. 흐름 단원 → 배우기 방 단원, 지도·파일 → 지도 방, 퀴즈 → 배우기 방 퀴즈,
+// 면접 → 말하기 방.
+import { roomLink } from '@/utils/codeLink'
 
 /** 학습 길 4단계 (순서대로) */
 export const JOURNEY_STEPS = [
@@ -36,38 +39,34 @@ function baseName(path) {
   return parts[parts.length - 1] || String(path)
 }
 
-function analysisTo(analysisId, query) {
-  return { name: 'analysis-detail', params: { id: String(analysisId) }, query }
-}
-
 /**
  * 다음 할 일 버튼의 글자와 갈 곳.
  * @param {number} analysisId 분석 ID
  * @param {{ kind: string, targetId?: number|null, name?: string|null, unitId?: number, title?: string, stage?: string } | null} next journey.next
- * @param {number|null} [projectId] 면접 질문으로 갈 프로젝트 (없으면 분석 화면의 예전 면접 주소로 보내 화면이 옮겨 준다)
+ * @param {number|null} [_projectId] (예전 인자, 쓰지 않는다: 면접은 그 분석의 말하기 방으로 간다)
  * @returns {{ label: string, to: string|object } | null}
  */
-export function journeyAction(analysisId, next, projectId = null) {
+export function journeyAction(analysisId, next, _projectId = null) {
   if (!next || analysisId == null) return null
   switch (next.kind) {
     case 'FLOW_UNIT': {
-      // UX-8 AC48: "로그인 흐름 · 확인 문제 풀기" → 분석 화면의 그 흐름 (?flow=)
+      // UX-8 AC48: "로그인 흐름 · 확인 문제 풀기" → 배우기 방의 그 흐름
       const stage = FLOW_STAGE_LABELS[next.stage]
       return {
         label: next.title && stage ? `${next.title} 흐름 · ${stage}` : '다음 흐름 따라가기',
-        to: analysisTo(analysisId, { flow: String(next.unitId) }),
+        to: roomLink(analysisId, 'LEARN', { unitId: next.unitId }),
       }
     }
     case 'TOUR':
       return {
         label: '코드 지도 따라 읽기',
-        to: analysisTo(analysisId, { tab: 'structure', tour: '1' }),
+        to: roomLink(analysisId, 'MAP', { tab: 'structure', tour: '1' }),
       }
     case 'FILE': {
       const name = baseName(next.name)
       return {
         label: name ? `${name} 읽기` : '다음 파일 읽기',
-        to: analysisTo(analysisId, { tab: 'files', file: String(next.targetId) }),
+        to: roomLink(analysisId, 'MAP', { tab: 'files', file: next.targetId }),
       }
     }
     case 'CONCEPT':
@@ -76,19 +75,11 @@ export function journeyAction(analysisId, next, projectId = null) {
         to: `/concepts/${next.targetId}`,
       }
     case 'QUIZ':
-      return { label: '확인 퀴즈 풀기', to: analysisTo(analysisId, { tab: 'quiz' }) }
+      return { label: '확인 퀴즈 풀기', to: roomLink(analysisId, 'LEARN', { tab: 'quiz' }) }
     case 'INTERVIEW':
       return {
         label: '면접 질문에 답해 보기',
-        // 같은 프로젝트에 분석이 여럿이어도 이 분석의 면접 질문으로 가게 analysisId를 넘긴다 (PR #561 Codex)
-        to:
-          projectId != null
-            ? {
-                name: 'project-interview',
-                params: { id: String(projectId) },
-                query: { analysisId: String(analysisId) },
-              }
-            : analysisTo(analysisId, { tab: 'interview' }),
+        to: roomLink(analysisId, 'TALK'),
       }
     case 'DONE':
       return { label: '오늘 복습하기', to: '/review' }

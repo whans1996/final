@@ -31,7 +31,7 @@ describe('EvidenceLink 내 코드 근거 링크 (NU-3 AC4)', () => {
     expect(link.text()).toMatch(/^내 코드에서 확인\s*·\s*StudyService\.java:31–33$/)
     expect(link.attributes('title')).toBe(EVIDENCE.path)
     expect(wrapper.getComponent(RouterLinkStub).props('to')).toBe(
-      '/analyses/42?tab=files&file=412&lines=31-33',
+      '/analyses/42/map?tab=files&file=412&lines=31-33',
     )
   })
 
@@ -46,7 +46,9 @@ describe('EvidenceLink 내 코드 근거 링크 (NU-3 AC4)', () => {
   it('AC4 인용을 원문에서 못 찾아 줄이 없으면 파일까지만 가고 이름에 줄이 없다', () => {
     const wrapper = mountLink({ evidence: { ...EVIDENCE, startLine: null, endLine: null } })
     expect(wrapper.get('[data-action="open-evidence"]').text()).toMatch(/StudyService\.java$/)
-    expect(wrapper.getComponent(RouterLinkStub).props('to')).toBe('/analyses/42?tab=files&file=412')
+    expect(wrapper.getComponent(RouterLinkStub).props('to')).toBe(
+      '/analyses/42/map?tab=files&file=412',
+    )
   })
 
   it('AC4 개념 등장 위치(대체)는 같은 주소 규칙에 "개념이 나온 줄"이라고 적고 인용이 없다', () => {
@@ -57,7 +59,7 @@ describe('EvidenceLink 내 코드 근거 링크 (NU-3 AC4)', () => {
     expect(wrapper.get('[data-role="evidence-note"]').text()).toBe('개념이 나온 줄')
     expect(wrapper.get('[data-action="open-evidence"]').text()).toContain('JwtProvider.java:24–40')
     expect(wrapper.getComponent(RouterLinkStub).props('to')).toBe(
-      '/analyses/42?tab=files&file=9&lines=24-40',
+      '/analyses/42/map?tab=files&file=9&lines=24-40',
     )
     expect(wrapper.find('[data-part="evidence-quote"]').exists()).toBe(false)
   })
@@ -84,7 +86,7 @@ describe('EvidenceLink 내 코드 근거 링크 (NU-3 AC4)', () => {
     const link = wrapper.get('[data-action="open-my-code"]')
     expect(link.text()).toMatch(/^내 코드에서 보기\s*·\s*B\.java:2$/)
     expect(wrapper.getComponent(RouterLinkStub).props('to')).toBe(
-      '/analyses/42?tab=files&file=9&lines=2',
+      '/analyses/42/map?tab=files&file=9&lines=2',
     )
   })
 })

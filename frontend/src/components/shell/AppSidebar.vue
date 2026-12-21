@@ -3,6 +3,7 @@
 // 640~1024 아이콘만 64px, ≥1024 224px(접으면 64px 레일). 접힘 상태만 JS가 들고 localStorage에 저장한다.
 // 저장값이 없으면 분석 상세(코드를 넓게 보는 화면)만 접힌 채로 연다 (spec 1.1절 1).
 // 지금 위치는 왼쪽 evidence 막대(inset 3px) + 굵은 글자 + aria-current.
+import { roomOfRouteName } from '@/utils/codeLink'
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-vue-next'
@@ -16,7 +17,7 @@ const props = defineProps({
 })
 
 const route = useRoute()
-const { collapsed, setCollapsed } = useSidebarState(() => route.name === 'analysis-detail')
+const { collapsed, setCollapsed } = useSidebarState(() => roomOfRouteName(route.name) != null)
 
 // NU-3 AC8: 옆 메뉴에서 빠진 화면은 meta.navSection의 대표 항목(내 프로젝트·면접 질문·오늘 복습)을 지금 위치로 강조한다.
 // UX-8 AC41: 쿼리 항목(오답 노트·포트폴리오·자소서)은 주소의 tab이 같을 때만 지금 위치다

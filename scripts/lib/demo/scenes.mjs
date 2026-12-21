@@ -115,7 +115,8 @@ async function analyzeTeamRepo(page, ctx) {
 async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
   // 실행 흐름: API 하나로 흐름을 만들고 재생하면 지금 단계 표시가 다음 단계로 옮겨 간다 (U-1a).
   // mock 흐름 fixture는 DS-02-01 파일을 가리켜 팀 저장소에서는 코드 줄(형광펜 줄)이 없다 → 코드 줄 형광펜은 실제 LLM 시연(WP-14)에서 본다
-  await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=flows`);
+  // FR-1a: 결과 탭은 방으로 나뉘었다 (실행 흐름·코드 지도·파일 = 지도 방 /map, 개념 = 배우기 방 /learn)
+  await page.goto(`${ctx.base}/analyses/${ctx.analysisId}/map?tab=flows`);
   // API 선택지는 흐름 목록을 불러온 뒤에 그려진다 → 보이면 이미 만든 흐름도 화면에 있다 (응답 본문은 캐시 304일 수 있어 화면으로 본다)
   await page.locator('input[data-api], [data-message=no-apis]').first().waitFor();
   const hasDone = (await page.locator('article[data-flow] [data-status=DONE]').count()) > 0;
@@ -144,7 +145,7 @@ async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
   // 흐름 파일이 지도에 없으면 "이 흐름의 파일이 지도에 없어요"가 뜬다. 둘 중 하나면 통과 (Codex #434).
   // 범례는 접혀 있어(UC-4 M4) 펼쳐서 본다. NU-2 AC6부터 mock 흐름 단계도 이 분석 파일을 가리켜 보통 범례 쪽이다
   // AX-1 AC18: 코드 지도 기본 보기는 층 지도라 흐름 겹치기가 있는 "파일 관계" 보기로 바꾼다
-  await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=structure`);
+  await page.goto(`${ctx.base}/analyses/${ctx.analysisId}/map?tab=structure`);
   await page.locator('[data-role=other-views] summary').click(); // UX-7 AC38: 폴더로 보기는 "다른 보기 ▾" 안
   await page.locator('[data-role=other-views] [data-view=graph]').click();
   const overlay = page.locator('[data-e2e=flow-overlay]');
@@ -157,7 +158,7 @@ async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
   await page.locator('[data-role=legend]:has-text("굵은 선 = 흐름"), [data-message=flow-off-map]').first().waitFor();
 
   // 수준 전환 (WP-6 F3): 입문 → 주니어로(지금이 입문이 아니면 입문으로) 바꾸면 같은 파일의 설명 글이 바뀐다. mock은 빨라 "만드는 중"은 요구하지 않는다
-  await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=files`);
+  await page.goto(`${ctx.base}/analyses/${ctx.analysisId}/map?tab=files`);
   const summarySel = '[data-section=file-detail] [data-paragraph=summary] [data-text=paragraph]';
   await page.locator('[data-file-id]').first().click();
   // AU-1 AC30: AI 설명은 기본으로 펼쳐져 있다 ("내 말로 설명하기"는 그 아래 선택 칸).
@@ -194,14 +195,16 @@ async function workspaceScene(page, ctx, { reuseFlows, levelTimeoutMs }) {
 }
 
 /**
- * 분석 결과 첫 화면 (UX-8 AC40): 흐름 단원이 켜져 있으면 "한눈에 + 흐름 목록"(흐름이 있거나 고르는 중),
- * 꺼졌거나(FLOW_UNITS_UI=false) 흐름이 없으면 지금 탭 화면이다. 둘 중 하나가 그려질 때까지 기다리고, 흐름 화면이면 목록 행이나 고르는 중 줄을 본다
+ * 분석 결과 첫 화면 (FR-1a AC1): 한눈에 방(/analyses/:id). 왼쪽 여정 막대(방 네 개)와 프로젝트 신분증,
+ * 대표 흐름 목록(흐름이 있거나 고르는 중)이나 "흐름 없음" 줄이 그려질 때까지 기다린다
  */
 async function analysisHome(page) {
-  await page.locator('[data-section=flow-home], [role=tablist][aria-label="분석 결과"]').first().waitFor();
-  if (await page.locator('[data-section=flow-home]').count()) {
-    await page.locator('[data-role=flow-unit-list] [data-flow-unit], [data-state=flow-picking]').first().waitFor();
-  }
+  await page.locator('[data-role=journey-rail] [data-room=OVERVIEW][aria-current=page]').waitFor();
+  await page.locator('[data-section=project-id]').waitFor();
+  await page
+    .locator('[data-role=top-flow-list] [data-top-flow], [data-state=flow-picking], [data-section=flow-none]')
+    .first()
+    .waitFor();
 }
 
 /**
@@ -209,11 +212,11 @@ async function analysisHome(page) {
  * 흐름 단원 화면이 아니면(스위치 꺼짐·흐름 없음) 하지 않는다. 시연(--demo) 장면 2는 사전 분석으로 가므로 아직 넣지 않았다 (REL-1 대본에서 정한다). 확인 문제 정답 여부는 보지 않는다 (mock 문항, 다음 단계로 넘어가는지만)
  */
 async function flowUnitWalk(page) {
-  if (!(await page.locator('[data-section=flow-home]').count())) return;
-  // 전체 실행 FLOWS가 끝나 흐름 행이 나올 때까지 (고르는 중이면 3초 폴링)
-  await page.locator('[data-section=flow-home] [data-flow-unit]').first().waitFor({ timeout: 120_000 });
-  await page.locator('[data-flow-unit] [data-action=open-flow-unit]').first().click();
-  await page.waitForURL((url) => /^\d+$/.test(url.searchParams.get('flow') || ''));
+  if (await page.locator('[data-section=flow-none]').count()) return;
+  // 전체 실행 FLOWS가 끝나 대표 흐름이 나올 때까지 (고르는 중이면 3초 폴링). 누르면 배우기 방 /learn/:unitId (FR-1a AC1)
+  await page.locator('[data-role=top-flow-list] [data-top-flow]').first().waitFor({ timeout: 120_000 });
+  await page.locator('[data-role=top-flow-list] [data-top-flow]').first().click();
+  await page.waitForURL(/\/analyses\/\d+\/learn\/\d+/);
   const unit = page.locator('[data-section=flow-unit]');
   // 읽기: 마지막 단계까지 넘기고 "다 읽었어요"
   await unit.locator('[data-section=flow-read]').waitFor();
@@ -291,16 +294,20 @@ export const SCENES = [
       await page.locator('[data-part=explanation]').first().waitFor();
 
       // WP-5 AC10: 개념 탭에서 코드로 확인한 등장 위치를 누르면 파일 탭 주소에 lines가 붙고 그 줄이 형광펜으로 칠해진다
-      await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=concepts`);
+      await page.goto(`${ctx.base}/analyses/${ctx.analysisId}/learn?tab=concepts`);
       await page.locator('[data-e2e=concept-lines]').first().click();
       await page.waitForURL((url) => url.searchParams.get('tab') === 'files' && /^\d+(-\d+)?$/.test(url.searchParams.get('lines') || ''));
       await page.locator('[data-section=file-detail] [data-highlighted=true]').first().waitFor();
 
       // 개념 카드: 분석의 개념 탭에서 카드를 열고, 오늘 복습으로 잡으면 평가 버튼 4개에 다음 날짜가 보인다 (WP-7 P4)
-      await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=concepts`);
+      await page.goto(`${ctx.base}/analyses/${ctx.analysisId}/learn?tab=concepts`);
       const card = page.locator('li[data-concept-item] a[data-concept-id]').first();
       const name = (await card.locator('[data-field=name]').textContent()).trim();
+      // FR-1a AC7: 개념을 누르면 화면을 옮기지 않고 옆 서랍에 카드가 열린다 → "카드 화면으로"로 카드 상세에 간다
       await card.click();
+      const drawerCard = page.locator('[data-role=side-drawer] [data-section=drawer-card]');
+      await drawerCard.locator('[data-field=drawer-card-name]', { hasText: name }).waitFor();
+      await drawerCard.locator('[data-action=drawer-card-open]').click();
       await page.getByRole('heading', { level: 1, name }).waitFor();
       // 복습 상태는 따로 불러오므로 세 상태(오늘 복습·계획 있음·계획 없음) 중 하나가 보일 때까지 기다린 뒤 고른다
       const due = page.locator('[data-review-due]');
@@ -491,7 +498,7 @@ const FINALE = {
       ctx.log('     --finale이 없어 건너뜀');
       return;
     }
-    await page.goto(`${ctx.base}/analyses/${ctx.finale}?tab=structure`);
+    await page.goto(`${ctx.base}/analyses/${ctx.finale}/map?tab=structure`);
     // UX-7 AC28 (B4): 기본 보기(공부용 지도)에는 흐름 겹치기가 없어 장면 3처럼 "파일 관계" 보기로 바꾼다
     await page.locator('[data-role=other-views] summary').click(); // UX-7 AC38: 폴더로 보기는 "다른 보기 ▾" 안
     await page.locator('[data-role=other-views] [data-view=graph]').click();

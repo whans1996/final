@@ -65,7 +65,7 @@ describe('WrongNoteItem 근거 링크·틀린 횟수 (NU-3 AC5)', () => {
       .findAllComponents(RouterLinkStub)
       .find((c) => c.attributes('data-action') === 'open-evidence')
       .props('to')
-    expect(to).toBe('/analyses/7?tab=files&file=412&lines=31-32')
+    expect(to).toBe('/analyses/7/map?tab=files&file=412&lines=31-32')
   })
 
   it('AC5 evidence가 없으면 근거 링크가 없다', () => {

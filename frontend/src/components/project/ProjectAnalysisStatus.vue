@@ -96,7 +96,7 @@ function versionText(analysis) {
       <ul class="m-0 flex list-none flex-col gap-1 ps-5">
         <li v-for="analysis in older" :key="analysis.id" :data-older-analysis="analysis.id">
           <RouterLink
-            :to="{ name: 'analysis-detail', params: { id: String(analysis.id) } }"
+            :to="{ name: 'analysis-overview', params: { id: String(analysis.id) } }"
             class="no-underline"
           >
             <span class="font-num">{{ versionText(analysis) }}</span> ·
