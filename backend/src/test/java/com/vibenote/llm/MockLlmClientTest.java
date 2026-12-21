@@ -28,6 +28,32 @@ class MockLlmClientTest {
         assertThat(response.model()).isEqualTo("mock");
     }
 
+    /** FR-1c AC27·AC39: 예약 단계 6개는 수준 없이도 공통 fixture를 돌려주고, qa_coach는 출처 kind가 하나씩 나온다. */
+    @Test
+    void FR1c_AC27_예약_단계는_수준_없이_공통_fixture를_돌려주고_qa_coach는_kind별_출처가_하나씩이다() throws Exception {
+        for (LlmStage stage :
+                Set.of(
+                        LlmStage.QA_COACH,
+                        LlmStage.INTERVIEW_CLAIMS,
+                        LlmStage.INTERVIEW_MATCH,
+                        LlmStage.CUSTOM_UNIT,
+                        LlmStage.COVER_LETTER_QUESTION,
+                        LlmStage.NEWS_TAG)) {
+            assertThat(client.complete(new LlmRequest(stage, null, "prompt")).content())
+                    .as(stage.key())
+                    .startsWith("{");
+        }
+
+        JsonNode coach =
+                new ObjectMapper()
+                        .readTree(
+                                client.complete(new LlmRequest(LlmStage.QA_COACH, null, "p"))
+                                        .content());
+        assertThat(coach.path("askBack").asString()).isNotBlank();
+        assertThat(coach.path("citations").valueStream().map(c -> c.path("kind").asString()))
+                .containsExactlyInAnyOrder("CODE", "CARD", "NCS", "RECORD");
+    }
+
     @Test
     void 같은_요청에는_항상_같은_응답() {
         LlmRequest request = new LlmRequest(LlmStage.OVERVIEW, Level.SENIOR, "prompt");

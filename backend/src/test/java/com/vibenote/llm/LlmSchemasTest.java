@@ -311,6 +311,51 @@ class LlmSchemasTest {
                 .contains("levelSummaries");
     }
 
+    /** FR-1c AC27: FR-1 0.3절 예약 단계 6개가 있고, 맨 위 필드가 spec 표와 같다 (다른 묶음이 이 모양을 믿고 쓴다). */
+    @Test
+    void FR1c_AC27_예약_단계_6개의_맨_위_필드가_spec_0_3절과_같다() {
+        assertThat(topFields(LlmStage.QA_COACH))
+                .containsExactly("reply", "hint", "askBack", "citations");
+        assertThat(
+                        schemas.of(LlmStage.QA_COACH)
+                                .at("/properties/citations/items/properties/kind/enum")
+                                .valueStream()
+                                .map(JsonNode::asString))
+                .containsExactly("CODE", "CARD", "NCS", "RECORD");
+        assertThat(topFields(LlmStage.INTERVIEW_CLAIMS)).containsExactly("claims");
+        assertThat(topFields(LlmStage.INTERVIEW_MATCH))
+                .containsExactly("verdicts", "why", "tradeoff", "followUp", "consistency");
+        assertThat(
+                        schemas.of(LlmStage.INTERVIEW_MATCH)
+                                .at("/properties/verdicts/items/properties/verdict/enum")
+                                .valueStream()
+                                .map(JsonNode::asString))
+                .containsExactly("SUPPORTED", "NOT_FOUND", "CONTRADICTED");
+        assertThat(topFields(LlmStage.CUSTOM_UNIT)).containsExactly("title", "oneLine", "steps");
+        assertThat(topFields(LlmStage.COVER_LETTER_QUESTION)).containsExactly("questions");
+        assertThat(topFields(LlmStage.NEWS_TAG)).containsExactly("tags");
+        assertThat(
+                        Stream.of(
+                                        LlmStage.QA_COACH,
+                                        LlmStage.INTERVIEW_CLAIMS,
+                                        LlmStage.INTERVIEW_MATCH,
+                                        LlmStage.CUSTOM_UNIT,
+                                        LlmStage.COVER_LETTER_QUESTION,
+                                        LlmStage.NEWS_TAG)
+                                .map(LlmStage::key))
+                .containsExactly(
+                        "qa_coach",
+                        "interview_claims",
+                        "interview_match",
+                        "custom_unit",
+                        "cover_letter_question",
+                        "news_tag");
+    }
+
+    private List<String> topFields(LlmStage stage) {
+        return schemas.of(stage).path("required").valueStream().map(JsonNode::asString).toList();
+    }
+
     @Test
     void K1_AC6_enum_밖의_값은_스키마_검사에서_걸린다() {
         JsonNode schema = JSON.readTree("{\"type\": \"string\", \"enum\": [\"a\"]}");
