@@ -91,7 +91,10 @@ function tone(c) {
                   {{ cell(module, area).understood }}/{{ cell(module, area).total }}
                 </span>
               </template>
-              <span v-else class="text-text-muted" aria-label="자료 없음">–</span>
+              <template v-else>
+                <span class="text-text-muted" aria-hidden="true">–</span>
+                <span class="sr-only">자료 없음</span>
+              </template>
             </td>
           </tr>
         </tbody>

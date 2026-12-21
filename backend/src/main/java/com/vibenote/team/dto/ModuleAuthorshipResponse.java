@@ -21,10 +21,12 @@ public record ModuleAuthorshipResponse(
                         example = "1")
                 Integer explainerCount,
         @Schema(
-                        requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "설명할 수 있는 사람이 모두 만든 사람 (만든 사람만 아는 모듈)",
+                        nullable = true,
+                        description =
+                                "설명할 수 있는 사람이 모두 만든 사람 (만든 사람만 아는 모듈). 만든 사람 이름과 함께 보면 합계만 공개한 팀원 한"
+                                        + " 명의 이해 여부가 드러나는 경우 null",
                         example = "true")
-                boolean onlyAuthorsKnow,
+                Boolean onlyAuthorsKnow,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "설명할 수 있는 사람이 한 명뿐 (발표 버스 팩터 1)",

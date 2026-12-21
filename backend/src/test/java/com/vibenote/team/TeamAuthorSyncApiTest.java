@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -69,6 +70,27 @@ class TeamAuthorSyncApiTest extends TeamInsightTestSupport {
                 .andExpect(jsonPath("$.files[1].authors", hasSize(1)))
                 .andExpect(jsonPath("$.files[1].authors[0].githubLogin").value("new-draft"));
         verify(fetcher).fetch("demo/fr1h-b", List.of(USER_MAPPER));
+    }
+
+    @Test
+    void AC94_지난_1시간_안에_받은_초안은_다시_부르지_않아_서버_한도를_아낀다() throws Exception {
+        Scenario s = scenario("sr", URL_B);
+        jdbc.update(
+                "INSERT INTO team_file_authors (team_project_id, path, github_login, user_id,"
+                    + " commits, fetched_at, confirmed) VALUES (?, ?, 'fresh', NULL, 1, NOW(), 0)",
+                s.project(),
+                AUTH_CONTROLLER);
+        when(fetcher.fetch(eq("demo/fr1h-b"), anyList()))
+                .thenReturn(Map.of(USER_MAPPER, Map.of("new-draft", 1)));
+
+        perform(post(SYNC, s.team(), s.project()), s.x()).andExpect(status().isOk());
+        verify(fetcher).fetch("demo/fr1h-b", List.of(USER_MAPPER)); // 방금 받은 AUTH_CONTROLLER는 빼고
+
+        // 두 번째 누름: 모든 핵심 파일이 방금 받은 초안이라 GitHub을 부르지 않고 초안을 그대로 둔다
+        perform(post(SYNC, s.team(), s.project()), s.x())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.files[0].authors[0].githubLogin").value("fresh"));
+        verify(fetcher, times(1)).fetch(eq("demo/fr1h-b"), anyList());
     }
 
     @Test

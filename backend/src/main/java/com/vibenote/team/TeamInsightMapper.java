@@ -40,7 +40,8 @@ public interface TeamInsightMapper {
     /** 경로 → 커밋 많은 순. */
     List<FileAuthorRow> findFileAuthors(long teamProjectId);
 
-    int deleteDraftAuthors(long teamProjectId);
+    int deleteDraftAuthors(
+            @Param("teamProjectId") long teamProjectId, @Param("paths") List<String> paths);
 
     int deleteAuthorsOfPaths(
             @Param("teamProjectId") long teamProjectId, @Param("paths") Collection<String> paths);

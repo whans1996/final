@@ -27,7 +27,7 @@ describe('TeamHeatmap FR-1h AC88', () => {
     expect(be.text()).toContain('75%')
     expect(be.text()).toContain('3/4')
     expect(wrapper.find('[data-cell="frontend/src/views|FE"]').text()).toContain('33%')
-    expect(wrapper.find('[data-cell="frontend/src/views|DB"]').text()).toBe('–')
+    expect(wrapper.find('[data-cell="frontend/src/views|DB"]').text()).toBe('–자료 없음')
     expect(wrapper.findAll('th[data-area]').map((th) => th.text())).toEqual([
       '프론트엔드',
       '백엔드',

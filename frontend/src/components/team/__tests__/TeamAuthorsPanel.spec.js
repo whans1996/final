@@ -156,6 +156,36 @@ describe('TeamAuthorsPanel FR-1h', () => {
     expect(ask).toContain('project=7')
   })
 
+  it('AC95 만든 사람만 아는지가 숨겨지면(null) 표시하지 않고 버스 팩터만 보인다', async () => {
+    teamsApi.fetchTeamAuthors.mockResolvedValue(
+      authors({ modules: [{ ...authors().modules[0], onlyAuthorsKnow: null }] }),
+    )
+    const wrapper = await mountPanel()
+    const card = wrapper.find(`[data-gap="${AUTH_MODULE}"]`)
+    expect(card.find('[data-role="only-authors"]').exists()).toBe(false)
+    expect(card.find('[data-role="bus-factor"]').exists()).toBe(true)
+  })
+
+  it('AC95 설명할 수 있는 사람 수가 모두 숨겨지면 격차 카드 대신 이유 한 줄', async () => {
+    teamsApi.fetchTeamAuthors.mockResolvedValue(
+      authors({
+        modules: [
+          {
+            ...authors().modules[0],
+            explainerCount: null,
+            onlyAuthorsKnow: false,
+            busFactorOne: false,
+            gap: false,
+            suggestedFlowUnit: null,
+          },
+        ],
+      }),
+    )
+    const wrapper = await mountPanel()
+    expect(wrapper.find('[data-gap]').exists()).toBe(false)
+    expect(wrapper.find('[data-role="explainers-hidden"]').text()).toContain('숨겼어요')
+  })
+
   it('AC98 참여자는 GitHub 아이디를 저장하고 형식 오류는 필드 아래에 보인다', async () => {
     teamsApi.updateMyGithubLogin.mockResolvedValueOnce({ githubLogin: 'saessak' })
     const wrapper = await mountPanel()

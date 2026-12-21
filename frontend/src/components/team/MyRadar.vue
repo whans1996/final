@@ -93,7 +93,8 @@ const below = computed(() =>
           dominant-baseline="middle"
           class="fill-text text-xs"
         >
-          {{ axis.label }}
+          <!-- 값이 없는 축은 가운데(0)로 그리므로 표와 어긋나지 않게 이름에 적는다 -->
+          {{ axis.mine === null && hasMine ? `${axis.label} (없음)` : axis.label }}
         </text>
       </svg>
       <table class="border-collapse text-sm" data-role="radar-table">

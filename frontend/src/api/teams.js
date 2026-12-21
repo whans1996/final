@@ -336,7 +336,7 @@ export const TEAM_AREAS = ['FE', 'BE', 'NETWORK', 'CS', 'DB']
  * @typedef {{ jobRole: string, jobRoleLabel: string, participating: boolean, axes: RadarAxis[] }} MyRadar
  * @typedef {{ userId: number | null, nickname: string | null, githubLogin: string | null, commits: number }} FileAuthor
  * @typedef {{ path: string, module: string, confirmed: boolean, authors: FileAuthor[] }} FileAuthors
- * @typedef {{ module: string, authorCount: number, explainerCount: number | null, onlyAuthorsKnow: boolean,
+ * @typedef {{ module: string, authorCount: number, explainerCount: number | null, onlyAuthorsKnow: boolean | null,
  *   busFactorOne: boolean, gap: boolean,
  *   suggestedFlowUnit: { analysisId: number, flowUnitId: number, title: string } | null,
  *   askUserIds: number[] }} ModuleAuthorship

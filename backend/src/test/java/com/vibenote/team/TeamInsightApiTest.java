@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -94,6 +95,45 @@ class TeamInsightApiTest extends TeamInsightTestSupport {
                 .andExpect(jsonPath("$.code").value("TEAM_016"));
         perform(get(HEATMAP, s.team(), s.project()), (Long) null)
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void AC93_작성_지도도_멤버가_아니면_TEAM_404_다른_팀_프로젝트면_TEAM_016() throws Exception {
+        Scenario s = scenario("an", URL_A);
+        Scenario other = scenario("ao", "https://github.com/demo/fr1h-o");
+        long outsider = insertUser("fr1hanout", "JUNIOR");
+        String body = "{\"files\":[{\"path\":\"%s\",\"userIds\":[]}]}".formatted(AUTH_CONTROLLER);
+        perform(get(AUTHORS, s.team(), s.project()), outsider)
+                .andExpect(jsonPath("$.code").value("TEAM_404"));
+        perform(post(AUTHORS + "/sync", s.team(), s.project()), outsider)
+                .andExpect(jsonPath("$.code").value("TEAM_404"));
+        perform(put(AUTHORS, s.team(), s.project()), outsider, body)
+                .andExpect(jsonPath("$.code").value("TEAM_404"));
+        // 내 팀 id에 다른 팀의 프로젝트 id를 붙이면 그 팀 프로젝트를 찾을 수 없다
+        perform(get(AUTHORS, s.team(), other.project()), s.x())
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("TEAM_016"));
+        perform(post(AUTHORS + "/sync", s.team(), other.project()), s.x())
+                .andExpect(jsonPath("$.code").value("TEAM_016"));
+        perform(put(AUTHORS, s.team(), other.project()), s.x(), body)
+                .andExpect(jsonPath("$.code").value("TEAM_016"));
+    }
+
+    @Test
+    void AC95_숨김_팀원은_설명할_수_있어도_설명할_수_있는_사람_수에_들지_않는다() throws Exception {
+        Scenario s = scenario("ah", URL_A);
+        shareLevel(s.team(), s.m(), "DETAIL");
+        shareLevel(s.team(), s.n(), "HIDDEN");
+        solve(s.bm(), true, true);
+        solve(s.bn(), true, true); // N도 맞혔지만 숨김
+        solve(s.bx(), false, true);
+        author(s.project(), AUTH_CONTROLLER, s.m(), "m-dev", 4, true);
+
+        perform(get(AUTHORS, s.team(), s.project()), s.x())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0].module").value(AUTH_MODULE))
+                .andExpect(jsonPath("$.modules[0].explainerCount").value(1))
+                .andExpect(jsonPath("$.modules[0].busFactorOne").value(true));
     }
 
     // ── AC90 레이더 ──
@@ -202,6 +242,11 @@ class TeamInsightApiTest extends TeamInsightTestSupport {
                 .andExpect(jsonPath("$.me.participating").value(true))
                 .andExpect(jsonPath("$.me.githubLogin").value("m-dev"));
 
+        // 같은 팀 프로젝트에서 다른 팀원이 쓰는 아이디는 대소문자가 달라도 받지 않는다 (남의 커밋과 짝지어지지 않게)
+        perform(put(GITHUB_LOGIN, s.team(), s.project()), s.x(), "{\"githubLogin\":\"M-Dev\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.githubLogin").exists());
+
         perform(put(GITHUB_LOGIN, s.team(), s.project()), s.m(), "{\"githubLogin\":\"-bad\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.githubLogin").exists());
@@ -258,6 +303,14 @@ class TeamInsightApiTest extends TeamInsightTestSupport {
                 .andExpect(jsonPath("$.details.files").exists());
         perform(put(AUTHORS, s.team(), s.project()), s.n(), "{\"files\":[]}")
                 .andExpect(status().isBadRequest());
+        // 흐름 단계 파일도, 이미 저장된 경로도 아니면 받지 않는다 (행이 끝없이 늘지 않게)
+        perform(
+                        put(AUTHORS, s.team(), s.project()),
+                        s.n(),
+                        "{\"files\":[{\"path\":\"anything/else.txt\",\"userIds\":[%d]}]}"
+                                .formatted(s.m()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.files").exists());
     }
 
     // ── AC95·AC96 작성 × 이해 ──
@@ -269,6 +322,9 @@ class TeamInsightApiTest extends TeamInsightTestSupport {
         solve(s.bm(), true, true); // M: auth 맞음 → 설명 가능
         solve(s.bn(), false, true); // N: auth 틀림
         author(s.project(), AUTH_CONTROLLER, s.m(), "m-dev", 4, true);
+        // 자세히 공유한 팀원끼리면 "만든 사람만 안다"를 보인다 (SUMMARY가 한 명만 남으면 #454로 모두 숨겨진다)
+        shareLevel(s.team(), s.m(), "DETAIL");
+        shareLevel(s.team(), s.n(), "DETAIL");
 
         perform(get(AUTHORS, s.team(), s.project()), s.x())
                 .andExpect(status().isOk())
@@ -290,6 +346,22 @@ class TeamInsightApiTest extends TeamInsightTestSupport {
         // 만든 사람 본인에게는 자기에게 질문하는 후보가 없다
         perform(get(AUTHORS, s.team(), s.project()), s.m())
                 .andExpect(jsonPath("$.modules[0].askUserIds", hasSize(0)));
+    }
+
+    @Test
+    void AC95_합계만_공개한_만든_사람_한_명이면_만든_사람만_아는지를_숨긴다() throws Exception {
+        Scenario s = scenario("as", URL_A);
+        solve(s.bx(), false, true);
+        solve(s.bm(), true, true); // M(SUMMARY)만 auth를 맞힘
+        solve(s.bn(), false, true);
+        author(s.project(), AUTH_CONTROLLER, s.m(), "m-dev", 4, true);
+
+        // 만든 사람 이름(M)과 "만든 사람만 안다"를 함께 보이면 M의 이해 여부가 드러난다 (#454)
+        perform(get(AUTHORS, s.team(), s.project()), s.x())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0].module").value(AUTH_MODULE))
+                .andExpect(jsonPath("$.modules[0].onlyAuthorsKnow").value(nullValue()))
+                .andExpect(jsonPath("$.modules[0].gap").value(true));
     }
 
     @Test

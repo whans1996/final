@@ -76,14 +76,26 @@ watch(
 )
 
 const gaps = computed(() => (authors.value?.modules ?? []).filter((m) => m.gap))
+// 합계로 팀원 한 명의 값을 알아낼 수 있으면(#454) 설명할 수 있는 사람 수를 모두 숨겨 격차 카드가 없다
+const explainersHidden = computed(() => {
+  const modules = authors.value?.modules ?? []
+  return modules.length > 0 && modules.every((m) => m.explainerCount === null)
+})
+
+/** 요청 중에 다른 팀 프로젝트로 옮겼으면 늦게 온 응답을 버린다 */
+function sameTarget(teamId, projectId) {
+  return props.teamId === teamId && props.projectId === projectId
+}
 
 async function sync() {
+  const { teamId, projectId } = props
   syncing.value = true
   syncError.value = ''
   try {
-    apply(await syncTeamAuthors(props.teamId, props.projectId))
+    const result = await syncTeamAuthors(teamId, projectId)
+    if (sameTarget(teamId, projectId)) apply(result)
   } catch (error) {
-    syncError.value = errorMessage(error)
+    if (sameTarget(teamId, projectId)) syncError.value = errorMessage(error)
   } finally {
     syncing.value = false
   }
@@ -117,28 +129,37 @@ async function save() {
     editing.value = false
     return
   }
+  const { teamId, projectId } = props
   saving.value = true
   saveError.value = ''
   try {
-    apply(await saveTeamAuthors(props.teamId, props.projectId, files))
+    const result = await saveTeamAuthors(teamId, projectId, files)
+    if (!sameTarget(teamId, projectId)) return
+    apply(result)
     editing.value = false
   } catch (error) {
-    saveError.value = errorDetails(error)?.files ?? errorMessage(error)
+    if (sameTarget(teamId, projectId)) {
+      saveError.value = errorDetails(error)?.files ?? errorMessage(error)
+    }
   } finally {
     saving.value = false
   }
 }
 
 async function saveLogin() {
+  const { teamId, projectId } = props
   loginSaving.value = true
   loginError.value = ''
   loginSaved.value = false
   try {
-    const result = await updateMyGithubLogin(props.teamId, props.projectId, login.value)
+    const result = await updateMyGithubLogin(teamId, projectId, login.value)
+    if (!sameTarget(teamId, projectId)) return
     login.value = result.githubLogin ?? ''
     loginSaved.value = true
   } catch (error) {
-    loginError.value = errorDetails(error)?.githubLogin ?? errorMessage(error)
+    if (sameTarget(teamId, projectId)) {
+      loginError.value = errorDetails(error)?.githubLogin ?? errorMessage(error)
+    }
   } finally {
     loginSaving.value = false
   }
@@ -160,7 +181,8 @@ function askLink(module) {
       tab: 'questions',
       project: String(props.projectId),
       ask: String(module.askUserIds[0]),
-      path: module.module,
+      // 팀원 질문의 파일 경로는 300자까지 받는다
+      path: module.module.slice(0, 300),
     },
   }
 }
@@ -191,7 +213,7 @@ function askLink(module) {
                 v-model="login"
                 type="text"
                 maxlength="39"
-                autocomplete="username"
+                autocomplete="off"
                 class="min-h-11 rounded-sm border border-border-input bg-surface px-3 text-sm"
                 :aria-invalid="loginError ? 'true' : undefined"
                 :aria-describedby="
@@ -266,6 +288,15 @@ function askLink(module) {
           data-role="no-core-files"
         >
           흐름 단원이 있는 분석을 연결하면 핵심 파일이 보여요.
+        </p>
+
+        <p
+          v-if="explainersHidden"
+          class="m-0 text-sm text-text-muted"
+          data-role="explainers-hidden"
+        >
+          합계만 공개한 팀원이 적어, 모듈마다 설명할 수 있는 사람 수는 숨겼어요. 팀원이 "자세히
+          공유"를 켜면 보여요.
         </p>
 
         <ul

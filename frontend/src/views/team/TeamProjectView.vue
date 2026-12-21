@@ -439,7 +439,9 @@ async function onOwnershipSaved() {
                 {{
                   shareDetail
                     ? '팀원별 비교에 내 점수가 보여요. 끄면 팀 합계에만 들어가요.'
-                    : '켜면 팀원별 비교에 내 점수가 보여요. 지금은 팀 합계에만 들어가요.'
+                    : me?.shareLevel === 'HIDDEN'
+                      ? '켜면 팀원별 비교에 내 점수가 보여요. 지금은 숨김이라 팀 합계에도 들어가지 않아요.'
+                      : '켜면 팀원별 비교에 내 점수가 보여요. 지금은 팀 합계에만 들어가요.'
                 }}
               </p>
               <p v-if="shareError" class="m-0 text-sm text-danger" role="alert" data-error="share">

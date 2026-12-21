@@ -77,7 +77,8 @@
     </select>
 
     <delete id="deleteDraftAuthors">
-        DELETE FROM team_file_authors WHERE team_project_id = #{teamProjectId} AND confirmed = 0
+        DELETE FROM team_file_authors WHERE team_project_id = #{teamProjectId} AND confirmed = 0 AND path IN
+        <foreach collection="paths" item="p" open="(" separator="," close=")">#{p}</foreach>
     </delete>
 
     <delete id="deleteAuthorsOfPaths">

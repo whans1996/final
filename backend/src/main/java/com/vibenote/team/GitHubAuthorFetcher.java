@@ -31,6 +31,9 @@ public class GitHubAuthorFetcher {
     static final int HOURLY_LIMIT = 60;
     static final int PER_PAGE = 100;
 
+    /** 한 번 불러오기의 전체 마감 (서블릿 스레드를 오래 잡지 않게). */
+    static final Duration TOTAL_DEADLINE = Duration.ofSeconds(40);
+
     private static final Logger log = LoggerFactory.getLogger(GitHubAuthorFetcher.class);
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Duration WINDOW = Duration.ofHours(1);
@@ -69,7 +72,12 @@ public class GitHubAuthorFetcher {
         reserve(paths.size());
         String[] parts = repoPath.split("/", 2);
         Map<String, Map<String, Integer>> result = new LinkedHashMap<>();
+        // 파일마다 읽기 시간 제한이 있어도 30개를 차례로 부르면 요청 하나가 오래 걸린다. 전체 마감을 넘기면 멈춘다
+        long deadline = System.nanoTime() + TOTAL_DEADLINE.toNanos();
         for (String path : paths) {
+            if (System.nanoTime() > deadline) {
+                throw new AuthorFetchException("전체 마감 " + TOTAL_DEADLINE.toSeconds() + "초를 넘김");
+            }
             result.put(path, authorsOf(parts[0], parts[1], path));
         }
         return result;

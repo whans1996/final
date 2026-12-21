@@ -206,6 +206,22 @@ public class TeamInsightService {
                                 Map.of(LOGIN_FIELD, "GitHub 아이디는 영문·숫자·하이픈 1~39자예요."));
                     }
                     requireProject(teamId, teamProjectId);
+                    if (login != null) {
+                        String lower = login.toLowerCase(Locale.ROOT);
+                        for (ParticipantLogin p :
+                                insightMapper.findParticipantLogins(teamProjectId)) {
+                            if (!Objects.equals(p.getUserId(), userId)
+                                    && p.getGithubLogin() != null
+                                    && p.getGithubLogin().toLowerCase(Locale.ROOT).equals(lower)) {
+                                // 남의 커밋 작성자로 짝지어지지 않게 (같은 팀 프로젝트 안에서 한 사람만)
+                                throw new BusinessException(
+                                        ErrorCode.COMMON_400,
+                                        Map.of(
+                                                LOGIN_FIELD,
+                                                "이 팀 프로젝트에서 다른 팀원이 이미 쓰는 GitHub 아이디예요."));
+                            }
+                        }
+                    }
                     if (insightMapper.updateGithubLogin(teamProjectId, userId, login) == 0) {
                         throw new BusinessException(ErrorCode.TEAM_025);
                     }
@@ -232,13 +248,19 @@ public class TeamInsightService {
                             if (repo == null || c.corePaths().isEmpty()) {
                                 throw new BusinessException(ErrorCode.TEAM_026);
                             }
-                            Set<String> confirmed = new HashSet<>();
+                            // 팀이 확정한 파일과 지난 1시간 안에 받은 초안은 다시 부르지 않는다 (서버 전체 시간당 한도를 아낀다)
+                            LocalDateTime fresh = now().minusHours(1);
+                            Set<String> skip = new HashSet<>();
                             for (FileAuthorRow row : c.authorRows()) {
-                                if (row.isConfirmed()) confirmed.add(row.getPath());
+                                if (row.isConfirmed()
+                                        || (row.getFetchedAt() != null
+                                                && row.getFetchedAt().isAfter(fresh))) {
+                                    skip.add(row.getPath());
+                                }
                             }
                             List<String> paths =
                                     c.corePaths().keySet().stream()
-                                            .filter(p -> !confirmed.contains(p))
+                                            .filter(p -> !skip.contains(p))
                                             .toList();
                             return new SyncPlan(repo.path(), paths);
                         });
@@ -250,6 +272,9 @@ public class TeamInsightService {
                             : authorFetcher.fetch(plan.repoPath(), plan.paths());
         } catch (GitHubAuthorFetcher.AuthorFetchException e) {
             throw new BusinessException(ErrorCode.TEAM_027);
+        }
+        if (plan.paths().isEmpty()) {
+            return authors(teamId, userId, teamProjectId);
         }
         writeTx.executeWithoutResult(
                 tx -> {
@@ -268,7 +293,7 @@ public class TeamInsightService {
                     for (FileAuthorRow row : insightMapper.findFileAuthors(teamProjectId)) {
                         if (row.isConfirmed()) confirmedNow.add(row.getPath());
                     }
-                    insightMapper.deleteDraftAuthors(teamProjectId);
+                    insightMapper.deleteDraftAuthors(teamProjectId, plan.paths());
                     LocalDateTime now = now();
                     List<NewFileAuthor> rows = new ArrayList<>();
                     fetched.forEach(
@@ -305,7 +330,8 @@ public class TeamInsightService {
                     userService.lockActiveMember(userId);
                     requireRole(teamMapper.findByIdForUpdate(teamId), teamId, userId);
                     List<SaveFileAuthorsRequest> files = validate(request, memberIds(teamId));
-                    requireProject(teamId, teamProjectId);
+                    TeamProject project = requireProject(teamId, teamProjectId);
+                    requireKnownPaths(teamId, project, files);
                     Map<Long, String> loginByUser = new HashMap<>();
                     for (ParticipantLogin p : insightMapper.findParticipantLogins(teamProjectId)) {
                         if (p.getGithubLogin() != null) {
@@ -370,6 +396,49 @@ public class TeamInsightService {
         return files;
     }
 
+    /**
+     * "만든 사람만 안다"를 만든 사람 이름과 함께 보이면 합계만 공개(SUMMARY)한 팀원 한 명이 이 모듈을 설명할 수 있다는 사실이 드러나는지 (#454 규칙을 모듈
+     * 단위로). 본인·자세히 공개(DETAIL)·숨김(HIDDEN) 팀원은 이미 아는 값이라 빼고, 남은(SUMMARY) 만든 사람이 한 명인데 그 몫의 설명자가 있으면
+     * 드러난다.
+     */
+    private static boolean revealsSummaryAuthor(
+            Context c, Set<Long> authorIds, Set<Long> explainers) {
+        Set<Long> known = new HashSet<>();
+        known.add(c.userId());
+        for (TeamMember m : c.members()) {
+            // DETAIL은 값이 보이고, HIDDEN은 설명자에 들어가지 않는다는 것이 알려져 있다
+            if (m.getShareLevel() != ShareLevel.SUMMARY) known.add(m.getUserId());
+        }
+        long unknownAuthors = authorIds.stream().filter(id -> !known.contains(id)).count();
+        long unknownExplainers = explainers.stream().filter(id -> !known.contains(id)).count();
+        return unknownAuthors == 1 && unknownExplainers > 0;
+    }
+
+    /** 저장할 수 있는 경로는 기준 분석들의 흐름 단계 파일과 이미 저장된 경로뿐이다 (행이 끝없이 늘지 않게). */
+    private void requireKnownPaths(
+            long teamId, TeamProject project, List<SaveFileAuthorsRequest> files) {
+        Set<String> allowed = new HashSet<>();
+        for (FileAuthorRow row : insightMapper.findFileAuthors(project.getId())) {
+            allowed.add(row.getPath());
+        }
+        Map<Long, BaseAnalysis> baseByUser =
+                TeamProjectSnapshot.load(teamProjectMapper, teamId, project).baseByUser();
+        if (!baseByUser.isEmpty()) {
+            for (InsightFlowStep step :
+                    insightMapper.findFlowSteps(
+                            baseByUser.values().stream()
+                                    .map(BaseAnalysis::getAnalysisId)
+                                    .toList())) {
+                if (step.getPath() != null) allowed.add(step.getPath());
+            }
+        }
+        for (SaveFileAuthorsRequest f : files) {
+            if (!allowed.contains(f.path())) {
+                throw invalid("흐름 단계 파일만 만든 사람을 지정할 수 있어요: " + f.path());
+            }
+        }
+    }
+
     private static BusinessException invalid(String message) {
         return new BusinessException(ErrorCode.COMMON_400, Map.of(FILES_FIELD, message));
     }
@@ -425,16 +494,21 @@ public class TeamInsightService {
         authorsByModule.forEach(
                 (module, authorIds) -> {
                     Integer explainerCount = null;
-                    boolean onlyAuthors = false, busFactorOne = false, gap = false;
+                    Boolean onlyAuthors = false;
+                    boolean busFactorOne = false, gap = false;
                     if (!result.hidden()) {
                         Set<Long> explainers = result.explainers().getOrDefault(module, Set.of());
                         explainerCount = explainers.size();
-                        onlyAuthors =
+                        boolean only =
                                 !explainers.isEmpty()
                                         && !authorIds.isEmpty()
                                         && authorIds.containsAll(explainers);
                         busFactorOne = explainers.size() == 1;
-                        gap = onlyAuthors || busFactorOne || explainers.isEmpty();
+                        gap = only || busFactorOne || explainers.isEmpty();
+                        onlyAuthors =
+                                only && revealsSummaryAuthor(c, authorIds, explainers)
+                                        ? null
+                                        : only;
                     }
                     List<Long> ask = authorIds.stream().filter(id -> id != c.userId()).toList();
                     modules.add(
