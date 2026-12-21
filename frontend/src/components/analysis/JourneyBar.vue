@@ -102,7 +102,7 @@ const steps = computed(() =>
                   ? { tab: 'pitch', analysisId: String(analysisId) }
                   : { tab: 'pitch' },
             }"
-            class="text-xs"
+            class="text-xs text-current"
             data-action="journey-pitch"
             >1분 프로젝트 소개 →</RouterLink
           >
