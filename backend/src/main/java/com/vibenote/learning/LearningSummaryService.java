@@ -14,6 +14,7 @@ import com.vibenote.user.UserService;
 import com.vibenote.user.domain.User;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,9 @@ public class LearningSummaryService {
     static final int CONTINUE_LIMIT = 3;
 
     static final String UNTITLED = "제목 없는 분석";
+
+    /** 보조 지표 기간 (FR-1g AC80). */
+    static final int RECENT_DAYS = 14;
 
     private final LearningMapper mapper;
     private final WrongNoteService wrongNoteService;
@@ -73,6 +77,9 @@ public class LearningSummaryService {
                         .toList();
         User user = userService.getActiveMember(userId);
         LearningCalendar.Result calendar = learningCalendarService.compute(userId);
+        int explained = mapper.countExplainedFlowUnits(userId);
+        // 최근 14일 = 오늘을 넣어 14일 (FR-1g AC80)
+        LocalDateTime since = LocalDate.now(clock).minusDays(RECENT_DAYS - 1).atStartOfDay();
         // 면접일이 지나면 숨긴다 (WP-7 AC25). 오늘이면 D-day로 보인다
         LocalDate target = user.getTargetDate();
         if (target != null && target.isBefore(LocalDate.now(clock))) {
@@ -88,7 +95,10 @@ public class LearningSummaryService {
                 new OnboardingResponse(
                         mapper.hasAnalysis(userId),
                         mapper.hasQuizAttempt(userId),
-                        mapper.hasReviewPlan(userId)),
+                        mapper.hasReviewPlan(userId),
+                        mapper.hasFlowRead(userId),
+                        mapper.hasFlowExplained(userId),
+                        mapper.hasReviewDone(userId)),
                 reviewPlanService.countDue(userId),
                 user.getDailyGoal(),
                 calendar.todayCount(),
@@ -97,7 +107,11 @@ public class LearningSummaryService {
                 target,
                 target == null ? null : reviewPlanService.countTodoBefore(userId, target),
                 learningPathService.nextFor(userId),
-                nextReview(userId));
+                nextReview(userId),
+                LearningSummaryResponse.ExplainableFlowsResponse.of(explained),
+                mapper.findQuizAccuracySince(userId, since),
+                mapper.findReviewRetentionSince(userId, since),
+                calendar.freezesLeft());
     }
 
     private LearningSummaryResponse.NextReviewResponse nextReview(long userId) {
