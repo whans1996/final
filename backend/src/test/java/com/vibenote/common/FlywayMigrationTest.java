@@ -132,7 +132,8 @@ class FlywayMigrationTest extends IntegrationTestBase {
 
                         // UX-8a 흐름 단원 (V77)
                         "analysis_flow_units",
-                        "flow_unit_reads");
+                        "flow_unit_reads",
+                        "team_file_authors");
     }
 
     @Test

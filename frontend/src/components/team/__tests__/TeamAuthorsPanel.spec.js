@@ -1,0 +1,189 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import TeamAuthorsPanel from '@/components/team/TeamAuthorsPanel.vue'
+import * as teamsApi from '@/api/teams'
+import { apiError } from '@/views/__tests__/viewTestUtils'
+
+vi.mock('@/api/teams', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchTeamAuthors: vi.fn(),
+  syncTeamAuthors: vi.fn(),
+  saveTeamAuthors: vi.fn(),
+  updateMyGithubLogin: vi.fn(),
+}))
+
+const AUTH = 'backend/src/main/java/com/demo/auth/AuthController.java'
+const AUTH_MODULE = 'backend/src/main/java/com/demo/auth'
+const MEMBERS = [
+  { userId: 3, nickname: '새싹' },
+  { userId: 5, nickname: '민준' },
+]
+
+function authors(partial) {
+  return {
+    canSync: true,
+    syncedAt: null,
+    me: { participating: true, githubLogin: null },
+    files: [
+      {
+        path: AUTH,
+        module: AUTH_MODULE,
+        confirmed: false,
+        authors: [
+          { userId: 5, nickname: '민준', githubLogin: 'mj', commits: 4 },
+          { userId: null, nickname: null, githubLogin: 'stranger', commits: 1 },
+        ],
+      },
+    ],
+    modules: [
+      {
+        module: AUTH_MODULE,
+        authorCount: 1,
+        explainerCount: 1,
+        onlyAuthorsKnow: true,
+        busFactorOne: true,
+        gap: true,
+        suggestedFlowUnit: { analysisId: 42, flowUnitId: 9, title: '로그인' },
+        askUserIds: [5],
+      },
+    ],
+    ...partial,
+  }
+}
+
+async function mountPanel() {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }],
+  })
+  await router.push('/teams/12/projects/7')
+  const wrapper = mount(TeamAuthorsPanel, {
+    props: { teamId: 12, projectId: 7, members: MEMBERS },
+    global: { plugins: [router] },
+  })
+  await flushPromises()
+  return wrapper
+}
+
+describe('TeamAuthorsPanel FR-1h', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    teamsApi.fetchTeamAuthors.mockResolvedValue(authors())
+  })
+
+  it('AC92 GitHub 초안의 만든 사람을 보이고 짝 없는 아이디는 그대로 적는다', async () => {
+    const wrapper = await mountPanel()
+    expect(teamsApi.fetchTeamAuthors).toHaveBeenCalledWith(12, 7, expect.anything())
+    const file = wrapper.find(`[data-file="${AUTH}"]`)
+    expect(file.find('[data-role="draft"]').exists()).toBe(true)
+    expect(file.find('[data-role="file-authors"]').text()).toContain('민준')
+    expect(file.find('[data-role="file-authors"]').text()).toContain('@stranger (팀원과 짝 없음)')
+  })
+
+  it('AC92·AC94 불러오기를 누르면 GitHub 초안을 다시 받고 실패하면 직접 지정 안내를 보인다', async () => {
+    teamsApi.syncTeamAuthors.mockResolvedValueOnce(
+      authors({ syncedAt: '2026-12-21T21:00:00+09:00' }),
+    )
+    const wrapper = await mountPanel()
+    await wrapper.find('[data-action="sync-authors"]').trigger('click')
+    await flushPromises()
+    expect(teamsApi.syncTeamAuthors).toHaveBeenCalledWith(12, 7)
+    expect(wrapper.find('[data-role="synced-at"]').exists()).toBe(true)
+
+    teamsApi.syncTeamAuthors.mockRejectedValueOnce(
+      apiError(503, {
+        code: 'TEAM_027',
+        message:
+          'GitHub에서 만든 사람을 불러오지 못했어요. 잠시 뒤 다시 하거나 직접 지정해 주세요.',
+      }),
+    )
+    await wrapper.find('[data-action="sync-authors"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-error="sync"]').text()).toContain('직접 지정')
+  })
+
+  it('AC93 GitHub 저장소가 아니면 불러오기 대신 직접 지정 안내', async () => {
+    teamsApi.fetchTeamAuthors.mockResolvedValue(authors({ canSync: false }))
+    const wrapper = await mountPanel()
+    expect(wrapper.find('[data-action="sync-authors"]').exists()).toBe(false)
+    expect(wrapper.find('[data-role="manual-only"]').exists()).toBe(true)
+  })
+
+  it('AC93 확인·수정에서 팀원을 고르고 저장하면 그 파일을 확정으로 보낸다', async () => {
+    teamsApi.saveTeamAuthors.mockResolvedValue(
+      authors({
+        files: [
+          {
+            path: AUTH,
+            module: AUTH_MODULE,
+            confirmed: true,
+            authors: [
+              { userId: 5, nickname: '민준', githubLogin: 'mj', commits: 4 },
+              { userId: 3, nickname: '새싹', githubLogin: null, commits: 0 },
+            ],
+          },
+        ],
+      }),
+    )
+    const wrapper = await mountPanel()
+    await wrapper.find('[data-action="edit-authors"]').trigger('click')
+    const pick = wrapper.find(`[data-pick="${AUTH}|3"]`)
+    expect(wrapper.find(`[data-pick="${AUTH}|5"]`).element.checked).toBe(true)
+    pick.element.checked = true
+    await pick.trigger('change')
+    await wrapper.find('[data-action="save-authors"]').trigger('click')
+    await flushPromises()
+
+    expect(teamsApi.saveTeamAuthors).toHaveBeenCalledWith(12, 7, [{ path: AUTH, userIds: [5, 3] }])
+    expect(wrapper.find('[data-role="confirmed"]').exists()).toBe(true)
+    expect(wrapper.find('[data-action="save-authors"]').exists()).toBe(false)
+  })
+
+  it('AC95·AC96 격차 모듈에 표시와 흐름 단원 배정·만든 사람에게 질문 링크를 보인다', async () => {
+    const wrapper = await mountPanel()
+    const card = wrapper.find(`[data-gap="${AUTH_MODULE}"]`)
+    expect(card.text()).toContain('만든 사람 1명 · 설명할 수 있는 사람 1명')
+    expect(card.find('[data-role="only-authors"]').text()).toBe('만든 사람만 아는 모듈')
+    expect(card.find('[data-role="bus-factor"]').text()).toBe('발표 버스 팩터 1')
+    expect(card.find('[data-action="assign-flow-unit"]').attributes('href')).toBe(
+      '/analyses/42?flow=9',
+    )
+    const ask = card.find('[data-action="ask-author"]').attributes('href')
+    expect(ask).toContain('/teams/12/status?')
+    expect(ask).toContain('tab=questions')
+    expect(ask).toContain('ask=5')
+    expect(ask).toContain('project=7')
+  })
+
+  it('AC98 참여자는 GitHub 아이디를 저장하고 형식 오류는 필드 아래에 보인다', async () => {
+    teamsApi.updateMyGithubLogin.mockResolvedValueOnce({ githubLogin: 'saessak' })
+    const wrapper = await mountPanel()
+    await wrapper.find('[data-input="github-login"]').setValue('saessak')
+    await wrapper.find('[data-action="save-github-login"]').trigger('click')
+    await flushPromises()
+    expect(teamsApi.updateMyGithubLogin).toHaveBeenCalledWith(12, 7, 'saessak')
+    expect(wrapper.find('[data-role="login-saved"]').exists()).toBe(true)
+
+    teamsApi.updateMyGithubLogin.mockRejectedValueOnce(
+      apiError(400, {
+        code: 'COMMON_400',
+        message: '입력값을 확인해 주세요.',
+        details: { githubLogin: 'GitHub 아이디는 영문·숫자·하이픈 1~39자예요.' },
+      }),
+    )
+    await wrapper.find('[data-input="github-login"]').setValue('-bad')
+    await wrapper.find('[data-action="save-github-login"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('#team-github-login-error').text()).toContain('1~39자')
+  })
+
+  it('AC98 참여하지 않았으면 아이디 입력 대신 안내', async () => {
+    teamsApi.fetchTeamAuthors.mockResolvedValue(
+      authors({ me: { participating: false, githubLogin: null } }),
+    )
+    const wrapper = await mountPanel()
+    expect(wrapper.find('[data-input="github-login"]').exists()).toBe(false)
+    expect(wrapper.find('[data-role="login-needs-participation"]').exists()).toBe(true)
+  })
+})

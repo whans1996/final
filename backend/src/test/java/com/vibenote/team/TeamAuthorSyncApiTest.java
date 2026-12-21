@@ -1,0 +1,109 @@
+package com.vibenote.team;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+/** FR-1h AC92·AC94 GitHub 커밋 작성자로 초안 채우기 (실제 GitHub는 부르지 않는다, 조회기는 가짜). */
+class TeamAuthorSyncApiTest extends TeamInsightTestSupport {
+
+    private static final String SYNC = "/api/teams/{id}/projects/{projectId}/authors/sync";
+    private static final String AUTHORS = "/api/teams/{id}/projects/{projectId}/authors";
+    private static final String URL_B = "https://github.com/demo/fr1h-b";
+
+    @MockitoBean GitHubAuthorFetcher fetcher;
+
+    @Test
+    void AC92_흐름_단계_파일의_커밋_작성자를_팀원_GitHub_아이디와_짝지어_초안을_채운다() throws Exception {
+        Scenario s = scenario("sy", URL_B);
+        githubLogin(s.project(), s.m(), "M-Dev"); // 대소문자는 가리지 않는다
+        Map<String, Map<String, Integer>> fetched = new LinkedHashMap<>();
+        fetched.put(AUTH_CONTROLLER, Map.of("m-dev", 3, "stranger", 1));
+        fetched.put(USER_MAPPER, Map.of("stranger", 2));
+        when(fetcher.fetch(eq("demo/fr1h-b"), anyList())).thenReturn(fetched);
+
+        perform(post(SYNC, s.team(), s.project()), s.n())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.syncedAt").exists())
+                .andExpect(jsonPath("$.files", hasSize(2)))
+                .andExpect(jsonPath("$.files[0].path").value(AUTH_CONTROLLER))
+                .andExpect(jsonPath("$.files[0].confirmed").value(false))
+                .andExpect(jsonPath("$.files[0].authors[0].userId").value(s.m()))
+                .andExpect(jsonPath("$.files[0].authors[0].githubLogin").value("m-dev"))
+                .andExpect(jsonPath("$.files[0].authors[0].commits").value(3))
+                .andExpect(jsonPath("$.files[0].authors[1].userId", nullValue()))
+                .andExpect(jsonPath("$.files[1].path").value(USER_MAPPER))
+                .andExpect(
+                        jsonPath("$.modules[?(@.module=='%s')].authorCount".formatted(AUTH_MODULE))
+                                .value(1));
+        verify(fetcher).fetch("demo/fr1h-b", List.of(AUTH_CONTROLLER, USER_MAPPER));
+    }
+
+    @Test
+    void AC93_팀이_확정한_파일은_다시_불러와도_그대로다() throws Exception {
+        Scenario s = scenario("sk", URL_B);
+        author(s.project(), AUTH_CONTROLLER, s.n(), null, 0, true);
+        author(s.project(), USER_MAPPER, null, "old-draft", 9, false);
+        when(fetcher.fetch(eq("demo/fr1h-b"), anyList()))
+                .thenReturn(Map.of(USER_MAPPER, Map.of("new-draft", 1)));
+
+        perform(post(SYNC, s.team(), s.project()), s.x())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.files[0].confirmed").value(true))
+                .andExpect(jsonPath("$.files[0].authors[0].userId").value(s.n()))
+                .andExpect(jsonPath("$.files[1].authors", hasSize(1)))
+                .andExpect(jsonPath("$.files[1].authors[0].githubLogin").value("new-draft"));
+        verify(fetcher).fetch("demo/fr1h-b", List.of(USER_MAPPER));
+    }
+
+    @Test
+    void AC94_GitHub_호출이_실패하면_503_TEAM_027이고_초안은_그대로다() throws Exception {
+        Scenario s = scenario("sf", URL_B);
+        author(s.project(), USER_MAPPER, null, "kept", 2, false);
+        when(fetcher.fetch(eq("demo/fr1h-b"), anyList()))
+                .thenThrow(new GitHubAuthorFetcher.AuthorFetchException("시간당 호출 한도"));
+
+        perform(post(SYNC, s.team(), s.project()), s.x())
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("TEAM_027"));
+        assertThat(
+                        count(
+                                "SELECT COUNT(*) FROM team_file_authors WHERE team_project_id = ?"
+                                        + " AND github_login = 'kept'",
+                                s.project()))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void AC93_AC94_GitHub가_아니거나_흐름_파일이_없으면_409_TEAM_026_직접_지정() throws Exception {
+        Scenario gitlab = scenario("gx", "https://gitlab.com/demo/fr1h-c");
+        perform(get(AUTHORS, gitlab.team(), gitlab.project()), gitlab.x())
+                .andExpect(jsonPath("$.canSync").value(false));
+        perform(post(SYNC, gitlab.team(), gitlab.project()), gitlab.x())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("TEAM_026"));
+
+        Scenario empty = scenario("ge", URL_B);
+        jdbc.update(
+                "DELETE FROM team_project_participants WHERE team_project_id = ?", empty.project());
+        perform(post(SYNC, empty.team(), empty.project()), empty.x())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("TEAM_026"));
+        verify(fetcher, never()).fetch(eq("demo/fr1h-c"), anyList());
+    }
+}

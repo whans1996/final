@@ -4012,6 +4012,63 @@
         "required" : [ "fileId", "grounded", "kind", "layer", "name", "path", "selected", "tags" ],
         "type" : "object"
       },
+      "FileAuthorResponse" : {
+        "description" : "만든 사람",
+        "properties" : {
+          "commits" : {
+            "description" : "이 파일의 커밋 수 (직접 지정이면 GitHub에서 가져온 값이 없을 때 0)",
+            "example" : 7,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "githubLogin" : {
+            "description" : "GitHub 아이디",
+            "example" : "minjun-dev",
+            "type" : [ "string", "null" ]
+          },
+          "nickname" : {
+            "description" : "팀원 닉네임",
+            "example" : "민준",
+            "type" : [ "string", "null" ]
+          },
+          "userId" : {
+            "description" : "짝지은 팀원 (짝이 없으면 null)",
+            "example" : 12,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "commits" ],
+        "type" : "object"
+      },
+      "FileAuthorsResponse" : {
+        "description" : "핵심 파일의 만든 사람",
+        "properties" : {
+          "authors" : {
+            "description" : "커밋 많은 순",
+            "items" : {
+              "$ref" : "#/components/schemas/FileAuthorResponse"
+            },
+            "type" : "array"
+          },
+          "confirmed" : {
+            "description" : "팀이 확인·저장했는지 (false면 GitHub 초안이거나 아직 없음)",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "module" : {
+            "description" : "파일이 든 모듈",
+            "example" : "backend/src/main/java/com/demo/auth",
+            "type" : "string"
+          },
+          "path" : {
+            "example" : "backend/src/main/java/com/demo/auth/AuthController.java",
+            "type" : "string"
+          }
+        },
+        "required" : [ "authors", "confirmed", "module", "path" ],
+        "type" : "object"
+      },
       "FileDiffResponse" : {
         "description" : "파일 줄 단위 차이",
         "properties" : {
@@ -5301,6 +5358,27 @@
         "required" : [ "phases", "status" ],
         "type" : "object"
       },
+      "GithubLoginRequest" : {
+        "description" : "내 GitHub 아이디",
+        "properties" : {
+          "githubLogin" : {
+            "description" : "GitHub 아이디 (영문·숫자·하이픈 1~39자). 비우면 지운다",
+            "example" : "minjun-dev",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "GithubLoginResponse" : {
+        "description" : "저장한 내 GitHub 아이디",
+        "properties" : {
+          "githubLogin" : {
+            "example" : "minjun-dev",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "GradePreviewResponse" : {
         "description" : "복습 평가 미리보기",
         "properties" : {
@@ -5364,6 +5442,36 @@
           }
         },
         "required" : [ "count", "folder", "paths" ],
+        "type" : "object"
+      },
+      "HeatmapCellResponse" : {
+        "description" : "모듈 × 영역 히트맵 칸 (이름 없음)",
+        "properties" : {
+          "area" : {
+            "description" : "영역 FE · BE · NETWORK(통신·네트워크) · CS · DB",
+            "enum" : [ "FE", "BE", "NETWORK", "CS", "DB" ],
+            "example" : "BE",
+            "type" : "string"
+          },
+          "module" : {
+            "description" : "모듈 (분석이 정한 폴더 묶음, 없으면 파일의 상위 폴더)",
+            "example" : "backend/src/main/java/com/demo/auth",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "전체 수 (푼 문항 + 끝난 흐름 설명)",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "understood" : {
+            "description" : "이해한 수 (맞힌 문항 + 통과한 흐름 설명)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "area", "module", "total", "understood" ],
         "type" : "object"
       },
       "HiddenConceptItem" : {
@@ -7611,6 +7719,60 @@
         "required" : [ "fileCount", "files", "grounded", "key" ],
         "type" : "object"
       },
+      "ModuleAuthorshipResponse" : {
+        "description" : "모듈 작성 × 이해",
+        "properties" : {
+          "askUserIds" : {
+            "description" : "나를 뺀 만든 팀원 ID (\"만든 사람에게 질문\" 받는 사람 후보)",
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "authorCount" : {
+            "description" : "만든 팀원 수 (짝지은 팀원 기준)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "busFactorOne" : {
+            "description" : "설명할 수 있는 사람이 한 명뿐 (발표 버스 팩터 1)",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "explainerCount" : {
+            "description" : "설명할 수 있는 팀원 수. 합계로 한 명의 값을 알아낼 수 있으면 null",
+            "example" : 1,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "gap" : {
+            "description" : "격차 카드를 보일 모듈 (만든 사람만 앎·버스 팩터 1·아무도 설명 못 함)",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "module" : {
+            "example" : "backend/src/main/java/com/demo/auth",
+            "type" : "string"
+          },
+          "onlyAuthorsKnow" : {
+            "description" : "설명할 수 있는 사람이 모두 만든 사람 (만든 사람만 아는 모듈)",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "suggestedFlowUnit" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SuggestedFlowUnitResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "이 모듈을 지나는 내 흐름 단원 (\"이 흐름 단원 배정\")"
+          }
+        },
+        "required" : [ "askUserIds", "authorCount", "busFactorOne", "gap", "module", "onlyAuthorsKnow" ],
+        "type" : "object"
+      },
       "ModuleUnderstandingResponse" : {
         "description" : "모듈별 팀 이해도",
         "properties" : {
@@ -7932,6 +8094,35 @@
           }
         },
         "required" : [ "answerIndex", "choices", "question", "type" ],
+        "type" : "object"
+      },
+      "MyRadarResponse" : {
+        "description" : "개인 레이더 (본인만)",
+        "properties" : {
+          "axes" : {
+            "description" : "영역 순서대로 축 5개",
+            "items" : {
+              "$ref" : "#/components/schemas/RadarAxisResponse"
+            },
+            "type" : "array"
+          },
+          "jobRole" : {
+            "description" : "요구선을 정한 목표 직무 BACKEND · FRONTEND · FULLSTACK · DATA · UNDECIDED",
+            "example" : "BACKEND",
+            "type" : "string"
+          },
+          "jobRoleLabel" : {
+            "description" : "목표 직무 이름",
+            "example" : "백엔드",
+            "type" : "string"
+          },
+          "participating" : {
+            "description" : "내 기준 분석이 이 팀 프로젝트에 연결되어 있는지",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "axes", "jobRole", "jobRoleLabel", "participating" ],
         "type" : "object"
       },
       "MyTeamResponse" : {
@@ -10787,6 +10978,48 @@
         "required" : [ "answerIndex", "choices", "correct", "explanation", "no", "question", "questionId", "selectedIndex", "type" ],
         "type" : "object"
       },
+      "RadarAxisResponse" : {
+        "description" : "레이더 축 (영역)",
+        "properties" : {
+          "area" : {
+            "description" : "영역",
+            "enum" : [ "FE", "BE", "NETWORK", "CS", "DB" ],
+            "example" : "BE",
+            "type" : "string"
+          },
+          "label" : {
+            "description" : "영역 이름",
+            "example" : "백엔드",
+            "type" : "string"
+          },
+          "mine" : {
+            "description" : "내 이해 비율 0~100. 이 영역에 푼 문항·설명이 없으면 null",
+            "example" : 60,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "required" : {
+            "description" : "내 목표 직무의 요구선 0~100",
+            "example" : 80,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "내 전체 수",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "understood" : {
+            "description" : "내 이해한 수",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "area", "label", "required", "total", "understood" ],
+        "type" : "object"
+      },
       "Read" : {
         "description" : "읽기: 지도 투어와 읽는 순서 파일",
         "properties" : {
@@ -11585,6 +11818,39 @@
         "required" : [ "analysisId", "conceptCount", "fileCount", "level", "projectName", "quizQuestionCount", "title" ],
         "type" : "object"
       },
+      "SaveAuthorsRequest" : {
+        "description" : "만든 사람 저장 요청",
+        "properties" : {
+          "files" : {
+            "description" : "파일 1~30개",
+            "items" : {
+              "$ref" : "#/components/schemas/SaveFileAuthorsRequest"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "files" ],
+        "type" : "object"
+      },
+      "SaveFileAuthorsRequest" : {
+        "description" : "파일 하나의 만든 사람",
+        "properties" : {
+          "path" : {
+            "example" : "backend/src/main/java/com/demo/auth/AuthController.java",
+            "type" : "string"
+          },
+          "userIds" : {
+            "description" : "만든 팀원 ID (0~10명). 비우면 이 파일의 지정을 지운다",
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "path", "userIds" ],
+        "type" : "object"
+      },
       "SelfExplanationAcceptedResponse" : {
         "description" : "설명 피드백 접수",
         "properties" : {
@@ -11762,6 +12028,35 @@
             "description" : "과장 경고 (L3)"
           }
         },
+        "type" : "object"
+      },
+      "ShareDetailRequest" : {
+        "description" : "자세히 공유 설정",
+        "properties" : {
+          "enabled" : {
+            "description" : "true면 팀원별 비교에 내 값이 보인다 (공개 수준 DETAIL). false면 합계만(SUMMARY, 숨김이면 그대로)",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled" ],
+        "type" : "object"
+      },
+      "ShareDetailResponse" : {
+        "description" : "자세히 공유 설정 결과",
+        "properties" : {
+          "enabled" : {
+            "example" : true,
+            "type" : "boolean"
+          },
+          "shareLevel" : {
+            "description" : "바뀐 팀 공개 수준 DETAIL · SUMMARY · HIDDEN",
+            "enum" : [ "DETAIL", "SUMMARY", "HIDDEN" ],
+            "example" : "DETAIL",
+            "type" : "string"
+          }
+        },
+        "required" : [ "enabled", "shareLevel" ],
         "type" : "object"
       },
       "ShareLevelRequest" : {
@@ -12280,6 +12575,27 @@
         "required" : [ "fileId", "layer", "name", "path", "selected", "tags" ],
         "type" : "object"
       },
+      "SuggestedFlowUnitResponse" : {
+        "description" : "추천 흐름 단원",
+        "properties" : {
+          "analysisId" : {
+            "example" : 41,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "flowUnitId" : {
+            "example" : 5,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "title" : {
+            "example" : "로그인",
+            "type" : "string"
+          }
+        },
+        "required" : [ "analysisId", "flowUnitId", "title" ],
+        "type" : "object"
+      },
       "Summary" : {
         "description" : "개수 요약 (파일 수는 인덱스 전체 기준, 설명 수는 선별 파일 기준)",
         "properties" : {
@@ -12510,6 +12826,55 @@
         "required" : [ "analysisId", "openContent", "sharedAt" ],
         "type" : "object"
       },
+      "TeamAuthorsMeResponse" : {
+        "description" : "나의 참여·GitHub 아이디",
+        "properties" : {
+          "githubLogin" : {
+            "example" : "minjun-dev",
+            "type" : [ "string", "null" ]
+          },
+          "participating" : {
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "participating" ],
+        "type" : "object"
+      },
+      "TeamAuthorsResponse" : {
+        "description" : "작성 × 이해 지도",
+        "properties" : {
+          "canSync" : {
+            "description" : "GitHub에서 만든 사람을 불러올 수 있는 저장소인지 (아니면 직접 지정만)",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "files" : {
+            "description" : "핵심 파일(팀원 기준 분석의 흐름 단계 파일, 최대 30개)과 만든 사람",
+            "items" : {
+              "$ref" : "#/components/schemas/FileAuthorsResponse"
+            },
+            "type" : "array"
+          },
+          "me" : {
+            "$ref" : "#/components/schemas/TeamAuthorsMeResponse"
+          },
+          "modules" : {
+            "description" : "모듈별 작성 × 이해, 격차 먼저",
+            "items" : {
+              "$ref" : "#/components/schemas/ModuleAuthorshipResponse"
+            },
+            "type" : "array"
+          },
+          "syncedAt" : {
+            "description" : "마지막으로 GitHub에서 불러온 시각",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "canSync", "files", "me", "modules" ],
+        "type" : "object"
+      },
       "TeamChallengeMemberResponse" : {
         "description" : "팀 목표의 멤버별 진행",
         "properties" : {
@@ -12735,6 +13100,39 @@
           }
         },
         "required" : [ "createdAt", "id", "maxMembers", "memberCount", "members", "myRole", "myShareLevel", "name" ],
+        "type" : "object"
+      },
+      "TeamHeatmapResponse" : {
+        "description" : "팀 프로젝트 모듈 × 영역 히트맵",
+        "properties" : {
+          "areas" : {
+            "description" : "영역 순서 (열)",
+            "items" : {
+              "enum" : [ "FE", "BE", "NETWORK", "CS", "DB" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "cells" : {
+            "description" : "칸 목록 (모듈 이름순 → 영역 순서). total이 0인 칸은 넣지 않는다",
+            "items" : {
+              "$ref" : "#/components/schemas/HeatmapCellResponse"
+            },
+            "type" : "array"
+          },
+          "contributorCount" : {
+            "description" : "합계에 든 팀원 수 (공개 수준 HIDDEN 제외)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hidden" : {
+            "description" : "합계로 합계만 공개한 팀원 한 명의 값을 알아낼 수 있어 칸을 비웠는지 (#454와 같은 규칙)",
+            "example" : false,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "areas", "cells", "contributorCount", "hidden" ],
         "type" : "object"
       },
       "TeamJobResponse" : {
@@ -27059,6 +27457,77 @@
         "tags" : [ "팀" ]
       }
     },
+    "/api/teams/{id}/me/share-detail" : {
+      "put" : {
+        "description" : "팀원별 비교에 내 값이 나오게 한다 (FR-1h AC91). 켜면 팀 공개 수준 DETAIL, 끄면 SUMMARY(숨김이면 그대로)이고 기본은 꺼짐이다. 팀원별 상태·팀 프로젝트 팀원 표·상세 현황 서랍이 모두 이 설정을 따른다.",
+        "operationId" : "updateShareDetail",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShareDetailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShareDetailResponse"
+                }
+              }
+            },
+            "description" : "저장 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "enabled 없음 (COMMON_400, details.enabled)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀·내가 멤버가 아닌 팀 (TEAM_404)"
+          }
+        },
+        "summary" : "자세히 공유 켜기·끄기",
+        "tags" : [ "팀" ]
+      }
+    },
     "/api/teams/{id}/members/me" : {
       "delete" : {
         "description" : "내 멤버 행을 지운다. 팀장이면 가장 먼저 가입한 팀원(같으면 회원 ID 작은 쪽, 팀 상세 nextOwnerId)이 팀장이 되고, 혼자면 팀을 지운다 (WP-3 AC13).",
@@ -27963,6 +28432,521 @@
           }
         },
         "summary" : "팀 프로젝트 상세·레이어별 이해도",
+        "tags" : [ "팀" ]
+      }
+    },
+    "/api/teams/{id}/projects/{projectId}/authors" : {
+      "get" : {
+        "description" : "핵심 파일(참여 팀원 기준 분석의 흐름 단계 파일, 최대 30개)의 만든 사람과 모듈마다 만든 사람 수·설명할 수 있는 사람 수, \"만든 사람만 아는 모듈\"·\"발표 버스 팩터 1\" 표시, 격차 모듈의 추천 흐름 단원 (FR-1h AC92~AC96).",
+        "operationId" : "fetchTeamAuthors",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "팀 프로젝트 ID",
+          "example" : 7,
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamAuthorsResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016)"
+          }
+        },
+        "summary" : "작성 × 이해 지도",
+        "tags" : [ "팀" ]
+      },
+      "put" : {
+        "description" : "보낸 파일의 만든 사람을 팀원 목록으로 통째로 바꾸고 확정한다 (FR-1h AC93). 빈 목록이면 그 파일의 지정을 지운다. 팀원 누구나 저장할 수 있다.",
+        "operationId" : "saveTeamAuthors",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "팀 프로젝트 ID",
+          "example" : 7,
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveAuthorsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamAuthorsResponse"
+                }
+              }
+            },
+            "description" : "저장 뒤의 작성 × 이해 지도"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "파일 0개·31개 이상, 경로 비었음·중복, 팀원 아닌 ID, 파일당 11명 이상 (COMMON_400, details.files)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016)"
+          }
+        },
+        "summary" : "만든 사람 확인·수정 저장",
+        "tags" : [ "팀" ]
+      }
+    },
+    "/api/teams/{id}/projects/{projectId}/authors/sync" : {
+      "post" : {
+        "description" : "핵심 파일마다 GitHub 커밋 작성자를 가져와 팀원 GitHub 아이디와 짝지은 초안을 채운다 (FR-1h AC92·AC94). 팀이 확정한 파일은 건드리지 않는다. 키 없이 부르므로 서버 전체 시간당 60회를 넘기면 부르지 않고 503이다.",
+        "operationId" : "syncTeamAuthors",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "팀 프로젝트 ID",
+          "example" : 7,
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamAuthorsResponse"
+                }
+              }
+            },
+            "description" : "불러온 뒤의 작성 × 이해 지도"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "GitHub 저장소가 아니거나 흐름 단계 파일이 없음 (TEAM_026, 직접 지정)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "GitHub 호출 한도·오류 (TEAM_027, 직접 지정 안내)"
+          }
+        },
+        "summary" : "만든 사람 불러오기 (GitHub)",
+        "tags" : [ "팀" ]
+      }
+    },
+    "/api/teams/{id}/projects/{projectId}/heatmap" : {
+      "get" : {
+        "description" : "팀 화면 기본 보기 (FR-1h AC88·AC89). 참여를 켠 팀원의 기준 분석 퀴즈 최근 풀이와 흐름 단원 설명 판정을 모듈 × 영역(FE·BE·NETWORK·CS·DB) 칸에 더한 합계만 준다. 사람 이름·아이디·순위는 없다. 공개 수준 HIDDEN은 빠지고, 합계로 합계만 공개한 팀원 한 명의 값을 알아낼 수 있으면 칸을 비우고 hidden=true다.",
+        "operationId" : "fetchTeamHeatmap",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "팀 프로젝트 ID",
+          "example" : 7,
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamHeatmapResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016)"
+          }
+        },
+        "summary" : "팀 프로젝트 모듈 × 영역 히트맵",
+        "tags" : [ "팀" ]
+      }
+    },
+    "/api/teams/{id}/projects/{projectId}/me/github-login" : {
+      "put" : {
+        "description" : "이 팀 프로젝트에서 커밋 작성자와 짝지을 내 GitHub 아이디 (FR-1h AC98). 내 분석 연결을 켠 팀 프로젝트에서만 저장한다. 비우면 지운다.",
+        "operationId" : "updateMyGithubLogin",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "팀 프로젝트 ID",
+          "example" : 7,
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GithubLoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GithubLoginResponse"
+                }
+              }
+            },
+            "description" : "저장 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "형식 오류 (COMMON_400, details.githubLogin)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "내 분석 연결을 켜지 않음 (TEAM_025)"
+          }
+        },
+        "summary" : "내 GitHub 아이디 저장",
+        "tags" : [ "팀" ]
+      }
+    },
+    "/api/teams/{id}/projects/{projectId}/me/radar" : {
+      "get" : {
+        "description" : "나 vs 내 목표 직무 요구선 (FR-1h AC90). 이 팀 프로젝트에 연결한 내 기준 분석의 퀴즈·흐름 설명으로 영역마다 이해 비율을 계산한다. 공개 수준과 관계없이 본인에게만 준다. 요구선은 설정의 목표 직무(없으면 아직 모름)를 따른다.",
+        "operationId" : "fetchMyRadar",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "팀 프로젝트 ID",
+          "example" : 7,
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyRadarResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016)"
+          }
+        },
+        "summary" : "내 레이더 (본인만)",
+        "tags" : [ "팀" ]
+      }
+    },
+    "/api/teams/{id}/projects/{projectId}/members/{userId}/radar" : {
+      "get" : {
+        "description" : "개인 레이더는 본인만 본다 (FR-1h AC90). userId가 내가 아니면 공개 수준과 관계없이 403 TEAM_024다.",
+        "operationId" : "fetchMemberRadar",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "팀 프로젝트 ID",
+          "example" : 7,
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "회원 ID",
+          "example" : 3,
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyRadarResponse"
+                }
+              }
+            },
+            "description" : "내 레이더"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "남의 레이더 (TEAM_024)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016)"
+          }
+        },
+        "summary" : "팀원 레이더 (본인 것만 허용)",
         "tags" : [ "팀" ]
       }
     },

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibenote.team.TeamInsightMapper">
+
+    <!-- FR-1h AC88: findQuestionFiles(T-1a)와 같은 연결 규칙 + 개념 분류·파일 모듈 -->
+    <select id="findQuestions" resultType="com.vibenote.team.domain.InsightQuestion">
+        SELECT q.quiz_id, q.id AS question_id, f.path, f.module_key, f.layer, c.category
+        FROM quiz_questions q
+        JOIN quizzes z ON z.id = q.quiz_id
+        LEFT JOIN concepts c ON c.id = q.concept_id
+        LEFT JOIN analysis_concepts ac ON ac.analysis_id = z.analysis_id AND ac.concept_id = q.concept_id
+        LEFT JOIN analysis_files f ON f.id = ac.file_id
+        WHERE q.hidden_at IS NULL AND q.quiz_id IN
+        <foreach collection="quizIds" item="quizId" open="(" separator="," close=")">#{quizId}</foreach>
+        ORDER BY q.quiz_id, q.id, f.id
+    </select>
+
+    <!-- FR-1h AC88·AC95: 본인 기준 분석의 흐름 단원 설명만 (남의 분석에 낸 설명은 세지 않는다) -->
+    <select id="findFlowExplanations" resultType="com.vibenote.team.domain.InsightFlowExplanation">
+        SELECT x.user_id, x.flow_unit_id, x.passed,
+               COALESCE(f.path, jt.step_path) AS path, f.module_key, jt.layer
+        FROM (
+            SELECT se.user_id, se.flow_unit_id, se.passed, u.steps,
+                   ROW_NUMBER() OVER (PARTITION BY se.user_id, se.flow_unit_id
+                                      ORDER BY se.requested_at DESC, se.id DESC) AS rn
+            FROM self_explanations se
+            JOIN analysis_flow_units u ON u.id = se.flow_unit_id
+            WHERE se.status = 'DONE' AND se.passed IS NOT NULL AND
+            <foreach collection="bases" item="b" open="(" separator=" OR " close=")">
+                (se.user_id = #{b.userId} AND u.analysis_id = #{b.analysisId})
+            </foreach>
+        ) x
+        JOIN JSON_TABLE(x.steps, '$[*]' COLUMNS (
+            file_id   BIGINT       PATH '$.fileId',
+            step_path VARCHAR(500) PATH '$.path',
+            layer     VARCHAR(20)  PATH '$.layer'
+        )) jt
+        LEFT JOIN analysis_files f ON f.id = jt.file_id
+        WHERE x.rn = 1
+        ORDER BY x.user_id, x.flow_unit_id
+    </select>
+
+    <select id="findFlowSteps" resultType="com.vibenote.team.domain.InsightFlowStep">
+        SELECT u.analysis_id, u.id AS flow_unit_id, u.no AS unit_no, u.title, jt.step_order,
+               COALESCE(f.path, jt.step_path) AS path, f.module_key, jt.layer
+        FROM analysis_flow_units u
+        JOIN JSON_TABLE(u.steps, '$[*]' COLUMNS (
+            step_order INT          PATH '$.order',
+            file_id    BIGINT       PATH '$.fileId',
+            step_path  VARCHAR(500) PATH '$.path',
+            layer      VARCHAR(20)  PATH '$.layer'
+        )) jt
+        LEFT JOIN analysis_files f ON f.id = jt.file_id
+        WHERE u.analysis_id IN
+        <foreach collection="analysisIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY u.analysis_id, u.no, jt.step_order
+    </select>
+
+    <select id="findCareerRole" resultType="string">
+        SELECT job_role FROM user_career_goal WHERE user_id = #{userId}
+    </select>
+
+    <select id="findParticipantLogins" resultType="com.vibenote.team.domain.ParticipantLogin">
+        SELECT user_id, github_login FROM team_project_participants WHERE team_project_id = #{teamProjectId}
+    </select>
+
+    <update id="updateGithubLogin">
+        UPDATE team_project_participants SET github_login = #{githubLogin}
+        WHERE team_project_id = #{teamProjectId} AND user_id = #{userId}
+    </update>
+
+    <select id="findFileAuthors" resultType="com.vibenote.team.domain.FileAuthorRow">
+        SELECT path, github_login, user_id, commits, fetched_at, confirmed
+        FROM team_file_authors
+        WHERE team_project_id = #{teamProjectId}
+        ORDER BY path, commits DESC, id
+    </select>
+
+    <delete id="deleteDraftAuthors">
+        DELETE FROM team_file_authors WHERE team_project_id = #{teamProjectId} AND confirmed = 0
+    </delete>
+
+    <delete id="deleteAuthorsOfPaths">
+        DELETE FROM team_file_authors WHERE team_project_id = #{teamProjectId} AND path IN
+        <foreach collection="paths" item="p" open="(" separator="," close=")">#{p}</foreach>
+    </delete>
+
+    <insert id="insertFileAuthors">
+        INSERT INTO team_file_authors (team_project_id, path, github_login, user_id, commits, fetched_at, confirmed)
+        VALUES
+        <foreach collection="rows" item="r" separator=",">
+            (#{teamProjectId}, #{r.path}, #{r.githubLogin}, #{r.userId}, #{r.commits}, #{r.fetchedAt}, #{r.confirmed})
+        </foreach>
+    </insert>
+</mapper>

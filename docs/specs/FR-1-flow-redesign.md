@@ -287,7 +287,7 @@ drawerContext = {
 | FR-1f | 기존 `GET /api/analyses/{id}/job-focus` | 스킬마다 `evidence[]`·`understood`·`cards[]`·`flowUnits[]` 추가 |
 | FR-1f | `GET /api/news?limit=` | `[{id, source, title, url, excerpt, publishedAt, concepts: [{id, name}]}]` |
 | FR-1g | 기존 `GET /api/users/me/learning-summary` | `explainableFlows`·`quizAccuracy14d`·`reviewRetention14d` 추가 |
-| FR-1h | `GET /api/teams/{id}/projects/{projectId}/heatmap`, `GET .../me/radar`, `PUT /api/teams/{id}/me/share-detail`, `POST .../authors/sync`, `GET .../authors` | 3절 위 AC 대로 |
+| FR-1h | `GET /api/teams/{id}/projects/{projectId}/heatmap`, `GET .../me/radar`·`GET .../members/{userId}/radar`(남의 것 403 `TEAM_024`), `PUT /api/teams/{id}/me/share-detail`, `PUT .../me/github-login`(AC98), `POST .../authors/sync`, `GET·PUT .../authors` | 3절 위 AC 대로 (10절 FR-1h 결정) |
 
 ## 4. DB 변경 (번호는 0.4절대로 PR 직전에 잡는다)
 
@@ -299,7 +299,7 @@ drawerContext = {
 | FR-1e | `interview_answers`에 `source VARCHAR(8) NOT NULL DEFAULT 'TEXT'`, `claims JSON NULL`, `rubric JSON NULL`, `delivery JSON NULL` (음성 원본 칼럼 없음) |
 | FR-1f | `interview_questions`에 `cover_letter_id BIGINT NULL`, `news_items(id, source, url UNIQUE, title, excerpt, published_at, concept_keys JSON, created_at)` |
 | FR-1g | 없음 (집계 조회만) |
-| FR-1h | `team_project_participants`에 `github_login VARCHAR(39) NULL`, `share_detail BOOLEAN NOT NULL DEFAULT FALSE`, `team_file_authors(team_project_id, path, github_login, user_id NULL, commits, fetched_at, confirmed BOOLEAN)` |
+| FR-1h | `team_project_participants`에 `github_login VARCHAR(39) NULL`, `team_file_authors(id, team_project_id, path, github_login, user_id NULL, commits, fetched_at, confirmed BOOLEAN)`. "자세히 공유"는 새 칼럼 없이 기존 `team_members.share_level = 'DETAIL'` (10절 FR-1h 결정 ①) |
 
 ## 5. 프론트엔드 요점
 
@@ -345,3 +345,11 @@ drawerContext = {
 
 - 12-21 인터뷰 결정 1~24: 기획서 7.12, 결정로그 12-21.
 - 12-21 spec 정리(김동환 사전 위임): spec은 묶음별 8편 대신 **한 파일**(UX-8 방식)로 둔다 — 레인들이 같은 0절 계약을 한곳에서 본다. 마이그레이션 번호는 미리 나누지 않는다(0.4절). 예약 LLM 단계는 FR-1c 첫 커밋(0.3절).
+- 12-21 FR-1h 구현 결정 (레인 fr-1h, 사전 위임 범위 안):
+  - ① "자세히 공유"(AC91)는 4절의 `team_project_participants.share_detail` 칼럼 대신 기존 팀 공개 수준 `team_members.share_level = 'DETAIL'`로 둔다 (켜면 DETAIL, 끄면 SUMMARY, 숨김은 그대로). 같은 뜻의 설정이 둘이면 기존 팀원별 상태·상세 서랍과 어긋나고, API가 팀 단위(`/teams/{id}/me/share-detail`)라 팀 단위 값이 맞다.
+  - ② 영역(결정 16의 5칸 FE·BE·통신·네트워크·CS·DB): 문항은 개념 카드 분류(css·html·javascript·typescript·react·vue → FE, java·spring·security → BE, web → 통신·네트워크, cs·tooling → CS, database·mybatis·jpa → DB), 개념 분류가 없거나 모르면 파일 층(vue·js → FE, controller·service·domain·config → BE, mapper → DB). 흐름 단원 설명은 단계 파일의 층. 모듈은 AX-1 `module_key`, 없으면 파일의 상위 폴더. "설명할 수 있다"(AC95) = 그 모듈을 지나는 흐름 설명 통과 또는 그 모듈 문항을 1개 이상·절반 이상 맞힘. 히트맵·설명 가능 인원은 T-1a와 같이 HIDDEN을 빼고, 합계로 SUMMARY 한 명을 알아낼 수 있으면 비운다(#454 규칙).
+  - ③ 레이더 요구선(AC90)은 목표 직무(UX-7)별 고정 표(백엔드 FE30·BE80·통신60·CS60·DB70, 프론트엔드 80·30·60·50·20, 풀스택 70·70·60·50·50, 데이터 20·40·40·60·80, 아직 모름 모두 50)로 둔다. 점수가 아니라 방향 표시다 (`TeamRadarRoles`).
+  - ④ "남의 것 403"(AC90)을 확인할 수 있게 `GET .../members/{userId}/radar`를 두고 본인이 아니면 공개 수준과 관계없이 403 `TEAM_024`.
+  - ⑤ AC96 "이 흐름 단원 배정"은 보는 사람 **자신의** 기준 분석의 흐름 단원 링크(남의 분석은 열 권한이 없다), "만든 사람에게 질문"은 팀 전용 게시판이 없어 기존 팀원 질문(WP-10 피어 질문, `/teams/{id}/status?tab=questions&ask=`) 글쓰기로 잇는다.
+  - ⑥ GitHub(AC92·AC94): 키 없이 부르고 서버 전체 지난 1시간 60회 상한(넘으면 부르지 않고 503 `TEAM_027`), 파일당 기본 브랜치 최근 커밋 100개, 팀이 확정한 파일은 다시 불러오지 않는다. GitHub이 아니거나(GitLab) 흐름 단계 파일이 없으면 409 `TEAM_026`(직접 지정). 핵심 파일은 내 기준 분석 먼저·흐름 순서로 최대 30개.
+  - AC97 [나중] 지도 방 겹치기는 이 PR에서 하지 않는다 (FR-1a 방 주소 머지 뒤 follow-up).

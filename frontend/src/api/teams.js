@@ -320,3 +320,68 @@ export function deletePeerQuestion(id, questionId) {
 export function fetchMemberStatus(id, userId, { signal } = {}) {
   return http.get(`/teams/${id}/members/${userId}/status`, { signal }).then((res) => res.data)
 }
+
+// ── FR-1h 팀 히트맵·개인 레이더·작성 × 이해 (docs/specs/FR-1-flow-redesign.md 2.8절) ──
+
+/** 히트맵·레이더 영역 순서 (BE `TeamArea`). */
+export const TEAM_AREAS = ['FE', 'BE', 'NETWORK', 'CS', 'DB']
+
+/**
+ * @typedef {'FE' | 'BE' | 'NETWORK' | 'CS' | 'DB'} TeamArea
+ * @typedef {{ module: string, area: TeamArea, understood: number, total: number }} HeatmapCell
+ * @typedef {{ areas: TeamArea[], cells: HeatmapCell[], contributorCount: number, hidden: boolean }} TeamHeatmap
+ *   (이름·아이디 없음. hidden이면 합계로 한 명을 알아낼 수 있어 cells가 비었다)
+ * @typedef {{ area: TeamArea, label: string, mine: number | null, required: number,
+ *   understood: number, total: number }} RadarAxis
+ * @typedef {{ jobRole: string, jobRoleLabel: string, participating: boolean, axes: RadarAxis[] }} MyRadar
+ * @typedef {{ userId: number | null, nickname: string | null, githubLogin: string | null, commits: number }} FileAuthor
+ * @typedef {{ path: string, module: string, confirmed: boolean, authors: FileAuthor[] }} FileAuthors
+ * @typedef {{ module: string, authorCount: number, explainerCount: number | null, onlyAuthorsKnow: boolean,
+ *   busFactorOne: boolean, gap: boolean,
+ *   suggestedFlowUnit: { analysisId: number, flowUnitId: number, title: string } | null,
+ *   askUserIds: number[] }} ModuleAuthorship
+ * @typedef {{ canSync: boolean, syncedAt: string | null,
+ *   me: { participating: boolean, githubLogin: string | null },
+ *   files: FileAuthors[], modules: ModuleAuthorship[] }} TeamAuthors
+ */
+
+/** 멤버. AC88·AC89. 404 TEAM_404·TEAM_016. @returns {Promise<TeamHeatmap>} */
+export function fetchTeamHeatmap(id, projectId, { signal } = {}) {
+  return http.get(`/teams/${id}/projects/${projectId}/heatmap`, { signal }).then((res) => res.data)
+}
+
+/** 본인만 (AC90). 404 TEAM_404·TEAM_016. @returns {Promise<MyRadar>} */
+export function fetchMyRadar(id, projectId, { signal } = {}) {
+  return http.get(`/teams/${id}/projects/${projectId}/me/radar`, { signal }).then((res) => res.data)
+}
+
+/** 자세히 공유 (AC91): 켜면 DETAIL, 끄면 SUMMARY(숨김이면 그대로). @returns {Promise<{ enabled: boolean, shareLevel: ShareLevel }>} */
+export function updateShareDetail(id, enabled) {
+  return http.put(`/teams/${id}/me/share-detail`, { enabled }).then((res) => res.data)
+}
+
+/** 내 GitHub 아이디 (AC98). 400 COMMON_400(githubLogin), 409 TEAM_025. @returns {Promise<{ githubLogin: string | null }>} */
+export function updateMyGithubLogin(id, projectId, githubLogin) {
+  return http
+    .put(`/teams/${id}/projects/${projectId}/me/github-login`, { githubLogin })
+    .then((res) => res.data)
+}
+
+/** 작성 × 이해 지도 (AC92~AC96). @returns {Promise<TeamAuthors>} */
+export function fetchTeamAuthors(id, projectId, { signal } = {}) {
+  return http.get(`/teams/${id}/projects/${projectId}/authors`, { signal }).then((res) => res.data)
+}
+
+/** GitHub에서 만든 사람 불러오기 (AC92). 409 TEAM_026(직접 지정), 503 TEAM_027. @returns {Promise<TeamAuthors>} */
+export function syncTeamAuthors(id, projectId) {
+  return http.post(`/teams/${id}/projects/${projectId}/authors/sync`).then((res) => res.data)
+}
+
+/**
+ * 만든 사람 확인·수정 저장 (AC93). 400 COMMON_400(files).
+ * @param {{ path: string, userIds: number[] }[]} files
+ * @returns {Promise<TeamAuthors>}
+ */
+export function saveTeamAuthors(id, projectId, files) {
+  return http.put(`/teams/${id}/projects/${projectId}/authors`, { files }).then((res) => res.data)
+}
