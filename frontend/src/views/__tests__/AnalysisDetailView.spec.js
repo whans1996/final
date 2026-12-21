@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import AnalysisDetailView from '@/views/AnalysisDetailView.vue'
 import AnalysisExportButton from '@/components/analysis/AnalysisExportButton.vue'
 import * as analysesApi from '@/api/analyses'
 import * as quizzesApi from '@/api/quizzes'
@@ -9,7 +8,7 @@ import * as interviewsApi from '@/api/interviews'
 import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
 import { useAuthStore } from '@/stores/auth'
 import { authGuard, routes } from '@/router'
-import { apiError, mountAt } from './viewTestUtils'
+import { apiError, mountAt, RouterViewHost } from './viewTestUtils'
 import * as aiUsageApi from '@/api/aiUsage'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
@@ -63,7 +62,7 @@ function status(partial) {
 const RESULT_TAB = '[role="tablist"][aria-label="분석 결과"] [role="tab"]'
 
 async function mountDetail(path = '/analyses/42') {
-  const mounted = await mountAt(AnalysisDetailView, path, { beforeNavigate: login })
+  const mounted = await mountAt(RouterViewHost, path, { beforeNavigate: login })
   await flushPromises()
   return mounted
 }
@@ -1057,7 +1056,7 @@ describe('AnalysisDetailView 분석 관리·공개 분석 (F-19)', () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
 
-    const { wrapper } = await mountAt(AnalysisDetailView, '/analyses/42', {
+    const { wrapper } = await mountAt(RouterViewHost, '/analyses/42', {
       beforeNavigate: login,
       attachTo: document.body,
     })
@@ -2163,7 +2162,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
       analysesApi.fetchAnalysis.mockResolvedValue(failedUrl())
       vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage({ analysis: 1 }))
 
-      const { wrapper } = await mountAt(AnalysisDetailView, '/analyses/42', {
+      const { wrapper } = await mountAt(RouterViewHost, '/analyses/42', {
         beforeNavigate: () => {
           login()
           useAiUsageStore().usage = usage({ analysis: 0 })

@@ -1,12 +1,11 @@
 // WP-4 AC16·AC17: 샘플 체험 목록에서 연 분석 상세(?sample=1)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import AnalysisDetailView from '@/views/AnalysisDetailView.vue'
 import * as analysesApi from '@/api/analyses'
 import * as samplesApi from '@/api/samples'
 import http from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
-import { mountAt } from './viewTestUtils'
+import { mountAt, RouterViewHost } from './viewTestUtils'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/samples')
@@ -62,7 +61,7 @@ const quiz = {
 }
 
 async function mount(path, { login = false } = {}) {
-  const mounted = await mountAt(AnalysisDetailView, path, {
+  const mounted = await mountAt(RouterViewHost, path, {
     beforeNavigate: login
       ? () =>
           useAuthStore().setSession({

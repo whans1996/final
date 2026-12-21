@@ -2,14 +2,13 @@
 // 흐름 목록 API(UX-8a)는 머지 전이라 3절 계약 그대로의 mock 응답을 쓴다 (flow/__tests__/fixtures).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import AnalysisDetailView from '@/views/AnalysisDetailView.vue'
 import * as analysesApi from '@/api/analyses'
 import * as aiUsageApi from '@/api/aiUsage'
 import { useAuthStore } from '@/stores/auth'
 import { resetJourneys } from '@/composables/useJourney'
 import { usage } from '@/components/usage/__tests__/fixtures'
 import { flowList, flowUnit } from '@/components/analysis/flow/__tests__/fixtures'
-import { apiError, mountAt } from './viewTestUtils'
+import { apiError, mountAt, RouterViewHost } from './viewTestUtils'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/quizzes')
@@ -67,7 +66,7 @@ function detail(partial) {
 }
 
 async function mountDetail(path = '/analyses/42') {
-  const mounted = await mountAt(AnalysisDetailView, path, { beforeNavigate: login })
+  const mounted = await mountAt(RouterViewHost, path, { beforeNavigate: login })
   await flushPromises()
   return mounted
 }

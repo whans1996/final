@@ -50,7 +50,7 @@ describe('journeyAction (UX-7 AC52·AC62)', () => {
   it('AC62 TOUR면 코드 지도 탭에서 투어를 켠다', () => {
     expect(journeyAction(7, { kind: 'TOUR' })).toEqual({
       label: '코드 지도 따라 읽기',
-      to: { name: 'analysis-detail', params: { id: '7' }, query: { tab: 'structure', tour: '1' } },
+      to: { path: '/analyses/7/map', query: { tab: 'structure', tour: '1' } },
     })
   })
 
@@ -59,7 +59,7 @@ describe('journeyAction (UX-7 AC52·AC62)', () => {
       journeyAction(7, { kind: 'FILE', targetId: 31, name: 'src/main/java/AuthController.java' }),
     ).toEqual({
       label: 'AuthController.java 읽기',
-      to: { name: 'analysis-detail', params: { id: '7' }, query: { tab: 'files', file: '31' } },
+      to: { path: '/analyses/7/map', query: { tab: 'files', file: '31' } },
     })
   })
 
@@ -73,24 +73,16 @@ describe('journeyAction (UX-7 AC52·AC62)', () => {
   it('AC62 QUIZ면 퀴즈 탭으로 간다', () => {
     expect(journeyAction(7, { kind: 'QUIZ', targetId: 9, name: null })).toEqual({
       label: '확인 퀴즈 풀기',
-      to: { name: 'analysis-detail', params: { id: '7' }, query: { tab: 'quiz' } },
+      to: { path: '/analyses/7/learn', query: { tab: 'quiz' } },
     })
   })
 
-  it('AC62 INTERVIEW면 프로젝트 면접 화면으로, 프로젝트를 모르면 분석의 면접 주소로 간다', () => {
+  it('AC62 → FR-1a AC14 INTERVIEW면 그 분석의 말하기 방으로 간다', () => {
     expect(journeyAction(7, { kind: 'INTERVIEW' }, 12)).toEqual({
       label: '면접 질문에 답해 보기',
-      to: {
-        name: 'project-interview',
-        params: { id: '12' },
-        query: { analysisId: '7' },
-      },
+      to: { path: '/analyses/7/talk' },
     })
-    expect(journeyAction(7, { kind: 'INTERVIEW' }).to).toEqual({
-      name: 'analysis-detail',
-      params: { id: '7' },
-      query: { tab: 'interview' },
-    })
+    expect(journeyAction(7, { kind: 'INTERVIEW' }).to).toEqual({ path: '/analyses/7/talk' })
   })
 
   it('AC62 DONE이면 오늘 복습으로 간다', () => {
@@ -111,7 +103,7 @@ describe('journeyAction FLOW_UNIT (UX-8 AC48)', () => {
   it('AC48 이름은 "{title} 흐름 · {단계 이름}", 링크는 분석 화면 ?flow=unitId', () => {
     expect(journeyAction(7, flow('CHECK'))).toEqual({
       label: '로그인 흐름 · 확인 문제 풀기',
-      to: { name: 'analysis-detail', params: { id: '7' }, query: { flow: '42' } },
+      to: { path: '/analyses/7/learn/42' },
     })
   })
 
@@ -125,7 +117,7 @@ describe('journeyAction FLOW_UNIT (UX-8 AC48)', () => {
   it('AC48 단계를 모르거나 제목이 없어도 흐름으로 간다', () => {
     expect(journeyAction(7, { kind: 'FLOW_UNIT', unitId: 3, title: null, stage: 'X' })).toEqual({
       label: '다음 흐름 따라가기',
-      to: { name: 'analysis-detail', params: { id: '7' }, query: { flow: '3' } },
+      to: { path: '/analyses/7/learn/3' },
     })
   })
 })

@@ -1,6 +1,7 @@
+import { defineComponent, h } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 import { routes } from '@/router'
 
 /**
@@ -60,3 +61,12 @@ export function deferred() {
   })
   return { promise, resolve, reject }
 }
+
+/**
+ * 앱의 맨 바깥 RouterView 자리 (FR-1a). 자식 route가 있는 화면(분석 방)은 부모 화면을 직접 마운트하면
+ * 안쪽 RouterView가 부모를 한 번 더 그리므로 이 호스트로 띄운다: `mountAt(RouterViewHost, '/analyses/42')`
+ */
+export const RouterViewHost = defineComponent({
+  name: 'RouterViewHost',
+  setup: () => () => h(RouterView),
+})

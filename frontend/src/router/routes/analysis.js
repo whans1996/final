@@ -1,6 +1,8 @@
 // 분석 (A F-05~07·F-19)
 // NU-3 AC7·AC8: 옆 메뉴는 "내 프로젝트"(/analyses) 하나이고, 분석 요청·프로젝트·샘플은 meta.navSection 'projects'로 그 항목을 강조하고
 // 화면 머리에 묶음 탭 줄(meta.sectionTabs 'projects': 분석 기록·프로젝트·샘플)을 둔다. 오답 노트 행은 routes/reviewplan.js로 옮겼다
+import { legacyRoomTarget, roomLink } from '@/utils/codeLink'
+
 export default [
   {
     path: '/analyses',
@@ -29,11 +31,53 @@ export default [
     },
   },
   {
-    path: '/analyses/:id(\\d+)',
-    name: 'analysis-detail',
-    component: () => import('@/views/AnalysisDetailView.vue'),
+    // FR-1a 분석 방 네 개 (FR-1 0.1절). 부모 화면이 상태 불러오기·머리·대기 화면·여정 막대·서랍을 맡고 방은 자식 route다.
     // 비회원도 공개 분석을 본다 (WP-1 AC6). 볼 수 없으면 화면이 404 안내와 로그인 버튼을 보인다
+    path: '/analyses/:id(\\d+)',
+    component: () => import('@/views/AnalysisDetailView.vue'),
     meta: { title: '분석 결과', wide: true, navSection: 'projects' },
+    children: [
+      {
+        path: '',
+        name: 'analysis-overview',
+        component: () => import('@/views/analysis/rooms/OverviewRoom.vue'),
+        // 옛 주소(?tab=…·?flow=·?ask=1·?glance=1·?view=classic)는 새 방 주소로 바꿔 보낸다 (AC3)
+        beforeEnter: (to) => legacyRoomTarget(to.params.id, to.query) ?? true,
+        meta: { room: 'OVERVIEW', title: '분석 결과' },
+      },
+      {
+        path: 'map',
+        name: 'analysis-map',
+        component: () => import('@/views/analysis/rooms/MapRoom.vue'),
+        meta: { room: 'MAP', title: '코드 지도' },
+      },
+      {
+        path: 'learn',
+        name: 'analysis-learn',
+        component: () => import('@/views/analysis/rooms/LearnRoom.vue'),
+        meta: { room: 'LEARN', title: '배우기' },
+      },
+      {
+        path: 'learn/:unitId(\\d+)',
+        name: 'analysis-learn-unit',
+        component: () => import('@/views/analysis/rooms/LearnRoom.vue'),
+        meta: { room: 'LEARN', title: '배우기' },
+      },
+      {
+        path: 'talk',
+        name: 'analysis-talk',
+        component: () => import('@/views/analysis/rooms/TalkRoom.vue'),
+        meta: { room: 'TALK', title: '말하기' },
+      },
+    ],
+  },
+  {
+    // 예전 route 이름 'analysis-detail' (다른 묶음 파일이 아직 쓴다). 쿼리를 별칭 표대로 새 방 주소로 바꾼다.
+    // 새 링크는 utils/codeLink.js의 roomLink·codeLink를 쓴다 (FR-1a AC14)
+    path: '/analyses/:id(\\d+)/detail',
+    name: 'analysis-detail',
+    meta: { title: '분석 결과' },
+    redirect: (to) => legacyRoomTarget(to.params.id, to.query) ?? roomLink(to.params.id),
   },
   {
     // 비회원 샘플 체험 (WP-4 AC16·AC17). 샘플을 고르면 /analyses/{id}?sample=1 (설명 → 개념 카드 → 퀴즈 띠)

@@ -16,7 +16,7 @@ describe('routes (F-00b AC7)', () => {
       'my-settings': '/me/settings',
       analyses: '/analyses',
       'analysis-new': '/analyses/new',
-      'analysis-detail': '/analyses/:id(\\d+)',
+      'analysis-detail': '/analyses/:id(\\d+)/detail',
       'not-found': '/:pathMatch(.*)*',
     })
   })

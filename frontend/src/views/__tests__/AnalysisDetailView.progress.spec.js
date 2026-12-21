@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import AnalysisDetailView from '@/views/AnalysisDetailView.vue'
 import * as analysesApi from '@/api/analyses'
 import * as aiUsageApi from '@/api/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
 import { useAuthStore } from '@/stores/auth'
-import { apiError, mountAt } from './viewTestUtils'
+import { apiError, mountAt, RouterViewHost } from './viewTestUtils'
 import {
   REDUCED,
   mockMatchMedia,
@@ -77,7 +76,7 @@ function setVisibility(value) {
 }
 
 async function mountDetail() {
-  const mounted = await mountAt(AnalysisDetailView, '/analyses/42', {
+  const mounted = await mountAt(RouterViewHost, '/analyses/42', {
     beforeNavigate: login,
     attachTo: document.body,
   })

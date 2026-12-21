@@ -1,12 +1,11 @@
 // WP-1 AC6: 비회원이 공개 분석 상세를 연다 (docs/specs/WP-1-visibility-security.md)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import AnalysisDetailView from '@/views/AnalysisDetailView.vue'
 import * as analysesApi from '@/api/analyses'
 import { useAuthStore } from '@/stores/auth'
 import { authGuard, routes } from '@/router'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { apiError, mountAt } from './viewTestUtils'
+import { apiError, mountAt, RouterViewHost } from './viewTestUtils'
 import { saveShareToken } from '@/api/shareToken'
 import * as jobsApi from '@/api/jobs'
 import { EMPTY_FOCUS, jobs } from '@/components/job/__tests__/fixtures'
@@ -90,13 +89,13 @@ const flow = {
 }
 
 async function mountGuest(path = '/analyses/42') {
-  const mounted = await mountAt(AnalysisDetailView, path)
+  const mounted = await mountAt(RouterViewHost, path)
   await flushPromises()
   return mounted
 }
 
 async function mountOther(path = '/analyses/42') {
-  const mounted = await mountAt(AnalysisDetailView, path, {
+  const mounted = await mountAt(RouterViewHost, path, {
     beforeNavigate: () =>
       useAuthStore().setSession({
         accessToken: 'access-1',

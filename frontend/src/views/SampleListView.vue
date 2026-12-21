@@ -74,7 +74,7 @@ onMounted(load)
       <li v-for="sample in samples" :key="sample.analysisId" class="min-w-0">
         <RouterLink
           :to="{
-            name: 'analysis-detail',
+            name: 'analysis-overview',
             params: { id: sample.analysisId },
             query: { sample: '1' },
           }"
