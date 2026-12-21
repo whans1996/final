@@ -111,6 +111,7 @@ const difficultyLabel = (value) => LEVELS.find((l) => l.value === value)?.label 
 
       <h2 class="m-0 mt-8 text-base font-bold">읽는 순서</h2>
       <RowList
+        framed
         class="mt-2"
         :empty="cards.length === 0"
         empty-message="이 트랙에 아직 공개된 카드가 없어요"

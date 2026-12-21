@@ -139,14 +139,14 @@ const penBox = computed(() =>
 
 <template>
   <li
-    class="relative flex min-w-0 flex-col gap-3 rounded-md border border-border bg-surface py-5 pr-4 pl-16 shadow-1 sm:py-6 sm:pr-6 sm:pl-[84px]"
+    class="relative flex min-w-0 flex-col gap-3 rounded-md border-2 border-ink bg-surface py-5 pr-4 pl-16 shadow-sticker sm:py-6 sm:pr-6 sm:pl-[84px]"
     :data-question="question.id"
   >
     <!-- 번호 동그라미. 채점 뒤 번호 왼쪽 위에서 시작하는 칸에 ○(맞음)·／(틀림)를 그린다 (AC30).
          읽기는 아래 "n." · 정답/오답 글이 맡는다 -->
     <span class="absolute top-5 left-3 size-10 sm:top-[22px] sm:left-6" aria-hidden="true">
       <span
-        class="grid size-10 place-items-center rounded-full bg-surface-2 font-num text-lg font-bold text-text"
+        class="grid size-10 place-items-center rounded-full border-2 border-ink bg-yel font-cute text-lg text-on-yel"
         data-role="number"
         >{{ question.no }}</span
       >

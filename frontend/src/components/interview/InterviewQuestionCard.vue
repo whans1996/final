@@ -62,7 +62,7 @@ function onAnswersChange(value) {
 
 <template>
   <article
-    class="flex min-w-0 flex-col gap-3 rounded-md border border-border bg-surface p-4"
+    class="flex min-w-0 flex-col gap-3 rounded-md border-[1.5px] border-ink bg-surface p-5 shadow-1"
     :class="matchedKeywords.length ? 'border-l-4 border-l-primary' : ''"
     :data-question="question.no"
     :data-posting-match="matchedKeywords.length ? 'true' : null"
@@ -98,7 +98,9 @@ function onAnswersChange(value) {
         data-action="toggle-question"
         @click="expanded = !expanded"
       >
-        <span class="shrink-0 font-num text-primary">Q{{ number ?? question.no }}</span>
+        <span class="shrink-0 rounded-full border-2 border-ink bg-yel px-2 font-cute text-on-yel"
+          >Q{{ number ?? question.no }}</span
+        >
         <span class="shrink-0 text-sm font-normal text-text-muted" data-role="question-type">{{
           typeLabel(question)
         }}</span>

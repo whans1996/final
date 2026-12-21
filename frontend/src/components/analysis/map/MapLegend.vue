@@ -44,15 +44,15 @@ defineProps({
     </span>
     <span v-if="api" class="inline-flex items-center gap-1.5">
       <svg width="44" height="12" viewBox="0 0 44 12" aria-hidden="true">
-        <line x1="2" y1="6" x2="40" y2="6" class="stroke-primary" stroke-width="2" />
+        <line x1="2" y1="6" x2="40" y2="6" class="stroke-info" stroke-width="3" />
       </svg>
-      <span><b class="text-primary">파란 선</b> = 화면이 HTTP로 API를 부름</span>
+      <span><b class="text-info">하늘색 선</b> = 화면이 HTTP로 API를 부름</span>
     </span>
     <span v-if="db" class="inline-flex items-center gap-1.5" data-role="legend-db">
       <svg width="44" height="12" viewBox="0 0 44 12" aria-hidden="true">
-        <line x1="2" y1="6" x2="40" y2="6" class="stroke-success" stroke-width="2" />
+        <line x1="2" y1="6" x2="40" y2="6" class="stroke-success" stroke-width="3" />
       </svg>
-      <span><b class="text-success">초록 선</b> = 매퍼가 DB(SQL)를 씀</span>
+      <span><b class="text-success">민트 선</b> = 매퍼가 DB(SQL)를 씀</span>
     </span>
     <span v-if="back" class="inline-flex items-center gap-1.5" data-role="legend-back">
       <svg width="44" height="12" viewBox="0 0 44 12" aria-hidden="true">
@@ -67,6 +67,21 @@ defineProps({
         />
       </svg>
       <span>점선 = 오른쪽 층이 왼쪽 층을 부름 (예: 라우터 → 화면)</span>
+    </span>
+    <span class="inline-flex items-center gap-1.5" data-role="legend-way">
+      <svg width="44" height="12" viewBox="0 0 44 12" aria-hidden="true">
+        <line
+          x1="3"
+          y1="6"
+          x2="40"
+          y2="6"
+          class="stroke-way"
+          stroke-width="4"
+          stroke-linecap="round"
+          stroke-dasharray="1 8"
+        />
+      </svg>
+      <span><b class="text-text">주황 발자국</b> = 고른 파일이 지나가는 길</span>
     </span>
     <span><b class="text-text">선 위 숫자</b> = 호출 수</span>
   </div>

@@ -34,17 +34,15 @@ export const OSS_LICENSES = [
   },
   // ── 글꼴 (npm으로 받아 빌드 결과물에 들어간다) ──
   {
-    name: '@fontsource/noto-sans-kr',
-    license:
-      "SIL Open Font License 1.1 (Noto Sans KR, Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source')",
-    url: 'https://github.com/notofonts/noto-cjk',
+    name: 'pretendard',
+    license: 'SIL Open Font License 1.1 (Pretendard, Copyright 2021 Kil Hyung-jin)',
+    url: 'https://github.com/orioncactus/pretendard',
     group: 'font',
   },
   {
-    name: '@fontsource/space-grotesk',
-    license:
-      'SIL Open Font License 1.1 (Space Grotesk, Copyright 2020 The Space Grotesk Project Authors)',
-    url: 'https://github.com/floriankarsten/space-grotesk',
+    name: '@fontsource/jua',
+    license: 'SIL Open Font License 1.1 (Jua, Copyright 2016 Woowahan Brothers)',
+    url: 'https://fonts.google.com/specimen/Jua',
     group: 'font',
   },
   {

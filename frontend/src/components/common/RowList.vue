@@ -6,14 +6,30 @@ defineProps({
   error: { type: String, default: '' },
   empty: { type: Boolean, default: false },
   emptyMessage: { type: String, default: '아직 내용이 없어요' },
+  // UX-9: 화면 본문에 바로 놓인 목록은 흰 틀(테두리·그림자) 안에 넣어 바탕과 구분한다. 카드·패널 안 목록은 그대로(틀 없음)
+  framed: { type: Boolean, default: false },
 })
+
+const FRAME = 'rounded-md border border-border bg-surface shadow-1 dark:bg-surface-raised'
 
 const emit = defineEmits(['retry'])
 </script>
 
 <template>
-  <p v-if="loading" role="status" class="m-0 py-3 text-text-muted">불러오는 중</p>
-  <div v-else-if="error" role="alert" class="flex flex-wrap items-center gap-3 py-3">
+  <p
+    v-if="loading"
+    role="status"
+    class="m-0 py-3 text-text-muted"
+    :class="framed && [FRAME, 'px-4']"
+  >
+    불러오는 중
+  </p>
+  <div
+    v-else-if="error"
+    role="alert"
+    class="flex flex-wrap items-center gap-3 py-3"
+    :class="framed && [FRAME, 'px-4']"
+  >
     <p class="m-0 text-danger">{{ error }}</p>
     <button
       type="button"
@@ -23,8 +39,20 @@ const emit = defineEmits(['retry'])
       다시 시도
     </button>
   </div>
-  <p v-else-if="empty" data-empty class="m-0 py-3 text-text-muted">{{ emptyMessage }}</p>
-  <ul v-else class="m-0 list-none p-0">
+  <p
+    v-else-if="empty"
+    data-empty
+    class="m-0 py-3 text-text-muted"
+    :class="framed && [FRAME, 'px-4']"
+  >
+    {{ emptyMessage }}
+  </p>
+  <ul
+    v-else
+    class="m-0 list-none p-0"
+    :class="framed && [FRAME, 'overflow-hidden [&>li:last-child]:border-b-0']"
+    :data-framed="framed ? '' : undefined"
+  >
     <slot />
   </ul>
 </template>

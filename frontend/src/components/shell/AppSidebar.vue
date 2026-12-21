@@ -44,7 +44,7 @@ const tooltipClass = computed(() =>
     id="app-sidebar"
     :data-collapsed="collapsed ? 'true' : 'false'"
     :class="[
-      'sticky top-14 z-20 hidden h-[calc(100dvh-3.5rem)] w-16 shrink-0 flex-col border-r border-border bg-surface sm:flex',
+      'sticky top-14 z-20 hidden h-[calc(100dvh-3.5rem)] w-16 shrink-0 flex-col border-r border-border bg-bg sm:flex',
       collapsed ? '' : 'lg:w-56',
     ]"
   >
@@ -56,7 +56,7 @@ const tooltipClass = computed(() =>
     <nav
       aria-label="주 메뉴"
       :class="[
-        'flex min-h-0 flex-1 flex-col gap-2 px-2.5 py-3 [@media(max-height:799px)]:overflow-y-auto',
+        'flex min-h-0 flex-1 flex-col gap-2 py-3 pr-3.5 pl-2.5 [@media(max-height:799px)]:overflow-y-auto',
         collapsed ? '' : 'lg:overflow-y-auto',
       ]"
     >
@@ -68,7 +68,10 @@ const tooltipClass = computed(() =>
       >
         <h2
           v-if="group.label"
-          :class="[labelClass, 'px-2.5 pt-0.5 pb-1 text-xs font-semibold text-text-muted']"
+          :class="[
+            labelClass,
+            'px-2.5 pt-0.5 pb-1 font-cute text-xs tracking-[0.04em] text-text-muted',
+          ]"
         >
           {{ group.label }}
         </h2>
@@ -80,8 +83,8 @@ const tooltipClass = computed(() =>
               :title="item.label"
               :aria-current="item.to === activeTo ? 'page' : undefined"
               :class="[
-                'group relative flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-sm text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[current=page]:shadow-[inset_3px_0_0_var(--color-evidence)]',
-                item.to === activeTo ? 'bg-primary-soft font-bold text-evidence' : '',
+                'group relative flex h-10 items-center gap-2.5 rounded-full border-[1.5px] border-transparent px-3 text-sm text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[current=page]:border-ink aria-[current=page]:shadow-sticker',
+                item.to === activeTo ? 'bg-yel font-bold text-on-yel' : '',
                 collapsed ? 'justify-center' : 'justify-center lg:justify-start',
               ]"
             >

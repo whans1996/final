@@ -67,8 +67,14 @@ const steps = computed(() =>
       <li
         v-for="(step, i) in steps"
         :key="step.key"
-        class="flex min-w-0 items-start gap-2 rounded-sm border px-3 py-2"
-        :class="step.current ? 'border-primary bg-primary-soft' : 'border-border'"
+        class="relative flex min-w-0 items-start gap-2 rounded-md border-[1.5px] px-4 py-3"
+        :class="
+          step.current
+            ? 'border-2 border-ink bg-yel text-on-yel shadow-sticker'
+            : step.done
+              ? 'border-ink bg-mint text-on-yel'
+              : 'border-border bg-surface'
+        "
         :aria-current="step.current ? 'step' : undefined"
         :data-journey-step="step.key"
         :data-done="step.done ? 'true' : 'false'"
@@ -78,9 +84,14 @@ const steps = computed(() =>
           <span class="text-sm font-semibold">
             {{ i + 1 }}. {{ step.label }}
             <span v-if="step.done" class="sr-only">(끝남)</span>
-            <span v-else-if="step.current" class="text-xs font-medium text-primary"> 지금</span>
+            <span v-else-if="step.current" class="font-cute text-xs"> 지금 여기</span>
           </span>
-          <span class="text-xs text-text-muted" data-role="journey-progress">{{ step.text }}</span>
+          <span
+            class="text-xs"
+            :class="step.current || step.done ? 'opacity-75' : 'text-text-muted'"
+            data-role="journey-progress"
+            >{{ step.text }}</span
+          >
           <!-- UX-7 AC88: 말해 보기는 1분 소개를 내가 먼저 써 보고 첨삭받는 데서 시작한다 -->
           <RouterLink
             v-if="step.key === 'speak' && projectId != null && journey.speak.available"
@@ -91,7 +102,7 @@ const steps = computed(() =>
                   ? { tab: 'pitch', analysisId: String(analysisId) }
                   : { tab: 'pitch' },
             }"
-            class="text-xs"
+            class="text-xs text-current"
             data-action="journey-pitch"
             >1분 프로젝트 소개 →</RouterLink
           >

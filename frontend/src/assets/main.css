@@ -9,16 +9,12 @@
  * - 같은 뜻의 새 이름(evidence·pen·ok·surface-2)은 기존 토큰의 var() 별칭이라 값이 늘 같다
  * - 기존 화면이 쓰던 변수(--color-primary, --color-background, --radius, --space-* …)는 별칭으로 남긴다
  * - Tailwind 기본 팔레트·글자 크기·반경·그림자·반응형은 지우고 토큰만 쓴다 (sm 640, lg 1024)
- * 글꼴(Noto Sans KR·Space Grotesk·JetBrains Mono)은 npm 패키지에서 굵기별로 import해 Vite가 dist/assets로 복사한다
+ * 글꼴(UX-9: 본문 Pretendard Variable·포인트 Jua(font-cute)·코드 JetBrains Mono)은 npm 패키지에서 굵기별로 import해 Vite가 dist/assets로 복사한다
  * (CDN 없음. 배포 CSP font-src 'self'. 라이선스는 루트 NOTICE). 한글은 unicode-range 조각이라 화면에 나온 글자만 받는다
  */
-@import '@fontsource/noto-sans-kr/400.css';
-@import '@fontsource/noto-sans-kr/500.css';
-@import '@fontsource/noto-sans-kr/700.css';
-@import '@fontsource/noto-sans-kr/800.css';
-@import '@fontsource/noto-sans-kr/900.css';
-@import '@fontsource/space-grotesk/500.css';
-@import '@fontsource/space-grotesk/700.css';
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+@import '@fontsource/jua/korean-400.css';
+@import '@fontsource/jua/latin-400.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/700.css';
 @import 'tailwindcss';
@@ -28,39 +24,71 @@
 :root {
   color-scheme: light;
 
-  --vn-primary: #2347ff;
-  --vn-primary-pressed: #1a36d6;
-  --vn-primary-soft: #e9edff;
-  --vn-accent: #2347ff;
-  --vn-path-glow: #6e8bff;
+  --vn-primary: #1f1d2b;
+  --vn-primary-pressed: #000000;
+  --vn-primary-soft: #fff1d9;
+  --vn-accent: #ff7a59;
+  --vn-path-glow: #ff9f7f;
   /* UX-1 (AU-1 AC51): 형광펜을 연하게. 꽉 찬 노랑이 화면마다 튀어 종이 바탕 위 노랑 35% 섞은 색으로 둔다 (글자는 그대로 잉크) */
-  --vn-highlight: #fcf1bc;
-  --vn-on-highlight: #14161b;
+  --vn-highlight: #ffd84d;
+  --vn-on-highlight: #1f1d2b;
   /* 코드 줄 강조는 그대로 진한 노랑 (코드 바탕 위에서 연한 노랑은 거의 구분되지 않는다, UX-1 리뷰) */
-  --vn-highlight-line: #ffe14d;
-  --vn-bg: #fbfaf7;
+  --vn-highlight-line: #ffe58a;
+  /* UX-9: 바탕을 한 단계 어둡게 해 흰 카드·목록 틀과 구분되게 (팀 의견 "블록 구분이 안 돼 읽기 어렵다") */
+  --vn-bg: #fffaf1;
   --vn-surface: #ffffff;
   --vn-surface-raised: #ffffff;
-  --vn-text: #14161b;
-  --vn-text-muted: #5a5f6b;
-  --vn-border: #e4e2dc;
-  --vn-border-input: #e4e2dc;
-  --vn-code-bg: #f3f1ec;
-  --vn-code-text: #14161b;
+  --vn-text: #1f1d2b;
+  --vn-text-muted: #6b6252;
+  --vn-border: #ece2cf;
+  --vn-border-input: #1f1d2b;
+  --vn-code-bg: #f7efe0;
+  --vn-code-text: #1f1d2b;
   --vn-on-solid: #ffffff;
-  --vn-success: #157a4a;
-  --vn-success-soft: #e4f3ea;
-  --vn-warning: #8f5300;
-  --vn-warning-soft: #fcf0d9;
-  --vn-info: #1d5f8a;
-  --vn-info-soft: #e2eef7;
-  --vn-danger: #c0262d;
-  --vn-danger-soft: #fce7e5;
+  --vn-success: #1b7a50;
+  --vn-success-soft: #ddf6ea;
+  --vn-warning: #8a5300;
+  --vn-warning-soft: #fff1d9;
+  --vn-info: #245a9e;
+  --vn-info-soft: #e4efff;
+  --vn-danger: #c0335c;
+  --vn-danger-soft: #ffe3ea;
 
   /* 그림자는 라이트만 한 단계 (잉크 #14161b). 카드 shadow-1, 팝오버·대화상자 shadow-2 */
-  --vn-shadow-1: 0 10px 30px -8px rgb(20 22 27 / 0.12);
-  --vn-shadow-2: 0 18px 48px -12px rgb(20 22 27 / 0.18);
+  --vn-shadow-1: 0 1px 0 rgb(31 29 43 / 0.06), 0 18px 40px -26px rgb(31 29 43 / 0.38);
+  --vn-shadow-2: 0 24px 60px -20px rgb(31 29 43 / 0.35);
   --vn-text-hero: 3rem;
+
+  /* UX-9 왜이코드 길(Way): 잉크·길 주황·파스텔 6색(카드 바탕·아바타·트랙). 글자 색으로 쓰지 않는다 */
+  --vn-ink: #1f1d2b;
+  --vn-way: #ff7a59;
+  --vn-yel: #ffd84d;
+  --vn-lav: #d9c9ff;
+  --vn-peach: #ffcfa8;
+  --vn-mint: #a8ecd2;
+  --vn-sky: #b9d8ff;
+  --vn-pink: #ffb8c9;
+  --vn-shadow-sticker: 4px 4px 0 #1f1d2b;
+  /* 노랑 위 글자는 모드와 상관없이 잉크 (다크에서 ink가 밝아져도 노랑 버튼 글자는 어둡게) */
+  --vn-on-yel: #1f1d2b;
+  /* UX-9 밤 구역(랜딩 히어로·숫자 띠·터널·마지막 입자, 코드 창). 모드와 상관없이 같은 값 */
+  --vn-night: #07080b;
+  --vn-night-2: #111216;
+  --vn-night-line: #26272d;
+  --vn-night-text: #e9e8e3;
+  --vn-night-muted: #a3a39e;
+  /* 밤 코드 창의 근거 줄 강조 (구문이 읽히는 투명 노랑) */
+  --vn-highlight-night: rgb(255 216 77 / 0.22);
+  /* 랜딩 히어로 장면 4개(분석·읽기·설명·면접)의 바탕과 잉크 */
+  --vn-scene-code: #0b1020;
+  --vn-scene-code-ink: #5d79ff;
+  --vn-scene-flow: #14100a;
+  --vn-scene-flow-ink: #ffb347;
+  --vn-scene-say: #1a0d0e;
+  --vn-scene-say-ink: #ffd9d6;
+  --vn-scene-pen: #ff5a4e;
+  --vn-scene-mic: #071512;
+  --vn-scene-mic-ink: #3ddc97;
 
   /* 움직임: 들어올 때 1.2–2.4초(enter), 상호작용 0.3–0.6초(ui), 근거선 그리기(draw) */
   --vn-ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -72,38 +100,42 @@
 .dark {
   color-scheme: dark;
 
-  --vn-primary: #8fa2ff;
-  --vn-primary-pressed: #a9b8ff;
-  --vn-primary-soft: #25293d;
-  --vn-accent: #8fa2ff;
-  --vn-path-glow: #b7c4ff;
+  --vn-primary: #ffd84d;
+  --vn-primary-pressed: #ffe58a;
+  --vn-primary-soft: #2a2618;
+  --vn-accent: #ff8a6a;
+  --vn-path-glow: #ffb39c;
   /* UX-1 (AU-1 AC51): 다크는 밤 바탕에 노랑 16% 섞은 어두운 노랑 + 밝은 노랑 글자 (꽉 찬 노랑 띠가 눈부셨다) */
-  --vn-highlight: #34311d;
-  --vn-on-highlight: #ffe98a;
-  --vn-highlight-line: rgb(255 225 77 / 0.22);
-  --vn-bg: #0d0f14;
-  --vn-surface: #161922;
-  --vn-surface-raised: #161922;
-  --vn-text: #eef0f5;
-  --vn-text-muted: #a3a9b8;
-  --vn-border: #2a2f3d;
-  --vn-border-input: #353b4d;
-  --vn-code-bg: #1e2230;
-  --vn-code-text: #eef0f5;
-  --vn-on-solid: #0d0f14;
+  --vn-highlight: #3a3216;
+  --vn-on-highlight: #ffe58a;
+  --vn-highlight-line: rgb(255 216 77 / 0.22);
+  --vn-bg: #0b0b0e;
+  --vn-surface: #15161b;
+  --vn-surface-raised: #1b1c22;
+  --vn-text: #f4f1ea;
+  --vn-text-muted: #aaa395;
+  --vn-border: #2a2a31;
+  --vn-border-input: #4a4a53;
+  --vn-code-bg: #1d1e24;
+  --vn-code-text: #f4f1ea;
+  --vn-on-solid: #1f1d2b;
   --vn-success: #5fd39a;
-  --vn-success-soft: #132a20;
+  --vn-success-soft: #12291f;
   --vn-warning: #f2b65c;
   --vn-warning-soft: #2f2513;
-  --vn-info: #8cc4ea;
-  --vn-info-soft: #14263a;
-  --vn-danger: #ff8a80;
-  --vn-danger-soft: #3b1b1d;
+  --vn-info: #9cc4ff;
+  --vn-info-soft: #152338;
+  --vn-danger: #ff8fab;
+  --vn-danger-soft: #3a1a24;
 
   /* 다크는 그림자 대신 테두리로 층을 나눈다. Tailwind가 box-shadow를 여러 겹 목록으로 합쳐 none을 쓰면
      선언 전체가 무효가 되므로 shadow-none과 같은 투명 그림자를 쓴다 */
   --vn-shadow-1: 0 0 #0000;
   --vn-shadow-2: 0 0 0 1px var(--vn-border-input);
+
+  --vn-ink: #f4f1ea;
+  /* 파스텔(lav·peach·mint·sky·pink)은 다크에서도 밝게 둔다: 그 위 글자는 늘 잉크(on-yel)라 어둡게 바꾸면 읽히지 않는다 (Codex #572) */
+  --vn-shadow-sticker: 4px 4px 0 #000000;
 }
 
 /* 히어로 글자는 640 미만 48px, 이상 80px */
@@ -174,10 +206,26 @@
   --color-danger: var(--vn-danger);
   --color-danger-soft: var(--vn-danger-soft);
   --color-pen: var(--vn-pen);
+  --color-ink: var(--vn-ink);
+  --color-way: var(--vn-way);
+  --color-yel: var(--vn-yel);
+  --color-on-yel: var(--vn-on-yel);
+  --color-night: var(--vn-night);
+  --color-night-2: var(--vn-night-2);
+  --color-night-line: var(--vn-night-line);
+  --color-night-text: var(--vn-night-text);
+  --color-night-muted: var(--vn-night-muted);
+  --color-lav: var(--vn-lav);
+  --color-peach: var(--vn-peach);
+  --color-mint: var(--vn-mint);
+  --color-sky: var(--vn-sky);
+  --color-pink: var(--vn-pink);
 
   --font-sans:
-    'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Malgun Gothic', sans-serif;
-  --font-num: 'Space Grotesk', 'Noto Sans KR', ui-sans-serif, sans-serif;
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+    'Malgun Gothic', sans-serif;
+  --font-num: 'Pretendard Variable', Pretendard, ui-sans-serif, sans-serif;
+  --font-cute: Jua, 'Pretendard Variable', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
   --text-*: initial;
@@ -191,16 +239,16 @@
   --text-lg--line-height: 1.4;
   --text-xl: 1.75rem;
   --text-xl--line-height: 1.3;
-  --text-xl--font-weight: 800;
-  --text-xl--letter-spacing: -0.02em;
+  --text-xl--font-weight: 700;
+  --text-xl--letter-spacing: -0.03em;
   --text-2xl: 2.5rem;
   --text-2xl--line-height: 1.25;
-  --text-2xl--font-weight: 800;
-  --text-2xl--letter-spacing: -0.02em;
+  --text-2xl--font-weight: 600;
+  --text-2xl--letter-spacing: -0.035em;
   --text-hero: var(--vn-text-hero);
   --text-hero--line-height: 1.08;
-  --text-hero--font-weight: 900;
-  --text-hero--letter-spacing: -0.03em;
+  --text-hero--font-weight: 600;
+  --text-hero--letter-spacing: -0.04em;
 
   --font-weight-*: initial;
   --font-weight-normal: 400;
@@ -210,20 +258,21 @@
   --font-weight-black: 900;
 
   --radius-*: initial;
-  --radius-sm: 10px;
-  --radius-md: 14px;
+  --radius-sm: 14px;
+  --radius-md: 24px;
   --radius-full: 999px;
 
   --shadow-*: initial;
   --shadow-1: var(--vn-shadow-1);
   --shadow-2: var(--vn-shadow-2);
+  --shadow-sticker: var(--vn-shadow-sticker);
 
   --breakpoint-*: initial;
   --breakpoint-sm: 40rem;
   --breakpoint-lg: 64rem;
 }
 
-/* 숫자·영문 강조: Space Grotesk에 고정폭 숫자 (font-num 글꼴은 @theme --font-num이 만든다) */
+/* 숫자 강조: Pretendard에 고정폭 숫자 (UX-9) (font-num 글꼴은 @theme --font-num이 만든다) */
 @utility font-num {
   font-variant-numeric: tabular-nums;
 }

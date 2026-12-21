@@ -62,6 +62,7 @@ onMounted(load)
       </p>
     </div>
     <RowList
+      framed
       v-if="loading || loadError || samples.length === 0"
       :loading="loading"
       :error="loadError"
