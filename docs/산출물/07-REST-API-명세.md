@@ -736,7 +736,7 @@ email·role을 포함한 내 정보를 준다.
 
 **내 학습 달력·연속 학습** · 권한: 로그인
 
-그달의 가입일~오늘 하루마다 확인 수(퀴즈 답 + 복습 평가)와 상태(MET 목표 채움·FREEZE 쉬는 날·READ 미달이지만 카드를 읽음·NONE), 오늘 확인 수, 연속 학습, 이번 달 남은 쉬는 날, 기념(3·7·14·30·50·100일)을 준다. 쉬는 날은 처음 목표를 채운 날 뒤의 지난 미달 날을 날짜순으로 달마다 2개까지 메운다 (WP-7 AC23·AC24).
+그달의 가입일~오늘 하루마다 확인 수(퀴즈 답 + 복습 평가)와 상태(MET 목표 채움·FREEZE 쉬는 날·READ 미달이지만 카드를 읽음·NONE), 오늘 확인 수, 연속 학습, 이번 달 남은 쉬는 날, 기념(7일, FR-1g AC83)을 준다. 쉬는 날은 처음 목표를 채운 날 뒤의 지난 미달 날을 날짜순으로 달마다 2개까지 메운다 (WP-7 AC23·AC24).
 
 **파라미터**
 
@@ -6692,6 +6692,15 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `shown` | integer(int32) | 필수 | 목록에 담은 경로 수 (최대 200. AU-1 전 분석은 0) | `200` |
 | `total` | integer(int32) | 필수 | 뺀 파일 수 (분석 결과의 "N개 파일은 제외했어요"와 같다) | `487` |
 
+### ExplainableFlowsResponse
+
+설명할 수 있는 흐름
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `explained` | integer(int32) | 필수 | 내 말로 설명해 통과한 흐름 단원 수 (자동·선택 단원 모두, 같은 단원 한 번) | `2` |
+| `goal` | integer(int32) | 필수 | 목표: 5개 전에는 5, 5개를 채우면 10, 그 뒤로는 다음 10의 배수 | `5` |
+
 ### ExplanationNoteRequest
 
 설명 문단 고치기·메모. text·memo가 null이면 그것을 지우고 둘 다 null이면 행을 지운다
@@ -7840,7 +7849,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | `days` | [LearningCalendarDay](#learningcalendarday)[] | 필수 | 그달의 가입일~오늘 날짜순 (다른 날은 없다) | - |
 | `freezesLeft` | integer(int32) | 필수 | 이번 달 남은 쉬는 날 (달마다 2개) | `1` |
 | `hasPrevious` | boolean | 필수 | 이전 달을 볼 수 있는지 (가입한 달보다 뒤인 달) | `true` |
-| `milestone` | integer(int32) · null 가능 | 선택 | 오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수, 아니면 null | `7` |
+| `milestone` | integer(int32) · null 가능 | 선택 | 오늘 연속 학습이 7일이 됐으면 7, 아니면 null (FR-1g AC83: 다른 마일스톤은 축하하지 않는다) | `7` |
 | `month` | string | 필수 | 달 (yyyy-MM) | `2026-12` |
 | `streak` | integer(int32) | 필수 | 연속 학습 일수. 오늘 미달이면 어제부터 센다. 쉬는 날은 잇기만 하고 세지 않는다 | `6` |
 | `todayCount` | integer(int32) | 필수 | 오늘 확인 수 (퀴즈 답 + 복습 평가) | `2` |
@@ -7899,14 +7908,18 @@ API 하나 (개요 apis의 method·path 그대로)
 | `continueQuizzes` | [ContinueQuizResponse](#continuequizresponse)[] | 필수 | 아직 풀지 않은 내 분석 퀴즈, 분석 최신순 최대 3개 | - |
 | `continueTotal` | integer(int32) | 필수 | 아직 풀지 않은 내 분석 퀴즈 전체 수 | `1` |
 | `dailyGoal` | integer(int32) | 필수 | 하루 목표량 (WP-7 G8) | `3` |
+| `explainableFlows` | [ExplainableFlowsResponse](#explainableflowsresponse) | 필수 | 대시보드 주 지표 "설명할 수 있는 흐름 n/목표" (FR-1g AC78·AC79) | - |
+| `freezesLeft` | integer(int32) | 필수 | 이번 달 남은 쉬는 날(프리즈), 달마다 2개 (FR-1g AC82, 학습 달력과 같은 값) | `1` |
 | `learnedCount` | integer(int64) | 필수 | 학습함인 공개 카드 수 (프로필 learnedConceptCount와 같은 값) | `12` |
-| `milestone` | integer(int32) · null 가능 | 선택 | 오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수 (WP-7 AC24) | `7` |
+| `milestone` | integer(int32) · null 가능 | 선택 | 오늘 연속 학습이 7일이 됐으면 7 (WP-7 AC24, FR-1g AC83에서 7일만 남김) | `7` |
 | `nextConcept` | (복합 스키마) | 필수 | 다음에 배울 개념 (UC-8 L3): 최근 완료 분석 5개 중 학습 경로에 다음 개념이 있는 첫 분석의 그 단계. 없으면 null | - |
 | `nextReview` | (복합 스키마) | 필수 | 오늘 다음으로 잡힌 복습 (UX-7 AC19·AC20): 날짜와 그날 장 수. 잡힌 복습이 없으면 null | - |
 | `onboarding` | [OnboardingResponse](#onboardingresponse) | 필수 | 처음 시작 단계 진행 (WP-7 AC26) | - |
 | `plansBeforeTarget` | integer(int32) · null 가능 | 선택 | 면접일 전날까지 잡힌 복습 수 (WP-7 AC25). targetDate가 null이면 null | `5` |
 | `quizAccuracy` | integer(int32) · null 가능 | 선택 | 퀴즈 정답률(%, 정수). 푼 퀴즈가 없으면 null | `75` |
+| `quizAccuracy14d` | integer(int32) · null 가능 | 선택 | 최근 14일(오늘 포함) 퀴즈 정답률(%, 정수). 그 사이 푼 퀴즈가 없으면 null (FR-1g AC80) | `80` |
 | `readCount` | integer(int64) | 필수 | 읽음인 공개 카드 수: 퀴즈 문항이 있는데 복습 체크만 한 카드 | `3` |
+| `reviewRetention14d` | integer(int32) · null 가능 | 선택 | 최근 14일(오늘 포함) 복습 유지율(%, 정수): 4버튼으로 평가한 복습 중 "다시"가 아닌 비율. 평가가 없으면 null (FR-1g AC80) | `67` |
 | `streak` | integer(int32) | 필수 | 연속 학습 일수 (WP-7 AC23) | `6` |
 | `targetDate` | string(date) · null 가능 | 선택 | 면접일 (WP-7 AC25). 없거나 지났으면 null | `2026-12-15` |
 | `todayCount` | integer(int32) | 필수 | 오늘 확인 수 (퀴즈 답 + 복습 평가, WP-7 AC22) | `2` |
@@ -8406,7 +8419,10 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `analyzed` | boolean | 필수 | 끝난(DONE) 분석이 하나라도 있는지 (지운 것 포함, 실패·진행 중은 세지 않음) | `true` |
+| `flowExplained` | boolean | 필수 | 흐름 단원을 하나라도 내 말로 설명해 통과했는지 (FR-1g AC84 첫 여정) | `false` |
+| `flowRead` | boolean | 필수 | 흐름 단원을 하나라도 따라 읽었는지 (FR-1g AC84 첫 여정) | `false` |
 | `quizzed` | boolean | 필수 | 퀴즈를 한 번이라도 풀었는지 | `false` |
+| `reviewDone` | boolean | 필수 | 복습을 하나라도 끝냈는지 (FR-1g AC84 첫 여정 "오늘의 길 복습 하나") | `false` |
 | `reviewed` | boolean | 필수 | 복습 계획이 한 번이라도 생겼는지 | `false` |
 
 ### Organize

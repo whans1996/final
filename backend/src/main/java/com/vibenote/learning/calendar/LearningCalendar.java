@@ -24,7 +24,9 @@ import java.util.Set;
 public final class LearningCalendar {
 
     public static final int FREEZES_PER_MONTH = 2;
-    public static final Set<Integer> MILESTONES = Set.of(3, 7, 14, 30, 50, 100);
+
+    /** 축하는 7일 연속만 (FR-1g AC83, 기획서 7.12 결정 21). 3·14·30일 등 다른 마일스톤 연출은 끈다. */
+    public static final Set<Integer> MILESTONES = Set.of(7);
 
     /** 하루 기록. {@code count} = 퀴즈 답 + 복습 평가, {@code reads} = 읽은 카드 수. */
     public record DayActivity(int count, int reads) {}
