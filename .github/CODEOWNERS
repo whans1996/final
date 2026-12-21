@@ -126,6 +126,8 @@
 /backend/src/test/resources/fixtures/injection/ @whans1996
 # WP-5 AC33 중점 인젝션 fixture (injection/ 아래는 통째로 분석 ZIP이 되므로 옆에 둔다)
 /backend/src/test/resources/fixtures/injection-focus.txt @whans1996
+# FR-1e AC59 실제 브라우저 녹음 fixture (AudioDurationTest)
+/backend/src/test/resources/fixtures/audio/ @whans1996
 /backend/src/test/resources/prompt-eval/     @whans1996
 # WP-5 AC1 symbol 줄 범위 공용 fixture (BE SymbolLocatorTest·FE symbolRange.spec.js가 함께 읽는다)
 /backend/src/test/resources/symbols/         @whans1996
