@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "oneLine", "steps"],
+  "properties": {
+    "title": { "type": "string" },
+    "oneLine": { "type": "string" },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["order", "fileId", "symbol", "startLine", "endLine", "sentence", "why"],
+        "properties": {
+          "order": { "type": "integer" },
+          "fileId": { "type": "integer" },
+          "symbol": { "type": "string" },
+          "startLine": { "type": "integer" },
+          "endLine": { "type": "integer" },
+          "sentence": { "type": "string" },
+          "why": { "type": "string" }
+        }
+      }
+    }
+  }
+}

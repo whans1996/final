@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tags"],
+  "properties": {
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["index", "conceptKeys"],
+        "properties": {
+          "index": { "type": "integer" },
+          "conceptKeys": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

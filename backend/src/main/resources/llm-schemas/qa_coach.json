@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reply", "hint", "askBack", "citations"],
+  "properties": {
+    "reply": { "type": "string" },
+    "hint": { "type": "string" },
+    "askBack": { "type": "string" },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "ref", "fileId", "startLine", "endLine", "conceptId"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["CODE", "CARD", "NCS", "RECORD"] },
+          "ref": { "type": "string" },
+          "fileId": { "type": ["integer", "null"] },
+          "startLine": { "type": ["integer", "null"] },
+          "endLine": { "type": ["integer", "null"] },
+          "conceptId": { "type": ["integer", "null"] }
+        }
+      }
+    }
+  }
+}
