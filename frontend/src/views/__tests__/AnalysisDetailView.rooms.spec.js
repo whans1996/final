@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import * as analysesApi from '@/api/analyses'
+import * as quizzesApi from '@/api/quizzes'
 import * as conceptsApi from '@/api/concepts'
 import { useAuthStore } from '@/stores/auth'
 import { resetJourneys } from '@/composables/useJourney'
@@ -312,5 +313,27 @@ describe('파일 나누기 (FR-1a AC12)', () => {
   it.each(FILES)('AC12 %s는 500줄 이하다', (path) => {
     const lines = readFileSync(resolve('src', path), 'utf8').split('\n').length
     expect(lines).toBeLessThanOrEqual(500)
+  })
+})
+
+describe('배우기 방 하위 보기 (FR-1d AC49)', () => {
+  it('AC49 ?tab=concepts·?tab=quiz는 배우기 방 안에서 개념·퀴즈 보기를 그대로 연다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue({
+      quizId: 3,
+      analysisId: 42,
+      questions: [],
+      lastAttempt: null,
+    })
+    const concepts = await mountDetail('/analyses/42/learn?tab=concepts')
+    const panel = concepts.wrapper.get('[data-section="learn-room"] [data-panel="concepts"]')
+    expect(panel.isVisible()).toBe(true)
+    expect(panel.findComponent({ name: 'AnalysisConceptsTab' }).exists()).toBe(true)
+    concepts.wrapper.unmount()
+
+    const quiz = await mountDetail('/analyses/42/learn?tab=quiz')
+    expect(quiz.router.currentRoute.value.path).toBe('/analyses/42/learn')
+    const quizPanel = quiz.wrapper.get('[data-section="learn-room"] [data-panel="quiz"]')
+    expect(quizPanel.findComponent({ name: 'AnalysisQuizTab' }).exists()).toBe(true)
+    quiz.wrapper.unmount()
   })
 })
