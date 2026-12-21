@@ -389,6 +389,19 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
     )
   })
 
+  it('AC35 흐름 확인 문항은 "흐름 확인 문항 n개" 줄로 따로 세고 핵심 파일 수에 넣지 않는다', async () => {
+    const q = quiz()
+    q.questions[4].origin = 'EXPANDED'
+    q.questions[5].origin = 'FLOW'
+    q.questions[5].flowUnitId = 17
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(q)
+    const wrapper = await mountTab()
+    expect(wrapper.find('[data-message="flow-count"]').text()).toContain('흐름 확인 문항 1개')
+    expect(wrapper.find('[data-message="expanded-count"]').text().replace(/\s+/g, ' ')).toBe(
+      `핵심 파일 ${q.questions.length - 2}개 + 다른 파일 1개`,
+    )
+  })
+
   it('AX-1 AC29 보강 문항이 없으면 따로 알리지 않는다', async () => {
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
     const wrapper = await mountTab()

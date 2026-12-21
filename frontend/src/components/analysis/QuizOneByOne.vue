@@ -21,6 +21,10 @@ const props = defineProps({
   analysisId: { type: Number, required: true },
   /** fetchAnalysisQuiz 응답 { quizId, questions } */
   quiz: { type: Object, required: true },
+  /** UX-8 AC30: 흐름 확인처럼 퀴즈의 일부 문항만 받았으면 늘 partial로 제출한다 */
+  alwaysPartial: { type: Boolean, default: false },
+  /** 풀던 답 보존 키를 나눈다 (흐름 확인 문항과 퀴즈 탭이 같은 quizId를 쓴다) */
+  draftScope: { type: String, default: '' },
 })
 // submitted: 제출 응답과 일부만 풀었는지 (전체 풀이면 탭이 "지난 풀이"를 고친다)
 const emit = defineEmits(['submitted'])
@@ -49,7 +53,9 @@ const questions = computed(() => {
   const picked = all.filter((q) => onlyIds.value.has(q.id))
   return picked.length > 0 ? picked : all
 })
-const partial = computed(() => questions.value.length < props.quiz.questions.length)
+const partial = computed(
+  () => props.alwaysPartial || questions.value.length < props.quiz.questions.length,
+)
 const current = computed(() => questions.value[index.value] ?? null)
 const isLast = computed(() => index.value === questions.value.length - 1)
 const answered = computed(() => current.value && answers.value[current.value.id] !== undefined)
@@ -67,7 +73,7 @@ const wrongIds = computed(() =>
 // ── 풀던 답 보존 ──
 // 같은 브라우저를 다른 계정이 쓰면 섞이지 않게 회원 id로 나눈다 (QuizView와 같은 규칙. 전체 풀이 화면과는 답 형식이 달라 키를 나눈다)
 const auth = getActivePinia() ? useAuthStore() : null
-const storageKey = `vibenote.quizOne.${auth?.user?.id ?? 0}.${props.quiz.quizId}`
+const storageKey = `vibenote.quizOne.${auth?.user?.id ?? 0}.${props.quiz.quizId}${props.draftScope ? `.${props.draftScope}` : ''}`
 function saveDraft() {
   if (phase.value !== 'answer') return
   try {
@@ -211,7 +217,9 @@ function restart(ids = null) {
       <p class="m-0 text-sm text-text-muted" data-message="one-progress">
         <span class="font-num font-bold text-text">{{ index + 1 }} / {{ questions.length }}</span>
         {{ phase === 'answer' ? '문항' : '문항 정답 보기' }}
-        <template v-if="partial && phase === 'answer'"> · 틀린 문항만 다시 풀기</template>
+        <template v-if="onlyIds && phase === 'answer'"> · 틀린 문항만 다시 풀기</template>
+        <!-- UX-8 AC35: 퀴즈 탭에서 흐름 단원 확인 문항이면 묶음 이름 (흐름 상세 문항에는 flowUnitId가 없어 흐름 화면에서는 붙지 않는다) -->
+        <span v-if="current.flowUnitId != null" data-role="flow-check-tag"> · 흐름 확인 문항</span>
       </p>
       <ol class="m-0 list-none p-0">
         <QuizQuestion
