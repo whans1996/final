@@ -27,6 +27,8 @@ const props = defineProps({
   windowAt: { type: Number, default: null },
   // AU-1 AC31: 앞의 라이선스·import가 5줄을 넘으면 "import N줄 펼치기"로 접는다 (칠할 줄이 그 안이면 펼친다)
   foldHeader: { type: Boolean, default: false },
+  // FR-1d AC42: 칠한 줄 왼쪽 띠를 요청 따라가기 색(way, 4px)으로. 스텝퍼 순서도의 지금 노드와 같은 색
+  trace: { type: Boolean, default: false },
 })
 
 const root = ref(null)
@@ -167,7 +169,8 @@ watch(
       class="block pr-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
       :class="{
         'bg-highlight-line': highlighted(line.no),
-        'border-l-[3px] border-text': highlighted(line.no),
+        'border-l-[3px] border-text': highlighted(line.no) && !trace,
+        'border-l-4 border-way': highlighted(line.no) && trace,
       }"
       :data-line="line.no"
       :tabindex="range && line.no === range.start ? -1 : undefined"
