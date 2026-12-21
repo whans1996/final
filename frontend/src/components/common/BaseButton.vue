@@ -32,14 +32,16 @@ const VARIANTS = {
   'danger-outline': 'border-[1.5px] border-danger bg-surface text-danger hover:bg-danger-soft',
 }
 
+// UC-9 U8: 640px 미만(터치)에서는 누르는 높이 44px
+// UX-12: 높이는 최소값만 둔다. 고정 높이(h-12)면 긴 글(예: "퀴즈 이어서 풀기 · 긴 저장소 이름")이 두 줄이 될 때
+// 글자가 버튼 밖으로 넘쳐 아래 버튼과 겹쳤다(375px 복습 빈 화면). 한 줄 버튼의 높이는 그대로다.
 const SIZES = {
-  // UC-9 U8: 640px 미만(터치)에서는 누르는 높이 44px
-  sm: 'min-h-11 px-4 text-sm sm:h-9 sm:min-h-0',
-  md: 'h-12 px-6 text-base',
+  sm: 'min-h-11 px-4 py-1.5 text-sm sm:min-h-9',
+  md: 'min-h-12 px-6 py-2 text-base',
 }
 
 const classes = computed(() => [
-  'inline-flex items-center justify-center gap-2 rounded-full font-semibold no-underline',
+  'inline-flex items-center justify-center gap-2 rounded-full text-center leading-snug font-semibold no-underline',
   'transition-[background-color,transform,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
   'disabled:cursor-not-allowed',
   // UX-1 (AU-1 AC63): 입력 전이라 꺼진 주 버튼은 흐린 파랑 대신 회색 (눌러도 되는 버튼처럼 보였다). 처리 중(loading)은 그대로 흐리게
