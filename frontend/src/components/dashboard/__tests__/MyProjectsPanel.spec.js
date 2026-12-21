@@ -205,10 +205,10 @@ describe('MyProjectsPanel (NU-3 C3 내 프로젝트)', () => {
     expect(rows[0].get('[data-role="journey-step"]').text()).toBe('지금 단계: 읽기')
     const next = rows[0].get('[data-action="journey-next"]')
     expect(next.text()).toBe('AuthController.java 읽기 →')
-    expect(next.attributes('href')).toBe('/analyses/101?tab=files&file=31')
+    expect(next.attributes('href')).toBe('/analyses/101/map?tab=files&file=31')
     expect(rows[1].get('[data-role="journey-step"]').text()).toBe('지금 단계: 풀어 보기')
     expect(rows[1].get('[data-action="journey-next"]').attributes('href')).toBe(
-      '/analyses/102?tab=quiz',
+      '/analyses/102/learn?tab=quiz',
     )
     expect(rows[2].find('[data-role="journey-line"]').exists()).toBe(false)
     expect(wrapper.emitted('loaded')[0][0]).toHaveLength(3)

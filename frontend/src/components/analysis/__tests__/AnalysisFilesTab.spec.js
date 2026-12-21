@@ -701,7 +701,7 @@ describe('AnalysisFilesTab 수준 전환 (WP-6 AC13·AC14)', () => {
     const note = wrapper.find('[data-message="level-missing"]')
     expect(note.text()).toContain('이 수준 설명이 없어요')
     expect(note.find('[data-action="level-original"]').attributes('href')).toBe(
-      '/analyses/42?tab=files&file=101',
+      '/analyses/42/map?tab=files&file=101',
     )
   })
 })

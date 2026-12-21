@@ -387,7 +387,7 @@ async function onSubmit() {
       : { onUploadProgress: (percent) => (uploadPercent.value = percent) }
     const { analysisId } = await createAnalysis(payload, options)
     aiUsage.refresh()
-    await router.push({ name: 'analysis-detail', params: { id: analysisId } })
+    await router.push({ name: 'analysis-overview', params: { id: analysisId } })
   } catch (error) {
     formError.value = errorMessage(error)
     fieldErrors.value = errorDetails(error)
@@ -460,7 +460,7 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
         data-message="same-commit"
       >
         이전 분석과 같은 커밋·같은 수준이에요. 바뀐 파일이 없어 설명은 재사용했어요.
-        <RouterLink :to="{ name: 'analysis-detail', params: { id: sameCommitAnalysisId } }"
+        <RouterLink :to="{ name: 'analysis-overview', params: { id: sameCommitAnalysisId } }"
           >이전 분석 보기</RouterLink
         >
       </p>
