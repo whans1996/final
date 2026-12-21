@@ -358,7 +358,7 @@ describe('QuizQuestion 풀기 전 근거·확신 툴팁 (AU-1 AC33)', () => {
 })
 
 describe('QuizQuestion 흐름 예측 문항 (UX-8 AC35)', () => {
-  it('AC35 PREDICT_NEXT는 "이 코드 다음에 실행되는 곳은?" 머리 + 코드 칸 + 4지 보기, 결과에도 코드가 남는다', () => {
+  it('AC35 PREDICT_NEXT는 "흐름 예측" 머리 + 질문 + 코드 칸 + 4지 보기, 결과에도 코드가 남는다', () => {
     const question = {
       id: 903,
       no: 3,
