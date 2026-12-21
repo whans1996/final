@@ -136,6 +136,29 @@ class TeamInsightApiTest extends TeamInsightTestSupport {
                 .andExpect(jsonPath("$.modules[0].busFactorOne").value(true));
     }
 
+    @Test
+    void AC92_핵심_파일은_요청_경로_단원만이고_선택_단원_파일은_넣지_않는다() throws Exception {
+        Scenario s = scenario("ac", URL_A);
+        long custom =
+                flowUnit(
+                        s.bx().analysisId(),
+                        101,
+                        "내가 고른 화면",
+                        s.bx().viewFile(),
+                        LOGIN_VIEW,
+                        "vue",
+                        s.bx().viewFile(),
+                        LOGIN_VIEW,
+                        "vue");
+        jdbc.update("UPDATE analysis_flow_units SET source = 'CUSTOM' WHERE id = ?", custom);
+
+        perform(get(AUTHORS, s.team(), s.project()), s.x())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.files", hasSize(2)))
+                .andExpect(jsonPath("$.files[0].path").value(AUTH_CONTROLLER))
+                .andExpect(jsonPath("$.files[1].path").value(USER_MAPPER));
+    }
+
     // ── AC90 레이더 ──
 
     @Test

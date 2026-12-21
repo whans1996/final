@@ -40,6 +40,7 @@
         ORDER BY x.user_id, x.flow_unit_id
     </select>
 
+    <!-- 핵심 파일·단원 추천은 코드가 고른 요청 경로 단원만 (FR-1d 선택 단원 CUSTOM·만드는 중 PENDING은 개인 것이라 뺀다) -->
     <select id="findFlowSteps" resultType="com.vibenote.team.domain.InsightFlowStep">
         SELECT u.analysis_id, u.id AS flow_unit_id, u.no AS unit_no, u.title, jt.step_order,
                COALESCE(f.path, jt.step_path) AS path, f.module_key, jt.layer
@@ -51,7 +52,7 @@
             layer      VARCHAR(20)  PATH '$.layer'
         )) jt
         LEFT JOIN analysis_files f ON f.id = jt.file_id
-        WHERE u.analysis_id IN
+        WHERE u.source = 'ROUTE' AND u.status = 'DONE' AND u.analysis_id IN
         <foreach collection="analysisIds" item="id" open="(" separator="," close=")">#{id}</foreach>
         ORDER BY u.analysis_id, u.no, jt.step_order
     </select>
