@@ -126,7 +126,11 @@ const polling = usePolling(async (isCurrent) => {
     loaded.value = true
     loadError.value = ''
     latest.value = list[0] ?? null
-    if (latest.value?.status === 'PENDING') return true
+    // 다시 연 화면에서 만난 처리 중 첨삭도 기다린다: 끝나면 통과를 부모 진행에 알린다 (Codex P2)
+    if (latest.value?.status === 'PENDING') {
+      waitingId = latest.value.id
+      return true
+    }
     if (waitingId != null && latest.value?.id === waitingId) {
       waitingId = null
       if (latest.value.status === 'DONE' && latest.value.passed) emit('explained')

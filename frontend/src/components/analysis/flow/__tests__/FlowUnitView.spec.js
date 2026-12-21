@@ -351,6 +351,23 @@ describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
     expect(wrapper.get('[data-badge="explained"]').text()).toBe('설명할 수 있음')
   })
 
+  it('AC31 다시 연 화면에서 처리 중이던 첨삭이 통과해도 흐름 진행을 다시 받는다 (Codex P2)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchFlowSelfExplanations
+      .mockResolvedValueOnce({
+        items: [{ id: 931, status: 'PENDING', text: 'x', passed: null, result: null }],
+      })
+      .mockResolvedValue({ items: [doneItem(true)] })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    const before = analysesApi.fetchFlowUnit.mock.calls.length
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(wrapper.get('[data-badge="explained"]').text()).toBe('설명할 수 있음')
+    expect(analysesApi.fetchFlowUnit.mock.calls.length).toBe(before + 1)
+    expect(wrapper.emitted('changed')).toBeTruthy()
+  })
+
   it('AC31 첨삭 생성이 실패하면 보낸 글을 쓰는 칸에 되돌린다 (Codex P2)', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const body = doneItem(true).text
