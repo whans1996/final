@@ -121,21 +121,22 @@ describe('LandingView 히어로 (LP-1 AC3)', () => {
 })
 
 describe('LandingView 학습 흐름·마무리 (LP-1 AC12)', () => {
-  // NU-1d: 시안 Q-Landing 학습 흐름 4단계 (수준별 설명 → 개념 카드 → 퀴즈·복습 → 면접에서 말하기), 코드 올리기(ZIP)는 머리 글로
-  it('AC12 NU1d 학습 흐름 4단계와 마무리 "내 코드로 시작하기"(가입 링크)가 있다', async () => {
+  // UX-8 AC47: 학습 흐름 5단계 (분석 → 흐름 따라 읽기 → 확인 → 내 말로 설명 → 면접), 코드 올리기(ZIP)는 머리 글로
+  it('AC12 AC47 학습 흐름 5단계와 마무리 "내 코드로 시작하기"(가입 링크)가 있다', async () => {
     const w = await mountView()
 
     const flow = w.get('section[aria-labelledby="landing-steps-title"]')
     expect(flow.text()).toContain('ZIP')
     const steps = w.findAll('[data-role="steps"] > li')
-    expect(steps).toHaveLength(4)
+    expect(steps).toHaveLength(5)
     expect(steps.map((s) => s.get('h3').text())).toEqual([
-      '1단계 수준별 설명',
-      '2단계 개념 카드',
-      '3단계 퀴즈·복습',
-      '4단계 면접에서 말하기',
+      '1단계 분석',
+      '2단계 흐름 따라 읽기',
+      '3단계 확인',
+      '4단계 내 말로 설명',
+      '5단계 면접',
     ])
-    // 퀴즈 예시는 색만이 아니라 ○·／ 모양과 (정답)·(오답) 글자로 구분한다
+    // 확인 예시는 색만이 아니라 ○·／ 모양과 (정답)·(오답) 글자로 구분한다
     expect(steps[2].text()).toContain('(정답)')
     expect(steps[2].text()).toContain('(오답)')
 
@@ -146,11 +147,11 @@ describe('LandingView 학습 흐름·마무리 (LP-1 AC12)', () => {
 })
 
 describe('LandingView 긴 글 줄이기 (NU-3 AC22)', () => {
-  it('AC22 학습 흐름은 길 위 정거장 4개 한 번만 나오고 히어로 점 목록·히어로 로그인 안내가 없다', async () => {
+  it('AC22 AC47 학습 흐름은 길 위 정거장 5개 한 번만 나오고 히어로 점 목록·히어로 로그인 안내가 없다', async () => {
     const w = await mountView()
 
     expect(w.findAll('[data-role="steps"]')).toHaveLength(1)
-    expect(w.findAll('[data-role="steps"] > li')).toHaveLength(4)
+    expect(w.findAll('[data-role="steps"] > li')).toHaveLength(5)
     expect(w.find('[data-role="hero-points"]').exists()).toBe(false)
     expect(w.text()).not.toContain('AI로 만든 프로젝트를 내 지식으로')
     expect(w.text()).not.toContain('이미 계정이 있다면')
@@ -196,7 +197,7 @@ describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', 
       '펼친 지도 위에서 한 줄씩 따라가 보세요',
       '분석할 수 있는 코드',
       '샘플 분석 결과를 직접 눌러 보세요',
-      '한 줄의 길로, 읽고 → 정리하고 → 풀고 → 말해요',
+      '흐름 하나씩, 읽고 → 확인하고 → 내 말로 → 면접까지',
       '카드',
       '내 프로젝트도 근거를 들어 설명해 보세요',
     ])
