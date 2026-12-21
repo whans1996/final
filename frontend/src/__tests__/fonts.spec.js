@@ -9,30 +9,31 @@ const html = readFileSync(resolve('index.html'), 'utf8')
 const pkg = JSON.parse(readFileSync(resolve('package.json'), 'utf8'))
 const deps = { ...pkg.dependencies, ...pkg.devDependencies }
 
-// 패키지 → 굵기 (NU-1 spec 5.1절)
-const FONTS = {
-  'noto-sans-kr': [400, 500, 700, 800, 900],
-  'space-grotesk': [500, 700],
-  'jetbrains-mono': [400, 700],
-}
+// UX-9 (12-21) 왜이코드 길: 본문 Pretendard Variable(가변 굵기, 화면에 나온 글자만 받는 dynamic subset)·포인트 Jua·코드 JetBrains Mono
+const IMPORTS = [
+  'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css',
+  '@fontsource/jua/korean-400.css',
+  '@fontsource/jua/latin-400.css',
+  '@fontsource/jetbrains-mono/400.css',
+  '@fontsource/jetbrains-mono/700.css',
+]
 
-describe('폰트 (F-29a, NU-1a 물음길)', () => {
-  it('NU1a AC-A5 세 글꼴을 굵기별로 npm 패키지에서 import하고 패키지가 의존성에 있다', () => {
-    for (const [name, weights] of Object.entries(FONTS)) {
-      for (const w of weights) expect(css).toContain(`@import '@fontsource/${name}/${w}.css';`)
-      expect(deps[`@fontsource/${name}`], `@fontsource/${name}`).toBeTruthy()
-    }
+describe('폰트 (F-29a, UX-9 왜이코드 길)', () => {
+  it('UX-9 세 글꼴을 npm 패키지에서 import하고 패키지가 의존성에 있다', () => {
+    for (const path of IMPORTS) expect(css).toContain(`@import '${path}';`)
+    for (const dep of ['pretendard', '@fontsource/jua', '@fontsource/jetbrains-mono'])
+      expect(Boolean(deps[dep]) && dep).toBe(dep)
   })
 
-  it('NU1a AC-A5 글꼴 토큰의 첫 글꼴이 Noto Sans KR·Space Grotesk·JetBrains Mono다', () => {
-    expect(css).toMatch(/--font-sans:\s*'Noto Sans KR'/)
-    expect(css).toMatch(/--font-num:\s*'Space Grotesk'/)
+  it('UX-9 글꼴 토큰의 첫 글꼴이 Pretendard Variable·Jua·JetBrains Mono다', () => {
+    expect(css).toMatch(/--font-sans:\s*'Pretendard Variable'/)
+    expect(css).toMatch(/--font-num:\s*'Pretendard Variable'/)
+    expect(css).toMatch(/--font-cute:\s*Jua/)
     expect(css).toMatch(/--font-mono:\s*'JetBrains Mono'/)
   })
 
-  it('NU1a AC-A5 IBM Plex·Pretendard import와 패키지가 없다', () => {
-    expect(css).not.toMatch(/ibm-plex|IBM Plex|pretendard/i)
-    expect(Object.keys(deps).filter((d) => /ibm-plex|pretendard/i.test(d))).toEqual([])
+  it('UX-9 이전 글꼴(Noto Sans KR·Space Grotesk·IBM Plex)은 import하지 않는다', () => {
+    expect(css).not.toMatch(/noto-sans-kr|space-grotesk|ibm-plex/i)
   })
 
   it('AC6 외부 CDN에서 폰트·스타일을 받지 않는다', () => {

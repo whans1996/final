@@ -131,7 +131,8 @@ describe('AppSidebar (UC-9 AC12)', () => {
 describe('AppSidebar (NU-1c AC-C2)', () => {
   beforeEach(() => localStorage.clear())
 
-  const BAR = 'aria-[current=page]:shadow-[inset_3px_0_0_var(--color-evidence)]'
+  // UX-9: 지금 위치는 노란 스티커 알약 (잉크 테두리·밀린 그림자)
+  const BAR = 'aria-[current=page]:shadow-sticker'
 
   it('NU1c AC-C2 펼치면 224px(lg:w-56), 접으면 64px(w-16) 레일이다', async () => {
     const wrapper = await mountAt('/dashboard')
@@ -145,13 +146,15 @@ describe('AppSidebar (NU-1c AC-C2)', () => {
     expect(aside()).not.toContain('lg:w-56')
   })
 
-  it('NU1c AC-C2 지금 위치는 aria-current + 왼쪽 evidence 막대 + 굵은 글자다', async () => {
+  it('UX-9 지금 위치는 aria-current + 노란 스티커 알약 + 굵은 글자다', async () => {
     const wrapper = await mountAt('/concepts')
     const active = link(wrapper, '개념 카드')
     const other = link(wrapper, '대시보드')
 
     expect(active.attributes('aria-current')).toBe('page')
-    expect(active.classes()).toEqual(expect.arrayContaining([BAR, 'font-bold', 'text-evidence']))
+    expect(active.classes()).toEqual(
+      expect.arrayContaining([BAR, 'bg-yel', 'font-bold', 'text-on-yel']),
+    )
     expect(other.attributes('aria-current')).toBeUndefined()
     expect(other.classes()).not.toContain('font-bold')
   })
