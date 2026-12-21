@@ -1,11 +1,11 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-21 15:38 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-9-block-cards
+갱신: 2026-12-21 15:45 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-9-block-cards
 
 ## 현재 기능
 
-**UX-9 FE 전체 "왜이코드 길(Way)" 디자인 개편** · 브랜치 `feature/UX-9-block-cards` · Opus/high · 결정로그 12-21 · 로드맵 UX-9 (12/21~12/23) · PR 올리는 중 (배포는 팀원이 PR 보고 적용)
+**UX-9 FE 전체 "왜이코드 길(Way)" 디자인 개편** · 브랜치 `feature/UX-9-block-cards` · Opus/high · 결정로그 12-21 · 로드맵 UX-9 (12/21~12/23) · PR #572 열림 (배포는 팀원이 PR 보고 적용)
 
 ## 진행
 - ✅ 기반(토큰·Pretendard·Jua·버튼·배지·탭·WayBuddy) a77057b, 셸 a020eda·185ef87
@@ -15,7 +15,7 @@
 - ✅ 글꼴 정리 68737ff: Noto Sans KR·Space Grotesk 패키지 제거, /licenses·NOTICE를 Pretendard·Jua·JetBrains Mono로. `verify.mjs fe` 통과
 
 ## 바로 다음 할 일
-1. push → PR(develop, `Roadmap: UX-9`, A 영역 파일 @whans1996 멘션) → CI·Codex 확인 (`node scripts/codex-review.mjs <PR>`)
+1. PR #572 CI·Codex 확인 (`node scripts/codex-review.mjs 572`), 지적 반영. 맥 데스크톱 앱에서 push할 때는 `TMPDIR=<실제 경로 폴더> git push` (lanes-hooks 테스트가 /var 심볼릭 링크에서 실패)
 2. 사용자 지시: 팀원이 이 PR을 토대로 배포에 적용. 머지 뒤 PR에 완료 표시(로드맵·WBS·간트 끝 날짜)
 3. 남은 다듬기(선택): 화면 제목 위 노란 이름표(MY WAYS 등), 개념 카드 목록 트랙 카드 파스텔
 
