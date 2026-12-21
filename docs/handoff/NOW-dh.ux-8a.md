@@ -2,30 +2,28 @@
 
 > 레인 `ux-8a`(worktree `.claude/worktrees/ux-8a`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-20 23:29 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UX-8a-flow-units-api
+갱신: 2026-12-21 10:17 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UX-8a-flow-units-api
 
 ## 현재 기능
 
-**UX-8a** 흐름 단원 API·분석 확장 BE · 브랜치 `feature/UX-8a-flow-units-api` · 레인 `ux-8a` (BE :8081 · FE :5174) · spec `docs/specs/UX-8-interview-flow-units.md` (APPROVED, A 레인 AC1~AC22)
+**UX-8a** 흐름 단원 API·분석 확장 BE — 구현 완료, PR 전 · 브랜치 `feature/UX-8a-flow-units-api` · 레인 `ux-8a` (BE :8081 · FE :5174) · spec `docs/specs/UX-8-interview-flow-units.md` (APPROVED, A 레인 AC1~AC22)
 
 ## 진행
-- AC1~AC22 구현·테스트 작성 (12-20 밤). 마이그레이션 V77(#560이 V76 사용), 에러 코드 ANALYSIS_035~037
-- 고르기 `FlowUnitPicker` · 생성 `FlowUnitGenerator`(flow_unit 1회) · 문항 `FlowCheckBuilder`(PREDICT_NEXT) · 저장 `FlowUnitSaver` · `FullAnalysisJob` FLOWS(ROUTE 뒤)·EXPLAIN(맨 끝)·`runFlows`
-- API `FlowUnitController` 6개(3절), 흐름 내 말로 설명 `FlowSelfExplanation*`, 퀴즈·면접·학습 길·파일 응답 3.8절 필드
-- 평가: `FlowUnitEvalProbe` + `EvalPipeline` 단계 `flow_unit`·`flow_self_explain` (AC22)
-- `FlywayMigrationTest` 테이블 목록에 V77 표 2개 추가. 테스트: `FlowUnitIntegrationTest`(통합 15개) · Picker·Generator·CheckBuilder·Parser·Service 단위. 바뀐 영역 묶음 green
-- spec 3·4·9·11절(Q5 캐시 결정 필요), 산출물 03·07·08 반영. contract-checker: BE↔spec 실질 불일치 0
-- 커밋 `7d5448d8` + develop 병합 + spec 3절 보정 커밋 (로컬, 아직 push 전)
+- ✅ AC1~AC22 구현·테스트 (커밋 `7d5448d8`, develop 병합, spec 3절 보정 `af16bb22`). 커밋 hook 관련 테스트 164개 green
+- ✅ contract-checker: BE↔spec 실질 불일치 0 (3절 문구만 보정함). FE `src/api`는 B 레인 몫
+- ✅ spec 3·4·9·11절, 산출물 03·07·08, `docs/api/openapi.json`, `FlywayMigrationTest` V77 표 2개
+- ⬜ BE 전체 검사(pre-push `verify be`, 커버리지 94%)는 dh-home 메모리 부족으로 한 번 중단. 교대 push에서 다시 돈다
 
 ## 바로 다음 할 일
-1. `git push -u origin feature/UX-8a-flow-units-api` 다시 실행 (12-20 23:3x 첫 시도는 pre-push `verify be` 도중 메모리 부족으로 Claude Code가 중단, 원격 브랜치 없음). 다른 세션의 Gradle·dev 서버가 적을 때 돌린다
-2. push 뒤 B 레인 세션 `ux-8b-4a`에 SendMessage: spec 3절 보정(3.1 status 규칙·단계 nullable, 3.2 409 ANALYSIS_034·503 LLM_001, 3.4 X-Share-Token, 3.6 429 CONCEPT_004·503)
-3. `/pr-review` → PR 본문 `Roadmap: UX-8a`, 공통 파일(ErrorCode·SecurityConfig·V77·퀴즈 DTO) 상대 @멘션, Codex COMPLETE까지 반영
-4. Q5(flow_unit 캐시) 사용자 결정: 추천은 후속 이슈
+1. (SSAFY PC) `node scripts/lane.mjs new UX-8a`(또는 메인 트리에서 `git switch feature/UX-8a-flow-units-api && git pull`) → `/pickup` → `/pr-review`
+2. `/pr-review`: verifier(be 전체·커버리지) → reviewer → PR 생성. 본문 `Roadmap: UX-8a`, spec AC1~AC22, 공통 파일(ErrorCode ANALYSIS_035~037·SecurityConfig GET flow-units 공개·V77·퀴즈 DTO flowUnitId/stepOrder) 때문에 상대 @멘션
+3. PR 뒤 B 레인 세션(`ux-8b-4a`)에 알림: spec 3절 보정(3.1 status 규칙·단계 nullable, 3.2 409 ANALYSIS_034·503 LLM_001, 3.4 X-Share-Token, 3.6 429 CONCEPT_004·503). Codex COMPLETE까지 반영, 12/22 오전 머지 목표
 
 ## 막힌 점
-- 없음
+- 🙋 Q5(spec 11절): 6절 `flow_unit` 캐시 미구현. 추천은 후속 이슈(분석당 1회 ≈ $0.08)
 
 ## 주의
-- 공통 코드 변경: `ErrorCode`(ANALYSIS_035~037), `SecurityConfig`(GET flow-units 공개), V77 → PR에서 상대 @멘션
+- 마이그레이션 V77 (`#560`이 V76). 머지 전 `node scripts/next-migration.mjs`로 다시 확인
+- 공통 코드: `ErrorCode`, `SecurityConfig`, 퀴즈·오답·면접·학습 길 응답 DTO 필드 추가 → PR에서 상대 @멘션
+- 분석 soft delete는 흐름 단원 행을 남기고 단계만 비움(`FullRunCleanup` → `FlowUnitMapper.clearUnits`)
 - frontend/는 고치지 않는다 (B·C 레인)
