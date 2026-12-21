@@ -6056,7 +6056,7 @@
         "properties" : {
           "kind" : {
             "description" : "종류",
-            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA", "FLOW" ],
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA", "FLOW", "SPEECH" ],
             "example" : "ANALYSIS",
             "type" : "string"
           },
@@ -13668,6 +13668,23 @@
           }
         },
         "required" : [ "items", "today", "total" ],
+        "type" : "object"
+      },
+      "TranscriptionResponse" : {
+        "description" : "받아쓰기 결과 (FR-1e)",
+        "properties" : {
+          "durationSeconds" : {
+            "description" : "녹음 길이(초). 공급자 값 우선, 없으면 브라우저가 잰 값",
+            "example" : 42.5,
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "text" : {
+            "description" : "받아쓴 글",
+            "example" : "TodoController가 요청을 받아 TodoService에 넘깁니다.",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "TransferOwnerRequest" : {
@@ -23440,6 +23457,131 @@
           }
         },
         "summary" : "면접 답 보내기",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/interview-questions/{questionId}/transcriptions" : {
+      "post" : {
+        "description" : "내 분석의 면접 질문에 녹음한 답을 글로 받아쓴다. 음성은 받아쓰기 공급자(OpenAI)에만 보내고 서버에 저장하지 않으며 응답 뒤 버린다. 받아쓴 글을 고쳐 POST /api/interview-questions/{questionId}/answers로 보내면 일반 답과 같은 피드백을 탄다. 기본 mock 프로필은 고정 글을 돌려준다. 하루 한도(ai-limits.speech)는 성공만 센다.",
+        "operationId" : "transcribe",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "questionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "브라우저가 잰 녹음 길이(초, 0 초과 180 이하)",
+          "example" : 42.5,
+          "in" : "query",
+          "name" : "durationSeconds",
+          "required" : false,
+          "schema" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "audio" : {
+                    "description" : "녹음 파일 (webm·ogg·mp4·m4a, 10MB·3분 이하)",
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TranscriptionResponse"
+                }
+              }
+            },
+            "description" : "받아쓰기 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "audio 파트가 없거나 비었음, webm·ogg·mp4·m4a가 아님, durationSeconds가 0 이하·180초 초과 (SPEECH_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 질문, 다른 회원 분석의 질문, 삭제된 분석의 질문 (INTERVIEW_404)"
+          },
+          "413" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "음성 파일이 10MB 초과 (SPEECH_413, multipart 상한에 먼저 걸리면 COMMON_413)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "오늘 받아쓰기 하루 한도를 모두 씀 (SPEECH_429)"
+          },
+          "502" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "받아쓰기 공급자 실패·공급자 없음. 하루 한도를 차감하지 않는다 (SPEECH_502)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·서비스 전체 하루 토큰 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)"
+          }
+        },
+        "summary" : "면접 음성 답 받아쓰기",
         "tags" : [ "분석" ]
       }
     },

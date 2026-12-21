@@ -221,6 +221,17 @@ public enum ErrorCode {
     /** 면접 질문 FAILED 다시 시도 횟수(interview.max-retries) 소진 (WP-2 AC23, R24). {limit}은 서비스가 채운다. */
     INTERVIEW_003(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 면접 질문 다시 시도 횟수({limit}회)를 모두 썼습니다."),
 
+    // ── SPEECH (A FR-1e 면접 음성 답 받아쓰기) ──
+    /** 음성 파일이 없거나 비었음, webm·ogg·mp4·m4a가 아님, 녹음 길이가 0 이하·상한(speech.max-seconds) 초과 (FR-1e AC62). */
+    SPEECH_400(
+            HttpStatus.BAD_REQUEST, "음성 파일을 받아쓸 수 없습니다. webm·ogg·mp4·m4a 형식의 3분 이하 녹음인지 확인해 주세요."),
+    /** 음성 파일이 상한(speech.max-size)보다 큼 (FR-1e AC62). multipart 상한에 먼저 걸리면 COMMON_413. */
+    SPEECH_413(HttpStatus.CONTENT_TOO_LARGE, "음성 파일이 너무 큽니다. 3분 이하로 녹음해 주세요."),
+    /** 오늘(Asia/Seoul) 받아쓰기 하루 한도 소진 (FR-1e AC62). {limit}은 AiUsageService가 채운다. */
+    SPEECH_429(HttpStatus.TOO_MANY_REQUESTS, "오늘 음성 받아쓰기 횟수({limit}회)를 모두 썼습니다. 글로 답해 주세요."),
+    /** 받아쓰기 공급자 실패·공급자 없음. 하루 한도를 차감하지 않는다 (FR-1e AC62). */
+    SPEECH_502(HttpStatus.BAD_GATEWAY, "음성을 받아쓰지 못했습니다. 다시 녹음하거나 글로 답해 주세요."),
+
     // ── PITCH (A I-2) ──
     /** 분석이 DONE이 아니거나 소개 자료를 이미 만드는 중(PENDING) (I-2 AC5·AC7·AC8). */
     PITCH_409(HttpStatus.CONFLICT, "지금은 소개 자료를 만들 수 없습니다. 분석이 끝났는지, 이미 만드는 중인지 확인해 주세요."),

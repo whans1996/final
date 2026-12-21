@@ -22,6 +22,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import InterviewAnswerHistory from '@/components/interview/InterviewAnswerHistory.vue'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
+import VoiceAnswerRecorder from '@/components/interview/voice/VoiceAnswerRecorder.vue'
 import { answerStateKey } from '@/components/interview/answerState'
 import {
   MAX_ELAPSED,
@@ -87,6 +88,16 @@ const {
   leave: leaveGo,
   dialog: leaveDialog,
 } = useLeaveGuard(() => !props.readonly && draft.value.trim().length > 0)
+// FR-1e AC60·AC61: 받아쓴 글로 시작한 답이면 { delivery }. 글을 고쳐도 음성 답(source VOICE)이고, 칸을 비우면 글 답으로 돌아간다
+const voice = ref(null)
+watch(draft, (text) => {
+  if (!text.trim()) voice.value = null
+})
+function onTranscribed({ text, delivery }) {
+  draft.value = text
+  voice.value = text.trim() ? { delivery } : null
+  focusInput()
+}
 const sending = ref(false)
 const sendError = ref('')
 const pollError = ref('')
@@ -226,6 +237,10 @@ async function send() {
         ? Math.min(MAX_ELAPSED, Math.floor((Date.now() - startedAt.value) / 1000))
         : null,
   }
+  if (voice.value) {
+    options.source = 'VOICE'
+    options.delivery = voice.value.delivery
+  }
   try {
     const created = await submitAnswer(props.question.id, sent, options)
     followUp.value = null
@@ -235,6 +250,7 @@ async function send() {
     answers.value = [created, ...answers.value.filter((a) => a.id !== created.id)]
     // 기다리는 사이 입력란을 고쳤으면 그 내용은 남긴다 (#324)
     if (draft.value === sent) draft.value = ''
+    voice.value = null
     refreshUsage()
     // 방금 받은 응답이 최신이므로 다음 조회는 한 주기 뒤에 한다
     startPolling({ delay: POLL_INTERVAL_MS })
@@ -351,6 +367,11 @@ onMounted(() => {
           >
         </div>
       </div>
+      <VoiceAnswerRecorder
+        :question-id="question.id"
+        :disabled="sending || pending"
+        @transcribed="onTranscribed"
+      />
       <textarea
         :id="inputId"
         ref="textarea"

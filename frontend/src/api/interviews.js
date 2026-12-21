@@ -52,17 +52,26 @@ export const ANSWER_MAX = 2000
  * 꼬리 질문에 답하면 `followUpOf`(원래 답 id), 타이머를 켰으면 `elapsedSeconds`(0~3600)를 함께 보낸다 (WP-9 AC35).
  * 원래 답이 맞지 않으면 400 details.followUpOf.
  * 저장한 꼬리 질문(질문의 followUps)에 답하면 `followUpNo`(1~3)를 보낸다 (AU-1 AC45, followUpOf와 함께 쓰지 않는다).
+ * 받아쓴 글로 답하면 `source: 'VOICE'`와 브라우저가 잰 `delivery`를 함께 보낸다 (FR-1e AC60·AC61, 없으면 서버가 TEXT로 본다).
  * @param {number} questionId
  * @param {string} answer
- * @param {{ followUpOf?: number|null, followUpNo?: number|null, elapsedSeconds?: number|null }} [options]
+ * @param {{ followUpOf?: number|null, followUpNo?: number|null, elapsedSeconds?: number|null, source?: 'TEXT'|'VOICE', delivery?: { syllablesPerMinute: number|null, longPauses: number|null, fillers: number }|null }} [options]
  * @returns {Promise<InterviewAnswer>}
  */
 export function submitAnswer(
   questionId,
   answer,
-  { followUpOf = null, followUpNo = null, elapsedSeconds = null } = {},
+  {
+    followUpOf = null,
+    followUpNo = null,
+    elapsedSeconds = null,
+    source = null,
+    delivery = null,
+  } = {},
 ) {
   const body = { answer }
+  if (source != null) body.source = source
+  if (delivery != null) body.delivery = delivery
   if (followUpOf != null) body.followUpOf = followUpOf
   if (followUpNo != null) body.followUpNo = followUpNo
   if (elapsedSeconds != null) body.elapsedSeconds = elapsedSeconds
@@ -77,4 +86,36 @@ export function fetchAnswer(answerId, { signal } = {}) {
 /** FAILED 답의 피드백을 다시 만든다 (202 PENDING). FAILED가 아니면 409 INTERVIEW_001, 하루 한도 소진은 429 INTERVIEW_002 (F-28a). @returns {Promise<InterviewAnswer>} */
 export function retryAnswer(answerId) {
   return http.post(`/interview-answers/${answerId}/retry`).then((res) => res.data)
+}
+
+/** 받아쓰기 응답을 기다리는 시간 (FR-1e). 서버 공급자 대기가 60초라 그보다 조금 길게 둔다. */
+export const TRANSCRIBE_TIMEOUT_MS = 70000
+
+/** 녹음 MIME 기본형 → 파일 확장자 (서버가 받는 webm·ogg·mp4·m4a). */
+function audioExtension(type) {
+  const base = (type ?? '').split(';')[0].trim().toLowerCase()
+  if (base === 'audio/ogg') return 'ogg'
+  if (base === 'audio/mp4') return 'mp4'
+  if (base === 'audio/m4a' || base === 'audio/x-m4a') return 'm4a'
+  return 'webm'
+}
+
+/**
+ * 녹음한 답을 글로 받아쓴다 (FR-1e AC59). 음성은 서버에 저장되지 않고 받아쓴 뒤 버려진다.
+ * 400 SPEECH_400(형식·길이), 404 INTERVIEW_404, 413 SPEECH_413·COMMON_413(10MB 초과),
+ * 429 SPEECH_429(오늘 받아쓰기 한도), 502 SPEECH_502(받아쓰기 실패, 횟수 차감 없음), 503 LLM_001.
+ * @param {number} questionId
+ * @param {Blob} audio webm·ogg·mp4·m4a, 10MB·3분 이하
+ * @param {number|null} durationSeconds 브라우저가 잰 녹음 길이(초)
+ * @returns {Promise<{ text: string, durationSeconds: number|null }>}
+ */
+export function transcribeAnswer(questionId, audio, durationSeconds = null) {
+  const data = new FormData()
+  data.append('audio', audio, `answer.${audioExtension(audio.type)}`)
+  if (durationSeconds != null) data.append('durationSeconds', String(durationSeconds))
+  return http
+    .post(`/interview-questions/${questionId}/transcriptions`, data, {
+      timeout: TRANSCRIBE_TIMEOUT_MS,
+    })
+    .then((res) => res.data)
 }
