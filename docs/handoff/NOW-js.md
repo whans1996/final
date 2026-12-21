@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-21 16:39 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-10-feature-map
+갱신: 2026-12-21 16:44 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-10-feature-map
 
 ## 현재 기능
 
@@ -9,6 +9,7 @@
 
 ## 진행
 - ✅ UX-9 PR #572 머지(12/21 16:27). 남은 Codex P2 3건은 follow-up #573(랜딩 초대제 안내·정거장 코드 강조색·정지 모드)
+- ✅ UX-10 랜딩 톤 앱과 맞춤(밤→크림·파스텔, `--vn-scene-*` 밝게, Story·Tunnel·Finale) 
 - ✅ UX-10 db4445f: `components/brand/WayFeatureMap.vue`(정거장 5 + 도구 4, tone night/light, guest면 /samples), 랜딩 `LandingWayStory.vue` 숫자 띠 위, 홈 `DashboardView.vue` `noAnalyses`일 때 맨 위. 테스트 `components/brand/__tests__/WayFeatureMap.spec.js`, 랜딩 절 순서 테스트 갱신. 로드맵·WBS·간트·결정로그 UX-10
 
 ## 바로 다음 할 일
