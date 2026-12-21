@@ -466,7 +466,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
           <span class="lbl" style="margin-top: 6px">주황 = 지금 단계. 코드의 주황 띠와 같은 곳이에요</span>
         </section>
         <section aria-label="코드" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
-          <div style="display: flex; align-items: center; gap: 8px"><span class="mono">service/StudyService.java</span><span class="sp"></span><span class="fact">■ 코드에서 확인</span></div>
+          <div style="display: flex; align-items: center; gap: 10px"><span class="tag y">단계 3</span><b style="font-size: 16px">두 저장을 한 묶음으로</b><span class="mono mut">service/StudyService.java</span><span class="sp"></span><span class="fact">■ 코드에서 확인</span></div>
           <div class="code">
             <div class="l"><i>55</i><span><span class="k1">private final</span> StudyMapper studyMapper;</span></div>
             <div class="l"><i>56</i><span></span></div>
@@ -479,8 +479,8 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
             <div class="l"><i>63</i><span>}</span></div>
           </div>
           <div class="card flat" style="display: flex; flex-direction: column; gap: 8px; padding: 16px 20px">
-            <div style="display: flex; align-items: center; gap: 8px; font-size: 16px"><b>무엇</b><span>스터디를 저장하고 만든 사람을 방장으로 넣어요.</span><span class="fact">■ 코드에서 확인</span></div>
-            <div style="display: flex; align-items: center; gap: 8px; font-size: 16px; border-left: 2px dashed #c9c2b3; padding-left: 10px"><b>왜?</b><span>두 저장 중 하나만 성공해 방장 없는 스터디가 생기지 않게.</span><span class="ai">□ AI 설명</span></div>
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 16px"><b>무엇</b><span>스터디를 저장하고 만든 사람을 방장으로 넣어요.</span><a class="mono lnk" href="#scr-Learn" aria-label="57~61번 줄 강조">:57–61</a><span class="fact">■ 코드에서 확인</span></div>
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 16px; border-left: 2px dashed #c9c2b3; padding-left: 10px"><b>왜?</b><span>먼저 생각해 봐요: 두 저장 중 하나만 성공하면 어떻게 될까요?</span><span class="sp"></span><button class="btn sm" aria-expanded="false">생각했어요 · 설명 보기</button></div>
           </div>
           <div style="display: flex; align-items: center; gap: 16px">
             <a class="lnk" href="#scr-Learn">이전</a>
@@ -553,6 +553,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
               <a class="mono lnk" href="#scr-Learn">StudyService.java:57-61</a>
               <span class="chip" style="align-self: flex-start">개념 카드 · @Transactional</span>
             </div>
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; border-top: 1px dashed #c9c2b3; padding-top: 8px"><span class="tag">힌트 1 / 2</span><a class="lnk" href="#scr-Drawer">힌트 더</a><a class="lnk" href="#scr-Drawer">답 바로 보기</a><span class="mut">답을 보면 복습에 넣어요 · 벌점 없음</span></div>
             <div style="display: flex; gap: 6px"><button class="btn sm">카드로 저장</button><button class="btn sm">복습에 넣기</button></div>
           </div>
         </div>
@@ -613,10 +614,11 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
           <div class="rb"><span>왜 (설계 이유)</span><div class="bar"><i style="width: 80%"></i></div><span>4 / 5</span></div>
           <div class="rb"><span>트레이드오프</span><div class="bar"><i style="width: 60%"></i></div><span>3 / 5</span></div>
           <div class="rb"><span>전달력</span><div class="bar"><i style="width: 80%"></i></div><span>4 / 5</span></div>
-          <div style="border-top: 1px solid #e8e1d3; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
-            <span class="lbl">말하기 지표 (브라우저에서 잼)</span>
-            <div class="mono" style="display: flex; gap: 14px; flex-wrap: wrap"><span>말 속도 310음절/분</span><span>3초 침묵 2번</span><span>군말 5번</span></div>
+          <div style="border: 2px solid #1f1d2b; border-radius: 18px; background: #fff3c9; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.6">
+            <b>다음 답에서 하나만</b>
+            <span>② Redis 캐싱은 코드에 없어요. 빼거나 "하고 싶었던 개선"으로 말해 보세요.</span>
           </div>
+          <button class="lnk" aria-expanded="false" style="align-self: flex-start; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: #5f5b6e; cursor: pointer">말하기 지표 3개 보기 (브라우저에서 잼) ▸</button>
           <span class="sp"></span>
           <div style="display: flex; gap: 8px"><a class="btn sm" href="#scr-Learn">이 흐름 다시 배우기</a><button class="btn sm">복습에 넣기</button></div>
         </aside>
@@ -744,7 +746,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
           <i style="width: 36px; height: 36px; border-radius: 999px; border: 2px solid #1f1d2b; background: #a8ecd2"></i><i style="width: 36px; height: 36px; border-radius: 999px; border: 2px solid #1f1d2b; background: #a8ecd2"></i><i style="width: 36px; height: 36px; border-radius: 999px; border: 2px dashed #1f1d2b"></i><i style="width: 36px; height: 36px; border-radius: 999px; border: 2px dashed #1f1d2b"></i><i style="width: 36px; height: 36px; border-radius: 999px; border: 2px dashed #1f1d2b"></i>
         </div>
         <span class="sp"></span>
-        <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end"><span style="font-size: 14px">다음: studymate · 03 참여 신청</span><a class="btn" href="#scr-Learn" style="background: #fff">다음 흐름 이어 가기 →</a></div>
+        <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end"><span style="font-size: 14px">다음 한 걸음: studymate · 02 스터디 만들기 · 확인 문제 2/3</span><a class="btn" href="#scr-QuizFeedback" style="background: #fff">이어 하기 →</a></div>
       </section>
       <div style="display: flex; gap: 32px; font-size: 15px; padding: 0 8px">
         <span>퀴즈 정답률 <b class="mono" style="font-size: 16px">78%</b> <span class="lbl">14일</span></span>
@@ -758,7 +760,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
         </div>
       </section>
       <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px">
-        <section class="card flat" style="display: flex; flex-direction: column; gap: 8px"><b>이어 하기</b><span class="mut" style="font-size: 14px">studymate · 02 스터디 만들기 · 확인 문제 2 / 3</span><a class="lnk" href="#scr-Drawer">이어서 풀기 →</a></section>
+        <section class="card flat" style="display: flex; flex-direction: column; gap: 8px"><b>그다음 추천</b><span class="mut" style="font-size: 14px">studymate · 03 참여 신청 · 아직 안 함 (잠기지 않았어요)</span><a class="lnk" href="#scr-LearnPath">흐름 길에서 보기 →</a></section>
         <section class="card flat" style="display: flex; flex-direction: column; gap: 8px"><b>오늘의 길 · 복습 3장</b><span class="mut" style="font-size: 14px">어제 틀린 "JWT 필터 순서"부터</span><a class="lnk" href="#scr-Dashboard">복습 시작 →</a></section>
       </div>
       <div style="position: absolute; top: 24px; right: 40px; display: flex; align-items: flex-start; gap: 8px; width: 400px" role="dialog" aria-modal="false" aria-labelledby="Dashboard-cm-t" aria-describedby="Dashboard-cm-d">
@@ -868,6 +870,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
   </nav>
   <main style="flex: 1; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
     <div style="display: flex; align-items: flex-end"><div><span class="lbl">흐름 02 · 따라 읽기</span><h1 style="margin: 0; font-size: 22px; font-weight: 400">스터디 만들기</h1></div><span class="sp"></span><b style="font-size: 13px">단계 3 / 4</b></div>
+    <div style="display: flex; align-items: center; gap: 8px"><span class="tag y">단계 3</span><b style="font-size: 15px">두 저장을 한 묶음으로</b></div>
     <div style="display: flex; gap: 6px" aria-label="작은 지도"><span class="ml">화면</span><span class="ml">API</span><span class="ml on">서비스</span><span class="ml">DB</span></div>
     <div style="display: flex; align-items: center"><span class="mono" style="font-size: 12px">StudyService.java</span><span class="sp"></span><span class="fact">■ 코드</span></div>
     <div class="code" style="font-size: 12px; line-height: 1.7">
@@ -878,8 +881,8 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
       <div class="l" style="padding: 0 10px; gap: 8px"><i>62</i><span>  <span class="k1">return</span> study.getId();</span></div>
     </div>
     <div class="card flat" style="padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.6">
-      <div><b>무엇</b> 스터디를 저장하고 만든 사람을 방장으로 넣어요. <span class="fact">■</span></div>
-      <div style="border-left: 2px dashed #c9c2b3; padding-left: 10px"><b>왜?</b> 방장 없는 스터디가 생기지 않게. <span class="ai">□ AI</span></div>
+      <div><b>무엇</b> 스터디를 저장하고 만든 사람을 방장으로 넣어요. <a class="mono lnk" href="#scr-MobileLearn">:57–61</a> <span class="fact">■</span></div>
+      <div style="border-left: 2px dashed #c9c2b3; padding-left: 10px; display: flex; flex-direction: column; gap: 6px"><span><b>왜?</b> 두 저장 중 하나만 성공하면 어떻게 될까요?</span><button class="btn sm" aria-expanded="false" style="align-self: flex-start">생각했어요 · 설명 보기</button></div>
     </div>
     <div style="display: flex; gap: 6px; flex-wrap: wrap"><span class="chip">@Transactional</span><span class="chip">매퍼</span></div>
   </main>
@@ -1039,8 +1042,10 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
       <div class="opt pick"><b>A</b>컨트롤러에서 두 번 저장한다</div>
       <div class="opt"><b>B</b>서비스 메서드에 @Transactional</div>
       <div class="opt"><b>C</b>매퍼 XML에 COMMIT</div>
+      <div role="radiogroup" aria-label="얼마나 확신해요?" style="display: flex; align-items: center; gap: 6px; font-size: 13px"><span class="lbl">얼마나 확신해요?</span><span class="tag y" role="radio" aria-checked="true">✓ 확실해요</span><span class="tag" role="radio" aria-checked="false">반반</span><span class="tag" role="radio" aria-checked="false">모르겠어요</span></div>
       <div class="fb" style="background: #ffcfa8">
-        <b>아직이에요. 정답은 아직 안 보여 드려요</b>
+        <b>확신했는데 달랐어요. 이런 문제가 가장 오래 기억돼요</b>
+        <span class="lbl" style="color: #1f1d2b">정답은 아직 안 보여 드려요 · 복습 큐 맨 앞에 넣어 둘게요</span>
         <span>컨트롤러에서 두 번 부르면 첫 저장만 남을 수 있어요. 두 저장을 하나로 묶는 곳은 어느 층일까요?</span>
         <a class="lnk" href="#scr-Learn">힌트: 03 서비스 단계 다시 보기 →</a>
       </div>
