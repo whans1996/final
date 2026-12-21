@@ -68,6 +68,9 @@ class FlowUnitServiceTest {
                                         true,
                                         "flow-unit-v1",
                                         "mock",
+                                        null,
+                                        "ROUTE",
+                                        "DONE",
                                         null)));
         given(fullRunService.snapshot(anyLong()))
                 .willReturn(

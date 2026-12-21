@@ -1,0 +1,8 @@
+{
+  "title": "(mock) 고른 코드 따라 읽기",
+  "oneLine": "(mock) 고른 파일들이 요청을 받아 결과를 돌려주는 순서예요.",
+  "steps": [
+    { "order": 1, "fileId": 1, "symbol": "", "startLine": 1, "endLine": 3, "sentence": "(mock) 첫 번째 파일이 요청을 처음 받아요.", "why": "(mock) 입력을 한곳에서 받아 검사하려고요." },
+    { "order": 2, "fileId": 2, "symbol": "", "startLine": 1, "endLine": 3, "sentence": "(mock) 두 번째 파일이 받은 값으로 일을 처리해요.", "why": "(mock) 처리 규칙을 한곳에 모으려고요." }
+  ]
+}

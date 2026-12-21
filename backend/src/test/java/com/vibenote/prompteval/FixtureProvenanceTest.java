@@ -30,7 +30,14 @@ class FixtureProvenanceTest {
                     "concept_expand",
                     "file_self_explain",
                     "flow_unit",
-                    "flow_self_explain");
+                    "flow_self_explain",
+                    // FR-1 0.3절 예약 단계 (FR-1c AC27)
+                    "qa_coach",
+                    "interview_claims",
+                    "interview_match",
+                    "custom_unit",
+                    "cover_letter_question",
+                    "news_tag");
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
     private static final Path MAIN = Path.of("src/main/resources");

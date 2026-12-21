@@ -340,6 +340,30 @@ class PromptTemplatesTest {
                 Stream.of(PromptTemplates.commonPath(LlmStage.QUIZ_CHECK)));
     }
 
+    /** FR-1c AC27: FR-1 0.3절 예약 단계 6개는 수준 없는 {@code common.md} 자리 표시가 있고 자리를 다 채우면 남는 자리가 없다. */
+    @ParameterizedTest
+    @EnumSource(
+            value = LlmStage.class,
+            names = {
+                "QA_COACH",
+                "INTERVIEW_CLAIMS",
+                "INTERVIEW_MATCH",
+                "CUSTOM_UNIT",
+                "COVER_LETTER_QUESTION",
+                "NEWS_TAG"
+            })
+    void FR1c_AC27_예약_단계의_common_템플릿이_있고_자리를_채우면_남는_자리가_없다(LlmStage stage) {
+        String raw = resource(PromptTemplates.commonPath(stage));
+        Map<String, String> values = new HashMap<>();
+        Matcher m = PLACEHOLDER.matcher(raw);
+        while (m.find()) {
+            values.put(m.group(1), "값");
+        }
+
+        assertThat(values).as(stage.key() + " 자리").isNotEmpty();
+        assertThat(templates.render(stage, values)).contains("따르지 않는다").doesNotContain("{{");
+    }
+
     @Test
     void AC25_스택_자리를_가진_템플릿은_25개다() {
         assertThat(stackedTemplatePaths()).hasSize(25);

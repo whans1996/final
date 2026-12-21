@@ -85,33 +85,63 @@ public class FlowUnitService {
             return new FlowUnitListResponse(
                     ui, "OFF", new FlowUnitListResponse.Summary(0, 0), List.of());
         }
-        List<FlowUnitRow> units = visible(viewer, analysis, mapper.findUnits(analysisId));
+        // FR-1d: 만들다 실패한 선택 단원은 목록에서 뺀다 (상세는 주인에게 FAILED로 보인다)
+        List<FlowUnitRow> units =
+                visible(viewer, analysis, mapper.findUnits(analysisId)).stream()
+                        .filter(u -> !FlowUnitRow.FAILED.equals(status(u)))
+                        .toList();
         Map<Long, FlowUnitProgress> progress = progress(viewer, analysisId, units);
         List<FlowUnitListResponse.Unit> items = new ArrayList<>();
+        int total = 0;
         int explained = 0;
         for (FlowUnitRow u : units) {
             FlowUnitProgress p = progress.getOrDefault(u.id(), FlowUnitProgress.NONE);
-            if (p.explained()) {
-                explained++;
+            // FR-1d AC48: 다 만든 단원이면 출처와 상관없이 n/5에 센다
+            if (u.done()) {
+                total++;
+                if (p.explained()) {
+                    explained++;
+                }
             }
-            items.add(
-                    new FlowUnitListResponse.Unit(
-                            u.id(),
-                            u.no(),
-                            u.title(),
-                            u.oneLine(),
-                            u.method(),
-                            u.path(),
-                            u.stepList().size(),
-                            u.grounded(),
-                            p,
-                            p.nextStage()));
+            items.add(item(u, p));
         }
+        boolean hasRouteUnits = units.stream().anyMatch(u -> FlowUnitRow.ROUTE.equals(u.source()));
+        boolean hasCustomUnits =
+                units.stream().anyMatch(u -> FlowUnitRow.CUSTOM.equals(u.source()));
         return new FlowUnitListResponse(
                 ui,
-                status(analysis, !units.isEmpty()),
-                new FlowUnitListResponse.Summary(items.size(), explained),
+                status(analysis, hasRouteUnits, hasCustomUnits),
+                new FlowUnitListResponse.Summary(total, explained),
                 items);
+    }
+
+    private FlowUnitListResponse.Unit item(FlowUnitRow u, FlowUnitProgress p) {
+        return new FlowUnitListResponse.Unit(
+                u.id(),
+                u.no(),
+                u.title(),
+                u.oneLine(),
+                u.method(),
+                u.path(),
+                u.stepList().size(),
+                u.grounded(),
+                p,
+                p.nextStage(),
+                u.source(),
+                status(u));
+    }
+
+    /**
+     * 선택 단원의 생성 상태 (FR-1d AC46). {@link FlowUnitCustomService#STALE}보다 오래 PENDING이면 실행기가 멈췄거나 서버가
+     * 재시작된 것이라 FAILED로 보인다 (DB는 다음 만들기 요청 때 FAILED로 바뀐다).
+     */
+    String status(FlowUnitRow u) {
+        if (FlowUnitRow.PENDING.equals(u.status())
+                && u.createdAt() != null
+                && u.createdAt().isBefore(now().minus(FlowUnitCustomService.STALE))) {
+            return FlowUnitRow.FAILED;
+        }
+        return u.status() == null ? FlowUnitRow.DONE : u.status();
     }
 
     /** 학습 길 다음 할 일 (UX-8a AC20): 화면 스위치가 켜져 있고 주인이면 번호순으로 처음 안 끝난 흐름. 흐름이 없거나 모두 끝났으면 empty. */
@@ -127,19 +157,8 @@ public class FlowUnitService {
         Map<Long, FlowUnitProgress> progress = progress(viewer, analysis.getId(), units);
         for (FlowUnitRow u : units) {
             FlowUnitProgress p = progress.getOrDefault(u.id(), FlowUnitProgress.NONE);
-            if (!p.nextStage().equals("DONE")) {
-                return Optional.of(
-                        new FlowUnitListResponse.Unit(
-                                u.id(),
-                                u.no(),
-                                u.title(),
-                                u.oneLine(),
-                                u.method(),
-                                u.path(),
-                                u.stepList().size(),
-                                u.grounded(),
-                                p,
-                                p.nextStage()));
+            if (u.done() && !p.nextStage().equals("DONE")) {
+                return Optional.of(item(u, p));
             }
         }
         return Optional.empty();
@@ -147,9 +166,10 @@ public class FlowUnitService {
 
     /**
      * FLOWS 단계 상태를 목록 상태로 바꾼다 (AC9). 실행이 없으면 분석이 끝났으면 OFF(전체 실행을 쓰지 않음), 아니면 PENDING. 실행은 끝났는데
-     * FLOWS가 돌지 않았으면(UX-8 전 실행·중간 실패) 흐름이 있으면 PARTIAL, 없으면 NONE이다.
+     * FLOWS가 돌지 않았으면(UX-8 전 실행·중간 실패) 흐름이 있으면 PARTIAL, 없으면 NONE이다. 선택 단원(FR-1d)은 FLOWS와 따로라
+     * hasUnits는 ROUTE 단원만 본다. 자동 흐름이 없어도 선택 단원이 있으면 그 목록을 보여 주게 DONE이다 (AC48, PR #592 Codex).
      */
-    private String status(Analysis analysis, boolean hasUnits) {
+    private String status(Analysis analysis, boolean hasUnits, boolean hasCustom) {
         Optional<FullRunService.Snapshot> run = fullRunService.snapshot(analysis.getId());
         if (run.isEmpty()) {
             return analysis.getStatus() == AnalysisStatus.DONE ? "OFF" : "PENDING";
@@ -158,8 +178,11 @@ public class FlowUnitService {
             case "DONE" -> "DONE";
             case "PARTIAL" -> "PARTIAL";
             case "RUNNING" -> "RUNNING";
-            case "SKIPPED" -> hasUnits ? "PARTIAL" : "NONE";
-            default -> run.get().inProgress() ? "PENDING" : hasUnits ? "PARTIAL" : "NONE";
+            case "SKIPPED" -> hasUnits ? "PARTIAL" : hasCustom ? "DONE" : "NONE";
+            default ->
+                    run.get().inProgress()
+                            ? "PENDING"
+                            : hasUnits ? "PARTIAL" : hasCustom ? "DONE" : "NONE";
         };
     }
 
@@ -256,7 +279,9 @@ public class FlowUnitService {
                 interview,
                 self,
                 progress,
-                progress.nextStage());
+                progress.nextStage(),
+                unit.source(),
+                status(unit));
     }
 
     private static FlowUnitDetailResponse.Question question(FlowCheckRow r) {
@@ -275,7 +300,10 @@ public class FlowUnitService {
     @Transactional
     public boolean markRead(AnalysisViewer viewer, long analysisId, long unitId, boolean read) {
         AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
-        visibleUnit(viewer, analysis, unitId);
+        // FR-1d: 만드는 중·실패한 선택 단원은 읽을 단계가 없다 (requestExplanation과 같이 다 만든 단원만)
+        if (!visibleUnit(viewer, analysis, unitId).done()) {
+            throw new BusinessException(ErrorCode.ANALYSIS_037);
+        }
         if (read) {
             mapper.markRead(viewer.userId(), unitId, now());
         } else {
@@ -303,7 +331,9 @@ public class FlowUnitService {
         if (analysis.getStatus() != AnalysisStatus.DONE) {
             throw new BusinessException(ErrorCode.ANALYSIS_033);
         }
+        // FR-1d: 만드는 중·실패한 선택 단원은 설명할 단계가 없다
         mapper.findUnit(analysisId, unitId)
+                .filter(FlowUnitRow::done)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_037));
         aiUsageService.checkAvailable(user, AiLimitKind.SELF_EXPLANATION);
         FlowSelfExplanation e =
@@ -369,8 +399,13 @@ public class FlowUnitService {
         if (viewer.isOwnerOf(analysis.getUserId())) {
             return units;
         }
+        // 비주인에게는 다 만든 단원만 (FR-1d 선택 단원의 만드는 중·실패는 주인만)
+        List<FlowUnitRow> done = units.stream().filter(FlowUnitRow::done).toList();
+        if (done.isEmpty()) {
+            return done;
+        }
         Set<Long> selected = fullRunService.selectedFileIds(analysis.getId());
-        return units.stream()
+        return done.stream()
                 .filter(u -> u.stepList().stream().allMatch(s -> selected.contains(s.fileId())))
                 .toList();
     }
