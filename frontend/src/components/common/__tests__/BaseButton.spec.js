@@ -37,8 +37,18 @@ describe('BaseButton (F-29a AC7)', () => {
   it('AC7 size sm은 작은 높이 클래스를 쓴다 (UC-9 AC8: 640px 미만은 44px)', () => {
     const button = mountButton({ size: 'sm' }).find('button')
     expect(button.attributes('data-size')).toBe('sm')
-    expect(button.classes()).toEqual(expect.arrayContaining(['min-h-11', 'sm:h-9']))
+    expect(button.classes()).toEqual(expect.arrayContaining(['min-h-11', 'sm:min-h-9']))
   })
+
+  it.each(['sm', 'md'])(
+    'UX-12 size %s는 높이를 고정하지 않아 긴 글이 두 줄이 되어도 옆 버튼과 겹치지 않는다',
+    (size) => {
+      const classes = mountButton({ size }).find('button').classes()
+      expect(classes.filter((c) => /^(sm:)?h-\d/.test(c))).toEqual([])
+      expect(classes.some((c) => c.startsWith('min-h-'))).toBe(true)
+      expect(classes).toContain('text-center')
+    },
+  )
 
   it('AC7 type=submit을 그대로 넘긴다', () => {
     expect(mountButton({ type: 'submit' }).find('button').attributes('type')).toBe('submit')
