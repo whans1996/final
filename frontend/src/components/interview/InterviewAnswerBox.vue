@@ -254,9 +254,11 @@ async function send() {
     stopTicker()
     // 응답 전에 부모의 다시 조회가 이 답을 먼저 넣었으면 한 번만 둔다 (#323)
     answers.value = [created, ...answers.value.filter((a) => a.id !== created.id)]
-    // 기다리는 사이 입력란을 고쳤으면 그 내용은 남긴다 (#324)
-    if (draft.value === sent) draft.value = ''
-    voice.value = null
+    // 기다리는 사이 입력란을 고쳤으면 그 내용과 음성 정보는 남긴다 (#324, Codex 리뷰)
+    if (draft.value === sent) {
+      draft.value = ''
+      voice.value = null
+    }
     refreshUsage()
     // 방금 받은 응답이 최신이므로 다음 조회는 한 주기 뒤에 한다
     startPolling({ delay: POLL_INTERVAL_MS })
