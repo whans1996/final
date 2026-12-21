@@ -286,6 +286,51 @@ describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
     expect(wrapper.emitted('navigate').at(-1)[0].stage).toBe('interview')
   })
 
+  it('AC31 주소에 단계 없이 열어 첨삭이 통과해 진행이 INTERVIEW로 바뀌어도 결과 화면에 머문다 (Codex P1)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchFlowUnit
+      .mockResolvedValueOnce(flowUnit({ nextStage: 'EXPLAIN' }))
+      .mockResolvedValue(flowUnit({ nextStage: 'INTERVIEW' }))
+    analysesApi.fetchFlowSelfExplanations
+      .mockResolvedValueOnce({ items: [] })
+      .mockResolvedValue({ items: [doneItem(true)] })
+    analysesApi.requestFlowSelfExplanation.mockResolvedValue({ id: 931, status: 'PENDING' })
+    const wrapper = await mountUnit()
+    expect(wrapper.get('[aria-current="step"]').attributes('data-flow-stage')).toBe('explain')
+
+    const form = wrapper.get('[data-form="flow-explain"]')
+    await form.get('textarea').setValue(doneItem(true).text)
+    await form.trigger('submit')
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(analysesApi.fetchFlowUnit.mock.calls.length).toBeGreaterThan(1)
+    expect(wrapper.get('[aria-current="step"]').attributes('data-flow-stage')).toBe('explain')
+    expect(wrapper.get('[data-badge="explained"]').text()).toBe('설명할 수 있음')
+  })
+
+  it('AC31 쓰던 글은 읽기 단계로 코드를 보러 갔다 와도 남고, 제출하면 지운다 (Codex P2)', async () => {
+    analysesApi.fetchFlowSelfExplanations.mockResolvedValue({ items: [] })
+    analysesApi.requestFlowSelfExplanation.mockResolvedValue({ id: 931, status: 'PENDING' })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    const draft = '요청이 컨트롤러로 들어와 서비스가 검사하고 매퍼로 저장한 뒤 응답을 돌려준다.'
+    await wrapper.get('[data-form="flow-explain"] textarea').setValue(draft)
+
+    await wrapper.setProps({ stage: 'read' })
+    await flushPromises()
+    await wrapper.setProps({ stage: 'explain' })
+    await flushPromises()
+    const textarea = wrapper.get('[data-form="flow-explain"] textarea')
+    expect(textarea.element.value).toBe(draft)
+
+    await wrapper.get('[data-form="flow-explain"]').trigger('submit')
+    await flushPromises()
+    expect(Object.keys(sessionStorage).some((k) => k.startsWith('vibenote.flowExplain.'))).toBe(
+      false,
+    )
+  })
+
   it('AC31 통과가 아니면 빠진 점·틀린 점과 "다시 써 보기"(지난 글을 채운 쓰는 칸)', async () => {
     analysesApi.fetchFlowSelfExplanations.mockResolvedValue({ items: [doneItem(false)] })
     const wrapper = await mountUnit({ stage: 'explain' })

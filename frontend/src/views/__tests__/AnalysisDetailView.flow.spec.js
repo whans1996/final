@@ -224,6 +224,28 @@ describe('AnalysisDetailView 보조 도구·고르는 중 (UX-8 AC25·AC26)', ()
   })
 })
 
+describe('AnalysisDetailView 고르는 중 조회 실패 (UX-8 AC26)', () => {
+  it('AC26 고르는 중에 목록 조회가 한 번 실패해도 폴링을 이어 가 끝난 목록으로 바뀐다 (Codex P2)', async () => {
+    analysesApi.fetchFlowUnits
+      .mockResolvedValueOnce(
+        flowList({ status: 'RUNNING', units: [], summary: { total: 0, explained: 0 } }),
+      )
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500' }))
+      .mockResolvedValue(flowList())
+    analysesApi.fetchFullRun.mockResolvedValue({ status: 'RUNNING', phases: [] })
+    const { wrapper } = await mountDetail()
+    expect(wrapper.find('[data-state="flow-picking"]').exists()).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(3000)
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(3000)
+    await flushPromises()
+    expect(wrapper.find('[data-state="flow-picking"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-flow-unit]')).toHaveLength(2)
+    wrapper.unmount()
+  })
+})
+
 describe('AnalysisDetailView 되돌리기 (UX-8 AC27)', () => {
   it.each([
     ['ui=CLASSIC', () => flowList({ ui: 'CLASSIC' })],

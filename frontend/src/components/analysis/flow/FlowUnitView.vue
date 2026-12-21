@@ -46,6 +46,10 @@ async function load({ quiet = false } = {}) {
     const data = await fetchFlowUnit(props.analysisId, props.unitId, { signal: req.signal })
     if (!req.isCurrent()) return
     unit.value = data
+    // 주소에 단계가 없을 때 여는 단계는 처음 받은 nextStage로 한 번만 정한다.
+    // 첨삭 통과·면접 채점 뒤 진행을 다시 받아도 보던 단계(결과 화면)를 바꾸지 않는다 (Codex P1)
+    if (entryStage.value == null)
+      entryStage.value = data.checks?.available === false ? 'read' : stageOfNext(data.nextStage)
   } catch (e) {
     if (!req.isCurrent() || quiet) return
     if (['ANALYSIS_037', 'ANALYSIS_404'].includes(errorCode(e))) notFound.value = true
@@ -54,10 +58,12 @@ async function load({ quiet = false } = {}) {
     if (req.isCurrent()) loading.value = false
   }
 }
+const entryStage = ref(null)
 watch(
   () => [props.analysisId, props.unitId],
   () => {
     unit.value = null
+    entryStage.value = null
     load()
   },
   { immediate: true },
@@ -67,7 +73,7 @@ const readOnly = computed(() => unit.value?.checks?.available === false)
 const title = computed(() => flowTitle(unit.value))
 const current = computed(() => {
   if (isFlowStage(props.stage)) return props.stage
-  return readOnly.value ? 'read' : stageOfNext(unit.value?.nextStage)
+  return readOnly.value ? 'read' : (entryStage.value ?? stageOfNext(unit.value?.nextStage))
 })
 const locked = computed(() => readOnly.value && current.value !== 'read')
 const stageLabel = computed(() => FLOW_STAGES.find((s) => s.key === current.value)?.label ?? '')

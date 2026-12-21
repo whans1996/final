@@ -388,8 +388,11 @@ async function loadFlowList() {
     }
     return false
   } catch {
+    if (!req.isCurrent()) return false
+    // 고르는 중에 한 번 실패하면 멈추지 않고 다음 폴링에서 다시 받는다 (끝난 목록으로 넘어가게, Codex P2)
+    if (flowPicking.value) return true
     // AC27: 목록을 못 받으면 지금 화면 그대로 (탭)
-    if (req.isCurrent()) flowListFailed.value = true
+    flowListFailed.value = true
     return false
   }
 }

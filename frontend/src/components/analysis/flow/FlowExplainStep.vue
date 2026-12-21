@@ -7,6 +7,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { fetchFlowSelfExplanations, requestFlowSelfExplanation } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
+import { useAuthStore } from '@/stores/auth'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EvidenceLink from '@/components/analysis/EvidenceLink.vue'
@@ -27,14 +28,35 @@ const VERDICT = {
   WRONG: { label: '틀린 말', mark: '／', variant: 'strike', tone: 'pen' },
 }
 
-const text = ref('')
+// 쓰던 글은 sessionStorage vibenote.flowExplain.{회원 id}.{분석 id}.{흐름 id}에 두어, 읽기 단계로 코드를 다시 보러 갔다 와도 남는다 (Codex P2).
+// 제출에 성공하면 지운다
+const auth = useAuthStore()
+const draftKey = () =>
+  `vibenote.flowExplain.${auth.user?.id ?? 0}.${props.analysisId}.${props.unitId}`
+function readDraft() {
+  try {
+    return sessionStorage.getItem(draftKey()) ?? ''
+  } catch {
+    return ''
+  }
+}
+const text = ref(readDraft())
+watch(text, (value) => {
+  try {
+    if (value.trim()) sessionStorage.setItem(draftKey(), value)
+    else sessionStorage.removeItem(draftKey())
+  } catch {
+    // 저장소를 못 쓰면 초안만 남지 않는다
+  }
+})
 const sending = ref(false)
 const error = ref('')
 const loadError = ref('')
 const latest = ref(null)
 const loaded = ref(false)
 /** "다시 써 보기"를 누르면 지난 결과 대신 쓰는 칸을 보인다 */
-const rewriting = ref(false)
+// 쓰던 초안이 있으면 지난 결과 대신 쓰는 칸을 연다
+const rewriting = ref(text.value.trim() !== '')
 let waitingId = null
 
 const length = computed(() => [...text.value.trim()].length)
@@ -140,7 +162,7 @@ async function send() {
 
 function rewrite() {
   rewriting.value = true
-  text.value = latest.value?.text ?? ''
+  text.value = text.value || (latest.value?.text ?? '')
 }
 
 onMounted(() => polling.start())
@@ -150,8 +172,8 @@ watch(
     latest.value = null
     loaded.value = false
     waitingId = null
-    rewriting.value = false
-    text.value = ''
+    text.value = readDraft()
+    rewriting.value = text.value.trim() !== ''
     polling.start()
   },
 )
