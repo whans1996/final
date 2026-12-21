@@ -20,6 +20,14 @@
         WHERE analysis_id = #{analysisId} AND status NOT IN ('PENDING', 'RUNNING')
     </update>
 
+    <!-- UX-8a AC10: 흐름 단원만 다시 만든다 (다른 단계 진행은 phases에 그대로) -->
+    <update id="restartFlows">
+        UPDATE analysis_full_runs
+        SET status = 'PENDING', phase = NULL, phases = #{phases}, error_code = NULL, attempts = attempts + 1,
+            started_at = NULL, updated_at = #{now}
+        WHERE analysis_id = #{analysisId} AND status NOT IN ('PENDING', 'RUNNING')
+    </update>
+
     <update id="markRunning">
         UPDATE analysis_full_runs SET status = 'RUNNING', started_at = #{now}, updated_at = #{now}
         WHERE analysis_id = #{analysisId} AND attempts = #{attempt} AND status = 'PENDING'

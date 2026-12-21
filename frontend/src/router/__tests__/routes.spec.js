@@ -30,14 +30,21 @@ describe('routes (F-00b AC7)', () => {
     expect(routes.at(-1).name).toBe('not-found')
   })
 
-  it('NU-3 AC9 /review는 로그인이 필요한 복습 한 화면이고 학습 묶음의 "복습"(order 29)이다', () => {
+  it('NU-3 AC9·UX-8 AC41 /review는 로그인이 필요한 복습 한 화면이고 복습 묶음의 "오늘 복습"·"오답 노트"(?tab=wrong)다', () => {
     const review = routes.find((r) => r.name === 'today-review')
 
     expect(review.path).toBe('/review')
     expect(review.meta).toMatchObject({
       title: '복습',
       requiresAuth: true,
-      nav: { label: '복습', order: 29, show: 'user', group: 'learn', icon: 'RotateCcw' },
+      nav: {
+        label: '오늘 복습',
+        order: 30,
+        show: 'user',
+        group: 'review',
+        icon: 'RotateCcw',
+        extra: [{ label: '오답 노트', order: 31, query: { tab: 'wrong' }, icon: 'NotebookPen' }],
+      },
       navSection: 'review',
       tabs: { plans: '복습 계획', wrong: '오답 노트' },
     })

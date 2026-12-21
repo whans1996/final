@@ -5,8 +5,16 @@ import com.vibenote.analysis.concept.AnalysisConceptService;
 import com.vibenote.analysis.concept.ExpandedLink;
 import com.vibenote.analysis.concept.LinkedConcept;
 import com.vibenote.analysis.domain.Analysis;
+import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.ApiDetector;
+import com.vibenote.analysis.explain.ExplainProperties;
+import com.vibenote.analysis.explain.FileExplainer;
+import com.vibenote.analysis.explain.FileExplanation;
+import com.vibenote.analysis.flow.unit.FlowUnitGenerator;
+import com.vibenote.analysis.flow.unit.FlowUnitPicker;
+import com.vibenote.analysis.flow.unit.FlowUnitProperties;
+import com.vibenote.analysis.flow.unit.FlowUnitSaver;
 import com.vibenote.analysis.pipeline.Layer;
 import com.vibenote.analysis.qa.FullEmbedder;
 import com.vibenote.analysis.structure.AnalysisStructureResponse;
@@ -31,6 +39,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -45,8 +54,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 전체 파일 해설 작업 한 번 (AX-1 AC3~AC17, AC22~AC25). 분석이 DONE이 된 뒤 실행기에서 돈다: DIGEST(모든 코드 파일 요약) →
- * MODULE(모듈·층 요약) → ROUTE(요청 경로) → EXPAND(개념·퀴즈 보강) → EMBED(저장소 전체 임베딩, 쓸 수 없으면 SKIPPED).
+ * 전체 파일 해설 작업 한 번 (AX-1 AC3~AC17, AC22~AC25, UX-8a AC1·AC19). 분석이 DONE이 된 뒤 실행기에서 돈다: DIGEST(모든 코드
+ * 파일 요약) → MODULE(모듈·층 요약) → ROUTE(요청 경로) → FLOWS(흐름 단원) → EXPAND(개념·퀴즈 보강) → EMBED(저장소 전체 임베딩, 쓸 수
+ * 없으면 SKIPPED) → EXPLAIN(선별 밖 파일 자세한 해설, 상한까지). 주인이 흐름만 다시 만들면 FLOWS만 돈다 ({@link #runFlows}).
  *
  * <p>LLM은 트랜잭션 밖에서 부르고 결과만 짧은 트랜잭션으로 저장한다. 저장·진행률 갱신은 시작 때 읽은 실행 번호로만 한다 (watchdog·다시 채우기 뒤 늦게 끝난
  * 작업이 덮어쓰지 않게). 묶음 하나가 실패하면 그 묶음만 failed로 세고 계속하며(AC5), 하루 토큰 예산이 다 되면 멈추고 PARTIAL·LLM_BUDGET이다
@@ -71,6 +81,11 @@ public class FullAnalysisJob {
     private final QuizSaveService quizSaveService;
     private final FullEmbedder fullEmbedder;
     private final StructureAnalyzer structureAnalyzer;
+    private final FlowUnitGenerator flowUnitGenerator;
+    private final FlowUnitSaver flowUnitSaver;
+    private final FlowUnitProperties flowUnitProperties;
+    private final FileExplainer fileExplainer;
+    private final ExplainProperties explainProperties;
     private final FullRunProperties properties;
     private final LlmBudget budget;
     private final LlmModelNames modelNames;
@@ -90,6 +105,11 @@ public class FullAnalysisJob {
             QuizSaveService quizSaveService,
             FullEmbedder fullEmbedder,
             StructureProperties structureProperties,
+            FlowUnitGenerator flowUnitGenerator,
+            FlowUnitSaver flowUnitSaver,
+            FlowUnitProperties flowUnitProperties,
+            FileExplainer fileExplainer,
+            ExplainProperties explainProperties,
             FullRunProperties properties,
             LlmBudget budget,
             LlmModelNames modelNames,
@@ -113,6 +133,11 @@ public class FullAnalysisJob {
                         structureProperties.maxUnresolved(),
                         structureProperties.maxWorkSteps(),
                         Duration.ofSeconds(30));
+        this.flowUnitGenerator = flowUnitGenerator;
+        this.flowUnitSaver = flowUnitSaver;
+        this.flowUnitProperties = flowUnitProperties;
+        this.fileExplainer = fileExplainer;
+        this.explainProperties = explainProperties;
         this.properties = properties;
         this.budget = budget;
         this.modelNames = modelNames;
@@ -125,7 +150,13 @@ public class FullAnalysisJob {
         if (mapper.markRunning(analysisId, attempt, now()) != 1) {
             return;
         }
-        Run run = new Run(analysisId, attempt);
+        Run run = new Run(analysisId, attempt, null);
+        // 다시 채우기가 앞 실행의 끝난 FLOWS를 남겼으면 흐름 단원을 다시 만들지 않는다 (FullRunService#restartPhases).
+        // 첫 진행 저장(DIGEST)보다 먼저 넣어야 중간에 멈춰도 실행 행의 FLOWS DONE이 PENDING으로 덮이지 않는다
+        PhaseProgress keptFlows = doneFlows(analysisId);
+        if (keptFlows != null) {
+            run.put(keptFlows);
+        }
         try {
             Analysis analysis = analysisService.findForPipeline(analysisId);
             List<FullRunFile> files = mapper.findFiles(analysisId);
@@ -145,6 +176,12 @@ public class FullAnalysisJob {
             } else if (!run.budgetOut.get()) {
                 run.set(FullRunPhase.ROUTE, "SKIPPED", 0, 0, 0);
             }
+            // keptFlows가 있으면 위에서 넣은 앞 실행 진행을 그대로 둔다
+            if (keptFlows == null && !run.budgetOut.get() && properties.flows()) {
+                flows(run, ctx, analysis, files);
+            } else if (keptFlows == null && !run.budgetOut.get()) {
+                run.set(FullRunPhase.FLOWS, "SKIPPED", 0, 0, 0);
+            }
             if (!run.budgetOut.get() && properties.expand()) {
                 expand(run, ctx, analysis, files);
             } else if (!run.budgetOut.get()) {
@@ -154,6 +191,11 @@ public class FullAnalysisJob {
                 embed(run, analysis);
             } else if (!run.budgetOut.get()) {
                 run.set(FullRunPhase.EMBED, "SKIPPED", 0, 0, 0);
+            }
+            if (!run.budgetOut.get() && properties.explain().enabled()) {
+                explain(run, analysis, files);
+            } else if (!run.budgetOut.get()) {
+                run.set(FullRunPhase.EXPLAIN, "SKIPPED", 0, 0, 0);
             }
             String status;
             String errorCode = null;
@@ -181,6 +223,57 @@ public class FullAnalysisJob {
                 return;
             }
             log.warn("분석 {} 전체 파일 해설 실패", analysisId, e);
+            mapper.finish(
+                    analysisId,
+                    attempt,
+                    FullRunStatus.FAILED.name(),
+                    "FULL_RUN_500",
+                    run.json(),
+                    now());
+        }
+    }
+
+    /**
+     * 주인이 흐름 단원만 다시 만든다 (UX-8a AC10). 실행 행은 FLOWS만 PENDING으로 돌린 것이고 다른 단계 진행은 그대로 둔다. 끝나면 남은 단계 중
+     * 끝나지 않은 것이 있으면 PARTIAL이다.
+     */
+    public void runFlows(long analysisId, int attempt) {
+        if (mapper.markRunning(analysisId, attempt, now()) != 1) {
+            return;
+        }
+        Run run =
+                new Run(
+                        analysisId,
+                        attempt,
+                        mapper.findRun(analysisId).map(FullRunRow::phases).orElse(null));
+        try {
+            Analysis analysis = analysisService.findForPipeline(analysisId);
+            List<FullRunFile> files = mapper.findFiles(analysisId);
+            flows(run, context(analysis, files), analysis, files);
+            String status =
+                    !run.budgetOut.get() && run.failedTotal() == 0 && run.allEnded()
+                            ? FullRunStatus.DONE.name()
+                            : FullRunStatus.PARTIAL.name();
+            mapper.finish(
+                    analysisId,
+                    attempt,
+                    status,
+                    run.budgetOut.get() ? LLM_BUDGET : null,
+                    run.json(),
+                    now());
+        } catch (RuntimeException e) {
+            run.haltRunning();
+            if (run.budgetOut.get()) {
+                mapper.finish(
+                        analysisId,
+                        attempt,
+                        FullRunStatus.PARTIAL.name(),
+                        LLM_BUDGET,
+                        run.json(),
+                        now());
+                return;
+            }
+            log.warn("분석 {} 흐름 단원 다시 만들기 실패", analysisId, e);
             mapper.finish(
                     analysisId,
                     attempt,
@@ -469,6 +562,81 @@ public class FullAnalysisJob {
         run.progress(FullRunPhase.ROUTE, 0);
     }
 
+    // ── FLOWS (UX-8a AC1~AC8·AC17) ──
+
+    /** 실행 행에 저장된 FLOWS가 DONE이면 그 진행, 아니면 null. 첫 실행·다시 채우기 모두 실행 행은 이 실행이 쓴 단계 JSON이다. */
+    private PhaseProgress doneFlows(long analysisId) {
+        return mapper
+                .findRun(analysisId)
+                .map(FullRunRow::phases)
+                .map(FullRunJson::phases)
+                .orElse(List.of())
+                .stream()
+                .filter(p -> FullRunPhase.FLOWS.name().equals(p.phase()))
+                .filter(p -> "DONE".equals(p.status()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * 저장된 요청 경로에서 흐름 단원을 코드로 고르고(AC1~AC3) {@code flow_unit} 한 번으로 이름·문항·질문을 받아(AC4·AC5) 저장한다. 고를
+     * 흐름이 없으면 이전 흐름을 지우고 total=0으로 건너뛴다 (AC3).
+     */
+    private void flows(
+            Run run, DigestGenerator.Context ctx, Analysis analysis, List<FullRunFile> files) {
+        List<StaticRoute> routes =
+                mapper.findRoutes(run.analysisId).stream()
+                        .map(
+                                r ->
+                                        new StaticRoute(
+                                                r.method(),
+                                                r.path(),
+                                                FullRunJson.routeSteps(r.steps())))
+                        .toList();
+        List<StaticRoute> picked = FlowUnitPicker.pick(routes, flowUnitProperties.max());
+        Map<Long, String> contents = new HashMap<>();
+        // AC7과 같게 설정 파일은 값을 지운 본문 (예측 문항 코드·프롬프트)
+        files.forEach(f -> contents.put(f.id(), ConfigValueStripper.strip(f.path(), f.content())));
+        if (picked.isEmpty()) {
+            tx.executeWithoutResult(
+                    s -> {
+                        if (run.holdIfActive()) {
+                            flowUnitSaver.save(
+                                    run.analysisId,
+                                    new FlowUnitGenerator.Result(List.of(), false, 0, null),
+                                    Map.of());
+                        }
+                    });
+            run.set(FullRunPhase.FLOWS, "SKIPPED", 0, 0, 0);
+            run.progress(FullRunPhase.FLOWS, 0);
+            return;
+        }
+        int total = picked.size();
+        run.set(FullRunPhase.FLOWS, "RUNNING", 0, total, 0);
+        run.progress(FullRunPhase.FLOWS, 0);
+        FlowUnitGenerator.Result result =
+                flowUnitGenerator.generate(
+                        new FlowUnitGenerator.Input(
+                                run.analysisId,
+                                analysis.getUserId(),
+                                ctx.projectName(),
+                                ctx.stack(),
+                                analysis.getLevel(),
+                                ctx.knownNames()),
+                        picked,
+                        contents,
+                        ex -> budgetCheck(run, ex));
+        tx.executeWithoutResult(
+                s -> {
+                    if (run.holdIfActive()) {
+                        flowUnitSaver.save(run.analysisId, result, contents);
+                    }
+                });
+        int failed = (int) result.flows().stream().filter(g -> g.draft() == null).count();
+        run.set(FullRunPhase.FLOWS, phaseStatus(run, failed), total - failed, total, failed);
+        run.progress(FullRunPhase.FLOWS, result.tokens());
+    }
+
     // ── EXPAND (AC28·AC29) ──
 
     /**
@@ -621,6 +789,109 @@ public class FullAnalysisJob {
         run.progress(FullRunPhase.EMBED, 0);
     }
 
+    // ── EXPLAIN (UX-8a AC19) ──
+
+    /**
+     * 선별 밖 코드 파일에 기존 파일 해설(F-28b와 같은 저장)을 중요도 순으로 만든다. 파일 수 {@code max-files}·토큰 {@code max-tokens}
+     * 중 먼저 닿는 쪽에서 멈추고, 상한으로 못 한 파일 수는 {@code capped}에 적는다 (실패가 아니다). 하루 토큰 예산은 공급자 호출 앞에서 그대로 먼저
+     * 본다.
+     */
+    private void explain(Run run, Analysis analysis, List<FullRunFile> files) {
+        FullRunProperties.Explain cfg = properties.explain();
+        Map<Long, FullRunFile> byId = new HashMap<>();
+        files.forEach(f -> byId.put(f.id(), f));
+        List<FullRunFile> targets =
+                analysisService.findExplainTargetIds(run.analysisId).stream()
+                        .map(byId::get)
+                        .filter(Objects::nonNull)
+                        .toList();
+        int total = targets.size();
+        run.set(FullRunPhase.EXPLAIN, "RUNNING", 0, total, 0);
+        run.progress(FullRunPhase.EXPLAIN, 0);
+        if (total == 0) {
+            run.set(FullRunPhase.EXPLAIN, "DONE", 0, 0, 0);
+            run.progress(FullRunPhase.EXPLAIN, 0);
+            return;
+        }
+        AnalysisDetail detail = analysisService.findDetailForPipeline(run.analysisId);
+        String overview =
+                detail.getOverview() == null || detail.getOverview().summary() == null
+                        ? ""
+                        : detail.getOverview().summary();
+        int limit = Math.min(total, Math.max(0, cfg.maxFiles()));
+        int size = Math.max(1, explainProperties.batchSize());
+        int done = 0;
+        int failed = 0;
+        long used = 0;
+        int next = 0;
+        boolean halted = false;
+        while (next < limit) {
+            if (run.budgetOut.get() || run.stopped.get()) {
+                halted = true;
+                break;
+            }
+            if (used >= cfg.maxTokens()) {
+                break;
+            }
+            List<FullRunFile> batch = targets.subList(next, Math.min(limit, next + size));
+            long estimate = estimateTokens(batch);
+            List<FileExplanation> out;
+            try {
+                out =
+                        fileExplainer.explain(
+                                detail,
+                                overview,
+                                detail.getOverview() == null
+                                        ? null
+                                        : detail.getOverview().metaphor(),
+                                batch.stream().map(FullAnalysisJob::analysisFile).toList());
+            } catch (RuntimeException e) {
+                budgetCheck(run, e);
+                out = List.of();
+            }
+            // 파일 해설기는 예산 소진(LLM_503)도 빈 결과로 바꾼다. 덜 받았으면 예산을 직접 보고 남은 묶음을 멈춘다 (AC19 = AX-1 AC17 그대로)
+            if (out.size() < batch.size() && !budget.available()) {
+                run.budgetOut.set(true);
+            }
+            List<FileExplanation> saved = out;
+            if (!saved.isEmpty()) {
+                tx.executeWithoutResult(
+                        s -> {
+                            if (run.holdIfActive()) {
+                                analysisService.saveFullRunExplanations(run.analysisId, saved);
+                            }
+                        });
+            }
+            done += out.size();
+            failed += batch.size() - out.size();
+            used += estimate;
+            next += batch.size();
+            run.set(FullRunPhase.EXPLAIN, "RUNNING", done, total, failed);
+            run.progress(FullRunPhase.EXPLAIN, estimate);
+        }
+        int capped = 0;
+        if (halted) {
+            failed += total - next;
+        } else {
+            capped = total - next;
+        }
+        run.setCapped(FullRunPhase.EXPLAIN, phaseStatus(run, failed), done, total, failed, capped);
+        run.progress(FullRunPhase.EXPLAIN, 0);
+    }
+
+    /**
+     * EXPLAIN 묶음 하나의 토큰 추정 (입력 + 출력). 파일 해설기는 응답 토큰 수를 돌려주지 않아 상한은 추정으로 센다: 템플릿 1,500 + 파일마다 (본문 글자
+     * 수 상한까지 ÷ 2) + 출력 800.
+     */
+    static long estimateTokens(List<FullRunFile> batch) {
+        long tokens = 1500;
+        for (FullRunFile f : batch) {
+            int chars = f.content() == null ? 0 : f.content().length();
+            tokens += Math.min(chars, 6000) / 2 + 800;
+        }
+        return tokens;
+    }
+
     private static AnalysisFile analysisFile(FullRunFile f) {
         AnalysisFile a = new AnalysisFile();
         a.setId(f.id());
@@ -666,12 +937,40 @@ public class FullAnalysisJob {
                 new java.util.EnumMap<>(FullRunPhase.class);
         private final AtomicLong pendingTokens = new AtomicLong();
 
-        Run(long analysisId, int attempt) {
+        /**
+         * @param previous 앞 실행의 단계 JSON (흐름만 다시 만들 때, UX-8a AC10). null이면 모두 PENDING
+         */
+        Run(long analysisId, int attempt, String previous) {
             this.analysisId = analysisId;
             this.attempt = attempt;
             for (FullRunPhase p : FullRunPhase.values()) {
-                phases.put(p, PhaseProgress.pending(p));
+                // 흐름만 다시 만들 때 앞 실행에 없던 단계(UX-8 전 실행의 FLOWS·EXPLAIN)는 건너뛴 것으로 본다
+                phases.put(
+                        p,
+                        previous == null
+                                ? PhaseProgress.pending(p)
+                                : new PhaseProgress(p.name(), "SKIPPED", 0, 0, 0));
             }
+            for (PhaseProgress p : FullRunJson.phases(previous)) {
+                try {
+                    phases.put(FullRunPhase.valueOf(p.phase()), p);
+                } catch (IllegalArgumentException e) {
+                    // 모르는 단계 이름은 버린다
+                }
+            }
+        }
+
+        synchronized void setCapped(
+                FullRunPhase phase, String status, int done, int total, int failed, int capped) {
+            phases.put(phase, new PhaseProgress(phase.name(), status, done, total, failed, capped));
+        }
+
+        /** 끝나지 않은(PENDING·RUNNING·PARTIAL) 단계가 없다. */
+        synchronized boolean allEnded() {
+            return phases.values().stream()
+                    .map(PhaseProgress::status)
+                    .noneMatch(
+                            s -> s.equals("PENDING") || s.equals("RUNNING") || s.equals("PARTIAL"));
         }
 
         /**
@@ -684,6 +983,10 @@ public class FullAnalysisJob {
             }
             stopped.set(true);
             return false;
+        }
+
+        synchronized void put(PhaseProgress progress) {
+            phases.put(FullRunPhase.valueOf(progress.phase()), progress);
         }
 
         synchronized void set(FullRunPhase phase, String status, int done, int total, int failed) {

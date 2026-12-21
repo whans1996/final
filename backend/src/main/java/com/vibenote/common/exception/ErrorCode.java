@@ -146,7 +146,13 @@ public enum ErrorCode {
     /** 전체 파일 해설은 분석이 DONE이어야 시작·다시 채울 수 있음 (AX-1 3절 POST /full-run). */
     ANALYSIS_033(HttpStatus.CONFLICT, "분석이 끝난 뒤에 할 수 있습니다 (모든 파일 해설·파일 단위 내 말로 설명)."),
     /** 전체 파일 해설이 이미 PENDING·RUNNING (AX-1 3절 POST /full-run). */
-    ANALYSIS_034(HttpStatus.CONFLICT, "모든 파일 해설을 이미 채우고 있습니다."),
+    ANALYSIS_034(HttpStatus.CONFLICT, "전체 분석 작업이 이미 진행 중입니다."),
+    /** 흐름 단원이 이미 다 만들어짐 (UX-8a AC10 POST /flow-units). */
+    ANALYSIS_035(HttpStatus.CONFLICT, "흐름 단원을 이미 만들었습니다."),
+    /** 요청 경로(ROUTE)가 아직 없어 흐름 단원을 만들 수 없음 (UX-8a AC10). */
+    ANALYSIS_036(HttpStatus.CONFLICT, "요청 경로를 다 찾은 뒤에 흐름 단원을 만들 수 있습니다."),
+    /** 없는·볼 수 없는 흐름 단원 (UX-8a 3.3절). */
+    ANALYSIS_037(HttpStatus.NOT_FOUND, "흐름 단원을 찾을 수 없습니다."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */

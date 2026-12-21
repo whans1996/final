@@ -171,7 +171,22 @@ class FullRunIntegrationTest extends IntegrationTestBase {
                 job,
                 analysisService,
                 new FullRunProperties(
-                        true, true, true, true, true, true, 10, 6000, 20, 5, 8, 4, 1_000_000, 5),
+                        true,
+                        true,
+                        true,
+                        true,
+                        true,
+                        true,
+                        10,
+                        6000,
+                        20,
+                        5,
+                        8,
+                        4,
+                        1_000_000,
+                        5,
+                        true,
+                        FullRunProperties.Explain.DEFAULT),
                 new SyncTaskExecutor(),
                 clock);
     }
@@ -215,8 +230,12 @@ class FullRunIntegrationTest extends IntegrationTestBase {
         perform(get("/api/analyses/{id}/full-run", id), me)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DONE"))
-                .andExpect(jsonPath("$.phases.length()").value(5))
+                // UX-8a spec 3.8: FLOWS·EXPLAIN이 더해져 7단계
+                // (DIGEST·MODULE·ROUTE·FLOWS·EXPAND·EMBED·EXPLAIN)
+                .andExpect(jsonPath("$.phases.length()").value(7))
                 .andExpect(jsonPath("$.phases[0].phase").value("DIGEST"))
+                .andExpect(jsonPath("$.phases[3].phase").value("FLOWS"))
+                .andExpect(jsonPath("$.phases[6].phase").value("EXPLAIN"))
                 .andExpect(jsonPath("$.phases[0].done").value(5))
                 .andExpect(jsonPath("$.phases[0].total").value(5))
                 .andExpect(jsonPath("$.phases[2].status").value("SKIPPED"))

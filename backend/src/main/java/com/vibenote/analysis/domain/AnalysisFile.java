@@ -30,6 +30,8 @@ public class AnalysisFile {
     private String commonMisconception;
     private boolean explanationReused;
     private String explainStatus;
+    // UX-8a AC19: 전체 실행 EXPLAIN이 만든 해설이면 FULL_RUN, 그 밖에는 null
+    private String explainSource;
 
     /** 원문 길이(UTF-16 단위, {@code String.length()}와 같음). 선별 파일 목록에서만 채운다 (WP-4 AC18). */
     private Integer contentLength;
@@ -77,6 +79,14 @@ public class AnalysisFile {
 
     public void setExplainStatus(String explainStatus) {
         this.explainStatus = explainStatus;
+    }
+
+    public String getExplainSource() {
+        return explainSource;
+    }
+
+    public void setExplainSource(String explainSource) {
+        this.explainSource = explainSource;
     }
 
     public boolean isSelected() {

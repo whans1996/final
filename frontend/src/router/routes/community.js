@@ -8,7 +8,8 @@ export default [
     component: () => import('@/views/community/PostListView.vue'),
     meta: {
       title: '커뮤니티',
-      nav: { label: '커뮤니티', order: 6, show: 'all', group: 'together', icon: 'MessagesSquare' },
+      // UX-8 AC41·AC44: 둘러보기 묶음 = 커뮤니티 · 공개 분석 · 소식 · 챌린지 (비회원은 소식 없음)
+      nav: { label: '커뮤니티', order: 50, show: 'all', group: 'explore', icon: 'MessagesSquare' },
       navSection: 'community',
       sectionTabs: 'community',
     },
@@ -45,14 +46,8 @@ export default [
     component: () => import('@/views/showcase/ShowcaseView.vue'),
     meta: {
       title: '공개 분석',
-      // 비회원 윗메뉴에만 (NU-3 AC7). 회원은 커뮤니티 탭 줄의 "공개 분석"으로 온다
-      nav: {
-        label: '공개 분석',
-        order: 6.5,
-        show: 'all',
-        guestGroup: 'together',
-        icon: 'LayoutGrid',
-      },
+      // UX-8 AC41: 회원·비회원 모두 둘러보기 묶음 (커뮤니티 탭 줄에도 남는다)
+      nav: { label: '공개 분석', order: 51, show: 'all', group: 'explore', icon: 'LayoutGrid' },
       navSection: 'community',
       sectionTabs: 'community',
     },
@@ -66,7 +61,7 @@ export default [
       // UX-1 (AU-1 AC58): 화면 이름은 묶음 탭과 같은 "소식"
       title: '소식',
       requiresAuth: true,
-      nav: { label: '소식', order: 7, show: 'user', icon: 'Rss' },
+      nav: { label: '소식', order: 52, show: 'user', group: 'explore', icon: 'Rss' },
       navSection: 'community',
       sectionTabs: 'community',
       tabs: { people: '사람 찾기' },

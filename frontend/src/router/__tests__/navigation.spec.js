@@ -277,11 +277,12 @@ describe('ChunkReloadNotice (WP-12b AC16)', () => {
 })
 
 describe('탭 제목 (WP-12b AC14)', () => {
-  it('AC14 meta.title이 있으면 "{제목} · 왜이코드", 없으면 nav.label, 둘 다 없거나 빈 문자열이면 왜이코드', () => {
+  it('AC14 meta.title이 있으면 "{제목} · 왜이코드", 없으면 nav.label, 둘 다 없거나 빈 문자열이면 왜이코드 + 한 줄 문구(UX-8 AC46)', () => {
     expect(routeTitle({ meta: { title: '복습' } })).toBe('복습 · 왜이코드')
     expect(routeTitle({ meta: { nav: { label: '팀' } } })).toBe('팀 · 왜이코드')
-    expect(routeTitle({ meta: { title: '' } })).toBe('왜이코드')
-    expect(routeTitle({ meta: {} })).toBe('왜이코드')
+    const landing = '왜이코드 · AI가 만든 내 프로젝트, 면접에서 설명할 수 있게'
+    expect(routeTitle({ meta: { title: '' } })).toBe(landing)
+    expect(routeTitle({ meta: {} })).toBe(landing)
   })
 })
 

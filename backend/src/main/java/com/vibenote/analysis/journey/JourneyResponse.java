@@ -58,6 +58,7 @@ public record JourneyResponse(
                                 "CONCEPT",
                                 "QUIZ",
                                 "INTERVIEW",
+                                "FLOW_UNIT",
                                 "DONE"
                             },
                             example = "FILE")
@@ -71,5 +72,24 @@ public record JourneyResponse(
                             nullable = true,
                             description = "대상 이름 (파일 경로·카드 이름)",
                             example = "src/api/study.js")
-                    String name) {}
+                    String name,
+            @Schema(nullable = true, description = "FLOW_UNIT의 흐름 ID (UX-8a AC20)", example = "42")
+                    Long unitId,
+            @Schema(nullable = true, description = "FLOW_UNIT의 흐름 이름", example = "할 일 추가")
+                    String title,
+            @Schema(
+                            nullable = true,
+                            description = "FLOW_UNIT의 처음 안 끝난 단계",
+                            allowableValues = {"READ", "CHECK", "EXPLAIN", "INTERVIEW"},
+                            example = "CHECK")
+                    String stage) {
+
+        public Next(String kind, Long targetId, String name) {
+            this(kind, targetId, name, null, null, null);
+        }
+
+        static Next flowUnit(long unitId, String title, String stage) {
+            return new Next("FLOW_UNIT", null, null, unitId, title, stage);
+        }
+    }
 }

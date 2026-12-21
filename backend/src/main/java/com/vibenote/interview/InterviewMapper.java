@@ -49,6 +49,17 @@ public interface InterviewMapper {
     /** 지금 묶음을 보관한다 (#460, 지우지 않는다). */
     int archiveQuestions(@Param("interviewId") long interviewId, @Param("now") LocalDateTime now);
 
+    /** 흐름 질문만 붙은 면접(NONE)을 처음 만들기(PENDING)로 (UX-8a AC18). 바꿨으면 1. */
+    int startFirst(@Param("id") long id, @Param("now") LocalDateTime now);
+
+    /** 흐름 면접 질문 (묶음 번호 0, UX-8a AC17). questions가 비면 부르지 않는다. */
+    void insertFlowQuestions(
+            @Param("interviewId") long interviewId,
+            @Param("questions") List<FlowInterviewQuestion> questions);
+
+    /** 흐름 질문 다음 번호. */
+    int nextFlowNo(long interviewId);
+
     /** 다음 묶음 번호 (면접 행을 잠근 트랜잭션 안에서 부른다). */
     int nextGeneration(long interviewId);
 

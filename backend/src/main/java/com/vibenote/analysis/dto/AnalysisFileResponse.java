@@ -74,7 +74,13 @@ public record AnalysisFileResponse(
                         description = "AI가 읽은 앞부분 글자 수 (WP-4 C3). truncated가 아니면 null",
                         example = "6000",
                         nullable = true)
-                Integer aiReadChars) {
+                Integer aiReadChars,
+        @Schema(
+                        description =
+                                "해설 출처 (UX-8a AC19). 전체 실행이 만든 선별 밖 파일 해설이면 FULL_RUN, 그 밖에는 null",
+                        nullable = true,
+                        allowableValues = {"FULL_RUN"})
+                String explanationSource) {
 
     /**
      * @param maxFileChars 파일당 프롬프트 상한 ({@code explain.max-file-chars}, WP-4 AC18)
@@ -93,6 +99,7 @@ public record AnalysisFileResponse(
                 f.isSelected(),
                 f.getExplainStatus(),
                 truncated,
-                truncated ? maxFileChars : null);
+                truncated ? maxFileChars : null,
+                f.getExplainSource());
     }
 }

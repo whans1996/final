@@ -51,7 +51,7 @@ public record QuizResultItem(
                         description =
                                 "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
                         example = "MCQ",
-                        allowableValues = {"MCQ", "OX", "CODE_BLANK"})
+                        allowableValues = {"MCQ", "OX", "CODE_BLANK", "PREDICT_NEXT"})
                 QuestionType type,
         @Schema(description = "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null", nullable = true)
                 String code,
@@ -60,4 +60,14 @@ public record QuizResultItem(
                         description =
                                 "문항 근거의 내 코드 위치 (NU-3 AC1). 근거가 없거나 경로가 분석 파일에 없으면 null, 인용을 원문에서"
                                         + " 못 찾으면 줄만 null")
-                QuizEvidenceResponse evidence) {}
+                QuizEvidenceResponse evidence,
+        @Schema(
+                        nullable = true,
+                        description = "흐름 확인 문항이면 그 흐름 ID (UX-8a). 그 밖에는 null",
+                        example = "42")
+                Long flowUnitId,
+        @Schema(
+                        nullable = true,
+                        description = "틀리면 돌아갈 흐름 단계 순서 (UX-8a). 그 밖에는 null",
+                        example = "2")
+                Integer stepOrder) {}

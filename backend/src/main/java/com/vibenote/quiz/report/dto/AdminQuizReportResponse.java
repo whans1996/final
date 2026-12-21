@@ -15,7 +15,7 @@ public record AdminQuizReportResponse(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "문항 유형",
-                        allowableValues = {"MCQ", "OX", "CODE_BLANK"},
+                        allowableValues = {"MCQ", "OX", "CODE_BLANK", "PREDICT_NEXT"},
                         example = "OX")
                 String type,
         @Schema(

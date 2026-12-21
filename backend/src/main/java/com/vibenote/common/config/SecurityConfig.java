@@ -77,6 +77,8 @@ public class SecurityConfig {
         "/api/analyses/{id:\\d+}/routes", // AX-1 AC24 모든 요청 경로
         "/api/analyses/{id:\\d+}/levels", // WP-6 수준 상태. POST·DELETE /levels/{level}은 인증 필요
         "/api/analyses/{id:\\d+}/explanations", // WP-6 수준별 설명
+        "/api/analyses/{id:\\d+}/flow-units", // UX-8a AC9 흐름 단원 목록. POST(만들기)는 인증 필요
+        "/api/analyses/{id:\\d+}/flow-units/{unitId:\\d+}", // UX-8a AC11 흐름 단원 상세 (비주인은 읽기 단계만)
         "/api/analyses/{id:\\d+}/search", // WP-11 K3 코드 검색 (주인은 인덱스 전체, 그 밖은 선정 파일만)
         "/api/share-links/current", // WP-1 P11 비밀 링크 확인. 토큰은 X-Share-Token 헤더로만 받는다
         "/api/samples", // WP-4 B3·P1 샘플 체험 목록 (설정 ID 중 공개·DONE만)

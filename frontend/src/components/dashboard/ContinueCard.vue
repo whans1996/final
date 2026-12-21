@@ -27,10 +27,19 @@ const item = computed(() => {
     : null
   if (action) {
     const step = journeyStep(props.journey)
+    const next = props.journey.next
+    // UX-8 AC48: 다음 할 일이 흐름 단원이면 분석 전체 단계(읽기·정리하기…) 대신 지금 흐름 이름을 보인다
+    const flowWhat =
+      next?.kind === 'FLOW_UNIT'
+        ? next.title
+          ? `지금 흐름: ${next.title}`
+          : '다음 흐름을 따라가 볼까요?'
+        : null
     return {
       kind: 'journey',
       title: props.title || '최근 분석',
-      what: step?.key === 'done' ? '네 단계를 다 했어요' : `지금 단계: ${step?.label}`,
+      what:
+        flowWhat ?? (step?.key === 'done' ? '네 단계를 다 했어요' : `지금 단계: ${step?.label}`),
       to: action.to,
       action: action.label,
     }

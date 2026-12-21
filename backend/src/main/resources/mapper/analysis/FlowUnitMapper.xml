@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- UX-8a 흐름 단원 (V77). steps JSON은 문자열로 읽고 쓴다 (FlowUnitJson) -->
+<mapper namespace="com.vibenote.analysis.flow.unit.FlowUnitMapper">
+
+    <sql id="unitColumns">
+        id, analysis_id, no, method, path, title, one_line, steps, grounded, prompt_version, model, created_at
+    </sql>
+
+    <select id="findUnits" resultType="com.vibenote.analysis.flow.unit.FlowUnitRow">
+        SELECT <include refid="unitColumns"/> FROM analysis_flow_units WHERE analysis_id = #{analysisId} ORDER BY no
+    </select>
+
+    <select id="findUnit" resultType="com.vibenote.analysis.flow.unit.FlowUnitRow">
+        SELECT <include refid="unitColumns"/> FROM analysis_flow_units WHERE analysis_id = #{analysisId} AND id = #{unitId}
+    </select>
+
+    <insert id="insertUnit" useGeneratedKeys="true" keyProperty="u.id" keyColumn="id">
+        INSERT INTO analysis_flow_units (analysis_id, no, method, path, title, one_line, steps, grounded, prompt_version, model,
+                                         created_at)
+        VALUES (#{u.analysisId}, #{u.no}, #{u.method}, #{u.path}, #{u.title}, #{u.oneLine}, #{u.steps}, #{u.grounded},
+                #{u.promptVersion}, #{u.model}, #{u.createdAt})
+    </insert>
+
+    <!-- 다시 만들기(AC10 PARTIAL): 문항·질문·읽음은 FK CASCADE, 흐름 내 말로 설명은 SET NULL(하루 한도 유지) -->
+    <delete id="deleteUnits">
+        DELETE FROM analysis_flow_units WHERE analysis_id = #{analysisId}
+    </delete>
+
+    <!-- 분석 삭제: 요청 경로처럼 코드 위치·문장을 지운다. 행을 지우면 FLOW 문항과 그 풀이(정답률 집계)가 CASCADE로 사라진다 -->
+    <update id="clearUnits">
+        UPDATE analysis_flow_units SET steps = JSON_ARRAY(), one_line = NULL WHERE analysis_id = #{analysisId}
+    </update>
+
+    <!-- AC12: 본인 읽음 표시 (멱등) -->
+    <insert id="markRead">
+        INSERT INTO flow_unit_reads (user_id, flow_unit_id, read_at) VALUES (#{userId}, #{unitId}, #{now})
+        ON DUPLICATE KEY UPDATE read_at = read_at
+    </insert>
+
+    <delete id="unmarkRead">
+        DELETE FROM flow_unit_reads WHERE user_id = #{userId} AND flow_unit_id = #{unitId}
+    </delete>
+
+    <select id="findReadUnitIds" resultType="long">
+        SELECT r.flow_unit_id FROM flow_unit_reads r
+        JOIN analysis_flow_units u ON u.id = r.flow_unit_id
+        WHERE u.analysis_id = #{analysisId} AND r.user_id = #{userId}
+    </select>
+
+    <resultMap id="check" type="com.vibenote.analysis.flow.unit.FlowCheckRow">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="quiz_id" javaType="_long"/>
+            <arg column="flow_unit_id" javaType="_long"/>
+            <arg column="step_order" javaType="java.lang.Integer"/>
+            <arg column="type" javaType="java.lang.String"/>
+            <arg column="question" javaType="java.lang.String"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="choices" javaType="[Ljava.lang.String;"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="last_correct" javaType="java.lang.Boolean"/>
+        </constructor>
+    </resultMap>
+
+    <!--
+      AC11·AC13: 흐름 확인 문항과 이 회원의 마지막 답 (풀이 시각 → 답 id 순으로 가장 나중 것). userId가 null(비회원)이면 last_correct는 null.
+      숨긴 문항(hidden_at)은 뺀다
+    -->
+    <select id="findChecks" resultMap="check">
+        SELECT q.id, q.quiz_id, q.flow_unit_id, q.step_order, q.type, q.question, q.code, q.choices,
+               (SELECT a.is_correct FROM quiz_answers a JOIN quiz_attempts t ON t.id = a.attempt_id
+                WHERE a.question_id = q.id AND t.user_id = #{userId}
+                ORDER BY t.created_at DESC, a.id DESC LIMIT 1) AS last_correct
+        FROM quiz_questions q
+        JOIN analysis_flow_units u ON u.id = q.flow_unit_id
+        WHERE u.analysis_id = #{analysisId} AND q.hidden_at IS NULL
+          <if test="unitId != null">AND q.flow_unit_id = #{unitId}</if>
+        ORDER BY q.flow_unit_id, q.id
+    </select>
+
+    <resultMap id="interview" type="com.vibenote.analysis.flow.unit.FlowInterviewRow">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="flow_unit_id" javaType="_long"/>
+            <arg column="question" javaType="java.lang.String"/>
+            <arg column="step_orders" javaType="java.lang.String"/>
+            <arg column="last_grade" javaType="java.lang.String"/>
+            <arg column="answered" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <!-- AC11·AC13: 흐름 면접 질문, 내 마지막 원래 답 등급(DONE), 내 원래 답(DONE) 수. 꼬리 답은 세지 않는다 -->
+    <select id="findInterview" resultMap="interview">
+        SELECT q.id, q.flow_unit_id, q.question, q.step_orders,
+               (SELECT a.grade FROM interview_answers a
+                WHERE a.question_id = q.id AND a.user_id = #{userId} AND a.status = 'DONE'
+                  AND a.follow_up_of IS NULL AND a.follow_up_no IS NULL
+                ORDER BY a.id DESC LIMIT 1) AS last_grade,
+               (SELECT COUNT(*) FROM interview_answers a
+                WHERE a.question_id = q.id AND a.user_id = #{userId} AND a.status = 'DONE'
+                  AND a.follow_up_of IS NULL AND a.follow_up_no IS NULL) AS answered
+        FROM interview_questions q
+        JOIN analysis_flow_units u ON u.id = q.flow_unit_id
+        WHERE u.analysis_id = #{analysisId} AND q.archived_at IS NULL
+          <if test="unitId != null">AND q.flow_unit_id = #{unitId}</if>
+        ORDER BY q.flow_unit_id, q.no
+    </select>
+
+    <select id="findProjectName" resultType="string">
+        SELECT project_name FROM analyses WHERE id = #{analysisId}
+    </select>
+
+    <!-- AC13: 통과한(passed) 내 흐름 설명이 하나라도 있는 흐름 (지운 것은 빼고) -->
+    <select id="findExplainedUnitIds" resultType="long">
+        SELECT DISTINCT s.flow_unit_id FROM self_explanations s
+        JOIN analysis_flow_units u ON u.id = s.flow_unit_id
+        WHERE u.analysis_id = #{analysisId} AND s.user_id = #{userId} AND s.status = 'DONE' AND s.passed = 1
+          AND s.deleted_at IS NULL
+    </select>
+</mapper>

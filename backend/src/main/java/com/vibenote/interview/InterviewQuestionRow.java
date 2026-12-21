@@ -20,6 +20,28 @@ public class InterviewQuestionRow {
     /** 꼬리 질문 (AU-1 AC41). 옛 행은 null */
     private InterviewFollowUp[] followUps;
 
+    /** 흐름 면접 질문이면 그 흐름 단원 (UX-8a AC17). 아니면 null */
+    private Long flowUnitId;
+
+    /** 흐름 면접 질문이 다루는 단계 순서 (UX-8a AC17). 아니면 null */
+    private Integer[] stepOrders;
+
+    public Long getFlowUnitId() {
+        return flowUnitId;
+    }
+
+    public void setFlowUnitId(Long flowUnitId) {
+        this.flowUnitId = flowUnitId;
+    }
+
+    public Integer[] getStepOrders() {
+        return stepOrders;
+    }
+
+    public void setStepOrders(Integer[] stepOrders) {
+        this.stepOrders = stepOrders;
+    }
+
     public InterviewQuestionType getType() {
         return type;
     }
