@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-22 06:54 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1-relay
+갱신: 2026-12-22 06:58 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1-relay
 
 ## 현재 기능
 
@@ -12,7 +12,7 @@
 ## 진행 (머지됨: #576 계획, #584 FR-1a squash, #592 FR-1d 머지 커밋)
 
 - [~] #588 FR-1g `feature/FR-1g-dashboard`(레인 fr-1g): Codex ✅, FR-1d 병합 충돌(spec 하나) 해결 → push 필요
-- [~] #593 FR-1c `feature/FR-1c-chat-rag`(fr-1c): FR-1d 병합 해결(custom_unit=develop, qa_coach=FR-1c), push 중/후 CI 확인
+- [~] #593 FR-1c `feature/FR-1c-chat-rag`(fr-1c, wip ddb7cff0): FR-1d 병합 해결, CI 확인 → Codex STALE이면 `codex-review.mjs 593 --request --wait --status`
 - [~] FR-1h `feature/FR-1h-team-authors`(fr-1h): 구현·리뷰 반영·develop 병합 끝, **PR 전** (V80)
 - [~] #595 FR-1e `feature/FR-1e-interview-match`(fr-1e): develop 병합 해결, push 전체 검증 → Codex 재리뷰 필요 (V82)
 - [~] FR-1f `feature/FR-1f-cover-job-news`(fr-1e, FR-1e 위): AC72·73 끝, V83·뉴스 BE 진행 중
