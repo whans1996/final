@@ -95,12 +95,9 @@ onBeforeUnmount(() => clearTimeout(timer))
 </template>
 
 <style scoped>
-/* 코드 하이라이트는 토큰으로 안 되어 scoped 예외 (frontend/CLAUDE.md). 색은 Shiki 토큰 변수를 .dark에서 바꿔 쓴다 */
+/* 코드 하이라이트는 토큰으로 안 되어 scoped 예외 (frontend/CLAUDE.md).
+   UX-9: 코드 상자 바탕이 모드와 상관없이 밤 색이라 구문 색도 늘 Shiki 어두운 테마를 쓴다 (Codex #572) */
 .code-token {
-  color: var(--shiki-light);
-}
-
-:root.dark .code-token {
   color: var(--shiki-dark);
 }
 </style>

@@ -134,11 +134,7 @@
   --vn-shadow-2: 0 0 0 1px var(--vn-border-input);
 
   --vn-ink: #f4f1ea;
-  --vn-lav: #3a3158;
-  --vn-peach: #4a3322;
-  --vn-mint: #173d31;
-  --vn-sky: #1d3352;
-  --vn-pink: #4a2230;
+  /* 파스텔(lav·peach·mint·sky·pink)은 다크에서도 밝게 둔다: 그 위 글자는 늘 잉크(on-yel)라 어둡게 바꾸면 읽히지 않는다 (Codex #572) */
   --vn-shadow-sticker: 4px 4px 0 #000000;
 }
 

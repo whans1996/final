@@ -137,7 +137,7 @@ const INPUT =
     <main id="main" tabindex="-1" class="grid min-h-screen outline-none lg:grid-cols-[420px_1fr]">
       <div
         data-role="auth-art"
-        class="flex flex-col gap-5 px-4 pt-8 sm:px-8 lg:gap-7 lg:pt-14 lg:pb-12 lg:pl-16"
+        class="relative flex flex-col gap-5 overflow-hidden bg-night px-4 pt-8 pb-8 text-night-text sm:px-8 lg:gap-7 lg:pt-14 lg:pb-12 lg:pl-16"
       >
         <RouterLink
           to="/"
