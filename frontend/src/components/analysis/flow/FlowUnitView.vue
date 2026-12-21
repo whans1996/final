@@ -1,0 +1,224 @@
+<script setup>
+// UX-8 AC28~AC34 흐름 하나 (?flow={unitId}): 위에 진행 표시 읽기 → 확인 → 내 말로 → 면접, 아래에 지금 단계 내용 하나만.
+// 지금 단계·읽는 단계는 부모가 주소(?stage=·?step=)에 두어 뒤로 가기·새로 고침에도 남는다 (stage·step, navigate 이벤트).
+// 주소에 단계가 없으면 흐름의 nextStage(처음 안 끝난 단계)로 연다. AC33: 비주인(checks.available=false)은 읽기만 보이고
+// 다른 단계 주소로 오면 "분석 주인만 할 수 있어요". 확인·내 말로·면접을 마치면 흐름을 다시 받아 진행을 맞추고 changed로 부모 목록도 맞춘다.
+import { computed, ref, watch } from 'vue'
+import { fetchFlowUnit, markFlowUnitRead } from '@/api/analyses'
+import { errorCode, errorMessage } from '@/api/http'
+import { useLatestRequest } from '@/composables/useLatestRequest'
+import BaseBadge from '@/components/common/BaseBadge.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import FlowStageSteps from './FlowStageSteps.vue'
+import FlowReadStep from './FlowReadStep.vue'
+import FlowCheckStep from './FlowCheckStep.vue'
+import FlowExplainStep from './FlowExplainStep.vue'
+import FlowInterviewStep from './FlowInterviewStep.vue'
+import { FLOW_STAGES, flowTitle, isFlowStage, stageOfNext } from './flowStages'
+
+const props = defineProps({
+  analysisId: { type: Number, required: true },
+  unitId: { type: Number, required: true },
+  /** 주소의 ?stage= (없으면 null) */
+  stage: { type: String, default: null },
+  /** 주소의 ?step= (1부터, 읽기 단계에서 보는 단계) */
+  step: { type: Number, default: null },
+  loggedIn: { type: Boolean, default: false },
+  projectId: { type: Number, default: null },
+})
+// navigate({ stage, step, replace }): 부모가 주소를 바꾼다. back: 흐름 목록으로. changed: 진행이 바뀜(목록 다시 받기)
+const emit = defineEmits(['navigate', 'back', 'changed', 'select-file'])
+
+const unit = ref(null)
+const loading = ref(true)
+const error = ref('')
+const notFound = ref(false)
+const latest = useLatestRequest()
+
+async function load({ quiet = false } = {}) {
+  const req = latest.begin()
+  if (!quiet) {
+    loading.value = true
+    error.value = ''
+    notFound.value = false
+  }
+  try {
+    const data = await fetchFlowUnit(props.analysisId, props.unitId, { signal: req.signal })
+    if (!req.isCurrent()) return
+    unit.value = data
+    // 주소에 단계가 없을 때 여는 단계는 처음 받은 nextStage로 한 번만 정한다.
+    // 첨삭 통과·면접 채점 뒤 진행을 다시 받아도 보던 단계(결과 화면)를 바꾸지 않는다 (Codex P1)
+    if (entryStage.value == null)
+      entryStage.value = data.checks?.available === false ? 'read' : stageOfNext(data.nextStage)
+  } catch (e) {
+    if (!req.isCurrent() || quiet) return
+    if (['ANALYSIS_037', 'ANALYSIS_404'].includes(errorCode(e))) notFound.value = true
+    else error.value = errorMessage(e)
+  } finally {
+    if (req.isCurrent()) loading.value = false
+  }
+}
+const entryStage = ref(null)
+watch(
+  () => [props.analysisId, props.unitId],
+  () => {
+    unit.value = null
+    entryStage.value = null
+    load()
+  },
+  { immediate: true },
+)
+
+const readOnly = computed(() => unit.value?.checks?.available === false)
+const title = computed(() => flowTitle(unit.value))
+const current = computed(() => {
+  if (isFlowStage(props.stage)) return props.stage
+  return readOnly.value ? 'read' : (entryStage.value ?? stageOfNext(unit.value?.nextStage))
+})
+const locked = computed(() => readOnly.value && current.value !== 'read')
+const stageLabel = computed(() => FLOW_STAGES.find((s) => s.key === current.value)?.label ?? '')
+const steps = computed(() => unit.value?.steps ?? [])
+// 읽기 단계에서 보는 단계 (0부터). 주소 ?step=은 1부터
+const readIndex = computed({
+  get: () => {
+    const at = props.step != null ? steps.value.findIndex((s) => s.order === props.step) : -1
+    return at >= 0 ? at : 0
+  },
+  set: (i) =>
+    emit('navigate', { stage: 'read', step: steps.value[i]?.order ?? null, replace: true }),
+})
+
+function goStage(stage) {
+  if (stage === current.value) return
+  emit('navigate', { stage, step: null })
+}
+function goStep(order) {
+  emit('navigate', { stage: 'read', step: order })
+}
+
+// 다 읽었어요 (AC29): 로그인 회원이면 읽음을 남기고, 주인이면 확인 단계로 간다
+const marking = ref(false)
+const markError = ref('')
+async function onReadDone() {
+  markError.value = ''
+  if (props.loggedIn) {
+    marking.value = true
+    try {
+      await markFlowUnitRead(props.analysisId, props.unitId)
+      if (unit.value)
+        unit.value = { ...unit.value, progress: { ...unit.value.progress, read: true } }
+      emit('changed')
+    } catch (e) {
+      markError.value = errorMessage(e)
+      return
+    } finally {
+      marking.value = false
+    }
+  }
+  if (readOnly.value) emit('back')
+  else goStage('check')
+}
+
+function refresh() {
+  load({ quiet: true })
+  emit('changed')
+}
+</script>
+
+<template>
+  <div class="flex min-w-0 flex-col gap-4" data-section="flow-unit" :data-unit="unitId">
+    <button
+      type="button"
+      class="self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
+      data-action="flow-back"
+      @click="emit('back')"
+    >
+      흐름 목록
+    </button>
+    <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
+    <p v-else-if="notFound" class="m-0 text-danger" data-message="flow-not-found">
+      이 흐름을 찾을 수 없어요.
+    </p>
+    <div v-else-if="error" class="flex flex-col items-start gap-2">
+      <p class="m-0 text-danger" role="alert">{{ error }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="flow-retry" @click="load()">
+        다시 시도
+      </BaseButton>
+    </div>
+    <template v-else-if="unit">
+      <header class="flex min-w-0 flex-col gap-1">
+        <h2 class="m-0 flex flex-wrap items-center gap-2 text-xl wrap-anywhere">
+          <span class="font-num text-text-muted">{{ unit.no }}.</span>
+          <span data-field="flow-title">{{ title }}</span>
+          <BaseBadge v-if="unit.grounded === false" tone="neutral" data-badge="guess"
+            >추정</BaseBadge
+          >
+          <BaseBadge v-if="unit.progress?.explained" tone="success" data-badge="explained"
+            >설명할 수 있음</BaseBadge
+          >
+        </h2>
+        <p v-if="unit.oneLine" class="m-0 text-sm wrap-anywhere text-text-muted">
+          {{ unit.oneLine }}
+        </p>
+        <p
+          v-if="title !== `${unit.method} ${unit.path}`"
+          class="m-0 font-mono text-xs wrap-anywhere text-text-muted"
+        >
+          {{ unit.method }} {{ unit.path }}
+        </p>
+      </header>
+      <FlowStageSteps
+        :current="current"
+        :progress="unit.progress"
+        :read-only="readOnly"
+        @select="goStage"
+      />
+      <section
+        class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
+        :aria-label="`${stageLabel} 단계`"
+        :data-stage-panel="current"
+      >
+        <p v-if="locked" class="m-0 text-text-muted" data-message="owner-only">
+          분석 주인만 할 수 있어요.
+        </p>
+        <template v-else-if="current === 'read'">
+          <FlowReadStep
+            v-model:index="readIndex"
+            :analysis-id="analysisId"
+            :steps="steps"
+            :can-mark-read="loggedIn || !readOnly"
+            :marking="marking"
+            @done="onReadDone"
+            @select-file="(fileId, lines) => emit('select-file', fileId, lines)"
+          />
+          <p v-if="markError" class="m-0 mt-2 text-sm text-danger" role="alert">{{ markError }}</p>
+        </template>
+        <FlowCheckStep
+          v-else-if="current === 'check'"
+          :analysis-id="analysisId"
+          :unit-id="unitId"
+          :checks="unit.checks"
+          @submitted="refresh"
+          @go-step="goStep"
+          @next="goStage('explain')"
+        />
+        <FlowExplainStep
+          v-else-if="current === 'explain'"
+          :analysis-id="analysisId"
+          :unit-id="unitId"
+          @explained="refresh"
+          @go-step="goStep"
+          @next="goStage('interview')"
+        />
+        <FlowInterviewStep
+          v-else
+          :analysis-id="analysisId"
+          :interview="unit.interview"
+          :project-id="projectId"
+          @answered="refresh"
+          @go-step="goStep"
+        />
+      </section>
+    </template>
+  </div>
+</template>

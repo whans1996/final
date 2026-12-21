@@ -532,6 +532,28 @@ public class AnalysisService {
         return analysisMapper.lockOwnedDetail(analysisId, userId);
     }
 
+    /** 전체 실행 EXPLAIN 대상 파일 id, 중요도 순 (UX-8a AC19). */
+    public List<Long> findExplainTargetIds(long analysisId) {
+        return analysisMapper.findExplainTargetIds(analysisId);
+    }
+
+    /**
+     * 전체 실행 EXPLAIN 해설을 저장한다 (UX-8a AC19, F-28b와 같은 열). 하나라도 저장하면 커밋 뒤 구조 캐시가 그 분석을 비운다. 저장한 수를
+     * 돌려준다.
+     */
+    @Transactional
+    public int saveFullRunExplanations(
+            long analysisId, List<com.vibenote.analysis.explain.FileExplanation> explanations) {
+        int saved = 0;
+        for (com.vibenote.analysis.explain.FileExplanation e : explanations) {
+            saved += analysisMapper.saveFullRunExplanation(e);
+        }
+        if (saved > 0) {
+            events.publishEvent(new AnalysisFileExplainedEvent(analysisId));
+        }
+        return saved;
+    }
+
     /** 요청 시 생성(I-1a 면접 질문)이 읽는 분석 + overview (삭제 여부와 상관없음). 없으면 예기치 못한 오류다. */
     public AnalysisDetail findDetailForPipeline(long analysisId) {
         return analysisMapper

@@ -28,6 +28,12 @@ public interface FullRunMapper {
             @Param("phases") String phases,
             @Param("now") LocalDateTime now);
 
+    /** 진행 중이 아니면 실행 번호를 올리고 PENDING으로, 단계 JSON은 FLOWS만 PENDING으로 바꾼 것 (UX-8a AC10). 바꿨으면 1. */
+    int restartFlows(
+            @Param("analysisId") long analysisId,
+            @Param("phases") String phases,
+            @Param("now") LocalDateTime now);
+
     int markRunning(
             @Param("analysisId") long analysisId,
             @Param("attempt") int attempt,

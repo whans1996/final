@@ -12,6 +12,8 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
 
 vi.mock('@/api/interviews')
+// UX-8 AC37: 흐름 질문 칩 이름은 흐름 목록에서 받는다
+vi.mock('@/api/analyses')
 
 async function mountTab() {
   const router = createRouter({
@@ -797,5 +799,25 @@ describe('InterviewTab 한 문제씩·생성 단계 (AU-1 AC43·AC47)', () => {
     expect(steps[0].attributes('aria-current')).toBe('step')
     expect(wrapper.get('[data-message="pending-estimate"]').text()).toContain('45초')
     wrapper.unmount()
+  })
+})
+
+describe('InterviewTab 흐름 칩 이름 (UX-8 AC37)', () => {
+  it('AC37 흐름 목록에서 이름을 받아 흐름 질문 카드에 "할 일 추가 흐름" 칩을 붙인다', async () => {
+    const analysesApi = await import('@/api/analyses')
+    vi.mocked(analysesApi.fetchFlowUnits).mockResolvedValue({
+      ui: 'FLOW_UNITS',
+      status: 'DONE',
+      summary: { total: 1, explained: 0 },
+      units: [{ id: 42, no: 1, title: '할 일 추가', method: 'POST', path: '/api/todos' }],
+    })
+    interviewsApi.fetchInterview.mockResolvedValue(
+      interview({ status: 'DONE', questions: [question({ flowUnitId: 42, category: 'FLOW' })] }),
+    )
+    const wrapper = await mountTab()
+    await flushPromises()
+
+    expect(analysesApi.fetchFlowUnits).toHaveBeenCalledWith(42, expect.anything())
+    expect(wrapper.get('[data-flow-chip="42"]').text()).toBe('할 일 추가 흐름 →')
   })
 })

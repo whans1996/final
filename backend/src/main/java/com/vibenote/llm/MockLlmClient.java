@@ -151,8 +151,11 @@ public class MockLlmClient implements LlmClient {
             content = fillRoutes(content, request.prompt());
         } else if (request.stage() == LlmStage.CONCEPT_EXPAND) {
             content = fillExpand(content, request.prompt());
-        } else if (request.stage() == LlmStage.FILE_SELF_EXPLAIN) {
+        } else if (request.stage() == LlmStage.FILE_SELF_EXPLAIN
+                || request.stage() == LlmStage.FLOW_SELF_EXPLAIN) {
             content = fillSelfExplainQuote(content, request.prompt());
+        } else if (request.stage() == LlmStage.FLOW_UNIT) {
+            content = fillFlowUnits(content, request.prompt());
         }
         return new LlmResponse(content, MODEL, 0, 0);
     }
@@ -534,6 +537,88 @@ public class MockLlmClient implements LlmClient {
             routes.add(route);
         }
         obj.set("routes", routes);
+        return JSON.writeValueAsString(obj);
+    }
+
+    private static final Pattern FLOW_UNIT_BLOCK =
+            Pattern.compile("<<<FLOW no=(\\d+)[^\\n]*>>>\\n([\\s\\S]*?)<<<END FLOW>>>");
+
+    /**
+     * flow_unit fixture의 첫 흐름을 본보기로 프롬프트의 흐름({@code <<<FLOW no=n …>>>})·단계({@code <<<STEP order=k …
+     * symbol=s …>>>})마다 이름·"왜"·확인 문항 3개·면접 질문 2개를 만든다 (UX-8a AC4·AC22). 단계 메서드 이름이 있으면 백틱으로 넣는다 (입력
+     * 코드에 있는 이름이라 실존 검사를 통과한다). 결정적이다.
+     */
+    public static String fillFlowUnits(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode sample = root.path("flows").path(0);
+        if (!(root instanceof ObjectNode obj) || !(sample instanceof ObjectNode template)) {
+            return fixture;
+        }
+        ArrayNode flows = JSON.createArrayNode();
+        Matcher f = FLOW_UNIT_BLOCK.matcher(prompt == null ? "" : prompt);
+        while (f.find()) {
+            int no = Integer.parseInt(f.group(1));
+            ObjectNode flow = template.deepCopy();
+            flow.put("no", no);
+            flow.put("title", "(mock) 흐름 " + no);
+            ArrayNode steps = JSON.createArrayNode();
+            List<int[]> orders = new ArrayList<>();
+            Matcher st = ROUTE_STEP.matcher(f.group(2));
+            while (st.find()) {
+                int order = Integer.parseInt(st.group(1));
+                String symbol = st.group(2);
+                ObjectNode step = JSON.createObjectNode();
+                step.put("order", order);
+                ArrayNode names = JSON.createArrayNode();
+                if (symbol.equals("-")) {
+                    step.put("why", "(mock) " + order + "번째 층이 요청을 이어 받아요.");
+                } else {
+                    names.add(symbol);
+                    step.put("why", "(mock) `" + symbol + "`가 " + order + "번째 층의 일을 맡아요.");
+                }
+                step.set("symbols", names);
+                steps.add(step);
+                orders.add(new int[] {order});
+            }
+            flow.set("steps", steps);
+            ArrayNode checks = JSON.createArrayNode();
+            for (int i = 0; i < 3; i++) {
+                int at = orders.isEmpty() ? 1 : orders.get(i % orders.size())[0];
+                ObjectNode check = JSON.createObjectNode();
+                check.put(
+                        "question",
+                        "(mock) 흐름 " + no + "의 " + at + "번째 단계가 하는 일은? (" + (i + 1) + ")");
+                ArrayNode choices = JSON.createArrayNode();
+                choices.add("(mock) 요청을 이어 받는다");
+                choices.add("(mock) 화면을 다시 그린다");
+                choices.add("(mock) 설정 파일을 읽는다");
+                choices.add("(mock) 로그만 남긴다");
+                check.set("choices", choices);
+                check.put("answerIndex", 0);
+                check.put("explanation", "(mock) 이 단계가 요청을 다음 층으로 넘겨요.");
+                check.put("stepOrder", at);
+                check.set("symbols", JSON.createArrayNode());
+                checks.add(check);
+            }
+            flow.set("checks", checks);
+            ArrayNode interview = JSON.createArrayNode();
+            for (int i = 0; i < 2; i++) {
+                ObjectNode q = JSON.createObjectNode();
+                q.put(
+                        "question",
+                        "(mock) 흐름 " + no + "의 요청이 어떤 층을 거치는지 설명해 주세요. (" + (i + 1) + ")");
+                ArrayNode points = JSON.createArrayNode();
+                points.add("(mock) 층마다 맡은 일");
+                q.set("keyPoints", points);
+                ArrayNode refs = JSON.createArrayNode();
+                orders.stream().limit(2).forEach(o -> refs.add(o[0]));
+                q.set("stepOrders", refs);
+                interview.add(q);
+            }
+            flow.set("interview", interview);
+            flows.add(flow);
+        }
+        obj.set("flows", flows);
         return JSON.writeValueAsString(obj);
     }
 

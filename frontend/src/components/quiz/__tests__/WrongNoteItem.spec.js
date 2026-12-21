@@ -82,3 +82,17 @@ describe('WrongNoteItem 근거 링크·틀린 횟수 (NU-3 AC5)', () => {
     expect(count.classes()).toContain('text-text-muted')
   })
 })
+
+describe('WrongNoteItem 흐름 예측 문항 (UX-8 AC35)', () => {
+  it('AC35 오답 노트의 PREDICT_NEXT 문항도 머리 한 줄과 코드 칸을 보인다', () => {
+    const wrapper = mountItem({
+      type: 'PREDICT_NEXT',
+      question: '이 코드 다음에 실행되는 곳은?',
+      code: 'todoMapper.insert(todo);',
+    })
+
+    expect(wrapper.get('[data-part="predict-head"]').text()).toBe('흐름 예측')
+    expect(wrapper.get('[data-part="question"]').text()).toBe('이 코드 다음에 실행되는 곳은?')
+    expect(wrapper.get('[data-part="code"]').text()).toContain('todoMapper.insert(todo);')
+  })
+})

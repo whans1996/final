@@ -105,6 +105,22 @@ public class QuizSaveService {
         mapper.insertExpandedQuestions(quiz.getId(), questions);
     }
 
+    /**
+     * 흐름 확인 문항 (UX-8a AC6·AC8). 분석 퀴즈가 있으면 뒤에 덧붙이고(기존 문항·풀이 기록은 그대로) true, 퀴즈가 없으면(생성 실패) 아무것도 하지
+     * 않고 false다. 흐름 단원 저장 트랜잭션 안에서 부른다.
+     */
+    @Transactional
+    public boolean appendFlow(long analysisId, List<FlowQuizQuestion> questions) {
+        Quiz quiz = mapper.findByAnalysis(analysisId).orElse(null);
+        if (quiz == null) {
+            return false;
+        }
+        if (!questions.isEmpty()) {
+            mapper.insertFlowQuestions(quiz.getId(), questions);
+        }
+        return true;
+    }
+
     /** questions가 비면 아무것도 하지 않는다. */
     private void insert(long analysisId, List<GeneratedQuestion> questions) {
         if (questions.isEmpty()) {

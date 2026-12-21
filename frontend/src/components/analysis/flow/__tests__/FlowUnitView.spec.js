@@ -1,0 +1,477 @@
+// UX-8 AC29~AC34 흐름 하나 4단계 (spec docs/specs/UX-8-interview-flow-units.md 2.7절). API는 3절 계약대로 mock.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import FlowUnitView from '../FlowUnitView.vue'
+import * as analysesApi from '@/api/analyses'
+import * as quizzesApi from '@/api/quizzes'
+import * as interviewsApi from '@/api/interviews'
+import { flowUnit, guestFlowUnit } from './fixtures'
+import { question as interviewQuestion } from '@/components/interview/__tests__/fixtures'
+
+vi.mock('@/api/analyses')
+vi.mock('@/api/quizzes')
+vi.mock('@/api/interviews')
+
+const Blank = { template: '<div />' }
+
+async function mountUnit(props = {}) {
+  setActivePinia(createPinia())
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/analyses/:id', name: 'analysis-detail', component: Blank },
+      { path: '/projects/:id/interview', name: 'project-interview', component: Blank },
+      { path: '/concepts/:id', name: 'concept-detail', component: Blank },
+      { path: '/:p(.*)*', component: Blank },
+    ],
+  })
+  await router.push('/analyses/42')
+  await router.isReady()
+  const wrapper = mount(FlowUnitView, {
+    props: { analysisId: 42, unitId: 42, loggedIn: true, projectId: 7, ...props },
+    global: { plugins: [router] },
+  })
+  await flushPromises()
+  return wrapper
+}
+
+/** navigate 이벤트를 stage·step prop으로 돌려 주는 부모 흉내 */
+async function follow(wrapper) {
+  const events = wrapper.emitted('navigate') ?? []
+  const last = events.at(-1)?.[0]
+  if (last) await wrapper.setProps({ stage: last.stage, step: last.step ?? null })
+  await flushPromises()
+  return last
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  sessionStorage.clear()
+  analysesApi.fetchFlowUnit.mockResolvedValue(flowUnit())
+  analysesApi.fetchAnalysisFile.mockResolvedValue({ id: 310, content: 'a\nb\nc\nd' })
+  analysesApi.markFlowUnitRead.mockResolvedValue({ read: true })
+  interviewsApi.fetchInterview.mockResolvedValue({ status: 'DONE', questions: [] })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('FlowUnitView 진행 표시 (UX-8 AC28)', () => {
+  it('AC28 위에 읽기 → 확인 → 내 말로 → 면접, 지금 단계 aria-current, 끝난 단계는 (끝남)', async () => {
+    const wrapper = await mountUnit()
+
+    const steps = wrapper.findAll('[data-flow-stage]')
+    expect(steps.map((s) => s.text().replace(/\s+/g, ' '))).toEqual([
+      '1. 읽기 (끝남)',
+      '2. 확인 지금',
+      '3. 내 말로',
+      '4. 면접',
+    ])
+    expect(wrapper.get('[aria-current="step"]').attributes('data-flow-stage')).toBe('check')
+    // 지금 단계 내용 하나만
+    expect(wrapper.findAll('[data-stage-panel]')).toHaveLength(1)
+    await steps[3].trigger('click')
+    expect(wrapper.emitted('navigate').at(-1)[0]).toEqual({ stage: 'interview', step: null })
+  })
+})
+
+describe('FlowUnitView 읽기 (UX-8 AC29·AC34)', () => {
+  it('AC29 단계를 하나씩: 순서도·파일:줄 코드·문장·왜?, 다음으로 넘기고 마지막에 "다 읽었어요"가 읽음을 남긴 뒤 확인으로 간다', async () => {
+    const wrapper = await mountUnit({ stage: 'read' })
+
+    const read = wrapper.get('[data-section="flow-read"]')
+    expect(read.find('[data-role="flow-sequence"]').exists()).toBe(true)
+    expect(read.get('[data-read-step]').attributes('data-read-step')).toBe('1')
+    expect(read.get('[data-field="sentence"]').text()).toContain('addTodo()')
+    expect(read.get('[data-field="why"]').text()).toBe(
+      '왜? 화면에서 받은 입력을 서버로 넘기는 시작점이에요.',
+    )
+    expect(read.get('[data-action="step-file"]').text()).toBe('TodoView.vue:2–3')
+    expect(analysesApi.fetchAnalysisFile).toHaveBeenCalledWith(42, 310)
+    expect(read.find('[data-role="step-code"]').exists()).toBe(true)
+
+    await read.get('[data-action="read-next"]').trigger('click')
+    expect(await follow(wrapper)).toEqual({ stage: 'read', step: 2, replace: true })
+    expect(wrapper.get('[data-read-step]').attributes('data-read-step')).toBe('2')
+    await wrapper.get('[data-action="read-next"]').trigger('click')
+    await follow(wrapper)
+
+    await wrapper.get('[data-action="read-done"]').trigger('click')
+    await flushPromises()
+    expect(analysesApi.markFlowUnitRead).toHaveBeenCalledWith(42, 42)
+    expect(wrapper.emitted('changed')).toBeTruthy()
+    expect(wrapper.emitted('navigate').at(-1)[0]).toEqual({ stage: 'check', step: null })
+  })
+
+  it('AC39 흐름을 열어도 근거 줄로 페이지를 끌어내리지 않는다 (scrollIntoView 없음, 코드 상자 안만)', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    try {
+      const wrapper = await mountUnit({ stage: 'read' })
+      await flushPromises()
+      expect(wrapper.find('[data-role="step-code"] [data-line="2"]').exists()).toBe(true)
+      await wrapper.get('[data-action="read-next"]').trigger('click')
+      await follow(wrapper)
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    } finally {
+      delete Element.prototype.scrollIntoView
+    }
+  })
+
+  it('AC29 한 단계의 파일을 못 받아도 이미 받은 파일 단계로 돌아가면 오류 문구 없이 코드가 보인다', async () => {
+    analysesApi.fetchAnalysisFile.mockImplementation((_, fileId) =>
+      fileId === 101
+        ? Promise.reject(new Error('down'))
+        : Promise.resolve({ id: fileId, content: 'a\nb\nc\nd' }),
+    )
+    const wrapper = await mountUnit({ stage: 'read' })
+    await wrapper.setProps({ step: 2 })
+    await flushPromises()
+    expect(wrapper.find('[data-section="flow-read"] [role="alert"]').exists()).toBe(true)
+
+    await wrapper.setProps({ step: 1 })
+    await flushPromises()
+    expect(wrapper.find('[data-section="flow-read"] [role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('[data-role="step-code"]').exists()).toBe(true)
+  })
+
+  it('AC34 근거가 약한 단계는 "추정" 배지, 이름이 비면 METHOD 경로를 이름 자리에', async () => {
+    analysesApi.fetchFlowUnit.mockResolvedValue(flowUnit({ title: '', grounded: false }))
+    const wrapper = await mountUnit({ stage: 'read', step: 3 })
+
+    expect(wrapper.get('[data-field="flow-title"]').text()).toBe('POST /api/todos')
+    expect(wrapper.get('header').find('[data-badge="guess"]').exists()).toBe(true)
+    expect(wrapper.get('[data-read-step]').attributes('data-read-step')).toBe('3')
+    expect(wrapper.get('[data-read-step]').find('[data-badge="guess"]').exists()).toBe(true)
+  })
+})
+
+describe('FlowUnitView 확인 (UX-8 AC30)', () => {
+  it('AC30 한 문항씩 풀고 partial로 한 번 제출, 틀린 문항은 "N단계 다시 보기"로 그 단계 읽기에 간다', async () => {
+    quizzesApi.submitQuizAttempt.mockResolvedValue({
+      score: 1,
+      total: 2,
+      results: [
+        { questionId: 901, correct: true, selectedIndex: 0, answerIndex: 0, choices: [] },
+        { questionId: 903, correct: false, selectedIndex: 1, answerIndex: 0, choices: [] },
+      ],
+    })
+    const wrapper = await mountUnit({ stage: 'check' })
+
+    const check = wrapper.get('[data-section="flow-check"]')
+    expect(check.findAll('[data-question]')).toHaveLength(1)
+    await check.get('[data-choice="0"] input').setValue(true)
+    await check.get('[data-action="one-next"]').trigger('click')
+    // 두 번째 문항은 PREDICT_NEXT (코드 칸, AC35)
+    expect(check.find('[data-part="code"]').exists()).toBe(true)
+    await check.get('[data-choice="1"] input').setValue(true)
+    await check.get('[data-action="one-next"]').trigger('click')
+    await flushPromises()
+
+    expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledWith(
+      77,
+      [
+        { questionId: 901, selectedIndex: 0, confident: false },
+        { questionId: 903, selectedIndex: 1, confident: false },
+      ],
+      { partial: true },
+    )
+    const wrong = wrapper.get('[data-role="check-wrong"]')
+    expect(wrong.text()).toContain('2번을 틀렸어요.')
+    await wrong.get('[data-action="go-step-3"]').trigger('click')
+    expect(wrapper.emitted('navigate').at(-1)[0]).toEqual({ stage: 'read', step: 3 })
+    expect(wrapper.find('[data-action="check-next"]').exists()).toBe(false)
+  })
+
+  it('AC30 모두 맞으면 내 말로 단계로 가는 버튼', async () => {
+    quizzesApi.submitQuizAttempt.mockResolvedValue({
+      score: 2,
+      total: 2,
+      results: [
+        { questionId: 901, correct: true, selectedIndex: 0, answerIndex: 0, choices: [] },
+        { questionId: 903, correct: true, selectedIndex: 0, answerIndex: 0, choices: [] },
+      ],
+    })
+    const wrapper = await mountUnit({ stage: 'check' })
+    for (let i = 0; i < 2; i++) {
+      await wrapper.get('[data-choice="0"] input').setValue(true)
+      await wrapper.get('[data-action="one-next"]').trigger('click')
+      await flushPromises()
+    }
+
+    await wrapper.get('[data-action="check-next"]').trigger('click')
+    expect(wrapper.emitted('navigate').at(-1)[0]).toEqual({ stage: 'explain', step: null })
+  })
+
+  it('AC30 문항이 0개면 "확인 문제 없음"과 바로 다음', async () => {
+    analysesApi.fetchFlowUnit.mockResolvedValue(
+      flowUnit({ checks: { available: true, quizId: null, questions: [] } }),
+    )
+    const wrapper = await mountUnit({ stage: 'check' })
+
+    expect(wrapper.get('[data-message="no-checks"]').text()).toBe('확인 문제 없음')
+    await wrapper.get('[data-action="check-next"]').trigger('click')
+    expect(wrapper.emitted('navigate').at(-1)[0].stage).toBe('explain')
+  })
+})
+
+describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
+  const doneItem = (passed) => ({
+    id: 931,
+    flowUnitId: 42,
+    status: 'DONE',
+    text: '할 일 추가 요청은 컨트롤러가 @Valid로 검사한 다음 서비스가 사용자 id를 붙여 저장해요.',
+    passed,
+    result: {
+      items: [
+        {
+          verdict: 'CORRECT',
+          quote: '@Valid로 검사한 다음',
+          comment: '맞아요.',
+          stepOrder: 2,
+          startLine: 1,
+          endLine: 2,
+        },
+        {
+          verdict: 'MISSING',
+          quote: null,
+          comment: '응답이 빠졌어요.',
+          stepOrder: 3,
+          startLine: 1,
+          endLine: 1,
+        },
+      ],
+      feedback: '응답까지 말하면 더 단단해요.',
+    },
+    errorCode: null,
+  })
+
+  it('AC31 도움 한 줄 아래 쓰고 제출 → PENDING → 통과면 "설명할 수 있음"과 면접 단계 버튼', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchFlowSelfExplanations
+      .mockResolvedValueOnce({ items: [] })
+      .mockResolvedValueOnce({
+        items: [{ id: 931, status: 'PENDING', text: 'x', passed: null, result: null }],
+      })
+      .mockResolvedValue({ items: [doneItem(true)] })
+    analysesApi.requestFlowSelfExplanation.mockResolvedValue({ id: 931, status: 'PENDING' })
+    const wrapper = await mountUnit({ stage: 'explain' })
+
+    const form = wrapper.get('[data-form="flow-explain"]')
+    expect(form.get('label').text()).toBe(
+      '요청이 어디로 들어와서 어디를 거쳐 무엇을 돌려주는지 써 보세요',
+    )
+    await form.get('textarea').setValue(doneItem(true).text)
+    await form.trigger('submit')
+    await flushPromises()
+
+    expect(analysesApi.requestFlowSelfExplanation).toHaveBeenCalledWith(42, 42, doneItem(true).text)
+    expect(wrapper.get('[data-state="pending"]').text()).toBe('첨삭하는 중이에요…')
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    const result = wrapper.get('[data-section="flow-explain-result"]')
+    expect(result.get('[data-badge="explained"]').text()).toBe('설명할 수 있음')
+    expect(result.get('[data-mark="CORRECT"]').exists()).toBe(true)
+    // stepOrder는 "N단계" 칩, 누르면 그 단계 읽기
+    expect(result.get('[data-verdict="MISSING"]').text()).toContain('3단계 · 빠짐')
+    await result.get('[data-verdict="CORRECT"] button').trigger('click')
+    expect(wrapper.emitted('navigate').at(-1)[0]).toEqual({ stage: 'read', step: 2 })
+    await result.get('[data-action="explain-next"]').trigger('click')
+    expect(wrapper.emitted('navigate').at(-1)[0].stage).toBe('interview')
+  })
+
+  it('AC31 주소에 단계 없이 열어 첨삭이 통과해 진행이 INTERVIEW로 바뀌어도 결과 화면에 머문다 (Codex P1)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchFlowUnit
+      .mockResolvedValueOnce(flowUnit({ nextStage: 'EXPLAIN' }))
+      .mockResolvedValue(flowUnit({ nextStage: 'INTERVIEW' }))
+    analysesApi.fetchFlowSelfExplanations
+      .mockResolvedValueOnce({ items: [] })
+      .mockResolvedValue({ items: [doneItem(true)] })
+    analysesApi.requestFlowSelfExplanation.mockResolvedValue({ id: 931, status: 'PENDING' })
+    const wrapper = await mountUnit()
+    expect(wrapper.get('[aria-current="step"]').attributes('data-flow-stage')).toBe('explain')
+
+    const form = wrapper.get('[data-form="flow-explain"]')
+    await form.get('textarea').setValue(doneItem(true).text)
+    await form.trigger('submit')
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(analysesApi.fetchFlowUnit.mock.calls.length).toBeGreaterThan(1)
+    expect(wrapper.get('[aria-current="step"]').attributes('data-flow-stage')).toBe('explain')
+    expect(wrapper.get('[data-badge="explained"]').text()).toBe('설명할 수 있음')
+  })
+
+  it('AC31 쓰던 글은 읽기 단계로 코드를 보러 갔다 와도 남고, 제출하면 지운다 (Codex P2)', async () => {
+    analysesApi.fetchFlowSelfExplanations.mockResolvedValue({ items: [] })
+    analysesApi.requestFlowSelfExplanation.mockResolvedValue({ id: 931, status: 'PENDING' })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    const draft = '요청이 컨트롤러로 들어와 서비스가 검사하고 매퍼로 저장한 뒤 응답을 돌려준다.'
+    await wrapper.get('[data-form="flow-explain"] textarea').setValue(draft)
+
+    await wrapper.setProps({ stage: 'read' })
+    await flushPromises()
+    await wrapper.setProps({ stage: 'explain' })
+    await flushPromises()
+    const textarea = wrapper.get('[data-form="flow-explain"] textarea')
+    expect(textarea.element.value).toBe(draft)
+
+    await wrapper.get('[data-form="flow-explain"]').trigger('submit')
+    await flushPromises()
+    expect(Object.keys(sessionStorage).some((k) => k.startsWith('vibenote.flowExplain.'))).toBe(
+      false,
+    )
+  })
+
+  it('AC31 첨삭을 기다리다 조회가 한 번 실패해도 다시 확인해 결과를 보인다 (Codex P2)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchFlowSelfExplanations
+      .mockResolvedValueOnce({ items: [] })
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValue({ items: [doneItem(true)] })
+    analysesApi.requestFlowSelfExplanation.mockResolvedValue({ id: 931, status: 'PENDING' })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    const form = wrapper.get('[data-form="flow-explain"]')
+    await form.get('textarea').setValue(doneItem(true).text)
+    await form.trigger('submit')
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(wrapper.get('[data-badge="explained"]').text()).toBe('설명할 수 있음')
+  })
+
+  it('AC31 다시 연 화면에서 처리 중이던 첨삭이 통과해도 흐름 진행을 다시 받는다 (Codex P2)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchFlowSelfExplanations
+      .mockResolvedValueOnce({
+        items: [{ id: 931, status: 'PENDING', text: 'x', passed: null, result: null }],
+      })
+      .mockResolvedValue({ items: [doneItem(true)] })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    const before = analysesApi.fetchFlowUnit.mock.calls.length
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(wrapper.get('[data-badge="explained"]').text()).toBe('설명할 수 있음')
+    expect(analysesApi.fetchFlowUnit.mock.calls.length).toBe(before + 1)
+    expect(wrapper.emitted('changed')).toBeTruthy()
+  })
+
+  it('AC31 첨삭 생성이 실패하면 보낸 글을 쓰는 칸에 되돌린다 (Codex P2)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const body = doneItem(true).text
+    analysesApi.fetchFlowSelfExplanations.mockResolvedValueOnce({ items: [] }).mockResolvedValue({
+      items: [{ id: 931, status: 'FAILED', text: body, passed: null, result: null }],
+    })
+    analysesApi.requestFlowSelfExplanation.mockResolvedValue({ id: 931, status: 'PENDING' })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    const form = wrapper.get('[data-form="flow-explain"]')
+    await form.get('textarea').setValue(body)
+    await form.trigger('submit')
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(wrapper.get('[data-form="flow-explain"] textarea').element.value).toBe(body)
+  })
+
+  it('AC31 통과가 아니면 빠진 점·틀린 점과 "다시 써 보기"(지난 글을 채운 쓰는 칸)', async () => {
+    analysesApi.fetchFlowSelfExplanations.mockResolvedValue({ items: [doneItem(false)] })
+    const wrapper = await mountUnit({ stage: 'explain' })
+
+    expect(wrapper.find('[data-badge="explained"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="explain-next"]').exists()).toBe(false)
+    expect(wrapper.get('[data-field="tally"]').text()).toContain('빠진 것 1')
+    await wrapper.get('[data-action="explain-rewrite"]').trigger('click')
+
+    expect(wrapper.get('[data-field="flow-explain-text"]').element.value).toBe(doneItem(false).text)
+  })
+})
+
+describe('FlowUnitView 면접 (UX-8 AC32)', () => {
+  it('AC32 그 흐름 면접 질문을 기존 면접 카드로 보이고 "모든 면접 질문 보기"는 프로젝트 면접 화면', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue({
+      status: 'DONE',
+      questions: [
+        interviewQuestion({
+          id: 5120,
+          category: 'FLOW',
+          question: '할 일을 추가할 때 요청이 어떤 층을 거치는지 설명해 주세요.',
+          flowUnitId: 42,
+        }),
+      ],
+    })
+    const wrapper = await mountUnit({ stage: 'interview' })
+
+    const section = wrapper.get('[data-section="flow-interview"]')
+    expect(interviewsApi.fetchInterview).toHaveBeenCalledWith(42, expect.anything())
+    expect(section.text()).toContain('할 일을 추가할 때 요청이 어떤 층을 거치는지 설명해 주세요.')
+    expect(section.find('[data-flow-question]').exists()).toBe(false)
+    expect(section.get('[data-action="all-interview"]').attributes('href')).toBe(
+      '/projects/7/interview?analysisId=42',
+    )
+  })
+
+  it('AC32 면접 카드에서 답이 끝나면 흐름을 다시 받아 진행을 맞추고 changed를 낸다 (처음 받은 답 목록으로는 내지 않음)', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue({
+      status: 'DONE',
+      questions: [interviewQuestion({ id: 5120, category: 'FLOW', flowUnitId: 42 })],
+    })
+    const wrapper = await mountUnit({ stage: 'interview' })
+    const card = wrapper.getComponent({ name: 'InterviewQuestionCard' })
+    const loads = analysesApi.fetchFlowUnit.mock.calls.length
+
+    // 답 칸이 마운트 때 받은 답 목록으로 한 번 알린 것은 진행 변화가 아니다
+    expect(wrapper.emitted('changed')).toBeFalsy()
+
+    card.vm.$emit('answers-change', { pending: true, count: 9 })
+    await flushPromises()
+    expect(wrapper.emitted('changed')).toBeFalsy()
+    card.vm.$emit('answers-change', { pending: false, count: 9 })
+    await flushPromises()
+    expect(wrapper.emitted('changed')).toHaveLength(1)
+    expect(analysesApi.fetchFlowUnit.mock.calls.length).toBe(loads + 1)
+  })
+
+  it('AC32 분석 면접 질문에 아직 없으면 질문 글만 보이고 면접 화면에서 답하게 한다', async () => {
+    const wrapper = await mountUnit({ stage: 'interview' })
+
+    expect(wrapper.get('[data-flow-question="5120"]').text()).toContain(
+      '면접 화면에서 답할 수 있어요.',
+    )
+  })
+})
+
+describe('FlowUnitView 비주인 (UX-8 AC33)', () => {
+  it('AC33 비주인은 진행 표시가 읽기만이고, 다른 단계 주소로 오면 "분석 주인만 할 수 있어요"', async () => {
+    analysesApi.fetchFlowUnit.mockResolvedValue(guestFlowUnit())
+    const wrapper = await mountUnit({ loggedIn: false })
+
+    expect(
+      wrapper.findAll('[data-flow-stage]').map((s) => s.attributes('data-flow-stage')),
+    ).toEqual(['read'])
+    expect(wrapper.find('[data-section="flow-read"]').exists()).toBe(true)
+
+    await wrapper.setProps({ stage: 'check' })
+    expect(wrapper.get('[data-message="owner-only"]').text()).toBe('분석 주인만 할 수 있어요.')
+  })
+
+  it('AC33 비회원은 마지막 단계에 "다 읽었어요"가 없고 읽음을 남기지 않는다', async () => {
+    analysesApi.fetchFlowUnit.mockResolvedValue(guestFlowUnit())
+    const wrapper = await mountUnit({ loggedIn: false, stage: 'read', step: 3 })
+
+    expect(wrapper.find('[data-action="read-done"]').exists()).toBe(false)
+    expect(analysesApi.markFlowUnitRead).not.toHaveBeenCalled()
+  })
+})

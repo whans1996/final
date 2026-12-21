@@ -1,0 +1,15 @@
+{
+  "flows": [
+    {
+      "no": 1,
+      "title": "(mock) 흐름",
+      "oneLine": "(mock) 요청 하나가 화면에서 DB까지 지나가는 길이에요",
+      "steps": [ { "order": 1, "why": "(mock) 이 층이 요청을 이어 받는 이유예요.", "symbols": [] } ],
+      "checks": [
+        { "question": "(mock) 이 흐름에서 요청을 처음 받는 서버 단계는?", "choices": ["컨트롤러", "매퍼", "화면", "설정 파일"],
+          "answerIndex": 0, "explanation": "(mock) 컨트롤러가 요청을 먼저 받아요.", "stepOrder": 1, "symbols": [] }
+      ],
+      "interview": [ { "question": "(mock) 이 기능의 요청이 어떤 층을 거치는지 설명해 주세요.", "keyPoints": ["(mock) 층마다 맡은 일"], "stepOrders": [1] } ]
+    }
+  ]
+}

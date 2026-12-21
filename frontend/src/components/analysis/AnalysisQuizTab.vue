@@ -216,6 +216,11 @@ function onSubmitted({ attempt, partial }) {
 const expandedCount = computed(
   () => (quiz.value?.questions ?? []).filter((q) => q.origin === 'EXPANDED').length,
 )
+// UX-8 AC35: 흐름 단원 확인 문항(origin FLOW, flowUnitId)은 "흐름 확인 문항" 묶음으로 센다
+const flowCount = computed(
+  () =>
+    (quiz.value?.questions ?? []).filter((q) => q.flowUnitId != null || q.origin === 'FLOW').length,
+)
 </script>
 
 <template>
@@ -303,8 +308,12 @@ const expandedCount = computed(
           class="m-0 text-sm text-text-muted"
           data-message="expanded-count"
         >
-          <!-- UX-7 AC21: "그중 …더 찾은" 대신 두 묶음을 나란히 -->
-          핵심 파일 {{ quiz.questions.length - expandedCount }}개 + 다른 파일 {{ expandedCount }}개
+          <!-- UX-7 AC21: "그중 …더 찾은" 대신 두 묶음을 나란히. 흐름 확인 문항은 아래 줄에서 따로 센다 (UX-8 AC35) -->
+          핵심 파일 {{ quiz.questions.length - expandedCount - flowCount }}개 + 다른 파일
+          {{ expandedCount }}개
+        </p>
+        <p v-if="flowCount > 0" class="m-0 text-sm text-text-muted" data-message="flow-count">
+          흐름 확인 문항 {{ flowCount }}개 · 흐름 화면에서 흐름마다 따로 풀 수도 있어요
         </p>
         <p v-if="quiz.lastAttempt" class="text-text-muted" data-message="last-attempt">
           지난 풀이 {{ quiz.lastAttempt.score }}/{{ quiz.lastAttempt.total }} ·

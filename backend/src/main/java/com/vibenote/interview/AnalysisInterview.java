@@ -22,6 +22,16 @@ public class AnalysisInterview {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    /** 흐름 면접 질문만 붙은 면접 (UX-8a AC17). 질문 만들기는 아직 하지 않았다 (응답 status NONE). */
+    public static AnalysisInterview none(long analysisId, LocalDateTime now) {
+        AnalysisInterview row = new AnalysisInterview();
+        row.analysisId = analysisId;
+        row.status = InterviewStatus.NONE;
+        row.createdAt = now;
+        row.updatedAt = now;
+        return row;
+    }
+
     public static AnalysisInterview pending(long analysisId, LocalDateTime now) {
         AnalysisInterview row = new AnalysisInterview();
         row.analysisId = analysisId;

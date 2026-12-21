@@ -155,6 +155,17 @@ analysis:
     concurrency: ${ANALYSIS_FULL_CONCURRENCY:4}
     tokens-per-minute: ${ANALYSIS_FULL_TPM:200000}
     max-retries: 5
+    # UX-8a: 흐름 단원(ROUTE 바로 뒤)과 선별 밖 파일 자세한 해설(맨 끝, 상한 둘 중 먼저 닿는 쪽에서 멈춤. 결정로그 12-20 Q2)
+    flows: ${ANALYSIS_FULL_FLOWS:true}
+    explain:
+      enabled: ${ANALYSIS_FULL_EXPLAIN:true}
+      max-files: 150
+      max-tokens: 600000
+  # UX-8 흐름 단원 (docs/specs/UX-8-interview-flow-units.md). ui=false(FLOW_UNITS_UI)면 목록이 CLASSIC을 줘 지금 화면으로 돌아간다 (AC21, Q1)
+  flow-units:
+    ui: ${FLOW_UNITS_UI:true}
+    max: 5
+    min: 3
   # 인덱스 상한 (docs/specs/F-26a-index-selection.md 5.1절). 넘으면 실패시키지 않고 뒤의 파일을 버린다
   max-index-files: 2000
   max-index-bytes: 30MB
@@ -339,6 +350,8 @@ llm:
       module: ${OPENAI_MODULE_MODEL:gpt-4.1}
       route: ${OPENAI_ROUTE_MODEL:gpt-4.1}
       "[concept_expand]": ${OPENAI_CONCEPT_EXPAND_MODEL:gpt-4.1}
+      # UX-8a 6절: 흐름 단원(분석당 1회, 학습 첫인상)은 상위 모델, 흐름 내 말로 설명(flow_self_explain)은 기본 모델
+      "[flow_unit]": ${OPENAI_FLOW_UNIT_MODEL:gpt-4.1}
     timeout: 60s
     client: ${OPENAI_CLIENT:spring-ai}
   gemini:

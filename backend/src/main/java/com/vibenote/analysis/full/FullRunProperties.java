@@ -20,6 +20,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param concurrency 동시에 보낼 LLM 호출 수 (AC16)
  * @param tokensPerMinute 분당 토큰 상한(추정 입력 + 출력, AC16). 공급자 등급을 몰라 보수적으로 둔다
  * @param maxRetries 429일 때 다시 보내는 최대 횟수 (AC16)
+ * @param flows 흐름 단원 단계 켬 (UX-8a AC1·AC21)
+ * @param explain 선별 밖 파일 자세한 해설 단계 (UX-8a AC19·AC21)
  */
 @ConfigurationProperties("analysis.full")
 public record FullRunProperties(
@@ -36,4 +38,22 @@ public record FullRunProperties(
         @DefaultValue("8") int maxConcepts,
         @DefaultValue("4") int concurrency,
         @DefaultValue("200000") long tokensPerMinute,
-        @DefaultValue("5") int maxRetries) {}
+        @DefaultValue("5") int maxRetries,
+        @DefaultValue("true") boolean flows,
+        @DefaultValue Explain explain) {
+
+    /**
+     * 선별 밖 파일 자세한 해설 (UX-8a AC19, {@code analysis.full.explain.*}). 상한 둘 중 먼저 닿는 쪽에서 멈춘다.
+     *
+     * @param enabled 단계 켬. 꺼지면 EXPLAIN은 total=0으로 건너뛴다 (AC21)
+     * @param maxFiles 분석당 해설할 선별 밖 파일 수 상한
+     * @param maxTokens 분석당 이 단계 토큰(입력 + 출력) 상한
+     */
+    public record Explain(
+            @DefaultValue("true") boolean enabled,
+            @DefaultValue("150") int maxFiles,
+            @DefaultValue("600000") long maxTokens) {
+
+        public static final Explain DEFAULT = new Explain(true, 150, 600_000);
+    }
+}

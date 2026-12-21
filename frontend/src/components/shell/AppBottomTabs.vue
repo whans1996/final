@@ -15,7 +15,9 @@ defineProps({
 const emit = defineEmits(['more'])
 const route = useRoute()
 // NU-3 AC8: 분석 요청·프로젝트·샘플(meta.navSection 'projects')에서는 "프로젝트" 탭이 지금 위치다
-const activeTo = computed(() => activeNavPath(route.path, BOTTOM_TABS, route.meta?.navSection))
+const activeTo = computed(() =>
+  activeNavPath(route.path, BOTTOM_TABS, route.meta?.navSection, route.query),
+)
 
 const tab =
   'relative flex min-h-11 flex-col items-center justify-center gap-0.5 text-xs no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary'

@@ -4,7 +4,9 @@
 // 분석 요청은 /analyses/new(AnalysisRequestView), 다음 할 일은 대시보드 "이어서 하기" 카드(ContinueCard)와
 // 분석 결과 머리 바(ResultHeaderBar) 한 곳에 있다 (AX-1 AC43).
 import BackLink from '@/components/common/BackLink.vue'
+import MoreText from '@/components/common/MoreText.vue'
 import { JOURNEY_STEPS } from '@/utils/journeyNext'
+import { TAGLINE } from '@/utils/tagline'
 
 // 단계 이름은 학습 길 막대와 같은 상수를 쓰고 여기서는 설명만 붙인다
 const STEP_BODY = {
@@ -14,6 +16,13 @@ const STEP_BODY = {
   speak: '면접 질문에 내 프로젝트를 근거로 답해 보고 피드백을 받아요.',
 }
 const steps = JOURNEY_STEPS.map((step) => ({ ...step, body: STEP_BODY[step.key] }))
+
+const WHAT_LEAD = `${TAGLINE}. AI가 써 준 코드를 "왜 이렇게 짰는지" 이해하도록 돕는 학습 도구예요.`
+const WHAT_POINTS = [
+  'ZIP이나 공개 GitHub 주소로 내 프로젝트를 분석해요',
+  '해설·개념 카드·퀴즈로 읽고 확인해요',
+  '면접 질문에 내 코드를 근거로 답해 봐요',
+]
 
 const SECTION = 'flex flex-col gap-3'
 const TEXT = 'm-0 text-base leading-relaxed'
@@ -32,11 +41,13 @@ const TEXT = 'm-0 text-base leading-relaxed'
     <div class="mt-7 flex max-w-[860px] flex-col gap-10">
       <section aria-labelledby="start-what" :class="SECTION">
         <h2 id="start-what" class="m-0 text-xl">왜이코드는 무엇인가요?</h2>
-        <p :class="TEXT">
-          AI가 써 준 코드를 "왜 이렇게 짰는지" 이해하도록 돕는 학습 도구예요. 내 프로젝트를 분석하면
-          수준별 해설, 개념 카드, 퀴즈와 복습, 면접 연습으로 이어져서 내 코드를 근거를 들어 설명할
-          수 있게 돼요.
-        </p>
+        <!-- UX-8 AC46: 첫 문장은 서비스 한 줄 문구(utils/tagline.js). AC45: 한 줄 + 점 3개, 나머지는 더 보기 -->
+        <MoreText :lead="WHAT_LEAD" :points="WHAT_POINTS" class="text-base leading-relaxed">
+          <p class="m-0">
+            내 프로젝트를 분석하면 수준별 해설, 개념 카드, 퀴즈와 복습, 면접 연습으로 이어져서 내
+            코드를 근거를 들어 설명할 수 있게 돼요.
+          </p>
+        </MoreText>
       </section>
 
       <section aria-labelledby="start-path" :class="SECTION">

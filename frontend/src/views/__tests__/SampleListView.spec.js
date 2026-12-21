@@ -45,12 +45,12 @@ describe('SampleListView', () => {
     vi.resetAllMocks()
   })
 
-  // NU-3 AC7: 비회원 윗메뉴(내 코드)에만 있고 회원은 내 프로젝트 묶음 탭 줄의 "샘플"로 온다
-  it('AC16 /samples는 로그인 없이 열리고 비회원 메뉴(내 코드)에 보인다', () => {
+  // UX-8 AC44: 비회원 윗메뉴 맨 앞(home 묶음)에만 있고 회원은 내 프로젝트 묶음 탭 줄의 "샘플"로 온다
+  it('AC16 AC44 /samples는 로그인 없이 열리고 비회원 메뉴 맨 앞(home)에 보인다', () => {
     const route = routes.find((r) => r.name === 'samples')
     expect(route.meta.requiresAuth).toBeFalsy()
     expect(route.meta.title).toBe('샘플 체험')
-    expect(route.meta.nav).toMatchObject({ show: 'all', guestGroup: 'code' })
+    expect(route.meta.nav).toMatchObject({ show: 'all', guestGroup: 'home' })
     expect(route.meta).toMatchObject({ navSection: 'projects', sectionTabs: 'projects' })
   })
 

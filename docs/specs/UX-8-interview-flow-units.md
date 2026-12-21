@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (UX-8c PR #567 · UX-8a PR #568 · UX-8b PR #571, 12-21) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | UX-8 (로드맵 `UX-8a` 분석 확장 BE · `UX-8b` 흐름 단원 화면 FE · `UX-8c` 정리 FE 공통·문구. PR 본문 `Roadmap: UX-8a` 등) |
 | 우선순위 | 발표 전 마지막 재설계 (기능 동결 예외, 사용자 12-20 "12/22 밤까지 A·B·C 모두") |
 | 영역 오너 | A 김동환 (세 레인 모두). 메뉴·레이아웃(UX-8c)과 공통 컴포넌트는 B 영역이라 그 PR에서 김준섭(@JoonseobKim)을 멘션한다 |
@@ -190,7 +190,7 @@
 }
 ```
 
-- `ui`: `FLOW_UNITS` | `CLASSIC`(스위치 꺼짐). `status`: `OFF`(전체 실행 꺼짐) · `PENDING` · `RUNNING` · `DONE` · `PARTIAL` · `NONE`(고를 흐름 0개). `nextStage`: `READ` · `CHECK` · `EXPLAIN` · `INTERVIEW` · `DONE`. 비회원은 `progress`가 모두 false·0
+- `ui`: `FLOW_UNITS` | `CLASSIC`(스위치 꺼짐). `status`: `OFF`(전체 실행 꺼짐) · `PENDING` · `RUNNING` · `DONE` · `PARTIAL` · `NONE`(고를 흐름 0개). 실행 행이 아직 없으면 분석 DONE은 `OFF`, 진행 중은 `PENDING`이고, UX-8 전에 끝난 실행(FLOWS 안 돎)은 흐름이 있으면 `PARTIAL`, 없으면 `NONE`이다(11절). 흐름의 `oneLine`(`flow_unit` 실패, AC5)과 단계의 `sentence`·`why`·`symbol`·`startLine`·`endLine`은 null일 수 있다. `nextStage`: `READ` · `CHECK` · `EXPLAIN` · `INTERVIEW` · `DONE`. 비회원은 `progress`가 모두 false·0
 - 에러: 404 `ANALYSIS_404`(없음·볼 수 없음)
 
 ### 3.2 `POST /api/analyses/{id}/flow-units`
@@ -201,8 +201,10 @@
 |---|---|---|
 | 404 | ANALYSIS_404 | 없음·주인 아님 |
 | 409 | ANALYSIS_033 | 분석이 DONE이 아님 |
-| 409 | ANALYSIS_035 | 흐름이 이미 `DONE` (새 코드. 12-20 기준 마지막 ANALYSIS_034, 커밋 직전 다시 확인) |
+| 409 | ANALYSIS_034 | 전체 실행(ROUTE 또는 FLOWS)이 아직 진행 중 (기존 코드, 12-21 구현 때 더함) |
+| 409 | ANALYSIS_035 | 흐름이 이미 `DONE` (새 코드) |
 | 409 | ANALYSIS_036 | 요청 경로(ROUTE)가 아직 없음 (새 코드) |
+| 503 | LLM_001 | 비상 스위치·하루 토큰 상한 |
 
 ### 3.3 `GET /api/analyses/{id}/flow-units/{unitId}`
 
@@ -258,7 +260,7 @@
 
 ### 3.4 `PUT /api/analyses/{id}/flow-units/{unitId}/read`
 
-- 권한: 로그인. 요청 `{ "read": true }`. 응답 `200` `{ "read": true }`. 에러: 401 `AUTH_401`, 404 `ANALYSIS_404`·`ANALYSIS_037`, 400 `COMMON_400`(`read` 없음)
+- 권한: 로그인(남의 공유 분석은 3.1처럼 `X-Share-Token` 헤더를 함께 보낸다). 요청 `{ "read": true }`. 응답 `200` `{ "read": true }`. 에러: 401 `AUTH_401`, 404 `ANALYSIS_404`·`ANALYSIS_037`, 400 `COMMON_400`(`read` 없음)
 
 ### 3.5 확인 문제 제출 (기존)
 
@@ -303,7 +305,8 @@
 | 401 | AUTH_401 | 비회원 |
 | 404 | ANALYSIS_404 / ANALYSIS_037 | 분석 없음·주인 아님 / 흐름 없음 |
 | 409 | ANALYSIS_033 | 분석이 DONE이 아님 |
-| 429 | (카드·파일 단위와 같은 코드) | 하루 20회 (카드·파일·흐름 합산) |
+| 429 | CONCEPT_004 (카드·파일 단위와 같은 코드) | 하루 20회 (카드·파일·흐름 합산) |
+| 503 | LLM_001 | 비상 스위치·하루 토큰 상한 |
 
 ### 3.8 기존 응답에 더하는 필드
 
@@ -317,13 +320,16 @@
 
 ## 4. DB 변경
 
-- Flyway: `V76__ux8_flow_units.sql` (12-20 `node scripts/next-migration.mjs` 결과. #561이 V72~V75를 쓴다. **커밋 직전에 다시 확인**한다. 다른 레인은 마이그레이션을 만들지 않는다)
+- Flyway: `V77__ux8_flow_units.sql` (12-20 계획은 V76이었으나 #560 `V76__quiz_fail_reason`이 먼저 써서 12-21 구현 때 V77로 바꿨다. 다른 레인은 마이그레이션을 만들지 않는다)
   - `analysis_flow_units(id BIGINT PK AUTO_INCREMENT, analysis_id BIGINT NOT NULL FK analyses ON DELETE CASCADE, no INT NOT NULL, method VARCHAR(10), path VARCHAR(500), title VARCHAR(60), one_line VARCHAR(200), steps JSON NOT NULL /* [{order, layer, fileId, path, symbol, startLine, endLine, sentence, why, grounded}] */, grounded TINYINT(1) NOT NULL, prompt_version VARCHAR(20), model VARCHAR(60), created_at DATETIME NOT NULL, UNIQUE(analysis_id, no))`
   - `flow_unit_reads(user_id BIGINT FK users ON DELETE CASCADE, flow_unit_id BIGINT FK analysis_flow_units ON DELETE CASCADE, read_at DATETIME NOT NULL, PRIMARY KEY(user_id, flow_unit_id))`
   - `quiz_questions` + `flow_unit_id BIGINT NULL`(FK ON DELETE CASCADE) · `step_order INT NULL`. `origin`에 `FLOW` 값, `type`에 `PREDICT_NEXT` 값 (열 길이 확인)
   - `interview_questions` + `flow_unit_id BIGINT NULL`(FK ON DELETE CASCADE) · `step_orders JSON NULL`
-  - `self_explanations` + `flow_unit_id BIGINT NULL`(FK ON DELETE CASCADE) + 인덱스 `(flow_unit_id, user_id, requested_at)`. "카드·파일·흐름 중 정확히 하나"는 MySQL이 CASCADE FK 열에 CHECK를 못 걸어(V69 주석) 서비스에서 지킨다
+  - `self_explanations` + `flow_unit_id BIGINT NULL`(FK **ON DELETE SET NULL**: 파일 대상 V70과 같은 이유로, 흐름을 다시 만들 때 행이 지워져 하루 한도가 다시 열리지 않게. 12-21 구현 때 바꿈) + `passed TINYINT(1) NULL`(AC15 통과, 코드가 계산해 저장) + 인덱스 `(flow_unit_id, user_id, requested_at)`. "카드·파일·흐름 중 정확히 하나"는 MySQL이 CASCADE FK 열에 CHECK를 못 걸어(V69 주석) 서비스에서 지킨다
+  - `analysis_files` + `explain_source VARCHAR(10) NULL`: EXPLAIN이 만든 해설이면 `FULL_RUN`(3.8절 `explanationSource`). 요청 시 설명 상태(`explain_status`)와 섞지 않으려고 따로 둔다 (12-21 구현 때 더함)
   - 전체 실행 단계(`FLOWS`·`EXPLAIN`)는 `analysis_full_runs.phases` JSON 키라 DDL 없음. EXPLAIN 해설은 F-28b 파일 해설 저장 그대로
+  - 분석 삭제(soft delete)는 흐름 단원 행을 지우지 않고 `steps`·`one_line`만 비운다(요청 경로처럼). 행을 지우면 FLOW 문항과 그 풀이 기록이 CASCADE로 사라져 정답률 집계가 바뀐다. 흐름 내 말로 설명은 파일 단위와 같이 글·결과만 지운다
+  - 전체 실행 다시 채우기(AX-1 `POST /full-run`)는 앞 실행의 FLOWS가 `DONE`이면 그 단계를 그대로 두고 흐름 단원을 다시 만들지 않는다(AC4 "경로를 다시 만들어도 단원은 그대로", 위와 같은 CASCADE 이유. 12-21 리뷰 반영). 흐름 단원을 지우고 새로 만드는 것은 FLOWS가 `PARTIAL`·없음일 때 주인이 `POST /flow-units`(AC10)를 부를 때뿐이고, 이때 그 분석의 흐름 문항 풀이·면접 답·읽음은 사라진다
 - 산출물: `03-ERD`·`Schema.sql`(`export-schema.mjs`)을 A 레인 PR에서 고친다
 
 ## 5. 프론트엔드
@@ -389,13 +395,13 @@
 | 12/24 (목) | 발표 |
 
 - 레인은 **develop에서 시작**한다. #561(UX-7)은 12-20 20:44(KST) 머지되어 UX-7 화면·journey API가 develop에 있다.
-- 마이그레이션 번호는 A만 쓴다(V76). 다른 PR이 먼저 V76을 쓰면 A가 커밋 직전에 바꾼다.
+- 마이그레이션 번호는 A만 쓴다(V77, #560이 V76을 먼저 써서 바꿈). 다른 PR이 먼저 V77을 쓰면 A가 커밋 직전에 바꾼다.
 
 ### 8.2 파일 경계 (두 레인이 같은 파일을 고치지 않는다)
 
 | 레인 | 고치는 곳 | 손대지 않는 곳 |
 |---|---|---|
-| A (BE) | `backend/**` 전부(분석 `flow` 묶음·`full` 단계·퀴즈·면접·내 말로 설명·journey), `prompts/flow_unit/**`·`flow_self_explain/**`, `llm-fixtures`·`llm-schemas` 새 파일, `V76__ux8_flow_units.sql`, `application.yml`(`analysis.flow-units.*`·`analysis.full.explain.*`·`flows`·`stage-models`), `docs/api/openapi.json`, `docs/산출물/03-ERD.md`·`Schema.sql`·`07`·`08` | `frontend/**` 전부 |
+| A (BE) | `backend/**` 전부(분석 `flow` 묶음·`full` 단계·퀴즈·면접·내 말로 설명·journey), `prompts/flow_unit/**`·`flow_self_explain/**`, `llm-fixtures`·`llm-schemas` 새 파일, `V77__ux8_flow_units.sql`, `application.yml`(`analysis.flow-units.*`·`analysis.full.explain.*`·`flows`·`stage-models`), `docs/api/openapi.json`, `docs/산출물/03-ERD.md`·`Schema.sql`·`07`·`08` | `frontend/**` 전부 |
 | B (FE 분석 화면) | `views/AnalysisDetailView.vue`, `components/analysis/**`(새 `flow/` 포함), `components/quiz/QuizQuestion.vue`·`WrongNoteItem.vue`, `views/interview/ProjectInterviewView.vue`, `src/api/analyses.js`, 그 테스트, `scripts/lib/demo/scenes.mjs`, `docs/산출물/06-화면설계서.md` 분석 결과 절 | `router/**`, `components/shell/**`, `layouts/**`, `utils/navItems.js`·`journeyNext.js`, `views/dashboard/**`·`landing/**`, `backend/**` |
 | C (FE 공통·문구) | 5절 "C 컴포넌트" 목록, `README.md` 첫 줄, `docs/산출물/06-화면설계서.md` 메뉴 절 | `views/AnalysisDetailView.vue`, `components/analysis/**`, `components/quiz/**`, `views/interview/ProjectInterviewView.vue`, `src/api/**`, `backend/**` |
 
@@ -408,13 +414,13 @@
 |---|---|
 | AC1~AC3 | `analysis/flow/unit/FlowUnitPickerTest`(고정 경로 10개 → 기대 5개·순서, 0개·2개) |
 | AC4·AC5 | `FlowUnitGeneratorTest`(mock 응답·지어낸 이름 재시도·실패 시 대체 이름) |
-| AC6~AC8 | `FlowCheckAttacherTest`(FLOW 문항 3개, PREDICT_NEXT 정답·오답 결정성, 오답 부족 시 MCQ 대체), `QuizRegenerationServiceTest`(FLOW 문항 유지) |
-| AC9~AC14 | `FlowUnitControllerTest`(MockMvc: 권한·비주인 선별 규칙·상태·진행 계산·read 멱등), `QuizControllerTest`(partial 제출로 checked 계산) |
-| AC15·AC16 | `FlowSelfExplanationControllerTest`·`FlowSelfExplanationServiceTest`(통과 규칙 경계: WRONG 1·MISSING 2·CORRECT 1, 한도 합산) |
-| AC17·AC18 | `InterviewServiceTest`(흐름 질문만 있을 때 자동 생성, 다시 만들기·보관이 흐름 질문 유지) |
-| AC19 | `FullAnalysisJobTest`(EXPLAIN 파일 수·토큰 상한, `capped`, 예산 소진) |
-| AC20·AC21 | `JourneyServiceTest`(FLOW_UNIT next), `FlowUnitControllerTest`(스위치 false → CLASSIC) |
-| AC22 | `PromptEvalRunnerTest`(mock으로 두 단계 끝까지), fixture 출처 주석 검사 |
+| AC6~AC8 | `FlowCheckBuilderTest`(FLOW 문항 3개, PREDICT_NEXT 정답·오답 결정성, 오답 부족 시 MCQ 대체), `analysis/full/FlowUnitIntegrationTest`(저장·퀴즈 없으면 문항 0개). 다시 만들기는 퀴즈가 있으면 덧붙이기만 해서(`saveMore`) FLOW 문항이 남는다 |
+| AC9~AC14 | `FlowUnitIntegrationTest`(MockMvc: 권한·비주인 선별 규칙·상태·진행 계산·read 멱등·마지막 답 기준 checked·흐름만 다시 만들기) |
+| AC15·AC16 | `FlowUnitIntegrationTest`(400·401·404·037·202 → 첨삭 DONE·passed), `FlowSelfExplanationParserTest`(통과 규칙 경계: WRONG 1·MISSING 2·CORRECT 1, 단계·줄 범위) |
+| AC17·AC18 | `FlowUnitIntegrationTest`(흐름 질문 2개·면접 NONE·`flowUnitId`), `InterviewServiceTest`(다시 만들기·보관이 흐름 질문 유지) |
+| AC19 | `FlowUnitIntegrationTest`(선별 밖 코드 파일만, 파일 수 상한 → `capped`) |
+| AC20·AC21 | `FlowUnitIntegrationTest`(FLOW_UNIT next, `flows`·`explain` 끔 → SKIPPED), `FlowUnitServiceTest`(스위치 false → CLASSIC) |
+| AC22 | `EvalPipelineTest`(mock으로 `flow_self_explain` 단계 끝까지), `FixtureProvenanceTest`(출처·eval 이름 없음) |
 | AC23~AC34 | `flow/__tests__/*.spec.js`(Vitest), `AnalysisDetailView.spec.js`(`?flow`·`?view=classic`·CLASSIC·OFF·NONE·에러 분기) |
 | AC35~AC38 | `QuizQuestion.spec.js`·`WrongNoteItem.spec.js`(PREDICT_NEXT), `AnalysisFilesTab.spec.js`, `ProjectInterviewView.spec.js`, `ResultHeaderBar.spec.js`(C의 `journeyNext.js` 머지 전에는 mock) |
 | AC39·AC40 | ui-verifier(1440·375 × 라이트·다크), `demo.mjs --ci` |
@@ -442,4 +448,14 @@
 | Q3 | 전체 파일 해설 시점 | **분석 뒤 백그라운드**(전체 실행 맨 끝 EXPLAIN). 결과 화면은 지금 시간에 열린다 | 분석 직후 파이프라인 안(DONE이 늦어짐) / 파일을 열 때 요청(F-28b 버튼) |
 | Q4 | 기획서 1절 한 줄 정의 | **바꾼다**. 이전 정의(11-26)는 아래 줄에 남긴다 | 그대로 두고 목표 한 줄만 더하기 |
 
-남은 결정 없음. 구현 중 새로 생기면 여기에 적고 사람에게 묻는다.
+구현 중 새로 생긴 것 (12-21, A 레인):
+
+| # | 질문 | 상태 | 추천 |
+|---|---|---|---|
+| Q5 | 6절 `flow_unit` 캐시(같은 저장소 다시 분석 때 재사용)를 이번 PR에 넣을까 | **결정 필요** (이번 PR에는 없음, 후속 #566) | 후속 이슈로 미룬다: 분석당 1회(gpt-4.1, 약 3만 토큰 ≈ $0.08)라 절약이 작고, 캐시 표·키 계산이 더해져 12/22 머지 일정이 밀린다 |
+
+구현에서 정한 세부 (계약은 그대로):
+- 목록 `status`: 실행 행이 없으면 분석 DONE이면 `OFF`, 아니면 `PENDING`. 실행이 끝났는데 FLOWS가 돌지 않았으면(UX-8 전 실행) 흐름이 있으면 `PARTIAL`, 없으면 `NONE`(FE가 AC27 "흐름 만들기"를 보인다)
+- `POST /flow-units`: ROUTE가 아직 진행 중이면 409 `ANALYSIS_034`(이미 진행 중), ROUTE가 끝나지 않고 실행도 끝났으면 `ANALYSIS_036`
+- 흐름 면접 질문은 면접 질문 다시 만들기 중(`PENDING`)에도 답할 수 있다 (다시 만들기가 흐름 질문을 바꾸지 않으므로, AC18)
+- 학습 길 `next`(AC20)는 흐름이 모두 `DONE`이면 지금(UX-7) 규칙으로 돌아간다

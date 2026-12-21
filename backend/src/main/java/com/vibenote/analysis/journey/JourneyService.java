@@ -4,6 +4,7 @@ import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.AnalysisOverview;
+import com.vibenote.analysis.flow.unit.FlowUnitService;
 import com.vibenote.analysis.journey.JourneyMapper.ConceptMark;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -28,11 +29,17 @@ public class JourneyService {
 
     private final AnalysisService analysisService;
     private final JourneyMapper mapper;
+    private final FlowUnitService flowUnitService;
     private final Clock clock;
 
-    public JourneyService(AnalysisService analysisService, JourneyMapper mapper, Clock clock) {
+    public JourneyService(
+            AnalysisService analysisService,
+            JourneyMapper mapper,
+            FlowUnitService flowUnitService,
+            Clock clock) {
         this.analysisService = analysisService;
         this.mapper = mapper;
+        this.flowUnitService = flowUnitService;
         this.clock = clock;
     }
 
@@ -89,12 +96,17 @@ public class JourneyService {
         JourneyResponse.Speak speak =
                 new JourneyResponse.Speak(spoken, speakGoal, questions, owner, speakDone);
 
-        return new JourneyResponse(
-                read,
-                organize,
-                solve,
-                speak,
-                next(read, goalFiles, readSet, organize, concepts, solve, speak));
+        // UX-8a AC20: 흐름 화면(ui=FLOW_UNITS)이고 주인이면 첫 미완료 흐름을 다음 할 일로 둔다. 흐름이 없거나 다 끝났으면 지금 그대로
+        JourneyResponse.Next next =
+                flowUnitService
+                        .firstOpenUnit(viewer, analysis)
+                        .map(u -> JourneyResponse.Next.flowUnit(u.id(), u.title(), u.nextStage()))
+                        .orElseGet(
+                                () ->
+                                        next(
+                                                read, goalFiles, readSet, organize, concepts, solve,
+                                                speak));
+        return new JourneyResponse(read, organize, solve, speak, next);
     }
 
     /** 다음 할 일: 앞 단계부터 마치지 않은 첫 단계의 첫 대상 */
