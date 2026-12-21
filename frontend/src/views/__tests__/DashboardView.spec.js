@@ -67,7 +67,18 @@ function learningSummary(partial = {}) {
       filePath: null,
       lineHint: null,
     },
-    onboarding: { analyzed: true, quizzed: true, reviewed: true },
+    onboarding: {
+      analyzed: true,
+      quizzed: true,
+      reviewed: true,
+      flowRead: true,
+      flowExplained: true,
+      reviewDone: true,
+    },
+    explainableFlows: { explained: 2, goal: 5 },
+    quizAccuracy14d: 80,
+    reviewRetention14d: null,
+    freezesLeft: 1,
     ...partial,
   }
 }
@@ -83,7 +94,18 @@ const NEW_MEMBER = {
   nextConcept: null,
   continueQuizzes: [],
   continueTotal: 0,
-  onboarding: { analyzed: false, quizzed: false, reviewed: false },
+  onboarding: {
+    analyzed: false,
+    quizzed: false,
+    reviewed: false,
+    flowRead: false,
+    flowExplained: false,
+    reviewDone: false,
+  },
+  explainableFlows: { explained: 0, goal: 5 },
+  quizAccuracy14d: null,
+  reviewRetention14d: null,
+  freezesLeft: 2,
 }
 
 function readinessProject(projectId, partial = {}) {
@@ -268,17 +290,20 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(card.get('[data-action="continue"]').attributes('href')).toBe('/analyses/41/quiz')
   })
 
-  it('AC14 구역이 (이어서 하기)·오늘의 길·내 프로젝트·기록 더 보기(기본 접힘)다 (UX-7 AC1)', async () => {
+  it('FR-1g AC85 구역이 주 지표 → 연속 기록 → 이어서 하기 → 오늘의 길 → 내 프로젝트 → 기록 더 보기(기본 접힘)다', async () => {
     const { wrapper } = await mountView()
 
     expect(wrapper.find('h1').text()).toBe('대시보드')
     expect(topSections(wrapper)).toEqual([
+      'section:explainable-flows',
+      'section:streak',
       'section:continue-card',
       'section:today-panel',
       'section:my-projects',
-      'section:career-readiness',
       'details:more-records',
     ])
+    // 나머지(왜이코드 길·직무 준비도)는 접힘 안에 있다
+    expect(wrapper.find('[data-section="career-readiness"]').exists()).toBe(false)
     const more = wrapper.get('details[data-section="more-records"]')
     expect(more.element.open).toBe(false)
     expect(more.get('summary').text()).toContain('기록 더 보기')
@@ -289,14 +314,71 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(analysesApi.fetchAnalyses).not.toHaveBeenCalled()
   })
 
-  it('UX-8 AC45 안내는 한 줄 + 점 3개이고 나머지는 닫힌 "더 보기" 안에 있다', async () => {
+  it('FR-1g AC78·AC80 주 지표는 "설명할 수 있는 흐름 n/5"이고 아래에 최근 14일 정답률·복습 유지율이 있다', async () => {
     const { wrapper } = await mountView()
 
-    expect(wrapper.get('[data-lead]').text()).toContain('오늘 할 일')
-    expect(wrapper.findAll('[data-points] li')).toHaveLength(3)
-    const more = wrapper.findAll('details').find((d) => d.get('summary').text() === '더 보기')
-    expect(more.element.open).toBe(false)
-    expect(more.text()).toContain('기록 더 보기')
+    const card = section(wrapper, 'explainable-flows')
+    expect(card.find('h2').text()).toBe('설명할 수 있는 흐름')
+    expect(card.get('[data-field="explained"]').text()).toBe('2/5')
+    expect(card.get('[role="progressbar"]').attributes('aria-valuetext')).toBe(
+      '설명할 수 있는 흐름 2개 / 목표 5개',
+    )
+    expect(card.get('[data-stat="quiz-accuracy-14d"]').text()).toContain('80%')
+    expect(card.get('[data-stat="review-retention-14d"]').text()).toContain('-')
+    // 읽은 양은 주 지표에 쓰지 않는다
+    expect(card.text()).not.toContain('읽음')
+    expect(card.find('[data-field="first-goal-met"]').exists()).toBe(false)
+  })
+
+  it('FR-1g AC79 5개를 채우면 "5/5 달성"과 다음 목표 10이 보인다', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue(
+      learningSummary({ explainableFlows: { explained: 6, goal: 10 } }),
+    )
+    const { wrapper } = await mountView()
+
+    const card = section(wrapper, 'explainable-flows')
+    expect(card.get('[data-field="first-goal-met"]').text()).toBe('5/5 달성')
+    expect(card.get('[data-field="explained"]').text()).toBe('6/10')
+    expect(card.text()).toContain('다음 목표 10개')
+  })
+
+  it('FR-1g AC83 흐름 완료 축하는 지난번보다 설명한 흐름이 늘었을 때만 한 번 보인다', async () => {
+    localStorage.removeItem('vibenote.dashboard.explainedFlows.1')
+    const first = await mountView()
+    // 첫 방문은 남기기만 한다
+    expect(first.wrapper.find('[data-celebrate="flow"]').exists()).toBe(false)
+    first.wrapper.unmount()
+
+    learningApi.fetchLearningSummary.mockResolvedValue(
+      learningSummary({ explainableFlows: { explained: 3, goal: 5 } }),
+    )
+    const second = await mountView()
+    expect(second.wrapper.get('[data-celebrate="flow"]').text()).toContain('흐름을 하나 더')
+    second.wrapper.unmount()
+
+    const third = await mountView()
+    expect(third.wrapper.find('[data-celebrate="flow"]').exists()).toBe(false)
+    localStorage.removeItem('vibenote.dashboard.explainedFlows.1')
+  })
+
+  it('FR-1g AC82·AC83 연속 기록 카드는 연속 n일과 이번 달 남은 쉼이고, 축하는 7일만이다', async () => {
+    const { wrapper } = await mountView()
+    const card = section(wrapper, 'streak')
+    expect(card.get('[data-field="streak"]').text()).toBe('연속 4일')
+    expect(card.get('[data-stat="freezes-left"]').text()).toContain('1개')
+    expect(card.find('[data-milestone]').exists()).toBe(false)
+    wrapper.unmount()
+
+    learningApi.fetchLearningSummary.mockResolvedValue(learningSummary({ streak: 7, milestone: 7 }))
+    const seven = await mountView()
+    expect(section(seven.wrapper, 'streak').get('[data-milestone]').text()).toBe(
+      '7일 연속 학습했어요',
+    )
+  })
+
+  it('FR-1g AC86 시연 장면 6 선택자 section[data-section=today-panel]이 그대로다', async () => {
+    const { wrapper } = await mountView()
+    expect(wrapper.find('section[data-section="today-panel"]').exists()).toBe(true)
   })
 
   it('AC14 오늘의 길과 내 프로젝트만 처음에 불러오고, 기록 더 보기는 펼칠 때 불러온다', async () => {
@@ -356,7 +438,10 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     const { wrapper } = await mountView()
 
     const today = section(wrapper, 'today-panel')
-    expect(today.get('[data-part="onboarding"]').text()).toContain('처음 오셨네요')
+    expect(today.get('[data-part="onboarding"]').text()).toContain('첫 여정 5칸')
+    // 0만 있는 주 지표·연속 기록도 그리지 않는다
+    expect(section(wrapper, 'explainable-flows').exists()).toBe(false)
+    expect(section(wrapper, 'streak').exists()).toBe(false)
     // 화면 전체에서 주 버튼은 하나다 (내 프로젝트 빈 상태는 글자 링크)
     const primary = wrapper.findAll('[data-variant="primary"]')
     expect(primary).toHaveLength(1)
@@ -679,6 +764,9 @@ describe('DashboardView 시작 안내·목표 직무 준비도 (UX-7 AC84·AC86)
     careerApi.fetchCareerGoal.mockResolvedValue({ set: false, jobRole: null })
     careerApi.saveCareerGoal.mockResolvedValue({ set: true, jobRole: 'BACKEND' })
     const { wrapper } = await mountView()
+    // FR-1g AC85: 준비도는 접힌 기록 더 보기 안이라 펼칠 때 불러온다
+    expect(careerApi.fetchCareerReadiness).not.toHaveBeenCalled()
+    await openMore(wrapper)
     expect(careerApi.fetchCareerReadiness).toHaveBeenCalledTimes(1)
 
     const guide = wrapper.get('[data-section="start-guide"]')

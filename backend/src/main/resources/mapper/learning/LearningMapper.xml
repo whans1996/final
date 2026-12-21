@@ -276,6 +276,48 @@
         <include refid="quizAccuracy"/>
     </select>
 
+    <!-- FR-1g AC80: 최근 14일 보조 지표. 정답률 식은 quizAccuracy와 같고 풀이 시각으로만 거른다 -->
+    <select id="findQuizAccuracySince" resultType="java.lang.Integer">
+        SELECT ROUND(100 * (qa_s.score - qa_h.correct) / NULLIF(qa_s.total - qa_h.answered, 0))
+        FROM (SELECT COALESCE(SUM(score), 0) AS score, COALESCE(SUM(total), 0) AS total
+              FROM quiz_attempts WHERE user_id = #{userId} AND created_at &gt;= #{since}) qa_s
+        CROSS JOIN (SELECT COUNT(*) AS answered,
+                           COALESCE(SUM(CASE WHEN qa_ans.is_correct THEN 1 ELSE 0 END), 0) AS correct
+                    FROM quiz_attempts qa_t
+                    JOIN quiz_answers qa_ans ON qa_ans.attempt_id = qa_t.id
+                    JOIN quiz_questions qa_q ON qa_q.id = qa_ans.question_id AND qa_q.hidden_at IS NOT NULL
+                    WHERE qa_t.user_id = #{userId} AND qa_t.created_at &gt;= #{since}) qa_h
+    </select>
+
+    <!-- 복습 유지율: 4버튼 평가(grade)가 있는 완료만 센다. 체크로만 끝낸 것은 기억 여부를 모른다 -->
+    <select id="findReviewRetentionSince" resultType="java.lang.Integer">
+        SELECT ROUND(100 * SUM(CASE WHEN grade &lt;&gt; 'AGAIN' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0))
+        FROM review_plans
+        WHERE user_id = #{userId} AND status = 'DONE' AND grade IS NOT NULL AND done_at &gt;= #{since}
+    </select>
+
+    <!-- FR-1g AC78 설명할 수 있는 흐름: 통과(passed=1)한 흐름 단원을 한 번씩. 지운 설명도 통과한 사실은 남는다 -->
+    <select id="countExplainedFlowUnits" resultType="int">
+        SELECT COUNT(DISTINCT se.flow_unit_id)
+        FROM self_explanations se
+        JOIN analysis_flow_units fu ON fu.id = se.flow_unit_id
+        JOIN analyses a ON a.id = fu.analysis_id AND a.deleted_at IS NULL
+        WHERE se.user_id = #{userId} AND se.passed = 1
+    </select>
+
+    <!-- FR-1g AC84 첫 여정 5칸 -->
+    <select id="hasFlowRead" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM flow_unit_reads WHERE user_id = #{userId})
+    </select>
+
+    <select id="hasFlowExplained" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM self_explanations WHERE user_id = #{userId} AND passed = 1)
+    </select>
+
+    <select id="hasReviewDone" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM review_plans WHERE user_id = #{userId} AND status = 'DONE')
+    </select>
+
     <!-- WP-7 AC26 처음 시작 단계 -->
     <select id="hasAnalysis" resultType="boolean">
         <!-- 이슈 466: 끝난(DONE) 분석만 센다. 실패·진행 중은 아직 안 한 것. 지운 DONE 분석은 센다 (한 번 끝낸 처음 시작 절이 다시 뜨지 않게, WP-7 AC26) -->

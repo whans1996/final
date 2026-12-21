@@ -246,7 +246,7 @@ drawerContext = {
 | AC78 | 필수 | 회원 | 대시보드를 열면 | 맨 위 주 지표 "설명할 수 있는 흐름 n/5": n = 내 분석들에서 설명 통과한 흐름 단원 수(자동·선택 단원 모두, 같은 단원 한 번), 5 = 목표 |
 | AC79 | 필수 | n ≥ 5 | 지표 | "5/5 달성" 뒤 다음 목표 10 (n/10) |
 | AC80 | 필수 | 주 지표 아래 | 보조 | 퀴즈 정답률(최근 14일)·복습 유지율(최근 14일 복습 정답률). 읽은 양은 주 지표에 쓰지 않는다 |
-| AC81 | 필수 | API | `GET /api/users/me/learning-summary` | `explainableFlows {explained, goal}`·`quizAccuracy14d`·`reviewRetention14d` 필드 추가 (기존 필드 유지) |
+| AC81 | 필수 | API | `GET /api/users/me/learning-summary` | `explainableFlows {explained, goal}`·`quizAccuracy14d`·`reviewRetention14d`·`freezesLeft`(AC82, 달력에만 있던 값), `onboarding`에 `flowRead`·`flowExplained`·`reviewDone`(AC84) 필드 추가 (기존 필드 유지) |
 | AC82 | 필수 | 연속 기록 | 대시보드 위쪽 | 연속 n일·이번 달 남은 쉼(프리즈) 수 카드 (기존 BE 값 `streak`·`freezesLeft`) |
 | AC83 | 필수 | 축하 | 언제 | 흐름 완료·7일 연속 때만. 3·14·30일 등 다른 마일스톤 연출은 끈다 (XP·리그·리더보드 없음) |
 | AC84 | 필수 | 첫 여정 | 대시보드 | "첫 여정 5칸" 체크리스트: 분석 시작 → 지도 보기 → 첫 흐름 읽기 → 첫 설명 통과 → 오늘의 길 복습 하나 (지금 `OnboardingSteps`를 바꿈), 다 채우면 접힌다 |
@@ -286,7 +286,7 @@ drawerContext = {
 | FR-1f | `POST /api/cover-letters/{id}/interview-questions` | 202, 질문 3개 생성 |
 | FR-1f | 기존 `GET /api/analyses/{id}/job-focus` | 스킬마다 `evidence[]`·`understood`·`cards[]`·`flowUnits[]` 추가 |
 | FR-1f | `GET /api/news?limit=` | `[{id, source, title, url, excerpt, publishedAt, concepts: [{id, name}]}]` |
-| FR-1g | 기존 `GET /api/users/me/learning-summary` | `explainableFlows`·`quizAccuracy14d`·`reviewRetention14d` 추가 |
+| FR-1g | 기존 `GET /api/users/me/learning-summary` | `explainableFlows`·`quizAccuracy14d`·`reviewRetention14d`·`freezesLeft`, `onboarding.flowRead·flowExplained·reviewDone` 추가 |
 | FR-1h | `GET /api/teams/{id}/projects/{projectId}/heatmap`, `GET .../me/radar`, `PUT /api/teams/{id}/me/share-detail`, `POST .../authors/sync`, `GET .../authors` | 3절 위 AC 대로 |
 
 ## 4. DB 변경 (번호는 0.4절대로 PR 직전에 잡는다)
@@ -345,3 +345,4 @@ drawerContext = {
 
 - 12-21 인터뷰 결정 1~24: 기획서 7.12, 결정로그 12-21.
 - 12-21 spec 정리(김동환 사전 위임): spec은 묶음별 8편 대신 **한 파일**(UX-8 방식)로 둔다 — 레인들이 같은 0절 계약을 한곳에서 본다. 마이그레이션 번호는 미리 나누지 않는다(0.4절). 예약 LLM 단계는 FR-1c 첫 커밋(0.3절).
+- 12-21 FR-1g 구현 해석: 주 지표 n은 통과한 흐름 단원을 한 번씩, 지운 분석의 단원은 빼고 지운 설명은 센다. 목표는 5 → 10 → 다음 10의 배수. 첫 여정 "첫 설명 통과" 칸은 지운 분석·다시 만든 단원도 센다(한 번 채운 칸이 다시 비지 않게, 이슈 466 원칙). "다 채우면 접힌다"는 체크리스트를 그리지 않는 것으로 했다. 지도 칸은 DB 없이 브라우저에 회원별로(`utils/firstJourney.js` `markMapSeen`, 부르는 곳은 FR-1a #580). 단원을 다시 만들면 n이 줄어드는 문제는 #581. 복습 유지율은 4버튼 평가 중 "다시"가 아닌 비율(체크만 한 완료는 뺀다).

@@ -1,22 +1,22 @@
 <script setup>
 // 대시보드 ① 오늘의 길 (NU-3 AC15·AC16, WP-7 AC24·AC25·AC27과 NU-1e AC-E5 길 연출을 이어받음).
 // 학습 현황(learning-summary) 한 응답으로 그린다. 상태는 셋이다.
-// - 분석이 0개인 새 회원(onboarding.analyzed=false): "처음 오셨네요" 체크리스트 + 주 버튼 "내 코드 분석 요청" 하나.
+// - 분석이 0개인 새 회원(onboarding.analyzed=false): "첫 여정 5칸" 체크리스트(FR-1g AC84) + 주 버튼 "내 코드 분석 요청" 하나.
 //   0만 있는 칸(오늘 복습 0개·0/3·연속 0일)은 그리지 않는다 (AC15)
 // - 분석이 있는 회원: ① 오늘 복습 n개 → "복습 시작"(0이면 "오늘 복습할 카드가 없어요", AU-1 AC59) ② 오늘 진행 막대 "오늘 N개 했어요 / 목표 M개"(UX-7 AC3)
-//   ③ 다음 개념(학습 경로 다음, 없으면 개념 카드 둘러보기) 세 칸의 한 줄 길 (AC16). 퀴즈를 아직 안 풀었으면 체크리스트를 길 위에 함께 둔다
-// - 면접일이 있으면 길 아래에 "면접까지 D-n · 그날까지 복습 n개" 한 줄, 연속 기념일이면 ② 안에 글자 배지 하나
+//   ③ 다음 개념(학습 경로 다음, 없으면 개념 카드 둘러보기) 세 칸의 한 줄 길 (AC16). 첫 여정 5칸이 남았으면 체크리스트를 길 위에 함께 둔다
+// - 면접일이 있으면 길 아래에 "면접까지 D-n · 그날까지 복습 n개" 한 줄. 연속 기록·7일 축하는 FR-1g부터 위 연속 기록 카드(StreakCard)가 맡는다
 // 길 연출: 화면에 들어오면 왼→오로 한 번 그려지고(vn-rail-fill) 빛 점이 한 번 지나간다(vn-glow-once, 반복 없음).
 // 동작 줄이기면 길이 다 그려진 채이고 빛 점이 없다. 길·번호는 장식이라 aria-hidden이고 읽을 글은 칸 안의 글자다.
 import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import OnboardingSteps from '@/components/dashboard/OnboardingSteps.vue'
 import { useInView } from '@/composables/useInView'
 import { useReducedMotion } from '@/composables/useReducedMotion'
-import { onboardingDone } from '@/utils/onboarding'
+import { firstJourneyDone } from '@/utils/firstJourney'
+import { useAuthStore } from '@/stores/auth'
 import { dDayLabel, todayInSeoul } from '@/utils/seoulDate'
 
 const props = defineProps({
@@ -24,6 +24,8 @@ const props = defineProps({
   summary: { type: Object, default: null },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
+  /** 첫 여정의 지도·흐름 칸이 갈 분석 (대시보드 최근 분석) */
+  analysisId: { type: Number, default: null },
 })
 
 const emit = defineEmits(['retry'])
@@ -31,7 +33,8 @@ const emit = defineEmits(['retry'])
 const onboarding = computed(() => props.summary?.onboarding ?? null)
 // 옛 응답(onboarding 없음)은 분석이 있는 회원으로 본다
 const isNew = computed(() => !!onboarding.value && !onboarding.value.analyzed)
-const showChecklist = computed(() => !onboardingDone(onboarding.value))
+const auth = useAuthStore()
+const showChecklist = computed(() => !firstJourneyDone(onboarding.value, auth.user?.id ?? null))
 
 const goal = computed(() => {
   const s = props.summary
@@ -110,11 +113,7 @@ const STOP = 'relative flex min-w-0 flex-col items-start gap-1.5 min-h-9 pl-12 s
       </BaseButton>
     </div>
     <template v-else-if="summary">
-      <OnboardingSteps
-        v-if="showChecklist"
-        :onboarding="onboarding"
-        :continue-quiz="summary.continueQuizzes?.[0] ?? null"
-      />
+      <OnboardingSteps v-if="showChecklist" :onboarding="onboarding" :analysis-id="analysisId" />
 
       <!-- AC15 새 회원: 주 버튼 하나만 -->
       <div v-if="isNew">
@@ -190,11 +189,7 @@ const STOP = 'relative flex min-w-0 flex-col items-start gap-1.5 min-h-9 pl-12 s
               <small class="text-sm text-text-muted">
                 <StateIcon :state="goal.met ? 'done' : 'todo'" />
                 {{ goal.met ? '목표 달성' : `목표까지 ${goal.max - goal.done}개` }}
-                <template v-if="summary.streak > 0"> · 연속 {{ summary.streak }}일</template>
               </small>
-              <p v-if="summary.milestone" class="m-0" role="status" data-milestone>
-                <BaseBadge tone="primary">{{ summary.milestone }}일 연속 학습했어요</BaseBadge>
-              </p>
             </li>
             <li :class="STOP" data-stop="next" data-next-concept>
               <span :class="NODE" class="bg-surface text-evidence" aria-hidden="true">3</span>

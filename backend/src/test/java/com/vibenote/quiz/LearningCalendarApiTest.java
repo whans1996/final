@@ -60,7 +60,7 @@ class LearningCalendarApiTest extends QuizTestSupport {
                 .andExpect(jsonPath("$.todayCount").value(3))
                 .andExpect(jsonPath("$.streak").value(3))
                 .andExpect(jsonPath("$.freezesLeft").value(0))
-                .andExpect(jsonPath("$.milestone").value(3))
+                .andExpect(jsonPath("$.milestone").value(nullValue())) // FR-1g AC83: 3일은 축하하지 않는다
                 .andExpect(jsonPath("$.hasPrevious").value(false))
                 .andExpect(jsonPath("$.days", hasSize(5)))
                 .andExpect(
@@ -173,7 +173,7 @@ class LearningCalendarApiTest extends QuizTestSupport {
                 .andExpect(jsonPath("$.dailyGoal").value(2))
                 .andExpect(jsonPath("$.todayCount").value(3))
                 .andExpect(jsonPath("$.streak").value(3))
-                .andExpect(jsonPath("$.milestone").value(3))
+                .andExpect(jsonPath("$.milestone").value(nullValue())) // FR-1g AC83: 3일은 축하하지 않는다
                 .andExpect(jsonPath("$.targetDate").value(nullValue()))
                 .andExpect(jsonPath("$.plansBeforeTarget").value(nullValue()));
     }
