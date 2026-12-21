@@ -10,6 +10,7 @@ import { fetchLearningSummary, fetchNcsProgress } from '@/api/learning'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import MoreText from '@/components/common/MoreText.vue'
 import RecommendationList from '@/components/recommendation/RecommendationList.vue'
 import MyChallengeList from '@/components/challenge/MyChallengeList.vue'
 import LearningCalendar from '@/components/dashboard/LearningCalendar.vue'
@@ -151,6 +152,12 @@ const careerPanel = ref(null)
 
 // 절 상자. 안에 끼운 패널(학습 현황·AI 사용량·능력단위 이해도)의 h2도 대시보드 절 제목 크기로 맞춘다
 const PANEL = 'min-w-0 [&_h2]:text-lg'
+// UX-8 AC45 안내 핵심 3개 (아래 패널 제목과 같은 이름)
+const DASHBOARD_POINTS = [
+  '이어서 하기: 마지막으로 보던 곳의 다음 단계로 가요',
+  '오늘의 길: 오늘 할 복습과 다음 할 일',
+  '내 프로젝트: 프로젝트마다 설명 준비가 얼마나 됐는지',
+]
 </script>
 
 <template>
@@ -168,6 +175,13 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
         새 프로젝트 분석
       </BaseButton>
     </div>
+    <!-- UX-8 AC45: 한 줄 + 점 3개, 나머지는 더 보기 -->
+    <MoreText
+      lead="오늘 할 일과 내 프로젝트의 설명 준비를 한곳에서 봐요."
+      :points="DASHBOARD_POINTS"
+    >
+      <p class="m-0">학습 현황·AI 사용량·직무 지도·챌린지는 아래 "기록 더 보기"를 펼치면 보여요.</p>
+    </MoreText>
 
     <!-- UX-7 AC84·AC85: 목표가 없는 첫 방문이면 시작 안내 3단계 (건너뛸 수 있다) -->
     <StartGuideCard @done="careerPanel?.load()" />

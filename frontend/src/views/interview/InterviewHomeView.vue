@@ -14,12 +14,19 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import MoreText from '@/components/common/MoreText.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { SOURCE_LABELS, levelLabel } from '@/components/project/projectLabels'
 
 const PAGE_SIZE = 20
 const READINESS_LIMIT = 10
 const PASSED_TABS = ['pitch', 'cover-letter']
+// UX-8 AC45 안내 핵심 3개 (프로젝트 면접 준비 SC-31의 탭: 소개·기술 선택 · 면접 질문 · 자소서)
+const HOME_POINTS = [
+  '질문마다 근거가 되는 내 코드 줄을 보며 답을 써요',
+  '소개·기술 선택에서 프로젝트 소개와 기술을 고른 이유를 정리해요',
+  '자소서는 문장마다 내 코드 근거가 있는지 확인해 줘요',
+]
 
 const route = useRoute()
 const passedTab = computed(() =>
@@ -99,9 +106,12 @@ onMounted(() => {
   <section class="flex flex-col gap-6 py-8">
     <div>
       <h1>면접 준비</h1>
-      <p class="mt-1 max-w-[70ch] text-text-muted">
-        프로젝트를 고르면 최신 버전 분석으로 면접 예상 질문을 보고, 내 답에 AI 피드백을 받아요.
-      </p>
+      <!-- UX-8 AC45: 한 줄 + 점 3개 -->
+      <MoreText
+        class="mt-1"
+        lead="프로젝트를 고르면 최신 버전 분석으로 면접 예상 질문을 보고, 내 답에 AI 피드백을 받아요."
+        :points="HOME_POINTS"
+      />
     </div>
 
     <AsyncState
