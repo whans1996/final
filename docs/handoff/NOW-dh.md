@@ -3,28 +3,34 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-21 19:45 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1-plan
+갱신: 2026-12-22 02:02 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1d-learn-room
 
 ## 현재 기능
 
-**FR-1 흐름 재설계 — 계획 PR** (12/21, A) · 브랜치 `feature/FR-1-plan` · 지금 단계: **계획 PR 올림 → 레인 fr-1c·fr-1e 기동 → 메인 FR-1a**
-정본: spec `docs/specs/FR-1-flow-redesign.md`(APPROVED 12-21 사전 위임, 0절 공통 계약·AC1~AC98), 기획서 7.12 결정 1~24, 로드맵 트랙 `9 흐름 재설계`. 조사 보고서는 로컬 `.harness/reports/`(dh-home에도 있음, 커밋 금지)
+**FR-1d 배우기 방** (12/21~12/23, A) · 브랜치 `feature/FR-1d-learn-room` · 지금 단계: **PR #592 Codex ✅ edcb896 (재리뷰 3회, P1 4건·P2 1건 반영), 완료 표시 커밋(로드맵·WBS·간트 12/22). CI 확인 뒤 사람이 머지 — #584(FR-1a) 먼저 머지하고 이 브랜치에 develop 병합 필요**
+정본: spec `docs/specs/FR-1-flow-redesign.md` 2.4절·3·4절·10절, 모양 `docs/specs/FR-1-ui.md` 4.8·5절. FR-1a PR #584는 CI 초록·Codex ✅ → 사람 머지 대기
 
 ## 진행
 
-- [x] 로드맵 FR-1·FR-1a~h·넘겨주기 2행·12/23 리허설 2, WBS 6.10·간트 섹션 9, PS-1도 WBS·간트에 (ed0a1b3)
-- [x] spec 한 파일(묶음별 8편 대신, 결정로그 12-21 FR-1 계획 확정 행): 방 주소·별칭 표, 서랍 맥락 props, 예약 LLM 단계 6개(FR-1c 첫 커밋), 마이그레이션 번호는 PR 직전, 파일 소유 0.6절 (0ea809d)
-- [x] B `handoff` 이슈 #575 (회신 12/22 12:00, 없으면 spec 배치대로)
-- [ ] 계획 PR (`Roadmap: FR-1`) CI·Codex → 사람 머지
-- [x] 레인 fr-1c·fr-1e 기동 (계획 브랜치 끝에서 원격 브랜치, 12-21 19:50)
+- [x] FR-1c 예약 커밋 cherry-pick (45eca3bb)
+- [x] AC43 모션 끄기 (4fef03f9), AC42·44·45 (5be0c135), AC41·48·51 (31cfed5f), AC49 테스트
+- [x] AC46 FE (b6d0edad·e73c778c·3ad99e77): `CustomUnitPicker`, `createCustomFlowUnit`, `/learn/:unitId` PENDING 2초 폴링
+- [x] AC46~48 BE (754fc870): `POST /flow-units/custom`, V78 `source`·`status`·`created_by`, `ANALYSIS_038`, `FlowUnitCustomControllerTest` 7·`CustomUnitParserTest` 5, verify be 통과
+- [x] 문서: 화면설계서 SC-07·19, spec 10절, ERD, conventions, CODEOWNERS `quizGrounding`
+- [x] PR 본문 초안 `.harness/pr-FR-1d.md` (Roadmap: FR-1d, @JoonseobKim, "FR-1a 머지 뒤 develop 병합 필요")
+- [나중] AC50 시드 카드 애니메이션, AC52 작은 지도 겹치기
+
+- [x] reviewer 반드시 수정 (FE e39e77b0, BE 리뷰 커밋·V79): ①②④ 근거 없는 AI 문항 → BE가 저장 때 `hidden_at`(V79 + 저장 경로, 전부 없으면 예외), FE `AnalysisQuizTab`·`QuizView` 거르기 제거(e39e77b0), ③ 만드는 중 분석 삭제 → `completeCustom` 0행·PENDING→FAILED (BE 서브에이전트)
+- [x] reviewer 권장 FE(e39e77b0): `?motion=off` → `syncMotionClass`(useReducedMotion watch), `CustomUnitPicker` 선별 밖 파일 이름·OFF 분석 숨김, AC45 확인 단계 `check-facts`·첨삭 피드백 AI 표시
 
 ## 바로 다음 할 일
 
-1. 계획 PR Codex 확인 `node scripts/codex-review.mjs <PR>` → 사용자 머지
-2. 메인: `git switch -c feature/FR-1a-rooms`(계획 브랜치 끝에서) → `/implement FR-1a`: `router/routes/analysis.js`에 방 4개 route·별칭 표(spec 0.1), `views/analysis/rooms/*`·`components/analysis/room/{RoomLayout,JourneyRail,SideDrawer,DrawerConceptCard,FactBadge}.vue`로 `AnalysisDetailView.vue`(1,711줄) 쪼개기, `codeLink`·`journeyNext`에 `roomLink`, `scripts/lib/demo/scenes.mjs` 장면 2~4·7. 첫 테스트 `router/__tests__/analysisRooms.spec.js` AC3 별칭 10줄
-3. FR-1a 머지 뒤 FR-1d, 병행 가능: FR-1g(대시보드)·FR-1h(팀)는 파일이 안 겹침 → 레인 후보
+1. 사람: PR #584(FR-1a) 머지 → 이 브랜치 `git merge origin/develop` → push → CI 초록 확인 → PR #592 머지 (Codex 재리뷰는 FR-1a 파일만 바뀌면 필요 없음, 바뀌면 `node scripts/codex-review.mjs 592 --request --wait --status`)
+2. 다음 A 항목: `node scripts/roadmap.mjs --next --after FR-1d`
 
 ## 막힌 점 · 주의
 
-- REL-1 사람 작업 남음: minjun 팀 분석·`DEMO_TEAM_REPOS`, #11 "빠진 것 다시 채우기", 리허설 1 (REL-1 NOW는 `feature/REL-1-rehearsal`의 이전 판 참고)
-- 예약 LLM 단계 파일은 FR-1c만. fr-1e는 그 커밋을 cherry-pick (SendMessage로 알림)
+- 공통 파일(`useReducedMotion.js`·`main.css`·`ErrorCode`·V78·`FlowSequence`(B)·설정 절) → PR @JoonseobKim
+- 후속: #580 MapRoom `markMapSeen()`(FR-1g 뒤), #591 AC50·AC52 [나중]
+- 스크린샷: 로컬 공유 DB의 다른 브랜치 Flyway로 BE가 안 뜸
+- AC47 테스트는 KST 자정 무렵 실행하면 흔들릴 수 있음 (서브에이전트 보고)

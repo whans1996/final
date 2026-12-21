@@ -203,7 +203,7 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     expect(appearances.find('h2').text()).toBe('내 코드에서 등장한 위치')
     const links = appearances.findAll('a')
     expect(links).toHaveLength(2)
-    expect(links[0].attributes('href')).toBe('/analyses/31?tab=files&file=412')
+    expect(links[0].attributes('href')).toBe('/analyses/31/map?tab=files&file=412')
     // UX-1 (AU-1 AC53): 링크는 파일 이름·줄, 분석·경로와 설명은 링크 밖 줄
     expect(links[0].text()).toBe('JwtProvider.java L24-L40')
     expect(appearances.text()).toContain('쇼핑몰 과제 · src/JwtProvider.java')

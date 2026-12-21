@@ -7,6 +7,8 @@ import { computed } from 'vue'
 const props = defineProps({
   steps: { type: Array, required: true },
   index: { type: Number, default: 0 },
+  /** FR-1d AC42: 지금 단계 노드를 요청 따라가기 색(way)으로. 옆 코드 줄 띠와 같은 색이라 눈이 둘을 잇는다 */
+  trace: { type: Boolean, default: false },
 })
 const emit = defineEmits(['go'])
 
@@ -154,7 +156,15 @@ function arrowPath(row) {
             :cx="laneX(row.to)"
             :cy="row.y"
             r="9"
-            :class="row.i === index ? 'fill-primary' : 'fill-surface stroke-border'"
+            :stroke-width="trace && row.i === index ? 3 : undefined"
+            :class="
+              row.i !== index
+                ? 'fill-surface stroke-border'
+                : trace
+                  ? 'fill-primary stroke-way'
+                  : 'fill-primary'
+            "
+            :data-trace="trace && row.i === index ? 'node' : undefined"
           />
           <text
             :x="laneX(row.to)"

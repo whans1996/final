@@ -1,0 +1,307 @@
+<script setup>
+// FR-1a 지도 방 (/analyses/:id/map). 하위 보기 ?tab=structure(기본, 코드 지도)·files(파일)·flows(실행 흐름).
+// 예전 분석 화면의 탭 세 개를 그대로 넣는다 (AC12: 탭 컴포넌트는 고치지 않는다):
+// - 코드 지도(WP-5 AC5): ?flow= 겹친 흐름, ?tour=1 둘러보기, ?changed=1&base= 바뀐 파일만(AX-1 AC42), 개념 다시 뽑기 안내(WP-5 AC35·AC36),
+//   지도 아래 "더 보기: 내 직무에서 먼저 볼 파일"(UX-7 AC10, ?job=이면 펼침).
+// - 파일(F-06): ?file=&lines= 줄 강조(I-1a AC12·AC15), 다른 파일을 고르면 lines를 지운다. 위에 코드 검색(WP-11 AC14),
+//   줄을 칠했으면 "이 줄에 대해 묻기"로 서랍 묻기를 연다 (맥락은 서랍이 주소에서 읽는다, FR-1 0.2절).
+// - 실행 흐름(WP-5 AC26): ?flow=&step=.
+// 한 번 연 보기만 그리고 다른 보기로 가도 지우지 않는다 (UC-5 D4, TabActiveScope가 숨긴 보기의 폴링을 멈춘다).
+// 한 보기가 선별 파일·흐름을 바꾸면 숨긴 다른 보기는 다시 그린다 (PR #499 Codex).
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAnalysisRoomContext } from '@/composables/useAnalysisRoom'
+import { useRoomDrawer } from '@/composables/useRoomDrawer'
+import { parseLines } from '@/utils/interviewFormat'
+import TabActiveScope from '@/components/common/TabActiveScope.vue'
+import BaseTabs from '@/components/common/BaseTabs.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import AnalysisConceptRerun from '@/components/analysis/AnalysisConceptRerun.vue'
+import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue'
+import AnalysisFilesTab from '@/components/analysis/AnalysisFilesTab.vue'
+import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
+import CodeSearchBox from '@/components/analysis/CodeSearchBox.vue'
+import JobFocusNote from '@/components/job/JobFocusNote.vue'
+import FactBadge from '@/components/analysis/room/FactBadge.vue'
+import CustomUnitPicker from '@/components/analysis/flow/CustomUnitPicker.vue'
+import { keepRoomQuery, roomLink } from '@/utils/codeLink'
+
+const VIEWS = [
+  { name: 'structure', label: '코드 지도' },
+  { name: 'files', label: '파일' },
+  { name: 'flows', label: '실행 흐름' },
+]
+const DEFAULT_VIEW = 'structure'
+const DATA_DEPENDENT = new Set(['files', 'flows'])
+
+const route = useRoute()
+const router = useRouter()
+const ctx = useAnalysisRoomContext()
+const { analysis, mine, auth } = ctx
+const drawer = useRoomDrawer()
+
+const activeView = computed(() =>
+  VIEWS.some((v) => v.name === route.query.tab) ? route.query.tab : DEFAULT_VIEW,
+)
+const tabItems = VIEWS.map((v) => ({
+  value: v.name,
+  label: v.label,
+  attrs: { 'data-tab': v.name },
+}))
+// 화살표 키로 옮길 때는 기록을 쌓지 않는다 (WP-5 리뷰)
+let keyNav = false
+const viewModel = computed({
+  get: () => activeView.value,
+  set: (name) => {
+    selectView(name, { replace: keyNav })
+    keyNav = false
+  },
+})
+function selectView(name, { replace = false } = {}) {
+  if (name === activeView.value) return
+  const to = { query: { ...route.query, tab: name } }
+  if (replace) router.replace(to)
+  else router.push(to)
+}
+
+const visited = ref(new Set())
+watch(
+  activeView,
+  (name) => {
+    if (!visited.value.has(name)) visited.value = new Set([...visited.value, name])
+  },
+  { immediate: true },
+)
+const epoch = ref({})
+const mapDataVersion = ref(0)
+const filesSelectionVersion = ref(0)
+const conceptLinksVersion = ref(0)
+function onFlowsDone() {
+  invalidateOthers('flows')
+  ctx.flowsDoneTick.value++
+}
+function invalidateOthers(source) {
+  const current = activeView.value
+  if (current !== source && DATA_DEPENDENT.has(current)) {
+    epoch.value = { ...epoch.value, [current]: (epoch.value[current] ?? 0) + 1 }
+  }
+  visited.value = new Set(
+    [...visited.value].filter((t) => t === source || t === current || !DATA_DEPENDENT.has(t)),
+  )
+  if (source !== 'structure') mapDataVersion.value++
+}
+function onMapSelectionChanged(file) {
+  filesSelectionVersion.value++
+  invalidateOthers('structure')
+  ctx.onSelectionChanged(file)
+}
+function onFilesSelectionChanged(file) {
+  invalidateOthers('files')
+  ctx.onSelectionChanged(file)
+}
+
+const selectedFlowId = computed(() => {
+  const id = Number(route.query.flow)
+  return Number.isInteger(id) && id > 0 ? id : null
+})
+const selectedStep = computed(() => {
+  const step = Number(route.query.step)
+  return selectedFlowId.value && Number.isInteger(step) && step > 0 ? step : null
+})
+const selectedFileId = computed(() => {
+  const id = Number(route.query.file)
+  return Number.isInteger(id) && id > 0 ? id : null
+})
+const focusLayer = computed(() =>
+  selectedFileId.value === null && typeof route.query.layer === 'string' ? route.query.layer : null,
+)
+const highlightLines = computed(() => (selectedFileId.value ? parseLines(route.query.lines) : null))
+const changedOnlyInitial = computed(() => route.query.changed === '1')
+const changedBase = computed(() => {
+  const n = Number(route.query.base)
+  return Number.isInteger(n) && n > 0 ? n : null
+})
+const unselectedCount = computed(() => {
+  const a = analysis.value
+  if (!a || a.indexedFileCount == null) return null
+  return Math.max(0, a.indexedFileCount - (a.fileCount ?? 0))
+})
+
+function selectFlow(flowId, { step = null, replace = false } = {}) {
+  const query = { ...route.query }
+  delete query.step
+  if (flowId == null) delete query.flow
+  else {
+    query.flow = String(flowId)
+    if (step != null) query.step = String(step)
+  }
+  if (replace) router.replace({ query })
+  else router.push({ query })
+}
+function onFlowDeleted(flowId) {
+  invalidateOthers('flows')
+  if (selectedFlowId.value === flowId) selectFlow(null, { replace: true })
+}
+function selectFile(fileId, lines = null) {
+  const query = { ...route.query, tab: 'files', file: String(fileId) }
+  for (const key of ['lines', 'flow', 'step', 'stage']) delete query[key]
+  if (lines) query.lines = String(lines)
+  router.push({ query })
+}
+// FR-1d AC46: 선택 단원을 만들면 배우기 방 그 단원으로 간다 (만드는 중이면 단원 화면이 2초마다 기다린다)
+function onCustomUnitCreated({ unitId } = {}) {
+  // 방 사이에서 유지되는 흐름 목록을 바로 갱신하고, 만드는 중이면 끝날 때까지 따라간다 (AC48)
+  ctx.onFlowChanged()
+  router.push(
+    roomLink(analysis.value.id, 'LEARN', { ...keepRoomQuery(route.query), unitId: unitId ?? null }),
+  )
+}
+function onTourDone() {
+  if (auth.isLoggedIn) ctx.journey.finishTour()
+}
+
+const jobFocusOpen = ref(Boolean(route.query.job))
+const {
+  focus: jobFocus,
+  error: jobFocusError,
+  selectedJob: jobFocusSelected,
+  jobs: jobFocusJobs,
+  load: loadJobFocus,
+  selectJob: selectFocusJob,
+  fileIds: jobFileIds,
+} = ctx.jobFocus
+</script>
+
+<template>
+  <div class="flex min-w-0 flex-col gap-3" data-section="map-room">
+    <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
+      층·API·파일 사이의 연결은 코드에서 읽었어요 <FactBadge kind="code" /> 파일 설명 글은
+      <FactBadge kind="ai" />
+    </p>
+    <BaseTabs
+      v-model="viewModel"
+      :items="tabItems"
+      keep-mounted
+      label="지도 보기"
+      data-tabs="map"
+      bar
+      @keydown.capture="keyNav = true"
+      @pointerdown.capture="keyNav = false"
+    >
+      <template v-for="view in VIEWS" :key="view.name" #[view.name]>
+        <TabActiveScope
+          v-if="visited.has(view.name)"
+          :key="`${view.name}:${epoch[view.name] ?? 0}`"
+          :active="activeView === view.name"
+          class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
+          :data-panel="view.name"
+        >
+          <template v-if="view.name === 'structure'">
+            <AnalysisConceptRerun
+              v-if="mine"
+              class="mb-4"
+              :analysis-id="analysis.id"
+              :concept-status="analysis.conceptStatus ?? null"
+              :reruns-left="analysis.conceptRerunsLeft ?? 0"
+              :failed-file-count="ctx.failedFileCount.value"
+              @updated="ctx.onUpdated"
+              @open-files="selectView('files')"
+            />
+            <AnalysisStructureTab
+              :analysis-id="analysis.id"
+              :flow-id="selectedFlowId"
+              :apis="analysis.overview?.apis ?? []"
+              :mine="mine"
+              :active="activeView === 'structure'"
+              :data-version="mapDataVersion"
+              :total-files="analysis.indexedFileCount ?? null"
+              :initial-changed="changedOnlyInitial"
+              :initial-base="changedBase"
+              :concepts-version="conceptLinksVersion"
+              :auto-tour="route.query.tour === '1'"
+              @tour-done="onTourDone"
+              @select-flow="(...args) => activeView === 'structure' && selectFlow(...args)"
+              @selection-changed="onMapSelectionChanged"
+              @flows-changed="invalidateOthers('structure')"
+            />
+            <details
+              class="mt-4 rounded-sm border border-border px-3 py-2"
+              data-fold="job-focus"
+              :open="jobFocusOpen"
+              @toggle="jobFocusOpen = $event.target.open"
+            >
+              <summary class="cursor-pointer text-sm font-semibold">
+                더 보기: 내 직무에서 먼저 볼 파일
+              </summary>
+              <JobFocusNote
+                class="mt-2"
+                :focus="jobFocus"
+                :jobs="jobFocusJobs"
+                :selected-job="jobFocusSelected"
+                :error="jobFocusError"
+                @select-file="selectFile"
+                @select-job="selectFocusJob"
+                @retry="loadJobFocus"
+              />
+            </details>
+          </template>
+          <template v-else-if="view.name === 'files'">
+            <CodeSearchBox
+              class="mb-4"
+              :analysis-id="analysis.id"
+              @select="(fileId, line) => selectFile(fileId, line)"
+            />
+            <CustomUnitPicker
+              v-if="mine && ctx.flowList.value?.status !== 'OFF'"
+              class="mb-4"
+              :analysis-id="analysis.id"
+              :file-id="selectedFileId"
+              @created="onCustomUnitCreated"
+            />
+            <div
+              v-if="auth.isLoggedIn && highlightLines"
+              class="mb-2 flex justify-end"
+              data-section="ask-lines"
+            >
+              <BaseButton
+                variant="secondary"
+                size="sm"
+                data-action="ask-lines"
+                @click="drawer.openAsk()"
+              >
+                이 줄에 대해 묻기
+              </BaseButton>
+            </div>
+            <AnalysisFilesTab
+              :analysis-id="analysis.id"
+              :reading-order="analysis.overview?.readingOrder ?? []"
+              :selected-file-id="selectedFileId"
+              :highlight="highlightLines"
+              :focus-layer="focusLayer"
+              :mine="mine"
+              :unselected-count="mine ? unselectedCount : null"
+              :job-file-ids="jobFileIds"
+              :selection-version="filesSelectionVersion"
+              :evidence-version="conceptLinksVersion"
+              @select="(id, lines) => activeView === 'files' && selectFile(id, lines)"
+              @explained="ctx.onFileExplained"
+              @selection-changed="onFilesSelectionChanged"
+            />
+          </template>
+          <AnalysisFlowsTab
+            v-else-if="view.name === 'flows'"
+            :analysis-id="analysis.id"
+            :apis="analysis.overview?.apis ?? []"
+            :readonly="!mine"
+            :flow-id="selectedFlowId"
+            :step="selectedStep"
+            @select-file="selectFile"
+            @select-flow="selectFlow"
+            @flow-deleted="onFlowDeleted"
+            @flows-done="onFlowsDone"
+          />
+        </TabActiveScope>
+      </template>
+    </BaseTabs>
+  </div>
+</template>

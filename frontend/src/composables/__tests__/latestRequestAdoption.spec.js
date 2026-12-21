@@ -24,7 +24,7 @@ const ADOPTED = [
   'components/concept/WishButton.vue',
   // A 영역 (P-1a, #250)
   'views/AnalysisListView.vue',
-  'views/AnalysisDetailView.vue',
+  'composables/useAnalysisRoom.js', // FR-1a: 분석 화면의 조회는 방 공통 composable로 옮겼다
   'views/AnalysisRequestView.vue',
   'views/project/ProjectListView.vue',
   'views/project/ProjectDetailView.vue',

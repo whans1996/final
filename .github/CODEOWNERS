@@ -126,6 +126,7 @@
 /backend/src/test/resources/fixtures/injection/ @whans1996
 # WP-5 AC33 중점 인젝션 fixture (injection/ 아래는 통째로 분석 ZIP이 되므로 옆에 둔다)
 /backend/src/test/resources/fixtures/injection-focus.txt @whans1996
+/backend/src/test/resources/fixtures/injection-custom-unit.txt @whans1996
 # FR-1e AC59 실제 브라우저 녹음 fixture (AudioDurationTest)
 /backend/src/test/resources/fixtures/audio/ @whans1996
 /backend/src/test/resources/prompt-eval/     @whans1996
@@ -183,12 +184,15 @@
 /frontend/src/utils/**/apiPath.*             @whans1996
 /frontend/src/utils/**/codeHeader.*          @whans1996
 /frontend/src/utils/**/analysisEstimate.*    @whans1996
+/frontend/src/utils/**/analysisPrediction.*  @whans1996
+/frontend/src/utils/**/quizGrounding.*  @whans1996
 /frontend/src/utils/**/progressLayers.*     @whans1996
 /frontend/src/utils/**/quizFormat.*          @whans1996
 /frontend/src/utils/**/quizShuffle.*         @whans1996
 /frontend/src/views/**/Analysis*             @whans1996
 /frontend/src/views/**/SharedLinkView.*      @whans1996
 /frontend/src/components/analysis/           @whans1996
+/frontend/src/views/analysis/                @whans1996
 /frontend/src/views/**/QuizView.*            @whans1996
 /frontend/src/views/**/WrongNoteView.*       @whans1996
 /frontend/src/views/quiz/                    @whans1996

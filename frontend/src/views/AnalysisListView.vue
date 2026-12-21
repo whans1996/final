@@ -222,7 +222,7 @@ watch(
       <ul ref="listEl" class="m-0 flex list-none flex-col gap-3 ps-0">
         <li v-for="analysis in items" :key="analysis.id">
           <RouterLink
-            :to="{ name: 'analysis-detail', params: { id: analysis.id } }"
+            :to="{ name: 'analysis-overview', params: { id: analysis.id } }"
             class="grid grid-cols-1 items-center gap-x-6 gap-y-1.5 rounded-md border border-border bg-surface px-5 py-4 text-text no-underline transition-colors hover:border-evidence focus-visible:outline-2 focus-visible:outline-primary sm:grid-cols-[minmax(0,1fr)_auto] dark:bg-surface-raised"
             :data-analysis-id="analysis.id"
           >
