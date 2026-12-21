@@ -2,7 +2,7 @@
 
 > 레인 `fr-1h`(worktree `.claude/worktrees/fr-1h`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-22 06:35 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1h-team-authors
+갱신: 2026-12-22 06:41 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1h-team-authors
 
 ## 현재 기능
 
@@ -14,7 +14,7 @@
 - push는 pre-push 전체 검증 중 PC 메모리 부족으로 3번 중단 → 원격 브랜치 없음
 
 ## 바로 다음 할 일
-1. 리뷰 반영 커밋(`fix(FR-1h): 리뷰 반영 …`) 결과 확인 (`.harness/fr1h-commit.log`), 실패면 고치기
+1. (끝남) 리뷰 반영 커밋 99d03db2 — hook BE 관련 27개·FE 관련 테스트·린트 모두 통과
 2. 메인 세션이 "fr-1h push 다시"를 보내면 `git push -u origin feature/FR-1h-team-authors` (`--no-verify` 금지)
 3. PR(`Roadmap: FR-1h`, @JoonseobKim: ErrorCode·conventions·V80, AC95 숨김 경우 판단 요청) → `node scripts/codex-review.mjs <PR> --request --wait` → COMPLETE까지
 
