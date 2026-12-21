@@ -379,9 +379,12 @@ async function loadFlowList() {
     if (!req.isCurrent()) return false
     flowList.value = list
     flowListFailed.value = false
-    if (['PENDING', 'RUNNING'].includes(list.status)) {
-      flowFullRun.value = await fetchFullRun(id).catch(() => null)
-      return req.isCurrent()
+    // CLASSIC(스위치 꺼짐)은 탭 화면 그대로라 고르는 중이어도 다시 받지 않는다
+    if (list.ui === 'FLOW_UNITS' && ['PENDING', 'RUNNING'].includes(list.status)) {
+      const run = await fetchFullRun(id).catch(() => null)
+      if (!req.isCurrent()) return false
+      flowFullRun.value = run
+      return true
     }
     return false
   } catch {

@@ -47,7 +47,7 @@ watch(
       class="m-0 text-xs font-semibold text-text-muted"
       data-part="predict-head"
     >
-      흐름 예측 · 이 코드 다음에 실행되는 곳은?
+      흐름 예측
     </p>
     <p class="text-lg font-bold whitespace-pre-wrap wrap-anywhere" data-part="question">
       {{ item.question }}

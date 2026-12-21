@@ -308,8 +308,9 @@ const flowCount = computed(
           class="m-0 text-sm text-text-muted"
           data-message="expanded-count"
         >
-          <!-- UX-7 AC21: "그중 …더 찾은" 대신 두 묶음을 나란히 -->
-          핵심 파일 {{ quiz.questions.length - expandedCount }}개 + 다른 파일 {{ expandedCount }}개
+          <!-- UX-7 AC21: "그중 …더 찾은" 대신 두 묶음을 나란히. 흐름 확인 문항은 아래 줄에서 따로 센다 (UX-8 AC35) -->
+          핵심 파일 {{ quiz.questions.length - expandedCount - flowCount }}개 + 다른 파일
+          {{ expandedCount }}개
         </p>
         <p v-if="flowCount > 0" class="m-0 text-sm text-text-muted" data-message="flow-count">
           흐름 확인 문항 {{ flowCount }}개 · 흐름 화면에서 흐름마다 따로 풀 수도 있어요

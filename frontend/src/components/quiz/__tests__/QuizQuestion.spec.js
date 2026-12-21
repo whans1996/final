@@ -373,9 +373,9 @@ describe('QuizQuestion 흐름 예측 문항 (UX-8 AC35)', () => {
       code: 'public TodoResponse create() {\n    todoMapper.insert(todo);\n}',
     }
     const solving = mount(QuizQuestion, { props: { question } })
-    expect(solving.get('[data-part="predict-head"]').text()).toBe(
-      '흐름 예측 · 이 코드 다음에 실행되는 곳은?',
-    )
+    // 질문 글이 이미 "이 코드 다음에 실행되는 곳은?"이라 머리는 유형 이름만 (같은 문장을 두 번 보이지 않는다)
+    expect(solving.get('[data-part="predict-head"]').text()).toBe('흐름 예측')
+    expect(solving.get('[data-part="question"]').text()).toBe('이 코드 다음에 실행되는 곳은?')
     expect(solving.get('[data-part="code"]').text()).toContain('todoMapper.insert(todo);')
     expect(solving.findAll('input[name="q-903"]')).toHaveLength(4)
 

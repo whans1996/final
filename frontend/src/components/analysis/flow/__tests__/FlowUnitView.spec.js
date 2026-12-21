@@ -121,6 +121,23 @@ describe('FlowUnitView 읽기 (UX-8 AC29·AC34)', () => {
     }
   })
 
+  it('AC29 한 단계의 파일을 못 받아도 이미 받은 파일 단계로 돌아가면 오류 문구 없이 코드가 보인다', async () => {
+    analysesApi.fetchAnalysisFile.mockImplementation((_, fileId) =>
+      fileId === 101
+        ? Promise.reject(new Error('down'))
+        : Promise.resolve({ id: fileId, content: 'a\nb\nc\nd' }),
+    )
+    const wrapper = await mountUnit({ stage: 'read' })
+    await wrapper.setProps({ step: 2 })
+    await flushPromises()
+    expect(wrapper.find('[data-section="flow-read"] [role="alert"]').exists()).toBe(true)
+
+    await wrapper.setProps({ step: 1 })
+    await flushPromises()
+    expect(wrapper.find('[data-section="flow-read"] [role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('[data-role="step-code"]').exists()).toBe(true)
+  })
+
   it('AC34 근거가 약한 단계는 "추정" 배지, 이름이 비면 METHOD 경로를 이름 자리에', async () => {
     analysesApi.fetchFlowUnit.mockResolvedValue(flowUnit({ title: '', grounded: false }))
     const wrapper = await mountUnit({ stage: 'read', step: 3 })
@@ -304,6 +321,27 @@ describe('FlowUnitView 면접 (UX-8 AC32)', () => {
     expect(section.get('[data-action="all-interview"]').attributes('href')).toBe(
       '/projects/7/interview?analysisId=42',
     )
+  })
+
+  it('AC32 면접 카드에서 답이 끝나면 흐름을 다시 받아 진행을 맞추고 changed를 낸다 (처음 받은 답 목록으로는 내지 않음)', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue({
+      status: 'DONE',
+      questions: [interviewQuestion({ id: 5120, category: 'FLOW', flowUnitId: 42 })],
+    })
+    const wrapper = await mountUnit({ stage: 'interview' })
+    const card = wrapper.getComponent({ name: 'InterviewQuestionCard' })
+    const loads = analysesApi.fetchFlowUnit.mock.calls.length
+
+    // 답 칸이 마운트 때 받은 답 목록으로 한 번 알린 것은 진행 변화가 아니다
+    expect(wrapper.emitted('changed')).toBeFalsy()
+
+    card.vm.$emit('answers-change', { pending: true, count: 9 })
+    await flushPromises()
+    expect(wrapper.emitted('changed')).toBeFalsy()
+    card.vm.$emit('answers-change', { pending: false, count: 9 })
+    await flushPromises()
+    expect(wrapper.emitted('changed')).toHaveLength(1)
+    expect(analysesApi.fetchFlowUnit.mock.calls.length).toBe(loads + 1)
   })
 
   it('AC32 분석 면접 질문에 아직 없으면 질문 글만 보이고 면접 화면에서 답하게 한다', async () => {

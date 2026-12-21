@@ -238,6 +238,20 @@ describe('AnalysisDetailView 되돌리기 (UX-8 AC27)', () => {
     wrapper.unmount()
   })
 
+  it('AC27 ui=CLASSIC이면 전체 실행이 흐름을 고르는 중이어도 목록·진행을 다시 받지 않는다', async () => {
+    analysesApi.fetchFlowUnits.mockResolvedValue(
+      flowList({ ui: 'CLASSIC', status: 'RUNNING', units: [] }),
+    )
+    const { wrapper } = await mountDetail()
+
+    await vi.advanceTimersByTimeAsync(9000)
+    await flushPromises()
+    expect(analysesApi.fetchFlowUnits).toHaveBeenCalledTimes(1)
+    expect(analysesApi.fetchFullRun).not.toHaveBeenCalled()
+    expect(wrapper.find(RESULT_TABS).exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('AC27 ?view=classic이면 목록을 부르지 않고 지금 화면 그대로다', async () => {
     const { wrapper } = await mountDetail('/analyses/42?view=classic')
 

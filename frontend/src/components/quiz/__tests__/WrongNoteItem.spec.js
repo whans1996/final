@@ -91,9 +91,8 @@ describe('WrongNoteItem 흐름 예측 문항 (UX-8 AC35)', () => {
       code: 'todoMapper.insert(todo);',
     })
 
-    expect(wrapper.get('[data-part="predict-head"]').text()).toContain(
-      '이 코드 다음에 실행되는 곳은?',
-    )
+    expect(wrapper.get('[data-part="predict-head"]').text()).toBe('흐름 예측')
+    expect(wrapper.get('[data-part="question"]').text()).toBe('이 코드 다음에 실행되는 곳은?')
     expect(wrapper.get('[data-part="code"]').text()).toContain('todoMapper.insert(todo);')
   })
 })

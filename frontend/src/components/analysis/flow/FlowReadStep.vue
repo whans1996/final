@@ -1,7 +1,7 @@
 <script setup>
 // UX-8 AC29 흐름 읽기 단계: 단계를 하나씩 보인다. 왼쪽 순서도(UX-7b FlowSequence, 지금 단계 밝힘),
 // 오른쪽 `파일:줄` 코드(근거 줄 강조) + 한 줄 문장 + "왜?" 한 줄. 이전·다음, 마지막 단계에서 "다 읽었어요"(done)를 부모가 PUT …/read로 남긴다.
-// AC34: 근거가 약한 단계(grounded=false)는 "추정" 배지. AC39: 640 미만에서는 순서도가 위, 코드가 아래로 쌓인다.
+// AC34: 근거가 약한 단계(grounded=false)는 "추정" 배지. AC39: 1024 미만(lg 전)에서는 순서도가 위, 코드가 아래로 쌓인다 (640~1024는 두 칸이 좁아 코드가 잘린다).
 // 지금 단계는 부모가 주소(?step=, 1부터)에 둔다 (index, v-model).
 import { computed, nextTick, ref, watch } from 'vue'
 import { fetchAnalysisFile } from '@/api/analyses'
@@ -43,9 +43,13 @@ const files = ref({})
 const fileError = ref('')
 const latest = useLatestRequest()
 async function loadFile(fileId) {
-  if (fileId == null || files.value[fileId]) return
-  const req = latest.begin()
+  // 앞 단계 파일의 오류 문구가 이미 받은 다른 파일 코드를 가리지 않게 먼저 지운다 (진행 중인 앞 요청도 무효)
   fileError.value = ''
+  if (fileId == null || files.value[fileId]) {
+    latest.invalidate()
+    return
+  }
+  const req = latest.begin()
   try {
     const file = await fetchAnalysisFile(props.analysisId, fileId)
     if (!req.isCurrent()) return

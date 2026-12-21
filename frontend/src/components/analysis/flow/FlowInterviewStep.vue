@@ -56,8 +56,16 @@ const interviewTo = computed(() =>
     : null,
 )
 
-function onAnswersChange(answers) {
-  if ((answers ?? []).length > 0) emit('answered')
+// 답 칸(InterviewAnswerBox)은 { pending, count }를 처음 한 번(받은 답 목록)과 바뀔 때마다 보낸다.
+// 처음 값은 기억만 하고, 답이 늘었거나 채점이 끝났을 때(pending true → false) 진행을 다시 받게 answered를 낸다
+const seen = new Map()
+function onAnswersChange(questionId, state) {
+  const now = { pending: state?.pending === true, count: state?.count ?? 0 }
+  const before = seen.get(questionId)
+  seen.set(questionId, now)
+  if (!before) return
+  const finished = before.pending && !now.pending
+  if (!now.pending && (finished || now.count > before.count)) emit('answered')
 }
 </script>
 
@@ -79,7 +87,7 @@ function onAnswersChange(answers) {
             :question="q.full"
             :number="q.no"
             :analysis-id="analysisId"
-            @answers-change="onAnswersChange"
+            @answers-change="(state) => onAnswersChange(q.id, state)"
           />
           <article
             v-else
