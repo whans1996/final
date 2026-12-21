@@ -54,7 +54,7 @@ class CodeQuestionKnowledgeTest extends AnalysisTestSupport {
     long concept(String name, String summary, String status) {
         jdbc.update(
                 "INSERT INTO concepts (name, category, difficulty, summary, status, source)"
-                        + " VALUES (?, 'Spring', 'JUNIOR', ?, ?, 'SEED')",
+                        + " VALUES (?, 'Spring', 'JUNIOR', ?, ?, 'AI')",
                 name,
                 summary,
                 status);
