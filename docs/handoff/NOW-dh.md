@@ -3,11 +3,11 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-21 15:06 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/REL-1-rehearsal
+갱신: 2026-12-21 15:28 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/REL-1-rehearsal
 
 ## 현재 기능
 
-**REL-1 리허설·보고서·발표·제출** (12/21~12/24, 공통) · 브랜치 `feature/REL-1-rehearsal` · PR 없음 · 지금 단계: **재배포·사전 분석 ID·#8 흐름 끝 → #9 재분석 판단·minjun 팀·리허설 1**
+**REL-1 리허설·보고서·발표·제출** (12/21~12/24, 공통) · 브랜치 `feature/REL-1-rehearsal` · PR 없음 · 지금 단계: **재배포·사전 분석 ①#8·②#11 끝 → minjun 팀·리허설 1**
 
 ## 진행
 
@@ -15,14 +15,14 @@
 - [x] preflight ⚠️ 2 중 이미지 태그는 오탐 → `deploy/preflight.sh` 정규식이 `deploy-MMDDb` 허용 (4a6acde, `deploy.test.mjs` 새 테스트). VM에는 develop 머지 뒤 반영
 - [x] 14:59 `SAMPLE_ANALYSIS_IDS=8,9`(#8 studymate-demo ①, #9 final ② DONE 실행 흐름 1) → up -d → preflight ⚠️ 1(태그 오탐만), `/api/samples` 200. 둘 다 흐름 단원 0. 팀장 minjun 분석 없음(AU-1 AC65 미완)
 - [x] 15:05 앱 브라우저(시연 계정): #8 "흐름 만들기"(실제 LLM) → 흐름 4개(로그인·회원가입·스터디 삭제·스터디 참가), 흐름 하나 4단계·시퀀스도·코드 형광펜 정상. 옆 메뉴 네 묶음(UX-8c) 정상. #9는 `full_analysis=0`이라 흐름 목록 `OFF`(버튼 없음, 예전 탭 화면) — 장면 7은 구조 탭 실행 흐름 겹치기라 영향 없음. #9 스택에 JPA·H2가 그대로(12-20 분석, P0 전)
+- [x] 15:30 ② 재분석 **#11** (이 저장소 develop, 입문, 중점 같음, 모든 파일 해설): 스택 JPA·H2 없음 ✅, 흐름 5개(초대 코드 생성·삭제·로그아웃·모든 기기 로그아웃·분석 생성, 로그인 없음), 실행 흐름 `POST /api/auth/login` DONE, 공개 → `SAMPLE_ANALYSIS_IDS=8,11` → preflight ⚠️ 1(태그 오탐). env 교체 재기동이 전체 실행을 INTERRUPTED로 끊어 "빠진 것 다시 채우기"로 재개(EXPLAIN ~1700 파일 진행 중) — **끝날 때까지 backend 재기동 금지**. #9는 공개로 남음
 - [ ] REL-1 리허설 1 · 보고서 · 발표 자료 · 12/23 리허설 2 · 12/24 제출 zip
 
 ## 바로 다음 할 일
 
-1. #9 재분석 여부 결정 (사람): 이 저장소를 "모든 파일 해설" 켜고 다시 분석하면 JPA·H2·핵심 파일이 P0 기준으로 바뀌고 흐름 단원도 생기지만 실제 LLM 비용·시간이 크다. 하면 새 ID로 `SAMPLE_ANALYSIS_IDS`·`--finale`·실행 흐름 1개 다시
-2. 확인 항목: 면접 질문 생성, 퀴즈 FAILED 이유 문구(`quizFailReason`), #8 흐름 확인 문항(`PREDICT_NEXT`)이 퀴즈·오답 노트에 코드와 함께
-3. 팀장 `minjun`으로 시연 저장소 1회 분석 → `DEMO_TEAM_REPOS` → `up -d` (deploy/README 9절 ③-4)
-4. 리허설 1: `DEMO_EMAIL=… DEMO_PASSWORD=… node scripts/demo.mjs --demo --base <배포> --api <배포> --url <시연 저장소> --fallback 8 --finale 9` · 06 화면설계서 재촬영(UX-8 AC49)
+1. 확인 항목: 면접 질문 생성, 퀴즈 FAILED 이유 문구(`quizFailReason`), #8 흐름 확인 문항(`PREDICT_NEXT`)이 퀴즈·오답 노트에 코드와 함께
+2. 팀장 `minjun`으로 시연 저장소 1회 분석 → `DEMO_TEAM_REPOS` → `up -d` (deploy/README 9절 ③-4)
+3. 리허설 1: `DEMO_EMAIL=… DEMO_PASSWORD=… node scripts/demo.mjs --demo --base <배포> --api <배포> --url <시연 저장소> --fallback 8 --finale 11` · 06 화면설계서 재촬영(UX-8 AC49)
 
 ## 막힌 점 · 주의
 
