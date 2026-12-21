@@ -15,6 +15,7 @@ import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmResponse;
 import com.vibenote.llm.LlmStage;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
@@ -39,6 +40,13 @@ class CodeQuestionKnowledgeTest extends AnalysisTestSupport {
                     + "        return repository.save(order);\n"
                     + "    }\n"
                     + "}\n";
+
+    /** 이 테스트가 넣은 NCS 단위를 지운다 (NcsUnitSeedTest가 ncs_units 전체 수를 센다) */
+    @AfterEach
+    void cleanUpNcs() {
+        jdbc.update("DELETE FROM concept_ncs_units WHERE ncs_code LIKE 'FR1C-%'");
+        jdbc.update("DELETE FROM ncs_units WHERE code LIKE 'FR1C-%'");
+    }
 
     long file(long analysisId, String path, String content, boolean selected) {
         jdbc.update(
