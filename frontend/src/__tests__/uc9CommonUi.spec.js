@@ -49,7 +49,7 @@ describe('UC-9 셸·공통 부품', () => {
       expect(source).toMatch(/size-11 [^"']*sm:size-9/)
     }
     expect(userMenuSource).toMatch(/h-11 [^"]*sm:h-9/)
-    expect(baseButtonSource).toMatch(/sm: 'min-h-11 [^']*sm:h-8/)
+    expect(baseButtonSource).toMatch(/sm: 'min-h-11 [^']*sm:h-9/)
   })
 
   it('UC-9 AC8 코드 복사 버튼은 키보드 포커스 테두리가 있다', () => {

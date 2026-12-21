@@ -24,33 +24,33 @@ const theme = varsIn('@theme inline')
 
 // 토큰 이름 → [라이트, 다크] (NU-1 spec 5.2절 표. "NU-1a에서 정함" 값은 대비 검사를 통과하게 정해 표에 적었다)
 const PALETTE = {
-  primary: ['#2347ff', '#8fa2ff'],
-  'primary-pressed': ['#1a36d6', '#a9b8ff'],
-  'primary-soft': ['#e9edff', '#25293d'],
-  accent: ['#2347ff', '#8fa2ff'],
-  'path-glow': ['#6e8bff', '#b7c4ff'],
-  // UX-1 (AU-1 AC51): 형광펜을 연하게 (spec 5.2절 표도 함께 고침)
-  highlight: ['#fcf1bc', '#34311d'],
-  'on-highlight': ['#14161b', '#ffe98a'],
-  'highlight-line': ['#ffe14d', 'rgb(255 225 77 / 0.22)'],
-  bg: ['#f3f2ee', '#0d0f14'],
-  surface: ['#ffffff', '#161922'],
-  'surface-raised': ['#ffffff', '#161922'],
-  text: ['#14161b', '#eef0f5'],
-  'text-muted': ['#5a5f6b', '#a3a9b8'],
-  border: ['#dedbd3', '#2a2f3d'],
-  'border-input': ['#cfccc3', '#353b4d'],
-  'code-bg': ['#f3f1ec', '#1e2230'],
-  'code-text': ['#14161b', '#eef0f5'],
-  'on-solid': ['#ffffff', '#0d0f14'],
-  success: ['#157a4a', '#5fd39a'],
-  'success-soft': ['#e4f3ea', '#132a20'],
-  warning: ['#8f5300', '#f2b65c'],
-  'warning-soft': ['#fcf0d9', '#2f2513'],
-  info: ['#1d5f8a', '#8cc4ea'],
-  'info-soft': ['#e2eef7', '#14263a'],
-  danger: ['#c0262d', '#ff8a80'],
-  'danger-soft': ['#fce7e5', '#3b1b1d'],
+  // UX-9 (12-21) 왜이코드 길(Way) 시안 값. 정본은 main.css와 docs/specs/NU-1-new-ui-question-path.md 5.2절
+  primary: ['#1f1d2b', '#ffd84d'],
+  'primary-pressed': ['#000000', '#ffe58a'],
+  'primary-soft': ['#fff1d9', '#2a2618'],
+  accent: ['#ff7a59', '#ff8a6a'],
+  'path-glow': ['#ff9f7f', '#ffb39c'],
+  highlight: ['#ffd84d', '#3a3216'],
+  'on-highlight': ['#1f1d2b', '#ffe58a'],
+  'highlight-line': ['#ffe58a', 'rgb(255 216 77 / 0.22)'],
+  bg: ['#fffaf1', '#0b0b0e'],
+  surface: ['#ffffff', '#15161b'],
+  'surface-raised': ['#ffffff', '#1b1c22'],
+  text: ['#1f1d2b', '#f4f1ea'],
+  'text-muted': ['#6b6252', '#aaa395'],
+  border: ['#ece2cf', '#2a2a31'],
+  'border-input': ['#1f1d2b', '#4a4a53'],
+  'code-bg': ['#f7efe0', '#1d1e24'],
+  'code-text': ['#1f1d2b', '#f4f1ea'],
+  'on-solid': ['#ffffff', '#1f1d2b'],
+  success: ['#1b7a50', '#5fd39a'],
+  'success-soft': ['#ddf6ea', '#12291f'],
+  warning: ['#8a5300', '#f2b65c'],
+  'warning-soft': ['#fff1d9', '#2f2513'],
+  info: ['#245a9e', '#9cc4ff'],
+  'info-soft': ['#e4efff', '#152338'],
+  danger: ['#c0335c', '#ff8fab'],
+  'danger-soft': ['#ffe3ea', '#3a1a24'],
 }
 
 // 같은 뜻의 짝: 새 이름 → 기존 이름 (var() 별칭이라 값이 늘 같다, AC-A2)
@@ -115,18 +115,18 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
       expect(theme[`--text-${name}`], `--text-${name}`).toBe(size)
       expect(theme[`--text-${name}--line-height`], `--text-${name}--line-height`).toBe(lh)
     }
-    // 섹션·화면 제목은 800, 자간 −0.02em
-    for (const name of ['xl', '2xl']) {
-      expect(theme[`--text-${name}--font-weight`]).toBe('800')
-      expect(theme[`--text-${name}--letter-spacing`]).toBe('-0.02em')
-    }
+    // UX-9: 제목은 얇고 촘촘하게 (xl 700, 2xl 600)
+    expect(theme['--text-xl--font-weight']).toBe('700')
+    expect(theme['--text-xl--letter-spacing']).toBe('-0.03em')
+    expect(theme['--text-2xl--font-weight']).toBe('600')
+    expect(theme['--text-2xl--letter-spacing']).toBe('-0.035em')
     // 히어로: 640 미만 48px, 이상 80px. 줄 1.08, 900, 자간 −0.03em
     expect(theme['--text-hero']).toBe('var(--vn-text-hero)')
     expect(light['--vn-text-hero']).toBe('3rem')
     expect(css).toMatch(/@media \(width >= 40rem\) \{\s*:root \{\s*--vn-text-hero: 5rem;/)
     expect(theme['--text-hero--line-height']).toBe('1.08')
-    expect(theme['--text-hero--font-weight']).toBe('900')
-    expect(theme['--text-hero--letter-spacing']).toBe('-0.03em')
+    expect(theme['--text-hero--font-weight']).toBe('600')
+    expect(theme['--text-hero--letter-spacing']).toBe('-0.04em')
 
     expect(theme['--font-weight-*']).toBe('initial')
     expect(theme['--font-weight-normal']).toBe('400')
@@ -145,8 +145,8 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
     expect(body).toMatch(/body \{[^}]*font-size: var\(--text-base\);[^}]*line-height: 1\.65;/)
   })
 
-  it('NU1a AC-A6 font-num은 Space Grotesk에 고정폭 숫자(tabular-nums)다', () => {
-    expect(theme['--font-num']).toMatch(/^'space grotesk'/)
+  it('UX-9 font-num은 Pretendard에 고정폭 숫자(tabular-nums)다', () => {
+    expect(theme['--font-num']).toMatch(/^'pretendard variable'/)
     expect(css).toMatch(/@utility font-num \{[^}]*font-variant-numeric: tabular-nums;/)
   })
 
@@ -204,19 +204,21 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
     expect(css).toContain('@custom-variant dark (&:where(.dark, .dark *));')
   })
 
-  it('NU1a AC-A4 반경은 sm 10·md 14·full 999, 그림자는 라이트 한 단계·다크는 선이다', () => {
+  it('UX-9 반경은 sm 14·md 24·full 999, 그림자는 라이트 한 단계·스티커·다크는 선이다', () => {
     expect(theme['--radius-*']).toBe('initial')
-    expect(theme['--radius-sm']).toBe('10px')
-    expect(theme['--radius-md']).toBe('14px')
+    expect(theme['--radius-sm']).toBe('14px')
+    expect(theme['--radius-md']).toBe('24px')
     expect(theme['--radius-full']).toBe('999px')
     expect(theme['--shadow-*']).toBe('initial')
     expect(theme['--shadow-1']).toBe('var(--vn-shadow-1)')
     expect(theme['--shadow-2']).toBe('var(--vn-shadow-2)')
-    // 라이트 카드: 한 단계 (잉크 #14161b 12%)
+    expect(theme['--shadow-sticker']).toBe('var(--vn-shadow-sticker)')
+    // 라이트 카드: 한 단계 (잉크 #1f1d2b), "지금"·주 버튼은 밀린 스티커 그림자
     expect(light['--vn-shadow-1']).toBe(
-      '0 1px 2px rgb(20 22 27 / 0.05), 0 6px 20px -8px rgb(20 22 27 / 0.12)',
+      '0 1px 0 rgb(31 29 43 / 0.06), 0 18px 40px -26px rgb(31 29 43 / 0.38)',
     )
-    expect(light['--vn-shadow-2']).toBe('0 18px 48px -12px rgb(20 22 27 / 0.18)')
+    expect(light['--vn-shadow-2']).toBe('0 24px 60px -20px rgb(31 29 43 / 0.35)')
+    expect(light['--vn-shadow-sticker']).toBe('4px 4px 0 #1f1d2b')
     // 다크 카드는 그림자 없음. Tailwind가 box-shadow를 여러 겹 목록으로 합치므로 none 대신 투명 그림자(shadow-none과 같은 값)
     expect(dark['--vn-shadow-1']).toBe('0 0 #0000')
     expect(dark['--vn-shadow-2']).toBe('0 0 0 1px var(--vn-border-input)')

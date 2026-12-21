@@ -52,8 +52,10 @@ describe('LandingHero 두 칸 배치 (WP-12b AC1)', () => {
     const w = mountHero()
 
     const copy = w.get('[data-role="hero-copy"]')
-    // 둥근 것은 눈썹 줄의 "?" 동그라미 하나뿐이다 (NU-1d 시안 Q-Landing)
-    const round = copy.findAll('.rounded-full')
+    // 둥근 것은 눈썹 줄의 "?" 동그라미 하나뿐이다 (NU-1d 시안 Q-Landing). UX-9부터 버튼은 알약이라 버튼·링크는 뺀다
+    const round = copy
+      .findAll('.rounded-full')
+      .filter((e) => !['A', 'BUTTON'].includes(e.element.tagName))
     expect(round).toHaveLength(1)
     expect(round[0].text()).toBe('?')
     expect(round[0].element.closest('[data-role="hero-eye"]')).not.toBeNull()

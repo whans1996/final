@@ -61,7 +61,7 @@ watch(() => props.items.length, updateFade, { flush: 'post' })
           ref="listRef"
           :aria-label="label"
           class="relative flex gap-1 overflow-x-auto overflow-y-hidden"
-          :class="bar ? '' : 'border-b border-border'"
+          :class="bar ? '' : 'py-1'"
           @scroll.passive="updateFade"
         >
           <TabsTrigger
@@ -72,8 +72,8 @@ watch(() => props.items.length, updateFade, { flush: 'post' })
             class="shrink-0 border-transparent font-normal text-text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-primary data-[state=active]:font-bold data-[state=active]:text-text"
             :class="
               bar
-                ? 'min-h-12 border-b-[3px] px-3.5 text-base data-[state=active]:border-primary'
-                : '-mb-px border-b-2 px-3 py-2 text-sm data-[state=active]:border-text'
+                ? 'min-h-12 border-b-[3px] px-3.5 text-base data-[state=active]:border-way'
+                : 'rounded-full border-0 px-4 py-1.5 text-sm data-[state=active]:bg-primary-soft'
             "
           >
             <slot name="trigger" :item="item">{{ item.label }}</slot>
