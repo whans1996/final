@@ -1971,7 +1971,7 @@ describe('AnalysisDetailView 코드 검색·내보내기 (WP-11 AC14·AC15)', ()
     })
     expect(wrapper.find('[data-attach]').text()).toContain('src/TodoController.java:L1-L2')
     // AC6: 묻기 패널은 지금 방·파일·줄 맥락을 받는다 (FR-1c가 쓴다)
-    expect(wrapper.findComponent({ name: 'CodeQaPanel' }).vm.$attrs.context).toMatchObject({
+    expect(wrapper.findComponent({ name: 'CodeQaPanel' }).props('context')).toMatchObject({
       room: 'MAP',
       fileId: 101,
       startLine: 1,

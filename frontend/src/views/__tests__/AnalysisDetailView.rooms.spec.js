@@ -118,7 +118,7 @@ describe('옆 서랍 (FR-1a AC5·AC6)', () => {
     expect(drawer.isVisible()).toBe(true)
     expect(drawer.find('[data-section="code-qa"]').exists()).toBe(true)
     // AC6: 배우기 방에서 연 묻기는 지금 방을 맥락으로 받는다
-    expect(wrapper.findComponent({ name: 'CodeQaPanel' }).vm.$attrs.context).toMatchObject({
+    expect(wrapper.findComponent({ name: 'CodeQaPanel' }).props('context')).toMatchObject({
       room: 'LEARN',
       fileId: null,
     })
