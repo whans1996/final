@@ -339,7 +339,7 @@ describe('배우기 방 하위 보기 (FR-1d AC49)', () => {
 })
 
 describe('지도 방 선택 단원 (FR-1d AC46)', () => {
-  it('AC46 내 분석 파일 보기에서 파일을 담아 단원을 만들면 배우기 방으로 가고, 열린 서랍은 그대로 둔다', async () => {
+  it('AC46 내 분석 파일 보기에서 파일을 담아 단원을 만들면 배우기 방 그 단원으로 가고, 열린 서랍은 그대로 둔다', async () => {
     analysesApi.createCustomFlowUnit.mockResolvedValue({ unitId: 77, status: 'PENDING' })
     analysesApi.fetchFlowUnits.mockResolvedValue({
       ui: 'FLOW_UNITS',
@@ -355,7 +355,7 @@ describe('지도 방 선택 단원 (FR-1d AC46)', () => {
     await flushPromises()
 
     expect(analysesApi.createCustomFlowUnit).toHaveBeenCalledWith(42, { fileIds: [101] })
-    expect(router.currentRoute.value.fullPath).toBe('/analyses/42/learn?drawer=ask')
+    expect(router.currentRoute.value.fullPath).toBe('/analyses/42/learn/77?drawer=ask')
     wrapper.unmount()
   })
 })

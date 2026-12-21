@@ -7,6 +7,7 @@ import { computed, ref, watch } from 'vue'
 import { fetchFlowUnit, markFlowUnitRead } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { usePolling } from '@/composables/usePolling'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FlowStageSteps from './FlowStageSteps.vue'
@@ -68,6 +69,25 @@ watch(
   },
   { immediate: true },
 )
+
+// FR-1d AC46: 선택 단원은 접수 즉시 PENDING 행이 생긴다. 만드는 중이면 2초마다 다시 받아 끝나기를 기다린다
+const building = computed(() => unit.value?.status === 'PENDING')
+const buildFailed = computed(() => unit.value?.status === 'FAILED')
+const buildPolling = usePolling(async (isCurrent) => {
+  await load({ quiet: true })
+  if (!isCurrent()) return false
+  if (unit.value?.status !== 'PENDING') {
+    // 처음 연 nextStage는 만든 뒤 진행으로 다시 정한다
+    entryStage.value = null
+    if (unit.value) entryStage.value = stageOfNext(unit.value.nextStage)
+    emit('changed')
+    return false
+  }
+  return true
+})
+watch(building, (now, before) => {
+  if (now && !before) buildPolling.start({ delay: 2000 })
+})
 
 const readOnly = computed(() => unit.value?.checks?.available === false)
 const title = computed(() => flowTitle(unit.value))
@@ -144,6 +164,14 @@ function refresh() {
       <BaseButton variant="secondary" size="sm" data-action="flow-retry" @click="load()">
         다시 시도
       </BaseButton>
+    </div>
+    <p v-else-if="building" class="m-0 font-semibold" role="status" data-state="custom-pending">
+      고른 코드로 단원을 만드는 중이에요. 잠시만 기다려 주세요.
+    </p>
+    <div v-else-if="buildFailed" class="flex flex-col items-start gap-2" data-state="custom-failed">
+      <p class="m-0 text-danger" role="alert">
+        이 단원을 만들지 못했어요. 지도 방에서 파일을 다시 골라 만들어 보세요.
+      </p>
     </div>
     <template v-else-if="unit">
       <header class="flex min-w-0 flex-col gap-1">

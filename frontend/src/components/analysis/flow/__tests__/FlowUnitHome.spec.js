@@ -90,4 +90,15 @@ describe('FlowUnitHome (FR-1d AC41·AC48)', () => {
     // 선택 단원은 METHOD 경로 대신 고른 코드 경로만 작게
     expect(rows[1].get('[data-field="flow-route"]').text()).toBe('src/a/A.java')
   })
+
+  it('AC46 만드는 중인 선택 단원은 "만드는 중" 이름표를 달고 다음 추천에서 빠진다', () => {
+    const wrapper = mountHome([
+      unit(9, 101, 'READ', { source: 'CUSTOM', status: 'PENDING' }),
+      unit(2, 2, 'READ'),
+    ])
+    expect(wrapper.get('[data-flow-unit="9"] [data-badge="building"]').text()).toBe('만드는 중')
+    expect(wrapper.get('[data-role="next-recommended"] [data-field="flow-title"]').text()).toBe(
+      '흐름 2',
+    )
+  })
 })

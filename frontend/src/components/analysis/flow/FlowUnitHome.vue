@@ -30,7 +30,7 @@ const readOnly = computed(() => !props.mine)
 const nextUp = computed(() =>
   readOnly.value || picking.value
     ? null
-    : (units.value.find((u) => u.nextStage !== 'DONE') ?? null),
+    : (units.value.find((u) => u.nextStage !== 'DONE' && u.status !== 'PENDING') ?? null),
 )
 </script>
 

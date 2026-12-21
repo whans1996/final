@@ -247,6 +247,36 @@ describe('FlowUnitView 확인 (UX-8 AC30)', () => {
   })
 })
 
+describe('FlowUnitView 선택 단원 만드는 중 (FR-1d AC46)', () => {
+  it('AC46 만드는 중(PENDING)인 선택 단원은 "만드는 중"을 보이고 2초마다 다시 받아 끝나면 4단계를 연다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const pending = {
+      ...flowUnit({ id: 77, source: 'CUSTOM', method: 'CUSTOM', path: 'src/A.java' }),
+      status: 'PENDING',
+      steps: [],
+    }
+    analysesApi.fetchFlowUnit
+      .mockResolvedValueOnce(pending)
+      .mockResolvedValue({ ...flowUnit({ id: 77, source: 'CUSTOM' }), status: 'DONE' })
+    const wrapper = await mountUnit({ unitId: 77 })
+
+    expect(wrapper.get('[data-state="custom-pending"]').text()).toContain('만드는 중')
+    expect(wrapper.find('[data-section="flow-read"]').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-state="custom-pending"]').exists()).toBe(false)
+    expect(wrapper.find('[data-role="flow-stage-steps"], nav, ol').exists()).toBe(true)
+  })
+
+  it('AC46 만들기에 실패한(FAILED) 선택 단원은 실패 문구를 보인다', async () => {
+    analysesApi.fetchFlowUnit.mockResolvedValue({ ...flowUnit({ id: 77 }), status: 'FAILED' })
+    const wrapper = await mountUnit({ unitId: 77 })
+    expect(wrapper.get('[data-state="custom-failed"]').text()).toContain('만들지 못했어요')
+  })
+})
+
 describe('FlowUnitView 확인 근거 (FR-1d AC44)', () => {
   it('AC44 돌아갈 단계(근거 줄)가 없는 AI 확인 문항은 보이지 않는다', async () => {
     const unit = flowUnit()

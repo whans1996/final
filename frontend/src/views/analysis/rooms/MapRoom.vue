@@ -148,9 +148,11 @@ function selectFile(fileId, lines = null) {
   if (lines) query.lines = String(lines)
   router.push({ query })
 }
-// FR-1d AC46: 선택 단원을 만들면 배우기 방 흐름 목록으로 간다 (만드는 중이면 목록이 진행을 보인다)
-function onCustomUnitCreated() {
-  router.push(roomLink(analysis.value.id, 'LEARN', keepRoomQuery(route.query)))
+// FR-1d AC46: 선택 단원을 만들면 배우기 방 그 단원으로 간다 (만드는 중이면 단원 화면이 2초마다 기다린다)
+function onCustomUnitCreated({ unitId } = {}) {
+  router.push(
+    roomLink(analysis.value.id, 'LEARN', { ...keepRoomQuery(route.query), unitId: unitId ?? null }),
+  )
 }
 function onTourDone() {
   if (auth.isLoggedIn) ctx.journey.finishTour()

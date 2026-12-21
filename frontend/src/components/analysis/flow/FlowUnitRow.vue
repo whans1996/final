@@ -39,6 +39,9 @@ const label = computed(() => (props.readOnly ? '읽어 보기' : continueLabel(p
         <span class="sr-only">{{ unit.no }}.</span>
         <span data-field="flow-title">{{ title }}</span>
         <BaseBadge v-if="custom" tone="info" data-badge="custom">내가 고른 코드</BaseBadge>
+        <BaseBadge v-if="unit.status === 'PENDING'" tone="neutral" data-badge="building"
+          >만드는 중</BaseBadge
+        >
         <BaseBadge v-if="unit.grounded === false" tone="neutral" data-badge="guess">추정</BaseBadge>
       </p>
       <p v-if="unit.oneLine" class="m-0 text-sm wrap-anywhere text-text-muted">
