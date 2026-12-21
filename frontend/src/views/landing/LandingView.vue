@@ -140,7 +140,7 @@ const container = 'mx-auto w-full max-w-[1080px] px-4 sm:px-6'
         </div>
       </section>
 
-      <div data-way-stop><LandingWayTools /></div>
+      <div data-way-stop><LandingWayTools :still="still" /></div>
 
       <div class="border-y border-border bg-surface py-16">
         <section
@@ -164,7 +164,7 @@ const container = 'mx-auto w-full max-w-[1080px] px-4 sm:px-6'
         <LandingPopularConcepts />
       </div>
 
-      <div data-way-stop><LandingWayTunnel /></div>
+      <div data-way-stop><LandingWayTunnel :still="still" /></div>
       <div data-way-stop><LandingWayFinale :still="still" @show-sample="showSample" /></div>
       <LandingWayPath :container="root" :still="still" />
     </main>

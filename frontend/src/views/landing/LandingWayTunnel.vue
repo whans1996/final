@@ -1,4 +1,6 @@
 <script setup>
+// still(?motion=off 스크린샷)이면 반복 연출을 멈춘다 (Codex #572)
+defineProps({ still: { type: Boolean, default: false } })
 // UX-9 랜딩: "왜이코드로 길을 낸 프로젝트". 양쪽 벽(3D)에 프로젝트 타일이 끝없이 흐르고, 가운데에 공개 분석으로 가는 링크.
 // 타일은 예시 이름이다 (실제 공개 분석 목록은 /showcase).
 import { RouterLink } from 'vue-router'
@@ -29,7 +31,11 @@ const tiles = [...NAMES, ...NAMES, ...NAMES, ...NAMES].map((name, i) => ({
 </script>
 
 <template>
-  <section class="tunnel bg-night text-night-text" aria-labelledby="landing-tunnel-title">
+  <section
+    class="tunnel bg-night text-night-text"
+    :class="{ still }"
+    aria-labelledby="landing-tunnel-title"
+  >
     <div v-for="side in ['l', 'r']" :key="side" class="wall" :class="side" aria-hidden="true">
       <div class="wtrack">
         <div v-for="t in tiles" :key="t.key" class="wtile">
@@ -129,6 +135,12 @@ const tiles = [...NAMES, ...NAMES, ...NAMES, ...NAMES].map((name, i) => ({
   to {
     transform: translateX(-50%);
   }
+}
+/* ?motion=off(스크린샷)면 동작 줄이기와 같이 멈춘다 */
+.still *,
+.still *::before,
+.still *::after {
+  animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .wtrack {

@@ -1,4 +1,6 @@
 <script setup>
+// still(?motion=off 스크린샷)이면 반복 연출을 멈춘다 (Codex #572)
+defineProps({ still: { type: Boolean, default: false } })
 // UX-9 랜딩: "길에서 막히면 도구가 옆에 있어요". 도구 카드 4장(코드 지도·개념 카드·AI에게 묻기·면접 연습)이 작은 반복 그림으로 하는 일을 보인다.
 const BARS = Array.from({ length: 22 }, (_, i) => ({
   h: 20 + ((i * 41) % 90),
@@ -8,7 +10,12 @@ const BARS = Array.from({ length: 22 }, (_, i) => ({
 </script>
 
 <template>
-  <section class="px-4 pb-28 sm:px-8" aria-labelledby="landing-tools-title" data-role="way-tools">
+  <section
+    class="px-4 pb-28 sm:px-8"
+    :class="{ still }"
+    aria-labelledby="landing-tools-title"
+    data-role="way-tools"
+  >
     <div class="mx-auto grid max-w-[1280px] items-end gap-6 lg:grid-cols-2">
       <h2 id="landing-tools-title" class="m-0 text-2xl font-normal tracking-[-0.035em]">
         길에서 막히면<br />도구가 옆에 있어요
@@ -244,6 +251,15 @@ const BARS = Array.from({ length: 22 }, (_, i) => ({
   .tools {
     grid-template-columns: 1fr;
   }
+}
+/* ?motion=off(스크린샷)면 동작 줄이기와 같이 멈춘다 */
+.still *,
+.still *::before,
+.still *::after {
+  animation: none !important;
+}
+.still .typing .t {
+  width: auto;
 }
 @media (prefers-reduced-motion: reduce) {
   .trail,

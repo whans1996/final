@@ -242,7 +242,8 @@ onBeforeUnmount(() => clearTimeout(timer))
   flex-direction: column;
   color: var(--vn-on-yel);
 }
-.slide p {
+/* 카드 바로 아래 설명만 (떠 있는 조각 속 글은 자기 바탕 색을 따른다, Codex #572) */
+.slide > p {
   color: var(--vn-on-yel);
   opacity: 0.75;
 }
