@@ -19,6 +19,7 @@ import LearningSummaryPanel from '@/components/dashboard/LearningSummaryPanel.vu
 import MyProjectsPanel from '@/components/dashboard/MyProjectsPanel.vue'
 import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
 import TodayPath from '@/components/dashboard/TodayPath.vue'
+import WayRoute from '@/components/dashboard/WayRoute.vue'
 import ContinueCard from '@/components/dashboard/ContinueCard.vue'
 import CareerReadinessPanel from '@/components/dashboard/CareerReadinessPanel.vue'
 import StartGuideCard from '@/components/dashboard/StartGuideCard.vue'
@@ -165,7 +166,8 @@ const DASHBOARD_POINTS = [
     <!-- UX-2: 다른 화면과 같은 위아래 여백(py-8). 없을 때 제목이 헤더에 붙어 보였다 -->
     <!-- UX-7 AC4: 분석이 있어도 새 분석을 바로 시작할 수 있게 (새 회원은 오늘의 길 주 버튼 하나) -->
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="m-0">대시보드</h1>
+      <!-- UX-9: 보이는 큰 제목은 아래 "○○의 길"이 맡는다 (화면 읽기·탭 제목은 대시보드 그대로) -->
+      <h1 class="sr-only">대시보드</h1>
       <BaseButton
         v-if="learning.data.value && !noAnalyses"
         variant="secondary"
@@ -185,6 +187,9 @@ const DASHBOARD_POINTS = [
 
     <!-- UX-7 AC84·AC85: 목표가 없는 첫 방문이면 시작 안내 3단계 (건너뛸 수 있다) -->
     <StartGuideCard @done="careerPanel?.load()" />
+
+    <!-- UX-9 왜이코드 길: 최근 분석의 다섯 정거장 노선과 "지금 여기" -->
+    <WayRoute :journey="recentJourney" :title="recent?.title ?? ''" />
 
     <!-- UX-7 AC1: 이어서 하기 카드가 맨 위 (접힌 기록 더 보기 밖) -->
     <BaseCard v-if="continueVisible" as="section" :class="PANEL" data-section="continue-card">
