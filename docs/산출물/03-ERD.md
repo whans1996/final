@@ -736,7 +736,7 @@ erDiagram
     team_projects ||--o{ team_project_ownerships : "담당 폴더 (CASCADE)"
     team_projects ||--o{ team_project_participants : "내 분석 연결 (CASCADE, V31)"
     users ||--o{ team_project_participants : "연결한 멤버"
-    team_projects ||--o{ team_file_authors : "핵심 파일 만든 사람 (CASCADE, V78)"
+    team_projects ||--o{ team_file_authors : "핵심 파일 만든 사람 (CASCADE, V80)"
     users |o--o{ team_file_authors : "짝지은 팀원"
     users ||--o{ team_project_ownerships : "내 담당 폴더"
     teams ||--o{ team_peer_questions : "피어 질문 (CASCADE, V49)"
@@ -825,7 +825,7 @@ erDiagram
         bigint team_project_id PK, FK
         bigint user_id PK, FK
         datetime joined_at "V31"
-        varchar github_login "39자, NULL 가능 (V78)"
+        varchar github_login "39자, NULL 가능 (V80)"
     }
     team_file_authors {
         bigint id PK
@@ -898,8 +898,8 @@ erDiagram
 | team_analyses | 팀 공유 분석 PK `(team_id, analysis_id)`, 공유 시각. 공유한 사람 = 분석 주인(`analyses.user_id`). 팀당 미삭제 10개(서비스가 `teams` 행 잠금 후 셈), 같은 분석을 여러 팀에 공유 가능. 공유받은 팀 멤버는 그 퀴즈만 풀 수 있고, `content_open`(WP-10 K5, V50, 기본 FALSE)을 켜면 지금 멤버가 공개 분석과 같은 범위(선별 파일만)로 분석을 읽는다(공유한 사람만 바꿈). soft delete된 분석은 지우지 않고 조회·권한에서 거른다. 팀 삭제·분석 삭제 시 CASCADE, 공유자가 팀을 떠나거나 탈퇴하면 서비스가 지운다 (V9) | teams N:M analyses | F-20b |
 | team_projects | 팀 프로젝트(T-1a): 팀장이 등록한 저장소. 정규화 주소(`projects.source_url`과 같은 규칙, UNIQUE `(team_id, source_url)`), 이름(주소 마지막 조각), 등록한 팀장. 팀당 3개(서비스가 `teams` 행 잠금 후 셈). 팀원은 이 주소로 각자 분석하고, 화면은 멤버마다 `projects.source_url`이 같은 내 프로젝트의 가장 최근 DONE 분석(기준 분석)과 자기 최근 풀이로 레이어별 이해도를 계산한다(저장하지 않음). 팀 삭제 시 CASCADE (V22) | teams 1:N | T-1a |
 | team_project_ownerships | 팀 프로젝트에서 멤버마다 담당 폴더 0~10개 PK `(team_project_id, user_id, position)`. 저장소 루트 기준 폴더 경로(앞뒤 공백·끝 `/` 정리, `..`·`\` 금지). 파일 경로가 같거나 `폴더/`로 시작하면 "내 담당", 아니면 "안 만든 부분". 팀을 떠나거나 회원 탈퇴하면 서비스가 지우고, 팀 프로젝트 삭제 시 CASCADE (V22) | team_projects·users N:M | T-1a |
-| team_project_participants | 팀 프로젝트에 내 분석을 연결한 멤버 (opt-in) PK `(team_project_id, user_id)`. 연결한 멤버만 이 저장소의 최신 DONE 분석(비공개 포함)이 기준 분석이 되어 팀 이해도에 들어간다. 팀을 떠나거나 내보내지거나 탈퇴하면 서비스가 그 팀의 행을 지우고(다시 가입해도 꺼짐), 팀 프로젝트 삭제·회원 삭제 시 CASCADE (V31). `github_login`은 본인이 넣는 GitHub 아이디로 커밋 작성자와 짝짓는다 (V78) | team_projects·users N:M | WP-1, FR-1h |
-| team_file_authors | 팀 프로젝트 핵심 파일(흐름 단계 파일, 최대 30개)의 만든 사람. GitHub 커밋 작성자로 채운 초안(`confirmed=0`, `fetched_at`)을 팀이 확인·수정해 저장하면 확정(`confirmed=1`). 팀원과 짝이 없으면 `user_id` NULL. 팀 프로젝트 삭제·회원 삭제 시 CASCADE (V78) | team_projects 1:N, users 0..1:N | FR-1h |
+| team_project_participants | 팀 프로젝트에 내 분석을 연결한 멤버 (opt-in) PK `(team_project_id, user_id)`. 연결한 멤버만 이 저장소의 최신 DONE 분석(비공개 포함)이 기준 분석이 되어 팀 이해도에 들어간다. 팀을 떠나거나 내보내지거나 탈퇴하면 서비스가 그 팀의 행을 지우고(다시 가입해도 꺼짐), 팀 프로젝트 삭제·회원 삭제 시 CASCADE (V31). `github_login`은 본인이 넣는 GitHub 아이디로 커밋 작성자와 짝짓는다 (V80) | team_projects·users N:M | WP-1, FR-1h |
+| team_file_authors | 팀 프로젝트 핵심 파일(흐름 단계 파일, 최대 30개)의 만든 사람. GitHub 커밋 작성자로 채운 초안(`confirmed=0`, `fetched_at`)을 팀이 확인·수정해 저장하면 확정(`confirmed=1`). 팀원과 짝이 없으면 `user_id` NULL. 팀 프로젝트 삭제·회원 삭제 시 CASCADE (V80) | team_projects 1:N, users 0..1:N | FR-1h |
 | team_peer_questions | 팀원끼리 주고받는 코드 질문 (V49, WP-10 P13, LLM 없음). 보낸·받은 사람, 관련 팀 프로젝트·폴더(선택), 질문 500자, 답 2000자와 처음 답한 시각. 팀마다 답을 기다리는 내 질문은 10개(보낸 사람 행을 잠그고 셈). 팀 삭제는 CASCADE, 팀 프로젝트 삭제는 `project_id` NULL, 팀을 떠나거나 내보내지거나 탈퇴하면 서비스가 그 사람이 보내거나 받은 행을 지운다(회원은 soft delete라 FK CASCADE가 돌지 않음) | teams 1:N, users 1:N(보낸·받은), team_projects 1:N | WP-10 |
 | team_challenges | 팀 기간 목표: 공유 분석 하나 + 기간(`start_date`~`end_date`, Asia/Seoul 날짜·양끝 포함·최대 30일) + 목표 정답률 `target_rate`(1~100), 만든 팀장 `created_by`. 달성은 저장하지 않고 조회 때 지금 멤버의 기간 안 최근 풀이로 계산한다. 분석마다 끝나지 않은 목표 1개·팀당 20개(서비스가 `teams` 행 잠금 후 셈). `(team_id, analysis_id)` → `team_analyses` 복합 FK CASCADE라 공유 해제·공유자 탈퇴·팀 삭제 때 함께 지워진다. soft delete된 분석의 목표는 조회·상한에서 거른다 (V10) | team_analyses 1:N | F-20c |
 | file_digests | 파일 요약 캐시 (V69, AX-1 AC8·AC15). PK `(content_hash, prompt_version, model)`라 키 가린 원문이 같으면 분석·회원과 무관하게 재사용한다(재분석에서 바뀌지 않은 파일은 LLM 호출 0회). 종류 `kind`(CODE·TEST·MIGRATION·CONFIG), 역할·요약·태그·요약에 쓴 이름 `symbols`·근거 줄 `evidence`(코드에 실존하는 것만), 테스트 대상·스키마 변경 `extra`, 지어내기 검사를 못 넘으면 `grounded=0`("추정"). 분석 FK가 없다 | analysis_files 논리 N:1 | F-34 |
@@ -993,7 +993,7 @@ erDiagram
 | V75 | 새 테이블 `user_career_goal` (채용 직무·목표 회사·공고 본문), 기존 `users.desired_job`을 직무로 역매핑해 채움 | UX-7 |
 | V76 | #559(배포 점검 12-20): `analyses.quiz_fail_reason`(퀴즈 생성이 문항 없이 끝난 이유 LLM_UNAVAILABLE·NO_VALID_QUESTIONS·ALL_REJECTED, 다시 만들기를 시작하면 NULL, 중단·감시 실패는 NULL). | F-14 (#559) |
 | V77 | 새 테이블 `analysis_flow_units`(흐름 단원)·`flow_unit_reads`(따라 읽음), `quiz_questions.type`에 `PREDICT_NEXT` + `flow_unit_id`(CASCADE)·`step_order`, `interview_questions.flow_unit_id`(CASCADE)·`step_orders` JSON, `analysis_files.explain_source`(EXPLAIN 해설이면 FULL_RUN), `self_explanations.flow_unit_id`(SET NULL, V70과 같은 이유)·`passed`·인덱스 `(flow_unit_id, user_id, requested_at)`. 그림·`Schema.sql`은 제출 전 다시 만든다 | UX-8a |
-| V78 | `team_project_participants.github_login`, 새 테이블 `team_file_authors`(팀 프로젝트 핵심 파일의 만든 사람, GitHub 초안·팀 확정). "자세히 공유"는 새 칼럼 없이 `team_members.share_level = 'DETAIL'` | FR-1h |
+| V80 | `team_project_participants.github_login`, 새 테이블 `team_file_authors`(팀 프로젝트 핵심 파일의 만든 사람, GitHub 초안·팀 확정). "자세히 공유"는 새 칼럼 없이 `team_members.share_level = 'DETAIL'` | FR-1h |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 | R | `R__seed_tracks.sql` 개념 카드 트랙 다시 만들기 (`data/seed/tracks.json`에서 생성, 이름순으로 카드·선수 시드 뒤) | UX-7 |
