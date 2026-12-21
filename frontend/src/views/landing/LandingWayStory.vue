@@ -25,20 +25,20 @@ const STATS = [
 <template>
   <div>
     <section
-      class="bg-night px-4 pt-[180px] pb-24 text-center text-night-text"
+      class="border-b border-border bg-primary-soft px-4 pt-[180px] pb-24 text-center text-text"
       aria-label="숫자로 보기"
     >
       <!-- UX-10: 첫 입장에 기능이 한눈에 보이게 히어로 바로 아래에 기능 지도 (비회원은 모든 칸이 샘플 체험으로) -->
       <div class="mx-auto mb-20 max-w-[1280px] text-left">
-        <WayFeatureMap tone="night" guest />
+        <WayFeatureMap guest />
       </div>
-      <p class="m-0 text-sm text-night-muted">AI로 만든 프로젝트를 들고 면접장에 가기 전에</p>
+      <p class="m-0 text-sm text-text-muted">AI로 만든 프로젝트를 들고 면접장에 가기 전에</p>
       <dl class="mx-auto mt-9 grid max-w-[1100px] gap-8 sm:grid-cols-3">
         <div v-for="s in STATS" :key="s.n">
-          <dt class="text-[2.75rem] leading-tight font-light tracking-[-0.03em] text-yel">
+          <dt class="text-[2.75rem] leading-tight font-light tracking-[-0.03em] text-text">
             {{ s.n }}
           </dt>
-          <dd class="m-0 text-sm text-night-muted">{{ s.l }}</dd>
+          <dd class="m-0 text-sm text-text-muted">{{ s.l }}</dd>
         </div>
       </dl>
     </section>

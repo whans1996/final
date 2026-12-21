@@ -93,7 +93,7 @@ function cardStyle(i) {
 <template>
   <section
     aria-labelledby="landing-title"
-    class="way-hero relative -mt-px overflow-hidden bg-night text-night-text"
+    class="way-hero relative -mt-px overflow-hidden bg-bg text-text"
     :class="{ paused: paused || frozen }"
     data-role="way-hero"
   >
@@ -149,7 +149,7 @@ function cardStyle(i) {
     </div>
 
     <p
-      class="relative z-[3] m-0 flex items-center gap-2.5 px-6 pt-8 text-sm text-night-muted sm:px-10"
+      class="relative z-[3] m-0 flex items-center gap-2.5 px-6 pt-8 text-sm text-text-muted sm:px-10"
       aria-live="polite"
       data-role="hero-step"
     >
@@ -158,7 +158,7 @@ function cardStyle(i) {
       >
         WAY 0{{ index + 1 }}
       </span>
-      <b class="text-night-text">{{ SCENES[index].step }}</b>
+      <b class="text-text">{{ SCENES[index].step }}</b>
       <span class="hidden sm:inline">{{ SCENES[index].desc }}</span>
     </p>
 
@@ -168,7 +168,7 @@ function cardStyle(i) {
     >
       <h1
         id="landing-title"
-        class="m-0 text-hero leading-[1.1] font-semibold tracking-[-0.04em] text-night-text"
+        class="m-0 text-hero leading-[1.1] font-semibold tracking-[-0.04em] text-text"
       >
         AI가 짠 코드에도<br />
         <span class="relative inline-block"
@@ -182,15 +182,15 @@ function cardStyle(i) {
             <path d="M2 12 C 25 2, 45 20, 70 9 S 92 6, 98 10" /></svg></span
         >이 있어요
       </h1>
-      <p class="m-0 mt-6 max-w-[34em] text-lg break-keep text-night-muted">
-        <b class="font-semibold text-night-text" data-role="tagline">{{ TAGLINE }}</b><br />
+      <p class="m-0 mt-6 max-w-[34em] text-lg break-keep text-text-muted">
+        <b class="font-semibold text-text" data-role="tagline">{{ TAGLINE }}</b><br />
         길잡이랑 한 걸음씩 따라가요.
       </p>
       <div class="mt-9 flex flex-col gap-3 sm:flex-row">
         <BaseButton :to="SIGNUP_TO" data-action="hero-signup">내 코드 길 찾으러 가기</BaseButton>
         <button
           type="button"
-          class="h-12 rounded-full border-[1.5px] border-night-muted bg-transparent px-6 font-semibold text-night-text hover:bg-night-2"
+          class="h-12 rounded-full border-[1.5px] border-ink bg-surface px-6 font-semibold text-text hover:bg-primary-soft"
           data-action="show-sample"
           @click="emit('show-sample')"
         >
@@ -288,7 +288,12 @@ public Long create(...) {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 40%, transparent, var(--vn-night) 78%);
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    var(--vn-bg) 10%,
+    transparent 45%,
+    var(--vn-bg) 85%
+  );
   opacity: 0.85;
 }
 .sc-code {
@@ -343,7 +348,7 @@ public Long create(...) {
   animation: vn-scene-draw 5s var(--vn-ease) infinite;
 }
 .nd {
-  fill: var(--vn-night);
+  fill: var(--vn-surface);
   stroke: var(--vn-scene-flow-ink);
   stroke-width: 2;
 }
@@ -402,7 +407,7 @@ public Long create(...) {
 }
 .way-underline path {
   fill: none;
-  stroke: var(--vn-yel);
+  stroke: var(--vn-way);
   stroke-width: 7;
   stroke-linecap: round;
   stroke-dasharray: 400;
@@ -429,7 +434,8 @@ public Long create(...) {
   overflow: hidden;
   background: var(--vn-surface);
   color: var(--vn-text);
-  box-shadow: 0 40px 100px -20px var(--vn-night);
+  border: 1.5px solid var(--vn-ink);
+  box-shadow: 0 30px 80px -30px var(--vn-ink);
   transition:
     transform 1s var(--vn-ease),
     opacity 1s var(--vn-ease),
@@ -558,7 +564,7 @@ public Long create(...) {
   padding: 0;
   border: 0;
   border-radius: 4px;
-  background: var(--vn-night-line);
+  background: var(--vn-border);
   overflow: hidden;
   cursor: pointer;
   transition: width 0.5s var(--vn-ease);
@@ -570,7 +576,7 @@ public Long create(...) {
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--vn-yel);
+  background: var(--vn-way);
   transform-origin: left;
   animation: vn-way-progress 6s linear forwards;
 }
@@ -582,9 +588,9 @@ public Long create(...) {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1px solid var(--vn-night-muted);
-  background: transparent;
-  color: var(--vn-night-text);
+  border: 1.5px solid var(--vn-ink);
+  background: var(--vn-surface);
+  color: var(--vn-text);
   display: grid;
   place-items: center;
   cursor: pointer;

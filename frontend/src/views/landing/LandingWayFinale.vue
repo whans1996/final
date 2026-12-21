@@ -19,7 +19,7 @@ onMounted(() => {
   const ctx = el?.getContext?.('2d')
   if (!ctx) return
   const css = getComputedStyle(el)
-  const colors = ['--vn-night-text', '--vn-way', '--vn-lav', '--vn-mint'].map(
+  const colors = ['--vn-text', '--vn-way', '--vn-scene-code-ink', '--vn-scene-mic-ink'].map(
     (v) => css.getPropertyValue(v).trim() || 'currentColor',
   )
   const dpr = window.devicePixelRatio || 1
@@ -65,7 +65,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section
-    class="relative h-[760px] overflow-hidden bg-night text-night-text"
+    class="relative h-[760px] overflow-hidden border-t border-border bg-bg text-text"
     aria-labelledby="landing-closing-title"
   >
     <canvas ref="canvas" class="absolute inset-0 size-full" aria-hidden="true" />
@@ -76,12 +76,12 @@ onBeforeUnmount(() => {
       >
         오늘 내 저장소에서<br />첫 번째 길을 따라가 보세요
       </h2>
-      <p class="m-0 mt-5 mb-9 text-night-muted">샘플 분석은 로그인 없이 바로 열려요.</p>
+      <p class="m-0 mt-5 mb-9 text-text-muted">샘플 분석은 로그인 없이 바로 열려요.</p>
       <div class="flex flex-col gap-3 sm:flex-row">
         <BaseButton :to="SIGNUP_TO" data-action="closing-signup">첫 길 따라가기</BaseButton>
         <button
           type="button"
-          class="h-12 rounded-full border-[1.5px] border-night-muted bg-transparent px-6 font-semibold text-night-text hover:bg-night-2"
+          class="h-12 rounded-full border-[1.5px] border-ink bg-surface px-6 font-semibold text-text hover:bg-primary-soft"
           @click="emit('show-sample')"
         >
           샘플 분석 보기

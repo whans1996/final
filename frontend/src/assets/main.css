@@ -79,16 +79,16 @@
   --vn-night-muted: #a3a39e;
   /* 밤 코드 창의 근거 줄 강조 (구문이 읽히는 투명 노랑) */
   --vn-highlight-night: rgb(255 216 77 / 0.22);
-  /* 랜딩 히어로 장면 4개(분석·읽기·설명·면접)의 바탕과 잉크 */
-  --vn-scene-code: #0b1020;
-  --vn-scene-code-ink: #5d79ff;
-  --vn-scene-flow: #14100a;
-  --vn-scene-flow-ink: #ffb347;
-  --vn-scene-say: #1a0d0e;
-  --vn-scene-say-ink: #ffd9d6;
-  --vn-scene-pen: #ff5a4e;
-  --vn-scene-mic: #071512;
-  --vn-scene-mic-ink: #3ddc97;
+  /* 랜딩 히어로 장면 4개(분석·읽기·설명·면접)의 바탕과 잉크. UX-10: 다른 화면과 톤을 맞춰 밝은 파스텔 */
+  --vn-scene-code: #eee8ff;
+  --vn-scene-code-ink: #8f78e8;
+  --vn-scene-flow: #ffeedd;
+  --vn-scene-flow-ink: #ff7a59;
+  --vn-scene-say: #ffe8ee;
+  --vn-scene-say-ink: #c0335c;
+  --vn-scene-pen: #e5483d;
+  --vn-scene-mic: #e2f7ee;
+  --vn-scene-mic-ink: #2bb488;
 
   /* 움직임: 들어올 때 1.2–2.4초(enter), 상호작용 0.3–0.6초(ui), 근거선 그리기(draw) */
   --vn-ease: cubic-bezier(0.16, 1, 0.3, 1);
