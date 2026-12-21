@@ -337,3 +337,25 @@ describe('배우기 방 하위 보기 (FR-1d AC49)', () => {
     quiz.wrapper.unmount()
   })
 })
+
+describe('지도 방 선택 단원 (FR-1d AC46)', () => {
+  it('AC46 내 분석 파일 보기에서 파일을 담아 단원을 만들면 배우기 방으로 가고, 열린 서랍은 그대로 둔다', async () => {
+    analysesApi.createCustomFlowUnit.mockResolvedValue({ unitId: 77, status: 'PENDING' })
+    analysesApi.fetchFlowUnits.mockResolvedValue({
+      ui: 'FLOW_UNITS',
+      status: 'DONE',
+      summary: { total: 0, explained: 0 },
+      units: [],
+    })
+    const { wrapper, router } = await mountDetail('/analyses/42/map?tab=files&file=101&drawer=ask')
+
+    const picker = wrapper.get('[data-section="custom-unit"]')
+    await picker.get('[data-action="custom-add"]').trigger('click')
+    await picker.get('[data-action="custom-create"]').trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.createCustomFlowUnit).toHaveBeenCalledWith(42, { fileIds: [101] })
+    expect(router.currentRoute.value.fullPath).toBe('/analyses/42/learn?drawer=ask')
+    wrapper.unmount()
+  })
+})

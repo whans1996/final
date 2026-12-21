@@ -23,6 +23,8 @@ import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
 import CodeSearchBox from '@/components/analysis/CodeSearchBox.vue'
 import JobFocusNote from '@/components/job/JobFocusNote.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
+import CustomUnitPicker from '@/components/analysis/flow/CustomUnitPicker.vue'
+import { keepRoomQuery, roomLink } from '@/utils/codeLink'
 
 const VIEWS = [
   { name: 'structure', label: '코드 지도' },
@@ -146,6 +148,10 @@ function selectFile(fileId, lines = null) {
   if (lines) query.lines = String(lines)
   router.push({ query })
 }
+// FR-1d AC46: 선택 단원을 만들면 배우기 방 흐름 목록으로 간다 (만드는 중이면 목록이 진행을 보인다)
+function onCustomUnitCreated() {
+  router.push(roomLink(analysis.value.id, 'LEARN', keepRoomQuery(route.query)))
+}
 function onTourDone() {
   if (auth.isLoggedIn) ctx.journey.finishTour()
 }
@@ -240,6 +246,13 @@ const {
               class="mb-4"
               :analysis-id="analysis.id"
               @select="(fileId, line) => selectFile(fileId, line)"
+            />
+            <CustomUnitPicker
+              v-if="mine"
+              class="mb-4"
+              :analysis-id="analysis.id"
+              :file-id="selectedFileId"
+              @created="onCustomUnitCreated"
             />
             <div
               v-if="auth.isLoggedIn && highlightLines"
