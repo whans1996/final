@@ -56,7 +56,12 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <section class="py-24 sm:py-32" aria-labelledby="landing-way-title" data-role="way-stations">
+  <section
+    :class="{ still }"
+    class="py-24 sm:py-32"
+    aria-labelledby="landing-way-title"
+    data-role="way-stations"
+  >
     <div class="mx-auto max-w-[1280px] px-4 text-center sm:px-8">
       <span
         class="inline-block rounded-full border-2 border-ink bg-yel px-3 py-0.5 font-cute text-xs text-on-yel"
@@ -298,8 +303,9 @@ onBeforeUnmount(() => clearTimeout(timer))
   white-space: pre;
 }
 .codewin mark {
-  background: var(--vn-highlight-line);
-  color: var(--vn-on-yel);
+  /* 밤 코드 창 강조: 투명 노랑 + 밝은 글자 (다크 모드에서도 읽히게, #573) */
+  background: var(--vn-highlight-night);
+  color: var(--vn-night-text);
 }
 .pen {
   font-size: 16px;
@@ -329,6 +335,12 @@ onBeforeUnmount(() => clearTimeout(timer))
     margin-top: 10px;
     width: auto !important;
   }
+}
+/* ?motion=off(스크린샷)면 동작 줄이기와 같이 멈춘다 (#573) */
+.still *,
+.still *::before,
+.still *::after {
+  animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .float,

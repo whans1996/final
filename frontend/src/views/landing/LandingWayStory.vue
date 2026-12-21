@@ -43,7 +43,12 @@ const STATS = [
       </dl>
     </section>
 
-    <section class="px-4 py-28 sm:py-36" aria-labelledby="landing-name-title" data-role="way-name">
+    <section
+      :class="{ still }"
+      class="px-4 py-28 sm:py-36"
+      aria-labelledby="landing-name-title"
+      data-role="way-name"
+    >
       <div class="mx-auto max-w-[1280px] text-center">
         <span
           class="inline-block rounded-full border-2 border-ink bg-yel px-3 py-0.5 font-cute text-xs text-on-yel"
@@ -204,6 +209,12 @@ const STATS = [
     margin: 0 auto;
     transform: rotate(90deg);
   }
+}
+/* ?motion=off(스크린샷)면 동작 줄이기와 같이 멈춘다 (#573) */
+.still *,
+.still *::before,
+.still *::after {
+  animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .conn path,

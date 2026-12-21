@@ -7,7 +7,8 @@ import { Pause, Play } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { TAGLINE } from '@/utils/tagline'
-import { SIGNUP_TO } from './links'
+import { fetchSignupOptions } from '@/api/auth'
+import { INVITE_NOTE, SIGNUP_TO } from './links'
 
 const props = defineProps({ still: { type: Boolean, default: false } })
 const emit = defineEmits(['show-sample'])
@@ -51,6 +52,13 @@ const bars = Array.from({ length: 46 }, (_, i) => ({
   delay: -((i * 37) % 100) / 100,
   dur: 0.7 + ((i * 29) % 80) / 100,
 }))
+
+// AU-1 AC64 (#573): 서버가 초대 코드를 요구할 때만 가입 버튼 아래에 초대제 안내를 보인다 (불러오지 못하면 숨김)
+const inviteRequired = ref(false)
+Promise.resolve()
+  .then(() => fetchSignupOptions())
+  .then((options) => (inviteRequired.value = options?.inviteRequired !== false))
+  .catch(() => (inviteRequired.value = false))
 
 const reduced = useReducedMotion()
 const frozen = computed(() => reduced.value || props.still)
@@ -197,6 +205,13 @@ function cardStyle(i) {
           샘플 길 먼저 걸어 보기
         </button>
       </div>
+      <p
+        v-if="inviteRequired"
+        class="m-0 mt-4 text-sm break-keep text-text-muted"
+        data-role="invite-note"
+      >
+        {{ INVITE_NOTE }}
+      </p>
     </div>
 
     <div class="angled" aria-hidden="true">
@@ -518,8 +533,9 @@ public Long create(...) {
   overflow: hidden;
 }
 .codewin mark {
-  background: var(--vn-highlight-line);
-  color: var(--vn-on-yel);
+  /* 밤 코드 창 강조: 투명 노랑 + 밝은 글자 (다크 모드에서도 읽히게, #573) */
+  background: var(--vn-highlight-night);
+  color: var(--vn-night-text);
 }
 .say2 {
   font-size: 20px;
