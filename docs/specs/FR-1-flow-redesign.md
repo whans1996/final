@@ -1,0 +1,347 @@
+# FR-1 흐름 재설계 (방 네 개·체험·서랍·면접 대조·팀·지속)
+
+| 항목 | 값 |
+|---|---|
+| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 기능 ID | FR-1 (로드맵 트랙 `9 흐름 재설계`: `FR-1` 계획 PR, `FR-1a`~`FR-1h` 구현 PR. PR 본문 `Roadmap: FR-1a` 등) |
+| 우선순위 | 발표(12/24) 전에 전부, 되돌리기 스위치 없음 (기획서 7.12 결정 1·5). 밀리면 묶음마다 [필수] → [나중] 순 |
+| 영역 오너 | A 김동환 (FR-1a~h). 화면 배치·디자인(공통 셸·토큰·부품·랜딩·온보딩 화면)은 B 김준섭 (결정 24). B 영역 파일을 고치는 PR은 @JoonseobKim 멘션 |
+| 관련 필수 요구사항 | ⑤ 분석, ⑦ 학습(퀴즈·복습), ⑨ 팀, ⑬ AI 활용(Spring AI·챗봇·RAG) |
+| 의존 spec | UX-8 (흐름 단원 V77·API), WP-15 (Spring AI 챗봇·RAG), WP-9 (면접·자소서), WP-8 (공고), WP-7 (학습 루프·연속 기록), UX-7 (직무·목표 V75, StartGuideCard), UX-10 (첫 입장 기능 지도) |
+| 관련 이슈 | B `handoff` 이슈 (FR-1 계획 PR에서 등록, 회신 12/22 12:00) |
+| 승인 | 김동환 2026-12-21 사전 위임 ("기준을 채운 spec은 자체 APPROVED", 레인 fr-1c·fr-1e 기동 승인). 기준: 결정 1~24를 모두 AC나 범위 밖에 대응, 묶음마다 AC 15개 이하·[필수]/[나중] 표시, 0절 파일 소유에 겹침 없음 |
+
+## 1. 목적
+
+12-21 진단: 기능은 거의 다 있지만 **한 분석 화면에 몰려 있어 순서가 보이지 않는다**. 조사 요점은 "코드를 설명해 주는 서비스는 많고 **설명하게 만드는** 서비스는 없다"이다 (기획서 7.12, 로컬 조사 보고서 `.harness/reports/왜이코드 연관 서비스 조사.md`).
+그래서 분석 하나를 **방 네 개(한눈에 / 지도 / 배우기 / 말하기)** 로 나누고, 어느 방에서나 옆 서랍으로 개념 카드와 AI에게 묻기를 연다. 비회원은 샘플 흐름을 체험한 뒤 가입하고, 면접은 내 답변을 내 코드와 대조한다.
+
+판단 기준: 그 화면이 **"설명할 수 있는 흐름 n/5"** 를 늘리는가.
+성공 기준: 데모 계정으로 분석 하나를 열면 한눈에 방(대표 흐름 3~5개)이 보이고, 배우기 방에서 흐름 하나를 끝내면 대시보드 맨 위가 "설명할 수 있는 흐름 1/5"가 되며, 말하기 방에서 음성이나 글로 답하면 내 주장마다 "근거 있음 `파일:줄` / 코드에서 못 찾음 / 코드와 다름"과 항목 점수가 보인다.
+
+### 1.1 나누기
+
+| 로드맵 | 내용 | 결정 | AC | 브랜치 | 세션 |
+|---|---|---|---|---|---|
+| FR-1a | 분석 방 네 개·여정 막대·옆 서랍 틀·첫 화면·대기 화면·사실/해석 표시 | 2·3·8·23③ | AC1~AC14 | `feature/FR-1a-rooms` | 메인 |
+| FR-1b | 체험 뒤 가입·가입 직후 3질문·말풍선 도움말 | 6·7 | AC15~AC26 | `feature/FR-1b-onboarding` | 메인 (B와 나눔) |
+| FR-1c | 챗봇 서랍 내용·RAG 넓히기·방마다 답하는 방식 | 9·10·11 | AC27~AC40 | `feature/FR-1c-chat-rag` | 레인 `fr-1c` |
+| FR-1d | 배우기 방·스텝퍼·모션 설정·선택 단원 | 23①②④ | AC41~AC52 | `feature/FR-1d-learn-room` | 메인 (FR-1a 뒤) |
+| FR-1e | 말하기 방 면접: 답변↔코드 대조·꼬리 질문·받아쓰기·항목 점수 | 12·13·14 | AC53~AC66 | `feature/FR-1e-interview-match` | 레인 `fr-1e` |
+| FR-1f | 자소서↔코드↔면접 3방향·공고 → 빈칸·IT 뉴스 | 15·18·19 | AC67~AC77 | `feature/FR-1f-cover-job-news` | 메인 (FR-1e 뒤) |
+| FR-1g | 대시보드 "설명할 수 있는 흐름 n/5"·스트릭·첫 여정 5칸 | 7(체크리스트)·20·21 | AC78~AC87 | `feature/FR-1g-dashboard` | 메인 또는 레인 |
+| FR-1h | 팀 모듈 히트맵·개인 옵트인·작성×이해 지도 | 16·17 | AC88~AC98 | `feature/FR-1h-team-authors` | 메인 또는 레인 |
+
+결정 4(문구 유지)·22(시장 자료만)는 구현이 없고 보고서·발표 자료(REL-1)에 쓴다. 결정 24(B 시안과의 관계)는 0.7절과 B `handoff` 이슈로 처리한다.
+
+### 1.2 일정 (로드맵 정본)
+
+12/21 계획 PR → 12/22 FR-1a(메인)·FR-1c·FR-1e(레인) 동시 → 12/22~23 FR-1d·FR-1g·FR-1b → 12/23 오전 FR-1f·FR-1h → 12/23 재배포·리허설 2(새 구조) → 12/24 발표.
+**머지 순서 원칙**: FR-1a가 `AnalysisDetailView.vue`를 쪼개므로 FR-1d는 FR-1a 머지 뒤 시작한다. 나머지는 0.6절 파일 소유만 지키면 순서와 상관없다.
+
+## 0. 공통 계약 (모든 묶음이 먼저 지킨다)
+
+### 0.1 방 주소 (FR-1a가 만든다)
+
+| 방 | 주소 | 이름(route name) | 들어가는 것 |
+|---|---|---|---|
+| 한눈에 | `/analyses/:id` | `analysis-overview` | 프로젝트 신분증(한 문장·스택·API 수, 지금 `ProjectGlance`·`AnalysisOverviewTab`), 대표 흐름 3~5개(지금 `FlowUnitHome` 목록), 진행 중이면 대기 화면 |
+| 지도 | `/analyses/:id/map` | `analysis-map` | `?tab=structure`(기본)·`files`·`flows` 하위 보기 — 지금 탭 컴포넌트를 그대로 넣는다 |
+| 배우기 | `/analyses/:id/learn` · `/analyses/:id/learn/:unitId` | `analysis-learn` · `analysis-learn-unit` | 흐름 단원 목록·단원 4단계(`?stage=&step=`), `?tab=concepts`·`quiz` 하위 보기 |
+| 말하기 | `/analyses/:id/talk` | `analysis-talk` | 이 분석의 면접 질문·답 피드백(지금 `project-interview` 화면의 컴포넌트), 피치·자소서 링크 |
+
+**옛 주소 별칭** (router `beforeEnter`·`redirect`, 옛 링크·북마크·알림이 깨지지 않게):
+
+| 옛 주소 | 새 주소 |
+|---|---|
+| `/analyses/:id?tab=structure\|map\|files\|file\|flows\|flow` | `/analyses/:id/map?tab=<structure\|files\|flows>` (나머지 쿼리 `file`·`lines`·`tour`·`flow`(지도 겹치기) 유지) |
+| `?tab=concepts\|concept\|quiz\|quizzes` | `/analyses/:id/learn?tab=<concepts\|quiz>` |
+| `?flow=<unitId>&stage=&step=` (흐름 단원) | `/analyses/:id/learn/<unitId>?stage=&step=` |
+| `?tab=interview` | `/analyses/:id/talk` |
+| `?ask=1&conversation=` | 지금 방 + `?drawer=ask&conversation=` |
+| `?glance=1`, `?tab=overview` | `/analyses/:id` |
+| `?view=classic` | `/analyses/:id/map` (옛 탭 화면 대신) |
+| `?sample=1` | 그대로 유지 (모든 방에서 샘플 모드) |
+
+FE 링크 도우미 `utils/codeLink.js`·`utils/journeyNext.js`는 FR-1a가 새 주소로 바꾼다. 다른 묶음은 링크를 직접 만들지 말고 이 두 파일의 함수(`codeLink(analysisId, {fileId, lines})`, `roomLink(analysisId, room, query)` — FR-1a가 추가)를 쓴다.
+
+### 0.2 옆 서랍 (틀은 FR-1a, 묻기 내용은 FR-1c, 카드 내용은 FR-1a)
+
+- 상태는 주소에 둔다: `?drawer=ask|card` · `&conversation=<id>`(묻기) · `&card=<conceptId>`(카드). 닫으면 두 쿼리를 지운다.
+- 틀 `components/analysis/room/SideDrawer.vue` (FR-1a): 640px 이상 오른쪽 서랍, 미만은 아래 시트(지금 `MemberStatusDrawer` 방식, Reka Dialog). 탭 두 개 "개념 카드"·"AI에게 묻기". 비회원은 묻기 탭 대신 가입 안내.
+- 서랍이 묻기 패널에 넘기는 **맥락 props** (FR-1c가 `CodeQaPanel.vue`에서 받는다. 그 전에는 모르는 prop이라 무시된다):
+
+```js
+// <CodeQaPanel :analysis-id="id" :context="drawerContext" />
+drawerContext = {
+  room: 'OVERVIEW' | 'MAP' | 'LEARN' | 'TALK',
+  fileId: Number | null, startLine: Number | null, endLine: Number | null, // 지도에서 고른 파일·줄
+  nodeId: String | null,            // 지도 노드 (모듈·층·API)
+  flowUnitId: Number | null, stepOrder: Number | null, // 배우기 방 지금 단계
+  quizQuestionId: Number | null,    // 배우기 방에서 풀고 있는 문항 (되묻기 판단용)
+  conceptId: Number | null,
+}
+```
+
+- 카드 탭 `components/analysis/room/DrawerConceptCard.vue` (FR-1a): 개념 카드 요약·내 코드 등장 줄·"카드 화면으로" 링크. 다른 묶음이 카드를 서랍으로 열 때는 `openCard(conceptId)`(FR-1a가 `composables/useRoomDrawer.js`에 둔다)를 부른다.
+
+### 0.3 예약 LLM 단계 (FR-1c가 **첫 커밋**에 전부 넣는다)
+
+다른 묶음은 `LlmStage.java`·`LlmSchemas`·`MockLlmClient.java`·`fixture-provenance.json`·`MockLlmClientTest`·`LlmSchemasTest`·`PromptTemplatesTest`를 고치지 않는다. 자기 단계의 **프롬프트 본문**(`prompts/<stage>/*.md`)과 **fixture 내용**만 자기 PR에서 고친다 (FR-1c가 넣은 자리 표시를 덮어씀). 스키마 필드는 아래로 고정하고, 바꿔야 하면 FR-1c 레인에 SendMessage로 요청한다.
+
+| 단계 (`key()`) | 쓰는 묶음 | 입력 | 출력 스키마 요점 |
+|---|---|---|---|
+| `QA_COACH` (`qa_coach`) | FR-1c | 질문, 맥락, 검색 조각(코드·카드·기록), 풀고 있는 문항(정답 제외) | `{ "reply": str, "hint": str, "askBack": str, "citations": [{ "kind": "CODE\|CARD\|NCS\|RECORD", "ref": str, "fileId": int?, "startLine": int?, "endLine": int?, "conceptId": int? }] }` |
+| `INTERVIEW_CLAIMS` (`interview_claims`) | FR-1e | 질문, 답변 글 | `{ "claims": [{ "text": str, "query": str }] }` (최대 5개) |
+| `INTERVIEW_MATCH` (`interview_match`) | FR-1e·FR-1f | 질문, 답변, 주장별 검색 조각, (FR-1f) 자소서 문장 | `{ "verdicts": [{ "claim": int, "verdict": "SUPPORTED\|NOT_FOUND\|CONTRADICTED", "fileId": int?, "startLine": int?, "endLine": int?, "reason": str }], "why": {"score": 0-5, "tip": str}, "tradeoff": {"score": 0-5, "tip": str}, "followUp": {"question": str, "fileId": int?, "startLine": int?, "endLine": int?}, "consistency": "SAME\|PARTIAL\|DIFFERENT\|NONE" }` |
+| `CUSTOM_UNIT` (`custom_unit`) | FR-1d | 고른 파일 1~5개 요약·요청 경로 조각 | UX-8 `flow_unit` 스키마의 `steps` 형식과 같게 `{ "title": str, "oneLine": str, "steps": [{ "order", "fileId", "symbol", "startLine", "endLine", "sentence", "why" }] }` |
+| `COVER_LETTER_QUESTION` (`cover_letter_question`) | FR-1f | 자소서 문장·코드 근거 라벨 | `{ "questions": [{ "question": str, "sentenceIndex": int, "keyPoints": [str] }] }` (3개) |
+| `NEWS_TAG` (`news_tag`) | FR-1f | 뉴스 제목 최대 20개, 시드 개념 키 목록 | `{ "tags": [{ "index": int, "conceptKeys": [str] }] }` |
+
+받아쓰기는 LLM 단계가 아니다. FR-1e가 `llm/speech/SpeechToTextClient`(인터페이스, `EmbeddingClient`와 같은 방식)와 `OpenAiSpeechToTextClient`·`MockSpeechToTextClient`를 새로 만든다.
+
+### 0.4 DB·에러 코드·API 문서
+
+- **마이그레이션 번호는 미리 나누지 않는다.** PR 직전 `node scripts/next-migration.mjs`로 잡고, 다른 묶음이 먼저 머지해 겹치면 `git mv`로 이름(번호)만 바꾼다 (규칙 4 예외). 배포는 12/23에 모두 머지한 뒤 한 번 하므로 순서 문제는 없다.
+- **에러 코드 접두어**: FR-1b `ONBOARD_`, FR-1c `QA_`(기존 뒤 번호), FR-1d `ANALYSIS_038~`, FR-1e `INTERVIEW_004~`·`SPEECH_`, FR-1f `COVER_LETTER_`(기존 뒤)·`NEWS_`·`JOB_`(기존 뒤), FR-1g 없음(조회만), FR-1h `TEAM_`(기존 뒤). `ErrorCode.java`·`docs/conventions.md` 3절 표는 줄 추가 충돌만 나므로 먼저 머지한 쪽 기준으로 푼다.
+- `docs/api/openapi.json` 충돌은 손으로 풀지 않고 BE 테스트로 다시 만든다 (CLAUDE.md).
+
+### 0.5 Mock·실호출
+
+기본 `llm.provider=mock`으로 모든 AC가 통과해야 한다 (규칙 6). 받아쓰기도 mock이 기본이고 실제 OpenAI 호출은 사람이 `prompt-evaluator`로만 한다. 새 외부 데이터(뉴스)는 `data/datasets.json`에 먼저 등록한다 (규칙 11).
+
+### 0.6 파일 소유 (같은 파일을 두 묶음이 고치지 않는다)
+
+| 파일·폴더 | 소유 | 다른 묶음은 |
+|---|---|---|
+| `views/AnalysisDetailView.vue`(쪼개서 방 View로), `router/routes/analysis.js`, `views/analysis/rooms/*`(새), `components/analysis/room/*`(새: `RoomLayout`·`JourneyRail`·`SideDrawer`·`DrawerConceptCard`·`FactBadge`), `composables/useRoomDrawer.js`, `utils/codeLink.js`·`utils/journeyNext.js`, `components/analysis/JourneyBar.vue`·`FlowSummaryLine.vue`, `scripts/lib/demo/scenes.mjs`, 진행 중 화면 부품(`AnalysisProgress*`) | FR-1a | 새 링크는 0.1절 함수로. 방 안에 넣을 부품은 자기 컴포넌트로 만들고 FR-1a(또는 FR-1d)가 방에 끼운다 |
+| `components/analysis/flow/*`, `views/analysis/rooms/LearnRoom.vue`(FR-1a가 만든 뒤), `composables/useReducedMotion.js`, BE `analysis/flow/unit/*`·`FlowUnitMapper` | FR-1d | — |
+| `components/analysis/CodeQaPanel.vue`·`CodeQaThreadList.vue`, BE `analysis/qa/*`, `llm/LlmStage.java`·`LlmSchemas`·`MockLlmClient.java`·`llm-schemas/*`·`fixture-provenance.json`(0.3절 예약) | FR-1c | 0.3절 단계의 프롬프트 본문·fixture 내용만 각 묶음 |
+| `components/interview/*`(새 `voice/*` 포함), `views/interview/*`, BE `interview/*`(자소서 제외), `llm/speech/*`(새), `application.yml`의 `speech.*`·multipart | FR-1e | FR-1f는 FR-1e 머지 뒤 `interview/*`를 고친다 |
+| BE `coverletter/*`, `job/*`, `news/*`(새), FE `components/coverletter/*`·`components/job/*`·`components/news/*`(새)·`router/routes/news.js`(새), `data/datasets.json` | FR-1f | — |
+| `views/dashboard/DashboardView.vue`, `components/dashboard/*`(StartGuideCard 제외), BE `learning/*` | FR-1g | — |
+| `views/onboarding/*`(새), `components/onboarding/*`(새: `CoachMark`·`useCoachMarks`), `components/dashboard/StartGuideCard.vue`, BE `user/onboarding/*`(새) | FR-1b | 코치마크를 붙일 자리는 `data-coach="<key>"` 속성만 자기 파일에 단다 |
+| BE `team/*`, FE `views/team/*`·`components/team/*` | FR-1h | — |
+| B 영역: `views/SignupView.vue`, `layouts/AppShell.vue`, `components/shell/*`, `components/common/*`, 랜딩 `views/landing/*`, 토큰·글꼴, 개념 카드 화면 `views/concept*` | B | A가 고쳐야 하면 B `handoff` 이슈에 적고 B가 하거나, 한 줄 수정은 PR에서 @JoonseobKim 멘션 |
+
+### 0.7 B와 나누기 (결정 24, `handoff` 이슈로 확인)
+
+7.12는 "무엇이 어떤 순서로 어디에", B 시안(UX-9)은 "어떻게 보이나"를 정한다. A는 B 토큰·공통 부품만 써서 방·서랍·면접·팀 화면을 만들고, **B 시안과 파일이 겹치면 B 시안이 우선**이다. B에게 넘기는 것: 방 네 개 주소와 첫 화면 자리, 말풍선 도움말 자리, 챗봇 서랍 자리, 팀 히트맵 자리, UX-10과 겹치는 온보딩 5개(`WayFeatureMap`·`StartGuideCard`·`WayRoute`·`OnboardingSteps`·`HelpStartView`)를 하나의 온보딩으로 묶는 안. 12/22 12:00까지 회신이 없으면 이 spec 배치대로 A가 진행하고 B가 나중에 모양만 바꾼다.
+
+## 2. 수용 기준
+
+> 테스트 이름에 AC 번호를 넣는다. [필수] = 시연 6장면·리허설 2에 보이는 것, [나중] = 밀리면 빼는 것 (빼면 follow-up 이슈).
+
+### 2.1 FR-1a 분석 방 네 개
+
+| ID | 표시 | Given | When | Then |
+|---|---|---|---|---|
+| AC1 | 필수 | 끝난 분석 | `/analyses/:id`를 열면 | 한눈에 방: 한 문장·스택·API 수·대표 흐름 3~5개(흐름 단원 목록 앞 5개)가 보이고, 흐름을 누르면 `/learn/:unitId`로 간다 |
+| AC2 | 필수 | 끝난 분석 | 지도·배우기·말하기 주소를 각각 열면 | 각 방이 자기 주소로 그려지고 브라우저 뒤로 가기로 방 사이를 오간다 |
+| AC3 | 필수 | 옛 주소(0.1절 별칭 표 10줄) | 열면 | 표의 새 주소로 바뀌고 나머지 쿼리(`file`·`lines`·`tour`·`conversation`·`sample`)가 유지된다 (router 단위 테스트, 별칭마다 한 줄) |
+| AC4 | 필수 | 어느 방이든 | 화면 왼쪽에 | 여정 막대: 방 네 개, 지금 방 표시, "다음 할 일" 한 줄(`journeyNext` 결과)이 고정된다. 640px 미만은 위쪽 가로 막대 |
+| AC5 | 필수 | 어느 방이든 회원 | 길잡이 버튼을 누르면 | 옆 서랍이 열리고 주소에 `?drawer=ask`가 붙는다. 닫으면 지워지고, 그 주소로 새로 열어도 서랍이 열린 채 시작한다 |
+| AC6 | 필수 | 지도 방에서 파일·줄을 고른 상태 | 서랍 묻기를 열면 | `CodeQaPanel`에 0.2절 `context`(room `MAP`, fileId, 줄)가 넘어간다 (컴포넌트 테스트) |
+| AC7 | 필수 | 개념 이름 링크(배우기 방 개념·지도 패널) | 누르면 | 화면을 옮기지 않고 서랍 카드 탭(`?drawer=card&card=<id>`)에 카드 요약·내 코드 등장 줄이 보인다 |
+| AC8 | 필수 | 분석 진행 중 | `/analyses/:id`를 열면 | 대기 화면: 스택·한 줄 요약이 저장되는 대로 먼저 보이고, 층 → API → 흐름 순으로 채워진 것만 보인다(이미 응답에 있는 값만, 새 BE 없음). 예측 질문 하나("API가 몇 개일까?")를 고르면 끝난 뒤 정답과 비교한다 |
+| AC9 | 필수 | 스택·API·구조·흐름 단계처럼 코드에서 뽑은 값 | 방에 보일 때 | `FactBadge` "코드에서 확인"이 붙고, AI 설명 글에는 "AI 설명" 표시가 붙는다 (모든 방 같은 모양) |
+| AC10 | 필수 | 시연 스크립트 | `node scripts/demo.mjs --ci`를 돌리면 | 장면 2~4·7이 새 주소·선택자로 통과한다 (`scenes.mjs` 갱신, `[role=tablist][aria-label="분석 결과"]` 의존 제거) |
+| AC11 | 필수 | 샘플(`?sample=1`) 비회원 | 방 네 개를 열면 | LLM 호출 없이 보이고 서랍은 카드 탭만, 말하기 방은 "가입하고 답해 보기" 안내 |
+| AC12 | 필수 | `AnalysisDetailView.vue` | 쪼갠 뒤 | 방 View 4개 + `RoomLayout`으로 나뉘고 각 파일 500줄 이하, 지금 탭 컴포넌트는 고치지 않고 재사용 |
+| AC13 | 나중 | 분석 진행 중 | 지도가 채워질 때 | 층·API·흐름이 들어오는 순서로 지도 노드가 나타나는 움직임 (모션 끄기면 바로) |
+| AC14 | 필수 | 앱 안의 분석 링크(19개 파일) | 누르면 | 새 주소로 바로 간다 (별칭을 거치지 않음, `codeLink`·`roomLink` 사용) |
+
+### 2.2 FR-1b 체험 뒤 가입·3질문·말풍선 도움말
+
+| ID | 표시 | Given | When | Then |
+|---|---|---|---|---|
+| AC15 | 필수 | 비회원 | 랜딩 "샘플 흐름 따라가 보기"를 누르면 | 공개 샘플 분석의 흐름 단원 하나가 4단계로 열린다(LLM 호출 없음, 저장 없음). 흐름 단원 목록·상세 GET이 공개 샘플이면 비회원에게 열린다 |
+| AC16 | 필수 | 비회원 체험 중 | 확인 문제를 풀면 | 화면에서 채점한다(지금 `SampleQuiz` 방식) |
+| AC17 | 필수 | 비회원 체험 중 | "내 말로 설명"·"결과 저장"·"내 코드 넣기"를 누르면 | 가입(초대 코드) 화면으로 가고 가입 뒤 같은 체험 자리로 돌아온다(`redirect`) |
+| AC18 | 필수 | 막 가입한 회원 | 첫 로그인 때 | `/welcome` 3질문: ① 목표 직무(기존 `CareerRolePicker`·`saveCareerGoal`) ② 내 프로젝트가 있나(있다 → 분석 시작, 없다 → 샘플 흐름) ③ 코드 3줄을 보고 자가 진단 → `updateMe({level})` |
+| AC19 | 필수 | 3질문 | 건너뛰면 | 대시보드로 가고 다시 묻지 않는다(BE에 완료 시각 저장, PC를 바꿔도 같음) |
+| AC20 | 필수 | 가입 폼 | 열면 | 수준 고르기가 없다 (B 파일 `SignupView.vue` — B에게 넘기거나 PR에서 멘션, 기본 수준은 3질문 ③이 정함) |
+| AC21 | 필수 | 3질문을 마친 첫 로그인 | 화면에 | 말풍선 도움말이 핵심 4개만 차례로: 분석 시작 → 지도 → 첫 흐름 → 오늘의 길. 말풍선마다 "바로 해 보기"(그 자리로 이동)·"다음"·"그만 보기" |
+| AC22 | 필수 | 핵심 4개를 본 회원 | 다른 화면을 처음 열면 | 그 화면의 말풍선 하나만 한 번 보인다 (`data-coach` 자리, 본 기록 BE 저장) |
+| AC23 | 필수 | 도움말 메뉴 | "도움말 다시 보기" | 본 기록을 지우고 핵심 4개부터 다시 |
+| AC24 | 나중 | 말풍선 | 보일 때 | 길잡이 캐릭터(B 부품)가 말풍선을 띄운다. B 부품 전에는 글 말풍선만 |
+| AC25 | 필수 | 키보드·화면 읽기 | 말풍선이 뜨면 | 포커스가 말풍선으로 가고 Esc로 닫히며 `aria-describedby`로 대상과 연결된다 |
+| AC26 | 필수 | API | `GET·PUT /api/users/me/onboarding` | `{welcomeDoneAt, hasProject, coachSeen: [key]}` 읽기·쓰기 (본인만) |
+
+### 2.3 FR-1c 챗봇 서랍·RAG
+
+| ID | 표시 | Given | When | Then |
+|---|---|---|---|---|
+| AC27 | 필수 | FR-1c 첫 커밋 | 넣으면 | 0.3절 6단계가 `LlmStage`·스키마·fixture·프롬프트 자리 표시·fixture 출처와 함께 들어가 기존 `LlmStage.values()` 검사 테스트가 통과한다 |
+| AC28 | 필수 | 질문 요청에 `room`·`context` | `POST /api/analyses/{id}/questions` | 저장된 질문에 방·맥락이 남고, 맥락의 파일·줄·흐름 단계가 검색 조각 맨 앞에 들어간다 |
+| AC29 | 필수 | 이 분석에 연결된 개념 카드 | 질문이 그 개념과 맞으면 | 답 출처에 `kind=CARD` 카드(최대 2장)와 NCS 단위 이름이 함께 나오고 "내 코드 여기 + 이 개념 카드" 형식으로 답한다 |
+| AC30 | 필수 | 내 오답·설명 통과 흐름·수준 | 질문하면 | 본인 기록만 맥락에 들어가고(`kind=RECORD`), 다른 사람 기록은 들어가지 않는다 (권한 테스트) |
+| AC31 | 필수 | 남의 공개 분석 | 질문하면 | 지금처럼 선정 파일 조각만 검색한다 (결정 26 유지) |
+| AC32 | 필수 | 한눈에·지도·말하기 방 | 질문하면 | 바로 답하고 근거 줄(`파일:줄`)을 붙인다 (기존 QA 단계) |
+| AC33 | 필수 | 배우기 방 + 풀고 있는 문항(`quizQuestionId`) | 질문하면 | `QA_COACH`로 정답 대신 되묻기(`askBack`)·힌트를 준다 |
+| AC34 | 필수 | 배우기 방 답 | 정답 보기 문장이나 문항 해설과 15자 이상 겹치면 | 응답 검사가 막고 한 번 다시 만든다. 또 겹치면 "힌트만 드릴게요" 고정 문구 (규칙 기반, LLM 없음) |
+| AC35 | 필수 | 좋은 답 | "복습에 넣기" | 출처 카드가 내 복습 계획에 들어간다(기존 복습 계획 API) |
+| AC36 | 나중 | 좋은 답 | "카드로 저장" | 출처 카드의 내 메모에 질문·답 요약이 붙는다(기존 내 카드 메모 API, B 영역이면 B에 요청) |
+| AC37 | 필수 | 서랍 묻기 | 열면 | 지금 방 이름과 맥락 칩("지도 · `AuthService.java:42-60`")이 보이고 칩을 지우면 맥락 없이 묻는다 |
+| AC38 | 필수 | 하루 한도·비상 스위치 | 기존과 같이 | `QA_429`·`QA_502`·`QA_409` 그대로, 되묻기도 한 번으로 센다 |
+| AC39 | 필수 | mock | 모든 방 | fixture로 결정적 답, `kind`별 출처가 하나씩 나오는 fixture |
+| AC40 | 나중 | 카드·NCS 조각 | 임베딩 | 카드 요약을 `code_chunk_embeddings`와 같은 방식으로 미리 임베딩해 재정렬 (mock·키 없으면 키워드만) |
+
+### 2.4 FR-1d 배우기 방
+
+| ID | 표시 | Given | When | Then |
+|---|---|---|---|---|
+| AC41 | 필수 | 흐름 단원 목록 | 배우기 방을 열면 | 추천 순서로 보이고 "다음 추천" 하나가 크게, 나머지도 잠그지 않고 누를 수 있다 |
+| AC42 | 필수 | 흐름 따라 읽기 | 단계를 넘기면 | 스텝퍼: 지금 단계 코드 줄과 지도 노드가 같은 색으로 강조되고 ←/→ 키로 넘긴다 |
+| AC43 | 필수 | 모션 끄기 | `?motion=off`이거나 설정이 꺼짐이거나 OS 동작 줄이기 | 모든 방의 움직임이 멈춘다 (`useReducedMotion`이 셋 다 본다, 설정은 localStorage `vn.motion`) |
+| AC44 | 필수 | 근거 줄이 없는 AI 문항 | 확인 문제·퀴즈에 | 보이지 않는다 (흐름 확인·분석 퀴즈 둘 다) |
+| AC45 | 필수 | 흐름 확인·설명 화면 | 보일 때 | 코드에서 뽑은 단계는 "코드에서 확인", AI 문장은 "AI 설명" 표시 (FR-1a `FactBadge`) |
+| AC46 | 필수 | 지도 방에서 모듈이나 파일 1~5개를 고름 | "이 코드로 단원 만들기" | `POST /api/analyses/{id}/flow-units/custom` 202, `CUSTOM_UNIT`로 단원이 생기고(출처 `CUSTOM`) 같은 4단계(읽기 → 확인 3문항 → 내 말로 → 면접 질문)를 쓴다 |
+| AC47 | 필수 | 선택 단원 | 하루 3개를 넘기면 | `ANALYSIS_038` 429, 고른 파일이 0개·6개 이상이면 400 |
+| AC48 | 필수 | 선택 단원 | 목록에 | 자동 흐름과 구분 표시("내가 고른 코드"), 설명 통과하면 n/5에 함께 센다 |
+| AC49 | 필수 | 배우기 방 하위 보기 | `?tab=concepts`·`quiz` | 개념·퀴즈 탭이 배우기 방 안에서 그대로 동작 |
+| AC50 | 나중 | 시드 개념 카드 상위 10~15개 | 서랍 카드에서 | 순서·상태를 보이는 짧은 애니메이션(시드 카드 JSON `animation` 필드), 모션 끄기면 정지 그림 |
+| AC51 | 필수 | 흐름 완료 | 설명 통과 | 축하는 이때만(결정 21), 모션 끄기면 글로만 |
+| AC52 | 나중 | 스텝퍼 | 지도 겹치기 | 배우기 방 옆에 작은 지도를 띄워 지금 노드를 보인다 |
+
+### 2.5 FR-1e 말하기 방 면접
+
+| ID | 표시 | Given | When | Then |
+|---|---|---|---|---|
+| AC53 | 필수 | 면접 답변 제출 | 피드백이 끝나면 | `INTERVIEW_CLAIMS`로 기술 주장 최대 5개를 뽑고 주장마다 내 저장소에서 조각을 찾아 `INTERVIEW_MATCH`로 판정한다 |
+| AC54 | 필수 | 판정 | 화면에 | 주장마다 "근거 있음 `파일:줄`(누르면 지도 방 그 줄) / 코드에서 못 찾음 / 코드와 다름" |
+| AC55 | 필수 | `SUPPORTED` 판정 | 줄 범위가 찾은 조각 밖이면 | 코드 검사가 `NOT_FOUND`로 바꾼다 (근거 일치는 코드가 판정) |
+| AC56 | 필수 | 항목 점수 | 답변마다 | 근거 일치(코드 계산: SUPPORTED 1·NOT_FOUND 0.5·CONTRADICTED 0 평균 × 5)·왜·트레이드오프(LLM 0~5)·전달력(음성만, 0~5) 막대와 합계(100점 환산). 기존 GOOD/PARTIAL/WEAK도 유지 |
+| AC57 | 필수 | `followUp`에 근거 줄이 있으면 | 피드백 화면 | 그 코드에서 만든 꼬리 질문을 보이고 바로 답할 수 있다(기존 꼬리 질문 저장 `follow_up_of` 재사용) |
+| AC58 | 필수 | 음성으로 답하기 | 처음 누르면 | 녹음 동의·"음성이 받아쓰기를 위해 OpenAI로 보내지고 받아쓴 뒤 바로 지워집니다" 고지, 동의해야 녹음 |
+| AC59 | 필수 | 녹음 끝 | 보내면 | `POST /api/interview-questions/{questionId}/transcriptions`(multipart `audio`, webm·ogg·mp4·m4a, 10MB·3분 이하) → `{text, durationSeconds}`, 서버는 음성을 디스크에 쓰지 않고 응답 뒤 버린다 |
+| AC60 | 필수 | 받아쓴 글 | 화면에 | 고칠 수 있는 글 상자로 보이고 보내면 일반 답변과 같은 피드백·대조를 탄다(`source=VOICE`) |
+| AC61 | 필수 | 음성 답변 | 전달력 | 브라우저가 잰 말 속도(음절/분)·3초 이상 침묵 수·군말 수(받아쓴 글에서 "음·어·그·약간·이제" 규칙)를 답변과 함께 보내고 점수에 쓴다 |
+| AC62 | 필수 | 받아쓰기 | 하루 20회를 넘기면 | `SPEECH_429`, 형식·길이 오류 `SPEECH_400`, 크기 `SPEECH_413`(또는 공통 413), 공급자 실패 `SPEECH_502`(횟수 차감 없음) |
+| AC63 | 필수 | mock | 받아쓰기 | `MockSpeechToTextClient`가 fixture 글을 돌려주고 실제 호출이 없다 |
+| AC64 | 필수 | 막힌 답(합계 40점 미만) | 피드백 아래 | "이 흐름 다시 배우기"(배우기 방 그 단원)·"복습에 넣기" 버튼 |
+| AC65 | 나중 | 마이크 없는 브라우저 | 음성 버튼 | 숨기고 글 답변만 |
+| AC66 | 필수 | 비용 | 받아쓰기·대조 | `llm_usage_logs`에 단계별로 남고 하루 토큰 예산·비상 스위치를 따른다 |
+
+### 2.6 FR-1f 자소서·공고·뉴스
+
+| ID | 표시 | Given | When | Then |
+|---|---|---|---|---|
+| AC67 | 필수 | 코드 근거 검사를 끝낸 자소서 | "이 자소서로 면접 질문" | `COVER_LETTER_QUESTION`로 강조 문장 3개에서 질문 3개를 만들어 말하기 방 목록에 "자소서" 표시로 넣는다 |
+| AC68 | 필수 | 자소서 질문에 답함 | 대조할 때 | `INTERVIEW_MATCH`에 자소서 문장이 들어가 `consistency`(같은 이야기 / 일부 / 다름)를 보인다 |
+| AC69 | 필수 | 자소서 문장 | 화면에 | 문장 ↔ 코드 근거 ↔ 내 면접 답변을 한 줄로 잇는 3방향 표 |
+| AC70 | 필수 | 목표 공고가 있는 회원 | 분석의 공고 대조를 열면 | 요구 스킬마다 내 코드 근거(`파일:줄`)·이해도(설명 통과·퀴즈) · 빈칸이면 개념 카드·흐름 단원 추천 (기존 `job-focus` 응답을 넓힘) |
+| AC71 | 필수 | 빈칸 스킬 | "채우러 가기" | 서랍 카드나 배우기 방 그 단원으로 |
+| AC72 | 필수 | 공채속보 API | 조건 확인 | 지금 키·사용 조건(개인 키 자동승인인지)을 `docs/산출물/09-데이터셋.md`·WP-8 spec에 적는다 (코드 변경 없을 수 있음) |
+| AC73 | 필수 | 뉴스 출처 | 등록 | Hacker News API·기업 기술블로그 RSS(목록은 `data/datasets.json`, 라이선스 칸: 제목·링크·발췌 200자만, 언론 제외) |
+| AC74 | 필수 | 주기 수집(3시간) | 돌면 | `news_items`에 제목·링크·발췌·발행 시각을 쌓고 `NEWS_TAG`로 시드 개념 키를 붙인다 (mock fixture, 같은 링크 중복 없음) |
+| AC75 | 필수 | 회원 | `GET /api/news?limit=20` | 최신순, 내 분석 개념과 겹치는 글이 위, 글마다 연결된 개념 칩. 누르면 원문 새 창 |
+| AC76 | 필수 | 뉴스 화면 | `/news` | 목록과 개념 칩(서랍 카드로 열기). 메뉴 자리는 B에 요청 |
+| AC77 | 나중 | 대시보드 | 뉴스 3개 | FR-1g 머지 뒤 한 줄로 끼움 |
+
+### 2.7 FR-1g 대시보드
+
+| ID | 표시 | Given | When | Then |
+|---|---|---|---|---|
+| AC78 | 필수 | 회원 | 대시보드를 열면 | 맨 위 주 지표 "설명할 수 있는 흐름 n/5": n = 내 분석들에서 설명 통과한 흐름 단원 수(자동·선택 단원 모두, 같은 단원 한 번), 5 = 목표 |
+| AC79 | 필수 | n ≥ 5 | 지표 | "5/5 달성" 뒤 다음 목표 10 (n/10) |
+| AC80 | 필수 | 주 지표 아래 | 보조 | 퀴즈 정답률(최근 14일)·복습 유지율(최근 14일 복습 정답률). 읽은 양은 주 지표에 쓰지 않는다 |
+| AC81 | 필수 | API | `GET /api/users/me/learning-summary` | `explainableFlows {explained, goal}`·`quizAccuracy14d`·`reviewRetention14d` 필드 추가 (기존 필드 유지) |
+| AC82 | 필수 | 연속 기록 | 대시보드 위쪽 | 연속 n일·이번 달 남은 쉼(프리즈) 수 카드 (기존 BE 값 `streak`·`freezesLeft`) |
+| AC83 | 필수 | 축하 | 언제 | 흐름 완료·7일 연속 때만. 3·14·30일 등 다른 마일스톤 연출은 끈다 (XP·리그·리더보드 없음) |
+| AC84 | 필수 | 첫 여정 | 대시보드 | "첫 여정 5칸" 체크리스트: 분석 시작 → 지도 보기 → 첫 흐름 읽기 → 첫 설명 통과 → 오늘의 길 복습 하나 (지금 `OnboardingSteps`를 바꿈), 다 채우면 접힌다 |
+| AC85 | 필수 | 대시보드 순서 | 위에서부터 | 주 지표 → 연속 기록 → 이어 하기 → 오늘의 길 → 내 프로젝트 (나머지는 접힘) |
+| AC86 | 필수 | 시연 장면 6 | `today-panel` | 선택자 유지 |
+| AC87 | 나중 | 주 지표 | 누르면 | 흐름별 상태(설명 통과·진행 중·안 함) 목록 |
+
+### 2.8 FR-1h 팀
+
+| ID | 표시 | Given | When | Then |
+|---|---|---|---|---|
+| AC88 | 필수 | 팀 프로젝트 | 팀 화면 기본 | 이름 없는 모듈×영역(FE·BE·통신·네트워크·CS·DB) 히트맵: 칸마다 이해 비율(설명 통과·퀴즈), 순위표 없음 |
+| AC89 | 필수 | API | `GET /api/teams/{id}/projects/{projectId}/heatmap` | 칸 목록 `{module, area, understood, total}`, 사람 이름·아이디 없음 (응답 검사 테스트) |
+| AC90 | 필수 | 회원 | "내 레이더" | 나 vs 내 역할 요구선 레이더는 본인만 본다 (`GET .../me/radar`, 남의 것 403) |
+| AC91 | 필수 | 팀원 비교 | "자세히 공유" 켠 사람만 | 팀원별 상태에 나온다 (`PUT /api/teams/{id}/me/share-detail {enabled}`), 기본 꺼짐. 기존 팀원별 상태 화면도 이 설정을 따른다 |
+| AC92 | 필수 | git 주소로 분석한 팀 프로젝트 | "만든 사람 불러오기" | GitHub API로 핵심 파일(흐름 단계 파일, 최대 30개)의 커밋 작성자를 가져와 팀원 GitHub 아이디와 짝지어 "누가 만들었나" 초안을 채운다 |
+| AC93 | 필수 | 초안 | 담당 지정 화면에서 | 팀이 확인·수정하고 저장하면 확정. zip 분석이면 직접 지정만 |
+| AC94 | 필수 | GitHub 호출 | 한도·실패 | 키 없이 60회/시 안에서, 실패하면 초안 없이 직접 지정 안내 (`TEAM_` 에러), 테스트는 가짜 HTTP |
+| AC95 | 필수 | 작성 × 이해 | 팀 화면 | 모듈마다 만든 사람 수·설명 가능한 사람 수, "만든 사람만 아는 모듈"·"발표 버스 팩터 1" 표시 |
+| AC96 | 필수 | 격차 | 모듈 | "이 흐름 단원 배정"(팀원에게 단원 추천)·"만든 사람에게 질문"(팀 게시판 글쓰기로 연결) 카드 |
+| AC97 | 나중 | 코드 지도 | 겹치기 | 지도 방에서 작성×이해 색 겹치기 |
+| AC98 | 필수 | 팀원 GitHub 아이디 | 없을 때 | 팀 프로젝트 참여자 화면에서 본인이 입력 (`team_project_participants.github_login`) |
+
+## 3. API 계약 요약
+
+> 자세한 필드는 구현 PR에서 `openapi.json`이 정본이다. 아래는 묶음 사이에 맞춰야 하는 것만.
+
+| 묶음 | 메서드·경로 | 요점 |
+|---|---|---|
+| FR-1b | `GET·PUT /api/users/me/onboarding` | `{welcomeDoneAt, hasProject, coachSeen: [str]}` |
+| FR-1b | 기존 `GET /api/analyses/{id}/flow-units`·`/{unitId}` | 공개 샘플 분석이면 비회원 허용 (읽음·설명·만들기는 회원만) |
+| FR-1c | 기존 `POST /api/analyses/{id}/questions` | 요청에 `room`(enum)·`context`(0.2절 객체) 추가, 응답 출처에 `kind`·`conceptId` 추가 (기존 필드 유지) |
+| FR-1d | `POST /api/analyses/{id}/flow-units/custom` | `{fileIds: [int] (1~5)}` 또는 `{modulePath: str}` → 202 `{unitId, status}` |
+| FR-1d | 기존 흐름 단원 응답 | `source: "ROUTE" \| "CUSTOM"` 추가 |
+| FR-1e | `POST /api/interview-questions/{questionId}/transcriptions` | multipart `audio` → `{text, durationSeconds}` |
+| FR-1e | 기존 `POST /api/interview-questions/{questionId}/answers` | 요청에 `source: TEXT\|VOICE`, `delivery {syllablesPerMinute, longPauses, fillers}` 추가. 답변 응답에 `claims[]`(판정·줄)·`rubric {evidence, why, tradeoff, delivery, total}`·`followUp` |
+| FR-1f | `POST /api/cover-letters/{id}/interview-questions` | 202, 질문 3개 생성 |
+| FR-1f | 기존 `GET /api/analyses/{id}/job-focus` | 스킬마다 `evidence[]`·`understood`·`cards[]`·`flowUnits[]` 추가 |
+| FR-1f | `GET /api/news?limit=` | `[{id, source, title, url, excerpt, publishedAt, concepts: [{id, name}]}]` |
+| FR-1g | 기존 `GET /api/users/me/learning-summary` | `explainableFlows`·`quizAccuracy14d`·`reviewRetention14d` 추가 |
+| FR-1h | `GET /api/teams/{id}/projects/{projectId}/heatmap`, `GET .../me/radar`, `PUT /api/teams/{id}/me/share-detail`, `POST .../authors/sync`, `GET .../authors` | 3절 위 AC 대로 |
+
+## 4. DB 변경 (번호는 0.4절대로 PR 직전에 잡는다)
+
+| 묶음 | 변경 |
+|---|---|
+| FR-1b | `user_onboarding(user_id PK, welcome_done_at, has_project, coach_seen JSON)` |
+| FR-1c | `code_questions`에 `room VARCHAR(16) NULL`, `context JSON NULL` (출처 `kind`는 기존 citations JSON 안) |
+| FR-1d | `analysis_flow_units`에 `source VARCHAR(8) NOT NULL DEFAULT 'ROUTE'`, `created_by BIGINT NULL` |
+| FR-1e | `interview_answers`에 `source VARCHAR(8) NOT NULL DEFAULT 'TEXT'`, `claims JSON NULL`, `rubric JSON NULL`, `delivery JSON NULL` (음성 원본 칼럼 없음) |
+| FR-1f | `interview_questions`에 `cover_letter_id BIGINT NULL`, `news_items(id, source, url UNIQUE, title, excerpt, published_at, concept_keys JSON, created_at)` |
+| FR-1g | 없음 (집계 조회만) |
+| FR-1h | `team_project_participants`에 `github_login VARCHAR(39) NULL`, `share_detail BOOLEAN NOT NULL DEFAULT FALSE`, `team_file_authors(team_project_id, path, github_login, user_id NULL, commits, fetched_at, confirmed BOOLEAN)` |
+
+## 5. 프론트엔드 요점
+
+- 방 View: `views/analysis/rooms/{OverviewRoom,MapRoom,LearnRoom,TalkRoom}.vue` + `components/analysis/room/RoomLayout.vue`(여정 막대·서랍·방 머리). 지금 탭 컴포넌트·흐름 단원 컴포넌트는 그대로 넣는다.
+- B 토큰·공통 부품(`components/common/*`)만 쓴다. 새 공통 부품이 필요하면 A 폴더에 두고 B에게 옮길지 묻는다.
+- 모든 새 화면은 키보드·화면 읽기(포커스 이동·`aria-*`)와 640px 미만을 확인한다 (ui-verifier).
+
+## 6. LLM
+
+0.3절 표가 정본이다. 프롬프트는 `prompts/<stage>/common.md` 하나로 시작하고(수준별은 [나중]), 출력은 스키마 strict. 근거 줄은 프롬프트에 넣은 조각 범위 안만 남긴다(기존 QA 규칙). 평가 데이터는 프롬프트·fixture에 쓰지 않는다 (규칙 11).
+
+## 7. 비용 추정 (gpt-4.1-mini, 12-14 O-1c 기준 대략)
+
+- 질문 하나: 기존 QA와 같음 + 카드·기록 조각 1~2천 토큰.
+- 면접 답변 하나: CLAIMS(입력 ~1천) + MATCH(입력 ~6천) ≈ 기존 피드백의 2배.
+- 받아쓰기: 3분 이하 음성 1회. 하루 20회 한도.
+- 선택 단원: 기존 흐름 단원 하나와 비슷, 하루 3개 한도.
+- 뉴스 태깅: 3시간마다 제목 20개 1회.
+
+## 8. 테스트 계획
+
+| 묶음 | 위치 | 종류 |
+|---|---|---|
+| FR-1a | `router/__tests__/analysisRooms.spec.js`(별칭 표), 방 View 컴포넌트 테스트, `scripts/demo.mjs --ci` | Vitest·E2E 스모크 |
+| FR-1b | `OnboardingControllerTest`, `FlowUnitControllerTest`(공개 샘플), `views/onboarding/__tests__`, `CoachMark.spec.js` | MockMvc·Vitest |
+| FR-1c | `CodeQuestionControllerTest#AC28~`, `CoachAnswerGuardTest`, `ConceptCardRetrieverTest`, `CodeQaPanel.spec.js` | MockMvc·단위·Vitest |
+| FR-1d | `FlowUnitCustomControllerTest`, `useReducedMotion.spec.js`, 배우기 방 컴포넌트 테스트 | MockMvc·Vitest |
+| FR-1e | `InterviewMatchServiceTest`, `TranscriptionControllerTest`(mock·크기·형식·한도), `VoiceAnswerRecorder.spec.js`(MediaRecorder 가짜) | MockMvc·단위·Vitest |
+| FR-1f | `CoverLetterInterviewTest`, `NewsCollectorTest`(가짜 HTTP), `JobFocusTest` | MockMvc·단위 |
+| FR-1g | `LearningSummaryServiceTest#AC78~`, `DashboardView.spec.js` | 단위·Vitest |
+| FR-1h | `TeamHeatmapControllerTest`(이름 없음 검사), `GitHubAuthorFetcherTest`(가짜 HTTP), 팀 화면 테스트 | MockMvc·Vitest |
+
+## 9. 범위 밖
+
+- 시선·표정 분석, 단어별 시각 받아쓰기(`whisper-1` 종료 예정), CLOVA (결정 13).
+- XP·리그·리더보드 (결정 21), 팀 순위표 (결정 16).
+- 언론 기사·요약 재게시 (결정 18), 서비스 도움말 검색 RAG (결정 10).
+- 자체 사용자 테스트 (결정 22).
+- 3D 장면 (결정 23②).
+- 되돌리기 스위치 (결정 5): 새 구조만 남긴다. 옛 주소는 별칭으로만 살린다.
+
+## 10. 결정 기록
+
+- 12-21 인터뷰 결정 1~24: 기획서 7.12, 결정로그 12-21.
+- 12-21 spec 정리(김동환 사전 위임): spec은 묶음별 8편 대신 **한 파일**(UX-8 방식)로 둔다 — 레인들이 같은 0절 계약을 한곳에서 본다. 마이그레이션 번호는 미리 나누지 않는다(0.4절). 예약 LLM 단계는 FR-1c 첫 커밋(0.3절).

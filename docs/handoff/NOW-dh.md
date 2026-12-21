@@ -3,27 +3,28 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-19 06:25 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-546-deploy-audit
+갱신: 2026-12-21 19:45 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1-plan
 
 ## 현재 기능
 
-**AU-1 배포 점검(12-18) 반영** (이슈 #546) · 브랜치 `feature/issue-546-deploy-audit` · **PR #549 머지 대기** · spec DONE · 로드맵 AU-1 (12/18~12/19)
-함께 진행 중: **O-1b 최종 배포** · 브랜치 `feature/O-1b-final-deploy` (PR② 기록 대기, 사람 작업)
+**FR-1 흐름 재설계 — 계획 PR** (12/21, A) · 브랜치 `feature/FR-1-plan` · 지금 단계: **계획 PR 올림 → 레인 fr-1c·fr-1e 기동 → 메인 FR-1a**
+정본: spec `docs/specs/FR-1-flow-redesign.md`(APPROVED 12-21 사전 위임, 0절 공통 계약·AC1~AC98), 기획서 7.12 결정 1~24, 로드맵 트랙 `9 흐름 재설계`. 조사 보고서는 로컬 `.harness/reports/`(dh-home에도 있음, 커밋 금지)
 
 ## 진행
 
-- [x] AC1~AC68 구현, contract-checker·ui-verifier·`demo.mjs --ci` 6/6·reviewer(반드시 1·권장 7) 반영
-- [x] Codex ✅ 15efb92 (재리뷰 5회, P2 8건 모두 이 PR에서 고침) · CI 초록(Backend 확인 필요 시 `gh pr checks 549`)
-- [x] 완료 표시 커밋: spec DONE, 로드맵·WBS·간트 AU-1 12/18~12/19
-- [ ] 사람이 GitHub에서 PR #549 머지 (머지 전 develop이 앞서 있으면 `git merge origin/develop` → push → CI 다시 초록)
+- [x] 로드맵 FR-1·FR-1a~h·넘겨주기 2행·12/23 리허설 2, WBS 6.10·간트 섹션 9, PS-1도 WBS·간트에 (ed0a1b3)
+- [x] spec 한 파일(묶음별 8편 대신, 결정로그 12-21 FR-1 계획 확정 행): 방 주소·별칭 표, 서랍 맥락 props, 예약 LLM 단계 6개(FR-1c 첫 커밋), 마이그레이션 번호는 PR 직전, 파일 소유 0.6절 (0ea809d)
+- [x] B `handoff` 이슈 #575 (회신 12/22 12:00, 없으면 spec 배치대로)
+- [ ] 계획 PR (`Roadmap: FR-1`) CI·Codex → 사람 머지
+- [x] 레인 fr-1c·fr-1e 기동 (계획 브랜치 끝에서 원격 브랜치, 12-21 19:50)
 
 ## 바로 다음 할 일
 
-1. 머지 확인 뒤 `/pickup`: develop으로 바꾸고 `node scripts/roadmap.mjs --next --after AU-1`. 머지일이 12/19가 아니면 로드맵·WBS·간트 AU-1 끝 날짜를 고치는 첫 커밋
-2. O-1b 최종 배포(사람): 새 태그 재배포·OpenAI 전환·사전 분석 + AU-1 AC65 시연 팀 채우기(아래)
-3. 12/21 리허설 1 → 12/21~23 보고서·발표 자료 → 12/23 리허설 2 → 12/24 제출·발표
+1. 계획 PR Codex 확인 `node scripts/codex-review.mjs <PR>` → 사용자 머지
+2. 메인: `git switch -c feature/FR-1a-rooms`(계획 브랜치 끝에서) → `/implement FR-1a`: `router/routes/analysis.js`에 방 4개 route·별칭 표(spec 0.1), `views/analysis/rooms/*`·`components/analysis/room/{RoomLayout,JourneyRail,SideDrawer,DrawerConceptCard,FactBadge}.vue`로 `AnalysisDetailView.vue`(1,711줄) 쪼개기, `codeLink`·`journeyNext`에 `roomLink`, `scripts/lib/demo/scenes.mjs` 장면 2~4·7. 첫 테스트 `router/__tests__/analysisRooms.spec.js` AC3 별칭 10줄
+3. FR-1a 머지 뒤 FR-1d, 병행 가능: FR-1g(대시보드)·FR-1h(팀)는 파일이 안 겹침 → 레인 후보
 
 ## 막힌 점 · 주의
 
-- AC65는 사람 작업: O-1b 때 팀장 minjun 계정으로 시연 저장소 1회 분석(퀴즈까지 DONE) + `DEMO_TEAM_REPOS` 3개 → 재기동 (deploy/README.md 9절 ③-4). 리허설에서 팀원 계정으로 공유 분석 퀴즈를 한두 번 풀어 둔다
-- 실제 LLM·VM·`.env`·GitLab push는 사람
+- REL-1 사람 작업 남음: minjun 팀 분석·`DEMO_TEAM_REPOS`, #11 "빠진 것 다시 채우기", 리허설 1 (REL-1 NOW는 `feature/REL-1-rehearsal`의 이전 판 참고)
+- 예약 LLM 단계 파일은 FR-1c만. fr-1e는 그 커밋을 cherry-pick (SendMessage로 알림)
