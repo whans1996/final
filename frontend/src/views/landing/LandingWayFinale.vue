@@ -6,7 +6,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { SIGNUP_TO } from './links'
 
-defineProps({ still: { type: Boolean, default: false } })
+const props = defineProps({ still: { type: Boolean, default: false } })
 const emit = defineEmits(['show-sample'])
 
 const canvas = ref(null)
@@ -52,7 +52,8 @@ onMounted(() => {
       const s = ((z + 2) / 3) * 1.6 * dpr
       ctx.fillRect(w / 2 + x * R, h / 2 + p[1] * R, s, s)
     }
-    if (!reduced.value) raf = requestAnimationFrame(draw)
+    // 동작 줄이기·?motion=off(스크린샷)면 한 번만 그리고 프레임 예약을 멈춘다 (Codex #572)
+    if (!reduced.value && !props.still) raf = requestAnimationFrame(draw)
   }
   draw()
 })

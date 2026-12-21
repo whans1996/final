@@ -373,6 +373,11 @@ public Long create(...) {
 }
 .sc-mic {
   background: var(--vn-scene-mic);
+}
+/* 막대는 .mic 안에 있으므로 가로 배치도 .mic에 준다 (Codex #572) */
+.mic {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
