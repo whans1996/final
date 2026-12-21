@@ -13,7 +13,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAnalysisRoomContext } from '@/composables/useAnalysisRoom'
 import { useRoomDrawer } from '@/composables/useRoomDrawer'
 import { parseLines } from '@/utils/interviewFormat'
-import { useJobFocus } from '@/components/job/useJobFocus'
 import TabActiveScope from '@/components/common/TabActiveScope.vue'
 import BaseTabs from '@/components/common/BaseTabs.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -160,7 +159,7 @@ const {
   load: loadJobFocus,
   selectJob: selectFocusJob,
   fileIds: jobFileIds,
-} = useJobFocus(() => analysis.value?.id ?? null)
+} = ctx.jobFocus
 </script>
 
 <template>

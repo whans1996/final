@@ -2,12 +2,13 @@
 // FR-1a AC7 서랍 카드 탭: 개념 카드 요약 · 이 분석에서 내 코드 등장 줄 · "카드 화면으로" 링크 (FR-1 0.2절).
 // 개념을 고르지 않았으면 개념 이름을 누르라는 안내만 보인다
 import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { fetchConcept } from '@/api/concepts'
 import { fetchAnalysisConcepts } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
-import { codeLink, fileLinesLabel } from '@/utils/codeLink'
+import { fileLinesLabel, keepRoomQuery, roomLink } from '@/utils/codeLink'
+import { linesQuery } from '@/utils/flowEvidence'
 import FactBadge from './FactBadge.vue'
 
 const props = defineProps({
@@ -15,6 +16,7 @@ const props = defineProps({
   analysisId: { type: Number, required: true },
 })
 
+const route = useRoute()
 const concept = ref(null)
 const loading = ref(false)
 const error = ref('')
@@ -64,6 +66,15 @@ const summary = computed(() => {
   const mine = (c.levels ?? []).find((l) => l.level === c.viewerLevel)?.summary
   return mine || c.summary || ''
 })
+// 줄 링크도 서랍(카드)·수준·샘플을 이어 준다: 카드를 읽던 그대로 코드 근거를 본다 (PR #584 Codex)
+function lineLink(a) {
+  return roomLink(props.analysisId, 'MAP', {
+    ...keepRoomQuery(route.query),
+    tab: 'files',
+    file: a.fileId,
+    lines: linesQuery(a.startLine, a.endLine),
+  })
+}
 // 이 분석에서 내 코드에 나온 줄 (같은 파일·줄은 하나만)
 const appearances = computed(() => {
   const seen = new Set()
@@ -106,7 +117,7 @@ const appearances = computed(() => {
         <ul class="m-0 flex list-none flex-col gap-1 p-0">
           <li v-for="a in appearances" :key="`${a.fileId}:${a.startLine}:${a.endLine}`">
             <RouterLink
-              :to="codeLink(analysisId, a)"
+              :to="lineLink(a)"
               class="font-mono text-sm"
               :title="a.filePath ?? undefined"
               data-action="drawer-card-line"

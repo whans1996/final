@@ -6,7 +6,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useRoomDrawer } from '@/composables/useRoomDrawer'
-import { roomLink } from '@/utils/codeLink'
+import { keepRoomQuery, roomLink } from '@/utils/codeLink'
 import CodeQaPanel from '@/components/analysis/CodeQaPanel.vue'
 import JourneyRail from './JourneyRail.vue'
 import SideDrawer from './SideDrawer.vue'
@@ -65,11 +65,14 @@ function clearAttach() {
 }
 // 답의 출처 줄을 누르면 지도 방 파일 보기로 (서랍은 열린 채)
 function selectFile(fileId, lines = null) {
-  const keep = {}
-  for (const k of ['drawer', 'conversation', 'sample', 'level']) {
-    if (route.query[k] != null) keep[k] = route.query[k]
-  }
-  router.push(roomLink(props.analysisId, 'MAP', { tab: 'files', file: fileId, lines, ...keep }))
+  router.push(
+    roomLink(props.analysisId, 'MAP', {
+      ...keepRoomQuery(route.query),
+      tab: 'files',
+      file: fileId,
+      lines,
+    }),
+  )
 }
 
 // 닫으면 서랍을 연 자리(누른 개념 링크, 없으면 길잡이 버튼)로 포커스를 돌린다 (서랍이 숨으면 포커스가 body로 빠지지 않게)

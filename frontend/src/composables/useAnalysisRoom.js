@@ -22,6 +22,7 @@ import { usePageTitle } from '@/composables/usePageTitle'
 import { useCompletionNotice } from '@/composables/useCompletionNotice'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useJourney } from '@/composables/useJourney'
+import { useJobFocus } from '@/components/job/useJobFocus'
 import { isInProgress } from '@/utils/analysisStatus'
 import { journeyAction } from '@/utils/journeyNext'
 import { legacyRoomTarget } from '@/utils/codeLink'
@@ -144,6 +145,8 @@ export function provideAnalysisRoom() {
   const fallbackNextAction = ref(null)
   // 흐름을 새로 만들면 올린다: 예전 판단이 방금 한 일(흐름 만들기)을 계속 권하지 않게 (Codex #434)
   const flowsDoneTick = ref(0)
+  // 직무로 보기(F-25): 지도 방에서 고른 직무를 배우기 방 개념 강조도 같이 쓴다 (예전 한 화면의 한 인스턴스, PR #584 Codex)
+  const jobFocus = useJobFocus(() => analysis.value?.id ?? null)
   // 예전 판단은 같은 화면 쿼리(?tab=flows)를 주므로 방 주소로 바로 바꾼다 (FR-1a AC14)
   function directFallback() {
     const fallback = fallbackNextAction.value
@@ -452,6 +455,7 @@ export function provideAnalysisRoom() {
     nextAction,
     fallbackNextAction,
     flowsDoneTick,
+    jobFocus,
     flowList,
     flowUnits,
     flowFullRun,

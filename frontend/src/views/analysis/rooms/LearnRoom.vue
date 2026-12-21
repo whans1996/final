@@ -7,7 +7,6 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAnalysisRoomContext } from '@/composables/useAnalysisRoom'
 import { keepRoomQuery, roomLink } from '@/utils/codeLink'
-import { useJobFocus } from '@/components/job/useJobFocus'
 import BaseTabs from '@/components/common/BaseTabs.vue'
 import TabActiveScope from '@/components/common/TabActiveScope.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -99,9 +98,7 @@ function onQuizSubmitted({ partial } = {}) {
 function onConceptLinksChanged() {
   loadJobFocus()
 }
-const { load: loadJobFocus, conceptIds: jobConceptIds } = useJobFocus(
-  () => analysis.value?.id ?? null,
-)
+const { load: loadJobFocus, conceptIds: jobConceptIds } = ctx.jobFocus
 </script>
 
 <template>

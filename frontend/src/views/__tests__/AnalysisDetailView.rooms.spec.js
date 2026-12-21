@@ -179,7 +179,10 @@ describe('개념 이름은 서랍 카드로 (FR-1a AC7)', () => {
     // 이 분석 범위 목록에서 이 개념의 줄만, 지도 방 파일 보기로 바로 가는 주소
     const lines = card.findAll('[data-action="drawer-card-line"]')
     expect(lines).toHaveLength(2)
-    expect(lines[0].attributes('href')).toBe('/analyses/42/map?tab=files&file=102&lines=8-9')
+    // 카드를 읽던 그대로(서랍 카드 열린 채) 코드 근거를 본다 (PR #584 Codex)
+    expect(lines[0].attributes('href')).toBe(
+      '/analyses/42/map?drawer=card&card=12&tab=files&file=102&lines=8-9',
+    )
     // AC9: 줄마다 근거 등급대로 (코드에서 찾은 줄 / AI가 고른 줄)
     const facts = card.findAll('[data-section="drawer-card-lines"] li [data-fact]')
     expect(facts.map((f) => f.attributes('data-fact'))).toEqual(['code', 'ai'])

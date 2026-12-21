@@ -2482,6 +2482,31 @@ describe('AnalysisDetailView 직무 강조 (WP-8 AC24)', () => {
     expect(wrapper.find('[data-role="job-focus-line"]').exists()).toBe(true)
   })
 
+  it('AC24 → FR-1a 지도 방에서 고른 직무가 배우기 방 개념 강조에도 이어진다 (PR #584 Codex)', async () => {
+    jobsApi.fetchJobFocus.mockResolvedValueOnce(EMPTY_FOCUS).mockResolvedValue(jobFocus())
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [
+        {
+          concept: { id: 7, name: 'MyBatis 동적 SQL', category: 'mybatis', difficulty: 'JUNIOR' },
+          fileId: 41,
+          filePath: 'src/main/resources/mapper/UserMapper.xml',
+          lineHint: 'L12-L30',
+          contextNote: null,
+        },
+      ],
+      pendingCount: 0,
+    })
+    const { wrapper, router } = await mountDetail('/analyses/42/map')
+    await wrapper.find('select[data-role="job-select"]').setValue('DB')
+    await flushPromises()
+
+    await router.push('/analyses/42/learn?tab=concepts')
+    await flushPromises()
+    // 배우기 방이 다시 불러도 고른 직무(DB)로 부르고, 개념 행에 배지가 붙는다
+    for (const call of jobsApi.fetchJobFocus.mock.calls.slice(1)) expect(call[1]).toBe('DB')
+    expect(wrapper.find('[data-concept-item] [data-job-badge]').exists()).toBe(true)
+  })
+
   it('AC24 job-focus 요청이 실패해도 지도 방의 다른 보기는 그대로 쓴다', async () => {
     jobsApi.fetchJobFocus.mockRejectedValueOnce(
       apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
