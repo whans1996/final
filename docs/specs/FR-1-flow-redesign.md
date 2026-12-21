@@ -5,10 +5,10 @@
 | 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | FR-1 (로드맵 트랙 `9 흐름 재설계`: `FR-1` 계획 PR, `FR-1a`~`FR-1h` 구현 PR. PR 본문 `Roadmap: FR-1a` 등) |
 | 우선순위 | 발표(12/24) 전에 전부, 되돌리기 스위치 없음 (기획서 7.12 결정 1·5). 밀리면 묶음마다 [필수] → [나중] 순 |
-| 영역 오너 | A 김동환 (FR-1a~h). 화면 배치·디자인(공통 셸·토큰·부품·랜딩·온보딩 화면)은 B 김준섭 (결정 24). B 영역 파일을 고치는 PR은 @JoonseobKim 멘션 |
+| 영역 오너 | A 김동환 (FR-1a~h **전부**, B 영역 화면·파일 포함. 12-21 사용자 "내가 다할거라서 넘겨주기는 없다"). B 영역 파일(가입·셸·메뉴·랜딩·공통 부품)을 고치는 PR은 알림으로 @JoonseobKim 멘션만 한다 (CLAUDE.md 규칙 1) |
 | 관련 필수 요구사항 | ⑤ 분석, ⑦ 학습(퀴즈·복습), ⑨ 팀, ⑬ AI 활용(Spring AI·챗봇·RAG) |
 | 의존 spec | UX-8 (흐름 단원 V77·API), WP-15 (Spring AI 챗봇·RAG), WP-9 (면접·자소서), WP-8 (공고), WP-7 (학습 루프·연속 기록), UX-7 (직무·목표 V75, StartGuideCard), UX-10 (첫 입장 기능 지도) |
-| 관련 이슈 | B `handoff` 이슈 (FR-1 계획 PR에서 등록, 회신 12/22 12:00) |
+| 관련 이슈 | #575 (B 넘겨주기, 12-21 넘겨주기 없음으로 닫음) |
 | 승인 | 김동환 2026-12-21 사전 위임 ("기준을 채운 spec은 자체 APPROVED", 레인 fr-1c·fr-1e 기동 승인). 기준: 결정 1~24를 모두 AC나 범위 밖에 대응, 묶음마다 AC 15개 이하·[필수]/[나중] 표시, 0절 파일 소유에 겹침 없음 |
 
 ## 1. 목적
@@ -24,7 +24,7 @@
 | 로드맵 | 내용 | 결정 | AC | 브랜치 | 세션 |
 |---|---|---|---|---|---|
 | FR-1a | 분석 방 네 개·여정 막대·옆 서랍 틀·첫 화면·대기 화면·사실/해석 표시 | 2·3·8·23③ | AC1~AC14 | `feature/FR-1a-rooms` | 메인 |
-| FR-1b | 체험 뒤 가입·가입 직후 3질문·말풍선 도움말 | 6·7 | AC15~AC26 | `feature/FR-1b-onboarding` | 메인 (B와 나눔) |
+| FR-1b | 체험 뒤 가입·가입 직후 3질문·말풍선 도움말 | 6·7 | AC15~AC26 | `feature/FR-1b-onboarding` | 메인 |
 | FR-1c | 챗봇 서랍 내용·RAG 넓히기·방마다 답하는 방식 | 9·10·11 | AC27~AC40 | `feature/FR-1c-chat-rag` | 레인 `fr-1c` |
 | FR-1d | 배우기 방·스텝퍼·모션 설정·선택 단원 | 23①②④ | AC41~AC52 | `feature/FR-1d-learn-room` | 메인 (FR-1a 뒤) |
 | FR-1e | 말하기 방 면접: 답변↔코드 대조·꼬리 질문·받아쓰기·항목 점수 | 12·13·14 | AC53~AC66 | `feature/FR-1e-interview-match` | 레인 `fr-1e` |
@@ -32,7 +32,7 @@
 | FR-1g | 대시보드 "설명할 수 있는 흐름 n/5"·스트릭·첫 여정 5칸 | 7(체크리스트)·20·21 | AC78~AC87 | `feature/FR-1g-dashboard` | 메인 또는 레인 |
 | FR-1h | 팀 모듈 히트맵·개인 옵트인·작성×이해 지도 | 16·17 | AC88~AC98 | `feature/FR-1h-team-authors` | 메인 또는 레인 |
 
-결정 4(문구 유지)·22(시장 자료만)는 구현이 없고 보고서·발표 자료(REL-1)에 쓴다. 결정 24(B 시안과의 관계)는 0.7절과 B `handoff` 이슈로 처리한다.
+결정 4(문구 유지)·22(시장 자료만)는 구현이 없고 보고서·발표 자료(REL-1)에 쓴다. 결정 24(B 시안과의 관계)는 0.7절대로 넘겨주기 없이 A가 B 시안 토큰·부품 위에서 처리한다.
 
 ### 1.2 일정 (로드맵 정본)
 
@@ -122,11 +122,11 @@ drawerContext = {
 | `views/dashboard/DashboardView.vue`, `components/dashboard/*`(StartGuideCard 제외), BE `learning/*` | FR-1g | — |
 | `views/onboarding/*`(새), `components/onboarding/*`(새: `CoachMark`·`useCoachMarks`), `components/dashboard/StartGuideCard.vue`, BE `user/onboarding/*`(새) | FR-1b | 코치마크를 붙일 자리는 `data-coach="<key>"` 속성만 자기 파일에 단다 |
 | BE `team/*`, FE `views/team/*`·`components/team/*` | FR-1h | — |
-| B 영역: `views/SignupView.vue`, `layouts/AppShell.vue`, `components/shell/*`, `components/common/*`, 랜딩 `views/landing/*`, 토큰·글꼴, 개념 카드 화면 `views/concept*` | B | A가 고쳐야 하면 B `handoff` 이슈에 적고 B가 하거나, 한 줄 수정은 PR에서 @JoonseobKim 멘션 |
+| B 영역: `views/SignupView.vue`, `layouts/AppShell.vue`, `components/shell/*`, `components/common/*`, 랜딩 `views/landing/*`, 토큰·글꼴, 개념 카드 화면 `views/concept*` | B 영역이지만 FR-1에서는 A가 고친다 | 고치는 묶음 PR에서 @JoonseobKim 멘션(알림). B가 같은 파일을 진행 중이면(UX-9) `git merge origin/develop`로 먼저 받고 B 시안 모양을 유지한다 |
 
-### 0.7 B와 나누기 (결정 24, `handoff` 이슈로 확인)
+### 0.7 B 시안과의 관계 (결정 24, 12-21 넘겨주기 없음)
 
-7.12는 "무엇이 어떤 순서로 어디에", B 시안(UX-9)은 "어떻게 보이나"를 정한다. A는 B 토큰·공통 부품만 써서 방·서랍·면접·팀 화면을 만들고, **B 시안과 파일이 겹치면 B 시안이 우선**이다. B에게 넘기는 것: 방 네 개 주소와 첫 화면 자리, 말풍선 도움말 자리, 챗봇 서랍 자리, 팀 히트맵 자리, UX-10과 겹치는 온보딩 5개(`WayFeatureMap`·`StartGuideCard`·`WayRoute`·`OnboardingSteps`·`HelpStartView`)를 하나의 온보딩으로 묶는 안. 12/22 12:00까지 회신이 없으면 이 spec 배치대로 A가 진행하고 B가 나중에 모양만 바꾼다.
+7.12는 "무엇이 어떤 순서로 어디에", B 시안(UX-9)은 "어떻게 보이나"를 정한다. A는 B 토큰·공통 부품만 써서 방·서랍·면접·팀 화면을 만들고, **B 시안과 파일이 겹치면 B 시안이 우선**이다. **12-21 사용자 "내가 다할거라서 넘겨주기는 없다"**: 방 네 개 주소와 첫 화면, 말풍선 도움말, 챗봇 서랍, 팀 히트맵 자리, UX-10과 겹치는 온보딩 5개(`WayFeatureMap`·`StartGuideCard`·`WayRoute`·`OnboardingSteps`·`HelpStartView`)를 하나의 온보딩으로 묶는 일까지 A가 B 시안(UX-9) 토큰·부품으로 직접 한다. 넘겨주기 이슈 #575는 닫았다.
 
 ## 2. 수용 기준
 
@@ -160,11 +160,11 @@ drawerContext = {
 | AC17 | 필수 | 비회원 체험 중 | "내 말로 설명"·"결과 저장"·"내 코드 넣기"를 누르면 | 가입(초대 코드) 화면으로 가고 가입 뒤 같은 체험 자리로 돌아온다(`redirect`) |
 | AC18 | 필수 | 막 가입한 회원 | 첫 로그인 때 | `/welcome` 3질문: ① 목표 직무(기존 `CareerRolePicker`·`saveCareerGoal`) ② 내 프로젝트가 있나(있다 → 분석 시작, 없다 → 샘플 흐름) ③ 코드 3줄을 보고 자가 진단 → `updateMe({level})` |
 | AC19 | 필수 | 3질문 | 건너뛰면 | 대시보드로 가고 다시 묻지 않는다(BE에 완료 시각 저장, PC를 바꿔도 같음) |
-| AC20 | 필수 | 가입 폼 | 열면 | 수준 고르기가 없다 (B 파일 `SignupView.vue` — B에게 넘기거나 PR에서 멘션, 기본 수준은 3질문 ③이 정함) |
+| AC20 | 필수 | 가입 폼 | 열면 | 수준 고르기가 없다 (B 영역 `SignupView.vue`를 FR-1b가 고치고 PR에서 멘션, 기본 수준은 3질문 ③이 정함) |
 | AC21 | 필수 | 3질문을 마친 첫 로그인 | 화면에 | 말풍선 도움말이 핵심 4개만 차례로: 분석 시작 → 지도 → 첫 흐름 → 오늘의 길. 말풍선마다 "바로 해 보기"(그 자리로 이동)·"다음"·"그만 보기" |
 | AC22 | 필수 | 핵심 4개를 본 회원 | 다른 화면을 처음 열면 | 그 화면의 말풍선 하나만 한 번 보인다 (`data-coach` 자리, 본 기록 BE 저장) |
 | AC23 | 필수 | 도움말 메뉴 | "도움말 다시 보기" | 본 기록을 지우고 핵심 4개부터 다시 |
-| AC24 | 나중 | 말풍선 | 보일 때 | 길잡이 캐릭터(B 부품)가 말풍선을 띄운다. B 부품 전에는 글 말풍선만 |
+| AC24 | 나중 | 말풍선 | 보일 때 | 길잡이 캐릭터(UX-9 시안 부품을 FR-1b가 씀)가 말풍선을 띄운다. 캐릭터가 없으면 글 말풍선만 |
 | AC25 | 필수 | 키보드·화면 읽기 | 말풍선이 뜨면 | 포커스가 말풍선으로 가고 Esc로 닫히며 `aria-describedby`로 대상과 연결된다 |
 | AC26 | 필수 | API | `GET·PUT /api/users/me/onboarding` | `{welcomeDoneAt, hasProject, coachSeen: [key]}` 읽기·쓰기 (본인만) |
 
@@ -181,7 +181,7 @@ drawerContext = {
 | AC33 | 필수 | 배우기 방 + 풀고 있는 문항(`quizQuestionId`) | 질문하면 | `QA_COACH`로 정답 대신 되묻기(`askBack`)·힌트를 준다 |
 | AC34 | 필수 | 배우기 방 답 | 정답 보기 문장이나 문항 해설과 15자 이상 겹치면 | 응답 검사가 막고 한 번 다시 만든다. 또 겹치면 "힌트만 드릴게요" 고정 문구 (규칙 기반, LLM 없음) |
 | AC35 | 필수 | 좋은 답 | "복습에 넣기" | 출처 카드가 내 복습 계획에 들어간다(기존 복습 계획 API) |
-| AC36 | 나중 | 좋은 답 | "카드로 저장" | 출처 카드의 내 메모에 질문·답 요약이 붙는다(기존 내 카드 메모 API, B 영역이면 B에 요청) |
+| AC36 | 나중 | 좋은 답 | "카드로 저장" | 출처 카드의 내 메모에 질문·답 요약이 붙는다(기존 내 카드 메모 API, 없으면 FR-1c가 만든다) |
 | AC37 | 필수 | 서랍 묻기 | 열면 | 지금 방 이름과 맥락 칩("지도 · `AuthService.java:42-60`")이 보이고 칩을 지우면 맥락 없이 묻는다 |
 | AC38 | 필수 | 하루 한도·비상 스위치 | 기존과 같이 | `QA_429`·`QA_502`·`QA_409` 그대로, 되묻기도 한 번으로 센다 |
 | AC39 | 필수 | mock | 모든 방 | fixture로 결정적 답, `kind`별 출처가 하나씩 나오는 fixture |
@@ -236,7 +236,7 @@ drawerContext = {
 | AC73 | 필수 | 뉴스 출처 | 등록 | Hacker News API·기업 기술블로그 RSS(목록은 `data/datasets.json`, 라이선스 칸: 제목·링크·발췌 200자만, 언론 제외) |
 | AC74 | 필수 | 주기 수집(3시간) | 돌면 | `news_items`에 제목·링크·발췌·발행 시각을 쌓고 `NEWS_TAG`로 시드 개념 키를 붙인다 (mock fixture, 같은 링크 중복 없음) |
 | AC75 | 필수 | 회원 | `GET /api/news?limit=20` | 최신순, 내 분석 개념과 겹치는 글이 위, 글마다 연결된 개념 칩. 누르면 원문 새 창 |
-| AC76 | 필수 | 뉴스 화면 | `/news` | 목록과 개념 칩(서랍 카드로 열기). 메뉴 자리는 B에 요청 |
+| AC76 | 필수 | 뉴스 화면 | `/news` | 목록과 개념 칩(서랍 카드로 열기). 메뉴 항목도 FR-1f가 넣는다 |
 | AC77 | 나중 | 대시보드 | 뉴스 3개 | FR-1g 머지 뒤 한 줄로 끼움 |
 
 ### 2.7 FR-1g 대시보드
@@ -304,7 +304,7 @@ drawerContext = {
 ## 5. 프론트엔드 요점
 
 - 방 View: `views/analysis/rooms/{OverviewRoom,MapRoom,LearnRoom,TalkRoom}.vue` + `components/analysis/room/RoomLayout.vue`(여정 막대·서랍·방 머리). 지금 탭 컴포넌트·흐름 단원 컴포넌트는 그대로 넣는다.
-- B 토큰·공통 부품(`components/common/*`)만 쓴다. 새 공통 부품이 필요하면 A 폴더에 두고 B에게 옮길지 묻는다.
+- B 토큰·공통 부품(`components/common/*`)만 쓴다. 새 공통 부품이 필요하면 A 폴더에 둔다 (넘겨주기 없음).
 - 모든 새 화면은 키보드·화면 읽기(포커스 이동·`aria-*`)와 640px 미만을 확인한다 (ui-verifier).
 
 ## 6. LLM
