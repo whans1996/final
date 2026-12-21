@@ -931,15 +931,19 @@ watch(
                       {{ fileRead ? '읽음 취소' : '읽음으로 표시' }}
                     </BaseButton>
                   </div>
-                  <BaseButton
+                  <!-- 가운데 칸이 좁아 파일 이름이 길면 버튼 높이를 넘었다: 이름은 둘째 줄에 두고 높이를 글자에 맞춘다 -->
+                  <button
                     v-if="nextFileId != null"
-                    size="sm"
+                    type="button"
+                    class="flex max-w-full flex-col items-start gap-0.5 rounded-sm bg-primary px-3 py-2 text-left text-sm font-semibold text-on-solid transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     data-action="next-file"
                     @click="goNext"
                   >
-                    다음 읽을 파일 →
-                    <span v-if="nextFileName" class="font-mono">{{ nextFileName }}</span>
-                  </BaseButton>
+                    <span>다음 읽을 파일 →</span>
+                    <span v-if="nextFileName" class="font-mono text-xs font-normal break-all">{{
+                      nextFileName
+                    }}</span>
+                  </button>
                 </ExplainEndMark>
                 <!-- AU-1 AC30: AI 설명 아래 선택 칸 -->
                 <section

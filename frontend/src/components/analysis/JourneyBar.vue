@@ -19,6 +19,8 @@ const props = defineProps({
 function progressText(key, j) {
   if (key === 'read') {
     // 분모는 완료 기준(읽는 순서 중 핵심 파일, 최대 3개)이라 "핵심 파일"로 적는다 (전체 읽는 순서 수와 헷갈리지 않게)
+    // 읽는 순서가 없는 분석(목표 0)은 지도 따라 읽기만 남는다 ("핵심 파일 0/0"을 보이지 않는다)
+    if (j.read.goal === 0) return j.read.tourDone ? '지도 ✓' : '지도 따라 읽기'
     const files = `핵심 파일 ${Math.min(j.read.readFiles, j.read.goal)}/${j.read.goal}`
     return j.read.tourDone ? `지도 ✓ · ${files}` : `지도 따라 읽기 · ${files}`
   }

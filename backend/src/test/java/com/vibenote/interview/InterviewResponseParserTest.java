@@ -91,7 +91,7 @@ class InterviewResponseParserTest {
                         ev(1, "L5-L3"), // 역순
                         ev(1, "L0"), // 0줄
                         ev(1, "L31"), // 넣은 줄 수 넘음
-                        ev(1, "12-30"), // 형식
+                        ev(1, "12줄"), // 형식
                         ev(1, "L12-L30"),
                         ev(2, "L10"),
                         ev(1, "L1"),
@@ -105,6 +105,30 @@ class InterviewResponseParserTest {
                         new InterviewEvidence(101, "A.java", 12, 30),
                         new InterviewEvidence(102, "B.java", 10, 10),
                         new InterviewEvidence(101, "A.java", 1, 1));
+    }
+
+    @Test
+    void 이슈558_줄_범위는_L이_없거나_공백_물결_긴_줄표를_써도_받는다() {
+        // 배포 점검(12-20): 실제 모델이 "67-84"처럼 L 없이 써 질문이 모두 버려져 면접 질문 만들기가 실패했다
+        List<Object> evidence = List.of(ev(1, "12-30"), ev(2, "L2 - L3"), ev(1, "l4~l5"));
+        List<Object> second = List.of(ev(1, "L6–L7"), ev(2, "8"), ev(1, "L9-10"));
+
+        List<GeneratedQuestion> result =
+                parse(
+                        List.of(
+                                q("FLOW", "흐름", List.of("p"), evidence, List.of()),
+                                q("FLOW", "흐름2", List.of("p"), second, List.of())));
+
+        assertThat(result.get(0).evidence())
+                .containsExactly(
+                        new InterviewEvidence(101, "A.java", 12, 30),
+                        new InterviewEvidence(102, "B.java", 2, 3),
+                        new InterviewEvidence(101, "A.java", 4, 5));
+        assertThat(result.get(1).evidence())
+                .containsExactly(
+                        new InterviewEvidence(101, "A.java", 6, 7),
+                        new InterviewEvidence(102, "B.java", 8, 8),
+                        new InterviewEvidence(101, "A.java", 9, 10));
     }
 
     @Test
@@ -221,12 +245,17 @@ class InterviewResponseParserTest {
             four.add(q("FLOW", "질문" + i));
         }
         four.add(q("FLOW", "근거 없음", List.of("p"), List.of(), List.of()));
+        four.add(q("FLOW", "포인트 없음", List.of(), List.of(ev(1, "L1")), List.of()));
+        four.add(q("몰라", "범주 밖"));
 
+        // #558: 형식 오류 메시지(서버 로그)에 버린 이유별 수를 남긴다
         assertThatThrownBy(
                         () ->
                                 InterviewResponseParser.parse(
                                         tree(Map.of("questions", four)), INPUT, PROPS))
-                .isInstanceOf(InvalidResponseException.class);
+                .isInstanceOf(InvalidResponseException.class)
+                .hasMessageContaining("유효한 질문 4개")
+                .hasMessageContaining("범주·질문 1, 담당 밖 0, 핵심 포인트 1, 근거 1");
     }
 
     static Map<String, Object> withExtra(Map<String, Object> base, Map<String, Object> extra) {

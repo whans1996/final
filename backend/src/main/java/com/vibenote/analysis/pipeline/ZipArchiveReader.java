@@ -66,6 +66,29 @@ public class ZipArchiveReader {
                     "__generated__",
                     "vendor");
 
+    /**
+     * 예제·시연·fixture 폴더 이름 (#556). 경로에서 첫 {@code src} 폴더 앞에 있을 때만 본다 ({@code
+     * src/main/java/com/example/demo}처럼 패키지 이름인 경우는 그대로 읽는다). 다른 코드가 있으면 색인에서 빼고 버린 파일로 센다: 저장소 안
+     * 예제 프로젝트의 빌드 파일·필터가 스택 감지·선별·코드 질문 근거를 흐린다.
+     */
+    private static final Set<String> EXAMPLE_DIRS =
+            Set.of(
+                    "demo",
+                    "demos",
+                    "example",
+                    "examples",
+                    "sample",
+                    "samples",
+                    "fixture",
+                    "fixtures",
+                    "__fixtures__",
+                    "testdata",
+                    "test-data",
+                    "test_data");
+
+    /** 예제 폴더 묶음 번호 (#556). 다른 묶음보다 뒤라 상한에 걸려 버리는 경로 목록에서도 뒤에 온다. */
+    private static final int EXAMPLE_BUNDLE = 9;
+
     /** 생성물 (번들·압축본·타입 선언). 사람이 쓴 코드가 아니라 인덱스에 담지 않는다. */
     private static final Pattern GENERATED_NAME =
             Pattern.compile(".+(?:\\.min\\.m?js|\\.bundle\\.js|\\.d\\.ts)");
@@ -159,6 +182,11 @@ public class ZipArchiveReader {
             List<String> droppedPaths = new ArrayList<>();
             for (int i = 0; i < candidates.size(); i++) {
                 Candidate candidate = candidates.get(i);
+                if (candidate.bundle() == EXAMPLE_BUNDLE) {
+                    dropped++;
+                    keepPaths(droppedPaths, candidates.subList(i, i + 1), 0);
+                    continue;
+                }
                 if (files.size() >= properties.maxIndexFiles() || total > maxIndexBytes) {
                     dropped += candidates.size() - i;
                     keepPaths(droppedPaths, candidates, i);
@@ -259,7 +287,11 @@ public class ZipArchiveReader {
                 continue;
             }
             if (isSupported(path)) {
-                supported.add(new Candidate(candidate.entry(), path, bundle(path)));
+                supported.add(
+                        new Candidate(
+                                candidate.entry(),
+                                path,
+                                isExample(path) ? EXAMPLE_BUNDLE : bundle(path)));
             } else {
                 String ext = unsupportedExtension(path);
                 if (ext != null) {
@@ -267,7 +299,38 @@ public class ZipArchiveReader {
                 }
             }
         }
+        // #556: 예제 폴더 밖에 분석 대상 코드(설정·테스트·문서 제외, Codex 리뷰)가 하나도 없으면 예제가 곧 프로젝트이므로 그대로 읽는다
+        boolean codeOutside =
+                supported.stream()
+                        .anyMatch(
+                                c ->
+                                        c.bundle() == 1
+                                                && CODE_EXTENSIONS.contains(extension(c.path()))
+                                                && FileSelector.layer(c.path(), null)
+                                                        != Layer.CONFIG);
+        if (!codeOutside) {
+            supported.replaceAll(
+                    c ->
+                            c.bundle() == EXAMPLE_BUNDLE
+                                    ? new Candidate(c.entry(), c.path(), bundle(c.path()))
+                                    : c);
+        }
         return supported;
+    }
+
+    /** 첫 {@code src} 폴더 앞(없으면 모든 폴더)에 예제·시연·fixture 폴더가 있는지 (#556). 대소문자를 가리지 않는다. */
+    static boolean isExample(String path) {
+        String[] parts = path.split("/");
+        for (int i = 0; i < parts.length - 1; i++) {
+            String dir = parts[i].toLowerCase(java.util.Locale.ROOT);
+            if (dir.equals("src")) {
+                return false;
+            }
+            if (EXAMPLE_DIRS.contains(dir)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** '/' 구분 경로를 정규화한다. 절대 경로이거나 '..'로 루트를 벗어나면 ANALYSIS_400. */

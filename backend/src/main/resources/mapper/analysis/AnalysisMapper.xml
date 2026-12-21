@@ -5,7 +5,7 @@
     <sql id="columns">
         id, user_id, project_id, project_version_id, source_type, source_url, source_ref, source_subdir, stack_summary,
         unsupported_extensions AS unsupported_extensions_json, project_name, title, memo, level, status, progress, is_public,
-        error_code, error_message, created_at, updated_at, quiz_status, quiz_regenerations, quiz_regen_refunds,
+        error_code, error_message, created_at, updated_at, quiz_status, quiz_fail_reason, quiz_regenerations, quiz_regen_refunds,
         focus, concept_status, concept_reruns, full_analysis
     </sql>
 
@@ -464,10 +464,15 @@
         UPDATE analyses SET quiz_status = #{quizStatus} WHERE id = #{id}
     </update>
 
+    <!-- #559. 퀴즈 실패 이유 (퀴즈 상태를 기록한 같은 트랜잭션에서) -->
+    <update id="updateQuizFailReason">
+        UPDATE analyses SET quiz_fail_reason = #{reason} WHERE id = #{id}
+    </update>
+
     <!-- L-1a AC5·AC7. 조건과 횟수 증가를 한 문장으로 해 동시 요청 중 하나만 통과한다 -->
     <update id="startQuizRegeneration">
         UPDATE analyses
-        SET quiz_status = 'GENERATING', quiz_regenerations = quiz_regenerations + 1, quiz_started_at = NULL
+        SET quiz_status = 'GENERATING', quiz_fail_reason = NULL, quiz_regenerations = quiz_regenerations + 1, quiz_started_at = NULL
         WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
           AND status = 'DONE' AND quiz_status = 'FAILED' AND quiz_regenerations - quiz_regen_refunds &lt; #{max}
     </update>

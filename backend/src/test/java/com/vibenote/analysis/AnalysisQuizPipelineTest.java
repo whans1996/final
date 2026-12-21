@@ -1,7 +1,7 @@
 package com.vibenote.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -20,6 +20,7 @@ import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmResponse;
 import com.vibenote.llm.LlmStage;
+import com.vibenote.quiz.QuizGenerator;
 import com.vibenote.quiz.QuizSaveService;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -332,7 +333,7 @@ class AnalysisQuizPipelineTest extends AnalysisTestSupport {
         long id = prepare(createUser("f14ac4d", "JUNIOR"), "JUNIOR");
         doThrow(new DataIntegrityViolationException("boom"))
                 .when(quizSaveService)
-                .save(anyLong(), anyList());
+                .save(anyLong(), any(QuizGenerator.Result.class));
 
         pipeline.run(id);
 

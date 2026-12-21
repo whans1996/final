@@ -390,6 +390,53 @@ class ImportanceRankerTest {
     }
 
     @Test
+    void 이슈557_한_기능_폴더가_자리를_다_가져가지_않게_폴더마다_상한을_두고_남은_자리는_점수순으로_채운다() {
+        // 배포 점검(12-20): 선별 30개가 모두 analysis 패키지라 인증·팀 등 다른 기능이 개요·면접에서 빠졌다
+        List<SourceFile> files = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            files.add(
+                    file(
+                            String.format(
+                                    "backend/src/main/java/com/x/analysis/web/A%02dController.java",
+                                    i),
+                            "c"));
+        }
+        files.add(file("backend/src/main/java/com/x/auth/AuthService.java", "s"));
+        files.add(file("backend/src/main/java/com/x/auth/TokenService.java", "s"));
+        files.add(file("backend/src/main/java/com/x/auth/LoginService.java", "s"));
+        files.add(file("backend/src/main/java/com/x/team/TeamService.java", "s"));
+
+        List<String> selected = selectedPaths(ranker.rank(files, 10));
+
+        // 상한 = max(3, ⌈10/5⌉) = 3: 1차에 analysis 3·auth 3·team 1, 남은 3자리는 점수순(analysis 컨트롤러)
+        assertThat(selected).hasSize(10);
+        assertThat(selected)
+                .contains(
+                        "backend/src/main/java/com/x/auth/AuthService.java",
+                        "backend/src/main/java/com/x/auth/LoginService.java",
+                        "backend/src/main/java/com/x/auth/TokenService.java",
+                        "backend/src/main/java/com/x/team/TeamService.java");
+        assertThat(selected.stream().filter(p -> p.contains("/analysis/"))).hasSize(6);
+    }
+
+    @Test
+    void 이슈557_기능_폴더는_자바_공통_패키지_다음_칸이고_FE는_src_아래_폴더다() {
+        String base = "com/x";
+        assertThat(
+                        ImportanceRanker.module(
+                                "backend/src/main/java/com/x/analysis/flow/FlowService.java", base))
+                .isEqualTo("backend/src/main/java/com/x/analysis");
+        assertThat(ImportanceRanker.module("backend/src/main/java/com/x/App.java", base))
+                .isEqualTo("backend/src/main/java/com/x");
+        assertThat(ImportanceRanker.module("frontend/src/components/analysis/A.vue", base))
+                .isEqualTo("frontend/src/components/analysis");
+        assertThat(ImportanceRanker.module("frontend/src/views/HomeView.vue", base))
+                .isEqualTo("frontend/src/views");
+        assertThat(ImportanceRanker.module("frontend/src/App.vue", base)).isEqualTo("frontend/src");
+        assertThat(ImportanceRanker.module("backend/build.gradle", base)).isEqualTo("backend");
+    }
+
+    @Test
     void F07_AC12_선별할_때_내용으로_controller를_판정한다() {
         List<RankedFile> ranked =
                 ranker.rank(

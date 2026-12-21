@@ -79,7 +79,7 @@ public class QuizRegenerationRunner {
             }
             quizSaveService.saveRegenerated(
                     analysisId,
-                    generator.generate(
+                    generator.generateChecked(
                             analysis,
                             analysisConceptService.findForQuiz(analysisId),
                             analysisService.findFiles(analysisId)),

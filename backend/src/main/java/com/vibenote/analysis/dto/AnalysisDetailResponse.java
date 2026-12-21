@@ -7,6 +7,7 @@ import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.common.Level;
 import com.vibenote.common.config.ClockConfig;
+import com.vibenote.quiz.QuizFailReason;
 import com.vibenote.quiz.QuizStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
@@ -105,6 +106,14 @@ public record AnalysisDetailResponse(
                         example = "READY",
                         nullable = true)
                 QuizStatus quizStatus,
+        @Schema(
+                        description =
+                                "퀴즈 실패 이유 (#559). quizStatus가 FAILED일 때만 값이 있고, 이유를 모르면(중단 등) null."
+                                    + " LLM_UNAVAILABLE AI 서비스 응답 없음, NO_VALID_QUESTIONS 근거를 확인할 수"
+                                    + " 있는 문항 없음, ALL_REJECTED 정답이 하나인지 점검에서 모두 빠짐",
+                        example = "NO_VALID_QUESTIONS",
+                        nullable = true)
+                QuizFailReason quizFailReason,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "퀴즈 다시 만들기 남은 횟수 (분석당 3회 − 사용, 최소 0, L-1a)",
@@ -233,6 +242,7 @@ public record AnalysisDetailResponse(
                 a.isLiteMode(),
                 a.getOverview(),
                 a.getQuizStatus(),
+                a.getQuizStatus() == QuizStatus.FAILED ? a.getQuizFailReason() : null,
                 Math.max(0, maxRegenerations - a.getQuizRegenerationsUsed()),
                 // #468: 주인의 프로젝트 이름·id와 커밋 sha·메시지는 주인에게만 준다
                 mine
