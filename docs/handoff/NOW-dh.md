@@ -3,27 +3,28 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-19 06:25 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-546-deploy-audit
+갱신: 2026-12-21 17:32 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1-plan
 
 ## 현재 기능
 
-**AU-1 배포 점검(12-18) 반영** (이슈 #546) · 브랜치 `feature/issue-546-deploy-audit` · **PR #549 머지 대기** · spec DONE · 로드맵 AU-1 (12/18~12/19)
-함께 진행 중: **O-1b 최종 배포** · 브랜치 `feature/O-1b-final-deploy` (PR② 기록 대기, 사람 작업)
+**FR-1 흐름 재설계 — 1막 토대 확정** (12/21~12/23, A) · 브랜치 `feature/FR-1-plan`(origin/develop 0d19dbaf = #574 포함에서 분기) · PR 없음 · 지금 단계: **1막 1번 끝 → 2번 로드맵**
+정본: 기획서 7.12 결정 1~23, 결정로그 12-21 두 행, 로컬 `.harness/reports/왜이코드 연관 서비스 조사.md`. 사용자 사전 위임(12-21): 기준을 채운 spec은 자체 APPROVED, 레인 fr-1c·fr-1e 기동 승인, 머지·GitLab push는 사람
 
 ## 진행
 
-- [x] AC1~AC68 구현, contract-checker·ui-verifier·`demo.mjs --ci` 6/6·reviewer(반드시 1·권장 7) 반영
-- [x] Codex ✅ 15efb92 (재리뷰 5회, P2 8건 모두 이 PR에서 고침) · CI 초록(Backend 확인 필요 시 `gh pr checks 549`)
-- [x] 완료 표시 커밋: spec DONE, 로드맵·WBS·간트 AU-1 12/18~12/19
-- [ ] 사람이 GitHub에서 PR #549 머지 (머지 전 develop이 앞서 있으면 `git merge origin/develop` → push → CI 다시 초록)
+- [x] 흐름 재설계 인터뷰 → 기획서 7.12 결정 1~23·Phase 10 행, 결정로그 12-21 두 행 (REL-1 브랜치 미커밋분을 `git switch --merge`로 이식, stash·reset 없음)
+- [x] REL-1 쪽 NOW 변경은 REL-1에 커밋(c3df9a6c). REL-1 리허설 일은 그 브랜치 NOW에 그대로
+- [ ] 1막 2 로드맵: 트랙 `9 흐름 재설계`, FR-1a~h 행, 넘겨주는 시점 12/22 B→A(UX-10 합의), WBS(04)·간트(05), `node scripts/roadmap.mjs --check`
+- [ ] 1막 3 `docs/specs/FR-1-contract.md`: route·`?tab=`·별칭 대응표, 서랍·코치마크 인터페이스, 예약 LlmStage·mock fixture, 신규 API, 마이그레이션 V78~, 파일 소유 표
+- [ ] 1막 4 spec 8편(AC 15개 이하, 필수/나중 절삭선) · 5 handoff 이슈(UX-10 겹침 5개, 회신 12/22 12:00) · 6 계획 PR(@JoonseobKim)·레인 fr-1c·fr-1e 기동
 
 ## 바로 다음 할 일
 
-1. 머지 확인 뒤 `/pickup`: develop으로 바꾸고 `node scripts/roadmap.mjs --next --after AU-1`. 머지일이 12/19가 아니면 로드맵·WBS·간트 AU-1 끝 날짜를 고치는 첫 커밋
-2. O-1b 최종 배포(사람): 새 태그 재배포·OpenAI 전환·사전 분석 + AU-1 AC65 시연 팀 채우기(아래)
-3. 12/21 리허설 1 → 12/21~23 보고서·발표 자료 → 12/23 리허설 2 → 12/24 제출·발표
+1. `docs/로드맵.md` 항목 표 끝(UX-10 행 뒤)에 FR-1a~h 8행 추가(ID·담당 A·트랙 `9 흐름 재설계`·시작·끝·의존·할 일·모델), 넘겨주는 시점 표에 12/22 B→A UX-10 행 → `docs/산출물/04-WBS.md`·`05-간트차트.md` 같은 행 → `node scripts/roadmap.mjs --check`
+2. 파일 소유 근거: 이 세션 Explore 결과(AnalysisDetailView는 FR-1a 단독, DashboardView는 FR-1g 단독, llm/{LlmStage,LlmSchemas,MockLlmClient}는 FR-1c가 첫 커밋에 전부 예약, scenes.mjs는 FR-1a)
 
 ## 막힌 점 · 주의
 
-- AC65는 사람 작업: O-1b 때 팀장 minjun 계정으로 시연 저장소 1회 분석(퀴즈까지 DONE) + `DEMO_TEAM_REPOS` 3개 → 재기동 (deploy/README.md 9절 ③-4). 리허설에서 팀원 계정으로 공유 분석 퀴즈를 한두 번 풀어 둔다
-- 실제 LLM·VM·`.env`·GitLab push는 사람
+- 코드에 `data-demo` 속성은 없다. 시연 선택자 정본은 `scripts/lib/demo/scenes.mjs`(data-section·data-action·data-e2e·`?tab=`)
+- 가입 3질문과 거의 같은 `components/dashboard/StartGuideCard.vue`(직무·공고·5문항 자가 진단)가 이미 있다 → FR-1b는 이동·재사용
+- 대시보드 첫 방문 안내 5종(WayFeatureMap·StartGuideCard·WayRoute·OnboardingSteps·HelpStartView) 정리는 김준섭 합의 전 손대지 않는다
