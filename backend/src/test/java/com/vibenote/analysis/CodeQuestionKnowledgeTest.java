@@ -361,6 +361,8 @@ class CodeQuestionKnowledgeTest extends AnalysisTestSupport {
                 id,
                 hiddenLink);
         long draft = concept("FR1c초안카드Order", "Order 초안 요약", "DRAFT");
+        // 분석에 연결됐어도 공개 전(DRAFT)이면 카드 링크·메모·복습이 404라 출처로 내지 않는다 (Codex 리뷰)
+        link(id, concept("FR1c연결초안Order", "Order 연결된 초안", "DRAFT"));
 
         ask(
                         me,
@@ -370,7 +372,71 @@ class CodeQuestionKnowledgeTest extends AnalysisTestSupport {
                                 + "}}")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.citations[?(@.kind=='CARD')]").isEmpty());
-        assertThat(lastPrompt()).doesNotContain("FR1c숨긴연결Order", "FR1c초안카드Order");
+        assertThat(lastPrompt()).doesNotContain("FR1c숨긴연결Order", "FR1c초안카드Order", "FR1c연결초안Order");
+    }
+
+    @Test
+    void FR1c_AC33_코드와_안_맞는_질문도_푸는_문항의_근거_줄을_붙여_코치가_답하고_문항_코드를_보여_준다_Codex() throws Exception {
+        long me = createUser("fr1ckn13", "JUNIOR");
+        long id = insertAnalysis(me, "DONE", null, false, "shop");
+        file(id, "src/order/OrderService.java", SERVICE, true);
+        long qq = quizQuestion(id, "FR1c 빈칸에 들어갈 어노테이션은?", "FR1c 해설");
+        jdbc.update(
+                "UPDATE quiz_questions SET type = 'CODE_BLANK', code = 'FR1c코드 ____ Order"
+                        + " save(Order order)', evidence = JSON_OBJECT('path',"
+                        + " 'src/order/OrderService.java', 'quote', '@Transactional') WHERE id = ?",
+                qq);
+
+        // "힌트 주세요"는 파일 어디에도 없는 낱말이라 검색 후보가 비지만, 문항 근거 줄을 고정 후보로 넣는다
+        ask(
+                        me,
+                        id,
+                        "{\"question\":\"힌트"
+                                + " 주세요\",\"room\":\"LEARN\",\"context\":{\"quizQuestionId\":"
+                                + qq
+                                + "}}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.found").value(true))
+                .andExpect(jsonPath("$.citations[0].path").value("src/order/OrderService.java"));
+
+        ArgumentCaptor<LlmRequest> captor = ArgumentCaptor.forClass(LlmRequest.class);
+        verify(llmClient, Mockito.atLeastOnce()).complete(captor.capture());
+        assertThat(captor.getValue().stage()).isEqualTo(LlmStage.QA_COACH);
+        assertThat(captor.getValue().prompt())
+                .contains("@Transactional", "FR1c코드 ____ Order save(Order order)")
+                .doesNotContain("FR1c 해설");
+    }
+
+    @Test
+    void FR1c_AC33_흐름_확인_문항이면_그_단계_줄을_붙여_코치가_답한다_Codex() throws Exception {
+        long me = createUser("fr1ckn14", "JUNIOR");
+        long id = insertAnalysis(me, "DONE", null, false, "shop");
+        long fileId = file(id, "src/order/OrderService.java", SERVICE, true);
+        jdbc.update(
+                "INSERT INTO analysis_flow_units (analysis_id, no, method, path, title, steps,"
+                        + " grounded, created_at) VALUES (?, 1, 'POST', '/orders', '주문 만들기', ?, 1,"
+                        + " NOW())",
+                id,
+                "[{\"order\":1,\"fileId\":" + fileId + ",\"startLine\":3,\"endLine\":5}]");
+        long unit = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        long qq = quizQuestion(id, "FR1c 이 코드 다음에 실행되는 곳은?", "FR1c 해설");
+        jdbc.update(
+                "UPDATE quiz_questions SET type = 'PREDICT_NEXT', flow_unit_id = ?, step_order = 1"
+                        + " WHERE id = ?",
+                unit,
+                qq);
+
+        ask(
+                        me,
+                        id,
+                        "{\"question\":\"힌트"
+                                + " 주세요\",\"room\":\"LEARN\",\"context\":{\"quizQuestionId\":"
+                                + qq
+                                + "}}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.found").value(true))
+                .andExpect(jsonPath("$.citations[0].startLine").value(3));
+        verify(llmClient).complete(argThat(r -> r != null && r.stage() == LlmStage.QA_COACH));
     }
 
     @Test

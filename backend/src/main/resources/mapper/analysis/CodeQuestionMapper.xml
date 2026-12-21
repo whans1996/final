@@ -74,6 +74,17 @@
         ORDER BY f.selected DESC, f.path, f.id
     </select>
 
+    <!-- FR-1c AC33: 문항 근거 인용의 파일 (경로로, Codex 리뷰) -->
+    <select id="findFileByPath" resultMap="qaFile">
+        SELECT f.id, f.path, f.selected, b.content
+        FROM analysis_files f
+        JOIN file_blobs b ON b.hash = f.content_hash
+        WHERE f.analysis_id = #{analysisId} AND f.path = #{path}
+        <if test="selectedOnly">AND f.selected = TRUE</if>
+        ORDER BY f.id
+        LIMIT 1
+    </select>
+
     <select id="findFile" resultMap="qaFile">
         SELECT f.id, f.path, f.selected, b.content
         FROM analysis_files f
@@ -93,7 +104,8 @@
              #{status}, #{createdAt})
     </insert>
 
-    <!-- FR-1c AC29: 분석에 연결된 카드(숨김 카드·주인이 숨긴 연결 제외, 개념 탭과 같은 규칙) + 서랍에 연 공개 카드. NCS 이름은 줄바꿈으로 잇는다 -->
+    <!-- FR-1c AC29: 분석에 연결된 공개 카드(주인이 숨긴 연결 제외, 개념 탭과 같은 규칙) + 서랍에 연 공개 카드. 공개 전(DRAFT) 카드는 링크·메모·복습이
+         404라 출처로 내지 않는다 (Codex 리뷰). NCS 이름은 줄바꿈으로 잇는다 -->
     <select id="findCards" resultType="com.vibenote.analysis.qa.QaCard">
         SELECT c.id, c.name, c.summary,
                (SELECT GROUP_CONCAT(n.name ORDER BY n.code SEPARATOR '\n')
@@ -101,10 +113,10 @@
                 JOIN ncs_units n ON n.code = cn.ncs_code
                 WHERE cn.concept_id = c.id) AS ncs_names
         FROM concepts c
-        WHERE c.status &lt;&gt; 'HIDDEN'
+        WHERE c.status = 'PUBLISHED'
           AND (c.id IN (SELECT ac.concept_id FROM analysis_concepts ac
                         WHERE ac.analysis_id = #{analysisId} AND ac.hidden_at IS NULL)
-               <if test="conceptId != null">OR (c.id = #{conceptId} AND c.status = 'PUBLISHED')</if>)
+               <if test="conceptId != null">OR c.id = #{conceptId}</if>)
         ORDER BY c.id
     </select>
 
@@ -130,9 +142,13 @@
          LIMIT 5)
     </select>
 
-    <!-- FR-1c AC33: 배우기 방에서 풀고 있는 문항. 같은 분석 퀴즈의 숨기지 않은 것만 -->
+    <!-- FR-1c AC33: 배우기 방에서 풀고 있는 문항. 같은 분석 퀴즈의 숨기지 않은 것만. 문제 코드와 근거(흐름 단계·근거 인용)는 코치 프롬프트·고정 후보에 쓴다
+         (Codex 리뷰). 열 순서가 QaQuiz 생성자 순서다 -->
     <select id="findQuiz" resultType="com.vibenote.analysis.qa.QaQuiz">
-        SELECT qq.id, qq.question, CAST(qq.choices AS CHAR) AS choices, qq.answer_index, qq.explanation
+        SELECT qq.id, qq.question, CAST(qq.choices AS CHAR) AS choices, qq.answer_index, qq.explanation,
+               qq.code, qq.flow_unit_id, qq.step_order,
+               JSON_UNQUOTE(JSON_EXTRACT(qq.evidence, '$.path')) AS evidence_path,
+               JSON_UNQUOTE(JSON_EXTRACT(qq.evidence, '$.quote')) AS evidence_quote
         FROM quiz_questions qq
         JOIN quizzes q ON q.id = qq.quiz_id
         WHERE qq.id = #{questionId} AND q.analysis_id = #{analysisId} AND qq.hidden_at IS NULL

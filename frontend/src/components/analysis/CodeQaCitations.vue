@@ -1,3 +1,19 @@
+<script>
+// 같은 카드 메모의 읽기·붙이기·저장은 화면의 모든 답(인스턴스) 사이에서 차례로 한다. 두 턴이 동시에 저장하면 둘 다 같은 기존 메모에 붙여
+// 뒤 저장이 앞 요약을 지우기 때문이다 (Codex 리뷰)
+const noteQueues = new Map()
+
+function inNoteQueue(conceptId, task) {
+  const run = (noteQueues.get(conceptId) ?? Promise.resolve()).then(task)
+  const tail = run.catch(() => {})
+  noteQueues.set(conceptId, tail)
+  tail.then(() => {
+    if (noteQueues.get(conceptId) === tail) noteQueues.delete(conceptId)
+  })
+  return run
+}
+</script>
+
 <script setup>
 // 코드 Q&A 답 하나의 출처 (WP-11 AC30, 종류는 FR-1c AC29·AC30). CODE는 `path:L12-30` 버튼(누르면 open-code), CARD는 카드 화면 링크,
 // NCS·RECORD는 이름표. 카드 출처가 있으면 "복습에 넣기"(AC35, 기존 복습 담기 API)와 "카드로 저장"(AC36, 카드 내 메모 뒤에 질문·답 요약을 붙임)을 보인다.
@@ -72,14 +88,15 @@ async function saveNote() {
   try {
     let full = 0
     for (const card of cards.value) {
-      const { content } = await fetchConceptNote(card.conceptId)
-      const next = content ? `${content}\n\n${summary()}` : summary()
-      // 메모 상한을 넘으면 붙인 요약이 잘려 사라지므로 저장하지 않고 알린다 (계약 검사)
-      if (next.length > NOTE_MAX) {
-        full += 1
-        continue
-      }
-      await saveConceptNote(card.conceptId, next)
+      const saved = await inNoteQueue(card.conceptId, async () => {
+        const { content } = await fetchConceptNote(card.conceptId)
+        const next = content ? `${content}\n\n${summary()}` : summary()
+        // 메모 상한을 넘으면 붙인 요약이 잘려 사라지므로 저장하지 않고 알린다 (계약 검사)
+        if (next.length > NOTE_MAX) return false
+        await saveConceptNote(card.conceptId, next)
+        return true
+      })
+      if (!saved) full += 1
     }
     noteDone.value =
       full === 0

@@ -13,7 +13,12 @@ class CoachAnswerGuardTest {
                     "역할은?",
                     "[\"저장과 재고 차감을 한 트랜잭션으로 묶어 함께 되돌린다\", \"로그만 남긴다\"]",
                     0,
-                    "실패하면 저장 전체를 롤백한다는 뜻이에요");
+                    "실패하면 저장 전체를 롤백한다는 뜻이에요",
+                    "____ Order save()",
+                    null,
+                    null,
+                    null,
+                    null);
 
     @Test
     void FR1c_AC34_정답_보기와_15자_이상_이어서_겹치면_걸린다_공백_문장부호는_무시() {
@@ -25,14 +30,30 @@ class CoachAnswerGuardTest {
     void FR1c_AC34_짧게_겹치거나_문항이_없으면_통과() {
         assertThat(CoachAnswerGuard.leaks("트랜잭션이 무엇을 묶는지 보세요", quiz)).isFalse();
         assertThat(CoachAnswerGuard.leaks("저장과 재고 차감", null)).isFalse();
-        assertThat(new QaQuiz(2L, "q", "[\"짧음\"]", 0, null).answerText()).isEqualTo("짧음");
-        assertThat(quiz.prompt()).contains("1) 저장과", "2) 로그만").doesNotContain("롤백한다는");
+        assertThat(
+                        new QaQuiz(2L, "q", "[\"짧음\"]", 0, null, null, null, null, null, null)
+                                .answerText())
+                .isEqualTo("짧음");
+        // 코드형 문항은 문제에 보이는 코드도 넣는다 (Codex 리뷰)
+        assertThat(quiz.prompt())
+                .contains("1) 저장과", "2) 로그만", "문제 코드:\n____ Order save()")
+                .doesNotContain("롤백한다는");
     }
 
     @Test
     void FR1c_AC34_정답_번호를_말하거나_짧은_정답_보기를_통째로_옮기면_걸린다_리뷰() {
         QaQuiz code =
-                new QaQuiz(3L, "전파 속성은?", "[\"REQUIRED\", \"REQUIRES_NEW\", \"NEVER\"]", 1, null);
+                new QaQuiz(
+                        3L,
+                        "전파 속성은?",
+                        "[\"REQUIRED\", \"REQUIRES_NEW\", \"NEVER\"]",
+                        1,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
         assertThat(CoachAnswerGuard.leaks("정답은 2번이에요", code)).isTrue();
         assertThat(CoachAnswerGuard.leaks("보기 2를 다시 보세요", code)).isTrue();
         assertThat(CoachAnswerGuard.leaks("requires_new 를 쓰면 새 트랜잭션이죠", code)).isTrue();

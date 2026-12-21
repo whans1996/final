@@ -49,6 +49,12 @@ public interface CodeQuestionMapper {
             @Param("fileId") long fileId,
             @Param("selectedOnly") boolean selectedOnly);
 
+    /** 분석의 파일 하나를 경로로 (FR-1c AC33 문항 근거 인용). selectedOnly면 선정 파일일 때만. */
+    Optional<QaFile> findFileByPath(
+            @Param("analysisId") long analysisId,
+            @Param("path") String path,
+            @Param("selectedOnly") boolean selectedOnly);
+
     void insert(CodeQuestion question);
 
     /** 첫 질문은 자기 id를 대화 id로 (WP-15). */

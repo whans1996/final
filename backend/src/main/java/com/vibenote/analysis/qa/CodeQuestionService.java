@@ -13,6 +13,7 @@ import com.vibenote.common.page.PageResponse;
 import com.vibenote.llm.LlmBudgetExceededException;
 import com.vibenote.llm.LlmChatModel;
 import com.vibenote.llm.LlmStage;
+import com.vibenote.quiz.EvidenceLocator;
 import com.vibenote.quiz.QuizService;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,6 +42,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class CodeQuestionService {
 
     private static final Logger log = LoggerFactory.getLogger(CodeQuestionService.class);
+
+    /** 문항 근거 인용 앞뒤로 함께 붙일 줄 수 (FR-1c AC33) */
+    private static final int QUIZ_AROUND = 5;
 
     static final int QUESTION_MAX = 500;
     static final Set<String> PRESET_KEYS = Set.of("entry", "storage", "errors");
@@ -118,6 +122,8 @@ public class CodeQuestionService {
                 quiz == null && context != null && context.quizQuestionId() != null
                         ? context.withoutQuiz()
                         : context;
+        // 질문이 코드와 안 맞아도("힌트 주세요") 코치가 문항을 기준으로 답하게 문항 근거 줄을 고정 후보로 (Codex 리뷰)
+        if (quiz != null) addPin(pinned, quizChunk(analysisId, quiz, selectedOnly));
 
         CodeQuestion q =
                 saveService.begin(
@@ -314,8 +320,37 @@ public class CodeQuestionService {
      */
     private CodeChunk stepChunk(long analysisId, QaContext context, boolean selectedOnly) {
         if (context == null || context.flowUnitId() == null) return null;
-        int order = context.stepOrder() == null ? 1 : context.stepOrder();
-        return mapper.findStepRange(analysisId, context.flowUnitId(), order)
+        return stepChunk(analysisId, context.flowUnitId(), context.stepOrder(), selectedOnly);
+    }
+
+    /**
+     * 풀고 있는 문항의 근거 조각 (FR-1c AC33, Codex 리뷰). 흐름 확인 문항은 그 단계 줄, 아니면 근거 인용이 있는 줄 앞뒤. 근거가 없거나 파일을 볼 수
+     * 없으면 null.
+     */
+    private CodeChunk quizChunk(long analysisId, QaQuiz quiz, boolean selectedOnly) {
+        if (quiz.flowUnitId() != null) {
+            return stepChunk(analysisId, quiz.flowUnitId(), quiz.stepOrder(), selectedOnly);
+        }
+        if (quiz.evidencePath() == null) return null;
+        return mapper.findFileByPath(analysisId, quiz.evidencePath(), selectedOnly)
+                .map(
+                        f -> {
+                            EvidenceLocator.LineRange range =
+                                    EvidenceLocator.find(f.content(), quiz.evidenceQuote());
+                            return range == null
+                                    ? ChunkRetriever.pin(f, null, null)
+                                    : ChunkRetriever.pin(
+                                            f,
+                                            Math.max(1, range.start() - QUIZ_AROUND),
+                                            range.end() + QUIZ_AROUND);
+                        })
+                .orElse(null);
+    }
+
+    private CodeChunk stepChunk(
+            long analysisId, long flowUnitId, Integer stepOrder, boolean selectedOnly) {
+        int order = stepOrder == null ? 1 : stepOrder;
+        return mapper.findStepRange(analysisId, flowUnitId, order)
                 .flatMap(
                         step ->
                                 mapper.findFile(analysisId, step.fileId(), selectedOnly)

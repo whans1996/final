@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
 import CodeQaPanel from '@/components/analysis/CodeQaPanel.vue'
+import CodeQaCitations from '@/components/analysis/CodeQaCitations.vue'
 import * as analysesApi from '@/api/analyses'
 import { fetchAiUsage } from '@/api/aiUsage'
 import { apiError } from '@/views/__tests__/viewTestUtils'
@@ -855,5 +856,43 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     expect(conceptsApi.saveConceptNote).toHaveBeenCalledTimes(1)
     expect(conceptsApi.saveConceptNote.mock.lastCall[0]).toBe(16)
     expect(wrapper.text()).toContain('1장은 메모가 2000자를 넘어 저장하지 못했어요.')
+  })
+  it('FR-1c AC36 같은 카드를 두 답에서 연달아 저장해도 앞 요약이 사라지지 않게 차례로 붙인다 (Codex 리뷰)', async () => {
+    let stored = '내 메모'
+    conceptsApi.fetchConceptNote.mockImplementation(async () => ({
+      content: stored,
+      updatedAt: null,
+    }))
+    conceptsApi.saveConceptNote.mockImplementation(async (id, content) => {
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      stored = content
+      return { content, updatedAt: 'y' }
+    })
+    const testRouter = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }],
+    })
+    const turn = (question) => ({
+      ...answered,
+      question,
+      citations: [{ kind: 'CARD', conceptId: 15, ref: '트랜잭션' }],
+    })
+    const a = mount(CodeQaCitations, {
+      props: { turn: turn('첫 질문') },
+      global: { plugins: [testRouter] },
+    })
+    const b = mount(CodeQaCitations, {
+      props: { turn: turn('둘째 질문') },
+      global: { plugins: [testRouter] },
+    })
+
+    await Promise.all([
+      a.find('[data-action="save-note"]').trigger('click'),
+      b.find('[data-action="save-note"]').trigger('click'),
+    ])
+    await vi.waitFor(() => expect(conceptsApi.saveConceptNote).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(stored).toContain('둘째 질문'))
+    expect(stored).toContain('[AI에게 물은 것] 첫 질문')
+    expect(stored.startsWith('내 메모')).toBe(true)
   })
 })
