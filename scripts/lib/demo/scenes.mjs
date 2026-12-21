@@ -204,6 +204,44 @@ async function analysisHome(page) {
   }
 }
 
+/**
+ * 흐름 하나 (UX-8 AC40): 첫 흐름을 열어 읽기(단계 끝까지) → 확인 문제(모두 골라 제출) → 내 말로(글을 보내 첨삭 결과)까지 간다.
+ * 흐름 단원 화면이 아니면(스위치 꺼짐·흐름 없음) 하지 않는다. 시연(--demo) 장면 2는 사전 분석으로 가므로 아직 넣지 않았다 (REL-1 대본에서 정한다). 확인 문제 정답 여부는 보지 않는다 (mock 문항, 다음 단계로 넘어가는지만)
+ */
+async function flowUnitWalk(page) {
+  if (!(await page.locator('[data-section=flow-home]').count())) return;
+  // 전체 실행 FLOWS가 끝나 흐름 행이 나올 때까지 (고르는 중이면 3초 폴링)
+  await page.locator('[data-section=flow-home] [data-flow-unit]').first().waitFor({ timeout: 120_000 });
+  await page.locator('[data-flow-unit] [data-action=open-flow-unit]').first().click();
+  await page.waitForURL((url) => /^\d+$/.test(url.searchParams.get('flow') || ''));
+  const unit = page.locator('[data-section=flow-unit]');
+  // 읽기: 마지막 단계까지 넘기고 "다 읽었어요"
+  await unit.locator('[data-section=flow-read]').waitFor();
+  const readNext = unit.locator('[data-action=read-next]');
+  while (await readNext.count()) await readNext.click();
+  await unit.locator('[data-action=read-done]').click();
+  // 확인: 문항마다 첫 보기를 고르고 넘겨 제출한다
+  const check = unit.locator('[data-section=flow-check]');
+  await check.waitFor();
+  const oneNext = check.locator('[data-action=one-next]');
+  if (await oneNext.count()) {
+    for (let i = 0; i < 10 && !(await check.locator('[data-role=one-done]').count()); i++) {
+      const choice = check.locator('[data-choice]').first();
+      if ((await choice.count()) && (await oneNext.isDisabled())) await choice.click();
+      await oneNext.click();
+    }
+    await check.locator('[data-role=one-done]').waitFor();
+  }
+  // 내 말로: 단계 버튼으로 옮겨 글을 보내고 첨삭 결과를 기다린다
+  await unit.locator('[data-flow-stage=explain]').click();
+  const explain = unit.locator('[data-section=flow-explain]');
+  await explain.locator('[data-field=flow-explain-text]').fill(
+    '요청이 컨트롤러로 들어오면 서비스가 입력을 검사하고 저장소에 저장한 뒤 결과를 응답으로 돌려준다.',
+  );
+  await explain.locator('[data-action=send-flow-explain]').click();
+  await explain.locator('[data-section=flow-explain-result]').waitFor({ timeout: 60_000 });
+}
+
 /** @type {Array<{ no: number, name: string, timeoutMs: number, needs?: number[], run: (page, ctx) => Promise<void> }>} */
 export const SCENES = [
   {
@@ -227,6 +265,7 @@ export const SCENES = [
       await analyzeTeamRepo(page, ctx);
       await page.locator('[data-status=badge]', { hasText: '분석 완료' }).first().waitFor();
       await analysisHome(page);
+      await flowUnitWalk(page);
     },
   },
   {
