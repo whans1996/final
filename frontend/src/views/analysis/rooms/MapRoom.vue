@@ -150,6 +150,8 @@ function selectFile(fileId, lines = null) {
 }
 // FR-1d AC46: 선택 단원을 만들면 배우기 방 그 단원으로 간다 (만드는 중이면 단원 화면이 2초마다 기다린다)
 function onCustomUnitCreated({ unitId } = {}) {
+  // 방 사이에서 유지되는 흐름 목록을 바로 갱신하고, 만드는 중이면 끝날 때까지 따라간다 (AC48)
+  ctx.onFlowChanged()
   router.push(
     roomLink(analysis.value.id, 'LEARN', { ...keepRoomQuery(route.query), unitId: unitId ?? null }),
   )

@@ -179,10 +179,11 @@ describe('FlowUnitView 따라가기 스텝퍼 (FR-1d AC42·AC45)', () => {
     ])
   })
 
-  it('AC45 단계 문장은 "코드에서 확인", 왜? 줄은 "AI 설명", 근거가 약한 단계 문장은 표시 대신 추정', async () => {
+  it('AC45 파일·줄 위치는 "코드에서 확인", AI가 쓴 단계 문장과 왜? 줄은 "AI 설명" (PR #592 Codex)', async () => {
     const wrapper = await mountUnit({ stage: 'read' })
     const read = wrapper.get('[data-section="flow-read"]')
-    expect(read.get('[data-field="sentence"] [data-fact]').attributes('data-fact')).toBe('code')
+    expect(read.get('[data-field="step-where"] [data-fact]').attributes('data-fact')).toBe('code')
+    expect(read.get('[data-field="sentence"] [data-fact]').attributes('data-fact')).toBe('ai')
     expect(read.get('[data-field="why"] [data-fact]').attributes('data-fact')).toBe('ai')
   })
 })

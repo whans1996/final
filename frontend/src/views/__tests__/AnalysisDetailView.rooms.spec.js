@@ -358,4 +358,47 @@ describe('지도 방 선택 단원 (FR-1d AC46)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/analyses/42/learn/77?drawer=ask')
     wrapper.unmount()
   })
+  it('AC48 만들면 방 사이에서 유지되는 흐름 목록을 바로 다시 불러오고, 만드는 중이면 끝날 때까지 따라간다 (PR #592 Codex)', async () => {
+    const custom = (status) => ({
+      id: 77,
+      no: 101,
+      title: '내가 고른 코드',
+      oneLine: null,
+      method: 'CUSTOM',
+      path: 'src/A.java',
+      stepCount: 3,
+      grounded: true,
+      source: 'CUSTOM',
+      status,
+      nextStage: 'READ',
+    })
+    const list = (units) => ({
+      ui: 'FLOW_UNITS',
+      status: 'DONE',
+      summary: { total: 0, explained: 0 },
+      units,
+    })
+    analysesApi.createCustomFlowUnit.mockResolvedValue({ unitId: 77, status: 'PENDING' })
+    analysesApi.fetchFlowUnits
+      .mockResolvedValueOnce(list([]))
+      .mockResolvedValueOnce(list([custom('PENDING')]))
+      .mockResolvedValue(list([custom('DONE')]))
+    const { wrapper } = await mountDetail('/analyses/42/map?tab=files&file=101')
+    expect(analysesApi.fetchFlowUnits).toHaveBeenCalledTimes(1)
+
+    const picker = wrapper.get('[data-section="custom-unit"]')
+    await picker.get('[data-action="custom-add"]').trigger('click')
+    await picker.get('[data-action="custom-create"]').trigger('click')
+    await flushPromises()
+    expect(analysesApi.fetchFlowUnits).toHaveBeenCalledTimes(2)
+
+    await vi.advanceTimersByTimeAsync(3000)
+    await flushPromises()
+    expect(analysesApi.fetchFlowUnits).toHaveBeenCalledTimes(3)
+    // 다 만들어졌으니 더 부르지 않는다
+    await vi.advanceTimersByTimeAsync(9000)
+    await flushPromises()
+    expect(analysesApi.fetchFlowUnits).toHaveBeenCalledTimes(3)
+    wrapper.unmount()
+  })
 })

@@ -122,31 +122,32 @@ useHotkeys(
             data-field="sentence"
           >
             {{ step.sentence }}
-            <FactBadge
-              v-if="step.grounded !== false"
-              kind="code"
-              class="ms-2 align-middle font-normal"
-            />
+            <!-- 단계 문장은 AI가 쓴 설명이다 (grounded는 문장 속 이름이 코드에 있는지만 본다, PR #592 Codex) -->
+            <FactBadge kind="ai" class="ms-2 align-middle font-normal" />
           </p>
           <p v-if="step.why" class="m-0 text-sm wrap-anywhere" data-field="why">
             <span class="font-semibold">왜?</span> {{ step.why }}
             <FactBadge kind="ai" class="ms-2 align-middle" />
           </p>
-          <button
-            type="button"
-            class="self-start font-mono text-xs wrap-anywhere text-primary underline-offset-4 hover:underline"
-            :title="step.path"
-            data-action="step-file"
-            @click="
-              emit(
-                'select-file',
-                step.fileId,
-                highlight ? `${highlight.start}-${highlight.end}` : null,
-              )
-            "
-          >
-            {{ where }}
-          </button>
+          <p class="m-0 flex flex-wrap items-center gap-2" data-field="step-where">
+            <button
+              type="button"
+              class="font-mono text-xs wrap-anywhere text-primary underline-offset-4 hover:underline"
+              :title="step.path"
+              data-action="step-file"
+              @click="
+                emit(
+                  'select-file',
+                  step.fileId,
+                  highlight ? `${highlight.start}-${highlight.end}` : null,
+                )
+              "
+            >
+              {{ where }}
+            </button>
+            <!-- 파일·줄 위치와 아래 코드는 내 코드 그대로다 -->
+            <FactBadge kind="code" class="align-middle" />
+          </p>
           <p v-if="fileError" class="m-0 text-sm text-danger" role="alert">{{ fileError }}</p>
           <p v-else-if="content == null" class="m-0 text-sm text-text-muted">코드를 불러오는 중…</p>
           <CodeViewer
