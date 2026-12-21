@@ -174,14 +174,25 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 #scr-QuizFeedback .opt.ok{border:2px solid #1f1d2b;background:#a8ecd2}
 #scr-QuizFeedback .opt.off{opacity:.45}
 #scr-QuizFeedback .fb{border:2px solid #1f1d2b;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.6}
+#scr-InterviewHome .nextstep{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 14px;border:2px solid #1f1d2b;border-radius:999px;background:#ffd84d;box-shadow:2px 2px 0 #1f1d2b;font-size:13px;color:#1f1d2b;text-decoration:none;white-space:nowrap}
+#scr-InterviewHome .nextstep b{font-family:Jua,sans-serif;font-weight:400}
+#scr-InterviewHome .nextstep i{font-style:normal;background:#1f1d2b;color:#ffd84d;border-radius:999px;padding:2px 10px;font-weight:700}
+#scr-InterviewHome .fr{display:flex;align-items:center;gap:12px;padding:0 18px;height:68px;border-top:1px solid #e8e1d3;font-size:14px}
+#scr-InterviewHome .fr:first-child{border-top:none}
+#scr-InterviewHome .tool{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1.5px solid #e8e1d3;border-radius:18px;background:#fff;text-decoration:none;color:#1f1d2b;font-size:13px}
+#scr-InterviewHome .tool b{font-size:15px}
+#scr-LevelSwitch .lvchip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:2px solid #1f1d2b;border-radius:999px;background:#d9c9ff;font-family:Jua,sans-serif;font-size:14px;color:#1f1d2b}
+#scr-LevelSwitch .lvopt{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1.5px solid #e8e1d3;border-radius:16px;background:#fff;font-size:13px;line-height:1.55}
+#scr-LevelSwitch .lvopt b{font-size:15px;display:flex;align-items:center;gap:8px}
+#scr-LevelSwitch .lvopt.on{border:2px solid #1f1d2b;background:#fff3c9}
 </style>
 </head>
 <body class="sheet">
 <header class="top">
-<h1>왜이코드 FR-1 화면 시안 (16장)</h1>
+<h1>왜이코드 FR-1 화면 시안 (18장)</h1>
 <div>정본은 <code>docs/specs/FR-1-ui.md</code>(UX-11)입니다. 시안과 정본이 다르면 <b>정본이 우선</b>합니다. 시안은 멈춘 그림이며, 움직임은 정본 1절 원칙 3과 4·5절 부품별 "움직임"에 있습니다. 색·간격은 실제 토큰(<code>main.css</code>)으로 옮깁니다. 데이터(studymate 등)는 예시입니다.</div>
 <div>버튼·링크를 누르면 다른 화면으로 이동합니다. 사람이 훑어보고 댓글을 다는 원본 캔버스: https://claude.ai/artifact/7CQXgGSAGTnzAS7LkJDNzG</div>
-<nav class="idx" aria-label="화면 목록"><a href="#scr-Main">① 한눈에 방 (분석 첫 화면)</a><a href="#scr-Wait">② 분석 대기 — 첫 결과 먼저 + 예측</a><a href="#scr-Map">③ 지도 방 — 렌즈·줌·노드 배지</a><a href="#scr-Learn">④ 배우기 방 — 따라가기 스텝퍼</a><a href="#scr-Drawer">⑤ 옆 서랍 — AI에게 묻기(힌트 모드)</a><a href="#scr-Talk">⑥ 말하기 방 — 근거 대조·루브릭</a><a href="#scr-Visuals">⑦ 글 → 그림 도식 부품 (작업 5)</a><a href="#scr-Welcome">⑧ 가입 직후 3질문</a><a href="#scr-Dashboard">⑨ 대시보드 — n/5 + 말풍선 도움말</a><a href="#scr-Team">⑩ 팀 — 히트맵·내 레이더·작성×이해</a><a href="#scr-MobileOverview">⑪ 375 한눈에</a><a href="#scr-MobileLearn">⑫ 375 배우기</a><a href="#scr-MapSeq">⑭ 지도 — 순서도 보기 (AppMap·Sourcetrail 참고)</a><a href="#scr-LearnPath">⑮ 배우기 — 흐름 길 (Duolingo 경로 참고)</a><a href="#scr-QuizFeedback">⑯ 확인 문제 피드백 (Brilliant·Execute Program 참고)</a><a href="#scr-buddy">⑬ 도트 길잡이</a></nav>
+<nav class="idx" aria-label="화면 목록"><a href="#scr-Main">① 한눈에 방 (분석 첫 화면)</a><a href="#scr-Wait">② 분석 대기 — 첫 결과 먼저 + 예측</a><a href="#scr-Map">③ 지도 방 — 렌즈·줌·노드 배지</a><a href="#scr-Learn">④ 배우기 방 — 따라가기 스텝퍼</a><a href="#scr-Drawer">⑤ 옆 서랍 — AI에게 묻기(힌트 모드)</a><a href="#scr-Talk">⑥ 말하기 방 — 근거 대조·루브릭</a><a href="#scr-Visuals">⑦ 글 → 그림 도식 부품 (작업 5)</a><a href="#scr-Welcome">⑧ 가입 직후 3질문</a><a href="#scr-Dashboard">⑨ 대시보드 — n/5 + 말풍선 도움말</a><a href="#scr-Team">⑩ 팀 — 히트맵·내 레이더·작성×이해</a><a href="#scr-MobileOverview">⑪ 375 한눈에</a><a href="#scr-MobileLearn">⑫ 375 배우기</a><a href="#scr-MapSeq">⑭ 지도 — 순서도 보기 (AppMap·Sourcetrail 참고)</a><a href="#scr-LearnPath">⑮ 배우기 — 흐름 길 (Duolingo 경로 참고)</a><a href="#scr-QuizFeedback">⑯ 확인 문제 피드백 (Brilliant·Execute Program 참고)</a><a href="#scr-InterviewHome">⑰ 면접 준비 첫 화면 — 흐름별 준비 상태 + 이어 하기</a><a href="#scr-LevelSwitch">⑱ 수준 이름표 — 방 머리에서 바로 바꾸기</a><a href="#scr-buddy">⑬ 도트 길잡이</a></nav>
 </header>
 <section class="shot" id="scr-Main" aria-label="① 한눈에 방 (분석 첫 화면)">
 <h2 class="cap">① 한눈에 방 (분석 첫 화면)</h2>
@@ -1062,6 +1073,90 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
       <span class="sp"></span>
       <div style="display: flex; align-items: center; gap: 12px"><a class="btn sm y" href="#scr-QuizFeedback">다음 문제 →</a><a class="lnk" href="#scr-Drawer">AI에게 묻기</a></div>
     </section>
+  </div>
+</div></div>
+</section>
+<section class="shot" id="scr-InterviewHome" aria-label="⑰ 면접 준비 첫 화면 — 흐름별 준비 상태 + 이어 하기">
+<h2 class="cap">⑰ 면접 준비 첫 화면 — 흐름별 준비 상태 + 이어 하기</h2>
+<div class="frame" style="width:1366px;height:768px"><div class="scr">
+  <header class="hdr">
+    <span class="logo"><b>Way</b>Code</span>
+    <span class="crumb">면접 준비</span>
+    <span class="sp"></span>
+    <a class="nextstep" href="#scr-Drawer" aria-label="다음 한 걸음: studymate 흐름 02 스터디 만들기 확인 문제 2번 이어 하기"><b>다음 한 걸음</b><span>studymate · 02 스터디 만들기 · 확인 문제 2/3</span><i>이어 하기 →</i></a>
+    <span class="sp"></span>
+    <span class="av" aria-label="내 계정">새</span>
+  </header>
+  <div class="body">
+    <nav class="nav64" aria-label="메뉴"><span aria-label="내 프로젝트"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"></path></svg></span><span class="on" aria-label="면접 준비"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></span></nav>
+    <main class="main" style="padding: 24px 40px; gap: 14px">
+      <div class="rhead"><div><h1>면접 준비</h1><p>흐름을 설명할 수 있을수록 근거를 든 답이 쉬워져요</p></div><span class="sp"></span><div class="tabs"><span class="on">studymate</span><span>spring-boot-starter</span></div></div>
+      <div style="display: flex; gap: 28px; font-size: 15px; padding: 0 4px"><span>준비된 흐름 <b class="mono" style="font-size: 16px">2 / 5</b></span><span>답한 질문 <b class="mono" style="font-size: 16px">4</b></span><span>최근 점수 <b class="mono" style="font-size: 16px">72</b> <span class="lbl">지난번 64</span></span><span>면접일 <b class="mono" style="font-size: 16px">D-3</b></span></div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; flex: 1; min-height: 0">
+        <section class="card" aria-labelledby="InterviewHome-ih-flows" style="padding: 8px 6px">
+          <h2 id="InterviewHome-ih-flows" class="h2" style="font-size: 16px; padding: 8px 18px 6px">흐름별 준비 상태</h2>
+          <div class="fr"><span class="num">01</span><b style="width: 150px">로그인 (JWT)</b><span class="tag m">✓ 설명 통과</span><span class="mut">질문 3개 · 2개 답함</span><span class="sp"></span><a class="btn sm y" href="#scr-Talk">연습하기</a></div>
+          <div class="fr"><span class="num">02</span><b style="width: 150px">스터디 만들기</b><span class="tag m">✓ 설명 통과</span><span class="mut">질문 3개 · 아직 안 답함</span><span class="sp"></span><a class="btn sm y" href="#scr-Talk">연습하기</a></div>
+          <div class="fr"><span class="num">03</span><b style="width: 150px">참여 신청</b><span class="tag p">진행 중 2/4</span><span class="mut">설명을 먼저 하면 답이 쉬워져요</span><span class="sp"></span><a class="btn sm" href="#scr-Learn">이어 배우기</a><a class="lnk" href="#scr-Talk">질문 미리 보기</a></div>
+          <div class="fr"><span class="num">04</span><b style="width: 150px">댓글 달기</b><span class="tag">안 함</span><span class="mut">질문 3개 · 잠기지 않았어요</span><span class="sp"></span><a class="btn sm" href="#scr-LearnPath">배우기부터</a><a class="lnk" href="#scr-Talk">질문 미리 보기</a></div>
+          <div class="fr"><span class="num">05</span><b style="width: 150px">내 스터디 목록</b><span class="tag">안 함</span><span class="mut">질문 2개</span><span class="sp"></span><a class="btn sm" href="#scr-LearnPath">배우기부터</a><a class="lnk" href="#scr-Talk">질문 미리 보기</a></div>
+        </section>
+        <aside style="display: flex; flex-direction: column; gap: 10px" aria-label="면접 직전 도구">
+          <span class="lbl">면접 직전에</span>
+          <a class="tool" href="#scr-Talk"><b>1분 프로젝트 소개</b><span class="mut">흐름 5개를 1분으로 묶어 말하기</span></a>
+          <a class="tool" href="#scr-Talk"><b>자소서 3방향 점검</b><span class="mut">자소서 ↔ 코드 ↔ 내 답이 같은 이야기인지</span></a>
+          <a class="tool" href="#scr-Talk"><b>채용 공고 대조</b><span class="mut">요구 스킬 → 내 코드 근거 → 빈칸 카드</span></a>
+          <a class="tool" href="#scr-Dashboard"><b>면접일까지 복습 길</b><span class="mut">D-3 · 오늘 3장</span></a>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div></div>
+</section>
+<section class="shot" id="scr-LevelSwitch" aria-label="⑱ 수준 이름표 — 방 머리에서 바로 바꾸기">
+<h2 class="cap">⑱ 수준 이름표 — 방 머리에서 바로 바꾸기</h2>
+<div class="frame" style="width:1366px;height:768px"><div class="scr">
+  <header class="hdr">
+    <span class="logo"><b>Way</b>Code</span>
+    <span class="crumb">내 프로젝트 › studymate › 배우기 › 02 스터디 만들기</span>
+    <span class="sp"></span>
+    <a class="btn sm" href="#scr-Drawer"><svg viewBox="0 -1 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg>물어보기</a>
+    <span class="av" aria-label="내 계정">새</span>
+  </header>
+  <div class="body">
+    <nav class="nav64" aria-label="메뉴"><span class="on" aria-label="내 프로젝트"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"></path></svg></span></nav>
+    <aside class="jr" aria-label="여정 막대">
+      <span class="ttl">ONE WAY</span>
+      <div class="proj">studymate</div>
+      <a class="room done" href="#scr-Main"><span class="dot">✓</span>한눈에<span class="st">끝남</span></a>
+      <span class="line" style="border-left-style: solid"></span>
+      <a class="room done" href="#scr-Map"><span class="dot">✓</span>지도<span class="st">끝남</span></a>
+      <span class="line" style="border-left-style: solid"></span>
+      <a class="room now" href="#scr-Learn" aria-current="page"><span class="pin">지금 여기예요!</span><span class="dot">3</span>배우기<span class="st">1/5 설명</span></a>
+      <span class="line"></span>
+      <a class="room" href="#scr-Talk"><span class="dot">4</span>말하기<span class="st">답 0개</span></a>
+    </aside>
+    <main class="main" style="gap: 14px; position: relative">
+      <div class="rhead">
+        <div><span class="lbl">흐름 02 · 단계 3 / 4</span><h1>스터디 만들기</h1></div>
+        <span class="sp"></span>
+        <button class="lvchip" aria-haspopup="dialog" aria-expanded="true">설명 수준 · 주니어 ▾</button>
+      </div>
+      <div class="code" style="max-width: 530px"><div class="l on"><i>57</i><span class="k2">@Transactional</span></div><div class="l on"><i>58</i><span><span class="k1">public</span> Long create(...) {</span></div><div class="l on"><i>60</i><span>  studyMapper.insert(study);</span></div><div class="l on"><i>61</i><span>  studyMapper.addMember(...);</span></div></div>
+      <div class="card flat" style="max-width: 530px; display: flex; flex-direction: column; gap: 8px; padding: 16px 20px">
+        <div style="display: flex; align-items: center; gap: 8px"><b>지금 설명 (주니어)</b><span class="sp"></span><span class="ai">□ AI 설명</span></div>
+        <span style="font-size: 15px; line-height: 1.6">StudyService.create()가 insert와 addMember를 한 @Transactional 안에서 불러요. 둘 중 하나라도 예외가 나면 둘 다 되돌려져요.</span>
+      </div>
+      <div class="card flat" style="max-width: 530px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 14px; background: #f2fcf7"><span class="tag m">바꾼 뒤</span><span>"입문으로 다시 만드는 중… 약 1분" → 끝나면 이 자리 설명이 바뀌어요</span></div>
+      <section role="dialog" aria-labelledby="LevelSwitch-lv-title" style="position: absolute; top: 76px; right: 32px; width: 400px; background: #fff; border: 2px solid #1f1d2b; border-radius: 24px; box-shadow: 4px 4px 0 #1f1d2b; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center"><b id="LevelSwitch-lv-title" style="font-size: 16px">설명 수준 바꾸기</b><span class="sp"></span><span class="lbl">이 분석에만</span></div>
+        <span class="lbl">같은 57~61줄을 이렇게 설명해요</span>
+        <div class="lvopt" role="radio" aria-checked="false"><b>입문</b><span>"주문서 두 장을 한 봉투에 넣는 것처럼, 둘 다 들어가거나 둘 다 안 들어가요."</span><span class="mut">비유 하나 · 용어는 괄호로 풀어 씀</span></div>
+        <div class="lvopt on" role="radio" aria-checked="true"><b>주니어 <span class="tag y" style="font-size: 11px">지금</span></b><span>"create()가 두 매퍼 호출을 한 @Transactional로 묶어요."</span><span class="mut">클래스·메서드 이름 · 호출 순서</span></div>
+        <div class="lvopt" role="radio" aria-checked="false"><b>시니어</b><span>"트랜잭션 경계를 서비스에 둬서 컨트롤러가 단순해졌지만, 긴 작업이 들어오면 락이 길어져요."</span><span class="mut">설계 의도 · 대안 · 위험</span></div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px"><button class="btn sm y">입문으로 다시 만들기</button><a class="lnk" href="#scr-Dashboard">기본 수준은 설정에서</a></div>
+      </section>
+    </main>
   </div>
 </div></div>
 </section>
