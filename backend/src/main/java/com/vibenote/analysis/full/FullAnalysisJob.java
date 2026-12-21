@@ -151,6 +151,8 @@ public class FullAnalysisJob {
             return;
         }
         Run run = new Run(analysisId, attempt, null);
+        // 다시 채우기가 앞 실행의 끝난 FLOWS를 남겼으면 흐름 단원을 다시 만들지 않는다 (FullRunService#restartPhases)
+        PhaseProgress keptFlows = doneFlows(analysisId);
         try {
             Analysis analysis = analysisService.findForPipeline(analysisId);
             List<FullRunFile> files = mapper.findFiles(analysisId);
@@ -170,7 +172,9 @@ public class FullAnalysisJob {
             } else if (!run.budgetOut.get()) {
                 run.set(FullRunPhase.ROUTE, "SKIPPED", 0, 0, 0);
             }
-            if (!run.budgetOut.get() && properties.flows()) {
+            if (keptFlows != null) {
+                run.put(keptFlows);
+            } else if (!run.budgetOut.get() && properties.flows()) {
                 flows(run, ctx, analysis, files);
             } else if (!run.budgetOut.get()) {
                 run.set(FullRunPhase.FLOWS, "SKIPPED", 0, 0, 0);
@@ -556,6 +560,20 @@ public class FullAnalysisJob {
     }
 
     // ── FLOWS (UX-8a AC1~AC8·AC17) ──
+
+    /** 실행 행에 저장된 FLOWS가 DONE이면 그 진행, 아니면 null. 첫 실행·다시 채우기 모두 실행 행은 이 실행이 쓴 단계 JSON이다. */
+    private PhaseProgress doneFlows(long analysisId) {
+        return mapper
+                .findRun(analysisId)
+                .map(FullRunRow::phases)
+                .map(FullRunJson::phases)
+                .orElse(List.of())
+                .stream()
+                .filter(p -> FullRunPhase.FLOWS.name().equals(p.phase()))
+                .filter(p -> "DONE".equals(p.status()))
+                .findFirst()
+                .orElse(null);
+    }
 
     /**
      * 저장된 요청 경로에서 흐름 단원을 코드로 고르고(AC1~AC3) {@code flow_unit} 한 번으로 이름·문항·질문을 받아(AC4·AC5) 저장한다. 고를
@@ -958,6 +976,10 @@ public class FullAnalysisJob {
             }
             stopped.set(true);
             return false;
+        }
+
+        synchronized void put(PhaseProgress progress) {
+            phases.put(FullRunPhase.valueOf(progress.phase()), progress);
         }
 
         synchronized void set(FullRunPhase phase, String status, int done, int total, int failed) {

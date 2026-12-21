@@ -57,6 +57,28 @@ public class FullRunService {
                 Arrays.stream(FullRunPhase.values()).map(PhaseProgress::pending).toList());
     }
 
+    /**
+     * 다시 채우기의 단계 JSON: 모두 PENDING이되, 앞 실행의 FLOWS가 DONE이면 그 진행을 그대로 둔다. FLOWS가 다시 돌면 흐름 행을 지우고 새로
+     * 만들어 FLOW 문항·풀이·면접 답·읽음이 CASCADE로 사라지기 때문이다 (UX-8a AC4 "경로를 다시 만들어도 단원은 그대로", spec 4절). 흐름만 다시
+     * 만들기는 {@link #restartFlows}(PARTIAL·없음일 때만)다.
+     */
+    String restartPhases(long analysisId) {
+        Optional<PhaseProgress> doneFlows =
+                mapper.findRun(analysisId).map(FullRunRow::phases).map(FullRunJson::phases).stream()
+                        .flatMap(List::stream)
+                        .filter(p -> FullRunPhase.FLOWS.name().equals(p.phase()))
+                        .filter(p -> "DONE".equals(p.status()))
+                        .findFirst();
+        return FullRunJson.write(
+                Arrays.stream(FullRunPhase.values())
+                        .map(
+                                p ->
+                                        p == FullRunPhase.FLOWS && doneFlows.isPresent()
+                                                ? doneFlows.get()
+                                                : PhaseProgress.pending(p))
+                        .toList());
+    }
+
     /** AC4: 볼 수 있으면 누구나. 토큰 수는 주인에게만. */
     public FullRunResponse get(AnalysisViewer viewer, long analysisId) {
         AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
@@ -79,7 +101,7 @@ public class FullRunService {
         int attempt;
         if (mapper.insertRun(analysisId, initialPhases(), now) == 1) {
             attempt = 1;
-        } else if (mapper.restartRun(analysisId, initialPhases(), now) == 1) {
+        } else if (mapper.restartRun(analysisId, restartPhases(analysisId), now) == 1) {
             attempt = mapper.findRun(analysisId).map(FullRunRow::attempts).orElseThrow();
         } else {
             throw new BusinessException(ErrorCode.ANALYSIS_034);

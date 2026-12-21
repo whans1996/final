@@ -34,12 +34,12 @@
         </constructor>
     </resultMap>
 
-    <!-- 주인이 숨긴 문항은 뺀다 (WP-7b AC19, #415) -->
+    <!-- 주인이 숨긴 문항은 뺀다 (WP-7b AC19, #415). 흐름 확인 문항(FLOW)은 선별 밖 단계 코드가 실릴 수 있어 비회원 체험에서 뺀다 (UX-8a AC11) -->
     <select id="findQuizQuestions" resultMap="sampleQuestion">
         SELECT qq.id, qq.question, qq.choices, qq.answer_index, qq.explanation, qq.concept_id, qq.type, qq.code
         FROM analyses a
         JOIN quizzes q ON q.analysis_id = a.id
-        JOIN quiz_questions qq ON qq.quiz_id = q.id AND qq.hidden_at IS NULL
+        JOIN quiz_questions qq ON qq.quiz_id = q.id AND qq.hidden_at IS NULL AND qq.origin &lt;&gt; 'FLOW'
         WHERE a.id = #{analysisId} AND a.quiz_status = 'READY' AND <include refid="showable"/>
         ORDER BY qq.id
     </select>

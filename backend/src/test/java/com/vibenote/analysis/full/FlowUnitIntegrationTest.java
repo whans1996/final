@@ -475,6 +475,82 @@ class FlowUnitIntegrationTest extends IntegrationTestBase {
                 .isEqualTo(3);
     }
 
+    @Test
+    void AC4_전체_실행을_다시_채워도_끝난_흐름_단원과_읽음은_그대로다() throws Exception {
+        long me = user("ac4r");
+        long id = sample(me, false, true);
+        runNow(id);
+        long unitId = unitId(id);
+        perform(
+                        put("/api/analyses/{id}/flow-units/{u}/read", id, unitId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"read\":true}"),
+                        me)
+                .andExpect(status().isOk());
+        // EXPLAIN 묶음 하나가 실패한 것처럼 실행을 PARTIAL로 두면 다시 채우기가 열린다
+        jdbc.update("UPDATE analysis_full_runs SET status = 'PARTIAL' WHERE analysis_id = ?", id);
+
+        perform(post("/api/analyses/{id}/full-run", id), me).andExpect(status().isAccepted());
+        waitUntil(
+                "SELECT COUNT(*) FROM analysis_full_runs WHERE analysis_id = ? AND attempts = 2"
+                        + " AND status NOT IN ('PENDING', 'RUNNING')",
+                id);
+
+        // 흐름 행을 지우면 FLOW 문항·풀이·면접 답·읽음이 CASCADE로 사라진다 (spec 4절)
+        assertThat(unitId(id)).isEqualTo(unitId);
+        assertThat(phase(id, FullRunPhase.FLOWS).status()).isEqualTo("DONE");
+        assertThat(phase(id, FullRunPhase.FLOWS).total()).isEqualTo(1);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM quiz_questions WHERE flow_unit_id = ?",
+                                Integer.class,
+                                unitId))
+                .isEqualTo(3);
+        perform(get("/api/analyses/{id}/flow-units/{u}", id, unitId), me)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.progress.read").value(true));
+    }
+
+    @Test
+    void AC14_흐름_문항을_기존_풀이_API로_일부_제출하면_결과에_단계가_붙고_확인이_끝난다() throws Exception {
+        long me = user("ac14");
+        long id = sample(me, false, true);
+        runNow(id);
+        long unitId = unitId(id);
+        long quizId =
+                jdbc.queryForObject("SELECT id FROM quizzes WHERE analysis_id = ?", Long.class, id);
+        List<Map<String, Object>> questions =
+                jdbc.queryForList(
+                        "SELECT id, answer_index, step_order FROM quiz_questions WHERE flow_unit_id"
+                                + " = ? ORDER BY id",
+                        unitId);
+        StringBuilder answers = new StringBuilder();
+        for (Map<String, Object> q : questions) {
+            answers.append(answers.isEmpty() ? "" : ",")
+                    .append("{\"questionId\":")
+                    .append(q.get("id"))
+                    .append(",\"selectedIndex\":")
+                    .append(q.get("answer_index"))
+                    .append('}');
+        }
+
+        perform(
+                        post("/api/quizzes/{quizId}/attempts", quizId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"partial\":true,\"answers\":[" + answers + "]}"),
+                        me)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.results.length()").value(3))
+                .andExpect(jsonPath("$.results[0].flowUnitId").value(unitId))
+                .andExpect(
+                        jsonPath("$.results[0].stepOrder")
+                                .value(((Number) questions.get(0).get("step_order")).intValue()));
+
+        perform(get("/api/analyses/{id}/flow-units/{u}", id, unitId), me)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.progress.checked").value(true));
+    }
+
     // ── AC15·AC16 흐름 내 말로 설명 ──
 
     @Test

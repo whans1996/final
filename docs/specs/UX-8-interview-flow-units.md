@@ -190,7 +190,7 @@
 }
 ```
 
-- `ui`: `FLOW_UNITS` | `CLASSIC`(스위치 꺼짐). `status`: `OFF`(전체 실행 꺼짐) · `PENDING` · `RUNNING` · `DONE` · `PARTIAL` · `NONE`(고를 흐름 0개). 실행 행이 아직 없으면 분석 DONE은 `OFF`, 진행 중은 `PENDING`이고, UX-8 전에 끝난 실행(FLOWS 안 돎)은 흐름이 있으면 `PARTIAL`, 없으면 `NONE`이다(11절). 단계의 `sentence`·`why`·`symbol`·`startLine`·`endLine`은 null일 수 있다. `nextStage`: `READ` · `CHECK` · `EXPLAIN` · `INTERVIEW` · `DONE`. 비회원은 `progress`가 모두 false·0
+- `ui`: `FLOW_UNITS` | `CLASSIC`(스위치 꺼짐). `status`: `OFF`(전체 실행 꺼짐) · `PENDING` · `RUNNING` · `DONE` · `PARTIAL` · `NONE`(고를 흐름 0개). 실행 행이 아직 없으면 분석 DONE은 `OFF`, 진행 중은 `PENDING`이고, UX-8 전에 끝난 실행(FLOWS 안 돎)은 흐름이 있으면 `PARTIAL`, 없으면 `NONE`이다(11절). 흐름의 `oneLine`(`flow_unit` 실패, AC5)과 단계의 `sentence`·`why`·`symbol`·`startLine`·`endLine`은 null일 수 있다. `nextStage`: `READ` · `CHECK` · `EXPLAIN` · `INTERVIEW` · `DONE`. 비회원은 `progress`가 모두 false·0
 - 에러: 404 `ANALYSIS_404`(없음·볼 수 없음)
 
 ### 3.2 `POST /api/analyses/{id}/flow-units`
@@ -329,6 +329,7 @@
   - `analysis_files` + `explain_source VARCHAR(10) NULL`: EXPLAIN이 만든 해설이면 `FULL_RUN`(3.8절 `explanationSource`). 요청 시 설명 상태(`explain_status`)와 섞지 않으려고 따로 둔다 (12-21 구현 때 더함)
   - 전체 실행 단계(`FLOWS`·`EXPLAIN`)는 `analysis_full_runs.phases` JSON 키라 DDL 없음. EXPLAIN 해설은 F-28b 파일 해설 저장 그대로
   - 분석 삭제(soft delete)는 흐름 단원 행을 지우지 않고 `steps`·`one_line`만 비운다(요청 경로처럼). 행을 지우면 FLOW 문항과 그 풀이 기록이 CASCADE로 사라져 정답률 집계가 바뀐다. 흐름 내 말로 설명은 파일 단위와 같이 글·결과만 지운다
+  - 전체 실행 다시 채우기(AX-1 `POST /full-run`)는 앞 실행의 FLOWS가 `DONE`이면 그 단계를 그대로 두고 흐름 단원을 다시 만들지 않는다(AC4 "경로를 다시 만들어도 단원은 그대로", 위와 같은 CASCADE 이유. 12-21 리뷰 반영). 흐름 단원을 지우고 새로 만드는 것은 FLOWS가 `PARTIAL`·없음일 때 주인이 `POST /flow-units`(AC10)를 부를 때뿐이고, 이때 그 분석의 흐름 문항 풀이·면접 답·읽음은 사라진다
 - 산출물: `03-ERD`·`Schema.sql`(`export-schema.mjs`)을 A 레인 PR에서 고친다
 
 ## 5. 프론트엔드
@@ -451,7 +452,7 @@
 
 | # | 질문 | 상태 | 추천 |
 |---|---|---|---|
-| Q5 | 6절 `flow_unit` 캐시(같은 저장소 다시 분석 때 재사용)를 이번 PR에 넣을까 | **결정 필요** (이번 PR에는 없음) | 후속 이슈로 미룬다: 분석당 1회(gpt-4.1, 약 3만 토큰 ≈ $0.08)라 절약이 작고, 캐시 표·키 계산이 더해져 12/22 머지 일정이 밀린다 |
+| Q5 | 6절 `flow_unit` 캐시(같은 저장소 다시 분석 때 재사용)를 이번 PR에 넣을까 | **결정 필요** (이번 PR에는 없음, 후속 #566) | 후속 이슈로 미룬다: 분석당 1회(gpt-4.1, 약 3만 토큰 ≈ $0.08)라 절약이 작고, 캐시 표·키 계산이 더해져 12/22 머지 일정이 밀린다 |
 
 구현에서 정한 세부 (계약은 그대로):
 - 목록 `status`: 실행 행이 없으면 분석 DONE이면 `OFF`, 아니면 `PENDING`. 실행이 끝났는데 FLOWS가 돌지 않았으면(UX-8 전 실행) 흐름이 있으면 `PARTIAL`, 없으면 `NONE`(FE가 AC27 "흐름 만들기"를 보인다)
