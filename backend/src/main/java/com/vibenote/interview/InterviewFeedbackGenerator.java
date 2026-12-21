@@ -3,6 +3,7 @@ package com.vibenote.interview;
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.concept.AnalysisConceptService;
 import com.vibenote.analysis.domain.AnalysisDetail;
+import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.ExplainPrompts;
 import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.PromptTemplates;
@@ -11,10 +12,13 @@ import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -105,13 +109,34 @@ public class InterviewFeedbackGenerator {
         }
     }
 
+    /**
+     * 선별 파일 + 질문 근거 중 선별 밖 파일. 흐름 면접 질문(UX-8a AC17)은 흐름 단계의 선별 밖 파일을 근거로 들 수 있어, 선별 파일만 읽으면 근거 코드가
+     * 프롬프트에서 빠진다 (Codex 리뷰).
+     */
+    private List<AnalysisFile> evidenceFiles(InterviewQuestionRow question, long analysisId) {
+        List<AnalysisFile> files = new ArrayList<>(analysisService.findFiles(analysisId));
+        if (question.getEvidence() == null) {
+            return files;
+        }
+        Set<Long> have = new HashSet<>();
+        files.forEach(f -> have.add(f.getId()));
+        Set<Long> outside = new HashSet<>();
+        for (InterviewEvidence e : question.getEvidence()) {
+            if (!have.contains(e.fileId())) {
+                outside.add(e.fileId());
+            }
+        }
+        files.addAll(analysisService.findFilesByIds(analysisId, outside));
+        return files;
+    }
+
     private Optional<InterviewFeedbackParser.Parsed> call(
             InterviewAnswer answer, InterviewQuestionRow question, long analysisId) {
         AnalysisDetail analysis = analysisService.findDetailForPipeline(analysisId);
         InterviewFeedbackPrompts.Input input =
                 InterviewFeedbackPrompts.input(
                         question,
-                        analysisService.findFiles(analysisId),
+                        evidenceFiles(question, analysisId),
                         conceptService.findForQuiz(analysisId),
                         answer.getAnswer(),
                         answer.getFollowUpQuestion(),

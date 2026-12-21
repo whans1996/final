@@ -19,6 +19,7 @@ import com.vibenote.analysis.flow.FlowGenerator;
 import com.vibenote.analysis.flow.FlowGenerator.FlowSource;
 import com.vibenote.analysis.flow.FlowResult;
 import com.vibenote.analysis.full.DigestEvalProbe;
+import com.vibenote.analysis.full.FlowUnitEvalProbe;
 import com.vibenote.analysis.pipeline.AnalysisFailedException;
 import com.vibenote.analysis.pipeline.ImportanceRanker;
 import com.vibenote.analysis.pipeline.Layer;
@@ -77,7 +78,22 @@ final class EvalPipeline {
     private static final int DIGEST_MAX_CHARS = 6000;
 
     static final List<String> STAGES =
-            List.of("overview", "file", "flow", "concept", "quiz", "all", "digest");
+            List.of(
+                    "overview",
+                    "file",
+                    "flow",
+                    "concept",
+                    "quiz",
+                    "all",
+                    "digest",
+                    "flow_unit",
+                    "flow_self_explain");
+
+    /** 수준과 상관없이 한 번만 도는 단계 (AX-1 digest, UX-8a 흐름 단원). */
+    private static final Set<String> ONCE = Set.of("digest", "flow_unit", "flow_self_explain");
+
+    /** UX-8a AC22: 흐름 단원 수 상한 (앱 {@code analysis.flow-units.max}와 같다) */
+    private static final int FLOW_UNIT_MAX = 5;
 
     /** 단계 옵션 → 실제로 도는 단계. 흐름은 개요 요약·API가, 퀴즈는 개념이 필요하다. */
     private static final Map<String, Set<String>> RUNS =
@@ -89,7 +105,10 @@ final class EvalPipeline {
                     "quiz", Set.of("concept", "quiz"),
                     "all", Set.of("overview", "file", "flow", "concept", "quiz"),
                     // AX-1 AC45: 모든 파일 요약. 수준이 없어 한 번만 돈다 (all에 넣지 않는다: 호출 수가 파일 수에 비례)
-                    "digest", Set.of("digest"));
+                    "digest", Set.of("digest"),
+                    // UX-8a AC22: 흐름 단원(flow_unit 1회)과 흐름마다 내 말로 설명 첨삭(flow_self_explain)
+                    "flow_unit", Set.of("flow_unit"),
+                    "flow_self_explain", Set.of("flow_unit", "flow_self_explain"));
 
     /**
      * @param stage {@link #STAGES} 중 하나
@@ -104,9 +123,9 @@ final class EvalPipeline {
             }
         }
 
-        /** 수준과 상관없는 단계만 돈다 (AX-1 digest) */
+        /** 수준과 상관없는 단계만 돈다 (AX-1 digest, UX-8a 흐름 단원) */
         boolean digestOnly() {
-            return RUNS.get(stage).equals(Set.of("digest"));
+            return ONCE.containsAll(RUNS.get(stage));
         }
 
         boolean runs(String step) {
@@ -171,6 +190,19 @@ final class EvalPipeline {
                             DIGEST_MAX_CHARS,
                             options.batches());
         }
+        Map<String, Object> flowUnits = null;
+        if (options.runs("flow_unit")) {
+            llm.startLevel(options.levels().get(0));
+            flowUnits =
+                    FlowUnitEvalProbe.run(
+                            llm,
+                            baseIndex.stream().map(EvalPipeline::copy).toList(),
+                            fixture.name(),
+                            null,
+                            options.levels().get(0),
+                            FLOW_UNIT_MAX,
+                            options.runs("flow_self_explain"));
+        }
         for (Level level : options.digestOnly() ? List.<Level>of() : options.levels()) {
             llm.startLevel(level);
             // 파일 설명의 역할(role)이 개념 프롬프트에 들어가므로 수준끼리 섞이지 않게 수준마다 새로 만든다
@@ -197,6 +229,9 @@ final class EvalPipeline {
         report.put("results", results);
         if (digest != null) {
             report.put("digest", digest);
+        }
+        if (flowUnits != null) {
+            report.put("flowUnits", flowUnits);
         }
         report.put("units", units);
         report.put("totals", llm.totals());
@@ -591,6 +626,10 @@ final class EvalPipeline {
 
     /** 수준 하나의 예상 호출 수 × 수준 수. 형식 재시도·일시 오류 재전송은 빼고 센다. */
     private int expectedCalls(Options options, int selected, int apis) {
+        if (options.runs("flow_unit")) {
+            // flow_unit 1회 + 흐름마다 첨삭 1회 (흐름 수는 돌려 봐야 알아 상한으로 센다)
+            return 1 + (options.runs("flow_self_explain") ? FLOW_UNIT_MAX : 0);
+        }
         if (options.digestOnly()) {
             return Math.min(options.batches(), (indexed + DIGEST_BATCH - 1) / DIGEST_BATCH);
         }

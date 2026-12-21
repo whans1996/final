@@ -71,6 +71,16 @@ public class FullRunLauncher {
         }
     }
 
+    /** 흐름 단원만 다시 만드는 PENDING 실행을 실행기에 넣는다 (UX-8a AC10). 대기열이 가득 차면 FAILED로 둔다. */
+    void submitFlows(long analysisId, int attempt) {
+        try {
+            executor.execute(() -> job.runFlows(analysisId, attempt));
+        } catch (TaskRejectedException e) {
+            log.warn("분석 {} 흐름 단원 대기열이 가득 참", analysisId);
+            mapper.finish(analysisId, attempt, FullRunStatus.FAILED.name(), REJECTED, null, now());
+        }
+    }
+
     private LocalDateTime now() {
         return LocalDateTime.now(clock);
     }

@@ -56,7 +56,9 @@ import tools.jackson.databind.json.JsonMapper;
  *       datasets.json의 {@code DS-03-01} 또는 {@code DS-03})
  *   <li>{@code stage}: {@code overview}(개요) · {@code file}(개요 + 파일) · {@code flow}(개요 + 흐름) ·
  *       {@code concept}(개념) · {@code quiz}(개념 + 퀴즈) · {@code all}(다섯 단계) · {@code digest}(AX-1 모든
- *       파일 요약, 수준 없이 한 번. 이름 실존률·근거 줄 유효율·층 일치율·태그 준수율·스키마 적합률·추정 비율·파일당 토큰)
+ *       파일 요약, 수준 없이 한 번. 이름 실존률·근거 줄 유효율·층 일치율·태그 준수율·스키마 적합률·추정 비율·파일당 토큰) · {@code
+ *       flow_unit}(UX-8a 흐름 단원, 첫 수준으로 한 번. 스키마 적합률·이름 실존률·문항·예측 문항·질문 수) · {@code
+ *       flow_self_explain}(flow_unit + 흐름마다 코드가 만든 학습자 글 첨삭. 스키마 적합률·근거 줄 유효율·통과 수)
  *   <li>{@code level}: {@code beginner|junior|senior|all}
  *   <li>{@code batches}: 파일 설명 묶음 수 상한 (기본 전부)
  *   <li>{@code flows}: 수준마다 만드는 흐름 수, 탐지 순서 앞 N개 (기본 3)

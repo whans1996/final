@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["items", "feedback"],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["verdict", "quote", "comment", "stepOrder", "startLine", "endLine"],
+        "properties": {
+          "verdict": { "type": "string", "enum": ["CORRECT", "PARTIAL", "MISSING", "WRONG"] },
+          "quote": { "type": ["string", "null"] },
+          "comment": { "type": "string" },
+          "stepOrder": { "type": ["integer", "null"] },
+          "startLine": { "type": ["integer", "null"] },
+          "endLine": { "type": ["integer", "null"] }
+        }
+      }
+    },
+    "feedback": { "type": "string" }
+  }
+}

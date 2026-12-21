@@ -23,7 +23,14 @@ import tools.jackson.databind.json.JsonMapper;
 class FixtureProvenanceTest {
 
     static final List<String> AX_STAGES =
-            List.of("digest", "module", "route", "concept_expand", "file_self_explain");
+            List.of(
+                    "digest",
+                    "module",
+                    "route",
+                    "concept_expand",
+                    "file_self_explain",
+                    "flow_unit",
+                    "flow_self_explain");
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
     private static final Path MAIN = Path.of("src/main/resources");

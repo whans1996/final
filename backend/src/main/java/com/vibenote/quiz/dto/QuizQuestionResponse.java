@@ -31,15 +31,17 @@ public record QuizQuestionResponse(
                         description =
                                 "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
                         example = "MCQ",
-                        allowableValues = {"MCQ", "OX", "CODE_BLANK"})
+                        allowableValues = {"MCQ", "OX", "CODE_BLANK", "PREDICT_NEXT"})
                 QuestionType type,
         @Schema(description = "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null", nullable = true)
                 String code,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "PIPELINE(분석 퀴즈)·EXPANDED(전체 파일에서 더 찾은 문항, AX-1 AC29)",
+                        description =
+                                "PIPELINE(분석 퀴즈)·EXPANDED(전체 파일에서 더 찾은 문항, AX-1 AC29)·FLOW(흐름 확인"
+                                        + " 문항, UX-8a)",
                         example = "PIPELINE",
-                        allowableValues = {"PIPELINE", "EXPANDED"})
+                        allowableValues = {"PIPELINE", "EXPANDED", "FLOW"})
                 String origin,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
@@ -47,4 +49,14 @@ public record QuizQuestionResponse(
                         description =
                                 "근거 코드 위치 (AU-1 AC33, 풀기 전 \"이 코드 보기\"). 근거가 없거나 경로가 분석에 없거나"
                                         + " 분석을 열 수 없으면 null")
-                QuizEvidenceResponse evidence) {}
+                QuizEvidenceResponse evidence,
+        @Schema(
+                        nullable = true,
+                        description = "흐름 확인 문항이면 그 흐름 ID (UX-8a). 그 밖에는 null",
+                        example = "42")
+                Long flowUnitId,
+        @Schema(
+                        nullable = true,
+                        description = "틀리면 돌아갈 흐름 단계 순서 (UX-8a). 그 밖에는 null",
+                        example = "2")
+                Integer stepOrder) {}

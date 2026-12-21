@@ -240,15 +240,16 @@ public class InterviewAnswerService {
         if (interview.isEmpty()) {
             throw new BusinessException(ErrorCode.INTERVIEW_404);
         }
-        // #473: FAILED여도 지금 묶음에는 답할 수 있다 (다시 만드는 중 PENDING만 막는다)
-        if (interview.get().getStatus() == InterviewStatus.PENDING) {
-            throw new BusinessException(ErrorCode.INTERVIEW_001);
-        }
         // #460: 보관한 묶음 질문에는 답하지 않는다 (지금 묶음만)
-        if (mapper.findQuestion(target.questionId())
-                .filter(q -> q.getArchivedAt() == null)
-                .isEmpty()) {
-            throw new BusinessException(ErrorCode.INTERVIEW_404);
+        InterviewQuestionRow question =
+                mapper.findQuestion(target.questionId())
+                        .filter(q -> q.getArchivedAt() == null)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
+        // #473: FAILED여도 지금 묶음에는 답할 수 있다 (다시 만드는 중 PENDING만 막는다).
+        // UX-8a AC18: 흐름 질문은 다시 만들기가 바꾸지 않으므로 PENDING이어도 답할 수 있다
+        if (interview.get().getStatus() == InterviewStatus.PENDING
+                && question.getFlowUnitId() == null) {
+            throw new BusinessException(ErrorCode.INTERVIEW_001);
         }
     }
 
