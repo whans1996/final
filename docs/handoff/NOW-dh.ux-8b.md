@@ -2,29 +2,29 @@
 
 > 레인 `ux-8b`(worktree `.claude/worktrees/ux-8b`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-21 10:51 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/UX-8b-flow-units-ui
+갱신: 2026-12-21 13:27 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/UX-8b-flow-units-ui
 
 ## 현재 기능
 
-**UX-8b** 흐름 단원 화면 FE · 브랜치 `feature/UX-8b-flow-units-ui` (push됨, PR 전) · 레인 `ux-8b` (BE :8083 · FE :5176, DB `vibenote_ux_8b`) · spec `docs/specs/UX-8-interview-flow-units.md` AC23~AC40 (APPROVED) · 12/22 밤 머지 목표
+**UX-8b** 흐름 단원 화면 FE · 브랜치 `feature/UX-8b-flow-units-ui` (PR 전) · 레인 `ux-8b` (BE :8083 · FE :5176, DB `vibenote_ux_8b`, local,demo로 띄움) · spec `docs/specs/UX-8-interview-flow-units.md` AC23~AC40 (APPROVED) · 12/22 밤 머지 목표
 
 ## 진행
-- ✅ AC23~AC38 코드·테스트 (bd51ec1e), AC40 일부 (9c8db4a3: 시연 장면 2가 흐름 목록 또는 탭 화면을 기다림), 06-화면설계서 UX-8b 절
-- ✅ 12-21 dh-ssafy: develop 합침(#560 퀴즈 실패 이유 `:fail-reason` 충돌 1건 해결), FE 분석·퀴즈·면접 테스트 55파일 794개 통과
-- ✅ 12-21 contract-checker: spec 3절(UX-8a 브랜치 보정본) ↔ UX-8a `openapi.json` ↔ `src/api/analyses.js` 흐름 6함수 **어긋남 0건**. 3.8 필드·X-Share-Token·null 단계 필드 모두 맞음. JSDoc 에러 코드만 보강. POST 202 뒤 BE가 실행 행을 PENDING으로 바꿔 FE 폴링이 이어짐을 확인
+- ✅ AC23~AC38 코드·테스트, 06-화면설계서 UX-8b 절. UX-8a(#568)·UX-8c(#567) develop 머지 → 자동 합침(a3743eab)
+- ✅ AC38 journeyNext mock 제거, 실제 C 규칙으로 통과 (eae19a40). FE 분석·퀴즈·면접·utils 99파일 1234개 통과
+- ✅ AC40: `scripts/lib/demo/scenes.mjs` 장면 2 끝 `flowUnitWalk`(첫 흐름 읽기 → 확인 제출 → 내 말로 첨삭 결과) (8c43c036). `node scripts/demo.mjs --ci` 6장면 통과
+- ✅ PREDICT_NEXT: QuizQuestion·WrongNoteItem이 코드 칸 표시(AC35)라 A만 머지돼도 기존 퀴즈 탭·오답 노트 OK
+- 🟡 AC39 ui-verifier 진행 중 (분석 5, 흐름 17, storageState `.harness/ux8b-auth.json`, 준비 스크립트 스크래치 `ux8b-prep.mjs`)
+- 🟡 /pr-review: reviewer·contract-checker 실행 중. verifier all은 ui-verifier 뒤
 
 ## 바로 다음 할 일
-(UX-8a 머지 뒤, 12/22 오전. UX-8a를 이 작업 트리에 직접 합치지 않는다)
-1. `git merge origin/develop` (UX-8a V77·openapi 들어옴) → FE 테스트 `npx vitest run src/views/__tests__/AnalysisDetailView src/components/analysis src/components/quiz src/views/interview`
-2. BE local(:8083, DB vibenote_ux_8b)+FE(:5176)로 흐름 있는 분석 열어 AC39 ui-verifier 1440·375 × 라이트·다크(첫 화면·흐름 하나 4단계·`?view=classic`)
-3. AC40 흐름 하나 장면(읽기 → 확인 → 내 말로)을 REL-1 대본에 맞춰 `scripts/lib/demo/scenes.mjs`에 추가, `node scripts/demo.mjs --ci`
-4. C(ux-8c) 머지 뒤 AC38 테스트의 journeyNext mock 제거(실제 FLOW_STAGE_LABELS·`FLOW_UNIT` case 사용)
-5. `/pr-review` (PR 본문: components/interview 2파일 고침 ＠JoonseobKim, Roadmap: UX-8b) → Codex COMPLETE
+1. ui-verifier·reviewer·contract-checker 결과 반영 (`반드시 수정`은 fix(UX-8b) 커밋)
+2. verifier `all` → 스크린샷 `.harness/screens/*` 중 흐름 화면을 `docs/산출물/screens/UX-8b-…-{desktop,mobile}.png`로, 06-화면설계서 UX-8b 절에 `<img>`
+3. `.harness/pr-UX-8b.md` (Roadmap: UX-8b, components/interview 2파일은 A 영역 예외라 본문에 적기, owners.mjs는 멘션 불필요) → `roadmap.mjs --check-body` → push → `gh pr create --base develop`
+4. `node scripts/codex-review.mjs <PR> --request --wait --status` 백그라운드 → COMPLETE → 완료 표시 커밋(spec B 부분·로드맵·WBS·간트)
 
 ## 막힌 점 / 결정 필요
-- UX-8a(BE) develop 머지 대기 (실제 API·화면 확인 AC39·AC40)
-- 결정(12-21 사람): "흐름 만들기" 버튼은 지금처럼 status=NONE+주인일 때만 (AC27). PARTIAL엔 다시 시도 버튼을 두지 않는다 (BE POST 허용은 그대로)
+- 없음. 결정(12-21): "흐름 만들기" 버튼은 NONE+주인만 (PARTIAL엔 없음)
 
 ## 주의
 - router/**·shell/**·layouts/**·navItems.js·journeyNext.js·dashboard·landing·backend는 고치지 않는다 (C·A 레인)
-- components/interview/InterviewQuestionCard·InterviewTab을 고쳤다 (A 영역, spec 8.2 표에는 ProjectInterviewView만 — PR 본문에 적기)
+- --demo 장면 2는 사전 분석으로 가 흐름 걸음을 넣지 않았다 (REL-1 대본에서 정함)
