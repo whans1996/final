@@ -2,7 +2,11 @@
 // UX-8 AC23~AC26 분석 결과 첫 화면 (ui=FLOW_UNITS): 한눈에(3분) 카드 + 흐름 목록 + 보조 도구 줄.
 // 흐름을 고르는 중(PENDING·RUNNING)이면 목록 자리에 "핵심 흐름을 고르는 중이에요"와 진행을 보이고, 그동안 한눈에·보조 도구는 그대로 쓴다.
 // 진행 한 문장("흐름 n개 중 m개를 설명할 수 있어요")은 화면 맨 위 FlowSummaryLine이 맡는다 (AC24·AC32).
+// FR-1d AC41: 목록은 추천 순서(BE no 순서: 인증 경로 먼저 → 점수순)이고, 내 분석이면 아직 안 끝난 첫 흐름을 "다음 추천"으로
+// 크게 보인다. 잠금은 없어 나머지도 언제든 누를 수 있다 (결정 23①).
 import { computed } from 'vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import { continueLabel, flowTitle } from './flowStages'
 import FlowGlance from './FlowGlance.vue'
 import FlowUnitRow from './FlowUnitRow.vue'
 import FlowToolsBar from './FlowToolsBar.vue'
@@ -23,6 +27,11 @@ const flowsPhase = computed(
   () => (props.fullRun?.phases ?? []).find((p) => p.phase === 'FLOWS') ?? null,
 )
 const readOnly = computed(() => !props.mine)
+const nextUp = computed(() =>
+  readOnly.value || picking.value
+    ? null
+    : (units.value.find((u) => u.nextStage !== 'DONE' && u.status !== 'PENDING') ?? null),
+)
 </script>
 
 <template>
@@ -49,7 +58,29 @@ const readOnly = computed(() => !props.mine)
         </template>
         <p class="m-0 text-sm text-text-muted">그동안 한눈에 카드와 보조 도구를 볼 수 있어요.</p>
       </div>
-      <ol v-else class="m-0 list-none p-0" data-role="flow-unit-list">
+      <article
+        v-if="nextUp"
+        class="flex min-w-0 flex-col gap-2 rounded-md border-2 border-ink bg-yel px-5 py-4 text-on-yel shadow-sticker"
+        data-role="next-recommended"
+        :aria-label="`다음 추천 흐름 ${flowTitle(nextUp)}`"
+      >
+        <p class="m-0 font-cute text-sm">다음 추천 · {{ nextUp.no }}번째 흐름</p>
+        <p class="m-0 text-xl font-bold wrap-anywhere" data-field="flow-title">
+          {{ flowTitle(nextUp) }}
+        </p>
+        <p v-if="nextUp.oneLine" class="m-0 text-sm wrap-anywhere">{{ nextUp.oneLine }}</p>
+        <BaseButton
+          class="self-start"
+          data-action="open-next-recommended"
+          @click="emit('open', nextUp)"
+        >
+          {{ continueLabel(nextUp) }} →
+        </BaseButton>
+      </article>
+      <p v-if="nextUp" class="m-0 text-sm text-text-muted">
+        추천 순서예요. 잠긴 흐름은 없어서 아래 어느 흐름이든 먼저 열어도 돼요.
+      </p>
+      <ol v-if="!picking" class="m-0 list-none p-0" data-role="flow-unit-list">
         <FlowUnitRow
           v-for="unit in units"
           :key="unit.id"

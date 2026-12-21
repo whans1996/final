@@ -21,7 +21,7 @@ public record FlowUnitListResponse(
 
     @Schema(name = "FlowUnitSummary", description = "흐름 요약")
     public record Summary(
-            @Schema(description = "흐름 수", example = "5") int total,
+            @Schema(description = "흐름 수 (다 만든 것만, 선택 단원 포함)", example = "5") int total,
             @Schema(description = "통과한 내 말로 설명이 있는 흐름 수", example = "2") int explained) {}
 
     @Schema(name = "FlowUnitItem", description = "흐름 목록 행")
@@ -38,5 +38,18 @@ public record FlowUnitListResponse(
             @Schema(
                             description = "처음 안 끝난 단계",
                             allowableValues = {"READ", "CHECK", "EXPLAIN", "INTERVIEW", "DONE"})
-                    String nextStage) {}
+                    String nextStage,
+            @Schema(
+                            description =
+                                    "출처: ROUTE 코드가 고른 요청 경로 흐름, CUSTOM 내가 고른 코드로 만든 선택 단원 (FR-1d"
+                                        + " AC48). CUSTOM은 method가 CUSTOM이고 path가 고른 모듈 경로나 첫 파일"
+                                        + " 경로다",
+                            allowableValues = {"ROUTE", "CUSTOM"})
+                    String source,
+            @Schema(
+                            description =
+                                    "생성 상태 (FR-1d AC46). 선택 단원만 PENDING(만드는 중)일 수 있고 목록은 FAILED를 빼고"
+                                            + " 준다",
+                            allowableValues = {"PENDING", "DONE"})
+                    String status) {}
 }

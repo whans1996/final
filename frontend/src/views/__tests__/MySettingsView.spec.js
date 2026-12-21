@@ -285,6 +285,7 @@ describe('MySettingsView 절 구성·탈퇴 확인창 (WP-13b AC6)', () => {
       '비밀번호 변경',
       '로그인 기기',
       '알림',
+      '움직임 줄이기', // FR-1d AC43
       '회원 탈퇴',
     ])
   })
@@ -488,7 +489,7 @@ describe('MySettingsView 목차 (NU-1h AC-H3)', () => {
     }
   })
 
-  it('NU1h AC-H3 목차는 절 7개로 가는 링크이고 각 절 카드에 그 id가 있다 (보드 선택자 그대로)', async () => {
+  it('NU1h AC-H3 목차는 절 8개로 가는 링크이고 각 절 카드에 그 id가 있다 (보드 선택자 그대로)', async () => {
     const { wrapper } = await mountSettings()
 
     const links = toc(wrapper).findAll('a')
@@ -499,6 +500,7 @@ describe('MySettingsView 목차 (NU-1h AC-H3)', () => {
       '비밀번호 변경',
       '로그인 기기',
       '알림',
+      '움직임 줄이기',
       '회원 탈퇴',
     ])
     for (const a of links) {
@@ -631,7 +633,7 @@ describe('MySettingsView 목차 (NU-1h AC-H3)', () => {
       expect(toc(wrapper).find('[data-toc="settings-withdraw"]').attributes('aria-current')).toBe(
         'true',
       )
-      expect(dot(wrapper).attributes('style')).toContain('translateY(312px)')
+      expect(dot(wrapper).attributes('style')).toContain('translateY(364px)')
     } finally {
       delete doc.scrollHeight
       window.scrollY = scrollY
@@ -662,7 +664,7 @@ describe('MySettingsView 목차 (NU-1h AC-H3)', () => {
     await toc(wrapper).find('[data-toc="settings-withdraw"]').trigger('click')
 
     const style = dot(wrapper).attributes('style')
-    expect(style).toContain('translateY(312px)')
+    expect(style).toContain('translateY(364px)')
     expect(style).toContain('transition: none')
   })
 })

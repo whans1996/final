@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["claims"],
+  "properties": {
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "query"],
+        "properties": {
+          "text": { "type": "string" },
+          "query": { "type": "string" }
+        }
+      }
+    }
+  }
+}

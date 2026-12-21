@@ -17,7 +17,11 @@ public class NewFlowUnit {
     private final String promptVersion;
     private final String model;
     private final LocalDateTime createdAt;
+    private final String source;
+    private final String status;
+    private final Long createdBy;
 
+    /** 코드가 고른 ROUTE 단원 (DONE으로 저장). */
     NewFlowUnit(
             long analysisId,
             int no,
@@ -30,6 +34,67 @@ public class NewFlowUnit {
             String promptVersion,
             String model,
             LocalDateTime createdAt) {
+        this(
+                analysisId,
+                no,
+                method,
+                path,
+                title,
+                oneLine,
+                steps,
+                grounded,
+                promptVersion,
+                model,
+                createdAt,
+                FlowUnitRow.ROUTE,
+                FlowUnitRow.DONE,
+                null);
+    }
+
+    /**
+     * 만드는 중(PENDING)인 선택 단원 (FR-1d AC46). 단계 열에는 고른 파일만 담고, 생성이 끝나면 {@link
+     * FlowUnitMapper#completeCustom}이 채운다.
+     */
+    static NewFlowUnit pendingCustom(
+            long analysisId,
+            int no,
+            String path,
+            String title,
+            String steps,
+            long createdBy,
+            LocalDateTime createdAt) {
+        return new NewFlowUnit(
+                analysisId,
+                no,
+                FlowUnitCustomService.METHOD,
+                path,
+                title,
+                null,
+                steps,
+                true,
+                null,
+                null,
+                createdAt,
+                FlowUnitRow.CUSTOM,
+                FlowUnitRow.PENDING,
+                createdBy);
+    }
+
+    private NewFlowUnit(
+            long analysisId,
+            int no,
+            String method,
+            String path,
+            String title,
+            String oneLine,
+            String steps,
+            boolean grounded,
+            String promptVersion,
+            String model,
+            LocalDateTime createdAt,
+            String source,
+            String status,
+            Long createdBy) {
         this.analysisId = analysisId;
         this.no = no;
         this.method = method;
@@ -41,6 +106,9 @@ public class NewFlowUnit {
         this.promptVersion = promptVersion;
         this.model = model;
         this.createdAt = createdAt;
+        this.source = source;
+        this.status = status;
+        this.createdBy = createdBy;
     }
 
     public Long getId() {
@@ -93,5 +161,17 @@ public class NewFlowUnit {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public String getSource() {
+        return source;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public Long getCreatedBy() {
+        return createdBy;
     }
 }

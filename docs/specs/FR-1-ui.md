@@ -183,7 +183,8 @@
 │ Svc ○              │ │▌43    return groupService.create(... │
 │ DB  ○              │ │ 44  }                                │
 └────────────────────┘ └──────────────────────────────────────┘
- Controller가 요청 body를 검증한 뒤 Service로 넘겨요.   [코드에서 확인 ■]
+ GroupController.java:41-44                              [코드에서 확인 ■]
+ Controller가 요청 body를 검증한 뒤 Service로 넘겨요.   [AI 설명 □]
  왜? 검증 실패를 Service까지 보내지 않으려고요.          [AI 설명 □]
  ‹ 이전                                         [ 다음 단계 → ]
 ```
