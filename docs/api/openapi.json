@@ -3681,6 +3681,25 @@
         "required" : [ "groups", "shown", "total" ],
         "type" : "object"
       },
+      "ExplainableFlowsResponse" : {
+        "description" : "설명할 수 있는 흐름",
+        "properties" : {
+          "explained" : {
+            "description" : "내 말로 설명해 통과한 흐름 단원 수 (자동·선택 단원 모두, 같은 단원 한 번)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "goal" : {
+            "description" : "목표: 5개 전에는 5, 5개를 채우면 10, 그 뒤로는 다음 10의 배수",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "explained", "goal" ],
+        "type" : "object"
+      },
       "ExplanationNoteRequest" : {
         "description" : "설명 문단 고치기·메모. text·memo가 null이면 그것을 지우고 둘 다 null이면 행을 지운다",
         "properties" : {
@@ -7026,7 +7045,7 @@
             "type" : "boolean"
           },
           "milestone" : {
-            "description" : "오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수, 아니면 null",
+            "description" : "오늘 연속 학습이 7일이 됐으면 7, 아니면 null (FR-1g AC83: 다른 마일스톤은 축하하지 않는다)",
             "example" : 7,
             "format" : "int32",
             "type" : [ "integer", "null" ]
@@ -7225,6 +7244,16 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "explainableFlows" : {
+            "$ref" : "#/components/schemas/ExplainableFlowsResponse",
+            "description" : "대시보드 주 지표 \"설명할 수 있는 흐름 n/목표\" (FR-1g AC78·AC79)"
+          },
+          "freezesLeft" : {
+            "description" : "이번 달 남은 쉬는 날(프리즈), 달마다 2개 (FR-1g AC82, 학습 달력과 같은 값)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
           "learnedCount" : {
             "description" : "학습함인 공개 카드 수 (프로필 learnedConceptCount와 같은 값)",
             "example" : 12,
@@ -7232,7 +7261,7 @@
             "type" : "integer"
           },
           "milestone" : {
-            "description" : "오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수 (WP-7 AC24)",
+            "description" : "오늘 연속 학습이 7일이 됐으면 7 (WP-7 AC24, FR-1g AC83에서 7일만 남김)",
             "example" : 7,
             "format" : "int32",
             "type" : [ "integer", "null" ]
@@ -7269,11 +7298,23 @@
             "format" : "int32",
             "type" : [ "integer", "null" ]
           },
+          "quizAccuracy14d" : {
+            "description" : "최근 14일(오늘 포함) 퀴즈 정답률(%, 정수). 그 사이 푼 퀴즈가 없으면 null (FR-1g AC80)",
+            "example" : 80,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "readCount" : {
             "description" : "읽음인 공개 카드 수: 퀴즈 문항이 있는데 복습 체크만 한 카드",
             "example" : 3,
             "format" : "int64",
             "type" : "integer"
+          },
+          "reviewRetention14d" : {
+            "description" : "최근 14일(오늘 포함) 복습 유지율(%, 정수): 4버튼으로 평가한 복습 중 \"다시\"가 아닌 비율. 평가가 없으면 null (FR-1g AC80)",
+            "example" : 67,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "streak" : {
             "description" : "연속 학습 일수 (WP-7 AC23)",
@@ -7306,7 +7347,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "continueQuizzes", "continueTotal", "dailyGoal", "learnedCount", "nextConcept", "nextReview", "onboarding", "readCount", "streak", "todayCount", "todayReviewCount", "wrongNoteCount" ],
+        "required" : [ "continueQuizzes", "continueTotal", "dailyGoal", "explainableFlows", "freezesLeft", "learnedCount", "nextConcept", "nextReview", "onboarding", "readCount", "streak", "todayCount", "todayReviewCount", "wrongNoteCount" ],
         "type" : "object"
       },
       "LevelRequest" : {
@@ -8757,8 +8798,23 @@
             "example" : true,
             "type" : "boolean"
           },
+          "flowExplained" : {
+            "description" : "흐름 단원을 하나라도 내 말로 설명해 통과했는지 (FR-1g AC84 첫 여정)",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "flowRead" : {
+            "description" : "흐름 단원을 하나라도 따라 읽었는지 (FR-1g AC84 첫 여정)",
+            "example" : false,
+            "type" : "boolean"
+          },
           "quizzed" : {
             "description" : "퀴즈를 한 번이라도 풀었는지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "reviewDone" : {
+            "description" : "복습을 하나라도 끝냈는지 (FR-1g AC84 첫 여정 \"오늘의 길 복습 하나\")",
             "example" : false,
             "type" : "boolean"
           },
@@ -8768,7 +8824,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "analyzed", "quizzed", "reviewed" ],
+        "required" : [ "analyzed", "flowExplained", "flowRead", "quizzed", "reviewDone", "reviewed" ],
         "type" : "object"
       },
       "Organize" : {
@@ -29904,7 +29960,7 @@
     },
     "/api/users/me/learning-calendar" : {
       "get" : {
-        "description" : "그달의 가입일~오늘 하루마다 확인 수(퀴즈 답 + 복습 평가)와 상태(MET 목표 채움·FREEZE 쉬는 날·READ 미달이지만 카드를 읽음·NONE), 오늘 확인 수, 연속 학습, 이번 달 남은 쉬는 날, 기념(3·7·14·30·50·100일)을 준다. 쉬는 날은 처음 목표를 채운 날 뒤의 지난 미달 날을 날짜순으로 달마다 2개까지 메운다 (WP-7 AC23·AC24).",
+        "description" : "그달의 가입일~오늘 하루마다 확인 수(퀴즈 답 + 복습 평가)와 상태(MET 목표 채움·FREEZE 쉬는 날·READ 미달이지만 카드를 읽음·NONE), 오늘 확인 수, 연속 학습, 이번 달 남은 쉬는 날, 기념(7일, FR-1g AC83)을 준다. 쉬는 날은 처음 목표를 채운 날 뒤의 지난 미달 날을 날짜순으로 달마다 2개까지 메운다 (WP-7 AC23·AC24).",
         "operationId" : "getCalendar",
         "parameters" : [ {
           "description" : "달 yyyy-MM. 없으면 이번 달",

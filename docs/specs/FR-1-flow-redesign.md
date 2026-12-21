@@ -246,7 +246,7 @@ drawerContext = {
 | AC78 | 필수 | 회원 | 대시보드를 열면 | 맨 위 주 지표 "설명할 수 있는 흐름 n/5": n = 내 분석들에서 설명 통과한 흐름 단원 수(자동·선택 단원 모두, 같은 단원 한 번), 5 = 목표 |
 | AC79 | 필수 | n ≥ 5 | 지표 | "5/5 달성" 뒤 다음 목표 10 (n/10) |
 | AC80 | 필수 | 주 지표 아래 | 보조 | 퀴즈 정답률(최근 14일)·복습 유지율(최근 14일 복습 정답률). 읽은 양은 주 지표에 쓰지 않는다 |
-| AC81 | 필수 | API | `GET /api/users/me/learning-summary` | `explainableFlows {explained, goal}`·`quizAccuracy14d`·`reviewRetention14d` 필드 추가 (기존 필드 유지) |
+| AC81 | 필수 | API | `GET /api/users/me/learning-summary` | `explainableFlows {explained, goal}`·`quizAccuracy14d`·`reviewRetention14d`·`freezesLeft`(AC82, 달력에만 있던 값), `onboarding`에 `flowRead`·`flowExplained`·`reviewDone`(AC84) 필드 추가 (기존 필드 유지) |
 | AC82 | 필수 | 연속 기록 | 대시보드 위쪽 | 연속 n일·이번 달 남은 쉼(프리즈) 수 카드 (기존 BE 값 `streak`·`freezesLeft`) |
 | AC83 | 필수 | 축하 | 언제 | 흐름 완료·7일 연속 때만. 3·14·30일 등 다른 마일스톤 연출은 끈다 (XP·리그·리더보드 없음) |
 | AC84 | 필수 | 첫 여정 | 대시보드 | "첫 여정 5칸" 체크리스트: 분석 시작 → 지도 보기 → 첫 흐름 읽기 → 첫 설명 통과 → 오늘의 길 복습 하나 (지금 `OnboardingSteps`를 바꿈), 다 채우면 접힌다 |
@@ -286,7 +286,7 @@ drawerContext = {
 | FR-1f | `POST /api/cover-letters/{id}/interview-questions` | 202, 질문 3개 생성 |
 | FR-1f | 기존 `GET /api/analyses/{id}/job-focus` | 스킬마다 `evidence[]`·`understood`·`cards[]`·`flowUnits[]` 추가 |
 | FR-1f | `GET /api/news?limit=` | `[{id, source, title, url, excerpt, publishedAt, concepts: [{id, name}]}]` |
-| FR-1g | 기존 `GET /api/users/me/learning-summary` | `explainableFlows`·`quizAccuracy14d`·`reviewRetention14d` 추가 |
+| FR-1g | 기존 `GET /api/users/me/learning-summary` | `explainableFlows`·`quizAccuracy14d`·`reviewRetention14d`·`freezesLeft`, `onboarding.flowRead·flowExplained·reviewDone` 추가 |
 | FR-1h | `GET /api/teams/{id}/projects/{projectId}/heatmap`, `GET .../me/radar`·`GET .../members/{userId}/radar`(남의 것 403 `TEAM_024`), `PUT /api/teams/{id}/me/share-detail`, `PUT .../me/github-login`(AC98), `POST .../authors/sync`, `GET·PUT .../authors` | 3절 위 AC 대로 (10절 FR-1h 결정) |
 
 ## 4. DB 변경 (번호는 0.4절대로 PR 직전에 잡는다)
@@ -356,6 +356,7 @@ drawerContext = {
   - 대기 화면 예측(AC8)은 API가 이미 채워져 답이 보이면 새로 묻지 않는다 (이미 고른 예측은 남긴다).
   - 서랍을 닫으면 포커스가 연 자리(누른 개념 링크, 없으면 길잡이 버튼)로 돌아온다. 640px 미만 아래 시트는 0.2절의 Reka Dialog 대신 같은 `aside`를 아래에 붙여 쓴다 (본문을 막지 않는 보조 패널이라 포커스를 가두지 않는다).
   - 서랍 맥락(0.2절)의 `nodeId`(`?node=`)·`quizQuestionId`(`?question=`)는 FR-1a가 읽기만 하고, 그 쿼리를 다는 쪽은 지도 노드를 고르는 화면(FR-1d 이후)과 배우기 방 문항(FR-1d)이다. 그 전에는 null이다.
+- 12-21 FR-1g 구현 해석: 주 지표 n은 통과한 흐름 단원을 한 번씩, 지운 분석의 단원은 빼고 지운 설명은 센다. 목표는 5 → 10 → 다음 10의 배수. 첫 여정 "첫 설명 통과" 칸은 지운 분석·다시 만든 단원도 센다(한 번 채운 칸이 다시 비지 않게, 이슈 466 원칙). "다 채우면 접힌다"는 체크리스트를 그리지 않는 것으로 했다. 지도 칸은 DB 없이 브라우저에 회원별로(`utils/firstJourney.js` `markMapSeen`, 부르는 곳은 FR-1a #580). 단원을 다시 만들면 n이 줄어드는 문제는 #581. 복습 유지율은 복습 화면 4버튼 평가 중 "다시"가 아닌 비율(체크만 한 완료와 퀴즈 정답 자동 완료(`review_counted = FALSE`)는 뺀다, PR #588 Codex).
 - 12-22 FR-1d 구현 중 정함 (spec 범위 안의 세부, PR #592. 후속 #591 AC50·AC52 [나중]·#580 지도 방 markMapSeen):
   - 모션 끄기(AC43): `useReducedMotion()`이 OS·설정·`?motion=off` 셋 중 하나라도 켜지면 참. 설정은 앱 전체가 함께 보는 값이라 설정 화면에서 바꾸면 열린 화면도 바로 따른다. CSS 움직임(`hl-sweep` 등)은 `<html class="vn-motion-off">`로 OS 동작 줄이기처럼 끝 상태다 (`?motion=off`는 JS 분기만, CSS 클래스는 설정만).
   - 근거 없는 문항(AC44): **BE가 저장할 때 숨긴다**(`hidden_at` = 저장 시각, `QuizSaveService`). 근거 없음 = 분석 퀴즈 문항(PIPELINE·EXPANDED, `flow_unit_id` 없음)은 저장된 `evidence`가 없고, 흐름 확인 문항은 돌아갈 단계(`step_order`)가 없다. 규칙으로 만든 예측 문항(`PREDICT_NEXT`)은 코드 자체가 근거라 늘 남긴다. 판정은 저장된 값 기준이라 보는 사람 권한과 무관하다(팀 "퀴즈만 공유" 팀원은 근거 위치가 null이어도 문항을 받는다). 퀴즈에 근거 있는 보이는 문항이 하나도 없으면(근거를 저장하기 전 옛 퀴즈) 숨기지 않는다. 모든 조회가 `hidden_at IS NULL`을 보이는 문항으로 쓰므로 퀴즈·제출 전체 집합(partial 아님)·여정·팀 집계가 같은 집합을 본다. 주인은 문항 관리(WP-7 AC19 숨긴 문항)에서 되살릴 수 있다. 이미 저장된 문항은 V79가 같은 규칙으로 숨긴다. (처음 구현은 FE가 `evidence == null`로 걸렀으나 팀원에게 문항이 모두 사라지고 전체 풀이가 될 수 없어 바꿈, 12-22 PR 전 리뷰)
