@@ -2,20 +2,19 @@
 
 > 레인 `fr-1c`(worktree `.claude/worktrees/fr-1c`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-22 06:46 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1c-chat-rag
+갱신: 2026-12-22 06:47 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1c-chat-rag
 
 ## 현재 기능
 
 **FR-1c** 챗봇 서랍·RAG · 브랜치 `feature/FR-1c-chat-rag` · 레인 `fr-1c` (BE :8082 · FE :5175) · spec `docs/specs/FR-1-flow-redesign.md` 2.3절 AC27~AC40 (APPROVED), 화면 정본 `docs/specs/FR-1-ui.md` 4.3절. 사용자 지시(12-21 20:40): AC40까지 → /pr-review → PR(`Roadmap: FR-1c`) → Codex COMPLETE까지, 머지는 사람
 
 ## 진행
-- AC27 ✅ 3d06deb2 · AC28~AC37 ✅ 691e3370·ed1f5bf4(wip) · AC38·39 ✅ · AC40 → #586
-- reviewer 지적 반영 ✅ `96295247` (커밋 hook 전체 통과: BE 관련 43개·FE 관련·린트)
+- AC27 ✅ 3d06deb2 · AC28~AC39 ✅ (wip 포함) · AC40 → #586 · reviewer 지적 반영 ✅ `96295247`
 - develop 병합 ✅ · 마이그레이션 V78→V81 `git mv`(메인 배정: FR-1d V78·79, FR-1h V80, FR-1e V82, FR-1f V83, FR-1b V84) · 산출물 07 재생성 → `78e1ef8d`(wip: 커밋 검사가 PC 메모리 부족으로 중단, 검증은 CI)
 - push ✅ · **PR #593** · Codex 1회차 FINDINGS 4건(P1 1·P2 3) 모두 반영 `9157f1c7`(wip, BE 관련 43·FE 34 green) → **Codex ✅ 9157f1c** (재리뷰 2회)
 - CI Backend 실패 2번(테스트 데이터가 시드 검사에 섞임): 카드 source=AI `f6f40aaa`, NCS 정리 `e731af0e` → **Codex ✅ e731af0 (재리뷰 4회)**
 - 12-22 FR-1a #584 머지로 충돌(문서 4개) → develop 병합 `0fac568a`(FR-1a·FR-1c 완료 표시 모두 살림, roadmap --check ✅) → CI FE 2개 실패: FR-1a 테스트가 서랍 맥락을 `$attrs.context`로 읽었는데 FR-1c 패널은 `context` prop → `.props('context')`로 고침 (AnalysisDetailView 2파일·components/analysis 705개 green) → Codex ✅ 4d9212b(재리뷰 5회)
-- 12-22 FR-1d #592 머지로 다시 충돌 → 병합 `466e6e2c`: 예약 단계 add/add는 `custom_unit` fixture·프롬프트 develop(FR-1d 실제), `qa_coach/common.md` FR-1c, MockLlmClientTest는 develop 쪽 비어 FR-1c 그대로, spec·로드맵·04·05 양쪽 행 (MockLlm 24·LlmSchemas 53·CoachGuard 3 green, roadmap --check ✅). **push는 메인의 "fr-1c push" 신호 뒤** (순서 fr-1g→fr-1c→fr-1h→fr-1e, 메모리)
+- 12-22 FR-1d #592 머지로 다시 충돌 → 병합 `466e6e2c`: 예약 단계 add/add는 `custom_unit` fixture·프롬프트 develop(FR-1d 실제), `qa_coach/common.md` FR-1c, MockLlmClientTest는 develop 쪽 비어 FR-1c 그대로, spec·로드맵·04·05 양쪽 행 (MockLlm 24·LlmSchemas 53·CoachGuard 3 green, roadmap --check ✅). push ✅ → CI·Codex 확인 뒤 사람 머지 대기
 
 ## 바로 다음 할 일
 1. CI 초록 확인 뒤 사용자가 GitHub에서 PR #593 **Squash and merge** (wip 커밋 있음). 머지 전 다른 FR-1 PR이 또 먼저 머지되면 `git merge origin/develop` → push → CI·`node scripts/codex-review.mjs 593` 재확인 (마이그레이션 V81·openapi.json 충돌 주의)
