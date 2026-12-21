@@ -1,0 +1,91 @@
+package com.vibenote.analysis.flow.unit;
+
+import com.vibenote.analysis.full.RouteStep;
+import com.vibenote.analysis.full.StaticRoute;
+import com.vibenote.interview.FlowInterviewQuestion;
+import com.vibenote.interview.InterviewService;
+import com.vibenote.quiz.QuizSaveService;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 선택 단원 생성 결과를 한 트랜잭션으로 저장한다 (FR-1d AC46): 단원 행(이름·한 줄·단계·DONE) → 확인 문항(분석 퀴즈에 덧붙임) → 면접 질문. ROUTE
+ * 단원 저장({@link FlowUnitSaver})과 같은 문항·질문 규칙을 쓰되 다른 단원은 지우지 않는다.
+ */
+@Service
+public class FlowUnitCustomSaver {
+
+    private final FlowUnitMapper mapper;
+    private final QuizSaveService quizSaveService;
+    private final InterviewService interviewService;
+
+    FlowUnitCustomSaver(
+            FlowUnitMapper mapper,
+            QuizSaveService quizSaveService,
+            InterviewService interviewService) {
+        this.mapper = mapper;
+        this.quizSaveService = quizSaveService;
+        this.interviewService = interviewService;
+    }
+
+    /**
+     * @return 저장했으면 true. 그사이 FAILED가 됐으면(오래 걸려 정리됨) 아무것도 쓰지 않고 false
+     */
+    @Transactional
+    public boolean complete(
+            FlowUnitRow unit,
+            StaticRoute route,
+            CustomUnitParser.Draft custom,
+            FlowUnitGenerator.Generated generated,
+            Map<Long, String> contents,
+            String model) {
+        FlowUnitDraft d = generated.draft();
+        List<FlowUnitStep> steps =
+                route.steps().stream()
+                        .map(
+                                s -> {
+                                    String why = custom.why().get(s.order());
+                                    return FlowUnitStep.of(
+                                            s, why != null ? why : d.why().get(s.order()));
+                                })
+                        .toList();
+        int updated =
+                mapper.completeCustom(
+                        unit.id(),
+                        custom.title(),
+                        custom.oneLine() != null ? custom.oneLine() : d.oneLine(),
+                        FlowUnitJson.write(steps),
+                        custom.grounded() && generated.grounded(),
+                        FlowUnitCustomGenerator.PROMPT_VERSION,
+                        model);
+        if (updated == 0) {
+            return false;
+        }
+        // 예측 문항의 오답 후보로 같은 분석의 다른 단원 단계도 넘긴다 (그 단원 문항은 만들지 않는다)
+        List<FlowCheckBuilder.Unit> units = new ArrayList<>();
+        units.add(new FlowCheckBuilder.Unit(unit.id(), route.steps(), d));
+        for (FlowUnitRow other : mapper.findUnits(unit.analysisId())) {
+            if (other.id() != unit.id() && other.done()) {
+                List<RouteStep> otherSteps =
+                        other.stepList().stream().map(FlowUnitStep::asRouteStep).toList();
+                units.add(new FlowCheckBuilder.Unit(other.id(), otherSteps, null));
+            }
+        }
+        quizSaveService.appendFlow(unit.analysisId(), FlowCheckBuilder.build(units, contents));
+        List<FlowInterviewQuestion> interview =
+                d.interview().stream()
+                        .limit(FlowUnitSaver.INTERVIEW_PER_FLOW)
+                        .map(q -> FlowUnitSaver.question(unit.id(), d, q, route.steps()))
+                        .toList();
+        interviewService.attachFlowQuestions(unit.analysisId(), interview);
+        return true;
+    }
+
+    @Transactional
+    public void fail(long unitId) {
+        mapper.failCustom(unitId);
+    }
+}

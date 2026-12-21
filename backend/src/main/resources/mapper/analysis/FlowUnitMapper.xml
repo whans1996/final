@@ -4,7 +4,8 @@
 <mapper namespace="com.vibenote.analysis.flow.unit.FlowUnitMapper">
 
     <sql id="unitColumns">
-        id, analysis_id, no, method, path, title, one_line, steps, grounded, prompt_version, model, created_at
+        id, analysis_id, no, method, path, title, one_line, steps, grounded, prompt_version, model, created_at,
+        source, status, created_by
     </sql>
 
     <select id="findUnits" resultType="com.vibenote.analysis.flow.unit.FlowUnitRow">
@@ -17,15 +18,70 @@
 
     <insert id="insertUnit" useGeneratedKeys="true" keyProperty="u.id" keyColumn="id">
         INSERT INTO analysis_flow_units (analysis_id, no, method, path, title, one_line, steps, grounded, prompt_version, model,
-                                         created_at)
+                                         created_at, source, status, created_by)
         VALUES (#{u.analysisId}, #{u.no}, #{u.method}, #{u.path}, #{u.title}, #{u.oneLine}, #{u.steps}, #{u.grounded},
-                #{u.promptVersion}, #{u.model}, #{u.createdAt})
+                #{u.promptVersion}, #{u.model}, #{u.createdAt}, #{u.source}, #{u.status}, #{u.createdBy})
     </insert>
 
-    <!-- 다시 만들기(AC10 PARTIAL): 문항·질문·읽음은 FK CASCADE, 흐름 내 말로 설명은 SET NULL(하루 한도 유지) -->
+    <!--
+      다시 만들기(AC10 PARTIAL): 문항·질문·읽음은 FK CASCADE, 흐름 내 말로 설명은 SET NULL(하루 한도 유지).
+      FR-1d: 사용자가 만든 선택 단원(CUSTOM)은 남긴다 (번호가 101부터라 ROUTE 번호와 겹치지 않는다)
+    -->
     <delete id="deleteUnits">
-        DELETE FROM analysis_flow_units WHERE analysis_id = #{analysisId}
+        DELETE FROM analysis_flow_units WHERE analysis_id = #{analysisId} AND source = 'ROUTE'
     </delete>
+
+    <!-- FR-1d AC46: 선택 단원 번호. ROUTE(1~5)와 겹치지 않게 101부터 -->
+    <select id="nextCustomNo" resultType="int">
+        SELECT GREATEST(COALESCE(MAX(no), 0), 100) + 1 FROM analysis_flow_units WHERE analysis_id = #{analysisId}
+    </select>
+
+    <!-- FR-1d AC47: 오늘 만든 선택 단원 수 (실패한 것은 빼고, 지운 분석의 것은 센다) -->
+    <select id="countCustomSince" resultType="int">
+        SELECT COUNT(*) FROM analysis_flow_units
+        WHERE created_by = #{userId} AND source = 'CUSTOM' AND status &lt;&gt; 'FAILED' AND created_at &gt;= #{since}
+    </select>
+
+    <!-- FR-1d: 오래 PENDING인 내 선택 단원(실행기가 멈췄거나 서버가 재시작됨)을 FAILED로 둔다. 한도에서 빠진다 -->
+    <update id="failStaleCustom">
+        UPDATE analysis_flow_units SET status = 'FAILED'
+        WHERE created_by = #{userId} AND source = 'CUSTOM' AND status = 'PENDING' AND created_at &lt; #{before}
+    </update>
+
+    <!-- FR-1d AC46: 고른 파일 (그 분석의 파일만). 원문은 키를 가린 원문 -->
+    <select id="findCustomFiles" resultType="com.vibenote.analysis.flow.unit.FlowUnitMapper$CustomFile">
+        SELECT f.id, f.path, f.layer, b.content
+        FROM analysis_files f
+        JOIN file_blobs b ON b.hash = f.content_hash
+        WHERE f.analysis_id = #{analysisId} AND f.id IN
+        <foreach collection="fileIds" item="fid" open="(" separator="," close=")">#{fid}</foreach>
+        ORDER BY f.id
+    </select>
+
+    <!--
+      FR-1d AC46: 모듈 경로 아래 파일 최대 limit개 (선별 → 중요도 → 경로 순). LIKE 대신 앞부분 비교라 경로의 %·_가 와일드카드가 되지 않는다.
+      modulePath가 파일 경로 자체여도 그 파일 하나를 고른다
+    -->
+    <select id="findModuleFileIds" resultType="long">
+        SELECT id FROM analysis_files
+        WHERE analysis_id = #{analysisId}
+          AND (path = #{modulePath} OR LEFT(path, CHAR_LENGTH(#{prefix})) = #{prefix})
+        ORDER BY selected DESC, importance DESC, path, id
+        LIMIT #{limit}
+    </select>
+
+    <!-- FR-1d AC46: 생성 결과 저장. 만드는 중일 때만 쓴다 (늦게 끝난 작업이 FAILED를 덮지 않게) -->
+    <update id="completeCustom">
+        UPDATE analysis_flow_units
+        SET title = #{title}, one_line = #{oneLine}, steps = #{steps}, grounded = #{grounded},
+            prompt_version = #{promptVersion}, model = #{model}, status = 'DONE'
+        WHERE id = #{unitId} AND source = 'CUSTOM' AND status = 'PENDING'
+    </update>
+
+    <update id="failCustom">
+        UPDATE analysis_flow_units SET status = 'FAILED'
+        WHERE id = #{unitId} AND source = 'CUSTOM' AND status = 'PENDING'
+    </update>
 
     <!-- 분석 삭제: 요청 경로처럼 코드 위치·문장을 지운다. 행을 지우면 FLOW 문항과 그 풀이(정답률 집계)가 CASCADE로 사라진다 -->
     <update id="clearUnits">

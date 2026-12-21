@@ -5,6 +5,8 @@ import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.flow.unit.dto.FlowSelfExplanationAcceptedResponse;
 import com.vibenote.analysis.flow.unit.dto.FlowSelfExplanationListResponse;
 import com.vibenote.analysis.flow.unit.dto.FlowSelfExplanationRequest;
+import com.vibenote.analysis.flow.unit.dto.FlowUnitCustomRequest;
+import com.vibenote.analysis.flow.unit.dto.FlowUnitCustomResponse;
 import com.vibenote.analysis.flow.unit.dto.FlowUnitDetailResponse;
 import com.vibenote.analysis.flow.unit.dto.FlowUnitListResponse;
 import com.vibenote.analysis.flow.unit.dto.FlowUnitReadRequest;
@@ -41,9 +43,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class FlowUnitController {
 
     private final FlowUnitService service;
+    private final FlowUnitCustomService customService;
 
-    public FlowUnitController(FlowUnitService service) {
+    public FlowUnitController(FlowUnitService service, FlowUnitCustomService customService) {
         this.service = service;
+        this.customService = customService;
     }
 
     @Operation(
@@ -94,6 +98,46 @@ public class FlowUnitController {
             @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
         service.start(user.id(), id);
         return new FlowUnitStartResponse("PENDING");
+    }
+
+    @Operation(
+            summary = "선택 단원 만들기",
+            description =
+                    "지도에서 고른 파일 1~5개(fileIds) 또는 모듈 경로(modulePath, 그 아래 파일 최대 5개)로 \"내가 고른 코드\" 단원을"
+                        + " 만든다 (FR-1d AC46). 202와 unitId·PENDING을 주고 뒤에서 만든다. 다 만들면 source=CUSTOM"
+                        + " 단원이 흐름 단원 목록에 붙고 ROUTE 단원과 같은 4단계(읽기 → 확인 3문항 → 내 말로 → 면접 질문)를 쓴다. 화면은"
+                        + " 상세 GET을 2초마다 불러 status가 DONE·FAILED가 될 때까지 기다린다. 하루 3개(KST, 실패 제외)까지다"
+                        + " (AC47).")
+    @ApiResponse(responseCode = "202", description = "접수됨")
+    @ApiResponse(
+            responseCode = "400",
+            description =
+                    "고른 파일이 0개·6개 이상, fileIds·modulePath 둘 다 없거나 둘 다 있음, 모듈 경로 아래 파일 없음"
+                            + " (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 분석이거나 다른 회원의 분석 (ANALYSIS_404), 그 분석의 파일이 아님 (ANALYSIS_001)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "분석이 DONE이 아니거나 전체 실행(모든 파일 해설)을 끈 분석 (ANALYSIS_033)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "오늘 선택 단원 3개를 모두 만듦 (ANALYSIS_038)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "503",
+            description = "비상 스위치·하루 토큰 예산 소진 (LLM_001)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/custom")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public FlowUnitCustomResponse createCustom(
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable long id,
+            @RequestBody(required = false) FlowUnitCustomRequest request) {
+        return customService.create(user.id(), id, request);
     }
 
     @Operation(
