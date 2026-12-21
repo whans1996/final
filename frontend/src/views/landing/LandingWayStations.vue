@@ -213,7 +213,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .route button.on::before {
   background: var(--vn-yel);
   box-shadow: 3px 3px 0 var(--vn-ink);
-  animation: vn-way-hop 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  animation: vn-way-hop 1.2s ease-in-out infinite;
 }
 .route em {
   display: block;
