@@ -56,7 +56,7 @@ const tooltipClass = computed(() =>
     <nav
       aria-label="주 메뉴"
       :class="[
-        'flex min-h-0 flex-1 flex-col gap-2 px-2.5 py-3 [@media(max-height:799px)]:overflow-y-auto',
+        'flex min-h-0 flex-1 flex-col gap-2 py-3 pr-3.5 pl-2.5 [@media(max-height:799px)]:overflow-y-auto',
         collapsed ? '' : 'lg:overflow-y-auto',
       ]"
     >
