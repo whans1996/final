@@ -5,6 +5,7 @@
 // 끝내거나 목표를 저장하면 'done'을 내보내 대시보드가 준비도 패널을 다시 불러온다
 import { computed, reactive, ref } from 'vue'
 import { fetchCareerGoal, saveCareerGoal } from '@/api/career'
+import { useCoachMarks } from '@/components/onboarding/useCoachMarks'
 import { updateMe } from '@/api/users'
 import { errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -49,6 +50,9 @@ function skipped() {
 
 async function init() {
   if (skipped()) return
+  // FR-1b AC19: 가입 직후 3질문을 마치거나 건너뛰었으면 다시 묻지 않는다 (직무·수준을 거기서 정했다)
+  const onboarding = await useCoachMarks().load()
+  if (onboarding?.welcomeDoneAt) return
   try {
     const goal = await fetchCareerGoal()
     visible.value = !!goal && goal.set === false

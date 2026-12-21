@@ -17,4 +17,18 @@ export default [
       },
     },
   },
+  {
+    // FR-1b AC18·AC19 가입 직후 3질문 (목표 직무·내 프로젝트·코드 3줄 자가 진단)
+    path: '/welcome',
+    name: 'welcome',
+    component: () => import('@/views/onboarding/WelcomeView.vue'),
+    meta: { title: '시작하기', requiresAuth: true },
+  },
+  {
+    // FR-1b AC15~AC17 비회원 샘플 흐름 체험 (공개 샘플의 흐름 단원 하나를 4단계로, 저장 없음)
+    path: '/try',
+    name: 'trial',
+    component: () => import('@/views/onboarding/TrialView.vue'),
+    meta: { title: '샘플 흐름 따라가 보기' },
+  },
 ]

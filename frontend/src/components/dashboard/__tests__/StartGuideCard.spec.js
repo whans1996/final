@@ -4,11 +4,14 @@ import { createPinia, setActivePinia } from 'pinia'
 import StartGuideCard from '@/components/dashboard/StartGuideCard.vue'
 import * as careerApi from '@/api/career'
 import * as usersApi from '@/api/users'
+import * as onboardingApi from '@/api/onboarding'
+import { resetCoachState } from '@/components/onboarding/useCoachMarks'
 import { useAuthStore } from '@/stores/auth'
 import { DIAGNOSIS_QUESTIONS, skipKey } from '@/components/dashboard/selfDiagnosis'
 
 vi.mock('@/api/career')
 vi.mock('@/api/users')
+vi.mock('@/api/onboarding')
 
 async function mountGuide() {
   const wrapper = mount(StartGuideCard)
@@ -28,9 +31,26 @@ describe('StartGuideCard (UX-7 AC84·AC85)', () => {
       user: { id: 7, nickname: '새내기', level: 'JUNIOR', role: 'USER' },
     })
     careerApi.fetchCareerGoal.mockResolvedValue({ set: false, jobRole: null })
+    resetCoachState()
+    onboardingApi.fetchOnboarding.mockResolvedValue({
+      welcomeDoneAt: null,
+      hasProject: null,
+      coachSeen: [],
+    })
   })
 
   afterEach(() => localStorage.clear())
+
+  it('FR-1b AC19 가입 직후 3질문을 마치거나 건너뛴 회원에게는 다시 묻지 않는다', async () => {
+    onboardingApi.fetchOnboarding.mockResolvedValue({
+      welcomeDoneAt: '2026-12-22T09:00:00',
+      hasProject: null,
+      coachSeen: [],
+    })
+    const wrapper = await mountGuide()
+    expect(guide(wrapper).exists()).toBe(false)
+    expect(careerApi.fetchCareerGoal).not.toHaveBeenCalled()
+  })
 
   it('UX-7 AC84 목표가 없으면 3단계(직무 → 공고(선택) → 자가 진단) 안내를 보인다', async () => {
     const wrapper = await mountGuide()

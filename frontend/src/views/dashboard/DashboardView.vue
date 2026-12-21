@@ -176,6 +176,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
         variant="secondary"
         to="/analyses/new"
         data-action="dashboard-new-analysis"
+        data-coach="analyze-start"
       >
         새 프로젝트 분석
       </BaseButton>
@@ -208,7 +209,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
     </BaseCard>
 
     <!-- ① 오늘의 길 (시연 6장면이 이 선택자를 기다린다) -->
-    <BaseCard as="section" :class="PANEL" data-section="today-panel">
+    <BaseCard as="section" :class="PANEL" data-section="today-panel" data-coach="today-path">
       <TodayPath
         :summary="learning.data.value"
         :loading="learning.loading.value"

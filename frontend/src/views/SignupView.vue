@@ -19,14 +19,15 @@ import SkipLink from '@/layouts/SkipLink.vue'
 import { fetchSignupOptions, signup } from '@/api/auth'
 import { INVITE_NOTE } from '@/views/landing/links'
 import { errorDetails, errorMessage } from '@/api/http'
-import { redirectTarget } from '@/router'
-import { LEVELS, validateSignup } from '@/utils/authValidation'
+import { welcomeRoute } from '@/views/onboarding/welcomeRoute'
+import { validateSignup } from '@/utils/authValidation'
 
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
-const form = reactive({ email: '', password: '', nickname: '', level: '', inviteCode: '' })
+// 수준 고르기는 가입 뒤 3질문 ③ 자가 진단이 정한다 (FR-1b AC20). 그 전까지 기본은 입문
+const form = reactive({ email: '', password: '', nickname: '', level: 'BEGINNER', inviteCode: '' })
 const agreeTerms = ref(false)
 const ageOver14 = ref(false)
 const fieldErrors = ref({})
@@ -88,7 +89,8 @@ async function onSubmit() {
   }
   try {
     await auth.login({ email: form.email, password: form.password })
-    await router.push(redirectTarget(route.query))
+    // 막 가입한 회원은 3질문부터 (FR-1b AC18). 가던 곳(redirect)은 3질문을 마친 뒤 간다
+    await router.push(welcomeRoute(route.query))
   } catch {
     // 가입은 끝났으므로 다시 제출하게 두지 않고(409) 로그인 화면에서 이어 가게 한다
     await router.push({ name: 'login', query: { ...route.query, joined: '1' } })
@@ -104,7 +106,6 @@ const stepKeys = computed(() => [
   'email',
   'password',
   'nickname',
-  'level',
   'consent',
 ])
 const currentStep = ref(null)
@@ -300,40 +301,6 @@ const INPUT =
                 :class="INPUT"
               />
             </FormField>
-
-            <!-- 수준 고르기는 설명이 붙은 라디오 카드 묶음이라 FormField 대신 fieldset으로 둔다 (CD-1b AC8) -->
-            <fieldset
-              v-else-if="key === 'level'"
-              class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
-              data-field="level"
-            >
-              <legend class="mb-0.5 p-0 text-sm font-semibold">내 학습 수준</legend>
-              <p class="m-0 text-sm leading-normal text-text-muted">
-                설명의 기본 난이도가 돼요. 분석할 때마다 바꿀 수 있어요.
-              </p>
-              <div class="grid gap-2.5">
-                <label
-                  v-for="item in LEVELS"
-                  :key="item.value"
-                  class="grid cursor-pointer grid-cols-[24px_1fr] items-start gap-x-3 gap-y-1 rounded-sm border-[1.5px] border-border-input bg-surface px-4 py-3.5 hover:border-primary has-checked:border-primary has-checked:ring-4 has-checked:ring-primary-soft"
-                >
-                  <input
-                    v-model="form.level"
-                    type="radio"
-                    name="level"
-                    :value="item.value"
-                    class="mt-[3px] size-5 accent-primary"
-                  />
-                  <strong class="text-base">{{ item.label }}</strong>
-                  <span class="col-start-2 text-sm leading-normal text-text-muted">
-                    {{ item.description }}
-                  </span>
-                </label>
-              </div>
-              <p v-if="fieldErrors.level" class="m-0 text-sm text-danger" data-error="level">
-                {{ fieldErrors.level }}
-              </p>
-            </fieldset>
 
             <!-- WP-3 AC8: 둘 다 켜야 가입 버튼이 눌린다. 버전이 바뀌었다는 서버 응답은 termsVersion 아래에 보인다 -->
             <fieldset
