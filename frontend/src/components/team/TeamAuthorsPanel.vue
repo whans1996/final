@@ -16,6 +16,7 @@ import AsyncState from '@/components/common/AsyncState.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { formatDateTime, moduleShortName } from '@/components/team/teamLabels'
+import { roomLink } from '@/utils/codeLink'
 
 const props = defineProps({
   teamId: { type: Number, required: true },
@@ -149,7 +150,7 @@ function authorText(author) {
 }
 
 function unitLink(unit) {
-  return { path: `/analyses/${unit.analysisId}`, query: { flow: String(unit.flowUnitId) } }
+  return roomLink(unit.analysisId, 'LEARN', { unitId: unit.flowUnitId })
 }
 
 function askLink(module) {

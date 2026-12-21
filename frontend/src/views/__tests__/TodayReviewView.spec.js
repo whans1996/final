@@ -601,7 +601,7 @@ describe('TodayReviewView 앞면 가리기·내 코드 (NU-3 AC6)', () => {
     expect(summary.text()).toBe('카드1 요약')
     const link = answer.get('[data-action="open-my-code"]')
     expect(link.text()).toContain('내 코드에서 보기')
-    expect(link.attributes('href')).toBe('/analyses/31?tab=files&file=412&lines=24-40')
+    expect(link.attributes('href')).toBe('/analyses/31/map?tab=files&file=412&lines=24-40')
     // 요약·링크가 본문보다 먼저 온다
     const html = answer.html()
     expect(html.indexOf('카드1 요약')).toBeLessThan(html.indexOf('카드1 본문'))

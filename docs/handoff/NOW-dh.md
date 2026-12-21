@@ -3,28 +3,29 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-21 19:45 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1-plan
+갱신: 2026-12-21 23:42 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1a-rooms
 
 ## 현재 기능
 
-**FR-1 흐름 재설계 — 계획 PR** (12/21, A) · 브랜치 `feature/FR-1-plan` · 지금 단계: **계획 PR 올림 → 레인 fr-1c·fr-1e 기동 → 메인 FR-1a**
-정본: spec `docs/specs/FR-1-flow-redesign.md`(APPROVED 12-21 사전 위임, 0절 공통 계약·AC1~AC98), 기획서 7.12 결정 1~24, 로드맵 트랙 `9 흐름 재설계`. 조사 보고서는 로컬 `.harness/reports/`(dh-home에도 있음, 커밋 금지)
+**FR-1a 분석 방 네 개** (12/22, A) · 브랜치 `feature/FR-1a-rooms` · **PR #584** · 지금 단계: **CI 초록·Codex ✅ c761351 (P2 1건 → #589), 완료 표시 커밋 → 사람이 머지** · 다음 FR-1d
+정본: spec `docs/specs/FR-1-flow-redesign.md` 0절·2.1절 AC1~AC14, 10절 "12-21 FR-1a 구현 중 정함". 사용자 "전부다 머지전까지 실행시켜": PR·Codex COMPLETE까지, 머지는 사람
 
 ## 진행
 
-- [x] 로드맵 FR-1·FR-1a~h·넘겨주기 2행·12/23 리허설 2, WBS 6.10·간트 섹션 9, PS-1도 WBS·간트에 (ed0a1b3)
-- [x] spec 한 파일(묶음별 8편 대신, 결정로그 12-21 FR-1 계획 확정 행): 방 주소·별칭 표, 서랍 맥락 props, 예약 LLM 단계 6개(FR-1c 첫 커밋), 마이그레이션 번호는 PR 직전, 파일 소유 0.6절 (0ea809d)
-- [x] B `handoff` 이슈 #575 (회신 12/22 12:00, 없으면 spec 배치대로)
-- [ ] 계획 PR (`Roadmap: FR-1`) CI·Codex → 사람 머지
-- [x] 레인 fr-1c·fr-1e 기동 (계획 브랜치 끝에서 원격 브랜치, 12-21 19:50)
+- [x] FR-1a 구현·테스트 (72b26385), AC10 시연 장면 (5c87f4f5), 문서 (e74e8817), develop 병합 (6578f48b)
+- [x] reviewer 반드시 수정 4건 + 권장 8건 반영 (93302ac3): 방 이동에 서랍·대화 유지(`JourneyRail`·`LearnRoom` KEEP), 방 이동 시 `reloadJourney`, 배우기 보기 keep-mounted, 스택·서랍 카드 코드/AI 표시, 예측 숨김, 이름 route 쿼리 누수, 포커스 복귀
+- [x] PR #584 생성, CODEOWNERS 새 폴더 줄(d0dd7c6a), Codex 1차 지적 3건 반영(b2086767: 서랍 카드 줄 분석 범위 `fetchAnalysisConcepts`, 한 문장 수준 요약, `keepRoomQuery`), 2차 2건(7f93c90c: 다음 할 일 링크 유지 쿼리, 한눈에 방 흐름 만들기 실패 사유), 3차 2건(4f6f07fd: `ctx.jobFocus` 공유, 서랍 카드 줄 유지 쿼리)
+- [x] 후속 이슈: AC13 → #579, 권장 나머지 → #582. PR 본문 초안 `.harness/pr-FR-1a.md` (Roadmap: FR-1a, @JoonseobKim 멘션)
+- 세션 배치: 메인 FR-1a→FR-1d · 레인 fr-1c·fr-1e·fr-1g·fr-1h (각 레인 NOW `NOW-dh.<레인>.md`)
 
 ## 바로 다음 할 일
 
-1. 계획 PR Codex 확인 `node scripts/codex-review.mjs <PR>` → 사용자 머지
-2. 메인: `git switch -c feature/FR-1a-rooms`(계획 브랜치 끝에서) → `/implement FR-1a`: `router/routes/analysis.js`에 방 4개 route·별칭 표(spec 0.1), `views/analysis/rooms/*`·`components/analysis/room/{RoomLayout,JourneyRail,SideDrawer,DrawerConceptCard,FactBadge}.vue`로 `AnalysisDetailView.vue`(1,711줄) 쪼개기, `codeLink`·`journeyNext`에 `roomLink`, `scripts/lib/demo/scenes.mjs` 장면 2~4·7. 첫 테스트 `router/__tests__/analysisRooms.spec.js` AC3 별칭 10줄
-3. FR-1a 머지 뒤 FR-1d, 병행 가능: FR-1g(대시보드)·FR-1h(팀)는 파일이 안 겹침 → 레인 후보
+1. 사람: GitHub에서 PR #584 Squash and merge (wip 커밋 있음). 머지 전 develop이 바뀌었으면 `git merge origin/develop` 후 push·CI 재확인
+2. FR-1d (지금 시작): FR-1a 끝에서 `git switch -c feature/FR-1d-learn-room`, FR-1c가 develop에 없으면 예약 커밋 `3d06deb2`만 `git cherry-pick`, spec 2.4절 AC41~AC52, MapRoom에 `markMapSeen()`은 FR-1g 머지 뒤
+3. 머지 순서(사람): FR-1a→FR-1d, FR-1e→FR-1f, FR-1g→FR-1b
 
 ## 막힌 점 · 주의
 
-- REL-1 사람 작업 남음: minjun 팀 분석·`DEMO_TEAM_REPOS`, #11 "빠진 것 다시 채우기", 리허설 1 (REL-1 NOW는 `feature/REL-1-rehearsal`의 이전 판 참고)
-- 예약 LLM 단계 파일은 FR-1c만. fr-1e는 그 커밋을 cherry-pick (SendMessage로 알림)
+- 스크린샷 못 찍음: 로컬 DB에 다른 브랜치 Flyway `seed demo data`가 적용돼 이 브랜치 BE가 안 뜬다 (공유 DB라 repair 안 함)
+- 예전 route 이름 `analysis-detail`은 한눈에 방과 같은 경로의 이름 전용 기록. 새 코드는 `roomLink`·`codeLink`
+- FR-1g 레인: FR-1a가 `DashboardView.spec.js`·`MyProjectsPanel.spec.js` 기대 주소만 바꿈

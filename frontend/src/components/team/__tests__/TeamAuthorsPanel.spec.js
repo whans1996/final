@@ -147,7 +147,7 @@ describe('TeamAuthorsPanel FR-1h', () => {
     expect(card.find('[data-role="only-authors"]').text()).toBe('만든 사람만 아는 모듈')
     expect(card.find('[data-role="bus-factor"]').text()).toBe('발표 버스 팩터 1')
     expect(card.find('[data-action="assign-flow-unit"]').attributes('href')).toBe(
-      '/analyses/42?flow=9',
+      '/analyses/42/learn/9',
     )
     const ask = card.find('[data-action="ask-author"]').attributes('href')
     expect(ask).toContain('/teams/12/status?')
