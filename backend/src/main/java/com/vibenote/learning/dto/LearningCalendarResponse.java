@@ -31,7 +31,8 @@ public record LearningCalendarResponse(
                         example = "1")
                 int freezesLeft,
         @Schema(
-                        description = "오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수, 아니면 null",
+                        description =
+                                "오늘 연속 학습이 7일이 됐으면 7, 아니면 null (FR-1g AC83: 다른 마일스톤은 축하하지 않는다)",
                         example = "7",
                         nullable = true)
                 Integer milestone,

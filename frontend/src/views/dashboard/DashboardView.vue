@@ -1,6 +1,8 @@
 <script setup>
-// SC-04 대시보드 (NU-3 AC14~AC17: 3구역). ① 오늘의 길(TodayPath, 학습 현황 응답 하나) ② 내 프로젝트(MyProjectsPanel, 설명 준비도)
-// ③ 기록 더 보기(details, 기본 접힘): 학습 현황·이번 달 달력·AI 사용량·능력단위 이해도·직무 역량 지도·참여 중 챌린지·맞춤 추천.
+// SC-04 대시보드. FR-1g AC85 순서: 주 지표 "설명할 수 있는 흐름 n/5"(ExplainableFlowsCard) → 연속 기록(StreakCard) → 이어서 하기
+// → 오늘의 길(TodayPath, 학습 현황 응답 하나, 첫 여정 5칸 포함) → 내 프로젝트(MyProjectsPanel, 설명 준비도) → 나머지는 접힘.
+// 기록 더 보기(details, 기본 접힘): 왜이코드 길·목표 직무 준비도·학습 현황·이번 달 달력·AI 사용량·능력단위 이해도·직무 역량 지도·참여 중 챌린지·맞춤 추천.
+// 분석이 하나도 끝나지 않은 새 회원은 0만 있는 주 지표·연속 기록을 그리지 않는다 (NU-3 AC15).
 // ③의 패널은 처음 펼칠 때 마운트해 그때 불러오고(접어도 남긴다), 주소가 #job-map이면 펼친 채로 연다 (JobFocusNote 링크).
 // 구역마다 따로 불러와 한 구역이 실패해도 나머지는 보인다. "오늘 AI 사용량"은 AiUsagePanel이 직접 불러온다 (F-28a AC13).
 import { computed, ref, watch } from 'vue'
@@ -10,7 +12,6 @@ import { fetchLearningSummary, fetchNcsProgress } from '@/api/learning'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import MoreText from '@/components/common/MoreText.vue'
 import RecommendationList from '@/components/recommendation/RecommendationList.vue'
 import MyChallengeList from '@/components/challenge/MyChallengeList.vue'
 import LearningCalendar from '@/components/dashboard/LearningCalendar.vue'
@@ -19,6 +20,8 @@ import LearningSummaryPanel from '@/components/dashboard/LearningSummaryPanel.vu
 import MyProjectsPanel from '@/components/dashboard/MyProjectsPanel.vue'
 import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
 import TodayPath from '@/components/dashboard/TodayPath.vue'
+import ExplainableFlowsCard from '@/components/dashboard/ExplainableFlowsCard.vue'
+import StreakCard from '@/components/dashboard/StreakCard.vue'
 import WayFeatureMap from '@/components/brand/WayFeatureMap.vue'
 import WayRoute from '@/components/dashboard/WayRoute.vue'
 import ContinueCard from '@/components/dashboard/ContinueCard.vue'
@@ -27,6 +30,7 @@ import StartGuideCard from '@/components/dashboard/StartGuideCard.vue'
 import JobMapPanel from '@/components/job/JobMapPanel.vue'
 import AiUsagePanel from '@/components/usage/AiUsagePanel.vue'
 import { useAiUsageStore } from '@/stores/aiUsage'
+import { useAuthStore } from '@/stores/auth'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { todayInSeoul } from '@/utils/seoulDate'
 import { loadJourney, useJourney } from '@/composables/useJourney'
@@ -149,17 +153,15 @@ const myChallenges = computed(() => challenges.data.value?.items ?? [])
 // D-n은 서버가 쓰는 서울 날짜 기준이다 (F-25 AC16)
 const seoulToday = todayInSeoul()
 
-// UX-7 AC84·AC86: 시작 안내에서 목표를 저장하면 목표 직무 준비도를 다시 불러온다
+// UX-7 AC84·AC86: 시작 안내에서 목표를 저장하면 목표 직무 준비도를 다시 불러온다 (접힌 기록 더 보기 안이라 펼친 뒤에만 있다)
 const careerPanel = ref(null)
+// FR-1g 주 지표·연속 기록: 분석이 끝난 회원에게만 (새 회원은 0만 있는 칸을 그리지 않는다)
+const showProgress = computed(() => !!learning.data.value && !noAnalyses.value)
+const auth = useAuthStore()
+const userId = computed(() => auth.user?.id ?? null)
 
 // 절 상자. 안에 끼운 패널(학습 현황·AI 사용량·능력단위 이해도)의 h2도 대시보드 절 제목 크기로 맞춘다
 const PANEL = 'min-w-0 [&_h2]:text-lg'
-// UX-8 AC45 안내 핵심 3개 (아래 패널 제목과 같은 이름)
-const DASHBOARD_POINTS = [
-  '이어서 하기: 마지막으로 보던 곳의 다음 단계로 가요',
-  '오늘의 길: 오늘 할 복습과 다음 할 일',
-  '내 프로젝트: 프로젝트마다 설명 준비가 얼마나 됐는지',
-]
 </script>
 
 <template>
@@ -181,19 +183,18 @@ const DASHBOARD_POINTS = [
     <!-- UX-10: 아직 분석이 없는 첫 방문이면 할 수 있는 일을 한눈에 (기능 지도) -->
     <WayFeatureMap v-if="noAnalyses" title="처음이라면, 이 길을 따라가요" />
 
-    <!-- UX-9 왜이코드 길: 최근 분석의 다섯 정거장 노선과 "지금 여기" -->
-    <WayRoute :journey="recentJourney" :title="recent?.title ?? ''" />
-
-    <!-- UX-8 AC45: 한 줄 + 점 3개, 나머지는 더 보기 -->
-    <MoreText
-      lead="오늘 할 일과 내 프로젝트의 설명 준비를 한곳에서 봐요."
-      :points="DASHBOARD_POINTS"
-    >
-      <p class="m-0">학습 현황·AI 사용량·직무 지도·챌린지는 아래 "기록 더 보기"를 펼치면 보여요.</p>
-    </MoreText>
-
     <!-- UX-7 AC84·AC85: 목표가 없는 첫 방문이면 시작 안내 3단계 (건너뛸 수 있다) -->
     <StartGuideCard @done="careerPanel?.load()" />
+
+    <!-- FR-1g AC78~AC80 주 지표 -->
+    <BaseCard v-if="showProgress" as="section" :class="PANEL" data-section="explainable-flows">
+      <ExplainableFlowsCard :summary="learning.data.value" :user-id="userId" />
+    </BaseCard>
+
+    <!-- FR-1g AC82 연속 기록 -->
+    <BaseCard v-if="showProgress" as="section" :class="PANEL" data-section="streak">
+      <StreakCard :summary="learning.data.value" />
+    </BaseCard>
 
     <!-- UX-7 AC1: 이어서 하기 카드가 맨 위 (접힌 기록 더 보기 밖) -->
     <BaseCard v-if="continueVisible" as="section" :class="PANEL" data-section="continue-card">
@@ -212,6 +213,7 @@ const DASHBOARD_POINTS = [
         :summary="learning.data.value"
         :loading="learning.loading.value"
         :error="learning.error.value"
+        :analysis-id="recentId"
         @retry="learning.load"
       />
     </BaseCard>
@@ -219,11 +221,6 @@ const DASHBOARD_POINTS = [
     <!-- ② 내 프로젝트 (설명 준비도, 스스로 불러옴) -->
     <BaseCard as="section" :class="PANEL" data-section="my-projects">
       <MyProjectsPanel @loaded="onProjectsLoaded" />
-    </BaseCard>
-
-    <!-- UX-7 AC83·AC86 목표 직무 준비도 (스스로 불러옴) -->
-    <BaseCard as="section" :class="PANEL" data-section="career-readiness">
-      <CareerReadinessPanel ref="careerPanel" />
     </BaseCard>
 
     <!-- ③ 기록 더 보기: 기본 접힘, 펼칠 때 마운트 -->
@@ -248,11 +245,20 @@ const DASHBOARD_POINTS = [
         </span>
         <span
           class="min-w-0 basis-full pl-5 text-sm font-normal text-text-muted sm:basis-auto sm:pl-0"
-          >학습 현황 · AI 사용량 · 능력단위 · 직무 지도 · 챌린지 · 추천</span
+          >왜이코드 길 · 직무 준비도 · 학습 현황 · AI 사용량 · 능력단위 · 직무 지도 · 챌린지 ·
+          추천</span
         >
       </summary>
 
       <div v-if="moreMounted" class="flex flex-col gap-4 border-t border-border p-4">
+        <!-- UX-9 왜이코드 길: 최근 분석의 다섯 정거장 노선과 "지금 여기" (FR-1g AC85로 접힘 안으로) -->
+        <WayRoute :journey="recentJourney" :title="recent?.title ?? ''" />
+
+        <!-- UX-7 AC83·AC86 목표 직무 준비도 (스스로 불러옴) -->
+        <BaseCard as="section" :class="PANEL" data-section="career-readiness">
+          <CareerReadinessPanel ref="careerPanel" />
+        </BaseCard>
+
         <BaseCard as="section" :class="PANEL" data-section="learning">
           <LearningSummaryPanel
             :summary="learning.data.value"
