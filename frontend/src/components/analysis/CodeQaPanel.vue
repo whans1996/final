@@ -8,7 +8,8 @@
 // 파일 탭 "이 줄에 대해 묻기"로 들어오면 attach(파일·줄 범위)가 입력창 위에 칩으로 붙고, ✕를 누르면 clear-attach로 알린다.
 // 주인이 아니면 서버가 선정 파일만 근거로 쓰므로 그 안내를 보인다.
 // FR-1c AC37: 방 옆 서랍이 넘기는 맥락(context, FR-1 0.2절)을 입력창 위에 방 이름 + 맥락 칩("지도 · AuthService.java:42-60")으로 보이고
-// 보낼 때 room·context를 함께 보낸다. 칩의 ✕를 누르면 그 맥락 없이 묻는다(맥락이 바뀌면 다시 붙는다). 출처는 종류별로 CodeQaCitations가 그린다.
+// 보낼 때 room·context를 함께 보낸다. 칩의 ✕를 누르면 그 맥락 없이 묻는다(그 칩의 값이나 방이 바뀌면 다시 붙는다). 출처는 종류별로 CodeQaCitations가 그린다.
+// 파일은 attach와 context.fileId 두 길로 들어오므로(지도 방은 같은 파일을 둘 다 넘긴다) 어느 칩의 ✕를 눌러도 둘 다 보내지 않는다 (Codex 리뷰).
 import { computed, onMounted, ref, watch } from 'vue'
 import {
   askQuestion,
@@ -95,8 +96,11 @@ const shown = ref(null)
 const attachPath = ref('')
 /** 맥락 칩의 파일 경로 (맥락에는 fileId만 있다) */
 const contextPath = ref('')
-/** 칩 ✕로 뺀 맥락 묶음 (file·node·flow·quiz). 서랍이 새 맥락을 넘기면 다시 붙인다 */
-const removed = ref(new Set())
+/**
+ * 칩 ✕로 뺀 맥락 묶음 → 뺄 때의 값 (file·node·flow·quiz·card, chipSnapshot). 그 묶음의 값이나 방이 바뀌면 다시 붙는다.
+ * 묶음마다 따로 기억해서, 파일을 뺀 뒤 주소에서 줄(lines)만 지워져도 다른 칩까지 되살아나지 않는다
+ */
+const removed = ref({})
 
 const ROOM_LABEL = { OVERVIEW: '한눈에', MAP: '지도', LEARN: '배우기', TALK: '말하기' }
 /** 칩 묶음별로 context에서 빼는 필드 */
@@ -127,17 +131,57 @@ const contextChips = computed(() => {
   }
   if (ctx.quizQuestionId != null) chips.push({ key: 'quiz', label: '푸는 문항' })
   if (ctx.conceptId != null) chips.push({ key: 'card', label: '연 개념 카드' })
-  return chips.filter((c) => !removed.value.has(c.key))
+  return chips.filter((c) => !isRemoved(c.key))
 })
 
-function removeChip(key) {
-  removed.value = new Set([...removed.value, key])
+/** 칩 묶음의 지금 값: [방, ...필드] */
+function chipSnapshot(key, ctx) {
+  return [ctx.room ?? null, ...CHIP_FIELDS[key].map((field) => ctx[field] ?? null)]
 }
+
+/** 뺀 칩이 아직 빠져 있는지: 뺄 때와 같은 값이면 빠진 채다 (서랍이 같은 내용의 객체를 새로 넘겨도) */
+function isRemoved(key) {
+  const snap = removed.value[key]
+  const ctx = props.context
+  if (!snap || !ctx) return false
+  const now = chipSnapshot(key, ctx)
+  // 파일은 줄만 빠졌으면 뺀 채로 둔다: 붙인 줄을 빼면 부모가 주소의 lines만 지우고 file은 남긴다 (Codex 리뷰).
+  // 같은 파일에서 줄을 새로 고르면 다시 붙는다
+  if (key === 'file' && now[0] === snap[0] && now[1] === snap[1] && now[2] == null) return true
+  return now.every((value, i) => value === snap[i])
+}
+
+function markRemoved(key) {
+  if (props.context) removed.value = { ...removed.value, [key]: chipSnapshot(key, props.context) }
+}
+
+function removeChip(key) {
+  // 맥락 파일 칩과 붙인 파일은 같은 파일이다: 칩을 빼면 붙인 파일·줄도 뺀다 (Codex 리뷰)
+  const sameFile = key === 'file' && props.attach?.fileId === props.context?.fileId
+  markRemoved(key)
+  if (sameFile) emit('clear-attach')
+}
+
+/** 붙인 파일·줄 칩의 ✕: 같은 파일이 맥락에도 있으면 맥락에서도 뺀다 (Codex 리뷰) */
+function removeAttach() {
+  if (props.attach && props.context?.fileId === props.attach.fileId) markRemoved('file')
+  emit('clear-attach')
+}
+
+/** 보낼 첨부: 같은 파일의 맥락 칩을 뺐으면 보내지 않는다 (부모가 clear-attach를 처리하기 전에도) */
+const sentAttach = computed(() => {
+  const attach = props.attach
+  if (!attach) return null
+  if (attach.fileId === props.context?.fileId && isRemoved('file')) return null
+  return attach
+})
 
 /** 보낼 맥락: 뺀 칩의 필드를 지운 사본 */
 function sentContext() {
   const ctx = { ...props.context }
-  for (const key of removed.value) for (const field of CHIP_FIELDS[key]) delete ctx[field]
+  for (const key of Object.keys(removed.value)) {
+    if (isRemoved(key)) for (const field of CHIP_FIELDS[key]) delete ctx[field]
+  }
   return ctx
 }
 const deleting = ref(null)
@@ -326,10 +370,11 @@ async function send() {
   announce.value = ''
   const body = { question, presetKey: presetKey.value }
   if (props.conversationId != null) body.conversationId = props.conversationId
-  if (props.attach) {
-    body.fileId = props.attach.fileId
-    body.startLine = props.attach.startLine
-    body.endLine = props.attach.endLine
+  const attach = sentAttach.value
+  if (attach) {
+    body.fileId = attach.fileId
+    body.startLine = attach.startLine
+    body.endLine = attach.endLine
   }
   if (props.context?.room) body.room = props.context.room
   if (props.context) body.context = sentContext()
@@ -447,11 +492,14 @@ async function loadContextPath() {
     // 경로를 못 읽어도 맥락은 보낸다
   }
 }
-// 서랍이 같은 내용의 맥락 객체를 새로 만들어 넘겨도 ✕로 뺀 칩을 되살리지 않게 내용이 바뀔 때만 다시 붙인다 (리뷰)
+// 맥락 내용이 바뀌면 값이 달라진 묶음만 다시 붙인다 (다른 파일로 갔다가 돌아오면 그 파일 칩도 다시 붙는다).
+// 서랍이 같은 내용의 맥락 객체를 새로 만들어 넘기면 ✕로 뺀 칩은 그대로다 (리뷰)
 watch(
   () => JSON.stringify(props.context ?? null),
   () => {
-    removed.value = new Set()
+    removed.value = Object.fromEntries(
+      Object.entries(removed.value).filter(([key]) => isRemoved(key)),
+    )
     loadContextPath()
   },
 )
@@ -591,17 +639,17 @@ onMounted(() => {
           <p class="m-0 text-xs text-text-muted">질문에 함께 보내요</p>
         </div>
         <p
-          v-if="attach"
+          v-if="sentAttach"
           class="m-0 flex items-center gap-1 self-start rounded-sm bg-primary-soft px-2 py-1 font-mono text-xs"
           data-attach
         >
-          <span>{{ attachPath || `파일 ${attach.fileId}` }}:{{ lineLabel(attach) }}</span>
+          <span>{{ attachPath || `파일 ${sentAttach.fileId}` }}:{{ lineLabel(sentAttach) }}</span>
           <button
             type="button"
             class="ms-1 rounded-sm px-1 hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary"
             aria-label="붙인 줄 범위 빼기"
             data-action="clear-attach"
-            @click="emit('clear-attach')"
+            @click="removeAttach"
           >
             ✕
           </button>

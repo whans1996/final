@@ -744,6 +744,129 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     expect(analysesApi.askQuestion.mock.lastCall[1].context).toEqual({ room: 'MAP' })
   })
 
+  it('FR-1c AC37 파일 맥락 칩을 빼면 같은 파일의 붙인 파일·줄도 보내지 않고, 주소에서 줄만 지워져도 뺀 채다 (Codex)', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue({ id: 9, path: 'src/auth/AuthService.java' })
+    analysesApi.askQuestion.mockResolvedValue(answered)
+    // 지도 방 파일 보기: 서랍이 같은 파일을 attach와 context 양쪽으로 넘긴다
+    const wrapper = await mountPanel({
+      attach: { fileId: 9, startLine: 42, endLine: 60 },
+      context: { room: 'MAP', fileId: 9, startLine: 42, endLine: 60, nodeId: 'module:auth' },
+    })
+    expect(wrapper.find('[data-attach]').exists()).toBe(true)
+
+    await wrapper.find('[data-action="clear-context-file"]').trigger('click')
+    expect(wrapper.emitted('clear-attach')).toHaveLength(1)
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+    expect(wrapper.find('[data-attach]').exists()).toBe(false)
+    // 부모가 clear-attach를 처리하기 전에 보내도 파일은 어느 길로도 가지 않는다
+    await type(wrapper, '파일 없이 물을게요')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion).toHaveBeenLastCalledWith(42, {
+      question: '파일 없이 물을게요',
+      presetKey: null,
+      room: 'MAP',
+      context: { room: 'MAP', nodeId: 'module:auth' },
+    })
+
+    // 부모(RoomLayout)가 주소의 lines만 지우고 file은 남긴다 → 맥락 내용이 바뀌어도 파일은 뺀 채, 다른 칩도 그대로
+    await wrapper.find('[data-action="clear-context-node"]').trigger('click')
+    await wrapper.setProps({
+      attach: null,
+      context: { room: 'MAP', fileId: 9, startLine: null, endLine: null, nodeId: 'module:auth' },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+    expect(wrapper.find('[data-context-chip="node"]').exists()).toBe(false)
+    await type(wrapper, '여전히 파일 없이')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion.mock.lastCall[1]).toEqual({
+      question: '여전히 파일 없이',
+      presetKey: null,
+      room: 'MAP',
+      context: { room: 'MAP' },
+    })
+
+    // 같은 파일에서 줄을 새로 고르면 다시 붙는다
+    await wrapper.setProps({
+      context: { room: 'MAP', fileId: 9, startLine: 5, endLine: 9, nodeId: 'module:auth' },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').text()).toContain('AuthService.java:L5-L9')
+    expect(wrapper.find('[data-context-chip="node"]').exists()).toBe(false)
+  })
+
+  it('FR-1c AC37 붙인 줄 범위 칩의 ✕를 누르면 맥락의 같은 파일도 보내지 않는다 (Codex)', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue({ id: 9, path: 'src/auth/AuthService.java' })
+    analysesApi.askQuestion.mockResolvedValue(answered)
+    const wrapper = await mountPanel({
+      attach: { fileId: 9, startLine: 42, endLine: 60 },
+      context: { room: 'MAP', fileId: 9, startLine: 42, endLine: 60 },
+    })
+
+    await wrapper.find('[data-action="clear-attach"]').trigger('click')
+    expect(wrapper.emitted('clear-attach')).toHaveLength(1)
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+    expect(wrapper.find('[data-attach]').exists()).toBe(false)
+    // 부모가 lines만 지운다: file은 주소에 남아 맥락에 fileId가 계속 온다
+    await wrapper.setProps({
+      attach: null,
+      context: { room: 'MAP', fileId: 9, startLine: null, endLine: null },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+    await type(wrapper, '전체 구조는요?')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion).toHaveBeenLastCalledWith(42, {
+      question: '전체 구조는요?',
+      presetKey: null,
+      room: 'MAP',
+      context: { room: 'MAP' },
+    })
+
+    // 다른 파일을 골랐다가 돌아오면 다시 붙는다 (이 파일을 다시 고를 때까지만 뺀다)
+    await wrapper.setProps({ context: { room: 'MAP', fileId: 10, startLine: null, endLine: null } })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(true)
+    await wrapper.setProps({ context: { room: 'MAP', fileId: 9, startLine: null, endLine: null } })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(true)
+    await type(wrapper, '이 파일은요?')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion.mock.lastCall[1].context).toEqual({
+      room: 'MAP',
+      fileId: 9,
+      startLine: null,
+      endLine: null,
+    })
+  })
+
+  it('AC32 맥락에 없는 파일을 붙였으면 맥락 파일 칩을 빼도 붙인 파일은 그대로 보낸다 (Codex)', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue({
+      id: 4120,
+      path: 'src/order/OrderService.java',
+    })
+    analysesApi.askQuestion.mockResolvedValue(answered)
+    const wrapper = await mountPanel({
+      attach: { fileId: 4120, startLine: 12, endLine: 30 },
+      context: { room: 'MAP', fileId: 9, startLine: null, endLine: null },
+    })
+
+    await wrapper.find('[data-action="clear-context-file"]').trigger('click')
+    expect(wrapper.emitted('clear-attach')).toBeUndefined()
+    expect(wrapper.find('[data-attach]').exists()).toBe(true)
+    await type(wrapper, '이 줄은요?')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion).toHaveBeenLastCalledWith(42, {
+      question: '이 줄은요?',
+      presetKey: null,
+      fileId: 4120,
+      startLine: 12,
+      endLine: 30,
+      room: 'MAP',
+      context: { room: 'MAP' },
+    })
+  })
+
   it('FR-1c AC33 문항을 풀며 배우기 방에서 물은 답(코치)에만 "힌트 모드 — 정답 대신 되물어요" 이름표가 붙는다', async () => {
     analysesApi.fetchConversation.mockResolvedValue([
       {

@@ -62,4 +62,37 @@ class CoachAnswerGuardTest {
         assertThat(CoachAnswerGuard.leaks("1번 보기와 무엇이 다를까요?", code)).isFalse();
         assertThat(CoachAnswerGuard.leaks("12번 줄을 보세요", code)).isFalse();
     }
+
+    @Test
+    void FR1c_AC34_정답_번호와_같은_줄_번호_안내는_통과하고_보기_번호는_계속_걸린다_Codex() {
+        QaQuiz third =
+                new QaQuiz(
+                        4L,
+                        "어노테이션은?",
+                        "[\"@Service\", \"@Component\", \"@Transactional\"]",
+                        2,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null);
+        // 정답이 3번인데 코드 3번 줄·단계를 가리키는 정상 힌트
+        assertThat(CoachAnswerGuard.leaks("OrderService.java의 3번 줄에 있는 어노테이션을 확인해 보세요", third))
+                .isFalse();
+        assertThat(CoachAnswerGuard.leaks("3번줄부터 읽어 보세요", third)).isFalse();
+        assertThat(CoachAnswerGuard.leaks("3번 라인의 선언을 보세요", third)).isFalse();
+        assertThat(CoachAnswerGuard.leaks("Line 3번을 다시 볼까요?", third)).isFalse();
+        assertThat(CoachAnswerGuard.leaks("3번~7번 줄이 한 묶음이에요", third)).isFalse();
+        assertThat(CoachAnswerGuard.leaks("3번부터 7번 줄까지 읽어 보세요", third)).isFalse();
+        assertThat(CoachAnswerGuard.leaks("1~3번 줄을 차례로 읽어 보세요", third)).isFalse();
+        assertThat(CoachAnswerGuard.leaks("이 흐름의 3번 단계가 무엇을 부르나요?", third)).isFalse();
+        assertThat(CoachAnswerGuard.leaks("정답은 3번 줄 근처에서 찾을 수 있어요", third)).isFalse();
+        // 보기 번호를 말하면 계속 걸린다 (줄 안내가 함께 있어도)
+        assertThat(CoachAnswerGuard.leaks("3번이 맞아요", third)).isTrue();
+        assertThat(CoachAnswerGuard.leaks("3번 보기를 고르세요", third)).isTrue();
+        assertThat(CoachAnswerGuard.leaks("정답은 3번입니다", third)).isTrue();
+        assertThat(CoachAnswerGuard.leaks("3번 줄을 보면 3번이 답인 걸 알 수 있어요", third)).isTrue();
+        assertThat(CoachAnswerGuard.leaks("보기 3의 3번 줄을 보세요", third)).isTrue();
+    }
 }
