@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- FR-1f 개발 뉴스 (docs/specs/FR-1-flow-redesign.md 2.6절 AC74·AC75) -->
+<mapper namespace="com.vibenote.news.NewsMapper">
+
+    <resultMap id="newsItem" type="com.vibenote.news.NewsItem">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="source" javaType="java.lang.String"/>
+            <arg column="url" javaType="java.lang.String"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="excerpt" javaType="java.lang.String"/>
+            <arg column="published_at" javaType="java.time.LocalDateTime"/>
+            <arg column="concept_keys" javaType="java.util.List"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="columns">id, source, url, title, excerpt, published_at, concept_keys, created_at</sql>
+
+    <insert id="insertIgnore">
+        INSERT IGNORE INTO news_items (source, url, title, excerpt, published_at)
+        VALUES (#{n.source}, #{n.url}, #{n.title}, #{n.excerpt}, #{n.publishedAt})
+    </insert>
+
+    <select id="findUntagged" resultMap="newsItem">
+        SELECT <include refid="columns"/>
+        FROM news_items
+        WHERE concept_keys IS NULL
+        ORDER BY COALESCE(published_at, created_at) DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <update id="updateConceptKeys">
+        UPDATE news_items
+        SET concept_keys = #{keys, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
+        WHERE id = #{id}
+    </update>
+
+    <select id="findLatest" resultMap="newsItem">
+        SELECT <include refid="columns"/>
+        FROM news_items
+        ORDER BY COALESCE(published_at, created_at) DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findMyConceptIds" resultType="long">
+        SELECT DISTINCT ac.concept_id
+        FROM analysis_concepts ac
+        JOIN analyses a ON a.id = ac.analysis_id
+        WHERE a.user_id = #{userId} AND a.deleted_at IS NULL
+    </select>
+</mapper>

@@ -40,7 +40,9 @@ import tools.jackson.databind.ObjectMapper;
             // 테스트는 가입한 회원의 id를 이 값으로 바꾼다 (IntegrationTestBase.EXEMPT_USER_IDS)
             "ai-limits.exempt-user-ids=2000000001,2010000001,2020000001",
             // WP-8 H5: 개발 PC의 ~/.vibenote/.env에 고용24 키가 있어도 테스트는 고용24를 부르지 않는다
-            "app.work24.recruit-auth-key="
+            "app.work24.recruit-auth-key=",
+            // FR-1f AC74: 테스트는 실제 뉴스 출처를 부르지 않는다. 수집 테스트는 NewsCollector를 가짜 HTTP로 직접 만든다
+            "app.news.collect-cron=-"
         })
 @AutoConfigureMockMvc
 public abstract class IntegrationTestBase {

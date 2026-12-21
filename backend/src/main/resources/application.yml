@@ -96,6 +96,22 @@ app:
     timeout: 3s
     success-ttl: 1h
     failure-ttl: 5m
+  # 개발 뉴스 수집 (docs/specs/FR-1-flow-redesign.md AC73·AC74, news.NewsCollector). Asia/Seoul 기준 3시간마다, "-"면 끈다.
+  # 출처는 data/datasets.json DS-12(Hacker News)·DS-13(기업 기술블로그)에 등록한 것만 쓴다 (NewsPropertiesTest가 목록이 같은지 본다).
+  # 제목·원문 링크·발췌 200자만 쌓고, 외부 AI(NEWS_TAG)에는 제목만 보낸다. 언론사 피드는 넣지 않는다
+  news:
+    collect-cron: "0 0 */3 * * *"
+    hacker-news-url: https://hacker-news.firebaseio.com
+    hacker-news-top: 30
+    per-feed: 10
+    timeout: 5s
+    tag-batch: 20
+    feeds:
+      - { name: "우아한형제들 기술블로그", url: "https://techblog.woowahan.com/feed/" }
+      - { name: "토스 기술블로그", url: "https://toss.tech/rss.xml" }
+      - { name: "네이버 D2", url: "https://d2.naver.com/d2.atom" }
+      - { name: "카카오 기술블로그", url: "https://tech.kakao.com/feed" }
+      - { name: "당근 테크 블로그", url: "https://medium.com/feed/daangn" }
 
 # /api/auth/* 같은 IP 요청 한도 (docs/specs/WP-2-deploy-base.md AC17·AC18, A4, common.web.AuthRateLimitFilter).
 # 메모리 고정 창이다. 그 밖의 경로는 제한하지 않는다. 통합 테스트는 끈다 (IntegrationTestBase)
