@@ -7,6 +7,7 @@ import com.vibenote.analysis.domain.AnalysisListItem;
 import com.vibenote.analysis.domain.AnalysisStatusCounts;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.pipeline.UnsupportedFiles;
+import com.vibenote.quiz.QuizFailReason;
 import com.vibenote.quiz.QuizStatus;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -249,6 +250,9 @@ public interface AnalysisMapper {
 
     /** QUIZ 단계의 퀴즈 상태 (L-1a AC4). */
     void updateQuizStatus(@Param("id") long id, @Param("quizStatus") QuizStatus quizStatus);
+
+    /** 퀴즈 실패 이유 (#559). null이면 비운다. */
+    void updateQuizFailReason(@Param("id") long id, @Param("reason") QuizFailReason reason);
 
     /**
      * 내 미삭제 DONE 분석의 퀴즈가 FAILED이고 재생성 횟수가 max 미만이면 GENERATING으로 바꾸고 횟수를 1 늘린다 (L-1a AC5). 바꾼 행 수.

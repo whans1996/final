@@ -2085,7 +2085,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
       '파일 120개 중 중요한 30개를 골라 28개를 설명했어요',
     )
     expect(wrapper.find('[data-message="dropped"]').text()).toBe(
-      '상한을 넘어 15개 파일은 제외했어요',
+      '상한을 넘거나 예제·시연 폴더라서 15개 파일은 제외했어요',
     )
     wrapper.unmount()
   })

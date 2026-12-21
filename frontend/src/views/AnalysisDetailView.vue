@@ -1480,6 +1480,7 @@ watch(
                     :analysis-id="analysis.id"
                     :quiz-status="analysis.quizStatus ?? null"
                     :regenerations-left="analysis.quizRegenerationsLeft ?? 0"
+                    :fail-reason="analysis.quizFailReason ?? null"
                     @updated="onUpdated"
                     @submitted="onQuizSubmitted"
                   />

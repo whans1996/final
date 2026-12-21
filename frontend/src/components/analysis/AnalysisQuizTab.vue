@@ -33,6 +33,8 @@ const props = defineProps({
   // 상세(GET /api/analyses/{id})의 quizStatus·quizRegenerationsLeft
   quizStatus: { type: String, default: null },
   regenerationsLeft: { type: Number, default: 0 },
+  // #559: FAILED일 때 서버가 기록한 이유 (LLM_UNAVAILABLE·NO_VALID_QUESTIONS·ALL_REJECTED, 모르면 null)
+  failReason: { type: String, default: null },
 })
 // 탭을 떠났다 돌아오면 상세의 값으로 다시 시작하므로, 바뀐 퀴즈 상태·남은 횟수를 상세에 올린다
 // submitted: 탭 안에서 풀이를 제출했다 (부모가 학습 길 진행을 다시 받는다, PR #561 Codex)
@@ -45,6 +47,21 @@ const loadError = ref('')
 const loadRequest = useLatestRequest()
 
 const status = ref(props.quizStatus)
+const failReason = ref(props.failReason)
+// #559: 실패 이유마다 무엇이 일어났고 무엇을 하면 되는지 알린다. 이유를 모르면 흔한 원인을 보인다
+const FAIL_TEXTS = {
+  LLM_UNAVAILABLE:
+    'AI 서비스가 응답하지 않아 문항을 받지 못했어요. 잠시 뒤 다시 만들면 대부분 해결돼요.',
+  ALL_REJECTED:
+    'AI가 만든 문항을 다시 점검했더니 정답이 하나로 정해지지 않는 문항뿐이라 모두 뺐어요. 다시 만들면 다른 문항으로 시도해요.',
+  NO_VALID_QUESTIONS:
+    'AI가 코드에서 근거를 확인할 수 있는 문항을 만들지 못했어요. 설정·문서 파일이 많거나 핵심 파일이 아주 길면 생길 수 있어요. 다시 만들면 다른 문항으로 시도해요.',
+}
+const failText = computed(
+  () =>
+    FAIL_TEXTS[failReason.value] ??
+    'AI가 코드에서 근거를 확인할 수 있는 문항을 충분히 만들지 못했어요. 설정·문서 파일이 많거나 핵심 파일이 아주 길면 생길 수 있어요. 다시 만들면 다른 문항으로 시도해요.',
+)
 const left = ref(props.regenerationsLeft)
 const requesting = ref(false)
 const regenerateError = ref('')
@@ -102,7 +119,8 @@ async function poll(isCurrent) {
     regenerateError.value = ''
     if (result.quizStatus === 'GENERATING') return polls < MAX_POLLS || giveUp()
     status.value = result.quizStatus
-    emit('updated', { quizStatus: result.quizStatus })
+    failReason.value = result.quizFailReason ?? null
+    emit('updated', { quizStatus: result.quizStatus, quizFailReason: failReason.value })
     if (result.quizStatus === 'READY') load()
     else missing.value = true
     return false
@@ -229,6 +247,10 @@ const flowCount = computed(
 
     <div v-else-if="missing && status === 'FAILED'" class="flex flex-col items-start gap-3">
       <p>퀴즈를 만들지 못했어요.</p>
+      <!-- #559: 이유 없이 실패만 보이지 않게, 흔한 원인과 할 수 있는 일을 알린다 -->
+      <p class="m-0 text-sm text-text-muted" data-message="quiz-failed-reason">
+        {{ failText }}
+      </p>
       <BaseButton
         v-if="left > 0"
         variant="secondary"

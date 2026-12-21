@@ -53,9 +53,27 @@ public class QuizGenerator {
      * @param questions 저장할 문항 (순서 = 문항 번호). 생성이 실패했거나 점검이 모두 뺐으면 빈 목록
      * @param checkRemoved 점검으로 뺀 문항 수
      * @param checkFailed 점검 호출이 형식 오류 2회·LLM 실패로 끝나 점검 없이 돌려줬는지
+     * @param failReason 문항이 없으면 그 이유, 있으면 null (#559)
      */
     public record Result(
-            List<GeneratedQuestion> questions, int checkRemoved, boolean checkFailed) {}
+            List<GeneratedQuestion> questions,
+            int checkRemoved,
+            boolean checkFailed,
+            QuizFailReason failReason) {
+
+        /** 문항이 있는 결과. */
+        public Result(List<GeneratedQuestion> questions, int checkRemoved, boolean checkFailed) {
+            this(
+                    questions,
+                    checkRemoved,
+                    checkFailed,
+                    questions.isEmpty() ? QuizFailReason.ALL_REJECTED : null);
+        }
+
+        static Result failed(QuizFailReason reason) {
+            return new Result(List.of(), 0, false, reason);
+        }
+    }
 
     /**
      * @param concepts 분석의 연결 개념 (HIDDEN 제외, {@code concept_id} 오름차순)
@@ -175,13 +193,14 @@ public class QuizGenerator {
                 throw e;
             }
             log.warn("분석 {} 퀴즈 생성: LLM 실패로 퀴즈 없이 계속 ({})", analysis.getId(), e.getErrorCode());
-            return new Result(List.of(), 0, false);
+            return Result.failed(QuizFailReason.LLM_UNAVAILABLE);
         }
         if (topUp && !questions.isEmpty() && questions.size() < min) {
             questions = topUp(analysis, input, prompt, questions, min, max);
         }
         if (questions.isEmpty()) {
-            return new Result(List.of(), 0, false);
+            // 형식 오류 2회: 규칙을 지킨 문항이 하나도 없었다 (근거 인용·보기 4개 등)
+            return Result.failed(QuizFailReason.NO_VALID_QUESTIONS);
         }
         // AU-1 AC10: 카드 대표 토큰이 문항에 없으면 근거 파일의 맞는 카드로 바꾸거나 비운다
         questions = QuizConceptMatcher.rematch(questions, concepts, files);
@@ -194,7 +213,9 @@ public class QuizGenerator {
         QuizResponseParser.Parsed parsed =
                 QuizResponseParser.parseAll(
                         root, input.conceptIds(), input.sources(), analysis.getId(), max);
-        if (!parsed.dropped().isEmpty() || parsed.lengthWarnings() > 0) {
+        if (!parsed.dropped().isEmpty()
+                || parsed.lengthWarnings() > 0
+                || parsed.longestAnswers() > 0) {
             log.info("분석 {} 퀴즈 문항 검사: {}", analysis.getId(), parsed.summary());
         }
         if (parsed.questions().size() < min) {

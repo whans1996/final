@@ -154,6 +154,62 @@ class ZipArchiveReaderTest {
     }
 
     @Test
+    void 이슈556_소스_폴더_앞의_예제_시연_fixture_폴더는_다른_코드가_있으면_색인하지_않는다() throws IOException {
+        // 배포 점검(12-20): 저장소 안 시연 예제(data/demo/...)의 build.gradle·JwtFilter가 스택 감지와 묻기 근거를 흐렸다
+        IndexResult result =
+                reader.read(
+                        zip(
+                                entries(
+                                        "repo/app/build.gradle", "plugins {}",
+                                        "repo/app/src/main/java/com/example/demo/App.java",
+                                                "class App {}",
+                                        "repo/app/src/samples/S.java", "class S {}",
+                                        "repo/data/demo/team/backend/build.gradle", "jpa",
+                                        "repo/data/demo/team/backend/src/main/java/J.java",
+                                                "class J {}",
+                                        "repo/examples/hello.js", "x",
+                                        "repo/test/fixtures/f.js", "y",
+                                        "repo/Fixtures/README.md", "z")));
+
+        assertThat(paths(result))
+                .containsExactly(
+                        "app/build.gradle",
+                        "app/src/main/java/com/example/demo/App.java",
+                        "app/src/samples/S.java");
+        assertThat(result.dropped()).isEqualTo(5);
+        assertThat(result.droppedPaths())
+                .containsExactlyInAnyOrder(
+                        "data/demo/team/backend/build.gradle",
+                        "data/demo/team/backend/src/main/java/J.java",
+                        "examples/hello.js",
+                        "test/fixtures/f.js",
+                        "Fixtures/README.md");
+    }
+
+    @Test
+    void 이슈556_예제_폴더_밖에_코드가_없으면_예제도_읽는다() throws IOException {
+        IndexResult result = reader.read(zip(entries("examples/a.js", "x", "README.md", "# r")));
+
+        assertThat(paths(result)).containsExactly("README.md", "examples/a.js");
+        assertThat(result.dropped()).isZero();
+    }
+
+    @Test
+    void 이슈556_예제_밖이_설정_테스트_파일뿐이면_예제도_읽는다() throws IOException {
+        // Codex 리뷰: 루트 vite.config.js만 있고 앱이 examples/ 아래면 앱이 모두 빠졌다
+        IndexResult result =
+                reader.read(
+                        zip(
+                                entries(
+                                        "vite.config.js", "export default {}",
+                                        "test/a.test.js", "t",
+                                        "examples/app/src/main.js", "m")));
+
+        assertThat(paths(result)).contains("examples/app/src/main.js", "vite.config.js");
+        assertThat(result.dropped()).isZero();
+    }
+
+    @Test
     void AC5_지원_확장자와_파일명() throws IOException {
         Path zip =
                 zip(

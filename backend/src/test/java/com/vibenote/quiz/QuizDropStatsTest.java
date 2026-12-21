@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.vibenote.analysis.explain.ExplainPrompts;
 import com.vibenote.quiz.QuizResponseParser.Drop;
+import com.vibenote.quiz.domain.QuestionType;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -146,6 +147,46 @@ class QuizDropStatsTest {
         assertThat(parsed.questions()).hasSize(1);
         assertThat(parsed.lengthWarnings()).isEqualTo(1);
         assertThat(parsed.dropped()).isEmpty();
+        // #559: 1.3배 경고와 별개로 정답이 홀로 가장 긴 보기인 문항도 센다
+        assertThat(parsed.longestAnswers()).isEqualTo(1);
+        assertThat(parsed.summary()).contains("가장 긴 보기가 정답 1");
+    }
+
+    @Test
+    void 이슈559_정답과_같거나_더_긴_오답이_있으면_가장_긴_보기로_세지_않는다() {
+        GeneratedQuestion tie =
+                new GeneratedQuestion(
+                        null,
+                        "질문",
+                        List.of("가나다", "라마바", "사", "아"),
+                        0,
+                        "해설",
+                        QuestionType.MCQ,
+                        null,
+                        null);
+        GeneratedQuestion longest =
+                new GeneratedQuestion(
+                        null,
+                        "질문",
+                        List.of("가나다라", "라마바", "사", "아"),
+                        0,
+                        "해설",
+                        QuestionType.MCQ,
+                        null,
+                        null);
+        GeneratedQuestion ox =
+                new GeneratedQuestion(
+                        null,
+                        "질문",
+                        QuizResponseParser.OX_CHOICES,
+                        1,
+                        "해설",
+                        QuestionType.OX,
+                        null,
+                        null);
+        assertThat(QuizResponseParser.longestOnly(tie)).isFalse();
+        assertThat(QuizResponseParser.longestOnly(longest)).isTrue();
+        assertThat(QuizResponseParser.longestOnly(ox)).isFalse();
     }
 
     @Test
