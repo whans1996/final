@@ -154,49 +154,171 @@ public class ImportanceRanker {
         List<Scored> ordered = scored.stream().sorted(BY_SCORE).toList();
         long feCandidates = scored.stream().filter(ImportanceRanker::isFrontend).count();
         int feShare = frontendShare(limit, feCandidates, scored.size());
+        String base = javaBasePackage(scored.stream().map(Scored::path).toList());
+        Map<String, String> modules = new HashMap<>();
+        scored.forEach(s -> modules.put(s.path(), module(s.path(), base)));
 
         Set<String> chosen = new HashSet<>();
         int[] taken = new int[3]; // [FE, BE, config]
+        Map<String, Integer> perModule = new HashMap<>();
+        int[] quota = {feShare, limit - feShare};
         // UC-3 Q8: 빌드 파일 1개와 application 설정 1개를 점수와 상관없이 먼저 고른다 (각각 점수가 가장 높은 것, 쪽별 몫·config 상한에
         // 센다)
-        int[] quota = {feShare, limit - feShare};
+        Selection fixedSeats = new Selection(limit, quota, Integer.MAX_VALUE, modules);
         for (Predicate<String> fixed :
                 List.<Predicate<String>>of(
                         StackDetector::isBuildFile, StackDetector::isConfigFile)) {
             ordered.stream()
                     .filter(s -> fixed.test(s.path()))
                     .findFirst()
-                    .ifPresent(s -> fill(List.of(s), limit, quota, chosen, taken));
+                    .ifPresent(s -> fill(List.of(s), fixedSeats, chosen, taken, perModule));
         }
-        // 1차: 쪽별 몫 안에서. 2차: 몫이 남은 쪽이 있으면 그 자리를 다른 쪽이 채운다
-        fill(ordered, limit, new int[] {feShare, limit - feShare}, chosen, taken);
-        fill(ordered, limit, new int[] {limit, limit}, chosen, taken);
+        // #557: 1차는 쪽별 몫과 기능 폴더별 상한 안에서, 2차는 상한 없이 몫 안에서, 3차는 몫이 남은 쪽의 자리를 다른 쪽이 채운다
+        fill(
+                ordered,
+                new Selection(limit, quota, moduleCap(limit), modules),
+                chosen,
+                taken,
+                perModule);
+        fill(
+                ordered,
+                new Selection(limit, quota, Integer.MAX_VALUE, modules),
+                chosen,
+                taken,
+                perModule);
+        fill(
+                ordered,
+                new Selection(limit, new int[] {limit, limit}, Integer.MAX_VALUE, modules),
+                chosen,
+                taken,
+                perModule);
         return chosen;
     }
 
+    /** 한 번의 채우기 조건: 전체 상한, 쪽별 몫 [FE, BE], 기능 폴더 하나의 상한, 경로 → 기능 폴더. */
+    private record Selection(int limit, int[] quota, int moduleCap, Map<String, String> modules) {}
+
+    /** 기능 폴더 상한이 있는 1차에 고를 수 있는 최소 점수: service·요청 경로 가중치와 같은 8 (#557). */
+    static final int SPREAD_MIN_SCORE = 8;
+
+    /** 기능 폴더 하나가 1차에 차지할 수 있는 자리: max(3, ⌈limit/5⌉) (#557, 30이면 6). */
+    static int moduleCap(int limit) {
+        return Math.max(3, (limit + 4) / 5);
+    }
+
     /**
-     * {@code ordered} 순서로 쪽별 {@code quota}와 config 상한 안에서 {@code chosen}이 {@code limit}개가 될 때까지 더하고
-     * {@code taken}을 늘린다.
+     * {@code ordered} 순서로 쪽별 몫·config 상한·기능 폴더 상한 안에서 {@code chosen}이 상한이 될 때까지 더하고 {@code
+     * taken}·{@code perModule}을 늘린다. config는 실제로 고른 것만 세어 FE·BE 합쳐 {@code max-config}개까지 둔다 (#159).
      */
     private void fill(
-            List<Scored> ordered, int limit, int[] quota, Set<String> chosen, int[] taken) {
+            List<Scored> ordered,
+            Selection sel,
+            Set<String> chosen,
+            int[] taken,
+            Map<String, Integer> perModule) {
         for (Scored s : ordered) {
-            if (chosen.size() >= limit) {
+            if (chosen.size() >= sel.limit()) {
                 return;
             }
             boolean config = s.layer() == Layer.CONFIG;
             int side = isFrontend(s) ? 0 : 1;
+            String module = sel.modules().get(s.path());
+            // 기능 폴더 상한이 있는 1차에는 config를 고르지 않는다: config는 고정석·config 상한으로 따로 다루고, 몫이 찬 쪽 config가
+            // 상한 자리를 먼저 차지하지 않게 한다 (#159)
+            // 점수가 낮은 파일(타입 선언·유틸)이 작은 폴더라는 이유로 앞서지 않게 1차에는 service 수준 점수 이상만 고른다
+            boolean capped = sel.moduleCap() != Integer.MAX_VALUE;
             if (chosen.contains(s.path())
-                    || taken[side] >= quota[side]
-                    || (config && taken[2] >= properties.maxConfig())) {
+                    || (capped && (config || s.importance() < SPREAD_MIN_SCORE))
+                    || taken[side] >= sel.quota()[side]
+                    || (config && taken[2] >= properties.maxConfig())
+                    || perModule.getOrDefault(module, 0) >= sel.moduleCap()) {
                 continue;
             }
             chosen.add(s.path());
             taken[side]++;
+            perModule.merge(module, 1, Integer::sum);
             if (config) {
                 taken[2]++;
             }
         }
+    }
+
+    private static final String JAVA_ROOT = "src/main/java";
+
+    private static final Set<String> SPLIT_DIRS =
+            Set.of("components", "pages", "views", "features", "modules");
+
+    /** {@code src/main/java} 아래 Java 파일들의 공통 패키지 폴더 (예: {@code com/vibenote}). 없으면 빈 문자열. */
+    static String javaBasePackage(List<String> paths) {
+        List<String> common = null;
+        for (String path : paths) {
+            String pkg = javaPackageDir(path);
+            if (pkg == null) {
+                continue;
+            }
+            List<String> dirs = pkg.isEmpty() ? List.of() : List.of(pkg.split("/"));
+            if (common == null) {
+                common = dirs;
+                continue;
+            }
+            int same = 0;
+            while (same < Math.min(common.size(), dirs.size())
+                    && common.get(same).equals(dirs.get(same))) {
+                same++;
+            }
+            common = common.subList(0, same);
+        }
+        return common == null ? "" : String.join("/", common);
+    }
+
+    /** {@code …/src/main/java/} 아래 Java 파일의 패키지 폴더 (바로 아래면 빈 문자열). 아니면 null. */
+    private static String javaPackageDir(String path) {
+        if (!path.endsWith(".java")) {
+            return null;
+        }
+        String marker = JAVA_ROOT + "/";
+        int at = path.startsWith(marker) ? 0 : path.indexOf("/" + marker);
+        if (at < 0) {
+            return null;
+        }
+        int from = at == 0 ? marker.length() : at + 1 + marker.length();
+        int slash = path.lastIndexOf('/');
+        return slash < from ? "" : path.substring(from, slash);
+    }
+
+    /**
+     * 기능 폴더 (#557). Java는 {@code src/main/java}의 공통 패키지 다음 칸까지({@code …/com/x/analysis}), 그 밖은
+     * {@code src} 아래 첫 폴더까지이고 {@code components}·{@code pages}·{@code views}·{@code
+     * features}·{@code modules}이면 한 칸 더 본다. {@code src}가 없으면 파일이 든 폴더다.
+     */
+    static String module(String path, String javaBase) {
+        int slash = path.lastIndexOf('/');
+        String dir = slash < 0 ? "" : path.substring(0, slash);
+        String pkg = javaPackageDir(path);
+        if (pkg != null) {
+            String root = dir.substring(0, dir.length() - pkg.length()).replaceAll("/$", "");
+            String prefix = javaBase.isEmpty() ? "" : javaBase + "/";
+            if (!pkg.startsWith(prefix)
+                    || pkg.length() == prefix.length() - 1
+                    || pkg.equals(javaBase)) {
+                return dir;
+            }
+            String rest = pkg.substring(prefix.length());
+            int next = rest.indexOf('/');
+            return root + "/" + prefix + (next < 0 ? rest : rest.substring(0, next));
+        }
+        String[] parts = dir.split("/");
+        for (int i = 0; i < parts.length; i++) {
+            if (!parts[i].equals("src")) {
+                continue;
+            }
+            int end = Math.min(parts.length, i + 2);
+            if (end < parts.length && SPLIT_DIRS.contains(parts[i + 1])) {
+                end++;
+            }
+            return String.join("/", java.util.Arrays.copyOf(parts, end));
+        }
+        return dir;
     }
 
     /** FE 몫 = round(N × FE / 전체)를 [⌈N/3⌉, N − ⌈N/3⌉]로 자른다. 한쪽만 있으면 그쪽이 다 쓴다 (AC6). */

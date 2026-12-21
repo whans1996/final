@@ -179,6 +179,23 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
 
     expect(wrapper.text()).toContain('퀴즈를 만들지 못했어요.')
     expect(wrapper.find('[data-action="regenerate"]').text()).toBe('퀴즈 다시 만들기 (남은 2회)')
+    // #559: 실패 이유와 할 수 있는 일을 함께 보인다
+    expect(wrapper.find('[data-message="quiz-failed-reason"]').text()).toContain(
+      '코드에서 근거를 확인할 수 있는 문항',
+    )
+  })
+
+  it('#559 서버가 기록한 실패 이유마다 다른 안내를 보인다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockRejectedValue(missing())
+    const cases = {
+      LLM_UNAVAILABLE: 'AI 서비스가 응답하지 않아',
+      ALL_REJECTED: '정답이 하나로 정해지지 않는 문항뿐이라',
+      NO_VALID_QUESTIONS: '근거를 확인할 수 있는 문항을 만들지 못했어요',
+    }
+    for (const [failReason, text] of Object.entries(cases)) {
+      const wrapper = await mountWith({ quizStatus: 'FAILED', regenerationsLeft: 1, failReason })
+      expect(wrapper.find('[data-message="quiz-failed-reason"]').text()).toContain(text)
+    }
   })
 
   it('AC10 남은 횟수가 0이면 버튼 없이 횟수를 다 썼다고 안내한다', async () => {

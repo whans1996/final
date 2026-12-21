@@ -29,12 +29,22 @@ public class QuizSaveService {
     /** QUIZ 단계: 문항이 있으면 quizzes 1행과 문항을 넣고 READY, 비었으면 FAILED를 같은 트랜잭션으로 기록한다. */
     @Transactional
     public void save(long analysisId, List<GeneratedQuestion> questions) {
+        save(analysisId, new QuizGenerator.Result(questions, 0, false, null));
+    }
+
+    /** 생성 결과를 저장한다. 문항이 없으면 FAILED와 실패 이유를 함께 기록한다 (#559). */
+    @Transactional
+    public void save(long analysisId, QuizGenerator.Result result) {
         // WP-4 AC9: 그사이 취소·중단·삭제됐으면 퀴즈를 남기지 않는다
         if (!analysisService.lockInProgress(analysisId)) {
             return;
         }
+        List<GeneratedQuestion> questions = result.questions();
         analysisService.updateQuizStatus(
                 analysisId, questions.isEmpty() ? QuizStatus.FAILED : QuizStatus.READY);
+        if (questions.isEmpty()) {
+            analysisService.updateQuizFailReason(analysisId, result.failReason());
+        }
         insert(analysisId, questions);
     }
 
@@ -45,9 +55,19 @@ public class QuizSaveService {
     @Transactional
     public void saveRegenerated(
             long analysisId, List<GeneratedQuestion> questions, Integer attempt) {
+        saveRegenerated(analysisId, new QuizGenerator.Result(questions, 0, false, null), attempt);
+    }
+
+    /** {@link #saveRegenerated(long, List, Integer)}와 같고, 문항이 없으면 실패 이유도 기록한다 (#559). */
+    @Transactional
+    public void saveRegenerated(long analysisId, QuizGenerator.Result result, Integer attempt) {
+        List<GeneratedQuestion> questions = result.questions();
         QuizStatus status = questions.isEmpty() ? QuizStatus.FAILED : QuizStatus.READY;
         // UC-1: 실행 번호가 다르면(감시가 실패시킨 뒤 다시 요청됨) 이 옛 실행의 결과는 버린다
         if (analysisService.finishQuizRegeneration(analysisId, status, attempt)) {
+            if (questions.isEmpty()) {
+                analysisService.updateQuizFailReason(analysisId, result.failReason());
+            }
             insert(analysisId, questions);
         }
     }

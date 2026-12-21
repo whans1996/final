@@ -43,6 +43,7 @@ import com.vibenote.feed.ActivityService;
 import com.vibenote.feed.ActivityType;
 import com.vibenote.notification.NotificationService;
 import com.vibenote.notification.NotificationType;
+import com.vibenote.quiz.QuizFailReason;
 import com.vibenote.quiz.QuizProperties;
 import com.vibenote.quiz.QuizStatus;
 import com.vibenote.user.UserService;
@@ -853,6 +854,12 @@ public class AnalysisService {
     @Transactional
     public void updateQuizStatus(long analysisId, QuizStatus status) {
         analysisMapper.updateQuizStatus(analysisId, status);
+    }
+
+    /** 퀴즈 실패 이유를 기록한다 (#559). 퀴즈 상태를 기록한 트랜잭션에 참여한다. */
+    @Transactional
+    public void updateQuizFailReason(long analysisId, QuizFailReason reason) {
+        analysisMapper.updateQuizFailReason(analysisId, reason);
     }
 
     /**

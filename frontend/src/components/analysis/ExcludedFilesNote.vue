@@ -33,7 +33,7 @@ watch(open, async (value) => {
 <template>
   <div class="flex flex-col gap-1">
     <p class="m-0 text-sm text-text-muted" data-message="dropped">
-      상한을 넘어 {{ dropped }}개 파일은 제외했어요
+      상한을 넘거나 예제·시연 폴더라서 {{ dropped }}개 파일은 제외했어요
     </p>
     <BaseDisclosure v-if="mine" v-model:open="open" label="목록 보기" data-action="excluded-list">
       <p v-if="loading" class="m-0 text-sm text-text-muted" role="status">불러오는 중…</p>

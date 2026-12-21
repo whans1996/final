@@ -6,7 +6,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.vibenote.common.TestBlobs;
+import com.vibenote.quiz.QuizFailReason;
+import com.vibenote.quiz.QuizGenerator;
+import com.vibenote.quiz.QuizSaveService;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 
 /** F-06 결과 조회 API (docs/specs/F-06-overview-explanation.md AC9~AC11). 행을 직접 넣고 조회한다. */
@@ -120,6 +125,52 @@ class AnalysisResultApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.overview.apis[0].method").value("GET"))
                 .andExpect(jsonPath("$.overview.apis[0].path").value("/api/todos"))
                 .andExpect(jsonPath("$.overview.apis[0].fileId").value(controller));
+    }
+
+    @Autowired private QuizSaveService quizSaveService;
+    @Autowired private AnalysisService analysisService;
+
+    /** #559: 재생성이 문항 없이 끝나면 실패 이유를 상세·상태에 주고, 다시 시작하면 비운다. READY면 남은 값이 있어도 주지 않는다. */
+    @Test
+    void 이슈559_퀴즈_실패_이유를_상세와_상태에_주고_다시_만들기를_시작하면_비운다() throws Exception {
+        long userId = createUser("i559", "JUNIOR");
+        long id = doneAnalysis(userId);
+        jdbc.update(
+                "UPDATE analyses SET quiz_status = 'GENERATING', quiz_regenerations = 1 WHERE id ="
+                        + " ?",
+                id);
+
+        quizSaveService.saveRegenerated(
+                id,
+                new QuizGenerator.Result(List.of(), 0, false, QuizFailReason.NO_VALID_QUESTIONS),
+                1);
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(jsonPath("$.quizStatus").value("FAILED"))
+                .andExpect(jsonPath("$.quizFailReason").value("NO_VALID_QUESTIONS"));
+        mockMvc.perform(
+                        get("/api/analyses/{id}/status", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(jsonPath("$.quizFailReason").value("NO_VALID_QUESTIONS"));
+
+        analysisService.startQuizRegeneration(userId, id, 3);
+        org.assertj.core.api.Assertions.assertThat(
+                        jdbc.queryForObject(
+                                "SELECT quiz_fail_reason FROM analyses WHERE id = ?",
+                                String.class,
+                                id))
+                .isNull();
+
+        jdbc.update(
+                "UPDATE analyses SET quiz_status = 'READY', quiz_fail_reason = 'ALL_REJECTED'"
+                        + " WHERE id = ?",
+                id);
+        mockMvc.perform(
+                        get("/api/analyses/{id}", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(jsonPath("$.quizFailReason").value(nullValue()));
     }
 
     /** L-1a AC4: 상세에 퀴즈 상태와 남은 재생성 횟수(3 − 사용, 최소 0)를 준다. */
