@@ -1,6 +1,6 @@
 <script setup>
 // UX-7 AC89 "실무 수준으로 고쳐 보기": 선정 파일에서 규칙으로 찾은 고쳐 볼 곳 2~3개 (AI 없음).
-// "근거 보기"는 select-file(fileId, '시작-끝')을 올려 부모가 파일 탭의 그 줄을 열게 한다 (AnalysisDetailView selectFile).
+// "근거 보기"는 select-file(fileId, '시작-끝')을 올려 부모가 파일 탭의 그 줄을 열게 한다 (배우기 방이 지도 방 파일 보기로).
 import { onMounted, ref, watch } from 'vue'
 import { fetchPracticeTasks } from '@/api/analyses'
 import { errorMessage } from '@/api/http'

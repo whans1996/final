@@ -55,7 +55,7 @@ const dotDelay = (index) =>
       <ul class="mt-3 flex list-none flex-wrap gap-2 ps-0">
         <li v-for="analysis in unversioned" :key="analysis.id">
           <RouterLink
-            :to="{ name: 'analysis-detail', params: { id: analysis.id } }"
+            :to="{ name: 'analysis-overview', params: { id: analysis.id } }"
             class="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-sm text-text no-underline hover:border-primary"
             :data-analysis-id="analysis.id"
           >
@@ -124,7 +124,7 @@ const dotDelay = (index) =>
         <ul class="mt-3 flex list-none flex-wrap gap-2 ps-0">
           <li v-for="analysis in items" :key="analysis.id">
             <RouterLink
-              :to="{ name: 'analysis-detail', params: { id: analysis.id } }"
+              :to="{ name: 'analysis-overview', params: { id: analysis.id } }"
               class="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-sm text-text no-underline hover:border-primary"
               :data-analysis-id="analysis.id"
             >

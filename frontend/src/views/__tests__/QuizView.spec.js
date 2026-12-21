@@ -244,8 +244,10 @@ describe('QuizView (F-14 SC-08)', () => {
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
 
     // 상세 화면은 지연 로딩이라 클릭 이동 대신 링크 주소로 확인한다
-    expect(wrapper.find('[data-action="back"]').attributes('href')).toBe('/analyses/42?tab=quiz')
-    expect(router.resolve('/analyses/42?tab=quiz').name).toBe('analysis-detail')
+    expect(wrapper.find('[data-action="back"]').attributes('href')).toBe(
+      '/analyses/42/learn?tab=quiz',
+    )
+    expect(router.resolve('/analyses/42/learn?tab=quiz').name).toBe('analysis-learn')
   })
 
   it('AC10 제출이 실패하면 서버 message를 보여 주고 고른 답을 유지한다', async () => {
@@ -325,7 +327,7 @@ describe('QuizView (F-14 SC-08)', () => {
 
     const back = wrapper.find('[data-action="back"]')
     expect(back.text()).toBe('분석으로 돌아가기')
-    expect(back.attributes('href')).toBe('/analyses/42?tab=quiz')
+    expect(back.attributes('href')).toBe('/analyses/42/learn?tab=quiz')
   })
 
   describe('L-1b', () => {
@@ -1112,13 +1114,13 @@ describe('QuizView 근거 링크·뒤로 가기 (NU-3 AC4·AC30)', () => {
     const first = wrapper.get('[data-question="21"] [data-part="evidence"]')
     expect(first.attributes('data-source')).toBe('evidence')
     expect(first.get('[data-action="open-evidence"]').attributes('href')).toBe(
-      '/analyses/42?tab=files&file=412&lines=31',
+      '/analyses/42/map?tab=files&file=412&lines=31',
     )
     const second = wrapper.get('[data-question="22"] [data-part="evidence"]')
     expect(second.attributes('data-source')).toBe('concept')
     expect(second.text()).toContain('개념이 나온 줄')
     expect(second.get('[data-action="open-evidence"]').attributes('href')).toBe(
-      '/analyses/42?tab=files&file=9&lines=4-8',
+      '/analyses/42/map?tab=files&file=9&lines=4-8',
     )
   })
 
@@ -1144,7 +1146,7 @@ describe('QuizView 근거 링크·뒤로 가기 (NU-3 AC4·AC30)', () => {
     expect(analysesApi.fetchAnalysis).toHaveBeenCalledWith(42, expect.anything())
     const back = wrapper.get('[data-action="back"]')
     expect(back.text()).toBe('studymate 분석으로 돌아가기')
-    expect(back.attributes('href')).toBe('/analyses/42?tab=quiz')
+    expect(back.attributes('href')).toBe('/analyses/42/learn?tab=quiz')
   })
 
   it('AC30 제목이 없으면 프로젝트 이름, 둘 다 없거나 조회에 실패하면 "분석으로 돌아가기"', async () => {

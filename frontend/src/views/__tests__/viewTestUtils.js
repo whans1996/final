@@ -1,6 +1,7 @@
+import { defineComponent, h } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 import { routes } from '@/router'
 
 /**
@@ -10,6 +11,7 @@ import { routes } from '@/router'
  * 이 라우터에는 인증 가드가 없으므로 가드 동작은 `authGuard`를 직접 테스트한다.
  */
 export async function mountAt(component, path, { beforeNavigate, attachTo } = {}) {
+  if (component === RouterViewHost) await preloadChildRoutes()
   const pinia = createPinia()
   setActivePinia(pinia)
   beforeNavigate?.()
@@ -59,4 +61,32 @@ export function deferred() {
     reject = rej
   })
   return { promise, resolve, reject }
+}
+
+/**
+ * 앱의 맨 바깥 RouterView 자리 (FR-1a). 자식 route가 있는 화면(분석 방)은 부모 화면을 직접 마운트하면
+ * 안쪽 RouterView가 부모를 한 번 더 그리므로 이 호스트로 띄운다: `mountAt(RouterViewHost, '/analyses/42')`
+ */
+export const RouterViewHost = defineComponent({
+  name: 'RouterViewHost',
+  setup: () => () => h(RouterView),
+})
+
+// 자식 route(분석 방)의 화면을 미리 불러 둔다. 클릭 뒤 방을 옮길 때 지연 import를 기다리지 않고 flushPromises 한 번에 그려지게
+let preloaded = false
+async function preloadChildRoutes() {
+  if (preloaded) return
+  preloaded = true
+  for (const route of routes) {
+    for (const child of route.children ?? []) {
+      if (
+        typeof child.component === 'function' &&
+        !child.component.render &&
+        !child.component.setup
+      ) {
+        const mod = await child.component()
+        child.component = mod.default ?? mod
+      }
+    }
+  }
 }
