@@ -276,7 +276,7 @@
   --breakpoint-lg: 64rem;
 }
 
-/* 숫자·영문 강조: Space Grotesk에 고정폭 숫자 (font-num 글꼴은 @theme --font-num이 만든다) */
+/* 숫자 강조: Pretendard에 고정폭 숫자 (UX-9) (font-num 글꼴은 @theme --font-num이 만든다) */
 @utility font-num {
   font-variant-numeric: tabular-nums;
 }
