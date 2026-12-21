@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-21 17:32 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1-plan
+갱신: 2026-12-21 17:40 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1-plan
 
 ## 현재 기능
 
@@ -13,7 +13,6 @@
 ## 진행
 
 - [x] 흐름 재설계 인터뷰 → 기획서 7.12 결정 1~23·Phase 10 행, 결정로그 12-21 두 행 (REL-1 브랜치 미커밋분을 `git switch --merge`로 이식, stash·reset 없음)
-- [x] REL-1 쪽 NOW 변경은 REL-1에 커밋(c3df9a6c). REL-1 리허설 일은 그 브랜치 NOW에 그대로
 - [ ] 1막 2 로드맵: 트랙 `9 흐름 재설계`, FR-1a~h 행, 넘겨주는 시점 12/22 B→A(UX-10 합의), WBS(04)·간트(05), `node scripts/roadmap.mjs --check`
 - [ ] 1막 3 `docs/specs/FR-1-contract.md`: route·`?tab=`·별칭 대응표, 서랍·코치마크 인터페이스, 예약 LlmStage·mock fixture, 신규 API, 마이그레이션 V78~, 파일 소유 표
 - [ ] 1막 4 spec 8편(AC 15개 이하, 필수/나중 절삭선) · 5 handoff 이슈(UX-10 겹침 5개, 회신 12/22 12:00) · 6 계획 PR(@JoonseobKim)·레인 fr-1c·fr-1e 기동
@@ -28,3 +27,4 @@
 - 코드에 `data-demo` 속성은 없다. 시연 선택자 정본은 `scripts/lib/demo/scenes.mjs`(data-section·data-action·data-e2e·`?tab=`)
 - 가입 3질문과 거의 같은 `components/dashboard/StartGuideCard.vue`(직무·공고·5문항 자가 진단)가 이미 있다 → FR-1b는 이동·재사용
 - 대시보드 첫 방문 안내 5종(WayFeatureMap·StartGuideCard·WayRoute·OnboardingSteps·HelpStartView) 정리는 김준섭 합의 전 손대지 않는다
+- 조사 보고서 `.harness/reports/왜이코드 연관 서비스 조사.md`는 git에 없다(공개 저장소라 커밋 금지). 다른 PC에서는 사람이 옮긴 사본이 있어야 열린다 — 없으면 기획서 7.12 근거 열만으로 진행
