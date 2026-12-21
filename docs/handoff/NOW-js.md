@@ -1,26 +1,25 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-21 16:52 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-10-feature-map
+갱신: 2026-12-21 21:16 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-11-fr1-ui
 
 ## 현재 기능
 
-**UX-10 첫 입장 기능 지도** · 브랜치 `feature/UX-10-feature-map` (develop bb855cc 기준) · Opus/medium · 결정로그 12-21 · PR 올림 (`Roadmap: UX-10`, Closes #573)
+**UX-11 FR-1 화면 정본 + 사용자 작업 1~6** · 브랜치 `feature/UX-11-fr1-ui` · Opus/medium · **PR #577** (`Roadmap: UX-11`, @whans1996 멘션) · Codex 확인 중
 
 ## 진행
-- ✅ UX-9 PR #572 머지(12/21 16:27). 남은 Codex P2 3건은 follow-up #573(랜딩 초대제 안내·정거장 코드 강조색·정지 모드)
-- ✅ UX-10 랜딩 톤 앱과 맞춤(밤→크림·파스텔, `--vn-scene-*` 밝게, Story·Tunnel·Finale) 
-- ✅ #573 랜딩 다듬기(초대제 안내 `LandingWayHero` + `LandingWayHero.spec.js`, 밤 코드 강조색, Stations·Story still)
-- ✅ UX-10 db4445f: `components/brand/WayFeatureMap.vue`(정거장 5 + 도구 4, tone night/light, guest면 /samples), 랜딩 `LandingWayStory.vue` 숫자 띠 위, 홈 `DashboardView.vue` `noAnalyses`일 때 맨 위. 테스트 `components/brand/__tests__/WayFeatureMap.spec.js`, 랜딩 절 순서 테스트 갱신. 로드맵·WBS·간트·결정로그 UX-10
+- ✅ `docs/specs/FR-1-ui.md`: 원칙·토큰 뜻·화면 틀·부품 16개(4·5절)·문구, 작업 1~6(0·8~13절: 시안 추가 기능 13개 중 충돌 3, 레퍼런스 9, 첫 입장, 도트, 도식 부품 4 + 글 규칙, 학습 8걸음)
+- ✅ 작업 4 도트 길잡이 `components/brand/WayBuddy.vue` + `WayBuddy.spec.js`, 404에서 렌더 확인
+- ✅ 시안 13장 디자인 캔버스 https://claude.ai/artifact/7CQXgGSAGTnzAS7LkJDNzG (비공개, 사용자가 Share로 팀원에게 공유해야 열림)
+- ✅ verify fe 통과, push, PR #577
 
 ## 바로 다음 할 일
-1. UX-10 PR CI·Codex 확인 (`node scripts/codex-review.mjs <PR>`), 초록이면 사용자 머지 → 팀원 배포
-2. 사용자 새 작업 목록(12-21) 나머지는 **정리만, 적용 금지**: 2 코드 지도·학습 흐름 재설계 · 4 도트 마스코트 · 5 분석 결과 글→도식 · 6 학습 흐름 재정비. 답 기다림: 새 기능 범위, 이미지=데이터 도식인지, 도트 마스코트 뜻, 팀원 합의 순서
+1. `node scripts/codex-review.mjs 577 --status` → FINDINGS면 반영 커밋·push·`--request`, COMPLETE + CI 초록이면 사용자가 GitHub에서 머지
+2. 사용자: 캔버스 Share로 팀원(김동환) 공유. 팀원이 FR-1a~h에 반영·배포
 
 ## 막힌 점 / 결정 필요
-- 위 2번 질문 4개 (사람)
+- 없음
 
 ## 주의
-- 로컬 BE `local,demo` + DB `vibenote_e2e`(V77, 분석 #3 mock), FE 5173. 과금 LLM 금지. 시안 `.harness/mockups/ux9-pages.html`
-- feature/UX-9-block-cards에 NOW 커밋 8edde1b가 push 안 된 채 남음 (머지됨, 무시해도 됨)
-- stash@{0}(ST-1 시절 sf1-spec)은 건드리지 않음
+- 정본 8절 충돌 3개(면접 잠금·챌린지 순위·팀원 진행 노출)는 A 판단
+- 로컬 BE `local,demo` + DB `vibenote_e2e`, FE 5173. 과금 LLM 금지
