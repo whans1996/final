@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-21 20:19 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1a-rooms
+갱신: 2026-12-21 20:23 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1a-rooms
 
 ## 현재 기능
 
@@ -25,5 +25,5 @@
 
 ## 막힌 점 · 주의
 
-- 예약 LLM 단계 파일은 FR-1c만. `CodeQaPanel.vue`는 FR-1c 소유 → FR-1a는 `context` prop만 넘긴다
+- 예약 LLM 단계 6개 = fr-1c 단독 커밋 `3d06deb2`(origin/feature/FR-1c-chat-rag). FR-1d·FR-1f는 시작할 때 이 커밋 하나만 cherry-pick(FR-1c 머지 전이면). 단계 파일은 FR-1c만, `CodeQaPanel.vue`도 FR-1c 소유 → FR-1a는 `context` prop만
 - REL-1 사람 작업 남음: minjun 팀 분석·`DEMO_TEAM_REPOS`, #11 "빠진 것 다시 채우기", 리허설 1
