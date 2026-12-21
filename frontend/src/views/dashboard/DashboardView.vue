@@ -19,6 +19,7 @@ import LearningSummaryPanel from '@/components/dashboard/LearningSummaryPanel.vu
 import MyProjectsPanel from '@/components/dashboard/MyProjectsPanel.vue'
 import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
 import TodayPath from '@/components/dashboard/TodayPath.vue'
+import WayFeatureMap from '@/components/brand/WayFeatureMap.vue'
 import WayRoute from '@/components/dashboard/WayRoute.vue'
 import ContinueCard from '@/components/dashboard/ContinueCard.vue'
 import CareerReadinessPanel from '@/components/dashboard/CareerReadinessPanel.vue'
@@ -177,6 +178,9 @@ const DASHBOARD_POINTS = [
         새 프로젝트 분석
       </BaseButton>
     </div>
+    <!-- UX-10: 아직 분석이 없는 첫 방문이면 할 수 있는 일을 한눈에 (기능 지도) -->
+    <WayFeatureMap v-if="noAnalyses" title="처음이라면, 이 길을 따라가요" />
+
     <!-- UX-9 왜이코드 길: 최근 분석의 다섯 정거장 노선과 "지금 여기" -->
     <WayRoute :journey="recentJourney" :title="recent?.title ?? ''" />
 

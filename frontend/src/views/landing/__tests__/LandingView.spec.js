@@ -174,12 +174,13 @@ describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', 
     expect(w.find('[data-reveal-item]').exists()).toBe(false)
   })
 
-  it('UX-9 절 순서: 히어로 → 이름 → 네 정거장 → 샘플 길(#sample) → 도구 → 샘플 분석 → 카드 → 다른 길 → 마무리', async () => {
+  it('UX-9 UX-10 절 순서: 히어로 → 기능 지도 → 이름 → 네 정거장 → 샘플 길(#sample) → 도구 → 샘플 분석 → 카드 → 다른 길 → 마무리', async () => {
     const w = await mountView()
 
     const titles = w.findAll('main h1, main h2').map((h) => h.text())
     expect(titles).toEqual([
       'AI가 짠 코드에도길이 있어요',
+      '왜이코드로 하는 일, 한눈에',
       '"왜?"라는 질문과 코드 사이에는길(Way)이 하나 있어요',
       '"왜?"에서 면접 답까지, 하나의 길',
       '샘플 길을 한 줄씩 따라가 보세요',

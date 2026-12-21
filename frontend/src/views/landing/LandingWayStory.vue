@@ -2,6 +2,7 @@
 // UX-9 랜딩: 숫자 띠(밤) + 이름 이야기 "왜?(Why) → Way → Code". 이름이 왜·길·코드 세 겹이라는 걸 보인다.
 // 왜 ↔ Why 글자는 2.2초마다 바뀐다 (동작 줄이기·still이면 "왜"에서 멈춤).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import WayFeatureMap from '@/components/brand/WayFeatureMap.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 
 const props = defineProps({ still: { type: Boolean, default: false } })
@@ -27,6 +28,10 @@ const STATS = [
       class="bg-night px-4 pt-[180px] pb-24 text-center text-night-text"
       aria-label="숫자로 보기"
     >
+      <!-- UX-10: 첫 입장에 기능이 한눈에 보이게 히어로 바로 아래에 기능 지도 (비회원은 모든 칸이 샘플 체험으로) -->
+      <div class="mx-auto mb-20 max-w-[1280px] text-left">
+        <WayFeatureMap tone="night" guest />
+      </div>
       <p class="m-0 text-sm text-night-muted">AI로 만든 프로젝트를 들고 면접장에 가기 전에</p>
       <dl class="mx-auto mt-9 grid max-w-[1100px] gap-8 sm:grid-cols-3">
         <div v-for="s in STATS" :key="s.n">
