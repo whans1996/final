@@ -1,7 +1,8 @@
 <script setup>
 // 640 미만 메뉴 드로어 (F-29b AC5·AC6·AC14). Reka UI Dialog가 포커스 가두기·되돌리기·Esc·바깥 클릭을 맡는다.
 // 메뉴(링크)를 고르면 닫는다. 그룹 메뉴 아래에 셸마다 다른 항목(계정 메뉴·로그인)을 기본 슬롯으로 받는다.
-import { RouterLink } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { X } from 'lucide-vue-next'
 import {
   DialogClose,
@@ -12,13 +13,26 @@ import {
   DialogTitle,
 } from 'reka-ui'
 import { navIcon } from '@/utils/navIcons'
+import { activeNavPath } from '@/utils/navItems'
 
-defineProps({
+const props = defineProps({
   /** navGroups() 모양 `[{ key, label, items: [{ label, to, icon }] }]` */
   groups: { type: Array, default: () => [] },
   title: { type: String, default: '메뉴' },
 })
 const open = defineModel('open', { type: Boolean, default: false })
+
+// UX-8 AC41 (Codex 리뷰 PR #567): 지금 위치는 옆 메뉴(AppSidebar)와 같은 activeNavPath로 정한다.
+// RouterLink 기본 판정은 쿼리를 보지 않아 /review와 /review?tab=wrong이 함께 aria-current가 됐다
+const route = useRoute()
+const activeTo = computed(() =>
+  activeNavPath(
+    route.path,
+    props.groups.flatMap((g) => g.items),
+    route.meta?.navSection,
+    route.query,
+  ),
+)
 
 // 안의 링크·버튼(data-drawer-close)을 누르면 닫는다
 function closeOnPick(event) {
@@ -54,7 +68,11 @@ const row =
             </h3>
             <ul class="flex list-none flex-col ps-0">
               <li v-for="item in group.items" :key="item.to">
-                <RouterLink :to="item.to" :class="row">
+                <RouterLink
+                  :to="item.to"
+                  :aria-current="item.to === activeTo ? 'page' : undefined"
+                  :class="[row, item.to === activeTo ? 'bg-primary-soft font-bold' : '']"
+                >
                   <component :is="navIcon(item.icon)" class="size-5" aria-hidden="true" />
                   {{ item.label }}
                 </RouterLink>

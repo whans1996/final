@@ -101,3 +101,51 @@ describe('NavDrawer (F-29b AC5·AC6·AC14)', () => {
     wrapper.unmount()
   })
 })
+
+// UX-8 AC41 (Codex 리뷰 PR #567): 쿼리 항목은 옆 메뉴처럼 주소의 tab이 같을 때만 지금 위치다.
+// RouterLink 기본 판정은 쿼리를 보지 않아 /review와 /review?tab=wrong이 둘 다 aria-current였다
+describe('NavDrawer 지금 위치 (UX-8 AC41)', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  const reviewGroups = [
+    {
+      key: 'review',
+      label: '복습',
+      items: [
+        { label: '오늘 복습', to: '/review', icon: 'RotateCcw' },
+        { label: '오답 노트', to: '/review?tab=wrong', icon: 'NotebookPen' },
+      ],
+    },
+  ]
+
+  async function openAt(path) {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/review', component: Blank }],
+    })
+    router.push(path)
+    await router.isReady()
+    const wrapper = mount(NavDrawer, {
+      props: { open: true, groups: reviewGroups },
+      attachTo: document.body,
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+    const current = [...document.querySelectorAll('[role="dialog"] a[aria-current="page"]')]
+    return { wrapper, current: current.map((a) => a.textContent.trim()) }
+  }
+
+  it('AC41 /review?tab=wrong에서는 "오답 노트"만 aria-current다', async () => {
+    const { wrapper, current } = await openAt('/review?tab=wrong')
+    expect(current).toEqual(['오답 노트'])
+    wrapper.unmount()
+  })
+
+  it('AC41 /review에서는 "오늘 복습"만 aria-current다', async () => {
+    const { wrapper, current } = await openAt('/review')
+    expect(current).toEqual(['오늘 복습'])
+    wrapper.unmount()
+  })
+})
