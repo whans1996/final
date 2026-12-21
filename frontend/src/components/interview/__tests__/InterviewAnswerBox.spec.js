@@ -855,4 +855,47 @@ describe('InterviewAnswerBox 음성 답 (FR-1e AC60·AC61)', () => {
     expect(older.find('[data-section="rubric"]').text()).toContain('60')
     wrapper.unmount()
   })
+
+  it('AC60 AC61 #324 받아쓴 답을 보내는 중에 고친 초안은 피드백 뒤 다시 보내도 음성 답으로 보낸다 (Codex 리뷰)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      let resolveSubmit
+      interviewsApi.submitAnswer.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSubmit = resolve
+        }),
+      )
+      interviewsApi.fetchAnswer.mockResolvedValue(answer({ id: 953 }))
+      const delivery = { syllablesPerMinute: 260, longPauses: 2, fillers: 0 }
+      const wrapper = await mountBox()
+      wrapper.findComponent(VoiceAnswerRecorder).vm.$emit('transcribed', {
+        text: '받아쓴 첫 답을 그대로 보내요',
+        durationSeconds: 9,
+        delivery,
+      })
+      await flushPromises()
+      const input = wrapper.find('[data-input="answer"]')
+
+      await wrapper.find('[data-action="send"]').trigger('click')
+      await input.setValue('받아쓴 답을 보내는 사이 고쳐 둡니다')
+      resolveSubmit(pendingAnswer({ id: 953 }))
+      await flushPromises()
+      expect(input.element.value).toBe('받아쓴 답을 보내는 사이 고쳐 둡니다')
+
+      await advance(3000)
+      expect(wrapper.find('[data-latest]').attributes('data-status')).toBe('DONE')
+      interviewsApi.submitAnswer.mockResolvedValueOnce(pendingAnswer({ id: 954 }))
+      await wrapper.find('[data-action="send"]').trigger('click')
+      await flushPromises()
+
+      expect(interviewsApi.submitAnswer).toHaveBeenLastCalledWith(
+        301,
+        '받아쓴 답을 보내는 사이 고쳐 둡니다',
+        { followUpOf: null, elapsedSeconds: null, source: 'VOICE', delivery },
+      )
+      wrapper.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
