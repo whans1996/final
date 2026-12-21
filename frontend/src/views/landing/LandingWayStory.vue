@@ -2,6 +2,7 @@
 // UX-9 랜딩: 숫자 띠(밤) + 이름 이야기 "왜?(Why) → Way → Code". 이름이 왜·길·코드 세 겹이라는 걸 보인다.
 // 왜 ↔ Why 글자는 2.2초마다 바뀐다 (동작 줄이기·still이면 "왜"에서 멈춤).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import WayFeatureMap from '@/components/brand/WayFeatureMap.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 
 const props = defineProps({ still: { type: Boolean, default: false } })
@@ -24,21 +25,30 @@ const STATS = [
 <template>
   <div>
     <section
-      class="bg-night px-4 pt-[180px] pb-24 text-center text-night-text"
+      class="border-b border-border bg-primary-soft px-4 pt-[180px] pb-24 text-center text-text"
       aria-label="숫자로 보기"
     >
-      <p class="m-0 text-sm text-night-muted">AI로 만든 프로젝트를 들고 면접장에 가기 전에</p>
+      <!-- UX-10: 첫 입장에 기능이 한눈에 보이게 히어로 바로 아래에 기능 지도 (비회원은 모든 칸이 샘플 체험으로) -->
+      <div class="mx-auto mb-20 max-w-[1280px] text-left">
+        <WayFeatureMap guest />
+      </div>
+      <p class="m-0 text-sm text-text-muted">AI로 만든 프로젝트를 들고 면접장에 가기 전에</p>
       <dl class="mx-auto mt-9 grid max-w-[1100px] gap-8 sm:grid-cols-3">
         <div v-for="s in STATS" :key="s.n">
-          <dt class="text-[2.75rem] leading-tight font-light tracking-[-0.03em] text-yel">
+          <dt class="text-[2.75rem] leading-tight font-light tracking-[-0.03em] text-text">
             {{ s.n }}
           </dt>
-          <dd class="m-0 text-sm text-night-muted">{{ s.l }}</dd>
+          <dd class="m-0 text-sm text-text-muted">{{ s.l }}</dd>
         </div>
       </dl>
     </section>
 
-    <section class="px-4 py-28 sm:py-36" aria-labelledby="landing-name-title" data-role="way-name">
+    <section
+      :class="{ still }"
+      class="px-4 py-28 sm:py-36"
+      aria-labelledby="landing-name-title"
+      data-role="way-name"
+    >
       <div class="mx-auto max-w-[1280px] text-center">
         <span
           class="inline-block rounded-full border-2 border-ink bg-yel px-3 py-0.5 font-cute text-xs text-on-yel"
@@ -199,6 +209,12 @@ const STATS = [
     margin: 0 auto;
     transform: rotate(90deg);
   }
+}
+/* ?motion=off(스크린샷)면 동작 줄이기와 같이 멈춘다 (#573) */
+.still *,
+.still *::before,
+.still *::after {
+  animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .conn path,

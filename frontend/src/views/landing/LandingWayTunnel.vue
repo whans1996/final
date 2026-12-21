@@ -32,7 +32,7 @@ const tiles = [...NAMES, ...NAMES, ...NAMES, ...NAMES].map((name, i) => ({
 
 <template>
   <section
-    class="tunnel bg-night text-night-text"
+    class="tunnel border-y border-border bg-primary-soft text-text"
     :class="{ still }"
     aria-labelledby="landing-tunnel-title"
   >
@@ -48,16 +48,16 @@ const tiles = [...NAMES, ...NAMES, ...NAMES, ...NAMES].map((name, i) => ({
     <div class="center">
       <div>
         <span
-          class="inline-block rounded-full border-2 border-yel bg-yel px-3 py-0.5 font-cute text-xs text-on-yel"
+          class="inline-block rounded-full border-2 border-ink bg-yel px-3 py-0.5 font-cute text-xs text-on-yel"
           >WAYS WALKED</span
         >
         <h2
           id="landing-tunnel-title"
-          class="m-0 mt-3 text-2xl font-normal tracking-[-0.035em] text-night-text"
+          class="m-0 mt-3 text-2xl font-normal tracking-[-0.035em] text-text"
         >
           왜이코드로 길을 낸 프로젝트
         </h2>
-        <RouterLink to="/showcase" class="mt-3 inline-block text-night-muted">
+        <RouterLink to="/showcase" class="mt-3 inline-block text-text-muted">
           공개 분석 둘러보기 →
         </RouterLink>
       </div>
@@ -109,12 +109,13 @@ const tiles = [...NAMES, ...NAMES, ...NAMES, ...NAMES].map((name, i) => ({
   gap: 6px;
   padding: 12px;
   border-radius: 10px;
-  background: var(--vn-night-2);
-  color: var(--vn-night-muted);
+  border: 1.5px solid var(--vn-ink);
+  background: var(--vn-surface);
+  color: var(--vn-text-muted);
   font-size: 11px;
 }
 .wtile b {
-  color: var(--vn-night-text);
+  color: var(--vn-text);
   font-size: 15px;
   font-weight: 600;
 }
