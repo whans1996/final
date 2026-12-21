@@ -52,16 +52,14 @@ function evidenceTo(evidence) {
       <span v-if="mark" class="me-1.5 font-sans"
         ><EvidenceMark kind="code" data-grade="CODE"
       /></span>
-      <span v-if="short" class="whitespace-nowrap">{{ shortEvidenceLabel(item) }}</span><span
-        v-if="viewLabel"
-        class="ms-1.5 font-sans text-primary underline"
-        data-role="view-code"
-        >코드 보기</span
-      >
-      <template v-else
+      <!-- FR-1e: 전체 경로는 short가 아닐 때만 (전에는 viewLabel에 걸려 short만 켜면 짧은 라벨과 경로가 둘 다 나왔다) -->
+      <span v-if="short" class="whitespace-nowrap">{{ shortEvidenceLabel(item) }}</span><template
+        v-else
         ><FilePath :path="item.path" /><span class="whitespace-nowrap"
           >:{{ lineLabel(item) }}</span
         ></template
+      ><span v-if="viewLabel" class="ms-1.5 font-sans text-primary underline" data-role="view-code"
+        >코드 보기</span
       >
     </RouterLink>
   </div>

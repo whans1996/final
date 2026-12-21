@@ -2,29 +2,29 @@
 
 > 레인 `fr-1e`(worktree `.claude/worktrees/fr-1e`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-22 03:17 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1e-interview-match
+갱신: 2026-12-22 04:35 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/FR-1e-interview-match
 
 ## 현재 기능
 
 **FR-1e** 말하기 방 면접 · 브랜치 `feature/FR-1e-interview-match` · 레인 `fr-1e` (BE :8085 · FE :5178) · spec `docs/specs/FR-1-flow-redesign.md` 2.5절 AC53~AC66 (APPROVED), 0절 공통 계약
 
 ## 진행
-- ✅ AC53~AC66 green, 커밋 d4843101 (push가 pre-push 검증 중). contract-checker 불일치 0
-- ✅ reviewer 완료 → 반드시 2건·권장 일부 반영(미커밋):
-  - `AnswerMatch.vue` learnTo 옛 별칭 `?flow=` (spec 0.1) · `voice/delivery.js` deliveryOf 서버 범위로 자름
-  - `VoiceAnswerRecorder.vue`: 권한 대기 중 unmount면 녹음 안 함(`unmounted`), 동의 문구 "서버에 저장 안 함·OpenAI 최대 30일" (spec AC58·화면 설계서도)
-  - `TranscriptionService`: `durationSeconds` 필수 → 없으면 SPEECH_400 (`TranscriptionControllerTest` AC62에 한 줄), 컨트롤러 @Parameter required
-- AC57 꼬리 답 제출 테스트 추가. 나머지 권장 → 이슈 #594. FE interview 174 green. PR 설명 `.harness/pr-FR-1e.md` 갱신(Roadmap 검사 ✅)
+- ✅ AC53~AC66 구현, reviewer 반영 f4db5bea, **PR #595** 열림 (본문 `.harness/pr-FR-1e.md`, Roadmap ✅)
+- ✅ Codex 1차 FINDINGS 5건(P1 2) 모두 반영 → 커밋 554331b2:
+  - `AudioDuration`(새): 3분 상한을 서버가 파일에서 잰 실제 길이로 (webm·ogg Opus TOC, mp4 AAC 샘플×1024/ASC 표본율). fixture `backend/src/test/resources/fixtures/audio/chrome-mediarecorder-3s.webm`(Playwright 가짜 마이크)
+  - `InterviewAnswerHistory`에 AnswerMatch(읽기 전용), `VoiceAnswerRecorder` 권한 대기 중 취소·재시도 처리(`attempts`), `InterviewAnswerBox` 초안에 voice 저장, `InterviewFeedbackGenerator.addFollowUpEvidence`
+- 🟡 554331b2 push(pre-push) → Codex 재요청 백그라운드 중. BE·FE dev 서버 떠 있음
+- ✅ ui-verifier: 콘솔 에러 0. 근거 칩 중복(`EvidenceLinks.vue` short+viewLabel 없음일 때 경로까지 그림) 고침 + `AnswerMatch.spec.js` 단언, 스크린샷 `docs/산출물/screens/SC-31-{answer-match-desktop,answer-match-mobile,voice-consent-desktop}.png`·06 SC-31 표 — **미커밋** (push 끝난 뒤 커밋)
 
 ## 바로 다음 할 일
-1. push 끝나면 Gradle `--tests 'com.vibenote.interview.*' --tests '*OpenApiExportTest'` → openapi.json 포함 커밋 `fix(FR-1e): 리뷰 반영 — 다시 배우기 링크·전달력 범위·녹음 이탈·길이 필수·고지 문구` → push
-2. `gh pr create --base develop --title "feat(FR-1e): 말하기 방 면접 답변↔코드 대조·받아쓰기·항목 점수" --body-file .harness/pr-FR-1e.md`
-3. `node scripts/codex-review.mjs <PR> --request --wait --status` 백그라운드 → COMPLETE까지. ui-verifier 스크린샷(SC-31)
-4. 완료 표시 커밋(spec FR-1e DONE·로드맵·WBS·간트) → `git switch -c feature/FR-1f-cover-job-news` → /implement FR-1f (V83)
+1. Codex 결과: COMPLETE면 2로. FINDINGS면 각 지적을 실패 테스트부터 고쳐 `fix(FR-1e): … (Codex 리뷰)` → push → `node scripts/codex-review.mjs 595 --request --wait --status` (백그라운드)
+2. 미커밋분 커밋 `fix(FR-1e): 대조 근거 칩 경로 중복·SC-31 스크린샷` → push 뒤 `node scripts/pr-screens.mjs SC-31` → `gh pr edit 595 --body-file .harness/pr-FR-1e.md`
+3. 완료 표시 커밋 `docs(FR-1e): 완료 표시 (spec DONE)` — spec FR-1e DONE(PR #595)·`docs/로드맵.md`·04-WBS·05-간트 끝 날짜
+4. `git switch -c feature/FR-1f-cover-job-news` → /implement FR-1f (spec 2.6절 AC67~AC77, V83, 뉴스 라이선스 먼저 `data/datasets.json`)
 
 ## 막힌 점 / 결정 필요
 - 전달력 점수 규칙·녹음 고지 문구는 구현에서 정함 → PR 본문(사람 확인)
 
 ## 주의
 - Gradle 검증은 한 번에 하나씩 (PC 메모리). dae518cb가 wip라 Squash and merge
-- 예약 LLM 파일은 FR-1c 소유 (68ecf963 cherry-pick, #593)
+- 예약 LLM 파일은 FR-1c 소유 (#593). 후속 이슈 #594. dev 서버는 이 세션이 띄운 것만 끈다
