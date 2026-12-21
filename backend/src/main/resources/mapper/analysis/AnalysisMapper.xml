@@ -323,13 +323,28 @@
     <!-- F-28b AC2: 선별 밖 파일도 연다 (주인만, 남·비회원 판정은 AnalysisService.getFile, WP-1 AC3) -->
     <select id="findFile" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, content, summary, why_this_way, common_misconception,
-               selected, explain_status
+               selected, explain_status, explain_source
         FROM analysis_files
         JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE id = #{fileId} AND analysis_id = #{analysisId}
     </select>
 
     <!-- F-28b: 요청 시 파일 설명 작업이 읽는다 -->
+    <!-- UX-8a AC19: 전체 실행 EXPLAIN 대상 (중요도 높은 순, 중요도 없으면 뒤) -->
+    <select id="findExplainTargetIds" resultType="long">
+        SELECT id FROM analysis_files
+        WHERE analysis_id = #{analysisId} AND selected = FALSE AND layer NOT IN ('doc', 'test', 'migration')
+          AND summary IS NULL AND (explain_status IS NULL OR explain_status = 'FAILED')
+        ORDER BY importance IS NULL, importance DESC, path
+    </select>
+
+    <update id="saveFullRunExplanation">
+        UPDATE analysis_files
+        SET role = #{e.role}, summary = #{e.summary}, why_this_way = #{e.whyThisWay},
+            common_misconception = #{e.commonMisconception}, explain_source = 'FULL_RUN'
+        WHERE id = #{e.fileId} AND summary IS NULL AND (explain_status IS NULL OR explain_status &lt;&gt; 'PENDING')
+    </update>
+
     <select id="findFileById" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, content, summary, why_this_way, common_misconception,
                selected, explain_status, explain_attempt

@@ -7,7 +7,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record PhaseProgress(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        allowableValues = {"DIGEST", "MODULE", "ROUTE", "EXPAND", "EMBED"})
+                        allowableValues = {
+                            "DIGEST", "MODULE", "ROUTE", "FLOWS", "EXPAND", "EMBED", "EXPLAIN"
+                        })
                 String phase,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
@@ -19,7 +21,16 @@ public record PhaseProgress(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "요약하지 못한 단위 수",
                         example = "0")
-                Integer failed) {
+                Integer failed,
+        @Schema(
+                        nullable = true,
+                        description = "EXPLAIN만: 상한(파일 수·토큰)에 닿아 해설하지 못한 파일 수 (UX-8a AC19)",
+                        example = "12")
+                Integer capped) {
+
+    public PhaseProgress(String phase, String status, Integer done, Integer total, Integer failed) {
+        this(phase, status, done, total, failed, null);
+    }
 
     public static PhaseProgress pending(FullRunPhase phase) {
         return new PhaseProgress(phase.name(), "PENDING", 0, 0, 0);

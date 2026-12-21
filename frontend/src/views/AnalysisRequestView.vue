@@ -37,8 +37,16 @@ import {
 } from '@/utils/supportedStacks'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
+import MoreText from '@/components/common/MoreText.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 
+// UX-8 AC45 안내 핵심 3개. 면접 질문은 분석 뒤 면접 준비에서 따로 만든다(POST /api/analyses/{id}/interview),
+// 코드는 분석·퀴즈·면접·자소서 생성 때 외부 AI로 가므로 "동의한 뒤에만"이라고 쓴다 (reviewer)
+const REQUEST_POINTS = [
+  '분석이 끝나면 해설·개념 카드·퀴즈가 만들어지고, 면접 질문은 면접 준비에서 만들어요',
+  '보통 몇 분 걸리고, 끝나면 대시보드 "이어서 하기"에서 이어 가요',
+  '코드는 아래에서 동의한 뒤에만 외부 AI로 보내요',
+]
 // 서버 multipart 한도와 같다 (backend application.yml max-file-size)
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const FILE_TOO_LARGE = '10MB 이하의 ZIP 파일만 올릴 수 있어요.'
@@ -403,10 +411,12 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
   <section class="mx-auto flex max-w-[1080px] flex-col gap-6 py-8">
     <div>
       <h1>분석 요청</h1>
-      <p class="mt-2 text-text-muted">
-        AI로 만든 프로젝트를 ZIP으로 올리거나 공개 저장소 주소를 입력하면 주요 파일을 골라 내 수준에
-        맞게 설명해 드려요.
-      </p>
+      <!-- UX-8 AC45: 한 줄 + 점 3개 -->
+      <MoreText
+        class="mt-2"
+        lead="AI로 만든 프로젝트를 ZIP으로 올리거나 공개 저장소 주소를 입력하면 주요 파일을 골라 내 수준에 맞게 설명해 드려요."
+        :points="REQUEST_POINTS"
+      />
     </div>
 
     <div

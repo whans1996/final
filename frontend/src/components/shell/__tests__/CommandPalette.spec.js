@@ -14,12 +14,25 @@ const routes = [
   {
     path: '/concepts',
     component: Blank,
-    meta: { nav: { label: '개념 카드', order: 36, show: 'all', group: 'learn' } },
+    meta: { nav: { label: '개념 카드', order: 36, show: 'all', group: 'review' } },
   },
   {
     path: '/community',
     component: Blank,
-    meta: { nav: { label: '커뮤니티', order: 6, show: 'all', group: 'together' } },
+    meta: { nav: { label: '커뮤니티', order: 6, show: 'all', group: 'explore' } },
+  },
+  {
+    path: '/review',
+    component: Blank,
+    meta: {
+      nav: {
+        label: '오늘 복습',
+        order: 30,
+        show: 'all',
+        group: 'review',
+        extra: [{ label: '오답 노트', order: 31, query: { tab: 'wrong' } }],
+      },
+    },
   },
 ]
 
@@ -200,6 +213,25 @@ describe('CommandPalette 목록 (WP-12b AC10·AC11)', () => {
 
     expect(router.currentRoute.value).toBe(before)
     expect(paletteOpen.value).toBe(false)
+  })
+
+  it('UX-8 AC41 같은 경로라도 탭이 다른 메뉴 항목(오늘 복습 → 오답 노트)은 그 탭으로 간다', async () => {
+    await mountPalette('/review')
+    paletteOpen.value = true
+    await flushPromises()
+
+    await type('오답')
+    press('Enter')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/review?tab=wrong')
+    expect(paletteOpen.value).toBe(false)
+
+    paletteOpen.value = true
+    await flushPromises()
+    await type('오늘 복습')
+    press('Enter')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/review')
   })
 
   it('AC12 "단축키 보기"는 명령창을 닫고 단축키 도움말을 연다', async () => {

@@ -55,7 +55,7 @@ public record SampleQuizResponse(
                                     "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈"
                                             + " 것",
                             example = "MCQ",
-                            allowableValues = {"MCQ", "OX", "CODE_BLANK"})
+                            allowableValues = {"MCQ", "OX", "CODE_BLANK", "PREDICT_NEXT"})
                     QuestionType type,
             @Schema(description = "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null", nullable = true)
                     String code) {

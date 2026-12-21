@@ -8,15 +8,15 @@ const routes = [
   },
   {
     path: '/analyses/new',
-    meta: { nav: { label: '분석 요청', order: 10, show: 'user', group: 'code' } },
+    meta: { nav: { label: '분석 요청', order: 10, show: 'user', group: 'project' } },
   },
   {
     path: '/concepts',
-    meta: { nav: { label: '개념 카드', order: 36, show: 'all', group: 'learn' } },
+    meta: { nav: { label: '개념 카드', order: 36, show: 'all', group: 'review' } },
   },
   {
     path: '/community',
-    meta: { nav: { label: '커뮤니티', order: 6, show: 'all', group: 'together' } },
+    meta: { nav: { label: '커뮤니티', order: 6, show: 'all', group: 'explore' } },
   },
   { path: '/login', meta: { nav: { label: '로그인', order: 10, show: 'guest' } } },
   { path: '/help', name: 'help' },
@@ -63,7 +63,10 @@ describe('commandItems (WP-12b AC10)', () => {
     const sections = commandSections(
       [
         ...routes,
-        { path: '/x', meta: { nav: { label: 'API 문서', order: 1, show: 'all', group: 'learn' } } },
+        {
+          path: '/x',
+          meta: { nav: { label: 'API 문서', order: 1, show: 'all', group: 'review' } },
+        },
       ],
       member,
       ' api ',
@@ -123,7 +126,7 @@ describe('commandItems 묶음 화면 (NU-3 AC7)', () => {
       {
         path: '/challenges',
         meta: {
-          nav: { label: '챌린지', order: 9, show: 'all', guestGroup: 'together' },
+          nav: { label: '챌린지', order: 9, show: 'all', guestGroup: 'explore' },
           navSection: 'community',
         },
       },

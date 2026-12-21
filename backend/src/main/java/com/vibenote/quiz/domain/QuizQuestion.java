@@ -10,6 +10,8 @@ import com.vibenote.quiz.QuizEvidence;
  * @param answerIndex 정답 위치 (0부터)
  * @param origin PIPELINE(분석 퀴즈) 또는 EXPANDED(전체 파일 보강 문항, AX-1 AC29)
  * @param evidence 근거 인용 (UC-2 Q9). 없으면 null
+ * @param flowUnitId 흐름 확인 문항이면 그 흐름 (UX-8a AC6, origin=FLOW). 없으면 null
+ * @param stepOrder 틀리면 돌아갈 흐름 단계 (UX-8a AC6). 없으면 null
  */
 public record QuizQuestion(
         long id,
@@ -22,7 +24,37 @@ public record QuizQuestion(
         QuestionType type,
         String code,
         String origin,
-        QuizEvidence evidence) {
+        QuizEvidence evidence,
+        Long flowUnitId,
+        Integer stepOrder) {
+
+    public QuizQuestion(
+            long id,
+            long quizId,
+            Long conceptId,
+            String question,
+            String[] choices,
+            int answerIndex,
+            String explanation,
+            QuestionType type,
+            String code,
+            String origin,
+            QuizEvidence evidence) {
+        this(
+                id,
+                quizId,
+                conceptId,
+                question,
+                choices,
+                answerIndex,
+                explanation,
+                type,
+                code,
+                origin,
+                evidence,
+                null,
+                null);
+    }
 
     public QuizQuestion(
             long id,

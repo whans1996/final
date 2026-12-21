@@ -59,6 +59,8 @@
 /frontend/src/utils/**/supportedStacks.*     @whans1996 @JoonseobKim
 /frontend/src/utils/**/commandItems.*        @whans1996 @JoonseobKim
 /frontend/src/utils/**/dateFormat.*          @whans1996 @JoonseobKim
+# UX-8 AC46 서비스 한 줄 문구 (랜딩·도움말·탭 제목이 함께 읽는다)
+/frontend/src/utils/**/tagline.*             @whans1996 @JoonseobKim
 # NU-3: 근거 링크·Markdown 복사·설명 차이 (공통 컴포넌트 CopyMarkdownButton·ConceptAppearances·ExplanationDiff가 쓴다)
 /frontend/src/utils/**/clipboard.*           @whans1996 @JoonseobKim
 /frontend/src/utils/**/codeLink.*            @whans1996 @JoonseobKim
@@ -91,6 +93,8 @@
 /frontend/src/views/**/UserProfileView.*     @whans1996 @JoonseobKim
 /frontend/src/views/__tests__/viewTestUtils.js @whans1996 @JoonseobKim
 /frontend/src/views/__tests__/levelCards.spec.js @whans1996 @JoonseobKim
+# UX-8 AC45 MoreText 적용 (A·B 화면을 함께 본다)
+/frontend/src/views/__tests__/moreTextAdoption.spec.js @whans1996 @JoonseobKim
 
 # ── A 김동환: 분석·LLM·퀴즈·복습·추천·챌린지·팀 ───────────────
 **/vibenote/analysis/                        @whans1996

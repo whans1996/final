@@ -29,6 +29,19 @@
         </foreach>
     </insert>
 
+    <!-- UX-8a AC6: 흐름 확인 문항 (origin=FLOW, 틀리면 돌아갈 단계 step_order) -->
+    <insert id="insertFlowQuestions">
+        INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index, explanation, type, code, evidence, origin,
+                                    flow_unit_id, step_order) VALUES
+        <foreach collection="questions" item="f" separator=",">
+            (#{quizId}, NULL, #{f.question.question},
+             #{f.question.choices, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+             #{f.question.answerIndex}, #{f.question.explanation}, #{f.question.type}, #{f.question.code},
+             #{f.question.evidence, javaType=com.vibenote.quiz.QuizEvidence, jdbcType=VARCHAR,
+               typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}, 'FLOW', #{f.flowUnitId}, #{f.stepOrder})
+        </foreach>
+    </insert>
+
     <select id="findByAnalysis" resultType="com.vibenote.quiz.domain.Quiz">
         SELECT id, analysis_id, created_at FROM quizzes WHERE analysis_id = #{analysisId}
     </select>
@@ -55,24 +68,29 @@
             <arg column="origin" javaType="java.lang.String"/>
             <arg column="evidence" javaType="com.vibenote.quiz.QuizEvidence"
                  typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="flow_unit_id" javaType="java.lang.Long"/>
+            <arg column="step_order" javaType="java.lang.Integer"/>
         </constructor>
     </resultMap>
 
     <!-- WP-7 AC19: 숨긴 문항(hidden_at)은 지금 퀴즈에서 빠진다 -->
     <select id="findQuestions" resultMap="question">
-        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, origin, evidence
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, origin, evidence,
+               flow_unit_id, step_order
         FROM quiz_questions WHERE quiz_id = #{quizId} AND hidden_at IS NULL
         ORDER BY id
     </select>
 
     <select id="findAllQuestions" resultMap="question">
-        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, origin, evidence
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, origin, evidence,
+               flow_unit_id, step_order
         FROM quiz_questions WHERE quiz_id = #{quizId}
         ORDER BY id
     </select>
 
     <select id="findHiddenQuestions" resultMap="question">
-        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, origin, evidence
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, origin, evidence,
+               flow_unit_id, step_order
         FROM quiz_questions WHERE quiz_id = #{quizId} AND hidden_at IS NOT NULL
         ORDER BY id
     </select>
@@ -169,7 +187,8 @@
         SELECT m.question_id, q.quiz_id, z.analysis_id,
                COALESCE(NULLIF(TRIM(a.title), ''), NULLIF(TRIM(p.name), '')) AS analysis_title,
                q.concept_id, q.question, q.choices, q.answer_index, q.explanation,
-               m.selected_index, m.wrong_count, m.created_at AS last_answered_at, q.type, q.code, q.evidence
+               m.selected_index, m.wrong_count, m.created_at AS last_answered_at, q.type, q.code, q.evidence,
+               q.flow_unit_id, q.step_order
         FROM my_answers m
         JOIN quiz_questions q ON q.id = m.question_id AND q.hidden_at IS NULL
         JOIN quizzes z ON z.id = q.quiz_id
@@ -206,6 +225,8 @@
             <arg column="code" javaType="java.lang.String"/>
             <arg column="evidence" javaType="com.vibenote.quiz.QuizEvidence"
                  typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="flow_unit_id" javaType="java.lang.Long"/>
+            <arg column="step_order" javaType="java.lang.Integer"/>
         </constructor>
     </resultMap>
 

@@ -222,6 +222,24 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(analysesApi.fetchJourney.mock.calls.map((c) => c[0]).sort()).toEqual([101, 102])
   })
 
+  it('UX-8 AC48 학습 길 다음 할 일이 흐름 단원이면 이어서 하기가 그 흐름(?flow=)으로 간다', async () => {
+    analysesApi.fetchJourney.mockImplementation(async (id) => ({
+      read: { done: true },
+      organize: { done: false },
+      solve: { done: false },
+      speak: { done: false },
+      next: { kind: 'FLOW_UNIT', unitId: 9, title: '로그인', stage: 'CHECK' },
+      analysisId: id,
+    }))
+    const { wrapper } = await mountView()
+
+    const card = wrapper.get('[data-section="continue-card"] [data-role="continue-card"]')
+    expect(card.get('[data-role="continue-what"]').text()).toContain('지금 흐름: 로그인')
+    const button = card.get('[data-action="continue"]')
+    expect(button.text()).toBe('로그인 흐름 · 확인 문제 풀기')
+    expect(button.attributes('href')).toBe('/analyses/101?flow=9')
+  })
+
   it('UX-7 AC62 끝난 분석이 내 프로젝트에 없으면 학습 현황의 가장 최근 분석 학습 길을 쓴다', async () => {
     usersApi.fetchInterviewReadiness.mockResolvedValue({
       projects: [readinessProject(1, { analysisStatus: 'EXPLAINING' })],
@@ -269,6 +287,16 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(section(wrapper, 'recent').exists()).toBe(false)
     expect(reviewPlansApi.fetchReviewPlans).not.toHaveBeenCalled()
     expect(analysesApi.fetchAnalyses).not.toHaveBeenCalled()
+  })
+
+  it('UX-8 AC45 안내는 한 줄 + 점 3개이고 나머지는 닫힌 "더 보기" 안에 있다', async () => {
+    const { wrapper } = await mountView()
+
+    expect(wrapper.get('[data-lead]').text()).toContain('오늘 할 일')
+    expect(wrapper.findAll('[data-points] li')).toHaveLength(3)
+    const more = wrapper.findAll('details').find((d) => d.get('summary').text() === '더 보기')
+    expect(more.element.open).toBe(false)
+    expect(more.text()).toContain('기록 더 보기')
   })
 
   it('AC14 오늘의 길과 내 프로젝트만 처음에 불러오고, 기록 더 보기는 펼칠 때 불러온다', async () => {

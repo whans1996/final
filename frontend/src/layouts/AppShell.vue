@@ -1,7 +1,8 @@
 <script setup>
 // 회원 셸 (F-29b AC2~AC5·AC13·AC14): 얇은 헤더 + 옆 메뉴(640 이상) + 본문 + 하단 탭·드로어(640 미만).
 // 메뉴는 route meta.nav의 group으로 만든다 (navGroups). 셸은 데이터를 부르지 않는다.
-// NU-3: 옆 메뉴·드로어는 같은 7개(AC7), 헤더 이동 경로(AC13), meta.sectionTabs가 있는 화면은 본문 머리에 묶음 탭 줄(AC8).
+// UX-8 AC41: 옆 메뉴·드로어는 같은 네 묶음(내 프로젝트·복습·면접 준비·둘러보기). 헤더 이동 경로(NU-3 AC13),
+// meta.sectionTabs가 있는 화면은 본문 머리에 묶음 탭 줄(NU-3 AC8).
 import { hasOwnSearch } from '@/utils/searchTargets'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'

@@ -3,8 +3,10 @@
 // NU-3 AC12: 카드의 장식 코드 층(NU-1g AC-T1)을 빼고 준비도 한 줄("질문 12 · 답 3 · 잘 답함 1")을 보인다.
 // 준비도는 최근 분석한 프로젝트 10개까지(GET /api/users/me/interview-readiness?limit=10)라, 질문이 0개면
 // "면접 질문을 아직 만들지 않았어요", 목록에 없으면(질문이 있는지 모름) 줄을 숨긴다. 조회가 실패해도 줄만 빼고 카드는 그대로 보인다.
-import { onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+// UX-8 AC41: 메뉴 "포트폴리오·자소서"(?tab=cover-letter)로 오면 프로젝트 링크에 그 tab을 넘겨 고른 프로젝트의 자소서 탭이 열린다.
+// ProjectInterviewView가 받는 tab(pitch·cover-letter)만 넘기고 그 밖의 값은 버린다.
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { fetchProjects } from '@/api/projects'
 import { fetchInterviewReadiness } from '@/api/users'
 import { errorMessage } from '@/api/http'
@@ -12,11 +14,33 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import MoreText from '@/components/common/MoreText.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { SOURCE_LABELS, levelLabel } from '@/components/project/projectLabels'
 
 const PAGE_SIZE = 20
 const READINESS_LIMIT = 10
+const PASSED_TABS = ['pitch', 'cover-letter']
+// UX-8 AC45 안내 핵심 3개 (프로젝트 면접 준비 SC-31의 탭: 소개·기술 선택 · 면접 질문 · 자소서)
+const HOME_POINTS = [
+  '질문마다 근거가 되는 내 코드 줄을 보며 답을 써요',
+  '소개·기술 선택에서 프로젝트 소개와 기술을 고른 이유를 정리해요',
+  '자소서는 문장마다 내 코드 근거가 있는지 확인해 줘요',
+]
+
+const route = useRoute()
+const passedTab = computed(() =>
+  PASSED_TABS.includes(route.query.tab) ? String(route.query.tab) : null,
+)
+const CARD_ACTIONS = { pitch: '1분 소개 보기 →', 'cover-letter': '포트폴리오·자소서 보기 →' }
+const cardAction = computed(() => CARD_ACTIONS[passedTab.value] ?? '면접 질문 보기 →')
+function projectTo(projectId) {
+  return {
+    name: 'project-interview',
+    params: { id: projectId },
+    ...(passedTab.value ? { query: { tab: passedTab.value } } : {}),
+  }
+}
 
 const items = ref([])
 const page = ref(1)
@@ -82,9 +106,12 @@ onMounted(() => {
   <section class="flex flex-col gap-6 py-8">
     <div>
       <h1>면접 준비</h1>
-      <p class="mt-1 max-w-[70ch] text-text-muted">
-        프로젝트를 고르면 최신 버전 분석으로 면접 예상 질문을 보고, 내 답에 AI 피드백을 받아요.
-      </p>
+      <!-- UX-8 AC45: 한 줄 + 점 3개 -->
+      <MoreText
+        class="mt-1"
+        lead="프로젝트를 고르면 최신 버전 분석으로 면접 예상 질문을 보고, 내 답에 AI 피드백을 받아요."
+        :points="HOME_POINTS"
+      />
     </div>
 
     <AsyncState
@@ -103,7 +130,7 @@ onMounted(() => {
       <ul class="grid list-none grid-cols-1 gap-5 ps-0 sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="project in items" :key="project.id">
           <RouterLink
-            :to="{ name: 'project-interview', params: { id: project.id } }"
+            :to="projectTo(project.id)"
             class="flex h-full flex-col gap-3 rounded-md border border-border bg-surface px-5 py-5 text-text no-underline shadow-1 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary dark:bg-surface-raised"
             :data-project-id="project.id"
           >
@@ -133,7 +160,7 @@ onMounted(() => {
                 {{ levelLabel(level) }}
               </BaseBadge>
             </span>
-            <span class="text-sm font-bold text-primary" aria-hidden="true">면접 질문 보기 →</span>
+            <span class="text-sm font-bold text-primary" aria-hidden="true">{{ cardAction }}</span>
           </RouterLink>
         </li>
       </ul>

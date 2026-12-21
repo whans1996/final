@@ -51,7 +51,9 @@ public final class DigestEvalProbe {
                         8,
                         1,
                         200_000,
-                        2);
+                        2,
+                        false,
+                        new FullRunProperties.Explain(false, 0, 0));
         List<String> rawContents = new ArrayList<>();
         LlmClient capturing =
                 request -> {

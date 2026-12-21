@@ -95,8 +95,13 @@ function run(item) {
   }
   paletteOpen.value = false
   // 화면 항목이 지금 화면이면 닫기만 한다 (AC11)
-  if (item.kind === 'screen' && router.resolve(item.to).path === route.path) return
+  if (item.kind === 'screen' && isCurrentScreen(router.resolve(item.to))) return
   router.push(item.to)
+}
+
+// UX-8 AC41: 같은 경로라도 메뉴 탭(?tab=wrong "오답 노트")이 다르면 다른 화면이다 ("오늘 복습" ↔ "오답 노트")
+function isCurrentScreen(target) {
+  return target.path === route.path && (target.query.tab ?? '') === (route.query.tab ?? '')
 }
 </script>
 

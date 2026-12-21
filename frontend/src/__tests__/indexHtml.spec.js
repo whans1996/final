@@ -10,8 +10,11 @@ const meta = (attr, key) =>
 
 describe('index.html 기본 메타 (WP-12b AC29)', () => {
   it('AC29 description·og:title·og:description·og:type이 있고 og:image·og:url은 없다', () => {
-    expect(meta('name', 'description')).toContain('AI가 쓴 코드')
-    expect(meta('property', 'og:title')).toBe('왜이코드 — AI가 쓴 코드를 내 지식으로')
+    // UX-8 AC46: 문구는 utils/tagline.js 한 줄 (tagline.spec.js가 자세히 본다)
+    expect(meta('name', 'description')).toContain('AI가 만든 내 프로젝트')
+    expect(meta('property', 'og:title')).toBe(
+      '왜이코드 — AI가 만든 내 프로젝트, 면접에서 설명할 수 있게',
+    )
     expect(meta('property', 'og:description')).toBe(meta('name', 'description'))
     expect(meta('property', 'og:type')).toBe('website')
     expect(html).not.toMatch(/og:image|og:url/)

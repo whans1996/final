@@ -15,6 +15,9 @@
         <result column="follow_ups" property="followUps"
                 javaType="[Lcom.vibenote.interview.InterviewFollowUp;"
                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        <result column="step_orders" property="stepOrders"
+                javaType="[Ljava.lang.Integer;"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
     </resultMap>
 
     <resultMap id="interview" type="com.vibenote.interview.AnalysisInterview" autoMapping="true">
@@ -79,8 +82,10 @@
         status = IF(<include refid="hasCurrentSet"/>, 'DONE', 'FAILED')
     </sql>
 
+    <!-- UX-8a AC18: 흐름 질문(flow_unit_id)은 묶음이 아니다. 흐름 질문만 있으면 "질문 없음"이다 -->
     <sql id="hasCurrentSet">
-        EXISTS (SELECT 1 FROM interview_questions q WHERE q.interview_id = analysis_interviews.id AND q.archived_at IS NULL)
+        EXISTS (SELECT 1 FROM interview_questions q WHERE q.interview_id = analysis_interviews.id AND q.archived_at IS NULL
+                AND q.flow_unit_id IS NULL)
     </sql>
 
     <update id="markFailed">
@@ -106,8 +111,32 @@
     <!-- #460: 지금 묶음을 보관한다 (지우지 않는다. 답·피드백이 남는다) -->
     <update id="archiveQuestions">
         UPDATE interview_questions SET archived_at = #{now}
-        WHERE interview_id = #{interviewId} AND archived_at IS NULL
+        WHERE interview_id = #{interviewId} AND archived_at IS NULL AND flow_unit_id IS NULL
     </update>
+
+    <!-- UX-8a AC18: 흐름 질문만 붙은 면접(NONE)에서 처음 만들기를 접수한다 -->
+    <update id="startFirst">
+        UPDATE analysis_interviews
+        SET status = 'PENDING', error_code = NULL, updated_at = #{now}, started_at = NULL, attempt = attempt + 1
+        WHERE id = #{id} AND status = 'NONE'
+    </update>
+
+    <!-- UX-8a AC17: 흐름 면접 질문. 묶음 번호 0, 다시 만들기·보관 대상이 아니다 -->
+    <insert id="insertFlowQuestions">
+        INSERT INTO interview_questions (interview_id, generation, no, category, question, key_points, evidence, concept_ids,
+                                         type, follow_ups, flow_unit_id, step_orders) VALUES
+        <foreach collection="questions" item="q" separator=",">
+            (#{interviewId}, 0, #{q.no}, 'FLOW', #{q.question},
+             #{q.keyPoints, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+             #{q.evidence, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+             '[]', NULL, NULL, #{q.flowUnitId},
+             #{q.stepOrders, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler})
+        </foreach>
+    </insert>
+
+    <select id="nextFlowNo" resultType="int">
+        SELECT COALESCE(MAX(no), 0) + 1 FROM interview_questions WHERE interview_id = #{interviewId} AND generation = 0
+    </select>
 
     <select id="nextGeneration" resultType="int">
         SELECT COALESCE(MAX(generation), 0) + 1 FROM interview_questions WHERE interview_id = #{interviewId}
@@ -127,10 +156,12 @@
     </insert>
 
     <!-- 지금 묶음 (#460: 보관한 묶음은 빼고) -->
+    <!-- UX-8a AC18: 지금 묶음 뒤에 흐름 질문 (흐름 번호 순) -->
     <select id="findQuestions" resultMap="question">
-        SELECT id, interview_id, generation, no, category, question, key_points, evidence, concept_ids, archived_at, type, follow_ups
+        SELECT id, interview_id, generation, no, category, question, key_points, evidence, concept_ids, archived_at, type, follow_ups,
+               flow_unit_id, step_orders
         FROM interview_questions WHERE interview_id = #{interviewId} AND archived_at IS NULL
-        ORDER BY no
+        ORDER BY (flow_unit_id IS NOT NULL), no
     </select>
 
     <select id="countArchivedSets" resultType="int">
@@ -196,7 +227,8 @@
     </select>
 
     <select id="findQuestion" resultMap="question">
-        SELECT id, interview_id, generation, no, category, question, key_points, evidence, concept_ids, archived_at, type, follow_ups
+        SELECT id, interview_id, generation, no, category, question, key_points, evidence, concept_ids, archived_at, type, follow_ups,
+               flow_unit_id, step_orders
         FROM interview_questions WHERE id = #{questionId}
     </select>
 
@@ -228,10 +260,11 @@
         SELECT COUNT(*) FROM interview_answers WHERE question_id = #{questionId} AND status = 'PENDING'
     </select>
 
+    <!-- 흐름 질문(UX-8a)은 다시 만들기가 보관하지 않으므로 그 답은 막지 않는다 (AC18) -->
     <select id="countPendingAnswersOfInterview" resultType="int">
         SELECT COUNT(*) FROM interview_answers ans
         JOIN interview_questions q ON q.id = ans.question_id
-        WHERE q.interview_id = #{interviewId} AND ans.status = 'PENDING'
+        WHERE q.interview_id = #{interviewId} AND ans.status = 'PENDING' AND q.flow_unit_id IS NULL
     </select>
 
     <!-- archived: false면 지금 묶음 질문의 답, true면 보관한 묶음 질문의 답 (#460) -->

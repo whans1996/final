@@ -7,8 +7,8 @@ export default [
     component: () => import('@/views/challenge/ChallengeListView.vue'),
     meta: {
       title: '챌린지',
-      // 비회원 윗메뉴에만 (NU-3 AC7). 회원은 커뮤니티 탭 줄의 "챌린지"로 온다
-      nav: { label: '챌린지', order: 9, show: 'all', guestGroup: 'together', icon: 'Trophy' },
+      // UX-8 AC41: 회원·비회원 모두 둘러보기 묶음 (커뮤니티 탭 줄에도 남는다)
+      nav: { label: '챌린지', order: 53, show: 'all', group: 'explore', icon: 'Trophy' },
       navSection: 'community',
       sectionTabs: 'community',
     },

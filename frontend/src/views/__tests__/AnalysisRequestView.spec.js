@@ -77,6 +77,17 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     })
   })
 
+  it('UX-8 AC45 안내는 한 줄 + 점 3개이고, 면접 질문은 따로 만든다·코드는 동의한 뒤에만 보낸다고 말한다', async () => {
+    const { wrapper } = await mountRequest('JUNIOR')
+
+    expect(wrapper.get('[data-lead]').text()).toContain('ZIP')
+    const points = wrapper.findAll('[data-points] li').map((li) => li.text())
+    expect(points).toHaveLength(3)
+    expect(points[0]).toContain('면접 질문은 면접 준비에서 만들어요')
+    expect(points[2]).toContain('동의한 뒤에만')
+    expect(points.join(' ')).not.toContain('때만')
+  })
+
   it('AC14 수준 라디오는 내 수준으로 선택되어 있고 고지·제한 안내를 보여 준다 (F-27 AC12 GMS 고지)', async () => {
     const { wrapper } = await mountRequest('SENIOR')
 

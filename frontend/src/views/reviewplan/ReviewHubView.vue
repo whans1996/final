@@ -7,6 +7,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseTabs from '@/components/common/BaseTabs.vue'
+import MoreText from '@/components/common/MoreText.vue'
 import ReviewPlanView from '@/views/reviewplan/ReviewPlanView.vue'
 import TodayReviewView from '@/views/reviewplan/TodayReviewView.vue'
 import WrongNoteView from '@/views/WrongNoteView.vue'
@@ -19,6 +20,12 @@ const TABS = [
   { value: 'today', label: '오늘', attrs: { 'data-review-tab': 'today' } },
   { value: 'plans', label: REVIEW_TABS.plans, attrs: { 'data-review-tab': 'plans' } },
   { value: 'wrong', label: REVIEW_TABS.wrong, attrs: { 'data-review-tab': 'wrong' } },
+]
+// UX-8 AC45 안내 핵심 (탭 순서와 같다)
+const HUB_POINTS = [
+  '오늘: 오늘 다시 볼 문제를 풀어요',
+  `${REVIEW_TABS.plans}: 날짜별로 잡힌 복습을 봐요`,
+  `${REVIEW_TABS.wrong}: 틀린 문항을 모아 다시 봐요`,
 ]
 const QUERY_TABS = ['plans', 'wrong']
 /** 탭마다 그 탭 안에서만 쓰는 쿼리 */
@@ -40,6 +47,12 @@ const tab = computed({
 <template>
   <section class="mx-auto flex max-w-[1180px] flex-col gap-2 pt-6 pb-8" data-review-hub>
     <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">복습</h1>
+    <!-- UX-8 AC45: 한 줄 + 탭마다 한 점 -->
+    <MoreText
+      lead="퀴즈에서 틀린 개념은 다음 날 복습 계획에 저절로 들어가요."
+      :points="HUB_POINTS"
+      class="mb-2"
+    />
     <BaseTabs v-model="tab" :items="TABS" label="복습 보기">
       <template #today><TodayReviewView embedded /></template>
       <template #plans><ReviewPlanView embedded /></template>

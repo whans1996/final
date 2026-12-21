@@ -34,8 +34,8 @@ describe('LandingHero 두 칸 배치 (WP-12b AC1)', () => {
     const w = mountHero()
 
     const copy = w.get('[data-role="hero-copy"]')
-    expect(copy.get('h1').text()).toBe('AI가 쓴 코드, 이제 내가 설명할 수 있게')
-    expect(copy.text()).toContain('수준별 설명 → 개념 카드 → 퀴즈·복습')
+    expect(copy.get('h1').text()).toBe('AI가 만든 내 프로젝트, 면접에서 설명할 수 있게')
+    expect(copy.text()).toContain('핵심 흐름을 따라 읽고 → 확인하고 → 내 말로 설명')
     expect(copy.get('[data-action="hero-signup"]').text()).toBe('무료로 시작하기')
     expect(copy.get('[data-action="show-sample"]').text()).toBe('샘플 분석 보기')
   })
@@ -73,7 +73,7 @@ describe('LandingHero 두 칸 배치 (WP-12b AC1)', () => {
   it('AC1 h1 형광펜 구절은 처음부터 칠해진 상태다 (형광펜 위 글자색)', () => {
     const mark = mountHero().get('h1 [data-highlight]')
 
-    expect(mark.text()).toBe('내가 설명할 수 있게')
+    expect(mark.text()).toBe('면접에서 설명할 수 있게')
     expect(mark.classes()).toEqual(
       expect.arrayContaining([
         'from-highlight',
@@ -89,7 +89,7 @@ describe('LandingHero 두 칸 배치 (WP-12b AC1)', () => {
     expect(mark.classes()).not.toContain('bg-size-[0%_100%]')
   })
 
-  it('NU-2 AC8 1024 이상에서 제목은 "AI가 쓴 코드, / 이제 내가 설명할 / 수 있게" 세 줄로 나뉜다', () => {
+  it('NU-2 AC8 1024 이상에서 제목은 "AI가 만든 내 프로젝트, / 면접에서 설명할 / 수 있게" 세 줄로 나뉜다', () => {
     const h1 = mountHero().get('h1')
     const breaks = h1.findAll('br')
     expect(breaks).toHaveLength(2)
@@ -103,9 +103,9 @@ describe('LandingHero 두 칸 배치 (WP-12b AC1)', () => {
           .replace(/\s+/g, ' ')
           .trim(),
       )
-    expect(lines).toEqual(['AI가 쓴 코드,', '이제 내가 설명할', '수 있게'])
+    expect(lines).toEqual(['AI가 만든 내 프로젝트,', '면접에서 설명할', '수 있게'])
     // 읽는 글은 한 문장 그대로다
-    expect(h1.text().replace(/\s+/g, ' ')).toBe('AI가 쓴 코드, 이제 내가 설명할 수 있게')
+    expect(h1.text().replace(/\s+/g, ' ')).toBe('AI가 만든 내 프로젝트, 면접에서 설명할 수 있게')
     expect(h1.classes()).toContain('leading-[1.2]')
   })
 

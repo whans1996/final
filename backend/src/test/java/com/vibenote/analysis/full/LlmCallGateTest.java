@@ -27,7 +27,22 @@ class LlmCallGateTest {
 
     private static FullRunProperties props(int retries, long tpm) {
         return new FullRunProperties(
-                true, true, true, true, true, true, 10, 6000, 20, 5, 8, 2, tpm, retries);
+                true,
+                true,
+                true,
+                true,
+                true,
+                true,
+                10,
+                6000,
+                20,
+                5,
+                8,
+                2,
+                tpm,
+                retries,
+                true,
+                FullRunProperties.Explain.DEFAULT);
     }
 
     private LlmCallGate gate(LlmClient client, FullRunProperties props) {
