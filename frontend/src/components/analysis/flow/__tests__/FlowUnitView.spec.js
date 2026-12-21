@@ -106,6 +106,21 @@ describe('FlowUnitView 읽기 (UX-8 AC29·AC34)', () => {
     expect(wrapper.emitted('navigate').at(-1)[0]).toEqual({ stage: 'check', step: null })
   })
 
+  it('AC39 흐름을 열어도 근거 줄로 페이지를 끌어내리지 않는다 (scrollIntoView 없음, 코드 상자 안만)', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    try {
+      const wrapper = await mountUnit({ stage: 'read' })
+      await flushPromises()
+      expect(wrapper.find('[data-role="step-code"] [data-line="2"]').exists()).toBe(true)
+      await wrapper.get('[data-action="read-next"]').trigger('click')
+      await follow(wrapper)
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    } finally {
+      delete Element.prototype.scrollIntoView
+    }
+  })
+
   it('AC34 근거가 약한 단계는 "추정" 배지, 이름이 비면 METHOD 경로를 이름 자리에', async () => {
     analysesApi.fetchFlowUnit.mockResolvedValue(flowUnit({ title: '', grounded: false }))
     const wrapper = await mountUnit({ stage: 'read', step: 3 })

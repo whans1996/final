@@ -3,7 +3,7 @@
 // 오른쪽 `파일:줄` 코드(근거 줄 강조) + 한 줄 문장 + "왜?" 한 줄. 이전·다음, 마지막 단계에서 "다 읽었어요"(done)를 부모가 PUT …/read로 남긴다.
 // AC34: 근거가 약한 단계(grounded=false)는 "추정" 배지. AC39: 640 미만에서는 순서도가 위, 코드가 아래로 쌓인다.
 // 지금 단계는 부모가 주소(?step=, 1부터)에 둔다 (index, v-model).
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { fetchAnalysisFile } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -62,6 +62,19 @@ const highlight = computed(() => {
   if (!s || s.startLine == null) return null
   return { start: s.startLine, end: s.endLine ?? s.startLine }
 })
+// AC39: 근거 줄로 페이지를 끌어내리지 않는다 (흐름을 열면 제목·단계 버튼이 화면 밖으로 밀렸다).
+// CodeViewer의 scrollIntoView는 끄고(scroll-ready=false), 큰 화면 상자(boxed) 안만 근거 줄로 옮긴다
+const viewer = ref(null)
+watch(
+  [content, highlight],
+  async ([text, range]) => {
+    if (text == null || !range) return
+    await nextTick()
+    viewer.value?.reveal(range.start, range.end)
+  },
+  { flush: 'post' },
+)
+
 const where = computed(() => {
   const s = step.value
   if (!s) return ''
@@ -120,11 +133,13 @@ function go(i) {
           <p v-else-if="content == null" class="m-0 text-sm text-text-muted">코드를 불러오는 중…</p>
           <CodeViewer
             v-else
+            ref="viewer"
             :key="step.fileId"
             :content="content"
             :label="`${baseName(step.path)} 코드`"
             :highlight="highlight"
             :focus-on-highlight="false"
+            :scroll-ready="false"
             boxed
             data-role="step-code"
           />
