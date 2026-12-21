@@ -719,6 +719,11 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
       nodeId: 'module:auth',
     })
 
+    // 같은 내용의 맥락 객체를 새로 넘겨도 뺀 칩은 그대로 빠져 있다 (리뷰)
+    await wrapper.setProps({ context: { ...context } })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+
     // 서랍이 새 맥락을 넘기면 뺀 칩이 다시 붙는다
     await wrapper.setProps({
       context: { room: 'LEARN', fileId: 9, flowUnitId: 3, stepOrder: 2, quizQuestionId: 5 },
@@ -728,11 +733,32 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(true)
     expect(wrapper.find('[data-context-chip="flow"]').text()).toContain('흐름 2단계')
     expect(wrapper.find('[data-context-chip="quiz"]').text()).toContain('푸는 문항')
+
+    // 서랍에 연 카드도 칩이고 ✕로 빼면 conceptId를 보내지 않는다 (리뷰)
+    await wrapper.setProps({ context: { room: 'MAP', conceptId: 15 } })
+    await flushPromises()
+    await wrapper.find('[data-action="clear-context-card"]').trigger('click')
+    await type(wrapper, '카드 없이 물을게요')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion.mock.lastCall[1].context).toEqual({ room: 'MAP' })
   })
 
-  it('FR-1c AC33 배우기 방 답에는 "힌트 모드 — 정답 대신 되물어요" 이름표가 붙는다', async () => {
+  it('FR-1c AC33 문항을 풀며 배우기 방에서 물은 답(코치)에만 "힌트 모드 — 정답 대신 되물어요" 이름표가 붙는다', async () => {
     analysesApi.fetchConversation.mockResolvedValue([
-      { ...answered, conversationId: 70, room: 'LEARN' },
+      {
+        ...answered,
+        conversationId: 70,
+        room: 'LEARN',
+        context: { room: 'LEARN', quizQuestionId: 5 },
+      },
+      // 배우기 방이어도 문항 없이 물었으면(BE가 코치로 답하지 않으면 문항을 빼고 저장) 이름표 없음 (리뷰)
+      {
+        ...answered,
+        id: 80,
+        conversationId: 70,
+        room: 'LEARN',
+        context: { room: 'LEARN', flowUnitId: 3 },
+      },
       { ...notFound, id: 79, conversationId: 70, room: 'MAP' },
     ])
     const wrapper = await mountPanel({ conversationId: 70 })

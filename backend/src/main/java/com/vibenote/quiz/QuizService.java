@@ -100,6 +100,16 @@ public class QuizService {
      * 내 미삭제 분석이거나 내가 멤버인 팀에 공유된 미삭제 분석(F-20b AC5)의 퀴즈 (정답·해설·개념 없음). 둘 다 아니면 ANALYSIS_404, 퀴즈가 없으면
      * QUIZ_404. {@code lastAttempt}는 요청자 자신의 최근 풀이다.
      */
+    /**
+     * 이 분석의 퀴즈를 풀 수 있는지 ({@link #getQuiz}와 같은 규칙: 내 분석이거나 내가 멤버인 팀에 공유된 분석). 서랍 묻기 코치(FR-1c AC33)가
+     * 남의 공개 분석의 문항을 프롬프트에 넣지 않게 쓴다.
+     */
+    @Transactional(readOnly = true)
+    public boolean canSolve(long userId, long analysisId) {
+        return analysisService.isOwned(userId, analysisId)
+                || teamAnalysisAccess.isSharedWith(userId, analysisId);
+    }
+
     @Transactional(readOnly = true)
     public QuizResponse getQuiz(long userId, long analysisId) {
         boolean owner = analysisService.isOwned(userId, analysisId);

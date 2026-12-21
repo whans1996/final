@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -241,7 +242,15 @@ class CodeQuestionKnowledgeTest extends AnalysisTestSupport {
         assertThat(captor.getValue().stage()).isEqualTo(LlmStage.QA_COACH);
         assertThat(captor.getValue().prompt())
                 .contains("<<<QUIZ>>>", "FR1c save에 붙은 어노테이션의 역할은?", "file=")
-                .doesNotContain("FR1c 해설", "정답 보기: ");
+                // 해설은 빼고, 보기는 번호만 붙여 둘 다 같은 모양으로 (어느 쪽이 정답인지 표시 없음, 리뷰)
+                .doesNotContain("FR1c 해설")
+                .containsSubsequence("1) 저장과 재고 차감을 한 트랜잭션으로 묶어 함께 되돌린다", "2) 로그만 남긴다");
+        String quizBlock =
+                captor.getValue()
+                        .prompt()
+                        .substring(captor.getValue().prompt().indexOf("<<<QUIZ>>>"));
+        quizBlock = quizBlock.substring(0, quizBlock.indexOf("<<<END QUIZ>>>"));
+        assertThat(quizBlock).doesNotContainIgnoringCase("정답").doesNotContain("answer");
 
         // 다른 방이면 문항이 있어도 기존 QA로 바로 답한다 (AC32)
         Mockito.clearInvocations(llmClient);
@@ -311,5 +320,147 @@ class CodeQuestionKnowledgeTest extends AnalysisTestSupport {
                 .andExpect(status().isNotFound());
         ask(other, id, "{\"question\":\"Order save는 어디서 하나요?\"}").andExpect(status().isCreated());
         assertThat(lastPrompt()).contains("OrderService.java").doesNotContain("OrderSecret");
+    }
+
+    @Test
+    void FR1c_AC31_AC33_남의_공개_분석에서는_문항_번호를_보내도_퀴즈를_프롬프트에_넣지_않고_일반_답으로_리뷰() throws Exception {
+        long owner = createUser("fr1ckn07", "JUNIOR");
+        long other = createUser("fr1ckn08", "JUNIOR");
+        long id = insertAnalysis(owner, "DONE", null, false, "shop");
+        jdbc.update("UPDATE analyses SET is_public = TRUE WHERE id = ?", id);
+        file(id, "src/order/OrderService.java", SERVICE, true);
+        long qq = quizQuestion(id, "FR1c 남의 문항 본문", "FR1c 남의 해설");
+
+        ask(
+                        other,
+                        id,
+                        "{\"question\":\"Order save는 어디서 하나요?\",\"room\":\"LEARN\","
+                                + "\"context\":{\"quizQuestionId\":"
+                                + qq
+                                + "}}")
+                .andExpect(status().isCreated())
+                // 코치로 답하지 않았으니 저장한 맥락에 문항이 없다 (화면이 힌트 모드로 보이지 않게)
+                .andExpect(jsonPath("$.room").value("LEARN"))
+                .andExpect(jsonPath("$.context.quizQuestionId").doesNotExist());
+        ArgumentCaptor<LlmRequest> captor = ArgumentCaptor.forClass(LlmRequest.class);
+        verify(llmClient, Mockito.atLeastOnce()).complete(captor.capture());
+        assertThat(captor.getValue().stage()).isEqualTo(LlmStage.QA);
+        assertThat(captor.getValue().prompt()).doesNotContain("FR1c 남의 문항 본문", "저장과 재고 차감");
+    }
+
+    @Test
+    void FR1c_AC29_주인이_숨긴_연결과_공개_전_카드는_서랍에서_열어도_나오지_않는다_리뷰() throws Exception {
+        long me = createUser("fr1ckn09", "JUNIOR");
+        long id = insertAnalysis(me, "DONE", null, false, "shop");
+        file(id, "src/order/OrderService.java", SERVICE, true);
+        long hiddenLink = concept("FR1c숨긴연결Order", "Order 저장 이야기", "PUBLISHED");
+        link(id, hiddenLink);
+        jdbc.update(
+                "UPDATE analysis_concepts SET hidden_at = NOW() WHERE analysis_id = ? AND"
+                        + " concept_id = ?",
+                id,
+                hiddenLink);
+        long draft = concept("FR1c초안카드Order", "Order 초안 요약", "DRAFT");
+
+        ask(
+                        me,
+                        id,
+                        "{\"question\":\"Order save는 어디서 하나요?\",\"context\":{\"conceptId\":"
+                                + draft
+                                + "}}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.citations[?(@.kind=='CARD')]").isEmpty());
+        assertThat(lastPrompt()).doesNotContain("FR1c숨긴연결Order", "FR1c초안카드Order");
+    }
+
+    @Test
+    void FR1c_AC28_AC30_대화를_다시_불러도_방_맥락이_나오고_kind_없는_예전_출처는_CODE로_읽는다_리뷰() throws Exception {
+        long me = createUser("fr1ckn10", "JUNIOR");
+        long id = insertAnalysis(me, "DONE", null, false, "shop");
+        file(id, "src/order/OrderService.java", SERVICE, true);
+        String created =
+                ask(
+                                me,
+                                id,
+                                "{\"question\":\"Order save는 어디서 하나요?\",\"room\":\"MAP\","
+                                    + "\"context\":{\"room\":\"MAP\",\"nodeId\":\"module:order\"}}")
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        long qid = objectMapper.readTree(created).path("id").asLong();
+        // V78 전 질문처럼 kind 없는 출처 JSON
+        jdbc.update(
+                "UPDATE code_questions SET citations = JSON_ARRAY(JSON_OBJECT('fileId', 1, 'path',"
+                        + " 'src/old/Old.java', 'startLine', 2, 'endLine', 3)) WHERE id = ?",
+                qid);
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/conversations/{c}", id, qid)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].room").value("MAP"))
+                .andExpect(jsonPath("$[0].context.nodeId").value("module:order"))
+                .andExpect(jsonPath("$[0].citations[0].kind").value("CODE"))
+                .andExpect(jsonPath("$[0].citations[0].path").value("src/old/Old.java"));
+    }
+
+    @Test
+    void FR1c_AC30_설명을_통과한_흐름이_내_학습_기록으로_들어간다_리뷰() throws Exception {
+        long me = createUser("fr1ckn11", "SENIOR");
+        long id = insertAnalysis(me, "DONE", null, false, "shop");
+        file(id, "src/order/OrderService.java", SERVICE, true);
+        jdbc.update(
+                "INSERT INTO analysis_flow_units (analysis_id, no, method, path, title, steps,"
+                    + " grounded, created_at) VALUES (?, 1, 'POST', '/orders', 'FR1c 주문 만들기 흐름',"
+                    + " JSON_ARRAY(), 1, NOW())",
+                id);
+        long unit =
+                jdbc.queryForObject(
+                        "SELECT id FROM analysis_flow_units WHERE analysis_id = ?", Long.class, id);
+        jdbc.update(
+                "INSERT INTO self_explanations (user_id, flow_unit_id, text, status, passed,"
+                        + " requested_at) VALUES (?, ?, '내 설명', 'DONE', 1, NOW())",
+                me,
+                unit);
+
+        ask(me, id, "{\"question\":\"Order save는 어디서 하나요?\"}")
+                .andExpect(status().isCreated())
+                .andExpect(
+                        jsonPath("$.citations[?(@.kind=='RECORD')].ref")
+                                .value(
+                                        org.hamcrest.Matchers.contains(
+                                                org.hamcrest.Matchers.containsString(
+                                                        "설명 통과 흐름 1개"))));
+        assertThat(lastPrompt()).contains("- 내 수준: 숙련", "설명 통과 흐름", "FR1c 주문 만들기 흐름");
+    }
+
+    @Test
+    void FR1c_AC38_코치_답_형식_오류가_두_번이면_QA_502이고_횟수는_차감되지_않는다_리뷰() throws Exception {
+        long me = createUser("fr1ckn12", "JUNIOR");
+        long id = insertAnalysis(me, "DONE", null, false, "shop");
+        file(id, "src/order/OrderService.java", SERVICE, true);
+        long qq = quizQuestion(id, "FR1c 역할은?", null);
+        doReturn(new LlmResponse("not json", "mock", 0, 0))
+                .when(llmClient)
+                .complete(argThat(r -> r != null && r.stage() == LlmStage.QA_COACH));
+
+        ask(
+                        me,
+                        id,
+                        "{\"question\":\"Order save 힌트 주세요\",\"room\":\"LEARN\","
+                                + "\"context\":{\"quizQuestionId\":"
+                                + qq
+                                + "}}")
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.code").value("QA_502"));
+        verify(llmClient, times(2))
+                .complete(argThat(r -> r != null && r.stage() == LlmStage.QA_COACH));
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM code_question_usages WHERE user_id = ?",
+                                Long.class,
+                                me))
+                .isZero();
     }
 }

@@ -93,7 +93,7 @@
              #{status}, #{createdAt})
     </insert>
 
-    <!-- FR-1c AC29: 분석에 연결된 카드(숨김 제외) + 서랍에 연 카드. NCS 이름은 줄바꿈으로 잇는다 -->
+    <!-- FR-1c AC29: 분석에 연결된 카드(숨김 카드·주인이 숨긴 연결 제외, 개념 탭과 같은 규칙) + 서랍에 연 공개 카드. NCS 이름은 줄바꿈으로 잇는다 -->
     <select id="findCards" resultType="com.vibenote.analysis.qa.QaCard">
         SELECT c.id, c.name, c.summary,
                (SELECT GROUP_CONCAT(n.name ORDER BY n.code SEPARATOR '\n')
@@ -102,8 +102,9 @@
                 WHERE cn.concept_id = c.id) AS ncs_names
         FROM concepts c
         WHERE c.status &lt;&gt; 'HIDDEN'
-          AND (c.id IN (SELECT ac.concept_id FROM analysis_concepts ac WHERE ac.analysis_id = #{analysisId})
-               <if test="conceptId != null">OR c.id = #{conceptId}</if>)
+          AND (c.id IN (SELECT ac.concept_id FROM analysis_concepts ac
+                        WHERE ac.analysis_id = #{analysisId} AND ac.hidden_at IS NULL)
+               <if test="conceptId != null">OR (c.id = #{conceptId} AND c.status = 'PUBLISHED')</if>)
         ORDER BY c.id
     </select>
 
@@ -115,6 +116,7 @@
          JOIN quizzes q ON q.id = at.quiz_id
          JOIN quiz_questions qq ON qq.id = qa.question_id
          WHERE at.user_id = #{userId} AND q.analysis_id = #{analysisId} AND qa.is_correct = FALSE
+           AND qq.hidden_at IS NULL
          GROUP BY qq.id, qq.question
          ORDER BY MAX(qa.id) DESC
          LIMIT 3)

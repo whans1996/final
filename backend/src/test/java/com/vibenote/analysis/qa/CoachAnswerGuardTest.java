@@ -28,4 +28,17 @@ class CoachAnswerGuardTest {
         assertThat(new QaQuiz(2L, "q", "[\"짧음\"]", 0, null).answerText()).isEqualTo("짧음");
         assertThat(quiz.prompt()).contains("1) 저장과", "2) 로그만").doesNotContain("롤백한다는");
     }
+
+    @Test
+    void FR1c_AC34_정답_번호를_말하거나_짧은_정답_보기를_통째로_옮기면_걸린다_리뷰() {
+        QaQuiz code =
+                new QaQuiz(3L, "전파 속성은?", "[\"REQUIRED\", \"REQUIRES_NEW\", \"NEVER\"]", 1, null);
+        assertThat(CoachAnswerGuard.leaks("정답은 2번이에요", code)).isTrue();
+        assertThat(CoachAnswerGuard.leaks("보기 2를 다시 보세요", code)).isTrue();
+        assertThat(CoachAnswerGuard.leaks("requires_new 를 쓰면 새 트랜잭션이죠", code)).isTrue();
+        // 줄 안내("2번째 줄")·다른 번호·다른 보기는 통과
+        assertThat(CoachAnswerGuard.leaks("2번째 줄의 어노테이션을 다시 읽어 보세요", code)).isFalse();
+        assertThat(CoachAnswerGuard.leaks("1번 보기와 무엇이 다를까요?", code)).isFalse();
+        assertThat(CoachAnswerGuard.leaks("12번 줄을 보세요", code)).isFalse();
+    }
 }

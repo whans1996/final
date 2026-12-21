@@ -45,6 +45,8 @@ public class QaAnswerAdvisor implements CallAdvisor {
         }
         QaQuiz quiz = request.context().get(QaChat.COACH) instanceof QaQuiz q ? q : null;
         ChatClientResponse last = null;
+        // 형식 오류 2회·정답 겹침 2회에서 각각 멈추므로 한 질문의 LLM 호출은 많아야 3회다 (형식 오류 → 겹침 → 형식 오류 등, 리뷰).
+        // 다시 만들 때 프롬프트는 같다 (코치 템플릿이 이미 정답·해설을 옮기지 말라고 한다). 하루 한도는 질문 접수 때 한 번만 센다(AC38)
         int formatErrors = 0;
         int leaks = 0;
         while (true) {

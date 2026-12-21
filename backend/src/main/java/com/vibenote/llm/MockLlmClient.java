@@ -143,6 +143,8 @@ public class MockLlmClient implements LlmClient {
             content = fillCoverLetterSentences(content, request.prompt());
         } else if (request.stage() == LlmStage.QA) {
             content = fillQaCitations(content, request.prompt());
+        } else if (request.stage() == LlmStage.QA_COACH) {
+            content = fillCoachCitations(content, request.prompt());
         } else if (request.stage() == LlmStage.DIGEST) {
             content = fillDigests(content, request.prompt());
         } else if (request.stage() == LlmStage.MODULE) {
@@ -260,6 +262,31 @@ public class MockLlmClient implements LlmClient {
      * qa fixture의 출처를 프롬프트 첫 조각의 줄 범위 안으로 맞춘다 (WP-11 K2): 조각 1번, 그 조각 첫 줄부터 5줄. 조각이 없으면 {@code
      * found: false}. 고정 응답이어도 출처 검증(AC21)을 통과해 로컬에서 출처 이동까지 보이게 한다.
      */
+    private static final Pattern COACH_CHUNK =
+            Pattern.compile("<<<CHUNK \\d+ path=[^\\n]*? file=(\\d+) lines=(\\d+)-(\\d+)>>>");
+
+    /**
+     * qa_coach fixture의 CODE 출처를 프롬프트 첫 조각의 파일·줄로 바꾼다 (FR-1c AC39). 고정 fixture의 파일 번호는 이번 질문의 조각과
+     * 맞지 않아 버려지므로 mock 코치 답에도 코드 출처가 보이게 한다. 조각이 없으면 그대로 둔다.
+     */
+    public static String fillCoachCitations(String fixture, String prompt) {
+        Matcher m = COACH_CHUNK.matcher(prompt == null ? "" : prompt);
+        JsonNode root = JSON.readTree(fixture);
+        if (!m.find() || !(root instanceof ObjectNode obj)) {
+            return fixture;
+        }
+        int start = Integer.parseInt(m.group(2));
+        int end = Integer.parseInt(m.group(3));
+        for (JsonNode c : obj.path("citations")) {
+            if (c instanceof ObjectNode citation && "CODE".equals(c.path("kind").asString(""))) {
+                citation.put("fileId", Long.parseLong(m.group(1)));
+                citation.put("startLine", start);
+                citation.put("endLine", Math.min(end, start + 4));
+            }
+        }
+        return JSON.writeValueAsString(obj);
+    }
+
     public static String fillQaCitations(String fixture, String prompt) {
         JsonNode root = JSON.readTree(fixture);
         if (!(root instanceof ObjectNode obj)) {

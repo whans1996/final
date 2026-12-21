@@ -13,6 +13,7 @@ import com.vibenote.common.page.PageResponse;
 import com.vibenote.llm.LlmBudgetExceededException;
 import com.vibenote.llm.LlmChatModel;
 import com.vibenote.llm.LlmStage;
+import com.vibenote.quiz.QuizService;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -49,18 +50,21 @@ public class CodeQuestionService {
     private final CodeQuestionSaveService saveService;
     private final ChatClient chatClient;
     private final ConceptCardRetriever cardRetriever;
+    private final QuizService quizService;
 
     public CodeQuestionService(
             AnalysisService analysisService,
             CodeQuestionMapper mapper,
             CodeQuestionSaveService saveService,
             @Qualifier("qaChatClient") ChatClient chatClient,
-            ConceptCardRetriever cardRetriever) {
+            ConceptCardRetriever cardRetriever,
+            QuizService quizService) {
         this.analysisService = analysisService;
         this.mapper = mapper;
         this.saveService = saveService;
         this.chatClient = chatClient;
         this.cardRetriever = cardRetriever;
+        this.quizService = quizService;
     }
 
     /**
@@ -101,6 +105,19 @@ public class CodeQuestionService {
             addPin(pinned, ChunkRetriever.pin(file, startLine, endLine));
         }
         addPin(pinned, stepChunk(analysisId, context, selectedOnly));
+        // FR-1c AC33: 배우기 방에서 이 분석의 문항을 풀고 있으면 정답 대신 힌트·되묻기. 퀴즈를 풀 수 없는 회원(남의 공개 분석)은
+        // 문항을 프롬프트에 넣지 않고 일반 답으로 (리뷰: 퀴즈 접근 규칙 우회 방지). 코치로 답하지 않으면 저장하는 맥락에서 문항을 뺀다
+        QaQuiz quiz =
+                room == QaRoom.LEARN
+                                && context != null
+                                && context.quizQuestionId() != null
+                                && quizService.canSolve(userId, analysisId)
+                        ? mapper.findQuiz(analysisId, context.quizQuestionId()).orElse(null)
+                        : null;
+        QaContext saved =
+                quiz == null && context != null && context.quizQuestionId() != null
+                        ? context.withoutQuiz()
+                        : context;
 
         CodeQuestion q =
                 saveService.begin(
@@ -112,7 +129,7 @@ public class CodeQuestionService {
                         startLine,
                         endLine,
                         room,
-                        context,
+                        saved,
                         request.conversationId());
 
         try {
@@ -123,11 +140,6 @@ public class CodeQuestionService {
                             userId,
                             question,
                             context == null ? null : context.conceptId());
-            // FR-1c AC33: 배우기 방에서 이 분석의 문항을 풀고 있으면 정답 대신 힌트·되묻기
-            QaQuiz quiz =
-                    room == QaRoom.LEARN && context != null && context.quizQuestionId() != null
-                            ? mapper.findQuiz(analysisId, context.quizQuestionId()).orElse(null)
-                            : null;
             ChatClientResponse response =
                     call(analysis, q, selectedOnly, presetKey, pinned, knowledge, quiz);
             List<CodeChunk> prompted = QaChat.prompted(response.context());

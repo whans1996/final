@@ -105,6 +105,7 @@ const CHIP_FIELDS = {
   node: ['nodeId'],
   flow: ['flowUnitId', 'stepOrder'],
   quiz: ['quizQuestionId'],
+  card: ['conceptId'],
 }
 const roomLabel = computed(() => ROOM_LABEL[props.context?.room] ?? null)
 /** 고른 것 칩 (FR-1 UI 4.3절: 파일:줄·노드·흐름 단계·문항, 각각 ✕로 뺀다) */
@@ -125,6 +126,7 @@ const contextChips = computed(() => {
     chips.push({ key: 'flow', label: ctx.stepOrder != null ? `흐름 ${ctx.stepOrder}단계` : '흐름' })
   }
   if (ctx.quizQuestionId != null) chips.push({ key: 'quiz', label: '푸는 문항' })
+  if (ctx.conceptId != null) chips.push({ key: 'card', label: '연 개념 카드' })
   return chips.filter((c) => !removed.value.has(c.key))
 })
 
@@ -445,13 +447,13 @@ async function loadContextPath() {
     // 경로를 못 읽어도 맥락은 보낸다
   }
 }
+// 서랍이 같은 내용의 맥락 객체를 새로 만들어 넘겨도 ✕로 뺀 칩을 되살리지 않게 내용이 바뀔 때만 다시 붙인다 (리뷰)
 watch(
-  () => props.context,
+  () => JSON.stringify(props.context ?? null),
   () => {
     removed.value = new Set()
     loadContextPath()
   },
-  { deep: true },
 )
 
 onMounted(() => {
@@ -519,7 +521,7 @@ onMounted(() => {
             data-bubble="answer"
           >
             <p
-              v-if="item.room === 'LEARN'"
+              v-if="item.room === 'LEARN' && item.context?.quizQuestionId != null"
               class="m-0 self-start rounded-full border-[1.5px] border-ink bg-peach px-3 font-cute text-xs text-text"
               data-badge="hint-mode"
             >

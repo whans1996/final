@@ -24,6 +24,12 @@ public record QaContext(
 
     static final int NODE_ID_MAX = 100;
 
+    /** 푸는 문항을 뺀 맥락. 코치로 답하지 않은 질문(문항을 못 찾음·풀 수 없는 회원)은 이 값으로 저장해 화면이 힌트 모드로 보이지 않게 한다. */
+    QaContext withoutQuiz() {
+        return new QaContext(
+                room, fileId, startLine, endLine, nodeId, flowUnitId, stepOrder, null, conceptId);
+    }
+
     /** 노드 이름이 너무 길면 자른다 (저장용, 검색에는 쓰지 않는다). */
     QaContext normalized() {
         String node =
