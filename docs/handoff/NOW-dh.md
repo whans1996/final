@@ -8,11 +8,9 @@
 ## 현재 기능
 
 **REL-1 리허설·보고서·발표·제출** (12/21~12/24, 공통) · 브랜치 `feature/REL-1-rehearsal` (develop 47af9b9 합침) · PR 없음 · 지금 단계: **UX-8 포함 재배포 (VM 단계)**
-UX-8 세 레인 끝: UX-8c #567 · UX-8a #568 · UX-8b #571 모두 12/21 머지, spec DONE, 레인 작업 트리·레인 NOW 정리 끝(이 브랜치 첫 커밋)
 
 ## 진행
 
-- [x] 배포 점검 P0 PR #560 머지 (12/21 10:14, 80fdd28) → `deploy-1221` 태그가 이 커밋. UX-8 전이다
 - [x] UX-8 머지 (develop 47af9b9): 새 마이그레이션 **V77** `ux8_flow_units`, `deploy/.env.example`·`compose.yml`에 `ANALYSIS_FULL_FLOWS`·`ANALYSIS_FULL_EXPLAIN`·`FLOW_UNITS_UI`(기본 true)·`JOBS_EXECUTORS_FLOW_THREADS`(4)
 - [x] 태그 **`deploy-1221b`** = 47af9b9 push, Actions 배포 이미지 run 50737157028 초록 (12/21 14:44)
 - [ ] **VM** (사람, `deploy/README.md` 9절 ①): `cd ~/final && git switch develop && git pull` → `deploy/.env` `IMAGE_TAG=deploy-1221b` → `docker compose -f deploy/compose.yml pull && up -d` → 로그에 V77 적용 → `deploy/preflight.sh` ⚠️ 0
