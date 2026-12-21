@@ -81,8 +81,8 @@ const concepts = {
   pendingCount: 0,
 }
 
-async function mountDetail(path = '/analyses/42') {
-  const mounted = await mountAt(RouterViewHost, path, { beforeNavigate: login })
+async function mountDetail(path = '/analyses/42', { attachTo } = {}) {
+  const mounted = await mountAt(RouterViewHost, path, { beforeNavigate: login, attachTo })
   await flushPromises()
   return mounted
 }
@@ -110,7 +110,9 @@ afterEach(() => {
 
 describe('옆 서랍 (FR-1a AC5·AC6)', () => {
   it('AC5 ?drawer=ask로 새로 열면 서랍이 열린 채 시작하고, 닫으면 주소에서 지운다', async () => {
-    const { wrapper, router } = await mountDetail('/analyses/42/learn?tab=concepts&drawer=ask')
+    const { wrapper, router } = await mountDetail('/analyses/42/learn?tab=concepts&drawer=ask', {
+      attachTo: document.body,
+    })
 
     const drawer = wrapper.get('aside[data-role="side-drawer"]')
     expect(drawer.isVisible()).toBe(true)
@@ -125,6 +127,9 @@ describe('옆 서랍 (FR-1a AC5·AC6)', () => {
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe('/analyses/42/learn?tab=concepts')
     expect(wrapper.find('[data-action="open-drawer"]').exists()).toBe(true)
+    // 닫으면 포커스가 길잡이 버튼으로 돌아온다 (body로 빠지지 않게)
+    expect(document.activeElement).toBe(wrapper.get('[data-action="open-drawer"]').element)
+    wrapper.unmount()
   })
 })
 
@@ -137,7 +142,22 @@ describe('개념 이름은 서랍 카드로 (FR-1a AC7)', () => {
       viewerLevel: 'JUNIOR',
       levels: [{ level: 'JUNIOR', summary: '필요한 객체를 밖에서 넣어 줘요.' }],
       appearances: [
-        { analysisId: 42, fileId: 102, filePath: 'src/TodoService.java', startLine: 8, endLine: 9 },
+        {
+          analysisId: 42,
+          fileId: 102,
+          filePath: 'src/TodoService.java',
+          startLine: 8,
+          endLine: 9,
+          grade: 'CODE',
+        },
+        {
+          analysisId: 42,
+          fileId: 103,
+          filePath: 'src/TodoRepository.java',
+          startLine: 3,
+          endLine: 3,
+          grade: 'AI',
+        },
         { analysisId: 99, fileId: 5, filePath: 'other/X.java', startLine: 1, endLine: 1 },
       ],
     })
@@ -156,8 +176,11 @@ describe('개념 이름은 서랍 카드로 (FR-1a AC7)', () => {
     )
     // 이 분석의 줄만, 지도 방 파일 보기로 바로 가는 주소
     const lines = card.findAll('[data-action="drawer-card-line"]')
-    expect(lines).toHaveLength(1)
+    expect(lines).toHaveLength(2)
     expect(lines[0].attributes('href')).toBe('/analyses/42/map?tab=files&file=102&lines=8-9')
+    // AC9: 줄마다 근거 등급대로 (코드에서 찾은 줄 / AI가 고른 줄)
+    const facts = card.findAll('[data-section="drawer-card-lines"] li [data-fact]')
+    expect(facts.map((f) => f.attributes('data-fact'))).toEqual(['code', 'ai'])
     expect(card.get('[data-action="drawer-card-open"]').attributes('href')).toBe('/concepts/12')
   })
 
@@ -188,6 +211,19 @@ describe('대기 화면 (FR-1a AC8·AC9)', () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(running())
     analysesApi.fetchAnalysis.mockResolvedValue(detail({ status: 'EXPLAINING', progress: 51 }))
 
+    // 먼저 아무것도 저장되지 않은 때 예측을 고른다
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ status: 'EXPLAINING', progress: 20, overview: null }),
+    )
+    const early = await mountDetail()
+    await early.wrapper.get('[data-section="predict"] [data-guess="few"]').trigger('click')
+    await flushPromises()
+    expect(early.wrapper.find('[data-message="predict-saved"]').exists()).toBe(true)
+    early.wrapper.unmount()
+
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ status: 'EXPLAINING', progress: 51, stackSummary: 'Spring Boot' }),
+    )
     const { wrapper } = await mountDetail()
 
     const preview = wrapper.get('[data-section="overview-preview"]')
@@ -201,9 +237,7 @@ describe('대기 화면 (FR-1a AC8·AC9)', () => {
     expect(preview.get('[data-field="preview-apis"]').text()).toContain('API 2개')
     // 결과 방은 아직 없다
     expect(wrapper.find('[data-role="journey-rail"]').exists()).toBe(false)
-
-    await wrapper.get('[data-section="predict"] [data-guess="few"]').trigger('click')
-    await flushPromises()
+    // 이미 고른 예측은 그대로 남는다
     expect(wrapper.find('[data-message="predict-saved"]').exists()).toBe(true)
     wrapper.unmount()
 
@@ -216,6 +250,16 @@ describe('대기 화면 (FR-1a AC8·AC9)', () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     const done = await mountDetail()
     expect(done.wrapper.get('[data-message="prediction"]').text()).toContain('1~5개 → 맞혔어요')
+  })
+
+  it('AC8 API가 이미 채워졌는데 아직 고르지 않았으면 답이 보이므로 예측을 묻지 않는다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(running())
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ status: 'EXPLAINING', progress: 51 }))
+    const { wrapper } = await mountDetail()
+    expect(wrapper.get('[data-field="preview-apis"]').text()).toContain('API 2개')
+    expect(wrapper.find('[data-section="predict"]').exists()).toBe(false)
+    // stackSummary 없이 overview.techStack만이면 AI 설명
+    expect(wrapper.find('[data-field="preview-stack"] [data-fact="ai"]').exists()).toBe(true)
   })
 
   it('AC8 아직 저장된 것이 없으면 미리 보기 대신 단계만 보이고, 층·API는 응답에 있는 것만 보인다', async () => {

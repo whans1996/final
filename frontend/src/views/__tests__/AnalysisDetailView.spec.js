@@ -402,6 +402,49 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(analysesApi.fetchJourney.mock.calls.length).toBe(before + 1)
   })
 
+  it('UX-7 AC52 → FR-1a AC4 방을 옮기면 학습 길 진행을 다시 받아 다음 할 일을 새로 고친다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    const { wrapper } = await mountDetail()
+    await flushPromises()
+    const before = analysesApi.fetchJourney.mock.calls.length
+    expect(before).toBeGreaterThan(0)
+
+    await wrapper.get('[data-role="journey-rail"] [data-room="MAP"]').trigger('click')
+    await flushPromises()
+    const afterMove = analysesApi.fetchJourney.mock.calls.length
+    expect(afterMove).toBeGreaterThan(before)
+    // 같은 방 안 보기를 바꿀 때는 다시 받지 않는다
+    await wrapper.find('[data-tab="flows"]').trigger('mousedown', { button: 0 })
+    await flushPromises()
+    expect(analysesApi.fetchJourney.mock.calls.length).toBe(afterMove)
+  })
+
+  it('UC-5 D4 → FR-1a 배우기 방 개념·퀴즈 보기는 한 번 열면 숨겨 두고 다시 그리지 않는다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue({
+      quizId: 3,
+      analysisId: 42,
+      questions: [],
+      lastAttempt: null,
+    })
+    analysesApi.fetchShareLinks.mockResolvedValue([])
+    const { wrapper } = await mountDetail('/analyses/42/learn?tab=concepts')
+    const concepts = wrapper.findComponent({ name: 'AnalysisConceptsTab' })
+    expect(concepts.exists()).toBe(true)
+
+    await wrapper.find('[data-tab="quiz"]').trigger('mousedown', { button: 0 })
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'AnalysisQuizTab' }).exists()).toBe(true)
+    // 개념 보기는 숨겨졌을 뿐 같은 컴포넌트가 남아 있다
+    expect(wrapper.findComponent({ name: 'AnalysisConceptsTab' }).vm.$.uid).toBe(concepts.vm.$.uid)
+
+    await wrapper.find('[data-tab="concepts"]').trigger('mousedown', { button: 0 })
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'AnalysisConceptsTab' }).vm.$.uid).toBe(concepts.vm.$.uid)
+  })
+
   it('AX1 AC40 관리·공유는 제목 옆 ⋯ 버튼이다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
@@ -1782,7 +1825,7 @@ describe('AnalysisDetailView 코드 검색·내보내기 (WP-11 AC14·AC15)', ()
     expect(wrapper.findComponent({ name: 'CodeQaPanel' }).props('conversationId')).toBe(81)
   })
 
-  it('UC-5 AC6 → FR-1a AC5 서랍을 연 채 방을 옮겼다 돌아와도 보던 대화를 그대로 연다 (남긴 초안이 그 대화에 이어 묻게, PR 499 Codex)', async () => {
+  it('UC-5 AC6 → FR-1a AC5 서랍을 연 채 지도 방 안 보기를 옮겼다 돌아와도 보던 대화를 그대로 연다 (남긴 초안이 그 대화에 이어 묻게, PR 499 Codex)', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
     analysesApi.fetchConversation.mockResolvedValue([])
@@ -1799,6 +1842,24 @@ describe('AnalysisDetailView 코드 검색·내보내기 (WP-11 AC14·AC15)', ()
       drawer: 'ask',
       conversation: '70',
     })
+    expect(wrapper.findComponent({ name: 'CodeQaPanel' }).props('conversationId')).toBe(70)
+  })
+
+  it('UC-5 AC6 → FR-1a AC5 서랍을 연 채 여정 막대로 다른 방에 가도 서랍과 보던 대화가 그대로다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+    analysesApi.fetchConversation.mockResolvedValue([])
+
+    const { wrapper, router } = await mountDetail('/analyses/42/map?drawer=ask&conversation=70')
+    const rail = wrapper.get('[data-role="journey-rail"]')
+    expect(rail.get('[data-room="LEARN"]').attributes('href')).toBe(
+      '/analyses/42/learn?drawer=ask&conversation=70',
+    )
+    await rail.get('[data-room="LEARN"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/analyses/42/learn')
+    expect(router.currentRoute.value.query).toMatchObject({ drawer: 'ask', conversation: '70' })
+    expect(wrapper.find('aside[data-role="side-drawer"]').exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'CodeQaPanel' }).props('conversationId')).toBe(70)
   })
 

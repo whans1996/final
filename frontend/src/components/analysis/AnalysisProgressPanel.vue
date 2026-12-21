@@ -55,11 +55,12 @@ const sameCommitAnalysisId = computed(
 
 // AC8: 채워진 것만 (요약·스택 → 층 → API)
 const overview = computed(() => (props.status.overviewReady ? props.analysis?.overview : null))
+// AC9: 설정 파일에서 찾은 스택(stackSummary)은 코드 사실, overview.techStack은 AI가 덧붙인 것이 섞여 AI 표시
 const stack = computed(() => {
-  const list = overview.value?.techStack ?? []
-  if (list.length) return list
-  return props.analysis?.stackSummary ? [props.analysis.stackSummary] : []
+  if (props.analysis?.stackSummary) return [props.analysis.stackSummary]
+  return overview.value?.techStack ?? []
 })
+const stackKind = computed(() => (props.analysis?.stackSummary ? 'code' : 'ai'))
 const previewLayers = computed(() => sortByLayer(overview.value?.layers ?? []))
 const apis = computed(() => overview.value?.apis ?? [])
 
@@ -183,8 +184,12 @@ function settlePreview(el) {
         @cancelled="emit('cancelled', $event)"
         @refresh="emit('refresh')"
       />
-      <!-- AC8 예측 질문: 끝난 뒤 한눈에 방이 정답과 비교한다 -->
-      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0" data-section="predict">
+      <!-- AC8 예측 질문: 끝난 뒤 한눈에 방이 정답과 비교한다. API가 이미 채워졌으면 답이 보이므로 새로 묻지 않는다 -->
+      <fieldset
+        v-if="!apis.length || guess"
+        class="m-0 flex flex-col gap-2 border-0 p-0"
+        data-section="predict"
+      >
         <legend class="mb-1 text-sm font-semibold">
           기다리는 동안 맞혀 보기: API가 몇 개일까요?
         </legend>
@@ -230,7 +235,8 @@ function settlePreview(el) {
         class="m-0 flex flex-wrap items-center gap-2 text-sm"
         data-field="preview-stack"
       >
-        <span class="font-semibold">스택</span> {{ stack.join(' · ') }} <FactBadge kind="code" />
+        <span class="font-semibold">스택</span> {{ stack.join(' · ') }}
+        <FactBadge :kind="stackKind" />
       </p>
       <ul v-if="previewLayers.length" class="m-0 flex list-none flex-col gap-2 p-0">
         <li

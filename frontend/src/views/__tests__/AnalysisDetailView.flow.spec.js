@@ -112,9 +112,10 @@ describe('한눈에 방 대표 흐름 (FR-1a AC1)', () => {
     )
     expect(wrapper.get('[data-field="stack"]').text()).toContain('Spring Boot · Vue')
     expect(wrapper.get('[data-field="api-count"]').text()).toContain('0개')
-    // AC9: 코드에서 뽑은 값과 AI 글 표시
-    expect(wrapper.find('[data-field="stack"] [data-fact="code"]').exists()).toBe(true)
+    // AC9: AI가 덧붙인 것이 섞인 overview.techStack은 AI 설명, 한 문장도 AI 설명, API 수는 코드
+    expect(wrapper.find('[data-field="stack"] [data-fact="ai"]').exists()).toBe(true)
     expect(wrapper.find('[data-field="one-line"] [data-fact="ai"]').exists()).toBe(true)
+    expect(wrapper.find('[data-field="api-count"] [data-fact="code"]').exists()).toBe(true)
     const flows = wrapper.findAll('[data-top-flow]')
     expect(flows).toHaveLength(2)
     expect(flows[0].attributes('href')).toBe('/analyses/42/learn/41')
@@ -123,6 +124,34 @@ describe('한눈에 방 대표 흐름 (FR-1a AC1)', () => {
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe('/analyses/42/learn/42')
     expect(wrapper.find('[data-section="flow-unit"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('AC9 설정 파일에서 찾은 스택(stackSummary)이 있으면 그것을 코드에서 확인으로 보인다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ stackSummary: 'Spring Boot 4 · MySQL' }))
+    const { wrapper } = await mountDetail()
+    const stack = wrapper.get('[data-field="stack"]')
+    expect(stack.text()).toContain('Spring Boot 4 · MySQL')
+    expect(stack.find('[data-fact="code"]').exists()).toBe(true)
+    expect(stack.find('[data-fact="ai"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('AC1 흐름이 5개를 넘으면 한눈에 방은 앞 5개만 보인다', async () => {
+    const base = flowList().units[1]
+    const units = Array.from({ length: 7 }, (_, i) => ({
+      ...base,
+      id: 100 + i,
+      no: i + 1,
+      title: `흐름 ${i + 1}`,
+    }))
+    analysesApi.fetchFlowUnits.mockResolvedValue(
+      flowList({ units, summary: { total: 7, explained: 0 } }),
+    )
+    const { wrapper } = await mountDetail()
+    const flows = wrapper.findAll('[data-top-flow]')
+    expect(flows).toHaveLength(5)
+    expect(flows[4].attributes('href')).toBe('/analyses/42/learn/104')
     wrapper.unmount()
   })
 

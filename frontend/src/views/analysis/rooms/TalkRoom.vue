@@ -34,7 +34,10 @@ function interviewTo(tab) {
       class="flex flex-col items-start gap-3 rounded-md border border-border bg-surface p-5"
       data-message="talk-signup"
     >
-      <p class="m-0">면접 질문에 답하고 피드백을 받으려면 가입해 주세요. 내 코드로 분석하면 내 프로젝트 질문이 만들어져요.</p>
+      <p class="m-0">
+        면접 질문에 답하고 피드백을 받으려면 가입해 주세요. 내 코드로 분석하면 내 프로젝트 질문이
+        만들어져요.
+      </p>
       <BaseButton :to="{ name: 'signup' }" data-action="talk-signup">가입하고 답해 보기</BaseButton>
     </div>
     <div
@@ -42,7 +45,9 @@ function interviewTo(tab) {
       class="flex flex-col items-start gap-3 rounded-md border border-border bg-surface p-5"
       data-message="talk-not-mine"
     >
-      <p class="m-0">면접 질문은 분석 주인만 답할 수 있어요. 내 코드로 분석하면 내 질문으로 연습해요.</p>
+      <p class="m-0">
+        면접 질문은 분석 주인만 답할 수 있어요. 내 코드로 분석하면 내 질문으로 연습해요.
+      </p>
       <BaseButton :to="{ name: 'analysis-new' }" variant="secondary" data-action="talk-analyze">
         내 코드로 분석하기
       </BaseButton>
@@ -54,7 +59,9 @@ function interviewTo(tab) {
         aria-label="말하기 더 보기"
         data-section="talk-links"
       >
-        <RouterLink :to="interviewTo('pitch')" data-action="talk-pitch">1분 프로젝트 소개 →</RouterLink>
+        <RouterLink :to="interviewTo('pitch')" data-action="talk-pitch"
+          >1분 프로젝트 소개 →</RouterLink
+        >
         <RouterLink :to="interviewTo('cover-letter')" data-action="talk-cover-letter"
           >자소서와 맞춰 보기 →</RouterLink
         >

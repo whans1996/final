@@ -46,6 +46,8 @@ describe('FR-1a 분석 방 주소 (FR-1 0.1절)', () => {
     ['?tab=quiz', '/analyses/42/learn?tab=quiz'],
     ['?tab=quizzes&sample=1', '/analyses/42/learn?tab=quiz&sample=1'],
     ['?flow=7&stage=check&step=2', '/analyses/42/learn/7?stage=check&step=2'],
+    // 숫자가 아닌 단원은 단원 주소(404)로 보내지 않고 버린다
+    ['?flow=abc', '/analyses/42'],
     ['?tab=interview', '/analyses/42/talk'],
     ['?ask=1&conversation=70', '/analyses/42?conversation=70&drawer=ask'],
     ['?tab=qa', '/analyses/42?drawer=ask'],
@@ -79,6 +81,11 @@ describe('FR-1a 분석 방 주소 (FR-1 0.1절)', () => {
     await router.push({ name: 'analysis-detail', params: { id: '42' } })
     expect(router.currentRoute.value.fullPath).toBe('/analyses/42')
     expect(router.currentRoute.value.name).toBe('analysis-overview')
+    // 별칭이 쿼리를 다 쓰면 원래 쿼리가 다시 붙지 않는다 (면접 질문 카드의 { flow } 링크)
+    await router.push({ name: 'analysis-detail', params: { id: '42' }, query: { flow: '7' } })
+    expect(router.currentRoute.value.fullPath).toBe('/analyses/42/learn/7')
+    await router.push({ name: 'analysis-detail', params: { id: '42' }, query: { view: 'classic' } })
+    expect(router.currentRoute.value.fullPath).toBe('/analyses/42/map')
   })
 
   it('AC14 roomLink·codeLink는 별칭을 거치지 않는 새 주소를 만든다', () => {

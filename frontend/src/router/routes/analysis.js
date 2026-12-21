@@ -79,7 +79,11 @@ export default [
     path: '/analyses/:id(\\d+)',
     name: 'analysis-detail',
     meta: { title: '분석 결과' },
-    redirect: (to) => legacyRoomTarget(to.params.id, to.query) ?? roomLink(to.params.id),
+    // 대상에 query가 없으면 Vue Router가 원래 query를 그대로 붙이므로(옛 ?flow=가 남는다) 빈 query를 먼저 둔다
+    redirect: (to) => ({
+      query: {},
+      ...(legacyRoomTarget(to.params.id, to.query) ?? roomLink(to.params.id)),
+    }),
   },
   {
     // 비회원 샘플 체험 (WP-4 AC16·AC17). 샘플을 고르면 /analyses/{id}?sample=1 (설명 → 개념 카드 → 퀴즈 띠)

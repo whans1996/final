@@ -19,7 +19,8 @@ const ROOMS = [
   { key: 'LEARN', label: '배우기', hint: '흐름을 따라' },
   { key: 'TALK', label: '말하기', hint: '내 말로 설명' },
 ]
-const KEEP = ['sample', 'level']
+// 방을 옮겨도 샘플·수준과 열린 서랍·이어 가던 대화는 그대로 (UC-5 AC6)
+const KEEP = ['sample', 'level', 'drawer', 'conversation', 'card']
 
 const route = useRoute()
 const items = computed(() => {

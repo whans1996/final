@@ -75,6 +75,10 @@ const epoch = ref({})
 const mapDataVersion = ref(0)
 const filesSelectionVersion = ref(0)
 const conceptLinksVersion = ref(0)
+function onFlowsDone() {
+  invalidateOthers('flows')
+  ctx.flowsDoneTick.value++
+}
 function invalidateOthers(source) {
   const current = activeView.value
   if (current !== source && DATA_DEPENDENT.has(current)) {
@@ -278,7 +282,7 @@ const {
             @select-file="selectFile"
             @select-flow="selectFlow"
             @flow-deleted="onFlowDeleted"
-            @flows-done="invalidateOthers('flows')"
+            @flows-done="onFlowsDone"
           />
         </TabActiveScope>
       </template>

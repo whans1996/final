@@ -39,16 +39,14 @@ function baseName(path) {
   return parts[parts.length - 1] || String(path)
 }
 
-
 /**
  * 다음 할 일 버튼의 글자와 갈 곳.
  * @param {number} analysisId 분석 ID
  * @param {{ kind: string, targetId?: number|null, name?: string|null, unitId?: number, title?: string, stage?: string } | null} next journey.next
- * @param {number|null} [projectId] (예전 인자, 쓰지 않는다: 면접은 그 분석의 말하기 방으로 간다)
+ * @param {number|null} [_projectId] (예전 인자, 쓰지 않는다: 면접은 그 분석의 말하기 방으로 간다)
  * @returns {{ label: string, to: string|object } | null}
  */
-// eslint-disable-next-line no-unused-vars
-export function journeyAction(analysisId, next, projectId = null) {
+export function journeyAction(analysisId, next, _projectId = null) {
   if (!next || analysisId == null) return null
   switch (next.kind) {
     case 'FLOW_UNIT': {

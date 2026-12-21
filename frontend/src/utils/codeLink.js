@@ -95,7 +95,7 @@ function sameQuery(a, b) {
  * @returns {{ path: string, query?: Record<string, string> } | null}
  */
 export function legacyRoomTarget(analysisId, query, room = 'OVERVIEW', unitId = null) {
-  const q = { ...(query ?? {}) }
+  const q = { ...query }
   let target = room
   let targetUnit = unitId
   // ?ask=1(UX-7 AC58)·?tab=qa|ask|question(WP-11) → 지금 방 + 서랍 묻기 (FR-1 0.2절)
@@ -139,10 +139,13 @@ export function legacyRoomTarget(analysisId, query, room = 'OVERVIEW', unitId = 
       if (target === 'OVERVIEW') target = 'MAP'
     }
     // 탭 없는 ?flow=<unitId>(UX-8 흐름 단원) → 배우기 방 단원 하나
+    // 숫자가 아닌 값은 단원 주소(/learn/abc → 404)로 보내지 않고 버린다
     if (target === 'OVERVIEW' && q.flow != null) {
-      targetUnit = q.flow
+      if (/^[1-9]\d*$/.test(String(q.flow))) {
+        targetUnit = q.flow
+        target = 'LEARN'
+      }
       delete q.flow
-      target = 'LEARN'
     }
   }
   if (

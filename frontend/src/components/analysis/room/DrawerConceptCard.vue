@@ -63,7 +63,11 @@ const appearances = computed(() => {
 
 <template>
   <div class="flex flex-col gap-3" data-section="drawer-card">
-    <p v-if="conceptId == null" class="m-0 text-sm text-text-muted" data-message="drawer-card-empty">
+    <p
+      v-if="conceptId == null"
+      class="m-0 text-sm text-text-muted"
+      data-message="drawer-card-empty"
+    >
       개념 이름을 누르면 여기에 카드가 열려요. 화면은 그대로 두고 읽을 수 있어요.
     </p>
     <p v-else-if="loading" class="m-0 text-sm text-text-muted">카드를 불러오는 중…</p>
@@ -71,10 +75,12 @@ const appearances = computed(() => {
     <template v-else-if="concept">
       <h3 class="m-0 text-lg" data-field="drawer-card-name">{{ concept.name }}</h3>
       <p class="m-0 text-sm wrap-anywhere" data-field="drawer-card-summary">{{ summary }}</p>
-      <section v-if="appearances.length" class="flex flex-col gap-1" data-section="drawer-card-lines">
-        <h4 class="m-0 flex items-center gap-2 text-sm font-semibold">
-          내 코드에 나온 곳 <FactBadge kind="code" />
-        </h4>
+      <section
+        v-if="appearances.length"
+        class="flex flex-col gap-1"
+        data-section="drawer-card-lines"
+      >
+        <h4 class="m-0 flex items-center gap-2 text-sm font-semibold">내 코드에 나온 곳</h4>
         <ul class="m-0 flex list-none flex-col gap-1 p-0">
           <li v-for="a in appearances" :key="`${a.fileId}:${a.startLine}:${a.endLine}`">
             <RouterLink
@@ -84,6 +90,7 @@ const appearances = computed(() => {
               data-action="drawer-card-line"
               >{{ fileLinesLabel(a.filePath, a.startLine, a.endLine) }}</RouterLink
             >
+            <FactBadge :kind="a.grade === 'AI' ? 'ai' : 'code'" class="ms-2" />
           </li>
         </ul>
       </section>

@@ -217,7 +217,6 @@ async function flowUnitWalk(page) {
   await page.locator('[data-role=top-flow-list] [data-top-flow]').first().waitFor({ timeout: 120_000 });
   await page.locator('[data-role=top-flow-list] [data-top-flow]').first().click();
   await page.waitForURL(/\/analyses\/\d+\/learn\/\d+/);
-  await page.waitForURL((url) => /^\d+$/.test(url.searchParams.get('flow') || ''));
   const unit = page.locator('[data-section=flow-unit]');
   // 읽기: 마지막 단계까지 넘기고 "다 읽었어요"
   await unit.locator('[data-section=flow-read]').waitFor();

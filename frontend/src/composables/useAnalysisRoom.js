@@ -142,6 +142,8 @@ export function provideAnalysisRoom() {
   }
   // 학습 길을 못 받으면 예전 판단(AnalysisNextAction headless)이 정한 행동
   const fallbackNextAction = ref(null)
+  // 흐름을 새로 만들면 올린다: 예전 판단이 방금 한 일(흐름 만들기)을 계속 권하지 않게 (Codex #434)
+  const flowsDoneTick = ref(0)
   // 예전 판단은 같은 화면 쿼리(?tab=flows)를 주므로 방 주소로 바로 바꾼다 (FR-1a AC14)
   function directFallback() {
     const fallback = fallbackNextAction.value
@@ -449,6 +451,7 @@ export function provideAnalysisRoom() {
     reloadJourney,
     nextAction,
     fallbackNextAction,
+    flowsDoneTick,
     flowList,
     flowUnits,
     flowFullRun,

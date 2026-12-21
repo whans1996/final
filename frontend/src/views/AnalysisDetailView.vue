@@ -61,12 +61,17 @@ watch(
   () => route.fullPath,
   () => {
     const id = route.params.id
-    if (id == null || !route.name?.startsWith?.('analysis-')) return
+    if (id == null || roomOfRouteName(route.name) == null) return
     const target = legacyRoomTarget(id, route.query, room.value, unitId.value)
     if (target) router.replace(target)
   },
   { immediate: true },
 )
+
+// 다른 방에서 한 일(파일 읽기·둘러보기 등)이 여정 막대 "다음 할 일"에 반영되게 방을 옮기면 다시 받는다 (UX-7 AC52, FR-1a AC4)
+watch(room, (now, before) => {
+  if (before != null && now !== before) ctx.reloadJourney()
+})
 
 const manageOpen = ref(false)
 const manageToggle = ref(null)
@@ -319,6 +324,7 @@ function selectSampleStep(key) {
           :quiz-status="analysis.quizStatus ?? null"
           :project-id="analysis.project?.id ?? null"
           :level="analysis.level ?? null"
+          :refresh-key="ctx.flowsDoneTick.value"
           @decided="ctx.fallbackNextAction.value = $event"
         />
         <ExcludedFilesNote

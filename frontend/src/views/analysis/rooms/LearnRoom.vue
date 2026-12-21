@@ -3,12 +3,13 @@
 // 하위 보기 ?tab=concepts(개념, F-08)·quiz(퀴즈, F-14 — 주인만, 샘플이면 샘플 퀴즈 WP-4 AC16).
 // 흐름 단원이 없으면(만들기 전·못 찾음·샘플) 개념 보기를 먼저 보인다. 흐름 화면의 "보조 도구"는 그 방으로 간다
 // (코드 지도·파일·실행 흐름 → 지도 방, 개념·퀴즈 → 이 방 하위 보기). 배우기 방의 자세한 모양(스텝퍼·선택 단원)은 FR-1d.
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAnalysisRoomContext } from '@/composables/useAnalysisRoom'
 import { roomLink } from '@/utils/codeLink'
 import { useJobFocus } from '@/components/job/useJobFocus'
 import BaseTabs from '@/components/common/BaseTabs.vue'
+import TabActiveScope from '@/components/common/TabActiveScope.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FlowUnitHome from '@/components/analysis/flow/FlowUnitHome.vue'
 import FlowUnitView from '@/components/analysis/flow/FlowUnitView.vue'
@@ -25,7 +26,8 @@ const router = useRouter()
 const ctx = useAnalysisRoomContext()
 const { analysis, mine, auth, guest, sampleMode, flowList, flowMode, flowNone } = ctx
 
-const KEEP = ['sample', 'level']
+// 단원·단계·방을 옮겨도 샘플·수준과 열린 서랍·이어 가던 대화는 그대로 (UC-5 AC6, FR-1c AC33 되묻기)
+const KEEP = ['sample', 'level', 'drawer', 'conversation', 'card']
 function keep() {
   return Object.fromEntries(
     KEEP.filter((k) => route.query[k] != null).map((k) => [k, route.query[k]]),
@@ -53,6 +55,15 @@ const views = computed(() =>
 const defaultView = computed(() => views.value[0]?.value ?? 'concepts')
 const activeView = computed(() =>
   views.value.some((v) => v.value === route.query.tab) ? route.query.tab : defaultView.value,
+)
+// 한 번 연 보기는 숨겨 두고 다시 부르지 않는다 (UC-5 D4: 풀던 퀴즈·펼친 개념이 그대로, 숨긴 보기의 폴링은 멈춤)
+const visited = ref(new Set())
+watch(
+  activeView,
+  (name) => {
+    if (!visited.value.has(name)) visited.value = new Set([...visited.value, name])
+  },
+  { immediate: true },
 )
 const viewModel = computed({
   get: () => activeView.value,
@@ -117,9 +128,17 @@ const { load: loadJobFocus, conceptIds: jobConceptIds } = useJobFocus(
     <p v-else-if="ctx.flowListLoading.value" class="m-0 text-text-muted" data-state="flow-loading">
       결과를 불러오는 중…
     </p>
-    <BaseTabs v-else v-model="viewModel" :items="views" label="배우기 보기" data-tabs="learn" bar>
+    <BaseTabs
+      v-else
+      v-model="viewModel"
+      :items="views"
+      keep-mounted
+      label="배우기 보기"
+      data-tabs="learn"
+      bar
+    >
       <template #units>
-        <div class="pt-4">
+        <TabActiveScope v-if="visited.has('units')" :active="activeView === 'units'" class="pt-4">
           <p class="m-0 mb-3 flex flex-wrap items-center gap-2 text-sm text-text-muted">
             흐름의 단계(파일·줄)는 코드에서 찾았어요 <FactBadge kind="code" /> 단계 설명 글은
             <FactBadge kind="ai" />
@@ -152,10 +171,15 @@ const { load: loadJobFocus, conceptIds: jobConceptIds } = useJobFocus(
               {{ ctx.flowStartError.value }}
             </p>
           </div>
-        </div>
+        </TabActiveScope>
       </template>
       <template #concepts>
-        <div class="pt-4" data-panel="concepts">
+        <TabActiveScope
+          v-if="visited.has('concepts')"
+          :active="activeView === 'concepts'"
+          class="pt-4"
+          data-panel="concepts"
+        >
           <AnalysisConceptRerun
             v-if="mine"
             class="mb-4"
@@ -175,10 +199,15 @@ const { load: loadJobFocus, conceptIds: jobConceptIds } = useJobFocus(
             @links-changed="onConceptLinksChanged"
             @select-file="selectFile"
           />
-        </div>
+        </TabActiveScope>
       </template>
       <template #quiz>
-        <div class="pt-4" data-panel="quiz">
+        <TabActiveScope
+          v-if="visited.has('quiz')"
+          :active="activeView === 'quiz'"
+          class="pt-4"
+          data-panel="quiz"
+        >
           <SampleQuiz v-if="sampleMode" :analysis-id="analysis.id" :guest="guest" />
           <template v-else-if="mine">
             <AnalysisQuizTab
@@ -191,7 +220,7 @@ const { load: loadJobFocus, conceptIds: jobConceptIds } = useJobFocus(
             />
             <PracticeTasks class="mt-8" :analysis-id="analysis.id" @select-file="selectFile" />
           </template>
-        </div>
+        </TabActiveScope>
       </template>
     </BaseTabs>
   </div>

@@ -25,11 +25,12 @@ const oneLine = computed(() => {
   const first = summary.split(/(?<=[.!?。])\s+|\n/)[0] ?? ''
   return first.trim()
 })
+// AC9: 설정 파일에서 찾은 스택(stackSummary)은 코드 사실. overview.techStack은 찾은 것과 AI가 덧붙인 것을 합친 값이라 AI 표시
 const stack = computed(() => {
-  const list = overview.value?.techStack ?? []
-  if (list.length) return list
-  return analysis.value.stackSummary ? [analysis.value.stackSummary] : []
+  if (analysis.value.stackSummary) return [analysis.value.stackSummary]
+  return overview.value?.techStack ?? []
 })
+const stackKind = computed(() => (analysis.value.stackSummary ? 'code' : 'ai'))
 const apiCount = computed(() => overview.value?.apis?.length ?? 0)
 const prediction = computed(() => comparePrediction(analysis.value.id, apiCount.value))
 const topFlows = computed(() => flowUnits.value.slice(0, 5))
@@ -52,7 +53,7 @@ const glanceOpen = ref(false)
         <dt class="font-semibold">스택</dt>
         <dd class="m-0 flex flex-wrap items-center gap-2" data-field="stack">
           <span>{{ stack.length ? stack.join(' · ') : '찾지 못했어요' }}</span>
-          <FactBadge v-if="stack.length" kind="code" />
+          <FactBadge v-if="stack.length" :kind="stackKind" />
         </dd>
         <dt class="font-semibold">API</dt>
         <dd class="m-0 flex flex-wrap items-center gap-2" data-field="api-count">
@@ -68,10 +69,12 @@ const glanceOpen = ref(false)
 
     <section class="flex flex-col gap-2" aria-labelledby="top-flows-title" data-section="top-flows">
       <h2 id="top-flows-title" class="m-0 flex flex-wrap items-center gap-2 text-lg">
-        설명할 대표 흐름 <FactBadge kind="code" />
+        설명할 대표 흐름
       </h2>
-      <p class="m-0 text-sm text-text-muted">
+      <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
         요청이 들어와 응답이 나갈 때까지의 길이에요. 하나를 골라 배우기 방에서 따라가요.
+        단계(파일·줄)는 코드에서 찾았어요 <FactBadge kind="code" /> 제목·설명 글은
+        <FactBadge kind="ai" />
       </p>
       <p v-if="flowListLoading" class="m-0 text-text-muted" data-state="flow-loading">
         흐름을 불러오는 중…

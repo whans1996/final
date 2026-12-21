@@ -57,8 +57,7 @@ export function useRoomDrawer() {
   }
 
   function push(query, replace = false) {
-    if (replace) router.replace({ query })
-    else router.push({ query })
+    return replace ? router.replace({ query }) : router.push({ query })
   }
   function openAsk() {
     const query = { ...route.query, drawer: 'ask' }
@@ -81,7 +80,7 @@ export function useRoomDrawer() {
     delete query.drawer
     delete query.card
     delete query.conversation
-    push(query)
+    return push(query)
   }
   function selectConversation(id) {
     const query = { ...route.query }

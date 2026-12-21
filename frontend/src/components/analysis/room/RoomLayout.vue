@@ -3,7 +3,7 @@
 // 방 안의 개념 이름 링크(/concepts/<id>)를 누르면 화면을 옮기지 않고 서랍 카드 탭을 연다 (AC7, 탭 컴포넌트는 고치지 않는다:
 // 링크 클릭을 캡처 단계에서 받아 RouterLink 이동을 막는다). 새 탭 열기(Ctrl·⌘·가운데 버튼)는 그대로 둔다.
 // 서랍 묻기 패널에는 0.2절 맥락(drawerContext)을 넘긴다 (AC6, FR-1c가 CodeQaPanel에서 받는다).
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useRoomDrawer } from '@/composables/useRoomDrawer'
 import { roomLink } from '@/utils/codeLink'
@@ -72,6 +72,22 @@ function selectFile(fileId, lines = null) {
   router.push(roomLink(props.analysisId, 'MAP', { tab: 'files', file: fileId, lines, ...keep }))
 }
 
+// 닫으면 서랍을 연 자리(누른 개념 링크, 없으면 길잡이 버튼)로 포커스를 돌린다 (서랍이 숨으면 포커스가 body로 빠지지 않게)
+const openButton = ref(null)
+let opener = null
+function openFromButton() {
+  opener = null
+  if (props.canAsk) drawer.openAsk()
+  else drawer.openCard(null)
+}
+async function closeDrawer() {
+  await drawer.close()
+  await nextTick()
+  const target = opener?.isConnected ? opener : openButton.value
+  opener = null
+  target?.focus?.()
+}
+
 function onMainClick(event) {
   if (event.defaultPrevented || event.button !== 0) return
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -80,6 +96,7 @@ function onMainClick(event) {
   const match = /^\/concepts\/(\d+)\/?$/.exec(link.getAttribute('href') ?? '')
   if (!match) return
   event.preventDefault()
+  opener = link
   drawer.openCard(Number(match[1]))
 }
 </script>
@@ -95,10 +112,11 @@ function onMainClick(event) {
     </div>
     <button
       v-if="!drawer.open.value"
+      ref="openButton"
       type="button"
       class="fixed right-4 bottom-20 z-30 rounded-full border-2 border-ink bg-yel px-4 py-3 text-sm font-semibold text-on-yel shadow-sticker focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:bottom-6"
       data-action="open-drawer"
-      @click="canAsk ? drawer.openAsk() : drawer.openCard(null)"
+      @click="openFromButton"
     >
       {{ canAsk ? 'AI에게 묻기' : '개념 카드' }}
     </button>
@@ -108,7 +126,7 @@ function onMainClick(event) {
       :open="drawer.open.value"
       :tab="drawer.tab.value ?? 'card'"
       :can-ask="canAsk"
-      @close="drawer.close()"
+      @close="closeDrawer"
       @update:tab="drawer.setTab"
     >
       <template #card>
