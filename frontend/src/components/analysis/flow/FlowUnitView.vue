@@ -89,6 +89,12 @@ watch(building, (now, before) => {
   if (now && !before) buildPolling.start({ delay: 2000 })
 })
 
+// FR-1d AC48: 선택 단원(source CUSTOM)은 method가 CUSTOM이라 HTTP 메서드처럼 보이지 않게 경로만
+const routeLine = computed(() =>
+  unit.value?.source === 'CUSTOM'
+    ? (unit.value.path ?? '')
+    : `${unit.value?.method ?? ''} ${unit.value?.path ?? ''}`.trim(),
+)
 const readOnly = computed(() => unit.value?.checks?.available === false)
 const title = computed(() => flowTitle(unit.value))
 const current = computed(() => {
@@ -189,10 +195,11 @@ function refresh() {
           {{ unit.oneLine }}
         </p>
         <p
-          v-if="title !== `${unit.method} ${unit.path}`"
+          v-if="title !== routeLine"
           class="m-0 font-mono text-xs wrap-anywhere text-text-muted"
+          data-field="flow-route"
         >
-          {{ unit.method }} {{ unit.path }}
+          {{ routeLine }}
         </p>
       </header>
       <FlowStageSteps

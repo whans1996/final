@@ -255,9 +255,10 @@ describe('FlowUnitView 선택 단원 만드는 중 (FR-1d AC46)', () => {
       status: 'PENDING',
       steps: [],
     }
-    analysesApi.fetchFlowUnit
-      .mockResolvedValueOnce(pending)
-      .mockResolvedValue({ ...flowUnit({ id: 77, source: 'CUSTOM' }), status: 'DONE' })
+    analysesApi.fetchFlowUnit.mockResolvedValueOnce(pending).mockResolvedValue({
+      ...flowUnit({ id: 77, source: 'CUSTOM', method: 'CUSTOM', path: 'src/A.java' }),
+      status: 'DONE',
+    })
     const wrapper = await mountUnit({ unitId: 77 })
 
     expect(wrapper.get('[data-state="custom-pending"]').text()).toContain('만드는 중')
@@ -267,6 +268,7 @@ describe('FlowUnitView 선택 단원 만드는 중 (FR-1d AC46)', () => {
 
     expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[data-state="custom-pending"]').exists()).toBe(false)
+    expect(wrapper.get('[data-field="flow-route"]').text()).toBe('src/A.java')
     expect(wrapper.find('[data-role="flow-stage-steps"], nav, ol').exists()).toBe(true)
   })
 
