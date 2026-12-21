@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import * as analysesApi from '@/api/analyses'
+import * as quizzesApi from '@/api/quizzes'
 import * as conceptsApi from '@/api/concepts'
 import { useAuthStore } from '@/stores/auth'
 import { resetJourneys } from '@/composables/useJourney'
@@ -312,5 +313,92 @@ describe('파일 나누기 (FR-1a AC12)', () => {
   it.each(FILES)('AC12 %s는 500줄 이하다', (path) => {
     const lines = readFileSync(resolve('src', path), 'utf8').split('\n').length
     expect(lines).toBeLessThanOrEqual(500)
+  })
+})
+
+describe('배우기 방 하위 보기 (FR-1d AC49)', () => {
+  it('AC49 ?tab=concepts·?tab=quiz는 배우기 방 안에서 개념·퀴즈 보기를 그대로 연다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue({
+      quizId: 3,
+      analysisId: 42,
+      questions: [],
+      lastAttempt: null,
+    })
+    const concepts = await mountDetail('/analyses/42/learn?tab=concepts')
+    const panel = concepts.wrapper.get('[data-section="learn-room"] [data-panel="concepts"]')
+    expect(panel.isVisible()).toBe(true)
+    expect(panel.findComponent({ name: 'AnalysisConceptsTab' }).exists()).toBe(true)
+    concepts.wrapper.unmount()
+
+    const quiz = await mountDetail('/analyses/42/learn?tab=quiz')
+    expect(quiz.router.currentRoute.value.path).toBe('/analyses/42/learn')
+    const quizPanel = quiz.wrapper.get('[data-section="learn-room"] [data-panel="quiz"]')
+    expect(quizPanel.findComponent({ name: 'AnalysisQuizTab' }).exists()).toBe(true)
+    quiz.wrapper.unmount()
+  })
+})
+
+describe('지도 방 선택 단원 (FR-1d AC46)', () => {
+  it('AC46 내 분석 파일 보기에서 파일을 담아 단원을 만들면 배우기 방 그 단원으로 가고, 열린 서랍은 그대로 둔다', async () => {
+    analysesApi.createCustomFlowUnit.mockResolvedValue({ unitId: 77, status: 'PENDING' })
+    analysesApi.fetchFlowUnits.mockResolvedValue({
+      ui: 'FLOW_UNITS',
+      status: 'DONE',
+      summary: { total: 0, explained: 0 },
+      units: [],
+    })
+    const { wrapper, router } = await mountDetail('/analyses/42/map?tab=files&file=101&drawer=ask')
+
+    const picker = wrapper.get('[data-section="custom-unit"]')
+    await picker.get('[data-action="custom-add"]').trigger('click')
+    await picker.get('[data-action="custom-create"]').trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.createCustomFlowUnit).toHaveBeenCalledWith(42, { fileIds: [101] })
+    expect(router.currentRoute.value.fullPath).toBe('/analyses/42/learn/77?drawer=ask')
+    wrapper.unmount()
+  })
+  it('AC48 만들면 방 사이에서 유지되는 흐름 목록을 바로 다시 불러오고, 만드는 중이면 끝날 때까지 따라간다 (PR #592 Codex)', async () => {
+    const custom = (status) => ({
+      id: 77,
+      no: 101,
+      title: '내가 고른 코드',
+      oneLine: null,
+      method: 'CUSTOM',
+      path: 'src/A.java',
+      stepCount: 3,
+      grounded: true,
+      source: 'CUSTOM',
+      status,
+      nextStage: 'READ',
+    })
+    const list = (units) => ({
+      ui: 'FLOW_UNITS',
+      status: 'DONE',
+      summary: { total: 0, explained: 0 },
+      units,
+    })
+    analysesApi.createCustomFlowUnit.mockResolvedValue({ unitId: 77, status: 'PENDING' })
+    analysesApi.fetchFlowUnits
+      .mockResolvedValueOnce(list([]))
+      .mockResolvedValueOnce(list([custom('PENDING')]))
+      .mockResolvedValue(list([custom('DONE')]))
+    const { wrapper } = await mountDetail('/analyses/42/map?tab=files&file=101')
+    expect(analysesApi.fetchFlowUnits).toHaveBeenCalledTimes(1)
+
+    const picker = wrapper.get('[data-section="custom-unit"]')
+    await picker.get('[data-action="custom-add"]').trigger('click')
+    await picker.get('[data-action="custom-create"]').trigger('click')
+    await flushPromises()
+    expect(analysesApi.fetchFlowUnits).toHaveBeenCalledTimes(2)
+
+    await vi.advanceTimersByTimeAsync(3000)
+    await flushPromises()
+    expect(analysesApi.fetchFlowUnits).toHaveBeenCalledTimes(3)
+    // 다 만들어졌으니 더 부르지 않는다
+    await vi.advanceTimersByTimeAsync(9000)
+    await flushPromises()
+    expect(analysesApi.fetchFlowUnits).toHaveBeenCalledTimes(3)
+    wrapper.unmount()
   })
 })

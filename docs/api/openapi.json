@@ -4848,6 +4848,45 @@
         },
         "type" : "object"
       },
+      "FlowUnitCustomRequest" : {
+        "description" : "선택 단원 만들기 요청. fileIds(1~5개)와 modulePath 중 하나만 보낸다",
+        "properties" : {
+          "fileIds" : {
+            "description" : "고른 파일 ID 1~5개 (같은 ID는 하나로 센다)",
+            "example" : [ 101, 102, 103 ],
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "modulePath" : {
+            "description" : "고른 모듈(폴더) 경로. 그 아래 파일을 선별·중요도 순으로 최대 5개 고른다. 파일 경로면 그 파일 하나",
+            "example" : "backend/src/main/java/com/example/todo/service",
+            "maxLength" : 500,
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "FlowUnitCustomResponse" : {
+        "description" : "선택 단원 만들기 접수",
+        "properties" : {
+          "status" : {
+            "description" : "생성 상태. 접수 직후는 PENDING",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "example" : "PENDING",
+            "type" : "string"
+          },
+          "unitId" : {
+            "description" : "만들 단원 ID (흐름 단원 상세 GET /api/analyses/{id}/flow-units/{unitId})",
+            "example" : 57,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "FlowUnitDetailResponse" : {
         "description" : "흐름 단원 상세",
         "properties" : {
@@ -4901,6 +4940,16 @@
           "selfExplanation" : {
             "$ref" : "#/components/schemas/FlowUnitSelfExplanation",
             "description" : "내 말로 설명"
+          },
+          "source" : {
+            "description" : "출처: ROUTE 코드가 고른 요청 경로 흐름, CUSTOM 내가 고른 코드 (FR-1d AC48)",
+            "enum" : [ "ROUTE", "CUSTOM" ],
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "생성 상태 (FR-1d AC46). 선택 단원은 PENDING이면 2초마다 다시 부르고, FAILED면 단계·문항 없이 끝난 것이다",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "type" : "string"
           },
           "steps" : {
             "description" : "단계 (순서대로)",
@@ -5004,6 +5053,16 @@
           "progress" : {
             "$ref" : "#/components/schemas/FlowUnitProgress",
             "description" : "내 진행"
+          },
+          "source" : {
+            "description" : "출처: ROUTE 코드가 고른 요청 경로 흐름, CUSTOM 내가 고른 코드로 만든 선택 단원 (FR-1d AC48). CUSTOM은 method가 CUSTOM이고 path가 고른 모듈 경로나 첫 파일 경로다",
+            "enum" : [ "ROUTE", "CUSTOM" ],
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "생성 상태 (FR-1d AC46). 선택 단원만 PENDING(만드는 중)일 수 있고 목록은 FAILED를 빼고 준다",
+            "enum" : [ "PENDING", "DONE" ],
+            "type" : "string"
           },
           "stepCount" : {
             "description" : "단계 수",
@@ -5214,7 +5273,7 @@
             "type" : "integer"
           },
           "total" : {
-            "description" : "흐름 수",
+            "description" : "흐름 수 (다 만든 것만, 선택 단원 포함)",
             "example" : 5,
             "format" : "int32",
             "type" : "integer"
@@ -18282,6 +18341,94 @@
         "tags" : [ "분석" ]
       }
     },
+    "/api/analyses/{id}/flow-units/custom" : {
+      "post" : {
+        "description" : "지도에서 고른 파일 1~5개(fileIds) 또는 모듈 경로(modulePath, 그 아래 파일 최대 5개)로 \"내가 고른 코드\" 단원을 만든다 (FR-1d AC46). 202와 unitId·PENDING을 주고 뒤에서 만든다. 다 만들면 source=CUSTOM 단원이 흐름 단원 목록에 붙고 ROUTE 단원과 같은 4단계(읽기 → 확인 3문항 → 내 말로 → 면접 질문)를 쓴다. 화면은 상세 GET을 2초마다 불러 status가 DONE·FAILED가 될 때까지 기다린다. 하루 3개(KST, 실패 제외)까지다 (AC47).",
+        "operationId" : "createCustom",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FlowUnitCustomRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlowUnitCustomResponse"
+                }
+              }
+            },
+            "description" : "접수됨"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "고른 파일이 0개·6개 이상, fileIds·modulePath 둘 다 없거나 둘 다 있음, 모듈 경로 아래 파일 없음 (COMMON_400)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석이거나 다른 회원의 분석 (ANALYSIS_404), 그 분석의 파일이 아님 (ANALYSIS_001)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 DONE이 아니거나 전체 실행(모든 파일 해설)을 끈 분석 (ANALYSIS_033)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "오늘 선택 단원 3개를 모두 만듦 (ANALYSIS_038)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·하루 토큰 예산 소진 (LLM_001)"
+          }
+        },
+        "summary" : "선택 단원 만들기",
+        "tags" : [ "분석" ]
+      }
+    },
     "/api/analyses/{id}/flow-units/{unitId}" : {
       "get" : {
         "description" : "단계(파일·줄·문장·왜), 확인 문항(정답 없이, 내 마지막 결과), 면접 질문(내 마지막 등급), 내 마지막 내 말로 설명과 진행 (UX-8a AC11). 비주인은 문항·질문·설명이 available=false다.",
@@ -18406,7 +18553,7 @@
                 }
               }
             },
-            "description" : "볼 수 없는 분석 (ANALYSIS_404), 없는·볼 수 없는 흐름 (ANALYSIS_037)"
+            "description" : "볼 수 없는 분석 (ANALYSIS_404), 없는·볼 수 없는 흐름·만드는 중이거나 실패한 선택 단원 (ANALYSIS_037)"
           }
         },
         "summary" : "흐름 따라 읽음 표시",
@@ -18528,7 +18675,7 @@
                 }
               }
             },
-            "description" : "분석이 DONE이 아님 (ANALYSIS_033)"
+            "description" : "분석이 DONE이 아니거나 전체 실행을 껐거나 확인 문항을 담을 퀴즈가 없음 (ANALYSIS_033)"
           },
           "429" : {
             "content" : {

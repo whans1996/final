@@ -611,6 +611,16 @@ export function startFlowUnits(id) {
 }
 
 /**
+ * 선택 단원 만들기 (FR-1d AC46, 주인). 지도 방에서 고른 파일 1~5개(fileIds) 또는 모듈 경로(modulePath)로
+ * CUSTOM_UNIT 흐름 단원을 만든다. 202 { unitId, status }. 400 고른 파일 0개·6개 이상 · 429 ANALYSIS_038(하루 3개).
+ * @param {number} id
+ * @param {{ fileIds?: number[], modulePath?: string }} body
+ */
+export function createCustomFlowUnit(id, body) {
+  return http.post(`/analyses/${id}/flow-units/custom`, body).then((res) => res.data)
+}
+
+/**
  * 흐름 하나 (3.3): 단계·확인 문항(정답 없음)·면접 질문·내 말로 설명 마지막 결과·진행. 비주인은 checks·interview·selfExplanation이 available=false.
  * 404 ANALYSIS_404(분석) / ANALYSIS_037(흐름 없음·볼 수 없음).
  * @returns {Promise<{ id: number, no: number, title: string, oneLine: string|null, method: string, path: string, grounded: boolean,

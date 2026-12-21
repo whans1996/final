@@ -193,7 +193,8 @@ export function provideAnalysisRoom() {
         flowFullRun.value = run
         return true
       }
-      return false
+      // FR-1d AC48: 만드는 중인 선택 단원이 있으면 끝날 때까지 목록을 다시 불러 방을 오가도 새 단원이 보인다
+      return (list.units ?? []).some((u) => u.status === 'PENDING')
     } catch {
       if (!req.isCurrent()) return false
       if (flowPicking.value) return true
@@ -227,7 +228,8 @@ export function provideAnalysisRoom() {
   )
   const flowNone = computed(() => flowList.value?.status === 'NONE')
   function onFlowChanged() {
-    loadFlowList()
+    // 폴링을 다시 시작한다: 바로 한 번 불러오고, 만드는 중인 단원이 있으면 끝날 때까지 이어 간다
+    flowPolling.start()
     reloadJourney()
   }
   const flowStarting = ref(false)
