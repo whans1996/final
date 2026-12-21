@@ -381,6 +381,34 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(next.attributes('href')).toBe('/analyses/42/map?tab=files&file=101')
   })
 
+  it('UC-5 AC6 → FR-1a AC4 서랍을 연 채 다음 할 일로 가도 서랍·대화·수준을 이어 준다 (PR #584 Codex)', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+    analysesApi.fetchConversation.mockResolvedValue([])
+    analysesApi.fetchJourney.mockResolvedValue({
+      read: {
+        tourDone: true,
+        readFiles: 1,
+        totalFiles: 2,
+        goal: 2,
+        readFileIds: [102],
+        done: false,
+      },
+      organize: { checked: 0, goal: 5, linked: 3, done: false },
+      solve: { answered: 0, total: 5, submitted: false, done: false },
+      speak: { answered: 0, goal: 3, questions: 0, available: true, done: false },
+      next: { kind: 'FILE', targetId: 101, name: 'src/A.java' },
+    })
+
+    const { wrapper } = await mountDetail('/analyses/42?drawer=ask&conversation=70')
+    const next = wrapper.get('[data-action="rail-next"]')
+    // 목적지 쿼리(tab·file)는 그대로, 서랍·대화가 붙는다
+    expect(next.attributes('href')).toBe(
+      '/analyses/42/map?drawer=ask&conversation=70&tab=files&file=101',
+    )
+  })
+
   it('UX-7 AC52 퀴즈 탭 안에서 전체 풀이를 제출하면 학습 길 진행을 다시 받는다 (PR #561 Codex)', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())

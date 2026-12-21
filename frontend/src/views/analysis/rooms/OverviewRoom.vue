@@ -142,6 +142,14 @@ const glanceOpen = ref(false)
         >
           흐름 만들기
         </BaseButton>
+        <p
+          v-if="mine && flowNone && ctx.flowStartError.value"
+          class="m-0 w-full text-sm text-danger"
+          role="alert"
+          data-error="make-flows"
+        >
+          {{ ctx.flowStartError.value }}
+        </p>
       </div>
     </section>
 

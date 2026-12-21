@@ -25,6 +25,22 @@ const items = computed(() => {
   const keep = keepRoomQuery(route.query)
   return ROOMS.map((r, i) => ({ ...r, no: i + 1, to: roomLink(props.analysisId, r.key, keep) }))
 })
+// "다음 할 일"이 이 분석 안을 가리키면 유지 쿼리(서랍·대화·수준)를 합친다. 목적지의 tab·stage 등이 이긴다 (PR #584 Codex)
+const nextTo = computed(() => {
+  const to = props.nextAction?.to
+  const keep = keepRoomQuery(route.query)
+  if (!to || !Object.keys(keep).length) return to
+  const prefix = `/analyses/${props.analysisId}`
+  const inside = (path) => path === prefix || path?.startsWith(`${prefix}/`)
+  if (typeof to === 'string') {
+    const url = new URL(to, 'http://local')
+    if (!inside(url.pathname)) return to
+    const query = { ...keep, ...Object.fromEntries(url.searchParams) }
+    return url.hash ? { path: url.pathname, query, hash: url.hash } : { path: url.pathname, query }
+  }
+  if (!inside(to.path)) return to
+  return { ...to, query: { ...keep, ...to.query } }
+})
 </script>
 
 <template>
@@ -61,7 +77,7 @@ const items = computed(() => {
     >
       <span class="text-xs text-text-muted">다음 할 일</span>
       <RouterLink
-        :to="nextAction.to"
+        :to="nextTo"
         class="font-semibold"
         data-action="rail-next"
         data-e2e="next-action"

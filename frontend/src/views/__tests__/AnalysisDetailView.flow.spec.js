@@ -366,6 +366,26 @@ describe('흐름이 없을 때 (UX-8 AC27 → FR-1 결정 5: 되돌리기 없음
     wrapper.unmount()
   })
 
+  it('AC27 → FR-1a 한눈에 방에서 흐름 만들기가 거절되면 그 사유를 버튼 옆에 보인다 (PR #584 Codex)', async () => {
+    analysesApi.fetchFlowUnits.mockResolvedValue(
+      flowList({ status: 'NONE', units: [], summary: { total: 0, explained: 0 } }),
+    )
+    analysesApi.startFlowUnits.mockRejectedValue(
+      apiError(422, {
+        code: 'ANALYSIS_036',
+        message: '요청 경로를 찾지 못해 흐름을 만들 수 없어요.',
+      }),
+    )
+    const { wrapper } = await mountDetail('/analyses/42')
+
+    await wrapper.get('[data-section="overview-room"] [data-action="make-flows"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-error="make-flows"]').text()).toBe(
+      '요청 경로를 찾지 못해 흐름을 만들 수 없어요.',
+    )
+    wrapper.unmount()
+  })
+
   it('AC27 NONE이어도 남의 분석에는 "흐름 만들기"가 없다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail({ mine: false }))
     analysesApi.fetchFlowUnits.mockResolvedValue(
