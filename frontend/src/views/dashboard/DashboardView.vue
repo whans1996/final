@@ -177,6 +177,9 @@ const DASHBOARD_POINTS = [
         새 프로젝트 분석
       </BaseButton>
     </div>
+    <!-- UX-9 왜이코드 길: 최근 분석의 다섯 정거장 노선과 "지금 여기" -->
+    <WayRoute :journey="recentJourney" :title="recent?.title ?? ''" />
+
     <!-- UX-8 AC45: 한 줄 + 점 3개, 나머지는 더 보기 -->
     <MoreText
       lead="오늘 할 일과 내 프로젝트의 설명 준비를 한곳에서 봐요."
@@ -187,9 +190,6 @@ const DASHBOARD_POINTS = [
 
     <!-- UX-7 AC84·AC85: 목표가 없는 첫 방문이면 시작 안내 3단계 (건너뛸 수 있다) -->
     <StartGuideCard @done="careerPanel?.load()" />
-
-    <!-- UX-9 왜이코드 길: 최근 분석의 다섯 정거장 노선과 "지금 여기" -->
-    <WayRoute :journey="recentJourney" :title="recent?.title ?? ''" />
 
     <!-- UX-7 AC1: 이어서 하기 카드가 맨 위 (접힌 기록 더 보기 밖) -->
     <BaseCard v-if="continueVisible" as="section" :class="PANEL" data-section="continue-card">
