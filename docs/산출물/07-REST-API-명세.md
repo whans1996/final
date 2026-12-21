@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 232개 · 스키마 377개
+> WayCode API v1 · 엔드포인트 249개 · 스키마 419개
 
 ## 공통 규칙
 
@@ -36,6 +36,10 @@
 | `GET` | /api/users/me | 내 프로필 조회 | 로그인 |
 | `PATCH` | /api/users/me | 내 프로필 수정 | 로그인 |
 | `DELETE` | /api/users/me | 회원 탈퇴 | 로그인 |
+| `GET` | /api/users/me/career-goal | 내 취업 목표 | 로그인 |
+| `PUT` | /api/users/me/career-goal | 내 취업 목표 저장 | 로그인 |
+| `DELETE` | /api/users/me/career-goal | 채용 공고 지우기 | 로그인 |
+| `GET` | /api/users/me/career-readiness | 목표 직무 준비도 | 로그인 |
 | `GET` | /api/users/me/interview-readiness | 내 프로젝트별 설명 준비도 | 로그인 |
 | `GET` | /api/users/me/job-map | 내 직무 역량 지도 | 로그인 |
 | `GET` | /api/users/me/job-recommendations | 직무 추천 | 로그인 |
@@ -111,6 +115,12 @@
 | `GET` | /api/analyses/{id}/files/{fileId}/self-explanations | 파일 단위 내 설명 목록 | 로그인 |
 | `POST` | /api/analyses/{id}/files/{fileId}/self-explanations | 파일 단위 내 말로 설명 요청 | 로그인 |
 | `GET` | /api/analyses/{id}/files/{fileId}/symbols | 파일 메서드 목록 | 공개 |
+| `GET` | /api/analyses/{id}/flow-units | 흐름 단원 목록 | 공개 |
+| `POST` | /api/analyses/{id}/flow-units | 흐름 단원 만들기 | 로그인 |
+| `GET` | /api/analyses/{id}/flow-units/{unitId} | 흐름 단원 상세 | 공개 |
+| `PUT` | /api/analyses/{id}/flow-units/{unitId}/read | 흐름 따라 읽음 표시 | 로그인 |
+| `GET` | /api/analyses/{id}/flow-units/{unitId}/self-explanations | 흐름 내 말로 설명 목록 | 로그인 |
+| `POST` | /api/analyses/{id}/flow-units/{unitId}/self-explanations | 흐름 내 말로 설명 요청 | 로그인 |
 | `GET` | /api/analyses/{id}/flows | 실행 흐름 목록 | 공개 |
 | `POST` | /api/analyses/{id}/flows | 실행 흐름 요청 | 로그인 |
 | `DELETE` | /api/analyses/{id}/flows/{flowId} | 실행 흐름 삭제 | 로그인 |
@@ -120,6 +130,9 @@
 | `POST` | /api/analyses/{id}/interview | 면접 예상 질문 요청 | 로그인 |
 | `GET` | /api/analyses/{id}/interview/archives | 지난 면접 질문 묶음 조회 | 로그인 |
 | `GET` | /api/analyses/{id}/job-focus | 분석의 직무별 강조 | 공개 |
+| `GET` | /api/analyses/{id}/journey | 학습 길 진행 | 로그인 |
+| `PUT` | /api/analyses/{id}/journey/files/{fileId} | 파일 읽음 표시 | 로그인 |
+| `PUT` | /api/analyses/{id}/journey/tour | 지도 투어 완료 | 로그인 |
 | `GET` | /api/analyses/{id}/learning-path | 분석의 학습 경로 | 공개 |
 | `GET` | /api/analyses/{id}/levels | 분석의 수준별 설명 상태 | 공개 |
 | `POST` | /api/analyses/{id}/levels/{level} | 다른 수준 설명 요청 (수준 전환) | 로그인 |
@@ -130,16 +143,12 @@
 | `PUT` | /api/analyses/{id}/pitch/script | 소개 스크립트 고치기 | 로그인 |
 | `DELETE` | /api/analyses/{id}/pitch/script | 고친 소개 스크립트 지우기 | 로그인 |
 | `GET` | /api/analyses/{id}/portfolio | 포트폴리오 Markdown 내보내기 | 로그인 |
+| `GET` | /api/analyses/{id}/portfolio.md | 포트폴리오 Markdown 내보내기 | 로그인 |
+| `GET` | /api/analyses/{id}/practice-tasks | 실무 수준으로 고쳐 보기 과제 | 로그인 |
 | `GET` | /api/analyses/{id}/questions | 내 코드 질문 목록 | 로그인 |
 | `POST` | /api/analyses/{id}/questions | 코드 질문하기 | 로그인 |
 | `POST` | /api/analyses/{id}/rerun | 실패한 저장소 분석 재실행 | 로그인 |
 | `GET` | /api/analyses/{id}/routes | 모든 요청 경로 | 공개 |
-| `GET` | /api/analyses/{id}/flow-units | 흐름 단원 목록 (UX-8a) | 공개 |
-| `POST` | /api/analyses/{id}/flow-units | 흐름 단원 만들기 (UX-8a) | 로그인 |
-| `GET` | /api/analyses/{id}/flow-units/{unitId} | 흐름 단원 상세 (UX-8a) | 공개 |
-| `PUT` | /api/analyses/{id}/flow-units/{unitId}/read | 흐름 따라 읽음 표시 (UX-8a) | 로그인 |
-| `POST` | /api/analyses/{id}/flow-units/{unitId}/self-explanations | 흐름 내 말로 설명 요청 (UX-8a) | 로그인 |
-| `GET` | /api/analyses/{id}/flow-units/{unitId}/self-explanations | 흐름 내 말로 설명 목록 (UX-8a) | 로그인 |
 | `GET` | /api/analyses/{id}/search | 분석 안 코드 검색 | 공개 |
 | `GET` | /api/analyses/{id}/share-links | 비밀 링크 목록 | 로그인 |
 | `POST` | /api/analyses/{id}/share-links | 비밀 링크 만들기 | 로그인 |
@@ -193,6 +202,8 @@
 
 | 메서드 | URL | 요약 | 권한 |
 |---|---|---|---|
+| `GET` | /api/concept-tracks | 개념 카드 트랙 목록 | 공개 |
+| `GET` | /api/concept-tracks/{key} | 개념 카드 트랙 상세 | 공개 |
 | `GET` | /api/concepts | 개념 카드 목록·검색 | 공개 |
 | `GET` | /api/concepts/{conceptId}/check | 카드 확인 문항 | 공개 |
 | `GET` | /api/concepts/{conceptId}/note | 내 카드 메모 | 로그인 |
@@ -612,6 +623,61 @@ email·role을 포함한 내 정보를 준다.
 | 400 | 비밀번호 누락 (COMMON_400) 또는 불일치 (USER_001), details.password | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료·이미 탈퇴 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 403 | demo 프로필의 시연 계정 (USER_003) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/me/career-goal
+
+**내 취업 목표** · 권한: 로그인
+
+희망 직무(채용 직무명)·뒤에서 매핑한 NCS 직무·목표 회사·채용 공고 본문·면접일(학습 목표의 면접일)을 준다. 정하지 않았으면 set=false다 (UX-7 AC81·AC82·AC84).
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [CareerGoalResponse](#careergoalresponse) |
+| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/users/me/career-goal
+
+**내 취업 목표 저장** · 권한: 로그인
+
+희망 직무·목표 회사(100자)·채용 공고 본문(5,000자)을 통째로 바꾼다. 회사·공고가 빈 값이면 지운다. 직무를 처음 정하거나 바꾸면 NCS 희망 직무도 매핑 값(백엔드·풀스택 → APP_SW, 프론트엔드 → UI_UX, 데이터 → DB, 아직 모름 → 지움)으로 바꾼다 (UX-7 AC81·AC82).
+
+**요청 본문** (`application/json`, 필수): [CareerGoalRequest](#careergoalrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 저장 성공. 저장된 목표 | [CareerGoalResponse](#careergoalresponse) |
+| 400 | 검증 실패 (COMMON_400, details.jobRole·company·postingText) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/users/me/career-goal
+
+**채용 공고 지우기** · 권한: 로그인
+
+목표 회사와 채용 공고 본문을 지운다. 희망 직무는 남는다. 목표가 없어도 200이다 (UX-7 AC82).
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 지움. 남은 목표 | [CareerGoalResponse](#careergoalresponse) |
+| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/me/career-readiness
+
+**목표 직무 준비도** · 권한: 로그인
+
+공고 본문에서 개념 카드 이름·별칭 사전으로 뽑은 키워드(AI 없음)와 직무 트랙 카드마다 내 상태(PROVEN 코드로 증명됨 · STUDIED 공부함 · TODO 아직)를 준다. 공고 본문 자체는 담지 않는다 (UX-7 AC83·AC86·AC87).
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [CareerReadinessResponse](#careerreadinessresponse) |
+| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/users/me/interview-readiness
 
@@ -1872,6 +1938,138 @@ AI가 모든 파일에 쓴 역할·요약·태그·근거 줄 (AX-1 AC8). 근거
 | 200 | 조회 성공 | [FileSymbolsResponse](#filesymbolsresponse) |
 | 404 | 없는 분석·삭제된 분석·볼 수 없는 남의 분석 (ANALYSIS_404), 그 분석의 파일이 아님·남에게 선별 밖 파일 (ANALYSIS_001) | [ErrorResponse](#errorresponse) |
 
+#### `GET` /api/analyses/{id}/flow-units
+
+**흐름 단원 목록** · 권한: 공개
+
+분석에서 코드가 고른 핵심 요청 흐름 3~5개와 내 진행 (UX-8a AC9·AC13). ui=CLASSIC이면 화면 스위치가 꺼진 것이다. 전체 실행을 끈 분석은 status=OFF. 비주인은 단계 파일이 모두 선별 파일인 흐름만, 비회원은 진행이 모두 false·0이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11) | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [FlowUnitListResponse](#flowunitlistresponse) |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/flow-units
+
+**흐름 단원 만들기** · 권한: 로그인
+
+요청 경로(ROUTE)가 끝났는데 흐름이 없거나 일부만 만든 분석에서 흐름 단원 단계만 다시 돌린다 (UX-8a AC10). 202와 PENDING을 준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 | [FlowUnitStartResponse](#flowunitstartresponse) |
+| 404 | 없는 분석이거나 다른 회원의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아님 (ANALYSIS_033), 전체 실행이 진행 중 (ANALYSIS_034), 흐름이 이미 DONE (ANALYSIS_035), 요청 경로가 아직 없음 (ANALYSIS_036) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·하루 토큰 예산 소진 (LLM_001) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/flow-units/{unitId}
+
+**흐름 단원 상세** · 권한: 공개
+
+단계(파일·줄·문장·왜), 확인 문항(정답 없이, 내 마지막 결과), 면접 질문(내 마지막 등급), 내 마지막 내 말로 설명과 진행 (UX-8a AC11). 비주인은 문항·질문·설명이 available=false다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11) | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+| `unitId` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [FlowUnitDetailResponse](#flowunitdetailresponse) |
+| 404 | 볼 수 없는 분석 (ANALYSIS_404), 없는·볼 수 없는 흐름 (ANALYSIS_037) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/analyses/{id}/flow-units/{unitId}/read
+
+**흐름 따라 읽음 표시** · 권한: 로그인
+
+본인 기준 따라 읽음을 남기거나(true) 지운다(false) (UX-8a AC12). 멱등이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11) | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+| `unitId` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [FlowUnitReadRequest](#flowunitreadrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 표시함 | [FlowUnitReadResponse](#flowunitreadresponse) |
+| 400 | read 없음 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 404 | 볼 수 없는 분석 (ANALYSIS_404), 없는·볼 수 없는 흐름 (ANALYSIS_037) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/flow-units/{unitId}/self-explanations
+
+**흐름 내 말로 설명 목록** · 권한: 로그인
+
+그 흐름의 내 설명, 지운 것 빼고 최근 순 5개 (UX-8a 3.7절). PENDING이면 화면이 2초마다 다시 부른다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `unitId` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [FlowSelfExplanationListResponse](#flowselfexplanationlistresponse) |
+| 404 | 없는 분석·다른 회원의 분석 (ANALYSIS_404), 없는 흐름 (ANALYSIS_037) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/flow-units/{unitId}/self-explanations
+
+**흐름 내 말로 설명 요청** · 권한: 로그인
+
+흐름을 내 말로 쓴 글(30~1,000자)을 흐름 단계 코드로 첨삭한다 (UX-8a AC15). 202 PENDING을 주고 뒤에서 처리한다. 통과 = WRONG 0·MISSING 1 이하·CORRECT 2 이상. 하루 한도는 카드·파일 단위와 합산이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `unitId` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [FlowSelfExplanationRequest](#flowselfexplanationrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 | [FlowSelfExplanationAcceptedResponse](#flowselfexplanationacceptedresponse) |
+| 400 | 글 길이 위반 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석·다른 회원의 분석 (ANALYSIS_404), 없는 흐름 (ANALYSIS_037) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아님 (ANALYSIS_033) | [ErrorResponse](#errorresponse) |
+| 429 | 내 말로 설명 하루 한도 (CONCEPT_004, 카드·파일·흐름 합산) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·하루 토큰 예산 소진 (LLM_001) | [ErrorResponse](#errorresponse) |
+
 #### `GET` /api/analyses/{id}/flows
 
 **실행 흐름 목록** · 권한: 공개
@@ -2065,6 +2263,73 @@ AI가 모든 파일에 쓴 역할·요약·태그·근거 줄 (AX-1 AC8). 근거
 | 200 | 조회 성공 | [JobFocusResponse](#jobfocusresponse) |
 | 400 | job이 6종 밖 (COMMON_400, details.job) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/journey
+
+**학습 길 진행** · 권한: 로그인
+
+읽기(지도 투어·읽는 순서 파일), 정리(이 분석 개념 카드 읽기), 풀기(퀴즈), 말하기(면접 질문 답, 분석 주인만)의 진행과 다음 할 일 하나. 남의 공개·공유 분석은 요청한 회원의 진행이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰. 비밀 링크로 연 남의 비공개 분석이면 함께 보내 그 회원의 진행으로 보고 남긴다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 진행 | [JourneyResponse](#journeyresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 볼 수 없는 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/analyses/{id}/journey/files/{fileId}
+
+**파일 읽음 표시** · 권한: 로그인
+
+read=true면 읽음, false면 취소. 여러 번 불러도 결과가 같다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰. 비밀 링크로 연 남의 비공개 분석이면 함께 보내 그 회원의 진행으로 보고 남긴다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+| `fileId` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [JourneyFileRequest](#journeyfilerequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 바뀐 진행 | [JourneyResponse](#journeyresponse) |
+| 400 | read 없음 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 볼 수 없는 분석 (ANALYSIS_404), 볼 수 없는 파일 (ANALYSIS_001) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/analyses/{id}/journey/tour
+
+**지도 투어 완료** · 권한: 로그인
+
+코드 지도 따라 읽기를 끝냈다고 남긴다. 여러 번 불러도 처음 시각을 둔다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰. 비밀 링크로 연 남의 비공개 분석이면 함께 보내 그 회원의 진행으로 보고 남긴다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 바뀐 진행 | [JourneyResponse](#journeyresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 볼 수 없는 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/learning-path
 
@@ -2286,6 +2551,48 @@ PENDING·RUNNING 작업을 CANCELED로 바꾼다. 이미 만든 단위는 남고
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 | 409 | 소개 자료가 DONE이 아님 (PITCH_001) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/portfolio.md
+
+**포트폴리오 Markdown 내보내기** · 권한: 로그인
+
+내 DONE 분석을 포트폴리오 Markdown 파일로 준다: 프로젝트 요약, 기술 스택, 한 장 그림(개요 레이어 순서의 Mermaid flowchart), 증명된 역량(이 분석에 붙은 숨기지 않은 공개 개념), 내가 답한 면접 질문(지금 묶음, 질문마다 가장 최근 원래 답). 소개 자료가 없어도 되고 AI를 쓰지 않는다. 파일 이름은 Content-Disposition filename*(UTF-8).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | Markdown 첨부 | string (`text/markdown`) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 남의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 끝나지 않음 (ANALYSIS_031) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/practice-tasks
+
+**실무 수준으로 고쳐 보기 과제** · 권한: 로그인
+
+선정 파일 원문을 규칙으로 훑어 고쳐 볼 곳을 최대 3개 준다(비밀값 하드코딩, 빈 catch, 필드 주입 @Autowired, System.out·printStackTrace, console.log, SELECT * 순). 규칙마다 하나가 원칙이고 2개가 안 되면 같은 규칙의 다른 곳으로 채운다. 테스트 파일은 보지 않는다. 비밀값은 돌려주지 않고 줄 번호만 준다. AI를 쓰지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 과제 (못 찾으면 빈 배열) | [PracticeTasksResponse](#practicetasksresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 볼 수 없는 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/questions
 
@@ -3069,6 +3376,37 @@ X-Share-Token 헤더의 토큰이 가리키는 분석 id와 만료 시각. 비�
 | 404 | 없거나 탈퇴한 회원 (USER_404) | [ErrorResponse](#errorresponse) |
 
 ### 개념 카드
+
+#### `GET` /api/concept-tracks
+
+**개념 카드 트랙 목록** · 권한: 공개
+
+트랙(주제별 읽는 순서가 정해진 카드 묶음)을 정해진 순서로 조회한다. 항목마다 공개 카드 수가 있고, 로그인하면 그중 한 번이라도 읽은 카드 수(readCount)를 함께 받는다. 비로그인은 readCount가 0이다.
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [ConceptTrackSummaryResponse](#concepttracksummaryresponse)[] |
+
+#### `GET` /api/concept-tracks/{key}
+
+**개념 카드 트랙 상세** · 권한: 공개
+
+트랙의 공개 카드를 읽는 순서대로 조회한다. 로그인하면 카드마다 읽음 여부와 아직 읽지 않은 첫 카드(nextConceptId)를 받는다. 비로그인은 모두 읽지 않음이고 nextConceptId는 첫 카드다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `key` | path | 필수 | string | 트랙 key | `web-basics` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [ConceptTrackDetailResponse](#concepttrackdetailresponse) |
+| 404 | 없는 트랙 key (CONCEPT_007) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/concepts
 
@@ -5350,7 +5688,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `reasons` | map<string, integer(int32)> | 필수 | 사유별 신고 수 | `{"WRONG_ANSWER":2}` |
 | `reportCount` | integer(int32) | 필수 | 이 상태의 신고 수 | `2` |
 | `status` | string: OPEN · ACCEPTED · REJECTED | 필수 | 신고 상태 | `OPEN` |
-| `type` | string: MCQ · OX · CODE_BLANK | 필수 | 문항 유형 | `OX` |
+| `type` | string: MCQ · OX · CODE_BLANK · PREDICT_NEXT | 필수 | 문항 유형 | `OX` |
 
 ### AiUsageResponse
 
@@ -5433,6 +5771,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `progress` | integer(int32) | 필수 | 진행률 (0~100) | `100` |
 | `project` | (복합 스키마) | 선택 | 붙은 프로젝트 (P-1a). 주인이 아니면(mine = false) null (주인의 프로젝트 이름·id, #468) | - |
 | `projectName` | string · null 가능 | 선택 | 프로젝트 이름 | `todo-app` |
+| `quizFailReason` | string: LLM_UNAVAILABLE · NO_VALID_QUESTIONS · ALL_REJECTED · null 가능 | 선택 | 퀴즈 실패 이유 (#559). quizStatus가 FAILED일 때만 값이 있고, 이유를 모르면(중단 등) null. LLM_UNAVAILABLE AI 서비스 응답 없음, NO_VALID_QUESTIONS 근거를 확인할 수 있는 문항 없음, ALL_REJECTED 정답이 하나인지 점검에서 모두 빠짐 | `NO_VALID_QUESTIONS` |
 | `quizRegenerationsLeft` | integer(int32) | 필수 | 퀴즈 다시 만들기 남은 횟수 (분석당 3회 − 사용, 최소 0, L-1a) (범위 0~) | `2` |
 | `quizStatus` | string: GENERATING · READY · FAILED · null 가능 | 선택 | 퀴즈 상태. GENERATING 재생성 중, READY 퀴즈 있음, FAILED 생성 실패(다시 만들 수 있음). QUIZ 단계를 끝내기 전이면 null (L-1a) | `READY` |
 | `sameCommitAnalysisId` | integer(int64) · null 가능 | 선택 | 같은 프로젝트·커밋·수준의 이전 DONE 분석 ID (WP-4 C6). 바뀐 파일이 없어 설명을 재사용했다는 안내용. 간이 모드로 끝난 분석은 세지 않는다. 수준이 다르거나 ZIP이거나 주인이 아니거나 없으면 null | `41` |
@@ -5465,6 +5804,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `commonMisconception` | string · null 가능 | 선택 | 이 파일을 읽을 때 흔한 오해 한 가지 (F-27b). 근거가 없거나 V21 이전 분석이면 null | `@AuthenticationPrincipal이 붙은 매개변수가 항상 채워진다고 생각하기 쉽지만, 로그인하지 않은 요청이면 null이 들어옵니다.` |
 | `content` | string | 필수 | 코드 내용 | `package com.example.todo;` |
 | `explainStatus` | string: PENDING · DONE · FAILED · null 가능 | 선택 | 요청 시 설명 상태 (F-28b). 요청한 적 없거나 분석 파이프라인이 만든 설명이면 null | - |
+| `explanationSource` | string: FULL_RUN · null 가능 | 선택 | 해설 출처 (UX-8a AC19). 전체 실행이 만든 선별 밖 파일 해설이면 FULL_RUN, 그 밖에는 null | - |
 | `id` | integer(int64) | 필수 | 파일 ID | `101` |
 | `layer` | string: controller · service · mapper · vue · js · config · domain · other · test · migration · doc | 필수 | 레이어 | `controller` |
 | `path` | string | 필수 | 프로젝트 루트 기준 경로 | `src/main/java/com/example/todo/TodoController.java` |
@@ -5548,6 +5888,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `overviewReady` | boolean | 필수 | 개요가 저장되었는지. EXPLAINING 중 true가 되면 화면이 개요를 먼저 보여 준다 (F-28a, #113) | `true` |
 | `progress` | integer(int32) | 필수 | 진행률 (0~100). FAILED면 실패 직전 값 | `15` |
 | `queuePosition` | integer(int32) · null 가능 | 선택 | QUEUED일 때 대기 순번 (내 앞에서 기다리는 분석 수 + 1, 전체 회원 기준). 그 밖에는 null (WP-4 AC6) | `2` |
+| `quizFailReason` | string: LLM_UNAVAILABLE · NO_VALID_QUESTIONS · ALL_REJECTED · null 가능 | 선택 | 퀴즈 실패 이유 (#559). quizStatus가 FAILED일 때만 값이 있고, 이유를 모르면(중단 등) null. LLM_UNAVAILABLE AI 서비스 응답 없음, NO_VALID_QUESTIONS 근거를 확인할 수 있는 문항 없음, ALL_REJECTED 정답이 하나인지 점검에서 모두 빠짐 | `NO_VALID_QUESTIONS` |
 | `quizStatus` | string: GENERATING · READY · FAILED · null 가능 | 선택 | 퀴즈 상태. GENERATING 재생성 중, READY 퀴즈 있음, FAILED 생성 실패(다시 만들 수 있음). QUIZ 단계를 끝내기 전이면 null (L-1a) | `READY` |
 | `recentFiles` | string[] | 필수 | 설명이 저장된 선별 파일 경로, 저장 순서로 최대 30개 (WP-4 AC7 진행 기록). 기준 분석에서 재사용한 설명 포함. EXPLAINING 전·대기 중·끝난 분석은 빈 배열 | - |
 | `sameCommitAnalysisId` | integer(int64) · null 가능 | 선택 | 같은 프로젝트·커밋·수준의 이전 DONE 분석 ID (WP-4 AC20). 바뀐 파일이 없어 설명을 재사용했다는 안내용. 간이 모드로 끝난 분석은 세지 않고, 주인이 아니거나 없으면 null | `41` |
@@ -5626,11 +5967,13 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `context` | (복합 스키마) | 선택 | 서랍 맥락 (FR-1 0.2절, FR-1c AC28) | - |
 | `conversationId` | integer(int64) · null 가능 | 선택 | 이어 물을 대화 ID (WP-15 AC8). 없으면 새 대화. 내 대화·이 분석·답을 받은 턴이 있어야 한다 | `77` |
 | `endLine` | integer(int32) · null 가능 | 선택 | 붙인 줄 범위 끝 (포함, startLine 이상) | `60` |
 | `fileId` | integer(int64) · null 가능 | 선택 | 질문에 붙인 파일 ID (AC27). 그 파일을 볼 수 있어야 한다 | `4120` |
 | `presetKey` | string: entry · storage · errors · null 가능 | 선택 | 미리 정한 질문 버튼 (AC31) | - |
 | `question` | string | 필수 | 질문 (앞뒤 공백을 지운 뒤 1~500자) | `주문 저장은 어디서 트랜잭션을 거나요?` |
+| `room` | string: OVERVIEW · MAP · LEARN · TALK · null 가능 | 선택 | 질문을 보낸 방 (FR-1c AC28). 없으면 context.room, 둘 다 없으면 예전 질문처럼 다룬다 | - |
 | `startLine` | integer(int32) · null 가능 | 선택 | 붙인 줄 범위 시작 (fileId가 있을 때만, 1부터) | `30` |
 
 ### Base
@@ -5659,6 +6002,79 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 |---|---|---|---|---|
 | `materialNo` | integer(int32) | 선택 | - | - |
 | `question` | string | 선택 | - | - |
+
+### CareerCardResponse
+
+직무 트랙 카드
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptId` | integer(int64) | 선택 | 카드 id | `12` |
+| `name` | string | 선택 | 카드 이름 | `의존성 주입 (DI)` |
+| `status` | string: PROVEN · STUDIED · TODO | 선택 | 내 상태 | - |
+
+### CareerGoalRequest
+
+취업 목표 저장 요청. 보낸 값으로 통째로 바꾼다
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `company` | string · null 가능 | 선택 | 목표 회사 (100자 이하, 선택) (길이 0~100자) | `왜이코드` |
+| `jobRole` | string: BACKEND · FRONTEND · FULLSTACK · DATA · UNDECIDED | 필수 | 희망 직무 (채용 직무명) | `BACKEND` |
+| `postingText` | string · null 가능 | 선택 | 채용 공고 본문 (5,000자 이하, 선택. 본인만 본다) (길이 0~5000자) | - |
+
+### CareerGoalResponse
+
+내 취업 목표. 정하지 않았으면 set=false이고 직무·회사·공고가 null
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `company` | string · null 가능 | 선택 | 목표 회사 | `왜이코드` |
+| `interviewDate` | string(date) · null 가능 | 선택 | 면접일 (학습 목표의 면접일) | `2026-12-30` |
+| `jobRole` | string: BACKEND · FRONTEND · FULLSTACK · DATA · UNDECIDED · null 가능 | 선택 | 희망 직무 (채용 직무명) | `BACKEND` |
+| `jobRoleName` | string · null 가능 | 선택 | 희망 직무 이름 | `백엔드` |
+| `ncsJob` | string · null 가능 | 선택 | 뒤에서 매핑한 NCS 직무 (WP-8 희망 직무 코드) | `APP_SW` |
+| `postingText` | string · null 가능 | 선택 | 채용 공고 본문 (본인만) | - |
+| `set` | boolean | 선택 | 목표를 정했는지 (첫 방문 시작 안내 AC84) | `true` |
+| `updatedAt` | string(date-time) · null 가능 | 선택 | 마지막 저장 시각 | - |
+
+### CareerKeywordResponse
+
+공고 키워드 하나
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptId` | integer(int64) | 선택 | 카드 id | `12` |
+| `keyword` | string | 선택 | 공고에서 찾은 말 | `Spring` |
+| `name` | string | 선택 | 카드 이름 | `IoC 컨테이너와 빈` |
+| `status` | string: PROVEN · STUDIED · TODO | 선택 | 내 상태 | - |
+
+### CareerReadinessResponse
+
+목표 직무 준비도. 목표를 정하지 않았으면 set=false, 빈 트랙·빈 키워드
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `company` | string · null 가능 | 선택 | 목표 회사 | `왜이코드` |
+| `interviewDate` | string(date) · null 가능 | 선택 | 면접일 (학습 목표의 면접일, AC87 D-day) | - |
+| `jobRole` | string: BACKEND · FRONTEND · FULLSTACK · DATA · UNDECIDED · null 가능 | 선택 | 희망 직무 (채용 직무명) | `BACKEND` |
+| `jobRoleName` | string · null 가능 | 선택 | 희망 직무 이름 | `백엔드` |
+| `posting` | [PostingMatchResponse](#postingmatchresponse) | 선택 | 공고 키워드 대조 | - |
+| `set` | boolean | 선택 | 목표를 정했는지 | `true` |
+| `tracks` | [CareerTrackResponse](#careertrackresponse)[] | 선택 | 직무 트랙 준비도 (직무마다 정한 순서) | - |
+
+### CareerTrackResponse
+
+직무 트랙 준비도
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `cards` | [CareerCardResponse](#careercardresponse)[] | 선택 | 트랙 순서대로 카드 | - |
+| `key` | string | 선택 | 트랙 키 | `spring-backend` |
+| `name` | string | 선택 | 트랙 이름 | `Spring 백엔드 입문` |
+| `proven` | integer(int32) | 선택 | 코드로 증명된 카드 수 | `3` |
+| `studied` | integer(int32) | 선택 | 공부한 카드 수 (증명됨 제외) | `5` |
+| `total` | integer(int32) | 선택 | 공개 카드 수 | `14` |
 
 ### ChallengeDetailResponse
 
@@ -5730,14 +6146,17 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 
 ### Citation
 
-답의 출처 (파일:줄 범위)
+답의 출처 (코드는 파일:줄 범위, 그 밖은 카드·NCS·내 기록)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `endLine` | integer(int32) | 필수 | 끝 줄 (포함) | `55` |
-| `fileId` | integer(int64) | 필수 | 파일 ID | `4120` |
-| `path` | string | 필수 | 경로 (파일을 넣고 빼도 남는 정본) | `src/main/java/com/shop/order/OrderService.java` |
-| `startLine` | integer(int32) | 필수 | 시작 줄 (1부터) | `41` |
+| `conceptId` | integer(int64) · null 가능 | 선택 | 개념 카드 ID (CARD만) | `15` |
+| `endLine` | integer(int32) · null 가능 | 선택 | 끝 줄 (CODE만, 포함) | `55` |
+| `fileId` | integer(int64) · null 가능 | 선택 | 파일 ID (CODE만) | `4120` |
+| `kind` | string: CODE · CARD · NCS · RECORD | 필수 | 출처 종류 (FR-1c) | - |
+| `path` | string · null 가능 | 선택 | 경로 (CODE만. 파일을 넣고 빼도 남는 정본) | `src/main/java/com/shop/order/OrderService.java` |
+| `ref` | string · null 가능 | 선택 | 보여 줄 이름 (CARD 카드 이름·NCS 능력단위 이름·RECORD 기록 요약. CODE는 null) | `트랜잭션` |
+| `startLine` | integer(int32) · null 가능 | 선택 | 시작 줄 (CODE만, 1부터) | `41` |
 
 ### CodeConversationSummary
 
@@ -5758,12 +6177,14 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 |---|---|---|---|---|
 | `answer` | string | 필수 | 답. 근거 문장 끝의 [k]는 citations의 k번째(1부터). found가 false면 안내 문구 | `OrderService.create에 붙은 @Transactional이 저장과 재고 차감을 한 트랜잭션으로 묶습니다 [1].` |
 | `citations` | [Citation](#citation)[] | 필수 | 출처 (파일:줄 범위, 최대 5개) | - |
+| `context` | (복합 스키마) | 선택 | 질문에 붙은 서랍 맥락 (FR-1c AC28). 예전 질문은 null | - |
 | `conversationId` | integer(int64) | 필수 | 대화 ID (= 그 대화 첫 질문 ID). 이어 물을 때 요청의 conversationId로 보낸다 (WP-15) | `77` |
 | `createdAt` | string(date-time) | 필수 | 질문한 시각 | `2026-12-10T14:03:11+09:00` |
 | `found` | boolean | 필수 | 코드에서 근거를 찾았는지. false면 citations가 비어 있다 | `true` |
 | `id` | integer(int64) | 필수 | 질문 ID | `77` |
 | `presetKey` | string: entry · storage · errors · null 가능 | 선택 | 미리 정한 질문 버튼 | - |
 | `question` | string | 필수 | 질문 | `주문 저장은 어디서 트랜잭션을 거나요?` |
+| `room` | string: OVERVIEW · MAP · LEARN · TALK · null 가능 | 선택 | 질문을 보낸 방 (FR-1c AC28). 예전 질문은 null | - |
 
 ### CodeSearchResponse
 
@@ -5880,15 +6301,18 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `avgRating` | number(double) | 필수 | 평균 별점 (0.0~5.0, 소수 1자리. 리뷰가 없으면 0.0) | `4.5` |
 | `body` | string · null 가능 | 필수 | 쉬운 설명 본문 (Markdown 원문, 렌더링은 FE) | `## 핵심<br>- 서버는 **서명**과 만료만 검증한다.` |
 | `category` | string | 필수 | 카테고리 (java, spring, web, security, mybatis, vue, database, javascript, tooling, typescript, react, cs) | `security` |
+| `diagram` | string · null 가능 | 필수 | 그림 (Mermaid 원문, UX-7 AC67). 없으면 null | `flowchart LR<br>  A[요청] --> B[필터] --> C[컨트롤러]` |
 | `difficulty` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 난이도 | `SENIOR` |
 | `exampleCode` | string · null 가능 | 필수 | 예제 코드 (언어 정보 없음) | `String token = Jwts.builder().subject(email).compact();` |
 | `id` | integer(int64) | 필수 | 카드 ID | `57` |
+| `interviewNote` | string · null 가능 | 필수 | 면접에서 이렇게 물어요 (Markdown, UX-7 AC73). 없으면 null | `- Q. 세션과 JWT의 차이는?` |
 | `learningStatus` | string: WRONG · PLANNED · LEARNED · READ · null 가능 | 필수 | 내 학습 상태 (WP-13a G4, 카드 목록과 같은 규칙). 처음이거나 비로그인이면 null | `PLANNED` |
 | `levels` | [ConceptLevelResponse](#conceptlevelresponse)[] | 필수 | 수준별 요약·본문. 언제나 3개이고 BEGINNER·JUNIOR·SENIOR 순. 화면은 viewerLevel의 body가 있으면 그것을, 없으면 공통 body + 그 수준 summary를 보인다 (K-1) (항목 3~3개) | - |
 | `myLearning` | (복합 스키마) | 필수 | 내 학습 시각 (학습함이 된 때, 다음 복습 날짜, WP-7 AC8). 비로그인이면 null | - |
 | `name` | string | 필수 | 개념 이름 | `JWT 기반 인증` |
 | `ncsUnits` | [ConceptNcsUnitResponse](#conceptncsunitresponse)[] | 필수 | 이 카드가 연결된 NCS 능력단위 (코드 순, K-2a). 연결이 없으면 빈 배열. 출처는 한국산업인력공단 NCS, 공공데이터포털 | - |
 | `nextConcepts` | [PrerequisiteItem](#prerequisiteitem)[] | 필수 | 다음 개념: 이 카드를 선수로 갖는 공개 카드, 이름순 5장 (UC-8 L4). 비로그인이면 learned는 모두 false | - |
+| `practiceNote` | string · null 가능 | 필수 | 실무에서는 (Markdown, UX-7 AC73). 없으면 null | `- 토큰 만료는 짧게, 갱신은 HttpOnly 쿠키로 한다.` |
 | `prerequisites` | [PrerequisiteItem](#prerequisiteitem)[] | 필수 | 선수 개념 (공개 카드, 이름순, WP-7 AC12). 비로그인이면 learned는 모두 false | - |
 | `referenceUrl` | string · null 가능 | 필수 | 공식 문서 출처 링크 | `https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html` |
 | `related` | [ConceptSummaryResponse](#conceptsummaryresponse)[] | 필수 | 관련 카드 최대 4개 (함께 등장한 횟수순, 모자라면 같은 카테고리 인기순) | - |
@@ -6025,8 +6449,48 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `learningStatus` | string: WRONG · PLANNED · LEARNED · READ · null 가능 | 필수 | 내 학습 상태 (WP-13a G4. WRONG 오답 있음 → PLANNED 복습 예정 → LEARNED 학습함 → READ 읽음 순으로 먼저 맞는 것). 처음이거나 비회원이면 null. 카드 목록 밖 API는 null | `PLANNED` |
 | `name` | string | 필수 | 개념 이름 | `JWT 인증` |
 | `summary` | string | 필수 | 한 줄 요약 | `서버가 서명한 토큰으로 요청한 사람을 확인하는 방식이다.` |
+| `summaryBeginner` | string · null 가능 | 필수 | 입문 수준 한 줄 요약 (UX-7 AC16, 입문 회원 화면이 summary 대신 보인다). 없으면 null | `로그인한 사람에게 서버가 도장 찍어 준 출입증이에요.` |
 | `wishCount` | integer(int32) | 필수 | 찜 수 | `12` |
 | `wished` | boolean · null 가능 | 필수 | 내가 찜했는지 (WP-13a I8). 비회원이거나 카드 목록 밖 API면 null | `true` |
+
+### ConceptTrackCardResponse
+
+트랙 카드
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `category` | string | 필수 | 카테고리 | `cs` |
+| `difficulty` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 난이도 | `BEGINNER` |
+| `id` | integer(int64) | 필수 | 카드 ID | `57` |
+| `name` | string | 필수 | 카드 이름 | `DNS 이름 해석` |
+| `read` | boolean | 필수 | 내가 한 번이라도 읽었는가 (비로그인은 false) | `false` |
+| `summaryBeginner` | string | 필수 | 입문 수준 요약 (없으면 기본 요약) | `도메인 이름을 IP 주소로 바꾸는 과정이에요.` |
+
+### ConceptTrackDetailResponse
+
+개념 카드 트랙 상세
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `cardCount` | integer(int64) | 필수 | 트랙의 공개 카드 수 | `10` |
+| `cards` | [ConceptTrackCardResponse](#concepttrackcardresponse)[] | 필수 | 공개 카드 (읽는 순서) | - |
+| `description` | string | 필수 | 트랙 설명 | `주소창에 주소를 넣으면 무슨 일이 일어나는지부터 차근차근 읽어요.` |
+| `key` | string | 필수 | 트랙 key | `web-basics` |
+| `name` | string | 필수 | 트랙 이름 | `웹 기본 (처음 시작)` |
+| `nextConceptId` | integer(int64) · null 가능 | 필수 | 아직 읽지 않은 첫 카드 ID. 모두 읽었거나 카드가 없으면 null | `58` |
+| `readCount` | integer(int64) | 필수 | 그중 내가 한 번이라도 읽은 카드 수 (비로그인은 0) | `3` |
+
+### ConceptTrackSummaryResponse
+
+개념 카드 트랙 요약
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `cardCount` | integer(int64) | 필수 | 트랙의 공개 카드 수 | `10` |
+| `description` | string | 필수 | 트랙 설명 | `주소창에 주소를 넣으면 무슨 일이 일어나는지부터 차근차근 읽어요.` |
+| `key` | string | 필수 | 트랙 key (URL에 쓴다) | `web-basics` |
+| `name` | string | 필수 | 트랙 이름 | `웹 기본 (처음 시작)` |
+| `readCount` | integer(int64) | 필수 | 그중 내가 한 번이라도 읽은 카드 수 (비로그인은 0) | `3` |
 
 ### ConceptWishResponse
 
@@ -6517,6 +6981,68 @@ API 하나 (개요 apis의 method·path 그대로)
 | `summary` | string · null 가능 | 선택 | 전체 흐름 요약 (500자 이내). DONE이 아니면 null | `새 할 일을 등록하면 컨트롤러가 입력을 검사하고, 서비스가 저장을 맡깁니다.` |
 | `webLayer` | (복합 스키마) | 선택 | 웹 바깥 층 (W-1). 내 코드 단계 앞뒤의 브라우저·HTTP·프레임워크 단계 중 코드 근거가 있는 것만. DONE이 아니거나 계산하지 못하면 null | - |
 
+### FlowSelfExplanationAcceptedResponse
+
+흐름 내 말로 설명 접수
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 선택 | 설명 ID | `931` |
+| `status` | string | 선택 | 처리 상태 | `PENDING` |
+
+### FlowSelfExplanationItem
+
+흐름 첨삭 항목
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `comment` | string | 선택 | 판정 이유 한 문장 | - |
+| `endLine` | integer(int32) · null 가능 | 선택 | 근거 끝 줄 | - |
+| `quote` | string · null 가능 | 선택 | 내 글에서 가리키는 구절 (내 글에 그대로 있을 때만, MISSING이면 null) | - |
+| `startLine` | integer(int32) · null 가능 | 선택 | 근거 시작 줄 (그 단계 코드 범위 안일 때만) | - |
+| `stepOrder` | integer(int32) · null 가능 | 선택 | 가리키는 단계 순서 (흐름에 있는 단계만) | `2` |
+| `verdict` | string: CORRECT · PARTIAL · MISSING · WRONG | 선택 | CORRECT 맞음·PARTIAL 부분·MISSING 빠짐·WRONG 틀린 말 | - |
+
+### FlowSelfExplanationListResponse
+
+흐름 내 말로 설명 목록
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `items` | [FlowSelfExplanationResponse](#flowselfexplanationresponse)[] | 선택 | 최근 순 | - |
+
+### FlowSelfExplanationRequest
+
+흐름 내 말로 설명 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `text` | string | 필수 | 내 설명 (30~1,000자) | `할 일 추가 요청은 화면의 addTodo가 보내고, 컨트롤러가 @Valid로 검사한 다음 서비스가 저장을 맡겨요.` |
+
+### FlowSelfExplanationResponse
+
+흐름 내 말로 설명 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `errorCode` | string · null 가능 | 선택 | 실패 코드 (FAILED일 때만) | `LLM_502` |
+| `flowUnitId` | integer(int64) | 선택 | 흐름 ID | `42` |
+| `id` | integer(int64) | 선택 | 설명 ID | `931` |
+| `passed` | boolean · null 가능 | 선택 | 통과 = WRONG 0·MISSING 1 이하·CORRECT 2 이상 (DONE일 때만) | - |
+| `requestedAt` | string(date-time) | 선택 | 요청 시각 | `2026-12-21T14:02:11+09:00` |
+| `result` | (복합 스키마) | 선택 | 첨삭 결과 (DONE일 때만) | - |
+| `status` | string: PENDING · DONE · FAILED | 선택 | 처리 상태 | `DONE` |
+| `text` | string | 선택 | 내 글 | - |
+
+### FlowSelfExplanationResult
+
+흐름 단위 첨삭 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `feedback` | string | 선택 | 다음에 보충할 점 (200자 이하) | `응답으로 무엇을 돌려주는지까지 말해 보세요.` |
+| `items` | [FlowSelfExplanationItem](#flowselfexplanationitem)[] | 선택 | 첨삭 항목 (1~8개) | - |
+
 ### FlowStep
 
 실행 흐름 단계
@@ -6547,6 +7073,178 @@ API 하나 (개요 apis의 method·path 그대로)
 | `path` | string · null 가능 | 선택 | 파일 경로. 남(주인이 아닌 사람·비회원)에게는 선별 밖 파일 단계면 null (#468) | `src/main/java/com/example/todo/TodoController.java` |
 | `symbol` | string · null 가능 | 선택 | 클래스.메서드 | `TodoController.create` |
 | `title` | string | 필수 | 단계 이름 | `요청 받기` |
+
+### FlowUnitCheckQuestion
+
+확인 문항 (정답 없이)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `choices` | string[] | 선택 | 보기 4개 | - |
+| `code` | string · null 가능 | 선택 | PREDICT_NEXT의 코드 (최대 15줄) | - |
+| `id` | integer(int64) | 선택 | 문항 ID | `901` |
+| `lastResult` | string: CORRECT · WRONG · null 가능 | 선택 | 내 마지막 결과 (안 풀었으면 null) | - |
+| `question` | string | 선택 | 문항 | - |
+| `stepOrder` | integer(int32) · null 가능 | 선택 | 틀리면 돌아갈 단계 순서 | `2` |
+| `type` | string: MCQ · PREDICT_NEXT | 선택 | 유형 | - |
+
+### FlowUnitChecks
+
+확인 문항 (주인만)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `available` | boolean | 선택 | false면 주인이 아니라 볼 수 없음 | - |
+| `questions` | [FlowUnitCheckQuestion](#flowunitcheckquestion)[] | 선택 | 문항 (퀴즈가 없거나 비주인이면 빈 배열) | - |
+| `quizId` | integer(int64) · null 가능 | 선택 | 문항이 든 퀴즈 ID (제출은 POST /api/quizzes/{quizId}/attempts) | `77` |
+
+### FlowUnitDetailResponse
+
+흐름 단원 상세
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `checks` | [FlowUnitChecks](#flowunitchecks) | 선택 | 확인 문항 | - |
+| `grounded` | boolean | 선택 | false면 "추정" | - |
+| `id` | integer(int64) | 선택 | 흐름 ID | `42` |
+| `interview` | [FlowUnitInterview](#flowunitinterview) | 선택 | 면접 질문 | - |
+| `method` | string | 선택 | HTTP 메서드 | `POST` |
+| `nextStage` | string: READ · CHECK · EXPLAIN · INTERVIEW · DONE | 선택 | 처음 안 끝난 단계 | - |
+| `no` | integer(int32) | 선택 | 번호 | `2` |
+| `oneLine` | string · null 가능 | 선택 | 한 줄 설명 | - |
+| `path` | string | 선택 | 요청 경로 | `/api/todos` |
+| `progress` | [FlowUnitProgress](#flowunitprogress) | 선택 | 내 진행 | - |
+| `selfExplanation` | [FlowUnitSelfExplanation](#flowunitselfexplanation) | 선택 | 내 말로 설명 | - |
+| `steps` | [FlowUnitStep](#flowunitstep)[] | 선택 | 단계 (순서대로) | - |
+| `title` | string | 선택 | 흐름 이름 | `할 일 추가` |
+
+### FlowUnitInterview
+
+흐름 면접 질문 (주인만)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `available` | boolean | 선택 | false면 주인이 아니라 볼 수 없음 | - |
+| `questions` | [FlowUnitInterviewQuestion](#flowunitinterviewquestion)[] | 선택 | 질문 (비주인이면 빈 배열) | - |
+
+### FlowUnitInterviewQuestion
+
+흐름 면접 질문
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 선택 | 면접 질문 ID (답은 POST /api/interview-questions/{qid}/answers) | `5120` |
+| `lastGrade` | string: GOOD · PARTIAL · WEAK · null 가능 | 선택 | 내 마지막 원래 답 등급 (없으면 null) | - |
+| `question` | string | 선택 | 질문 | - |
+| `stepOrders` | integer(int32)[] | 선택 | 다루는 단계 순서 | - |
+
+### FlowUnitItem
+
+흐름 목록 행
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `grounded` | boolean | 선택 | false면 이름 일부를 코드에서 찾지 못한 "추정" | - |
+| `id` | integer(int64) | 선택 | 흐름 ID | `41` |
+| `method` | string | 선택 | HTTP 메서드 | `POST` |
+| `nextStage` | string: READ · CHECK · EXPLAIN · INTERVIEW · DONE | 선택 | 처음 안 끝난 단계 | - |
+| `no` | integer(int32) | 선택 | 번호 (1부터) | `1` |
+| `oneLine` | string · null 가능 | 선택 | 한 줄 설명 (실패하면 null) | - |
+| `path` | string | 선택 | 요청 경로 | `/api/auth/login` |
+| `progress` | [FlowUnitProgress](#flowunitprogress) | 선택 | 내 진행 | - |
+| `stepCount` | integer(int32) | 선택 | 단계 수 | `5` |
+| `title` | string | 선택 | 흐름 이름 (실패하면 METHOD 경로) | `로그인` |
+
+### FlowUnitListResponse
+
+흐름 단원 목록
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `status` | string: OFF · PENDING · RUNNING · DONE · PARTIAL · NONE | 선택 | OFF 전체 실행 꺼짐, PENDING·RUNNING 만드는 중, DONE, PARTIAL 일부 실패, NONE 고를 흐름 없음 | - |
+| `summary` | [FlowUnitSummary](#flowunitsummary) | 선택 | 흐름 수와 설명할 수 있는 흐름 수 | - |
+| `ui` | string: FLOW_UNITS · CLASSIC | 선택 | 화면 스위치: FLOW_UNITS 흐름 화면, CLASSIC 지금(UX-7) 화면 | - |
+| `units` | [FlowUnitItem](#flowunititem)[] | 선택 | 흐름 목록 (번호순) | - |
+
+### FlowUnitProgress
+
+흐름 단원 내 진행
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `checked` | boolean | 선택 | 확인 문항마다 내 마지막 답이 정답 (문항 0개면 true) | - |
+| `explained` | boolean | 선택 | 통과한 내 말로 설명이 하나라도 있음 | - |
+| `interviewAnswered` | integer(int32) | 선택 | 이 흐름 면접 질문에 낸 답(DONE) 수 | `1` |
+| `read` | boolean | 선택 | 따라 읽음 표시가 있음 | - |
+
+### FlowUnitReadRequest
+
+따라 읽음 표시 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `read` | boolean | 필수 | true 읽음, false 지움 | `true` |
+
+### FlowUnitReadResponse
+
+따라 읽음 표시 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `read` | boolean | 선택 | 지금 읽음 상태 | `true` |
+
+### FlowUnitSelfExplanation
+
+내 말로 설명 요약 (주인만)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `available` | boolean | 선택 | false면 주인이 아니라 쓸 수 없음 | - |
+| `last` | (복합 스키마) | 선택 | 내 마지막 설명 (없으면 null) | - |
+
+### FlowUnitSelfExplanationLast
+
+내 마지막 흐름 설명
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 선택 | 설명 ID | `930` |
+| `passed` | boolean · null 가능 | 선택 | 통과 여부 (DONE일 때만) | - |
+| `status` | string: PENDING · DONE · FAILED | 선택 | 처리 상태 | - |
+
+### FlowUnitStartResponse
+
+흐름 단원 만들기 접수
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `status` | string | 선택 | 접수 상태 | `PENDING` |
+
+### FlowUnitStep
+
+흐름 단원 단계
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `endLine` | integer(int32) · null 가능 | 선택 | 근거 줄 끝 | `38` |
+| `fileId` | integer(int64) | 필수 | 파일 ID | `101` |
+| `grounded` | boolean | 필수 | 문장 속 이름을 코드에서 모두 찾았는가. false면 "추정" | `true` |
+| `layer` | string | 필수 | 파일 layer (vue·js·controller·service·mapper) | `controller` |
+| `order` | integer(int32) | 필수 | 순서 (1부터) | `2` |
+| `path` | string | 필수 | 파일 경로 | `backend/src/main/java/com/example/todo/web/TodoController.java` |
+| `sentence` | string · null 가능 | 선택 | 요청 경로 단계 문장 (AX-1 ROUTE) | ``TodoController.create()`가 본문을 @Valid로 검사하고 서비스로 넘겨요.` |
+| `startLine` | integer(int32) · null 가능 | 선택 | 근거 줄 시작 (1부터) | `30` |
+| `symbol` | string · null 가능 | 선택 | 단계 메서드·함수 이름 | `create` |
+| `why` | string · null 가능 | 선택 | 왜 이 단계가 필요한가 (80자 이내). 생성 실패면 null | `잘못된 입력을 업무 로직 전에 막아요.` |
+
+### FlowUnitSummary
+
+흐름 요약
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `explained` | integer(int32) | 선택 | 통과한 내 말로 설명이 있는 흐름 수 | `2` |
+| `total` | integer(int32) | 선택 | 흐름 수 | `5` |
 
 ### FlowWebLayer
 
@@ -6784,6 +7482,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | `category` | string: STRUCTURE · TECH_CHOICE · FLOW · LIMITATION · NOT_MINE | 필수 | 범주: 구조·기술 선택 이유·핵심 흐름·한계와 개선·내가 안 만든 부분(NOT_MINE, T-1b) | `STRUCTURE` |
 | `concepts` | [InterviewConceptRef](#interviewconceptref)[] | 필수 | 관련 개념 카드 (0~3개, 지금 숨김이 아닌 카드만) | - |
 | `evidence` | [InterviewEvidence](#interviewevidence)[] | 필수 | 근거 코드 (1~3개) | - |
+| `flowUnitId` | integer(int64) · null 가능 | 선택 | 흐름 면접 질문이면 그 흐름 단원 ID (UX-8a AC18). 아니면 null | `42` |
 | `followUps` | [InterviewFollowUp](#interviewfollowup)[] | 필수 | 꼬리 질문 (AU-1 AC41, 0개 또는 2~3개, 왜 → 대안 → 검증 → 한계·원리 순) | - |
 | `id` | integer(int64) | 필수 | 질문 ID | `301` |
 | `keyPoints` | string[] | 필수 | 답의 핵심 포인트 (1~5개, 항목 200자 이내) | - |
@@ -7049,6 +7748,24 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `teamId` | integer(int64) | 필수 | 가입한 팀 ID | `12` |
 
+### JourneyFileRequest
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `read` | boolean | 필수 | true면 읽음, false면 읽음 취소 | `true` |
+
+### JourneyResponse
+
+분석 하나의 학습 길(읽기·정리·풀기·말하기) 진행
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `next` | [Next](#next) | 필수 | - | - |
+| `organize` | [Organize](#organize) | 필수 | - | - |
+| `read` | [Read](#read) | 필수 | - | - |
+| `solve` | [Solve](#solve) | 필수 | - | - |
+| `speak` | [Speak](#speak) | 필수 | - | - |
+
 ### LastAttemptResponse
 
 내 가장 최근 풀이
@@ -7185,6 +7902,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | `learnedCount` | integer(int64) | 필수 | 학습함인 공개 카드 수 (프로필 learnedConceptCount와 같은 값) | `12` |
 | `milestone` | integer(int32) · null 가능 | 선택 | 오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수 (WP-7 AC24) | `7` |
 | `nextConcept` | (복합 스키마) | 필수 | 다음에 배울 개념 (UC-8 L3): 최근 완료 분석 5개 중 학습 경로에 다음 개념이 있는 첫 분석의 그 단계. 없으면 null | - |
+| `nextReview` | (복합 스키마) | 필수 | 오늘 다음으로 잡힌 복습 (UX-7 AC19·AC20): 날짜와 그날 장 수. 잡힌 복습이 없으면 null | - |
 | `onboarding` | [OnboardingResponse](#onboardingresponse) | 필수 | 처음 시작 단계 진행 (WP-7 AC26) | - |
 | `plansBeforeTarget` | integer(int32) · null 가능 | 선택 | 면접일 전날까지 잡힌 복습 수 (WP-7 AC25). targetDate가 null이면 null | `5` |
 | `quizAccuracy` | integer(int32) · null 가능 | 선택 | 퀴즈 정답률(%, 정수). 푼 퀴즈가 없으면 null | `75` |
@@ -7598,6 +8316,19 @@ NCS 능력단위 요약
 | `lineHint` | string · null 가능 | 선택 | 줄 범위 | `L12-L40` |
 | `name` | string | 필수 | 카드 이름 | `JWT` |
 
+### Next
+
+지금 할 일 하나
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `kind` | string: TOUR · FILE · CONCEPT · QUIZ · INTERVIEW · FLOW_UNIT · DONE | 선택 | 할 일 종류 | `FILE` |
+| `name` | string · null 가능 | 선택 | 대상 이름 (파일 경로·카드 이름) | `src/api/study.js` |
+| `stage` | string: READ · CHECK · EXPLAIN · INTERVIEW · null 가능 | 선택 | FLOW_UNIT의 처음 안 끝난 단계 | `CHECK` |
+| `targetId` | integer(int64) · null 가능 | 선택 | 대상 id (FILE은 파일 id, CONCEPT은 카드 id) | `105` |
+| `title` | string · null 가능 | 선택 | FLOW_UNIT의 흐름 이름 | `할 일 추가` |
+| `unitId` | integer(int64) · null 가능 | 선택 | FLOW_UNIT의 흐름 ID (UX-8a AC20) | `42` |
+
 ### NextConceptResponse
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
@@ -7609,6 +8340,15 @@ NCS 능력단위 요약
 | `lineHint` | string · null 가능 | 선택 | 줄 힌트 (없으면 null) | `L12-L30` |
 | `origin` | string: CODE · PREREQ | 필수 | 내 코드 개념(CODE)인지 선수 개념(PREREQ)인지 | `CODE` |
 | `stage` | integer(int32) | 필수 | 학습 경로의 단계 | `2` |
+
+### NextReviewResponse
+
+다음 복습
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `count` | integer(int32) | 필수 | 그날 장 수 | `3` |
+| `date` | string(date) | 필수 | 복습 날짜 (서울) | `2026-12-22` |
 
 ### NotMentioned
 
@@ -7668,6 +8408,17 @@ NCS 능력단위 요약
 | `analyzed` | boolean | 필수 | 끝난(DONE) 분석이 하나라도 있는지 (지운 것 포함, 실패·진행 중은 세지 않음) | `true` |
 | `quizzed` | boolean | 필수 | 퀴즈를 한 번이라도 풀었는지 | `false` |
 | `reviewed` | boolean | 필수 | 복습 계획이 한 번이라도 생겼는지 | `false` |
+
+### Organize
+
+정리: 이 분석의 개념 카드 읽기
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `checked` | integer(int32) | 선택 | 이 분석 개념 중 내가 읽은 카드 수 | `2` |
+| `done` | boolean | 선택 | 단계를 마쳤는지 | `false` |
+| `goal` | integer(int32) | 선택 | 목표 (최대 5, 연결된 개념이 적으면 그 수) | `5` |
+| `linked` | integer(int32) | 선택 | 이 분석에 연결된 개념 수 | `9` |
 
 ### OverviewExplanation
 
@@ -7968,9 +8719,10 @@ NCS 능력단위 요약
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `capped` | integer(int32) · null 가능 | 선택 | EXPLAIN만: 상한(파일 수·토큰)에 닿아 해설하지 못한 파일 수 (UX-8a AC19) | `12` |
 | `done` | integer(int32) | 필수 | - | `148` |
 | `failed` | integer(int32) | 필수 | 요약하지 못한 단위 수 | `0` |
-| `phase` | string: DIGEST · MODULE · ROUTE · EXPAND · EMBED | 필수 | - | - |
+| `phase` | string: DIGEST · MODULE · ROUTE · FLOWS · EXPAND · EMBED · EXPLAIN | 필수 | - | - |
 | `status` | string: PENDING · RUNNING · DONE · PARTIAL · SKIPPED | 필수 | - | - |
 | `total` | integer(int32) | 필수 | - | `212` |
 
@@ -8111,6 +8863,26 @@ NCS 능력단위 요약
 | `title` | string | 필수 | 제목 | `@Transactional이 안 먹는 이유가 뭔가요?` |
 | `viewCount` | integer(int32) | 필수 | 조회수 | `42` |
 
+### PostingMatchResponse
+
+공고 키워드 대조
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `hasPosting` | boolean | 선택 | 공고 본문을 넣었는지 | `true` |
+| `keywords` | [CareerKeywordResponse](#careerkeywordresponse)[] | 선택 | 공고에 처음 나온 순서 | - |
+| `proven` | integer(int32) | 선택 | 코드로 증명된 키워드 수 | `2` |
+| `ready` | integer(int32) | 선택 | 증명됨이거나 공부한 키워드 수 (m) | `5` |
+| `total` | integer(int32) | 선택 | 찾은 키워드 수 (n) | `8` |
+
+### PracticeTasksResponse
+
+실무 수준으로 고쳐 보기 과제 (규칙 기반, 최대 3개)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `tasks` | [Task](#task)[] | 필수 | 과제 (중요한 규칙 먼저, 규칙마다 하나가 원칙. 못 찾으면 빈 배열) | - |
+
 ### PrerequisiteItem
 
 선수 개념
@@ -8227,6 +8999,22 @@ NCS 능력단위 요약
 | `id` | integer(int64) | 필수 | 회원 ID | `7` |
 | `nickname` | string | 필수 | 닉네임 | `vibecoder` |
 
+### QaContext
+
+서랍 맥락 (지금 방·고른 파일·줄·노드·흐름 단계·문항·개념)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptId` | integer(int64) · null 가능 | 선택 | 서랍에 연 개념 카드 ID | `15` |
+| `endLine` | integer(int32) · null 가능 | 선택 | 고른 줄 끝 (포함) | `60` |
+| `fileId` | integer(int64) · null 가능 | 선택 | 지도에서 고른 파일 ID | `4120` |
+| `flowUnitId` | integer(int64) · null 가능 | 선택 | 배우기 방 지금 흐름 단원 ID | `12` |
+| `nodeId` | string · null 가능 | 선택 | 지도 노드 (모듈·층·API) | `module:order` |
+| `quizQuestionId` | integer(int64) · null 가능 | 선택 | 배우기 방에서 풀고 있는 문항 ID | `301` |
+| `room` | string: OVERVIEW · MAP · LEARN · TALK · null 가능 | 선택 | 지금 방 | - |
+| `startLine` | integer(int32) · null 가능 | 선택 | 고른 줄 시작 (1부터) | `42` |
+| `stepOrder` | integer(int32) · null 가능 | 선택 | 흐름 단원의 지금 단계 order (1부터) | `2` |
+
 ### Question
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
@@ -8328,11 +9116,13 @@ NCS 능력단위 요약
 | `choices` | string[] | 필수 | 선택지 (MCQ·CODE_BLANK 4개, OX 2개) | `["작성자인지 확인한다","slug를 바꾼다","토큰을 새로 발급한다","글을 지우고 다시 만든다"]` |
 | `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null | - |
 | `evidence` | (복합 스키마) | 필수 | 근거 코드 위치 (AU-1 AC33, 풀기 전 "이 코드 보기"). 근거가 없거나 경로가 분석에 없거나 분석을 열 수 없으면 null | - |
+| `flowUnitId` | integer(int64) · null 가능 | 선택 | 흐름 확인 문항이면 그 흐름 ID (UX-8a). 그 밖에는 null | `42` |
 | `id` | integer(int64) | 필수 | 문항 ID | `21` |
 | `no` | integer(int32) | 필수 | 문항 번호 (1부터) | `1` |
-| `origin` | string: PIPELINE · EXPANDED | 필수 | PIPELINE(분석 퀴즈)·EXPANDED(전체 파일에서 더 찾은 문항, AX-1 AC29) | `PIPELINE` |
+| `origin` | string: PIPELINE · EXPANDED · FLOW | 필수 | PIPELINE(분석 퀴즈)·EXPANDED(전체 파일에서 더 찾은 문항, AX-1 AC29)·FLOW(흐름 확인 문항, UX-8a) | `PIPELINE` |
 | `question` | string | 필수 | 질문 (줄바꿈 포함 가능) | `ArticleApi의 updateArticle()이 수정 전에 하는 일은 무엇인가요?` |
-| `type` | string: MCQ · OX · CODE_BLANK | 필수 | 문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
+| `stepOrder` | integer(int32) · null 가능 | 선택 | 틀리면 돌아갈 흐름 단계 순서 (UX-8a). 그 밖에는 null | `2` |
+| `type` | string: MCQ · OX · CODE_BLANK · PREDICT_NEXT | 필수 | 문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
 
 ### QuizRegenerationResponse
 
@@ -8392,12 +9182,27 @@ NCS 능력단위 요약
 | `correct` | boolean | 필수 | 맞혔는지 | `false` |
 | `evidence` | (복합 스키마) | 선택 | 문항 근거의 내 코드 위치 (NU-3 AC1). 근거가 없거나 경로가 분석 파일에 없으면 null, 인용을 원문에서 못 찾으면 줄만 null | - |
 | `explanation` | string | 필수 | 해설 | `jwtService.getSubFromToken()으로 사용자 id를 꺼내 SecurityContextHolder에 넣습니다.` |
+| `flowUnitId` | integer(int64) · null 가능 | 선택 | 흐름 확인 문항이면 그 흐름 ID (UX-8a). 그 밖에는 null | `42` |
 | `no` | integer(int32) | 필수 | 문항 번호 | `2` |
 | `question` | string | 필수 | 질문 | `JwtTokenFilter가 Authorization 헤더에서 토큰을 꺼낸 뒤 하는 일로 알맞은 것은?` |
 | `questionId` | integer(int64) | 필수 | 문항 ID | `22` |
 | `review` | (복합 스키마) | 선택 | 이 문항의 복습 처리 (L-1c). 제출 응답에서만 오고, 처리가 없거나 지난 풀이 상세면 null | - |
 | `selectedIndex` | integer(int32) | 필수 | 내가 고른 위치 | `3` |
-| `type` | string: MCQ · OX · CODE_BLANK | 필수 | 문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
+| `stepOrder` | integer(int32) · null 가능 | 선택 | 틀리면 돌아갈 흐름 단계 순서 (UX-8a). 그 밖에는 null | `2` |
+| `type` | string: MCQ · OX · CODE_BLANK · PREDICT_NEXT | 필수 | 문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
+
+### Read
+
+읽기: 지도 투어와 읽는 순서 파일
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `done` | boolean | 선택 | 단계를 마쳤는지 | `false` |
+| `goal` | integer(int32) | 선택 | 이 단계를 마친 것으로 보는 읽은 파일 수 (최대 3) | `3` |
+| `readFileIds` | integer(int64)[] | 선택 | 읽음 표시한 파일 id (읽는 순서 밖 파일 포함) | `[101,105]` |
+| `readFiles` | integer(int32) | 선택 | 읽는 순서 파일 중 읽은 수 | `2` |
+| `totalFiles` | integer(int32) | 선택 | 읽는 순서 파일 수 | `6` |
+| `tourDone` | boolean | 선택 | 코드 지도 따라 읽기를 끝냈는지 | `true` |
 
 ### ReadingStep
 
@@ -8650,7 +9455,7 @@ NCS 능력단위 요약
 | `explanation` | string · null 가능 | 선택 | 해설 | `MyBatis는 namespace + id로 매퍼 인터페이스 메서드와 연결합니다.` |
 | `id` | integer(int64) | 필수 | 문항 ID | `301` |
 | `question` | string | 필수 | 질문 | `CityMapper.xml의 <select id="findByState">는 어느 메서드와 연결되나요?` |
-| `type` | string: MCQ · OX · CODE_BLANK | 필수 | 문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
+| `type` | string: MCQ · OX · CODE_BLANK · PREDICT_NEXT | 필수 | 문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
 
 ### SampleQuizResponse
 
@@ -8855,6 +9660,30 @@ NCS 능력단위 요약
 |---|---|---|---|---|
 | `id` | integer(int64) | 필수 | 가입한 회원 ID | `1` |
 
+### Solve
+
+풀기: 이 분석 퀴즈
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `answered` | integer(int32) | 선택 | 한 번이라도 답한 문항 수 | `3` |
+| `available` | boolean | 선택 | 이 화면에서 퀴즈를 풀 수 있는 사람인지 (분석 주인). 아니면 단계를 마친 것으로 본다 | `true` |
+| `done` | boolean | 선택 | 단계를 마쳤는지 | `false` |
+| `submitted` | boolean | 선택 | 전체 문항을 제출한 적이 있는지 | `false` |
+| `total` | integer(int32) | 선택 | 숨기지 않은 문항 수 (퀴즈 없으면 0) | `8` |
+
+### Speak
+
+말하기: 면접 질문 답 (분석 주인만)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `answered` | integer(int32) | 선택 | 답을 쓴 질문 수 | `1` |
+| `available` | boolean | 선택 | 면접 질문을 쓸 수 있는 사람인지 (분석 주인) | `true` |
+| `done` | boolean | 선택 | 단계를 마쳤는지 | `false` |
+| `goal` | integer(int32) | 선택 | 목표 (최대 3) | `3` |
+| `questions` | integer(int32) | 선택 | 지금 묶음의 면접 질문 수 (없으면 0) | `10` |
+
 ### StarView
 
 STAR 뼈대. 행동·결과는 직접 쓴다
@@ -8927,6 +9756,21 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `count` | integer(int64) | 필수 | DONE 작업 수 | `4` |
 | `from` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 원래 수준 | `JUNIOR` |
 | `to` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 만든 수준 | `BEGINNER` |
+
+### Task
+
+과제 하나. 비밀값 규칙이면 값은 주지 않고 줄 번호만 준다
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `endLine` | integer(int32) | 필수 | 근거 끝 줄 | `13` |
+| `fileId` | integer(int64) | 필수 | 근거 파일 ID (analysis_files.id, 선정 파일) | `101` |
+| `fixHint` | string | 필수 | 어떻게 고치는지 힌트 | `필드를 private final로 바꾸고 생성자 매개변수로 받아 보세요.` |
+| `path` | string | 필수 | 근거 파일 경로 | `src/main/java/com/example/todo/TodoController.java` |
+| `rule` | string: HARDCODED_SECRET · EMPTY_CATCH · FIELD_INJECTION · SYSTEM_OUT · CONSOLE_LOG · SELECT_STAR | 필수 | 규칙 | `FIELD_INJECTION` |
+| `startLine` | integer(int32) | 필수 | 근거 시작 줄 (1부터) | `12` |
+| `title` | string | 필수 | 과제 제목 | `필드 주입을 생성자 주입으로 바꿔 보기` |
+| `why` | string | 필수 | 왜 고치는지 (입문자용 한 문장) | `필드에 @Autowired를 붙이면 테스트에서 가짜 객체를 넣기 어려워요.` |
 
 ### TeamAnalysisContentResponse
 
@@ -9564,12 +10408,14 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null | - |
 | `evidence` | (복합 스키마) | 선택 | 문항 근거의 내 코드 위치 (NU-3 AC2, 채점 결과와 같은 규칙). 근거가 없거나 경로가 분석 파일에 없으면 null, 인용을 원문에서 못 찾으면 줄만 null | - |
 | `explanation` | string | 필수 | 해설 | `jwtService.getSubFromToken()으로 사용자 id를 꺼내 SecurityContextHolder에 넣습니다.` |
+| `flowUnitId` | integer(int64) · null 가능 | 선택 | 흐름 확인 문항이면 그 흐름 ID (UX-8a). 그 밖에는 null | `42` |
 | `lastAnsweredAt` | string(date-time) | 필수 | 마지막으로 답한 시각 | `2026-11-30T21:14:03+09:00` |
 | `question` | string | 필수 | 질문 | `JwtTokenFilter가 Authorization 헤더에서 토큰을 꺼낸 뒤 하는 일로 알맞은 것은?` |
 | `questionId` | integer(int64) | 필수 | 문항 ID | `22` |
 | `quizId` | integer(int64) | 필수 | 퀴즈 ID | `3` |
 | `selectedIndex` | integer(int32) | 필수 | 마지막으로 고른 위치 | `3` |
-| `type` | string: MCQ · OX · CODE_BLANK | 필수 | 문항 유형 (WP-7 AC18, #416). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
+| `stepOrder` | integer(int32) · null 가능 | 선택 | 틀리면 돌아갈 흐름 단계 순서 (UX-8a). 그 밖에는 null | `2` |
+| `type` | string: MCQ · OX · CODE_BLANK · PREDICT_NEXT | 필수 | 문항 유형 (WP-7 AC18, #416). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
 | `wrongCount` | integer(int32) | 필수 | 내가 이 문항을 틀린 횟수 | `2` |
 
 ### WrongNoteResponse

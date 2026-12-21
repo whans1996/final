@@ -389,7 +389,7 @@ class CodeQuestionKnowledgeTest extends AnalysisTestSupport {
                         .getResponse()
                         .getContentAsString();
         long qid = objectMapper.readTree(created).path("id").asLong();
-        // V78 전 질문처럼 kind 없는 출처 JSON
+        // V81 전 질문처럼 kind 없는 출처 JSON
         jdbc.update(
                 "UPDATE code_questions SET citations = JSON_ARRAY(JSON_OBJECT('fileId', 1, 'path',"
                         + " 'src/old/Old.java', 'startLine', 2, 'endLine', 3)) WHERE id = ?",

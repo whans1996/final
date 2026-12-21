@@ -469,8 +469,8 @@ erDiagram
         bigint file_id "붙인 파일 (FK 없음)"
         int start_line
         int end_line
-        varchar room "OVERVIEW|MAP|LEARN|TALK, NULL (V78, FR-1c)"
-        json context "서랍 맥락, NULL (V78, FR-1c)"
+        varchar room "OVERVIEW|MAP|LEARN|TALK, NULL (V81, FR-1c)"
+        json context "서랍 맥락, NULL (V81, FR-1c)"
         varchar status "PENDING|DONE|FAILED"
         boolean found
         text answer
@@ -854,7 +854,7 @@ erDiagram
 | explanation_reports | 설명 문단 "틀렸어요" 신고 (C5, V35). 회원·문단마다 1행이라 다시 신고하면 이유만 바뀐다(코드와 달라요·이해가 안 돼요·수준이 안 맞아요). 본 회원 자신의 신고만 응답에 `myReport`로 실린다. 관리자 수준 지표(F4)가 기간 안 신고를 수준·이유별로 센다 | analyses 1:N, users 1:N | WP-6 |
 | cover_letter_checks | 자소서 검증·쓸 거리 찾기(V53, WP-9 L1~L7). 모드 CHECK(자소서 문장마다 코드 근거 라벨·면접 질문·빠진 강점)·MATERIAL(자소서 없이 소재·빈칸 질문·STAR 뼈대). 원문은 처리 중에만 두고 "원문 저장"을 끄면(기본) DONE·FAILED 저장 때 지운다. 결과 JSON에는 원문 문장 대신 AI가 요약한 주장만 둔다. 본인만 읽고, 분석을 지우면 서비스가 함께 지운다(분석은 soft delete) | users 1:N, analyses 1:N | WP-9 |
 | cover_letter_usages | 자소서 하루 한도(5회) 사용 기록(V55, WP-9 AC8). 원문·결과 없이 요청 시각만 둔다. 검증을 지워도 남아(`check_id` NULL) 확인·삭제를 되풀이해 한도를 넘기지 못한다. FAILED는 세지 않는다 | users 1:N, cover_letter_checks 1:0..1 | WP-9 |
-| code_questions | 분석 코드에 한 질문과 답(V58, WP-11 K2). 답은 근거 출처(`citations` JSON, 프롬프트에 넣은 조각 안의 파일·줄 범위만)와 함께 저장하고 질문한 회원 본인만 본다. PENDING(답을 만드는 중)·DONE·FAILED(LLM 실패, 목록에 안 보임). 분석을 지우면 서비스가 함께 지우고(분석은 soft delete), 회원 탈퇴 때 남의 분석에 한 질문도 지운다. `file_id`는 FK 없음(출처의 `path`가 정본). `thread_id`(V59, WP-15)는 대화 id로 그 대화 첫 질문의 id이고(첫 질문은 자기 id, V59 전 질문은 1턴 대화), 대화 삭제가 이 값으로 행을 지운다. `room`·`context`(V78, FR-1c)는 서랍 묻기의 방과 맥락(고른 파일·줄·노드·흐름 단계·푸는 문항·카드)이고, 출처 `kind`는 코드(CODE) 외에 코드가 붙인 개념 카드·NCS·내 학습 기록(CARD·NCS·RECORD)이다 | analyses 1:N, users 1:N | WP-11, WP-15, FR-1c |
+| code_questions | 분석 코드에 한 질문과 답(V58, WP-11 K2). 답은 근거 출처(`citations` JSON, 프롬프트에 넣은 조각 안의 파일·줄 범위만)와 함께 저장하고 질문한 회원 본인만 본다. PENDING(답을 만드는 중)·DONE·FAILED(LLM 실패, 목록에 안 보임). 분석을 지우면 서비스가 함께 지우고(분석은 soft delete), 회원 탈퇴 때 남의 분석에 한 질문도 지운다. `file_id`는 FK 없음(출처의 `path`가 정본). `thread_id`(V59, WP-15)는 대화 id로 그 대화 첫 질문의 id이고(첫 질문은 자기 id, V59 전 질문은 1턴 대화), 대화 삭제가 이 값으로 행을 지운다. `room`·`context`(V81, FR-1c)는 서랍 묻기의 방과 맥락(고른 파일·줄·노드·흐름 단계·푸는 문항·카드)이고, 출처 `kind`는 코드(CODE) 외에 코드가 붙인 개념 카드·NCS·내 학습 기록(CARD·NCS·RECORD)이다 | analyses 1:N, users 1:N | WP-11, WP-15, FR-1c |
 | flow_requests | 실행 흐름 회원 하루 한도(20회) 접수 기록(V61, #458). 흐름을 지워도 남아 "만들기 → 지우기" 반복도 센다. 지금 FAILED인 흐름의 기록은 세지 않는다. 흐름마다 한 행(`flow_id` 유일 키, V62)이고 다시 시도하면 `created_at`을 그때로 옮긴다 | users 1:N | WP-5 (#458) |
 | code_question_usages | 코드 질문 하루 한도(20회) 사용 기록(V58, WP-11 AC25). 질문을 지워도 남아(`question_id` NULL) 분석 삭제로 횟수를 되돌리지 못한다. LLM 실패면 행을 지워 세지 않는다 | users 1:N, code_questions 1:0..1 | WP-11 |
 | code_chunk_embeddings | 코드 조각 임베딩 벡터(V58, WP-11 AC23). 조각 원문 SHA-256과 모델이 키라 같은 내용이면 다른 분석·회원과 함께 쓴다. 원문은 두지 않는다(`file_blobs`에만) | - | WP-11 |
