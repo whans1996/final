@@ -151,7 +151,7 @@ const BARS = Array.from({ length: 22 }, (_, i) => ({
   color: var(--vn-text);
 }
 .flip .f b {
-  font-size: 19px;
+  font-size: 16px;
 }
 .flip .b {
   background: var(--vn-night);
