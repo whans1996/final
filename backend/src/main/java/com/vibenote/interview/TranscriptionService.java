@@ -64,7 +64,8 @@ public class TranscriptionService {
     }
 
     /**
-     * @param durationSeconds 브라우저가 잰 녹음 길이(초). 있으면 0 초과·{@code speech.max-seconds} 이하여야 한다
+     * @param durationSeconds 브라우저가 잰 녹음 길이(초). 필수, 0 초과·{@code speech.max-seconds} 이하 (리뷰: 없으면 3분
+     *     검사를 건너뛰어 10MB 안에 긴 음성을 보낼 수 있었다)
      */
     public TranscriptionResponse transcribe(
             long userId, long questionId, MultipartFile audio, Double durationSeconds) {
@@ -72,8 +73,9 @@ public class TranscriptionService {
             throw new BusinessException(ErrorCode.SPEECH_400);
         }
         String format = format(audio.getContentType());
-        if (durationSeconds != null
-                && (!(durationSeconds > 0) || durationSeconds > properties.maxSeconds())) {
+        if (durationSeconds == null
+                || !(durationSeconds > 0)
+                || durationSeconds > properties.maxSeconds()) {
             throw new BusinessException(ErrorCode.SPEECH_400);
         }
         if (audio.getSize() > properties.maxSize().toBytes()) {

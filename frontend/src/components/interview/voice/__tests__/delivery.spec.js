@@ -49,4 +49,14 @@ describe('delivery (FR-1e AC61)', () => {
       fillers: 1,
     })
   })
+  it('AC61 서버 범위(말 속도 1,000·침묵 100·군말 500)를 넘으면 잘라 답이 400이 되지 않게 한다', () => {
+    // 2초 녹음에 34음절이 받아써지면 1,020음절/분
+    const text = '가'.repeat(34)
+    expect(deliveryOf(text, 2, 250)).toEqual({
+      syllablesPerMinute: 1000,
+      longPauses: 100,
+      fillers: 0,
+    })
+    expect(deliveryOf('음 '.repeat(600), 180, 0).fillers).toBe(500)
+  })
 })

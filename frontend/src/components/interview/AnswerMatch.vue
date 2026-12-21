@@ -48,12 +48,15 @@ const items = computed(() => {
 
 const stuck = computed(() => rubric.value && rubric.value.total < STUCK_BELOW)
 const conceptIds = computed(() => (props.question.concepts ?? []).map((c) => c.id))
+// spec 0.1절: 방 주소는 FR-1a가 정한다. FR-1a 머지 전이라 옛 흐름 별칭(`?flow=`)을 쓰고, FR-1a가 배우기 방 그 단원으로 바꿔 보낸다 (PR 리뷰)
 const learnTo = computed(() => {
-  if (!props.analysisId) return null
   const unit = props.question.flowUnitId
-  return unit
-    ? `/analyses/${props.analysisId}/learn/${unit}`
-    : `/analyses/${props.analysisId}/learn`
+  if (!props.analysisId || unit == null) return null
+  return {
+    name: 'analysis-detail',
+    params: { id: String(props.analysisId) },
+    query: { flow: String(unit) },
+  }
 })
 
 const adding = ref(false)

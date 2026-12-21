@@ -120,7 +120,7 @@ describe('AnswerMatch (FR-1e)', () => {
       answer: doneAnswer({ rubric: { ...doneAnswer().rubric, total: 39 } }),
     })
     const relearn = wrapper.find('[data-action="relearn"]')
-    expect(relearn.attributes('href')).toBe('/analyses/42/learn/7')
+    expect(relearn.attributes('href')).toBe('/analyses/42?flow=7')
     await wrapper.find('[data-action="add-review"]').trigger('click')
     await flushPromises()
     expect(reviewPlansApi.bulkAddReviewPlans).toHaveBeenCalledWith([12])

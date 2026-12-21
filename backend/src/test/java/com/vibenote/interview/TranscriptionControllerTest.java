@@ -104,6 +104,10 @@ class TranscriptionControllerTest extends InterviewAnswerTestSupport {
         send(f.questionId(), f.userId(), audio("audio/webm", AUDIO), "0")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("SPEECH_400"));
+        // 리뷰: 길이를 빼면 3분 검사를 건너뛰므로 필수다
+        send(f.questionId(), f.userId(), audio("audio/webm", AUDIO), null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SPEECH_400"));
         // 경계: 정확히 180초는 받는다
         send(f.questionId(), f.userId(), audio("audio/webm", AUDIO), "180")
                 .andExpect(status().isOk());

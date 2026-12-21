@@ -900,4 +900,28 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
                 .andExpect(jsonPath("$.rubric").value(nullValue()))
                 .andExpect(jsonPath("$.source").value("TEXT"));
     }
+
+    @Test
+    void FR1e_AC57_코드에서_나온_꼬리_질문에_followUpOf로_바로_답하면_202이고_포인트_없이_등급만_매긴다() throws Exception {
+        Fixture f = done("vo6");
+        long fileId = fileIds(f.analysisId()).get(0);
+        long parent =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        "{\"coveredPoints\":[1],\"missedPoints\":[],\"conceptErrors\":[],\"advice\":\"좋아요\",\"review\":[],\"followUp\":\"5번째"
+                            + " 줄 예외는 어떤 응답이 되나요?\","
+                            + "\"followUpKeyPoints\":[],\"followUpEvidence\":{\"fileId\":"
+                                + fileId
+                                + ",\"path\":\"src/A.java\",\"startLine\":5,\"endLine\":5}}");
+
+        submit(f.questionId(), f.userId(), followUpBody(parent, null))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.followUpOf").value(parent))
+                .andExpect(jsonPath("$.followUpQuestion").value("5번째 줄 예외는 어떤 응답이 되나요?"))
+                .andExpect(jsonPath("$.followUpKeyPoints.length()").value(0));
+    }
 }

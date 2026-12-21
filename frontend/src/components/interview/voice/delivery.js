@@ -53,8 +53,20 @@ export function countLongPauses(frames, intervalMs) {
 export function deliveryOf(text, durationSeconds, longPauses) {
   const minutes = durationSeconds > 0 ? durationSeconds / 60 : 0
   return {
-    syllablesPerMinute: minutes > 0 ? Math.round(countSyllables(text) / minutes) : null,
-    longPauses: longPauses ?? null,
-    fillers: countFillers(text),
+    syllablesPerMinute:
+      minutes > 0
+        ? clamp(Math.round(countSyllables(text) / minutes), MAX_SYLLABLES_PER_MINUTE)
+        : null,
+    longPauses: longPauses == null ? null : clamp(longPauses, MAX_LONG_PAUSES),
+    fillers: clamp(countFillers(text), MAX_FILLERS),
   }
+}
+
+// 서버(AnswerDelivery) 범위. 아주 짧은 녹음에 글이 길게 받아써지면 말 속도가 1,000을 넘어 답 전체가 400이 되므로 자른다 (PR 리뷰)
+export const MAX_SYLLABLES_PER_MINUTE = 1000
+export const MAX_LONG_PAUSES = 100
+export const MAX_FILLERS = 500
+
+function clamp(value, max) {
+  return Math.min(max, Math.max(0, value))
 }

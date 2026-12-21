@@ -23626,11 +23626,11 @@
             "type" : "integer"
           }
         }, {
-          "description" : "브라우저가 잰 녹음 길이(초, 0 초과 180 이하)",
+          "description" : "브라우저가 잰 녹음 길이(초, 0 초과 180 이하). 필수, 없으면 SPEECH_400. multipart 폼 필드로 보낸다(쿼리 문자열도 받는다)",
           "example" : 42.5,
           "in" : "query",
           "name" : "durationSeconds",
-          "required" : false,
+          "required" : true,
           "schema" : {
             "format" : "double",
             "type" : "number"

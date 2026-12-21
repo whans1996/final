@@ -48,6 +48,7 @@ let audioContext = null
 let sampler = null
 let frames = null
 let discarded = false
+let unmounted = false
 
 const elapsedLabel = computed(() => {
   const s = Math.floor(elapsed.value)
@@ -85,6 +86,11 @@ async function start() {
   state.value = 'recording'
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    // 권한을 기다리는 사이 화면을 떠났으면 녹음을 시작하지 않는다 (PR 리뷰: 화면 없이 녹음돼 3분 뒤 전송됨)
+    if (unmounted) {
+      release()
+      return
+    }
   } catch {
     state.value = 'idle'
     error.value = '마이크를 쓸 수 없어요. 브라우저에서 마이크를 허용하거나 글로 답해 주세요.'
@@ -163,8 +169,8 @@ async function finish() {
   }
   state.value = 'sending'
   try {
-    const result = await transcribeAnswer(props.questionId, blob, seconds > 0 ? seconds : null)
-    const duration = result.durationSeconds ?? (seconds > 0 ? seconds : null)
+    const result = await transcribeAnswer(props.questionId, blob, Math.max(0.1, seconds))
+    const duration = result.durationSeconds ?? Math.max(0.1, seconds)
     emit('transcribed', {
       text: result.text ?? '',
       durationSeconds: duration,
@@ -178,6 +184,7 @@ async function finish() {
 }
 
 onBeforeUnmount(() => {
+  unmounted = true
   discarded = true
   if (recorder?.state === 'recording') recorder.stop()
   release()
@@ -207,9 +214,9 @@ onBeforeUnmount(() => {
       data-voice-consent
     >
       <p id="voice-consent-title" class="m-0 text-sm font-semibold">녹음하기 전에 확인해 주세요</p>
-      <p class="m-0 text-sm">
-        음성이 받아쓰기를 위해 OpenAI로 보내지고 받아쓴 뒤 바로 지워져요. 왜이코드 서버에는 음성을
-        저장하지 않고, 받아쓴 글만 답으로 남아요.
+      <p class="m-0 text-sm" data-role="consent-notice">
+        음성은 받아쓰기를 위해 OpenAI로 보내져요. 왜이코드 서버에는 음성을 저장하지 않고 받아쓴 글만
+        답으로 남아요. OpenAI는 자체 정책에 따라 남용 감시를 위해 최대 30일 보관할 수 있어요.
       </p>
       <div class="flex flex-wrap gap-2">
         <BaseButton size="sm" data-action="voice-consent-agree" @click="agree">

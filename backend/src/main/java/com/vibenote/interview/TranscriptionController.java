@@ -75,7 +75,12 @@ public class TranscriptionController {
             @Parameter(description = "녹음 파일 (webm·ogg·mp4·m4a, 10MB·3분 이하)")
                     @RequestPart(value = "audio", required = false)
                     MultipartFile audio,
-            @Parameter(description = "브라우저가 잰 녹음 길이(초, 0 초과 180 이하)", example = "42.5")
+            @Parameter(
+                            description =
+                                    "브라우저가 잰 녹음 길이(초, 0 초과 180 이하). 필수, 없으면 SPEECH_400. multipart 폼"
+                                            + " 필드로 보낸다(쿼리 문자열도 받는다)",
+                            required = true,
+                            example = "42.5")
                     @RequestParam(value = "durationSeconds", required = false)
                     Double durationSeconds) {
         return transcriptionService.transcribe(user.id(), questionId, audio, durationSeconds);

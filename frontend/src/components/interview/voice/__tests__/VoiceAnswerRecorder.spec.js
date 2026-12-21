@@ -61,9 +61,10 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
 
     const consent = wrapper.find('[data-voice-consent]')
     expect(consent.exists()).toBe(true)
-    expect(consent.text()).toContain(
-      '음성이 받아쓰기를 위해 OpenAI로 보내지고 받아쓴 뒤 바로 지워져요',
-    )
+    // PR 리뷰: OpenAI API는 남용 감시로 최대 30일 보관할 수 있어 "바로 지워진다"고 쓰지 않는다
+    expect(consent.text()).toContain('음성은 받아쓰기를 위해 OpenAI로 보내져요')
+    expect(consent.text()).toContain('왜이코드 서버에는 음성을 저장하지 않고')
+    expect(consent.text()).toContain('최대 30일')
     expect(getUserMedia).not.toHaveBeenCalled()
 
     await wrapper.find('[data-action="voice-consent-cancel"]').trigger('click')
@@ -169,5 +170,21 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
     const wrapper = mountRecorder()
 
     expect(wrapper.find('[data-action="voice-start"]').exists()).toBe(false)
+  })
+  it('AC58 마이크 권한을 기다리는 사이 화면을 떠나면 녹음을 시작하지 않고 마이크를 끈다', async () => {
+    localStorage.setItem(CONSENT_KEY, '1')
+    let grant
+    getUserMedia.mockReturnValue(new Promise((resolve) => (grant = resolve)))
+    track.stop.mockClear()
+    const wrapper = mountRecorder()
+    await wrapper.find('[data-action="voice-start"]').trigger('click')
+    wrapper.unmount()
+    grant({ getTracks: () => [track] })
+    await flushPromises()
+    expect(recorders).toHaveLength(0)
+    expect(track.stop).toHaveBeenCalled()
+    vi.advanceTimersByTime((MAX_SECONDS + 1) * 1000)
+    await flushPromises()
+    expect(transcribeAnswer).not.toHaveBeenCalled()
   })
 })
