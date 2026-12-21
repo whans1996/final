@@ -137,7 +137,7 @@ describe('랜딩 스크롤 연출 제거 (WP-12b AC6)', () => {
 })
 
 // NU-1a AC-A8: 무한 반복 애니메이션은 빛 점 keyframes(vn-glow-dot·vn-ring) 밖에서 쓰지 않는다 (NU-1 spec 5.4절).
-// UX-9 (12-21): 길잡이 캐릭터(WayBuddy: vn-buddy-bob·step·blink)와 길 발자국 흐름(vn-way-run)도 허용한다.
+// UX-9 (12-21): 길잡이 캐릭터(vn-buddy-*), 길 발자국 흐름(vn-way-*), 랜딩 히어로 장면(vn-scene-*)도 허용한다 (동작 줄이기면 멈춘다).
 // 화면마다 반복은 선 위를 흐르는 빛 점 하나뿐이다. `infinite`가 나올 때마다 그 애니메이션 항목 하나(쉼표·콜론·따옴표·[ 뒤부터)를 보고
 // 허용 이름이 없으면 막는다: CSS 선언·`--animate-*` 테마 값·`animate-[…]` class·인라인 style·JS 대입이 모두 같은 규칙이다.
 // 빛 점도 shorthand 한 줄로 쓴다 (`animation: vn-glow-dot 2.4s var(--vn-ease) infinite`. iteration-count만 따로 쓰면 이름을 볼 수 없어 막힌다).

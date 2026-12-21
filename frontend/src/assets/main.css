@@ -71,6 +71,22 @@
   --vn-shadow-sticker: 4px 4px 0 #1f1d2b;
   /* 노랑 위 글자는 모드와 상관없이 잉크 (다크에서 ink가 밝아져도 노랑 버튼 글자는 어둡게) */
   --vn-on-yel: #1f1d2b;
+  /* UX-9 밤 구역(랜딩 히어로·숫자 띠·터널·마지막 입자, 코드 창). 모드와 상관없이 같은 값 */
+  --vn-night: #07080b;
+  --vn-night-2: #111216;
+  --vn-night-line: #26272d;
+  --vn-night-text: #e9e8e3;
+  --vn-night-muted: #a3a39e;
+  /* 랜딩 히어로 장면 4개(분석·읽기·설명·면접)의 바탕과 잉크 */
+  --vn-scene-code: #0b1020;
+  --vn-scene-code-ink: #5d79ff;
+  --vn-scene-flow: #14100a;
+  --vn-scene-flow-ink: #ffb347;
+  --vn-scene-say: #1a0d0e;
+  --vn-scene-say-ink: #ffd9d6;
+  --vn-scene-pen: #ff5a4e;
+  --vn-scene-mic: #071512;
+  --vn-scene-mic-ink: #3ddc97;
 
   /* 움직임: 들어올 때 1.2–2.4초(enter), 상호작용 0.3–0.6초(ui), 근거선 그리기(draw) */
   --vn-ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -196,6 +212,11 @@
   --color-way: var(--vn-way);
   --color-yel: var(--vn-yel);
   --color-on-yel: var(--vn-on-yel);
+  --color-night: var(--vn-night);
+  --color-night-2: var(--vn-night-2);
+  --color-night-line: var(--vn-night-line);
+  --color-night-text: var(--vn-night-text);
+  --color-night-muted: var(--vn-night-muted);
   --color-lav: var(--vn-lav);
   --color-peach: var(--vn-peach);
   --color-mint: var(--vn-mint);

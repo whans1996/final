@@ -1,26 +1,29 @@
 <script setup>
 // SC-01 랜딩 (LP-1, NU-1d 시안 Q-Landing). 로그아웃 상태 전용(guestOnly, 로그인 상태면 가드가 대시보드로 보낸다), 셸 없이(bare) 전체 폭.
 // 셸이 없으므로 "본문으로 건너뛰기"와 <main id="main">을 이 화면이 직접 단다 (AC1).
-// 절 순서 (NU-1d, spec 1.1절 4): 히어로(글 + "?"→길 무대) → 투어(#sample, 샘플 코드 지도 자동 투어) → 분석할 수 있는 코드
-// → 샘플 분석(코드·설명·개념·퀴즈·코드 지도) → 학습 흐름 4단계 → 공개 카드 → 마무리.
+// 절 순서 (UX-9 왜이코드 길, 시안 ux9-pages.html): 밤 히어로(장면 4개·기울어진 앱 화면) → 숫자 띠·이름(Why→Way→Code)
+// → 네 정거장 노선 → 샘플 길 투어(#sample) → 도구 → 샘플 분석 → 공개 카드 → 다른 길 터널 → 입자 마무리.
+// 페이지 전체를 길 한 줄(LandingWayPath)이 꿰뚫고 길잡이가 스크롤을 따라 걷는다.
 // 샘플은 고정 JSON이라 실패하지 않고, 서버를 부르는 공개 카드 절이 실패해도 다른 절은 그대로다.
 // 연출: 히어로 무대(연출 1)와 스크롤 펴짐(연출 2). 펴짐은 [data-unfold] 절마다 문서 스크롤로 CSS 변수 --p(0→1) 하나만 바꾸고
 // (spec 5.4 "랜딩 스크롤 펴짐 --p 하나는 예외"), 동작 줄이기·?motion=off(ui-check 스크린샷)면 처음부터 1이다 (AC-D5).
 // 전역 keydown은 듣지 않는다 (AC-D2). ?motion=off면 투어가 1단계에서 멈춘 채 나온다 (WP-12b AC5).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import BaseButton from '@/components/common/BaseButton.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import SkipLink from '@/layouts/SkipLink.vue'
 import LandingFooter from './LandingFooter.vue'
-import LandingHero from './LandingHero.vue'
 import LandingHeroTour from './LandingHeroTour.vue'
 import LandingPopularConcepts from './LandingPopularConcepts.vue'
 import LandingSample from './LandingSample.vue'
-import LandingSteps from './LandingSteps.vue'
-import LandingSupportedStacks from './LandingSupportedStacks.vue'
 import LandingTopBar from './LandingTopBar.vue'
-import { SIGNUP_TO } from './links'
+import LandingWayFinale from './LandingWayFinale.vue'
+import LandingWayHero from './LandingWayHero.vue'
+import LandingWayPath from './LandingWayPath.vue'
+import LandingWayStations from './LandingWayStations.vue'
+import LandingWayStory from './LandingWayStory.vue'
+import LandingWayTools from './LandingWayTools.vue'
+import LandingWayTunnel from './LandingWayTunnel.vue'
 import sample from './sample.json'
 
 const route = useRoute()
@@ -95,31 +98,35 @@ const container = 'mx-auto w-full max-w-[1080px] px-4 sm:px-6'
 <template>
   <div
     ref="root"
-    class="flex min-h-screen flex-col overflow-x-clip bg-bg text-text"
+    class="relative flex min-h-screen flex-col overflow-x-clip bg-bg text-text"
     data-view="landing"
   >
     <SkipLink />
     <LandingTopBar />
-    <main id="main" tabindex="-1" class="flex flex-1 flex-col gap-20 pb-20 outline-none">
-      <div :class="wide">
-        <LandingHero :still="still" @show-sample="showSample" />
-      </div>
+    <main id="main" tabindex="-1" class="relative flex flex-1 flex-col outline-none">
+      <LandingWayHero :still="still" @show-sample="showSample" />
+      <div data-way-stop><LandingWayStory :still="still" /></div>
+      <div data-way-stop><LandingWayStations :still="still" /></div>
 
       <section
         id="sample"
         ref="sampleSection"
-        :class="[wide, 'flex scroll-mt-20 flex-col gap-9']"
+        data-way-stop
+        :class="[wide, 'flex scroll-mt-20 flex-col gap-9 pb-28']"
         aria-labelledby="landing-sample-title"
       >
         <div class="flex max-w-[820px] flex-col gap-3">
-          <p class="m-0 font-num text-sm font-bold tracking-wide text-evidence">샘플로 먼저 보기</p>
+          <span
+            class="self-start rounded-full border-2 border-ink bg-yel px-3 py-0.5 font-cute text-xs text-on-yel"
+            >SAMPLE WAY</span
+          >
           <h2
             id="landing-sample-title"
             ref="sampleTitle"
             tabindex="-1"
-            class="m-0 text-2xl font-black tracking-[-0.02em] break-keep outline-none"
+            class="m-0 text-2xl font-normal tracking-[-0.035em] break-keep outline-none"
           >
-            펼친 지도 위에서 한 줄씩 따라가 보세요
+            샘플 길을 한 줄씩 따라가 보세요
           </h2>
           <p class="m-0 max-w-[40em] text-lg break-keep text-text-muted">
             공개 저장소 <span class="font-mono text-base">{{ sample.projectName }}</span>을 분석한
@@ -133,18 +140,17 @@ const container = 'mx-auto w-full max-w-[1080px] px-4 sm:px-6'
         </div>
       </section>
 
-      <div :class="container">
-        <LandingSupportedStacks />
-      </div>
+      <div data-way-stop><LandingWayTools /></div>
 
-      <div class="border-y border-border bg-surface py-12 sm:py-16">
+      <div class="border-y border-border bg-surface py-16">
         <section
-          id="sample"
           :class="[container, 'flex flex-col gap-6']"
           aria-labelledby="landing-sample-detail-title"
         >
           <div class="flex flex-col gap-2">
-            <h2 id="landing-sample-detail-title" class="m-0">샘플 분석 결과를 직접 눌러 보세요</h2>
+            <h2 id="landing-sample-detail-title" class="m-0 text-xl">
+              샘플 분석 결과를 직접 눌러 보세요
+            </h2>
             <p class="m-0 max-w-2xl break-keep text-text-muted">
               공개 저장소 <span class="font-mono text-sm">{{ sample.projectName }}</span>을 분석한
               실제 결과예요. 개념을 누르면 그 개념이 나온 코드 줄에 형광펜이 칠해져요.
@@ -154,56 +160,13 @@ const container = 'mx-auto w-full max-w-[1080px] px-4 sm:px-6'
         </section>
       </div>
 
-      <div :class="wide">
-        <LandingSteps />
-      </div>
-
-      <div :class="container">
+      <div :class="[container, 'py-24']">
         <LandingPopularConcepts />
       </div>
 
-      <div :class="wide">
-        <section
-          class="relative grid items-center gap-6 overflow-hidden rounded-md border-[1.5px] border-border bg-surface p-6 shadow-1 sm:p-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-8 lg:px-16 lg:py-14"
-          aria-labelledby="landing-closing-title"
-        >
-          <svg
-            viewBox="0 0 420 44"
-            aria-hidden="true"
-            focusable="false"
-            class="pointer-events-none absolute top-2.5 right-7 hidden h-11 w-[420px] text-evidence opacity-60 sm:block"
-          >
-            <path
-              d="M6 30 C 90 30 110 10 190 10 S 300 32 396 22"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3"
-              stroke-linecap="round"
-              stroke-dasharray="2 10"
-            />
-            <circle cx="404" cy="22" r="8" fill="currentColor" />
-          </svg>
-          <div class="relative flex flex-col gap-2.5">
-            <h2
-              id="landing-closing-title"
-              class="m-0 text-2xl font-black tracking-[-0.02em] break-keep"
-            >
-              내 프로젝트도 근거를 들어 설명해 보세요
-            </h2>
-            <p class="m-0 text-lg break-keep text-text-muted">
-              가입하면 바로 내 코드 분석을 요청할 수 있어요. 공개 GitHub 주소나 ZIP 파일이면 돼요.
-            </p>
-          </div>
-          <div class="relative flex flex-col gap-3 sm:flex-row">
-            <BaseButton :to="SIGNUP_TO" class="w-full sm:w-auto" data-action="closing-signup">
-              내 코드로 시작하기
-            </BaseButton>
-            <BaseButton variant="secondary" class="w-full sm:w-auto" @click="showSample">
-              샘플 분석 보기
-            </BaseButton>
-          </div>
-        </section>
-      </div>
+      <div data-way-stop><LandingWayTunnel /></div>
+      <div data-way-stop><LandingWayFinale :still="still" @show-sample="showSample" /></div>
+      <LandingWayPath :container="root" :still="still" />
     </main>
     <LandingFooter />
   </div>
