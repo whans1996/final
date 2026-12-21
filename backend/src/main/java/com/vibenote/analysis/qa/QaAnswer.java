@@ -15,7 +15,11 @@ import tools.jackson.databind.JsonNode;
  * 조각의 파일·경로로 바꾸고 줄 범위가 그 조각 안인지 본다. 답 본문의 {@code [n]}(조각 번호)은 남은 출처 순번으로 다시 매겨 FE가 {@code
  * citations[k-1]}과 잇게 하고, 남은 출처가 없는 표시는 지운다.
  */
-record QaAnswer(boolean found, String answer, List<RawCitation> citations) {
+record QaAnswer(boolean found, String answer, List<RawCitation> citations, boolean coach) {
+
+    QaAnswer(boolean found, String answer, List<RawCitation> citations) {
+        this(found, answer, citations, false);
+    }
 
     static final String NOT_FOUND = "이 분석의 코드에서 근거를 찾지 못했어요. 질문을 파일·함수 이름으로 좁혀 보세요.";
     static final int MAX_ANSWER = 4000;
@@ -60,6 +64,48 @@ record QaAnswer(boolean found, String answer, List<RawCitation> citations) {
         return new QaAnswer(found.asBoolean(), text, citations);
     }
 
+    /**
+     * 배우기 방 코치 답 ({@code llm-schemas/qa_coach.json}, FR-1c AC33). 답·힌트·되묻기를 한 글로 잇고, {@code CODE}
+     * 출처는 파일·줄이 이번 턴 조각 안일 때만 그 조각 번호로 바꾼다. 카드·NCS·기록 출처는 코드가 따로 붙이므로 버린다. 코치 답은 출처가 없어도 답으로 남는다.
+     */
+    static QaAnswer parseCoach(JsonNode node, List<CodeChunk> prompted) {
+        String reply = LlmJsonCall.text(node, "reply");
+        String hint = node.path("hint").isString() ? node.get("hint").asString().strip() : "";
+        String askBack =
+                node.path("askBack").isString() ? node.get("askBack").asString().strip() : "";
+        StringBuilder text = new StringBuilder(reply.strip());
+        if (!hint.isEmpty()) text.append("\n\n힌트: ").append(hint);
+        if (!askBack.isEmpty()) text.append("\n\n되물어 볼게요: ").append(askBack);
+        List<RawCitation> citations = new ArrayList<>();
+        JsonNode list = node.get("citations");
+        if (list != null && list.isArray()) {
+            for (JsonNode c : list) {
+                if (!"CODE".equals(c.path("kind").asString(""))
+                        || !c.path("fileId").isIntegralNumber()
+                        || !c.path("startLine").isIntegralNumber()
+                        || !c.path("endLine").isIntegralNumber()) {
+                    continue;
+                }
+                long fileId = c.get("fileId").asLong();
+                int start = c.get("startLine").asInt();
+                int end = c.get("endLine").asInt();
+                for (int i = 0; i < prompted.size(); i++) {
+                    CodeChunk chunk = prompted.get(i);
+                    if (chunk.fileId() == fileId && chunk.contains(start, end)) {
+                        citations.add(new RawCitation(i + 1, start, end));
+                        break;
+                    }
+                }
+            }
+        }
+        return new QaAnswer(true, text.toString(), citations, true);
+    }
+
+    /** 응답 검사(AC34)에 두 번 걸린 코치 답: 고정 문구, 출처 없음. */
+    static QaAnswer hintOnly() {
+        return new QaAnswer(true, CoachAnswerGuard.HINT_ONLY, List.of(), true);
+    }
+
     /** 근거를 찾지 못한 답 (AC21·AC22). */
     static Resolved notFound() {
         return new Resolved(false, NOT_FOUND, List.of());
@@ -77,12 +123,12 @@ record QaAnswer(boolean found, String answer, List<RawCitation> citations) {
             CodeChunk chunk = prompted.get(c.chunk() - 1);
             if (!chunk.contains(c.startLine(), c.endLine())) continue;
             Citation citation =
-                    new Citation(chunk.fileId(), chunk.path(), c.startLine(), c.endLine());
+                    Citation.code(chunk.fileId(), chunk.path(), c.startLine(), c.endLine());
             if (kept.contains(citation)) continue;
             kept.add(citation);
             order.putIfAbsent(c.chunk(), kept.size());
         }
-        if (kept.isEmpty()) {
+        if (kept.isEmpty() && !coach) {
             return notFound();
         }
         Matcher m = MARK.matcher(answer);

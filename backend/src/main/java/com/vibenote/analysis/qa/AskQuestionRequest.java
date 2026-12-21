@@ -2,7 +2,7 @@ package com.vibenote.analysis.qa;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** 코드 질문 요청 (WP-11 AC18·AC27·AC31). 검증은 서비스가 한다 (앞뒤 공백을 지운 길이). */
+/** 코드 질문 요청 (WP-11 AC18·AC27·AC31, 방·맥락은 FR-1c AC28). 검증은 서비스가 한다 (앞뒤 공백을 지운 길이). */
 @Schema(description = "코드 질문 요청")
 public record AskQuestionRequest(
         @Schema(
@@ -29,4 +29,11 @@ public record AskQuestionRequest(
                                 "이어 물을 대화 ID (WP-15 AC8). 없으면 새 대화. 내 대화·이 분석·답을 받은 턴이 있어야 한다",
                         example = "77",
                         nullable = true)
-                Long conversationId) {}
+                Long conversationId,
+        @Schema(
+                        description =
+                                "질문을 보낸 방 (FR-1c AC28). 없으면 context.room, 둘 다 없으면 예전 질문처럼 다룬다",
+                        nullable = true)
+                QaRoom room,
+        @Schema(description = "서랍 맥락 (FR-1 0.2절, FR-1c AC28)", nullable = true)
+                QaContext context) {}

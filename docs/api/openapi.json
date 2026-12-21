@@ -1589,6 +1589,14 @@
       "AskQuestionRequest" : {
         "description" : "코드 질문 요청",
         "properties" : {
+          "context" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/QaContext"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "서랍 맥락 (FR-1 0.2절, FR-1c AC28)"
+          },
           "conversationId" : {
             "description" : "이어 물을 대화 ID (WP-15 AC8). 없으면 새 대화. 내 대화·이 분석·답을 받은 턴이 있어야 한다",
             "example" : 77,
@@ -1616,6 +1624,11 @@
             "description" : "질문 (앞뒤 공백을 지운 뒤 1~500자)",
             "example" : "주문 저장은 어디서 트랜잭션을 거나요?",
             "type" : "string"
+          },
+          "room" : {
+            "description" : "질문을 보낸 방 (FR-1c AC28). 없으면 context.room, 둘 다 없으면 예전 질문처럼 다룬다",
+            "enum" : [ "OVERVIEW", "MAP", "LEARN", "TALK" ],
+            "type" : [ "string", "null" ]
           },
           "startLine" : {
             "description" : "붙인 줄 범위 시작 (fileId가 있을 때만, 1부터)",
@@ -2121,33 +2134,49 @@
         "type" : "object"
       },
       "Citation" : {
-        "description" : "답의 출처 (파일:줄 범위)",
+        "description" : "답의 출처 (코드는 파일:줄 범위, 그 밖은 카드·NCS·내 기록)",
         "properties" : {
+          "conceptId" : {
+            "description" : "개념 카드 ID (CARD만)",
+            "example" : 15,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
           "endLine" : {
-            "description" : "끝 줄 (포함)",
+            "description" : "끝 줄 (CODE만, 포함)",
             "example" : 55,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "fileId" : {
-            "description" : "파일 ID",
+            "description" : "파일 ID (CODE만)",
             "example" : 4120,
             "format" : "int64",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
-          "path" : {
-            "description" : "경로 (파일을 넣고 빼도 남는 정본)",
-            "example" : "src/main/java/com/shop/order/OrderService.java",
+          "kind" : {
+            "description" : "출처 종류 (FR-1c)",
+            "enum" : [ "CODE", "CARD", "NCS", "RECORD" ],
             "type" : "string"
           },
+          "path" : {
+            "description" : "경로 (CODE만. 파일을 넣고 빼도 남는 정본)",
+            "example" : "src/main/java/com/shop/order/OrderService.java",
+            "type" : [ "string", "null" ]
+          },
+          "ref" : {
+            "description" : "보여 줄 이름 (CARD 카드 이름·NCS 능력단위 이름·RECORD 기록 요약. CODE는 null)",
+            "example" : "트랜잭션",
+            "type" : [ "string", "null" ]
+          },
           "startLine" : {
-            "description" : "시작 줄 (1부터)",
+            "description" : "시작 줄 (CODE만, 1부터)",
             "example" : 41,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "endLine", "fileId", "path", "startLine" ],
+        "required" : [ "kind" ],
         "type" : "object"
       },
       "CodeConversationSummary" : {
@@ -2195,6 +2224,14 @@
             },
             "type" : "array"
           },
+          "context" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/QaContext"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "질문에 붙은 서랍 맥락 (FR-1c AC28). 예전 질문은 null"
+          },
           "conversationId" : {
             "description" : "대화 ID (= 그 대화 첫 질문 ID). 이어 물을 때 요청의 conversationId로 보낸다 (WP-15)",
             "example" : 77,
@@ -2227,6 +2264,11 @@
             "description" : "질문",
             "example" : "주문 저장은 어디서 트랜잭션을 거나요?",
             "type" : "string"
+          },
+          "room" : {
+            "description" : "질문을 보낸 방 (FR-1c AC28). 예전 질문은 null",
+            "enum" : [ "OVERVIEW", "MAP", "LEARN", "TALK" ],
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "answer", "citations", "conversationId", "createdAt", "found", "id", "question" ],
@@ -10240,6 +10282,64 @@
           }
         },
         "required" : [ "id", "nickname" ],
+        "type" : "object"
+      },
+      "QaContext" : {
+        "description" : "서랍 맥락 (지금 방·고른 파일·줄·노드·흐름 단계·문항·개념)",
+        "properties" : {
+          "conceptId" : {
+            "description" : "서랍에 연 개념 카드 ID",
+            "example" : 15,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "endLine" : {
+            "description" : "고른 줄 끝 (포함)",
+            "example" : 60,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "fileId" : {
+            "description" : "지도에서 고른 파일 ID",
+            "example" : 4120,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "flowUnitId" : {
+            "description" : "배우기 방 지금 흐름 단원 ID",
+            "example" : 12,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "nodeId" : {
+            "description" : "지도 노드 (모듈·층·API)",
+            "example" : "module:order",
+            "type" : [ "string", "null" ]
+          },
+          "quizQuestionId" : {
+            "description" : "배우기 방에서 풀고 있는 문항 ID",
+            "example" : 301,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "room" : {
+            "description" : "지금 방",
+            "enum" : [ "OVERVIEW", "MAP", "LEARN", "TALK" ],
+            "type" : [ "string", "null" ]
+          },
+          "startLine" : {
+            "description" : "고른 줄 시작 (1부터)",
+            "example" : 42,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "stepOrder" : {
+            "description" : "흐름 단원의 지금 단계 order (1부터)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
         "type" : "object"
       },
       "Question" : {

@@ -47,7 +47,9 @@ public class CodeChunkDocumentRetriever implements DocumentRetriever {
         long userId = (Long) ctx.get(QaChat.USER_ID);
         boolean selectedOnly = Boolean.TRUE.equals(ctx.get(QaChat.SELECTED_ONLY));
         String presetKey = (String) ctx.get(QaChat.PRESET_KEY);
-        CodeChunk pinned = (CodeChunk) ctx.get(QaChat.PINNED);
+        @SuppressWarnings("unchecked")
+        List<CodeChunk> pinned =
+                ctx.get(QaChat.PINNED) instanceof List<?> list ? (List<CodeChunk>) list : List.of();
 
         String previous = QaChat.previousQuestion(query.history());
         String search = previous == null ? query.text() : query.text() + "\n" + previous;
@@ -58,14 +60,14 @@ public class CodeChunkDocumentRetriever implements DocumentRetriever {
                 .toList();
     }
 
-    /** 붙인 조각(AC27)을 맨 앞에, 나머지는 키워드 상위 40조각을 임베딩으로 다시 줄 세운 순서. */
+    /** 붙인 조각(AC27, FR-1c AC28 맥락 파일·흐름 단계)을 맨 앞에, 나머지는 키워드 상위 40조각을 임베딩으로 다시 줄 세운 순서. */
     private List<CodeChunk> candidates(
             long userId,
             long analysisId,
             boolean selectedOnly,
             String search,
             String presetKey,
-            CodeChunk pinned) {
+            List<CodeChunk> pinned) {
         Set<String> terms = ChunkRetriever.terms(search, presetKey);
         List<CodeChunk> ranked = List.of();
         if (embeddings.embedReady(analysisId)) {
@@ -95,10 +97,9 @@ public class CodeChunkDocumentRetriever implements DocumentRetriever {
                             userId,
                             analysisId);
         }
-        List<CodeChunk> out = new ArrayList<>();
-        if (pinned != null) out.add(pinned);
+        List<CodeChunk> out = new ArrayList<>(pinned);
         for (CodeChunk c : ranked) {
-            if (pinned == null || !c.sameRange(pinned)) out.add(c);
+            if (pinned.stream().noneMatch(c::sameRange)) out.add(c);
         }
         if (out.isEmpty() && overviewType(search, presetKey)) {
             // AU-1 AC14: 개요형 질문은 검색 근거가 비어도 진입점·선별 파일 앞부분을 근거로 넣는다

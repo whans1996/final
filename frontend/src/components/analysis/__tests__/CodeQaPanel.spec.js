@@ -6,9 +6,13 @@ import CodeQaPanel from '@/components/analysis/CodeQaPanel.vue'
 import * as analysesApi from '@/api/analyses'
 import { fetchAiUsage } from '@/api/aiUsage'
 import { apiError } from '@/views/__tests__/viewTestUtils'
+import * as reviewPlansApi from '@/api/reviewPlans'
+import * as conceptsApi from '@/api/concepts'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/aiUsage', () => ({ fetchAiUsage: vi.fn() }))
+vi.mock('@/api/reviewPlans')
+vi.mock('@/api/concepts')
 
 function usage(remaining = 18) {
   return {
@@ -684,5 +688,93 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     expect(wrapper.find('[data-role="embedding-notice"]').text()).toContain('Google Gemini')
     // UX-7 AC27: 입문자에게 낯선 "임베딩"은 쓰지 않는다
     expect(wrapper.find('[data-role="embedding-notice"]').text()).not.toContain('임베딩')
+  })
+
+  it('FR-1c AC37 서랍 맥락이면 방 이름과 맥락 칩을 보이고 room·context를 보내며 칩을 지우면 맥락 없이 묻는다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue({ id: 9, path: 'src/auth/AuthService.java' })
+    analysesApi.askQuestion.mockResolvedValue(answered)
+    const context = { room: 'MAP', fileId: 9, startLine: 42, endLine: 60, nodeId: 'module:auth' }
+    const wrapper = await mountPanel({ context })
+
+    expect(wrapper.find('[data-room]').text()).toContain('지도 방에서 묻기')
+    expect(wrapper.find('[data-context-chip]').text()).toContain('지도 · AuthService.java:L42-L60')
+    await type(wrapper, '여기서 무엇을 검사하나요?')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion).toHaveBeenLastCalledWith(42, {
+      question: '여기서 무엇을 검사하나요?',
+      presetKey: null,
+      room: 'MAP',
+      context,
+    })
+
+    await wrapper.find('[data-action="clear-context"]').trigger('click')
+    expect(wrapper.find('[data-context-chip]').exists()).toBe(false)
+    await type(wrapper, '그럼 전체 구조는요?')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion.mock.lastCall[1]).toEqual({
+      question: '그럼 전체 구조는요?',
+      presetKey: null,
+      room: 'MAP',
+    })
+
+    // 서랍이 새 맥락을 넘기면 칩이 다시 붙는다
+    await wrapper.setProps({
+      context: { room: 'LEARN', flowUnitId: 3, stepOrder: 2, quizQuestionId: 5 },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip]').text()).toContain('배우기 · 흐름 2단계 · 푸는 문항')
+  })
+
+  it('FR-1c AC29 출처는 종류별로: 코드만 번호, 카드는 카드 화면 링크, NCS·기록은 이름표', async () => {
+    analysesApi.fetchConversation.mockResolvedValue([
+      {
+        ...answered,
+        conversationId: 70,
+        citations: [
+          { ...answered.citations[0], kind: 'CODE' },
+          { kind: 'CARD', conceptId: 15, ref: '트랜잭션' },
+          { kind: 'NCS', ref: '데이터베이스 구현' },
+          { kind: 'RECORD', ref: '내 학습 기록: 틀린 문항 1개' },
+        ],
+      },
+    ])
+    const wrapper = await mountPanel({ conversationId: 70 })
+
+    const code = wrapper.findAll('[data-action="open-citation"]')
+    expect(code).toHaveLength(1)
+    expect(code[0].text()).toContain('[1]')
+    expect(wrapper.find('[data-kind="CARD"] a').attributes('href')).toBe('/concepts/15')
+    expect(wrapper.find('[data-kind="NCS"]').text()).toBe('NCS · 데이터베이스 구현')
+    expect(wrapper.find('[data-kind="RECORD"]').text()).toContain('틀린 문항 1개')
+  })
+
+  it('FR-1c AC35·AC36 카드 출처가 있으면 복습에 넣고, 카드 내 메모 뒤에 질문·답 요약을 붙인다', async () => {
+    analysesApi.fetchConversation.mockResolvedValue([
+      {
+        ...answered,
+        conversationId: 70,
+        citations: [{ kind: 'CARD', conceptId: 15, ref: '트랜잭션' }],
+      },
+    ])
+    reviewPlansApi.bulkAddReviewPlans.mockResolvedValue({
+      results: [{ conceptId: 15, action: 'ADDED', planDate: '2026-12-22' }],
+    })
+    conceptsApi.fetchConceptNote.mockResolvedValue({ content: '내 메모', updatedAt: null })
+    conceptsApi.saveConceptNote.mockResolvedValue({ content: 'x', updatedAt: 'y' })
+    const wrapper = await mountPanel({ conversationId: 70 })
+
+    await wrapper.find('[data-action="add-review"]').trigger('click')
+    await flushPromises()
+    expect(reviewPlansApi.bulkAddReviewPlans).toHaveBeenCalledWith([15])
+    expect(wrapper.text()).toContain('복습에 1장 넣었어요.')
+
+    await wrapper.find('[data-action="save-note"]').trigger('click')
+    await flushPromises()
+    const [id, content] = conceptsApi.saveConceptNote.mock.lastCall
+    expect(id).toBe(15)
+    expect(
+      content.startsWith('내 메모\n\n[AI에게 물은 것] 주문 저장은 어디서 트랜잭션을 거나요?'),
+    ).toBe(true)
+    expect(wrapper.text()).toContain('카드 내 메모에 저장했어요.')
   })
 })

@@ -1,0 +1,31 @@
+package com.vibenote.analysis.qa;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+
+/** FR-1c AC34 응답 검사 규칙 (LLM 없음). */
+class CoachAnswerGuardTest {
+
+    final QaQuiz quiz =
+            new QaQuiz(
+                    1L,
+                    "역할은?",
+                    "[\"저장과 재고 차감을 한 트랜잭션으로 묶어 함께 되돌린다\", \"로그만 남긴다\"]",
+                    0,
+                    "실패하면 저장 전체를 롤백한다는 뜻이에요");
+
+    @Test
+    void FR1c_AC34_정답_보기와_15자_이상_이어서_겹치면_걸린다_공백_문장부호는_무시() {
+        assertThat(CoachAnswerGuard.leaks("답은 저장과 재고 차감을, 한 트랜잭션으로 묶는 거예요", quiz)).isTrue();
+        assertThat(CoachAnswerGuard.leaks("실패하면 저장 전체를 롤백한다는 뜻이라고 보세요", quiz)).isTrue();
+    }
+
+    @Test
+    void FR1c_AC34_짧게_겹치거나_문항이_없으면_통과() {
+        assertThat(CoachAnswerGuard.leaks("트랜잭션이 무엇을 묶는지 보세요", quiz)).isFalse();
+        assertThat(CoachAnswerGuard.leaks("저장과 재고 차감", null)).isFalse();
+        assertThat(new QaQuiz(2L, "q", "[\"짧음\"]", 0, null).answerText()).isEqualTo("짧음");
+        assertThat(quiz.prompt()).contains("1) 저장과", "2) 로그만").doesNotContain("롤백한다는");
+    }
+}

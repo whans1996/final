@@ -13,6 +13,7 @@ import com.vibenote.common.page.PageResponse;
 import com.vibenote.llm.LlmBudgetExceededException;
 import com.vibenote.llm.LlmChatModel;
 import com.vibenote.llm.LlmStage;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,16 +48,19 @@ public class CodeQuestionService {
     private final CodeQuestionMapper mapper;
     private final CodeQuestionSaveService saveService;
     private final ChatClient chatClient;
+    private final ConceptCardRetriever cardRetriever;
 
     public CodeQuestionService(
             AnalysisService analysisService,
             CodeQuestionMapper mapper,
             CodeQuestionSaveService saveService,
-            @Qualifier("qaChatClient") ChatClient chatClient) {
+            @Qualifier("qaChatClient") ChatClient chatClient,
+            ConceptCardRetriever cardRetriever) {
         this.analysisService = analysisService;
         this.mapper = mapper;
         this.saveService = saveService;
         this.chatClient = chatClient;
+        this.cardRetriever = cardRetriever;
     }
 
     /**
@@ -69,24 +73,34 @@ public class CodeQuestionService {
         long userId = viewer.userId();
         String question = validQuestion(request.question());
         String presetKey = validPreset(request.presetKey());
-        validLines(request);
+        QaContext context = request.context() == null ? null : request.context().normalized();
+        QaRoom room =
+                request.room() != null ? request.room() : context == null ? null : context.room();
+        // FR-1c AC28: 요청에 붙인 파일이 없으면 서랍 맥락의 파일·줄을 붙인 파일로 다룬다
+        boolean fromContext =
+                request.fileId() == null && context != null && context.fileId() != null;
+        Long fileId = fromContext ? context.fileId() : request.fileId();
+        Integer startLine = fromContext ? context.startLine() : request.startLine();
+        Integer endLine = fromContext ? context.endLine() : request.endLine();
+        validLines(fileId, startLine, endLine);
 
         Analysis analysis = analysisService.checkViewable(viewer, analysisId);
         if (analysis.getStatus() != AnalysisStatus.DONE) {
             throw new BusinessException(ErrorCode.ANALYSIS_031);
         }
         boolean selectedOnly = !viewer.isOwnerOf(analysis.getUserId());
-        CodeChunk pinned = null;
-        if (request.fileId() != null) {
+        List<CodeChunk> pinned = new ArrayList<>();
+        if (fileId != null) {
             QaFile file =
-                    mapper.findFile(analysisId, request.fileId(), selectedOnly)
+                    mapper.findFile(analysisId, fileId, selectedOnly)
                             .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
-            if (request.endLine() != null && request.endLine() > ChunkRetriever.lineCount(file)) {
+            if (endLine != null && endLine > ChunkRetriever.lineCount(file)) {
                 throw new BusinessException(
                         ErrorCode.COMMON_400, Map.of("endLine", "파일 줄 수를 넘었습니다."));
             }
-            pinned = ChunkRetriever.pin(file, request.startLine(), request.endLine());
+            addPin(pinned, ChunkRetriever.pin(file, startLine, endLine));
         }
+        addPin(pinned, stepChunk(analysisId, context, selectedOnly));
 
         CodeQuestion q =
                 saveService.begin(
@@ -94,13 +108,28 @@ public class CodeQuestionService {
                         analysisId,
                         question,
                         presetKey,
-                        request.fileId(),
-                        request.startLine(),
-                        request.endLine(),
+                        fileId,
+                        startLine,
+                        endLine,
+                        room,
+                        context,
                         request.conversationId());
 
         try {
-            ChatClientResponse response = call(analysis, q, selectedOnly, presetKey, pinned);
+            // FR-1c AC29·AC30: 카드·NCS·본인 학습 기록 (LLM 없음)
+            ConceptCardRetriever.Knowledge knowledge =
+                    cardRetriever.find(
+                            analysisId,
+                            userId,
+                            question,
+                            context == null ? null : context.conceptId());
+            // FR-1c AC33: 배우기 방에서 이 분석의 문항을 풀고 있으면 정답 대신 힌트·되묻기
+            QaQuiz quiz =
+                    room == QaRoom.LEARN && context != null && context.quizQuestionId() != null
+                            ? mapper.findQuiz(analysisId, context.quizQuestionId()).orElse(null)
+                            : null;
+            ChatClientResponse response =
+                    call(analysis, q, selectedOnly, presetKey, pinned, knowledge, quiz);
             List<CodeChunk> prompted = QaChat.prompted(response.context());
             if (prompted.isEmpty()) {
                 // AC22·AC7: 후보가 없으면 advisor가 LLM을 부르지 않았다
@@ -109,8 +138,8 @@ public class CodeQuestionService {
             if (!(response.context().get(QaChat.ANSWER) instanceof QaAnswer answer)) {
                 throw new BusinessException(ErrorCode.QA_502);
             }
-            // 출처는 이번 턴에 넣은 조각 기준 (AC10)
-            return done(q, answer.resolve(prompted));
+            // 출처는 이번 턴에 넣은 조각 기준 (AC10), 근거를 찾았으면 카드·NCS·기록 출처를 뒤에 붙인다 (FR-1c AC29)
+            return done(q, withKnowledge(answer.resolve(prompted), knowledge));
         } catch (RuntimeException e) {
             // LLM 실패(QA_502·LLM_001)도, 답을 받은 뒤 검증·저장 실패도 접수한 횟수를 돌려준다 (AC25·AC28)
             saveService.fail(q.getId());
@@ -127,7 +156,9 @@ public class CodeQuestionService {
             CodeQuestion q,
             boolean selectedOnly,
             String presetKey,
-            CodeChunk pinned) {
+            List<CodeChunk> pinned,
+            ConceptCardRetriever.Knowledge knowledge,
+            QaQuiz quiz) {
         Map<String, Object> params = new HashMap<>();
         params.put(ChatMemory.CONVERSATION_ID, String.valueOf(q.getThreadId()));
         params.put(QaChat.ANALYSIS_ID, analysis.getId());
@@ -136,7 +167,10 @@ public class CodeQuestionService {
         params.put(QaChat.TITLE, title(analysis));
         params.put(QaChat.LEVEL, level(analysis));
         if (presetKey != null) params.put(QaChat.PRESET_KEY, presetKey);
-        if (pinned != null) params.put(QaChat.PINNED, pinned);
+        params.put(QaChat.CARDS, ConceptCardRetriever.cardsPrompt(knowledge));
+        params.put(QaChat.RECORD, ConceptCardRetriever.recordPrompt(knowledge));
+        if (quiz != null) params.put(QaChat.COACH, quiz);
+        if (!pinned.isEmpty()) params.put(QaChat.PINNED, List.copyOf(pinned));
         try {
             return chatClient
                     .prompt()
@@ -145,7 +179,9 @@ public class CodeQuestionService {
                                     u.text(q.getQuestion())
                                             .metadata(
                                                     LlmChatModel.metadata(
-                                                            LlmStage.QA,
+                                                            quiz == null
+                                                                    ? LlmStage.QA
+                                                                    : LlmStage.QA_COACH,
                                                             level(analysis),
                                                             q.getUserId(),
                                                             analysis.getId())))
@@ -260,12 +296,51 @@ public class CodeQuestionService {
         return presetKey;
     }
 
+    /**
+     * 서랍 맥락의 흐름 단계 근거 조각 (FR-1c AC28). 단원·단계·파일이 없거나 볼 수 없거나 줄이 파일 밖이면 건너뛴다 (단원은 다시 만들어질 수 있고 맥락은
+     * 참고용이다).
+     */
+    private CodeChunk stepChunk(long analysisId, QaContext context, boolean selectedOnly) {
+        if (context == null || context.flowUnitId() == null) return null;
+        int order = context.stepOrder() == null ? 1 : context.stepOrder();
+        return mapper.findStepRange(analysisId, context.flowUnitId(), order)
+                .flatMap(
+                        step ->
+                                mapper.findFile(analysisId, step.fileId(), selectedOnly)
+                                        .filter(
+                                                f ->
+                                                        step.startLine() == null
+                                                                || step.startLine() >= 1
+                                                                        && step.startLine()
+                                                                                <= ChunkRetriever
+                                                                                        .lineCount(
+                                                                                                f))
+                                        .map(
+                                                f ->
+                                                        ChunkRetriever.pin(
+                                                                f,
+                                                                step.startLine(),
+                                                                step.endLine())))
+                .orElse(null);
+    }
+
+    private static QaAnswer.Resolved withKnowledge(
+            QaAnswer.Resolved resolved, ConceptCardRetriever.Knowledge knowledge) {
+        if (!resolved.found()) return resolved;
+        List<Citation> citations = new ArrayList<>(resolved.citations());
+        citations.addAll(knowledge.citations());
+        return new QaAnswer.Resolved(true, resolved.answer(), citations);
+    }
+
+    /** 같은 범위 조각은 한 번만 (맥락 파일·줄과 흐름 단계가 같은 곳을 가리킬 때). */
+    private static void addPin(List<CodeChunk> pinned, CodeChunk chunk) {
+        if (chunk != null && pinned.stream().noneMatch(chunk::sameRange)) pinned.add(chunk);
+    }
+
     /** 줄 범위는 fileId와 함께, 1 이상, 시작 ≤ 끝 (AC27). 파일 끝을 넘는지는 파일을 읽은 뒤 본다. */
-    private static void validLines(AskQuestionRequest request) {
-        Integer start = request.startLine();
-        Integer end = request.endLine();
+    private static void validLines(Long fileId, Integer start, Integer end) {
         if (start == null && end == null) return;
-        if (request.fileId() == null || start == null || end == null || start < 1 || end < start) {
+        if (fileId == null || start == null || end == null || start < 1 || end < start) {
             throw new BusinessException(
                     ErrorCode.COMMON_400, Map.of("startLine", "줄 범위가 올바르지 않습니다."));
         }

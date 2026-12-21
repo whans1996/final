@@ -25,6 +25,24 @@ public interface CodeQuestionMapper {
     List<QaFile> findAllFiles(
             @Param("analysisId") long analysisId, @Param("selectedOnly") boolean selectedOnly);
 
+    /** 이 분석에 연결된 개념 카드(숨김 제외)와 서랍에 연 카드 (FR-1c AC29). 카드마다 연결된 NCS 능력단위 이름을 함께 읽는다. */
+    List<QaCard> findCards(
+            @Param("analysisId") long analysisId, @Param("conceptId") Long conceptId);
+
+    /** 이 분석에서 그 회원의 최근 틀린 문항(최대 3)과 설명 통과 흐름(최대 5) (FR-1c AC30). 본인 것만. */
+    List<QaRecordRow> findRecord(
+            @Param("analysisId") long analysisId, @Param("userId") long userId);
+
+    /** 이 분석 퀴즈의 숨기지 않은 문항 (FR-1c AC33). 다른 분석의 문항이면 빈 값. */
+    Optional<QaQuiz> findQuiz(
+            @Param("analysisId") long analysisId, @Param("questionId") long questionId);
+
+    /** 같은 분석 흐름 단원의 그 단계 근거 파일·줄 (FR-1c AC28). 단원·단계가 없으면 빈 값. */
+    Optional<StepRange> findStepRange(
+            @Param("analysisId") long analysisId,
+            @Param("flowUnitId") long flowUnitId,
+            @Param("stepOrder") int stepOrder);
+
     /** 분석의 파일 하나. selectedOnly면 선정 파일일 때만 (AC27). */
     Optional<QaFile> findFile(
             @Param("analysisId") long analysisId,

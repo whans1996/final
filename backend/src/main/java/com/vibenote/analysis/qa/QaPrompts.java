@@ -15,6 +15,11 @@ final class QaPrompts {
     private QaPrompts() {}
 
     static String chunks(List<CodeChunk> chunks) {
+        return chunks(chunks, false);
+    }
+
+    /** 코치 프롬프트(FR-1c AC33)는 출처를 파일 번호로 받으므로 머리에 {@code file=<id>}를 더한다. */
+    static String chunks(List<CodeChunk> chunks, boolean withFileId) {
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < chunks.size(); i++) {
             CodeChunk c = chunks.get(i);
@@ -23,6 +28,7 @@ final class QaPrompts {
                     .append(no)
                     .append(" path=")
                     .append(ExplainPrompts.escapeDelimiters(c.path().replace('\n', ' ')))
+                    .append(withFileId ? " file=" + c.fileId() : "")
                     .append(" lines=")
                     .append(c.startLine())
                     .append('-')

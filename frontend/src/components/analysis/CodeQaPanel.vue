@@ -7,6 +7,8 @@
 // 미리 정한 질문 버튼은 입력창만 채우고(바로 보내지 않음) 보낼 때 presetKey를 함께 보낸다 (학습설계 10.1 "버튼 자리만").
 // 파일 탭 "이 줄에 대해 묻기"로 들어오면 attach(파일·줄 범위)가 입력창 위에 칩으로 붙고, ✕를 누르면 clear-attach로 알린다.
 // 주인이 아니면 서버가 선정 파일만 근거로 쓰므로 그 안내를 보인다.
+// FR-1c AC37: 방 옆 서랍이 넘기는 맥락(context, FR-1 0.2절)을 입력창 위에 방 이름 + 맥락 칩("지도 · AuthService.java:42-60")으로 보이고
+// 보낼 때 room·context를 함께 보낸다. 칩의 ✕를 누르면 그 맥락 없이 묻는다(맥락이 바뀌면 다시 붙는다). 출처는 종류별로 CodeQaCitations가 그린다.
 import { computed, onMounted, ref, watch } from 'vue'
 import {
   askQuestion,
@@ -22,8 +24,8 @@ import { formatLines, lineLabel } from '@/utils/interviewFormat'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
-import FilePath from '@/components/analysis/FilePath.vue'
 import CodeQaThreadList from '@/components/analysis/CodeQaThreadList.vue'
+import CodeQaCitations from '@/components/analysis/CodeQaCitations.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 
 const props = defineProps({
@@ -34,6 +36,11 @@ const props = defineProps({
   attach: { type: Object, default: null },
   /** 고른 대화 id (?conversation=). null이면 새 대화 (WP-15 AC15) */
   conversationId: { type: Number, default: null },
+  /**
+   * 서랍 맥락 (FR-1 0.2절 drawerContext, FR-1c AC37). { room: 'OVERVIEW'|'MAP'|'LEARN'|'TALK', fileId, startLine, endLine,
+   * nodeId, flowUnitId, stepOrder, quizQuestionId, conceptId } 또는 null
+   */
+  context: { type: Object, default: null },
 })
 const emit = defineEmits(['select-file', 'clear-attach', 'select-conversation'])
 
@@ -86,6 +93,29 @@ const turnsError = ref('')
 /** 지금 turns가 어느 대화 것인지. 보낸 뒤 고른 대화를 바꿀 때 다시 불러오지 않으려고 둔다 */
 const shown = ref(null)
 const attachPath = ref('')
+/** 맥락 칩의 파일 경로 (맥락에는 fileId만 있다) */
+const contextPath = ref('')
+/** 칩 ✕로 맥락을 뺐는지. 서랍이 새 맥락을 넘기면 다시 붙인다 */
+const contextCleared = ref(false)
+
+const ROOM_LABEL = { OVERVIEW: '한눈에', MAP: '지도', LEARN: '배우기', TALK: '말하기' }
+const roomLabel = computed(() => ROOM_LABEL[props.context?.room] ?? null)
+/** 맥락 칩에 보일 것 (파일·줄 > 흐름 단계 > 노드 순으로 하나, 풀고 있는 문항은 덧붙임). 없으면 null */
+const contextChip = computed(() => {
+  const ctx = props.context
+  if (!ctx || contextCleared.value) return null
+  const parts = []
+  if (ctx.fileId != null) {
+    const name = contextPath.value ? contextPath.value.split('/').pop() : `파일 ${ctx.fileId}`
+    parts.push(ctx.startLine != null ? `${name}:${lineLabel(ctx)}` : name)
+  } else if (ctx.flowUnitId != null) {
+    parts.push(ctx.stepOrder != null ? `흐름 ${ctx.stepOrder}단계` : '흐름')
+  } else if (ctx.nodeId) {
+    parts.push(ctx.nodeId)
+  }
+  if (ctx.quizQuestionId != null) parts.push('푸는 문항')
+  return parts.length ? parts.join(' · ') : null
+})
 const deleting = ref(null)
 const deleteBusy = ref(false)
 const threadsRequest = useLatestRequest()
@@ -277,6 +307,8 @@ async function send() {
     body.startLine = props.attach.startLine
     body.endLine = props.attach.endLine
   }
+  if (props.context?.room) body.room = props.context.room
+  if (props.context && !contextCleared.value) body.context = { ...props.context }
   const analysisId = props.analysisId
   const conversationId = props.conversationId
   const listVersion = threadsVersion
@@ -380,10 +412,31 @@ watch(
 watch(() => props.conversationId, loadTurns)
 watch(() => props.attach, loadAttachPath, { deep: true })
 
+async function loadContextPath() {
+  contextPath.value = ''
+  const fileId = props.context?.fileId
+  if (fileId == null) return
+  try {
+    const file = await fetchAnalysisFile(props.analysisId, fileId)
+    if (props.context?.fileId === fileId) contextPath.value = file.path
+  } catch {
+    // 경로를 못 읽어도 맥락은 보낸다
+  }
+}
+watch(
+  () => props.context,
+  () => {
+    contextCleared.value = false
+    loadContextPath()
+  },
+  { deep: true },
+)
+
 onMounted(() => {
   loadThreads()
   loadTurns()
   loadAttachPath()
+  loadContextPath()
 })
 </script>
 
@@ -450,18 +503,7 @@ onMounted(() => {
             >
               {{ item.answer }}
             </p>
-            <ul v-if="item.citations.length" class="m-0 flex list-none flex-wrap gap-2 ps-0">
-              <li v-for="(citation, i) in item.citations" :key="i">
-                <button
-                  type="button"
-                  class="rounded-sm border border-border px-2 py-0.5 text-start font-mono text-xs wrap-anywhere hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
-                  data-action="open-citation"
-                  @click="openCitation(citation)"
-                >
-                  [{{ i + 1 }}] <FilePath :path="citation.path" />:{{ lineLabel(citation) }}
-                </button>
-              </li>
-            </ul>
+            <CodeQaCitations :turn="item" @open-code="openCitation" />
           </div>
         </li>
         <li v-if="showPending" class="flex flex-col gap-2" data-pending>
@@ -487,6 +529,29 @@ onMounted(() => {
             {{ preset.text }}
           </button>
         </div>
+        <p
+          v-if="roomLabel"
+          class="m-0 flex flex-wrap items-center gap-1 self-start text-xs text-text-muted"
+          data-context
+        >
+          <span data-room>{{ roomLabel }} 방에서 묻기</span>
+          <span
+            v-if="contextChip"
+            class="flex items-center gap-1 rounded-sm bg-primary-soft px-2 py-1 font-mono text-text"
+            data-context-chip
+          >
+            {{ roomLabel }} · {{ contextChip }}
+            <button
+              type="button"
+              class="ms-1 rounded-sm px-1 hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary"
+              aria-label="맥락 빼고 묻기"
+              data-action="clear-context"
+              @click="contextCleared = true"
+            >
+              ✕
+            </button>
+          </span>
+        </p>
         <p
           v-if="attach"
           class="m-0 flex items-center gap-1 self-start rounded-sm bg-primary-soft px-2 py-1 font-mono text-xs"
