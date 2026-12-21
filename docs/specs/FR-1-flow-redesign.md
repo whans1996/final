@@ -280,7 +280,7 @@ drawerContext = {
 | FR-1b | 기존 `GET /api/analyses/{id}/flow-units`·`/{unitId}` | 공개 샘플 분석이면 비회원 허용 (읽음·설명·만들기는 회원만) |
 | FR-1c | 기존 `POST /api/analyses/{id}/questions` | 요청에 `room`(enum)·`context`(0.2절 객체) 추가, 응답 출처에 `kind`·`conceptId` 추가 (기존 필드 유지) |
 | FR-1d | `POST /api/analyses/{id}/flow-units/custom` | `{fileIds: [int] (1~5)}` 또는 `{modulePath: str}` → 202 `{unitId, status}` |
-| FR-1d | 기존 흐름 단원 응답 | `source: "ROUTE" \| "CUSTOM"` 추가 |
+| FR-1d | 기존 흐름 단원 응답 | `source: "ROUTE" \| "CUSTOM"`·`status: "PENDING" \| "DONE" \| "FAILED"`(선택 단원 생성 상태, 목록은 FAILED를 뺀다) 추가. 화면은 상세를 2초마다 불러 PENDING을 기다린다. 선택 단원은 `method: "CUSTOM"`, `path` = 모듈 경로나 첫 파일 경로, 번호 101부터 |
 | FR-1e | `POST /api/interview-questions/{questionId}/transcriptions` | multipart `audio` → `{text, durationSeconds}` |
 | FR-1e | 기존 `POST /api/interview-questions/{questionId}/answers` | 요청에 `source: TEXT\|VOICE`, `delivery {syllablesPerMinute, longPauses, fillers}` 추가. 답변 응답에 `claims[]`(판정·줄)·`rubric {evidence, why, tradeoff, delivery, total}`·`followUp` |
 | FR-1f | `POST /api/cover-letters/{id}/interview-questions` | 202, 질문 3개 생성 |
@@ -295,7 +295,7 @@ drawerContext = {
 |---|---|
 | FR-1b | `user_onboarding(user_id PK, welcome_done_at, has_project, coach_seen JSON)` |
 | FR-1c | `code_questions`에 `room VARCHAR(16) NULL`, `context JSON NULL` (출처 `kind`는 기존 citations JSON 안) |
-| FR-1d | `analysis_flow_units`에 `source VARCHAR(8) NOT NULL DEFAULT 'ROUTE'`, `created_by BIGINT NULL` |
+| FR-1d | `analysis_flow_units`에 `source VARCHAR(8) NOT NULL DEFAULT 'ROUTE'`, `status VARCHAR(10) NOT NULL DEFAULT 'DONE'`(접수 즉시 `unitId`를 주려고 행을 PENDING으로 먼저 만든다), `created_by BIGINT NULL`(users FK SET NULL) — V78. FLOWS를 다시 돌려도 CUSTOM 단원은 남는다 |
 | FR-1e | `interview_answers`에 `source VARCHAR(8) NOT NULL DEFAULT 'TEXT'`, `claims JSON NULL`, `rubric JSON NULL`, `delivery JSON NULL` (음성 원본 칼럼 없음) |
 | FR-1f | `interview_questions`에 `cover_letter_id BIGINT NULL`, `news_items(id, source, url UNIQUE, title, excerpt, published_at, concept_keys JSON, created_at)` |
 | FR-1g | 없음 (집계 조회만) |
@@ -356,3 +356,9 @@ drawerContext = {
   - 대기 화면 예측(AC8)은 API가 이미 채워져 답이 보이면 새로 묻지 않는다 (이미 고른 예측은 남긴다).
   - 서랍을 닫으면 포커스가 연 자리(누른 개념 링크, 없으면 길잡이 버튼)로 돌아온다. 640px 미만 아래 시트는 0.2절의 Reka Dialog 대신 같은 `aside`를 아래에 붙여 쓴다 (본문을 막지 않는 보조 패널이라 포커스를 가두지 않는다).
   - 서랍 맥락(0.2절)의 `nodeId`(`?node=`)·`quizQuestionId`(`?question=`)는 FR-1a가 읽기만 하고, 그 쿼리를 다는 쪽은 지도 노드를 고르는 화면(FR-1d 이후)과 배우기 방 문항(FR-1d)이다. 그 전에는 null이다.
+- 12-22 FR-1d 구현 중 정함 (spec 범위 안의 세부):
+  - 모션 끄기(AC43): `useReducedMotion()`이 OS·설정·`?motion=off` 셋 중 하나라도 켜지면 참. 설정은 앱 전체가 함께 보는 값이라 설정 화면에서 바꾸면 열린 화면도 바로 따른다. CSS 움직임(`hl-sweep` 등)은 `<html class="vn-motion-off">`로 OS 동작 줄이기처럼 끝 상태다 (`?motion=off`는 JS 분기만, CSS 클래스는 설정만).
+  - 근거 없는 문항(AC44): 분석 퀴즈는 BE가 준 근거 코드 위치(`evidence`)가, 흐름 확인은 돌아갈 단계(`stepOrder`)가 있어야 보인다. 규칙으로 만든 예측 문항(`PREDICT_NEXT`)은 코드 자체가 근거라 늘 보인다. 빼고 남은 문항만 풀면 `partial`로 제출한다 (`utils/quizGrounding.js`).
+  - 다음 추천(AC41): 추천 순서 = BE 목록 순서(`no`). 내 분석이고 흐름을 고르는 중이 아니면 아직 안 끝난(`nextStage != DONE`) 첫 흐름을 큰 카드로, 목록은 그대로 모두 누를 수 있다.
+  - 축하(AC51): 이 화면에서 보낸 설명이 통과한 그때만. 이미 통과한 결과를 다시 열면 없다.
+  - 선택 단원(AC46) 고르기는 지도 방 파일 보기에서 "지금 파일 담기"로 1~5개(분석별 sessionStorage). 만들면 배우기 방 흐름 목록으로 간다.
