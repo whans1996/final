@@ -4,6 +4,7 @@ import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisStatusCounts;
 import com.vibenote.common.config.ClockConfig;
+import com.vibenote.quiz.QuizFailReason;
 import com.vibenote.quiz.QuizStatus;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -70,6 +71,14 @@ public record AnalysisStatusResponse(
                         example = "READY",
                         nullable = true)
                 QuizStatus quizStatus,
+        @Schema(
+                        description =
+                                "퀴즈 실패 이유 (#559). quizStatus가 FAILED일 때만 값이 있고, 이유를 모르면(중단 등) null."
+                                    + " LLM_UNAVAILABLE AI 서비스 응답 없음, NO_VALID_QUESTIONS 근거를 확인할 수"
+                                    + " 있는 문항 없음, ALL_REJECTED 정답이 하나인지 점검에서 모두 빠짐",
+                        example = "NO_VALID_QUESTIONS",
+                        nullable = true)
+                QuizFailReason quizFailReason,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description =
@@ -149,6 +158,7 @@ public record AnalysisStatusResponse(
                 analysis.getSourceUrl(),
                 analysis.getUpdatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime(),
                 analysis.getQuizStatus(),
+                analysis.getQuizStatus() == QuizStatus.FAILED ? analysis.getQuizFailReason() : null,
                 counts.overviewReady(),
                 counts.selectedFileCount(),
                 counts.explainedFileCount(),

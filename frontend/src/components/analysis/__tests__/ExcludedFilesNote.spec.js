@@ -35,7 +35,7 @@ describe('ExcludedFilesNote (AU-1 AC16)', () => {
     fetchExcludedFiles.mockResolvedValue(DATA)
     const wrapper = mountNote()
     expect(wrapper.find('[data-message="dropped"]').text()).toBe(
-      '상한을 넘어 487개 파일은 제외했어요',
+      '상한을 넘거나 예제·시연 폴더라서 487개 파일은 제외했어요',
     )
     expect(fetchExcludedFiles).not.toHaveBeenCalled()
 

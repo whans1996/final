@@ -45,8 +45,28 @@ class LiveLlmClientsTest {
     void AC13_mock이나_모르는_값은_평가할_수_없다() {
         assertThatThrownBy(() -> LiveLlmClients.single(props("mock", "k", "k")))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("gms, gemini, ollama");
-        assertThatThrownBy(() -> LiveLlmClients.single(props("openai", "k", "k")))
+                .hasMessageContaining("gms, openai, gemini, ollama");
+        assertThatThrownBy(() -> LiveLlmClients.single(props("claude", "k", "k")))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void O1c_openai도_평가할_수_있고_키가_없으면_건너뛴다() {
+        LlmProperties base = props("openai", "", "");
+        LlmProperties withKey =
+                new LlmProperties(
+                        "openai",
+                        base.gms(),
+                        base.gemini(),
+                        base.ollama(),
+                        new LlmProperties.OpenAi(
+                                "k",
+                                LlmProperties.OpenAi.BASE_URL,
+                                "gpt-test",
+                                Map.of(),
+                                Duration.ofSeconds(5),
+                                LlmProperties.Gms.CLIENT_REST));
+        assertThat(LiveLlmClients.single(withKey)).get().isInstanceOf(GmsLlmClient.class);
+        assertThat(LiveLlmClients.single(base)).isEqualTo(Optional.empty());
     }
 }

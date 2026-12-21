@@ -422,6 +422,34 @@ class QuizGeneratorTest {
     }
 
     @Test
+    void 이슈559_문항이_없으면_실패_이유를_돌려준다() {
+        assertThat(
+                        generateChecked(
+                                        new FakeLlmClient()
+                                                .fail(new BusinessException(ErrorCode.LLM_503)))
+                                .failReason())
+                .isEqualTo(QuizFailReason.LLM_UNAVAILABLE);
+        assertThat(
+                        generateChecked(new FakeLlmClient().answer("not json").answer("not json"))
+                                .failReason())
+                .isEqualTo(QuizFailReason.NO_VALID_QUESTIONS);
+        assertThat(
+                        generateChecked(
+                                        new FakeLlmClient()
+                                                .answer(ok())
+                                                .answer(
+                                                        checks(
+                                                                "1:WRONG", "2:WRONG", "3:WRONG",
+                                                                "4:WRONG", "5:WRONG")))
+                                .failReason())
+                .isEqualTo(QuizFailReason.ALL_REJECTED);
+        assertThat(
+                        generateChecked(new FakeLlmClient().answer(ok()).answer(allUnique(5)))
+                                .failReason())
+                .isNull();
+    }
+
+    @Test
     void AC10_min_questions보다_적게_남아도_그대로_돌려준다() {
         FakeLlmClient llm =
                 new FakeLlmClient()

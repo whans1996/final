@@ -14,7 +14,7 @@ public final class LiveLlmClients {
      * 만들 수 있다 (F-27 AC13).
      *
      * @return 키가 필요한 공급자인데 키가 비었으면 empty (러너가 건너뛴다)
-     * @throws IllegalArgumentException {@code gms|gemini|ollama}가 아니면
+     * @throws IllegalArgumentException {@code gms|openai|gemini|ollama}가 아니면
      */
     public static Optional<LlmClient> single(LlmProperties props) {
         String provider = props.provider().trim().toLowerCase(Locale.ROOT);
@@ -27,6 +27,17 @@ public final class LiveLlmClients {
                                             LlmConfig.withTimeout(
                                                     RestClient.builder(), props.gms().timeout()),
                                             props.gms(),
+                                            LlmSchemas.load()));
+            // O-1c(12-14): 서비스 공급자. GMS와 같은 OpenAI 호환 클라이언트에 주소·키만 다르다 (LlmConfig.openai와 같음)
+            case "openai" ->
+                    blank(props.openai().apiKey())
+                            ? Optional.empty()
+                            : Optional.of(
+                                    new GmsLlmClient(
+                                            "OpenAI",
+                                            LlmConfig.withTimeout(
+                                                    RestClient.builder(), props.openai().timeout()),
+                                            props.openai().compatible(),
                                             LlmSchemas.load()));
             case "gemini" ->
                     blank(props.gemini().apiKey())
@@ -41,7 +52,8 @@ public final class LiveLlmClients {
                                     LlmSchemas.load()));
             default ->
                     throw new IllegalArgumentException(
-                            "평가할 공급자(LLM_PROVIDER)는 gms, gemini, ollama 중 하나여야 합니다: " + provider);
+                            "평가할 공급자(LLM_PROVIDER)는 gms, openai, gemini, ollama 중 하나여야 합니다: "
+                                    + provider);
         };
     }
 

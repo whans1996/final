@@ -174,7 +174,7 @@ class ConceptResponseParserTest {
                         """
                         {"concepts": [
                           {"conceptId": 1, "fileNo": 1, "lineHint": "L12"},
-                          {"conceptId": 2, "fileNo": 1, "lineHint": "12-30"},
+                          {"conceptId": 2, "fileNo": 1, "lineHint": "12줄"},
                           {"conceptId": 3, "fileNo": 3, "lineHint": "L5"}
                         ]}
                         """);
@@ -182,6 +182,22 @@ class ConceptResponseParserTest {
         assertThat(result)
                 .extracting(c -> c.fileId() + " " + c.lineHint())
                 .containsExactly("101 L12", "101 null", "103 null");
+    }
+
+    @Test
+    void 이슈558_lineHint는_L이_없거나_물결로_써도_받아_L시작_L끝_꼴로_저장한다() {
+        List<ExtractedConcept> result =
+                parse(
+                        """
+                        {"concepts": [
+                          {"conceptId": 1, "fileNo": 1, "lineHint": "12-30"},
+                          {"conceptId": 2, "fileNo": 2, "lineHint": "l3 ~ L4"}
+                        ]}
+                        """);
+
+        assertThat(result)
+                .extracting(c -> c.fileId() + " " + c.lineHint())
+                .containsExactly("101 L12-L30", "102 L3-L4");
     }
 
     @Test
