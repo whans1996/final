@@ -45,6 +45,8 @@ class UserWithdrawalServiceTest {
         SelfExplanationService selfExplanationService = mock(SelfExplanationService.class);
         CodeQuestionService codeQuestionService = mock(CodeQuestionService.class);
         CareerGoalService careerGoalService = mock(CareerGoalService.class);
+        com.vibenote.user.onboarding.OnboardingService onboardingService =
+                mock(com.vibenote.user.onboarding.OnboardingService.class);
 
         new UserWithdrawalService(
                         userService,
@@ -59,6 +61,7 @@ class UserWithdrawalServiceTest {
                         selfExplanationService,
                         codeQuestionService,
                         careerGoalService,
+                        onboardingService,
                         new DemoProperties(java.util.List.of(), null))
                 .withdraw(1L, "vibe1234");
 
