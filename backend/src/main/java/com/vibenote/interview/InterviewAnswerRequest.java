@@ -23,9 +23,21 @@ public record InterviewAnswerRequest(
                                         + " 함께 쓰지 않는다",
                         example = "1",
                         nullable = true)
-                Integer followUpNo) {
+                Integer followUpNo,
+        @Schema(
+                        description = "답을 쓴 방법 (FR-1e AC60). 음성 답은 받아쓴 글을 고쳐 보낸 것. 빠지면 TEXT",
+                        example = "VOICE",
+                        nullable = true)
+                AnswerSource source,
+        @Schema(description = "음성 답의 전달력 (AC61). source=VOICE일 때만 보낸다", nullable = true)
+                AnswerDelivery delivery) {
 
     public InterviewAnswerRequest(String answer, Long followUpOf, Integer elapsedSeconds) {
         this(answer, followUpOf, elapsedSeconds, null);
+    }
+
+    public InterviewAnswerRequest(
+            String answer, Long followUpOf, Integer elapsedSeconds, Integer followUpNo) {
+        this(answer, followUpOf, elapsedSeconds, followUpNo, null, null);
     }
 }

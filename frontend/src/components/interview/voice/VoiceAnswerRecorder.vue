@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
     >
       <p id="voice-consent-title" class="m-0 text-sm font-semibold">녹음하기 전에 확인해 주세요</p>
       <p class="m-0 text-sm">
-        음성이 받아쓰기를 위해 OpenAI로 보내지고 받아쓴 뒤 바로 지워집니다. 왜이코드 서버에는 음성을
+        음성이 받아쓰기를 위해 OpenAI로 보내지고 받아쓴 뒤 바로 지워져요. 왜이코드 서버에는 음성을
         저장하지 않고, 받아쓴 글만 답으로 남아요.
       </p>
       <div class="flex flex-wrap gap-2">

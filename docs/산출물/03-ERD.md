@@ -436,6 +436,10 @@ erDiagram
         int elapsed_seconds "답을 쓰는 데 걸린 초 0~3600 (V54)"
         int attempt "피드백 실행 번호, 다시 요청마다 +1 (V66 #386)"
         datetime started_at "실행기에서 시작한 시각, 멈춘 작업 감시 기준 (V67 UC-1)"
+        varchar source "TEXT|VOICE 답을 쓴 방법, 음성 원본은 두지 않는다 (V82 FR-1e)"
+        json claims "주장별 코드 대조 판정·근거 줄 (V82 FR-1e, DONE만)"
+        json rubric "근거 일치·왜·트레이드오프·전달력 0~5와 100점 합계 (V82 FR-1e)"
+        json delivery "음성 답의 말 속도·긴 침묵·군말 수 (V82 FR-1e, VOICE만)"
     }
     cover_letter_checks {
         bigint id PK
@@ -856,7 +860,7 @@ erDiagram
 | flow_requests | 실행 흐름 회원 하루 한도(20회) 접수 기록(V61, #458). 흐름을 지워도 남아 "만들기 → 지우기" 반복도 센다. 지금 FAILED인 흐름의 기록은 세지 않는다. 흐름마다 한 행(`flow_id` 유일 키, V62)이고 다시 시도하면 `created_at`을 그때로 옮긴다 | users 1:N | WP-5 (#458) |
 | code_question_usages | 코드 질문 하루 한도(20회) 사용 기록(V58, WP-11 AC25). 질문을 지워도 남아(`question_id` NULL) 분석 삭제로 횟수를 되돌리지 못한다. LLM 실패면 행을 지워 세지 않는다 | users 1:N, code_questions 1:0..1 | WP-11 |
 | code_chunk_embeddings | 코드 조각 임베딩 벡터(V58, WP-11 AC23). 조각 원문 SHA-256과 모델이 키라 같은 내용이면 다른 분석·회원과 함께 쓴다. 원문은 두지 않는다(`file_blobs`에만) | - | WP-11 |
-| interview_answers | 면접 질문에 쓴 내 답과 AI 피드백(V24, I-1b). 질문마다 여러 번 답할 수 있고(최신순으로 보인다), 질문마다 피드백을 만드는 중(PENDING) 답은 하나다. 피드백은 요청 시 비동기 생성이고 DONE이면 등급(GOOD·PARTIAL·WEAK, 짚은 포인트 수·개념 오류로 서버가 정함)과 `feedback` JSON(짚은·빠진 포인트 번호, 개념 오류 0~3개, 보완 방향, 복습 추가 결과)을 둔다. 개념 이름은 저장하지 않고 조회 때 지금 숨김이 아닌 카드만 채운다. 질문을 다시 만들거나 분석을 지우면 FK CASCADE로 함께 지워지고(이미 넣은 복습 계획은 남는다), F-28a 면접 피드백 하루 한도는 `user_id`·`requested_at`(보냄·다시 시도 때 지금 시각, V29)으로 FAILED가 아닌 답을 센다 . 꼬리 질문 답은 원래 답 id(`follow_up_of`, 깊이 1)와 꼬리 질문 글을 두고, 버전은 같은 질문·같은 원래 답 안의 순번으로 조회 때 센다. 타이머를 켜면 걸린 초(`elapsed_seconds`)를 둔다(V54, WP-9 K4·I6) | interview_questions 1:N, users 1:N, 자기 참조 | I-1b, WP-9 |
+| interview_answers | 면접 질문에 쓴 내 답과 AI 피드백(V24, I-1b). 질문마다 여러 번 답할 수 있고(최신순으로 보인다), 질문마다 피드백을 만드는 중(PENDING) 답은 하나다. 피드백은 요청 시 비동기 생성이고 DONE이면 등급(GOOD·PARTIAL·WEAK, 짚은 포인트 수·개념 오류로 서버가 정함)과 `feedback` JSON(짚은·빠진 포인트 번호, 개념 오류 0~3개, 보완 방향, 복습 추가 결과)을 둔다. 개념 이름은 저장하지 않고 조회 때 지금 숨김이 아닌 카드만 채운다. 질문을 다시 만들거나 분석을 지우면 FK CASCADE로 함께 지워지고(이미 넣은 복습 계획은 남는다), F-28a 면접 피드백 하루 한도는 `user_id`·`requested_at`(보냄·다시 시도 때 지금 시각, V29)으로 FAILED가 아닌 답을 센다 . 꼬리 질문 답은 원래 답 id(`follow_up_of`, 깊이 1)와 꼬리 질문 글을 두고, 버전은 같은 질문·같은 원래 답 안의 순번으로 조회 때 센다. 타이머를 켜면 걸린 초(`elapsed_seconds`)를 둔다(V54, WP-9 K4·I6). FR-1e(V82)부터 음성 답이면 `source`=VOICE와 브라우저가 잰 전달력(`delivery`)을 두고, 피드백 뒤 답변 주장을 내 코드와 대조한 판정(`claims`)과 항목 점수(`rubric`)를 함께 저장한다(대조가 실패하면 NULL, 피드백은 DONE) | interview_questions 1:N, users 1:N, 자기 참조 | I-1b, WP-9 |
 | concepts | 개념 카드 (상태 DRAFT/PUBLISHED/HIDDEN, 출처 SEED/AI/ADMIN — ADMIN은 관리자가 직접 만든 카드, V7). AI 초안은 분석의 EXTRACTING 단계가 `DRAFT·AI`로 만들고 예제 코드·출처는 비워 둔다(관리자 검수 F-13에서 채움). `name` UNIQUE라 같은 이름이면 기존 카드를 쓴다. 관리자는 DRAFT만 삭제할 수 있고(연결은 FK CASCADE), 시드 재적용(`R__seed_concepts.sql`)은 내용만 덮어쓰고 상태·`wish_count`·`avg_rating`은 유지한다. 카테고리는 12종(`java·spring·web·security·mybatis·vue·database·javascript·tooling·typescript·react·cs`, K-1. 컬럼은 VARCHAR(50) 그대로이고 애플리케이션이 검사). 수준별 한 줄 요약 `summary_beginner/junior/senior`(VARCHAR(300))와 수준별 본문 `body_beginner/junior/senior`(TEXT)는 모두 NULL 가능(V16): AI 초안은 요약 3개만, 시드·관리자는 둘 다 채울 수 있다. 상세 API는 언제나 3개 `levels`로 준다 | - | F-08~13, K-1 |
 | analysis_concepts | (V69부터 `origin` PIPELINE·EXPANDED: 전체 파일에서 더 찾은 개념) 분석 ↔ 개념 연결과 코드 위치(파일 `file_id`, 줄 `line_hint` 예: L12-L30, 맥락 `context_note`). EXTRACTING 단계(F-08)가 채우고, PK `(analysis_id, concept_id)`라 한 분석에서 개념 하나는 위치 하나다. 분석당 최대 15개. 증분 재분석은 안 바뀐 파일의 기준 연결을 복사하고, 기준에 없던 개념은 `new_in_version` TRUE(V20) | analyses N:M concepts | F-08, F-10, P-1b |
 | concept_reviews | 카드 리뷰(별점 1~5 CHECK, 내용). 회원당 카드 하나에 리뷰 1개(UNIQUE `(concept_id, user_id)`, V2). 쓰고 고치고 지울 때마다 같은 트랜잭션에서 카드 행을 잠그고 `concepts.avg_rating`을 다시 계산한다. 작성자 FK는 RESTRICT(V2)라 탈퇴해도 리뷰가 남는다 | concepts 1:N, users 1:N | F-11 |
@@ -979,6 +983,7 @@ erDiagram
 | V75 | 새 테이블 `user_career_goal` (채용 직무·목표 회사·공고 본문), 기존 `users.desired_job`을 직무로 역매핑해 채움 | UX-7 |
 | V76 | #559(배포 점검 12-20): `analyses.quiz_fail_reason`(퀴즈 생성이 문항 없이 끝난 이유 LLM_UNAVAILABLE·NO_VALID_QUESTIONS·ALL_REJECTED, 다시 만들기를 시작하면 NULL, 중단·감시 실패는 NULL). | F-14 (#559) |
 | V77 | 새 테이블 `analysis_flow_units`(흐름 단원)·`flow_unit_reads`(따라 읽음), `quiz_questions.type`에 `PREDICT_NEXT` + `flow_unit_id`(CASCADE)·`step_order`, `interview_questions.flow_unit_id`(CASCADE)·`step_orders` JSON, `analysis_files.explain_source`(EXPLAIN 해설이면 FULL_RUN), `self_explanations.flow_unit_id`(SET NULL, V70과 같은 이유)·`passed`·인덱스 `(flow_unit_id, user_id, requested_at)`. 그림·`Schema.sql`은 제출 전 다시 만든다 | UX-8a |
+| V82 | `interview_answers`에 `source`(TEXT·VOICE, 기본 TEXT)·`claims`·`rubric`·`delivery` JSON. 음성 원본 열은 없다(받아쓴 글만 `answer`에 남는다) | FR-1e |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 | R | `R__seed_tracks.sql` 개념 카드 트랙 다시 만들기 (`data/seed/tracks.json`에서 생성, 이름순으로 카드·선수 시드 뒤) | UX-7 |

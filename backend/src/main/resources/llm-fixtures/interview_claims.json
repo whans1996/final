@@ -1,6 +1,6 @@
 {
   "claims": [
-    { "text": "(mock) 답변의 첫 번째 주장", "query": "(mock) 첫 번째 주장 검색어" },
-    { "text": "(mock) 답변의 두 번째 주장", "query": "(mock) 두 번째 주장 검색어" }
+    { "text": "(mock) 컨트롤러가 요청을 받아 서비스에 넘긴다", "query": "Controller Service request" },
+    { "text": "(mock) 서비스가 저장소를 불러 데이터를 저장한다", "query": "Service Repository save" }
   ]
 }

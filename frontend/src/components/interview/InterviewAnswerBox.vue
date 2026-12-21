@@ -22,6 +22,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import InterviewAnswerHistory from '@/components/interview/InterviewAnswerHistory.vue'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
+import AnswerMatch from '@/components/interview/AnswerMatch.vue'
 import VoiceAnswerRecorder from '@/components/interview/voice/VoiceAnswerRecorder.vue'
 import { answerStateKey } from '@/components/interview/answerState'
 import {
@@ -42,6 +43,8 @@ const props = defineProps({
   readonly: { type: Boolean, default: false },
   /** NU-2 AC4: 목록 위에 한 번 둔 남은 피드백 줄의 id. 주면 질문마다 줄을 다시 그리지 않고 그 줄을 가리킨다 */
   noteId: { type: String, default: null },
+  /** FR-1e AC54: 대조 근거 칩을 지도 방 그 줄로 잇는다. 없으면 파일:줄 글자만 */
+  analysisId: { type: Number, default: null },
 })
 
 // 이슈 460: 꼬리 답은 꼬리 질문의 포인트로 채점한다. 옛 꼬리 답(followUpKeyPoints null)은 원래 질문 포인트
@@ -454,15 +457,23 @@ onMounted(() => {
           </BaseButton>
         </template>
       </template>
-      <InterviewFeedback
-        v-else-if="latestAnswer.status === 'DONE' && latestAnswer.feedback"
-        :feedback="latestAnswer.feedback"
-        :key-points="keyPointsOf(latestAnswer)"
-        :summary-first="!readonly"
-        :can-follow-up="!readonly && isOriginalAnswer(latestAnswer)"
-        @answer-again="answerAgain"
-        @follow-up="startFollowUp"
-      />
+      <template v-else-if="latestAnswer.status === 'DONE' && latestAnswer.feedback">
+        <InterviewFeedback
+          :feedback="latestAnswer.feedback"
+          :key-points="keyPointsOf(latestAnswer)"
+          :summary-first="!readonly"
+          :can-follow-up="!readonly && isOriginalAnswer(latestAnswer)"
+          @answer-again="answerAgain"
+          @follow-up="startFollowUp"
+        />
+        <!-- FR-1e AC54·AC56·AC57·AC64: 내 말 ↔ 내 코드 대조와 항목 점수 -->
+        <AnswerMatch
+          :answer="latestAnswer"
+          :question="question"
+          :analysis-id="analysisId"
+          :readonly="readonly"
+        />
+      </template>
       <div v-else-if="latestAnswer.status === 'FAILED'" class="flex flex-col items-start gap-2">
         <p class="text-sm text-danger" data-error="failed">{{ latestAnswer.errorMessage }}</p>
         <BaseButton

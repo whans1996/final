@@ -62,7 +62,7 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
     const consent = wrapper.find('[data-voice-consent]')
     expect(consent.exists()).toBe(true)
     expect(consent.text()).toContain(
-      '음성이 받아쓰기를 위해 OpenAI로 보내지고 받아쓴 뒤 바로 지워집니다',
+      '음성이 받아쓰기를 위해 OpenAI로 보내지고 받아쓴 뒤 바로 지워져요',
     )
     expect(getUserMedia).not.toHaveBeenCalled()
 
@@ -136,7 +136,9 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
   it('AC62 받아쓰기 한도·실패는 서버 문구를 보이고 다시 녹음할 수 있다', async () => {
     localStorage.setItem(CONSENT_KEY, '1')
     transcribeAnswer.mockRejectedValue({
-      response: { data: { code: 'SPEECH_429', message: '오늘 음성 받아쓰기 횟수(20회)를 모두 썼습니다.' } },
+      response: {
+        data: { code: 'SPEECH_429', message: '오늘 음성 받아쓰기 횟수(20회)를 모두 썼습니다.' },
+      },
     })
     const wrapper = mountRecorder()
     await wrapper.find('[data-action="voice-start"]').trigger('click')

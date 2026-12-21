@@ -197,13 +197,23 @@
         <result column="follow_up_key_points" property="followUpKeyPoints"
                 javaType="[Ljava.lang.String;"
                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        <!-- FR-1e AC53~AC61 -->
+        <result column="delivery" property="delivery"
+                javaType="com.vibenote.interview.AnswerDelivery"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        <result column="claims" property="claims"
+                javaType="[Lcom.vibenote.interview.AnswerClaim;"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        <result column="rubric" property="rubric"
+                javaType="com.vibenote.interview.AnswerRubric"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
     </resultMap>
 
     <!-- WP-9 AC31: version = 그 질문에서 같은 원래 답(follow_up_of, 원래 답이면 NULL)을 가진 답 중 만든 순 번호 -->
     <sql id="answerColumns">
         ans.id, ans.question_id, ans.user_id, ans.answer, ans.status, ans.error_code, ans.grade, ans.feedback,
         ans.feedback_at, ans.created_at, ans.updated_at, ans.follow_up_of, ans.follow_up_question, ans.follow_up_key_points,
-        ans.follow_up_no, ans.elapsed_seconds, ans.attempt,
+        ans.follow_up_no, ans.elapsed_seconds, ans.attempt, ans.source, ans.delivery, ans.claims, ans.rubric,
         (SELECT COUNT(*) FROM interview_answers v
          WHERE v.question_id = ans.question_id AND v.follow_up_of &lt;=&gt; ans.follow_up_of
            AND v.follow_up_no &lt;=&gt; ans.follow_up_no AND v.id &lt;= ans.id) AS version
@@ -235,10 +245,13 @@
     <!-- created_at·updated_at은 서비스 Clock 값(Asia/Seoul)으로 넣는다 (#17) -->
     <insert id="insertAnswer" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO interview_answers (question_id, user_id, answer, status, follow_up_of, follow_up_question,
-                                       follow_up_key_points, follow_up_no, elapsed_seconds, requested_at, created_at, updated_at)
+                                       follow_up_key_points, follow_up_no, elapsed_seconds, source, delivery,
+                                       requested_at, created_at, updated_at)
         VALUES (#{questionId}, #{userId}, #{answer}, #{status}, #{followUpOf}, #{followUpQuestion},
                 #{followUpKeyPoints, javaType=[Ljava.lang.String;, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
-                #{followUpNo}, #{elapsedSeconds}, #{createdAt}, #{createdAt}, #{updatedAt})
+                #{followUpNo}, #{elapsedSeconds}, #{source},
+                #{delivery, javaType=com.vibenote.interview.AnswerDelivery, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+                #{createdAt}, #{createdAt}, #{updatedAt})
     </insert>
 
     <select id="findAnswer" resultMap="answer">
@@ -281,6 +294,8 @@
         UPDATE interview_answers
         SET status = 'DONE', error_code = NULL, grade = #{grade},
             feedback = #{feedback, javaType=com.vibenote.interview.StoredFeedback, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+            claims = #{claims, javaType=[Lcom.vibenote.interview.AnswerClaim;, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+            rubric = #{rubric, javaType=com.vibenote.interview.AnswerRubric, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
             feedback_at = #{now}, updated_at = #{now}
         WHERE id = #{id} AND status = 'PENDING'
           <if test="attempt != null">AND attempt = #{attempt}</if>

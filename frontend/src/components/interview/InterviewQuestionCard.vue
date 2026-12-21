@@ -179,6 +179,7 @@ function onAnswersChange(value) {
         :question="question"
         :readonly="readonly"
         :note-id="noteId"
+        :analysis-id="analysisId"
         @change="onAnswersChange"
         @state="stateKey = $event"
       />

@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.common.exception.BusinessException;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -781,5 +782,122 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
                 .andExpect(jsonPath("$.questions[0].type").isNotEmpty())
                 .andExpect(jsonPath("$.questions[0].followUps.length()").value(2))
                 .andExpect(jsonPath("$.questions[0].followUps[0].intent").value("WHY"));
+    }
+
+    private static String voiceBody(String source, String delivery) {
+        return "{\"answer\":\""
+                + VALID_ANSWER
+                + "\""
+                + (source == null ? "" : ",\"source\":\"" + source + "\"")
+                + (delivery == null ? "" : ",\"delivery\":" + delivery)
+                + "}";
+    }
+
+    @Test
+    void FR1e_AC60_AC61_음성_답은_source_VOICE와_전달력을_저장해_돌려주고_빠지면_TEXT다() throws Exception {
+        Fixture f = done("vo1");
+        submit(
+                        f.questionId(),
+                        f.userId(),
+                        voiceBody(
+                                "VOICE",
+                                "{\"syllablesPerMinute\":310,\"longPauses\":1,\"fillers\":null}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.source").value("VOICE"))
+                .andExpect(jsonPath("$.delivery.syllablesPerMinute").value(310))
+                .andExpect(jsonPath("$.delivery.longPauses").value(1))
+                .andExpect(jsonPath("$.delivery.fillers").value(nullValue()))
+                .andExpect(jsonPath("$.claims").value(nullValue()))
+                .andExpect(jsonPath("$.rubric").value(nullValue()));
+        Map<String, Object> row =
+                jdbc.queryForMap(
+                        "SELECT source, delivery FROM interview_answers WHERE question_id = ?",
+                        f.questionId());
+        assertThat(row.get("source")).isEqualTo("VOICE");
+        assertThat((String) row.get("delivery")).contains("\"syllablesPerMinute\": 310");
+
+        Fixture g = done("vo2");
+        submit(g.questionId(), g.userId(), body(VALID_ANSWER))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.source").value("TEXT"))
+                .andExpect(jsonPath("$.delivery").value(nullValue()));
+    }
+
+    @Test
+    void FR1e_AC61_글_답의_전달력_범위_밖_값_모르는_source는_400이고_답을_만들지_않는다() throws Exception {
+        Fixture f = done("vo3");
+        submit(f.questionId(), f.userId(), voiceBody("TEXT", "{\"fillers\":1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.delivery").isNotEmpty());
+        submit(f.questionId(), f.userId(), voiceBody(null, "{\"fillers\":1}"))
+                .andExpect(status().isBadRequest());
+        submit(f.questionId(), f.userId(), voiceBody("VOICE", "{\"syllablesPerMinute\":1001}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.delivery").isNotEmpty());
+        submit(f.questionId(), f.userId(), voiceBody("VOICE", "{\"longPauses\":-1}"))
+                .andExpect(status().isBadRequest());
+        submit(f.questionId(), f.userId(), voiceBody("AUDIO", null))
+                .andExpect(status().isBadRequest());
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM interview_answers WHERE question_id = ?",
+                                Integer.class,
+                                f.questionId()))
+                .isZero();
+    }
+
+    @Test
+    void FR1e_AC54_AC56_AC57_DONE_답에_주장_판정_항목_점수_꼬리_질문_근거가_보이고_PENDING이면_null이다() throws Exception {
+        Fixture f = done("vo4");
+        long fileId = fileIds(f.analysisId()).get(0);
+        long done =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        "{\"coveredPoints\":[1],\"missedPoints\":[],\"conceptErrors\":[],\"advice\":\"좋아요\",\"review\":[],\"followUp\":\"20번째"
+                            + " 줄에서 예외가 나면요?\","
+                            + "\"followUpKeyPoints\":[],\"followUpEvidence\":{\"fileId\":"
+                                + fileId
+                                + ",\"path\":\"src/A.java\",\"startLine\":20,\"endLine\":24}}");
+        jdbc.update(
+                "UPDATE interview_answers SET claims = ?, rubric = ? WHERE id = ?",
+                "[{\"text\":\"서비스가 검사한다\",\"verdict\":\"SUPPORTED\",\"evidence\":{\"fileId\":"
+                        + fileId
+                        + ",\"path\":\"src/A.java\",\"startLine\":20,\"endLine\":24},\"reason\":\"있어요\"},{\"text\":\"캐시를"
+                        + " 쓴다\",\"verdict\":\"NOT_FOUND\",\"evidence\":null,\"reason\":\"못"
+                        + " 찾았어요\"}]",
+                "{\"evidence\":3.8,\"why\":3,\"tradeoff\":2,\"delivery\":null,\"total\":59,"
+                        + "\"whyTip\":\"왜\",\"tradeoffTip\":\"비교\"}",
+                done);
+
+        mockMvc.perform(
+                        get("/api/interview-answers/" + done)
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.source").value("TEXT"))
+                .andExpect(jsonPath("$.claims.length()").value(2))
+                .andExpect(jsonPath("$.claims[0].verdict").value("SUPPORTED"))
+                .andExpect(jsonPath("$.claims[0].evidence.path").value("src/A.java"))
+                .andExpect(jsonPath("$.claims[0].evidence.startLine").value(20))
+                .andExpect(jsonPath("$.claims[1].verdict").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.claims[1].evidence").value(nullValue()))
+                .andExpect(jsonPath("$.rubric.evidence").value(3.8))
+                .andExpect(jsonPath("$.rubric.total").value(59))
+                .andExpect(jsonPath("$.rubric.delivery").value(nullValue()))
+                .andExpect(jsonPath("$.feedback.followUp").value("20번째 줄에서 예외가 나면요?"))
+                .andExpect(jsonPath("$.feedback.followUpEvidence.fileId").value(fileId))
+                .andExpect(jsonPath("$.feedback.followUpEvidence.endLine").value(24));
+
+        Fixture g = done("vo5");
+        long pending = insertAnswer(g.questionId(), g.userId(), "PENDING", null);
+        mockMvc.perform(
+                        get("/api/interview-answers/" + pending)
+                                .header("Authorization", bearer(g.userId())))
+                .andExpect(jsonPath("$.claims").value(nullValue()))
+                .andExpect(jsonPath("$.rubric").value(nullValue()))
+                .andExpect(jsonPath("$.source").value("TEXT"));
     }
 }

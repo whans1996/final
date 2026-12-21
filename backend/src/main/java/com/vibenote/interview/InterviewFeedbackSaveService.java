@@ -76,6 +76,22 @@ public class InterviewFeedbackSaveService {
             long analysisId,
             InterviewFeedbackParser.Parsed parsed,
             Integer attempt) {
+        return complete(answerId, analysisId, parsed, attempt, null);
+    }
+
+    /**
+     * 피드백과 코드 대조 결과를 함께 기록한다 (FR-1e AC53~AC57). 대조에 근거 줄 있는 꼬리 질문이 있으면 피드백 꼬리 질문을 그것으로 바꿔 기존 꼬리 답
+     * 흐름({@code follow_up_of})이 그대로 쓰게 한다. 그 꼬리 질문은 포인트가 없어 등급만 매긴다.
+     *
+     * @param match 대조 결과. 실패했으면 null (피드백만 기록)
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public boolean complete(
+            long answerId,
+            long analysisId,
+            InterviewFeedbackParser.Parsed parsed,
+            Integer attempt,
+            InterviewMatch match) {
         if (mapper.lockPendingAnswer(answerId).isEmpty()) {
             return false;
         }
@@ -86,6 +102,7 @@ public class InterviewFeedbackSaveService {
         LocalDateTime now = now();
         List<StoredFeedback.ReviewItem> review =
                 addReviews(answer.getUserId(), analysisId, parsed.reviewConceptIds(), now);
+        boolean codeFollowUp = match != null && match.followUpQuestion() != null;
         StoredFeedback feedback =
                 new StoredFeedback(
                         parsed.coveredPoints(),
@@ -94,12 +111,21 @@ public class InterviewFeedbackSaveService {
                         parsed.advice(),
                         review,
                         parsed.hint(),
-                        parsed.followUp(),
-                        parsed.followUpKeyPoints(),
+                        codeFollowUp ? match.followUpQuestion() : parsed.followUp(),
+                        codeFollowUp ? List.of() : parsed.followUpKeyPoints(),
                         parsed.elements(),
                         parsed.conclusionFirst(),
-                        parsed.elementTips());
-        return mapper.completeAnswer(answerId, parsed.grade(), feedback, now, attempt) == 1;
+                        parsed.elementTips(),
+                        codeFollowUp ? match.followUpEvidence() : null);
+        return mapper.completeAnswer(
+                        answerId,
+                        parsed.grade(),
+                        feedback,
+                        match == null ? null : match.claims().toArray(AnswerClaim[]::new),
+                        match == null ? null : match.rubric(),
+                        now,
+                        attempt)
+                == 1;
     }
 
     /**
