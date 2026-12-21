@@ -601,7 +601,8 @@ export function fetchFlowUnits(id, { signal } = {}) {
 }
 
 /**
- * 흐름 만들기 (3.2, 주인, 202 { status: 'PENDING' }). 409 ANALYSIS_033(DONE 아님)·ANALYSIS_035(이미 있음)·ANALYSIS_036(요청 경로 없음).
+ * 흐름 만들기 (3.2, 주인, 202 { status: 'PENDING' }. 곧바로 목록 status가 PENDING이 된다). 404 ANALYSIS_404 ·
+ * 409 ANALYSIS_033(DONE 아님)·ANALYSIS_034(전체 실행 진행 중)·ANALYSIS_035(이미 있음)·ANALYSIS_036(요청 경로 없음) · 503 LLM_001.
  */
 export function startFlowUnits(id) {
   return http.post(`/analyses/${id}/flow-units`).then((res) => res.data)
@@ -624,7 +625,7 @@ export function fetchFlowUnit(id, unitId, { signal } = {}) {
   return http.get(`/analyses/${id}/flow-units/${unitId}`, { signal }).then((res) => res.data)
 }
 
-/** 흐름을 다 읽었다고 남긴다 (3.4, 로그인, 멱등). 응답 { read: true } */
+/** 흐름을 다 읽었다고 남긴다 (3.4, 로그인, 멱등, 남의 공유 분석은 X-Share-Token). 응답 { read: true } */
 export function markFlowUnitRead(id, unitId) {
   return http
     .put(`/analyses/${id}/flow-units/${unitId}/read`, { read: true }, { headers: shareHeaders(id) })
@@ -633,7 +634,8 @@ export function markFlowUnitRead(id, unitId) {
 
 /**
  * 흐름을 내 말로 쓴 글(30~1,000자)로 첨삭을 요청한다 (3.6, 주인, 202 { id, status: 'PENDING' }).
- * 400 COMMON_400(글 길이) · 409 ANALYSIS_033 · 429(카드·파일·흐름 합산 하루 20회).
+ * 400 COMMON_400(글 길이) · 401 AUTH_401 · 404 ANALYSIS_404·ANALYSIS_037 · 409 ANALYSIS_033 ·
+ * 429 CONCEPT_004(카드·파일·흐름 합산 하루 20회) · 503 LLM_001. 화면은 서버 메시지를 그대로 보인다.
  */
 export function requestFlowSelfExplanation(id, unitId, text) {
   return http
