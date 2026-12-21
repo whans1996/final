@@ -27,7 +27,7 @@
 | FR-1b | 체험 뒤 가입·가입 직후 3질문·말풍선 도움말 | 6·7 | AC15~AC26 | `feature/FR-1b-onboarding` | 메인 (B와 나눔) |
 | FR-1c | 챗봇 서랍 내용·RAG 넓히기·방마다 답하는 방식 | 9·10·11 | AC27~AC40 | `feature/FR-1c-chat-rag` | 레인 `fr-1c` |
 | FR-1d | 배우기 방·스텝퍼·모션 설정·선택 단원 | 23①②④ | AC41~AC52 | `feature/FR-1d-learn-room` | 메인 (FR-1a 뒤) |
-| FR-1e | 말하기 방 면접: 답변↔코드 대조·꼬리 질문·받아쓰기·항목 점수 | 12·13·14 | AC53~AC66 | `feature/FR-1e-interview-match` | 레인 `fr-1e` |
+| FR-1e | 말하기 방 면접: 답변↔코드 대조·꼬리 질문·받아쓰기·항목 점수 | 12·13·14 | AC53~AC66 | `feature/FR-1e-interview-match` | 레인 `fr-1e` · ✅ PR #595 (12/22) |
 | FR-1f | 자소서↔코드↔면접 3방향·공고 → 빈칸·IT 뉴스 | 15·18·19 | AC67~AC77 | `feature/FR-1f-cover-job-news` | 메인 (FR-1e 뒤) |
 | FR-1g | 대시보드 "설명할 수 있는 흐름 n/5"·스트릭·첫 여정 5칸 | 7(체크리스트)·20·21 | AC78~AC87 | `feature/FR-1g-dashboard` | 메인 또는 레인 |
 | FR-1h | 팀 모듈 히트맵·개인 옵트인·작성×이해 지도 | 16·17 | AC88~AC98 | `feature/FR-1h-team-authors` | 메인 또는 레인 |
