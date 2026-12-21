@@ -135,7 +135,7 @@ watch(
 <template>
   <div
     ref="root"
-    class="relative max-w-full overflow-x-auto rounded-md border border-border bg-code-bg text-code-text"
+    class="relative max-w-full overflow-x-auto rounded-md border border-night-line bg-night text-night-text [--vn-highlight-line:var(--vn-highlight-night)]"
     :class="{ 'lg:max-h-[min(620px,calc(100dvh-11rem))] lg:overflow-y-auto': boxed }"
     role="region"
     :aria-label="label"
@@ -143,7 +143,7 @@ watch(
   >
     <p
       v-if="view.notice"
-      class="m-0 border-b border-border px-4 py-1.5 font-mono text-xs text-text-muted"
+      class="m-0 border-b border-night-line px-4 py-1.5 font-mono text-xs text-night-muted"
       data-message="code-window"
     >
       {{ view.notice }}
@@ -151,7 +151,7 @@ watch(
     <button
       v-if="folded > 0"
       type="button"
-      class="block w-full border-b border-border px-4 py-1.5 text-left font-mono text-xs text-text-muted hover:bg-bg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      class="block w-full border-b border-night-line px-4 py-1.5 text-left font-mono text-xs text-night-muted hover:bg-night-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
       :aria-label="`앞의 라이선스·import ${folded}줄 펼치기`"
       data-action="unfold-header"
       @click="headerOpened = true"
@@ -173,7 +173,7 @@ watch(
       :tabindex="range && line.no === range.start ? -1 : undefined"
       :data-highlighted="highlighted(line.no) ? 'true' : undefined"
     ><span
-      class="mr-3 inline-block min-w-[3.5em] border-r border-border pr-2 text-right text-text-muted select-none"
+      class="mr-3 inline-block min-w-[3.5em] border-r border-night-line pr-2 text-right text-night-muted select-none"
       aria-hidden="true"
     >{{ line.no }}</span>{{ line.text || ' ' }}</span></code></pre>
   </div>

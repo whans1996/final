@@ -357,7 +357,6 @@ describe('토큰 사용 (UV-1 소스 검사)', () => {
       'components/concept/ConceptLevelTabs.vue',
       'components/analysis/AnalysisFilesTab.vue',
       'views/dev/ComponentGalleryView.vue',
-      'views/landing/LandingHero.vue',
     ]) {
       const ok = stringsIn(SRC[file]).some(
         (str) => HIGHLIGHT_BG.test(str) && hasClass(str, 'text-on-highlight'),

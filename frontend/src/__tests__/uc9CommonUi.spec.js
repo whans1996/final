@@ -55,7 +55,7 @@ describe('UC-9 셸·공통 부품', () => {
   it('UC-9 AC8 코드 복사 버튼은 키보드 포커스 테두리가 있다', () => {
     for (const source of [commonCodeBlockSource, conceptCodeBlockSource]) {
       expect(source).toMatch(/data-action="copy-code"/)
-      expect(source).toMatch(/hover:bg-bg focus-visible:outline-2/)
+      expect(source).toMatch(/hover:bg-(?:bg|night-2) focus-visible:outline-2/)
     }
   })
 

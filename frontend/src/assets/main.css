@@ -77,6 +77,8 @@
   --vn-night-line: #26272d;
   --vn-night-text: #e9e8e3;
   --vn-night-muted: #a3a39e;
+  /* 밤 코드 창의 근거 줄 강조 (구문이 읽히는 투명 노랑) */
+  --vn-highlight-night: rgb(255 216 77 / 0.22);
   /* 랜딩 히어로 장면 4개(분석·읽기·설명·면접)의 바탕과 잉크 */
   --vn-scene-code: #0b1020;
   --vn-scene-code-ink: #5d79ff;
