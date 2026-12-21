@@ -849,6 +849,10 @@ public class FullAnalysisJob {
                 budgetCheck(run, e);
                 out = List.of();
             }
+            // 파일 해설기는 예산 소진(LLM_503)도 빈 결과로 바꾼다. 덜 받았으면 예산을 직접 보고 남은 묶음을 멈춘다 (AC19 = AX-1 AC17 그대로)
+            if (out.size() < batch.size() && !budget.available()) {
+                run.budgetOut.set(true);
+            }
             List<FileExplanation> saved = out;
             if (!saved.isEmpty()) {
                 tx.executeWithoutResult(

@@ -40,10 +40,11 @@ public class FlowUnitGenerator {
     static final int WHY_MAX = 80;
 
     /**
-     * 흐름마다 받아야 하는 최소 확인 문항·면접 질문 수 (AC4). 모자라면 형식 오류처럼 그 흐름만 한 번 다시 부르고, 그래도 모자라면 초안 없이 PARTIAL이다
-     * (AC5). 질문이 없는 흐름은 면접 단계를 끝낼 수 없어 진행이 멈춘다 (AC13).
+     * 흐름마다 받아야 하는 최소 확인 문항·면접 질문 수 (AC4). 문항은 프롬프트대로 3개: 예측 문항을 못 만들면 세 번째가 대신 들어간다(AC6·AC7). 모자라면
+     * 형식 오류처럼 그 흐름만 한 번 다시 부르고, 그래도 모자라면 초안 없이 PARTIAL이다 (AC5). 질문이 없는 흐름은 면접 단계를 끝낼 수 없어 진행이 멈춘다
+     * (AC13).
      */
-    static final int MIN_CHECKS = 2;
+    static final int MIN_CHECKS = 3;
 
     static final int MIN_INTERVIEW = 2;
 

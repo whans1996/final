@@ -768,6 +768,36 @@ class FlowUnitIntegrationTest extends IntegrationTestBase {
         assertThat(mapper.findRun(id).orElseThrow().status()).isEqualTo("DONE");
     }
 
+    @Test
+    void AC19_EXPLAIN_중에_하루_예산이_다하면_멈추고_실행은_PARTIAL_LLM_BUDGET이다() {
+        long me = user("ac19b");
+        long id = sample(me, false, true);
+        // EXPLAIN 단계(FullAnalysisJob.explain 아래)에서만 예산이 다한 것처럼 본다. 파일 해설기는 LLM_503을 빈 결과로 바꾼다
+        given(llmBudget.available())
+                .willAnswer(
+                        inv ->
+                                java.util.Arrays.stream(Thread.currentThread().getStackTrace())
+                                        .noneMatch(
+                                                e ->
+                                                        e.getClassName()
+                                                                        .equals(
+                                                                                FullAnalysisJob
+                                                                                        .class
+                                                                                        .getName())
+                                                                && e.getMethodName()
+                                                                        .equals("explain")));
+
+        runNow(id);
+
+        FullRunRow run = mapper.findRun(id).orElseThrow();
+        assertThat(run.status()).isEqualTo("PARTIAL");
+        assertThat(run.errorCode()).isEqualTo("LLM_BUDGET");
+        PhaseProgress explain = phase(id, FullRunPhase.EXPLAIN);
+        assertThat(explain.status()).isEqualTo("PARTIAL");
+        assertThat(explain.done()).isZero();
+        assertThat(phase(id, FullRunPhase.FLOWS).status()).isEqualTo("DONE");
+    }
+
     // ── AC21 스위치 ──
 
     @Test

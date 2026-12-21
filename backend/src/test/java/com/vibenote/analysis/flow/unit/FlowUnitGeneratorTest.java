@@ -107,7 +107,8 @@ class FlowUnitGeneratorTest {
           "steps":[{"order":1,"why":"%s","symbols":[]},{"order":2,"why":"규칙을 둬요","symbols":[]}],
           "checks":[{"question":"%s","choices":["a","b","c","d"],"answerIndex":1,"explanation":"e","stepOrder":2,"symbols":[]},
                     {"question":"둘째","choices":["a","b","c"],"answerIndex":0,"explanation":"e","stepOrder":1,"symbols":[]},
-                    {"question":"셋째","choices":["a","b","c","d"],"answerIndex":0,"explanation":"e","stepOrder":1,"symbols":[]}],
+                    {"question":"셋째","choices":["a","b","c","d"],"answerIndex":0,"explanation":"e","stepOrder":1,"symbols":[]},
+                    {"question":"넷째","choices":["a","b","c","d"],"answerIndex":2,"explanation":"e","stepOrder":2,"symbols":[]}],
           "interview":[{"question":"층을 설명해 주세요","keyPoints":["검사"],"stepOrders":[1,2,9]},
                        {"question":"저장 순서는?","keyPoints":[],"stepOrders":[2]}]}]}
         """
@@ -129,7 +130,7 @@ class FlowUnitGeneratorTest {
         assertThat(f.draft().title()).isEqualTo("할 일 추가");
         assertThat(f.draft().why()).containsEntry(1, "`create()`가 입력을 검사해요");
         // 선택지 4개가 아닌 문항은 버린다
-        assertThat(f.draft().checks()).hasSize(2);
+        assertThat(f.draft().checks()).hasSize(3);
         assertThat(f.draft().checks().getFirst().stepOrder()).isEqualTo(2);
         // 없는 단계 order(9)는 빠진다
         assertThat(f.draft().interview().getFirst().stepOrders()).containsExactly(1, 2);
@@ -194,18 +195,20 @@ class FlowUnitGeneratorTest {
 
     @Test
     void AC5_확인_문항이나_면접_질문이_모자라면_한_번_다시_부르고_그래도_모자라면_PARTIAL이다() {
+        assertThat(FlowUnitGenerator.MIN_CHECKS).isEqualTo(3);
+        assertThat(FlowUnitGenerator.MIN_INTERVIEW).isEqualTo(2);
         String few =
                 """
                 {"flows":[{"no":1,"title":"할 일 추가","oneLine":"저장해요","steps":[],
                   "checks":[{"question":"q","choices":["a","b","c","d"],"answerIndex":0,"explanation":"e","stepOrder":1,"symbols":[]},
                             {"question":"q2","choices":["a","b","c","d"],"answerIndex":1,"explanation":"e","stepOrder":2,"symbols":[]}],
-                  "interview":[]}]}
+                  "interview":[{"question":"i1","keyPoints":[],"stepOrders":[1]},{"question":"i2","keyPoints":[],"stepOrders":[2]}]}]}
                 """;
         FlowUnitGenerator g = generator(i -> few);
 
         FlowUnitGenerator.Result r = g.generate(IN, List.of(ROUTE), CONTENTS, NO_STOP);
 
-        // 질문이 없는 흐름은 면접 단계를 끝낼 수 없다 (AC13) → 형식 오류처럼 다룬다
+        // 문항 3개(예측 문항을 못 만들면 세 번째가 대신, AC6·AC7)·질문 2개보다 적으면 형식 오류처럼 다룬다
         assertThat(r.partial()).isTrue();
         assertThat(r.flows().getFirst().draft()).isNull();
         verify(gate, times(2)).call(any(LlmRequest.class));
