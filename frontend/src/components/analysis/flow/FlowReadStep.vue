@@ -11,6 +11,8 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import CodeViewer from '@/components/analysis/CodeViewer.vue'
 import FlowSequence from '@/components/replay/FlowSequence.vue'
+import FactBadge from '@/components/analysis/room/FactBadge.vue'
+import { useHotkeys } from '@/composables/useHotkeys'
 import { fileLinesLabel } from '@/utils/codeLink'
 
 const props = defineProps({
@@ -90,6 +92,12 @@ const where = computed(() => {
 function go(i) {
   if (i >= 0 && i < props.steps.length) index.value = i
 }
+
+// FR-1d AC42: ←/→ 키로 단계를 넘긴다 (입력창·대화상자 안의 키는 useHotkeys가 거른다)
+useHotkeys(
+  { ArrowLeft: () => go(index.value - 1), ArrowRight: () => go(index.value + 1) },
+  { label: '이전·다음 단계' },
+)
 </script>
 
 <template>
@@ -99,7 +107,7 @@ function go(i) {
     </p>
     <template v-else>
       <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <FlowSequence :steps="sequenceSteps" :index="index" class="min-w-0" @go="go" />
+        <FlowSequence :steps="sequenceSteps" :index="index" trace class="min-w-0" @go="go" />
         <article v-if="step" class="flex min-w-0 flex-col gap-3" :data-read-step="step.order">
           <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
             <span class="font-num font-bold text-text">{{ step.order }} / {{ steps.length }}</span>
@@ -114,9 +122,15 @@ function go(i) {
             data-field="sentence"
           >
             {{ step.sentence }}
+            <FactBadge
+              v-if="step.grounded !== false"
+              kind="code"
+              class="ms-2 align-middle font-normal"
+            />
           </p>
           <p v-if="step.why" class="m-0 text-sm wrap-anywhere" data-field="why">
             <span class="font-semibold">왜?</span> {{ step.why }}
+            <FactBadge kind="ai" class="ms-2 align-middle" />
           </p>
           <button
             type="button"
@@ -145,6 +159,7 @@ function go(i) {
             :focus-on-highlight="false"
             :scroll-ready="false"
             boxed
+            trace
             data-role="step-code"
           />
         </article>

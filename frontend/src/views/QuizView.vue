@@ -36,6 +36,7 @@ import { planDateLabel } from '@/utils/quizFormat'
 import { identityOrder, reshuffle } from '@/utils/quizShuffle'
 import { learnedConceptCount, quizCelebration } from '@/utils/reward'
 import BackLink from '@/components/common/BackLink.vue'
+import { groundedQuestions } from '@/utils/quizGrounding'
 
 /** 문항마다 채점 표시를 늦추는 간격 (시안: --i * .3s) */
 const PEN_STAGGER_MS = 300
@@ -138,8 +139,9 @@ const onlyIds = computed(() => {
   )
 })
 /** 화면에 보일 문항: only 중 퀴즈에 있는 것, 하나도 없으면 전체 */
+// FR-1d AC44: 근거 줄이 없는 AI 문항은 처음부터 빼고(일부만 보이면 partial 제출) 그 안에서 only를 고른다
 const shownQuestions = computed(() => {
-  const all = quiz.value?.questions ?? []
+  const all = groundedQuestions(quiz.value?.questions).questions
   const picked = all.filter((q) => onlyIds.value.has(q.id))
   return picked.length > 0 ? picked : all
 })

@@ -5,6 +5,7 @@
 import { computed, ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import QuizOneByOne from '@/components/analysis/QuizOneByOne.vue'
+import { isGroundedQuestion } from '@/utils/quizGrounding'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -14,8 +15,9 @@ const props = defineProps({
 })
 const emit = defineEmits(['next', 'go-step', 'submitted'])
 
+// FR-1d AC44: 돌아갈 단계(근거 줄)가 없는 AI 문항은 보이지 않는다 (QuizOneByOne은 늘 partial로 낸다)
 const questions = computed(() =>
-  (props.checks.questions ?? []).map((q, i) => ({ ...q, no: i + 1 })),
+  (props.checks.questions ?? []).filter(isGroundedQuestion).map((q, i) => ({ ...q, no: i + 1 })),
 )
 const quiz = computed(() => ({ quizId: props.checks.quizId, questions: questions.value }))
 const allCorrectBefore = computed(

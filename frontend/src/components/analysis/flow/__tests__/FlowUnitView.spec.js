@@ -16,7 +16,7 @@ vi.mock('@/api/interviews')
 
 const Blank = { template: '<div />' }
 
-async function mountUnit(props = {}) {
+async function mountUnit(props = {}, options = {}) {
   setActivePinia(createPinia())
   const router = createRouter({
     history: createMemoryHistory(),
@@ -32,6 +32,7 @@ async function mountUnit(props = {}) {
   const wrapper = mount(FlowUnitView, {
     props: { analysisId: 42, unitId: 42, loggedIn: true, projectId: 7, ...props },
     global: { plugins: [router] },
+    ...options,
   })
   await flushPromises()
   return wrapper
@@ -86,7 +87,8 @@ describe('FlowUnitView 읽기 (UX-8 AC29·AC34)', () => {
     expect(read.find('[data-role="flow-sequence"]').exists()).toBe(true)
     expect(read.get('[data-read-step]').attributes('data-read-step')).toBe('1')
     expect(read.get('[data-field="sentence"]').text()).toContain('addTodo()')
-    expect(read.get('[data-field="why"]').text()).toBe(
+    // FR-1d AC45: 왜? 줄 끝에 "AI 설명" 표시가 붙는다
+    expect(read.get('[data-field="why"]').text()).toContain(
       '왜? 화면에서 받은 입력을 서버로 넘기는 시작점이에요.',
     )
     expect(read.get('[data-action="step-file"]').text()).toBe('TodoView.vue:2–3')
@@ -146,6 +148,32 @@ describe('FlowUnitView 읽기 (UX-8 AC29·AC34)', () => {
     expect(wrapper.get('header').find('[data-badge="guess"]').exists()).toBe(true)
     expect(wrapper.get('[data-read-step]').attributes('data-read-step')).toBe('3')
     expect(wrapper.get('[data-read-step]').find('[data-badge="guess"]').exists()).toBe(true)
+  })
+})
+
+describe('FlowUnitView 따라가기 스텝퍼 (FR-1d AC42·AC45)', () => {
+  it('AC42 지금 단계의 코드 줄과 순서도 노드가 같은 길 색(way)이고, ←/→ 키로 넘긴다', async () => {
+    const wrapper = await mountUnit({ stage: 'read' }, { attachTo: document.body })
+
+    const current = wrapper.get('[data-role="flow-sequence"] [aria-current="step"]')
+    expect(current.find('[data-trace="node"]').classes()).toContain('stroke-way')
+    const line = wrapper.get('[data-role="step-code"] [data-highlighted="true"]')
+    expect(line.classes()).toContain('border-way')
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    expect(await follow(wrapper)).toEqual({ stage: 'read', step: 2, replace: true })
+    expect(wrapper.get('[data-read-step]').attributes('data-read-step')).toBe('2')
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
+    expect(await follow(wrapper)).toEqual({ stage: 'read', step: 1, replace: true })
+    wrapper.unmount()
+  })
+
+  it('AC45 단계 문장은 "코드에서 확인", 왜? 줄은 "AI 설명", 근거가 약한 단계 문장은 표시 대신 추정', async () => {
+    const wrapper = await mountUnit({ stage: 'read' })
+    const read = wrapper.get('[data-section="flow-read"]')
+    expect(read.get('[data-field="sentence"] [data-fact]').attributes('data-fact')).toBe('code')
+    expect(read.get('[data-field="why"] [data-fact]').attributes('data-fact')).toBe('ai')
   })
 })
 
@@ -215,6 +243,25 @@ describe('FlowUnitView 확인 (UX-8 AC30)', () => {
     expect(wrapper.get('[data-message="no-checks"]').text()).toBe('확인 문제 없음')
     await wrapper.get('[data-action="check-next"]').trigger('click')
     expect(wrapper.emitted('navigate').at(-1)[0].stage).toBe('explain')
+  })
+})
+
+describe('FlowUnitView 확인 근거 (FR-1d AC44)', () => {
+  it('AC44 돌아갈 단계(근거 줄)가 없는 AI 확인 문항은 보이지 않는다', async () => {
+    const unit = flowUnit()
+    analysesApi.fetchFlowUnit.mockResolvedValue({
+      ...unit,
+      checks: {
+        ...unit.checks,
+        questions: [
+          ...unit.checks.questions,
+          { ...unit.checks.questions[0], id: 904, question: '근거 없는 문항', stepOrder: null },
+        ],
+      },
+    })
+    const wrapper = await mountUnit({ stage: 'check' })
+    const solver = wrapper.getComponent({ name: 'QuizOneByOne' })
+    expect(solver.props('quiz').questions.map((q) => q.id)).toEqual([901, 903])
   })
 })
 

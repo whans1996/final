@@ -1169,3 +1169,30 @@ describe('QuizView 근거 링크·뒤로 가기 (NU-3 AC4·AC30)', () => {
     expect(wrapper.get('[data-action="back"]').text()).toBe('오답 노트로 돌아가기')
   })
 })
+
+describe('QuizView 근거 없는 문항 (FR-1d AC44)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('AC44 근거 줄(evidence)이 없는 AI 문항은 보이지 않고, 남은 문항만 partial로 제출한다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue({
+      ...quiz(),
+      questions: [
+        { ...QUESTIONS[0], evidence: { fileId: 5, path: 'A.java', quote: 'x', startLine: 1 } },
+        { ...QUESTIONS[1], evidence: null, stepOrder: null },
+      ],
+    })
+    quizzesApi.submitQuizAttempt.mockResolvedValue(attempt({ results: [attempt().results[0]] }))
+    const { wrapper } = await mountQuiz()
+
+    expect(wrapper.find(`[data-question="${QUESTIONS[0].id}"]`).exists()).toBe(true)
+    expect(wrapper.find(`[data-question="${QUESTIONS[1].id}"]`).exists()).toBe(false)
+    await choose(wrapper, QUESTIONS[0].id, 0)
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledWith(3, expect.anything(), {
+      partial: true,
+    })
+  })
+})
