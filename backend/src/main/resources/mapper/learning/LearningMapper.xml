@@ -289,11 +289,13 @@
                     WHERE qa_t.user_id = #{userId} AND qa_t.created_at &gt;= #{since}) qa_h
     </select>
 
-    <!-- 복습 유지율: 4버튼 평가(grade)가 있는 완료만 센다. 체크로만 끝낸 것은 기억 여부를 모른다 -->
+    <!-- 복습 유지율: 복습 화면에서 4버튼으로 평가한 완료만 센다. 체크로만 끝낸 것은 기억 여부를 모르고,
+         퀴즈 정답으로 자동 완료된 것(completeByQuiz)도 grade가 남지만 review_counted = FALSE라 뺀다 (V64, PR #588 Codex) -->
     <select id="findReviewRetentionSince" resultType="java.lang.Integer">
         SELECT ROUND(100 * SUM(CASE WHEN grade &lt;&gt; 'AGAIN' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0))
         FROM review_plans
-        WHERE user_id = #{userId} AND status = 'DONE' AND grade IS NOT NULL AND done_at &gt;= #{since}
+        WHERE user_id = #{userId} AND status = 'DONE' AND grade IS NOT NULL AND review_counted = TRUE
+          AND done_at &gt;= #{since}
     </select>
 
     <!-- FR-1g AC78 설명할 수 있는 흐름: 통과(passed=1)한 흐름 단원을 한 번씩. 지운 설명도 통과한 사실은 남는다 -->

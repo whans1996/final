@@ -131,12 +131,23 @@ class LearningSummaryFr1gApiTest extends QuizTestSupport {
         // 14일 안: 1/4 → 25%
         insertAttempt(quiz, u, FIXED_NOW.minusDays(3), q, 0, 1, 1, 1);
 
-        // 복습: 14일 안 GOOD·EASY·AGAIN → 2/3 = 67%, 14일 밖 HARD와 평가 없는 체크는 세지 않는다
+        // 복습: 14일 안 GOOD·EASY·AGAIN → 2/3 = 67%, 14일 밖 HARD·평가 없는 체크·퀴즈 자동 완료는 세지 않는다
         review(u, c1, "GOOD", FIXED_NOW.minusDays(2));
         review(u, c2, "EASY", FIXED_NOW.minusDays(1));
         review(u, c3, "AGAIN", FIXED_NOW.minusDays(1));
         review(u, c4, "HARD", FIXED_NOW.minusDays(30));
         review(u, c5, null, FIXED_NOW.minusDays(1));
+        // 퀴즈 정답으로 자동 완료된 복습은 grade가 있어도 4버튼 평가가 아니다 (review_counted = FALSE, Codex)
+        review(
+                u,
+                insertConcept("f14-test-fr1g80-quiz", "PUBLISHED"),
+                "HARD",
+                FIXED_NOW.minusDays(1));
+        jdbc.update(
+                "UPDATE review_plans SET review_counted = FALSE, done_via = 'QUIZ' WHERE user_id ="
+                        + " ? AND grade = 'HARD' AND done_at > ?",
+                u,
+                FIXED_NOW.minusDays(14));
 
         summary(u)
                 .andExpect(jsonPath("$.quizAccuracy").value(50))
