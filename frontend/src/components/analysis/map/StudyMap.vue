@@ -224,8 +224,9 @@ watch(box, () => {
               viewBox="0 0 10 10"
               refX="9"
               refY="5"
-              markerWidth="10"
-              markerHeight="10"
+              markerUnits="userSpaceOnUse"
+              markerWidth="11"
+              markerHeight="11"
               orient="auto-start-reverse"
             >
               <path d="M0,0 L10,5 L0,10 z" :class="m.fill" />
