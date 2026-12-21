@@ -23,16 +23,16 @@ const tabs = computed(() => SECTION_TABS[props.section] ?? null)
     :data-section-tabs="section"
     class="-mx-1 overflow-x-auto px-1 pt-4"
   >
-    <ul class="m-0 flex list-none gap-1 border-b border-border p-0">
+    <ul class="m-0 flex list-none gap-1 p-0">
       <li v-for="item in tabs.items" :key="item.to" class="shrink-0">
         <RouterLink
           :to="item.to"
           :aria-current="item.to === route.path ? 'page' : undefined"
           :class="[
-            '-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-primary sm:min-h-10',
+            'flex min-h-11 items-center rounded-full px-4 text-sm whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-primary sm:min-h-9',
             item.to === route.path
-              ? 'border-text font-bold text-text'
-              : 'border-transparent text-text-muted hover:text-text',
+              ? 'bg-primary-soft font-bold text-text'
+              : 'text-text-muted hover:text-text',
           ]"
         >
           {{ item.label }}

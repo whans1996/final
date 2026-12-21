@@ -59,7 +59,7 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 | AC-A1 | 5.1절 글꼴 패키지로 바꾼 FE가 | `npm run build`·`lint:check`·`test:unit`을 돌리면 | 모두 통과한다. `tokens.spec.js`·`fonts.spec.js`·`uiBans.spec.js`는 기대값과 규칙만 이 spec 값으로 바꾸고, 검사 항목은 줄이지 않는다 |
 | AC-A2 | `main.css` `:root`·`.dark`에 5.2절 팔레트가 있고 | 기존 토큰 클래스(`bg-primary`·`text-text`·`border-border`·`bg-code-bg`·`text-danger`·`text-success` …)를 쓰면 | 5.2절 새 값으로 그려진다. 새 이름 `evidence`·`path-glow`·`pen`·`ok`·`surface-2`·`primary-pressed`·`border-input`이 `@theme inline`에 연결된다. 같은 뜻의 짝(`evidence`=`primary`, `pen`=`danger`, `ok`=`success`, `surface-2`=`code-bg`)은 `var()` 별칭이라 값이 늘 같다 |
 | AC-A3 | 5.2절 글자/바탕 쌍이 | 라이트·다크 각각에서 대비를 계산하면 | 글자는 WCAG AA 4.5:1 이상이다 (text·text-muted on bg·surface·surface-2, on-solid on primary·danger, on-highlight on highlight, evidence·pen·ok on bg, 상태 4쌍). `path-glow`·`border`·`border-input`은 글자 색으로 쓰이지 않는다 (`text-path-glow`·`text-border`·`text-border-input`이 src에 없다, 소스 검사) |
-| AC-A4 | 반경·그림자 토큰이 | `rounded-sm`·`rounded-md`·`rounded-full`·`shadow-1`·`shadow-2`로 쓰이면 | 반경은 sm 10px(버튼·입력), md 14px(카드), full 999px다. `shadow-1`은 라이트에서 한 단계(`0 10px 30px -8px` 잉크 12%), 다크에서 없음이다. `shadow-2`(팝오버·대화상자)는 라이트 그림자, 다크 `0 0 0 1px var(--vn-border-input)`이다. 별칭 `--radius`는 10px다 |
+| AC-A4 | 반경·그림자 토큰이 | `rounded-sm`·`rounded-md`·`rounded-full`·`shadow-1`·`shadow-2`로 쓰이면 | 반경은 sm 10px(버튼·입력), md 14px(카드), full 999px다. `shadow-1`은 라이트에서 한 단계(`0 10px 30px -8px` 잉크 12%, 12-21 UX-9부터 `0 1px 2px` 잉크 5% + `0 6px 20px -8px` 잉크 12%), 다크에서 없음이다. `shadow-2`(팝오버·대화상자)는 라이트 그림자, 다크 `0 0 0 1px var(--vn-border-input)`이다. 별칭 `--radius`는 10px다 |
 | AC-A5 | 글꼴이 | 네트워크를 끊고 열어도 | Noto Sans KR(400·500·700·800·900), Space Grotesk(500·700), JetBrains Mono(400·700)가 `dist/assets`에서 로드된다. `--font-sans` 첫 글꼴은 `'Noto Sans KR'`, `--font-num`은 `'Space Grotesk'`, `--font-mono`는 `'JetBrains Mono'`다. IBM Plex import와 패키지가 없고, 외부 CDN 요청이 없다. 코드 블록은 합자를 끈다(`font-variant-ligatures: none`) |
 | AC-A6 | 글자·굵기·움직임 토큰이 | 쓰이면 | 5.3절 값이다: 글자 `xs` 13·`sm` 15·`base` 17(줄 1.65)·`lg` 20·`xl` 28·`2xl` 40·`hero` 48(640 이상 80), 굵기 `font-medium` 500·`font-semibold` 700·`font-bold` 800·`font-black` 900, `font-num`(Space Grotesk + `tabular-nums`), 움직임 `--vn-ease`·`--vn-dur-enter`·`--vn-dur-ui`·`--vn-dur-draw` |
 | AC-A7 | 라이선스 표기가 | `/licenses`와 루트 `NOTICE`에서 보이면 | IBM Plex 두 줄 대신 Noto Sans KR·Space Grotesk·JetBrains Mono 세 줄(SIL OFL 1.1, 저작권자·저장소 주소)이 있다 (`ossLicenses.js`) |
@@ -199,7 +199,7 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 | `danger-soft` | #FCE7E5 | #3B1B1D | 상태 알림 (danger 글자 4.98·6.76:1) |
 
 - "NU-1a에서 정함"이던 값(primary-soft·상태 색)은 NU-1a에서 AC-A3 대비 검사를 통과하는 값으로 정해 위 표에 적었다 (괄호는 라이트·다크 대비)
-- 그림자는 라이트만 쓴다 (`shadow-1` `0 10px 30px -8px` 잉크 12%, `shadow-2` `0 18px 48px -12px` 잉크 18%). 다크는 `shadow-1` 없음, `shadow-2`는 테두리(`0 0 0 1px border-input`)로 층을 나눈다
+- 그림자는 라이트만 쓴다 (`shadow-1` `0 10px 30px -8px` 잉크 12% → 12-21 UX-9부터 `0 1px 2px` 잉크 5% + `0 6px 20px -8px` 잉크 12%, `shadow-2` `0 18px 48px -12px` 잉크 18%). 다크는 `shadow-1` 없음, `shadow-2`는 테두리(`0 0 0 1px border-input`)로 층을 나눈다
 
 ### 5.3 글자·간격·움직임 (NU-1a)
 

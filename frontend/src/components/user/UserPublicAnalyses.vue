@@ -45,7 +45,7 @@ watch(() => props.userId, load, { immediate: true })
 <template>
   <section class="min-w-0" data-section="public-analyses">
     <h2 class="mt-6 text-lg">공개 분석</h2>
-    <RowList :loading="loading" :error="error" @retry="load">
+    <RowList framed :loading="loading" :error="error" @retry="load">
       <PublicAnalysisRow
         v-for="item in items"
         :key="item.id"

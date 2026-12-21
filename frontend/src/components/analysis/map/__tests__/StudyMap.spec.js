@@ -149,8 +149,8 @@ describe('StudyMap 선 얽힘 줄이기 (UX-3)', () => {
     await w.get('[data-study-node="4"]').trigger('mouseenter')
     expect(edge(w, 1, 4).attributes('data-state')).toBe('on')
     expect(edge(w, 3, 1).attributes('data-state')).toBe('off')
-    expect(w.get('[data-study-node="2"]').classes()).toContain('opacity-60')
-    expect(w.get('[data-study-node="1"]').classes()).not.toContain('opacity-60')
+    expect(w.get('[data-study-node="2"]').classes()).toContain('opacity-40')
+    expect(w.get('[data-study-node="1"]').classes()).not.toContain('opacity-40')
 
     await w.get('[data-study-node="4"]').trigger('mouseleave')
     expect(w.findAll('[data-state="normal"]')).toHaveLength(3)
@@ -189,13 +189,13 @@ describe('StudyMap 해설 연동 (UX-7 AC48)', () => {
     const first = 1
     hoverFile(first)
     await w.vm.$nextTick()
-    const dim = w.findAll('[data-study-node]').filter((n) => n.classes().includes('opacity-60'))
+    const dim = w.findAll('[data-study-node]').filter((n) => n.classes().includes('opacity-40'))
     expect(dim.length).toBeGreaterThan(0)
-    expect(w.get(`[data-study-node="${first}"]`).classes()).not.toContain('opacity-60')
-    expect(w.get('[data-study-node="3"]').classes()).toContain('opacity-60')
+    expect(w.get(`[data-study-node="${first}"]`).classes()).not.toContain('opacity-40')
+    expect(w.get('[data-study-node="3"]').classes()).toContain('opacity-40')
     clearHover()
     await w.vm.$nextTick()
-    expect(w.findAll('[data-study-node]').some((n) => n.classes().includes('opacity-60'))).toBe(
+    expect(w.findAll('[data-study-node]').some((n) => n.classes().includes('opacity-40'))).toBe(
       false,
     )
   })

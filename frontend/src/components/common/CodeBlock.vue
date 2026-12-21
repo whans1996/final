@@ -61,15 +61,17 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="min-w-0 rounded-sm border border-border bg-code-bg text-code-text">
-    <div class="flex items-center gap-2 border-b border-border px-3 py-1.5 text-sm">
-      <span class="me-auto font-mono text-xs text-text-muted" data-role="code-lang">
+  <div
+    class="min-w-0 rounded-sm border border-night-line bg-night text-night-text [--vn-highlight-line:var(--vn-highlight-night)]"
+  >
+    <div class="flex items-center gap-2 border-b border-night-line px-3 py-1.5 text-sm">
+      <span class="me-auto font-mono text-xs text-night-muted" data-role="code-lang">
         {{ label || '코드' }}
       </span>
       <span v-if="failed" class="text-danger" role="alert">복사하지 못했어요.</span>
       <button
         type="button"
-        class="cursor-pointer rounded-sm border border-border bg-surface px-2 py-0.5 text-xs text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+        class="cursor-pointer rounded-sm border border-night-line bg-night-2 px-2 py-0.5 text-xs text-night-text hover:bg-night-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         data-action="copy-code"
         @click="copy"
       >
@@ -93,12 +95,9 @@ onBeforeUnmount(() => clearTimeout(timer))
 </template>
 
 <style scoped>
-/* 코드 하이라이트는 토큰으로 안 되어 scoped 예외 (frontend/CLAUDE.md). 색은 Shiki 토큰 변수를 .dark에서 바꿔 쓴다 */
+/* 코드 하이라이트는 토큰으로 안 되어 scoped 예외 (frontend/CLAUDE.md).
+   UX-9: 코드 상자 바탕이 모드와 상관없이 밤 색이라 구문 색도 늘 Shiki 어두운 테마를 쓴다 (Codex #572) */
 .code-token {
-  color: var(--shiki-light);
-}
-
-:root.dark .code-token {
   color: var(--shiki-dark);
 }
 </style>

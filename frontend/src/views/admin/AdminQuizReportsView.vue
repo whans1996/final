@@ -157,6 +157,7 @@ async function confirmAction() {
     <p v-if="actionError" class="m-0 text-danger" role="alert">{{ actionError }}</p>
 
     <RowList
+      framed
       :loading="loading"
       :error="loadError"
       :empty="items.length === 0"

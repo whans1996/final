@@ -9,10 +9,10 @@ defineProps({
 <template>
   <component
     :is="as"
-    class="flex flex-col gap-3 rounded-md border border-border bg-surface p-4 shadow-1 dark:bg-surface-raised"
+    class="flex flex-col gap-3 rounded-md border-[1.5px] border-border bg-surface p-6 shadow-1 dark:bg-surface-raised"
     :class="
       interactive && [
-        'transition-colors hover:border-primary',
+        'transition-colors hover:border-ink',
         'focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-bg',
       ]
     "

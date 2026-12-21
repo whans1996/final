@@ -46,9 +46,9 @@ function closeTip() {
 
 // UX-7 AC34: 선 종류마다 색·화살촉이 다르다 (불러 씀 회색 · HTTP 파랑 · DB 초록). 고른 파일은 굵기로 강조한다
 const EDGE_KIND = {
-  IMPORT: { stroke: 'stroke-text-muted', marker: 'study-arrow' },
-  HTTP: { stroke: 'stroke-primary', marker: 'study-arrow-api' },
-  MYBATIS: { stroke: 'stroke-success', marker: 'study-arrow-db' },
+  IMPORT: { stroke: 'stroke-night-muted', marker: 'study-arrow' },
+  HTTP: { stroke: 'stroke-sky', marker: 'study-arrow-api' },
+  MYBATIS: { stroke: 'stroke-mint', marker: 'study-arrow-db' },
 }
 const edgeKind = (line) => EDGE_KIND[line.type] ?? EDGE_KIND.IMPORT
 
@@ -84,9 +84,9 @@ const lines = computed(() =>
 )
 const hasBack = computed(() => lines.value.some((l) => l.back))
 const markers = [
-  { id: 'study-arrow', fill: 'fill-text-muted' },
-  { id: 'study-arrow-api', fill: 'fill-primary' },
-  { id: 'study-arrow-db', fill: 'fill-success' },
+  { id: 'study-arrow', fill: 'fill-night-muted' },
+  { id: 'study-arrow-api', fill: 'fill-sky' },
+  { id: 'study-arrow-db', fill: 'fill-mint' },
 ]
 function markerFor(line) {
   return edgeKind(line).marker
@@ -202,7 +202,7 @@ watch(box, () => {
     </p>
     <div
       ref="scroller"
-      class="overflow-x-auto rounded-md border border-border bg-bg p-3"
+      class="study-night overflow-x-auto rounded-md border border-night-line bg-night p-4"
       data-role="study-box"
     >
       <div
@@ -224,8 +224,9 @@ watch(box, () => {
               viewBox="0 0 10 10"
               refX="9"
               refY="5"
-              markerWidth="10"
-              markerHeight="10"
+              markerUnits="userSpaceOnUse"
+              markerWidth="11"
+              markerHeight="11"
               orient="auto-start-reverse"
             >
               <path d="M0,0 L10,5 L0,10 z" :class="m.fill" />
@@ -238,14 +239,15 @@ watch(box, () => {
             :data-key="`${line.from}-${line.to}`"
             :data-kind="line.kind"
             :data-state="lineState(line)"
-            :class="lineState(line) === 'off' ? 'opacity-30' : ''"
+            :class="lineState(line) === 'off' ? 'opacity-20' : ''"
           >
             <path
               :d="line.d"
               fill="none"
-              :stroke-width="lineState(line) === 'on' ? 3.5 : 2"
-              :stroke-dasharray="line.back ? '6 4' : null"
-              :class="edgeKind(line).stroke"
+              :stroke-width="lineState(line) === 'on' ? 4 : 1.5"
+              :stroke-dasharray="lineState(line) === 'on' ? '1 9' : line.back ? '6 4' : null"
+              stroke-linecap="round"
+              :class="lineState(line) === 'on' ? 'way-on stroke-way' : edgeKind(line).stroke"
               :data-type="line.type"
               :marker-end="`url(#${markerFor(line)})`"
             />
@@ -266,9 +268,9 @@ watch(box, () => {
               :x="line.labelX"
               :y="line.labelY + 12"
               text-anchor="middle"
-              class="fill-text text-xs font-semibold"
+              class="fill-night-text text-xs font-semibold"
               paint-order="stroke"
-              stroke="var(--color-bg)"
+              stroke="var(--color-night)"
               stroke-width="4"
               data-role="edge-label"
             >
@@ -279,7 +281,7 @@ watch(box, () => {
               :x="line.labelX"
               :y="line.labelY - 4"
               text-anchor="middle"
-              class="fill-text text-xs font-semibold"
+              class="fill-night-text text-xs font-semibold"
             >
               {{ line.count }}
             </text>
@@ -288,7 +290,7 @@ watch(box, () => {
         <p
           v-for="col in layout.columns"
           :key="col.layer"
-          class="absolute top-0 m-0 text-xs font-semibold text-text-muted"
+          class="absolute top-0 m-0 font-cute text-xs tracking-[0.04em] text-night-muted"
           :style="{ left: `${col.x}px` }"
           data-study-column
         >
@@ -298,12 +300,14 @@ watch(box, () => {
           v-for="n in layout.nodes"
           :key="n.fileId"
           type="button"
-          class="absolute flex items-center gap-2 overflow-hidden rounded-md border bg-surface px-2 text-left shadow-1 hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="absolute flex items-center gap-2 overflow-hidden rounded-full border px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yel"
           :class="[
             openFileId === n.fileId || tourStep?.fileId === n.fileId
-              ? 'border-2 border-primary'
-              : 'border-border',
-            focusVisible && focusId !== n.fileId && !linked.has(n.fileId) ? 'opacity-60' : '',
+              ? 'border-2 border-ink bg-yel text-on-yel shadow-sticker'
+              : focusVisible && (focusId === n.fileId || linked.has(n.fileId))
+                ? 'border-way bg-night-2 text-night-text'
+                : 'border-night-line bg-night-2 text-night-text hover:border-night-muted',
+            focusVisible && focusId !== n.fileId && !linked.has(n.fileId) ? 'opacity-40' : '',
           ]"
           :style="{
             left: `${n.x}px`,
@@ -329,7 +333,7 @@ watch(box, () => {
           />
           <span
             v-if="stepBadges[n.fileId]?.length"
-            class="absolute -top-2 -right-2 rounded-full border border-primary bg-surface px-1.5 font-num text-xs font-bold text-primary"
+            class="absolute -top-2 -right-2 rounded-full border-2 border-ink bg-way px-1.5 font-cute text-xs text-on-yel"
             :data-step-badge="n.fileId"
             :aria-label="`흐름 ${stepBadges[n.fileId].join('·')}단계`"
             >{{ stepBadges[n.fileId].join('·') }}</span
@@ -339,7 +343,7 @@ watch(box, () => {
             <span class="truncate text-sm font-semibold" data-field="node-name">{{
               middleEllipsis(n.name, 22)
             }}</span>
-            <span class="truncate text-xs text-text-muted" data-field="node-dir">{{
+            <span class="truncate text-xs opacity-70" data-field="node-dir">{{
               middleEllipsis(n.path.split('/').slice(0, -1).join('/'), 24)
             }}</span>
           </span>
@@ -353,3 +357,24 @@ watch(box, () => {
     </div>
   </section>
 </template>
+
+<style scoped>
+/* UX-9 밤 지도: 점 모눈 바탕과 고른 파일의 연결을 흐르는 주황 발자국 길 (토큰 클래스로 못 그리는 배경·애니메이션) */
+.study-night {
+  background-image: radial-gradient(var(--vn-night-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.way-on {
+  animation: vn-way-run 1s linear infinite;
+}
+@keyframes vn-way-run {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .way-on {
+    animation: none;
+  }
+}
+</style>

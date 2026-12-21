@@ -17,14 +17,14 @@ describe('BaseButton (F-29a AC7)', () => {
     expect(button.attributes('type')).toBe('button')
     expect(button.attributes('data-variant')).toBe('primary')
     expect(button.attributes('data-size')).toBe('md')
-    expect(button.classes()).toContain('bg-primary')
+    expect(button.classes()).toContain('bg-yel')
     await button.trigger('click')
     expect(wrapper.emitted('click')).toHaveLength(1)
   })
 
   it.each([
-    ['primary', 'bg-primary'],
-    ['secondary', 'border-border'],
+    ['primary', 'bg-yel'],
+    ['secondary', 'border-ink'],
     ['ghost', 'bg-transparent'],
     ['danger', 'bg-danger'],
     ['danger-outline', 'border-danger'], // UX-1 (AU-1 AC54·AC63)
@@ -37,7 +37,7 @@ describe('BaseButton (F-29a AC7)', () => {
   it('AC7 size sm은 작은 높이 클래스를 쓴다 (UC-9 AC8: 640px 미만은 44px)', () => {
     const button = mountButton({ size: 'sm' }).find('button')
     expect(button.attributes('data-size')).toBe('sm')
-    expect(button.classes()).toEqual(expect.arrayContaining(['min-h-11', 'sm:h-8']))
+    expect(button.classes()).toEqual(expect.arrayContaining(['min-h-11', 'sm:h-9']))
   })
 
   it('AC7 type=submit을 그대로 넘긴다', () => {
@@ -67,7 +67,7 @@ describe('BaseButton (F-29a AC7)', () => {
     const link = wrapper.findComponent(RouterLinkStub)
     expect(link.exists()).toBe(true)
     expect(link.props('to')).toBe('/concepts')
-    expect(link.classes()).toContain('border-border')
+    expect(link.classes()).toContain('border-ink')
     expect(wrapper.find('button').exists()).toBe(false)
   })
 

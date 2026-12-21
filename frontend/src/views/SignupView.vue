@@ -1,4 +1,5 @@
 <script setup>
+import WayBuddy from '@/components/brand/WayBuddy.vue'
 // SC-03 회원가입 (F-01). 가입에 성공하면 같은 자격 증명으로 로그인한 뒤 redirect 쿼리 또는 대시보드(F-16)로 이동한다.
 // WP-3 AC8: 초대 코드(서버가 요구할 때만), 이용 안내 동의·만 14세 확인(둘 다 켜야 가입 버튼이 눌린다) 최소 칸.
 // 비밀번호 보기(U17)는 WP-13b AC1 (PasswordInput).
@@ -136,31 +137,49 @@ const INPUT =
     <main id="main" tabindex="-1" class="grid min-h-screen outline-none lg:grid-cols-[420px_1fr]">
       <div
         data-role="auth-art"
-        class="flex flex-col gap-5 px-4 pt-8 sm:px-8 lg:gap-7 lg:border-r lg:border-border lg:pt-14 lg:pb-12 lg:pl-16"
+        class="relative flex flex-col gap-5 overflow-hidden bg-night px-4 pt-8 pb-8 text-night-text sm:px-8 lg:gap-7 lg:pt-14 lg:pb-12 lg:pl-16"
       >
         <RouterLink
           to="/"
-          class="flex min-h-11 items-center gap-2.5 self-start rounded-sm text-text no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="flex min-h-11 items-center gap-2.5 self-start rounded-sm text-night-text no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-yel"
         >
-          <QLogo :size="27" decorative />
+          <QLogo :size="27" decorative color-class="text-yel" />
           <span class="text-lg leading-none font-black tracking-[-0.02em]">왜이코드</span>
-          <span class="font-num text-xs font-medium text-text-muted">WayCode</span>
+          <span class="font-num text-xs font-medium text-night-muted">WayCode</span>
         </RouterLink>
         <p class="m-0 hidden text-2xl leading-tight font-black break-keep lg:block">
           가입하면<br />이렇게 이어져요
         </p>
         <ol data-role="signup-flow" class="m-0 hidden list-none flex-col gap-3.5 ps-0 lg:flex">
           <li v-for="(text, i) in FLOW" :key="text" class="flex items-baseline gap-3 break-keep">
-            <span class="min-w-5 font-num text-sm font-semibold text-primary">0{{ i + 1 }}</span>
+            <span class="min-w-5 font-num text-sm font-semibold text-yel">0{{ i + 1 }}</span>
             <span>{{ text }}</span>
           </li>
         </ol>
         <p
           v-if="inviteRequired === true"
-          class="m-0 text-sm break-keep text-text-muted lg:mt-auto lg:text-base"
+          class="m-0 text-sm break-keep text-night-muted lg:mt-auto lg:text-base"
         >
           {{ INVITE_NOTE }}
         </p>
+        <!-- UX-9 왜이코드 길: 밤 바탕을 지나는 발자국 길과 길잡이 (장식) -->
+        <svg
+          class="pointer-events-none absolute inset-0 hidden size-full lg:block"
+          viewBox="0 0 600 700"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d="M40 650 C 200 600 120 420 300 380 S 520 220 560 60"
+            fill="none"
+            class="stroke-way"
+            stroke-width="6"
+            stroke-linecap="round"
+            stroke-dasharray="1 16"
+          />
+        </svg>
+        <WayBuddy :size="112" walking class="absolute top-[46%] left-[46%] hidden lg:block" />
       </div>
 
       <div

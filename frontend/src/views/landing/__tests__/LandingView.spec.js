@@ -21,7 +21,8 @@ const stubs = {
     props: ['still'],
     template: '<div data-role="tour-stub" :data-still="String(still)" />',
   },
-  LandingHeroStage: { template: '<div data-role="stage-stub" />' },
+  // 길잡이 길은 레이아웃(offsetTop)을 재므로 jsdom에서는 자리만 둔다 (LandingWayPath.spec.js가 따로 본다)
+  LandingWayPath: { template: '<div data-role="way-path-stub" />' },
 }
 
 async function mountView(path = '/') {
@@ -85,16 +86,19 @@ describe('LandingView 구조 (LP-1 AC1)', () => {
   })
 })
 
-describe('LandingView 히어로 (LP-1 AC3)', () => {
-  it('AC3 한 줄 가치 제안과 "무료로 시작하기"(가입 후 분석 요청 링크)·"샘플 분석 보기"가 있다', async () => {
+describe('LandingView 히어로 (LP-1 AC3, UX-9 왜이코드 길)', () => {
+  it('UX-9 길 제목·한 줄 문구(UX-8 AC46)와 "내 코드 길 찾으러 가기"(가입 링크)·"샘플 길 먼저 걸어 보기"가 있다', async () => {
     const w = await mountView()
 
-    expect(w.get('h1').text()).toBe('AI가 만든 내 프로젝트, 면접에서 설명할 수 있게')
+    expect(w.get('h1').text()).toBe('AI가 짠 코드에도길이 있어요')
+    expect(w.get('[data-role="tagline"]').text()).toBe(
+      'AI가 만든 내 프로젝트, 면접에서 설명할 수 있게',
+    )
     const start = w.get('[data-action="hero-signup"]')
-    expect(start.text()).toBe('무료로 시작하기')
+    expect(start.text()).toBe('내 코드 길 찾으러 가기')
     expect(start.attributes('href')).toBe(SIGNUP_TO)
     expect(SIGNUP_TO).toBe('/signup?redirect=/analyses/new')
-    expect(w.get('[data-action="show-sample"]').text()).toBe('샘플 분석 보기')
+    expect(w.get('[data-action="show-sample"]').text()).toBe('샘플 길 먼저 걸어 보기')
   })
 
   it('AC3 "샘플 분석 보기"는 샘플 절로 부드럽게 스크롤하고 샘플 절 제목에 포커스를 옮긴다', async () => {
@@ -120,55 +124,39 @@ describe('LandingView 히어로 (LP-1 AC3)', () => {
   })
 })
 
-describe('LandingView 학습 흐름·마무리 (LP-1 AC12)', () => {
-  // UX-8 AC47: 학습 흐름 5단계 (분석 → 흐름 따라 읽기 → 확인 → 내 말로 설명 → 면접), 코드 올리기(ZIP)는 머리 글로
-  it('AC12 AC47 학습 흐름 5단계와 마무리 "내 코드로 시작하기"(가입 링크)가 있다', async () => {
+describe('LandingView 네 정거장·마무리 (LP-1 AC12, UX-9)', () => {
+  it('UX-9 길은 정거장 4개(분석·따라 읽기·내 말로 설명·면접)로 한 번만 나오고 마무리는 "첫 길 따라가기"(가입 링크)다', async () => {
     const w = await mountView()
 
-    const flow = w.get('section[aria-labelledby="landing-steps-title"]')
-    expect(flow.text()).toContain('ZIP')
-    const steps = w.findAll('[data-role="steps"] > li')
-    expect(steps).toHaveLength(5)
-    expect(steps.map((s) => s.get('h3').text())).toEqual([
-      '1단계 분석',
-      '2단계 흐름 따라 읽기',
-      '3단계 확인',
-      '4단계 내 말로 설명',
-      '5단계 면접',
+    const stations = w.findAll('[data-role="way-stations"] [data-station]')
+    expect(stations.map((s) => s.text())).toEqual([
+      'WAYPOINT 01분석',
+      'WAYPOINT 02따라 읽기',
+      'WAYPOINT 03내 말로 설명',
+      'WAYPOINT 04면접',
     ])
-    // 확인 예시는 색만이 아니라 ○·／ 모양과 (정답)·(오답) 글자로 구분한다
-    expect(steps[2].text()).toContain('(정답)')
-    expect(steps[2].text()).toContain('(오답)')
-
     const closing = w.get('[data-action="closing-signup"]')
-    expect(closing.text()).toBe('내 코드로 시작하기')
+    expect(closing.text()).toBe('첫 길 따라가기')
     expect(closing.attributes('href')).toBe(SIGNUP_TO)
   })
-})
 
-describe('LandingView 긴 글 줄이기 (NU-3 AC22)', () => {
-  it('AC22 AC47 학습 흐름은 길 위 정거장 5개 한 번만 나오고 히어로 점 목록·히어로 로그인 안내가 없다', async () => {
+  it('UX-9 이름 구역이 왜(Why) → Way → Code를 보이고 화면 읽기용 한 문장이 있다', async () => {
     const w = await mountView()
 
-    expect(w.findAll('[data-role="steps"]')).toHaveLength(1)
-    expect(w.findAll('[data-role="steps"] > li')).toHaveLength(5)
-    expect(w.find('[data-role="hero-points"]').exists()).toBe(false)
-    expect(w.text()).not.toContain('AI로 만든 프로젝트를 내 지식으로')
-    expect(w.text()).not.toContain('이미 계정이 있다면')
-    // 로그인 링크는 윗막대에만 있다
-    expect(w.findAll('a[href="/login"]')).toHaveLength(1)
-    expect(w.get('header').find('a[href="/login"]').exists()).toBe(true)
-    // 장면 1 투어 자리는 그대로다 (선택자 region·data-tour-step은 LandingHeroTour.spec.js)
-    expect(w.find('#sample [data-role="tour-stub"]').exists()).toBe(true)
+    const name = w.get('[data-role="way-name"]')
+    expect(name.text()).toContain('Way')
+    expect(name.text()).toContain('Code')
+    expect(name.get('.sr-only').text()).toBe(
+      '왜(Why), 길(Way), 코드(Code)를 합친 이름이 왜이코드예요.',
+    )
   })
 })
 
 describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', () => {
-  it('NU1d AC-D1 히어로에는 무대가, 투어는 히어로 아래 #sample 절에 있고 기본은 자동 재생(still 아님)이다', async () => {
+  it('UX-9 히어로에는 투어가 없고, 투어는 히어로 아래 #sample 절에서 기본은 자동 재생(still 아님)이다', async () => {
     const w = await mountView()
 
     const hero = w.get('section[aria-labelledby="landing-title"]')
-    expect(hero.find('[data-role="stage-stub"]').exists()).toBe(true)
     expect(hero.find('[data-role="tour-stub"]').exists()).toBe(false)
     expect(w.get('#sample [data-role="tour-stub"]').attributes('data-still')).toBe('false')
   })
@@ -179,27 +167,27 @@ describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', 
     expect(w.get('[data-role="tour-stub"]').attributes('data-still')).toBe('true')
   })
 
-  it('AC6 절 떠오름 표시가 없고 히어로 형광펜은 처음부터 칠해져 있다', async () => {
+  it('AC6 절 떠오름 표시가 없다', async () => {
     const w = await mountView()
 
     expect(w.find('[data-reveal]').exists()).toBe(false)
     expect(w.find('[data-reveal-item]').exists()).toBe(false)
-    expect(w.get('[data-highlight]').classes()).toContain('bg-size-[100%_1.04em]')
   })
 
-  // NU-1d (spec 1.1절 4): 투어를 히어로 아래 절로 옮기고 기존 절은 남긴다
-  it('AC7 NU1d 절 순서: 히어로 → 투어(#sample) → 분석할 수 있는 코드 → 샘플 분석 → 학습 흐름 → 카드 → 마무리', async () => {
+  it('UX-9 절 순서: 히어로 → 이름 → 네 정거장 → 샘플 길(#sample) → 도구 → 샘플 분석 → 카드 → 다른 길 → 마무리', async () => {
     const w = await mountView()
 
     const titles = w.findAll('main h1, main h2').map((h) => h.text())
     expect(titles).toEqual([
-      'AI가 만든 내 프로젝트, 면접에서 설명할 수 있게',
-      '펼친 지도 위에서 한 줄씩 따라가 보세요',
-      '분석할 수 있는 코드',
+      'AI가 짠 코드에도길이 있어요',
+      '"왜?"라는 질문과 코드 사이에는길(Way)이 하나 있어요',
+      '"왜?"에서 면접 답까지, 하나의 길',
+      '샘플 길을 한 줄씩 따라가 보세요',
+      '길에서 막히면도구가 옆에 있어요',
       '샘플 분석 결과를 직접 눌러 보세요',
-      '흐름 하나씩, 읽고 → 확인하고 → 내 말로 → 면접까지',
       '카드',
-      '내 프로젝트도 근거를 들어 설명해 보세요',
+      '왜이코드로 길을 낸 프로젝트',
+      '오늘 내 저장소에서첫 번째 길을 따라가 보세요',
     ])
   })
 
@@ -216,10 +204,10 @@ describe('LandingView 스크롤 펴짐 --p (NU-1d AC-D2·AC-D5)', () => {
   const unfolds = (w) => w.findAll('[data-unfold]')
   const p = (el) => el.element.style.getPropertyValue('--p')
 
-  it('NU1d AC-D2 투어와 학습 흐름이 펴짐 대상이고, 스크롤 진행값은 CSS 변수 --p 하나로만 전한다', async () => {
+  it('NU1d AC-D2 샘플 길 투어가 펴짐 대상이고, 스크롤 진행값은 CSS 변수 --p 하나로만 전한다', async () => {
     const w = await mountView()
 
-    expect(unfolds(w).length).toBe(2)
+    expect(unfolds(w).length).toBe(1)
     expect(w.get('#sample').find('[data-unfold]').exists()).toBe(true)
     for (const el of unfolds(w)) expect(p(el)).not.toBe('')
   })

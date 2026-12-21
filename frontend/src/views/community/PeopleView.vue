@@ -103,6 +103,7 @@ watch(
     <template v-if="query">
       <h2 class="mt-8 mb-3 text-xl font-bold tracking-[-0.02em]">'{{ query }}' 검색 결과</h2>
       <RowList
+        framed
         :loading="search.loading.value && search.items.value.length === 0"
         :error="search.items.value.length === 0 ? searchError : ''"
         :empty="search.items.value.length === 0"
@@ -134,6 +135,7 @@ watch(
     <template v-else>
       <h2 class="mt-8 mb-3 text-xl font-bold tracking-[-0.02em]">추천</h2>
       <RowList
+        framed
         :loading="recLoading"
         :error="recError"
         :empty="recommendations.length === 0"

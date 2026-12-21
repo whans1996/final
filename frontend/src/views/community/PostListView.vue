@@ -176,7 +176,9 @@ function goWrite() {
         </EmptyState>
 
         <template v-else>
-          <ul class="m-0 list-none border-t border-border p-0">
+          <ul
+            class="m-0 list-none overflow-hidden rounded-md border border-border bg-surface p-0 shadow-1 dark:bg-surface-raised [&>li:last-child]:border-b-0"
+          >
             <li v-for="post in items" :key="post.id" class="border-b border-border">
               <PostRow :post="post" />
             </li>

@@ -37,7 +37,7 @@ const iconButton =
 </script>
 
 <template>
-  <header class="sticky top-0 z-30 border-b border-border bg-surface">
+  <header class="sticky top-0 z-30 border-b border-border bg-bg/90 backdrop-blur">
     <div class="flex h-14 items-center gap-2 px-3 sm:gap-4 sm:px-4">
       <slot name="menu-button" />
       <!-- NU-1c AC-C1 로고 묶음 (Q-Rules 06): 로고 + "왜이코드"(18px·900) + "WayCode"(13px, 640 이상).
@@ -52,10 +52,9 @@ const iconButton =
         <span data-wordmark="ko" class="text-[1.125rem] leading-none font-black tracking-[-0.02em]"
           >왜이코드</span
         >
-        <span
-          data-wordmark="en"
-          class="hidden font-num text-xs font-medium text-text-muted sm:inline"
-          >WayCode</span
+        <!-- UX-9: 이름이 Way(길) + Code라는 걸 보인다 -->
+        <span data-wordmark="en" class="hidden text-xs font-medium text-text-muted sm:inline"
+          ><b class="font-bold text-text">Way</b>Code</span
         >
       </RouterLink>
       <slot name="nav" />

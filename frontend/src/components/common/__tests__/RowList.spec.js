@@ -136,4 +136,12 @@ describe('RowList 상태 (WP-12a AC2)', () => {
     expect(mountList({ loading: true, error: 'x', empty: true }).text()).toBe('불러오는 중')
     expect(mountList({ error: 'x', empty: true }).find('[role="alert"]').exists()).toBe(true)
   })
+  it('UX-9 framed면 목록을 흰 틀(테두리·그림자) 안에 넣고, 기본은 틀이 없다', () => {
+    const framed = mountList({ framed: true }).find('ul')
+    expect(framed.attributes('data-framed')).toBe('')
+    expect(framed.classes()).toEqual(expect.arrayContaining(['border', 'bg-surface', 'shadow-1']))
+    const plain = mountList().find('ul')
+    expect(plain.attributes('data-framed')).toBeUndefined()
+    expect(plain.classes()).not.toContain('shadow-1')
+  })
 })
