@@ -289,6 +289,16 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(analysesApi.fetchAnalyses).not.toHaveBeenCalled()
   })
 
+  it('UX-8 AC45 안내는 한 줄 + 점 3개이고 나머지는 닫힌 "더 보기" 안에 있다', async () => {
+    const { wrapper } = await mountView()
+
+    expect(wrapper.get('[data-lead]').text()).toContain('오늘 할 일')
+    expect(wrapper.findAll('[data-points] li')).toHaveLength(3)
+    const more = wrapper.findAll('details').find((d) => d.get('summary').text() === '더 보기')
+    expect(more.element.open).toBe(false)
+    expect(more.text()).toContain('기록 더 보기')
+  })
+
   it('AC14 오늘의 길과 내 프로젝트만 처음에 불러오고, 기록 더 보기는 펼칠 때 불러온다', async () => {
     const { wrapper } = await mountView()
 

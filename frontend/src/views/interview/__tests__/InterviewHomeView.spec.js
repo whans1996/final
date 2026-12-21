@@ -83,6 +83,14 @@ describe('InterviewHomeView (I-1b AC16)', () => {
     expect(card.attributes('href')).toBe('/projects/12/interview')
   })
 
+  it('UX-8 AC45 안내는 한 줄 + 점 3개다', async () => {
+    projectsApi.fetchProjects.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+    const { wrapper } = await mountHome()
+
+    expect(wrapper.get('[data-lead]').text()).toContain('면접 예상 질문')
+    expect(wrapper.findAll('[data-points] li')).toHaveLength(3)
+  })
+
   it('AC16 프로젝트가 없으면 안내와 분석 요청 링크를 보인다', async () => {
     projectsApi.fetchProjects.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
     const { wrapper } = await mountHome()
