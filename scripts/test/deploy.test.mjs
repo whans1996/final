@@ -663,6 +663,12 @@ test('O1b AC2 비밀값 원문은 출력하지 않는다 (키는 있음/없음�
   assert.match(r.stdout, /OPENAI_API_KEY[^\n]*있음/);
 });
 
+test('O1b AC2 같은 날 다시 배포한 태그(deploy-MMDDb)도 이미지 태그 ✅', () => {
+  const r = runPreflight({ ...READY, STUB_TAG: 'deploy-1221b' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.ok(r.lines.some((line) => /^✅ 이미지 태그: deploy-1221b/.test(line)), r.stdout);
+});
+
 test('O1b AC2 준비 안 된 항목은 ⚠️ 한 줄씩, 끝 개수가 ⚠️ 줄 수와 같고 종료 코드 1', () => {
   const r = runPreflight(
     {

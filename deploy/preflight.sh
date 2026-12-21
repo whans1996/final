@@ -86,10 +86,10 @@ image_tag() {
 }
 backend_tag="$(image_tag backend)"
 web_tag="$(image_tag web)"
-if [[ "$backend_tag" =~ ^deploy-[0-9]{4}$ ]] && [ "$backend_tag" = "$web_tag" ]; then
+if [[ "$backend_tag" =~ ^deploy-[0-9]{4}[a-z]?$ ]] && [ "$backend_tag" = "$web_tag" ]; then
   ok "이미지 태그: $backend_tag (backend·web 같음)"
 else
-  warn "이미지 태그: backend ${backend_tag:-없음}, web ${web_tag:-없음} → 둘 다 같은 deploy-MMDD로 (deploy/.env IMAGE_TAG, 9절 ①)"
+  warn "이미지 태그: backend ${backend_tag:-없음}, web ${web_tag:-없음} → 둘 다 같은 deploy-MMDD(같은 날 다시 배포면 deploy-MMDDb)로 (deploy/.env IMAGE_TAG, 9절 ①)"
 fi
 
 # ── 2) LLM 공급자 ──

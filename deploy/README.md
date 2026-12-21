@@ -162,7 +162,7 @@ deploy/preflight.sh                  # 항목마다 ✅/⚠️ 한 줄, 끝에 "
 deploy/preflight.sh ~/다른-백업-폴더   # 백업 폴더가 기본(~/vibenote-backups)과 다를 때
 ```
 
-보는 것: 세 컨테이너 healthy, backend·web 이미지가 같은 `deploy-MMDD`, `LLM_PROVIDER`가 mock이 아니고 `ALLOW_MOCK_LLM=false`·`LLM_DISABLED`가 아님, OpenAI·Gemini·GMS 키 있음/없음, `DEMO_PASSWORD`가 `data/demo/README.md`의 공개 시연 비밀번호와 다름, `AUTH_*`가 발표 값 이상, `SAMPLE_ANALYSIS_IDS`가 모두 DONE·공개이고 마무리 ②에 DONE 실행 흐름이 있음, 시연 계정(`sprout@example.com`, 다르면 `DEMO_EMAIL=…`)이 있고 한도 면제·팀·자소서 확인 기록이 있음, 가장 최근 DB 백업이 24시간 안. 값은 backend 컨테이너가 실제로 받은 환경변수로 보고, 비밀 키는 컨테이너 안에서 있음/없음만 판단한다(원문을 내보내지 않는다). DB에는 읽기 전용 트랜잭션의 `SELECT`만 보낸다.
+보는 것: 세 컨테이너 healthy, backend·web 이미지가 같은 `deploy-MMDD`(같은 날 다시 배포하면 `deploy-MMDDb`), `LLM_PROVIDER`가 mock이 아니고 `ALLOW_MOCK_LLM=false`·`LLM_DISABLED`가 아님, OpenAI·Gemini·GMS 키 있음/없음, `DEMO_PASSWORD`가 `data/demo/README.md`의 공개 시연 비밀번호와 다름, `AUTH_*`가 발표 값 이상, `SAMPLE_ANALYSIS_IDS`가 모두 DONE·공개이고 마무리 ②에 DONE 실행 흐름이 있음, 시연 계정(`sprout@example.com`, 다르면 `DEMO_EMAIL=…`)이 있고 한도 면제·팀·자소서 확인 기록이 있음, 가장 최근 DB 백업이 24시간 안. 값은 backend 컨테이너가 실제로 받은 환경변수로 보고, 비밀 키는 컨테이너 안에서 있음/없음만 판단한다(원문을 내보내지 않는다). DB에는 읽기 전용 트랜잭션의 `SELECT`만 보낸다.
 
 ### ① 새 태그로 배포
 
