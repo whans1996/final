@@ -474,4 +474,22 @@
       background-size: 100% 100%;
     }
   }
+
+  /* FR-1d AC43: 앱 설정 "모션 끄기"(vn.motion)·?motion=off는 <html class="vn-motion-off">로 OS 동작 줄이기처럼 멈춘다
+     (useReducedMotion.js의 syncMotionClass). CSS 움직임은 끝 상태로 바로 보인다 */
+  :root.vn-motion-off .hl-sweep,
+  :root.vn-motion-off .motion-rail-fill,
+  :root.vn-motion-off .motion-rail-pop {
+    animation: none;
+    background-size: 100% 100%;
+  }
+  :root.vn-motion-off *,
+  :root.vn-motion-off *::before,
+  :root.vn-motion-off *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
