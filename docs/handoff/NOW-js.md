@@ -1,26 +1,25 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-21 23:44 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-12-done
+갱신: 2026-12-22 08:58 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-13-ux-research
 
 ## 현재 기능
 
-**12-21 마무리 → 다음 세션 대기** · 브랜치 `feature/UX-12-done` (develop = #587 머지 뒤) · Opus/medium · UX-12 완료 표시 PR
+**UX-13 학습 UX 레퍼런스 조사 → FR-1 시안·정본 보강** · 브랜치 `feature/UX-13-ux-research` (develop f710f2ce 위, 커밋 a6d34652, push·PR 전) · Opus/medium
 
 ## 진행
-- ✅ 오늘 머지: #577 정본 `docs/specs/FR-1-ui.md`·도트 길잡이 `WayBuddy` · #578 시안 HTML `docs/specs/FR-1-ui-mockup.html` · #583 레퍼런스 웹 보강(정본 9절, 시안 ⑭⑮⑯) · #585 다음 한 걸음·면접 준비 흐름별·수준 이름표(정본 14절, 시안 ⑰⑱) · #587 공통 `BaseButton` 최소 높이(375 복습 겹침)·수준 이름 숙련
-- ✅ 사용자 작업 1~6 모두 정본·시안에 반영(4번만 코드). FR-1 화면 구현·배포는 A(#575, #584 FR-1a·#588 FR-1g 진행 중)
-- ✅ 배포 사이트 = `deploy-1221b`(#571까지). #572 이후는 12/23 재배포 때
+- ✅ 조사 문서 `docs/specs/FR-1-ui-research.md`: 레퍼런스 22개(학습 연구·엘리스·구름·코드잇·Yoodli·Exponent·Python Tutor·explainshell·jwt.io 등), 원칙 8, 화면별 개선안(필수/있으면 좋음/발표 뒤), 안티패턴, 출처
+- ✅ 발표 전 필수 7가지 반영: 정본 9.3절 표 + 4.3(힌트 사다리)·4.8(단계 목적 이름·줄 범위·"왜?" 질문 먼저)·5.3("다음 답에서 하나만"·지표 접기)·5.6(다음 할 일 하나)·13절 ⑤(확신 3단계) / 시안 ④⑤⑥⑨⑫⑯
+- ✅ 시안 넘침 검사(JS, 6화면 0건) + ④⑥ 눈 확인
+- ✅ 로드맵·WBS·간트 UX-13 행, 결정로그 행
 
 ## 바로 다음 할 일
-1. (새 세션, 팀원 파일과 안 겹치는 것) 개념 카드 상세 "함께 보면 좋은 카드"(정본 8절 #6): `views/concept/ConceptDetailView.vue`에, 지도 패널 `components/analysis/map/MapMethodPanel.vue`가 쓰는 `relatedConcepts` 데이터를 카드 단위로 받을 API가 있는지 먼저 확인(없으면 BE concept 쪽 — B 영역)
-2. 관리자 화면 점검: 시드 관리자 계정 찾기(`backend/src/main/resources` 시드·`deploy/README.md`) → scratchpad 없으면 `node scripts/ui-check.mjs /admin ...`
-3. (제안만) 복습·오답 노트의 "퀴즈 이어서 풀기 · 긴 저장소 이름" 짧게 — A 영역이라 손대지 않음
+1. 사용자 승인 뒤 push + PR (`Roadmap: UX-13`, A(@whans1996) 멘션: FR-1d 스텝퍼·1c 서랍·1e 말하기·1g 대시보드에 해당). CI·Codex COMPLETE → 사람 머지
+2. 머지 뒤 WBS 행 🔄→✅·간트 :active→:done, PR 번호 기입
+3. 원본 캔버스(https://claude.ai/artifact/7CQXgGSAGTnzAS7LkJDNzG)는 이번에 안 고침 — 정본·HTML이 우선
 
 ## 막힌 점 / 결정 필요
-- 없음
+- 없음 (PR 열지 여부만 사용자 확인)
 
 ## 주의
-- 수준 이름은 입문·주니어·**숙련**(시니어 아님)
-- 시안 원본은 `.harness/mockups/fr1-canvas/`(git 밖) + 캔버스 https://claude.ai/artifact/7CQXgGSAGTnzAS7LkJDNzG. 시안을 바꾸면 `FR-1-ui-mockup.html`도 같이(변환 스크립트는 세션 임시였음 → HTML 직접 수정)
-- 과금 LLM 금지. 로컬 BE `local,demo` + DB `vibenote_e2e`, FE 5173
+- 수준 이름은 입문·주니어·숙련. 과금 LLM 금지. "왜?" 질문 문장은 응답 데이터에 있을 때만(없으면 바로 보임) — A 구현 판단
