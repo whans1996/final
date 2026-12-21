@@ -1,26 +1,26 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-21 16:52 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-10-feature-map
+갱신: 2026-12-21 23:44 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-12-done
 
 ## 현재 기능
 
-**UX-10 첫 입장 기능 지도** · 브랜치 `feature/UX-10-feature-map` (develop bb855cc 기준) · Opus/medium · 결정로그 12-21 · PR 올림 (`Roadmap: UX-10`, Closes #573)
+**12-21 마무리 → 다음 세션 대기** · 브랜치 `feature/UX-12-done` (develop = #587 머지 뒤) · Opus/medium · UX-12 완료 표시 PR
 
 ## 진행
-- ✅ UX-9 PR #572 머지(12/21 16:27). 남은 Codex P2 3건은 follow-up #573(랜딩 초대제 안내·정거장 코드 강조색·정지 모드)
-- ✅ UX-10 랜딩 톤 앱과 맞춤(밤→크림·파스텔, `--vn-scene-*` 밝게, Story·Tunnel·Finale) 
-- ✅ #573 랜딩 다듬기(초대제 안내 `LandingWayHero` + `LandingWayHero.spec.js`, 밤 코드 강조색, Stations·Story still)
-- ✅ UX-10 db4445f: `components/brand/WayFeatureMap.vue`(정거장 5 + 도구 4, tone night/light, guest면 /samples), 랜딩 `LandingWayStory.vue` 숫자 띠 위, 홈 `DashboardView.vue` `noAnalyses`일 때 맨 위. 테스트 `components/brand/__tests__/WayFeatureMap.spec.js`, 랜딩 절 순서 테스트 갱신. 로드맵·WBS·간트·결정로그 UX-10
+- ✅ 오늘 머지: #577 정본 `docs/specs/FR-1-ui.md`·도트 길잡이 `WayBuddy` · #578 시안 HTML `docs/specs/FR-1-ui-mockup.html` · #583 레퍼런스 웹 보강(정본 9절, 시안 ⑭⑮⑯) · #585 다음 한 걸음·면접 준비 흐름별·수준 이름표(정본 14절, 시안 ⑰⑱) · #587 공통 `BaseButton` 최소 높이(375 복습 겹침)·수준 이름 숙련
+- ✅ 사용자 작업 1~6 모두 정본·시안에 반영(4번만 코드). FR-1 화면 구현·배포는 A(#575, #584 FR-1a·#588 FR-1g 진행 중)
+- ✅ 배포 사이트 = `deploy-1221b`(#571까지). #572 이후는 12/23 재배포 때
 
 ## 바로 다음 할 일
-1. UX-10 PR CI·Codex 확인 (`node scripts/codex-review.mjs <PR>`), 초록이면 사용자 머지 → 팀원 배포
-2. 사용자 새 작업 목록(12-21) 나머지는 **정리만, 적용 금지**: 2 코드 지도·학습 흐름 재설계 · 4 도트 마스코트 · 5 분석 결과 글→도식 · 6 학습 흐름 재정비. 답 기다림: 새 기능 범위, 이미지=데이터 도식인지, 도트 마스코트 뜻, 팀원 합의 순서
+1. (새 세션, 팀원 파일과 안 겹치는 것) 개념 카드 상세 "함께 보면 좋은 카드"(정본 8절 #6): `views/concept/ConceptDetailView.vue`에, 지도 패널 `components/analysis/map/MapMethodPanel.vue`가 쓰는 `relatedConcepts` 데이터를 카드 단위로 받을 API가 있는지 먼저 확인(없으면 BE concept 쪽 — B 영역)
+2. 관리자 화면 점검: 시드 관리자 계정 찾기(`backend/src/main/resources` 시드·`deploy/README.md`) → scratchpad 없으면 `node scripts/ui-check.mjs /admin ...`
+3. (제안만) 복습·오답 노트의 "퀴즈 이어서 풀기 · 긴 저장소 이름" 짧게 — A 영역이라 손대지 않음
 
 ## 막힌 점 / 결정 필요
-- 위 2번 질문 4개 (사람)
+- 없음
 
 ## 주의
-- 로컬 BE `local,demo` + DB `vibenote_e2e`(V77, 분석 #3 mock), FE 5173. 과금 LLM 금지. 시안 `.harness/mockups/ux9-pages.html`
-- feature/UX-9-block-cards에 NOW 커밋 8edde1b가 push 안 된 채 남음 (머지됨, 무시해도 됨)
-- stash@{0}(ST-1 시절 sf1-spec)은 건드리지 않음
+- 수준 이름은 입문·주니어·**숙련**(시니어 아님)
+- 시안 원본은 `.harness/mockups/fr1-canvas/`(git 밖) + 캔버스 https://claude.ai/artifact/7CQXgGSAGTnzAS7LkJDNzG. 시안을 바꾸면 `FR-1-ui-mockup.html`도 같이(변환 스크립트는 세션 임시였음 → HTML 직접 수정)
+- 과금 LLM 금지. 로컬 BE `local,demo` + DB `vibenote_e2e`, FE 5173

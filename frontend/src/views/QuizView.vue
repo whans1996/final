@@ -14,6 +14,7 @@
 // 한 번 받아 개념마다 파일이 있는 첫 위치를 QuizQuestion에 넘긴다 ("개념이 나온 줄" 링크). 모든 문항에 근거가 있으면 부르지 않는다.
 // NU-3 AC30: 분석으로 돌아갈 때 뒤로 가기는 "<분석 제목> 분석으로 돌아가기"다 (제목 → 프로젝트 이름, 못 받으면 "분석으로 돌아가기").
 // 풀던 답·확신 체크는 sessionStorage vibenote.quiz.{quizId}에 두어 새로고침 뒤 돌아오고, 제출 전에 떠나면 확인창을 띄운다 (AC17).
+import { roomLink } from '@/utils/codeLink'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchAnalysisQuiz, submitQuizAttempt } from '@/api/quizzes'
@@ -56,7 +57,7 @@ const backLink = computed(() => {
   if (fromWrongNotes.value) return { to: '/review?tab=wrong', label: '오답 노트로' }
   if (teamId.value !== null) return { to: `/teams/${teamId.value}`, label: '팀으로' }
   return {
-    to: { path: `/analyses/${analysisId.value}`, query: { tab: 'quiz' } },
+    to: roomLink(analysisId.value, 'LEARN', { tab: 'quiz' }),
     label: analysisTitle.value ? `${analysisTitle.value} 분석으로` : '분석으로',
   }
 })

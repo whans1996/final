@@ -30,7 +30,7 @@ async function mountAt(path) {
     routes: paths.map((p) => ({
       path: p,
       component: Blank,
-      ...(p === '/analyses/:id' ? { name: 'analysis-detail' } : {}),
+      ...(p === '/analyses/:id' ? { name: 'analysis-overview' } : {}),
     })),
   })
   router.push(path)

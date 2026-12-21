@@ -38,8 +38,8 @@ describe('ConceptAppearances (F-10 AC10, WP-5 AC10)', () => {
       global: { stubs: { RouterLink: RouterLinkStub } },
     })
     expect(w.findAllComponents(RouterLinkStub).map((l) => l.props('to'))).toEqual([
-      '/analyses/5?tab=files&file=9&lines=12-30',
-      '/analyses/6?tab=files&file=9',
+      '/analyses/5/map?tab=files&file=9&lines=12-30',
+      '/analyses/6/map?tab=files&file=9',
       '/analyses/7',
     ])
   })
