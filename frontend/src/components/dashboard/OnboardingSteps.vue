@@ -6,6 +6,7 @@ import StateIcon from '@/components/common/StateIcon.vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { firstJourneySteps } from '@/utils/firstJourney'
+import { roomLink } from '@/utils/codeLink'
 import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps({
@@ -19,10 +20,9 @@ const auth = useAuthStore()
 const steps = computed(() => {
   const done = firstJourneySteps(props.onboarding, auth.user?.id ?? null)
   const id = props.analysisId
-  // 옛 ?tab=structure는 FR-1a 지도 방으로 별칭이 걸린다 (spec 0.1절). 흐름 단원 목록은 분석 첫 화면
-  // (FR-1a 뒤 한눈에 방의 대표 흐름). FR-1a 머지 뒤 roomLink(id, 'map'|'learn')로 바꾼다
-  const mapTo = id ? `/analyses/${id}?tab=structure` : '/analyses'
-  const learnTo = id ? `/analyses/${id}` : '/analyses'
+  // 지도는 지도 방, 흐름 읽기·설명은 배우기 방 (FR-1a 새 주소, spec 0.1절)
+  const mapTo = id ? roomLink(id, 'MAP') : '/analyses'
+  const learnTo = id ? roomLink(id, 'LEARN') : '/analyses'
   return [
     { key: 'analyze', label: '분석 시작', to: '/analyses/new', done: done.analyze },
     { key: 'map', label: '지도 보기', to: mapTo, done: done.map },

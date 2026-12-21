@@ -150,11 +150,13 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
     expect(checklist.get('[data-field="journey-count"]').text()).toBe('1/5')
     // 남은 첫 칸(지도 보기)이 지금 할 일이다
     const map = checklist.get('[data-step="map"] a')
-    expect(map.attributes('href')).toBe('/analyses/41?tab=structure')
+    expect(map.attributes('href')).toBe('/analyses/41/map')
     expect(map.attributes('aria-current')).toBe('step')
-    // 흐름 단원 목록은 분석 첫 화면 (옛 ?tab=flows는 실행 흐름 도구라 단원을 읽을 수 없다)
-    expect(checklist.get('[data-step="flow-read"] a').attributes('href')).toBe('/analyses/41')
-    expect(checklist.get('[data-step="flow-explained"] a').attributes('href')).toBe('/analyses/41')
+    // 흐름 단원은 배우기 방 (FR-1a 새 주소)
+    expect(checklist.get('[data-step="flow-read"] a').attributes('href')).toBe('/analyses/41/learn')
+    expect(checklist.get('[data-step="flow-explained"] a').attributes('href')).toBe(
+      '/analyses/41/learn',
+    )
     expect(checklist.get('[data-step="review"] a').attributes('href')).toBe('/review')
     expect(wrapper.find('[data-role="today-path"]').exists()).toBe(true)
     expect(wrapper.find('[data-action="new-analysis"]').exists()).toBe(false)
