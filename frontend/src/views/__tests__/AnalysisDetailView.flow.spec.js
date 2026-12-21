@@ -376,6 +376,8 @@ describe('AnalysisDetailView 머리 바 다음 (UX-8 AC38)', () => {
     await link.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query.flow).toBe('42')
+    // 목적 단계까지 연다: 이미 그 흐름을 보고 있어도 처음 연 단계로 돌아가지 않게 (Codex P2)
+    expect(router.currentRoute.value.query.stage).toBe('check')
     expect(wrapper.find('[data-section="flow-unit"]').exists()).toBe(true)
     wrapper.unmount()
   })

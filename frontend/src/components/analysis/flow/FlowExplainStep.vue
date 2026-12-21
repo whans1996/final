@@ -130,14 +130,17 @@ const polling = usePolling(async (isCurrent) => {
     if (waitingId != null && latest.value?.id === waitingId) {
       waitingId = null
       if (latest.value.status === 'DONE' && latest.value.passed) emit('explained')
+      // 첨삭 생성이 실패하면 보낸 글을 쓰는 칸에 되돌려 다시 쓰지 않아도 되게 (Codex P2)
+      if (latest.value.status === 'FAILED' && !text.value.trim())
+        text.value = latest.value.text ?? ''
     }
     return false
   } catch (e) {
-    if (isCurrent()) {
-      loaded.value = true
-      loadError.value = errorMessage(e)
-    }
-    return false
+    if (!isCurrent()) return false
+    loaded.value = true
+    loadError.value = errorMessage(e)
+    // 첨삭을 기다리는 중이면 한 번 실패해도 다음 폴링에서 다시 확인한다 (Codex P2)
+    return latest.value?.status === 'PENDING'
   }
 })
 

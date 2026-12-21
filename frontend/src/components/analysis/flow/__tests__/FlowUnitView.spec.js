@@ -331,6 +331,44 @@ describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
     )
   })
 
+  it('AC31 첨삭을 기다리다 조회가 한 번 실패해도 다시 확인해 결과를 보인다 (Codex P2)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchFlowSelfExplanations
+      .mockResolvedValueOnce({ items: [] })
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValue({ items: [doneItem(true)] })
+    analysesApi.requestFlowSelfExplanation.mockResolvedValue({ id: 931, status: 'PENDING' })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    const form = wrapper.get('[data-form="flow-explain"]')
+    await form.get('textarea').setValue(doneItem(true).text)
+    await form.trigger('submit')
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(wrapper.get('[data-badge="explained"]').text()).toBe('설명할 수 있음')
+  })
+
+  it('AC31 첨삭 생성이 실패하면 보낸 글을 쓰는 칸에 되돌린다 (Codex P2)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const body = doneItem(true).text
+    analysesApi.fetchFlowSelfExplanations.mockResolvedValueOnce({ items: [] }).mockResolvedValue({
+      items: [{ id: 931, status: 'FAILED', text: body, passed: null, result: null }],
+    })
+    analysesApi.requestFlowSelfExplanation.mockResolvedValue({ id: 931, status: 'PENDING' })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    const form = wrapper.get('[data-form="flow-explain"]')
+    await form.get('textarea').setValue(body)
+    await form.trigger('submit')
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(wrapper.get('[data-form="flow-explain"] textarea').element.value).toBe(body)
+  })
+
   it('AC31 통과가 아니면 빠진 점·틀린 점과 "다시 써 보기"(지난 글을 채운 쓰는 칸)', async () => {
     analysesApi.fetchFlowSelfExplanations.mockResolvedValue({ items: [doneItem(false)] })
     const wrapper = await mountUnit({ stage: 'explain' })

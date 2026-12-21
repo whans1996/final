@@ -62,6 +62,7 @@ import JourneyBar from '@/components/analysis/JourneyBar.vue'
 import FlowUnitHome from '@/components/analysis/flow/FlowUnitHome.vue'
 import FlowUnitView from '@/components/analysis/flow/FlowUnitView.vue'
 import FlowSummaryLine from '@/components/analysis/flow/FlowSummaryLine.vue'
+import { stageOfNext } from '@/components/analysis/flow/flowStages'
 import { isViewableLevel, useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { parseLines } from '@/utils/interviewFormat'
 import AnalysisStatusBadge from '@/components/analysis/AnalysisStatusBadge.vue'
@@ -342,7 +343,14 @@ const headerNextAction = computed(() => {
     j && analysis.value
       ? journeyAction(analysis.value.id, j.next, analysis.value.project?.id ?? null)
       : null
-  return action ? { kind: `journey-${j.next.kind.toLowerCase()}`, ...action } : nextAction.value
+  if (!action) return nextAction.value
+  // UX-8 AC38: 흐름 단원 다음은 그 흐름의 목적 단계(?stage=)까지 연다. journeyNext는 ?flow=만 주므로, 이미 그 흐름을
+  // 보고 있으면 처음 연 단계로 돌아가 버린다 (Codex P2)
+  const to =
+    j.next.kind === 'FLOW_UNIT' && j.next.stage && j.next.stage !== 'DONE'
+      ? { ...action.to, query: { ...action.to.query, stage: stageOfNext(j.next.stage) } }
+      : action.to
+  return { kind: `journey-${j.next.kind.toLowerCase()}`, ...action, to }
 })
 // 퀴즈 제출·개념 읽기 등은 다른 탭·화면에서 바뀌므로 탭을 옮길 때 진행을 다시 받는다 (가벼운 GET 한 번)
 watch(activeTab, () => {
