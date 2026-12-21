@@ -45,7 +45,7 @@ class TranscriptionServiceTest {
                             "m", "ko", Duration.ofSeconds(5), 180, DataSize.ofMegabytes(10)));
 
     final MockMultipartFile audio =
-            new MockMultipartFile("audio", "a.webm", "audio/webm", new byte[] {1, 2});
+            new MockMultipartFile("audio", "a.webm", "audio/webm", AudioSamples.webmOpus(4.2));
 
     @BeforeEach
     void setUp() {
@@ -79,11 +79,25 @@ class TranscriptionServiceTest {
     }
 
     @Test
-    void AC59_공급자가_길이를_알려_주면_그_값을_브라우저_값보다_먼저_쓴다() {
+    void AC59_공급자가_길이를_알려_주면_그_값을_쓰고_없으면_서버가_잰_길이를_쓴다() {
         when(client.transcribe(any(), eq("webm"), eq(3L))).thenReturn(new Transcription("글", 9.0));
         assertThat(service.transcribe(3L, 5L, audio, 4.0).durationSeconds()).isEqualTo(9.0);
 
         when(client.transcribe(any(), eq("webm"), eq(3L))).thenReturn(new Transcription("글", null));
-        assertThat(service.transcribe(3L, 5L, audio, 4.0).durationSeconds()).isEqualTo(4.0);
+        assertThat(service.transcribe(3L, 5L, audio, 99.0).durationSeconds()).isEqualTo(4.2);
+    }
+
+    @Test
+    void AC59_실제_길이가_상한에_1초를_더한_값을_넘으면_공급자를_부르지_않고_SPEECH_400() {
+        MockMultipartFile tooLong =
+                new MockMultipartFile(
+                        "audio", "a.webm", "audio/webm", AudioSamples.webmOpus(181.2));
+
+        assertThatThrownBy(() -> service.transcribe(3L, 5L, tooLong, 1.0))
+                .isInstanceOfSatisfying(
+                        BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.SPEECH_400));
+        verify(client, never()).transcribe(any(), any(), anyLong());
+        verify(aiUsageService, never()).checkAvailable(any(), any());
     }
 }

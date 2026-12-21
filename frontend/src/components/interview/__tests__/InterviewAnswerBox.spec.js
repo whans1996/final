@@ -792,4 +792,67 @@ describe('InterviewAnswerBox 음성 답 (FR-1e AC60·AC61)', () => {
     })
     wrapper.unmount()
   })
+
+  it('AC60 AC61 받아쓴 초안은 새로고침 뒤에도 음성 답과 전달력을 되살려 보낸다 (Codex 리뷰)', async () => {
+    interviewsApi.submitAnswer.mockResolvedValue(pendingAnswer({ id: 952 }))
+    interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer({ id: 952 }))
+    const delivery = { syllablesPerMinute: 300, longPauses: 0, fillers: 1 }
+    const first = await mountBox()
+    first.findComponent(VoiceAnswerRecorder).vm.$emit('transcribed', {
+      text: '받아쓴 답을 새로고침 전에 남겨요',
+      durationSeconds: 8,
+      delivery,
+    })
+    await flushPromises()
+    first.unmount()
+
+    const again = await mountBox()
+    expect(again.find('[data-input="answer"]').element.value).toBe(
+      '받아쓴 답을 새로고침 전에 남겨요',
+    )
+    await again.find('[data-action="send"]').trigger('click')
+    await flushPromises()
+
+    expect(interviewsApi.submitAnswer).toHaveBeenCalledWith(
+      301,
+      '받아쓴 답을 새로고침 전에 남겨요',
+      {
+        followUpOf: null,
+        elapsedSeconds: null,
+        source: 'VOICE',
+        delivery,
+      },
+    )
+    again.unmount()
+  })
+
+  it('AC54 AC56 이전 답을 펼쳐도 주장별 대조와 항목 점수를 보인다 (Codex 리뷰)', async () => {
+    const rubric = {
+      evidence: 3,
+      why: 4,
+      tradeoff: 2,
+      delivery: null,
+      total: 60,
+      whyTip: null,
+      tradeoffTip: null,
+    }
+    const claims = [
+      { text: '컨트롤러가 받는다', verdict: 'SUPPORTED', evidence: null, reason: '맞아요' },
+    ]
+    const q = question({
+      answers: [answer({ id: 902, version: 2 }), answer({ id: 901, version: 1, claims, rubric })],
+    })
+    const wrapper = await mountBox(q)
+
+    await wrapper.find('[data-action="toggle-history"]').trigger('click')
+    await wrapper
+      .find('[data-history-answer="901"] [data-action="select-history"]')
+      .trigger('click')
+
+    const older = wrapper.find('[data-history-answer="901"]')
+    expect(older.find('[data-section="answer-match"]').exists()).toBe(true)
+    expect(older.find('[data-claim="1"]').text()).toContain('컨트롤러가 받는다')
+    expect(older.find('[data-section="rubric"]').text()).toContain('60')
+    wrapper.unmount()
+  })
 })

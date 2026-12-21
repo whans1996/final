@@ -63,21 +63,29 @@ const draftKey = `vibenote.interviewDraft.${props.question.id}`
 function readDraft() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? 'null')
-    if (!saved || typeof saved.text !== 'string') return { text: '', followUp: null }
+    if (!saved || typeof saved.text !== 'string') return { text: '', followUp: null, voice: null }
     const of = saved.followUp?.of
     const known = of != null && answers.value.some((a) => a.id === of)
-    return { text: saved.text, followUp: known ? saved.followUp : null }
+    // FR-1e: 받아쓴 초안이면 음성 답·전달력도 되살린다 (Codex 리뷰: 새로고침 뒤 글 답으로 저장되던 문제)
+    const voice = saved.voice && typeof saved.voice === 'object' ? saved.voice : null
+    return { text: saved.text, followUp: known ? saved.followUp : null, voice }
   } catch {
-    return { text: '', followUp: null }
+    return { text: '', followUp: null, voice: null }
   }
 }
 const restored = readDraft()
 const draft = ref(restored.text)
 // 꼬리 질문에 답하기 (AC41): { of: 원래 답 id, question: 꼬리 질문 글 }
 const followUp = ref(restored.followUp)
-watch([draft, followUp], ([text, context]) => {
+// FR-1e AC60·AC61: 받아쓴 글로 시작한 답이면 { delivery }. 글을 고쳐도 음성 답(source VOICE)이고, 칸을 비우면 글 답으로 돌아간다
+const voice = ref(restored.voice)
+watch(draft, (text) => {
+  if (!text.trim()) voice.value = null
+})
+watch([draft, followUp, voice], ([text, context, spoken]) => {
   try {
-    if (text.trim()) sessionStorage.setItem(draftKey, JSON.stringify({ text, followUp: context }))
+    if (text.trim())
+      sessionStorage.setItem(draftKey, JSON.stringify({ text, followUp: context, voice: spoken }))
     else sessionStorage.removeItem(draftKey)
   } catch {
     // 저장소를 못 쓰면(사생활 보호 모드 등) 화면 안에서만 둔다
@@ -91,11 +99,6 @@ const {
   leave: leaveGo,
   dialog: leaveDialog,
 } = useLeaveGuard(() => !props.readonly && draft.value.trim().length > 0)
-// FR-1e AC60·AC61: 받아쓴 글로 시작한 답이면 { delivery }. 글을 고쳐도 음성 답(source VOICE)이고, 칸을 비우면 글 답으로 돌아간다
-const voice = ref(null)
-watch(draft, (text) => {
-  if (!text.trim()) voice.value = null
-})
 function onTranscribed({ text, delivery }) {
   draft.value = text
   voice.value = text.trim() ? { delivery } : null
@@ -496,6 +499,8 @@ onMounted(() => {
       :answers="older"
       :all-answers="answers"
       :key-points="question.keyPoints"
+      :question="question"
+      :analysis-id="analysisId"
     />
     <ConfirmDialog
       v-model:open="leaveOpen"

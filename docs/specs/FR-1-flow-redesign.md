@@ -214,7 +214,7 @@ drawerContext = {
 | AC56 | 필수 | 항목 점수 | 답변마다 | 근거 일치(코드 계산: SUPPORTED 1·NOT_FOUND 0.5·CONTRADICTED 0 평균 × 5)·왜·트레이드오프(LLM 0~5)·전달력(음성만, 0~5) 막대와 합계(100점 환산). 기존 GOOD/PARTIAL/WEAK도 유지 |
 | AC57 | 필수 | `followUp`에 근거 줄이 있으면 | 피드백 화면 | 그 코드에서 만든 꼬리 질문을 보이고 바로 답할 수 있다(기존 꼬리 질문 저장 `follow_up_of` 재사용) |
 | AC58 | 필수 | 음성으로 답하기 | 처음 누르면 | 녹음 동의·"음성은 받아쓰기를 위해 OpenAI로 보내져요. 왜이코드 서버에는 음성을 저장하지 않아요(OpenAI는 남용 감시로 최대 30일 보관할 수 있어요)" 고지, 동의해야 녹음 (12-22 PR 리뷰: "바로 지워진다"는 OpenAI 보관 정책과 달라 고침) |
-| AC59 | 필수 | 녹음 끝 | 보내면 | `POST /api/interview-questions/{questionId}/transcriptions`(multipart `audio`, webm·ogg·mp4·m4a, 10MB·3분 이하) → `{text, durationSeconds}`, 서버는 음성을 디스크에 쓰지 않고 응답 뒤 버린다 |
+| AC59 | 필수 | 녹음 끝 | 보내면 | `POST /api/interview-questions/{questionId}/transcriptions`(multipart `audio`, webm·ogg·mp4·m4a, 10MB·3분 이하) → `{text, durationSeconds}`, 서버는 음성을 디스크에 쓰지 않고 응답 뒤 버린다. 3분은 브라우저가 보낸 길이가 아니라 서버가 파일에서 잰 실제 길이(Opus 패킷·AAC 샘플 수, 1초 여유)로 지키고, 잴 수 없는 파일은 `SPEECH_400` (12-22 Codex 리뷰) |
 | AC60 | 필수 | 받아쓴 글 | 화면에 | 고칠 수 있는 글 상자로 보이고 보내면 일반 답변과 같은 피드백·대조를 탄다(`source=VOICE`) |
 | AC61 | 필수 | 음성 답변 | 전달력 | 브라우저가 잰 말 속도(음절/분)·3초 이상 침묵 수·군말 수(받아쓴 글에서 "음·어·그·약간·이제" 규칙)를 답변과 함께 보내고 점수에 쓴다 |
 | AC62 | 필수 | 받아쓰기 | 하루 20회를 넘기면 | `SPEECH_429`, 형식·길이 오류 `SPEECH_400`, 크기 `SPEECH_413`(또는 공통 413), 공급자 실패 `SPEECH_502`(횟수 차감 없음) |

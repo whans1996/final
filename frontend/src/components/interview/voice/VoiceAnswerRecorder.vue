@@ -49,6 +49,8 @@ let sampler = null
 let frames = null
 let discarded = false
 let unmounted = false
+// 마이크 권한을 기다리는 start()마다 하나씩. 늦게 온 권한 응답이 지난 시도면 버린다
+let attempts = 0
 
 const elapsedLabel = computed(() => {
   const s = Math.floor(elapsed.value)
@@ -84,20 +86,24 @@ function cancelConsent() {
 
 async function start() {
   state.value = 'recording'
+  discarded = false
+  const attempt = ++attempts
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-    // 권한을 기다리는 사이 화면을 떠났으면 녹음을 시작하지 않는다 (PR 리뷰: 화면 없이 녹음돼 3분 뒤 전송됨)
-    if (unmounted) {
-      release()
+    const granted = await navigator.mediaDevices.getUserMedia({ audio: true })
+    // 권한을 기다리는 사이 화면을 떠났거나 취소했거나 다시 눌렀으면 이 마이크는 끄고 녹음을 시작하지 않는다
+    // (PR 리뷰·Codex 리뷰: 화면 없이 또는 취소한 녹음이 3분 뒤 전송됨)
+    if (unmounted || discarded || attempt !== attempts) {
+      granted.getTracks().forEach((t) => t.stop())
       return
     }
+    stream = granted
   } catch {
+    if (attempt !== attempts || unmounted) return
     state.value = 'idle'
     error.value = '마이크를 쓸 수 없어요. 브라우저에서 마이크를 허용하거나 글로 답해 주세요.'
     return
   }
   chunks = []
-  discarded = false
   recorder = new globalThis.MediaRecorder(stream)
   recorder.ondataavailable = (event) => {
     if (event.data?.size) chunks.push(event.data)
@@ -152,6 +158,8 @@ function stop() {
 
 function discard() {
   discarded = true
+  // 아직 권한을 기다리는 중이면 녹음기가 없다: 바로 처음 상태로 (권한 응답은 start()가 버린다)
+  if (!recorder) state.value = 'idle'
   stop()
 }
 

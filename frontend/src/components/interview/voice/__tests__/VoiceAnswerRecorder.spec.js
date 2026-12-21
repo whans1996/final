@@ -187,4 +187,25 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
     await flushPromises()
     expect(transcribeAnswer).not.toHaveBeenCalled()
   })
+
+  it('AC58 마이크 권한을 기다리는 사이 취소하면 권한을 허용해도 녹음·전송하지 않는다 (Codex 리뷰)', async () => {
+    localStorage.setItem(CONSENT_KEY, '1')
+    let grant
+    getUserMedia.mockReturnValue(new Promise((resolve) => (grant = resolve)))
+    track.stop.mockClear()
+    const wrapper = mountRecorder()
+    await wrapper.find('[data-action="voice-start"]').trigger('click')
+    await wrapper.find('[data-action="voice-discard"]').trigger('click')
+    expect(wrapper.find('[data-voice]').attributes('data-voice-state')).toBe('idle')
+
+    grant({ getTracks: () => [track] })
+    await flushPromises()
+    vi.advanceTimersByTime((MAX_SECONDS + 1) * 1000)
+    await flushPromises()
+
+    expect(recorders).toHaveLength(0)
+    expect(track.stop).toHaveBeenCalled()
+    expect(transcribeAnswer).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-voice]').attributes('data-voice-state')).toBe('idle')
+  })
 })

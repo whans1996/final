@@ -18,7 +18,7 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 /** FR-1e AC59·AC62·AC63 면접 음성 답 받아쓰기 (기본 mock, 실제 호출 없음). */
 class TranscriptionControllerTest extends InterviewAnswerTestSupport {
 
-    static final byte[] AUDIO = {26, 69, -33, -93, 1, 2, 3, 4};
+    static final byte[] AUDIO = AudioSamples.webmOpus(3);
 
     private ResultActions send(
             long questionId, Long userId, MockMultipartFile audio, String duration)
@@ -62,13 +62,14 @@ class TranscriptionControllerTest extends InterviewAnswerTestSupport {
     }
 
     @Test
-    void AC59_AC63_녹음을_보내면_mock이_fixture_글과_브라우저가_잰_길이를_돌려주고_사용량_1행을_남긴다() throws Exception {
+    void AC59_AC63_녹음을_보내면_mock이_fixture_글과_서버가_잰_길이를_돌려주고_사용량_1행을_남긴다() throws Exception {
         Fixture f = done("tr1");
 
+        // 브라우저 값(12.5)이 아니라 파일에서 잰 3초 (Codex 리뷰)
         send(f.questionId(), f.userId(), audio("audio/webm;codecs=opus", AUDIO), "12.5")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.text").value(MockSpeechToTextClient.FIXTURE_TEXT))
-                .andExpect(jsonPath("$.durationSeconds").value(12.5));
+                .andExpect(jsonPath("$.durationSeconds").value(3.0));
 
         Map<String, Object> usage = lastUsage(f.userId());
         assertThat(usage.get("stage")).isEqualTo("transcription");
@@ -80,8 +81,12 @@ class TranscriptionControllerTest extends InterviewAnswerTestSupport {
     void AC59_ogg_mp4_m4a도_받는다() throws Exception {
         Fixture f = done("tr2");
 
-        for (String type : new String[] {"audio/ogg", "audio/mp4", "audio/x-m4a", "audio/m4a"}) {
-            send(f.questionId(), f.userId(), audio(type, AUDIO), "3").andExpect(status().isOk());
+        send(f.questionId(), f.userId(), audio("audio/ogg", AudioSamples.oggOpus(3)), "3")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.durationSeconds").value(3.0));
+        for (String type : new String[] {"audio/mp4", "audio/x-m4a", "audio/m4a"}) {
+            send(f.questionId(), f.userId(), audio(type, AudioSamples.mp4Aac(3)), "3")
+                    .andExpect(status().isOk());
         }
     }
 
@@ -127,7 +132,11 @@ class TranscriptionControllerTest extends InterviewAnswerTestSupport {
         send(f.questionId(), f.userId(), audio("audio/webm", new byte[10 * 1024 * 1024 + 1]), "3")
                 .andExpect(status().isContentTooLarge())
                 .andExpect(jsonPath("$.code").value("SPEECH_413"));
-        send(f.questionId(), f.userId(), audio("audio/webm", new byte[10 * 1024 * 1024]), "3")
+        send(
+                        f.questionId(),
+                        f.userId(),
+                        audio("audio/webm", AudioSamples.padWebm(AUDIO, 10 * 1024 * 1024)),
+                        "3")
                 .andExpect(status().isOk());
     }
 
@@ -161,5 +170,33 @@ class TranscriptionControllerTest extends InterviewAnswerTestSupport {
                 .andExpect(status().isNotFound());
         send(f.questionId(), null, audio("audio/webm", AUDIO), "3")
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void AC59_AC62_브라우저가_짧다고_보내도_실제_음성이_3분을_넘거나_읽을_수_없으면_SPEECH_400이고_공급자에_보내지_않는다()
+            throws Exception {
+        Fixture f = done("tr7");
+
+        // Codex 리뷰: durationSeconds=1로 10MB 안의 긴 음성을 보내면 상한을 넘겨 공급자에 갔다
+        send(f.questionId(), f.userId(), audio("audio/webm", AudioSamples.webmOpus(185)), "1")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SPEECH_400"));
+        send(f.questionId(), f.userId(), audio("audio/ogg", AudioSamples.oggOpus(200)), "1")
+                .andExpect(status().isBadRequest());
+        send(f.questionId(), f.userId(), audio("audio/mp4", AudioSamples.mp4Aac(200)), "1")
+                .andExpect(status().isBadRequest());
+        send(f.questionId(), f.userId(), audio("audio/webm", new byte[] {1, 2, 3}), "1")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SPEECH_400"));
+        // 3분에 멈춘 녹음의 마지막 패킷이 조금 넘치는 것은 받는다
+        send(f.questionId(), f.userId(), audio("audio/webm", AudioSamples.webmOpus(180.5)), "180")
+                .andExpect(status().isOk());
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM llm_usage_logs WHERE user_id = ?",
+                                Integer.class,
+                                f.userId()))
+                .isEqualTo(1);
     }
 }

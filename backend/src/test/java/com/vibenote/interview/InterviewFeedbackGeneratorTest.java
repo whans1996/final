@@ -343,6 +343,51 @@ class InterviewFeedbackGeneratorTest extends InterviewAnswerTestSupport {
     }
 
     @Test
+    void FR1e_AC57_코드에서_나온_꼬리_질문에_답하면_그_근거_코드로_채점한다() {
+        Fixture f = done("mt5");
+        long fileId =
+                insertFile(
+                        f.analysisId(),
+                        "src/todo/TodoService.java",
+                        "SERVICE",
+                        5,
+                        false,
+                        SERVICE_CODE);
+        long parent =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        "{\"coveredPoints\":[1],\"missedPoints\":[],\"conceptErrors\":[],\"advice\":\"좋아요\",\"review\":[],\"followUp\":\"5번째"
+                            + " 줄 예외는 어떤 응답이 되나요?\","
+                            + "\"followUpKeyPoints\":[],\"followUpEvidence\":{\"fileId\":"
+                                + fileId
+                                + ",\"path\":\"src/todo/TodoService.java\",\"startLine\":5,\"endLine\":5}}");
+        long answerId = insertAnswer(f.questionId(), f.userId(), "PENDING", null);
+        jdbc.update(
+                "UPDATE interview_answers SET follow_up_of = ?, follow_up_question = ?,"
+                        + " follow_up_key_points = '[]' WHERE id = ?",
+                parent,
+                "5번째 줄 예외는 어떤 응답이 되나요?",
+                answerId);
+        stubStages(
+                "{\"claims\":[]}",
+                "{\"verdicts\":[],\"why\":{\"score\":3,\"tip\":\"왜\"},\"tradeoff\":{\"score\":3,\"tip\":\"비교\"},"
+                    + "\"consistency\":\"NONE\"}",
+                fileId);
+
+        generator.generate(answerId);
+
+        // Codex 리뷰: 원래 질문 근거만 넣으면 꼬리 질문이 가리킨 줄을 보지 않고 채점한다 (선별 밖 파일이어도 넣는다)
+        assertThat(requests()).hasSize(1);
+        assertThat(requests().get(0).prompt())
+                .contains("src/todo/TodoService.java")
+                .contains("titleMustNotBeBlank");
+    }
+
+    @Test
     void FR1e_AC57_꼬리_질문_근거가_조각_밖이면_피드백_꼬리_질문을_그대로_둔다() {
         Fixture f = done("mt2");
         long fileId =

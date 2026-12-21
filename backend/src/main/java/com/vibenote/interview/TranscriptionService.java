@@ -64,8 +64,8 @@ public class TranscriptionService {
     }
 
     /**
-     * @param durationSeconds 브라우저가 잰 녹음 길이(초). 필수, 0 초과·{@code speech.max-seconds} 이하 (리뷰: 없으면 3분
-     *     검사를 건너뛰어 10MB 안에 긴 음성을 보낼 수 있었다)
+     * @param durationSeconds 브라우저가 잰 녹음 길이(초). 필수, 0 초과·{@code speech.max-seconds} 이하. 상한을 지키는 것은 이
+     *     값이 아니라 서버가 파일에서 잰 실제 길이({@link AudioDuration})다
      */
     public TranscriptionResponse transcribe(
             long userId, long questionId, MultipartFile audio, Double durationSeconds) {
@@ -87,6 +87,13 @@ public class TranscriptionService {
             throw new BusinessException(ErrorCode.SPEECH_502);
         }
         byte[] bytes = read(audio);
+        // AC59: 브라우저 값은 믿을 수 없어 공급자에 보내기 전에 실제 길이를 잰다 (Codex 리뷰)
+        double measured =
+                AudioDuration.seconds(bytes, format)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.SPEECH_400));
+        if (measured > properties.maxSeconds() + LENGTH_TOLERANCE_SECONDS) {
+            throw new BusinessException(ErrorCode.SPEECH_400);
+        }
         ReentrantLock lock = userLocks.computeIfAbsent(userId, id -> new ReentrantLock());
         lock.lock();
         Transcription result;
@@ -100,7 +107,7 @@ public class TranscriptionService {
             lock.unlock();
         }
         Double duration =
-                result.durationSeconds() != null ? result.durationSeconds() : durationSeconds;
+                result.durationSeconds() != null ? result.durationSeconds() : round1(measured);
         return new TranscriptionResponse(result.text(), duration);
     }
 
@@ -120,6 +127,13 @@ public class TranscriptionService {
         } catch (InvalidMediaTypeException e) {
             throw new BusinessException(ErrorCode.SPEECH_400);
         }
+    }
+
+    /** 브라우저가 3분에 멈춰도 마지막 패킷이 조금 넘칠 수 있어 1초까지 봐준다. */
+    static final double LENGTH_TOLERANCE_SECONDS = 1.0;
+
+    private static double round1(double seconds) {
+        return Math.round(seconds * 10) / 10.0;
     }
 
     private static byte[] read(MultipartFile audio) {

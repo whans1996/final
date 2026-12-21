@@ -81,6 +81,7 @@ public class InterviewFeedbackGenerator {
             }
             long analysisId = interview.get().getAnalysisId();
             AnalysisDetail analysis = analysisService.findDetailForPipeline(analysisId);
+            addFollowUpEvidence(answer, question.get());
             Optional<InterviewFeedbackParser.Parsed> parsed =
                     call(answer, question.get(), analysis);
             if (parsed.isPresent()) {
@@ -110,6 +111,34 @@ public class InterviewFeedbackGenerator {
             markFailed(answerId, ErrorCode.ANALYSIS_500, attempt);
             throw e;
         }
+    }
+
+    /**
+     * FR-1e AC57: 대조가 만든 꼬리 질문(원래 답 피드백의 {@code followUpEvidence})에 답했으면 그 줄을 근거 맨 앞에 더한다. 원래 질문
+     * 근거만 넣으면 꼬리 질문이 가리킨 코드를 보지 않고 채점한다 (Codex 리뷰). 질문 행은 이 생성에서만 쓰는 사본이다.
+     */
+    private void addFollowUpEvidence(InterviewAnswer answer, InterviewQuestionRow question) {
+        if (answer.getFollowUpOf() == null) {
+            return;
+        }
+        InterviewEvidence extra =
+                mapper.findAnswer(answer.getFollowUpOf())
+                        .map(InterviewAnswer::getFeedback)
+                        .map(StoredFeedback::followUpEvidence)
+                        .orElse(null);
+        if (extra == null) {
+            return;
+        }
+        List<InterviewEvidence> merged = new ArrayList<>();
+        merged.add(extra);
+        if (question.getEvidence() != null) {
+            for (InterviewEvidence e : question.getEvidence()) {
+                if (!e.equals(extra)) {
+                    merged.add(e);
+                }
+            }
+        }
+        question.setEvidence(merged.toArray(InterviewEvidence[]::new));
     }
 
     /** PENDING일 때만 바꾸므로 답을 읽기 전에 실패해도 부를 수 있다. 기록 실패는 재시작 복구(AC11)가 정리한다. */
