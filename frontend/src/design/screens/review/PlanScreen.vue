@@ -195,7 +195,7 @@ onMounted(load)
                   {{ c.plan.concept.name }}
                 </button>
                 <span class="t" style="background: #fff">{{ WHY[c.plan.reason] ?? '직접' }}</span>
-                <button type="button" class="b wt" @click="rate(c)">평가하기</button>
+                <button type="button" class="b wt" @click="rate(c)">복습하기</button>
                 <button
                   type="button"
                   class="b ik"
@@ -216,7 +216,7 @@ onMounted(load)
                     style="flex: none"
                   >
                     <path d="M4 12l6 6L20 6" /></svg
-                  >알았음
+                  >알겠어요
                 </button>
               </li>
             </ul>

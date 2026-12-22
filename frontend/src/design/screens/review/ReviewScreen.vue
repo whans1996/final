@@ -59,7 +59,7 @@ const RATES = computed(() =>
     : [
         ['다시', 'AGAIN', '#fff'],
         ['어려움', 'HARD', '#fff'],
-        ['알았음', 'GOOD', '#FF5C1A'],
+        ['알겠어요', 'GOOD', '#FF5C1A'],
         ['쉬움', 'EASY', '#fff'],
       ],
 )
