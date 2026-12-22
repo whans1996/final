@@ -153,7 +153,9 @@ const INPUT =
         </p>
         <ol data-role="signup-flow" class="m-0 hidden list-none flex-col gap-3.5 ps-0 lg:flex">
           <li v-for="(text, i) in FLOW" :key="text" class="flex items-baseline gap-3 break-keep">
-            <span class="min-w-5 font-num text-sm font-semibold text-yel">0{{ i + 1 }}</span>
+            <span class="min-w-5 shrink-0 font-num text-sm font-semibold text-yel"
+              >0{{ i + 1 }}</span
+            >
             <span>{{ text }}</span>
           </li>
         </ol>
