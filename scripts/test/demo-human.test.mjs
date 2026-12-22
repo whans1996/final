@@ -33,9 +33,9 @@ test('DM1 AC3 한 자씩 입력 간격은 40~110ms, 커서 걸음은 거리에 �
 
 test('DM1 AC3 장면 계획은 주소 이동(goto)을 장면 1 첫 화면에만 쓰고 나머지는 메뉴·링크를 누른다', () => {
   const src = readFileSync(join(ROOT, 'scripts', 'lib', 'demo', 'plan.mjs'), 'utf8').replace(/\/\/.*$/gm, '');
-  const gotos = src.match(/page\.goto\(/g) || [];
+  const gotos = src.match(/(?:page|h)\.goto\(/g) || [];
   // 장면 1 첫 화면 1번 + 목록에 사전 분석 링크가 없을 때의 예비 1번
-  assert.ok(gotos.length <= 2, `plan.mjs page.goto ${gotos.length}번`);
+  assert.ok(gotos.length <= 2, `plan.mjs goto ${gotos.length}번`);
 });
 
 test('DM1 AC4 참고 계획의 장면 예산 합계는 240초', () => {
@@ -169,7 +169,8 @@ function fakeApp({ url = 'about:blank', visible = () => true, enabled = () => tr
       app.selected.push([key, v]);
       app.url = `${app.url}?analysisId=${v}`;
     },
-    click: async () => {
+    click: async (o) => {
+      if (o?.trial) return; // 누를 수 있는지만 본다
       if (!enabled(key)) throw new Error(`꺼진 버튼을 누름: ${key}`);
       app.clicks.push(key);
       await onClick(key, app);
@@ -190,6 +191,7 @@ function fakeApp({ url = 'about:blank', visible = () => true, enabled = () => tr
       if (!matches(want)) throw new Error(`주소가 바뀌지 않음: ${app.url}`);
     },
     waitForFunction: async () => {},
+    waitForLoadState: async () => {},
     waitForResponse: async () => ({ json: async () => ({ project: projectId == null ? null : { id: projectId } }) }),
     request: { get: async () => assert.fail('인증 없는 page.request로 조회하면 안 된다') },
   };
@@ -328,7 +330,7 @@ test('DM1 AC6 누를 것을 기다리는 중에 넘기면 나중에 나타나도
   let show;
   const shown = new Promise((r) => (show = r));
   let clicks = 0;
-  const button = { first: () => button, waitFor: () => shown, scrollIntoViewIfNeeded: async () => {}, boundingBox: async () => null, click: async () => clicks++ };
+  const button = { first: () => button, waitFor: () => shown, scrollIntoViewIfNeeded: async () => {}, boundingBox: async () => null, click: async (o) => o?.trial || clicks++ };
   const [scene] = humanScenes([{ no: 1, name: '늦은 버튼', budgetSec: 0, body: async (h) => h.click(button) }]);
   setTimeout(() => controls.next(null), 50);
   await scene.run(fakePage(), ctx);
@@ -336,6 +338,62 @@ test('DM1 AC6 누를 것을 기다리는 중에 넘기면 나중에 나타나도
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(ctx.timing[0].skipped, true);
   assert.equal(clicks, 0);
+});
+
+/** 가려져 있거나 움직이는 버튼: ready()가 될 때까지 Playwright처럼 기다렸다가 누른다. timeout이 지나면 TimeoutError */
+function slowButton(ready, onClick) {
+  const button = {
+    first: () => button,
+    waitFor: async () => {},
+    scrollIntoViewIfNeeded: async () => {},
+    boundingBox: async () => null,
+    click: async ({ trial = false, timeout = 30_000 } = {}) => {
+      const until = Date.now() + timeout;
+      while (!ready()) {
+        if (Date.now() > until) throw Object.assign(new Error('Timeout'), { name: 'TimeoutError' });
+        await new Promise((r) => setTimeout(r, 5));
+      }
+      if (!trial) await onClick();
+    },
+  };
+  return button;
+}
+
+test('DM1 AC6 가려진 버튼을 누르려고 기다리는 중에 넘기면 다음 장면에서 눌리지 않는다 (Codex #620)', async () => {
+  const controls = createControls();
+  const ctx = { log: () => {}, controls, timing: [], sleep: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 5))) };
+  let ready = false;
+  let clicks = 0;
+  const button = slowButton(() => ready, () => clicks++);
+  const [scene] = humanScenes([{ no: 1, name: '가려진 버튼', budgetSec: 0, body: async (h) => h.click(button) }]);
+  setTimeout(() => controls.next(null), 50);
+  const t0 = Date.now();
+  await scene.run(fakePage(), ctx);
+  assert.ok(Date.now() - t0 < 900, `넘김까지 ${Date.now() - t0}ms`);
+  ready = true;
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(ctx.timing[0].skipped, true);
+  assert.equal(clicks, 0);
+});
+
+test('DM1 AC6 이미 시작한 누르기·주소 이동은 끝난 뒤에 넘긴다 (Codex #620)', async () => {
+  for (const kind of ['click', 'goto']) {
+    const controls = createControls();
+    const ctx = { log: () => {}, controls, timing: [], sleep: async () => {} };
+    const order = [];
+    const slow = async () => {
+      order.push('시작');
+      controls.next(null);
+      await new Promise((r) => setTimeout(r, 250));
+      order.push('끝');
+    };
+    const page = { ...fakePage(), goto: slow, waitForLoadState: async () => {} };
+    const [scene] = humanScenes([{ no: 1, name: kind, budgetSec: 0, body: async (h) => (kind === 'click' ? h.click(slowButton(() => true, slow)) : h.goto('http://fe/')) }]);
+    await scene.run(page, ctx);
+    order.push('다음 장면');
+    assert.deepEqual(order, ['시작', '끝', '다음 장면'], kind);
+    assert.equal(ctx.timing[0].skipped, true);
+  }
 });
 
 test('DM1 AC6 화면을 기다리는 중에 Esc를 누르면 바로 시연이 멈춘다', async () => {

@@ -1,7 +1,7 @@
 // 자동 시연 장면 계획 (DM-1, docs/specs/DM-1-auto-demo.md 3절). `demo.mjs --demo --auto --human`이 돈다.
 // 장면 개수·순서·화면·시간은 김준섭이 정한다 (12-22 사용자 결정, #618). 아래는 지금 6장면을 4분에 맞춘 **참고 예시**다.
 // 계획이 오면 HUMAN_PLAN을 그 표대로 바꾼다. 규칙:
-//  - 주소 이동(page.goto)은 장면 1의 첫 화면만 쓴다. 나머지는 h.nav(메뉴 이름)·링크·탭을 누른다 (AC3, 테스트가 센다)
+//  - 주소 이동(h.goto)은 장면 1의 첫 화면만 쓴다. 나머지는 h.nav(메뉴 이름)·링크·탭을 누른다 (AC3, 테스트가 센다)
 //  - 장면 예산(budgetSec)보다 빨리 끝나면 마지막 화면에 머물고, 15초 넘기면 h.optional 단계를 건너뛴다 (AC5)
 //  - 선택자는 보존 목록 README의 시연 E2E 선택자를 쓴다 (B 새 UI가 남긴다)
 import { readFileSync } from 'node:fs';
@@ -20,11 +20,11 @@ export const OVERRUN_MS = 15_000;
 /** 앞 장면이 밀린 시간을 한 장면의 머무름에서 이만큼까지 만회한다 */
 export const CATCH_UP_MS = 5_000;
 
-const openLanding = (page, ctx) => page.goto(`${ctx.base}/`);
+const openLanding = (h, ctx) => h.goto(`${ctx.base}/`);
 
 /** 장면 1: 랜딩 히어로의 코드 지도 투어가 스스로 넘어가는 것을 보이고 천천히 내린다 */
 async function problem(h, page, ctx) {
-  await openLanding(page, ctx);
+  await openLanding(h, ctx);
   await page.getByRole('region', { name: '샘플 코드 지도 둘러보기' }).waitFor();
   await h.moveTo(160, 160); // 투어 영역에 커서를 두면 투어가 멈춘다 → 가장자리에 둔다
   await page.locator('[data-tour-step="2"]').waitFor({ timeout: 15_000 });
@@ -38,7 +38,7 @@ async function problem(h, page, ctx) {
  */
 async function ensureLogin(h, page, ctx) {
   if (ctx.loggedIn) return;
-  if (page.url() === 'about:blank') await openLanding(page, ctx);
+  if (page.url() === 'about:blank') await openLanding(h, ctx);
   if (!new URL(page.url()).pathname.startsWith('/login')) await h.click(page.getByRole('link', { name: '로그인', exact: true }));
   await h.type(page.getByLabel('이메일'), ctx.account.email);
   await h.type(page.getByLabel('비밀번호'), ctx.account.password, { secret: true });
@@ -86,9 +86,8 @@ async function openAnalysis(h, page, ctx) {
   if (await link.first().isVisible().catch(() => false)) await h.click(link);
   else {
     ctx.log(`     ⚠️ 목록에 사전 분석 #${ctx.analysisId} 링크가 보이지 않아 주소로 엽니다`);
-    await h.checkpoint(); // 넘긴 뒤 늦게 깨어나면 다음 장면 화면을 옮기지 않는다
     ctx.navFallbacks = (ctx.navFallbacks || 0) + 1;
-    await page.goto(`${ctx.base}/analyses/${ctx.analysisId}`);
+    await h.goto(`${ctx.base}/analyses/${ctx.analysisId}`);
   }
   await page.locator('[data-status=badge]', { hasText: '분석 완료' }).first().waitFor();
   ctx.projectId = (await loaded)?.project?.id ?? null;
@@ -206,8 +205,7 @@ async function coverLetter(h, page, ctx) {
     const newCheck = page.locator('[data-action=new-check]');
     if (await newCheck.isVisible().catch(() => false)) await h.click(newCheck);
     const text = page.locator('textarea#cover-letter-text');
-    await h.click(text);
-    await text.fill(readFileSync(join(HERE, 'cover-letter.txt'), 'utf8').trim()); // 사람도 자소서는 붙여 넣는다
+    await h.paste(text, readFileSync(join(HERE, 'cover-letter.txt'), 'utf8').trim()); // 사람도 자소서는 붙여 넣는다
     await h.dwell(1_500);
     await h.click(page.locator('[data-input=consent]'));
     await h.click(page.locator('[data-action=submit]', { hasText: '확인하기' }));
