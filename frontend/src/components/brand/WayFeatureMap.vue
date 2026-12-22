@@ -35,7 +35,7 @@ const STATIONS = [
     key: 'read',
     icon: Footprints,
     label: '따라 읽기',
-    desc: '화면에서 DB까지 파일:줄로',
+    desc: '화면에서 DB까지 파일:\u2060줄로', // \u2060: '파일:줄'이 두 줄로 끊기지 않게
     to: '/analyses',
   },
   {
@@ -98,7 +98,10 @@ const linkTo = (to, key) => {
       </p>
     </div>
 
-    <ol class="stations m-0 mt-6 grid list-none gap-3 ps-0 sm:grid-cols-5" aria-label="길 순서">
+    <ol
+      class="stations m-0 mt-6 grid list-none gap-3 ps-0 sm:grid-cols-5 sm:gap-6"
+      aria-label="길 순서"
+    >
       <li v-for="(s, i) in STATIONS" :key="s.key" class="relative">
         <RouterLink
           :to="linkTo(s.to, s.key)"
@@ -165,7 +168,7 @@ const linkTo = (to, key) => {
   .arrow {
     position: absolute;
     top: 50%;
-    right: -0.6rem;
+    right: -0.75rem; /* 칸 사이 간격(1.5rem)의 한가운데 */
     z-index: 1;
     display: block;
     transform: translate(50%, -50%);
