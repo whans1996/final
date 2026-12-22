@@ -218,6 +218,7 @@ const project = ref(null)
 aiUsage.refresh()
 
 const query = route.query
+if (query.source === 'ZIP') form.zip = true
 if (typeof query.sourceUrl === 'string' && query.sourceUrl.startsWith('http')) {
   form.url = query.sourceUrl
 }
