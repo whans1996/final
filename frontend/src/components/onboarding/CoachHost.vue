@@ -7,6 +7,8 @@
 // - 핵심 4개를 본 뒤: 그 화면의 핵심 밖 자리 중 안 본 첫 것 하나만, 뜨자마자 본 것으로 남긴다 (한 번만, AC22)
 // - Esc는 "이번만 닫기"다: 본 것으로 남기지 않아 다음에 그 화면을 열면 다시 보인다 (FR-1-ui 5.1)
 // - 주소의 쿼리만 바뀌면(탭·서랍) 떠 있는 말풍선은 그대로 둔다. 자리가 사라졌을 때만 내리고 다시 찾는다
+// - 정해진 횟수 안에 자리가 없으면(분석 상세처럼 조회가 끝나야 방을 그리는 화면, 실패 뒤 다시 시도) 화면이 바뀔 때(DOM 추가)마다
+//   다시 찾는다. 말풍선을 띄우거나 다른 화면으로 가면 그만 본다 (Codex 리뷰)
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CoachMark from './CoachMark.vue'
@@ -25,6 +27,8 @@ const current = ref(null) // { key, el, title, text, step, total }
 let timer = null
 let dismissedHere = false
 let run = 0 // 화면이 바뀌면 앞 화면에서 기다리던 찾기를 버린다
+let observer = null
+let observed = null // 화면이 바뀐 뒤 한 번만 다시 찾게 모으는 타이머
 
 /** 자리가 화면에 그려져 있나 */
 function shown(el) {
@@ -96,9 +100,35 @@ function show() {
   return next
 }
 
+function stopWatching() {
+  observer?.disconnect()
+  observer = null
+  clearTimeout(observed)
+  observed = null
+}
+
+/** 자리가 나중에 그려지는 화면: DOM이 바뀔 때마다(모아서 interval에 한 번) 다시 찾는다 */
+function watchDom(id) {
+  if (typeof MutationObserver !== 'function' || typeof document === 'undefined') return
+  stopWatching()
+  observer = new MutationObserver(() => {
+    if (observed) return
+    observed = setTimeout(() => {
+      observed = null
+      if (id !== run) return stopWatching()
+      if (show()) stopWatching()
+    }, props.interval)
+  })
+  observer.observe(document.body, { childList: true, subtree: true })
+}
+
 function scan(left, id = run) {
   clearTimeout(timer)
-  if (id !== run || show()) return
+  if (id !== run) return
+  if (show()) {
+    stopWatching()
+    return
+  }
   if (waitingCore()) {
     if (settled()) {
       if (skipMissingCore()) show()
@@ -109,11 +139,13 @@ function scan(left, id = run) {
     return
   }
   if (left > 1) timer = setTimeout(() => scan(left - 1, id), props.interval)
+  else if (coach.active.value && coach.coreDone.value && !dismissedHere) watchDom(id)
 }
 
 async function start() {
   const id = ++run
   clearTimeout(timer)
+  stopWatching()
   current.value = null
   dismissedHere = false
   await coach.load()
@@ -142,6 +174,7 @@ watch([coach.epoch, coach.active], start)
 onBeforeUnmount(() => {
   run += 1
   clearTimeout(timer)
+  stopWatching()
 })
 
 async function onNext() {
@@ -173,6 +206,7 @@ async function onGo() {
 function onClose() {
   current.value = null
   dismissedHere = true
+  stopWatching()
 }
 
 function onStop() {

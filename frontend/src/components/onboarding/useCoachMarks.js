@@ -10,8 +10,8 @@ const state = ref(null) // { welcomeDoneAt, hasProject, coachSeen } | null(아�
 const epoch = ref(0) // "도움말 다시 보기"를 누를 때마다 오른다 (같은 화면에서도 CoachHost가 다시 찾게)
 let loading = null
 let owner = null // state·loading이 누구 것인지 (회원 ID)
-// 저장을 보내 놓고 응답을 기다리는 key. 먼저 온 다른 저장의 응답이 이 key를 빼먹어도 본 것으로 남겨 둔다
-const pending = new Set()
+// "도움말 다시 보기"(모두 지우기)를 할 때마다 오른다. 그 전에 보낸 저장의 응답은 지운 뒤에 와도 쓰지 않는다
+let generation = 0
 
 function seenSet() {
   return new Set(state.value?.coachSeen ?? [])
@@ -22,7 +22,7 @@ export function resetCoachState() {
   state.value = null
   loading = null
   owner = null
-  pending.clear()
+  generation = 0
 }
 
 export function useCoachMarks() {
@@ -35,7 +35,7 @@ export function useCoachMarks() {
       state.value = null
       loading = null
       owner = id
-      pending.clear()
+      generation += 1
     }
     return id
   }
@@ -62,11 +62,21 @@ export function useCoachMarks() {
 
   async function save(patch) {
     const id = sync()
+    const reset = Array.isArray(patch.coachSeen) && patch.coachSeen.length === 0
+    if (reset) generation += 1
+    const gen = generation
     const data = await saveOnboarding(patch)
-    if (owner !== id) return data
-    const merged = pending.size
-      ? { ...data, coachSeen: [...new Set([...(data.coachSeen ?? []), ...pending])] }
-      : data
+    // 회원이 바뀌었거나, 이 저장 뒤에 모두 지우기가 있었으면 이 응답은 버린다
+    if (owner !== id || gen !== generation) return data
+    // 본 key는 늘기만 한다(모두 지우기만 빼고). 늦게 온 앞 저장의 응답이 그사이 남긴 key("그만 보기"의 off 등)를 지우지 않게
+    // 지금 아는 것과 합친다 (Codex 리뷰)
+    const merged = reset
+      ? data
+      : {
+          ...data,
+          welcomeDoneAt: data.welcomeDoneAt ?? state.value?.welcomeDoneAt ?? null,
+          coachSeen: [...new Set([...(state.value?.coachSeen ?? []), ...(data.coachSeen ?? [])])],
+        }
     state.value = merged
     loading = Promise.resolve(merged)
     return merged
@@ -85,13 +95,10 @@ export function useCoachMarks() {
       ...(state.value ?? { welcomeDoneAt: null, hasProject: null }),
       coachSeen: [...seen, ...fresh],
     }
-    fresh.forEach((k) => pending.add(k))
     try {
       await save({ coachSeen: fresh })
     } catch {
       // 다음에 다시 보일 수 있지만 지금 흐름은 막지 않는다
-    } finally {
-      fresh.forEach((k) => pending.delete(k))
     }
   }
 
@@ -105,7 +112,6 @@ export function useCoachMarks() {
    * 3질문 기록이 없는 예전 회원도 볼 수 있게 마친 것으로 함께 남긴다 (처음 시각은 BE가 지킨다).
    */
   async function restart() {
-    pending.clear()
     const data = await save({ welcomeDone: true, coachSeen: [] })
     epoch.value += 1
     return data

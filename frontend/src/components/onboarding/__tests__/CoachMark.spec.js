@@ -4,7 +4,7 @@ import { defineComponent, h, nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 import CoachHost from '@/components/onboarding/CoachHost.vue'
-import { resetCoachState } from '@/components/onboarding/useCoachMarks'
+import { resetCoachState, useCoachMarks } from '@/components/onboarding/useCoachMarks'
 import { useCoachRestart } from '@/components/onboarding/useCoachRestart'
 import { useAuthStore } from '@/stores/auth'
 import * as onboardingApi from '@/api/onboarding'
@@ -47,13 +47,24 @@ const Dashboard = defineComponent({
     ])
   },
 })
+// 분석 상세처럼 조회가 끝나야 방을 그리는 화면 (테스트가 slow.open()으로 연다)
+const slow = { open: null }
 const MapRoom = defineComponent({
-  render: () =>
-    h('div', [
-      h('a', { href: '/analyses/new', 'data-coach': 'analyze-start' }, '기능 지도의 분석 칸'),
-      h('h2', { 'data-coach': 'map-room', tabindex: '-1' }, '지도 방'),
-      h('p', { 'data-coach': 'custom-tip', 'data-coach-text': '직접 단 글' }, '덤'),
-    ]),
+  data() {
+    return { ready: !this.$route.query.slow }
+  },
+  mounted() {
+    slow.open = () => (this.ready = true)
+  },
+  render() {
+    return this.ready
+      ? h('div', [
+          h('a', { href: '/analyses/new', 'data-coach': 'analyze-start' }, '기능 지도의 분석 칸'),
+          h('h2', { 'data-coach': 'map-room', tabindex: '-1' }, '지도 방'),
+          h('p', { 'data-coach': 'custom-tip', 'data-coach-text': '직접 단 글' }, '덤'),
+        ])
+      : h('p', '불러오는 중…')
+  },
 })
 
 function makeRouter(dashboardProps = {}) {
@@ -251,6 +262,63 @@ describe('CoachMark·CoachHost (FR-1b 말풍선 도움말)', () => {
     expect(onboardingApi.saveOnboarding).toHaveBeenCalledWith({ coachSeen: ['map'] })
   })
 
+  it('AC21·AC22 늦게 온 앞 저장의 응답이 그사이 남긴 "그만 보기"를 지우지 않는다 (Codex 리뷰)', async () => {
+    const core = ['analyze-start', 'map', 'first-flow', 'today-path']
+    const r = await mountAt('/analyses/new', {
+      welcomeDoneAt: DONE,
+      hasProject: true,
+      coachSeen: core,
+    })
+    wrapper = r.wrapper
+    // 화면 말풍선이 뜨며 보낸 저장(map-room)의 응답이 늦는다
+    let release
+    onboardingApi.saveOnboarding.mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve)),
+    )
+    await r.router.push('/analyses/1/map')
+    await settle()
+    expect(bubble().dataset.coachBubble).toBe('map-room')
+    // 그사이 "그만 보기": 이 응답이 먼저 온다
+    await click('coach-stop')
+    expect(bubble()).toBeNull()
+    // 늦게 온 앞 응답에는 off가 없다
+    release({ welcomeDoneAt: DONE, hasProject: true, coachSeen: [...core, 'map-room'] })
+    await settle()
+    // 그만 본 것이 남아 이 화면의 다른 말풍선(custom-tip)도 다른 화면에서도 다시 뜨지 않는다
+    expect(useCoachMarks().isSeen('off')).toBe(true)
+    expect(useCoachMarks().active.value).toBe(false)
+    expect(bubble()).toBeNull()
+    // 잠깐이라도 다음 말풍선(custom-tip)을 띄워 본 것으로 저장하지 않았다
+    expect(onboardingApi.saveOnboarding).not.toHaveBeenCalledWith({ coachSeen: ['custom-tip'] })
+  })
+
+  it('AC23 "도움말 다시 보기" 전에 보낸 저장의 응답이 늦게 와도 지운 기록을 되살리지 않는다 (Codex 리뷰)', async () => {
+    const core = ['analyze-start', 'map', 'first-flow', 'today-path']
+    const r = await mountAt('/analyses/new', {
+      welcomeDoneAt: DONE,
+      hasProject: true,
+      coachSeen: core,
+    })
+    wrapper = r.wrapper
+    let release
+    onboardingApi.saveOnboarding.mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve)),
+    )
+    await r.router.push('/analyses/1/map')
+    await settle()
+    expect(bubble().dataset.coachBubble).toBe('map-room')
+    await click('coach-close')
+    await click('restart')
+    expect(r.router.currentRoute.value.name).toBe('dashboard')
+    expect(bubble().dataset.coachBubble).toBe('analyze-start')
+    release({ welcomeDoneAt: DONE, hasProject: true, coachSeen: [...core, 'map-room'] })
+    await settle()
+    // 지운 뒤에 온 앞 응답은 버린다: 핵심 2번부터 다시 남아 있고 지도 방 말풍선도 다시 볼 수 있다
+    expect(useCoachMarks().coreDone.value).toBe(false)
+    expect(useCoachMarks().isSeen('map')).toBe(false)
+    expect(useCoachMarks().isSeen('map-room')).toBe(false)
+  })
+
   it('AC21 자리가 없는 핵심 key는 기다리지 않고 바로 넘겨 다음 차례를 보인다', async () => {
     ;({ wrapper } = await mountAt(
       '/dashboard',
@@ -351,6 +419,21 @@ describe('CoachMark·CoachHost (FR-1b 말풍선 도움말)', () => {
     release({ welcomeDoneAt: DONE, hasProject: true, coachSeen: [...core, 'map-room'] })
     await settle()
     expect(bubble()).toBeNull()
+  })
+
+  it('AC22 화면이 찾는 횟수보다 늦게 그려져도(분석 상세 조회) 자리가 생기면 그 화면 말풍선을 띄운다 (Codex 리뷰)', async () => {
+    ;({ wrapper } = await mountAt('/analyses/1/map?slow=1', {
+      welcomeDoneAt: DONE,
+      hasProject: true,
+      coachSeen: ['analyze-start', 'map', 'first-flow', 'today-path'],
+    }))
+    // 찾는 횟수(2번)는 이미 지났다
+    await settle(20)
+    expect(bubble()).toBeNull()
+    slow.open()
+    await vi.waitFor(() => expect(bubble()?.dataset.coachBubble).toBe('map-room'), {
+      timeout: 5000,
+    })
   })
 
   it('AC21·AC22 핵심을 다 보기 전에는 다른 화면에서 말풍선을 띄우지 않는다 (핵심 자리가 그 화면에 있어도)', async () => {

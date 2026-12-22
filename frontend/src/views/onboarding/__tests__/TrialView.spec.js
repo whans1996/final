@@ -140,6 +140,19 @@ describe('TrialView (FR-1b AC15~AC17 샘플 흐름 체험)', () => {
     expect(quiz.props()).toMatchObject({ analysisId: 3, guest: true })
   })
 
+  it('AC16 확인 단계를 떠났다 돌아와도 퀴즈를 새로 그리지 않아 고른 답·채점 결과가 남는다 (Codex 리뷰)', async () => {
+    const { wrapper } = await open('/try?analysis=3&unit=9&stage=check')
+    const quiz = wrapper.findComponent({ name: 'SampleQuiz' })
+    for (const key of ['read', 'explain', 'check']) {
+      await wrapper.find(`[data-trial-stage="${key}"]`).trigger('click')
+      await flushPromises()
+    }
+    expect(wrapper.find('[data-stage-panel="check"] [data-trial-check]').isVisible()).toBe(true)
+    // 같은 컴포넌트가 그대로 있다 (다시 마운트하면 문제를 다시 받고 답이 지워진다)
+    expect(wrapper.findComponent({ name: 'SampleQuiz' }).vm.$.uid).toBe(quiz.vm.$.uid)
+    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledTimes(1)
+  })
+
   it('AC17 내 말로·결과 저장은 가입 화면으로 가고 가입 뒤 같은 체험 자리로 돌아오게 redirect를 단다', async () => {
     const { wrapper } = await open('/try?analysis=3&unit=9&stage=explain')
     const redirectOf = (action) =>

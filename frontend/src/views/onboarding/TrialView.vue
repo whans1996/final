@@ -75,6 +75,17 @@ watch(
   { immediate: true },
 )
 
+// 확인 단계 퀴즈는 한 번 열면 단계를 오가도 그대로 둔다 (고른 답·채점 결과 유지, Codex 리뷰). 샘플 분석이 바뀌면 새로
+const quizOpened = ref(false)
+watch(analysisId, () => (quizOpened.value = stage.value === 'check'))
+watch(
+  stage,
+  (key) => {
+    if (key === 'check') quizOpened.value = true
+  },
+  { immediate: true },
+)
+
 /** 이 체험 자리 (가입 뒤 돌아올 곳) */
 function here(stageKey = stage.value) {
   const q = new URLSearchParams({
@@ -152,8 +163,8 @@ function goStage(key) {
           :can-mark-read="true"
           @done="goStage('check')"
         />
-        <template v-else-if="stage === 'check'">
-          <SampleQuiz :analysis-id="analysisId" :guest="!auth.isLoggedIn" />
+        <div v-if="quizOpened" v-show="stage === 'check'" data-trial-check>
+          <SampleQuiz :key="analysisId" :analysis-id="analysisId" :guest="!auth.isLoggedIn" />
           <BaseButton
             class="mt-3"
             variant="secondary"
@@ -162,8 +173,12 @@ function goStage(key) {
           >
             다음: 내 말로
           </BaseButton>
-        </template>
-        <div v-else class="flex flex-col gap-3" :data-trial-gate="stage">
+        </div>
+        <div
+          v-if="stage === 'explain' || stage === 'interview'"
+          class="flex flex-col gap-3"
+          :data-trial-gate="stage"
+        >
           <p class="m-0">
             {{
               stage === 'explain'
