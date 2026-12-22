@@ -14,6 +14,7 @@ import { reportExplanation } from '@/api/analysisExplanations'
 import { errorMessage } from '@/api/http'
 import { useJourney } from '@/composables/useJourney'
 import { useAuthStore } from '@/stores/auth'
+import { splitSentences } from '@/utils/coverLetterLabels'
 import { layerLabel, LAYER_ORDER } from '@/utils/layers'
 import DcShell from '../chrome/DcShell.vue'
 import { useToast } from '../chrome/useToast'
@@ -41,6 +42,8 @@ let alive = 0
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const clean = (value) => (value ?? '').replaceAll('`', '')
+// 설명은 문장마다 한 문단으로 띄운다 (글머리 '- '는 뺀다)
+const linesOf = (text) => splitSentences(clean(text).replace(/^\s*[-•]\s+/gm, ''))
 const name = (path) => path?.split('/').pop() ?? ''
 const fileId = computed(() => Number(route.query.file) || ordered.value[0]?.id || null)
 const rank = (layer) => {
@@ -290,10 +293,16 @@ async function report() {
             }}</span>{{ l.t }}
           </p>
         </div>
-        <section class="w c">
-          <h1 style="font-size: 28px">{{ summary.head }}</h1>
+        <section class="w c" style="gap: 26px">
           <p><span class="ai">AI 설명</span></p>
-          <p v-if="summary.rest" style="white-space: pre-line">{{ summary.rest }}</p>
+          <h1 style="font-size: 23px; line-height: 1.55; letter-spacing: -0.02em">
+            {{ summary.head }}
+          </h1>
+          <div v-if="summary.rest" class="c" style="gap: 20px">
+            <p v-for="(line, i) in linesOf(summary.rest)" :key="i" style="line-height: 1.9">
+              {{ line }}
+            </p>
+          </div>
           <template v-if="file && file.explainStatus !== 'DONE' && !file.whyThisWay">
             <p v-if="file.explainStatus === 'PENDING'" role="status">설명을 만들고 있어요</p>
             <button v-else type="button" class="b bl" @click="explain">설명 만들기</button>
@@ -321,18 +330,30 @@ async function report() {
               <button type="button" class="b" @click="open = true">바로 보기</button>
             </div>
           </template>
-          <div v-else class="drop c">
+          <div v-else class="drop c" style="gap: 30px">
             <div v-if="mine.trim()">
               <h2 style="font-size: 18px">내 생각</h2>
               <p>{{ mine }}</p>
             </div>
             <div>
               <h2 style="font-size: 20px; color: #1f46f0">왜 이렇게 썼나요</h2>
-              <p>{{ clean(file?.whyThisWay) || clean(file?.role) }}</p>
+              <p
+                v-for="(line, i) in linesOf(file?.whyThisWay || file?.role)"
+                :key="i"
+                style="margin-top: 14px; line-height: 1.9"
+              >
+                {{ line }}
+              </p>
             </div>
             <div v-if="file?.commonMisconception">
               <h2 style="font-size: 20px">흔한 오해</h2>
-              <p>{{ clean(file.commonMisconception) }}</p>
+              <p
+                v-for="(line, i) in linesOf(file.commonMisconception)"
+                :key="i"
+                style="margin-top: 14px; line-height: 1.9"
+              >
+                {{ line }}
+              </p>
             </div>
             <button
               v-if="card"
