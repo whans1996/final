@@ -2,7 +2,7 @@
 // 닉네임 메뉴 (F-29b AC11, 도움말·문의 WP-12b AC21). Reka UI DropdownMenu가 키보드 이동·Esc·바깥 클릭·포커스 되돌리기를 맡는다.
 // auth.user가 아직 없으면(세션 복원 중) 닉네임 자리에 "불러오는 중" 글자만 둔다 (5.2 상태별 UI, 깜빡이 없이 WP-12a AC21).
 import { RouterLink } from 'vue-router'
-import { ChevronDown, CircleHelp, LogOut, Settings, Shield, User } from 'lucide-vue-next'
+import { ChevronDown, CircleHelp, LogOut, RotateCcw, Settings, Shield, User } from 'lucide-vue-next'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -13,9 +13,11 @@ import {
 } from 'reka-ui'
 import { useAuthStore } from '@/stores/auth'
 import { useLogout } from './useLogout'
+import { useCoachRestart } from '@/components/onboarding/useCoachRestart'
 
 const auth = useAuthStore()
 const onLogout = useLogout()
+const restartCoach = useCoachRestart()
 
 const item =
   'flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-sm text-text no-underline outline-none data-highlighted:bg-primary-soft'
@@ -62,6 +64,9 @@ const item =
           <RouterLink :to="{ name: 'help' }" :class="item">
             <CircleHelp class="size-4" aria-hidden="true" />도움말·문의
           </RouterLink>
+        </DropdownMenuItem>
+        <DropdownMenuItem :class="item" data-action="coach-restart" @select="restartCoach">
+          <RotateCcw class="size-4" aria-hidden="true" />도움말 다시 보기
         </DropdownMenuItem>
         <DropdownMenuSeparator class="my-1 h-px bg-border" />
         <DropdownMenuItem :class="item" @select="onLogout">

@@ -4,10 +4,15 @@
 // 분석 요청은 /analyses/new(AnalysisRequestView), 다음 할 일은 대시보드 "이어서 하기" 카드(ContinueCard)와
 // 분석 결과 여정 막대(components/analysis/room/JourneyRail.vue: 방 네 개 아래 "다음 할 일", 640px 이상 왼쪽·미만 위쪽) 한 곳에 있다
 // (FR-1a AC4, #582. 예전 학습 길 4단계 막대 JourneyBar는 여정 막대로 바뀌어 지웠다).
+import WayFeatureMap from '@/components/brand/WayFeatureMap.vue'
 import BackLink from '@/components/common/BackLink.vue'
 import MoreText from '@/components/common/MoreText.vue'
 import { JOURNEY_STEPS } from '@/utils/journeyNext'
 import { TAGLINE } from '@/utils/tagline'
+import { useAuthStore } from '@/stores/auth'
+
+// FR-1b (FR-1-ui 10절): 랜딩·첫 로그인 홈과 같은 기능 지도를 도움말에서도 다시 볼 수 있게 한다 (비회원은 샘플 체험으로)
+const auth = useAuthStore()
 
 // 단계 이름은 "다음 할 일"을 고르는 상수(JOURNEY_STEPS)를 쓰고 여기서는 설명만 붙인다
 const STEP_BODY = {
@@ -50,6 +55,8 @@ const TEXT = 'm-0 text-base leading-relaxed'
           </p>
         </MoreText>
       </section>
+
+      <WayFeatureMap :guest="!auth.isLoggedIn" />
 
       <section aria-labelledby="start-path" :class="SECTION">
         <h2 id="start-path" class="m-0 text-xl">학습 길 4단계</h2>

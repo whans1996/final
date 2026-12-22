@@ -19,6 +19,7 @@ import { useReducedMotion } from '@/composables/useReducedMotion'
 import SkipLink from '@/layouts/SkipLink.vue'
 import { errorDetails, errorMessage } from '@/api/http'
 import { redirectTarget } from '@/router'
+import { welcomeRoute } from '@/views/onboarding/welcomeRoute'
 import { validateLogin } from '@/utils/authValidation'
 
 const auth = useAuthStore()
@@ -38,7 +39,8 @@ async function onSubmit() {
   submitting.value = true
   try {
     await auth.login({ email: form.email, password: form.password })
-    await router.push(redirectTarget(route.query))
+    // 가입은 됐지만 자동 로그인이 실패해 여기로 온 회원(joined)은 3질문부터 (FR-1b AC18)
+    await router.push(route.query.joined ? welcomeRoute(route.query) : redirectTarget(route.query))
   } catch (error) {
     fieldErrors.value = errorDetails(error)
     formError.value = errorMessage(error)

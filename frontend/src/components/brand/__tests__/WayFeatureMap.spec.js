@@ -35,7 +35,20 @@ describe('WayFeatureMap (UX-10 첫 입장 기능 지도)', () => {
     expect(member.get('[data-station="analyze"]').attributes('href')).toBe('/analyses/new')
     expect(member.get('[data-tool="concepts"]').attributes('href')).toBe('/concepts')
     const guest = await mountMap({ guest: true, tone: 'night' })
-    const hrefs = guest.findAll('a').map((a) => a.attributes('href'))
-    expect(new Set(hrefs)).toEqual(new Set(['/samples']))
+    // FR-1b AC15: "따라 읽기" 칸은 샘플 흐름 체험(/try)의 시작점, 나머지는 샘플 목록
+    expect(guest.get('[data-station="read"]').attributes('href')).toBe('/try')
+    const others = guest
+      .findAll('a')
+      .filter((a) => a.attributes('data-station') !== 'read')
+      .map((a) => a.attributes('href'))
+    expect(new Set(others)).toEqual(new Set(['/samples']))
+  })
+
+  it('FR-1b AC21 첫 로그인 홈의 "분석" 칸이 말풍선 도움말 첫 번째 자리다 (랜딩에는 자리가 없다)', async () => {
+    const member = await mountMap()
+    expect(member.get('[data-station="analyze"]').attributes('data-coach')).toBe('analyze-start')
+    expect(member.findAll('[data-coach]')).toHaveLength(1)
+    const guest = await mountMap({ guest: true, tone: 'night' })
+    expect(guest.find('[data-coach]').exists()).toBe(false)
   })
 })

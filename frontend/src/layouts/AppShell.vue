@@ -6,8 +6,10 @@
 import { hasOwnSearch } from '@/utils/searchTargets'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { CircleHelp, LogOut, Settings, Shield, User } from 'lucide-vue-next'
+import { CircleHelp, LogOut, RotateCcw, Settings, Shield, User } from 'lucide-vue-next'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
+import CoachHost from '@/components/onboarding/CoachHost.vue'
+import { useCoachRestart } from '@/components/onboarding/useCoachRestart'
 import SectionTabs from '@/components/common/SectionTabs.vue'
 import AppBottomTabs from '@/components/shell/AppBottomTabs.vue'
 import AppHeader from '@/components/shell/AppHeader.vue'
@@ -28,6 +30,7 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const logout = useLogout()
+const restartCoach = useCoachRestart()
 const groups = computed(() => navGroups(router.options.routes, auth))
 const crumbs = computed(() => breadcrumb(route, groups.value))
 // UX-1 (AU-1 AC52): 자기 검색 칸이 있는 목록 화면은 헤더 검색을 숨긴다 (utils/searchTargets.js hasOwnSearch)
@@ -76,9 +79,20 @@ const drawerOpen = ref(false)
       <RouterLink :to="{ name: 'help' }" :class="rowClass">
         <CircleHelp class="size-5" aria-hidden="true" />도움말·문의
       </RouterLink>
+      <button
+        type="button"
+        data-drawer-close
+        :class="rowClass"
+        data-action="coach-restart"
+        @click="restartCoach"
+      >
+        <RotateCcw class="size-5" aria-hidden="true" />도움말 다시 보기
+      </button>
       <button type="button" data-drawer-close :class="rowClass" @click="logout">
         <LogOut class="size-5" aria-hidden="true" />로그아웃
       </button>
     </template>
   </NavDrawer>
+  <!-- FR-1b AC21·AC22 말풍선 도움말 (회원 셸에 하나) -->
+  <CoachHost />
 </template>

@@ -135,7 +135,9 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "flow_unit_reads",
 
                         // FR-1f 개발 뉴스 (V83)
-                        "news_items");
+                        "news_items",
+                        // FR-1b 첫 안내 기록 (V84)
+                        "user_onboarding");
     }
 
     @Test

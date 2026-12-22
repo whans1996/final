@@ -1,5 +1,5 @@
 <script setup>
-// SC-45 개발 뉴스 (FR-1f AC76, `/news`). GET /api/news: 내 분석 개념과 겹치는 글이 위, 그 안에서는 최신순.
+// SC-47 개발 뉴스 (FR-1f AC76, `/news`). GET /api/news: 내 분석 개념과 겹치는 글이 위, 그 안에서는 최신순.
 // 제목·출처·발췌만 보이고 누르면 원문이 새 창으로 열린다 (Hacker News·기업 기술블로그 RSS, 언론 기사 없음).
 // 글마다 이어지는 개념 칩이 있고, 내 코드에 나온 개념은 그 분석 방의 서랍 카드로 열린다.
 import { onMounted, ref } from 'vue'

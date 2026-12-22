@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { TAGLINE } from '@/utils/tagline'
 import HelpStartView from '@/views/help/HelpStartView.vue'
 
@@ -24,7 +25,9 @@ describe('MoreText 적용 (UX-8 AC45)', () => {
   })
 
   it('AC45 도움말 처음 시작하기는 한 줄 + 점 3개가 보이고 나머지는 더 보기에 접혀 DOM에 남는다', () => {
-    const wrapper = mount(HelpStartView, { global: { stubs: { RouterLink: true } } })
+    const wrapper = mount(HelpStartView, {
+      global: { plugins: [createPinia()], stubs: { RouterLink: true } },
+    })
     const what = wrapper.get('[aria-labelledby="start-what"]')
 
     expect(what.get('[data-lead]').text().startsWith(`${TAGLINE}.`)).toBe(true)

@@ -45,6 +45,14 @@ describe('도움말 문서 세 편 (UX-7 AC79)', () => {
     expect(links.map((a) => a.find('b').text())).toEqual(DOCS.map((d) => d.title))
   })
 
+  it('FR-1b 처음 시작하기에 랜딩·첫 홈과 같은 기능 지도가 있고 비회원은 "따라 읽기"가 샘플 흐름 체험으로 간다', async () => {
+    const { wrapper } = await mountDoc(HelpStartView, '/help/start')
+
+    const map = wrapper.get('[data-role="way-feature-map"]')
+    expect(map.findAll('[data-station]')).toHaveLength(5)
+    expect(map.get('[data-station="read"]').attributes('href')).toBe('/try')
+  })
+
   it('UX-7 AC79 처음 시작하기: 왜이코드 소개, 학습 길 4단계, 분석 요청, 지금 할 일 위치를 알린다', async () => {
     const { wrapper } = await mountDoc(HelpStartView, '/help/start')
 
