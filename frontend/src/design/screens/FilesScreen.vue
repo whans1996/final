@@ -236,11 +236,7 @@ async function report() {
           gap: 20px;
         "
       >
-        <nav
-          class="w"
-          aria-label="파일"
-          style="padding: 18px; max-height: calc(100vh - 136px); overflow: auto"
-        >
+        <nav class="w fit" aria-label="파일" style="padding: 22px 18px; overflow: auto">
           <label class="sr" for="fq">코드 검색</label>
           <input
             id="fq"
@@ -250,7 +246,7 @@ async function report() {
             style="height: 48px; font-size: 16px; padding: 0 18px"
           />
           <template v-for="d in tree" :key="d.t">
-            <p class="mu" style="margin: 14px 10px 2px; font-size: 14px; font-weight: 700">
+            <p class="mu" style="margin: 30px 12px 10px; font-size: 14px; font-weight: 700">
               {{ d.t }}
             </p>
             <button
@@ -258,7 +254,7 @@ async function report() {
               :key="f.id"
               type="button"
               :aria-pressed="f.id === fileId"
-              :style="`border:0;width:100%;text-align:left;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:14px;font-size:15px;font-weight:700;background:${f.id === fileId ? '#FFD9C7' : 'transparent'}`"
+              :style="`border:0;width:100%;text-align:left;display:flex;align-items:center;gap:8px;min-height:52px;margin-top:6px;padding:0 14px;border-radius:14px;font-size:15px;font-weight:700;background:${f.id === fileId ? '#FFD9C7' : 'transparent'}`"
               @click="go(f.id)"
             >
               <span
@@ -273,27 +269,22 @@ async function report() {
         </nav>
         <div
           ref="box"
-          class="n mono"
-          style="
-            padding: 16px 0 18px;
-            overflow: auto;
-            max-height: calc(100vh - 136px);
-            position: relative;
-          "
+          class="n mono fit"
+          style="padding: 24px 0 26px; overflow: auto; position: relative"
         >
-          <p style="padding: 0 24px 10px; font-size: 14px; color: #a9bcc3">{{ file?.path }}</p>
+          <p style="padding: 0 24px 20px; font-size: 14px; color: #a9bcc3">{{ file?.path }}</p>
           <p
             v-for="l in rows"
             :key="l.n"
             data-line
-            :style="`padding:1px 16px 1px 60px;text-indent:-40px;font-size:14px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;background:${l.bg};color:${l.c}`"
+            :style="`padding:1px 20px 1px 64px;text-indent:-40px;font-size:14px;line-height:2.15;white-space:pre-wrap;overflow-wrap:anywhere;background:${l.bg};color:${l.c}`"
           >
             <span style="display: inline-block; width: 40px; text-indent: 0; color: #a9bcc3">{{
               l.n
             }}</span>{{ l.t }}
           </p>
         </div>
-        <section class="w c" style="gap: 26px">
+        <section class="w c" style="gap: 26px; min-height: calc(100vh - 136px)">
           <p><span class="ai">AI 설명</span></p>
           <h1 style="font-size: 23px; line-height: 1.55; letter-spacing: -0.02em">
             {{ summary.head }}

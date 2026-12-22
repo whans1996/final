@@ -633,3 +633,15 @@
 .wc .fl {
   transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
+
+/* 파일 화면: 왼쪽·가운데 칸의 높이를 오른쪽 설명 칸에 맞추고 안에서 스크롤한다 */
+.wc .cols > .fit {
+  max-height: calc(100vh - 136px);
+}
+@media (min-width: 760px) {
+  .wc .cols > .fit {
+    height: 0;
+    min-height: 100%;
+    max-height: none;
+  }
+}
