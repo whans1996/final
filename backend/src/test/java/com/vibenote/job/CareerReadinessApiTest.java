@@ -110,16 +110,20 @@ class CareerReadinessApiTest extends JobTestSupport {
         careerGoalService.put(
                 me,
                 new CareerGoalRequest(
-                        "BACKEND", null, "Spring Boot, Kafka, Kubernetes 경험자. Spring 필수"));
+                        "BACKEND",
+                        null,
+                        "Spring Boot, Terraform, Kubernetes, Kafka 경험자. Spring 필수"));
 
         String json = readiness(me);
         List<String> uncovered = JsonPath.read(json, "$.posting.uncovered");
-        assertThat(uncovered).containsExactly("Kafka", "Kubernetes");
+        assertThat(uncovered).containsExactly("Terraform", "Kubernetes");
         List<Map<String, Object>> keywords = JsonPath.read(json, "$.posting.keywords");
         int total = JsonPath.read(json, "$.posting.total");
         assertThat(total).isEqualTo(keywords.size());
         assertThat(keywords.stream().map(k -> (String) k.get("keyword")).toList())
-                .doesNotContain("Kafka", "Kubernetes");
+                .doesNotContain("Terraform", "Kubernetes")
+                // K-4: Kafka는 1차 새 카드가 생겨 준비도 계산에 들어간다
+                .contains("Kafka");
     }
 
     @Test

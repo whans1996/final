@@ -46,8 +46,8 @@
 
 | 순서 | 브랜치 | 내용 | 7시까지 |
 |---|---|---|---|
-| PR 1 | `feature/K-4-card-expansion` (이 브랜치) | 카드 보강 20장 + 1차 새 카드 최대 77장, TR-1 AC1~AC5 | 높음 |
-| PR 2 | `feature/TR-1-trust-fixes` (PR 1 뒤, develop에서) | TR-1 AC6·AC7, AS-1 AC1~AC3, K-4 AC5(카드 목록 상한·고르기) | 높음 |
+| PR 1 | `feature/K-4-card-expansion` (이 브랜치) | 카드 보강 20장 + 1차 새 카드 최대 77장, TR-1 AC1~AC5, K-4 AC5(12-22 PR 2에서 당김: 카드 70장이 늘자 목록이 9,000자를 넘어 새 카드가 분석에서 빠지는 것을 테스트가 잡음) | 높음 |
+| PR 2 | `feature/TR-1-trust-fixes` (PR 1 뒤, develop에서) | TR-1 AC6·AC7, AS-1 AC1~AC3 (K-4 AC5는 PR 1로 옮김) | 높음 |
 | 점검 | (QA-1, 코드 변경 없음. 점검표는 DOC-1 브랜치) | PR 1 뒤 FR-1 통합 정합성·사용자 여정 점검(로컬), 리허설 2 점검표. 시연 결함은 PR 2에서 고침 | 높음 |
 | 문서 | `feature/DOC-1-submission` (develop에서) | 제출 산출물 01~10 최신화, 10 최종 보고서(평가 항목 순서·수치 절), 슬라이드용 표, README 허브, `deploy/README.md` 재배포 안전장치. PS-1은 PR 1 뒤 별도 세션 | 높음 |
 | PR 3 | `feature/AS-1-analysis-depth` | AS-1 AC4(JPA) → AC5(Docker·Actions) → AC6(Next.js) | JPA·Docker 꽤 높음, Next.js 반반 |

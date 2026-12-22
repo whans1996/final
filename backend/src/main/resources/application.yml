@@ -245,10 +245,12 @@ analysis:
   # EXTRACTING 단계 (docs/specs/F-08-concept-extraction.md 5절): 프롬프트 입력 상한, 분석당 연결·새 초안 수 상한
   concept:
     # UC-7(12-13): 시드 240장에서 java 스택 + 공통 카테고리 카드 목록이 6,000자를 넘어 9,000자로 올리고, 파일 본문 예산이 줄지 않게 합계도 3,000자 올림
-    catalog-max-chars: 9000
+    # K-4 AC5(12-22): 카드 350장에서 모든 스택을 쓰는 프로젝트의 목록이 약 13,300자라 15,000자로 올리고, 파일 본문 예산이 줄지 않게 합계도 6,000자 올림.
+    # 목록은 탐지한 스택 분류를 먼저, 공통 분류(web·security·tooling·cs·database)를 뒤에 넣어 넘쳐도 스택 카드가 먼저 빠지지 않는다
+    catalog-max-chars: 15000
     file-list-max-chars: 6000
     max-file-chars: 3000
-    max-chars: 27000
+    max-chars: 33000
     max-links: 15
     max-drafts: 5
     # 개념 추출이 실패·연결 0개일 때 분석당 다시 뽑기 횟수 (WP-5 AC35). 넘으면 429 ANALYSIS_029

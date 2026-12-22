@@ -63,6 +63,8 @@ final class PostingKeywords {
                     new Alias("인덱스·쿼리 튜닝", "인덱스와 복합 인덱스", "인덱스", "쿼리 튜닝", "쿼리 최적화", "실행 계획"),
                     new Alias("트랜잭션", "@Transactional 선언적 트랜잭션", "트랜잭션", "transaction"),
                     new Alias("DB 설계", "ERD와 관계 (1:1·1:N·N:M)", "db 설계", "데이터 모델링", "erd", "정규화"),
+                    // K-4(12-22): 1차 새 카드가 생겨 "아직 다루지 않는 기술"에서 카드 연결로 옮김
+                    new Alias("Kafka", "Kafka 핵심 (토픽·파티션·컨슈머 그룹)", "kafka", "카프카"),
                     new Alias("Redis", "Redis 캐시 저장소", "redis"),
                     new Alias("REST API", "REST API와 HTTP 메서드", "rest", "restful", "api 설계"),
                     new Alias("HTTP", "HTTP 메시지 구조 (요청 줄·헤더·본문)", "http"),
@@ -182,7 +184,6 @@ final class PostingKeywords {
      */
     static final List<Uncovered> UNCOVERED =
             List.of(
-                    new Uncovered("Kafka", "kafka", "카프카"),
                     new Uncovered("Kubernetes", "kubernetes", "k8s", "쿠버네티스"),
                     new Uncovered("Elasticsearch", "elasticsearch", "엘라스틱서치"),
                     new Uncovered("MongoDB", "mongodb", "몽고db"),
