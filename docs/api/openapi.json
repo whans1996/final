@@ -14035,6 +14035,54 @@
         "required" : [ "isPublic" ],
         "type" : "object"
       },
+      "UserOnboardingRequest" : {
+        "description" : "가입 직후 3질문·말풍선 기록 바꾸기 (FR-1b AC26). 보낸 필드만 바꾼다",
+        "properties" : {
+          "coachSeen" : {
+            "description" : "새로 본 말풍선 key. 이미 본 것에 더한다 (겹치면 하나로, 다른 탭·PC가 남긴 것은 그대로). 영문 소문자·숫자·`-`·`.` 40자 이하, 더한 뒤 100개 이하. 빈 배열이면 모두 지운다 (AC23)",
+            "items" : {
+              "pattern" : "[a-z0-9][a-z0-9.-]{0,39}",
+              "type" : "string"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : [ "array", "null" ]
+          },
+          "hasProject" : {
+            "description" : "3질문 ② 내 프로젝트가 있나",
+            "type" : [ "boolean", "null" ]
+          },
+          "welcomeDone" : {
+            "description" : "true면 3질문을 마친(또는 건너뛴) 것으로 남긴다. 처음 시각을 지키므로 다시 보내도 그대로다. false나 null이면 바꾸지 않는다 (마친 기록은 지우지 않는다)",
+            "type" : [ "boolean", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "UserOnboardingResponse" : {
+        "description" : "가입 직후 3질문·말풍선 도움말 기록 (FR-1b AC26). 아무것도 안 했으면 모두 비어 있다",
+        "properties" : {
+          "coachSeen" : {
+            "description" : "본 말풍선 key (AC21·AC22). 빈 배열이면 처음부터 다시 (AC23)",
+            "example" : [ "analyze-start", "map" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "hasProject" : {
+            "description" : "3질문 ② 내 프로젝트가 있나. 답하지 않았으면 null",
+            "type" : [ "boolean", "null" ]
+          },
+          "welcomeDoneAt" : {
+            "description" : "3질문을 마치거나 건너뛴 처음 시각. 있으면 다시 묻지 않는다 (AC19)",
+            "example" : "2026-12-22T09:30:00",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "UserProfileResponse" : {
         "description" : "공개 프로필",
         "properties" : {
@@ -29212,6 +29260,84 @@
           }
         },
         "summary" : "알림 종류 켜기·끄기",
+        "tags" : [ "회원" ]
+      }
+    },
+    "/api/users/me/onboarding" : {
+      "get" : {
+        "description" : "가입 직후 3질문을 마친 시각·내 프로젝트가 있나·본 말풍선 key를 준다. 아무것도 안 했으면 welcomeDoneAt·hasProject가 null, coachSeen이 빈 배열이다 (FR-1b AC19·AC21~AC23·AC26).",
+        "operationId" : "getOnboarding",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserOnboardingResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료·탈퇴 회원 (AUTH_401)"
+          }
+        },
+        "summary" : "내 첫 안내 기록",
+        "tags" : [ "회원" ]
+      },
+      "put" : {
+        "description" : "보낸 필드만 바꾼다. welcomeDone=true는 처음 시각을 지킨다(다시 묻지 않음, AC19). coachSeen은 새로 본 말풍선 key를 이미 본 것에 더하고, 빈 배열이면 \"도움말 다시 보기\"로 모두 지운다 (AC23).",
+        "operationId" : "saveOnboarding",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UserOnboardingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserOnboardingResponse"
+                }
+              }
+            },
+            "description" : "저장 성공. 저장된 기록"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "검증 실패 (COMMON_400, details.coachSeen: key 형식·100개 넘음. 더한 뒤 100개를 넘어도)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료·탈퇴 회원 (AUTH_401)"
+          }
+        },
+        "summary" : "내 첫 안내 기록 바꾸기",
         "tags" : [ "회원" ]
       }
     },

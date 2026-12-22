@@ -80,6 +80,22 @@ describe('LoginView (F-02 AC8)', () => {
     expect(wrapper.find('[role="status"]').text()).toBe('가입됐어요. 로그인해 주세요.')
   })
 
+  it('FR-1b AC18 가입 직후(joined)로 와서 로그인하면 3질문으로 가고 가던 곳(redirect)을 넘긴다', async () => {
+    authApi.login.mockResolvedValue(SESSION)
+    const { wrapper, router } = await mountAt(
+      LoginView,
+      '/login?joined=1&redirect=/try?stage=explain',
+    )
+
+    await fill(wrapper, { email: 'user@example.com', password: 'vibe1234' })
+    await submit(wrapper)
+
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('welcome'), {
+      timeout: 8000,
+    })
+    expect(router.currentRoute.value.query.redirect).toBe('/try?stage=explain')
+  })
+
   it('AC8 회원가입 화면 링크가 있다', async () => {
     const { wrapper } = await mountAt(LoginView, '/login')
     expect(wrapper.find('a[href="/signup"]').exists()).toBe(true)

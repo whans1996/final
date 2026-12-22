@@ -325,6 +325,27 @@ class FlowUnitIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void FR1b_AC15_공개_샘플_분석의_흐름_단원은_비회원도_목록과_4단계_상세를_보고_비공개는_404다() throws Exception {
+        long me = user("fr1bs");
+        long id = sample(me, true, true);
+        runNow(id);
+        long unitId = unitId(id);
+        jdbc.update("UPDATE analysis_files SET selected = TRUE WHERE analysis_id = ?", id);
+
+        perform(get("/api/analyses/{id}/flow-units", id), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.units[0].id").value(unitId));
+        perform(get("/api/analyses/{id}/flow-units/{u}", id, unitId), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.steps").isNotEmpty())
+                .andExpect(jsonPath("$.selfExplanation.available").value(false));
+
+        jdbc.update("UPDATE analyses SET is_public = FALSE WHERE id = ?", id);
+        perform(get("/api/analyses/{id}/flow-units/{u}", id, unitId), null)
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void AC12_AC13_읽음과_정답이_진행을_움직이고_남의_읽음은_섞이지_않는다() throws Exception {
         long me = user("ac12");
         long other = user("ac12o");

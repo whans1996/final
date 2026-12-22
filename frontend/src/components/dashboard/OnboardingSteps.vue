@@ -17,6 +17,8 @@ const props = defineProps({
 })
 
 const auth = useAuthStore()
+// FR-1b AC21 핵심 말풍선 자리 (분석 시작 → 지도 → 첫 흐름). 끝낸 칸은 링크가 없어 자리도 없다
+const COACH_OF = { analyze: 'analyze-start', map: 'map', 'flow-read': 'first-flow' }
 const steps = computed(() => {
   const done = firstJourneySteps(props.onboarding, auth.user?.id ?? null)
   const id = props.analysisId
@@ -59,6 +61,7 @@ const currentKey = computed(() => steps.value.find((s) => !s.done)?.key ?? null)
           :to="step.to"
           :class="step.key === currentKey ? 'font-semibold' : ''"
           :aria-current="step.key === currentKey ? 'step' : undefined"
+          :data-coach="COACH_OF[step.key]"
           >{{ step.label }}</RouterLink
         >
       </li>

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { routeTitle } from '@/router/navigation'
 import { TAGLINE, TAGLINE_LEAD, TAGLINE_MARK } from '@/utils/tagline'
 import HelpStartView from '@/views/help/HelpStartView.vue'
@@ -41,7 +42,9 @@ describe('tagline (UX-8 AC46)', () => {
   })
 
   it('AC46 도움말 처음 시작하기 "무엇인가요" 첫 문장이 같은 문구다', () => {
-    const wrapper = mount(HelpStartView, { global: { stubs: { RouterLink: true } } })
+    const wrapper = mount(HelpStartView, {
+      global: { plugins: [createPinia()], stubs: { RouterLink: true } },
+    })
     const first = wrapper.get('[aria-labelledby="start-what"] p').text()
     expect(first.startsWith(`${TAGLINE}.`)).toBe(true)
     wrapper.unmount()

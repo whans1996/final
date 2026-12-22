@@ -10,6 +10,7 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { fileLinesLabel, keepRoomQuery, roomLink } from '@/utils/codeLink'
 import { linesQuery } from '@/utils/flowEvidence'
 import FactBadge from './FactBadge.vue'
+import ConceptPicto from './ConceptPicto.vue'
 
 const props = defineProps({
   conceptId: { type: Number, default: null },
@@ -108,6 +109,8 @@ const appearances = computed(() => {
     <template v-else-if="concept">
       <h3 class="m-0 text-lg" data-field="drawer-card-name">{{ concept.name }}</h3>
       <p class="m-0 text-sm wrap-anywhere" data-field="drawer-card-summary">{{ summary }}</p>
+      <!-- FR-1d AC50: 시드 카드 상위 15장은 순서·상태를 보이는 짧은 그림 (모션 끄기면 정지 그림) -->
+      <ConceptPicto :name="concept.name" />
       <section
         v-if="appearances.length"
         class="flex flex-col gap-1"
