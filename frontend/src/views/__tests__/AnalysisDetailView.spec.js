@@ -2063,7 +2063,13 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
         await advance(2000)
         await advance(2000)
         expect(wrapper.find('[data-section="overview-preview"]').exists()).toBe(true)
-        expect(animate).toHaveBeenCalledTimes(times)
+        // 판(개요 미리 보기 구역)의 움직임만 센다. 안의 지도 노드는 따로 차례로 나타난다 (FR-1a AC13, #579)
+        const plate = animate.mock.contexts.filter(
+          (el) => el.getAttribute('data-section') === 'overview-preview',
+        )
+        expect(plate).toHaveLength(times)
+        // 동작 줄이기면 판도 노드도 움직이지 않는다
+        expect(times > 0 || animate.mock.calls.length === 0).toBe(true)
         expect(animate.mock.calls.every(([, options]) => options.iterations === undefined)).toBe(
           true,
         )

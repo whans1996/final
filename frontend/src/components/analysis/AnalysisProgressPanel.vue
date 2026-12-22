@@ -3,6 +3,7 @@
 // 진행 중: 대기 순번(QUEUED), 남은 시간, 같은 커밋 안내, 알림 받기·취소, 단계 목록, 읽은 파일 기록 (WP-4 AC8~AC12·AC20·AU-1 AC17).
 // FR-1a AC8 대기 화면: 스택·한 줄 요약이 저장되는 대로 먼저 보이고, 층 → API 순으로 채워진 것만 보인다(이미 응답에 있는 값만).
 // 예측 질문 하나("API가 몇 개일까?")를 고르면 이 브라우저에 남겨 두었다가 끝난 뒤 한눈에 방이 정답과 비교한다 (analysisPrediction).
+// FR-1a AC13(#579): 채워진 지도 노드(층 → API 줄)는 응답에 들어온 순서로 하나씩 나타난다 (growNode, 동작 줄이기면 바로).
 // FAILED: 취소·크기 초과·URL 다시 실행(남은 횟수, F-28a AC11)·ZIP 다시 올리기 (L-1a AC9, AU-1 AC18).
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
@@ -101,6 +102,40 @@ function settlePreview(el) {
       { transform: 'none', opacity: 1 },
     ],
     { duration: 900, easing: 'cubic-bezier(.16,1,.3,1)' },
+  )
+}
+
+// FR-1a AC13(#579) 지도가 자란다: 층 → API 순서(화면 순서)로 노드가 하나씩 나타난다.
+// 노드가 처음 그려질 때 한 번만 돌아, 나중 응답에 들어온 노드만 새로 나타난다. 같은 응답에 함께 온 노드는 차례로 늦추되
+// 모두 "들어올 때 한 번" 길이(--vn-dur-enter 1.2초, FR-1-ui 3절) 안에 끝낸다. 판이 처음 내려앉는 중(위 settlePreview)에 함께
+// 그려진 노드는 판이 어느 정도 내려온 뒤부터 나타난다.
+// 동작 줄이기(OS 설정·설정 "모션 끄기"·?motion=off)거나 Web Animations가 없으면 끝 상태로 바로 보인다.
+const GROW_ENTER_MS = 1200
+const GROW_NODE_MS = 350
+const GROW_GAP_MS = 120
+const GROW_AFTER_PLATE_MS = 300
+const grown = new WeakSet()
+let growBatch = 0
+function growNode(el) {
+  if (!el || grown.has(el)) return
+  grown.add(el)
+  if (reducedMotion.value || typeof el.animate !== 'function') return
+  // 한 번의 화면 갱신에서 함께 그려진 노드끼리만 순서를 매긴다 (갱신이 끝나면 0부터)
+  // 자식 노드의 ref가 판(section)의 ref보다 먼저 불리므로, 판이 아직 내려앉기 전이면 처음 함께 그려진 것이다
+  const base = settled == null ? GROW_AFTER_PLATE_MS : 0
+  const order = growBatch++
+  if (order === 0) queueMicrotask(() => (growBatch = 0))
+  el.animate(
+    [
+      { opacity: 0, transform: 'scale(0.75)' },
+      { opacity: 1, transform: 'none' },
+    ],
+    {
+      duration: GROW_NODE_MS,
+      delay: Math.min(base + order * GROW_GAP_MS, GROW_ENTER_MS - GROW_NODE_MS),
+      easing: 'cubic-bezier(.16,1,.3,1)',
+      fill: 'backwards',
+    },
   )
 }
 </script>
@@ -242,14 +277,20 @@ function settlePreview(el) {
         <li
           v-for="layer in previewLayers"
           :key="layer.layer"
-          class="flex flex-col gap-0.5 rounded-sm bg-bg px-3 py-2 text-sm sm:flex-row sm:gap-3"
+          :ref="growNode"
+          class="flex origin-left flex-col gap-0.5 rounded-sm bg-bg px-3 py-2 text-sm sm:flex-row sm:gap-3"
           :data-preview-layer="layer.layer"
         >
           <strong class="shrink-0">{{ layerLabel(layer.layer) }}</strong>
           <span class="wrap-anywhere text-text-muted">{{ layer.role }}</span>
         </li>
       </ul>
-      <p v-if="apis.length" class="m-0 text-sm" data-field="preview-apis">
+      <p
+        v-if="apis.length"
+        :ref="growNode"
+        class="m-0 origin-left text-sm"
+        data-field="preview-apis"
+      >
         API {{ apis.length }}개를 찾았어요 <FactBadge kind="code" />
       </p>
       <p class="m-0 text-sm text-text-muted" data-message="preview-hint">
