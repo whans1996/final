@@ -242,15 +242,25 @@ public class QuizService {
         mapper.insertAnswers(attempt.getId(), answers);
         challengeProgressService.refresh(userId, ChallengeGoalType.QUIZ_COUNT, now.toLocalDate());
 
-        Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions);
+        // TR-1 AC6: 틀린 흐름 문항만 단계 파일의 카드로 잇는다. 맞힌 답은 카드의 학습함·복습을 바꾸지 않는다
+        Map<Long, FlowStepConcept> flowConcepts =
+                flowConcepts(
+                        quiz.getAnalysisId(),
+                        questions,
+                        answers.stream()
+                                .filter(a -> !a.correct())
+                                .map(AnswerRow::questionId)
+                                .collect(Collectors.toSet()));
+        Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions, flowConcepts);
         Set<Long> drafts = new HashSet<>(mapper.findDraftConceptIds(quiz.getId()));
+        drafts.addAll(FlowStepConcept.drafts(flowConcepts));
         Set<Long> wrongConcepts = new TreeSet<>();
         Set<Long> correctConcepts = new HashSet<>();
         Set<Long> missedConcepts = new HashSet<>();
         Set<Long> confidentWrong = new TreeSet<>();
         Set<Long> unsureCorrect = new HashSet<>();
         for (int i = 0; i < questions.size(); i++) {
-            Long conceptId = questions.get(i).conceptId();
+            Long conceptId = FlowStepConcept.conceptOf(questions.get(i), flowConcepts);
             if (conceptId == null) {
                 continue;
             }
@@ -318,8 +328,8 @@ public class QuizService {
         for (int i = 0; i < questions.size(); i++) {
             QuizQuestion q = questions.get(i);
             AnswerRow answer = answers.get(i);
-            ConceptSummaryResponse concept =
-                    q.conceptId() == null ? null : published.get(q.conceptId());
+            Long conceptId = FlowStepConcept.conceptOf(q, flowConcepts);
+            ConceptSummaryResponse concept = conceptId == null ? null : published.get(conceptId);
             results.add(
                     new QuizResultItem(
                             q.id(),
@@ -332,7 +342,7 @@ public class QuizService {
                             q.explanation(),
                             concept,
                             review(
-                                    q.conceptId(),
+                                    conceptId,
                                     answer.correct(),
                                     concept != null,
                                     wrongResults,
@@ -414,7 +424,15 @@ public class QuizService {
                         .collect(Collectors.toMap(AnswerRow::questionId, Function.identity()));
         // 지난 풀이는 그때 문항 그대로 보인다 (뒤에 숨긴 문항 포함, WP-7 AC19)
         List<QuizQuestion> questions = mapper.findAllQuestions(quizId);
-        Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions);
+        Map<Long, FlowStepConcept> flowConcepts =
+                flowConcepts(
+                        quiz.getAnalysisId(),
+                        questions,
+                        answers.values().stream()
+                                .filter(a -> !a.correct())
+                                .map(AnswerRow::questionId)
+                                .collect(Collectors.toSet()));
+        Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions, flowConcepts);
         List<QuizQuestion> answered =
                 questions.stream().filter(q -> answers.containsKey(q.id())).toList();
         Map<Long, QuizEvidenceResponse> evidence = new HashMap<>();
@@ -429,6 +447,7 @@ public class QuizService {
             if (answer == null) {
                 continue;
             }
+            Long conceptId = FlowStepConcept.conceptOf(q, flowConcepts);
             results.add(
                     new QuizResultItem(
                             q.id(),
@@ -439,7 +458,7 @@ public class QuizService {
                             q.answerIndex(),
                             answer.correct(),
                             q.explanation(),
-                            q.conceptId() == null ? null : published.get(q.conceptId()),
+                            conceptId == null ? null : published.get(conceptId),
                             null,
                             type(q),
                             q.code(),
@@ -477,12 +496,28 @@ public class QuizService {
     }
 
     /** 문항들의 공개 개념 카드 (개념 id → 요약). */
-    private Map<Long, ConceptSummaryResponse> publishedConcepts(List<QuizQuestion> questions) {
+    /** TR-1 AC6: 틀린 흐름 문항 id → 그 단계 파일에 연결된 카드 하나. 연결된 카드가 없으면 빠진다. */
+    private Map<Long, FlowStepConcept> flowConcepts(
+            long analysisId, List<QuizQuestion> questions, Set<Long> wrongIds) {
+        List<Long> ids =
+                questions.stream()
+                        .filter(q -> q.flowUnitId() != null && q.conceptId() == null)
+                        .map(QuizQuestion::id)
+                        .filter(wrongIds::contains)
+                        .toList();
+        return ids.isEmpty()
+                ? Map.of()
+                : FlowStepConcept.pick(mapper.findFlowStepConcepts(analysisId, ids));
+    }
+
+    private Map<Long, ConceptSummaryResponse> publishedConcepts(
+            List<QuizQuestion> questions, Map<Long, FlowStepConcept> flowConcepts) {
         return conceptQueryService
                 .findPublishedSummaries(
                         questions.stream()
-                                .map(QuizQuestion::conceptId)
+                                .map(q -> FlowStepConcept.conceptOf(q, flowConcepts))
                                 .filter(Objects::nonNull)
+                                .distinct()
                                 .toList())
                 .stream()
                 .collect(Collectors.toMap(ConceptSummaryResponse::id, Function.identity()));
