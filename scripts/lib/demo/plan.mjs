@@ -111,7 +111,11 @@ async function workspace(h, page, ctx) {
   if (await topFlow.first().isVisible().catch(() => false)) {
     await h.click(topFlow);
     const unit = page.locator('[data-section=flow-unit]');
-    await unit.locator('[data-section=flow-read]').waitFor();
+    // 리허설로 이미 읽은 흐름은 다음 단계(확인·내 말로)로 열린다 → 읽기 단계를 골라 같은 화면에서 시작한다 (Codex #620)
+    await unit.locator('[data-stage-panel]').waitFor();
+    const read = unit.locator('[data-section=flow-read]');
+    if (!(await read.isVisible().catch(() => false))) await h.click(unit.locator('[data-flow-stage=read]'));
+    await read.waitFor();
     for (let i = 0; i < 2 && (await unit.locator('[data-action=read-next]').count()); i++) {
       await h.dwell(3_500);
       await h.click(unit.locator('[data-action=read-next]'));
