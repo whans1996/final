@@ -21,6 +21,7 @@ import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue
 import AnalysisFilesTab from '@/components/analysis/AnalysisFilesTab.vue'
 import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
 import CodeSearchBox from '@/components/analysis/CodeSearchBox.vue'
+import TeamMapOverlay from '@/components/team/TeamMapOverlay.vue'
 import JobFocusNote from '@/components/job/JobFocusNote.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 import CustomUnitPicker from '@/components/analysis/flow/CustomUnitPicker.vue'
@@ -127,6 +128,14 @@ const unselectedCount = computed(() => {
   return Math.max(0, a.indexedFileCount - (a.fileCount ?? 0))
 })
 
+// FR-1h AC97 (#596): ?team=&teamProject=이면 코드 지도 위에 그 팀 프로젝트의 작성 × 이해를 겹친다 (로그인한 내 분석만)
+const teamOverlay = computed(() => {
+  const teamId = Number(route.query.team)
+  const projectId = Number(route.query.teamProject)
+  const valid = [teamId, projectId].every((n) => Number.isInteger(n) && n > 0)
+  return valid && auth.isLoggedIn && mine.value ? { teamId, projectId } : null
+})
+
 function selectFlow(flowId, { step = null, replace = false } = {}) {
   const query = { ...route.query }
   delete query.step
@@ -206,6 +215,12 @@ const {
               :failed-file-count="ctx.failedFileCount.value"
               @updated="ctx.onUpdated"
               @open-files="selectView('files')"
+            />
+            <TeamMapOverlay
+              v-if="teamOverlay"
+              class="mb-4"
+              :team-id="teamOverlay.teamId"
+              :project-id="teamOverlay.projectId"
             />
             <AnalysisStructureTab
               :analysis-id="analysis.id"

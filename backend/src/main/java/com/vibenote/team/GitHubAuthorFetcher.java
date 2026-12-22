@@ -24,6 +24,9 @@ import tools.jackson.databind.json.JsonMapper;
  * GitHub 커밋 작성자 조회 (FR-1h AC92·AC94). 파일마다 {@code GET /repos/{owner}/{repo}/commits?path=}를 한 번 불러
  * 커밋 작성자의 GitHub 아이디별 커밋 수를 센다 (기본 브랜치, 최근 100개). 키 없이 부르므로 GitHub 한도(시간당 60회)를 넘지 않게 서버 전체에서 지난
  * 1시간 호출 수를 {@value #HOURLY_LIMIT}회로 막고, 모자라면 부르기 전에 실패한다. 실패는 모두 {@link AuthorFetchException}이다.
+ *
+ * <p>부르지 않은 몫은 한도에 세지 않는다 (첫 파일에서 실패해도 30회가 사라지지 않게). 몇 파일을 받은 뒤 실패하거나 전체 마감을 넘기면 받은 파일까지만 돌려준다
+ * (호출자가 저장하고 나머지는 다음에 이어서 받는다).
  */
 @Component
 public class GitHubAuthorFetcher {
@@ -64,7 +67,9 @@ public class GitHubAuthorFetcher {
     }
 
     /**
-     * 파일마다 작성자 아이디 → 커밋 수 (커밋 많은 순). 작성자가 GitHub 계정과 이어지지 않은 커밋은 세지 않는다.
+     * 파일마다 작성자 아이디 → 커밋 수 (커밋 많은 순). 작성자가 GitHub 계정과 이어지지 않은 커밋은 세지 않는다 (그런 파일은 빈 맵).
+     *
+     * <p>결과에 없는 경로는 받지 못한 것이다: 한 파일도 받기 전에 실패하면 예외이고, 몇 파일을 받은 뒤 실패하거나 전체 마감을 넘기면 받은 파일까지만 돌려준다.
      *
      * @param repoPath {@code owner/repo}
      */
@@ -74,13 +79,25 @@ public class GitHubAuthorFetcher {
         Map<String, Map<String, Integer>> result = new LinkedHashMap<>();
         // 파일마다 읽기 시간 제한이 있어도 30개를 차례로 부르면 요청 하나가 오래 걸린다. 전체 마감을 넘기면 멈춘다
         long deadline = System.nanoTime() + TOTAL_DEADLINE.toNanos();
-        for (String path : paths) {
-            if (System.nanoTime() > deadline) {
-                throw new AuthorFetchException("전체 마감 " + TOTAL_DEADLINE.toSeconds() + "초를 넘김");
+        int called = 0;
+        try {
+            for (String path : paths) {
+                if (System.nanoTime() > deadline) {
+                    log.warn("GitHub 커밋 작성자 조회 전체 마감 {}초를 넘김", TOTAL_DEADLINE.toSeconds());
+                    break;
+                }
+                called++;
+                try {
+                    result.put(path, authorsOf(parts[0], parts[1], path));
+                } catch (AuthorFetchException e) {
+                    if (result.isEmpty()) throw e;
+                    break; // 받은 파일까지만
+                }
             }
-            result.put(path, authorsOf(parts[0], parts[1], path));
+            return result;
+        } finally {
+            release(paths.size() - called);
         }
-        return result;
     }
 
     /** 지난 1시간 호출 수에 {@code count}를 더해 한도를 넘으면 실패한다. 넘지 않으면 미리 센다 (동시 요청이 한도를 함께 넘지 않게). */
@@ -95,6 +112,13 @@ public class GitHubAuthorFetcher {
         }
         for (int i = 0; i < count; i++) {
             calls.addLast(now);
+        }
+    }
+
+    /** 미리 센 것 가운데 부르지 않은 몫을 돌려준다. */
+    synchronized void release(int count) {
+        for (int i = 0; i < count && !calls.isEmpty(); i++) {
+            calls.pollLast();
         }
     }
 

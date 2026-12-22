@@ -5,6 +5,7 @@ import com.vibenote.analysis.fetch.RepositoryUrl;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.job.career.CareerGoalService;
 import com.vibenote.team.TeamInsightCalculator.MemberState;
 import com.vibenote.team.TeamInsightCalculator.Result;
 import com.vibenote.team.TeamInsightCalculator.Tally;
@@ -55,7 +56,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 팀 프로젝트 히트맵·개인 레이더·자세히 공유·작성 × 이해 지도 (FR-1h, docs/specs/FR-1-flow-redesign.md 2.8절). 이해 재료는 T-1a와
- * 같은 {@link TeamProjectSnapshot}(참여를 켠 멤버의 기준 분석·최근 풀이)에 흐름 단원 설명 판정을 더한다.
+ * 같은 기준 분석(참여를 켠 멤버)의 퀴즈 문항별 마지막 답과 흐름 단원 설명 통과 여부다.
  *
  * <p>판단 순서는 {@link TeamProjectService}와 같다: 401 → 404 TEAM_404 → 403 → 400 검증 → 404 TEAM_016 → 409.
  * GitHub 호출은 트랜잭션 밖에서 한다 (읽기 → 호출 → 쓰기).
@@ -78,6 +79,7 @@ public class TeamInsightService {
     private final TeamProjectMapper teamProjectMapper;
     private final TeamInsightMapper insightMapper;
     private final UserService userService;
+    private final CareerGoalService careerGoalService;
     private final GitHubAuthorFetcher authorFetcher;
     private final TransactionTemplate readTx;
     private final TransactionTemplate writeTx;
@@ -88,6 +90,7 @@ public class TeamInsightService {
             TeamProjectMapper teamProjectMapper,
             TeamInsightMapper insightMapper,
             UserService userService,
+            CareerGoalService careerGoalService,
             GitHubAuthorFetcher authorFetcher,
             PlatformTransactionManager transactionManager,
             Clock clock) {
@@ -95,6 +98,7 @@ public class TeamInsightService {
         this.teamProjectMapper = teamProjectMapper;
         this.insightMapper = insightMapper;
         this.userService = userService;
+        this.careerGoalService = careerGoalService;
         this.authorFetcher = authorFetcher;
         this.readTx = new TransactionTemplate(transactionManager);
         this.readTx.setReadOnly(true);
@@ -130,15 +134,18 @@ public class TeamInsightService {
 
     // ── AC90 개인 레이더 ──
 
-    /** 나 vs 내 목표 직무 요구선. {@code targetUserId}가 내가 아니면 403 TEAM_024 (팀·프로젝트 확인 뒤). */
+    /** 나 vs 내 목표 직무 요구선. {@code targetUserId}가 내가 아니면 403 TEAM_024 (팀 멤버 확인 뒤). */
     public MyRadarResponse radar(long teamId, long userId, long teamProjectId, long targetUserId) {
         return readTx.execute(
                 tx -> {
-                    Context c = load(teamId, userId, teamProjectId, false);
                     if (targetUserId != userId) {
+                        // 판단 순서: 401 → 404 TEAM_404 → 403 (팀 프로젝트 확인보다 먼저)
+                        userService.getActiveMember(userId);
+                        requireRole(teamMapper.findById(teamId), teamId, userId);
                         throw new BusinessException(ErrorCode.TEAM_024);
                     }
-                    String role = TeamRadarRoles.normalize(insightMapper.findCareerRole(userId));
+                    Context c = load(teamId, userId, teamProjectId, false);
+                    String role = TeamRadarRoles.normalize(careerGoalService.jobRoleOf(userId));
                     MemberState mine = c.result().byUser().get(userId);
                     Map<TeamArea, Tally> byArea = mine == null ? Map.of() : mine.byArea();
                     List<RadarAxisResponse> axes = new ArrayList<>();
@@ -276,46 +283,46 @@ public class TeamInsightService {
         if (plan.paths().isEmpty()) {
             return authors(teamId, userId, teamProjectId);
         }
-        writeTx.executeWithoutResult(
-                tx -> {
-                    userService.lockActiveMember(userId);
-                    requireRole(teamMapper.findByIdForUpdate(teamId), teamId, userId);
-                    requireProject(teamId, teamProjectId);
-                    Set<Long> memberIds = memberIds(teamId);
-                    Map<String, Long> userByLogin = new HashMap<>();
-                    for (ParticipantLogin p : insightMapper.findParticipantLogins(teamProjectId)) {
-                        if (p.getGithubLogin() != null && memberIds.contains(p.getUserId())) {
-                            userByLogin.put(
-                                    p.getGithubLogin().toLowerCase(Locale.ROOT), p.getUserId());
+        // 조회기가 돌려준 경로만 받은 것이다 (도중에 실패하면 받은 파일까지만 온다)
+        List<String> fetchedPaths = plan.paths().stream().filter(fetched::containsKey).toList();
+        if (!fetchedPaths.isEmpty()) {
+            writeTx.executeWithoutResult(
+                    tx -> {
+                        userService.lockActiveMember(userId);
+                        requireRole(teamMapper.findByIdForUpdate(teamId), teamId, userId);
+                        requireProject(teamId, teamProjectId);
+                        Set<String> confirmedNow = new HashSet<>();
+                        for (FileAuthorRow row : insightMapper.findFileAuthors(teamProjectId)) {
+                            if (row.isConfirmed()) confirmedNow.add(row.getPath());
                         }
-                    }
-                    Set<String> confirmedNow = new HashSet<>();
-                    for (FileAuthorRow row : insightMapper.findFileAuthors(teamProjectId)) {
-                        if (row.isConfirmed()) confirmedNow.add(row.getPath());
-                    }
-                    insightMapper.deleteDraftAuthors(teamProjectId, plan.paths());
-                    LocalDateTime now = now();
-                    List<NewFileAuthor> rows = new ArrayList<>();
-                    fetched.forEach(
-                            (path, counts) -> {
-                                if (confirmedNow.contains(path)) return; // 기다리는 동안 팀이 확정했다
-                                counts.forEach(
-                                        (login, commits) ->
-                                                rows.add(
-                                                        new NewFileAuthor(
-                                                                path,
-                                                                login,
-                                                                userByLogin.get(
-                                                                        login.toLowerCase(
-                                                                                Locale.ROOT)),
-                                                                commits,
-                                                                now,
-                                                                false)));
-                            });
-                    if (!rows.isEmpty()) {
-                        insightMapper.insertFileAuthors(teamProjectId, rows);
-                    }
-                });
+                        insightMapper.deleteDraftAuthors(teamProjectId, fetchedPaths);
+                        LocalDateTime now = now();
+                        List<NewFileAuthor> rows = new ArrayList<>();
+                        for (String path : fetchedPaths) {
+                            if (confirmedNow.contains(path)) continue; // 기다리는 동안 팀이 확정했다
+                            Map<String, Integer> counts = fetched.get(path);
+                            if (counts == null || counts.isEmpty()) {
+                                // 작성자를 못 찾은 파일도 받은 시각을 남겨 한 시간 안에 다시 부르지 않는다
+                                rows.add(new NewFileAuthor(path, null, null, 0, now, false));
+                                continue;
+                            }
+                            // 초안의 팀원 짝은 저장하지 않고 볼 때마다 지금 GitHub 아이디로 정한다 (pairedUserId)
+                            counts.forEach(
+                                    (login, commits) ->
+                                            rows.add(
+                                                    new NewFileAuthor(
+                                                            path, login, null, commits, now,
+                                                            false)));
+                        }
+                        if (!rows.isEmpty()) {
+                            insightMapper.insertFileAuthors(teamProjectId, rows);
+                        }
+                    });
+        }
+        if (fetchedPaths.size() < plan.paths().size()) {
+            // 받은 파일은 저장했다. 나머지는 다시 누르면 이어서 받는다
+            throw new BusinessException(ErrorCode.TEAM_027);
+        }
         return authors(teamId, userId, teamProjectId);
     }
 
@@ -332,19 +339,21 @@ public class TeamInsightService {
                     List<SaveFileAuthorsRequest> files = validate(request, memberIds(teamId));
                     TeamProject project = requireProject(teamId, teamProjectId);
                     requireKnownPaths(teamId, project, files);
+                    List<ParticipantLogin> logins =
+                            insightMapper.findParticipantLogins(teamProjectId);
                     Map<Long, String> loginByUser = new HashMap<>();
-                    for (ParticipantLogin p : insightMapper.findParticipantLogins(teamProjectId)) {
+                    for (ParticipantLogin p : logins) {
                         if (p.getGithubLogin() != null) {
                             loginByUser.put(p.getUserId(), p.getGithubLogin());
                         }
                     }
+                    Map<String, Long> userByLogin = userByLogin(logins, memberIds(teamId));
                     Map<String, Integer> commitsByPathUser = new HashMap<>();
                     for (FileAuthorRow row : insightMapper.findFileAuthors(teamProjectId)) {
-                        if (row.getUserId() != null) {
+                        Long uid = pairedUserId(row, userByLogin);
+                        if (uid != null) {
                             commitsByPathUser.merge(
-                                    row.getPath() + "\n" + row.getUserId(),
-                                    row.getCommits(),
-                                    Math::max);
+                                    row.getPath() + "\n" + uid, row.getCommits(), Math::max);
                         }
                     }
                     insightMapper.deleteAuthorsOfPaths(
@@ -397,21 +406,45 @@ public class TeamInsightService {
     }
 
     /**
-     * "만든 사람만 안다"를 만든 사람 이름과 함께 보이면 합계만 공개(SUMMARY)한 팀원 한 명이 이 모듈을 설명할 수 있다는 사실이 드러나는지 (#454 규칙을 모듈
-     * 단위로). 본인·자세히 공개(DETAIL)·숨김(HIDDEN) 팀원은 이미 아는 값이라 빼고, 남은(SUMMARY) 만든 사람이 한 명인데 그 몫의 설명자가 있으면
-     * 드러난다.
+     * "만든 사람만 안다"는 만든 사람 이름과 함께 보이므로, 합계만 공개(SUMMARY)한 만든 사람이 한 명이면 그 값(참·거짓 모두)에서 그 사람이 이 모듈을 설명할
+     * 수 있는지가 드러난다 (#454 규칙을 모듈 단위로). 본인·자세히 공개(DETAIL)·숨김(HIDDEN) 팀원은 이미 아는 값이라 빼고, 남은 만든 사람이 꼭 한
+     * 명인지만 본다. 설명자가 누구인지에 따라 가리면 "가렸다"는 사실이 다시 값을 알려 주므로 값은 보지 않는다 (리뷰 12-22).
      */
-    private static boolean revealsSummaryAuthor(
-            Context c, Set<Long> authorIds, Set<Long> explainers) {
+    private static boolean singleSummaryAuthor(Context c, Set<Long> authorIds) {
         Set<Long> known = new HashSet<>();
         known.add(c.userId());
         for (TeamMember m : c.members()) {
             // DETAIL은 값이 보이고, HIDDEN은 설명자에 들어가지 않는다는 것이 알려져 있다
             if (m.getShareLevel() != ShareLevel.SUMMARY) known.add(m.getUserId());
         }
-        long unknownAuthors = authorIds.stream().filter(id -> !known.contains(id)).count();
-        long unknownExplainers = explainers.stream().filter(id -> !known.contains(id)).count();
-        return unknownAuthors == 1 && unknownExplainers > 0;
+        return authorIds.stream().filter(id -> !known.contains(id)).count() == 1;
+    }
+
+    /** 참여자의 GitHub 아이디(소문자) → 팀원. 팀을 나간 사람의 아이디는 짝짓지 않는다. */
+    private static Map<String, Long> userByLogin(
+            List<ParticipantLogin> logins, Set<Long> memberIds) {
+        Map<String, Long> map = new HashMap<>();
+        for (ParticipantLogin p : logins) {
+            if (p.getGithubLogin() != null && memberIds.contains(p.getUserId())) {
+                map.put(p.getGithubLogin().toLowerCase(Locale.ROOT), p.getUserId());
+            }
+        }
+        return map;
+    }
+
+    /**
+     * 만든 사람 행의 팀원. 확정 행은 저장된 팀원이고, GitHub 초안 행은 지금 참여자들의 GitHub 아이디로 정한다: 초안을 받은 뒤에 아이디를 넣거나 고쳐도 다시
+     * 불러오기를 기다리지 않고 바로 짝지어진다 (리뷰 12-22).
+     */
+    private static Long pairedUserId(FileAuthorRow row, Map<String, Long> userByLogin) {
+        if (row.isConfirmed() || row.getGithubLogin() == null) return row.getUserId();
+        Long paired = userByLogin.get(row.getGithubLogin().toLowerCase(Locale.ROOT));
+        return paired != null ? paired : row.getUserId();
+    }
+
+    /** "받았지만 작성자 없음" 표시 행 (받은 시각만 쓴다). */
+    private static boolean isFetchMarker(FileAuthorRow row) {
+        return !row.isConfirmed() && row.getGithubLogin() == null && row.getUserId() == null;
     }
 
     /** 저장할 수 있는 경로는 기준 분석들의 흐름 단계 파일과 이미 저장된 경로뿐이다 (행이 끝없이 늘지 않게). */
@@ -421,8 +454,7 @@ public class TeamInsightService {
         for (FileAuthorRow row : insightMapper.findFileAuthors(project.getId())) {
             allowed.add(row.getPath());
         }
-        Map<Long, BaseAnalysis> baseByUser =
-                TeamProjectSnapshot.load(teamProjectMapper, teamId, project).baseByUser();
+        Map<Long, BaseAnalysis> baseByUser = baseByUser(teamId, project);
         if (!baseByUser.isEmpty()) {
             for (InsightFlowStep step :
                     insightMapper.findFlowSteps(
@@ -446,22 +478,25 @@ public class TeamInsightService {
     private TeamAuthorsResponse authorsOf(Context c) {
         Map<Long, String> nicknames = new HashMap<>();
         for (TeamMember m : c.members()) nicknames.put(m.getUserId(), m.getNickname());
+        List<ParticipantLogin> logins = insightMapper.findParticipantLogins(c.project().getId());
+        Map<String, Long> userByLogin = userByLogin(logins, nicknames.keySet());
 
         Map<String, List<FileAuthorRow>> rowsByPath = new LinkedHashMap<>();
         LocalDateTime syncedAt = null;
         for (FileAuthorRow row : c.authorRows()) {
-            rowsByPath.computeIfAbsent(row.getPath(), k -> new ArrayList<>()).add(row);
             if (row.getFetchedAt() != null
                     && (syncedAt == null || row.getFetchedAt().isAfter(syncedAt))) {
                 syncedAt = row.getFetchedAt();
             }
+            if (isFetchMarker(row)) continue;
+            rowsByPath.computeIfAbsent(row.getPath(), k -> new ArrayList<>()).add(row);
         }
         // 핵심 파일 먼저(흐름 순서), 그 밖에 팀이 저장해 둔 파일은 경로순
         Map<String, String> moduleByPath = new LinkedHashMap<>(c.corePaths());
         rowsByPath.keySet().stream()
                 .filter(p -> !moduleByPath.containsKey(p))
                 .sorted()
-                .forEach(p -> moduleByPath.put(p, TeamInsightCalculator.moduleOf(null, p)));
+                .forEach(p -> moduleByPath.put(p, c.modules().moduleOf(p)));
 
         List<FileAuthorsResponse> files = new ArrayList<>();
         Map<String, Set<Long>> authorsByModule = new LinkedHashMap<>();
@@ -473,10 +508,8 @@ public class TeamInsightService {
                     Set<Long> moduleAuthors =
                             authorsByModule.computeIfAbsent(module, k -> new LinkedHashSet<>());
                     for (FileAuthorRow r : rows) {
-                        Long uid =
-                                r.getUserId() != null && nicknames.containsKey(r.getUserId())
-                                        ? r.getUserId()
-                                        : null;
+                        Long paired = pairedUserId(r, userByLogin);
+                        Long uid = paired != null && nicknames.containsKey(paired) ? paired : null;
                         if (uid != null) moduleAuthors.add(uid);
                         authors.add(
                                 new FileAuthorResponse(
@@ -504,11 +537,10 @@ public class TeamInsightService {
                                         && !authorIds.isEmpty()
                                         && authorIds.containsAll(explainers);
                         busFactorOne = explainers.size() == 1;
-                        gap = only || busFactorOne || explainers.isEmpty();
-                        onlyAuthors =
-                                only && revealsSummaryAuthor(c, authorIds, explainers)
-                                        ? null
-                                        : only;
+                        // 가린 값이 격차 표시로 다시 드러나지 않게, 가릴 때는 격차도 그 값 없이 정한다
+                        boolean masked = singleSummaryAuthor(c, authorIds);
+                        gap = busFactorOne || explainers.isEmpty() || (only && !masked);
+                        onlyAuthors = masked ? null : only;
                     }
                     List<Long> ask = authorIds.stream().filter(id -> id != c.userId()).toList();
                     modules.add(
@@ -527,7 +559,7 @@ public class TeamInsightService {
                         .thenComparing(ModuleAuthorshipResponse::module));
 
         String myLogin =
-                insightMapper.findParticipantLogins(c.project().getId()).stream()
+                logins.stream()
                         .filter(p -> Objects.equals(p.getUserId(), c.userId()))
                         .map(ParticipantLogin::getGithubLogin)
                         .filter(Objects::nonNull)
@@ -550,7 +582,7 @@ public class TeamInsightService {
         if (mine == null) return map;
         for (InsightFlowStep s : c.flowSteps()) {
             if (!Objects.equals(s.getAnalysisId(), mine.getAnalysisId())) continue;
-            String module = TeamInsightCalculator.moduleOf(s.getModuleKey(), s.getPath());
+            String module = c.modules().moduleOf(s.getPath());
             if (module == null) continue;
             map.putIfAbsent(
                     module,
@@ -568,6 +600,7 @@ public class TeamInsightService {
             List<TeamMember> members,
             Map<Long, BaseAnalysis> baseByUser,
             Result result,
+            TeamModules modules,
             List<InsightFlowStep> flowSteps,
             Map<String, String> corePaths,
             List<FileAuthorRow> authorRows) {}
@@ -579,9 +612,9 @@ public class TeamInsightService {
         requireRole(teamMapper.findById(teamId), teamId, userId);
         TeamProject project = requireProject(teamId, teamProjectId);
         List<TeamMember> teamMembers = teamMapper.findMembers(teamId);
-        TeamProjectSnapshot snapshot = TeamProjectSnapshot.load(teamProjectMapper, teamId, project);
-        Map<Long, BaseAnalysis> baseByUser = snapshot.baseByUser();
-        List<BaseAnalysis> withQuiz = snapshot.withQuiz();
+        Map<Long, BaseAnalysis> baseByUser = baseByUser(teamId, project);
+        List<BaseAnalysis> withQuiz =
+                baseByUser.values().stream().filter(b -> b.getQuizId() != null).toList();
         List<InsightQuestion> questions =
                 withQuiz.isEmpty()
                         ? List.of()
@@ -591,6 +624,15 @@ public class TeamInsightService {
                 baseByUser.isEmpty()
                         ? List.of()
                         : insightMapper.findFlowExplanations(baseByUser.values());
+        // 팀원 분석마다 모듈 이름이 달라도 같은 파일은 한 모듈로 센다 (#596)
+        TeamModules modules =
+                TeamModules.of(
+                        baseByUser.isEmpty()
+                                ? List.of()
+                                : insightMapper.findFileModules(
+                                        baseByUser.values().stream()
+                                                .map(BaseAnalysis::getAnalysisId)
+                                                .toList()));
         Result result =
                 TeamInsightCalculator.calculate(
                         teamMembers.stream()
@@ -601,8 +643,9 @@ public class TeamInsightService {
                                 .toList(),
                         baseByUser,
                         questions,
-                        snapshot.answers(),
+                        withQuiz.isEmpty() ? List.of() : insightMapper.findLastAnswers(withQuiz),
                         flows,
+                        modules,
                         userId);
         List<InsightFlowStep> steps = List.of();
         Map<String, String> corePaths = Map.of();
@@ -613,11 +656,30 @@ public class TeamInsightService {
                             ? List.of()
                             : insightMapper.findFlowSteps(
                                     orderedAnalysisIds(baseByUser, teamMembers, userId));
-            corePaths = corePaths(steps, baseByUser, teamMembers, userId);
+            corePaths = corePaths(steps, baseByUser, teamMembers, userId, modules);
             authorRows = insightMapper.findFileAuthors(teamProjectId);
         }
         return new Context(
-                userId, project, teamMembers, baseByUser, result, steps, corePaths, authorRows);
+                userId,
+                project,
+                teamMembers,
+                baseByUser,
+                result,
+                modules,
+                steps,
+                corePaths,
+                authorRows);
+    }
+
+    /** 참여를 켠 멤버마다 기준 분석 (T-1a와 같은 규칙). */
+    private Map<Long, BaseAnalysis> baseByUser(long teamId, TeamProject project) {
+        Map<Long, BaseAnalysis> baseByUser = new HashMap<>();
+        for (BaseAnalysis base :
+                teamProjectMapper.findBaseAnalyses(
+                        teamId, project.getId(), project.getSourceUrl())) {
+            baseByUser.put(base.getUserId(), base);
+        }
+        return baseByUser;
     }
 
     /** 내 기준 분석 먼저, 나머지는 팀 멤버 순서. */
@@ -638,7 +700,8 @@ public class TeamInsightService {
             List<InsightFlowStep> steps,
             Map<Long, BaseAnalysis> baseByUser,
             List<TeamMember> members,
-            long userId) {
+            long userId,
+            TeamModules modules) {
         List<Long> order = orderedAnalysisIds(baseByUser, members, userId);
         List<InsightFlowStep> sorted = new ArrayList<>(steps);
         sorted.sort(
@@ -654,7 +717,7 @@ public class TeamInsightService {
                 continue;
             }
             if (paths.size() >= MAX_CORE_FILES) break;
-            paths.put(s.getPath(), TeamInsightCalculator.moduleOf(s.getModuleKey(), s.getPath()));
+            paths.put(s.getPath(), modules.moduleOf(s.getPath()));
         }
         return paths;
     }

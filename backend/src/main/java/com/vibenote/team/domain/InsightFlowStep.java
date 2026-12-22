@@ -8,7 +8,6 @@ public class InsightFlowStep {
     private String title;
     private Integer stepOrder;
     private String path;
-    private String moduleKey;
     private String layer;
 
     public Long getAnalysisId() {
@@ -33,10 +32,6 @@ public class InsightFlowStep {
 
     public String getPath() {
         return path;
-    }
-
-    public String getModuleKey() {
-        return moduleKey;
     }
 
     public String getLayer() {

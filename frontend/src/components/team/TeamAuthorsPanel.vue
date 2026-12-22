@@ -3,6 +3,7 @@
 // GitHub 커밋 작성자로 "누가 만들었나" 초안을 채우고(AC92) 팀이 확인·수정해 저장하면 확정(AC93).
 // 모듈마다 만든 사람 수·설명할 수 있는 사람 수와 "만든 사람만 아는 모듈"·"발표 버스 팩터 1"(AC95),
 // 격차는 "이 흐름 단원 배정"·"만든 사람에게 질문" 카드로 잇는다(AC96). AI가 쓴 코드는 커밋한 사람 ≠ 이해한 사람이다.
+// 내 분석이 있으면 "내 코드 지도에 겹쳐 보기"로 지도 방에 팀 작성 × 이해를 겹쳐 본다(AC97, #596).
 import { computed, ref, watch } from 'vue'
 import {
   fetchTeamAuthors,
@@ -23,6 +24,10 @@ const props = defineProps({
   projectId: { type: Number, required: true },
   /** 팀원 [{ userId, nickname }] (만든 사람 고르기 후보) */
   members: { type: Array, required: true },
+  /** 내 기준 분석 id (없으면 null). 있으면 지도 방에 겹쳐 보기 링크를 보인다 (AC97) */
+  myAnalysisId: { type: Number, default: null },
+  /** 바뀌면 조용히 다시 불러온다 (내 분석 연결·자세히 공유처럼 집계가 달라지는 변경 뒤, 화면이 올린다) */
+  refreshKey: { type: Number, default: 0 },
 })
 
 const authors = ref(null)
@@ -35,16 +40,20 @@ const saving = ref(false)
 const saveError = ref('')
 /** path → userId 배열 (편집 중 고른 사람) */
 const draft = ref({})
+/** path → 편집을 시작할 때의 userId 배열 (바뀐 파일만 보내려고 둔다) */
+let draftBase = {}
 const login = ref('')
+/** 서버에 저장된 내 GitHub 아이디. 입력 칸이 이 값과 다르면 입력 중이라 덮어쓰지 않는다 */
+let savedLogin = ''
 const loginSaving = ref(false)
 const loginError = ref('')
 const loginSaved = ref(false)
 
 const latest = useLatestRequest()
 
-async function load() {
+async function load({ quiet = false } = {}) {
   const request = latest.begin()
-  loading.value = true
+  if (!quiet) loading.value = true
   loadError.value = ''
   try {
     const result = await fetchTeamAuthors(props.teamId, props.projectId, {
@@ -54,7 +63,8 @@ async function load() {
     apply(result)
   } catch (error) {
     if (!request.isCurrent()) return
-    loadError.value = errorMessage(error)
+    // 조용히 다시 불러오다 실패하면 보던 내용을 그대로 둔다
+    if (!quiet) loadError.value = errorMessage(error)
   } finally {
     if (request.isCurrent()) loading.value = false
   }
@@ -62,7 +72,9 @@ async function load() {
 
 function apply(result) {
   authors.value = result
-  login.value = result.me.githubLogin ?? ''
+  const next = result.me.githubLogin ?? ''
+  if (login.value === savedLogin) login.value = next
+  savedLogin = next
 }
 
 watch(
@@ -70,9 +82,20 @@ watch(
   () => {
     editing.value = false
     syncError.value = ''
+    saveError.value = ''
+    loginError.value = ''
+    loginSaved.value = false
+    authors.value = null
+    login.value = ''
+    savedLogin = ''
     load()
   },
   { immediate: true },
+)
+
+watch(
+  () => props.refreshKey,
+  () => load({ quiet: true }),
 )
 
 const gaps = computed(() => (authors.value?.modules ?? []).filter((m) => m.gap))
@@ -95,19 +118,24 @@ async function sync() {
     const result = await syncTeamAuthors(teamId, projectId)
     if (sameTarget(teamId, projectId)) apply(result)
   } catch (error) {
-    if (sameTarget(teamId, projectId)) syncError.value = errorMessage(error)
+    if (sameTarget(teamId, projectId)) {
+      syncError.value = errorMessage(error)
+      // 도중에 실패해도 받은 파일까지는 저장된다 (TEAM_027). 그만큼은 바로 보인다
+      load({ quiet: true })
+    }
   } finally {
     syncing.value = false
   }
 }
 
 function startEdit() {
-  draft.value = Object.fromEntries(
+  draftBase = Object.fromEntries(
     authors.value.files.map((f) => [
       f.path,
       f.authors.filter((a) => a.userId !== null).map((a) => a.userId),
     ]),
   )
+  draft.value = { ...draftBase }
   saveError.value = ''
   editing.value = true
 }
@@ -120,10 +148,18 @@ function toggle(path, userId, checked) {
   }
 }
 
+/** 편집을 시작한 뒤 고른 사람이 달라졌는가 */
+function changed(path) {
+  const before = draftBase[path] ?? []
+  const now = draft.value[path] ?? []
+  return before.length !== now.length || now.some((id) => !before.includes(id))
+}
+
 async function save() {
-  // 고른 사람이 있거나 이미 확정한 파일만 보낸다 (아무도 안 고른 GitHub 초안은 그대로 둔다)
+  // 확정 파일은 고친 것만, 초안은 고른 사람이 있는 것만 보낸다. 손대지 않은 확정 파일을 다시 보내면
+  // 그사이 다른 팀원이 고친 내용을 덮어쓴다. 아무도 안 고른 GitHub 초안은 그대로 둔다
   const files = authors.value.files
-    .filter((f) => (draft.value[f.path] ?? []).length > 0 || f.confirmed)
+    .filter((f) => (f.confirmed ? changed(f.path) : (draft.value[f.path] ?? []).length > 0))
     .map((f) => ({ path: f.path, userIds: draft.value[f.path] ?? [] }))
   if (files.length === 0) {
     editing.value = false
@@ -155,7 +191,10 @@ async function saveLogin() {
     const result = await updateMyGithubLogin(teamId, projectId, login.value)
     if (!sameTarget(teamId, projectId)) return
     login.value = result.githubLogin ?? ''
+    savedLogin = login.value
     loginSaved.value = true
+    // 초안의 짝은 읽을 때 지금 아이디로 짓는다. 저장한 아이디가 바로 반영되게 다시 불러온다
+    load({ quiet: true })
   } catch (error) {
     if (sameTarget(teamId, projectId)) {
       loginError.value = errorDetails(error)?.githubLogin ?? errorMessage(error)
@@ -169,6 +208,16 @@ function authorText(author) {
   if (author.nickname) return author.nickname
   return author.githubLogin ? `@${author.githubLogin} (팀원과 짝 없음)` : '알 수 없음'
 }
+
+// AC97 지도 방 구조 보기에 이 팀 프로젝트의 작성 × 이해를 겹친다
+const mapLink = computed(() =>
+  props.myAnalysisId === null
+    ? null
+    : roomLink(props.myAnalysisId, 'MAP', {
+        team: String(props.teamId),
+        teamProject: String(props.projectId),
+      }),
+)
 
 function unitLink(unit) {
   return roomLink(unit.analysisId, 'LEARN', { unitId: unit.flowUnitId })
@@ -273,6 +322,15 @@ function askLink(module) {
             @click="startEdit"
           >
             확인·수정
+          </BaseButton>
+          <BaseButton
+            v-if="mapLink && authors.modules.length > 0"
+            size="sm"
+            variant="ghost"
+            :to="mapLink"
+            data-action="open-map-overlay"
+          >
+            내 코드 지도에 겹쳐 보기
           </BaseButton>
           <span v-if="authors.syncedAt" class="text-xs text-text-muted" data-role="synced-at">
             마지막으로 불러온 때 {{ formatDateTime(authors.syncedAt) }}

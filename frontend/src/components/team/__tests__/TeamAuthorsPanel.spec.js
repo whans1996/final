@@ -52,14 +52,14 @@ function authors(partial) {
   }
 }
 
-async function mountPanel() {
+async function mountPanel(extraProps = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }],
   })
   await router.push('/teams/12/projects/7')
   const wrapper = mount(TeamAuthorsPanel, {
-    props: { teamId: 12, projectId: 7, members: MEMBERS },
+    props: { teamId: 12, projectId: 7, members: MEMBERS, ...extraProps },
     global: { plugins: [router] },
   })
   await flushPromises()
@@ -206,6 +206,95 @@ describe('TeamAuthorsPanel FR-1h', () => {
     await wrapper.find('[data-action="save-github-login"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('#team-github-login-error').text()).toContain('1~39자')
+  })
+
+  it('AC93 손대지 않은 확정 파일은 다시 보내지 않고 고친 파일만 보낸다 (리뷰 P2)', async () => {
+    const TODO = 'backend/src/main/java/com/demo/todo/TodoService.java'
+    const confirmed = (path, userId, nickname) => ({
+      path,
+      module: AUTH_MODULE,
+      confirmed: true,
+      authors: [{ userId, nickname, githubLogin: null, commits: 0 }],
+    })
+    teamsApi.fetchTeamAuthors.mockResolvedValue(
+      authors({ files: [confirmed(AUTH, 5, '민준'), confirmed(TODO, 3, '새싹')] }),
+    )
+    teamsApi.saveTeamAuthors.mockResolvedValue(authors())
+    const wrapper = await mountPanel()
+    await wrapper.find('[data-action="edit-authors"]').trigger('click')
+    const pick = wrapper.find(`[data-pick="${AUTH}|3"]`)
+    pick.element.checked = true
+    await pick.trigger('change')
+    await wrapper.find('[data-action="save-authors"]').trigger('click')
+    await flushPromises()
+
+    expect(teamsApi.saveTeamAuthors).toHaveBeenCalledWith(12, 7, [{ path: AUTH, userIds: [5, 3] }])
+  })
+
+  it('AC93 아무것도 고치지 않고 저장하면 요청 없이 편집을 닫는다', async () => {
+    teamsApi.fetchTeamAuthors.mockResolvedValue(
+      authors({
+        files: [
+          {
+            path: AUTH,
+            module: AUTH_MODULE,
+            confirmed: true,
+            authors: [{ userId: 5, nickname: '민준', githubLogin: null, commits: 0 }],
+          },
+        ],
+      }),
+    )
+    const wrapper = await mountPanel()
+    await wrapper.find('[data-action="edit-authors"]').trigger('click')
+    await wrapper.find('[data-action="save-authors"]').trigger('click')
+    await flushPromises()
+
+    expect(teamsApi.saveTeamAuthors).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-action="save-authors"]').exists()).toBe(false)
+  })
+
+  it('AC95 화면이 갱신 신호를 올리면 보던 내용을 둔 채 다시 불러온다 (리뷰 P2)', async () => {
+    const wrapper = await mountPanel()
+    teamsApi.fetchTeamAuthors.mockResolvedValue(authors({ syncedAt: '2026-12-22T09:00:00+09:00' }))
+    await wrapper.setProps({ refreshKey: 1 })
+    expect(wrapper.find(`[data-file="${AUTH}"]`).exists()).toBe(true)
+    await flushPromises()
+
+    expect(teamsApi.fetchTeamAuthors).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-role="synced-at"]').exists()).toBe(true)
+  })
+
+  it('AC98 입력 중인 GitHub 아이디는 다시 불러와도 덮어쓰지 않는다 (리뷰 P3)', async () => {
+    const wrapper = await mountPanel()
+    await wrapper.find('[data-input="github-login"]').setValue('typing')
+    await wrapper.setProps({ refreshKey: 1 })
+    await flushPromises()
+
+    expect(wrapper.find('[data-input="github-login"]').element.value).toBe('typing')
+  })
+
+  it('AC94 불러오기가 도중에 실패해도 저장된 만큼은 다시 불러와 보인다', async () => {
+    const wrapper = await mountPanel()
+    teamsApi.syncTeamAuthors.mockRejectedValueOnce(
+      apiError(503, { code: 'TEAM_027', message: 'GitHub에서 만든 사람을 불러오지 못했어요.' }),
+    )
+    teamsApi.fetchTeamAuthors.mockResolvedValue(authors({ syncedAt: '2026-12-22T09:00:00+09:00' }))
+    await wrapper.find('[data-action="sync-authors"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-error="sync"]').text()).toContain('불러오지 못했어요')
+    expect(teamsApi.fetchTeamAuthors).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-role="synced-at"]').exists()).toBe(true)
+  })
+
+  it('AC97 내 분석이 있으면 지도 방에 겹쳐 보는 링크를 보이고, 없으면 보이지 않는다', async () => {
+    const withMine = await mountPanel({ myAnalysisId: 42 })
+    expect(withMine.find('[data-action="open-map-overlay"]').attributes('href')).toBe(
+      '/analyses/42/map?team=12&teamProject=7',
+    )
+
+    const without = await mountPanel()
+    expect(without.find('[data-action="open-map-overlay"]').exists()).toBe(false)
   })
 
   it('AC98 참여하지 않았으면 아이디 입력 대신 안내', async () => {

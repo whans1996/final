@@ -6,7 +6,6 @@ public class InsightFlowExplanation {
     private Long flowUnitId;
     private Boolean passed;
     private String path;
-    private String moduleKey;
     private String layer;
 
     public Long getUserId() {
@@ -23,10 +22,6 @@ public class InsightFlowExplanation {
 
     public String getPath() {
         return path;
-    }
-
-    public String getModuleKey() {
-        return moduleKey;
     }
 
     public String getLayer() {

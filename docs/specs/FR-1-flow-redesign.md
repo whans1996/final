@@ -267,7 +267,7 @@ drawerContext = {
 | AC94 | 필수 | GitHub 호출 | 한도·실패 | 키 없이 60회/시 안에서, 실패하면 초안 없이 직접 지정 안내 (`TEAM_` 에러), 테스트는 가짜 HTTP |
 | AC95 | 필수 | 작성 × 이해 | 팀 화면 | 모듈마다 만든 사람 수·설명 가능한 사람 수, "만든 사람만 아는 모듈"·"발표 버스 팩터 1" 표시 |
 | AC96 | 필수 | 격차 | 모듈 | "이 흐름 단원 배정"(팀원에게 단원 추천)·"만든 사람에게 질문"(팀 게시판 글쓰기로 연결) 카드 |
-| AC97 | 나중 | 코드 지도 | 겹치기 | 지도 방에서 작성×이해 색 겹치기 |
+| AC97 | 나중 | 코드 지도 | 겹치기 | 지도 방에서 작성×이해 색 겹치기 (12-22 #596: 팀 프로젝트 화면 "내 코드 지도에 겹쳐 보기" → `/analyses/:id/map?team=&teamProject=`, 코드 지도 위에 모듈별 만든 사람 수·설명할 수 있는 사람 수·격차 표시를 글자로 겹친다. 그래프 노드 색칠은 하지 않는다, 10절 FR-1h 결정 ⑩) |
 | AC98 | 필수 | 팀원 GitHub 아이디 | 없을 때 | 팀 프로젝트 참여자 화면에서 본인이 입력 (`team_project_participants.github_login`) |
 
 ## 3. API 계약 요약
@@ -330,7 +330,7 @@ drawerContext = {
 | FR-1e | `InterviewMatchServiceTest`, `TranscriptionControllerTest`(mock·크기·형식·한도), `VoiceAnswerRecorder.spec.js`(MediaRecorder 가짜) | MockMvc·단위·Vitest |
 | FR-1f | `CoverLetterInterviewTest`, `NewsCollectorTest`(가짜 HTTP), `JobFocusTest` | MockMvc·단위 |
 | FR-1g | `LearningSummaryServiceTest#AC78~`, `DashboardView.spec.js` | 단위·Vitest |
-| FR-1h | `TeamHeatmapControllerTest`(이름 없음 검사), `GitHubAuthorFetcherTest`(가짜 HTTP), 팀 화면 테스트 | MockMvc·Vitest |
+| FR-1h | `TeamHeatmapControllerTest`(이름 없음 검사), `GitHubAuthorFetcherTest`(가짜 HTTP), `TeamModulesTest`(모듈 이름 통일 #596), 팀 화면·지도 방 겹치기(`TeamMapOverlay`) 테스트 | MockMvc·Vitest |
 
 ## 9. 범위 밖
 
@@ -372,6 +372,6 @@ drawerContext = {
   - ⑤ AC96 "이 흐름 단원 배정"은 보는 사람 **자신의** 기준 분석의 흐름 단원 링크(남의 분석은 열 권한이 없다), "만든 사람에게 질문"은 팀 전용 게시판이 없어 기존 팀원 질문(WP-10 피어 질문, `/teams/{id}/status?tab=questions&ask=`) 글쓰기로 잇는다.
   - ⑥ GitHub(AC92·AC94): 키 없이 부르고 서버 전체 지난 1시간 60회 상한(넘으면 부르지 않고 503 `TEAM_027`), 파일당 기본 브랜치 최근 커밋 100개, 팀이 확정한 파일은 다시 불러오지 않는다. GitHub이 아니거나(GitLab) 흐름 단계 파일이 없으면 409 `TEAM_026`(직접 지정). 핵심 파일은 내 기준 분석 먼저·흐름 순서로 최대 30개.
   - ⑦ 리뷰 반영(12-22): "만든 사람만 아는 모듈"(`onlyAuthorsKnow`)은 만든 사람 이름과 함께 보이므로, 본인·DETAIL·HIDDEN을 뺀 만든 사람(SUMMARY)이 한 명인데 그 사람이 설명자면 null로 숨긴다(#454 규칙을 모듈 단위로, 버스 팩터·격차 카드는 그대로). 팀 단위로 숨겨져 설명 가능 인원이 모두 null이면 패널에 이유 한 줄. 만든 사람 저장은 기준 분석들의 흐름 단계 파일·이미 저장된 경로만 받는다. 같은 팀 프로젝트에서 다른 팀원이 쓰는 GitHub 아이디는 400. GitHub 불러오기는 지난 1시간 안에 받은 초안을 다시 부르지 않고(두 번 눌러도 서버 한도를 쓰지 않음), 한 번에 전체 마감 40초.
-  - ⑧ 한계: 모듈 이름은 분석마다 `module_key`(AX-1) 또는 상위 폴더라 팀원 기준 분석의 AX-1 여부가 다르면 같은 파일이 두 모듈로 갈릴 수 있다. 레이더 목표 직무는 팀 Mapper가 `user_career_goal`을 읽는다(`job/*`는 FR-1f 레인). 둘 다 #596.
+  - ⑧ (12-22 #596으로 해결) 모듈 이름은 팀 프로젝트에서 한 번 정한다(`TeamModules`): 팀원 기준 분석들의 `module_key`(AX-1)를 경로별로 모아 최근 분석 것을 쓰고, 키가 없는 파일은 같은 폴더 파일들이 가장 많이 쓴 키, 그것도 없으면 상위 폴더. 그래서 팀원 분석의 AX-1 여부가 달라도 같은 파일은 한 모듈로 센다. 레이더 목표 직무는 팀 Mapper가 `user_career_goal`을 직접 읽지 않고 `CareerGoalService.jobRoleOf(userId)`로 읽는다.
   - ⑨ FR-1d(#592) 선택 단원과의 관계: 핵심 파일·"이 흐름 단원 배정" 추천은 코드가 고른 요청 경로 단원(`source = ROUTE`, `status = DONE`)만 쓴다. 선택 단원(CUSTOM)의 설명 통과는 "설명할 수 있다"에 그대로 센다.
-  - AC97 [나중] 지도 방 겹치기는 이 PR에서 하지 않는다 (#596).
+  - ⑩ PR 전 리뷰 반영(12-22, ⑦의 가림 규칙을 바꾼다): ⓐ "만든 사람만 아는 모듈"은 본인·DETAIL·HIDDEN을 뺀 만든 사람(SUMMARY)이 꼭 한 명이면 **그 사람이 설명자인지와 관계없이** null로 숨긴다(값이 있을 때만 숨기면 숨겼다는 사실로 값을 알 수 있다). 그때 격차(`gap`)도 이 값을 쓰지 않는다. ⓑ GitHub 초안은 `user_id` 없이 저장하고 읽을 때 지금 참여자의 GitHub 아이디와 짝짓는다(초안을 받은 뒤 넣거나 고친 아이디도 바로 반영, 확정 행은 저장된 팀원 그대로). ⓒ 퀴즈는 가장 최근 풀이 한 건이 아니라 **문항별 마지막 답**으로 센다(흐름 확인 3문항·오답 다시 풀기 뒤에도 앞서 푼 문항이 남는다). 흐름 설명은 **한 번이라도 통과**했으면 설명할 수 있는 사람이다. ⓓ GitHub 불러오기는 도중에 실패하거나 전체 마감(40초)을 넘기면 받은 파일까지 저장하고 503 `TEAM_027`(화면은 저장된 만큼 다시 보인다). 부르지 않은 몫은 서버 한도(시간당 60회)에 세지 않고, 커밋 작성자가 없는 파일도 "받았음" 표시 행(`github_login`·`user_id` NULL, `fetched_at`)을 남겨 1시간 안에는 다시 부르지 않는다. ⓔ 화면: 만든 사람 저장은 확정 파일 중 고친 것과 고른 사람이 있는 초안만 보낸다(손대지 않은 확정 파일을 다시 보내 다른 팀원의 수정을 덮어쓰지 않게). 내 분석 연결·자세히 공유를 바꾸면 히트맵·열린 내 레이더·작성 × 이해 지도를 다시 받는다. ⓕ AC97(#596): 그래프 부품(`StructureGraph`)은 다른 후속 레인(#591)이 고치므로 노드 색칠 대신 코드 지도 위 목록(`TeamMapOverlay`)으로 겹친다. 지도 방은 로그인한 내 분석에서 `?team=&teamProject=`가 양의 정수일 때만 부품을 두고, 숫자는 팀 화면과 같은 `GET …/authors`의 `modules`라 가림 규칙이 그대로 적용된다.

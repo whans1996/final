@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -53,6 +54,79 @@ class TeamAuthorSyncApiTest extends TeamInsightTestSupport {
                         jsonPath("$.modules[?(@.module=='%s')].authorCount".formatted(AUTH_MODULE))
                                 .value(1));
         verify(fetcher).fetch("demo/fr1h-b", List.of(AUTH_CONTROLLER, USER_MAPPER));
+    }
+
+    @Test
+    void AC92_초안을_받은_뒤에_넣거나_고친_GitHub_아이디도_바로_짝지어진다() throws Exception {
+        Scenario s = scenario("sp", URL_B);
+        when(fetcher.fetch(eq("demo/fr1h-b"), anyList()))
+                .thenReturn(Map.of(AUTH_CONTROLLER, Map.of("m-dev", 3), USER_MAPPER, Map.of()));
+        // 아직 아무도 아이디를 넣지 않았다 → 짝 없음
+        perform(post(SYNC, s.team(), s.project()), s.x())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.files[0].authors[0].githubLogin").value("m-dev"))
+                .andExpect(jsonPath("$.files[0].authors[0].userId", nullValue()));
+
+        // N이 잘못 넣었다가 M이 넣는다. 다시 불러오지 않아도(1시간 안 초안은 건너뛴다) 짝이 바뀐다
+        String login = "/api/teams/{id}/projects/{projectId}/me/github-login";
+        perform(put(login, s.team(), s.project()), s.n(), "{\"githubLogin\":\"M-Dev\"}")
+                .andExpect(status().isOk());
+        perform(get(AUTHORS, s.team(), s.project()), s.x())
+                .andExpect(jsonPath("$.files[0].authors[0].userId").value(s.n()));
+        perform(put(login, s.team(), s.project()), s.n(), "{\"githubLogin\":\"\"}")
+                .andExpect(status().isOk());
+        perform(put(login, s.team(), s.project()), s.m(), "{\"githubLogin\":\"m-dev\"}")
+                .andExpect(status().isOk());
+        perform(get(AUTHORS, s.team(), s.project()), s.x())
+                .andExpect(jsonPath("$.files[0].authors[0].userId").value(s.m()))
+                .andExpect(
+                        jsonPath("$.modules[?(@.module=='%s')].authorCount".formatted(AUTH_MODULE))
+                                .value(1));
+        verify(fetcher, times(1)).fetch(eq("demo/fr1h-b"), anyList());
+    }
+
+    @Test
+    void AC94_작성자를_못_찾은_파일도_받은_시각을_남겨_다시_부르지_않는다() throws Exception {
+        Scenario s = scenario("sz", URL_B);
+        Map<String, Map<String, Integer>> fetched = new LinkedHashMap<>();
+        fetched.put(AUTH_CONTROLLER, Map.of("m-dev", 3));
+        fetched.put(USER_MAPPER, Map.of()); // 계정과 이어지지 않은 커밋뿐
+        when(fetcher.fetch(eq("demo/fr1h-b"), anyList())).thenReturn(fetched);
+
+        perform(post(SYNC, s.team(), s.project()), s.x())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.syncedAt").exists())
+                .andExpect(jsonPath("$.files[1].path").value(USER_MAPPER))
+                .andExpect(jsonPath("$.files[1].confirmed").value(false))
+                .andExpect(jsonPath("$.files[1].authors", hasSize(0)));
+        // 두 번째 누름: 두 파일 모두 방금 받았으므로 GitHub을 부르지 않는다
+        perform(post(SYNC, s.team(), s.project()), s.x())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.files[1].authors", hasSize(0)));
+        verify(fetcher, times(1)).fetch(eq("demo/fr1h-b"), anyList());
+    }
+
+    @Test
+    void AC94_도중에_실패하면_받은_파일은_저장하고_503_TEAM_027이다() throws Exception {
+        Scenario s = scenario("sq", URL_B);
+        author(s.project(), AUTH_CONTROLLER, null, "old-a", 1, false);
+        author(s.project(), USER_MAPPER, null, "old-b", 2, false);
+        jdbc.update(
+                "UPDATE team_file_authors SET fetched_at = ? WHERE team_project_id = ?",
+                BASE.minusDays(1),
+                s.project());
+        // 조회기가 첫 파일만 받고 멈췄다
+        when(fetcher.fetch(eq("demo/fr1h-b"), anyList()))
+                .thenReturn(Map.of(AUTH_CONTROLLER, Map.of("new-a", 5)));
+
+        perform(post(SYNC, s.team(), s.project()), s.x())
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("TEAM_027"));
+        // 받은 파일은 새 초안으로, 못 받은 파일은 예전 초안 그대로
+        perform(get(AUTHORS, s.team(), s.project()), s.x())
+                .andExpect(jsonPath("$.files[0].authors", hasSize(1)))
+                .andExpect(jsonPath("$.files[0].authors[0].githubLogin").value("new-a"))
+                .andExpect(jsonPath("$.files[1].authors[0].githubLogin").value("old-b"));
     }
 
     @Test

@@ -388,6 +388,102 @@ class TeamInsightApiTest extends TeamInsightTestSupport {
     }
 
     @Test
+    void AC95_합계만_공개한_만든_사람_한_명이면_만든_사람이_못_맞혀도_숨긴다() throws Exception {
+        Scenario s = scenario("at", URL_A);
+        solve(s.bx(), false, true);
+        solve(s.bm(), false, true); // 만든 사람 M은 auth를 틀림
+        solve(s.bn(), true, true); // N만 맞힘
+        author(s.project(), AUTH_CONTROLLER, s.m(), "m-dev", 4, true);
+
+        // 맞혔을 때만 가리면 "가리지 않았다 = M은 설명 못 한다"가 드러난다. 값과 관계없이 가린다
+        perform(get(AUTHORS, s.team(), s.project()), s.x())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0].module").value(AUTH_MODULE))
+                .andExpect(jsonPath("$.modules[0].explainerCount").value(1))
+                .andExpect(jsonPath("$.modules[0].onlyAuthorsKnow").value(nullValue()))
+                .andExpect(jsonPath("$.modules[0].busFactorOne").value(true))
+                .andExpect(jsonPath("$.modules[0].gap").value(true));
+    }
+
+    @Test
+    void AC95_가린_값이_격차_표시로_드러나지_않는다() throws Exception {
+        Scenario s = scenario("av", URL_A);
+        solve(s.bx(), true, true); // 보는 사람 X(만든 사람)도 맞힘
+        solve(s.bm(), true, true); // 합계만 공개한 만든 사람 M도 맞힘 → 설명자는 모두 만든 사람
+        solve(s.bn(), false, true);
+        author(s.project(), AUTH_CONTROLLER, s.m(), "m-dev", 4, true);
+        author(s.project(), AUTH_CONTROLLER, s.x(), "x-dev", 2, true);
+
+        // 버스 팩터도 아니고 설명자도 있는데 격차라고 하면 "만든 사람만 안다 = M이 설명할 수 있다"가 드러난다
+        // (매퍼 모듈은 설명자가 없어 격차라 먼저 온다 → 이름으로 고른다)
+        String auth = "$.modules[?(@.module=='%s')].".formatted(AUTH_MODULE);
+        perform(get(AUTHORS, s.team(), s.project()), s.x())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(auth + "authorCount").value(2))
+                .andExpect(jsonPath(auth + "explainerCount").value(2))
+                .andExpect(jsonPath(auth + "onlyAuthorsKnow").value(contains(nullValue())))
+                .andExpect(jsonPath(auth + "gap").value(false))
+                .andExpect(jsonPath(auth + "suggestedFlowUnit").value(contains(nullValue())));
+    }
+
+    @Test
+    void AC95_흐름_설명은_한_번_통과했으면_다시_내서_떨어져도_설명할_수_있는_사람이다() throws Exception {
+        Scenario s = scenario("af", URL_A);
+        solve(s.bm(), true, true);
+        solve(s.bx(), false, true);
+        explain(s.bn(), true);
+        explainAt(s.bn(), false, BASE.plusHours(6)); // 나중에 다시 내서 떨어짐 (개인 화면은 통과 그대로)
+        author(s.project(), AUTH_CONTROLLER, s.m(), "m-dev", 4, true);
+
+        perform(get(AUTHORS, s.team(), s.project()), s.m())
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath(
+                                        "$.modules[?(@.module=='%s')].explainerCount"
+                                                .formatted(AUTH_MODULE))
+                                .value(2));
+    }
+
+    @Test
+    void AC88_일부_문항만_다시_풀어도_앞서_푼_문항은_집계에_남는다() throws Exception {
+        Scenario s = scenario("pa", URL_A);
+        solve(s.bx(), true, false);
+        solve(s.bm(), true, true);
+        solve(s.bn(), false, true);
+        // M이 나중에 FE 문항 하나만 다시 풀어 틀렸다 (흐름 확인·오답 다시 풀기 같은 부분 풀이)
+        insertAttempt(
+                s.bm().quizId(), s.m(), BASE.plusHours(5), answers(s.bm().feQuestion(), false));
+
+        perform(get(HEATMAP, s.team(), s.project()), s.x())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contributorCount").value(3))
+                .andExpect(jsonPath("$.cells", hasSize(2)))
+                // BE: M의 앞선 답(맞음)이 그대로 남는다
+                .andExpect(jsonPath("$.cells[0].module").value(AUTH_MODULE))
+                .andExpect(jsonPath("$.cells[0].understood").value(2))
+                .andExpect(jsonPath("$.cells[0].total").value(3))
+                // FE: M의 마지막 답(틀림)으로 바뀐다
+                .andExpect(jsonPath("$.cells[1].module").value(VIEW_MODULE))
+                .andExpect(jsonPath("$.cells[1].understood").value(1))
+                .andExpect(jsonPath("$.cells[1].total").value(3));
+    }
+
+    @Test
+    void AC91_숨김이던_사람이_켜면_자세히_공유가_되고_끄면_합계만이다() throws Exception {
+        Scenario s = scenario("sh", URL_A);
+        shareLevel(s.team(), s.m(), "HIDDEN");
+
+        perform(put(SHARE_DETAIL, s.team()), s.m(), "{\"enabled\":true}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.shareLevel").value("DETAIL"));
+        perform(put(SHARE_DETAIL, s.team()), s.m(), "{\"enabled\":false}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(false))
+                .andExpect(jsonPath("$.shareLevel").value("SUMMARY"));
+    }
+
+    @Test
     void AC95_흐름_설명을_통과하면_만든_사람이_아니어도_설명할_수_있는_사람이다() throws Exception {
         Scenario s = scenario("ae", URL_A);
         solve(s.bm(), true, true);
@@ -395,7 +491,8 @@ class TeamInsightApiTest extends TeamInsightTestSupport {
         explain(s.bx(), false);
         author(s.project(), AUTH_CONTROLLER, s.m(), "m-dev", 4, true);
 
-        perform(get(AUTHORS, s.team(), s.project()), s.x())
+        // 만든 사람 M 본인이 본다 (남이 보면 합계만 공개한 만든 사람 한 명이라 "만든 사람만 아는지"를 가린다)
+        perform(get(AUTHORS, s.team(), s.project()), s.m())
                 .andExpect(status().isOk())
                 .andExpect(
                         jsonPath(
@@ -410,5 +507,40 @@ class TeamInsightApiTest extends TeamInsightTestSupport {
                 .andExpect(
                         jsonPath("$.modules[?(@.module=='%s')].busFactorOne".formatted(AUTH_MODULE))
                                 .value(false));
+    }
+
+    // ── #596 모듈 이름 통일 ──
+
+    @Test
+    void ISSUE596_팀원_분석마다_모듈_이름이_달라도_같은_파일은_한_모듈로_센다() throws Exception {
+        Scenario s = scenario("mk", URL_A);
+        // X의 분석만 전체 해설(AX-1)을 돌려 컨트롤러·매퍼가 합쳐진 모듈에 들었다. M·N의 분석에는 모듈이 없다
+        String merged = "backend/src/main/java/com/demo";
+        moduleKey(s.bx().controllerFile(), merged);
+        moduleKey(s.bx().mapperFile(), merged);
+        solve(s.bx(), true, false);
+        solve(s.bm(), true, true);
+        solve(s.bn(), false, true);
+        author(s.project(), AUTH_CONTROLLER, s.m(), "m-dev", 4, true);
+
+        // 히트맵: 세 사람의 BE 문항이 폴더 이름(.../auth) 행과 모듈 이름 행으로 갈리지 않고 한 행이다
+        perform(get(HEATMAP, s.team(), s.project()), s.m())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cells", hasSize(2)))
+                .andExpect(jsonPath("$.cells[0].module").value(merged))
+                .andExpect(jsonPath("$.cells[0].area").value("BE"))
+                .andExpect(jsonPath("$.cells[0].understood").value(2))
+                .andExpect(jsonPath("$.cells[0].total").value(3))
+                .andExpect(jsonPath("$.cells[1].module").value(VIEW_MODULE));
+        // 작성 지도: 모듈이 없는 분석을 가진 N이 봐도 같은 이름이고 설명할 수 있는 사람이 한 묶음이다
+        perform(get(AUTHORS, s.team(), s.project()), s.n())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.files[0].path").value(AUTH_CONTROLLER))
+                .andExpect(jsonPath("$.files[0].module").value(merged))
+                .andExpect(jsonPath("$.files[1].module").value(merged))
+                .andExpect(jsonPath("$.modules", hasSize(1)))
+                .andExpect(jsonPath("$.modules[0].module").value(merged))
+                .andExpect(jsonPath("$.modules[0].authorCount").value(1))
+                .andExpect(jsonPath("$.modules[0].explainerCount").value(2));
     }
 }

@@ -133,6 +133,10 @@ abstract class TeamInsightTestSupport extends TeamProjectTestSupport {
 
     /** 흐름 단원 설명 판정 (DONE). */
     protected void explain(Base b, boolean passed) {
+        explainAt(b, passed, BASE.plusHours(3));
+    }
+
+    protected void explainAt(Base b, boolean passed, java.time.LocalDateTime at) {
         jdbc.update(
                 "INSERT INTO self_explanations (user_id, analysis_id, flow_unit_id, level, text,"
                     + " status, passed, requested_at) VALUES (?, ?, ?, 'JUNIOR', '설명', 'DONE', ?,"
@@ -141,7 +145,7 @@ abstract class TeamInsightTestSupport extends TeamProjectTestSupport {
                 b.analysisId(),
                 b.flowUnitId(),
                 passed,
-                BASE.plusHours(3));
+                at);
     }
 
     /** 기준 분석 퀴즈 풀이 (BE·FE 문항 정오). */
@@ -159,6 +163,11 @@ abstract class TeamInsightTestSupport extends TeamProjectTestSupport {
                         + " ON DUPLICATE KEY UPDATE job_role = VALUES(job_role)",
                 userId,
                 jobRole);
+    }
+
+    /** 분석이 그 파일에 정한 모듈 (AX-1 전체 해설). */
+    protected void moduleKey(long fileId, String moduleKey) {
+        jdbc.update("UPDATE analysis_files SET module_key = ? WHERE id = ?", moduleKey, fileId);
     }
 
     protected void githubLogin(long teamProjectId, long userId, String login) {

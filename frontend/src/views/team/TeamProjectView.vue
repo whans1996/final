@@ -164,7 +164,17 @@ const radarLatest = useLatestRequest()
 
 async function toggleRadar() {
   radarOpen.value = !radarOpen.value
-  if (!radarOpen.value) return
+  if (!radarOpen.value) {
+    // 닫은 뒤 늦게 온 응답이 다음에 열 때 옛 값으로 보이지 않게 버린다
+    radarLatest.invalidate()
+    radar.value = null
+    radarError.value = ''
+    return
+  }
+  await loadRadar()
+}
+
+async function loadRadar() {
   const request = radarLatest.begin()
   radarError.value = ''
   try {
@@ -175,6 +185,13 @@ async function toggleRadar() {
     if (!request.isCurrent()) return
     radarError.value = errorMessage(error)
   }
+}
+
+// 내 분석 연결·자세히 공유가 바뀌면 팀 집계가 달라진다: 히트맵, 열려 있는 내 레이더, 작성 × 이해 지도를 다시 받는다
+const insightVersion = ref(0)
+function reloadInsights() {
+  insightVersion.value++
+  return Promise.all([loadHeatmap(), radarOpen.value ? loadRadar() : null])
 }
 
 const shareDetail = computed(() => me.value?.shareLevel === 'DETAIL')
@@ -189,7 +206,7 @@ async function onShareDetailChange(event) {
   shareError.value = ''
   try {
     await updateShareDetail(teamId.value, enabled)
-    await Promise.all([load({ quiet: true }), loadHeatmap()])
+    await Promise.all([load({ quiet: true }), reloadInsights()])
   } catch (error) {
     shareError.value = errorMessage(error)
   } finally {
@@ -234,9 +251,13 @@ watch(
     picking.value = false
     connectOpen.value = false
     participationError.value = ''
+    shareError.value = ''
     heatmap.value = null
+    heatmapError.value = ''
+    radarLatest.invalidate()
     radarOpen.value = false
     radar.value = null
+    radarError.value = ''
     load()
     loadHeatmap()
   },
@@ -256,7 +277,7 @@ async function confirmConnect() {
   try {
     await joinTeamProject(teamId.value, projectId.value)
     connectOpen.value = false
-    await Promise.all([load({ quiet: true }), loadHeatmap()])
+    await Promise.all([load({ quiet: true }), reloadInsights()])
   } catch (error) {
     connectOpen.value = false
     participationError.value = errorMessage(error)
@@ -270,7 +291,7 @@ async function leave() {
   try {
     await leaveTeamProject(teamId.value, projectId.value)
     picking.value = false
-    await Promise.all([load({ quiet: true }), loadHeatmap()])
+    await Promise.all([load({ quiet: true }), reloadInsights()])
   } catch (error) {
     participationError.value = errorMessage(error)
   } finally {
@@ -623,7 +644,13 @@ async function onOwnershipSaved() {
           </div>
         </details>
 
-        <TeamAuthorsPanel :team-id="teamId" :project-id="projectId" :members="memberRefs" />
+        <TeamAuthorsPanel
+          :team-id="teamId"
+          :project-id="projectId"
+          :members="memberRefs"
+          :my-analysis-id="myAnalysisId"
+          :refresh-key="insightVersion"
+        />
 
         <TeamJobDistribution :jobs="project.jobs ?? []" />
       </template>

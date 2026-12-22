@@ -99,6 +99,40 @@ class GitHubAuthorFetcherTest {
         fetcher.reserve(GitHubAuthorFetcher.HOURLY_LIMIT);
     }
 
+    @Test
+    void AC94_첫_파일에서_실패하면_부르지_않은_몫은_한도에_세지_않는다() {
+        server.expect(requestTo(BASE + "/repos/demo/app/commits?path=A&per_page=100"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+        assertThatThrownBy(() -> fetcher.fetch("demo/app", List.of("A", "B", "C")))
+                .isInstanceOf(GitHubAuthorFetcher.AuthorFetchException.class);
+
+        // 3회를 미리 셌지만 실제로 부른 것은 1회다 → 59회가 남는다
+        fetcher.reserve(GitHubAuthorFetcher.HOURLY_LIMIT - 1);
+        assertThatThrownBy(() -> fetcher.reserve(1))
+                .isInstanceOf(GitHubAuthorFetcher.AuthorFetchException.class);
+    }
+
+    @Test
+    void AC94_몇_파일을_받은_뒤_실패하면_받은_파일까지만_돌려주고_나머지_몫을_돌려준다() {
+        server.expect(requestTo(BASE + "/repos/demo/app/commits?path=A&per_page=100"))
+                .andRespond(
+                        withSuccess(
+                                "[{\"author\":{\"login\":\"kim\"}}]", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/repos/demo/app/commits?path=B&per_page=100"))
+                .andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+        Map<String, Map<String, Integer>> result =
+                fetcher.fetch("demo/app", List.of("A", "B", "C", "D"));
+
+        assertThat(result).containsOnlyKeys("A");
+        assertThat(result.get("A")).containsExactly(Map.entry("kim", 1));
+        server.verify(); // C·D는 부르지 않았다
+        // 부른 것은 A·B 2회 → 58회가 남는다
+        fetcher.reserve(GitHubAuthorFetcher.HOURLY_LIMIT - 2);
+        assertThatThrownBy(() -> fetcher.reserve(1))
+                .isInstanceOf(GitHubAuthorFetcher.AuthorFetchException.class);
+    }
+
     /** 앞으로만 가는 테스트 시계. */
     private static final class MutableClock extends Clock {
         private Instant now;

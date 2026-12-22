@@ -1,9 +1,9 @@
 package com.vibenote.team;
 
 import com.vibenote.team.domain.BaseAnalysis;
+import com.vibenote.team.domain.InsightAnswer;
 import com.vibenote.team.domain.InsightFlowExplanation;
 import com.vibenote.team.domain.InsightQuestion;
-import com.vibenote.team.domain.MemberAnswer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -18,9 +18,10 @@ import java.util.TreeMap;
 /**
  * 팀 프로젝트 이해 집계 (FR-1h AC88·AC90·AC95). DB를 보지 않는 순수 계산이다.
  *
- * <p>멤버마다 자기 기준 분석 퀴즈의 가장 최근 풀이(맞힌 문항)와 자기 흐름 단원 설명의 가장 최근 판정(통과)을 모듈 × 영역 칸에 더한다. 문항의 영역은 개념 카드
- * 분류, 없으면 파일 층이고, 흐름 설명은 단계 파일의 층이다. 모듈은 분석이 정한 모듈(AX-1 {@code module_key}), 없으면 파일의 상위 폴더다. 팀 칸은
- * 공개 수준 HIDDEN을 뺀 멤버의 합이고, 합으로 SUMMARY 멤버 한 명의 값을 알아낼 수 있으면 비운다 ({@link TeamTotals}).
+ * <p>멤버마다 자기 기준 분석 퀴즈 문항의 마지막 답(풀이 하나가 아니라 문항마다: 흐름 확인 3문항·오답 다시 풀기 같은 부분 풀이가 앞선 전체 풀이를 지우지 않게)과 자기
+ * 흐름 단원 설명 통과 여부(한 번이라도 통과, 개인 화면과 같은 기준)를 모듈 × 영역 칸에 더한다. 문항의 영역은 개념 카드 분류, 없으면 파일 층이고, 흐름 설명은 단계
+ * 파일의 층이다. 모듈은 파일 경로마다 팀이 함께 쓰는 이름이다 ({@link TeamModules}: 분석이 정한 모듈, 없으면 같은 폴더의 모듈, 없으면 상위 폴더). 팀
+ * 칸은 공개 수준 HIDDEN을 뺀 멤버의 합이고, 합으로 SUMMARY 멤버 한 명의 값을 알아낼 수 있으면 비운다 ({@link TeamTotals}).
  *
  * <p>"설명할 수 있다"(AC95): 그 모듈을 지나는 흐름 설명을 통과했거나, 그 모듈 문항을 하나 이상 맞히고 절반 이상 맞혔다.
  */
@@ -99,16 +100,17 @@ final class TeamInsightCalculator {
             List<Member> members,
             Map<Long, BaseAnalysis> baseByUser,
             List<InsightQuestion> questions,
-            List<MemberAnswer> answers,
+            List<InsightAnswer> answers,
             List<InsightFlowExplanation> flowExplanations,
+            TeamModules teamModules,
             Long viewerId) {
         Map<Long, List<InsightQuestion>> questionsByQuiz = firstFilePerQuestion(questions);
         Map<Long, Map<Long, Boolean>> correctByUser = new HashMap<>();
-        for (MemberAnswer a : answers) {
-            if (a.questionId() == null) continue;
+        for (InsightAnswer a : answers) {
+            if (a.getUserId() == null || a.getQuestionId() == null) continue;
             correctByUser
-                    .computeIfAbsent(a.userId(), k -> new HashMap<>())
-                    .put(a.questionId(), Boolean.TRUE.equals(a.correct()));
+                    .computeIfAbsent(a.getUserId(), k -> new HashMap<>())
+                    .put(a.getQuestionId(), Boolean.TRUE.equals(a.getCorrect()));
         }
         Map<Long, List<InsightFlowExplanation>> flowByUser = new HashMap<>();
         for (InsightFlowExplanation e : flowExplanations) {
@@ -124,7 +126,7 @@ final class TeamInsightCalculator {
                 for (InsightQuestion q :
                         questionsByQuiz.getOrDefault(base.getQuizId(), List.of())) {
                     Boolean ok = correct.get(q.getQuestionId());
-                    String module = moduleOf(q.getModuleKey(), q.getPath());
+                    String module = teamModules.moduleOf(q.getPath());
                     if (ok == null || module == null) continue;
                     state.modules.computeIfAbsent(module, k -> new ModuleState()).quiz.add(ok);
                     TeamArea area = TeamArea.fromCategory(q.getCategory());
@@ -137,7 +139,7 @@ final class TeamInsightCalculator {
                 }
             }
             if (base != null) {
-                addFlow(state, flowByUser.getOrDefault(member.userId(), List.of()));
+                addFlow(state, flowByUser.getOrDefault(member.userId(), List.of()), teamModules);
             }
             byUser.put(member.userId(), state);
         }
@@ -168,7 +170,8 @@ final class TeamInsightCalculator {
     }
 
     /** 흐름 단원 하나의 설명 판정을 그 단계들이 지나는 (모듈, 영역) 칸마다 한 번씩 더한다. */
-    private static void addFlow(MemberState state, List<InsightFlowExplanation> rows) {
+    private static void addFlow(
+            MemberState state, List<InsightFlowExplanation> rows, TeamModules teamModules) {
         Map<Long, List<InsightFlowExplanation>> byUnit = new LinkedHashMap<>();
         for (InsightFlowExplanation e : rows) {
             byUnit.computeIfAbsent(e.getFlowUnitId(), k -> new ArrayList<>()).add(e);
@@ -178,7 +181,7 @@ final class TeamInsightCalculator {
             Set<Cell> cells = new HashSet<>();
             Set<String> modules = new HashSet<>();
             for (InsightFlowExplanation s : steps) {
-                String module = moduleOf(s.getModuleKey(), s.getPath());
+                String module = teamModules.moduleOf(s.getPath());
                 if (module == null) continue;
                 modules.add(module);
                 TeamArea area = TeamArea.fromLayer(s.getLayer());
@@ -204,13 +207,5 @@ final class TeamInsightCalculator {
             byQuiz.computeIfAbsent(q.getQuizId(), k -> new ArrayList<>()).add(q);
         }
         return byQuiz;
-    }
-
-    /** 분석이 정한 모듈, 없으면 파일의 상위 폴더 (루트 파일은 "/"). 경로가 없으면 null. */
-    static String moduleOf(String moduleKey, String path) {
-        if (moduleKey != null && !moduleKey.isBlank()) return moduleKey;
-        if (path == null || path.isBlank()) return null;
-        int slash = path.lastIndexOf('/');
-        return slash <= 0 ? "/" : path.substring(0, slash);
     }
 }

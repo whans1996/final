@@ -2,9 +2,9 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.vibenote.team.TeamInsightMapper">
 
-    <!-- FR-1h AC88: findQuestionFiles(T-1a)와 같은 연결 규칙 + 개념 분류·파일 모듈 -->
+    <!-- FR-1h AC88: findQuestionFiles(T-1a)와 같은 연결 규칙 + 개념 분류 (모듈은 findFileModules로 경로마다 한 번 정한다) -->
     <select id="findQuestions" resultType="com.vibenote.team.domain.InsightQuestion">
-        SELECT q.quiz_id, q.id AS question_id, f.path, f.module_key, f.layer, c.category
+        SELECT q.quiz_id, q.id AS question_id, f.path, f.layer, c.category
         FROM quiz_questions q
         JOIN quizzes z ON z.id = q.quiz_id
         LEFT JOIN concepts c ON c.id = q.concept_id
@@ -15,35 +15,54 @@
         ORDER BY q.quiz_id, q.id, f.id
     </select>
 
-    <!-- FR-1h AC88·AC95: 본인 기준 분석의 흐름 단원 설명만 (남의 분석에 낸 설명은 세지 않는다) -->
-    <select id="findFlowExplanations" resultType="com.vibenote.team.domain.InsightFlowExplanation">
-        SELECT x.user_id, x.flow_unit_id, x.passed,
-               COALESCE(f.path, jt.step_path) AS path, f.module_key, jt.layer
+    <!-- FR-1h AC88: 문항마다 본인이 자기 기준 분석 퀴즈에 낸 마지막 답. 가장 최근 풀이 하나만 보면 흐름 확인 3문항·오답 다시 풀기(부분 풀이)가
+         앞선 전체 풀이를 가려 그 팀원의 문항이 집계에서 사라진다 (리뷰 12-22) -->
+    <select id="findLastAnswers" resultType="com.vibenote.team.domain.InsightAnswer">
+        SELECT x.user_id, x.question_id, x.correct
         FROM (
-            SELECT se.user_id, se.flow_unit_id, se.passed, u.steps,
-                   ROW_NUMBER() OVER (PARTITION BY se.user_id, se.flow_unit_id
-                                      ORDER BY se.requested_at DESC, se.id DESC) AS rn
-            FROM self_explanations se
-            JOIN analysis_flow_units u ON u.id = se.flow_unit_id
-            WHERE se.status = 'DONE' AND se.passed IS NOT NULL AND
+            SELECT qa.user_id, ans.question_id, ans.is_correct AS correct,
+                   ROW_NUMBER() OVER (PARTITION BY qa.user_id, ans.question_id
+                                      ORDER BY qa.created_at DESC, qa.id DESC) AS rn
+            FROM quiz_attempts qa
+            JOIN quiz_answers ans ON ans.attempt_id = qa.id
+            WHERE
             <foreach collection="bases" item="b" open="(" separator=" OR " close=")">
-                (se.user_id = #{b.userId} AND u.analysis_id = #{b.analysisId})
+                (qa.user_id = #{b.userId} AND qa.quiz_id = #{b.quizId})
             </foreach>
         ) x
-        JOIN JSON_TABLE(x.steps, '$[*]' COLUMNS (
+        WHERE x.rn = 1
+        ORDER BY x.user_id, x.question_id
+    </select>
+
+    <!-- FR-1h AC88·AC95: 본인 기준 분석의 흐름 단원 설명만 (남의 분석에 낸 설명은 세지 않는다).
+         passed = 한 번이라도 통과 (개인 화면 FlowUnitMapper.findExplainedUnitIds·FR-1g 지표와 같은 기준) -->
+    <select id="findFlowExplanations" resultType="com.vibenote.team.domain.InsightFlowExplanation">
+        SELECT x.user_id, x.flow_unit_id, x.passed,
+               COALESCE(f.path, jt.step_path) AS path, jt.layer
+        FROM (
+            SELECT se.user_id, se.flow_unit_id, MAX(se.passed) AS passed
+            FROM self_explanations se
+            JOIN analysis_flow_units su ON su.id = se.flow_unit_id
+            WHERE se.status = 'DONE' AND se.passed IS NOT NULL AND se.deleted_at IS NULL AND
+            <foreach collection="bases" item="b" open="(" separator=" OR " close=")">
+                (se.user_id = #{b.userId} AND su.analysis_id = #{b.analysisId})
+            </foreach>
+            GROUP BY se.user_id, se.flow_unit_id
+        ) x
+        JOIN analysis_flow_units u ON u.id = x.flow_unit_id
+        JOIN JSON_TABLE(u.steps, '$[*]' COLUMNS (
             file_id   BIGINT       PATH '$.fileId',
             step_path VARCHAR(500) PATH '$.path',
             layer     VARCHAR(20)  PATH '$.layer'
         )) jt
         LEFT JOIN analysis_files f ON f.id = jt.file_id
-        WHERE x.rn = 1
         ORDER BY x.user_id, x.flow_unit_id
     </select>
 
     <!-- 핵심 파일·단원 추천은 코드가 고른 요청 경로 단원만 (FR-1d 선택 단원 CUSTOM·만드는 중 PENDING은 개인 것이라 뺀다) -->
     <select id="findFlowSteps" resultType="com.vibenote.team.domain.InsightFlowStep">
         SELECT u.analysis_id, u.id AS flow_unit_id, u.no AS unit_no, u.title, jt.step_order,
-               COALESCE(f.path, jt.step_path) AS path, f.module_key, jt.layer
+               COALESCE(f.path, jt.step_path) AS path, jt.layer
         FROM analysis_flow_units u
         JOIN JSON_TABLE(u.steps, '$[*]' COLUMNS (
             step_order INT          PATH '$.order',
@@ -57,8 +76,14 @@
         ORDER BY u.analysis_id, u.no, jt.step_order
     </select>
 
-    <select id="findCareerRole" resultType="string">
-        SELECT job_role FROM user_career_goal WHERE user_id = #{userId}
+    <!-- #596 모듈 이름 통일: 기준 분석들이 파일마다 정한 모듈. 같은 경로에 이름이 여럿이면 최근 분석 것이 먼저 온다 -->
+    <select id="findFileModules" resultType="com.vibenote.team.domain.FileModule">
+        SELECT f.path, f.module_key
+        FROM analysis_files f
+        WHERE f.module_key IS NOT NULL AND f.module_key &lt;&gt; '' AND f.analysis_id IN
+        <foreach collection="analysisIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        GROUP BY f.path, f.module_key
+        ORDER BY MAX(f.analysis_id) DESC, f.path, f.module_key
     </select>
 
     <select id="findParticipantLogins" resultType="com.vibenote.team.domain.ParticipantLogin">
