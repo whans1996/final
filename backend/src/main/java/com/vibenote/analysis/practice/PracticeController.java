@@ -44,10 +44,11 @@ public class PracticeController {
     @Operation(
             summary = "실무 수준으로 고쳐 보기 과제",
             description =
-                    "선정 파일 원문을 규칙으로 훑어 고쳐 볼 곳을 최대 3개 준다(비밀값 하드코딩, 빈 catch, 필드 주입 @Autowired,"
+                    "선정 파일 원문을 규칙으로 훑어 고쳐 볼 곳을 최대 3개 준다(비밀값 하드코딩, MyBatis ${}, 빈 catch, 같은 클래스의"
+                        + " @Transactional 호출, 필드 주입 @Autowired, 확인 없는 테스트,"
                         + " System.out·printStackTrace, console.log, SELECT * 순). 규칙마다 하나가 원칙이고 2개가"
-                        + " 안 되면 같은 규칙의 다른 곳으로 채운다. 테스트 파일은 보지 않는다. 비밀값은 돌려주지 않고 줄 번호만 준다. AI를 쓰지"
-                        + " 않는다.")
+                        + " 안 되면 같은 규칙의 다른 곳으로 채운다. 테스트 파일은 확인 없는 테스트 규칙만 보고, 선정 밖 테스트 파일은 주인에게만"
+                        + " 알린다. 비밀값은 돌려주지 않고 줄 번호만 준다. AI를 쓰지 않는다.")
     @ApiResponse(responseCode = "200", description = "과제 (못 찾으면 빈 배열)")
     @ApiResponse(
             responseCode = "401",

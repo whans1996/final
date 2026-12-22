@@ -251,7 +251,7 @@ erDiagram
         varchar source_subdir "하위 폴더 (V50)"
         varchar stack_summary "감지한 스택 (V50)"
         int unsupported_file_count "지원 밖 파일 수 (V50)"
-        json unsupported_extensions "확장자별 5개 (V50)"
+        json unsupported_extensions "확장자별 5개와 밀려난 언어 (V50)"
         datetime completed_at "DONE 시각 (V51)"
         varchar project_name
         varchar title "100자"

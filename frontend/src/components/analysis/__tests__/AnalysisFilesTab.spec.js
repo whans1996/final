@@ -115,6 +115,144 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
     expect(lines[2].text()).toContain('class TodoController {}')
   })
 
+  it('TR-1 AC7 설명 속 이름이 코드에 없으면 설명은 두고 "추정"과 그 이름을 보인다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({
+        summary: '`TodoController`가 `sendMail()`을 불러요.',
+        // Helper는 다른 수준 설명에만 있는 이름이라 지금 글에는 알리지 않는다
+        unverifiedNames: ['sendMail', 'Helper'],
+      }),
+    )
+
+    const wrapper = await mountTab({ selectedFileId: 101 })
+
+    const detail = wrapper.get('[data-section="file-detail"]')
+    expect(detail.text()).toContain('을 불러요.')
+    expect(detail.get('[data-badge="guess"]').text()).toBe('추정')
+    const note = detail.get('[data-message="unverified-names"]').text()
+    expect(note).toContain('sendMail')
+    expect(note).not.toContain('Helper')
+  })
+
+  it('TR-1 AC7 파일을 연 뒤에 만든 수준 설명에도 "추정"이 붙는다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ unverifiedNames: [] }))
+    const wrapper = await mountTab({ selectedFileId: 101 })
+    const store = useAnalysisExplanationsStore()
+    await showLevel(levelApi, store, {
+      levels: levelsResponse({ statuses: { SENIOR: ['RUNNING', {}] } }),
+      explanations: explanationsResponse('SENIOR', { status: 'RUNNING', files: [] }),
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-badge="guess"]').exists()).toBe(false)
+
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ unverifiedNames: ['sendMail'] }))
+    store.reset?.()
+    await showLevel(levelApi, store, {
+      levels: levelsResponse({ statuses: { SENIOR: ['DONE', {}] } }),
+      explanations: explanationsResponse('SENIOR', {
+        files: [fileExplanation(101, 'SENIOR', { summary: { text: '`sendMail()`을 불러요.' } })],
+      }),
+    })
+    await flushPromises()
+
+    expect(wrapper.get('[data-message="unverified-names"]').text()).toContain('sendMail')
+  })
+
+  it('TR-1 AC7 주인이 틀린 이름을 고치면 "추정"이 사라진다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ summary: '`sendMail()`을 불러요.', unverifiedNames: ['sendMail'] }),
+    )
+    const wrapper = await mountTab({ selectedFileId: 101 })
+    expect(wrapper.find('[data-badge="guess"]').exists()).toBe(true)
+
+    await showLevel(levelApi, useAnalysisExplanationsStore(), {
+      level: 'JUNIOR',
+      levels: levelsResponse(),
+      explanations: explanationsResponse('JUNIOR', {
+        files: [
+          fileExplanation(101, 'JUNIOR', {
+            summary: { text: '알림을 보내요.', edited: true, aiText: '`sendMail()`을 불러요.' },
+          }),
+        ],
+      }),
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-badge="guess"]').exists()).toBe(false)
+  })
+
+  it('TR-1 AC7 고친 글에서 "원본 보기"로 바꾸면 "추정"도 지금 보이는 글을 따른다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ summary: '`sendMail()`을 불러요.', unverifiedNames: ['sendMail'] }),
+    )
+    const wrapper = await mountTab({ selectedFileId: 101 })
+    await showLevel(levelApi, useAnalysisExplanationsStore(), {
+      level: 'JUNIOR',
+      levels: levelsResponse(),
+      explanations: explanationsResponse('JUNIOR', {
+        files: [
+          fileExplanation(101, 'JUNIOR', {
+            summary: { text: '알림을 보내요.', edited: true, aiText: '`sendMail()`을 불러요.' },
+          }),
+        ],
+      }),
+    })
+    await flushPromises()
+    const toggle = wrapper.findAll('button').find((b) => b.text() === '원본 보기')
+
+    await toggle.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-message="unverified-names"]').text()).toContain('sendMail')
+
+    await toggle.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-badge="guess"]').exists()).toBe(false)
+  })
+
+  it('TR-1 AC7 글을 고치면 고친 글로 다시 확인한 이름을 받는다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ summary: '알림을 보내요.', unverifiedNames: [] }),
+    )
+    const wrapper = await mountTab({ selectedFileId: 101 })
+    const store = useAnalysisExplanationsStore()
+    const edited = { text: '`sendMailTypo()`를 불러요.', edited: true, aiText: '알림을 보내요.' }
+    await showLevel(levelApi, store, {
+      level: 'JUNIOR',
+      levels: levelsResponse(),
+      explanations: explanationsResponse('JUNIOR', {
+        files: [fileExplanation(101, 'JUNIOR', { summary: { text: '알림을 보내요.' } })],
+      }),
+    })
+    await flushPromises()
+    const before = analysesApi.fetchAnalysisFile.mock.calls.length
+
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ unverifiedNames: ['sendMailTypo'] }))
+    levelApi.saveExplanationNote.mockResolvedValue(edited)
+    await store.saveNote(
+      { targetType: 'FILE', targetId: 101, field: 'summary' },
+      { text: edited.text },
+    )
+    await flushPromises()
+
+    expect(analysesApi.fetchAnalysisFile.mock.calls.length).toBe(before + 1)
+    expect(wrapper.get('[data-message="unverified-names"]').text()).toContain('sendMailTypo')
+  })
+
+  it('TR-1 AC7 모두 코드에 있는 이름이면 "추정"이 없다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ unverifiedNames: [] }))
+
+    const wrapper = await mountTab({ selectedFileId: 101 })
+
+    expect(wrapper.find('[data-badge="guess"]').exists()).toBe(false)
+    expect(wrapper.find('[data-message="unverified-names"]').exists()).toBe(false)
+  })
+
   it('AC14 선택이 바뀌면 새 파일을 불러온다', async () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
     analysesApi.fetchAnalysisFile.mockImplementation(async (_, id) => file({ id, path: `p${id}` }))

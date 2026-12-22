@@ -5,13 +5,14 @@ import com.vibenote.analysis.SourceType;
 import com.vibenote.analysis.concept.ConceptStatus;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.AnalysisOverview;
+import com.vibenote.analysis.pipeline.UnsupportedFiles;
+import com.vibenote.analysis.stack.StackDepth;
 import com.vibenote.common.Level;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.quiz.QuizFailReason;
 import com.vibenote.quiz.QuizStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
-import java.util.Arrays;
 import java.util.List;
 
 /** 분석 상세 (F-06 AC9). 결과 화면(SC-07)이 DONE이 되면 한 번 불러온다. 공개 분석은 다른 회원도 본다 (F-19 AC9). */
@@ -156,6 +157,12 @@ public record AnalysisDetailResponse(
                         example = "Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트",
                         nullable = true)
                 String stackSummary,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "스택마다 어디까지 읽었는지 (AS-1 AC1). 깊은 순. 찾은 API와 요청 흐름이 지나간 파일로 계산한다. 개요가"
+                                        + " 없으면 빈 목록")
+                List<StackDepth> stackDepths,
         @Schema(description = "분석한 브랜치 (WP-4 D2). 기본 브랜치면 null", example = "dev", nullable = true)
                 String sourceRef,
         @Schema(description = "분석한 하위 폴더 (WP-4 D2). 전체면 null", example = "backend", nullable = true)
@@ -215,9 +222,14 @@ public record AnalysisDetailResponse(
      *
      * @param maxRegenerations 분석당 퀴즈 재생성 상한 ({@code quiz.max-regenerations})
      * @param maxConceptReruns 분석당 개념 다시 뽑기 상한 ({@code analysis.concept.max-reruns})
+     * @param stackDepths 스택별 읽은 깊이 (AS-1 AC1)
      */
     public static AnalysisDetailResponse from(
-            AnalysisDetail a, Long viewerId, int maxRegenerations, int maxConceptReruns) {
+            AnalysisDetail a,
+            Long viewerId,
+            int maxRegenerations,
+            int maxConceptReruns,
+            List<StackDepth> stackDepths) {
         boolean mine = viewerId != null && viewerId.equals(a.getUserId());
         return new AnalysisDetailResponse(
                 a.getId(),
@@ -265,12 +277,14 @@ public record AnalysisDetailResponse(
                         a.getUnsupportedFileCount(),
                         a.getUnsupportedExtensions() == null
                                 ? List.of()
-                                : Arrays.stream(a.getUnsupportedExtensions())
+                                : UnsupportedFiles.shown(List.of(a.getUnsupportedExtensions()))
+                                        .stream()
                                         .map(e -> new ExtensionCount(e.ext(), e.count()))
                                         .toList()),
                 // 이전 분석은 주인의 것(비공개일 수 있다)이라 주인에게만 준다
                 mine ? a.getSameCommitAnalysisId() : null,
                 a.getStackSummary(),
+                stackDepths,
                 emptyToNull(a.getSourceRef()),
                 emptyToNull(a.getSourceSubdir()),
                 mine ? a.getFocus() : null,

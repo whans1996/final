@@ -242,15 +242,25 @@ public class QuizService {
         mapper.insertAnswers(attempt.getId(), answers);
         challengeProgressService.refresh(userId, ChallengeGoalType.QUIZ_COUNT, now.toLocalDate());
 
-        Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions);
+        // TR-1 AC6: 틀린 흐름 문항만 단계 파일의 카드로 잇는다. 맞힌 답은 카드의 학습함·복습을 바꾸지 않는다
+        Map<Long, FlowStepConcept> flowConcepts =
+                flowConcepts(
+                        quiz.getAnalysisId(),
+                        questions,
+                        answers.stream()
+                                .filter(a -> !a.correct())
+                                .map(AnswerRow::questionId)
+                                .collect(Collectors.toSet()));
+        Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions, flowConcepts);
         Set<Long> drafts = new HashSet<>(mapper.findDraftConceptIds(quiz.getId()));
+        drafts.addAll(FlowStepConcept.drafts(flowConcepts));
         Set<Long> wrongConcepts = new TreeSet<>();
         Set<Long> correctConcepts = new HashSet<>();
         Set<Long> missedConcepts = new HashSet<>();
         Set<Long> confidentWrong = new TreeSet<>();
         Set<Long> unsureCorrect = new HashSet<>();
         for (int i = 0; i < questions.size(); i++) {
-            Long conceptId = questions.get(i).conceptId();
+            Long conceptId = FlowStepConcept.conceptOf(questions.get(i), flowConcepts);
             if (conceptId == null) {
                 continue;
             }
@@ -296,12 +306,14 @@ public class QuizService {
                                 unsureCorrect.contains(id) ? ReviewGrade.HARD : ReviewGrade.GOOD));
         // #464 AC7: 같은 날 이미 틀린 개념은 학습함이 돼도 TODO를 끝내지 않고 내일 다시 확인한다 (해설 직후 재시도)
         LocalDateTime today = now.toLocalDate().atStartOfDay();
-        Set<Long> recheck =
-                correctConcepts.isEmpty()
-                        ? Set.of()
-                        : new HashSet<>(
-                                mapper.findConceptsAnsweredWrong(
-                                        userId, correctConcepts, today, today.plusDays(1)));
+        Set<Long> recheck = new HashSet<>();
+        if (!correctConcepts.isEmpty()) {
+            recheck.addAll(
+                    mapper.findConceptsAnsweredWrong(
+                            userId, correctConcepts, today, today.plusDays(1)));
+            recheck.addAll(flowConceptsMissed(userId, today));
+            recheck.retainAll(correctConcepts);
+        }
         Map<Long, QuizCompletion> completed =
                 reviewPlanService.completeByQuiz(userId, correctConcepts, now, grades, recheck);
         // WP-7 AC22: learning_days 행은 복습 계획 행 잠금 뒤에 잠근다 (평가·되돌리기와 같은 순서, 교착 방지)
@@ -318,8 +330,8 @@ public class QuizService {
         for (int i = 0; i < questions.size(); i++) {
             QuizQuestion q = questions.get(i);
             AnswerRow answer = answers.get(i);
-            ConceptSummaryResponse concept =
-                    q.conceptId() == null ? null : published.get(q.conceptId());
+            Long conceptId = FlowStepConcept.conceptOf(q, flowConcepts);
+            ConceptSummaryResponse concept = conceptId == null ? null : published.get(conceptId);
             results.add(
                     new QuizResultItem(
                             q.id(),
@@ -332,7 +344,7 @@ public class QuizService {
                             q.explanation(),
                             concept,
                             review(
-                                    q.conceptId(),
+                                    conceptId,
                                     answer.correct(),
                                     concept != null,
                                     wrongResults,
@@ -414,7 +426,15 @@ public class QuizService {
                         .collect(Collectors.toMap(AnswerRow::questionId, Function.identity()));
         // 지난 풀이는 그때 문항 그대로 보인다 (뒤에 숨긴 문항 포함, WP-7 AC19)
         List<QuizQuestion> questions = mapper.findAllQuestions(quizId);
-        Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions);
+        Map<Long, FlowStepConcept> flowConcepts =
+                flowConcepts(
+                        quiz.getAnalysisId(),
+                        questions,
+                        answers.values().stream()
+                                .filter(a -> !a.correct())
+                                .map(AnswerRow::questionId)
+                                .collect(Collectors.toSet()));
+        Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions, flowConcepts);
         List<QuizQuestion> answered =
                 questions.stream().filter(q -> answers.containsKey(q.id())).toList();
         Map<Long, QuizEvidenceResponse> evidence = new HashMap<>();
@@ -429,6 +449,7 @@ public class QuizService {
             if (answer == null) {
                 continue;
             }
+            Long conceptId = FlowStepConcept.conceptOf(q, flowConcepts);
             results.add(
                     new QuizResultItem(
                             q.id(),
@@ -439,7 +460,7 @@ public class QuizService {
                             q.answerIndex(),
                             answer.correct(),
                             q.explanation(),
-                            q.conceptId() == null ? null : published.get(q.conceptId()),
+                            conceptId == null ? null : published.get(conceptId),
                             null,
                             type(q),
                             q.code(),
@@ -476,13 +497,48 @@ public class QuizService {
                         .toList());
     }
 
+    /** TR-1 AC6: 틀린 흐름 문항 id → 그 단계 파일에 연결된 카드 하나. 연결된 카드가 없으면 빠진다. */
+    private Map<Long, FlowStepConcept> flowConcepts(
+            long analysisId, List<QuizQuestion> questions, Set<Long> wrongIds) {
+        List<Long> ids =
+                questions.stream()
+                        .filter(q -> q.flowUnitId() != null && q.conceptId() == null)
+                        .map(QuizQuestion::id)
+                        .filter(wrongIds::contains)
+                        .toList();
+        return ids.isEmpty()
+                ? Map.of()
+                : FlowStepConcept.pick(mapper.findFlowStepConcepts(analysisId, ids));
+    }
+
+    /** 그날 틀린 흐름 문항의 단계 카드. 흐름 문항에는 개념이 저장돼 있지 않아 따로 찾는다 (#464 AC7을 흐름 문항에도). */
+    private Set<Long> flowConceptsMissed(long userId, LocalDateTime day) {
+        Map<Long, List<Long>> byAnalysis =
+                mapper.findFlowQuestionsAnsweredWrong(userId, day, day.plusDays(1)).stream()
+                        .collect(
+                                Collectors.groupingBy(
+                                        QuizMapper.WrongFlowQuestion::analysisId,
+                                        Collectors.mapping(
+                                                QuizMapper.WrongFlowQuestion::questionId,
+                                                Collectors.toList())));
+        Set<Long> concepts = new HashSet<>();
+        byAnalysis.forEach(
+                (analysisId, ids) ->
+                        FlowStepConcept.pick(mapper.findFlowStepConcepts(analysisId, ids))
+                                .values()
+                                .forEach(c -> concepts.add(c.conceptId())));
+        return concepts;
+    }
+
     /** 문항들의 공개 개념 카드 (개념 id → 요약). */
-    private Map<Long, ConceptSummaryResponse> publishedConcepts(List<QuizQuestion> questions) {
+    private Map<Long, ConceptSummaryResponse> publishedConcepts(
+            List<QuizQuestion> questions, Map<Long, FlowStepConcept> flowConcepts) {
         return conceptQueryService
                 .findPublishedSummaries(
                         questions.stream()
-                                .map(QuizQuestion::conceptId)
+                                .map(q -> FlowStepConcept.conceptOf(q, flowConcepts))
                                 .filter(Objects::nonNull)
+                                .distinct()
                                 .toList())
                 .stream()
                 .collect(Collectors.toMap(ConceptSummaryResponse::id, Function.identity()));

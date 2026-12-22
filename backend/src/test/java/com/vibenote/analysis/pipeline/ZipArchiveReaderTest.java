@@ -569,7 +569,7 @@ class ZipArchiveReaderTest {
     }
 
     @Test
-    void AC19_확장자는_개수_순으로_5개까지만_두고_개수는_전부_센다() throws IOException {
+    void AC19_확장자는_개수_순으로_5개까지만_보이고_개수는_전부_센다() throws IOException {
         IndexResult result =
                 reader.read(
                         zip(
@@ -592,7 +592,11 @@ class ZipArchiveReaderTest {
                                         "x")));
 
         assertThat(result.unsupported().count()).isEqualTo(7);
-        assertThat(result.unsupported().extensions()).hasSize(5);
+        assertThat(UnsupportedFiles.shown(result.unsupported().extensions())).hasSize(5);
+        // 밀려난 언어도 저장한다: 스택별 깊이에서 빠지지 않게 (AS-1 AC1)
+        assertThat(result.unsupported().extensions())
+                .extracting(UnsupportedFiles.Extension::ext)
+                .containsExactly("py", "css", "go", "kt", "rb", "rs");
         assertThat(result.unsupported().extensions().get(0))
                 .isEqualTo(new UnsupportedFiles.Extension("py", 2));
     }

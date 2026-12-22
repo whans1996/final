@@ -7,6 +7,7 @@ import * as aiUsageApi from '@/api/aiUsage'
 import { useAuthStore } from '@/stores/auth'
 import { resetJourneys } from '@/composables/useJourney'
 import { usage } from '@/components/usage/__tests__/fixtures'
+import FlowGlance from '@/components/analysis/flow/FlowGlance.vue'
 import { flowList, flowUnit } from '@/components/analysis/flow/__tests__/fixtures'
 import { apiError, mountAt, RouterViewHost } from './viewTestUtils'
 
@@ -304,6 +305,29 @@ describe('보조 도구·고르는 중 (UX-8 AC25·AC26)', () => {
     wrapper.unmount()
   })
 
+  it('AS-1 AC1 흐름이 뒤에서 완성되면 새로고침하지 않아도 스택별 깊이가 바뀐다', async () => {
+    const depth = (value) => [{ name: 'Java', files: 2, reached: 2, depth: value }]
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ stackDepths: depth('STRUCTURE') }))
+    analysesApi.fetchFlowUnits
+      .mockResolvedValueOnce(
+        flowList({ status: 'RUNNING', units: [], summary: { total: 0, explained: 0 } }),
+      )
+      .mockResolvedValue(flowList())
+    analysesApi.fetchFullRun.mockResolvedValue({ status: 'RUNNING', phases: [] })
+    const { wrapper } = await mountDetail('/analyses/42/learn')
+    // 접힌 칸 안에 있어 값만 본다
+    const shown = () => wrapper.getComponent(FlowGlance).props('analysis').stackDepths[0].depth
+    expect(shown()).toBe('STRUCTURE')
+    const before = analysesApi.fetchAnalysis.mock.calls.length
+
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ stackDepths: depth('FLOW') }))
+    await vi.advanceTimersByTimeAsync(3000)
+    await flushPromises()
+    expect(shown()).toBe('FLOW')
+    expect(analysesApi.fetchAnalysis.mock.calls.length).toBe(before + 1)
+    wrapper.unmount()
+  })
+
   it('AC26 고르는 중에 목록 조회가 한 번 실패해도 폴링을 이어 가 끝난 목록으로 바뀐다 (Codex P2)', async () => {
     analysesApi.fetchFlowUnits
       .mockResolvedValueOnce(
@@ -383,6 +407,35 @@ describe('흐름이 없을 때 (UX-8 AC27 → FR-1 결정 5: 되돌리기 없음
     expect(wrapper.get('[data-error="make-flows"]').text()).toBe(
       '요청 경로를 찾지 못해 흐름을 만들 수 없어요.',
     )
+    wrapper.unmount()
+  })
+
+  it('AS-1 AC2 흐름이 없으면 한눈에 방에서 이유와 함께 파일을 직접 고르는 곳으로 안내한다', async () => {
+    analysesApi.fetchFlowUnits.mockResolvedValue(
+      flowList({ status: 'NONE', units: [], summary: { total: 0, explained: 0 } }),
+    )
+    const { wrapper, router } = await mountDetail('/analyses/42')
+
+    const box = wrapper.get('[data-section="overview-room"] [data-section="flow-none"]')
+    expect(box.get('[data-message="flow-none"]').text()).toContain('컨트롤러')
+    expect(box.get('[data-message="flow-pick"]').text()).toContain('직접')
+    await box.get('[data-action="pick-files"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/analyses/42/map')
+    expect(router.currentRoute.value.query.tab).toBe('files')
+    wrapper.unmount()
+  })
+
+  it('AS-1 AC2 남의 분석이면 이유만 보이고 직접 고르기는 없다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ mine: false }))
+    analysesApi.fetchFlowUnits.mockResolvedValue(
+      flowList({ status: 'NONE', units: [], summary: { total: 0, explained: 0 } }),
+    )
+    const { wrapper } = await mountDetail('/analyses/42')
+
+    const box = wrapper.get('[data-section="overview-room"] [data-section="flow-none"]')
+    expect(box.get('[data-message="flow-none"]').text()).toContain('컨트롤러')
+    expect(box.find('[data-action="pick-files"]').exists()).toBe(false)
     wrapper.unmount()
   })
 

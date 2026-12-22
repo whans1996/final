@@ -157,6 +157,24 @@
         WHERE q.quiz_id = #{quizId} AND q.hidden_at IS NULL
     </select>
 
+    <!-- TR-1 AC6: 흐름 문항(개념 없음)이 묻는 단계의 파일에 연결된 카드 -->
+    <select id="findFlowStepConcepts" resultType="com.vibenote.quiz.FlowStepConcept">
+        SELECT q.id AS question_id, ac.concept_id, ac.line_hint, s.start_line, s.end_line,
+               c.status = 'DRAFT' AS draft
+        FROM quiz_questions q
+        JOIN analysis_flow_units u ON u.id = q.flow_unit_id AND u.analysis_id = #{analysisId}
+        JOIN JSON_TABLE(u.steps, '$[*]' COLUMNS (
+                 step_order INT    PATH '$.order',
+                 file_id    BIGINT PATH '$.fileId',
+                 start_line INT    PATH '$.startLine',
+                 end_line   INT    PATH '$.endLine')) s ON s.step_order = q.step_order
+        JOIN analysis_concepts ac
+          ON ac.analysis_id = u.analysis_id AND ac.file_id = s.file_id AND ac.hidden_at IS NULL
+        JOIN concepts c ON c.id = ac.concept_id AND c.status IN ('PUBLISHED', 'DRAFT')
+        WHERE q.concept_id IS NULL AND q.id IN
+        <foreach collection="questionIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
     <!-- WP-7 AC16: 일부 문항 풀이(partial)는 빼고 마지막 전체 풀이 -->
     <select id="findLastAttempt" resultType="com.vibenote.quiz.domain.QuizAttempt">
         SELECT id, quiz_id, user_id, score, total, created_at, partial
@@ -282,6 +300,15 @@
         WHERE t.user_id = #{userId} AND t.created_at &gt;= #{from} AND t.created_at &lt; #{to}
           AND q.concept_id IN
           <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="findFlowQuestionsAnsweredWrong" resultType="com.vibenote.quiz.QuizMapper$WrongFlowQuestion">
+        SELECT DISTINCT u.analysis_id, q.id AS question_id
+        FROM quiz_attempts t
+        JOIN quiz_answers a ON a.attempt_id = t.id AND NOT a.is_correct
+        JOIN quiz_questions q ON q.id = a.question_id AND q.hidden_at IS NULL AND q.concept_id IS NULL
+        JOIN analysis_flow_units u ON u.id = q.flow_unit_id
+        WHERE t.user_id = #{userId} AND t.created_at &gt;= #{from} AND t.created_at &lt; #{to}
     </select>
 
     <!--

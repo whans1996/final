@@ -19,6 +19,15 @@
         ORDER BY analysis_files.path, analysis_files.id
     </select>
 
+    <select id="findTestSources" resultMap="source">
+        SELECT analysis_files.id, analysis_files.path, file_blobs.content
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE analysis_files.analysis_id = #{analysisId} AND analysis_files.selected = FALSE AND analysis_files.layer = 'test'
+        ORDER BY analysis_files.path, analysis_files.id
+        LIMIT #{limit}
+    </select>
+
     <select id="findConceptNames" resultType="String">
         SELECT c.name
         FROM analysis_concepts ac

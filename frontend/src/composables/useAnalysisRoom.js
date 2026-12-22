@@ -23,7 +23,7 @@ import { useCompletionNotice } from '@/composables/useCompletionNotice'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useJourney } from '@/composables/useJourney'
 import { useJobFocus } from '@/components/job/useJobFocus'
-import { isInProgress } from '@/utils/analysisStatus'
+import { changingFields, isInProgress, isMakingFlows } from '@/utils/analysisStatus'
 import { journeyAction } from '@/utils/journeyNext'
 import { legacyRoomTarget } from '@/utils/codeLink'
 import { stageOfNext } from '@/components/analysis/flow/flowStages'
@@ -199,8 +199,10 @@ export function provideAnalysisRoom() {
     try {
       const list = await fetchFlowUnits(id, { signal: req.signal })
       if (!req.isCurrent()) return false
+      const wasMaking = isMakingFlows(flowList.value)
       flowList.value = list
       flowListFailed.value = false
+      if (wasMaking && !isMakingFlows(list)) refreshCounts()
       if (['PENDING', 'RUNNING'].includes(list.status)) {
         const run = await fetchFullRun(id).catch(() => null)
         if (!req.isCurrent()) return false
@@ -208,7 +210,7 @@ export function provideAnalysisRoom() {
         return true
       }
       // FR-1d AC48: 만드는 중인 선택 단원이 있으면 끝날 때까지 목록을 다시 불러 방을 오가도 새 단원이 보인다
-      return (list.units ?? []).some((u) => u.status === 'PENDING')
+      return isMakingFlows(list)
     } catch {
       if (!req.isCurrent()) return false
       if (flowPicking.value) return true
@@ -330,12 +332,7 @@ export function provideAnalysisRoom() {
     try {
       const result = await fetchAnalysis(currentId, { signal: request.signal })
       if (!request.isCurrent() || analysis.value?.id !== result.id) return
-      analysis.value = {
-        ...analysis.value,
-        fileCount: result.fileCount,
-        explainedFileCount: result.explainedFileCount,
-        liteMode: result.liteMode,
-      }
+      analysis.value = { ...analysis.value, ...changingFields(result) }
     } catch {
       // 다시 불러오지 못하면 이전 값을 그대로 둔다
     }

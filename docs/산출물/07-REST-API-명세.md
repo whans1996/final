@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 263개 · 스키마 450개
+> WayCode API v1 · 엔드포인트 263개 · 스키마 451개
 
 ## 공통 규칙
 
@@ -2650,7 +2650,7 @@ PENDING·RUNNING 작업을 CANCELED로 바꾼다. 이미 만든 단위는 남고
 
 **실무 수준으로 고쳐 보기 과제** · 권한: 로그인
 
-선정 파일 원문을 규칙으로 훑어 고쳐 볼 곳을 최대 3개 준다(비밀값 하드코딩, 빈 catch, 필드 주입 @Autowired, System.out·printStackTrace, console.log, SELECT * 순). 규칙마다 하나가 원칙이고 2개가 안 되면 같은 규칙의 다른 곳으로 채운다. 테스트 파일은 보지 않는다. 비밀값은 돌려주지 않고 줄 번호만 준다. AI를 쓰지 않는다.
+선정 파일 원문을 규칙으로 훑어 고쳐 볼 곳을 최대 3개 준다(비밀값 하드코딩, MyBatis ${}, 빈 catch, 같은 클래스의 @Transactional 호출, 필드 주입 @Autowired, 확인 없는 테스트, System.out·printStackTrace, console.log, SELECT * 순). 규칙마다 하나가 원칙이고 2개가 안 되면 같은 규칙의 다른 곳으로 채운다. 테스트 파일은 확인 없는 테스트 규칙만 보고, 선정 밖 테스트 파일은 주인에게만 알린다. 비밀값은 돌려주지 않고 줄 번호만 준다. AI를 쓰지 않는다.
 
 **파라미터**
 
@@ -6110,6 +6110,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `sourceSubdir` | string · null 가능 | 선택 | 분석한 하위 폴더 (WP-4 D2). 전체면 null | `backend` |
 | `sourceType` | string: URL · ZIP | 필수 | 입력 종류 | `ZIP` |
 | `sourceUrl` | string · null 가능 | 선택 | 저장소 주소(정규화). ZIP 분석이면 null (F-05b AC12) | `https://github.com/octo/todo-app` |
+| `stackDepths` | [StackDepth](#stackdepth)[] | 필수 | 스택마다 어디까지 읽었는지 (AS-1 AC1). 깊은 순. 찾은 API와 요청 흐름이 지나간 파일로 계산한다. 개요가 없으면 빈 목록 | - |
 | `stackSummary` | string · null 가능 | 선택 | 감지한 스택 (WP-4 D3). 프롬프트 첫 줄에 쓴다. 선별 전·이전 분석이면 null | `Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트` |
 | `status` | string: QUEUED · FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `DONE` |
 | `title` | string · null 가능 | 선택 | 제목 | `todo-app` |
@@ -6143,6 +6144,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `selected` | boolean | 필수 | 분석 때 설명 대상으로 선별됨 (F-26a). false면 인덱스에만 있는 파일 (F-28b) | `true` |
 | `summary` | string · null 가능 | 선택 | 파일 설명. 설명을 만들지 못했으면 null | - |
 | `truncated` | boolean | 필수 | AI가 앞부분만 읽고 설명했는지 (WP-4 C3). 선별 파일의 원문이 파일당 프롬프트 상한(6,000자)보다 길면 true. 선별 밖 파일은 항상 false | `false` |
+| `unverifiedNames` | string[] | 필수 | 설명(다른 수준 포함)의 백틱 이름 가운데 프로젝트 코드에서 찾지 못한 것 (TR-1 AC7). 화면은 "추정"을 붙인다. 없으면 빈 배열 | - |
 | `whyThisWay` | string · null 가능 | 선택 | 왜 이렇게 썼나 (수준별 난이도, F-27b). 설명을 만들지 못했거나 근거가 없거나 V21 이전 분석이면 null | `쓰기와 읽기를 서로 다른 서비스로 나눠 조회 쪽은 화면에 맞는 형태를 MyBatis로 바로 만들고, 쓰기 쪽은 도메인 규칙에 집중하게 했습니다.` |
 
 ### AnalysisFileSummaryResponse
@@ -10297,6 +10299,17 @@ NCS 능력단위 요약
 | `goal` | integer(int32) | 선택 | 목표 (최대 3) | `3` |
 | `questions` | integer(int32) | 선택 | 지금 묶음의 면접 질문 수 (없으면 0) | `10` |
 
+### StackDepth
+
+스택별 읽은 깊이
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `depth` | string: FLOW · ROUTE · STRUCTURE · NOT_READ | 필수 | FLOW 요청 흐름이 이 파일들을 지나감, ROUTE API까지 찾음, STRUCTURE 파일 구조만 읽음, NOT_READ 지원하지 않아 읽지 않음 | `FLOW` |
+| `files` | integer(int32) | 필수 | 파일 수 (설정·테스트 파일 제외) | `24` |
+| `name` | string | 필수 | 언어·형식 이름 | `Java` |
+| `reached` | integer(int32) | 필수 | 그 깊이까지 닿은 파일 수. STRUCTURE면 files와 같고 NOT_READ면 0 | `8` |
+
 ### StarView
 
 STAR 뼈대. 행동·결과는 직접 쓴다
@@ -10390,7 +10403,7 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `fileId` | integer(int64) | 필수 | 근거 파일 ID (analysis_files.id, 선정 파일) | `101` |
 | `fixHint` | string | 필수 | 어떻게 고치는지 힌트 | `필드를 private final로 바꾸고 생성자 매개변수로 받아 보세요.` |
 | `path` | string | 필수 | 근거 파일 경로 | `src/main/java/com/example/todo/TodoController.java` |
-| `rule` | string: HARDCODED_SECRET · EMPTY_CATCH · FIELD_INJECTION · SYSTEM_OUT · CONSOLE_LOG · SELECT_STAR | 필수 | 규칙 | `FIELD_INJECTION` |
+| `rule` | string: HARDCODED_SECRET · MYBATIS_RAW_PARAM · EMPTY_CATCH · TRANSACTIONAL_SELF_CALL · FIELD_INJECTION · TEST_WITHOUT_ASSERT · SYSTEM_OUT · CONSOLE_LOG · SELECT_STAR | 필수 | 규칙 | `FIELD_INJECTION` |
 | `startLine` | integer(int32) | 필수 | 근거 시작 줄 (1부터) | `12` |
 | `title` | string | 필수 | 과제 제목 | `필드 주입을 생성자 주입으로 바꿔 보기` |
 | `why` | string | 필수 | 왜 고치는지 (입문자용 한 문장) | `필드에 @Autowired를 붙이면 테스트에서 가짜 객체를 넣기 어려워요.` |

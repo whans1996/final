@@ -85,6 +85,11 @@ public interface QuizMapper {
     /** 그 퀴즈 문항이 다루는 검수 중(DRAFT) 카드 id (L-1c AC6). */
     List<Long> findDraftConceptIds(@Param("quizId") long quizId);
 
+    /** TR-1 AC6: 흐름 문항들의 단계 파일에 연결된 카드 (숨긴 연결·숨김 카드 제외). questionIds가 비면 부르지 않는다. */
+    List<FlowStepConcept> findFlowStepConcepts(
+            @Param("analysisId") long analysisId,
+            @Param("questionIds") Collection<Long> questionIds);
+
     /** 내 가장 최근 풀이 ({@code created_at}, 같으면 id가 큰 것). */
     Optional<QuizAttempt> findLastAttempt(
             @Param("quizId") long quizId, @Param("userId") long userId);
@@ -130,4 +135,12 @@ public interface QuizMapper {
             @Param("conceptIds") Collection<Long> conceptIds,
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to);
+
+    /** TR-1 AC6: [from, to)에 그 회원이 틀린 흐름 문항 (숨긴 문항 제외). */
+    List<WrongFlowQuestion> findFlowQuestionsAnsweredWrong(
+            @Param("userId") long userId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
+
+    record WrongFlowQuestion(long analysisId, long questionId) {}
 }
