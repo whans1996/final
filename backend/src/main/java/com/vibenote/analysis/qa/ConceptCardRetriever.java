@@ -7,13 +7,18 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
  * 코드 조각 밖의 RAG 근거 (FR-1c AC29·AC30, 결정 10): 이 분석에 연결된 개념 카드(최대 {@value #MAX_CARDS}장)와 그 NCS 능력단위,
  * 질문한 회원 본인의 학습 기록(틀린 문항·설명 통과 흐름·수준). 카드는 질문 낱말이 이름·요약에 걸린 수로 고르고, 서랍에 연 카드는 맨 앞에 둔다. LLM을 부르지
  * 않는다.
+ *
+ * <p>AC40 (이슈 586): 임베딩을 쓸 수 있으면 질문과 카드 글의 유사도({@link CardEmbeddingRanker})로 다시 줄 세워, 낱말이 안 겹쳐도 뜻이
+ * 가까운 카드를 고른다. mock·키 없음·실패면 낱말 점수만 쓴다 (결정적). 임베딩을 부르므로 트랜잭션 밖에서 부른다.
  */
 @Component
 public class ConceptCardRetriever {
@@ -24,10 +29,18 @@ public class ConceptCardRetriever {
 
     private final CodeQuestionMapper mapper;
     private final UserService userService;
+    private final CardEmbeddingRanker ranker;
+    private final double minSimilarity;
 
-    public ConceptCardRetriever(CodeQuestionMapper mapper, UserService userService) {
+    public ConceptCardRetriever(
+            CodeQuestionMapper mapper,
+            UserService userService,
+            CardEmbeddingRanker ranker,
+            @Value("${qa.card-min-similarity:0.65}") double minSimilarity) {
         this.mapper = mapper;
         this.userService = userService;
+        this.ranker = ranker;
+        this.minSimilarity = minSimilarity;
     }
 
     /** 프롬프트와 출처에 쓸 지식. 카드·기록이 없으면 빈 목록과 null 요약. */
@@ -45,7 +58,14 @@ public class ConceptCardRetriever {
     }
 
     Knowledge find(long analysisId, long userId, String question, Long conceptId) {
-        List<QaCard> cards = pick(mapper.findCards(analysisId, conceptId), question, conceptId);
+        List<QaCard> candidates = mapper.findCards(analysisId, conceptId);
+        // 서랍에 연 카드는 유사도와 상관없이 맨 앞이라 임베딩하지 않는다 (AC40)
+        List<QaCard> rankable =
+                candidates.stream()
+                        .filter(c -> c.id() != null && !c.id().equals(conceptId))
+                        .toList();
+        Map<Long, Double> similarity = ranker.similarities(question, rankable, userId, analysisId);
+        List<QaCard> cards = pick(candidates, question, conceptId, similarity, minSimilarity);
         Set<String> ncs = new LinkedHashSet<>();
         for (QaCard card : cards) {
             if (card.ncsNames() == null) continue;
@@ -62,13 +82,28 @@ public class ConceptCardRetriever {
 
     /** 서랍에 연 카드 먼저, 나머지는 질문 낱말이 이름(3점)·요약(1점)에 걸린 점수 순. 0점은 버린다. */
     static List<QaCard> pick(List<QaCard> candidates, String question, Long conceptId) {
+        return pick(candidates, question, conceptId, Map.of(), 1);
+    }
+
+    /**
+     * AC40: 유사도가 있으면 서랍에 연 카드 먼저, 나머지는 유사도 높은 순(같거나 없으면 낱말 점수 순). 낱말 점수가 0이어도 유사도가 {@code
+     * minSimilarity} 이상이면 고르고, 낱말이 걸린 카드는 유사도가 낮아도 남긴다. 유사도가 비어 있으면 낱말 점수만 본다.
+     *
+     * @param similarity 카드 id → 질문과의 유사도 ({@link CardEmbeddingRanker#similarities}, 없는 카드는 낱말 점수만)
+     */
+    static List<QaCard> pick(
+            List<QaCard> candidates,
+            String question,
+            Long conceptId,
+            Map<Long, Double> similarity,
+            double minSimilarity) {
         Set<String> terms = ChunkRetriever.terms(question, null);
         String raw = question == null ? "" : question.toLowerCase(Locale.ROOT);
-        record Scored(QaCard card, int score) {}
+        record Scored(QaCard card, boolean opened, double similarity, int score) {}
         List<Scored> scored = new ArrayList<>();
         for (QaCard card : candidates) {
             if (card.id() != null && card.id().equals(conceptId)) {
-                scored.add(new Scored(card, Integer.MAX_VALUE));
+                scored.add(new Scored(card, true, 0, 0));
                 continue;
             }
             String name = card.name() == null ? "" : card.name().toLowerCase(Locale.ROOT);
@@ -78,10 +113,19 @@ public class ConceptCardRetriever {
                 if (name.contains(term)) score += 3;
                 else if (summary.contains(term)) score += 1;
             }
-            if (score > 0) scored.add(new Scored(card, score));
+            Double close = card.id() == null ? null : similarity.get(card.id());
+            if (score > 0 || (close != null && close >= minSimilarity)) {
+                // 유사도를 모르는 카드(이번에 임베딩하지 못함)는 유사도를 아는 카드 뒤에 낱말 점수 순으로
+                scored.add(new Scored(card, false, close == null ? -1 : close, score));
+            }
         }
         return scored.stream()
-                .sorted(Comparator.comparingInt(Scored::score).reversed())
+                .sorted(
+                        Comparator.comparing(Scored::opened)
+                                .reversed()
+                                .thenComparing(
+                                        Comparator.comparingDouble(Scored::similarity).reversed())
+                                .thenComparing(Comparator.comparingInt(Scored::score).reversed()))
                 .limit(MAX_CARDS)
                 .map(Scored::card)
                 .toList();

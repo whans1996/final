@@ -325,7 +325,7 @@ drawerContext = {
 |---|---|---|
 | FR-1a | `router/__tests__/analysisRooms.spec.js`(별칭 표), 방 View 컴포넌트 테스트, `scripts/demo.mjs --ci` | Vitest·E2E 스모크 |
 | FR-1b | `OnboardingControllerTest`, `FlowUnitControllerTest`(공개 샘플), `views/onboarding/__tests__`, `CoachMark.spec.js` | MockMvc·Vitest |
-| FR-1c | `CodeQuestionContextTest`(AC28)·`CodeQuestionKnowledgeTest`(AC29~31·33·34·38), `qa/CoachAnswerGuardTest`(AC34), `LlmSchemasTest`·`MockLlmClientTest`·`PromptTemplatesTest`(AC27·39), `CodeQaPanel.spec.js`(AC29·33·35~37) | MockMvc·단위·Vitest. 카드 고르기는 `ConceptCardRetrieverTest` 대신 통합 테스트(실제 DB의 카드·연결·NCS)로 본다 |
+| FR-1c | `CodeQuestionContextTest`(AC28)·`CodeQuestionKnowledgeTest`(AC29~31·33·34·38), `qa/CoachAnswerGuardTest`(AC34), `qa/CardEmbeddingRankTest`(AC40), `LlmSchemasTest`·`MockLlmClientTest`·`PromptTemplatesTest`(AC27·39), `CodeQaPanel.spec.js`(AC29·33·35~37) | MockMvc·단위·Vitest. 카드 고르기는 `ConceptCardRetrieverTest` 대신 통합 테스트(실제 DB의 카드·연결·NCS)로 본다 |
 | FR-1d | `FlowUnitCustomControllerTest`, `useReducedMotion.spec.js`, 배우기 방 컴포넌트 테스트 | MockMvc·Vitest |
 | FR-1e | `InterviewMatchServiceTest`, `TranscriptionControllerTest`(mock·크기·형식·한도), `VoiceAnswerRecorder.spec.js`(MediaRecorder 가짜) | MockMvc·단위·Vitest |
 | FR-1f | `CoverLetterInterviewTest`, `NewsCollectorTest`(가짜 HTTP), `JobFocusTest` | MockMvc·단위 |
@@ -360,6 +360,7 @@ drawerContext = {
   - 서랍 맥락(0.2절)의 `nodeId`(`?node=`)·`quizQuestionId`(`?question=`)는 FR-1a가 읽기만 하고, 그 쿼리를 다는 쪽은 지도 노드를 고르는 화면(FR-1d 이후)과 배우기 방 문항(FR-1d)이다. 그 전에는 null이다.
 - 12-22 FR-1c Codex 리뷰 반영(PR #593): 코치는 질문이 코드와 안 맞아도("힌트 주세요") 답하도록 푸는 문항의 근거를 고정 후보로 넣는다(흐름 확인 문항은 그 단계 줄, 아니면 근거 인용 줄 앞뒤 5줄). 코드형 문항(CODE_BLANK·PREDICT_NEXT)은 문제에 보이는 코드도 코치 프롬프트에 넣는다(정답·해설은 계속 뺀다). 카드 출처는 분석 연결 카드도 공개(PUBLISHED)만(공개 전 카드는 링크·메모·복습이 404). "카드로 저장"은 같은 카드 메모의 읽기·붙이기·저장을 화면 안 모든 답 사이에서 차례로 한다.
 - 12-22 FR-1c Codex 재리뷰 반영(PR #593): 응답 검사의 정답 번호는 보기 번호만 본다 — "3번 줄"·"3번 라인"·"3번 단계"·"3번~7번 줄"·"줄 3번" 같은 코드 위치 안내는 정답 번호와 같아도 통과시킨다(코치 프롬프트가 파일·줄 힌트를 요구한다). 묻기 패널의 파일은 붙인 파일·줄(`fileId`)과 맥락(`context.fileId`) 두 길로 오므로, 맥락 파일 칩이나 붙인 줄 칩 어느 쪽 ✕를 눌러도 같은 파일이면 둘 다 보내지 않는다. 뺀 칩은 묶음(파일·노드·흐름·문항·카드)마다 따로 기억해 그 값이나 방이 바뀔 때만 다시 붙이고, 파일은 주소에서 줄만 지워져도 뺀 채로 두다가 줄을 새로 고르거나 다른 파일을 고르면 다시 붙인다.
+- 12-22 FR-1c AC40 구현(이슈 586, PR #593에 함께): 카드 글(이름 + 요약 + NCS 이름) 벡터는 `code_chunk_embeddings`에 글 해시 + 모델로 저장해 다시 쓴다(새 테이블 없음, 카드 글이 바뀌면 다시 임베딩, 한 질문에 새 카드 50장까지). 서랍에 연 카드는 맨 앞, 나머지는 유사도 순. 낱말이 안 겹쳐도 유사도 `qa.card-min-similarity`(0.65) 이상이면 고르고, 낱말이 걸린 카드는 남긴다. mock·키 없음·실패면 낱말 점수만 (`CardEmbeddingRanker`, `CardEmbeddingRankTest`).
 - 12-21 FR-1g 구현 해석: 주 지표 n은 통과한 흐름 단원을 한 번씩, 지운 분석의 단원은 빼고 지운 설명은 센다. 목표는 5 → 10 → 다음 10의 배수. 첫 여정 "첫 설명 통과" 칸은 지운 분석·다시 만든 단원도 센다(한 번 채운 칸이 다시 비지 않게, 이슈 466 원칙). "다 채우면 접힌다"는 체크리스트를 그리지 않는 것으로 했다. 지도 칸은 DB 없이 브라우저에 회원별로(`utils/firstJourney.js` `markMapSeen`, 부르는 곳은 FR-1a #580). 단원을 다시 만들면 n이 줄어드는 문제는 #581. 복습 유지율은 복습 화면 4버튼 평가 중 "다시"가 아닌 비율(체크만 한 완료와 퀴즈 정답 자동 완료(`review_counted = FALSE`)는 뺀다, PR #588 Codex).
 - 12-22 FR-1d 구현 중 정함 (spec 범위 안의 세부, PR #592. 후속 #591 AC50·AC52 [나중]·#580 지도 방 markMapSeen):
   - 모션 끄기(AC43): `useReducedMotion()`이 OS·설정·`?motion=off` 셋 중 하나라도 켜지면 참. 설정은 앱 전체가 함께 보는 값이라 설정 화면에서 바꾸면 열린 화면도 바로 따른다. CSS 움직임(`hl-sweep` 등)은 `<html class="vn-motion-off">`로 OS 동작 줄이기처럼 끝 상태다 (`?motion=off`는 JS 분기만, CSS 클래스는 설정만).

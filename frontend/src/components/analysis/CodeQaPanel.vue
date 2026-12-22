@@ -492,13 +492,16 @@ async function loadContextPath() {
     // 경로를 못 읽어도 맥락은 보낸다
   }
 }
-// 맥락 내용이 바뀌면 값이 달라진 묶음만 다시 붙인다 (다른 파일로 갔다가 돌아오면 그 파일 칩도 다시 붙는다).
+// 맥락 내용이 바뀌면 값이 달라진 묶음만 다시 붙인다 (다른 파일·다른 줄을 고르면 그 파일 칩도 다시 붙는다).
 // 서랍이 같은 내용의 맥락 객체를 새로 만들어 넘기면 ✕로 뺀 칩은 그대로다 (리뷰)
 watch(
   () => JSON.stringify(props.context ?? null),
   () => {
+    // 빠진 채로 남는 묶음은 지금 값으로 다시 적는다: 파일을 뺀 뒤 주소에서 줄만 지워졌다가 같은 줄을 다시 고르면 다시 붙는다
     removed.value = Object.fromEntries(
-      Object.entries(removed.value).filter(([key]) => isRemoved(key)),
+      Object.entries(removed.value)
+        .filter(([key]) => isRemoved(key))
+        .map(([key]) => [key, chipSnapshot(key, props.context)]),
     )
     loadContextPath()
   },

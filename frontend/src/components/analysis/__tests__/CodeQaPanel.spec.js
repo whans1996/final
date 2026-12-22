@@ -793,6 +793,19 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     await flushPromises()
     expect(wrapper.find('[data-context-chip="file"]').text()).toContain('AuthService.java:L5-L9')
     expect(wrapper.find('[data-context-chip="node"]').exists()).toBe(false)
+
+    // 다시 빼고 줄이 지워진 뒤 처음과 같은 줄(42-60)을 다시 골라도 붙는다 (새로 고른 것)
+    await wrapper.find('[data-action="clear-context-file"]').trigger('click')
+    await wrapper.setProps({
+      context: { room: 'MAP', fileId: 9, startLine: null, endLine: null, nodeId: 'module:auth' },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+    await wrapper.setProps({
+      context: { room: 'MAP', fileId: 9, startLine: 42, endLine: 60, nodeId: 'module:auth' },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').text()).toContain('AuthService.java:L42-L60')
   })
 
   it('FR-1c AC37 붙인 줄 범위 칩의 ✕를 누르면 맥락의 같은 파일도 보내지 않는다 (Codex)', async () => {
