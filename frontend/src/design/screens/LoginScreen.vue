@@ -16,25 +16,7 @@
         line-height: 1.55;
       "
     >
-      <div class="q" aria-hidden="true" style="position: relative; overflow: hidden">
-        <svg
-          viewBox="0 0 600 900"
-          width="100%"
-          height="100%"
-          preserveAspectRatio="xMaxYMid slice"
-          fill="none"
-          stroke-width="62"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          style="position: absolute; inset: 0"
-        >
-          <path
-            d="M150 330C150 210 220 150 330 150C430 150 500 220 500 320C500 420 420 450 370 486C330 512 320 540 320 570"
-            stroke="#1F46F0"
-          ></path>
-          <path d="M320 690Q320 760 390 760H660" stroke="#FF5C1A"></path>
-        </svg>
-      </div>
+      <DcAuthSide />
       <form
         @submit="d.go($event)"
         novalidate
@@ -94,6 +76,7 @@ import { redirectTarget } from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import { validateLogin } from '@/utils/authValidation'
 import { welcomeRoute } from '@/views/onboarding/welcomeRoute'
+import DcAuthSide from '../chrome/DcAuthSide.vue'
 import { L } from '../links'
 import '../design.css'
 

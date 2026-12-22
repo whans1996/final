@@ -305,7 +305,7 @@ const d = computed(() => {
       st: running(a) ? `분석 중 ${a.progress ?? 0}%` : state(a),
       run: running(a),
       w: a.progress ?? 0,
-      er: a.status === 'FAILED' ? '분석하지 못했어요. 횟수에서 빼지 않았어요.' : '',
+      er: a.status === 'FAILED' ? '분석이 끝까지 가지 못했어요.' : '',
       b: running(a) ? '진행 보기' : a.status === 'FAILED' ? '까닭 보기' : '열기',
       rt: routeRows(flows.value[a.id] ?? []),
       bg: COLOR[state(a)][0],
