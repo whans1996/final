@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { installNavigation, scrollBehavior } from './navigation'
-import LandingView from '@/views/landing/LandingView.vue'
+import LandingView from '@/design/screens/LandingScreen.vue'
 import adminRoutes from './routes/admin'
 import analysisRoutes from './routes/analysis'
 import authRoutes from './routes/auth'

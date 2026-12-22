@@ -1,0 +1,326 @@
+<template>
+  <DcShell current="projects" tab="분석요청">
+    <div class="pg">
+      <h1>{{ d.title }}</h1>
+      <form
+        @submit="d.go($event)"
+        class="cols"
+        style="
+          flex: 1;
+          display: grid;
+          grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+          gap: 20px;
+        "
+      >
+        <section class="w c" style="gap: 18px">
+          <div
+            role="group"
+            aria-label="코드 가져오기"
+            style="
+              display: grid;
+              grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+              gap: 10px;
+            "
+          >
+            <template v-for="(g, gIndex) in d.src" :key="gIndex"
+              ><button
+                type="button"
+                @click="g.go($event)"
+                :aria-pressed="g.on"
+                :style="`border:4px solid ${g.bd};border-radius:24px;background:${g.bk};min-height:76px;padding:12px 20px;text-align:left;line-height:1.4`"
+              >
+                <strong style="font-size: 19px">{{ g.t }}</strong
+                ><br /><span class="s">{{ g.s }}</span>
+              </button></template
+            >
+          </div>
+          <template v-if="d.zip"
+            ><div>
+              <label
+                for="zf"
+                class="fz"
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 16px;
+                  border: 3px dashed #8fa5ad;
+                  border-radius: 24px;
+                  padding: 16px 20px;
+                  cursor: pointer;
+                "
+                ><span class="b" aria-hidden="true">파일 고르기</span
+                ><span class="g" style="font-weight: 700">{{ d.fn }}</span></label
+              ><input
+                id="zf"
+                type="file"
+                accept=".zip"
+                @change="d.onZip($event)"
+                class="sr"
+              /></div></template
+          ><template v-if="d.url"
+            ><div class="c" style="gap: 8px">
+              <label for="repo" style="font-weight: 700">저장소 주소</label
+              ><input
+                id="repo"
+                class="in"
+                :value="d.u"
+                :readonly="d.locked"
+                @input="d.onU($event)"
+                :aria-invalid="d.bad"
+                placeholder="https://github.com/사용자/저장소"
+              />
+              <div class="r" style="gap: 8px">
+                <div class="g">
+                  <label class="sr" for="br">브랜치</label
+                  ><input
+                    id="br"
+                    class="in"
+                    :value="d.b"
+                    @input="d.onB($event)"
+                    placeholder="브랜치 (비우면 기본)"
+                    style="height: 52px; font-size: 16px"
+                  />
+                </div>
+                <div class="g">
+                  <label class="sr" for="fd">폴더</label
+                  ><input
+                    id="fd"
+                    class="in"
+                    :value="d.d"
+                    @input="d.onD($event)"
+                    placeholder="폴더 (비우면 전체)"
+                    style="height: 52px; font-size: 16px"
+                  />
+                </div>
+              </div></div
+          ></template>
+          <div aria-live="polite">
+            <template v-if="d.bad"
+              ><p class="er">{{ d.er }}</p></template
+            >
+          </div>
+          <h2>설명 수준</h2>
+          <div
+            role="group"
+            aria-label="설명 수준"
+            style="
+              display: grid;
+              grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+              gap: 10px;
+            "
+          >
+            <template v-for="(g, gIndex) in d.lvs" :key="gIndex"
+              ><button
+                type="button"
+                @click="g.go($event)"
+                :aria-pressed="g.on"
+                :style="`border:4px solid ${g.bd};border-radius:24px;background:${g.bk};min-height:76px;padding:12px 20px;text-align:left;line-height:1.4`"
+              >
+                <strong style="font-size: 19px">{{ g.t }}</strong
+                ><br /><span class="s">{{ g.s }}</span>
+              </button></template
+            >
+          </div>
+          <div class="r" style="margin-top: auto">
+            <label for="fo" style="font-weight: 700">중점</label
+            ><select id="fo" class="sel" style="background: #edf2f1" @change="d.onFocus($event)">
+              <option v-for="f in d.focuses" :key="f" :value="f" :selected="f === d.focus">
+                {{ f }}
+              </option></select
+            ><label class="ck"
+              ><input type="checkbox" :checked="d.af" @change="d.onAf($event)" />모든 파일 해설
+              만들기</label
+            >
+          </div>
+        </section>
+        <section class="d c">
+          <h2>요청 전에 확인</h2>
+          <p>
+            내 코드는 비밀값을 가린 뒤 OpenAI로 보내 설명을 만들어요. 비공개이거나 민감한 코드는
+            올리지 마세요.
+          </p>
+          <RouterLink :to="L['Terms']" style="font-weight: 700; text-underline-offset: 4px"
+            >어디로 무엇이 가나요</RouterLink
+          ><label class="ck" style="margin-top: auto; align-items: flex-start"
+            ><input type="checkbox" :checked="d.ok" @change="d.onOk($event)" />위 내용을 확인했고
+            코드 전송에 동의합니다.</label
+          ><button class="b or big" :disabled="d.no">
+            분석 요청<svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="flex: none"
+            >
+              <path d="M4 12H20M14 6l6 6-6 6"></path>
+            </svg>
+          </button>
+          <p class="s">{{ d.leftText }}</p>
+        </section>
+      </form>
+    </div>
+  </DcShell>
+</template>
+
+<script setup>
+// SC-05 분석 요청 (UX-16 시안 12-23 Analyze). 접수 규칙(F-05a·b, WP-4)은 그대로.
+// ?projectId= 는 그 프로젝트의 새 버전, ?sourceUrl= 은 주소 채우기.
+import { computed, reactive, ref } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { createAnalysis } from '@/api/analyses'
+import { errorDetails, errorMessage } from '@/api/http'
+import { fetchProject } from '@/api/projects'
+import { useAiUsageStore } from '@/stores/aiUsage'
+import { useAuthStore } from '@/stores/auth'
+import { LEVELS } from '@/utils/authValidation'
+import { isRepositoryUrl } from '@/utils/repositoryUrl'
+import DcShell from '../chrome/DcShell.vue'
+import { L } from '../links'
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024
+const FOCUSES = ['전체 구조', '보안과 인증', '데이터 접근', '화면과 상태']
+const LEVEL_NOTES = {
+  BEGINNER: '용어부터 풀어서',
+  JUNIOR: '왜 그렇게 짰는지까지',
+  SENIOR: '선택과 대안까지',
+}
+
+const auth = useAuthStore()
+const aiUsage = useAiUsageStore()
+const route = useRoute()
+const router = useRouter()
+
+const form = reactive({
+  zip: false,
+  file: null,
+  url: '',
+  branch: '',
+  subdir: '',
+  level: auth.level,
+  focus: FOCUSES[0],
+  full: true,
+  consent: false,
+})
+const error = ref('')
+const submitting = ref(false)
+const project = ref(null)
+
+aiUsage.refresh()
+
+const query = route.query
+if (typeof query.sourceUrl === 'string' && query.sourceUrl.startsWith('http')) {
+  form.url = query.sourceUrl
+}
+if (query.projectId != null) {
+  fetchProject(Number(query.projectId))
+    .then((p) => {
+      project.value = p
+      form.zip = p.sourceType !== 'URL'
+      form.url = p.sourceUrl ?? ''
+      form.branch = p.sourceRef ?? ''
+      form.subdir = p.sourceSubdir ?? ''
+    })
+    .catch((e) => (error.value = errorMessage(e)))
+}
+
+const locked = computed(() => !!project.value)
+const usage = computed(() => aiUsage.item('ANALYSIS'))
+const blocked = computed(() => aiUsage.isBlocked('ANALYSIS'))
+
+async function go(event) {
+  event.preventDefault()
+  if (!form.consent || blocked.value || submitting.value) return
+  if (form.zip) {
+    if (!form.file || !/\.zip$/i.test(form.file.name))
+      return (error.value = 'ZIP 파일을 골라 주세요.')
+    if (form.file.size > MAX_FILE_BYTES)
+      return (error.value = '10MB 이하의 ZIP 파일만 올릴 수 있어요.')
+  } else if (!locked.value && !isRepositoryUrl(form.url.trim())) {
+    return (error.value = '저장소 주소를 확인해 주세요. 예: https://github.com/사용자/저장소')
+  }
+  error.value = ''
+  submitting.value = true
+  try {
+    const payload = form.zip
+      ? { file: form.file, level: form.level, consent: true }
+      : { sourceUrl: form.url.trim(), level: form.level, consent: true }
+    payload.fullAnalysis = form.full
+    if (locked.value) payload.projectId = project.value.id
+    if (!form.zip) {
+      if (form.branch.trim()) payload.branch = form.branch.trim()
+      if (form.subdir.trim()) payload.subdir = form.subdir.trim()
+    }
+    if (form.focus !== FOCUSES[0]) payload.focus = form.focus
+    const { analysisId } = await createAnalysis(payload, {})
+    aiUsage.refresh()
+    await router.push({ name: 'analysis-overview', params: { id: analysisId } })
+  } catch (e) {
+    error.value = Object.values(errorDetails(e))[0] ?? errorMessage(e)
+    aiUsage.refresh()
+  } finally {
+    submitting.value = false
+  }
+}
+
+const choice = (on) => ({ on, bd: on ? '#10262E' : 'transparent', bk: on ? '#fff' : '#EDF2F1' })
+
+const d = computed(() => ({
+  title: project.value ? `${project.value.name}의 새 버전을 분석해요` : '분석할 코드를 골라 주세요',
+  go,
+  src: [
+    { t: 'GitHub 주소', s: '공개 저장소를 바로 읽어요', zip: false },
+    { t: 'ZIP 파일', s: '10MB까지 올릴 수 있어요', zip: true },
+  ].map((g) => ({
+    ...g,
+    ...choice(form.zip === g.zip),
+    go: () => {
+      if (locked.value) return
+      form.zip = g.zip
+      error.value = ''
+    },
+  })),
+  zip: form.zip,
+  url: !form.zip,
+  fn: form.file?.name ?? 'ZIP 파일을 고르세요',
+  onZip: (event) => {
+    form.file = event.target.files?.[0] ?? null
+    error.value = ''
+  },
+  u: form.url,
+  b: form.branch,
+  d: form.subdir,
+  locked: locked.value,
+  onU: (event) => {
+    form.url = event.target.value
+    error.value = ''
+  },
+  onB: (event) => (form.branch = event.target.value),
+  onD: (event) => (form.subdir = event.target.value),
+  bad: !!error.value,
+  er: error.value,
+  lvs: LEVELS.map((g) => ({
+    t: g.label,
+    s: LEVEL_NOTES[g.value] ?? '',
+    ...choice(form.level === g.value),
+    go: () => (form.level = g.value),
+  })),
+  focuses: FOCUSES,
+  focus: form.focus,
+  onFocus: (event) => (form.focus = event.target.value),
+  af: form.full,
+  onAf: (event) => (form.full = event.target.checked),
+  ok: form.consent,
+  onOk: (event) => (form.consent = event.target.checked),
+  no: !form.consent || blocked.value || submitting.value,
+  leftText: blocked.value
+    ? '오늘 분석 횟수를 모두 썼어요. 자정에 다시 열려요.'
+    : usage.value
+      ? `오늘 분석 ${usage.value.remaining}회 남음. 실패하거나 서버 오류면 차감하지 않아요.`
+      : '실패하거나 서버 오류면 횟수를 차감하지 않아요.',
+}))
+</script>

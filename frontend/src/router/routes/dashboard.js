@@ -4,10 +4,11 @@ export default [
     // SC-04 대시보드: 오늘 복습·맞춤 추천·최근 분석. 로그인·가입 후 기본 이동 화면 (redirectTarget)
     path: '/dashboard',
     name: 'dashboard',
-    component: () => import('@/views/dashboard/DashboardView.vue'),
+    component: () => import('@/design/screens/TodayScreen.vue'),
     meta: {
-      title: '오늘',
+      title: '대시보드',
       requiresAuth: true,
+      layout: 'bare',
       nav: {
         label: '오늘',
         order: 1,

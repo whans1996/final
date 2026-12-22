@@ -1,0 +1,329 @@
+<template>
+  <RunScreen
+    v-if="d.running"
+    :analysis-id="d.id"
+    :status="d.status"
+    :analysis="d.analysis"
+    @cancelled="d.cancelled"
+  />
+  <DcShell v-else current="projects" tab="내프로젝트">
+    <div v-if="d.wait" class="pg">
+      <p class="mu" role="status">{{ d.wait }}</p>
+    </div>
+    <div v-else class="pg">
+      <div class="r" style="align-items: flex-start">
+        <div class="g" style="flex: 1 1 420px">
+          <h1 aria-live="polite" style="font-size: clamp(30px, 3.6vw, 52px)">{{ d.ov }}</h1>
+          <p class="r" style="margin-top: 14px; gap: 8px">
+            <span class="ai">AI 설명</span
+            ><span v-for="x in d.stack" :key="x" class="t" style="background: #fff">{{ x }}</span>
+          </p>
+        </div>
+        <div
+          role="group"
+          aria-label="설명 수준"
+          style="
+            display: inline-flex;
+            gap: 4px;
+            background: #fff;
+            border-radius: 26px;
+            padding: 4px;
+            width: fit-content;
+            max-width: 100%;
+            overflow-x: auto;
+            flex: none;
+          "
+          data-scroll
+        >
+          <template v-for="(g, gIndex) in d.segs" :key="gIndex"
+            ><button
+              type="button"
+              @click="g.go($event)"
+              :aria-pressed="g.on"
+              :style="`border:0;border-radius:22px;min-height:44px;padding:0 18px;font-weight:700;white-space:nowrap;background:${g.bg};color:${g.fg}`"
+            >
+              {{ g.t }}
+            </button></template
+          >
+        </div>
+        <button type="button" class="b wt" @click="d.mng($event)" :aria-expanded="d.op">
+          관리·공유
+        </button>
+      </div>
+      <template v-if="d.op"
+        ><section class="drop w r" style="gap: 16px 26px">
+          <div class="g r" style="flex: 1 1 300px">
+            <label class="sr" for="tt">제목</label
+            ><input
+              id="tt"
+              class="in"
+              :value="d.ti"
+              @input="d.onTi($event)"
+              style="flex: 1; width: auto; min-width: 160px"
+            /><button type="button" class="b" @click="d.saveT($event)">저장하기</button>
+          </div>
+          <p>
+            <strong>공유 범위: {{ d.scope }}</strong>
+          </p>
+          <label class="ck"
+            >공개<input
+              type="checkbox"
+              role="switch"
+              :checked="d.pub"
+              @change="d.onPub($event)" /></label
+          ><button type="button" class="b" @click="d.link($event)">{{ d.linkT }}</button
+          ><button type="button" class="b" @click="d.del($event)">삭제</button>
+        </section></template
+      >
+      <div
+        class="cols"
+        style="
+          flex: 1;
+          display: grid;
+          grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+          gap: 20px;
+        "
+      >
+        <section class="w c" style="gap: 6px">
+          <h2>대표 흐름 {{ d.fn }}개</h2>
+          <p v-if="d.flowNote" class="s mu">{{ d.flowNote }}</p>
+          <button
+            v-if="d.canMake"
+            type="button"
+            class="b or"
+            style="align-self: flex-start"
+            @click="d.make($event)"
+          >
+            흐름 만들기
+          </button>
+          <ol>
+            <template v-for="(f, fIndex) in d.fl" :key="fIndex"
+              ><li>
+                <button
+                  type="button"
+                  class="li"
+                  @click="f.go($event)"
+                  style="
+                    border-left: 0;
+                    border-right: 0;
+                    border-bottom: 0;
+                    background: none;
+                    width: 100%;
+                    text-align: left;
+                  "
+                >
+                  <span
+                    :style="`flex:none;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;font-weight:900;background:${f.bg};color:${f.fg}`"
+                    >{{ f.n }}</span
+                  ><span class="g"
+                    ><strong style="font-size: 21px">{{ f.t }}</strong
+                    ><br /><span class="s mu">{{ f.s }}</span></span
+                  ><span class="s" style="font-weight: 700">{{ f.st }}</span>
+                </button>
+              </li></template
+            >
+          </ol>
+        </section>
+        <div class="c" style="gap: 20px">
+          <section class="d g r" style="justify-content: space-around">
+            <p style="text-align: center">
+              <strong class="big1" style="font-size: 54px">{{ d.apis }}개</strong><br />API
+            </p>
+            <p style="text-align: center">
+              <strong class="big1" style="font-size: 54px">{{ d.files }}개</strong><br />파일
+            </p>
+            <p style="text-align: center">
+              <strong class="big1" style="font-size: 54px">{{ d.concepts }}개</strong><br />개념
+            </p>
+          </section>
+          <template v-if="d.gd"
+            ><p class="d" style="font-size: 19px; font-weight: 700">{{ d.gt }}</p></template
+          >
+          <div class="r" style="gap: 10px">
+            <RouterLink class="b wt big" :to="d.mapTo" style="flex: 1">지도 보기</RouterLink
+            ><button type="button" class="b or big" @click="d.nxGo($event)" style="flex: 1 1 auto">
+              {{ d.nxT }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </DcShell>
+</template>
+
+<script setup>
+// 분석 결과 한눈에 (UX-16 시안 12-23 Overview). 데이터는 분석 방 공통 상태(useAnalysisRoom)를 그대로 쓴다.
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import {
+  createShareLink,
+  deleteAnalysis,
+  fetchAnalysisConcepts,
+  updateAnalysis,
+  updateVisibility,
+} from '@/api/analyses'
+import { errorMessage } from '@/api/http'
+import { askConfirm } from '@/composables/useConfirmDialog'
+import { provideAnalysisRoom } from '@/composables/useAnalysisRoom'
+import { comparePrediction } from '@/utils/analysisPrediction'
+import { LEVELS } from '@/utils/authValidation'
+import { journeyAction } from '@/utils/journeyNext'
+import DcShell from '../chrome/DcShell.vue'
+import RunScreen from './RunScreen.vue'
+
+const route = useRoute()
+const router = useRouter()
+const ctx = provideAnalysisRoom()
+const id = computed(() => Number(route.params.id))
+
+const conceptCount = ref(null)
+const open = ref(false)
+const title = ref('')
+const isPublic = ref(false)
+const note = ref('')
+const linkText = ref('링크 복사')
+
+watch(
+  () => ctx.isDone.value,
+  (done) => {
+    if (!done) return
+    fetchAnalysisConcepts(id.value)
+      .then((res) => (conceptCount.value = (res.items ?? res.concepts ?? res).length))
+      .catch(() => {})
+  },
+  { immediate: true },
+)
+watch(
+  () => ctx.analysis.value,
+  (a) => {
+    if (!a) return
+    title.value = a.title ?? a.project?.name ?? a.projectName ?? ''
+    isPublic.value = !!a.isPublic
+  },
+  { immediate: true },
+)
+
+async function run(task, done) {
+  note.value = ''
+  try {
+    await task()
+    note.value = done
+  } catch (e) {
+    note.value = errorMessage(e)
+  }
+}
+const saveTitle = () =>
+  run(async () => {
+    await updateAnalysis(id.value, { title: title.value.trim() })
+    ctx.loadDetail?.()
+  }, '저장했어요')
+const togglePublic = (event) =>
+  run(async () => {
+    const next = event.target.checked
+    await updateVisibility(id.value, next)
+    isPublic.value = next
+  }, '공유 범위를 바꿨어요')
+const copyLink = () =>
+  run(async () => {
+    const link = await createShareLink(id.value, 7)
+    await navigator.clipboard.writeText(`${window.location.origin}/shared#${link.token}`)
+    linkText.value = '복사했어요'
+  }, '7일 동안 쓸 수 있는 링크예요')
+async function remove() {
+  if (!(await askConfirm('이 분석을 삭제할까요? 설명과 지도가 함께 지워져요.'))) return
+  await run(async () => {
+    await deleteAnalysis(id.value)
+    router.push('/analyses')
+  }, '')
+}
+
+const d = computed(() => {
+  const analysis = ctx.analysis.value
+  const status = ctx.status.value
+  const running = !!status && !['DONE', 'FAILED'].includes(status.status)
+  const failed = status?.status === 'FAILED'
+  const base = { id: id.value, status, analysis, running: running || failed }
+  base.cancelled = () => ctx.onCancelled?.()
+  if (!analysis || !ctx.isDone.value) {
+    return {
+      ...base,
+      wait: ctx.notFound.value ? '분석을 찾을 수 없어요' : ctx.loadError.value || '불러오는 중',
+    }
+  }
+  const store = ctx.levelStore
+  const view = store.overviewView(analysis.id)
+  const overview = analysis.overview ?? {}
+  const summary = (view.state === 'level' ? view.item.summary?.text : overview.summary) ?? ''
+  const units = ctx.flowUnits.value
+  const now = units.findIndex((u) => u.nextStage !== 'DONE')
+  const STAGE = { READ: '읽기', CHECK: '확인', EXPLAIN: '내 말로', INTERVIEW: '면접', DONE: '완료' }
+  const next = ctx.journey.value?.next
+  const action = next ? journeyAction(analysis.id, next) : null
+  const prediction = comparePrediction(analysis.id, overview.apis?.length ?? 0)
+  const stack = analysis.stackSummary
+    ? analysis.stackSummary.split(/\s*[·,]\s*/)
+    : (overview.techStack ?? [])
+  const mine = ctx.mine.value && !ctx.guest.value
+  return {
+    ...base,
+    wait: '',
+    ov: summary.split(/(?<=[.!?。])\s+|\n/)[0] || title.value,
+    stack: stack.slice(0, 6),
+    segs: LEVELS.map((level) => {
+      const on = (ctx.displayLevel.value ?? analysis.level) === level.value
+      return {
+        t: level.label,
+        on,
+        bg: on ? '#10262E' : 'transparent',
+        fg: on ? '#fff' : '#10262E',
+        go: () => {
+          const entry = store.entry(level.value)
+          if (level.value === store.originalLevel || entry?.status === 'DONE') {
+            ctx.selectLevel(level.value)
+          } else store.request(level.value)
+        },
+      }
+    }),
+    mng: () => (mine ? (open.value = !open.value) : (note.value = '내 분석만 관리할 수 있어요')),
+    op: open.value,
+    ti: title.value,
+    onTi: (event) => (title.value = event.target.value),
+    saveT: saveTitle,
+    scope: note.value || (isPublic.value ? '모두 공개' : '나만 보기'),
+    pub: isPublic.value,
+    onPub: togglePublic,
+    link: copyLink,
+    linkT: linkText.value,
+    del: remove,
+    fn: units.length,
+    fl: units.slice(0, 5).map((u, i) => ({
+      n: u.no,
+      t: u.title,
+      s: u.oneLine,
+      st: STAGE[u.nextStage] ?? '',
+      bg: u.nextStage === 'DONE' ? '#10262E' : i === now ? '#FF5C1A' : '#EDF2F1',
+      fg: u.nextStage === 'DONE' ? '#fff' : '#10262E',
+      go: () => router.push(`/analyses/${analysis.id}/learn/${u.id}`),
+    })),
+    flowNote: units.length
+      ? ''
+      : ctx.flowNone.value
+        ? '아직 흐름을 만들지 않았어요'
+        : '흐름을 만드는 중이에요',
+    canMake: mine && ctx.flowNone.value,
+    make: () => ctx.makeFlows(),
+    apis: overview.apis?.length ?? 0,
+    files: analysis.fileCount ?? 0,
+    concepts: conceptCount.value ?? 0,
+    gd: !!prediction,
+    gt: prediction
+      ? prediction.correct
+        ? `예측이 맞았어요. API는 ${overview.apis?.length ?? 0}개예요`
+        : `내 예측은 ${prediction.label}, 실제는 ${overview.apis?.length ?? 0}개예요`
+      : '',
+    mapTo: `/analyses/${analysis.id}/map`,
+    nxT: action?.label ?? '지도에서 시작하기',
+    nxGo: () => router.push(action?.to ?? `/analyses/${analysis.id}/map`),
+  }
+})
+</script>

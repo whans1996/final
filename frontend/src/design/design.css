@@ -1,0 +1,626 @@
+/* UX-16 시안(12-23) 공통 모양. 시안 파일의 <style>을 그대로 옮기고 .wc 안에만 걸리게 했다.
+   요소 선택자는 :where(.wc)로 낮춰 시안처럼 클래스 규칙이 이긴다. */
+@import '@fontsource-variable/noto-sans-kr';
+
+.wc {
+  color: #10262e;
+  font-family: 'Noto Sans KR Variable', 'Apple SD Gothic Neo', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+  letter-spacing: normal;
+}
+.wc *,
+.wc *::before,
+.wc *::after {
+  box-sizing: border-box;
+  font-variant-ligatures: none;
+}
+:where(.wc) button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  letter-spacing: inherit;
+}
+:where(.wc) a {
+  color: #10262e;
+  text-decoration: underline;
+}
+:where(.wc) a:hover {
+  color: #1f46f0;
+}
+:where(.wc) svg {
+  display: inline;
+  vertical-align: baseline;
+}
+:where(.wc) :is(h1, h2, h3, p, ul, ol, pre, dl, dd, fieldset) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:where(.wc) :is(ul, ol) {
+  list-style: none;
+}
+.wc :is(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid #1f46f0;
+  outline-offset: 3px;
+}
+.wc ::selection {
+  background: #ffc9b0;
+}
+.wc h1 {
+  font-size: clamp(30px, 3.3vw, 48px);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.wc h2 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.3;
+}
+.wc h3 {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+.wc .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.wc .pg {
+  min-height: 100%;
+  padding: 36px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+.wc .b {
+  border: 0;
+  border-radius: 32px;
+  min-height: 52px;
+  padding: 0 24px;
+  font-weight: 800;
+  font-size: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  white-space: nowrap;
+  text-decoration: none;
+  color: #10262e;
+  background: #edf2f1;
+}
+.wc .b:disabled {
+  background: #d5dedf;
+  color: #4c6470;
+}
+.wc .or {
+  background: #ff5c1a;
+}
+.wc .bl {
+  background: #1f46f0;
+  color: #fff;
+}
+.wc a.bl:hover,
+.wc a.ik:hover {
+  color: #fff;
+}
+.wc .ik {
+  background: #10262e;
+  color: #fff;
+}
+.wc .wt {
+  background: #fff;
+}
+.wc .big {
+  min-height: 66px;
+  padding: 0 34px;
+  font-size: 20px;
+}
+.wc .w {
+  background: #fff;
+  border-radius: 28px;
+  padding: 26px 28px;
+}
+.wc .d {
+  background: #dfe8e7;
+  border-radius: 28px;
+  padding: 26px 28px;
+}
+.wc .n {
+  background: #10262e;
+  color: #e9f0f1;
+  border-radius: 24px;
+  padding: 22px 26px;
+}
+.wc .mu {
+  color: #4c6470;
+}
+.wc .s {
+  font-size: 15px;
+}
+.wc .mono {
+  font-family: 'JetBrains Mono', 'Noto Sans KR Variable', monospace;
+}
+.wc .ai {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  background: #e6ebff;
+  color: #1f46f0;
+  white-space: nowrap;
+}
+.wc .t {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 13px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 700;
+  background: #edf2f1;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.wc .t.o {
+  background: #ffd9c7;
+}
+.wc .t.u {
+  background: #dce4ff;
+  color: #14308f;
+}
+.wc .t.k {
+  background: #10262e;
+  color: #fff;
+}
+.wc .r {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.wc .c {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.wc .g {
+  flex: 1;
+  min-width: 0;
+}
+.wc .li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 10px 0;
+  border-top: 2px solid #e4ebea;
+  text-decoration: none;
+  flex: 1;
+}
+.wc .li:first-child {
+  border-top: 0;
+}
+.wc .in::placeholder,
+.wc textarea::placeholder,
+.wc input::placeholder {
+  color: #4c6470;
+}
+.wc .ta {
+  border: 0;
+  border-radius: 22px;
+  background: #edf2f1;
+  padding: 18px 20px;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.7;
+  color: #10262e;
+  resize: none;
+  width: 100%;
+}
+.wc .er {
+  color: #a32b00;
+  font-weight: 700;
+}
+.wc .ck {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 700;
+}
+.wc .ck input[role='switch'] {
+  appearance: none;
+  width: 52px;
+  height: 30px;
+  border-radius: 15px;
+  background: #8fa5ad;
+  position: relative;
+  cursor: pointer;
+}
+.wc .ck input[role='switch']::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: #fff;
+  transition: left 0.15s;
+}
+.wc .ck input[role='switch']:checked {
+  background: #1f46f0;
+}
+.wc .ck input[role='switch']:checked::after {
+  left: 26px;
+}
+.wc .ck input:not([role='switch']) {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: #1f46f0;
+}
+.wc .op {
+  border: 4px solid transparent;
+  border-radius: 22px;
+  background: #fff;
+  min-height: 64px;
+  padding: 8px 22px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.wc .sel {
+  height: 52px;
+  border: 0;
+  border-radius: 26px;
+  background: #fff;
+  padding: 0 18px;
+  font: inherit;
+  font-weight: 700;
+  color: #10262e;
+}
+.wc .lk {
+  border: 0;
+  background: none;
+  min-height: 44px;
+  padding: 0 4px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #10262e;
+}
+.wc .in {
+  height: 60px;
+  border: 0;
+  border-radius: 30px;
+  padding: 0 26px;
+  font: inherit;
+  font-size: 18px;
+  background: #fff;
+  color: #10262e;
+  width: 100%;
+}
+.wc .wl .in,
+.wc .w .in {
+  background: #edf2f1;
+}
+.wc .g2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 20px;
+}
+.wc .big1 {
+  font-size: 76px;
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+}
+.wc section:has(> ul),
+.wc section:has(> ol) {
+  display: flex;
+  flex-direction: column;
+}
+.wc section > ul:not(.c),
+.wc section > ol:not(.c) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.wc section > ul:not(.c) > li,
+.wc section > ol:not(.c) > li {
+  flex: 1;
+  display: flex;
+  max-height: 130px;
+}
+.wc pre {
+  font-family: 'JetBrains Mono', 'Noto Sans KR Variable', monospace;
+  font-size: 15px;
+  line-height: 1.9;
+  overflow-x: auto;
+}
+
+/* 떠 있는 창·알림 */
+.wc .pop {
+  position: fixed;
+  right: 16px;
+  top: 72px;
+  max-width: calc(100vw - 32px);
+  background: #fff;
+  border-radius: 26px;
+  padding: 12px;
+  box-shadow: 0 24px 60px -18px rgba(16, 38, 46, 0.45);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+}
+.wc .mi {
+  border: 0;
+  background: none;
+  border-radius: 16px;
+  min-height: 48px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  text-decoration: none;
+  color: #10262e;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.wc .mi:hover {
+  background: #edf2f1;
+}
+.wc .dim {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 38, 46, 0.55);
+  display: grid;
+  place-items: center;
+  z-index: 30;
+}
+.wc .tst {
+  position: fixed;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 15px 26px;
+  border-radius: 28px;
+  background: #10262e;
+  color: #fff;
+  font-weight: 700;
+  font-size: 17px;
+  z-index: 25;
+  max-width: calc(100vw - 32px);
+  width: max-content;
+}
+
+/* 움직임 */
+@keyframes wc-drop {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-8px);
+  }
+  to {
+    clip-path: inset(0);
+    transform: none;
+  }
+}
+.wc .drop {
+  animation: wc-drop 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes wc-bar {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.wc .bar {
+  animation: wc-bar 0.5s ease-in-out infinite alternate;
+}
+@keyframes wc-run {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+.wc .run {
+  animation: wc-run 3.4s cubic-bezier(0.5, 0, 0.4, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wc *,
+  .wc .drop,
+  .wc .bar,
+  .wc .run {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 759px) {
+  .wc .wm,
+  .wc .rs {
+    display: none !important;
+  }
+  .wc.root {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 64px minmax(0, 1fr) 68px !important;
+  }
+  .wc .rail {
+    order: 1 !important;
+    flex-direction: row !important;
+    padding: 0 !important;
+  }
+  .wc .rail a:nth-child(5) {
+    display: none !important;
+  }
+  .wc .rail .mo {
+    display: flex !important;
+  }
+  .wc .rail a {
+    flex: 1;
+    border-radius: 0 !important;
+  }
+  .wc .pg {
+    padding: 20px 16px !important;
+    gap: 18px;
+  }
+  .wc section > ul:not(.c) > li,
+  .wc section > ol:not(.c) > li {
+    flex: none;
+    max-height: none;
+  }
+  .wc section .li {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    flex: 1 0 auto;
+    max-width: 100%;
+  }
+  .wc section li.li {
+    flex: none;
+  }
+  .wc .li > .g {
+    flex: 1 1 200px !important;
+  }
+  .wc .li > .s {
+    text-align: left !important;
+  }
+  .wc .pg pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .wc .b.big {
+    white-space: normal;
+    line-height: 1.3;
+  }
+  .wc nav[aria-label='파일'] {
+    max-height: 270px !important;
+  }
+  .wc.root header {
+    gap: 6px !important;
+    padding: 0 10px !important;
+  }
+  .wc.root header nav a,
+  .wc.root header nav button {
+    padding: 0 11px !important;
+    font-size: 15px;
+  }
+  .wc .cols {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .wc .w,
+  .wc .d,
+  .wc .n {
+    padding: 20px;
+  }
+  .wc .big1 {
+    font-size: 56px;
+  }
+  .wc .r > h1.g {
+    flex: 1 1 100%;
+  }
+  .wc .r > .g > h1 {
+    overflow-wrap: anywhere;
+  }
+  .wc .st5 {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .wc .st5 li {
+    flex-direction: row !important;
+    width: auto !important;
+    text-align: left !important;
+  }
+  .wc .st5 li > span {
+    width: 56px !important;
+    height: 56px !important;
+    border-width: 5px !important;
+  }
+  .wc .st5 svg {
+    width: 24px;
+  }
+}
+
+/* 로그인·회원가입 (시안의 두 화면 전용 모양) */
+.wc .sp .in {
+  height: 60px;
+  border: 3px solid #c0cdcf;
+  border-radius: 20px;
+  padding: 0 20px;
+  font-size: 18px;
+  background: #fff;
+}
+.wc .sp .in[aria-invalid='true'] {
+  border-color: #a32b00;
+}
+.wc .sp .er {
+  font-size: 15px;
+}
+.wc .sp .b {
+  border-radius: 33px;
+  min-height: 62px;
+  font-size: 19px;
+  padding: 0 30px;
+}
+.wc .sp .b:disabled {
+  background: #d5dedf !important;
+}
+@media (max-width: 759px) {
+  .wc .sp {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .wc .sp .q {
+    display: none !important;
+  }
+  .wc .sp form {
+    padding: 28px 20px !important;
+  }
+}
+
+/* 랜딩: 길 그리기·장면 올라오기 */
+@keyframes wc-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.wc .draw {
+  stroke-dasharray: 1;
+  animation: wc-draw 0.7s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+.wc .draw2 {
+  animation-duration: 2.6s;
+  animation-delay: 0.55s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+}
+@keyframes wc-up {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(-20px);
+  }
+}
+.wc .sc {
+  animation: wc-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}

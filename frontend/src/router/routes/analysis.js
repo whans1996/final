@@ -20,8 +20,9 @@ export default [
   {
     path: '/analyses/new',
     name: 'analysis-new',
-    component: () => import('@/views/AnalysisRequestView.vue'),
+    component: () => import('@/design/screens/AnalyzeScreen.vue'),
     meta: {
+      layout: 'bare',
       title: '분석 요청',
       requiresAuth: true,
       // UX-8 AC41: 옆 메뉴 내 프로젝트 묶음으로 돌아왔다 (NU-3 AC7에서는 명령창에만 있었다)
@@ -31,20 +32,22 @@ export default [
     },
   },
   {
+    // 한눈에 (UX-16 시안 12-23 Overview). 분석 중이면 같은 주소가 진행 화면(A-Run)을 보인다.
+    // 비회원도 공개 분석을 본다 (WP-1 AC6)
+    path: '/analyses/:id(\\d+)',
+    name: 'analysis-overview',
+    component: () => import('@/design/screens/OverviewScreen.vue'),
+    // 옛 주소(?tab=…·?flow=·?ask=1·?glance=1·?view=classic)는 새 방 주소로 바꿔 보낸다 (AC3)
+    beforeEnter: (to) => legacyRoomTarget(to.params.id, to.query) ?? true,
+    meta: { layout: 'bare', title: '분석 결과', room: 'OVERVIEW', navSection: 'projects' },
+  },
+  {
     // FR-1a 분석 방 네 개 (FR-1 0.1절). 부모 화면이 상태 불러오기·머리·대기 화면·여정 막대·서랍을 맡고 방은 자식 route다.
     // 비회원도 공개 분석을 본다 (WP-1 AC6). 볼 수 없으면 화면이 404 안내와 로그인 버튼을 보인다
     path: '/analyses/:id(\\d+)',
     component: () => import('@/views/AnalysisDetailView.vue'),
     meta: { title: '분석 결과', wide: true, navSection: 'projects' },
     children: [
-      {
-        path: '',
-        name: 'analysis-overview',
-        component: () => import('@/views/analysis/rooms/OverviewRoom.vue'),
-        // 옛 주소(?tab=…·?flow=·?ask=1·?glance=1·?view=classic)는 새 방 주소로 바꿔 보낸다 (AC3)
-        beforeEnter: (to) => legacyRoomTarget(to.params.id, to.query) ?? true,
-        meta: { room: 'OVERVIEW', title: '분석 결과' },
-      },
       {
         path: 'map',
         name: 'analysis-map',

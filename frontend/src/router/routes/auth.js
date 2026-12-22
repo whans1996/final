@@ -4,7 +4,7 @@ export default [
   {
     path: '/login',
     name: 'login',
-    component: () => import('@/views/LoginView.vue'),
+    component: () => import('@/design/screens/LoginScreen.vue'),
     meta: {
       title: '로그인',
       layout: 'bare',
@@ -15,7 +15,7 @@ export default [
   {
     path: '/signup',
     name: 'signup',
-    component: () => import('@/views/SignupView.vue'),
+    component: () => import('@/design/screens/SignupScreen.vue'),
     meta: {
       title: '회원가입',
       layout: 'bare',
