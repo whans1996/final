@@ -108,8 +108,7 @@
                     text-align: left;
                   "
                 >
-                  <span class="t k">{{ v.v }}</span
-                  ><span class="g"
+                  <span class="t k">{{ v.v }}</span><span class="g"
                     ><strong>{{ v.t }}</strong
                     ><br /><span class="s mu">{{ v.s }}</span></span
                   ><span class="s" style="font-weight: 700">{{ v.b }}</span>

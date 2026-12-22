@@ -42,38 +42,30 @@ export default [
     beforeEnter: (to) => legacyRoomTarget(to.params.id, to.query) ?? true,
     meta: { layout: 'bare', title: '분석 결과', room: 'OVERVIEW', navSection: 'projects' },
   },
+  // 지도와 배우기 (UX-16 시안 12-23 Main): 지도 → 따라 읽기 → 확인 → 내 말로 → 면접이 한 화면이다
   {
-    // FR-1a 분석 방 네 개 (FR-1 0.1절). 부모 화면이 상태 불러오기·머리·대기 화면·여정 막대·서랍을 맡고 방은 자식 route다.
-    // 비회원도 공개 분석을 본다 (WP-1 AC6). 볼 수 없으면 화면이 404 안내와 로그인 버튼을 보인다
-    path: '/analyses/:id(\\d+)',
-    component: () => import('@/views/AnalysisDetailView.vue'),
-    meta: { title: '분석 결과', wide: true, navSection: 'projects' },
-    children: [
-      {
-        path: 'map',
-        name: 'analysis-map',
-        component: () => import('@/views/analysis/rooms/MapRoom.vue'),
-        meta: { room: 'MAP', title: '코드 지도' },
-      },
-      {
-        path: 'learn',
-        name: 'analysis-learn',
-        component: () => import('@/views/analysis/rooms/LearnRoom.vue'),
-        meta: { room: 'LEARN', title: '배우기' },
-      },
-      {
-        path: 'learn/:unitId(\\d+)',
-        name: 'analysis-learn-unit',
-        component: () => import('@/views/analysis/rooms/LearnRoom.vue'),
-        meta: { room: 'LEARN', title: '배우기' },
-      },
-      {
-        path: 'talk',
-        name: 'analysis-talk',
-        component: () => import('@/views/analysis/rooms/TalkRoom.vue'),
-        meta: { room: 'TALK', title: '말하기' },
-      },
-    ],
+    path: '/analyses/:id(\\d+)/map',
+    name: 'analysis-map',
+    component: () => import('@/design/screens/MainScreen.vue'),
+    meta: { layout: 'bare', title: '코드 지도', room: 'MAP', navSection: 'projects' },
+  },
+  {
+    path: '/analyses/:id(\\d+)/learn',
+    name: 'analysis-learn',
+    component: () => import('@/design/screens/MainScreen.vue'),
+    meta: { layout: 'bare', title: '배우기', room: 'LEARN', navSection: 'projects' },
+  },
+  {
+    path: '/analyses/:id(\\d+)/learn/:unitId(\\d+)',
+    name: 'analysis-learn-unit',
+    component: () => import('@/design/screens/MainScreen.vue'),
+    meta: { layout: 'bare', title: '배우기', room: 'LEARN', navSection: 'projects' },
+  },
+  {
+    path: '/analyses/:id(\\d+)/talk',
+    name: 'analysis-talk',
+    component: () => import('@/design/screens/MainScreen.vue'),
+    meta: { layout: 'bare', title: '말하기', room: 'TALK', navSection: 'projects' },
   },
   {
     // 예전 route 이름 'analysis-detail' (다른 묶음 파일이 아직 쓴다). 쿼리를 별칭 표대로 새 방 주소로 바꾼다.
