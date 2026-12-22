@@ -100,6 +100,8 @@ watch(
 )
 
 const gaps = computed(() => (authors.value?.modules ?? []).filter((m) => m.gap))
+// 격차가 없는 모듈도 만든 사람·설명할 수 있는 사람 수를 보인다 (AC95, PR #607 Codex). 격차 모듈은 위 카드로 강조한다
+const steadyModules = computed(() => (authors.value?.modules ?? []).filter((m) => !m.gap))
 // 합계로 팀원 한 명의 값을 알아낼 수 있으면(#454) 설명할 수 있는 사람 수를 모두 숨겨 격차 카드가 없다
 const explainersHidden = computed(() => {
   const modules = authors.value?.modules ?? []
@@ -422,6 +424,35 @@ function askLink(module) {
             </div>
           </li>
         </ul>
+
+        <div
+          v-if="steadyModules.length > 0"
+          class="flex flex-col gap-2"
+          data-section="module-counts"
+        >
+          <h3 class="m-0 text-base">
+            {{ gaps.length > 0 ? '나머지 모듈' : '모듈별 인원' }} ({{ steadyModules.length }})
+          </h3>
+          <ul class="m-0 flex list-none flex-col ps-0">
+            <li
+              v-for="module in steadyModules"
+              :key="module.module"
+              class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-border py-2"
+              :data-module-count="module.module"
+            >
+              <span class="font-mono text-sm wrap-anywhere" :title="module.module">
+                {{ moduleShortName(module.module) }}
+              </span>
+              <span class="text-sm text-text-muted">
+                만든 사람 {{ module.authorCount }}명 · 설명할 수 있는 사람
+                <template v-if="module.explainerCount !== null"
+                  >{{ module.explainerCount }}명</template
+                >
+                <template v-else>(인원이 적어 숨김)</template>
+              </span>
+            </li>
+          </ul>
+        </div>
 
         <div v-if="authors.files.length > 0" class="flex flex-col gap-2" data-section="files">
           <h3 class="m-0 text-base">핵심 파일 ({{ authors.files.length }})</h3>

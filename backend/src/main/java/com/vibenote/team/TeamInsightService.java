@@ -49,6 +49,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -334,7 +335,7 @@ public class TeamInsightService {
             long teamId, long userId, long teamProjectId, SaveAuthorsRequest request) {
         writeTx.executeWithoutResult(
                 tx -> {
-                    userService.lockActiveMember(userId);
+                    lockUsers(userId, request);
                     requireRole(teamMapper.findByIdForUpdate(teamId), teamId, userId);
                     List<SaveFileAuthorsRequest> files = validate(request, memberIds(teamId));
                     TeamProject project = requireProject(teamId, teamProjectId);
@@ -378,6 +379,28 @@ public class TeamInsightService {
                     }
                 });
         return authors(teamId, userId, teamProjectId);
+    }
+
+    /**
+     * 작성자로 넣을 회원 행은 {@code fk_tfa_user} 검사가 공유 잠금을 건다. 팀 행보다 늦게 잡으면 그 회원이 자기 행 → 같은 팀 행 순으로 잠그는
+     * 요청(다른 저장·탈퇴)과 서로 기다린다. 요청자와 참조할 회원을 모두 id 순으로 먼저 잠근 뒤 팀 행을 잠근다 ({@code
+     * TeamPeerQuestionService.create}와 같은 순서, PR #607 Codex). 검증 전이라 이상한 값은 건너뛰고, 검증은 잠근 뒤 한다.
+     */
+    private void lockUsers(long userId, SaveAuthorsRequest request) {
+        TreeSet<Long> ids = new TreeSet<>();
+        ids.add(userId);
+        if (request != null && request.files() != null) {
+            for (SaveFileAuthorsRequest f : request.files()) {
+                if (f == null || f.userIds() == null) continue;
+                for (Long id : f.userIds()) {
+                    if (id != null) ids.add(id);
+                }
+            }
+        }
+        for (long id : ids) {
+            if (id == userId) userService.lockActiveMember(id);
+            else userService.lockMember(id);
+        }
     }
 
     private List<SaveFileAuthorsRequest> validate(SaveAuthorsRequest request, Set<Long> memberIds) {

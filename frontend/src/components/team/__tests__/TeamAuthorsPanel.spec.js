@@ -231,6 +231,42 @@ describe('TeamAuthorsPanel FR-1h', () => {
     expect(teamsApi.saveTeamAuthors).toHaveBeenCalledWith(12, 7, [{ path: AUTH, userIds: [5, 3] }])
   })
 
+  it('AC95 격차가 없는 모듈도 만든 사람·설명할 수 있는 사람 수를 보인다 (PR #607 Codex)', async () => {
+    teamsApi.fetchTeamAuthors.mockResolvedValue(
+      authors({
+        modules: [
+          {
+            module: 'src/main/java/com/demo/auth',
+            authorCount: 2,
+            explainerCount: 3,
+            onlyAuthorsKnow: false,
+            busFactorOne: false,
+            gap: false,
+            suggestedFlowUnit: null,
+            askUserIds: [],
+          },
+          {
+            module: 'src/main/java/com/demo/user',
+            authorCount: 1,
+            explainerCount: null,
+            onlyAuthorsKnow: null,
+            busFactorOne: null,
+            gap: false,
+            suggestedFlowUnit: null,
+            askUserIds: [],
+          },
+        ],
+      }),
+    )
+    const wrapper = await mountPanel()
+
+    expect(wrapper.find('[data-section="gap-cards"]').exists()).toBe(false)
+    const rows = wrapper.findAll('[data-module-count]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].text()).toContain('만든 사람 2명 · 설명할 수 있는 사람 3명')
+    expect(rows[1].text()).toContain('(인원이 적어 숨김)')
+  })
+
   it('AC93 초안에서 사람을 모두 해제하고 저장하면 빈 목록으로 보내 지운다 (PR #607 Codex)', async () => {
     teamsApi.fetchTeamAuthors.mockResolvedValue(
       authors({

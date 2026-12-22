@@ -5,6 +5,8 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -15,11 +17,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.user.UserService;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /** FR-1h AC92·AC94 GitHub 커밋 작성자로 초안 채우기 (실제 GitHub는 부르지 않는다, 조회기는 가짜). */
 class TeamAuthorSyncApiTest extends TeamInsightTestSupport {
@@ -29,6 +34,28 @@ class TeamAuthorSyncApiTest extends TeamInsightTestSupport {
     private static final String URL_B = "https://github.com/demo/fr1h-b";
 
     @MockitoBean GitHubAuthorFetcher fetcher;
+    @MockitoSpyBean UserService userService;
+    @MockitoSpyBean TeamMapper teamMapper;
+
+    @Test
+    void AC93_저장은_작성자로_넣을_회원_행을_id_순으로_팀_행보다_먼저_잠근다() throws Exception {
+        Scenario s = scenario("lk", URL_B);
+        String body =
+                "{\"files\":[{\"path\":\"%s\",\"userIds\":[%d,%d]}]}"
+                        .formatted(AUTH_CONTROLLER, s.n(), s.m());
+        clearInvocations(userService, teamMapper);
+
+        perform(put(AUTHORS, s.team(), s.project()), s.x(), body).andExpect(status().isOk());
+
+        // 팀 행을 먼저 잡으면 자기 행 → 팀 행 순으로 잠그는 그 회원의 요청(저장·탈퇴)과 교착한다 (PR #607 Codex)
+        long[] ids = java.util.stream.LongStream.of(s.x(), s.m(), s.n()).sorted().toArray();
+        InOrder order = inOrder(userService, teamMapper);
+        for (long id : ids) {
+            if (id == s.x()) order.verify(userService).lockActiveMember(id);
+            else order.verify(userService).lockMember(id);
+        }
+        order.verify(teamMapper).findByIdForUpdate(s.team());
+    }
 
     @Test
     void AC92_흐름_단계_파일의_커밋_작성자를_팀원_GitHub_아이디와_짝지어_초안을_채운다() throws Exception {
