@@ -54,8 +54,13 @@ export default [
     name: 'analysis-learn',
     component: () => import('@/design/screens/MainScreen.vue'),
     // 새 화면의 퀴즈는 따로 있다. 다음 할 일 링크(?tab=quiz)를 그리로 보낸다
-    beforeEnter: (to) =>
-      to.query.tab === 'quiz' ? { path: `/analyses/${to.params.id}/quiz` } : true,
+    // 퀴즈는 따로 있는 화면이다. 나머지 주소 값(sample 등)은 그대로 넘긴다
+    beforeEnter: (to) => {
+      if (to.query.tab !== 'quiz') return true
+      const query = { ...to.query }
+      delete query.tab
+      return { path: `/analyses/${to.params.id}/quiz`, query }
+    },
     meta: { layout: 'bare', title: '배우기', room: 'LEARN', navSection: 'projects' },
   },
   {

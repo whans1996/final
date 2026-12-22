@@ -340,3 +340,6 @@
 # 동시 세션 레인 NOW (#372, NOW-<key>.<레인>.md)
 /docs/handoff/NOW-dh.*.md                    @whans1996
 /docs/handoff/NOW-js.*.md                    @JoonseobKim
+
+# UX-16 새 UI: 12-23 시안 화면과 틀 (12-23)
+/frontend/src/design/                         @JoonseobKim

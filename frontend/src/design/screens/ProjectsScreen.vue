@@ -159,7 +159,7 @@
               ></span>
               <span v-if="p.er" style="flex: 2 1 300px">{{ p.er }}</span>
               <span class="t" :style="`background:${p.bg};color:${p.fg}`">{{ p.st }}</span>
-              <button type="button" class="b" @click="p.go()">{{ p.b }}</button>
+              <RouterLink class="b" :to="`/analyses/${p.id}`">{{ p.b }}</RouterLink>
             </div>
             <div v-if="p.rt.length" style="margin-top: 16px">
               <DcRouteTable :rows="p.rt" />

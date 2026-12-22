@@ -63,7 +63,12 @@
         <button type="button" class="b wt" @click="d.later($event)">끝나면 알림 받기</button
         ><button type="button" class="b wt" @click="d.stop($event)">분석 취소</button>
       </div>
-      <ol aria-label="분석 단계" style="display: flex; position: relative" class="run">
+      <ol
+        aria-label="분석 단계"
+        data-section="progress-steps"
+        style="display: flex; position: relative"
+        class="run"
+      >
         <template v-for="(s, sIndex) in d.st" :key="sIndex"
           ><li
             style="

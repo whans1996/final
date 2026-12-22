@@ -3,7 +3,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchConcept, fetchConceptCheck, unwishConcept, wishConcept } from '@/api/concepts'
-import { addReviewPlan } from '@/api/reviewPlans'
+import { bulkAddReviewPlans } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import { categoryLabel } from '@/utils/conceptCategories'
@@ -85,8 +85,14 @@ async function addPlan() {
   if (!auth.user) return needLogin()
   busy.value = true
   try {
-    const plan = await addReviewPlan({ conceptId: id.value })
-    say(plan?.planDate ? `${monthDay(plan.planDate)} 복습에 추가했어요` : '복습에 추가했어요')
+    // 이미 있는 카드는 오류 대신 있다고 알려 준다
+    const [added] = (await bulkAddReviewPlans([id.value])).results
+    const day = added?.planDate ? `${monthDay(added.planDate)} ` : ''
+    say(
+      added?.action === 'ALREADY_PLANNED'
+        ? `이미 ${day}복습에 들어 있어요`
+        : `${day}복습에 추가했어요`,
+    )
   } catch (e) {
     say(errorMessage(e))
   } finally {
@@ -133,7 +139,15 @@ const checkResult = computed(() => {
           <button type="button" class="b wt" :aria-pressed="!!card.wished" @click="toggleWish">
             {{ card.wished ? '저장한 카드' : '저장하기' }}
           </button>
-          <button type="button" class="b or" :disabled="busy" @click="addPlan">복습에 추가</button>
+          <button
+            type="button"
+            class="b or"
+            data-action="add-review-plan"
+            :disabled="busy"
+            @click="addPlan"
+          >
+            복습에 추가
+          </button>
         </div>
         <div
           class="cols"
@@ -158,7 +172,7 @@ const checkResult = computed(() => {
           <div class="c" style="gap: 16px">
             <RouterLink
               v-if="where"
-              :to="`/analyses/${where.analysisId}?tab=files&file=${where.fileId}${where.startLine ? `&line=${where.startLine}` : ''}`"
+              :to="`/analyses/${where.analysisId}/map?tab=files&file=${where.fileId}${where.startLine ? `&line=${where.startLine}` : ''}`"
               style="
                 text-decoration: none;
                 border-radius: 28px;

@@ -59,7 +59,7 @@
         </RouterLink>
       </div>
     </div>
-    <div v-else class="pg">
+    <div v-else class="pg" data-message="done">
       <div class="r" style="align-items: flex-start">
         <div class="g" style="flex: 1 1 420px">
           <h1 aria-live="polite" style="font-size: clamp(30px, 3.6vw, 52px)">{{ d.ov }}</h1>
@@ -89,12 +89,16 @@
               type="button"
               @click="g.go($event)"
               :aria-pressed="g.on"
+              :data-level="gIndex"
               :style="`border:0;border-radius:22px;min-height:44px;padding:0 18px;font-weight:700;white-space:nowrap;background:${g.bg};color:${g.fg}`"
             >
               {{ g.t }}
             </button></template
           >
         </div>
+        <p v-if="ctx.levelStore.actionError" class="er" role="alert">
+          {{ ctx.levelStore.actionError }}
+        </p>
         <button type="button" class="b wt" @click="d.mng($event)" :aria-expanded="d.op">
           관리·공유
         </button>
@@ -164,6 +168,7 @@
                 <button
                   type="button"
                   class="li"
+                  data-top-flow
                   @click="f.go($event)"
                   style="
                     border-left: 0;
@@ -202,6 +207,9 @@
           >
           <StackDepth :rows="depths" />
           <div class="r" style="gap: 10px">
+            <RouterLink class="b wt big" :to="`/analyses/${id}/quiz`" data-action="open-quiz"
+              >확인 퀴즈</RouterLink
+            >
             <RouterLink class="b wt big" :to="d.mapTo" style="flex: 1">지도 보기</RouterLink
             ><button type="button" class="b or big" @click="d.nxGo($event)" style="flex: 1 1 auto">
               {{ d.nxT }}
@@ -249,6 +257,16 @@ const title = ref('')
 const isPublic = ref(false)
 const note = ref('')
 const linkText = ref('링크 복사')
+
+// 고른 수준의 설명이 아직 없으면 만들어지는 동안 기억해 두었다가 다 되면 바꾼다
+const wantedLevel = ref(null)
+watch(
+  () => wantedLevel.value && ctx.levelStore.entry(wantedLevel.value)?.status,
+  (status) => {
+    if (status === 'DONE') ctx.selectLevel(wantedLevel.value)
+    if (status === 'DONE' || status === 'FAILED') wantedLevel.value = null
+  },
+)
 
 watch(
   () => ctx.isDone.value,
@@ -348,15 +366,20 @@ const d = computed(() => {
     segs: LEVELS.map((level) => {
       const on = (ctx.displayLevel.value ?? analysis.level) === level.value
       return {
-        t: level.label,
+        t: wantedLevel.value === level.value ? `${level.label} · 만드는 중` : level.label,
         on,
         bg: on ? '#10262E' : 'transparent',
         fg: on ? '#fff' : '#10262E',
         go: () => {
           const entry = store.entry(level.value)
           if (level.value === store.originalLevel || entry?.status === 'DONE') {
+            wantedLevel.value = null
             ctx.selectLevel(level.value)
-          } else store.request(level.value)
+          } else {
+            // 아직 없는 수준은 만들기를 요청하고, 다 되면 그 수준으로 바꾼다
+            wantedLevel.value = level.value
+            store.request(level.value)
+          }
         },
       }
     }),

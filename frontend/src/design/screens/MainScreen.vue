@@ -80,6 +80,7 @@
             ><button
               type="button"
               @click="g.go($event)"
+              :data-tab="gIndex"
               :aria-current="g.cur"
               :style="`border:0;border-radius:20px;min-height:44px;padding:0 ${g.px}px;background:${g.bg};color:${g.fg};font-weight:700;font-size:${g.fs}px;white-space:nowrap`"
             >
@@ -468,6 +469,7 @@
               type="button"
               class="b ik"
               @click="d.play($event)"
+              data-action="replay"
               :style="`margin-left:auto;flex:${d.btnFlex}`"
             >
               <svg
@@ -872,6 +874,7 @@
               <template v-for="(o, oIndex) in d.opts" :key="oIndex"
                 ><button
                   type="button"
+                  data-choice
                   @click="o.go($event)"
                   :aria-pressed="o.on"
                   :style="`min-height:${o.h}px;padding:6px 22px;border-radius:22px;border:4px solid ${o.bd};background:#fff;text-align:left;display:flex;align-items:center;gap:12px`"
@@ -905,6 +908,7 @@
           </section></template
         ><template v-if="d.isRes"
           ><section
+            data-section="check-result"
             aria-live="polite"
             :style="`position:absolute;left:${d.rx}px;top:${d.ry}px;width:${d.rw}px;max-height:${d.rh}px;overflow:auto;opacity:${d.paneO}`"
           >
@@ -1010,6 +1014,7 @@
               </div></template
             ><template v-if="d.fixed"
               ><p
+                data-section="flow-explain-result"
                 style="
                   margin: 0;
                   background: #fff;
@@ -1335,6 +1340,7 @@
                 type="button"
                 class="b"
                 @click="d.next($event)"
+                data-action="next"
                 :disabled="d.nextOff"
                 :style="`flex:${d.btnFlex};min-width:${d.btnW}px;min-height:64px;padding:0 ${d.npx}px;background:${d.nextBg};color:${d.nextFg};font-size:${d.nfs}px`"
               >

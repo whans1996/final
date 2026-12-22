@@ -157,7 +157,7 @@ async function out() {
         </div>
         <section class="r" style="background: #ff5c1a; border-radius: 28px; padding: 22px 30px">
           <p class="g" style="flex: 1 1 320px; font-size: 22px; font-weight: 800">{{ headline }}</p>
-          <RouterLink class="b ik big" :to="`/teams/${id}/status`"
+          <RouterLink class="b ik big" data-action="open-status" :to="`/teams/${id}/status`"
             >팀 현황 보기<DcArrow
           /></RouterLink>
         </section>

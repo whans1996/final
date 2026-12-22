@@ -120,7 +120,9 @@ async function make() {
                 <h2 style="font-size: 32px">{{ team.name }}</h2>
                 <p>{{ team.description || `${team.memberCount}명 · 내가 속한 팀` }}</p>
               </div>
-              <RouterLink class="b ik big" :to="`/teams/${team.id}`">팀 열기</RouterLink>
+              <RouterLink class="b ik big" data-team-card :to="`/teams/${team.id}`"
+                >팀 열기<span class="sr"> {{ team.name }}</span></RouterLink
+              >
             </div>
             <ul
               v-if="extra[team.id]?.members"

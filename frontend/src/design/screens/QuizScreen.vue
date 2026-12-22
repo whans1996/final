@@ -331,6 +331,7 @@ async function report() {
               :key="j"
               type="button"
               class="op"
+              data-choice
               :aria-pressed="o.on"
               :style="`border-color:${o.border};background:${o.bg}`"
               @click="choose(j)"
@@ -341,7 +342,7 @@ async function report() {
               ><input v-model="sure[question.id]" type="checkbox" />확신해요</label
             >
             <div aria-live="polite">
-              <div v-if="result" class="drop w">
+              <div v-if="result" class="drop w" data-part="explanation">
                 <strong style="font-size: 20px">{{
                   result.correct ? '맞았어요' : '틀렸어요'
                 }}</strong>
@@ -356,6 +357,7 @@ async function report() {
           <button
             type="button"
             class="b or big"
+            data-action="submit"
             :disabled="picked === undefined || busy"
             @click="next"
           >
@@ -367,7 +369,7 @@ async function report() {
         v-else
         style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 24px"
       >
-        <p class="big1" style="font-size: clamp(70px, 10vw, 130px)">
+        <p class="big1" style="font-size: clamp(70px, 10vw, 130px)" data-message="score">
           {{ attempt.score }} / {{ attempt.total }}
         </p>
         <h1>{{ wrong.length ? '틀린 개념만 다시 보면 돼요' : '모두 맞았어요' }}</h1>

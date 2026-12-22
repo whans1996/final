@@ -211,7 +211,7 @@ async function send() {
             gap: 20px;
           "
         >
-          <section class="w c" style="gap: 4px">
+          <section class="w c" style="gap: 4px" data-section="ownership-map">
             <h2>약한 곳</h2>
             <ul v-if="weak.length">
               <li v-for="f in weak" :key="f.path" class="li">
@@ -268,7 +268,13 @@ async function send() {
       </template>
       <section v-else-if="tab === 'members'" class="w g">
         <ul>
-          <li v-for="m in data.members" :key="m.userId" class="li" style="flex-wrap: wrap">
+          <li
+            v-for="m in data.members"
+            :key="m.userId"
+            class="li"
+            style="flex-wrap: wrap"
+            data-member-row
+          >
             <span
               aria-hidden="true"
               style="
@@ -286,7 +292,9 @@ async function send() {
             >
             <strong style="width: 140px; font-size: 19px">{{ m.nickname }}</strong>
             <span class="g mu" style="flex: 1 1 160px">{{ about(m) }}</span>
-            <strong>{{ m.me ? '나' : m.lastStudyDate ? monthDay(m.lastStudyDate) : '-' }}</strong>
+            <strong :data-role="m.me ? 'me' : undefined">{{
+              m.me ? '나' : m.lastStudyDate ? monthDay(m.lastStudyDate) : '-'
+            }}</strong>
           </li>
         </ul>
       </section>

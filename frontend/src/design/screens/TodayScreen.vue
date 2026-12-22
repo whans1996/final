@@ -222,7 +222,12 @@
                   <path d="M4 12H20M14 6l6 6-6 6"></path></svg></RouterLink
             ></template>
           </section>
-          <section class="w c" aria-label="오늘 할 일" style="gap: 0; padding: 14px 28px">
+          <section
+            data-section="today-panel"
+            class="w c"
+            aria-label="오늘 할 일"
+            style="gap: 0; padding: 14px 28px"
+          >
             <div class="li">
               <span class="g"
                 ><strong style="font-size: 23px; font-weight: 900">{{ d.dueT }}</strong></span

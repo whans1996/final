@@ -43,8 +43,8 @@ describe('FR-1a 분석 방 주소 (FR-1 0.1절)', () => {
     ['?tab=flow', '/analyses/42/map?tab=flows'],
     ['?tab=concepts', '/analyses/42/learn?tab=concepts'],
     ['?tab=concept', '/analyses/42/learn?tab=concepts'],
-    ['?tab=quiz', '/analyses/42/learn?tab=quiz'],
-    ['?tab=quizzes&sample=1', '/analyses/42/learn?tab=quiz&sample=1'],
+    ['?tab=quiz', '/analyses/42/quiz'],
+    ['?tab=quizzes&sample=1', '/analyses/42/quiz?sample=1'],
     ['?flow=7&stage=check&step=2', '/analyses/42/learn/7?stage=check&step=2'],
     // 숫자가 아닌 단원은 단원 주소(404)로 보내지 않고 버린다
     ['?flow=abc', '/analyses/42'],

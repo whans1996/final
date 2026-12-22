@@ -56,7 +56,13 @@ const current = computed(() => props.options[Number(index.value)]?.label ?? prop
     <SelectPortal>
       <SelectContent class="wc dc-pop" position="popper" :side-offset="8">
         <SelectViewport>
-          <SelectItem v-for="(o, i) in options" :key="o.value" :value="String(i)" class="dc-opt">
+          <SelectItem
+            v-for="(o, i) in options"
+            :key="o.value"
+            :value="String(i)"
+            :data-option-value="o.value"
+            class="dc-opt"
+          >
             <SelectItemText>{{ o.label }}</SelectItemText>
           </SelectItem>
         </SelectViewport>

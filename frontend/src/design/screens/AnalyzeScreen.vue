@@ -25,6 +25,8 @@
             <template v-for="(g, gIndex) in d.src" :key="gIndex"
               ><button
                 type="button"
+                name="source"
+                :value="gIndex === 0 ? 'URL' : 'ZIP'"
                 @click="g.go($event)"
                 :aria-pressed="g.on"
                 :style="`border:4px solid ${g.bd};border-radius:24px;background:${g.bk};min-height:76px;padding:12px 20px;text-align:left;line-height:1.4`"
@@ -53,6 +55,7 @@
                 ><span class="g" style="font-weight: 700">{{ d.fn }}</span></label
               ><input
                 id="zf"
+                name="file"
                 type="file"
                 accept=".zip"
                 @change="d.onZip($event)"
@@ -63,6 +66,7 @@
               <label for="repo" style="font-weight: 700">저장소 주소</label
               ><input
                 id="repo"
+                name="sourceUrl"
                 class="in"
                 :value="d.u"
                 :readonly="d.locked"
@@ -146,8 +150,8 @@
           <RouterLink :to="L['Terms']" style="font-weight: 700; text-underline-offset: 4px"
             >어디로 무엇이 가나요</RouterLink
           ><label class="ck" style="margin-top: auto; align-items: flex-start"
-            ><input type="checkbox" :checked="d.ok" @change="d.onOk($event)" />위 내용을 확인했고
-            코드 전송에 동의합니다.</label
+            ><input name="consent" type="checkbox" :checked="d.ok" @change="d.onOk($event)" />위
+            내용을 확인했고 코드 전송에 동의합니다.</label
           ><button class="b or big" :disabled="d.no">
             분석 요청<svg
               aria-hidden="true"

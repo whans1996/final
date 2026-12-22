@@ -171,7 +171,12 @@ onMounted(load)
                 {{ script ? `“${script}”` : '내 프로젝트를 30초로 말하는 글을 만들어 줘요.' }}
               </p>
             </RouterLink>
-            <RouterLink class="w" :to="to('cover-letter')" style="text-decoration: none">
+            <RouterLink
+              class="w"
+              :data-project-id="current.projectId"
+              :to="to('cover-letter')"
+              style="text-decoration: none"
+            >
               <h2>자소서 확인</h2>
               <p style="margin-top: 8px">문장마다 내 코드 근거가 있는지 찾아 줘요.</p>
             </RouterLink>

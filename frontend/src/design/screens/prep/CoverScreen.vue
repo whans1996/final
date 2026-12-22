@@ -10,10 +10,11 @@ import {
 } from '@/api/coverLetters'
 import { errorCode, errorMessage } from '@/api/http'
 import { fetchInterview } from '@/api/interviews'
+import DcSelect from '../../chrome/DcSelect.vue'
 import DcShell from '../../chrome/DcShell.vue'
 import { useProject } from './useProject'
 
-const { project, loading, error, analysisId, load } = useProject()
+const { project, loading, error, analysisId, options, select, load } = useProject()
 
 const EXAMPLE =
   '비밀번호를 해시로 저장하고 로그인 때 비교했습니다. 참여 신청의 정원 초과를 완벽히 막았습니다. 비밀번호를 다섯 번 틀리면 계정을 잠갔습니다. 팀원과 매일 회의하며 소통했습니다.'
@@ -34,6 +35,7 @@ const keep = ref(true)
 const consent = ref(false)
 const busy = ref(false)
 const failed = ref('')
+const checking = ref(false)
 const result = ref(null)
 let alive = true
 
@@ -53,6 +55,7 @@ const rows = computed(() =>
     return { no: s.no, t: s.text ?? s.claim, label, color, dash, bg, why }
   }),
 )
+const versions = computed(() => options.value.map((o) => ({ value: o.id, label: o.label })))
 const confirmed = computed(() => rows.value.filter((r) => r.label === '확인됨').length)
 
 async function follow(id) {
@@ -133,12 +136,15 @@ watch(result, (next) => {
 watch(analysisId, async (id) => {
   result.value = null
   if (!id) return
+  checking.value = true
   try {
     const list = await fetchCoverLetters(id)
     const latest = (list.items ?? list).find((c) => c.status === 'DONE' && c.mode === 'CHECK')
     if (latest) await follow(latest.id)
   } catch (e) {
     failed.value = errorMessage(e)
+  } finally {
+    checking.value = false
   }
 })
 
@@ -173,12 +179,22 @@ onBeforeUnmount(() => (alive = false))
 <template>
   <DcShell current="prep" tab="자소서">
     <div class="pg">
-      <p v-if="loading" role="status">불러오는 중</p>
+      <p v-if="loading || checking" role="status">불러오는 중</p>
       <p v-else-if="error" class="er" role="alert">
         {{ error }} <button type="button" class="lk" @click="load">다시 시도</button>
       </p>
       <template v-else-if="!result">
-        <h1>자소서 문장이 코드와 맞는지 봐요</h1>
+        <div class="r">
+          <h1 class="g">자소서 문장이 코드와 맞는지 봐요</h1>
+          <DcSelect
+            v-if="options.length > 1"
+            aria-label="기준 분석"
+            data-select="analysis"
+            :model-value="analysisId"
+            :options="versions"
+            @update:model-value="select"
+          />
+        </div>
         <p v-if="failed" class="er" role="alert">{{ failed }}</p>
         <form
           style="flex: 1; display: flex; flex-direction: column; gap: 16px"
@@ -210,8 +226,8 @@ onBeforeUnmount(() => (alive = false))
               <span class="mu s" style="font-weight: 400">끄면 확인이 끝난 뒤 원문을 지워요</span>
             </label>
             <label class="ck"
-              ><input v-model="consent" type="checkbox" />자소서가 AI(외부 LLM)로 보내져요. 결과는
-              나만 봐요</label
+              ><input v-model="consent" type="checkbox" data-input="consent" />자소서가 AI(외부
+              LLM)로 보내져요. 결과는 나만 봐요</label
             >
           </div>
           <div class="r">
@@ -221,6 +237,7 @@ onBeforeUnmount(() => (alive = false))
             <button type="button" class="lk" @click="text = EXAMPLE">예시 문장 넣기</button>
             <button
               class="b or big"
+              data-action="submit"
               :disabled="busy || !consent || !analysisId || text.trim().length < 10"
             >
               {{ busy ? '확인하고 있어요' : '확인하기' }}
@@ -231,11 +248,20 @@ onBeforeUnmount(() => (alive = false))
       <template v-else>
         <div class="r">
           <h1 class="g">코드로 확인한 문장 {{ confirmed }}개</h1>
+          <DcSelect
+            v-if="options.length > 1"
+            aria-label="기준 분석"
+            data-select="analysis"
+            :model-value="analysisId"
+            :options="versions"
+            @update:model-value="select"
+          />
           <button type="button" class="b wt big" @click="again">새 자소서 확인하기</button>
         </div>
         <ol class="c" aria-label="자소서 문장" style="gap: 14px">
           <li
             v-for="l in rows"
+            data-sentence
             :key="l.no"
             class="cols"
             style="
@@ -265,7 +291,7 @@ onBeforeUnmount(() => (alive = false))
                 stroke-linecap="round"
               />
             </svg>
-            <div :style="`border-radius:26px;padding:16px 24px;background:${l.bg}`">
+            <div data-kind :style="`border-radius:26px;padding:16px 24px;background:${l.bg}`">
               <strong style="font-size: 19px">{{ l.label }}</strong>
               <p class="s">{{ l.why }}</p>
             </div>
@@ -305,7 +331,7 @@ onBeforeUnmount(() => (alive = false))
           </p>
           <p v-if="askError" class="er" role="alert">{{ askError }}</p>
           <ol v-if="made.length" class="drop">
-            <li v-for="q in made" :key="q.id" class="li" style="flex-wrap: wrap">
+            <li v-for="q in made" :key="q.id" data-question class="li" style="flex-wrap: wrap">
               <strong class="g" style="font-size: 19px; flex: 1 1 280px">{{ q.t }}</strong>
               <span class="mono s mu">{{ q.f }}</span>
               <RouterLink

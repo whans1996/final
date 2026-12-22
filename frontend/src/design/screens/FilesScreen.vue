@@ -285,6 +285,7 @@ async function report() {
           <p style="padding: 0 24px 20px; font-size: 14px; color: #a9bcc3">{{ file?.path }}</p>
           <p
             v-for="l in rows"
+            :data-highlighted="l.n === line || undefined"
             :key="l.n"
             data-line
             :style="`padding:1px 20px 1px 64px;text-indent:-40px;font-size:14px;line-height:2.15;white-space:pre-wrap;overflow-wrap:anywhere;background:${l.bg};color:${l.c}`"
@@ -302,7 +303,10 @@ async function report() {
           <p v-if="guessed.length" class="s mu" data-message="unverified-names">
             코드에서 찾지 못한 이름이 있어요: {{ guessed.join(', ') }}
           </p>
-          <h1 style="font-size: 23px; line-height: 1.55; letter-spacing: -0.02em">
+          <h1
+            data-section="file-summary"
+            style="font-size: 23px; line-height: 1.55; letter-spacing: -0.02em"
+          >
             {{ summary.head }}
           </h1>
           <div v-if="summary.rest" class="c" style="gap: 20px">

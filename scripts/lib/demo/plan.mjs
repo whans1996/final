@@ -22,14 +22,16 @@ export const CATCH_UP_MS = 5_000;
 
 const openLanding = (h, ctx) => h.goto(`${ctx.base}/`);
 
-/** 장면 1: 랜딩 히어로의 코드 지도 투어가 스스로 넘어가는 것을 보이고 천천히 내린다 */
+/** 장면 1: 랜딩의 길 위에서 지도를 펴 보고 "왜?"를 한 번 더 묻는다 */
 async function problem(h, page, ctx) {
   await openLanding(h, ctx);
-  await page.getByRole('region', { name: '샘플 코드 지도 둘러보기' }).waitFor();
-  await h.moveTo(160, 160); // 투어 영역에 커서를 두면 투어가 멈춘다 → 가장자리에 둔다
-  await page.locator('[data-tour-step="2"]').waitFor({ timeout: 15_000 });
-  await h.dwell(6_000);
-  await h.optional('랜딩 내리기', () => h.scroll(900));
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  await h.dwell(4_000);
+  await h.click(page.getByRole('button', { name: '지도로 펴 보기' }));
+  await h.dwell(4_000);
+  await h.click(page.getByRole('button', { name: '왜? 한 번 더' }));
+  await h.dwell(4_000);
+  await h.optional('면접 예시 답', () => h.click(page.getByRole('button', { name: '예시 답 보기' })));
 }
 
 /**
@@ -47,15 +49,14 @@ async function ensureLogin(h, page, ctx) {
   ctx.loggedIn = true;
 }
 
-/** 장면 2: 로그인 → 분석 요청에 저장소 주소를 한 자씩 → 진행 화면을 보이고 → 내 분석 목록의 사전 분석을 연다 (1.1절 결정 2) */
+/** 장면 2: 로그인 → 분석 요청에 저장소 주소를 한 자씩 → 진행 화면을 보이고 → 내 프로젝트의 사전 분석을 연다 (1.1절 결정 2) */
 async function startAnalysis(h, page, ctx) {
   ctx.analysisId = ctx.fallback; // 이 장면을 도중에 넘겨도 뒤 장면은 사전 분석을 쓴다 (Codex #620)
   await ensureLogin(h, page, ctx);
 
-  // UX-16: 왼쪽 메뉴는 5칸이라 묶음 탭을 거친다
-  await h.nav('프로젝트', '/analyses');
+  await h.nav('내 프로젝트', '/analyses');
   await h.nav('분석 요청', '/analyses/new');
-  await h.click(page.locator('input[name=source][value=URL]'));
+  await h.click(page.locator('button[name=source][value=URL]'));
   await h.type(page.locator('input[name=sourceUrl]'), ctx.url);
   await h.click(page.locator('input[name=consent]'));
   const submit = page.getByRole('button', { name: '분석 요청' });
@@ -74,12 +75,12 @@ async function startAnalysis(h, page, ctx) {
   await openAnalysis(h, page, ctx);
 }
 
-/** 내 분석 목록에서 사전 분석을 누른다. 장면 하나만 돌릴 때(--scene)는 장면 시작에 이 화면으로 온다 */
+/** 내 프로젝트 목록에서 사전 분석을 연다. 장면 하나만 돌릴 때(--scene)는 장면 시작에 이 화면으로 온다 */
 async function openAnalysis(h, page, ctx) {
-  await h.nav('프로젝트', '/analyses');
+  await h.nav('내 프로젝트', '/analyses');
   const link = page.locator(`a[href$="/analyses/${ctx.analysisId}"]`);
-  // 목록을 불러온 뒤에 찾는다 (분석 카드는 data-analysis-id)
-  await page.locator('a[data-analysis-id]').first().waitFor().catch(() => {});
+  // 목록을 불러온 뒤에 찾는다 (머리의 "분석 요청" 링크는 바로 보이므로 그 분석의 링크를 잠깐 기다린다)
+  await link.first().waitFor({ timeout: 8_000 }).catch(() => {});
   // 장면 5가 열 프로젝트: 화면이 로그인한 채로 부른 상세 응답에서 읽는다. page.request로 따로 부르면 인증이 없어 project가 null이다 (Codex #620)
   const loaded = page
     .waitForResponse((r) => r.ok() && r.request().method() === 'GET' && new URL(r.url()).pathname === `/api/analyses/${ctx.analysisId}`)
@@ -91,128 +92,117 @@ async function openAnalysis(h, page, ctx) {
     ctx.navFallbacks = (ctx.navFallbacks || 0) + 1;
     await h.goto(`${ctx.base}/analyses/${ctx.analysisId}`);
   }
-  await page.locator('[data-status=badge]', { hasText: '분석 완료' }).first().waitFor();
+  await page.locator('[data-message=done]').waitFor();
   ctx.projectId = (await loaded)?.project?.id ?? null;
 }
 
-/** 사전 분석 화면(여정 막대)이 아니면 연다. 장면 2를 넘기면 현장 분석이 떠 있을 수 있어 주소의 번호까지 본다 */
+/** 사전 분석의 요약 화면이 아니면 연다. 장면 2를 넘기면 현장 분석이 떠 있을 수 있어 주소의 번호까지 본다 */
 async function ensureAnalysis(h, page, ctx) {
   await ensureLogin(h, page, ctx);
-  const here = new URL(page.url()).pathname.match(/^\/analyses\/(\d+)(\/|$)/)?.[1] === String(ctx.analysisId);
-  if (here && (await page.locator('[data-role=journey-rail]').first().isVisible().catch(() => false))) return;
+  const here = new URL(page.url()).pathname === `/analyses/${ctx.analysisId}`;
+  if (here && (await page.locator('[data-message=done]').first().isVisible().catch(() => false))) return;
   await openAnalysis(h, page, ctx);
 }
 
-/** 장면 3: 한눈에 → 대표 흐름 하나를 따라 읽고 → 지도 방에서 흐름 재생 */
+/** 장면 3: 요약 → 대표 기능 하나를 따라 읽고 → 지도에서 실행 과정 재생 */
 async function workspace(h, page, ctx) {
   await ensureAnalysis(h, page, ctx);
-  await page.locator('[data-role=journey-rail] [data-room=OVERVIEW][aria-current=page]').waitFor();
   await h.dwell(3_000);
-  const topFlow = page.locator('[data-role=top-flow-list] [data-top-flow]');
-  if (await topFlow.first().isVisible().catch(() => false)) {
-    await h.click(topFlow);
-    const unit = page.locator('[data-section=flow-unit]');
-    // 리허설로 이미 읽은 흐름은 다음 단계(확인·내 말로)로 열린다 → 읽기 단계를 골라 같은 화면에서 시작한다 (Codex #620)
-    await unit.locator('[data-stage-panel]').waitFor();
-    const read = unit.locator('[data-section=flow-read]');
-    if (!(await read.isVisible().catch(() => false))) await h.click(unit.locator('[data-flow-stage=read]'));
-    await read.waitFor();
-    for (let i = 0; i < 2 && (await unit.locator('[data-action=read-next]').count()); i++) {
-      await h.dwell(3_500);
-      await h.click(unit.locator('[data-action=read-next]'));
-    }
-    await h.dwell(3_000);
+  const topFlow = page.locator('[data-top-flow]');
+  // 대표 기능 목록은 요약보다 늦게 올 수 있다
+  await topFlow.first().waitFor({ timeout: 8_000 }).catch(() => {});
+  if (!(await topFlow.first().isVisible().catch(() => false))) {
+    // 정리해 둔 기능이 없으면 따라 읽을 것이 없다 → 코드 지도만 보인다 (발표 전 사전 분석에서 기능을 정리해 둔다)
+    ctx.log('     ⚠️ 정리해 둔 기능이 없어 코드 지도를 보입니다');
+    await h.click(page.getByRole('link', { name: '지도 보기' }));
+    await h.dwell(4_000);
+    return;
   }
-  await h.optional('지도 방 흐름 재생', async () => {
-    await h.click(page.locator('[data-role=journey-rail] [data-room=MAP]'));
-    await h.click(page.locator('[data-tab=flows]'));
-    await page.locator('article[data-flow] [data-status=DONE], [data-message=no-apis], [data-message=flows-empty]').first().waitFor();
-    const open = page.getByRole('button', { name: '흐름 재생 열기' });
-    if (!(await open.first().isVisible().catch(() => false))) {
-      // 사전 분석에 미리 만든 실행 흐름이 없으면(배포 절차는 ②에만 만든다) 빈 안내 대신 코드 지도를 보인다
-      ctx.log('     ⚠️ 만들어 둔 실행 흐름이 없어 코드 지도를 보입니다 (사전 분석에서 하나 만들면 흐름 재생이 나옵니다)');
-      await h.click(page.locator('[data-tab=structure]'));
-      return;
-    }
-    await h.click(open);
-    const replay = page.locator('section[data-replay]');
-    const next = replay.getByRole('button', { name: '다음 단계' });
-    for (let i = 0; i < 2; i++) {
-      await h.dwell(3_000);
-      if (!(await next.isEnabled())) break; // 짧은 흐름은 마지막 단계에서 버튼이 꺼진다 (Codex #620)
-      await h.click(next);
-    }
+  await h.click(topFlow);
+  // 리허설로 이미 읽은 기능은 다음 단계로 열린다 → 읽기 단계를 골라 같은 화면에서 시작한다 (Codex #620)
+  const read = page.locator('[data-tab="0"]');
+  await read.waitFor();
+  if (!(await page.locator('[data-tab="0"][aria-current=step]').isVisible().catch(() => false))) await h.click(read);
+  const next = page.locator('[data-action=next]');
+  for (let i = 0; i < 2; i++) {
+    await h.dwell(3_500);
+    if (!(await next.isEnabled().catch(() => false))) break;
+    await h.click(next);
+  }
+  await h.dwell(3_000);
+  await h.optional('지도에서 실행 과정 재생', async () => {
+    await h.click(page.getByRole('button', { name: '지도', exact: true }));
+    const replay = page.locator('[data-action=replay]');
+    await replay.waitFor();
+    await h.click(replay);
+    await h.dwell(4_000);
+    await h.click(page.getByRole('button', { name: '실패 경로' }));
+    await h.dwell(4_000);
   });
 }
 
-/** 장면 4: 배우기 방 개념 → 코드 줄 형광펜 → 퀴즈 (이미 풀었으면 점수·해설만 본다) */
+/** 장면 4: 확인 퀴즈 두 문항 → 프로젝트의 개념 카드 → 내 코드 위치 줄 */
 async function conceptsQuiz(h, page, ctx) {
   await ensureAnalysis(h, page, ctx);
-  await h.click(page.locator('[data-role=journey-rail] [data-room=LEARN]'));
-  await h.click(page.locator('[data-tab=concepts]'));
-  // 개념의 코드 줄로 가면 형광펜이 보인다. 코드 줄이 없는 분석(mock 개념 등)은 카드를 옆 서랍으로 연다
-  const lines = page.locator('[data-e2e=concept-lines]');
-  const card = page.locator('li[data-concept-item] a[data-concept-id]');
-  await page.locator('[data-e2e=concept-lines], li[data-concept-item] a[data-concept-id]').first().waitFor();
-  await h.dwell(2_500);
-  if (await lines.first().isVisible().catch(() => false)) {
-    await h.click(lines);
-    await page.locator('[data-section=file-detail] [data-highlighted=true]').first().waitFor();
-  } else {
-    await h.click(card);
-    await page.locator('[data-role=side-drawer] [data-section=drawer-card]').waitFor();
+  await h.click(page.locator('[data-action=open-quiz]'));
+  await page.locator('[data-choice], [data-message=score], [data-action=regenerate]').first().waitFor();
+  for (let i = 0; i < 2; i++) {
+    const choice = page.locator('[data-choice]');
+    if (!(await choice.first().isVisible().catch(() => false))) break;
+    await h.dwell(1_500);
+    await h.click(choice);
+    await h.dwell(1_200);
+    const submit = page.locator('[data-action=submit]');
+    if (await submit.isEnabled().catch(() => false)) await h.click(submit);
   }
-  await h.dwell(5_000);
-  await h.optional('퀴즈', async () => {
-    const close = page.locator('[data-role=side-drawer]').getByRole('button', { name: '닫기' });
-    if (await close.first().isVisible().catch(() => false)) await h.click(close);
-    // 코드 줄은 지도 방에서 열린다 → 퀴즈 탭이 있는 배우기 방으로 돌아온다
-    await h.click(page.locator('[data-role=journey-rail] [data-room=LEARN]'));
-    await h.click(page.locator('[data-tab=quiz]'));
-    // 한 문항씩(기본): "퀴즈 풀기"·"다시 풀기"를 누르고 두 문항을 골라 넘긴다. 한 번에 보기면 두 문항만 고른다
-    const start = page.locator('[data-action=start-quiz]');
-    await page.locator('[data-action=start-quiz], [data-choice], [data-action=regenerate]').first().waitFor();
-    if (await start.first().isVisible().catch(() => false)) await h.click(start);
-    for (let i = 0; i < 2; i++) {
-      const choice = page.locator('[data-choice]').filter({ visible: true });
-      if (!(await choice.first().isVisible().catch(() => false))) break;
-      await h.dwell(1_500);
-      await h.click(choice);
-      await h.dwell(1_200);
-      const next = page.locator('[data-action=one-next]').filter({ visible: true });
-      if (await next.first().isEnabled().catch(() => false)) await h.click(next);
-    }
-    await h.dwell(2_000);
+  await h.dwell(2_500);
+  await h.optional('개념 카드와 코드 줄', async () => {
+    if (ctx.projectId == null) return;
+    await h.nav('내 프로젝트', '/analyses');
+    await h.click(page.getByRole('button', { name: '프로젝트', exact: true }));
+    await h.click(page.locator(`a[href$="/projects/${ctx.projectId}"]`));
+    const concept = page.locator('a[href^="/concepts/"]');
+    await concept.first().waitFor();
+    await h.click(concept);
+    const where = page.getByRole('link', { name: /내 코드 위치/ });
+    await where.waitFor();
+    await h.dwell(3_000);
+    await h.click(where);
+    await page.locator('[data-highlighted=true]').first().waitFor();
+    await h.dwell(3_000);
   });
 }
 
-/** 장면 5: 면접 메뉴 → 그 분석의 프로젝트 → 자소서 탭 → 확인 기록 맨 위의 문장별 판정 */
+/** 장면 5: 면접 준비 → 그 분석의 프로젝트 자소서 확인 → 문장별 판정 */
 async function coverLetter(h, page, ctx) {
   await ensureLogin(h, page, ctx);
   if (ctx.projectId == null) await openAnalysis(h, page, ctx);
   if (ctx.projectId == null) throw new Error(`분석 #${ctx.analysisId}의 프로젝트를 찾지 못했습니다`);
-  await h.nav('면접', '/interview');
+  await h.nav('면접 준비', '/interview');
+  // 프로젝트가 여럿이면 먼저 고른다
+  const pick = page.locator(`button[data-project-id="${ctx.projectId}"]`);
+  await page.locator('a[data-project-id]').first().waitFor();
+  if (await pick.isVisible().catch(() => false)) await h.click(pick);
   await h.click(page.locator(`a[data-project-id="${ctx.projectId}"]`));
   await page.waitForURL(/\/projects\/\d+\/interview/);
-  // 이 화면은 최신 DONE 분석을 기본으로 고른다 → 준비한 기록이 붙은 사전 분석으로 바꾼다 (Codex #620)
-  await h.select(page.locator('select[data-select=analysis]'), String(ctx.analysisId));
-  await h.click(page.locator('[data-tab=cover-letter], [role=tab]:has-text("자소서")'));
-  // 사전 분석에 붙은 확인 기록 맨 위를 연다 (O-1b 준비물). 없으면 시연용 자소서를 붙여 넣어 확인한다
-  const history = page.locator('[data-section=history] [data-history-item]').filter({ hasText: '문장' }).filter({ hasNotText: /실패|확인 중/ });
-  await page.locator('[data-section=history] [data-history-item], [data-section=history] :text("아직 확인한 자소서가 없어요")').first().waitFor();
-  if (await history.count()) {
-    await h.click(history.first().locator('[data-action=open]'));
-  } else {
+  // 이 화면은 최신 DONE 분석을 기본으로 연다 → 준비한 기록이 붙은 사전 분석으로 바꾼다 (Codex #620)
+  const sentences = page.locator('li[data-sentence]');
+  await page.locator('li[data-sentence], textarea#cover-letter-text').first().waitFor();
+  const version = page.locator('[data-select=analysis]');
+  if (await version.isVisible().catch(() => false)) {
+    await h.click(version);
+    await h.click(page.locator(`[data-option-value="${ctx.analysisId}"]`));
+    await page.locator('li[data-sentence], textarea#cover-letter-text').first().waitFor();
+  }
+  if (!(await sentences.count())) {
     ctx.log('     ⚠️ 확인 기록이 없어 시연용 자소서를 새로 확인합니다 (O-1b 준비물 확인)');
-    const newCheck = page.locator('[data-action=new-check]');
-    if (await newCheck.isVisible().catch(() => false)) await h.click(newCheck);
     const text = page.locator('textarea#cover-letter-text');
     await h.paste(text, readFileSync(join(HERE, 'cover-letter.txt'), 'utf8').trim()); // 사람도 자소서는 붙여 넣는다
     await h.dwell(1_500);
     await h.click(page.locator('[data-input=consent]'));
     await h.click(page.locator('[data-action=submit]', { hasText: '확인하기' }));
+    await sentences.first().waitFor({ timeout: 60_000 });
   }
-  await page.locator('[data-state=done]').waitFor({ timeout: 60_000 });
   await h.dwell(4_000);
   await h.optional('문장 판정 내리기', () => h.scroll(500));
 }
@@ -220,14 +210,14 @@ async function coverLetter(h, page, ctx) {
 /** 장면 6: 팀 메뉴 → 팀 현황 → 대시보드 */
 async function teamDashboard(h, page, ctx) {
   await ensureLogin(h, page, ctx);
-  await h.nav('프로젝트', '/analyses');
+  await h.nav('내 프로젝트', '/analyses');
   await h.nav('팀', '/teams');
   await h.click(page.locator('a[data-team-card]'));
   await h.click(page.locator('[data-action=open-status]'));
   await page.getByRole('heading', { level: 1, name: '팀 현황' }).waitFor();
   await h.dwell(5_000);
   await h.optional('팀 현황 내리기', () => h.scroll(500));
-  await h.nav('오늘', '/dashboard');
+  await h.nav('대시보드', '/dashboard');
   await page.locator('section[data-section=today-panel]').waitFor();
 }
 

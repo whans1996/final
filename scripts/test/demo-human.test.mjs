@@ -206,12 +206,12 @@ function routes(key, app) {
     [/button:로그인$/, '/dashboard'],
     [/link:분석 요청$/, '/analyses/new'],
     [/button:분석 요청$/, '/analyses/99'],
-    [/link:프로젝트$/, '/analyses'],
+    [/link:내 프로젝트$/, '/analyses'],
     [/analyses\/12"\]/, '/analyses/12'],
-    [/link:면접$/, '/interview'],
+    [/link:면접 준비$/, '/interview'],
     [/data-project-id="7"/, '/projects/7/interview'],
     [/link:팀$/, '/teams'],
-    [/link:오늘$/, '/dashboard'],
+    [/link:대시보드$/, '/dashboard'],
   ].find(([re]) => re.test(key));
   if (to) app.url = `${BASE}${to[1]}`;
 }
@@ -267,10 +267,9 @@ test('DM1 AC6 멈추지 않은 장면은 상한을 넘으면 그대로 실패한
 
 test('DM1 장면 5는 사전 분석의 프로젝트를 열고 기준 분석을 사전 분석으로 고른다 (Codex #620)', async () => {
   const app = fakeApp({ url: `${BASE}/dashboard`, onClick: routes });
-  app.selectValue = '30'; // 최신 DONE은 다른 분석
   await planScene(5).run(app.page, humanCtx({ loggedIn: true, analysisId: 12 }));
   assert.ok(app.clicks.includes('a[data-project-id="7"]'), app.clicks.join('\n'));
-  assert.deepEqual(app.selected, [['select[data-select=analysis]', '12']]);
+  assert.ok(app.clicks.includes('[data-option-value="12"]'), app.clicks.join('\n'));
 });
 
 test('DM1 장면 5는 프로젝트를 찾지 못하면 아무 프로젝트나 열지 않고 실패한다 (Codex #620)', async () => {
@@ -408,20 +407,20 @@ test('DM1 장면 3은 이미 배운 흐름이 다른 단계로 열려도 읽기 
   let stage = 'check'; // 리허설로 읽음이 남으면 nextStage가 확인이다
   const app = fakeApp({
     url: `${BASE}/analyses/12`,
-    visible: (key) => !/flow-read|read-next/.test(key) || stage === 'read',
+    visible: (key) => key !== '[data-tab="0"][aria-current=step]' || stage === 'read',
     onClick: (key, a) => {
-      if (/data-flow-stage=read/.test(key)) stage = 'read';
+      if (key === '[data-tab="0"]') stage = 'read';
       routes(key, a);
     },
   });
   await planScene(3).run(app.page, humanCtx({ loggedIn: true, analysisId: 12 }));
-  const at = (re) => app.clicks.findIndex((c) => re.test(c));
-  assert.ok(at(/data-flow-stage=read/) >= 0, app.clicks.join('\n'));
-  assert.ok(at(/data-flow-stage=read/) < at(/read-next/), app.clicks.join('\n'));
+  const at = (key) => app.clicks.indexOf(key);
+  assert.ok(at('[data-tab="0"]') >= 0, app.clicks.join('\n'));
+  assert.ok(at('[data-tab="0"]') < at('[data-action=next]'), app.clicks.join('\n'));
 
   const fresh = fakeApp({ url: `${BASE}/analyses/12`, onClick: routes });
   await planScene(3).run(fresh.page, humanCtx({ loggedIn: true, analysisId: 12 }));
-  assert.ok(!fresh.clicks.some((c) => /data-flow-stage/.test(c)), '이미 읽기 단계면 누르지 않는다');
+  assert.ok(!fresh.clicks.includes('[data-tab="0"]'), '이미 읽기 단계면 누르지 않는다');
 });
 
 test('DM1 AC6 로그인 도중에 장면 2를 넘기면 다음 장면이 로그인부터 한다 (Codex #620)', async () => {
@@ -443,42 +442,28 @@ test('DM1 장면 2만 돌리면 첫 화면을 먼저 연다 (Codex #620)', async
   assert.deepEqual(second.gotos, [], '전체 실행에서는 장면 1이 연 화면을 쓴다');
 });
 
-test('DM1 장면 3 흐름 재생은 마지막 단계에서 다음 버튼을 누르지 않는다 (Codex #620)', async () => {
-  const app = fakeApp({ url: `${BASE}/analyses/12`, onClick: routes, enabled: (key) => !/다음 단계/.test(key) });
+test('DM1 장면 3은 읽기의 다음 버튼이 꺼져 있으면 누르지 않고 지도 재생으로 간다 (Codex #620)', async () => {
+  const app = fakeApp({ url: `${BASE}/analyses/12`, onClick: routes, enabled: (key) => key !== '[data-action=next]' });
   await planScene(3).run(app.page, humanCtx({ loggedIn: true, analysisId: 12 }));
-  assert.ok(app.clicks.some((c) => /흐름 재생 열기/.test(c)));
-  assert.ok(!app.clicks.some((c) => /다음 단계/.test(c)));
+  assert.ok(app.clicks.includes('[data-action=replay]'), app.clicks.join('\n'));
+  assert.ok(!app.clicks.includes('[data-action=next]'));
 });
 
-// ── 흐름이 있는 분석(발표 조건)으로 돌려 찾은 두 가지 (12-22 QA-1) ──
+// ── 기능을 정리해 둔 분석(발표 조건)으로 돌려 찾은 것 (12-22 QA-1) ──
 
-test('DM1 장면 3은 만들어 둔 실행 흐름이 없으면 코드 지도를 보이고 넘어간다', async () => {
-  const app = fakeApp({ url: `${BASE}/analyses/12`, onClick: routes, visible: (key) => !/흐름 재생 열기/.test(key) });
-  const waited = [];
-  const locator = app.page.locator;
-  app.page.locator = (sel, o) => {
-    const l = locator(sel, o);
-    return { ...l, first: () => ({ ...l.first(), waitFor: async () => waited.push(sel) }) };
-  };
+test('DM1 장면 3은 정리해 둔 기능이 없으면 코드 지도를 보이고 넘어간다', async () => {
+  const app = fakeApp({ url: `${BASE}/analyses/12`, onClick: routes, visible: (key) => key !== '[data-top-flow]' });
   await planScene(3).run(app.page, humanCtx({ loggedIn: true, analysisId: 12 }));
-  assert.ok(waited.some((s) => s.includes('[data-status=DONE]') && s.includes('[data-message=flows-empty]')), waited.join('\n'));
-  assert.equal(app.clicks.at(-1), '[data-tab=structure]');
+  assert.equal(app.clicks.at(-1), 'link:지도 보기');
+  assert.ok(!app.clicks.includes('[data-action=replay]'));
 });
 
-test('DM1 장면 4는 코드 줄을 보고 배우기 방으로 돌아와 퀴즈 탭을 누른다', async () => {
-  let room = 'OVERVIEW';
-  const app = fakeApp({
-    url: `${BASE}/analyses/12`,
-    onClick: (key, a) => {
-      routes(key, a);
-      const r = key.match(/data-room=(\w+)/)?.[1];
-      if (r) room = r;
-      if (key === '[data-e2e=concept-lines]') room = 'MAP'; // 코드 줄은 지도 방 파일 탭에서 열린다
-      if (key === '[data-tab=quiz]') assert.equal(room, 'LEARN', '퀴즈 탭은 배우기 방에만 있다');
-    },
-  });
-  await planScene(4).run(app.page, humanCtx({ loggedIn: true, analysisId: 12 }));
-  assert.ok(app.clicks.includes('[data-tab=quiz]'));
+test('DM1 장면 4는 요약에서 퀴즈를 풀고 개념 카드의 내 코드 줄로 간다', async () => {
+  const app = fakeApp({ url: `${BASE}/analyses/12`, onClick: routes });
+  await planScene(4).run(app.page, humanCtx({ loggedIn: true, analysisId: 12, projectId: 7 }));
+  const at = (re) => app.clicks.findIndex((c) => re.test(c));
+  assert.equal(at(/data-action=open-quiz/), 0, app.clicks.join('\n'));
+  assert.ok(at(/내 코드 위치/) > at(/data-action=submit/), app.clicks.join('\n'));
 });
 
 test('DM1 AC5 머무름은 쉰 횟수가 아니라 실제 시계로 센다 (Windows 타이머는 100ms가 더 길다)', async () => {
