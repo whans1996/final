@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  *
  * <p>결과는 결정적이다: 파일은 경로순, 규칙은 {@link Rule} 선언 순(중요한 것 먼저)으로 본다. 1차로 규칙마다 하나씩 최대 {@code max}개를 고르고,
  * 2개가 안 되면 이미 걸린 규칙의 다른 위치로 2개까지 채운다. 테스트 파일(경로에 {@code /test/}·{@code __tests__}, 이름에 {@code
- * .spec.}·{@code .test.}·{@code Test.java})은 보지 않는다.
+ * .spec.}·{@code .test.}·{@code Test.java})은 {@link Rule#TEST_WITHOUT_ASSERT}만 본다 (AS-1 AC3).
  *
  * <p>비밀값 규칙은 값을 돌려주지 않는다. 근거는 줄 번호뿐이다.
  */
@@ -36,14 +36,26 @@ public final class PracticeRules {
                 "비밀번호나 키를 코드에 적어 두면 저장소를 본 누구나 그 값을 쓸 수 있어요.",
                 "값을 환경 변수나 저장소 밖 설정 파일로 옮기고 코드에서는 ${DB_PASSWORD}처럼 읽어 오세요. 이미 올린 키는 새로"
                         + " 발급받는 게 안전해요."),
+        MYBATIS_RAW_PARAM(
+                "MyBatis ${}를 #{}로 바꿔 보기",
+                "${}는 값을 SQL에 글자 그대로 끼워 넣어서, 사용자가 보낸 값이 들어가면 SQL이 바뀔 수 있어요 (SQL 주입).",
+                "값은 #{이름}으로 바꾸세요. 정렬 컬럼처럼 #{}를 쓸 수 없는 자리는 코드에 정해 둔 이름만 넣도록 막아 보세요."),
         EMPTY_CATCH(
                 "빈 catch 블록 채워 보기",
                 "예외를 잡고 아무것도 하지 않으면 문제가 생겨도 조용히 넘어가서 원인을 찾기 어려워요.",
                 "최소한 로그를 남기고, 여기서 해결할 수 없으면 의미 있는 예외로 바꿔 다시 던져 보세요."),
+        TRANSACTIONAL_SELF_CALL(
+                "같은 클래스에서 부른 @Transactional 고쳐 보기",
+                "스프링 트랜잭션은 다른 객체가 부를 때 적용돼요. 같은 클래스 안에서 바로 부르면 그 메서드의 @Transactional은 듣지 않아요.",
+                "부르는 쪽 메서드에 @Transactional을 붙이거나, 그 메서드를 다른 서비스로 옮겨서 불러 보세요."),
         FIELD_INJECTION(
                 "필드 주입을 생성자 주입으로 바꿔 보기",
                 "필드에 @Autowired를 붙이면 테스트에서 가짜 객체를 넣기 어렵고, 꼭 필요한 의존성이 빠져도 실행 전까지 알 수 없어요.",
                 "필드를 private final로 바꾸고 생성자 매개변수로 받아 보세요. 생성자가 하나면 @Autowired는 없어도 돼요."),
+        TEST_WITHOUT_ASSERT(
+                "확인 없는 테스트에 검증 넣기",
+                "실행만 하고 결과를 확인하지 않는 테스트는 기능이 망가져도 통과할 수 있어요.",
+                "기대한 결과를 assertThat(…)이나 expect(…)로 확인하는 줄을 넣어 보세요."),
         SYSTEM_OUT(
                 "System.out 대신 로거 쓰기",
                 "System.out.println이나 printStackTrace는 로그 수준을 나눌 수 없고 운영 서버에서 어디에 남는지 찾기 어려워요.",
@@ -146,7 +158,7 @@ public final class PracticeRules {
         Map<Rule, List<Finding>> byRule = new EnumMap<>(Rule.class);
         List<Source> sorted =
                 sources.stream()
-                        .filter(s -> s.content() != null && !isTestPath(s.path()))
+                        .filter(s -> s.content() != null)
                         .sorted(
                                 Comparator.comparing(Source::path)
                                         .thenComparingLong(Source::fileId))
@@ -175,8 +187,43 @@ public final class PracticeRules {
     /** 파일 하나에서 모든 규칙의 모든 위치 (줄 순서). 규칙마다 한 파일에서 여러 번 걸릴 수 있다 */
     static List<Finding> scan(Source source) {
         String ext = extension(source.path());
-        String[] lines = source.content().split("\\R", -1);
         List<Finding> out = new ArrayList<>();
+        if (isTestPath(source.path())) {
+            if (JAVA.contains(ext)) {
+                add(
+                        out,
+                        Rule.TEST_WITHOUT_ASSERT,
+                        source,
+                        PracticeCodeScan.javaTestsWithoutCheck(source.content()));
+            } else if (SCRIPT.contains(ext)) {
+                add(
+                        out,
+                        Rule.TEST_WITHOUT_ASSERT,
+                        source,
+                        PracticeCodeScan.jsTestsWithoutCheck(source.content()));
+            }
+            return out;
+        }
+        if (ext.equals("xml")) {
+            add(
+                    out,
+                    Rule.MYBATIS_RAW_PARAM,
+                    source,
+                    PracticeCodeScan.rawParamsInXml(source.content()));
+        }
+        if (JAVA.contains(ext)) {
+            add(
+                    out,
+                    Rule.MYBATIS_RAW_PARAM,
+                    source,
+                    PracticeCodeScan.rawParamsInJava(source.content()));
+            add(
+                    out,
+                    Rule.TRANSACTIONAL_SELF_CALL,
+                    source,
+                    PracticeCodeScan.transactionalSelfCalls(source.content()));
+        }
+        String[] lines = source.content().split("\\R", -1);
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
             String trimmed = line.strip();
@@ -211,6 +258,10 @@ public final class PracticeRules {
             }
         }
         return out;
+    }
+
+    private static void add(List<Finding> out, Rule rule, Source source, List<Integer> lines) {
+        lines.forEach(no -> out.add(finding(rule, source, no, no)));
     }
 
     private static Finding finding(Rule rule, Source source, int start, int end) {

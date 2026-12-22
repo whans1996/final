@@ -568,7 +568,7 @@ function shareHeaders(id) {
 /**
  * 선정 파일에서 규칙으로 찾은 고쳐 볼 곳 (최대 3개, 중요한 규칙 먼저). 로그인 필요, 볼 수 없는 분석이면 404 ANALYSIS_404.
  * 비밀값 규칙(HARDCODED_SECRET)은 값 없이 줄 번호만 준다.
- * @returns {Promise<{ tasks: Array<{ rule: 'HARDCODED_SECRET'|'EMPTY_CATCH'|'FIELD_INJECTION'|'SYSTEM_OUT'|'CONSOLE_LOG'|'SELECT_STAR',
+ * @returns {Promise<{ tasks: Array<{ rule: 'HARDCODED_SECRET'|'MYBATIS_RAW_PARAM'|'EMPTY_CATCH'|'TRANSACTIONAL_SELF_CALL'|'FIELD_INJECTION'|'TEST_WITHOUT_ASSERT'|'SYSTEM_OUT'|'CONSOLE_LOG'|'SELECT_STAR',
  *   title: string, why: string, fixHint: string, fileId: number, path: string, startLine: number, endLine: number }> }>}
  */
 export function fetchPracticeTasks(id, { signal } = {}) {

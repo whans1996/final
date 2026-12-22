@@ -119,10 +119,24 @@ const glanceOpen = ref(false)
             sampleMode
               ? '샘플에서는 코드 지도로 둘러봐요.'
               : flowNone
-                ? '이 저장소에서는 요청 흐름을 찾지 못했어요.'
+                ? '컨트롤러에서 시작해 다른 파일로 이어지는 요청을 찾지 못해 흐름을 만들지 못했어요.'
                 : '흐름을 아직 보여 줄 수 없어요.'
           }}
         </p>
+        <!-- AS-1 AC2: 다시 만들어도 안 나올 수 있으니 파일을 직접 골라 단원을 만드는 길(FR-1d)을 함께 알린다 -->
+        <template v-if="mine && flowNone">
+          <p class="m-0 w-full text-sm text-text-muted" data-message="flow-pick">
+            궁금한 파일을 1~5개 직접 골라도 배우기 단원을 만들 수 있어요.
+          </p>
+          <BaseButton
+            size="sm"
+            :to="roomLink(analysis.id, 'MAP', { ...keep, tab: 'files' })"
+            data-action="pick-files"
+            data-testid="pick-files"
+          >
+            직접 고르기
+          </BaseButton>
+        </template>
         <BaseButton
           variant="secondary"
           size="sm"
@@ -158,6 +172,7 @@ const glanceOpen = ref(false)
         :overview="overview"
         :analysis-id="analysis.id"
         :stack-summary="analysis.stackSummary ?? null"
+        :stack-depths="analysis.stackDepths ?? []"
         :unsupported-files="analysis.unsupportedFiles ?? null"
         :mine="mine"
       />

@@ -52,6 +52,33 @@ describe('AnalysisOverviewTab (F-06 AC13)', () => {
     expect(chips).toEqual(['Spring Boot', 'MyBatis', 'Vue 3'])
   })
 
+  it('AS-1 AC1 스택마다 어디까지 읽었는지 글자로 보여 준다', async () => {
+    const { wrapper } = await mountTab({
+      overview,
+      stackDepths: [
+        { name: 'Java', files: 12, depth: 'FLOW' },
+        { name: 'React', files: 3, depth: 'ROUTE' },
+        { name: 'TypeScript', files: 4, depth: 'STRUCTURE' },
+        { name: 'Python', files: 5, depth: 'NOT_READ' },
+      ],
+    })
+
+    const rows = wrapper
+      .findAll('[data-stack-depth]')
+      .map((li) => [li.attributes('data-stack-depth'), li.text().replace(/\s+/g, ' ')])
+    expect(rows).toEqual([
+      ['FLOW', expect.stringMatching(/^Java\s*12개\s*흐름까지/)],
+      ['ROUTE', expect.stringMatching(/^React\s*3개\s*라우트까지/)],
+      ['STRUCTURE', expect.stringMatching(/^TypeScript\s*4개\s*구조만/)],
+      ['NOT_READ', expect.stringMatching(/^Python\s*5개\s*읽지 않음/)],
+    ])
+  })
+
+  it('AS-1 AC1 깊이 정보가 없으면 그 절을 그리지 않는다', async () => {
+    const { wrapper } = await mountTab({ overview, stackDepths: [] })
+    expect(wrapper.find('[data-section="stack-depth"]').exists()).toBe(false)
+  })
+
   it('AC13 레이어별 역할을 한국어 라벨로, 선별 우선순위 순서로 보여 준다', async () => {
     const { wrapper } = await mountTab({ overview })
 

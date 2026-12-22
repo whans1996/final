@@ -1,0 +1,434 @@
+package com.vibenote.analysis.practice;
+
+import com.github.javaparser.JavaParser;
+import com.github.javaparser.ParseResult;
+import com.github.javaparser.ParserConfiguration;
+import com.github.javaparser.ast.CompilationUnit;
+import com.github.javaparser.ast.Node;
+import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
+import com.github.javaparser.ast.body.MethodDeclaration;
+import com.github.javaparser.ast.expr.AnnotationExpr;
+import com.github.javaparser.ast.expr.Expression;
+import com.github.javaparser.ast.expr.MethodCallExpr;
+import com.github.javaparser.ast.expr.ObjectCreationExpr;
+import com.github.javaparser.ast.expr.StringLiteralExpr;
+import com.github.javaparser.ast.expr.TextBlockLiteralExpr;
+import com.github.javaparser.ast.expr.ThisExpr;
+import com.github.javaparser.ast.nodeTypes.NodeWithAnnotations;
+import com.github.javaparser.ast.stmt.AssertStmt;
+import com.github.javaparser.ast.stmt.ThrowStmt;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * 한 줄만 봐서는 알 수 없는 점검 규칙 (AS-1 AC3): MyBatis {@code ${}}, {@code @Transactional} 자기 호출, 확인 없는 테스트.
+ * 모두 걸린 줄 번호(1부터)를 돌려준다. 잘못 짚지 않는 쪽을 고른다: 구문 오류가 있거나 다른 파일의 도우미가 확인하는지 알 수 없으면 건너뛴다.
+ */
+final class PracticeCodeScan {
+
+    /** 이보다 큰 파일은 파싱하지 않는다 (글자 수). */
+    private static final int MAX_PARSE = 200_000;
+
+    private static final Pattern XML_COMMENT = Pattern.compile("(?s)<!--.*?-->");
+    private static final Pattern XML_PROPERTY =
+            Pattern.compile("<property\\s+[^>]*?name\\s*=\\s*[\"']([^\"']+)[\"']");
+    private static final Pattern RAW_PARAM = Pattern.compile("\\$\\{\\s*([^}\\s]+)\\s*\\}");
+    private static final Set<String> SQL_ANNOTATIONS =
+            Set.of("Select", "Insert", "Update", "Delete");
+
+    private static final Pattern NEW_TRANSACTION =
+            Pattern.compile("REQUIRES_NEW|NOT_SUPPORTED|NESTED|NEVER");
+
+    private static final Set<String> TEST_ANNOTATIONS =
+            Set.of("Test", "ParameterizedTest", "RepeatedTest");
+
+    /** 확인하는 호출로 보는 이름 (assertThat·andExpect·verify·should…). */
+    private static final Pattern CHECK_NAME =
+            Pattern.compile("(?i)assert|verify|expect|should|check|ensure|^fail$|^then");
+
+    /** {@code import static …*}로 와도 확인이 아닌 흔한 준비 메서드. */
+    private static final Set<String> SETUP_NAMES =
+            Set.of(
+                    "given",
+                    "when",
+                    "mock",
+                    "spy",
+                    "any",
+                    "anyLong",
+                    "anyInt",
+                    "anyString",
+                    "eq",
+                    "doReturn",
+                    "doThrow",
+                    "doNothing",
+                    "doAnswer",
+                    "get",
+                    "post",
+                    "put",
+                    "patch",
+                    "delete");
+
+    private static final Pattern JS_TEST = Pattern.compile("(?<![\\w$.])(?:it|test)\\s*\\(");
+    private static final Pattern NAMED = Pattern.compile("\\s*[\"'`]");
+    private static final Pattern JS_CHECK =
+            Pattern.compile(
+                    "(?i)expect|assert|verify|should|(?:get|find)(?:All)?By|(?<![\\w$.])cy\\s*\\.");
+    private static final Pattern JS_LOCAL_FUNCTION =
+            Pattern.compile(
+                    "(?:function\\s+([A-Za-z_$][\\w$]*)\\s*\\(|(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*(?:async\\s*)?(?:\\(|function|[A-Za-z_$][\\w$]*\\s*=>))");
+
+    private PracticeCodeScan() {}
+
+    // ── MyBatis ${} ──
+
+    /** 매퍼 XML 문장의 {@code ${}}. 주석과 같은 파일의 {@code <property name>}으로 채우는 고정 값은 뺀다. */
+    static List<Integer> rawParamsInXml(String content) {
+        if (!content.contains("<mapper") || !content.contains("${")) {
+            return List.of();
+        }
+        String code =
+                XML_COMMENT
+                        .matcher(content)
+                        .replaceAll(m -> Matcher.quoteReplacement(blank(m.group())));
+        Set<String> fixed = new HashSet<>();
+        Matcher p = XML_PROPERTY.matcher(code);
+        while (p.find()) {
+            fixed.add(p.group(1));
+        }
+        Set<Integer> lines = new TreeSet<>();
+        Matcher m = RAW_PARAM.matcher(code);
+        while (m.find()) {
+            if (!fixed.contains(m.group(1))) {
+                lines.add(lineAt(code, m.start()));
+            }
+        }
+        return List.copyOf(lines);
+    }
+
+    /** {@code @Select} 등 애너테이션 SQL 문자열의 {@code ${}}. */
+    static List<Integer> rawParamsInJava(String content) {
+        if (!content.contains("${") || !content.contains("ibatis")) {
+            return List.of();
+        }
+        Set<Integer> lines = new TreeSet<>();
+        parse(content)
+                .ifPresent(
+                        cu -> {
+                            for (AnnotationExpr a : cu.findAll(AnnotationExpr.class)) {
+                                if (!SQL_ANNOTATIONS.contains(a.getName().getIdentifier())) {
+                                    continue;
+                                }
+                                for (StringLiteralExpr s : a.findAll(StringLiteralExpr.class)) {
+                                    if (RAW_PARAM.matcher(s.getValue()).find()) {
+                                        lines.add(line(s));
+                                    }
+                                }
+                                for (TextBlockLiteralExpr t :
+                                        a.findAll(TextBlockLiteralExpr.class)) {
+                                    Matcher m = RAW_PARAM.matcher(t.getValue());
+                                    while (m.find()) {
+                                        // 여는 따옴표 셋 다음 줄부터 본문이다
+                                        lines.add(line(t) + lineAt(t.getValue(), m.start()));
+                                    }
+                                }
+                            }
+                        });
+        return List.copyOf(lines);
+    }
+
+    // ── @Transactional 자기 호출 ──
+
+    /**
+     * 같은 클래스에서 {@code save()}·{@code this.save()}로 부른 {@code @Transactional} 메서드 호출 줄. 부르는 쪽이 이미
+     * 트랜잭션 안이면(메서드·클래스의 {@code @Transactional}) 새 트랜잭션을 기대한 경우({@code REQUIRES_NEW} 등)만 잡는다.
+     */
+    static List<Integer> transactionalSelfCalls(String content) {
+        if (!content.contains("@Transactional")) {
+            return List.of();
+        }
+        Set<Integer> lines = new TreeSet<>();
+        parse(content)
+                .ifPresent(
+                        cu -> {
+                            for (ClassOrInterfaceDeclaration type :
+                                    cu.findAll(ClassOrInterfaceDeclaration.class)) {
+                                for (MethodDeclaration caller : type.getMethods()) {
+                                    String own =
+                                            transactional(caller).map(Object::toString).orElse("");
+                                    boolean joined =
+                                            transactional(type).isPresent()
+                                                    || transactional(caller).isPresent();
+                                    for (MethodCallExpr call :
+                                            caller.findAll(MethodCallExpr.class)) {
+                                        if (onSelf(call)
+                                                && directlyIn(call, caller)
+                                                && losesTransaction(type, call, joined, own)) {
+                                            lines.add(line(call));
+                                        }
+                                    }
+                                }
+                            }
+                        });
+        return List.copyOf(lines);
+    }
+
+    /** 이름과 매개변수 수가 같은 메서드가 모두 {@code @Transactional}일 때만 (어느 것을 부르는지 헷갈리면 잡지 않는다). */
+    private static boolean losesTransaction(
+            ClassOrInterfaceDeclaration type, MethodCallExpr call, boolean joined, String own) {
+        List<MethodDeclaration> targets =
+                type.getMethodsByName(call.getNameAsString()).stream()
+                        .filter(m -> m.getParameters().size() == call.getArguments().size())
+                        .toList();
+        return !targets.isEmpty()
+                && targets.stream()
+                        .allMatch(
+                                m ->
+                                        transactional(m)
+                                                .map(Object::toString)
+                                                .filter(a -> !joined || startsNew(a, own))
+                                                .isPresent());
+    }
+
+    /** 부르는 쪽 트랜잭션에 합류하지 않는 설정인지. 부르는 쪽도 같은 설정이면 이미 바라던 대로다. */
+    private static boolean startsNew(String callee, String caller) {
+        return NEW_TRANSACTION.matcher(callee).find() && !callee.equals(caller);
+    }
+
+    private static Optional<AnnotationExpr> transactional(NodeWithAnnotations<?> node) {
+        return node.getAnnotationByName("Transactional");
+    }
+
+    private static boolean onSelf(MethodCallExpr call) {
+        Optional<Expression> scope = call.getScope();
+        return scope.isEmpty() || scope.get() instanceof ThisExpr;
+    }
+
+    /** 익명 클래스·지역 클래스 안의 호출은 다른 객체의 메서드일 수 있어 뺀다. */
+    private static boolean directlyIn(Node node, MethodDeclaration method) {
+        for (Node n = node.getParentNode().orElse(null);
+                n != null;
+                n = n.getParentNode().orElse(null)) {
+            if (n == method) {
+                return true;
+            }
+            if (n instanceof ClassOrInterfaceDeclaration
+                    || (n instanceof ObjectCreationExpr o
+                            && o.getAnonymousClassBody().isPresent())) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    // ── 확인 없는 테스트 ──
+
+    /** 결과를 확인하는 호출이 하나도 없는 JUnit 테스트의 메서드 이름 줄. */
+    static List<Integer> javaTestsWithoutCheck(String content) {
+        if (!content.contains("Test")) {
+            return List.of();
+        }
+        Set<Integer> lines = new TreeSet<>();
+        parse(content)
+                .ifPresent(
+                        cu -> {
+                            Set<String> imported = new HashSet<>();
+                            cu.getImports().stream()
+                                    .filter(i -> i.isStatic() && !i.isAsterisk())
+                                    .forEach(i -> imported.add(i.getName().getIdentifier()));
+                            for (MethodDeclaration m : cu.findAll(MethodDeclaration.class)) {
+                                if (isPlainTest(m) && !checks(cu, m, imported, new HashSet<>())) {
+                                    lines.add(m.getName().getBegin().map(b -> b.line).orElse(1));
+                                }
+                            }
+                        });
+        return List.copyOf(lines);
+    }
+
+    private static boolean isPlainTest(MethodDeclaration m) {
+        // 스프링이 만들어 주는 contextLoads는 뜨는지 보는 것이 확인이다
+        return m.getAnnotations().stream()
+                        .anyMatch(a -> TEST_ANNOTATIONS.contains(a.getName().getIdentifier()))
+                && m.getAnnotations().stream()
+                        .noneMatch(
+                                a ->
+                                        a.getName().getIdentifier().startsWith("Disabled")
+                                                || a.getName().getIdentifier().equals("Ignore")
+                                                || a.toString().contains("expected"))
+                && !m.getNameAsString().equals("contextLoads")
+                && m.getBody().isPresent();
+    }
+
+    private static boolean checks(
+            CompilationUnit cu, MethodDeclaration m, Set<String> imported, Set<String> seen) {
+        if (!m.findAll(AssertStmt.class).isEmpty() || !m.findAll(ThrowStmt.class).isEmpty()) {
+            return true;
+        }
+        for (MethodCallExpr call : m.findAll(MethodCallExpr.class)) {
+            String name = call.getNameAsString();
+            if (CHECK_NAME.matcher(name).find()) {
+                return true;
+            }
+            if (!onSelf(call) || imported.contains(name) || !seen.add(name)) {
+                continue;
+            }
+            List<MethodDeclaration> helpers =
+                    cu.findAll(MethodDeclaration.class, h -> h.getNameAsString().equals(name));
+            if (helpers.isEmpty()) {
+                if (SETUP_NAMES.contains(name)) {
+                    continue;
+                }
+                return true; // 상속하거나 한꺼번에 가져온 도우미: 확인하는지 알 수 없다
+            }
+            if (helpers.stream().anyMatch(h -> checks(cu, h, imported, seen))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * {@code it('…')}·{@code test('…')} 가운데 확인이 없는 것의 시작 줄. {@code skip}·{@code todo}·{@code each}는
+     * 뺀다.
+     */
+    static List<Integer> jsTestsWithoutCheck(String content) {
+        String code = maskJs(content);
+        List<int[]> tests = new ArrayList<>();
+        Matcher m = JS_TEST.matcher(code);
+        while (m.find()) {
+            int end = closing(code, m.end() - 1);
+            // 첫 인자가 이름 문자열일 때만: test라는 변수·함수를 부르는 코드를 빼려고
+            if (end > 0 && NAMED.matcher(content).region(m.end(), content.length()).lookingAt()) {
+                tests.add(new int[] {m.start(), end});
+            }
+        }
+        StringBuilder outside = new StringBuilder(code);
+        tests.forEach(t -> outside.replace(t[0], t[1], blank(code.substring(t[0], t[1]))));
+        Set<String> helpers = new HashSet<>();
+        if (JS_CHECK.matcher(outside).find()) {
+            Matcher f = JS_LOCAL_FUNCTION.matcher(outside);
+            while (f.find()) {
+                helpers.add(f.group(1) != null ? f.group(1) : f.group(2));
+            }
+        }
+        Set<Integer> lines = new TreeSet<>();
+        for (int[] t : tests) {
+            String body = code.substring(t[0], t[1]);
+            boolean helped =
+                    helpers.stream()
+                            .anyMatch(
+                                    h ->
+                                            Pattern.compile(
+                                                            "(?<![\\w$.])"
+                                                                    + Pattern.quote(h)
+                                                                    + "\\s*\\(")
+                                                    .matcher(body)
+                                                    .find());
+            if (!helped && !JS_CHECK.matcher(body).find()) {
+                lines.add(lineAt(code, t[0]));
+            }
+        }
+        return List.copyOf(lines);
+    }
+
+    /** 여는 괄호 위치 → 짝이 맞는 닫는 괄호 다음 위치. 짝이 없으면 -1. */
+    private static int closing(String code, int open) {
+        int depth = 0;
+        for (int i = open; i < code.length(); i++) {
+            char c = code.charAt(i);
+            if (c == '(') {
+                depth++;
+            } else if (c == ')' && --depth == 0) {
+                return i + 1;
+            }
+        }
+        return -1;
+    }
+
+    /** 문자열·주석·정규식 내용을 같은 길이의 빈칸으로 바꾼다 (줄바꿈은 남긴다). */
+    static String maskJs(String s) {
+        StringBuilder out = new StringBuilder(s);
+        char previous = '(';
+        int i = 0;
+        while (i < s.length()) {
+            char c = s.charAt(i);
+            int end = -1;
+            if (s.startsWith("//", i)) {
+                end = s.indexOf('\n', i);
+                end = end < 0 ? s.length() : end;
+            } else if (s.startsWith("/*", i)) {
+                end = s.indexOf("*/", i + 2);
+                end = end < 0 ? s.length() : end + 2;
+            } else if (c == '"' || c == '\'' || c == '`') {
+                end = quoted(s, i, c);
+                previous = c;
+            } else if (c == '/' && "(,=:[!&|?{};>".indexOf(previous) >= 0) {
+                end = quoted(s, i, '/');
+                previous = c;
+            }
+            if (end < 0) {
+                if (!Character.isWhitespace(c)) {
+                    previous = c;
+                }
+                i++;
+                continue;
+            }
+            for (int j = i; j < end; j++) {
+                if (s.charAt(j) != '\n') {
+                    out.setCharAt(j, ' ');
+                }
+            }
+            i = end;
+        }
+        return out.toString();
+    }
+
+    private static int quoted(String s, int start, char quote) {
+        for (int j = start + 1; j < s.length(); j++) {
+            char c = s.charAt(j);
+            if (c == '\\') {
+                j++;
+            } else if (c == quote) {
+                return j + 1;
+            } else if (c == '\n' && quote != '`') {
+                return j; // 닫지 않은 문자열·나눗셈: 그 줄에서 멈춘다
+            }
+        }
+        return s.length();
+    }
+
+    // ── 공통 ──
+
+    private static Optional<CompilationUnit> parse(String content) {
+        if (content.length() > MAX_PARSE) {
+            return Optional.empty();
+        }
+        ParserConfiguration config =
+                new ParserConfiguration()
+                        .setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_21)
+                        .setAttributeComments(false);
+        try {
+            ParseResult<CompilationUnit> result = new JavaParser(config).parse(content);
+            return result.isSuccessful() ? result.getResult() : Optional.empty();
+        } catch (RuntimeException | StackOverflowError e) {
+            return Optional.empty();
+        }
+    }
+
+    private static int line(Node node) {
+        return node.getBegin().map(b -> b.line).orElse(1);
+    }
+
+    private static int lineAt(String text, int index) {
+        return 1 + (int) text.substring(0, index).chars().filter(c -> c == '\n').count();
+    }
+
+    private static String blank(String text) {
+        return text.replaceAll("[^\\n]", " ");
+    }
+}

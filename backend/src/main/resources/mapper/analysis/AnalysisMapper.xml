@@ -662,4 +662,46 @@
         WHERE id = #{id} AND status NOT IN ('DONE', 'FAILED') AND deleted_at IS NULL
           <if test="before != null">AND status &lt;&gt; 'QUEUED' AND updated_at &lt; #{before}</if>
     </update>
+
+    <!--
+      AS-1 AC1: 확장자별 읽은 깊이. 흐름은 근거 있는 단계가 파일 두 개 이상을 지난 경로만 센다 (컨트롤러 하나뿐이면 라우트까지).
+      사용자가 고른 선택 단원(CUSTOM)은 따라간 흐름이 아니라 뺀다
+    -->
+    <select id="findStackReach" resultType="com.vibenote.analysis.stack.StackDepth$Reach">
+        WITH traced AS (
+            SELECT CONCAT('U', id) AS trace, steps FROM analysis_flow_units
+            WHERE analysis_id = #{id} AND source = 'ROUTE'
+            UNION ALL
+            SELECT CONCAT('R', id), steps FROM analysis_routes WHERE analysis_id = #{id}
+        ),
+        step_files AS (
+            SELECT DISTINCT t.trace, s.file_id
+            FROM traced t
+            JOIN JSON_TABLE(t.steps, '$[*]' COLUMNS (
+                file_id BIGINT PATH '$.fileId' NULL ON ERROR,
+                grounded INT PATH '$.grounded' NULL ON ERROR)) s
+            WHERE s.file_id IS NOT NULL AND s.grounded = 1
+        ),
+        flow_files AS (
+            SELECT DISTINCT file_id FROM step_files
+            WHERE trace IN (SELECT trace FROM step_files GROUP BY trace HAVING COUNT(*) > 1)
+        ),
+        route_files AS (
+            SELECT DISTINCT r.file_id
+            FROM analyses a
+            JOIN JSON_TABLE(a.overview, '$.apis[*]' COLUMNS (
+                file_id BIGINT PATH '$.fileId' NULL ON ERROR)) r
+            WHERE a.id = #{id} AND r.file_id IS NOT NULL
+        )
+        SELECT LOWER(SUBSTRING_INDEX(f.path, '.', -1)) AS ext,
+               COUNT(*) AS files,
+               COUNT(rf.file_id) AS routeFiles,
+               COUNT(ff.file_id) AS flowFiles
+        FROM analysis_files f
+        LEFT JOIN route_files rf ON rf.file_id = f.id
+        LEFT JOIN flow_files ff ON ff.file_id = f.id
+        WHERE f.analysis_id = #{id} AND f.layer NOT IN ('test', 'config', 'doc')
+          AND (f.path NOT LIKE '%.xml' OR f.layer = 'mapper')
+        GROUP BY LOWER(SUBSTRING_INDEX(f.path, '.', -1))
+    </select>
 </mapper>

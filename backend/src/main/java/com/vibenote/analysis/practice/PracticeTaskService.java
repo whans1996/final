@@ -2,6 +2,9 @@ package com.vibenote.analysis.practice;
 
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.AnalysisViewer;
+import com.vibenote.analysis.domain.Analysis;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,6 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class PracticeTaskService {
+
+    /** 확인 없는 테스트를 찾을 때 읽는 테스트 파일 상한 (AS-1 AC3) */
+    private static final int MAX_TEST_FILES = 50;
 
     private final AnalysisService analysisService;
     private final PracticeMapper mapper;
@@ -22,9 +28,13 @@ public class PracticeTaskService {
 
     @Transactional(readOnly = true)
     public PracticeTasksResponse tasks(AnalysisViewer viewer, long analysisId) {
-        analysisService.checkViewable(viewer, analysisId);
-        return PracticeTasksResponse.from(
-                PracticeRules.select(
-                        mapper.findSelectedSources(analysisId), PracticeRules.MAX_TASKS));
+        Analysis analysis = analysisService.checkViewable(viewer, analysisId);
+        List<PracticeRules.Source> sources =
+                new ArrayList<>(mapper.findSelectedSources(analysisId));
+        // 테스트 파일은 선정 밖이라 주인만 연다 (WP-1 AC3)
+        if (viewer.isOwnerOf(analysis.getUserId())) {
+            sources.addAll(mapper.findTestSources(analysisId, MAX_TEST_FILES));
+        }
+        return PracticeTasksResponse.from(PracticeRules.select(sources, PracticeRules.MAX_TASKS));
     }
 }

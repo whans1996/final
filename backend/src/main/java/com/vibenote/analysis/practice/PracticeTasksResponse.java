@@ -26,8 +26,11 @@ public record PracticeTasksResponse(
                             example = "FIELD_INJECTION",
                             allowableValues = {
                                 "HARDCODED_SECRET",
+                                "MYBATIS_RAW_PARAM",
                                 "EMPTY_CATCH",
+                                "TRANSACTIONAL_SELF_CALL",
                                 "FIELD_INJECTION",
+                                "TEST_WITHOUT_ASSERT",
                                 "SYSTEM_OUT",
                                 "CONSOLE_LOG",
                                 "SELECT_STAR"

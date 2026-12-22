@@ -29,6 +29,7 @@ import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.pipeline.UnsupportedFiles;
 import com.vibenote.analysis.project.ProjectService;
+import com.vibenote.analysis.stack.StackDepth;
 import com.vibenote.analysis.usage.AiLimitKind;
 import com.vibenote.analysis.usage.AiUsageService;
 import com.vibenote.analysis.version.BaseLinks;
@@ -694,7 +695,12 @@ public class AnalysisService {
                                         d,
                                         viewer.userId(),
                                         quizProperties.maxRegenerations(),
-                                        conceptProperties.maxReruns()))
+                                        conceptProperties.maxReruns(),
+                                        d.getOverview() == null
+                                                ? List.of()
+                                                : StackDepth.of(
+                                                        analysisMapper.findStackReach(analysisId),
+                                                        d.getUnsupportedExtensions())))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
     }
 

@@ -1,0 +1,301 @@
+package com.vibenote.analysis.practice;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.vibenote.analysis.practice.PracticeRules.Finding;
+import com.vibenote.analysis.practice.PracticeRules.Rule;
+import com.vibenote.analysis.practice.PracticeRules.Source;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** AS-1 AC3 점검 규칙 세 가지. 규칙마다 걸려야 하는 예와 걸리면 안 되는 예를 함께 본다. */
+class PracticeDeepRulesTest {
+
+    private static List<Integer> lines(Rule rule, String path, String content) {
+        return PracticeRules.scan(new Source(1, path, content)).stream()
+                .filter(f -> f.rule() == rule)
+                .map(Finding::startLine)
+                .toList();
+    }
+
+    // ── MyBatis ${} ──
+
+    @Test
+    void AS1_AC3_매퍼_XML의_달러_표현을_줄_번호와_함께_잡는다() {
+        String xml =
+                """
+                <mapper namespace="com.example.TodoMapper">
+                  <!-- ORDER BY ${old} -->
+                  <sql id="cols">${alias}.id, ${alias}.title</sql>
+                  <select id="find" resultType="Todo">
+                    SELECT <include refid="cols"><property name="alias" value="t"/></include>
+                    FROM todos t WHERE t.id = #{id}
+                    ORDER BY ${sort}
+                  </select>
+                </mapper>
+                """;
+        // 주석과 <property>로 채우는 고정 값(alias)은 사용자 값이 아니다
+        assertThat(lines(Rule.MYBATIS_RAW_PARAM, "src/main/resources/mapper/TodoMapper.xml", xml))
+                .containsExactly(7);
+    }
+
+    @Test
+    void AS1_AC3_애너테이션_SQL의_달러_표현도_잡고_Value는_건너뛴다() {
+        String java =
+                """
+                import org.apache.ibatis.annotations.Select;
+                interface TodoMapper {
+                    @Select("SELECT id FROM todos ORDER BY ${sort}")
+                    List<Todo> find(String sort);
+
+                    @Select(\"""
+                            SELECT id FROM todos
+                            WHERE title LIKE '%${q}%'
+                            \""")
+                    List<Todo> search(String q);
+
+                    @Select("SELECT id FROM todos WHERE id = #{id}")
+                    Todo one(long id);
+                }
+                class Config {
+                    @Value("${app.name}") String name;
+                }
+                """;
+        assertThat(lines(Rule.MYBATIS_RAW_PARAM, "src/main/java/TodoMapper.java", java))
+                .containsExactly(3, 8);
+    }
+
+    @Test
+    void AS1_AC3_매퍼가_아닌_XML과_설정의_달러_표현은_건너뛴다() {
+        assertThat(
+                        lines(
+                                Rule.MYBATIS_RAW_PARAM,
+                                "pom.xml",
+                                "<project><version>${java.version}</version></project>"))
+                .isEmpty();
+        assertThat(
+                        lines(
+                                Rule.MYBATIS_RAW_PARAM,
+                                "src/main/resources/application.yml",
+                                "url: ${DB_URL}"))
+                .isEmpty();
+    }
+
+    // ── @Transactional 자기 호출 ──
+
+    @Test
+    void AS1_AC3_같은_클래스에서_부른_Transactional_메서드를_잡는다() {
+        String java =
+                """
+                @Service
+                class OrderService {
+                    public void order() {
+                        save();
+                        this.pay(1L);
+                    }
+
+                    @Transactional
+                    public void save() {}
+
+                    @Transactional
+                    public void pay(long id) {}
+                }
+                """;
+        assertThat(lines(Rule.TRANSACTIONAL_SELF_CALL, "src/main/java/OrderService.java", java))
+                .containsExactly(4, 5);
+    }
+
+    @Test
+    void AS1_AC3_트랜잭션이_이어지거나_다른_객체를_부르면_잡지_않는다() {
+        String java =
+                """
+                @Service
+                class OrderService {
+                    private final OrderService self;
+                    private final Repo repo;
+
+                    @Transactional
+                    public void order() {
+                        save();
+                    }
+
+                    public void other() {
+                        repo.save();
+                        self.save();
+                        save("overload");
+                        new Repo() {
+                            void run() { save(); }
+                            void save() {}
+                        };
+                    }
+
+                    @Transactional
+                    public void save() {}
+
+                    void save(String name) {}
+                }
+
+                @Transactional
+                class ItemService {
+                    public void all() { one(); }
+
+                    @Transactional
+                    public void one() {}
+                }
+                """;
+        assertThat(lines(Rule.TRANSACTIONAL_SELF_CALL, "src/main/java/OrderService.java", java))
+                .isEmpty();
+    }
+
+    @Test
+    void AS1_AC3_트랜잭션_안에서도_새_트랜잭션을_기대한_자기_호출은_잡는다() {
+        String java =
+                """
+                class OrderService {
+                    @Transactional
+                    public void order() {
+                        log();
+                    }
+
+                    @Transactional(propagation = Propagation.REQUIRES_NEW)
+                    public void log() {}
+                }
+                """;
+        assertThat(lines(Rule.TRANSACTIONAL_SELF_CALL, "src/main/java/OrderService.java", java))
+                .containsExactly(4);
+    }
+
+    @Test
+    void AS1_AC3_이미_새_트랜잭션인_메서드가_같은_설정의_오버로드를_부르면_잡지_않는다() {
+        String java =
+                """
+                class FlowService {
+                    @Transactional(propagation = Propagation.REQUIRES_NEW)
+                    public void markFailed(long id) {
+                        markFailed(id, null);
+                    }
+
+                    @Transactional(propagation = Propagation.REQUIRES_NEW)
+                    public void markFailed(long id, Integer attempt) {}
+                }
+                """;
+        assertThat(lines(Rule.TRANSACTIONAL_SELF_CALL, "src/main/java/FlowService.java", java))
+                .isEmpty();
+    }
+
+    // ── 확인 없는 테스트 ──
+
+    @Test
+    void AS1_AC3_결과를_확인하지_않는_JUnit_테스트를_잡는다() {
+        String java =
+                """
+                import static org.mockito.BDDMockito.given;
+                class TodoServiceTest {
+                    @Test
+                    void 저장한다() {
+                        given(repo.find()).willReturn(todo);
+                        service.save(todo);
+                    }
+
+                    @Test
+                    void 확인한다() {
+                        assertThat(service.count()).isEqualTo(1);
+                    }
+                }
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/test/java/TodoServiceTest.java", java))
+                .containsExactly(4);
+    }
+
+    @Test
+    void AS1_AC3_확인을_다른_곳에서_하는_JUnit_테스트는_잡지_않는다() {
+        String java =
+                """
+                class TodoServiceTest extends Support {
+                    @Test
+                    void contextLoads() {}
+
+                    @Test
+                    void 도우미가_확인한다() { submit(1); }
+
+                    @Test
+                    void 상속한_도우미() { inherited(); }
+
+                    @Test
+                    void 화면_요청() { mvc.perform(get("/")).andExpect(status().isOk()); }
+
+                    @Test
+                    void 불렀는지() { service.run(); verify(repo).save(todo); }
+
+                    @Test(expected = IllegalStateException.class)
+                    public void 예외() { service.fail(); }
+
+                    @Disabled
+                    @Test
+                    void 꺼둔_것() { service.run(); }
+
+                    void helper() { service.run(); }
+
+                    private void submit(int n) { check(n); }
+
+                    private void check(int n) { assert n > 0; }
+                }
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/test/java/TodoServiceTest.java", java))
+                .isEmpty();
+    }
+
+    @Test
+    void AS1_AC3_expect가_없는_JS_테스트를_잡는다() {
+        String js =
+                """
+                import { add } from '../add'
+                it('더한다 (괄호 ) 포함)', () => {
+                  add(1, 2)
+                })
+                test("확인한다", () => {
+                  expect(add(1, 2)).toBe(3)
+                })
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/__tests__/add.spec.js", js))
+                .containsExactly(2);
+    }
+
+    @Test
+    void AS1_AC3_도우미나_화면_조회로_확인하는_JS_테스트는_잡지_않는다() {
+        String js =
+                """
+                function check(n) {
+                  expect(n).toBe(3)
+                }
+                it('도우미', () => { check(add(1, 2)) })
+                it('화면 조회', async () => { await screen.findByText('저장') })
+                it('노드 assert', () => { assert.equal(add(1, 2), 3) })
+                it.skip('건너뜀', () => { add(1, 2) })
+                it.todo('나중에')
+                for (const [why, test] of BANS) if (test(parsed)) hits.push(why)
+                it('정규식', () => { const re = /\\)/; expect(re.test(')')).toBe(true) })
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/__tests__/add.spec.js", js)).isEmpty();
+    }
+
+    // ── 공통 ──
+
+    @Test
+    void AS1_AC3_테스트_파일은_확인_없는_테스트_규칙만_보고_깨진_코드는_조용히_넘어간다() {
+        List<Finding> found =
+                PracticeRules.select(
+                        List.of(
+                                new Source(
+                                        1,
+                                        "src/test/java/ATest.java",
+                                        "class ATest { @Test void a() { System.out.println(1); }"
+                                                + " }"),
+                                new Source(
+                                        2,
+                                        "src/main/java/B.java",
+                                        "class B { @Transactional void a( {{{")),
+                        PracticeRules.MAX_TASKS);
+        assertThat(found).extracting(Finding::rule).containsExactly(Rule.TEST_WITHOUT_ASSERT);
+    }
+}

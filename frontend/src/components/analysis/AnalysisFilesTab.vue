@@ -131,9 +131,11 @@ const shown = computed(() => {
   }
 })
 const dimmed = computed(() => levelView.value.state === 'pending')
+// 백틱으로 감싼 이름 (정규식 글자로 쓰면 sourceScan 주석 제거가 홀수 백틱에서 어긋난다)
+const QUOTED = new RegExp('`[^`\\n]+`', 'g')
 // TR-1 AC7: 지금 보이는 설명의 백틱 이름 중 코드에 없는 것. 응답은 모든 수준을 합친 목록이라 보이는 글에 있는 것만 고른다
 const guessedNames = computed(() => {
-  const quoted = (shown.value?.summary?.match(/`[^`\n]+`/g) ?? []).flatMap(
+  const quoted = (shown.value?.summary?.match(QUOTED) ?? []).flatMap(
     (piece) => piece.match(/[A-Za-z_$][\w$]*/g) ?? [],
   )
   return (file.value?.unverifiedNames ?? []).filter((name) => quoted.includes(name))

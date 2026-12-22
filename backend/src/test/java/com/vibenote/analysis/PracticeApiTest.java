@@ -103,6 +103,33 @@ class PracticeApiTest extends AnalysisTestSupport {
     }
 
     @Test
+    void AS1_AC3_선정_밖_테스트_파일의_확인_없는_테스트는_주인에게만_알린다() throws Exception {
+        long me = createUser("as1p1", "BEGINNER");
+        long other = createUser("as1p2", "BEGINNER");
+        long id = insertAnalysis(me, "DONE", null, false, "todo");
+        jdbc.update("UPDATE analyses SET is_public = TRUE WHERE id = ?", id);
+        file(id, "src/main/java/TodoService.java", true, SERVICE);
+        long test =
+                file(
+                        id,
+                        "src/test/java/TodoServiceTest.java",
+                        false,
+                        "class TodoServiceTest {\n  @Test\n  void save() { service.save(); }\n}");
+        jdbc.update("UPDATE analysis_files SET layer = 'test' WHERE id = ?", test);
+
+        mockMvc.perform(get(TASKS, id).header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tasks.length()").value(3))
+                .andExpect(jsonPath("$.tasks[1].rule").value("TEST_WITHOUT_ASSERT"))
+                .andExpect(jsonPath("$.tasks[1].fileId").value(test))
+                .andExpect(jsonPath("$.tasks[1].startLine").value(3));
+        mockMvc.perform(get(TASKS, id).header(HttpHeaders.AUTHORIZATION, bearer(other)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tasks.length()").value(2))
+                .andExpect(jsonPath("$.tasks[1].rule").value("SYSTEM_OUT"));
+    }
+
+    @Test
     void AC89_남의_비공개_분석은_404이고_공개_분석은_남도_같은_과제를_받는다() throws Exception {
         long owner = createUser("ux7p2", "BEGINNER");
         long other = createUser("ux7p3", "BEGINNER");

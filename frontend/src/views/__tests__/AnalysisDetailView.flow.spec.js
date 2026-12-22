@@ -386,6 +386,35 @@ describe('흐름이 없을 때 (UX-8 AC27 → FR-1 결정 5: 되돌리기 없음
     wrapper.unmount()
   })
 
+  it('AS-1 AC2 흐름이 없으면 한눈에 방에서 이유와 함께 파일을 직접 고르는 곳으로 안내한다', async () => {
+    analysesApi.fetchFlowUnits.mockResolvedValue(
+      flowList({ status: 'NONE', units: [], summary: { total: 0, explained: 0 } }),
+    )
+    const { wrapper, router } = await mountDetail('/analyses/42')
+
+    const box = wrapper.get('[data-section="overview-room"] [data-section="flow-none"]')
+    expect(box.get('[data-message="flow-none"]').text()).toContain('컨트롤러')
+    expect(box.get('[data-message="flow-pick"]').text()).toContain('직접')
+    await box.get('[data-action="pick-files"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/analyses/42/map')
+    expect(router.currentRoute.value.query.tab).toBe('files')
+    wrapper.unmount()
+  })
+
+  it('AS-1 AC2 남의 분석이면 이유만 보이고 직접 고르기는 없다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ mine: false }))
+    analysesApi.fetchFlowUnits.mockResolvedValue(
+      flowList({ status: 'NONE', units: [], summary: { total: 0, explained: 0 } }),
+    )
+    const { wrapper } = await mountDetail('/analyses/42')
+
+    const box = wrapper.get('[data-section="overview-room"] [data-section="flow-none"]')
+    expect(box.get('[data-message="flow-none"]').text()).toContain('컨트롤러')
+    expect(box.find('[data-action="pick-files"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('AC27 NONE이어도 남의 분석에는 "흐름 만들기"가 없다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail({ mine: false }))
     analysesApi.fetchFlowUnits.mockResolvedValue(

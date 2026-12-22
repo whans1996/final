@@ -97,6 +97,7 @@ const moreOpen = ref(false)
         :overview="analysis.overview"
         :analysis-id="analysis.id"
         :stack-summary="analysis.stackSummary ?? null"
+        :stack-depths="analysis.stackDepths ?? []"
         :unsupported-files="analysis.unsupportedFiles ?? null"
         :mine="mine"
       />
