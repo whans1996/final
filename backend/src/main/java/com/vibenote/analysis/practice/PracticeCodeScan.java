@@ -20,6 +20,7 @@ import com.github.javaparser.ast.stmt.ThrowStmt;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -105,6 +106,17 @@ final class PracticeCodeScan {
     private static final Pattern JS_LOCAL_FUNCTION =
             Pattern.compile(
                     "(?:function\\s+([A-Za-z_$][\\w$]*)\\s*\\(|(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*(?:async\\s*)?(?:\\(|function|[A-Za-z_$][\\w$]*\\s*=>))");
+
+    /** 테스트가 끝난 뒤 도는 훅. 앞 훅은 결과를 확인하지 못하지만 확인 개수를 정할 수 있다. */
+    private static final Pattern JS_AFTER_HOOK =
+            Pattern.compile("(?<![\\w$])after(?:Each|All)?\\s{0,5}\\(");
+
+    private static final Pattern JS_BEFORE_HOOK =
+            Pattern.compile("(?<![\\w$])before(?:Each|All)?\\s{0,5}\\(");
+    private static final Pattern JS_ASSERTION_COUNT =
+            Pattern.compile("expect\\s{0,5}\\.\\s{0,5}(?:hasAssertions|assertions)\\s{0,5}\\(");
+    private static final Set<String> AFTER_ANNOTATIONS =
+            Set.of("AfterEach", "AfterAll", "After", "AfterClass");
 
     /** 화살표 함수의 식 하나를 이보다 길게 읽지 않는다. */
     private static final int MAX_JS_EXPRESSION = 2_000;
@@ -376,22 +388,82 @@ final class PracticeCodeScan {
                                         .add(m.getNameAsString()));
             }
         }
-        Deque<String> queue = new ArrayDeque<>(checking);
-        while (!queue.isEmpty()) {
-            for (String caller : callers.getOrDefault(queue.pop(), Set.of())) {
-                if (checking.add(caller)) {
-                    queue.push(caller);
-                }
-            }
-        }
+        spread(checking, callers);
+        Set<Node> covered = classesCheckedAfterwards(methods, local);
         Set<Integer> lines = new TreeSet<>();
         unchecked.forEach(
                 (m, calls) -> {
-                    if (isPlainTest(m) && calls.stream().noneMatch(checking::contains)) {
+                    if (isPlainTest(m)
+                            && calls.stream().noneMatch(checking::contains)
+                            && !within(m, covered)) {
                         lines.add(m.getName().getBegin().map(b -> b.line).orElse(1));
                     }
                 });
         return List.copyOf(lines);
+    }
+
+    /**
+     * {@code @AfterEach} 같은 메서드가 직접 또는 같은 파일의 도우미로 확인하는 클래스. 정리만 하는 메서드가 많아, 확인하는지 알 수 없는 도우미는 세지
+     * 않는다.
+     */
+    private static Set<Node> classesCheckedAfterwards(
+            List<MethodDeclaration> methods, Set<String> local) {
+        Set<Node> classes = Collections.newSetFromMap(new IdentityHashMap<>());
+        if (methods.stream().noneMatch(PracticeCodeScan::isAfterHook)) {
+            return classes;
+        }
+        Map<String, Set<String>> callers = new HashMap<>();
+        Set<String> checking = new HashSet<>();
+        for (MethodDeclaration m : methods) {
+            String name = m.getNameAsString();
+            if (!m.findAll(AssertStmt.class).isEmpty()) {
+                checking.add(name);
+            }
+            for (MethodCallExpr call : m.findAll(MethodCallExpr.class)) {
+                String called = call.getNameAsString();
+                if (onSelf(call) && local.contains(called)) {
+                    callers.computeIfAbsent(called, k -> new HashSet<>()).add(name);
+                } else if (CHECK_NAME.matcher(called).find()) {
+                    checking.add(name);
+                }
+            }
+        }
+        spread(checking, callers);
+        for (MethodDeclaration m : methods) {
+            if (isAfterHook(m) && checking.contains(m.getNameAsString())) {
+                m.getParentNode().ifPresent(classes::add);
+            }
+        }
+        return classes;
+    }
+
+    private static boolean isAfterHook(MethodDeclaration m) {
+        return m.getAnnotations().stream()
+                .anyMatch(a -> AFTER_ANNOTATIONS.contains(a.getName().getIdentifier()));
+    }
+
+    private static boolean within(Node node, Set<Node> classes) {
+        if (classes.isEmpty()) {
+            return false;
+        }
+        for (Node n = node; n != null; n = n.getParentNode().orElse(null)) {
+            if (classes.contains(n)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 확인하는 이름에서 부르는 쪽으로 퍼뜨린다. */
+    private static void spread(Set<String> checking, Map<String, Set<String>> callers) {
+        Deque<String> todo = new ArrayDeque<>(checking);
+        while (!todo.isEmpty()) {
+            for (String caller : callers.getOrDefault(todo.pop(), Set.of())) {
+                if (checking.add(caller)) {
+                    todo.push(caller);
+                }
+            }
+        }
     }
 
     /** 이 메서드 몸통에 확인이 있거나, 확인하는지 알 수 없는 도우미를 부르는가. 같은 파일의 도우미 이름은 {@code calls}에 담는다. */
@@ -460,15 +532,53 @@ final class PracticeCodeScan {
         }
         outside.append(code, from, code.length());
         Set<String> helpers = jsCheckingHelpers(outside.toString());
+        int[] covered = new int[code.length() + 1];
+        coverByHooks(code, JS_AFTER_HOOK, JS_CHECK, helpers, covered);
+        coverByHooks(code, JS_BEFORE_HOOK, JS_ASSERTION_COUNT, Set.of(), covered);
+        Arrays.parallelPrefix(covered, Integer::sum);
         LineIndex index = new LineIndex(code);
         Set<Integer> lines = new TreeSet<>();
         for (int[] t : tests) {
             String body = code.substring(t[0], t[1]);
-            if (!JS_CHECK.matcher(body).find() && !names(body, helpers)) {
+            if (covered[t[0]] == 0 && !JS_CHECK.matcher(body).find() && !names(body, helpers)) {
                 lines.add(index.lineAt(t[0]));
             }
         }
         return List.copyOf(lines);
+    }
+
+    /** 확인하는 훅이 걸린 범위(훅을 감싼 가장 안쪽 중괄호, 없으면 파일 전체)를 {@code covered}에 시작 +1·끝 -1로 적는다. */
+    private static void coverByHooks(
+            String code, Pattern hook, Pattern check, Set<String> helpers, int[] covered) {
+        Matcher m = hook.matcher(code);
+        if (!m.find()) {
+            return;
+        }
+        int[] close = closings(code);
+        Deque<Integer> braces = new ArrayDeque<>();
+        int at = 0;
+        int from = 0;
+        while (m.find(from)) {
+            int end = close[m.end() - 1];
+            String body = code.substring(m.end(), end < 0 ? code.length() : end);
+            boolean checks = check.matcher(body).find() || names(body, helpers);
+            for (; at < m.start(); at++) {
+                if (code.charAt(at) == '{' && close[at] >= 0) {
+                    braces.push(at);
+                }
+                while (!braces.isEmpty() && close[braces.peek()] <= at) {
+                    braces.pop();
+                }
+            }
+            if (checks) {
+                covered[end < 0 || braces.isEmpty() ? 0 : braces.peek()]++;
+                covered[end < 0 || braces.isEmpty() ? code.length() : close[braces.peek()]]--;
+            }
+            if (end < 0) {
+                return;
+            }
+            from = end;
+        }
     }
 
     private static boolean names(String body, Set<String> helpers) {
@@ -541,14 +651,7 @@ final class PracticeCodeScan {
                 hasName = name.find();
             }
         }
-        Deque<String> todo = new ArrayDeque<>(checking);
-        while (!todo.isEmpty()) {
-            for (String by : usedBy.getOrDefault(todo.pop(), Set.of())) {
-                if (checking.add(by)) {
-                    todo.push(by);
-                }
-            }
-        }
+        spread(checking, usedBy);
         return checking;
     }
 

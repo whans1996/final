@@ -68,6 +68,25 @@ class StackDepthApiTest extends AnalysisTestSupport {
     }
 
     @Test
+    void AS1_AC1_확장자가_많아도_읽지_않은_언어가_빠지지_않고_파일_목록은_5개다() throws Exception {
+        long me = createUser("as1d9", "JUNIOR");
+        long id = insertAnalysis(me, "DONE", null, false, "todo");
+        overview(id);
+        jdbc.update(
+                "UPDATE analyses SET unsupported_file_count = 153, unsupported_extensions = ? WHERE"
+                        + " id = ?",
+                "[{\"ext\":\"json\",\"count\":60},{\"ext\":\"txt\",\"count\":50},"
+                        + "{\"ext\":\"csv\",\"count\":20},{\"ext\":\"log\",\"count\":10},"
+                        + "{\"ext\":\"md5\",\"count\":10},{\"ext\":\"py\",\"count\":3}]",
+                id);
+
+        detail(me, id)
+                .andExpect(jsonPath("$.stackDepths[0].name").value("Python"))
+                .andExpect(jsonPath("$.stackDepths[0].depth").value("NOT_READ"))
+                .andExpect(jsonPath("$.unsupportedFiles.extensions.length()").value(5));
+    }
+
+    @Test
     void AS1_AC1_흐름이_지나간_스택은_FLOW_구조만_읽은_스택은_STRUCTURE_지원_밖은_NOT_READ다() throws Exception {
         long me = createUser("as1d1", "JUNIOR");
         long id = insertAnalysis(me, "DONE", null, false, "todo");

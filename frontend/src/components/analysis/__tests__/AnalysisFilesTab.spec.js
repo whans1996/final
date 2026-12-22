@@ -184,6 +184,35 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
     expect(wrapper.find('[data-badge="guess"]').exists()).toBe(false)
   })
 
+  it('TR-1 AC7 고친 글에서 "원본 보기"로 바꾸면 "추정"도 지금 보이는 글을 따른다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ summary: '`sendMail()`을 불러요.', unverifiedNames: ['sendMail'] }),
+    )
+    const wrapper = await mountTab({ selectedFileId: 101 })
+    await showLevel(levelApi, useAnalysisExplanationsStore(), {
+      level: 'JUNIOR',
+      levels: levelsResponse(),
+      explanations: explanationsResponse('JUNIOR', {
+        files: [
+          fileExplanation(101, 'JUNIOR', {
+            summary: { text: '알림을 보내요.', edited: true, aiText: '`sendMail()`을 불러요.' },
+          }),
+        ],
+      }),
+    })
+    await flushPromises()
+    const toggle = wrapper.findAll('button').find((b) => b.text() === '원본 보기')
+
+    await toggle.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-message="unverified-names"]').text()).toContain('sendMail')
+
+    await toggle.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-badge="guess"]').exists()).toBe(false)
+  })
+
   it('TR-1 AC7 모두 코드에 있는 이름이면 "추정"이 없다', async () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
     analysesApi.fetchAnalysisFile.mockResolvedValue(file({ unverifiedNames: [] }))

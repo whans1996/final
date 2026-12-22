@@ -330,6 +330,51 @@ class PracticeDeepRulesTest {
     }
 
     @Test
+    void AS1_AC3_끝난_뒤_훅이_확인하면_그_범위의_JS_테스트는_잡지_않는다() {
+        String js =
+                """
+                describe('합', () => {
+                  afterEach(() => { expect(result).toBe(3) })
+                  it('더한다', () => { result = add(1, 2) })
+                  describe('안쪽', () => {
+                    it('또 더한다', () => { result = add(2, 1) })
+                  })
+                })
+                describe('다른 묶음', () => {
+                  beforeEach(() => { expect(ready).toBe(true) })
+                  afterEach(() => { reset() })
+                  it('부르기만', () => { add(1, 2) })
+                })
+                describe('개수를 정한 묶음', () => {
+                  beforeEach(() => { expect.hasAssertions() })
+                  it('부르기만', () => { add(1, 2) })
+                })
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/__tests__/a.spec.js", js))
+                .containsExactly(11);
+    }
+
+    @Test
+    void AS1_AC3_AfterEach가_확인하면_그_클래스의_JUnit_테스트는_잡지_않는다() {
+        String java =
+                """
+                class SumTest {
+                    @AfterEach void 확인() { checkResult(); }
+                    void checkResult() { assertThat(result).isEqualTo(3); }
+                    @Test void 더한다() { result = calc.add(1, 2); }
+                    @Nested class Inner { @Test void 또() { result = calc.add(2, 1); } }
+                }
+                class OtherTest {
+                    @BeforeEach void 준비() { assertThat(ready).isTrue(); }
+                    @AfterEach void 정리() { cleanUp(); }
+                    @Test void 부르기만() { service.add(1, 2); }
+                }
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/test/java/SumTest.java", java))
+                .containsExactly(10);
+    }
+
+    @Test
     void AS1_AC3_MyBatis_설정_파일의_달러_값은_SQL이_아니다() {
         String xml =
                 """
@@ -462,7 +507,13 @@ class PracticeDeepRulesTest {
                         new Source(12, "h.xml", includeChain(mapper)),
                         new Source(13, "d.spec.js", fill("expect(1)\n", "const a = b => ")),
                         new Source(14, "e.spec.js", fill("expect(1)\n", "function a() { ")),
-                        new Source(15, "f.spec.js", fill("expect(1)\n", "function a(")));
+                        new Source(15, "f.spec.js", fill("expect(1)\n", "function a(")),
+                        new Source(16, "g.spec.js", fill("", "afterEach(")),
+                        new Source(
+                                17,
+                                "h.spec.js",
+                                fill("", "afterEach(() => {expect(1)})\nit('a',b)\n")),
+                        new Source(18, "i.spec.js", fill("", "{afterEach(expect);")));
         for (Source source : hostile) {
             assertTimeoutPreemptively(
                     Duration.ofSeconds(15), () -> PracticeRules.scan(source), source.path());

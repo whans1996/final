@@ -61,28 +61,6 @@ public record StackDepth(
                     "mjs", "JavaScript",
                     "ts", "TypeScript");
 
-    /** 읽지 않은 확장자 → 이름. 여기 없는 것(문서·이미지 등)은 스택이 아니라 넣지 않는다. */
-    private static final Map<String, String> NOT_READ =
-            Map.ofEntries(
-                    Map.entry("py", "Python"),
-                    Map.entry("kt", "Kotlin"),
-                    Map.entry("go", "Go"),
-                    Map.entry("rb", "Ruby"),
-                    Map.entry("php", "PHP"),
-                    Map.entry("rs", "Rust"),
-                    Map.entry("cs", "C#"),
-                    Map.entry("c", "C"),
-                    Map.entry("cpp", "C++"),
-                    Map.entry("swift", "Swift"),
-                    Map.entry("dart", "Dart"),
-                    Map.entry("scala", "Scala"),
-                    Map.entry("groovy", "Groovy"),
-                    Map.entry("jsp", "JSP"),
-                    Map.entry("svelte", "Svelte"),
-                    Map.entry("html", "HTML"),
-                    Map.entry("css", "CSS"),
-                    Map.entry("scss", "SCSS"));
-
     /** 깊은 순, 같으면 파일이 많은 순, 이름순. */
     public static List<StackDepth> of(List<Reach> read, UnsupportedFiles.Extension[] unsupported) {
         Map<String, StackDepth> byName = new LinkedHashMap<>();
@@ -105,7 +83,7 @@ public record StackDepth(
         }
         if (unsupported != null) {
             for (UnsupportedFiles.Extension u : unsupported) {
-                String name = NOT_READ.get(u.ext().toLowerCase(Locale.ROOT));
+                String name = UnsupportedFiles.LANGUAGES.get(u.ext().toLowerCase(Locale.ROOT));
                 if (name != null) {
                     byName.merge(
                             name,

@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-22 22:36 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/TR-1-trust-fixes
+갱신: 2026-12-22 23:07 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/TR-1-trust-fixes
 
 ## 현재 기능
 
@@ -26,6 +26,5 @@
 ## 막힌 점 · 주의
 
 - **재배포 때 사전 분석 ①은 새로 만들고 실행 흐름도 하나 만든다**(`deploy/README.md` 9절 ③): UX-8 전 분석은 `/try`가 빈다. `preflight.sh`가 확인한다
-- AS-1 AC4~AC6(PR 3)을 발표 배포에 넣을지는 12/23 아침 사용자 결정 (권고: 넣지 않음)
+- AS-1 AC4~AC6(PR 3)을 발표 배포에 넣을지는 12/23 아침 사용자 결정 (권고: 넣지 않음). 머지·재배포·GitLab push는 사람
 - 로컬 BE: `cd backend && DB_URL='jdbc:mysql://localhost:3306/vibenote_e2e?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&createDatabaseIfNotExist=true' AUTH_SIGNUP_LIMIT=100 AUTH_REFRESH_LIMIT=10000 SAMPLE_ANALYSIS_IDS=35 AI_LIMITS_EXEMPT_USER_IDS=7 ./gradlew bootRun --args='--spring.profiles.active=local,demo'`
-- 머지·재배포·GitLab push는 사람
