@@ -5,6 +5,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchReviewPlans, fetchTodayReview, gradeReviewPlan, undoGrade } from '@/api/reviewPlans'
 import { errorCode, errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
+import DcQRoad from '../../chrome/DcQRoad.vue'
 import DcShell from '../../chrome/DcShell.vue'
 import { addDays, dayLabel, shortDay } from './dates'
 
@@ -44,10 +45,13 @@ const detail = computed(() => {
   return (first ?? '').replace(/[`*_]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
 })
 
-const dots = computed(() =>
-  items.value.map((_, i) =>
-    i < index.value ? '#FF5C1A' : i === index.value ? '#10262E' : '#C0CDCF',
-  ),
+// 카드마다 물음표 하나. 기억난 카드는 길로 풀리고 '다시'를 고른 카드는 말린 채 남는다
+const grades = ref({})
+const road = computed(() =>
+  items.value.map((_, i) => ({
+    curled: !(i < index.value && grades.value[i] !== 'AGAIN'),
+    state: i < index.value ? 'on' : i === index.value ? 'now' : 'off',
+  })),
 )
 
 const RATES = computed(() =>
@@ -102,6 +106,7 @@ async function load() {
     const at = items.value.findIndex((item) => String(item.plan.id) === String(route.query.plan))
     if (at > 0) items.value.unshift(...items.value.splice(at, 1))
     index.value = 0
+    grades.value = {}
     if (!items.value.length) await loadNext()
   } catch (e) {
     error.value = errorMessage(e)
@@ -122,6 +127,7 @@ async function rate(grade) {
     last.value = { planId: item.plan.id, index: index.value, date }
     timer = setTimeout(() => (last.value = null), 3000)
     open.value = false
+    grades.value = { ...grades.value, [index.value]: grade }
     index.value += 1
   } catch (e) {
     if (errorCode(e) === 'REVIEW_PLAN_002') {
@@ -183,15 +189,21 @@ onBeforeUnmount(() => {
           <button v-if="!items.length" type="button" class="lk" @click="load">다시 시도</button>
         </p>
         <template v-if="card">
-          <div class="r" style="justify-content: center; gap: 12px 20px">
-            <span
-              v-for="(c, i) in dots"
-              :key="i"
-              :style="`width:56px;height:12px;border-radius:6px;background:${c}`"
-            ></span>
-            <strong>{{ index + 1 }} / {{ items.length }}</strong>
+          <div
+            class="r"
+            style="
+              justify-content: center;
+              gap: 12px 20px;
+              flex-wrap: nowrap;
+              width: 100%;
+              max-width: 980px;
+              margin: 0 auto;
+            "
+          >
+            <DcQRoad :points="road" :height="62" label="오늘 복습할 카드" style="flex: 1 1 200px" />
+            <strong style="white-space: nowrap">{{ index + 1 }} / {{ items.length }}</strong>
           </div>
-          <div style="flex: 1; perspective: 1800px; min-height: 360px; display: grid">
+          <div style="flex: 1; perspective: 1800px; min-height: min(360px, 42vh); display: grid">
             <div
               :key="card.plan.id"
               class="fl"

@@ -127,10 +127,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <div
-    class="wc root"
+    class="wc root zr"
     style="
-      height: 100vh;
-      min-height: 620px;
       display: grid;
       grid-template-columns: 84px minmax(0, 1fr);
       grid-template-rows: 64px minmax(0, 1fr);

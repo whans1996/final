@@ -258,8 +258,22 @@
           <template v-for="(l, lIndex) in d.lines" :key="lIndex">
             <path :d="l.d" :stroke="l.c" :stroke-width="l.sw" :opacity="l.o"></path>
           </template>
-          <path :d="d.wayBase" :stroke="d.wayC" stroke-width="9" :opacity="d.wayO"></path>
-          <path :d="d.wayGone" stroke="#FF5C1A" stroke-width="9" :opacity="d.goneO"></path>
+          <path
+            v-for="(l, lIndex) in d.qp"
+            :key="`q${lIndex}`"
+            :d="l.d"
+            :stroke="l.s"
+            :stroke-width="l.sw"
+            :stroke-dasharray="l.da"
+          ></path>
+          <path
+            v-if="d.qe"
+            :d="d.qe"
+            stroke="#10262E"
+            stroke-width="11"
+            :stroke-dasharray="`${d.fin} 2`"
+            pathLength="1"
+          ></path>
           <template v-if="d.inMap">
             <circle
               class="run"
@@ -292,13 +306,34 @@
                 class="mono"
                 :style="`display:${f.subO};font-size:12px;color:#4C6470;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%`"
                 >{{ f.sub }}</span
-              ><span style="display: flex; gap: 4px"
+              ><span style="display: flex; align-items: center; gap: 4px"
                 ><template v-for="(d, dIndex) in f.dots" :key="dIndex"
                   ><span
                     :style="`width:18px;height:5px;border-radius:3px;background:${d.c}`"
                   ></span></template
-              ></span></button></template></template
-        ><template v-for="(n, nIndex) in d.nodes" :key="nIndex"
+                ><strong
+                  aria-hidden="true"
+                  style="
+                    margin-left: auto;
+                    font-size: 14px;
+                    line-height: 8px;
+                    font-weight: 900;
+                    color: #1f46f0;
+                  "
+                  >{{ f.q }}</strong
+                ></span
+              >
+            </button></template
+          ></template
+        >
+        <div
+          v-if="d.pull"
+          aria-hidden="true"
+          class="pull"
+          :style="`position:absolute;left:${d.pull.x}px;top:${d.pull.y}px;width:${d.pull.w}px;height:${d.pull.h}px;z-index:3;cursor:grab;touch-action:none`"
+          @pointerdown="d.grab($event)"
+        ></div>
+        <template v-for="(n, nIndex) in d.nodes" :key="nIndex"
           ><button
             type="button"
             @click="n.go($event)"
@@ -1449,6 +1484,8 @@ import { askConfirm } from '@/composables/useConfirmDialog'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { useAuthStore } from '@/stores/auth'
 import { LEVELS } from '@/utils/authValidation'
+import { curlAt } from '../chrome/curl'
+import { useCurls } from '../chrome/useCurls'
 import { useDcApp } from '../chrome/useDcApp'
 import { L } from '../links'
 import '../design.css'
@@ -1964,11 +2001,11 @@ function view() {
   })
   const nw = m ? 26 : 0
   const learned = (i) => !!flowOf(F[i][5]).o
-  const c1 = m ? 158 : scr ? 500 : 316
+  const c1 = m ? 172 : scr ? 556 : 336
   const c4 = m ? w - 34 : w - 112
   const st = (c4 - c1) / 3
   const lx = (c) => (c === 0 ? 96 : c1 + (c - 1) * st)
-  const bw = m ? nw : Math.min(188, st - 20)
+  const bw = m ? nw : Math.min(188, Math.max(st - 56, Math.min(150, st - 20)))
   const labX = m ? 10 : scr ? 200 : 16
   const labW = m ? 124 : 186
   const lab = labX + labW
@@ -2012,11 +2049,19 @@ function view() {
   })
   const mapO = inMap ? Math.max(0, 1 - t * 2.2) : 0
   const running = inMap && z.run && t < 0.01
+  // 물음표가 선 길
+  const qu = roadUnit.value
+  const qS = stepsOf(qu)
+  const qf = F.find((f) => f[5] === qu)
+  const road = !(inMap && z.run && t < 0.01) && !!qf && qS.length > 0
   const lines = F.map((f, i) => ({
     d: curve(pts(f)),
     c: i === hot && !(z.end && z.fin < 1) ? O : learned(i) ? INK : G,
     sw: i === hot ? 11 : 8,
-    o: (i === uf ? mapO : Math.max(0, 1 - t * 1.8)) * (running && i !== hot ? 0.3 : 1),
+    o:
+      road && f === qf
+        ? 0
+        : (i === uf ? mapO : Math.max(0, 1 - t * 1.8)) * (running && i !== hot ? 0.3 : 1),
     i,
   })).sort((a, b) => (a.i === hot) - (b.i === hot))
   const links = M.links.map(([a, b]) => ({
@@ -2118,6 +2163,86 @@ function view() {
   const hole = pr ? Q.at + 1 : -1
   const hide = z.mode === 'own' || z.mode === 'talk'
 
+  const qp = []
+  let pull = null
+  if (road) {
+    const add = (path, stroke, sw, da = 'none') => qp.push({ d: path, s: stroke, sw, da })
+    const y0 = my(qf[3])
+    const column = (i) => nodeOf(qS[i].id)?.[1]
+    const station = (i) => {
+      const n = nodeOf(qS[i].id)
+      if (!n) return [lx(1), y0]
+      if (n[1] === 0) return m ? [labX + 20, y0] : [lx(0), y0]
+      return [lx(n[1]), my(n[2]) + qf[4]]
+    }
+    const at = qS.map((_, i) => {
+      const a = station(i)
+      return [mix(a[0], sx(i), t), mix(a[1], sy, t)]
+    })
+    const fromScreen = column(0) === 0
+    const rail = t > 0.5
+    const gk = mix(
+      m ? 0.25 : 0.36,
+      m ? Math.min(0.37, ((w - 134) / (L - 1) - 34) / 150) : h < 620 ? 0.46 : 0.58,
+      t,
+    )
+    const half = (i) =>
+      (m
+        ? showCode && !res && i === z.step
+          ? 40
+          : 32
+        : i === z.step && z.mode === 'read'
+          ? 56
+          : 46) / 2
+    if (!m && t < 0.4 && qf[2].some((id) => nodeOf(id)?.[1] === 0))
+      add(
+        curve([
+          [lx(0), y0],
+          [lab, y0],
+        ]),
+        O,
+        9,
+      )
+    qS.forEach((_, i) => {
+      if (fromScreen && !i && !rail) return
+      const N = at[i]
+      const A0 =
+        i > (fromScreen ? 1 : 0)
+          ? at[i - 1]
+          : i
+            ? [mix(lab, at[0][0], t), mix(y0, at[0][1], t)]
+            : [mix(lab, -12, t), mix(y0, sy, t)]
+      const sw = m ? 8 : 9
+      const full = curve([A0, N])
+      if (rail && z.mode === 'check' && !res && Q.map && Q.at + 1 === i)
+        return add(full, G, 4, '1 12')
+      const c = curls.values.value[i] ?? 0
+      const past = !rail || z.mode === 'own' || z.mode === 'talk' || z.graded || i <= z.s + 0.01
+      const ex = N[0] - mix(bw / 2, half(i), t) + 1
+      const span = ex - A0[0]
+      if (c < 0.004 || span < 24) {
+        add(full, past ? O : G, sw)
+        if (rail && !past && z.s > i - 1)
+          add(`M${A0[0]} ${A0[1]}H${mix(A0[0], N[0], z.s - i + 1)}`, O, sw)
+        return
+      }
+      const [loop, base] = curlAt(c, ex, N[1], span, gk)
+      const dim = !past && c > 0.5
+      add(full, G, 4, '1 12')
+      add(base, dim ? G : O, sw - (m ? 2 : 1))
+      add(loop, dim ? G : c < 0.4 ? O : B, sw - (m ? 2 : 1))
+      if (t === 1 && z.mode === 'read' && i === z.step && !z.why) {
+        pullDistance = Math.min(220, span)
+        pull = {
+          x: ex - 138 * gk - 6,
+          y: sy - 118 * gk - 4,
+          w: 138 * gk + 8,
+          h: 118 * gk + 16,
+        }
+      }
+    })
+  }
+
   const nodes = Object.entries(M.nodes)
     .filter(([id, n]) => (n[1] || scr) && !S.some((q) => q.id === id))
     .map(([id, n]) => ({ id, i: -1, n, x: lx(n[1]), y: my(n[2]) }))
@@ -2197,8 +2322,6 @@ function view() {
   const pf = peek ? F.map((f, i) => [f, i]).filter(([f]) => f[2].includes(z.peek)) : []
   const pStep = pf[0] ? pf[0][0][2].indexOf(z.peek) : 0
   const n30 = z.text.length
-  const sAt = (b) => mix(sx(Math.floor(b)), sx(Math.min(L - 1, Math.ceil(b))), b % 1)
-  const stripD = (a, b) => `M${sx(a)} ${sy}H${sAt(Math.max(0, Math.min(L - 1, b)))}`
   const sset = z.only ?? QS.map((_, i) => i)
   const qk = sset.indexOf(z.qi)
   const items = z.selfResult?.result?.items ?? []
@@ -2332,19 +2455,11 @@ function view() {
     mapO,
     links,
     lines,
-    wayBase: !S.length ? 'M0 0' : t < 1 ? (t > 0 ? curve(wp) : 'M0 0') : stripD(0, L - 1),
-    wayC: t < 1 ? O : G,
-    wayO: t < 1 ? Math.min(1, t * 4) : 1,
-    wayGone: !S.length
-      ? 'M0 0'
-      : t < 1
-        ? z.fin < 1 && F[0]
-          ? curve(pts(F[0]))
-          : 'M0 0'
-        : hide || res
-          ? stripD(0, L - 1)
-          : stripD(0, z.s),
-    goneO: t < 1 ? z.fin : 1,
+    qp,
+    qe: (z.fin < 1 || z.end) && !t && qf && flowOf(qu).o ? curve(pts(qf)) : '',
+    fin: z.fin,
+    pull: inMap ? null : pull,
+    grab,
     runD: F[hot] ? curve(pts(F[hot])) : 'M0 0',
     runO: t === 0 && !z.run && !z.end && !m && F[hot] ? 1 : 0,
     flows: F.map((f, i) => {
@@ -2359,8 +2474,11 @@ function view() {
         fs: m ? 15 : 19,
         bg: on ? W_ : '#EDF2F1',
         pd: m ? '4px 10px' : '6px 16px',
-        aria: `${f[0]}, 네 단계 중 ${dot(i).filter(Boolean).length}단계 마침`,
+        aria:
+          `${f[0]}, 네 단계 중 ${dot(i).filter(Boolean).length}단계 마침` +
+          (unknownCount(f[5]) ? `, 물음표 ${unknownCount(f[5])}개` : ''),
         dots: dot(i).map((k) => ({ c: k ? INK : G })),
+        q: m || !unknownCount(f[5]) ? '' : `?${unknownCount(f[5])}`,
         on: () => z.hot !== i && inMap && !m && !z.run && set({ hot: i }),
         go: () => {
           if (z.hot === i && !m) openFlow(i)
@@ -2738,6 +2856,66 @@ onBeforeUnmount(() => {
 })
 watch(analysisId, (id) => id && load())
 watch(() => [route.meta.room, route.params.unitId], applyRoute)
+
+// 지도의 고른 흐름과 배우기 진행선은 같은 선이다. 아직 모르는 단계 앞에는 물음표가 서 있다
+const opened = reactive(new Set()) // "왜?"를 열어 본 단계
+watch(
+  () => [z.why, z.step, z.u],
+  ([why, step, u]) => why && opened.add(`${u}:${step}`),
+)
+const roadUnit = computed(() => {
+  const flows = D.value.flows
+  const hot = Math.min(z.hot, Math.max(0, flows.length - 1))
+  return (z.t > 0 ? z.u : null) ?? flows[hot]?.[5]
+})
+// 확인 문제를 다 맞혔거나 "왜?"를 열었으면 아는 단계다
+function unknown(u, i) {
+  const f = flowOf(u)
+  if (opened.has(`${u}:${i}`) || f.o || f.c) return 0
+  const checks = (data.details[u]?.checks?.questions ?? []).filter(
+    (q) => (q.stepOrder ?? 1) - 1 === i,
+  )
+  return checks.length && checks.every((q) => q.lastResult === 'CORRECT') ? 0 : 1
+}
+function rolled(u, i) {
+  if (!z.graded || z.mode !== 'check' || u !== z.u) return unknown(u, i)
+  return buildQuestions(data.details[u]).some(
+    (q, k) => q.at === i && z.picks[k] !== z.result[q.id]?.answerIndex,
+  )
+    ? 1
+    : 0
+}
+const unknownCount = (u) => stepsOf(u).reduce((sum, _, i) => sum + unknown(u, i), 0)
+const curls = useCurls(() => stepsOf(roadUnit.value).map((_, i) => rolled(roadUnit.value, i)), {
+  key: () => String(roadUnit.value),
+})
+// 지금 단계의 물음표는 손으로 당겨 펼 수도 있다
+let pullDistance = 90
+function grab(event) {
+  if (event.button) return
+  const el = event.currentTarget
+  const i = z.step
+  const { clientX: x, clientY: y, pointerId } = event
+  let pulled = 0
+  el.setPointerCapture?.(pointerId)
+  const move = (e) => {
+    pulled = clamp(Math.hypot(e.clientX - x, e.clientY - y) / pullDistance, 0, 1)
+    curls.put(i, 1 - pulled)
+  }
+  const end = (cancelled) => {
+    el.removeEventListener('pointermove', move)
+    el.removeEventListener('pointerup', up)
+    el.removeEventListener('pointercancel', cancel)
+    // 살짝 당기다 놓으면 다시 말리고, 누르거나 충분히 당기면 "왜?"가 열린다
+    if (!cancelled && (pulled < 0.05 || pulled > 0.3)) set({ why: true })
+    else curls.put(i, 1)
+  }
+  const up = () => end(false)
+  const cancel = () => end(true)
+  el.addEventListener('pointermove', move)
+  el.addEventListener('pointerup', up)
+  el.addEventListener('pointercancel', cancel)
+}
 
 const d = computed(() => ({ ...view(), app: dc.app() }))
 </script>

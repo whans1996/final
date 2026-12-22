@@ -7,6 +7,7 @@ import { fetchAnalysisFile } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { todayInSeoul } from '@/utils/seoulDate'
 import { dayLabel } from './review/dates'
+import DcQRoad from '../chrome/DcQRoad.vue'
 import DcShell from '../chrome/DcShell.vue'
 import { useToast } from '../chrome/useToast'
 
@@ -38,10 +39,12 @@ const results = computed(() =>
 const result = computed(() => results.value[question.value?.id] ?? null)
 const picked = computed(() => answers.value[question.value?.id])
 const last = computed(() => index.value === questions.value.length - 1)
-const progress = computed(() =>
-  questions.value.length
-    ? ((index.value + (attempt.value ? 1 : 0)) / questions.value.length) * 100
-    : 0,
+// 문제마다 물음표 하나. 정답을 확인하면 맞힌 곳의 물음표가 길로 풀린다
+const road = computed(() =>
+  questions.value.map((q, i) => ({
+    curled: attempt.value ? !results.value[q.id]?.correct : true,
+    state: i === index.value ? 'now' : attempt.value || answers.value[q.id] != null ? 'on' : 'off',
+  })),
 )
 const nextLabel = computed(() => {
   if (attempt.value) return last.value ? '결과 정리 보기' : '다음 문제'
@@ -205,15 +208,17 @@ async function report() {
       <template v-else-if="!summary">
         <div class="r">
           <span class="t k">{{ index + 1 }} / {{ questions.length }}</span>
-          <div class="g" style="height: 12px; border-radius: 6px; background: #c0cdcf">
-            <div
-              :style="`width:${progress}%;height:12px;border-radius:6px;background:#FF5C1A;transition:width .3s`"
-            ></div>
-          </div>
+          <DcQRoad
+            :points="road"
+            :height="58"
+            :delay="attempt ? 170 : 0"
+            label="푼 문제"
+            style="flex: 1 1 200px"
+          />
         </div>
         <div
           class="cols"
-          :style="`flex:1;display:grid;grid-template-columns:${panel ? 'minmax(0,1.2fr) minmax(0,1fr)' : 'minmax(0,1fr)'};gap:20px`"
+          :style="`flex:0 0 auto;display:grid;grid-template-columns:${panel ? 'minmax(0,1.2fr) minmax(0,1fr)' : 'minmax(0,1fr)'};gap:20px`"
         >
           <div
             v-if="panel"
