@@ -1,6 +1,6 @@
 <script setup>
 // UX-8 AC28 흐름 단원 진행 표시: 읽기 → 확인 → 내 말로 → 면접. 지금 단계에 aria-current="step", 끝난 단계는 체크(StateIcon)와 "(끝남)".
-// 단계는 눌러서 건너뛸 수 있다 (select). AC33: 비주인은 읽기만 보인다. 모양은 UX-7 JourneyBar를 따른다.
+// 단계는 눌러서 건너뛸 수 있다 (select). AC33: 비주인은 읽기만 보인다. 모양은 UX-7 학습 길 막대(StateIcon 단계 줄)를 따른다.
 import { computed } from 'vue'
 import StateIcon from '@/components/common/StateIcon.vue'
 import { FLOW_STAGES, stagesDone } from './flowStages'
