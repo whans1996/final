@@ -317,7 +317,7 @@ drawerContext = {
 - 면접 답변 하나: CLAIMS(입력 ~1천) + MATCH(입력 ~6천) ≈ 기존 피드백의 2배.
 - 받아쓰기: 3분 이하 음성 1회. 하루 20회 한도.
 - 선택 단원: 기존 흐름 단원 하나와 비슷, 하루 3개 한도.
-- 뉴스 태깅: 3시간마다 제목 20개 1회.
+- 뉴스 태깅: 3시간마다 제목 20개씩 최대 3회 (남은 글이 한 묶음보다 적으면 1회. 12-22 FR-1f 리뷰).
 
 ## 8. 테스트 계획
 
@@ -371,6 +371,16 @@ drawerContext = {
   - 축하(AC51): 이 화면에서 보낸 설명이 통과한 그때만. 이미 통과한 결과를 다시 열면 없다.
   - 선택 단원(AC46) 고르기는 지도 방 파일 보기에서 "지금 파일 담기"로 1~5개(분석별 sessionStorage). 만들면 배우기 방의 그 단원(`/learn/:unitId`)으로 바로 가서 PENDING이면 2초마다 기다린다 (PR 리뷰 12-22).
   - 단계 표시(AC45, PR #592 Codex): 단계 문장(`RouteNarrator`·`custom_unit`이 씀)은 "AI 설명", 파일·줄 위치와 코드는 "코드에서 확인". `grounded`는 문장 속 이름이 코드에 있는지만 보므로 문장을 사실로 표시하지 않는다 (거짓이면 "추정"도 함께).
+- 12-22 FR-1f 구현 중 정함 (spec 범위 안의 세부. AC77 [나중]은 FR-1g 머지 뒤라 이번 PR에 넣지 않음):
+  - 자소서 질문(AC67)은 새 범주 없이 `TECH_CHOICE`·generation 0·`interview_questions.cover_letter_id`+`cover_letter_sentence_no`로 구분한다. 흐름 질문처럼 다시 만들기·보관 대상이 아니고, 자소서 기록을 지우면 질문·답이 CASCADE로 지워진다.
+  - 자소서 하나에 한 번만 만든다(`cover_letter_checks.question_status`·`question_requested_at`). 실패했거나 5분 넘게 멈춘 PENDING은 다시 받고, 응답에서도 오래 멈춘 PENDING은 FAILED로 보인다. 따로 하루 한도를 두지 않는다(자소서 확인 하루 한도 안에서만 생기고, 비상 스위치 `LlmBudget`은 본다 → 503 `LLM_001`). 새 에러 코드는 없다(`COVER_LETTER_404`·`COVER_LETTER_409` 재사용, 이유는 메시지).
+  - 강조 문장 고르기: `NOT_CODE`를 빼고 확인됨 → 일부 → 못 찾음, 같은 라벨은 문장 순서로 3개. 프롬프트에는 원문을 저장했으면 원문 문장, 아니면 주장 요약과 라벨·근거 위치(`path:줄`)만 보낸다(코드 원문은 보내지 않음).
+  - 대조(AC68)에 넣는 자소서 문장도 같은 규칙(원문 문장, 없으면 주장 요약). 결과는 `rubric.consistency`(`SAME`·`PARTIAL`·`DIFFERENT`, 자소서 질문이 아니거나 판정 없음이면 null)로 보이고 점수(total)에는 넣지 않는다.
+  - 3방향 표(AC69)는 새 API 없이 FE가 `GET /api/cover-letters/{id}`와 `GET /api/analyses/{id}/interview`를 합친다. 답 칸은 그 문장 질문의 최근 원래 답(꼬리 질문 답 제외)과 점수·자소서 일치, 없으면 말하기 방 링크.
+  - 공고 대조(AC70·AC71)는 `job-focus` 응답에 `hasPosting`·`skills[]`를 더한다(직무와 무관하게 채움). 지도 방의 "내 직무에서 먼저 볼 파일" 접기 안에 둔다. "채우러 가기"는 배울 흐름 단원이 있으면 배우기 방 그 단원, 없으면 지금 방의 서랍 카드.
+  - 뉴스(AC75·AC76): 최신 100개 창 안에서 내 분석 개념과 겹치는 글을 먼저, 그 안은 최신순. 발행 시각은 오프셋이 붙은 ISO(`+09:00`, conventions 1절). 개념 칩에 `mine`과 그 개념이 나온 내 최근 완료 분석 `analysisId`를 줘서 내 코드 개념은 그 분석 방 서랍 카드로, 아니면 카드 화면으로 간다(분석 방 밖이라 서랍이 없다). 메뉴는 옆 메뉴 네 묶음(UX-8 AC41)을 바꾸지 않고 둘러보기 묶음 탭 줄·명령창에 "개발 뉴스"(SC-47)로 넣는다.
+  - 리뷰 반영 (12-22): 면접 묶음을 만든 적 없는(NONE) 분석에도 자소서 질문이 있으면 말하기 방 목록에 보이고 답할 수 있다. 묶음을 다시 만드는 중(PENDING)에도 자소서 질문에는 답할 수 있다(흐름 질문과 같이 다시 만들기가 바꾸지 않는다). 흐름·자소서 질문 붙이기는 분석 행을 잠근 뒤 번호를 매긴다. 자소서 일치 판정은 LLM 판정이라 근거 기호(■ 코드로 확인) 대신 상태 아이콘 + 글자(`ConsistencyMark`)로 보인다. 공고 대조는 공고 키워드만 가볍게 읽고 흐름 단원 파일을 한 번에 읽는다(단원별 상세 조회 없음). 뉴스 수집은 스케줄러 스레드를 2개로 두어 다른 정기 작업을 막지 않고, 출처 리다이렉트는 같은 호스트의 http·https로만 3번까지 따라가며 본문 읽기 전체 시간을 30초로 자른다. 태그는 한 묶음(20개)이 꽉 차면 3번까지 더 붙인다(`app.news.tag-rounds`).
+  - Codex 반영 (12-22): 자소서 질문은 쓸 수 있는 질문이 3개일 때만 DONE이다(모자라면 형식 오류 → 재시도 1회 뒤 FAILED라 다시 요청할 수 있다). 한 문제씩 보기에서 다른 질문으로 넘어가 숨겨진 질문의 음성 녹음·동의 묻기는 취소한다(`VoiceAnswerRecorder` `active`).
 - 12-21 FR-1h 구현 결정 (레인 fr-1h, 사전 위임 범위 안):
   - ① "자세히 공유"(AC91)는 4절의 `team_project_participants.share_detail` 칼럼 대신 기존 팀 공개 수준 `team_members.share_level = 'DETAIL'`로 둔다 (켜면 DETAIL, 끄면 SUMMARY, 숨김은 그대로). 같은 뜻의 설정이 둘이면 기존 팀원별 상태·상세 서랍과 어긋나고, API가 팀 단위(`/teams/{id}/me/share-detail`)라 팀 단위 값이 맞다.
   - ② 영역(결정 16의 5칸 FE·BE·통신·네트워크·CS·DB): 문항은 개념 카드 분류(css·html·javascript·typescript·react·vue → FE, java·spring·security → BE, web → 통신·네트워크, cs·tooling → CS, database·mybatis·jpa → DB), 개념 분류가 없거나 모르면 파일 층(vue·js → FE, controller·service·domain·config → BE, mapper → DB). 흐름 단원 설명은 단계 파일의 층. 모듈은 AX-1 `module_key`, 없으면 파일의 상위 폴더. "설명할 수 있다"(AC95) = 그 모듈을 지나는 흐름 설명 통과 또는 그 모듈 문항을 1개 이상·절반 이상 맞힘. 히트맵·설명 가능 인원은 T-1a와 같이 HIDDEN을 빼고, 합계로 SUMMARY 한 명을 알아낼 수 있으면 비운다(#454 규칙).

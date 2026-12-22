@@ -7,7 +7,9 @@ import { roomLink } from '@/utils/codeLink'
 // 합계가 40점 밑이면 막힌 답이라 "이 흐름 다시 배우기"(배우기 방 그 단원)·"복습에 넣기"(질문의 관련 카드)를 보인다.
 import { computed, ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConsistencyMark from '@/components/coverletter/ConsistencyMark.vue'
 import EvidenceLinks from '@/components/interview/EvidenceLinks.vue'
+import { consistencyDef } from '@/utils/coverLetterConsistency'
 import { bulkAddReviewPlans } from '@/api/reviewPlans'
 import { lineLabel } from '@/utils/interviewFormat'
 
@@ -32,6 +34,8 @@ const VERDICTS = {
 }
 
 const rubric = computed(() => props.answer.rubric)
+// FR-1f AC68: 자소서 질문이면 답이 자소서 문장과 같은 이야기인지 (그 밖의 질문은 null)
+const consistency = computed(() => consistencyDef(rubric.value?.consistency))
 const claims = computed(() => props.answer.claims ?? [])
 const followUpEvidence = computed(() => props.answer.feedback?.followUpEvidence ?? null)
 
@@ -117,6 +121,15 @@ const score = (value) => (Number.isInteger(value) ? String(value) : value.toFixe
           >
         </li>
       </ul>
+      <p
+        v-if="consistency"
+        class="m-0 flex flex-wrap items-center gap-2 text-sm"
+        data-role="consistency"
+        :data-consistency="rubric.consistency"
+      >
+        <span class="text-text-muted">자소서와 견주면</span>
+        <ConsistencyMark :value="rubric.consistency" />
+      </p>
     </div>
 
     <div v-if="claims.length" class="flex flex-col gap-2" data-section="claims">

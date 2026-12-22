@@ -37,8 +37,10 @@ public class AnalysisJobFocusController {
             summary = "분석의 직무별 강조",
             description =
                     "분석 개념 카드(GET /concepts와 같은 범위) 중 카드의 NCS 능력단위가 직무 능력단위(세분류 + 환승역) 안인 개념, 그 파일,"
-                            + " 능력단위를 준다. job이 없으면 보는 회원의 희망 직무로 보고, 비회원이거나 희망 직무가 없으면 빈 목록이다. 규칙"
-                            + " 기반이며 LLM을 부르지 않는다 (WP-8).")
+                        + " 능력단위를 준다. job이 없으면 보는 회원의 희망 직무로 보고, 비회원이거나 희망 직무가 없으면 빈 목록이다. 규칙 기반이며"
+                        + " LLM을 부르지 않는다 (WP-8). FR-1f: 보는 회원이 목표 공고를 넣었으면(hasPosting) 공고 요구 스킬마다 이"
+                        + " 분석의 코드 근거(파일·줄)·내 이해도(설명 통과·학습함)를 주고, 빈칸이면 개념 카드와 흐름 단원을 추천한다(skills)."
+                        + " 공고와 이해도는 보는 회원 것이다.")
     @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(

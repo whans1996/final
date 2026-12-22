@@ -65,6 +65,10 @@ public class MockLlmClient implements LlmClient {
     /** 주석 줄 ({@code //}·{@code /*}·{@code *}·{@code #}·{@code <!--}로 시작). */
     private static final Pattern COMMENT_LINE = Pattern.compile("^(//|/\\*|\\*|#|<!--)");
 
+    /** COVER_LETTER_QUESTION 프롬프트 문장 머리 줄 ({@code CoverLetterQuestionPrompts.block}, FR-1f). */
+    private static final Pattern COVER_LETTER_QUESTION_SENTENCE =
+            Pattern.compile("<<<SENTENCE (\\d+) label=");
+
     /** QUIZ_CHECK 프롬프트 문항 머리 줄 ({@code QuizCheck.questions}). */
     private static final Pattern QUIZ_CHECK_QUESTION = Pattern.compile("<<<QUESTION no=(\\d+)>>>");
 
@@ -160,6 +164,8 @@ public class MockLlmClient implements LlmClient {
             content = fillSelfExplainQuote(content, request.prompt());
         } else if (request.stage() == LlmStage.FLOW_UNIT) {
             content = fillFlowUnits(content, request.prompt());
+        } else if (request.stage() == LlmStage.COVER_LETTER_QUESTION) {
+            content = fitCoverLetterQuestions(content, request.prompt());
         }
         return new LlmResponse(content, MODEL, 0, 0);
     }
@@ -209,6 +215,34 @@ public class MockLlmClient implements LlmClient {
         }
         obj.set("missedConceptIds", ids);
         return JSON.writeValueAsString(obj);
+    }
+
+    /**
+     * cover_letter_question fixture의 {@code sentenceIndex}를 프롬프트에 있는 문장 수 안으로 돌려 맞춘다 (FR-1f Codex
+     * P1). 강조 문장이 3개보다 적어도 질문 3개가 모두 유효해야 하므로, 범위를 넘는 번호는 1번부터 다시 센다. 문장이 없으면 그대로 둔다.
+     *
+     * @param fixture cover_letter_question 단계 fixture JSON
+     * @param prompt COVER_LETTER_QUESTION 프롬프트
+     */
+    public static String fitCoverLetterQuestions(String fixture, String prompt) {
+        int count = 0;
+        Matcher m = COVER_LETTER_QUESTION_SENTENCE.matcher(prompt == null ? "" : prompt);
+        while (m.find()) {
+            count = Math.max(count, Integer.parseInt(m.group(1)));
+        }
+        JsonNode root = JSON.readTree(fixture);
+        if (count == 0 || !(root.path("questions") instanceof ArrayNode questions)) {
+            return fixture;
+        }
+        for (JsonNode q : questions) {
+            if (q instanceof ObjectNode obj && obj.path("sentenceIndex").isInt()) {
+                int index = obj.path("sentenceIndex").asInt();
+                if (index > count) {
+                    obj.put("sentenceIndex", (index - 1) % count + 1);
+                }
+            }
+        }
+        return JSON.writeValueAsString(root);
     }
 
     /**

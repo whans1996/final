@@ -125,9 +125,12 @@ watch(
 const archivedLabel = formatMonthDayTime
 
 // 이슈 460: 다시 만드는 중·실패해도 남아 있는 이전 묶음
+// FR-1f AC67: 묶음을 만든 적 없어도(NONE) 자소서 문장에서 만든 질문이 있으면 답할 수 있게 보인다
 const previousShown = computed(
   () =>
-    (interview.value?.status === 'PENDING' || interview.value?.status === 'FAILED') &&
+    (interview.value?.status === 'PENDING' ||
+      interview.value?.status === 'FAILED' ||
+      interview.value?.status === 'NONE') &&
     (interview.value?.questions?.length ?? 0) > 0,
 )
 
@@ -466,6 +469,7 @@ onMounted(reload)
                   collapsible
                   :force-open="!viewAll"
                   :default-open="numberOf.get(q.id) === 1"
+                  :active="shown(q)"
                   @answers-change="onAnswersChange(q.id, $event)"
                 />
               </div>
@@ -555,9 +559,11 @@ onMounted(reload)
         <template v-if="previousShown">
           <p class="text-sm text-text-muted" data-message="previous-set">
             {{
-              interview.status === 'PENDING'
-                ? '새 질문을 만드는 동안 이전 질문과 내 답을 그대로 볼 수 있어요.'
-                : '다시 만들기에 실패해 이전 질문과 내 답을 그대로 두었어요. 계속 답할 수 있어요.'
+              interview.status === 'NONE'
+                ? '자소서 문장에서 만든 질문이에요. 질문 만들기를 누르면 프로젝트 질문이 더해져요.'
+                : interview.status === 'PENDING'
+                  ? '새 질문을 만드는 동안 이전 질문과 내 답을 그대로 볼 수 있어요.'
+                  : '다시 만들기에 실패해 이전 질문과 내 답을 그대로 두었어요. 계속 답할 수 있어요.'
             }}
           </p>
           <AiRemainingNote
@@ -581,7 +587,7 @@ onMounted(reload)
               :analysis-id="analysisId"
               collapsible
               :default-open="numberOf.get(q.id) === 1"
-              :readonly="interview.status === 'PENDING'"
+              :readonly="interview.status === 'PENDING' && q.coverLetterId == null"
               :note-id="feedbackNoteId"
               :posting-keywords="postingKeywords"
               :flow-titles="flowTitles"

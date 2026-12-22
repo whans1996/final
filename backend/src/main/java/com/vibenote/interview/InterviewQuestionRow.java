@@ -26,6 +26,28 @@ public class InterviewQuestionRow {
     /** 흐름 면접 질문이 다루는 단계 순서 (UX-8a AC17). 아니면 null */
     private Integer[] stepOrders;
 
+    /** 자소서 면접 질문이면 그 검증 기록 (FR-1f AC67). 아니면 null */
+    private Long coverLetterId;
+
+    /** 자소서 면접 질문이 나온 문장 번호 (FR-1f AC68·AC69). 아니면 null */
+    private Integer coverLetterSentenceNo;
+
+    public Long getCoverLetterId() {
+        return coverLetterId;
+    }
+
+    public void setCoverLetterId(Long coverLetterId) {
+        this.coverLetterId = coverLetterId;
+    }
+
+    public Integer getCoverLetterSentenceNo() {
+        return coverLetterSentenceNo;
+    }
+
+    public void setCoverLetterSentenceNo(Integer coverLetterSentenceNo) {
+        this.coverLetterSentenceNo = coverLetterSentenceNo;
+    }
+
     public Long getFlowUnitId() {
         return flowUnitId;
     }

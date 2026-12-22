@@ -43,6 +43,7 @@ public class InterviewFeedbackGenerator {
     private final PromptTemplates templates;
     private final InterviewFeedbackProperties properties;
     private final InterviewMatchService matchService;
+    private final CoverLetterSentenceSource coverLetterSentences;
 
     public InterviewFeedbackGenerator(
             InterviewFeedbackSaveService saveService,
@@ -52,7 +53,8 @@ public class InterviewFeedbackGenerator {
             LlmClient llm,
             PromptTemplates templates,
             InterviewFeedbackProperties properties,
-            InterviewMatchService matchService) {
+            InterviewMatchService matchService,
+            CoverLetterSentenceSource coverLetterSentences) {
         this.saveService = saveService;
         this.mapper = mapper;
         this.analysisService = analysisService;
@@ -61,6 +63,7 @@ public class InterviewFeedbackGenerator {
         this.templates = templates;
         this.properties = properties;
         this.matchService = matchService;
+        this.coverLetterSentences = coverLetterSentences;
     }
 
     public void generate(long answerId) {
@@ -91,7 +94,12 @@ public class InterviewFeedbackGenerator {
                                 answer.getFollowUpQuestion(), question.get().getQuestion());
                 InterviewMatch match =
                         matchService
-                                .match(answer, asked, analysisId, analysis.getLevel())
+                                .match(
+                                        answer,
+                                        asked,
+                                        analysisId,
+                                        analysis.getLevel(),
+                                        coverLetterSentence(question.get()))
                                 .orElse(null);
                 saveService.complete(answerId, analysisId, parsed.get(), attempt, match);
             } else {
@@ -110,6 +118,21 @@ public class InterviewFeedbackGenerator {
             log.error("면접 답 {}: 치명적 오류로 FAILED", answerId, e);
             markFailed(answerId, ErrorCode.ANALYSIS_500, attempt);
             throw e;
+        }
+    }
+
+    /** FR-1f AC68: 자소서 질문이면 그 질문이 나온 자소서 문장. 읽지 못해도 대조는 한다 (문장 없이). */
+    private String coverLetterSentence(InterviewQuestionRow question) {
+        if (question.getCoverLetterId() == null || question.getCoverLetterSentenceNo() == null) {
+            return null;
+        }
+        try {
+            return coverLetterSentences
+                    .sentence(question.getCoverLetterId(), question.getCoverLetterSentenceNo())
+                    .orElse(null);
+        } catch (RuntimeException e) {
+            log.warn("면접 질문 {}: 자소서 문장을 읽지 못해 문장 없이 대조한다", question.getId());
+            return null;
         }
     }
 

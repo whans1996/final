@@ -115,6 +115,41 @@ public class FlowUnitService {
                 items);
     }
 
+    /** 다 만든 흐름 단원 하나가 지나는 파일과 보는 회원의 설명 통과 여부 (FR-1f AC70 공고 스킬 대조). */
+    public record DoneUnitFiles(long id, String title, boolean explained, Set<Long> fileIds) {}
+
+    /**
+     * 볼 수 있는 다 만든 흐름 단원(번호순)마다 단계가 지나는 파일과 보는 회원의 설명 통과 여부를 한 번에 준다 (FR-1f AC70). 단원마다 상세를 읽지 않는다.
+     */
+    @Transactional(readOnly = true)
+    public List<DoneUnitFiles> doneUnitFiles(AnalysisViewer viewer, long analysisId) {
+        AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
+        if (!analysis.isFullAnalysis()) {
+            return List.of();
+        }
+        List<FlowUnitRow> units =
+                visible(viewer, analysis, mapper.findUnits(analysisId)).stream()
+                        .filter(FlowUnitRow::done)
+                        .toList();
+        Map<Long, FlowUnitProgress> progress = progress(viewer, analysisId, units);
+        List<DoneUnitFiles> out = new ArrayList<>();
+        for (FlowUnitRow u : units) {
+            Set<Long> fileIds = new HashSet<>();
+            for (FlowUnitStep step : u.stepList()) {
+                if (step.fileId() != null) {
+                    fileIds.add(step.fileId());
+                }
+            }
+            out.add(
+                    new DoneUnitFiles(
+                            u.id(),
+                            u.title(),
+                            progress.getOrDefault(u.id(), FlowUnitProgress.NONE).explained(),
+                            Set.copyOf(fileIds)));
+        }
+        return out;
+    }
+
     private FlowUnitListResponse.Unit item(FlowUnitRow u, FlowUnitProgress p) {
         return new FlowUnitListResponse.Unit(
                 u.id(),

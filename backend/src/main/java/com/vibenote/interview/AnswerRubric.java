@@ -40,7 +40,14 @@ public record AnswerRubric(
                         description = "트레이드오프 보탤 점 (200자 이내)",
                         example = "컨트롤러에서 검사할 때와 비교해 보세요.",
                         nullable = true)
-                String tradeoffTip) {
+                String tradeoffTip,
+        @Schema(
+                        description =
+                                "자소서 문장과 답이 같은 이야기인지 (FR-1f AC68): SAME 같은 이야기·PARTIAL 일부·DIFFERENT"
+                                        + " 다름. 자소서 질문의 답이 아니거나 판단하지 못했으면 null",
+                        example = "PARTIAL",
+                        nullable = true)
+                CoverLetterConsistency consistency) {
 
     /** 합계가 이 값보다 작으면 막힌 답 (AC64). */
     public static final int STUCK_BELOW = 40;

@@ -13,6 +13,7 @@ const paths = [
   '/showcase',
   '/feed',
   '/challenges',
+  '/news',
 ]
 
 async function mountTabs(section, path) {
@@ -52,6 +53,7 @@ describe('SectionTabs (NU-3 AC8)', () => {
       ['공개 분석', '/showcase'],
       ['소식', '/feed'],
       ['챌린지', '/challenges'],
+      ['개발 뉴스', '/news'],
     ])
     expect(current(wrapper)).toEqual(['챌린지'])
     expect(wrapper.get('a[aria-current="page"]').classes()).toEqual(

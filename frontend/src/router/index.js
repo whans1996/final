@@ -10,6 +10,7 @@ import communityRoutes from './routes/community'
 import conceptRoutes from './routes/concept'
 import dashboardRoutes from './routes/dashboard'
 import interviewRoutes from './routes/interview'
+import newsRoutes from './routes/news'
 import projectRoutes from './routes/project'
 import reviewPlanRoutes from './routes/reviewplan'
 import teamRoutes from './routes/team'
@@ -48,6 +49,7 @@ export const routes = [
   ...communityRoutes,
   ...teamRoutes,
   ...challengeRoutes,
+  ...newsRoutes,
   ...adminRoutes,
   ...devRoutes,
   {

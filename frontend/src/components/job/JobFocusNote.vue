@@ -5,10 +5,12 @@
 // - 실패하면 이 자리에만 한 줄 에러와 다시 시도 (다른 탭은 그대로)
 // - UC-8 AC11: job이 있는데 이어지는 파일·개념이 0개면 안내 문구와 대시보드 직무 지도 링크(골라 보는 직무면 ?job=으로 그 직무 지도).
 //   대시보드는 회원 화면이라 비회원에게는 안내 문구만 보인다
+// - FR-1f AC70: 목표 공고가 있으면(hasPosting) 아래에 요구 스킬 대조(JobPostingSkills)를 붙인다
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import FilePath from '@/components/analysis/FilePath.vue'
+import JobPostingSkills from '@/components/job/JobPostingSkills.vue'
 
 const TOP_FILES = 3
 
@@ -35,6 +37,7 @@ const mapLink = computed(() => ({
 const nothing = computed(
   () => !!job.value && !props.focus.files?.length && !props.focus.concepts?.length,
 )
+const hasPosting = computed(() => !!props.focus?.hasPosting)
 const showSelect = computed(
   () => !!props.focus && (!job.value || !!props.selectedJob) && props.jobs.length > 0,
 )
@@ -42,7 +45,7 @@ const showSelect = computed(
 
 <template>
   <div
-    v-if="error || showSelect || job"
+    v-if="error || showSelect || job || hasPosting"
     class="flex flex-col gap-2 border-b border-border pb-4"
     data-section="job-focus"
   >
@@ -95,6 +98,7 @@ const showSelect = computed(
           <option v-for="j in jobs" :key="j.code" :value="j.code">{{ j.name }}</option>
         </select>
       </label>
+      <JobPostingSkills v-if="hasPosting" :skills="focus.skills ?? []" />
     </template>
   </div>
 </template>

@@ -44,6 +44,9 @@ public class InterviewMatchService {
     static final int MAX_TIP_CHARS = 200;
     static final int MAX_FOLLOW_UP_CHARS = 200;
 
+    /** 자소서 질문이 아닐 때 프롬프트의 자소서 문장 자리에 넣는 말 (FR-1f AC68). */
+    static final String NO_COVER_LETTER = "(자기소개서 문장 없음)";
+
     private final LlmClient llm;
     private final PromptTemplates templates;
     private final AnalysisSourceService sources;
@@ -61,8 +64,22 @@ public class InterviewMatchService {
      */
     public Optional<InterviewMatch> match(
             InterviewAnswer answer, String question, long analysisId, Level level) {
+        return match(answer, question, analysisId, level, null);
+    }
+
+    /**
+     * @param coverLetterSentence 자소서 질문이면 그 질문이 나온 자소서 문장 (FR-1f AC68). 아니면 null이고 {@code
+     *     consistency}는 남기지 않는다
+     */
+    public Optional<InterviewMatch> match(
+            InterviewAnswer answer,
+            String question,
+            long analysisId,
+            Level level,
+            String coverLetterSentence) {
         try {
-            return Optional.ofNullable(run(answer, question, analysisId, level));
+            return Optional.ofNullable(
+                    run(answer, question, analysisId, level, coverLetterSentence));
         } catch (RuntimeException e) {
             log.warn("면접 답 {}: 코드 대조 실패, 피드백만 남긴다 ({})", answer.getId(), e.toString());
             return Optional.empty();
@@ -70,7 +87,12 @@ public class InterviewMatchService {
     }
 
     private InterviewMatch run(
-            InterviewAnswer answer, String question, long analysisId, Level level) {
+            InterviewAnswer answer,
+            String question,
+            long analysisId,
+            Level level,
+            String coverLetterSentence) {
+        boolean withCoverLetter = coverLetterSentence != null && !coverLetterSentence.isBlank();
         String q = ExplainPrompts.escapeDelimiters(question);
         String a = ExplainPrompts.escapeDelimiters(answer.getAnswer());
         LlmRequest claimsRequest =
@@ -96,9 +118,17 @@ public class InterviewMatchService {
                         templates.render(
                                 LlmStage.INTERVIEW_MATCH,
                                 Map.of(
-                                        "question", q,
-                                        "answer", a,
-                                        "claims", claimsBlock(claims.get(), found))),
+                                        "question",
+                                        q,
+                                        "answer",
+                                        a,
+                                        "claims",
+                                        claimsBlock(claims.get(), found),
+                                        "coverLetter",
+                                        withCoverLetter
+                                                ? ExplainPrompts.escapeDelimiters(
+                                                        coverLetterSentence.strip())
+                                                : NO_COVER_LETTER)),
                         answer.getUserId(),
                         analysisId);
         Optional<InterviewMatch> result =
@@ -111,7 +141,8 @@ public class InterviewMatchService {
                                         claims.get(),
                                         found,
                                         answer.getSource(),
-                                        answer.getDelivery()));
+                                        answer.getDelivery(),
+                                        withCoverLetter));
         if (result.isEmpty()) {
             log.warn("면접 답 {}: 대조 형식 오류가 두 번 나 대조를 건너뛴다", answer.getId());
         }
@@ -216,6 +247,20 @@ public class InterviewMatchService {
             List<List<CodeChunk>> found,
             AnswerSource source,
             AnswerDelivery delivery) {
+        return parseMatch(root, claims, found, source, delivery, false);
+    }
+
+    /**
+     * @param withCoverLetter 자소서 문장을 함께 보냈는지 (FR-1f AC68). 아니면 LLM이 무엇을 적든 {@code consistency}는
+     *     null
+     */
+    static InterviewMatch parseMatch(
+            JsonNode root,
+            List<Claim> claims,
+            List<List<CodeChunk>> found,
+            AnswerSource source,
+            AnswerDelivery delivery,
+            boolean withCoverLetter) {
         JsonNode verdicts = root.get("verdicts");
         if (verdicts == null || !verdicts.isArray()) {
             throw new InvalidResponseException("verdicts가 배열이 아님");
@@ -268,7 +313,8 @@ public class InterviewMatchService {
                         deliveryScore,
                         AnswerScoring.total(evidenceScore, whyScore, tradeoffScore, deliveryScore),
                         tip(why),
-                        tip(tradeoff));
+                        tip(tradeoff),
+                        withCoverLetter ? consistency(root) : null);
         String followUpQuestion = null;
         InterviewEvidence followUpEvidence = null;
         JsonNode followUp = root.get("followUp");
@@ -283,6 +329,19 @@ public class InterviewMatchService {
             }
         }
         return new InterviewMatch(List.copyOf(result), rubric, followUpQuestion, followUpEvidence);
+    }
+
+    /** SAME·PARTIAL·DIFFERENT만 남긴다. NONE이거나 없거나 다른 값이면 판단하지 못한 것으로 보고 null (대조 전체를 버리지 않는다). */
+    private static CoverLetterConsistency consistency(JsonNode root) {
+        JsonNode node = root.get("consistency");
+        if (node == null || !node.isString()) {
+            return null;
+        }
+        try {
+            return CoverLetterConsistency.valueOf(node.asString());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static ClaimVerdict verdict(String value) {

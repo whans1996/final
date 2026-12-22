@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   MessagesSquare,
   Mic,
+  Newspaper,
   NotebookPen,
   RotateCcw,
   Rss,
@@ -39,6 +40,7 @@ export const NAV_ICONS = {
   LayoutGrid,
   Compass,
   UserSearch,
+  Newspaper,
 }
 
 /** 아이콘 이름을 Lucide 컴포넌트로 바꾼다. 모르는 이름·빈 값은 Circle */

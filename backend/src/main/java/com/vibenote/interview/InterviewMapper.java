@@ -57,8 +57,16 @@ public interface InterviewMapper {
             @Param("interviewId") long interviewId,
             @Param("questions") List<FlowInterviewQuestion> questions);
 
+    /** 자소서 면접 질문 (묶음 번호 0, FR-1f AC67). questions가 비면 부르지 않는다. */
+    void insertCoverLetterQuestions(
+            @Param("interviewId") long interviewId,
+            @Param("questions") List<CoverLetterInterviewQuestion> questions);
+
     /** 흐름 질문 다음 번호. */
     int nextFlowNo(long interviewId);
+
+    /** 분석 행을 잠근다 (FR-1f 리뷰: 흐름·자소서 질문 붙이기와 묶음 만들기가 번호·면접 행을 겹쳐 만들지 않게). */
+    Long lockAnalysis(long analysisId);
 
     /** 다음 묶음 번호 (면접 행을 잠근 트랜잭션 안에서 부른다). */
     int nextGeneration(long interviewId);

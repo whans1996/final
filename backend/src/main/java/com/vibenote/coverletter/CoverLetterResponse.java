@@ -31,7 +31,14 @@ public record CoverLetterResponse(
         @Schema(description = "요청 시각", example = "2026-12-08T10:12:00+09:00")
                 OffsetDateTime requestedAt,
         @Schema(nullable = true, description = "끝난 시각", example = "2026-12-08T10:12:40+09:00")
-                OffsetDateTime completedAt) {
+                OffsetDateTime completedAt,
+        @Schema(
+                        nullable = true,
+                        description =
+                                "이 자소서로 면접 질문 만들기 상태 (FR-1f AC67). 만든 적 없으면 null, FAILED면 다시 요청할 수"
+                                        + " 있다. DONE이면 그 분석의 면접 목록에 coverLetterId가 이 검증인 질문이 있다",
+                        example = "DONE")
+                CoverLetterQuestionStatus questionStatus) {
 
     @Schema(description = "관련 개념 카드 (지금 숨김이 아닌 카드만)")
     public record ConceptRef(

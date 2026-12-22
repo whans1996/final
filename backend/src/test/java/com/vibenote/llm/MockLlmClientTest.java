@@ -54,6 +54,37 @@ class MockLlmClientTest {
                 .containsExactlyInAnyOrder("CODE", "CARD", "NCS", "RECORD");
     }
 
+    /** FR-1f Codex P1: 강조 문장이 하나뿐이어도 mock 질문 3개가 모두 그 문장을 가리켜 유효하다. */
+    @Test
+    void FR1f_AC67_자소서_질문_mock은_프롬프트의_문장_수_안으로_번호를_맞춘다() throws Exception {
+        String one = "<<<SENTENCE 1 label=CONFIRMED>>>\n문장\n<<<END SENTENCE 1>>>";
+        JsonNode json =
+                new ObjectMapper()
+                        .readTree(
+                                client.complete(
+                                                new LlmRequest(
+                                                        LlmStage.COVER_LETTER_QUESTION, null, one))
+                                        .content());
+        assertThat(json.path("questions").valueStream().map(q -> q.path("sentenceIndex").asInt()))
+                .containsExactly(1, 1, 1);
+
+        String three =
+                one
+                        + "\n<<<SENTENCE 2 label=PARTIAL>>>\nb\n<<<END SENTENCE 2>>>"
+                        + "\n<<<SENTENCE 3 label=NOT_FOUND>>>\nc\n<<<END SENTENCE 3>>>";
+        JsonNode same =
+                new ObjectMapper()
+                        .readTree(
+                                client.complete(
+                                                new LlmRequest(
+                                                        LlmStage.COVER_LETTER_QUESTION,
+                                                        null,
+                                                        three))
+                                        .content());
+        assertThat(same.path("questions").valueStream().map(q -> q.path("sentenceIndex").asInt()))
+                .containsExactly(1, 1, 2);
+    }
+
     /** FR-1e (#594): mock 대조도 프롬프트 조각의 파일·줄을 근거로 쓴다 (고정 fileId 1은 AC55 검사에서 모두 "못 찾음"이 된다). */
     @Test
     void FR1e_interview_match는_조각이_붙은_주장을_그_조각_줄로_SUPPORTED_없는_주장은_NOT_FOUND_꼬리_질문은_첫_조각()

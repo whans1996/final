@@ -251,8 +251,10 @@ public class InterviewAnswerService {
                         .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
         // #473: FAILED여도 지금 묶음에는 답할 수 있다 (다시 만드는 중 PENDING만 막는다).
         // UX-8a AC18: 흐름 질문은 다시 만들기가 바꾸지 않으므로 PENDING이어도 답할 수 있다
+        // FR-1f: 자소서 질문도 다시 만들기가 바꾸지 않으므로 PENDING이어도 답할 수 있다
         if (interview.get().getStatus() == InterviewStatus.PENDING
-                && question.getFlowUnitId() == null) {
+                && question.getFlowUnitId() == null
+                && question.getCoverLetterId() == null) {
             throw new BusinessException(ErrorCode.INTERVIEW_001);
         }
     }

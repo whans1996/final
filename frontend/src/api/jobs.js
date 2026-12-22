@@ -33,10 +33,14 @@ export function fetchJobRecommendations() {
 /**
  * 분석에서 직무와 이어지는 개념·파일 (공개 GET, AC9~AC11). job을 생략하면 내 희망 직무이고, 비로그인·희망 직무 없음이면 job이 null.
  * 비밀 링크 토큰(X-Share-Token)은 http 인터셉터가 그 분석의 GET에 붙인다 (shareToken.js).
+ * FR-1f AC70: 보는 회원의 목표 공고가 있으면 hasPosting이 true이고 skills에 요구 스킬마다 이 분석의 코드 근거·내 이해도·빈칸 추천이 온다
+ * (직무와 무관하게 채워진다. 비회원·공고 없음이면 hasPosting false·skills 빈 배열).
  * @param {number} analysisId
  * @param {string} [job]
  * @returns {Promise<{ job: { code: string, name: string, subClass: string }|null, units: { code: string, name: string, conceptCount: number }[], files: { fileId: number, path: string, conceptCount: number }[],
- *   concepts: { conceptId: number, name: string, fileId: number|null, filePath: string|null, lineHint: string|null, units: { code: string, name: string }[] }[] }>}
+ *   concepts: { conceptId: number, name: string, fileId: number|null, filePath: string|null, lineHint: string|null, units: { code: string, name: string }[] }[],
+ *   hasPosting: boolean,
+ *   skills: { keyword: string, conceptId: number, name: string, evidence: { fileId: number, path: string, startLine: number|null, endLine: number|null }[], understood: boolean, explained: boolean, learned: boolean, gap: boolean, cards: { id: number, name: string }[], flowUnits: { id: number, title: string }[] }[] }>}
  */
 export function fetchJobFocus(analysisId, job, { signal } = {}) {
   const params = job ? { job } : undefined

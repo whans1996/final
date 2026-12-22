@@ -25,9 +25,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class CoverLetterController {
 
     private final CoverLetterService service;
+    private final CoverLetterQuestionService questionService;
 
-    public CoverLetterController(CoverLetterService service) {
+    public CoverLetterController(
+            CoverLetterService service, CoverLetterQuestionService questionService) {
         this.service = service;
+        this.questionService = questionService;
     }
 
     @Operation(
@@ -169,5 +172,40 @@ public class CoverLetterController {
     public CoverLetterReviewResponse addCoverLetterReview(
             @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
         return service.addReview(user.id(), id);
+    }
+
+    @Operation(
+            summary = "자소서로 면접 질문 만들기",
+            description =
+                    "코드 근거 확인을 끝낸 내 자소서(CHECK·DONE)의 강조 문장(확인됨 → 일부 → 못 찾음 순, 코드와 무관한 문장 제외 최대"
+                        + " 3개)에서 면접 질문 3개를 만들어 그 분석의 면접 목록에 붙인다. 바로 202를 주고 백그라운드에서 처리하며 GET"
+                        + " /api/cover-letters/{id}의 questionStatus로 확인한다. 만든 질문은 GET"
+                        + " /api/analyses/{id}/interview에 coverLetterId·coverLetterSentenceNo와 함께"
+                        + " 나오고, 면접 질문 다시 만들기가 보관하지 않는다. 검증 하나에 한 번만 만든다 (FAILED면 다시 요청). 요청 본문은"
+                        + " 없다.")
+    @ApiResponse(responseCode = "202", description = "접수됨 (questionStatus PENDING)")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 검증, 다른 회원의 검증 (COVER_LETTER_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description =
+                    "DONE인 자소서 확인(CHECK)이 아님, 코드와 관련된 문장이 없음, 이미 만들었거나 만드는 중 (COVER_LETTER_409,"
+                            + " 이유는 message)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "503",
+            description = "LLM 비상 스위치·서비스 하루 상한 (LLM_001)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/api/cover-letters/{id:\\d+}/interview-questions")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public CoverLetterQuestionsAcceptedResponse requestCoverLetterInterviewQuestions(
+            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return questionService.request(user.id(), id);
     }
 }
