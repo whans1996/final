@@ -190,7 +190,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <body class="sheet">
 <header class="top">
 <h1>왜이코드 FR-1 화면 시안 (18장)</h1>
-<div>정본은 <code>docs/specs/FR-1-ui.md</code>(UX-11)입니다. 시안과 정본이 다르면 <b>정본이 우선</b>합니다. 시안은 멈춘 그림이며, 움직임은 정본 1절 원칙 3과 4·5절 부품별 "움직임"에 있습니다. 색·간격은 실제 토큰(<code>main.css</code>)으로 옮깁니다. 데이터(studymate 등)는 예시입니다.</div>
+<div>정본은 <code>docs/specs/FR-1-ui.md</code>(UX-11)입니다. 시안과 정본이 다르면 <b>정본이 우선</b>합니다. 움직임은 정본 1절 원칙 3·2절 시간·4·5절 부품별 "움직임"을 시안에서도 재생합니다(화면 제목 옆 "▶ 움직임 다시 보기", 맨 위 "동작 줄이기"). 스크립트가 돌려면 <code>file://</code> 대신 로컬 서버로 엽니다: <code>cd docs/specs && python3 -m http.server 8765</code>. 색·간격은 실제 토큰(<code>main.css</code>)으로 옮깁니다. 데이터(studymate 등)는 예시입니다.</div>
 <div>버튼·링크를 누르면 다른 화면으로 이동합니다. 사람이 훑어보고 댓글을 다는 원본 캔버스: https://claude.ai/artifact/7CQXgGSAGTnzAS7LkJDNzG</div>
 <nav class="idx" aria-label="화면 목록"><a href="#scr-Main">① 한눈에 방 (분석 첫 화면)</a><a href="#scr-Wait">② 분석 대기 — 첫 결과 먼저 + 예측</a><a href="#scr-Map">③ 지도 방 — 렌즈·줌·노드 배지</a><a href="#scr-Learn">④ 배우기 방 — 따라가기 스텝퍼</a><a href="#scr-Drawer">⑤ 옆 서랍 — AI에게 묻기(힌트 모드)</a><a href="#scr-Talk">⑥ 말하기 방 — 근거 대조·루브릭</a><a href="#scr-Visuals">⑦ 글 → 그림 도식 부품 (작업 5)</a><a href="#scr-Welcome">⑧ 가입 직후 3질문</a><a href="#scr-Dashboard">⑨ 대시보드 — n/5 + 말풍선 도움말</a><a href="#scr-Team">⑩ 팀 — 히트맵·내 레이더·작성×이해</a><a href="#scr-MobileOverview">⑪ 375 한눈에</a><a href="#scr-MobileLearn">⑫ 375 배우기</a><a href="#scr-MapSeq">⑭ 지도 — 순서도 보기 (AppMap·Sourcetrail 참고)</a><a href="#scr-LearnPath">⑮ 배우기 — 흐름 길 (Duolingo 경로 참고)</a><a href="#scr-QuizFeedback">⑯ 확인 문제 피드백 (Brilliant·Execute Program 참고)</a><a href="#scr-InterviewHome">⑰ 면접 준비 첫 화면 — 흐름별 준비 상태 + 이어 하기</a><a href="#scr-LevelSwitch">⑱ 수준 이름표 — 방 머리에서 바로 바꾸기</a><a href="#scr-buddy">⑬ 도트 길잡이</a></nav>
 </header>
@@ -1169,5 +1169,268 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑬ 도트 길잡이 (작업 4, <code>components/brand/WayBuddy.vue</code>에 구현됨)</h2>
 <div class="frame" style="width:480px;height:320px;background:#fffaf1;display:flex;align-items:flex-end;justify-content:center;gap:24px;padding:40px"><svg viewBox="0 -1 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg><svg viewBox="0 -1 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg><svg viewBox="0 -1 16 16" width="32" height="32" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg><svg viewBox="0 -1 16 16" width="48" height="48" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg><svg viewBox="0 -1 16 16" width="64" height="64" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg><svg viewBox="0 -1 16 16" width="128" height="128" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg></div>
 </section>
+<!-- ===== 움직임 (12-22 UX-13): 정본 1절 원칙 3 · 2절 시간 · 4·5절 부품별 "움직임"을 그대로 재생한다. 구현은 main.css --vn-* 토큰 ===== -->
+<style>
+:root{--ease:cubic-bezier(0.16,1,0.3,1);--dur-ui:.35s;--dur-draw:.42s;--dur-enter:1.2s}
+.motionbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px;padding:10px 14px;border:1.5px solid #1f1d2b;border-radius:14px;background:#fff;font-size:14px}
+.motionbar label{display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer}
+.motionbar input{width:18px;height:18px;accent-color:#1f1d2b}
+.cap{display:inline-block;margin-right:12px}
+.replay{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1.5px solid #1f1d2b;border-radius:999px;background:#ffd84d;font:inherit;font-size:13px;font-weight:700;color:#1f1d2b;cursor:pointer;vertical-align:middle;margin-bottom:10px}
+.replay:focus-visible,.motionbar input:focus-visible,.frame button:focus-visible,.frame a:focus-visible{outline:3px solid #1f1d2b;outline-offset:2px}
+.mhint{font-size:12px;color:#5f5b6e;margin-left:6px;vertical-align:middle}
+/* 여정 막대 핀 이동 (4.2) */
+.pin.mv{animation:mv-pin var(--dur-ui) var(--ease) both}
+@keyframes mv-pin{from{transform:translateY(var(--from,0))}to{transform:none}}
+/* 스텝퍼: 요청 점 이동 (4.8) + 코드 띠 쓸기 */
+#scr-Learn section[aria-label="작은 지도"]{position:relative}
+#scr-Learn .ly>span:first-child{display:inline-block;width:14px;text-align:center}
+.reqdot{position:absolute;left:0;top:0;width:12px;height:12px;border-radius:999px;background:#ff7a59;border:2px solid #1f1d2b;transition:transform var(--dur-draw) var(--ease);pointer-events:none}
+.code .l.on.sweep{background:linear-gradient(rgba(255,216,77,.18),rgba(255,216,77,.18)) no-repeat left/0% 100%;animation:mv-sweep var(--dur-draw) var(--ease) forwards}
+@keyframes mv-sweep{to{background-size:100% 100%}}
+.code.strong .l.on{border-left-width:6px;background:rgba(255,216,77,.34)}
+.why-a{animation:mv-in var(--dur-ui) var(--ease) both}
+.ml.mvon{animation:mv-in var(--dur-ui) var(--ease) both}
+/* 서랍 들어옴 (4.3) */
+.drawer.mv{animation:mv-drawer var(--dur-ui) var(--ease) both}
+@keyframes mv-drawer{from{transform:translateX(16px);opacity:0}to{transform:none;opacity:1}}
+/* 화면 안 전환 (피드백·펼침) */
+.mvin{animation:mv-in var(--dur-ui) var(--ease) both}
+@keyframes mv-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* 대기 화면 지도가 자람 (2절, 들어올 때 한 번) */
+.grow{transform-origin:left center;animation:mv-grow var(--dur-enter) var(--ease) both}
+@keyframes mv-grow{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
+/* 축하 (5.6): 길잡이 점프 두 번 + 도트 별 6개 한 번 퍼짐, 1.2초, 반복 없음 */
+.cele{position:absolute;right:250px;top:50%;margin-top:-28px;width:56px;height:56px;pointer-events:none}
+.cele svg{width:56px;height:56px;animation:mv-jump var(--dur-enter) steps(6,end) both}
+@keyframes mv-jump{0%,50%,100%{transform:none}25%,75%{transform:translateY(-14px)}}
+.cele i{position:absolute;left:24px;top:24px;width:8px;height:8px;border:1.5px solid #1f1d2b;opacity:0;animation:mv-star var(--dur-enter) steps(6,end) both}
+@keyframes mv-star{0%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.dotpop{animation:mv-pop var(--dur-ui) var(--ease) both}
+@keyframes mv-pop{from{transform:scale(.4)}to{transform:none}}
+.celemsg{position:absolute;left:32px;bottom:-14px;animation:mv-in var(--dur-ui) var(--ease) .6s both}
+/* 동작 줄이기: 모두 끝 상태로 바로 (원칙 3, useReducedMotion) */
+body.rm *,body.rm *::before,body.rm *::after{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important}
+body.rm .cele i{display:none}
+</style>
+<script>
+(() => {
+  const $ = (r, s) => r.querySelector(s), $$ = (r, s) => [...r.querySelectorAll(s)];
+  const byText = (r, sel, re) => $$(r, sel).find(e => re.test(e.textContent.trim()));
+  const restart = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  const reduced = () => document.body.classList.contains('rm');
+
+  /* 맨 위: 동작 줄이기 스위치 (OS 설정·?motion=off를 따름) */
+  const top = $(document, 'header.top');
+  const bar = document.createElement('div');
+  bar.className = 'motionbar';
+  bar.innerHTML = '<b>움직임</b><span class="mut">화면이 보이면 한 번 재생돼요. 화면 제목 옆 "▶ 움직임 다시 보기"로 다시 봐요.</span><span class="sp" style="flex:1"></span><label><input type="checkbox" id="mv-rm"> 동작 줄이기 (모두 끝 상태로 바로)</label>';
+  top.appendChild(bar);
+  const rmBox = $(bar, '#mv-rm');
+  rmBox.checked = matchMedia('(prefers-reduced-motion: reduce)').matches || /motion=off/.test(location.search);
+  const syncRm = () => document.body.classList.toggle('rm', rmBox.checked);
+  rmBox.addEventListener('change', syncRm); syncRm();
+
+  /* 여정 막대 핀: 바로 앞 방에서 지금 방으로 이동 */
+  function pinMove(scr) {
+    const now = $(scr, '.jr .room.now'); if (!now) return;
+    const pin = $(now, '.pin'); if (!pin) return;
+    const rooms = $$(scr, '.jr .room'); const i = rooms.indexOf(now);
+    const prev = rooms[i - 1]; if (!prev) return;
+    pin.style.setProperty('--from', (prev.offsetTop - now.offsetTop) + 'px');
+    restart(pin, 'mv');
+  }
+
+  /* 배우기 스텝퍼 4단계 (4.8). 문구·줄은 시안 예시 데이터 */
+  const STEPS = [
+    { layer: '화면', file: 'views/StudyCreateView.vue', goal: '입력을 모아 요청 보내기', range: '18–21',
+      code: [[18,'<span class="k1">const</span> submit = <span class="k1">async</span> () => {',1],[19,'  <span class="k1">if</span> (!form.title) <span class="k1">return</span>',1],[20,'  <span class="k1">const</span> { data } = <span class="k1">await</span> api.post(<span class="k3">\'/api/studies\'</span>, form)',1],[21,'  router.push(<span class="k3">`/studies/${data}`</span>)',1],[22,'}',0]],
+      what: '제목·정원을 모아 POST /api/studies로 보내요.', q: '보내기 전에 제목을 왜 한 번 더 볼까요?', a: '빈 요청을 서버까지 보내지 않으려고요. 진짜 검사는 서버가 해요.' },
+    { layer: 'API', file: 'controller/StudyController.java', goal: '요청을 받아 검증하고 넘기기', range: '31–35',
+      code: [[31,'<span class="k2">@PostMapping</span>(<span class="k3">"/api/studies"</span>)',1],[32,'<span class="k1">public</span> ResponseEntity&lt;Long&gt; create(',1],[33,'    <span class="k2">@Valid @RequestBody</span> StudyCreateRequest req,',1],[34,'    <span class="k2">@AuthenticationPrincipal</span> Long userId) {',1],[35,'  <span class="k1">return</span> ResponseEntity.ok(studyService.create(req, userId));',1],[36,'}',0]],
+      what: '요청 body를 검증한 뒤 로그인한 사람 id와 함께 Service로 넘겨요.', q: 'Controller가 왜 직접 저장하지 않을까요?', a: '요청 받기와 업무 규칙을 나눠, 저장 묶음(트랜잭션)을 Service가 맡게 하려고요.' },
+    { layer: '서비스', file: 'service/StudyService.java', goal: '두 저장을 한 묶음으로', range: '57–61',
+      code: [[55,'<span class="k1">private final</span> StudyMapper studyMapper;',0],[56,'',0],[57,'<span class="k2">@Transactional</span>',1],[58,'<span class="k1">public</span> Long create(StudyCreateRequest req, Long ownerId) {',1],[59,'  Study study = Study.of(req.title(), req.capacity());',1],[60,'  studyMapper.insert(study);',1],[61,'  studyMapper.addMember(study.getId(), ownerId, <span class="k3">Role.OWNER</span>);',1],[62,'  <span class="k1">return</span> study.getId();',0],[63,'}',0]],
+      what: '스터디를 저장하고 만든 사람을 방장으로 넣어요.', q: '두 저장 중 하나만 성공하면 어떻게 될까요?', a: '두 저장 중 하나만 성공해 방장 없는 스터디가 생기지 않게 한 묶음으로 처리해요.' },
+    { layer: 'DB', file: 'resources/mapper/StudyMapper.xml', goal: 'SQL로 행을 넣고 새 id 받기', range: '8–11',
+      code: [[8,'&lt;<span class="k1">insert</span> id=<span class="k3">"insert"</span> useGeneratedKeys=<span class="k3">"true"</span> keyProperty=<span class="k3">"id"</span>&gt;',1],[9,'  INSERT INTO studies (title, capacity)',1],[10,'  VALUES (#{title}, #{capacity})',1],[11,'&lt;/<span class="k1">insert</span>&gt;',1],[12,'',0],[13,'&lt;<span class="k1">insert</span> id=<span class="k3">"addMember"</span>&gt; … &lt;/<span class="k1">insert</span>&gt;',0]],
+      what: 'studies에 한 행을 넣고 새 id를 study 객체에 채워요.', q: '새 id를 왜 바로 객체에 채울까요?', a: '바로 다음 줄 addMember가 그 id로 방장을 넣어야 해서요.' }
+  ];
+
+  function stepper(scr, mobile) {
+    let cur = 2; const opened = new Set();
+    const code = $(scr, '.code');
+    const card = $$(scr, '.card.flat').find(c => /무엇/.test(c.textContent));
+    const counter = byText(scr, 'span,b', /^단계 \d \/ 4$/);
+    const dots = byText(scr, 'span', /^[●◉○]{4}$/);
+    const tag = byText(scr, '.tag.y', /^단계 \d$/);
+    const goal = tag && tag.nextElementSibling;
+    const fileEl = mobile ? byText(scr, '.mono', /\.(java|vue|xml)$/) : goal && goal.nextElementSibling;
+    const layers = mobile ? $$(scr, '.ml') : $$(scr, '.ly');
+    const next = byText(scr, 'a', /^(다음 단계 →|확인 문제 풀기 →)$/);
+    const prev = byText(scr, 'a', /^이전$/);
+    let dot = null;
+    if (!mobile) { dot = document.createElement('i'); dot.className = 'reqdot'; dot.setAttribute('aria-hidden', 'true'); layers[0].parentElement.appendChild(dot); }
+
+    function render(animate) {
+      const s = STEPS[cur];
+      counter.textContent = `단계 ${cur + 1} / 4`;
+      if (dots) dots.textContent = STEPS.map((_, i) => i < cur ? '●' : i === cur ? '◉' : '○').join('');
+      tag.textContent = `단계 ${cur + 1}`; goal.textContent = s.goal;
+      if (fileEl) fileEl.textContent = mobile ? s.file.split('/').pop() : s.file;
+      // 작은 지도
+      layers.forEach((ly, i) => {
+        if (mobile) { ly.classList.toggle('on', i === cur); if (i === cur && animate) restart(ly, 'mvon'); return; }
+        ly.className = 'ly' + (i < cur ? ' past' : i === cur ? ' on' : '');
+        const sym = ly.firstElementChild;
+        sym.textContent = i < cur ? '✓' : i === cur ? '' : '○';
+        sym.style.color = '';
+        ly.lastChild.textContent = `${STEPS[i].layer} · ${ly.lastChild.textContent.split(' · ')[1]}`;
+      });
+      if (dot) {
+        const ly = layers[cur], sym = ly.firstElementChild;
+        const y = ly.offsetTop + ly.offsetHeight / 2 - 6, x = ly.offsetLeft + sym.offsetLeft + 1;
+        dot.style.transform = `translate(${x}px, ${y}px)`;
+      }
+      // 코드
+      code.innerHTML = s.code.map(([n, t, on]) => `<div class="l${on ? ' on' : ''}"${mobile ? ' style="padding: 0 10px; gap: 8px"' : ''}><i>${n}</i><span>${t}</span></div>`).join('');
+      if (animate) $$(code, '.l.on').forEach((l, i) => { l.style.animationDelay = (i * 40) + 'ms'; l.classList.add('sweep'); });
+      // 설명: 무엇(코드 사실) + 왜?(질문 먼저 → 펼치면 AI 설명)
+      const open = opened.has(cur);
+      const fs = mobile ? '' : 'display: flex; align-items: center; gap: 8px; font-size: 16px;';
+      card.innerHTML =
+        `<div style="${fs}"><b>무엇</b> <span>${s.what}</span> <a class="mono lnk" href="#" data-hl aria-label="${s.range.replace('–', '~')}번 줄 강조">:${s.range}</a> <span class="fact">■${mobile ? '' : ' 코드에서 확인'}</span></div>` +
+        `<div style="${mobile ? 'display: flex; flex-direction: column; gap: 6px;' : fs} border-left: 2px dashed #c9c2b3; padding-left: 10px">` +
+          (open ? `<span class="why-a"><b>왜?</b> ${s.a} <span class="ai">□ AI${mobile ? '' : ' 설명'}</span></span>`
+                : `<span><b>왜?</b> ${mobile ? '' : '먼저 생각해 봐요: '}${s.q}</span>${mobile ? '' : '<span class="sp"></span>'}<button class="btn sm" aria-expanded="false"${mobile ? ' style="align-self: flex-start"' : ''}>생각했어요 · 설명 보기</button>`) +
+        `</div>`;
+      const btn = $(card, 'button'); if (btn) btn.onclick = () => { opened.add(cur); render(false); $(card, '.why-a') && $(card, '.why-a').focus?.(); };
+      const hl = $(card, '[data-hl]');
+      const on = () => code.classList.add('strong'), off = () => code.classList.remove('strong');
+      hl.onmouseenter = on; hl.onfocus = on; hl.onmouseleave = off; hl.onblur = off; hl.onclick = e => e.preventDefault();
+      // 이동 버튼: 마지막 단계는 "확인 문제 풀기"
+      next.textContent = cur === 3 ? '확인 문제 풀기 →' : '다음 단계 →';
+      next.setAttribute('href', cur === 3 ? '#scr-QuizFeedback' : '#');
+    }
+    next.addEventListener('click', e => { if (cur < 3) { e.preventDefault(); cur++; render(true); } });
+    prev.addEventListener('click', e => { e.preventDefault(); if (cur > 0) { cur--; render(true); } });
+    if (!mobile) document.addEventListener('keydown', e => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      const r = scr.getBoundingClientRect(); if (r.top > innerHeight / 2 || r.bottom < innerHeight / 2) return;
+      e.preventDefault(); if (e.key === 'ArrowRight' && cur < 3) cur++; else if (e.key === 'ArrowLeft' && cur > 0) cur--; else return; render(true);
+    });
+    render(false);
+    return () => { const from = cur; if (!mobile && from > 0) { cur = from - 1; render(false); requestAnimationFrame(() => requestAnimationFrame(() => { cur = from; render(true); })); } else render(true); };
+  }
+
+  /* 화면별 재생 함수 */
+  const PLAY = {};
+  const scr = id => document.getElementById(id);
+
+  PLAY['scr-Main'] = s => pinMove(s);
+  PLAY['scr-Map'] = s => pinMove(s);
+  PLAY['scr-Talk'] = s => pinMove(s);
+  PLAY['scr-LearnPath'] = s => pinMove(s);
+
+  PLAY['scr-Wait'] = s => {
+    const map = $(s, 'section[aria-label="자라는 지도"]'); if (!map) return;
+    const bars = $$(map, 'i');
+    bars.forEach((b, i) => { b.style.animationDelay = (i * (1.2 / bars.length) * 0.6) + 's'; restart(b, 'grow'); });
+  };
+
+  const learnReplay = stepper(scr('scr-Learn'), false);
+  PLAY['scr-Learn'] = s => { pinMove(s); learnReplay(); };
+  const mLearnReplay = stepper(scr('scr-MobileLearn'), true);
+  PLAY['scr-MobileLearn'] = () => mLearnReplay();
+
+  // ⑤ 서랍: 들어옴 + 힌트 사다리
+  (() => {
+    const s = scr('scr-Drawer'); const dr = $(s, '.drawer');
+    PLAY['scr-Drawer'] = () => restart(dr, 'mv');
+    const more = byText(s, 'a', /^힌트 더$/), ans = byText(s, 'a', /^답 바로 보기$/);
+    const lad = more.parentElement, tag = $(lad, '.tag');
+    more.addEventListener('click', e => {
+      e.preventDefault();
+      const h = document.createElement('span'); h.className = 'mut mvin';
+      h.textContent = '힌트 2: insert와 addMember를 둘 다 부르는 메서드 위에 붙은 어노테이션을 보세요 (:57).';
+      lad.before(h); tag.textContent = '힌트 2 / 2'; more.remove();
+    });
+    ans.addEventListener('click', e => {
+      e.preventDefault();
+      const a = document.createElement('div'); a.className = 'fb mvin';
+      a.style.cssText = 'border:2px solid #1f1d2b;border-radius:14px;padding:10px 12px;background:#a8ecd2;font-size:14px';
+      a.innerHTML = '<b>정답: 서비스 메서드에 @Transactional</b><br>insert·addMember가 한 묶음이 돼요. 복습에 넣어 뒀어요 · 벌점 없음';
+      lad.replaceWith(a);
+    }, { once: true });
+  })();
+
+  // ⑥ 말하기: 지표 접기·펼치기
+  (() => {
+    const s = scr('scr-Talk'); const b = byText(s, 'button', /^말하기 지표 3개 보기/); if (!b) return;
+    let box = null;
+    b.addEventListener('click', () => {
+      const open = b.getAttribute('aria-expanded') === 'true';
+      b.setAttribute('aria-expanded', String(!open)); b.textContent = b.textContent.replace(open ? '▾' : '▸', open ? '▸' : '▾');
+      if (open) { box.remove(); return; }
+      box = document.createElement('div'); box.className = 'mono mvin';
+      box.style.cssText = 'display:flex;gap:14px;flex-wrap:wrap;font-size:13px';
+      box.innerHTML = '<span>말 속도 310음절/분</span><span>3초 침묵 2번</span><span>군말 5번</span>';
+      b.after(box);
+    });
+    PLAY['scr-Talk'] = t => { pinMove(t); const n = byText(t, 'b', /^다음 답에서 하나만$/); n && restart(n.parentElement, 'mvin'); };
+  })();
+
+  // ⑨ 대시보드: 흐름 완료 축하
+  PLAY['scr-Dashboard'] = s => {
+    const card = $(s, 'section[aria-label="주 지표"]'); card.style.position = 'relative';
+    $$(card, '.cele,.celemsg').forEach(e => e.remove());
+    const dotsEl = $$(card, 'div[aria-hidden="true"] i'); if (dotsEl[1]) restart(dotsEl[1], 'dotpop');
+    const msg = document.createElement('span'); msg.className = 'tag m celemsg'; msg.textContent = '흐름 5개 중 2개를 설명할 수 있어요';
+    card.appendChild(msg);
+    if (reduced()) return;
+    const buddy = $(s, '[role="dialog"] svg'); if (!buddy) return;
+    const c = document.createElement('div'); c.className = 'cele'; c.setAttribute('aria-hidden', 'true');
+    c.appendChild(buddy.cloneNode(true));
+    const col = ['#ffd84d', '#a8ecd2', '#ffb8c9'];
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, st = document.createElement('i');
+      st.style.background = col[i % 3]; st.style.setProperty('--dx', Math.round(Math.cos(a) * 48) + 'px'); st.style.setProperty('--dy', Math.round(Math.sin(a) * 48) + 'px');
+      c.appendChild(st);
+    }
+    card.appendChild(c);
+  };
+
+  // ⑯ 확인 문제: 확신 고르기에 따라 피드백 첫 줄이 바뀜 + 피드백 들어옴
+  (() => {
+    const s = scr('scr-QuizFeedback'); const g = $(s, '[role="radiogroup"]'); if (!g) return;
+    const fb = g.nextElementSibling, head = $(fb, 'b'), sub = $(fb, '.lbl');
+    const pick = r => {
+      $$(g, '[role="radio"]').forEach(x => { const on = x === r; x.setAttribute('aria-checked', String(on)); x.classList.toggle('y', on); x.textContent = x.textContent.replace(/^✓ /, ''); if (on) x.textContent = '✓ ' + x.textContent; });
+      const sure = /확실/.test(r.textContent);
+      head.textContent = sure ? '확신했는데 달랐어요. 이런 문제가 가장 오래 기억돼요' : '아직이에요. 정답은 아직 안 보여 드려요';
+      sub.textContent = sure ? '정답은 아직 안 보여 드려요 · 복습 큐 맨 앞에 넣어 둘게요' : '한 번 더 생각해 봐요 · 틀려도 벌점 없어요';
+      restart(fb, 'mvin');
+    };
+    $$(g, '[role="radio"]').forEach(r => { r.tabIndex = 0; r.style.cursor = 'pointer'; r.addEventListener('click', () => pick(r)); r.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pick(r); } }); });
+    PLAY['scr-QuizFeedback'] = t => $$(t, '.fb').forEach((f, i) => { f.style.animationDelay = (i * 0.12) + 's'; restart(f, 'mvin'); });
+  })();
+
+  /* 다시 보기 버튼 + 화면이 보이면 한 번 재생 */
+  const played = new Set();
+  Object.keys(PLAY).forEach(id => {
+    const s = scr(id); if (!s) return;
+    const cap = $(s, '.cap');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'replay';
+    b.textContent = '▶ 움직임 다시 보기'; b.setAttribute('aria-label', cap.textContent.trim() + ' 움직임 다시 보기');
+    b.addEventListener('click', () => PLAY[id](s));
+    cap.after(b);
+    if (id === 'scr-Learn' || id === 'scr-MobileLearn') { const h = document.createElement('span'); h.className = 'mhint'; h.textContent = '"다음 단계"·"이전"·← → 키로 1~4단계를 넘겨 보세요'; b.after(h); }
+  });
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting && !played.has(e.target.id)) { played.add(e.target.id); PLAY[e.target.id](e.target); }
+  }), { threshold: 0.45 });
+  Object.keys(PLAY).forEach(id => scr(id) && io.observe(scr(id)));
+})();
+</script>
 </body>
 </html>
