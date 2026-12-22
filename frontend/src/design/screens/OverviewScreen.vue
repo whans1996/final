@@ -10,6 +10,76 @@
     <div v-if="d.wait" class="pg">
       <p class="mu" role="status">{{ d.wait }}</p>
     </div>
+    <!-- 남의 분석(공유·공개·샘플): 시안 Shared·Sample -->
+    <div v-else-if="d.viewer" class="pg">
+      <div class="r">
+        <div class="g" style="flex: 1 1 340px">
+          <h1>{{ d.ti }}</h1>
+          <p v-if="d.owner">{{ d.owner }} 님의 분석</p>
+        </div>
+        <DcSeg
+          label="설명 수준"
+          :options="d.segs.map((g) => [g.t, g.t])"
+          :model-value="d.segs.find((g) => g.on)?.t"
+          @update:model-value="(t) => d.segs.find((g) => g.t === t).go()"
+        />
+      </div>
+      <p
+        aria-live="polite"
+        style="font-size: clamp(22px, 2.2vw, 32px); font-weight: 900; letter-spacing: -0.04em"
+      >
+        {{ d.ov }}
+      </p>
+      <div
+        class="cols"
+        style="
+          flex: 1;
+          display: grid;
+          grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+          gap: 20px;
+        "
+      >
+        <section class="w" style="display: grid; align-items: center">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 320 124"
+            width="100%"
+            height="330"
+            fill="none"
+            stroke="#1F46F0"
+            stroke-linecap="round"
+            stroke-width="8"
+          >
+            <path d="M10 112C60 112 60 108 110 108H200C240 108 250 92 310 92" />
+            <path d="M10 78C60 78 60 98 110 98H200C240 98 250 82 310 82" />
+            <path d="M10 60C60 60 60 42 110 42H310" />
+            <path d="M10 12C60 12 60 32 110 32H310" />
+          </svg>
+        </section>
+        <section class="w c" style="gap: 4px">
+          <h2>흐름</h2>
+          <ol>
+            <li v-for="f in d.fl" :key="f.n">
+              <RouterLink class="li" :to="f.to">
+                <strong class="g" style="font-size: 20px">{{ f.t }}</strong><span class="s mu">{{
+                  f.s
+                }}</span>
+              </RouterLink>
+            </li>
+          </ol>
+          <p v-if="!d.fl.length" class="mu">아직 흐름이 없어요.</p>
+        </section>
+      </div>
+      <div class="r">
+        <p class="d g" style="padding: 16px 24px; flex: 1 1 300px">
+          만든 사람이 공개한 설명과 코드만 보여요. 배운 기록은 내 분석에서만 남아요.
+        </p>
+        <RouterLink class="b or big" :to="d.sample ? '/try' : '/analyses/new'">
+          {{ d.sample ? '샘플 흐름 따라가 보기' : '내 코드로도 해 보기' }}
+          <DcArrow />
+        </RouterLink>
+      </div>
+    </div>
     <div v-else class="pg">
       <div class="r" style="align-items: flex-start">
         <div class="g" style="flex: 1 1 420px">
@@ -168,6 +238,8 @@ import { comparePrediction } from '@/utils/analysisPrediction'
 import { LEVELS } from '@/utils/authValidation'
 import { journeyAction } from '@/utils/journeyNext'
 import DcShell from '../chrome/DcShell.vue'
+import DcArrow from '../chrome/DcArrow.vue'
+import DcSeg from '../chrome/DcSeg.vue'
 import RunScreen from './RunScreen.vue'
 
 const route = useRoute()
@@ -266,6 +338,9 @@ const d = computed(() => {
   return {
     ...base,
     wait: '',
+    viewer: !ctx.mine.value,
+    owner: analysis.owner?.nickname ?? '',
+    sample: route.query.sample === '1',
     ov: summary.split(/(?<=[.!?。])\s+|\n/)[0] || title.value,
     stack: stack.slice(0, 6),
     segs: LEVELS.map((level) => {
@@ -303,6 +378,10 @@ const d = computed(() => {
       bg: u.nextStage === 'DONE' ? '#10262E' : i === now ? '#FF5C1A' : '#EDF2F1',
       fg: u.nextStage === 'DONE' ? '#fff' : '#10262E',
       go: () => router.push(`/analyses/${analysis.id}/learn/${u.id}`),
+      to: {
+        path: `/analyses/${analysis.id}/learn/${u.id}`,
+        query: route.query.sample ? { sample: route.query.sample } : {},
+      },
     })),
     flowNote: units.length
       ? ''

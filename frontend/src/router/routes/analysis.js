@@ -85,8 +85,9 @@ export default [
     // 비회원 샘플 체험 (WP-4 AC16·AC17). 샘플을 고르면 /analyses/{id}?sample=1 (설명 → 개념 카드 → 퀴즈 띠)
     path: '/samples',
     name: 'samples',
-    component: () => import('@/views/SampleListView.vue'),
+    component: () => import('@/design/screens/SampleScreen.vue'),
     meta: {
+      layout: 'bare',
       title: '샘플 체험',
       // 비회원 윗메뉴 맨 앞에만 (NU-3 AC7, UX-8 AC44). 회원은 내 프로젝트 탭 줄의 "샘플"로 온다
       nav: { label: '샘플 체험', order: 15, show: 'all', guestGroup: 'home', icon: 'Compass' },

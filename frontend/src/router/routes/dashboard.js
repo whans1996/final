@@ -29,7 +29,7 @@ export default [
     // FR-1b AC15~AC17 비회원 샘플 흐름 체험 (공개 샘플의 흐름 단원 하나를 4단계로, 저장 없음)
     path: '/try',
     name: 'trial',
-    component: () => import('@/views/onboarding/TrialView.vue'),
-    meta: { title: '샘플 흐름 따라가 보기' },
+    component: () => import('@/design/screens/TryScreen.vue'),
+    meta: { layout: 'bare', title: '샘플 흐름 따라가 보기' },
   },
 ]

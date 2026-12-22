@@ -21,11 +21,11 @@
   cursor: pointer;
   letter-spacing: inherit;
 }
-:where(.wc) a {
+:where(.wc) a:where(:not(.no-underline)) {
   color: #10262e;
   text-decoration: underline;
 }
-:where(.wc) a:hover {
+:where(.wc) a:where(:not(.no-underline)):hover {
   color: #1f46f0;
 }
 :where(.wc) svg {
@@ -525,7 +525,8 @@
     padding: 0 11px !important;
     font-size: 15px;
   }
-  .wc .cols {
+  .wc .cols,
+  .wc .g2 {
     grid-template-columns: minmax(0, 1fr) !important;
   }
   .wc .w,

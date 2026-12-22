@@ -23,31 +23,36 @@ function isCurrent(tab) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 pt-4 pb-8 sm:pt-6">
-    <nav aria-label="관리 메뉴" data-role="admin-tabs">
-      <ul
-        v-if="tabs.length > 0"
-        class="m-0 flex list-none flex-wrap gap-x-1 border-b border-border p-0"
-      >
-        <li v-for="tab in tabs" :key="tab.to.name" class="shrink-0">
-          <RouterLink
-            :to="tab.to"
-            :aria-current="isCurrent(tab) ? 'page' : undefined"
-            :data-admin-tab="tab.to.name"
-            :class="[
-              '-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-10',
-              isCurrent(tab)
-                ? 'border-text font-bold text-text'
-                : 'border-transparent text-text-muted hover:text-text',
-            ]"
-          >
-            {{ tab.label }}
-          </RouterLink>
-        </li>
-      </ul>
-      <p v-else class="m-0 text-sm text-text-muted">아직 관리 메뉴가 없어요.</p>
-    </nav>
-    <section class="min-w-0">
+  <div class="flex flex-col gap-5">
+    <div class="r">
+      <h1 class="g">관리자</h1>
+      <nav aria-label="관리 메뉴" data-role="admin-tabs">
+        <ul
+          v-if="tabs.length > 0"
+          style="
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            background: #fff;
+            border-radius: 26px;
+            padding: 4px;
+          "
+        >
+          <li v-for="tab in tabs" :key="tab.to.name">
+            <RouterLink
+              :to="tab.to"
+              :aria-current="isCurrent(tab) ? 'page' : undefined"
+              :data-admin-tab="tab.to.name"
+              :style="`display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;font-weight:700;white-space:nowrap;text-decoration:none;${isCurrent(tab) ? 'background:#10262E;color:#fff' : 'color:#10262E'}`"
+            >
+              {{ tab.label }}
+            </RouterLink>
+          </li>
+        </ul>
+        <p v-else class="mu">아직 관리 메뉴가 없어요.</p>
+      </nav>
+    </div>
+    <section class="w min-w-0">
       <RouterView />
     </section>
   </div>

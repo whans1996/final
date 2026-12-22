@@ -119,7 +119,7 @@ function onKey(event) {
 useHotkeys({ 'Mod+k': () => (open.value = open.value === 'find' ? '' : 'find') })
 onMounted(() => {
   window.addEventListener('keydown', onKey)
-  notifications.refreshCount().catch(() => {})
+  if (auth.isLoggedIn) notifications.refreshCount().catch(() => {})
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
@@ -150,8 +150,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       "
     >
       <RouterLink
-        to="/dashboard"
-        aria-label="왜이코드, 대시보드로"
+        :to="auth.isLoggedIn ? '/dashboard' : '/'"
+        :aria-label="auth.isLoggedIn ? '왜이코드, 대시보드로' : '왜이코드, 처음으로'"
         style="
           display: flex;
           align-items: center;
@@ -235,71 +235,79 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5" />
         </svg>
       </button>
-      <button
-        type="button"
-        :aria-label="notifications.unreadCount ? `알림 ${notifications.unreadCount}개` : '알림'"
-        :aria-expanded="open === 'bell'"
-        style="
-          border: 0;
-          position: relative;
-          display: grid;
-          place-items: center;
-          width: 44px;
-          height: 44px;
-          flex: none;
-          border-radius: 22px;
-          background: #edf2f1;
-        "
-        @click="toggleBell"
+      <RouterLink
+        v-if="!auth.isLoggedIn"
+        class="b"
+        :to="{ path: '/login', query: { redirect: route.fullPath } }"
+        >로그인</RouterLink
       >
-        <svg
-          aria-hidden="true"
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.4"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />
-        </svg>
-        <span
-          v-if="notifications.unreadCount"
+      <template v-else>
+        <button
+          type="button"
+          :aria-label="notifications.unreadCount ? `알림 ${notifications.unreadCount}개` : '알림'"
+          :aria-expanded="open === 'bell'"
           style="
-            position: absolute;
-            right: 9px;
-            top: 8px;
-            width: 11px;
-            height: 11px;
-            border-radius: 6px;
-            background: #ff5c1a;
-            border: 2px solid #fff;
+            border: 0;
+            position: relative;
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            flex: none;
+            border-radius: 22px;
+            background: #edf2f1;
           "
-        ></span>
-      </button>
-      <button
-        type="button"
-        class="wm"
-        :aria-label="`${name} 메뉴`"
-        :aria-expanded="open === 'menu'"
-        style="
-          border: 0;
-          display: grid;
-          place-items: center;
-          width: 44px;
-          height: 44px;
-          flex: none;
-          border-radius: 22px;
-          background: #dce4ff;
-          color: #14308f;
-          font-weight: 800;
-        "
-        @click="toggleMenu"
-      >
-        {{ name.charAt(0) }}
-      </button>
+          @click="toggleBell"
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />
+          </svg>
+          <span
+            v-if="notifications.unreadCount"
+            style="
+              position: absolute;
+              right: 9px;
+              top: 8px;
+              width: 11px;
+              height: 11px;
+              border-radius: 6px;
+              background: #ff5c1a;
+              border: 2px solid #fff;
+            "
+          ></span>
+        </button>
+        <button
+          type="button"
+          class="wm"
+          :aria-label="`${name} 메뉴`"
+          :aria-expanded="open === 'menu'"
+          style="
+            border: 0;
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            flex: none;
+            border-radius: 22px;
+            background: #dce4ff;
+            color: #14308f;
+            font-weight: 800;
+          "
+          @click="toggleMenu"
+        >
+          {{ name.charAt(0) }}
+        </button>
+      </template>
     </header>
 
     <main
@@ -361,7 +369,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           font-size: 13px;
           font-weight: 700;
         "
-        @click="openPalette()"
+        @click="open = open === 'find' ? '' : 'find'"
       >
         <svg
           aria-hidden="true"
