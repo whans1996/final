@@ -148,6 +148,7 @@ export function buildSteps(detail, files, concepts) {
       z: step.endLine ?? step.startLine,
       say: [sentence, sentence, sentence],
       why: (step.why ?? '').replaceAll('`', ''),
+      grounded: step.grounded,
       card: cardFor(step, concepts),
       c: file ? codeLines(file.content, step.startLine, step.endLine) : [[step.startLine, '']],
     }

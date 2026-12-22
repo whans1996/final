@@ -93,6 +93,16 @@ const summary = computed(() => {
   return { head: head || name(file.value?.path), rest: all.slice(head.length).trim() }
 })
 
+// 설명의 백틱 이름 가운데 코드에 없는 것. 응답은 모든 수준을 합친 목록이라 보이는 글에 있는 것만 고른다
+const QUOTED = new RegExp('`[^`\\n]+`', 'g')
+const guessed = computed(() => {
+  const shown = [file.value?.summary, file.value?.whyThisWay, file.value?.role]
+  const quoted = (shown.join('\n').match(QUOTED) ?? []).flatMap(
+    (piece) => piece.match(/[A-Za-z_$][\w$]*/g) ?? [],
+  )
+  return (file.value?.unverifiedNames ?? []).filter((n) => quoted.includes(n))
+})
+
 async function load() {
   loading.value = true
   failed.value = ''
@@ -285,7 +295,13 @@ async function report() {
           </p>
         </div>
         <section class="w c" style="gap: 26px; min-height: calc(100vh - 136px)">
-          <p><span class="ai">AI 설명</span></p>
+          <p class="r" style="gap: 8px">
+            <span class="ai">AI 설명</span>
+            <span v-if="guessed.length" class="t" data-badge="guess">추정</span>
+          </p>
+          <p v-if="guessed.length" class="s mu" data-message="unverified-names">
+            코드에서 찾지 못한 이름이 있어요: {{ guessed.join(', ') }}
+          </p>
           <h1 style="font-size: 23px; line-height: 1.55; letter-spacing: -0.02em">
             {{ summary.head }}
           </h1>

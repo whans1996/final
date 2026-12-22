@@ -43,6 +43,7 @@
         </ol>
         <p v-else class="mu">아직 기능이 없어요.</p>
       </section>
+      <StackDepth :rows="depths" />
       <section class="d r" style="justify-content: space-around">
         <p v-for="[n, t] in counts" :key="t" style="text-align: center; min-width: 90px">
           <strong style="font-size: 34px; font-weight: 900">{{ n }}</strong><br />{{ t }}
@@ -135,6 +136,19 @@
         <section class="w c" style="gap: 6px">
           <h2>대표 기능 {{ d.fn }}개</h2>
           <p v-if="d.flowNote" class="s mu">{{ d.flowNote }}</p>
+          <template v-if="d.canMake">
+            <p data-message="flow-pick">
+              궁금한 파일을 1~5개 직접 골라도 학습 묶음을 만들 수 있어요.
+            </p>
+            <RouterLink
+              class="b"
+              style="align-self: flex-start"
+              :to="`${d.mapTo}?tab=files`"
+              data-action="pick-files"
+              data-testid="pick-files"
+              >직접 고르기</RouterLink
+            >
+          </template>
           <button
             v-if="d.canMake"
             type="button"
@@ -186,6 +200,7 @@
           <template v-if="d.gd"
             ><p class="d" style="font-size: 19px; font-weight: 700">{{ d.gt }}</p></template
           >
+          <StackDepth :rows="depths" />
           <div class="r" style="gap: 10px">
             <RouterLink class="b wt big" :to="d.mapTo" style="flex: 1">지도 보기</RouterLink
             ><button type="button" class="b or big" @click="d.nxGo($event)" style="flex: 1 1 auto">
@@ -217,6 +232,7 @@ import { LEVELS } from '@/utils/authValidation'
 import { journeyAction } from '@/utils/journeyNext'
 import DcShell from '../chrome/DcShell.vue'
 import DcArrow from '../chrome/DcArrow.vue'
+import StackDepth from '../chrome/StackDepth.vue'
 import DcRouteTable from '../chrome/DcRouteTable.vue'
 import DcSeg from '../chrome/DcSeg.vue'
 import { routeRows, useFlowRoutes } from '../chrome/useFlowRoutes'
@@ -404,6 +420,7 @@ const rows = computed(() =>
     },
   })),
 )
+const depths = computed(() => ctx.analysis.value?.stackDepths ?? [])
 const counts = computed(() => [
   [d.value.apis, 'API'],
   [d.value.files, '파일'],

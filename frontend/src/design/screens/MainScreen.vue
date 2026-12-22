@@ -633,7 +633,10 @@
             >
               {{ d.say }}
             </h2>
-            <p style="margin: 10px 0 0"><span class="ai">AI 설명</span></p>
+            <p style="margin: 10px 0 0; display: flex; gap: 8px; align-items: center">
+              <span class="ai">AI 설명</span>
+              <span v-if="d.unsure" class="t" data-badge="guess">추정</span>
+            </p>
             <template v-if="d.whyOn"
               ><div
                 class="drop"
@@ -2583,6 +2586,8 @@ function view() {
     sayFs: m ? 23 : 34,
     isRead: z.mode === 'read' && S.length > 0,
     say: S[z.step]?.say[lv],
+    // 코드에서 확인하지 못한 설명 (TR-1)
+    unsure: S[z.step]?.grounded === false || unitOf(z.u)?.grounded === false,
     whyOn: z.why,
     whyT2: S[z.step]?.why,
     cardN: cardNow?.n.replace(/ \(.*/, '') ?? '개념',

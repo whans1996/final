@@ -86,17 +86,19 @@
           </ul>
         </section>
         <section v-if="d.cs.length" class="w c">
-          <h2>이 코드에 나온 개념</h2>
-          <div class="r" style="gap: 8px">
-            <RouterLink
-              v-for="c in d.cs"
-              :key="c.id"
-              class="b"
-              :to="`/concepts/${c.id}`"
-              style="min-height: 44px; padding: 0 16px; font-size: 16px"
-              >{{ c.name }}</RouterLink
-            >
-          </div>
+          <template v-for="g in d.cs" :key="g.t">
+            <h2>{{ g.t }}</h2>
+            <div class="r" style="gap: 8px">
+              <RouterLink
+                v-for="c in g.list"
+                :key="c.id"
+                class="b"
+                :to="`/concepts/${c.id}`"
+                style="min-height: 44px; padding: 0 16px; font-size: 16px"
+                >{{ c.name }}</RouterLink
+              >
+            </div>
+          </template>
         </section>
       </div>
     </div>
@@ -176,7 +178,21 @@ const d = computed(() => {
     latest: () => router.push({ path: '/analyses/new', query: { projectId: p.id } }),
     map: () => router.push(latest ? `/analyses/${latest.id}/map` : '/analyses/new'),
     rt: routeRows(flows.value),
-    cs: [...new Map(concepts.value.map((x) => [x.concept.id, x.concept])).values()].slice(0, 8),
+    cs: [
+      { t: '이 코드에 쓰인 개념', code: true },
+      { t: '코드 위치를 확인하지 못한 개념', code: false },
+    ]
+      .map((g) => ({
+        t: g.t,
+        list: [
+          ...new Map(
+            concepts.value
+              .filter((x) => (x.grade === 'CODE') === g.code)
+              .map((x) => [x.concept.id, x.concept]),
+          ).values(),
+        ].slice(0, 8),
+      }))
+      .filter((g) => g.list.length),
     n: flows.value.length ? `${done} / ${flows.value.length}` : '',
     vs: analyses.map((a) => ({
       v: `v${versions.find((x) => x.id === a.versionId)?.number ?? 1}`,

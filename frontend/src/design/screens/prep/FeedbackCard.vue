@@ -7,6 +7,19 @@ const props = defineProps({ answer: { type: Object, required: true } })
 const clean = (value) => (value ?? '').replaceAll('`', '')
 const feedback = computed(() => props.answer.feedback ?? {})
 const rubric = computed(() => props.answer.rubric ?? null)
+const VERDICTS = {
+  SUPPORTED: ['근거 있음', '#FFD9C7'],
+  NOT_FOUND: ['코드에서 못 찾음', '#EDF2F1'],
+  CONTRADICTED: ['코드와 다를 수 있음', '#DCE4FF'],
+}
+const claims = computed(() =>
+  (props.answer.claims ?? []).map((c) => {
+    const [label, bg] = VERDICTS[c.verdict] ?? VERDICTS.NOT_FOUND
+    const e = [c.evidence ?? []].flat()[0]
+    const where = e?.path ? `${e.path.split('/').pop()}:${e.startLine}` : ''
+    return { text: clean(c.claim ?? c.text), label, bg, note: where || clean(c.reason) }
+  }),
+)
 const scores = computed(() =>
   [
     ['왜', rubric.value?.why],
@@ -50,6 +63,16 @@ const scores = computed(() =>
     <div>
       <h3>빠진 점 {{ feedback.missedPoints?.length ?? 0 }}</h3>
       <p class="mono s">{{ clean(feedback.missedPoints?.join(', ')) || '없어요' }}</p>
+    </div>
+    <div v-if="claims.length" class="c" style="gap: 8px">
+      <h3>말한 것과 코드</h3>
+      <ul class="c" style="gap: 8px">
+        <li v-for="(c, i) in claims" :key="i" class="r" style="gap: 8px">
+          <span class="t" :style="`background:${c.bg}`">{{ c.label }}</span>
+          <span class="g s" style="flex: 1 1 200px">{{ c.text }}</span>
+          <span class="mono s mu">{{ c.note }}</span>
+        </li>
+      </ul>
     </div>
     <p class="s mu">AI 피드백은 틀릴 수 있어요. 근거 코드로 확인하세요.</p>
   </div>

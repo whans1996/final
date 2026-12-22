@@ -357,7 +357,16 @@
                       :style="`width:${t.p}%;height:12px;border-radius:6px;background:#1F46F0`"
                     ></div>
                   </div>
+                  <p class="s mu">{{ t.s }}</p>
                 </div>
+                <template v-if="d.posting">
+                  <p class="s">
+                    <strong>공고 키워드 {{ d.posting.total }}개 중 {{ d.posting.ready }}개</strong>
+                  </p>
+                  <p v-if="d.posting.uncovered" class="s mu" data-testid="posting-uncovered">
+                    아직 다루지 않는 기술: {{ d.posting.uncovered }} (준비도 계산에 넣지 않아요)
+                  </p>
+                </template>
                 <p v-if="!d.tracks.length" class="s mu">설정에서 목표 직무를 고르면 보여요</p>
               </div>
               <div class="c">
@@ -595,8 +604,16 @@ const d = computed(() => {
     jobT: career.value?.jobRoleName ? `${career.value.jobRoleName} 직무 준비도` : '직무 준비도',
     tracks: (career.value?.tracks ?? []).map((t) => ({
       name: t.name,
-      p: t.total ? Math.round((t.studied / t.total) * 100) : 0,
+      p: t.total ? Math.round((((t.proven ?? 0) + (t.studied ?? 0)) / t.total) * 100) : 0,
+      s: `내 코드에 있음 ${t.proven ?? 0} · 공부함 ${t.studied ?? 0}`,
     })),
+    posting: career.value?.posting?.hasPosting
+      ? {
+          total: career.value.posting.total,
+          ready: career.value.posting.ready,
+          uncovered: career.value.posting.uncovered?.join(', ') ?? '',
+        }
+      : null,
     usage: (usage.value?.items ?? [])
       .filter((u) => USAGE_NAMES[u.kind] && !usage.value.exempt)
       .map((u) => ({ t: USAGE_NAMES[u.kind], used: u.used, limit: u.limit, left: u.remaining })),
