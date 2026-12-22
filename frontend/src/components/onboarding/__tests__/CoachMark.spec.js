@@ -540,3 +540,55 @@ describe('CoachMark·CoachHost (FR-1b 말풍선 도움말)', () => {
     expect(bubble().dataset.coachBubble).toBe('analyze-start')
   })
 })
+
+describe('useCoachMarks 응답 순서 (FR-1b AC23, Codex 리뷰)', () => {
+  beforeEach(() => {
+    resetCoachState()
+    vi.clearAllMocks()
+    setActivePinia(createPinia())
+    useAuthStore().setSession({
+      accessToken: 'access-1',
+      user: { id: 7, nickname: '새싹', level: 'BEGINNER', role: 'USER' },
+    })
+  })
+
+  it('AC23 첫 조회가 "도움말 다시 보기"보다 늦게 와도 예전(그만 보기) 기록으로 덮어쓰지 않는다', async () => {
+    let release
+    onboardingApi.fetchOnboarding.mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve)),
+    )
+    onboardingApi.saveOnboarding.mockResolvedValueOnce({
+      welcomeDoneAt: DONE,
+      hasProject: true,
+      coachSeen: [],
+    })
+    const coach = useCoachMarks()
+    const loaded = coach.load()
+    await coach.restart()
+    expect(coach.active.value).toBe(true)
+    release({ welcomeDoneAt: DONE, hasProject: true, coachSeen: ['analyze-start', 'off'] })
+    await loaded
+    expect(coach.active.value).toBe(true)
+    expect(coach.isSeen('analyze-start')).toBe(false)
+    // 다시 받아도 최신 기록이다
+    expect((await coach.load()).coachSeen).toEqual([])
+  })
+
+  it('AC21 첫 조회보다 본 것 저장이 먼저 끝나면 늦게 온 조회가 그 기록을 지우지 않는다', async () => {
+    let release
+    onboardingApi.fetchOnboarding.mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve)),
+    )
+    onboardingApi.saveOnboarding.mockResolvedValueOnce({
+      welcomeDoneAt: DONE,
+      hasProject: true,
+      coachSeen: ['map-room'],
+    })
+    const coach = useCoachMarks()
+    const loaded = coach.load()
+    await coach.markSeen('map-room')
+    release({ welcomeDoneAt: DONE, hasProject: true, coachSeen: [] })
+    await loaded
+    expect(coach.isSeen('map-room')).toBe(true)
+  })
+})

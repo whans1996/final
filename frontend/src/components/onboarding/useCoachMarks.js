@@ -45,10 +45,14 @@ export function useCoachMarks() {
     const id = sync()
     if (id == null) return Promise.resolve(null)
     if (loading) return loading
+    const gen = generation
     const mine = fetchOnboarding()
       .then((data) => {
         // 받는 사이 회원이 바뀌었으면 앞 회원의 응답은 버린다
         if (owner !== id) return null
+        // 받는 사이 저장이 끝났거나(본 것·그만 보기) "도움말 다시 보기"가 있었으면 이 조회는 더 오래된 기록이다.
+        // 지금 아는 것을 그대로 둔다 (Codex 리뷰)
+        if (loading !== mine || gen !== generation) return state.value
         state.value = data
         return data
       })
