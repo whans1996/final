@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-23 03:21 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-16-retro-ui
+갱신: 2026-12-23 03:25 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-16-retro-ui
 
 ## 현재 기능
 
@@ -10,15 +10,14 @@
 - 바꾸기 전 상태 저장: 로컬 브랜치 `keep/UX-16-before-mockup-rebuild`
 
 ## 진행
-- ✅ 전 화면 이식, 화면 용어 표 반영(spec AC27), 사용자와 화면 점검 중: 대시보드·프로젝트·한눈에·지도·배우기·파일·퀴즈·복습까지 봄
-- 점검에서 고친 것: 파일 화면 세 칸 간격·높이, 용어(흐름→기능 등), 복습 버튼 "복습 완료"·"복습하기", 이름표는 "직접" 유지
-- ✅ 검증: eslint·build 통과, 실패 테스트는 route에 없는 옛 `AnalysisDetailView`·`MapRoom.teamOverlay`뿐
+- ✅ 전 화면 이식, 화면 용어 표 반영(spec AC27), 사용자 화면 점검 끝 (랜딩·로그인까지 "고칠 것 없음")
+- ✅ 검증: eslint·build 통과, 실패 테스트는 route에 없는 옛 `AnalysisDetailView`·`MapRoom.teamOverlay` 186개뿐
 - ⬜ 확인 못 한 것: 시연 `demo.mjs`(옛 선택자·옛 문구), 서버 오류 메시지·약관 본문은 옛 용어
 
 ## 바로 다음 할 일
-1. 사용자와 점검 이어서: 오답 노트 `/review?tab=wrong` (`design/screens/review/WrongScreen.vue`) → 면접 준비 → 팀 → 둘러보기·카드 → 프로필·설정·도움말 → 랜딩·로그인
-2. 사용자 결정: 옛 분석 화면(`views/AnalysisDetailView.vue`·`views/analysis/rooms/`)과 그 테스트를 지울지, 새 화면용으로 다시 쓸지
-3. 머지는 A 작업 뒤 두 사람이 확인하고 (PR `Closes #618`, `Roadmap: UX-16`, @whans1996. A의 PR #625와 용어 맞춤 확인)
+1. 사용자 결정: 옛 분석 화면(`views/AnalysisDetailView.vue`·`views/analysis/rooms/`)과 그 테스트를 지울지, 새 화면용으로 다시 쓸지
+2. `scripts/lib/demo/scenes.mjs`를 새 화면의 버튼·문구에 맞추고 `node scripts/demo.mjs --ci`
+3. 머지는 A 작업 뒤 두 사람이 확인하고 (`git merge origin/develop` → PR `Closes #618`, `Roadmap: UX-16`, @whans1996. A의 PR #625와 용어 맞춤 확인)
 
 ## 막힌 점 / 결정 필요
-- 위 2번
+- 위 1번
