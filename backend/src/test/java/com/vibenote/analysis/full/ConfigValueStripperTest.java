@@ -245,4 +245,20 @@ class ConfigValueStripperTest {
         assertThat(ConfigValueStripper.strip("src/A.java", java)).isEqualTo(java);
         assertThat(ConfigValueStripper.isConfig("package.json")).isFalse();
     }
+
+    @Test
+    void AS1_AC5_Dockerfile은_이미지와_포트와_명령_이름만_남긴다() {
+        String out =
+                ConfigValueStripper.strip(
+                        "api/Dockerfile",
+                        "# 빌드\n"
+                                + "FROM node:22 AS build\n"
+                                + "ENV A=abc123 \\\n"
+                                + "  B=abc123\n"
+                                + "RUN curl abc123\n"
+                                + "EXPOSE 80\n");
+        assertThat(out)
+                .isEqualTo("# 빌드\nFROM node:22 AS build\nENV «값 제거»\n\nRUN «값 제거»\nEXPOSE 80\n");
+        assertThat(ConfigValueStripper.isConfig("api/Dockerfile")).isTrue();
+    }
 }

@@ -21,8 +21,8 @@ public record StructureNode(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description =
-                                "레이어 (analysis_files.layer 소문자). test·migration·doc은 scope=all의 선별"
-                                        + " 밖 파일에서만 온다 (WP-5 AC15)",
+                                "레이어 (analysis_files.layer 소문자). test·migration·deploy·doc은"
+                                        + " scope=all의 선별 밖 파일에서만 온다 (WP-5 AC15)",
                         allowableValues = {
                             "controller",
                             "service",
@@ -34,6 +34,7 @@ public record StructureNode(
                             "other",
                             "test",
                             "migration",
+                            "deploy",
                             "doc"
                         },
                         example = "controller")

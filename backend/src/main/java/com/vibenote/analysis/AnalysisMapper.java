@@ -251,6 +251,10 @@ public interface AnalysisMapper {
     /** AS-1 AC1: 확장자마다 파일 수와 API·요청 흐름이 닿은 파일 수 (설정·테스트·문서, 매퍼가 아닌 XML 제외). */
     List<StackDepth.Reach> findStackReach(@Param("id") long id);
 
+    /** AS-1 AC5: 실행·배포 구성 파일의 경로와 내용 (경로순). */
+    List<AnalysisFile> findDeployFiles(
+            @Param("analysisId") long analysisId, @Param("limit") int limit);
+
     /** 내 미삭제 분석의 제목·메모를 바꾼다 (F-19 AC1). 바꾼 행 수. */
     int updateInfo(
             @Param("id") long id,

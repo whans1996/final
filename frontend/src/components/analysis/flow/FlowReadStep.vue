@@ -11,6 +11,7 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import CodeViewer from '@/components/analysis/CodeViewer.vue'
 import FlowSequence from '@/components/replay/FlowSequence.vue'
+import TableNote from '@/components/analysis/TableNote.vue'
 import FlowMiniMap from './FlowMiniMap.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
@@ -28,9 +29,10 @@ const emit = defineEmits(['done', 'select-file'])
 
 const step = computed(() => props.steps[index.value] ?? null)
 const isLast = computed(() => index.value >= props.steps.length - 1)
+// AS-1 AC4: 엔티티 단계(table)는 순서도와 작은 지도에서 데이터 줄에 둔다
 const sequenceSteps = computed(() =>
   props.steps.map((s) => ({
-    layer: s.layer,
+    layer: s.table ? 'mapper' : s.layer,
     no: s.order,
     title: s.symbol ?? baseName(s.path),
   })),
@@ -110,7 +112,7 @@ useHotkeys(
       <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <!-- FR-1d AC52: 순서도 위에 작은 지도를 겹쳐 지금 단계의 층을 짚는다 (1024 미만은 코드 위 가로 네 칸) -->
         <div class="flex min-w-0 flex-col gap-3">
-          <FlowMiniMap :steps="steps" :index="index" />
+          <FlowMiniMap :steps="sequenceSteps" :index="index" />
           <FlowSequence :steps="sequenceSteps" :index="index" trace class="min-w-0" @go="go" />
         </div>
         <article v-if="step" class="flex min-w-0 flex-col gap-3" :data-read-step="step.order">
@@ -153,6 +155,7 @@ useHotkeys(
             <!-- 파일·줄 위치와 아래 코드는 내 코드 그대로다 -->
             <FactBadge kind="code" class="align-middle" />
           </p>
+          <TableNote v-if="step.table" :table="step.table" />
           <p v-if="fileError" class="m-0 text-sm text-danger" role="alert">{{ fileError }}</p>
           <p v-else-if="content == null" class="m-0 text-sm text-text-muted">코드를 불러오는 중…</p>
           <CodeViewer

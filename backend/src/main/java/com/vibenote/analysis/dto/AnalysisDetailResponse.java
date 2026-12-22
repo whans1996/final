@@ -3,6 +3,7 @@ package com.vibenote.analysis.dto;
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.SourceType;
 import com.vibenote.analysis.concept.ConceptStatus;
+import com.vibenote.analysis.deploy.DeployConfig;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.pipeline.UnsupportedFiles;
@@ -163,6 +164,12 @@ public record AnalysisDetailResponse(
                                 "스택마다 어디까지 읽었는지 (AS-1 AC1). 깊은 순. 찾은 API와 요청 흐름이 지나간 파일로 계산한다. 개요가"
                                         + " 없으면 빈 목록")
                 List<StackDepth> stackDepths,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "실행·배포 구성 파일(Dockerfile·Docker Compose·GitHub Actions)에 적힌 사실 (AS-1"
+                                        + " AC5). 주인이 아니거나 그런 파일이 없으면 빈 목록")
+                List<DeployConfig> deployConfigs,
         @Schema(description = "분석한 브랜치 (WP-4 D2). 기본 브랜치면 null", example = "dev", nullable = true)
                 String sourceRef,
         @Schema(description = "분석한 하위 폴더 (WP-4 D2). 전체면 null", example = "backend", nullable = true)
@@ -223,13 +230,15 @@ public record AnalysisDetailResponse(
      * @param maxRegenerations 분석당 퀴즈 재생성 상한 ({@code quiz.max-regenerations})
      * @param maxConceptReruns 분석당 개념 다시 뽑기 상한 ({@code analysis.concept.max-reruns})
      * @param stackDepths 스택별 읽은 깊이 (AS-1 AC1)
+     * @param deployConfigs 실행·배포 구성 (AS-1 AC5). 주인이 아니면 빈 목록
      */
     public static AnalysisDetailResponse from(
             AnalysisDetail a,
             Long viewerId,
             int maxRegenerations,
             int maxConceptReruns,
-            List<StackDepth> stackDepths) {
+            List<StackDepth> stackDepths,
+            List<DeployConfig> deployConfigs) {
         boolean mine = viewerId != null && viewerId.equals(a.getUserId());
         return new AnalysisDetailResponse(
                 a.getId(),
@@ -285,6 +294,7 @@ public record AnalysisDetailResponse(
                 mine ? a.getSameCommitAnalysisId() : null,
                 a.getStackSummary(),
                 stackDepths,
+                deployConfigs,
                 emptyToNull(a.getSourceRef()),
                 emptyToNull(a.getSourceSubdir()),
                 mine ? a.getFocus() : null,

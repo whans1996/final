@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 263개 · 스키마 451개
+> WayCode API v1 · 엔드포인트 263개 · 스키마 454개
 
 ## 공통 규칙
 
@@ -6084,6 +6084,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `conceptRerunsLeft` | integer(int32) | 필수 | 남은 개념 다시 뽑기 횟수 (WP-5 AC35, 분석당 analysis.concept.max-reruns) | `2` |
 | `conceptStatus` | string: READY · EMPTY · FAILED · RUNNING · null 가능 | 선택 | 개념 추출 결과 (WP-5 AC34): READY 연결 있음, EMPTY 연결 0개, FAILED 추출 실패, RUNNING 다시 뽑는 중. 추출 전이거나 이전 분석이면 null | `READY` |
 | `createdAt` | string(date-time) | 필수 | 요청 시각 | `2026-11-24T14:20:00+09:00` |
+| `deployConfigs` | [DeployConfig](#deployconfig)[] | 필수 | 실행·배포 구성 파일(Dockerfile·Docker Compose·GitHub Actions)에 적힌 사실 (AS-1 AC5). 주인이 아니거나 그런 파일이 없으면 빈 목록 | - |
 | `droppedFileCount` | integer(int32) · null 가능 | 선택 | 상한(파일 수·합계·단일 크기)을 넘어 인덱스에서 뺀 파일 수 (F-28a). F-26a 이전 분석이면 null | `15` |
 | `errorCode` | string · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null | `LLM_503` |
 | `errorMessage` | string · null 가능 | 선택 | 실패 사유 문구. FAILED가 아니면 null | - |
@@ -6138,7 +6139,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `explainStatus` | string: PENDING · DONE · FAILED · null 가능 | 선택 | 요청 시 설명 상태 (F-28b). 요청한 적 없거나 분석 파이프라인이 만든 설명이면 null | - |
 | `explanationSource` | string: FULL_RUN · null 가능 | 선택 | 해설 출처 (UX-8a AC19). 전체 실행이 만든 선별 밖 파일 해설이면 FULL_RUN, 그 밖에는 null | - |
 | `id` | integer(int64) | 필수 | 파일 ID | `101` |
-| `layer` | string: controller · service · mapper · vue · js · config · domain · other · test · migration · doc | 필수 | 레이어 | `controller` |
+| `layer` | string: controller · service · mapper · vue · js · config · domain · other · test · migration · deploy · doc | 필수 | 레이어 | `controller` |
 | `path` | string | 필수 | 프로젝트 루트 기준 경로 | `src/main/java/com/example/todo/TodoController.java` |
 | `role` | string · null 가능 | 선택 | 한 줄 역할. 설명을 만들지 못했으면 null | - |
 | `selected` | boolean | 필수 | 분석 때 설명 대상으로 선별됨 (F-26a). false면 인덱스에만 있는 파일 (F-28b) | `true` |
@@ -6156,7 +6157,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `aiReadChars` | integer(int32) · null 가능 | 선택 | AI가 읽은 앞부분 글자 수 (WP-4 C3). truncated가 아니면 null | `6000` |
 | `explainStatus` | string: PENDING · DONE · FAILED · null 가능 | 선택 | 요청 시 설명 상태 (F-28b). 요청한 적 없거나 분석 파이프라인이 만든 설명이면 null | - |
 | `id` | integer(int64) | 필수 | 파일 ID | `101` |
-| `layer` | string: controller · service · mapper · vue · js · config · domain · other · test · migration · doc | 필수 | 레이어 | `controller` |
+| `layer` | string: controller · service · mapper · vue · js · config · domain · other · test · migration · deploy · doc | 필수 | 레이어 | `controller` |
 | `path` | string | 필수 | 프로젝트 루트 기준 경로 | `src/main/java/com/example/todo/TodoController.java` |
 | `role` | string · null 가능 | 선택 | 한 줄 역할. 설명을 만들지 못했으면 null | `할 일 목록·등록·완료 API를 제공하는 컨트롤러` |
 | `selected` | boolean | 필수 | 분석 때 설명 대상으로 선별됨 (F-26a). false면 인덱스에만 있는 파일 (F-28b) | `true` |
@@ -7005,6 +7006,35 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `moduleKey` | string | 필수 | 기준 분석에서 속했던 모듈 키 | `backend/src/main/java/com/example/todo/web` |
 | `path` | string | 필수 | - | `backend/src/main/java/com/example/todo/web/LegacyController.java` |
 
+### DeployConfig
+
+실행·배포 구성 파일
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `facts` | [DeployFact](#deployfact)[] | 필수 | 파일에 적힌 사실 (줄 순서). 해석하지 못했으면 빈 목록 | - |
+| `fileId` | integer(int64) | 필수 | 파일 ID | `101` |
+| `kind` | string: DOCKERFILE · COMPOSE · WORKFLOW | 필수 | DOCKERFILE, COMPOSE(Docker Compose), WORKFLOW(GitHub Actions) | `DOCKERFILE` |
+| `path` | string | 필수 | 파일 경로 | `Dockerfile` |
+
+### DeployFact
+
+실행·배포 구성의 사실 하나
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `label` | string | 필수 | 무엇인지 | `실행 이미지` |
+| `line` | integer(int32) | 필수 | 적힌 줄 (1부터) | `6` |
+| `value` | string | 필수 | 파일에 적힌 값 | `eclipse-temurin:21-jre` |
+
+### EntityTable
+
+JPA 엔티티 단계의 테이블
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `name` | string · null 가능 | 선택 | @Table에 적힌 이름. 코드에서 확인하지 못하면 null | `posts` |
+
 ### ErrorResponse
 
 실패 응답 (docs/conventions.md 2절)
@@ -7644,12 +7674,13 @@ API 하나 (개요 apis의 method·path 그대로)
 | `endLine` | integer(int32) · null 가능 | 선택 | 근거 줄 끝 | `38` |
 | `fileId` | integer(int64) | 필수 | 파일 ID | `101` |
 | `grounded` | boolean | 필수 | 문장 속 이름을 코드에서 모두 찾았는가. false면 "추정" | `true` |
-| `layer` | string | 필수 | 파일 layer (vue·js·controller·service·mapper) | `controller` |
+| `layer` | string | 필수 | 파일 layer (vue·js·controller·service·mapper, 엔티티는 domain). 서버에서 도는 JS·TS 함수는 server | `controller` |
 | `order` | integer(int32) | 필수 | 순서 (1부터) | `2` |
 | `path` | string | 필수 | 파일 경로 | `backend/src/main/java/com/example/todo/web/TodoController.java` |
 | `sentence` | string · null 가능 | 선택 | 요청 경로 단계 문장 (AX-1 ROUTE) | ``TodoController.create()`가 본문을 @Valid로 검사하고 서비스로 넘겨요.` |
 | `startLine` | integer(int32) · null 가능 | 선택 | 근거 줄 시작 (1부터) | `30` |
 | `symbol` | string · null 가능 | 선택 | 단계 메서드·함수 이름 | `create` |
+| `table` | (복합 스키마) | 선택 | JPA 엔티티 단계면 그 테이블 (AS-1 AC4). 다른 단계는 null | - |
 | `why` | string · null 가능 | 선택 | 왜 이 단계가 필요한가 (80자 이내). 생성 실패면 null | `잘못된 입력을 업무 로직 전에 막아요.` |
 
 ### FlowUnitSummary
@@ -10005,12 +10036,13 @@ NCS 능력단위 요약
 | `endLine` | integer(int32) · null 가능 | 선택 | 근거 줄 끝 | `38` |
 | `fileId` | integer(int64) | 필수 | 파일 ID | `101` |
 | `grounded` | boolean | 필수 | 문장 속 이름을 코드에서 모두 찾았는가. false면 "추정" | `true` |
-| `layer` | string | 필수 | 파일 layer (vue·js·controller·service·mapper) | `controller` |
+| `layer` | string | 필수 | 파일 layer (vue·js·controller·service·mapper, 엔티티는 domain). 서버에서 도는 JS·TS 함수는 server | `controller` |
 | `order` | integer(int32) | 필수 | 순서 (1부터) | `1` |
 | `path` | string | 필수 | 파일 경로 | `backend/src/main/java/com/example/todo/web/TodoController.java` |
 | `sentence` | string · null 가능 | 선택 | AI가 쓴 단계 문장. 단계가 하나뿐이거나 아직 없으면 null | ``TodoController.create()`가 본문을 검증하고 서비스로 넘깁니다.` |
 | `startLine` | integer(int32) · null 가능 | 선택 | 근거 줄 시작 (1부터) | `30` |
 | `symbol` | string · null 가능 | 선택 | 단계 메서드·함수 이름 | `create` |
+| `table` | (복합 스키마) | 선택 | JPA 엔티티 단계면 그 테이블 (AS-1 AC4). 다른 단계는 null | - |
 
 ### RoutesResponse
 
@@ -10352,7 +10384,7 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `fileId` | integer(int64) | 필수 | 파일 ID | `101` |
-| `layer` | string: controller · service · mapper · vue · js · config · domain · other · test · migration · doc | 필수 | 레이어 (analysis_files.layer 소문자). test·migration·doc은 scope=all의 선별 밖 파일에서만 온다 (WP-5 AC15) | `controller` |
+| `layer` | string: controller · service · mapper · vue · js · config · domain · other · test · migration · deploy · doc | 필수 | 레이어 (analysis_files.layer 소문자). test·migration·deploy·doc은 scope=all의 선별 밖 파일에서만 온다 (WP-5 AC15) | `controller` |
 | `name` | string | 필수 | 파일 이름 | `TodoController.java` |
 | `path` | string | 필수 | 저장소 기준 경로 | `src/main/java/com/example/todo/TodoController.java` |
 | `role` | string · null 가능 | 선택 | 한 줄 역할 (F-06). 없으면 null | `할 일 API 요청을 받아 서비스로 넘깁니다` |

@@ -30,6 +30,7 @@ public record AnalysisFileResponse(
                             "other",
                             "test",
                             "migration",
+                            "deploy",
                             "doc"
                         })
                 String layer,

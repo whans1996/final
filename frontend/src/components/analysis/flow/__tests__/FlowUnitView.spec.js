@@ -81,6 +81,22 @@ describe('FlowUnitView 진행 표시 (UX-8 AC28)', () => {
 })
 
 describe('FlowUnitView 읽기 (UX-8 AC29·AC34)', () => {
+  it('AS-1 AC4 엔티티 단계는 작은 지도에서 데이터 줄을 짚고 테이블 이름을 보인다', async () => {
+    const unit = flowUnit()
+    unit.steps[0] = { ...unit.steps[0], layer: 'domain', table: { name: 'posts' } }
+    analysesApi.fetchFlowUnit.mockResolvedValue(unit)
+    const wrapper = await mountUnit({ stage: 'read' })
+
+    expect(
+      wrapper
+        .get('[data-role="flow-mini-map"] [aria-current="step"]')
+        .attributes('data-mini-layer'),
+    ).toBe('db')
+    expect(wrapper.get('[data-read-step] [data-role="entity-table"]').text()).toContain(
+      '테이블 posts',
+    )
+  })
+
   it('AC29 단계를 하나씩: 순서도·파일:줄 코드·문장·왜?, 다음으로 넘기고 마지막에 "다 읽었어요"가 읽음을 남긴 뒤 확인으로 간다', async () => {
     const wrapper = await mountUnit({ stage: 'read' })
 

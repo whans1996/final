@@ -24,6 +24,8 @@ export const SUMMARY_ONLY = [
   'build.gradle',
   'build.gradle.kts',
   'package.json',
+  'Dockerfile',
+  '.github/workflows',
 ]
 
 export const UNREAD_NOTE = '그 밖의 언어(Python·Go 등)는 아직 읽지 않아요.'

@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -169,6 +170,29 @@ public final class JsModuleReader {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * 모듈 지정자가 가리키는 파일 (AS-1 AC6). {@code @/}는 {@code src}가 없으면 위 폴더들에서 찾고, 맞는 파일이 하나일 때만 돌려준다
+     * (create-next-app의 {@code "@/*": ["./*"]}). 구조 그래프의 규칙은 그대로다.
+     */
+    public static Optional<Long> target(
+            String fromPath, String specifier, Map<String, Long> paths) {
+        Optional<String> base = resolve(fromPath, specifier);
+        if (base.isPresent()) {
+            return find(base.get(), paths);
+        }
+        if (!specifier.startsWith("@/")) {
+            return Optional.empty();
+        }
+        String rest = specifier.substring(2);
+        Set<Long> found = new HashSet<>();
+        String dir = fromPath;
+        while (!dir.isEmpty()) {
+            dir = dir.contains("/") ? dir.substring(0, dir.lastIndexOf('/')) : "";
+            find(dir.isEmpty() ? rest : dir + "/" + rest, paths).ifPresent(found::add);
+        }
+        return found.size() == 1 ? Optional.of(found.iterator().next()) : Optional.empty();
     }
 
     private static boolean isCodePath(String path) {

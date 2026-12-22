@@ -733,4 +733,27 @@ class ZipArchiveReaderTest {
         assertThat(reader.read(zip(entries("repo/src/A.java", "class A {}"))).excluded())
                 .isEqualTo(ExcludedFiles.NONE);
     }
+
+    @Test
+    void AS1_AC5_실행_배포_구성을_담고_다른_숨은_폴더는_계속_읽지_않는다() throws IOException {
+        Path zip =
+                zip(
+                        entries(
+                                ".github/workflows/ci.yml", "on: push",
+                                ".github/dependabot.yml", "version: 2",
+                                ".circleci/config.yml", "version: 2",
+                                "Dockerfile", "FROM a",
+                                "compose.yml", "services: {}",
+                                "node_modules/x/Dockerfile", "FROM b",
+                                "src/A.java", "class A {}"));
+
+        IndexResult result = reader.read(zip);
+
+        assertThat(paths(result))
+                .containsExactlyInAnyOrder(
+                        "src/A.java", ".github/workflows/ci.yml", "Dockerfile", "compose.yml");
+        assertThat(result.files())
+                .filteredOn(f -> !f.path().equals("src/A.java"))
+                .allMatch(f -> FileSelector.layer(f.path(), f.content()) == Layer.DEPLOY);
+    }
 }

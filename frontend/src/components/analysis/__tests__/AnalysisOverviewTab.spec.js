@@ -74,6 +74,35 @@ describe('AnalysisOverviewTab (F-06 AC13)', () => {
     ])
   })
 
+  it('AS-1 AC5 실행·배포 구성의 사실을 적힌 줄 링크와 함께 보여 준다', async () => {
+    const { wrapper } = await mountTab({
+      overview,
+      deployConfigs: [
+        {
+          fileId: 7,
+          path: 'Dockerfile',
+          kind: 'DOCKERFILE',
+          facts: [{ label: '실행 이미지', value: 'eclipse-temurin:21-jre', line: 6 }],
+        },
+        { fileId: 8, path: 'compose.yml', kind: 'COMPOSE', facts: [] },
+      ],
+    })
+
+    const docker = wrapper.get('[data-deploy-kind="DOCKERFILE"]')
+    expect(docker.text()).toContain('실행 이미지')
+    expect(docker.text()).toContain('eclipse-temurin:21-jre')
+    const link = docker.get('dd a')
+    expect(link.text()).toBe('L6')
+    expect(link.attributes('href')).toContain('file=7')
+    expect(link.attributes('href')).toContain('lines=6')
+    expect(wrapper.get('[data-deploy-kind="COMPOSE"]').text()).toContain('해석하지 못했어요')
+  })
+
+  it('AS-1 AC5 구성 파일이 없으면 그 절을 그리지 않는다', async () => {
+    const { wrapper } = await mountTab({ overview })
+    expect(wrapper.find('[data-section="deploy-config"]').exists()).toBe(false)
+  })
+
   it('AS-1 AC1 깊이 정보가 없으면 그 절을 그리지 않는다', async () => {
     const { wrapper } = await mountTab({ overview, stackDepths: [] })
     expect(wrapper.find('[data-section="stack-depth"]').exists()).toBe(false)

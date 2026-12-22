@@ -1,6 +1,7 @@
 package com.vibenote.analysis.pipeline;
 
 import com.vibenote.analysis.AnalysisProperties;
+import com.vibenote.analysis.deploy.DeployConfig;
 import com.vibenote.common.exception.ErrorCode;
 import java.io.IOException;
 import java.io.InputStream;
@@ -381,11 +382,15 @@ public class ZipArchiveReader {
         String extension = extension(name);
         return SUPPORTED_EXTENSIONS.contains(extension)
                 || SUPPORTED_NAMES.contains(name)
+                || DeployConfig.Kind.of(path) != null
                 || CJS_CONFIG_NAME.matcher(name).matches();
     }
 
     /** 무시 폴더·숨은 폴더 아래이거나 비밀 파일·생성물이면 true. 지원 여부와 상관없이 읽지도 세지도 않는다. */
     private static boolean isIgnored(String path) {
+        if (DeployConfig.Kind.of(path) == DeployConfig.Kind.WORKFLOW) {
+            return false; // AS-1 AC5: 숨은 폴더 중 .github/workflows만 읽는다
+        }
         String[] segments = path.split("/");
         for (int i = 0; i < segments.length - 1; i++) {
             if (EXCLUDED_DIRS.contains(segments[i]) || segments[i].startsWith(".")) {

@@ -13,7 +13,7 @@ public enum FileKind {
         return switch (layer == null ? "" : layer.toLowerCase(Locale.ROOT)) {
             case "test" -> TEST;
             case "migration" -> MIGRATION;
-            case "config" -> CONFIG;
+            case "config", "deploy" -> CONFIG;
             default -> CODE;
         };
     }

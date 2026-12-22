@@ -441,13 +441,14 @@ public class FlowUnitService {
         }
         Set<Long> selected = fullRunService.selectedFileIds(analysis.getId());
         return done.stream()
+                .map(u -> u.withoutHiddenTail(selected))
                 .filter(u -> u.stepList().stream().allMatch(s -> selected.contains(s.fileId())))
                 .toList();
     }
 
     private FlowUnitRow visibleUnit(AnalysisViewer viewer, AnalysisDetail analysis, long unitId) {
         return mapper.findUnit(analysis.getId(), unitId)
-                .filter(u -> !visible(viewer, analysis, List.of(u)).isEmpty())
+                .flatMap(u -> visible(viewer, analysis, List.of(u)).stream().findFirst())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_037));
     }
 

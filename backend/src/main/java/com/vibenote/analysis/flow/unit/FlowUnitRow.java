@@ -1,7 +1,9 @@
 package com.vibenote.analysis.flow.unit;
 
+import com.vibenote.analysis.full.RouteStep;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 /**
  * analysis_flow_units 행 (UX-8a 4절).
@@ -40,5 +42,35 @@ public record FlowUnitRow(
 
     List<FlowUnitStep> stepList() {
         return FlowUnitJson.steps(steps);
+    }
+
+    /** 비주인에게 줄 흐름 ({@link RouteStep#withoutHiddenTail}). 뺄 단계가 없으면 그대로다. */
+    FlowUnitRow withoutHiddenTail(Set<Long> selected) {
+        List<FlowUnitStep> all = stepList();
+        if (all.stream().anyMatch(s -> s.fileId() == null)) {
+            return this;
+        }
+        int size =
+                RouteStep.withoutHiddenTail(
+                                all.stream().map(FlowUnitStep::asRouteStep).toList(), selected)
+                        .size();
+        return size == all.size()
+                ? this
+                : new FlowUnitRow(
+                        id,
+                        analysisId,
+                        no,
+                        method,
+                        path,
+                        title,
+                        oneLine,
+                        FlowUnitJson.write(all.subList(0, size)),
+                        grounded,
+                        promptVersion,
+                        model,
+                        createdAt,
+                        source,
+                        status,
+                        createdBy);
     }
 }

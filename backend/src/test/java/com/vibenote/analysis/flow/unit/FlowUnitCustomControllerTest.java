@@ -665,6 +665,52 @@ class FlowUnitCustomControllerTest extends IntegrationTestBase {
     }
 
     @Test
+    void AS1_AC4_비주인에게는_선별_밖_엔티티_단계를_목록과_상세에서_모두_뺀다() throws Exception {
+        long me = user("as1own");
+        long other = user("as1pv");
+        long id = analysis(me, true);
+        jdbc.update("UPDATE analyses SET is_public = TRUE WHERE id = ?", id);
+        long controller = file(id, "src/PostController.java", "controller", "class A {}");
+        long entity = file(id, "src/Post.java", "domain", "class Post {}");
+        jdbc.update("UPDATE analysis_files SET selected = FALSE WHERE id = ?", entity);
+        String step =
+                "{\"order\":%d,\"layer\":\"%s\",\"fileId\":%d,\"path\":\"%s\",\"grounded\":true%s}";
+        jdbc.update(
+                "INSERT INTO analysis_flow_units (analysis_id, no, method, path, title, steps,"
+                        + " grounded, created_at) VALUES (?, 1, 'POST', '/posts', '글 쓰기', ?,"
+                        + " TRUE, ?)",
+                id,
+                "["
+                        + step.formatted(1, "controller", controller, "src/PostController.java", "")
+                        + ","
+                        + step.formatted(
+                                2,
+                                "domain",
+                                entity,
+                                "src/Post.java",
+                                ",\"table\":{\"name\":\"secret_posts\"}")
+                        + "]",
+                LocalDateTime.now(KST).withNano(0));
+        long unit =
+                jdbc.queryForObject(
+                        "SELECT id FROM analysis_flow_units WHERE analysis_id = ?", Long.class, id);
+
+        perform(get("/api/analyses/{id}/flow-units", id), other)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.units[0].stepCount").value(1));
+        String body =
+                perform(get("/api/analyses/{id}/flow-units/{u}", id, unit), other)
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.steps.length()").value(1))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        assertThat(body).doesNotContain("src/Post.java", "secret_posts");
+        perform(get("/api/analyses/{id}/flow-units/{u}", id, unit), me)
+                .andExpect(jsonPath("$.steps.length()").value(2));
+    }
+
+    @Test
     void AC46_15분_넘게_PENDING인_선택_단원은_FAILED로_보이고_목록에서_빠진다() throws Exception {
         long me = user("ac46st");
         long id = analysis(me, true);
