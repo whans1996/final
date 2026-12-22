@@ -35,7 +35,7 @@ F-27은 (1) GMS 클라이언트를 더해 서비스 체인을 **GMS → Ollama**
 | AC9 | 공급자별 호출 시도가 | 성공·실패하면 | `llm_usage_logs.provider`에 `gms`·`ollama`·`gemini`·`mock` 중 실제 공급자를 남긴다 (V13 이전 행은 NULL) |
 | AC10 | 분석 A는 성공한 Ollama 호출 기록이 1건 이상, 분석 B는 GMS 성공만 있고 Ollama는 실패 기록만 있을 때 | `GET /api/analyses/{id}`를 주인이나 (공개·완료면) 다른 회원이 부르면 | A는 `liteMode: true`, B·기록 없는 분석·mock 분석은 `false` |
 | AC11 | `liteMode=true`인 분석을 | SC-07 분석 결과 화면에서 열면 | 탭 위에 `role="status"` 배너 "일부 결과는 간이 모드(서버의 로컬 AI)로 만들어 설명이 짧거나 덜 정확할 수 있어요."가 보인다. `false`면 배너가 없다 |
-| AC12 | SC-05 분석 요청 화면과 `POST /api/analyses`가 | 동의 문구를 보여 주거나 `consent≠true`를 거부하면 | 고지는 GMS 기준(5절 문구)이고 Gemini라는 말이 없다. 거부 메시지 `CONSENT_REQUIRED`·Swagger `consent` 설명도 GMS 기준이다 |
+| AC12 | SC-05 분석 요청 화면과 `POST /api/analyses`가 | 동의 문구를 보여 주거나 `consent≠true`를 거부하면 | 고지는 GMS 기준(5절 문구)이고 Gemini라는 말이 없다. 거부 메시지 `CONSENT_REQUIRED`·Swagger `consent` 설명도 GMS 기준이다 (12-14 O-1c 뒤로는 셋 다 OpenAI 기준, 12-22 서버 문구까지 맞춤) |
 | AC13 | `PromptEvalRunner`(`@Tag("prompt-eval")`)가 | `LLM_PROVIDER=gms|gemini|ollama`로 실행되면 | 그 공급자 하나만 폴백 없이 부른다 (V-2 기준선 GMS v1·Ollama v1을 같은 러너로 만든다). 키가 없으면 건너뛴다 |
 
 ## 3. API 계약
@@ -61,8 +61,8 @@ F-27은 (1) GMS 클라이언트를 더해 서비스 체인을 **GMS → Ollama**
 
 ### `POST /api/analyses` (기존, 문구만 변경)
 
-- `consent` 설명: "SSAFY GMS를 거친 외부 AI 전송 고지 동의. true여야 한다"
-- `400 COMMON_400` `details.consent`: "주요 파일이 SSAFY GMS를 거쳐 외부 AI로 전송되는 데 동의해야 분석할 수 있습니다."
+- `consent` 설명: "외부 AI 모델(OpenAI) 전송 고지 동의. true여야 한다" (12-22 O-1c에 맞춰 바꿈. 전: "SSAFY GMS를 거친 …")
+- `400 COMMON_400` `details.consent`: "주요 파일이 외부 AI 모델(OpenAI)로 전송되는 데 동의해야 분석할 수 있습니다." (12-22 O-1c에 맞춰 바꿈)
 
 ## 4. DB 변경
 
@@ -83,6 +83,8 @@ F-27은 (1) GMS 클라이언트를 더해 서비스 체인을 **GMS → Ollama**
 | 상태별 UI | `liteMode=true`면 배너, 아니면 없음. 처리 중 폴링으로 상세를 다시 읽을 때 갱신된다 |
 
 SC-05 고지 문구 (AC12):
+
+(아래는 F-27 때 문구다. 지금 문구는 O-1c에서 OpenAI 기준으로 바뀌었고 정본은 `AnalysisRequestView.vue`)
 
 > 분석을 위해 주요 파일이 SSAFY GMS(교육용 AI 게이트웨이)를 거쳐 외부 AI 모델로 전송됩니다. GMS를 쓸 수 없을 때는 서버의 로컬 AI로 간이 분석하며, 이때는 외부로 전송되지 않습니다. 비공개·민감한 코드는 올리지 마세요. `.env`와 키 패턴은 전송 전에 지웁니다.
 

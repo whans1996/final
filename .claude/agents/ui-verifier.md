@@ -17,7 +17,7 @@ effort: medium
 
 ## 실행
 
-호출자가 준 라우트를 점검한다. 없으면 변경된 `views/*.vue`와 `router/index.js`를 보고 관련 라우트를 고른다.
+호출자가 준 라우트를 점검한다. 없으면 변경된 `frontend/src/views/**/*.vue`와 `frontend/src/router/routes/*.js`를 보고 관련 라우트를 고른다.
 
 ```
 node scripts/ui-check.mjs /concepts /concepts/1 --storage .harness/auth.json --mobile
@@ -25,7 +25,7 @@ node scripts/ui-check.mjs /concepts /concepts/1 --storage .harness/auth.json --m
 
 그다음 `.harness/screens/`의 스크린샷을 **Read로 직접 열어 본다.** 확인할 것:
 - 레이아웃 깨짐, 겹침, 잘림, 375px 폭에서 가로 스크롤
-- 로딩이 끝나지 않은 스피너, "undefined"/"null"/"[object Object]" 같은 텍스트
+- 끝나지 않은 "불러오는 중" 글자, "undefined"/"null"/"[object Object]" 같은 텍스트
 - spec의 FE 절(상태별 UI: 로딩/빈 목록/에러)과 다른 부분
 - 로그인 페이지로 리다이렉트된 경우 (인증 상태 문제)
 

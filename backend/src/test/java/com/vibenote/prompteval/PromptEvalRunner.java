@@ -46,7 +46,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 개념 → 퀴즈. 개념 카탈로그는 Testcontainers DB에 Flyway로 적용한 시드 카드다 (앱과 같다, E-1 AC2). 호출마다 원문 응답·토큰·지연을 기록해
  * {@code .harness/prompt-eval/}에 JSON으로 남긴다.
  *
- * <p>공급자는 환경변수 {@code LLM_PROVIDER}(gms|gemini|ollama)로 고르고 그 하나만 폴백 없이 부른다 (F-27 AC13).
+ * <p>공급자는 환경변수 {@code LLM_PROVIDER}(openai|gms|gemini|ollama)로 고르고 그 하나만 폴백 없이 부른다 (F-27 AC13).
  *
  * <p>옵션 (Gradle {@code -P}):
  *
@@ -97,7 +97,7 @@ class PromptEvalRunner extends IntegrationTestBase {
 
         Binder binder = EvalPaths.binder();
         LlmProperties llmProps = binder.bindOrCreate("llm", LlmProperties.class);
-        // F-27 AC13: LLM_PROVIDER(gms|gemini|ollama)의 공급자 하나만 폴백 없이 부른다
+        // F-27 AC13: LLM_PROVIDER(openai|gms|gemini|ollama)의 공급자 하나만 폴백 없이 부른다
         Optional<LlmClient> live = LiveLlmClients.single(llmProps);
         assumeTrue(live.isPresent(), llmProps.provider() + " 키가 없어 건너뜀");
 

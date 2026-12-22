@@ -46,7 +46,7 @@ public record CreateAnalysisRequest(
     public static final String FILE_REQUIRED = "ZIP 파일을 선택하세요.";
     public static final String FILE_NOT_ZIP = "ZIP 파일(.zip)만 올릴 수 있습니다.";
     public static final String CONSENT_REQUIRED =
-            "주요 파일이 SSAFY GMS를 거쳐 외부 AI로 전송되는 데 동의해야 분석할 수 있습니다.";
+            "주요 파일이 외부 AI 모델(OpenAI)로 전송되는 데 동의해야 분석할 수 있습니다.";
     public static final String LEVEL_INVALID = "학습 수준은 BEGINNER·JUNIOR·SENIOR 중 하나여야 합니다.";
     public static final String PROJECT_ID_INVALID = "프로젝트 ID는 숫자여야 합니다.";
     public static final String BRANCH_WITH_ZIP = "브랜치는 저장소 주소로 분석할 때만 고를 수 있습니다.";

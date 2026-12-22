@@ -1,9 +1,12 @@
 package com.vibenote.common.config;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.JsonSchema;
+import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
@@ -11,8 +14,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.MethodParameter;
+import org.springframework.web.bind.annotation.RequestPart;
 
 /**
  * Swagger(OpenAPI) 설정. 모든 API에 JWT Bearer 보안을 기본 적용하고, 공개 API는 {@code @SecurityRequirements()}로
@@ -70,6 +76,38 @@ public class OpenApiConfig {
             }
             openApi.getComponents().getSchemas().values().forEach(OpenApiConfig::numericEnums);
         };
+    }
+
+    /**
+     * {@code @RequestPart(required = false)}로 받는 파트의 {@code @Parameter(required = true)}를 multipart
+     * 스키마의 {@code required}에 옮긴다. 누락 응답(details)을 직접 만드는 파트는 springdoc이 선택으로 쓰기 때문이다.
+     */
+    @Bean
+    public OperationCustomizer requiredParts() {
+        return (operation, handler) -> {
+            for (MethodParameter parameter : handler.getMethodParameters()) {
+                RequestPart part = parameter.getParameterAnnotation(RequestPart.class);
+                Parameter doc = parameter.getParameterAnnotation(Parameter.class);
+                if (part != null && doc != null && doc.required()) {
+                    requirePart(operation, part.value());
+                }
+            }
+            return operation;
+        };
+    }
+
+    private static void requirePart(Operation operation, String name) {
+        if (operation.getRequestBody() == null || operation.getRequestBody().getContent() == null) {
+            return;
+        }
+        MediaType multipart =
+                operation
+                        .getRequestBody()
+                        .getContent()
+                        .get(org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE);
+        if (multipart != null && multipart.getSchema() != null) {
+            multipart.getSchema().addRequiredItem(name);
+        }
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

@@ -22,7 +22,7 @@
 | 항목 | 내용 |
 |---|---|
 | 기본 모델 | OpenAI `gpt-4.1-mini` (11-25 GMS 경유 실호출로 확정, 12-14부터 OpenAI API 직접 호출 `LLM_PROVIDER=openai`·`OPENAI_MODEL`, GMS 경유는 폴백). 단계별로 `llm.openai.stage-models`·`llm.gms.stage-models`에서 다른 모델을 줄 수 있다. 퀴즈 검수(QUIZ_CHECK)만 더 강한 모델로 보내는 것도 `stage-models.quiz_check`로 되지만 기본은 같은 모델이다 (UC-2 Q15: 호출당 비용이 늘고, 근거 인용 검증·해설 대조가 같은 오류를 먼저 막는다). Gemini `flash-lite`는 서비스에 쓰지 않는다 (UC-2 Q16, 12-13 점검 비교에서 코드에 없는 해설·DB 이름 오기) |
-| 폴백 (간이 모드) | Ollama `qwen2.5-coder:7b` (서버 로컬 모델) — GMS 실패 시 재시도 없이 즉시 전환. 이렇게 만든 결과가 있으면 분석 결과 화면(SC-07)에 간이 모드 배너 |
+| 폴백 (간이 모드) | Ollama `qwen2.5-coder:7b` (서버 로컬 모델) — OpenAI와 GMS(키 있을 때)가 실패하면 재시도 없이 즉시 전환. 이렇게 만든 결과가 있으면 분석 결과 화면(SC-07)에 간이 모드 배너 |
 | 평가 비교 | Gemini `gemini-3.5-flash-lite` (provider=gemini, 폴백 없음). 평가 판정(채점기)도 이 모델. 키는 김동환 결제 Tier 1(유료, RPM 4K·RPD 150K, 12-01 확인) |
 | 개발·테스트 | Mock 클라이언트 (결정적인 fixture 응답) |
 | 추상화 | `LlmClient` 인터페이스 — 설정(`llm.provider`)만 바꿔 교체 |
@@ -43,13 +43,14 @@
 | provider | 조립 |
 |---|---|
 | `mock` (기본) | `Logging(Mock)` |
-| `gms` (서비스) | `Fallback(Logging(Gms), Logging(Ollama))`. Gms는 `llm.gms.client`(`GMS_CLIENT`)가 `spring-ai`(기본, Spring AI 2.0.3 `OpenAiChatModel`, 최대 재시도 0)면 `SpringAiGmsLlmClient`, `rest`면 기존 `GmsLlmClient`(`RestClient`). 요청 본문·오류 분류·사용량 기록은 같아 문제가 생기면 환경변수 하나로 되돌린다 (WP-15) |
+| `openai` (서비스, 12-14부터) | `Fallback(Logging(OpenAI), Logging(Gms)(GMS 키 있을 때), Logging(Ollama))`. OpenAI 자리는 GMS와 같은 클라이언트에 주소·키만 다르고 `llm.openai.client`(`OPENAI_CLIENT`)로 따로 고른다 |
+| `gms` (12-14 전 서비스) | `Fallback(Logging(Gms), Logging(Ollama))`. Gms는 `llm.gms.client`(`GMS_CLIENT`)가 `spring-ai`(기본, Spring AI 2.0.3 `OpenAiChatModel`, 최대 재시도 0)면 `SpringAiGmsLlmClient`, `rest`면 기존 `GmsLlmClient`(`RestClient`). 요청 본문·오류 분류·사용량 기록은 같아 문제가 생기면 환경변수 하나로 되돌린다 (WP-15) |
 | `ollama` | `Fallback(Logging(Ollama))` |
 | `gemini` (평가 비교) | `Fallback(Logging(Gemini))` |
 
 - 출력 형식 강제: 단계별 JSON 스키마 `llm-schemas/<stage>.json` 6개를 GMS `response_format: {type: json_schema, strict: true}`와 Ollama `format`으로 보낸다. 스키마는 OpenAI strict 규칙(모든 object `additionalProperties:false`, `required`=모든 키, 선택 필드는 `null` 허용)을 따르고, `LlmSchemasTest`가 규칙과 Mock 출력 적합성을 검사한다. Gemini는 `responseMimeType=application/json`
 - 키 보호: GMS 키는 `Authorization: Bearer` 헤더로만 보내고, 실패 예외·로그·`error_message`에는 `"GMS 429"`처럼 공급자와 상태만 남긴다 (거부 문장도 남기지 않는다). 설정 `toString()`은 키를 `***`로 가린다
-- 키가 비었는데 provider=gms면 기동이 실패한다 (원인에 `GMS_API_KEY` 표시). `stage-models`에 없는 단계 키가 있어도 기동 실패
+- 키가 비었는데 provider=openai·gms면 기동이 실패한다 (원인에 `OPENAI_API_KEY`·`GMS_API_KEY` 표시). `stage-models`에 없는 단계 키가 있어도 기동 실패
 - 사용량 기록: 시도마다 `llm_usage_logs`에 공급자(`provider`, V13)·모델·토큰·지연·성공 여부를 남긴다. 분석 상세의 `liteMode`는 성공한 `ollama` 행이 있는지로 계산한다
 
 **Spring AI 챗봇 구조 (WP-15, 12-10 강사 필수 조건 Spring AI·챗봇·RAG)**: 분석 "묻기" 탭의 코드 Q&A를 대화형 챗봇으로 바꾸며 Spring AI `ChatClient`와 advisor 체인을 쓴다. starter·자동 설정 없이 `LlmConfig`·`QaChatConfig`가 빈을 직접 만들어, 비용 가드·사용량 기록·폴백·mock은 기존 공급자 체인 그대로 지난다.
@@ -86,6 +87,7 @@ llm:
       module: ${OPENAI_MODULE_MODEL:gpt-4.1}
       route: ${OPENAI_ROUTE_MODEL:gpt-4.1}
       "[concept_expand]": ${OPENAI_CONCEPT_EXPAND_MODEL:gpt-4.1}
+      "[flow_unit]": ${OPENAI_FLOW_UNIT_MODEL:gpt-4.1}   # UX-8a: 분석당 1회
     timeout: 60s
     client: ${OPENAI_CLIENT:spring-ai}
   gms:                                  # provider=gms면 주 공급자(키 필수), provider=openai면 키가 있을 때만 폴백
@@ -420,7 +422,7 @@ K-3e 시드 재검토·재판정 실측 (2026-12-04 집 PC, 결정로그 12-04):
 |---|---|---|---|
 | GitHub 저장소 아카이브 | 공개 저장소 기본 브랜치 코드 수집 (F-05b) | `GET https://api.github.com/repos/{owner}/{repo}/zipball` → `codeload.github.com`으로 302 → ZIP | 첫 요청은 설정의 API 주소 + 검증한 owner·repo로만 조립(사용자 입력 주소로 요청하지 않음), 리다이렉트는 같은 스킴·포트의 허용 호스트(`api.github.com`·`codeload.github.com`·`gitlab.com`)만 3회까지, 30MB·60초 상한, ZIP 시그니처 확인. 선택적 `GITHUB_TOKEN`(비인증 60회/시 → 5,000회/시)은 api 호스트 요청에만 붙인다 |
 | GitLab 저장소 아카이브 | 공개 저장소 기본 브랜치 코드 수집 (F-05b) | `GET https://gitlab.com/api/v4/projects/{URL 인코딩한 경로}/repository/archive.zip` | 동일 (토큰 없음) |
-| OpenAI Chat Completions | 생성형 AI (12-14부터 주 공급자, O-1c) | REST(JSON), `POST https://api.openai.com/v1/chat/completions` (구조화 출력 `json_schema` strict, Spring AI `OpenAiChatModel` 또는 `RestClient`). 모델 `gpt-4.1-mini`, AX-1의 `module`·`route`·`concept_expand`만 `gpt-4.1` | 키는 환경변수 `OPENAI_API_KEY`·`Authorization: Bearer` 헤더, 사용량 결제(월 한도를 공급자 콘솔에 건다), 하루 토큰 예산·429 백오프(AX-1), 실패 시 GMS(키 있을 때) → Ollama 폴백 |
+| OpenAI Chat Completions | 생성형 AI (12-14부터 주 공급자, O-1c) | REST(JSON), `POST https://api.openai.com/v1/chat/completions` (구조화 출력 `json_schema` strict, Spring AI `OpenAiChatModel` 또는 `RestClient`). 모델 `gpt-4.1-mini`, `module`·`route`·`concept_expand`(AX-1)와 `flow_unit`(UX-8a)만 `gpt-4.1` | 키는 환경변수 `OPENAI_API_KEY`·`Authorization: Bearer` 헤더, 사용량 결제(월 한도를 공급자 콘솔에 건다), 하루 토큰 예산·429 백오프(AX-1), 실패 시 GMS(키 있을 때) → Ollama 폴백 |
 | OpenAI Audio Transcriptions | 면접 음성 답 받아쓰기 (FR-1e) | REST(multipart), `POST https://api.openai.com/v1/audio/transcriptions` (`file`, 모델 `gpt-4o-mini-transcribe`·`SPEECH_MODEL`, `language=ko`, `response_format=json`). webm·ogg·mp4·m4a, 3분·10MB 이하 | `OPENAI_API_KEY`·`Authorization: Bearer` 헤더(키가 없으면 받아쓰기를 끈다), 음성은 디스크에 쓰지 않고 응답 뒤 버린다(녹음 전 동의·고지), 회원당 하루 20회(`ai-limits.speech`, 공급자 실패는 세지 않음), `llm_usage_logs` stage `transcription`, mock 프로필은 fixture 글 |
 | SSAFY GMS (OpenAI 호환) | 생성형 AI (11-25~12-14 주 공급자, F-27. 이후 폴백) | REST(JSON), `POST https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions` (구조화 출력 `json_schema` strict) | 키는 환경변수 `GMS_API_KEY`·`Authorization: Bearer` 헤더, 팀 키 크레딧 총량제(`/gmsapi/key-info`), 사용량 기록, 실패 시 Ollama(간이 모드) 폴백 |
 | Gemini API | 생성형 AI (평가 비교용) | REST(JSON), `POST /v1beta/models/{model}:generateContent` | 키는 환경변수·`x-goog-api-key` 헤더, 사용량 기록, 폴백 없음 |

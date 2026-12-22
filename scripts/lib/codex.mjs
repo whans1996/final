@@ -83,6 +83,8 @@ export function requestCount(comments) {
 
 // ── Stop hook codex-loop의 판정 (GitHub 호출 없는 부분) ──
 export const MAX_REVIEW_ROUNDS = 5;
+/** 이슈를 닫는 작업 브랜치인가 (conventions 6절 `feature/issue-<번호>-slug`). 재리뷰 상한을 두지 않는다 */
+export const isIssueBranch = (branch) => /^feature\/issue-\d+/.test(branch || '');
 
 /**
  * 같은 head의 실패·정체로 재시도 표시를 붙여 재요청할 판정 줄인가 (judgeReview의 retry: true, "… → 재요청").
@@ -143,7 +145,7 @@ export function waitingInTranscript(text, pr) {
  * codex-review.mjs 첫 줄로 다음 동작을 정한다. (PR, head, 판정)마다 한 번만 반응한다 (handled에 key가 있으면 none).
  * action: 'block'(Claude가 이어서 할 일, kind: request|wait|fix) | 'notify'(사람에게, kind: limit|setup|error) | 'none'
  */
-export function loopAction({ line, pr, handled = [], waiting = false }) {
+export function loopAction({ line, pr, handled = [], waiting = false, branch = '' }) {
   const verdict = (line || '').split(' ')[0];
   const rounds = Number(/재리뷰 (\d+)회/.exec(line)?.[1] ?? 0);
   const prHead = /head ([0-9a-f]{7})/.exec(line)?.[1] ?? null;
@@ -156,7 +158,9 @@ export function loopAction({ line, pr, handled = [], waiting = false }) {
   // 대가: 두 대기 프로세스가 같은 30초 안에 판정하면 재시도 댓글이 겹칠 수 있다 (판정에는 영향 없음)
   if (verdict === 'STALE') return out('block', 'request');
   if (verdict === 'RUNNING') return waiting ? out('none') : out('block', 'wait');
-  if (verdict === 'FINDINGS') return rounds >= MAX_REVIEW_ROUNDS ? out('notify', 'limit') : out('block', 'fix');
+  // 이슈를 닫는 PR(feature/issue-<n>-…)은 상한 없이 COMPLETE까지 고친다 (사용자 결정, 결정로그 12-22)
+  const limited = rounds >= MAX_REVIEW_ROUNDS && !isIssueBranch(branch);
+  if (verdict === 'FINDINGS') return limited ? out('notify', 'limit') : out('block', 'fix');
   if (verdict === 'ERROR') return out('notify', /계정 미연결|환경 없음/.test(line) ? 'setup' : 'error');
   return out('none');
 }
