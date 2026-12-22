@@ -645,3 +645,19 @@
     max-height: none;
   }
 }
+
+/* 오답 노트 접힌 줄: 넓으면 번호·질문·화살표 한 줄, 좁으면 질문을 아랫줄로 */
+.wc .r.acc {
+  flex-wrap: nowrap;
+}
+@media (max-width: 759px) {
+  .wc .r.acc {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 20px !important;
+  }
+  .wc .r.acc > .g {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
