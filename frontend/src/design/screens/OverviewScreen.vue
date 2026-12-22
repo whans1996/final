@@ -102,6 +102,13 @@
         <button type="button" class="b wt" @click="d.mng($event)" :aria-expanded="d.op">
           관리·공유
         </button>
+        <RouterLink
+          v-if="!ctx.sample"
+          class="b wt"
+          :to="`/analyses/${$route.params.id}/tools`"
+          data-action="tools"
+          >분석 도구</RouterLink
+        >
       </div>
       <template v-if="d.op"
         ><section class="drop w r" style="gap: 16px 26px">

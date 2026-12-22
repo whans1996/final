@@ -111,6 +111,9 @@ onMounted(load)
       <template v-else>
         <div class="r">
           <h1 class="g">{{ title }}</h1>
+          <RouterLink class="b wt" to="/review/plans/manage" data-action="manage"
+            >계획 관리</RouterLink
+          >
           <RouterLink v-if="due" class="b or big" to="/review"
             >복습 시작<svg
               aria-hidden="true"

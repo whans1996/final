@@ -130,6 +130,12 @@ async function detail(event) {
             <p>{{ team?.name }}, {{ project.name }}</p>
           </div>
           <RouterLink
+            class="b wt big"
+            :to="`/teams/${$route.params.id}/projects/${$route.params.projectId}/manage`"
+            data-action="manage"
+            >담당·작성자 설정</RouterLink
+          >
+          <RouterLink
             v-if="project.me.analysisId"
             class="b wt big"
             :to="`/analyses/${project.me.analysisId}/map`"

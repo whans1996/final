@@ -6,6 +6,9 @@
         <h1 class="g">{{ d.name }}</h1>
         <RouterLink class="b wt" :to="L['Teams']">팀 이해 보기</RouterLink
         ><RouterLink class="b wt" :to="d.interviewTo">면접 준비</RouterLink>
+        <RouterLink class="b wt" :to="`/projects/${$route.params.id}/manage`" data-action="manage"
+          >프로젝트 관리</RouterLink
+        >
       </div>
       <template v-if="d.nc"
         ><section style="background: #ff5c1a; border-radius: 28px; padding: 22px 28px" class="r">

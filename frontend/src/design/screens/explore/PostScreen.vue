@@ -8,7 +8,9 @@ import {
   deletePost,
   fetchComments,
   fetchPost,
+  reportComment,
   reportPost,
+  updateComment,
 } from '@/api/posts'
 import { errorDetails, errorMessage } from '@/api/http'
 import { askConfirm } from '@/composables/useConfirmDialog'
@@ -82,6 +84,37 @@ async function add() {
 function replyTo(c) {
   parent.value = c
   document.getElementById('cm')?.focus()
+}
+
+const editing = ref(null) // 고치는 중인 댓글 id
+const draft = ref('')
+function editComment(c) {
+  editing.value = c.id
+  draft.value = c.content
+}
+async function saveComment(c) {
+  if (!draft.value.trim() || busy.value) return
+  busy.value = true
+  try {
+    await updateComment(id.value, c.id, { content: draft.value.trim() })
+    editing.value = null
+    await loadComments()
+  } catch (e) {
+    say(errorDetails(e)?.content ?? errorMessage(e))
+  } finally {
+    busy.value = false
+  }
+}
+
+const reportingComment = ref(null) // 신고 사유를 고르는 중인 댓글 id
+async function sendCommentReport(c, reason) {
+  reportingComment.value = null
+  try {
+    await reportComment(id.value, c.id, reason)
+    say('신고했어요. 관리자가 확인해요')
+  } catch (e) {
+    say(errorMessage(e))
+  }
 }
 
 async function removeComment(c) {
@@ -225,20 +258,59 @@ async function report(reason) {
                 <p class="r s">
                   <strong class="g">{{ c.deleted ? '삭제됨' : authorName(c) }}</strong>
                   <template v-if="!c.deleted && auth.user">
-                    <button
-                      v-if="c.authorId === auth.user.id"
-                      type="button"
-                      class="lk"
-                      @click="removeComment(c)"
-                    >
-                      삭제
-                    </button>
-                    <button v-else-if="!c.parentId" type="button" class="lk" @click="replyTo(c)">
-                      답글
-                    </button>
+                    <template v-if="c.authorId === auth.user.id">
+                      <button type="button" class="lk" data-action="edit" @click="editComment(c)">
+                        수정
+                      </button>
+                      <button type="button" class="lk" @click="removeComment(c)">삭제</button>
+                    </template>
+                    <template v-else>
+                      <button v-if="!c.parentId" type="button" class="lk" @click="replyTo(c)">
+                        답글
+                      </button>
+                      <button
+                        type="button"
+                        class="lk"
+                        :aria-expanded="reportingComment === c.id"
+                        @click="reportingComment = reportingComment === c.id ? null : c.id"
+                      >
+                        신고
+                      </button>
+                    </template>
                   </template>
                 </p>
-                <p :class="{ mu: c.deleted }">
+                <p v-if="reportingComment === c.id" class="r" style="gap: 6px">
+                  <button
+                    v-for="r in REPORT_REASONS"
+                    :key="r.value"
+                    type="button"
+                    class="t"
+                    style="border: 0"
+                    @click="sendCommentReport(c, r.value)"
+                  >
+                    {{ r.label }}
+                  </button>
+                </p>
+                <form
+                  v-if="editing === c.id"
+                  class="c"
+                  style="gap: 8px"
+                  @submit.prevent="saveComment(c)"
+                >
+                  <label class="sr" :for="`ce-${c.id}`">댓글 고치기</label>
+                  <textarea
+                    :id="`ce-${c.id}`"
+                    v-model="draft"
+                    class="ta"
+                    rows="3"
+                    maxlength="500"
+                  ></textarea>
+                  <span class="r" style="gap: 8px">
+                    <button class="b or" :disabled="busy">저장하기</button>
+                    <button type="button" class="b" @click="editing = null">취소</button>
+                  </span>
+                </form>
+                <p v-else :class="{ mu: c.deleted }">
                   {{ c.deleted ? '삭제된 댓글이에요.' : c.content }}
                 </p>
               </li>

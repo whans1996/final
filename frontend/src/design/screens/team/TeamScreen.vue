@@ -137,6 +137,9 @@ async function out() {
             <h1>{{ team.name }}</h1>
             <p>{{ team.description }}</p>
           </div>
+          <RouterLink class="b wt" :to="`/teams/${id}/manage`" data-action="manage"
+            >팀 관리</RouterLink
+          >
           <RouterLink
             v-if="projects.length"
             class="b wt big"

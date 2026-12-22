@@ -343,6 +343,14 @@ onBeforeUnmount(() => (alive = false))
           </ol>
         </section>
       </template>
+      <div class="r" style="justify-content: flex-end">
+        <RouterLink
+          class="lk"
+          :to="`/projects/${$route.params.id}/interview/manage?tab=cover-letter`"
+          data-action="manage"
+          >지난 기록 관리</RouterLink
+        >
+      </div>
     </div>
   </DcShell>
 </template>

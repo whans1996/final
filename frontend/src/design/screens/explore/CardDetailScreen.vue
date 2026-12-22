@@ -10,6 +10,12 @@ import { categoryLabel } from '@/utils/conceptCategories'
 import { availableLevels, initialLevel, levelContent } from '@/utils/conceptLevels'
 import { levelLabel } from '@/components/team/teamLabels'
 import MarkdownBody from '@/components/concept/MarkdownBody.vue'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
+import ConceptNoteSection from '@/components/concept/ConceptNoteSection.vue'
+import ConceptReviews from '@/components/concept/ConceptReviews.vue'
+import MyQuestionsPanel from '@/components/concept/MyQuestionsPanel.vue'
+import SelfExplainPanel from '@/components/concept/SelfExplainPanel.vue'
+import ReviewPlanAddButton from '@/components/reviewplan/ReviewPlanAddButton.vue'
 import { monthDay } from '../review/dates'
 import DcShell from '../../chrome/DcShell.vue'
 import DcSeg from '../../chrome/DcSeg.vue'
@@ -217,6 +223,23 @@ const checkResult = computed(() => {
             </section>
           </div>
         </div>
+        <section v-if="auth.user" class="w legacy">
+          <BaseDisclosure label="복습 날짜·내 메모·내 질문·직접 설명">
+            <div class="flex flex-col gap-6">
+              <ReviewPlanAddButton
+                :key="`plan-${id}`"
+                :concept-id="id"
+                :my-learning="card.myLearning ?? null"
+              />
+              <ConceptNoteSection :key="`note-${id}`" :concept-id="id" />
+              <MyQuestionsPanel :key="`mine-${id}`" :concept-id="id" />
+              <SelfExplainPanel :key="`self-${id}`" :concept-id="id" />
+            </div>
+          </BaseDisclosure>
+        </section>
+        <section class="w legacy">
+          <ConceptReviews :key="`review-${id}`" :concept-id="id" />
+        </section>
       </template>
     </div>
     <p v-if="toast" role="status" class="drop tst">{{ toast }}</p>

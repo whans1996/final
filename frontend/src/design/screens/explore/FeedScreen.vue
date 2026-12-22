@@ -32,10 +32,24 @@ async function load() {
   try {
     const result = await fetchFeed()
     items.value = result.items.filter((i) => isKnownFeedType(i.type))
+    page.value = 1
+    hasMore.value = result.total > result.size
   } catch (e) {
     failed.value = errorMessage(e)
   } finally {
     loading.value = false
+  }
+}
+const page = ref(1)
+const hasMore = ref(false)
+async function more() {
+  try {
+    const result = await fetchFeed(page.value + 1)
+    page.value += 1
+    items.value = [...items.value, ...result.items.filter((i) => isKnownFeedType(i.type))]
+    hasMore.value = result.total > result.page * result.size
+  } catch (e) {
+    failed.value = errorMessage(e)
   }
 }
 async function find() {
@@ -109,6 +123,9 @@ async function toggle(user) {
               </RouterLink>
             </li>
           </ul>
+          <button v-if="hasMore" type="button" class="b" data-action="more-feed" @click="more">
+            더 보기
+          </button>
           <p v-if="!loading && !items.length" style="padding: 24px 0">
             팔로우한 사람의 소식이 여기에 모여요. 사람 찾기에서 시작해 보세요.
           </p>

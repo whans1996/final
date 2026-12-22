@@ -340,7 +340,7 @@ describe('CoachMark·CoachHost (FR-1b 말풍선 도움말)', () => {
       coachSeen: core,
     }))
     expect(bubble().dataset.coachBubble).toBe('map-room')
-    expect(bubble().textContent).toContain('지도 방')
+    expect(bubble().textContent).toContain('지도')
     // 뜨자마자 본 것으로 남긴다
     expect(onboardingApi.saveOnboarding).toHaveBeenCalledWith({ coachSeen: ['map-room'] })
     await click('coach-close')

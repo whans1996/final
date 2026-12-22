@@ -116,7 +116,7 @@ async function load() {
 watch(
   [teamId, days, projectId],
   ([id], [oldId] = []) => {
-    if (route.name !== 'team-status') return
+    if (!['team-status', 'team-status-manage'].includes(route.name)) return
     if (id !== oldId) {
       data.value = null
       questionDraft.value = draftFromQuery()

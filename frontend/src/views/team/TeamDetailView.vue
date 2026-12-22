@@ -109,7 +109,7 @@ const summaryLine = computed(() => {
 watch(
   () => route.params.id,
   (id) => {
-    if (route.name !== 'team-detail') return
+    if (!['team-detail', 'team-manage'].includes(route.name)) return
     generation++
     busy.value = false
     editing.value = false

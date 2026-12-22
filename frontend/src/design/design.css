@@ -1,5 +1,6 @@
 /* UX-16 시안(12-23) 공통 모양. 시안 파일의 <style>을 그대로 옮기고 .wc 안에만 걸리게 했다.
-   요소 선택자는 :where(.wc)로 낮춰 시안처럼 클래스 규칙이 이긴다. */
+   요소 선택자는 :where(.wc)로 낮춰 시안처럼 클래스 규칙이 이긴다.
+   .legacy 안(옛 화면·부품)은 Tailwind 모양을 그대로 쓰므로 요소 규칙을 걸지 않는다. */
 @import '@fontsource-variable/noto-sans-kr';
 
 .wc {
@@ -15,29 +16,29 @@
   box-sizing: border-box;
   font-variant-ligatures: none;
 }
-:where(.wc) button {
+:where(.wc) button:where(:not(.legacy *)) {
   font: inherit;
   color: inherit;
   cursor: pointer;
   letter-spacing: inherit;
 }
-:where(.wc) a:where(:not(.no-underline)) {
+:where(.wc) a:where(:not(.no-underline, .legacy *)) {
   color: #10262e;
   text-decoration: underline;
 }
-:where(.wc) a:where(:not(.no-underline)):hover {
+:where(.wc) a:where(:not(.no-underline, .legacy *)):hover {
   color: #1f46f0;
 }
-:where(.wc) svg {
+:where(.wc) svg:where(:not(.legacy *)) {
   display: inline;
   vertical-align: baseline;
 }
-:where(.wc) :is(h1, h2, h3, p, ul, ol, pre, dl, dd, fieldset) {
+:where(.wc) :is(h1, h2, h3, p, ul, ol, pre, dl, dd, fieldset):where(:not(.legacy *)) {
   margin: 0;
   padding: 0;
   border: 0;
 }
-:where(.wc) :is(ul, ol) {
+:where(.wc) :is(ul, ol):where(:not(.legacy *)) {
   list-style: none;
 }
 .wc :is(button, a, input, textarea, select, [tabindex]):focus-visible {
@@ -47,20 +48,20 @@
 .wc ::selection {
   background: #ffc9b0;
 }
-.wc h1 {
+.wc h1:where(:not(.legacy *)) {
   font-size: clamp(30px, 3.3vw, 48px);
   font-weight: 900;
   letter-spacing: -0.045em;
   line-height: 1.2;
   text-wrap: balance;
 }
-.wc h2 {
+.wc h2:where(:not(.legacy *)) {
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.3;
 }
-.wc h3 {
+.wc h3:where(:not(.legacy *)) {
   font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.02em;

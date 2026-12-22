@@ -229,7 +229,9 @@ onBeforeUnmount(() => {
                 "
               >
                 <p style="font-size: 20px; font-weight: 800; color: #1f46f0">{{ concept.name }}</p>
-                <h1 style="font-size: clamp(28px, 3.4vw, 50px)">{{ question }}</h1>
+                <h1 data-coach="review-today" style="font-size: clamp(28px, 3.4vw, 50px)">
+                  {{ question }}
+                </h1>
                 <p class="mono" style="overflow-wrap: anywhere">{{ where }}</p>
               </section>
               <section

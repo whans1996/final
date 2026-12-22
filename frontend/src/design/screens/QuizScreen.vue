@@ -403,6 +403,11 @@ async function report() {
           <RouterLink class="b wt big" to="/interview">면접 질문에 답해 보기</RouterLink>
         </div>
       </div>
+      <div v-if="quiz" class="r" style="justify-content: flex-end">
+        <RouterLink class="lk" :to="`/analyses/${analysisId}/tools?view=quiz`" data-action="manage"
+          >풀이 기록·문제 관리</RouterLink
+        >
+      </div>
     </div>
     <p v-if="toast" role="status" class="drop tst">{{ toast }}</p>
   </DcShell>

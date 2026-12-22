@@ -1,6 +1,6 @@
 <template>
   <DcShell current="today">
-    <div class="pg">
+    <div class="pg" :data-coach-ready="d.state ? undefined : ''">
       <p v-if="d.state" class="mu" role="status">{{ d.state }}</p>
       <template v-if="d.first"
         ><div class="r">
@@ -47,6 +47,7 @@
           ></span
           ><template v-for="(k, kIndex) in d.steps" :key="kIndex"
             ><li
+              :data-coach="['analyze-start', 'map', 'first-flow', undefined, 'today-path'][kIndex]"
               style="
                 position: relative;
                 display: flex;
@@ -113,7 +114,7 @@
             <strong style="font-size: 24px; font-weight: 900">{{ d.streak }}일 연속</strong
             ><br /><span class="s mu">이번 달 휴식권 {{ d.freezes }}일</span>
           </p>
-          <RouterLink class="b wt big" :to="L['Analyze']"
+          <RouterLink class="b wt big" :to="L['Analyze']" data-coach="analyze-start"
             ><svg
               aria-hidden="true"
               width="22"
@@ -151,7 +152,7 @@
             "
           >
             <template v-if="d.nx"
-              ><div>
+              ><div data-coach="today-path">
                 <h2>이어서 하기</h2>
                 <p
                   style="
@@ -387,6 +388,11 @@
           >
         </section></template
       >
+      <div class="r" style="justify-content: flex-end">
+        <RouterLink class="b wt" to="/dashboard/more" data-action="manage"
+          >학습 기록 더 보기</RouterLink
+        >
+      </div>
     </div>
   </DcShell>
 </template>

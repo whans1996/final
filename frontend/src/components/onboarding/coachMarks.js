@@ -11,7 +11,7 @@ export const CORE_COACHES = [
   {
     key: 'map',
     title: '지도',
-    text: '분석이 끝나면 지도 방에서 파일과 계층이 어떻게 이어지는지 먼저 봐요.',
+    text: '분석이 끝나면 지도에서 파일과 계층이 어떻게 이어지는지 먼저 봐요.',
   },
   {
     key: 'first-flow',
@@ -36,20 +36,20 @@ export const OFF_KEY = 'off'
  */
 export const SCREEN_COACHES = {
   'map-room': {
-    title: '지도 방',
+    title: '지도',
     text: '계층(화면·API·서비스·DB)을 눌러 파일을 펼치고, 노드를 누르면 코드로 가요.',
   },
   'learn-room': {
-    title: '배우기 방',
+    title: '배우기',
     text: '추천 순서대로 기능을 따라가요. 순서는 자유롭게 바꿔도 돼요.',
   },
   'talk-room': {
-    title: '말하기 방',
+    title: '면접 질문',
     text: '내 코드로 만든 면접 질문에 답하고, 근거 코드와 맞춰 봐요.',
   },
   'review-today': {
     title: '오늘 복습',
-    text: '기억나는 만큼 4버튼으로 답하면 다음 복습 날이 정해져요.',
+    text: '기억나는지 버튼으로 답하면 다음 복습 날이 정해져요.',
   },
   'concept-cards': {
     title: '개념 카드',

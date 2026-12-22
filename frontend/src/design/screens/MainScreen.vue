@@ -67,6 +67,7 @@
         >
         <nav
           aria-label="보기"
+          :data-coach="d.inMap ? 'map-room' : 'learn-room'"
           style="
             display: flex;
             gap: 2px;
@@ -1492,6 +1493,7 @@ import { addReviewPlan, fetchReviewPlans } from '@/api/reviewPlans'
 import { askConfirm } from '@/composables/useConfirmDialog'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { useAuthStore } from '@/stores/auth'
+import { markMapSeen } from '@/utils/firstJourney'
 import { LEVELS } from '@/utils/authValidation'
 import { curlAt } from '../chrome/curl'
 import { useCurls } from '../chrome/useCurls'
@@ -2929,4 +2931,12 @@ function grab(event) {
 }
 
 const d = computed(() => ({ ...view(), app: dc.app() }))
+// 첫 여정 "지도 보기"는 서버 기록이 없어 이 브라우저에 남긴다 (FR-1g)
+watch(
+  () => (z.mode === 'map' && data.analysis?.mine ? (auth.user?.id ?? null) : null),
+  (userId) => {
+    if (userId) markMapSeen(userId)
+  },
+  { immediate: true },
+)
 </script>

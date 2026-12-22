@@ -168,6 +168,12 @@ async function send() {
     <div class="pg">
       <div class="r">
         <h1 class="g">팀 현황</h1>
+        <RouterLink
+          class="b wt"
+          :to="`/teams/${$route.params.id}/status/manage`"
+          data-action="manage"
+          >자세히·질문 관리</RouterLink
+        >
         <DcSeg
           label="팀 현황 보기"
           :options="[

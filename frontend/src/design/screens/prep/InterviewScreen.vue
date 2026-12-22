@@ -256,7 +256,9 @@ onBeforeUnmount(() => (alive = false))
           </li>
         </ol>
         <template v-else>
-          <h1 style="color: #1f46f0; font-size: clamp(30px, 3.8vw, 54px)">{{ title }}</h1>
+          <h1 data-coach="talk-room" style="color: #1f46f0; font-size: clamp(30px, 3.8vw, 54px)">
+            {{ title }}
+          </h1>
           <div
             class="cols"
             style="
@@ -374,6 +376,14 @@ onBeforeUnmount(() => (alive = false))
           </div>
         </template>
       </template>
+      <div class="r" style="justify-content: flex-end">
+        <RouterLink
+          class="lk"
+          :to="`/projects/${$route.params.id}/interview/manage`"
+          data-action="manage"
+          >지난 기록 관리</RouterLink
+        >
+      </div>
     </div>
     <p v-if="toast" role="status" class="drop tst">{{ toast }}</p>
   </DcShell>

@@ -185,6 +185,14 @@ onBeforeUnmount(() => (alive = false))
           </section>
         </template>
       </template>
+      <div class="r" style="justify-content: flex-end">
+        <RouterLink
+          class="lk"
+          :to="`/projects/${$route.params.id}/interview/manage?tab=pitch`"
+          data-action="manage"
+          >지난 기록 관리</RouterLink
+        >
+      </div>
     </div>
     <p v-if="toast" role="status" class="drop tst">{{ toast }}</p>
   </DcShell>

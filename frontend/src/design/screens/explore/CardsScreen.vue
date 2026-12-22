@@ -111,7 +111,7 @@ fetchConceptTracks()
   <DcShell current="projects" tab="개념 카드">
     <div class="pg">
       <div class="r">
-        <h1>개념 카드</h1>
+        <h1 data-coach="concept-cards">개념 카드</h1>
         <DcSeg
           v-if="auth.user"
           label="보기 바꾸기"

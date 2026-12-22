@@ -1,4 +1,6 @@
 <script setup>
+import { RouterLink } from 'vue-router'
+import { useCoachRestart } from '@/components/onboarding/useCoachRestart'
 // 시안(12-23) Settings: 설정. 비밀번호·알림·로그아웃·탈퇴는 아래 접힌 칸에 둔다
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -110,6 +112,7 @@ async function leave() {
   auth.clear()
   router.push({ name: 'home' })
 }
+const restartCoach = useCoachRestart()
 </script>
 
 <template>
@@ -167,6 +170,13 @@ async function leave() {
           <button class="b or big" :disabled="busy">저장하기</button>
         </div>
       </form>
+      <section class="w r">
+        <h2 class="g">목표·동작·도움말</h2>
+        <RouterLink class="b" to="/me/settings/manage" data-action="manage">자세한 설정</RouterLink>
+        <button type="button" class="b" data-action="coach-restart" @click="restartCoach">
+          도움말 다시 보기
+        </button>
+      </section>
       <details class="w">
         <summary style="font-weight: 800; font-size: 19px; cursor: pointer">
           비밀번호 · 알림 · 로그아웃 · 탈퇴
