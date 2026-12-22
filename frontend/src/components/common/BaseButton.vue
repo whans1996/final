@@ -21,15 +21,15 @@ const props = defineProps({
 
 const emit = defineEmits(['click'])
 
-// UX-9 왜이코드 길: 주 버튼은 노란 스티커 알약(잉크 테두리·밀린 그림자, 누르면 꾹), 보조는 흰 알약 + 잉크 선
+// UX-16 노선도 테마: 테두리·그림자 없는 알약. 주 버튼은 주황(다음 행동), 보조는 옅은 청록
 const VARIANTS = {
-  primary:
-    'border-2 border-ink bg-yel text-on-yel shadow-sticker active:translate-x-[3px] active:translate-y-[3px] active:shadow-none',
-  secondary: 'border-[1.5px] border-ink bg-surface text-text hover:bg-primary-soft',
+  primary: 'border-2 border-transparent bg-yel text-on-yel hover:brightness-95',
+  secondary: 'border-[1.5px] border-transparent bg-primary-soft text-text hover:brightness-95',
   ghost: 'bg-transparent text-text hover:bg-text/5',
-  danger: 'border-2 border-ink bg-danger text-on-solid hover:bg-danger/90',
+  danger: 'border-2 border-transparent bg-danger text-on-solid hover:bg-danger/90',
   // UX-1 (AU-1 AC54·AC63): 되돌릴 수 없지만 자주 누르지 않는 동작(관리자 삭제·팀 떠나기)은 빨간 외곽선. 꽉 찬 빨강은 확인 창의 마지막 버튼에만
-  'danger-outline': 'border-[1.5px] border-danger bg-surface text-danger hover:bg-danger-soft',
+  'danger-outline':
+    'border-[1.5px] border-transparent bg-danger-soft text-danger hover:brightness-95',
 }
 
 // UC-9 U8: 640px 미만(터치)에서는 누르는 높이 44px

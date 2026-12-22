@@ -9,9 +9,8 @@ const fonts = OSS_LICENSES.filter((item) => item.group === 'font')
 
 // 패키지 → [글꼴 이름, 저장소 주소]
 const EXPECTED = {
-  // UX-9 (12-21): 본문 Pretendard·포인트 Jua로 바꿨다
+  // UX-9 (12-21): 본문 Pretendard로 바꿨다 (UX-16에서 장식 글꼴 Jua를 뺐다)
   pretendard: ['Pretendard', 'https://github.com/orioncactus/pretendard'],
-  '@fontsource/jua': ['Jua', 'https://fonts.google.com/specimen/Jua'],
   '@fontsource/jetbrains-mono': ['JetBrains Mono', 'https://github.com/JetBrains/JetBrainsMono'],
 }
 

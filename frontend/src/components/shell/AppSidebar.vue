@@ -45,7 +45,7 @@ const tooltipClass = computed(() =>
     id="app-sidebar"
     :data-collapsed="collapsed ? 'true' : 'false'"
     :class="[
-      'sticky top-14 z-20 hidden h-[calc(100dvh-3.5rem)] w-16 shrink-0 flex-col border-r border-border bg-bg sm:flex',
+      'sticky top-14 z-20 hidden h-[calc(100dvh-3.5rem)] w-16 shrink-0 flex-col border-r border-border bg-surface sm:flex',
       collapsed ? '' : 'lg:w-56',
     ]"
   >
@@ -84,8 +84,8 @@ const tooltipClass = computed(() =>
               :title="item.label"
               :aria-current="item.to === activeTo ? 'page' : undefined"
               :class="[
-                'group relative flex h-10 items-center gap-2.5 rounded-full border-[1.5px] border-transparent px-3 text-sm text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[current=page]:border-ink aria-[current=page]:shadow-sticker',
-                item.to === activeTo ? 'bg-yel font-bold text-on-yel' : '',
+                'group relative flex h-10 items-center gap-2.5 rounded-sm border-[1.5px] border-transparent px-3 text-sm text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                item.to === activeTo ? 'bg-way-soft font-bold' : '',
                 collapsed ? 'justify-center' : 'justify-center lg:justify-start',
               ]"
             >

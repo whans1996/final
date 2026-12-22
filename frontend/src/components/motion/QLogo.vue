@@ -43,7 +43,7 @@ const a11y = computed(() =>
     :viewBox="`0 0 ${VIEW_W} ${VIEW_H}`"
     :width="width"
     :height="size"
-    class="shrink-0"
+    class="q-logo shrink-0"
     :class="colorClass"
     focusable="false"
     v-bind="a11y"

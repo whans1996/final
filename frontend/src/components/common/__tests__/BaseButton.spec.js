@@ -24,10 +24,10 @@ describe('BaseButton (F-29a AC7)', () => {
 
   it.each([
     ['primary', 'bg-yel'],
-    ['secondary', 'border-ink'],
+    ['secondary', 'bg-primary-soft'],
     ['ghost', 'bg-transparent'],
     ['danger', 'bg-danger'],
-    ['danger-outline', 'border-danger'], // UX-1 (AU-1 AC54·AC63)
+    ['danger-outline', 'bg-danger-soft'], // UX-1 (AU-1 AC54·AC63)
   ])('AC7 variant %s이면 %s 클래스가 붙는다', (variant, cls) => {
     const button = mountButton({ variant }).find('button')
     expect(button.attributes('data-variant')).toBe(variant)
@@ -77,7 +77,7 @@ describe('BaseButton (F-29a AC7)', () => {
     const link = wrapper.findComponent(RouterLinkStub)
     expect(link.exists()).toBe(true)
     expect(link.props('to')).toBe('/concepts')
-    expect(link.classes()).toContain('border-ink')
+    expect(link.classes()).toContain('bg-primary-soft')
     expect(wrapper.find('button').exists()).toBe(false)
   })
 

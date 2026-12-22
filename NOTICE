@@ -3,7 +3,6 @@
 이 저장소의 빌드 결과물에는 아래 글꼴이 포함된다 (npm 패키지에서 가져와 Vite가 dist/assets로 복사, F-29a·NU-1a).
 
 - Pretendard (npm `pretendard`) — Copyright 2021 Kil Hyung-jin, with Reserved Font Name Pretendard. SIL Open Font License 1.1 (OFL-1.1). https://github.com/orioncactus/pretendard
-- Jua (npm `@fontsource/jua`) — Copyright 2016 Woowahan Brothers. SIL Open Font License 1.1 (OFL-1.1). https://fonts.google.com/specimen/Jua
 - JetBrains Mono (npm `@fontsource/jetbrains-mono`) — Copyright 2020 The JetBrains Mono Project Authors. SIL Open Font License 1.1 (OFL-1.1). https://github.com/JetBrains/JetBrainsMono
 
 그 밖의 오픈소스 의존성(MIT·ISC·Apache-2.0 등)의 이름·라이선스·주소는 앱의 `/licenses` "사용한 소프트웨어·글꼴" 절(`frontend/src/content/ossLicenses.js`)에 있다.

@@ -186,7 +186,7 @@ function cardStyle(i) {
       </h1>
       <p class="m-0 mt-6 max-w-[34em] text-lg break-keep text-text-muted">
         <b class="font-semibold text-text" data-role="tagline">{{ TAGLINE }}</b><br />
-        길잡이랑 한 걸음씩 따라가요.
+        한 걸음씩 따라가요.
       </p>
       <div class="mt-9 flex flex-col gap-3 sm:flex-row">
         <BaseButton :to="SIGNUP_TO" data-action="hero-signup">내 코드 길 찾으러 가기</BaseButton>

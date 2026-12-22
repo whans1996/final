@@ -4,7 +4,7 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 
 // F-29a AC10: 배지 tone, 카드 슬롯·interactive. 다크는 토큰(.dark의 --vn-*)이 바꾸므로 클래스는 같다.
-// UX-9 왜이코드 길: 둥근 파스텔 이름표(Jua). 상태는 파스텔 바탕 + 잉크 선 + 글자, danger만 빨간 글자
+// UX-16 노선도 테마: 테두리 없는 둥근 이름표. 상태는 옅은 바탕 + 글자, danger만 빨간 글자
 describe('BaseBadge (F-29a AC10, UX-9 둥근 이름표)', () => {
   it.each([
     ['neutral', 'text-text', 'bg-primary-soft'],

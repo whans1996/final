@@ -1120,7 +1120,7 @@ describe('AnalysisRequestView 물음길 (NU-1e AC-E6)', () => {
     expect(junior.querySelector('b').textContent).toBe('주니어')
     expect(junior.querySelector('small').textContent.trim()).not.toBe('')
     // 고른 카드는 checked로 모양이 바뀐다 (has-[:checked])
-    expect(junior.className).toContain('has-[:checked]:border-evidence')
+    expect(junior.className).toContain('has-[:checked]:border-way')
   })
 
   it('NU1e AC-E6 오른쪽 열에 "요청 전에 확인" 목록과 "분석할 수 있는 코드"를 두고, 버튼은 그 목록을 가리킨다 (NU-3 AC25: 좁으면 목록이 버튼 바로 위)', async () => {

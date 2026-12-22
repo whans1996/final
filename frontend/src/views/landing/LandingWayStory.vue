@@ -118,7 +118,7 @@ const STATS = [
   color: var(--vn-text-muted);
 }
 .word.way .big {
-  font-family: Jua, 'Pretendard Variable', sans-serif;
+  font-family: 'Pretendard Variable', Pretendard, sans-serif;
   font-size: clamp(120px, 17vw, 280px);
   letter-spacing: -0.04em;
 }

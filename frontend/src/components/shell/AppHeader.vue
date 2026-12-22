@@ -39,7 +39,7 @@ const iconButton =
 </script>
 
 <template>
-  <header class="sticky top-0 z-30 border-b border-border bg-bg/90 backdrop-blur">
+  <header class="sticky top-0 z-30 border-b border-border bg-surface">
     <div class="flex h-14 items-center gap-2 px-3 sm:gap-4 sm:px-4">
       <slot name="menu-button" />
       <!-- NU-1c AC-C1 로고 묶음 (Q-Rules 06): 로고 + "왜이코드"(18px·900) + "WayCode"(13px, 640 이상).

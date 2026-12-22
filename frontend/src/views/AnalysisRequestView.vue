@@ -403,7 +403,7 @@ const inputClass =
   'h-10 w-full rounded-sm border border-border bg-surface px-3 font-normal text-text aria-[invalid=true]:border-danger read-only:bg-bg read-only:text-text-muted focus-visible:outline-2 focus-visible:outline-primary'
 // 고르는 카드 (보드 q-opt): 고르면 파란 선·연한 바탕·아래 3px 밑줄, 키보드 포커스는 카드 바깥 링
 const choiceClass =
-  'flex min-h-14 cursor-pointer items-start gap-2.5 rounded-md border-[1.5px] border-border bg-surface px-4 py-3.5 has-[:checked]:border-evidence has-[:checked]:bg-primary-soft has-[:checked]:shadow-[inset_0_-3px_0_var(--color-evidence)] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50'
+  'flex min-h-14 cursor-pointer items-start gap-2.5 rounded-md border-[1.5px] border-border bg-surface px-4 py-3.5 has-[:checked]:border-way has-[:checked]:bg-way-soft has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50'
 const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
 </script>
 

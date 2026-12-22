@@ -12,15 +12,15 @@ const props = defineProps({
   },
 })
 
-// UX-9 왜이코드 길: 둥근 이름표(Jua). 상태는 파스텔 바탕 + 잉크 선 + 글자 (색만으로 말하지 않게 글자는 그대로)
+// UX-16 노선도 테마: 테두리 없는 둥근 이름표. 상태는 옅은 바탕 + 글자 (색만으로 말하지 않게 글자는 그대로)
 const TONES = {
-  neutral: 'text-text bg-primary-soft border-border',
-  primary: 'text-on-yel bg-yel border-ink',
-  success: 'text-on-yel bg-mint border-ink',
-  warning: 'text-on-yel bg-peach border-ink',
-  info: 'text-on-yel bg-sky border-ink',
-  danger: 'text-danger bg-danger-soft border-danger',
-  highlight: 'text-on-highlight bg-highlight border-ink',
+  neutral: 'text-text bg-primary-soft border-transparent',
+  primary: 'text-on-yel bg-yel border-transparent',
+  success: 'text-on-yel bg-mint border-transparent',
+  warning: 'text-on-yel bg-peach border-transparent',
+  info: 'text-on-yel bg-sky border-transparent',
+  danger: 'text-danger bg-danger-soft border-transparent',
+  highlight: 'text-on-highlight bg-highlight border-transparent',
 }
 
 const toneClass = computed(() => TONES[props.tone])

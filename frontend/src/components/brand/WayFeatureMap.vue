@@ -88,8 +88,7 @@ const linkTo = (to, key) => {
   >
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <span
-          class="inline-block rounded-full border-2 border-ink bg-yel px-3 py-0.5 font-cute text-xs text-on-yel"
+        <span class="inline-block rounded-full bg-yel px-3 py-0.5 font-cute text-xs text-on-yel"
           >ONE WAY</span
         >
         <h2 id="way-feature-map-title" class="m-0 mt-3 text-xl font-semibold tracking-[-0.03em]">
@@ -112,14 +111,14 @@ const linkTo = (to, key) => {
           :class="
             tone === 'night'
               ? 'border-night-line bg-night-2 text-night-text hover:border-yel'
-              : 'border-ink bg-bg text-text hover:bg-primary-soft'
+              : 'border-transparent bg-bg text-text hover:bg-primary-soft'
           "
           :data-station="s.key"
           :data-coach="coachOf(s.key)"
         >
           <span class="row-span-2 flex items-center justify-between gap-3">
             <span
-              class="grid size-9 place-items-center rounded-full border-2 border-ink bg-yel text-on-yel"
+              class="grid size-9 place-items-center rounded-full bg-yel text-on-yel"
               aria-hidden="true"
               ><component :is="s.icon" class="size-4"
             /></span>
@@ -152,7 +151,7 @@ const linkTo = (to, key) => {
         :class="
           tone === 'night'
             ? 'border-night-line text-night-text hover:border-yel'
-            : 'border-ink bg-surface text-text hover:bg-primary-soft'
+            : 'border-transparent bg-primary-soft text-text hover:bg-way-soft'
         "
         :data-tool="t.key"
         :data-coach="coachOf(t.key)"

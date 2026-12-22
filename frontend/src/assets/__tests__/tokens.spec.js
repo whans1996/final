@@ -22,33 +22,32 @@ const dark = varsIn('.dark')
 const aliases = varsIn(':root,\n.dark')
 const theme = varsIn('@theme inline')
 
-// 토큰 이름 → [라이트, 다크] (NU-1 spec 5.2절 표. "NU-1a에서 정함" 값은 대비 검사를 통과하게 정해 표에 적었다)
+// 토큰 이름 → [라이트, 다크] (12-23 UX-16 노선도 테마. 정본은 main.css와 docs/specs/UX-16-retro-ui.md AC18)
 const PALETTE = {
-  // UX-16 (12-22) 레트로·차분한 크림 값. 정본은 main.css와 docs/specs/UX-16-retro-ui.md
-  primary: ['#22211f', '#f2cc5c'],
-  'primary-pressed': ['#000000', '#f7dc8a'],
-  'primary-soft': ['#f2efe8', '#2b271b'],
-  accent: ['#bd6b45', '#d98a64'],
-  'path-glow': ['#dba98c', '#e8b597'],
-  highlight: ['#f2cc5c', '#3a3216'],
-  'on-highlight': ['#22211f', '#f7dc8a'],
-  'highlight-line': ['#faf1cf', 'rgb(242 204 92 / 0.22)'],
-  bg: ['#faf8f4', '#12110f'],
-  surface: ['#ffffff', '#1b1a17'],
-  'surface-raised': ['#ffffff', '#22201c'],
-  text: ['#22211f', '#f4f1ea'],
-  'text-muted': ['#4f4b43', '#aaa395'],
-  border: ['#e6e1d6', '#302d27'],
-  'border-input': ['#3a3833', '#6f6a5e'],
-  'code-bg': ['#f3f0e9', '#24221d'],
-  'code-text': ['#22211f', '#f4f1ea'],
-  'on-solid': ['#ffffff', '#1f1d2b'],
+  primary: ['#10262e', '#e9f0f1'],
+  'primary-pressed': ['#061418', '#ffffff'],
+  'primary-soft': ['#dfe8e7', '#1d3740'],
+  accent: ['#ff5c1a', '#ff7a45'],
+  'path-glow': ['#ffc9b0', '#ffb391'],
+  highlight: ['#ffd9c7', '#4a2a1c'],
+  'on-highlight': ['#10262e', '#ffd9c7'],
+  'highlight-line': ['#ffe9de', 'rgb(255 122 69 / 0.22)'],
+  bg: ['#edf2f1', '#0b1a1f'],
+  surface: ['#ffffff', '#10262e'],
+  'surface-raised': ['#ffffff', '#17343e'],
+  text: ['#10262e', '#e9f0f1'],
+  'text-muted': ['#4c6470', '#a9bcc3'],
+  border: ['#dbe5e4', '#24424d'],
+  'border-input': ['#8fa5ad', '#5b7a86'],
+  'code-bg': ['#e4ecea', '#17343e'],
+  'code-text': ['#10262e', '#e9f0f1'],
+  'on-solid': ['#ffffff', '#10262e'],
   success: ['#1b7a50', '#5fd39a'],
-  'success-soft': ['#ddf6ea', '#12291f'],
+  'success-soft': ['#ddf3e8', '#12291f'],
   warning: ['#8a5300', '#f2b65c'],
-  'warning-soft': ['#f2efe8', '#2f2513'],
-  info: ['#245a9e', '#9cc4ff'],
-  'info-soft': ['#e4efff', '#152338'],
+  'warning-soft': ['#ffebd9', '#2f2513'],
+  info: ['#1f46f0', '#9cb2ff'],
+  'info-soft': ['#dce4ff', '#16224f'],
   danger: ['#c0335c', '#ff8fab'],
   'danger-soft': ['#ffe3ea', '#3a1a24'],
 }
@@ -205,21 +204,19 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
     expect(css).toContain('@custom-variant dark (&:where(.dark, .dark *));')
   })
 
-  it('UX-16 레트로: 모서리는 각지고(라디오 제외 2px), 그림자는 흐림 없는 밀린 그림자다', () => {
+  it('UX-16 AC18 노선도 테마: 둥근 모서리이고 그림자는 떠 있는 창에만 있다', () => {
     expect(theme['--radius-*']).toBe('initial')
-    expect(css).toMatch(
-      /\*:not\(input\[type=.radio.\]\),\s*\*::before,\s*\*::after \{\s*border-radius: 2px !important;/,
-    )
+    expect(theme['--radius-sm']).toBe('14px')
+    expect(theme['--radius-md']).toBe('24px')
+    expect(css).not.toMatch(/border-radius: 2px !important/)
     expect(theme['--shadow-*']).toBe('initial')
-    expect(theme['--shadow-1']).toBe('var(--vn-shadow-1)')
-    expect(theme['--shadow-2']).toBe('var(--vn-shadow-2)')
-    expect(theme['--shadow-sticker']).toBe('var(--vn-shadow-sticker)')
-    expect(light['--vn-shadow-1']).toBe('4px 4px 0 var(--vn-shadow-ink)')
-    expect(light['--vn-shadow-2']).toBe('6px 6px 0 var(--vn-shadow-ink)')
-    expect(light['--vn-shadow-sticker']).toBe('4px 4px 0 var(--vn-shadow-ink)')
-    expect(light['--vn-shadow-ink']).toBe('#3a3833')
-    expect(dark['--vn-shadow-1']).toBe('4px 4px 0 var(--vn-shadow-ink)')
-    expect(dark['--vn-shadow-ink']).toBe('#000000')
+    for (const n of ['1', '2', 'sticker'])
+      expect(theme[`--shadow-${n}`]).toBe(`var(--vn-shadow-${n})`)
+    for (const vars of [light, dark]) {
+      expect(vars['--vn-shadow-1']).toBe('0 0 0 0 transparent')
+      expect(vars['--vn-shadow-sticker']).toBe('0 0 0 0 transparent')
+      expect(vars['--vn-shadow-2']).toMatch(/^0 18px 44px -14px/)
+    }
   })
 
   it('NU1a AC-A3 글자/바탕 쌍이 라이트·다크 모두 WCAG AA 4.5:1을 넘는다', () => {

@@ -1,5 +1,4 @@
 <script setup>
-import WayBuddy from '@/components/brand/WayBuddy.vue'
 // SC-02 로그인 (F-02). 성공하면 redirect 쿼리 또는 대시보드(F-16)로 이동한다.
 // 모양은 물음길 Q-Account 보드 (NU-1h AC-H2): 셸 없는 2단(route meta.layout 'bare'). 왼쪽 그림·오른쪽 폼.
 // 셸이 없으므로 "본문으로 건너뛰기"와 <main id="main">을 이 화면이 직접 단다 (랜딩과 같다).
@@ -92,24 +91,22 @@ const FOOT_LINK =
     >
       <div
         data-role="auth-art"
-        class="relative flex flex-col gap-4 overflow-hidden bg-night px-4 pt-8 pb-8 text-night-text sm:px-8 lg:gap-7 lg:pt-14 lg:pr-0 lg:pb-12 lg:pl-16"
+        class="relative flex flex-col gap-4 overflow-hidden bg-bg px-4 pt-8 pb-8 text-text sm:px-8 lg:gap-7 lg:pt-14 lg:pr-0 lg:pb-12 lg:pl-16"
       >
         <RouterLink
           to="/"
-          class="flex min-h-11 items-center gap-2.5 self-start rounded-sm text-night-text no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-yel"
+          class="flex min-h-11 items-center gap-2.5 self-start rounded-sm text-text no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-why"
         >
-          <QLogo :size="30" decorative color-class="text-yel" />
+          <QLogo :size="30" decorative color-class="text-evidence" />
           <span class="text-xl leading-none font-black tracking-[-0.02em]">왜이코드</span>
-          <span class="font-num text-xs font-medium text-night-muted">WayCode</span>
+          <span class="font-num text-xs font-medium text-text-muted">WayCode</span>
         </RouterLink>
         <p
-          class="relative z-10 -my-2 bg-night py-2 w-fit max-w-[12em] text-xl leading-tight font-black tracking-[-0.03em] break-keep lg:text-2xl"
+          class="w-fit max-w-[12em] text-xl leading-tight font-black tracking-[-0.03em] break-keep lg:text-2xl"
         >
-          AI가 쓴 내 코드,<br /><span class="text-yel">왜 이렇게 짰는지</span><br />말할 수 있게.
+          AI가 쓴 내 코드,<br /><span class="text-why">왜 이렇게 짰는지</span><br />말할 수 있게.
         </p>
-        <p
-          class="relative z-10 -my-2 bg-night py-2 hidden max-w-[32em] text-base break-keep text-night-muted lg:block"
-        >
+        <p class="hidden max-w-[32em] text-base break-keep text-text-muted lg:block">
           어제 멈춘 곳에서 이어 가요. 로그인하면 대시보드에 오늘 할 복습과 이어 볼 분석이 먼저
           보여요.
         </p>
@@ -124,7 +121,7 @@ const FOOT_LINK =
             view-box="0 0 780 470"
             :draw-ms="DRAW_MS"
             :stroke-width="10"
-            color-class="text-night-line"
+            color-class="text-why"
             class="absolute inset-0 size-full"
           />
           <svg viewBox="0 0 780 470" class="absolute inset-0 size-full overflow-visible">
@@ -142,14 +139,14 @@ const FOOT_LINK =
                 :cx="node.x"
                 cy="315"
                 r="12"
-                class="fill-surface stroke-evidence"
+                class="fill-surface stroke-way"
                 stroke-width="4"
               />
               <text
                 :x="node.x"
                 y="365"
                 text-anchor="middle"
-                class="fill-night-text text-base font-semibold"
+                class="fill-text text-base font-semibold"
               >
                 {{ node.label }}
               </text>
@@ -158,29 +155,11 @@ const FOOT_LINK =
               v-if="!reduced && entered"
               data-role="art-flow"
               r="9"
-              class="fill-path-glow"
+              class="fill-way"
               :style="flowStyle"
             />
           </svg>
         </div>
-        <!-- UX-9 왜이코드 길: 밤 바탕을 지나는 발자국 길과 길잡이 (장식) -->
-        <svg
-          class="pointer-events-none absolute inset-0 hidden size-full lg:block"
-          viewBox="0 0 600 700"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path
-            d="M40 650 C 200 600 120 420 300 380 S 520 220 560 60"
-            fill="none"
-            class="stroke-way"
-            stroke-width="6"
-            stroke-linecap="round"
-            stroke-dasharray="1 16"
-          />
-        </svg>
-        <WayBuddy :size="112" walking class="absolute top-[46%] left-[46%] hidden lg:block" />
       </div>
 
       <div

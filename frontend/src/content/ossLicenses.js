@@ -40,12 +40,6 @@ export const OSS_LICENSES = [
     group: 'font',
   },
   {
-    name: '@fontsource/jua',
-    license: 'SIL Open Font License 1.1 (Jua, Copyright 2016 Woowahan Brothers)',
-    url: 'https://fonts.google.com/specimen/Jua',
-    group: 'font',
-  },
-  {
     name: '@fontsource/jetbrains-mono',
     license:
       'SIL Open Font License 1.1 (JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors)',

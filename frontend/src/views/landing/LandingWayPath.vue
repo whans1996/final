@@ -106,7 +106,7 @@ onBeforeUnmount(() => {
   z-index: 40;
   pointer-events: none;
   color: var(--vn-text);
-  font-family: Jua, 'Pretendard Variable', sans-serif;
+  font-family: 'Pretendard Variable', Pretendard, sans-serif;
 }
 .track {
   position: absolute;
@@ -140,9 +140,8 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   padding: 8px 3px;
   font-size: 12px;
-  border: 2px solid var(--vn-line);
+  border-radius: 999px;
   background: var(--vn-surface);
-  box-shadow: 3px 3px 0 var(--vn-shadow-ink);
 }
 .stop.done {
   background: var(--vn-yel);
