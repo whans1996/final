@@ -74,6 +74,33 @@ MyBatis는 키 생성을 직접 하지 않고 JDBC 드라이버의 `getGenerated
 ## 위험
 - 오라클 같은 DB는 insert 구문 안에서 일관된 호출 형태로 키를 처리하므로, 키를 얻는 방식이 DB마다 다르다는 점을 매퍼를 옮길 때 다시 확인해야 한다.
 
+## diagram
+sequenceDiagram
+participant S as 서비스
+participant M as MyBatis 매핑 처리
+participant D as DB와 JDBC 드라이버
+S->>M: insert 호출 (파라미터 객체 전달)
+M->>D: #{} 값을 바인딩해 INSERT 실행
+D-->>M: AUTO_INCREMENT 등으로 키 생성
+M->>D: getGeneratedKeys로 키 읽기
+D-->>M: 새 키
+M-->>S: keyProperty 프로퍼티에 키를 채운 파라미터 객체
+
+## practice
+- 글을 저장한 직후 그 id로 연관 행을 이어서 넣어야 할 때 쓴다.
+- 키는 메서드 반환값이 아니라, 넘긴 파라미터 객체의 keyProperty 프로퍼티에서 꺼낸다.
+- PostgreSQL처럼 키 칼럼이 테이블의 첫 번째 칼럼이 아닌 DB는 `keyColumn`을 함께 적는다.
+- 자동 생성 키를 지원하지 않는 DB는 `<selectKey>`의 BEFORE·AFTER로 키를 구한다.
+- 어노테이션 매퍼에서는 `@Options(useGeneratedKeys = true, keyProperty = "id")`로 같은 설정을 한다.
+
+## interview
+- **Q. useGeneratedKeys는 어떻게 동작하나요?**
+  - INSERT 뒤 JDBC `getGeneratedKeys`로 DB가 만든 키를 읽어, keyProperty로 지정한 파라미터 객체 프로퍼티에 넣는다.
+- **Q. 생성된 키는 어디서 꺼내나요?**
+  - 메서드 반환값이 아니라 INSERT에 넘긴 파라미터 객체에서 꺼낸다. 키는 INSERT가 끝나야 생기므로 MyBatis가 그 객체에 써 넣는다.
+- **Q. 자동 생성 키가 없는 DB에서는 어떻게 하나요?**
+  - `<selectKey>`로 키를 구하는 SQL을 두고, order 속성으로 INSERT 전(BEFORE)이나 후(AFTER)에 실행할지 정한다.
+
 ## example
 
 ```java

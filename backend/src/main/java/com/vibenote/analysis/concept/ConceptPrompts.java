@@ -83,6 +83,11 @@ public final class ConceptPrompts {
                                 Comparator.comparing(
                                                 (Concept c) ->
                                                         c.getStatus() != ConceptStatus.PUBLISHED)
+                                        // K-4 AC5: 탐지한 스택 분류를 먼저, 공통 분류를 뒤에 (넘쳐도 스택 카드가 먼저 빠지지 않게)
+                                        .thenComparing(
+                                                (Concept c) ->
+                                                        ConceptCatalogFilter.ALWAYS.contains(
+                                                                c.getCategory()))
                                         .thenComparing(Concept::getId))
                         .toList();
         String catalog =

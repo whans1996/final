@@ -28,7 +28,9 @@ export const FLOW_STAGE_LABELS = {
  */
 export function journeyStep(journey) {
   if (!journey) return null
-  const step = JOURNEY_STEPS.find((s) => !journey[s.key]?.done)
+  // TR-1 AC5: 퀴즈 생성이 실패하고 다시 만들 횟수도 없으면 그 단계에 묶어 두지 않는다 (BE next와 같은 규칙)
+  const stuck = (s) => s.key === 'solve' && journey.solve?.failed && !journey.solve?.retryLeft
+  const step = JOURNEY_STEPS.find((s) => !journey[s.key]?.done && !stuck(s))
   return step ? { ...step } : { ...DONE_STEP }
 }
 
@@ -76,6 +78,12 @@ export function journeyAction(analysisId, next, _projectId = null) {
       }
     case 'QUIZ':
       return { label: '확인 퀴즈 풀기', to: roomLink(analysisId, 'LEARN', { tab: 'quiz' }) }
+    case 'QUIZ_FAILED':
+      // TR-1 AC5 (#559): 퀴즈가 끝난 것처럼 넘기지 않고, 퀴즈 탭의 실패 이유·다시 만들기로 보낸다
+      return {
+        label: '퀴즈를 만들지 못했어요 · 다시 만들기',
+        to: roomLink(analysisId, 'LEARN', { tab: 'quiz' }),
+      }
     case 'INTERVIEW':
       return {
         label: '면접 질문에 답해 보기',

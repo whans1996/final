@@ -77,6 +77,33 @@ MyBatis는 구문이 실행될 때까지 데이터 타입을 모르고, DB 메�
 - `@MappedTypes`는 javaType 속성이 함께 지정되면, `@MappedJdbcTypes`는 jdbcType 속성이 함께 지정되면 무시된다. 어노테이션만 믿고 XML 속성을 함께 쓰면 의도와 다른 핸들러가 고를 수 있다.
 - JDBC 타입 자동 검색은 어노테이션을 명시한 경우에만 된다. 전역 enum 기본 핸들러는 `defaultEnumTypeHandler` 설정(3.4.5부터)으로 바꿀 수 있으므로, 기존 데이터의 저장 형식과 맞는지 먼저 확인한다.
 
+## diagram
+sequenceDiagram
+participant M as MyBatis 매핑 처리
+participant H as 타입 핸들러
+participant J as JDBC 객체
+M->>H: 파라미터 자바 타입으로 핸들러 고르기
+H->>J: setNonNullParameter로 PreparedStatement에 값 넣기
+J-->>M: SQL 실행 후 ResultSet
+M->>H: 결과 매핑의 javaType으로 핸들러 고르기
+H->>J: getNullableResult로 칼럼 값 읽기
+H-->>M: 자바 객체로 바꾼 값
+
+## practice
+- MyBatis가 지원하지 않거나 비표준인 타입(예: JSON 문자열로 저장하는 객체)은 `BaseTypeHandler<T>`를 상속해 핸들러를 만든다.
+- enum을 이름 대신 순서 값으로 저장해야 하면 `EnumOrdinalTypeHandler`를 등록한다.
+- String·VARCHAR처럼 기존 타입에 전역 등록하면 그 타입을 쓰는 모든 매핑이 바뀌므로, 필요한 자리에만 `typeHandler` 속성으로 지정한다.
+- `@MappedJdbcTypes`를 붙인 핸들러가 결과 매핑에서 선택되지 않으면 `includeNullJdbcType=true`를 준다.
+- 전역 enum 기본 핸들러를 바꾸기 전에 기존 데이터의 저장 형식과 맞는지 확인한다.
+
+## interview
+- **Q. TypeHandler는 언제 쓰이나요?**
+  - PreparedStatement에 파라미터를 넣고 ResultSet에서 값을 꺼낼 때마다 자바 타입 변환을 맡는다. 지원하지 않는 타입은 직접 구현해 등록한다.
+- **Q. 전역 등록과 구문 단위 지정은 어떻게 고르나요?**
+  - 전역 등록은 그 자바 타입 전체에 적용되어 기존 핸들러를 덮어쓸 수 있다. 일부 자리만 다르게 저장해야 하면 result나 `#{}` 안에 typeHandler를 지정한다.
+- **Q. MyBatis는 DB 메타데이터를 보고 타입 핸들러를 고르나요?**
+  - 아니다. 구문이 실행될 때까지 데이터 타입을 모르므로, 파라미터와 결과에 알맞은 핸들러를 설정하는 쪽이 매핑해 주어야 한다.
+
 ## example
 
 ```java

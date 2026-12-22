@@ -16,10 +16,10 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  */
 @ConfigurationProperties("analysis.concept")
 public record ConceptExtractProperties(
-        @DefaultValue("9000") int catalogMaxChars,
+        @DefaultValue("15000") int catalogMaxChars,
         @DefaultValue("6000") int fileListMaxChars,
         @DefaultValue("3000") int maxFileChars,
-        @DefaultValue("27000") int maxChars,
+        @DefaultValue("33000") int maxChars,
         @DefaultValue("15") int maxLinks,
         @DefaultValue("5") int maxDrafts,
         @DefaultValue("2") int maxReruns) {}

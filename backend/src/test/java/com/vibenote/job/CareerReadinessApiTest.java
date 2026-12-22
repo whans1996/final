@@ -100,6 +100,30 @@ class CareerReadinessApiTest extends JobTestSupport {
         assertThat(ready).isGreaterThanOrEqualTo(2).isLessThan(total);
         assertThat(json).doesNotContain("자격 요건");
         assertThat((String) JsonPath.read(json, "$.company")).isEqualTo("왜이코드");
+        List<String> uncovered = JsonPath.read(json, "$.posting.uncovered");
+        assertThat(uncovered).isEmpty();
+    }
+
+    @Test
+    void TR1_AC4_카드가_없는_공고_기술은_따로_보이고_준비도_계산은_그대로다() throws Exception {
+        long me = createUser("cr9");
+        careerGoalService.put(
+                me,
+                new CareerGoalRequest(
+                        "BACKEND",
+                        null,
+                        "Spring Boot, Terraform, Kubernetes, Kafka 경험자. Spring 필수"));
+
+        String json = readiness(me);
+        List<String> uncovered = JsonPath.read(json, "$.posting.uncovered");
+        assertThat(uncovered).containsExactly("Terraform", "Kubernetes");
+        List<Map<String, Object>> keywords = JsonPath.read(json, "$.posting.keywords");
+        int total = JsonPath.read(json, "$.posting.total");
+        assertThat(total).isEqualTo(keywords.size());
+        assertThat(keywords.stream().map(k -> (String) k.get("keyword")).toList())
+                .doesNotContain("Terraform", "Kubernetes")
+                // K-4: Kafka는 1차 새 카드가 생겨 준비도 계산에 들어간다
+                .contains("Kafka");
     }
 
     @Test

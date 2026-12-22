@@ -75,4 +75,33 @@ class PostingKeywordsTest {
         }
         assertThat(PostingKeywords.extract(text.toString(), published)).hasSize(30);
     }
+
+    // ── TR-1 AC4: 사전에 있지만 공개 카드가 없는 기술은 말없이 빠지지 않고 따로 준다 ──
+
+    @Test
+    void TR1_AC4_카드가_없는_기술은_공고에_나온_순서로_따로_준다() {
+        Map<String, Long> published = cards("IoC 컨테이너와 빈");
+
+        assertThat(
+                        PostingKeywords.uncovered(
+                                "Kafka·쿠버네티스(k8s) 운영, Spring 필수, kafka 재언급", published))
+                .containsExactly("Kafka", "Kubernetes");
+    }
+
+    @Test
+    void TR1_AC4_영문은_단어_경계에서만_맞고_카드로_잡힌_말은_다시_주지_않는다() {
+        Map<String, Long> published = cards("IoC 컨테이너와 빈");
+
+        assertThat(PostingKeywords.uncovered("Gopher Gohan Kafkaesque pythonic", published))
+                .isEmpty();
+        assertThat(PostingKeywords.uncovered("", published)).isEmpty();
+        assertThat(PostingKeywords.uncovered(null, published)).isEmpty();
+    }
+
+    @Test
+    void TR1_AC4_별칭의_대표_카드가_공개되지_않았으면_카드가_없는_기술로_준다() {
+        assertThat(PostingKeywords.uncovered("Redis 캐시", cards("IoC 컨테이너와 빈")))
+                .containsExactly("Redis");
+        assertThat(PostingKeywords.uncovered("Redis 캐시", cards("Redis 캐시 저장소"))).isEmpty();
+    }
 }

@@ -316,6 +316,58 @@ class JourneyApiTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.solve.done").value(false));
     }
 
+    // ── TR-1 AC5 (#559): 퀴즈 생성이 실패해 문항이 0개면 풀기를 끝난 것으로 보이지 않는다 ──
+
+    @Test
+    void TR1_AC5_퀴즈_생성_실패면_풀기가_끝나지_않고_실패와_남은_다시_만들기를_준다() throws Exception {
+        long me = user("j559a");
+        long[] s = setup(me, false);
+        jdbc.update("UPDATE analyses SET quiz_status = 'FAILED' WHERE id = ?", s[0]);
+
+        mockMvc.perform(get(PATH, s[0]).header("Authorization", bearer(me)))
+                .andExpect(jsonPath("$.solve.total").value(0))
+                .andExpect(jsonPath("$.solve.failed").value(true))
+                .andExpect(jsonPath("$.solve.retryLeft").value(3))
+                .andExpect(jsonPath("$.solve.done").value(false));
+    }
+
+    @Test
+    void TR1_AC5_읽기_정리를_마치면_다음_할_일이_퀴즈_다시_만들기다() throws Exception {
+        long me = user("j559b");
+        long[] s = setup(me, false);
+        finishReadAndOrganize(me, s);
+        jdbc.update("UPDATE analyses SET quiz_status = 'FAILED' WHERE id = ?", s[0]);
+
+        mockMvc.perform(get(PATH, s[0]).header("Authorization", bearer(me)))
+                .andExpect(jsonPath("$.next.kind").value("QUIZ_FAILED"));
+    }
+
+    @Test
+    void TR1_AC5_다시_만들기를_다_썼으면_실패로_남기되_여정을_막지_않는다() throws Exception {
+        long me = user("j559c");
+        long[] s = setup(me, false);
+        finishReadAndOrganize(me, s);
+        jdbc.update(
+                "UPDATE analyses SET quiz_status = 'FAILED', quiz_regenerations = 3 WHERE id = ?",
+                s[0]);
+
+        mockMvc.perform(get(PATH, s[0]).header("Authorization", bearer(me)))
+                .andExpect(jsonPath("$.solve.failed").value(true))
+                .andExpect(jsonPath("$.solve.retryLeft").value(0))
+                .andExpect(jsonPath("$.solve.done").value(false))
+                .andExpect(jsonPath("$.next.kind").value("INTERVIEW"));
+    }
+
+    @Test
+    void TR1_AC5_퀴즈가_아직_없고_실패도_아니면_지금처럼_풀기를_넘긴다() throws Exception {
+        long me = user("j559d");
+        long[] s = setup(me, false);
+
+        mockMvc.perform(get(PATH, s[0]).header("Authorization", bearer(me)))
+                .andExpect(jsonPath("$.solve.failed").value(false))
+                .andExpect(jsonPath("$.solve.done").value(true));
+    }
+
     @Test
     void UX7_AC51_남의_공개_분석은_내_진행이고_주인_진행과_섞이지_않으며_말하기는_없다() throws Exception {
         long owner = user("j51o");
@@ -383,5 +435,26 @@ class JourneyApiTest extends IntegrationTestBase {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    /** 투어·앞 파일 3개 읽음·개념 2장 읽음으로 읽기·정리를 끝낸다 (TR-1 AC5) */
+    private void finishReadAndOrganize(long me, long[] s) throws Exception {
+        mockMvc.perform(put(PATH + "/tour", s[0]).header("Authorization", bearer(me)))
+                .andExpect(status().isOk());
+        for (long f : new long[] {s[1], s[2], s[3]}) {
+            mockMvc.perform(
+                            put(PATH + "/files/{fileId}", s[0], f)
+                                    .header("Authorization", bearer(me))
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content("{\"read\":true}"))
+                    .andExpect(status().isOk());
+        }
+        for (long c : new long[] {s[5], s[6]}) {
+            jdbc.update(
+                    "INSERT INTO learning_reads (user_id, concept_id, day) VALUES (?, ?, ?)",
+                    me,
+                    c,
+                    LocalDate.now(KST));
+        }
     }
 }

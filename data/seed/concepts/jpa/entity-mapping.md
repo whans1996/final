@@ -88,6 +88,27 @@ JPA는 테이블 구조를 클래스 선언 옆에 두어 객체 중심으로 �
 - `ORDINAL` 저장은 enum 상수 사이에 값 하나를 끼우는 순간 기존 행의 의미를 조용히 바꾼다. 오류 없이 잘못된 데이터가 남으므로 처음부터 `STRING`으로 둔다.
 - `equals`·`hashCode`를 생성 키로 구현하면 저장 전후로 값이 달라져, 해시 집합에 넣어 둔 엔티티를 다시 찾지 못할 수 있다.
 
+## diagram
+flowchart LR
+  C[Member 클래스] -->|@Entity와 @Table| T[(members 테이블)]
+  I[id 필드] -->|@Id와 IDENTITY| K[AUTO_INCREMENT 기본 키]
+  N[nickname 필드] -->|@Column| NC[nickname 컬럼]
+  E[level 필드] -->|EnumType.STRING| S[문자열 JUNIOR로 저장]
+
+## practice
+- MySQL `AUTO_INCREMENT` 컬럼을 쓰면 `GenerationType.IDENTITY`를 명시한다. `AUTO`는 구현체가 전략을 고른다.
+- enum 필드는 `@Enumerated(EnumType.STRING)`으로 이름을 저장한다.
+- 인자 없는 생성자는 Hibernate와 Jakarta Persistence가 요구하며 `public`이나 `protected`로 둔다.
+- 자동 스키마 생성은 테스트·프로토타입에 쓰고, 운영 스키마는 증분 마이그레이션 스크립트로 관리하며 엔티티 매핑을 그 스키마에 맞춘다.
+
+## interview
+- **Q. 기본 키 필드를 왜 `long`이 아니라 `Long`으로 두나요?**
+  - 저장 전 객체를 `null`로 구별할 수 있어서다. 버전 필드가 없으면 스프링 데이터의 `save()`가 이 값으로 새 엔티티인지 판단한다.
+- **Q. `IDENTITY` 전략의 대가는 무엇인가요?**
+  - 키를 받으려고 INSERT를 바로 실행하므로 Hibernate의 INSERT 묶음 처리를 쓸 수 없다.
+- **Q. `EnumType.ORDINAL`이 위험한 이유는요?**
+  - 순서 번호를 저장해서, 상수 사이에 값을 하나 끼우면 기존 행의 뜻이 오류 없이 바뀐다.
+
 ## example
 
 ```java

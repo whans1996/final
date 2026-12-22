@@ -87,6 +87,35 @@ JPA는 매핑에 로딩 방식을 적게 하지만, 화면마다 필요한 연�
 - 스프링 부트는 OSIV(`spring.jpa.open-in-view`)를 기본으로 켜 둔다. 이때는 뷰·컨트롤러에서도 지연 로딩이 동작해 N+1이 오류 없이 숨고, 요청이 끝날 때까지 DB 커넥션을 붙잡는다. 끄고 서비스 안에서 필요한 연관을 미리 읽는 편이 안전하다.
 - 개발 데이터가 적으면 N+1이 드러나지 않는다. 테스트에서 실행된 SQL 수를 세거나, 개발 환경에서 SQL 로그로 목록 화면의 쿼리 수를 확인한다.
 
+## diagram
+sequenceDiagram
+participant S as 서비스
+participant H as 하이버네이트
+participant D as DB
+S->>H: findByStatus
+H->>D: 분석 목록 SELECT 1번
+loop 분석마다
+S->>H: getMember().getNickname()
+H->>D: 회원 SELECT 1번씩
+end
+S->>H: findWithMemberByStatus
+H->>D: join fetch로 분석과 회원 SELECT 1번
+H-->>S: 회원이 채워진 분석 목록
+
+## practice
+- 연관은 `FetchType.LAZY`로 두고, 목록 화면마다 필요한 연관만 `join fetch`나 `@EntityGraph`로 함께 읽는다.
+- to-one 연관의 fetch join은 개수 제한과 함께 써도 되지만, 컬렉션 fetch join은 상세 한 건에만 쓰고 목록은 배치 로딩(`default_batch_fetch_size`)으로 읽는다.
+- `hibernate.query.fail_on_pagination_over_collection_fetch`를 켜 두면 컬렉션 fetch join과 페이지 조회를 섞은 쿼리가 예외로 바로 드러난다.
+- 개발 중에는 SQL 로그를 켜고 목록 화면 한 번에 쿼리가 몇 개 나가는지 센다.
+
+## interview
+- **Q. N+1 문제는 왜 생기나요?**
+  - 목록을 먼저 한 번 읽고, 지연 로딩 연관에 행마다 처음 접근할 때 SELECT가 하나씩 더 나가기 때문이다.
+- **Q. 연관을 EAGER로 바꾸면 해결되지 않나요?**
+  - JPQL·이름 쿼리는 목록을 먼저 읽은 뒤 즉시 로딩 연관을 행마다 따로 채우므로 쿼리 수가 줄지 않는다. 매핑은 LAZY로 두고 쿼리마다 함께 읽을 범위를 정한다.
+- **Q. 컬렉션 fetch join과 페이지 조회를 같이 쓰면 어떻게 되나요?**
+  - Hibernate가 조건에 맞는 결과를 전부 읽은 뒤 메모리에서 개수를 자른다. 그래서 컬렉션 fetch join에는 페이지 조회를 붙이지 않고, 컬렉션은 배치 로딩처럼 따로 읽는다.
+
 ## example
 
 ```java

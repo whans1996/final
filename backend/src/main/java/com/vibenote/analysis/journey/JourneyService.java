@@ -6,6 +6,7 @@ import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.flow.unit.FlowUnitService;
 import com.vibenote.analysis.journey.JourneyMapper.ConceptMark;
+import com.vibenote.quiz.QuizStatus;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -13,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,16 +33,19 @@ public class JourneyService {
     private final JourneyMapper mapper;
     private final FlowUnitService flowUnitService;
     private final Clock clock;
+    private final int maxQuizRegenerations;
 
     public JourneyService(
             AnalysisService analysisService,
             JourneyMapper mapper,
             FlowUnitService flowUnitService,
-            Clock clock) {
+            Clock clock,
+            @Value("${quiz.max-regenerations}") int maxQuizRegenerations) {
         this.analysisService = analysisService;
         this.mapper = mapper;
         this.flowUnitService = flowUnitService;
         this.clock = clock;
+        this.maxQuizRegenerations = maxQuizRegenerations;
     }
 
     @Transactional(readOnly = true)
@@ -80,13 +85,21 @@ public class JourneyService {
         // 풀기 (분석 결과 화면의 퀴즈 탭은 주인만 연다. 공개 분석 방문자에게 풀 수 없는 퀴즈를 다음 할 일로 두지 않는다)
         int total = owner ? mapper.countQuizQuestions(analysisId) : 0;
         boolean submitted = total > 0 && mapper.hasFullAttempt(userId, analysisId);
+        // TR-1 AC5 (#559): 생성이 실패해 문항이 0개면 끝난 것으로 보지 않는다. 다시 만들 횟수가 남았으면 다음 할 일로 둔다
+        boolean quizFailed = owner && total == 0 && analysis.getQuizStatus() == QuizStatus.FAILED;
+        int retryLeft =
+                quizFailed
+                        ? Math.max(0, maxQuizRegenerations - analysis.getQuizRegenerationsUsed())
+                        : 0;
         JourneyResponse.Solve solve =
                 new JourneyResponse.Solve(
                         total == 0 ? 0 : mapper.countAnsweredQuestions(userId, analysisId),
                         total,
                         submitted,
                         owner,
-                        !owner || total == 0 || submitted);
+                        quizFailed,
+                        retryLeft,
+                        !owner || submitted || (total == 0 && !quizFailed));
 
         // 말하기 (면접 질문은 분석 주인만 쓴다)
         int questions = owner ? mapper.countInterviewQuestions(analysisId) : 0;
@@ -131,7 +144,11 @@ public class JourneyService {
                 if (!c.read()) return new JourneyResponse.Next("CONCEPT", c.conceptId(), c.name());
             }
         }
-        if (!solve.done()) return new JourneyResponse.Next("QUIZ", null, null);
+        // 실패한 퀴즈는 다시 만들 수 있을 때만 다음 할 일로 두고, 횟수를 다 썼으면 여정을 막지 않고 넘긴다 (TR-1 AC5)
+        if (!solve.done() && !solve.failed()) return new JourneyResponse.Next("QUIZ", null, null);
+        if (solve.failed() && solve.retryLeft() > 0) {
+            return new JourneyResponse.Next("QUIZ_FAILED", null, null);
+        }
         if (!speak.done()) return new JourneyResponse.Next("INTERVIEW", null, null);
         return new JourneyResponse.Next("DONE", null, null);
     }
