@@ -6,6 +6,7 @@
 // 내 분석이 있으면 "내 코드 지도에 겹쳐 보기"로 지도 방에 팀 작성 × 이해를 겹쳐 본다(AC97, #596).
 import { computed, ref, watch } from 'vue'
 import {
+  AUTHOR_SAVE_MAX_FILES,
   fetchTeamAuthors,
   saveTeamAuthors,
   syncTeamAuthors,
@@ -168,14 +169,22 @@ async function save() {
   const { teamId, projectId } = props
   saving.value = true
   saveError.value = ''
+  let saved = 0
   try {
-    const result = await saveTeamAuthors(teamId, projectId, files)
+    // 핵심 파일이 바뀌면 이미 저장된 경로까지 30개를 넘을 수 있다. 서버 한도(30개)씩 나눠 차례로 보낸다 (PR #607 Codex)
+    let result = null
+    for (let i = 0; i < files.length; i += AUTHOR_SAVE_MAX_FILES) {
+      result = await saveTeamAuthors(teamId, projectId, files.slice(i, i + AUTHOR_SAVE_MAX_FILES))
+      saved++
+    }
     if (!sameTarget(teamId, projectId)) return
     apply(result)
     editing.value = false
   } catch (error) {
     if (sameTarget(teamId, projectId)) {
       saveError.value = errorDetails(error)?.files ?? errorMessage(error)
+      // 앞 묶음은 저장됐다. 저장된 만큼 다시 불러와 보인다 (편집 중인 선택은 그대로 둔다)
+      if (saved > 0) load({ quiet: true })
     }
   } finally {
     saving.value = false

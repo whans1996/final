@@ -406,6 +406,45 @@ class TeamInsightApiTest extends TeamInsightTestSupport {
     }
 
     @Test
+    void AC95_만든_사람이_아닌_쪽의_합계만_공개_팀원이_한_명이어도_숨긴다() throws Exception {
+        Scenario s = scenario("ao", URL_A);
+        long p = insertUser("fr1haop", "JUNIOR");
+        addMember(s.team(), p, BASE.plusMinutes(3));
+        Base bp = base(p, URL_A, "ao4p");
+        participate(s.project(), p);
+        solve(s.bx(), false, true); // 보는 사람 X는 설명 못 함
+        solve(s.bm(), false, true);
+        solve(s.bn(), false, true);
+        solve(bp, true, true); // 만든 사람이 아닌 P만 설명할 수 있다
+        author(s.project(), AUTH_CONTROLLER, s.m(), "m-dev", 4, true);
+        author(s.project(), AUTH_CONTROLLER, s.n(), "n-dev", 2, true);
+
+        // 만든 사람 쪽 SUMMARY는 둘이지만, 아닌 쪽 SUMMARY는 P 하나라 "만든 사람만 아는 것은 아님"이면 P가 설명자로 드러난다 (PR #607
+        // Codex)
+        String auth = "$.modules[?(@.module=='%s')].".formatted(AUTH_MODULE);
+        perform(get(AUTHORS, s.team(), s.project()), s.x())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(auth + "authorCount").value(2))
+                .andExpect(jsonPath(auth + "explainerCount").value(1))
+                .andExpect(jsonPath(auth + "onlyAuthorsKnow").value(contains(nullValue())));
+    }
+
+    @Test
+    void AC88_흐름_확인_문항도_그_단계_파일의_영역으로_센다() throws Exception {
+        Scenario s = scenario("fq", URL_A);
+        // 개념 없이 흐름 단원 2단계(사용자 매퍼, DB 층)에 붙은 흐름 확인 문항만 맞힌다 (PR #607 Codex)
+        long q = flowQuestion(s.bx().quizId(), s.bx().flowUnitId(), 2);
+        insertAttempt(s.bx().quizId(), s.x(), BASE.plusHours(2), answers(q, true));
+
+        String db = "$.axes[?(@.area=='DB')].";
+        perform(get(MY_RADAR, s.team(), s.project()), s.x())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(db + "understood").value(1))
+                .andExpect(jsonPath(db + "total").value(1))
+                .andExpect(jsonPath(db + "mine").value(100));
+    }
+
+    @Test
     void AC95_가린_값이_격차_표시로_드러나지_않는다() throws Exception {
         Scenario s = scenario("av", URL_A);
         solve(s.bx(), true, true); // 보는 사람 X(만든 사람)도 맞힘

@@ -231,6 +231,28 @@ describe('TeamAuthorsPanel FR-1h', () => {
     expect(teamsApi.saveTeamAuthors).toHaveBeenCalledWith(12, 7, [{ path: AUTH, userIds: [5, 3] }])
   })
 
+  it('AC93 보낼 파일이 30개를 넘으면 30개씩 나눠 저장한다 (PR #607 Codex)', async () => {
+    const files = Array.from({ length: 31 }, (_, i) => ({
+      path: `src/f${i}.java`,
+      module: 'src',
+      confirmed: false,
+      authors: [{ userId: 5, nickname: '민준', githubLogin: 'mj', commits: 1 }],
+    }))
+    teamsApi.fetchTeamAuthors.mockResolvedValue(authors({ files }))
+    teamsApi.saveTeamAuthors.mockResolvedValue(authors())
+    const wrapper = await mountPanel()
+    await wrapper.find('[data-action="edit-authors"]').trigger('click')
+    await wrapper.find('[data-action="save-authors"]').trigger('click')
+    await flushPromises()
+
+    expect(teamsApi.saveTeamAuthors).toHaveBeenCalledTimes(2)
+    expect(teamsApi.saveTeamAuthors.mock.calls[0][2]).toHaveLength(30)
+    expect(teamsApi.saveTeamAuthors.mock.calls[1][2]).toEqual([
+      { path: 'src/f30.java', userIds: [5] },
+    ])
+    expect(wrapper.find('[data-action="save-authors"]').exists()).toBe(false)
+  })
+
   it('AC93 아무것도 고치지 않고 저장하면 요청 없이 편집을 닫는다', async () => {
     teamsApi.fetchTeamAuthors.mockResolvedValue(
       authors({

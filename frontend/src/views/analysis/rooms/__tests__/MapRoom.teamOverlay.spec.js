@@ -5,7 +5,7 @@ import * as analysesApi from '@/api/analyses'
 import * as teamsApi from '@/api/teams'
 import { useAuthStore } from '@/stores/auth'
 import { resetJourneys } from '@/composables/useJourney'
-import { mountAt, RouterViewHost } from './viewTestUtils'
+import { mountAt, RouterViewHost } from '@/views/__tests__/viewTestUtils'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/concepts')

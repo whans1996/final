@@ -372,13 +372,25 @@ export function fetchTeamAuthors(id, projectId, { signal } = {}) {
   return http.get(`/teams/${id}/projects/${projectId}/authors`, { signal }).then((res) => res.data)
 }
 
+/**
+ * 만든 사람 불러오기 제한 시간. 서버는 파일을 차례로 받아 전체 마감 40초 뒤 저장까지 하므로 기본 15초보다 길게 둔다 (PR #607 Codex)
+ */
+export const AUTHOR_SYNC_TIMEOUT_MS = 60_000
+
 /** GitHub에서 만든 사람 불러오기 (AC92). 409 TEAM_026(직접 지정), 503 TEAM_027. @returns {Promise<TeamAuthors>} */
 export function syncTeamAuthors(id, projectId) {
-  return http.post(`/teams/${id}/projects/${projectId}/authors/sync`).then((res) => res.data)
+  return http
+    .post(`/teams/${id}/projects/${projectId}/authors/sync`, null, {
+      timeout: AUTHOR_SYNC_TIMEOUT_MS,
+    })
+    .then((res) => res.data)
 }
 
+/** 만든 사람 저장 한 번에 보낼 수 있는 파일 수 (서버 검사와 같다) */
+export const AUTHOR_SAVE_MAX_FILES = 30
+
 /**
- * 만든 사람 확인·수정 저장 (AC93). 400 COMMON_400(files).
+ * 만든 사람 확인·수정 저장 (AC93). 400 COMMON_400(files). 파일 1~30개 (더 많으면 쓰는 쪽이 나눠 보낸다).
  * @param {{ path: string, userIds: number[] }[]} files
  * @returns {Promise<TeamAuthors>}
  */

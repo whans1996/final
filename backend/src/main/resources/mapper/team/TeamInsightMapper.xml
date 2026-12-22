@@ -2,14 +2,26 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.vibenote.team.TeamInsightMapper">
 
-    <!-- FR-1h AC88: findQuestionFiles(T-1a)와 같은 연결 규칙 + 개념 분류 (모듈은 findFileModules로 경로마다 한 번 정한다) -->
+    <!-- FR-1h AC88: findQuestionFiles(T-1a)와 같은 연결 규칙 + 개념 분류 (모듈은 findFileModules로 경로마다 한 번 정한다).
+         흐름 확인 문항(FR-1d)은 개념이 없으니(concept_id NULL) 그 단원의 그 단계(step_order) 파일로 잇는다 (PR #607 Codex) -->
     <select id="findQuestions" resultType="com.vibenote.team.domain.InsightQuestion">
-        SELECT q.quiz_id, q.id AS question_id, f.path, f.layer, c.category
+        SELECT q.quiz_id, q.id AS question_id,
+               COALESCE(f.path, sf.path, st.step_path) AS path,
+               COALESCE(f.layer, sf.layer, st.layer) AS layer,
+               c.category
         FROM quiz_questions q
         JOIN quizzes z ON z.id = q.quiz_id
         LEFT JOIN concepts c ON c.id = q.concept_id
         LEFT JOIN analysis_concepts ac ON ac.analysis_id = z.analysis_id AND ac.concept_id = q.concept_id
         LEFT JOIN analysis_files f ON f.id = ac.file_id
+        LEFT JOIN analysis_flow_units u ON u.id = q.flow_unit_id
+        LEFT JOIN JSON_TABLE(u.steps, '$[*]' COLUMNS (
+            step_order INT          PATH '$.order',
+            file_id    BIGINT       PATH '$.fileId',
+            step_path  VARCHAR(500) PATH '$.path',
+            layer      VARCHAR(20)  PATH '$.layer'
+        )) st ON st.step_order = q.step_order
+        LEFT JOIN analysis_files sf ON sf.id = st.file_id
         WHERE q.hidden_at IS NULL AND q.quiz_id IN
         <foreach collection="quizIds" item="quizId" open="(" separator="," close=")">#{quizId}</foreach>
         ORDER BY q.quiz_id, q.id, f.id

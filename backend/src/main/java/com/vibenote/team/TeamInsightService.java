@@ -406,18 +406,24 @@ public class TeamInsightService {
     }
 
     /**
-     * "만든 사람만 안다"는 만든 사람 이름과 함께 보이므로, 합계만 공개(SUMMARY)한 만든 사람이 한 명이면 그 값(참·거짓 모두)에서 그 사람이 이 모듈을 설명할
-     * 수 있는지가 드러난다 (#454 규칙을 모듈 단위로). 본인·자세히 공개(DETAIL)·숨김(HIDDEN) 팀원은 이미 아는 값이라 빼고, 남은 만든 사람이 꼭 한
-     * 명인지만 본다. 설명자가 누구인지에 따라 가리면 "가렸다"는 사실이 다시 값을 알려 주므로 값은 보지 않는다 (리뷰 12-22).
+     * "만든 사람만 안다"는 만든 사람 이름과 함께 보이므로 설명자를 만든 사람 쪽과 아닌 쪽으로 나눠 알려 준다. 어느 한쪽에 값을 모르는 팀원(합계만 공개한
+     * SUMMARY, 보는 사람 제외)이 꼭 한 명이면 그 값(참·거짓 모두)에서 그 사람이 이 모듈을 설명할 수 있는지가 드러난다 (#454 규칙을 모듈 단위로). 만든
+     * 사람 A·B와 아닌 C가 있을 때 "설명자 1명·만든 사람만 아는 것은 아님"이면 C가 설명자라는 것이 드러나는 식이다 (PR #607 Codex). 본인·자세히
+     * 공개(DETAIL)는 값이 보이고 숨김(HIDDEN)·집계에 들지 않은 팀원은 설명자가 아니라는 것이 알려져 있어 세지 않는다. 설명자가 누구인지에 따라 가리면
+     * "가렸다"는 사실이 다시 값을 알려 주므로 값은 보지 않는다 (리뷰 12-22).
      */
-    private static boolean singleSummaryAuthor(Context c, Set<Long> authorIds) {
-        Set<Long> known = new HashSet<>();
-        known.add(c.userId());
+    private static boolean revealsOneSummary(Context c, Set<Long> authorIds) {
+        int unknownAuthors = 0;
+        int unknownOthers = 0;
         for (TeamMember m : c.members()) {
-            // DETAIL은 값이 보이고, HIDDEN은 설명자에 들어가지 않는다는 것이 알려져 있다
-            if (m.getShareLevel() != ShareLevel.SUMMARY) known.add(m.getUserId());
+            long id = m.getUserId();
+            if (id == c.userId() || m.getShareLevel() != ShareLevel.SUMMARY) continue;
+            MemberState state = c.result().byUser().get(id);
+            if (state == null || state.isEmpty()) continue; // 집계에 들지 않았다 = 설명자가 아니다
+            if (authorIds.contains(id)) unknownAuthors++;
+            else unknownOthers++;
         }
-        return authorIds.stream().filter(id -> !known.contains(id)).count() == 1;
+        return unknownAuthors == 1 || unknownOthers == 1;
     }
 
     /** 참여자의 GitHub 아이디(소문자) → 팀원. 팀을 나간 사람의 아이디는 짝짓지 않는다. */
@@ -538,7 +544,7 @@ public class TeamInsightService {
                                         && authorIds.containsAll(explainers);
                         busFactorOne = explainers.size() == 1;
                         // 가린 값이 격차 표시로 다시 드러나지 않게, 가릴 때는 격차도 그 값 없이 정한다
-                        boolean masked = singleSummaryAuthor(c, authorIds);
+                        boolean masked = revealsOneSummary(c, authorIds);
                         gap = busFactorOne || explainers.isEmpty() || (only && !masked);
                         onlyAuthors = masked ? null : only;
                     }

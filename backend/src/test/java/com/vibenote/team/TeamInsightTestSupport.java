@@ -104,6 +104,18 @@ abstract class TeamInsightTestSupport extends TeamProjectTestSupport {
         return lastId();
     }
 
+    /** 흐름 확인 문항 (FR-1d): 개념 없이 그 단원의 그 단계로 잇는다. */
+    protected long flowQuestion(long quizId, long flowUnitId, int stepOrder) {
+        jdbc.update(
+                "INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index,"
+                        + " explanation, origin, flow_unit_id, step_order) VALUES (?, NULL, '질문',"
+                        + " '[\"a\", \"b\", \"c\", \"d\"]', 0, '해설', 'FLOW', ?, ?)",
+                quizId,
+                flowUnitId,
+                stepOrder);
+        return lastId();
+    }
+
     /** 단계 두 개짜리 흐름 단원 (파일 ID·경로·층). */
     protected long flowUnit(
             long analysisId,
