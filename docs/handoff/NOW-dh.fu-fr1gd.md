@@ -2,7 +2,7 @@
 
 > 레인 `fu-fr1gd`(worktree `.claude/worktrees/fu-fr1gd`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-22 11:26 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/issue-591-fr1d-picto-minimap
+갱신: 2026-12-22 12:21 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/issue-591-fr1d-tailwind-list
 
 ## 현재 기능
 
