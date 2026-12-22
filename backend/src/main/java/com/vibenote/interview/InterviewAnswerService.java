@@ -95,6 +95,8 @@ public class InterviewAnswerService {
                     ErrorCode.COMMON_400,
                     Map.of("elapsedSeconds", "걸린 시간은 0~" + MAX_ELAPSED_SECONDS + "초여야 해요."));
         }
+        AnswerSource source = Objects.requireNonNullElse(request.source(), AnswerSource.TEXT);
+        validateDelivery(source, request.delivery());
         AnswerTarget target =
                 mapper.findQuestionTarget(questionId, userId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
@@ -119,6 +121,8 @@ public class InterviewAnswerService {
         }
         aiUsageService.checkAvailable(user, AiLimitKind.INTERVIEW_FEEDBACK);
         InterviewAnswer created = InterviewAnswer.pending(questionId, userId, answer, now());
+        created.setSource(source);
+        created.setDelivery(request.delivery());
         if (followUpQuestion != null) {
             created.setFollowUpOf(request.followUpOf());
             created.setFollowUpQuestion(followUpQuestion);
@@ -253,6 +257,28 @@ public class InterviewAnswerService {
         }
     }
 
+    /** FR-1e AC61: 전달력은 음성 답에만, 값은 범위 안이어야 한다. */
+    private static void validateDelivery(AnswerSource source, AnswerDelivery delivery) {
+        if (delivery == null) {
+            return;
+        }
+        if (source != AnswerSource.VOICE) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400, Map.of("delivery", "전달력은 음성 답에만 보낼 수 있어요."));
+        }
+        if (!delivery.valid()) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400,
+                    Map.of(
+                            "delivery",
+                            "말 속도는 0~%d, 침묵 수는 0~%d, 군말 수는 0~%d여야 해요."
+                                    .formatted(
+                                            AnswerDelivery.MAX_SYLLABLES_PER_MINUTE,
+                                            AnswerDelivery.MAX_LONG_PAUSES,
+                                            AnswerDelivery.MAX_FILLERS)));
+        }
+    }
+
     private String validate(String raw) {
         String answer = raw == null ? "" : raw.strip();
         if (answer.length() < properties.answerMinChars()
@@ -301,7 +327,11 @@ public class InterviewAnswerService {
                         ? null
                         : List.of(a.getFollowUpKeyPoints()),
                 a.getElapsedSeconds(),
-                a.getFollowUpNo());
+                a.getFollowUpNo(),
+                a.getSource(),
+                a.getDelivery(),
+                done && a.getClaims() != null ? List.of(a.getClaims()) : null,
+                done ? a.getRubric() : null);
     }
 
     private static InterviewAnswerResponse.Feedback feedback(
@@ -348,7 +378,8 @@ public class InterviewAnswerService {
                         : new InterviewAnswerResponse.ElementTips(
                                 f.elementTips().evidence(),
                                 f.elementTips().alternative(),
-                                f.elementTips().result()));
+                                f.elementTips().result()),
+                f.followUpEvidence());
     }
 
     static String errorMessage(String errorCode) {

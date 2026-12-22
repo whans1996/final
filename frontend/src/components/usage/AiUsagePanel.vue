@@ -13,6 +13,7 @@ const NAMES = {
   COVER_LETTER: '자소서', // WP-9 AC8
   QA: '묻기', // WP-11 AC25
   FLOW: '실행 흐름', // 이슈 458
+  SPEECH: '음성 받아쓰기', // FR-1e AC62
   // WP-4 AC3 추천 이유 LLM 호출 (한도를 넘으면 규칙 이유로 답하고 막지 않는다)
   RECOMMENDATION: '추천 카드',
 }

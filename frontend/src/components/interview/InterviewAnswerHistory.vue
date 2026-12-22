@@ -8,6 +8,7 @@ import { attemptTime } from '@/utils/quizFormat'
 import { elapsedLabel, gradeLabel, pointChange } from '@/utils/interviewFormat'
 import BaseButton from '@/components/common/BaseButton.vue'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
+import AnswerMatch from '@/components/interview/AnswerMatch.vue'
 
 const props = defineProps({
   /** 최신 답을 뺀 이전 답 (최신순) */
@@ -15,6 +16,9 @@ const props = defineProps({
   keyPoints: { type: Array, required: true },
   /** 최신 답까지 모든 답 (버전 비교용, 최신순) */
   allAnswers: { type: Array, default: () => [] },
+  /** FR-1e AC54·AC56: 이전 답에도 주장별 대조·항목 점수를 보인다 (Codex 리뷰). 없으면 대조를 그리지 않는다 */
+  question: { type: Object, default: null },
+  analysisId: { type: Number, default: null },
 })
 
 const open = ref(false)
@@ -177,6 +181,13 @@ function statusLabel(answer) {
           <p v-else-if="answer.status === 'FAILED'" class="text-sm text-danger">
             {{ answer.errorMessage }}
           </p>
+          <AnswerMatch
+            v-if="question && answer.status === 'DONE' && (answer.claims || answer.rubric)"
+            :answer="answer"
+            :question="question"
+            :analysis-id="analysisId"
+            readonly
+          />
         </template>
       </li>
     </ul>

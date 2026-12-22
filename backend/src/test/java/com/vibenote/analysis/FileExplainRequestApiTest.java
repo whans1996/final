@@ -403,8 +403,8 @@ class FileExplainRequestApiTest extends AnalysisTestSupport {
                                 .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(status().isOk())
                 // WP-9 AC8: COVER_LETTER, WP-7b AC33: 네 번째에 SELF_EXPLANATION, WP-11 AC25: QA, #458:
-                // 맨 뒤 FLOW
-                .andExpect(jsonPath("$.items.length()").value(8))
+                // FLOW, FR-1e AC62: 맨 뒤 SPEECH
+                .andExpect(jsonPath("$.items.length()").value(9))
                 .andExpect(jsonPath("$.items[3].kind").value("SELF_EXPLANATION"))
                 .andExpect(jsonPath("$.items[0].kind").value("ANALYSIS"))
                 .andExpect(jsonPath("$.items[1].kind").value("INTERVIEW_FEEDBACK"))

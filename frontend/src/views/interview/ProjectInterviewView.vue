@@ -23,6 +23,7 @@ import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { LEAVE_DIALOG } from '@/composables/useLeaveGuard'
 import { doneAnalyses } from '@/utils/interviewFormat'
+import { roomLink } from '@/utils/codeLink'
 import { dDayLabel, todayInSeoul } from '@/utils/seoulDate'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -304,10 +305,7 @@ watch(
                 {{ optionLabel(analysis) }}
               </option>
             </select>
-            <RouterLink
-              :to="{ name: 'analysis-detail', params: { id: selectedId } }"
-              class="text-sm"
-              data-action="analysis"
+            <RouterLink :to="roomLink(selectedId)" class="text-sm" data-action="analysis"
               >분석 상세 보기</RouterLink
             >
           </div>

@@ -22,6 +22,8 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import InterviewAnswerHistory from '@/components/interview/InterviewAnswerHistory.vue'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
+import AnswerMatch from '@/components/interview/AnswerMatch.vue'
+import VoiceAnswerRecorder from '@/components/interview/voice/VoiceAnswerRecorder.vue'
 import { answerStateKey } from '@/components/interview/answerState'
 import {
   MAX_ELAPSED,
@@ -41,6 +43,8 @@ const props = defineProps({
   readonly: { type: Boolean, default: false },
   /** NU-2 AC4: 목록 위에 한 번 둔 남은 피드백 줄의 id. 주면 질문마다 줄을 다시 그리지 않고 그 줄을 가리킨다 */
   noteId: { type: String, default: null },
+  /** FR-1e AC54: 대조 근거 칩을 지도 방 그 줄로 잇는다. 없으면 파일:줄 글자만 */
+  analysisId: { type: Number, default: null },
 })
 
 // 이슈 460: 꼬리 답은 꼬리 질문의 포인트로 채점한다. 옛 꼬리 답(followUpKeyPoints null)은 원래 질문 포인트
@@ -59,21 +63,29 @@ const draftKey = `vibenote.interviewDraft.${props.question.id}`
 function readDraft() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? 'null')
-    if (!saved || typeof saved.text !== 'string') return { text: '', followUp: null }
+    if (!saved || typeof saved.text !== 'string') return { text: '', followUp: null, voice: null }
     const of = saved.followUp?.of
     const known = of != null && answers.value.some((a) => a.id === of)
-    return { text: saved.text, followUp: known ? saved.followUp : null }
+    // FR-1e: 받아쓴 초안이면 음성 답·전달력도 되살린다 (Codex 리뷰: 새로고침 뒤 글 답으로 저장되던 문제)
+    const voice = saved.voice && typeof saved.voice === 'object' ? saved.voice : null
+    return { text: saved.text, followUp: known ? saved.followUp : null, voice }
   } catch {
-    return { text: '', followUp: null }
+    return { text: '', followUp: null, voice: null }
   }
 }
 const restored = readDraft()
 const draft = ref(restored.text)
 // 꼬리 질문에 답하기 (AC41): { of: 원래 답 id, question: 꼬리 질문 글 }
 const followUp = ref(restored.followUp)
-watch([draft, followUp], ([text, context]) => {
+// FR-1e AC60·AC61: 받아쓴 글로 시작한 답이면 { delivery }. 글을 고쳐도 음성 답(source VOICE)이고, 칸을 비우면 글 답으로 돌아간다
+const voice = ref(restored.voice)
+watch(draft, (text) => {
+  if (!text.trim()) voice.value = null
+})
+watch([draft, followUp, voice], ([text, context, spoken]) => {
   try {
-    if (text.trim()) sessionStorage.setItem(draftKey, JSON.stringify({ text, followUp: context }))
+    if (text.trim())
+      sessionStorage.setItem(draftKey, JSON.stringify({ text, followUp: context, voice: spoken }))
     else sessionStorage.removeItem(draftKey)
   } catch {
     // 저장소를 못 쓰면(사생활 보호 모드 등) 화면 안에서만 둔다
@@ -87,6 +99,32 @@ const {
   leave: leaveGo,
   dialog: leaveDialog,
 } = useLeaveGuard(() => !props.readonly && draft.value.trim().length > 0)
+// 녹음을 시작할 때의 답 칸. 받아쓰기가 오기 전에 답 칸을 고쳤으면 덮어쓰지 않는다 (Codex 리뷰: 기다리는 사이 쓴 글이 사라짐)
+let draftAtRecord = null
+const transcriptNote = ref('')
+function onRecordStarted() {
+  draftAtRecord = draft.value
+  transcriptNote.value = ''
+}
+function onTranscribed({ text, delivery }) {
+  const edited = draftAtRecord != null && draft.value !== draftAtRecord && draft.value.trim()
+  draftAtRecord = null
+  // 받아쓴 글이 비었으면 답 칸을 그대로 둔다
+  if (!text.trim()) {
+    focusInput()
+    return
+  }
+  if (edited) {
+    // 고친 글은 그대로 두고 받아쓴 글을 아래에 붙인다. 전달력은 말한 부분으로 잰 값이다
+    draft.value = `${draft.value.trimEnd()}\n${text}`
+    transcriptNote.value = '받아쓰는 동안 쓴 글은 그대로 두고, 받아쓴 글을 아래에 붙였어요.'
+  } else {
+    draft.value = text
+    transcriptNote.value = ''
+  }
+  voice.value = { delivery }
+  focusInput()
+}
 const sending = ref(false)
 const sendError = ref('')
 const pollError = ref('')
@@ -226,6 +264,10 @@ async function send() {
         ? Math.min(MAX_ELAPSED, Math.floor((Date.now() - startedAt.value) / 1000))
         : null,
   }
+  if (voice.value) {
+    options.source = 'VOICE'
+    options.delivery = voice.value.delivery
+  }
   try {
     const created = await submitAnswer(props.question.id, sent, options)
     followUp.value = null
@@ -233,8 +275,12 @@ async function send() {
     stopTicker()
     // 응답 전에 부모의 다시 조회가 이 답을 먼저 넣었으면 한 번만 둔다 (#323)
     answers.value = [created, ...answers.value.filter((a) => a.id !== created.id)]
-    // 기다리는 사이 입력란을 고쳤으면 그 내용은 남긴다 (#324)
-    if (draft.value === sent) draft.value = ''
+    // 기다리는 사이 입력란을 고쳤으면 그 내용과 음성 정보는 남긴다 (#324, Codex 리뷰)
+    if (draft.value === sent) {
+      draft.value = ''
+      voice.value = null
+      transcriptNote.value = ''
+    }
     refreshUsage()
     // 방금 받은 응답이 최신이므로 다음 조회는 한 주기 뒤에 한다
     startPolling({ delay: POLL_INTERVAL_MS })
@@ -351,6 +397,20 @@ onMounted(() => {
           >
         </div>
       </div>
+      <VoiceAnswerRecorder
+        :question-id="question.id"
+        :disabled="sending || pending"
+        @started="onRecordStarted"
+        @transcribed="onTranscribed"
+      />
+      <p
+        v-if="transcriptNote"
+        class="m-0 text-sm text-text-muted"
+        role="status"
+        data-message="transcript-merged"
+      >
+        {{ transcriptNote }}
+      </p>
       <textarea
         :id="inputId"
         ref="textarea"
@@ -433,15 +493,23 @@ onMounted(() => {
           </BaseButton>
         </template>
       </template>
-      <InterviewFeedback
-        v-else-if="latestAnswer.status === 'DONE' && latestAnswer.feedback"
-        :feedback="latestAnswer.feedback"
-        :key-points="keyPointsOf(latestAnswer)"
-        :summary-first="!readonly"
-        :can-follow-up="!readonly && isOriginalAnswer(latestAnswer)"
-        @answer-again="answerAgain"
-        @follow-up="startFollowUp"
-      />
+      <template v-else-if="latestAnswer.status === 'DONE' && latestAnswer.feedback">
+        <InterviewFeedback
+          :feedback="latestAnswer.feedback"
+          :key-points="keyPointsOf(latestAnswer)"
+          :summary-first="!readonly"
+          :can-follow-up="!readonly && isOriginalAnswer(latestAnswer)"
+          @answer-again="answerAgain"
+          @follow-up="startFollowUp"
+        />
+        <!-- FR-1e AC54·AC56·AC57·AC64: 내 말 ↔ 내 코드 대조와 항목 점수 -->
+        <AnswerMatch
+          :answer="latestAnswer"
+          :question="question"
+          :analysis-id="analysisId"
+          :readonly="readonly"
+        />
+      </template>
       <div v-else-if="latestAnswer.status === 'FAILED'" class="flex flex-col items-start gap-2">
         <p class="text-sm text-danger" data-error="failed">{{ latestAnswer.errorMessage }}</p>
         <BaseButton
@@ -464,6 +532,8 @@ onMounted(() => {
       :answers="older"
       :all-answers="answers"
       :key-points="question.keyPoints"
+      :question="question"
+      :analysis-id="analysisId"
     />
     <ConfirmDialog
       v-model:open="leaveOpen"

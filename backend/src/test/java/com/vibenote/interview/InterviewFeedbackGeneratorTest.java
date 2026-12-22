@@ -36,7 +36,14 @@ class InterviewFeedbackGeneratorTest extends InterviewAnswerTestSupport {
 
     @MockitoSpyBean LlmClient llmClient;
 
+    /** 피드백 호출만 (FR-1e부터 피드백 뒤에 코드 대조 INTERVIEW_CLAIMS·INTERVIEW_MATCH 호출이 이어진다). */
     private List<LlmRequest> requests() {
+        return allRequests().stream()
+                .filter(r -> r.stage() == LlmStage.INTERVIEW_FEEDBACK)
+                .toList();
+    }
+
+    private List<LlmRequest> allRequests() {
         ArgumentCaptor<LlmRequest> captor = ArgumentCaptor.forClass(LlmRequest.class);
         verify(llmClient, atLeast(0)).complete(captor.capture());
         return captor.getAllValues();
@@ -149,9 +156,19 @@ class InterviewFeedbackGeneratorTest extends InterviewAnswerTestSupport {
 
         List<Map<String, Object>> logs =
                 jdbc.queryForList(
-                        "SELECT stage, user_id FROM llm_usage_logs WHERE analysis_id = ?",
+                        "SELECT stage, user_id FROM llm_usage_logs WHERE analysis_id = ?"
+                                + " AND stage = 'interview_feedback'",
                         f.analysisId());
         assertThat(logs).hasSize(1);
+        // FR-1e AC66: 대조 두 단계도 단계별로 남는다
+        assertThat(
+                        jdbc.queryForList(
+                                "SELECT stage FROM llm_usage_logs WHERE analysis_id = ? AND user_id"
+                                        + " = ? ORDER BY id",
+                                String.class,
+                                f.analysisId(),
+                                f.userId()))
+                .containsExactly("interview_feedback", "interview_claims", "interview_match");
         assertThat((String) logs.get(0).get("stage")).isEqualTo("interview_feedback");
         assertThat(((Number) logs.get(0).get("user_id")).longValue()).isEqualTo(f.userId());
         assertThat(answerRow(answerId).get("status")).isEqualTo("DONE");
@@ -223,5 +240,245 @@ class InterviewFeedbackGeneratorTest extends InterviewAnswerTestSupport {
         generator.generate(answerId);
 
         assertThat(requests()).isEmpty();
+    }
+
+    private static final String FEEDBACK_OK =
+            "{\"coveredPoints\":[1],\"conceptErrors\":[],\"missedConceptIds\":[],\"advice\":\"좋아요\",\"followUp\":\"피드백"
+                + " 꼬리 질문\",\"followUpKeyPoints\":[\"포인트\"]}";
+
+    private static final String SERVICE_CODE =
+            String.join(
+                    "\n",
+                    "package todo;",
+                    "public class TodoService {",
+                    "    public Todo create(String title) {",
+                    "        if (title.isBlank()) {",
+                    "            throw new IllegalArgumentException(\"titleMustNotBeBlank\");",
+                    "        }",
+                    "        return todoRepository.save(new Todo(title));",
+                    "    }",
+                    "}");
+
+    /** 단계마다 다른 응답을 준다. match는 fileId 자리를 채워 넣는다. */
+    private void stubStages(String claims, String match, long fileId) {
+        org.mockito.Mockito.doAnswer(
+                        inv -> {
+                            LlmRequest r = inv.getArgument(0);
+                            return switch (r.stage()) {
+                                case INTERVIEW_FEEDBACK -> response(FEEDBACK_OK);
+                                case INTERVIEW_CLAIMS -> response(claims);
+                                case INTERVIEW_MATCH ->
+                                        response(match.replace("FILE", String.valueOf(fileId)));
+                                default -> throw new IllegalStateException(r.stage().key());
+                            };
+                        })
+                .when(llmClient)
+                .complete(any());
+    }
+
+    private static final String CLAIMS =
+            "{\"claims\":[{\"text\":\"TodoService가 제목이 비면 예외를 던진다\",\"query\":\"TodoService create"
+                + " title isBlank\"},{\"text\":\"TodoService가 저장소로 저장한다\",\"query\":\"TodoService"
+                + " todoRepository save\"}]}";
+
+    @Test
+    void FR1e_AC53_AC55_AC56_AC57_피드백_뒤_주장을_뽑아_코드_조각과_대조하고_조각_밖_SUPPORTED는_NOT_FOUND로_바꾼다() {
+        Fixture f = done("mt1");
+        long fileId =
+                insertFile(
+                        f.analysisId(),
+                        "src/todo/TodoService.java",
+                        "SERVICE",
+                        5,
+                        true,
+                        SERVICE_CODE);
+        long answerId = insertAnswer(f.questionId(), f.userId(), "PENDING", null);
+        stubStages(
+                CLAIMS,
+                "{\"verdicts\":["
+                    + "{\"claim\":1,\"verdict\":\"SUPPORTED\",\"fileId\":FILE,\"startLine\":4,\"endLine\":5,\"reason\":\"isBlank면"
+                    + " 예외예요\"},"
+                    + "{\"claim\":2,\"verdict\":\"SUPPORTED\",\"fileId\":FILE,\"startLine\":7,\"endLine\":400,"
+                    + "\"reason\":\"저장해요\"}],"
+                    + "\"why\":{\"score\":4,\"tip\":\"왜\"},\"tradeoff\":{\"score\":2,\"tip\":\"비교\"},\"followUp\":{\"question\":\"5번째"
+                    + " 줄 예외는 어떤 응답이 되나요?\",\"fileId\":FILE,"
+                    + "\"startLine\":5,\"endLine\":5},\"consistency\":\"NONE\"}",
+                fileId);
+
+        generator.generate(answerId);
+
+        List<LlmRequest> all = allRequests();
+        assertThat(all)
+                .extracting(LlmRequest::stage)
+                .containsExactly(
+                        LlmStage.INTERVIEW_FEEDBACK,
+                        LlmStage.INTERVIEW_CLAIMS,
+                        LlmStage.INTERVIEW_MATCH);
+        assertThat(all.get(1).prompt()).contains(VALID_ANSWER).doesNotContain("{{");
+        assertThat(all.get(2).prompt())
+                .contains("<<<CLAIM 1>>>")
+                .contains("fileId=" + fileId + " path=src/todo/TodoService.java")
+                .contains("4|         if (title.isBlank()) {");
+        InterviewAnswerResponse got = answerService.get(f.userId(), answerId);
+        assertThat(got.status()).isEqualTo(InterviewAnswerStatus.DONE);
+        assertThat(got.claims()).hasSize(2);
+        assertThat(got.claims().get(0).verdict()).isEqualTo(ClaimVerdict.SUPPORTED);
+        assertThat(got.claims().get(0).evidence())
+                .isEqualTo(new InterviewEvidence(fileId, "src/todo/TodoService.java", 4, 5));
+        // AC55: 줄 범위가 조각 밖이면 코드가 NOT_FOUND로 바꾼다
+        assertThat(got.claims().get(1).verdict()).isEqualTo(ClaimVerdict.NOT_FOUND);
+        assertThat(got.claims().get(1).evidence()).isNull();
+        // AC56: (1 + 0.5) / 2 × 5 = 3.8, (3.8 + 4 + 2) / 15 → 65
+        assertThat(got.rubric().evidence()).isEqualTo(3.8);
+        assertThat(got.rubric().why()).isEqualTo(4);
+        assertThat(got.rubric().delivery()).isNull();
+        assertThat(got.rubric().total()).isEqualTo(65);
+        assertThat(got.feedback().grade()).isEqualTo(FeedbackGrade.GOOD);
+        // AC57: 근거 줄이 있는 꼬리 질문이 피드백 꼬리 질문을 대신한다 (포인트 없이 등급만)
+        assertThat(got.feedback().followUp()).isEqualTo("5번째 줄 예외는 어떤 응답이 되나요?");
+        assertThat(got.feedback().followUpEvidence())
+                .isEqualTo(new InterviewEvidence(fileId, "src/todo/TodoService.java", 5, 5));
+        assertThat((String) answerRow(answerId).get("feedback"))
+                .contains("\"followUpKeyPoints\": []");
+    }
+
+    @Test
+    void FR1e_AC57_코드에서_나온_꼬리_질문에_답하면_그_근거_코드로_채점한다() {
+        Fixture f = done("mt5");
+        long fileId =
+                insertFile(
+                        f.analysisId(),
+                        "src/todo/TodoService.java",
+                        "SERVICE",
+                        5,
+                        false,
+                        SERVICE_CODE);
+        long parent =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        "{\"coveredPoints\":[1],\"missedPoints\":[],\"conceptErrors\":[],\"advice\":\"좋아요\",\"review\":[],\"followUp\":\"5번째"
+                            + " 줄 예외는 어떤 응답이 되나요?\","
+                            + "\"followUpKeyPoints\":[],\"followUpEvidence\":{\"fileId\":"
+                                + fileId
+                                + ",\"path\":\"src/todo/TodoService.java\",\"startLine\":5,\"endLine\":5}}");
+        long answerId = insertAnswer(f.questionId(), f.userId(), "PENDING", null);
+        jdbc.update(
+                "UPDATE interview_answers SET follow_up_of = ?, follow_up_question = ?,"
+                        + " follow_up_key_points = '[]' WHERE id = ?",
+                parent,
+                "5번째 줄 예외는 어떤 응답이 되나요?",
+                answerId);
+        stubStages(
+                "{\"claims\":[]}",
+                "{\"verdicts\":[],\"why\":{\"score\":3,\"tip\":\"왜\"},\"tradeoff\":{\"score\":3,\"tip\":\"비교\"},"
+                    + "\"consistency\":\"NONE\"}",
+                fileId);
+
+        generator.generate(answerId);
+
+        // Codex 리뷰: 원래 질문 근거만 넣으면 꼬리 질문이 가리킨 줄을 보지 않고 채점한다 (선별 밖 파일이어도 넣는다)
+        assertThat(requests()).hasSize(1);
+        assertThat(requests().get(0).prompt())
+                .contains("src/todo/TodoService.java")
+                .contains("titleMustNotBeBlank");
+    }
+
+    @Test
+    void FR1e_AC57_꼬리_질문_근거가_조각_밖이면_피드백_꼬리_질문을_그대로_둔다() {
+        Fixture f = done("mt2");
+        long fileId =
+                insertFile(
+                        f.analysisId(),
+                        "src/todo/TodoService.java",
+                        "SERVICE",
+                        5,
+                        true,
+                        SERVICE_CODE);
+        long answerId = insertAnswer(f.questionId(), f.userId(), "PENDING", null);
+        stubStages(
+                CLAIMS,
+                "{\"verdicts\":[{\"claim\":1,\"verdict\":\"CONTRADICTED\",\"fileId\":null,\"startLine\":null,"
+                    + "\"endLine\":null,\"reason\":\"달라요\"}],"
+                    + "\"why\":{\"score\":0,\"tip\":\"\"},\"tradeoff\":{\"score\":0,\"tip\":\"비교\"},"
+                    + "\"followUp\":{\"question\":\"어디서요?\",\"fileId\":999999,\"startLine\":1,\"endLine\":1},"
+                    + "\"consistency\":\"NONE\"}",
+                fileId);
+
+        generator.generate(answerId);
+
+        InterviewAnswerResponse got = answerService.get(f.userId(), answerId);
+        assertThat(got.claims())
+                .extracting(AnswerClaim::verdict)
+                .containsExactly(ClaimVerdict.CONTRADICTED, ClaimVerdict.NOT_FOUND);
+        // (0 + 0.5) / 2 × 5 = 1.3 (반올림), (1.3 + 0 + 0) / 15 → 9 → 막힌 답 (AC64)
+        assertThat(got.rubric().evidence()).isEqualTo(1.3);
+        assertThat(got.rubric().total()).isEqualTo(9);
+        assertThat(got.rubric().whyTip()).isNull();
+        assertThat(got.feedback().followUp()).isEqualTo("피드백 꼬리 질문");
+        assertThat(got.feedback().followUpEvidence()).isNull();
+    }
+
+    @Test
+    void FR1e_AC56_AC61_음성_답은_전달력_점수가_합계에_들어간다() {
+        Fixture f = done("mt3");
+        long fileId =
+                insertFile(
+                        f.analysisId(),
+                        "src/todo/TodoService.java",
+                        "SERVICE",
+                        5,
+                        true,
+                        SERVICE_CODE);
+        long answerId = insertAnswer(f.questionId(), f.userId(), "PENDING", null);
+        jdbc.update(
+                "UPDATE interview_answers SET source = 'VOICE', delivery = ? WHERE id = ?",
+                "{\"syllablesPerMinute\":220,\"longPauses\":1,\"fillers\":3}",
+                answerId);
+        stubStages(
+                "{\"claims\":[]}",
+                "{\"verdicts\":[],\"why\":{\"score\":3,\"tip\":\"왜\"},\"tradeoff\":{\"score\":3,\"tip\":\"비교\"},"
+                    + "\"followUp\":{\"question\":\"\",\"fileId\":null,\"startLine\":null,\"endLine\":null},"
+                    + "\"consistency\":\"NONE\"}",
+                fileId);
+
+        generator.generate(answerId);
+
+        InterviewAnswerResponse got = answerService.get(f.userId(), answerId);
+        assertThat(got.source()).isEqualTo(AnswerSource.VOICE);
+        assertThat(got.claims()).isEmpty();
+        // 5 - 1(속도 250 밑) - 0.5(침묵 1) - 0.5(군말 3) = 3, 근거 없음 → (3 + 3 + 3) / 15 → 60
+        assertThat(got.rubric().evidence()).isNull();
+        assertThat(got.rubric().delivery()).isEqualTo(3);
+        assertThat(got.rubric().total()).isEqualTo(60);
+        assertThat(allRequests().get(2).prompt()).contains("(뽑은 주장 없음)");
+    }
+
+    @Test
+    void FR1e_AC53_대조가_실패해도_피드백은_DONE이고_claims_rubric은_null이다() {
+        Fixture f = done("mt4");
+        long answerId = insertAnswer(f.questionId(), f.userId(), "PENDING", null);
+        org.mockito.Mockito.doAnswer(
+                        inv -> {
+                            LlmRequest r = inv.getArgument(0);
+                            if (r.stage() == LlmStage.INTERVIEW_FEEDBACK) {
+                                return response(FEEDBACK_OK);
+                            }
+                            throw new BusinessException(ErrorCode.LLM_503);
+                        })
+                .when(llmClient)
+                .complete(any());
+
+        generator.generate(answerId);
+
+        InterviewAnswerResponse got = answerService.get(f.userId(), answerId);
+        assertThat(got.status()).isEqualTo(InterviewAnswerStatus.DONE);
+        assertThat(got.feedback().followUp()).isEqualTo("피드백 꼬리 질문");
+        assertThat(got.claims()).isNull();
+        assertThat(got.rubric()).isNull();
+        assertThat(allRequests()).hasSize(2);
     }
 }

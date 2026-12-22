@@ -14,6 +14,7 @@ import java.util.List;
  * @param review 복습 추가 결과 (개념 id 오름차순, AC5)
  * @param followUpKeyPoints 꼬리 질문의 핵심 포인트 (#460 I-1). 꼬리 답을 이 포인트로 채점한다. 꼬리 질문이 없거나 옛 피드백이면 null·빈
  *     목록
+ * @param followUpEvidence 꼬리 질문이 코드에서 나왔으면 그 근거 줄 (FR-1e AC57). 아니면 null
  */
 public record StoredFeedback(
         List<Integer> coveredPoints,
@@ -26,7 +27,35 @@ public record StoredFeedback(
         List<String> followUpKeyPoints,
         Elements elements,
         Boolean conclusionFirst,
-        ElementTips elementTips) {
+        ElementTips elementTips,
+        InterviewEvidence followUpEvidence) {
+
+    public StoredFeedback(
+            List<Integer> coveredPoints,
+            List<Integer> missedPoints,
+            List<ConceptError> conceptErrors,
+            String advice,
+            List<ReviewItem> review,
+            String hint,
+            String followUp,
+            List<String> followUpKeyPoints,
+            Elements elements,
+            Boolean conclusionFirst,
+            ElementTips elementTips) {
+        this(
+                coveredPoints,
+                missedPoints,
+                conceptErrors,
+                advice,
+                review,
+                hint,
+                followUp,
+                followUpKeyPoints,
+                elements,
+                conclusionFirst,
+                elementTips,
+                null);
+    }
 
     public StoredFeedback(
             List<Integer> coveredPoints,
