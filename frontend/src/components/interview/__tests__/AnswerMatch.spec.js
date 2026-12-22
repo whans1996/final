@@ -58,7 +58,7 @@ async function mountMatch(props) {
 describe('AnswerMatch (FR-1e)', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('AC54 주장마다 근거 있음 파일:줄 링크 / 코드에서 못 찾음 / 코드와 다름과 이유를 보인다', async () => {
+  it('AC54 주장마다 근거 있음 파일:줄 링크 / 코드에서 못 찾음 / 코드와 다를 수 있음과 이유를 보인다', async () => {
     const wrapper = await mountMatch()
     const claims = wrapper.findAll('[data-claim]')
     expect(claims).toHaveLength(3)
@@ -73,7 +73,7 @@ describe('AnswerMatch (FR-1e)', () => {
     expect(link.attributes('title')).toContain('/')
     expect(claims[1].find('[data-role="verdict"]').text()).toBe('코드에서 못 찾음')
     expect(claims[1].find('a[data-evidence]').exists()).toBe(false)
-    expect(claims[2].find('[data-role="verdict"]').text()).toBe('코드와 다름')
+    expect(claims[2].find('[data-role="verdict"]').text()).toBe('코드와 다를 수 있음')
     expect(claims[2].text()).toContain('없어요')
   })
 

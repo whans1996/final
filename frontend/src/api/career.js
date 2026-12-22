@@ -1,7 +1,7 @@
 import http from '@/api/http'
 
 // 취업 목표·목표 직무 준비도 (UX-7 AC81~AC87, docs/specs/UX-7-beginner-ux.md 4절). 본인 것만 다룬다.
-// jobRole은 BACKEND·FRONTEND·FULLSTACK·DATA·UNDECIDED, 카드 상태는 PROVEN(코드로 증명됨)·STUDIED(공부함)·TODO(아직)
+// jobRole은 BACKEND·FRONTEND·FULLSTACK·DATA·UNDECIDED, 카드 상태는 PROVEN(내 코드에 있음)·STUDIED(공부함)·TODO(아직)
 
 /**
  * 내 취업 목표. 정하지 않았으면 set=false (AC84 첫 방문 안내).

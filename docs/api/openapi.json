@@ -5781,7 +5781,7 @@
             "type" : "string"
           },
           "verdict" : {
-            "description" : "SUPPORTED 근거 있음 · NOT_FOUND 코드에서 못 찾음 · CONTRADICTED 코드와 다름",
+            "description" : "SUPPORTED 근거 있음 · NOT_FOUND 코드에서 못 찾음 · CONTRADICTED 코드와 다를 수 있음",
             "enum" : [ "SUPPORTED", "NOT_FOUND", "CONTRADICTED" ],
             "example" : "SUPPORTED",
             "type" : "string"
@@ -9014,7 +9014,7 @@
         "properties" : {
           "kind" : {
             "description" : "할 일 종류",
-            "enum" : [ "TOUR", "FILE", "CONCEPT", "QUIZ", "INTERVIEW", "FLOW_UNIT", "DONE" ],
+            "enum" : [ "TOUR", "FILE", "CONCEPT", "QUIZ", "QUIZ_FAILED", "INTERVIEW", "FLOW_UNIT", "DONE" ],
             "example" : "FILE",
             "type" : "string"
           },
@@ -10598,6 +10598,14 @@
             "example" : 8,
             "format" : "int32",
             "type" : "integer"
+          },
+          "uncovered" : {
+            "description" : "공고에 나왔지만 아직 개념 카드가 없어 준비도 계산에 넣지 않은 기술 (TR-1 AC4, 공고에 처음 나온 순서, 최대 10개)",
+            "example" : [ "Kafka", "Kubernetes" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -12988,6 +12996,17 @@
             "description" : "단계를 마쳤는지",
             "example" : false,
             "type" : "boolean"
+          },
+          "failed" : {
+            "description" : "퀴즈 생성이 실패해 문항이 없는지 (TR-1 AC5, 주인만). 참이면 풀기를 끝난 것으로 보지 않는다",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "retryLeft" : {
+            "description" : "실패한 퀴즈를 다시 만들 수 있는 남은 횟수 (실패가 아니면 0)",
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
           },
           "submitted" : {
             "description" : "전체 문항을 제출한 적이 있는지",
@@ -30530,7 +30549,7 @@
     },
     "/api/users/me/career-readiness" : {
       "get" : {
-        "description" : "공고 본문에서 개념 카드 이름·별칭 사전으로 뽑은 키워드(AI 없음)와 직무 트랙 카드마다 내 상태(PROVEN 코드로 증명됨 · STUDIED 공부함 · TODO 아직)를 준다. 공고 본문 자체는 담지 않는다 (UX-7 AC83·AC86·AC87).",
+        "description" : "공고 본문에서 개념 카드 이름·별칭 사전으로 뽑은 키워드(AI 없음)와 직무 트랙 카드마다 내 상태(PROVEN 내 코드에 있음 · STUDIED 공부함 · TODO 아직)를 준다. 공고 본문 자체는 담지 않는다 (UX-7 AC83·AC86·AC87).",
         "operationId" : "careerReadiness",
         "responses" : {
           "200" : {

@@ -141,6 +141,17 @@ function onPick() {
   )
 }
 
+/**
+ * 3질문 뒤 갈 곳. 가입 전에 가던 곳이 있으면 그리로 가되, 랜딩 가입 버튼은 모두 분석 요청으로 돌아가게
+ * 되어 있으므로(landing/links.js) 프로젝트가 없다고 답한 회원은 빈 분석 요청 대신 체험으로 보낸다 (TR-1 AC2)
+ */
+function nextAfterWelcome() {
+  const fallback = hasProject.value ? '/analyses/new' : '/try'
+  if (!cameFrom.value) return fallback
+  if (!hasProject.value && cameFrom.value === '/analyses/new') return '/try'
+  return cameFrom.value
+}
+
 async function finish() {
   busy.value = true
   error.value = ''
@@ -155,7 +166,7 @@ async function finish() {
       auth.updateUser({ level: me?.level ?? level.value })
     }
     await coach.save({ welcomeDone: true, hasProject: hasProject.value })
-    await router.push(cameFrom.value ?? (hasProject.value ? '/analyses/new' : '/try'))
+    await router.push(nextAfterWelcome())
   } catch (e) {
     error.value = errorMessage(e)
   } finally {

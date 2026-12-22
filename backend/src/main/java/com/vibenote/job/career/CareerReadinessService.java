@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 목표 직무 준비도 (UX-7 AC83·AC86). 공고 키워드는 {@link PostingKeywords}가 카드 이름·별칭 사전으로 뽑고(AI 없음), 직무 트랙은
- * {@link CareerJobRole#trackKeys}의 개념 카드 트랙이다. 카드 상태는 코드로 증명됨(삭제하지 않은 내 완료 분석에 숨기지 않은 개념 근거) →
+ * {@link CareerJobRole#trackKeys}의 개념 카드 트랙이다. 카드 상태는 내 코드에 있음(삭제하지 않은 내 완료 분석에 숨기지 않은 개념 근거) →
  * 공부함(학습함 또는 읽음) → 아직 순으로 정한다.
  */
 @Service
@@ -75,7 +75,7 @@ public class CareerReadinessService {
                     null,
                     null,
                     me.getTargetDate(),
-                    new PostingMatchResponse(false, 0, 0, 0, List.of()),
+                    new PostingMatchResponse(false, 0, 0, 0, List.of(), List.of()),
                     List.of());
         }
         CareerGoal goal = found.get();
@@ -124,7 +124,8 @@ public class CareerReadinessService {
                         keywords.size(),
                         provenKeywords + studiedKeywords,
                         provenKeywords,
-                        keywords);
+                        keywords,
+                        PostingKeywords.uncovered(goal.postingText(), published));
 
         return new CareerReadinessResponse(
                 true,

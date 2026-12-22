@@ -168,6 +168,13 @@ describe('TrialView (FR-1b AC15~AC17 샘플 흐름 체험)', () => {
     expect(redirectOf('trial-my-code')).toBe('/analyses/new')
   })
 
+  it('TR-1 AC1 저장 버튼은 사실대로 "가입하고 이어 하기"라고 쓴다', async () => {
+    const { wrapper } = await open('/try?analysis=3&unit=9&stage=explain')
+    const save = wrapper.find('[data-action="trial-save"]')
+    expect(save.text()).toContain('가입하고 이어 하기')
+    expect(save.text()).not.toContain('결과 저장')
+  })
+
   it('AC17 가입한 회원이 돌아오면 가입 안내 대신 내 코드로 해 보기를 보인다', async () => {
     const { wrapper } = await open('/try?analysis=3&unit=9&stage=interview', { loggedIn: true })
     expect(wrapper.find('[data-action="trial-interview"]').exists()).toBe(false)

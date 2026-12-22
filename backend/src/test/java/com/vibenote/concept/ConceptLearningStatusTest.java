@@ -170,6 +170,37 @@ class ConceptLearningStatusTest extends IntegrationTestBase {
         detail(null, cardA).andExpect(jsonPath("$.learningStatus").isEmpty());
     }
 
+    // ── TR-1 AC3 (퀴즈 문항이 없는 카드는 마지막 복습 평가가 "다시"면 학습함이 아니다) ──
+
+    @Test
+    void TR1_AC3_퀴즈_없는_카드의_마지막_복습이_다시면_학습함이_아니다() throws Exception {
+        long again = insertConcept(TOKEN + " H");
+        insertGradedPlan(u, again, "AGAIN", T);
+
+        assertThat(statusOf(list(u, ""), again)).isNotEqualTo("LEARNED");
+        detail(u, again)
+                .andExpect(
+                        jsonPath("$.learningStatus").value(org.hamcrest.Matchers.not("LEARNED")));
+    }
+
+    @Test
+    void TR1_AC3_다시_뒤에_더_나은_평가를_하면_학습함이_된다() throws Exception {
+        long recovered = insertConcept(TOKEN + " I");
+        insertGradedPlan(u, recovered, "AGAIN", T);
+        insertGradedPlan(u, recovered, "GOOD", T.plusDays(1));
+
+        assertThat(statusOf(list(u, ""), recovered)).isEqualTo("LEARNED");
+    }
+
+    @Test
+    void TR1_AC3_알았음_뒤에_다시를_누르면_학습함에서_빠진다() throws Exception {
+        long relapsed = insertConcept(TOKEN + " J");
+        insertGradedPlan(u, relapsed, "GOOD", T);
+        insertGradedPlan(u, relapsed, "AGAIN", T.plusDays(1));
+
+        assertThat(statusOf(list(u, ""), relapsed)).isNotEqualTo("LEARNED");
+    }
+
     // ── AC8 ──
 
     @Test
@@ -307,5 +338,16 @@ class ConceptLearningStatusTest extends IntegrationTestBase {
                 planStatus,
                 "DONE".equals(planStatus) ? T : null,
                 "DONE".equals(planStatus) ? "CHECK" : null);
+    }
+
+    private void insertGradedPlan(long userId, long conceptId, String grade, LocalDateTime doneAt) {
+        jdbc.update(
+                "INSERT INTO review_plans (user_id, concept_id, plan_date, status, reason, done_at,"
+                        + " done_via, grade) VALUES (?, ?, ?, 'DONE', 'MANUAL', ?, 'CHECK', ?)",
+                userId,
+                conceptId,
+                doneAt.toLocalDate(),
+                doneAt,
+                grade);
     }
 }
