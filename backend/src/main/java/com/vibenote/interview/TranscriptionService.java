@@ -12,8 +12,8 @@ import com.vibenote.user.UserService;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.InvalidMediaTypeException;
@@ -22,12 +22,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * 면접 음성 답 받아쓰기 (FR-1e AC59·AC62·AC63). 판단 순서: 400(파일·형식·길이) → 413(크기) → 404(질문) → 502(공급자 없음) →
- * 503·429(비상 스위치·하루 한도) → 받아쓰기 → 502(공급자 실패, 횟수 차감 없음).
+ * 면접 음성 답 받아쓰기 (FR-1e AC59·AC62·AC63). 판단 순서: 400(파일·형식·보낸 길이) → 413(크기) → 404(질문) → 502(공급자 없음) →
+ * 409(같은 회원의 받아쓰기가 진행 중) → 400(실제 길이) → 503·429(비상 스위치·하루 한도) → 받아쓰기 → 502(공급자 실패, 횟수 차감 없음).
  *
  * <p>음성은 요청 메모리에서만 읽어 공급자에 넘기고 저장·로그하지 않는다 (multipart 파트도 {@code
- * spring.servlet.multipart.file-size-threshold}로 디스크에 쓰지 않는다). 공급자 호출은 트랜잭션 밖에서 한다. 하루 한도는 성공 행이
- * 공급자 호출 뒤에 남으므로, 같은 회원의 받아쓰기는 이 서버 안에서 한 번에 하나씩 돌려 동시에 한도를 넘지 못하게 한다 (서버 1대 배포).
+ * spring.servlet.multipart.file-size-threshold}로 디스크에 쓰지 않는다). 공급자 호출은 트랜잭션 밖에서 한다.
+ *
+ * <p>하루 한도는 성공 행이 공급자 호출 뒤에 남으므로, 같은 회원의 받아쓰기는 한 번에 하나만 받아 동시에 한도를 넘지 못하게 한다. 겹친 요청은 기다리게 하지 않고 바로
+ * {@code SPEECH_409}로 돌려보낸다 (기다리면 요청마다 스레드와 음성 버퍼를 공급자 타임아웃까지 잡는다, #594). 진행 중 표시는 이 JVM 안에만 있다:
+ * {@code AiUsageService}의 회원 행 잠금과 달리 서버가 여러 대면 서버마다 하나씩 통과한다 (지금 배포는 서버 1대).
  */
 @Service
 public class TranscriptionService {
@@ -48,7 +51,9 @@ public class TranscriptionService {
     private final AiUsageService aiUsageService;
     private final SpeechToTextClient client;
     private final SpeechProperties properties;
-    private final Map<Long, ReentrantLock> userLocks = new ConcurrentHashMap<>();
+
+    /** 받아쓰기가 진행 중인 회원. 끝나면(성공·실패 모두) 지워 항목이 쌓이지 않는다. */
+    private final Set<Long> inFlight = ConcurrentHashMap.newKeySet();
 
     public TranscriptionService(
             InterviewMapper mapper,
@@ -86,29 +91,29 @@ public class TranscriptionService {
         if (!client.enabled()) {
             throw new BusinessException(ErrorCode.SPEECH_502);
         }
-        byte[] bytes = read(audio);
-        // AC59: 브라우저 값은 믿을 수 없어 공급자에 보내기 전에 실제 길이를 잰다 (Codex 리뷰)
-        double measured =
-                AudioDuration.seconds(bytes, format)
-                        .orElseThrow(() -> new BusinessException(ErrorCode.SPEECH_400));
-        if (measured > properties.maxSeconds() + LENGTH_TOLERANCE_SECONDS) {
-            throw new BusinessException(ErrorCode.SPEECH_400);
+        if (!inFlight.add(userId)) {
+            throw new BusinessException(ErrorCode.SPEECH_409);
         }
-        ReentrantLock lock = userLocks.computeIfAbsent(userId, id -> new ReentrantLock());
-        lock.lock();
-        Transcription result;
         try {
+            byte[] bytes = read(audio);
+            // AC59: 브라우저 값은 믿을 수 없어 공급자에 보내기 전에 실제 길이를 잰다 (Codex 리뷰)
+            double measured =
+                    AudioDuration.seconds(bytes, format)
+                            .orElseThrow(() -> new BusinessException(ErrorCode.SPEECH_400));
+            if (measured > properties.maxSeconds() + LENGTH_TOLERANCE_SECONDS) {
+                throw new BusinessException(ErrorCode.SPEECH_400);
+            }
             aiUsageService.checkAvailable(userService.getActiveMember(userId), AiLimitKind.SPEECH);
-            result = client.transcribe(bytes, format, userId);
+            Transcription result = client.transcribe(bytes, format, userId);
+            Double duration =
+                    result.durationSeconds() != null ? result.durationSeconds() : round1(measured);
+            return new TranscriptionResponse(result.text(), duration);
         } catch (LlmUnavailableException e) {
             log.warn("받아쓰기 실패: {}", e.getMessage());
             throw new BusinessException(ErrorCode.SPEECH_502);
         } finally {
-            lock.unlock();
+            inFlight.remove(userId);
         }
-        Double duration =
-                result.durationSeconds() != null ? result.durationSeconds() : round1(measured);
-        return new TranscriptionResponse(result.text(), duration);
     }
 
     /** {@code audio/webm;codecs=opus}처럼 매개변수가 붙어도 기본형으로 본다. 모르는 형식은 {@code SPEECH_400}. */

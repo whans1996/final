@@ -102,8 +102,9 @@ function audioExtension(type) {
 
 /**
  * 녹음한 답을 글로 받아쓴다 (FR-1e AC59). 음성은 서버에 저장되지 않고 받아쓴 뒤 버려진다.
- * 400 SPEECH_400(형식·길이), 404 INTERVIEW_404, 413 SPEECH_413·COMMON_413(10MB 초과),
- * 429 SPEECH_429(오늘 받아쓰기 한도), 502 SPEECH_502(받아쓰기 실패, 횟수 차감 없음), 503 LLM_001.
+ * 400 SPEECH_400(형식·길이), 404 INTERVIEW_404, 409 SPEECH_409(앞서 보낸 받아쓰기가 진행 중),
+ * 413 SPEECH_413·COMMON_413(10MB 초과), 429 SPEECH_429(오늘 받아쓰기 한도)·COMMON_429(업로드 몰림),
+ * 502 SPEECH_502(받아쓰기 실패, 횟수 차감 없음), 503 LLM_001.
  * @param {number} questionId
  * @param {Blob} audio webm·ogg·mp4·m4a, 10MB·3분 이하
  * @param {number|null} durationSeconds 브라우저가 잰 녹음 길이(초)

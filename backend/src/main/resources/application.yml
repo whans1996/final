@@ -37,7 +37,8 @@ spring:
       max-file-size: 10MB
       max-request-size: 12MB
       # FR-1e AC59: 업로드 파트를 이 크기까지 메모리에 둔다(기본 0B면 임시 파일로 쓴다). 면접 음성은 디스크에 쓰지 않고
-      # 받아쓴 뒤 버리므로 파일 상한과 같게 둔다. 분석 ZIP 업로드도 메모리에 받은 뒤 앱이 임시 파일로 옮긴다
+      # 받아쓴 뒤 버리므로 파일 상한과 같게 둔다. 분석 ZIP 업로드도 메모리에 받은 뒤 앱이 임시 파일로 옮긴다.
+      # 서블릿 전체에 걸리는 값이라 업로드마다 최대 max-request-size만큼 힙에 오른다 → 동시 업로드 수는 app.multipart.max-concurrent가 묶는다
       file-size-threshold: 10MB
 
 # compose healthcheck (WP-2 AC11). health만 노출하고 상세(DB 상태 등)는 보이지 않는다
@@ -78,6 +79,11 @@ app:
     refresh-token-validity: 14d
     refresh-cookie-secure: true
   upload-dir: ./uploads
+  # 한꺼번에 받는 multipart 업로드 수 (FR-1e, #594, common.web.MultipartConcurrencyFilter). 업로드를 메모리에 올리므로(위 file-size-threshold)
+  # 요청당 최대 12MB + 처리 중 사본을 잡는다: 8개면 넉넉히 잡아 300MB 안쪽으로, 배포 힙(deploy/compose.yml mem_limit 2g의 70%)에 여유가 남는다.
+  # 넘치면 본문을 읽기 전에 429 COMMON_429 + Retry-After: 1
+  multipart:
+    max-concurrent: 8
   # 비회원 샘플 체험 분석 ID (WP-4 AC14, 쉼표 구분, 보여 줄 순서). 배포 때 사전 분석 뒤 넣고 재기동
   samples:
     analysis-ids: ${SAMPLE_ANALYSIS_IDS:}

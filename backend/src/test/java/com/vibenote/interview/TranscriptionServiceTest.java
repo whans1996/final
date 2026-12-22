@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,12 +24,20 @@ import com.vibenote.user.UserService;
 import com.vibenote.user.domain.User;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.util.unit.DataSize;
 
-/** FR-1e AC62 받아쓰기 공급자 실패·공급자 없음은 SPEECH_502, 길이는 공급자 값이 우선 (단위, 가짜 클라이언트). */
+/**
+ * FR-1e AC62 받아쓰기 공급자 실패·공급자 없음은 SPEECH_502, 같은 회원의 겹친 요청은 SPEECH_409, 길이는 공급자 값이 우선 (단위, 가짜
+ * 클라이언트).
+ */
 class TranscriptionServiceTest {
 
     final InterviewMapper mapper = mock(InterviewMapper.class);
@@ -76,6 +86,98 @@ class TranscriptionServiceTest {
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.SPEECH_502));
         verify(client, never()).transcribe(any(), any(), anyLong());
         verify(aiUsageService, never()).checkAvailable(any(), any());
+    }
+
+    @Test
+    void AC62_같은_회원의_받아쓰기가_진행_중이면_기다리지_않고_SPEECH_409이고_끝나면_다시_받는다() throws Exception {
+        // 하루 한도 직전(성공 19회)에 두 요청이 겹쳐도 공급자에는 하나만 간다: 한도 확인과 성공 행 사이에 다른 요청이 끼지 못한다
+        CountDownLatch calling = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        when(client.transcribe(any(), eq("webm"), eq(3L)))
+                .thenAnswer(
+                        invocation -> {
+                            calling.countDown();
+                            release.await(5, TimeUnit.SECONDS);
+                            return new Transcription("글", 4.2);
+                        });
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            Future<TranscriptionResponse> first =
+                    pool.submit(() -> service.transcribe(3L, 5L, audio, 4.0));
+            assertThat(calling.await(5, TimeUnit.SECONDS)).isTrue();
+
+            assertThatThrownBy(() -> service.transcribe(3L, 5L, audio, 4.0))
+                    .isInstanceOfSatisfying(
+                            BusinessException.class,
+                            e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.SPEECH_409));
+            verify(client, times(1)).transcribe(any(), any(), anyLong());
+            verify(aiUsageService, times(1)).checkAvailable(user, AiLimitKind.SPEECH);
+
+            release.countDown();
+            assertThat(first.get(5, TimeUnit.SECONDS).text()).isEqualTo("글");
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+
+        // 끝난 뒤에는 진행 중 표시가 지워져 다시 받는다
+        assertThat(service.transcribe(3L, 5L, audio, 4.0).text()).isEqualTo("글");
+    }
+
+    @Test
+    void AC62_다른_회원의_받아쓰기는_서로_막지_않는다() throws Exception {
+        when(mapper.findQuestionTarget(8L, 4L)).thenReturn(Optional.of(new AnswerTarget(8, 6, 7)));
+        when(userService.getActiveMember(4L)).thenReturn(user);
+        CountDownLatch calling = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        when(client.transcribe(any(), eq("webm"), eq(3L)))
+                .thenAnswer(
+                        invocation -> {
+                            calling.countDown();
+                            release.await(5, TimeUnit.SECONDS);
+                            return new Transcription("앞", 4.2);
+                        });
+        when(client.transcribe(any(), eq("webm"), eq(4L))).thenReturn(new Transcription("뒤", 4.2));
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            Future<TranscriptionResponse> first =
+                    pool.submit(() -> service.transcribe(3L, 5L, audio, 4.0));
+            assertThat(calling.await(5, TimeUnit.SECONDS)).isTrue();
+
+            assertThat(service.transcribe(4L, 8L, audio, 4.0).text()).isEqualTo("뒤");
+
+            release.countDown();
+            assertThat(first.get(5, TimeUnit.SECONDS).text()).isEqualTo("앞");
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void AC62_실패로_끝나도_진행_중_표시를_지워_다음_요청을_받는다() {
+        when(client.transcribe(any(), eq("webm"), eq(3L)))
+                .thenThrow(new LlmUnavailableException("OpenAI 받아쓰기 500"))
+                .thenReturn(new Transcription("글", 4.2));
+
+        assertThatThrownBy(() -> service.transcribe(3L, 5L, audio, 4.0))
+                .isInstanceOfSatisfying(
+                        BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.SPEECH_502));
+        assertThat(service.transcribe(3L, 5L, audio, 4.0).text()).isEqualTo("글");
+    }
+
+    @Test
+    void AC66_비상_스위치나_하루_토큰_상한이면_공급자를_부르지_않고_LLM_001을_그대로_낸다() {
+        doThrow(new BusinessException(ErrorCode.LLM_001))
+                .when(aiUsageService)
+                .checkAvailable(user, AiLimitKind.SPEECH);
+
+        assertThatThrownBy(() -> service.transcribe(3L, 5L, audio, 4.0))
+                .isInstanceOfSatisfying(
+                        BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.LLM_001));
+        verify(client, never()).transcribe(any(), any(), anyLong());
     }
 
     @Test

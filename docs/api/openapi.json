@@ -23896,6 +23896,16 @@
             },
             "description" : "없는 질문, 다른 회원 분석의 질문, 삭제된 분석의 질문 (INTERVIEW_404)"
           },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "같은 회원이 앞서 보낸 받아쓰기가 아직 진행 중 (SPEECH_409)"
+          },
           "413" : {
             "content" : {
               "application/json" : {
@@ -23914,7 +23924,7 @@
                 }
               }
             },
-            "description" : "오늘 받아쓰기 하루 한도를 모두 씀 (SPEECH_429)"
+            "description" : "오늘 받아쓰기 하루 한도를 모두 씀 (SPEECH_429). 업로드가 한꺼번에 몰리면 COMMON_429와 Retry-After (MultipartConcurrencyFilter)"
           },
           "502" : {
             "content" : {

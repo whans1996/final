@@ -233,6 +233,8 @@ public enum ErrorCode {
     SPEECH_429(HttpStatus.TOO_MANY_REQUESTS, "오늘 음성 받아쓰기 횟수({limit}회)를 모두 썼습니다. 글로 답해 주세요."),
     /** 받아쓰기 공급자 실패·공급자 없음. 하루 한도를 차감하지 않는다 (FR-1e AC62). */
     SPEECH_502(HttpStatus.BAD_GATEWAY, "음성을 받아쓰지 못했습니다. 다시 녹음하거나 글로 답해 주세요."),
+    /** 같은 회원의 받아쓰기가 아직 끝나지 않았는데 또 보냄. 기다리게 하지 않고 바로 거절한다 (FR-1e AC62, #594). */
+    SPEECH_409(HttpStatus.CONFLICT, "앞서 보낸 음성을 받아쓰는 중입니다. 끝난 뒤 다시 보내 주세요."),
 
     // ── PITCH (A I-2) ──
     /** 분석이 DONE이 아니거나 소개 자료를 이미 만드는 중(PENDING) (I-2 AC5·AC7·AC8). */
