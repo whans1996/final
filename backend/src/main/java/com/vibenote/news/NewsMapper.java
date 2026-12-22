@@ -18,6 +18,9 @@ public interface NewsMapper {
     /** 최신순(발행 시각, 없으면 수집 시각). */
     List<NewsItem> findLatest(@Param("limit") int limit);
 
-    /** 회원의 지우지 않은 분석에 나온 개념 카드 id. */
-    List<Long> findMyConceptIds(@Param("userId") long userId);
+    /** 회원의 지우지 않은 완료 분석에 나온 개념 카드와 그 카드가 나온 가장 최근 분석. */
+    List<MyConcept> findMyConcepts(@Param("userId") long userId);
+
+    /** 내 분석에 나온 개념 하나. */
+    record MyConcept(long conceptId, long analysisId) {}
 }

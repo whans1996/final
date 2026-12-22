@@ -110,7 +110,14 @@ describe('AppShell 메뉴 정리 (NU-3)', () => {
 
     expect(wrapper.find('aside a[aria-current="page"]').attributes('aria-label')).toBe('챌린지')
     const tabs = wrapper.get('main nav[data-section-tabs="community"]')
-    expect(tabs.findAll('a').map((a) => a.text())).toEqual(['글', '공개 분석', '소식', '챌린지'])
+    // FR-1f AC76: 둘러보기 탭 줄 끝에 개발 뉴스
+    expect(tabs.findAll('a').map((a) => a.text())).toEqual([
+      '글',
+      '공개 분석',
+      '소식',
+      '챌린지',
+      '개발 뉴스',
+    ])
     expect(tabs.get('a[aria-current="page"]').text()).toBe('챌린지')
     const crumbs = wrapper.get('nav[aria-label="이동 경로"]')
     expect(crumbs.findAll('li').map((li) => li.text())).toEqual(['둘러보기', '/챌린지'])

@@ -1,7 +1,7 @@
 package com.vibenote.news.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 @Schema(description = "개발 뉴스 한 건 (제목·원문 링크·발췌만, 본문 없음)")
@@ -23,8 +23,11 @@ public record NewsItemResponse(
                         example = "https://techblog.woowahan.com/12345/")
                 String url,
         @Schema(nullable = true, description = "피드 요약 앞 200자. 없으면 null") String excerpt,
-        @Schema(nullable = true, description = "원문 발행 시각 (Asia/Seoul). 피드에 없으면 null")
-                LocalDateTime publishedAt,
+        @Schema(
+                        nullable = true,
+                        description = "원문 발행 시각. 피드에 없으면 null",
+                        example = "2026-12-21T09:00:00+09:00")
+                OffsetDateTime publishedAt,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "연결된 공개 개념 카드 (0~3개)")
                 List<NewsConceptResponse> concepts,
         @Schema(

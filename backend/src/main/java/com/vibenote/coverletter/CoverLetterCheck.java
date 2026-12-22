@@ -19,6 +19,12 @@ public class CoverLetterCheck {
     private LocalDateTime requestedAt;
     private LocalDateTime completedAt;
 
+    /** 자소서 면접 질문 만들기 상태 (FR-1f AC67). 만든 적 없으면 null */
+    private CoverLetterQuestionStatus questionStatus;
+
+    /** 자소서 면접 질문을 접수한 시각 (FR-1f AC67) */
+    private LocalDateTime questionRequestedAt;
+
     public CoverLetterCheck() {}
 
     static CoverLetterCheck pending(
@@ -143,5 +149,21 @@ public class CoverLetterCheck {
 
     public void setCompletedAt(LocalDateTime completedAt) {
         this.completedAt = completedAt;
+    }
+
+    public CoverLetterQuestionStatus getQuestionStatus() {
+        return questionStatus;
+    }
+
+    public void setQuestionStatus(CoverLetterQuestionStatus questionStatus) {
+        this.questionStatus = questionStatus;
+    }
+
+    public LocalDateTime getQuestionRequestedAt() {
+        return questionRequestedAt;
+    }
+
+    public void setQuestionRequestedAt(LocalDateTime questionRequestedAt) {
+        this.questionRequestedAt = questionRequestedAt;
     }
 }

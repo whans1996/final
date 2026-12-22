@@ -364,3 +364,11 @@ drawerContext = {
   - 축하(AC51): 이 화면에서 보낸 설명이 통과한 그때만. 이미 통과한 결과를 다시 열면 없다.
   - 선택 단원(AC46) 고르기는 지도 방 파일 보기에서 "지금 파일 담기"로 1~5개(분석별 sessionStorage). 만들면 배우기 방의 그 단원(`/learn/:unitId`)으로 바로 가서 PENDING이면 2초마다 기다린다 (PR 리뷰 12-22).
   - 단계 표시(AC45, PR #592 Codex): 단계 문장(`RouteNarrator`·`custom_unit`이 씀)은 "AI 설명", 파일·줄 위치와 코드는 "코드에서 확인". `grounded`는 문장 속 이름이 코드에 있는지만 보므로 문장을 사실로 표시하지 않는다 (거짓이면 "추정"도 함께).
+- 12-22 FR-1f 구현 중 정함 (spec 범위 안의 세부. AC77 [나중]은 FR-1g 머지 뒤라 이번 PR에 넣지 않음):
+  - 자소서 질문(AC67)은 새 범주 없이 `TECH_CHOICE`·generation 0·`interview_questions.cover_letter_id`+`cover_letter_sentence_no`로 구분한다. 흐름 질문처럼 다시 만들기·보관 대상이 아니고, 자소서 기록을 지우면 질문·답이 CASCADE로 지워진다.
+  - 자소서 하나에 한 번만 만든다(`cover_letter_checks.question_status`·`question_requested_at`). 실패했거나 5분 넘게 멈춘 PENDING은 다시 받고, 응답에서도 오래 멈춘 PENDING은 FAILED로 보인다. 따로 하루 한도를 두지 않는다(자소서 확인 하루 한도 안에서만 생기고, 비상 스위치 `LlmBudget`은 본다 → 503 `LLM_001`). 새 에러 코드는 없다(`COVER_LETTER_404`·`COVER_LETTER_409` 재사용, 이유는 메시지).
+  - 강조 문장 고르기: `NOT_CODE`를 빼고 확인됨 → 일부 → 못 찾음, 같은 라벨은 문장 순서로 3개. 프롬프트에는 원문을 저장했으면 원문 문장, 아니면 주장 요약과 라벨·근거 위치(`path:줄`)만 보낸다(코드 원문은 보내지 않음).
+  - 대조(AC68)에 넣는 자소서 문장도 같은 규칙(원문 문장, 없으면 주장 요약). 결과는 `rubric.consistency`(`SAME`·`PARTIAL`·`DIFFERENT`, 자소서 질문이 아니거나 판정 없음이면 null)로 보이고 점수(total)에는 넣지 않는다.
+  - 3방향 표(AC69)는 새 API 없이 FE가 `GET /api/cover-letters/{id}`와 `GET /api/analyses/{id}/interview`를 합친다. 답 칸은 그 문장 질문의 최근 원래 답(꼬리 질문 답 제외)과 점수·자소서 일치, 없으면 말하기 방 링크.
+  - 공고 대조(AC70·AC71)는 `job-focus` 응답에 `hasPosting`·`skills[]`를 더한다(직무와 무관하게 채움). 지도 방의 "내 직무에서 먼저 볼 파일" 접기 안에 둔다. "채우러 가기"는 배울 흐름 단원이 있으면 배우기 방 그 단원, 없으면 지금 방의 서랍 카드.
+  - 뉴스(AC75·AC76): 최신 100개 창 안에서 내 분석 개념과 겹치는 글을 먼저, 그 안은 최신순. 발행 시각은 오프셋이 붙은 ISO(`+09:00`, conventions 1절). 개념 칩에 `mine`과 그 개념이 나온 내 최근 완료 분석 `analysisId`를 줘서 내 코드 개념은 그 분석 방 서랍 카드로, 아니면 카드 화면으로 간다(분석 방 밖이라 서랍이 없다). 메뉴는 옆 메뉴 네 묶음(UX-8 AC41)을 바꾸지 않고 둘러보기 묶음 탭 줄·명령창에 "개발 뉴스"(SC-45)로 넣는다.

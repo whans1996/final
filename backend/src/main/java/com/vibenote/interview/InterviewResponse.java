@@ -157,7 +157,17 @@ public record InterviewResponse(
                             nullable = true,
                             description = "흐름 면접 질문이면 그 흐름 단원 ID (UX-8a AC18). 아니면 null",
                             example = "42")
-                    Long flowUnitId) {}
+                    Long flowUnitId,
+            @Schema(
+                            nullable = true,
+                            description = "자소서에서 만든 질문이면 그 자소서 검증 ID (FR-1f AC67). 아니면 null",
+                            example = "31")
+                    Long coverLetterId,
+            @Schema(
+                            nullable = true,
+                            description = "자소서 질문이 나온 문장 번호 (1부터, FR-1f AC69). 아니면 null",
+                            example = "2")
+                    Integer coverLetterSentenceNo) {}
 
     @Schema(name = "InterviewConceptRef", description = "관련 개념 카드")
     public record ConceptRef(

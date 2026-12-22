@@ -349,7 +349,8 @@ public class CoverLetterService {
                 result.blanks(),
                 star,
                 offset(c.getRequestedAt()),
-                offset(c.getCompletedAt()));
+                offset(c.getCompletedAt()),
+                CoverLetterQuestionService.shownStatus(c, now()));
     }
 
     /**

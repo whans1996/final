@@ -63,4 +63,20 @@ public interface CoverLetterMapper {
 
     /** 실행기에서 시작한 시각 (UC-1 S2). 감시는 이 시각부터 재고, 시작 전 대기는 세지 않는다. 바꾼 행 수. */
     int markStarted(@Param("id") long id, @Param("now") LocalDateTime now);
+
+    /**
+     * 자소서 면접 질문 만들기를 접수한다 (FR-1f AC67). 내 DONE CHECK 검증이고 만든 적 없거나 실패했거나 {@code staleBefore}보다 오래
+     * 멈춘 PENDING일 때만 1.
+     */
+    int startQuestions(
+            @Param("id") long id,
+            @Param("userId") long userId,
+            @Param("now") LocalDateTime now,
+            @Param("staleBefore") LocalDateTime staleBefore);
+
+    /** 그 접수가 아직 PENDING일 때만 상태를 바꾼다 (FR-1f AC67). 바꿨으면 1. */
+    int finishQuestions(
+            @Param("id") long id,
+            @Param("requestedAt") LocalDateTime requestedAt,
+            @Param("status") CoverLetterQuestionStatus status);
 }

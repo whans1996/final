@@ -48,6 +48,8 @@ describe('navItems (F-00b AC8)', () => {
     { label: '공개 분석', to: '/showcase' },
     { label: '소식', to: '/feed' },
     { label: '챌린지', to: '/challenges' },
+    // FR-1f AC76: 묶음 없이 둘러보기 탭 줄·명령창에만 (옆 메뉴 네 묶음은 그대로)
+    { label: '개발 뉴스', to: '/news' },
   ]
 
   it('AC8 로그인하면 회원 화면의 meta.nav가 order 순서로 보인다 (UX-8 AC41 순서)', () => {
@@ -286,6 +288,7 @@ describe('activeNavPath (NU-3 AC8, UX-8 AC41)', () => {
       ['공개 분석', '/showcase'],
       ['소식', '/feed'],
       ['챌린지', '/challenges'],
+      ['개발 뉴스', '/news'],
     ])
     const withTabs = routes
       .filter((r) => r.meta?.sectionTabs)
@@ -300,13 +303,18 @@ describe('activeNavPath (NU-3 AC8, UX-8 AC41)', () => {
         ['/showcase', 'community'],
         ['/feed', 'community'],
         ['/challenges', 'community'],
+        ['/news', 'community'],
       ]),
     )
-    expect(withTabs).toHaveLength(8)
+    expect(withTabs).toHaveLength(9)
   })
 
   it('NU-3 AC7 명령창용 sectionScreens: 회원은 옆 메뉴에서 빠진 묶음 화면(샘플 체험·저장소별 버전), 비회원은 없다', () => {
-    expect(labels(sectionScreens(routes, user))).toEqual(['샘플 체험', '저장소별 버전'])
+    expect(labels(sectionScreens(routes, user))).toEqual([
+      '샘플 체험',
+      '저장소별 버전',
+      '개발 뉴스',
+    ])
     expect(sectionScreens(routes, loggedOut)).toEqual([])
   })
 })

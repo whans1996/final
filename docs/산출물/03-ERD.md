@@ -168,6 +168,7 @@ erDiagram
     analyses ||--o{ cover_letter_checks : "검증한 분석 (CASCADE, WP-9)"
     users ||--o{ cover_letter_usages : "자소서 하루 사용 기록 (CASCADE, V55)"
     cover_letter_checks |o--o| cover_letter_usages : "검증 (지우면 SET NULL, V55)"
+    cover_letter_checks |o--o{ interview_questions : "자소서로 만든 면접 질문 (CASCADE, FR-1f V83)"
     users ||--o{ flow_requests : "실행 흐름 하루 사용 기록 (CASCADE, #458 V61)"
     users ||--o{ code_questions : "코드 질문 (CASCADE, WP-11 V58)"
     analyses ||--o{ code_questions : "질문한 분석 (CASCADE, 서비스가 삭제 때 지움)"
@@ -418,6 +419,8 @@ erDiagram
         json evidence "fileId·path·startLine·endLine"
         json concept_ids
         datetime archived_at "보관한 지난 묶음이면 보관 시각, 지금 묶음은 NULL (V63 #460)"
+        bigint cover_letter_id FK "자소서로 만든 질문이면 그 검증 (generation 0, FR-1f V83)"
+        int cover_letter_sentence_no "그 자소서의 문장 번호"
     }
     interview_answers {
         bigint id PK
@@ -456,6 +459,18 @@ erDiagram
         datetime requested_at
         datetime started_at "실행기에서 시작한 시각, 멈춘 작업 감시 기준 (V67 UC-1)"
         datetime completed_at
+        varchar question_status "자소서 면접 질문 PENDING|DONE|FAILED, NULL = 만든 적 없음 (FR-1f V83)"
+        datetime question_requested_at "질문 만들기 접수 시각 (FR-1f V83)"
+    }
+    news_items {
+        bigint id PK
+        varchar source "출처 이름 (Hacker News·기업 기술블로그)"
+        varchar url "UK, 같은 링크는 한 번만"
+        varchar title
+        varchar excerpt "피드 요약 앞 200자, 본문 없음"
+        datetime published_at
+        json concept_keys "NEWS_TAG가 붙인 시드 개념 이름, NULL = 아직 안 붙임"
+        datetime created_at "수집 시각 (FR-1f V83)"
     }
     cover_letter_usages {
         bigint id PK
@@ -855,6 +870,7 @@ erDiagram
 | explanation_notes | 설명 문단 하나를 주인이 고친 글과 메모 (I3, V35). 문단 키는 `(level, target_type, target_id, field)`이고 흐름 단계는 `steps.{i}`(0부터). `edited_text`는 누구에게나 보이고("작성자 수정", AI 원문은 "원본 보기"), `memo`는 주인에게만 보인다. 고친 글·메모가 모두 비면 행을 지운다. 원래 수준 글도 같은 키로 고칠 수 있다 | analyses 1:N | WP-6 |
 | explanation_reports | 설명 문단 "틀렸어요" 신고 (C5, V35). 회원·문단마다 1행이라 다시 신고하면 이유만 바뀐다(코드와 달라요·이해가 안 돼요·수준이 안 맞아요). 본 회원 자신의 신고만 응답에 `myReport`로 실린다. 관리자 수준 지표(F4)가 기간 안 신고를 수준·이유별로 센다 | analyses 1:N, users 1:N | WP-6 |
 | cover_letter_checks | 자소서 검증·쓸 거리 찾기(V53, WP-9 L1~L7). 모드 CHECK(자소서 문장마다 코드 근거 라벨·면접 질문·빠진 강점)·MATERIAL(자소서 없이 소재·빈칸 질문·STAR 뼈대). 원문은 처리 중에만 두고 "원문 저장"을 끄면(기본) DONE·FAILED 저장 때 지운다. 결과 JSON에는 원문 문장 대신 AI가 요약한 주장만 둔다. 본인만 읽고, 분석을 지우면 서비스가 함께 지운다(분석은 soft delete) | users 1:N, analyses 1:N | WP-9 |
+| news_items | 개발 뉴스(V83, FR-1f AC74). 3시간마다 Hacker News·기업 기술블로그 RSS에서 제목·원문 링크·발췌 200자·발행 시각만 쌓고(같은 링크 한 번, DS-12·DS-13) `NEWS_TAG`가 시드 개념 이름을 붙인다. 회원과 이어지지 않는 공용 표 |
 | cover_letter_usages | 자소서 하루 한도(5회) 사용 기록(V55, WP-9 AC8). 원문·결과 없이 요청 시각만 둔다. 검증을 지워도 남아(`check_id` NULL) 확인·삭제를 되풀이해 한도를 넘기지 못한다. FAILED는 세지 않는다 | users 1:N, cover_letter_checks 1:0..1 | WP-9 |
 | code_questions | 분석 코드에 한 질문과 답(V58, WP-11 K2). 답은 근거 출처(`citations` JSON, 프롬프트에 넣은 조각 안의 파일·줄 범위만)와 함께 저장하고 질문한 회원 본인만 본다. PENDING(답을 만드는 중)·DONE·FAILED(LLM 실패, 목록에 안 보임). 분석을 지우면 서비스가 함께 지우고(분석은 soft delete), 회원 탈퇴 때 남의 분석에 한 질문도 지운다. `file_id`는 FK 없음(출처의 `path`가 정본). `thread_id`(V59, WP-15)는 대화 id로 그 대화 첫 질문의 id이고(첫 질문은 자기 id, V59 전 질문은 1턴 대화), 대화 삭제가 이 값으로 행을 지운다 | analyses 1:N, users 1:N | WP-11, WP-15 |
 | flow_requests | 실행 흐름 회원 하루 한도(20회) 접수 기록(V61, #458). 흐름을 지워도 남아 "만들기 → 지우기" 반복도 센다. 지금 FAILED인 흐름의 기록은 세지 않는다. 흐름마다 한 행(`flow_id` 유일 키, V62)이고 다시 시도하면 `created_at`을 그때로 옮긴다 | users 1:N | WP-5 (#458) |
@@ -985,6 +1001,7 @@ erDiagram
 | V77 | 새 테이블 `analysis_flow_units`(흐름 단원)·`flow_unit_reads`(따라 읽음), `quiz_questions.type`에 `PREDICT_NEXT` + `flow_unit_id`(CASCADE)·`step_order`, `interview_questions.flow_unit_id`(CASCADE)·`step_orders` JSON, `analysis_files.explain_source`(EXPLAIN 해설이면 FULL_RUN), `self_explanations.flow_unit_id`(SET NULL, V70과 같은 이유)·`passed`·인덱스 `(flow_unit_id, user_id, requested_at)`. 그림·`Schema.sql`은 제출 전 다시 만든다 | UX-8a |
 | V78 | `analysis_flow_units`에 `source`(기본 ROUTE)·`status`(기본 DONE)·`created_by`(users FK SET NULL)와 인덱스 `(created_by, created_at)` (선택 단원). 그림·`Schema.sql`은 제출 전 다시 만든다 | FR-1d |
 | V79 | 데이터만: 근거 있는 보이는 문항이 있는 퀴즈에서 근거 없는 AI 문항(분석 퀴즈 `evidence` NULL, 흐름 확인 `step_order` NULL, `PREDICT_NEXT` 제외)의 `quiz_questions.hidden_at`을 채운다 (AC44, 새 문항은 저장 때 같은 규칙). 스키마 변경 없음 | FR-1d |
+| V83 | 새 테이블 `news_items`(개발 뉴스), `interview_questions.cover_letter_id`(`cover_letter_checks` FK CASCADE)·`cover_letter_sentence_no`, `cover_letter_checks.question_status`·`question_requested_at` (자소서 → 면접 질문) | FR-1f |
 | V82 | `interview_answers`에 `source`(TEXT·VOICE, 기본 TEXT)·`claims`·`rubric`·`delivery` JSON. 음성 원본 열은 없다(받아쓴 글만 `answer`에 남는다) | FR-1e |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |

@@ -22,3 +22,9 @@ ALTER TABLE interview_questions
     ADD COLUMN cover_letter_id          BIGINT NULL COMMENT '자소서 질문이면 그 검증 기록 (FR-1f AC67)',
     ADD COLUMN cover_letter_sentence_no INT    NULL COMMENT '질문이 나온 자소서 문장 번호 (FR-1f AC68·AC69)',
     ADD CONSTRAINT fk_interview_questions_cover_letter FOREIGN KEY (cover_letter_id) REFERENCES cover_letter_checks (id) ON DELETE CASCADE;
+
+-- AC67: 자소서 질문 만들기 상태 (NULL = 만든 적 없음, PENDING·DONE·FAILED). 검증 기록 하나에 한 번만 만든다.
+-- question_requested_at은 접수 시각이고, 오래 멈춘 PENDING(서버 재시작)을 다시 받을 때와 늦게 끝난 옛 시도를 버릴 때 쓴다
+ALTER TABLE cover_letter_checks
+    ADD COLUMN question_status       VARCHAR(10) NULL COMMENT '자소서 면접 질문 만들기 상태 (FR-1f AC67). NULL = 만든 적 없음',
+    ADD COLUMN question_requested_at DATETIME    NULL COMMENT '자소서 면접 질문을 접수한 시각';

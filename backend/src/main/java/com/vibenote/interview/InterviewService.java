@@ -253,7 +253,9 @@ public class InterviewService {
                                         answers.getOrDefault(q.getId(), List.of()),
                                         q.shownType(),
                                         q.followUpList(),
-                                        q.getFlowUnitId()))
+                                        q.getFlowUnitId(),
+                                        q.getCoverLetterId(),
+                                        q.getCoverLetterSentenceNo()))
                 .toList();
     }
 
@@ -282,6 +284,36 @@ public class InterviewService {
             numbered.add(q.withNo(no++));
         }
         mapper.insertFlowQuestions(interviewId, numbered);
+    }
+
+    /**
+     * 자소서 면접 질문을 붙인다 (FR-1f AC67). 흐름 면접 질문처럼 면접 행이 없으면 질문 만들기 전(NONE) 행을 만들고, 다시 만들기·보관은 이 질문을 옮기지
+     * 않는다. 자소서 질문 저장 트랜잭션 안에서 부른다.
+     */
+    @Transactional
+    public void attachCoverLetterQuestions(
+            long analysisId, List<CoverLetterInterviewQuestion> questions) {
+        if (questions.isEmpty()) {
+            return;
+        }
+        long interviewId = interviewIdOrCreate(analysisId);
+        int no = mapper.nextFlowNo(interviewId);
+        List<CoverLetterInterviewQuestion> numbered = new java.util.ArrayList<>();
+        for (CoverLetterInterviewQuestion q : questions) {
+            numbered.add(q.withNo(no++));
+        }
+        mapper.insertCoverLetterQuestions(interviewId, numbered);
+    }
+
+    private long interviewIdOrCreate(long analysisId) {
+        return mapper.findByAnalysis(analysisId)
+                .map(AnalysisInterview::getId)
+                .orElseGet(
+                        () -> {
+                            AnalysisInterview created = AnalysisInterview.none(analysisId, now());
+                            mapper.insert(created);
+                            return created.getId();
+                        });
     }
 
     static String errorMessage(String errorCode) {

@@ -2,6 +2,7 @@ package com.vibenote.news;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -27,6 +28,7 @@ class NewsControllerTest extends IntegrationTestBase {
 
     long userId;
     long mineConcept;
+    long mineAnalysis;
     long otherConcept;
     long hiddenConcept;
 
@@ -39,11 +41,15 @@ class NewsControllerTest extends IntegrationTestBase {
         mineConcept = concept("FR1f 내 개념", "PUBLISHED");
         otherConcept = concept("FR1f 다른 개념", "PUBLISHED");
         hiddenConcept = concept("FR1f 숨긴 개념", "HIDDEN");
-        long analysisId = analysis(userId, false);
-        jdbc.update(
-                "INSERT INTO analysis_concepts (analysis_id, concept_id) VALUES (?, ?)",
-                analysisId,
-                mineConcept);
+        // 같은 개념이 두 분석에 나오면 최근 분석을 준다
+        long older = analysis(userId, false);
+        mineAnalysis = analysis(userId, false);
+        for (long analysisId : new long[] {older, mineAnalysis}) {
+            jdbc.update(
+                    "INSERT INTO analysis_concepts (analysis_id, concept_id) VALUES (?, ?)",
+                    analysisId,
+                    mineConcept);
+        }
         // 지운 분석의 개념은 내 개념으로 치지 않는다
         long deleted = analysis(userId, true);
         jdbc.update(
@@ -107,16 +113,19 @@ class NewsControllerTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$[0].source").value("테스트 블로그"))
                 .andExpect(jsonPath("$[0].url").value("https://a.test/3"))
                 .andExpect(jsonPath("$[0].excerpt").value("발췌"))
-                .andExpect(jsonPath("$[0].publishedAt").value("2026-12-21T09:00:00"))
+                .andExpect(jsonPath("$[0].publishedAt").value("2026-12-21T09:00:00+09:00"))
                 // 숨긴 카드·없어진 카드는 칩에서 뺀다
                 .andExpect(jsonPath("$[0].concepts", hasSize(1)))
                 .andExpect(jsonPath("$[0].concepts[0].id").value(mineConcept))
                 .andExpect(jsonPath("$[0].concepts[0].name").value("FR1f 내 개념"))
                 .andExpect(jsonPath("$[0].concepts[0].mine").value(true))
+                // 칩이 그 분석 방의 서랍 카드로 가게 내 최근 완료 분석을 준다
+                .andExpect(jsonPath("$[0].concepts[0].analysisId").value(mineAnalysis))
                 .andExpect(jsonPath("$[1].concepts", hasSize(1)))
                 .andExpect(jsonPath("$[2].related").value(false))
                 .andExpect(jsonPath("$[2].concepts[0].id").value(otherConcept))
                 .andExpect(jsonPath("$[2].concepts[0].mine").value(false))
+                .andExpect(jsonPath("$[2].concepts[0].analysisId").value(nullValue()))
                 .andExpect(jsonPath("$[3].concepts", hasSize(0)));
     }
 

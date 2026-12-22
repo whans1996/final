@@ -15,4 +15,9 @@ public record NewsConceptResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "내 분석에 나온 개념인지",
                         example = "true")
-                boolean mine) {}
+                boolean mine,
+        @Schema(
+                        nullable = true,
+                        description = "이 개념이 나온 내 최근 완료 분석 ID (그 분석 방에서 서랍 카드로 연다). 내 분석에 없으면 null",
+                        example = "12")
+                Long analysisId) {}

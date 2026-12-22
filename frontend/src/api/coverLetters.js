@@ -13,7 +13,7 @@ export const MAX_SENTENCES = 40
  * @typedef {{ fileId: number, path: string, startLine: number, endLine: number }} Evidence
  * @typedef {{ id: number, name: string }} ConceptRef
  * @typedef {{ no: number, text: string|null, claim: string, label: 'CONFIRMED'|'PARTIAL'|'NOT_FOUND'|'NOT_CODE', evidence: Evidence[], concepts: ConceptRef[], warning: { type: 'OUTSIDE_OWNERSHIP', paths: string[] }|null }} CoverLetterSentence
- * @typedef {{ id: number, analysisId: number, mode: 'CHECK'|'MATERIAL', status: 'PENDING'|'DONE'|'FAILED', errorMessage: string|null, originalSaved: boolean, originalText: string|null, ownedPaths: string[], sentences: CoverLetterSentence[], questions: { sentenceNo: number, question: string, intent: string }[], missingStrengths: { title: string, detail: string, evidence: Evidence[], concepts: ConceptRef[] }[], jobMatch: object|null, materials: object[], blanks: object[], star: object[], requestedAt: string, completedAt: string|null }} CoverLetterCheck
+ * @typedef {{ id: number, analysisId: number, mode: 'CHECK'|'MATERIAL', status: 'PENDING'|'DONE'|'FAILED', errorMessage: string|null, originalSaved: boolean, originalText: string|null, ownedPaths: string[], sentences: CoverLetterSentence[], questions: { sentenceNo: number, question: string, intent: string }[], missingStrengths: { title: string, detail: string, evidence: Evidence[], concepts: ConceptRef[] }[], jobMatch: object|null, materials: object[], blanks: object[], star: object[], requestedAt: string, completedAt: string|null, questionStatus: 'PENDING'|'DONE'|'FAILED'|null }} CoverLetterCheck
  * @typedef {{ id: number, mode: 'CHECK'|'MATERIAL', status: 'PENDING'|'DONE'|'FAILED', sentenceCount: number, labelCounts: Record<string, number>, originalSaved: boolean, requestedAt: string }} CoverLetterSummary
  */
 
@@ -58,4 +58,15 @@ export function deleteCoverLetterOriginal(id) {
  */
 export function addCoverLetterReview(id) {
   return http.post(`/cover-letters/${id}/review`).then((res) => res.data)
+}
+
+/**
+ * 코드 근거 확인을 끝낸 자소서(CHECK·DONE)의 강조 문장에서 면접 질문 3개를 만든다 (FR-1f AC67). 202로 `{ id, questionStatus: 'PENDING' }`.
+ * 끝났는지는 fetchCoverLetter의 questionStatus로 보고, 만든 질문은 fetchInterview(분석)의 questions에 coverLetterId·coverLetterSentenceNo와 함께 나온다.
+ * 404 COVER_LETTER_404, 409 COVER_LETTER_409(확인이 안 끝남·코드 문장 없음·이미 만들었거나 만드는 중, 이유는 message), 503 LLM_001.
+ * @param {number} id 자소서 검증 ID
+ * @returns {Promise<{ id: number, questionStatus: 'PENDING' }>}
+ */
+export function requestCoverLetterQuestions(id) {
+  return http.post(`/cover-letters/${id}/interview-questions`).then((res) => res.data)
 }

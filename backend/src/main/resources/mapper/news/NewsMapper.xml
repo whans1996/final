@@ -45,10 +45,19 @@
         LIMIT #{limit}
     </select>
 
-    <select id="findMyConceptIds" resultType="long">
-        SELECT DISTINCT ac.concept_id
+    <resultMap id="myConcept" type="com.vibenote.news.NewsMapper$MyConcept">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="analysis_id" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 칩이 그 분석 방의 서랍 카드로 가므로 방을 열 수 있는 완료 분석만 본다 -->
+    <select id="findMyConcepts" resultMap="myConcept">
+        SELECT ac.concept_id, MAX(a.id) AS analysis_id
         FROM analysis_concepts ac
         JOIN analyses a ON a.id = ac.analysis_id
-        WHERE a.user_id = #{userId} AND a.deleted_at IS NULL
+        WHERE a.user_id = #{userId} AND a.deleted_at IS NULL AND a.status = 'DONE'
+        GROUP BY ac.concept_id
     </select>
 </mapper>

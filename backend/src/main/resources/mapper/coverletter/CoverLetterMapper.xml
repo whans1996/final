@@ -14,7 +14,7 @@
 
     <sql id="columns">
         id, user_id, analysis_id, mode, status, error_code, save_original, original_text, sentence_count,
-        owned_paths, result, requested_at, completed_at
+        owned_paths, result, requested_at, completed_at, question_status, question_requested_at
     </sql>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
@@ -112,6 +112,25 @@
         SET save_original = FALSE,
             original_text = IF(status = 'PENDING', original_text, NULL)
         WHERE id = #{id} AND user_id = #{userId}
+    </update>
+
+    <!--
+      FR-1f AC67: 자소서 면접 질문 만들기를 접수한다. 끝난 CHECK 검증이고 아직 만든 적 없거나 실패했을 때만 1행.
+      서버가 꺼져 PENDING으로 남은 것은 staleBefore보다 오래됐으면 다시 받는다
+    -->
+    <update id="startQuestions">
+        UPDATE cover_letter_checks
+        SET question_status = 'PENDING', question_requested_at = #{now}
+        WHERE id = #{id} AND user_id = #{userId} AND mode = 'CHECK' AND status = 'DONE'
+          AND (question_status IS NULL OR question_status = 'FAILED'
+               OR (question_status = 'PENDING' AND question_requested_at &lt; #{staleBefore}))
+    </update>
+
+    <!-- 그 접수(requestedAt)가 아직 PENDING일 때만 끝낸다. 다시 받은 뒤 늦게 끝난 옛 시도는 0행 -->
+    <update id="finishQuestions">
+        UPDATE cover_letter_checks
+        SET question_status = #{status}
+        WHERE id = #{id} AND question_status = 'PENDING' AND question_requested_at = #{requestedAt}
     </update>
 
     <delete id="deleteByAnalysis">

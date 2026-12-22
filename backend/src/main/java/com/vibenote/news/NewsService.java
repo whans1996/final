@@ -1,5 +1,6 @@
 package com.vibenote.news;
 
+import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ConceptQueryService;
@@ -8,10 +9,8 @@ import com.vibenote.news.dto.NewsConceptResponse;
 import com.vibenote.news.dto.NewsItemResponse;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,7 +48,10 @@ public class NewsService {
         for (ConceptSummaryResponse card : conceptQueryService.findAllPublishedSummaries()) {
             published.put(card.name(), card.id());
         }
-        Set<Long> mine = new HashSet<>(newsMapper.findMyConceptIds(userId));
+        Map<Long, Long> mine = new HashMap<>();
+        for (NewsMapper.MyConcept c : newsMapper.findMyConcepts(userId)) {
+            mine.put(c.conceptId(), c.analysisId());
+        }
         List<NewsItemResponse> related = new ArrayList<>();
         List<NewsItemResponse> rest = new ArrayList<>();
         for (NewsItem item : items) {
@@ -59,9 +61,9 @@ public class NewsService {
                 // 숨기거나 지운 카드는 뺀다
                 Long id = published.get(key);
                 if (id != null) {
-                    boolean isMine = mine.contains(id);
-                    overlap |= isMine;
-                    concepts.add(new NewsConceptResponse(id, key, isMine));
+                    Long analysisId = mine.get(id);
+                    overlap |= analysisId != null;
+                    concepts.add(new NewsConceptResponse(id, key, analysisId != null, analysisId));
                 }
             }
             (overlap ? related : rest)
@@ -72,7 +74,11 @@ public class NewsService {
                                     item.title(),
                                     item.url(),
                                     item.excerpt(),
-                                    item.publishedAt(),
+                                    item.publishedAt() == null
+                                            ? null
+                                            : item.publishedAt()
+                                                    .atZone(ClockConfig.ZONE)
+                                                    .toOffsetDateTime(),
                                     List.copyOf(concepts),
                                     overlap));
         }

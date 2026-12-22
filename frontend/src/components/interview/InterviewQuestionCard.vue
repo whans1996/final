@@ -9,6 +9,7 @@
 // AU-1 AC42: 분류는 유형 라벨(설계 이유·문제 해결·기초 개념·개선)이다.
 // UX-7 AC87: 채용 공고 키워드 쪽 질문(관련 카드나 질문 글이 키워드와 맞음)은 왼쪽 굵은 선과 "공고 키워드" 표시로 강조한다.
 // UX-8 AC37: 흐름 단원 질문(flowUnitId)은 "로그인 흐름 →" 칩이 그 분석의 그 흐름(?flow=)으로 간다.
+// FR-1f AC67: 자소서 문장에서 만든 질문(coverLetterId)은 "자소서" 표시를 붙인다.
 import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -74,6 +75,15 @@ function onAnswersChange(value) {
     >
       공고 키워드 · {{ matchedKeywords.join(', ') }}
     </p>
+    <!-- FR-1f AC67: 자소서 문장에서 만든 질문 -->
+    <span
+      v-if="question.coverLetterId != null"
+      class="self-start rounded-sm border border-ink bg-lav px-2 py-0.5 text-xs font-semibold text-on-yel"
+      :data-cover-letter-chip="question.coverLetterId"
+      >자소서{{
+        question.coverLetterSentenceNo != null ? ` ${question.coverLetterSentenceNo}번 문장` : ''
+      }}</span
+    >
     <!-- UX-8 AC37: 흐름 단원 면접 질문은 그 흐름으로 가는 칩 -->
     <RouterLink
       v-if="question.flowUnitId != null"

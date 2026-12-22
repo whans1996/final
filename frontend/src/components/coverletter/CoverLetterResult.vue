@@ -2,6 +2,7 @@
 // 자소서 검증 결과 (WP-9 AC25·AC26). 위에 라벨별 개수 요약, 문장 목록(왼쪽)과 고른 문장의 근거 패널(1024 이상은 오른쪽, 그 미만은 아래),
 // 아래에 예상 면접 질문(L2)·자소서에 없는 강점(L4)·희망 직무와 맞춰 보기(L6), 맨 위에 "면접 전 복습에 추가"(L5, AC37).
 // 문장은 누르거나 ↑↓(useHotkeys)로 고른다. 처음에는 1번 문장.
+// FR-1f AC67·AC69: 그 아래 "자소서 ↔ 코드 ↔ 면접 답변"(CoverLetterInterview, 질문 만들기 + 3방향 표).
 import { computed, ref, watch } from 'vue'
 import { addCoverLetterReview } from '@/api/coverLetters'
 import { errorMessage } from '@/api/http'
@@ -10,6 +11,7 @@ import CoverLetterJobMatch from '@/components/coverletter/CoverLetterJobMatch.vu
 import { useHotkeys } from '@/composables/useHotkeys'
 import { LABEL_ORDER, countLabels, labelDef } from '@/utils/coverLetterLabels'
 import CoverLetterEvidencePanel from '@/components/coverletter/CoverLetterEvidencePanel.vue'
+import CoverLetterInterview from '@/components/coverletter/CoverLetterInterview.vue'
 import CoverLetterQuestions from '@/components/coverletter/CoverLetterQuestions.vue'
 import CoverLetterSentence from '@/components/coverletter/CoverLetterSentence.vue'
 import CoverLetterStrengths from '@/components/coverletter/CoverLetterStrengths.vue'
@@ -129,6 +131,7 @@ useHotkeys({ ArrowDown: () => move(1), ArrowUp: () => move(-1) }, { label: '이�
       </div>
     </div>
 
+    <CoverLetterInterview :key="check.id" :check="check" />
     <CoverLetterQuestions :questions="check.questions ?? []" @goto="select" />
     <CoverLetterStrengths
       :strengths="check.missingStrengths ?? []"

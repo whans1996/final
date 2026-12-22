@@ -91,6 +91,8 @@ export const SECTION_TABS = {
       { label: '공개 분석', to: '/showcase' },
       { label: '소식', to: '/feed' },
       { label: '챌린지', to: '/challenges' },
+      // FR-1f AC76: 개발 뉴스 (회원만. 비회원 셸은 묶음 탭 줄을 그리지 않는다)
+      { label: '개발 뉴스', to: '/news' },
     ],
   },
 }
