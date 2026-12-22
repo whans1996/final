@@ -138,7 +138,8 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
    */
   async function nav(label, path) {
     await checkpoint();
-    const link = page.getByRole('navigation').getByRole('link', { name: label, exact: true });
+    // 모바일 서랍 메뉴처럼 숨은 메뉴의 같은 이름 링크는 빼고 보이는 것만
+    const link = page.getByRole('navigation').getByRole('link', { name: label, exact: true }).filter({ visible: true });
     if (await link.first().isVisible().catch(() => false)) {
       await click(link);
     } else {
@@ -146,7 +147,18 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
       ctx.navFallbacks = (ctx.navFallbacks || 0) + 1;
       await page.goto(`${ctx.base}${path}`);
     }
-    if (path) await page.waitForURL((url) => url.pathname.startsWith(path.split('?')[0]));
+    if (!path) return;
+    const arrived = (url) => url.pathname.startsWith(path.split('?')[0]);
+    // 풀던 퀴즈처럼 떠날 때 묻는 화면이면 사람처럼 "떠나기"를 누른다
+    const leave = page.getByRole('button', { name: '떠나기', exact: true });
+    const which = await Promise.race([
+      page.waitForURL(arrived).then(() => 'moved', () => 'timeout'),
+      leave.first().waitFor().then(() => 'asked', () => 'timeout'),
+    ]);
+    if (which === 'asked') {
+      await click(leave);
+      await page.waitForURL(arrived);
+    } else if (which === 'timeout') await page.waitForURL(arrived);
   }
 
   /** 시간이 남을 때만 하는 단계 (AC5): 장면 예산을 15초 넘기면 건너뛴다 */
