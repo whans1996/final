@@ -357,6 +357,31 @@ a.rs:hover{background:var(--soft)}a.rs.now:hover{background:var(--yel)}
 .samplelock{display:none}body.sample .samplelock{display:flex;margin-top:12px}
 body.sample #scr-Explain .split,body.sample #scr-Talk>.row,body.sample #scr-Talk>.card:not(.samplelock),body.sample #scr-Talk>.split{opacity:.35;pointer-events:none}
 .rs.lock{border-style:dashed;color:var(--mute)}.rs.lock i{border-style:dashed}
+/* 첫 줄의 "여기서 시작" 이름표가 목록 모서리에 잘리지 않게 줄 안에 둔다 */
+.list>.rec:first-child{padding-top:26px}.list>.rec:first-child .recpin{top:6px;transform:none}
+/* ===== 오른쪽 안내 칸 (회원 화면, 창 폭 1600 이상): 위에 쌓던 샘플 띠·5걸음·지금/다음을 옮긴다. 서랍이 열리면 그 자리를 서랍이 써서 위 막대로 돌아간다 ===== */
+.guide{display:none}
+@media (min-width:1600px){
+  body.panel:not(.drawer-open) .guide{display:flex;flex-direction:column;gap:14px;flex:none;width:340px;position:sticky;top:56px;max-height:calc(100vh - 100px);overflow:auto;padding:20px 16px;border-left:1px solid var(--line)}
+  body.panel:not(.drawer-open) .where,body.panel:not(.drawer-open) .sbar,body.panel:not(.drawer-open) .jr .nx{display:none}
+}
+.g-prog{padding:0 10px;font-size:14px;color:var(--mute)}.g-prog b{font-size:18px;margin-left:4px;color:var(--ink)}
+.gs.nxt{border:1.5px dashed var(--ink)}
+.g-box,.g-next{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px 16px;border:1.5px solid var(--ink);border-radius:18px;background:var(--paper)}
+.g-next{background:var(--soft)}.g-next:hover{background:var(--yel)}.g-next .w-tag{background:var(--ink);color:var(--yel)}
+.g-box .w-tag,.g-next .w-tag{align-self:flex-start}
+.g-box b,.g-next b{font-size:17px;line-height:1.45}
+.g-box small,.g-next small{font-size:14px;line-height:1.5;color:var(--mute)}
+.g-sample{background:var(--lav)}.g-sample small{color:var(--ink)}
+.g-h{font-size:15px;margin-bottom:8px}
+.g-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+.gs{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1.5px solid transparent;border-radius:14px;font-size:15px}
+.gs:hover{background:var(--soft)}
+.gs i{width:28px;height:28px;flex:none;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700;border:1.5px solid var(--ink);border-radius:50%;background:var(--paper)}
+.gs b{flex:1}.gs em{font-style:normal;font-size:12px;font-weight:700}
+.gs.done i{background:var(--mint)}
+.gs.now{border-color:var(--ink);background:var(--paper);box-shadow:var(--shadow)}.gs.now i{background:var(--yel)}
+.gs.lock{color:var(--mute)}.gs.lock i{border-style:dashed}
 </style>
 </head>
 <body>
@@ -725,6 +750,7 @@ body.sample #scr-Explain .split,body.sample #scr-Talk>.row,body.sample #scr-Talk
   </div>
 </section>
 </main>
+<aside class="guide" id="guide" aria-label="지금 할 일과 전체 순서"></aside>
 </div>
 </div>
 
@@ -1182,6 +1208,21 @@ function renderWhere(v){
   W.innerHTML=`<div class="w-route" aria-label="전체 5걸음"><span class="w-rt">전체 5걸음</span>${routeHTML(G)}<div class="w-prog">${prog}</div></div>
   <div class="w-row"><div class="w-now"><span class="w-tag">${label}</span><div class="w-txt"><b>${G.now}</b><span>${G.doing}</span></div></div>
   <a class="w-next" href="#scr-${G.to}"><span class="w-tag">다음</span><div class="w-txt"><b>${G.next}</b><span>${G.hint}</span></div><i aria-hidden="true">→</i></a></div>`;
+  renderPanel(G,label);
+}
+/* 오른쪽 안내 칸: 지금 → 다음 → 전체 5걸음(세로) → 샘플 안내 */
+function renderPanel(G,label){
+  const steps=ROUTE.map(([n,to],i)=>{const k=i+1;
+    let st=k<G.step?'done':k===G.step?(G.mode==='next'?'nxt':'now'):'todo';
+    const lock=SAMPLE&&k>=4;if(SAMPLE&&k===1)st='done';
+    const link=SAMPLE?(k===1?'NewAnalysis':k===2?'SampleHome':to):to;
+    const tag=lock?'내 코드로':st==='now'?'지금':st==='nxt'?'다음':st==='done'?'끝남':'';
+    return `<li><a class="gs ${st}${lock?' lock':''}" href="#scr-${link}"${st==='now'?' aria-current="step"':''}><i>${st==='done'?'✓':k}</i><b>${n}</b>${tag?`<em>${tag}</em>`:''}</a></li>`;
+  }).join('');
+  $('#guide').innerHTML=`<div class="g-box"><span class="w-tag">${label}</span><b>${G.now}</b><small>${G.doing}</small></div>
+  <a class="g-next" href="#scr-${G.to}"><span class="w-tag">다음</span><b>${G.next} →</b><small>${G.hint}</small></a>
+  <div><h3 class="g-h">전체 5걸음</h3><ol class="g-list">${steps}</ol></div>
+  ${SAMPLE?'<div class="g-box g-sample"><b>샘플 체험</b><small>예시 프로젝트예요. 내 코드가 아니고 기록에 저장되지 않아요.</small></div>':`<div class="g-prog">설명할 수 있는 흐름<b>${G.prog||'1 / 5'}</b></div>`}`;
 }
 
 /* 흐름 하나 = 준비 → 읽기 → 확인 → 설명·면접 (FR-1-ui 13절 4묶음). 지금 단계가 노랑, 지나온 단계는 민트 ✓ */
@@ -1235,7 +1276,7 @@ function show(){
   $$('.view').forEach(x=>x.classList.remove('on'));void v.offsetWidth;v.classList.add('on');
   const B=document.body,room=v.dataset.room,nav=v.dataset.nav;
   B.classList.toggle('bare',v.hasAttribute('data-bare'));B.classList.toggle('rooms',!!room);B.classList.toggle('home',nav==='dashboard');
-  B.classList.toggle('sample',SAMPLE);$('#sbar').hidden=!SAMPLE||v.hasAttribute('data-bare');B.classList.toggle('learn-room',room==='learn');B.classList.toggle('not-learn',room!=='learn');
+  B.classList.toggle('panel',!!GUIDE[curId]&&!v.hasAttribute('data-bare'));B.classList.toggle('sample',SAMPLE);$('#sbar').hidden=!SAMPLE||v.hasAttribute('data-bare');B.classList.toggle('learn-room',room==='learn');B.classList.toggle('not-learn',room!=='learn');
   let c=(v.dataset.c||'').replaceAll(' · ',' / ');const g=GROUP[nav];if(g&&!c.startsWith(g)&&!c.startsWith('샘플 체험'))c=g+' / '+c;if(SAMPLE&&room)c=c.replace(/^내 프로젝트/,'샘플 체험');$('#crumb').textContent=c;
   renderMenu(nav,curId);
   if(room)renderJR(room,v.dataset.state==='wait');
