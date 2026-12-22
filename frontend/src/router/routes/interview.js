@@ -3,9 +3,10 @@ export default [
   {
     path: '/interview',
     name: 'interview-home',
-    component: () => import('@/views/interview/InterviewHomeView.vue'),
+    component: () => import('@/design/screens/prep/PrepScreen.vue'),
     meta: {
       title: '면접 준비',
+      layout: 'bare',
       requiresAuth: true,
       // UX-8 AC41: 면접 준비 묶음 = 면접 질문 · 포트폴리오·자소서(?tab=cover-letter, 홈이 프로젝트 링크에 tab을 넘긴다)
       nav: {
@@ -29,7 +30,7 @@ export default [
     // 숫자가 아닌 id는 여기 걸리지 않고 not-found로 간다
     path: '/projects/:id(\\d+)/interview',
     name: 'project-interview',
-    component: () => import('@/views/interview/ProjectInterviewView.vue'),
-    meta: { title: '면접 준비', requiresAuth: true, navSection: 'interview' },
+    component: () => import('@/design/screens/prep/PrepRoute.vue'),
+    meta: { title: '면접 준비', layout: 'bare', requiresAuth: true, navSection: 'interview' },
   },
 ]

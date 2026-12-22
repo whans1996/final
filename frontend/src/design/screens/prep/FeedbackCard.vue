@@ -1,0 +1,56 @@
+<script setup>
+// 면접 답 하나의 피드백 (시안: 등급·점수·막대·짚은 것·빠진 것)
+import { computed } from 'vue'
+import { gradeLabel } from '@/utils/interviewFormat'
+
+const props = defineProps({ answer: { type: Object, required: true } })
+const clean = (value) => (value ?? '').replaceAll('`', '')
+const feedback = computed(() => props.answer.feedback ?? {})
+const rubric = computed(() => props.answer.rubric ?? null)
+const scores = computed(() =>
+  [
+    ['왜', rubric.value?.why],
+    ['근거', rubric.value?.evidence],
+    ['트레이드오프', rubric.value?.tradeoff],
+    ['전달력', rubric.value?.delivery],
+  ]
+    .filter(([, n]) => n != null)
+    .map(([t, n]) => ({ t, a: `5점 중 ${n}점`, n: Math.round(n) })),
+)
+</script>
+
+<template>
+  <div class="drop c" style="gap: 16px">
+    <div class="r" style="gap: 10px; align-items: center">
+      <strong
+        class="g"
+        style="font-size: clamp(26px, 2.4vw, 34px); font-weight: 900; letter-spacing: -0.04em"
+        >{{ gradeLabel(feedback.grade) }}</strong
+      >
+      <strong v-if="rubric" style="font-size: 40px; line-height: 1; font-weight: 900"
+        >{{ rubric.total }}점</strong
+      >
+    </div>
+    <div class="c" style="gap: 10px">
+      <div v-for="k in scores" :key="k.t" class="r" style="flex-wrap: nowrap">
+        <strong style="width: 108px">{{ k.t }}</strong>
+        <span class="g" style="display: flex; gap: 6px" role="img" :aria-label="k.a">
+          <span
+            v-for="n in 5"
+            :key="n"
+            :style="`flex:1;height:14px;border-radius:7px;background:${n <= k.n ? '#FF5C1A' : '#E4EBEA'}`"
+          ></span>
+        </span>
+      </div>
+    </div>
+    <div>
+      <h3>짚은 것 {{ feedback.coveredPoints?.length ?? 0 }}</h3>
+      <p class="mono s">{{ clean(feedback.coveredPoints?.join(', ')) || '아직 없어요' }}</p>
+    </div>
+    <div>
+      <h3>빠진 것 {{ feedback.missedPoints?.length ?? 0 }}</h3>
+      <p class="mono s">{{ clean(feedback.missedPoints?.join(', ')) || '없어요' }}</p>
+    </div>
+    <p class="s mu">AI 피드백은 틀릴 수 있어요. 근거 코드로 확인하세요.</p>
+  </div>
+</template>
