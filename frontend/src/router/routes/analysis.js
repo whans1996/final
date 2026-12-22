@@ -53,6 +53,9 @@ export default [
     path: '/analyses/:id(\\d+)/learn',
     name: 'analysis-learn',
     component: () => import('@/design/screens/MainScreen.vue'),
+    // 새 화면의 퀴즈는 따로 있다. 다음 할 일 링크(?tab=quiz)를 그리로 보낸다
+    beforeEnter: (to) =>
+      to.query.tab === 'quiz' ? { path: `/analyses/${to.params.id}/quiz` } : true,
     meta: { layout: 'bare', title: '배우기', room: 'LEARN', navSection: 'projects' },
   },
   {

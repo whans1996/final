@@ -1,9 +1,14 @@
 <script setup>
 // 시안(12-23) Quiz: 한 문항씩 풀고, 제출하면 문항마다 정답을 보고, 마지막에 결과를 정리한다
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { fetchAnalysisQuiz, reportQuizQuestion, submitQuizAttempt } from '@/api/quizzes'
-import { fetchAnalysisFile } from '@/api/analyses'
+import {
+  fetchAnalysisQuiz,
+  regenerateQuiz,
+  reportQuizQuestion,
+  submitQuizAttempt,
+} from '@/api/quizzes'
+import { fetchAnalysis, fetchAnalysisFile, fetchAnalysisStatus } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { todayInSeoul } from '@/utils/seoulDate'
 import { dayLabel } from './review/dates'
@@ -127,7 +132,66 @@ function start(list) {
   summary.value = false
 }
 
+// 퀴즈가 없는 까닭: 만들기 실패면 다시 만들 수 있다 (L-1a, #559)
+const FAIL_TEXTS = {
+  LLM_UNAVAILABLE: 'AI 서비스가 응답하지 않아 문제를 받지 못했어요.',
+  ALL_REJECTED: '만든 문제를 다시 점검했더니 정답이 하나로 정해지지 않아 모두 뺐어요.',
+  NO_VALID_QUESTIONS: '코드에서 근거를 확인할 수 있는 문제를 만들지 못했어요.',
+}
+const quizState = ref(null) // { status, reason, left, mine }
+const remaking = ref(false)
+let poll = 0
+
+async function readQuizState() {
+  try {
+    const a = await fetchAnalysis(analysisId.value)
+    quizState.value = {
+      status: a.quizStatus,
+      reason: a.quizFailReason,
+      left: a.quizRegenerationsLeft ?? 0,
+      mine: !!a.mine,
+    }
+    if (a.quizStatus === 'GENERATING') waitQuiz()
+  } catch {
+    quizState.value = null
+  }
+}
+
+function waitQuiz(n = 0) {
+  clearTimeout(poll)
+  if (n >= 180) return
+  poll = setTimeout(async () => {
+    try {
+      const s = await fetchAnalysisStatus(analysisId.value)
+      if (s.quizStatus === 'GENERATING') return waitQuiz(n + 1)
+      await load()
+    } catch {
+      waitQuiz(n + 1)
+    }
+  }, 2000)
+}
+onBeforeUnmount(() => clearTimeout(poll))
+
+async function remake() {
+  remaking.value = true
+  try {
+    const result = await regenerateQuiz(analysisId.value)
+    quizState.value = {
+      ...quizState.value,
+      status: result.quizStatus,
+      left: result.quizRegenerationsLeft,
+    }
+    waitQuiz()
+  } catch (e) {
+    say(errorMessage(e))
+  } finally {
+    remaking.value = false
+  }
+}
+
 async function load() {
+  clearTimeout(poll)
+  quizState.value = null
   loading.value = true
   missing.value = false
   failed.value = ''
@@ -140,8 +204,10 @@ async function load() {
       .filter((id) => all.includes(id))
     start(only.length ? only : all)
   } catch (e) {
-    if (errorCode(e) === 'QUIZ_404') missing.value = true
-    else failed.value = errorMessage(e)
+    if (errorCode(e) === 'QUIZ_404') {
+      missing.value = true
+      await readQuizState()
+    } else failed.value = errorMessage(e)
   } finally {
     loading.value = false
   }
@@ -202,8 +268,30 @@ async function report() {
         class="c"
         style="flex: 1; align-items: center; justify-content: center; text-align: center"
       >
-        <h1>아직 퀴즈가 없어요</h1>
-        <RouterLink class="b or big" :to="`/analyses/${analysisId}/map`">코드 지도 보기</RouterLink>
+        <template v-if="quizState?.status === 'GENERATING'">
+          <h1 role="status">퀴즈를 만드는 중이에요</h1>
+        </template>
+        <template v-else-if="quizState?.status === 'FAILED'">
+          <h1>퀴즈를 만들지 못했어요</h1>
+          <p data-message="quiz-failed-reason">
+            {{ FAIL_TEXTS[quizState.reason] ?? FAIL_TEXTS.NO_VALID_QUESTIONS }}
+          </p>
+          <template v-if="quizState.mine">
+            <button
+              v-if="quizState.left > 0"
+              type="button"
+              class="b or big"
+              data-action="regenerate"
+              :disabled="remaking"
+              @click="remake"
+            >
+              퀴즈 다시 만들기 (남은 {{ quizState.left }}회)
+            </button>
+            <p v-else>다시 만들기 횟수를 모두 썼어요.</p>
+          </template>
+        </template>
+        <h1 v-else>아직 퀴즈가 없어요</h1>
+        <RouterLink class="b wt" :to="`/analyses/${analysisId}/map`">코드 지도 보기</RouterLink>
       </div>
       <template v-else-if="!summary">
         <div class="r">
