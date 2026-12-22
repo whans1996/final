@@ -162,6 +162,13 @@ public interface AnalysisMapper {
     Optional<AnalysisFile> findFile(
             @Param("analysisId") long analysisId, @Param("fileId") long fileId);
 
+    /** TR-1 AC7: 그 파일의 다른 수준 설명 본문 (WP-6). */
+    List<String> findFileLevelSummaries(
+            @Param("analysisId") long analysisId, @Param("fileId") long fileId);
+
+    /** TR-1 AC7: 그 분석의 파일 원문이나 경로에 이 이름이 (대소문자까지 같게) 있는지. */
+    boolean existsNameInCode(@Param("analysisId") long analysisId, @Param("name") String name);
+
     /**
      * 전체 실행 EXPLAIN 대상 (UX-8a AC19): 선별 밖 코드 파일(doc·test·migration 제외) 중 설명이 없고 요청 시 설명이 진행 중이 아닌
      * 것, 중요도 높은 순(같으면 경로순).

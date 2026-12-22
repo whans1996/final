@@ -329,6 +329,22 @@
         WHERE id = #{fileId} AND analysis_id = #{analysisId}
     </select>
 
+    <!-- TR-1 AC7: 설명 속 이름 검사 -->
+    <select id="findFileLevelSummaries" resultType="string">
+        SELECT JSON_UNQUOTE(JSON_EXTRACT(content, '$.summary')) FROM analysis_level_explanations
+        WHERE analysis_id = #{analysisId} AND target_type = 'FILE' AND target_id = #{fileId}
+          AND JSON_TYPE(JSON_EXTRACT(content, '$.summary')) = 'STRING'
+        ORDER BY id
+    </select>
+
+    <select id="existsNameInCode" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM analysis_files f
+            JOIN file_blobs b ON b.hash = f.content_hash
+            WHERE f.analysis_id = #{analysisId}
+              AND (INSTR(b.content, CAST(#{name} AS BINARY)) &gt; 0 OR INSTR(f.path, CAST(#{name} AS BINARY)) &gt; 0))
+    </select>
+
     <!-- F-28b: 요청 시 파일 설명 작업이 읽는다 -->
     <!-- UX-8a AC19: 전체 실행 EXPLAIN 대상 (중요도 높은 순, 중요도 없으면 뒤) -->
     <select id="findExplainTargetIds" resultType="long">

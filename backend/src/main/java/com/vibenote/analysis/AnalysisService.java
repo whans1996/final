@@ -19,6 +19,7 @@ import com.vibenote.analysis.dto.VisibilityPreviewResponse;
 import com.vibenote.analysis.dto.VisibilityResponse;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ExplainProperties;
+import com.vibenote.analysis.explain.ExplanationNameChecker;
 import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
 import com.vibenote.analysis.flow.FlowContextBuilder;
@@ -114,6 +115,7 @@ public class AnalysisService {
     private final ConceptExtractProperties conceptProperties;
     private final Clock clock;
     private final NotificationService notificationService;
+    private final ExplanationNameChecker nameChecker;
 
     /** 중단된 분석을 한 건씩 실패 처리할 새 트랜잭션 (NT-2 AC4, 리뷰). */
     private final TransactionTemplate perAnalysis;
@@ -133,6 +135,7 @@ public class AnalysisService {
             ConceptExtractProperties conceptProperties,
             Clock clock,
             NotificationService notificationService,
+            ExplanationNameChecker nameChecker,
             PlatformTransactionManager txManager) {
         this.analysisMapper = analysisMapper;
         this.userService = userService;
@@ -148,6 +151,7 @@ public class AnalysisService {
         this.conceptProperties = conceptProperties;
         this.clock = clock;
         this.notificationService = notificationService;
+        this.nameChecker = nameChecker;
         this.perAnalysis = new TransactionTemplate(txManager);
         perAnalysis.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -730,8 +734,9 @@ public class AnalysisService {
      */
     @Transactional(readOnly = true)
     public AnalysisFileResponse getFile(AnalysisViewer viewer, long analysisId, long fileId) {
+        AnalysisFile file = findViewableFile(viewer, analysisId, fileId);
         return AnalysisFileResponse.from(
-                findViewableFile(viewer, analysisId, fileId), explainProperties.maxFileChars());
+                file, explainProperties.maxFileChars(), nameChecker.unverified(file));
     }
 
     /** 볼 수 있는 분석의 파일 행 (원문 포함). 권한·에러는 {@link #getFile}과 같다 (WP-5 AC16 메서드 목록이 쓴다). */

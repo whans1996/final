@@ -131,6 +131,13 @@ const shown = computed(() => {
   }
 })
 const dimmed = computed(() => levelView.value.state === 'pending')
+// TR-1 AC7: 지금 보이는 설명의 백틱 이름 중 코드에 없는 것. 응답은 모든 수준을 합친 목록이라 보이는 글에 있는 것만 고른다
+const guessedNames = computed(() => {
+  const quoted = (shown.value?.summary?.match(/`[^`\n]+`/g) ?? []).flatMap(
+    (piece) => piece.match(/[A-Za-z_$][\w$]*/g) ?? [],
+  )
+  return (file.value?.unverifiedNames ?? []).filter((name) => quoted.includes(name))
+})
 // 고치기·틀렸어요는 원래 글이나 그 수준 글이 보일 때만 (WP-6 AC20·AC24)
 const paragraphActive = computed(() => ['original', 'level'].includes(levelView.value.state))
 
@@ -779,7 +786,15 @@ watch(
                       data-badge="full-explain"
                       >전체 해설</BaseBadge
                     >
+                    <BaseBadge v-if="guessedNames.length" data-badge="guess">추정</BaseBadge>
                   </div>
+                  <p
+                    v-if="guessedNames.length"
+                    class="m-0 text-sm text-text-muted"
+                    data-message="unverified-names"
+                  >
+                    코드에서 찾지 못한 이름이 있어요: {{ guessedNames.join(', ') }}
+                  </p>
                   <ExplanationParagraph
                     :analysis-id="analysisId"
                     target-type="FILE"

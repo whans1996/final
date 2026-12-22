@@ -1092,13 +1092,21 @@
             "example" : false,
             "type" : "boolean"
           },
+          "unverifiedNames" : {
+            "description" : "설명(다른 수준 포함)의 백틱 이름 가운데 프로젝트 코드에서 찾지 못한 것 (TR-1 AC7). 화면은 \"추정\"을 붙인다. 없으면 빈 배열",
+            "items" : {
+              "example" : "sendMail",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "whyThisWay" : {
             "description" : "왜 이렇게 썼나 (수준별 난이도, F-27b). 설명을 만들지 못했거나 근거가 없거나 V21 이전 분석이면 null",
             "example" : "쓰기와 읽기를 서로 다른 서비스로 나눠 조회 쪽은 화면에 맞는 형태를 MyBatis로 바로 만들고, 쓰기 쪽은 도메인 규칙에 집중하게 했습니다.",
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "content", "id", "layer", "path", "selected", "truncated" ],
+        "required" : [ "content", "id", "layer", "path", "selected", "truncated", "unverifiedNames" ],
         "type" : "object"
       },
       "AnalysisFileSummaryResponse" : {

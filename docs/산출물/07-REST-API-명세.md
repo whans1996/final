@@ -6143,6 +6143,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `selected` | boolean | 필수 | 분석 때 설명 대상으로 선별됨 (F-26a). false면 인덱스에만 있는 파일 (F-28b) | `true` |
 | `summary` | string · null 가능 | 선택 | 파일 설명. 설명을 만들지 못했으면 null | - |
 | `truncated` | boolean | 필수 | AI가 앞부분만 읽고 설명했는지 (WP-4 C3). 선별 파일의 원문이 파일당 프롬프트 상한(6,000자)보다 길면 true. 선별 밖 파일은 항상 false | `false` |
+| `unverifiedNames` | string[] | 필수 | 설명(다른 수준 포함)의 백틱 이름 가운데 프로젝트 코드에서 찾지 못한 것 (TR-1 AC7). 화면은 "추정"을 붙인다. 없으면 빈 배열 | - |
 | `whyThisWay` | string · null 가능 | 선택 | 왜 이렇게 썼나 (수준별 난이도, F-27b). 설명을 만들지 못했거나 근거가 없거나 V21 이전 분석이면 null | `쓰기와 읽기를 서로 다른 서비스로 나눠 조회 쪽은 화면에 맞는 형태를 MyBatis로 바로 만들고, 쓰기 쪽은 도메인 규칙에 집중하게 했습니다.` |
 
 ### AnalysisFileSummaryResponse

@@ -115,6 +115,36 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
     expect(lines[2].text()).toContain('class TodoController {}')
   })
 
+  it('TR-1 AC7 설명 속 이름이 코드에 없으면 설명은 두고 "추정"과 그 이름을 보인다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({
+        summary: '`TodoController`가 `sendMail()`을 불러요.',
+        // Helper는 다른 수준 설명에만 있는 이름이라 지금 글에는 알리지 않는다
+        unverifiedNames: ['sendMail', 'Helper'],
+      }),
+    )
+
+    const wrapper = await mountTab({ selectedFileId: 101 })
+
+    const detail = wrapper.get('[data-section="file-detail"]')
+    expect(detail.text()).toContain('을 불러요.')
+    expect(detail.get('[data-badge="guess"]').text()).toBe('추정')
+    const note = detail.get('[data-message="unverified-names"]').text()
+    expect(note).toContain('sendMail')
+    expect(note).not.toContain('Helper')
+  })
+
+  it('TR-1 AC7 모두 코드에 있는 이름이면 "추정"이 없다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ unverifiedNames: [] }))
+
+    const wrapper = await mountTab({ selectedFileId: 101 })
+
+    expect(wrapper.find('[data-badge="guess"]').exists()).toBe(false)
+    expect(wrapper.find('[data-message="unverified-names"]').exists()).toBe(false)
+  })
+
   it('AC14 선택이 바뀌면 새 파일을 불러온다', async () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
     analysesApi.fetchAnalysisFile.mockImplementation(async (_, id) => file({ id, path: `p${id}` }))

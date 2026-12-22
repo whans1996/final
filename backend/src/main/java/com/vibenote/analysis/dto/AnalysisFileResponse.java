@@ -1,7 +1,9 @@
 package com.vibenote.analysis.dto;
 
 import com.vibenote.analysis.domain.AnalysisFile;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.List;
 
 /** 분석 파일 하나 (F-06 AC11, F-27b AC5 학습 필드). 키·비밀 설정값은 저장 전에 [REDACTED]로 가려져 있다. */
 @Schema(description = "분석 파일 (코드 포함)")
@@ -80,12 +82,23 @@ public record AnalysisFileResponse(
                                 "해설 출처 (UX-8a AC19). 전체 실행이 만든 선별 밖 파일 해설이면 FULL_RUN, 그 밖에는 null",
                         nullable = true,
                         allowableValues = {"FULL_RUN"})
-                String explanationSource) {
+                String explanationSource,
+        @ArraySchema(
+                        schema = @Schema(example = "sendMail"),
+                        arraySchema =
+                                @Schema(
+                                        requiredMode = Schema.RequiredMode.REQUIRED,
+                                        description =
+                                                "설명(다른 수준 포함)의 백틱 이름 가운데 프로젝트 코드에서 찾지 못한 것 (TR-1"
+                                                        + " AC7). 화면은 \"추정\"을 붙인다. 없으면 빈 배열"))
+                List<String> unverifiedNames) {
 
     /**
      * @param maxFileChars 파일당 프롬프트 상한 ({@code explain.max-file-chars}, WP-4 AC18)
+     * @param unverifiedNames 설명 속 이름 가운데 코드에 없는 것 (TR-1 AC7)
      */
-    public static AnalysisFileResponse from(AnalysisFile f, int maxFileChars) {
+    public static AnalysisFileResponse from(
+            AnalysisFile f, int maxFileChars, List<String> unverifiedNames) {
         boolean truncated = AnalysisFileSummaryResponse.isTruncated(f, maxFileChars);
         return new AnalysisFileResponse(
                 f.getId(),
@@ -100,6 +113,7 @@ public record AnalysisFileResponse(
                 f.getExplainStatus(),
                 truncated,
                 truncated ? maxFileChars : null,
-                f.getExplainSource());
+                f.getExplainSource(),
+                unverifiedNames);
     }
 }
