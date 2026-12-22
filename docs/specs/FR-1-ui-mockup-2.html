@@ -16,7 +16,7 @@
    크림 바탕·잉크 글자·노랑 스티커 버튼·파스텔 이름표/카드·길 주황·밤 코드 창과 밤 지도, 본문 Pretendard·포인트 Jua·코드 JetBrains Mono,
    반경 14·24, 그림자 shadow-1·shadow-sticker. 구성(검색창·점 지도·검색 마인드맵)만 시안 2 고유. */
 :root{--bg:#fffaf1;--paper:#fff;--ink:#1f1d2b;--mute:#6b6252;--line:#ece2cf;--soft:#fff1d9;
---yel:#ffd84d;--way:#ff7a59;--lav:#d9c9ff;--peach:#ffcfa8;--mint:#a8ecd2;--sky:#b9d8ff;--pink:#ffb8c9;
+--yel:#ffd84d;--way:#d99a00;--lav:#f6efe0;--peach:#f6efe0;--mint:#a8ecd2;--sky:#f6efe0;--pink:#ffb8c9;
 --night:#07080b;--night2:#111216;--nline:#34353c;--ntext:#e9e8e3;--nmut:#a3a39e;
 /* 시안 1·옛 이름 → 서비스 파스텔. 카드 바탕·이름표에 쓰고 글자는 늘 잉크 */
 --green:var(--mint);--blue:var(--sky);--purple:var(--lav);--red:var(--pink);--brown:var(--peach);--teal:var(--sky);--orange:var(--yel);
@@ -382,11 +382,25 @@ body.sample #scr-Explain .split,body.sample #scr-Talk>.row,body.sample #scr-Talk
 .gs.done i{background:var(--mint)}
 .gs.now{border-color:var(--ink);background:var(--paper);box-shadow:var(--shadow)}.gs.now i{background:var(--yel)}
 .gs.lock{color:var(--mute)}.gs.lock i{border-style:dashed}
+#bgway{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none;opacity:.55}
+body.bg-way #bgway{display:block}
+#bgway path{fill:none;stroke:var(--way);stroke-width:4;stroke-linecap:round;stroke-dasharray:1 18;opacity:.55;animation:vn-way-bg 6s linear infinite}
+#bgway path.slow{animation-duration:9s}#bgway path.rev{animation-direction:reverse;animation-duration:11s}
+#bgway circle{fill:var(--yel);stroke:var(--way);stroke-width:2;opacity:.45}
+@keyframes vn-way-bg{to{stroke-dashoffset:-114}}
+body.still #bgway path{animation:none!important}
+.menu,.jr,.guide{background:var(--bg)}
 </style>
 </head>
 <body>
 
 <!-- 틀: 서비스 회원 셸과 같다 (FR-1-ui.md 3절). 헤더 56 · 왼쪽 메뉴(방 안에서는 64 레일) · 여정 막대 216 · 방 머리 · 오른쪽 겹침 서랍 400 -->
+<svg id="bgway" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <path d="M-60 250C200 360 430 110 720 210S1240 340 1660 140"/>
+  <path class="slow" d="M-60 640C230 520 380 800 660 690S1150 520 1660 690"/>
+  <path class="rev" d="M-60 830C320 760 520 900 860 820S1350 760 1660 870"/>
+  <circle cx="240" cy="290" r="9"/><circle cx="1020" cy="270" r="9"/><circle cx="660" cy="690" r="9"/><circle cx="1330" cy="610" r="9"/>
+</svg>
 <header class="app-head" id="chrome">
   <div class="hd">
     <a class="brand" href="#scr-Dashboard">
@@ -420,7 +434,7 @@ body.sample #scr-Explain .split,body.sample #scr-Talk>.row,body.sample #scr-Talk
   <div class="box2" style="margin-top:14px">
     <div class="row"><h2>studymate</h2><span class="pill sm">main</span><span class="sp"></span><span class="src">■ 코드에서 확인</span></div>
     <p style="margin:4px 0 8px">스터디 모임을 만들고 참여 신청·출석을 관리하는 웹 서비스 <span class="src ai">□ AI 설명</span></p>
-    <div class="pills"><span class="pill" style="--c:var(--mint)">Spring Boot 3</span><span class="pill" style="--c:var(--sky)">Vue 3</span><span class="pill" style="--c:var(--peach)">MyBatis</span><span class="pill" style="--c:var(--lav)">MySQL</span><span class="pill" style="--c:var(--pink)">JWT</span><span class="sp"></span><span class="mute">화면 8 · API 24 · 서비스 5 · 테이블 7</span></div>
+    <div class="pills"><span class="pill">Spring Boot 3</span><span class="pill">Vue 3</span><span class="pill">MyBatis</span><span class="pill">MySQL</span><span class="pill">JWT</span><span class="sp"></span><span class="mute">화면 8 · API 24 · 서비스 5 · 테이블 7</span></div>
   </div>
   <div class="row" style="margin:20px 0 10px"><h2>이 프로젝트의 길 <span class="it">대표 흐름 5</span></h2><span class="sp"></span><a class="src" href="#scr-Map">전체 지도 보기 →</a></div>
   <!-- RowList framed: 행을 누르면 그 흐름의 배우기 방. 잠그지 않고, 다음 추천 한 줄만 노랑 -->
@@ -496,9 +510,9 @@ body.sample #scr-Explain .split,body.sample #scr-Talk>.row,body.sample #scr-Talk
   <p class="lead">같은 57~61줄을 수준마다 다르게 설명해요. 아래 카드를 누르면 바뀌어요.</p>
   <div class="code focus" data-code></div>
   <div class="grid g3" style="margin-top:16px">
-    <button class="card" style="--c:var(--green)" data-lv="입문"><div class="h"><h3>입문</h3></div><hr><p>"주문서 두 장을 한 봉투에 넣는 것처럼, 둘 다 들어가거나 둘 다 안 들어가요."</p><span class="it">비유 하나 · 용어는 괄호로 풀어 씀</span></button>
-    <button class="card" style="--c:var(--orange)" data-lv="주니어"><div class="h"><h3>주니어</h3></div><hr><p>"create()가 두 매퍼 호출을 한 @Transactional로 묶어요."</p><span class="it">클래스·메서드 이름 · 호출 순서</span></button>
-    <button class="card" style="--c:var(--purple)" data-lv="숙련"><div class="h"><h3>숙련</h3></div><hr><p>"트랜잭션 경계를 서비스에 둬서 컨트롤러가 단순해졌지만, 긴 작업이 들어오면 락이 길어져요."</p><span class="it">설계 의도 · 대안 · 위험</span></button>
+    <button class="card" data-lv="입문"><div class="h"><h3>입문</h3></div><hr><p>"주문서 두 장을 한 봉투에 넣는 것처럼, 둘 다 들어가거나 둘 다 안 들어가요."</p><span class="it">비유 하나 · 용어는 괄호로 풀어 씀</span></button>
+    <button class="card" data-lv="주니어"><div class="h"><h3>주니어</h3></div><hr><p>"create()가 두 매퍼 호출을 한 @Transactional로 묶어요."</p><span class="it">클래스·메서드 이름 · 호출 순서</span></button>
+    <button class="card" data-lv="숙련"><div class="h"><h3>숙련</h3></div><hr><p>"트랜잭션 경계를 서비스에 둬서 컨트롤러가 단순해졌지만, 긴 작업이 들어오면 락이 길어져요."</p><span class="it">설계 의도 · 대안 · 위험</span></button>
   </div>
   <div class="box2" style="margin-top:16px"><h3>지금 설명 (<span class="lvName">주니어</span>) <span class="src ai">□ AI 설명</span></h3><p id="lvText"></p></div>
 </section>
@@ -571,10 +585,10 @@ body.sample #scr-Explain .split,body.sample #scr-Talk>.row,body.sample #scr-Talk
       <a href="#scr-Learn"><b>05</b><span>내 스터디 목록 <span class="pill sm">안 함</span><br><span class="it">질문 2개</span></span><span class="pill">배우기부터</span></a>
     </div></div>
     <div class="col"><h2>면접 직전에</h2>
-      <div class="card" style="--c:var(--blue)"><h3>1분 프로젝트 소개</h3><span class="it">흐름 5개를 1분으로 묶어 말하기</span></div>
-      <div class="card" style="--c:var(--purple)"><h3>자소서 3방향 점검</h3><span class="it">자소서 ↔ 코드 ↔ 내 답이 같은 이야기인지</span></div>
-      <div class="card" style="--c:var(--brown)"><h3>채용 공고 대조</h3><span class="it">요구 스킬 → 내 코드 근거 → 빈칸 카드</span></div>
-      <div class="card" style="--c:var(--orange)"><h3>면접일까지 복습 길</h3><span class="it">D-3 · 오늘 3장</span></div></div>
+      <div class="card"><h3>1분 프로젝트 소개</h3><span class="it">흐름 5개를 1분으로 묶어 말하기</span></div>
+      <div class="card"><h3>자소서 3방향 점검</h3><span class="it">자소서 ↔ 코드 ↔ 내 답이 같은 이야기인지</span></div>
+      <div class="card"><h3>채용 공고 대조</h3><span class="it">요구 스킬 → 내 코드 근거 → 빈칸 카드</span></div>
+      <div class="card"><h3>면접일까지 복습 길</h3><span class="it">D-3 · 오늘 3장</span></div></div>
   </div>
 </section>
 
@@ -614,16 +628,16 @@ body.sample #scr-Explain .split,body.sample #scr-Talk>.row,body.sample #scr-Talk
     <p class="lead" style="font-size:16px;max-width:640px">AI가 써 준 코드를 내 지식으로 만들어요. 아래 순서대로 따라가면 내 프로젝트를 근거를 들어 설명할 수 있게 돼요.</p>
 
     <ol class="route5" aria-label="5걸음">
-      <li style="--c:var(--lav)"><i>1</i><h3>분석</h3><p>GitHub 저장소 주소를 넣어요. 핵심 흐름 3~5개를 찾아 줘요.</p><span class="pill sm">대시보드 "+ 새 분석"</span><span class="it">약 2분 · 기다리는 동안 다른 걸 봐도 돼요</span></li>
-      <li style="--c:var(--sky)"><i>2</i><h3>따라 읽기</h3><p>프로젝트를 한눈에 보고, 요청이 화면에서 DB까지 가는 길을 파일:줄과 함께 읽어요.</p><span class="pill sm">한눈에 · 지도 · 배우기 방</span><span class="it">흐름 하나 5~10분</span></li>
-      <li style="--c:var(--mint)"><i>3</i><h3>확인 문제</h3><p>방금 읽은 코드로 문제 3개. 틀리면 그 단계로 돌아가고 벌점은 없어요.</p><span class="pill sm">배우기 방</span><span class="it">막히면 오른쪽 "물어보기"</span></li>
-      <li style="--c:var(--peach)"><i>4</i><h3>내 말로 설명</h3><p>읽은 걸 내 말로 써요. 잘한 곳과 빠진 곳을 빨간 펜으로 알려 줘요.</p><span class="pill sm">배우기 방</span><span class="it">짧게 3~4문장이면 돼요</span></li>
-      <li style="--c:var(--pink)"><i>5</i><h3>면접 답하기</h3><p>면접 질문에 말이나 글로 답해요. 내 말이 코드와 맞는지 확인해 줘요.</p><span class="pill sm">말하기 방</span><span class="it">끝나면 흐름 +1</span></li>
+      <li style="--c:var(--soft)"><i>1</i><h3>분석</h3><p>GitHub 저장소 주소를 넣어요. 핵심 흐름 3~5개를 찾아 줘요.</p><span class="pill sm">대시보드 "+ 새 분석"</span><span class="it">약 2분 · 기다리는 동안 다른 걸 봐도 돼요</span></li>
+      <li style="--c:var(--soft)"><i>2</i><h3>따라 읽기</h3><p>프로젝트를 한눈에 보고, 요청이 화면에서 DB까지 가는 길을 파일:줄과 함께 읽어요.</p><span class="pill sm">한눈에 · 지도 · 배우기 방</span><span class="it">흐름 하나 5~10분</span></li>
+      <li style="--c:var(--soft)"><i>3</i><h3>확인 문제</h3><p>방금 읽은 코드로 문제 3개. 틀리면 그 단계로 돌아가고 벌점은 없어요.</p><span class="pill sm">배우기 방</span><span class="it">막히면 오른쪽 "물어보기"</span></li>
+      <li style="--c:var(--soft)"><i>4</i><h3>내 말로 설명</h3><p>읽은 걸 내 말로 써요. 잘한 곳과 빠진 곳을 빨간 펜으로 알려 줘요.</p><span class="pill sm">배우기 방</span><span class="it">짧게 3~4문장이면 돼요</span></li>
+      <li style="--c:var(--soft)"><i>5</i><h3>면접 답하기</h3><p>면접 질문에 말이나 글로 답해요. 내 말이 코드와 맞는지 확인해 줘요.</p><span class="pill sm">말하기 방</span><span class="it">끝나면 흐름 +1</span></li>
     </ol>
 
     <div class="grid g3" style="margin-top:22px">
       <div class="box2"><h3>한 번 하고, 흐름마다 반복해요</h3><p>1 분석은 처음 한 번이에요. 2~5는 <b>흐름 하나</b>씩 돌려요. 흐름 5개를 모두 설명할 수 있으면 목표 달성 <b>5 / 5</b>.</p><div class="row" style="gap:6px"><span class="pill sm" style="--c:var(--lav)">1</span>→<span class="pill sm">2→3→4→5</span>×5</div></div>
-      <div class="box2"><h3>길을 잃으면 화면 위를 봐요</h3><p>모든 화면 맨 위에 <b>전체 5걸음</b>과 <b>지금 → 다음</b>이 따라다녀요. 누르면 바로 그 화면으로 가요.</p>
+      <div class="box2"><h3>길을 잃으면 안내를 봐요</h3><p>모든 화면에 <b>전체 5걸음</b>과 <b>지금 → 다음</b>이 따라다녀요. 넓은 화면은 오른쪽, 좁은 화면은 위쪽이에요. 누르면 바로 그 화면으로 가요.</p>
         <div class="mini-where"><div class="mw-r"><span class="rs done"><i>✓</i>분석</span>→<span class="rs now"><i>2</i>따라 읽기<small>지금</small></span>→<span class="rs"><i>3</i>…</span></div><div class="mw-n"><span class="w-tag">지금 2/5걸음</span><b>흐름 02 읽기</b>→<span class="w-tag" style="background:var(--ink);color:var(--yel)">다음</span><b>확인 문제</b></div></div></div>
       <div class="box2"><h3>잠기지 않고, 틀려도 괜찮아요</h3><p>순서는 <b>추천</b>이라 아무 흐름이나 열어도 돼요. 틀려도 벌점이 없고, 모르면 오른쪽 서랍 <b>물어보기</b>가 힌트를 줘요.</p></div>
     </div>
@@ -662,7 +676,7 @@ body.sample #scr-Explain .split,body.sample #scr-Talk>.row,body.sample #scr-Talk
   <div class="box2" style="margin-top:14px">
     <div class="row"><h2>studymate</h2><span class="pill sm" style="--c:var(--lav)">샘플</span><span class="sp"></span><span class="src">■ 코드에서 확인</span></div>
     <p style="margin:4px 0 8px">스터디 모임을 만들고 참여 신청·출석을 관리하는 웹 서비스 <span class="src ai">□ AI 설명</span></p>
-    <div class="pills"><span class="pill" style="--c:var(--mint)">Spring Boot 3</span><span class="pill" style="--c:var(--sky)">Vue 3</span><span class="pill" style="--c:var(--peach)">MyBatis</span><span class="pill" style="--c:var(--lav)">MySQL</span></div>
+    <div class="pills"><span class="pill">Spring Boot 3</span><span class="pill">Vue 3</span><span class="pill">MyBatis</span><span class="pill">MySQL</span></div>
   </div>
   <div class="row" style="margin:20px 0 10px"><h2>이 샘플의 길 <span class="it">흐름 1개를 열어 놨어요</span></h2><span class="sp"></span><a class="src" href="#scr-Map">전체 지도 보기 →</a></div>
   <div class="list flows">
@@ -828,7 +842,7 @@ $('#searchForm').addEventListener('submit',e=>{
 
 /* ---------- 그래프 데이터 (studymate) ---------- */
 /* 연결 종류 색 = 서비스 파스텔 (밤 지도 위 연결선·점·이름표. 부른다 하늘 · 저장 분홍 · 개념 복숭아 · 질문 보라 · 기록 민트) */
-const C={call:['부른다','#b9d8ff'],save:['저장한다','#ffb8c9'],concept:['개념','#ffcfa8'],ask:['면접 질문','#d9c9ff'],note:['내 기록','#a8ecd2']};
+const C={call:['부른다','#e9e8e3'],save:['저장한다','#ffd84d'],concept:['개념','#cfc6ae'],ask:['면접 질문','#bdb6a3'],note:['내 기록','#a8a294']};
 const FLOWS={auth:['LoginView','POST /auth/login','AuthController','AuthService','JwtAuthFilter','JwtProvider','UserMapper','users'],
  study:['StudyCreateView','POST /studies','StudyController','StudyService','StudyMapper','studies','members','StudyCreateRequest'],
  join:['StudyDetailView','POST /studies/{id}/join','JoinController','JoinService','MemberMapper','members','JoinRequest'],
@@ -1021,9 +1035,9 @@ let seqAt=2;
 function drawSeq(){
   const s=$('#seq');s.innerHTML='';const x=i=>80+i*160;
   LIFE.forEach(([a,b],i)=>{s.append(el('line',{x1:x(i),y1:58,x2:x(i),y2:490,stroke:'#d6c9ae','stroke-dasharray':'3 4'}),el('rect',{x:x(i)-68,y:8,width:136,height:46,rx:14,fill:'#fff1d9',stroke:'#1f1d2b','stroke-width':1.5}),el('text',{x:x(i),y:27,'text-anchor':'middle','font-size':11,fill:'#6b6252'},a),el('text',{x:x(i),y:45,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#1f1d2b'},b))});
-  s.append(el('rect',{x:x(2)-20,y:150,width:560-x(2)+200,height:230,fill:'rgba(185,216,255,.18)',stroke:'#245a9e','stroke-dasharray':'6 4',rx:14}),el('text',{x:x(2)-12,y:143,'font-size':11,fill:'#245a9e','font-weight':700},'@Transactional · 함께 성공하거나 함께 취소'));
+  s.append(el('rect',{x:x(2)-20,y:150,width:560-x(2)+200,height:230,fill:'rgba(255,216,77,.14)',stroke:'#6b6252','stroke-dasharray':'6 4',rx:14}),el('text',{x:x(2)-12,y:143,'font-size':11,fill:'#6b6252','font-weight':700},'@Transactional · 함께 성공하거나 함께 취소'));
   const all=MSG.map((m,i)=>[m[0],m[1],m[2],90+i*48,false]).concat([[2,1,'id 42',400,true],[1,0,'201 {id}',445,true]]);
-  all.forEach(([a,b,label,y,back],i)=>{const on=i===seqAt,col=on?'#ff7a59':'#1f1d2b',d=b>a?-1:1;
+  all.forEach(([a,b,label,y,back],i)=>{const on=i===seqAt,col=on?'#d99a00':'#1f1d2b',d=b>a?-1:1;
     const g=el('g',{class:'seq'});g.style.setProperty('--i',i);
     g.append(el('line',{x1:x(a),y1:y,x2:x(b),y2:y,stroke:col,'stroke-width':on?3.5:1.6,...(back?{'stroke-dasharray':'6 4'}:{})}),el('path',{d:`M${x(b)} ${y}l${d*10} -5v10z`,fill:col}),el('text',{x:(x(a)+x(b))/2,y:y-7,'text-anchor':'middle','font-size':12,'font-weight':on?700:400,fill:'#1f1d2b'},label));
     s.append(g)});
@@ -1035,16 +1049,16 @@ $$('[data-seq]').forEach(b=>b.onclick=()=>{seqAt=(seqAt+Number(b.dataset.seq)+MS
 function drawPath(){
   const s=$('#path');s.innerHTML='';
   /* 서비스 홈 WayRoute처럼: 정거장(지나옴 민트·지금 노랑·복습 보라·아직 점선) + 길 주황 발자국 길 + "지금 여기" 핀 */
-  const FILL={done:'#a8ecd2',now:'#ffd84d',review:'#d9c9ff',todo:'#ffffff'};
+  const FILL={done:'#a8ecd2',now:'#ffd84d',review:'#f6efe0',todo:'#ffffff'};
   const st=[[90,230,'01 로그인','설명 통과','done','Learn'],[310,120,'02 스터디 만들기','지금 · 확인 1/3','now','Learn'],[520,220,'복습 정거장','2문제 · 2분','review','QuizFeedback'],[730,120,'03 참여 신청','안 함','todo','Learn'],[930,220,'04 댓글 달기','안 함','todo','Learn'],[1110,120,'05 내 목록','안 함','todo','Learn']];
   let d=`M${st[0][0]} ${st[0][1]}`;for(let i=1;i<st.length;i++){const a=st[i-1],b=st[i],m=(a[0]+b[0])/2;d+=`C${m} ${a[1]} ${m} ${b[1]} ${b[0]} ${b[1]}`}
-  s.append(el('path',{d,fill:'none',stroke:'#ff7a59','stroke-width':3,'stroke-dasharray':'2 9','stroke-linecap':'round',opacity:.6}));
-  const done=el('path',{d:d.split('C').slice(0,2).join('C'),fill:'none',stroke:'#ff7a59','stroke-width':4,'stroke-linecap':'round'});s.append(done);
+  s.append(el('path',{d,fill:'none',stroke:'#d99a00','stroke-width':3,'stroke-dasharray':'2 9','stroke-linecap':'round',opacity:.6}));
+  const done=el('path',{d:d.split('C').slice(0,2).join('C'),fill:'none',stroke:'#d99a00','stroke-width':4,'stroke-linecap':'round'});s.append(done);
   if(!still){const l=done.getTotalLength();done.animate([{strokeDasharray:l,strokeDashoffset:l},{strokeDasharray:l,strokeDashoffset:0}],{duration:900,easing:'ease-out'})}
   st.forEach(([x,y,n,sub,kind,go],i)=>{const g=el('g',{class:'nd seq'});g.style.setProperty('--i',i*2);
     g.append(el('circle',{cx:x,cy:y,r:kind==='now'?30:22,style:`fill:${FILL[kind]};stroke:${kind==='todo'?'#6b6252':'#1f1d2b'};stroke-width:2.5;${kind==='todo'?'stroke-dasharray:5 5':''}`}));
     if(kind==='done')g.append(el('text',{x,y:y+6,'text-anchor':'middle',style:'fill:#1f1d2b;font-size:18px;font-weight:700'},'✓'));
-    if(kind==='now'){g.append(el('rect',{x:x-40,y:y-68,width:80,height:24,rx:12,fill:'#ff7a59',stroke:'#1f1d2b','stroke-width':2}),el('text',{x,y:y-51,'text-anchor':'middle',style:'fill:#1f1d2b;font-size:12px;font-family:Jua,sans-serif'},'지금 여기'))}
+    if(kind==='now'){g.append(el('rect',{x:x-40,y:y-68,width:80,height:24,rx:12,fill:'#d99a00',stroke:'#1f1d2b','stroke-width':2}),el('text',{x,y:y-51,'text-anchor':'middle',style:'fill:#1f1d2b;font-size:12px;font-family:Jua,sans-serif'},'지금 여기'))}
     g.append(el('text',{x,y:y+54,'text-anchor':'middle',style:'font-size:15px;font-weight:700;fill:#1f1d2b'},n),el('text',{x,y:y+72,'text-anchor':'middle',style:'font-size:12px;fill:#6b6252'},sub));
     g.onclick=()=>location.hash='#scr-'+go;s.append(g)});
 }
@@ -1253,7 +1267,7 @@ const HEAT=[['로그인 (JWT)',2,1,1,2,0],['스터디 만들기',3,4,2,3,3],['�
 $('#heat').innerHTML='<tr><th></th><th>FE</th><th>BE</th><th>통신</th><th>CS</th><th>DB</th></tr>'+HEAT.map((r,i)=>`<tr><th>${r[0]}</th>${r.slice(1).map((v,j)=>`<td class="seq" style="--i:${i+j};background:color-mix(in srgb,var(--mint) ${Math.round(v/4*100)}%,#fff);font-weight:${v>2?700:400}">${v}/4</td>`).join('')}</tr>`).join('');
 (function radar(){const s=$('#radar'),ax=['FE','BE','통신','CS','DB'],pt=(i,v)=>{const a=-Math.PI/2+i*Math.PI*2/5;return `${150+Math.cos(a)*v*22},${145+Math.sin(a)*v*22}`};
   for(let r=1;r<=5;r++)s.append(el('polygon',{points:ax.map((_,i)=>pt(i,r)).join(' '),fill:'none',stroke:'#ece2cf'}));
-  s.append(el('polygon',{points:[2.5,4,3.5,3,4].map((v,i)=>pt(i,v)).join(' '),fill:'none',stroke:'#ff7a59','stroke-width':2.5,'stroke-dasharray':'6 4'}),el('polygon',{points:[3,3.5,2,2.5,3].map((v,i)=>pt(i,v)).join(' '),fill:'rgba(255,216,77,.55)',stroke:'#1f1d2b','stroke-width':2}));
+  s.append(el('polygon',{points:[2.5,4,3.5,3,4].map((v,i)=>pt(i,v)).join(' '),fill:'none',stroke:'#d99a00','stroke-width':2.5,'stroke-dasharray':'6 4'}),el('polygon',{points:[3,3.5,2,2.5,3].map((v,i)=>pt(i,v)).join(' '),fill:'rgba(255,216,77,.55)',stroke:'#1f1d2b','stroke-width':2}));
   ax.forEach((n,i)=>{const [x,y]=pt(i,5.9).split(',');s.append(el('text',{x,y:+y+4,'text-anchor':'middle','font-size':13},n))})})();
 /* 길잡이: 구현한 components/brand/WayBuddy.vue의 16×14 도트 (O 잉크 테두리 · Y 노랑 몸 · E 눈 · P 볼 · M 입 · L 새싹 잎 · S 줄기 · F 발) */
 const BUDDY_ROWS=['........LL......','.......SLL......','.......S........','....OOOOOOOO....','...OYYYYYYYYO...','..OYYYYYYYYYYO..','.OYYYYYYYYYYYYO.','.OYYEYYYYYYEYYO.','.OYYEYYYYYYEYYO.','.OPPYYYMMYYYPPO.','.OYYYYYYYYYYYYO.','..OYYYYYYYYYYO..','...OOOOOOOOOO...','....FF....FF....'];
@@ -1276,6 +1290,7 @@ function show(){
   $$('.view').forEach(x=>x.classList.remove('on'));void v.offsetWidth;v.classList.add('on');
   const B=document.body,room=v.dataset.room,nav=v.dataset.nav;
   B.classList.toggle('bare',v.hasAttribute('data-bare'));B.classList.toggle('rooms',!!room);B.classList.toggle('home',nav==='dashboard');
+  B.classList.add('bg-way'); /* 모든 화면에 배경 길. 일부 화면만 두려면 ['Howto','Welcome','Dashboard','EmptyHome','NewAnalysis','Wait'].includes(curId)로 toggle */
   B.classList.toggle('panel',!!GUIDE[curId]&&!v.hasAttribute('data-bare'));B.classList.toggle('sample',SAMPLE);$('#sbar').hidden=!SAMPLE||v.hasAttribute('data-bare');B.classList.toggle('learn-room',room==='learn');B.classList.toggle('not-learn',room!=='learn');
   let c=(v.dataset.c||'').replaceAll(' · ',' / ');const g=GROUP[nav];if(g&&!c.startsWith(g)&&!c.startsWith('샘플 체험'))c=g+' / '+c;if(SAMPLE&&room)c=c.replace(/^내 프로젝트/,'샘플 체험');$('#crumb').textContent=c;
   renderMenu(nav,curId);
