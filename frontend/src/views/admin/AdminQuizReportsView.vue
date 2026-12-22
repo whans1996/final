@@ -104,13 +104,13 @@ const dialog = computed(() => {
     ? {
         title: '신고를 인정할까요?',
         message:
-          '이 문항을 무효로 해 모든 사람의 퀴즈·오답 노트·정답률에서 빼요. 분석 주인도 다시 보이게 할 수 없어요.',
+          '이 문제를 무효로 해 모든 사람의 퀴즈·오답 노트·정답률에서 빼요. 분석 주인도 다시 보이게 할 수 없어요.',
         confirmLabel: '인정',
         danger: true,
       }
     : {
         title: '신고를 기각할까요?',
-        message: '문항은 그대로 두고 신고만 처리해요.',
+        message: '문제는 그대로 두고 신고만 처리해요.',
         confirmLabel: '기각',
         danger: false,
       }
@@ -144,7 +144,7 @@ async function confirmAction() {
     <div class="flex flex-col gap-2">
       <h2 class="m-0 text-xl">퀴즈 신고</h2>
       <p class="m-0 max-w-[44em] text-base text-text-muted">
-        학습자가 "문항이 틀렸어요"라고 신고한 퀴즈 문항이에요. 인정하면 문항이 무효가 되어 퀴즈·오답
+        학습자가 "문제가 틀렸어요"라고 신고한 퀴즈 문제예요. 인정하면 문제가 무효가 되어 퀴즈·오답
         노트·정답률에서 빠져요.
       </p>
     </div>
@@ -161,7 +161,7 @@ async function confirmAction() {
       :loading="loading"
       :error="loadError"
       :empty="items.length === 0"
-      empty-message="신고된 문항이 없어요"
+      empty-message="신고된 문제가 없어요"
       @retry="load"
     >
       <li
@@ -208,7 +208,7 @@ async function confirmAction() {
             </small>
           </li>
         </ol>
-        <p v-if="row.explanation" class="m-0 text-base break-words">해설: {{ row.explanation }}</p>
+        <p v-if="row.explanation" class="m-0 text-base break-words">설명: {{ row.explanation }}</p>
         <div v-if="row.evidence" class="flex flex-col gap-2 text-sm" data-part="evidence">
           <p class="m-0 font-mono text-text-muted">근거: {{ row.evidence.path }}</p>
           <CodeBlock :code="row.evidence.quote" />

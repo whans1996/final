@@ -174,14 +174,14 @@ async function explain() {
 function put() {
   if (inBag.value) bag.value = bag.value.filter((id) => id !== fileId.value)
   else if (bag.value.length < 5) bag.value = [...bag.value, fileId.value]
-  else say('한 단원에 다섯 개까지 담을 수 있어요')
+  else say('한 묶음에 다섯 개까지 추가할 수 있어요')
 }
 
 async function makeUnit() {
   try {
     await createCustomFlowUnit(analysisId.value, { fileIds: bag.value })
     bag.value = []
-    say('단원을 만들고 있어요. 끝나면 알려 드려요')
+    say('학습 묶음을 만들고 있어요. 끝나면 알려 드려요')
   } catch (e) {
     say(errorMessage(e))
   }
@@ -300,7 +300,7 @@ async function report() {
           </template>
           <template v-else-if="!open">
             <p>이 파일은 왜 이렇게 썼을까요?</p>
-            <label class="sr" for="fw">내 말로 먼저</label>
+            <label class="sr" for="fw">내 생각 먼저</label>
             <textarea
               id="fw"
               v-model="mine"
@@ -316,7 +316,7 @@ async function report() {
                 :disabled="mine.trim().length < 5"
                 @click="open = true"
               >
-                먼저 내 말로 써 보기
+                먼저 직접 써 보기
               </button>
               <button type="button" class="b" @click="open = true">바로 보기</button>
             </div>
@@ -359,7 +359,7 @@ async function report() {
           <div class="c" style="margin-top: auto; gap: 8px">
             <div class="r" style="gap: 8px">
               <button type="button" class="b" style="flex: 1; padding: 0 12px" @click="put">
-                {{ inBag ? `담은 파일 빼기 · ${bag.length}` : `지금 파일 담기 ${bag.length} / 5` }}
+                {{ inBag ? `추가한 파일 빼기 · ${bag.length}` : `지금 파일 추가 ${bag.length} / 5` }}
               </button>
               <button
                 type="button"
@@ -368,7 +368,7 @@ async function report() {
                 :disabled="!bag.length"
                 @click="makeUnit"
               >
-                단원 만들기
+                학습 묶음 만들기
               </button>
             </div>
             <div class="r" style="gap: 8px">

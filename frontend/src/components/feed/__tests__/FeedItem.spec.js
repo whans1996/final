@@ -54,7 +54,7 @@ describe('FeedItem (F-04 AC11)', () => {
     [
       'WISH',
       { id: 12, title: 'JWT 기반 인증' },
-      '카드를 찜했어요',
+      '카드를 저장했어요',
       'JWT 기반 인증',
       '/concepts/12',
     ],

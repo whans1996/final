@@ -29,14 +29,14 @@ onMounted(async () => {
 <template>
   <DcShell current="">
     <div class="pg">
-      <h1>샘플 흐름 따라가 보기</h1>
+      <h1>샘플 기능 따라가 보기</h1>
       <section class="w c">
         <p v-if="state === 'loading'" role="status">불러오는 중</p>
         <template v-else>
           <p v-if="state === 'error'" class="er" role="alert">샘플을 불러오지 못했어요.</p>
           <p v-else>아직 체험할 샘플이 없어요.</p>
           <p class="r">
-            <RouterLink class="b or" to="/signup">가입하고 내 코드 넣기</RouterLink>
+            <RouterLink class="b or" to="/signup">가입하고 내 코드 분석하기</RouterLink>
             <RouterLink class="b" to="/">처음으로</RouterLink>
           </p>
         </template>

@@ -69,7 +69,7 @@ describe('FlowUnitView 진행 표시 (UX-8 AC28)', () => {
     expect(steps.map((s) => s.text().replace(/\s+/g, ' '))).toEqual([
       '1. 읽기 (끝남)',
       '2. 확인 지금',
-      '3. 내 말로',
+      '3. 직접 설명',
       '4. 면접',
     ])
     expect(wrapper.get('[aria-current="step"]').attributes('data-flow-stage')).toBe('check')

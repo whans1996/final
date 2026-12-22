@@ -5,7 +5,7 @@
 export const FLOW_STAGES = [
   { key: 'read', api: 'READ', label: '읽기' },
   { key: 'check', api: 'CHECK', label: '확인' },
-  { key: 'explain', api: 'EXPLAIN', label: '내 말로' },
+  { key: 'explain', api: 'EXPLAIN', label: '직접 설명' },
   { key: 'interview', api: 'INTERVIEW', label: '면접' },
 ]
 

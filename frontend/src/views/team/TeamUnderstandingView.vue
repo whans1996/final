@@ -148,7 +148,7 @@ watch(
         <p class="text-text-muted">{{ data.sharedBy.nickname }} 님 공유</p>
         <p class="text-text-muted">
           {{ data.solvedMemberCount }}/{{ data.memberCount }}명 풀이 · 객관식
-          {{ data.questionCount }}문항
+          {{ data.questionCount }}문제
         </p>
         <BaseButton
           class="mt-2"

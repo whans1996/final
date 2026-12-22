@@ -325,7 +325,7 @@ async function send() {
                   v-model="replies[q.id]"
                   class="in"
                   :maxlength="PEER_ANSWER_MAX"
-                  placeholder="코드를 쓴 까닭을 적어 주세요"
+                  placeholder="코드를 쓴 이유를 적어 주세요"
                   style="background: #fff; flex: 1 1 200px; width: auto"
                 />
                 <button class="b bl">답하기</button>

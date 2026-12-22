@@ -57,7 +57,7 @@
           </svg>
         </section>
         <section class="w c" style="gap: 4px">
-          <h2>흐름</h2>
+          <h2>기능</h2>
           <ol>
             <li v-for="f in d.fl" :key="f.n">
               <RouterLink class="li" :to="f.to">
@@ -67,7 +67,7 @@
               </RouterLink>
             </li>
           </ol>
-          <p v-if="!d.fl.length" class="mu">아직 흐름이 없어요.</p>
+          <p v-if="!d.fl.length" class="mu">아직 기능이 없어요.</p>
         </section>
       </div>
       <div class="r">
@@ -75,7 +75,7 @@
           만든 사람이 공개한 설명과 코드만 보여요. 배운 기록은 내 분석에서만 남아요.
         </p>
         <RouterLink class="b or big" :to="d.sample ? '/try' : '/analyses/new'">
-          {{ d.sample ? '샘플 흐름 따라가 보기' : '내 코드로도 해 보기' }}
+          {{ d.sample ? '샘플 기능 따라가 보기' : '내 코드로도 해 보기' }}
           <DcArrow />
         </RouterLink>
       </div>
@@ -155,7 +155,7 @@
         "
       >
         <section class="w c" style="gap: 6px">
-          <h2>대표 흐름 {{ d.fn }}개</h2>
+          <h2>대표 기능 {{ d.fn }}개</h2>
           <p v-if="d.flowNote" class="s mu">{{ d.flowNote }}</p>
           <button
             v-if="d.canMake"
@@ -164,7 +164,7 @@
             style="align-self: flex-start"
             @click="d.make($event)"
           >
-            흐름 만들기
+            기능 정리하기
           </button>
           <ol>
             <template v-for="(f, fIndex) in d.fl" :key="fIndex"
@@ -327,7 +327,7 @@ const d = computed(() => {
   const summary = (view.state === 'level' ? view.item.summary?.text : overview.summary) ?? ''
   const units = ctx.flowUnits.value
   const now = units.findIndex((u) => u.nextStage !== 'DONE')
-  const STAGE = { READ: '읽기', CHECK: '확인', EXPLAIN: '내 말로', INTERVIEW: '면접', DONE: '완료' }
+  const STAGE = { READ: '읽기', CHECK: '확인', EXPLAIN: '직접 설명', INTERVIEW: '면접', DONE: '완료' }
   const next = ctx.journey.value?.next
   const action = next ? journeyAction(analysis.id, next) : null
   const prediction = comparePrediction(analysis.id, overview.apis?.length ?? 0)
@@ -386,8 +386,8 @@ const d = computed(() => {
     flowNote: units.length
       ? ''
       : ctx.flowNone.value
-        ? '아직 흐름을 만들지 않았어요'
-        : '흐름을 만드는 중이에요',
+        ? '아직 기능을 정리하지 않았어요'
+        : '기능을 정리하는 중이에요',
     canMake: mine && ctx.flowNone.value,
     make: () => ctx.makeFlows(),
     apis: overview.apis?.length ?? 0,

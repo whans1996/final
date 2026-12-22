@@ -27,7 +27,7 @@ const card = computed(() => items.value[index.value] ?? null)
 const concept = computed(() => card.value?.concept ?? {})
 const code = computed(() => (card.value?.myCode?.fileId != null ? card.value.myCode : null))
 const question = computed(() =>
-  code.value ? '내 코드의 이 줄은 왜 이렇게 썼을까?' : '이 개념을 내 말로 설명해 보세요',
+  code.value ? '내 코드의 이 줄은 왜 이렇게 썼을까?' : '이 개념을 직접 설명해 보세요',
 )
 const where = computed(() => {
   if (!code.value?.filePath) return ''
@@ -70,7 +70,7 @@ const doneTitle = computed(() =>
 const doneText = computed(() =>
   nextPlan.value
     ? `다음 복습은 ${shortDay(nextPlan.value.date)}, ${nextPlan.value.count}장이에요.`
-    : '흐름을 읽으면서 카드를 복습에 넣어 보세요.',
+    : '기능을 읽으면서 카드를 복습에 추가해 보세요.',
 )
 
 async function loadNext() {

@@ -57,7 +57,7 @@ const date = (iso) => formatDate(iso)
             scope="col"
             class="px-3 py-2.5 text-xs font-semibold whitespace-nowrap text-text-muted text-end"
           >
-            찜
+            저장
           </th>
           <th
             scope="col"
@@ -123,7 +123,7 @@ const date = (iso) => formatDate(iso)
           </td>
           <td
             class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-t sm:border-border sm:px-3 sm:py-3 sm:whitespace-nowrap sm:before:content-none sm:text-end font-num"
-            data-label="찜"
+            data-label="저장"
           >
             {{ concept.wishCount }}
           </td>

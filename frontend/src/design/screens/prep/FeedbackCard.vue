@@ -44,11 +44,11 @@ const scores = computed(() =>
       </div>
     </div>
     <div>
-      <h3>짚은 것 {{ feedback.coveredPoints?.length ?? 0 }}</h3>
+      <h3>잘 말한 점 {{ feedback.coveredPoints?.length ?? 0 }}</h3>
       <p class="mono s">{{ clean(feedback.coveredPoints?.join(', ')) || '아직 없어요' }}</p>
     </div>
     <div>
-      <h3>빠진 것 {{ feedback.missedPoints?.length ?? 0 }}</h3>
+      <h3>빠진 점 {{ feedback.missedPoints?.length ?? 0 }}</h3>
       <p class="mono s">{{ clean(feedback.missedPoints?.join(', ')) || '없어요' }}</p>
     </div>
     <p class="s mu">AI 피드백은 틀릴 수 있어요. 근거 코드로 확인하세요.</p>

@@ -471,7 +471,7 @@
             </button></div></template
         ><template v-if="d.ending"
           ><section
-            aria-label="흐름을 마쳤어요"
+            aria-label="기능을 마쳤어요"
             class="drop"
             :style="`position:absolute;left:${d.gut}px;right:${d.gut}px;bottom:${d.footB}px;background:#fff;border-radius:28px;padding:${d.endPad};display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px`"
           >
@@ -659,7 +659,7 @@
           </section></template
         ><template v-if="d.drawer"
           ><aside
-            aria-label="길잡이"
+            aria-label="도움말"
             class="drop"
             :style="`position:absolute;left:${d.dX}px;top:${d.dY}px;width:${d.dW}px;bottom:0;background:#DFE8E7;padding:18px 20px 20px;display:flex;flex-direction:column;gap:16px;z-index:4;overflow:auto`"
           >
@@ -676,7 +676,7 @@
               ><button
                 type="button"
                 @click="d.close($event)"
-                aria-label="닫고 흐름으로 돌아가기"
+                aria-label="닫고 기능으로 돌아가기"
                 style="
                   margin-left: auto;
                   width: 44px;
@@ -932,7 +932,7 @@
             </h2>
             <template v-if="d.notFixed"
               ><div style="position: relative; flex: 1; min-height: 0">
-                <label for="own" class="sr">내 말로 설명하기</label
+                <label for="own" class="sr">직접 설명하기</label
                 ><textarea
                   id="own"
                   maxlength="1000"
@@ -1046,7 +1046,7 @@
                 text-wrap: balance;
               "
             >
-              이제 내 말로 설명할 차례예요
+              이제 직접 설명할 차례예요
             </h2>
             <p style="margin: 0; font-size: 19px">
               체험은 저장되지 않아요. 가입하면 이 자리부터 이어서 할 수 있어요.
@@ -1157,7 +1157,7 @@
                   :style="`display:grid;grid-template-columns:${d.pcol};font-weight:800;font-size:17px`"
                 >
                   <template v-if="d.desk"
-                    ><span>내 말</span><span></span><span>내 코드</span></template
+                    ><span>내 설명</span><span></span><span>내 코드</span></template
                   >
                 </div>
                 <template v-for="(p, pIndex) in d.pairs" :key="pIndex"
@@ -1482,7 +1482,7 @@ const flowOf = (u) => stageOf(unitOf(u)?.progress)
 
 const MODES = ['read', 'check', 'own', 'talk']
 const KEYS = ['r', 'c', 'o', 't']
-const ST = ['읽기', '확인', '내 말로', '면접']
+const ST = ['읽기', '확인', '직접 설명', '면접']
 const stageIndex = (u) => {
   const f = flowOf(u)
   return KEYS.findIndex((k) => !f[k])
@@ -1739,7 +1739,7 @@ async function gradeCheck(indexes) {
     set({ result, graded: true, wait: 0 })
     go({ s: (detail.steps.length ?? 1) - 1 }, 600)
     loadUnits().catch(() => {})
-    if (res.results.some((x) => !x.correct)) dc.say('틀린 개념을 복습에 넣었어요')
+    if (res.results.some((x) => !x.correct)) dc.say('틀린 개념을 복습에 추가했어요')
   } catch (e) {
     set({ wait: 0 })
     dc.say(errorMessage(e))
@@ -1756,7 +1756,7 @@ async function review() {
       const { items } = await fetchFlowSelfExplanations(analysisId.value, z.u)
       const found = items.find((x) => x.id === id)
       if (found && found.status !== 'PENDING') {
-        if (found.status === 'FAILED') throw new Error('첨삭하지 못했어요. 다시 시도해 주세요')
+        if (found.status === 'FAILED') throw new Error('피드백을 받지 못했어요. 다시 시도해 주세요')
         set({ selfResult: found, fixed: true, wait: 0 })
         await loadUnits()
         return
@@ -2214,7 +2214,7 @@ function view() {
   ])
   const nextT =
     z.wait === 'own'
-      ? '첨삭하고 있어요'
+      ? '피드백을 만들고 있어요'
       : z.wait === 'talk'
         ? '읽고 있어요'
         : z.wait === 'check'
@@ -2223,13 +2223,13 @@ function view() {
               read: z.step < S.length - 1 ? '다음 단계' : '다 읽었어요',
               check: res
                 ? wrongs.length
-                  ? `틀린 ${wrongs.length}문항만 다시 풀기`
-                  : '내 말로 써 보기'
+                  ? `틀린 ${wrongs.length}문제만 다시 풀기`
+                  : '직접 써 보기'
                 : qk < sset.length - 1
                   ? '다음'
                   : '제출하고 정답 보기',
-              own: !z.fixed ? '첨삭 받기' : passed ? '면접 질문으로' : '다시 써 보기',
-              talk: z.talk === 2 ? '흐름 목록으로' : '답 보내기',
+              own: !z.fixed ? '피드백 받기' : passed ? '면접 질문으로' : '다시 써 보기',
+              talk: z.talk === 2 ? '기능 목록으로' : '답 보내기',
             }[z.mode] ?? '')
   const nextOff =
     !!z.wait ||
@@ -2240,7 +2240,7 @@ function view() {
   const nxIndex = F.findIndex((f) => !flowOf(f[5]).o)
   const tabs = inMap
     ? [
-        ['한눈에', `/analyses/${analysisId.value}`],
+        ['요약', `/analyses/${analysisId.value}`],
         ['지도', ''],
         ['배우기', `/analyses/${analysisId.value}/learn`],
         ['말하기', `/analyses/${analysisId.value}/talk`],
@@ -2286,7 +2286,7 @@ function view() {
     gut,
     inMap,
     inFlow: !inMap,
-    srTitle: inMap ? `${project} 코드 지도` : `${un[0]} 흐름 배우기`,
+    srTitle: inMap ? `${project} 코드 지도` : `${un[0]} 기능 배우기`,
     toMap,
     level: LEVELS[lv].label,
     showLv: !m && inMap && !guest.value,
@@ -2403,7 +2403,7 @@ function view() {
     runFs: m ? 20 : 30,
     bigFs: m ? 38 : 58,
     scoreN: `${done} / ${F.length}`,
-    scoreT: '설명할 수 있는 흐름',
+    scoreT: '설명할 수 있는 기능',
     seg: (running
       ? [
           ['정상 경로', z.path === 'ok', () => play('ok')],
@@ -2414,7 +2414,7 @@ function view() {
           ['파일', false, () => router.push(`/analyses/${analysisId.value}/map?tab=files`)],
         ]
     ).map(([l, on, fn]) => ({ t: l, on, go: fn, bg: on ? INK : 'transparent', fg: on ? W_ : INK })),
-    playT: running ? '닫기' : '흐름 재생 열기',
+    playT: running ? '닫기' : '실행 과정 재생',
     playD: running ? 'M6 6l12 12M18 6L6 18' : 'M8 5v14l11-7z',
     playF: running ? 'none' : 'currentColor',
     play: () => (running ? set({ run: false }) : play('ok')),
@@ -2432,7 +2432,7 @@ function view() {
         ? `${F[hot][0]}, 설명할 수 있음`
         : `${F[hot][0]} 면접 답을 남겼어요`
       : '',
-    endMine: `${done} / ${F.length} 흐름을 설명할 수 있어요`,
+    endMine: `${done} / ${F.length} 기능을 설명할 수 있어요`,
     endNext: nxIndex >= 0 ? `${F[nxIndex][0]} 이어서` : '오늘 복습하기',
     endGo: () => (nxIndex >= 0 ? openFlow(nxIndex) : router.push('/review')),
     showCode: showCode && t > 0.9,
@@ -2495,11 +2495,11 @@ function view() {
     keepT: kept ? '복습에 들어 있어요' : '복습에 추가',
     keep: async () => {
       if (kept || !cardNow) return
-      if (guest.value) return dc.say('가입하면 복습에 담을 수 있어요')
+      if (guest.value) return dc.say('가입하면 복습에 추가할 수 있어요')
       try {
         await addReviewPlan({ conceptId: cardNow.id })
         data.kept = [...data.kept, cardNow.id]
-        dc.say('복습에 넣었어요')
+        dc.say('복습에 추가했어요')
       } catch (e) {
         dc.say(errorMessage(e))
       }
@@ -2530,7 +2530,7 @@ function view() {
     },
     askL: qa ? `오늘 AI에게 묻기 ${qa.remaining}회 남음` : '',
     isCheck: z.mode === 'check' && !res,
-    q: count ? Q.q : '이 흐름에는 확인 문제가 아직 없어요',
+    q: count ? Q.q : '이 기능에는 확인 문제가 아직 없어요',
     qn: count ? `${z.qi + 1} / ${count}` : '',
     qh,
     opts: Q.o.map((o, i) => ({
@@ -2580,14 +2580,14 @@ function view() {
     notFixed: !z.fixed,
     fixed: z.fixed,
     cnt: `${n30}자`,
-    cntT: n30 < 30 ? '30자부터 첨삭을 받을 수 있어요' : '1000자까지 쓸 수 있어요',
+    cntT: n30 < 30 ? '30자부터 피드백을 받을 수 있어요' : '1000자까지 쓸 수 있어요',
     refix: () => set({ fixed: false }),
     mine: z.text,
     passT: passed ? '설명할 수 있음' : '조금만 더 채우면 돼요',
     fix: [
-      ['짚은 것', pick(['CORRECT']), '#FFD9C7', 'M4 12l6 6L20 6'],
-      ['빠진 것', pick(['PARTIAL', 'MISSING']), '#DCE4FF', 'M12 5v14M5 12h14'],
-      ['틀린 말', pick(['WRONG']), W_, 'M6 6l12 12M18 6L6 18'],
+      ['잘 말한 점', pick(['CORRECT']), '#FFD9C7', 'M4 12l6 6L20 6'],
+      ['빠진 점', pick(['PARTIAL', 'MISSING']), '#DCE4FF', 'M12 5v14M5 12h14'],
+      ['잘못 말한 점', pick(['WRONG']), W_, 'M6 6l12 12M18 6L6 18'],
     ].map(([l, list, bg, d]) => ({
       t: l,
       n: list.length,
@@ -2596,7 +2596,7 @@ function view() {
       d,
     })),
     isTalk: z.mode === 'talk' && !guestOwn,
-    iq: (z.turn ? feedback?.followUp : question?.question) ?? '이 흐름에는 면접 질문이 아직 없어요',
+    iq: (z.turn ? feedback?.followUp : question?.question) ?? '이 기능에는 면접 질문이 아직 없어요',
     ans: z.ans,
     onAns: (e) => set({ ans: e.target.value }),
     hush,

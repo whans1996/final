@@ -217,7 +217,7 @@ const d = computed(() => {
     tilt,
     rest,
     send,
-    aria: k > 0.5 ? '층으로 쌓아 보기' : '지도로 펴 보기',
+    aria: k > 0.5 ? '계층으로 쌓아 보기' : '지도로 펴 보기',
   }
 })
 </script>

@@ -44,7 +44,7 @@ const progress = computed(() =>
     : 0,
 )
 const nextLabel = computed(() => {
-  if (attempt.value) return last.value ? '결과 정리 보기' : '다음 문항'
+  if (attempt.value) return last.value ? '결과 정리 보기' : '다음 문제'
   return last.value ? '제출하고 정답 보기' : '다음'
 })
 
@@ -258,7 +258,7 @@ async function report() {
           </section>
         </div>
         <div class="r">
-          <button v-if="result" type="button" class="b wt" @click="report">문항 신고</button>
+          <button v-if="result" type="button" class="b wt" @click="report">문제 신고</button>
           <span class="g"></span>
           <button
             type="button"
@@ -282,7 +282,7 @@ async function report() {
         <div class="r" style="gap: 10px">
           <template v-if="wrong.length">
             <button type="button" class="b or big" @click="start(wrong.map((r) => r.questionId))">
-              틀린 {{ wrong.length }}문항만 다시 풀기
+              틀린 {{ wrong.length }}문제만 다시 풀기
               <svg
                 aria-hidden="true"
                 width="22"
@@ -299,7 +299,7 @@ async function report() {
               </svg>
             </button>
             <RouterLink class="b wt big" to="/review?tab=wrong"
-              >틀린 {{ wrong.length }}문항 오답 노트에서 다시 보기</RouterLink
+              >틀린 {{ wrong.length }}문제 오답 노트에서 다시 보기</RouterLink
             >
           </template>
           <button type="button" class="b wt big" @click="start(quiz.questions.map((q) => q.id))">

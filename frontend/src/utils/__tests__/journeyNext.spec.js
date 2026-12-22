@@ -111,27 +111,27 @@ describe('journeyAction (UX-7 AC52·AC62)', () => {
   })
 })
 
-// UX-8 AC48: journey next가 흐름 단원이면 "{title} 흐름 · {단계 이름}"으로 그 흐름(?flow=)에 간다 (대시보드·머리 바 공용)
+// UX-8 AC48: journey next가 흐름 단원이면 "{title} 기능 · {단계 이름}"으로 그 흐름(?flow=)에 간다 (대시보드·머리 바 공용)
 describe('journeyAction FLOW_UNIT (UX-8 AC48)', () => {
   const flow = (stage) => ({ kind: 'FLOW_UNIT', unitId: 42, title: '로그인', stage })
 
-  it('AC48 이름은 "{title} 흐름 · {단계 이름}", 링크는 분석 화면 ?flow=unitId', () => {
+  it('AC48 이름은 "{title} 기능 · {단계 이름}", 링크는 분석 화면 ?flow=unitId', () => {
     expect(journeyAction(7, flow('CHECK'))).toEqual({
-      label: '로그인 흐름 · 확인 문제 풀기',
+      label: '로그인 기능 · 확인 문제 풀기',
       to: { path: '/analyses/7/learn/42' },
     })
   })
 
   it('AC48 단계마다 이름이 있다 (READ·CHECK·EXPLAIN·INTERVIEW)', () => {
-    expect(journeyAction(7, flow('READ')).label).toBe('로그인 흐름 · 따라 읽기')
-    expect(journeyAction(7, flow('EXPLAIN')).label).toBe('로그인 흐름 · 내 말로 설명하기')
-    expect(journeyAction(7, flow('INTERVIEW')).label).toBe('로그인 흐름 · 면접 질문 답하기')
+    expect(journeyAction(7, flow('READ')).label).toBe('로그인 기능 · 따라 읽기')
+    expect(journeyAction(7, flow('EXPLAIN')).label).toBe('로그인 기능 · 직접 설명하기')
+    expect(journeyAction(7, flow('INTERVIEW')).label).toBe('로그인 기능 · 면접 질문 답하기')
     expect(FLOW_STAGE_LABELS.CHECK).toBe('확인 문제 풀기')
   })
 
   it('AC48 단계를 모르거나 제목이 없어도 흐름으로 간다', () => {
     expect(journeyAction(7, { kind: 'FLOW_UNIT', unitId: 3, title: null, stage: 'X' })).toEqual({
-      label: '다음 흐름 따라가기',
+      label: '다음 기능 따라가기',
       to: { path: '/analyses/7/learn/3' },
     })
   })

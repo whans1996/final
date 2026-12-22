@@ -47,7 +47,7 @@ const options = computed(() =>
       ]
     : [
         ['analysis', '공개 분석'],
-        ['wish', '찜한 카드'],
+        ['wish', '저장한 카드'],
         ['challenge', '참여 챌린지'],
       ],
 )

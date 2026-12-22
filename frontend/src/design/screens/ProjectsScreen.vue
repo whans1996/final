@@ -210,7 +210,7 @@
           >
           <section class="d c" style="justify-content: center">
             <h2 style="font-size: 28px; font-weight: 900">같은 저장소는 한 프로젝트로 묶여요</h2>
-            <p>다시 분석하면 버전이 하나 늘고, 바뀐 부분을 견줘 볼 수 있어요.</p>
+            <p>다시 분석하면 버전이 하나 늘고, 바뀐 부분을 비교해 볼 수 있어요.</p>
           </section>
         </div></template
       >

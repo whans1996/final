@@ -106,7 +106,7 @@ const difficultyLabel = (value) => LEVELS.find((l) => l.value === value)?.label 
         </span>
       </div>
       <p v-if="allRead" class="m-0 mt-3 text-sm" data-field="all-read">
-        <StateIcon state="done" /> 이 트랙의 카드를 모두 읽었어요. 복습에 담아 잊지 않게 해 보세요.
+        <StateIcon state="done" /> 이 트랙의 카드를 모두 읽었어요. 복습에 추가해 잊지 않게 해 보세요.
       </p>
 
       <h2 class="m-0 mt-8 text-base font-bold">읽는 순서</h2>

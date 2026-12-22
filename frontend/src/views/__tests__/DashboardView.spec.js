@@ -268,7 +268,7 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     const card = wrapper.get('[data-section="continue-card"] [data-role="continue-card"]')
     expect(card.get('[data-role="continue-what"]').text()).toContain('지금 흐름: 로그인')
     const button = card.get('[data-action="continue"]')
-    expect(button.text()).toBe('로그인 흐름 · 확인 문제 풀기')
+    expect(button.text()).toBe('로그인 기능 · 확인 문제 풀기')
     expect(button.attributes('href')).toBe('/analyses/101/learn/9')
   })
 

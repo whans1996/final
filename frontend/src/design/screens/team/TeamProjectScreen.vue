@@ -1,5 +1,5 @@
 <script setup>
-// 시안(12-23) TeamProject: 발표에서 막힐 곳 (폴더 × 영역 이해도)
+// 시안(12-23) TeamProject: 발표 때 위험한 부분 (폴더 × 영역 이해도)
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
@@ -126,7 +126,7 @@ async function detail(event) {
       <template v-else>
         <div class="r">
           <div class="g" style="flex: 1 1 300px">
-            <h1>발표에서 막힐 곳</h1>
+            <h1>발표 때 위험한 부분</h1>
             <p>{{ team?.name }}, {{ project.name }}</p>
           </div>
           <RouterLink
@@ -212,13 +212,13 @@ async function detail(event) {
           >
             <p class="big1" style="font-size: 64px">{{ authors ? busFactor : '-' }}</p>
             <p class="g">
-              <strong>발표 버스 팩터</strong><br /><span class="s"
+              <strong>한 사람만 아는 폴더</strong><br /><span class="s"
                 >한 명만 빠져도 설명 못 하는 폴더 수예요.</span
               >
             </p>
           </section>
           <section class="w c" style="justify-content: center; gap: 4px">
-            <span class="s">가장 약한 층</span>
+            <span class="s">가장 약한 계층</span>
             <strong style="font-size: 28px; font-weight: 900">{{ weakest?.name ?? '-' }}</strong>
             <span v-if="weakest?.low" class="s"
               >{{ weakest.low.module }} {{ weakest.low.understood }}/{{ weakest.low.total }}명</span

@@ -157,7 +157,7 @@ onMounted(load)
             >자소서 확인</RouterLink
           >
           <RouterLink class="b wt big" :to="to('rehearsal')" style="justify-content: space-between"
-            >리허설</RouterLink
+            >모의 면접</RouterLink
           >
         </section>
       </div>

@@ -45,7 +45,7 @@ onMounted(async () => {
         </ul>
       </section>
       <p class="r" style="justify-content: flex-end">
-        <RouterLink class="b or big" to="/try">샘플 흐름 따라가 보기</RouterLink>
+        <RouterLink class="b or big" to="/try">샘플 기능 따라가 보기</RouterLink>
       </p>
     </div>
   </DcShell>

@@ -18,7 +18,7 @@ const items = computed(() =>
   ),
 )
 const title = computed(() =>
-  data.value?.totalCount ? `틀린 문항 ${data.value.totalCount}개` : '오답 노트',
+  data.value?.totalCount ? `틀린 문제 ${data.value.totalCount}개` : '오답 노트',
 )
 const clean = (text) => (text ?? '').replaceAll('`', '')
 
@@ -78,7 +78,7 @@ onMounted(load)
             <path d="M8 15H90" stroke="#FF5C1A" />
             <path d="M130 15H212" stroke="#C0CDCF" stroke-dasharray="1 22" />
           </svg>
-          <h2 style="font-size: 32px; font-weight: 900">틀린 문항이 없어요</h2>
+          <h2 style="font-size: 32px; font-weight: 900">틀린 문제가 없어요</h2>
           <p>퀴즈에서 틀리면 여기에 모여요.</p>
           <RouterLink class="b or big" to="/analyses">퀴즈 풀러 가기</RouterLink>
         </div>
@@ -97,7 +97,7 @@ onMounted(load)
                 {{ w.wrongCount }}</span
               >
               <button type="button" class="b or" @click="retry(w)">
-                이 문항 다시 풀기<svg
+                이 문제 다시 풀기<svg
                   aria-hidden="true"
                   width="22"
                   height="22"

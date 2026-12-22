@@ -53,7 +53,7 @@ const PROJECT_OPTIONS = [
   {
     value: false,
     label: '아직 없어요',
-    hint: '샘플 프로젝트의 흐름 하나를 먼저 따라가 봐요',
+    hint: '샘플 프로젝트의 기능 하나를 먼저 따라가 봐요',
     tone: 'sky',
   },
 ]

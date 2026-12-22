@@ -4,7 +4,7 @@
       <p v-if="d.state" class="mu" role="status">{{ d.state }}</p>
       <template v-if="d.first"
         ><div class="r">
-          <h1 class="g">{{ d.app.me }} 님, 첫 흐름부터 배워요</h1>
+          <h1 class="g">{{ d.app.me }} 님, 첫 기능부터 배워요</h1>
           <button type="button" class="b or big" @click="d.stepGo($event)">
             {{ d.stepT
             }}<svg
@@ -99,9 +99,9 @@
             style="display: flex; flex-direction: column; justify-content: center; gap: 18px"
           >
             <h2 style="font-size: 32px; font-weight: 900">올릴 코드가 없다면</h2>
-            <p>샘플 흐름을 로그인 없이도 따라가 볼 수 있어요.</p>
+            <p>샘플 기능을 로그인 없이도 따라가 볼 수 있어요.</p>
             <RouterLink class="b wt big" :to="L['Try']" style="align-self: flex-start"
-              >샘플 흐름 따라가 보기</RouterLink
+              >샘플 기능 따라가 보기</RouterLink
             >
           </div>
         </div></template
@@ -109,11 +109,11 @@
         ><div class="r" style="gap: 18px 32px">
           <div class="r" style="gap: 16px">
             <p class="big1">{{ d.n }} / {{ d.all }}</p>
-            <h1 style="font-size: 22px; letter-spacing: -0.03em">설명할 수<br />있는 흐름</h1>
+            <h1 style="font-size: 22px; letter-spacing: -0.03em">설명할 수<br />있는 기능</h1>
           </div>
           <div
             role="img"
-            aria-label="설명할 수 있는 흐름"
+            aria-label="설명할 수 있는 기능"
             style="display: flex; align-items: center; flex: 1 1 220px; min-width: 0"
           >
             <template v-for="(k, kIndex) in d.rd" :key="kIndex"
@@ -125,7 +125,7 @@
           </div>
           <p>
             <strong style="font-size: 24px; font-weight: 900">{{ d.streak }}일 연속</strong
-            ><br /><span class="s mu">이번 달 남은 쉼 {{ d.freezes }}일</span>
+            ><br /><span class="s mu">이번 달 휴식권 {{ d.freezes }}일</span>
           </p>
           <RouterLink class="b wt big" :to="L['Analyze']"
             ><svg
@@ -213,7 +213,7 @@
                   <path d="M4 12H20M14 6l6 6-6 6"></path>
                 </svg></button></template
             ><template v-if="d.none"
-              ><h2 style="font-size: 38px; font-weight: 900">모든 흐름을 설명할 수 있어요</h2>
+              ><h2 style="font-size: 38px; font-weight: 900">모든 기능을 설명할 수 있어요</h2>
               <RouterLink class="b ik big" :to="L['Interview']" style="align-self: flex-start"
                 >면접 질문 답하기<svg
                   aria-hidden="true"
@@ -230,7 +230,7 @@
                   <path d="M4 12H20M14 6l6 6-6 6"></path></svg></RouterLink
             ></template>
           </section>
-          <section class="w c" aria-label="오늘의 길" style="gap: 0; padding: 14px 28px">
+          <section class="w c" aria-label="오늘 할 일" style="gap: 0; padding: 14px 28px">
             <div class="li">
               <span class="g"
                 ><strong style="font-size: 23px; font-weight: 900">{{ d.dueT }}</strong></span
@@ -482,7 +482,7 @@ const d = computed(() => {
   const FIRST_STEPS = [
     ['분석 시작하기', 'M12 16V5M7 10l5-5 5 5M5 19h14', L.Analyze],
     ['지도 보기', 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14', action?.to ?? L.Projects],
-    ['첫 흐름 읽기', 'M5 6h9a4 4 0 0 1 0 8H9a3 3 0 0 0 0 6h10', action?.to ?? L.Projects],
+    ['첫 기능 읽기', 'M5 6h9a4 4 0 0 1 0 8H9a3 3 0 0 0 0 6h10', action?.to ?? L.Projects],
     ['첫 설명 통과', 'M5 5h14v10H11l-5 4v-4H5z', action?.to ?? L.Projects],
     ['복습 하나 하기', 'M4 12a8 8 0 1 0 3-6.2M4 4v5h5', L.Review],
   ]
@@ -531,7 +531,7 @@ const d = computed(() => {
     pj: !p
       ? ''
       : p.analysisStatus === 'DONE'
-        ? `분석 완료 · ${action?.label ?? '모든 흐름을 마쳤어요'}`
+        ? `분석 완료 · ${action?.label ?? '모든 기능을 마쳤어요'}`
         : p.analysisStatus === 'FAILED'
           ? '분석에 실패했어요'
           : '분석하는 중',

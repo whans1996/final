@@ -220,7 +220,7 @@ onBeforeUnmount(() => (alive = false))
             <option v-for="v in options" :key="v.id" :value="v.id">{{ v.label }}</option>
           </select>
           <RouterLink class="b wt" :to="`/projects/${project.id}/interview?tab=rehearsal`"
-            >리허설</RouterLink
+            >모의 면접</RouterLink
           >
         </div>
         <p v-if="failed" class="er" role="alert">

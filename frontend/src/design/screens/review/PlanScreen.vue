@@ -7,7 +7,7 @@ import { errorMessage } from '@/api/http'
 import DcShell from '../../chrome/DcShell.vue'
 import { addDays, daysBetween, shortDay } from './dates'
 
-const WHY = { WRONG: '오답', WISH: '찜', MANUAL: '직접', INTERVIEW: '면접', NCS: '능력단위' }
+const WHY = { WRONG: '오답', WISH: '저장', MANUAL: '직접', INTERVIEW: '면접', NCS: '능력단위' }
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
 
 const router = useRouter()
@@ -156,7 +156,7 @@ onMounted(load)
             <path d="M130 15H212" stroke="#C0CDCF" stroke-dasharray="1 22" />
           </svg>
           <h2 style="font-size: 32px; font-weight: 900">아직 복습할 카드가 없어요</h2>
-          <p>흐름을 읽으면서 카드를 복습에 넣어 보세요.</p>
+          <p>기능을 읽으면서 카드를 복습에 추가해 보세요.</p>
           <RouterLink class="b or big" to="/analyses">배우러 가기</RouterLink>
         </div>
         <ol class="c" style="gap: 14px">

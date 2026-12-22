@@ -130,7 +130,7 @@
                 {{ f }}
               </option></select
             ><label class="ck"
-              ><input type="checkbox" :checked="d.af" @change="d.onAf($event)" />모든 파일 해설
+              ><input type="checkbox" :checked="d.af" @change="d.onAf($event)" />모든 파일 설명
               만들기</label
             >
           </div>

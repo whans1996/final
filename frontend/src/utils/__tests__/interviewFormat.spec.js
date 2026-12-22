@@ -11,11 +11,11 @@ describe('utils/interviewFormat (I-1a)', () => {
   it('AC13 범주 라벨', () => {
     expect(categoryLabel('STRUCTURE')).toBe('구조')
     expect(categoryLabel('TECH_CHOICE')).toBe('기술 선택 이유')
-    expect(categoryLabel('FLOW')).toBe('핵심 흐름')
+    expect(categoryLabel('FLOW')).toBe('핵심 기능')
     expect(categoryLabel('LIMITATION')).toBe('한계와 개선')
   })
 
-  it('AC13 구조 → 기술 선택 이유 → 핵심 흐름 → 한계와 개선 순으로 묶고 빈 범주는 뺀다', () => {
+  it('AC13 구조 → 기술 선택 이유 → 핵심 기능 → 한계와 개선 순으로 묶고 빈 범주는 뺀다', () => {
     const questions = [
       { no: 1, category: 'FLOW' },
       { no: 2, category: 'STRUCTURE' },
@@ -26,7 +26,7 @@ describe('utils/interviewFormat (I-1a)', () => {
     const groups = groupByCategory(questions)
 
     expect(groups.map((g) => g.category)).toEqual(['STRUCTURE', 'FLOW', 'LIMITATION'])
-    expect(groups[1].label).toBe('핵심 흐름')
+    expect(groups[1].label).toBe('핵심 기능')
     expect(groups[1].items.map((q) => q.no)).toEqual([1, 4])
   })
 
@@ -48,7 +48,7 @@ describe('utils/interviewFormat (I-1a)', () => {
     expect(lineLabel({ startLine: 7, endLine: 7 })).toBe('L7')
   })
 
-  it('T-1b AC8 NOT_MINE 라벨은 "내가 안 만든 부분"이고 핵심 흐름과 한계와 개선 사이에 묶는다', () => {
+  it('T-1b AC8 NOT_MINE 라벨은 "내가 안 만든 부분"이고 핵심 기능과 한계와 개선 사이에 묶는다', () => {
     expect(categoryLabel('NOT_MINE')).toBe('내가 안 만든 부분')
 
     const groups = groupByCategory([

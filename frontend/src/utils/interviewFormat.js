@@ -6,7 +6,7 @@ export const CATEGORY_ORDER = ['STRUCTURE', 'TECH_CHOICE', 'FLOW', 'NOT_MINE', '
 const CATEGORY_LABELS = {
   STRUCTURE: '구조',
   TECH_CHOICE: '기술 선택 이유',
-  FLOW: '핵심 흐름',
+  FLOW: '핵심 기능',
   NOT_MINE: '내가 안 만든 부분',
   LIMITATION: '한계와 개선',
 }

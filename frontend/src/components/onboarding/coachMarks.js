@@ -11,16 +11,16 @@ export const CORE_COACHES = [
   {
     key: 'map',
     title: '지도',
-    text: '분석이 끝나면 지도 방에서 파일과 층이 어떻게 이어지는지 먼저 봐요.',
+    text: '분석이 끝나면 지도 방에서 파일과 계층이 어떻게 이어지는지 먼저 봐요.',
   },
   {
     key: 'first-flow',
-    title: '첫 흐름',
-    text: '요청 하나가 코드를 지나가는 길을 4단계로 따라가요: 읽기 → 확인 → 내 말로 → 면접.',
+    title: '첫 기능',
+    text: '요청 하나가 코드를 지나가는 길을 4단계로 따라가요: 읽기 → 확인 → 직접 설명 → 면접.',
   },
   {
     key: 'today-path',
-    title: '오늘의 길',
+    title: '오늘 할 일',
     text: '매일 여기서 복습 카드와 오늘 목표를 이어 가요.',
   },
 ]
@@ -37,11 +37,11 @@ export const OFF_KEY = 'off'
 export const SCREEN_COACHES = {
   'map-room': {
     title: '지도 방',
-    text: '층(화면·API·서비스·DB)을 눌러 파일을 펼치고, 노드를 누르면 코드로 가요.',
+    text: '계층(화면·API·서비스·DB)을 눌러 파일을 펼치고, 노드를 누르면 코드로 가요.',
   },
   'learn-room': {
     title: '배우기 방',
-    text: '추천 순서대로 흐름 단원을 따라가요. 순서는 자유롭게 바꿔도 돼요.',
+    text: '추천 순서대로 기능을 따라가요. 순서는 자유롭게 바꿔도 돼요.',
   },
   'talk-room': {
     title: '말하기 방',

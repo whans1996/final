@@ -53,7 +53,7 @@ function barStyle(rate, index) {
     >
       <div class="flex flex-wrap items-center gap-2">
         <strong>{{ layerLabel(m.layer) }}</strong>
-        <span class="text-sm text-text-muted">{{ count(m) }}문항</span>
+        <span class="text-sm text-text-muted">{{ count(m) }}문제</span>
         <span
           v-if="m.layer === weakest"
           class="rounded-full border border-danger px-2 text-xs text-danger"

@@ -64,7 +64,7 @@ describe('TeamUnderstandingView SC-24 (F-20b AC12)', () => {
     expect(teamsApi.fetchTeamUnderstanding).toHaveBeenCalledWith(12, 42)
     expect(wrapper.find('h1').text()).toBe('spring-realworld')
     expect(wrapper.text()).toContain('vibecoder 님 공유')
-    expect(wrapper.text()).toContain('2/3명 풀이 · 객관식 4문항')
+    expect(wrapper.text()).toContain('2/3명 풀이 · 객관식 4문제')
     expect(wrapper.find('[data-action="solve"]').attributes('href')).toBe(
       '/analyses/42/quiz?team=12',
     )
@@ -78,7 +78,7 @@ describe('TeamUnderstandingView SC-24 (F-20b AC12)', () => {
     const modules = wrapper.findAll('[data-module]')
     expect(modules).toHaveLength(3)
     expect(modules[0].text()).toContain('API 입구')
-    expect(modules[0].text()).toContain('2문항')
+    expect(modules[0].text()).toContain('2문제')
     expect(modules[0].text()).toContain('75%')
     expect(modules[0].find('[data-role="bar"]').attributes('style')).toContain('width: 75%')
     expect(wrapper.findAll('[data-role="weakest"]')).toHaveLength(1)

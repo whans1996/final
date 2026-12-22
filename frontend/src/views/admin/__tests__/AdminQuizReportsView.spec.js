@@ -82,7 +82,7 @@ describe('AdminQuizReportsView (UC-2 AC15)', () => {
     const row = rows(wrapper)[0]
     expect(row.find('[data-part="question"]').text()).toBe('createArticle은 200을 반환한다.')
     expect(row.find('[data-answer]').text()).toContain('아니다')
-    expect(row.text()).toContain('해설: status(201)로 201을 반환합니다.')
+    expect(row.text()).toContain('설명: status(201)로 201을 반환합니다.')
     expect(row.find('[data-part="evidence"]').text()).toContain('src/ArticlesApi.java')
     expect(row.findAll('[data-reason]').map((c) => c.text())).toEqual(['정답이 틀렸어요 2'])
     expect(row.find('[data-part="comments"]').text()).toContain('ok()를 반환합니다.')
@@ -100,7 +100,7 @@ describe('AdminQuizReportsView (UC-2 AC15)', () => {
 
     expect(reportsApi.acceptQuizReport).toHaveBeenCalledWith(412)
     expect(rows(wrapper)).toHaveLength(0)
-    expect(wrapper.text()).toContain('신고된 문항이 없어요')
+    expect(wrapper.text()).toContain('신고된 문제가 없어요')
   })
 
   it('AC15 "기각"은 reject를 부른다', async () => {

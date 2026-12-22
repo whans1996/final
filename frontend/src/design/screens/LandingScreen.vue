@@ -130,7 +130,7 @@
           <RouterLink
             :to="L['Join']"
             :style="`display:inline-flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;width:${d.bw};height:68px;border-radius:34px;padding:0 34px;background:#FF5C1A;font-size:21px;font-weight:900;letter-spacing:-.02em;text-decoration:none;white-space:nowrap`"
-            >내 코드 길 찾으러 가기<svg
+            >내 코드 분석하기<svg
               aria-hidden="true"
               width="24"
               height="24"
@@ -147,7 +147,7 @@
             <RouterLink
               :to="L['Try']"
               style="padding: 9px 0; font-size: 17px; font-weight: 700; text-underline-offset: 5px"
-              >샘플 흐름 따라가 보기</RouterLink
+              >샘플 기능 따라가 보기</RouterLink
             ><RouterLink
               :to="L['Sample']"
               style="padding: 9px 0; font-size: 17px; font-weight: 700; text-underline-offset: 5px"
@@ -367,7 +367,7 @@ const CAP = [
   ['지도', '코드가 지나는 길을 봐요'],
   ['왜?', '모르는 줄을 눌러요'],
   ['확인', '다음 파일을 맞혀요'],
-  ['면접', '내 말로 답해요'],
+  ['면접', '직접 답해요'],
 ]
 
 const z = reactive({ W: 1440, H: 900, tw: 0, y: 1, g: -1, talk: 2 })

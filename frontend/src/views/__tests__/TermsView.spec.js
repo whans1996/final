@@ -136,7 +136,7 @@ describe('TermsView 물음길 모양 (NU-1h AC-H2)', () => {
     expect(rows[4].text()).toContain('보내지 않아요')
     // 받는 곳 이름은 본문(terms.js transfer)에 있는 말이다
     const transfer = TERMS_SECTIONS.find((s) => s.id === 'transfer').items.join(' ')
-    ;['OpenAI', 'Google Gemini 임베딩', 'GitHub', 'GitLab', '모든 파일 해설'].forEach((name) =>
+    ;['OpenAI', 'Google Gemini 임베딩', 'GitHub', 'GitLab', '모든 파일 설명'].forEach((name) =>
       expect(transfer).toContain(name),
     )
   })

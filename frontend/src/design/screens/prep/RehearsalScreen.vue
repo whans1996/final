@@ -130,7 +130,7 @@ function skip() {
 }
 
 async function quit() {
-  const ok = await askConfirm('리허설을 그만할까요? 지금까지 보낸 답은 면접 질문에 남아 있어요.', {
+  const ok = await askConfirm('모의 면접을 그만할까요? 지금까지 보낸 답은 면접 질문에 남아 있어요.', {
     confirmLabel: '그만하기',
     danger: false,
   })
@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <button v-if="questions.length" type="button" class="b or big" @click="ask(0)">
-            리허설 시작
+            모의 면접 시작
             <svg
               aria-hidden="true"
               width="22"
@@ -223,7 +223,7 @@ onBeforeUnmount(() => {
             <strong style="font-size: 20px">질문 {{ index + 1 }} / {{ questions.length }}</strong>
             <div
               role="img"
-              aria-label="리허설 진행"
+              aria-label="모의 면접 진행"
               style="display: flex; align-items: center; flex: 1 1 200px; max-width: 320px"
             >
               <template v-for="(k, i) in road" :key="i">
@@ -307,7 +307,7 @@ onBeforeUnmount(() => {
             >
               <tr>
                 <th
-                  v-for="h in ['질문', '결과', '짚은 것', '빠진 것', '걸린 시간', '']"
+                  v-for="h in ['질문', '결과', '잘 말한 점', '빠진 점', '걸린 시간', '']"
                   :key="h"
                   scope="col"
                   style="text-align: left; padding: 12px 10px; color: #4c6470"

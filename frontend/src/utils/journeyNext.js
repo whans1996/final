@@ -18,7 +18,7 @@ const DONE_STEP = { key: 'done', label: '다 했어요' }
 export const FLOW_STAGE_LABELS = {
   READ: '따라 읽기',
   CHECK: '확인 문제 풀기',
-  EXPLAIN: '내 말로 설명하기',
+  EXPLAIN: '직접 설명하기',
   INTERVIEW: '면접 질문 답하기',
 }
 
@@ -55,7 +55,7 @@ export function journeyAction(analysisId, next, _projectId = null) {
       // UX-8 AC48: "로그인 흐름 · 확인 문제 풀기" → 배우기 방의 그 흐름
       const stage = FLOW_STAGE_LABELS[next.stage]
       return {
-        label: next.title && stage ? `${next.title} 흐름 · ${stage}` : '다음 흐름 따라가기',
+        label: next.title && stage ? `${next.title} 기능 · ${stage}` : '다음 기능 따라가기',
         to: roomLink(analysisId, 'LEARN', { unitId: next.unitId }),
       }
     }

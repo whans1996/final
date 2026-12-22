@@ -71,10 +71,10 @@ async function toggleWish() {
     card.value.wished = result.wished
     say(
       result.wished && result.reviewPlanDate
-        ? `찜했어요. ${monthDay(result.reviewPlanDate)}에 복습해요`
+        ? `저장했어요. ${monthDay(result.reviewPlanDate)}에 복습해요`
         : result.wished
-          ? '찜했어요'
-          : '찜을 풀었어요',
+          ? '저장했어요'
+          : '저장을 해제했어요',
     )
   } catch (e) {
     say(errorMessage(e))
@@ -86,7 +86,7 @@ async function addPlan() {
   busy.value = true
   try {
     const plan = await addReviewPlan({ conceptId: id.value })
-    say(plan?.planDate ? `${monthDay(plan.planDate)} 복습에 넣었어요` : '복습에 넣었어요')
+    say(plan?.planDate ? `${monthDay(plan.planDate)} 복습에 추가했어요` : '복습에 추가했어요')
   } catch (e) {
     say(errorMessage(e))
   } finally {
@@ -131,9 +131,9 @@ const checkResult = computed(() => {
             :options="levels.map((l) => [l, levelLabel(l)])"
           />
           <button type="button" class="b wt" :aria-pressed="!!card.wished" @click="toggleWish">
-            {{ card.wished ? '찜한 카드' : '찜하기' }}
+            {{ card.wished ? '저장한 카드' : '저장하기' }}
           </button>
-          <button type="button" class="b or" :disabled="busy" @click="addPlan">복습에 넣기</button>
+          <button type="button" class="b or" :disabled="busy" @click="addPlan">복습에 추가</button>
         </div>
         <div
           class="cols"
@@ -173,7 +173,7 @@ const checkResult = computed(() => {
               >
             </RouterLink>
             <section v-if="check" class="w c">
-              <h3>확인 문항</h3>
+              <h3>확인 문제</h3>
               <p style="font-size: 19px; font-weight: 700">{{ plain(check.question) }}</p>
               <button
                 v-for="o in check.choices"

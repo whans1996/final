@@ -105,7 +105,7 @@ describe('TeamProjectView SC-29 (T-1a AC13)', () => {
 
     const modules = wrapper.findAll('[data-module]')
     expect(modules.map((m) => m.attributes('data-module'))).toEqual(['controller', 'vue', 'other'])
-    expect(modules[0].text()).toContain('3문항')
+    expect(modules[0].text()).toContain('3문제')
     expect(modules[0].find('[data-role="weakest"]').text()).toBe('가장 약한 레이어')
     expect(modules[0].find('[data-action="open-my-layer"]').attributes('href')).toBe(
       '/analyses/42?tab=files&layer=controller',

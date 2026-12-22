@@ -226,7 +226,7 @@ async function remove() {
           <dd class="m-0 font-semibold text-text">{{ sourceLabel(concept.source) }}</dd>
         </div>
         <div class="flex gap-2">
-          <dt>찜</dt>
+          <dt>저장</dt>
           <dd class="m-0 font-semibold text-text">{{ concept.wishCount }}</dd>
         </div>
         <div class="flex gap-2">

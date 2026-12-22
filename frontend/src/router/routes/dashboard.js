@@ -30,6 +30,6 @@ export default [
     path: '/try',
     name: 'trial',
     component: () => import('@/design/screens/TryScreen.vue'),
-    meta: { layout: 'bare', title: '샘플 흐름 따라가 보기' },
+    meta: { layout: 'bare', title: '샘플 기능 따라가 보기' },
   },
 ]
