@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-23 04:28 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-16-retro-ui
+갱신: 2026-12-23 04:30 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-16-retro-ui
 
 ## 현재 기능
 
@@ -16,10 +16,10 @@
 - ⬜ 확인 못 한 것: 배포 사이트·실제 LLM, 375px·다크 전 화면, `verify.mjs fe`
 
 ## 바로 다음 할 일
-1. 사용자 확인: `docs/점검/2026-12-23-시연-장면계획.md`(6장면 4분) → 확정하면 #618에 올릴지
+1. ✅ 시연 장면 계획 확정, #618에 댓글로 올림 (12-23)
 2. 사용자 결정: 옛 분석 화면(`views/AnalysisDetailView.vue`·`views/analysis/rooms/`)과 테스트를 지울지 (안 지우면 CI 실패)
 3. 팀원과 상의 뒤 `git merge origin/develop` → PR (`Roadmap: UX-16`, @whans1996. 공통·A 파일: `scripts/lib/demo/`·`scripts/test/demo-human.test.mjs`·CODEOWNERS)
 4. PR #625(AS-1)가 머지되면 실행·배포 구성, DB 표 항목을 새 화면에 옮김
 
 ## 막힌 점 / 결정 필요
-- 위 1·2번
+- 위 2번
