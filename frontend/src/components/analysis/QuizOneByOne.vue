@@ -5,6 +5,8 @@
 // 결과 끝에는 "틀린 n문항만 다시 풀기"(AC60)가 있어, 그 문항만 한 문항씩 다시 풀고 partial로 제출한다 (WP-7 AC16과 같은 API).
 // 제출 전 답·확신·지금 문항은 sessionStorage vibenote.quizOne.{회원 id}.{quizId}에 두어 화면을 떠났다 와도(탭을 바꿔도) 이어 풀고,
 // 답을 하나라도 고른 채 다른 화면으로 가면 확인창을 띄운다 (전체 풀이 화면 QuizView AC17과 같은 보호, PR #561 Codex).
+// #589: resultMemoryKey를 받으면 제출 뒤 정답 보기(채점 결과·보던 문항)를 방 메모리(useRoomMemory)에 두어, 근거 코드를 보러
+// 지도 방에 다녀와도 보던 문항에서 잇는다 (분석 화면이 사는 동안만).
 import { computed, ref, watch } from 'vue'
 import { getActivePinia } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
@@ -13,6 +15,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { submitQuizAttempt } from '@/api/quizzes'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useRoomMemory } from '@/composables/useAnalysisRoom'
 import BaseButton from '@/components/common/BaseButton.vue'
 import QuizQuestion from '@/components/quiz/QuizQuestion.vue'
 import { identityOrder, reshuffle } from '@/utils/quizShuffle'
@@ -25,6 +28,8 @@ const props = defineProps({
   alwaysPartial: { type: Boolean, default: false },
   /** 풀던 답 보존 키를 나눈다 (흐름 확인 문항과 퀴즈 탭이 같은 quizId를 쓴다) */
   draftScope: { type: String, default: '' },
+  /** #589: 제출 뒤 정답 보기 상태를 방 메모리에 둘 이름. 비우면 두지 않는다 (흐름 확인 단계) */
+  resultMemoryKey: { type: String, default: '' },
 })
 // submitted: 제출 응답과 일부만 풀었는지 (전체 풀이면 탭이 "지난 풀이"를 고친다)
 const emit = defineEmits(['submitted'])
@@ -118,6 +123,49 @@ function restoreDraft() {
 }
 restoreDraft()
 watch([answers, confident, index], saveDraft)
+
+// ── 제출 뒤 정답 보기 보존 (#589) ──
+const resultMemory = props.resultMemoryKey
+  ? useRoomMemory(
+      `${props.resultMemoryKey}.${auth?.user?.id ?? 0}.${props.quiz.quizId}`,
+      () => null,
+    )
+  : null
+function saveResult() {
+  if (!resultMemory) return
+  resultMemory.value =
+    phase.value === 'answer' || !attempt.value
+      ? null
+      : {
+          attempt: attempt.value,
+          answers: answers.value,
+          confident: confident.value,
+          onlyIds: onlyIds.value ? [...onlyIds.value] : null,
+          orders: orders.value,
+          phase: phase.value,
+          index: index.value,
+        }
+}
+function restoreResult() {
+  const saved = resultMemory?.value
+  if (!saved) return
+  const ids = new Set(props.quiz.questions.map((q) => q.id))
+  // 그 사이 문항이 바뀌었으면(숨기기·다시 만들기) 채점 결과를 버리고 새로 푼다
+  if (!(saved.attempt.results ?? []).every((r) => ids.has(r.questionId))) {
+    resultMemory.value = null
+    return
+  }
+  attempt.value = saved.attempt
+  answers.value = saved.answers
+  confident.value = saved.confident
+  onlyIds.value = saved.onlyIds ? new Set(saved.onlyIds) : null
+  orders.value = { ...orders.value, ...saved.orders }
+  phase.value = saved.phase
+  const at = Number(saved.index)
+  index.value = Number.isInteger(at) && at >= 0 && at < questions.value.length ? at : 0
+}
+restoreResult()
+watch([phase, index, attempt], saveResult)
 
 /** 하나라도 답했고 제출 전이면 다른 화면으로 떠날 때 묻는다 */
 const dirty = computed(

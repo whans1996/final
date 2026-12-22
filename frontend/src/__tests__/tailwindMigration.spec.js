@@ -218,7 +218,7 @@ const sources = import.meta.glob(
     '../components/quiz/QuizQuestionManager.vue', // WP-7b AC19
     '../components/quiz/EvidenceLink.vue', // NU-3 AC4
     // UX-7 입문자 UX: 새 화면 부품
-    '../components/analysis/JourneyBar.vue',
+    '../components/analysis/SampleQuiz.vue', // #589 (지운 JourneyBar 자리, #582)
     '../components/analysis/PracticeTasks.vue', // AC89
     '../components/analysis/AnalysisPortfolioButton.vue', // AC90
     '../components/analysis/QuizOneByOne.vue',
