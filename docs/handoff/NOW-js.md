@@ -6,18 +6,19 @@
 ## 현재 기능
 
 **UX-16 새 UI 구현: 12-23 시안 그대로 다시 만들기** · 브랜치 `feature/UX-16-retro-ui` (**로컬에만**, push·PR·머지 금지) · 조율 #618
-- 시안: https://claude.ai/artifact/QxeMVkNnwb73sT8wNZFKs8#page-dcb81aee8d83 (Design artifact `project/*.dc.html`). 사용자 지시: "딱 저대로, 우리 서비스에 맞게, 시키는 일만"
+- 시안: https://claude.ai/artifact/QxeMVkNnwb73sT8wNZFKs8#page-dcb81aee8d83 (Design artifact `project/*.dc.html`)
 - 바꾸기 전 상태 저장: 로컬 브랜치 `keep/UX-16-before-mockup-rebuild`
 
 ## 진행
-- ✅ 시안의 모든 화면 + 시안 없는 화면(404·라이선스·트랙·관리자)은 `DcLayout`, 휴대폰 390px 확인. spec AC26·결정로그·frontend/CLAUDE.md 반영
-- ✅ 검증: eslint·build 통과, vitest 4243 통과 / 186 실패(전부 route에 없는 옛 `AnalysisDetailView`·`MapRoom` 테스트)
-- ⬜ 확인 못 한 것: 시연 스크립트 `demo.mjs`(옛 선택자), oxlint 포함 `verify.mjs fe`, 로컬 샘플 0개라 `/try`·`/samples` 데이터 모습
+- ✅ 전 화면 이식, 화면 용어 표 반영(spec AC27), 사용자와 화면 점검 중: 대시보드·프로젝트·한눈에·지도·배우기·파일·퀴즈·복습까지 봄
+- 점검에서 고친 것: 파일 화면 세 칸 간격·높이, 용어(흐름→기능 등), 복습 버튼 "복습 완료"·"복습하기", 이름표는 "직접" 유지
+- ✅ 검증: eslint·build 통과, 실패 테스트는 route에 없는 옛 `AnalysisDetailView`·`MapRoom.teamOverlay`뿐
+- ⬜ 확인 못 한 것: 시연 `demo.mjs`(옛 선택자·옛 문구), 서버 오류 메시지·약관 본문은 옛 용어
 
 ## 바로 다음 할 일
-1. 사용자 결정: 옛 분석 화면(`views/AnalysisDetailView.vue`·`views/analysis/rooms/`)과 그 테스트를 지울지, 새 화면 테스트로 다시 쓸지
-2. 사용자와 화면을 하나씩 점검 (크롬 http://localhost:5173)
-3. 머지는 A 작업 뒤 두 사람이 확인하고 (PR `Closes #618`, `Roadmap: UX-16`, @whans1996)
+1. 사용자와 점검 이어서: 오답 노트 `/review?tab=wrong` (`design/screens/review/WrongScreen.vue`) → 면접 준비 → 팀 → 둘러보기·카드 → 프로필·설정·도움말 → 랜딩·로그인
+2. 사용자 결정: 옛 분석 화면(`views/AnalysisDetailView.vue`·`views/analysis/rooms/`)과 그 테스트를 지울지, 새 화면용으로 다시 쓸지
+3. 머지는 A 작업 뒤 두 사람이 확인하고 (PR `Closes #618`, `Roadmap: UX-16`, @whans1996. A의 PR #625와 용어 맞춤 확인)
 
 ## 막힌 점 / 결정 필요
-- 위 1번
+- 위 2번
