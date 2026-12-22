@@ -25,25 +25,22 @@ function isCurrent(tab) {
 <template>
   <div class="flex flex-col gap-5">
     <div class="r">
-      <h1 class="g">관리자</h1>
+      <!-- 화면마다 h1이 있어 여기는 h1이 아니다 -->
+      <p class="g text-2xl font-black">관리자</p>
       <nav aria-label="관리 메뉴" data-role="admin-tabs">
         <ul
           v-if="tabs.length > 0"
-          style="
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px;
-            background: #fff;
-            border-radius: 26px;
-            padding: 4px;
-          "
+          class="m-0 flex list-none flex-wrap gap-1 rounded-full bg-surface p-1"
         >
           <li v-for="tab in tabs" :key="tab.to.name">
             <RouterLink
               :to="tab.to"
               :aria-current="isCurrent(tab) ? 'page' : undefined"
               :data-admin-tab="tab.to.name"
-              :style="`display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;font-weight:700;white-space:nowrap;text-decoration:none;${isCurrent(tab) ? 'background:#10262E;color:#fff' : 'color:#10262E'}`"
+              :class="[
+                'flex min-h-11 items-center rounded-full px-4 font-bold whitespace-nowrap no-underline',
+                isCurrent(tab) ? 'bg-text text-surface' : 'text-text',
+              ]"
             >
               {{ tab.label }}
             </RouterLink>

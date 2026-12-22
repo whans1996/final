@@ -11,6 +11,8 @@ const fonts = OSS_LICENSES.filter((item) => item.group === 'font')
 const EXPECTED = {
   // UX-9 (12-21): 본문 Pretendard로 바꿨다 (UX-16에서 장식 글꼴 Jua를 뺐다)
   pretendard: ['Pretendard', 'https://github.com/orioncactus/pretendard'],
+  // UX-16 시안(12-23) 화면의 본문 글꼴
+  '@fontsource-variable/noto-sans-kr': ['Noto Sans KR', 'https://github.com/notofonts/noto-cjk'],
   '@fontsource/jetbrains-mono': ['JetBrains Mono', 'https://github.com/JetBrains/JetBrainsMono'],
 }
 

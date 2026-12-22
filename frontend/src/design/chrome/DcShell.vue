@@ -8,6 +8,7 @@ import { useNotificationsStore } from '@/stores/notifications'
 import { useLogout } from '@/components/shell/useLogout'
 import { useHotkeys } from '@/composables/useHotkeys'
 import DcMenu from './DcMenu.vue'
+import SkipLink from '@/layouts/SkipLink.vue'
 import { formatRelativeTime } from '@/utils/relativeTime'
 import '../design.css'
 
@@ -138,6 +139,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       line-height: 1.55;
     "
   >
+    <SkipLink />
     <header
       style="
         order: -2;

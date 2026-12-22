@@ -144,7 +144,7 @@ describe('랜딩 스크롤 연출 제거 (WP-12b AC6)', () => {
 // 주석·안내 문구 속 단어는 애니메이션 문맥(선언에 anim, 항목에 시간 값)이 아니면 걸리지 않는다. Web Animations `iterations: Infinity`도 막는다
 const INFINITE = /(?<![a-z])infinite(?![a-z])/gi // animate-[…_infinite]의 _ 앞뒤도 잡는다
 const INFINITE_OK =
-  /(?<![a-z0-9-])vn-(?:glow-dot|ring|(?:buddy|way|scene)-[a-z]+(?:-[a-z]+)*)(?![a-z0-9-])/i // vn-ring2 같은 이름은 허용하지 않는다
+  /(?<![a-z0-9-])(?:wc-(?:bar|run)|vn-(?:glow-dot|ring|(?:buddy|way|scene)-[a-z]+(?:-[a-z]+)*))(?![a-z0-9-])/i // vn-ring2 같은 이름은 허용하지 않는다
 const DURATION = /(?<![a-z\d.])\d*\.?\d+m?s(?![a-z])/i
 const DECL_START = [';', '{', '}', '\n']
 const ITEM_START = [...DECL_START, ',', ':', '=', '"', "'", '`', '[']

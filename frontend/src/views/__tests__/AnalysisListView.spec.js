@@ -166,10 +166,10 @@ describe('AnalysisListView (F-05a AC16)', () => {
     const { wrapper } = await mountAt(App, '/analyses/new', { beforeNavigate: login })
     await flushPromises()
 
-    const links = wrapper.findAll('aside nav a').map((a) => [a.text(), a.attributes('href')])
-    expect(links).toContainEqual(['프로젝트', '/analyses'])
-    expect(wrapper.find('aside nav a[aria-current="page"]').text()).toBe('프로젝트')
-    const tab = wrapper.get('nav[data-section-tabs="projects"] a[aria-current="page"]')
+    const links = wrapper.findAll('nav.rail a').map((a) => [a.text(), a.attributes('href')])
+    expect(links).toContainEqual(['내 프로젝트', '/analyses'])
+    expect(wrapper.find('nav.rail a[aria-current="page"]').text()).toBe('내 프로젝트')
+    const tab = wrapper.get('header nav[aria-label="보기"] a[aria-current="page"]')
     expect([tab.text(), tab.attributes('href')]).toEqual(['분석 요청', '/analyses/new'])
   })
 
@@ -178,7 +178,7 @@ describe('AnalysisListView (F-05a AC16)', () => {
     const { wrapper } = await mountAt(App, '/terms')
     await flushPromises()
 
-    expect(wrapper.find('header').text()).toContain('개념 카드')
+    expect(wrapper.find('header').text()).toContain('로그인')
     expect(wrapper.find('header').text()).not.toContain('내 분석')
   })
 })

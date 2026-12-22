@@ -358,7 +358,7 @@ describe('breadcrumb (NU-3 AC13, UX-8 AC41)', () => {
   })
 
   it('AC13 제목 없는 home 묶음(대시보드)과 메뉴 밖 화면은 화면 이름만', () => {
-    expect(at('/dashboard')).toEqual(['오늘'])
+    expect(at('/dashboard')).toEqual(['대시보드'])
     expect(
       breadcrumb({ path: '/me/settings', query: {}, meta: { title: '설정' } }, groups),
     ).toEqual([{ kind: 'screen', label: '설정' }])

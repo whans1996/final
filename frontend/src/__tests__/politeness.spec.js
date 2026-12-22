@@ -15,6 +15,8 @@ const EXCLUDE = [
   /\/LicensesView\.vue$/,
   /\/ComponentGalleryView\.vue$/,
   /\/dev\//,
+  // 자소서 예시 문장은 사용자가 쓰는 글이라 합쇼체가 맞다
+  /\/design\/screens\/prep\/CoverScreen\.vue$/,
 ]
 // 문장 끝 "…니다" (습니다·입니다·줍니다·봅니다 등). "아니다"(OX 보기)는 평서형이라 둔다
 const ALLOW = ['동의합니다', '아니다']

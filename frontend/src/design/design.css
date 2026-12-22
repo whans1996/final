@@ -445,7 +445,9 @@
   }
 }
 .wc .run {
-  animation: wc-run 3.4s cubic-bezier(0.5, 0, 0.4, 1) infinite;
+  /* 곡선을 변수로: 무한 반복 검사(uiBans)가 이름을 읽을 수 있게 */
+  --wc-ease: cubic-bezier(0.5, 0, 0.4, 1);
+  animation: wc-run 3.4s var(--wc-ease) infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .wc *,

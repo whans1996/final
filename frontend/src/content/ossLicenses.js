@@ -46,6 +46,13 @@ export const OSS_LICENSES = [
     url: 'https://github.com/JetBrains/JetBrainsMono',
     group: 'font',
   },
+  {
+    name: '@fontsource-variable/noto-sans-kr',
+    license:
+      'SIL Open Font License 1.1 (Noto Sans KR, Copyright 2014-2021 Adobe (http://www.adobe.com/))',
+    url: 'https://github.com/notofonts/noto-cjk',
+    group: 'font',
+  },
   // ── 백엔드 주요 의존성 (backend/build.gradle) ──
   {
     name: 'Spring Boot (Web MVC·Security·Validation·Actuator)',

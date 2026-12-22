@@ -1,5 +1,5 @@
 <template>
-  <div class="wc" style="display: contents">
+  <div class="wc" style="display: contents" data-view="landing">
     <div
       :ref="d.root"
       :style="`position:relative;height:100vh;min-height:640px;overflow:${d.ov};background:#EDF2F1;color:#10262E;font-family:'Noto Sans KR Variable','Apple SD Gothic Neo',sans-serif;font-size:16px;line-height:1.5`"

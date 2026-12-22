@@ -134,7 +134,7 @@ describe('AppShell 메뉴 정리 (NU-3)', () => {
 
     const today = await mountShell('/dashboard')
     expect(today.find('nav[data-section-tabs]').exists()).toBe(false)
-    expect(today.get('nav[aria-label="이동 경로"]').text()).toBe('오늘')
+    expect(today.get('nav[aria-label="이동 경로"]').text()).toBe('대시보드')
     today.unmount()
   })
 

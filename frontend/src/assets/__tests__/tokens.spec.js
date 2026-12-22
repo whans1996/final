@@ -402,6 +402,8 @@ describe('토큰 사용 (UV-1 소스 검사)', () => {
     }
     const bad = []
     for (const [file, text] of Object.entries(SRC)) {
+      // UX-16: design/ 은 12-23 시안의 마크업·색 값을 그대로 옮긴 화면이라 토큰 검사에서 뺀다
+      if (/(^|\/)design\//.test(file)) continue
       for (const hit of text.match(LITERAL) ?? []) {
         if (!(hit in ALLOWED)) bad.push(`${file}: ${hit}`)
       }

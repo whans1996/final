@@ -95,7 +95,7 @@ describe('AdminLayout 관리 탭 (UX-4, AU-1 AC55)', () => {
     expect(el.classes()).not.toContain('bg-surface')
     expect(el.find('#admin-nav-title').exists()).toBe(false)
     expect(el.find('svg').exists()).toBe(false)
-    expect(el.find('ul').classes()).toEqual(expect.arrayContaining(['flex', 'border-b']))
+    expect(el.find('ul').classes()).toEqual(expect.arrayContaining(['flex', 'rounded-full']))
   })
 
   it('UX-4 신고 3종은 "신고 처리" 탭 하나이고 어느 신고 화면에서도 그 탭이 지금 위치다', async () => {
@@ -112,9 +112,9 @@ describe('AdminLayout 관리 탭 (UX-4, AU-1 AC55)', () => {
     const [cards, reports] = links(wrapper)
 
     expect(cards.attributes('aria-current')).toBe('page')
-    expect(cards.classes()).toEqual(expect.arrayContaining(['font-bold', 'border-text']))
+    expect(cards.classes()).toEqual(expect.arrayContaining(['font-bold', 'bg-text']))
     expect(reports.attributes('aria-current')).toBeUndefined()
-    expect(reports.classes()).toContain('border-transparent')
+    expect(reports.classes()).toContain('text-text')
   })
 
   // #449 (O-1a): 375px 가로 스크롤 줄에서 지금 탭이 화면 밖에 숨었다. jsdom은 배치를 계산하지 않아 클래스로 본다
