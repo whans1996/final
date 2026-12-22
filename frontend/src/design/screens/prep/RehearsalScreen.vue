@@ -32,6 +32,20 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const clean = (value) => (value ?? '').replaceAll('`', '')
 const mm = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 const question = computed(() => questions.value[index.value] ?? null)
+const order = computed(() =>
+  questions.value.map((q) => {
+    const root = [...(q.answers ?? [])]
+      .sort((a, b) => a.id - b.id)
+      .findLast((a) => a.followUpOf == null)
+    const e = [q.evidence ?? []].flat()[0]
+    return {
+      id: q.id,
+      text: (q.question ?? '').replaceAll('`', ''),
+      where: e?.path ? `${e.path.split('/').pop()}:${e.startLine}` : '',
+      state: root?.feedback?.grade ? gradeLabel(root.feedback.grade) : '처음',
+    }
+  }),
+)
 const last = computed(() => log.value.at(-1) ?? null)
 const title = computed(() =>
   clean(follow.value ? followRoot.value?.feedback?.followUp : question.value?.question),
@@ -154,73 +168,77 @@ onBeforeUnmount(() => {
         {{ error }} <button type="button" class="lk" @click="load">다시 시도</button>
       </p>
       <template v-else>
-        <div
-          v-if="phase === 0"
-          style="
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            gap: 26px;
-          "
-        >
-          <h1 style="font-size: clamp(36px, 5vw, 68px)">
-            {{ questions.length ? `${questions.length}개` : '면접' }} 질문에 이어서 답해요
-          </h1>
-          <p style="font-size: 20px">글로 답하고, 질문마다 피드백과 꼬리 질문을 받아요.</p>
+        <template v-if="phase === 0">
+          <h1>{{ questions.length ? `${questions.length}개` : '면접' }} 질문에 이어서 답해요</h1>
           <p v-if="failed" class="er" role="alert">{{ failed }}</p>
-          <div class="r" style="justify-content: center">
-            <strong>질문마다 시간</strong>
-            <div
-              role="group"
-              aria-label="질문마다 시간"
-              style="
-                display: inline-flex;
-                gap: 4px;
-                background: #fff;
-                border-radius: 26px;
-                padding: 4px;
-                width: fit-content;
-                max-width: 100%;
-                overflow-x: auto;
-                flex: none;
-              "
-            >
-              <button
-                v-for="(label, i) in ['끄기', '1분', '2분', '3분']"
-                :key="label"
-                type="button"
-                :aria-pressed="limit === i"
-                :style="`border:0;border-radius:22px;min-height:44px;padding:0 18px;font-weight:700;white-space:nowrap;background:${limit === i ? '#10262E' : 'transparent'};color:${limit === i ? '#fff' : '#10262E'}`"
-                @click="limit = i"
-              >
-                {{ label }}
-              </button>
-            </div>
-          </div>
-          <button v-if="questions.length" type="button" class="b or big" @click="ask(0)">
-            모의 면접 시작
-            <svg
-              aria-hidden="true"
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              style="flex: none"
-            >
-              <path d="M4 12H20M14 6l6 6-6 6" />
-            </svg>
-          </button>
-          <RouterLink v-else-if="ready" class="b or big" :to="`/projects/${project.id}/interview`"
-            >면접 질문부터 만들기</RouterLink
+          <div
+            class="cols"
+            style="
+              display: grid;
+              grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+              gap: 20px;
+              align-items: start;
+            "
           >
-        </div>
+            <section class="w c">
+              <h2>나올 순서</h2>
+              <ol v-if="order.length">
+                <li v-for="(q, i) in order" :key="q.id" class="li">
+                  <span class="t k">{{ i + 1 }}</span>
+                  <span class="g"
+                    ><strong>{{ q.text }}</strong
+                    ><br /><span class="mono s mu">{{ q.where }}</span></span
+                  >
+                  <span class="s" style="font-weight: 700">{{ q.state }}</span>
+                </li>
+              </ol>
+              <p v-else class="mu">아직 만든 질문이 없어요.</p>
+            </section>
+            <section class="d c" style="gap: 16px">
+              <h2>질문마다 시간</h2>
+              <div
+                role="group"
+                aria-label="질문마다 시간"
+                style="
+                  display: inline-flex;
+                  gap: 4px;
+                  background: #fff;
+                  border-radius: 26px;
+                  padding: 4px;
+                  width: fit-content;
+                  max-width: 100%;
+                  overflow-x: auto;
+                  flex: none;
+                "
+              >
+                <button
+                  v-for="(label, i) in ['끄기', '1분', '2분', '3분']"
+                  :key="label"
+                  type="button"
+                  :aria-pressed="limit === i"
+                  :style="`border:0;border-radius:22px;min-height:44px;padding:0 18px;font-weight:700;white-space:nowrap;background:${limit === i ? '#10262E' : 'transparent'};color:${limit === i ? '#fff' : '#10262E'}`"
+                  @click="limit = i"
+                >
+                  {{ label }}
+                </button>
+              </div>
+              <p>
+                글로 답하고, 질문마다 피드백과 꼬리 질문을 받아요. 끝나면 잘 말한 점과 빠진 점을 한
+                표로 돌아봐요.
+              </p>
+              <button v-if="questions.length" type="button" class="b or big" @click="ask(0)">
+                모의 면접 시작
+              </button>
+              <RouterLink
+                v-else-if="ready"
+                class="b or big"
+                style="margin-top: auto"
+                :to="`/projects/${project.id}/interview`"
+                >면접 질문부터 만들기</RouterLink
+              >
+            </section>
+          </div>
+        </template>
         <template v-else-if="phase < 3">
           <div class="r">
             <strong style="font-size: 20px">질문 {{ index + 1 }} / {{ questions.length }}</strong>

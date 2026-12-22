@@ -48,6 +48,22 @@ const weak = computed(() =>
     .sort((a, b) => a.understoodCount - b.understoodCount)
     .slice(0, 3),
 )
+// 최근 몇 주의 팀 학습량. 막대 길이는 가장 많은 값에 맞춘다
+const weeks = computed(() => {
+  const rows = data.value?.weekly ?? []
+  const top = Math.max(1, ...rows.flatMap((w) => [w.quiz, w.review]))
+  return rows.map((w, i) => {
+    const [, month, day] = w.weekStart.split('-').map(Number)
+    return {
+      key: w.weekStart,
+      title: i === rows.length - 1 ? '이번 주' : `${month}월 ${day}일 주`,
+      bars: [
+        ['퀴즈', `${w.quiz}번`, (w.quiz / top) * 100, '#1F46F0'],
+        ['복습', `${w.review}장`, (w.review / top) * 100, '#FF5C1A'],
+      ],
+    }
+  })
+})
 const totals = computed(() => {
   const s = data.value?.summary
   if (!s) return []
@@ -227,6 +243,28 @@ async function send() {
             </button>
           </section>
         </div>
+        <section v-if="weeks.length" class="w c">
+          <h2>최근 {{ weeks.length }}주</h2>
+          <div class="g2">
+            <div v-for="w in weeks" :key="w.key">
+              <strong>{{ w.title }}</strong>
+              <p
+                v-for="[name, value, width, color] in w.bars"
+                :key="name"
+                class="r s"
+                style="gap: 10px; flex-wrap: nowrap; margin-top: 8px"
+              >
+                <span style="flex: none">{{ name }}</span>
+                <span class="g" style="height: 10px">
+                  <span
+                    :style="`display:block;width:${width}%;height:10px;border-radius:5px;background:${color}`"
+                  ></span>
+                </span>
+                <span style="flex: none">{{ value }}</span>
+              </p>
+            </div>
+          </div>
+        </section>
       </template>
       <section v-else-if="tab === 'members'" class="w g">
         <ul>
