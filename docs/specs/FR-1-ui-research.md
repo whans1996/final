@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | 조사 결과 (UX-13, B 김준섭). "발표 전 필수"는 정본 `FR-1-ui.md` 9.3절·해당 부품 절과 시안 `FR-1-ui-mockup.html`에 반영 |
+| 상태 | 조사 결과 (UX-13, B 김준섭). "발표 전 필수"는 정본 `FR-1-ui.md` 9.3절·해당 부품 절과 시안 `FR-1-ui-mockup-1.html`에 반영 |
 | 범위 | 12-21에 조사한 레퍼런스(9.1·9.2절: Codemaps·AppMap·Sourcetrail·CodeViz·CodeBoarding·GitDiagram·CodeTour·Swimm·Brilliant·Execute Program·Duolingo·Scrimba·Mayer)는 반복하지 않는다 |
 | 근거 표시 | **연구** = 논문·메타분석 / **벤더** = 회사 자기 서술 / **후기** = 사용자 리뷰·언론 / **미확인** = 2차 출처끼리 엇갈리거나 원문 미확인. 수치는 출처 그대로, 원문을 열지 못한 것은 "미확인" |
 | 제약 | 12/23 리허설·12/24 발표. 방 네 개·잠금 없음·순위표/XP 없음·3D 없음·움직임은 순서·상태만·사실/AI 구분·WCAG AA·375·유료 이미지 생성 없음 |
