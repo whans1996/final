@@ -21,7 +21,8 @@ const LIMIT = 3
 // AC63: 학습 길을 부르는 행 수 상한
 const JOURNEY_ROWS = 5
 
-const emit = defineEmits(['loaded'])
+// empty: 불러왔는데 프로젝트가 하나도 없을 때 (대시보드가 빈 구역을 접는다. 실패는 아니다)
+const emit = defineEmits(['loaded', 'empty'])
 
 const data = ref(null)
 const loading = ref(true)
@@ -37,6 +38,7 @@ async function load() {
     if (!request.isCurrent()) return
     data.value = result
     loading.value = false
+    if (projects.value.length === 0) emit('empty')
     await loadJourneys(projects.value)
     if (request.isCurrent()) emit('loaded', projects.value)
   } catch (e) {

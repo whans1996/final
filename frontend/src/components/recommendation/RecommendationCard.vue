@@ -3,28 +3,26 @@
 import { computed } from 'vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
+import { signalBadges } from '@/utils/recommendationSignals'
 
 const props = defineProps({
   /** BE RecommendationItemResponse: { concept, score, signals, reason, reasonSource } */
   item: { type: Object, required: true },
+  /** 목록 제목 옆에 한 번만 보인 이름표 label. 카드에서는 뺀다 */
+  shared: { type: Array, default: () => [] },
 })
 
-const badges = computed(() => {
-  const s = props.item.signals
-  const list = []
-  if (s.wrongCount > 0) list.push({ key: 'wrong', label: `오답 ${s.wrongCount}회` })
-  if (s.inMyCode) list.push({ key: 'code', label: '내 코드' })
-  if (s.wishedCategory) list.push({ key: 'wish', label: '찜한 분야' })
-  if (s.levelFit === 1) list.push({ key: 'level', label: '수준 맞음' })
-  return list
-})
+const badges = computed(() =>
+  signalBadges(props.item.signals).filter((b) => !props.shared.includes(b.label)),
+)
 </script>
 
 <template>
   <article class="flex min-w-0 flex-col gap-2">
     <ConceptCard :concept="item.concept" />
     <div class="flex flex-col gap-2 px-1">
-      <p class="m-0 text-sm wrap-anywhere">
+      <!-- 이유는 한 줄만 (UX-16 AC17). 전체는 올리면 보인다 -->
+      <p class="m-0 line-clamp-1 text-sm wrap-anywhere" :title="item.reason">
         <!-- 이유 글자 앞에 붙는 작은 꼬리표라 BaseBadge(둥근 알약) 대신 primary 바탕 글자로 그린다 -->
         <span
           v-if="item.reasonSource === 'AI'"

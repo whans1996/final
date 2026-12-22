@@ -96,14 +96,12 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
     vi.useRealTimers()
   })
 
-  it('AC15·FR-1g AC84 분석이 0개인 새 회원은 "첫 여정 5칸" 체크리스트가 첫 상태이고 주 버튼은 "내 코드 분석 요청" 하나다', async () => {
+  it('AC15·UX-16 AC17 분석이 0개인 새 회원은 주 버튼 "내 코드 분석 요청" 하나만 보인다 (제목·첫 여정 5칸 없음)', async () => {
     const wrapper = await mountPath({ summary: summary(NEW_MEMBER) })
 
-    expect(wrapper.find('h2').text()).toBe('오늘의 길')
-    const checklist = wrapper.get('[data-part="onboarding"]')
-    expect(checklist.text()).toContain('첫 여정 5칸')
-    expect(checklist.get('[data-field="journey-count"]').text()).toBe('0/5')
-    expect(checklist.findAll('[data-done]')).toHaveLength(0)
+    // 길 지도(대시보드)가 같은 다섯 단계를 보여 주므로 겹치지 않게 뺀다
+    expect(wrapper.find('h2').exists()).toBe(false)
+    expect(wrapper.find('[data-part="onboarding"]').exists()).toBe(false)
 
     const primary = wrapper.findAll('[data-action="new-analysis"]')
     expect(primary).toHaveLength(1)

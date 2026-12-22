@@ -24,6 +24,25 @@ describe('RecommendationList (F-16)', () => {
     vi.resetAllMocks()
   })
 
+  it('UX-16 AC17 모든 카드에 붙는 이름표는 제목 옆에 한 번만, 다른 것만 카드에 남는다', async () => {
+    recommendationsApi.fetchRecommendations.mockResolvedValue({
+      items: [
+        recommendation(1, { signals: { wishedCategory: true, levelFit: 1, inMyCode: true } }),
+        recommendation(2, { signals: { wishedCategory: true, levelFit: 1 } }),
+      ],
+    })
+    const wrapper = mountList({ title: '맞춤 추천' })
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-field="shared-signal"]').map((e) => e.text())).toEqual([
+      '찜한 분야',
+      '수준 맞음',
+    ])
+    expect(wrapper.findAll('[data-signal]').map((e) => e.attributes('data-signal'))).toEqual([
+      'code',
+    ])
+  })
+
   it('AC8 불러오는 동안 안내 문구를 보이고, 받은 카드를 순서대로 보여 준다', async () => {
     let resolve
     recommendationsApi.fetchRecommendations.mockReturnValue(new Promise((r) => (resolve = r)))

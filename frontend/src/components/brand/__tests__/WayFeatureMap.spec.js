@@ -44,10 +44,15 @@ describe('WayFeatureMap (UX-10 첫 입장 기능 지도)', () => {
     expect(new Set(others)).toEqual(new Set(['/samples']))
   })
 
-  it('FR-1b AC21 첫 로그인 홈의 "분석" 칸이 말풍선 도움말 첫 번째 자리다 (랜딩에는 자리가 없다)', async () => {
+  it('FR-1b AC21 UX-16 첫 로그인 홈의 지도에 말풍선 핵심 4개의 자리가 있다 (랜딩에는 자리가 없다)', async () => {
     const member = await mountMap()
     expect(member.get('[data-station="analyze"]').attributes('data-coach')).toBe('analyze-start')
-    expect(member.findAll('[data-coach]')).toHaveLength(1)
+    expect(member.findAll('[data-coach]').map((e) => e.attributes('data-coach'))).toEqual([
+      'analyze-start',
+      'first-flow',
+      'map',
+      'today-path',
+    ])
     const guest = await mountMap({ guest: true, tone: 'night' })
     expect(guest.find('[data-coach]').exists()).toBe(false)
   })

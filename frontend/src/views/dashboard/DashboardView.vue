@@ -153,6 +153,22 @@ const myChallenges = computed(() => challenges.data.value?.items ?? [])
 // D-n은 서버가 쓰는 서울 날짜 기준이다 (F-25 AC16)
 const seoulToday = todayInSeoul()
 
+// UX-16 AC17: 처음 온 회원에게 빈 칸을 늘어놓지 않는다. 읽기·복습 같은 기록이 하나라도 있으면 그대로 보인다
+const noRecords = computed(() => {
+  const s = learning.data.value
+  if (!noAnalyses.value) return false
+  return !(s.learnedCount || s.readCount || s.todayCount || s.wrongNoteCount || s.streak)
+})
+const showChallenges = computed(
+  () => !noRecords.value || myChallenges.value.length > 0 || !!challenges.error.value,
+)
+const projectsEmpty = ref(false)
+const moreNames = computed(() =>
+  noRecords.value
+    ? '직무 준비도 · AI 사용량 · 직무 지도 · 추천'
+    : '왜이코드 길 · 직무 준비도 · 학습 현황 · AI 사용량 · 능력단위 · 직무 지도 · 챌린지 · 추천',
+)
+
 // FR-1g 주 지표·연속 기록: 분석이 끝난 회원에게만 (새 회원은 0만 있는 칸을 그리지 않는다)
 const showProgress = computed(() => !!learning.data.value && !noAnalyses.value)
 const auth = useAuthStore()
@@ -184,7 +200,20 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
       </BaseButton>
     </div>
     <!-- UX-10: 아직 분석이 없는 첫 방문이면 할 수 있는 일을 한눈에 (기능 지도) -->
-    <WayFeatureMap v-if="noAnalyses" title="처음이라면, 이 길을 따라가요" />
+    <!-- UX-16 AC17: 첫 방문은 길 지도 하나에 주 버튼을 담는다 (첫 여정 5칸·빈 구역을 겹쳐 두지 않는다) -->
+    <WayFeatureMap v-if="noAnalyses" title="처음이라면, 이 길을 따라가요">
+      <template #action>
+        <section data-section="today-panel">
+          <TodayPath
+            :summary="learning.data.value"
+            :loading="learning.loading.value"
+            :error="learning.error.value"
+            :analysis-id="recentId"
+            @retry="learning.load"
+          />
+        </section>
+      </template>
+    </WayFeatureMap>
 
     <!-- FR-1b AC18·AC19: 3질문에 답하지 않았고 목표도 없으면 3질문(/welcome)으로 가는 시작 안내 (건너뛸 수 있다) -->
     <StartGuideCard />
@@ -211,7 +240,13 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
     </BaseCard>
 
     <!-- ① 오늘의 길 (시연 6장면이 이 선택자를 기다린다) -->
-    <BaseCard as="section" :class="PANEL" data-section="today-panel" data-coach="today-path">
+    <BaseCard
+      v-if="!noAnalyses"
+      as="section"
+      :class="PANEL"
+      data-section="today-panel"
+      data-coach="today-path"
+    >
       <TodayPath
         :summary="learning.data.value"
         :loading="learning.loading.value"
@@ -222,19 +257,20 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
     </BaseCard>
 
     <!-- ② 내 프로젝트 (설명 준비도, 스스로 불러옴) -->
-    <BaseCard as="section" :class="PANEL" data-section="my-projects">
-      <MyProjectsPanel @loaded="onProjectsLoaded" />
+    <BaseCard
+      v-show="!(noAnalyses && projectsEmpty)"
+      as="section"
+      :class="PANEL"
+      data-section="my-projects"
+    >
+      <MyProjectsPanel @loaded="onProjectsLoaded" @empty="projectsEmpty = true" />
     </BaseCard>
 
     <!-- ③ 기록 더 보기: 기본 접힘, 펼칠 때 마운트 -->
-    <details
-      class="group rounded-md border border-border bg-surface"
-      data-section="more-records"
-      :open="moreOpen"
-      @toggle="onToggle"
-    >
+    <!-- 펼친 칸들이 상자 속 상자가 되지 않게 테두리는 제목 줄에만 둔다 -->
+    <details class="group" data-section="more-records" :open="moreOpen" @toggle="onToggle">
       <summary
-        class="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden"
+        class="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border bg-surface px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden"
       >
         <!-- UX-5: 좁은 화면에서 "기록 더 보기"가 두 줄로 꺾여 옆 설명과 엉켰다 → 제목은 한 줄로 두고 설명은 자리가 없으면 아래 줄로 -->
         <span
@@ -248,21 +284,20 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
         </span>
         <span
           class="min-w-0 basis-full pl-5 text-sm font-normal text-text-muted sm:basis-auto sm:pl-0"
-          >왜이코드 길 · 직무 준비도 · 학습 현황 · AI 사용량 · 능력단위 · 직무 지도 · 챌린지 ·
-          추천</span
+          >{{ moreNames }}</span
         >
       </summary>
 
-      <div v-if="moreMounted" class="flex flex-col gap-6 border-t border-border p-4">
+      <div v-if="moreMounted" class="flex flex-col gap-6 pt-6">
         <!-- UX-9 왜이코드 길: 최근 분석의 다섯 정거장 노선과 "지금 여기" (FR-1g AC85로 접힘 안으로) -->
-        <WayRoute :journey="recentJourney" :title="recent?.title ?? ''" />
+        <WayRoute v-if="!noRecords" :journey="recentJourney" :title="recent?.title ?? ''" />
 
         <!-- UX-7 AC83·AC86 목표 직무 준비도 (스스로 불러옴) -->
         <BaseCard as="section" :class="PANEL" data-section="career-readiness">
           <CareerReadinessPanel />
         </BaseCard>
 
-        <BaseCard as="section" :class="PANEL" data-section="learning">
+        <BaseCard v-if="!noRecords" as="section" :class="PANEL" data-section="learning">
           <LearningSummaryPanel
             :summary="learning.data.value"
             :loading="learning.loading.value"
@@ -273,13 +308,13 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
         </BaseCard>
 
         <!-- WP-7 AC27 이번 달 학습 달력 (스스로 불러온다) -->
-        <BaseCard as="section" :class="PANEL" data-section="calendar">
+        <BaseCard v-if="!noRecords" as="section" :class="PANEL" data-section="calendar">
           <h2 class="m-0">이번 달 학습</h2>
           <LearningCalendar />
         </BaseCard>
 
         <!-- AU-1 AC50 최근 12주 학습 히트맵 (스스로 불러온다) -->
-        <BaseCard as="section" :class="PANEL" data-section="learning-heatmap">
+        <BaseCard v-if="!noRecords" as="section" :class="PANEL" data-section="learning-heatmap">
           <h2 class="m-0">최근 12주</h2>
           <LearningHeatmap />
         </BaseCard>
@@ -294,7 +329,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
           <AiUsagePanel />
         </BaseCard>
 
-        <BaseCard as="section" :class="PANEL" data-section="ncs-progress">
+        <BaseCard v-if="!noRecords" as="section" :class="PANEL" data-section="ncs-progress">
           <NcsProgressPanel
             :items="ncsProgress.data.value"
             :loading="ncsProgress.loading.value"
@@ -308,7 +343,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
           <JobMapPanel />
         </BaseCard>
 
-        <BaseCard as="section" :class="PANEL" data-section="challenges">
+        <BaseCard v-if="showChallenges" as="section" :class="PANEL" data-section="challenges">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h2>참여 중 챌린지</h2>
             <RouterLink to="/challenges?status=MY" class="text-sm" data-action="all-challenges">
@@ -336,9 +371,10 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
           <MyChallengeList v-else :items="myChallenges" :today="seoulToday" />
         </BaseCard>
 
-        <BaseCard as="section" :class="PANEL" data-section="recommendations">
-          <RecommendationList title="맞춤 추천" :size="5" />
-        </BaseCard>
+        <!-- 추천 카드가 이미 상자라 바깥 상자를 두지 않는다. 한 줄(3장)만 -->
+        <section :class="PANEL" data-section="recommendations">
+          <RecommendationList title="맞춤 추천" :size="3" />
+        </section>
       </div>
     </details>
   </section>

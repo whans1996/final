@@ -38,7 +38,8 @@ const currentKey = computed(() => steps.value.find((s) => !s.done)?.key ?? null)
 </script>
 
 <template>
-  <div class="rounded-md border border-border bg-surface p-4" data-part="onboarding">
+  <!-- 오늘의 길 상자 안이라 테두리를 두르지 않고 선 하나로 나눈다 (상자 속 상자를 만들지 않는다) -->
+  <div class="border-b border-border pb-4" data-part="onboarding">
     <h3 class="m-0 text-lg">
       첫 여정 5칸
       <span class="font-num text-sm font-normal text-text-muted" data-field="journey-count"

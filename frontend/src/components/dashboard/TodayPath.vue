@@ -1,7 +1,7 @@
 <script setup>
 // 대시보드 ① 오늘의 길 (NU-3 AC15·AC16, WP-7 AC24·AC25·AC27과 NU-1e AC-E5 길 연출을 이어받음).
 // 학습 현황(learning-summary) 한 응답으로 그린다. 상태는 셋이다.
-// - 분석이 0개인 새 회원(onboarding.analyzed=false): "첫 여정 5칸" 체크리스트(FR-1g AC84) + 주 버튼 "내 코드 분석 요청" 하나.
+// - 분석이 0개인 새 회원(onboarding.analyzed=false): 주 버튼 "내 코드 분석 요청" 하나만 (대시보드 길 지도 안. UX-16 AC17).
 //   0만 있는 칸(오늘 복습 0개·0/3·연속 0일)은 그리지 않는다 (AC15)
 // - 분석이 있는 회원: ① 오늘 복습 n개 → "복습 시작"(0이면 "오늘 복습할 카드가 없어요", AU-1 AC59) ② 오늘 진행 막대 "오늘 N개 했어요 / 목표 M개"(UX-7 AC3)
 //   ③ 다음 개념(학습 경로 다음, 없으면 개념 카드 둘러보기) 세 칸의 한 줄 길 (AC16). 첫 여정 5칸이 남았으면 체크리스트를 길 위에 함께 둔다
@@ -99,7 +99,7 @@ const STOP = 'relative flex min-w-0 flex-col items-start gap-1.5 min-h-9 pl-12 s
 
 <template>
   <div class="flex flex-col gap-3">
-    <h2 class="m-0">오늘의 길</h2>
+    <h2 v-if="!isNew" class="m-0">오늘의 길</h2>
     <p v-if="loading" role="status" class="m-0 text-text-muted">불러오는 중…</p>
     <div v-else-if="error">
       <p class="mb-2 text-danger" role="alert">{{ error }}</p>
@@ -113,14 +113,13 @@ const STOP = 'relative flex min-w-0 flex-col items-start gap-1.5 min-h-9 pl-12 s
       </BaseButton>
     </div>
     <template v-else-if="summary">
-      <OnboardingSteps v-if="showChecklist" :onboarding="onboarding" :analysis-id="analysisId" />
-
-      <!-- AC15 새 회원: 주 버튼 하나만 -->
+      <!-- AC15 새 회원: 주 버튼 하나만. 첫 여정 5칸은 위 길 지도와 겹쳐 분석이 끝난 뒤부터 보인다 (UX-16 AC17) -->
       <div v-if="isNew">
         <BaseButton to="/analyses/new" data-action="new-analysis">내 코드 분석 요청</BaseButton>
       </div>
 
       <template v-else>
+        <OnboardingSteps v-if="showChecklist" :onboarding="onboarding" :analysis-id="analysisId" />
         <div ref="trackEl" class="relative" data-role="today-path">
           <!-- 길: 회색 바탕 선 위에 파란 선이 한 번 그려지고 빛 점이 한 번 지나간다 (640 미만은 칸이 세로로 쌓여 선을 숨긴다) -->
           <span

@@ -421,7 +421,7 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(challengesApi.fetchMyChallenges).toHaveBeenCalledTimes(1)
     expect(learningApi.fetchNcsProgress).toHaveBeenCalledTimes(1)
     expect(learningApi.fetchLearningCalendar).toHaveBeenCalledTimes(1)
-    expect(recommendationsApi.fetchRecommendations).toHaveBeenCalledWith({ size: 5 })
+    expect(recommendationsApi.fetchRecommendations).toHaveBeenCalledWith({ size: 3 })
     // 학습 현황은 오늘의 길과 같은 응답을 쓴다
     expect(learningApi.fetchLearningSummary).toHaveBeenCalledTimes(1)
 
@@ -441,28 +441,49 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(jobsApi.fetchJobMap).toHaveBeenCalledTimes(1)
   })
 
-  it('AC15 분석이 0개인 새 회원은 오늘의 길이 체크리스트이고 주 버튼은 "내 코드 분석 요청" 하나, 0만 있는 칸이 없다', async () => {
+  it('AC15·UX-16 AC17 분석이 0개인 새 회원은 길 지도 안의 주 버튼 하나이고, 빈 구역이 없다', async () => {
     learningApi.fetchLearningSummary.mockResolvedValue(learningSummary(NEW_MEMBER))
     usersApi.fetchInterviewReadiness.mockResolvedValue({ projects: [] })
+    challengesApi.fetchMyChallenges.mockResolvedValue({ items: [], page: 1, size: 3, total: 0 })
     const { wrapper } = await mountView()
 
-    const today = section(wrapper, 'today-panel')
-    expect(today.get('[data-part="onboarding"]').text()).toContain('첫 여정 5칸')
+    const map = wrapper.get('[data-role="way-feature-map"]')
+    const today = map.get('section[data-section="today-panel"]')
+    expect(today.find('[data-part="onboarding"]').exists()).toBe(false)
     // 0만 있는 주 지표·연속 기록도 그리지 않는다
     expect(section(wrapper, 'explainable-flows').exists()).toBe(false)
     expect(section(wrapper, 'streak').exists()).toBe(false)
-    // 화면 전체에서 주 버튼은 하나다 (내 프로젝트 빈 상태는 글자 링크)
+    // 화면 전체에서 주 버튼은 하나다
     const primary = wrapper.findAll('[data-variant="primary"]')
     expect(primary).toHaveLength(1)
     expect(primary[0].text()).toBe('내 코드 분석 요청')
     expect(primary[0].attributes('href')).toBe('/analyses/new')
-    // 0만 있는 칸: 오늘 복습 0개·0/3·연속 0일 (기록 더 보기는 접혀 있다)
     expect(wrapper.find('[data-today-review]').exists()).toBe(false)
-    expect(wrapper.find('[data-goal]').exists()).toBe(false)
-    expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('연속 0일')
-    expect(wrapper.text()).not.toContain('오늘 복습 0개')
-    expect(section(wrapper, 'my-projects').text()).toContain('첫 분석을 요청해 보세요')
+    // 프로젝트가 없으면 내 프로젝트 구역을 접는다
+    expect(section(wrapper, 'my-projects').element.style.display).toBe('none')
+
+    await openMore(wrapper)
+    for (const name of ['learning', 'calendar', 'learning-heatmap', 'ncs-progress', 'challenges']) {
+      expect([name, section(wrapper, name).exists()]).toEqual([name, false])
+    }
+    expect(section(wrapper, 'recommendations').exists()).toBe(true)
+    expect(wrapper.get('[data-section="more-records"] summary').text()).not.toContain('학습 현황')
+    expect(learningApi.fetchLearningCalendar).not.toHaveBeenCalled()
+  })
+
+  it('UX-16 AC17 분석이 없어도 프로젝트(진행 중)나 읽은 기록이 있으면 그 구역은 보인다', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue(
+      learningSummary({ ...NEW_MEMBER, readCount: 2 }),
+    )
+    usersApi.fetchInterviewReadiness.mockResolvedValue({
+      projects: [readinessProject(1, { analysisStatus: 'EXPLAINING' })],
+    })
+    const { wrapper } = await mountView()
+
+    expect(section(wrapper, 'my-projects').element.style.display).not.toBe('none')
+    await openMore(wrapper)
+    expect(section(wrapper, 'learning').exists()).toBe(true)
+    expect(section(wrapper, 'calendar').exists()).toBe(true)
   })
 
   it('AC16 분석이 있으면 오늘의 길은 복습 시작 → 오늘 진행 막대 → 다음 개념 한 줄이고, 따로 된 복습 카드 묶음이 없다', async () => {
@@ -653,7 +674,9 @@ describe('DashboardView 기록 더 보기 안의 패널 (NU-3 AC14로 옮김)', 
     })
 
     it('NU-2 AC3 끝난 분석이 하나도 없으면 "모든 퀴즈를 풀었어요" 대신 빈 상태 문구와 분석 요청 링크가 보인다', async () => {
-      learningApi.fetchLearningSummary.mockResolvedValue(learningSummary(NEW_MEMBER))
+      learningApi.fetchLearningSummary.mockResolvedValue(
+        learningSummary({ ...NEW_MEMBER, readCount: 1 }),
+      )
       const { wrapper } = await mountView()
       await openMore(wrapper)
 

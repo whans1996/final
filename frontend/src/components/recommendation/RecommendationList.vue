@@ -8,6 +8,8 @@ import { fetchRecommendations } from '@/api/recommendations'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
 import RecommendationCard from '@/components/recommendation/RecommendationCard.vue'
+import BaseBadge from '@/components/common/BaseBadge.vue'
+import { signalBadges } from '@/utils/recommendationSignals'
 
 const props = defineProps({
   title: { type: String, required: true },
@@ -24,6 +26,13 @@ const REFRESH_DELAY_MS = 20_000
 let refreshTimer = null
 let refreshed = false
 let disposed = false
+
+// 모든 카드에 붙는 이름표는 제목 옆에 한 번만 (UX-16 AC17: 같은 말을 카드마다 반복하지 않는다)
+const shared = computed(() => {
+  if (items.value.length < 2) return []
+  const [first, ...rest] = items.value.map((i) => signalBadges(i.signals).map((b) => b.label))
+  return first.filter((label) => rest.every((labels) => labels.includes(label)))
+})
 
 const visible = computed(() => !props.hideOnEmptyOrError || items.value.length > 0)
 
@@ -72,7 +81,12 @@ load()
 
 <template>
   <div v-if="visible" class="recommendations">
-    <h2 class="mb-3 text-lg">{{ title }}</h2>
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+      <h2 class="m-0 text-lg">{{ title }}</h2>
+      <BaseBadge v-for="label in shared" :key="label" data-field="shared-signal">{{
+        label
+      }}</BaseBadge>
+    </div>
     <p v-if="loading" class="text-text-muted">추천을 만드는 중…</p>
     <div v-else-if="loadError">
       <p class="mb-2 text-danger" role="alert">{{ loadError }}</p>
@@ -86,7 +100,12 @@ load()
         AI 이유를 만드는 중이에요
       </p>
       <div class="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-4">
-        <RecommendationCard v-for="item in items" :key="item.concept.id" :item="item" />
+        <RecommendationCard
+          v-for="item in items"
+          :key="item.concept.id"
+          :item="item"
+          :shared="shared"
+        />
       </div>
     </template>
   </div>

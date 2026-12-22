@@ -66,6 +66,9 @@ const TOOLS = [
   { key: 'review', icon: RotateCcw, label: '복습', to: '/review' },
   { key: 'ask', icon: MessageCircle, label: 'AI에게 묻기', to: '/analyses' },
 ]
+// 말풍선 도움말 핵심 4개의 자리 (FR-1b AC21). 분석이 없는 새 회원의 대시보드는 이 지도만 보이므로 여기에 모두 둔다
+const COACH = { analyze: 'analyze-start', read: 'first-flow', map: 'map', review: 'today-path' }
+const coachOf = (key) => (props.guest ? undefined : COACH[key])
 const linkTo = (to, key) => {
   if (!props.guest) return to
   return key === 'read' ? '/try' : '/samples'
@@ -99,22 +102,22 @@ const linkTo = (to, key) => {
     </div>
 
     <ol
-      class="stations m-0 mt-6 grid list-none gap-3 ps-0 sm:grid-cols-5 sm:gap-6"
+      class="stations m-0 mt-6 grid list-none gap-3 ps-0 min-[1100px]:grid-cols-5 min-[1100px]:gap-6"
       aria-label="길 순서"
     >
       <li v-for="(s, i) in STATIONS" :key="s.key" class="relative">
         <RouterLink
           :to="linkTo(s.to, s.key)"
-          class="station flex h-full flex-col gap-2 rounded-md border-[1.5px] p-4 no-underline transition-colors"
+          class="station grid h-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 rounded-md border-[1.5px] p-4 no-underline transition-colors min-[1100px]:flex min-[1100px]:flex-col min-[1100px]:items-stretch min-[1100px]:gap-2"
           :class="
             tone === 'night'
               ? 'border-night-line bg-night-2 text-night-text hover:border-yel'
               : 'border-ink bg-bg text-text hover:bg-primary-soft'
           "
           :data-station="s.key"
-          :data-coach="!guest && s.key === 'analyze' ? 'analyze-start' : undefined"
+          :data-coach="coachOf(s.key)"
         >
-          <span class="flex items-center justify-between">
+          <span class="row-span-2 flex items-center justify-between gap-3">
             <span
               class="grid size-9 place-items-center rounded-full border-2 border-ink bg-yel text-on-yel"
               aria-hidden="true"
@@ -152,19 +155,23 @@ const linkTo = (to, key) => {
             : 'border-ink bg-surface text-text hover:bg-primary-soft'
         "
         :data-tool="t.key"
+        :data-coach="coachOf(t.key)"
       >
         <component :is="t.icon" class="size-4" aria-hidden="true" />{{ t.label }}
       </RouterLink>
     </div>
+
+    <!-- 이 지도에 붙이는 주 버튼 (분석이 없는 대시보드) -->
+    <div v-if="$slots.action" class="mt-6"><slot name="action" /></div>
   </section>
 </template>
 
 <style scoped>
-/* 정거장 사이 화살표는 640 이상에서만 (좁으면 세로로 쌓여 필요 없다) */
+/* 정거장 사이 화살표는 다섯 칸이 한 줄일 때만 (1100 미만은 세로로 쌓인다. 좁은 다섯 칸은 글이 쪼개졌다) */
 .arrow {
   display: none;
 }
-@media (width >= 40rem) {
+@media (width >= 68.75rem) {
   .arrow {
     position: absolute;
     top: 50%;

@@ -249,7 +249,7 @@ drawerContext = {
 | AC81 | 필수 | API | `GET /api/users/me/learning-summary` | `explainableFlows {explained, goal}`·`quizAccuracy14d`·`reviewRetention14d`·`freezesLeft`(AC82, 달력에만 있던 값), `onboarding`에 `flowRead`·`flowExplained`·`reviewDone`(AC84) 필드 추가 (기존 필드 유지) |
 | AC82 | 필수 | 연속 기록 | 대시보드 위쪽 | 연속 n일·이번 달 남은 쉼(프리즈) 수 카드 (기존 BE 값 `streak`·`freezesLeft`) |
 | AC83 | 필수 | 축하 | 언제 | 흐름 완료·7일 연속 때만. 3·14·30일 등 다른 마일스톤 연출은 끈다 (XP·리그·리더보드 없음) |
-| AC84 | 필수 | 첫 여정 | 대시보드 | "첫 여정 5칸" 체크리스트: 분석 시작 → 지도 보기 → 첫 흐름 읽기 → 첫 설명 통과 → 오늘의 길 복습 하나 (지금 `OnboardingSteps`를 바꿈), 다 채우면 접힌다 |
+| AC84 | 필수 | 첫 여정 | 대시보드 | "첫 여정 5칸" 체크리스트: 분석 시작 → 지도 보기 → 첫 흐름 읽기 → 첫 설명 통과 → 오늘의 길 복습 하나 (지금 `OnboardingSteps`를 바꿈), 다 채우면 접힌다 **UX-16 AC17(12-22)**: 분석이 끝난 것이 없는 새 회원에게는 길 지도와 겹쳐 보이지 않는다 (주 버튼만) |
 | AC85 | 필수 | 대시보드 순서 | 위에서부터 | 주 지표 → 연속 기록 → 이어 하기 → 오늘의 길 → 내 프로젝트 (나머지는 접힘) |
 | AC86 | 필수 | 시연 장면 6 | `today-panel` | 선택자 유지 |
 | AC87 | 나중 | 주 지표 | 누르면 | 흐름별 상태(설명 통과·진행 중·안 함) 목록 |
