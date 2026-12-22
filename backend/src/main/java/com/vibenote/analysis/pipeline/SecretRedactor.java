@@ -258,6 +258,11 @@ public final class SecretRedactor {
         }
         String lower = path.toLowerCase(Locale.ROOT);
         boolean yaml = lower.endsWith(".yml") || lower.endsWith(".yaml");
+        if (yaml && DeployConfig.Kind.of(path) != null) {
+            result =
+                    ShellSecretRedactor.redactJoined(
+                            result, ConfigSecretValues.joinedLines(result));
+        }
         if (yaml || lower.endsWith(".properties")) {
             ConfigSecretValues.Found found =
                     yaml

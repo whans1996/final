@@ -1,5 +1,7 @@
 package com.vibenote.analysis.pipeline;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -159,6 +161,12 @@ final class ShellSecretRedactor {
 
     private static final Pattern NEWLINE = Pattern.compile("\\r?\\n[ \\t]*+");
 
+    private static final Pattern LINE_END = Pattern.compile("\\r?\\n");
+
+    private static final Pattern JOINED_END = Pattern.compile(" ?\\\\(\\r?\\n)");
+
+    private static final Pattern OPTION_NAME = Pattern.compile("--?[A-Za-z][\\w.-]{0,128}");
+
     private ShellSecretRedactor() {}
 
     static String redact(String content, boolean yaml) {
@@ -183,6 +191,40 @@ final class ShellSecretRedactor {
         result = replace(NETRC, result, 0, 2);
         result = replace(URL_TOKEN, result, 0, 2);
         return replace(PIPED, result, 0, 2);
+    }
+
+    /**
+     * YAML이 한 줄로 이어 읽는 값({@code run: >} 등)은 줄을 이은 명령으로 보고 가린다. 규칙이 보는 동안만 줄 끝에 {@code \\}를 붙였다 뗀다:
+     * 줄 번호와 들여쓰기가 그대로다.
+     */
+    static String redactJoined(String content, List<ConfigSecretValues.Located> values) {
+        StringBuilder out = new StringBuilder(content.length());
+        int copied = 0;
+        for (ConfigSecretValues.Located value :
+                values.stream()
+                        .sorted(Comparator.comparingInt(ConfigSecretValues.Located::start))
+                        .toList()) {
+            if (value.start() < copied) {
+                continue; // 별칭으로 두 번 잡힌 값
+            }
+            String joined =
+                    LINE_END.matcher(content.substring(value.start(), value.end()))
+                            .replaceAll(" \\\\$0");
+            out.append(content, copied, value.start())
+                    .append(JOINED_END.matcher(redact(joined, true)).replaceAll("$1"));
+            copied = value.end();
+        }
+        return out.append(content, copied, content.length()).toString();
+    }
+
+    /** {@code --token}처럼 값을 다음 원소로 받는 비밀 옵션인가. */
+    static boolean isSecretOptionName(String text) {
+        return OPTION_NAME.matcher(text).matches()
+                && isSecretOption(text.substring(text.startsWith("--") ? 2 : 1));
+    }
+
+    static boolean isOptionOrReference(String text) {
+        return text.startsWith("-") || REFERENCE.matcher(text).matches();
     }
 
     private static String assignments(String content) {

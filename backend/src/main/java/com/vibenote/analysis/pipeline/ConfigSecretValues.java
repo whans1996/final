@@ -70,6 +70,11 @@ final class ConfigSecretValues {
         return new Found(tokens, located);
     }
 
+    /** 여러 줄이 공백으로 이어져 한 값이 되는 문자열의 자리 ({@code >} 블록·따옴표·따옴표 없는 값). 줄마다 명령인 {@code |}는 아니다. */
+    static List<Located> joinedLines(String content) {
+        return collect(content, true).joined;
+    }
+
     static Found fromYaml(String content) {
         YamlCollector collector = collect(content, false);
         return new Found(collector.tokens, collector.located);
@@ -175,6 +180,8 @@ final class ConfigSecretValues {
         /** 본문 전체에서 가릴 토큰이 나온 자리. */
         private final Map<Located, Set<String>> places = new LinkedHashMap<>();
 
+        private final List<Located> joined = new ArrayList<>();
+
         /** 매핑의 키와 이미지 이름의 낱말. */
         private final Set<String> names = new HashSet<>();
 
@@ -224,15 +231,37 @@ final class ConfigSecretValues {
                 if (!first(sequence, context)) {
                     return;
                 }
+                boolean secretNext = false;
                 for (Node item : sequence.getValue()) {
-                    collect(item, context);
+                    String text = item instanceof ScalarNode scalar ? scalar.getValue() : null;
+                    // ["--token", "x"]: 사이에 주석이나 줄바꿈이 있어도 다음 원소가 값이다
+                    if (secretNext
+                            && text != null
+                            && !ShellSecretRedactor.isOptionOrReference(text)) {
+                        located.add(
+                                new Located(
+                                        charIndex(item.getStartMark().getIndex()),
+                                        charIndex(item.getEndMark().getIndex())));
+                    } else {
+                        collect(item, context);
+                    }
+                    secretNext =
+                            deploy && text != null && ShellSecretRedactor.isSecretOptionName(text);
                 }
             } else if (node instanceof ScalarNode scalar && Tag.STR.equals(scalar.getTag())) {
                 // 여러 줄로 쓴 NAME=값: 줄마다 보는 규칙은 다음 줄을 놓친다. 블록(| >)은 명령이라 셸 규칙이 본다
-                if (deploy
-                        && !scalar.getScalarStyle().equals(DumperOptions.ScalarStyle.LITERAL)
-                        && !scalar.getScalarStyle().equals(DumperOptions.ScalarStyle.FOLDED)
-                        && scalar.getStartMark().getLine() != scalar.getEndMark().getLine()
+                boolean manyLines =
+                        deploy
+                                && scalar.getScalarStyle() != DumperOptions.ScalarStyle.LITERAL
+                                && scalar.getStartMark().getLine() != scalar.getEndMark().getLine();
+                if (manyLines) {
+                    joined.add(
+                            new Located(
+                                    charIndex(scalar.getStartMark().getIndex()),
+                                    charIndex(scalar.getEndMark().getIndex())));
+                }
+                if (manyLines
+                        && scalar.getScalarStyle() != DumperOptions.ScalarStyle.FOLDED
                         && ShellSecretRedactor.isSecretAssignment(scalar.getValue())) {
                     located.add(
                             new Located(

@@ -1337,4 +1337,44 @@ class SecretRedactorTest {
                     () -> SecretRedactor.redact("Dockerfile", text));
         }
     }
+
+    @Test
+    void AS1_AC5_YAML이_한_줄로_이어_읽는_명령은_다음_줄의_비밀도_가린다() {
+        for (String value :
+                List.of(
+                        ">\n        tool --token\n        x7391\n        --port 80",
+                        ">-\n        tool --token\n        \"a\n        7391\"\n        --port 80",
+                        ">\n        tool\n        --token\n\n        x7391",
+                        ">\n        mysql -uroot\n        -px7391",
+                        ">\n        curl -u\n        bot:7391 https://a.b",
+                        ">\n        curl\n        -H \"X-Api-Key:\n        7391\" https://a.b",
+                        "tool --token\n        x7391",
+                        "\"tool --token\n        x7391\"",
+                        "'tool --token\n        x7391'",
+                        "[tool, --token, # 값\n        x7391]",
+                        "\n        - tool\n        - --token\n        # 값\n        - x7391")) {
+            for (String path : List.of("compose.yml", ".github/workflows/a.yml")) {
+                String yaml = "services:\n  a:\n    command: " + value + "\n    image: b:1\n";
+                String redacted = SecretRedactor.redact(path, yaml);
+                assertThat(redacted)
+                        .as(value)
+                        .doesNotContain("7391")
+                        .contains("[REDACTED]")
+                        .endsWith("\n    image: b:1\n");
+                assertThat(redacted.lines().count()).as(value).isEqualTo(yaml.lines().count());
+            }
+        }
+        // 줄마다 따로인 | 블록과 비밀이 아닌 값은 그대로다
+        String safe =
+                """
+                services:
+                  a:
+                    command: >
+                      tool --token $TOKEN
+                      --port 80 \\
+                      --name b
+                    entrypoint: [tool, --token, $TOKEN, --token-file, /run/a]
+                """;
+        assertThat(SecretRedactor.redact("compose.yml", safe)).isEqualTo(safe);
+    }
 }
