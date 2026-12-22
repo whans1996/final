@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchPosts } from '@/api/posts'
 import { errorMessage } from '@/api/http'
+import { useTypewriter } from '@/composables/useTypewriter'
 import {
   BOARD_TYPES,
   authorName,
@@ -13,6 +14,7 @@ import {
 import DcShell from '../../chrome/DcShell.vue'
 import DcSeg from '../../chrome/DcSeg.vue'
 
+const hint = useTypewriter('제목이나 내용 찾기')
 const route = useRoute()
 const router = useRouter()
 const board = computed(() => route.query.board ?? '')
@@ -73,7 +75,7 @@ watch(query, () => {
             v-model="query"
             class="in"
             maxlength="50"
-            placeholder="제목이나 내용 찾기"
+            :placeholder="hint"
             style="background: #fff"
           />
         </div>
