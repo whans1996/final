@@ -164,6 +164,44 @@ deploy/preflight.sh ~/다른-백업-폴더   # 백업 폴더가 기본(~/vibenot
 
 보는 것: 세 컨테이너 healthy, backend·web 이미지가 같은 `deploy-MMDD`, `LLM_PROVIDER`가 mock이 아니고 `ALLOW_MOCK_LLM=false`·`LLM_DISABLED`가 아님, OpenAI·Gemini·GMS 키 있음/없음, `DEMO_PASSWORD`가 `data/demo/README.md`의 공개 시연 비밀번호와 다름, `AUTH_*`가 발표 값 이상, `SAMPLE_ANALYSIS_IDS`가 모두 DONE·공개이고 마무리 ②에 DONE 실행 흐름이 있음, 시연 계정(`sprout@example.com`, 다르면 `DEMO_EMAIL=…`)이 있고 한도 면제·팀·자소서 확인 기록이 있음, 가장 최근 DB 백업이 24시간 안. 값은 backend 컨테이너가 실제로 받은 환경변수로 보고, 비밀 키는 컨테이너 안에서 있음/없음만 판단한다(원문을 내보내지 않는다). DB에는 읽기 전용 트랜잭션의 `SELECT`만 보낸다.
 
+### ⓪ 다시 배포하기 전에 (되돌릴 준비, 12-22 DOC-1)
+
+이미 사용자가 있는 서버에 새 버전을 올릴 때는 ①보다 먼저 한다. 새 버전은 데이터베이스 구조도 바꾸므로, 이미지만 옛것으로 돌리면 안 되고 **배포 직전 백업과 옛 태그가 한 쌍**으로 있어야 한다.
+
+```bash
+# VM (IAP SSH), ~/final 에서
+grep '^IMAGE_TAG=' deploy/.env        # 지금 태그를 적어 둔다 (되돌릴 때 쓴다)
+
+# 진행 중인 분석이 있는지. 두 줄 모두 0이어야 한다. 서버를 다시 띄우면 진행 중인 분석은 실패로 끝난다
+docker compose -f deploy/compose.yml exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N vibenote' <<'SQL'
+SELECT COUNT(*) FROM analyses WHERE deleted_at IS NULL AND status NOT IN ('DONE', 'FAILED');
+SELECT COUNT(*) FROM analysis_full_runs WHERE status IN ('PENDING', 'RUNNING');
+SQL
+
+deploy/backup.sh                      # 끝에 나온 db-…sql.gz 이름을 태그와 함께 적어 둔다
+```
+
+백업은 ⑥처럼 VM 밖으로도 복사한 뒤 ①로 간다. 배포한 뒤 `deploy/preflight.sh`와 [QA-1 3절](../docs/점검/2026-12-22-QA-1.md) 점검표를 본다.
+
+**되돌리는 기준**: backend가 5분 안에 healthy가 되지 않거나, 로그인·분석 결과·시연 장면 가운데 하나가 안 되고 30분 안에 고칠 수 없을 때.
+
+```bash
+# 1) deploy/.env의 IMAGE_TAG를 적어 둔 옛 태그로 고친다
+# 2) backend 컨테이너만 옛 이미지로 바꾼다 (아직 정상으로 뜨지 않아도 된다)
+docker compose -f deploy/compose.yml pull
+docker compose -f deploy/compose.yml up -d --no-deps backend
+# 3) 배포 직전 백업으로 DB를 되돌린다 (확인 질문에 y. 끝나면 backend를 다시 띄운다). 업로드 파일은 배포로 바뀌지 않아 넣지 않는다
+deploy/restore.sh ~/vibenote-backups/db-<배포 직전>.sql.gz
+# 4) 나머지를 띄우고 확인한다
+docker compose -f deploy/compose.yml up -d
+deploy/preflight.sh
+```
+
+- 순서를 바꾸지 않는다. 새 이미지가 떠 있는 채로 DB만 되돌리면 backend가 다시 뜨면서 새 구조로 또 바꾼다
+- 배포 뒤에 생긴 가입·분석·답은 사라진다. 되돌리기 전에 `deploy/backup.sh`를 한 번 더 해 두면 나중에 볼 수 있다. backend가 꺼져 있으면 업로드 단계에서 오류로 끝나지만 `db-…sql.gz`는 이미 만들어졌으니 그대로 진행한다
+- `git switch`로 옛 `deploy/` 파일까지 돌릴 필요는 없다. `deploy-1221b` 뒤 `compose.yml`은 환경변수 `SPEECH_MODEL` 한 줄만 늘어 그대로 둬도 된다
+- 이 되돌리기 순서는 실제 서버에서 해 본 적이 없다. 시간이 되면 ⑦ 시연 PC에서 한 번 연습한다
+
 ### ① 새 태그로 배포
 
 ```bash
