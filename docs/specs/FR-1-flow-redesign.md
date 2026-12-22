@@ -114,7 +114,7 @@ drawerContext = {
 
 | 파일·폴더 | 소유 | 다른 묶음은 |
 |---|---|---|
-| `views/AnalysisDetailView.vue`(쪼개서 방 View로), `router/routes/analysis.js`, `views/analysis/rooms/*`(새), `components/analysis/room/*`(새: `RoomLayout`·`JourneyRail`·`SideDrawer`·`DrawerConceptCard`·`FactBadge`), `composables/useRoomDrawer.js`, `utils/codeLink.js`·`utils/journeyNext.js`, `components/analysis/JourneyBar.vue`·`FlowSummaryLine.vue`, `scripts/lib/demo/scenes.mjs`, 진행 중 화면 부품(`AnalysisProgress*`) | FR-1a | 새 링크는 0.1절 함수로. 방 안에 넣을 부품은 자기 컴포넌트로 만들고 FR-1a(또는 FR-1d)가 방에 끼운다 |
+| `views/AnalysisDetailView.vue`(쪼개서 방 View로), `router/routes/analysis.js`, `views/analysis/rooms/*`(새), `components/analysis/room/*`(새: `RoomLayout`·`JourneyRail`·`SideDrawer`·`DrawerConceptCard`·`FactBadge`), `composables/useRoomDrawer.js`, `utils/codeLink.js`·`utils/journeyNext.js`, `components/analysis/flow/FlowSummaryLine.vue`(`JourneyBar.vue`는 #582에서 삭제), `scripts/lib/demo/scenes.mjs`, 진행 중 화면 부품(`AnalysisProgress*`) | FR-1a | 새 링크는 0.1절 함수로. 방 안에 넣을 부품은 자기 컴포넌트로 만들고 FR-1a(또는 FR-1d)가 방에 끼운다 |
 | `components/analysis/flow/*`, `views/analysis/rooms/LearnRoom.vue`(FR-1a가 만든 뒤), `composables/useReducedMotion.js`, BE `analysis/flow/unit/*`·`FlowUnitMapper` | FR-1d | — |
 | `components/analysis/CodeQaPanel.vue`·`CodeQaThreadList.vue`, BE `analysis/qa/*`, `llm/LlmStage.java`·`LlmSchemas`·`MockLlmClient.java`·`llm-schemas/*`·`fixture-provenance.json`(0.3절 예약) | FR-1c | 0.3절 단계의 프롬프트 본문·fixture 내용만 각 묶음 |
 | `components/interview/*`(새 `voice/*` 포함), `views/interview/*`, BE `interview/*`(자소서 제외), `llm/speech/*`(새), `application.yml`의 `speech.*`·multipart | FR-1e | FR-1f는 FR-1e 머지 뒤 `interview/*`를 고친다 |
@@ -350,6 +350,7 @@ drawerContext = {
   - `?glance=1`·`?tab=overview`는 한눈에 방으로 가고 "프로젝트 한눈에"는 접힌 채다 (신분증·대표 흐름이 첫 화면이라 펼친 채 둘 이유가 없다).
   - 서랍 묻기 대화 기억(닫았다 다시 열면 그 대화)은 분석 화면 하나에 한 칸이다. 다른 분석으로 옮기면 버린다 (UC-5 AC6 유지).
   - 방을 옮기면 방 화면을 새로 그린다 (`RouterView` key = 방 이름). 같은 방 안의 하위 보기(지도 3개·배우기 3개)는 한 번 연 것을 숨겨 두고 다시 부르지 않는다 (UC-5 D4 유지). 그래서 배우기 방에서 개념 연결을 바꾸면 지도 방 파일 보기는 돌아올 때 새로 불러온다.
+    - 12-22 후속(#589): 방 화면은 계속 새로 그리고, 잃으면 안 되는 풀던 상태만 분석 화면이 살아 있는 동안 방 메모리(`useAnalysisRoom.js` `useRoomMemory`)에 둔다 — 샘플 퀴즈의 고른 답·채점, 회원 퀴즈 "한 문항씩"을 시작했는지(답·지금 문항은 기존 sessionStorage 초안)와 제출 뒤 정답 보기(채점 결과·보던 문항). 다른 분석으로 가거나 새로고침하면 버린다. 방 전체를 `KeepAlive`로 숨겨 두는 안은 숨긴 방의 폴링·낡은 데이터(위 "돌아올 때 새로 불러온다") 때문에 쓰지 않는다.
   - AC13 [나중] 진행 중 지도 노드 순서 움직임은 이번 PR에 넣지 않고 follow-up 이슈로 남긴다.
   - 방을 옮기거나(여정 막대) 배우기 방에서 단원·단계를 옮겨도 `drawer`·`conversation`·`card`·`sample`·`level` 쿼리를 이어 준다 (열린 서랍과 이어 가던 대화가 그대로, UC-5 AC6). 방을 옮기면 학습 길 진행을 다시 받아 "다음 할 일"을 새로 고친다 (UX-7 AC52).
   - 스택 표시(AC9): 설정 파일에서 찾은 `stackSummary`가 있으면 그것을 "코드에서 확인"으로, 없으면 `overview.techStack`(찾은 것과 AI가 덧붙인 것을 합친 값)을 "AI 설명"으로 보인다. 서랍 카드의 등장 줄은 줄마다 `grade`(CODE/AI)대로.

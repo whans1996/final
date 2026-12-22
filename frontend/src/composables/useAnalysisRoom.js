@@ -48,6 +48,20 @@ export function useDrawerMemory() {
   return inject(ROOM_KEY, null)?.drawerMemory ?? null
 }
 
+/**
+ * 방을 다녀와도 남아야 하는 화면 상태 (#589). 방을 옮기면 방 화면을 새로 그리므로(FR-1 spec 10절) 풀던 답처럼
+ * 잃으면 안 되는 것만 분석 화면이 살아 있는 동안 여기 둔다. 다른 분석으로 가면 버린다 (새로고침에도 남지 않는다).
+ * 분석 화면 밖(단독으로 그린 부품)에서는 그 컴포넌트만의 상태다.
+ * @param {string} key 쓰는 곳 이름
+ * @param {() => any} init 처음 값
+ */
+export function useRoomMemory(key, init) {
+  const memory = inject(ROOM_KEY, null)?.roomMemory
+  if (!memory) return ref(init())
+  if (!memory.has(key)) memory.set(key, ref(init()))
+  return memory.get(key)
+}
+
 export function provideAnalysisRoom() {
   const route = useRoute()
   const router = useRouter()
@@ -398,6 +412,7 @@ export function provideAnalysisRoom() {
     loadDetail()
   }
 
+  const roomMemory = new Map()
   let currentId = null
   const polling = usePolling((isCurrent) => poll(currentId, isCurrent), {
     interval: pollDelay,
@@ -408,6 +423,7 @@ export function provideAnalysisRoom() {
     (id) => {
       if (!Number.isInteger(id) || id === currentId) return
       currentId = id
+      roomMemory.clear()
       viaShareLink.value = shareTokenOf(id) !== null
       status.value = null
       analysis.value = null
@@ -475,6 +491,8 @@ export function provideAnalysisRoom() {
     selectLevel,
     // 서랍 묻기 대화 기억: 다른 분석으로 옮기면 버린다 (UC-5 AC6, PR 499 Codex)
     drawerMemory: { analysisId: null, conversation: null },
+    // 방을 다녀와도 남기는 화면 상태 (useRoomMemory, #589)
+    roomMemory,
   }
   provide(ROOM_KEY, ctx)
   return ctx
