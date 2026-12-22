@@ -11,6 +11,7 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import CodeViewer from '@/components/analysis/CodeViewer.vue'
 import FlowSequence from '@/components/replay/FlowSequence.vue'
+import FlowMiniMap from './FlowMiniMap.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { fileLinesLabel } from '@/utils/codeLink'
@@ -107,7 +108,11 @@ useHotkeys(
     </p>
     <template v-else>
       <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <FlowSequence :steps="sequenceSteps" :index="index" trace class="min-w-0" @go="go" />
+        <!-- FR-1d AC52: 순서도 위에 작은 지도를 겹쳐 지금 단계의 층을 짚는다 (1024 미만은 코드 위 가로 네 칸) -->
+        <div class="flex min-w-0 flex-col gap-3">
+          <FlowMiniMap :steps="steps" :index="index" />
+          <FlowSequence :steps="sequenceSteps" :index="index" trace class="min-w-0" @go="go" />
+        </div>
         <article v-if="step" class="flex min-w-0 flex-col gap-3" :data-read-step="step.order">
           <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
             <span class="font-num font-bold text-text">{{ step.order }} / {{ steps.length }}</span>
