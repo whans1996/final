@@ -31,18 +31,43 @@ class UnsupportedFilesTest {
     }
 
     @Test
+    void AS1_AC1_많은_순_5개_뒤에_밀려난_언어를_이어_남긴다() {
+        Map<String, Integer> byExtension = new LinkedHashMap<>();
+        byExtension.put("json", 60);
+        byExtension.put("txt", 50);
+        byExtension.put("css", 40);
+        byExtension.put("html", 30);
+        byExtension.put("csv", 20);
+        byExtension.put("log", 10);
+        byExtension.put("py", 3);
+        byExtension.put("kt", 4);
+
+        UnsupportedFiles files = UnsupportedFiles.of(byExtension);
+
+        assertThat(files.extensions())
+                .extracting(Extension::ext)
+                .containsExactly("json", "txt", "css", "html", "csv", "kt", "py");
+        assertThat(UnsupportedFiles.shown(files.extensions()))
+                .extracting(Extension::ext)
+                .containsExactly("json", "txt", "css", "html", "csv");
+    }
+
+    @Test
     void AC19_목록_JSON은_어떤_확장자가_와도_저장_열_300자_안이다() {
         Map<String, Integer> byExtension = new LinkedHashMap<>();
         for (int i = 0; i < 10; i++) {
-            byExtension.put(("abcdefghijklmnop" + i).substring(1), Integer.MAX_VALUE / 20);
+            byExtension.put(("abcdefghijklmnop" + i).substring(1), Integer.MAX_VALUE / 40);
         }
+        UnsupportedFiles.LANGUAGES
+                .keySet()
+                .forEach(ext -> byExtension.put(ext, Integer.MAX_VALUE / 80));
 
         String json =
                 JsonMapper.builder()
                         .build()
                         .writeValueAsString(UnsupportedFiles.of(byExtension).extensions());
 
-        assertThat(UnsupportedFiles.of(byExtension).extensions()).hasSize(5);
+        assertThat(UnsupportedFiles.of(byExtension).extensions()).hasSizeGreaterThanOrEqualTo(5);
         assertThat(json.length()).isLessThanOrEqualTo(300);
     }
 }

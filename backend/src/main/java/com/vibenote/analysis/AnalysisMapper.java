@@ -7,9 +7,11 @@ import com.vibenote.analysis.domain.AnalysisListItem;
 import com.vibenote.analysis.domain.AnalysisStatusCounts;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.pipeline.UnsupportedFiles;
+import com.vibenote.analysis.stack.StackDepth;
 import com.vibenote.quiz.QuizFailReason;
 import com.vibenote.quiz.QuizStatus;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
@@ -162,6 +164,17 @@ public interface AnalysisMapper {
     Optional<AnalysisFile> findFile(
             @Param("analysisId") long analysisId, @Param("fileId") long fileId);
 
+    /** TR-1 AC7: 그 파일의 주인이 고친 설명과 다른 수준 설명 본문 (WP-6). */
+    List<String> findOtherFileSummaries(
+            @Param("analysisId") long analysisId, @Param("fileId") long fileId);
+
+    /** TR-1 AC7: 원문이나 경로에 이 이름 가운데 하나라도 (대소문자까지 같게) 든 파일의 id·경로·원문, {@code afterId} 뒤부터. */
+    List<AnalysisFile> findFilesMentioning(
+            @Param("analysisId") long analysisId,
+            @Param("names") Collection<String> names,
+            @Param("afterId") long afterId,
+            @Param("limit") int limit);
+
     /**
      * 전체 실행 EXPLAIN 대상 (UX-8a AC19): 선별 밖 코드 파일(doc·test·migration 제외) 중 설명이 없고 요청 시 설명이 진행 중이 아닌
      * 것, 중요도 높은 순(같으면 경로순).
@@ -234,6 +247,9 @@ public interface AnalysisMapper {
             @Param("userId") Long userId,
             @Param("shareTokenHash") String shareTokenHash,
             @Param("now") LocalDateTime now);
+
+    /** AS-1 AC1: 확장자마다 파일 수와 API·요청 흐름이 닿은 파일 수 (설정·테스트·문서, 매퍼가 아닌 XML 제외). */
+    List<StackDepth.Reach> findStackReach(@Param("id") long id);
 
     /** 내 미삭제 분석의 제목·메모를 바꾼다 (F-19 AC1). 바꾼 행 수. */
     int updateInfo(

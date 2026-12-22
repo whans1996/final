@@ -14,6 +14,7 @@ import com.vibenote.user.UserService;
 import com.vibenote.user.domain.User;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -72,13 +73,13 @@ public class FileExplainRequestService {
             throw new BusinessException(ErrorCode.ANALYSIS_010);
         }
         if (PENDING.equals(file.getExplainStatus())) {
-            return AnalysisFileResponse.from(file, explainProperties.maxFileChars());
+            return AnalysisFileResponse.from(file, explainProperties.maxFileChars(), List.of());
         }
         aiUsageService.checkAvailable(user, AiLimitKind.FILE_EXPLANATION);
         analysisMapper.startFileExplain(fileId, LocalDateTime.now(clock));
         file.setExplainStatus(PENDING);
         events.publishEvent(new FileExplainRequestedEvent(fileId));
-        return AnalysisFileResponse.from(file, explainProperties.maxFileChars());
+        return AnalysisFileResponse.from(file, explainProperties.maxFileChars(), List.of());
     }
 
     /** PENDING이면 설명을 저장하고 DONE (AC3). 커밋 뒤 구조 캐시가 그 분석을 비운다 (WP-5 AC4 노드 요약, Codex #434). */

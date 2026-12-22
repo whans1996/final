@@ -1,19 +1,21 @@
 # ER Diagram — 왜이코드
 
-> 작성 상태: ✅ 최종본 (Flyway **V1~V75** 반영. 12-20 V72~V75(UX-7: 카드 그림·실무·면접 열, 학습 길 표 2개, 개념 트랙 표 2개, 취업 목표 표 1개, 테이블 71개)는 아래 테이블 목록·이력에 적고 그림·`Schema.sql`은 V71판을 둔다(제출 전 `node scripts/export-schema.mjs`로 다시 생성). 12-19 V71(AU-1, 열 5개 추가·테이블 그대로 66개)은 이력과 `Schema.sql`(V71)에 반영하고 그림은 V70판을 둔다. 12-18 V69·V70(AX-1)을 아래 그림·표·이력과 `Schema.sql`(V70, 테이블 66개)에 반영하고 전체 관계도 `diagrams/erd.png`도 V70으로 다시 만듦(ST-1)), 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료, 12-07 V53~V55(WP-9) `cover_letter_checks`·꼬리 질문 답·고친 소개·자소서 하루 사용 기록, 12-14 V44 학습 루프 표 5개(`learning_days`·`learning_reads`·`concept_prerequisites`·`user_questions`·`self_explanations`)를 그림·테이블 목록에 더해 `Schema.sql`(V67) 테이블 61개와 대조 (ST-1), 12-15 V68(UC-2) `quiz_question_reports`·문항 근거·무효 시각을 `Schema.sql`(V68) 테이블 62개와 대조 (ST-1) · 12-17 전체 관계도 `diagrams/erd.png`(SchemaSpy, 테이블 62개, ST-1)). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
-> **최종본 전체 그림**(`diagrams/erd.png`, 12-18 ST-1)은 Flyway **V1~V70**과 같은 `Schema.sql`을 적용한 실제 DB(테이블 66개, `flyway_schema_history` 제외)에서 SchemaSpy로 만든 관계도다 (계획했던 MySQL Workbench Reverse Engineer 대신, 마이그레이션이 늘면 명령 한 번으로 다시 만들려고). 표마다 PK·FK와 주요 열만 보이고, 열 전체는 아래 도메인별 다이어그램과 `Schema.sql`을 본다.
+> 작성 상태: ✅ 최종본 (Flyway **V1~V90** 반영. 12-22 DOC-1에서 전체 관계도 `diagrams/erd.png`와 `Schema.sql`을 V90, 테이블 76개로 다시 만들고 아래 테이블 목록과 대조함. 이전 기록: 12-20 V72~V75(UX-7: 카드 그림·실무·면접 열, 학습 길 표 2개, 개념 트랙 표 2개, 취업 목표 표 1개, 테이블 71개)는 아래 테이블 목록·이력에 적고 그림·`Schema.sql`은 V71판을 둔다(제출 전 `node scripts/export-schema.mjs`로 다시 생성). 12-19 V71(AU-1, 열 5개 추가·테이블 그대로 66개)은 이력과 `Schema.sql`(V71)에 반영하고 그림은 V70판을 둔다. 12-18 V69·V70(AX-1)을 아래 그림·표·이력과 `Schema.sql`(V70, 테이블 66개)에 반영하고 전체 관계도 `diagrams/erd.png`도 V70으로 다시 만듦(ST-1)), 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료, 12-07 V53~V55(WP-9) `cover_letter_checks`·꼬리 질문 답·고친 소개·자소서 하루 사용 기록, 12-14 V44 학습 루프 표 5개(`learning_days`·`learning_reads`·`concept_prerequisites`·`user_questions`·`self_explanations`)를 그림·테이블 목록에 더해 `Schema.sql`(V67) 테이블 61개와 대조 (ST-1), 12-15 V68(UC-2) `quiz_question_reports`·문항 근거·무효 시각을 `Schema.sql`(V68) 테이블 62개와 대조 (ST-1) · 12-17 전체 관계도 `diagrams/erd.png`(SchemaSpy, 테이블 62개, ST-1)). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
+> **최종본 전체 그림**(`diagrams/erd.png`, 12-22 DOC-1)은 Flyway **V1~V90**과 같은 `Schema.sql`을 적용한 실제 DB(테이블 76개, `flyway_schema_history` 제외)에서 SchemaSpy로 만든 관계도다 (계획했던 MySQL Workbench Reverse Engineer 대신, 마이그레이션이 늘면 명령 한 번으로 다시 만들려고). 표마다 PK·FK와 주요 열만 보이고, 열 전체는 아래 도메인별 다이어그램과 `Schema.sql`을 본다.
 > 다시 만들기: 최신 DB를 띄운 MySQL 컨테이너에서 `docker run --rm --network container:<MySQL 컨테이너> -v <출력 폴더>:/output schemaspy/schemaspy -t mysql -host 127.0.0.1 -port 3306 -db <DB> -u <사용자> -p <비밀번호> -s <DB> -I flyway_schema_history -noimplied -norows -vizjs` → `diagrams/summary/relationships.real.compact.svg`를 PNG로 옮긴다 (Playwright 스크린샷, 12-18 V70판 3270×5811). 빈 MySQL에 `Schema.sql`을 넣어도 같은 그림이 나온다 (`export-schema.mjs`가 빈 DB 재적용을 검증한다).
 
-![ERD 전체 관계도 (V1~V70, 테이블 66개, SchemaSpy)](diagrams/erd.png)
+![ERD 전체 관계도 (V1~V90, 테이블 76개, SchemaSpy)](diagrams/erd.png)
 
 ## 다이어그램
 
-테이블 66개(V70)를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
+테이블 76개(V90)를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
 
 ### 1. 회원·소셜·커뮤니티 (F-01~04, F-17·18, NF-07, NT-1, WP-3)
 
 ```mermaid
 erDiagram
+    users ||--o| user_career_goal : "취업 목표 (CASCADE, V75)"
+    users ||--o| user_onboarding : "첫 안내 기록 (CASCADE, V84)"
     users ||--o{ refresh_tokens : "로그인 유지"
     signup_invites |o--o{ users : "가입 때 쓴 초대 코드 (SET NULL, WP-3)"
     users |o--o{ signup_invites : "만든 관리자 (SET NULL)"
@@ -136,12 +138,38 @@ erDiagram
     concepts {
         bigint id PK
     }
+    user_career_goal {
+        bigint user_id PK,FK
+        varchar job_role
+        varchar company
+        text posting_text
+    }
+    user_onboarding {
+        bigint user_id PK,FK
+        datetime welcome_done_at
+        tinyint has_project
+        json coach_seen
+    }
 ```
 
 ### 2. 분석·개념 카드·학습 루프 (F-05~16, F-19, P-1a, I-1a·b, L-1c, K-2a NCS 능력단위)
 
 ```mermaid
 erDiagram
+    analyses ||--o{ analysis_flow_units : "흐름 단원 (CASCADE, V77)"
+    users |o--o{ analysis_flow_units : "선택 단원을 만든 회원 (SET NULL, V78)"
+    users ||--o{ flow_unit_reads : "따라 읽은 회원 (CASCADE, V77)"
+    analysis_flow_units ||--o{ flow_unit_reads : "따라 읽은 흐름 (CASCADE)"
+    analysis_flow_units |o--o{ quiz_questions : "흐름 확인 문제 (V77)"
+    analysis_flow_units |o--o{ interview_questions : "흐름 면접 질문 (V77)"
+    analysis_flow_units |o--o{ self_explanations : "흐름을 내 말로 설명 (V77)"
+    users ||--o{ analysis_journey : "학습 길 (CASCADE, V73)"
+    analyses ||--o{ analysis_journey : "학습 길을 걷는 분석 (CASCADE)"
+    users ||--o{ analysis_journey_file : "파일을 읽은 회원 (CASCADE, V73)"
+    analyses ||--o{ analysis_journey_file : "읽은 파일의 분석 (CASCADE)"
+    analysis_files ||--o{ analysis_journey_file : "읽은 파일 (CASCADE)"
+    concept_tracks ||--o{ concept_track_items : "트랙 순서 (CASCADE, V74)"
+    concepts ||--o{ concept_track_items : "트랙에 든 카드 (CASCADE)"
     users ||--o{ analyses : "요청"
     users ||--o{ projects : "소유 (CASCADE)"
     projects ||--o{ project_versions : "버전 (CASCADE)"
@@ -251,7 +279,7 @@ erDiagram
         varchar source_subdir "하위 폴더 (V50)"
         varchar stack_summary "감지한 스택 (V50)"
         int unsupported_file_count "지원 밖 파일 수 (V50)"
-        json unsupported_extensions "확장자별 5개 (V50)"
+        json unsupported_extensions "확장자별 5개와 밀려난 언어 (V50)"
         datetime completed_at "DONE 시각 (V51)"
         varchar project_name
         varchar title "100자"
@@ -737,6 +765,47 @@ erDiagram
         datetime started_at "실행기에서 시작한 시각, 멈춘 작업 감시 기준 (V67 UC-1)"
         datetime deleted_at "지우면 글·결과를 비우고 행은 남김 (V56)"
     }
+    analysis_flow_units {
+        bigint id PK
+        bigint analysis_id FK
+        int no
+        varchar method
+        varchar path
+        varchar title
+        varchar one_line
+        json steps
+        tinyint grounded
+        varchar source
+        varchar status
+        bigint created_by FK
+    }
+    flow_unit_reads {
+        bigint user_id PK,FK
+        bigint flow_unit_id PK,FK
+        datetime read_at
+    }
+    analysis_journey {
+        bigint user_id PK,FK
+        bigint analysis_id PK,FK
+        datetime tour_done_at
+    }
+    analysis_journey_file {
+        bigint user_id PK,FK
+        bigint analysis_id FK
+        bigint file_id PK,FK
+        datetime read_at
+    }
+    concept_tracks {
+        varchar track_key PK
+        varchar name
+        varchar description
+        int sort_order
+    }
+    concept_track_items {
+        varchar track_key PK,FK
+        int position PK
+        bigint concept_id FK
+    }
 ```
 
 ### 3. 학습 챌린지·팀 (F-20a~c, F-24·25)
@@ -1021,6 +1090,7 @@ erDiagram
 | V84 | 새 테이블 `user_onboarding` (가입 직후 3질문·말풍선 도움말 기록). 그림·`Schema.sql`은 제출 전 다시 만든다 | FR-1b |
 | V87 | `team_project_participants.github_login`, 새 테이블 `team_file_authors`(팀 프로젝트 핵심 파일의 만든 사람, GitHub 초안·팀 확정). "자세히 공유"는 새 칼럼 없이 `team_members.share_level = 'DETAIL'` | FR-1h |
 | V88 | `interview_answers`에 `source`(TEXT·VOICE, 기본 TEXT)·`claims`·`rubric`·`delivery` JSON. 음성 원본 열은 없다(받아쓴 글만 `answer`에 남는다). 레인 배정 V82였으나 V84·V87이 먼저 머지돼 번호만 바꿈 | FR-1e |
+| V89 | `code_questions.room`(물은 방)·`context` JSON(보던 파일·줄·흐름 단계·문항·개념), 둘 다 NULL 가능 | FR-1c |
 | V90 | 새 테이블 `news_items`(개발 뉴스), `interview_questions.cover_letter_id`(`cover_letter_checks` FK CASCADE)·`cover_letter_sentence_no`, `cover_letter_checks.question_status`·`question_requested_at` (자소서 → 면접 질문) | FR-1f |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |

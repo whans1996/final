@@ -28,7 +28,8 @@ const props = defineProps({
   symbols: { type: Map, default: null },
 })
 
-const emit = defineEmits(['goto-line'])
+// shown-text: 지금 보이는 글 (고친 글 ↔ 원본 보기를 바꾸면 다시 알린다, TR-1 AC7)
+const emit = defineEmits(['goto-line', 'shown-text'])
 
 const store = useAnalysisExplanationsStore()
 const target = computed(() => ({
@@ -48,6 +49,7 @@ const text = computed(() => {
   if (!paragraph.value) return props.fallback
   return showOriginal.value && edited.value ? paragraph.value.aiText : paragraph.value.text
 })
+watch(text, (now) => emit('shown-text', now ?? ''), { immediate: true })
 
 // 용어로 먼저 나누고, 용어가 아닌 조각 안에서 코드 이름을 찾는다 (이름은 문단에서 처음 한 번만)
 const pieces = computed(() => {

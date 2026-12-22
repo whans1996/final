@@ -1,6 +1,6 @@
 -- 왜이코드 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V71
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V90
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -42,6 +42,7 @@ CREATE TABLE `analyses` (
   `indexed_files` int DEFAULT NULL COMMENT '인덱스에 담은 파일 수 (F-26a)',
   `dropped_files` int DEFAULT NULL COMMENT '상한으로 버린 파일 수 (F-26a)',
   `quiz_status` varchar(16) DEFAULT NULL COMMENT 'GENERATING·READY·FAILED, QUIZ 단계 전 NULL (L-1a)',
+  `quiz_fail_reason` varchar(30) DEFAULT NULL,
   `quiz_regenerations` int NOT NULL DEFAULT '0' COMMENT '퀴즈 재생성 요청 수 (L-1a)',
   `base_analysis_id` bigint DEFAULT NULL COMMENT '비교·복사에 쓴 이전 분석 (P-1b)',
   `base_version_id` bigint DEFAULT NULL COMMENT '기준 분석의 버전',
@@ -117,6 +118,7 @@ CREATE TABLE `analysis_files` (
   `digest_prompt_version` varchar(20) DEFAULT NULL COMMENT '쓰는 file_digests 키: prompt_version',
   `digest_model` varchar(60) DEFAULT NULL COMMENT '쓰는 file_digests 키: model',
   `module_key` varchar(500) DEFAULT NULL COMMENT 'analysis_modules.module_key (AX-1)',
+  `explain_source` varchar(10) DEFAULT NULL COMMENT 'FULL_RUN: 전체 실행 EXPLAIN 해설 (UX-8a AC19). 그 밖에는 NULL',
   PRIMARY KEY (`id`),
   KEY `idx_analysis_files_analysis` (`analysis_id`),
   KEY `idx_analysis_files_selected` (`analysis_id`,`selected`),
@@ -124,6 +126,29 @@ CREATE TABLE `analysis_files` (
   KEY `fk_analysis_files_blob` (`content_hash`),
   CONSTRAINT `fk_analysis_files_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_analysis_files_blob` FOREIGN KEY (`content_hash`) REFERENCES `file_blobs` (`hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `analysis_flow_units` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `analysis_id` bigint NOT NULL,
+  `no` int NOT NULL COMMENT '흐름 순서 (1부터, 인증 경로 먼저 → 점수순, AC2)',
+  `method` varchar(10) NOT NULL,
+  `path` varchar(500) NOT NULL,
+  `title` varchar(60) NOT NULL COMMENT '흐름 이름 (실패면 METHOD path, AC5)',
+  `one_line` varchar(200) DEFAULT NULL,
+  `steps` json NOT NULL COMMENT '[{order, layer, fileId, path, symbol, startLine, endLine, sentence, why, grounded}]',
+  `grounded` tinyint(1) NOT NULL,
+  `prompt_version` varchar(20) DEFAULT NULL,
+  `model` varchar(60) DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  `source` varchar(8) NOT NULL DEFAULT 'ROUTE' COMMENT 'ROUTE: 코드가 고른 요청 경로 흐름, CUSTOM: 사용자가 고른 코드 (FR-1d AC46)',
+  `status` varchar(10) NOT NULL DEFAULT 'DONE' COMMENT 'PENDING|DONE|FAILED (선택 단원 생성 상태, FR-1d AC46)',
+  `created_by` bigint DEFAULT NULL COMMENT '선택 단원을 만든 회원 (하루 한도 AC47). ROUTE는 NULL',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_analysis_flow_units_no` (`analysis_id`,`no`),
+  KEY `idx_analysis_flow_units_creator` (`created_by`,`created_at`),
+  CONSTRAINT `fk_analysis_flow_units_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_analysis_flow_units_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `analysis_flows` (
@@ -177,6 +202,30 @@ CREATE TABLE `analysis_interviews` (
   UNIQUE KEY `uk_analysis_interviews_analysis` (`analysis_id`),
   KEY `idx_analysis_interviews_status` (`status`),
   CONSTRAINT `fk_analysis_interviews_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `analysis_journey` (
+  `user_id` bigint NOT NULL,
+  `analysis_id` bigint NOT NULL,
+  `tour_done_at` datetime DEFAULT NULL COMMENT '코드 지도 따라 읽기를 끝낸 시각',
+  PRIMARY KEY (`user_id`,`analysis_id`),
+  KEY `idx_analysis_journey_analysis` (`analysis_id`),
+  CONSTRAINT `fk_analysis_journey_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_analysis_journey_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `analysis_journey_file` (
+  `user_id` bigint NOT NULL,
+  `analysis_id` bigint NOT NULL,
+  `file_id` bigint NOT NULL,
+  `read_at` datetime NOT NULL,
+  PRIMARY KEY (`user_id`,`file_id`),
+  KEY `idx_analysis_journey_file_analysis` (`user_id`,`analysis_id`),
+  KEY `fk_analysis_journey_file_analysis` (`analysis_id`),
+  KEY `fk_analysis_journey_file_file` (`file_id`),
+  CONSTRAINT `fk_analysis_journey_file_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_analysis_journey_file_file` FOREIGN KEY (`file_id`) REFERENCES `analysis_files` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_analysis_journey_file_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `analysis_level_explanations` (
@@ -345,6 +394,8 @@ CREATE TABLE `code_questions` (
   `file_id` bigint DEFAULT NULL COMMENT '질문에 붙인 파일 (AC27). FK 없음: 출처의 path가 정본',
   `start_line` int DEFAULT NULL,
   `end_line` int DEFAULT NULL,
+  `room` varchar(16) DEFAULT NULL COMMENT 'OVERVIEW | MAP | LEARN | TALK (FR-1c)',
+  `context` json DEFAULT NULL COMMENT '서랍 맥락 {room, fileId, startLine, endLine, nodeId, flowUnitId, stepOrder, quizQuestionId, conceptId}',
   `status` varchar(10) NOT NULL COMMENT 'PENDING | DONE | FAILED',
   `found` tinyint(1) NOT NULL DEFAULT '0',
   `answer` text,
@@ -444,6 +495,24 @@ CREATE TABLE `concept_reviews` (
   CONSTRAINT `ck_concept_reviews_rating` CHECK ((`rating` between 1 and 5))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE `concept_track_items` (
+  `track_key` varchar(40) NOT NULL,
+  `position` int NOT NULL COMMENT '트랙 안 읽는 순서 (1부터)',
+  `concept_id` bigint NOT NULL,
+  PRIMARY KEY (`track_key`,`position`),
+  KEY `idx_concept_track_items_concept` (`concept_id`),
+  CONSTRAINT `fk_concept_track_items_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_concept_track_items_track` FOREIGN KEY (`track_key`) REFERENCES `concept_tracks` (`track_key`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `concept_tracks` (
+  `track_key` varchar(40) NOT NULL COMMENT 'URL에 쓰는 키 (소문자·숫자·하이픈)',
+  `name` varchar(100) NOT NULL,
+  `description` varchar(500) NOT NULL,
+  `sort_order` int NOT NULL COMMENT '목록 순서 (tracks.json 배열 순서)',
+  PRIMARY KEY (`track_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `concept_wishes` (
   `user_id` bigint NOT NULL,
   `concept_id` bigint NOT NULL,
@@ -468,6 +537,9 @@ CREATE TABLE `concepts` (
   `body_junior` text,
   `body_senior` text,
   `example_code` text,
+  `diagram` text COMMENT 'Mermaid 그림 원문 (UX-7 AC67)',
+  `practice_note` text COMMENT '실무에서는 (UX-7 AC73)',
+  `interview_note` text COMMENT '면접에서 이렇게 물어요 (UX-7 AC73)',
   `status` enum('DRAFT','PUBLISHED','HIDDEN') NOT NULL DEFAULT 'DRAFT',
   `source` enum('SEED','AI','ADMIN') NOT NULL COMMENT 'SEED 시드 파일, AI 분석 초안(F-08), ADMIN 관리자 작성(F-13)',
   `reference_url` varchar(500) DEFAULT NULL COMMENT '공식 문서 출처 링크',
@@ -496,6 +568,8 @@ CREATE TABLE `cover_letter_checks` (
   `completed_at` datetime(6) DEFAULT NULL,
   `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `started_at` datetime(6) DEFAULT NULL COMMENT '실행기에서 시작한 시각 (UC-1)',
+  `question_status` varchar(10) DEFAULT NULL COMMENT '자소서 면접 질문 만들기 상태 (FR-1f AC67). NULL = 만든 적 없음',
+  `question_requested_at` datetime DEFAULT NULL COMMENT '자소서 면접 질문을 접수한 시각',
   PRIMARY KEY (`id`),
   KEY `idx_clc_user_requested` (`user_id`,`requested_at`),
   KEY `idx_clc_analysis_user` (`analysis_id`,`user_id`,`created_at`),
@@ -587,6 +661,16 @@ CREATE TABLE `flow_requests` (
   CONSTRAINT `fk_flow_requests_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE `flow_unit_reads` (
+  `user_id` bigint NOT NULL,
+  `flow_unit_id` bigint NOT NULL,
+  `read_at` datetime NOT NULL,
+  PRIMARY KEY (`user_id`,`flow_unit_id`),
+  KEY `idx_flow_unit_reads_unit` (`flow_unit_id`),
+  CONSTRAINT `fk_flow_unit_reads_unit` FOREIGN KEY (`flow_unit_id`) REFERENCES `analysis_flow_units` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_flow_unit_reads_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `follows` (
   `follower_id` bigint NOT NULL,
   `following_id` bigint NOT NULL,
@@ -602,11 +686,15 @@ CREATE TABLE `interview_answers` (
   `question_id` bigint NOT NULL,
   `user_id` bigint NOT NULL COMMENT '분석 소유자 (F-28 면접 피드백 하루 한도가 센다)',
   `answer` varchar(2000) NOT NULL,
+  `source` varchar(8) NOT NULL DEFAULT 'TEXT' COMMENT 'TEXT·VOICE (AC60)',
   `status` varchar(16) NOT NULL COMMENT 'PENDING·DONE·FAILED',
   `error_code` varchar(30) DEFAULT NULL,
   `requested_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '피드백을 마지막으로 요청한 시각 (보냄·다시 시도, F-28a 하루 한도)',
   `grade` varchar(10) DEFAULT NULL COMMENT 'GOOD·PARTIAL·WEAK (DONE만)',
   `feedback` json DEFAULT NULL COMMENT '{coveredPoints, missedPoints, conceptErrors[{quote, correction, conceptId}], advice, review[{conceptId, action, planDate}]} (DONE만)',
+  `claims` json DEFAULT NULL COMMENT '[{text, verdict SUPPORTED·NOT_FOUND·CONTRADICTED, fileId, startLine, endLine, reason}] 대조 결과 (AC53~AC55, DONE만)',
+  `rubric` json DEFAULT NULL COMMENT '{evidence, why, tradeoff, delivery, total} 항목 점수 (AC56, DONE만)',
+  `delivery` json DEFAULT NULL COMMENT '{syllablesPerMinute, longPauses, fillers} 브라우저가 잰 전달력 (AC61, VOICE만)',
   `feedback_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
@@ -641,8 +729,16 @@ CREATE TABLE `interview_questions` (
   `archived_at` datetime DEFAULT NULL,
   `follow_ups` json DEFAULT NULL COMMENT '[{question, intent, keyPoints}] 0~3개 (AU-1 AC41)',
   `type` varchar(20) DEFAULT NULL COMMENT 'DESIGN·TROUBLESHOOT·FUNDAMENTAL·IMPROVEMENT (NULL이면 category 매핑, AU-1 AC42)',
+  `flow_unit_id` bigint DEFAULT NULL COMMENT '흐름 면접 질문이면 그 흐름 (UX-8a AC17)',
+  `step_orders` json DEFAULT NULL COMMENT '질문이 다루는 단계 순서 배열 (UX-8a AC17)',
+  `cover_letter_id` bigint DEFAULT NULL COMMENT '자소서 질문이면 그 검증 기록 (FR-1f AC67)',
+  `cover_letter_sentence_no` int DEFAULT NULL COMMENT '질문이 나온 자소서 문장 번호 (FR-1f AC68·AC69)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_interview_questions_generation_no` (`interview_id`,`generation`,`no`),
+  KEY `fk_interview_questions_flow_unit` (`flow_unit_id`),
+  KEY `fk_interview_questions_cover_letter` (`cover_letter_id`),
+  CONSTRAINT `fk_interview_questions_cover_letter` FOREIGN KEY (`cover_letter_id`) REFERENCES `cover_letter_checks` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_interview_questions_flow_unit` FOREIGN KEY (`flow_unit_id`) REFERENCES `analysis_flow_units` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_interview_questions_interview` FOREIGN KEY (`interview_id`) REFERENCES `analysis_interviews` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -699,6 +795,20 @@ CREATE TABLE `ncs_units` (
   `synced_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`code`),
   KEY `idx_ncs_units_sub_class` (`sub_class`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `news_items` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `source` varchar(30) NOT NULL COMMENT '출처 이름 (Hacker News, 우아한형제들 기술블로그 등, data/datasets.json DS-12·DS-13)',
+  `url` varchar(500) NOT NULL COMMENT '원문 주소 (http·https만)',
+  `title` varchar(300) NOT NULL,
+  `excerpt` varchar(200) DEFAULT NULL COMMENT '피드 요약 앞 200자 (태그 제거). Hacker News는 NULL',
+  `published_at` datetime DEFAULT NULL COMMENT '원문 발행 시각 (Asia/Seoul). 피드에 없으면 NULL',
+  `concept_keys` json DEFAULT NULL COMMENT '시드 카드 이름 배열 (NEWS_TAG). NULL = 아직 안 붙임, [] = 맞는 카드 없음',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '수집 시각',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_news_items_url` (`url`),
+  KEY `idx_news_items_published` (`published_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `notification_mutes` (
@@ -836,16 +946,20 @@ CREATE TABLE `quiz_questions` (
   `choices` json NOT NULL COMMENT '선택지 문자열 배열',
   `answer_index` tinyint NOT NULL COMMENT '0부터',
   `explanation` text,
-  `type` enum('MCQ','OX','CODE_BLANK') NOT NULL DEFAULT 'MCQ' COMMENT '문항 유형 (WP-7 G11)',
+  `type` enum('MCQ','OX','CODE_BLANK','PREDICT_NEXT') NOT NULL DEFAULT 'MCQ' COMMENT '문항 유형 (WP-7 G11, UX-8 PREDICT_NEXT)',
   `code` text COMMENT 'CODE_BLANK의 코드 (빈칸 ____ 1개)',
   `hidden_at` datetime DEFAULT NULL COMMENT '분석 주인이 숨긴 시각 (WP-7 I5)',
   `evidence` json DEFAULT NULL COMMENT '근거 {path, quote} (UC-2 Q9)',
   `invalidated_at` datetime DEFAULT NULL COMMENT '신고 인정으로 무효 (UC-2 R1). 무효 문항은 hidden_at도 찍히고 주인이 다시 보이게 할 수 없다',
   `origin` varchar(10) NOT NULL DEFAULT 'PIPELINE' COMMENT 'PIPELINE|EXPANDED (AX-1)',
+  `flow_unit_id` bigint DEFAULT NULL COMMENT '흐름 확인 문항이면 그 흐름 (UX-8a AC6)',
+  `step_order` int DEFAULT NULL COMMENT '틀리면 돌아갈 단계 (UX-8a AC6)',
   PRIMARY KEY (`id`),
   KEY `idx_quiz_questions_quiz` (`quiz_id`),
   KEY `idx_quiz_questions_concept` (`concept_id`),
+  KEY `fk_quiz_questions_flow_unit` (`flow_unit_id`),
   CONSTRAINT `fk_quiz_questions_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_quiz_questions_flow_unit` FOREIGN KEY (`flow_unit_id`) REFERENCES `analysis_flow_units` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_quiz_questions_quiz` FOREIGN KEY (`quiz_id`) REFERENCES `quizzes` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -927,10 +1041,12 @@ CREATE TABLE `self_explanations` (
   `concept_id` bigint DEFAULT NULL,
   `analysis_id` bigint DEFAULT NULL COMMENT '파일 대상일 때 (AX-1)',
   `analysis_file_id` bigint DEFAULT NULL COMMENT '파일 대상일 때 (AX-1)',
+  `flow_unit_id` bigint DEFAULT NULL COMMENT '흐름 대상일 때 (UX-8a)',
   `level` varchar(10) NOT NULL DEFAULT 'JUNIOR' COMMENT '요청 때 회원 수준 (카드 본문·프롬프트 수준)',
   `text` text COMMENT '내 글 (30~1000자). 지우면 NULL',
   `cited_lines` json DEFAULT NULL COMMENT '[{startLine,endLine}] 근거 칩 (AX-1)',
   `status` enum('PENDING','DONE','FAILED') NOT NULL DEFAULT 'PENDING',
+  `passed` tinyint(1) DEFAULT NULL COMMENT '흐름 대상 DONE만: WRONG 0·MISSING 1 이하·CORRECT 2 이상 (코드가 계산, UX-8a AC15)',
   `error_code` varchar(40) DEFAULT NULL,
   `result` json DEFAULT NULL,
   `requested_at` datetime NOT NULL,
@@ -943,9 +1059,11 @@ CREATE TABLE `self_explanations` (
   KEY `idx_self_explanations_status` (`status`),
   KEY `idx_self_explanations_file_user` (`analysis_file_id`,`user_id`,`requested_at`),
   KEY `fk_self_explanations_analysis` (`analysis_id`),
+  KEY `idx_self_explanations_flow_user` (`flow_unit_id`,`user_id`,`requested_at`),
   CONSTRAINT `fk_self_explanations_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_self_explanations_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_self_explanations_file` FOREIGN KEY (`analysis_file_id`) REFERENCES `analysis_files` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_self_explanations_flow_unit` FOREIGN KEY (`flow_unit_id`) REFERENCES `analysis_flow_units` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_self_explanations_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -991,6 +1109,22 @@ CREATE TABLE `team_challenges` (
   CONSTRAINT `fk_team_challenges_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_team_challenges_share` FOREIGN KEY (`team_id`, `analysis_id`) REFERENCES `team_analyses` (`team_id`, `analysis_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `team_file_authors` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `team_project_id` bigint NOT NULL,
+  `path` varchar(500) NOT NULL,
+  `github_login` varchar(39) DEFAULT NULL COMMENT '커밋 작성자 GitHub 아이디 (직접 지정이면 그 팀원의 아이디 또는 NULL)',
+  `user_id` bigint DEFAULT NULL COMMENT '짝지은 팀원 (짝이 없으면 NULL)',
+  `commits` int NOT NULL DEFAULT '0',
+  `fetched_at` datetime DEFAULT NULL COMMENT 'GitHub에서 가져온 시각 (직접 지정이면 NULL)',
+  `confirmed` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  KEY `idx_team_file_authors_project` (`team_project_id`,`path`),
+  KEY `idx_team_file_authors_user` (`user_id`),
+  CONSTRAINT `fk_tfa_project` FOREIGN KEY (`team_project_id`) REFERENCES `team_projects` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tfa_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='FR-1h AC92·AC93 팀 프로젝트 핵심 파일의 만든 사람';
 
 CREATE TABLE `team_members` (
   `team_id` bigint NOT NULL,
@@ -1042,6 +1176,7 @@ CREATE TABLE `team_project_participants` (
   `team_project_id` bigint NOT NULL,
   `user_id` bigint NOT NULL,
   `joined_at` datetime NOT NULL,
+  `github_login` varchar(39) DEFAULT NULL COMMENT 'FR-1h AC98 본인이 입력한 GitHub 아이디',
   PRIMARY KEY (`team_project_id`,`user_id`),
   KEY `idx_team_project_participants_user` (`user_id`),
   CONSTRAINT `fk_tpp_project` FOREIGN KEY (`team_project_id`) REFERENCES `team_projects` (`id`) ON DELETE CASCADE,
@@ -1075,6 +1210,26 @@ CREATE TABLE `teams` (
   UNIQUE KEY `uk_teams_invite_code` (`invite_code`),
   KEY `fk_teams_owner` (`owner_id`),
   CONSTRAINT `fk_teams_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `user_career_goal` (
+  `user_id` bigint NOT NULL,
+  `job_role` varchar(20) NOT NULL COMMENT '채용 직무 (BACKEND·FRONTEND·FULLSTACK·DATA·UNDECIDED)',
+  `company` varchar(100) DEFAULT NULL COMMENT '목표 회사 (선택)',
+  `posting_text` text COMMENT '채용 공고 본문 (5,000자 이하, 본인만 본다)',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`user_id`),
+  CONSTRAINT `fk_user_career_goal_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `user_onboarding` (
+  `user_id` bigint NOT NULL,
+  `welcome_done_at` datetime DEFAULT NULL COMMENT '3질문을 마치거나 건너뛴 시각 (AC19, 다시 묻지 않는다)',
+  `has_project` tinyint(1) DEFAULT NULL COMMENT '3질문 ② 내 프로젝트가 있나 (모름이면 NULL)',
+  `coach_seen` json DEFAULT NULL COMMENT '본 말풍선 key 배열 (AC21·AC22, "도움말 다시 보기"는 빈 배열로, AC23)',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`user_id`),
+  CONSTRAINT `fk_user_onboarding_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `user_questions` (

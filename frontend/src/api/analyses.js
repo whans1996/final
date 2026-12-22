@@ -124,7 +124,8 @@ export function fetchAnalysisFiles(id, { selected = true } = {}) {
  * 파일 하나 (content 포함). 그 분석의 파일이 아니면 404 ANALYSIS_001.
  * whyThisWay(왜 이렇게 썼나)·commonMisconception(흔한 오해)은 근거가 없거나 V21 이전 분석이면 null (F-27b AC5).
  * 선별 밖 파일도 연다 (F-28b AC2). selected·explainStatus는 목록과 같다.
- * @returns {Promise<{ id: number, path: string, layer: string, role: string|null, summary: string|null, whyThisWay: string|null, commonMisconception: string|null, content: string, selected: boolean, explainStatus: string|null }>}
+ * unverifiedNames는 설명(모든 수준)의 백틱 이름 중 코드에 없는 것 (TR-1 AC7).
+ * @returns {Promise<{ id: number, path: string, layer: string, role: string|null, summary: string|null, whyThisWay: string|null, commonMisconception: string|null, content: string, selected: boolean, explainStatus: string|null, unverifiedNames: string[] }>}
  */
 export function fetchAnalysisFile(id, fileId) {
   return http.get(`/analyses/${id}/files/${fileId}`).then((res) => res.data)
@@ -567,7 +568,7 @@ function shareHeaders(id) {
 /**
  * 선정 파일에서 규칙으로 찾은 고쳐 볼 곳 (최대 3개, 중요한 규칙 먼저). 로그인 필요, 볼 수 없는 분석이면 404 ANALYSIS_404.
  * 비밀값 규칙(HARDCODED_SECRET)은 값 없이 줄 번호만 준다.
- * @returns {Promise<{ tasks: Array<{ rule: 'HARDCODED_SECRET'|'EMPTY_CATCH'|'FIELD_INJECTION'|'SYSTEM_OUT'|'CONSOLE_LOG'|'SELECT_STAR',
+ * @returns {Promise<{ tasks: Array<{ rule: 'HARDCODED_SECRET'|'MYBATIS_RAW_PARAM'|'EMPTY_CATCH'|'TRANSACTIONAL_SELF_CALL'|'FIELD_INJECTION'|'TEST_WITHOUT_ASSERT'|'SYSTEM_OUT'|'CONSOLE_LOG'|'SELECT_STAR',
  *   title: string, why: string, fixHint: string, fileId: number, path: string, startLine: number, endLine: number }> }>}
  */
 export function fetchPracticeTasks(id, { signal } = {}) {
