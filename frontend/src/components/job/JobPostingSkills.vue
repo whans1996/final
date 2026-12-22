@@ -18,7 +18,10 @@ const route = useRoute()
 const analysisId = computed(() => route.params.id)
 const gapCount = computed(() => props.skills.filter((s) => s.gap).length)
 
-/** 지금 방에 머문 채 서랍 카드를 연다 (FR-1 0.2절 ?drawer=card&card=) */
+/**
+ * 지금 방에 머문 채 서랍 카드를 연다 (FR-1 0.2절 ?drawer=card&card=). useRoomDrawer().openCard와 같은 주소를 링크로 만든다:
+ * conversation을 남겨 두어 서랍의 묻기 탭으로 돌아가면 보던 대화가 이어진다 (openCard도 남긴다).
+ */
 function cardLink(conceptId) {
   return { query: { ...route.query, drawer: 'card', card: String(conceptId) } }
 }

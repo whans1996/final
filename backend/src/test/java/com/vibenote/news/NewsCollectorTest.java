@@ -35,7 +35,7 @@ class NewsCollectorTest extends IntegrationTestBase {
             new NewsProperties.Feed("죽은 블로그", "https://down.test/feed");
     static final NewsProperties PROPS =
             new NewsProperties(
-                    "https://hn.test", 30, List.of(DOWN, BLOG), 10, Duration.ofSeconds(5), 20);
+                    "https://hn.test", 30, List.of(DOWN, BLOG), 10, Duration.ofSeconds(5), 20, 3);
 
     @Autowired LlmClient llm;
     @Autowired PromptTemplates templates;
@@ -54,17 +54,21 @@ class NewsCollectorTest extends IntegrationTestBase {
     }
 
     NewsCollector collector(LlmClient client) {
+        return collector(client, PROPS);
+    }
+
+    NewsCollector collector(LlmClient client, NewsProperties props) {
         LlmClient recording =
                 request -> {
                     llmRequests.add(request);
                     return client.complete(request);
                 };
         return new NewsCollector(
-                new HackerNewsClient(builder, PROPS, NewsFeedReaderTest.CLOCK, false),
-                new NewsFeedReader(builder, PROPS, NewsFeedReaderTest.CLOCK, false),
-                new NewsTagger(recording, templates, conceptQueryService, newsMapper, PROPS),
+                new HackerNewsClient(builder, props, NewsFeedReaderTest.CLOCK, false),
+                new NewsFeedReader(builder, props, NewsFeedReaderTest.CLOCK, false),
+                new NewsTagger(recording, templates, conceptQueryService, newsMapper, props),
                 newsMapper,
-                PROPS);
+                props);
     }
 
     void expectSources() {
@@ -146,6 +150,30 @@ class NewsCollectorTest extends IntegrationTestBase {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM news_items", Integer.class))
                 .isEqualTo(4);
         assertThat(llmRequests).isEmpty();
+    }
+
+    @Test
+    void AC74_한_묶음이_꽉_차면_상한_횟수까지_더_붙이고_남은_글은_다음_수집으로_넘긴다() {
+        expectSources();
+        NewsProperties small =
+                new NewsProperties(
+                        "https://hn.test",
+                        30,
+                        List.of(DOWN, BLOG),
+                        10,
+                        Duration.ofSeconds(5),
+                        1,
+                        2);
+
+        assertThat(collector(llm, small).collect()).isEqualTo(4);
+
+        // 묶음 1개씩 2번까지만 부르고 나머지 2개는 다음 수집 때 붙인다
+        assertThat(llmRequests).hasSize(2);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM news_items WHERE concept_keys IS NULL",
+                                Integer.class))
+                .isEqualTo(2);
     }
 
     @Test

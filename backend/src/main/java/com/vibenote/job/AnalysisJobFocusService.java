@@ -4,11 +4,8 @@ import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.concept.AnalysisConceptItem;
 import com.vibenote.analysis.concept.AnalysisConceptService;
 import com.vibenote.analysis.flow.unit.FlowUnitService;
-import com.vibenote.analysis.flow.unit.FlowUnitStep;
-import com.vibenote.analysis.flow.unit.dto.FlowUnitListResponse;
 import com.vibenote.job.career.CareerReadinessService;
-import com.vibenote.job.career.dto.CareerKeywordResponse;
-import com.vibenote.job.career.dto.PostingMatchResponse;
+import com.vibenote.job.career.PostingKeyword;
 import com.vibenote.job.domain.ConceptUnitLink;
 import com.vibenote.job.dto.JobFocusConceptResponse;
 import com.vibenote.job.dto.JobFocusFileResponse;
@@ -27,7 +24,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -89,13 +85,14 @@ public class AnalysisJobFocusService {
         // 볼 수 없는 분석이면 여기서 ANALYSIS_404 (공고 유무를 드러내기 전에)
         List<AnalysisConceptItem> items =
                 analysisConceptService.getConcepts(viewer, analysisId).items();
-        PostingMatchResponse posting =
-                me.map(u -> careerReadinessService.get(u.getId()).posting()).orElse(null);
-        boolean hasPosting = posting != null && posting.hasPosting();
+        // 공고 키워드만 가볍게 읽는다 (트랙·읽음 상태 계산 없이, FR-1f 리뷰)
+        Optional<List<PostingKeyword>> posting =
+                me.flatMap(u -> careerReadinessService.postingKeywords(u.getId()));
+        boolean hasPosting = posting.isPresent();
         List<JobFocusSkillResponse> skills =
-                posting == null || posting.keywords().isEmpty()
+                posting.isEmpty() || posting.get().isEmpty()
                         ? List.of()
-                        : skills(viewer, analysisId, posting.keywords(), items);
+                        : skills(viewer, analysisId, posting.get(), items);
         if (role == null) {
             return new JobFocusResponse(null, List.of(), List.of(), List.of(), hasPosting, skills);
         }
@@ -189,7 +186,7 @@ public class AnalysisJobFocusService {
     private List<JobFocusSkillResponse> skills(
             AnalysisViewer viewer,
             long analysisId,
-            List<CareerKeywordResponse> keywords,
+            List<PostingKeyword> keywords,
             List<AnalysisConceptItem> items) {
         Map<Long, List<JobFocusSkillResponse.Evidence>> evidenceByConcept = new HashMap<>();
         for (AnalysisConceptItem item : items) {
@@ -210,7 +207,7 @@ public class AnalysisJobFocusService {
         Set<Long> learned = learningQueryService.learnedConceptIds(viewer.userId());
 
         List<JobFocusSkillResponse> skills = new ArrayList<>();
-        for (CareerKeywordResponse k : keywords) {
+        for (PostingKeyword k : keywords) {
             List<JobFocusSkillResponse.Evidence> evidence =
                     evidenceByConcept.getOrDefault(k.conceptId(), List.of());
             Set<Long> fileIds =
@@ -253,18 +250,10 @@ public class AnalysisJobFocusService {
         return skills;
     }
 
-    /** 다 만든 흐름 단원(번호순)마다 단계가 지나는 파일과 보는 회원의 설명 통과 여부. */
+    /** 다 만든 흐름 단원(번호순)마다 단계가 지나는 파일과 보는 회원의 설명 통과 여부 (단원별 상세를 다시 읽지 않고 한 번에). */
     private List<UnitFiles> unitFiles(AnalysisViewer viewer, long analysisId) {
-        List<UnitFiles> out = new ArrayList<>();
-        for (FlowUnitListResponse.Unit unit : flowUnitService.list(viewer, analysisId).units()) {
-            if (!"DONE".equals(unit.status())) continue;
-            Set<Long> fileIds =
-                    flowUnitService.detail(viewer, analysisId, unit.id()).steps().stream()
-                            .map(FlowUnitStep::fileId)
-                            .filter(Objects::nonNull)
-                            .collect(Collectors.toSet());
-            out.add(new UnitFiles(unit.id(), unit.title(), unit.progress().explained(), fileIds));
-        }
-        return out;
+        return flowUnitService.doneUnitFiles(viewer, analysisId).stream()
+                .map(u -> new UnitFiles(u.id(), u.title(), u.explained(), u.fileIds()))
+                .toList();
     }
 }

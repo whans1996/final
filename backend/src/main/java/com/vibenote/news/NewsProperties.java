@@ -14,7 +14,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param feeds 기술블로그 RSS·Atom 피드
  * @param perFeed 피드마다 가져올 최신 글 수
  * @param timeout 연결·응답 대기 상한
- * @param tagBatch 한 번 수집에서 NEWS_TAG로 개념을 붙일 제목 수 (호출 1회)
+ * @param tagBatch NEWS_TAG 호출 한 번에 개념을 붙일 제목 수
+ * @param tagRounds 한 번 수집에서 NEWS_TAG를 부르는 최대 횟수. 남은 글이 한 묶음보다 적으면 그만 부른다 (첫 수집·글이 많이 들어온 때 오래된 글이
+ *     계속 비어 있지 않게, FR-1f 리뷰)
  */
 @ConfigurationProperties("app.news")
 public record NewsProperties(
@@ -23,7 +25,8 @@ public record NewsProperties(
         @DefaultValue List<Feed> feeds,
         @DefaultValue("10") int perFeed,
         @DefaultValue("5s") Duration timeout,
-        @DefaultValue("20") int tagBatch) {
+        @DefaultValue("20") int tagBatch,
+        @DefaultValue("3") int tagRounds) {
 
     /** 출처 이름. */
     public static final String HACKER_NEWS = "Hacker News";

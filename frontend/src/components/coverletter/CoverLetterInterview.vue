@@ -6,14 +6,14 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchCoverLetter, requestCoverLetterQuestions } from '@/api/coverLetters'
-import { errorMessage } from '@/api/http'
+import { errorCode, errorMessage } from '@/api/http'
 import { fetchInterview } from '@/api/interviews'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EvidenceMark from '@/components/common/EvidenceMark.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePolling } from '@/composables/usePolling'
 import { codeLink, fileLinesLabel, roomLink } from '@/utils/codeLink'
-import { consistencyDef } from '@/utils/coverLetterConsistency'
+import ConsistencyMark from '@/components/coverletter/ConsistencyMark.vue'
 import { labelDef } from '@/utils/coverLetterLabels'
 
 const POLL_INTERVAL_MS = 3000
@@ -106,10 +106,33 @@ async function request() {
     status.value = accepted.questionStatus
     watchPending(POLL_INTERVAL_MS)
   } catch (error) {
+    // 다른 탭에서 먼저 요청했으면 409: 지금 상태를 다시 읽어 진행을 이어 보인다 (FR-1f 리뷰)
+    if (errorCode(error) === 'COVER_LETTER_409' && (await resyncStatus())) return
     requestError.value = errorMessage(error)
   } finally {
     requesting.value = false
   }
+}
+
+/** @returns {Promise<boolean>} 만드는 중이거나 이미 끝나 이어 보일 수 있으면 true */
+async function resyncStatus() {
+  try {
+    const result = await fetchCoverLetter(props.check.id)
+    const next = result.questionStatus ?? null
+    if (next === 'PENDING') {
+      status.value = next
+      watchPending(POLL_INTERVAL_MS)
+      return true
+    }
+    if (next === 'DONE') {
+      status.value = next
+      loadQuestions()
+      return true
+    }
+  } catch {
+    // 다시 읽기도 실패하면 처음 에러를 보인다
+  }
+  return false
 }
 
 onMounted(() => {
@@ -155,7 +178,11 @@ function evidenceTitle(e) {
       </template>
       <template v-else-if="status === 'DONE'">
         <p class="m-0 text-sm" role="status" data-state="done">
-          말하기 방에 “자소서” 표시가 붙은 질문 {{ questions.length }}개를 넣었어요.
+          {{
+            answersLoading
+              ? '말하기 방에 “자소서” 표시가 붙은 질문을 넣었어요.'
+              : `말하기 방에 “자소서” 표시가 붙은 질문 ${questions.length}개를 넣었어요.`
+          }}
         </p>
         <BaseButton :to="talkLink" variant="secondary" size="sm" data-action="open-talk">
           말하기 방에서 답하기
@@ -183,26 +210,31 @@ function evidenceTitle(e) {
       </p>
     </div>
 
-    <div v-if="rows.length > 0" class="overflow-x-auto">
-      <table class="w-full min-w-[40rem] border-collapse text-sm" data-role="three-way">
+    <!-- 640px 미만은 문장마다 세 칸을 위아래로 쌓고(칸 이름을 글자로), 그 이상만 표로 놓는다 (FR-1f 리뷰, 가로 스크롤 없이) -->
+    <div v-if="rows.length > 0" class="sm:overflow-x-auto">
+      <table
+        class="block w-full text-sm sm:table sm:min-w-[40rem] sm:border-collapse"
+        data-role="three-way"
+      >
         <caption class="sr-only">
           자소서 문장, 그 문장의 코드 근거, 그 문장으로 만든 면접 질문에 내가 한 답
         </caption>
-        <thead>
+        <thead class="hidden sm:table-header-group">
           <tr class="border-b border-border text-left">
             <th scope="col" class="w-2/5 py-2 pe-3 font-semibold">자소서 문장</th>
             <th scope="col" class="w-1/5 py-2 pe-3 font-semibold">코드 근거</th>
             <th scope="col" class="py-2 font-semibold">내 면접 답변</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody class="block sm:table-row-group">
           <tr
             v-for="s in rows"
             :key="s.no"
-            class="border-b border-border align-top"
+            class="flex flex-col gap-2 border-b border-border py-3 align-top sm:table-row sm:py-0"
             :data-row-sentence="s.no"
           >
-            <td class="py-2 pe-3">
+            <td class="block sm:table-cell sm:py-2 sm:pe-3">
+              <span class="block text-xs text-text-muted sm:hidden">자소서 문장</span>
               <p class="m-0 wrap-anywhere">
                 <span class="me-1 font-num text-text-muted">{{ s.no }}</span>{{ s.text ?? s.claim }}
               </p>
@@ -212,7 +244,8 @@ function evidenceTitle(e) {
                 :label="labelDef(s.label).label"
               />
             </td>
-            <td class="py-2 pe-3" data-cell="evidence">
+            <td class="block sm:table-cell sm:py-2 sm:pe-3" data-cell="evidence">
+              <span class="block text-xs text-text-muted sm:hidden">코드 근거</span>
               <ul v-if="s.evidence?.length" class="m-0 flex list-none flex-col gap-1 p-0">
                 <li v-for="(e, index) in s.evidence" :key="index">
                   <RouterLink
@@ -226,7 +259,8 @@ function evidenceTitle(e) {
               </ul>
               <span v-else class="text-text-muted">근거 없음</span>
             </td>
-            <td class="py-2" data-cell="answers">
+            <td class="block sm:table-cell sm:py-2" data-cell="answers">
+              <span class="block text-xs text-text-muted sm:hidden">내 면접 답변</span>
               <p v-if="status !== 'DONE'" class="m-0 text-text-muted" data-state="no-question">
                 질문을 만들면 여기에 내 답이 이어져요.
               </p>
@@ -273,12 +307,7 @@ function evidenceTitle(e) {
                       <span v-else-if="latestAnswer(q).rubric" class="font-num" data-role="total"
                         >{{ latestAnswer(q).rubric.total }}/100점</span
                       >
-                      <EvidenceMark
-                        v-if="consistencyDef(latestAnswer(q).rubric?.consistency)"
-                        :kind="consistencyDef(latestAnswer(q).rubric.consistency).kind"
-                        :label="consistencyDef(latestAnswer(q).rubric.consistency).label"
-                        :data-consistency="latestAnswer(q).rubric.consistency"
-                      />
+                      <ConsistencyMark :value="latestAnswer(q).rubric?.consistency ?? null" />
                     </p>
                   </template>
                   <p v-else class="m-0 text-text-muted" data-state="unanswered">

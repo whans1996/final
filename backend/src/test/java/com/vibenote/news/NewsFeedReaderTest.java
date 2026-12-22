@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.io.ByteArrayInputStream;
+import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -13,6 +16,8 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -31,7 +36,7 @@ class NewsFeedReaderTest {
 
     static NewsProperties props(int perFeed) {
         return new NewsProperties(
-                "https://hn.test", 30, List.of(FEED), perFeed, Duration.ofSeconds(5), 20);
+                "https://hn.test", 30, List.of(FEED), perFeed, Duration.ofSeconds(5), 20, 3);
     }
 
     static final String RSS =
@@ -133,6 +138,42 @@ class NewsFeedReaderTest {
 
         assertThat(item.excerpt()).hasSize(200);
         assertThat(item.publishedAt()).isEqualTo(LocalDateTime.of(2026, 12, 22, 12, 0));
+    }
+
+    @Test
+    void AC74_리다이렉트는_같은_호스트로만_따라가고_다른_호스트면_NewsFetchException이다() {
+        HttpHeaders sameHost = new HttpHeaders();
+        sameHost.setLocation(URI.create("/feed/"));
+        server.expect(requestTo("https://blog.test/feed"))
+                .andRespond(withStatus(HttpStatus.MOVED_PERMANENTLY).headers(sameHost));
+        server.expect(requestTo("https://blog.test/feed/"))
+                .andRespond(withSuccess(RSS, MediaType.APPLICATION_XML));
+
+        assertThat(reader.read(FEED)).isNotEmpty();
+
+        server.reset();
+        HttpHeaders otherHost = new HttpHeaders();
+        otherHost.setLocation(URI.create("http://169.254.169.254/latest"));
+        server.expect(requestTo("https://blog.test/feed"))
+                .andRespond(withStatus(HttpStatus.FOUND).headers(otherHost));
+        assertThatThrownBy(() -> reader.read(FEED))
+                .isInstanceOf(NewsFetchException.class)
+                .hasMessage("REDIRECT_OTHER_HOST");
+        assertThatThrownBy(
+                        () ->
+                                NewsHttp.redirectTarget(
+                                        URI.create("https://blog.test/feed"),
+                                        URI.create("https://blog.test/feed"),
+                                        "file:///etc/passwd"))
+                .isInstanceOf(NewsFetchException.class);
+    }
+
+    @Test
+    void AC74_본문이_상한보다_크면_NewsFetchException이다() {
+        byte[] big = new byte[NewsHttp.MAX_BYTES + 1];
+        assertThatThrownBy(() -> NewsHttp.readCapped(new ByteArrayInputStream(big)))
+                .isInstanceOf(NewsFetchException.class)
+                .hasMessage("TOO_LARGE");
     }
 
     @Test

@@ -44,6 +44,26 @@ public class CareerReadinessService {
         this.learningQueryService = learningQueryService;
     }
 
+    /**
+     * 목표 공고에서 찾은 키워드만 돌려준다 (FR-1f AC70). 트랙·근거·읽음 상태를 계산하지 않아 지도 방을 열 때마다 불러도 가볍다. 목표나 공고 글이 없으면 비어
+     * 있다.
+     */
+    @Transactional(readOnly = true)
+    public Optional<List<PostingKeyword>> postingKeywords(long userId) {
+        Optional<CareerGoal> found = careerGoalService.find(userId);
+        if (found.isEmpty() || found.get().postingText() == null) {
+            return Optional.empty();
+        }
+        Map<String, Long> published = new LinkedHashMap<>();
+        for (ConceptNameRow row : mapper.findPublishedConceptNames()) {
+            published.put(row.name(), row.id());
+        }
+        return Optional.of(
+                PostingKeywords.extract(found.get().postingText(), published).stream()
+                        .map(m -> new PostingKeyword(m.keyword(), m.conceptId(), m.name()))
+                        .toList());
+    }
+
     @Transactional(readOnly = true)
     public CareerReadinessResponse get(long userId) {
         User me = userService.getActiveMember(userId);

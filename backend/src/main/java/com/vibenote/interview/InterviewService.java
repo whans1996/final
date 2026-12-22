@@ -268,6 +268,8 @@ public class InterviewService {
         if (questions.isEmpty()) {
             return;
         }
+        // FR-1f 리뷰: 자소서 질문 붙이기와 번호·면접 행이 겹치지 않게 분석 행을 먼저 잠근다
+        mapper.lockAnalysis(analysisId);
         long interviewId =
                 mapper.findByAnalysis(analysisId)
                         .map(AnalysisInterview::getId)
@@ -306,6 +308,8 @@ public class InterviewService {
     }
 
     private long interviewIdOrCreate(long analysisId) {
+        // 흐름 질문 붙이기·묶음 만들기와 번호·면접 행이 겹치지 않게 분석 행을 먼저 잠근다 (FR-1f 리뷰)
+        mapper.lockAnalysis(analysisId);
         return mapper.findByAnalysis(analysisId)
                 .map(AnalysisInterview::getId)
                 .orElseGet(

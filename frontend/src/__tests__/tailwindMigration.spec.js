@@ -171,6 +171,12 @@ const sources = import.meta.glob(
     '../components/coverletter/CoverLetterSentence.vue',
     '../components/coverletter/CoverLetterStrengths.vue',
     '../components/coverletter/CoverLetterTab.vue',
+    // FR-1f 자소서 ↔ 면접·공고 스킬 대조·개발 뉴스 (SC-45)
+    '../components/coverletter/ConsistencyMark.vue',
+    '../components/coverletter/CoverLetterInterview.vue',
+    '../components/job/JobPostingSkills.vue',
+    '../components/news/NewsRow.vue',
+    '../views/news/NewsView.vue',
     '../components/interview/EvidenceLinks.vue',
     '../components/interview/InterviewAnswerBox.vue',
     '../components/interview/InterviewAnswerHistory.vue',
@@ -269,8 +275,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h·NU-3·AX-1·UX-4·UX-7·FR-1a 대상 218개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(218)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h·NU-3·AX-1·UX-4·UX-7·FR-1a·FR-1f 대상 223개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(223)
   })
 
   for (const [path, source] of Object.entries(sources)) {

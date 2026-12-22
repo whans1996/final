@@ -7,7 +7,7 @@ import { roomLink } from '@/utils/codeLink'
 // 합계가 40점 밑이면 막힌 답이라 "이 흐름 다시 배우기"(배우기 방 그 단원)·"복습에 넣기"(질문의 관련 카드)를 보인다.
 import { computed, ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import EvidenceMark from '@/components/common/EvidenceMark.vue'
+import ConsistencyMark from '@/components/coverletter/ConsistencyMark.vue'
 import EvidenceLinks from '@/components/interview/EvidenceLinks.vue'
 import { consistencyDef } from '@/utils/coverLetterConsistency'
 import { bulkAddReviewPlans } from '@/api/reviewPlans'
@@ -128,7 +128,7 @@ const score = (value) => (Number.isInteger(value) ? String(value) : value.toFixe
         :data-consistency="rubric.consistency"
       >
         <span class="text-text-muted">자소서와 견주면</span>
-        <EvidenceMark :kind="consistency.kind" :label="consistency.label" />
+        <ConsistencyMark :value="rubric.consistency" />
       </p>
     </div>
 

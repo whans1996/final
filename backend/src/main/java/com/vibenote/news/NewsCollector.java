@@ -66,7 +66,15 @@ public class NewsCollector {
         for (FetchedNews news : fetched) {
             added += newsMapper.insertIgnore(news);
         }
-        int tagged = tagger.tagUntagged();
+        // 한 묶음이 꽉 찼으면 남은 글이 있을 수 있어 상한까지 더 붙인다 (실패하면 0이라 멈춘다)
+        int tagged = 0;
+        for (int round = 0; round < props.tagRounds(); round++) {
+            int n = tagger.tagUntagged();
+            tagged += n;
+            if (n < props.tagBatch()) {
+                break;
+            }
+        }
         log.info("뉴스 수집: 읽음 {} · 새 글 {} · 개념 붙임 {}", fetched.size(), added, tagged);
         return added;
     }

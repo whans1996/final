@@ -96,13 +96,16 @@ public class NewsTagger {
         return items.size();
     }
 
-    /** {@code 1. 제목} 줄 목록. 제목 안의 구분자 흉내는 바꾼다. */
+    /** {@code 1. 제목} 줄 목록. 제목 안의 구분자 흉내는 바꾸고 줄바꿈은 공백으로 편다. */
     static String titlesBlock(List<NewsItem> items) {
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < items.size(); i++) {
             out.append(i + 1)
                     .append(". ")
-                    .append(ExplainPrompts.escapeDelimiters(items.get(i).title()))
+                    // 줄바꿈으로 번호 줄을 흉내 내지 못하게 한 줄로 편다
+                    .append(
+                            ExplainPrompts.escapeDelimiters(
+                                    items.get(i).title().replaceAll("\\s+", " ").strip()))
                     .append('\n');
         }
         return out.toString().strip();

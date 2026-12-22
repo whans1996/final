@@ -201,6 +201,8 @@ describe('CoverLetterInterview 자소서 ↔ 코드 ↔ 면접 (FR-1f AC67·AC69
     vi.mocked(coverLettersApi.requestCoverLetterQuestions).mockRejectedValue(
       apiError('이미 이 자소서로 면접 질문을 만들었거나 만드는 중입니다.'),
     )
+    // 다시 읽어도 만드는 중이 아니면 처음 메시지를 그대로 보인다
+    vi.mocked(coverLettersApi.fetchCoverLetter).mockResolvedValue(checkWith())
 
     const wrapper = await mountSection(checkWith())
     await wrapper.get('[data-action="request-questions"]').trigger('click')
@@ -210,6 +212,22 @@ describe('CoverLetterInterview 자소서 ↔ 코드 ↔ 면접 (FR-1f AC67·AC69
       '이미 이 자소서로 면접 질문을 만들었거나 만드는 중입니다.',
     )
     expect(wrapper.find('[data-action="request-questions"]').exists()).toBe(true)
+  })
+
+  it('AC67 다른 탭에서 먼저 요청해 409를 받으면 상태를 다시 읽어 만드는 중을 이어 보인다', async () => {
+    vi.mocked(coverLettersApi.requestCoverLetterQuestions).mockRejectedValue(
+      apiError('이미 이 자소서로 면접 질문을 만들었거나 만드는 중입니다.'),
+    )
+    vi.mocked(coverLettersApi.fetchCoverLetter).mockResolvedValue(
+      checkWith({ questionStatus: 'PENDING' }),
+    )
+
+    const wrapper = await mountSection(checkWith())
+    await wrapper.get('[data-action="request-questions"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-error="questions"]').exists()).toBe(false)
+    expect(wrapper.get('[data-state="pending"]').text()).toContain('만드는 중이에요')
   })
 
   it('AC67 코드로 확인할 문장이 하나도 없으면 버튼과 표 대신 안내만 보인다', async () => {

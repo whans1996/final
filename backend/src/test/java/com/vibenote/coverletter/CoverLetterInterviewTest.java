@@ -348,6 +348,36 @@ class CoverLetterInterviewTest extends CoverLetterTestSupport {
     }
 
     @Test
+    void AC67_면접_묶음을_다시_만드는_중이어도_자소서_질문에는_답할_수_있고_묶음_질문은_409() throws Exception {
+        long userId = createUser("q7");
+        long analysisId = analysis(userId, "DONE");
+        long checkId = checkWithQuestions(userId, analysisId, true);
+        long coverQuestion = questionIds(checkId).get(0);
+        long interviewId = interviewId(analysisId);
+        jdbc.update(PLAIN_QUESTION, interviewId);
+        long plainQuestion =
+                jdbc.queryForObject(
+                        "SELECT id FROM interview_questions WHERE interview_id = ? AND generation ="
+                                + " 1",
+                        Long.class,
+                        interviewId);
+        jdbc.update("UPDATE analysis_interviews SET status = 'PENDING' WHERE id = ?", interviewId);
+
+        submitAnswer(userId, coverQuestion).andExpect(status().isAccepted());
+        submitAnswer(userId, plainQuestion)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INTERVIEW_001"));
+    }
+
+    private ResultActions submitAnswer(long userId, long questionId) throws Exception {
+        return mockMvc.perform(
+                post("/api/interview-questions/" + questionId + "/answers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"answer\":\"등록 API는 컨트롤러가 요청을 받고 서비스가 트랜잭션 안에서 저장하도록 나눴습니다.\"}")
+                        .header("Authorization", bearer(userId)));
+    }
+
+    @Test
     void AC68_자소서_질문의_답을_대조할_때_자소서_문장을_넣고_같은_이야기인지를_남긴다() throws Exception {
         long userId = createUser("q6");
         long analysisId = analysis(userId, "DONE");

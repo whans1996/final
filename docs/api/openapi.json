@@ -1688,6 +1688,24 @@
         },
         "type" : "object"
       },
+      "Card" : {
+        "description" : "추천 개념 카드",
+        "properties" : {
+          "id" : {
+            "description" : "카드 ID",
+            "example" : 35,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "카드 이름",
+            "example" : "스프링 부트 자동 구성",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
+        "type" : "object"
+      },
       "CareerCardResponse" : {
         "description" : "직무 트랙 카드",
         "properties" : {
@@ -3228,6 +3246,25 @@
         },
         "type" : "object"
       },
+      "CoverLetterQuestionsAcceptedResponse" : {
+        "description" : "자소서 면접 질문 만들기 접수",
+        "properties" : {
+          "id" : {
+            "description" : "검증 ID",
+            "example" : 31,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "questionStatus" : {
+            "description" : "질문 만들기 상태 (접수 직후 PENDING)",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "example" : "PENDING",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "questionStatus" ],
+        "type" : "object"
+      },
       "CoverLetterRequest" : {
         "description" : "자소서 검증 요청",
         "properties" : {
@@ -3331,6 +3368,12 @@
               "type" : "string"
             },
             "type" : "array"
+          },
+          "questionStatus" : {
+            "description" : "이 자소서로 면접 질문 만들기 상태 (FR-1f AC67). 만든 적 없으면 null, FAILED면 다시 요청할 수 있다. DONE이면 그 분석의 면접 목록에 coverLetterId가 이 검증인 질문이 있다",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "example" : "DONE",
+            "type" : [ "string", "null" ]
           },
           "questions" : {
             "description" : "예상 면접 질문 3~5개 (L2)",
@@ -3617,25 +3660,33 @@
         "type" : "object"
       },
       "Evidence" : {
-        "description" : "요약 근거 줄 범위 (실존하는 것만)",
+        "description" : "코드 근거 자리",
         "properties" : {
           "endLine" : {
-            "example" : 31,
+            "description" : "끝 줄. startLine이 null이면 null",
+            "example" : 30,
             "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "fileId" : {
+            "description" : "파일 ID",
+            "example" : 41,
+            "format" : "int64",
             "type" : "integer"
+          },
+          "path" : {
+            "description" : "파일 경로",
+            "example" : "src/main/java/com/example/TodoService.java",
+            "type" : "string"
           },
           "startLine" : {
-            "example" : 18,
+            "description" : "첫 줄. 줄 범위가 파일 안일 때만",
+            "example" : 12,
             "format" : "int32",
-            "type" : "integer"
-          },
-          "symbol" : {
-            "description" : "그 범위 안의 이름",
-            "example" : "create",
-            "type" : [ "string", "null" ]
+            "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "endLine", "startLine" ],
+        "required" : [ "fileId", "path" ],
         "type" : "object"
       },
       "EvidenceResponse" : {
@@ -4759,6 +4810,24 @@
         "required" : [ "description", "no", "title" ],
         "type" : "object"
       },
+      "FlowUnit" : {
+        "description" : "추천 흐름 단원",
+        "properties" : {
+          "id" : {
+            "description" : "흐름 단원 ID",
+            "example" : 41,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "title" : {
+            "description" : "흐름 이름",
+            "example" : "로그인",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "title" ],
+        "type" : "object"
+      },
       "FlowUnitCheckQuestion" : {
         "description" : "확인 문항 (정답 없이)",
         "properties" : {
@@ -5769,6 +5838,12 @@
       "InterviewAnswerRubric" : {
         "description" : "답변 항목 점수 (0~5)와 100점 환산 합계",
         "properties" : {
+          "consistency" : {
+            "description" : "자소서 문장과 답이 같은 이야기인지 (FR-1f AC68): SAME 같은 이야기·PARTIAL 일부·DIFFERENT 다름. 자소서 질문의 답이 아니거나 판단하지 못했으면 null",
+            "enum" : [ "SAME", "PARTIAL", "DIFFERENT" ],
+            "example" : "PARTIAL",
+            "type" : [ "string", "null" ]
+          },
           "delivery" : {
             "description" : "전달력 0~5. 글 답이면 null",
             "example" : 4,
@@ -6091,6 +6166,18 @@
             },
             "type" : "array"
           },
+          "coverLetterId" : {
+            "description" : "자소서에서 만든 질문이면 그 자소서 검증 ID (FR-1f AC67). 아니면 null",
+            "example" : 31,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "coverLetterSentenceNo" : {
+            "description" : "자소서 질문이 나온 문장 번호 (1부터, FR-1f AC69). 아니면 null",
+            "example" : 2,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "evidence" : {
             "description" : "근거 코드 (1~3개)",
             "items" : {
@@ -6412,6 +6499,11 @@
             },
             "type" : "array"
           },
+          "hasPosting" : {
+            "description" : "보는 회원이 목표 공고 본문을 넣었는지 (FR-1f AC70). 비회원은 false",
+            "example" : true,
+            "type" : "boolean"
+          },
           "job" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/JobRefResponse"
@@ -6419,6 +6511,13 @@
               "type" : "null"
             } ],
             "description" : "본 직무. job 파라미터도 희망 직무도 없으면 null"
+          },
+          "skills" : {
+            "description" : "공고 요구 스킬 대조 (공고에 처음 나온 순서, FR-1f AC70). 공고가 없거나 찾은 키워드가 없으면 빈 배열",
+            "items" : {
+              "$ref" : "#/components/schemas/JobFocusSkillResponse"
+            },
+            "type" : "array"
           },
           "units" : {
             "description" : "능력단위 (개념 수 내림차순 → 코드 순)",
@@ -6428,7 +6527,71 @@
             "type" : "array"
           }
         },
-        "required" : [ "concepts", "files", "units" ],
+        "required" : [ "concepts", "files", "hasPosting", "skills", "units" ],
+        "type" : "object"
+      },
+      "JobFocusSkillResponse" : {
+        "description" : "공고 요구 스킬 하나의 코드 근거·이해도·빈칸 추천",
+        "properties" : {
+          "cards" : {
+            "description" : "빈칸이면 볼 개념 카드 (빈칸이 아니면 빈 배열)",
+            "items" : {
+              "$ref" : "#/components/schemas/Card"
+            },
+            "type" : "array"
+          },
+          "conceptId" : {
+            "description" : "대표 카드 ID",
+            "example" : 35,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "evidence" : {
+            "description" : "이 분석 코드에서 그 개념이 쓰인 자리 (없으면 빈 배열)",
+            "items" : {
+              "$ref" : "#/components/schemas/Evidence"
+            },
+            "type" : "array"
+          },
+          "explained" : {
+            "description" : "근거 파일을 지나는 흐름 단원을 내 말로 설명해 통과했는지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "flowUnits" : {
+            "description" : "빈칸이면 배울 흐름 단원: 근거 파일을 지나고 아직 설명 통과하지 않은 단원, 번호순 최대 3개 (없으면 빈 배열)",
+            "items" : {
+              "$ref" : "#/components/schemas/FlowUnit"
+            },
+            "type" : "array"
+          },
+          "gap" : {
+            "description" : "빈칸인지 = 코드 근거가 없거나 아직 이해하지 못함",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "keyword" : {
+            "description" : "공고에서 찾은 말",
+            "example" : "Spring Boot",
+            "type" : "string"
+          },
+          "learned" : {
+            "description" : "그 카드가 학습함(퀴즈 정답·복습 완료)인지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "name" : {
+            "description" : "대표 카드 이름",
+            "example" : "스프링 부트 자동 구성",
+            "type" : "string"
+          },
+          "understood" : {
+            "description" : "이해했는지 = explained 또는 learned",
+            "example" : false,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "cards", "conceptId", "evidence", "explained", "flowUnits", "gap", "keyword", "learned", "name", "understood" ],
         "type" : "object"
       },
       "JobFocusUnitResponse" : {
@@ -8533,6 +8696,84 @@
           }
         },
         "required" : [ "category", "conceptId", "name" ],
+        "type" : "object"
+      },
+      "NewsConceptResponse" : {
+        "description" : "뉴스에 연결된 개념 카드",
+        "properties" : {
+          "analysisId" : {
+            "description" : "이 개념이 나온 내 최근 완료 분석 ID (그 분석 방에서 서랍 카드로 연다). 내 분석에 없으면 null",
+            "example" : 12,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "description" : "카드 ID",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "mine" : {
+            "description" : "내 분석에 나온 개념인지",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "name" : {
+            "description" : "개념 이름",
+            "example" : "JWT 인증",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "mine", "name" ],
+        "type" : "object"
+      },
+      "NewsItemResponse" : {
+        "description" : "개발 뉴스 한 건 (제목·원문 링크·발췌만, 본문 없음)",
+        "properties" : {
+          "concepts" : {
+            "description" : "연결된 공개 개념 카드 (0~3개)",
+            "items" : {
+              "$ref" : "#/components/schemas/NewsConceptResponse"
+            },
+            "type" : "array"
+          },
+          "excerpt" : {
+            "description" : "피드 요약 앞 200자. 없으면 null",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "example" : 31,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "publishedAt" : {
+            "description" : "원문 발행 시각. 피드에 없으면 null",
+            "example" : "2026-12-21T09:00:00+09:00",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "related" : {
+            "description" : "내 분석 개념과 겹치는 글인지 (겹치면 목록 위쪽)",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "source" : {
+            "description" : "출처 이름 (Hacker News·기업 기술블로그)",
+            "example" : "우아한형제들 기술블로그",
+            "type" : "string"
+          },
+          "title" : {
+            "description" : "제목",
+            "example" : "Spring Boot 4로 올린 이야기",
+            "type" : "string"
+          },
+          "url" : {
+            "description" : "원문 주소 (새 창으로 연다)",
+            "example" : "https://techblog.woowahan.com/12345/",
+            "type" : "string"
+          }
+        },
+        "required" : [ "concepts", "id", "related", "source", "title", "url" ],
         "type" : "object"
       },
       "Next" : {
@@ -15699,7 +15940,7 @@
     "/api/admin/quiz-reports" : {
       "get" : {
         "description" : "그 상태의 신고가 있는 문항을 문항마다 한 행으로 묶어 최근 신고 순으로 준다.",
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "parameters" : [ {
           "description" : "신고 상태",
           "in" : "query",
@@ -16984,7 +17225,7 @@
     "/api/analyses/{id}/conversations" : {
       "get" : {
         "description" : "그 분석에서 내가 한 대화만 마지막 질문 최신순으로 준다. 제목은 첫 질문, turns는 답을 받은 턴 수. 답을 받은 턴이 없는 대화는 빠진다 (WP-15 AC13).",
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "parameters" : [ {
           "description" : "비밀 링크 토큰 (WP-1 P11)",
           "in" : "header",
@@ -19324,7 +19565,7 @@
     },
     "/api/analyses/{id}/job-focus" : {
       "get" : {
-        "description" : "분석 개념 카드(GET /concepts와 같은 범위) 중 카드의 NCS 능력단위가 직무 능력단위(세분류 + 환승역) 안인 개념, 그 파일, 능력단위를 준다. job이 없으면 보는 회원의 희망 직무로 보고, 비회원이거나 희망 직무가 없으면 빈 목록이다. 규칙 기반이며 LLM을 부르지 않는다 (WP-8).",
+        "description" : "분석 개념 카드(GET /concepts와 같은 범위) 중 카드의 NCS 능력단위가 직무 능력단위(세분류 + 환승역) 안인 개념, 그 파일, 능력단위를 준다. job이 없으면 보는 회원의 희망 직무로 보고, 비회원이거나 희망 직무가 없으면 빈 목록이다. 규칙 기반이며 LLM을 부르지 않는다 (WP-8). FR-1f: 보는 회원이 목표 공고를 넣었으면(hasPosting) 공고 요구 스킬마다 이 분석의 코드 근거(파일·줄)·내 이해도(설명 통과·학습함)를 주고, 빈칸이면 개념 카드와 흐름 단원을 추천한다(skills). 공고와 이해도는 보는 회원 것이다.",
         "operationId" : "getFocus",
         "parameters" : [ {
           "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
@@ -21815,7 +22056,7 @@
     "/api/challenges" : {
       "get" : {
         "description" : "상태(오늘 기준, 기본 진행 중)로 거른다. 진행 중은 종료일 오름차순, 예정은 시작일 오름차순, 종료는 종료일 내림차순이고 모두 다음 기준 id 역순이다. 비로그인도 쓸 수 있고, 로그인했으면 항목마다 참여 여부(joined)를 채운다.",
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "parameters" : [ {
           "description" : "상태 (없으면 ONGOING). 오늘(Asia/Seoul)과 기간으로 계산한다",
           "example" : "ONGOING",
@@ -22117,7 +22358,7 @@
     "/api/concepts" : {
       "get" : {
         "description" : "공개(PUBLISHED) 카드를 키워드(이름·요약 부분 일치)·카테고리·난이도로 거르고 인기순(찜 수→평점) 또는 최신순으로 페이지 조회한다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "parameters" : [ {
           "description" : "이름·요약 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시)",
           "example" : "jwt",
@@ -23418,6 +23659,75 @@
         "tags" : [ "분석" ]
       }
     },
+    "/api/cover-letters/{id}/interview-questions" : {
+      "post" : {
+        "description" : "코드 근거 확인을 끝낸 내 자소서(CHECK·DONE)의 강조 문장(확인됨 → 일부 → 못 찾음 순, 코드와 무관한 문장 제외 최대 3개)에서 면접 질문 3개를 만들어 그 분석의 면접 목록에 붙인다. 바로 202를 주고 백그라운드에서 처리하며 GET /api/cover-letters/{id}의 questionStatus로 확인한다. 만든 질문은 GET /api/analyses/{id}/interview에 coverLetterId·coverLetterSentenceNo와 함께 나오고, 면접 질문 다시 만들기가 보관하지 않는다. 검증 하나에 한 번만 만든다 (FAILED면 다시 요청). 요청 본문은 없다.",
+        "operationId" : "requestCoverLetterInterviewQuestions",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoverLetterQuestionsAcceptedResponse"
+                }
+              }
+            },
+            "description" : "접수됨 (questionStatus PENDING)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 검증, 다른 회원의 검증 (COVER_LETTER_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "DONE인 자소서 확인(CHECK)이 아님, 코드와 관련된 문장이 없음, 이미 만들었거나 만드는 중 (COVER_LETTER_409, 이유는 message)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "LLM 비상 스위치·서비스 하루 상한 (LLM_001)"
+          }
+        },
+        "summary" : "자소서로 면접 질문 만들기",
+        "tags" : [ "분석" ]
+      }
+    },
     "/api/cover-letters/{id}/original" : {
       "delete" : {
         "description" : "저장한 원문만 지운다. 라벨·근거·주장 요약은 남는다. 원문이 이미 없어도 204.",
@@ -23944,7 +24254,7 @@
     "/api/jobs" : {
       "get" : {
         "description" : "희망 직무로 고를 수 있는 6개 직무(NCS 세분류)를 고정 순서로 준다. 본선 능력단위 수, 환승역 수, 고용24 채용 검색 링크가 있다 (WP-8). 로그인하지 않아도 된다.",
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "responses" : {
           "200" : {
             "content" : {
@@ -24018,7 +24328,7 @@
     "/api/ncs-units" : {
       "get" : {
         "description" : "공공데이터포털 NCS(한국산업인력공단)의 개발 6종 세분류 능력단위를 코드 순(세분류별로 모임)으로 조회한다. 항목마다 연결된 공개 카드 수가 있다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "parameters" : [ {
           "description" : "세분류로 거르기 (없으면 전체)",
           "example" : "응용SW엔지니어링",
@@ -24088,6 +24398,60 @@
         "security" : [ ],
         "summary" : "NCS 능력단위 상세",
         "tags" : [ "개념 카드" ]
+      }
+    },
+    "/api/news" : {
+      "get" : {
+        "description" : "3시간마다 모은 Hacker News·기업 기술블로그 글의 제목·원문 링크·발췌(200자)를 준다. 최신 100개 안에서 내 분석 개념과 겹치는 글(related=true)이 위, 그 안에서는 최신순. 글마다 연결된 공개 개념 카드가 있다 (FR-1f AC75). 본문은 저장하지 않고 원문으로 보낸다.",
+        "operationId" : "list_15",
+        "parameters" : [ {
+          "description" : "가져올 글 수 (1~50, 기본 20)",
+          "example" : 20,
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/NewsItemResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공 (모은 글이 없으면 빈 배열)"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "limit이 1~50 밖 (COMMON_400, details.limit)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          }
+        },
+        "summary" : "개발 뉴스 목록",
+        "tags" : [ "뉴스" ]
       }
     },
     "/api/notifications" : {
@@ -30297,6 +30661,9 @@
   }, {
     "description" : "회원가입, 로그인, 토큰 재발급, 로그아웃, 비밀번호 변경",
     "name" : "인증"
+  }, {
+    "description" : "개발 뉴스 (Hacker News·기업 기술블로그 제목·링크) 와 개념 카드 연결 (FR-1f)",
+    "name" : "뉴스"
   }, {
     "description" : "팀 생성, 초대 코드 가입, 멤버 관리 (F-20a), 분석 공유·팀 이해도 (F-20b), 팀 목표 (F-20c), 팀 프로젝트·담당 폴더·레이어별 이해도 (T-1a)",
     "name" : "팀"

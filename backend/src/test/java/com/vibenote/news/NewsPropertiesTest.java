@@ -48,5 +48,6 @@ class NewsPropertiesTest extends IntegrationTestBase {
         assertThat(props.hackerNewsTop()).isEqualTo(30);
         assertThat(props.perFeed()).isEqualTo(10);
         assertThat(props.tagBatch()).isEqualTo(20);
+        assertThat(props.tagRounds()).isEqualTo(3);
     }
 }

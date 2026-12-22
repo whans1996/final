@@ -29,7 +29,8 @@ class HackerNewsClientTest {
                         base.feeds(),
                         base.perFeed(),
                         base.timeout(),
-                        base.tagBatch()),
+                        base.tagBatch(),
+                        base.tagRounds()),
                 NewsFeedReaderTest.CLOCK,
                 false);
     }

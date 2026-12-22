@@ -147,6 +147,10 @@
         </foreach>
     </insert>
 
+    <select id="lockAnalysis" resultType="java.lang.Long">
+        SELECT id FROM analyses WHERE id = #{analysisId} FOR UPDATE
+    </select>
+
     <select id="nextFlowNo" resultType="int">
         SELECT COALESCE(MAX(no), 0) + 1 FROM interview_questions WHERE interview_id = #{interviewId} AND generation = 0
     </select>
