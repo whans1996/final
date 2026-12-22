@@ -136,6 +136,9 @@ const sources = import.meta.glob(
     '../components/analysis/room/SideDrawer.vue',
     '../components/analysis/room/DrawerConceptCard.vue',
     '../components/analysis/room/FactBadge.vue',
+    // FR-1d AC50 개념 그림·AC52 작은 지도 (#591)
+    '../components/analysis/room/ConceptPicto.vue',
+    '../components/analysis/flow/FlowMiniMap.vue',
     '../components/analysis/AnalysisProgressPanel.vue',
     '../views/AnalysisListView.vue',
     '../views/AnalysisRequestView.vue',
@@ -280,8 +283,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h·NU-3·AX-1·UX-4·UX-7·FR-1a·FR-1b·FR-1f 대상 227개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(227)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h·NU-3·AX-1·UX-4·UX-7·FR-1a·FR-1b·FR-1d·FR-1f 대상 229개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(229)
   })
 
   for (const [path, source] of Object.entries(sources)) {
