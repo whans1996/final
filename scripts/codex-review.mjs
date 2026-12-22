@@ -36,7 +36,7 @@
 //   ERROR    1  gh 실패, 또는 Codex가 마지막 요청 뒤 환경·계정 설정 안내만 남김,
 //               또는 같은 head에서 재시도 뒤에도 리뷰가 실패·정체함 (사람이 Codex 상태를 확인)
 //               (환경을 만들거나 계정을 연결한 뒤 --request로 다시 실행하면 요청을 새로 단다)
-// 첫 줄 끝에는 "(재리뷰 n회)"를 붙인다 (Stop hook codex-loop.mjs가 상한 5회를 판단한다).
+// 첫 줄 끝에는 "(재리뷰 n회)"를 붙인다 (Stop hook codex-loop.mjs가 상한 5회를 판단한다. 이슈 PR은 상한 없음).
 
 import { spawnSync } from 'node:child_process';
 import { NON_INTERACTIVE_GIT_ENV, git } from './lib/common.mjs';

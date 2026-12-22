@@ -165,7 +165,7 @@ tasks.register('seedExampleTest', Test) {
     inputs.property('seedCard', providers.environmentVariable('SEED_CARD').orElse(''))
 }
 
-// 사람이 키를 넣고 수동으로만 실행한다: ./gradlew liveTest (GMS 크레딧·Gemini 무료 한도를 쓴다)
+// 사람이 키를 넣고 수동으로만 실행한다: ./gradlew liveTest (OpenAI 사용량 결제·GMS 크레딧·Gemini 결제 키를 쓴다)
 tasks.register('liveTest', Test) {
     description = '실제 LLM 연결 확인 (@Tag("live")). 키·서버가 없으면 건너뛴다.'
     group = 'verification'

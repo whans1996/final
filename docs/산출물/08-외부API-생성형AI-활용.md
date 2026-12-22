@@ -87,6 +87,7 @@ llm:
       module: ${OPENAI_MODULE_MODEL:gpt-4.1}
       route: ${OPENAI_ROUTE_MODEL:gpt-4.1}
       "[concept_expand]": ${OPENAI_CONCEPT_EXPAND_MODEL:gpt-4.1}
+      "[flow_unit]": ${OPENAI_FLOW_UNIT_MODEL:gpt-4.1}   # UX-8a: 분석당 1회
     timeout: 60s
     client: ${OPENAI_CLIENT:spring-ai}
   gms:                                  # provider=gms면 주 공급자(키 필수), provider=openai면 키가 있을 때만 폴백
@@ -421,7 +422,7 @@ K-3e 시드 재검토·재판정 실측 (2026-12-04 집 PC, 결정로그 12-04):
 |---|---|---|---|
 | GitHub 저장소 아카이브 | 공개 저장소 기본 브랜치 코드 수집 (F-05b) | `GET https://api.github.com/repos/{owner}/{repo}/zipball` → `codeload.github.com`으로 302 → ZIP | 첫 요청은 설정의 API 주소 + 검증한 owner·repo로만 조립(사용자 입력 주소로 요청하지 않음), 리다이렉트는 같은 스킴·포트의 허용 호스트(`api.github.com`·`codeload.github.com`·`gitlab.com`)만 3회까지, 30MB·60초 상한, ZIP 시그니처 확인. 선택적 `GITHUB_TOKEN`(비인증 60회/시 → 5,000회/시)은 api 호스트 요청에만 붙인다 |
 | GitLab 저장소 아카이브 | 공개 저장소 기본 브랜치 코드 수집 (F-05b) | `GET https://gitlab.com/api/v4/projects/{URL 인코딩한 경로}/repository/archive.zip` | 동일 (토큰 없음) |
-| OpenAI Chat Completions | 생성형 AI (12-14부터 주 공급자, O-1c) | REST(JSON), `POST https://api.openai.com/v1/chat/completions` (구조화 출력 `json_schema` strict, Spring AI `OpenAiChatModel` 또는 `RestClient`). 모델 `gpt-4.1-mini`, AX-1의 `module`·`route`·`concept_expand`만 `gpt-4.1` | 키는 환경변수 `OPENAI_API_KEY`·`Authorization: Bearer` 헤더, 사용량 결제(월 한도를 공급자 콘솔에 건다), 하루 토큰 예산·429 백오프(AX-1), 실패 시 GMS(키 있을 때) → Ollama 폴백 |
+| OpenAI Chat Completions | 생성형 AI (12-14부터 주 공급자, O-1c) | REST(JSON), `POST https://api.openai.com/v1/chat/completions` (구조화 출력 `json_schema` strict, Spring AI `OpenAiChatModel` 또는 `RestClient`). 모델 `gpt-4.1-mini`, `module`·`route`·`concept_expand`(AX-1)와 `flow_unit`(UX-8a)만 `gpt-4.1` | 키는 환경변수 `OPENAI_API_KEY`·`Authorization: Bearer` 헤더, 사용량 결제(월 한도를 공급자 콘솔에 건다), 하루 토큰 예산·429 백오프(AX-1), 실패 시 GMS(키 있을 때) → Ollama 폴백 |
 | OpenAI Audio Transcriptions | 면접 음성 답 받아쓰기 (FR-1e) | REST(multipart), `POST https://api.openai.com/v1/audio/transcriptions` (`file`, 모델 `gpt-4o-mini-transcribe`·`SPEECH_MODEL`, `language=ko`, `response_format=json`). webm·ogg·mp4·m4a, 3분·10MB 이하 | `OPENAI_API_KEY`·`Authorization: Bearer` 헤더(키가 없으면 받아쓰기를 끈다), 음성은 디스크에 쓰지 않고 응답 뒤 버린다(녹음 전 동의·고지), 회원당 하루 20회(`ai-limits.speech`, 공급자 실패는 세지 않음), `llm_usage_logs` stage `transcription`, mock 프로필은 fixture 글 |
 | SSAFY GMS (OpenAI 호환) | 생성형 AI (11-25~12-14 주 공급자, F-27. 이후 폴백) | REST(JSON), `POST https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions` (구조화 출력 `json_schema` strict) | 키는 환경변수 `GMS_API_KEY`·`Authorization: Bearer` 헤더, 팀 키 크레딧 총량제(`/gmsapi/key-info`), 사용량 기록, 실패 시 Ollama(간이 모드) 폴백 |
 | Gemini API | 생성형 AI (평가 비교용) | REST(JSON), `POST /v1beta/models/{model}:generateContent` | 키는 환경변수·`x-goog-api-key` 헤더, 사용량 기록, 폴백 없음 |
