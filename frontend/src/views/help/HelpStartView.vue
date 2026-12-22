@@ -1,14 +1,15 @@
 <script setup>
 // UX-7 AC79 도움말 문서 "처음 시작하기". 공개 화면이고 API를 부르지 않는다.
-// 문구는 코드와 대조해 쓴다: 학습 길 4단계는 components/analysis/JourneyBar.vue(읽기 → 정리하기 → 풀어 보기 → 말해 보기),
+// 문구는 코드와 대조해 쓴다: 학습 길 4단계는 utils/journeyNext.js JOURNEY_STEPS(읽기 → 정리하기 → 풀어 보기 → 말해 보기),
 // 분석 요청은 /analyses/new(AnalysisRequestView), 다음 할 일은 대시보드 "이어서 하기" 카드(ContinueCard)와
-// 분석 결과 머리 바(ResultHeaderBar) 한 곳에 있다 (AX-1 AC43).
+// 분석 결과 여정 막대(components/analysis/room/JourneyRail.vue: 방 네 개 아래 "다음 할 일", 640px 이상 왼쪽·미만 위쪽) 한 곳에 있다
+// (FR-1a AC4, #582. 예전 학습 길 4단계 막대 JourneyBar는 여정 막대로 바뀌어 지웠다).
 import BackLink from '@/components/common/BackLink.vue'
 import MoreText from '@/components/common/MoreText.vue'
 import { JOURNEY_STEPS } from '@/utils/journeyNext'
 import { TAGLINE } from '@/utils/tagline'
 
-// 단계 이름은 학습 길 막대와 같은 상수를 쓰고 여기서는 설명만 붙인다
+// 단계 이름은 "다음 할 일"을 고르는 상수(JOURNEY_STEPS)를 쓰고 여기서는 설명만 붙인다
 const STEP_BODY = {
   read: '코드 지도에서 파일이 어떻게 이어지는지 보고, 파일 해설을 내 수준에 맞춰 읽어요.',
   organize: '해설에 나온 개념을 개념 카드로 다시 보고, 내 말로 짧게 정리해요.',
@@ -53,7 +54,8 @@ const TEXT = 'm-0 text-base leading-relaxed'
       <section aria-labelledby="start-path" :class="SECTION">
         <h2 id="start-path" class="m-0 text-xl">학습 길 4단계</h2>
         <p :class="TEXT">
-          분석 하나마다 아래 순서로 공부해요. 분석 결과 위 막대에 지금 단계가 보여요.
+          분석 하나마다 아래 순서로 공부해요. 분석 결과 화면 여정 막대의 "다음 할 일"이 지금
+          단계에서 할 일을 알려 줘요.
         </p>
         <ol class="m-0 flex list-none flex-col gap-3 ps-0" data-role="journey-steps">
           <li
@@ -93,11 +95,12 @@ const TEXT = 'm-0 text-base leading-relaxed'
         <h2 id="start-now" class="m-0 text-xl">"지금 할 일"은 어디 있나요?</h2>
         <ul class="m-0 flex flex-col gap-2 text-base leading-relaxed">
           <li>
-            <RouterLink to="/dashboard">대시보드</RouterLink> 맨 위 "이어서 하기" 카드의 주 버튼이
-            지금 할 일이에요.
+            <RouterLink to="/dashboard">대시보드</RouterLink>의 "이어서 하기" 카드 주 버튼이 지금 할
+            일이에요.
           </li>
           <li>
-            분석 결과 화면에서는 맨 위 한 줄 바 오른쪽의 "다음 할 일" 버튼 하나만 누르면 돼요.
+            분석 결과 화면에서는 여정 막대(한눈에 → 지도 → 배우기 → 말하기, 넓은 화면은 왼쪽·좁은
+            화면은 위)의 "다음 할 일" 하나만 누르면 돼요.
           </li>
         </ul>
         <p :class="TEXT">
