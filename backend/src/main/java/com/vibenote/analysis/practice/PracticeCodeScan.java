@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -45,9 +46,16 @@ final class PracticeCodeScan {
     /** {@code <mapper namespace=…>}만. 설정 파일의 {@code <mappers>}는 매퍼가 아니다. */
     private static final Pattern XML_MAPPER = Pattern.compile("<mapper\\s[^>]{0,500}?namespace");
 
-    private static final Pattern XML_PROPERTY =
-            Pattern.compile(
-                    "<property\\s[^>]{0,300}?name\\s{0,5}=\\s{0,5}[\"']([^\"']{1,100})[\"']");
+    /** 조각({@code <sql>})·포함({@code <include>})·포함할 때 넘기는 값({@code <property>}) 태그. */
+    private static final Pattern XML_FRAGMENT_TAG =
+            Pattern.compile("<(/?)(sql|include|property)(?=[\\s/>])([^>]{0,1000})>");
+
+    private static final Pattern XML_NAME =
+            Pattern.compile("\\s(?:id|refid|name)\\s{0,5}=\\s{0,5}[\"']([^\"']{1,300})[\"']");
+
+    /** 이만큼 거슬러 올라가도 넘긴 값인지 모르면 잡지 않는다. */
+    private static final int MAX_INCLUDE_WALK = 50;
+
     private static final Pattern RAW_PARAM =
             Pattern.compile("\\$\\{\\s{0,20}([^${}\\s]{1,200})\\s{0,20}\\}");
     private static final Set<String> SQL_ANNOTATIONS =
@@ -89,8 +97,7 @@ final class PracticeCodeScan {
                     "delete");
 
     private static final Pattern JS_TEST = Pattern.compile("(?<![\\w$.])(?:it|test)\\s{0,5}\\(");
-    private static final Pattern JS_CALL =
-            Pattern.compile("(?<![\\w$.])([A-Za-z_$][\\w$]*)\\s{0,5}\\(");
+    private static final Pattern JS_NAME = Pattern.compile("(?<![\\w$.])[A-Za-z_$][\\w$]*");
     private static final Pattern JS_CHECK =
             Pattern.compile(
                     "(?i)expect|assert|verify|should|check|ensure|equal|(?:get|find)(?:All)?By|(?<![\\w$.])(?:cy|t)\\s{0,5}\\.");
@@ -99,30 +106,107 @@ final class PracticeCodeScan {
             Pattern.compile(
                     "(?:function\\s+([A-Za-z_$][\\w$]*)\\s*\\(|(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*(?:async\\s*)?(?:\\(|function|[A-Za-z_$][\\w$]*\\s*=>))");
 
+    /** 화살표 함수의 식 하나를 이보다 길게 읽지 않는다. */
+    private static final int MAX_JS_EXPRESSION = 2_000;
+
     private PracticeCodeScan() {}
 
     // ── MyBatis ${} ──
 
-    /** 매퍼 XML 문장의 {@code ${}}. 주석과 같은 파일의 {@code <property name>}으로 채우는 고정 값은 뺀다. */
+    /**
+     * 매퍼 XML 문장의 {@code ${}}. 주석과, 그 SQL 조각을 부르는 {@code <include>}가 {@code <property>}로 넘긴 값은 뺀다.
+     */
     static List<Integer> rawParamsInXml(String content) {
         if (tooLong(content) || !content.contains("${") || !XML_MAPPER.matcher(content).find()) {
             return List.of();
         }
         String code = blankXmlComments(content);
-        Set<String> fixed = new HashSet<>();
-        Matcher p = XML_PROPERTY.matcher(code);
-        while (p.find()) {
-            fixed.add(p.group(1));
-        }
+        Fragments fragments = new Fragments(code);
         LineIndex index = new LineIndex(code);
         Set<Integer> lines = new TreeSet<>();
         Matcher m = RAW_PARAM.matcher(code);
         while (m.find()) {
-            if (!fixed.contains(m.group(1))) {
+            if (!fragments.passes(m.group(1), m.start())) {
                 lines.add(index.lineAt(m.start()));
             }
         }
         return List.copyOf(lines);
+    }
+
+    /** 같은 파일의 SQL 조각과, 조각을 부르며 넘긴 값. 넘긴 값은 그 조각과 조각이 다시 부른 조각에서만 듣는다. */
+    private static final class Fragments {
+        /** {시작 위치 → (끝 위치, 조각 이름)}. */
+        private final TreeMap<Integer, Region> regions = new TreeMap<>();
+
+        /** 조각 이름 → 부르며 넘긴 값 이름. */
+        private final Map<String, Set<String>> passed = new HashMap<>();
+
+        /** 조각 이름 → 이 조각을 부르는 조각. */
+        private final Map<String, Set<String>> includedBy = new HashMap<>();
+
+        private record Region(int end, String id) {}
+
+        Fragments(String code) {
+            Matcher m = XML_FRAGMENT_TAG.matcher(code);
+            int sqlStart = -1;
+            String sql = null;
+            String include = null;
+            while (m.find()) {
+                boolean close = !m.group(1).isEmpty();
+                String name = close ? null : name(m.group(3));
+                switch (m.group(2)) {
+                    case "sql" -> {
+                        if (close && sql != null) {
+                            regions.put(sqlStart, new Region(m.start(), sql));
+                        }
+                        sql = name;
+                        sqlStart = m.end();
+                    }
+                    case "include" -> {
+                        include = m.group(3).endsWith("/") ? null : name;
+                        if (name != null && sql != null) {
+                            includedBy.computeIfAbsent(name, k -> new HashSet<>()).add(sql);
+                        }
+                    }
+                    default -> {
+                        if (include != null && name != null) {
+                            passed.computeIfAbsent(include, k -> new HashSet<>()).add(name);
+                        }
+                    }
+                }
+            }
+        }
+
+        /** {@code id}·{@code refid}·{@code name} 값. {@code refid}의 네임스페이스는 뗀다. */
+        private static String name(String attributes) {
+            Matcher m = XML_NAME.matcher(attributes);
+            return m.find() ? m.group(1).substring(m.group(1).lastIndexOf('.') + 1) : null;
+        }
+
+        /** 이 자리의 {@code ${name}}이 부르는 쪽에서 넘긴 값인가. */
+        boolean passes(String name, int at) {
+            Map.Entry<Integer, Region> in = regions.floorEntry(at);
+            if (in == null || at >= in.getValue().end()) {
+                return false;
+            }
+            Set<String> seen = new HashSet<>(Set.of(in.getValue().id()));
+            Deque<String> todo = new ArrayDeque<>(seen);
+            while (!todo.isEmpty()) {
+                String id = todo.pop();
+                if (passed.getOrDefault(id, Set.of()).contains(name)) {
+                    return true;
+                }
+                for (String by : includedBy.getOrDefault(id, Set.of())) {
+                    if (seen.size() >= MAX_INCLUDE_WALK) {
+                        return true;
+                    }
+                    if (seen.add(by)) {
+                        todo.push(by);
+                    }
+                }
+            }
+            return false;
+        }
     }
 
     /** {@code @Select} 등 애너테이션 SQL 문자열의 {@code ${}}. */
@@ -375,35 +459,188 @@ final class PracticeCodeScan {
             from = end;
         }
         outside.append(code, from, code.length());
-        Set<String> helpers = new HashSet<>();
-        if (JS_CHECK.matcher(outside).find()) {
-            Matcher f = JS_LOCAL_FUNCTION.matcher(outside);
-            while (f.find()) {
-                helpers.add(f.group(1) != null ? f.group(1) : f.group(2));
-            }
-        }
+        Set<String> helpers = jsCheckingHelpers(outside.toString());
         LineIndex index = new LineIndex(code);
         Set<Integer> lines = new TreeSet<>();
         for (int[] t : tests) {
             String body = code.substring(t[0], t[1]);
-            if (!JS_CHECK.matcher(body).find() && !callsAny(body, helpers)) {
+            if (!JS_CHECK.matcher(body).find() && !names(body, helpers)) {
                 lines.add(index.lineAt(t[0]));
             }
         }
         return List.copyOf(lines);
     }
 
-    private static boolean callsAny(String body, Set<String> helpers) {
+    private static boolean names(String body, Set<String> helpers) {
         if (helpers.isEmpty()) {
             return false;
         }
-        Matcher call = JS_CALL.matcher(body);
-        while (call.find()) {
-            if (helpers.contains(call.group(1))) {
+        Matcher name = JS_NAME.matcher(body);
+        while (name.find()) {
+            if (helpers.contains(name.group())) {
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * 테스트 밖 함수 가운데 확인하는 것의 이름: 본문에서 확인하거나, 확인하는 함수를 부르거나 넘긴다. 이름이 같은 함수는 하나로 보고, 끝을 알 수 없는 함수는
+     * 확인한다고 본다 (잘못 짚지 않으려고).
+     */
+    private static Set<String> jsCheckingHelpers(String code) {
+        Matcher check = JS_CHECK.matcher(code);
+        if (!check.find()) {
+            return Set.of();
+        }
+        Set<String> checking = new HashSet<>();
+        List<JsFunction> functions = new ArrayList<>();
+        int[] close = closings(code);
+        Matcher f = JS_LOCAL_FUNCTION.matcher(code);
+        while (f.find()) {
+            String name = f.group(1) != null ? f.group(1) : f.group(2);
+            int end = jsFunctionEnd(code, f.end(), close);
+            if (end < 0) {
+                checking.add(name);
+            } else {
+                functions.add(new JsFunction(name, f.start(), end));
+            }
+        }
+        Set<String> known = new HashSet<>();
+        functions.forEach(x -> known.add(x.name()));
+        known.addAll(checking);
+
+        // 앞에서부터 훑으며 지금 자리를 감싼 가장 안쪽 함수에 확인과 이름을 붙인다
+        Map<String, Set<String>> usedBy = new HashMap<>();
+        Deque<JsFunction> open = new ArrayDeque<>();
+        int next = 0;
+        boolean hasCheck = true;
+        Matcher name = JS_NAME.matcher(code);
+        boolean hasName = name.find();
+        while (hasCheck || hasName) {
+            boolean checkFirst = hasCheck && (!hasName || check.start() <= name.start());
+            int at = checkFirst ? check.start() : name.start();
+            while (next < functions.size() && functions.get(next).start() <= at) {
+                JsFunction inner = functions.get(next++);
+                closeBefore(open, inner.start());
+                if (!open.isEmpty()) {
+                    use(usedBy, inner.name(), open.peek().name());
+                }
+                open.push(inner);
+            }
+            closeBefore(open, at);
+            if (checkFirst) {
+                if (!open.isEmpty()) {
+                    checking.add(open.peek().name());
+                }
+                hasCheck = check.find();
+            } else {
+                if (!open.isEmpty() && known.contains(name.group())) {
+                    use(usedBy, name.group(), open.peek().name());
+                }
+                hasName = name.find();
+            }
+        }
+        Deque<String> todo = new ArrayDeque<>(checking);
+        while (!todo.isEmpty()) {
+            for (String by : usedBy.getOrDefault(todo.pop(), Set.of())) {
+                if (checking.add(by)) {
+                    todo.push(by);
+                }
+            }
+        }
+        return checking;
+    }
+
+    private record JsFunction(String name, int start, int end) {}
+
+    private static void closeBefore(Deque<JsFunction> open, int at) {
+        while (!open.isEmpty() && open.peek().end() <= at) {
+            open.pop();
+        }
+    }
+
+    private static void use(Map<String, Set<String>> usedBy, String used, String by) {
+        usedBy.computeIfAbsent(used, k -> new HashSet<>()).add(by);
+    }
+
+    /** {@link #JS_LOCAL_FUNCTION}이 끝난 자리부터 본 함수의 끝. 알 수 없으면 -1. */
+    private static int jsFunctionEnd(String code, int after, int[] close) {
+        int at = after;
+        if (code.charAt(after - 1) != '>') {
+            int open = code.charAt(after - 1) == '(' ? after - 1 : within(code, "(", after);
+            if (open < 0 || close[open] < 0) {
+                return -1;
+            }
+            at = close[open] + 1;
+            int arrow = within(code, "=>", at);
+            int brace = within(code, "{", at);
+            if (arrow < 0 || (brace >= 0 && brace < arrow)) {
+                return brace < 0 || close[brace] < 0 ? -1 : close[brace] + 1;
+            }
+            at = arrow + 2;
+        }
+        while (at < code.length() && Character.isWhitespace(code.charAt(at))) {
+            at++;
+        }
+        if (at < code.length() && code.charAt(at) == '{') {
+            return close[at] < 0 ? -1 : close[at] + 1;
+        }
+        // 식 하나: 괄호는 건너뛰고 ;·,·닫는 괄호나 이어지지 않는 줄바꿈에서 끝난다
+        int limit = at + MAX_JS_EXPRESSION;
+        for (int i = at; i < code.length(); i++) {
+            char c = code.charAt(i);
+            if (i > limit) {
+                return -1;
+            }
+            if (c == '(' || c == '[' || c == '{') {
+                if (close[i] < 0) {
+                    return -1;
+                }
+                limit += close[i] - i;
+                i = close[i];
+            } else if (c == ';' || c == ',' || c == ')' || c == ']' || c == '}') {
+                return i;
+            } else if (c == '\n' && !continues(code, i)) {
+                return i;
+            }
+        }
+        return code.length();
+    }
+
+    /** {@code from}부터 200자 안에서 찾은 자리. 없으면 -1. */
+    private static int within(String code, String piece, int from) {
+        int i = code.substring(from, Math.min(code.length(), from + 200)).indexOf(piece);
+        return i < 0 ? -1 : from + i;
+    }
+
+    /** 다음 줄이 앞 식을 이어 쓰는가 ({@code .then(…)}·{@code ? a : b}·{@code && …}). */
+    private static boolean continues(String code, int newline) {
+        int i = newline;
+        int limit = Math.min(code.length(), newline + 200);
+        while (i < limit && Character.isWhitespace(code.charAt(i))) {
+            i++;
+        }
+        return i < limit && ".?:&|+-*/=<>".indexOf(code.charAt(i)) >= 0;
+    }
+
+    /** 여는 괄호({@code ([{})마다 짝이 맞는 닫는 괄호 위치. 짝이 없거나 괄호가 아니면 -1. */
+    private static int[] closings(String code) {
+        int[] close = new int[code.length()];
+        Arrays.fill(close, -1);
+        Deque<Integer> open = new ArrayDeque<>();
+        for (int i = 0; i < code.length(); i++) {
+            char c = code.charAt(i);
+            if (c == '(' || c == '[' || c == '{') {
+                open.push(i);
+            } else if (c == ')' || c == ']' || c == '}') {
+                if (open.isEmpty() || "([{".indexOf(code.charAt(open.peek())) != ")]}".indexOf(c)) {
+                    return close; // 짝이 맞지 않으면 그 뒤는 모른다
+                }
+                close[open.pop()] = i;
+            }
+        }
+        return close;
     }
 
     /** 여는 괄호 위치 → 짝이 맞는 닫는 괄호 다음 위치. 짝이 없으면 -1. */

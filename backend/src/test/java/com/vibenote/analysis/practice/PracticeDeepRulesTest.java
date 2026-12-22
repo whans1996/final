@@ -42,6 +42,29 @@ class PracticeDeepRulesTest {
     }
 
     @Test
+    void AS1_AC3_include로_넘긴_값은_그_SQL_조각에서만_고정_값이다() {
+        String xml =
+                """
+                <mapper namespace="com.example.TodoMapper">
+                  <sql id="col">${alias}.id</sql>
+                  <sql id="cols"><include refid="com.example.TodoMapper.col"/>, ${alias}.title</sql>
+                  <sql id="order">ORDER BY ${alias}</sql>
+                  <select id="find" resultType="Todo">
+                    SELECT <include refid="cols"><property name="alias" value="t"/></include>
+                    FROM todos t
+                  </select>
+                  <select id="sorted" resultType="Todo">
+                    SELECT id FROM todos <include refid="order"/>
+                    , ${alias}
+                  </select>
+                </mapper>
+                """;
+        // cols와 cols가 다시 부른 col만 고정 값이다. 다른 조각(4)과 다른 문장(11)은 요청 값일 수 있다
+        assertThat(lines(Rule.MYBATIS_RAW_PARAM, "src/main/resources/mapper/TodoMapper.xml", xml))
+                .containsExactly(4, 11);
+    }
+
+    @Test
     void AS1_AC3_애너테이션_SQL의_달러_표현도_잡고_Value는_건너뛴다() {
         String java =
                 """
@@ -284,6 +307,29 @@ class PracticeDeepRulesTest {
     // ── PR 2 리뷰: 잘못 짚던 코드 ──
 
     @Test
+    void AS1_AC3_확인하지_않는_JS_도우미만_부르면_잡고_확인하는_도우미는_이어서_따라간다() {
+        String js =
+                """
+                function prep() { return 1 }
+                const load = async (id) => {
+                  return prep() + id
+                }
+                const twice = n => n * 2
+                function custom(n) { expect(n).toBe(3) }
+                const outer = (n) => { custom(n) }
+                const each = (list) => list.forEach(custom)
+                test('준비만', () => { prep() })
+                test('불러오기만', async () => { await load(1) })
+                test('계산만', () => { twice(1) })
+                test('도우미', () => { custom(3) })
+                test('도우미의 도우미', () => { outer(3) })
+                test('넘긴 도우미', () => { each([3]) })
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/__tests__/a.spec.js", js))
+                .containsExactly(9, 10, 11);
+    }
+
+    @Test
     void AS1_AC3_MyBatis_설정_파일의_달러_값은_SQL이_아니다() {
         String xml =
                 """
@@ -364,6 +410,29 @@ class PracticeDeepRulesTest {
         return head + piece.repeat((PracticeCodeScan.MAX_CHARS - head.length()) / piece.length());
     }
 
+    /** 값이 많은 조각 하나를 여러 조각이 부른다. */
+    private static String manyIncludes(String mapper) {
+        StringBuilder xml = new StringBuilder(mapper + "<sql id=\"a\">");
+        for (int i = 0; xml.length() < PracticeCodeScan.MAX_CHARS / 2; i++) {
+            xml.append("${v").append(i).append("}");
+        }
+        xml.append("</sql>");
+        for (int i = 0; xml.length() < PracticeCodeScan.MAX_CHARS - 100; i++) {
+            xml.append("<sql id=\"s").append(i).append("\"><include refid=\"a\"/></sql>");
+        }
+        return xml.toString();
+    }
+
+    /** 조각이 조각을 길게 이어 부른다. */
+    private static String includeChain(String mapper) {
+        StringBuilder xml = new StringBuilder(mapper);
+        for (int i = 0; xml.length() < PracticeCodeScan.MAX_CHARS - 100; i++) {
+            xml.append("<sql id=\"s").append(i + 1).append("\">${v}<include refid=\"s");
+            xml.append(i).append("\"/></sql>");
+        }
+        return xml.toString();
+    }
+
     @Test
     void AS1_AC3_일부러_만든_코드도_금방_끝난다() {
         String mapper = "<mapper namespace=\"x\">\n";
@@ -388,7 +457,12 @@ class PracticeDeepRulesTest {
                                 "c.spec.js",
                                 fill("function f() { expect(1) }\n", "it('a', g())\n")),
                         new Source(9, "src/test/java/ATest.java", chain.toString()),
-                        new Source(10, "f.xml", mapper + "${a}".repeat(400_000)));
+                        new Source(10, "f.xml", mapper + "${a}".repeat(400_000)),
+                        new Source(11, "g.xml", manyIncludes(mapper)),
+                        new Source(12, "h.xml", includeChain(mapper)),
+                        new Source(13, "d.spec.js", fill("expect(1)\n", "const a = b => ")),
+                        new Source(14, "e.spec.js", fill("expect(1)\n", "function a() { ")),
+                        new Source(15, "f.spec.js", fill("expect(1)\n", "function a(")));
         for (Source source : hostile) {
             assertTimeoutPreemptively(
                     Duration.ofSeconds(15), () -> PracticeRules.scan(source), source.path());
