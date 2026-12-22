@@ -3,28 +3,26 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-22 16:48 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/O-1c-openai-main-docs
+갱신: 2026-12-22 18:57 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/DM-1-auto-demo
 
 ## 현재 기능
 
-**OpenAI 메인 호출 표기 정리 + 프롬프트 감사 반영** · 브랜치 `feature/O-1c-openai-main-docs` · PR 준비 중
+**DM-1 자동 시연 실행기** · 브랜치 `feature/DM-1-auto-demo`(develop에서) · @dh-home · spec `docs/specs/DM-1-auto-demo.md` APPROVED · PR 1 #619(K-4·TR-1) Codex·CI 대기
 
 ## 진행
 
-- [x] 감사 수정안 20건 (`CLAUDE.md` 3개, 에이전트 4개, 스킬 3개), 세션 상한 `MAX_SESSIONS` 표기, 결정로그 12-22 두 행
-- [x] 동의 오류 문구·Swagger 설명 OpenAI로 (`CreateAnalysisRequest`, `AnalysisControllerTest.O1c_동의_거부_메시지는_OpenAI_기준이다`)
-- [x] `consent` API 문서 필수 표기 (`OpenApiConfig.requiredParts`, `OpenApiExportTest`), `openapi.json`·07 재생성
-- [x] 이슈 PR Codex 상한 예외 (`codex.mjs isIssueBranch`, `codex-loop.mjs`, pr-review 8-4), EV-1r 절차 삭제, 시드 판정 OpenAI는 #615
-- [x] reviewer 지적 반영 (09 전송 대상, 평가 안전 규칙 복원, 이슈 PR hook 안내문), 유스케이스 그림 재생성 (`usecase.puml`·png, PlantUML 1.2026.10)
-- [ ] push(전체 검증) → PR(본문 초안 `.harness/pr-body.md`) → CI·Codex
+- [x] PR 1 #619 생성 (K-4 카드 350장·AC5 목록 상한, TR-1 AC1~AC5, DM-1 문서), #618에 보존 목록 링크
+- [x] DM-1: `scripts/lib/demo/human.mjs`(커서·한 자씩·메뉴 이동·머무름), `plan.mjs`(참고 6장면 240초·timing), `gate.mjs` createControls·bindControls, `args.mjs --human`, `runner.mjs` Esc 중지, `demo.mjs`, `scripts/demo-launch.cmd`, 테스트 `demo-human.test.mjs` 10개 + demo.test.mjs 통과(29)
+- [ ] 로컬 실제 1회 실행(QA-1과 함께) → PR, 김준섭 장면 계획(12/23 정오) 받으면 plan.mjs HUMAN_PLAN 교체
 
 ## 바로 다음 할 일
 
-1. PR의 CI·Codex 판정 확인 (`node scripts/codex-review.mjs <PR> --request --wait --status`) → COMPLETE면 사람이 머지
-2. REL-1 사람 작업: minjun 팀 분석·`DEMO_TEAM_REPOS`(O-1b), #11, 12/23 재배포·리허설 2, 12/24 발표·GitLab 제출 (브랜치 `feature/REL-1-rehearsal`·`feature/O-1b-final-deploy`)
+1. DM-1 커밋·push(`git push -u origin feature/DM-1-auto-demo`)·PR(Roadmap: DM-1)
+2. QA-1: BE `DB_URL=…vibenote_e2e… AUTH_SIGNUP_LIMIT=100 ./gradlew bootRun --args='--spring.profiles.active=local,demo'`, FE `npm run dev`, `node scripts/demo.mjs --ci`, 그다음 `DEMO_EMAIL=sprout@example.com DEMO_PASSWORD=… node scripts/demo.mjs --demo --auto --human --url <dev 공개 저장소> --fallback <sprout DONE 분석 ID> --record` → timing.json·⚠️ 메뉴 대체 확인
+3. #619 Codex 결과(scratchpad/codex-619.log) 반영
+4. PR 2 `feature/TR-1-trust-fixes`: TR-1 AC6·AC7, AS-1 AC1~AC3
 
 ## 막힌 점 · 주의
 
-- `.claude/worktrees/fu-fr1gd/`에 다른 세션의 FE 디자인 리서치가 있다 — 지우지 않는다
-- `lane.mjs done`은 Windows "Filename too long"으로 폴더를 못 지운다 (하네스 개선 후보)
-- 결정 대기: conventions 7절 "wip 섞이면 Squash" ↔ 사용자 "머지 커밋"
+- `scratchpad/doc1` worktree 삭제는 가드가 막음 → 사용자에게 PowerShell 명령 안내함
+- 머지·재배포·GitLab push는 사람. DM-1은 앱 코드 안 바꿈

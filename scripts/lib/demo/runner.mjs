@@ -47,6 +47,10 @@ export async function runScenes({ page, scenes, ctx, allow, outDir, log = consol
   const failed = new Set();
   let stopped = null; // 상한 초과: 그 장면이 같은 page에서 계속 돌 수 있어 남은 장면을 모두 건너뛴다
   for (const scene of scenes) {
+    if (ctx.controls?.stopped) {
+      log('⏹ 발표자가 시연을 멈춰 남은 장면을 돌지 않습니다 (Esc)');
+      break;
+    }
     const blocker = stopped ?? (scene.needs || []).find((n) => failed.has(n));
     if (blocker != null) {
       failed.add(scene.no);

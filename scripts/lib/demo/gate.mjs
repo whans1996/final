@@ -60,3 +60,83 @@ export function bindEnter(gate, input = process.stdin) {
     input.pause();
   };
 }
+
+// ── 자동 시연 발표자 제어 (DM-1 AC6, docs/specs/DM-1-auto-demo.md) ──
+// PageUp 멈춤·다시 (Space는 스크립트가 글자를 찍을 때도 눌려 쓰지 않는다), PageDown 지금 장면 끝내기, Esc 시연 멈춤
+
+/** Esc: 시연을 멈추고 브라우저는 그대로 둔다 (그 뒤 사람이 직접 조작) */
+export class DemoStopped extends Error {
+  constructor() {
+    super('발표자가 시연을 멈췄습니다 (Esc)');
+  }
+}
+
+/** PageDown: 지금 장면을 끝내고 다음 장면으로 */
+export class SceneSkipped extends Error {
+  constructor() {
+    super('발표자가 다음 장면으로 넘겼습니다 (PageDown)');
+  }
+}
+
+export function createControls() {
+  let paused = false;
+  let stopped = false;
+  let skip = false;
+  return {
+    get paused() {
+      return paused;
+    },
+    get stopped() {
+      return stopped;
+    },
+    togglePause() {
+      paused = !paused;
+      return paused;
+    },
+    requestSkip() {
+      skip = true;
+    },
+    /** PageDown: 장면 사이 기다림이 있으면 그것을 풀고, 아니면 지금 장면을 넘긴다 */
+    next(gate) {
+      if (gate?.waiting) gate.signal();
+      else skip = true;
+    },
+    stop() {
+      stopped = true;
+      paused = false;
+    },
+    /** 사람 동작마다 부른다: 중지면 DemoStopped, 넘김이면 SceneSkipped (넘김은 한 번만) */
+    checkpoint() {
+      if (stopped) throw new DemoStopped();
+      if (skip) {
+        skip = false;
+        throw new SceneSkipped();
+      }
+    },
+  };
+}
+
+/** 브라우저 키(PageDown·PageUp·Esc)를 제어에 잇는다 (모든 페이지, 새로 고침 뒤에도) */
+export async function bindControls(context, gate, controls, log = console.log) {
+  await context.exposeBinding('__demoControl', (_src, action) => {
+    if (action === 'next') controls.next(gate);
+    else if (action === 'pause') log(controls.togglePause() ? '⏸ 멈춤 (PageUp으로 다시)' : '▶ 다시');
+    else if (action === 'stop') {
+      controls.stop();
+      gate.close();
+    }
+  });
+  await context.addInitScript(() => {
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        const action = { PageDown: 'next', PageUp: 'pause', Escape: 'stop' }[e.key];
+        if (!action) return;
+        e.preventDefault();
+        e.stopPropagation();
+        window.__demoControl?.(action);
+      },
+      true,
+    );
+  });
+}

@@ -12,15 +12,16 @@
 //   --slow <ms>                  동작 사이 늦춤 (Playwright slowMo, 0~2000, 기본 300)
 //   --record                     화면을 .harness/demo/<시각>/에 webm으로 녹화
 //   --auto                       장면 사이 PageDown을 기다리지 않는다 (백업 영상·점검용)
+//   --human                      실제 사용처럼: 커서 이동·한 자씩 입력·메뉴로 이동·장면별 시간 예산 (DM-1). --wait는 분석 진행 화면을 보이는 초(기본 10), --slow 기본 0
 // 시연 계정은 환경변수 DEMO_EMAIL·DEMO_PASSWORD (비밀번호를 셸 기록에 남기지 않는다)
 
-const DEMO_ONLY = ['--url', '--fallback', '--finale', '--wait', '--slow', '--record', '--auto'];
+const DEMO_ONLY = ['--url', '--fallback', '--finale', '--wait', '--slow', '--record', '--auto', '--human'];
 const GITHUB_REPO = /^https?:\/\/(www\.)?github\.com\/[^/\s]+\/[^/\s]+/;
 const positiveInt = (v) => (/^\d+$/.test(String(v ?? '')) && Number(v) > 0 ? Number(v) : null);
 
 /**
  * @returns {{ mode: 'ci'|'demo'|null, scene: number|null, base: string, api: string, help: boolean, error: string|null,
- *   url: string|null, fallback: number|null, finale: number|null, waitSec: number, slowMo: number, record: boolean, auto: boolean }}
+ *   url: string|null, fallback: number|null, finale: number|null, waitSec: number, slowMo: number, record: boolean, auto: boolean, human: boolean, progressSec: number }}
  */
 export function parseDemoArgs(argv, ports = { fe: 5173, be: 8080 }) {
   const out = {
@@ -37,6 +38,8 @@ export function parseDemoArgs(argv, ports = { fe: 5173, be: 8080 }) {
     slowMo: 300,
     record: false,
     auto: false,
+    human: false,
+    progressSec: 10,
   };
   const fail = (msg) => {
     if (!out.error) out.error = msg;
@@ -73,7 +76,7 @@ export function parseDemoArgs(argv, ports = { fe: 5173, be: 8080 }) {
       const n = Number(value());
       if (!Number.isInteger(n) || n < 0 || n > 2000) fail('--slow는 0~2000ms입니다');
       else out.slowMo = n;
-    } else if (flag === '--record' || flag === '--auto') {
+    } else if (flag === '--record' || flag === '--auto' || flag === '--human') {
       out[flag.slice(2)] = true;
     } else if (flag === '--help' || flag === '-h') {
       out.help = true;
@@ -88,6 +91,11 @@ export function parseDemoArgs(argv, ports = { fe: 5173, be: 8080 }) {
     else out.scene = n;
   }
   if (out.mode === 'ci' && demoFlags.length) fail(`${demoFlags[0]}는 --demo(시연)에서만 씁니다`);
+  // DM-1: 사람 동작이 속도를 정하므로 늦춤 기본은 0, --wait는 진행 화면을 보이는 초
+  if (out.human) {
+    if (!demoFlags.includes('--slow')) out.slowMo = 0;
+    if (demoFlags.includes('--wait')) out.progressSec = out.waitSec;
+  }
   if (out.mode === 'demo' && !out.help) {
     if (!out.url && !demoFlags.includes('--url')) fail('--demo에는 --url <GitHub 저장소 주소>가 필요합니다');
     if (!out.fallback && !demoFlags.includes('--fallback')) fail('--demo에는 --fallback <사전 분석 ID>가 필요합니다');
