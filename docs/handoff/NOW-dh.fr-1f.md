@@ -2,21 +2,22 @@
 
 > 레인 `fr-1f`(worktree `.claude/worktrees/fr-1f`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-22 12:18 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1f-cover-job-news
+갱신: 2026-12-22 12:23 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1f-cover-job-news
 
 ## 현재 기능
 
 **FR-1f** 자소서·공고·뉴스 · 브랜치 `feature/FR-1f-cover-job-news` · 레인 `fr-1f` (BE :8083 · FE :5176) · spec `docs/specs/FR-1-flow-redesign.md` 2.6절 AC67~AC77 · **PR #609** (FR-1e #595 위에 쌓임, #595 먼저 머지)
 
 ## 진행
-- AC67~AC76 구현·reviewer 15건·Codex 1차 2건(자소서 질문 3개 검증, 숨긴 질문 녹음 취소) 반영, 완료 표시 끝. push 8c9f1a5f에서 **Codex COMPLETE**(재리뷰 2회)
-- 그 뒤 develop에 FR-1b(#606)·#610 머지 → `git merge origin/develop` 중(커밋 전, 충돌 해결·`git add` 끝): FlywayMigrationTest(news_items·user_onboarding 둘 다), spec 10절 두 절 모두, ERD V82·V83·V84 순, 화면설계서 SC-45 `/try`·SC-46 `/welcome`·**개발 뉴스는 SC-47로 번호 변경**(news.js·NewsView·tailwindMigration·spec 2.6 함께), tailwindMigration 개수 227(통과)
-- BE OpenApiExport·FlywayMigration·Onboarding·news 테스트 실행 중(스크래치패드 `be-merge.log`)
+- AC67~AC76 구현·reviewer 15건·Codex 1차 2건 반영, 완료 표시 끝. 8c9f1a5f에서 Codex COMPLETE
+- develop(FR-1b #606) 병합 커밋 2cf9d745 (충돌 5개 양쪽 살림, 개발 뉴스 화면 SC-45→**SC-47**, openapi 재생성) — 아직 push 전
+- 조율 세션 배정(12-22): 마이그레이션 **V83→V88** `git mv`(내용 그대로) + FlywayMigrationTest 주석·ERD(V88 행을 V84 뒤로) 수정, 미커밋. 테스트(스크래치패드 `be-v88.log`) 실행 중
+- FR-1e는 V82→V85 변경을 아직 push 안 함(origin에 새 커밋 2개 c3a6c6e6·95f02607만)
 
 ## 바로 다음 할 일
-1. `be-merge.log` EXIT 0 확인 → `git add docs/api/openapi.json` → 병합 커밋(`git commit --no-edit`)
-2. 잠금 push(스크래치패드 `pushreview.sh`: push → `codex-review.mjs 609 --request --wait --status`)
-3. COMPLETE면 `git fetch` 뒤 develop·FR-1e 새 커밋 없는지 확인, `gh pr view 609 --json mergeable,mergeStateStatus`가 MERGEABLE일 때만 보고
+1. `be-v88.log` EXIT 0 → `fix(FR-1f): 마이그레이션 번호 V83 → V88 (FR-1b V84 머지 뒤 배정)` 커밋 (NOW 함께)
+2. `git merge origin/feature/FR-1e-interview-match` → 잠금 push(스크래치패드 `pushreview.sh`) → Codex COMPLETE 확인
+3. FR-1e가 V85로 push하면 다시 병합·push. CI "마이그레이션 번호" 초록·Codex COMPLETE·`gh pr view 609 --json mergeable,mergeStateStatus` MERGEABLE 확인 뒤 보고
 
 ## 막힌 점 / 결정 필요
 - 없음
