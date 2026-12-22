@@ -103,11 +103,13 @@ const FOOT_LINK =
           <span class="font-num text-xs font-medium text-night-muted">WayCode</span>
         </RouterLink>
         <p
-          class="m-0 max-w-[12em] text-xl leading-tight font-black tracking-[-0.03em] break-keep lg:text-2xl"
+          class="relative z-10 -my-2 bg-night py-2 w-fit max-w-[12em] text-xl leading-tight font-black tracking-[-0.03em] break-keep lg:text-2xl"
         >
           AI가 쓴 내 코드,<br /><span class="text-yel">왜 이렇게 짰는지</span><br />말할 수 있게.
         </p>
-        <p class="m-0 hidden max-w-[32em] text-base break-keep text-night-muted lg:block">
+        <p
+          class="relative z-10 -my-2 bg-night py-2 hidden max-w-[32em] text-base break-keep text-night-muted lg:block"
+        >
           어제 멈춘 곳에서 이어 가요. 로그인하면 대시보드에 오늘 할 복습과 이어 볼 분석이 먼저
           보여요.
         </p>
@@ -161,7 +163,23 @@ const FOOT_LINK =
             />
           </svg>
         </div>
-        <!-- 길잡이 (장식). 덧그린 점선은 물음표 길 그림과 겹쳐 뺐다 (UX-16 AC15) -->
+        <!-- UX-9 왜이코드 길: 밤 바탕을 지나는 발자국 길과 길잡이 (장식) -->
+        <svg
+          class="pointer-events-none absolute inset-0 hidden size-full lg:block"
+          viewBox="0 0 600 700"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d="M40 650 C 200 600 120 420 300 380 S 520 220 560 60"
+            fill="none"
+            class="stroke-way"
+            stroke-width="6"
+            stroke-linecap="round"
+            stroke-dasharray="1 16"
+          />
+        </svg>
         <WayBuddy :size="112" walking class="absolute top-[46%] left-[46%] hidden lg:block" />
       </div>
 

@@ -148,10 +148,15 @@ const INPUT =
           <span class="text-lg leading-none font-black tracking-[-0.02em]">왜이코드</span>
           <span class="font-num text-xs font-medium text-night-muted">WayCode</span>
         </RouterLink>
-        <p class="m-0 hidden text-2xl leading-tight font-black break-keep lg:block">
+        <p
+          class="relative z-10 -my-2 bg-night py-2 hidden w-fit text-2xl leading-tight font-black break-keep lg:block"
+        >
           가입하면<br />이렇게 이어져요
         </p>
-        <ol data-role="signup-flow" class="m-0 hidden list-none flex-col gap-3.5 ps-0 lg:flex">
+        <ol
+          data-role="signup-flow"
+          class="relative z-10 -my-2 bg-night py-2 hidden list-none flex-col gap-3.5 ps-0 lg:flex"
+        >
           <li v-for="(text, i) in FLOW" :key="text" class="flex items-baseline gap-3 break-keep">
             <span class="min-w-5 shrink-0 font-num text-sm font-semibold text-yel"
               >0{{ i + 1 }}</span
@@ -159,31 +164,30 @@ const INPUT =
             <span>{{ text }}</span>
           </li>
         </ol>
-        <!-- UX-9 왜이코드 길 (장식): 글 아래 남는 자리에만 그려 글자를 가로지르지 않는다 (UX-16 AC15) -->
-        <div class="relative hidden min-h-52 flex-1 lg:block" aria-hidden="true">
-          <svg
-            class="pointer-events-none absolute inset-0 size-full"
-            viewBox="0 0 600 700"
-            preserveAspectRatio="none"
-            focusable="false"
-          >
-            <path
-              d="M40 650 C 200 600 120 420 300 380 S 520 220 560 60"
-              fill="none"
-              class="stroke-way"
-              stroke-width="6"
-              stroke-linecap="round"
-              stroke-dasharray="1 16"
-            />
-          </svg>
-          <WayBuddy :size="112" walking class="absolute right-4 bottom-4" />
-        </div>
         <p
           v-if="inviteRequired === true"
-          class="m-0 text-sm break-keep text-night-muted lg:mt-auto lg:text-base"
+          class="relative z-10 m-0 bg-night text-sm break-keep text-night-muted lg:mt-auto lg:text-base"
         >
           {{ INVITE_NOTE }}
         </p>
+        <!-- UX-9 왜이코드 길: 밤 바탕을 지나는 발자국 길과 길잡이 (장식) -->
+        <svg
+          class="pointer-events-none absolute inset-0 hidden size-full lg:block"
+          viewBox="0 0 600 700"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d="M40 650 C 200 600 120 420 300 380 S 520 220 560 60"
+            fill="none"
+            class="stroke-way"
+            stroke-width="6"
+            stroke-linecap="round"
+            stroke-dasharray="1 16"
+          />
+        </svg>
+        <WayBuddy :size="112" walking class="absolute top-[64%] left-[46%] hidden lg:block" />
       </div>
 
       <div
