@@ -159,4 +159,46 @@ class QuizFlowStepReviewTest extends QuizTestSupport {
                 .andExpect(jsonPath("$.results[0].review").value(nullValue()));
         assertThat(count("review_plans", "user_id = ?", u)).isZero();
     }
+
+    @Test
+    void TR1_AC6_흐름_문항을_틀린_날_그_카드의_문항을_맞혀도_내일_복습이_남는다() throws Exception {
+        long u = createUser("tr1e");
+        long a = insertAnalysis(u, false);
+        long file = insertFile(a, "src/TodoService.java");
+        long concept = insertConcept("f14-test-tr1e", "PUBLISHED");
+        link(a, concept, file, "L10-L20");
+        long flowQuiz = insertQuiz(a);
+        submit(u, flowQuiz, flowQuestion(a, flowQuiz, file), 1).andExpect(status().isCreated());
+
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        long q = insertQuestions(quiz, new int[] {0}, concept).get(0);
+        submit(u, quiz, q, 0)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.results[0].review.action").value("RECHECK"))
+                .andExpect(jsonPath("$.results[0].review.planDate").value("2026-11-20"));
+
+        assertThat(
+                        count(
+                                "review_plans",
+                                "user_id = ? AND concept_id = ? AND status = 'TODO'",
+                                u,
+                                concept))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void TR1_AC6_공개_전_카드보다_공개_카드를_먼저_고른다() throws Exception {
+        long u = createUser("tr1f");
+        long a = insertAnalysis(u, false);
+        long file = insertFile(a, "src/TodoService.java");
+        long draft = insertConcept("f14-test-tr1f-draft", "DRAFT");
+        long open = insertConcept("f14-test-tr1f-open", "PUBLISHED");
+        link(a, draft, file, "L10-L20");
+        link(a, open, file, "L40-L50");
+        long quiz = insertQuiz(a);
+
+        submit(u, quiz, flowQuestion(a, quiz, file), 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reviewAdded[0].conceptId").value(open));
+    }
 }

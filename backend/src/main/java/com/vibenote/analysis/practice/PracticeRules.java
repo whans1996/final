@@ -1,5 +1,9 @@
 package com.vibenote.analysis.practice;
 
+import com.vibenote.analysis.pipeline.FileSelector;
+import com.vibenote.analysis.pipeline.Layer;
+import com.vibenote.analysis.structure.WorkBudget;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -7,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -148,6 +153,11 @@ public final class PracticeRules {
                     "accesskey",
                     "clientsecret");
 
+    /** 파일 전체를 읽는 규칙이 요청 하나에서 볼 글자 수와 시간. 보통 프로젝트(선정 30개·테스트 50개)는 닿지 않는다. */
+    private static final long DEEP_CHARS = 5_000_000;
+
+    private static final Duration DEEP_TIME = Duration.ofSeconds(3);
+
     /**
      * 과제를 고른다.
      *
@@ -163,8 +173,9 @@ public final class PracticeRules {
                                 Comparator.comparing(Source::path)
                                         .thenComparingLong(Source::fileId))
                         .toList();
+        WorkBudget budget = new WorkBudget(DEEP_CHARS, DEEP_TIME);
         for (Source source : sorted) {
-            for (Finding f : scan(source)) {
+            for (Finding f : scan(source, budget)) {
                 byRule.computeIfAbsent(f.rule(), r -> new ArrayList<>()).add(f);
             }
         }
@@ -186,42 +197,41 @@ public final class PracticeRules {
 
     /** 파일 하나에서 모든 규칙의 모든 위치 (줄 순서). 규칙마다 한 파일에서 여러 번 걸릴 수 있다 */
     static List<Finding> scan(Source source) {
+        return scan(source, WorkBudget.unlimited());
+    }
+
+    private static List<Finding> scan(Source source, WorkBudget budget) {
         String ext = extension(source.path());
         List<Finding> out = new ArrayList<>();
         if (isTestPath(source.path())) {
             if (JAVA.contains(ext)) {
-                add(
+                deep(
                         out,
                         Rule.TEST_WITHOUT_ASSERT,
                         source,
-                        PracticeCodeScan.javaTestsWithoutCheck(source.content()));
+                        budget,
+                        PracticeCodeScan::javaTestsWithoutCheck);
             } else if (SCRIPT.contains(ext)) {
-                add(
+                deep(
                         out,
                         Rule.TEST_WITHOUT_ASSERT,
                         source,
-                        PracticeCodeScan.jsTestsWithoutCheck(source.content()));
+                        budget,
+                        PracticeCodeScan::jsTestsWithoutCheck);
             }
             return out;
         }
         if (ext.equals("xml")) {
-            add(
-                    out,
-                    Rule.MYBATIS_RAW_PARAM,
-                    source,
-                    PracticeCodeScan.rawParamsInXml(source.content()));
+            deep(out, Rule.MYBATIS_RAW_PARAM, source, budget, PracticeCodeScan::rawParamsInXml);
         }
         if (JAVA.contains(ext)) {
-            add(
-                    out,
-                    Rule.MYBATIS_RAW_PARAM,
-                    source,
-                    PracticeCodeScan.rawParamsInJava(source.content()));
-            add(
+            deep(out, Rule.MYBATIS_RAW_PARAM, source, budget, PracticeCodeScan::rawParamsInJava);
+            deep(
                     out,
                     Rule.TRANSACTIONAL_SELF_CALL,
                     source,
-                    PracticeCodeScan.transactionalSelfCalls(source.content()));
+                    budget,
+                    PracticeCodeScan::transactionalSelfCalls);
         }
         String[] lines = source.content().split("\\R", -1);
         for (int i = 0; i < lines.length; i++) {
@@ -260,8 +270,22 @@ public final class PracticeRules {
         return out;
     }
 
-    private static void add(List<Finding> out, Rule rule, Source source, List<Integer> lines) {
-        lines.forEach(no -> out.add(finding(rule, source, no, no)));
+    /**
+     * 파일 전체를 읽는 규칙 하나. 요청 하나의 글자 수·시간 상한({@link #DEEP_CHARS}·{@link #DEEP_TIME})을 넘거나 너무 깊게 겹친 코드면
+     * 조용히 건너뛴다: 과제가 줄 뿐 화면은 열린다
+     */
+    private static void deep(
+            List<Finding> out,
+            Rule rule,
+            Source source,
+            WorkBudget budget,
+            Function<String, List<Integer>> lines) {
+        try {
+            budget.spend(source.content().length());
+            lines.apply(source.content()).forEach(no -> out.add(finding(rule, source, no, no)));
+        } catch (WorkBudget.Exhausted | StackOverflowError e) {
+            // 이 규칙만 건너뛴다
+        }
     }
 
     private static Finding finding(Rule rule, Source source, int start, int end) {
@@ -351,6 +375,10 @@ public final class PracticeRules {
     }
 
     static boolean isTestPath(String path) {
+        // 분석이 테스트로 보는 파일(tests/·e2e/ 폴더, *IT.java 포함)과 같은 기준
+        if (FileSelector.layer(path, null) == Layer.TEST) {
+            return true;
+        }
         String p = path.replace('\\', '/');
         String name = p.substring(p.lastIndexOf('/') + 1);
         return p.contains("/test/")

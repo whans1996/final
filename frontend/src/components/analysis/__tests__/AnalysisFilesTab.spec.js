@@ -135,6 +135,55 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
     expect(note).not.toContain('Helper')
   })
 
+  it('TR-1 AC7 파일을 연 뒤에 만든 수준 설명에도 "추정"이 붙는다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ unverifiedNames: [] }))
+    const wrapper = await mountTab({ selectedFileId: 101 })
+    const store = useAnalysisExplanationsStore()
+    await showLevel(levelApi, store, {
+      levels: levelsResponse({ statuses: { SENIOR: ['RUNNING', {}] } }),
+      explanations: explanationsResponse('SENIOR', { status: 'RUNNING', files: [] }),
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-badge="guess"]').exists()).toBe(false)
+
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ unverifiedNames: ['sendMail'] }))
+    store.reset?.()
+    await showLevel(levelApi, store, {
+      levels: levelsResponse({ statuses: { SENIOR: ['DONE', {}] } }),
+      explanations: explanationsResponse('SENIOR', {
+        files: [fileExplanation(101, 'SENIOR', { summary: { text: '`sendMail()`을 불러요.' } })],
+      }),
+    })
+    await flushPromises()
+
+    expect(wrapper.get('[data-message="unverified-names"]').text()).toContain('sendMail')
+  })
+
+  it('TR-1 AC7 주인이 틀린 이름을 고치면 "추정"이 사라진다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ summary: '`sendMail()`을 불러요.', unverifiedNames: ['sendMail'] }),
+    )
+    const wrapper = await mountTab({ selectedFileId: 101 })
+    expect(wrapper.find('[data-badge="guess"]').exists()).toBe(true)
+
+    await showLevel(levelApi, useAnalysisExplanationsStore(), {
+      level: 'JUNIOR',
+      levels: levelsResponse(),
+      explanations: explanationsResponse('JUNIOR', {
+        files: [
+          fileExplanation(101, 'JUNIOR', {
+            summary: { text: '알림을 보내요.', edited: true, aiText: '`sendMail()`을 불러요.' },
+          }),
+        ],
+      }),
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-badge="guess"]').exists()).toBe(false)
+  })
+
   it('TR-1 AC7 모두 코드에 있는 이름이면 "추정"이 없다', async () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
     analysesApi.fetchAnalysisFile.mockResolvedValue(file({ unverifiedNames: [] }))

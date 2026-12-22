@@ -10308,6 +10308,7 @@ NCS 능력단위 요약
 | `depth` | string: FLOW · ROUTE · STRUCTURE · NOT_READ | 필수 | FLOW 요청 흐름이 이 파일들을 지나감, ROUTE API까지 찾음, STRUCTURE 파일 구조만 읽음, NOT_READ 지원하지 않아 읽지 않음 | `FLOW` |
 | `files` | integer(int32) | 필수 | 파일 수 (설정·테스트 파일 제외) | `24` |
 | `name` | string | 필수 | 언어·형식 이름 | `Java` |
+| `reached` | integer(int32) | 필수 | 그 깊이까지 닿은 파일 수. STRUCTURE면 files와 같고 NOT_READ면 0 | `8` |
 
 ### StarView
 

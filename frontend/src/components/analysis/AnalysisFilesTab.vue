@@ -135,11 +135,32 @@ const dimmed = computed(() => levelView.value.state === 'pending')
 const QUOTED = new RegExp('`[^`\\n]+`', 'g')
 // TR-1 AC7: 지금 보이는 설명의 백틱 이름 중 코드에 없는 것. 응답은 모든 수준을 합친 목록이라 보이는 글에 있는 것만 고른다
 const guessedNames = computed(() => {
-  const quoted = (shown.value?.summary?.match(QUOTED) ?? []).flatMap(
+  // 주인이 고친 글이면 고친 글로 본다 (틀린 이름을 바로잡았는데 계속 알리지 않게)
+  const paragraph = levelStore.paragraph(props.analysisId, {
+    targetType: 'FILE',
+    targetId: file.value?.id,
+    field: 'summary',
+  })
+  const text = paragraph?.text ?? shown.value?.summary
+  const quoted = (text?.match(QUOTED) ?? []).flatMap(
     (piece) => piece.match(/[A-Za-z_$][\w$]*/g) ?? [],
   )
   return (file.value?.unverifiedNames ?? []).filter((name) => quoted.includes(name))
 })
+// 파일을 연 뒤에 만든 수준 글의 이름은 처음 받은 목록에 없다 → 글이 준비되면 목록만 다시 받는다
+watch(
+  () => levelView.value.state,
+  async (now, before) => {
+    const target = file.value
+    if (before !== 'pending' || now !== 'level' || !target) return
+    try {
+      const fresh = await fetchAnalysisFile(props.analysisId, target.id)
+      if (file.value?.id === target.id) file.value.unverifiedNames = fresh?.unverifiedNames ?? []
+    } catch {
+      // 못 받으면 표시만 늦는다 (파일을 다시 열면 나온다)
+    }
+  },
+)
 // 고치기·틀렸어요는 원래 글이나 그 수준 글이 보일 때만 (WP-6 AC20·AC24)
 const paragraphActive = computed(() => ['original', 'level'].includes(levelView.value.state))
 

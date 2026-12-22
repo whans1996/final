@@ -13090,9 +13090,15 @@
             "description" : "언어·형식 이름",
             "example" : "Java",
             "type" : "string"
+          },
+          "reached" : {
+            "description" : "그 깊이까지 닿은 파일 수. STRUCTURE면 files와 같고 NOT_READ면 0",
+            "example" : 8,
+            "format" : "int32",
+            "type" : "integer"
           }
         },
-        "required" : [ "depth", "files", "name" ],
+        "required" : [ "depth", "files", "name", "reached" ],
         "type" : "object"
       },
       "StarView" : {

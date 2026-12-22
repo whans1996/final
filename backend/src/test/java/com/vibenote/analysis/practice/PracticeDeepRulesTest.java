@@ -1,10 +1,12 @@
 package com.vibenote.analysis.practice;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.vibenote.analysis.practice.PracticeRules.Finding;
 import com.vibenote.analysis.practice.PracticeRules.Rule;
 import com.vibenote.analysis.practice.PracticeRules.Source;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -277,6 +279,123 @@ class PracticeDeepRulesTest {
                 it('정규식', () => { const re = /\\)/; expect(re.test(')')).toBe(true) })
                 """;
         assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/__tests__/add.spec.js", js)).isEmpty();
+    }
+
+    // ── PR 2 리뷰: 잘못 짚던 코드 ──
+
+    @Test
+    void AS1_AC3_MyBatis_설정_파일의_달러_값은_SQL이_아니다() {
+        String xml =
+                """
+                <configuration>
+                  <environments><dataSource><property name="driver" value="${jdbc.driver}"/></dataSource></environments>
+                  <mappers><mapper resource="TodoMapper.xml"/></mappers>
+                </configuration>
+                """;
+        assertThat(lines(Rule.MYBATIS_RAW_PARAM, "src/main/resources/mybatis-config.xml", xml))
+                .isEmpty();
+    }
+
+    @Test
+    void AS1_AC3_트랜잭션_템플릿_안이나_private_도우미의_자기_호출은_잡지_않는다() {
+        String java =
+                """
+                class OrderService {
+                    public void order() {
+                        transactionTemplate.executeWithoutResult(s -> save());
+                    }
+
+                    private void helper() { save(); }
+
+                    @Transactional
+                    public void save() {}
+                }
+                """;
+        assertThat(lines(Rule.TRANSACTIONAL_SELF_CALL, "src/main/java/OrderService.java", java))
+                .isEmpty();
+    }
+
+    @Test
+    void AS1_AC3_다른_이름으로_확인하는_테스트는_잡지_않는다() {
+        String js =
+                """
+                import { strictEqual } from 'node:assert'
+                it('이름만 가져온 assert', () => { strictEqual(add(1, 2), 3) })
+                test('ava', (t) => { t.is(add(1, 2), 3) })
+                it('가져온 도우미', () => { checkTodo(add(1, 2)) })
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/__tests__/add.spec.js", js)).isEmpty();
+        String java =
+                """
+                import static com.example.Steps.주문_성공;
+                class OrderTest {
+                    @Test
+                    void 기다린다() { await().until(() -> repo.count() == 1); }
+
+                    @Test
+                    void 가져온_도우미() { 주문_성공(1); }
+                }
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/test/java/OrderTest.java", java)).isEmpty();
+    }
+
+    @Test
+    void AS1_AC3_분석이_테스트로_보는_폴더의_파일에는_일반_규칙을_쓰지_않는다() {
+        assertThat(
+                        PracticeRules.scan(
+                                new Source(
+                                        1,
+                                        "tests/fixtures/user.js",
+                                        "export const user = { password: 'test1234!' }\n"
+                                                + "console.log(user)")))
+                .isEmpty();
+        assertThat(
+                        PracticeRules.scan(
+                                new Source(
+                                        2,
+                                        "src/integrationTest/java/OrderIT.java",
+                                        "class OrderIT {\n  @Autowired\n  OrderService s;\n}")))
+                .isEmpty();
+    }
+
+    // ── PR 2 리뷰: 올린 코드로 계산을 붙잡지 못하게 ──
+
+    private static String fill(String head, String piece) {
+        return head + piece.repeat((PracticeCodeScan.MAX_CHARS - head.length()) / piece.length());
+    }
+
+    @Test
+    void AS1_AC3_일부러_만든_코드도_금방_끝난다() {
+        String mapper = "<mapper namespace=\"x\">\n";
+        StringBuilder chain = new StringBuilder("class ATest {\n@Test void t() { a0(); }\n");
+        int last = 0;
+        for (int i = 0; chain.length() < PracticeCodeScan.MAX_CHARS - 100; i++) {
+            chain.append("void a").append(i).append("(){a").append(i + 1).append("();}\n");
+            last = i + 1;
+        }
+        chain.append("void a").append(last).append("(){}\n}");
+        List<Source> hostile =
+                List.of(
+                        new Source(1, "a.xml", fill(mapper, "${")),
+                        new Source(2, "b.xml", fill(mapper + "${a}", "<!--")),
+                        new Source(3, "c.xml", fill(mapper + "${a}", "<property ")),
+                        new Source(4, "d.xml", fill(mapper, "${a}")),
+                        new Source(5, "e.xml", fill("${a}", "<mapper ")),
+                        new Source(6, "a.spec.js", fill("", "it('a'")),
+                        new Source(7, "b.spec.js", fill("", "it('a',")),
+                        new Source(
+                                8,
+                                "c.spec.js",
+                                fill("function f() { expect(1) }\n", "it('a', g())\n")),
+                        new Source(9, "src/test/java/ATest.java", chain.toString()),
+                        new Source(10, "f.xml", mapper + "${a}".repeat(400_000)));
+        for (Source source : hostile) {
+            assertTimeoutPreemptively(
+                    Duration.ofSeconds(15), () -> PracticeRules.scan(source), source.path());
+        }
+        // 도우미가 길게 이어져도 끝까지 따라가 확인이 없음을 안다
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/test/java/ATest.java", chain.toString()))
+                .containsExactly(2);
     }
 
     // ── 공통 ──

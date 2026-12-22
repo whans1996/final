@@ -306,12 +306,14 @@ public class QuizService {
                                 unsureCorrect.contains(id) ? ReviewGrade.HARD : ReviewGrade.GOOD));
         // #464 AC7: 같은 날 이미 틀린 개념은 학습함이 돼도 TODO를 끝내지 않고 내일 다시 확인한다 (해설 직후 재시도)
         LocalDateTime today = now.toLocalDate().atStartOfDay();
-        Set<Long> recheck =
-                correctConcepts.isEmpty()
-                        ? Set.of()
-                        : new HashSet<>(
-                                mapper.findConceptsAnsweredWrong(
-                                        userId, correctConcepts, today, today.plusDays(1)));
+        Set<Long> recheck = new HashSet<>();
+        if (!correctConcepts.isEmpty()) {
+            recheck.addAll(
+                    mapper.findConceptsAnsweredWrong(
+                            userId, correctConcepts, today, today.plusDays(1)));
+            recheck.addAll(flowConceptsMissed(userId, today));
+            recheck.retainAll(correctConcepts);
+        }
         Map<Long, QuizCompletion> completed =
                 reviewPlanService.completeByQuiz(userId, correctConcepts, now, grades, recheck);
         // WP-7 AC22: learning_days 행은 복습 계획 행 잠금 뒤에 잠근다 (평가·되돌리기와 같은 순서, 교착 방지)
@@ -495,7 +497,6 @@ public class QuizService {
                         .toList());
     }
 
-    /** 문항들의 공개 개념 카드 (개념 id → 요약). */
     /** TR-1 AC6: 틀린 흐름 문항 id → 그 단계 파일에 연결된 카드 하나. 연결된 카드가 없으면 빠진다. */
     private Map<Long, FlowStepConcept> flowConcepts(
             long analysisId, List<QuizQuestion> questions, Set<Long> wrongIds) {
@@ -510,6 +511,26 @@ public class QuizService {
                 : FlowStepConcept.pick(mapper.findFlowStepConcepts(analysisId, ids));
     }
 
+    /** 그날 틀린 흐름 문항의 단계 카드. 흐름 문항에는 개념이 저장돼 있지 않아 따로 찾는다 (#464 AC7을 흐름 문항에도). */
+    private Set<Long> flowConceptsMissed(long userId, LocalDateTime day) {
+        Map<Long, List<Long>> byAnalysis =
+                mapper.findFlowQuestionsAnsweredWrong(userId, day, day.plusDays(1)).stream()
+                        .collect(
+                                Collectors.groupingBy(
+                                        QuizMapper.WrongFlowQuestion::analysisId,
+                                        Collectors.mapping(
+                                                QuizMapper.WrongFlowQuestion::questionId,
+                                                Collectors.toList())));
+        Set<Long> concepts = new HashSet<>();
+        byAnalysis.forEach(
+                (analysisId, ids) ->
+                        FlowStepConcept.pick(mapper.findFlowStepConcepts(analysisId, ids))
+                                .values()
+                                .forEach(c -> concepts.add(c.conceptId())));
+        return concepts;
+    }
+
+    /** 문항들의 공개 개념 카드 (개념 id → 요약). */
     private Map<Long, ConceptSummaryResponse> publishedConcepts(
             List<QuizQuestion> questions, Map<Long, FlowStepConcept> flowConcepts) {
         return conceptQueryService

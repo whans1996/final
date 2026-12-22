@@ -30,7 +30,7 @@ const props = defineProps({
   analysisId: { type: Number, default: null },
   /** 서버가 감지한 스택 (WP-4 AC25). 이전 분석이면 null */
   stackSummary: { type: String, default: null },
-  /** 스택별 읽은 깊이 [{ name, files, depth: FLOW|ROUTE|STRUCTURE|NOT_READ }] (AS-1 AC1) */
+  /** 스택별 읽은 깊이 [{ name, files, reached, depth: FLOW|ROUTE|STRUCTURE|NOT_READ }] (AS-1 AC1) */
   stackDepths: { type: Array, default: () => [] },
   /** 읽지 않은 지원 밖 파일 { count, extensions: [{ ext, count }] } (WP-4 AC19) */
   unsupportedFiles: { type: Object, default: null },
@@ -75,19 +75,27 @@ const unsupportedNotice = computed(() => {
 })
 // AS-1 AC1: 색만으로 알리지 않게 깊이를 글자와 설명으로 함께 보인다
 const DEPTHS = {
-  FLOW: { label: '흐름까지', tone: 'success', note: '요청이 지나가는 파일을 이어서 따라갔어요' },
-  ROUTE: { label: '라우트까지', tone: 'info', note: 'API 주소까지 찾았어요' },
+  FLOW: {
+    label: '흐름까지',
+    tone: 'success',
+    note: (n) => `요청이 지나가는 파일 ${n}개를 이어서 따라갔어요`,
+  },
+  ROUTE: { label: '라우트까지', tone: 'info', note: (n) => `파일 ${n}개에서 API 주소를 찾았어요` },
   STRUCTURE: {
     label: '구조만',
     tone: 'neutral',
-    note: '파일은 읽었지만 요청 흐름은 잇지 못했어요',
+    note: () => '파일은 읽었지만 요청 흐름은 잇지 못했어요',
   },
-  NOT_READ: { label: '읽지 않음', tone: 'warning', note: '아직 지원하지 않아요' },
+  NOT_READ: { label: '읽지 않음', tone: 'warning', note: () => '아직 지원하지 않아요' },
 }
 const depthRows = computed(() =>
   (props.stackDepths ?? [])
     .filter((s) => DEPTHS[s.depth])
-    .map((s) => ({ ...s, ...DEPTHS[s.depth] })),
+    .map((s) => ({
+      ...s,
+      ...DEPTHS[s.depth],
+      note: DEPTHS[s.depth].note(s.reached),
+    })),
 )
 // UX-7 AC54 읽음 체크. 다른 화면(맨 위 막대·파일 탭)이 이미 불렀으면 같은 값을 쓴다
 const auth = useAuthStore()
@@ -216,7 +224,7 @@ function fileLink(fileId) {
           :data-stack-depth="s.depth"
         >
           <span class="font-semibold">{{ s.name }}</span>
-          <span class="font-num text-text-muted">{{ s.files }}개</span>
+          <span class="font-num text-text-muted">파일 {{ s.files }}개</span>
           <BaseBadge :tone="s.tone">{{ s.label }}</BaseBadge>
           <span class="text-text-muted">{{ s.note }}</span>
         </li>

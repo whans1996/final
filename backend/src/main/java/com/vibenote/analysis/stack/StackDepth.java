@@ -27,6 +27,11 @@ public record StackDepth(
                 int files,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "그 깊이까지 닿은 파일 수. STRUCTURE면 files와 같고 NOT_READ면 0",
+                        example = "8")
+                int reached,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
                         description =
                                 "FLOW 요청 흐름이 이 파일들을 지나감, ROUTE API까지 찾음, STRUCTURE 파일 구조만 읽음,"
                                         + " NOT_READ 지원하지 않아 읽지 않음",
@@ -88,7 +93,14 @@ public record StackDepth(
                         r.flowFiles() > 0
                                 ? Depth.FLOW
                                 : r.routeFiles() > 0 ? Depth.ROUTE : Depth.STRUCTURE;
-                byName.merge(name, new StackDepth(name, r.files(), depth), StackDepth::plus);
+                int reached =
+                        switch (depth) {
+                            case FLOW -> r.flowFiles();
+                            case ROUTE -> r.routeFiles();
+                            default -> r.files();
+                        };
+                byName.merge(
+                        name, new StackDepth(name, r.files(), reached, depth), StackDepth::plus);
             }
         }
         if (unsupported != null) {
@@ -97,7 +109,7 @@ public record StackDepth(
                 if (name != null) {
                     byName.merge(
                             name,
-                            new StackDepth(name, u.count(), Depth.NOT_READ),
+                            new StackDepth(name, u.count(), 0, Depth.NOT_READ),
                             StackDepth::plus);
                 }
             }
@@ -111,7 +123,11 @@ public record StackDepth(
     }
 
     private StackDepth plus(StackDepth other) {
+        int order = depth.compareTo(other.depth);
         return new StackDepth(
-                name, files + other.files, depth.compareTo(other.depth) <= 0 ? depth : other.depth);
+                name,
+                files + other.files,
+                order == 0 ? reached + other.reached : order < 0 ? reached : other.reached,
+                order <= 0 ? depth : other.depth);
     }
 }

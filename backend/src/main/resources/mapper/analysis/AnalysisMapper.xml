@@ -337,12 +337,15 @@
         ORDER BY id
     </select>
 
-    <select id="existsNameInCode" resultType="boolean">
-        SELECT EXISTS (
-            SELECT 1 FROM analysis_files f
-            JOIN file_blobs b ON b.hash = f.content_hash
-            WHERE f.analysis_id = #{analysisId}
-              AND (INSTR(b.content, CAST(#{name} AS BINARY)) &gt; 0 OR INSTR(f.path, CAST(#{name} AS BINARY)) &gt; 0))
+    <!-- 이름마다 프로젝트 코드·경로에 있으면 1인 JSON 배열 (이름 순서). 원문을 한 번만 훑는다 -->
+    <select id="findNamesInCode" resultType="string">
+        SELECT JSON_ARRAY(
+        <foreach collection="names" item="name" separator=",">
+            MAX(INSTR(b.content, CAST(#{name} AS BINARY)) &gt; 0 OR INSTR(f.path, CAST(#{name} AS BINARY)) &gt; 0)
+        </foreach>)
+        FROM analysis_files f
+        JOIN file_blobs b ON b.hash = f.content_hash
+        WHERE f.analysis_id = #{analysisId}
     </select>
 
     <!-- F-28b: 요청 시 파일 설명 작업이 읽는다 -->
@@ -664,7 +667,7 @@
     </update>
 
     <!--
-      AS-1 AC1: 확장자별 읽은 깊이. 흐름은 근거 있는 단계가 파일 두 개 이상을 지난 경로만 센다 (컨트롤러 하나뿐이면 라우트까지).
+      AS-1 AC1: 확장자별 읽은 깊이. 흐름은 단계가 파일 두 개 이상을 지난 경로만 센다 (컨트롤러 하나뿐이면 라우트까지).
       사용자가 고른 선택 단원(CUSTOM)은 따라간 흐름이 아니라 뺀다
     -->
     <select id="findStackReach" resultType="com.vibenote.analysis.stack.StackDepth$Reach">
@@ -678,9 +681,8 @@
             SELECT DISTINCT t.trace, s.file_id
             FROM traced t
             JOIN JSON_TABLE(t.steps, '$[*]' COLUMNS (
-                file_id BIGINT PATH '$.fileId' NULL ON ERROR,
-                grounded INT PATH '$.grounded' NULL ON ERROR)) s
-            WHERE s.file_id IS NOT NULL AND s.grounded = 1
+                file_id BIGINT PATH '$.fileId' NULL ON ERROR)) s
+            WHERE s.file_id IS NOT NULL
         ),
         flow_files AS (
             SELECT DISTINCT file_id FROM step_files
@@ -701,7 +703,7 @@
         LEFT JOIN route_files rf ON rf.file_id = f.id
         LEFT JOIN flow_files ff ON ff.file_id = f.id
         WHERE f.analysis_id = #{id} AND f.layer NOT IN ('test', 'config', 'doc')
-          AND (f.path NOT LIKE '%.xml' OR f.layer = 'mapper')
+          AND (f.path NOT LIKE '%.xml' OR f.layer = 'mapper' OR ff.file_id IS NOT NULL)
         GROUP BY LOWER(SUBSTRING_INDEX(f.path, '.', -1))
     </select>
 </mapper>

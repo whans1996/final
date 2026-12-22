@@ -56,10 +56,10 @@ describe('AnalysisOverviewTab (F-06 AC13)', () => {
     const { wrapper } = await mountTab({
       overview,
       stackDepths: [
-        { name: 'Java', files: 12, depth: 'FLOW' },
-        { name: 'React', files: 3, depth: 'ROUTE' },
-        { name: 'TypeScript', files: 4, depth: 'STRUCTURE' },
-        { name: 'Python', files: 5, depth: 'NOT_READ' },
+        { name: 'Java', files: 12, reached: 8, depth: 'FLOW' },
+        { name: 'React', files: 3, reached: 1, depth: 'ROUTE' },
+        { name: 'TypeScript', files: 4, reached: 4, depth: 'STRUCTURE' },
+        { name: 'Python', files: 5, reached: 0, depth: 'NOT_READ' },
       ],
     })
 
@@ -67,10 +67,10 @@ describe('AnalysisOverviewTab (F-06 AC13)', () => {
       .findAll('[data-stack-depth]')
       .map((li) => [li.attributes('data-stack-depth'), li.text().replace(/\s+/g, ' ')])
     expect(rows).toEqual([
-      ['FLOW', expect.stringMatching(/^Java\s*12개\s*흐름까지/)],
-      ['ROUTE', expect.stringMatching(/^React\s*3개\s*라우트까지/)],
-      ['STRUCTURE', expect.stringMatching(/^TypeScript\s*4개\s*구조만/)],
-      ['NOT_READ', expect.stringMatching(/^Python\s*5개\s*읽지 않음/)],
+      ['FLOW', expect.stringMatching(/^Java\s*파일 12개\s*흐름까지\s*요청이 지나가는 파일 8개/)],
+      ['ROUTE', expect.stringMatching(/^React\s*파일 3개\s*라우트까지\s*파일 1개에서 API/)],
+      ['STRUCTURE', expect.stringMatching(/^TypeScript\s*파일 4개\s*구조만/)],
+      ['NOT_READ', expect.stringMatching(/^Python\s*파일 5개\s*읽지 않음/)],
     ])
   })
 

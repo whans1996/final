@@ -180,8 +180,9 @@ else
     warn "SAMPLE_ANALYSIS_IDS 중 DONE·공개가 아닌 분석:$missing (공개로 바꾸거나 목록에서 뺀다)"
   fi
 
-  # 비회원 체험(/try)과 시연 장면 3은 첫 분석의 흐름 단원을 따라 읽는다. UX-8 전에 만든 분석에는 없어 체험 화면이 빈다 (QA-1 12-22)
-  units="$(sql "SELECT COUNT(*) FROM analysis_flow_units WHERE analysis_id = $first_sample AND JSON_LENGTH(steps) > 0;" | head -n 1)"
+  # 비회원 체험(/try)과 시연 장면 3은 첫 분석의 흐름 단원을 따라 읽는다. UX-8 전에 만든 분석에는 없어 체험 화면이 빈다 (QA-1 12-22).
+  # 비회원에게는 다 만든(DONE) 단원 중 모든 단계가 선정 파일인 것만 보인다 (FlowUnitService.visible)
+  units="$(sql "SELECT COUNT(*) FROM analysis_flow_units u WHERE u.analysis_id = $first_sample AND COALESCE(u.status, 'DONE') = 'DONE' AND JSON_LENGTH(u.steps) > 0 AND NOT EXISTS (SELECT 1 FROM JSON_TABLE(u.steps, '\$[*]' COLUMNS (file_id BIGINT PATH '\$.fileId')) s LEFT JOIN analysis_files f ON f.id = s.file_id AND f.selected WHERE f.id IS NULL);" | head -n 1)"
   if is_number "$units" && [ "$units" -ge 1 ]; then
     ok "사전 분석 ①(#$first_sample) 흐름 단원 ${units}개 (/try 체험, 장면 3)"
   else

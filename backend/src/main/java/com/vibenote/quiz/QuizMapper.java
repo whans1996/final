@@ -135,4 +135,12 @@ public interface QuizMapper {
             @Param("conceptIds") Collection<Long> conceptIds,
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to);
+
+    /** TR-1 AC6: [from, to)에 그 회원이 틀린 흐름 문항 (숨긴 문항 제외). */
+    List<WrongFlowQuestion> findFlowQuestionsAnsweredWrong(
+            @Param("userId") long userId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
+
+    record WrongFlowQuestion(long analysisId, long questionId) {}
 }

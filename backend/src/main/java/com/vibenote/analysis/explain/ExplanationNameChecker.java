@@ -6,6 +6,7 @@ import com.vibenote.analysis.full.GroundingChecker;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 
 /**
@@ -41,9 +42,20 @@ public class ExplanationNameChecker {
         texts.add(file.getSummary());
         texts.addAll(mapper.findFileLevelSummaries(file.getAnalysisId(), file.getId()));
         Set<String> names = GroundingChecker.names(List.of(), texts.toArray(String[]::new));
-        return GroundingChecker.missing(names, file.getContent(), NOT_NAMES).stream()
-                .limit(MAX_NAMES)
-                .filter(name -> !mapper.existsNameInCode(file.getAnalysisId(), name))
+        List<String> elsewhere =
+                GroundingChecker.missing(names, file.getContent(), NOT_NAMES).stream()
+                        .limit(MAX_NAMES)
+                        .toList();
+        if (elsewhere.isEmpty()) {
+            return List.of();
+        }
+        String[] found =
+                mapper.findNamesInCode(file.getAnalysisId(), elsewhere)
+                        .replaceAll("[\\[\\]\\s]", "")
+                        .split(",");
+        return IntStream.range(0, elsewhere.size())
+                .filter(i -> !found[i].equals("1"))
+                .mapToObj(elsewhere::get)
                 .toList();
     }
 }

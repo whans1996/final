@@ -50,7 +50,7 @@ class StackDepthApiTest extends AnalysisTestSupport {
             steps.append(steps.isEmpty() ? "" : ",")
                     .append("{\"order\":1,\"layer\":\"other\",\"fileId\":")
                     .append(f)
-                    .append(",\"grounded\":true}");
+                    .append(",\"grounded\":false}");
         }
         jdbc.update(
                 "INSERT INTO analysis_routes (analysis_id, method, path, steps, created_at)"
@@ -94,6 +94,7 @@ class StackDepthApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.stackDepths.length()").value(6))
                 .andExpect(jsonPath("$.stackDepths[0].name").value("Java"))
                 .andExpect(jsonPath("$.stackDepths[0].files").value(2))
+                .andExpect(jsonPath("$.stackDepths[0].reached").value(1))
                 .andExpect(jsonPath("$.stackDepths[0].depth").value("FLOW"))
                 .andExpect(jsonPath("$.stackDepths[1].name").value("JavaScript"))
                 .andExpect(jsonPath("$.stackDepths[1].files").value(1))
@@ -107,6 +108,7 @@ class StackDepthApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.stackDepths[4].depth").value("STRUCTURE"))
                 .andExpect(jsonPath("$.stackDepths[5].name").value("Python"))
                 .andExpect(jsonPath("$.stackDepths[5].files").value(5))
+                .andExpect(jsonPath("$.stackDepths[5].reached").value(0))
                 .andExpect(jsonPath("$.stackDepths[5].depth").value("NOT_READ"));
     }
 

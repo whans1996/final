@@ -43,12 +43,12 @@ public record FlowStepConcept(
         return from <= end && startLine <= to;
     }
 
-    /** 문항마다 카드 하나: 단계 줄과 겹치는 것, 공개 카드, id 순. 문항 하나로 복습이 여러 장 늘지 않게 한다. */
+    /** 문항마다 카드 하나: 공개 카드(공개 전 카드는 복습 목록에 안 보인다), 단계 줄과 겹치는 것, id 순. 문항 하나로 복습이 여러 장 늘지 않게 한다. */
     static Map<Long, FlowStepConcept> pick(Collection<FlowStepConcept> links) {
         Map<Long, FlowStepConcept> picked = new HashMap<>();
         Comparator<FlowStepConcept> best =
-                Comparator.comparing((FlowStepConcept c) -> !c.overlaps())
-                        .thenComparing(FlowStepConcept::draft)
+                Comparator.comparing(FlowStepConcept::draft)
+                        .thenComparing((FlowStepConcept c) -> !c.overlaps())
                         .thenComparingLong(FlowStepConcept::conceptId);
         for (FlowStepConcept link : links) {
             picked.merge(link.questionId(), link, (a, b) -> best.compare(a, b) <= 0 ? a : b);
