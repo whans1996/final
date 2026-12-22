@@ -130,89 +130,61 @@
             >
           </div>
         </div>
-        <section class="w g">
-          <ul>
-            <template v-for="(p, pIndex) in d.rows" :key="pIndex"
-              ><li>
-                <button
-                  type="button"
-                  class="li"
-                  @click="p.go($event)"
-                  style="
-                    border-left: 0;
-                    border-right: 0;
-                    border-bottom: 0;
-                    background: none;
-                    width: 100%;
-                    text-align: left;
-                    flex-wrap: wrap;
-                    min-height: 92px;
-                  "
-                >
-                  <span class="g" style="flex: 1 1 220px"
-                    ><strong style="font-size: 23px; font-weight: 900; letter-spacing: -0.03em">{{
-                      p.t
-                    }}</strong
-                    ><br /><span class="s mu">{{ p.s }}</span></span
-                  ><template v-if="p.run"
-                    ><span
-                      style="flex: 1 1 180px; height: 12px; border-radius: 6px; background: #e4ebea"
-                      ><span
-                        :style="`display:block;width:${p.w}%;height:12px;border-radius:6px;background:#FF5C1A`"
-                      ></span></span></template
-                  ><span class="t" :style="`background:${p.bg};color:${p.fg}`">{{ p.st }}</span>
-                </button>
-              </li></template
-            >
-          </ul>
-          <template v-if="d.nil"
-            ><p style="padding: 20px 0">
-              찾는 분석이 없어요. 이름이나 상태를 바꿔 보세요.
-            </p></template
-          >
-        </section></template
-      ><template v-if="d.t1"
-        ><div class="g2" style="flex: 1">
-          <RouterLink
-            v-for="p in d.cards"
-            :key="p.id"
-            class="w"
-            :to="p.to"
-            style="text-decoration: none; display: flex; flex-direction: column; gap: 20px"
-            ><span style="flex: 1; display: grid; align-items: center"
-              ><svg
-                aria-hidden="true"
-                viewBox="0 0 320 124"
-                width="100%"
-                height="230"
-                fill="none"
-                stroke-linecap="round"
-                stroke-width="8"
+        <ul class="c" style="gap: 16px">
+          <li v-for="p in d.rows" :key="p.id" class="w">
+            <div class="r">
+              <button
+                type="button"
+                class="g"
+                style="
+                  border: 0;
+                  background: none;
+                  text-align: left;
+                  padding: 0;
+                  min-height: 52px;
+                  flex: 1 1 220px;
+                "
+                @click="p.go()"
               >
-                <path
-                  d="M10 112C60 112 60 108 110 108H200C240 108 250 92 310 92"
-                  :stroke="p.mc.m3"
-                ></path>
-                <path
-                  d="M10 78C60 78 60 98 110 98H200C240 98 250 82 310 82"
-                  :stroke="p.mc.m2"
-                ></path>
-                <path d="M10 60C60 60 60 42 110 42H310" :stroke="p.mc.m1"></path>
-                <path d="M10 12C60 12 60 32 110 32H310" :stroke="p.mc.m0"></path></svg></span
-            ><span class="r"
-              ><span class="g"
-                ><strong style="font-size: 26px; font-weight: 900; letter-spacing: -0.035em">{{
-                  p.name
-                }}</strong
-                ><br /><span class="s">분석 버전 {{ p.vn }}개</span></span
-              ><strong style="font-size: 34px; font-weight: 900">{{ p.n }}</strong></span
-            ></RouterLink
-          >
-          <section class="d c" style="justify-content: center">
-            <h2 style="font-size: 28px; font-weight: 900">같은 저장소는 한 프로젝트로 묶여요</h2>
-            <p>다시 분석하면 버전이 하나 늘고, 바뀐 부분을 비교해 볼 수 있어요.</p>
-          </section>
-        </div></template
+                <strong style="font-size: 24px; font-weight: 900; letter-spacing: -0.03em">{{
+                  p.t
+                }}</strong><br /><span class="s mu">{{ p.s }}</span>
+              </button>
+              <span
+                v-if="p.run"
+                style="flex: 1 1 180px; height: 12px; border-radius: 6px; background: #e4ebea"
+                ><span
+                  :style="`display:block;width:${p.w}%;height:12px;border-radius:6px;background:#FF5C1A`"
+                ></span
+              ></span>
+              <span v-if="p.er" style="flex: 2 1 300px">{{ p.er }}</span>
+              <span class="t" :style="`background:${p.bg};color:${p.fg}`">{{ p.st }}</span>
+              <button type="button" class="b" @click="p.go()">{{ p.b }}</button>
+            </div>
+            <div v-if="p.rt.length" style="margin-top: 16px">
+              <DcRouteTable :rows="p.rt" />
+            </div>
+          </li>
+        </ul>
+        <p v-if="d.nil" class="w">찾는 분석이 없어요. 이름이나 상태를 바꿔 보세요.</p></template
+      ><template v-if="d.t1"
+        ><section v-for="p in d.cards" :key="p.id" class="w c" style="gap: 18px">
+          <div class="r">
+            <RouterLink class="g" :to="p.to" style="text-decoration: none; flex: 1 1 220px"
+              ><strong style="font-size: 26px; font-weight: 900; letter-spacing: -0.035em">{{
+                p.name
+              }}</strong
+              ><br /><span class="s mu">{{ p.sub }}</span></RouterLink
+            >
+            <strong style="font-size: 30px; font-weight: 900">{{ p.n }}</strong>
+            <RouterLink class="b" :to="p.to">버전 보기</RouterLink>
+          </div>
+          <DcRouteTable v-if="p.rt.length" :rows="p.rt" />
+        </section>
+        <p class="mu">
+          같은 저장소는 한 프로젝트로 묶여요. 다시 분석하면 버전이 늘고 바뀐 부분을 견줘 볼 수
+          있어요.
+        </p></template
       >
     </div>
   </DcShell>
@@ -222,12 +194,14 @@
 // 내 프로젝트 (UX-16 시안 12-23 Projects). 분석 보기는 분석 목록, 프로젝트 보기는 저장소 묶음.
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { fetchAnalyses, fetchFlowUnits } from '@/api/analyses'
+import { fetchAnalyses } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { fetchProjects } from '@/api/projects'
 import { usePolling } from '@/composables/usePolling'
 import { formatDate } from '@/utils/dateFormat'
+import DcRouteTable from '../chrome/DcRouteTable.vue'
 import DcShell from '../chrome/DcShell.vue'
+import { fetchRoutes, routeRows } from '../chrome/useFlowRoutes'
 import { L } from '../links'
 
 const router = useRouter()
@@ -236,7 +210,7 @@ const filter = ref(0)
 const q = ref('')
 const list = ref(null)
 const projects = ref(null)
-const flows = ref({})
+const flows = ref({}) // 분석 id → 흐름
 const error = ref('')
 const FILTERS = ['전체', '완료', '분석 중', '실패']
 const running = (a) => !['DONE', 'FAILED'].includes(a.status)
@@ -265,15 +239,27 @@ onMounted(() => {
   polling.start()
   loadProjects()
 })
-// 프로젝트 보기의 노선 색은 가장 새 분석의 흐름 진도
-watch([view, projects, list], () => {
-  if (!view.value) return
-  for (const p of projects.value ?? []) {
-    const latest = (list.value ?? []).find((a) => a.projectId === p.id && a.status === 'DONE')
-    if (!latest || flows.value[p.id]) continue
-    flows.value[p.id] = []
-    fetchFlowUnits(latest.id)
-      .then((res) => (flows.value[p.id] = res.units))
+const latestDone = (projectId) =>
+  (list.value ?? []).find((a) => a.projectId === projectId && a.status === 'DONE')
+// 흐름 표는 앞의 끝난 분석 몇 개만 (요청이 분석마다 여러 번이다)
+const TABLES = 3
+const wanted = computed(() =>
+  view.value
+    ? (projects.value ?? [])
+        .map((p) => latestDone(p.id)?.id)
+        .filter(Boolean)
+        .slice(0, TABLES)
+    : (list.value ?? [])
+        .filter((a) => a.status === 'DONE')
+        .slice(0, TABLES)
+        .map((a) => a.id),
+)
+watch(wanted, (ids) => {
+  for (const id of ids) {
+    if (flows.value[id]) continue
+    flows.value[id] = []
+    fetchRoutes(id)
+      .then((res) => (flows.value[id] = res))
       .catch(() => {})
   }
 })
@@ -313,27 +299,29 @@ const d = computed(() => {
     t1: !!all.length && view.value === 1,
     nil: !shown.length,
     rows: shown.map((a) => ({
+      id: a.id,
       t: `${a.title || a.projectName}${a.versionNumber > 1 ? ` v${a.versionNumber}` : ''}`,
       s: formatDate(a.createdAt),
       st: running(a) ? `분석 중 ${a.progress ?? 0}%` : state(a),
       run: running(a),
       w: a.progress ?? 0,
+      er: a.status === 'FAILED' ? '분석하지 못했어요. 횟수에서 빼지 않았어요.' : '',
+      b: running(a) ? '진행 보기' : a.status === 'FAILED' ? '까닭 보기' : '열기',
+      rt: routeRows(flows.value[a.id] ?? []),
       bg: COLOR[state(a)][0],
       fg: COLOR[state(a)][1],
       go: () => router.push(`/analyses/${a.id}`),
     })),
     cards: (projects.value ?? []).map((p) => {
-      const units = flows.value[p.id] ?? []
-      const done = units.filter((u) => u.nextStage === 'DONE').length
-      const color = (i) =>
-        units[i]?.nextStage === 'DONE' ? '#10262E' : i === done && units[i] ? '#FF5C1A' : '#C0CDCF'
+      const routes = flows.value[latestDone(p.id)?.id] ?? []
+      const done = routes.filter((f) => f.explained).length
       return {
         id: p.id,
         name: p.name,
-        vn: p.versionCount,
-        n: units.length ? `${done} / ${units.length}` : '',
+        sub: `${p.sourceType === 'ZIP' ? 'ZIP' : 'GitHub'} · 분석 버전 ${p.versionCount}개`,
+        n: routes.length ? `${done} / ${routes.length}` : '',
         to: `/projects/${p.id}`,
-        mc: { m0: color(0), m1: color(1), m2: color(2), m3: color(3) },
+        rt: routeRows(routes),
       }
     }),
   }

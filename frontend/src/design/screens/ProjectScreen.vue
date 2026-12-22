@@ -8,9 +8,9 @@
         ><RouterLink class="b wt" :to="d.interviewTo">면접 준비</RouterLink>
       </div>
       <template v-if="d.nc"
-        ><section style="background: #ff5c1a; border-radius: 28px; padding: 26px 30px" class="r">
+        ><section style="background: #ff5c1a; border-radius: 28px; padding: 22px 28px" class="r">
           <div class="g" style="flex: 1 1 320px">
-            <h2 style="font-size: 32px; font-weight: 900">새 커밋이 있어요</h2>
+            <h2 style="font-size: 28px; font-weight: 900">새 커밋이 있어요</h2>
             <p style="font-weight: 700">{{ d.commit }}</p>
           </div>
           <button type="button" class="b ik big" @click="d.latest($event)">
@@ -46,50 +46,18 @@
           >
             <path d="M4 12H20M14 6l6 6-6 6"></path></svg></RouterLink
       ></template>
+      <section class="w">
+        <div class="r" style="margin-bottom: 14px">
+          <h2 class="g">설명할 수 있는 기능 {{ d.n }}</h2>
+          <button type="button" class="b" @click="d.map($event)">지도 열기</button>
+        </div>
+        <DcRouteTable v-if="d.rt.length" :rows="d.rt" />
+        <p v-else class="mu">분석이 끝나면 기능마다 지나는 파일이 여기에 보여요.</p>
+      </section>
       <div
         class="cols"
-        style="
-          flex: 1;
-          display: grid;
-          grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-          gap: 20px;
-        "
+        :style="`flex:0 0 auto;display:grid;grid-template-columns:${d.cs.length ? 'minmax(0,1.2fr) minmax(0,1fr)' : 'minmax(0,1fr)'};gap:20px`"
       >
-        <button
-          type="button"
-          class="w"
-          @click="d.map($event)"
-          style="
-            border: 0;
-            text-align: left;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 18px;
-          "
-        >
-          <span style="flex: 1; display: grid; align-items: center; width: 100%"
-            ><svg
-              aria-hidden="true"
-              viewBox="0 0 320 124"
-              width="100%"
-              height="250"
-              fill="none"
-              stroke-linecap="round"
-              stroke-width="8"
-            >
-              <path
-                d="M10 112C60 112 60 108 110 108H200C240 108 250 92 310 92"
-                :stroke="d.mc.m3"
-              ></path>
-              <path d="M10 78C60 78 60 98 110 98H200C240 98 250 82 310 82" :stroke="d.mc.m2"></path>
-              <path d="M10 60C60 60 60 42 110 42H310" :stroke="d.mc.m1"></path>
-              <path d="M10 12C60 12 60 32 110 32H310" :stroke="d.mc.m0"></path></svg></span
-          ><span class="r" style="width: 100%"
-            ><strong class="g" style="font-size: 24px; font-weight: 900">지도 열기</strong
-            ><strong style="font-size: 30px; font-weight: 900">{{ d.n }}</strong></span
-          >
-        </button>
         <section class="w c" style="gap: 4px">
           <h2>분석 버전</h2>
           <ul>
@@ -117,6 +85,19 @@
             >
           </ul>
         </section>
+        <section v-if="d.cs.length" class="w c">
+          <h2>이 코드에 나온 개념</h2>
+          <div class="r" style="gap: 8px">
+            <RouterLink
+              v-for="c in d.cs"
+              :key="c.id"
+              class="b"
+              :to="`/concepts/${c.id}`"
+              style="min-height: 44px; padding: 0 16px; font-size: 16px"
+              >{{ c.name }}</RouterLink
+            >
+          </div>
+        </section>
       </div>
     </div>
   </DcShell>
@@ -126,18 +107,20 @@
 // 프로젝트 상세 (UX-16 시안 12-23 Project): 새 커밋 알림, 지도 열기, 분석 버전.
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { fetchFlowUnits } from '@/api/analyses'
+import { fetchAnalysisConcepts } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { fetchLatestCommit, fetchProject } from '@/api/projects'
 import { formatDate } from '@/utils/dateFormat'
+import DcRouteTable from '../chrome/DcRouteTable.vue'
 import DcShell from '../chrome/DcShell.vue'
+import { routeRows, useFlowRoutes } from '../chrome/useFlowRoutes'
 import { L } from '../links'
 
 const route = useRoute()
 const router = useRouter()
 const project = ref(null)
 const commit = ref(null)
-const units = ref([])
+const concepts = ref([])
 const error = ref('')
 
 watch(
@@ -146,7 +129,7 @@ watch(
     if (!id) return
     project.value = null
     commit.value = null
-    units.value = []
+    concepts.value = []
     error.value = ''
     try {
       project.value = await fetchProject(id)
@@ -156,8 +139,8 @@ watch(
     }
     const done = project.value.analyses.find((a) => a.status === 'DONE')
     if (done) {
-      fetchFlowUnits(done.id)
-        .then((res) => (units.value = res.units))
+      fetchAnalysisConcepts(done.id)
+        .then((res) => (concepts.value = res.items))
         .catch(() => {})
     }
     if (project.value.sourceUrl) {
@@ -169,19 +152,16 @@ watch(
   { immediate: true },
 )
 
+const doneId = computed(() => project.value?.analyses.find((a) => a.status === 'DONE')?.id ?? null)
+const flows = useFlowRoutes(doneId)
+
 const d = computed(() => {
   const p = project.value
   const analyses = p?.analyses ?? []
   const versions = p?.versions ?? []
   const running = analyses.find((a) => !['DONE', 'FAILED'].includes(a.status))
   const latest = analyses.find((a) => a.status === 'DONE')
-  const done = units.value.filter((u) => u.nextStage === 'DONE').length
-  const color = (i) =>
-    units.value[i]?.nextStage === 'DONE'
-      ? '#10262E'
-      : i === done && units.value[i]
-        ? '#FF5C1A'
-        : '#C0CDCF'
+  const done = flows.value.filter((f) => f.explained).length
   const c = commit.value
   return {
     wait: error.value || (p ? '' : '불러오는 중'),
@@ -195,8 +175,9 @@ const d = computed(() => {
     runTo: running ? `/analyses/${running.id}` : '',
     latest: () => router.push({ path: '/analyses/new', query: { projectId: p.id } }),
     map: () => router.push(latest ? `/analyses/${latest.id}/map` : '/analyses/new'),
-    mc: { m0: color(0), m1: color(1), m2: color(2), m3: color(3) },
-    n: units.value.length ? `${done} / ${units.value.length}` : '',
+    rt: routeRows(flows.value),
+    cs: [...new Map(concepts.value.map((x) => [x.concept.id, x.concept])).values()].slice(0, 8),
+    n: flows.value.length ? `${done} / ${flows.value.length}` : '',
     vs: analyses.map((a) => ({
       v: `v${versions.find((x) => x.id === a.versionId)?.number ?? 1}`,
       t: versions.find((x) => x.id === a.versionId)?.commitMessage || a.title || p.name,

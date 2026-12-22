@@ -23,6 +23,48 @@ function columns(steps) {
   return picked.map((step) => fileName((step ?? rest.shift())?.path))
 }
 
+export async function fetchRoutes(id) {
+  const list = await fetchFlowUnits(id)
+  const units = (list.units ?? []).slice(0, LIMIT)
+  const details = await Promise.all(units.map((u) => fetchFlowUnit(id, u.id).catch(() => null)))
+  return units.map((unit, i) => {
+    const detail = details[i]
+    const steps = detail?.steps ?? []
+    const explained = !!unit.progress?.explained
+    const checks = detail?.checks?.questions ?? []
+    return {
+      ...unit,
+      steps,
+      explained,
+      files: columns(steps),
+      // 물음표: 아직 맞히지 못한 확인 문제
+      unknown:
+        explained || unit.progress?.checked
+          ? 0
+          : checks.filter((q) => q.lastResult !== 'CORRECT').length,
+      to: `/analyses/${id}/learn/${unit.id}`,
+    }
+  })
+}
+
+const STAGE_NAMES = { READ: '읽기', CHECK: '확인', EXPLAIN: '직접 설명', INTERVIEW: '면접' }
+
+// 흐름 표의 줄. 설명한 흐름은 먹, 지금 배울 흐름은 주황, 나머지는 회색
+export function routeRows(flows, nowId) {
+  const now = nowId ?? flows.find((f) => !f.explained)?.id
+  return flows.map((f) => ({
+    id: f.id,
+    title: f.title,
+    sub: f.oneLine || `${f.method} ${f.path}`,
+    files: f.files,
+    color: f.explained ? '#10262E' : f.id === now ? '#FF5C1A' : '#A9BBBE',
+    state: f.explained
+      ? '설명할 수 있어요'
+      : `${f.progress?.read ? '이어서 ' : ''}${STAGE_NAMES[f.nextStage] ?? '읽기'}`,
+    to: f.to,
+  }))
+}
+
 export function useFlowRoutes(analysisId) {
   const flows = ref([])
   let turn = 0
@@ -33,30 +75,8 @@ export function useFlowRoutes(analysisId) {
       flows.value = []
       if (id == null) return
       try {
-        const list = await fetchFlowUnits(id)
-        const units = (list.units ?? []).slice(0, LIMIT)
-        const details = await Promise.all(
-          units.map((u) => fetchFlowUnit(id, u.id).catch(() => null)),
-        )
-        if (mine !== turn) return
-        flows.value = units.map((unit, i) => {
-          const detail = details[i]
-          const steps = detail?.steps ?? []
-          const explained = !!unit.progress?.explained
-          const checks = detail?.checks?.questions ?? []
-          return {
-            ...unit,
-            steps,
-            explained,
-            files: columns(steps),
-            // 물음표: 아직 맞히지 못한 확인 문제
-            unknown:
-              explained || unit.progress?.checked
-                ? 0
-                : checks.filter((q) => q.lastResult !== 'CORRECT').length,
-            to: `/analyses/${id}/learn/${unit.id}`,
-          }
-        })
+        const routes = await fetchRoutes(id)
+        if (mine === turn) flows.value = routes
       } catch {
         // 흐름을 만들지 못한 분석은 표를 두지 않는다
       }
