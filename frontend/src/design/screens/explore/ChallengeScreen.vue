@@ -12,8 +12,8 @@ import {
 import { errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import { goalAction, goalTypeLabel } from '@/components/challenge/labels'
+import { todayInSeoul } from '@/utils/seoulDate'
 import { monthDay } from '../review/dates'
-import DcArrow from '../../chrome/DcArrow.vue'
 import DcShell from '../../chrome/DcShell.vue'
 import DcSeg from '../../chrome/DcSeg.vue'
 import { useToast } from '../../chrome/useToast'
@@ -24,7 +24,8 @@ const auth = useAuthStore()
 const { toast, say } = useToast()
 const id = computed(() => (route.params.id ? Number(route.params.id) : null))
 
-const view = ref('ONGOING')
+const view = ref('ALL')
+const mineById = ref({}) // 참여한 챌린지의 진도
 const items = ref([])
 const challenge = ref(null)
 const failed = ref('')
@@ -32,13 +33,47 @@ const loading = ref(true)
 const busy = ref(false)
 
 const UNIT = { REVIEW_COUNT: '번', QUIZ_COUNT: '번', ANALYSIS_COUNT: '번' }
-const COLORS = ['#FF5C1A', '#DCE4FF', '#FFD9C7', '#fff']
 const options = computed(() => [
+  ['ALL', '전체'],
   ['ONGOING', '진행 중'],
   ['UPCOMING', '예정'],
-  ...(auth.user ? [['MINE', '참여한']] : []),
-  ['ENDED', '지난'],
+  ['ENDED', '종료'],
+  ...(auth.user ? [['MINE', '내 챌린지']] : []),
 ])
+const STATUS = { ONGOING: '진행 중', UPCOMING: '예정', ENDED: '종료' }
+const ORDER = { ONGOING: 0, UPCOMING: 1, ENDED: 2 }
+// 끝나는 날까지 남은 날 (서울 기준)
+function dday(c) {
+  if (c.status !== 'ONGOING') return ''
+  const left = Math.round((Date.parse(c.endDate) - Date.parse(todayInSeoul())) / 86400000)
+  return left > 0 ? `D-${left}` : 'D-day'
+}
+const cards = computed(() =>
+  [...items.value]
+    .sort((a, b) => ORDER[a.status] - ORDER[b.status])
+    .map((c, i) => {
+      const me = mineById.value[c.id]
+      const done = me?.completedAt
+      return {
+        ...c,
+        first: i === 0 && c.status === 'ONGOING',
+        state: STATUS[c.status],
+        left: dday(c),
+        right: done
+          ? `달성 완료 · ${monthDay(me.completedAt)}`
+          : me
+            ? `${me.progress} / ${c.goalValue}`
+            : c.joined
+              ? '참여 중'
+              : '참여 전',
+        bars: me
+          ? Array.from({ length: Math.min(c.goalValue, 10) }, (_, k) =>
+              done ? true : k < Math.floor((me.progress / c.goalValue) * Math.min(c.goalValue, 10)),
+            )
+          : [],
+      }
+    }),
+)
 const goal = (c) => `${goalTypeLabel(c.goalType)} ${c.goalValue}${UNIT[c.goalType]}`
 const period = (c) => `${monthDay(c.startDate)} ~ ${monthDay(c.endDate)}`
 
@@ -70,10 +105,17 @@ async function load() {
   try {
     if (id.value) challenge.value = await fetchChallenge(id.value)
     else {
+      const mine = auth.user
+        ? await fetchMyChallenges({ size: 50 }).catch(() => ({ items: [] }))
+        : { items: [] }
+      mineById.value = Object.fromEntries(mine.items.map((c) => [c.id, c]))
       const result =
         view.value === 'MINE'
-          ? await fetchMyChallenges({ size: 20 })
-          : await fetchChallenges({ status: view.value, size: 20 })
+          ? mine
+          : await fetchChallenges({
+              status: view.value === 'ALL' ? undefined : view.value,
+              size: 20,
+            })
       items.value = result.items
     }
   } catch (e) {
@@ -113,23 +155,38 @@ async function toggle() {
         </p>
         <template v-else>
           <RouterLink
-            v-for="(c, i) in items"
+            v-for="c in cards"
             :key="c.id"
             :to="`/challenges/${c.id}`"
-            class="r"
-            :style="`text-decoration:none;border-radius:32px;padding:34px 36px;gap:16px 30px;background:${COLORS[i % COLORS.length]}`"
+            class="c"
+            :style="`text-decoration:none;border-radius:28px;padding:22px 28px;gap:10px;background:${c.first ? '#FF5C1A' : '#fff'}`"
           >
-            <span class="g" style="flex: 1 1 300px"
-              ><strong style="font-size: 32px; font-weight: 900; letter-spacing: -0.045em">{{
-                c.title
-              }}</strong
-              ><br />{{ period(c) }}</span
+            <span class="r" style="gap: 10px">
+              <span class="t k">{{ c.state }}</span>
+              <strong v-if="c.left">{{ c.left }}</strong>
+              <span class="g"></span>
+              <strong>{{ c.right }}</strong>
+            </span>
+            <span class="r" style="gap: 8px 24px">
+              <strong
+                class="g"
+                style="font-size: 26px; font-weight: 900; letter-spacing: -0.035em; flex: 1 1 260px"
+                >{{ c.title }}</strong
+              >
+              <span>{{ period(c) }}</span>
+              <span v-if="c.participantCount != null">{{ c.participantCount }}명 참여</span>
+            </span>
+            <span
+              v-if="c.bars.length"
+              aria-hidden="true"
+              :style="`display:grid;grid-template-columns:repeat(${c.bars.length},minmax(0,1fr));gap:6px`"
             >
-            <span style="font-weight: 700">{{ goal(c) }}</span>
-            <strong style="font-size: 20px">{{
-              c.joined || view === 'MINE' ? '참여 중' : `${c.participantCount ?? 0}명 참여`
-            }}</strong>
-            <DcArrow />
+              <span
+                v-for="(on, k) in c.bars"
+                :key="k"
+                :style="`height:10px;border-radius:5px;background:${on ? '#10262E' : c.first ? '#FFB08D' : '#E4EBEA'}`"
+              ></span>
+            </span>
           </RouterLink>
           <div
             v-if="!items.length"

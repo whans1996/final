@@ -30,46 +30,24 @@
       >
         {{ d.ov }}
       </p>
-      <div
-        class="cols"
-        style="
-          flex: 1;
-          display: grid;
-          grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-          gap: 20px;
-        "
-      >
-        <section class="w" style="display: grid; align-items: center">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 320 124"
-            width="100%"
-            height="330"
-            fill="none"
-            stroke="#1F46F0"
-            stroke-linecap="round"
-            stroke-width="8"
-          >
-            <path d="M10 112C60 112 60 108 110 108H200C240 108 250 92 310 92" />
-            <path d="M10 78C60 78 60 98 110 98H200C240 98 250 82 310 82" />
-            <path d="M10 60C60 60 60 42 110 42H310" />
-            <path d="M10 12C60 12 60 32 110 32H310" />
-          </svg>
-        </section>
-        <section class="w c" style="gap: 4px">
-          <h2>기능</h2>
-          <ol>
-            <li v-for="f in d.fl" :key="f.n">
-              <RouterLink class="li" :to="f.to">
-                <strong class="g" style="font-size: 20px">{{ f.t }}</strong><span class="s mu">{{
-                  f.s
-                }}</span>
-              </RouterLink>
-            </li>
-          </ol>
-          <p v-if="!d.fl.length" class="mu">아직 기능이 없어요.</p>
-        </section>
-      </div>
+      <section class="w">
+        <DcRouteTable v-if="rows.length" :rows="rows" plain />
+        <ol v-else-if="d.fl.length">
+          <li v-for="f in d.fl" :key="f.n">
+            <RouterLink class="li" :to="f.to">
+              <strong class="g" style="font-size: 20px">{{ f.t }}</strong><span class="s mu">{{
+                f.s
+              }}</span>
+            </RouterLink>
+          </li>
+        </ol>
+        <p v-else class="mu">아직 기능이 없어요.</p>
+      </section>
+      <section class="d r" style="justify-content: space-around">
+        <p v-for="[n, t] in counts" :key="t" style="text-align: center; min-width: 90px">
+          <strong style="font-size: 34px; font-weight: 900">{{ n }}</strong><br />{{ t }}
+        </p>
+      </section>
       <div class="r">
         <p class="d g" style="padding: 16px 24px; flex: 1 1 300px">
           만든 사람이 공개한 설명과 코드만 보여요. 배운 기록은 내 분석에서만 남아요.
@@ -239,7 +217,9 @@ import { LEVELS } from '@/utils/authValidation'
 import { journeyAction } from '@/utils/journeyNext'
 import DcShell from '../chrome/DcShell.vue'
 import DcArrow from '../chrome/DcArrow.vue'
+import DcRouteTable from '../chrome/DcRouteTable.vue'
 import DcSeg from '../chrome/DcSeg.vue'
+import { routeRows, useFlowRoutes } from '../chrome/useFlowRoutes'
 import RunScreen from './RunScreen.vue'
 
 const route = useRoute()
@@ -410,4 +390,23 @@ const d = computed(() => {
     nxGo: () => router.push(action?.to ?? `/analyses/${analysis.id}/map`),
   }
 })
+
+// 남의 분석에서 보여 주는 표. 진도 색 없이 파랑 한 가지
+const viewedId = computed(() => (!ctx.mine.value && ctx.isDone.value ? id.value : null))
+const viewed = useFlowRoutes(viewedId)
+const rows = computed(() =>
+  routeRows(viewed.value).map((r) => ({
+    ...r,
+    color: '#1F46F0',
+    to: {
+      path: r.to,
+      query: route.query.sample ? { sample: route.query.sample } : {},
+    },
+  })),
+)
+const counts = computed(() => [
+  [d.value.apis, 'API'],
+  [d.value.files, '파일'],
+  [d.value.concepts, '개념'],
+])
 </script>
