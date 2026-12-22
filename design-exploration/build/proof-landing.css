@@ -1,0 +1,28 @@
+/* ══ 랜딩: 구성과 움직임은 확정 시안 그대로, 모양만 교정쇄 ══ */
+:root{
+  --vn-bg:#fbfaf6;--vn-surface:#fff;--vn-surface-raised:#fff;--vn-primary:#14130f;--vn-primary-soft:#f4f2ec;--vn-border:#d8d4c8;--vn-border-input:#14130f;--vn-text:#14130f;--vn-text-muted:#5d5a52;--vn-ink:#14130f;
+  --vn-way:#d8321a;--vn-accent:#d8321a;--vn-path-glow:#f0a696;--vn-yel:#f8ddd6;--vn-on-yel:#14130f;--vn-highlight:#fbe0da;--vn-on-highlight:#14130f;--vn-highlight-line:#fcebe7;
+  --vn-code-bg:#f4f2ec;--vn-code-text:#14130f;--vn-lav:#ecebe4;--vn-peach:#f6e6df;--vn-mint:#eef0e8;--vn-sky:#e9ecf4;--vn-pink:#f9e5e5;
+  --vn-shadow-sticker:0 0 #0000;--vn-shadow-1:0 0 #0000;--vn-shadow-2:6px 6px 0 #e4e2dc;
+  --font-cute:'Gowun Batang','Nanum Myeongjo',Batang,serif;--font-num:'Gowun Batang','Nanum Myeongjo',Batang,serif;
+}
+*:not(input),*::before,*::after{border-radius:0!important;text-shadow:none!important}
+body{background:var(--vn-bg)!important;background-image:none!important}
+h1,h2,h3,.font-cute,a[class*="rounded-full"],button[class*="rounded-full"]{font-family:'Gowun Batang','Nanum Myeongjo',Batang,serif!important;font-weight:700!important}
+header,nav[class*="border-b"]{border-bottom:3px solid #14130f!important}
+.acard,.slide,.float,.tool,.wtile,.flip .f,.flip .b,.typing{border:1px solid #14130f!important;box-shadow:none!important}
+.acard,.slide{border-top-width:2px!important;box-shadow:8px 8px 0 #e4e2dc!important}
+.pausebtn{border:1.5px solid #14130f!important}
+.rounded-full.bg-yel.font-cute{background:#14130f!important;color:#fbfaf6!important;border:1.5px solid #14130f!important;box-shadow:none!important}
+.route button::before{border:2px solid #d8321a!important}
+/* 길 = 빨간 실 */
+.rail .ghost{stroke:#e0d9ca!important;stroke-width:3!important;stroke-dasharray:3 7!important}
+.rail .walk{stroke:#d8321a!important;stroke-width:3.5!important;stroke-dasharray:14 6!important;stroke-linecap:round!important}
+.rail .rail-stop{border:1.5px solid #d8321a!important;box-shadow:none!important}
+.conn path{stroke:#d8321a!important;stroke-width:3!important;stroke-dasharray:12 7!important;stroke-linecap:round!important}
+.trail{stroke:#d8321a!important;stroke-width:3!important}
+.word.way .big svg path{stroke:#d8321a!important;stroke-width:6px!important;stroke-dasharray:16 8!important;stroke-linecap:round!important}
+.way-underline path{stroke:#d8321a!important;stroke-width:4!important}
+a[class*="bg-yel"],button[class*="bg-yel"]{background:#14130f!important;color:#fbfaf6!important}
+h1,h2,h3,p,li,a,button{word-break:keep-all;overflow-wrap:break-word}
+.big{white-space:nowrap}
