@@ -54,7 +54,7 @@
 
 | 접두어 | 도메인 |
 |---|---|
-| `COMMON` | 검증 실패(`COMMON_400`), 없는 주소(`COMMON_404`), 허용되지 않은 메서드(`COMMON_405`), 요청 크기 초과(`COMMON_413`: multipart 파일 10MB·요청 전체 12MB, JSON 본문 1MB), 지원하지 않는 Content-Type(`COMMON_415`), `/api/auth/*` 같은 IP 요청 한도 초과(`COMMON_429`, `Retry-After` 헤더, WP-2), 서버 오류(`COMMON_500`) |
+| `COMMON` | 검증 실패(`COMMON_400`), 없는 주소(`COMMON_404`), 허용되지 않은 메서드(`COMMON_405`), 요청 크기 초과(`COMMON_413`: multipart 파일 10MB·요청 전체 12MB, JSON 본문 1MB), 지원하지 않는 Content-Type(`COMMON_415`), `/api/auth/*` 같은 IP 요청 한도 초과·동시에 받는 multipart 업로드 수(`app.multipart.max-concurrent`, FR-1e) 초과(`COMMON_429`, `Retry-After` 헤더, WP-2), 서버 오류(`COMMON_500`) |
 | `AUTH` | 인증·토큰 (`AUTH_401` Access 토큰 없음/만료, `AUTH_403` 권한 없음, `AUTH_001` 로그인 실패, `AUTH_002` Refresh 무효·만료 → 다시 로그인) |
 | `USER` | 회원, 프로필, 팔로우 (`USER_409` 이메일·닉네임 중복, `details`에 필드 · `USER_404` 없거나 탈퇴한 회원 · `USER_001` 탈퇴 시 비밀번호 불일치, `details.password` · `USER_002` 자기 자신 팔로우·언팔로우 · `USER_003` demo 프로필의 시연 계정 탈퇴(403, WP-2) · `USER_004` 가입 초대 코드가 없거나·틀리거나·만료·취소·소진(400, `details.inviteCode`, WP-3) · `USER_005` 시연 계정의 비밀번호 변경(403, WP-3)) |
 | `INVITE` | 가입 초대 코드 관리 (WP-3. `INVITE_404` 관리자 취소 대상 코드가 없음) |
@@ -64,7 +64,7 @@
 | `QUIZ` | 퀴즈 (`QUIZ_404` 없는 퀴즈·남의 분석 퀴즈·삭제된 분석 퀴즈, 내 분석이지만 퀴즈 없음 · `QUIZ_400` 문항마다 정확히 한 번씩 답하지 않은 제출 · `QUIZ_409` 다시 만들 수 없는 상태(분석 미완료, 퀴즈가 있거나 만드는 중) · `QUIZ_429` 분석당 퀴즈 다시 만들기 횟수 소진 · `QUIZ_001` 남의 풀이·다른 퀴즈의 풀이·없는 풀이 (L-1b)) |
 | `INTERVIEW` | 면접 예상 질문 (I-1a. `INTERVIEW_409` 분석이 DONE이 아님·이미 만드는 중(PENDING)·피드백을 만드는 중인 답이 있음(I-1b) · `INTERVIEW_429` 분석당 DONE 다시 만들기 횟수 소진 · `INTERVIEW_003` FAILED 다시 시도 3회 소진(429, WP-2). 생성 실패 사유는 `LLM_502`·`LLM_503`·`ANALYSIS_500`) · 면접 답 피드백 (I-1b. `INTERVIEW_404` 없는·남의·삭제된 분석의 질문·답 · `INTERVIEW_001` 질문을 다시 만드는 중·그 질문에 PENDING 답이 있음·다시 시도할 답이 FAILED가 아님 · `INTERVIEW_002` 오늘 면접 답 피드백 하루 한도 소진(429, F-28a. 접수·다시 시도 모두, `INTERVIEW_001`보다 뒤)) |
 | `PITCH` | 프로젝트 소개 자료 (I-2. `PITCH_409` 분석이 DONE이 아님·이미 만드는 중(PENDING) · `PITCH_429` 분석당 DONE 다시 만들기 횟수 소진 · `PITCH_001` 소개 자료가 DONE이 아닐 때 포트폴리오 내보내기 · `PITCH_002` FAILED 다시 시도 3회 소진(429, WP-2). 생성 실패 사유는 `LLM_502`·`LLM_503`·`ANALYSIS_500`) |
-| `SPEECH` | 면접 음성 답 받아쓰기 (FR-1e. `SPEECH_400` 음성 파일 없음·빈 파일·webm·ogg·mp4·m4a 밖·녹음 길이 0 이하·180초 초과 · `SPEECH_413` 10MB 초과(multipart 상한에 먼저 걸리면 `COMMON_413`) · `SPEECH_429` 오늘 받아쓰기 하루 한도(20회, 성공만 셈) 소진 · `SPEECH_502` 받아쓰기 공급자 실패·공급자 없음(한도 차감 없음). 남의·없는 질문은 `INTERVIEW_404`, 비상 스위치·서비스 하루 토큰 상한은 `LLM_001`) |
+| `SPEECH` | 면접 음성 답 받아쓰기 (FR-1e. `SPEECH_400` 음성 파일 없음·빈 파일·webm·ogg·mp4·m4a 밖·녹음 길이 0 이하·180초 초과 · `SPEECH_413` 10MB 초과(multipart 상한에 먼저 걸리면 `COMMON_413`) · `SPEECH_429` 오늘 받아쓰기 하루 한도(20회, 성공만 셈) 소진 · `SPEECH_502` 받아쓰기 공급자 실패·공급자 없음(한도 차감 없음) · `SPEECH_409` 같은 회원의 받아쓰기가 진행 중인데 또 보냄(기다리게 하지 않음). 남의·없는 질문은 `INTERVIEW_404`, 비상 스위치·서비스 하루 토큰 상한은 `LLM_001`, 업로드가 한꺼번에 몰리면 `COMMON_429`) |
 | `COVER_LETTER` | 자소서 검증 (WP-9. `COVER_LETTER_404` 없는·남의 검증(관리자도 같다) · `COVER_LETTER_409` 분석이 DONE이 아님·이 분석에 처리 중인 검증이 있음·복습 추가 대상이 DONE CHECK가 아님 · `COVER_LETTER_429` 오늘 자소서 확인 하루 한도(5회) 소진. 처리 실패 사유는 `LLM_502`·`LLM_503`·`ANALYSIS_500`) |
 | `QA` | 코드 Q&A (WP-11 K2. `QA_429` 오늘 코드 질문 하루 한도(20회) 소진 · `QA_502` LLM 실패(질문은 FAILED, 한도에 세지 않음) · `QA_409` 같은 대화에 답을 기다리는 질문(WP-15, 한도에 세지 않음). 볼 수 없는 분석·파일·대화는 `ANALYSIS_404`, 진행 중은 `ANALYSIS_031`, 대화 10턴은 `COMMON_400`) |
 | `CHANGES` | 이번 버전에서 바뀐 부분 (P-1b. `CHANGES_409` 분석이 DONE이 아님 · `CHANGES_400` 비교할 수 없는 버전(같은 프로젝트·내 것·완료·이 분석보다 먼저인 분석이 아님, 기준 없이 줄 차이 요청, WP-11)) |

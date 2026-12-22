@@ -99,9 +99,30 @@ const {
   leave: leaveGo,
   dialog: leaveDialog,
 } = useLeaveGuard(() => !props.readonly && draft.value.trim().length > 0)
+// 녹음을 시작할 때의 답 칸. 받아쓰기가 오기 전에 답 칸을 고쳤으면 덮어쓰지 않는다 (Codex 리뷰: 기다리는 사이 쓴 글이 사라짐)
+let draftAtRecord = null
+const transcriptNote = ref('')
+function onRecordStarted() {
+  draftAtRecord = draft.value
+  transcriptNote.value = ''
+}
 function onTranscribed({ text, delivery }) {
-  draft.value = text
-  voice.value = text.trim() ? { delivery } : null
+  const edited = draftAtRecord != null && draft.value !== draftAtRecord && draft.value.trim()
+  draftAtRecord = null
+  // 받아쓴 글이 비었으면 답 칸을 그대로 둔다
+  if (!text.trim()) {
+    focusInput()
+    return
+  }
+  if (edited) {
+    // 고친 글은 그대로 두고 받아쓴 글을 아래에 붙인다. 전달력은 말한 부분으로 잰 값이다
+    draft.value = `${draft.value.trimEnd()}\n${text}`
+    transcriptNote.value = '받아쓰는 동안 쓴 글은 그대로 두고, 받아쓴 글을 아래에 붙였어요.'
+  } else {
+    draft.value = text
+    transcriptNote.value = ''
+  }
+  voice.value = { delivery }
   focusInput()
 }
 const sending = ref(false)
@@ -258,6 +279,7 @@ async function send() {
     if (draft.value === sent) {
       draft.value = ''
       voice.value = null
+      transcriptNote.value = ''
     }
     refreshUsage()
     // 방금 받은 응답이 최신이므로 다음 조회는 한 주기 뒤에 한다
@@ -378,8 +400,17 @@ onMounted(() => {
       <VoiceAnswerRecorder
         :question-id="question.id"
         :disabled="sending || pending"
+        @started="onRecordStarted"
         @transcribed="onTranscribed"
       />
+      <p
+        v-if="transcriptNote"
+        class="m-0 text-sm text-text-muted"
+        role="status"
+        data-message="transcript-merged"
+      >
+        {{ transcriptNote }}
+      </p>
       <textarea
         :id="inputId"
         ref="textarea"

@@ -769,6 +769,53 @@ describe('InterviewAnswerBox 음성 답 (FR-1e AC60·AC61)', () => {
     wrapper.unmount()
   })
 
+  it('AC60 받아쓰기를 기다리는 동안 고친 답 칸은 덮어쓰지 않고 받아쓴 글을 아래에 붙인다 (Codex 리뷰)', async () => {
+    interviewsApi.submitAnswer.mockResolvedValue(pendingAnswer({ id: 953 }))
+    interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer({ id: 953 }))
+    const wrapper = await mountBox()
+    const delivery = { syllablesPerMinute: 250, longPauses: 0, fillers: 1 }
+    const recorder = wrapper.findComponent(VoiceAnswerRecorder)
+    const input = wrapper.find('[data-input="answer"]')
+
+    recorder.vm.$emit('started')
+    await input.setValue('기다리는 동안 직접 쓴 답이에요')
+    recorder.vm.$emit('transcribed', { text: '음 컨트롤러가 받아요', durationSeconds: 8, delivery })
+    await flushPromises()
+
+    expect(input.element.value).toBe('기다리는 동안 직접 쓴 답이에요\n음 컨트롤러가 받아요')
+    expect(wrapper.find('[data-message="transcript-merged"]').text()).toContain('그대로 두고')
+
+    await wrapper.find('[data-action="send"]').trigger('click')
+    await flushPromises()
+    expect(interviewsApi.submitAnswer).toHaveBeenCalledWith(
+      301,
+      '기다리는 동안 직접 쓴 답이에요\n음 컨트롤러가 받아요',
+      { followUpOf: null, elapsedSeconds: null, source: 'VOICE', delivery },
+    )
+    expect(wrapper.find('[data-message="transcript-merged"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('AC60 녹음 뒤 답 칸을 고치지 않았으면 받아쓴 글로 바꾸고, 받아쓴 글이 비면 답 칸을 그대로 둔다', async () => {
+    const wrapper = await mountBox()
+    const recorder = wrapper.findComponent(VoiceAnswerRecorder)
+    const input = wrapper.find('[data-input="answer"]')
+    const delivery = { syllablesPerMinute: 200, longPauses: 0, fillers: 0 }
+
+    await input.setValue('녹음 전에 쓴 답')
+    recorder.vm.$emit('started')
+    recorder.vm.$emit('transcribed', { text: '다시 말한 답이에요', durationSeconds: 4, delivery })
+    await flushPromises()
+    expect(input.element.value).toBe('다시 말한 답이에요')
+    expect(wrapper.find('[data-message="transcript-merged"]').exists()).toBe(false)
+
+    recorder.vm.$emit('started')
+    recorder.vm.$emit('transcribed', { text: '  ', durationSeconds: 2, delivery })
+    await flushPromises()
+    expect(input.element.value).toBe('다시 말한 답이에요')
+    wrapper.unmount()
+  })
+
   it('AC60 받아쓴 글을 모두 지우고 새로 쓰면 글 답으로 보낸다', async () => {
     interviewsApi.submitAnswer.mockResolvedValue(pendingAnswer({ id: 951 }))
     interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer({ id: 951 }))

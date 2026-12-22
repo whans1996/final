@@ -90,6 +90,8 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
 
     expect(wrapper.find('[data-voice-consent]').exists()).toBe(false)
     expect(recorders[0].state).toBe('recording')
+    // 부모가 이때의 답 칸을 기억한다 (받아쓰는 동안 고친 글 지키기, Codex 리뷰)
+    expect(wrapper.emitted('started')).toHaveLength(1)
   })
 
   it('AC59 AC60 AC61 녹음을 끝내면 받아쓰고 글·길이·전달력을 알린다', async () => {

@@ -156,6 +156,36 @@ class TranscriptionControllerTest extends InterviewAnswerTestSupport {
     }
 
     @Test
+    void AC66_서비스_하루_토큰_예산에_닿으면_503_LLM_001이고_받아쓰기_사용량을_남기지_않는다() throws Exception {
+        Fixture f = done("tr9");
+        // 오늘 유료 공급자 토큰 합이 예산(llm.budget.daily-tokens 기본 20,000,000)에 닿은 상태. 다른 테스트의 예산까지 막지 않게 끝나면
+        // 지운다
+        jdbc.update(
+                "INSERT INTO llm_usage_logs (stage, provider, model, success, input_tokens,"
+                        + " output_tokens, created_at) VALUES ('overview', 'openai',"
+                        + " 'fr1e-budget', TRUE, 20000000, 0, ?)",
+                LocalDateTime.now(ZoneId.of("Asia/Seoul")).withNano(0));
+        try {
+            send(f.questionId(), f.userId(), audio("audio/webm", AUDIO), "3")
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.code").value("LLM_001"));
+        } finally {
+            jdbc.update("DELETE FROM llm_usage_logs WHERE model = 'fr1e-budget'");
+        }
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM llm_usage_logs WHERE user_id = ? AND stage ="
+                                        + " 'transcription'",
+                                Integer.class,
+                                f.userId()))
+                .isZero();
+        // 예산이 풀리면 다시 받는다
+        send(f.questionId(), f.userId(), audio("audio/webm", AUDIO), "3")
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void AC62_남의_질문_없는_질문_삭제된_분석은_404_토큰_없으면_401() throws Exception {
         Fixture f = done("tr6");
         long other = createUser("tr6o");

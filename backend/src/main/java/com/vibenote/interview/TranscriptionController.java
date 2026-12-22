@@ -51,12 +51,18 @@ public class TranscriptionController {
             description = "없는 질문, 다른 회원 분석의 질문, 삭제된 분석의 질문 (INTERVIEW_404)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
+            responseCode = "409",
+            description = "같은 회원이 앞서 보낸 받아쓰기가 아직 진행 중 (SPEECH_409)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
             responseCode = "413",
             description = "음성 파일이 10MB 초과 (SPEECH_413, multipart 상한에 먼저 걸리면 COMMON_413)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "429",
-            description = "오늘 받아쓰기 하루 한도를 모두 씀 (SPEECH_429)",
+            description =
+                    "오늘 받아쓰기 하루 한도를 모두 씀 (SPEECH_429). 업로드가 한꺼번에 몰리면 COMMON_429와 Retry-After"
+                            + " (MultipartConcurrencyFilter)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "502",

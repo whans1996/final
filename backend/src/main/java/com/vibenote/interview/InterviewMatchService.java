@@ -1,12 +1,12 @@
 package com.vibenote.interview;
 
+import com.vibenote.analysis.AnalysisSourceService;
 import com.vibenote.analysis.explain.ExplainPrompts;
 import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
 import com.vibenote.analysis.explain.PromptTemplates;
 import com.vibenote.analysis.qa.ChunkRetriever;
 import com.vibenote.analysis.qa.CodeChunk;
-import com.vibenote.analysis.qa.CodeQuestionMapper;
 import com.vibenote.analysis.qa.QaFile;
 import com.vibenote.common.Level;
 import com.vibenote.llm.LlmClient;
@@ -49,13 +49,13 @@ public class InterviewMatchService {
 
     private final LlmClient llm;
     private final PromptTemplates templates;
-    private final CodeQuestionMapper codeMapper;
+    private final AnalysisSourceService sources;
 
     public InterviewMatchService(
-            LlmClient llm, PromptTemplates templates, CodeQuestionMapper codeMapper) {
+            LlmClient llm, PromptTemplates templates, AnalysisSourceService sources) {
         this.llm = llm;
         this.templates = templates;
-        this.codeMapper = codeMapper;
+        this.sources = sources;
     }
 
     /**
@@ -109,8 +109,7 @@ public class InterviewMatchService {
             log.warn("면접 답 {}: 주장 뽑기 형식 오류가 두 번 나 대조를 건너뛴다", answer.getId());
             return null;
         }
-        List<QaFile> files =
-                claims.get().isEmpty() ? List.of() : codeMapper.findAllFiles(analysisId, false);
+        List<QaFile> files = claims.get().isEmpty() ? List.of() : sources.findAllFiles(analysisId);
         List<List<CodeChunk>> found = search(claims.get(), files);
         LlmRequest matchRequest =
                 new LlmRequest(
