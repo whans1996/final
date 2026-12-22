@@ -8,6 +8,7 @@ import { RouterLink } from 'vue-router'
 import { useAnalysisRoomContext } from '@/composables/useAnalysisRoom'
 import InterviewTab from '@/components/interview/InterviewTab.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import FactBadge from '@/components/analysis/room/FactBadge.vue'
 
 const ctx = useAnalysisRoomContext()
 const { analysis, mine, guest } = ctx
@@ -70,6 +71,14 @@ function interviewTo(tab) {
           >프로젝트 면접 화면 →</RouterLink
         >
       </nav>
+      <!-- AC9: 다른 방과 같은 표시로 AI가 쓴 글임을 알린다 (#582) -->
+      <p
+        class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
+        data-message="talk-ai-note"
+      >
+        <span>근거로 붙은 파일·줄을 눌러 내 코드에서 확인해요.</span>
+        <span>면접 질문과 피드백 글은</span> <FactBadge kind="ai" />
+      </p>
       <InterviewTab :key="analysis.id" :analysis-id="analysis.id" />
     </template>
   </div>

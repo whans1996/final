@@ -66,6 +66,12 @@ describe('도움말 문서 세 편 (UX-7 AC79)', () => {
     expect(now).toContain('지금 할 일')
     expect(now).toContain('이어서 하기')
     expect(now).toContain('다음 할 일')
+    // #582: 다음 할 일은 여정 막대에 있다 (예전 학습 길 막대·머리 바 문구는 남기지 않는다)
+    expect(now).toContain('여정 막대')
+    expect(now).not.toContain('한 줄 바')
+    const path = wrapper.find('[aria-labelledby="start-path"]').text()
+    expect(path).toContain('여정 막대')
+    expect(path).not.toContain('위 막대')
   })
 
   it('UX-7 AC79 코드 지도 읽는 법: 층 이름은 지도와 같은 LAYER_LABELS를 쓴다', async () => {
