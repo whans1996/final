@@ -3,6 +3,7 @@
 // 지금 단계의 층을 길 주황(way)으로 짚는다. 옆 코드 줄 띠(trace)와 같은 색이라 눈이 둘을 잇는다.
 // 단계가 바뀌면 요청 점이 다음 층으로 한 번 옮겨 간다(0.42s, --vn-dur-draw). 동작 줄이기·모션 끄기면 바로 그 자리.
 // 1024 미만은 코드 위 가로 네 칸이고 요청 점 없이 칸만 짚는다. 지나온 층은 민트 점, 아직 안 간 층은 빈 점.
+// 단계 layer가 비어 있으면 어느 층도 짚지 않는다(거짓 위치를 보이지 않게). 모르는 layer는 순서도처럼 업무 처리 줄.
 // 그림은 aria-hidden이 아니라 목록이다: 층마다 "지금"·"지나옴"을 글자로 읽는다.
 import { computed } from 'vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
@@ -28,6 +29,7 @@ const LAYER_OF = {
 }
 /** 단계 layer → 네 줄 중 번호 (모르는 layer는 업무 처리 줄) */
 function rowOf(layer) {
+  if (layer == null || layer === '') return -1
   const key = LAYER_OF[String(layer ?? '').toLowerCase()] ?? 'service'
   return LAYERS.findIndex((l) => l.key === key)
 }
@@ -80,7 +82,7 @@ const dotStyle = computed(() => ({
             <span
               class="inline-block size-3 shrink-0 rounded-full border-2"
               :class="{
-                'border-way bg-way': stateOf(i) === 'now',
+                'border-text bg-way': stateOf(i) === 'now',
                 'border-mint bg-mint': stateOf(i) === 'passed',
                 'border-border bg-surface': stateOf(i) === 'todo',
               }"

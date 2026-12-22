@@ -82,6 +82,14 @@ describe('FlowMiniMap (FR-1d AC52)', () => {
     )
   })
 
+  it('AC52 단계 layer가 비어 있으면 어느 층도 지금으로 짚지 않는다 (거짓 위치 없음)', () => {
+    const wrapper = mount(FlowMiniMap, {
+      props: { steps: [{ order: 1, layer: null }], index: 0 },
+    })
+    expect(Object.values(states(wrapper))).toEqual(['todo', 'todo', 'todo', 'todo'])
+    expect(wrapper.find('[data-role="mini-map-dot"]').exists()).toBe(false)
+  })
+
   it('AC52 단계가 없으면 짚을 층도 요청 점도 없다', () => {
     const wrapper = mount(FlowMiniMap, { props: { steps: [], index: 0 } })
     expect(Object.values(states(wrapper))).toEqual(['todo', 'todo', 'todo', 'todo'])

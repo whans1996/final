@@ -2,7 +2,8 @@
 // 키는 시드 카드 이름(data/seed/concepts/*/*.md `name:`)이다. 시드 카드 이름은 바꾸지 않는 규칙이라(backend/CLAUDE.md)
 // 카드 API·DB 대신 이 표에 둔다 (`conceptPictos.spec.js`가 키가 실제 시드 카드 이름인지 확인한다).
 //
-// animation: 줄(rows)마다 칸(cells)을 왼쪽부터 차례로 보이고, 칸의 상태(ok ✓ · fail ✗)로 결과를 말한다.
+// animation: 줄(rows)마다 칸(cells)을 왼쪽부터 차례로 보이고, 칸의 상태(ok ✓ 통과 · fail ✗ 막힌 곳)로 결과를 말한다.
+//   fail은 막힌 원인 칸에만 둔다. 그 뒤 결과 칸(롤백·401 응답 등)은 상태 없이 둔다 ("롤백 (실패)"로 읽히지 않게)
 //   rows[].caption  그 줄이 말하는 것 한 문장 (글로도 읽힌다)
 //   rows[].cells[]  { label, state?: 'ok' | 'fail' }
 // 내용은 직접 쓴 일반 예시다 (평가 데이터를 쓰지 않는다, CLAUDE.md 규칙 11).
@@ -19,15 +20,22 @@ export const CONCEPT_PICTOS = {
         cells: [cell('요청'), ok('CORS 필터'), ok('인증 필터'), ok('인가 필터'), cell('컨트롤러')],
       },
       {
-        caption: '한 필터라도 막으면 뒤로 가지 않고 바로 응답해요',
-        cells: [cell('요청'), ok('CORS 필터'), fail('인증 필터'), cell('401 응답')],
+        caption: '토큰이 없으면 인증 필터는 그냥 넘기고, 인가 필터가 막아 바로 401로 응답해요',
+        cells: [
+          cell('요청'),
+          ok('CORS 필터'),
+          cell('인증 필터 (토큰 없음)'),
+          fail('인가 필터'),
+          cell('401 응답'),
+        ],
       },
     ],
   },
   '필터와 인터셉터': {
     animation: [
       {
-        caption: '필터는 스프링 밖, 인터셉터는 DispatcherServlet 안에서 요청을 봐요',
+        caption:
+          '필터는 DispatcherServlet 앞(서블릿 단계)에서, 인터셉터는 DispatcherServlet 안에서 요청을 봐요',
         cells: [
           cell('요청'),
           ok('필터'),
@@ -68,7 +76,7 @@ export const CONCEPT_PICTOS = {
       },
       {
         caption: '하나라도 실패하면 함께 취소(ROLLBACK)',
-        cells: [ok('주문 INSERT'), fail('재고 UPDATE'), fail('ROLLBACK')],
+        cells: [ok('주문 INSERT'), fail('재고 UPDATE'), cell('ROLLBACK (둘 다 취소)')],
       },
     ],
   },
@@ -79,8 +87,17 @@ export const CONCEPT_PICTOS = {
         cells: [cell('메서드 시작'), ok('저장 1'), ok('저장 2'), ok('커밋')],
       },
       {
-        caption: '중간에 예외가 나면 앞의 저장까지 롤백해요',
-        cells: [cell('메서드 시작'), ok('저장 1'), fail('예외'), fail('롤백')],
+        caption: '중간에 런타임 예외가 나면 앞의 저장까지 롤백해요',
+        cells: [
+          cell('메서드 시작'),
+          ok('저장 1'),
+          fail('런타임 예외'),
+          cell('롤백 (저장 1도 취소)'),
+        ],
+      },
+      {
+        caption: 'checked 예외는 rollbackFor를 주지 않으면 그대로 커밋돼요',
+        cells: [cell('메서드 시작'), ok('저장 1'), fail('checked 예외'), cell('커밋')],
       },
     ],
   },
@@ -92,7 +109,7 @@ export const CONCEPT_PICTOS = {
       },
       {
         caption: '안쪽에서 런타임 예외가 나면 바깥까지 함께 롤백돼요',
-        cells: [cell('바깥 메서드'), fail('안쪽 RuntimeException'), fail('함께 롤백')],
+        cells: [cell('바깥 메서드'), fail('안쪽 RuntimeException'), cell('함께 롤백')],
       },
     ],
   },
@@ -167,7 +184,7 @@ export const CONCEPT_PICTOS = {
       },
       {
         caption: '없으면 서버가 답해도 브라우저가 막아요',
-        cells: [cell('다른 출처 요청'), fail('Allow-Origin 없음'), fail('브라우저가 막음')],
+        cells: [cell('다른 출처 요청'), fail('Allow-Origin 없음'), cell('브라우저가 막음')],
       },
     ],
   },

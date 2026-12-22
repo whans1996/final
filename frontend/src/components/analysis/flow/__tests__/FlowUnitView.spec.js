@@ -86,6 +86,10 @@ describe('FlowUnitView 읽기 (UX-8 AC29·AC34)', () => {
 
     const read = wrapper.get('[data-section="flow-read"]')
     expect(read.find('[data-role="flow-sequence"]').exists()).toBe(true)
+    // FR-1d AC52: 순서도 위 작은 지도가 첫 단계(화면) 층을 지금으로 짚는다
+    expect(
+      read.get('[data-role="flow-mini-map"] [aria-current="step"]').attributes('data-mini-layer'),
+    ).toBe('fe')
     expect(read.get('[data-read-step]').attributes('data-read-step')).toBe('1')
     expect(read.get('[data-field="sentence"]').text()).toContain('addTodo()')
     // FR-1d AC45: 왜? 줄 끝에 "AI 설명" 표시가 붙는다

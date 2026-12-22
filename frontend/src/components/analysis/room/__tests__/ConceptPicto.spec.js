@@ -22,9 +22,11 @@ describe('ConceptPicto (FR-1d AC50)', () => {
     ).toEqual(['ok', 'ok', 'ok'])
     expect(
       rows[1].findAll('[data-picto-cell]').map((c) => c.attributes('data-picto-cell')),
-    ).toEqual(['ok', 'fail', 'fail'])
+    ).toEqual(['ok', 'fail', 'plain'])
     expect(rows[1].text()).toContain('✗')
-    expect(rows[1].text()).toContain('(실패)')
+    // 막힌 원인 칸만 "(막힘)", 결과 칸(ROLLBACK)은 상태 없이 읽힌다
+    expect(rows[1].text()).toContain('재고 UPDATE (막힘)')
+    expect(rows[1].text()).not.toContain('ROLLBACK (둘 다 취소) (')
     expect(rows[1].text()).toContain('하나라도 실패하면 함께 취소(ROLLBACK)')
   })
 
@@ -32,14 +34,16 @@ describe('ConceptPicto (FR-1d AC50)', () => {
     const wrapper = mount(ConceptPicto, { props: { name: 'SecurityFilterChain' } })
     expect(wrapper.get('[data-role="concept-picto"]').attributes('data-motion')).toBe('on')
 
-    const styles = wrapper
-      .findAll('[data-picto-cell] > span:last-child')
-      .map((s) => s.attributes('style'))
-    expect(styles[0]).toContain('vn-rail-pop')
-    expect(styles[0]).toContain('0ms both')
-    expect(styles[1]).toContain('180ms both')
+    const pills = wrapper.findAll('[data-picto-cell] > span:last-child')
+    const styles = pills.map((s) => s.attributes('style'))
+    // 처음 그려질 때 투명·작게(@starting-style)에서 칸마다 0.18초씩 늦게 한 번 옮겨 온다
+    pills.forEach((p) =>
+      expect(p.classes()).toEqual(expect.arrayContaining(['starting:opacity-0'])),
+    )
+    expect(styles[0]).toContain('opacity var(--vn-dur-ui) var(--vn-ease) 0ms')
+    expect(styles[1]).toContain('opacity var(--vn-dur-ui) var(--vn-ease) 180ms')
     // 첫째 줄 5칸 뒤 둘째 줄 첫 칸
-    expect(styles[5]).toContain('900ms both')
+    expect(styles[5]).toContain('opacity var(--vn-dur-ui) var(--vn-ease) 900ms')
     styles.forEach((s) => expect(s).not.toContain('infinite'))
   })
 
@@ -50,7 +54,10 @@ describe('ConceptPicto (FR-1d AC50)', () => {
     expect(wrapper.get('[data-role="concept-picto"]').attributes('data-motion')).toBe('off')
     const cells = wrapper.findAll('[data-picto-cell] > span:last-child')
     expect(cells.length).toBeGreaterThan(0)
-    cells.forEach((c) => expect(c.attributes('style')).toBeUndefined())
+    cells.forEach((c) => {
+      expect(c.attributes('style')).toBeUndefined()
+      expect(c.classes()).not.toContain('starting:opacity-0')
+    })
   })
 
   it('AC50 그림이 없는 카드·이름이 없을 때는 아무것도 그리지 않는다', () => {
