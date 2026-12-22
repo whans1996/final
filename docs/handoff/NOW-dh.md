@@ -3,28 +3,27 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-22 15:27 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1-lane-prune
+갱신: 2026-12-22 16:13 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/O-1c-openai-main-docs
 
 ## 현재 기능
 
-**FR-1 흐름 재설계 묶음 — 전부 머지 완료 (12-22 15:2x KST)** · 정리 브랜치 `feature/FR-1-lane-prune` (조율 메모 브랜치 `feature/FR-1-relay`는 PR 없이 끝) · dh-ssafy
+**OpenAI 메인 호출 표기 정리 + 프롬프트 감사 반영** · 브랜치 `feature/O-1c-openai-main-docs` · PR 준비 중
 
-## 진행 (전부 develop 머지됨)
+## 진행
 
-- [x] FR-1 본체: #576 계획 · #584 FR-1a · #592 FR-1d · #588 FR-1g · #606 FR-1b · #607 FR-1h · #595 FR-1e · #593 FR-1c · #609 FR-1f
-- [x] 후속: #600·#603(#579, 판 내려앉기 유지) · #608(#581) · #610·#612(#591) · 닫힌 이슈 #579·#581·#586·#591·#594·#604
-- [x] 마이그레이션 최종 번호: V84 b · V87 h · V88 e · V89 c · V90 f (머지 순서 때문에 두 번 다시 매김)
-- [x] 레인 정리: fr-1b·fr-1c·fr-1e·fr-1f·fr-1h·fu-fr1a·fu-fr1gd 작업 트리 해제 · 끝난 레인 NOW는 정리 PR에서 git rm
+- [x] 감사 수정안 20건 (`CLAUDE.md` 3개, 에이전트 4개, 스킬 3개), 세션 상한 `MAX_SESSIONS` 표기, 결정로그 12-22 두 행
+- [x] 동의 오류 문구·Swagger 설명 OpenAI로 (`CreateAnalysisRequest`, `AnalysisControllerTest.O1c_동의_거부_메시지는_OpenAI_기준이다`)
+- [x] `consent` API 문서 필수 표기 (`OpenApiConfig.requiredParts`, `OpenApiExportTest`), `openapi.json`·07 재생성
+- [x] 이슈 PR Codex 상한 예외 (`codex.mjs isIssueBranch`, `codex-loop.mjs`, pr-review 8-4), EV-1r 절차 삭제, 시드 판정 OpenAI는 #615
+- [ ] develop 병합 → 커밋 → push(전체 검증) → PR → CI·Codex
 
 ## 바로 다음 할 일
 
-1. 정리 PR(`feature/FR-1-lane-prune`, 끝난 레인 NOW 22개 git rm) CI·Codex COMPLETE → 사람 머지. 남은 빈 레인 폴더는 레인 세션을 닫은 뒤 지우고, 로컬 브랜치(feature/FR-1*-…)는 `git branch -d`
-2. develop CI(dfaef4c, #609 머지분) 초록 확인 → `node scripts/roadmap.mjs`로 남은 항목 확인
-3. REL-1 사람 작업: minjun 팀 분석·`DEMO_TEAM_REPOS`(O-1b), #11, 12/23 재배포·리허설 2, 12/24 발표·GitLab 제출 (브랜치 `feature/REL-1-rehearsal`·`feature/O-1b-final-deploy` 진행 있음)
+1. PR의 CI·Codex 판정 확인 (`node scripts/codex-review.mjs <PR> --request --wait --status`) → COMPLETE면 사람이 머지
+2. REL-1 사람 작업: minjun 팀 분석·`DEMO_TEAM_REPOS`(O-1b), #11, 12/23 재배포·리허설 2, 12/24 발표·GitLab 제출 (브랜치 `feature/REL-1-rehearsal`·`feature/O-1b-final-deploy`)
 
 ## 막힌 점 · 주의
 
-- `.claude/worktrees/fu-fr1gd/`에 다른 세션이 FE 디자인 리서치(reports·research_notes, 14:23까지 수정)를 쓰고 있다 — 지우지 않는다. 앞선 사본은 메인 `.harness/reports/fe-design-research/`
-- `lane.mjs done`은 Windows "Filename too long"으로 폴더를 못 지운다 → `\\?\` 경로 Remove-Item으로 지움 (하네스 개선 후보)
-- 레인 DB 권한 `vibenote\_%` 있음(확인됨). 옛 DB `vibenote_ux_8b`·`ux_8c`·`fr_1*` 남음
-- 결정 대기: conventions 7절 "wip 섞이면 Squash" ↔ 사용자 "머지 커밋" (오늘 머지는 대부분 머지 커밋)
+- `.claude/worktrees/fu-fr1gd/`에 다른 세션의 FE 디자인 리서치가 있다 — 지우지 않는다
+- `lane.mjs done`은 Windows "Filename too long"으로 폴더를 못 지운다 (하네스 개선 후보)
+- 결정 대기: conventions 7절 "wip 섞이면 Squash" ↔ 사용자 "머지 커밋"

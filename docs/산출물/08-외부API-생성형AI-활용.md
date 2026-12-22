@@ -22,7 +22,7 @@
 | 항목 | 내용 |
 |---|---|
 | 기본 모델 | OpenAI `gpt-4.1-mini` (11-25 GMS 경유 실호출로 확정, 12-14부터 OpenAI API 직접 호출 `LLM_PROVIDER=openai`·`OPENAI_MODEL`, GMS 경유는 폴백). 단계별로 `llm.openai.stage-models`·`llm.gms.stage-models`에서 다른 모델을 줄 수 있다. 퀴즈 검수(QUIZ_CHECK)만 더 강한 모델로 보내는 것도 `stage-models.quiz_check`로 되지만 기본은 같은 모델이다 (UC-2 Q15: 호출당 비용이 늘고, 근거 인용 검증·해설 대조가 같은 오류를 먼저 막는다). Gemini `flash-lite`는 서비스에 쓰지 않는다 (UC-2 Q16, 12-13 점검 비교에서 코드에 없는 해설·DB 이름 오기) |
-| 폴백 (간이 모드) | Ollama `qwen2.5-coder:7b` (서버 로컬 모델) — GMS 실패 시 재시도 없이 즉시 전환. 이렇게 만든 결과가 있으면 분석 결과 화면(SC-07)에 간이 모드 배너 |
+| 폴백 (간이 모드) | Ollama `qwen2.5-coder:7b` (서버 로컬 모델) — OpenAI와 GMS(키 있을 때)가 실패하면 재시도 없이 즉시 전환. 이렇게 만든 결과가 있으면 분석 결과 화면(SC-07)에 간이 모드 배너 |
 | 평가 비교 | Gemini `gemini-3.5-flash-lite` (provider=gemini, 폴백 없음). 평가 판정(채점기)도 이 모델. 키는 김동환 결제 Tier 1(유료, RPM 4K·RPD 150K, 12-01 확인) |
 | 개발·테스트 | Mock 클라이언트 (결정적인 fixture 응답) |
 | 추상화 | `LlmClient` 인터페이스 — 설정(`llm.provider`)만 바꿔 교체 |
@@ -43,13 +43,14 @@
 | provider | 조립 |
 |---|---|
 | `mock` (기본) | `Logging(Mock)` |
-| `gms` (서비스) | `Fallback(Logging(Gms), Logging(Ollama))`. Gms는 `llm.gms.client`(`GMS_CLIENT`)가 `spring-ai`(기본, Spring AI 2.0.3 `OpenAiChatModel`, 최대 재시도 0)면 `SpringAiGmsLlmClient`, `rest`면 기존 `GmsLlmClient`(`RestClient`). 요청 본문·오류 분류·사용량 기록은 같아 문제가 생기면 환경변수 하나로 되돌린다 (WP-15) |
+| `openai` (서비스, 12-14부터) | `Fallback(Logging(OpenAI), Logging(Gms)(GMS 키 있을 때), Logging(Ollama))`. OpenAI 자리는 GMS와 같은 클라이언트에 주소·키만 다르고 `llm.openai.client`(`OPENAI_CLIENT`)로 따로 고른다 |
+| `gms` (12-14 전 서비스) | `Fallback(Logging(Gms), Logging(Ollama))`. Gms는 `llm.gms.client`(`GMS_CLIENT`)가 `spring-ai`(기본, Spring AI 2.0.3 `OpenAiChatModel`, 최대 재시도 0)면 `SpringAiGmsLlmClient`, `rest`면 기존 `GmsLlmClient`(`RestClient`). 요청 본문·오류 분류·사용량 기록은 같아 문제가 생기면 환경변수 하나로 되돌린다 (WP-15) |
 | `ollama` | `Fallback(Logging(Ollama))` |
 | `gemini` (평가 비교) | `Fallback(Logging(Gemini))` |
 
 - 출력 형식 강제: 단계별 JSON 스키마 `llm-schemas/<stage>.json` 6개를 GMS `response_format: {type: json_schema, strict: true}`와 Ollama `format`으로 보낸다. 스키마는 OpenAI strict 규칙(모든 object `additionalProperties:false`, `required`=모든 키, 선택 필드는 `null` 허용)을 따르고, `LlmSchemasTest`가 규칙과 Mock 출력 적합성을 검사한다. Gemini는 `responseMimeType=application/json`
 - 키 보호: GMS 키는 `Authorization: Bearer` 헤더로만 보내고, 실패 예외·로그·`error_message`에는 `"GMS 429"`처럼 공급자와 상태만 남긴다 (거부 문장도 남기지 않는다). 설정 `toString()`은 키를 `***`로 가린다
-- 키가 비었는데 provider=gms면 기동이 실패한다 (원인에 `GMS_API_KEY` 표시). `stage-models`에 없는 단계 키가 있어도 기동 실패
+- 키가 비었는데 provider=openai·gms면 기동이 실패한다 (원인에 `OPENAI_API_KEY`·`GMS_API_KEY` 표시). `stage-models`에 없는 단계 키가 있어도 기동 실패
 - 사용량 기록: 시도마다 `llm_usage_logs`에 공급자(`provider`, V13)·모델·토큰·지연·성공 여부를 남긴다. 분석 상세의 `liteMode`는 성공한 `ollama` 행이 있는지로 계산한다
 
 **Spring AI 챗봇 구조 (WP-15, 12-10 강사 필수 조건 Spring AI·챗봇·RAG)**: 분석 "묻기" 탭의 코드 Q&A를 대화형 챗봇으로 바꾸며 Spring AI `ChatClient`와 advisor 체인을 쓴다. starter·자동 설정 없이 `LlmConfig`·`QaChatConfig`가 빈을 직접 만들어, 비용 가드·사용량 기록·폴백·mock은 기존 공급자 체인 그대로 지난다.
