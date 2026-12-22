@@ -190,7 +190,7 @@ deploy/backup.sh                      # 끝에 나온 db-…sql.gz 이름을 태
 # 2) backend 컨테이너만 옛 이미지로 바꾼다 (아직 정상으로 뜨지 않아도 된다)
 docker compose -f deploy/compose.yml pull
 docker compose -f deploy/compose.yml up -d --no-deps backend
-# 3) 배포 직전 백업으로 DB를 되돌린다 (끝나면 backend를 다시 띄운다). 업로드 파일은 배포로 바뀌지 않아 넣지 않는다
+# 3) 배포 직전 백업으로 DB를 되돌린다 (확인 질문에 y. 끝나면 backend를 다시 띄운다). 업로드 파일은 배포로 바뀌지 않아 넣지 않는다
 deploy/restore.sh ~/vibenote-backups/db-<배포 직전>.sql.gz
 # 4) 나머지를 띄우고 확인한다
 docker compose -f deploy/compose.yml up -d
@@ -198,8 +198,8 @@ deploy/preflight.sh
 ```
 
 - 순서를 바꾸지 않는다. 새 이미지가 떠 있는 채로 DB만 되돌리면 backend가 다시 뜨면서 새 구조로 또 바꾼다
-- 배포 뒤에 생긴 가입·분석·답은 사라진다. 되돌리기 전에 `deploy/backup.sh`를 한 번 더 해 두면 나중에 볼 수 있다
-- `git switch`로 옛 `deploy/` 파일까지 돌릴 필요는 없다. `compose.yml`이 바뀐 배포였다면 그 커밋의 파일로 맞춘다
+- 배포 뒤에 생긴 가입·분석·답은 사라진다. 되돌리기 전에 `deploy/backup.sh`를 한 번 더 해 두면 나중에 볼 수 있다. backend가 꺼져 있으면 업로드 단계에서 오류로 끝나지만 `db-…sql.gz`는 이미 만들어졌으니 그대로 진행한다
+- `git switch`로 옛 `deploy/` 파일까지 돌릴 필요는 없다. `deploy-1221b` 뒤 `compose.yml`은 환경변수 `SPEECH_MODEL` 한 줄만 늘어 그대로 둬도 된다
 - 이 되돌리기 순서는 실제 서버에서 해 본 적이 없다. 시간이 되면 ⑦ 시연 PC에서 한 번 연습한다
 
 ### ① 새 태그로 배포
