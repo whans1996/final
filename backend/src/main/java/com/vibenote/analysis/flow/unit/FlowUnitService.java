@@ -441,6 +441,7 @@ public class FlowUnitService {
         }
         Set<Long> selected = fullRunService.selectedFileIds(analysis.getId());
         return done.stream()
+                .map(u -> u.withoutHiddenTail(selected))
                 .filter(u -> u.stepList().stream().allMatch(s -> selected.contains(s.fileId())))
                 .toList();
     }

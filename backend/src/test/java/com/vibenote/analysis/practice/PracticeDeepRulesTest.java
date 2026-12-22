@@ -326,6 +326,68 @@ class PracticeDeepRulesTest {
                 .isEmpty();
     }
 
+    @Test
+    void AS1_AC3_트랜잭션을_멈추는_메서드에서_부른_자기_호출을_잡는다_이슈623() {
+        String java =
+                """
+                @Transactional
+                class OrderService {
+                    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+                    public void report() {
+                        save();
+                        load();
+                    }
+
+                    @Transactional(propagation = Propagation.NEVER)
+                    public void export() {
+                        save();
+                    }
+
+                    @Transactional(propagation = Propagation.SUPPORTS)
+                    public void read() {
+                        save();
+                    }
+
+                    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+                    public void none() {
+                        read();
+                    }
+
+                    public void order() {
+                        save();
+                        load();
+                    }
+
+                    @Transactional
+                    public void save() {}
+
+                    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+                    public void load() {}
+                }
+                """;
+        // load()는 트랜잭션 없이 돌기를 바란 것이라 report()에서는 잃는 것이 없고, order()에서는 트랜잭션 안에서 돈다
+        assertThat(lines(Rule.TRANSACTIONAL_SELF_CALL, "src/main/java/OrderService.java", java))
+                .containsExactly(5, 11, 26);
+    }
+
+    @Test
+    void AS1_AC3_트랜잭션_없이_부른_멈추는_설정의_메서드는_잃는_것이_없다_이슈623() {
+        String java =
+                """
+                class OrderService {
+                    public void order() {
+                        load();
+                        executor.execute(() -> load());
+                    }
+
+                    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+                    public void load() {}
+                }
+                """;
+        assertThat(lines(Rule.TRANSACTIONAL_SELF_CALL, "src/main/java/OrderService.java", java))
+                .isEmpty();
+    }
+
     // ── 확인 없는 테스트 ──
 
     @Test
@@ -402,6 +464,35 @@ class PracticeDeepRulesTest {
                 """;
         assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/__tests__/add.spec.js", js))
                 .containsExactly(2);
+    }
+
+    @Test
+    void AS1_AC3_확인처럼_보이는_변수를_선언만_한_JS_테스트를_잡는다_이슈622() {
+        String js =
+                """
+                it('sum', () => { const expected = 3; const result = add(1, 2) })
+                it('case', () => { const data = { expected: 3 }; add(data) })
+                it('let', () => { let shouldPass = true; add(1) })
+                it('문자열', () => { const expected = 'a'; const o = { expected: "b", n: 1 }; add(1) })
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/sum.spec.js", js))
+                .containsExactly(1, 2, 3, 4);
+    }
+
+    @Test
+    void AS1_AC3_확인처럼_보이는_변수를_쓰면_비교일_수_있어_잡지_않는다_이슈622() {
+        String js =
+                """
+                it('넘긴다', () => { const expected = 3; same(add(1, 2), expected) })
+                it('속성', () => { const c = { expected: 3 }; same(add(1, 2), c.expected) })
+                it('함수', () => { const checkSum = (n) => same(n, 3); checkSum(add(1, 2)) })
+                it('콜백', () => add(1, 2).then(assertOk))
+                it('삼항', () => { const f = strict ? expect : same; f(add(1, 2)) })
+                it('설정 객체', () => { run({ expect: { status: 200 } }) })
+                it('넘긴 함수', () => { run({ assert: (r) => r.ok }) })
+                it('넘긴 도우미', () => { run({ getByText: q }) })
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/sum.spec.js", js)).isEmpty();
     }
 
     @Test

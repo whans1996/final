@@ -830,6 +830,13 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "deployConfigs" : {
+            "description" : "실행·배포 구성 파일(Dockerfile·Docker Compose·GitHub Actions)에 적힌 사실 (AS-1 AC5). 주인이 아니거나 그런 파일이 없으면 빈 목록",
+            "items" : {
+              "$ref" : "#/components/schemas/DeployConfig"
+            },
+            "type" : "array"
+          },
           "droppedFileCount" : {
             "description" : "상한(파일 수·합계·단일 크기)을 넘어 인덱스에서 뺀 파일 수 (F-28a). F-26a 이전 분석이면 null",
             "example" : 15,
@@ -1013,7 +1020,7 @@
             "description" : "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null. 주인이 아니면(mine = false) null (커밋 sha·메시지, #468)"
           }
         },
-        "required" : [ "canCompare", "conceptRerunsLeft", "createdAt", "explainedFileCount", "fileCount", "id", "isPublic", "level", "liteMode", "mine", "owner", "progress", "quizRegenerationsLeft", "sourceType", "stackDepths", "status", "unsupportedFiles" ],
+        "required" : [ "canCompare", "conceptRerunsLeft", "createdAt", "deployConfigs", "explainedFileCount", "fileCount", "id", "isPublic", "level", "liteMode", "mine", "owner", "progress", "quizRegenerationsLeft", "sourceType", "stackDepths", "status", "unsupportedFiles" ],
         "type" : "object"
       },
       "AnalysisEstimateResponse" : {
@@ -1072,7 +1079,7 @@
           },
           "layer" : {
             "description" : "레이어",
-            "enum" : [ "controller", "service", "mapper", "vue", "js", "config", "domain", "other", "test", "migration", "doc" ],
+            "enum" : [ "controller", "service", "mapper", "vue", "js", "config", "domain", "other", "test", "migration", "deploy", "doc" ],
             "example" : "controller",
             "type" : "string"
           },
@@ -1138,7 +1145,7 @@
           },
           "layer" : {
             "description" : "레이어",
-            "enum" : [ "controller", "service", "mapper", "vue", "js", "config", "domain", "other", "test", "migration", "doc" ],
+            "enum" : [ "controller", "service", "mapper", "vue", "js", "config", "domain", "other", "test", "migration", "deploy", "doc" ],
             "example" : "controller",
             "type" : "string"
           },
@@ -3690,6 +3697,71 @@
         "required" : [ "moduleKey", "path" ],
         "type" : "object"
       },
+      "DeployConfig" : {
+        "description" : "실행·배포 구성 파일",
+        "properties" : {
+          "facts" : {
+            "description" : "파일에 적힌 사실 (줄 순서). 해석하지 못했으면 빈 목록",
+            "items" : {
+              "$ref" : "#/components/schemas/DeployFact"
+            },
+            "type" : "array"
+          },
+          "fileId" : {
+            "description" : "파일 ID",
+            "example" : 101,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "kind" : {
+            "description" : "DOCKERFILE, COMPOSE(Docker Compose), WORKFLOW(GitHub Actions)",
+            "enum" : [ "DOCKERFILE", "COMPOSE", "WORKFLOW" ],
+            "example" : "DOCKERFILE",
+            "type" : "string"
+          },
+          "path" : {
+            "description" : "파일 경로",
+            "example" : "Dockerfile",
+            "type" : "string"
+          }
+        },
+        "required" : [ "facts", "fileId", "kind", "path" ],
+        "type" : "object"
+      },
+      "DeployFact" : {
+        "description" : "실행·배포 구성의 사실 하나",
+        "properties" : {
+          "label" : {
+            "description" : "무엇인지",
+            "example" : "실행 이미지",
+            "type" : "string"
+          },
+          "line" : {
+            "description" : "적힌 줄 (1부터)",
+            "example" : 6,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "value" : {
+            "description" : "파일에 적힌 값",
+            "example" : "eclipse-temurin:21-jre",
+            "type" : "string"
+          }
+        },
+        "required" : [ "label", "line", "value" ],
+        "type" : "object"
+      },
+      "EntityTable" : {
+        "description" : "JPA 엔티티 단계의 테이블",
+        "properties" : {
+          "name" : {
+            "description" : "@Table에 적힌 이름. 코드에서 확인하지 못하면 null",
+            "example" : "posts",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "ErrorResponse" : {
         "description" : "실패 응답 (docs/conventions.md 2절)",
         "properties" : {
@@ -5383,7 +5455,7 @@
             "type" : "boolean"
           },
           "layer" : {
-            "description" : "파일 layer (vue·js·controller·service·mapper)",
+            "description" : "파일 layer (vue·js·controller·service·mapper, 엔티티는 domain). 서버에서 도는 JS·TS 함수는 server",
             "example" : "controller",
             "type" : "string"
           },
@@ -5413,6 +5485,14 @@
             "description" : "단계 메서드·함수 이름",
             "example" : "create",
             "type" : [ "string", "null" ]
+          },
+          "table" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/EntityTable"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "JPA 엔티티 단계면 그 테이블 (AS-1 AC4). 다른 단계는 null"
           },
           "why" : {
             "description" : "왜 이 단계가 필요한가 (80자 이내). 생성 실패면 null",
@@ -12275,7 +12355,7 @@
             "type" : "boolean"
           },
           "layer" : {
-            "description" : "파일 layer (vue·js·controller·service·mapper)",
+            "description" : "파일 layer (vue·js·controller·service·mapper, 엔티티는 domain). 서버에서 도는 JS·TS 함수는 server",
             "example" : "controller",
             "type" : "string"
           },
@@ -12305,6 +12385,14 @@
             "description" : "단계 메서드·함수 이름",
             "example" : "create",
             "type" : [ "string", "null" ]
+          },
+          "table" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/EntityTable"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "JPA 엔티티 단계면 그 테이블 (AS-1 AC4). 다른 단계는 null"
           }
         },
         "required" : [ "fileId", "grounded", "layer", "order", "path" ],
@@ -13206,8 +13294,8 @@
             "type" : "integer"
           },
           "layer" : {
-            "description" : "레이어 (analysis_files.layer 소문자). test·migration·doc은 scope=all의 선별 밖 파일에서만 온다 (WP-5 AC15)",
-            "enum" : [ "controller", "service", "mapper", "vue", "js", "config", "domain", "other", "test", "migration", "doc" ],
+            "description" : "레이어 (analysis_files.layer 소문자). test·migration·deploy·doc은 scope=all의 선별 밖 파일에서만 온다 (WP-5 AC15)",
+            "enum" : [ "controller", "service", "mapper", "vue", "js", "config", "domain", "other", "test", "migration", "deploy", "doc" ],
             "example" : "controller",
             "type" : "string"
           },

@@ -1,6 +1,8 @@
 package com.vibenote.analysis.full;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.List;
+import java.util.Set;
 
 /**
  * 요청 경로 단계 하나 (AX-1 AC22·AC23). 파일·메서드·줄 범위는 코드가 정하고, 문장은 LLM이 쓴다 ({@code analysis_routes.steps}
@@ -20,7 +22,9 @@ public record RouteStep(
                 int order,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "파일 layer (vue·js·controller·service·mapper)",
+                        description =
+                                "파일 layer (vue·js·controller·service·mapper, 엔티티는 domain). 서버에서 도는"
+                                        + " JS·TS 함수는 server",
                         example = "controller")
                 String layer,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "파일 ID", example = "101")
@@ -42,14 +46,49 @@ public record RouteStep(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "문장 속 이름을 코드에서 모두 찾았는가. false면 \"추정\"",
                         example = "true")
-                boolean grounded) {
+                boolean grounded,
+        @Schema(nullable = true, description = "JPA 엔티티 단계면 그 테이블 (AS-1 AC4). 다른 단계는 null")
+                EntityTable table) {
+
+    /** 서버에서 도는 JS·TS 함수 단계의 layer (AS-1 AC6). 파일 layer는 js지만 화면 코드가 아니다. */
+    public static final String SERVER = "server";
+
+    public RouteStep(
+            int order,
+            String layer,
+            long fileId,
+            String path,
+            String symbol,
+            Integer startLine,
+            Integer endLine,
+            String sentence,
+            boolean grounded) {
+        this(order, layer, fileId, path, symbol, startLine, endLine, sentence, grounded, null);
+    }
 
     RouteStep withOrder(int value) {
         return new RouteStep(
-                value, layer, fileId, path, symbol, startLine, endLine, sentence, grounded);
+                value, layer, fileId, path, symbol, startLine, endLine, sentence, grounded, table);
     }
 
     RouteStep withSentence(String text, boolean ok) {
-        return new RouteStep(order, layer, fileId, path, symbol, startLine, endLine, text, ok);
+        return new RouteStep(
+                order, layer, fileId, path, symbol, startLine, endLine, text, ok, table);
+    }
+
+    /**
+     * 비주인에게 줄 단계: 끝에 이어 붙인 엔티티·서버 함수(AS-1 AC4·AC6)가 선별 밖이면 그것만 뺀다. 확장 단계 때문에 전에 보이던 경로까지 숨지 않게 한다.
+     * 나머지 단계가 선별 파일인지는 부르는 쪽이 본다.
+     */
+    public static List<RouteStep> withoutHiddenTail(List<RouteStep> steps, Set<Long> selected) {
+        int end = steps.size();
+        while (end > 0 && steps.get(end - 1).hiddenTail(selected)) {
+            end--;
+        }
+        return steps.subList(0, end);
+    }
+
+    private boolean hiddenTail(Set<Long> selected) {
+        return (table != null || SERVER.equals(layer)) && !selected.contains(fileId);
     }
 }

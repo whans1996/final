@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -1086,5 +1087,181 @@ class SecretRedactorTest {
         SecretRedactor.redact("config/b.xml", deep);
         assertThat(java.time.Duration.ofNanos(System.nanoTime() - started))
                 .isLessThan(java.time.Duration.ofSeconds(2));
+    }
+
+    @Test
+    void AS1_AC5_Dockerfile과_배포_구성의_비밀_값을_가린다() {
+        String docker =
+                SecretRedactor.redact(
+                        "Dockerfile",
+                        """
+                        FROM mysql:8
+                        ENV MYSQL_ROOT_PASSWORD=hunter2a MYSQL_DATABASE=board
+                        ENV JWT_SECRET hunter2b
+                        ARG API_KEY="hunter2c d"
+                        ENV DB_PASSWORD=$PW
+                        ENV A_PASSWORD=${PW:-hunter2d}
+                        RUN mysql -uroot -phunter2e -e "select 1"
+                        RUN echo "root:hunter2f" | chpasswd
+                        CMD ["redis-server", "--requirepass", "hunter2g"]
+                        """);
+        assertThat(docker)
+                .doesNotContain("hunter2")
+                .contains(
+                        "FROM mysql:8",
+                        "MYSQL_DATABASE=board",
+                        "DB_PASSWORD=$PW",
+                        "-uroot",
+                        "select 1");
+
+        String compose =
+                SecretRedactor.redact(
+                        "docker-compose.yml",
+                        """
+                        services:
+                          db:
+                            image: mysql:8
+                            environment:
+                              - MYSQL_ROOT_PASSWORD=hunter2a
+                            healthcheck:
+                              test: ["CMD", "mysqladmin", "ping", "-uroot", "-phunter2b"]
+                            command: redis-server --requirepass hunter2c
+                        """);
+        assertThat(compose).doesNotContain("hunter2").contains("image: mysql:8", "mysqladmin");
+
+        String workflow =
+                SecretRedactor.redact(
+                        ".github/workflows/ci.yml",
+                        """
+                        jobs:
+                          test:
+                            steps:
+                              - run: |
+                                  export DB_PASSWORD=hunter2a
+                                  ./deploy --token hunter2b
+                              - env:
+                                  TOKEN: ${{ secrets.TOKEN }}
+                        """);
+        assertThat(workflow).doesNotContain("hunter2").contains("${{ secrets.TOKEN }}");
+    }
+
+    @Test
+    void AS1_AC5_셸_명령의_비밀이_아닌_값은_그대로_두고_일부러_만든_파일도_금방_끝난다() {
+        String safe =
+                """
+                RUN mkdir -p /app && docker run -p 8080:8080 -u 1000:1000 app
+                RUN echo "$TOKEN" | docker login ghcr.io -u bot --password-stdin
+                RUN mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --port 3306
+                ENV NODE_ENV=production PATH=/a:/b
+                RUN tool --token-file /run/secrets/a --token $TOKEN
+                """;
+        assertThat(SecretRedactor.redact("Dockerfile", safe)).isEqualTo(safe);
+
+        for (String piece :
+                List.of(
+                        "a=",
+                        "PASSWORD=\"",
+                        "PASSWORD=",
+                        "ENV A_PASSWORD ",
+                        "--token \"",
+                        "--token ",
+                        "login ",
+                        "-p'",
+                        "echo ",
+                        "echo a|",
+                        "-u a:",
+                        "mysql -p\\",
+                        "${",
+                        "ENV \\\n")) {
+            String text = piece.repeat(500_000 / piece.length());
+            assertTimeoutPreemptively(
+                    Duration.ofSeconds(10), () -> SecretRedactor.redact("Dockerfile", text), piece);
+        }
+    }
+
+    @Test
+    void AS1_AC5_흔한_배포_구성의_비밀은_어떤_모양이어도_가린다() {
+        List<String> docker =
+                List.of(
+                        "RUN mysqladmin ping -uroot -p7391",
+                        "HEALTHCHECK CMD [\"mysqladmin\", \"ping\", \"-uroot\", \"-p7391\"]",
+                        "ENV PASSWORD=abc&7391",
+                        "ENV PASSWORD=\\\n  7391",
+                        "ENV A_PASSWORD=ab\\\n7391",
+                        "RUN redis-cli -a 7391 ping",
+                        "HEALTHCHECK CMD [\"redis-cli\", \"-a\", \"7391\", \"ping\"]",
+                        "RUN curl -H 'X-Api-Key: 7391' https://a.b",
+                        "RUN curl -H \"PRIVATE-TOKEN: 7391\" https://a.b",
+                        "RUN curl -H \"Authorization: token 7391\" https://a.b",
+                        "RUN curl -s -u bot:7391 https://a.b",
+                        "RUN aws configure set aws_secret_access_key 7391",
+                        "RUN npm config set //registry.npmjs.org/:_authToken 7391",
+                        "RUN mongosh -u root -p 7391",
+                        "CMD [\"java\", \"--spring.datasource.password\", \"7391\"]");
+        for (String line : docker) {
+            assertThat(SecretRedactor.redact("Dockerfile", line + "\nEXPOSE 80"))
+                    .as(line)
+                    .doesNotContain("7391")
+                    .endsWith("EXPOSE 80");
+        }
+        List<String> yaml =
+                List.of(
+                        "    environment:\n      - DB_PASS=p)7391]r",
+                        "    environment:\n      - DB_PASS=p 7391",
+                        "    environment: [DB_PASSWORD=p7391, B=1]",
+                        "    environment:\n      DB_PASS: 7391",
+                        "    environment:\n      DB_PW: p7391",
+                        "    environment:\n      MYSQL_PWD: p7391",
+                        "    healthcheck:\n"
+                                + "      test:\n"
+                                + "        - CMD\n"
+                                + "        - mysqladmin\n"
+                                + "        - -p7391");
+        for (String entry : yaml) {
+            assertThat(
+                            SecretRedactor.redact(
+                                    "compose.yml", "services:\n  db:\n" + entry + "\n  api: {}"))
+                    .as(entry)
+                    .doesNotContain("7391")
+                    .endsWith("  api: {}");
+        }
+    }
+
+    @Test
+    void AS1_AC5_이미지나_서비스_이름과_같은_비밀번호는_그_값만_가린다() {
+        String redacted =
+                SecretRedactor.redact(
+                        "compose.yml",
+                        """
+                        services:
+                          postgres:
+                            image: postgres:16
+                            environment:
+                              POSTGRES_PASSWORD: postgres
+                              REDIS_PASSWORD: long-enough-secret
+                            command: server long-enough-secret
+                        """);
+        assertThat(redacted)
+                .contains("  postgres:\n", "image: postgres:16", "POSTGRES_PASSWORD: [REDACTED]")
+                .doesNotContain("long-enough-secret");
+    }
+
+    @Test
+    void AS1_AC5_비밀이_아닌_옵션과_이름은_가리지_않는다() {
+        String safe =
+                """
+                RUN apt-get install -y mysql-client && mkdir -p /srv/app
+                RUN mvn -pl api package && cp -pr a b && tar -pxzf a.tgz
+                RUN docker login ghcr.io && mkdir -p /srv/app
+                RUN docker run -u app:app --name mysql -p3306:3306 mysql:8
+                ENV BYPASS=true COMPASS=north
+                CMD ["llm", "--max-tokens", "100"]
+                """;
+        assertThat(SecretRedactor.redact("Dockerfile", safe)).isEqualTo(safe);
+        assertThat(
+                        SecretRedactor.redact(
+                                ".github/workflows/a.yml",
+                                "permissions:\n  id-token: write\n  contents: write\n"))
+                .contains("contents: write");
     }
 }

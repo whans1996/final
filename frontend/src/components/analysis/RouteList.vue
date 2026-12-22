@@ -11,6 +11,7 @@ import { linesQuery, shortLines } from '@/utils/flowEvidence'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
+import TableNote from '@/components/analysis/TableNote.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
 
 const POLL_INTERVAL_MS = 3000
@@ -20,6 +21,8 @@ const LAYER_LABELS = {
   controller: 'API 입구',
   service: '서비스',
   mapper: '데이터',
+  domain: '데이터 모양',
+  server: '서버 함수',
 }
 
 const props = defineProps({
@@ -137,6 +140,7 @@ onMounted(() => polling.start())
                 </button>
                 <BaseBadge v-if="!step.grounded">추정</BaseBadge>
               </p>
+              <TableNote v-if="step.table" :table="step.table" />
               <p v-if="step.sentence" class="m-0 text-sm leading-relaxed wrap-anywhere">
                 {{ step.sentence }}
               </p>

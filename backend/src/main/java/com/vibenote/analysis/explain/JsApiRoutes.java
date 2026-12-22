@@ -139,6 +139,11 @@ public final class JsApiRoutes {
         return e != null && (!e.calls().isEmpty() || !e.external().isEmpty());
     }
 
+    /** Next.js App Router의 {@code route.ts}인지 (AS-1 AC6). export한 함수 이름이 곧 HTTP method다. */
+    public static boolean isNextAppRoute(String path) {
+        return NEXT_APP_ROUTE.matcher(path).matches();
+    }
+
     /** 파일의 라우트 (찾은 순서, 중복 제거). */
     public static List<Route> detect(String path, String content) {
         if (!supports(path) || content == null) {

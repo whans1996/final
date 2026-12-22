@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /** AX-1 AC22 정적 요청 경로. 입력은 테스트 안에서 만든 가짜 할 일 프로젝트다 (eval 데이터 금지, 저장소 자신의 구조를 본뜸). */
 class StaticRouteBuilderTest {
 
-    private static AnalysisFile file(long id, String path, String layer, String content) {
+    static AnalysisFile file(long id, String path, String layer, String content) {
         AnalysisFile f = new AnalysisFile();
         f.setId(id);
         f.setAnalysisId(1L);
@@ -132,7 +132,7 @@ class StaticRouteBuilderTest {
         return files;
     }
 
-    private static List<StaticRoute> build(List<AnalysisFile> files) {
+    static List<StaticRoute> build(List<AnalysisFile> files) {
         List<ApiEndpoint> apis =
                 ApiDetector.scan(
                                 files.stream()

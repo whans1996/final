@@ -1,5 +1,6 @@
 package com.vibenote.analysis.full;
 
+import com.vibenote.analysis.deploy.DeployConfig;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -49,12 +50,17 @@ public final class ConfigValueStripper {
     private static final Pattern JS_MODULE_BEFORE =
             Pattern.compile("(?:\\bfrom|\\bimport|\\brequire\\s*\\(|\\bimport\\s*\\()\\s*$");
 
+    private static final Pattern DOCKER_WORD =
+            Pattern.compile(
+                    "(?i)ENV|ARG|RUN|CMD|ENTRYPOINT|COPY|ADD|WORKDIR|USER|VOLUME|LABEL|HEALTHCHECK|SHELL|STOPSIGNAL|ONBUILD");
+
     private ConfigValueStripper() {}
 
     /** 값을 지울 설정 파일인가. */
     public static boolean isConfig(String path) {
         String name = path.substring(path.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);
-        return name.endsWith(".yml")
+        return DeployConfig.Kind.of(path) == DeployConfig.Kind.DOCKERFILE
+                || name.endsWith(".yml")
                 || name.endsWith(".yaml")
                 || name.endsWith(".properties")
                 || (name.startsWith("application") && name.endsWith(".json"))
@@ -67,6 +73,9 @@ public final class ConfigValueStripper {
             return content;
         }
         String name = path.substring(path.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);
+        if (DeployConfig.Kind.of(path) == DeployConfig.Kind.DOCKERFILE) {
+            return dockerfile(content);
+        }
         if (name.endsWith(".properties")) {
             return properties(content);
         }
@@ -106,6 +115,26 @@ public final class ConfigValueStripper {
         }
         m.appendTail(out);
         return out.toString();
+    }
+
+    /** Dockerfile은 {@code FROM}·{@code EXPOSE}와 명령 이름만 남긴다. 줄 수는 그대로다 (AS-1 AC5). */
+    private static String dockerfile(String content) {
+        String[] lines = content.split("\n", -1);
+        boolean continued = false;
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i].strip();
+            boolean next = line.endsWith("\\");
+            if (continued) {
+                lines[i] = "";
+            } else if (!line.isEmpty() && !line.startsWith("#")) {
+                String word = line.split("\\s", 2)[0];
+                boolean open = word.equalsIgnoreCase("FROM") || word.equalsIgnoreCase("EXPOSE");
+                boolean instruction = DOCKER_WORD.matcher(word).matches();
+                lines[i] = open ? line : (instruction ? word + " " : "") + REMOVED;
+            }
+            continued = next && !line.startsWith("#");
+        }
+        return String.join("\n", lines);
     }
 
     private static int newlines(String s) {

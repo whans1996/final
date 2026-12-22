@@ -173,6 +173,7 @@ const glanceOpen = ref(false)
         :analysis-id="analysis.id"
         :stack-summary="analysis.stackSummary ?? null"
         :stack-depths="analysis.stackDepths ?? []"
+        :deploy-configs="analysis.deployConfigs ?? []"
         :unsupported-files="analysis.unsupportedFiles ?? null"
         :mine="mine"
       />

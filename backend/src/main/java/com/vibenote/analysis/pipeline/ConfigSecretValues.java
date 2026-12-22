@@ -5,7 +5,9 @@ import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +49,32 @@ final class ConfigSecretValues {
 
     private ConfigSecretValues() {}
 
+    /**
+     * 실행·배포 구성(AS-1 AC5)용. 이미지·서비스 이름처럼 이 파일에 공개로 적힌 낱말과 같은 비밀({@code POSTGRES_PASSWORD:
+     * postgres})은 본문 전체가 아니라 그 값의 자리만 가린다: 전체를 가리면 구성을 읽을 수 없다.
+     */
+    static Found fromDeployYaml(String content) {
+        YamlCollector collector = collect(content);
+        Set<String> names = new HashSet<>(Set.of("write", "read", "none", "inherit"));
+        names.addAll(collector.names);
+        List<Located> located = new ArrayList<>(collector.located);
+        collector.places.forEach(
+                (place, tokens) -> {
+                    if (tokens.stream().anyMatch(names::contains)) {
+                        located.add(place);
+                    }
+                });
+        Set<String> tokens = new LinkedHashSet<>(collector.tokens);
+        tokens.removeAll(names);
+        return new Found(tokens, located);
+    }
+
     static Found fromYaml(String content) {
+        YamlCollector collector = collect(content);
+        return new Found(collector.tokens, collector.located);
+    }
+
+    private static YamlCollector collect(String content) {
         // SafeConstructor: 임의 클래스 생성 금지. LoaderOptions 기본값이 별칭 수·중첩 깊이를 제한한다 (billion laughs)
         Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
         YamlCollector collector = new YamlCollector(content);
@@ -59,7 +86,7 @@ final class ConfigSecretValues {
         } catch (RuntimeException e) {
             // 해석할 수 없는 YAML: 줄 단위 결과만 쓴다
         }
-        return new Found(collector.tokens, collector.located);
+        return collector;
     }
 
     /** properties는 값이 키와 같은 줄(또는 줄 이음)에만 있어 줄 단위 1차가 원래 자리를 가린다. 그래서 짧은 토큰은 버린다. */
@@ -144,6 +171,12 @@ final class ConfigSecretValues {
         private final Set<String> tokens = new LinkedHashSet<>();
         private final List<Located> located = new ArrayList<>();
 
+        /** 본문 전체에서 가릴 토큰이 나온 자리. */
+        private final Map<Located, Set<String>> places = new LinkedHashMap<>();
+
+        /** 매핑의 키와 이미지 이름의 낱말. */
+        private final Set<String> names = new HashSet<>();
+
         /**
          * 문맥별 방문 기록. 비밀 키 밖에서 먼저 본 별칭 노드를 비밀 키 아래에서 다시 만나면 값을 모아야 하므로 문맥마다 따로 센다. 노드당 최대 문맥
          * 수(3)만큼이라 순환해도 끝난다.
@@ -161,6 +194,14 @@ final class ConfigSecretValues {
                     return;
                 }
                 for (NodeTuple entry : map.getValue()) {
+                    if (entry.getKeyNode() instanceof ScalarNode key) {
+                        names.add(key.getValue());
+                        if ("image".equals(key.getValue())
+                                && entry.getValueNode() instanceof ScalarNode image) {
+                            names.addAll(List.of(image.getValue().split("[/:@]")));
+                            names.add(image.getValue());
+                        }
+                    }
                     // !!set은 원소를 키(값은 null)로 담는다. loadAll 때처럼 원소를 값으로 본다 (Codex 리뷰)
                     if (Tag.SET.equals(map.getTag())) {
                         collect(entry.getKeyNode(), context);
@@ -176,12 +217,21 @@ final class ConfigSecretValues {
                 }
             } else if (node instanceof ScalarNode scalar && Tag.STR.equals(scalar.getTag())) {
                 Set<String> local = new LinkedHashSet<>();
-                splitTokens(scalar.getValue(), context, tokens, local);
+                Set<String> global = new LinkedHashSet<>();
+                splitTokens(scalar.getValue(), context, global, local);
+                tokens.addAll(global);
+                if (local.isEmpty() && global.isEmpty()) {
+                    return;
+                }
+                Located place =
+                        new Located(
+                                charIndex(scalar.getStartMark().getIndex()),
+                                charIndex(scalar.getEndMark().getIndex()));
                 if (!local.isEmpty()) {
-                    located.add(
-                            new Located(
-                                    charIndex(scalar.getStartMark().getIndex()),
-                                    charIndex(scalar.getEndMark().getIndex())));
+                    located.add(place);
+                }
+                if (!global.isEmpty()) {
+                    places.put(place, global);
                 }
             }
         }

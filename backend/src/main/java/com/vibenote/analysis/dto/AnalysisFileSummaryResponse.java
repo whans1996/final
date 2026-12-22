@@ -28,6 +28,7 @@ public record AnalysisFileSummaryResponse(
                             "other",
                             "test",
                             "migration",
+                            "deploy",
                             "doc"
                         })
                 String layer,
