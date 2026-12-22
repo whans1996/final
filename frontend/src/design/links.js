@@ -11,7 +11,7 @@ export const L = {
   Public: '/showcase',
   Feed: '/feed',
   News: '/news',
-  Challenge: '/community?tab=challenge',
+  Challenge: '/challenges',
   Teams: '/teams',
   Cards: '/concepts',
   Plan: '/review-plans',

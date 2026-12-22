@@ -4,8 +4,9 @@ export default [
   {
     path: '/news',
     name: 'news',
-    component: () => import('@/views/news/NewsView.vue'),
+    component: () => import('@/design/screens/explore/NewsScreen.vue'),
     meta: {
+      layout: 'bare',
       title: '개발 뉴스',
       requiresAuth: true,
       nav: { label: '개발 뉴스', order: 54, show: 'user', icon: 'Newspaper' },

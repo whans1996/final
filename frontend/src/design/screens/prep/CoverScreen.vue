@@ -99,7 +99,7 @@ onBeforeUnmount(() => (alive = false))
 </script>
 
 <template>
-  <DcShell current="prep">
+  <DcShell current="prep" tab="자소서">
     <div class="pg">
       <p v-if="loading" role="status">불러오는 중</p>
       <p v-else-if="error" class="er" role="alert">

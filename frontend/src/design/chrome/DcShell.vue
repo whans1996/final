@@ -59,8 +59,27 @@ const TABS = {
     ['복습 계획', '/review?tab=plans'],
     ['오답 노트', '/review?tab=wrong'],
   ],
+  explore: [
+    ['글', '/community'],
+    ['공개 분석', '/showcase'],
+    ['소식', '/feed'],
+    ['챌린지', '/challenges'],
+    ['개발 뉴스', '/news'],
+  ],
 }
-const tabs = computed(() => (props.tab ? (TABS[props.current] ?? []) : []))
+// 면접 준비의 탭은 지금 프로젝트의 주소다
+const prepTabs = () => {
+  const base = `/projects/${route.params.id}/interview`
+  return [
+    ['소개·기술 선택', `${base}?tab=pitch`],
+    ['면접 질문', base],
+    ['자소서', `${base}?tab=cover-letter`],
+  ]
+}
+const tabs = computed(() => {
+  if (!props.tab) return []
+  return props.current === 'prep' ? prepTabs() : (TABS[props.current] ?? [])
+})
 const isTab = (label) => label.replaceAll(' ', '') === props.tab.replaceAll(' ', '')
 
 const name = computed(() => auth.user?.nickname ?? '')

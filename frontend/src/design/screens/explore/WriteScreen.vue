@@ -1,0 +1,177 @@
+<script setup>
+// 시안(12-23) Write: 글쓰기·수정
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { createPost, fetchPost, updatePost } from '@/api/posts'
+import { fetchAnalyses } from '@/api/analyses'
+import { fetchConcepts } from '@/api/concepts'
+import { errorDetails, errorMessage } from '@/api/http'
+import { BOARD_TYPES, DEFAULT_BOARD_TYPE, isBoardType } from '@/components/community/boardTypes'
+import DcShell from '../../chrome/DcShell.vue'
+import DcSeg from '../../chrome/DcSeg.vue'
+
+const route = useRoute()
+const router = useRouter()
+const id = computed(() => (route.name === 'post-edit' ? Number(route.params.id) : null))
+
+const board = ref(isBoardType(route.query.boardType) ? route.query.boardType : DEFAULT_BOARD_TYPE)
+const title = ref('')
+const content = ref('')
+const kind = ref('none')
+const analysisId = ref(null)
+const conceptId = ref(null)
+const analyses = ref([])
+const concepts = ref([])
+const failed = ref('')
+const busy = ref(false)
+
+const KINDS = [
+  ['none', '첨부 없음'],
+  ['analysis', '내 분석 첨부'],
+  ['concept', '개념 카드 첨부'],
+]
+
+watch(kind, async (value) => {
+  try {
+    if (value === 'analysis' && !analyses.value.length) {
+      const result = await fetchAnalyses({ page: 1, size: 50, status: 'DONE' })
+      analyses.value = result.items
+      analysisId.value ??= analyses.value[0]?.id ?? null
+    }
+    if (value === 'concept' && !concepts.value.length) {
+      concepts.value = (await fetchConcepts({ size: 50 })).items
+      conceptId.value ??= concepts.value[0]?.id ?? null
+    }
+  } catch (e) {
+    failed.value = errorMessage(e)
+  }
+})
+
+onMounted(async () => {
+  if (!id.value) return
+  try {
+    const post = await fetchPost(id.value, { countView: false })
+    board.value = post.boardType
+    title.value = post.title
+    content.value = post.content
+    conceptId.value = post.concept?.id ?? null
+    analysisId.value = post.analysis?.id ?? null
+    kind.value = post.analysis ? 'analysis' : post.concept ? 'concept' : 'none'
+  } catch (e) {
+    failed.value = errorMessage(e)
+  }
+})
+
+async function submit() {
+  if (busy.value) return
+  if (!title.value.trim() || !content.value.trim()) {
+    failed.value = '제목과 내용을 적어 주세요.'
+    return
+  }
+  busy.value = true
+  failed.value = ''
+  const body = {
+    boardType: board.value,
+    title: title.value.trim(),
+    content: content.value.trim(),
+    analysisId: kind.value === 'analysis' ? analysisId.value : null,
+    conceptId: kind.value === 'concept' ? conceptId.value : null,
+  }
+  try {
+    const saved = id.value ? await updatePost(id.value, body) : await createPost(body)
+    router.push(`/community/${saved?.id ?? id.value}`)
+  } catch (e) {
+    failed.value = Object.values(errorDetails(e) ?? {})[0] ?? errorMessage(e)
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <DcShell current="explore" tab="글">
+    <div class="pg">
+      <div class="r">
+        <h1 class="g">{{ id ? '글 수정' : '어디가 막혔나요?' }}</h1>
+        <DcSeg
+          v-model="board"
+          label="글 종류"
+          :options="BOARD_TYPES.map((b) => [b.value, b.chip])"
+        />
+      </div>
+      <form
+        class="cols"
+        style="
+          flex: 1;
+          display: grid;
+          grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+          gap: 20px;
+        "
+        @submit.prevent="submit"
+      >
+        <div class="c">
+          <label class="sr" for="wt">제목</label>
+          <input
+            id="wt"
+            v-model="title"
+            class="in"
+            placeholder="제목"
+            style="height: 68px; font-size: 22px; font-weight: 700; background: #fff"
+            maxlength="100"
+          />
+          <label class="sr" for="wb">내용</label>
+          <textarea
+            id="wb"
+            v-model="content"
+            class="ta"
+            maxlength="5000"
+            placeholder="무엇을 해 봤고 어디서 막혔는지 적어 주세요"
+            style="
+              flex: 1;
+              min-height: 240px;
+              background: #fff;
+              border-radius: 28px;
+              padding: 26px;
+              font-size: 19px;
+            "
+          ></textarea>
+          <p role="alert" class="er" style="min-height: 1.5em">{{ failed }}</p>
+        </div>
+        <section class="d c">
+          <h2>첨부</h2>
+          <div role="group" aria-label="첨부" class="c" style="gap: 8px">
+            <button
+              v-for="[value, name] in KINDS"
+              :key="value"
+              type="button"
+              class="op"
+              :aria-pressed="kind === value"
+              :style="`border-color:${kind === value ? '#1F46F0' : 'transparent'}`"
+              @click="kind = value"
+            >
+              {{ name }}
+            </button>
+          </div>
+          <template v-if="kind === 'analysis'">
+            <label for="wa" style="font-weight: 700">분석</label>
+            <select id="wa" v-model="analysisId" class="sel">
+              <option v-for="a in analyses" :key="a.id" :value="a.id">
+                {{ a.title || a.projectName }}
+              </option>
+            </select>
+            <p>비공개 분석은 나만 열 수 있어요.</p>
+          </template>
+          <template v-else-if="kind === 'concept'">
+            <label for="wc" style="font-weight: 700">카드</label>
+            <select id="wc" v-model="conceptId" class="sel">
+              <option v-for="c in concepts" :key="c.id" :value="c.id">{{ c.name }}</option>
+            </select>
+          </template>
+          <button class="b or big" style="margin-top: auto" :disabled="busy">
+            {{ id ? '저장' : '등록' }}
+          </button>
+        </section>
+      </form>
+    </div>
+  </DcShell>
+</template>
