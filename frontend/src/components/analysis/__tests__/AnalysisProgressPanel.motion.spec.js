@@ -71,7 +71,7 @@ async function mountPanel(props = {}, { path = null } = {}) {
   return wrapper
 }
 
-/** 지도 노드(층·API 줄)에 건 움직임만: [{ node, delay, duration, from }] (판이 내려앉는 움직임은 뺀다) */
+/** 지도 노드(층·API 줄)에 건 움직임만: [{ node, delay, duration, fill, from }] (판이 내려앉는 움직임은 뺀다) */
 function nodeMotions() {
   return animate.mock.calls
     .map(([frames, options], i) => {
@@ -79,7 +79,13 @@ function nodeMotions() {
       const node =
         el.getAttribute('data-preview-layer') ??
         (el.getAttribute('data-field') === 'preview-apis' ? 'apis' : null)
-      return { node, delay: options.delay ?? 0, duration: options.duration, from: frames[0] }
+      return {
+        node,
+        delay: options.delay ?? 0,
+        duration: options.duration,
+        fill: options.fill,
+        from: frames[0],
+      }
     })
     .filter((m) => m.node)
 }
@@ -111,6 +117,8 @@ describe('대기 화면 지도 노드 등장 (FR-1a AC13, #579)', () => {
     expect(motions[1].delay).toBeLessThan(motions[2].delay)
     // 안 보이다가 나타난다 (끝 상태는 원래 모양)
     expect(motions.every((m) => m.from.opacity === 0)).toBe(true)
+    // 늦추는 동안에도 안 보인 채다 (보였다가 사라졌다가 다시 나타나지 않게)
+    expect(motions.every((m) => ['backwards', 'both'].includes(m.fill))).toBe(true)
     // 들어올 때 한 번의 길이(--vn-dur-enter 1.2초) 안에 끝난다
     const last = motions.at(-1)
     expect(last.delay + last.duration).toBeLessThanOrEqual(1200)
@@ -139,6 +147,32 @@ describe('대기 화면 지도 노드 등장 (FR-1a AC13, #579)', () => {
     expect(late.map((m) => m.node)).toEqual(['apis'])
     // 혼자 들어온 노드는 기다리지 않고 바로 나타난다
     expect(late[0].delay).toBe(0)
+  })
+
+  it('AC13 한 번에 들어온 노드가 이미 보인 노드 사이사이에 끼어도 화면 위 → 아래 순서로 나타난다', async () => {
+    await mountPanel({
+      analysis: analysis({
+        overview: overview({ layers: [{ layer: 'service', role: '할 일 규칙을 처리합니다.' }] }),
+      }),
+    })
+    animate.mockClear()
+    await wrapper.setProps({
+      analysis: analysis({
+        overview: overview({
+          layers: [
+            { layer: 'mapper', role: 'DB에 저장합니다.' },
+            { layer: 'service', role: '할 일 규칙을 처리합니다.' },
+            { layer: 'controller', role: 'HTTP 요청을 받습니다.' },
+          ],
+          apis: [{}],
+        }),
+      }),
+    })
+    await flushPromises()
+    const motions = nodeMotions()
+    // 화면 순서 controller(service 위) → mapper(service 아래) → API 줄
+    expect(motions.map((m) => m.node)).toEqual(['controller', 'mapper', 'apis'])
+    expect(motions.map((m) => m.delay)).toEqual([0, 120, 240])
   })
 
   it('AC13 노드가 아주 많아도 마지막 노드가 1.2초 안에 나타난다', async () => {

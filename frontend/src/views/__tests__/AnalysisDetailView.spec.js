@@ -2069,7 +2069,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
         )
         expect(plate).toHaveLength(times)
         // 동작 줄이기면 판도 노드도 움직이지 않는다
-        expect(times > 0 || animate.mock.calls.length === 0).toBe(true)
+        expect(animate.mock.calls.length > 0).toBe(times > 0)
         expect(animate.mock.calls.every(([, options]) => options.iterations === undefined)).toBe(
           true,
         )

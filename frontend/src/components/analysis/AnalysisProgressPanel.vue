@@ -3,7 +3,7 @@
 // 진행 중: 대기 순번(QUEUED), 남은 시간, 같은 커밋 안내, 알림 받기·취소, 단계 목록, 읽은 파일 기록 (WP-4 AC8~AC12·AC20·AU-1 AC17).
 // FR-1a AC8 대기 화면: 스택·한 줄 요약이 저장되는 대로 먼저 보이고, 층 → API 순으로 채워진 것만 보인다(이미 응답에 있는 값만).
 // 예측 질문 하나("API가 몇 개일까?")를 고르면 이 브라우저에 남겨 두었다가 끝난 뒤 한눈에 방이 정답과 비교한다 (analysisPrediction).
-// FR-1a AC13(#579): 채워진 지도 노드(층 → API 줄)는 응답에 들어온 순서로 하나씩 나타난다 (growNode, 동작 줄이기면 바로).
+// FR-1a AC13(#579): 채워진 지도 노드(층 → API 줄)는 처음 그려질 때 화면 순서대로 하나씩 나타난다 (growNode, 동작 줄이기면 바로).
 // FAILED: 취소·크기 초과·URL 다시 실행(남은 횟수, F-28a AC11)·ZIP 다시 올리기 (L-1a AC9, AU-1 AC18).
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
@@ -92,10 +92,13 @@ async function rerun() {
 // NU-1e AC-E6: 개요 판이 처음 보일 때 한 번만 기운 판에서 평평하게 내려앉는다
 const reducedMotion = useReducedMotion()
 let settled = null
+/** 이번 갱신에 판이 처음 내려앉는다 (함께 그려진 지도 노드는 조금 뒤에 나타난다, flushGrow) */
+let plateFresh = false
 function settlePreview(el) {
   if (!el || el === settled) return
   settled = el
   if (reducedMotion.value || typeof el.animate !== 'function') return
+  plateFresh = true
   el.animate(
     [
       { transform: 'perspective(1200px) rotateX(38deg) translateY(-16px)', opacity: 0.3 },
@@ -106,37 +109,48 @@ function settlePreview(el) {
 }
 
 // FR-1a AC13(#579) 지도가 자란다: 층 → API 순서(화면 순서)로 노드가 하나씩 나타난다.
-// 노드가 처음 그려질 때 한 번만 돌아, 나중 응답에 들어온 노드만 새로 나타난다. 같은 응답에 함께 온 노드는 차례로 늦추되
-// 모두 "들어올 때 한 번" 길이(--vn-dur-enter 1.2초, FR-1-ui 3절) 안에 끝낸다. 판이 처음 내려앉는 중(위 settlePreview)에 함께
-// 그려진 노드는 판이 어느 정도 내려온 뒤부터 나타난다.
-// 동작 줄이기(OS 설정·설정 "모션 끄기"·?motion=off)거나 Web Animations가 없으면 끝 상태로 바로 보인다.
+// 노드가 처음 그려질 때 한 번만 돌아, 나중 응답에 들어온 노드만 새로 나타난다(폴링으로 다시 그려도 이미 보인 노드는 그대로).
+// 같은 화면 갱신에서 함께 그려진 노드는 화면 위 → 아래 순서로 늦추되, 모두 "들어올 때 한 번" 길이
+// (--vn-dur-enter 1.2초, FR-1-ui 2절 토큰·1절 원칙 3) 안에 끝낸다. 판이 처음 내려앉는 갱신(위 settlePreview)이면
+// 판이 어느 정도 내려온 뒤부터 나타난다. 동작 줄이기(OS 설정·설정 "모션 끄기"·?motion=off)거나 Web Animations가 없으면 끝 상태로 바로.
+// 진행 중 상세는 개요가 저장될 때 한 번 받으므로 지금은 층·API가 한 응답에 함께 온다 (FR-1 spec 10절 12-22 #579).
 const GROW_ENTER_MS = 1200
 const GROW_NODE_MS = 350
 const GROW_GAP_MS = 120
 const GROW_AFTER_PLATE_MS = 300
 const grown = new WeakSet()
-let growBatch = 0
+/** 이번 갱신에 새로 그려진 노드. ref가 불리는 순서는 화면 순서와 다를 수 있어(중간에 끼워 넣기) 모았다가 화면 순서로 정렬한다 */
+let batch = []
 function growNode(el) {
   if (!el || grown.has(el)) return
   grown.add(el)
   if (reducedMotion.value || typeof el.animate !== 'function') return
-  // 한 번의 화면 갱신에서 함께 그려진 노드끼리만 순서를 매긴다 (갱신이 끝나면 0부터)
-  // 자식 노드의 ref가 판(section)의 ref보다 먼저 불리므로, 판이 아직 내려앉기 전이면 처음 함께 그려진 것이다
-  const base = settled == null ? GROW_AFTER_PLATE_MS : 0
-  const order = growBatch++
-  if (order === 0) queueMicrotask(() => (growBatch = 0))
-  el.animate(
-    [
-      { opacity: 0, transform: 'scale(0.75)' },
-      { opacity: 1, transform: 'none' },
-    ],
-    {
-      duration: GROW_NODE_MS,
-      delay: Math.min(base + order * GROW_GAP_MS, GROW_ENTER_MS - GROW_NODE_MS),
-      easing: 'cubic-bezier(.16,1,.3,1)',
-      fill: 'backwards',
-    },
-  )
+  if (batch.length === 0) queueMicrotask(flushGrow)
+  batch.push(el)
+}
+// 화면을 칠하기 전(microtask)에 시작하므로 노드가 한 번 보였다 사라지지 않는다
+function flushGrow() {
+  const nodes = batch
+  const withPlate = plateFresh
+  batch = []
+  plateFresh = false
+  nodes.sort((x, y) => (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+  const base = withPlate ? GROW_AFTER_PLATE_MS : 0
+  nodes.forEach((el, order) => {
+    el.animate(
+      [
+        { opacity: 0, transform: 'scale(0.95)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      {
+        duration: GROW_NODE_MS,
+        delay: Math.min(base + order * GROW_GAP_MS, GROW_ENTER_MS - GROW_NODE_MS),
+        easing: 'cubic-bezier(.16,1,.3,1)',
+        // 늦추는 동안에도 처음 모양(안 보임)으로 둔다
+        fill: 'backwards',
+      },
+    )
+  })
 }
 </script>
 
