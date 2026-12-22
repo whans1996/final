@@ -56,6 +56,13 @@ export function moveSteps(from, to) {
 
 const realSleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** 누를 수 있는지 한 번에 확인하는 시간, 모두 합친 상한 */
+const ACT_SLICE_MS = 300;
+const ACT_WAIT_MS = 30_000;
+/** 시작한 동작 하나의 상한: 넘김은 길어야 이만큼 늦는다 */
+const ACT_LIMIT_MS = 3_000;
+const GOTO_LIMIT_MS = 10_000;
+
 /**
  * 장면 하나에서 쓰는 사람 동작 묶음.
  * @param {import('playwright').Page} page
@@ -76,8 +83,30 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     }
   }
 
+  /** 화면을 바꾸는 동작 하나: 직전에 넘김을 확인하고, 시작했으면 끝날 때까지 장면을 넘기지 않는다 (Codex #620) */
+  async function act(run) {
+    await checkpoint();
+    return controls.act ? controls.act(run) : run();
+  }
+
+  /**
+   * 누를 수 있을 때까지(가림·움직임·꺼짐) 짧게 끊어 확인만 되풀이한다. 실제로 누르는 동작이 오래 걸려 있으면
+   * 넘긴 뒤에 눌릴 수 있어, 기다림은 누르지 않는 확인(trial)으로 한다
+   */
+  async function clickable(target) {
+    const until = activeNow(controls) + ACT_WAIT_MS;
+    for (;;) {
+      await checkpoint();
+      try {
+        return await target.click({ trial: true, timeout: ACT_SLICE_MS });
+      } catch (e) {
+        if (e?.name !== 'TimeoutError' || activeNow(controls) > until) throw e;
+      }
+    }
+  }
+
   async function moveTo(x, y) {
-    await page.mouse.move(x, y, { steps: moveSteps(pos, { x, y }) });
+    await act(() => page.mouse.move(x, y, { steps: moveSteps(pos, { x, y }) }));
     pos.x = x;
     pos.y = y;
   }
@@ -103,20 +132,19 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     const box = await target.boundingBox();
     if (box) await moveTo(box.x + box.width / 2, box.y + box.height / 2);
     await sleep(pause);
-    await checkpoint(); // 기다리는 사이 넘겼으면 늦게 나타난 것을 누르지 않는다
-    await target.click();
+    await clickable(target);
+    await act(() => target.click({ timeout: ACT_LIMIT_MS })); // 기다리는 사이 넘겼으면 누르지 않는다
   }
 
   /** 입력란을 눌러 비우고 한 자씩 찍는다. secret이면 오류 메시지에 값을 남기지 않는다 */
   async function type(locator, text, { secret = false } = {}) {
     await click(locator);
     const target = locator.first();
-    await target.fill('');
+    await act(() => target.fill('', { timeout: ACT_LIMIT_MS }));
     const delays = typingDelays(text, rand);
     try {
       for (let i = 0; i < text.length; i++) {
-        await checkpoint();
-        await target.pressSequentially([...text][i]);
+        await act(() => target.pressSequentially([...text][i], { timeout: ACT_LIMIT_MS }));
         await sleep(delays[i]);
       }
     } catch (e) {
@@ -135,15 +163,25 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     const box = await target.boundingBox();
     if (box) await moveTo(box.x + box.width / 2, box.y + box.height / 2);
     await sleep(180);
-    await checkpoint();
-    await target.selectOption(value);
+    await act(() => target.selectOption(value, { timeout: ACT_LIMIT_MS }));
+  }
+
+  /** 긴 글 붙여 넣기 */
+  async function paste(locator, text) {
+    await click(locator);
+    await act(() => locator.first().fill(text, { timeout: ACT_LIMIT_MS }));
+  }
+
+  /** 주소로 이동. 새 화면이 시작되는 데까지만 붙잡고, 다 뜨기를 기다리는 동안에는 넘길 수 있다 */
+  async function goto(url) {
+    await act(() => page.goto(url, { waitUntil: 'commit', timeout: GOTO_LIMIT_MS }));
+    await page.waitForLoadState();
   }
 
   /** 마우스 휠로 천천히 내린다 */
   async function scroll(total = 600, { stepPx = 120, gap = 160 } = {}) {
     for (let done = 0; done < total; done += stepPx) {
-      await checkpoint();
-      await page.mouse.wheel(0, stepPx);
+      await act(() => page.mouse.wheel(0, stepPx));
       await sleep(gap);
     }
   }
@@ -159,10 +197,9 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     if (await link.first().isVisible().catch(() => false)) {
       await click(link);
     } else {
-      await checkpoint();
       log(`     ⚠️ 메뉴 "${label}"이 보이지 않아 주소 ${path}로 이동 (장면 계획의 메뉴 이름 확인)`);
       ctx.navFallbacks = (ctx.navFallbacks || 0) + 1;
-      await page.goto(`${ctx.base}${path}`);
+      await goto(`${ctx.base}${path}`);
     }
     if (!path) return;
     const arrived = (url) => url.pathname.startsWith(path.split('?')[0]);
@@ -187,5 +224,5 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     await fn();
   }
 
-  return { checkpoint, dwell, click, type, select, scroll, nav, optional, moveTo, pos };
+  return { checkpoint, dwell, click, type, paste, select, scroll, goto, nav, optional, moveTo, pos };
 }

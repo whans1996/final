@@ -87,10 +87,12 @@ export const activeNow = (controls) => Date.now() - (controls?.pausedMs ?? 0);
 /**
  * 장면 본문을 돌리면서 넘김·중지를 지켜본다. 본문이 화면을 기다리는 중(waitFor 등)이어도 바로 던진다 (Codex #620).
  * Playwright 기다림은 취소할 수 없어 본문은 뒤에 남는다 → 본문에는 끝난 뒤 늘 던지는 scoped를 주어, 늦게 깨어나도 다음 장면 화면을 누르지 않게 한다
- * @param {(scoped: { checkpoint: () => void, paused: boolean, pausedMs: number }) => Promise<void>} body
+ * 화면을 바꾸는 동작(누르기·입력·이동)은 scoped.act로 부른다: 넘기는 순간 진행 중이면 그것이 끝난 뒤에 넘겨, 앞 장면의 누르기가 다음 장면에서 실행되지 않는다
+ * @param {(scoped: { checkpoint: () => void, act: <T>(run: () => Promise<T>) => Promise<T>, paused: boolean, pausedMs: number }) => Promise<void>} body
  */
 export async function runInterruptible(controls, body) {
   let ended = false;
+  let acting = null;
   const scoped = {
     get paused() {
       return !ended && controls.paused;
@@ -101,6 +103,12 @@ export async function runInterruptible(controls, body) {
     checkpoint() {
       if (ended) throw new SceneSkipped();
       controls.checkpoint();
+    },
+    act(run) {
+      if (ended) throw new SceneSkipped();
+      const doing = run();
+      acting = doing;
+      return doing;
     },
   };
   let timer;
@@ -120,6 +128,7 @@ export async function runInterruptible(controls, body) {
   } finally {
     ended = true;
     clearInterval(timer);
+    await Promise.resolve(acting).catch(() => {});
   }
 }
 
