@@ -12,7 +12,7 @@ export const POSTING_MAX = 5000
 export const COMPANY_MAX = 100
 
 export const CARD_STATUS = {
-  PROVEN: { label: '코드로 증명됨', state: 'done' },
+  PROVEN: { label: '내 코드에 있음', state: 'done' },
   STUDIED: { label: '공부함', state: 'partial' },
   TODO: { label: '아직', state: 'todo' },
 }

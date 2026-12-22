@@ -30,7 +30,7 @@ public interface CareerGoalMapper {
     /** 트랙들의 공개 카드 (트랙 키 → 트랙 안 순서). */
     List<TrackCardRow> findTrackCards(@Param("trackKeys") Collection<String> trackKeys);
 
-    /** 이 카드들 중 삭제하지 않은 내 DONE 분석에 숨기지 않은 개념으로 걸린 것 (코드로 증명됨). */
+    /** 이 카드들 중 삭제하지 않은 내 DONE 분석에 숨기지 않은 개념으로 걸린 것 (내 코드에 있음). */
     List<Long> findProvenConceptIds(
             @Param("userId") long userId, @Param("conceptIds") Collection<Long> conceptIds);
 

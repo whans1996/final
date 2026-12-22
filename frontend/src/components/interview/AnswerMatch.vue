@@ -1,7 +1,7 @@
 <script setup>
 import { roomLink } from '@/utils/codeLink'
 // 답변↔코드 대조와 항목 점수 (FR-1e AC54·AC56·AC57·AC64).
-// 주장마다 "근거 있음 파일:줄"(누르면 지도 방 그 줄) / "코드에서 못 찾음" / "코드와 다름"과 이유를 보인다.
+// 주장마다 "근거 있음 파일:줄"(누르면 지도 방 그 줄) / "코드에서 못 찾음" / "코드와 다를 수 있음"과 이유를 보인다.
 // 항목 막대는 근거 일치·왜·트레이드오프·전달력(음성 답만) 0~5와 100점 합계. 표시는 숫자와 글자를 함께 둔다(색만으로 구분하지 않음).
 // 꼬리 질문이 코드에서 나왔으면 그 근거 줄을 보인다(답하기 버튼은 InterviewFeedback이 그대로 쓴다).
 // 합계가 40점 밑이면 막힌 답이라 "이 흐름 다시 배우기"(배우기 방 그 단원)·"복습에 넣기"(질문의 관련 카드)를 보인다.
@@ -30,7 +30,7 @@ const STUCK_BELOW = 40
 const VERDICTS = {
   SUPPORTED: { label: '근거 있음', mark: '○', tone: 'text-ok' },
   NOT_FOUND: { label: '코드에서 못 찾음', mark: '?', tone: 'text-text-muted' },
-  CONTRADICTED: { label: '코드와 다름', mark: '✕', tone: 'text-pen' },
+  CONTRADICTED: { label: '코드와 다를 수 있음', mark: '✕', tone: 'text-pen' },
 }
 
 const rubric = computed(() => props.answer.rubric)

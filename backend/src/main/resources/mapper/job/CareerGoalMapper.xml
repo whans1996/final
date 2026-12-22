@@ -70,7 +70,7 @@
         ORDER BY t.track_key, i.position
     </select>
 
-    <!-- 코드로 증명됨: 삭제하지 않은 내 DONE 분석에 숨기지 않은 개념 연결이 있다 (WP-8 AC12 내 코드와 같은 범위) -->
+    <!-- 내 코드에 있음: 삭제하지 않은 내 DONE 분석에 숨기지 않은 개념 연결이 있다 (WP-8 AC12 내 코드와 같은 범위) -->
     <select id="findProvenConceptIds" resultType="long">
         SELECT DISTINCT ac.concept_id
         FROM analyses a

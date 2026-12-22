@@ -279,20 +279,91 @@ class ConceptPromptsTest {
         ConceptPrompts.Input input = ConceptPrompts.input(allCategories(), files, PROPS);
 
         assertThat(catalogCategories(input))
+                // K-4 AC5: 탐지한 스택 분류가 먼저, 공통 분류가 뒤 (각각 id 순)
                 .containsExactly(
                         "java",
                         "spring",
-                        "web",
-                        "security",
                         "mybatis",
                         "vue",
-                        "database",
                         "javascript",
-                        "tooling",
-                        "cs",
                         "html",
-                        "css");
+                        "css",
+                        "web",
+                        "security",
+                        "database",
+                        "tooling",
+                        "cs");
         assertThat(input.catalogIds()).hasSize(12);
+    }
+
+    @Test
+    void K4_AC5_상한을_넘으면_공통_분류_카드가_먼저_빠지고_스택_카드는_남는다() {
+        List<Concept> concepts = new ArrayList<>();
+        // 공통 분류(cs) 카드가 번호가 앞이어도 스택(java) 카드가 먼저 들어간다
+        for (long id = 1; id <= 200; id++) {
+            concepts.add(concept(id, "공통" + "x".repeat(40) + id, "cs", ConceptStatus.PUBLISHED));
+        }
+        for (long id = 201; id <= 260; id++) {
+            concepts.add(concept(id, "자바" + "x".repeat(40) + id, "java", ConceptStatus.PUBLISHED));
+        }
+        List<AnalysisFile> files = List.of(file(1, "src/A.java", "service", "class A {}"));
+
+        ConceptPrompts.Input input = ConceptPrompts.input(concepts, files, PROPS);
+
+        List<Long> javaIds = java.util.stream.LongStream.rangeClosed(201, 260).boxed().toList();
+        assertThat(input.catalogIds()).containsAll(javaIds);
+        assertThat(input.catalogIds().size()).isLessThan(260);
+    }
+
+    @Test
+    void K4_AC5_실제_시드_전체가_설정_상한_안에_모두_들어간다() throws Exception {
+        // 모든 스택을 쓰는 프로젝트(전체 카탈로그) 기준. 고치기 전(9,000자)에는 뒤 번호 카드가 빠졌다
+        String sql =
+                java.nio.file.Files.readString(
+                        java.nio.file.Path.of(
+                                "src/main/resources/db/migration/R__seed_concepts.sql"));
+        java.util.regex.Matcher m =
+                java.util.regex.Pattern.compile("(?m)^\\('((?:[^']|'')*)', '([a-z]+)', '")
+                        .matcher(sql);
+        List<Concept> concepts = new ArrayList<>();
+        long id = 1000;
+        while (m.find()) {
+            concepts.add(
+                    concept(
+                            id++,
+                            m.group(1).replace("''", "'"),
+                            m.group(2),
+                            ConceptStatus.PUBLISHED));
+        }
+        assertThat(concepts).hasSizeGreaterThanOrEqualTo(350);
+        // application.yml analysis.concept 값 그대로 (설정을 바꾸면 이 검사가 따라간다)
+        String conf =
+                java.nio.file.Files.readString(
+                        java.nio.file.Path.of("src/main/resources/application.yml"));
+        java.util.function.Function<String, Integer> yamlInt =
+                key -> {
+                    java.util.regex.Matcher v =
+                            java.util.regex.Pattern.compile("(?m)^\\s+" + key + ": (\\d+)")
+                                    .matcher(conf.substring(conf.indexOf("  concept:")));
+                    assertThat(v.find()).isTrue();
+                    return Integer.parseInt(v.group(1));
+                };
+        ConceptExtractProperties yml =
+                new ConceptExtractProperties(
+                        yamlInt.apply("catalog-max-chars"),
+                        yamlInt.apply("file-list-max-chars"),
+                        yamlInt.apply("max-file-chars"),
+                        yamlInt.apply("max-chars"),
+                        15,
+                        5,
+                        2);
+        List<AnalysisFile> files = List.of(file(1, "app/main.py", "service", "print(1)"));
+
+        ConceptPrompts.Input input = ConceptPrompts.input(concepts, files, yml);
+
+        assertThat(input.catalogIds()).hasSize(concepts.size());
+        // 파일 본문 예산은 고치기 전(27,000 - 9,000)보다 줄지 않는다
+        assertThat(yml.maxChars() - yml.catalogMaxChars()).isGreaterThanOrEqualTo(27000 - 9000);
     }
 
     @Test

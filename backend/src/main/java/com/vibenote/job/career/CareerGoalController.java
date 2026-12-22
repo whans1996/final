@@ -86,7 +86,7 @@ public class CareerGoalController {
     @Operation(
             summary = "목표 직무 준비도",
             description =
-                    "공고 본문에서 개념 카드 이름·별칭 사전으로 뽑은 키워드(AI 없음)와 직무 트랙 카드마다 내 상태(PROVEN 코드로 증명됨 ·"
+                    "공고 본문에서 개념 카드 이름·별칭 사전으로 뽑은 키워드(AI 없음)와 직무 트랙 카드마다 내 상태(PROVEN 내 코드에 있음 ·"
                         + " STUDIED 공부함 · TODO 아직)를 준다. 공고 본문 자체는 담지 않는다 (UX-7 AC83·AC86·AC87).")
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(

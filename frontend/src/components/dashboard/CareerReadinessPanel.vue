@@ -1,7 +1,7 @@
 <script setup>
 // SC-04 대시보드 "목표 직무 준비도" (UX-7 AC83·AC86). GET /api/users/me/career-readiness를 스스로 불러온다.
-// 공고 키워드는 "공고 키워드 n개 중 m개"(m = 코드로 증명됨 + 공부함)와 카드 링크·내 상태, 직무 트랙은 트랙마다 수와 펼치면 카드 목록.
-// 상태는 아이콘(StateIcon)과 글자 "코드로 증명됨 / 공부함 / 아직"을 함께 보인다 (색만으로 알리지 않는다)
+// 공고 키워드는 "공고 키워드 n개 중 m개"(m = 내 코드에 있음 + 공부함)와 카드 링크·내 상태, 직무 트랙은 트랙마다 수와 펼치면 카드 목록.
+// 상태는 아이콘(StateIcon)과 글자 "내 코드에 있음 / 공부함 / 아직"을 함께 보인다 (색만으로 알리지 않는다)
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchCareerReadiness } from '@/api/career'
@@ -86,6 +86,14 @@ function statusOf(status) {
                 </span>
               </li>
             </ul>
+            <!-- TR-1 AC4: 카드가 없는 공고 기술은 말없이 빠지지 않고 따로 보인다 (준비도 수에는 넣지 않는다) -->
+            <p
+              v-if="posting.uncovered?.length"
+              class="m-0 text-sm text-text-muted"
+              data-testid="posting-uncovered"
+            >
+              아직 다루지 않는 기술: {{ posting.uncovered.join(', ') }} (준비도 계산에 넣지 않아요)
+            </p>
           </template>
           <p v-else class="m-0 text-sm text-text-muted" data-role="posting-empty">
             채용 공고를 붙여 넣으면 공고가 원하는 개념과 내 상태를 맞춰 봐요.
@@ -109,7 +117,7 @@ function statusOf(status) {
             <p class="m-0 flex flex-wrap items-baseline gap-x-3">
               <strong>{{ track.name }}</strong>
               <span class="font-num text-sm text-text-muted" data-field="track-count"
-                >코드로 증명됨 {{ track.proven }} · 공부함 {{ track.studied }} · 아직
+                >내 코드에 있음 {{ track.proven }} · 공부함 {{ track.studied }} · 아직
                 {{ track.total - track.proven - track.studied }} / {{ track.total }}장</span
               >
             </p>

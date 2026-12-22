@@ -439,7 +439,7 @@ describe('AnalysisConceptsTab 순서·담기 (AU-1 AC36·AC37)', () => {
     vi.resetAllMocks()
   })
 
-  it('AC36 줄 근거(CODE)가 있는 개념이 먼저, 근거 없는 개념은 뒤 "먼저 알면 좋은 개념" 묶음이다', async () => {
+  it('AC36 줄 근거(CODE)가 있는 개념이 먼저, 근거 없는 개념은 뒤 "코드 위치를 확인하지 못한 개념" 묶음이다', async () => {
     analysesApi.fetchAnalysisConcepts.mockResolvedValue({
       items: [
         item({ concept: { ...item().concept, id: 1, name: '트랜잭션' }, grade: 'AI' }),
@@ -452,7 +452,7 @@ describe('AnalysisConceptsTab 순서·담기 (AU-1 AC36·AC37)', () => {
     const sections = wrapper.findAll('[data-concept-section]')
     expect(sections.map((s) => s.attributes('data-concept-section'))).toEqual(['code', 'prereq'])
     expect(sections[0].text()).toContain('DI')
-    expect(sections[1].get('h3').text()).toContain('먼저 알면 좋은 개념')
+    expect(sections[1].get('h3').text()).toContain('코드 위치를 확인하지 못한 개념')
     expect(sections[1].text()).toContain('트랜잭션')
   })
 

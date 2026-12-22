@@ -245,6 +245,18 @@ describe('WelcomeView (FR-1b AC18·AC19 가입 직후 3질문)', () => {
     await arrived(() => expect(router.currentRoute.value.fullPath).toBe(back))
   })
 
+  it('TR-1 AC2 랜딩 가입(돌아갈 곳이 분석 요청)에서 프로젝트가 없다고 하면 체험으로 간다', async () => {
+    ;({ wrapper, router } = await open('/welcome?redirect=' + encodeURIComponent('/analyses/new')))
+    await answerAll(wrapper, { hasProject: false })
+    await arrived(() => expect(router.currentRoute.value.path).toBe('/try'))
+  })
+
+  it('TR-1 AC2 랜딩 가입이어도 프로젝트가 있으면 분석 요청으로 간다', async () => {
+    ;({ wrapper, router } = await open('/welcome?redirect=' + encodeURIComponent('/analyses/new')))
+    await answerAll(wrapper, { hasProject: true })
+    await arrived(() => expect(router.currentRoute.value.fullPath).toBe('/analyses/new'))
+  })
+
   it('AC19 건너뛰면 마친 것으로 남기고 대시보드로 간다', async () => {
     ;({ wrapper, router } = await open())
     await wrapper.find('[data-action="welcome-skip"]').trigger('click')

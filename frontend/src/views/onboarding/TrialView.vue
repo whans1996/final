@@ -1,6 +1,6 @@
 <script setup>
 // FR-1b AC15~AC17 샘플 흐름 체험 (/try): 공개 샘플 분석의 흐름 단원 하나를 4단계로 따라간다. LLM 호출·저장 없음.
-// 읽기(흐름 단계) → 확인(샘플 퀴즈, 화면에서 채점) → 내 말로 → 면접. 내 말로·면접·"결과 저장"·"내 코드 넣기"는
+// 읽기(흐름 단계) → 확인(샘플 퀴즈, 화면에서 채점) → 내 말로 → 면접. 내 말로·면접·"가입하고 이어 하기"·"내 코드 넣기"는
 // 비회원이면 가입 화면으로 가고, 가입하면 같은 체험 자리(?analysis=&unit=&stage=)로 돌아온다 (redirect).
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -207,7 +207,7 @@ function goStage(key) {
       >
         <span class="text-sm text-text-muted">체험은 저장되지 않아요.</span>
         <BaseButton size="sm" variant="secondary" :to="signupTo(stage)" data-action="trial-save">
-          결과 저장
+          가입하고 이어 하기
         </BaseButton>
         <BaseButton
           size="sm"

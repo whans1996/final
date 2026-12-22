@@ -90,6 +90,34 @@ AI가 만든 JPA 서비스 코드(`spring-boot-starter-data-jpa`)에서 `@Transa
 - `@Modifying` + `@Query`로 실행한 대량 UPDATE·DELETE는 영속성 컨텍스트를 거치지 않는다. 같은 트랜잭션에 이미 불러온 엔티티는 옛 값을 그대로 들고 있으므로, `clearAutomatically = true`로 실행 뒤 컨텍스트를 비우거나 다시 조회한다.
 - 같은 트랜잭션에서 외부 API를 기다리면 그동안 DB 커넥션과 컨텍스트를 함께 붙잡는다. 외부 호출은 트랜잭션 밖으로 뺀다.
 
+## diagram
+sequenceDiagram
+participant S as 서비스
+participant PC as 영속성 컨텍스트
+participant D as DB
+S->>PC: findById(1)
+PC->>D: SELECT
+PC-->>S: 엔티티 (스냅샷을 남김)
+S->>PC: 같은 키로 findById(1)
+PC-->>S: 같은 객체 (SQL 없음)
+S->>S: member.addPoint(10)
+Note over PC,D: 커밋 직전 플러시
+PC->>D: 스냅샷과 달라진 엔티티 UPDATE
+
+## practice
+- 관리 중인 엔티티는 `@Transactional` 메서드 안에서 필드만 바꾸면 커밋 때 UPDATE된다. `save()`를 다시 부르지 않아도 된다.
+- 읽기만 하는 메서드는 `@Transactional(readOnly = true)`로 두어 플러시와 스냅샷 비교를 피한다.
+- `@Modifying` 대량 UPDATE·DELETE 뒤에는 `clearAutomatically = true`로 컨텍스트를 비우거나 다시 조회한다.
+- 한 트랜잭션에서 많은 행을 처리할 때는 구간마다 `flush()`와 `clear()`로 메모리를 비운다.
+
+## interview
+- **Q. 변경 감지는 어떻게 동작하나요?**
+  - 엔티티를 처음 읽을 때 스냅샷을 남기고, 플러시 때 지금 값과 비교해 달라진 엔티티마다 UPDATE를 만든다.
+- **Q. 플러시와 커밋은 어떻게 다른가요?**
+  - 플러시는 모아 둔 변경을 SQL로 DB에 보내는 일이고, 커밋은 트랜잭션을 확정하는 일이다. 플러시는 커밋 직전과, 아직 보내지 않은 변경이 결과에 영향을 줄 JPQL 실행 직전에 일어난다.
+- **Q. 같은 트랜잭션에서 같은 키로 두 번 조회하면요?**
+  - 두 번째는 SQL 없이 이미 관리 중인 같은 객체를 돌려준다.
+
 ## example
 
 ```java

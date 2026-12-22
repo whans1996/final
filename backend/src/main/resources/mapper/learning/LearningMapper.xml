@@ -67,10 +67,14 @@
             LEFT JOIN ls_last la ON la.question_id = oq.question_id
             GROUP BY oq.concept_id
         ),
+        <!-- TR-1 AC3: 마지막으로 마친 복습의 평가도 본다. 마지막 평가가 "다시"(AGAIN)면 확인했어도 학습함이 아니다 -->
         ls_checked AS (
-            SELECT concept_id, MAX(done_at) AS last_done_at FROM review_plans
-            WHERE user_id = #{userId} AND status = 'DONE'
-            GROUP BY concept_id
+            SELECT concept_id, last_done_at, last_grade
+            FROM (SELECT concept_id, done_at AS last_done_at, grade AS last_grade,
+                         ROW_NUMBER() OVER (PARTITION BY concept_id ORDER BY done_at DESC, id DESC) AS ck_rn
+                  FROM review_plans
+                  WHERE user_id = #{userId} AND status = 'DONE') ck
+            WHERE ck_rn = 1
         ),
         ls_correct AS (
             SELECT ec_q.concept_id, MAX(ec_t.created_at) AS last_correct_at
@@ -117,6 +121,8 @@
                    COALESCE(qc.answered &gt; 0 AND qc.wrong = 0
                             AND (hw.hidden_wrong_at IS NULL OR qc.last_answered_at &gt; hw.hidden_wrong_at), FALSE) AS quiz_ok,
                    (ch.concept_id IS NOT NULL OR ec.concept_id IS NOT NULL)
+                       AND NOT (ch.last_grade &lt;=&gt; 'AGAIN'
+                                AND (ec.last_correct_at IS NULL OR ec.last_correct_at &lt;= ch.last_done_at))
                        AND (hw.hidden_wrong_at IS NULL
                             OR GREATEST(COALESCE(ch.last_done_at, ec.last_correct_at),
                                         COALESCE(ec.last_correct_at, ch.last_done_at)) &gt; hw.hidden_wrong_at) AS free_ok

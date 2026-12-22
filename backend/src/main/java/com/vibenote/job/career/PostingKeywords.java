@@ -63,6 +63,8 @@ final class PostingKeywords {
                     new Alias("인덱스·쿼리 튜닝", "인덱스와 복합 인덱스", "인덱스", "쿼리 튜닝", "쿼리 최적화", "실행 계획"),
                     new Alias("트랜잭션", "@Transactional 선언적 트랜잭션", "트랜잭션", "transaction"),
                     new Alias("DB 설계", "ERD와 관계 (1:1·1:N·N:M)", "db 설계", "데이터 모델링", "erd", "정규화"),
+                    // K-4(12-22): 1차 새 카드가 생겨 "아직 다루지 않는 기술"에서 카드 연결로 옮김
+                    new Alias("Kafka", "Kafka 핵심 (토픽·파티션·컨슈머 그룹)", "kafka", "카프카"),
                     new Alias("Redis", "Redis 캐시 저장소", "redis"),
                     new Alias("REST API", "REST API와 HTTP 메서드", "rest", "restful", "api 설계"),
                     new Alias("HTTP", "HTTP 메시지 구조 (요청 줄·헤더·본문)", "http"),
@@ -167,7 +169,87 @@ final class PostingKeywords {
                     new Alias("axios", "axios 인스턴스와 기본 설정 (axios.create)", "axios"),
                     new Alias("Lombok", "Lombok (@Getter·@Data·생성자 애너테이션)", "lombok"));
 
+    /** 공고 말이지만 아직 공개 카드가 없는 기술 (TR-1 AC4). keyword는 화면에 보이는 이름이다. */
+    record Uncovered(String keyword, List<String> words) {
+        Uncovered(String keyword, String... words) {
+            this(keyword, List.of(words));
+        }
+    }
+
+    static final int MAX_UNCOVERED = 10;
+
+    /**
+     * 카드가 없는 기술 사전 (TR-1 AC4). 준비도 계산에는 넣지 않고 "아직 다루지 않는 기술"로 따로 보인다. 공개 카드 이름에 이 말이 들어가면 카드가 생긴
+     * 것이므로 주지 않는다 (그때 {@link #ALIASES}에 줄을 더한다).
+     */
+    static final List<Uncovered> UNCOVERED =
+            List.of(
+                    new Uncovered("Kubernetes", "kubernetes", "k8s", "쿠버네티스"),
+                    new Uncovered("Elasticsearch", "elasticsearch", "엘라스틱서치"),
+                    new Uncovered("MongoDB", "mongodb", "몽고db"),
+                    new Uncovered("RabbitMQ", "rabbitmq"),
+                    new Uncovered("Terraform", "terraform"),
+                    new Uncovered("Jenkins", "jenkins", "젠킨스"),
+                    new Uncovered("Python", "python", "파이썬"),
+                    new Uncovered("Django", "django"),
+                    new Uncovered("FastAPI", "fastapi"),
+                    new Uncovered("Node.js", "node.js", "nodejs"),
+                    new Uncovered("NestJS", "nestjs"),
+                    new Uncovered("Kotlin", "kotlin", "코틀린"),
+                    new Uncovered("Go", "golang"),
+                    new Uncovered("Next.js", "next.js", "nextjs"),
+                    new Uncovered("Flutter", "flutter", "플러터"),
+                    new Uncovered("Swift", "swift"),
+                    new Uncovered("Android", "android", "안드로이드"),
+                    new Uncovered("Spark", "spark"),
+                    new Uncovered("Airflow", "airflow"),
+                    new Uncovered("Hadoop", "hadoop", "하둡"),
+                    new Uncovered("PostgreSQL", "postgresql", "postgres"));
+
     private PostingKeywords() {}
+
+    /**
+     * 공고에 나왔지만 공개 카드로 잇지 못한 기술 이름 (TR-1 AC4). 별칭의 대표 카드가 공개되지 않은 것과 {@link #UNCOVERED} 사전에서 찾고,
+     * {@link #extract}가 카드로 잡은 말은 빼고, 공고에 처음 나온 순서로 최대 {@link #MAX_UNCOVERED}개를 준다.
+     */
+    static List<String> uncovered(String postingText, Map<String, Long> published) {
+        if (postingText == null || postingText.isBlank()) {
+            return List.of();
+        }
+        String text = postingText.toLowerCase(Locale.ROOT);
+        java.util.Set<String> covered = new java.util.HashSet<>();
+        for (Match m : extract(postingText, published)) {
+            covered.add(m.keyword().toLowerCase(Locale.ROOT));
+        }
+        String cardNames = String.join("\n", published.keySet()).toLowerCase(Locale.ROOT);
+        Map<String, Integer> found = new LinkedHashMap<>();
+        for (Alias alias : ALIASES) {
+            if (published.containsKey(alias.cardName())) {
+                continue;
+            }
+            int position = firstPosition(blank(text, alias.blockers()), alias.words());
+            if (position >= 0) {
+                found.merge(alias.keyword(), position, Math::min);
+            }
+        }
+        for (Uncovered term : UNCOVERED) {
+            if (firstPosition(cardNames, term.words()) >= 0) {
+                continue;
+            }
+            int position = firstPosition(text, term.words());
+            if (position >= 0) {
+                found.merge(term.keyword(), position, Math::min);
+            }
+        }
+        return found.entrySet().stream()
+                .filter(e -> !covered.contains(e.getKey().toLowerCase(Locale.ROOT)))
+                .sorted(
+                        Map.Entry.<String, Integer>comparingByValue()
+                                .thenComparing(Map.Entry.comparingByKey()))
+                .limit(MAX_UNCOVERED)
+                .map(Map.Entry::getKey)
+                .toList();
+    }
 
     /**
      * 공고 본문에서 카드 키워드를 뽑는다.

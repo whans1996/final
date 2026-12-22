@@ -81,6 +81,30 @@ starter의 목표는 반복 코드를 거의 0으로 줄이고 XML 설정을 줄
 - 자동 감지되는 LanguageDriver가 하나뿐이면 자동으로 기본 스크립트 언어가 된다. 의존성 하나 추가로 동적 SQL 해석 방식이 바뀔 수 있다.
 - starter는 MyBatis-Spring·Spring Boot·Java 버전 요구사항이 정해져 있다. 버전 표를 확인하지 않고 예제 버전을 복사하면 자동 구성이 맞지 않을 수 있다.
 
+## diagram
+flowchart TD
+DS[DataSource 감지] --> F[SqlSessionFactoryBean으로 SqlSessionFactory 생성]
+F --> T[SqlSessionTemplate 등록]
+T --> M["@Mapper 인터페이스 스캔"]
+M --> B[매퍼를 빈으로 등록]
+B --> S[서비스가 매퍼를 주입받아 사용]
+Y["application.yml의 mybatis 설정"] -.-> F
+
+## practice
+- `application.yml`에 `mybatis.mapper-locations`로 XML 위치를, `map-underscore-to-camel-case`로 이름 변환을 정한다.
+- XML에 적은 구문을 찾지 못하는 것 같으면 `mybatis.mapper-locations` 설정부터 확인한다.
+- 매퍼는 `@Mapper`를 붙이거나 `@MapperScan`으로 등록한다. 매퍼를 `@Bean`으로 하나라도 직접 등록하면 자동 스캔이 시작되지 않아 다른 매퍼가 사라질 수 있다.
+- 자동 구성을 조금만 바꿀 때는 `ConfigurationCustomizer` 빈을 쓰고, 데이터소스가 여러 개일 때 수동 설정으로 넘어간다.
+- starter 의존성 버전은 문서의 버전 요구사항 표에서 Spring Boot·Java 버전과 맞는지 확인한다.
+
+## interview
+- **Q. MyBatis starter가 자동으로 해 주는 일은?**
+  - DataSource를 감지해 SqlSessionFactory와 SqlSessionTemplate을 만들고, `@Mapper` 인터페이스를 스캔해 빈으로 등록한다.
+- **Q. `@Mapper`와 `@MapperScan`은 어떻게 다른가요?**
+  - `@Mapper`는 인터페이스마다 붙이는 표시로 자동 스캔의 기본 대상이다. `@MapperScan`은 패키지나 다른 어노테이션·마커 인터페이스 기준으로 스캔 범위를 직접 정한다.
+- **Q. 데이터소스가 여러 개면 어떻게 하나요?**
+  - SqlSessionFactoryBean을 직접 만들고, 자동 구성이 해 주던 SpringBootVFS 지정 같은 일을 직접 챙긴다.
+
 ## example
 
 ```yaml

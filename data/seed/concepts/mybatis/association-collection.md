@@ -80,6 +80,30 @@ AI가 만든 매퍼 XML의 `<resultMap>` 안에서 `<association>`·`<collection
 ## 위험
 - 문서도 복잡한 association·collection 매핑은 어려운 주제라고 인정한다. 단계를 한 번에 깊게 쌓지 말고 조금씩 늘리며 테스트로 확인하는 편이 좋다.
 
+## diagram
+flowchart TD
+B[블로그 resultMap] --> A[association: 작가 하나]
+B --> C[collection: 글 목록]
+A --> Q{어떻게 채우나}
+C --> Q
+Q -->|select와 column| S[다른 select 구문을 한 번 더 실행]
+Q -->|resultMap 또는 안쪽 매핑| J[조인 결과 한 번에서 나눠 담기]
+
+## practice
+- 상세 화면처럼 객체 안에 객체가 필요할 때, 작가 한 명은 association, 글·댓글 목록은 collection으로 채운다.
+- 목록 화면에서는 행마다 구문이 실행되는 중첩 select보다 조인과 중첩 결과를 먼저 검토한다.
+- 중첩 결과 매핑은 단계마다 `<id>`(가능하면 기본키)를 두어 같은 행을 하나로 묶는다.
+- 같은 매핑을 공동 작가처럼 두 번 쓰면 `columnPrefix`를 주고, SQL 별칭도 그 접두어로 시작하게 맞춘다.
+- 특정 칼럼에 값이 있을 때만 자식 객체를 만들려면 `notNullColumn`을 쓴다.
+
+## interview
+- **Q. association과 collection의 차이는?**
+  - association은 객체 하나(has-one)를, collection은 목록을 채운다. collection은 `ofType`으로 목록 안 요소 타입을 적는다.
+- **Q. 중첩 select와 중첩 결과는 어떻게 고르나요?**
+  - 중첩 select는 구문이 단순하지만 행마다 실행되어 큰 목록에서 N+1이 생긴다. 중첩 결과는 조인 한 번으로 읽는 대신 별칭·id·접두어를 관리해야 한다.
+- **Q. columnPrefix는 왜 쓰나요?**
+  - 같은 resultMap을 다른 컬럼 묶음(예: 공동 작가)에 재사용할 때, 접두어가 붙은 컬럼을 읽게 하려고 쓴다.
+
 ## example
 
 ```xml

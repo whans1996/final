@@ -87,6 +87,25 @@ AI가 만든 JPA 코드(`spring-boot-starter-data-jpa`)에서 게시글·댓글,
 - `@ManyToOne`에 `CascadeType.REMOVE`·`ALL`을 걸면 분석 하나를 지울 때 회원까지 지우려 한다. 전파는 부모 → 자식 방향에만 둔다.
 - `orphanRemoval`은 목록에서 빠진 자식을 다음 플러시 때 DELETE한다. 다른 부모로 옮기려고 목록에서 먼저 뺀 자식도 고아로 보고 지울 수 있다.
 
+## diagram
+flowchart LR
+  A[Analysis.member 필드] -->|@JoinColumn 외래 키를 정함| FK[(analyses.member_id)]
+  FK --> PK[(members.id)]
+  M[Member.analyses 목록] -.->|mappedBy 읽기 전용| A
+
+## practice
+- 외래 키가 있는 쪽에 `@ManyToOne(fetch = FetchType.LAZY)`와 `@JoinColumn`을 두고, 반대쪽 목록은 그 방향 탐색이 정말 필요할 때만 `mappedBy`로 더한다.
+- 양방향이면 편의 메서드 하나로 목록 추가와 주인 쪽 필드 채우기를 함께 한다.
+- `cascade`와 `orphanRemoval`은 부모가 생명주기를 맡는 자식(분석과 분석 파일)에만 걸고, 여러 부모가 함께 쓰는 엔티티에는 걸지 않는다.
+
+## interview
+- **Q. 연관관계의 주인은 무엇이고 왜 필요한가요?**
+  - 외래 키 값을 정하는 쪽으로, 보통 `@ManyToOne`이 있는 엔티티다. 객체는 양쪽에서 서로를 가리키지만 외래 키는 하나라서, 한 쪽만 값을 정하게 해야 같은 관계를 두 번 쓰지 않는다.
+- **Q. `mappedBy` 쪽 목록에만 추가하고 저장하면 어떻게 되나요?**
+  - 주인 쪽 필드가 비어 있어 외래 키가 저장되지 않는다.
+- **Q. 단방향 `@OneToMany`만 두면 무엇이 달라지나요?**
+  - `mappedBy`도 `@JoinColumn`도 없으면 Hibernate가 두 테이블을 잇는 연결 테이블이 있다고 보고 매핑해서, 의도와 다른 스키마가 되기 쉽다.
+
 ## example
 
 ```java

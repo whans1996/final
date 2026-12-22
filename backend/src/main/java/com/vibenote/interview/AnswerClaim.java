@@ -15,7 +15,8 @@ public record AnswerClaim(
                 String text,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "SUPPORTED 근거 있음 · NOT_FOUND 코드에서 못 찾음 · CONTRADICTED 코드와 다름",
+                        description =
+                                "SUPPORTED 근거 있음 · NOT_FOUND 코드에서 못 찾음 · CONTRADICTED 코드와 다를 수 있음",
                         example = "SUPPORTED")
                 ClaimVerdict verdict,
         @Schema(description = "근거 코드 위치. SUPPORTED가 아니면 null", nullable = true)

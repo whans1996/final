@@ -75,6 +75,30 @@ prereq: Mapper 인터페이스와 XML 매퍼, JUnit 테스트 기본 (@Test·@Be
 
 위험은 두 가지다. 첫째, 기본 내장 DB는 운영 DB와 SQL 방언이 다를 수 있어 테스트는 통과해도 운영에서 깨질 수 있다. `Replace.NONE`으로 실제와 같은 DB를 쓰는 편이 안전하다. 둘째, `@SpringBootApplication` 자동 탐지 때문에 메인 클래스의 설정이 슬라이스에 섞여 예상 밖의 오류나 불필요한 빈이 생길 수 있다. 이때는 테스트 패키지에 전용 `@SpringBootApplication`을 두어 탐지 지점을 바꾼다.
 
+## diagram
+flowchart TD
+T["@MybatisTest 테스트"] --> A["@SpringBootApplication 클래스 탐지"]
+A --> M[MyBatis 자동 구성과 DataSource·매퍼 준비]
+M --> Q{replace NONE 지정이 있나}
+Q -->|없음| E[내장 메모리 DB]
+Q -->|있음| R[설정된 실제 DB]
+E --> X[테스트마다 트랜잭션을 열고 끝나면 롤백]
+R --> X
+
+## practice
+- 매퍼 XML의 SQL과 결과 매핑이 실제로 도는지 확인할 때 `@MybatisTest`로 매퍼 층만 띄운다.
+- MySQL 전용 문법을 쓰는 매퍼는 `@AutoConfigureTestDatabase(replace = Replace.NONE)`로 운영과 같은 종류의 DB에서 돌린다.
+- 매퍼를 감싼 DAO까지 보려면 `@Import`로 그 빈만 가져오고, 컨트롤러와 함께 보려면 `@WebMvcTest`와 `@AutoConfigureMybatis`를 쓴다.
+- 메인 클래스의 설정이 테스트에 섞여 오류가 나면 테스트 패키지에 전용 `@SpringBootApplication` 클래스를 둔다.
+
+## interview
+- **Q. `@MybatisTest`와 `@SpringBootTest`는 어떻게 다른가요?**
+  - `@MybatisTest`는 MyBatis 관련 구성과 DB만 올리고 일반 `@Component`는 빼서 가볍다. `@SpringBootTest`는 앱 전체 컨텍스트를 올린다.
+- **Q. 테스트끼리 데이터가 섞이지 않는 이유는?**
+  - 테스트 메서드마다 트랜잭션을 열고 끝나면 롤백하기 때문이다.
+- **Q. `@MybatisTest`가 기본으로 쓰는 DB는 무엇이고, 실제 DB로 바꾸려면?**
+  - 기본은 내장 메모리 DB다. 실제 DB로 돌리려면 `@AutoConfigureTestDatabase(replace = Replace.NONE)`를 붙인다.
+
 ## example
 
 ```java

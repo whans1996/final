@@ -689,7 +689,7 @@ email·role을 포함한 내 정보를 준다.
 
 **목표 직무 준비도** · 권한: 로그인
 
-공고 본문에서 개념 카드 이름·별칭 사전으로 뽑은 키워드(AI 없음)와 직무 트랙 카드마다 내 상태(PROVEN 코드로 증명됨 · STUDIED 공부함 · TODO 아직)를 준다. 공고 본문 자체는 담지 않는다 (UX-7 AC83·AC86·AC87).
+공고 본문에서 개념 카드 이름·별칭 사전으로 뽑은 키워드(AI 없음)와 직무 트랙 카드마다 내 상태(PROVEN 내 코드에 있음 · STUDIED 공부함 · TODO 아직)를 준다. 공고 본문 자체는 담지 않는다 (UX-7 AC83·AC86·AC87).
 
 **응답**
 
@@ -7800,7 +7800,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | `evidence` | (복합 스키마) | 선택 | 근거 코드 위치. SUPPORTED가 아니면 null | - |
 | `reason` | string | 필수 | 판정 이유 (300자 이내) | `create()가 제목이 비면 예외를 던져요.` |
 | `text` | string | 필수 | 답변에서 뽑은 주장 | `TodoService가 저장 전에 제목을 검사합니다.` |
-| `verdict` | string: SUPPORTED · NOT_FOUND · CONTRADICTED | 필수 | SUPPORTED 근거 있음 · NOT_FOUND 코드에서 못 찾음 · CONTRADICTED 코드와 다름 | `SUPPORTED` |
+| `verdict` | string: SUPPORTED · NOT_FOUND · CONTRADICTED | 필수 | SUPPORTED 근거 있음 · NOT_FOUND 코드에서 못 찾음 · CONTRADICTED 코드와 다를 수 있음 | `SUPPORTED` |
 
 ### InterviewAnswerDelivery
 
@@ -8882,7 +8882,7 @@ NCS 능력단위 요약
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `kind` | string: TOUR · FILE · CONCEPT · QUIZ · INTERVIEW · FLOW_UNIT · DONE | 선택 | 할 일 종류 | `FILE` |
+| `kind` | string: TOUR · FILE · CONCEPT · QUIZ · QUIZ_FAILED · INTERVIEW · FLOW_UNIT · DONE | 선택 | 할 일 종류 | `FILE` |
 | `name` | string · null 가능 | 선택 | 대상 이름 (파일 경로·카드 이름) | `src/api/study.js` |
 | `stage` | string: READ · CHECK · EXPLAIN · INTERVIEW · null 가능 | 선택 | FLOW_UNIT의 처음 안 끝난 단계 | `CHECK` |
 | `targetId` | integer(int64) · null 가능 | 선택 | 대상 id (FILE은 파일 id, CONCEPT은 카드 id) | `105` |
@@ -9437,6 +9437,7 @@ NCS 능력단위 요약
 | `proven` | integer(int32) | 선택 | 코드로 증명된 키워드 수 | `2` |
 | `ready` | integer(int32) | 선택 | 증명됨이거나 공부한 키워드 수 (m) | `5` |
 | `total` | integer(int32) | 선택 | 찾은 키워드 수 (n) | `8` |
+| `uncovered` | string[] | 선택 | 공고에 나왔지만 아직 개념 카드가 없어 준비도 계산에 넣지 않은 기술 (TR-1 AC4, 공고에 처음 나온 순서, 최대 10개) | `["Kafka","Kubernetes"]` |
 
 ### PracticeTasksResponse
 
@@ -10279,6 +10280,8 @@ NCS 능력단위 요약
 | `answered` | integer(int32) | 선택 | 한 번이라도 답한 문항 수 | `3` |
 | `available` | boolean | 선택 | 이 화면에서 퀴즈를 풀 수 있는 사람인지 (분석 주인). 아니면 단계를 마친 것으로 본다 | `true` |
 | `done` | boolean | 선택 | 단계를 마쳤는지 | `false` |
+| `failed` | boolean | 선택 | 퀴즈 생성이 실패해 문항이 없는지 (TR-1 AC5, 주인만). 참이면 풀기를 끝난 것으로 보지 않는다 | `false` |
+| `retryLeft` | integer(int32) | 선택 | 실패한 퀴즈를 다시 만들 수 있는 남은 횟수 (실패가 아니면 0) | `0` |
 | `submitted` | boolean | 선택 | 전체 문항을 제출한 적이 있는지 | `false` |
 | `total` | integer(int32) | 선택 | 숨기지 않은 문항 수 (퀴즈 없으면 0) | `8` |
 

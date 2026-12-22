@@ -29,6 +29,14 @@ describe('journeyStep (UX-7 AC52·AC63)', () => {
     })
   })
 
+  it('TR-1 AC5 퀴즈 생성 실패는 다시 만들 수 있으면 지금 단계로 남고, 횟수를 다 썼으면 넘어간다', () => {
+    const failed = journey({ read: true, organize: true })
+    failed.solve = { done: false, failed: true, retryLeft: 2 }
+    expect(journeyStep(failed)).toEqual({ key: 'solve', label: '풀어 보기' })
+    failed.solve = { done: false, failed: true, retryLeft: 0 }
+    expect(journeyStep(failed)).toEqual({ key: 'speak', label: '말해 보기' })
+  })
+
   it('AC63 네 단계를 모두 끝내면 "다 했어요"', () => {
     expect(journeyStep(journey({ read: true, organize: true, solve: true, speak: true }))).toEqual({
       key: 'done',
@@ -67,6 +75,13 @@ describe('journeyAction (UX-7 AC52·AC62)', () => {
     expect(journeyAction(7, { kind: 'CONCEPT', targetId: 5, name: 'JWT' })).toEqual({
       label: 'JWT 카드 읽기',
       to: '/concepts/5',
+    })
+  })
+
+  it('TR-1 AC5 QUIZ_FAILED면 "퀴즈를 만들지 못했어요 · 다시 만들기"로 퀴즈 탭에 간다', () => {
+    expect(journeyAction(7, { kind: 'QUIZ_FAILED', targetId: null, name: null })).toEqual({
+      label: '퀴즈를 만들지 못했어요 · 다시 만들기',
+      to: { path: '/analyses/7/learn', query: { tab: 'quiz' } },
     })
   })
 

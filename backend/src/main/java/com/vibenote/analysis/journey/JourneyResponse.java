@@ -38,6 +38,13 @@ public record JourneyResponse(
                             description = "이 화면에서 퀴즈를 풀 수 있는 사람인지 (분석 주인). 아니면 단계를 마친 것으로 본다",
                             example = "true")
                     boolean available,
+            @Schema(
+                            description =
+                                    "퀴즈 생성이 실패해 문항이 없는지 (TR-1 AC5, 주인만). 참이면 풀기를 끝난 것으로 보지 않는다",
+                            example = "false")
+                    boolean failed,
+            @Schema(description = "실패한 퀴즈를 다시 만들 수 있는 남은 횟수 (실패가 아니면 0)", example = "0")
+                    int retryLeft,
             @Schema(description = "단계를 마쳤는지", example = "false") boolean done) {}
 
     @Schema(description = "말하기: 면접 질문 답 (분석 주인만)")
@@ -57,6 +64,7 @@ public record JourneyResponse(
                                 "FILE",
                                 "CONCEPT",
                                 "QUIZ",
+                                "QUIZ_FAILED",
                                 "INTERVIEW",
                                 "FLOW_UNIT",
                                 "DONE"
