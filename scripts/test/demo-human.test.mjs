@@ -346,6 +346,26 @@ test('DM1 AC6 화면을 기다리는 중에 Esc를 누르면 바로 시연이 �
   await assert.rejects(scene.run(fakePage(), ctx), DemoStopped);
 });
 
+test('DM1 장면 3은 이미 배운 흐름이 다른 단계로 열려도 읽기 단계를 골라 따라 읽는다 (Codex #620)', async () => {
+  let stage = 'check'; // 리허설로 읽음이 남으면 nextStage가 확인이다
+  const app = fakeApp({
+    url: `${BASE}/analyses/12`,
+    visible: (key) => !/flow-read|read-next/.test(key) || stage === 'read',
+    onClick: (key, a) => {
+      if (/data-flow-stage=read/.test(key)) stage = 'read';
+      routes(key, a);
+    },
+  });
+  await planScene(3).run(app.page, humanCtx({ loggedIn: true, analysisId: 12 }));
+  const at = (re) => app.clicks.findIndex((c) => re.test(c));
+  assert.ok(at(/data-flow-stage=read/) >= 0, app.clicks.join('\n'));
+  assert.ok(at(/data-flow-stage=read/) < at(/read-next/), app.clicks.join('\n'));
+
+  const fresh = fakeApp({ url: `${BASE}/analyses/12`, onClick: routes });
+  await planScene(3).run(fresh.page, humanCtx({ loggedIn: true, analysisId: 12 }));
+  assert.ok(!fresh.clicks.some((c) => /data-flow-stage/.test(c)), '이미 읽기 단계면 누르지 않는다');
+});
+
 test('DM1 AC6 로그인 도중에 장면 2를 넘기면 다음 장면이 로그인부터 한다 (Codex #620)', async () => {
   const app = fakeApp({ url: `${BASE}/`, onClick: routes });
   const ctx = humanCtx();
