@@ -2,7 +2,7 @@
 
 > Java 21, Spring Boot 4.1, Spring Security + JWT(jjwt), MyBatis, MySQL 8, Flyway, springdoc, Jackson 3, Gradle 9.9(wrapper), Spotless(google-java-format AOSP 1.28.0).
 > 공통 API 규칙(응답 형식, 에러 코드, 네이밍)은 `../docs/conventions.md`를 따른다.
-> F-00에서는 Boot 3.5로 시작했고, 11-18 환경 최신화 결정으로 Boot 4.1·Java 21로 올렸다 (PR #12, `docs/결정로그.md` 11-18). AI가 Boot 3 시절 코드(`spring-boot-starter-web`, `com.fasterxml.jackson.databind`, `@MockBean` 등)를 제안하면 Boot 4 방식으로 바꿔 쓴다.
+> Boot 4 방식으로 쓴다. Boot 3 시절 코드(`spring-boot-starter-web`, `com.fasterxml.jackson.databind`, `@MockBean` 등)는 이 프로젝트에서 쓰지 않는다.
 
 ## 패키지 구조
 
@@ -23,6 +23,12 @@ com.vibenote
 ├─ post            게시글(게시판 3종), 댓글 (F-17, F-18)
 ├─ challenge       학습 챌린지 관리, 참여·달성도 집계 (F-24, F-25)
 ├─ team            팀·초대 코드, 팀 분석 공유·이해도, 팀 챌린지 (F-20a~c, T-1 팀 프로젝트. 11-26 합의로 B → A 영역)
+├─ interview       면접 준비
+├─ coverletter     자소서 검증 (WP-9)
+├─ job             직무 지도, 분석별 직무 초점
+├─ news            개발 뉴스와 개념 카드 연결 (FR-1f)
+├─ notification    헤더 알림 (NT-1)
+├─ showcase        공개 분석 목록
 ├─ llm             LlmClient와 구현체(Mock, GMS·OpenAI, Ollama, Gemini), 단계 출력 스키마, 프롬프트 로더, 사용량 로그
 └─ common          예외, GlobalExceptionHandler, 페이지, JsonTypeHandler, 보안 설정, 유틸
 ```
@@ -94,10 +100,10 @@ com.vibenote
 
 ## LLM
 
-- 모든 호출은 `llm.LlmClient` 인터페이스로 한다. 구현체는 `MockLlmClient`, `GmsLlmClient`(SSAFY GMS, OpenAI 호환), `OllamaLlmClient`, `GeminiLlmClient`이다.
+- 모든 호출은 `llm.LlmClient` 인터페이스로 한다. 구현체는 `MockLlmClient`, OpenAI·GMS가 함께 쓰는 `SpringAiGmsLlmClient`(기본)와 `GmsLlmClient`(`llm.openai.client`·`llm.gms.client`가 `rest`일 때), `OllamaLlmClient`, `GeminiLlmClient`이다.
 - `llm.provider=mock|gms|ollama|gemini|openai`. **기본값과 테스트는 `mock`**이다. (O-1c, 12-14) GMS 추가 발급 불가라 실호출·배포는 `openai`: 같은 모델을 OpenAI API로 직접 부르고(`llm.openai.*`, 같은 OpenAI 호환 클라이언트에 주소·키만 다름), 실패하면 GMS(키 있을 때) → Ollama. 사용량 기록 공급자는 `openai`이고 하루 상한도 센다. `gms`는 GMS가 실패(4xx·5xx·타임아웃·거부·잘림)하면 재시도 없이 Ollama(간이 모드)로 폴백하고, 분석 상세의 `liteMode`가 이를 알린다 (F-27). `gemini`는 평가 비교용으로 폴백하지 않는다.
 - 출력 형식: `src/main/resources/llm-schemas/<stage>.json`(OpenAI strict 규칙)을 GMS `response_format.json_schema`·Ollama `format`으로 보낸다. 선택 필드는 null로 오므로 파서는 null과 생략을 같게 다룬다. 프롬프트의 "출력 형식"을 바꾸면 스키마도 함께 바꾼다 (`LlmSchemasTest`). 단계별 GMS 모델은 `llm.gms.stage-models`. `format`에 스키마 객체를 넘기므로 **Ollama 0.5 이상**(구조화 출력)이 필요하다 (그 전 버전은 400으로 거절해 폴백까지 `LLM_503`이 된다).
-- 프롬프트: `src/main/resources/prompts/<stage>/<level>.md` (stage = overview, file, flow, concept, quiz, recommend / level = beginner, junior, senior). 수준별 템플릿(overview·file·flow·quiz·pitch, WP-6부터 concept·interview·interview_feedback·recommend·flow_level도)은 "독자" 절을 `{{levelGuide}}`로 두고 `PromptTemplates`가 수준 기준표 `prompts/_levels/<level>.md`(단일 출처, F-27b)로 채운다. 수준별 독자 기준은 기준표에서 고치고, 템플릿에는 그 단계에만 해당하는 지시만 둔다. 퀴즈 정답 유일 2차 점검(`quiz_check`)은 수준 없는 `prompts/quiz_check/common.md`(`PromptTemplates.render(stage, values)`)를 쓰고, Mock은 프롬프트의 문항 번호마다 fixture 판정(UNIQUE)을 채운다
+- 프롬프트: `src/main/resources/prompts/<stage>/<level>.md` (stage = `prompts/` 아래 폴더 이름, `_levels` 제외 / level = beginner, junior, senior). 수준별 템플릿(overview·file·flow·quiz·pitch, WP-6부터 concept·interview·interview_feedback·recommend·flow_level도)은 "독자" 절을 `{{levelGuide}}`로 두고 `PromptTemplates`가 수준 기준표 `prompts/_levels/<level>.md`(단일 출처, F-27b)로 채운다. 수준별 독자 기준은 기준표에서 고치고, 템플릿에는 그 단계에만 해당하는 지시만 둔다. 퀴즈 정답 유일 2차 점검(`quiz_check`)은 수준 없는 `prompts/quiz_check/common.md`(`PromptTemplates.render(stage, values)`)를 쓰고, Mock은 프롬프트의 문항 번호마다 fixture 판정(UNIQUE)을 채운다
 - Mock 응답: `src/main/resources/llm-fixtures/<stage>/<level>.json`이 있으면 그것을, 없으면 `<stage>.json`을 쓴다 (F-27b: overview·file·flow·quiz와 WP-6 flow_level은 수준별 3개, 나머지는 공통. flow_level은 Mock이 프롬프트의 단계 번호마다 단계를 채운다). 결정적이어야 하므로 랜덤을 쓰지 않는다. 테스트 classpath의 `src/test/resources/llm-fixtures/`가 같은 경로의 main fixture를 가린다 (테스트 전용 overview는 `overview/<level>.json` 3개)
 - LLM 출력은 **JSON으로 받고 파싱 실패를 항상 처리**한다 (재시도 1회 → 실패 시 단계 FAILED).
 - 모든 호출은 `llm_usage_logs`에 기록한다.

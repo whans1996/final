@@ -16,7 +16,7 @@ effort: medium
 
 1. **spec**: `docs/specs/F-xx-*.md`의 "API 계약" 절 — 메서드, URL, 권한, 요청·응답 JSON 예시, 에러 표
 2. **BE**: **`docs/api/openapi.json`을 우선** 사용한다 (테스트가 실제 앱에서 추출한 정본). `paths`에서 URL·메서드·파라미터·requestBody·응답 코드를, `components.schemas`에서 필드 이름·타입·required를 읽는다. 파일이 크면 Grep으로 대상 경로 부분만 읽는다.
-   - 폴백: openapi.json이 없거나, 대상 Controller 파일이 openapi.json보다 최근에 커밋되었으면(`git log -1 --format=%ct -- <파일>` 비교) Controller 코드를 직접 본다 — 매핑 어노테이션(`@RequestMapping` 접두어 + `@GetMapping` 등), 요청·응답 DTO record 필드, `@Valid` 제약, `ErrorCode` enum, 상태 코드. 이 경우 "openapi.json 갱신 필요"를 불일치로 보고한다.
+   - 폴백: openapi.json이 없거나, 대상 Controller의 매핑·DTO 필드가 openapi.json에 없거나 다르면(Grep으로 대조) Controller 코드를 직접 본다 — 매핑 어노테이션(`@RequestMapping` 접두어 + `@GetMapping` 등), 요청·응답 DTO record 필드, `@Valid` 제약, `ErrorCode` enum, 상태 코드. 이 경우 "openapi.json 갱신 필요"를 불일치로 보고한다.
    - 에러 코드는 openapi.json에 다 드러나지 않으므로 `ErrorCode` enum을 함께 확인한다.
 3. **FE**: `frontend/src/api/*.js`의 URL, 메서드, 보내는 필드, 그리고 그 함수를 쓰는 store/컴포넌트가 읽는 응답 필드(Grep으로 `res.data.xxx`, 구조 분해 확인)
 
