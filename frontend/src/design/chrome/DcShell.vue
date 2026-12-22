@@ -54,6 +54,11 @@ const TABS = {
     ['팀', '/teams'],
     ['개념 카드', '/concepts'],
   ],
+  review: [
+    ['오늘 복습', '/review'],
+    ['복습 계획', '/review?tab=plans'],
+    ['오답 노트', '/review?tab=wrong'],
+  ],
 }
 const tabs = computed(() => (props.tab ? (TABS[props.current] ?? []) : []))
 const isTab = (label) => label.replaceAll(' ', '') === props.tab.replaceAll(' ', '')

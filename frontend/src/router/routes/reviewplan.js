@@ -9,9 +9,10 @@ export default [
     // WP-7 AC10 오늘 복습(기본 탭, ?plan=id면 그 카드부터) · F-15 복습 계획 · L-1b 오답 노트
     path: '/review',
     name: 'today-review',
-    component: () => import('@/views/reviewplan/ReviewHubView.vue'),
+    component: () => import('@/design/screens/review/ReviewRoute.vue'),
     meta: {
       title: '복습',
+      layout: 'bare',
       requiresAuth: true,
       // UX-8 AC41: 복습 묶음 = 오늘 복습 · 오답 노트(같은 화면 ?tab=wrong, 주소의 tab이 같을 때만 지금 위치)
       nav: {
