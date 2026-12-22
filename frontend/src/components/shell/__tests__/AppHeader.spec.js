@@ -59,14 +59,22 @@ describe('AppHeader (F-29b AC2·AC9·AC12)', () => {
     expect(wrapper.find('#mobile-search').exists()).toBe(false)
   })
 
-  it('AC6 비회원 헤더(inlineSearchFrom="lg")는 1024 미만에서 검색 줄을 접고 🔍 버튼을 보인다', async () => {
-    const guest = await mountHeader({}, { inlineSearchFrom: 'lg' })
+  it('AC6 비회원 헤더(inlineSearchFrom="xl")는 1280 미만, 회원 헤더는 768 미만에서 검색 줄을 접고 🔍 버튼을 보인다 (UX-16 겹침)', async () => {
+    const guest = await mountHeader({}, { inlineSearchFrom: 'xl' })
     const member = await mountHeader()
 
-    expect(guest.find('form[role="search"]').element.parentElement.className).toContain('lg:flex')
-    expect(guest.find('button[aria-controls="mobile-search"]').classes()).toContain('lg:hidden')
-    expect(member.find('form[role="search"]').element.parentElement.className).toContain('sm:flex')
-    expect(member.find('button[aria-controls="mobile-search"]').classes()).toContain('sm:hidden')
+    expect(guest.find('form[role="search"]').element.parentElement.className).toContain(
+      'min-[1280px]:flex',
+    )
+    expect(guest.find('button[aria-controls="mobile-search"]').classes()).toContain(
+      'min-[1280px]:hidden',
+    )
+    expect(member.find('form[role="search"]').element.parentElement.className).toContain(
+      'min-[768px]:flex',
+    )
+    expect(member.find('button[aria-controls="mobile-search"]').classes()).toContain(
+      'min-[768px]:hidden',
+    )
   })
 
   it('WP-12b AC24 🔍로 펼친 검색 줄은 두 줄(stacked) 검색을 쓰고, 헤더 안 검색은 한 줄이다', async () => {

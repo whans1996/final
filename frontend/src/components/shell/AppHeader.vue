@@ -2,8 +2,9 @@
 // 얇은 헤더 (F-29b AC2·AC6·AC9·AC12). 회원·비회원 셸이 같이 쓰고, 셸마다 다른 부분은 슬롯으로 받는다.
 //   #nav: 로고 옆 메뉴(비회원 윗쪽 메뉴), #notifications: 회원 셸의 알림 종(NT-1 NotificationBell),
 //   #account: 닉네임 메뉴·로그인 버튼, #menu-button: 640 미만 햄버거(비회원)
-// 좁은 폭에서는 검색 줄이 숨고 🔍 버튼을 누르면 헤더 아래로 펼쳐진다. 기본은 640 미만,
-// 메뉴 링크·로그인 버튼까지 한 줄에 넣는 비회원 헤더는 1024 미만(inlineSearchFrom="lg").
+// 좁은 폭에서는 검색 줄이 숨고 🔍 버튼을 누르면 헤더 아래로 펼쳐진다. 기본은 768 미만,
+// 메뉴 링크·로그인 버튼까지 한 줄에 넣는 비회원 헤더는 1280 미만(inlineSearchFrom="xl").
+// UX-16: 검색 칸이 옆 버튼과 겹치지 않는 폭부터 펼친다 (테마에 md·xl 구간이 없어 min-[768px]·min-[1280px]).
 // NU-3 AC13: 회원 셸은 로고와 검색 사이에 이동 경로(crumbs, utils/navItems.js breadcrumb)를 1024 이상에서 보이고,
 // 1280 미만은 묶음 이름을 빼고 화면 이름(+탭)만 보인다(테마에 xl 구간이 없어 min-[1280px]). 마지막 칸이 aria-current="page"다.
 import { computed, ref } from 'vue'
@@ -14,8 +15,8 @@ import CommandPaletteButton from './CommandPaletteButton.vue'
 import HeaderSearch from './HeaderSearch.vue'
 
 const props = defineProps({
-  /** 검색 줄을 헤더 안에 펼치기 시작하는 폭: 'sm'(640) | 'lg'(1024) */
-  inlineSearchFrom: { type: String, default: 'sm' },
+  /** 검색 줄을 헤더 안에 펼치기 시작하는 폭: 'md'(768) | 'xl'(1280) */
+  inlineSearchFrom: { type: String, default: 'md' },
   /** 회원 셸(AppShell)이면 true: 헤더 검색에 "내 분석" 대상이 더해진다 (WP-11 U6 AC5) */
   member: { type: Boolean, default: false },
   /** 이동 경로 `[{ kind: 'group' | 'screen' | 'tab', label }]` (회원 셸, NU-3 AC13). 비면 그리지 않는다 */
@@ -26,9 +27,11 @@ const props = defineProps({
 
 const searchOpen = ref(false)
 // Tailwind가 찾을 수 있게 클래스는 통째로 적는다
-const lg = computed(() => props.inlineSearchFrom === 'lg')
-const inlineClass = computed(() => (lg.value ? 'hidden lg:flex' : 'hidden sm:flex'))
-const compactOnly = computed(() => (lg.value ? 'lg:hidden' : 'sm:hidden'))
+const xl = computed(() => props.inlineSearchFrom === 'xl')
+const inlineClass = computed(() =>
+  xl.value ? 'hidden min-[1280px]:flex' : 'hidden min-[768px]:flex',
+)
+const compactOnly = computed(() => (xl.value ? 'min-[1280px]:hidden' : 'min-[768px]:hidden'))
 
 // NU-1c: 헤더 아이콘 버튼은 모두 물음길 .q-ib 모양(1.5px 선·surface·잉크 아이콘, ThemeToggle·NotificationBell과 같음)
 const iconButton =

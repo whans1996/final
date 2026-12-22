@@ -110,6 +110,7 @@ const BARS = Array.from({ length: 22 }, (_, i) => ({
   height: 250px;
   width: 100%;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
 }
 .boxes rect {
@@ -137,6 +138,7 @@ const BARS = Array.from({ length: 22 }, (_, i) => ({
 .flip > div {
   position: relative;
   width: 170px;
+  max-width: 100%;
   height: 220px;
   transform-style: preserve-3d;
   animation: vn-way-flip 6s var(--vn-ease) infinite;
@@ -167,16 +169,21 @@ const BARS = Array.from({ length: 22 }, (_, i) => ({
   font-size: 13px;
 }
 .typing {
+  /* 글자 너비가 입력칸을 밀지 않게 칸 너비를 먼저 정하고, 글자는 칸에 맞춰 줄인다 */
+  container-type: inline-size;
   width: 100%;
+  min-width: 0;
   border-radius: 999px;
   border: 1.5px solid var(--vn-on-yel);
   background: var(--vn-surface);
   color: var(--vn-text);
-  padding: 14px 20px;
+  padding: 14px 16px;
   font-size: 16px;
 }
 .typing .t {
   display: inline-block;
+  max-width: 0;
+  font-size: min(16px, 9.6cqi);
   overflow: hidden;
   white-space: nowrap;
   vertical-align: bottom;
@@ -185,7 +192,7 @@ const BARS = Array.from({ length: 22 }, (_, i) => ({
 }
 .bars {
   display: flex;
-  gap: 6px;
+  gap: min(6px, 2.4%);
   align-items: center;
   justify-content: center;
 }
@@ -227,19 +234,28 @@ const BARS = Array.from({ length: 22 }, (_, i) => ({
 }
 @keyframes vn-way-type {
   0% {
-    width: 0;
+    max-width: 0;
   }
   50%,
   90% {
-    width: 17em;
+    max-width: 11em;
   }
   100% {
-    width: 0;
+    max-width: 0;
   }
 }
 @keyframes vn-way-wave {
   50% {
     height: var(--h);
+  }
+}
+/* 네 칸이 좁아지는 폭: 안쪽 여백을 줄여 그림과 글자 크기를 지킨다 */
+@media (width >= 64rem) and (width < 85rem) {
+  .tool {
+    padding: 24px 16px;
+  }
+  .typing {
+    padding: 12px 10px;
   }
 }
 @media (width < 64rem) {
@@ -259,7 +275,7 @@ const BARS = Array.from({ length: 22 }, (_, i) => ({
   animation: none !important;
 }
 .still .typing .t {
-  width: auto;
+  max-width: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .trail,
@@ -270,7 +286,7 @@ const BARS = Array.from({ length: 22 }, (_, i) => ({
     animation: none;
   }
   .typing .t {
-    width: auto;
+    max-width: none;
   }
 }
 </style>
