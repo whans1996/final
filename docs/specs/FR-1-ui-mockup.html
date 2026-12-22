@@ -4,33 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>왜이코드 FR-1 화면 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&amp;family=Noto+Sans+KR:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
 <style>
 /* 시안 공통 (way.css) — 실제 구현은 frontend/src/assets/main.css 토큰을 쓴다 */
 :root{--bg:#fffaf1;--ink:#1f1d2b;--mut:#5f5b6e;--line:#e8e1d3;--surf:#ffffff;--soft:#fff3c9;--yel:#ffd84d;--way:#ff7a59;--lav:#d9c9ff;--peach:#ffcfa8;--mint:#a8ecd2;--sky:#b9d8ff;--pink:#ffb8c9;--night:#0d0f14;--night2:#171a21;--nline:#2a2e38;--ntext:#e9e6f2;--nmut:#a19db0}
 *{box-sizing:border-box}
-body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif;color:var(--ink);background:var(--bg);letter-spacing:-0.01em}
+body{margin:0;font-family:'Pretendard Variable',Pretendard,-apple-system,system-ui,sans-serif;color:var(--ink);background:var(--bg);letter-spacing:-0.01em}
 .scr{width:1366px;height:768px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
 .mscr{width:375px;height:812px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
 .hdr{height:56px;flex:none;display:flex;align-items:center;gap:16px;padding:0 20px;border-bottom:1px solid var(--line);background:rgba(255,250,241,.92)}
-.logo{font-weight:500;font-size:17px}.logo b{font-family:Jua,sans-serif;font-weight:400;background:var(--yel);border:2px solid var(--ink);border-radius:999px;padding:0 8px;margin-right:2px}
+.logo{font-weight:500;font-size:17px}.logo b{font-family:inherit;font-weight:700;background:var(--yel);border: 1.5px solid var(--ink);border-radius:999px;padding:0 8px;margin-right:2px}
 .crumb{font-size:14px;color:var(--mut)}
 .sp{flex:1}
 .av{width:32px;height:32px;border-radius:999px;background:var(--lav);border:1.5px solid var(--ink);display:grid;place-items:center;font-size:13px;font-weight:700}
 .body{flex:1;display:flex;min-height:0}
 .nav64{width:64px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:16px}
 .nav64 span{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;color:var(--mut)}
-.nav64 span.on{background:var(--yel);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);color:var(--ink)}
+.nav64 span.on{background:var(--yel);border: 1.5px solid var(--ink);box-shadow: 0 12px 28px -18px rgba(31,29,43,.42);color:var(--ink)}
 .jr{width:216px;flex:none;padding:20px 16px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
-.jr .ttl{font-family:Jua,sans-serif;font-size:12px;background:var(--yel);border:2px solid var(--ink);border-radius:999px;padding:2px 10px;align-self:flex-start}
+.jr .ttl{font-family:inherit;font-weight:700;font-size:12px;background:var(--yel);border: 1.5px solid var(--ink);border-radius:999px;padding:2px 10px;align-self:flex-start}
 .jr .proj{font-weight:700;font-size:16px;margin:6px 0 6px}
 .room{position:relative;display:flex;align-items:center;gap:10px;height:56px;padding:0 12px;border-radius:14px;text-decoration:none;color:var(--ink);font-size:15px}
-.room .dot{width:22px;height:22px;border-radius:999px;border:2px solid var(--ink);display:grid;place-items:center;font-size:12px;flex:none;background:var(--surf)}
+.room .dot{width:22px;height:22px;border-radius:999px;border: 1.5px solid var(--ink);display:grid;place-items:center;font-size:12px;flex:none;background:var(--surf)}
 .room.done .dot{background:var(--mint)}
-.room.now{background:var(--yel);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);font-weight:700}
+.room.now{background:var(--yel);border: 1.5px solid var(--ink);box-shadow: 0 12px 28px -18px rgba(31,29,43,.42);font-weight:700}
 .room .st{margin-left:auto;font-size:12px;color:var(--mut);font-weight:400}
 .room.now .st{color:var(--ink)}
-.pin{position:absolute;top:-11px;left:10px;font-family:Jua,sans-serif;font-size:11px;background:var(--way);border:2px solid var(--ink);border-radius:999px;padding:0 8px;color:var(--ink)}
+.pin{position:absolute;top:-11px;left:10px;font-family:inherit;font-weight:700;font-size:11px;background:var(--way);border: 1.5px solid var(--ink);border-radius:999px;padding:0 8px;color:var(--ink)}
 .jr .line{width:2px;height:8px;margin-left:22px;border-left:2px dashed var(--way)}
 .north{margin-top:auto;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
 .north .k{font-size:12px;color:var(--mut)}.north .n{font-size:22px;font-weight:700}
@@ -40,11 +41,11 @@ body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif;color:var(--ink);b
 .rhead p{margin:4px 0 0;font-size:14px;color:var(--mut)}
 .card{background:var(--surf);border:1.5px solid var(--ink);border-radius:24px;padding:20px 24px;box-shadow:0 18px 40px -28px rgba(31,29,43,.45)}
 .card.flat{box-shadow:none;border-color:var(--line)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 20px;border-radius:999px;border:2px solid var(--ink);font:inherit;font-size:15px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--surf);cursor:pointer;white-space:nowrap}
-.btn.y{background:var(--yel);box-shadow:3px 3px 0 var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 20px;border-radius:999px;border: 1.5px solid var(--ink);font:inherit;font-size:15px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--surf);cursor:pointer;white-space:nowrap}
+.btn.y{background:var(--yel);box-shadow: 0 12px 28px -18px rgba(31,29,43,.42)}
 .btn.sm{height:36px;padding:0 14px;font-size:14px}
 .lnk{font-size:14px;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-.tag{display:inline-flex;align-items:center;gap:4px;font-family:Jua,sans-serif;font-size:13px;border:1.5px solid var(--ink);border-radius:999px;padding:1px 10px;background:var(--bg);white-space:nowrap;color:var(--ink)}
+.tag{display:inline-flex;align-items:center;gap:4px;font-family:inherit;font-weight:700;font-size:13px;border:1.5px solid var(--ink);border-radius:999px;padding:1px 10px;background:var(--bg);white-space:nowrap;color:var(--ink)}
 .tag.y{background:var(--yel)}.tag.m{background:var(--mint)}.tag.p{background:var(--peach)}.tag.k{background:var(--pink)}.tag.s{background:var(--sky)}.tag.l{background:var(--lav)}.tag.w{background:var(--way)}
 .fact{display:inline-flex;align-items:baseline;gap:4px;font-size:12px;border:1.5px solid var(--ink);border-radius:8px;padding:0 6px;white-space:nowrap}
 .ai{display:inline-flex;align-items:baseline;gap:4px;font-size:12px;border:1.5px dashed var(--mut);color:var(--mut);border-radius:8px;padding:0 6px;white-space:nowrap}
@@ -57,15 +58,15 @@ body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif;color:var(--ink);b
 .k1{color:#c3a6ff}.k2{color:#ffd84d}.k3{color:#7fd8b8}
 .row{display:flex;align-items:center;gap:14px;padding:0 18px;height:64px;border-top:1px solid var(--line)}
 .row:first-child{border-top:none}
-.row.next{background:var(--yel);border-radius:14px;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
-.num{font-family:Jua,sans-serif;color:var(--mut);font-size:14px;width:24px}
+.row.next{background:var(--yel);border-radius:14px;border: 1.5px solid var(--ink);box-shadow: 0 12px 28px -18px rgba(31,29,43,.42)}
+.num{font-family:inherit;font-weight:700;color:var(--mut);font-size:14px;width:24px}
 .drawer{width:400px;flex:none;border-left:1.5px solid var(--ink);background:var(--surf);border-top-left-radius:24px;display:flex;flex-direction:column}
 .tabs{display:inline-flex;gap:4px;background:var(--bg);border:1.5px solid var(--line);border-radius:999px;padding:4px}
 .tabs span{padding:6px 14px;border-radius:999px;font-size:14px;color:var(--mut)}
 .tabs span.on{background:var(--soft);color:var(--ink);font-weight:700}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--ink);border-radius:999px;padding:2px 10px;font-size:13px;background:var(--bg)}
 .bar{height:10px;border-radius:999px;background:#efe9dc;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);border-radius:999px}
-.bubble{background:var(--surf);border:2px solid var(--ink);border-radius:24px;box-shadow:4px 4px 0 var(--ink);padding:16px 18px}
+.bubble{background:var(--surf);border: 1.5px solid var(--ink);border-radius:24px;box-shadow: 0 12px 28px -18px rgba(31,29,43,.42);padding:16px 18px}
 .h2{font-size:20px;font-weight:700;margin:0}
 .lbl{font-size:12px;color:var(--mut)}
 
@@ -85,44 +86,44 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 #scr-Map .nd{position:absolute;width:140px;height:38px;border-radius:999px;border:1.5px solid #2a2e38;background:#171a21;color:#e9e6f2;font-size:13px;display:flex;align-items:center;padding:0 12px;gap:6px}
 #scr-Map .nd.dim{opacity:.35}
 #scr-Map .nd.on{border:2px solid #ff7a59}
-#scr-Map .nd.sel{background:#ffd84d;color:#1f1d2b;border:2px solid #1f1d2b;box-shadow:3px 3px 0 #ff7a59;font-weight:700}
+#scr-Map .nd.sel{background:#ffd84d;color:#1f1d2b;border: 1.5px solid #1f1d2b;box-shadow: 0 0 0 4px rgba(255,122,89,.35);font-weight:700}
 #scr-Map .bd{position:absolute;top:-9px;right:-6px;display:flex;gap:3px}
-#scr-Map .bd i{font-style:normal;font-family:Jua,sans-serif;font-size:11px;height:18px;min-width:18px;padding:0 5px;border-radius:999px;border:1.5px solid #1f1d2b;display:grid;place-items:center;color:#1f1d2b}
-#scr-Map .colh{position:absolute;top:16px;font-family:Jua,sans-serif;font-size:13px;color:#a19db0}
+#scr-Map .bd i{font-style:normal;font-family:inherit;font-weight:700;font-size:11px;height:18px;min-width:18px;padding:0 5px;border-radius:999px;border:1.5px solid #1f1d2b;display:grid;place-items:center;color:#1f1d2b}
+#scr-Map .colh{position:absolute;top:16px;font-family:inherit;font-weight:700;font-size:13px;color:#a19db0}
 #scr-Map .lens{display:inline-flex;gap:4px;background:#171a21;border:1.5px solid #2a2e38;border-radius:999px;padding:4px}
 #scr-Map .lens span{padding:5px 12px;border-radius:999px;font-size:13px;color:#a19db0}
 #scr-Map .lens span.on{background:#ffd84d;color:#1f1d2b;font-weight:700}
 #scr-Learn .grp{display:flex;align-items:center;gap:6px;font-size:13px;color:#5f5b6e}
-#scr-Learn .grp b{width:22px;height:22px;border-radius:999px;border:2px solid #1f1d2b;display:grid;place-items:center;font-size:11px;background:#fff}
+#scr-Learn .grp b{width:22px;height:22px;border-radius:999px;border: 1.5px solid #1f1d2b;display:grid;place-items:center;font-size:11px;background:#fff}
 #scr-Learn .grp.done b{background:#a8ecd2}
 #scr-Learn .grp.now{color:#1f1d2b;font-weight:700}
 #scr-Learn .grp.now b{background:#ffd84d}
 #scr-Learn .ly{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border-radius:14px;border:1.5px solid #e8e1d3;font-size:14px;background:#fff}
-#scr-Learn .ly.on{border:2px solid #1f1d2b;box-shadow:inset 6px 0 0 #ff7a59;font-weight:700;background:#fff3c9}
+#scr-Learn .ly.on{border: 1.5px solid #1f1d2b;box-shadow:inset 6px 0 0 #ff7a59;font-weight:700;background:#fff3c9}
 #scr-Learn .ly.past{color:#5f5b6e}
 #scr-Drawer .opt{display:flex;align-items:center;gap:12px;height:52px;padding:0 16px;border:1.5px solid #e8e1d3;border-radius:14px;background:#fff;font-size:15px}
-#scr-Drawer .opt b{font-family:Jua,sans-serif;font-weight:400;width:26px;height:26px;border-radius:999px;border:1.5px solid #1f1d2b;display:grid;place-items:center;font-size:13px}
-#scr-Drawer .opt.pick{border:2px solid #1f1d2b;background:#fff3c9}
+#scr-Drawer .opt b{font-family:inherit;font-weight:700;width:26px;height:26px;border-radius:999px;border:1.5px solid #1f1d2b;display:grid;place-items:center;font-size:13px}
+#scr-Drawer .opt.pick{border: 1.5px solid #1f1d2b;background:#fff3c9}
 #scr-Talk .cl{text-decoration:underline;text-decoration-color:#ff7a59;text-decoration-thickness:2px;text-underline-offset:4px}
-#scr-Talk .cn{font-family:Jua,sans-serif;font-size:12px;vertical-align:super;margin-left:2px}
+#scr-Talk .cn{font-family:inherit;font-weight:700;font-size:12px;vertical-align:super;margin-left:2px}
 #scr-Talk .vr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #e8e1d3;font-size:14px}
 #scr-Talk .vr:first-child{border-top:none}
 #scr-Talk .rb{display:grid;grid-template-columns:110px 1fr 54px;gap:10px;align-items:center;font-size:14px}
 #scr-Visuals .was{font-size:12px;color:#8a8597;text-decoration:line-through;line-height:1.5}
 #scr-Visuals .box{border:1.5px solid #1f1d2b;border-radius:14px;background:#fff;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7}
 #scr-Visuals .stn{display:flex;flex-direction:column;align-items:center;gap:6px;width:116px}
-#scr-Visuals .stn .ic{width:56px;height:56px;border-radius:14px;border:2px solid #1f1d2b;display:grid;place-items:center;background:#fff}
-#scr-Visuals .stn.now .ic{background:#ffd84d;box-shadow:3px 3px 0 #1f1d2b}
+#scr-Visuals .stn .ic{width:56px;height:56px;border-radius:14px;border: 1.5px solid #1f1d2b;display:grid;place-items:center;background:#fff}
+#scr-Visuals .stn.now .ic{background:#ffd84d;box-shadow: 0 12px 28px -18px rgba(31,29,43,.42)}
 #scr-Visuals .dash{flex:1;height:0;border-top:3px dotted #ff7a59;margin-top:28px}
 #scr-Visuals .lb{display:grid;grid-template-columns:60px 1fr 30px;gap:10px;align-items:center;font-size:14px}
 #scr-Welcome .ch{display:flex;flex-direction:column;gap:6px;padding:16px;border:1.5px solid #1f1d2b;border-radius:24px;background:#fff;font-size:14px;text-decoration:none;color:#1f1d2b;min-height:96px}
 #scr-Welcome .ch b{font-size:16px}
-#scr-Welcome .ch.pick{background:#ffd84d;border-width:2px;box-shadow:4px 4px 0 #1f1d2b}
+#scr-Welcome .ch.pick{background:#ffd84d;border-width:2px;box-shadow: 0 12px 28px -18px rgba(31,29,43,.42)}
 #scr-Welcome .mini{width:300px;border:1.5px dashed #c9c2b3;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:10px;color:#5f5b6e;font-size:14px;background:#fffdf8}
 #scr-Dashboard .fj{flex:1;display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid #e8e1d3;border-radius:14px;font-size:14px;background:#fff}
-#scr-Dashboard .fj b{width:24px;height:24px;border-radius:999px;border:2px solid #1f1d2b;display:grid;place-items:center;font-size:12px;flex:none}
+#scr-Dashboard .fj b{width:24px;height:24px;border-radius:999px;border: 1.5px solid #1f1d2b;display:grid;place-items:center;font-size:12px;flex:none}
 #scr-Dashboard .fj.ok b{background:#a8ecd2}
-#scr-Dashboard .fj.now{border:2px solid #1f1d2b}
+#scr-Dashboard .fj.now{border: 1.5px solid #1f1d2b}
 #scr-Team .hm{display:grid;grid-template-columns:120px repeat(5,56px);gap:6px;align-items:center;font-size:13px}
 #scr-Team .hm .c{height:40px;border-radius:12px;border:1.5px solid #1f1d2b;display:grid;place-items:center;font-family:'JetBrains Mono',monospace;font-size:12px}
 #scr-Team .q0{background:#fff;border-style:dashed !important;color:#5f5b6e}
@@ -133,16 +134,16 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 #scr-Team .au{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #e8e1d3;font-size:14px}
 #scr-MobileOverview .mj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 16px;border-bottom:1px solid #e8e1d3}
 #scr-MobileOverview .mj a{height:44px;border-radius:14px;display:grid;place-items:center;font-size:13px;color:#1f1d2b;text-decoration:none;border:1.5px solid #e8e1d3;background:#fff}
-#scr-MobileOverview .mj a.now{background:#ffd84d;border:2px solid #1f1d2b;box-shadow:2px 2px 0 #1f1d2b;font-weight:700}
+#scr-MobileOverview .mj a.now{background:#ffd84d;border: 1.5px solid #1f1d2b;box-shadow: 0 12px 28px -18px rgba(31,29,43,.42);font-weight:700}
 #scr-MobileOverview .mr{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 14px;border-top:1px solid #e8e1d3;font-size:14px}
 #scr-MobileOverview .mr:first-child{border-top:none}
-#scr-MobileOverview .mr.next{background:#ffd84d;border:2px solid #1f1d2b;border-radius:14px}
+#scr-MobileOverview .mr.next{background:#ffd84d;border: 1.5px solid #1f1d2b;border-radius:14px}
 #scr-MobileLearn .mj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 16px;border-bottom:1px solid #e8e1d3}
 #scr-MobileLearn .mj a{height:44px;border-radius:14px;display:grid;place-items:center;font-size:13px;color:#1f1d2b;text-decoration:none;border:1.5px solid #e8e1d3;background:#fff}
-#scr-MobileLearn .mj a.now{background:#ffd84d;border:2px solid #1f1d2b;box-shadow:2px 2px 0 #1f1d2b;font-weight:700}
+#scr-MobileLearn .mj a.now{background:#ffd84d;border: 1.5px solid #1f1d2b;box-shadow: 0 12px 28px -18px rgba(31,29,43,.42);font-weight:700}
 #scr-MobileLearn .mj a.done{background:#a8ecd2;border-color:#1f1d2b}
 #scr-MobileLearn .ml{flex:1;height:40px;border-radius:12px;border:1.5px solid #e8e1d3;display:grid;place-items:center;font-size:12px;background:#fff}
-#scr-MobileLearn .ml.on{border:2px solid #1f1d2b;box-shadow:inset 0 -4px 0 #ff7a59;background:#fff3c9;font-weight:700}
+#scr-MobileLearn .ml.on{border: 1.5px solid #1f1d2b;box-shadow:inset 0 -4px 0 #ff7a59;background:#fff3c9;font-weight:700}
 #scr-MapSeq .lh{position:absolute;top:16px;width:124px;margin-left:-62px;height:44px;border-radius:14px;border:1.5px solid #2a2e38;background:#171a21;color:#e9e6f2;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;line-height:1.3}
 #scr-MapSeq .lh b{font-size:13px}
 #scr-MapSeq .lh span{color:#a19db0;font-size:11px}
@@ -161,36 +162,107 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 #scr-MapSeq .lens span.on{background:#ffd84d;color:#1f1d2b;font-weight:700}
 #scr-MapSeq .cl{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 0;border-top:1px solid #e8e1d3}
 #scr-LearnPath .stop{position:absolute;display:flex;align-items:center;gap:14px;text-decoration:none;color:#1f1d2b}
-#scr-LearnPath .stop .c{width:64px;height:64px;border-radius:999px;border:2px solid #1f1d2b;display:grid;place-items:center;font-family:Jua,sans-serif;font-size:20px;background:#fff;flex:none}
+#scr-LearnPath .stop .c{width:64px;height:64px;border-radius:999px;border: 1.5px solid #1f1d2b;display:grid;place-items:center;font-family:inherit;font-weight:700;font-size:20px;background:#fff;flex:none}
 #scr-LearnPath .stop.done .c{background:#a8ecd2}
-#scr-LearnPath .stop.now .c{width:84px;height:84px;background:#ffd84d;box-shadow:4px 4px 0 #1f1d2b;font-size:26px}
+#scr-LearnPath .stop.now .c{width:84px;height:84px;background:#ffd84d;box-shadow: 0 12px 28px -18px rgba(31,29,43,.42);font-size:26px}
 #scr-LearnPath .stop.rev .c{width:52px;height:52px;background:#d9c9ff;font-size:15px}
 #scr-LearnPath .stop.todo .c{border-style:dashed;color:#5f5b6e}
 #scr-LearnPath .stop .t{display:flex;flex-direction:column;gap:2px;font-size:13px}
 #scr-LearnPath .stop .t b{font-size:16px}
 #scr-QuizFeedback .opt{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border:1.5px solid #e8e1d3;border-radius:14px;background:#fff;font-size:14px}
-#scr-QuizFeedback .opt b{font-family:Jua,sans-serif;font-weight:400;width:24px;height:24px;border-radius:999px;border:1.5px solid #1f1d2b;display:grid;place-items:center;font-size:12px;flex:none}
-#scr-QuizFeedback .opt.pick{border:2px solid #1f1d2b;background:#fff3c9}
-#scr-QuizFeedback .opt.ok{border:2px solid #1f1d2b;background:#a8ecd2}
+#scr-QuizFeedback .opt b{font-family:inherit;font-weight:700;width:24px;height:24px;border-radius:999px;border:1.5px solid #1f1d2b;display:grid;place-items:center;font-size:12px;flex:none}
+#scr-QuizFeedback .opt.pick{border: 1.5px solid #1f1d2b;background:#fff3c9}
+#scr-QuizFeedback .opt.ok{border: 1.5px solid #1f1d2b;background:#a8ecd2}
 #scr-QuizFeedback .opt.off{opacity:.45}
-#scr-QuizFeedback .fb{border:2px solid #1f1d2b;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.6}
-#scr-InterviewHome .nextstep{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 14px;border:2px solid #1f1d2b;border-radius:999px;background:#ffd84d;box-shadow:2px 2px 0 #1f1d2b;font-size:13px;color:#1f1d2b;text-decoration:none;white-space:nowrap}
-#scr-InterviewHome .nextstep b{font-family:Jua,sans-serif;font-weight:400}
+#scr-QuizFeedback .fb{border: 1.5px solid #1f1d2b;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.6}
+#scr-InterviewHome .nextstep{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 14px;border: 1.5px solid #1f1d2b;border-radius:999px;background:#ffd84d;box-shadow: 0 12px 28px -18px rgba(31,29,43,.42);font-size:13px;color:#1f1d2b;text-decoration:none;white-space:nowrap}
+#scr-InterviewHome .nextstep b{font-family:inherit;font-weight:700}
 #scr-InterviewHome .nextstep i{font-style:normal;background:#1f1d2b;color:#ffd84d;border-radius:999px;padding:2px 10px;font-weight:700}
 #scr-InterviewHome .fr{display:flex;align-items:center;gap:12px;padding:0 18px;height:68px;border-top:1px solid #e8e1d3;font-size:14px}
 #scr-InterviewHome .fr:first-child{border-top:none}
 #scr-InterviewHome .tool{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1.5px solid #e8e1d3;border-radius:18px;background:#fff;text-decoration:none;color:#1f1d2b;font-size:13px}
 #scr-InterviewHome .tool b{font-size:15px}
-#scr-LevelSwitch .lvchip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:2px solid #1f1d2b;border-radius:999px;background:#d9c9ff;font-family:Jua,sans-serif;font-size:14px;color:#1f1d2b}
+#scr-LevelSwitch .lvchip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border: 1.5px solid #1f1d2b;border-radius:999px;background:#d9c9ff;font-family:inherit;font-weight:700;font-size:14px;color:#1f1d2b}
 #scr-LevelSwitch .lvopt{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1.5px solid #e8e1d3;border-radius:16px;background:#fff;font-size:13px;line-height:1.55}
 #scr-LevelSwitch .lvopt b{font-size:15px;display:flex;align-items:center;gap:8px}
-#scr-LevelSwitch .lvopt.on{border:2px solid #1f1d2b;background:#fff3c9}
+#scr-LevelSwitch .lvopt.on{border: 1.5px solid #1f1d2b;background:#fff3c9}
+</style>
+<style>
+/* ===== 프로 기본 (12-22, 랜딩 첫 화면 기준) =====
+   글꼴 Pretendard · 카드는 옅은 선(#ece2cf) + 부드러운 그림자 · 밀린 그림자(스티커)는 주 버튼 하나만 ·
+   Jua는 영문 작은 이름표(ONE WAY)·길잡이 말풍선에만 · "지금"은 흰 바탕 + 잉크 선 + 노란 아이콘 */
+:root{--mut:#6b6252;--line:#ece2cf;--soft:#fff6d6;--shadow:0 1px 0 rgba(31,29,43,.06),0 18px 40px -26px rgba(31,29,43,.38)}
+body,button,input{font-family:'Pretendard Variable',Pretendard,-apple-system,system-ui,sans-serif}
+body{letter-spacing:0}
+.scr,.mscr{background:radial-gradient(760px 300px at 88% -12%,rgba(217,201,255,.40),transparent 70%),radial-gradient(620px 260px at 30% -18%,rgba(185,216,255,.28),transparent 70%),var(--bg)}
+.hdr{background:rgba(255,250,241,.82);backdrop-filter:blur(8px)}
+.logo{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:17px;letter-spacing:-0.02em;color:var(--ink)}
+.logo small{font-size:12px;font-weight:500;color:var(--mut);letter-spacing:0;margin-left:2px}
+.nav64 span{border-radius:12px}
+.nav64 span.on{background:#fff;border:1.5px solid var(--ink);box-shadow:0 8px 18px -14px rgba(31,29,43,.6)}
+.jr .ttl{font-family:Jua,'Pretendard Variable',sans-serif;font-weight:400;font-size:12px;border-width:2px}
+.jr .proj{font-size:17px;font-weight:800;letter-spacing:-0.02em}
+.room{height:52px;font-size:15px;font-weight:600}
+.room .dot{width:30px;height:30px;border:1.5px solid var(--ink);background:#fff;color:var(--ink)}
+.room.done .dot{background:var(--mint)}
+.room.now{background:#fff;border:1.5px solid var(--ink);box-shadow:0 10px 24px -18px rgba(31,29,43,.55);font-weight:800}
+.room.now .dot{background:var(--yel);border-width:2px}
+.room .st{font-size:12px}
+.pin{font-family:inherit;font-weight:700;font-size:11px;letter-spacing:.02em;background:var(--ink);color:var(--yel);border:0;padding:1px 8px;top:-9px;left:12px}
+.jr .line{border-left:2px dotted var(--way);height:8px;margin-left:26px}
+.north .k{font-size:12px}
+.north .n{font-size:34px;font-weight:400;letter-spacing:-0.045em;line-height:1.1}
+.rhead h1{font-size:32px;font-weight:700;letter-spacing:-0.035em}
+.rhead p{font-size:15px}
+.card{border:1.5px solid var(--line);box-shadow:var(--shadow)}
+.card.flat{border-color:var(--line);box-shadow:none}
+.btn{border-width:1.5px;box-shadow:none}
+.btn.y{border-width:2px;box-shadow:4px 4px 0 var(--ink)}
+.btn.sm.y{box-shadow:3px 3px 0 var(--ink)}
+.tag{font-family:inherit;font-weight:600;font-size:12.5px;border:1px solid rgba(31,29,43,.16);background:#fff;padding:2px 10px}
+.tag.y{background:var(--yel);border-color:var(--ink)}
+.tag.m{background:color-mix(in srgb,var(--mint) 55%,#fff)}.tag.p{background:color-mix(in srgb,var(--peach) 55%,#fff)}.tag.k{background:color-mix(in srgb,var(--pink) 55%,#fff)}.tag.s{background:color-mix(in srgb,var(--sky) 55%,#fff)}.tag.l{background:color-mix(in srgb,var(--lav) 55%,#fff)}.tag.w{background:var(--way);border-color:var(--ink)}
+.fact{border-width:1px;border-radius:6px}.ai{border-width:1px;border-radius:6px}
+.num{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:var(--mut)}
+.row{height:60px}
+.row.next{background:var(--soft);border:1.5px solid var(--ink);border-radius:16px;box-shadow:none}
+.bubble{border:1.5px solid var(--ink);border-radius:20px;box-shadow:0 18px 40px -24px rgba(31,29,43,.45)}
+.tabs span.on{background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.chip{border:1px solid rgba(31,29,43,.2);background:#fff}
+.h2{font-size:20px;font-weight:700;letter-spacing:-0.02em}
+.cap{font-weight:700;letter-spacing:-0.02em}
+/* 화면별: 스티커 대신 고리·부드러운 바탕 */
+#scr-Learn .ly{border-color:var(--line)}
+#scr-Learn .ly.on{border:1.5px solid var(--ink);background:#fff;box-shadow:inset 4px 0 0 var(--way)}
+#scr-Learn .grp b{border-width:1.5px}
+#scr-LearnPath .stop .c{width:52px;height:52px;border-width:1.5px;font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700}
+#scr-LearnPath .stop.now .c{width:64px;height:64px;border-width:2px;font-size:18px;box-shadow:0 0 0 6px rgba(255,216,77,.45)}
+#scr-LearnPath .stop.rev .c{width:44px;height:44px;font-family:inherit;font-size:12px}
+#scr-Welcome .ch.pick{background:var(--soft);box-shadow:0 0 0 3px rgba(255,216,77,.7)}
+#scr-MobileOverview .mj a,#scr-MobileLearn .mj a{border-color:var(--line)}
+#scr-MobileOverview .mj a.now,#scr-MobileLearn .mj a.now{background:#fff;border:1.5px solid var(--ink);box-shadow:inset 0 -3px 0 var(--yel)}
+#scr-MobileOverview .mr.next{background:var(--soft)}
+#scr-MobileLearn .ml.on{background:#fff}
+#scr-Visuals .stn.now .ic{box-shadow:0 0 0 5px rgba(255,216,77,.5)}
+#scr-InterviewHome .nextstep{background:var(--soft)}
+#scr-InterviewHome .tool,#scr-Dashboard .fj{border-color:var(--line)}
+#scr-Team .hm .c{border-width:1px}
+#scr-LearnPath .stop .t{background:rgba(255,250,241,.92);border-radius:10px;padding:4px 8px}
+#scr-Dashboard section[aria-label="주 지표"] i{width:28px!important;height:28px!important}
+#scr-MobileLearn main{gap:8px!important;padding-top:10px!important}
+#scr-MobileLearn .code{line-height:1.55!important;padding:8px 0!important}
+#scr-MobileLearn .card.flat{padding:12px!important;gap:8px!important}
+/* 들어옴: 랜딩 스크롤 펴짐처럼 화면이 보일 때 아래에서 살짝 떠오름 (동작 줄이기면 바로) */
+.uf{animation:mv-rise .6s var(--ease,cubic-bezier(0.16,1,0.3,1)) both}
+@keyframes mv-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.jr .line.uf{animation-name:mv-draw;transform-origin:top}
+@keyframes mv-draw{from{transform:scaleY(0)}to{transform:none}}
 </style>
 </head>
 <body class="sheet">
 <header class="top">
 <h1>왜이코드 FR-1 화면 시안 (18장)</h1>
-<div>정본은 <code>docs/specs/FR-1-ui.md</code>(UX-11)입니다. 시안과 정본이 다르면 <b>정본이 우선</b>합니다. 시안은 멈춘 그림이며, 움직임은 정본 1절 원칙 3과 4·5절 부품별 "움직임"에 있습니다. 색·간격은 실제 토큰(<code>main.css</code>)으로 옮깁니다. 데이터(studymate 등)는 예시입니다.</div>
+<div>정본은 <code>docs/specs/FR-1-ui.md</code>(UX-11)입니다. 시안과 정본이 다르면 <b>정본이 우선</b>합니다. 움직임은 정본 1절 원칙 3·2절 시간·4·5절 부품별 "움직임"을 시안에서도 재생합니다(화면 제목 옆 "▶ 움직임 다시 보기", 맨 위 "동작 줄이기"). 스크립트가 돌려면 <code>file://</code> 대신 로컬 서버로 엽니다: <code>cd docs/specs && python3 -m http.server 8765</code>. 색·간격은 실제 토큰(<code>main.css</code>)으로 옮깁니다. 데이터(studymate 등)는 예시입니다.</div>
 <div>버튼·링크를 누르면 다른 화면으로 이동합니다. 사람이 훑어보고 댓글을 다는 원본 캔버스: https://claude.ai/artifact/7CQXgGSAGTnzAS7LkJDNzG</div>
 <nav class="idx" aria-label="화면 목록"><a href="#scr-Main">① 한눈에 방 (분석 첫 화면)</a><a href="#scr-Wait">② 분석 대기 — 첫 결과 먼저 + 예측</a><a href="#scr-Map">③ 지도 방 — 렌즈·줌·노드 배지</a><a href="#scr-Learn">④ 배우기 방 — 따라가기 스텝퍼</a><a href="#scr-Drawer">⑤ 옆 서랍 — AI에게 묻기(힌트 모드)</a><a href="#scr-Talk">⑥ 말하기 방 — 근거 대조·루브릭</a><a href="#scr-Visuals">⑦ 글 → 그림 도식 부품 (작업 5)</a><a href="#scr-Welcome">⑧ 가입 직후 3질문</a><a href="#scr-Dashboard">⑨ 대시보드 — n/5 + 말풍선 도움말</a><a href="#scr-Team">⑩ 팀 — 히트맵·내 레이더·작성×이해</a><a href="#scr-MobileOverview">⑪ 375 한눈에</a><a href="#scr-MobileLearn">⑫ 375 배우기</a><a href="#scr-MapSeq">⑭ 지도 — 순서도 보기 (AppMap·Sourcetrail 참고)</a><a href="#scr-LearnPath">⑮ 배우기 — 흐름 길 (Duolingo 경로 참고)</a><a href="#scr-QuizFeedback">⑯ 확인 문제 피드백 (Brilliant·Execute Program 참고)</a><a href="#scr-InterviewHome">⑰ 면접 준비 첫 화면 — 흐름별 준비 상태 + 이어 하기</a><a href="#scr-LevelSwitch">⑱ 수준 이름표 — 방 머리에서 바로 바꾸기</a><a href="#scr-buddy">⑬ 도트 길잡이</a></nav>
 </header>
@@ -198,7 +270,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">① 한눈에 방 (분석 첫 화면)</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr">
   <header class="hdr">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="crumb">내 프로젝트 › studymate › 한눈에</span>
     <span class="sp"></span>
     <a class="btn sm" href="#scr-Drawer"><svg viewBox="0 -1 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg>물어보기</a>
@@ -214,13 +286,13 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
     <aside class="jr" aria-label="여정 막대">
       <span class="ttl">ONE WAY</span>
       <div class="proj">studymate</div>
-      <a class="room now" href="#scr-Main" aria-current="page"><span class="pin">지금 여기예요!</span><span class="dot">1</span>한눈에<span class="st">지금</span></a>
+      <a class="room now" href="#scr-Main" aria-current="page"><span class="pin">지금</span><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg></span>한눈에<span class="st">지금</span></a>
       <span class="line"></span>
-      <a class="room" href="#scr-Map"><span class="dot">2</span>지도<span class="st">남음</span></a>
+      <a class="room" href="#scr-Map"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span>지도<span class="st">남음</span></a>
       <span class="line"></span>
-      <a class="room" href="#scr-Learn"><span class="dot">3</span>배우기<span class="st">흐름 1/5 설명</span></a>
+      <a class="room" href="#scr-Learn"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg></span>배우기<span class="st">흐름 1/5 설명</span></a>
       <span class="line"></span>
-      <a class="room" href="#scr-Talk"><span class="dot">4</span>말하기<span class="st">답 0개</span></a>
+      <a class="room" href="#scr-Talk"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg></span>말하기<span class="st">답 0개</span></a>
       <div class="north">
         <span class="k">설명할 수 있는 흐름</span>
         <span class="n">1 / 5</span>
@@ -277,7 +349,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">② 분석 대기 — 첫 결과 먼저 + 예측</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr">
   <header class="hdr">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="crumb">내 프로젝트 › studymate › 분석 중</span>
     <span class="sp"></span>
     <span class="av" aria-label="내 계정">새</span>
@@ -287,13 +359,13 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
     <aside class="jr" aria-label="여정 막대">
       <span class="ttl">ONE WAY</span>
       <div class="proj">studymate</div>
-      <a class="room now" href="#scr-Wait" aria-current="page"><span class="pin">지금 여기예요!</span><span class="dot">1</span>한눈에<span class="st">분석 중</span></a>
+      <a class="room now" href="#scr-Wait" aria-current="page"><span class="pin">지금</span><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg></span>한눈에<span class="st">분석 중</span></a>
       <span class="line"></span>
-      <span class="room" aria-disabled="true" style="color: #8a8597"><span class="dot">2</span>지도<span class="st">끝나면 열려요</span></span>
+      <span class="room" aria-disabled="true" style="color: #8a8597"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span>지도<span class="st">끝나면 열려요</span></span>
       <span class="line"></span>
-      <span class="room" aria-disabled="true" style="color: #8a8597"><span class="dot">3</span>배우기<span class="st">끝나면 열려요</span></span>
+      <span class="room" aria-disabled="true" style="color: #8a8597"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg></span>배우기<span class="st">끝나면 열려요</span></span>
       <span class="line"></span>
-      <span class="room" aria-disabled="true" style="color: #8a8597"><span class="dot">4</span>말하기<span class="st">끝나면 열려요</span></span>
+      <span class="room" aria-disabled="true" style="color: #8a8597"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg></span>말하기<span class="st">끝나면 열려요</span></span>
       <div class="north"><span class="k">화면을 닫아도 괜찮아요. 끝나면 알림으로 알려 드려요</span></div>
     </aside>
     <main class="main">
@@ -341,7 +413,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">③ 지도 방 — 렌즈·줌·노드 배지</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr">
   <header class="hdr">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="crumb">내 프로젝트 › studymate › 지도</span>
     <span class="sp"></span>
     <a class="btn sm" href="#scr-Drawer"><svg viewBox="0 -1 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg>물어보기</a>
@@ -352,13 +424,13 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
     <aside class="jr" aria-label="여정 막대">
       <span class="ttl">ONE WAY</span>
       <div class="proj">studymate</div>
-      <a class="room done" href="#scr-Main"><span class="dot">✓</span>한눈에<span class="st">끝남</span></a>
+      <a class="room done" href="#scr-Main"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg></span>한눈에<span class="st">끝남</span></a>
       <span class="line" style="border-left-style: solid"></span>
-      <a class="room now" href="#scr-Map" aria-current="page"><span class="pin">지금 여기예요!</span><span class="dot">2</span>지도<span class="st">지금</span></a>
+      <a class="room now" href="#scr-Map" aria-current="page"><span class="pin">지금</span><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span>지도<span class="st">지금</span></a>
       <span class="line"></span>
-      <a class="room" href="#scr-Learn"><span class="dot">3</span>배우기<span class="st">흐름 1/5 설명</span></a>
+      <a class="room" href="#scr-Learn"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg></span>배우기<span class="st">흐름 1/5 설명</span></a>
       <span class="line"></span>
-      <a class="room" href="#scr-Talk"><span class="dot">4</span>말하기<span class="st">답 0개</span></a>
+      <a class="room" href="#scr-Talk"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg></span>말하기<span class="st">답 0개</span></a>
       <div class="north"><span class="k">설명할 수 있는 흐름</span><span class="n">1 / 5</span><span class="k">다음 할 일</span><a class="btn sm" href="#scr-Learn">이 길 따라 읽기 →</a></div>
     </aside>
     <main class="main" style="gap: 12px">
@@ -419,7 +491,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">④ 배우기 방 — 따라가기 스텝퍼</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr">
   <header class="hdr">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="crumb">내 프로젝트 › studymate › 배우기 › 02 스터디 만들기</span>
     <span class="sp"></span>
     <a class="btn sm" href="#scr-Drawer"><svg viewBox="0 -1 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg>물어보기</a>
@@ -430,18 +502,18 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
     <aside class="jr" aria-label="여정 막대">
       <span class="ttl">ONE WAY</span>
       <div class="proj">studymate</div>
-      <a class="room done" href="#scr-Main"><span class="dot">✓</span>한눈에<span class="st">끝남</span></a>
+      <a class="room done" href="#scr-Main"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg></span>한눈에<span class="st">끝남</span></a>
       <span class="line" style="border-left-style: solid"></span>
-      <a class="room done" href="#scr-Map"><span class="dot">✓</span>지도<span class="st">끝남</span></a>
+      <a class="room done" href="#scr-Map"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span>지도<span class="st">끝남</span></a>
       <span class="line" style="border-left-style: solid"></span>
-      <a class="room now" href="#scr-Learn" aria-current="page"><span class="pin">지금 여기예요!</span><span class="dot">3</span>배우기<span class="st">1/5 설명</span></a>
+      <a class="room now" href="#scr-Learn" aria-current="page"><span class="pin">지금</span><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg></span>배우기<span class="st">1/5 설명</span></a>
       <span class="line"></span>
-      <a class="room" href="#scr-Talk"><span class="dot">4</span>말하기<span class="st">답 0개</span></a>
+      <a class="room" href="#scr-Talk"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg></span>말하기<span class="st">답 0개</span></a>
       <div class="north"><span class="k">설명할 수 있는 흐름</span><span class="n">1 / 5</span><span class="k">이 흐름을 끝내면 2 / 5</span></div>
     </aside>
     <main class="main" style="gap: 14px">
       <div style="display: flex; align-items: center; gap: 18px">
-        <div><span class="lbl">흐름 02</span><h1 style="margin: 0; font-size: 26px; font-weight: 400; letter-spacing: -0.035em">스터디 만들기</h1></div>
+        <div><span class="lbl">흐름 02</span><h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.035em">스터디 만들기</h1></div>
         <span class="sp"></span>
         <div class="grp done"><b>✓</b>준비</div><span style="color: #ff7a59">┅</span>
         <div class="grp now"><b>2</b>따라 읽기</div><span style="color: #ff7a59">┅</span>
@@ -466,7 +538,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
           <span class="lbl" style="margin-top: 6px">주황 = 지금 단계. 코드의 주황 띠와 같은 곳이에요</span>
         </section>
         <section aria-label="코드" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
-          <div style="display: flex; align-items: center; gap: 8px"><span class="mono">service/StudyService.java</span><span class="sp"></span><span class="fact">■ 코드에서 확인</span></div>
+          <div style="display: flex; align-items: center; gap: 10px"><span class="tag y">단계 3</span><b style="font-size: 16px">두 저장을 한 묶음으로</b><span class="mono mut">service/StudyService.java</span><span class="sp"></span><span class="fact">■ 코드에서 확인</span></div>
           <div class="code">
             <div class="l"><i>55</i><span><span class="k1">private final</span> StudyMapper studyMapper;</span></div>
             <div class="l"><i>56</i><span></span></div>
@@ -479,8 +551,8 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
             <div class="l"><i>63</i><span>}</span></div>
           </div>
           <div class="card flat" style="display: flex; flex-direction: column; gap: 8px; padding: 16px 20px">
-            <div style="display: flex; align-items: center; gap: 8px; font-size: 16px"><b>무엇</b><span>스터디를 저장하고 만든 사람을 방장으로 넣어요.</span><span class="fact">■ 코드에서 확인</span></div>
-            <div style="display: flex; align-items: center; gap: 8px; font-size: 16px; border-left: 2px dashed #c9c2b3; padding-left: 10px"><b>왜?</b><span>두 저장 중 하나만 성공해 방장 없는 스터디가 생기지 않게.</span><span class="ai">□ AI 설명</span></div>
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 16px"><b>무엇</b><span>스터디를 저장하고 만든 사람을 방장으로 넣어요.</span><a class="mono lnk" href="#scr-Learn" aria-label="57~61번 줄 강조">:57–61</a><span class="fact">■ 코드에서 확인</span></div>
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 16px; border-left: 2px dashed #c9c2b3; padding-left: 10px"><b>왜?</b><span>먼저 생각해 봐요: 두 저장 중 하나만 성공하면 어떻게 될까요?</span><span class="sp"></span><button class="btn sm" aria-expanded="false">생각했어요 · 설명 보기</button></div>
           </div>
           <div style="display: flex; align-items: center; gap: 16px">
             <a class="lnk" href="#scr-Learn">이전</a>
@@ -498,7 +570,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑤ 옆 서랍 — AI에게 묻기(힌트 모드)</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr">
   <header class="hdr">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="crumb">내 프로젝트 › studymate › 배우기 › 02 스터디 만들기 › 확인 문제</span>
     <span class="sp"></span>
     <a class="btn sm y" href="#scr-Learn" aria-expanded="true"><svg viewBox="0 -1 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg>물어보기</a>
@@ -509,16 +581,16 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
     <aside class="jr" aria-label="여정 막대">
       <span class="ttl">ONE WAY</span>
       <div class="proj">studymate</div>
-      <a class="room done" href="#scr-Main"><span class="dot">✓</span>한눈에<span class="st">끝남</span></a>
+      <a class="room done" href="#scr-Main"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg></span>한눈에<span class="st">끝남</span></a>
       <span class="line" style="border-left-style: solid"></span>
-      <a class="room done" href="#scr-Map"><span class="dot">✓</span>지도<span class="st">끝남</span></a>
+      <a class="room done" href="#scr-Map"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span>지도<span class="st">끝남</span></a>
       <span class="line" style="border-left-style: solid"></span>
-      <a class="room now" href="#scr-Learn" aria-current="page"><span class="pin">지금 여기예요!</span><span class="dot">3</span>배우기<span class="st">1/5 설명</span></a>
+      <a class="room now" href="#scr-Learn" aria-current="page"><span class="pin">지금</span><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg></span>배우기<span class="st">1/5 설명</span></a>
       <span class="line"></span>
-      <a class="room" href="#scr-Talk"><span class="dot">4</span>말하기<span class="st">답 0개</span></a>
+      <a class="room" href="#scr-Talk"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg></span>말하기<span class="st">답 0개</span></a>
     </aside>
     <main class="main" style="gap: 14px">
-      <div><span class="lbl">흐름 02 · 확인 문제 2 / 3</span><h1 style="margin: 0; font-size: 24px; font-weight: 400">두 테이블 저장이 함께 성공하거나 함께 취소되게 하려면?</h1></div>
+      <div><span class="lbl">흐름 02 · 확인 문제 2 / 3</span><h1 style="margin: 0; font-size: 24px; font-weight: 700">두 테이블 저장이 함께 성공하거나 함께 취소되게 하려면?</h1></div>
       <div style="display: flex; flex-direction: column; gap: 8px; max-width: 520px">
         <div class="opt"><b>A</b>컨트롤러에서 두 번 저장한다</div>
         <div class="opt pick"><b>B</b>서비스 메서드에 @Transactional을 붙인다</div>
@@ -553,6 +625,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
               <a class="mono lnk" href="#scr-Learn">StudyService.java:57-61</a>
               <span class="chip" style="align-self: flex-start">개념 카드 · @Transactional</span>
             </div>
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; border-top: 1px dashed #c9c2b3; padding-top: 8px"><span class="tag">힌트 1 / 2</span><a class="lnk" href="#scr-Drawer">힌트 더</a><a class="lnk" href="#scr-Drawer">답 바로 보기</a><span class="mut">답을 보면 복습에 넣어요 · 벌점 없음</span></div>
             <div style="display: flex; gap: 6px"><button class="btn sm">카드로 저장</button><button class="btn sm">복습에 넣기</button></div>
           </div>
         </div>
@@ -569,7 +642,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑥ 말하기 방 — 근거 대조·루브릭</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr">
   <header class="hdr">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="crumb">내 프로젝트 › studymate › 말하기</span>
     <span class="sp"></span>
     <a class="btn sm" href="#scr-Drawer"><svg viewBox="0 -1 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg>물어보기</a>
@@ -580,13 +653,13 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
     <aside class="jr" aria-label="여정 막대">
       <span class="ttl">ONE WAY</span>
       <div class="proj">studymate</div>
-      <a class="room done" href="#scr-Main"><span class="dot">✓</span>한눈에<span class="st">끝남</span></a>
+      <a class="room done" href="#scr-Main"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg></span>한눈에<span class="st">끝남</span></a>
       <span class="line" style="border-left-style: solid"></span>
-      <a class="room done" href="#scr-Map"><span class="dot">✓</span>지도<span class="st">끝남</span></a>
+      <a class="room done" href="#scr-Map"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span>지도<span class="st">끝남</span></a>
       <span class="line" style="border-left-style: solid"></span>
-      <a class="room done" href="#scr-Learn"><span class="dot">✓</span>배우기<span class="st">2/5 설명</span></a>
+      <a class="room done" href="#scr-Learn"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg></span>배우기<span class="st">2/5 설명</span></a>
       <span class="line" style="border-left-style: solid"></span>
-      <a class="room now" href="#scr-Talk" aria-current="page"><span class="pin">지금 여기예요!</span><span class="dot">4</span>말하기<span class="st">답 1개</span></a>
+      <a class="room now" href="#scr-Talk" aria-current="page"><span class="pin">지금</span><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg></span>말하기<span class="st">답 1개</span></a>
       <div class="north"><span class="k">설명할 수 있는 흐름</span><span class="n">2 / 5</span><span class="k">다음 할 일</span><a class="btn sm" href="#scr-Talk">꼬리 질문 답하기 →</a></div>
     </aside>
     <main class="main" style="gap: 14px">
@@ -608,15 +681,16 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
           </section>
         </div>
         <aside class="card" aria-label="항목 점수" style="display: flex; flex-direction: column; gap: 14px">
-          <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 48px; font-weight: 700; letter-spacing: -0.04em">72<span style="font-size: 20px">점</span></span><span class="tag m">지난번 64점 → +8</span></div>
+          <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 48px; font-weight: 500; letter-spacing: -0.045em">72<span style="font-size: 20px">점</span></span><span class="tag m">지난번 64점 → +8</span></div>
           <div class="rb"><span>근거 일치 <span class="tag m" style="font-size: 11px">코드가 판정</span></span><div class="bar"><i style="width: 50%"></i></div><span>2.5 / 5</span></div>
           <div class="rb"><span>왜 (설계 이유)</span><div class="bar"><i style="width: 80%"></i></div><span>4 / 5</span></div>
           <div class="rb"><span>트레이드오프</span><div class="bar"><i style="width: 60%"></i></div><span>3 / 5</span></div>
           <div class="rb"><span>전달력</span><div class="bar"><i style="width: 80%"></i></div><span>4 / 5</span></div>
-          <div style="border-top: 1px solid #e8e1d3; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
-            <span class="lbl">말하기 지표 (브라우저에서 잼)</span>
-            <div class="mono" style="display: flex; gap: 14px; flex-wrap: wrap"><span>말 속도 310음절/분</span><span>3초 침묵 2번</span><span>군말 5번</span></div>
+          <div style="border: 1.5px solid #1f1d2b; border-radius: 18px; background: #fff3c9; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.6">
+            <b>다음 답에서 하나만</b>
+            <span>② Redis 캐싱은 코드에 없어요. 빼거나 "하고 싶었던 개선"으로 말해 보세요.</span>
           </div>
+          <button class="lnk" aria-expanded="false" style="align-self: flex-start; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: #5f5b6e; cursor: pointer">말하기 지표 3개 보기 (브라우저에서 잼) ▸</button>
           <span class="sp"></span>
           <div style="display: flex; gap: 8px"><a class="btn sm" href="#scr-Learn">이 흐름 다시 배우기</a><button class="btn sm">복습에 넣기</button></div>
         </aside>
@@ -629,7 +703,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑦ 글 → 그림 도식 부품 (작업 5)</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr" style="padding: 28px 40px; gap: 18px">
   <div style="display: flex; align-items: flex-end; gap: 16px">
-    <div><span class="tag y">작업 5</span><h1 style="margin: 8px 0 0; font-size: 28px; font-weight: 400; letter-spacing: -0.035em">분석 결과의 글을 데이터 도식으로</h1></div>
+    <div><span class="tag y">작업 5</span><h1 style="margin: 8px 0 0; font-size: 28px; font-weight: 700; letter-spacing: -0.035em">분석 결과의 글을 데이터 도식으로</h1></div>
     <span class="sp"></span>
     <span class="mut" style="font-size: 14px; max-width: 520px">AI 그림 생성 대신 분석 데이터로 그린다 → 값이 코드에서 나와 "코드에서 확인"을 붙일 수 있고, 과금·환각이 없다</span>
   </div>
@@ -694,7 +768,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑧ 가입 직후 3질문</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr">
   <header class="hdr" style="border-bottom: none">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="sp"></span>
     <a class="lnk" href="#scr-Dashboard">건너뛰기</a>
   </header>
@@ -710,7 +784,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
         <svg viewBox="0 -1 16 16" width="48" height="48" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg>
         <span aria-hidden="true" style="letter-spacing: 4px; font-size: 14px">●●◉</span><span class="lbl">3 / 3</span>
       </div>
-      <h1 id="Welcome-q3" style="margin: 0; font-size: 30px; font-weight: 400; letter-spacing: -0.035em">이 코드가 하는 일을 설명할 수 있어요?</h1>
+      <h1 id="Welcome-q3" style="margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.035em">이 코드가 하는 일을 설명할 수 있어요?</h1>
       <div class="code"><div class="l"><i>1</i><span><span class="k2">@Transactional</span></span></div><div class="l"><i>2</i><span><span class="k1">public</span> Long create(StudyCreateRequest req) {</span></div><div class="l"><i>3</i><span>  studyMapper.insert(Study.of(req)); }</span></div></div>
       <div role="radiogroup" aria-label="수준 자가 진단" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
         <a class="ch" href="#scr-Dashboard" role="radio" aria-checked="false"><b>처음 봐요</b><span class="mut">입문으로 시작해요</span></a>
@@ -726,7 +800,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑨ 대시보드 — n/5 + 말풍선 도움말</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr">
   <header class="hdr">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="crumb">대시보드</span>
     <span class="sp"></span>
     <a class="btn sm" href="#scr-Wait" style="outline: 3px solid #ff7a59; outline-offset: 4px">+ 새 분석</a>
@@ -735,16 +809,16 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
   <div class="body">
     <nav class="nav64" aria-label="메뉴"><span class="on" aria-label="대시보드"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"></path></svg></span><span aria-label="내 프로젝트"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"></path></svg></span></nav>
     <main class="main" style="position: relative; gap: 18px; padding: 24px 40px">
-      <section aria-label="주 지표" style="background: #ffd84d; border: 2px solid #1f1d2b; border-radius: 24px; box-shadow: 4px 4px 0 #1f1d2b; padding: 24px 32px; display: flex; align-items: center; gap: 28px; margin-right: 430px">
+      <section aria-label="주 지표" style="background: #fff; border: 1.5px solid #ece2cf; border-radius: 24px; box-shadow: 0 1px 0 rgba(31,29,43,.06), 0 18px 40px -26px rgba(31,29,43,.38); padding: 24px 32px; display: flex; align-items: center; gap: 28px; margin-right: 430px">
         <div style="display: flex; flex-direction: column; gap: 4px">
-          <span style="font-size: 15px; font-weight: 700">설명할 수 있는 흐름</span>
-          <span style="font-size: 64px; font-weight: 700; letter-spacing: -0.04em; line-height: 1">2 <span style="font-size: 32px">/ 5</span></span>
+          <span style="font-size: 15px; font-weight: 700; white-space: nowrap">설명할 수 있는 흐름</span>
+          <span style="font-size: 64px; font-weight: 500; letter-spacing: -0.045em; line-height: 1">2 <span style="font-size: 32px">/ 5</span></span>
         </div>
         <div style="display: flex; gap: 10px" aria-hidden="true">
-          <i style="width: 36px; height: 36px; border-radius: 999px; border: 2px solid #1f1d2b; background: #a8ecd2"></i><i style="width: 36px; height: 36px; border-radius: 999px; border: 2px solid #1f1d2b; background: #a8ecd2"></i><i style="width: 36px; height: 36px; border-radius: 999px; border: 2px dashed #1f1d2b"></i><i style="width: 36px; height: 36px; border-radius: 999px; border: 2px dashed #1f1d2b"></i><i style="width: 36px; height: 36px; border-radius: 999px; border: 2px dashed #1f1d2b"></i>
+          <i style="width: 36px; height: 36px; border-radius: 999px; border: 1.5px solid #1f1d2b; background: #a8ecd2"></i><i style="width: 36px; height: 36px; border-radius: 999px; border: 1.5px solid #1f1d2b; background: #a8ecd2"></i><i style="width: 36px; height: 36px; border-radius: 999px; border: 2px dashed #1f1d2b"></i><i style="width: 36px; height: 36px; border-radius: 999px; border: 2px dashed #1f1d2b"></i><i style="width: 36px; height: 36px; border-radius: 999px; border: 2px dashed #1f1d2b"></i>
         </div>
         <span class="sp"></span>
-        <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end"><span style="font-size: 14px">다음: studymate · 03 참여 신청</span><a class="btn" href="#scr-Learn" style="background: #fff">다음 흐름 이어 가기 →</a></div>
+        <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end"><span style="font-size: 13px; color: #6b6252">다음 한 걸음</span><span style="font-size: 15px; font-weight: 700; white-space: nowrap">02 스터디 만들기 · 확인 문제 2/3</span><a class="btn y" href="#scr-QuizFeedback">이어 하기 →</a></div>
       </section>
       <div style="display: flex; gap: 32px; font-size: 15px; padding: 0 8px">
         <span>퀴즈 정답률 <b class="mono" style="font-size: 16px">78%</b> <span class="lbl">14일</span></span>
@@ -758,12 +832,12 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
         </div>
       </section>
       <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px">
-        <section class="card flat" style="display: flex; flex-direction: column; gap: 8px"><b>이어 하기</b><span class="mut" style="font-size: 14px">studymate · 02 스터디 만들기 · 확인 문제 2 / 3</span><a class="lnk" href="#scr-Drawer">이어서 풀기 →</a></section>
+        <section class="card flat" style="display: flex; flex-direction: column; gap: 8px"><b>그다음 추천</b><span class="mut" style="font-size: 14px">studymate · 03 참여 신청 · 아직 안 함 (잠기지 않았어요)</span><a class="lnk" href="#scr-LearnPath">흐름 길에서 보기 →</a></section>
         <section class="card flat" style="display: flex; flex-direction: column; gap: 8px"><b>오늘의 길 · 복습 3장</b><span class="mut" style="font-size: 14px">어제 틀린 "JWT 필터 순서"부터</span><a class="lnk" href="#scr-Dashboard">복습 시작 →</a></section>
       </div>
       <div style="position: absolute; top: 24px; right: 40px; display: flex; align-items: flex-start; gap: 8px; width: 400px" role="dialog" aria-modal="false" aria-labelledby="Dashboard-cm-t" aria-describedby="Dashboard-cm-d">
         <div class="bubble" style="flex: 1; display: flex; flex-direction: column; gap: 8px">
-          <div style="display: flex; align-items: center"><b id="Dashboard-cm-t" style="font-family: Jua, sans-serif; font-weight: 400; font-size: 17px">여기서 분석을 시작해요</b><span class="sp"></span><span class="lbl">1 / 4</span></div>
+          <div style="display: flex; align-items: center"><b id="Dashboard-cm-t" style="font-family:inherit;font-weight:700; font-size: 17px">여기서 분석을 시작해요</b><span class="sp"></span><span class="lbl">1 / 4</span></div>
           <span id="Dashboard-cm-d" style="font-size: 14px">GitHub 주소만 넣으면 흐름 3~5개를 찾아 드려요</span>
           <div style="display: flex; align-items: center; gap: 12px"><a class="btn sm y" href="#scr-Wait">바로 해 보기</a><a class="lnk" href="#scr-Dashboard">다음</a><a class="lnk mut" href="#scr-Dashboard">그만 보기</a></div>
         </div>
@@ -777,7 +851,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑩ 팀 — 히트맵·내 레이더·작성×이해</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr">
   <header class="hdr">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="crumb">팀 › 스터디메이트 › studymate</span>
     <span class="sp"></span>
     <span class="av" aria-label="내 계정">새</span>
@@ -827,7 +901,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑪ 375 한눈에</h2>
 <div class="frame" style="width:375px;height:812px"><div class="mscr">
   <header class="hdr" style="padding: 0 16px; gap: 10px">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="sp"></span>
     <a class="btn sm" href="#scr-Drawer" aria-label="물어보기" style="width: 44px; height: 44px; padding: 0"><svg viewBox="0 -1 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg></a>
   </header>
@@ -836,7 +910,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
   </nav>
   <div style="padding: 8px 16px; display: flex; align-items: center; gap: 8px; font-size: 13px; border-bottom: 1px solid #e8e1d3"><span class="mut">설명할 수 있는 흐름</span><b>1 / 5</b><span class="sp"></span><a class="lnk" href="#scr-MobileLearn">다음 할 일 →</a></div>
   <main style="flex: 1; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
-    <h1 style="margin: 0; font-size: 24px; font-weight: 400">한눈에</h1>
+    <h1 style="margin: 0; font-size: 24px; font-weight: 700">한눈에</h1>
     <section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px">
       <div style="display: flex; align-items: center"><b style="font-size: 18px">studymate</b><span class="sp"></span><span class="fact">■ 코드</span></div>
       <div style="font-size: 14px">스터디 모임을 만들고 참여 신청을 관리하는 웹 서비스 <span class="ai">□ AI</span></div>
@@ -859,7 +933,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑫ 375 배우기</h2>
 <div class="frame" style="width:375px;height:812px"><div class="mscr">
   <header class="hdr" style="padding: 0 16px; gap: 10px">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="sp"></span>
     <a class="btn sm" href="#scr-Drawer" aria-label="물어보기" style="width: 44px; height: 44px; padding: 0"><svg viewBox="0 -1 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg></a>
   </header>
@@ -867,7 +941,8 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
     <a class="done" href="#scr-MobileOverview">✓ 한눈에</a><a class="done" href="#scr-Map">✓ 지도</a><a class="now" href="#scr-MobileLearn" aria-current="page">배우기</a><a href="#scr-Talk">말하기</a>
   </nav>
   <main style="flex: 1; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
-    <div style="display: flex; align-items: flex-end"><div><span class="lbl">흐름 02 · 따라 읽기</span><h1 style="margin: 0; font-size: 22px; font-weight: 400">스터디 만들기</h1></div><span class="sp"></span><b style="font-size: 13px">단계 3 / 4</b></div>
+    <div style="display: flex; align-items: flex-end"><div><span class="lbl">흐름 02 · 따라 읽기</span><h1 style="margin: 0; font-size: 22px; font-weight: 700">스터디 만들기</h1></div><span class="sp"></span><b style="font-size: 13px">단계 3 / 4</b></div>
+    <div style="display: flex; align-items: center; gap: 8px"><span class="tag y">단계 3</span><b style="font-size: 15px">두 저장을 한 묶음으로</b></div>
     <div style="display: flex; gap: 6px" aria-label="작은 지도"><span class="ml">화면</span><span class="ml">API</span><span class="ml on">서비스</span><span class="ml">DB</span></div>
     <div style="display: flex; align-items: center"><span class="mono" style="font-size: 12px">StudyService.java</span><span class="sp"></span><span class="fact">■ 코드</span></div>
     <div class="code" style="font-size: 12px; line-height: 1.7">
@@ -878,8 +953,8 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
       <div class="l" style="padding: 0 10px; gap: 8px"><i>62</i><span>  <span class="k1">return</span> study.getId();</span></div>
     </div>
     <div class="card flat" style="padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.6">
-      <div><b>무엇</b> 스터디를 저장하고 만든 사람을 방장으로 넣어요. <span class="fact">■</span></div>
-      <div style="border-left: 2px dashed #c9c2b3; padding-left: 10px"><b>왜?</b> 방장 없는 스터디가 생기지 않게. <span class="ai">□ AI</span></div>
+      <div><b>무엇</b> 스터디를 저장하고 만든 사람을 방장으로 넣어요. <a class="mono lnk" href="#scr-MobileLearn">:57–61</a> <span class="fact">■</span></div>
+      <div style="border-left: 2px dashed #c9c2b3; padding-left: 10px; display: flex; flex-direction: column; gap: 6px"><span><b>왜?</b> 두 저장 중 하나만 성공하면 어떻게 될까요?</span><button class="btn sm" aria-expanded="false" style="align-self: flex-start">생각했어요 · 설명 보기</button></div>
     </div>
     <div style="display: flex; gap: 6px; flex-wrap: wrap"><span class="chip">@Transactional</span><span class="chip">매퍼</span></div>
   </main>
@@ -890,7 +965,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑭ 지도 — 순서도 보기 (AppMap·Sourcetrail 참고)</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr">
   <header class="hdr">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="crumb">내 프로젝트 › studymate › 지도 › 순서도</span>
     <span class="sp"></span>
     <a class="btn sm" href="#scr-Drawer"><svg viewBox="0 -1 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg>물어보기</a>
@@ -901,13 +976,13 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
     <aside class="jr" aria-label="여정 막대">
       <span class="ttl">ONE WAY</span>
       <div class="proj">studymate</div>
-      <a class="room done" href="#scr-Main"><span class="dot">✓</span>한눈에<span class="st">끝남</span></a>
+      <a class="room done" href="#scr-Main"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg></span>한눈에<span class="st">끝남</span></a>
       <span class="line" style="border-left-style: solid"></span>
-      <a class="room now" href="#scr-Map" aria-current="page"><span class="pin">지금 여기예요!</span><span class="dot">2</span>지도<span class="st">지금</span></a>
+      <a class="room now" href="#scr-Map" aria-current="page"><span class="pin">지금</span><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span>지도<span class="st">지금</span></a>
       <span class="line"></span>
-      <a class="room" href="#scr-Learn"><span class="dot">3</span>배우기<span class="st">흐름 1/5 설명</span></a>
+      <a class="room" href="#scr-Learn"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg></span>배우기<span class="st">흐름 1/5 설명</span></a>
       <span class="line"></span>
-      <a class="room" href="#scr-Talk"><span class="dot">4</span>말하기<span class="st">답 0개</span></a>
+      <a class="room" href="#scr-Talk"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg></span>말하기<span class="st">답 0개</span></a>
       <div class="north"><span class="k">설명할 수 있는 흐름</span><span class="n">1 / 5</span></div>
     </aside>
     <main class="main" style="gap: 12px">
@@ -927,7 +1002,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
             <div class="lh" style="left: 470px"><b>매퍼</b><span>StudyMapper</span></div>
             <div class="lh" style="left: 600px"><b>DB</b><span>MySQL</span></div>
             <div style="position: absolute; left: 318px; top: 166px; width: 310px; height: 206px; border: 1.5px dashed #ffd84d; border-radius: 14px"></div>
-            <span style="position: absolute; left: 326px; top: 378px; font-family: Jua, sans-serif; font-size: 12px; color: #ffd84d">@Transactional · 함께 성공하거나 함께 취소</span>
+            <span style="position: absolute; left: 326px; top: 378px; font-family:inherit;font-weight:700; font-size: 12px; color: #ffd84d">@Transactional · 함께 성공하거나 함께 취소</span>
             <div class="ar" style="left: 80px; width: 130px; top: 110px"><em>POST /api/studies</em><i style="right: -2px">▶</i></div>
             <div class="ar" style="left: 210px; width: 130px; top: 150px"><em>create(req, me)</em><i style="right: -2px">▶</i></div>
             <div class="ar now" style="left: 340px; width: 130px; top: 196px"><em>insert(study)</em><i style="right: -2px">▶</i></div>
@@ -965,7 +1040,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑮ 배우기 — 흐름 길 (Duolingo 경로 참고)</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr">
   <header class="hdr">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="crumb">내 프로젝트 › studymate › 배우기</span>
     <span class="sp"></span>
     <a class="btn sm" href="#scr-Drawer"><svg viewBox="0 -1 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg>물어보기</a>
@@ -976,13 +1051,13 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
     <aside class="jr" aria-label="여정 막대">
       <span class="ttl">ONE WAY</span>
       <div class="proj">studymate</div>
-      <a class="room done" href="#scr-Main"><span class="dot">✓</span>한눈에<span class="st">끝남</span></a>
+      <a class="room done" href="#scr-Main"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg></span>한눈에<span class="st">끝남</span></a>
       <span class="line" style="border-left-style: solid"></span>
-      <a class="room done" href="#scr-Map"><span class="dot">✓</span>지도<span class="st">끝남</span></a>
+      <a class="room done" href="#scr-Map"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span>지도<span class="st">끝남</span></a>
       <span class="line" style="border-left-style: solid"></span>
-      <a class="room now" href="#scr-LearnPath" aria-current="page"><span class="pin">지금 여기예요!</span><span class="dot">3</span>배우기<span class="st">1/5 설명</span></a>
+      <a class="room now" href="#scr-LearnPath" aria-current="page"><span class="pin">지금</span><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg></span>배우기<span class="st">1/5 설명</span></a>
       <span class="line"></span>
-      <a class="room" href="#scr-Talk"><span class="dot">4</span>말하기<span class="st">답 0개</span></a>
+      <a class="room" href="#scr-Talk"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg></span>말하기<span class="st">답 0개</span></a>
       <div class="north"><span class="k">설명할 수 있는 흐름</span><span class="n">1 / 5</span></div>
     </aside>
     <main class="main" style="gap: 12px">
@@ -1028,7 +1103,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑯ 확인 문제 피드백 (Brilliant·Execute Program 참고)</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr" style="padding: 28px 40px; gap: 18px">
   <div style="display: flex; align-items: flex-end; gap: 16px">
-    <div><span class="tag y">⑤ 확인 3문항 · 피드백</span><h1 style="margin: 8px 0 0; font-size: 26px; font-weight: 400; letter-spacing: -0.035em">틀려도 벌점 없이, 정답보다 생각을 먼저</h1></div>
+    <div><span class="tag y">⑤ 확인 3문항 · 피드백</span><h1 style="margin: 8px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -0.035em">틀려도 벌점 없이, 정답보다 생각을 먼저</h1></div>
     <span class="sp"></span>
     <span class="mut" style="font-size: 14px; max-width: 560px">Brilliant: 추론이 생생할 때 바로 고쳐 보게 · Execute Program: "포기"할 때만 복습 큐로, 오답 벌점 없음</span>
   </div>
@@ -1039,8 +1114,10 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
       <div class="opt pick"><b>A</b>컨트롤러에서 두 번 저장한다</div>
       <div class="opt"><b>B</b>서비스 메서드에 @Transactional</div>
       <div class="opt"><b>C</b>매퍼 XML에 COMMIT</div>
+      <div role="radiogroup" aria-label="얼마나 확신해요?" style="display: flex; align-items: center; gap: 6px; font-size: 13px"><span class="lbl">얼마나 확신해요?</span><span class="tag y" role="radio" aria-checked="true">✓ 확실해요</span><span class="tag" role="radio" aria-checked="false">반반</span><span class="tag" role="radio" aria-checked="false">모르겠어요</span></div>
       <div class="fb" style="background: #ffcfa8">
-        <b>아직이에요. 정답은 아직 안 보여 드려요</b>
+        <b>확신했는데 달랐어요. 이런 문제가 가장 오래 기억돼요</b>
+        <span class="lbl" style="color: #1f1d2b">정답은 아직 안 보여 드려요 · 복습 큐 맨 앞에 넣어 둘게요</span>
         <span>컨트롤러에서 두 번 부르면 첫 저장만 남을 수 있어요. 두 저장을 하나로 묶는 곳은 어느 층일까요?</span>
         <a class="lnk" href="#scr-Learn">힌트: 03 서비스 단계 다시 보기 →</a>
       </div>
@@ -1080,7 +1157,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑰ 면접 준비 첫 화면 — 흐름별 준비 상태 + 이어 하기</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr">
   <header class="hdr">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="crumb">면접 준비</span>
     <span class="sp"></span>
     <a class="nextstep" href="#scr-Drawer" aria-label="다음 한 걸음: studymate 흐름 02 스터디 만들기 확인 문제 2번 이어 하기"><b>다음 한 걸음</b><span>studymate · 02 스터디 만들기 · 확인 문제 2/3</span><i>이어 하기 →</i></a>
@@ -1117,7 +1194,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑱ 수준 이름표 — 방 머리에서 바로 바꾸기</h2>
 <div class="frame" style="width:1366px;height:768px"><div class="scr">
   <header class="hdr">
-    <span class="logo"><b>Way</b>Code</span>
+    <span class="logo"><svg viewBox="0 0 160 120" width="30" height="22" aria-hidden="true" focusable="false"><path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L123.5 110" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="147" cy="110" r="9.92" fill="#ff7a59"/></svg>왜이코드<small>WayCode</small></span>
     <span class="crumb">내 프로젝트 › studymate › 배우기 › 02 스터디 만들기</span>
     <span class="sp"></span>
     <a class="btn sm" href="#scr-Drawer"><svg viewBox="0 -1 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg>물어보기</a>
@@ -1128,13 +1205,13 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
     <aside class="jr" aria-label="여정 막대">
       <span class="ttl">ONE WAY</span>
       <div class="proj">studymate</div>
-      <a class="room done" href="#scr-Main"><span class="dot">✓</span>한눈에<span class="st">끝남</span></a>
+      <a class="room done" href="#scr-Main"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg></span>한눈에<span class="st">끝남</span></a>
       <span class="line" style="border-left-style: solid"></span>
-      <a class="room done" href="#scr-Map"><span class="dot">✓</span>지도<span class="st">끝남</span></a>
+      <a class="room done" href="#scr-Map"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span>지도<span class="st">끝남</span></a>
       <span class="line" style="border-left-style: solid"></span>
-      <a class="room now" href="#scr-Learn" aria-current="page"><span class="pin">지금 여기예요!</span><span class="dot">3</span>배우기<span class="st">1/5 설명</span></a>
+      <a class="room now" href="#scr-Learn" aria-current="page"><span class="pin">지금</span><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg></span>배우기<span class="st">1/5 설명</span></a>
       <span class="line"></span>
-      <a class="room" href="#scr-Talk"><span class="dot">4</span>말하기<span class="st">답 0개</span></a>
+      <a class="room" href="#scr-Talk"><span class="dot"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg></span>말하기<span class="st">답 0개</span></a>
     </aside>
     <main class="main" style="gap: 14px; position: relative">
       <div class="rhead">
@@ -1148,7 +1225,7 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
         <span style="font-size: 15px; line-height: 1.6">StudyService.create()가 insert와 addMember를 한 @Transactional 안에서 불러요. 둘 중 하나라도 예외가 나면 둘 다 되돌려져요.</span>
       </div>
       <div class="card flat" style="max-width: 530px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 14px; background: #f2fcf7"><span class="tag m">바꾼 뒤</span><span>"입문으로 다시 만드는 중… 약 1분" → 끝나면 이 자리 설명이 바뀌어요</span></div>
-      <section role="dialog" aria-labelledby="LevelSwitch-lv-title" style="position: absolute; top: 76px; right: 32px; width: 400px; background: #fff; border: 2px solid #1f1d2b; border-radius: 24px; box-shadow: 4px 4px 0 #1f1d2b; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <section role="dialog" aria-labelledby="LevelSwitch-lv-title" style="position: absolute; top: 76px; right: 32px; width: 400px; background: #fff; border: 1.5px solid #1f1d2b; border-radius: 24px; box-shadow: 0 12px 28px -18px rgba(31,29,43,.42); padding: 16px; display: flex; flex-direction: column; gap: 8px">
         <div style="display: flex; align-items: center"><b id="LevelSwitch-lv-title" style="font-size: 16px">설명 수준 바꾸기</b><span class="sp"></span><span class="lbl">이 분석에만</span></div>
         <span class="lbl">같은 57~61줄을 이렇게 설명해요</span>
         <div class="lvopt" role="radio" aria-checked="false"><b>입문</b><span>"주문서 두 장을 한 봉투에 넣는 것처럼, 둘 다 들어가거나 둘 다 안 들어가요."</span><span class="mut">비유 하나 · 용어는 괄호로 풀어 씀</span></div>
@@ -1164,5 +1241,278 @@ body.sheet{background:#efe9dc;margin:0;padding:32px}
 <h2 class="cap">⑬ 도트 길잡이 (작업 4, <code>components/brand/WayBuddy.vue</code>에 구현됨)</h2>
 <div class="frame" style="width:480px;height:320px;background:#fffaf1;display:flex;align-items:flex-end;justify-content:center;gap:24px;padding:40px"><svg viewBox="0 -1 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg><svg viewBox="0 -1 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg><svg viewBox="0 -1 16 16" width="32" height="32" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg><svg viewBox="0 -1 16 16" width="48" height="48" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg><svg viewBox="0 -1 16 16" width="64" height="64" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg><svg viewBox="0 -1 16 16" width="128" height="128" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><rect x="8" y="0" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="1" width="1" height="1" fill="#1f1d2b"></rect><rect x="8" y="1" width="2" height="1" fill="#a8ecd2"></rect><rect x="7" y="2" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="3" width="8" height="1" fill="#1f1d2b"></rect><rect x="3" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="4" y="4" width="8" height="1" fill="#ffd84d"></rect><rect x="12" y="4" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="5" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="5" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="6" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="6" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="7" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="7" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="7" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="4" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="5" y="8" width="6" height="1" fill="#ffd84d"></rect><rect x="11" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="12" y="8" width="2" height="1" fill="#ffd84d"></rect><rect x="14" y="8" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="4" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="7" y="9" width="2" height="1" fill="#1f1d2b"></rect><rect x="9" y="9" width="3" height="1" fill="#ffd84d"></rect><rect x="12" y="9" width="2" height="1" fill="#ffb8c9"></rect><rect x="14" y="9" width="1" height="1" fill="#1f1d2b"></rect><rect x="1" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="10" width="12" height="1" fill="#ffd84d"></rect><rect x="14" y="10" width="1" height="1" fill="#1f1d2b"></rect><rect x="2" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="11" width="10" height="1" fill="#ffd84d"></rect><rect x="13" y="11" width="1" height="1" fill="#1f1d2b"></rect><rect x="3" y="12" width="10" height="1" fill="#1f1d2b"></rect><rect x="4" y="13" width="2" height="1" fill="#1f1d2b"></rect><rect x="10" y="13" width="2" height="1" fill="#1f1d2b"></rect></svg></div>
 </section>
+<!-- ===== 움직임 (12-22 UX-13): 정본 1절 원칙 3 · 2절 시간 · 4·5절 부품별 "움직임"을 그대로 재생한다. 구현은 main.css --vn-* 토큰 ===== -->
+<style>
+:root{--ease:cubic-bezier(0.16,1,0.3,1);--dur-ui:.35s;--dur-draw:.42s;--dur-enter:1.2s}
+.motionbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px;padding:10px 14px;border:1.5px solid #1f1d2b;border-radius:14px;background:#fff;font-size:14px}
+.motionbar label{display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer}
+.motionbar input{width:18px;height:18px;accent-color:#1f1d2b}
+.cap{display:inline-block;margin-right:12px}
+.replay{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1.5px solid #1f1d2b;border-radius:999px;background:#ffd84d;font:inherit;font-size:13px;font-weight:700;color:#1f1d2b;cursor:pointer;vertical-align:middle;margin-bottom:10px}
+.replay:focus-visible,.motionbar input:focus-visible,.frame button:focus-visible,.frame a:focus-visible{outline:3px solid #1f1d2b;outline-offset:2px}
+.mhint{font-size:12px;color:#5f5b6e;margin-left:6px;vertical-align:middle}
+/* 여정 막대 핀 이동 (4.2) */
+.pin.mv{animation:mv-pin var(--dur-ui) var(--ease) both}
+@keyframes mv-pin{from{transform:translateY(var(--from,0))}to{transform:none}}
+/* 스텝퍼: 요청 점 이동 (4.8) + 코드 띠 쓸기 */
+#scr-Learn section[aria-label="작은 지도"]{position:relative}
+#scr-Learn .ly>span:first-child{display:inline-block;width:14px;text-align:center}
+.reqdot{position:absolute;left:0;top:0;width:12px;height:12px;border-radius:999px;background:#ff7a59;border: 1.5px solid #1f1d2b;transition:transform var(--dur-draw) var(--ease);pointer-events:none}
+.code .l.on.sweep{background:linear-gradient(rgba(255,216,77,.18),rgba(255,216,77,.18)) no-repeat left/0% 100%;animation:mv-sweep var(--dur-draw) var(--ease) forwards}
+@keyframes mv-sweep{to{background-size:100% 100%}}
+.code.strong .l.on{border-left-width:6px;background:rgba(255,216,77,.34)}
+.why-a{animation:mv-in var(--dur-ui) var(--ease) both}
+.ml.mvon{animation:mv-in var(--dur-ui) var(--ease) both}
+/* 서랍 들어옴 (4.3) */
+.drawer.mv{animation:mv-drawer var(--dur-ui) var(--ease) both}
+@keyframes mv-drawer{from{transform:translateX(16px);opacity:0}to{transform:none;opacity:1}}
+/* 화면 안 전환 (피드백·펼침) */
+.mvin{animation:mv-in var(--dur-ui) var(--ease) both}
+@keyframes mv-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* 대기 화면 지도가 자람 (2절, 들어올 때 한 번) */
+.grow{transform-origin:left center;animation:mv-grow var(--dur-enter) var(--ease) both}
+@keyframes mv-grow{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
+/* 축하 (5.6): 길잡이 점프 두 번 + 도트 별 6개 한 번 퍼짐, 1.2초, 반복 없음 */
+.cele{position:absolute;right:250px;top:50%;margin-top:-28px;width:56px;height:56px;pointer-events:none}
+.cele svg{width:56px;height:56px;animation:mv-jump var(--dur-enter) steps(6,end) both}
+@keyframes mv-jump{0%,50%,100%{transform:none}25%,75%{transform:translateY(-14px)}}
+.cele i{position:absolute;left:24px;top:24px;width:8px;height:8px;border:1.5px solid #1f1d2b;opacity:0;animation:mv-star var(--dur-enter) steps(6,end) both}
+@keyframes mv-star{0%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.dotpop{animation:mv-pop var(--dur-ui) var(--ease) both}
+@keyframes mv-pop{from{transform:scale(.4)}to{transform:none}}
+.celemsg{position:absolute;left:32px;bottom:-14px;animation:mv-in var(--dur-ui) var(--ease) .6s both}
+/* 동작 줄이기: 모두 끝 상태로 바로 (원칙 3, useReducedMotion) */
+body.rm *,body.rm *::before,body.rm *::after{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important}
+body.rm .cele i{display:none}
+</style>
+<script>
+(() => {
+  const $ = (r, s) => r.querySelector(s), $$ = (r, s) => [...r.querySelectorAll(s)];
+  const byText = (r, sel, re) => $$(r, sel).find(e => re.test(e.textContent.trim()));
+  const restart = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  const reduced = () => document.body.classList.contains('rm');
+
+  /* 맨 위: 동작 줄이기 스위치 (OS 설정·?motion=off를 따름) */
+  const top = $(document, 'header.top');
+  const bar = document.createElement('div');
+  bar.className = 'motionbar';
+  bar.innerHTML = '<b>움직임</b><span class="mut">화면이 보이면 한 번 재생돼요. 화면 제목 옆 "▶ 움직임 다시 보기"로 다시 봐요.</span><span class="sp" style="flex:1"></span><label><input type="checkbox" id="mv-rm"> 동작 줄이기 (모두 끝 상태로 바로)</label>';
+  top.appendChild(bar);
+  const rmBox = $(bar, '#mv-rm');
+  rmBox.checked = matchMedia('(prefers-reduced-motion: reduce)').matches || /motion=off/.test(location.search);
+  const syncRm = () => document.body.classList.toggle('rm', rmBox.checked);
+  rmBox.addEventListener('change', syncRm); syncRm();
+
+  /* 여정 막대 핀: 바로 앞 방에서 지금 방으로 이동 */
+  function pinMove(scr) {
+    const now = $(scr, '.jr .room.now'); if (!now) return;
+    const pin = $(now, '.pin'); if (!pin) return;
+    const rooms = $$(scr, '.jr .room'); const i = rooms.indexOf(now);
+    const prev = rooms[i - 1]; if (!prev) return;
+    pin.style.setProperty('--from', (prev.offsetTop - now.offsetTop) + 'px');
+    restart(pin, 'mv');
+  }
+
+  /* 배우기 스텝퍼 4단계 (4.8). 문구·줄은 시안 예시 데이터 */
+  const STEPS = [
+    { layer: '화면', file: 'views/StudyCreateView.vue', goal: '입력을 모아 요청 보내기', range: '18–21',
+      code: [[18,'<span class="k1">const</span> submit = <span class="k1">async</span> () => {',1],[19,'  <span class="k1">if</span> (!form.title) <span class="k1">return</span>',1],[20,'  <span class="k1">const</span> { data } = <span class="k1">await</span> api.post(<span class="k3">\'/api/studies\'</span>, form)',1],[21,'  router.push(<span class="k3">`/studies/${data}`</span>)',1],[22,'}',0]],
+      what: '제목·정원을 모아 POST /api/studies로 보내요.', q: '보내기 전에 제목을 왜 한 번 더 볼까요?', a: '빈 요청을 서버까지 보내지 않으려고요. 진짜 검사는 서버가 해요.' },
+    { layer: 'API', file: 'controller/StudyController.java', goal: '요청을 받아 검증하고 넘기기', range: '31–35',
+      code: [[31,'<span class="k2">@PostMapping</span>(<span class="k3">"/api/studies"</span>)',1],[32,'<span class="k1">public</span> ResponseEntity&lt;Long&gt; create(',1],[33,'    <span class="k2">@Valid @RequestBody</span> StudyCreateRequest req,',1],[34,'    <span class="k2">@AuthenticationPrincipal</span> Long userId) {',1],[35,'  <span class="k1">return</span> ResponseEntity.ok(studyService.create(req, userId));',1],[36,'}',0]],
+      what: '요청 body를 검증한 뒤 로그인한 사람 id와 함께 Service로 넘겨요.', q: 'Controller가 왜 직접 저장하지 않을까요?', a: '요청 받기와 업무 규칙을 나눠, 저장 묶음(트랜잭션)을 Service가 맡게 하려고요.' },
+    { layer: '서비스', file: 'service/StudyService.java', goal: '두 저장을 한 묶음으로', range: '57–61',
+      code: [[55,'<span class="k1">private final</span> StudyMapper studyMapper;',0],[56,'',0],[57,'<span class="k2">@Transactional</span>',1],[58,'<span class="k1">public</span> Long create(StudyCreateRequest req, Long ownerId) {',1],[59,'  Study study = Study.of(req.title(), req.capacity());',1],[60,'  studyMapper.insert(study);',1],[61,'  studyMapper.addMember(study.getId(), ownerId, <span class="k3">Role.OWNER</span>);',1],[62,'  <span class="k1">return</span> study.getId();',0],[63,'}',0]],
+      what: '스터디를 저장하고 만든 사람을 방장으로 넣어요.', q: '두 저장 중 하나만 성공하면 어떻게 될까요?', a: '두 저장 중 하나만 성공해 방장 없는 스터디가 생기지 않게 한 묶음으로 처리해요.' },
+    { layer: 'DB', file: 'resources/mapper/StudyMapper.xml', goal: 'SQL로 행을 넣고 새 id 받기', range: '8–11',
+      code: [[8,'&lt;<span class="k1">insert</span> id=<span class="k3">"insert"</span> useGeneratedKeys=<span class="k3">"true"</span> keyProperty=<span class="k3">"id"</span>&gt;',1],[9,'  INSERT INTO studies (title, capacity)',1],[10,'  VALUES (#{title}, #{capacity})',1],[11,'&lt;/<span class="k1">insert</span>&gt;',1],[12,'',0],[13,'&lt;<span class="k1">insert</span> id=<span class="k3">"addMember"</span>&gt; … &lt;/<span class="k1">insert</span>&gt;',0]],
+      what: 'studies에 한 행을 넣고 새 id를 study 객체에 채워요.', q: '새 id를 왜 바로 객체에 채울까요?', a: '바로 다음 줄 addMember가 그 id로 방장을 넣어야 해서요.' }
+  ];
+
+  function stepper(scr, mobile) {
+    let cur = 2; const opened = new Set();
+    const code = $(scr, '.code');
+    const card = $$(scr, '.card.flat').find(c => /무엇/.test(c.textContent));
+    const counter = byText(scr, 'span,b', /^단계 \d \/ 4$/);
+    const dots = byText(scr, 'span', /^[●◉○]{4}$/);
+    const tag = byText(scr, '.tag.y', /^단계 \d$/);
+    const goal = tag && tag.nextElementSibling;
+    const fileEl = mobile ? byText(scr, '.mono', /\.(java|vue|xml)$/) : goal && goal.nextElementSibling;
+    const layers = mobile ? $$(scr, '.ml') : $$(scr, '.ly');
+    const next = byText(scr, 'a', /^(다음 단계 →|확인 문제 풀기 →)$/);
+    const prev = byText(scr, 'a', /^이전$/);
+    let dot = null;
+    if (!mobile) { dot = document.createElement('i'); dot.className = 'reqdot'; dot.setAttribute('aria-hidden', 'true'); layers[0].parentElement.appendChild(dot); }
+
+    function render(animate) {
+      const s = STEPS[cur];
+      counter.textContent = `단계 ${cur + 1} / 4`;
+      if (dots) dots.textContent = STEPS.map((_, i) => i < cur ? '●' : i === cur ? '◉' : '○').join('');
+      tag.textContent = `단계 ${cur + 1}`; goal.textContent = s.goal;
+      if (fileEl) fileEl.textContent = mobile ? s.file.split('/').pop() : s.file;
+      // 작은 지도
+      layers.forEach((ly, i) => {
+        if (mobile) { ly.classList.toggle('on', i === cur); if (i === cur && animate) restart(ly, 'mvon'); return; }
+        ly.className = 'ly' + (i < cur ? ' past' : i === cur ? ' on' : '');
+        const sym = ly.firstElementChild;
+        sym.textContent = i < cur ? '✓' : i === cur ? '' : '○';
+        sym.style.color = '';
+        ly.lastChild.textContent = `${STEPS[i].layer} · ${ly.lastChild.textContent.split(' · ')[1]}`;
+      });
+      if (dot) {
+        const ly = layers[cur], sym = ly.firstElementChild;
+        const y = ly.offsetTop + ly.offsetHeight / 2 - 6, x = ly.offsetLeft + sym.offsetLeft + 1;
+        dot.style.transform = `translate(${x}px, ${y}px)`;
+      }
+      // 코드
+      code.innerHTML = s.code.map(([n, t, on]) => `<div class="l${on ? ' on' : ''}"${mobile ? ' style="padding: 0 10px; gap: 8px"' : ''}><i>${n}</i><span>${t}</span></div>`).join('');
+      if (animate) $$(code, '.l.on').forEach((l, i) => { l.style.animationDelay = (i * 40) + 'ms'; l.classList.add('sweep'); });
+      // 설명: 무엇(코드 사실) + 왜?(질문 먼저 → 펼치면 AI 설명)
+      const open = opened.has(cur);
+      const fs = mobile ? '' : 'display: flex; align-items: center; gap: 8px; font-size: 16px;';
+      card.innerHTML =
+        `<div style="${fs}"><b>무엇</b> <span>${s.what}</span> <a class="mono lnk" href="#" data-hl aria-label="${s.range.replace('–', '~')}번 줄 강조">:${s.range}</a> <span class="fact">■${mobile ? '' : ' 코드에서 확인'}</span></div>` +
+        `<div style="${mobile ? 'display: flex; flex-direction: column; gap: 6px;' : fs} border-left: 2px dashed #c9c2b3; padding-left: 10px">` +
+          (open ? `<span class="why-a"><b>왜?</b> ${s.a} <span class="ai">□ AI${mobile ? '' : ' 설명'}</span></span>`
+                : `<span><b>왜?</b> ${mobile ? '' : '먼저 생각해 봐요: '}${s.q}</span>${mobile ? '' : '<span class="sp"></span>'}<button class="btn sm" aria-expanded="false"${mobile ? ' style="align-self: flex-start"' : ''}>생각했어요 · 설명 보기</button>`) +
+        `</div>`;
+      const btn = $(card, 'button'); if (btn) btn.onclick = () => { opened.add(cur); render(false); $(card, '.why-a') && $(card, '.why-a').focus?.(); };
+      const hl = $(card, '[data-hl]');
+      const on = () => code.classList.add('strong'), off = () => code.classList.remove('strong');
+      hl.onmouseenter = on; hl.onfocus = on; hl.onmouseleave = off; hl.onblur = off; hl.onclick = e => e.preventDefault();
+      // 이동 버튼: 마지막 단계는 "확인 문제 풀기"
+      next.textContent = cur === 3 ? '확인 문제 풀기 →' : '다음 단계 →';
+      next.setAttribute('href', cur === 3 ? '#scr-QuizFeedback' : '#');
+    }
+    next.addEventListener('click', e => { if (cur < 3) { e.preventDefault(); cur++; render(true); } });
+    prev.addEventListener('click', e => { e.preventDefault(); if (cur > 0) { cur--; render(true); } });
+    if (!mobile) document.addEventListener('keydown', e => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      const r = scr.getBoundingClientRect(); if (r.top > innerHeight / 2 || r.bottom < innerHeight / 2) return;
+      e.preventDefault(); if (e.key === 'ArrowRight' && cur < 3) cur++; else if (e.key === 'ArrowLeft' && cur > 0) cur--; else return; render(true);
+    });
+    render(false);
+    return () => { const from = cur; if (!mobile && from > 0) { cur = from - 1; render(false); requestAnimationFrame(() => requestAnimationFrame(() => { cur = from; render(true); })); } else render(true); };
+  }
+
+  /* 화면별 재생 함수 */
+  const PLAY = {};
+  const scr = id => document.getElementById(id);
+
+  PLAY['scr-Main'] = s => pinMove(s);
+  PLAY['scr-Map'] = s => pinMove(s);
+  PLAY['scr-Talk'] = s => pinMove(s);
+  PLAY['scr-LearnPath'] = s => pinMove(s);
+
+  PLAY['scr-Wait'] = s => {
+    const map = $(s, 'section[aria-label="자라는 지도"]'); if (!map) return;
+    const bars = $$(map, 'i');
+    bars.forEach((b, i) => { b.style.animationDelay = (i * (1.2 / bars.length) * 0.6) + 's'; restart(b, 'grow'); });
+  };
+
+  const learnReplay = stepper(scr('scr-Learn'), false);
+  PLAY['scr-Learn'] = s => { pinMove(s); learnReplay(); };
+  const mLearnReplay = stepper(scr('scr-MobileLearn'), true);
+  PLAY['scr-MobileLearn'] = () => mLearnReplay();
+
+  // ⑤ 서랍: 들어옴 + 힌트 사다리
+  (() => {
+    const s = scr('scr-Drawer'); const dr = $(s, '.drawer');
+    PLAY['scr-Drawer'] = () => restart(dr, 'mv');
+    const more = byText(s, 'a', /^힌트 더$/), ans = byText(s, 'a', /^답 바로 보기$/);
+    const lad = more.parentElement, tag = $(lad, '.tag');
+    more.addEventListener('click', e => {
+      e.preventDefault();
+      const h = document.createElement('span'); h.className = 'mut mvin';
+      h.textContent = '힌트 2: insert와 addMember를 둘 다 부르는 메서드 위에 붙은 어노테이션을 보세요 (:57).';
+      lad.before(h); tag.textContent = '힌트 2 / 2'; more.remove();
+    });
+    ans.addEventListener('click', e => {
+      e.preventDefault();
+      const a = document.createElement('div'); a.className = 'fb mvin';
+      a.style.cssText = 'border: 1.5px solid #1f1d2b;border-radius:14px;padding:10px 12px;background:#a8ecd2;font-size:14px';
+      a.innerHTML = '<b>정답: 서비스 메서드에 @Transactional</b><br>insert·addMember가 한 묶음이 돼요. 복습에 넣어 뒀어요 · 벌점 없음';
+      lad.replaceWith(a);
+    }, { once: true });
+  })();
+
+  // ⑥ 말하기: 지표 접기·펼치기
+  (() => {
+    const s = scr('scr-Talk'); const b = byText(s, 'button', /^말하기 지표 3개 보기/); if (!b) return;
+    let box = null;
+    b.addEventListener('click', () => {
+      const open = b.getAttribute('aria-expanded') === 'true';
+      b.setAttribute('aria-expanded', String(!open)); b.textContent = b.textContent.replace(open ? '▾' : '▸', open ? '▸' : '▾');
+      if (open) { box.remove(); return; }
+      box = document.createElement('div'); box.className = 'mono mvin';
+      box.style.cssText = 'display:flex;gap:14px;flex-wrap:wrap;font-size:13px';
+      box.innerHTML = '<span>말 속도 310음절/분</span><span>3초 침묵 2번</span><span>군말 5번</span>';
+      b.after(box);
+    });
+    PLAY['scr-Talk'] = t => { pinMove(t); const n = byText(t, 'b', /^다음 답에서 하나만$/); n && restart(n.parentElement, 'mvin'); };
+  })();
+
+  // ⑨ 대시보드: 흐름 완료 축하
+  PLAY['scr-Dashboard'] = s => {
+    const card = $(s, 'section[aria-label="주 지표"]'); card.style.position = 'relative';
+    $$(card, '.cele,.celemsg').forEach(e => e.remove());
+    const dotsEl = $$(card, 'div[aria-hidden="true"] i'); if (dotsEl[1]) restart(dotsEl[1], 'dotpop');
+    const msg = document.createElement('span'); msg.className = 'tag m celemsg'; msg.textContent = '흐름 5개 중 2개를 설명할 수 있어요';
+    card.appendChild(msg);
+    if (reduced()) return;
+    const buddy = $(s, '[role="dialog"] svg'); if (!buddy) return;
+    const c = document.createElement('div'); c.className = 'cele'; c.setAttribute('aria-hidden', 'true');
+    c.appendChild(buddy.cloneNode(true));
+    const col = ['#ffd84d', '#a8ecd2', '#ffb8c9'];
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, st = document.createElement('i');
+      st.style.background = col[i % 3]; st.style.setProperty('--dx', Math.round(Math.cos(a) * 48) + 'px'); st.style.setProperty('--dy', Math.round(Math.sin(a) * 48) + 'px');
+      c.appendChild(st);
+    }
+    card.appendChild(c);
+  };
+
+  // ⑯ 확인 문제: 확신 고르기에 따라 피드백 첫 줄이 바뀜 + 피드백 들어옴
+  (() => {
+    const s = scr('scr-QuizFeedback'); const g = $(s, '[role="radiogroup"]'); if (!g) return;
+    const fb = g.nextElementSibling, head = $(fb, 'b'), sub = $(fb, '.lbl');
+    const pick = r => {
+      $$(g, '[role="radio"]').forEach(x => { const on = x === r; x.setAttribute('aria-checked', String(on)); x.classList.toggle('y', on); x.textContent = x.textContent.replace(/^✓ /, ''); if (on) x.textContent = '✓ ' + x.textContent; });
+      const sure = /확실/.test(r.textContent);
+      head.textContent = sure ? '확신했는데 달랐어요. 이런 문제가 가장 오래 기억돼요' : '아직이에요. 정답은 아직 안 보여 드려요';
+      sub.textContent = sure ? '정답은 아직 안 보여 드려요 · 복습 큐 맨 앞에 넣어 둘게요' : '한 번 더 생각해 봐요 · 틀려도 벌점 없어요';
+      restart(fb, 'mvin');
+    };
+    $$(g, '[role="radio"]').forEach(r => { r.tabIndex = 0; r.style.cursor = 'pointer'; r.addEventListener('click', () => pick(r)); r.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pick(r); } }); });
+    PLAY['scr-QuizFeedback'] = t => $$(t, '.fb').forEach((f, i) => { f.style.animationDelay = (i * 0.12) + 's'; restart(f, 'mvin'); });
+  })();
+
+  /* 모든 화면: 랜딩처럼 들어옴(펴짐) + 여정 길 점선 그리기, 화면별 움직임은 그 뒤에 */
+  function unfold(s) {
+    const parts = $$(s, '.main > *, .mscr > *, .drawer, .jr > *, .frame > .scr > div:not(.hdr):not(.body)');
+    parts.forEach((el, i) => { el.style.animationDelay = Math.min(i * 50, 500) + 'ms'; restart(el, 'uf'); });
+  }
+  $$(document, 'section.shot').forEach(sh => {
+    const own = PLAY[sh.id];
+    PLAY[sh.id] = x => { unfold(x); if (own) setTimeout(() => own(x), 250); };
+  });
+
+  /* 다시 보기 버튼 + 화면이 보이면 한 번 재생 */
+  const played = new Set();
+  Object.keys(PLAY).forEach(id => {
+    const s = scr(id); if (!s) return;
+    const cap = $(s, '.cap');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'replay';
+    b.textContent = '▶ 움직임 다시 보기'; b.setAttribute('aria-label', cap.textContent.trim() + ' 움직임 다시 보기');
+    b.addEventListener('click', () => PLAY[id](s));
+    cap.after(b);
+    if (id === 'scr-Learn' || id === 'scr-MobileLearn') { const h = document.createElement('span'); h.className = 'mhint'; h.textContent = '"다음 단계"·"이전"·← → 키로 1~4단계를 넘겨 보세요'; b.after(h); }
+  });
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting && !played.has(e.target.id)) { played.add(e.target.id); PLAY[e.target.id](e.target); }
+  }), { threshold: 0.45 });
+  Object.keys(PLAY).forEach(id => scr(id) && io.observe(scr(id)));
+})();
+</script>
 </body>
 </html>
