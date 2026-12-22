@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-23 04:48 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-16-retro-ui
+갱신: 2026-12-23 05:14 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-16-retro-ui
 
 ## 현재 기능
 
@@ -10,16 +10,18 @@
 - 바꾸기 전 상태 저장: 로컬 브랜치 `keep/UX-16-before-mockup-rebuild`
 
 ## 진행
-- ✅ 전 화면 이식, 용어 표(spec AC27), 사용자 화면 점검, 팀원의 12-23 시안 수정 적용, #618의 A 항목(TR-1·FR-1e·AU-1) 새 화면에 옮김
-- ✅ 시연 `demo.mjs --ci` 6장면 통과(시연 전용 DB, mock), 자동 시연 계획(plan.mjs) 4:00, 시연 테스트 47개 통과
-- ✅ eslint·build 통과. 남은 실패 184개는 route에 없는 옛 `AnalysisDetailView`·`MapRoom.teamOverlay`, 하네스 4개는 안 바꾼 레인 테스트
-- ⬜ 확인 못 한 것: 배포 사이트·실제 LLM, 375px·다크 전 화면, `verify.mjs fe`
+- ✅ 전 화면 이식·용어 표·사용자 화면 점검·팀원 시안 수정·#618 A 항목·시연 장면 계획(#618 댓글)
+- ✅ 옛 분석 화면·테스트 삭제, 빠졌던 기능을 "관리" 화면·접힌 칸으로 다시 연결, 375px 점검 반영
+- ✅ 다크 설정이어도 밝게 고정(`design.css` `html.dark`). 다크 전용 디자인은 없다
+- ✅ lint·build·화면 테스트 4210개, 시연 `--ci` 6장면, 자동 시연 4:00 (mock). 하네스 실패 4개는 안 바꾼 레인 테스트
+- ⚠️ 화면 테스트 상당수가 앱에서 더는 열리지 않는 옛 화면을 검사한다. 새 `design/screens/` 테스트는 거의 없다
+- ⬜ 확인 못 한 것: 배포 사이트·실제 LLM, `verify.mjs fe`
 
 ## 바로 다음 할 일
-1. ✅ 시연 장면 계획 확정, #618에 댓글로 올림 (12-23)
-2. 사용자 결정: 옛 분석 화면(`views/AnalysisDetailView.vue`·`views/analysis/rooms/`)과 테스트를 지울지 (안 지우면 CI 실패)
-3. 팀원과 상의 뒤 `git merge origin/develop` → PR (`Roadmap: UX-16`, @whans1996. 공통·A 파일: `scripts/lib/demo/`·`scripts/test/demo-human.test.mjs`·CODEOWNERS)
-4. PR #625(AS-1)가 머지되면 실행·배포 구성, DB 표 항목을 새 화면에 옮김
+1. 팀원과 상의: 다크 모드·테마 버튼(AC8, 보존 목록 B15)을 뺄지, 팀 지도 겹쳐 보기(`TeamMapOverlay`)를 되살릴지
+2. 상의 뒤 `git merge origin/develop` → PR (`Roadmap: UX-16`, @whans1996. 공통·A 파일: `scripts/lib/demo/`·`scripts/test/demo-human.test.mjs`·CODEOWNERS, 새 "관리" 주소 `router/routes/manage.js`)
+3. PR #625(AS-1)가 머지되면 실행·배포 구성, DB 표 항목을 새 화면에 옮김
+4. 화면 설계서 재촬영, 로드맵·WBS·간트, spec·결정로그 갱신
 
 ## 막힌 점 / 결정 필요
-- 위 2번
+- 위 1번

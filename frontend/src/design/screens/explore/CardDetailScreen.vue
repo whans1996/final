@@ -10,6 +10,11 @@ import { categoryLabel } from '@/utils/conceptCategories'
 import { availableLevels, initialLevel, levelContent } from '@/utils/conceptLevels'
 import { levelLabel } from '@/components/team/teamLabels'
 import MarkdownBody from '@/components/concept/MarkdownBody.vue'
+import ConceptAppearances from '@/components/concept/ConceptAppearances.vue'
+import ConceptCard from '@/components/concept/ConceptCard.vue'
+import ConceptDiagram from '@/components/concept/ConceptDiagram.vue'
+import ConceptFlowLine from '@/components/concept/ConceptFlowLine.vue'
+import ConceptNcsUnits from '@/components/concept/ConceptNcsUnits.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import ConceptNoteSection from '@/components/concept/ConceptNoteSection.vue'
 import ConceptReviews from '@/components/concept/ConceptReviews.vue'
@@ -69,6 +74,12 @@ async function load() {
 watch(id, load, { immediate: true })
 
 const needLogin = () => router.push({ path: '/login', query: { redirect: route.fullPath } })
+
+const referenceIsLink = computed(() => /^https?:\/\//i.test(card.value?.referenceUrl ?? ''))
+function writePost() {
+  if (!auth.user) return needLogin()
+  router.push({ path: '/community/write', query: { conceptId: id.value } })
+}
 
 async function toggleWish() {
   if (!auth.user) return needLogin()
@@ -223,6 +234,59 @@ const checkResult = computed(() => {
             </section>
           </div>
         </div>
+        <section class="w legacy">
+          <BaseDisclosure label="그림·관련 카드·출처">
+            <div class="flex flex-col gap-6">
+              <ConceptFlowLine
+                :key="`flow-${id}`"
+                :name="card.name"
+                :prerequisites="card.prerequisites ?? []"
+                :next-concepts="card.nextConcepts ?? []"
+              />
+              <div v-if="card.diagram" data-section="diagram">
+                <h3>그림으로 보기</h3>
+                <ConceptDiagram :source="card.diagram" :title="`${card.name} 그림`" />
+              </div>
+              <div v-if="card.appearances?.length" data-section="appearances">
+                <h3>내 코드에서 등장한 위치</h3>
+                <ConceptAppearances :items="card.appearances" />
+              </div>
+              <ConceptNcsUnits v-if="card.ncsUnits?.length" :units="card.ncsUnits" />
+              <div v-if="card.related?.length" data-section="related">
+                <h3>관련 카드</h3>
+                <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
+                  <li v-for="item in card.related" :key="item.id">
+                    <ConceptCard :concept="item" />
+                  </li>
+                </ul>
+              </div>
+              <div v-if="card.referenceUrl" data-section="reference">
+                <h3>출처</h3>
+                <a
+                  v-if="referenceIsLink"
+                  :href="card.referenceUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-sm [overflow-wrap:anywhere]"
+                  >{{ card.referenceUrl }}</a
+                >
+                <span v-else class="text-sm [overflow-wrap:anywhere]">{{ card.referenceUrl }}</span>
+                <p class="mt-2 mb-0 text-sm text-text-muted">
+                  카드가 참고한 문서 전체와 라이선스는
+                  <RouterLink to="/licenses">참고 문서와 라이선스</RouterLink>에 있어요.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="b self-start"
+                data-action="write-post"
+                @click="writePost"
+              >
+                이 카드로 글쓰기
+              </button>
+            </div>
+          </BaseDisclosure>
+        </section>
         <section v-if="auth.user" class="w legacy">
           <BaseDisclosure label="복습 날짜·내 메모·내 질문·직접 설명">
             <div class="flex flex-col gap-6">

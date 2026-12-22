@@ -1,6 +1,6 @@
 <script setup>
 // 시안(12-23)의 공통 틀: 머리말(로고·찾기·알림·내 메뉴) + 84px 왼쪽 메뉴(휴대폰은 아래) + 본문.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchNotifications } from '@/api/notifications'
 import { useAuthStore } from '@/stores/auth'
@@ -117,9 +117,20 @@ async function readAll() {
 function onKey(event) {
   if (event.key === 'Escape') open.value = ''
 }
+// 좁은 화면에서 지금 탭이 잘려 있지 않게 가운데로 민다
+const tabNav = ref(null)
+function showCurrentTab() {
+  const nav = tabNav.value
+  const current = nav?.querySelector('[aria-current=page]')
+  if (!current) return
+  nav.scrollLeft = current.offsetLeft - nav.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2
+}
 useHotkeys({ 'Mod+k': () => (open.value = open.value === 'find' ? '' : 'find') })
 onMounted(() => {
   window.addEventListener('keydown', onKey)
+  nextTick(showCurrentTab)
+  // 글꼴이 늦게 오면 탭 폭이 달라진다
+  document.fonts?.ready.then(showCurrentTab)
   if (auth.isLoggedIn) notifications.refreshCount().catch(() => {})
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
@@ -184,6 +195,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       </RouterLink>
       <nav
         v-if="tabs.length"
+        ref="tabNav"
         aria-label="보기"
         style="
           display: flex;

@@ -335,21 +335,21 @@
   font-weight: 900;
   letter-spacing: -0.05em;
 }
-.wc section:has(> ul),
-.wc section:has(> ol) {
+.wc section:has(> ul):where(:not(.legacy, .legacy *)),
+.wc section:has(> ol):where(:not(.legacy, .legacy *)) {
   display: flex;
   flex-direction: column;
 }
-.wc section > ul:not(.c),
-.wc section > ol:not(.c) {
+.wc section > ul:not(.c):where(:not(.legacy, .legacy *)),
+.wc section > ol:not(.c):where(:not(.legacy, .legacy *)) {
   display: flex;
   flex-direction: column;
 }
-.wc section > ul:not(.c) > li,
-.wc section > ol:not(.c) > li {
+.wc section > ul:not(.c) > li:where(:not(.legacy, .legacy *)),
+.wc section > ol:not(.c) > li:where(:not(.legacy, .legacy *)) {
   display: flex;
 }
-.wc pre {
+.wc pre:where(:not(.legacy *)) {
   font-family: 'JetBrains Mono', 'Noto Sans KR Variable', monospace;
   font-size: 15px;
   line-height: 1.9;
@@ -492,28 +492,11 @@
   .wc li.cols {
     row-gap: 6px;
   }
-  .wc .rth {
-    display: none;
-  }
-  .wc .rtr,
-  .wc .rt.nb .rtr {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px 12px;
-    padding: 16px 0;
-  }
-  .wc .rtp {
-    grid-row: 2;
-    grid-column: 1 / -1;
-  }
-  .wc .rts {
-    font-size: 13px;
-    padding: 0 4px;
-  }
   .wc .r > h2.g {
     flex: 1 1 190px;
   }
-  .wc section > ul:not(.c) > li,
-  .wc section > ol:not(.c) > li {
+  .wc section > ul:not(.c) > li:where(:not(.legacy, .legacy *)),
+  .wc section > ol:not(.c) > li:where(:not(.legacy, .legacy *)) {
     flex: none;
     max-height: none;
   }
@@ -739,8 +722,8 @@
 }
 
 /* 12-23 시안 두 번째 판: 제목 아래 간격, 목록, 흐름이 지나는 파일 표 */
-.wc h1 + p,
-.wc h2 + p {
+.wc h1 + p:where(:not(.legacy *)),
+.wc h2 + p:where(:not(.legacy *)) {
   margin-top: 8px;
 }
 .wc .c > h2 + p,
@@ -852,6 +835,27 @@
 }
 .wc .rtb {
   text-align: right;
+  white-space: nowrap;
+}
+/* 위 표 규칙보다 뒤에 있어야 이긴다 */
+@media (max-width: 759px) {
+  .wc .rth {
+    display: none;
+  }
+  .wc .rtr,
+  .wc .rt.nb .rtr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 12px;
+    padding: 16px 0;
+  }
+  .wc .rtp {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .wc .rts {
+    font-size: 13px;
+    padding: 0 4px;
+  }
 }
 
 /* 화면 크기 대응 */
@@ -998,4 +1002,50 @@
     visibility: hidden;
     flex: 1 1 0 !important;
   }
+}
+
+/* "관리" 화면: 안쪽 구역이 내용 폭만큼 늘어나 좁은 화면에서 잘리지 않게 한다 */
+.wc .legacy > section,
+.wc .legacy > div {
+  width: 100%;
+  min-width: 0;
+}
+
+/* 시안에 다크 색이 없다. OS나 저장 설정이 다크여도 밝게 보인다 (assets/main.css의 라이트 값과 같다) */
+html.dark {
+  color-scheme: light;
+  --vn-scene-code: #e4ecea;
+  --vn-scene-code-ink: #4c6470;
+  --vn-primary: #10262e;
+  --vn-primary-pressed: #061418;
+  --vn-primary-soft: #dfe8e7;
+  --vn-accent: #ff5c1a;
+  --vn-path-glow: #ffc9b0;
+  --vn-highlight: #ffd9c7;
+  --vn-on-highlight: #10262e;
+  --vn-highlight-line: #ffe9de;
+  --vn-bg: #edf2f1;
+  --vn-surface: #ffffff;
+  --vn-surface-raised: #ffffff;
+  --vn-text: #10262e;
+  --vn-text-muted: #4c6470;
+  --vn-border: #dbe5e4;
+  --vn-border-input: #8fa5ad;
+  --vn-code-bg: #e4ecea;
+  --vn-code-text: #10262e;
+  --vn-on-solid: #ffffff;
+  --vn-success: #1b7a50;
+  --vn-success-soft: #ddf3e8;
+  --vn-warning: #8a5300;
+  --vn-warning-soft: #ffebd9;
+  --vn-info: #1f46f0;
+  --vn-info-soft: #dce4ff;
+  --vn-danger: #c0335c;
+  --vn-danger-soft: #ffe3ea;
+  --vn-shadow-1: 0 0 0 0 transparent;
+  --vn-shadow-2: 0 18px 44px -14px rgb(16 38 46 / 0.38);
+  --vn-ink: #10262e;
+  --vn-shadow-sticker: 0 0 0 0 transparent;
+  --vn-way-soft: #ffd9c7;
+  --vn-why: #1f46f0;
 }

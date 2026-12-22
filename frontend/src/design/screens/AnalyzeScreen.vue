@@ -169,6 +169,22 @@
             </svg>
           </button>
           <p class="s">{{ d.leftText }}</p>
+          <p v-if="estimate" class="s mu" data-message="estimate">{{ estimate }}</p>
+          <details data-section="supported-stacks">
+            <summary style="cursor: pointer; font-weight: 700">분석할 수 있는 코드</summary>
+            <p class="s">구조와 실행 흐름까지 봐요</p>
+            <p v-for="stack in STRUCTURE_STACKS" :key="stack.name" class="s">
+              {{ stack.name }} <span class="mu">{{ stack.files.join(' ') }}</span>
+            </p>
+            <p class="s">
+              설명·요약만 해요 <span class="mu">{{ SUMMARY_ONLY.join(' ') }}</span>
+            </p>
+            <p class="s mu">{{ UNREAD_NOTE }}</p>
+            <p class="s mu">
+              ZIP {{ MAX_ZIP_MB }}MB 이하 · 주소는 {{ REPO_HOSTS.join('·') }} 공개 저장소.
+              {{ PRIVATE_REPO_NOTE }}
+            </p>
+          </details>
         </section>
       </form>
     </div>
@@ -180,13 +196,21 @@
 // ?projectId= 는 그 프로젝트의 새 버전, ?sourceUrl= 은 주소 채우기.
 import { computed, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { createAnalysis } from '@/api/analyses'
+import { createAnalysis, fetchAnalysisEstimate } from '@/api/analyses'
 import { errorDetails, errorMessage } from '@/api/http'
 import { fetchProject } from '@/api/projects'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { useAuthStore } from '@/stores/auth'
 import { LEVELS } from '@/utils/authValidation'
 import { isRepositoryUrl } from '@/utils/repositoryUrl'
+import {
+  MAX_ZIP_MB,
+  PRIVATE_REPO_NOTE,
+  REPO_HOSTS,
+  STRUCTURE_STACKS,
+  SUMMARY_ONLY,
+  UNREAD_NOTE,
+} from '@/utils/supportedStacks'
 import DcSelect from '../chrome/DcSelect.vue'
 import DcShell from '../chrome/DcShell.vue'
 import { L } from '../links'
@@ -220,6 +244,19 @@ const submitting = ref(false)
 const project = ref(null)
 
 aiUsage.refresh()
+
+// 예상 시간은 참고용이라 실패하면 보이지 않는다
+const estimate = ref('')
+async function loadEstimate() {
+  try {
+    const seconds = (await fetchAnalysisEstimate())?.typicalSeconds
+    if (seconds != null)
+      estimate.value = `보통 약 ${Math.max(1, Math.round(seconds / 60))}분 걸려요`
+  } catch {
+    estimate.value = ''
+  }
+}
+loadEstimate()
 
 const query = route.query
 if (query.source === 'ZIP') form.zip = true
