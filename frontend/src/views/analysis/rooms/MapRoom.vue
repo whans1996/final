@@ -174,7 +174,8 @@ const {
 
 <template>
   <div class="flex min-w-0 flex-col gap-3" data-section="map-room">
-    <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
+    <!-- data-coach: FR-1b AC22 이 방을 처음 열 때 한 번 뜨는 말풍선 자리 -->
+    <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted" data-coach="map-room">
       층·API·파일 사이의 연결은 코드에서 읽었어요 <FactBadge kind="code" /> 파일 설명 글은
       <FactBadge kind="ai" />
     </p>

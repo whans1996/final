@@ -77,7 +77,8 @@ class UserWithdrawalServiceTest {
                         myQuestionService,
                         selfExplanationService,
                         codeQuestionService,
-                        careerGoalService);
+                        careerGoalService,
+                        onboardingService);
         order.verify(userService).lockActiveMember(1L);
         order.verify(userService).markWithdrawn(1L);
         order.verify(authService).revokeAll(1L);
@@ -97,5 +98,7 @@ class UserWithdrawalServiceTest {
         order.verify(codeQuestionService).removeAllOf(1L);
         // UX-7 AC92: 취업 목표·채용 공고 본문도 지운다
         order.verify(careerGoalService).removeAllOf(1L);
+        // FR-1b AC26: 3질문·말풍선 기록도 지운다 (회원 행은 soft delete라 FK로 지워지지 않는다)
+        order.verify(onboardingService).removeAllOf(1L);
     }
 }

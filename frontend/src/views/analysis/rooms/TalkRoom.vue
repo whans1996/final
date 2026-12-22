@@ -23,7 +23,8 @@ function interviewTo(tab) {
 
 <template>
   <div class="flex min-w-0 flex-col gap-4" data-section="talk-room">
-    <header class="flex flex-col gap-1">
+    <!-- data-coach: FR-1b AC22 이 방을 처음 열 때 한 번 뜨는 말풍선 자리 -->
+    <header class="flex flex-col gap-1" data-coach="talk-room">
       <h2 class="m-0 text-lg">말하기</h2>
       <p class="m-0 text-sm text-text-muted">
         내 프로젝트를 내 말로 설명해 봐요. 답하면 코드 근거와 함께 피드백을 받아요.

@@ -27,10 +27,6 @@
         WHERE user_id = #{userId} AND welcome_done_at IS NULL
     </update>
 
-    <update id="clearWelcomeDone">
-        UPDATE user_onboarding SET welcome_done_at = NULL WHERE user_id = #{userId}
-    </update>
-
     <update id="updateHasProject">
         UPDATE user_onboarding SET has_project = #{hasProject} WHERE user_id = #{userId}
     </update>

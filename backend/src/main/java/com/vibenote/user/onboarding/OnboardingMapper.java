@@ -16,8 +16,6 @@ interface OnboardingMapper {
     /** 처음 마친 시각만 남긴다 (이미 있으면 그대로, AC19). */
     void markWelcomeDone(@Param("userId") long userId, @Param("now") LocalDateTime now);
 
-    void clearWelcomeDone(@Param("userId") long userId);
-
     void updateHasProject(@Param("userId") long userId, @Param("hasProject") boolean hasProject);
 
     void updateCoachSeen(@Param("userId") long userId, @Param("coachSeen") String coachSeenJson);

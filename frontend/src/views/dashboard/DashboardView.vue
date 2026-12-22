@@ -153,8 +153,6 @@ const myChallenges = computed(() => challenges.data.value?.items ?? [])
 // D-n은 서버가 쓰는 서울 날짜 기준이다 (F-25 AC16)
 const seoulToday = todayInSeoul()
 
-// UX-7 AC84·AC86: 시작 안내에서 목표를 저장하면 목표 직무 준비도를 다시 불러온다 (접힌 기록 더 보기 안이라 펼친 뒤에만 있다)
-const careerPanel = ref(null)
 // FR-1g 주 지표·연속 기록: 분석이 끝난 회원에게만 (새 회원은 0만 있는 칸을 그리지 않는다)
 const showProgress = computed(() => !!learning.data.value && !noAnalyses.value)
 const auth = useAuthStore()
@@ -165,7 +163,11 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-[960px] flex-col gap-4 py-8">
+  <section
+    class="mx-auto flex max-w-[960px] flex-col gap-4 py-8"
+    :data-coach-ready="learning.data.value ? '' : undefined"
+  >
+    <!-- FR-1b AC21 data-coach-ready: 학습 현황을 받아 말풍선 자리(분석 시작·첫 여정 칸)를 다 그렸다는 표시. CoachHost가 이 표시가 있을 때만 "자리 없는 핵심 key"를 넘긴다 -->
     <!-- UX-2: 다른 화면과 같은 위아래 여백(py-8). 없을 때 제목이 헤더에 붙어 보였다 -->
     <!-- UX-7 AC4: 분석이 있어도 새 분석을 바로 시작할 수 있게 (새 회원은 오늘의 길 주 버튼 하나) -->
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -184,8 +186,8 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
     <!-- UX-10: 아직 분석이 없는 첫 방문이면 할 수 있는 일을 한눈에 (기능 지도) -->
     <WayFeatureMap v-if="noAnalyses" title="처음이라면, 이 길을 따라가요" />
 
-    <!-- UX-7 AC84·AC85: 목표가 없는 첫 방문이면 시작 안내 3단계 (건너뛸 수 있다) -->
-    <StartGuideCard @done="careerPanel?.load()" />
+    <!-- FR-1b AC18·AC19: 3질문에 답하지 않았고 목표도 없으면 3질문(/welcome)으로 가는 시작 안내 (건너뛸 수 있다) -->
+    <StartGuideCard />
 
     <!-- FR-1g AC78~AC80 주 지표 -->
     <BaseCard v-if="showProgress" as="section" :class="PANEL" data-section="explainable-flows">
@@ -257,7 +259,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
 
         <!-- UX-7 AC83·AC86 목표 직무 준비도 (스스로 불러옴) -->
         <BaseCard as="section" :class="PANEL" data-section="career-readiness">
-          <CareerReadinessPanel ref="careerPanel" />
+          <CareerReadinessPanel />
         </BaseCard>
 
         <BaseCard as="section" :class="PANEL" data-section="learning">

@@ -72,17 +72,30 @@ class OnboardingControllerTest extends UserTestSupport {
                 .andExpect(jsonPath("$.coachSeen", contains("analyze-start")));
         putOnboarding(u, body("welcomeDone", true))
                 .andExpect(jsonPath("$.welcomeDoneAt").value("2026-12-01T09:00:00"));
+        // false는 마친 기록을 지우지 않는다 (다시 묻지 않는다)
+        putOnboarding(u, body("welcomeDone", false))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.welcomeDoneAt").value("2026-12-01T09:00:00"));
         org.assertj.core.api.Assertions.assertThat(first).isNotNull();
     }
 
     @Test
-    void FR1b_AC22_AC23_본_말풍선은_겹치지_않게_남고_빈_배열로_지운다() throws Exception {
+    void FR1b_AC22_AC23_본_말풍선은_겹치지_않게_더해지고_빈_배열로_지운다() throws Exception {
         long u = createUser("onb-coach@vibenote.dev", "onbcoach");
         putOnboarding(u, body("coachSeen", List.of("analyze-start", "map", "analyze-start")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.coachSeen", contains("analyze-start", "map")));
         getOnboarding(u).andExpect(jsonPath("$.coachSeen", contains("analyze-start", "map")));
+        // 다른 탭이 "그만 보기"(off)를 남긴 뒤, 그것을 모르는 탭이 방금 본 key만 보내도 off가 남는다 (reviewer)
+        putOnboarding(u, body("coachSeen", List.of("off")));
+        putOnboarding(u, body("coachSeen", List.of("map", "concept-cards")))
+                .andExpect(
+                        jsonPath(
+                                "$.coachSeen",
+                                contains("analyze-start", "map", "off", "concept-cards")));
         putOnboarding(u, body("coachSeen", List.of())).andExpect(jsonPath("$.coachSeen", empty()));
+        putOnboarding(u, body("coachSeen", List.of("map")))
+                .andExpect(jsonPath("$.coachSeen", contains("map")));
     }
 
     @Test
@@ -94,6 +107,12 @@ class OnboardingControllerTest extends UserTestSupport {
         List<String> many = new java.util.ArrayList<>();
         for (int i = 0; i < 101; i++) many.add("k" + i);
         putOnboarding(u, body("coachSeen", many)).andExpect(status().isBadRequest());
+        // 나눠 보내 더해도 100개를 넘지 못한다
+        putOnboarding(u, body("coachSeen", many.subList(0, 100))).andExpect(status().isOk());
+        putOnboarding(u, body("coachSeen", List.of("one-more")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON_400"));
+        getOnboarding(u).andExpect(jsonPath("$.coachSeen.length()").value(100));
     }
 
     @Test

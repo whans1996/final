@@ -281,7 +281,7 @@ describe('SignupView 물음길 모양 (NU-1h AC-H2)', () => {
   const fills = (wrapper) =>
     wrapper.findAll('[data-role="step-fill"]').map((f) => f.classes('scale-y-100'))
 
-  it('NU1h AC-H2 셸 없는 2단(bare)이고 칸이 초대 코드→이메일→비밀번호→닉네임→수준→동의 길 위에 놓인다', async () => {
+  it('NU1h AC-H2 셸 없는 2단(bare)이고 칸이 초대 코드→이메일→비밀번호→닉네임→동의 길 위에 놓인다', async () => {
     expect(routes.find((r) => r.name === 'signup').meta.layout).toBe('bare')
     const { wrapper } = await mountAt(SignupView, '/signup')
     await flushPromises()

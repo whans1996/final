@@ -3,10 +3,15 @@
 // 문구는 코드와 대조해 쓴다: 학습 길 4단계는 components/analysis/JourneyBar.vue(읽기 → 정리하기 → 풀어 보기 → 말해 보기),
 // 분석 요청은 /analyses/new(AnalysisRequestView), 다음 할 일은 대시보드 "이어서 하기" 카드(ContinueCard)와
 // 분석 결과 머리 바(ResultHeaderBar) 한 곳에 있다 (AX-1 AC43).
+import WayFeatureMap from '@/components/brand/WayFeatureMap.vue'
 import BackLink from '@/components/common/BackLink.vue'
 import MoreText from '@/components/common/MoreText.vue'
 import { JOURNEY_STEPS } from '@/utils/journeyNext'
 import { TAGLINE } from '@/utils/tagline'
+import { useAuthStore } from '@/stores/auth'
+
+// FR-1b (FR-1-ui 10절): 랜딩·첫 로그인 홈과 같은 기능 지도를 도움말에서도 다시 볼 수 있게 한다 (비회원은 샘플 체험으로)
+const auth = useAuthStore()
 
 // 단계 이름은 학습 길 막대와 같은 상수를 쓰고 여기서는 설명만 붙인다
 const STEP_BODY = {
@@ -49,6 +54,8 @@ const TEXT = 'm-0 text-base leading-relaxed'
           </p>
         </MoreText>
       </section>
+
+      <WayFeatureMap :guest="!auth.isLoggedIn" />
 
       <section aria-labelledby="start-path" :class="SECTION">
         <h2 id="start-path" class="m-0 text-xl">학습 길 4단계</h2>

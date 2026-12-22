@@ -46,12 +46,12 @@ public class OnboardingController {
     @Operation(
             summary = "내 첫 안내 기록 바꾸기",
             description =
-                    "보낸 필드만 바꾼다. welcomeDone=true는 처음 시각을 지킨다(다시 묻지 않음, AC19). coachSeen은 본 말풍선 key"
-                            + " 전체를 보내고, 빈 배열이면 \"도움말 다시 보기\"로 지운다 (AC23).")
+                    "보낸 필드만 바꾼다. welcomeDone=true는 처음 시각을 지킨다(다시 묻지 않음, AC19). coachSeen은 새로 본 말풍선"
+                            + " key를 이미 본 것에 더하고, 빈 배열이면 \"도움말 다시 보기\"로 모두 지운다 (AC23).")
     @ApiResponse(responseCode = "200", description = "저장 성공. 저장된 기록")
     @ApiResponse(
             responseCode = "400",
-            description = "검증 실패 (COMMON_400, details.coachSeen: key 형식·100개 넘음)",
+            description = "검증 실패 (COMMON_400, details.coachSeen: key 형식·100개 넘음. 더한 뒤 100개를 넘어도)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",

@@ -53,20 +53,25 @@ function unit(id = 9) {
   }
 }
 
-async function open(path = '/try', { loggedIn = false } = {}) {
-  samplesApi.fetchSamples.mockResolvedValue([{ analysisId: 3, title: 'todo-app' }])
-  samplesApi.fetchSampleQuiz.mockResolvedValue({ analysisId: 3, questions: [] })
-  analysesApi.fetchFlowUnits.mockResolvedValue({
-    ui: 'FLOW_UNITS',
-    status: 'DONE',
-    summary: { total: 2, explained: 0 },
-    units: [
-      { id: 8, stepCount: 0 },
-      { id: 9, stepCount: 2 },
-    ],
-  })
-  analysesApi.fetchFlowUnit.mockImplementation(async (_id, unitId) => unit(unitId))
-  analysesApi.fetchFileContent?.mockResolvedValue?.({ content: '' })
+async function open(
+  path = '/try',
+  { loggedIn = false, samples = [{ analysisId: 3, title: 'todo-app' }], keepMocks = false } = {},
+) {
+  if (!keepMocks) {
+    samplesApi.fetchSamples.mockResolvedValue(samples)
+    samplesApi.fetchSampleQuiz.mockResolvedValue({ analysisId: 3, questions: [] })
+    analysesApi.fetchFlowUnits.mockResolvedValue({
+      ui: 'FLOW_UNITS',
+      status: 'DONE',
+      summary: { total: 2, explained: 0 },
+      units: [
+        { id: 8, stepCount: 0 },
+        { id: 9, stepCount: 2 },
+      ],
+    })
+    analysesApi.fetchFlowUnit.mockImplementation(async (_id, unitId) => unit(unitId))
+    analysesApi.fetchAnalysisFile.mockResolvedValue({ content: '' })
+  }
   const r = await mountAt(TrialView, path, {
     beforeNavigate: () =>
       loggedIn &&
@@ -97,20 +102,42 @@ describe('TrialView (FR-1b AC15~AC17 샘플 흐름 체험)', () => {
   })
 
   it('AC15 샘플이 없으면 안내와 샘플 목록 링크를 보인다', async () => {
-    samplesApi.fetchSamples.mockResolvedValue([])
-    const r = await mountAt(TrialView, '/try')
-    samplesApi.fetchSamples.mockResolvedValue([])
+    const { wrapper } = await open('/try', { samples: [] })
+    expect(wrapper.find('[data-state="trial-empty"]').exists()).toBe(true)
+    expect(wrapper.find('[data-state="trial-empty"] a').attributes('href')).toBe('/samples')
+    expect(analysesApi.fetchFlowUnits).not.toHaveBeenCalled()
+  })
+
+  it('AC15 불러오지 못하면 문구와 다시 시도를 보이고, 다시 시도하면 불러온다', async () => {
+    const { wrapper } = await open('/try')
+    expect(wrapper.find('[data-state="trial-error"]').exists()).toBe(false)
+    analysesApi.fetchFlowUnit.mockRejectedValueOnce(new Error('x'))
+    const failed = await open('/try?analysis=3&unit=9', { keepMocks: true })
+    expect(failed.wrapper.find('[data-state="trial-error"]').exists()).toBe(true)
+    await failed.wrapper.find('[data-action="trial-retry"]').trigger('click')
     await flushPromises()
-    expect(
-      r.wrapper.find('[data-state="trial-empty"]').exists() ||
-        r.wrapper.find('[data-state="trial-error"]').exists(),
-    ).toBe(true)
+    expect(failed.wrapper.find('[data-stage-panel="read"]').exists()).toBe(true)
+  })
+
+  it('AC15 주소의 단원이 바뀌면 그 단원을 다시 불러오고, 단계만 바뀌면 다시 부르지 않는다', async () => {
+    const { wrapper, router } = await open('/try?analysis=3&unit=9')
+    expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(1)
+    await wrapper.find('[data-trial-stage="check"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.stage).toBe('check')
+    expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(1)
+    await router.push('/try?analysis=3&unit=8')
+    await flushPromises()
+    expect(analysesApi.fetchFlowUnit).toHaveBeenLastCalledWith(3, 8)
   })
 
   it('AC16 확인 단계는 샘플 퀴즈로 화면에서 채점한다', async () => {
     const { wrapper } = await open('/try?analysis=3&unit=9&stage=check')
     expect(wrapper.find('[data-stage-panel="check"]').exists()).toBe(true)
     expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(3)
+    // 비회원 방식(화면 채점, 서버에 제출하지 않음)으로 그린다
+    const quiz = wrapper.findComponent({ name: 'SampleQuiz' })
+    expect(quiz.props()).toMatchObject({ analysisId: 3, guest: true })
   })
 
   it('AC17 내 말로·결과 저장은 가입 화면으로 가고 가입 뒤 같은 체험 자리로 돌아오게 redirect를 단다', async () => {

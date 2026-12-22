@@ -65,3 +65,16 @@ export function coachText(key, el) {
   const text = el?.dataset?.coachText
   return text ? { title: el.dataset.coachTitle || '도움말', text } : null
 }
+
+/**
+ * 말풍선 자리로 포커스를 옮긴다. 링크·버튼이 아닌 자리(제목·구역)는 잠깐 포커스를 받을 수 있게 하고, 포커스가 떠나면 되돌린다
+ * (Tab 순서와 요소 속성을 남기지 않는다).
+ */
+export function focusSpot(el) {
+  if (!el?.isConnected || typeof el.focus !== 'function') return
+  if (el.tabIndex < 0 && !el.hasAttribute('tabindex')) {
+    el.setAttribute('tabindex', '-1')
+    el.addEventListener('blur', () => el.removeAttribute('tabindex'), { once: true })
+  }
+  el.focus({ preventScroll: true })
+}

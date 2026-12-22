@@ -1,11 +1,17 @@
 // FR-1b AC21~AC23 말풍선 도움말 상태. 본 기록은 BE(`/users/me/onboarding` coachSeen)에 두어 PC를 바꿔도 같다.
-// 한 앱에 하나만 있으면 되므로 모듈 상태로 둔다 (CoachHost·대시보드·메뉴가 함께 쓴다).
+// 한 앱에 하나만 있으면 되므로 모듈 상태로 둔다 (CoachHost·3질문·시작 안내·메뉴가 함께 쓴다).
+// 로그아웃하고 다른 회원으로 들어와도 화면을 새로 고치지 않으므로, 받은 기록이 누구 것인지 기억해 회원이 바뀌면 다시 받는다.
 import { computed, ref } from 'vue'
 import { fetchOnboarding, saveOnboarding } from '@/api/onboarding'
+import { useAuthStore } from '@/stores/auth'
 import { CORE_KEYS, OFF_KEY } from './coachMarks'
 
 const state = ref(null) // { welcomeDoneAt, hasProject, coachSeen } | null(아직 안 받음)
+const epoch = ref(0) // "도움말 다시 보기"를 누를 때마다 오른다 (같은 화면에서도 CoachHost가 다시 찾게)
 let loading = null
+let owner = null // state·loading이 누구 것인지 (회원 ID)
+// 저장을 보내 놓고 응답을 기다리는 key. 먼저 온 다른 저장의 응답이 이 key를 빼먹어도 본 것으로 남겨 둔다
+const pending = new Set()
 
 function seenSet() {
   return new Set(state.value?.coachSeen ?? [])
@@ -15,40 +21,77 @@ function seenSet() {
 export function resetCoachState() {
   state.value = null
   loading = null
+  owner = null
+  pending.clear()
 }
 
 export function useCoachMarks() {
-  /** 한 번만 받는다. 실패하면 말풍선을 띄우지 않는다 (null로 둔다) */
-  function load({ force = false } = {}) {
-    if (loading && !force) return loading
-    loading = fetchOnboarding()
+  const auth = useAuthStore()
+
+  /** 지금 회원 것이 아니면 버린다. 지금 회원 ID를 돌려준다 (비회원이면 null) */
+  function sync() {
+    const id = auth.user?.id ?? null
+    if (id !== owner) {
+      state.value = null
+      loading = null
+      owner = id
+      pending.clear()
+    }
+    return id
+  }
+
+  /** 한 번만 받는다. 실패하면 말풍선을 띄우지 않는다 (null로 둔다). 비회원은 부르지 않는다 */
+  function load() {
+    const id = sync()
+    if (id == null) return Promise.resolve(null)
+    if (loading) return loading
+    const mine = fetchOnboarding()
       .then((data) => {
+        // 받는 사이 회원이 바뀌었으면 앞 회원의 응답은 버린다
+        if (owner !== id) return null
         state.value = data
         return data
       })
       .catch(() => {
-        loading = null
+        if (loading === mine) loading = null
         return null
       })
-    return loading
+    loading = mine
+    return mine
   }
 
   async function save(patch) {
+    const id = sync()
     const data = await saveOnboarding(patch)
-    state.value = data
-    loading = Promise.resolve(data)
-    return data
+    if (owner !== id) return data
+    const merged = pending.size
+      ? { ...data, coachSeen: [...new Set([...(data.coachSeen ?? []), ...pending])] }
+      : data
+    state.value = merged
+    loading = Promise.resolve(merged)
+    return merged
   }
 
-  /** 본 것으로 남긴다. 저장이 실패해도 이번 화면에서는 다시 띄우지 않는다 */
+  /**
+   * 본 것으로 남긴다. 새로 본 key만 보내면 BE가 이미 본 것에 더한다 (다른 탭·PC가 남긴 "그만 보기"를 덮어쓰지 않는다).
+   * 저장이 실패해도 이번 화면에서는 다시 띄우지 않는다.
+   */
   async function markSeen(keys) {
-    const list = Array.isArray(keys) ? keys : [keys]
-    const next = [...new Set([...(state.value?.coachSeen ?? []), ...list])]
-    state.value = { ...(state.value ?? { welcomeDoneAt: null, hasProject: null }), coachSeen: next }
+    sync()
+    const seen = seenSet()
+    const fresh = [...new Set(Array.isArray(keys) ? keys : [keys])].filter((k) => k && !seen.has(k))
+    if (!fresh.length) return
+    state.value = {
+      ...(state.value ?? { welcomeDoneAt: null, hasProject: null }),
+      coachSeen: [...seen, ...fresh],
+    }
+    fresh.forEach((k) => pending.add(k))
     try {
-      await save({ coachSeen: next })
+      await save({ coachSeen: fresh })
     } catch {
       // 다음에 다시 보일 수 있지만 지금 흐름은 막지 않는다
+    } finally {
+      fresh.forEach((k) => pending.delete(k))
     }
   }
 
@@ -57,9 +100,15 @@ export function useCoachMarks() {
     return markSeen([...CORE_KEYS, OFF_KEY])
   }
 
-  /** "도움말 다시 보기" (AC23): 본 기록을 지우고 핵심 4개부터 다시 */
-  function restart() {
-    return save({ coachSeen: [] })
+  /**
+   * "도움말 다시 보기" (AC23): 본 기록을 지우고 핵심 4개부터 다시.
+   * 3질문 기록이 없는 예전 회원도 볼 수 있게 마친 것으로 함께 남긴다 (처음 시각은 BE가 지킨다).
+   */
+  async function restart() {
+    pending.clear()
+    const data = await save({ welcomeDone: true, coachSeen: [] })
+    epoch.value += 1
+    return data
   }
 
   const ready = computed(() => state.value != null)
@@ -68,5 +117,5 @@ export function useCoachMarks() {
   const coreDone = computed(() => CORE_KEYS.every((k) => seenSet().has(k)))
   const isSeen = (key) => seenSet().has(key)
 
-  return { state, ready, active, coreDone, isSeen, load, save, markSeen, stop, restart }
+  return { state, epoch, ready, active, coreDone, isSeen, load, save, markSeen, stop, restart }
 }

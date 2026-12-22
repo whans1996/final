@@ -2,18 +2,20 @@
 // FR-1b AC15~AC17 샘플 흐름 체험 (/try): 공개 샘플 분석의 흐름 단원 하나를 4단계로 따라간다. LLM 호출·저장 없음.
 // 읽기(흐름 단계) → 확인(샘플 퀴즈, 화면에서 채점) → 내 말로 → 면접. 내 말로·면접·"결과 저장"·"내 코드 넣기"는
 // 비회원이면 가입 화면으로 가고, 가입하면 같은 체험 자리(?analysis=&unit=&stage=)로 돌아온다 (redirect).
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FlowReadStep from '@/components/analysis/flow/FlowReadStep.vue'
 import SampleQuiz from '@/components/analysis/SampleQuiz.vue'
 import { fetchFlowUnit, fetchFlowUnits } from '@/api/analyses'
 import { fetchSamples } from '@/api/samples'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const latest = useLatestRequest()
 
 const STAGES = [
   { key: 'read', label: '읽기' },
@@ -32,30 +34,46 @@ const stage = computed(() =>
 
 const positive = (v) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null)
 
-onMounted(async () => {
+/** 주소의 분석·단원(없으면 첫 공개 샘플의 단계 있는 첫 단원)을 불러온다. 주소가 바뀌어 늦게 온 응답은 버린다 */
+async function load() {
+  const req = latest.begin()
+  state.value = 'loading'
   try {
     let id = positive(route.query.analysis)
     if (id == null) id = (await fetchSamples())[0]?.analysisId ?? null
-    if (id == null) {
-      state.value = 'empty'
-      return
-    }
-    let unitId = positive(route.query.unit)
-    if (unitId == null) {
+    if (!req.isCurrent()) return
+    let unitId = id == null ? null : positive(route.query.unit)
+    if (id != null && unitId == null) {
       const list = await fetchFlowUnits(id)
+      if (!req.isCurrent()) return
       unitId = list?.units?.find((u) => u.stepCount > 0)?.id ?? null
     }
     if (unitId == null) {
       state.value = 'empty'
       return
     }
+    const loaded = await fetchFlowUnit(id, unitId)
+    if (!req.isCurrent()) return
     analysisId.value = id
-    unit.value = await fetchFlowUnit(id, unitId)
-    state.value = 'ready'
+    unit.value = loaded
+    readIndex.value = 0
+    state.value = loaded?.steps?.length ? 'ready' : 'empty'
   } catch {
-    state.value = 'error'
+    if (req.isCurrent()) state.value = 'error'
   }
-})
+}
+// 주소의 분석·단원이 지금 보이는 것과 다를 때만 다시 부른다 (단계만 바뀌거나, 단계를 옮기며 주소에 지금 분석·단원을 적을 때는 그대로)
+watch(
+  [() => route.query.analysis, () => route.query.unit],
+  ([analysis, unitId]) => {
+    const same =
+      state.value === 'ready' &&
+      positive(analysis) === analysisId.value &&
+      positive(unitId) === unit.value?.id
+    if (!same) load()
+  },
+  { immediate: true },
+)
 
 /** 이 체험 자리 (가입 뒤 돌아올 곳) */
 function here(stageKey = stage.value) {
@@ -96,9 +114,14 @@ function goStage(key) {
       지금 따라갈 샘플 흐름이 없어요.
       <RouterLink :to="{ name: 'samples' }">샘플 분석 둘러보기</RouterLink>
     </p>
-    <p v-else-if="state === 'error'" class="m-0 text-danger" role="alert" data-state="trial-error">
-      샘플을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.
-    </p>
+    <div v-else-if="state === 'error'" class="flex flex-col items-start gap-2">
+      <p class="m-0 text-danger" role="alert" data-state="trial-error">
+        샘플을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.
+      </p>
+      <BaseButton variant="secondary" size="sm" data-action="trial-retry" @click="load">
+        다시 시도
+      </BaseButton>
+    </div>
 
     <template v-else>
       <nav aria-label="흐름 4단계">
