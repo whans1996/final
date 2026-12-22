@@ -5,6 +5,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { fetchAnalysisQuiz, reportQuizQuestion, submitQuizAttempt } from '@/api/quizzes'
 import { fetchAnalysisFile } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
+import { todayInSeoul } from '@/utils/seoulDate'
 import { dayLabel } from './review/dates'
 import DcShell from '../chrome/DcShell.vue'
 import { useToast } from '../chrome/useToast'
@@ -111,7 +112,7 @@ const options = computed(() =>
 const wrong = computed(() => (attempt.value?.results ?? []).filter((r) => !r.correct))
 const nextReview = computed(() => {
   const days = (attempt.value?.reviewAdded ?? []).map((r) => r.planDate).sort()
-  return days[0] ? `다음 복습: ${dayLabel(days[0])} · ${days.length}장` : ''
+  return days[0] ? `다음 복습: ${dayLabel(days[0], todayInSeoul())} · ${days.length}장` : ''
 })
 
 function start(list) {

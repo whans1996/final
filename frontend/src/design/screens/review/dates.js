@@ -11,6 +11,12 @@ export function shortDay(date) {
   return `${Number(m)}/${Number(d)}`
 }
 
+export function monthDay(date) {
+  if (!date) return ''
+  const [, m, d] = date.slice(0, 10).split('-')
+  return `${Number(m)}월 ${Number(d)}일`
+}
+
 export function daysBetween(from, to) {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000)
 }
