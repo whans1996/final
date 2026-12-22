@@ -10,12 +10,14 @@ import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.expr.AnnotationExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.MethodCallExpr;
+import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.expr.StringLiteralExpr;
 import com.github.javaparser.ast.expr.TextBlockLiteralExpr;
 import com.github.javaparser.ast.expr.ThisExpr;
 import com.github.javaparser.ast.nodeTypes.NodeWithAnnotations;
 import com.github.javaparser.ast.stmt.AssertStmt;
+import com.github.javaparser.ast.stmt.ExpressionStmt;
 import com.github.javaparser.ast.stmt.ThrowStmt;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -117,6 +119,25 @@ final class PracticeCodeScan {
             Pattern.compile("expect\\s{0,5}\\.\\s{0,5}(?:hasAssertions|assertions)\\s{0,5}\\(");
     private static final Set<String> AFTER_ANNOTATIONS =
             Set.of("AfterEach", "AfterAll", "After", "AfterClass");
+
+    /** 다른 파일에서 가져온 이름과 그 경로. 패키지에서 가져온 것은 {@link #OWN_PATH}로 뺀다. */
+    private static final Pattern JS_IMPORT =
+            Pattern.compile(
+                    "(?<![\\w$.])(?:import\\s([^'\"`;()]{1,500}?)\\sfrom\\s{0,20}|(?:const|let|var)\\s([^'\"`;()=]{1,500})=\\s{0,20}(?:await\\s{1,20})?(?:require|import)\\s{0,5}\\(\\s{0,20})['\"]([^'\"\\n"
+                        + "]{1,300})['\"]");
+
+    private static final Pattern OWN_PATH = Pattern.compile("^(?:[./~#]|@/|src/)");
+    private static final Pattern TEST_HELPER_PATH =
+            Pattern.compile("(?i)test|spec|helper|support|fixture|assert|matcher");
+
+    /** {@code a as b}·{@code a: b}의 앞 이름 (이 파일에서 쓰는 이름은 뒤쪽이다). */
+    private static final Pattern JS_RENAMED = Pattern.compile("[\\w$*]{1,200}(?:\\s+as\\s|\\s*:)");
+
+    private static final Pattern NOTHING = Pattern.compile("(?!)");
+
+    /** 결과를 넘겨도 확인이 아닌 흔한 정적 호출. */
+    private static final Set<String> SETUP_CLASSES =
+            Set.of("Thread", "System", "Mockito", "MockitoAnnotations", "Files", "Collections");
 
     /** 화살표 함수의 식 하나를 이보다 길게 읽지 않는다. */
     private static final int MAX_JS_EXPRESSION = 2_000;
@@ -477,6 +498,9 @@ final class PracticeCodeScan {
                 return true;
             }
             if (!onSelf(call)) {
+                if (handsResultToOtherClass(call)) {
+                    return true;
+                }
                 continue;
             }
             if (local.contains(name)) {
@@ -486,6 +510,18 @@ final class PracticeCodeScan {
             }
         }
         return false;
+    }
+
+    /** {@code Results.three(calc.add(1, 2));}처럼 돌려받는 값 없이 다른 클래스에 값을 넘긴다: 그 안에서 확인할 수 있다. */
+    private static boolean handsResultToOtherClass(MethodCallExpr call) {
+        return !call.getArguments().isEmpty()
+                && call.getParentNode().filter(ExpressionStmt.class::isInstance).isPresent()
+                && call.getScope()
+                        .filter(NameExpr.class::isInstance)
+                        .map(scope -> ((NameExpr) scope).getNameAsString())
+                        .filter(name -> Character.isUpperCase(name.charAt(0)))
+                        .filter(name -> !SETUP_CLASSES.contains(name))
+                        .isPresent();
     }
 
     private static boolean isPlainTest(MethodDeclaration m) {
@@ -531,16 +567,27 @@ final class PracticeCodeScan {
             from = end;
         }
         outside.append(code, from, code.length());
-        Set<String> helpers = jsCheckingHelpers(outside.toString());
+        String shared = outside.toString();
+        Set<String> imported = new HashSet<>();
+        Set<String> fromHelperFiles = new HashSet<>();
+        collectImports(content, code, imported, fromHelperFiles);
+        Set<String> helpers = jsReaching(shared, JS_CHECK, fromHelperFiles);
+        // 가져온 것을 (이어서라도) 쓰는 이름. 하나뿐이면 시험 대상이고, 둘부터는 하나가 확인하는 도우미일 수 있다
+        Set<String> outsideNames = jsReaching(shared, NOTHING, imported);
+        Set<String> maybeChecking = new HashSet<>(helpers);
+        maybeChecking.addAll(outsideNames);
         int[] covered = new int[code.length() + 1];
-        coverByHooks(code, JS_AFTER_HOOK, JS_CHECK, helpers, covered);
+        coverByHooks(code, JS_AFTER_HOOK, JS_CHECK, maybeChecking, covered);
         coverByHooks(code, JS_BEFORE_HOOK, JS_ASSERTION_COUNT, Set.of(), covered);
         Arrays.parallelPrefix(covered, Integer::sum);
         LineIndex index = new LineIndex(code);
         Set<Integer> lines = new TreeSet<>();
         for (int[] t : tests) {
             String body = code.substring(t[0], t[1]);
-            if (covered[t[0]] == 0 && !JS_CHECK.matcher(body).find() && !names(body, helpers)) {
+            if (covered[t[0]] == 0
+                    && !JS_CHECK.matcher(body).find()
+                    && !names(body, helpers, 1)
+                    && !names(body, outsideNames, 2)) {
                 lines.add(index.lineAt(t[0]));
             }
         }
@@ -561,7 +608,7 @@ final class PracticeCodeScan {
         while (m.find(from)) {
             int end = close[m.end() - 1];
             String body = code.substring(m.end(), end < 0 ? code.length() : end);
-            boolean checks = check.matcher(body).find() || names(body, helpers);
+            boolean checks = check.matcher(body).find() || names(body, helpers, 1);
             for (; at < m.start(); at++) {
                 if (code.charAt(at) == '{' && close[at] >= 0) {
                     braces.push(at);
@@ -581,29 +628,52 @@ final class PracticeCodeScan {
         }
     }
 
-    private static boolean names(String body, Set<String> helpers) {
-        if (helpers.isEmpty()) {
+    /** {@code body}가 {@code wanted}의 이름을 서로 다른 것으로 {@code atLeast}개 이상 쓰는가. */
+    private static boolean names(String body, Set<String> wanted, int atLeast) {
+        if (wanted.size() < atLeast) {
             return false;
         }
+        Set<String> seen = new HashSet<>();
         Matcher name = JS_NAME.matcher(body);
         while (name.find()) {
-            if (helpers.contains(name.group())) {
+            if (wanted.contains(name.group()) && seen.add(name.group()) && seen.size() >= atLeast) {
                 return true;
             }
         }
         return false;
     }
 
+    /** 이 프로젝트의 다른 파일에서 가져온 이름. {@code code}는 주석과 문자열을 지운 같은 길이의 코드다. */
+    private static void collectImports(
+            String content, String code, Set<String> imported, Set<String> fromHelperFiles) {
+        Matcher m = JS_IMPORT.matcher(content);
+        while (m.find()) {
+            if (code.charAt(m.start()) != content.charAt(m.start())
+                    || !OWN_PATH.matcher(m.group(3)).find()) {
+                continue;
+            }
+            String clause = m.group(1) != null ? m.group(1) : m.group(2);
+            Matcher name = JS_NAME.matcher(JS_RENAMED.matcher(clause).replaceAll(" "));
+            while (name.find()) {
+                imported.add(name.group());
+                if (TEST_HELPER_PATH.matcher(m.group(3)).find()) {
+                    fromHelperFiles.add(name.group());
+                }
+            }
+        }
+    }
+
     /**
-     * 테스트 밖 함수 가운데 확인하는 것의 이름: 본문에서 확인하거나, 확인하는 함수를 부르거나 넘긴다. 이름이 같은 함수는 하나로 보고, 끝을 알 수 없는 함수는
-     * 확인한다고 본다 (잘못 짚지 않으려고).
+     * {@code seeds}와, 테스트 밖 함수 가운데 {@code wanted}에 이르는 것의 이름: 본문에 {@code wanted}가 있거나, 그런 함수나
+     * {@code seeds}를 부르거나 넘긴다. 이름이 같은 함수는 하나로 보고, 끝을 알 수 없는 함수는 이른다고 본다 (잘못 짚지 않으려고).
      */
-    private static Set<String> jsCheckingHelpers(String code) {
-        Matcher check = JS_CHECK.matcher(code);
-        if (!check.find()) {
+    private static Set<String> jsReaching(String code, Pattern wanted, Set<String> seeds) {
+        Matcher check = wanted.matcher(code);
+        boolean hasCheck = check.find();
+        if (!hasCheck && seeds.isEmpty()) {
             return Set.of();
         }
-        Set<String> checking = new HashSet<>();
+        Set<String> checking = new HashSet<>(seeds);
         List<JsFunction> functions = new ArrayList<>();
         int[] close = closings(code);
         Matcher f = JS_LOCAL_FUNCTION.matcher(code);
@@ -624,7 +694,6 @@ final class PracticeCodeScan {
         Map<String, Set<String>> usedBy = new HashMap<>();
         Deque<JsFunction> open = new ArrayDeque<>();
         int next = 0;
-        boolean hasCheck = true;
         Matcher name = JS_NAME.matcher(code);
         boolean hasName = name.find();
         while (hasCheck || hasName) {

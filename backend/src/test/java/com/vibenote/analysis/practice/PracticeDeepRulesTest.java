@@ -330,6 +330,55 @@ class PracticeDeepRulesTest {
     }
 
     @Test
+    void AS1_AC3_다른_파일에서_가져온_JS_도우미가_확인할_수_있으면_잡지_않는다() {
+        String js =
+                """
+                import { mount } from '@vue/test-utils'
+                import { add, sub as minus } from '../add'
+                import { validateResult } from '../shared/rules'
+                import * as kit from './testHelpers'
+                const { must } = require('../shared/must')
+                const viaLocal = (n) => { validateResult(n) }
+                const load = () => add(1, 2)
+                it('도우미', () => { validateResult(add(1, 2)) })
+                it('나눠 부름', () => { const r = minus(3, 1); must(r) })
+                it('도우미 파일', () => { kit.done(store.value) })
+                it('같은 파일을 거침', () => { viaLocal(add(1, 2)) })
+                it('대상만', () => { add(1, 2) })
+                it('대상만 거침', () => { load() })
+                it('화면만', () => { mount(minus) })
+                it('모르는 전역', () => { page.goto('/') })
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/__tests__/a.spec.js", js))
+                .containsExactly(12, 13, 14, 15);
+    }
+
+    @Test
+    void AS1_AC3_끝난_뒤_훅이_가져온_것을_부르면_JS_테스트를_잡지_않는다() {
+        String js =
+                """
+                import { validateResult } from '../shared/rules'
+                afterEach(() => { validateResult(result) })
+                it('더한다', () => { result = calc.add(1, 2) })
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/__tests__/a.spec.js", js)).isEmpty();
+    }
+
+    @Test
+    void AS1_AC3_다른_클래스의_정적_도우미에_결과를_넘기면_JUnit_테스트를_잡지_않는다() {
+        String java =
+                """
+                class SumTest {
+                    @Test void 도우미() { Results.three(calc.add(1, 2)); }
+                    @Test void 기다리기만() { calc.add(1, 2); Thread.sleep(10); }
+                    @Test void 부르기만() { int n = Calculator.add(1, 2); }
+                }
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/test/java/SumTest.java", java))
+                .containsExactly(3, 4);
+    }
+
+    @Test
     void AS1_AC3_끝난_뒤_훅이_확인하면_그_범위의_JS_테스트는_잡지_않는다() {
         String js =
                 """
@@ -513,7 +562,10 @@ class PracticeDeepRulesTest {
                                 17,
                                 "h.spec.js",
                                 fill("", "afterEach(() => {expect(1)})\nit('a',b)\n")),
-                        new Source(18, "i.spec.js", fill("", "{afterEach(expect);")));
+                        new Source(18, "i.spec.js", fill("", "{afterEach(expect);")),
+                        new Source(19, "j.spec.js", fill("", "import a ")),
+                        new Source(20, "k.spec.js", fill("", "import a from './a'\n")),
+                        new Source(21, "l.spec.js", fill("", "const a = ")));
         for (Source source : hostile) {
             assertTimeoutPreemptively(
                     Duration.ofSeconds(15), () -> PracticeRules.scan(source), source.path());
