@@ -990,3 +990,11 @@
     font-size: 27px;
   }
 }
+
+/* 랜딩: 아주 좁으면 영문 이름을 숨긴다 */
+@media (max-width: 479px) {
+  .wc .wy {
+    visibility: hidden;
+    flex: 1 1 0 !important;
+  }
+}

@@ -38,7 +38,15 @@
         ><span>왜이코드</span
         ><span
           lang="en"
-          style="flex: 1; min-width: 0; overflow: hidden; font-weight: 500; color: #4c6470"
+          class="wy"
+          style="
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            font-weight: 500;
+            color: #4c6470;
+          "
           >WayCode</span
         ><RouterLink
           :to="L['Login']"
@@ -85,7 +93,7 @@
             class="draw"
             pathLength="1"
             :d="d.mark"
-            stroke="#1F46F0"
+            :stroke="d.markC"
             :stroke-width="d.sw"
           ></path>
           <path
@@ -95,17 +103,32 @@
             stroke="#FF5C1A"
             :stroke-width="d.rw"
           ></path>
+          <path
+            pathLength="1"
+            :d="d.way"
+            stroke="#10262E"
+            :stroke-width="d.rw"
+            :stroke-dasharray="d.inkD"
+            :opacity="d.inkO"
+          ></path>
           <template v-for="(p, pIndex) in d.stops" :key="pIndex">
             <circle
               :cx="p.x"
               :cy="p.y"
               :r="p.r"
               fill="#fff"
-              stroke="#FF5C1A"
+              :stroke="p.s"
               stroke-width="6"
             ></circle>
           </template>
         </svg>
+        <!-- 큰 물음표를 잡는 곳 (장식 동작이라 읽지 않는다) -->
+        <div
+          aria-hidden="true"
+          data-testid="landing-tug"
+          :style="`position:absolute;left:${d.tX}px;top:${d.tY}px;width:${d.tW}px;height:${d.tH}px;z-index:3;cursor:grab;touch-action:pan-y`"
+          @pointerdown="tug"
+        ></div>
         <h1
           :style="`position:absolute;margin:0;left:${d.hx}px;top:${d.hy}px;font-size:${d.fs}px;font-weight:900;letter-spacing:-.06em;line-height:1.2;white-space:nowrap`"
         >
@@ -121,15 +144,17 @@
             >?</span
           >
         </h1>
-        <div :style="`position:absolute;left:${d.fx}px;top:${d.fy}px;width:${d.fw}px`">
+        <div
+          :style="`position:absolute;left:${d.fx}px;top:${d.fy}px;width:${d.fw}px;display:${d.fd};flex-wrap:wrap;align-items:center;gap:0 22px`"
+        >
           <p
-            :style="`margin:0 0 ${d.fg}px;font-size:${d.ps}px;font-weight:700;line-height:1.45;letter-spacing:-.02em`"
+            :style="`flex:1 0 100%;margin:0 0 ${d.fg}px;font-size:${d.ps}px;font-weight:700;line-height:1.45;letter-spacing:-.02em`"
           >
             AI가 써 준 내 코드, 이제 내가 설명해요.
           </p>
           <RouterLink
             :to="L['Join']"
-            :style="`display:inline-flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;width:${d.bw};height:68px;border-radius:34px;padding:0 34px;background:#FF5C1A;font-size:21px;font-weight:900;letter-spacing:-.02em;text-decoration:none;white-space:nowrap`"
+            :style="`display:inline-flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;width:${d.bw};height:${d.bh}px;border-radius:34px;padding:0 34px;background:#FF5C1A;font-size:21px;font-weight:900;letter-spacing:-.02em;text-decoration:none;white-space:nowrap`"
             >내 코드 분석하기<svg
               aria-hidden="true"
               width="24"
@@ -168,7 +193,7 @@
           :style="`position:absolute;left:${d.s1.x}px;top:${d.s1.y}px;width:${d.s1.w}px;height:${d.s1.h}px;animation-delay:${d.s1.d}s;display:flex;flex-direction:column;justify-content:${d.just};gap:14px`"
         >
           <div
-            :style="`background:#10262E;color:#E9F0F1;border-radius:18px;padding:16px 0;font-family:'JetBrains Mono',monospace;font-size:${d.cfs}px;line-height:2.1;overflow:hidden;white-space:pre`"
+            :style="`background:#10262E;color:#E9F0F1;border-radius:18px;padding:${d.cp}px 0;font-family:'JetBrains Mono',monospace;font-size:${d.cfs}px;line-height:${d.lhc};overflow:hidden;white-space:pre`"
           >
             <div style="padding: 0 18px; opacity: 0.6">if (!passwordEncoder</div>
             <div style="padding: 0 18px; background: rgba(255, 92, 26, 0.36)">
@@ -230,7 +255,7 @@
           <div
             :style="`background:#10262E;color:#E9F0F1;border-radius:18px;padding:14px 18px;font-family:'JetBrains Mono',monospace;font-size:${d.cfs}px;line-height:1.7;overflow:hidden;white-space:pre`"
           >
-            <span style="color: #9db4ff">return</span> authService .login(request);
+            <span style="color: #9db4ff">return</span> authService<br />&nbsp;&nbsp;.login(request);
           </div>
           <svg
             aria-hidden="true"
@@ -356,6 +381,8 @@
 import { computed, onBeforeUnmount, reactive } from 'vue'
 import { RouterLink } from 'vue-router'
 import DcSlabs from './DcSlabs.vue'
+import { curlUp, CURL_UP_LENGTH } from '../chrome/curl'
+import { useReducedMotion } from '@/composables/useReducedMotion'
 import { L } from '../links'
 import '../design.css'
 
@@ -370,7 +397,9 @@ const CAP = [
   ['면접', '직접 답해요'],
 ]
 
-const z = reactive({ W: 1440, H: 900, tw: 0, y: 1, g: -1, talk: 2 })
+// g2: 물음표를 당긴 만큼 (0 말림 ~ 1 다 펴짐), th: 당기는 손 방향
+const z = reactive({ W: 1440, H: 900, tw: 0, y: 1, g: -1, talk: 2, g2: 0, th: Math.PI / 2 })
+const reduced = useReducedMotion()
 let el = null
 let tl = null
 let ro = null
@@ -404,7 +433,72 @@ function title(e) {
 onBeforeUnmount(() => {
   ro?.disconnect()
   clearTimeout(tm)
+  clearTimeout(tb)
+  cancelAnimationFrame(rf)
 })
+
+// 큰 물음표를 당기면 펴지고, 당긴 만큼 길이 진하게 채워진다. 놓으면 끝까지 갔다가 다시 물음표로 돌아온다
+let base = { x: 0, y: 0, l: 1 }
+let rf = 0
+let tb = 0
+function roll(to, ms, then) {
+  cancelAnimationFrame(rf)
+  if (reduced.value) {
+    z.g2 = to
+    then?.()
+    return
+  }
+  const from = z.g2
+  const t0 = performance.now()
+  const frame = (t) => {
+    const p = Math.min(1, Math.max(0, (t - t0) / ms))
+    z.g2 = from + (to - from) * (1 - Math.pow(1 - p, 3))
+    if (p < 1) rf = requestAnimationFrame(frame)
+    else then?.()
+  }
+  rf = requestAnimationFrame(frame)
+}
+function tug(event) {
+  if (event.button || !el) return
+  const handle = event.currentTarget
+  const rect = el.getBoundingClientRect()
+  const { x, y, l } = base
+  const sx = event.clientX
+  const sy = event.clientY
+  const d0 = Math.hypot(sx - rect.left - x, sy - rect.top + el.scrollTop - y)
+  let pulled = 0
+  cancelAnimationFrame(rf)
+  clearTimeout(tb)
+  handle.setPointerCapture(event.pointerId)
+  const move = (e) => {
+    const px = e.clientX - rect.left - x
+    const py = e.clientY - rect.top + el.scrollTop - y
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) < 4) return
+    pulled = Math.max(0, Math.min(1, (Math.hypot(px, py) - d0) / Math.max(40, l - d0)))
+    let th = Math.atan2(-py, -px)
+    if (th < -Math.PI / 2) th += 2 * Math.PI
+    z.g2 = pulled
+    z.th = th
+  }
+  const off = () => {
+    handle.removeEventListener('pointermove', move)
+    handle.removeEventListener('pointerup', up)
+    handle.removeEventListener('pointercancel', cancel)
+  }
+  // 살짝 당기면 되감고, 누르거나 많이 당기면 끝까지 폈다가 돌아온다
+  const up = () => {
+    off()
+    if (pulled > 0 && pulled < 0.25) roll(0, 300)
+    else roll(1, 200 + 700 * (1 - pulled), () => (tb = setTimeout(() => roll(0, 760), 700)))
+  }
+  const cancel = () => {
+    off()
+    roll(0, 300)
+  }
+  handle.addEventListener('pointermove', move)
+  handle.addEventListener('pointerup', up)
+  handle.addEventListener('pointercancel', cancel)
+}
 function say() {
   clearTimeout(tm)
   z.talk = 1
@@ -412,12 +506,16 @@ function say() {
 }
 
 const d = computed(() => {
-  const m = z.W < 760
-  const w = z.W
+  // 1100px보다 좁거나 아주 낮으면 세로로 쌓고, 낮은 큰 화면(lo)은 조금 줄인다
+  const m = z.W < 1100 || z.H < 520
+  const lo = !m && z.H < 720
+  const w = Math.min(z.W, 2000)
   const H = z.H
   const hx = m ? 20 : 64
-  const fs = m ? Math.min(68, w * 0.172) : Math.min(w * 0.088, H * 0.145)
-  const hy = m ? 76 : 64 + H * 0.032
+  const fs = m
+    ? Math.min(z.W < 760 ? 92 : 76, w * 0.172)
+    : Math.min(w * 0.088, H * (lo ? 0.12 : 0.145))
+  const hy = m ? 76 : 64 + H * (lo ? 0.012 : 0.032)
   const tw = z.tw || fs * 3.9
   // 물음표: 로고와 같은 획. 점 자리에서 주황 길이 시작한다
   const k = (fs * 0.78) / 92
@@ -434,19 +532,34 @@ const d = computed(() => {
   const x0 = 128
   const cw = (w - x0 - 40) / 4.4
   const cx = (i) => x0 + (i ? cw * (i + 0.4) : 0)
-  const y2 = H - 128
+  const y2 = H - (lo ? 96 : 128)
   const top = y1 + 34
-  const sh = y2 - 40 - top
-  const fx = m ? 58 : Math.max(sx + fs * 0.62, w * 0.54)
+  const sh = y2 - (lo ? 26 : 40) - top
+  const fx = m ? 58 : Math.max(sx + fs * 0.62, w * (lo ? 0.42 : 0.54))
   const mh = [330, 270, 190, 250]
   const my = [0, 1, 2, 3].map((i) => y1 + 260 + mh.slice(0, i).reduce((a, b) => a + b + 84, 0))
-  const tall = m ? my[3] + 84 + mh[3] + 60 : Math.max(H, 640)
+  const tall = m ? my[3] + 84 + mh[3] + 60 : H
   const way =
     `M${sx} ${sy}V${y1 - r}Q${sx} ${y1} ${sx - r} ${y1}H${Lx + r}Q${Lx} ${y1} ${Lx} ${y1 + r}` +
-    (m ? `V${tall + 20}` : `V${y2 - r}Q${Lx} ${y2} ${Lx + r} ${y2}H${w + 40}`)
+    (m ? `V${tall + 20}` : `V${y2 - r}Q${Lx} ${y2} ${Lx + r} ${y2}H${z.W + 40}`)
+  const bx = qx + 46 * k
+  const by = qy + 78 * k
+  base = { x: bx, y: by, l: CURL_UP_LENGTH * k }
+  // 길이 채워진 만큼 지난 역은 진해진다
+  const la = y1 - sy + sx - Lx
+  const lt = m ? la + tall + 20 - y1 : la + y2 - y1 + z.W + 40 - Lx
+  const passed = (i) =>
+    z.g2 > 0 && z.g2 >= (m ? la + my[i] + 22 - y1 : la + y2 - y1 + cx(i) + 14 - Lx) / lt
   const s = CAP.map((c, i) =>
     m
-      ? { t: c[0], x: 58, y: my[i] + 72, w: w - 78, h: mh[i], d: 1 + i * 0.3 }
+      ? {
+          t: c[0],
+          x: 58,
+          y: my[i] + 72,
+          w: Math.min(w - 78, i ? 620 : 400),
+          h: mh[i],
+          d: 1 + i * 0.3,
+        }
       : {
           t: c[0],
           x: cx(i),
@@ -460,14 +573,25 @@ const d = computed(() => {
     app: {},
     root,
     title,
-    w,
+    w: z.W,
     tall,
     ov: m ? 'auto' : 'hidden',
     hx,
     hy,
     fs,
-    mark,
+    mark: z.g2 ? curlUp(1 - z.g2, bx, by, k, z.th) : mark,
+    markC: z.g2 > 0.6 ? '#FF5C1A' : '#1F46F0',
     way,
+    inkD: `${z.g2} 2`,
+    inkO: z.g2 ? 1 : 0,
+    tX: qx - 6,
+    tY: qy - 8,
+    tW: 98 * k,
+    tH: 92 * k,
+    lhc: lo ? 1.7 : 2.1,
+    cp: lo ? 10 : 16,
+    fd: lo ? 'flex' : 'block',
+    bh: lo ? 56 : 68,
     sw: 20 * k,
     rw,
     fx,
@@ -475,23 +599,25 @@ const d = computed(() => {
     fw: m ? w - 78 : w - fx - 48,
     fg: m ? 14 : 16,
     ps: m ? 18 : Math.min(25, w * 0.0172),
-    bw: m ? '100%' : 'auto',
+    bw: m && w < 600 ? '100%' : 'auto',
     s0: s[0],
     s1: s[1],
     s2: s[2],
     s3: s[3],
     just: m ? 'flex-start' : 'flex-end',
-    stops: CAP.map((c, i) =>
-      m ? { x: Lx, y: my[i] + 22, r: 11 } : { x: cx(i) + 14, y: y2, r: 14 },
-    ),
+    stops: CAP.map((c, i) => ({
+      ...(m ? { x: Lx, y: my[i] + 22, r: 11 } : { x: cx(i) + 14, y: y2, r: 14 }),
+      s: passed(i) ? '#10262E' : '#FF5C1A',
+    })),
     caps: CAP.map((c, i) => ({
       t: c[0],
       s: c[1],
       fs: m ? 28 : 30,
       x: m ? 58 : cx(i),
-      y: m ? my[i] : y2 + 24,
+      y: m ? my[i] : y2 + (lo ? 14 : 24),
     })),
-    whys: YS.slice(0, z.y).map(([q, a]) => ({ q, a })),
+    // 낮은 화면에는 지금 것 하나만
+    whys: (lo ? YS.slice(z.y - 1, z.y) : YS.slice(0, z.y)).map(([q, a]) => ({ q, a })),
     why: () => (z.y = z.y < 2 ? 2 : 1),
     whyT: z.y < 2 ? '왜? 한 번 더' : '처음부터',
     gs: ['AuthService', 'StudyService'].map((t, i) => ({
@@ -505,7 +631,7 @@ const d = computed(() => {
     gc: z.g < 0 ? '#C0CDCF' : z.g ? '#1F46F0' : '#FF5C1A',
     gd: z.g < 0 ? '1 12' : 'none',
     gm: z.g < 0 ? '다음은 어디로 갈까요?' : z.g ? '한 번 더 볼까요?' : '맞아요. 이어졌어요',
-    cfs: !m && w < 1420 ? 13.5 : 15,
+    cfs: !m && (w < 1420 || lo) ? 13 : 15,
     askFs: m ? 26 : Math.min(32, w * 0.0215),
     say,
     rec: z.talk === 1,
