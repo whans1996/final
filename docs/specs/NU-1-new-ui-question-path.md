@@ -109,7 +109,7 @@ UI v2(종이·잉크·형광펜, UV-1)는 조용하지만 첫인상이 약하다
 | AC-E3 | 근거 항목에 포인터·포커스를 두거나 누르면 | | `EvidenceLine`이 코드 범위까지 선을 그리고, 0.42초 뒤 그 줄들에 형광펜이 칠해진다(`[data-section=file-detail] [data-highlighted=true]`). 코드 상자를 스크롤하면 선이 따라간다. "이 줄에 대해 묻기"는 기존 묻기 탭에 `attach {fileId, startLine, endLine}`을 넘긴다. 모바일(640 미만)은 요약 → 근거 목록 → 코드 → 왜·오해 순이다 |
 | AC-E4 | 실행 흐름 탭에서 흐름 재생을 열면 | | 새 `LayerStack`이 `utils/layers` 라벨의 판 4장을 3D로 쌓는다. 칩·"이전 단계"·"다음 단계"·←→·자동 재생(4초)이 같은 `stepNo`를 바꾸고, 판이 아니라 옆 평면 단계 목록이 읽기를 맡는다(판은 `aria-hidden`). 동작 줄이기면 자동 재생 버튼이 숨는다. `button[data-step-chip][aria-current=step]`·`[data-replay-progress]` "n / N"·`section[data-replay]`가 같다 |
 | AC-E5 | 대시보드를 열면 | | 오늘 할 일 길(`TodayPanel` 4칸)이 들어올 때 그려지고 빛 점이 한 번 지나간다. `section[data-section=today-panel]`과 `data-action=start-today|start-review|next-concept|wrong-notes`가 같다. 달력은 그림(`aria-hidden`) + 문장 요약이다 |
-| AC-E6 | 내 분석·분석 요청·분석 진행·공유·샘플 화면이 | 열리면 | Q-Home-Analyze 보드 모양이다: 내 분석 진행 중 막대 위 빛 흐름(`role=progressbar`), 분석 요청 선택 카드형 라디오 + 오른쪽 "요청 전에 확인", 진행 7단계 길(`[data-section=progress-steps] li[data-step][data-state]`)과 개요 판 내려앉기, 공유 여는 중 "?"→길, 샘플 미니 코드 지도. 장면 2 선택자(`input[name=file][type=file]`·`input[name=consent]`·버튼 "분석 요청"·`[data-message=done]`)가 같다 |
+| AC-E6 | 내 분석·분석 요청·분석 진행·공유·샘플 화면이 | 열리면 | Q-Home-Analyze 보드 모양이다: 내 분석 진행 중 막대 위 빛 흐름(`role=progressbar`), 분석 요청 선택 카드형 라디오 + 오른쪽 "요청 전에 확인", 진행 7단계 길(`[data-section=progress-steps] li[data-step][data-state]`)과 개요 판 내려앉기(12-22 FR-1a #579에서 뺌: FR-1-ui 1절 원칙 3 "3D 없음", 대기 화면 대표 연출은 지도 자람), 공유 여는 중 "?"→길, 샘플 미니 코드 지도. 장면 2 선택자(`input[name=file][type=file]`·`input[name=consent]`·버튼 "분석 요청"·`[data-message=done]`)가 같다 |
 
 ### NU-1f 학습 (개념·복습·오답·퀴즈)
 

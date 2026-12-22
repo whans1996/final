@@ -2039,7 +2039,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
     [false, 1],
     [true, 0],
   ])(
-    'NU1e AC-E6 개요 판이 처음 보일 때 한 번만 기운 판에서 내려앉는다 (동작 줄이기 %s → animate %i회)',
+    'FR-1a AC13 개요 판은 움직이지 않고(3D 없음, #579) 지도 노드만 나타난다 (동작 줄이기 %s → 노드 움직임 %i)',
     async (reduce, times) => {
       window.matchMedia = vi.fn((query) => ({
         matches: reduce && query === '(prefers-reduced-motion: reduce)',
@@ -2063,11 +2063,12 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
         await advance(2000)
         await advance(2000)
         expect(wrapper.find('[data-section="overview-preview"]').exists()).toBe(true)
-        // 판(개요 미리 보기 구역)의 움직임만 센다. 안의 지도 노드는 따로 차례로 나타난다 (FR-1a AC13, #579)
+        // 판(개요 미리 보기 구역)은 움직이지 않는다. 예전 NU-1e AC-E6 "판 내려앉기"는 FR-1-ui 원칙 3에 맞춰 뺌 (#579)
         const plate = animate.mock.contexts.filter(
           (el) => el.getAttribute('data-section') === 'overview-preview',
         )
-        expect(plate).toHaveLength(times)
+        expect(plate).toHaveLength(0)
+        expect(Math.min(animate.mock.calls.length, 1)).toBe(times)
         // 동작 줄이기면 판도 노드도 움직이지 않는다
         expect(animate.mock.calls.length > 0).toBe(times > 0)
         expect(animate.mock.calls.every(([, options]) => options.iterations === undefined)).toBe(

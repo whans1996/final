@@ -71,7 +71,7 @@ async function mountPanel(props = {}, { path = null } = {}) {
   return wrapper
 }
 
-/** 지도 노드(층·API 줄)에 건 움직임만: [{ node, delay, duration, fill, from }] (판이 내려앉는 움직임은 뺀다) */
+/** 지도 노드(층·API 줄)에 건 움직임만: [{ node, delay, duration, fill, from }] (다른 요소의 움직임은 뺀다) */
 function nodeMotions() {
   return animate.mock.calls
     .map(([frames, options], i) => {
@@ -111,8 +111,11 @@ describe('대기 화면 지도 노드 등장 (FR-1a AC13, #579)', () => {
     const motions = nodeMotions()
     // 화면 순서: 층은 sortByLayer(controller → service), 그다음 API 줄
     expect(motions.map((m) => m.node)).toEqual(['controller', 'service', 'apis'])
-    // 판이 처음 내려앉는 중이라 첫 노드도 조금 기다렸다 나타난다
-    expect(motions[0].delay).toBeGreaterThan(0)
+    // 판(구역)은 움직이지 않는다 (FR-1-ui 원칙 3 "3D 없음", 대표 연출은 지도 자람 하나)
+    expect(
+      animate.mock.contexts.some((el) => el.matches('[data-section="overview-preview"]')),
+    ).toBe(false)
+    expect(motions[0].delay).toBe(0)
     expect(motions[0].delay).toBeLessThan(motions[1].delay)
     expect(motions[1].delay).toBeLessThan(motions[2].delay)
     // 안 보이다가 나타난다 (끝 상태는 원래 모양)
