@@ -194,9 +194,7 @@ onMounted(load)
                 >
                   {{ c.plan.concept.name }}
                 </button>
-                <span class="t" style="background: #fff">{{
-                  WHY[c.plan.reason] ?? '내가 추가'
-                }}</span>
+                <span class="t" style="background: #fff">{{ WHY[c.plan.reason] ?? '직접' }}</span>
                 <button type="button" class="b wt" @click="rate(c)">복습하기</button>
                 <button
                   type="button"
