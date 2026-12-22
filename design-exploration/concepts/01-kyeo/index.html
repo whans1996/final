@@ -328,7 +328,8 @@ function createScene(host,opt){
   if(!gl){
     const f=document.createElement('div');f.className='fallback';f.style.display='flex';
     f.innerHTML=LAYERS.map(l=>`<div style="background:${l.color}">${l.name} · ${l.role}</div>`).join('');
-    host.appendChild(f);tags.forEach(t=>t.hidden=true);cv.remove();scenes.push(s);s.draw=()=>{};s.step=()=>false;return s;
+    host.appendChild(f);tags.forEach(t=>t.hidden=true);cv.remove();scenes.push(s);s.draw=()=>{};s.step=()=>false;
+    s.set=o=>{Object.assign(s,o)};s.send=(path,dur,fail,done)=>{if(done)setTimeout(done,R?0:dur*1000)};return s;
   }
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
   const pg=gl.createProgram();gl.attachShader(pg,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pg);gl.useProgram(pg);

@@ -2486,6 +2486,17 @@ function pfWrite(panel) {
   };
 }
 
+/* 흐름 단원 원본 화면은 '확인' 단계라서, '읽기' 본문은 체험 화면의 것을 그대로 가져온다 */
+function pfReadBody() {
+  const trial = PAGES.find((p) => p.html.includes('data-trial-stage="read"'));
+  if (!trial) return null;
+  const box = document.createElement('div');
+  box.innerHTML = trial.html;
+  let n = box.querySelector('[data-trial-stage="read"]').closest('ol');
+  while (!n.nextElementSibling && n.parentElement) n = n.parentElement;
+  return n.nextElementSibling;
+}
+
 /* ── 화면이 그려질 때마다 얹는 것 ── */
 function proof(path) {
   const ex = app.querySelector('[data-role="explainable-flows"]');
@@ -2515,6 +2526,9 @@ function proof(path) {
   const sewPanel = document.createElement('div'), writePanel = document.createElement('div');
   sewPanel.className = writePanel.className = 'pf'; sewPanel.hidden = writePanel.hidden = true;
   host.after(sewPanel, writePanel);
+  const body = attr === 'data-flow-stage' ? pfReadBody() : null;
+  const readPanel = body ? document.createElement('div') : null;
+  if (readPanel) { readPanel.className = 'pf-read'; readPanel.hidden = true; readPanel.appendChild(body); writePanel.after(readPanel); }
   const startSew = pfSew(sewPanel); pfWrite(writePanel);
   const initial = list.querySelector('[aria-current="step"]');
   function select(stage) {
@@ -2522,7 +2536,9 @@ function proof(path) {
     list.querySelectorAll('button').forEach((x) => x.removeAttribute('aria-current'));
     if (b) b.setAttribute('aria-current', 'step');
     sewPanel.hidden = stage !== 'sew'; writePanel.hidden = stage !== 'explain';
-    original.forEach((n) => { n.style.display = stage === 'sew' || stage === 'explain' ? 'none' : ''; });
+    const reading = readPanel && stage === 'read';
+    if (readPanel) readPanel.hidden = !reading;
+    original.forEach((n) => { n.style.display = stage === 'sew' || stage === 'explain' || reading ? 'none' : ''; });
     if (stage === 'sew') startSew();
   }
   list.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => select(b.getAttribute(attr))));
