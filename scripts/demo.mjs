@@ -6,13 +6,16 @@
 //   사전 조건: BE를 local,demo 프로필(mock LLM, demo 전용 DB)로, FE dev 서버를 띄운다 (docs/환경설정.md "E2E 스모크")
 //   종료 코드: 0 통과 · 1 장면 실패 (기록 .harness/e2e/<시각>/) · 2 실행 전 문제 (서버·playwright 없음, 인자 오류, 시연 계정 없음)
 // 시연: DEMO_EMAIL=… DEMO_PASSWORD=… node scripts/demo.mjs --demo --url <GitHub 저장소> --fallback <사전 분석 ID> [--finale <ID>] [--record] [--auto]
+// 자동 시연 (DM-1): … --demo --auto --human (바탕화면 시연 아이콘 = scripts/demo-launch.cmd). 장면 계획 scripts/lib/demo/plan.mjs, PageUp 멈춤·PageDown 넘김·Esc 중지
 //   화면을 보이며 장면마다 브라우저 PageDown(또는 터미널 Enter)을 기다린다 (docs/specs/WP-14-demo-mode.md). 기록 .harness/demo/<시각>/
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { ROOT } from './lib/common.mjs';
 import { USAGE, demoAccount, parseDemoArgs } from './lib/demo/args.mjs';
-import { bindEnter, bindPageDown, createAdvanceGate } from './lib/demo/gate.mjs';
+import { bindControls, bindEnter, bindPageDown, createAdvanceGate, createControls } from './lib/demo/gate.mjs';
+import { cursorInit } from './lib/demo/human.mjs';
+import { humanScenes, timingSummary } from './lib/demo/plan.mjs';
 import { runScenes } from './lib/demo/runner.mjs';
 import { ALLOWED_PROBLEMS, prepare, scenesFor } from './lib/demo/scenes.mjs';
 import { lanePorts } from './lib/lanes.mjs';
@@ -86,15 +89,20 @@ try {
       ? { ...common, viewport: null, ...(opts.record ? { recordVideo: { dir: outDir, size: { width: 1920, height: 1080 } } } : {}) }
       : { ...common, viewport: { width: 1280, height: 860 } },
   );
+  const controls = opts.human ? createControls() : null;
   if (demo) {
-    await bindPageDown(context, gate);
+    if (opts.human) {
+      await bindControls(context, gate, controls);
+      await context.addInitScript(cursorInit);
+    } else await bindPageDown(context, gate);
     closeEnter = bindEnter(gate);
   }
   let page = await context.newPage();
   page.setDefaultTimeout(30_000);
   const ctx = { base: opts.base, api: opts.api, outDir, log: console.log };
   if (demo) Object.assign(ctx, { account, url: opts.url, fallback: opts.fallback, finale: opts.finale, waitSec: opts.waitSec });
-  const all = scenesFor(opts.mode, { waitSec: opts.waitSec });
+  if (opts.human) Object.assign(ctx, { controls, timing: [], cursorPos: { x: 200, y: 200 }, progressSec: opts.progressSec });
+  const all = opts.human ? humanScenes() : scenesFor(opts.mode, { waitSec: opts.waitSec });
   const scenes = opts.scene ? all.filter((s) => s.no === opts.scene) : all;
   const range = `장면 1~${all.length}`;
   console.log(`🎬 ${demo ? '시연' : 'E2E 스모크'} ${scenes.length === all.length ? range : `장면 ${opts.scene}`} · FE ${opts.base} · BE ${opts.api}`);
@@ -133,6 +141,17 @@ try {
       }
     : null;
   ok = await runScenes({ page, scenes, ctx, allow: ALLOWED_PROBLEMS, outDir, between, stopOnTimeout: !demo, reset });
+  if (opts.human) {
+    // AC4: 장면별 실제 시간과 합계
+    const summary = timingSummary(ctx.timing);
+    writeFileSync(join(outDir, 'timing.json'), `${JSON.stringify({ scenes: ctx.timing, total: summary.total, within: summary.within, navFallbacks: ctx.navFallbacks || 0 }, null, 2)}\n`);
+    console.log(`⏱ 장면별 시간\n${summary.text}${ctx.navFallbacks ? `\n   ⚠️ 메뉴를 못 찾아 주소로 간 횟수 ${ctx.navFallbacks}` : ''}`);
+    if (controls.stopped) {
+      // AC6: Esc면 브라우저를 그대로 두고 사람이 이어서 조작한다. 창을 닫으면 끝난다
+      console.log('⏹ 시연을 멈췄습니다. 브라우저를 닫으면 끝납니다');
+      await new Promise((r) => (browser.isConnected() ? browser.once('disconnected', r) : r()));
+    }
+  }
   if (demo && !opts.auto) {
     console.log('⏸ 끝: PageDown(또는 Enter)으로 브라우저를 닫습니다');
     await gate.wait();

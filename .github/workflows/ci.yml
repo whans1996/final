@@ -124,6 +124,8 @@ jobs:
               - 'scripts/lib/lanes.mjs'
               - 'scripts/lib/demo/args.mjs'
               - 'scripts/lib/demo/gate.mjs'
+              - 'scripts/lib/demo/human.mjs'
+              - 'scripts/lib/demo/plan.mjs'
               - 'scripts/lib/demo/runner.mjs'
               - 'scripts/lib/demo/scenes.mjs'
               - 'scripts/lib/demo/cover-letter.txt'
