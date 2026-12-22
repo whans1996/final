@@ -15,6 +15,8 @@ public class CodeQuestion {
     private Long fileId;
     private Integer startLine;
     private Integer endLine;
+    private QaRoom room;
+    private QaContext context;
     private CodeQuestionStatus status;
     private boolean found;
     private String answer;
@@ -32,6 +34,8 @@ public class CodeQuestion {
             Long fileId,
             Integer startLine,
             Integer endLine,
+            QaRoom room,
+            QaContext context,
             Long threadId,
             LocalDateTime now) {
         CodeQuestion q = new CodeQuestion();
@@ -43,6 +47,8 @@ public class CodeQuestion {
         q.fileId = fileId;
         q.startLine = startLine;
         q.endLine = endLine;
+        q.room = room;
+        q.context = context;
         q.status = CodeQuestionStatus.PENDING;
         q.createdAt = now;
         return q;
@@ -98,6 +104,16 @@ public class CodeQuestion {
 
     public Integer getEndLine() {
         return endLine;
+    }
+
+    /** 질문을 보낸 방 (FR-1c AC28). 예전 질문은 null. */
+    public QaRoom getRoom() {
+        return room;
+    }
+
+    /** 서랍 맥락 (FR-1c AC28). 예전 질문은 null. */
+    public QaContext getContext() {
+        return context;
     }
 
     public CodeQuestionStatus getStatus() {

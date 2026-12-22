@@ -59,6 +59,8 @@ public class CodeQuestionSaveService {
             Long fileId,
             Integer startLine,
             Integer endLine,
+            QaRoom room,
+            QaContext context,
             Long conversationId) {
         // 회원 잠금을 첫 조회로 둔다 (REPEATABLE READ 스냅샷이 앞 요청의 사용 기록을 보도록, SelfExplanationService와 같음)
         User user = userService.lockActiveMember(userId);
@@ -76,6 +78,8 @@ public class CodeQuestionSaveService {
                         fileId,
                         startLine,
                         endLine,
+                        room,
+                        context,
                         conversationId,
                         now);
         mapper.insert(q);

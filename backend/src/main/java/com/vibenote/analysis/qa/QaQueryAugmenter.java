@@ -32,6 +32,26 @@ public class QaQueryAugmenter implements QueryAugmenter {
         // 마지막은 이번 사용자 메시지다
         List<Message> earlier =
                 history.isEmpty() ? List.of() : history.subList(0, history.size() - 1);
+        if (ctx.get(QaChat.COACH) instanceof QaQuiz quiz) {
+            // FR-1c AC33: 배우기 방에서 문항을 풀고 있으면 정답 대신 힌트·되묻기 (수준 없는 common.md)
+            Level level = (Level) ctx.get(QaChat.LEVEL);
+            String coach =
+                    templates.render(
+                            LlmStage.QA_COACH,
+                            Map.of(
+                                    "title", QaPrompts.text((String) ctx.get(QaChat.TITLE)),
+                                    "level", level == null ? "BEGINNER" : level.name(),
+                                    "quiz", quiz.prompt(),
+                                    "history", QaPrompts.history(earlier),
+                                    "question", QaPrompts.text(query.text()),
+                                    "cards", (String) ctx.getOrDefault(QaChat.CARDS, "(없음)"),
+                                    "record", (String) ctx.getOrDefault(QaChat.RECORD, "(없음)"),
+                                    "chunks",
+                                            QaPrompts.chunks(
+                                                    documents.stream().map(QaChat::chunk).toList(),
+                                                    true)));
+            return query.mutate().text(coach).build();
+        }
         String prompt =
                 templates.render(
                         LlmStage.QA,
@@ -40,6 +60,8 @@ public class QaQueryAugmenter implements QueryAugmenter {
                                 "title", QaPrompts.text((String) ctx.get(QaChat.TITLE)),
                                 "history", QaPrompts.history(earlier),
                                 "question", QaPrompts.text(query.text()),
+                                "cards", (String) ctx.getOrDefault(QaChat.CARDS, "(없음)"),
+                                "record", (String) ctx.getOrDefault(QaChat.RECORD, "(없음)"),
                                 "chunks",
                                         QaPrompts.chunks(
                                                 documents.stream().map(QaChat::chunk).toList())));
