@@ -382,25 +382,43 @@ body.sample #scr-Explain .split,body.sample #scr-Talk>.row,body.sample #scr-Talk
 .gs.done i{background:var(--mint)}
 .gs.now{border-color:var(--ink);background:var(--paper);box-shadow:var(--shadow)}.gs.now i{background:var(--yel)}
 .gs.lock{color:var(--mute)}.gs.lock i{border-style:dashed}
-#bgway{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none;opacity:.55}
-body.bg-way #bgway{display:block}
-#bgway path{fill:none;stroke:var(--way);stroke-width:4;stroke-linecap:round;stroke-dasharray:1 18;opacity:.55;animation:vn-way-bg 6s linear infinite}
-#bgway path.slow{animation-duration:9s}#bgway path.rev{animation-direction:reverse;animation-duration:11s}
-#bgway circle{fill:var(--yel);stroke:var(--way);stroke-width:2;opacity:.45}
-@keyframes vn-way-bg{to{stroke-dashoffset:-114}}
-body.still #bgway path{animation:none!important}
+/* 배경: "Way" — 구불구불한 길을 따라 분석한 프로젝트의 코드 창이 흘러간다 (실제 서비스라면 사용자가 올린 저장소의 파일). 동작 줄이기면 길 위에 멈춰 선다 */
+#bgcode{position:fixed;inset:0;z-index:-1;display:none;overflow:hidden;pointer-events:none}
+body.bg-way #bgcode{display:block}
+.bc-road{position:absolute;inset:0;width:100%;height:100%}
+.bc-road .bed{fill:none;stroke:var(--yel);stroke-width:64;stroke-linecap:round;opacity:.3}
+.bc-road .lane{fill:none;stroke:var(--way);stroke-width:5;stroke-linecap:round;stroke-dasharray:16 22;opacity:.65;animation:vn-way-lane 1.4s linear infinite}
+@keyframes vn-way-lane{to{stroke-dashoffset:-38}}
+/* 길 위의 코드 창: 흐름이 지나는 파일을 순서대로 세우고, 지금 학습 중인 창을 "지금 여기"로 키운다. 단계를 넘기면 길을 따라 옮겨 간다 */
+.bw{position:absolute;left:0;top:0;transition:transform .9s cubic-bezier(.16,1,.3,1)}
+.bw .bc-road{position:absolute;inset:auto;left:0;width:auto;height:auto;overflow:visible}
+.wst{position:absolute;width:330px;transform:translate(-50%,-50%) scale(calc(var(--k,1) * .86));opacity:.55;border:1.5px solid var(--ink);border-radius:14px;background:var(--paper);transition:transform .9s cubic-bezier(.16,1,.3,1),opacity .6s}
+.wst .bar1{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1.5px solid var(--ink);border-radius:12px 12px 0 0;background:var(--soft);font:700 12px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace}
+.wst .bar1 em{font:700 12px/1.5 "Pretendard Variable",sans-serif;font-style:normal;padding:0 8px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper);white-space:nowrap}
+.wst pre{padding:6px 0;overflow:hidden;font:11.5px/1.65 "JetBrains Mono",ui-monospace,Consolas,monospace;font-variant-ligatures:none;white-space:pre}
+.wst pre div{padding-right:8px;border-left:4px solid transparent}
+.wst pre i{display:inline-block;width:30px;margin-right:10px;text-align:right;font-style:normal;color:var(--mute)}
+.wst pre .hl{background:rgb(255 216 77/.35);border-left-color:var(--way)}
+.wst.done .bar1{background:var(--mint)}
+.wst.here{opacity:.96;transform:translate(-50%,-50%) scale(calc(var(--k,1) * 1.08));border-width:2.5px;box-shadow:var(--sticker)}
+.wst.here .bar1{background:var(--yel)}
+.wst .pin1{display:none;position:absolute;left:50%;top:-30px;transform:translateX(-50%);padding:0 14px;border:2px solid var(--ink);border-radius:999px;background:var(--ink);color:var(--yel);font:700 13px/1.8 "Pretendard Variable",sans-serif;white-space:nowrap}
+.wst.here .pin1{display:block}
+body.way-on .main{padding-bottom:280px}
+body.still #bgcode *{animation:none!important;transition:none!important}
+/* 카드 밖의 제목·설명은 배경 위에서도 또렷하게 */
+.rh h1,.rh .lead,.view>h1,.view>.lead,.view>.row>h2,.view>.row>div>h1,.view>.stages .stg-t,.view>p{text-shadow:0 0 4px var(--bg),0 0 8px var(--bg),0 0 12px var(--bg)}
 .menu,.jr,.guide{background:var(--bg)}
+/* 카드 밖 한 줄 글은 확대 코드 위에서도 읽히게 바탕을 깐다 */
+.view>p{width:fit-content;max-width:100%;background:rgb(255 250 241/.9);border-radius:10px;padding:2px 10px}
+/* 배경 창 위에서도 버튼 옆 안내 글이 읽히게 */
+.view .row>.it{background:rgb(255 250 241/.92);border-radius:8px;padding:0 6px}
 </style>
 </head>
 <body>
 
 <!-- 틀: 서비스 회원 셸과 같다 (FR-1-ui.md 3절). 헤더 56 · 왼쪽 메뉴(방 안에서는 64 레일) · 여정 막대 216 · 방 머리 · 오른쪽 겹침 서랍 400 -->
-<svg id="bgway" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <path d="M-60 250C200 360 430 110 720 210S1240 340 1660 140"/>
-  <path class="slow" d="M-60 640C230 520 380 800 660 690S1150 520 1660 690"/>
-  <path class="rev" d="M-60 830C320 760 520 900 860 820S1350 760 1660 870"/>
-  <circle cx="240" cy="290" r="9"/><circle cx="1020" cy="270" r="9"/><circle cx="660" cy="690" r="9"/><circle cx="1330" cy="610" r="9"/>
-</svg>
+<div id="bgcode" aria-hidden="true"></div>
 <header class="app-head" id="chrome">
   <div class="hd">
     <a class="brand" href="#scr-Dashboard">
@@ -1041,6 +1059,7 @@ function drawSeq(){
     const g=el('g',{class:'seq'});g.style.setProperty('--i',i);
     g.append(el('line',{x1:x(a),y1:y,x2:x(b),y2:y,stroke:col,'stroke-width':on?3.5:1.6,...(back?{'stroke-dasharray':'6 4'}:{})}),el('path',{d:`M${x(b)} ${y}l${d*10} -5v10z`,fill:col}),el('text',{x:(x(a)+x(b))/2,y:y-7,'text-anchor':'middle','font-size':12,'font-weight':on?700:400,fill:'#1f1d2b'},label));
     s.append(g)});
+  document.dispatchEvent(new Event('stepchange'));
   const m=MSG[seqAt];$('#seqNo').textContent=`단계 ${seqAt+1} / ${MSG.length}`;$('#seqTitle').textContent=m[2];$('#seqCode').textContent=m[3];$('#seqFile').textContent=m[4];
 }
 $$('[data-seq]').forEach(b=>b.onclick=()=>{seqAt=(seqAt+Number(b.dataset.seq)+MSG.length)%MSG.length;drawSeq()});
@@ -1066,13 +1085,23 @@ function drawPath(){
 /* ---------- 따라가기 스텝퍼 ---------- */
 const CODE=[[55,'private final StudyMapper studyMapper;'],[56,''],[57,'@Transactional'],[58,'public Long create(StudyCreateRequest req, Long ownerId) {'],[59,'  Study study = Study.of(req.title(), req.capacity());'],[60,'  studyMapper.insert(study);'],[61,'  studyMapper.addMember(study.getId(), ownerId, Role.OWNER);'],[62,'  return study.getId();'],[63,'}']];
 const codeHtml=hl=>CODE.map(([n,t])=>`<div class="${hl.includes(n)?'hl':''}"><i>${n}</i>${t.replace(/</g,'&lt;')||' '}</div>`).join('');
+/* 흐름 02가 지나는 파일 네 개 (화면 → API → 서비스 → DB). 실제 서비스라면 분석 결과의 흐름 단계 파일·줄 */
+const FLOW_FILES=[
+  {layer:'화면',file:'StudyCreateView.vue',path:'views/StudyCreateView.vue',start:44,hl:[48,49],code:['<script setup>',"const form = reactive({ title: '', capacity: 6 })",'','async function submit() {','  const { data } = await api.post(',"    '/studies', form)",'  router.push(`/studies/${data.id}`)','}','<\/script>']},
+  {layer:'API',file:'StudyController.java',path:'controller/StudyController.java',start:28,hl:[31,32,33],code:['@RestController','@RequestMapping("/api/studies")','','@PostMapping','public ResponseEntity<IdResponse> create(','    @Valid @RequestBody StudyCreateRequest req) {','  Long id = studyService.create(req, me.id());','  return ResponseEntity.status(201)','      .body(new IdResponse(id));','}']},
+  {layer:'서비스',file:'StudyService.java',path:'service/StudyService.java',start:55,hl:[57,58,59,60,61],code:CODE.map(c=>c[1])},
+  {layer:'DB',file:'StudyMapper.xml',path:'mapper/StudyMapper.xml',start:10,hl:[12,13,14],code:['<mapper namespace="study.StudyMapper">','','  <insert id="insert" useGeneratedKeys="true">','    INSERT INTO studies (title, capacity)','    VALUES (#{title}, #{capacity})','  </insert>','','  <insert id="addMember">','    INSERT INTO members (study_id, user_id)','    VALUES (#{studyId}, #{userId})','  </insert>','</mapper>']}
+];
+const fileHtml=(F,from=0,len=99)=>F.code.slice(from,from+len).map((t,i)=>{const no=F.start+from+i;return `<div class="${F.hl.includes(no)?'hl':''}"><i>${no}</i>${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')||' '}</div>`}).join('');
 const STEPS=[['화면','StudyCreateView',[],'화면에서 제목·정원을 보내요','버튼을 두 번 누르면 어떻게 될까요?'],['API','StudyController',[58],'요청을 받아 값을 검사해요','검사를 화면에서만 하면 안 되는 이유는?'],['서비스','StudyService',[57,58,59,60,61],'스터디를 저장하고 만든 사람을 방장으로 넣어요','두 저장 중 하나만 성공하면 어떻게 될까요?'],['DB','StudyMapper',[60,61],'두 테이블에 한 줄씩 들어가요','studies가 먼저여야 하는 이유는?']];
 function stepper(root){
   let at=2;const m=root.dataset.stepper==='m';
   const draw=()=>{const [layer,name,hl,what,why]=STEPS[at];
     const way=`<div class="row" style="margin:8px 0">${STEPS.map((s,i)=>`<button class="pill ${i<=at?'fill':''}" ${i<=at?`style="--c:${i<at?'var(--mint)':'var(--yel)'}"`:''} data-i="${i}">${i<at?'✓ ':''}${s[0]}</button>`).join(m?'':'<span>—</span>')}</div>`;
-    const code=`<div class="row"><span class="it">service/StudyService.java</span><span class="sp"></span><span class="src">■ 코드</span></div><div class="code ${hl.length?'focus':''}">${codeHtml(hl)}</div>`;
-    const talk=`<div class="card" style="--c:var(--orange)"><div class="h"><h3>단계 ${at+1} / 4 · ${name}</h3></div><hr><span class="it">무엇</span><p>${what} <span class="src">■ ${hl.length?':'+hl[0]+'–'+hl.at(-1):layer}</span></p><span class="it">왜?</span><p>먼저 생각해 봐요: ${why}</p><button class="btn ghosted" data-why>생각했어요 · 설명 보기</button><p hidden>${at===2?'@Transactional이 두 저장을 한 묶음으로 만들어, 하나라도 실패하면 둘 다 취소돼요.':'다음 단계에서 이어지는 코드를 보면 이유가 보여요.'} <span class="src ai">□ AI 설명</span></p></div>`;
+    const F=FLOW_FILES[at];
+    const code=`<div class="row"><span class="it">${F.path}</span><span class="sp"></span><span class="src">■ 코드</span></div><div class="code focus">${fileHtml(F)}</div>`;
+    if(!m){root.dataset.at=at;setTimeout(()=>document.dispatchEvent(new Event('stepchange')))}
+    const talk=`<div class="card" style="--c:var(--orange)"><div class="h"><h3>단계 ${at+1} / 4 · ${name}</h3></div><hr><span class="it">무엇</span><p>${what} <span class="src">■ :${F.hl[0]}–${F.hl.at(-1)}</span></p><span class="it">왜?</span><p>먼저 생각해 봐요: ${why}</p><button class="btn ghosted" data-why>생각했어요 · 설명 보기</button><p hidden>${at===2?'@Transactional이 두 저장을 한 묶음으로 만들어, 하나라도 실패하면 둘 다 취소돼요.':'다음 단계에서 이어지는 코드를 보면 이유가 보여요.'} <span class="src ai">□ AI 설명</span></p></div>`;
     const nav=`<div class="row" style="margin-top:12px"><button class="btn ghosted" data-d="-1">이전</button>${m?'<span class="sp"></span>':'<span class="it">← → 키로도 넘겨요</span><span class="sp"></span>'}<button class="btn" data-d="1">${at===3?'확인 문제 풀기 →':'다음 단계 →'}</button></div>`;
     root.innerHTML=way+(m?code+'<div style="height:10px"></div>'+talk:`<div class="split"><div>${code}</div>${talk}</div>`)+nav;
     $$('[data-i]',root).forEach(b=>b.onclick=()=>{at=+b.dataset.i;draw()});
@@ -1279,6 +1308,34 @@ $$('[data-buddy]').forEach(s=>{s.setAttribute('viewBox','0 -1 16 16');buildBuddy
 /* 서비스는 올라가는 숫자 카운터를 쓰지 않는다 (frontend/CLAUDE.md 금지 목록): 숫자는 처음부터 최종 값 */
 function counters(view){$$('[data-count]',view).forEach(e=>{e.textContent=e.dataset.count})}
 
+/* ---------- 배경 코드 창 ---------- */
+/* 화면마다 지금 어느 파일을 보고 있는지. 'step' = 따라 읽기의 단계, 'seq' = 순서도의 단계. 없는 화면(사용법·가입·빈 홈·분석 요청·대기)은 분석한 코드가 없어 길만 */
+const WAY_AT={Main:2,SampleHome:2,Map:2,MapSeq:'seq',LearnPath:2,Learn:'step',Drawer:2,QuizFeedback:2,Explain:2,Visuals:2,LevelSwitch:2,Talk:2,InterviewHome:2,Dashboard:2,Team:2};
+const SEQ_FILE=[0,1,2,3,2,3],GAP=470;
+function bgcode(){
+  const box=$('#bgcode'),H=innerHeight,k=Math.max(.6,Math.min(1,.6+(H-900)/900)),base=H-105-120*k;
+  const pt=i=>({x:i*GAP,y:base+(i%2?-34:26)});
+  let d=`M ${-4*GAP} ${base}`;
+  for(let i=-3;i<8;i++){const a=pt(i-1),b=pt(i),m=(a.x+b.x)/2;d+=` C ${m} ${a.y}, ${m} ${b.y}, ${b.x} ${b.y}`}
+  const win=(F,i)=>{const p=pt(i),from=Math.max(0,Math.min(F.code.length-7,F.hl[0]-F.start-2));
+    return `<div class="wst" data-i="${i}" style="left:${p.x}px;top:${p.y}px"><span class="pin1">지금 여기</span><div class="bar1"><em>${i+1} ${F.layer}</em><span>${F.file}</span></div><pre>${fileHtml(F,from,7)}</pre></div>`};
+  box.innerHTML=`<div class="bw" style="--k:${k}"><svg class="bc-road" width="1" height="1"><path class="bed" d="${d}"/><path class="lane" d="${d}"/></svg><div class="bws">${FLOW_FILES.map(win).join('')}</div></div>`;
+}
+function wayUpdate(){
+  let at=WAY_AT[curId];
+  const world=$('#bgcode .bw'),wins=$('#bgcode .bws'),has=at!==undefined;
+  if(at==='step')at=Number($('#scr-Learn [data-stepper]').dataset.at||2);
+  if(at==='seq')at=SEQ_FILE[seqAt];
+  wins.hidden=!has;document.body.classList.toggle('way-on',has);
+  $$('.wst',world).forEach(w=>{const i=+w.dataset.i;w.classList.toggle('here',i===at);w.classList.toggle('done',has&&i<at)});
+  /* 지금 창이 본문 가운데 아래에 오게 길 전체를 민다 */
+  const r=$('#main').getBoundingClientRect(),center=r.width?r.left+r.width/2:innerWidth/2;
+  world.style.transform=`translateX(${center-(has?at:1.5)*GAP}px)`;
+}
+bgcode();
+document.addEventListener('stepchange',()=>{if(curId==='Learn'||curId==='MapSeq')wayUpdate()});
+let bgTimer;addEventListener('resize',()=>{clearTimeout(bgTimer);bgTimer=setTimeout(()=>{bgcode();wayUpdate()},150)});
+
 /* ---------- 화면 전환 ---------- */
 $('#list18').innerHTML=SCREENS.map(([id,n])=>`<button data-s="${id}">${n}</button>`).join('');
 $$('#list18 button').forEach(b=>b.onclick=()=>location.hash='#scr-'+b.dataset.s);
@@ -1290,7 +1347,7 @@ function show(){
   $$('.view').forEach(x=>x.classList.remove('on'));void v.offsetWidth;v.classList.add('on');
   const B=document.body,room=v.dataset.room,nav=v.dataset.nav;
   B.classList.toggle('bare',v.hasAttribute('data-bare'));B.classList.toggle('rooms',!!room);B.classList.toggle('home',nav==='dashboard');
-  B.classList.add('bg-way'); /* 모든 화면에 배경 길. 일부 화면만 두려면 ['Howto','Welcome','Dashboard','EmptyHome','NewAnalysis','Wait'].includes(curId)로 toggle */
+  B.classList.add('bg-way'); /* 모든 화면에 배경 코드 창. 일부 화면만 두려면 ['Howto','Welcome','Dashboard','EmptyHome','NewAnalysis','Wait'].includes(curId)로 toggle */
   B.classList.toggle('panel',!!GUIDE[curId]&&!v.hasAttribute('data-bare'));B.classList.toggle('sample',SAMPLE);$('#sbar').hidden=!SAMPLE||v.hasAttribute('data-bare');B.classList.toggle('learn-room',room==='learn');B.classList.toggle('not-learn',room!=='learn');
   let c=(v.dataset.c||'').replaceAll(' · ',' / ');const g=GROUP[nav];if(g&&!c.startsWith(g)&&!c.startsWith('샘플 체험'))c=g+' / '+c;if(SAMPLE&&room)c=c.replace(/^내 프로젝트/,'샘플 체험');$('#crumb').textContent=c;
   renderMenu(nav,curId);
@@ -1303,7 +1360,7 @@ function show(){
   if(v.id==='scr-Wait')grow();
   if(v.id==='scr-MapSeq')drawSeq();
   if(v.id==='scr-LearnPath')drawPath();
-  counters(v);scrollTo(0,0);
+  counters(v);scrollTo(0,0);wayUpdate();
 }
 addEventListener('hashchange',show);
 $('#replay').onclick=show;
