@@ -1,133 +1,104 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import StartGuideCard from '@/components/dashboard/StartGuideCard.vue'
 import * as careerApi from '@/api/career'
-import * as usersApi from '@/api/users'
+import * as onboardingApi from '@/api/onboarding'
+import { resetCoachState, useCoachMarks } from '@/components/onboarding/useCoachMarks'
 import { useAuthStore } from '@/stores/auth'
-import { DIAGNOSIS_QUESTIONS, skipKey } from '@/components/dashboard/selfDiagnosis'
 
 vi.mock('@/api/career')
-vi.mock('@/api/users')
+vi.mock('@/api/onboarding')
+
+const NOT_YET = { welcomeDoneAt: null, hasProject: null, coachSeen: [] }
+const LEGACY_SKIP_KEY = 'vibenote.startGuide.skipped.7'
 
 async function mountGuide() {
-  const wrapper = mount(StartGuideCard)
+  const wrapper = mount(StartGuideCard, { global: { stubs: { RouterLink: RouterLinkStub } } })
   await flushPromises()
   return wrapper
 }
 
 const guide = (wrapper) => wrapper.find('[data-section="start-guide"]')
 
-describe('StartGuideCard (UX-7 AC84·AC85)', () => {
+describe('StartGuideCard (FR-1b AC18·AC19, UX-7 AC84 시작 안내를 3질문으로 대체)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    localStorage.clear()
     setActivePinia(createPinia())
+    localStorage.clear()
+    resetCoachState()
     useAuthStore().setSession({
       accessToken: 'a',
       user: { id: 7, nickname: '새내기', level: 'JUNIOR', role: 'USER' },
     })
     careerApi.fetchCareerGoal.mockResolvedValue({ set: false, jobRole: null })
+    onboardingApi.fetchOnboarding.mockResolvedValue(NOT_YET)
+    onboardingApi.saveOnboarding.mockImplementation(async (patch) => ({
+      ...NOT_YET,
+      welcomeDoneAt: patch.welcomeDone ? '2026-12-22T09:00:00' : null,
+    }))
   })
 
   afterEach(() => localStorage.clear())
 
-  it('UX-7 AC84 목표가 없으면 3단계(직무 → 공고(선택) → 자가 진단) 안내를 보인다', async () => {
+  it('AC18 3질문에 답하지 않았고 목표 직무도 없으면 3질문(/welcome)으로 가는 카드를 보인다', async () => {
     const wrapper = await mountGuide()
-
     expect(guide(wrapper).exists()).toBe(true)
-    expect(guide(wrapper).text()).toContain('직무')
-    expect(guide(wrapper).text()).toContain('공고(선택)')
-    expect(guide(wrapper).text()).toContain('자가 진단')
-    expect(wrapper.find('[data-step="job"]').exists()).toBe(true)
-    expect(wrapper.get('[data-action="start-guide-next"]').attributes('disabled')).toBeDefined()
+    const go = wrapper.findComponent('[data-action="start-guide-go"]')
+    expect(go.findComponent(RouterLinkStub).props('to')).toEqual({ name: 'welcome' })
+    // 질문은 /welcome 한 곳에만 있다 (예전 3단계·5문항은 그리지 않는다)
+    expect(wrapper.find('input').exists()).toBe(false)
   })
 
-  it('UX-7 AC84 목표가 이미 있으면 그리지 않는다', async () => {
-    careerApi.fetchCareerGoal.mockResolvedValue({ set: true, jobRole: 'DATA' })
+  it('AC19 3질문을 마치거나 건너뛴 회원에게는 다시 묻지 않는다', async () => {
+    onboardingApi.fetchOnboarding.mockResolvedValue({
+      ...NOT_YET,
+      welcomeDoneAt: '2026-12-22T09:00:00',
+    })
+    const wrapper = await mountGuide()
+    expect(guide(wrapper).exists()).toBe(false)
+    expect(careerApi.fetchCareerGoal).not.toHaveBeenCalled()
+  })
+
+  it('AC18 목표 직무가 이미 있으면 그리지 않는다 (FR-1b 전에 정한 회원)', async () => {
+    careerApi.fetchCareerGoal.mockResolvedValue({ set: true, jobRole: 'BACKEND' })
     const wrapper = await mountGuide()
     expect(guide(wrapper).exists()).toBe(false)
   })
 
-  it('UX-7 AC84 건너뛰면 닫고 이 회원의 다음 방문에도 뜨지 않는다', async () => {
+  it('AC19 건너뛰면 BE에 마친 것으로 남기고 닫으며, 그때부터 말풍선 도움말이 켜진다', async () => {
     const wrapper = await mountGuide()
-    await wrapper.get('[data-action="skip-start-guide"]').trigger('click')
-
+    await wrapper.find('[data-action="skip-start-guide"]').trigger('click')
+    await flushPromises()
+    expect(onboardingApi.saveOnboarding).toHaveBeenCalledWith({ welcomeDone: true })
     expect(guide(wrapper).exists()).toBe(false)
-    expect(localStorage.getItem(skipKey(7))).toBe('1')
-
-    const again = await mountGuide()
-    expect(guide(again).exists()).toBe(false)
-    expect(careerApi.fetchCareerGoal).toHaveBeenCalledTimes(1)
+    expect(useCoachMarks().active.value).toBe(true)
   })
 
-  it('UX-7 AC84 직무를 고르고 공고를 넣으면 목표를 저장하고 done을 내보낸다', async () => {
-    careerApi.saveCareerGoal.mockResolvedValue({ set: true, jobRole: 'FRONTEND' })
+  it('AC19 BE에 남기지 못하면 이 브라우저에 남겨 다시 묻지 않는다', async () => {
+    onboardingApi.saveOnboarding.mockRejectedValue(new Error('x'))
     const wrapper = await mountGuide()
-
-    await wrapper.get('[data-job-option="FRONTEND"] input').setValue(true)
-    await wrapper.get('[data-action="start-guide-next"]').trigger('click')
-    expect(wrapper.find('[data-step="posting"]').exists()).toBe(true)
-    await wrapper.get('input[name="startCompany"]').setValue('왜이코드')
-    await wrapper.get('textarea[name="startPosting"]').setValue('Vue 3 경험')
-    await wrapper.get('[data-action="start-guide-save-goal"]').trigger('click')
+    await wrapper.find('[data-action="skip-start-guide"]').trigger('click')
     await flushPromises()
-
-    expect(careerApi.saveCareerGoal).toHaveBeenCalledWith({
-      jobRole: 'FRONTEND',
-      company: '왜이코드',
-      postingText: 'Vue 3 경험',
-    })
-    expect(wrapper.emitted('done')).toHaveLength(1)
-    expect(wrapper.find('[data-step="diagnosis"]').exists()).toBe(true)
-  })
-
-  it('UX-7 AC85 5문항에 답하면 수준을 추천하고, 고르면 학습 수준에 저장한다', async () => {
-    careerApi.saveCareerGoal.mockResolvedValue({ set: true, jobRole: 'BACKEND' })
-    usersApi.updateMe.mockResolvedValue({ level: 'BEGINNER' })
-    const wrapper = await mountGuide()
-    await wrapper.get('[data-job-option="BACKEND"] input').setValue(true)
-    await wrapper.get('[data-action="start-guide-next"]').trigger('click')
-    await wrapper.get('[data-action="start-guide-save-goal"]').trigger('click')
-    await flushPromises()
-
-    expect(careerApi.saveCareerGoal).toHaveBeenCalledWith({
-      jobRole: 'BACKEND',
-      company: null,
-      postingText: null,
-    })
-    const questions = wrapper.findAll('[data-question]')
-    expect(questions).toHaveLength(DIAGNOSIS_QUESTIONS.length)
-    expect(wrapper.get('[data-action="start-guide-result"]').attributes('disabled')).toBeDefined()
-    // 예 1개 → 입문 추천
-    for (const [i, q] of questions.entries()) {
-      await q.findAll('input')[i === 0 ? 0 : 1].setValue(true)
-    }
-    await wrapper.get('[data-action="start-guide-result"]').trigger('click')
-
-    const recommended = wrapper.get('[data-role="recommended"]')
-    expect(recommended.element.closest('[data-level-option]').dataset.levelOption).toBe('BEGINNER')
-    expect(wrapper.get('[data-level-option="BEGINNER"] input').element.checked).toBe(true)
-    await wrapper.get('[data-action="start-guide-save-level"]').trigger('click')
-    await flushPromises()
-
-    expect(usersApi.updateMe).toHaveBeenCalledWith({ level: 'BEGINNER' })
-    expect(useAuthStore().user.level).toBe('BEGINNER')
     expect(guide(wrapper).exists()).toBe(false)
-    expect(wrapper.emitted('done')).toHaveLength(2)
+    expect(localStorage.getItem(LEGACY_SKIP_KEY)).toBe('1')
+    resetCoachState()
+    expect(guide(await mountGuide()).exists()).toBe(false)
   })
 
-  it('UX-7 AC84 목표 저장이 실패하면 서버 메시지를 보이고 그 단계에 머문다', async () => {
-    careerApi.saveCareerGoal.mockRejectedValue({
-      response: { status: 500, data: { code: 'COMMON_500', message: '서버 오류' } },
-    })
+  it('AC19 예전 시작 안내에서 건너뛴 회원에게도 다시 묻지 않는다', async () => {
+    localStorage.setItem(LEGACY_SKIP_KEY, '1')
     const wrapper = await mountGuide()
-    await wrapper.get('[data-job-option="DATA"] input').setValue(true)
-    await wrapper.get('[data-action="start-guide-next"]').trigger('click')
-    await wrapper.get('[data-action="start-guide-save-goal"]').trigger('click')
-    await flushPromises()
+    expect(guide(wrapper).exists()).toBe(false)
+    expect(onboardingApi.fetchOnboarding).not.toHaveBeenCalled()
+  })
 
-    expect(wrapper.get('[role="alert"]').text()).toContain('서버 오류')
-    expect(wrapper.find('[data-step="posting"]').exists()).toBe(true)
+  it('AC18 기록이나 목표를 불러오지 못하면 그리지 않는다', async () => {
+    onboardingApi.fetchOnboarding.mockRejectedValue(new Error('x'))
+    expect(guide(await mountGuide()).exists()).toBe(false)
+    resetCoachState()
+    onboardingApi.fetchOnboarding.mockResolvedValue(NOT_YET)
+    careerApi.fetchCareerGoal.mockRejectedValue(new Error('x'))
+    expect(guide(await mountGuide()).exists()).toBe(false)
   })
 })

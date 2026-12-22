@@ -131,7 +131,11 @@ const { load: loadJobFocus, conceptIds: jobConceptIds } = ctx.jobFocus
     >
       <template #units>
         <TabActiveScope v-if="visited.has('units')" :active="activeView === 'units'" class="pt-4">
-          <p class="m-0 mb-3 flex flex-wrap items-center gap-2 text-sm text-text-muted">
+          <!-- data-coach: FR-1b AC22 이 방을 처음 열 때 한 번 뜨는 말풍선 자리 -->
+          <p
+            class="m-0 mb-3 flex flex-wrap items-center gap-2 text-sm text-text-muted"
+            data-coach="learn-room"
+          >
             흐름의 단계(파일·줄)는 코드에서 찾았어요 <FactBadge kind="code" /> 단계 설명 글은
             <FactBadge kind="ai" />
           </p>
