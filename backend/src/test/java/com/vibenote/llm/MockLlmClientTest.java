@@ -85,6 +85,65 @@ class MockLlmClientTest {
                 .containsExactly(1, 1, 2);
     }
 
+    /** FR-1e (#594): mock 대조도 프롬프트 조각의 파일·줄을 근거로 쓴다 (고정 fileId 1은 AC55 검사에서 모두 "못 찾음"이 된다). */
+    @Test
+    void FR1e_interview_match는_조각이_붙은_주장을_그_조각_줄로_SUPPORTED_없는_주장은_NOT_FOUND_꼬리_질문은_첫_조각()
+            throws Exception {
+        String prompt =
+                """
+                ## 주장과 주장별 코드 조각
+
+                <<<CLAIM 1>>>
+                컨트롤러가 요청을 받는다
+                <<<END CLAIM 1>>>
+                <<<CHUNK 1.1 fileId=42 path=src/A.java lines=10-30>>>
+                10| class A {}
+                <<<END CHUNK 1.1>>>
+                <<<CHUNK 1.2 fileId=43 path=src/B.java lines=1-3>>>
+                1| class B {}
+                <<<END CHUNK 1.2>>>
+
+                <<<CLAIM 2>>>
+                캐시를 쓴다
+                <<<END CLAIM 2>>>
+                (이 주장에 맞는 코드 조각을 찾지 못함)
+
+                <<<CLAIM 3>>>
+                서비스가 저장한다
+                <<<END CLAIM 3>>>
+                <<<CHUNK 3.1 fileId=43 path=src/B.java lines=7-8>>>
+                7| void save() {}
+                <<<END CHUNK 3.1>>>
+                """;
+
+        JsonNode got =
+                new ObjectMapper()
+                        .readTree(
+                                client.complete(
+                                                new LlmRequest(
+                                                        LlmStage.INTERVIEW_MATCH, null, prompt))
+                                        .content());
+
+        JsonNode verdicts = got.path("verdicts");
+        assertThat(verdicts).hasSize(3);
+        assertThat(verdicts.get(0).path("verdict").asString()).isEqualTo("SUPPORTED");
+        assertThat(verdicts.get(0).path("fileId").asLong()).isEqualTo(42);
+        assertThat(verdicts.get(0).path("startLine").asInt()).isEqualTo(10);
+        assertThat(verdicts.get(0).path("endLine").asInt()).isEqualTo(14);
+        assertThat(verdicts.get(1).path("verdict").asString()).isEqualTo("NOT_FOUND");
+        assertThat(verdicts.get(1).path("fileId").isNull()).isTrue();
+        assertThat(verdicts.get(1).path("reason").asString()).isNotBlank();
+        assertThat(verdicts.get(2).path("fileId").asLong()).isEqualTo(43);
+        assertThat(verdicts.get(2).path("endLine").asInt()).isEqualTo(8);
+        assertThat(got.path("followUp").path("fileId").asLong()).isEqualTo(42);
+        assertThat(got.path("followUp").path("endLine").asInt()).isEqualTo(14);
+        assertThat(got.path("why").path("score").asInt()).isEqualTo(3);
+
+        // 주장 머리가 없으면 fixture 그대로
+        assertThat(MockLlmClient.fillMatchEvidence("{\"verdicts\":[]}", "prompt"))
+                .isEqualTo("{\"verdicts\":[]}");
+    }
+
     @Test
     void 같은_요청에는_항상_같은_응답() {
         LlmRequest request = new LlmRequest(LlmStage.OVERVIEW, Level.SENIOR, "prompt");

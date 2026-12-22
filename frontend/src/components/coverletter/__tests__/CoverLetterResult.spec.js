@@ -80,7 +80,7 @@ describe('CoverLetterResult (WP-9 AC25)', () => {
     const chips = panel(wrapper).findAll('[data-evidence]')
     expect(chips).toHaveLength(1)
     expect(chips[0].text()).toContain('CommentService.java')
-    expect(chips[0].attributes('href')).toBe('/analyses/42?tab=files&file=11&lines=20-41')
+    expect(chips[0].attributes('href')).toBe('/analyses/42/map?tab=files&file=11&lines=20-41')
     expect(panel(wrapper).find('[data-concept="7"]').text()).toBe('트랜잭션')
     const questions = panel(wrapper).findAll('[data-sentence-question]')
     expect(questions).toHaveLength(2)
