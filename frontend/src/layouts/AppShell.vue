@@ -62,7 +62,7 @@ const drawerOpen = ref(false)
         <slot />
       </div>
       <!-- UX-16: 테마 전환은 자주 쓰지 않아 화면 맨 아래에 둔다 -->
-      <div class="mt-auto flex justify-end pt-16" data-role="theme-footer">
+      <div class="mt-auto flex justify-end pt-6" data-role="theme-footer">
         <ThemeToggle />
       </div>
     </main>

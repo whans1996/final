@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
             :key="current.key"
             data-role="tour-note"
             :data-motion="motionOn ? 'on' : 'off'"
-            class="m-0 min-h-[5em] leading-relaxed break-keep"
+            class="m-0 min-h-[3.25em] leading-relaxed break-keep"
           >
             <strong class="font-bold">{{ current.label }}</strong>
             <span class="text-text-muted"> — {{ current.note }}</span>
@@ -272,13 +272,15 @@ onBeforeUnmount(() => {
         <template v-for="tab in levelTabs" :key="tab.value" #[tab.value]>
           <div data-role="tour-file" class="flex flex-col gap-2.5 pt-1">
             <strong class="font-bold">{{ currentFile?.role }}</strong>
-            <p class="m-0 leading-relaxed break-keep lg:min-h-[18em]">{{ currentFile?.summary }}</p>
-            <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
+            <p class="m-0 line-clamp-4 min-h-[6.5em] leading-relaxed break-keep">
+              {{ currentFile?.summary }}
+            </p>
+            <p class="m-0 text-sm text-text-muted">
               <span
                 class="inline-flex min-h-7 items-center rounded-full border-[1.5px] border-border-input bg-surface px-2.5 text-xs font-bold whitespace-nowrap"
+                title="파일 설명은 AI가 코드를 읽고 쓴 해석이에요"
                 >□ AI 해석</span
               >
-              파일 설명은 AI가 코드를 읽고 쓴 해석이에요
             </p>
           </div>
         </template>
@@ -295,7 +297,9 @@ onBeforeUnmount(() => {
           <span class="font-mono">{{ currentFileName }} {{ current.lineHint }}</span>
         </p>
         <b class="font-bold">{{ current.label }}</b>
-        <p class="m-0 min-h-[6.6em] text-sm leading-relaxed break-keep text-text-muted">
+        <p
+          class="m-0 line-clamp-2 min-h-[3.25em] text-sm leading-relaxed break-keep text-text-muted"
+        >
           {{ current.summary }}
         </p>
         <RouterLink :to="conceptLink" class="text-sm font-bold">개념 카드로 자세히 보기</RouterLink>

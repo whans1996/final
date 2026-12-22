@@ -7,7 +7,6 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import LandingHeroTour from './LandingHeroTour.vue'
 import LandingSample from './LandingSample.vue'
-import sample from './sample.json'
 
 const props = defineProps({
   still: { type: Boolean, default: false },
@@ -67,29 +66,12 @@ const unfoldStyle = {
 </script>
 
 <template>
-  <div ref="root" class="flex min-w-0 flex-col gap-16" data-role="sample-way">
-    <section
-      id="sample"
-      class="flex scroll-mt-20 flex-col gap-9"
-      aria-labelledby="landing-sample-title"
-    >
-      <div class="flex max-w-[820px] flex-col gap-3">
-        <span
-          class="self-start rounded-full border-2 border-ink bg-yel px-3 py-0.5 font-cute text-xs text-on-yel"
-          >SAMPLE WAY</span
-        >
-        <h2
-          id="landing-sample-title"
-          tabindex="-1"
-          class="m-0 text-2xl font-normal tracking-[-0.035em] break-keep outline-none"
-        >
-          샘플 길을 한 줄씩 따라가 보세요
-        </h2>
-        <p class="m-0 max-w-[40em] text-lg break-keep text-text-muted">
-          공개 저장소 <span class="font-mono text-base">{{ sample.projectName }}</span>을 분석한
-          실제 결과예요. 3초마다 다음 개념으로 넘어가고, 정거장을 누르면 그 개념부터 이어져요.
-        </p>
-      </div>
+  <div ref="root" class="flex min-w-0 flex-col gap-10" data-role="sample-way">
+    <section id="sample" class="flex scroll-mt-20 flex-col" aria-labelledby="landing-sample-title">
+      <!-- 화면 제목("샘플 체험")과 겹쳐 눈에는 보이지 않는 절 제목. #sample로 오면 포커스를 받는다 -->
+      <h2 id="landing-sample-title" tabindex="-1" class="sr-only">
+        샘플 길을 한 줄씩 따라가 보세요
+      </h2>
       <div class="[perspective:1900px] [perspective-origin:50%_0]">
         <div data-unfold :style="unfoldStyle">
           <LandingHeroTour :still="still" />
@@ -97,16 +79,8 @@ const unfoldStyle = {
       </div>
     </section>
 
-    <section class="flex flex-col gap-6" aria-labelledby="landing-sample-detail-title">
-      <div class="flex flex-col gap-2">
-        <h2 id="landing-sample-detail-title" class="m-0 text-xl">
-          샘플 분석 결과를 직접 눌러 보세요
-        </h2>
-        <p class="m-0 max-w-2xl break-keep text-text-muted">
-          공개 저장소 <span class="font-mono text-sm">{{ sample.projectName }}</span>을 분석한 실제
-          결과예요. 개념을 누르면 그 개념이 나온 코드 줄에 형광펜이 칠해져요.
-        </p>
-      </div>
+    <section class="flex flex-col gap-4" aria-labelledby="landing-sample-detail-title">
+      <h2 id="landing-sample-detail-title" class="m-0 text-xl">분석 결과 눌러 보기</h2>
       <LandingSample />
     </section>
   </div>

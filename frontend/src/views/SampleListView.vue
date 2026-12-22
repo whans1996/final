@@ -60,10 +60,7 @@ onMounted(load)
   <section class="mx-auto flex max-w-[1080px] flex-col gap-5 py-8">
     <div class="flex flex-col gap-2">
       <h1 class="m-0">샘플 체험</h1>
-      <p class="m-0 text-text-muted">
-        미리 분석해 둔 프로젝트로 설명 → 개념 카드 → 퀴즈를 차례로 둘러봐요. 퀴즈 결과는 저장하지
-        않아요.
-      </p>
+      <p class="m-0 text-text-muted">가입 없이 눌러 보세요. 결과는 저장하지 않아요.</p>
     </div>
     <LandingSampleWay :still="still" />
 
@@ -114,23 +111,23 @@ onMounted(load)
         </RouterLink>
       </li>
     </ul>
-    <!-- UX-1 (배포 점검 12-18): 샘플이 아직 없으면(운영 SAMPLE_ANALYSIS_IDS 전) 빈 화면에서 끝나지 않게
-         위에 있는 예시 분석 절(#sample)로 잇는다 -->
-    <BaseButton
-      v-if="!loading && !loadError && samples.length === 0"
-      :to="{ path: '/samples', hash: '#sample' }"
-      class="self-start"
-      data-action="landing-sample"
-    >
-      예시 분석 결과 둘러보기
-    </BaseButton>
-    <BaseButton
-      :to="auth.isLoggedIn ? { name: 'analysis-new' } : { name: 'signup' }"
-      variant="secondary"
-      class="self-start"
-      data-action="sample-cta"
-    >
-      {{ auth.isLoggedIn ? '내 코드로 분석하기' : '가입하고 내 코드로 분석하기' }}
-    </BaseButton>
+    <div class="flex flex-wrap items-center gap-3">
+      <!-- UX-1 (배포 점검 12-18): 샘플이 아직 없으면(운영 SAMPLE_ANALYSIS_IDS 전) 빈 화면에서 끝나지 않게
+           위에 있는 예시 분석 절(#sample)로 잇는다 -->
+      <BaseButton
+        v-if="!loading && !loadError && samples.length === 0"
+        :to="{ path: '/samples', hash: '#sample' }"
+        data-action="landing-sample"
+      >
+        예시 분석 결과 둘러보기
+      </BaseButton>
+      <BaseButton
+        :to="auth.isLoggedIn ? { name: 'analysis-new' } : { name: 'signup' }"
+        variant="secondary"
+        data-action="sample-cta"
+      >
+        {{ auth.isLoggedIn ? '내 코드로 분석하기' : '가입하고 내 코드로 분석하기' }}
+      </BaseButton>
+    </div>
   </section>
 </template>

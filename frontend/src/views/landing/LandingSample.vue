@@ -90,48 +90,92 @@ const sectionTitle = 'm-0 text-lg'
   <div class="flex flex-col gap-8">
     <div class="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <!-- 코드 (모바일에서 맨 앞) -->
-      <section
-        ref="codeSection"
-        class="flex min-w-0 scroll-mt-20 flex-col gap-3"
-        aria-labelledby="landing-code-title"
-        data-role="code"
-        :data-file-id="file.id"
-      >
-        <h3 id="landing-code-title" :class="sectionTitle">코드</h3>
-        <ul class="m-0 flex list-none flex-col gap-1 p-0" data-role="file-list">
-          <li v-for="f in files" :key="f.id">
-            <button
-              type="button"
-              class="flex w-full min-w-0 flex-col items-start gap-0.5 rounded-md border px-3 py-2 text-left hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary sm:flex-row sm:items-center sm:gap-3"
-              :class="
-                f.id === file.id ? 'border-primary bg-primary-soft' : 'border-border bg-surface'
-              "
-              :data-file-id="f.id"
-              :aria-pressed="f.id === file.id ? 'true' : 'false'"
-              :title="f.path"
-              @click="openFile(f.id, { reveal: false })"
+      <div class="flex min-w-0 flex-col gap-6">
+        <section
+          ref="codeSection"
+          class="flex min-w-0 scroll-mt-20 flex-col gap-3"
+          aria-labelledby="landing-code-title"
+          data-role="code"
+          :data-file-id="file.id"
+        >
+          <h3 id="landing-code-title" :class="sectionTitle">코드</h3>
+          <ul class="m-0 flex list-none flex-col gap-2 p-0" data-role="file-list">
+            <li v-for="f in files" :key="f.id">
+              <button
+                type="button"
+                class="flex w-full min-w-0 flex-col items-start gap-0.5 rounded-sm border px-3 py-2 text-left hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary sm:flex-row sm:items-center sm:gap-3"
+                :class="
+                  f.id === file.id ? 'border-primary bg-primary-soft' : 'border-border bg-surface'
+                "
+                :data-file-id="f.id"
+                :aria-pressed="f.id === file.id ? 'true' : 'false'"
+                :title="f.path"
+                @click="openFile(f.id, { reveal: false })"
+              >
+                <span class="font-mono text-sm font-semibold break-all sm:shrink-0">{{
+                  fileName(f.path)
+                }}</span>
+                <BaseBadge class="shrink-0">{{ layerLabel(f.layer) }}</BaseBadge>
+                <span class="min-w-0 text-sm text-text-muted sm:truncate">
+                  {{ levelFiles.get(f.id)?.role }}
+                </span>
+              </button>
+            </li>
+          </ul>
+          <p class="m-0 font-mono text-xs break-all text-text-muted">{{ file.path }}</p>
+          <ShikiCode
+            :content="file.content"
+            :path="file.path"
+            :highlight="highlight"
+            :animate="animate"
+            :fold-lines="file.headerLines"
+            :label="`샘플 코드: ${fileName(file.path)}`"
+          />
+          <details class="text-sm">
+            <summary class="cursor-pointer font-semibold">이 파일 설명 보기</summary>
+            <p class="m-0 mt-2 leading-relaxed" data-role="file-summary">
+              {{ levelFiles.get(file.id)?.summary }}
+            </p>
+          </details>
+        </section>
+
+        <section class="flex flex-col gap-3" aria-labelledby="landing-order-title">
+          <h3 id="landing-order-title" :class="sectionTitle">이 순서로 읽어 보세요</h3>
+          <ol class="m-0 flex list-none flex-col gap-2 p-0" data-role="reading-order">
+            <li
+              v-for="(step, index) in overview.readingOrder"
+              :key="step.fileId"
+              class="flex gap-3 text-sm"
             >
-              <span class="font-mono text-sm font-semibold break-all">{{ fileName(f.path) }}</span>
-              <BaseBadge class="shrink-0">{{ layerLabel(f.layer) }}</BaseBadge>
-              <span class="min-w-0 text-sm text-text-muted sm:truncate">
-                {{ levelFiles.get(f.id)?.role }}
+              <span
+                class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary"
+                aria-hidden="true"
+                >{{ index + 1 }}</span
+              >
+              <span class="flex min-w-0 flex-col gap-0.5">
+                <button
+                  v-if="fileIds.includes(step.fileId)"
+                  type="button"
+                  class="self-start rounded-sm text-left font-mono font-semibold break-all text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                  :data-file-id="step.fileId"
+                  :title="step.path"
+                  @click="openFile(step.fileId)"
+                >
+                  <span aria-hidden="true">{{ fileName(step.path) }}</span>
+                  <span class="sr-only">{{ step.path }}</span>
+                </button>
+                <span v-else class="font-mono break-all" :title="step.path">
+                  <span aria-hidden="true">{{ fileName(step.path) }}</span>
+                  <span class="sr-only">{{ step.path }}</span>
+                </span>
+                <span class="line-clamp-1 text-text-muted" :title="step.reason">{{
+                  step.reason
+                }}</span>
               </span>
-            </button>
-          </li>
-        </ul>
-        <p class="m-0 font-mono text-xs break-all text-text-muted">{{ file.path }}</p>
-        <ShikiCode
-          :content="file.content"
-          :path="file.path"
-          :highlight="highlight"
-          :animate="animate"
-          :fold-lines="file.headerLines"
-          :label="`샘플 코드: ${fileName(file.path)}`"
-        />
-        <p class="m-0 text-sm leading-relaxed" data-role="file-summary">
-          {{ levelFiles.get(file.id)?.summary }}
-        </p>
-      </section>
+            </li>
+          </ol>
+        </section>
+      </div>
 
       <!-- 수준별 설명 · 개념 · 읽기 순서 -->
       <div class="flex min-w-0 flex-col gap-6">
@@ -147,12 +191,15 @@ const sectionTitle = 'm-0 text-lg'
                       <BaseBadge tone="primary">{{ tech }}</BaseBadge>
                     </li>
                   </ul>
-                  <dl class="m-0 flex flex-col gap-2 text-sm">
-                    <div v-for="layer in overview.layers" :key="layer.layer">
-                      <dt class="font-semibold">{{ layerLabel(layer.layer) }}</dt>
-                      <dd class="m-0 text-text-muted">{{ layer.role }}</dd>
-                    </div>
-                  </dl>
+                  <details class="text-sm">
+                    <summary class="cursor-pointer font-semibold">층별 역할 보기</summary>
+                    <dl class="m-0 mt-2 flex flex-col gap-2">
+                      <div v-for="layer in overview.layers" :key="layer.layer">
+                        <dt class="font-semibold">{{ layerLabel(layer.layer) }}</dt>
+                        <dd class="m-0 text-text-muted">{{ layer.role }}</dd>
+                      </div>
+                    </dl>
+                  </details>
                 </div>
               </template>
             </BaseTabs>
@@ -161,7 +208,7 @@ const sectionTitle = 'm-0 text-lg'
 
         <section class="flex flex-col gap-3" aria-labelledby="landing-concepts-title">
           <h3 id="landing-concepts-title" :class="sectionTitle">이 코드에서 나온 개념</h3>
-          <ul class="m-0 flex list-none flex-col gap-2 p-0">
+          <ul class="m-0 flex list-none flex-col gap-3 p-0">
             <li
               v-for="(item, index) in concepts"
               :key="item.concept.name"
@@ -186,7 +233,7 @@ const sectionTitle = 'm-0 text-lg'
                     >{{ fileName(item.filePath) }} {{ item.lineHint }}</BaseBadge
                   >
                 </span>
-                <span class="text-sm text-text-muted"
+                <span v-show="selectedConcept === index" class="text-sm text-text-muted"
                   ><InlineMarkdown :source="item.concept.summary"
                 /></span>
               </button>
@@ -208,36 +255,6 @@ const sectionTitle = 'm-0 text-lg'
             </li>
           </ul>
         </section>
-
-        <section class="flex flex-col gap-3" aria-labelledby="landing-order-title">
-          <h3 id="landing-order-title" :class="sectionTitle">이 순서로 읽어 보세요</h3>
-          <ol class="m-0 flex list-none flex-col gap-2 p-0" data-role="reading-order">
-            <li
-              v-for="(step, index) in overview.readingOrder"
-              :key="step.fileId"
-              class="flex gap-3 text-sm"
-            >
-              <span
-                class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary"
-                aria-hidden="true"
-                >{{ index + 1 }}</span
-              >
-              <span class="flex min-w-0 flex-col gap-0.5">
-                <button
-                  v-if="fileIds.includes(step.fileId)"
-                  type="button"
-                  class="self-start rounded-sm text-left font-mono font-semibold break-all text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-                  :data-file-id="step.fileId"
-                  @click="openFile(step.fileId)"
-                >
-                  {{ step.path }}
-                </button>
-                <span v-else class="font-mono break-all">{{ step.path }}</span>
-                <span class="text-text-muted">{{ step.reason }}</span>
-              </span>
-            </li>
-          </ol>
-        </section>
       </div>
     </div>
 
@@ -245,9 +262,7 @@ const sectionTitle = 'm-0 text-lg'
 
     <section class="flex flex-col gap-3" aria-labelledby="landing-map-title">
       <h3 id="landing-map-title" :class="sectionTitle">코드 지도</h3>
-      <p class="m-0 text-sm text-text-muted">
-        파일을 누르면 이어진 파일만 밝게 보여요. 샘플에 코드가 있는 파일은 바로 열어 볼 수 있어요.
-      </p>
+      <p class="m-0 text-sm text-text-muted">파일을 누르면 이어진 파일만 밝게 보여요.</p>
       <StructureGraphLoader
         :structure="sample.structure"
         :openable-file-ids="fileIds"
@@ -255,13 +270,9 @@ const sectionTitle = 'm-0 text-lg'
       />
     </section>
 
-    <!-- 서버에 미리 만든 샘플 분석 둘러보기 (WP-4 AC16, B3·P1) -->
     <!-- FR-1b AC15 샘플 흐름 하나를 4단계로 따라가는 체험 (가입 없이, 저장 없음) -->
     <RouterLink :to="{ name: 'trial' }" class="self-start font-semibold" data-action="trial">
       샘플 흐름 따라가 보기 →
-    </RouterLink>
-    <RouterLink :to="{ name: 'samples' }" class="self-start font-semibold" data-action="samples">
-      샘플 분석 둘러보기 →
     </RouterLink>
 
     <div
