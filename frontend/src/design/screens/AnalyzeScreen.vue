@@ -29,8 +29,9 @@
                 :aria-pressed="g.on"
                 :style="`border:4px solid ${g.bd};border-radius:24px;background:${g.bk};min-height:76px;padding:12px 20px;text-align:left;line-height:1.4`"
               >
-                <strong style="font-size: 19px">{{ g.t }}</strong
-                ><br /><span class="s">{{ g.s }}</span>
+                <strong style="font-size: 19px">{{ g.t }}</strong><br /><span class="s">{{
+                  g.s
+                }}</span>
               </button></template
             >
           </div>
@@ -116,8 +117,9 @@
                 :aria-pressed="g.on"
                 :style="`border:4px solid ${g.bd};border-radius:24px;background:${g.bk};min-height:76px;padding:12px 20px;text-align:left;line-height:1.4`"
               >
-                <strong style="font-size: 19px">{{ g.t }}</strong
-                ><br /><span class="s">{{ g.s }}</span>
+                <strong style="font-size: 19px">{{ g.t }}</strong><br /><span class="s">{{
+                  g.s
+                }}</span>
               </button></template
             >
           </div>

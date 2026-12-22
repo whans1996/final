@@ -114,8 +114,7 @@
                 >
                   <span
                     :style="`flex:none;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;font-weight:900;background:${f.bg};color:${f.fg}`"
-                    >{{ f.n }}</span
-                  ><span class="g"
+                    >{{ f.n }}</span><span class="g"
                     ><strong style="font-size: 21px">{{ f.t }}</strong
                     ><br /><span class="s mu">{{ f.s }}</span></span
                   ><span class="s" style="font-weight: 700">{{ f.st }}</span>

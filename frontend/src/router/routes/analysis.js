@@ -7,8 +7,9 @@ export default [
   {
     path: '/analyses',
     name: 'analyses',
-    component: () => import('@/views/AnalysisListView.vue'),
+    component: () => import('@/design/screens/ProjectsScreen.vue'),
     meta: {
+      layout: 'bare',
       title: '내 프로젝트',
       requiresAuth: true,
       // UX-8 AC41: 내 프로젝트 묶음 = 내 프로젝트 · 분석 요청 · 팀 · 개념 카드
