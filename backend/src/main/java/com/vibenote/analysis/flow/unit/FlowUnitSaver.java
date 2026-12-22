@@ -11,12 +11,16 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 생성한 흐름 단원을 한 트랜잭션으로 저장한다 (UX-8a AC4~AC8·AC17): 이전 흐름을 지우고(문항·질문·읽음은 FK로 함께) 흐름 행 → 확인 문항(지금 퀴즈에
  * 덧붙임) → 면접 질문. 전체 실행의 결과 저장 트랜잭션 안에서 부른다 (실행이 아직 RUNNING일 때만).
+ *
+ * <p>흐름 내 말로 설명은 FK가 SET NULL이라 행은 남지만 단원과 끊긴다. 같은 method·path로 다시 생긴 단원에 다시 이어, 통과한 설명이 대시보드 주
+ * 지표(FR-1g AC78)와 단원 진행에서 빠지지 않게 한다 (이슈 581). 사라진 경로의 설명은 끊긴 채로 둔다.
  */
 @Service
 public class FlowUnitSaver {
@@ -43,6 +47,14 @@ public class FlowUnitSaver {
     /** 저장한 흐름 수. */
     @Transactional
     public int save(long analysisId, FlowUnitGenerator.Result result, Map<Long, String> contents) {
+        Map<String, List<Long>> explanations =
+                mapper.findRouteExplanationLinks(analysisId).stream()
+                        .collect(
+                                Collectors.groupingBy(
+                                        l -> routeKey(l.method(), l.path()),
+                                        Collectors.mapping(
+                                                FlowUnitMapper.ExplanationLink::id,
+                                                Collectors.toList())));
         mapper.deleteUnits(analysisId);
         LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
         List<FlowCheckBuilder.Unit> saved = new ArrayList<>();
@@ -68,6 +80,11 @@ public class FlowUnitSaver {
                             result.model(),
                             now);
             mapper.insertUnit(unit);
+            // 같은 method·path가 둘이면 앞 번호 단원에만 잇는다
+            List<Long> linked = explanations.remove(routeKey(g.route().method(), g.route().path()));
+            if (linked != null) {
+                mapper.relinkExplanations(unit.getId(), linked);
+            }
             saved.add(new FlowCheckBuilder.Unit(unit.getId(), g.route().steps(), d));
             if (d != null) {
                 d.interview().stream()
@@ -81,6 +98,11 @@ public class FlowUnitSaver {
         quizSaveService.appendFlow(analysisId, FlowCheckBuilder.build(saved, contents));
         interviewService.attachFlowQuestions(analysisId, interview);
         return saved.size();
+    }
+
+    /** 다시 만들기 앞뒤로 같은 흐름인지 가리는 키. method에는 공백이 없다. */
+    private static String routeKey(String method, String path) {
+        return method + " " + path;
     }
 
     /** 초안 이름, 없으면 {@code METHOD path} (AC5). */

@@ -21,6 +21,15 @@ public interface FlowUnitMapper {
     int deleteUnits(long analysisId);
 
     /**
+     * 이 분석의 ROUTE 단원에 달린 흐름 설명과 그 단원의 method·path (이슈 581). 다시 만들기 전에 읽어 둔다: 단원을 지우면 {@code
+     * flow_unit_id}가 SET NULL이 되어 어느 경로의 설명이었는지 알 수 없다.
+     */
+    List<ExplanationLink> findRouteExplanationLinks(long analysisId);
+
+    /** 다시 만들기로 끊긴(NULL) 흐름 설명을 새 단원에 잇는다 (이슈 581). */
+    int relinkExplanations(@Param("unitId") long unitId, @Param("ids") Collection<Long> ids);
+
+    /**
      * 분석 삭제(soft delete) 때 단계·한 줄 설명을 비우고 만드는 중(PENDING)인 선택 단원을 FAILED로 둔다 (FR-1d). 행은 흐름 문항의 풀이
      * 기록(FK)을 지키려고 남긴다.
      */
@@ -85,6 +94,9 @@ public interface FlowUnitMapper {
 
     /** 분석 행을 잠근다 (선택 단원 완료를 같은 분석의 다른 완료·삭제와 줄 세운다). 없으면 null. */
     Long lockAnalysis(long analysisId);
+
+    /** 흐름 설명 행(id)과 그 설명이 달린 ROUTE 단원의 method·path (이슈 581). */
+    record ExplanationLink(long id, String method, String path) {}
 
     /** 선택 단원에 고른 파일 (FR-1d). content는 키를 가린 원문. */
     record CustomFile(long id, String path, String layer, String content) {}
