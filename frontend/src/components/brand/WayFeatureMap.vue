@@ -1,6 +1,8 @@
 <script setup>
 // UX-10 첫 입장 기능 지도: 왜이코드로 하는 일을 한 장에. 위 줄은 길(정거장 5개, 순서대로), 아래 줄은 길 옆 도구 4개.
 // 랜딩(밤 띠, tone=night, 링크는 샘플 체험)과 첫 로그인 홈(tone=light, 링크는 실제 화면)이 같은 부품을 쓴다.
+// FR-1b (FR-1-ui 10절): 비회원의 "따라 읽기" 칸은 샘플 흐름 체험(/try)의 시작점이고,
+// 첫 로그인 홈의 "분석" 칸은 말풍선 도움말 첫 번째(분석 시작)가 가리키는 자리다 (data-coach).
 import { RouterLink } from 'vue-router'
 import {
   BookOpen,
@@ -16,7 +18,7 @@ import {
 
 const props = defineProps({
   tone: { type: String, default: 'light', validator: (v) => ['light', 'night'].includes(v) },
-  /** 비회원이면 모든 칸이 샘플 체험으로 간다 */
+  /** 비회원이면 모든 칸이 샘플 체험으로 간다 ("따라 읽기"는 샘플 흐름 체험 /try, 나머지는 샘플 목록) */
   guest: { type: Boolean, default: false },
   title: { type: String, default: '왜이코드로 하는 일, 한눈에' },
 })
@@ -64,7 +66,10 @@ const TOOLS = [
   { key: 'review', icon: RotateCcw, label: '복습', to: '/review' },
   { key: 'ask', icon: MessageCircle, label: 'AI에게 묻기', to: '/analyses' },
 ]
-const linkTo = (to) => (props.guest ? '/samples' : to)
+const linkTo = (to, key) => {
+  if (!props.guest) return to
+  return key === 'read' ? '/try' : '/samples'
+}
 </script>
 
 <template>
@@ -96,7 +101,7 @@ const linkTo = (to) => (props.guest ? '/samples' : to)
     <ol class="stations m-0 mt-6 grid list-none gap-3 ps-0 sm:grid-cols-5" aria-label="길 순서">
       <li v-for="(s, i) in STATIONS" :key="s.key" class="relative">
         <RouterLink
-          :to="linkTo(s.to)"
+          :to="linkTo(s.to, s.key)"
           class="station flex h-full flex-col gap-2 rounded-md border-[1.5px] p-4 no-underline transition-colors"
           :class="
             tone === 'night'
@@ -104,6 +109,7 @@ const linkTo = (to) => (props.guest ? '/samples' : to)
               : 'border-ink bg-bg text-text hover:bg-primary-soft'
           "
           :data-station="s.key"
+          :data-coach="!guest && s.key === 'analyze' ? 'analyze-start' : undefined"
         >
           <span class="flex items-center justify-between">
             <span
@@ -135,7 +141,7 @@ const linkTo = (to) => (props.guest ? '/samples' : to)
       <RouterLink
         v-for="t in TOOLS"
         :key="t.key"
-        :to="linkTo(t.to)"
+        :to="linkTo(t.to, t.key)"
         class="inline-flex items-center gap-1.5 rounded-full border-[1.5px] px-3 py-1 text-sm font-semibold no-underline"
         :class="
           tone === 'night'

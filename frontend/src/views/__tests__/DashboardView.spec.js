@@ -14,6 +14,8 @@ import * as aiUsageApi from '@/api/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
 import * as jobsApi from '@/api/jobs'
 import * as careerApi from '@/api/career'
+import * as onboardingApi from '@/api/onboarding'
+import { resetCoachState } from '@/components/onboarding/useCoachMarks'
 import { jobMap, jobs } from '@/components/job/__tests__/fixtures'
 import { resetJourneys } from '@/composables/useJourney'
 import { useAuthStore } from '@/stores/auth'
@@ -26,6 +28,7 @@ vi.mock('@/api/learning')
 vi.mock('@/api/jobs')
 vi.mock('@/api/users')
 vi.mock('@/api/career')
+vi.mock('@/api/onboarding')
 
 function concept(id) {
   return {
@@ -206,6 +209,12 @@ beforeEach(() => {
   jobsApi.fetchJobMap.mockResolvedValue(jobMap())
   careerApi.fetchCareerGoal.mockResolvedValue({ set: true, jobRole: 'BACKEND' })
   careerApi.fetchCareerReadiness.mockResolvedValue(careerReadiness())
+  resetCoachState()
+  onboardingApi.fetchOnboarding.mockResolvedValue({
+    welcomeDoneAt: null,
+    hasProject: null,
+    coachSeen: [],
+  })
 })
 
 describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
@@ -748,33 +757,29 @@ describe('DashboardView 기록 더 보기 안의 패널 (NU-3 AC14로 옮김)', 
   })
 })
 
-describe('DashboardView 시작 안내·목표 직무 준비도 (UX-7 AC84·AC86)', () => {
-  it('UX-7 AC84 목표가 없으면 맨 위에 시작 안내가 뜨고, 목표가 있으면 뜨지 않는다', async () => {
+describe('DashboardView 시작 안내 (FR-1b AC18·AC19, UX-7 AC84를 3질문으로 대체)', () => {
+  it('FR-1b AC18 3질문 전이고 목표가 없으면 맨 위에 3질문으로 가는 시작 안내가 뜨고, 목표가 있으면 뜨지 않는다', async () => {
     careerApi.fetchCareerGoal.mockResolvedValue({ set: false, jobRole: null })
     const { wrapper } = await mountView()
-    expect(wrapper.find('[data-section="start-guide"]').exists()).toBe(true)
+    const guide = wrapper.find('[data-section="start-guide"]')
+    expect(guide.exists()).toBe(true)
     expect(topSections(wrapper)[0]).toBe('section:start-guide')
+    expect(guide.get('[data-action="start-guide-go"]').attributes('href')).toBe('/welcome')
 
     careerApi.fetchCareerGoal.mockResolvedValue({ set: true, jobRole: 'DATA' })
+    resetCoachState()
     const again = await mountView()
     expect(again.wrapper.find('[data-section="start-guide"]').exists()).toBe(false)
   })
 
-  it('UX-7 AC86 시작 안내에서 목표를 저장하면 준비도를 다시 불러온다', async () => {
+  it('FR-1b AC19 3질문을 마친 회원에게는 시작 안내가 뜨지 않는다', async () => {
     careerApi.fetchCareerGoal.mockResolvedValue({ set: false, jobRole: null })
-    careerApi.saveCareerGoal.mockResolvedValue({ set: true, jobRole: 'BACKEND' })
+    onboardingApi.fetchOnboarding.mockResolvedValue({
+      welcomeDoneAt: '2026-12-22T09:00:00',
+      hasProject: true,
+      coachSeen: [],
+    })
     const { wrapper } = await mountView()
-    // FR-1g AC85: 준비도는 접힌 기록 더 보기 안이라 펼칠 때 불러온다
-    expect(careerApi.fetchCareerReadiness).not.toHaveBeenCalled()
-    await openMore(wrapper)
-    expect(careerApi.fetchCareerReadiness).toHaveBeenCalledTimes(1)
-
-    const guide = wrapper.get('[data-section="start-guide"]')
-    await guide.get('[data-job-option="BACKEND"] input').setValue(true)
-    await guide.get('[data-action="start-guide-next"]').trigger('click')
-    await guide.get('[data-action="start-guide-save-goal"]').trigger('click')
-    await flushPromises()
-
-    expect(careerApi.fetchCareerReadiness).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-section="start-guide"]').exists()).toBe(false)
   })
 })

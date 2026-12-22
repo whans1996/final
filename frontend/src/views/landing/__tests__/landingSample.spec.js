@@ -58,6 +58,27 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
+describe('LandingSample 체험 진입 (FR-1b AC15)', () => {
+  it('FR-1b AC15 "샘플 흐름 따라가 보기" 링크가 체험 화면(trial)으로 간다', async () => {
+    const wrapper = mount(LandingSample, {
+      global: {
+        stubs: {
+          ...stubs,
+          RouterLink: {
+            props: ['to'],
+            template: '<a :data-to="JSON.stringify(to)"><slot /></a>',
+          },
+        },
+      },
+    })
+    await flushPromises()
+    const link = wrapper.get('[data-action="trial"]')
+    expect(link.text()).toContain('샘플 흐름 따라가 보기')
+    expect(JSON.parse(link.attributes('data-to'))).toEqual({ name: 'trial' })
+    wrapper.unmount()
+  })
+})
+
 describe('LandingSample 수준 탭 (LP-1 AC4)', () => {
   it('AC4 기본은 주니어 탭이고 그 수준의 요약·기술·레이어 역할·파일 역할·읽기 순서 이유를 보인다', async () => {
     const w = mountSample()

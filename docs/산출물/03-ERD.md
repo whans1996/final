@@ -899,6 +899,7 @@ erDiagram
 | analysis_flow_units | 흐름 단원 (V77, UX-8a AC1~AC5). 전체 실행 FLOWS 단계가 요청 경로 중 코드로 고른 3~5개를 분석마다 `no` 순서로 둔다: 메서드·경로·이름(`title`)·한 줄 설명·단계 `steps` JSON(ROUTE 결과를 복사한 파일·줄·문장 + `why`)·`grounded`·프롬프트 버전·모델. 분석 FK CASCADE, 분석 soft delete 때는 단계만 비운다. V78(FR-1d)부터 `source`(ROUTE·CUSTOM, 사용자가 지도에서 고른 파일 1~5개로 만든 선택 단원은 CUSTOM이고 번호 101부터, FLOWS를 다시 돌려도 남는다)·`status`(PENDING·DONE·FAILED, 선택 단원 생성 상태)·`created_by`(만든 회원, 하루 3개 한도, FK SET NULL) | analyses 1:N, users 0..1:N | UX-8·FR-1d |
 | flow_unit_reads | 흐름 따라 읽음 PK `(user_id, flow_unit_id)`, `read_at` (V77, UX-8a AC12). 본인 기준이라 남의 공개 분석을 읽어도 주인 진행과 섞이지 않는다. 회원·흐름 FK CASCADE | users·analysis_flow_units N:M | UX-8 |
 | user_career_goal | 취업 목표 PK `user_id`: 채용 직무 `job_role`(BACKEND·FRONTEND·FULLSTACK·DATA·UNDECIDED, `users.desired_job` NCS 직무로 매핑), 목표 회사(100자), 채용 공고 본문 `posting_text`(5,000자, 본인만 보며 로그·알림·공개 프로필에 나가지 않음) (V75, UX-7 AC81·AC82·AC92). 면접일은 `users.target_date`를 쓴다. 기존 회원은 V75가 `desired_job`에서 역매핑해 채운다(AC91). 탈퇴 시 서비스가 지우고 회원 FK CASCADE | users 1:0..1 | UX-7 |
+| user_onboarding | 첫 안내 기록 PK `user_id`(users FK CASCADE): `welcome_done_at`(가입 직후 3질문을 마치거나 건너뛴 처음 시각, 있으면 다시 묻지 않는다), `has_project`(3질문 ② 내 프로젝트가 있나, 답 안 했으면 NULL), `coach_seen` JSON(본 말풍선 도움말 key 배열. 새로 본 key를 더해 가고 "도움말 다시 보기"는 빈 배열로 비운다), `updated_at` (V84, FR-1b AC18·AC19·AC21~AC23·AC26). 행이 없으면 아직 아무것도 안 한 회원이고, 탈퇴하면 지운다 |
 | llm_usage_logs | LLM 호출 사용량(단계 `stage`: overview·file·flow·concept·quiz·recommend·interview(I-1a), AX-1부터 digest·module·route·concept_expand·file_self_explain, 공급자 `provider`(V13, 분석 상세의 간이 모드 판단), 모델, 입력·출력 토큰, 지연 시간, 성공 여부·오류). 분석이 지워져도 기록을 남기려고 `analysis_id`에는 FK를 걸지 않았고, 회원 FK는 `SET NULL`이다 | users 0..1:N | NF-07 |
 
 ## 마이그레이션 이력
@@ -981,6 +982,7 @@ erDiagram
 | V77 | 새 테이블 `analysis_flow_units`(흐름 단원)·`flow_unit_reads`(따라 읽음), `quiz_questions.type`에 `PREDICT_NEXT` + `flow_unit_id`(CASCADE)·`step_order`, `interview_questions.flow_unit_id`(CASCADE)·`step_orders` JSON, `analysis_files.explain_source`(EXPLAIN 해설이면 FULL_RUN), `self_explanations.flow_unit_id`(SET NULL, V70과 같은 이유)·`passed`·인덱스 `(flow_unit_id, user_id, requested_at)`. 그림·`Schema.sql`은 제출 전 다시 만든다 | UX-8a |
 | V78 | `analysis_flow_units`에 `source`(기본 ROUTE)·`status`(기본 DONE)·`created_by`(users FK SET NULL)와 인덱스 `(created_by, created_at)` (선택 단원). 그림·`Schema.sql`은 제출 전 다시 만든다 | FR-1d |
 | V79 | 데이터만: 근거 있는 보이는 문항이 있는 퀴즈에서 근거 없는 AI 문항(분석 퀴즈 `evidence` NULL, 흐름 확인 `step_order` NULL, `PREDICT_NEXT` 제외)의 `quiz_questions.hidden_at`을 채운다 (AC44, 새 문항은 저장 때 같은 규칙). 스키마 변경 없음 | FR-1d |
+| V84 | 새 테이블 `user_onboarding` (가입 직후 3질문·말풍선 도움말 기록). 그림·`Schema.sql`은 제출 전 다시 만든다 | FR-1b |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 | R | `R__seed_tracks.sql` 개념 카드 트랙 다시 만들기 (`data/seed/tracks.json`에서 생성, 이름순으로 카드·선수 시드 뒤) | UX-7 |
