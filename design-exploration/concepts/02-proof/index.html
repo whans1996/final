@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교정쇄 · PROOF — 왜이코드 시안 2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--paper:#fbfaf6;--desk:#e4e2dc;--ink:#14130f;--mute:#5d5a52;--red:#d8321a;--blue:#2438a8;--rule:#cfcbc0;--serif:'Gowun Batang','Nanum Myeongjo',Batang,serif;--sans:'Pretendard Variable',Pretendard,system-ui,'Malgun Gothic',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);word-break:keep-all;line-height:1.6}
+button,textarea,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+h1,h2,h3{font-family:var(--serif);font-weight:700;letter-spacing:-.03em;line-height:1.3}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 28px;margin:0 clamp(16px,4vw,56px);padding:16px 0 10px;border-bottom:3px solid var(--ink);box-shadow:0 5px 0 -4px var(--ink)}
+.logo{font-family:var(--serif);font-size:22px;font-weight:700;text-decoration:none;white-space:nowrap}
+.logo em{font-style:normal;color:var(--red)}
+header nav{margin-left:auto;display:flex;gap:20px;font-size:14px;max-width:100%;overflow-x:auto;white-space:nowrap}
+header nav a{text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+header nav a[aria-current=page]{border-color:var(--red);color:var(--red);font-weight:700}
+.wrap{padding:0 clamp(16px,4vw,56px)}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 20px;font-size:12px;color:var(--mute);padding:10px 0;border-bottom:1px solid var(--rule)}
+.btn{display:inline-block;padding:13px 24px;background:var(--ink);color:var(--paper);font-weight:700;text-decoration:none;border:1.5px solid var(--ink);transition:background .15s,color .15s}
+.btn:hover{background:var(--red);border-color:var(--red);color:#fff}
+.btn.line{background:transparent;color:var(--ink)}
+.btn.line:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:24px}
+/* 히어로: 조판 */
+.press{position:relative;min-height:clamp(260px,40vh,400px);margin-top:12px}
+.press .glyph{position:absolute;left:0;top:0;white-space:pre;line-height:1;will-change:transform,opacity;transform-origin:50% 50%}
+.press .guide{position:absolute;left:0;right:0;border-top:1px dashed var(--rule)}
+.scrub{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:8px 0;font-size:13px;font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 2.5%) bottom/100% 8px no-repeat;cursor:ew-resize}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:34px;background:var(--red);clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}
+.lead{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:40px;padding:36px 0 56px;border-bottom:1px solid var(--ink)}
+.top{font-size:clamp(24px,3.2vw,44px);padding:22px 0 0}
+.lead p{color:var(--mute);font-size:16px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 64px}
+.cols div{padding:24px 24px 0 0;border-right:1px solid var(--rule);margin-right:24px}
+.cols div:last-child{border:0;margin:0}
+.cols h3{font-size:22px}.cols p{color:var(--mute);font-size:14.5px;margin-top:8px}
+.red{color:var(--red)}
+footer{padding:20px 0 40px;border-top:3px solid var(--ink);font-size:12px;color:var(--mute)}
+/* 펼침면 */
+.spread{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0;margin-top:20px;background:var(--paper)}
+.page{padding:28px clamp(0px,2.5vw,36px) 40px;min-width:0}
+.page+.page{border-left:1px solid var(--rule);background:linear-gradient(90deg,#0000000a,transparent 40px)}
+.page h2{font-size:clamp(24px,2.6vw,34px)}
+.src{margin-top:24px;border-top:2px solid var(--ink)}
+.src button{display:grid;grid-template-columns:34px minmax(0,1fr);width:100%;text-align:left;padding:9px 0;border-bottom:1px solid var(--rule);font:13.5px/1.6 'JetBrains Mono',Consolas,monospace;position:relative}
+.src button i{font-style:normal;color:var(--mute);font-family:var(--serif)}
+.src button span{white-space:pre-wrap;overflow-wrap:anywhere}
+.src button[aria-pressed=true]{background:#d8321a12}
+.src button[aria-pressed=true] i{color:var(--red);font-weight:700}
+.levels{display:flex;gap:0;border:1px solid var(--ink);width:max-content}
+.levels button{padding:7px 18px;font-size:13.5px;font-weight:700;border-right:1px solid var(--ink)}
+.levels button:last-child{border:0}
+.levels button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.margin{margin-top:22px;min-height:190px}
+.margin .term{font:13px Consolas,monospace;color:var(--red);overflow-wrap:anywhere}
+.margin p{font-family:var(--serif);font-size:clamp(20px,2vw,27px);line-height:1.6;margin-top:8px}
+.margin p .ch{display:inline-block;animation:set .34s cubic-bezier(.2,.9,.2,1) both}
+@keyframes set{from{opacity:0;transform:translateY(-.45em) rotate(-6deg)}to{opacity:1;transform:none}}
+.q{margin-top:20px;padding-top:16px;border-top:1px solid var(--ink)}
+.q button{display:block;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--rule)}
+.q button:hover{color:var(--red)}
+.hand{font-family:'Nanum Pen Script',var(--serif);color:var(--red);font-size:25px;line-height:1.25}
+/* 원고지 */
+.sheet{margin-top:22px;border:1.5px solid var(--red);padding:2px}
+.sheet textarea{display:block;width:100%;min-height:192px;border:0;resize:vertical;font-family:var(--serif);font-size:20px;line-height:48px;padding:0 12px;background:repeating-linear-gradient(#0000 0 47px,#d8321a55 47px 48px);background-attachment:local}
+.count{display:flex;justify-content:space-between;font-size:12px;color:var(--red);padding:4px 2px}
+.proofed{font-family:var(--serif);font-size:23px;line-height:2.5;min-height:192px;padding:0 4px;overflow-wrap:anywhere}
+.mark{position:relative;white-space:nowrap;display:inline-block;line-height:1.35}
+.mark svg{position:absolute;left:-8%;top:-18%;width:116%;height:140%;overflow:visible;pointer-events:none}
+.mark path{fill:none;stroke:var(--red);stroke-width:2.2;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .6s ease-out forwards}
+.mark sup{position:absolute;left:100%;top:-.9em;font:700 13px var(--sans);color:var(--red)}
+@keyframes draw{to{stroke-dashoffset:0}}
+.marks{list-style:none;margin-top:8px}
+.marks li{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+.marks b{width:30px;flex:none;color:var(--red);font-family:var(--serif)}
+.marks li.miss{color:var(--mute)}
+.stamp{display:inline-block;margin-top:24px;padding:10px 22px;border:4px double var(--red);color:var(--red);font:700 22px var(--serif);transform:rotate(-5deg);animation:stamp .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stamp{from{transform:rotate(-14deg) scale(2.2);opacity:0}}
+/* 분석: 차례 만들기 */
+.toc{list-style:none;margin-top:28px;border-top:2px solid var(--ink)}
+.toc li{display:flex;align-items:baseline;gap:12px;padding:16px 0;border-bottom:1px solid var(--rule);font-family:var(--serif);font-size:clamp(18px,2.4vw,28px)}
+.toc li i{font-style:normal;font-size:14px;color:var(--red);width:3em;flex:none}
+.toc li s{flex:1;text-decoration:none;border-bottom:2px dotted var(--rule);min-width:20px}
+.toc li small{font:13px var(--sans);color:var(--mute);white-space:nowrap}
+.toc li.blank{color:var(--mute)}
+.toc li.in{animation:set .4s both}
+.one{max-width:880px;margin:36px auto 72px}
+@media (max-width:860px){
+  .lead,.spread,.cols{grid-template-columns:minmax(0,1fr)}
+  .page+.page{border-left:0;border-top:3px double var(--ink);background:none}
+  .cols div{border-right:0;margin:0;padding-right:0;border-bottom:1px solid var(--rule);padding-bottom:20px}
+  header nav{margin-left:0;gap:16px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001s!important;animation-delay:0s!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#landing">왜<em>?</em> 이코드</a>
+  <nav aria-label="시안 화면"><a data-nav="landing" href="#landing">표지</a><a data-nav="analyze" href="#analyze">차례</a><a data-nav="learn" href="#learn">본문</a><a data-nav="explain" href="#explain">원고 쓰기</a><a data-nav="home" href="#home">나의 해설집</a></nav>
+</header>
+
+<main data-screen="landing" class="wrap">
+  <div class="meta"><span>작동하는 코드에서, 설명할 수 있는 코드로</span><span>샘플 · 동네책방 예약 (가상 프로젝트)</span></div>
+  <h1 class="top">AI가 쓴 코드를 <span class="red">당신의 문장</span>으로 다시 씁니다.</h1>
+  <div class="press" id="press" aria-label="영어 코드가 흩어졌다가 한국어 문장으로 다시 조판됩니다"></div>
+  <label class="scrub"><span>코드</span><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="코드를 우리말로 조판하기"><span class="red">우리말</span></label>
+  <section class="lead">
+    <h2 style="font-size:clamp(26px,3vw,40px)">위 눈금을 끌면<br>코드 다섯 줄이<br><span class="red">한 문장</span>이 됩니다.</h2>
+    <div><p>왜이코드는 내 프로젝트의 코드를 눈높이에 맞는 우리말로 풀고, 마지막에는 당신이 직접 쓴 설명을 교정해 드립니다. 통과한 설명은 나만의 해설집에 한 장씩 인쇄됩니다.</p>
+    <div class="row"><a class="btn" href="#analyze">샘플 프로젝트로 시작</a><a class="btn line" href="#learn">본문 펼쳐 보기</a></div></div>
+  </section>
+  <section class="cols">
+    <div><h3>읽고</h3><p>한 줄을 누르면 여백에 해설이 조판됩니다. 입문·초급·숙련, 같은 줄을 세 가지 깊이로.</p></div>
+    <div><h3>쓰고</h3><p>원고지에 '왜'를 직접 씁니다. 고르는 퀴즈보다 쓰는 설명이 진짜 이해를 드러냅니다.</p></div>
+    <div><h3>인쇄합니다</h3><p>교정을 통과한 설명만 해설집에 남습니다. 면접 전날 펼치는 책은 내가 쓴 책입니다.</p></div>
+  </section>
+  <footer>왜이코드 WayCode · 디자인 탐색용 시안 (실제 서비스가 아닙니다)</footer>
+</main>
+
+<main data-screen="analyze" class="wrap" hidden>
+  <div class="one">
+    <h2>당신의 프로젝트로<br>해설집의 <span class="red">차례</span>를 짰습니다.</h2>
+    <p style="color:var(--mute);margin-top:12px">sample/bookstore-reserve · 흐름 5개 · 샘플 재생</p>
+    <p style="margin:20px 0 8px;font-weight:700;font-size:14px">어느 눈높이로 펴낼까요?</p>
+    <div class="levels" data-levels role="group" aria-label="설명 수준"></div>
+    <ol class="toc" id="toc"></ol>
+    <div class="row"><a class="btn" href="#learn">3장 '책 예약하기' 펼치기</a><button class="btn line" id="replay">다시 조판</button></div>
+  </div>
+</main>
+
+<main data-screen="learn" class="wrap" hidden>
+  <div class="spread">
+    <section class="page">
+      <h2>3장. 책 예약하기</h2>
+      <p style="color:var(--mute);margin-top:6px;font-size:14px">ReservationService.java · 줄을 누르면 오른쪽 여백에 해설이 놓입니다</p>
+      <div class="src" id="src"></div>
+    </section>
+    <section class="page">
+      <div class="levels" data-levels role="group" aria-label="설명 수준"></div>
+      <div class="margin" id="margin" aria-live="polite"></div>
+      <div class="q">
+        <p style="font-weight:700">확인 문제 — 첫 줄을 지우고 저장이 실패하면?</p>
+        <button data-a="0">① 아무 일도 없었던 것처럼 돌아간다</button>
+        <button data-a="1">② 재고는 줄었는데 예약은 남지 않는다</button>
+        <button data-a="2">③ 예약은 남고 재고는 그대로다</button>
+        <p class="hand" id="qfb" aria-live="polite" style="min-height:64px;margin-top:10px"></p>
+      </div>
+      <div class="row"><a class="btn" href="#explain">이 장을 내 문장으로 쓰기</a></div>
+    </section>
+  </div>
+</main>
+
+<main data-screen="explain" class="wrap" hidden>
+  <div class="spread">
+    <section class="page">
+      <h2>@Transactional은<br><span class="red">왜</span> 붙였습니까?</h2>
+      <p style="color:var(--mute);margin-top:10px">면접관 앞이라고 생각하고, 한두 문장으로.</p>
+      <div id="writing">
+        <div class="sheet"><textarea id="answer" aria-label="내 설명" placeholder="여기에 당신의 문장을…"></textarea></div>
+        <div class="count"><span id="count">0자</span><span>원고지</span></div>
+      </div>
+      <div class="proofed" id="proofed" hidden></div>
+      <div class="row"><button class="btn" id="check">교정 받기</button><button class="btn line" id="rewrite" hidden>고쳐 쓰기</button><button class="btn line" id="fill">예시 문장 넣기</button></div>
+    </section>
+    <section class="page">
+      <h3>교정 메모</h3>
+      <ul class="marks" id="marks" aria-live="polite"><li class="miss"><b>—</b>문장을 쓰고 '교정 받기'를 누르세요. 빨간 펜이 찾은 곳에 동그라미를 칩니다.</li></ul>
+      <p class="hand" id="advice" style="margin-top:14px"></p>
+      <div id="printed" hidden><div class="stamp">인 쇄 합 격</div><div class="row"><a class="btn" href="#home">해설집에서 확인</a></div></div>
+      <p style="font-size:12px;color:var(--mute);margin-top:20px">시안용 간이 판정입니다 (핵심 낱말 확인). 실제 AI 채점이 아닙니다.</p>
+    </section>
+  </div>
+</main>
+
+<main data-screen="home" class="wrap" hidden>
+  <div class="one">
+    <h2 id="homeTitle"></h2>
+    <p class="hand" style="margin-top:10px">다시 오셨네요. 3장이 당신의 문장을 기다립니다.</p>
+    <ol class="toc" id="myToc"></ol>
+    <div class="row"><a class="btn" href="#learn">이어서 읽기</a><span style="font-size:12px;color:var(--mute)">샘플 학습 기록</span></div>
+    <blockquote style="margin-top:40px;border-top:3px double var(--ink);padding-top:20px">
+      <p style="font-size:13px;color:var(--mute)">오늘 다시 읽을 내 문장 · 2장 로그인 유지하기 (3일 전)</p>
+      <p style="font-family:var(--serif);font-size:22px;margin-top:8px">“서버가 상태를 들고 있지 않으려고, 로그인한 사람의 정보를 서명한 토큰에 담아 매번 받는다.”</p>
+    </blockquote>
+  </div>
+</main>
+
+<script>
+// 세 시안이 함께 쓰는 샘플 데이터. 실제 분석 결과가 아니라 시안용으로 지은 가상의 프로젝트다.
+(function () {
+  const project = { name: '동네책방 예약', stack: 'Spring Boot · MyBatis · MySQL', repo: 'sample/bookstore-reserve' };
+
+  // 학습 단위인 "흐름" 5개. 앞의 2개는 이미 내 말로 설명해 통과한 상태로 시작한다.
+  const flows = [
+    { id: 'search', name: '책 검색하기', done: true },
+    { id: 'login', name: '로그인 유지하기', done: true },
+    { id: 'reserve', name: '책 예약하기', done: false },
+    { id: 'cancel', name: '예약 취소하기', done: false },
+    { id: 'mine', name: '내 예약 보기', done: false },
+  ];
+
+  // 책 예약 흐름의 핵심 코드. 해설은 입문 / 초급 / 숙련 세 해상도.
+  const lines = [
+    { code: '@Transactional', key: 'tx', notes: ['아래 일을 "전부 하거나, 하나도 안 하거나"로 묶어요.', '메서드 안의 DB 작업을 한 트랜잭션으로 묶고, 예외가 나면 롤백해요.', '기본값은 RuntimeException·Error에서만 롤백. 같은 클래스 내부 호출에는 프록시가 적용되지 않아요.'] },
+    { code: 'public ReservationResponse reserve(long bookId, long memberId) {', key: 'sig', notes: ['누가(회원), 어떤 책을 예약할지 받아요.', '책 번호와 회원 번호를 받아 예약 결과를 돌려줘요.', '서비스 계층이 트랜잭션 경계이고, 컨트롤러는 HTTP만 담당해요.'] },
+    { code: '    int updated = bookMapper.decreaseStock(bookId);', key: 'stock', notes: ['남은 책 수를 하나 줄여요.', 'UPDATE ... SET stock = stock - 1 WHERE stock > 0 을 실행해요.', '조건부 UPDATE 한 문장이라 동시에 두 명이 눌러도 재고가 음수가 되지 않아요.'] },
+    { code: '    if (updated == 0) throw new SoldOutException();', key: 'guard', notes: ['남은 책이 없으면 여기서 멈춰요.', '바뀐 행이 0개면 품절 예외를 던져요.', '조회 후 판단하지 않고 영향받은 행 수로 판단해 경쟁 조건을 피해요.'] },
+    { code: '    reservationMapper.insert(bookId, memberId);', key: 'insert', notes: ['"누가 예약했다"를 적어 둬요.', '예약 테이블에 한 줄을 추가해요.', '여기서 실패하면 앞의 재고 감소도 함께 롤백돼야 정합성이 유지돼요.'] },
+    { code: '    return ReservationResponse.of(bookId);', key: 'ret', notes: ['"예약됐어요"를 돌려줘요.', '응답 객체를 만들어 반환해요.', '커밋은 메서드가 정상 반환된 뒤 프록시에서 일어나요.'] },
+    { code: '}', key: 'end', notes: ['', '', ''] },
+  ];
+
+  const points = [
+    { id: 'two', label: '재고를 줄이는 일과 예약을 저장하는 일', test: (t) => /(재고|남은|수량|권수)/.test(t) && /(예약|저장|기록)/.test(t) },
+    { id: 'one', label: '두 일이 하나로 묶인다는 것', test: (t) => /(하나|묶|함께|같이|한\s?번에|둘\s?다|트랜잭션)/.test(t) },
+    { id: 'back', label: '실패하면 되돌린다는 것', test: (t) => /(롤백|되돌|취소|원래|원상|없던)/.test(t) },
+  ];
+  const grade = (text) => points.map((p) => ({ id: p.id, label: p.label, hit: p.test(text) }));
+  const example = '재고를 줄이는 것과 예약을 저장하는 걸 하나로 묶어서, 중간에 실패하면 둘 다 되돌리려고요.';
+
+  // 시안 안 화면 전환: #landing 형태의 해시. 화면 요소는 [data-screen].
+  function router(onShow) {
+    const screens = [...document.querySelectorAll('[data-screen]')];
+    function show() {
+      const id = (location.hash || '#landing').slice(1);
+      const target = screens.find((s) => s.dataset.screen === id) || screens[0];
+      screens.forEach((s) => (s.hidden = s !== target));
+      document.querySelectorAll('[data-nav]').forEach((a) => {
+        if (a.dataset.nav === target.dataset.screen) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+      window.scrollTo(0, 0);
+      if (onShow) onShow(target.dataset.screen);
+    }
+    window.addEventListener('hashchange', show);
+    show();
+  }
+
+  const reduced = () =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches || /motion=off/.test(location.search);
+
+  window.WAY = { project, flows, lines, points, grade, example, router, reduced };
+})();
+</script>
+<script>
+(function(){
+'use strict';
+const R=WAY.reduced(),$=id=>document.getElementById(id);
+const serif=getComputedStyle(document.documentElement).getPropertyValue('--serif');
+/* ── 히어로: 코드 글자가 흩어졌다가 우리말로 다시 짜인다 (양방향 스크럽) ── */
+const press=$('press');
+const SRC=['@Transactional','reserve(bookId) {','  decreaseStock(bookId);','  insert(memberId);','}'];
+const DST=['전부 되거나,','하나도','안 되거나.'];
+let glyphs=[],height=0;
+function layout(){
+  const W=press.clientWidth;if(!W)return;press.innerHTML='';glyphs=[];
+  const c=document.createElement('canvas').getContext('2d');
+  const srcSize=Math.max(15,Math.min(38,W/27)),dstSize=Math.max(46,Math.min(108,W/7.4));
+  const place=(lines,size,font,lh,y0,indent)=>{const out=[];lines.forEach((line,li)=>{c.font=`700 ${size}px ${font}`;let x=indent?indent[li]*size:0;for(const ch of line){const w=c.measureText(ch).width;if(ch!==' ')out.push({ch,x,y:y0+li*size*lh,size,w});x+=w}});return out};
+  height=Math.max(SRC.length*srcSize*1.9,DST.length*dstSize*1.14)+40;press.style.minHeight=height+'px';
+  const a=place(SRC,srcSize,'Consolas, monospace',1.9,(height-SRC.length*srcSize*1.9)/2);
+  const b=place(DST,dstSize,serif,1.14,(height-DST.length*dstSize*1.14)/2,[0,1.2,2.4]);
+  const n=Math.max(a.length,b.length);
+  for(let i=0;i<n;i++){
+    const from=a[i%a.length],to=b[Math.floor(i*b.length/n)];
+    const isLead=i===0||Math.floor((i-1)*b.length/n)!==Math.floor(i*b.length/n);
+    const el=document.createElement('span');el.className='glyph';el.setAttribute('aria-hidden','true');press.appendChild(el);
+    const seed=Math.sin(i*91.7)*43758.5,rnd=seed-Math.floor(seed),seed2=Math.sin(i*17.3)*9631.7,rnd2=seed2-Math.floor(seed2);
+    glyphs.push({el,from,to,lead:isLead,dup:i>=a.length,mx:rnd*(W-40),my:rnd2*(height-40),rot:(rnd-.5)*120,delay:(i/n)*.22,shown:''});
+  }
+  render($('scrub').value/1000);
+}
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function render(p){
+  for(const g of glyphs){
+    const t=Math.max(0,Math.min(1,(p-g.delay)/(1-.22))),e=ease(t);
+    const q=1-e,x=q*q*g.from.x+2*q*e*g.mx+e*e*g.to.x,y=q*q*g.from.y+2*q*e*g.my+e*e*g.to.y;
+    const after=t>.5,ch=after?g.to.ch:g.from.ch,base=after?g.to.size:g.from.size;
+    if(g.shown!==ch+base){g.el.textContent=ch;g.el.style.fontSize=base+'px';g.el.style.fontFamily=after?serif:'Consolas, monospace';g.el.style.fontWeight=700;g.shown=ch+base}
+    const size=g.from.size+(g.to.size-g.from.size)*e;
+    g.el.style.transform=`translate(${x}px,${y}px) rotate(${Math.sin(t*Math.PI)*g.rot}deg) scale(${size/base})`;
+    g.el.style.transformOrigin='0 0';
+    g.el.style.opacity=(after&&!g.lead)?Math.max(0,1-(t-.5)*2.6):(!after&&g.dup)?t*2:1;
+    g.el.style.color=t>.02&&t<.98?'var(--red)':(p>.5&&'.,'.includes(g.to.ch)?'var(--red)':'var(--ink)');
+  }
+}
+let auto=0,touched=false;
+$('scrub').addEventListener('input',e=>{touched=true;cancelAnimationFrame(auto);render(e.target.value/1000)});
+function playOnce(){
+  if(R||touched)return;const t0=performance.now();
+  (function f(now){if(touched)return;const u=Math.max(0,Math.min(1,(now-t0-1400)/2200));$('scrub').value=u*1000;render(u);if(u<1)auto=requestAnimationFrame(f)})(t0);
+}
+let lw=0;new ResizeObserver(()=>{if(press.clientWidth&&press.clientWidth!==lw){lw=press.clientWidth;layout()}}).observe(press);
+
+/* ── 수준 · 본문 ── */
+let level=0,line=0;const LN=['입문','초급','숙련'];
+function levels(){document.querySelectorAll('[data-levels]').forEach(g=>{g.innerHTML='';LN.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',i===level);b.onclick=()=>{level=i;levels();margin()};g.appendChild(b)})})}
+function src(){$('src').innerHTML='';WAY.lines.forEach((l,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<i></i><span></span>';b.firstChild.textContent=i+1;b.lastChild.textContent=l.code;b.setAttribute('aria-pressed',i===line);b.onclick=()=>{line=i;src();margin();$('src').children[i].focus()};$('src').appendChild(b)})}
+function margin(){
+  const l=WAY.lines[line],text=l.notes[level]||'메서드가 여기서 끝납니다.';let k=0;
+  $('margin').innerHTML=`<div class="term">${line+1}행 · ${l.code.trim().replace(/</g,'&lt;')}</div><p aria-label="${text.replace(/"/g,'&quot;')}">`+text.split(' ').map(w=>`<span style="white-space:nowrap;display:inline-block" aria-hidden="true">${[...w].map(ch=>`<span class="ch" style="animation-delay:${R?0:(k++)*14}ms">${ch}</span>`).join('')}</span>`).join(' ')+'</p>';
+}
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{$('qfb').textContent=b.dataset.a==='1'?'○ 맞습니다. 묶음이 없으면 앞의 일만 남아요.':'△ 다시 생각해 봐요. 재고 줄이기는 이미 끝난 뒤에 저장이 실패합니다.'});
+
+/* ── 원고지와 교정 ── */
+const KEY={two:/재고|수량|권수|예약|저장|기록/g,one:/하나로|하나|묶어|묶|함께|같이|한 번에|한번에|둘 다|트랜잭션/g,back:/롤백|되돌리|되돌|취소|원래대로|원래|원상|없던/g};
+const circle='<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M62 4C30 -1 3 8 3 21s25 17 50 16 45-7 44-19S75 2 45 6"/></svg>';
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+$('answer').addEventListener('input',e=>$('count').textContent=e.target.value.length+'자');
+$('fill').onclick=()=>{edit();$('answer').value=WAY.example;$('count').textContent=WAY.example.length+'자'};
+function edit(){$('writing').hidden=false;$('proofed').hidden=true;$('rewrite').hidden=true;$('check').hidden=false;$('printed').hidden=true}
+$('rewrite').onclick=()=>{edit();$('answer').focus()};
+$('check').onclick=()=>{
+  const t=$('answer').value.trim();if(!t){$('answer').focus();$('advice').textContent='한 줄이면 됩니다. 틀린 문장도 교정할 수 있지만, 빈 원고는 못 합니다.';return}
+  const g=WAY.grade(t),spans=[];
+  g.forEach((p,i)=>{if(!p.hit)return;for(const m of t.matchAll(KEY[p.id])){if(!spans.some(s=>m.index<s.e&&m.index+m[0].length>s.s)){spans.push({s:m.index,e:m.index+m[0].length,n:i+1});break}}});
+  spans.sort((a,b)=>a.s-b.s);
+  let html='',at=0;spans.forEach((s,i)=>{html+=esc(t.slice(at,s.s))+`<span class="mark">${esc(t.slice(s.s,s.e))}${circle.replace('<path ',`<path style="animation-delay:${i*.35}s" `)}<sup>${s.n}</sup></span>`;at=s.e});html+=esc(t.slice(at));
+  const n=g.filter(p=>p.hit).length;
+  if(n<3)html+=' <span class="hand">∨ 빠진 말</span>';
+  $('proofed').innerHTML=html;$('writing').hidden=true;$('proofed').hidden=false;$('rewrite').hidden=false;$('check').hidden=true;
+  $('marks').innerHTML=g.map((p,i)=>`<li class="${p.hit?'':'miss'}"><b>${p.hit?'○'+(i+1):'∨'+(i+1)}</b><span>${p.label}${p.hit?'':' — 아직 문장에 없어요'}</span></li>`).join('');
+  $('advice').textContent=n===3?'군더더기 없이 잘 썼어요. 이대로 인쇄합니다.':n===0?'괜찮아요. 1번부터: 이 메서드가 DB에 하는 일 두 가지는?':'거의 다 왔어요. 빠진 말을 넣어 고쳐 써 보세요.';
+  $('printed').hidden=n!==3;if(n===3){WAY.flows[2].done=true;home()}
+};
+
+/* ── 차례 ── */
+const li=(f,i,extra)=>`<li class="${f.done?'':'blank'} ${extra||''}" style="animation-delay:${i*.14}s"><i>${i+1}장</i><span>${f.name}</span><s></s><small>${f.done?'인쇄됨':'빈 원고'}</small></li>`;
+function toc(){$('toc').innerHTML='';void $('toc').offsetWidth;$('toc').innerHTML=WAY.flows.map((f,i)=>li(f,i,'in')).join('')}
+function home(){const n=WAY.flows.filter(f=>f.done).length;$('homeTitle').innerHTML=`나의 해설집<br><span class="red">${n} / ${WAY.flows.length}장</span>을 내 문장으로 썼습니다.`;$('myToc').innerHTML=WAY.flows.map((f,i)=>li(f,i)).join('')}
+$('replay').onclick=toc;
+levels();src();margin();home();
+WAY.router(id=>{
+  if(id==='analyze')toc();
+  if(id==='learn')margin();
+  if(id==='landing')(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{layout();playOnce()});
+});
+})();
+</script>
+</body>
+</html>

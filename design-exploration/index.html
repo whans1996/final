@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>왜이코드 시안 갤러리</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:'Pretendard Variable',system-ui,'Malgun Gothic',sans-serif;background:#161616;color:#f2f0ea;word-break:keep-all;line-height:1.6;padding:clamp(14px,3vw,36px)}
+button,a{font:inherit;color:inherit}button{cursor:pointer;border:1px solid #444;background:#222;border-radius:8px;padding:8px 14px}
+button[aria-pressed=true]{background:#f2f0ea;color:#161616;border-color:#f2f0ea}
+:focus-visible{outline:2px solid #7ab8ff;outline-offset:2px}
+h1{font-size:24px}h2{font-size:20px}
+.sub{color:#a9a49a;font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.cards button{text-align:left;padding:16px}
+.cards b{display:block;font-size:18px}.cards span{display:block;font-size:13px;opacity:.75;margin-top:4px}
+.sw{display:flex;gap:4px;margin-top:10px}.sw i{width:22px;height:22px;border-radius:5px;border:1px solid #8886}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar .gap{flex:1}
+.view{background:#000;border-radius:14px;padding:10px;overflow:auto}
+iframe{display:block;border:0;background:#fff;width:100%;height:80vh;margin:0 auto;border-radius:8px}
+.view.mobile iframe{width:390px;height:780px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:20px}
+.info section{border-top:1px solid #444;padding-top:12px;font-size:14px}
+.info h3{font-size:13px;color:#a9a49a;margin-bottom:6px}
+.tbl{overflow-x:auto;margin-top:36px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:14px}
+th,td{border-bottom:1px solid #3a3a3a;padding:8px 10px;text-align:left}
+td:not(:first-child),th:not(:first-child){text-align:center}
+</style>
+</head>
+<body>
+<h1>왜이코드 시안 갤러리</h1>
+<p class="sub">5번은 전체 화면 시안(app-mockup-retro.html)의 화면 구성을 그대로 두고 교정쇄 + 실 꿰기를 입힌 것입니다. 1~4번은 그 전에 따로 만든 방향 탐색(책 예약 샘플)입니다. 모든 데이터는 가상의 샘플이고, 설명 판정은 낱말 확인 수준의 시안용입니다.</p>
+<div class="cards" id="cards"></div>
+<div class="bar">
+  <button id="prev">← 이전</button><button id="next">다음 →</button>
+  <span class="gap"></span>
+  <span id="screens" class="bar" style="margin:0"></span>
+  <span class="gap"></span>
+  <button id="desk" aria-pressed="true">데스크톱</button><button id="mob" aria-pressed="false">모바일 390</button>
+  <a id="open" target="_blank" rel="noopener">새 창 ↗</a>
+</div>
+<div class="view" id="view"><iframe id="frame" title="시안 미리보기"></iframe></div>
+<div class="info" id="info"></div>
+<div class="tbl">
+  <h2>비교 평가 (의뢰서 100점 기준 · 사용자 테스트 전의 작성자 추정)</h2>
+  <table id="score"></table>
+</div>
+<script>
+const C=[
+ {dir:'01-kyeo',name:'1. 켜 · STRATA',line:'프로젝트를 층으로 펼치는 실시간 3D 조형',colors:['#c4603c','#1f6b66','#d59a2e','#3b3d45','#e9e4da'],type:'Pretendard 850 / Consolas',screens:['landing:소개','analyze:분석','learn:열어보기','explain:설명','home:내 자리'],
+  idea:'돌아가는 코드는 한 덩어리다. 펼쳐야 경계와 이유가 보인다. 트랜잭션은 층을 감싸는 유리 띠로 보인다.',wow:'@Transactional을 빼면 유리 띠가 벗겨지고, 실패했을 때 책만 사라진다.',risk:'WebGL 조형을 실제 분석 결과(파일 수십 개)에 맞춰 일반화하는 비용이 가장 크다. 저사양 폰에서는 대체 화면이 필요하다.',score:[16,10,9,8,8,7,7,4,4,2,2]},
+ {dir:'02-proof',name:'2. 교정쇄 · PROOF',line:'코드를 우리말 문장으로 다시 조판하는 책',colors:['#fbfaf6','#14130f','#d8321a','#2438a8','#cfcbc0'],type:'Gowun Batang / Nanum Pen Script / Pretendard',screens:['landing:표지','analyze:차례','learn:본문','explain:원고','home:해설집'],
+  idea:'이해란 남의 코드를 내 문장으로 고쳐 쓰는 일이다. 통과한 설명만 내 책에 인쇄된다.',wow:'눈금을 끌면 코드 글자가 흩어졌다가 한국어 한 문장으로 다시 짜인다. 내 설명에는 빨간 펜 동그라미가 그려진다.',risk:'첫 화면의 감탄이 글자 연출에 기댄다. 긴 코드에는 조판 연출을 그대로 쓸 수 없고 핵심 한 문장이 필요하다.',score:[18,9,11,9,8,6,8,5,5,4,3]},
+ {dir:'03-silmari',name:'3. 실마리 · THREAD',line:'실 끝의 올을 끌어 요청 순서를 꿰는 놀이',colors:['#cf3f27','#2f4a73','#e8dfcc','#4f6b45','#c98f1d'],type:'Do Hyeon / Gowun Dodum',screens:['landing:만나기','analyze:분석','learn:풀어 읽기','explain:올에게','home:내 직물'],
+  idea:'왜?는 매듭이고, 실행 흐름은 실의 길이며, 이해한 흐름은 직물이 된다. 배우는 사람이 올을 가르친다.',wow:'실을 끌어 파일을 꿰다가 Service에서 매듭이 생기고, 이유를 맞히면 풀린다.',risk:'파일이 많으면 판이 복잡해진다(흐름 하나당 5~7개로 제한 필요). 캐릭터가 어린아이용으로 느껴질 수 있다.',score:[16,10,11,9,9,6,7,7,4,3,2]},
+];
+C.push({dir:'04-proof-thread',name:'4. 교정쇄 + 실 꿰기 (조합)',line:'길을 실로 꿰고, 내 문장을 교정받아 책으로 제본',colors:['#fbfaf6','#14130f','#d8321a','#2438a8','#cfcbc0'],type:'Gowun Batang / Nanum Pen Script / Pretendard',screens:['landing:표지','analyze:차례','stitch:꿰기','learn:본문','explain:원고','home:해설집'],
+  idea:'빨간 펜과 빨간 실은 하나다. 요청의 길을 꿰고(제본 실), 읽고, 내 문장으로 고쳐 쓰면 그 장이 묶인다.',wow:'바늘로 코드 조각을 꿰다가 Service에서 물음표 매듭이 생기고, 마지막에는 내 해설집 책등에 실이 지나간다.',risk:'흐름마다 조각 배치와 매듭 질문을 분석 결과에서 만들어야 한다. 조각이 7개를 넘으면 모바일 판이 비좁다.'});
+C.push({dir:'',file:'app-proof.html',name:'5. 전체 화면 · 교정쇄 + 실 꿰기',line:'기존 전체 화면 그대로에 교정쇄 모양, 흐름 단원에 꿰기와 원고',colors:['#fbfaf6','#14130f','#d8321a','#f8ddd6','#d8d4c8'],type:'Gowun Batang / Nanum Pen Script / Pretendard',screens:['/dashboard:홈','/:랜딩','/analyses/42/learn/42?stage=sew:꿰기','/analyses/42/learn/42?stage=explain:원고','/analyses/42/map:코드 지도','/concepts:개념 카드','/login:로그인'],
+  idea:'화면 구성과 움직임은 그대로 두고 종이·먹·빨간 펜·빨간 실로 바꾼다. 화면 안 아래쪽 막대로 모든 화면을 넘긴다.',wow:'흐름 단원의 첫 단계에서 바늘로 요청 순서를 꿰고, 내 문장을 교정받으면 홈의 흐름 2/5가 3/5로 제본된다.',risk:'색과 모양이 팀원 화면을 포함한 앱 전체에 걸린다. 꿰기 조각과 매듭 질문은 분석 결과에서 만들어야 한다.'});
+const CRIT=[['사용성',20],['첫인상',12],['브랜드 정합',12],['독창성',10],['인터랙션',10],['모션·공간',8],['학습 명료성',8],['친밀감·재방문',7],['확장성',6],['구현·유지보수',4],['접근성·성능',3]];
+let cur=C.length-1,screen=C[C.length-1].screens[0].split(':')[0];
+const $=id=>document.getElementById(id);
+const url=()=>(C[cur].file||`concepts/${C[cur].dir}/index.html`)+`#${screen}`;
+function render(){
+  const c=C[cur];
+  $('cards').innerHTML='';C.forEach((x,i)=>{const b=document.createElement('button');b.setAttribute('aria-pressed',i===cur);b.innerHTML=`<b>${x.name}</b><span>${x.line}</span><div class="sw">${x.colors.map(h=>`<i style="background:${h}" title="${h}"></i>`).join('')}</div>`;b.onclick=()=>go(i);$('cards').appendChild(b)});
+  $('screens').innerHTML='';c.screens.forEach(s=>{const[id,label]=s.split(':'),b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',id===screen);b.onclick=()=>{screen=id;render()};$('screens').appendChild(b)});
+  if(c.file||$('frame').getAttribute('src')!==url())$('frame').setAttribute('src',url());
+  $('open').href=url();
+  $('info').innerHTML=`<section><h3>해석</h3>${c.idea}</section><section><h3>대표 장면</h3>${c.wow}</section><section><h3>위험·트레이드오프</h3>${c.risk}</section><section><h3>타이포그래피 · 색</h3>${c.type}<br>${c.colors.join(' ')}</section>`;
+}
+function go(i){cur=(i+C.length)%C.length;screen=C[cur].screens[0].split(':')[0];render()}
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+function device(m){$('view').classList.toggle('mobile',m);$('mob').setAttribute('aria-pressed',m);$('desk').setAttribute('aria-pressed',!m)}
+$('desk').onclick=()=>device(false);$('mob').onclick=()=>device(true);
+const total=c=>c.score.reduce((a,b)=>a+b,0);
+$('score').innerHTML=`<tr><th>항목 (배점)</th>${C.filter(c=>c.score).map(c=>`<th>${c.name}</th>`).join('')}</tr>`+CRIT.map(([n,m],k)=>`<tr><td>${n} (${m})</td>${C.filter(c=>c.score).map(c=>`<td>${c.score[k]}</td>`).join('')}</tr>`).join('')+`<tr><th>합계</th>${C.filter(c=>c.score).map(c=>`<th>${total(c)}</th>`).join('')}</tr>`;
+render();
+</script>
+</body>
+</html>

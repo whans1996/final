@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>켜 · STRATA — 왜이코드 시안 1</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--stone:#e9e4da;--stone2:#dcd5c8;--ink:#22201c;--mute:#635d52;--clay:#c4603c;--glaze:#1f6b66;--wood:#d59a2e;--slate:#3b3d45;--paper:#f6f3ec}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{background:var(--stone)}
+body{font-family:'Pretendard Variable',Pretendard,system-ui,'Malgun Gothic',sans-serif;color:var(--ink);word-break:keep-all;line-height:1.55;min-height:100vh}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--glaze);outline-offset:3px}
+a{color:inherit;text-decoration:none}
+header{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;gap:24px;padding:14px clamp(16px,3vw,40px);background:linear-gradient(var(--stone) 60%,transparent)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;font-size:18px;white-space:nowrap}
+.logo i{display:grid;gap:2px}.logo i b{display:block;width:20px;height:5px;border-radius:2px;background:var(--clay)}.logo i b:nth-child(2){background:var(--glaze);transform:translateX(4px)}.logo i b:nth-child(3){background:var(--wood)}
+header nav{margin-left:auto;display:flex;gap:4px;font-size:14px}
+header nav a{padding:8px 12px;border-radius:99px;white-space:nowrap}
+header nav a[aria-current=page]{background:var(--ink);color:var(--paper)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 22px;border-radius:14px;background:var(--ink);color:var(--paper);font-weight:700;box-shadow:0 5px 0 #000;transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translateY(1px);box-shadow:0 4px 0 #000}
+.btn:active{transform:translateY(5px);box-shadow:0 0 0 #000}
+.btn.ghost{background:var(--paper);color:var(--ink);box-shadow:0 5px 0 var(--stone2),inset 0 0 0 1.5px #c9c1b1}
+.sample{font-size:12px;color:var(--mute);border:1px dashed #a89f8e;border-radius:6px;padding:2px 8px;white-space:nowrap}
+/* 조형 무대 */
+.stage{position:relative;touch-action:pan-y;cursor:grab;min-height:340px}
+.stage:active{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;padding:5px 11px;border-radius:99px;background:var(--paper);box-shadow:0 6px 18px -8px #0006;font-size:12.5px;font-weight:700;transition:opacity .2s}
+.tag s{text-decoration:none;width:8px;height:8px;border-radius:50%}
+.tag em{font-style:normal;font-weight:500;color:var(--mute)}
+.tag.on{background:var(--ink);color:var(--paper)}.tag.on em{color:#cfc8ba}
+.fallback{display:none;position:absolute;inset:10% 15%;flex-direction:column;justify-content:center;gap:10px}
+.fallback div{padding:18px;border-radius:12px;color:#fff;font-weight:700}
+/* 랜딩 */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:100vh;padding:84px clamp(16px,4vw,64px) 24px;gap:24px;align-items:center}
+.hero h1{font-size:clamp(34px,4.6vw,68px);line-height:1.13;letter-spacing:-.045em;font-weight:850}
+.hero h1 span{display:block;color:var(--clay)}
+.hero p{margin-top:20px;font-size:17px;color:var(--mute);max-width:30em}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.heroStage{align-self:stretch;display:flex;flex-direction:column}
+.heroStage .stage{flex:1}
+.puller{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;background:var(--paper);border-radius:18px;padding:12px 18px;box-shadow:0 14px 34px -20px #0008;font-size:13px;font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:none;cursor:ew-resize}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:9px;background:var(--stone2);box-shadow:inset 0 2px 3px #0002}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e98a62,var(--clay) 60%,#8e3d22);box-shadow:0 6px 10px -3px #0007}
+.said{min-height:2.9em;font-size:14px;color:var(--mute);padding:10px 4px 0;text-align:center}
+.band{padding:64px clamp(16px,6vw,96px)}
+.band h2{font-size:clamp(24px,3vw,40px);letter-spacing:-.035em;line-height:1.25}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-top:32px;background:var(--stone2)}
+.steps div{background:var(--stone);padding:22px 18px 8px;border-top:8px solid var(--c)}
+.steps b{display:block;font-size:18px}.steps p{color:var(--mute);font-size:14px;margin-top:6px}
+footer{padding:28px 16px 48px;text-align:center;color:var(--mute);font-size:13px}
+/* 작업 화면 공통 */
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:76px clamp(14px,2.5vw,32px) 24px;min-height:100vh}
+.panel{background:var(--paper);border-radius:22px;padding:clamp(18px,2.4vw,32px);box-shadow:0 24px 50px -36px #0008;min-width:0}
+.panel h2{font-size:26px;letter-spacing:-.03em;line-height:1.3}
+.sub{color:var(--mute);font-size:14px;margin-top:6px}
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.side .stage{flex:1;border-radius:22px;background:radial-gradient(120% 90% at 50% 10%,#f3efe7,var(--stone2));min-height:380px}
+.seg{display:inline-flex;background:var(--stone);border-radius:12px;padding:4px;gap:2px}
+.seg button{padding:8px 14px;border-radius:9px;font-size:13.5px;font-weight:700;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.code{margin-top:18px;background:#26241f;color:#eee8dc;border-radius:16px;padding:10px 0;font:13.5px/1.6 'JetBrains Mono',Consolas,monospace}
+.code button{display:block;width:100%;text-align:left;padding:4px 16px;color:inherit;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;border-left:4px solid transparent}
+.code button:hover{background:#ffffff10}
+.code button[aria-pressed=true]{background:#ffffff18;border-left-color:var(--wood)}
+.code button.gone{text-decoration:line-through;color:#8d8678}
+.note{margin-top:14px;min-height:5.4em;border-left:5px solid var(--glaze);padding:4px 0 4px 16px;font-size:16px}
+.note small{display:block;color:var(--mute);font-weight:700;margin-bottom:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.result{margin-top:14px;padding:14px 16px;border-radius:14px;font-size:14.5px;background:var(--stone)}
+.result.bad{background:#f4ddd3;color:#7b2c12}.result.good{background:#d9ebe6;color:#0f4a45}
+.db{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-weight:700;font-size:13px}
+.db span{background:var(--paper);border-radius:8px;padding:4px 10px}
+.log{list-style:none;margin-top:22px;display:grid;gap:8px}
+.log li{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--stone);opacity:.4;transition:opacity .3s,transform .3s}
+.log li.on{opacity:1;transform:translateX(6px)}
+.log li s{text-decoration:none;width:14px;height:14px;border-radius:4px;background:var(--c);flex:none}
+textarea{width:100%;min-height:150px;margin-top:18px;border:1.5px solid #c9c1b1;border-radius:14px;padding:16px;background:#fff;resize:vertical}
+.checks{list-style:none;margin-top:16px;display:grid;gap:8px}
+.checks li{display:flex;gap:12px;padding:12px 14px;border-radius:12px;background:var(--stone);font-size:14.5px}
+.checks li.hit{background:#d9ebe6}.checks li b{width:3.2em;flex:none}
+/* 돌아온 홈 */
+.home{padding:88px clamp(16px,5vw,80px) 48px;max-width:1280px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px}
+.home h2{font-size:clamp(28px,3.4vw,46px);letter-spacing:-.04em;line-height:1.2}
+.tower{display:flex;flex-direction:column-reverse;gap:8px;margin-top:8px}
+.slab{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px 22px;border-radius:14px;font-weight:800;color:#fff;background:var(--c);box-shadow:inset 0 2px 0 #fff4,0 7px 0 #0003}
+.slab.todo{background:transparent;color:var(--mute);border:2px dashed #a89f8e;box-shadow:none}
+.slab small{font-weight:500;opacity:.9;white-space:nowrap}
+@media (max-width:900px){
+  .hero,.work,.home{grid-template-columns:minmax(0,1fr)}
+  .hero{min-height:0;padding-top:118px}
+  .heroStage .stage{min-height:420px;flex:none}
+  .work{padding-top:118px}
+  .side{order:-1}.side .stage{min-height:340px;flex:none}
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  header{flex-wrap:wrap;gap:6px}header nav{margin-left:0;width:100%;overflow-x:auto}
+  .tag em{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#landing"><i><b></b><b></b><b></b></i>왜이코드</a>
+  <nav aria-label="시안 화면">
+    <a data-nav="landing" href="#landing">소개</a><a data-nav="analyze" href="#analyze">분석</a><a data-nav="learn" href="#learn">켜 열어보기</a><a data-nav="explain" href="#explain">설명하기</a><a data-nav="home" href="#home">내 자리</a>
+  </nav>
+</header>
+
+<main data-screen="landing">
+  <section class="hero">
+    <div>
+      <h1>돌아가는 코드는<br>한 덩어리입니다.<span>펼치면 이해됩니다.</span></h1>
+      <p>AI가 만든 내 프로젝트를 켜켜이 열어 요청이 어디를 지나는지, 왜 그렇게 짰는지 직접 확인하고 내 말로 설명해 보세요.</p>
+      <div class="cta"><a class="btn" href="#analyze">샘플 프로젝트 분석해 보기</a><a class="btn ghost" href="#learn">바로 열어보기</a></div>
+      <p><span class="sample">샘플 데이터 · 동네책방 예약 (가상)</span></p>
+    </div>
+    <div class="heroStage">
+      <div class="stage" id="heroStage" aria-label="프로젝트를 네 개의 층으로 쌓은 3D 조형. 끌어서 돌리고 아래 손잡이로 펼칩니다."></div>
+      <label class="puller"><span>덩어리</span><input id="pull" type="range" min="0" max="100" value="0" aria-label="층 펼치기"><span>켜켜이</span></label>
+      <p class="said" id="said" aria-live="polite">손잡이를 오른쪽으로 당겨 보세요.</p>
+    </div>
+  </section>
+  <section class="band">
+    <h2>읽는 게 아니라, 뜯어보고 다시 끼웁니다</h2>
+    <div class="steps">
+      <div style="--c:var(--clay)"><b>펼치기</b><p>프로젝트를 역할별 층으로 나눕니다.</p></div>
+      <div style="--c:var(--glaze)"><b>따라가기</b><p>요청 하나가 층을 지나는 길을 봅니다.</p></div>
+      <div style="--c:var(--wood)"><b>빼 보기</b><p>한 줄을 빼면 무엇이 깨지는지 확인합니다.</p></div>
+      <div style="--c:var(--slate)"><b>설명하기</b><p>내 말로 설명한 흐름만 내 층이 됩니다.</p></div>
+    </div>
+  </section>
+  <footer>왜이코드 WayCode · 디자인 탐색용 시안 (실제 서비스가 아닙니다)</footer>
+</main>
+
+<main data-screen="analyze" class="work" hidden>
+  <section class="panel">
+    <h2>프로젝트를 켜로 나누는 중</h2>
+    <p class="sub">sample/bookstore-reserve · <span class="sample">샘플 재생</span></p>
+    <p style="margin-top:18px;font-weight:700;font-size:14px">설명은 어느 눈높이로 할까요?</p>
+    <div class="seg" role="group" aria-label="설명 수준" data-levels style="margin-top:8px"></div>
+    <ul class="log" id="log">
+      <li style="--c:var(--clay)"><s></s>Controller · 요청을 받는 문 1개</li>
+      <li style="--c:var(--glaze)"><s></s>Service · 규칙이 사는 곳 1개</li>
+      <li style="--c:var(--wood)"><s></s>Mapper · DB에 말 거는 통로 2개</li>
+      <li style="--c:var(--slate)"><s></s>MySQL · 책과 예약이 남는 곳</li>
+    </ul>
+    <div class="row"><a class="btn" href="#learn" id="toLearn">첫 번째 흐름 열기</a><button class="btn ghost" id="replay">다시 재생</button></div>
+  </section>
+  <div class="side"><div class="stage" id="anStage"></div></div>
+</main>
+
+<main data-screen="learn" class="work" hidden>
+  <section class="panel">
+    <h2>책 예약하기 — 왜 한 줄이 더 붙어 있을까?</h2>
+    <p class="sub">ReservationService.java · 줄을 누르면 해설이 바뀝니다</p>
+    <div class="row"><div class="seg" role="group" aria-label="설명 수준" data-levels></div></div>
+    <div class="code" id="code"></div>
+    <div class="note" id="note" aria-live="polite"></div>
+    <div class="row">
+      <button class="btn ghost" id="toggleTx" aria-pressed="false">@Transactional 빼 보기</button>
+      <button class="btn" id="run">저장이 실패하는 상황 실행</button>
+    </div>
+    <div class="result" id="result" aria-live="polite">남은 책 3권, 예약 0건. 예약 저장이 중간에 실패하면 어떻게 될까요?</div>
+    <div class="row"><a class="btn" href="#explain">이 흐름 설명하러 가기</a></div>
+  </section>
+  <div class="side"><div class="stage" id="learnStage" aria-label="네 개의 층. 유리 띠는 트랜잭션 범위입니다."></div></div>
+</main>
+
+<main data-screen="explain" class="work" hidden>
+  <section class="panel">
+    <h2>@Transactional은 왜 필요할까요?</h2>
+    <p class="sub">면접관에게 말하듯 한두 문장이면 돼요. 내용이 채워질 때마다 조각이 끼워집니다.</p>
+    <textarea id="answer" aria-label="내 설명" placeholder="예) 무엇과 무엇을 … 해서, 실패하면 …"></textarea>
+    <div class="row"><button class="btn" id="check">확인받기</button><button class="btn ghost" id="fill">예시 문장 넣기</button></div>
+    <ul class="checks" id="checks" aria-live="polite"></ul>
+    <p class="sub">시안용 간이 판정입니다 (핵심 낱말 확인). 실제 AI 채점이 아닙니다.</p>
+    <div class="result good" id="passed" hidden>세 조각이 모두 끼워졌어요. 이 흐름은 이제 내 켜입니다. <a href="#home" style="text-decoration:underline;font-weight:800">쌓인 자리 보기</a></div>
+  </section>
+  <div class="side"><div class="stage" id="exStage" aria-label="설명이 채워질수록 층이 맞물리는 조형"></div></div>
+</main>
+
+<main data-screen="home" class="home" hidden>
+  <section class="panel">
+    <h2 id="homeTitle"></h2>
+    <p class="sub">다시 오셨네요. 지난번에는 '책 예약하기'에서 멈췄어요.</p>
+    <div class="row"><a class="btn" href="#learn">이어서 열어보기</a><span class="sample">샘플 학습 기록</span></div>
+    <div class="result" style="margin-top:28px"><b>오늘 다시 볼 것 1개</b><br>'로그인 유지하기' — 3일 전에 설명했어요. 한 문장으로 다시 말할 수 있나요?</div>
+  </section>
+  <section aria-label="내가 설명할 수 있는 흐름"><div class="tower" id="tower"></div></section>
+</main>
+
+<script>
+// 세 시안이 함께 쓰는 샘플 데이터. 실제 분석 결과가 아니라 시안용으로 지은 가상의 프로젝트다.
+(function () {
+  const project = { name: '동네책방 예약', stack: 'Spring Boot · MyBatis · MySQL', repo: 'sample/bookstore-reserve' };
+
+  // 학습 단위인 "흐름" 5개. 앞의 2개는 이미 내 말로 설명해 통과한 상태로 시작한다.
+  const flows = [
+    { id: 'search', name: '책 검색하기', done: true },
+    { id: 'login', name: '로그인 유지하기', done: true },
+    { id: 'reserve', name: '책 예약하기', done: false },
+    { id: 'cancel', name: '예약 취소하기', done: false },
+    { id: 'mine', name: '내 예약 보기', done: false },
+  ];
+
+  // 책 예약 흐름의 핵심 코드. 해설은 입문 / 초급 / 숙련 세 해상도.
+  const lines = [
+    { code: '@Transactional', key: 'tx', notes: ['아래 일을 "전부 하거나, 하나도 안 하거나"로 묶어요.', '메서드 안의 DB 작업을 한 트랜잭션으로 묶고, 예외가 나면 롤백해요.', '기본값은 RuntimeException·Error에서만 롤백. 같은 클래스 내부 호출에는 프록시가 적용되지 않아요.'] },
+    { code: 'public ReservationResponse reserve(long bookId, long memberId) {', key: 'sig', notes: ['누가(회원), 어떤 책을 예약할지 받아요.', '책 번호와 회원 번호를 받아 예약 결과를 돌려줘요.', '서비스 계층이 트랜잭션 경계이고, 컨트롤러는 HTTP만 담당해요.'] },
+    { code: '    int updated = bookMapper.decreaseStock(bookId);', key: 'stock', notes: ['남은 책 수를 하나 줄여요.', 'UPDATE ... SET stock = stock - 1 WHERE stock > 0 을 실행해요.', '조건부 UPDATE 한 문장이라 동시에 두 명이 눌러도 재고가 음수가 되지 않아요.'] },
+    { code: '    if (updated == 0) throw new SoldOutException();', key: 'guard', notes: ['남은 책이 없으면 여기서 멈춰요.', '바뀐 행이 0개면 품절 예외를 던져요.', '조회 후 판단하지 않고 영향받은 행 수로 판단해 경쟁 조건을 피해요.'] },
+    { code: '    reservationMapper.insert(bookId, memberId);', key: 'insert', notes: ['"누가 예약했다"를 적어 둬요.', '예약 테이블에 한 줄을 추가해요.', '여기서 실패하면 앞의 재고 감소도 함께 롤백돼야 정합성이 유지돼요.'] },
+    { code: '    return ReservationResponse.of(bookId);', key: 'ret', notes: ['"예약됐어요"를 돌려줘요.', '응답 객체를 만들어 반환해요.', '커밋은 메서드가 정상 반환된 뒤 프록시에서 일어나요.'] },
+    { code: '}', key: 'end', notes: ['', '', ''] },
+  ];
+
+  const points = [
+    { id: 'two', label: '재고를 줄이는 일과 예약을 저장하는 일', test: (t) => /(재고|남은|수량|권수)/.test(t) && /(예약|저장|기록)/.test(t) },
+    { id: 'one', label: '두 일이 하나로 묶인다는 것', test: (t) => /(하나|묶|함께|같이|한\s?번에|둘\s?다|트랜잭션)/.test(t) },
+    { id: 'back', label: '실패하면 되돌린다는 것', test: (t) => /(롤백|되돌|취소|원래|원상|없던)/.test(t) },
+  ];
+  const grade = (text) => points.map((p) => ({ id: p.id, label: p.label, hit: p.test(text) }));
+  const example = '재고를 줄이는 것과 예약을 저장하는 걸 하나로 묶어서, 중간에 실패하면 둘 다 되돌리려고요.';
+
+  // 시안 안 화면 전환: #landing 형태의 해시. 화면 요소는 [data-screen].
+  function router(onShow) {
+    const screens = [...document.querySelectorAll('[data-screen]')];
+    function show() {
+      const id = (location.hash || '#landing').slice(1);
+      const target = screens.find((s) => s.dataset.screen === id) || screens[0];
+      screens.forEach((s) => (s.hidden = s !== target));
+      document.querySelectorAll('[data-nav]').forEach((a) => {
+        if (a.dataset.nav === target.dataset.screen) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+      window.scrollTo(0, 0);
+      if (onShow) onShow(target.dataset.screen);
+    }
+    window.addEventListener('hashchange', show);
+    show();
+  }
+
+  const reduced = () =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches || /motion=off/.test(location.search);
+
+  window.WAY = { project, flows, lines, points, grade, example, router, reduced };
+})();
+</script>
+<script>
+(function(){
+'use strict';
+const R = WAY.reduced();
+/* ───── 작은 WebGL 렌더러: 둥근 상자 + 해석적 소프트 섀도 ───── */
+const V={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],norm:a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)},cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]};
+function perspective(f,a,n,fa){const t=1/Math.tan(f/2);return[t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]}
+function lookAt(e,c){const z=V.norm(V.sub(e,c)),x=V.norm(V.cross([0,1,0],z)),y=V.cross(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-V.dot(x,e),-V.dot(y,e),-V.dot(z,e),1]}
+function mul(a,b){const o=new Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){o[i*4+j]=0;for(let k=0;k<4;k++)o[i*4+j]+=a[k*4+j]*b[i*4+k]}return o}
+/* half=[x,y,z], r=모서리 반지름 */
+function roundedBox(h,r,n){
+  const pos=[],nor=[],idx=[];
+  const faces=[[0,1,2,1],[0,1,2,-1],[1,2,0,1],[1,2,0,-1],[2,0,1,1],[2,0,1,-1]];
+  for(const [a,u,v,s] of faces){
+    const base=pos.length/3;
+    const line=k=>{const inner=h[k]-r,out=[];for(let i=0;i<=n;i++){out.push(-inner-r*Math.cos(i/n*Math.PI/2))}for(let i=0;i<=n;i++){out.push(inner+r*Math.sin(i/n*Math.PI/2))}return out};
+    const lu=line(u),lv=line(v),W=lu.length;
+    for(const y of lv)for(const x of lu){
+      const p=[0,0,0];p[a]=s*h[a];p[u]=x;p[v]=y;
+      const c=p.map((q,k)=>Math.max(-(h[k]-r),Math.min(h[k]-r,q)));
+      const d=V.norm(V.sub(p,c));
+      pos.push(c[0]+d[0]*r,c[1]+d[1]*r,c[2]+d[2]*r);nor.push(...d);
+    }
+    for(let j=0;j<lv.length-1;j++)for(let i=0;i<W-1;i++){
+      const q=base+j*W+i;
+      if(s>0)idx.push(q,q+1,q+W+1,q,q+W+1,q+W);else idx.push(q,q+W+1,q+1,q,q+W,q+W+1);
+    }
+  }
+  return{pos,nor,idx};
+}
+const VS=`attribute vec3 p,n;uniform mat4 vp;uniform vec3 off,scl;varying vec3 wp,nn;
+void main(){wp=p*scl+off;nn=normalize(n/scl);gl_Position=vp*vec4(wp,1.);}`;
+const FS=`precision highp float;varying vec3 wp,nn;
+uniform vec3 col,eye,L;uniform float rough,alpha,ground;uniform vec3 oc[6],oh[6];uniform int self;
+float soft(vec2 q,vec2 h,float k){vec2 d=abs(q)-h;float m=length(max(d,0.))+min(max(d.x,d.y),0.);return 1.-smoothstep(-k,k,m);}
+void main(){
+ vec3 N=normalize(nn),E=normalize(eye-wp),H=normalize(L+E);
+ float sh=0.,ao=0.;
+ for(int i=0;i<6;i++){
+  if(i==self||oh[i].x<=0.)continue;
+  float t=(oc[i].y-oh[i].y-wp.y)/L.y;
+  if(t>-0.02){
+   vec2 q=wp.xz+L.xz*max(t,0.)-oc[i].xz;
+   sh=max(sh,soft(q,oh[i].xz,.06+max(t,0.)*.28)*(1./(1.+max(t,0.)*.35)));
+   float gap=max(oc[i].y-oh[i].y-wp.y,0.);
+   ao=max(ao,soft(wp.xz-oc[i].xz,oh[i].xz,.25+gap*.6)*exp(-gap*2.2));
+  }
+ }
+ if(ground>.5){float a=clamp(sh*.34+ao*.3,0.,.55);a*=1.-smoothstep(1.7,3.0,length(wp.xz*vec2(.85,1.)));gl_FragColor=vec4(vec3(.16,.12,.07)*a,a);return;}
+ float dif=max(dot(N,L),0.)*(1.-sh*.75);
+ vec3 amb=mix(vec3(.42,.36,.30),vec3(.74,.75,.77),N.y*.5+.5);
+ float fill=max(dot(N,normalize(vec3(-.8,.2,.3))),0.)*.14;
+ float sp=pow(max(dot(N,H),0.),mix(110.,8.,rough))*(1.-rough)*(1.-sh);
+ float rim=pow(1.-max(dot(N,E),0.),3.);
+ vec3 c=col*(amb*(1.-ao*.55)*.78+dif*.62+fill)+sp*.7+rim*.12*(1.-rough*.5);
+ if(alpha<1.){float a=clamp(alpha+rim*.6+sp,0.,.9);gl_FragColor=vec4(c*a,a);return;}
+ gl_FragColor=vec4(c,1.);
+}`;
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const LAYERS=[
+  {id:'ctl',name:'Controller',role:'요청을 받는 문',color:'#c4603c',rough:.82},
+  {id:'svc',name:'Service',role:'규칙이 사는 곳',color:'#1f6b66',rough:.18},
+  {id:'map',name:'Mapper',role:'DB와의 통로',color:'#d59a2e',rough:.55},
+  {id:'db',name:'MySQL',role:'남는 곳',color:'#3b3d45',rough:.35},
+];
+const scenes=[];
+function createScene(host,opt){
+  const s={host,open:0,openT:0,yaw:-.62,yawT:-.62,vel:0,focus:null,sleeve:0,sleeveT:0,bead:null,books:3,booksT:3,shake:0,fit:[1,1,1,1],zoom:opt.zoom||1,drag:false,dirty:true,visible:false};
+  s.api=s;
+  const cv=document.createElement('canvas');host.appendChild(cv);
+  const gl=cv.getContext('webgl',{premultipliedAlpha:true,antialias:true,preserveDrawingBuffer:true});
+  const tags=LAYERS.map(l=>{const t=document.createElement('button');t.className='tag';t.type='button';t.innerHTML=`<s style="background:${l.color}"></s>${l.name}<em>${l.role}</em>`;t.onclick=()=>{s.focus=s.focus===l.id?null:l.id;s.openT=Math.max(s.openT,.6);s.dirty=true;if(opt.onPick)opt.onPick(l)};host.appendChild(t);return t});
+  const stockTag=document.createElement('span');stockTag.className='tag on';stockTag.hidden=true;host.appendChild(stockTag);
+  if(!gl){
+    const f=document.createElement('div');f.className='fallback';f.style.display='flex';
+    f.innerHTML=LAYERS.map(l=>`<div style="background:${l.color}">${l.name} · ${l.role}</div>`).join('');
+    host.appendChild(f);tags.forEach(t=>t.hidden=true);cv.remove();scenes.push(s);s.draw=()=>{};s.step=()=>false;return s;
+  }
+  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+  const pg=gl.createProgram();gl.attachShader(pg,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pg);gl.useProgram(pg);
+  const U={};['vp','off','scl','col','eye','L','rough','alpha','ground','oc','oh','self'].forEach(n=>U[n]=gl.getUniformLocation(pg,n));
+  const aP=gl.getAttribLocation(pg,'p'),aN=gl.getAttribLocation(pg,'n');gl.enableVertexAttribArray(aP);gl.enableVertexAttribArray(aN);
+  const mesh=g=>{const b=d=>{const x=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,x);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return x};const i=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(g.idx),gl.STATIC_DRAW);return{p:b(g.pos),n:b(g.nor),i,c:g.idx.length}};
+  const M={slab:mesh(roundedBox([1.5,.26,1.05],.11,5)),ball:mesh(roundedBox([.17,.17,.17],.17,7)),book:mesh(roundedBox([.1,.22,.16],.03,3)),knob:mesh(roundedBox([.3,.07,.3],.06,3)),rod:mesh(roundedBox([.07,.11,.07],.05,3)),ground:mesh(roundedBox([4.2,.02,3.4],.01,1)),sleeve:mesh(roundedBox([1.68,.5,1.22],.2,6))};
+  function put(m,off,color,rough,o){o=o||{};gl.bindBuffer(gl.ARRAY_BUFFER,m.p);gl.vertexAttribPointer(aP,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.n);gl.vertexAttribPointer(aN,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);
+    gl.uniform3fv(U.off,off);gl.uniform3fv(U.scl,o.scl||[1,1,1]);gl.uniform3fv(U.col,color);gl.uniform1f(U.rough,rough);gl.uniform1f(U.alpha,o.alpha==null?1:o.alpha);gl.uniform1f(U.ground,o.ground?1:0);gl.uniform1i(U.self,o.self==null?-1:o.self);gl.drawElements(gl.TRIANGLES,m.c,gl.UNSIGNED_SHORT,0)}
+  /* 손잡이·돌리기 */
+  let lx=0;
+  host.addEventListener('pointerdown',e=>{if(e.target.closest('.tag'))return;s.drag=true;lx=e.clientX;host.setPointerCapture(e.pointerId)});
+  host.addEventListener('pointermove',e=>{if(!s.drag)return;const d=(e.clientX-lx)*.008;lx=e.clientX;s.yawT+=d;s.yaw+=d;s.vel=d;s.dirty=true});
+  const up=()=>{s.drag=false};host.addEventListener('pointerup',up);host.addEventListener('pointercancel',up);
+  host.tabIndex=0;
+  host.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){s.yawT-=.25}else if(e.key==='ArrowRight'){s.yawT+=.25}else return;e.preventDefault();s.dirty=true});
+  /* 층 위치: 0=Controller(맨 위) … 3=DB */
+  const layerY=i=>(3-i)*(.54+s.open*.62)+.3;
+  s.layerY=layerY;
+  s.step=function(dt,now){
+    let moving=false;
+    const ease=(k,t,r)=>{const d=s[t]-s[k];if(Math.abs(d)>.001){s[k]+=R?d:d*Math.min(1,dt*r);moving=true}else s[k]=s[t]};
+    ease('open','openT',7);ease('yaw','yawT',9);ease('sleeve','sleeveT',6);ease('books','booksT',8);
+    if(!s.drag&&Math.abs(s.vel)>.0008&&!R){s.yawT+=s.vel;s.yaw+=s.vel;s.vel*=Math.pow(.02,dt);moving=true}
+    if(s.shake>0){s.shake=Math.max(0,s.shake-dt);moving=true}
+    if(s.bead){const b=s.bead;b.t+=dt/b.dur;if(b.t>=1){s.bead=null;if(b.done)b.done()}moving=true}
+    return moving;
+  };
+  s.draw=function(){
+    const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
+    const d=Math.min(window.devicePixelRatio||1,1.75);if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+    gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND);
+    const top=layerY(0)+.3,cy=top/2-.12,aspect=w/h,fov=.56;
+    const needV=(top+2.0)/2/Math.tan(fov/2),needH=2.35/(Math.tan(fov/2)*aspect);
+    const dist=Math.max(needV,needH)*s.zoom;
+    const pitch=.43,eye=[Math.sin(s.yaw)*Math.cos(pitch)*dist,cy+Math.sin(pitch)*dist,Math.cos(s.yaw)*Math.cos(pitch)*dist];
+    const vp=mul(perspective(fov,aspect,.1,80),lookAt(eye,[0,cy,0]));
+    gl.uniformMatrix4fv(U.vp,false,new Float32Array(vp));gl.uniform3fv(U.eye,eye);gl.uniform3fv(U.L,V.norm([.45,.86,.3]));
+    const oc=[],oh=[];const pos=[];
+    for(let i=0;i<4;i++){
+      const y=layerY(i);let x=0,z=0;
+      if(s.focus===LAYERS[i].id){x=Math.sin(s.yaw)*.28;z=Math.cos(s.yaw)*.28}
+      if(s.shake>0&&i>=1&&i<=2)x+=Math.sin(s.shake*60)*.07*s.shake;
+      if(s.fit){x+=(1-s.fit[i])*(i%2?1.25:-1.25)*Math.cos(s.yaw);z-=(1-s.fit[i])*(i%2?1.25:-1.25)*Math.sin(s.yaw)}
+      pos[i]=[x,y,z];oc.push(...pos[i]);oh.push(1.5,.26,1.05);
+    }
+    for(let i=4;i<6;i++){oc.push(0,0,0);oh.push(0,0,0)}
+    gl.uniform3fv(U.oc,oc);gl.uniform3fv(U.oh,oh);
+    for(let i=0;i<4;i++){
+      const l=LAYERS[i],y=pos[i][1];
+      put(M.slab,pos[i],hex(l.color),l.rough,{self:i});
+      if(s.open>.05)put(M.knob,[pos[i][0]-.85,y+.27,pos[i][2]+.45],hex(l.color).map(c=>Math.min(1,c*1.22)),l.rough,{self:i});
+    }
+    if(s.open>.2){for(let i=0;i<3;i++){const g=(pos[i][1]-pos[i+1][1])-.52;put(M.rod,[.95,pos[i+1][1]+.26+g/2,-.5],[.86,.83,.76],.3,{scl:[1,Math.max(.01,g/.22),1]})}}
+    /* DB 층 위의 책 = 남은 재고 */
+    if(opt.books&&s.open>.35){const n=Math.round(s.books);for(let k=0;k<n;k++)put(M.book,[pos[3][0]+.05+k*.3,pos[3][1]+.48,pos[3][2]+.86],hex(['#f6ecd4','#e98a62','#8fc7bd'][k]),.7,{self:3})}
+    if(s.bead){
+      const t=s.bead.t,path=s.bead.path,n=path.length-1,seg=Math.min(n-1,Math.floor(t*n)),u=t*n-seg,e=u*u*(3-2*u);
+      const a=path[seg],b=path[seg+1];const y=layerY(a)+(layerY(b)-layerY(a))*e+.44+(a===b?0:Math.sin(u*Math.PI)*.25);
+      put(M.ball,[.55*Math.cos(t*3),y,.62],hex(s.bead.fail&&t>.55?'#e0431f':'#fbf4e4'),.08);
+    }
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+    put(M.ground,[0,-.02,0],[0,0,0],1,{ground:true});
+    if(s.sleeve>.01){const a=layerY(1),b=layerY(3),mid=(a+b)/2,half=(a-b)/2+.42;put(M.sleeve,[0,mid,0],[.55,.86,.82],.08,{alpha:.13*s.sleeve,scl:[1,half/.5,1]})}
+    gl.depthMask(true);
+    stockTag.hidden=!(opt.books&&s.open>.35);
+    if(!stockTag.hidden){const q=[pos[3][0]+.35,pos[3][1]+.3,pos[3][2]+1.25];const cw=vp[3]*q[0]+vp[7]*q[1]+vp[11]*q[2]+vp[15];stockTag.textContent='남은 책 '+Math.round(s.books)+'권';stockTag.style.left=((vp[0]*q[0]+vp[4]*q[1]+vp[8]*q[2]+vp[12])/cw+1)/2*w+'px';stockTag.style.top=(1-(vp[1]*q[0]+vp[5]*q[1]+vp[9]*q[2]+vp[13])/cw)/2*h+18+'px'}
+    for(let i=0;i<4;i++){
+      const p=pos[i],cx=1.62*Math.cos(s.yaw),cz=-1.62*Math.sin(s.yaw);
+      const q=[p[0]+cx*.72,p[1],p[2]+cz*.72+0.0];
+      const fx=q[0]+Math.sin(s.yaw)*1.1,fz=q[2]+Math.cos(s.yaw)*1.1;
+      const cw=vp[3]*fx+vp[7]*q[1]+vp[11]*fz+vp[15];
+      const X=(vp[0]*fx+vp[4]*q[1]+vp[8]*fz+vp[12])/cw,Y=(vp[1]*fx+vp[5]*q[1]+vp[9]*fz+vp[13])/cw;
+      const tw=tags[i].offsetWidth/2+6;
+      tags[i].style.left=Math.max(tw,Math.min(w-tw,(X+1)/2*w))+'px';tags[i].style.top=(1-Y)/2*h+'px';
+      tags[i].style.opacity=s.open>.3?1:0;tags[i].style.pointerEvents=s.open>.3?'auto':'none';
+      tags[i].classList.toggle('on',s.focus===LAYERS[i].id);
+    }
+  };
+  s.send=function(path,dur,fail,done){s.bead={t:0,path,dur:R?.01:dur,fail,done};s.dirty=true;wake()};
+  s.set=function(o){Object.assign(s,o);s.dirty=true;wake()};
+  new ResizeObserver(()=>{s.dirty=true;wake()}).observe(host);
+  new IntersectionObserver(es=>{s.visible=es[0].isIntersecting;if(s.visible){s.dirty=true;wake()}}).observe(host);
+  host.addEventListener('pointerdown',wake);host.addEventListener('pointermove',wake);host.addEventListener('keydown',wake);host.addEventListener('click',wake);
+  scenes.push(s);return s;
+}
+/* 움직임이 있을 때만 그린다 */
+let raf=0,last=0;
+function wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(loop)}}
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;let more=false;
+  for(const s of scenes){if(!s.visible||document.hidden)continue;const m=s.step(dt,now);if(m||s.dirty){s.draw();s.dirty=false}if(m||s.drag)more=true}
+  raf=more?requestAnimationFrame(loop):0;
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+
+/* ───── 화면 ───── */
+const $=id=>document.getElementById(id);
+const hero=createScene($('heroStage'),{books:false,onPick:l=>$('said').textContent=`${l.name} — ${l.role}.`});
+$('pull').addEventListener('input',e=>{const v=e.target.value/100;hero.set({openT:v});$('said').textContent=v<.15?'작동은 합니다. 그런데 안에서 무슨 일이 일어날까요?':v<.7?'한 덩어리였던 앱에 경계가 생기고 있어요.':'네 개의 켜. 층 이름을 눌러 보거나 끌어서 돌려 보세요.'});
+
+const an=createScene($('anStage'),{books:false});
+let timers=[];
+function playAnalyze(){
+  timers.forEach(clearTimeout);timers=[];
+  const items=[...$('log').children];items.forEach(li=>li.classList.remove('on'));
+  an.set({open:0,openT:0,focus:null});
+  if(R){items.forEach(li=>li.classList.add('on'));an.set({open:1,openT:1});return}
+  timers.push(setTimeout(()=>an.set({openT:1,yawT:an.yaw+.5}),300));
+  items.forEach((li,i)=>timers.push(setTimeout(()=>{li.classList.add('on');an.set({focus:LAYERS[i].id})},800+i*650)));
+  timers.push(setTimeout(()=>an.set({focus:null}),800+4*650+300));
+}
+$('replay').onclick=playAnalyze;
+
+let level=0,line=0,noTx=false,running=false;
+const learn=createScene($('learnStage'),{books:true});
+const LN=['입문','초급','숙련'];
+function renderLevels(){document.querySelectorAll('[data-levels]').forEach(g=>{g.innerHTML='';LN.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',i===level);b.onclick=()=>{level=i;renderLevels();renderNote()};g.appendChild(b)})})}
+const layerOf={tx:'svc',sig:'svc',stock:'map',guard:'svc',insert:'map',ret:'ctl'};
+function renderCode(){
+  $('code').innerHTML='';
+  WAY.lines.forEach((l,i)=>{const b=document.createElement('button');b.type='button';b.textContent=l.code;b.setAttribute('aria-pressed',i===line);if(noTx&&l.key==='tx')b.className='gone';b.onclick=()=>{line=i;renderCode();renderNote();if(layerOf[l.key])learn.set({focus:layerOf[l.key]})};$('code').appendChild(b)});
+}
+function renderNote(){const l=WAY.lines[line];$('note').innerHTML=`<small>${LN[level]} 눈높이</small>${l.notes[level]||'메서드가 여기서 끝나요.'}`}
+function resetRun(){learn.set({booksT:3,books:3,bead:null});running=false}
+$('toggleTx').onclick=()=>{noTx=!noTx;$('toggleTx').setAttribute('aria-pressed',noTx);$('toggleTx').textContent=noTx?'@Transactional 다시 끼우기':'@Transactional 빼 보기';renderCode();resetRun();learn.set({sleeveT:noTx?0:1});$('result').className='result';$('result').textContent=noTx?'유리 띠가 벗겨졌어요. 이제 층의 일이 따로따로 남습니다. 실행해 보세요.':'유리 띠 = 한 트랜잭션. Service부터 DB까지를 한 묶음으로 감쌉니다.'};
+$('run').onclick=()=>{
+  if(running)return;resetRun();running=true;learn.set({openT:1,focus:null});
+  const res=$('result');res.className='result';res.textContent='요청이 내려갑니다…';
+  learn.send([0,1,2,3],1.5,false,()=>{
+    learn.set({booksT:2});res.textContent='재고를 1 줄였어요 (3 → 2). 이제 예약을 저장합니다…';
+    setTimeout(()=>learn.send([3,2,1],1.3,true,()=>{
+      running=false;
+      if(noTx){learn.set({shake:.6});res.className='result bad';res.innerHTML='<b>저장 실패. 그런데 책은 이미 사라졌어요.</b><div class="db"><span>남은 책 2권</span><span>예약 0건</span></div>예약한 사람은 없는데 재고만 줄었습니다.'}
+      else{learn.set({booksT:3,shake:.6});res.className='result good';res.innerHTML='<b>저장 실패 → 전부 되돌렸어요 (롤백).</b><div class="db"><span>남은 책 3권</span><span>예약 0건</span></div>유리 띠 안의 일은 함께 성공하거나 함께 없던 일이 됩니다.'}
+    }),R?0:500);
+  });
+};
+
+const ex=createScene($('exStage'),{books:false,zoom:1.05});
+function renderChecks(g){$('checks').innerHTML=g.map(p=>`<li class="${p.hit?'hit':''}"><b>${p.hit?'맞음':'빠짐'}</b><span>${p.label}</span></li>`).join('')}
+function doCheck(){
+  const t=$('answer').value.trim();if(!t){$('answer').focus();$('checks').innerHTML='<li>한 문장이라도 적어 보세요. 틀려도 괜찮아요.</li>';return}
+  const g=WAY.grade(t),n=g.filter(p=>p.hit).length;renderChecks(g);
+  const fit=[n>0?1:.15,n>0?1:.15,n>1?1:.15,n>2?1:.15];
+  ex.fitT=fit;const start=ex.fit.slice(),t0=performance.now();
+  (function tween(now){const u=R?1:Math.max(0,Math.min(1,(now-t0)/600)),e=1-Math.pow(1-u,3);ex.set({fit:start.map((v,i)=>v+(fit[i]-v)*e)});if(u<1)requestAnimationFrame(tween);else if(n===3){ex.set({openT:0});WAY.flows[2].done=true;renderHome()}})(t0);
+  $('passed').hidden=n!==3;
+}
+$('check').onclick=doCheck;
+$('fill').onclick=()=>{$('answer').value=WAY.example;$('answer').focus()};
+
+function renderHome(){
+  const done=WAY.flows.filter(f=>f.done).length;
+  $('homeTitle').innerHTML=`내 말로 설명할 수 있는 켜<br>${done} / ${WAY.flows.length}`;
+  const colors=['#c4603c','#1f6b66','#d59a2e','#3b3d45','#7a5b3e'];
+  $('tower').innerHTML=WAY.flows.map((f,i)=>`<div class="slab${f.done?'':' todo'}" style="--c:${colors[i]}"><span>${f.name}</span><small>${f.done?'설명함':'아직'}</small></div>`).join('');
+}
+renderLevels();renderCode();renderNote();renderHome();
+
+WAY.router(id=>{
+  if(id==='analyze')playAnalyze();
+  if(id==='learn'){learn.set({open:R?1:learn.open,openT:1,sleeveT:noTx?0:1,yawT:-.62})}
+  if(id==='explain'){ex.set({open:.55,openT:.55,fit:[.15,.15,.15,.15]});$('passed').hidden=true;$('checks').innerHTML=''}
+  wake();
+});
+})();
+</script>
+</body>
+</html>

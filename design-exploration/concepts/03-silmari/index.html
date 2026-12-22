@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실마리 · THREAD — 왜이코드 시안 3</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap">
+<style>
+:root{--linen:#e8dfcc;--cream:#fffaf0;--ink:#2b2320;--mute:#6b5d52;--yarn:#cf3f27;--indigo:#2f4a73;--moss:#4f6b45;--mustard:#c98f1d;--plum:#7a3f52;--head:'Do Hyeon','Pretendard Variable','Malgun Gothic',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:'Gowun Dodum','Pretendard Variable','Malgun Gothic',sans-serif;color:var(--ink);word-break:keep-all;line-height:1.6;background:repeating-linear-gradient(0deg,#ffffff2e 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#8a744f14 0 1px,transparent 1px 4px),var(--linen);min-height:100vh}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px dashed var(--indigo);outline-offset:3px}
+h1,h2,h3{font-family:var(--head);font-weight:400;line-height:1.25}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:14px clamp(14px,4vw,48px)}
+.logo{font-family:var(--head);font-size:24px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+header nav{margin-left:auto;display:flex;gap:4px;font-size:14.5px;max-width:100%;overflow-x:auto;white-space:nowrap}
+header nav a{padding:6px 12px;border-radius:20px;border:2px dashed transparent}
+header nav a[aria-current=page]{border-color:var(--yarn);color:var(--yarn)}
+.felt{background:var(--cream);border-radius:22px;padding:clamp(18px,2.6vw,32px);box-shadow:0 2px 0 #0001,0 18px 36px -28px #3a2a10aa;position:relative;min-width:0}
+.felt::before{content:'';position:absolute;inset:7px;border:2px dashed #b9a98a;border-radius:16px;pointer-events:none}
+.felt>*{position:relative}
+.btn{display:inline-block;font-family:var(--head);font-size:18px;padding:12px 24px;border-radius:30px;background:var(--yarn);color:#fff;box-shadow:0 5px 0 #8f2a18;transition:transform .15s cubic-bezier(.3,2,.5,1),box-shadow .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 #8f2a18}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #8f2a18}
+.btn.soft{background:var(--cream);color:var(--ink);box-shadow:0 5px 0 #b9a98a}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px;align-items:center}
+.sample{font-size:12.5px;color:var(--mute)}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;padding:8px clamp(12px,3vw,40px) 40px;align-items:start}
+.hero h1{font-size:clamp(32px,4.8vw,70px)}
+.hero h1 em{font-style:normal;color:var(--yarn)}
+.hero p{margin-top:16px;color:var(--mute);font-size:16.5px}
+/* 판 */
+.board{position:relative;height:min(74vh,640px);min-height:500px;border-radius:26px;background:var(--indigo) repeating-linear-gradient(45deg,#ffffff0d 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 8px #ffffff14,0 24px 40px -30px #000c;touch-action:none;overflow:hidden;user-select:none}
+.board canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.patch{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));width:clamp(112px,27%,190px);padding:12px 8px;border-radius:16px;background:var(--c);color:#fff;text-align:center;box-shadow:0 7px 0 #0003,0 12px 18px -8px #000a;transition:transform .2s cubic-bezier(.3,2,.5,1),filter .2s}
+.patch::before{content:'';position:absolute;inset:5px;border:2px dashed #ffffffaa;border-radius:11px}
+.patch b{display:block;font-family:var(--head);font-weight:400;font-size:17px;overflow-wrap:anywhere}
+.patch small{display:block;font-size:12px;opacity:.92}
+.patch.near{transform:translate(-50%,-50%) rotate(0) scale(1.1)}
+.patch.done{filter:saturate(1.15) brightness(1.08)}
+.bubble{position:absolute;z-index:3;left:14px;right:14px;bottom:14px;background:var(--cream);border-radius:18px;padding:12px 18px;font-size:15px;box-shadow:0 10px 20px -10px #000a}
+.bubble b{font-family:var(--head);font-weight:400;color:var(--yarn);margin-right:6px}
+.why{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92%);animation:pop .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(.6);opacity:0}}
+.why h3{font-size:21px}
+.why button{display:block;width:100%;text-align:left;margin-top:10px;padding:11px 14px;border-radius:14px;background:#f1e8d4}
+.why button:hover{background:#eadbb8}
+.why button.no{animation:wob .45s;background:#f6d9d0}
+@keyframes wob{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+/* 해설 */
+.levels{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.levels button{padding:6px 16px;border-radius:20px;border:2px dashed #b9a98a}
+.levels button[aria-pressed=true]{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.code{margin-top:16px;background:#2b2320;color:#f6edda;border-radius:16px;padding:10px 0;font:13.5px/1.6 Consolas,monospace}
+.code button{display:block;width:100%;text-align:left;color:inherit;font:inherit;padding:5px 16px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:5px solid transparent}
+.code button[aria-pressed=true]{border-left-color:var(--yarn);background:#ffffff18}
+.talk{display:flex;gap:14px;align-items:flex-start;margin-top:18px}
+.talk canvas.ol{width:96px;height:96px;flex:none}
+.say{background:#f1e8d4;border-radius:6px 20px 20px 20px;padding:12px 18px;min-width:0;flex:1}
+canvas.ol{display:block}
+textarea{width:100%;min-height:140px;margin-top:16px;padding:16px;border-radius:16px;border:2px dashed #b9a98a;background:#fff;resize:vertical}
+.knots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.knot{text-align:center;font-size:13.5px;color:var(--mute)}
+.knot svg{width:100%;height:70px;overflow:visible}
+.knot path{fill:none;stroke:var(--yarn);stroke-width:7;stroke-linecap:round;transition:d .7s cubic-bezier(.4,1.6,.4,1)}
+.knot.free{color:var(--ink)}
+.center{max-width:920px;margin:0 auto;padding:8px 14px 56px}
+.files{display:flex;flex-wrap:wrap;gap:14px;margin-top:22px;min-height:92px}
+.files span{padding:14px 18px;border-radius:14px;background:var(--c);color:#fff;font-family:var(--head);border:2px dashed #fff9;animation:drop .5s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes drop{from{transform:translateY(-40px) rotate(-12deg);opacity:0}}
+/* 직물 */
+.cloth{margin-top:24px;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(90deg,#b9a98a 0 2px,transparent 2px 12px),#f4edda;padding:10px 0}
+.band{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:62px;padding:0 20px;margin:4px 0}
+.band.woven{color:#fff;background:repeating-conic-gradient(#0000002a 0 25%,transparent 0 50%) 0 0/12px 12px,var(--c)}
+.band b{font-family:var(--head);font-weight:400;font-size:19px}
+.band small{white-space:nowrap}
+.band:not(.woven){color:var(--mute);border-block:2px dashed #b9a98a}
+@media (max-width:900px){
+  .split{grid-template-columns:minmax(0,1fr)}
+  .board{height:540px}
+  [data-screen=landing]{display:flex;flex-direction:column;gap:14px;align-items:stretch}
+  [data-screen=landing] .hero{display:contents}
+  [data-screen=landing] .hero h1{order:1}
+  [data-screen=landing] .board{order:2;flex:none}
+  [data-screen=landing] .hero>*:not(h1){order:3;margin-top:0}
+  header nav a{padding:5px 7px;font-size:13.5px}
+  header nav{margin-left:0;width:100%}
+  .patch{width:118px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#landing"><canvas class="ol" data-state="idle" style="width:40px;height:40px"></canvas>왜이코드</a>
+  <nav aria-label="시안 화면"><a data-nav="landing" href="#landing">만나기</a><a data-nav="analyze" href="#analyze">분석</a><a data-nav="learn" href="#learn">풀어 읽기</a><a data-nav="explain" href="#explain">올에게 설명</a><a data-nav="home" href="#home">내 직물</a></nav>
+</header>
+
+<main data-screen="landing" class="split">
+  <section class="hero">
+    <h1>엉킨 코드에는<br><em>실마리</em>가<br>있습니다.</h1>
+    <p>빨간 실 끝의 '올'을 끌어, 예약 요청이 지나가는 순서대로 파일을 꿰어 보세요. 왜이코드는 AI가 만든 내 프로젝트를 이렇게 한 올씩 이해하게 돕습니다.</p>
+    <p class="sample">샘플 데이터 · 동네책방 예약 (가상 프로젝트)</p>
+    <div class="row"><a class="btn" href="#analyze">샘플 분석해 보기</a><button class="btn soft" id="again">실 다시 감기</button></div>
+    <p class="sample" style="margin-top:14px">끌기가 어려우면 파일 조각을 순서대로 눌러도 됩니다.</p>
+  </section>
+  <section class="board" id="board" aria-label="파일 조각을 요청 순서대로 실로 꿰는 판">
+    <canvas id="yarn"></canvas>
+    <div class="bubble" aria-live="polite"><b>올</b><span id="say">나를 끌어 줘. 요청은 제일 먼저 누구를 만날까?</span></div>
+    <div class="felt why" id="why" hidden>
+      <h3>매듭이 생겼어! Service는 왜 @Transactional로 묶였을까?</h3>
+      <button data-ok="0">더 빨리 실행되게 하려고</button>
+      <button data-ok="1">재고 감소와 예약 저장이 함께 성공하거나 함께 취소되게 하려고</button>
+      <button data-ok="0">로그인한 사람만 부를 수 있게 하려고</button>
+    </div>
+  </section>
+</main>
+
+<main data-screen="analyze" class="center" hidden>
+  <section class="felt">
+    <div class="talk"><canvas class="ol" data-state="think" id="olAn"></canvas><div class="say" id="anSay" aria-live="polite">파일을 읽는 중이야…</div></div>
+    <p class="sample" style="margin-top:14px">sample/bookstore-reserve · 샘플 재생</p>
+    <div class="files" id="files"></div>
+    <p style="margin-top:14px">어느 눈높이로 말해 줄까?</p>
+    <div class="levels" data-levels role="group" aria-label="설명 수준"></div>
+    <div class="row"><a class="btn" href="#learn">첫 실마리 풀기</a><button class="btn soft" id="replay">다시 보기</button></div>
+  </section>
+</main>
+
+<main data-screen="learn" class="split" hidden>
+  <section class="felt">
+    <h2 style="font-size:28px">책 예약하기</h2>
+    <p class="sample">ReservationService.java · 줄을 눌러 올에게 물어보세요</p>
+    <div class="levels" data-levels role="group" aria-label="설명 수준"></div>
+    <div class="code" id="code"></div>
+  </section>
+  <section class="felt">
+    <div class="talk"><canvas class="ol" data-state="watch" id="olLearn"></canvas><div class="say" id="note" aria-live="polite"></div></div>
+    <p style="margin-top:22px">다 읽었으면 이번엔 네가 알려 줄 차례야. 올은 설명을 들어야 매듭이 풀려.</p>
+    <div class="row"><a class="btn" href="#explain">올에게 설명하기</a></div>
+  </section>
+</main>
+
+<main data-screen="explain" class="center" hidden>
+  <section class="felt">
+    <h2 style="font-size:28px">올에게 가르쳐 주기</h2>
+    <div class="talk"><canvas class="ol" data-state="curious" id="olEx"></canvas><div class="say" id="exSay" aria-live="polite">나는 코드를 잘 몰라. 여기 <b>@Transactional</b>은 왜 있는 거야?</div></div>
+    <textarea id="answer" aria-label="올에게 해 줄 설명" placeholder="친구에게 말하듯 적어 줘"></textarea>
+    <div class="row"><button class="btn" id="tell">알려 주기</button><button class="btn soft" id="fill">예시 문장 넣기</button></div>
+    <div class="knots" id="knots"></div>
+    <div class="row" id="passed" hidden><a class="btn" href="#home">짜인 직물 보기</a></div>
+    <p class="sample" style="margin-top:16px">시안용 간이 판정입니다 (핵심 낱말 확인). 실제 AI 채점이 아닙니다.</p>
+  </section>
+</main>
+
+<main data-screen="home" class="center" hidden>
+  <section class="felt">
+    <div class="talk"><canvas class="ol" data-state="welcome" id="olHome"></canvas><div class="say">다시 왔구나! 지난번엔 '책 예약하기' 매듭 앞에서 멈췄어.</div></div>
+    <h2 id="homeTitle" style="font-size:clamp(26px,3.4vw,40px);margin-top:20px"></h2>
+    <div class="cloth" id="cloth"></div>
+    <div class="row"><a class="btn" href="#landing">이어서 꿰기</a><span class="sample">샘플 학습 기록</span></div>
+    <p style="margin-top:22px;border-top:2px dashed #b9a98a;padding-top:16px">느슨해진 한 땀: <b>로그인 유지하기</b> (3일 전). 한 문장으로 다시 조여 볼래?</p>
+  </section>
+</main>
+
+<script>
+// 세 시안이 함께 쓰는 샘플 데이터. 실제 분석 결과가 아니라 시안용으로 지은 가상의 프로젝트다.
+(function () {
+  const project = { name: '동네책방 예약', stack: 'Spring Boot · MyBatis · MySQL', repo: 'sample/bookstore-reserve' };
+
+  // 학습 단위인 "흐름" 5개. 앞의 2개는 이미 내 말로 설명해 통과한 상태로 시작한다.
+  const flows = [
+    { id: 'search', name: '책 검색하기', done: true },
+    { id: 'login', name: '로그인 유지하기', done: true },
+    { id: 'reserve', name: '책 예약하기', done: false },
+    { id: 'cancel', name: '예약 취소하기', done: false },
+    { id: 'mine', name: '내 예약 보기', done: false },
+  ];
+
+  // 책 예약 흐름의 핵심 코드. 해설은 입문 / 초급 / 숙련 세 해상도.
+  const lines = [
+    { code: '@Transactional', key: 'tx', notes: ['아래 일을 "전부 하거나, 하나도 안 하거나"로 묶어요.', '메서드 안의 DB 작업을 한 트랜잭션으로 묶고, 예외가 나면 롤백해요.', '기본값은 RuntimeException·Error에서만 롤백. 같은 클래스 내부 호출에는 프록시가 적용되지 않아요.'] },
+    { code: 'public ReservationResponse reserve(long bookId, long memberId) {', key: 'sig', notes: ['누가(회원), 어떤 책을 예약할지 받아요.', '책 번호와 회원 번호를 받아 예약 결과를 돌려줘요.', '서비스 계층이 트랜잭션 경계이고, 컨트롤러는 HTTP만 담당해요.'] },
+    { code: '    int updated = bookMapper.decreaseStock(bookId);', key: 'stock', notes: ['남은 책 수를 하나 줄여요.', 'UPDATE ... SET stock = stock - 1 WHERE stock > 0 을 실행해요.', '조건부 UPDATE 한 문장이라 동시에 두 명이 눌러도 재고가 음수가 되지 않아요.'] },
+    { code: '    if (updated == 0) throw new SoldOutException();', key: 'guard', notes: ['남은 책이 없으면 여기서 멈춰요.', '바뀐 행이 0개면 품절 예외를 던져요.', '조회 후 판단하지 않고 영향받은 행 수로 판단해 경쟁 조건을 피해요.'] },
+    { code: '    reservationMapper.insert(bookId, memberId);', key: 'insert', notes: ['"누가 예약했다"를 적어 둬요.', '예약 테이블에 한 줄을 추가해요.', '여기서 실패하면 앞의 재고 감소도 함께 롤백돼야 정합성이 유지돼요.'] },
+    { code: '    return ReservationResponse.of(bookId);', key: 'ret', notes: ['"예약됐어요"를 돌려줘요.', '응답 객체를 만들어 반환해요.', '커밋은 메서드가 정상 반환된 뒤 프록시에서 일어나요.'] },
+    { code: '}', key: 'end', notes: ['', '', ''] },
+  ];
+
+  const points = [
+    { id: 'two', label: '재고를 줄이는 일과 예약을 저장하는 일', test: (t) => /(재고|남은|수량|권수)/.test(t) && /(예약|저장|기록)/.test(t) },
+    { id: 'one', label: '두 일이 하나로 묶인다는 것', test: (t) => /(하나|묶|함께|같이|한\s?번에|둘\s?다|트랜잭션)/.test(t) },
+    { id: 'back', label: '실패하면 되돌린다는 것', test: (t) => /(롤백|되돌|취소|원래|원상|없던)/.test(t) },
+  ];
+  const grade = (text) => points.map((p) => ({ id: p.id, label: p.label, hit: p.test(text) }));
+  const example = '재고를 줄이는 것과 예약을 저장하는 걸 하나로 묶어서, 중간에 실패하면 둘 다 되돌리려고요.';
+
+  // 시안 안 화면 전환: #landing 형태의 해시. 화면 요소는 [data-screen].
+  function router(onShow) {
+    const screens = [...document.querySelectorAll('[data-screen]')];
+    function show() {
+      const id = (location.hash || '#landing').slice(1);
+      const target = screens.find((s) => s.dataset.screen === id) || screens[0];
+      screens.forEach((s) => (s.hidden = s !== target));
+      document.querySelectorAll('[data-nav]').forEach((a) => {
+        if (a.dataset.nav === target.dataset.screen) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+      window.scrollTo(0, 0);
+      if (onShow) onShow(target.dataset.screen);
+    }
+    window.addEventListener('hashchange', show);
+    show();
+  }
+
+  const reduced = () =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches || /motion=off/.test(location.search);
+
+  window.WAY = { project, flows, lines, points, grade, example, router, reduced };
+})();
+</script>
+<script>
+(function(){
+'use strict';
+const R=WAY.reduced(),$=id=>document.getElementById(id);
+const YARN='#cf3f27';
+/* ───── 올: 실 끝에 맺힌 아이. 상태마다 눈·올·몸짓이 다르다 ───── */
+const look={x:innerWidth/2,y:innerHeight/2};
+addEventListener('pointermove',e=>{look.x=e.clientX;look.y=e.clientY});
+function drawOl(c,x,y,r,state,t,lx,ly){
+  const tt=R?0:t;
+  let bob=Math.sin(tt*2)*r*.04,sx=1,sy=1,tuft=.5,eye=1,tilt=0;
+  if(state==='think'){tilt=Math.sin(tt*3)*.14;eye=.8}
+  if(state==='curious'){tilt=.16;eye=1.18}
+  if(state==='found'){tuft=1.25;eye=1.3;bob=-Math.abs(Math.sin(tt*7))*r*.22}
+  if(state==='sorry'){tuft=.05;eye=.75;tilt=-.2;sy=.9;sx=1.07}
+  if(state==='party'){tuft=1.1;bob=-Math.abs(Math.sin(tt*5))*r*.35;const s=Math.sin(tt*10)*.07;sx=1+s;sy=1-s}
+  if(state==='welcome'){tilt=Math.sin(tt*5)*.18;tuft=.9}
+  c.save();c.translate(x,y+bob);c.rotate(tilt);c.scale(sx,sy);
+  c.fillStyle='#0000002e';c.beginPath();c.ellipse(0,r*1.08-bob,r*.8,r*.14,0,0,7);c.fill();
+  const g=c.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r);g.addColorStop(0,'#ee7356');g.addColorStop(.65,YARN);g.addColorStop(1,'#96291a');
+  c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,7);c.fill();
+  c.save();c.beginPath();c.arc(0,0,r,0,7);c.clip();c.strokeStyle='#ffffff38';c.lineWidth=Math.max(1,r*.07);
+  for(let i=-5;i<=5;i++){c.beginPath();c.arc(-r*1.5,r*.9,r*1.5+i*r*.2,-1.5,.4);c.stroke()}
+  c.strokeStyle='#7d1f1255';for(let i=-3;i<=3;i++){c.beginPath();c.arc(r*1.3,r*1.3,r*1.5+i*r*.24,3,4.8);c.stroke()}c.restore();
+  c.strokeStyle=YARN;c.lineCap='round';c.lineWidth=Math.max(1.5,r*.09);
+  [-1,0,1].forEach(k=>{c.beginPath();c.moveTo(k*r*.12,-r*.9);c.quadraticCurveTo(k*r*.55,-r*(1.15+tuft*.25),k*r*(.4+tuft*.2)+Math.sin(tt*3+k)*r*.07,-r*(1+tuft*.45));c.stroke()});
+  const dx=lx-x,dy=ly-y,d=Math.hypot(dx,dy)||1,px=dx/d*r*.07,py=dy/d*r*.07;
+  const blink=!R&&(tt%4.2)<.13;
+  [-1,1].forEach(k=>{
+    const ex=k*r*.34,ey=-r*.08;
+    if(state==='party'||blink){c.strokeStyle='#fffaf0';c.lineWidth=r*.09;c.beginPath();c.arc(ex,ey+r*(blink?-.02:.07),r*.14,Math.PI*1.15,Math.PI*1.85);c.stroke();return}
+    c.fillStyle='#fffaf0';c.beginPath();c.arc(ex,ey,r*.2*eye,0,7);c.fill();
+    c.fillStyle='#2b2320';c.beginPath();c.arc(ex+px,ey+py,r*.11*eye,0,7);c.fill();
+    c.fillStyle='#fff';c.beginPath();c.arc(ex+px-r*.04,ey+py-r*.04,r*.035,0,7);c.fill();
+  });
+  c.strokeStyle='#4a120a';c.lineWidth=Math.max(1.2,r*.07);c.beginPath();
+  if(state==='sorry')c.arc(0,r*.45,r*.14,Math.PI*1.2,Math.PI*1.8);else if(state==='found'){c.arc(0,r*.33,r*.1,0,7)}else c.arc(0,r*.2,r*.17,.2*Math.PI,.8*Math.PI);
+  c.stroke();c.restore();
+}
+function fit(cv){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return{c,w,h}}
+
+/* ───── 실 꿰기 판 ───── */
+const board=$('board'),yarn=$('yarn');
+const NODES=[
+  {name:'POST /reservations',role:'요청 출발',x:.17,y:.13,c:'#6b5d52',r:-3},
+  {name:'Controller',role:'요청을 받는 문',x:.55,y:.13,c:'#c98f1d',r:2,say:'문을 통과했어. 다음은 규칙을 아는 곳!'},
+  {name:'Service',role:'예약 규칙',x:.79,y:.36,c:'#4f6b45',r:-2,say:'여기서 두 가지 일을 시켜. 먼저 책부터 챙기자.'},
+  {name:'BookMapper',role:'재고 1 줄이기',x:.3,y:.47,c:'#7a3f52',r:3,say:'재고를 줄였어. 이제 누가 예약했는지 적어야지.'},
+  {name:'ReservationMapper',role:'예약 저장',x:.7,y:.69,c:'#1f6b66',r:-2,say:'다 꿰었다! 요청 → 문 → 규칙 → 재고 → 저장. 이게 예약의 길이야.'},
+];
+const patches=NODES.map((n,i)=>{const b=document.createElement('button');b.type='button';b.className='patch';b.style.cssText=`--c:${n.c};--r:${n.r}deg`;b.innerHTML=`<b>${n.name.replace('Mapper','<wbr>Mapper')}</b><small>${n.role}</small>`;b.onclick=()=>tap(i);board.appendChild(b);return b});
+let W=0,H=0,next=1,head={x:0,y:0,vx:0,vy:0},rope=[],drag=false,target=null,mood='idle',moodUntil=0,locked=false,bits=[];
+const pos=i=>({x:NODES[i].x*W,y:NODES[i].y*H});
+const pin=i=>{const p=pos(i);return{x:p.x,y:p.y+(patches[i].offsetHeight||60)/2-7}};
+const pinPos=()=>pin(next-1);
+function home(){const p=pinPos();return next>=NODES.length?{x:W*.3,y:H*.72}:{x:Math.min(W-40,p.x+(next%2?70:-70)),y:p.y+(W<560?70:100)}}
+function setMood(m,ms){mood=m;moodUntil=ms?performance.now()+ms:0}
+function makeRope(){const a=pinPos();rope=Array.from({length:22},(_,i)=>{const u=i/21,x=a.x+(head.x-a.x)*u,y=a.y+(head.y-a.y)*u;return{x,y,ox:x,oy:y}})}
+function place(){
+  const nw=board.clientWidth,nh=board.clientHeight;if(!nw||(nw===W&&nh===H))return;W=nw;H=nh;
+  patches.forEach((p,i)=>{const half=(p.offsetWidth||120)/2+6;NODES[i].x=Math.max(half/W,Math.min(1-half/W,NODES[i].x));p.style.left=NODES[i].x*100+'%';p.style.top=NODES[i].y*100+'%'});
+  Object.assign(head,home());makeRope();
+}
+function reset(){next=1;locked=false;bits=[];$('why').hidden=true;patches.forEach((p,i)=>p.classList.toggle('done',i===0));Object.assign(head,home());makeRope();setMood('idle');$('say').textContent='나를 끌어 줘. 요청은 제일 먼저 누구를 만날까?'}
+function stitch(){
+  const i=next;patches[i].classList.add('done');patches[i].classList.remove('near');next++;setMood('found',1100);$('say').textContent=NODES[i].say;
+  target=null;drag=false;
+  if(i===2){locked=true;head.x=pos(2).x;head.y=pos(2).y+100;makeRope();setTimeout(()=>{$('why').hidden=false;$('why').querySelector('button').focus({preventScroll:true});setMood('curious')},R?0:450);return}
+  Object.assign(head,home());makeRope();
+  if(next>=NODES.length){setMood('party');if(!R)for(let k=0;k<70;k++)bits.push({x:pos(i).x,y:pos(i).y,vx:(Math.random()-.5)*420,vy:-Math.random()*360,l:1.6,c:['#cf3f27','#c98f1d','#fffaf0','#8fc7bd'][k%4],a:Math.random()*7})}
+}
+function wrong(){setMood('sorry',1400);$('say').textContent=['문(Controller)부터 지나야 해.','규칙을 아는 곳(Service)이 다음이야.','예약을 적기 전에 책이 남았는지부터!','마지막은 누가 예약했는지 적는 곳이야.'][next-1]+' 괜찮아, 실은 다시 감으면 돼.';target=home()}
+function tap(i){if(locked||next>=NODES.length||i<next)return;if(i!==next){wrong();return}target=pin(i);target.stitch=true;if(R){Object.assign(head,target);stitch()}}
+$('why').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  if(b.dataset.ok!=='1'){b.classList.remove('no');void b.offsetWidth;b.classList.add('no');setMood('sorry',1200);$('say').textContent='흠, 그러면 매듭이 더 꼬여. "실패하면 어떻게 되지?"를 떠올려 봐.';return}
+  $('why').hidden=true;locked=false;setMood('found',1300);Object.assign(head,home());makeRope();$('say').textContent='매듭이 풀렸어! 묶여 있으니 중간에 실패해도 함께 되돌아가. 이제 책부터 챙기자.';
+});
+$('again').onclick=reset;
+let downAt=null;
+const local=e=>{const r=board.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+board.addEventListener('pointerdown',e=>{const p=local(e);if(locked||next>=NODES.length||Math.hypot(p.x-head.x,p.y-head.y)>52)return;e.preventDefault();drag=true;target=null;downAt=p;board.setPointerCapture(e.pointerId)});
+board.addEventListener('pointermove',e=>{if(!drag)return;const p=local(e);head.x=Math.max(20,Math.min(W-20,p.x));head.y=Math.max(20,Math.min(H-20,p.y));patches.forEach((el,i)=>el.classList.toggle('near',i>=next&&Math.hypot(p.x-pos(i).x,p.y-pos(i).y)<60))});
+board.addEventListener('pointerup',()=>{if(!drag)return;drag=false;patches.forEach(p=>p.classList.remove('near'));
+  let hit=-1;NODES.forEach((n,i)=>{if(i>=next&&Math.hypot(head.x-pos(i).x,head.y-pos(i).y)<60)hit=i});
+  if(hit===next)stitch();else if(hit>next)wrong();else target=home()});
+function strand(c,pts){
+  const path=()=>{c.beginPath();c.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length-1;i++)c.quadraticCurveTo(pts[i].x,pts[i].y,(pts[i].x+pts[i+1].x)/2,(pts[i].y+pts[i+1].y)/2);c.lineTo(pts[pts.length-1].x,pts[pts.length-1].y)};
+  c.lineCap='round';c.lineJoin='round';
+  c.save();c.translate(3,8);c.strokeStyle='#00000040';c.lineWidth=9;path();c.stroke();c.restore();
+  c.strokeStyle=YARN;c.lineWidth=9;path();c.stroke();
+  c.strokeStyle='#ffffff55';c.lineWidth=2;c.setLineDash([3,7]);path();c.stroke();c.setLineDash([]);
+}
+function drawBoard(t,dt){
+  place();if(!W)return;
+  const{c}=fit(yarn),now=performance.now();
+  if(moodUntil&&now>moodUntil)setMood(next>=NODES.length?'party':locked?'curious':'idle');
+  if(target&&!drag){ /* 감쇠 스프링: 강성 170, 감쇠 20 */
+    head.vx+=((target.x-head.x)*170-head.vx*20)*dt;head.vy+=((target.y-head.y)*170-head.vy*20)*dt;head.x+=head.vx*dt;head.y+=head.vy*dt;
+    if(Math.hypot(target.x-head.x,target.y-head.y)<4&&Math.hypot(head.vx,head.vy)<60){const s=target.stitch;target=null;head.vx=head.vy=0;if(s)stitch()}
+  }
+  const a=pinPos(),len=Math.max(Math.hypot(head.x-a.x,head.y-a.y)*1.08,60)/(rope.length-1);
+  for(const p of rope){const vx=(p.x-p.ox)*.94,vy=(p.y-p.oy)*.94;p.ox=p.x;p.oy=p.y;p.x+=vx;p.y+=vy+(R?0:900*dt*dt)}
+  for(let k=0;k<14;k++){
+    rope[0].x=a.x;rope[0].y=a.y;rope[rope.length-1].x=head.x;rope[rope.length-1].y=head.y;
+    for(let i=0;i<rope.length-1;i++){const p=rope[i],q=rope[i+1],dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1,f=(d-len)/d*.5;p.x+=dx*f;p.y+=dy*f;q.x-=dx*f;q.y-=dy*f}
+  }
+  for(let i=1;i<next;i++){const p=pin(i-1),q=pin(i);strand(c,[p,{x:(p.x+q.x)/2,y:(p.y+q.y)/2+26},q])}
+  if(next<NODES.length)strand(c,rope);
+  for(let i=0;i<next;i++){const p=pin(i);c.strokeStyle='#fffaf0';c.lineWidth=3;c.beginPath();c.moveTo(p.x-7,p.y-7);c.lineTo(p.x+7,p.y+7);c.moveTo(p.x+7,p.y-7);c.lineTo(p.x-7,p.y+7);c.stroke()}
+  if(locked){const p=pos(2);c.strokeStyle=YARN;c.lineWidth=8;for(let k=0;k<4;k++){c.beginPath();c.ellipse(p.x+Math.cos(k*2.2)*9,p.y+58+Math.sin(k*1.7)*7,19-k*2,11+k,k*.9+(R?0:Math.sin(t*3)*.1),0,7);c.stroke()}}
+  bits=bits.filter(b=>(b.l-=dt)>0);for(const b of bits){b.vy+=620*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=dt*8;c.save();c.translate(b.x,b.y);c.rotate(b.a);c.strokeStyle=b.c;c.lineWidth=3;c.beginPath();c.moveTo(-6,0);c.quadraticCurveTo(0,-5,6,0);c.stroke();c.restore()}
+  const br=yarn.getBoundingClientRect();
+  drawOl(c,head.x,head.y,W<560?27:34,drag?'curious':mood,t,look.x-br.left,look.y-br.top);
+}
+
+/* ───── 루프: 보이는 것만 그린다 ───── */
+const moods={olAn:'think',olLearn:'watch',olEx:'curious',olHome:'welcome'};
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.033,(now-last)/1000),t=now/1000;last=now;
+  if(!document.hidden){
+    if(board.offsetParent)drawBoard(t,dt);
+    document.querySelectorAll('canvas.ol').forEach(cv=>{if(!cv.offsetParent)return;const{c,w,h}=fit(cv),r=cv.getBoundingClientRect();drawOl(c,w/2,h*.58,w*.31,moods[cv.id]||cv.dataset.state,t,look.x-r.left,look.y-r.top)});
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ───── 분석 · 해설 ───── */
+let timers=[];
+function analyze(){
+  timers.forEach(clearTimeout);timers=[];$('files').innerHTML='';moods.olAn='think';$('anSay').textContent='파일을 읽는 중이야…';
+  const msgs=['문이 하나 보여.','규칙이 모여 있는 곳을 찾았어.','책 수를 고치는 통로!','예약을 적는 통로도 있어.'];
+  NODES.slice(1).forEach((n,i)=>timers.push(setTimeout(()=>{const s=document.createElement('span');s.style.setProperty('--c',n.c);s.textContent=n.name;$('files').appendChild(s);$('anSay').textContent=msgs[i];if(i===3){moods.olAn='found';$('anSay').textContent='실마리 5개를 찾았어. 지금 풀 것은 \'책 예약하기\'야.'}},R?0:600+i*700)));
+}
+$('replay').onclick=analyze;
+let level=0,line=0;const LN=['입문','초급','숙련'];
+function levels(){document.querySelectorAll('[data-levels]').forEach(g=>{g.innerHTML='';LN.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',i===level);b.onclick=()=>{level=i;levels();note()};g.appendChild(b)})})}
+function code(){$('code').innerHTML='';WAY.lines.forEach((l,i)=>{const b=document.createElement('button');b.type='button';b.textContent=l.code;b.setAttribute('aria-pressed',i===line);b.onclick=()=>{line=i;code();note();moods.olLearn='found';setTimeout(()=>moods.olLearn='watch',700);$('code').children[i].focus()};$('code').appendChild(b)})}
+function note(){$('note').textContent=WAY.lines[line].notes[level]||'여기서 메서드가 끝나.'}
+
+/* ───── 가르쳐 주기: 핵심 세 가지가 말에 담기면 매듭이 풀린다 ───── */
+const tied='M5 35 C35 35 70 5 55 40 S25 20 55 18 S60 55 45 40 S75 35 105 35';
+const free='M5 35 C20 35 30 35 40 35 S50 35 55 35 S65 35 70 35 S90 35 105 35';
+function knots(g){$('knots').innerHTML=g.map((p,i)=>`<div class="knot" id="k${i}"><svg viewBox="0 0 110 70" preserveAspectRatio="none" aria-hidden="true"><path d="${tied}"/></svg><span>${p.label}</span></div>`).join('')}
+function paint(g){g.forEach((p,i)=>{const k=$('k'+i);k.classList.toggle('free',p.hit);k.querySelector('path').setAttribute('d',p.hit?free:tied);k.querySelector('span').textContent=(p.hit?'풀림 · ':'묶임 · ')+p.label})}
+$('fill').onclick=()=>{$('answer').value=WAY.example;$('answer').focus()};
+$('tell').onclick=()=>{
+  const t=$('answer').value.trim();if(!t){moods.olEx='curious';$('exSay').textContent='아직 아무 말도 안 했어! 짧아도 괜찮아.';$('answer').focus();return}
+  const g=WAY.grade(t),n=g.filter(p=>p.hit).length;paint(g);$('passed').hidden=n!==3;
+  if(n===3){moods.olEx='party';$('exSay').textContent='이해했어! 둘이 한 묶음이라, 실패하면 둘 다 없던 일이 되는구나. 고마워.';WAY.flows[2].done=true;cloth()}
+  else{const miss=g.find(p=>!p.hit);moods.olEx=n?'found':'sorry';$('exSay').textContent=(n?'오, 매듭이 풀리고 있어! 그런데 ':'아직 잘 모르겠어. ')+{two:'DB에서 어떤 두 가지 일을 하는 거야?',one:'그 두 일은 서로 어떤 사이야?',back:'중간에 실패하면 어떻게 돼?'}[miss.id]}
+};
+function cloth(){const n=WAY.flows.filter(f=>f.done).length,col=['#2f4a73','#4f6b45','#cf3f27','#c98f1d','#7a3f52'];$('homeTitle').textContent=`설명할 수 있는 흐름 ${n} / ${WAY.flows.length}, 직물이 그만큼 짜였어`;$('cloth').innerHTML=WAY.flows.map((f,i)=>`<div class="band${f.done?' woven':''}" style="--c:${col[i]}"><b>${f.name}</b><small>${f.done?'짜임':'날실만 있음'}</small></div>`).join('')}
+
+levels();code();note();knots(WAY.points.map(p=>({label:p.label,hit:false})));paint(WAY.grade(''));cloth();
+WAY.router(id=>{if(id==='analyze')analyze();if(id==='landing'){W=0;requestAnimationFrame(()=>{place();reset()})}if(id==='explain'){moods.olEx='curious'}});
+})();
+</script>
+</body>
+</html>
