@@ -325,7 +325,7 @@
   - `flow_unit_reads(user_id BIGINT FK users ON DELETE CASCADE, flow_unit_id BIGINT FK analysis_flow_units ON DELETE CASCADE, read_at DATETIME NOT NULL, PRIMARY KEY(user_id, flow_unit_id))`
   - `quiz_questions` + `flow_unit_id BIGINT NULL`(FK ON DELETE CASCADE) · `step_order INT NULL`. `origin`에 `FLOW` 값, `type`에 `PREDICT_NEXT` 값 (열 길이 확인)
   - `interview_questions` + `flow_unit_id BIGINT NULL`(FK ON DELETE CASCADE) · `step_orders JSON NULL`
-  - `self_explanations` + `flow_unit_id BIGINT NULL`(FK **ON DELETE SET NULL**: 파일 대상 V70과 같은 이유로, 흐름을 다시 만들 때 행이 지워져 하루 한도가 다시 열리지 않게. 12-21 구현 때 바꿈) + `passed TINYINT(1) NULL`(AC15 통과, 코드가 계산해 저장) + 인덱스 `(flow_unit_id, user_id, requested_at)`. "카드·파일·흐름 중 정확히 하나"는 MySQL이 CASCADE FK 열에 CHECK를 못 걸어(V69 주석) 서비스에서 지킨다
+  - `self_explanations` + `flow_unit_id BIGINT NULL`(FK **ON DELETE SET NULL**: 파일 대상 V70과 같은 이유로, 흐름을 다시 만들 때 행이 지워져 하루 한도가 다시 열리지 않게. 12-21 구현 때 바꿈. 12-22 이슈 581: 다시 만들 때 `FlowUnitSaver`가 같은 method·path의 새 단원에 설명을 다시 이어, 통과한 설명이 단원 진행과 대시보드 주 지표(FR-1g AC78)에 남는다. 사라진 경로의 설명은 NULL로 남는다) + `passed TINYINT(1) NULL`(AC15 통과, 코드가 계산해 저장) + 인덱스 `(flow_unit_id, user_id, requested_at)`. "카드·파일·흐름 중 정확히 하나"는 MySQL이 CASCADE FK 열에 CHECK를 못 걸어(V69 주석) 서비스에서 지킨다
   - `analysis_files` + `explain_source VARCHAR(10) NULL`: EXPLAIN이 만든 해설이면 `FULL_RUN`(3.8절 `explanationSource`). 요청 시 설명 상태(`explain_status`)와 섞지 않으려고 따로 둔다 (12-21 구현 때 더함)
   - 전체 실행 단계(`FLOWS`·`EXPLAIN`)는 `analysis_full_runs.phases` JSON 키라 DDL 없음. EXPLAIN 해설은 F-28b 파일 해설 저장 그대로
   - 분석 삭제(soft delete)는 흐름 단원 행을 지우지 않고 `steps`·`one_line`만 비운다(요청 경로처럼). 행을 지우면 FLOW 문항과 그 풀이 기록이 CASCADE로 사라져 정답률 집계가 바뀐다. 흐름 내 말로 설명은 파일 단위와 같이 글·결과만 지운다
