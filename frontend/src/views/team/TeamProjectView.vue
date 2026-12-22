@@ -9,7 +9,14 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ExternalLink } from 'lucide-vue-next'
-import { fetchTeamProject, joinTeamProject, leaveTeamProject } from '@/api/teams'
+import {
+  fetchMyRadar,
+  fetchTeamHeatmap,
+  fetchTeamProject,
+  joinTeamProject,
+  leaveTeamProject,
+  updateShareDetail,
+} from '@/api/teams'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
@@ -23,6 +30,9 @@ import NcsUnderstandingBars from '@/components/team/NcsUnderstandingBars.vue'
 import OwnershipPicker from '@/components/team/OwnershipPicker.vue'
 import TeamProjectMembersTable from '@/components/team/TeamProjectMembersTable.vue'
 import TeamJobDistribution from '@/components/team/TeamJobDistribution.vue'
+import TeamHeatmap from '@/components/team/TeamHeatmap.vue'
+import MyRadar from '@/components/team/MyRadar.vue'
+import TeamAuthorsPanel from '@/components/team/TeamAuthorsPanel.vue'
 import { levelLabel, safeSourceLink } from '@/components/project/projectLabels'
 import { folderLayer } from '@/components/team/ownershipLayers'
 import { layerLabel } from '@/utils/layers'
@@ -125,6 +135,89 @@ const askLink = computed(() => {
   return { path: `/teams/${teamId.value}/status`, query }
 })
 
+// ── FR-1h 히트맵(팀 화면 기본)·내 레이더(본인만)·자세히 공유 ──
+
+const heatmap = ref(null)
+const heatmapError = ref('')
+const heatmapLatest = useLatestRequest()
+
+async function loadHeatmap() {
+  const request = heatmapLatest.begin()
+  heatmapError.value = ''
+  try {
+    const result = await fetchTeamHeatmap(teamId.value, projectId.value, {
+      signal: request.signal,
+    })
+    if (!request.isCurrent()) return
+    heatmap.value = result
+  } catch (error) {
+    if (!request.isCurrent()) return
+    heatmap.value = null
+    heatmapError.value = errorMessage(error)
+  }
+}
+
+const radarOpen = ref(false)
+const radar = ref(null)
+const radarError = ref('')
+const radarLatest = useLatestRequest()
+
+async function toggleRadar() {
+  radarOpen.value = !radarOpen.value
+  if (!radarOpen.value) {
+    // 닫은 뒤 늦게 온 응답이 다음에 열 때 옛 값으로 보이지 않게 버린다
+    radarLatest.invalidate()
+    radar.value = null
+    radarError.value = ''
+    return
+  }
+  await loadRadar()
+}
+
+async function loadRadar() {
+  const request = radarLatest.begin()
+  radarError.value = ''
+  try {
+    const result = await fetchMyRadar(teamId.value, projectId.value, { signal: request.signal })
+    if (!request.isCurrent()) return
+    radar.value = result
+  } catch (error) {
+    if (!request.isCurrent()) return
+    radarError.value = errorMessage(error)
+  }
+}
+
+// 내 분석 연결·자세히 공유가 바뀌면 팀 집계가 달라진다: 히트맵, 열려 있는 내 레이더, 작성 × 이해 지도를 다시 받는다
+const insightVersion = ref(0)
+function reloadInsights() {
+  insightVersion.value++
+  return Promise.all([loadHeatmap(), radarOpen.value ? loadRadar() : null])
+}
+
+const shareDetail = computed(() => me.value?.shareLevel === 'DETAIL')
+const shareSaving = ref(false)
+const shareError = ref('')
+
+// 스위치는 서버 응답으로 다시 불러올 때까지 지금 상태를 유지한다
+async function onShareDetailChange(event) {
+  const enabled = event.target.checked
+  event.target.checked = shareDetail.value
+  shareSaving.value = true
+  shareError.value = ''
+  try {
+    await updateShareDetail(teamId.value, enabled)
+    await Promise.all([load({ quiet: true }), reloadInsights()])
+  } catch (error) {
+    shareError.value = errorMessage(error)
+  } finally {
+    shareSaving.value = false
+  }
+}
+
+const memberRefs = computed(() =>
+  (project.value?.members ?? []).map((m) => ({ userId: m.userId, nickname: m.nickname })),
+)
+
 // 다른 팀 프로젝트로 옮기면 이전 요청을 취소하고 늦게 온 응답은 버린다 (V-4)
 const latest = useLatestRequest()
 
@@ -158,7 +251,15 @@ watch(
     picking.value = false
     connectOpen.value = false
     participationError.value = ''
+    shareError.value = ''
+    heatmap.value = null
+    heatmapError.value = ''
+    radarLatest.invalidate()
+    radarOpen.value = false
+    radar.value = null
+    radarError.value = ''
     load()
+    loadHeatmap()
   },
   { immediate: true },
 )
@@ -176,7 +277,7 @@ async function confirmConnect() {
   try {
     await joinTeamProject(teamId.value, projectId.value)
     connectOpen.value = false
-    await load({ quiet: true })
+    await Promise.all([load({ quiet: true }), reloadInsights()])
   } catch (error) {
     connectOpen.value = false
     participationError.value = errorMessage(error)
@@ -190,7 +291,7 @@ async function leave() {
   try {
     await leaveTeamProject(teamId.value, projectId.value)
     picking.value = false
-    await load({ quiet: true })
+    await Promise.all([load({ quiet: true }), reloadInsights()])
   } catch (error) {
     participationError.value = errorMessage(error)
   } finally {
@@ -243,6 +344,37 @@ async function onOwnershipSaved() {
             {{ project.solvedMemberCount }}명 퀴즈 풀이
           </p>
         </header>
+
+        <!-- FR-1h AC88 팀 화면 기본: 이름 없는 모듈 × 영역 히트맵 -->
+        <section
+          class="flex flex-col gap-3"
+          data-section="heatmap"
+          aria-labelledby="team-heatmap-title"
+        >
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="team-heatmap-title" class="m-0 text-lg">모듈 × 영역 팀 이해</h2>
+            <BaseButton
+              size="sm"
+              variant="secondary"
+              :aria-expanded="radarOpen ? 'true' : 'false'"
+              aria-controls="team-my-radar"
+              data-action="toggle-radar"
+              @click="toggleRadar"
+            >
+              {{ radarOpen ? '내 레이더 닫기' : '내 레이더' }}
+            </BaseButton>
+          </div>
+          <p v-if="heatmapError" class="m-0 text-sm text-danger" role="alert" data-error="heatmap">
+            {{ heatmapError }}
+          </p>
+          <TeamHeatmap v-else-if="heatmap" :heatmap="heatmap" />
+          <p v-else class="m-0 text-sm text-text-muted">불러오는 중</p>
+          <div v-if="radarOpen" id="team-my-radar" data-section="my-radar">
+            <p v-if="radarError" class="m-0 text-sm text-danger" role="alert">{{ radarError }}</p>
+            <MyRadar v-else-if="radar" :radar="radar" />
+            <p v-else class="m-0 text-sm text-text-muted">불러오는 중</p>
+          </div>
+        </section>
 
         <section
           v-if="weakestLayer"
@@ -308,6 +440,33 @@ async function onOwnershipSaved() {
                 data-error="participation"
               >
                 {{ participationError }}
+              </p>
+            </div>
+            <!-- FR-1h AC91 자세히 공유: 켠 사람만 팀원별 비교에 나온다 (기본 꺼짐) -->
+            <div class="flex flex-col gap-1" data-section="share-detail">
+              <label class="inline-flex items-center gap-2 self-start font-semibold">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  class="accent-primary"
+                  data-action="share-detail"
+                  :checked="shareDetail"
+                  :disabled="shareSaving"
+                  @change="onShareDetailChange"
+                />
+                <span>자세히 공유</span>
+              </label>
+              <p class="m-0 text-sm text-text-muted">
+                {{
+                  shareDetail
+                    ? '팀원별 비교에 내 점수가 보여요. 끄면 팀 합계에만 들어가요.'
+                    : me?.shareLevel === 'HIDDEN'
+                      ? '켜면 팀원별 비교에 내 점수가 보여요. 지금은 숨김이라 팀 합계에도 들어가지 않아요.'
+                      : '켜면 팀원별 비교에 내 점수가 보여요. 지금은 팀 합계에만 들어가요.'
+                }}
+              </p>
+              <p v-if="shareError" class="m-0 text-sm text-danger" role="alert" data-error="share">
+                {{ shareError }}
               </p>
             </div>
             <template v-if="!participating">
@@ -464,7 +623,7 @@ async function onOwnershipSaved() {
               />
               <!-- 본인 행은 팀 합계와 관계없이 보인다 (WP-1 AC13) -->
               <template v-if="layers.length > 0">
-                <h2 class="mt-2 text-lg">멤버별</h2>
+                <h2 class="mt-2 text-lg">멤버별 (자세히 공유한 사람만 점수가 보여요)</h2>
                 <TeamProjectMembersTable
                   :layers="layers"
                   :members="project.members"
@@ -484,6 +643,14 @@ async function onOwnershipSaved() {
             </section>
           </div>
         </details>
+
+        <TeamAuthorsPanel
+          :team-id="teamId"
+          :project-id="projectId"
+          :members="memberRefs"
+          :my-analysis-id="myAnalysisId"
+          :refresh-key="insightVersion"
+        />
 
         <TeamJobDistribution :jobs="project.jobs ?? []" />
       </template>

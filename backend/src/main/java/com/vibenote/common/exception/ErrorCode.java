@@ -348,6 +348,14 @@ public enum ErrorCode {
     TEAM_022(HttpStatus.FORBIDDEN, "보낸 사람만 지울 수 있습니다."),
     /** 공개 수준이 DETAIL이 아닌 남의 상세 현황 (WP-10 AC27). */
     TEAM_023(HttpStatus.FORBIDDEN, "이 팀원은 자세한 현황을 공개하지 않았어요."),
+    /** 남의 개인 레이더 (FR-1h AC90). */
+    TEAM_024(HttpStatus.FORBIDDEN, "레이더는 본인만 볼 수 있어요."),
+    /** 내 분석 연결을 켜지 않은 팀 프로젝트에 GitHub 아이디 입력 (FR-1h AC98). */
+    TEAM_025(HttpStatus.CONFLICT, "먼저 이 팀 프로젝트에 내 분석 연결을 켜 주세요."),
+    /** GitHub 저장소가 아니거나 핵심 파일(흐름 단계 파일)이 없어 만든 사람을 불러올 수 없음 (FR-1h AC93·AC94). */
+    TEAM_026(HttpStatus.CONFLICT, "만든 사람을 자동으로 불러올 수 없는 저장소예요. 직접 지정해 주세요."),
+    /** GitHub 호출 한도(시간당 60회)를 넘기거나 GitHub 오류 (FR-1h AC94). */
+    TEAM_027(HttpStatus.SERVICE_UNAVAILABLE, "GitHub에서 만든 사람을 불러오지 못했어요. 잠시 뒤 다시 하거나 직접 지정해 주세요."),
 
     // ── NOTIFICATION (B NT-1) ──
     /** 없는 알림이거나 남의 알림. 둘을 구분하지 않는다 (NT-1 AC5). */

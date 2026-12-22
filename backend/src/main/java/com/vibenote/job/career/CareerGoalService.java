@@ -69,6 +69,12 @@ public class CareerGoalService {
         return mapper.findByUserId(userId);
     }
 
+    /** 목표 직무 이름({@link CareerJobRole}), 정하지 않았으면 null. 다른 도메인(팀 레이더 FR-1h)이 읽는다 (#596). */
+    @Transactional(readOnly = true)
+    public String jobRoleOf(long userId) {
+        return mapper.findByUserId(userId).map(CareerGoal::jobRole).orElse(null);
+    }
+
     private static CareerGoalResponse toResponse(User me, Optional<CareerGoal> goal) {
         if (goal.isEmpty()) {
             return new CareerGoalResponse(
