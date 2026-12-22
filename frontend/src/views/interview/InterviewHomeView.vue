@@ -103,12 +103,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-6 py-8">
-    <div>
-      <h1>면접 준비</h1>
+  <!-- UX-16 AC24 노선도 시안: 프로젝트를 긴 알약 줄로 쌓고 끝에 "답하러 가기" -->
+  <section class="mx-auto flex max-w-[900px] flex-col gap-6 py-8">
+    <div class="flex flex-col items-center text-center">
+      <h1 class="text-2xl font-black">면접 준비</h1>
       <!-- UX-8 AC45: 한 줄 + 점 3개 -->
       <MoreText
-        class="mt-1"
+        class="mt-1 items-center [&_ul]:text-left"
         lead="프로젝트를 고르면 최신 버전 분석으로 면접 예상 질문을 보고, 내 답에 AI 피드백을 받아요."
         :points="HOME_POINTS"
       />
@@ -127,14 +128,14 @@ onMounted(() => {
         </BaseButton>
       </template>
 
-      <ul class="grid list-none grid-cols-1 gap-5 ps-0 sm:grid-cols-2 lg:grid-cols-3">
+      <ul class="m-0 flex list-none flex-col gap-3 ps-0">
         <li v-for="project in items" :key="project.id">
           <RouterLink
             :to="projectTo(project.id)"
-            class="flex h-full flex-col gap-3 rounded-md border border-border bg-surface px-5 py-5 text-text no-underline shadow-1 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary dark:bg-surface-raised"
+            class="flex flex-col gap-2 rounded-md bg-surface px-6 py-5 text-text no-underline transition-colors hover:bg-way-soft focus-visible:outline-2 focus-visible:outline-primary"
             :data-project-id="project.id"
           >
-            <span class="flex items-start justify-between gap-2">
+            <span class="flex flex-wrap items-center gap-2">
               <strong class="min-w-0 wrap-anywhere text-lg">{{ project.name }}</strong>
               <BaseBadge :tone="project.sourceType === 'URL' ? 'info' : 'neutral'">
                 {{ SOURCE_LABELS[project.sourceType] ?? project.sourceType }}
@@ -155,12 +156,16 @@ onMounted(() => {
               data-role="readiness"
               >{{ readinessLine(project.id) }}</span
             >
-            <span class="mt-auto flex flex-wrap items-center gap-2">
+            <span class="flex flex-wrap items-center gap-2">
               <BaseBadge v-for="level in project.levels" :key="level" tone="primary" data-level>
                 {{ levelLabel(level) }}
               </BaseBadge>
             </span>
-            <span class="text-sm font-bold text-primary" aria-hidden="true">{{ cardAction }}</span>
+            <span
+              class="self-end rounded-full bg-way px-6 py-2.5 text-sm font-bold text-on-yel"
+              aria-hidden="true"
+              >{{ cardAction }}</span
+            >
           </RouterLink>
         </li>
       </ul>

@@ -1,11 +1,12 @@
-// 640 미만 회원 하단 탭 4곳 (F-29b AC5, UX-8 AC43). 순서·경로는 spec 고정(대시보드·내 프로젝트·복습·면접 준비)이라
-// meta.nav가 아니라 여기 둔다. 더보기 드로어는 옆 메뉴와 같은 네 묶음을 보여 준다 (개념 카드는 드로어 내 프로젝트 묶음).
+// 주 메뉴 5칸 (UX-16 AC19, 노선도 시안). 왼쪽 메뉴(640 이상)와 하단 탭(640 미만)이 같은 목록을 쓴다.
+// 나머지 화면은 묶음 탭 줄(utils/navItems.js SECTION_TABS)과 헤더 "전체" 메뉴로 간다.
 export const BOTTOM_TABS = [
-  { label: '대시보드', to: '/dashboard', icon: 'LayoutDashboard' },
-  // NU-3: 옆 메뉴 "내 프로젝트"(/analyses)와 같은 곳. 분석 요청·프로젝트·샘플(meta.navSection 'projects')에서도 강조된다
-  { label: '내 프로젝트', to: '/analyses', icon: 'FolderGit2' },
-  // 이슈 466: 실제로 복습하는 오늘 복습으로 바로 (복습 계획·오답 노트는 같은 화면의 탭, NU-3 AC9)
+  { label: '오늘', to: '/dashboard', icon: 'CalendarCheck' },
+  // 분석 요청·저장소별 버전·팀·개념 카드·샘플(meta.navSection 'projects')에서도 강조된다
+  { label: '프로젝트', to: '/analyses', icon: 'Route' },
+  // 복습 계획·오답 노트는 같은 화면의 탭 (NU-3 AC9)
   { label: '복습', to: '/review', icon: 'RotateCcw' },
-  // UX-8 AC43: 프로젝트별 면접 준비(meta.navSection 'interview')에서도 강조된다
-  { label: '면접 준비', to: '/interview', icon: 'Mic' },
+  { label: '면접', to: '/interview', icon: 'Mic' },
+  // 공개 분석·소식·챌린지·개발 뉴스(meta.navSection 'community')에서도 강조된다
+  { label: '둘러보기', to: '/community', icon: 'Compass' },
 ]

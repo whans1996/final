@@ -132,65 +132,76 @@ function goWrite() {
 <template>
   <!-- NU-1h AC-H1 (시안 Q-Social 커뮤니티): 제목 + 리드 한 줄 + 글쓰기, 게시판 탭, 검색, 글 행. 연출 없음 -->
   <section class="flex flex-col gap-4 py-8">
+    <!-- UX-16 AC25 노선도 시안: 왼쪽 글 목록, 오른쪽 파란 "막힌 왜" 판 (좁으면 위) -->
     <div class="mt-2 mb-2 flex flex-wrap items-end justify-between gap-6">
       <div>
         <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">커뮤니티</h1>
-        <p class="mt-2 max-w-[68ch] text-text-muted">
-          이해가 안 되는 코드나 배운 점을 나눠요. 분석이나 개념 카드를 붙이면 근거를 같이 볼 수
-          있어요.
-        </p>
+        <p class="mt-2 max-w-[68ch] text-text-muted">이해가 안 되는 코드나 배운 점을 나눠요.</p>
       </div>
-      <BaseButton data-action="write" @click="goWrite"
-        ><PenLine class="size-[18px]" aria-hidden="true" />글쓰기</BaseButton
-      >
     </div>
 
-    <!-- 검색 줄과 글 목록이 지금 게시판 탭의 패널이다 (WP-12b AC23) -->
-    <BoardTabs :model-value="conditions.boardType" @change="onBoardChange">
-      <div class="flex flex-col gap-4">
-        <form class="flex max-w-[560px] gap-2" role="search" @submit.prevent="onSearch">
-          <input
-            v-model="keywordInput"
-            name="keyword"
-            type="search"
-            maxlength="50"
-            placeholder="제목·본문 검색"
-            aria-label="게시글 검색어"
-            class="min-h-12 min-w-0 flex-1 rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 text-text placeholder:text-text-muted focus:border-primary"
-          />
-          <BaseButton type="submit" variant="secondary" class="min-h-12"
-            ><Search class="size-[18px]" aria-hidden="true" />검색</BaseButton
-          >
-        </form>
+    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+      <aside
+        class="flex flex-col items-start gap-4 rounded-md bg-why p-6 text-on-solid lg:col-start-2 lg:row-start-1"
+        aria-labelledby="ask-why-heading"
+        data-section="ask-why"
+      >
+        <h2 id="ask-why-heading" class="m-0 text-xl font-black">지금 막힌 “왜”</h2>
+        <p class="m-0">분석한 코드 줄이나 개념 카드를 붙여 물어보면 근거를 같이 볼 수 있어요.</p>
+        <BaseButton data-action="write" @click="goWrite"
+          ><PenLine class="size-[18px]" aria-hidden="true" />글쓰기</BaseButton
+        >
+      </aside>
 
-        <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-        <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
-        <RowList v-else-if="loadError" :error="loadError" @retry="load" />
+      <div class="min-w-0 lg:col-start-1 lg:row-start-1">
+        <!-- 검색 줄과 글 목록이 지금 게시판 탭의 패널이다 (WP-12b AC23) -->
+        <BoardTabs :model-value="conditions.boardType" @change="onBoardChange">
+          <div class="flex flex-col gap-4">
+            <form class="flex max-w-[560px] gap-2" role="search" @submit.prevent="onSearch">
+              <input
+                v-model="keywordInput"
+                name="keyword"
+                type="search"
+                maxlength="50"
+                placeholder="제목·본문 검색"
+                aria-label="게시글 검색어"
+                class="min-h-12 min-w-0 flex-1 rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 text-text placeholder:text-text-muted focus:border-primary"
+              />
+              <BaseButton type="submit" variant="secondary" class="min-h-12"
+                ><Search class="size-[18px]" aria-hidden="true" />검색</BaseButton
+              >
+            </form>
 
-        <EmptyState v-else-if="items.length === 0" message="게시글이 없어요">
-          <template v-if="conditions.keyword" #action>
-            <BaseButton variant="secondary" data-action="reset-search" @click="resetSearch">
-              검색 초기화
-            </BaseButton>
-          </template>
-        </EmptyState>
+            <p v-if="loading" class="text-text-muted">불러오는 중…</p>
+            <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
+            <RowList v-else-if="loadError" :error="loadError" @retry="load" />
 
-        <template v-else>
-          <ul
-            class="m-0 list-none overflow-hidden rounded-md border border-border bg-surface p-0 shadow-1 dark:bg-surface-raised [&>li:last-child]:border-b-0"
-          >
-            <li v-for="post in items" :key="post.id" class="border-b border-border">
-              <PostRow :post="post" />
-            </li>
-          </ul>
-          <PageNav
-            :page="conditions.page"
-            :size="PAGE_SIZE"
-            :total="total"
-            @change="onPageChange"
-          />
-        </template>
+            <EmptyState v-else-if="items.length === 0" message="게시글이 없어요">
+              <template v-if="conditions.keyword" #action>
+                <BaseButton variant="secondary" data-action="reset-search" @click="resetSearch">
+                  검색 초기화
+                </BaseButton>
+              </template>
+            </EmptyState>
+
+            <template v-else>
+              <ul
+                class="m-0 list-none overflow-hidden rounded-md border border-border bg-surface p-0 shadow-1 dark:bg-surface-raised [&>li:last-child]:border-b-0"
+              >
+                <li v-for="post in items" :key="post.id" class="border-b border-border">
+                  <PostRow :post="post" />
+                </li>
+              </ul>
+              <PageNav
+                :page="conditions.page"
+                :size="PAGE_SIZE"
+                :total="total"
+                @change="onPageChange"
+              />
+            </template>
+          </div>
+        </BoardTabs>
       </div>
-    </BoardTabs>
+    </div>
   </section>
 </template>

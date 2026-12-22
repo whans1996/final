@@ -80,7 +80,10 @@ export const SECTION_TABS = {
     items: [
       // AU-1 AC58: "내 분석·분석 기록·프로젝트" 대신 묶음 이름은 내 프로젝트 하나, 탭은 무엇을 보이는지로
       { label: '전체 분석', to: '/analyses' },
+      { label: '분석 요청', to: '/analyses/new' },
       { label: '저장소별 버전', to: '/projects' },
+      { label: '팀', to: '/teams' },
+      { label: '개념 카드', to: '/concepts' },
       { label: '샘플', to: '/samples' },
     ],
   },

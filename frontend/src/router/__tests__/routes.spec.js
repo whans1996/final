@@ -70,7 +70,7 @@ describe('routes (F-00b AC7)', () => {
     expect(dashboard.path).toBe('/dashboard')
     expect(dashboard.meta).toMatchObject({
       requiresAuth: true,
-      nav: { label: '대시보드', order: 1, show: 'user' },
+      nav: { label: '오늘', order: 1, show: 'user' },
     })
   })
 

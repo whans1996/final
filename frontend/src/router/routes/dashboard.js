@@ -6,10 +6,10 @@ export default [
     name: 'dashboard',
     component: () => import('@/views/dashboard/DashboardView.vue'),
     meta: {
-      title: '대시보드',
+      title: '오늘',
       requiresAuth: true,
       nav: {
-        label: '대시보드',
+        label: '오늘',
         order: 1,
         show: 'user',
         group: 'home',

@@ -202,7 +202,7 @@ describe('UserProfileView (F-03 AC9)', () => {
     await flushPromises()
 
     const trigger = wrapper.find('button[aria-haspopup="menu"]')
-    expect(trigger.text()).toBe('코딩초보')
+    expect(trigger.text()).toContain('코딩초보')
     await trigger.trigger('keydown', { key: 'Enter' })
     await flushPromises()
 

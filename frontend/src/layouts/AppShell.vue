@@ -1,9 +1,7 @@
 <script setup>
-// 회원 셸 (F-29b AC2~AC5·AC13·AC14): 얇은 헤더 + 옆 메뉴(640 이상) + 본문 + 하단 탭·드로어(640 미만).
-// 메뉴는 route meta.nav의 group으로 만든다 (navGroups). 셸은 데이터를 부르지 않는다.
-// UX-8 AC41: 옆 메뉴·드로어는 같은 네 묶음(내 프로젝트·복습·면접 준비·둘러보기). 헤더 이동 경로(NU-3 AC13),
-// meta.sectionTabs가 있는 화면은 본문 머리에 묶음 탭 줄(NU-3 AC8).
-import { hasOwnSearch } from '@/utils/searchTargets'
+// 회원 셸 (F-29b, UX-16 AC19 노선도 시안): 헤더 + 왼쪽 5칸(640 이상) + 본문 + 하단 5칸(640 미만) + "전체" 메뉴.
+// "전체" 메뉴는 route meta.nav의 group으로 만든다 (navGroups, UX-8 AC41의 네 묶음). 셸은 데이터를 부르지 않는다.
+// meta.sectionTabs가 있는 화면은 묶음 탭 줄(NU-3 AC8, 1024 이상은 헤더 가운데)을 두고, 없으면 헤더에 이동 경로(NU-3 AC13).
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { CircleHelp, LogOut, RotateCcw, Settings, Shield, User } from 'lucide-vue-next'
@@ -11,6 +9,8 @@ import NotificationBell from '@/components/notification/NotificationBell.vue'
 import CoachHost from '@/components/onboarding/CoachHost.vue'
 import { useCoachRestart } from '@/components/onboarding/useCoachRestart'
 import SectionTabs from '@/components/common/SectionTabs.vue'
+import CommandPaletteButton from '@/components/shell/CommandPaletteButton.vue'
+import HeaderSearch from '@/components/shell/HeaderSearch.vue'
 import ThemeToggle from '@/components/shell/ThemeToggle.vue'
 import AppBottomTabs from '@/components/shell/AppBottomTabs.vue'
 import AppHeader from '@/components/shell/AppHeader.vue'
@@ -34,28 +34,37 @@ const logout = useLogout()
 const restartCoach = useCoachRestart()
 const groups = computed(() => navGroups(router.options.routes, auth))
 const crumbs = computed(() => breadcrumb(route, groups.value))
-// UX-1 (AU-1 AC52): 자기 검색 칸이 있는 목록 화면은 헤더 검색을 숨긴다 (utils/searchTargets.js hasOwnSearch)
-const headerSearch = computed(() => !hasOwnSearch(route.path))
 const sectionTabs = computed(() => route.meta?.sectionTabs ?? null)
 const drawerOpen = ref(false)
 </script>
 
 <template>
   <SkipLink />
-  <AppHeader member :crumbs="crumbs" :search="headerSearch">
+  <!-- UX-16 AC19 노선도 시안: 헤더는 로고 · (묶음 탭) · 알림 · 나 · 전체. 검색·명령창은 "전체" 안에 있다 -->
+  <AppHeader member :crumbs="sectionTabs ? [] : crumbs" :search="false" :palette="false">
     <template #notifications>
       <NotificationBell />
     </template>
     <template #account>
       <div class="hidden sm:block"><UserMenu /></div>
+      <button
+        type="button"
+        data-action="open-full-menu"
+        aria-haspopup="dialog"
+        :aria-expanded="drawerOpen ? 'true' : 'false'"
+        class="h-11 shrink-0 rounded-full bg-text px-4.5 text-sm font-bold whitespace-nowrap text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        @click="drawerOpen = true"
+      >
+        전체
+      </button>
     </template>
   </AppHeader>
   <div class="flex">
-    <AppSidebar :groups="groups" />
+    <AppSidebar />
     <main
       id="main"
       tabindex="-1"
-      class="flex min-w-0 flex-1 flex-col px-4 pb-[calc(72px+env(safe-area-inset-bottom))] outline-none sm:px-6 sm:pb-4"
+      class="flex min-w-0 flex-1 flex-col px-4 pb-[calc(76px+env(safe-area-inset-bottom))] outline-none sm:px-6 sm:pb-4"
     >
       <div :class="['mx-auto w-full', wide ? 'max-w-[1440px]' : 'max-w-[1080px]']">
         <SectionTabs v-if="sectionTabs" :section="sectionTabs" />
@@ -67,8 +76,14 @@ const drawerOpen = ref(false)
       </div>
     </main>
   </div>
-  <AppBottomTabs :more-open="drawerOpen" @more="drawerOpen = true" />
-  <NavDrawer v-model:open="drawerOpen" :groups="groups">
+  <AppBottomTabs />
+  <NavDrawer v-model:open="drawerOpen" :groups="groups" full title="전체">
+    <template #top="{ close }">
+      <div class="flex flex-wrap items-center gap-2 rounded-md bg-surface p-3">
+        <div class="min-w-0 flex-1"><HeaderSearch stacked member @searched="close" /></div>
+        <CommandPaletteButton @click="close" />
+      </div>
+    </template>
     <template #default="{ rowClass }">
       <template v-if="auth.user">
         <RouterLink :to="{ name: 'user-profile', params: { id: auth.user.id } }" :class="rowClass">

@@ -52,6 +52,8 @@ async function startAnalysis(h, page, ctx) {
   ctx.analysisId = ctx.fallback; // 이 장면을 도중에 넘겨도 뒤 장면은 사전 분석을 쓴다 (Codex #620)
   await ensureLogin(h, page, ctx);
 
+  // UX-16: 왼쪽 메뉴는 5칸이라 묶음 탭을 거친다
+  await h.nav('프로젝트', '/analyses');
   await h.nav('분석 요청', '/analyses/new');
   await h.click(page.locator('input[name=source][value=URL]'));
   await h.type(page.locator('input[name=sourceUrl]'), ctx.url);
@@ -74,7 +76,7 @@ async function startAnalysis(h, page, ctx) {
 
 /** 내 분석 목록에서 사전 분석을 누른다. 장면 하나만 돌릴 때(--scene)는 장면 시작에 이 화면으로 온다 */
 async function openAnalysis(h, page, ctx) {
-  await h.nav('내 프로젝트', '/analyses');
+  await h.nav('프로젝트', '/analyses');
   const link = page.locator(`a[href$="/analyses/${ctx.analysisId}"]`);
   // 목록을 불러온 뒤에 찾는다 (분석 카드는 data-analysis-id)
   await page.locator('a[data-analysis-id]').first().waitFor().catch(() => {});
@@ -189,7 +191,7 @@ async function coverLetter(h, page, ctx) {
   await ensureLogin(h, page, ctx);
   if (ctx.projectId == null) await openAnalysis(h, page, ctx);
   if (ctx.projectId == null) throw new Error(`분석 #${ctx.analysisId}의 프로젝트를 찾지 못했습니다`);
-  await h.nav('면접 질문', '/interview');
+  await h.nav('면접', '/interview');
   await h.click(page.locator(`a[data-project-id="${ctx.projectId}"]`));
   await page.waitForURL(/\/projects\/\d+\/interview/);
   // 이 화면은 최신 DONE 분석을 기본으로 고른다 → 준비한 기록이 붙은 사전 분석으로 바꾼다 (Codex #620)
@@ -218,13 +220,14 @@ async function coverLetter(h, page, ctx) {
 /** 장면 6: 팀 메뉴 → 팀 현황 → 대시보드 */
 async function teamDashboard(h, page, ctx) {
   await ensureLogin(h, page, ctx);
+  await h.nav('프로젝트', '/analyses');
   await h.nav('팀', '/teams');
   await h.click(page.locator('a[data-team-card]'));
   await h.click(page.locator('[data-action=open-status]'));
   await page.getByRole('heading', { level: 1, name: '팀 현황' }).waitFor();
   await h.dwell(5_000);
   await h.optional('팀 현황 내리기', () => h.scroll(500));
-  await h.nav('대시보드', '/dashboard');
+  await h.nav('오늘', '/dashboard');
   await page.locator('section[data-section=today-panel]').waitFor();
 }
 

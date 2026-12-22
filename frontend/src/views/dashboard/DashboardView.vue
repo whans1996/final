@@ -1,6 +1,6 @@
 <script setup>
-// SC-04 대시보드. FR-1g AC85 순서: 주 지표 "설명할 수 있는 흐름 n/5"(ExplainableFlowsCard) → 연속 기록(StreakCard) → 이어서 하기
-// → 오늘의 길(TodayPath, 학습 현황 응답 하나, 첫 여정 5칸 포함) → 내 프로젝트(MyProjectsPanel, 설명 준비도) → 나머지는 접힘.
+// SC-04 "오늘". UX-16 AC20 노선도 시안 순서(FR-1g AC85를 대체): 큰 제목 → 오늘의 길(TodayPath, 큰 정거장 셋) → 이어서 하기
+// → 내 프로젝트(MyProjectsPanel, 카드 + "새로 분석하기") → 주 지표·연속 기록(나란히) → 나머지는 접힘.
 // 기록 더 보기(details, 기본 접힘): 왜이코드 길·목표 직무 준비도·학습 현황·이번 달 달력·AI 사용량·능력단위 이해도·직무 역량 지도·참여 중 챌린지·맞춤 추천.
 // 분석이 하나도 끝나지 않은 새 회원은 0만 있는 주 지표·연속 기록을 그리지 않는다 (NU-3 AC15).
 // ③의 패널은 처음 펼칠 때 마운트해 그때 불러오고(접어도 남긴다), 주소가 #job-map이면 펼친 채로 연다 (JobFocusNote 링크).
@@ -22,7 +22,6 @@ import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
 import TodayPath from '@/components/dashboard/TodayPath.vue'
 import ExplainableFlowsCard from '@/components/dashboard/ExplainableFlowsCard.vue'
 import StreakCard from '@/components/dashboard/StreakCard.vue'
-import WayFeatureMap from '@/components/brand/WayFeatureMap.vue'
 import WayRoute from '@/components/dashboard/WayRoute.vue'
 import ContinueCard from '@/components/dashboard/ContinueCard.vue'
 import CareerReadinessPanel from '@/components/dashboard/CareerReadinessPanel.vue'
@@ -180,73 +179,19 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
 
 <template>
   <section
-    class="mx-auto flex max-w-[960px] flex-col gap-6 py-8"
+    class="mx-auto flex max-w-[1040px] flex-col gap-8 py-8"
     :data-coach-ready="learning.data.value ? '' : undefined"
   >
-    <!-- FR-1b AC21 data-coach-ready: 학습 현황을 받아 말풍선 자리(분석 시작·첫 여정 칸)를 다 그렸다는 표시. CoachHost가 이 표시가 있을 때만 "자리 없는 핵심 key"를 넘긴다 -->
-    <!-- UX-2: 다른 화면과 같은 위아래 여백(py-8). 없을 때 제목이 헤더에 붙어 보였다 -->
-    <!-- UX-7 AC4: 분석이 있어도 새 분석을 바로 시작할 수 있게 (새 회원은 오늘의 길 주 버튼 하나) -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <!-- UX-9: 보이는 큰 제목은 아래 "○○의 길"이 맡는다 (화면 읽기·탭 제목은 대시보드 그대로) -->
-      <h1 class="sr-only">대시보드</h1>
-      <BaseButton
-        v-if="learning.data.value && !noAnalyses"
-        variant="secondary"
-        to="/analyses/new"
-        data-action="dashboard-new-analysis"
-        data-coach="analyze-start"
-      >
-        새 프로젝트 분석
-      </BaseButton>
-    </div>
-    <!-- UX-10: 아직 분석이 없는 첫 방문이면 할 수 있는 일을 한눈에 (기능 지도) -->
-    <!-- UX-16 AC17: 첫 방문은 길 지도 하나에 주 버튼을 담는다 (첫 여정 5칸·빈 구역을 겹쳐 두지 않는다) -->
-    <WayFeatureMap v-if="noAnalyses" title="처음이라면, 이 길을 따라가요">
-      <template #action>
-        <section data-section="today-panel">
-          <TodayPath
-            :summary="learning.data.value"
-            :loading="learning.loading.value"
-            :error="learning.error.value"
-            :analysis-id="recentId"
-            @retry="learning.load"
-          />
-        </section>
-      </template>
-    </WayFeatureMap>
+    <!-- FR-1b AC21 data-coach-ready: 학습 현황을 받아 말풍선 자리(분석 시작·정거장)를 다 그렸다는 표시. CoachHost가 이 표시가 있을 때만 "자리 없는 핵심 key"를 넘긴다 -->
+    <h1 class="m-0 text-center text-2xl font-black">
+      {{ noAnalyses ? '첫 길을 걸어 볼까요' : '오늘은 여기까지 걸어요' }}
+    </h1>
 
     <!-- FR-1b AC18·AC19: 3질문에 답하지 않았고 목표도 없으면 3질문(/welcome)으로 가는 시작 안내 (건너뛸 수 있다) -->
     <StartGuideCard />
 
-    <!-- FR-1g AC78~AC80 주 지표 -->
-    <BaseCard v-if="showProgress" as="section" :class="PANEL" data-section="explainable-flows">
-      <ExplainableFlowsCard :summary="learning.data.value" :user-id="userId" />
-    </BaseCard>
-
-    <!-- FR-1g AC82 연속 기록 -->
-    <BaseCard v-if="showProgress" as="section" :class="PANEL" data-section="streak">
-      <StreakCard :summary="learning.data.value" />
-    </BaseCard>
-
-    <!-- UX-7 AC1: 이어서 하기 카드가 맨 위 (접힌 기록 더 보기 밖) -->
-    <BaseCard v-if="continueVisible" as="section" :class="PANEL" data-section="continue-card">
-      <ContinueCard
-        :summary="learning.data.value"
-        :journey="recentJourney"
-        :analysis-id="recentId"
-        :project-id="recent?.projectId ?? null"
-        :title="recent?.title ?? ''"
-      />
-    </BaseCard>
-
-    <!-- ① 오늘의 길 (시연 6장면이 이 선택자를 기다린다) -->
-    <BaseCard
-      v-if="!noAnalyses"
-      as="section"
-      :class="PANEL"
-      data-section="today-panel"
-      data-coach="today-path"
-    >
+    <!-- ① 오늘의 길 (시연 6장면이 이 선택자를 기다린다). 새 회원은 첫 길 정거장 셋 -->
+    <section data-section="today-panel" :data-coach="noAnalyses ? undefined : 'today-path'">
       <TodayPath
         :summary="learning.data.value"
         :loading="learning.loading.value"
@@ -254,17 +199,41 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
         :analysis-id="recentId"
         @retry="learning.load"
       />
-    </BaseCard>
+    </section>
 
-    <!-- ② 내 프로젝트 (설명 준비도, 스스로 불러옴) -->
-    <BaseCard
-      v-show="!(noAnalyses && projectsEmpty)"
-      as="section"
-      :class="PANEL"
-      data-section="my-projects"
+    <!-- UX-7 AC1: 이어서 하기 (접힌 기록 더 보기 밖) -->
+    <section
+      v-if="continueVisible"
+      class="rounded-md bg-surface px-6 py-5"
+      data-section="continue-card"
     >
-      <MyProjectsPanel @loaded="onProjectsLoaded" @empty="projectsEmpty = true" />
-    </BaseCard>
+      <ContinueCard
+        :summary="learning.data.value"
+        :journey="recentJourney"
+        :analysis-id="recentId"
+        :project-id="recent?.projectId ?? null"
+        :title="recent?.title ?? ''"
+      />
+    </section>
+
+    <!-- ② 내 프로젝트 (설명 준비도, 스스로 불러옴). UX-7 AC4: 분석이 있어도 새 분석을 바로 시작할 수 있게 -->
+    <section v-show="!(noAnalyses && projectsEmpty)" data-section="my-projects">
+      <MyProjectsPanel
+        :add-new="!!learning.data.value && !noAnalyses"
+        @loaded="onProjectsLoaded"
+        @empty="projectsEmpty = true"
+      />
+    </section>
+
+    <!-- FR-1g AC78~AC80 주 지표 · AC82 연속 기록 -->
+    <div v-if="showProgress" class="grid gap-4 lg:grid-cols-2">
+      <BaseCard as="section" :class="PANEL" data-section="explainable-flows">
+        <ExplainableFlowsCard :summary="learning.data.value" :user-id="userId" />
+      </BaseCard>
+      <BaseCard as="section" :class="PANEL" data-section="streak">
+        <StreakCard :summary="learning.data.value" />
+      </BaseCard>
+    </div>
 
     <!-- ③ 기록 더 보기: 기본 접힘, 펼칠 때 마운트 -->
     <!-- 펼친 칸들이 상자 속 상자가 되지 않게 테두리는 제목 줄에만 둔다 -->

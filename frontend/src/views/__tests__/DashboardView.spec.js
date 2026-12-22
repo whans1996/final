@@ -162,10 +162,11 @@ async function openMore(wrapper) {
 }
 
 /** 화면 바로 아래 구역 (h1 제외) */
+// 주 지표·연속 기록은 나란히 놓는 상자 안에 있어 한 겹까지 본다 (UX-16 AC20)
 const topSections = (wrapper) =>
-  [...wrapper.element.children]
-    .filter((el) => el.hasAttribute('data-section'))
-    .map((el) => `${el.tagName.toLowerCase()}:${el.getAttribute('data-section')}`)
+  [
+    ...wrapper.element.querySelectorAll(':scope > [data-section], :scope > div > [data-section]'),
+  ].map((el) => `${el.tagName.toLowerCase()}:${el.getAttribute('data-section')}`)
 
 // resetAllMocks 뒤에도 기본 사용량을 돌려주게 구현을 vi.fn에 둔다 (Vitest는 reset 때 원래 구현으로 되돌린다)
 vi.mock('@/api/aiUsage', async () => {
@@ -299,16 +300,16 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(card.get('[data-action="continue"]').attributes('href')).toBe('/analyses/41/quiz')
   })
 
-  it('FR-1g AC85 구역이 주 지표 → 연속 기록 → 이어서 하기 → 오늘의 길 → 내 프로젝트 → 기록 더 보기(기본 접힘)다', async () => {
+  it('UX-16 AC20 구역이 오늘의 길 → 이어서 하기 → 내 프로젝트 → 주 지표 → 연속 기록 → 기록 더 보기(기본 접힘)다', async () => {
     const { wrapper } = await mountView()
 
-    expect(wrapper.find('h1').text()).toBe('대시보드')
+    expect(wrapper.find('h1').text()).toBe('오늘은 여기까지 걸어요')
     expect(topSections(wrapper)).toEqual([
+      'section:today-panel',
+      'section:continue-card',
+      'section:my-projects',
       'section:explainable-flows',
       'section:streak',
-      'section:continue-card',
-      'section:today-panel',
-      'section:my-projects',
       'details:more-records',
     ])
     // 나머지(왜이코드 길·직무 준비도)는 접힘 안에 있다
@@ -441,14 +442,17 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(jobsApi.fetchJobMap).toHaveBeenCalledTimes(1)
   })
 
-  it('AC15·UX-16 AC17 분석이 0개인 새 회원은 길 지도 안의 주 버튼 하나이고, 빈 구역이 없다', async () => {
+  it('AC15·UX-16 AC20 분석이 0개인 새 회원은 첫 길 정거장 셋과 주 버튼 하나이고, 빈 구역이 없다', async () => {
     learningApi.fetchLearningSummary.mockResolvedValue(learningSummary(NEW_MEMBER))
     usersApi.fetchInterviewReadiness.mockResolvedValue({ projects: [] })
     challengesApi.fetchMyChallenges.mockResolvedValue({ items: [], page: 1, size: 3, total: 0 })
     const { wrapper } = await mountView()
 
-    const map = wrapper.get('[data-role="way-feature-map"]')
-    const today = map.get('section[data-section="today-panel"]')
+    expect(wrapper.get('h1').text()).toBe('첫 길을 걸어 볼까요')
+    const today = wrapper.get('section[data-section="today-panel"]')
+    expect(
+      today.findAll('[data-role="first-path"] [data-station]').map((li) => li.find('b').text()),
+    ).toEqual(['샘플 걸어 보기', '내 코드 분석', '내 말로 설명'])
     expect(today.find('[data-part="onboarding"]').exists()).toBe(false)
     // 0만 있는 주 지표·연속 기록도 그리지 않는다
     expect(section(wrapper, 'explainable-flows').exists()).toBe(false)

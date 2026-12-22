@@ -9,6 +9,9 @@ export default [
       requiresAuth: true,
       // UX-8 AC41: 내 프로젝트 묶음 (내 프로젝트·분석 요청 다음)
       nav: { label: '팀', order: 22, show: 'user', group: 'project', icon: 'Users' },
+      // UX-16 AC19: 왼쪽 메뉴 "프로젝트" 아래 화면
+      navSection: 'projects',
+      sectionTabs: 'projects',
     },
   },
   {
@@ -16,25 +19,25 @@ export default [
     path: '/teams/:id(\\d+)',
     name: 'team-detail',
     component: () => import('@/views/team/TeamDetailView.vue'),
-    meta: { title: '팀', requiresAuth: true },
+    meta: { title: '팀', requiresAuth: true, navSection: 'projects' },
   },
   {
     // WP-10 SC-41 팀 현황. ?days=7|30, ?project=팀 프로젝트 id
     path: '/teams/:id(\\d+)/status',
     name: 'team-status',
     component: () => import('@/views/team/TeamStatusView.vue'),
-    meta: { title: '팀 현황', requiresAuth: true, wide: true },
+    meta: { title: '팀 현황', requiresAuth: true, wide: true, navSection: 'projects' },
   },
   {
     path: '/teams/:id(\\d+)/analyses/:analysisId(\\d+)',
     name: 'team-understanding',
     component: () => import('@/views/team/TeamUnderstandingView.vue'),
-    meta: { title: '팀 이해도', requiresAuth: true, wide: true },
+    meta: { title: '팀 이해도', requiresAuth: true, wide: true, navSection: 'projects' },
   },
   {
     path: '/teams/:id(\\d+)/projects/:projectId(\\d+)',
     name: 'team-project',
     component: () => import('@/views/team/TeamProjectView.vue'),
-    meta: { title: '팀 프로젝트', requiresAuth: true, wide: true },
+    meta: { title: '팀 프로젝트', requiresAuth: true, wide: true, navSection: 'projects' },
   },
 ]

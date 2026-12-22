@@ -48,7 +48,8 @@ describe('UC-9 셸·공통 부품', () => {
     ]) {
       expect(source).toMatch(/size-11 [^"']*sm:size-9/)
     }
-    expect(userMenuSource).toMatch(/h-11 [^"]*sm:h-9/)
+    // UX-16 AC19: 계정 버튼은 머리글자 원(모든 폭 44px)
+    expect(userMenuSource).toMatch(/size-11 [^"]*rounded-full/)
     // UX-12: 고정 높이 대신 최소 높이 (긴 글이 두 줄이 되어도 넘치지 않게)
     expect(baseButtonSource).toMatch(/sm: 'min-h-11 [^']*sm:min-h-9/)
   })

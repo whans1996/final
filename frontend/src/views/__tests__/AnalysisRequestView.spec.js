@@ -1123,22 +1123,27 @@ describe('AnalysisRequestView 물음길 (NU-1e AC-E6)', () => {
     expect(junior.className).toContain('has-[:checked]:border-way')
   })
 
-  it('NU1e AC-E6 오른쪽 열에 "요청 전에 확인" 목록과 "분석할 수 있는 코드"를 두고, 버튼은 그 목록을 가리킨다 (NU-3 AC25: 좁으면 목록이 버튼 바로 위)', async () => {
+  it('UX-16 AC21 큰 알약(넣는 칸 + "분석 요청") → 동의 → 요청 전에 확인 → 수준·옵션 → 분석할 수 있는 코드 순서이고, 버튼은 확인 목록을 가리킨다', async () => {
     const { wrapper } = await mountRequest()
+
+    const pill = wrapper.get('[data-role="request-pill"]')
+    expect(pill.find('input[name="file"]').exists()).toBe(true)
+    expect(pill.element.contains(submitButton(wrapper).element)).toBe(true)
 
     const aside = wrapper.get('aside[aria-labelledby="request-check-heading"]')
     expect(aside.get('h2').text()).toBe('요청 전에 확인')
     expect(aside.find('#missing-list[data-section="missing"]').exists()).toBe(true)
-    // 1024 이상은 오른쪽 열(2열), 그보다 좁으면 한 줄로 쌓는다
-    const grid = wrapper.get('form')
-    expect(grid.classes()).toContain('lg:grid-cols-[minmax(0,1fr)_380px]')
-    expect(aside.classes()).toContain('lg:col-start-2')
-    const stacks = wrapper.get('[data-section="supported-stacks"]').element.closest('section')
-    expect(stacks.className).toContain('lg:col-start-2')
-    // 쌓는 순서: 입력 칸 → 요청 전에 확인 → 요청 버튼 → 분석할 수 있는 코드
-    const submitBlock = aside.element.nextElementSibling
-    expect(submitBlock.contains(submitButton(wrapper).element)).toBe(true)
-    expect(submitBlock.nextElementSibling).toBe(stacks)
+
+    const order = [
+      pill.element,
+      wrapper.get('[data-role="consent-box"]').element,
+      aside.element,
+      wrapper.get('[data-role="level-cards"]').element,
+      wrapper.get('[data-section="supported-stacks"]').element,
+    ]
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    }
     expect(submitButton(wrapper).attributes('aria-describedby').split(' ')).toContain(
       'missing-list',
     )

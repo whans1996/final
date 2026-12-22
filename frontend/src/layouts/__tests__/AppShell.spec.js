@@ -9,12 +9,12 @@ import { useAuthStore } from '@/stores/auth'
 vi.mock('@/api/auth', () => ({ logout: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/api/notifications')
 
-describe('AppShell 더보기 드로어', () => {
+describe('AppShell 전체 메뉴', () => {
   afterEach(() => {
     document.body.innerHTML = ''
   })
 
-  it('WP-12b AC21 더보기 드로어에 "도움말·문의"(/help)가 있다', async () => {
+  it('WP-12b AC21 "전체" 메뉴에 "도움말·문의"(/help)가 있다', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     useAuthStore().setSession({
@@ -30,8 +30,7 @@ describe('AppShell 더보기 드로어', () => {
     })
     await flushPromises()
 
-    const more = wrapper.findAll('button').find((b) => b.text() === '더보기')
-    await more.trigger('click')
+    await wrapper.get('[data-action="open-full-menu"]').trigger('click')
     await flushPromises()
 
     const link = document.querySelector('[role="dialog"] a[href="/help"]')
@@ -40,7 +39,7 @@ describe('AppShell 더보기 드로어', () => {
   })
 })
 
-// UX-8 AC41·NU-3 AC8·AC13: 옆 메뉴·드로어는 같은 네 묶음, 헤더 이동 경로, 묶음 화면 머리의 탭 줄
+// UX-16 AC19: 왼쪽 5칸 + "전체" 메뉴(UX-8 AC41 네 묶음), 묶음 탭 줄(NU-3 AC8), 탭 줄이 없는 화면은 헤더 이동 경로(AC13)
 describe('AppShell 메뉴 정리 (NU-3)', () => {
   afterEach(() => {
     document.body.innerHTML = ''
@@ -65,7 +64,7 @@ describe('AppShell 메뉴 정리 (NU-3)', () => {
   }
 
   const MENU = [
-    '대시보드',
+    '오늘',
     '내 프로젝트',
     '분석 요청',
     '팀',
@@ -80,35 +79,36 @@ describe('AppShell 메뉴 정리 (NU-3)', () => {
     '챌린지',
   ]
 
-  it('UX-8 AC41 옆 메뉴와 더보기 드로어는 같은 네 묶음(내 프로젝트·복습·면접 준비·둘러보기)이다', async () => {
+  const rail = (wrapper) => wrapper.findAll('aside a[aria-current="page"]').map((a) => a.text())
+
+  it('UX-16 AC19 왼쪽 메뉴는 5칸이고, "전체" 메뉴는 네 묶음(내 프로젝트·복습·면접 준비·둘러보기)과 검색을 담는다', async () => {
     const wrapper = await mountShell('/dashboard')
-    const side = wrapper
-      .findAll('aside nav[aria-label="주 메뉴"] a')
-      .map((a) => a.attributes('aria-label'))
-    expect(side).toEqual(MENU)
-    expect(wrapper.findAll('aside nav[aria-label="주 메뉴"] h2').map((h) => h.text())).toEqual([
+    expect(wrapper.findAll('aside nav[aria-label="주 메뉴"] a').map((a) => a.text())).toEqual([
+      '오늘',
+      '프로젝트',
+      '복습',
+      '면접',
+      '둘러보기',
+    ])
+
+    await wrapper.get('[data-action="open-full-menu"]').trigger('click')
+    await flushPromises()
+    const nav = document.querySelector('[role="dialog"] nav[aria-label="전체 메뉴"]')
+    expect([...nav.querySelectorAll('a')].map((a) => a.textContent.trim())).toEqual(MENU)
+    expect([...nav.querySelectorAll('h3')].map((h) => h.textContent.trim())).toEqual([
       '내 프로젝트',
       '복습',
       '면접 준비',
       '둘러보기',
     ])
-
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text() === '더보기')
-      .trigger('click')
-    await flushPromises()
-    const drawer = [
-      ...document.querySelectorAll('[role="dialog"] nav[aria-label="전체 메뉴"] a'),
-    ].map((a) => a.textContent.trim())
-    expect(drawer).toEqual(MENU)
+    expect(document.querySelector('[role="dialog"] [role="search"]')).not.toBeNull()
     wrapper.unmount()
   })
 
-  it('AC8 챌린지 화면: 옆 메뉴 "챌린지"가 지금 위치이고 본문 머리에 커뮤니티 탭 줄, 헤더에 "둘러보기 / 챌린지"', async () => {
+  it('AC8 챌린지 화면: 왼쪽 "둘러보기"가 지금 위치이고 탭 줄의 "챌린지"가 지금 화면이다', async () => {
     const wrapper = await mountShell('/challenges')
 
-    expect(wrapper.find('aside a[aria-current="page"]').attributes('aria-label')).toBe('챌린지')
+    expect(rail(wrapper)).toEqual(['둘러보기'])
     const tabs = wrapper.get('main nav[data-section-tabs="community"]')
     // FR-1f AC76: 둘러보기 탭 줄 끝에 개발 뉴스
     expect(tabs.findAll('a').map((a) => a.text())).toEqual([
@@ -119,28 +119,28 @@ describe('AppShell 메뉴 정리 (NU-3)', () => {
       '개발 뉴스',
     ])
     expect(tabs.get('a[aria-current="page"]').text()).toBe('챌린지')
-    const crumbs = wrapper.get('nav[aria-label="이동 경로"]')
-    expect(crumbs.findAll('li').map((li) => li.text())).toEqual(['둘러보기', '/챌린지'])
+    // 탭 줄이 헤더 가운데에 오므로 이동 경로는 두지 않는다
+    expect(wrapper.find('nav[aria-label="이동 경로"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('AC8 분석 요청 화면: "분석 요청"이 지금 위치이고 내 프로젝트 탭 줄이 있다. 탭 줄이 없는 화면(대시보드)에는 없다', async () => {
+  it('AC8 분석 요청 화면은 프로젝트 탭 줄이 있고, 탭 줄이 없는 화면(오늘)은 이동 경로만 있다', async () => {
     const request = await mountShell('/analyses/new')
-    expect(request.find('aside a[aria-current="page"]').attributes('aria-label')).toBe('분석 요청')
-    expect(request.find('main nav[data-section-tabs="projects"]').exists()).toBe(true)
+    expect(rail(request)).toEqual(['프로젝트'])
+    expect(
+      request.get('main nav[data-section-tabs="projects"] a[aria-current="page"]').text(),
+    ).toBe('분석 요청')
     request.unmount()
 
-    const dashboard = await mountShell('/dashboard')
-    expect(dashboard.find('nav[data-section-tabs]').exists()).toBe(false)
-    expect(dashboard.get('nav[aria-label="이동 경로"]').text()).toBe('대시보드')
-    dashboard.unmount()
+    const today = await mountShell('/dashboard')
+    expect(today.find('nav[data-section-tabs]').exists()).toBe(false)
+    expect(today.get('nav[aria-label="이동 경로"]').text()).toBe('오늘')
+    today.unmount()
   })
 
-  it('UX-8 AC41 오답 노트(/review?tab=wrong)에서는 "오답 노트"만 지금 위치이고 "오늘 복습"은 아니다', async () => {
+  it('UX-8 AC41 오답 노트(/review?tab=wrong)는 왼쪽 "복습"이 지금 위치이고 이동 경로에 탭 이름이 붙는다', async () => {
     const wrapper = await mountShell('/review?tab=wrong')
-    expect(
-      wrapper.findAll('aside a[aria-current="page"]').map((a) => a.attributes('aria-label')),
-    ).toEqual(['오답 노트'])
+    expect(rail(wrapper)).toEqual(['복습'])
     expect(
       wrapper
         .get('nav[aria-label="이동 경로"]')

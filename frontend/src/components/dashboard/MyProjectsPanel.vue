@@ -1,6 +1,6 @@
 <script setup>
 // 대시보드 ② 내 프로젝트 (NU-3 AC17). GET /api/users/me/interview-readiness?limit=3 한 번으로
-// 최근 프로젝트 최대 3개를 행으로 보인다: 프로젝트 이름 · 최근 분석 상태(분석 결과 링크) · 설명 준비도
+// 최근 프로젝트 최대 3개를 카드로 보인다 (UX-16 AC20: 작은 노선 4칸, addNew면 끝에 "새로 분석하기" 카드): 프로젝트 이름 · 최근 분석 상태(분석 결과 링크) · 설명 준비도
 // "질문 n · 답한 질문 m · 잘 답한 질문 k"와 막대 하나(옅은 칸 = 답한 질문, 진한 칸 = 잘 답한 질문) · "면접 연습 →".
 // 질문이 없으면 막대 없이 "면접 질문 만들기 →". 실패는 이 구역에만 오류와 다시 시도를 보인다.
 // 빈 상태의 분석 요청은 글자 링크다 (AC15: 대시보드 주 버튼은 오늘의 길의 "내 코드 분석 요청" 하나).
@@ -15,11 +15,16 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { loadJourney } from '@/composables/useJourney'
 import { STATUS_LABELS, statusTone } from '@/utils/analysisStatus'
-import { journeyAction, journeyStep } from '@/utils/journeyNext'
+import { JOURNEY_STEPS, journeyAction, journeyStep } from '@/utils/journeyNext'
 
 const LIMIT = 3
 // AC63: 학습 길을 부르는 행 수 상한
 const JOURNEY_ROWS = 5
+
+defineProps({
+  /** 끝에 점선 "새로 분석하기" 카드를 둔다 (분석이 있는 회원) */
+  addNew: { type: Boolean, default: false },
+})
 
 // empty: 불러왔는데 프로젝트가 하나도 없을 때 (대시보드가 빈 구역을 접는다. 실패는 아니다)
 const emit = defineEmits(['loaded', 'empty'])
@@ -81,6 +86,7 @@ const journeyLines = computed(() => {
     if (!journey) continue
     lines[p.projectId] = {
       step: journeyStep(journey),
+      done: JOURNEY_STEPS.map((s) => !!journey[s.key]?.done),
       action: journeyAction(p.analysisId, journey.next, p.projectId),
     }
   }
@@ -110,19 +116,34 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
       아직 분석한 프로젝트가 없어요.
       <RouterLink to="/analyses/new" class="font-semibold">첫 분석을 요청해 보세요</RouterLink>
     </p>
-    <ul v-else class="m-0 flex list-none flex-col p-0">
+    <!-- 카드 목록. "새로 분석하기"는 목록을 불러오는 중에도 그린다 (말풍선 자리 data-coach) -->
+    <ul
+      v-if="addNew || projects.length"
+      class="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3"
+    >
       <li
         v-for="p in projects"
         :key="p.projectId"
-        class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:gap-4"
+        class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-6"
         :data-project-row="p.projectId"
       >
-        <div class="flex min-w-0 flex-col gap-1 sm:w-56 sm:shrink-0">
-          <strong class="wrap-anywhere">{{ p.projectName }}</strong>
+        <!-- 학습 길 4칸 노선 (끝난 칸은 주황) -->
+        <div v-if="journeyLines[p.projectId]" class="flex items-center" aria-hidden="true">
+          <template v-for="(done, i) in journeyLines[p.projectId].done" :key="i">
+            <span v-if="i > 0" class="h-1.5 flex-1" :class="done ? 'bg-way' : 'bg-border'" />
+            <span
+              class="size-4 shrink-0 rounded-full border-4"
+              :class="done ? 'border-way bg-way' : 'border-border-input bg-surface'"
+            />
+          </template>
+        </div>
+
+        <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <strong class="min-w-0 text-lg font-black wrap-anywhere">{{ p.projectName }}</strong>
           <RouterLink
             v-if="p.analysisId"
             :to="`/analyses/${p.analysisId}`"
-            class="self-start text-sm no-underline"
+            class="text-sm no-underline"
             data-action="open-analysis"
           >
             <BaseBadge :tone="statusTone(p.analysisStatus)">
@@ -132,8 +153,27 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
           <span v-else class="text-sm text-text-muted">분석 없음</span>
         </div>
 
-        <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span class="font-num text-sm" data-role="readiness"
+        <!-- UX-7 AC63: 학습 길 지금 단계와 다음 할 일 -->
+        <p
+          v-if="journeyLines[p.projectId]"
+          class="m-0 flex flex-col items-start gap-2 text-sm"
+          data-role="journey-line"
+        >
+          <span class="text-text-muted" data-role="journey-step"
+            >지금 단계:
+            <strong class="text-text">{{ journeyLines[p.projectId].step.label }}</strong></span
+          >
+          <RouterLink
+            v-if="journeyLines[p.projectId].action"
+            :to="journeyLines[p.projectId].action.to"
+            class="inline-flex min-h-11 items-center font-bold"
+            data-action="journey-next"
+            >{{ journeyLines[p.projectId].action.label }} →</RouterLink
+          >
+        </p>
+
+        <div class="mt-auto flex flex-col gap-2">
+          <span class="font-num text-xs text-text-muted" data-role="readiness"
             >질문 {{ p.questionCount }} · 답한 질문 {{ p.answeredCount }} · 잘 답한 질문
             {{ p.goodCount }}</span
           >
@@ -145,54 +185,47 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
             :aria-valuemax="p.questionCount"
             :aria-valuenow="Math.min(p.goodCount, p.questionCount)"
             :aria-valuetext="`질문 ${p.questionCount}개 중 답한 질문 ${p.answeredCount}개, 잘 답한 질문 ${p.goodCount}개`"
-            class="relative h-2 w-full max-w-72 overflow-hidden rounded-full border border-border-input bg-surface"
+            class="relative h-2 w-full overflow-hidden rounded-full bg-border"
           >
             <span
-              class="absolute inset-y-0 left-0 bg-primary-soft"
+              class="absolute inset-y-0 left-0 bg-way-soft"
               data-role="answered-fill"
               :style="{ width: `${percent(p.answeredCount, p.questionCount)}%` }"
             />
             <span
-              class="absolute inset-y-0 left-0 bg-evidence"
+              class="absolute inset-y-0 left-0 bg-way"
               data-role="good-fill"
               :style="{ width: `${percent(p.goodCount, p.questionCount)}%` }"
             />
           </div>
-          <!-- UX-7 AC63: 학습 길 지금 단계와 다음 할 일 -->
-          <p
-            v-if="journeyLines[p.projectId]"
-            class="m-0 flex flex-wrap items-baseline gap-x-2 text-sm"
-            data-role="journey-line"
-          >
-            <span class="text-text-muted" data-role="journey-step"
-              >지금 단계:
-              <strong class="text-text">{{ journeyLines[p.projectId].step.label }}</strong></span
-            >
-            <RouterLink
-              v-if="journeyLines[p.projectId].action"
-              :to="journeyLines[p.projectId].action.to"
-              class="font-semibold"
-              data-action="journey-next"
-              >{{ journeyLines[p.projectId].action.label }} →</RouterLink
-            >
-          </p>
-        </div>
 
-        <!-- AU-1 AC59: 끝난(DONE) 분석만 면접 준비로 잇는다 (실패·진행 중이면 링크 없음) -->
+          <!-- AU-1 AC59: 끝난(DONE) 분석만 면접 준비로 잇는다 (실패·진행 중이면 링크 없음) -->
+          <RouterLink
+            v-if="p.analysisStatus === 'DONE' && p.questionCount > 0"
+            :to="`/projects/${p.projectId}/interview`"
+            class="inline-flex min-h-11 items-center self-start text-sm font-bold"
+            data-action="practice-interview"
+            >면접 연습 →</RouterLink
+          >
+          <RouterLink
+            v-else-if="p.analysisStatus === 'DONE'"
+            :to="`/projects/${p.projectId}/interview`"
+            class="inline-flex min-h-11 items-center self-start text-sm font-bold"
+            data-action="make-questions"
+            >면접 준비 →</RouterLink
+          >
+        </div>
+      </li>
+      <li v-if="addNew" class="flex">
         <RouterLink
-          v-if="p.analysisStatus === 'DONE' && p.questionCount > 0"
-          :to="`/projects/${p.projectId}/interview`"
-          class="shrink-0 text-sm font-semibold"
-          data-action="practice-interview"
-          >면접 연습 →</RouterLink
+          to="/analyses/new"
+          class="flex min-h-40 w-full flex-col items-center justify-center gap-2 rounded-md border-3 border-dashed border-border-input p-6 text-lg font-black text-text no-underline hover:bg-surface"
+          data-action="dashboard-new-analysis"
+          data-coach="analyze-start"
         >
-        <RouterLink
-          v-else-if="p.analysisStatus === 'DONE'"
-          :to="`/projects/${p.projectId}/interview`"
-          class="shrink-0 text-sm font-semibold"
-          data-action="make-questions"
-          >면접 준비 →</RouterLink
-        >
+          <span aria-hidden="true" class="text-2xl">+</span>
+          새로 분석하기
+        </RouterLink>
       </li>
     </ul>
   </div>

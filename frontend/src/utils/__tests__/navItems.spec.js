@@ -35,7 +35,7 @@ describe('navItems (F-00b AC8)', () => {
 
   // route당 하나(extra 쿼리 항목은 navGroups에만). /people·/review-plans·/wrong-notes는 redirect라 없다
   const MEMBER = [
-    { label: '대시보드', to: '/dashboard' },
+    { label: '오늘', to: '/dashboard' },
     { label: '샘플 체험', to: '/samples' },
     { label: '내 프로젝트', to: '/analyses' },
     { label: '분석 요청', to: '/analyses/new' },
@@ -98,7 +98,7 @@ describe('navGroups (F-29b AC1, UX-8 AC41)', () => {
     const groups = navGroups(routes, user)
 
     expect(shape(groups)).toEqual([
-      ['home', ['대시보드']],
+      ['home', ['오늘']],
       ['project', ['내 프로젝트', '분석 요청', '팀', '개념 카드']],
       ['review', ['오늘 복습', '오답 노트']],
       ['interview', ['면접 질문', '포트폴리오·자소서']],
@@ -277,10 +277,13 @@ describe('activeNavPath (NU-3 AC8, UX-8 AC41)', () => {
     expect(activeNavPath('/challenges', [{ to: '/challenges' }], 'projects')).toBe('/challenges')
   })
 
-  it('AC8 묶음 탭 줄: 내 프로젝트 = 전체 분석·저장소별 버전·샘플(AU-1 AC58), 커뮤니티 = 글·공개 분석·소식·챌린지', () => {
+  it('AC8 묶음 탭 줄: 내 프로젝트 = 전체 분석·분석 요청·저장소별 버전·팀·개념 카드·샘플(UX-16 AC19), 커뮤니티 = 글·공개 분석·소식·챌린지', () => {
     expect(SECTION_TABS.projects.items).toEqual([
       { label: '전체 분석', to: '/analyses' },
+      { label: '분석 요청', to: '/analyses/new' },
       { label: '저장소별 버전', to: '/projects' },
+      { label: '팀', to: '/teams' },
+      { label: '개념 카드', to: '/concepts' },
       { label: '샘플', to: '/samples' },
     ])
     expect(SECTION_TABS.community.items.map((i) => [i.label, i.to])).toEqual([
@@ -306,7 +309,7 @@ describe('activeNavPath (NU-3 AC8, UX-8 AC41)', () => {
         ['/news', 'community'],
       ]),
     )
-    expect(withTabs).toHaveLength(9)
+    expect(withTabs).toHaveLength(11)
   })
 
   it('NU-3 AC7 명령창용 sectionScreens: 회원은 옆 메뉴에서 빠진 묶음 화면(샘플 체험·저장소별 버전), 비회원은 없다', () => {
@@ -355,7 +358,7 @@ describe('breadcrumb (NU-3 AC13, UX-8 AC41)', () => {
   })
 
   it('AC13 제목 없는 home 묶음(대시보드)과 메뉴 밖 화면은 화면 이름만', () => {
-    expect(at('/dashboard')).toEqual(['대시보드'])
+    expect(at('/dashboard')).toEqual(['오늘'])
     expect(
       breadcrumb({ path: '/me/settings', query: {}, meta: { title: '설정' } }, groups),
     ).toEqual([{ kind: 'screen', label: '설정' }])

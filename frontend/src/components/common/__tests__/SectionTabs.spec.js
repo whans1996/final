@@ -7,8 +7,11 @@ const Blank = { template: '<div />' }
 const paths = [
   '/analyses',
   '/analyses/new',
+  '/analyses/:id',
   '/projects',
   '/samples',
+  '/teams',
+  '/concepts',
   '/community',
   '/showcase',
   '/feed',
@@ -32,14 +35,17 @@ const tabs = (wrapper) => wrapper.findAll('a').map((a) => [a.text(), a.attribute
 const current = (wrapper) => wrapper.findAll('a[aria-current="page"]').map((a) => a.text())
 
 describe('SectionTabs (NU-3 AC8)', () => {
-  it('AC8 내 프로젝트 묶음 탭 줄은 nav[data-section-tabs]의 링크 "전체 분석·저장소별 버전·샘플"이다 (AU-1 AC58)', async () => {
+  it('AC8 내 프로젝트 묶음 탭 줄은 nav[data-section-tabs]의 링크 "전체 분석·분석 요청·저장소별 버전·팀·개념 카드·샘플"이다 (UX-16 AC19)', async () => {
     const { wrapper } = await mountTabs('projects', '/projects')
     const nav = wrapper.get('nav[data-section-tabs="projects"]')
 
     expect(nav.attributes('aria-label')).toBe('내 프로젝트 화면')
     expect(tabs(wrapper)).toEqual([
       ['전체 분석', '/analyses'],
+      ['분석 요청', '/analyses/new'],
       ['저장소별 버전', '/projects'],
+      ['팀', '/teams'],
+      ['개념 카드', '/concepts'],
       ['샘플', '/samples'],
     ])
     expect(current(wrapper)).toEqual(['저장소별 버전'])
@@ -57,19 +63,19 @@ describe('SectionTabs (NU-3 AC8)', () => {
     ])
     expect(current(wrapper)).toEqual(['챌린지'])
     expect(wrapper.get('a[aria-current="page"]').classes()).toEqual(
-      expect.arrayContaining(['font-bold', 'bg-primary-soft']),
+      expect.arrayContaining(['font-bold', 'bg-text']),
     )
   })
 
-  it('AC8 탭이 아닌 묶음 화면(분석 요청)은 줄만 보이고 지금 탭이 없다 (하위 경로를 분석 기록으로 보지 않는다)', async () => {
-    const { wrapper } = await mountTabs('projects', '/analyses/new')
+  it('AC8 탭이 아닌 묶음 화면(하위 경로)은 줄만 보이고 지금 탭이 없다 (분석 상세를 전체 분석으로 보지 않는다)', async () => {
+    const { wrapper } = await mountTabs('projects', '/analyses/12')
     expect(wrapper.find('nav[data-section-tabs]').exists()).toBe(true)
     expect(current(wrapper)).toEqual([])
   })
 
   it('AC8 탭을 누르면 그 화면으로 옮겨 간다', async () => {
     const { wrapper, router } = await mountTabs('projects', '/analyses')
-    await wrapper.findAll('a')[2].trigger('click')
+    await wrapper.findAll('a').at(-1).trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/samples')
   })

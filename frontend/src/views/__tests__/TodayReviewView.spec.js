@@ -488,13 +488,11 @@ describe('TodayReviewView 3D 카드·오늘 복습 순서 (NU-1f AC-F2)', () => 
     expect(reviewPlansApi.fetchTodayReview).toHaveBeenCalledTimes(1)
   })
 
-  it('NU1f AC-F2 1024 이상 "오늘 복습 순서" 칸은 17.5rem으로 고정하고 헤더(56px) 아래에 붙는다', async () => {
+  it('UX-16 AC23 "오늘 복습 순서"는 카드 위의 정거장 줄이고 한 줄 배치다', async () => {
     await open()
-    const layout = wrapper.get('[data-role="today-layout"]').classes()
-    expect(layout).toContain('lg:grid-cols-[minmax(0,1fr)_17.5rem]')
-    const aside = wrapper.get('aside[data-section="today-order"]').classes()
-    expect(aside).toContain('lg:top-18')
-    expect(aside).not.toContain('lg:top-4')
+    const layout = wrapper.get('[data-role="today-layout"]')
+    expect(layout.classes()).toContain('flex-col')
+    expect(wrapper.get('aside[data-section="today-order"]').classes()).toContain('order-first')
   })
 
   it('NU1f AC-F2 되돌리기에 성공하면 포커스가 카드 영역으로 간다 (body·사라진 버튼에 남지 않게)', async () => {

@@ -151,12 +151,7 @@ watch(
 
 <template>
   <section class="flex flex-col gap-6 py-8">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <h1>내 프로젝트</h1>
-      <div class="flex flex-wrap items-center gap-2">
-        <BaseButton :to="{ name: 'analysis-new' }">분석 요청</BaseButton>
-      </div>
-    </div>
+    <h1 class="m-0 text-2xl font-black">내 프로젝트</h1>
 
     <form
       class="flex flex-wrap items-end gap-2"
@@ -219,15 +214,16 @@ watch(
     </EmptyState>
 
     <template v-else>
-      <ul ref="listEl" class="m-0 flex list-none flex-col gap-4 ps-0">
-        <li v-for="analysis in items" :key="analysis.id">
+      <!-- UX-16 AC22 노선도 시안: 카드 격자 + 끝에 점선 "새로 분석하기" -->
+      <ul ref="listEl" class="m-0 grid list-none gap-4 ps-0 sm:grid-cols-2 lg:grid-cols-3">
+        <li v-for="analysis in items" :key="analysis.id" class="min-w-0">
           <RouterLink
             :to="{ name: 'analysis-overview', params: { id: analysis.id } }"
-            class="grid grid-cols-1 items-center gap-x-6 gap-y-1.5 rounded-md border border-border bg-surface px-5 py-4 text-text no-underline transition-colors hover:border-evidence focus-visible:outline-2 focus-visible:outline-primary sm:grid-cols-[minmax(0,1fr)_auto] dark:bg-surface-raised"
+            class="flex h-full min-h-44 flex-col items-start gap-3 rounded-md border border-border bg-surface p-6 text-text no-underline transition-colors hover:border-way focus-visible:outline-2 focus-visible:outline-primary"
             :data-analysis-id="analysis.id"
           >
             <span class="flex flex-wrap items-center gap-2.5">
-              <strong class="title text-lg wrap-anywhere">
+              <strong class="title text-lg font-black wrap-anywhere">
                 {{ analysis.title ?? analysis.projectName ?? '제목 없는 분석' }}
               </strong>
               <BaseBadge v-if="analysis.isPublic" tone="primary" data-badge="public"
@@ -241,18 +237,16 @@ watch(
             >
               {{ memoFirstLine(analysis.memo) }}
             </span>
-            <span class="text-sm text-text-muted">
+            <span class="mt-auto text-sm text-text-muted">
               {{ levelLabel(analysis.level) }} · {{ formatDate(analysis.createdAt) }}
             </span>
-            <span
-              class="flex flex-col items-start gap-2 sm:col-start-2 sm:row-span-3 sm:row-start-1 sm:items-end"
-            >
+            <span class="flex w-full flex-col items-start gap-2">
               <BaseBadge :tone="statusTone(analysis.status)" data-status="badge">{{
                 STATUS_LABELS[analysis.status] ?? analysis.status
               }}</BaseBadge>
               <span
                 v-if="isInProgress(analysis.status)"
-                class="relative block h-2 w-full overflow-hidden rounded-full bg-surface-2 sm:w-[220px]"
+                class="relative block h-2 w-full overflow-hidden rounded-full bg-surface-2"
                 role="progressbar"
                 aria-label="분석 진행률"
                 aria-valuemin="0"
@@ -285,6 +279,16 @@ watch(
                 </span>
               </span>
             </span>
+          </RouterLink>
+        </li>
+        <li class="flex">
+          <RouterLink
+            :to="{ name: 'analysis-new' }"
+            class="flex min-h-44 w-full flex-col items-center justify-center gap-2 rounded-md border-3 border-dashed border-border-input p-6 text-lg font-black text-text no-underline hover:bg-surface"
+            data-action="new-analysis-card"
+          >
+            <span aria-hidden="true" class="text-2xl">+</span>
+            새로 분석하기
           </RouterLink>
         </li>
       </ul>

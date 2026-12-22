@@ -102,8 +102,8 @@ const TEXT = 'm-0 text-base leading-relaxed'
         <h2 id="start-now" class="m-0 text-xl">"지금 할 일"은 어디 있나요?</h2>
         <ul class="m-0 flex flex-col gap-2 text-base leading-relaxed">
           <li>
-            <RouterLink to="/dashboard">대시보드</RouterLink>의 "이어서 하기" 카드 주 버튼이 지금 할
-            일이에요.
+            <RouterLink to="/dashboard">오늘</RouterLink> 화면의 "이어서 하기" 카드 주 버튼이 지금
+            할 일이에요.
           </li>
           <li>
             분석 결과 화면에서는 여정 막대(한눈에 → 지도 → 배우기 → 말하기, 넓은 화면은 왼쪽·좁은

@@ -23,6 +23,8 @@ const props = defineProps({
   crumbs: { type: Array, default: () => [] },
   /** 헤더 검색을 보일지. 자기 검색 칸이 있는 목록 화면(개념 카드·커뮤니티)은 끈다 (UX-1, AU-1 AC52) */
   search: { type: Boolean, default: true },
+  /** 헤더에 명령창 버튼("이동 ⌘K")을 둘지. 회원 셸은 "전체" 메뉴 안에 둔다 (UX-16 AC19). 단축키는 늘 된다 */
+  palette: { type: Boolean, default: true },
 })
 
 const searchOpen = ref(false)
@@ -113,7 +115,7 @@ const iconButton =
           <Search v-else class="size-5" aria-hidden="true" />
         </button>
         <!-- 명령창 (WP-12b AC9, 640 이상) -->
-        <CommandPaletteButton />
+        <CommandPaletteButton v-if="palette" />
         <slot name="notifications" />
         <slot name="account" />
       </div>

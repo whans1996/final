@@ -2,7 +2,7 @@
 // 닉네임 메뉴 (F-29b AC11, 도움말·문의 WP-12b AC21). Reka UI DropdownMenu가 키보드 이동·Esc·바깥 클릭·포커스 되돌리기를 맡는다.
 // auth.user가 아직 없으면(세션 복원 중) 닉네임 자리에 "불러오는 중" 글자만 둔다 (5.2 상태별 UI, 깜빡이 없이 WP-12a AC21).
 import { RouterLink } from 'vue-router'
-import { ChevronDown, CircleHelp, LogOut, RotateCcw, Settings, Shield, User } from 'lucide-vue-next'
+import { CircleHelp, LogOut, RotateCcw, Settings, Shield, User } from 'lucide-vue-next'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -27,17 +27,17 @@ const item =
   <span
     v-if="!auth.user"
     data-testid="user-menu-placeholder"
-    class="flex h-9 w-20 shrink-0 items-center px-2 text-sm text-text-muted"
+    class="size-11 shrink-0 rounded-full bg-primary-soft"
     aria-hidden="true"
-    >불러오는 중</span
+    ><span class="sr-only">불러오는 중</span></span
   >
   <DropdownMenuRoot v-else :modal="false">
     <DropdownMenuTrigger
-      class="flex h-11 max-w-40 sm:h-9 shrink-0 items-center gap-1 rounded-sm px-2 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+      class="grid size-11 shrink-0 place-items-center rounded-full bg-info-soft text-base font-black text-info focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       :aria-label="`${auth.user.nickname} 메뉴`"
     >
-      <span class="truncate">{{ auth.user.nickname }}</span>
-      <ChevronDown class="size-4 shrink-0" aria-hidden="true" />
+      <span aria-hidden="true">{{ auth.user.nickname.slice(0, 1) }}</span>
+      <span class="sr-only">{{ auth.user.nickname }}</span>
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
       <DropdownMenuContent

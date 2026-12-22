@@ -107,7 +107,7 @@ const FOOT_LINK =
           AI가 쓴 내 코드,<br /><span class="text-why">왜 이렇게 짰는지</span><br />말할 수 있게.
         </p>
         <p class="hidden max-w-[32em] text-base break-keep text-text-muted lg:block">
-          어제 멈춘 곳에서 이어 가요. 로그인하면 대시보드에 오늘 할 복습과 이어 볼 분석이 먼저
+          어제 멈춘 곳에서 이어 가요. 로그인하면 "오늘" 화면에 오늘 할 복습과 이어 볼 분석이 먼저
           보여요.
         </p>
         <!-- 장식 그림: 읽을 글은 위 두 문단이 말한다 -->

@@ -337,11 +337,7 @@ load()
         </div>
       </template>
 
-      <!-- 본문 최대 폭(1080) 안이라 카드 칸을 820으로 묶으면 aside가 116px로 좁아진다. aside를 17.5rem으로 고정한다 (QuizView와 같다) -->
-      <div
-        class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_17.5rem]"
-        data-role="today-layout"
-      >
+      <div class="mx-auto flex max-w-[900px] flex-col gap-6" data-role="today-layout">
         <div
           ref="box"
           class="min-w-0 outline-none"
@@ -392,7 +388,7 @@ load()
             </p>
             <div class="mt-1 flex flex-wrap justify-center gap-2">
               <BaseButton variant="secondary" to="/review?tab=plans">복습 계획 보기</BaseButton>
-              <BaseButton variant="ghost" to="/dashboard">대시보드</BaseButton>
+              <BaseButton variant="ghost" to="/dashboard">오늘 화면</BaseButton>
             </div>
           </div>
 
@@ -410,7 +406,7 @@ load()
                 data-card
               >
                 <div
-                  class="col-start-1 row-start-1 flex min-h-[340px] min-w-0 flex-col gap-3 rounded-md border border-border bg-surface px-6 py-7 shadow-1 backface-hidden sm:px-9 sm:py-8"
+                  class="col-start-1 row-start-1 flex min-h-[300px] min-w-0 flex-col items-center justify-center gap-4 rounded-md bg-surface px-6 py-8 text-center backface-hidden sm:px-9"
                   :aria-hidden="revealed ? 'true' : undefined"
                   :inert="revealed || undefined"
                   data-face="front"
@@ -422,15 +418,18 @@ load()
                     <template v-else>오늘 복습</template>
                     · {{ current.concept.category }}
                   </p>
-                  <h2 class="m-0 text-xl font-black break-words text-text sm:text-2xl">
+                  <h2 class="m-0 text-lg font-bold break-words text-text-muted">
                     {{ current.concept.name }}
                   </h2>
                   <!-- AC6: 요약(답)은 뒷면에. 앞면은 떠올릴 질문 한 줄 -->
-                  <p class="m-0 text-lg break-words text-text" data-part="front-prompt">
+                  <p
+                    class="m-0 max-w-[20em] text-2xl leading-snug font-black break-words text-why"
+                    data-part="front-prompt"
+                  >
                     <template v-if="myCode"
                       >내 코드의 이 줄은 왜 이렇게 썼을까?
                       <code
-                        class="font-mono text-base [overflow-wrap:anywhere]"
+                        class="mt-3 block font-mono text-base font-normal [overflow-wrap:anywhere] text-text"
                         :title="myCode.filePath ?? undefined"
                         data-part="my-code-ref"
                         >{{
@@ -442,7 +441,7 @@ load()
                   </p>
                 </div>
                 <div
-                  class="col-start-1 row-start-1 flex min-h-[340px] min-w-0 rotate-y-180 flex-col gap-3 rounded-md border border-t-4 border-border border-t-primary bg-surface px-6 py-7 shadow-1 backface-hidden sm:px-9 sm:py-8"
+                  class="col-start-1 row-start-1 flex min-h-[300px] min-w-0 rotate-y-180 flex-col gap-3 rounded-md bg-surface px-6 py-7 backface-hidden sm:px-9 sm:py-8"
                   :aria-hidden="revealed ? undefined : 'true'"
                   :inert="!revealed || undefined"
                   data-face="back"
@@ -507,14 +506,14 @@ load()
               />
               <BaseButton
                 v-if="!revealed"
-                class="min-h-14 self-start px-6 text-lg"
+                class="min-h-14 self-center px-10 text-lg"
                 data-action="reveal"
                 @click="reveal"
               >
                 답 보기 <BaseKbd :keys="['Space']" />
               </BaseButton>
               <div>
-                <p class="mb-2 text-sm text-text-muted" data-message="grade-hint">
+                <p class="mb-2 text-center text-sm text-text-muted" data-message="grade-hint">
                   얼마나 기억났나요? ({{ simpleGrades ? '1·2' : '1~4' }} 키)
                 </p>
                 <GradeButtons
@@ -529,30 +528,37 @@ load()
             </div>
           </div>
         </div>
-
-        <aside
-          class="rounded-md border border-border bg-surface p-5 lg:sticky lg:top-18"
-          aria-labelledby="today-review-order"
-          data-section="today-order"
-        >
-          <h2 id="today-review-order" class="m-0 mb-2 text-lg font-bold text-text">
-            오늘 복습 순서
-          </h2>
-          <ol class="m-0 flex list-none flex-col p-0">
+        <!-- UX-16 AC23 노선도 시안: 순서는 위쪽의 정거장 줄 (이름·상태는 화면 낭독기용) -->
+        <aside class="order-first" aria-labelledby="today-review-order" data-section="today-order">
+          <h2 id="today-review-order" class="sr-only">오늘 복습 순서</h2>
+          <ol class="m-0 flex list-none flex-wrap items-center justify-center gap-y-2 p-0">
             <li
-              v-for="row in order"
+              v-for="(row, i) in order"
               :key="row.id"
-              class="flex items-baseline gap-3 border-t border-border py-2.5 first:border-t-0"
-              :class="row.state === 'current' ? 'font-bold text-text' : 'text-text'"
+              class="flex items-center"
               :data-order-state="row.state"
               :aria-current="row.state === 'current' ? 'step' : undefined"
+              :title="row.name"
             >
-              <StateIcon v-if="row.state !== 'current'" :state="row.state" />
-              <span v-else class="font-mono text-text-muted" aria-hidden="true">{{
-                row.mark
-              }}</span>
-              <span class="min-w-0 flex-1 break-words">{{ row.name }}</span>
-              <span class="shrink-0 text-sm font-normal text-text-muted">{{ row.note }}</span>
+              <span
+                v-if="i > 0"
+                class="h-1.5 w-6 sm:w-12"
+                :class="row.state === 'todo' ? 'bg-border' : 'bg-way'"
+                aria-hidden="true"
+              />
+              <span
+                class="grid size-9 shrink-0 place-items-center rounded-full"
+                :class="{
+                  'bg-way text-on-yel outline-4 outline-text': row.state === 'current',
+                  'bg-way-soft': row.state === 'done',
+                  'bg-surface': row.state === 'todo',
+                }"
+              >
+                <StateIcon v-if="row.state !== 'current'" :state="row.state" />
+                <span v-else class="text-xs" aria-hidden="true">{{ row.mark }}</span>
+              </span>
+              <span class="sr-only">{{ row.name }}</span>
+              <span class="sr-only">{{ row.note }}</span>
             </li>
           </ol>
         </aside>

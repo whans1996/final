@@ -16,13 +16,15 @@ export default [
         guestGroup: 'home',
         icon: 'BookOpen',
       },
+      navSection: 'projects',
+      sectionTabs: 'projects',
     },
   },
   {
     // 숫자가 아닌 id는 여기 걸리지 않고 not-found로 간다 (F-10 3절)
     path: '/concepts/:id(\\d+)',
     name: 'concept-detail',
-    meta: { title: '개념 카드' },
+    meta: { title: '개념 카드', navSection: 'projects' },
     component: () => import('@/views/concept/ConceptDetailView.vue'),
   },
   {

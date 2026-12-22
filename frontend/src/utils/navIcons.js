@@ -15,6 +15,7 @@ import {
   Newspaper,
   NotebookPen,
   RotateCcw,
+  Route,
   Rss,
   LayoutGrid,
   Trophy,
@@ -41,6 +42,7 @@ export const NAV_ICONS = {
   Compass,
   UserSearch,
   Newspaper,
+  Route,
 }
 
 /** 아이콘 이름을 Lucide 컴포넌트로 바꾼다. 모르는 이름·빈 값은 Circle */
