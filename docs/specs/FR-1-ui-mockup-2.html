@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>왜이코드 FR-1 시안 2 — 코드 아카이브</title>
+<!--
+  FR-1 시안 2 (UX-14). 시안 1(FR-1-ui-mockup-1.html)과 같은 18장·같은 화면 id·같은 데이터(studymate), 모양만 다름.
+  레퍼런스: thestoryarchive.net 의 구성 방식(고정폭 글꼴, 검은 줄 머리, 쉼표 탭 + 손그림 동그라미, 써졌다 지워지는 검색창,
+  색 알약 필터, 점·이름 그래프, 누르면 연결만 색으로 펼침). 로고·데이터·그림은 가져오지 않고 직접 만든 것.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f5f5;--ink:#111;--mute:#666;--faint:#c9c9c9;--paper:#fff;
+--red:#b0263f;--blue:#2c6db0;--brown:#8a610f;--purple:#5b44a6;--green:#2e7a48;--teal:#0f7a78;--orange:#c2560c;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 "DM Mono","Nanum Gothic Coding",ui-monospace,Menlo,monospace;padding:0 0 120px}
+button,input,textarea{font:inherit;color:inherit;background:none;border:0}
+button{cursor:pointer}a{color:inherit;text-decoration:none;cursor:pointer}
+.wrap{max-width:1360px;margin:0 auto;padding:0 32px}
+/* 머리 */
+.top{display:flex;align-items:center;gap:12px;padding:22px 0 14px;border-bottom:2px solid var(--ink)}
+.brand{display:flex;align-items:center;gap:12px;font-size:22px}
+.crumb{color:var(--mute);font-size:14px}
+.sp{flex:1}
+.ico{width:34px;height:34px;display:grid;place-items:center;border:2px solid var(--ink);border-radius:50%;font-size:13px}
+.ico:hover{background:var(--ink);color:#fff}
+.tabs{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;padding:14px 0;border-bottom:2px solid var(--ink);font-size:22px}
+.sub{display:flex;gap:14px;font-size:20px;margin:18px 0 6px}
+.ct{position:relative;display:inline-block;padding:0 6px;cursor:pointer;white-space:nowrap}
+.ct:not(:last-child)::after{content:","}
+.ct svg{position:absolute;left:-10px;top:-8px;width:calc(100% + 16px);height:calc(100% + 16px);overflow:visible;pointer-events:none}
+.ct svg path{fill:none;stroke:#333;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.search{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:2px solid var(--ink);font-size:22px}
+.search .box{flex:1;position:relative;min-width:0}
+.search input{width:100%;outline:0;font-size:22px}
+.ghost{position:absolute;inset:0;pointer-events:none;white-space:nowrap;overflow:hidden;color:var(--ink)}
+.ghost::after{content:"";display:inline-block;width:2px;height:1.1em;background:var(--ink);vertical-align:-3px;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.filters{font-size:20px;white-space:nowrap}
+.fpanel{display:none;padding:14px 0;border-bottom:2px solid var(--ink);gap:8px;flex-wrap:wrap}
+.fpanel.on{display:flex}
+/* 부품 */
+h1{font-size:30px;font-weight:500;line-height:1.35}h2{font-size:19px;font-weight:500}h3{font-size:16px;font-weight:500}
+.lead{font-size:13.5px;color:var(--ink);margin:6px 0 14px}
+.mute{color:var(--mute)}.it{font-style:italic;color:var(--mute);font-size:13px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{--c:var(--ink);display:inline-flex;align-items:center;gap:6px;border:2px solid var(--c);border-radius:99px;padding:3px 14px;font-size:13px;color:var(--c);background:transparent;white-space:nowrap}
+.pill.on,.pill.fill{background:var(--c);color:#fff}
+button.pill:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
+.pill.sm{font-size:12px;padding:1px 10px;border-width:1.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--ink);border-radius:99px;padding:8px 22px;font-size:14px;background:var(--ink);color:#fff}
+.btn.ghosted{background:transparent;color:var(--ink)}
+.btn:hover{transform:translateY(-1px);box-shadow:0 4px 0 var(--faint)}
+.box2{border:2px solid var(--ink);border-radius:14px;background:var(--bg);padding:18px 20px}
+.card{--c:var(--ink);border:2px solid var(--c);border-left-width:6px;border-radius:12px;padding:16px 18px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.card .h{display:flex;gap:10px;align-items:flex-start;color:var(--c)}.card .h h3{flex:1}
+.card hr{border:0;border-top:2px solid var(--c);opacity:.7}
+button.card{text-align:left;cursor:pointer}
+a.card:hover,button.card:hover{transform:translateY(-2px);box-shadow:0 5px 0 color-mix(in srgb,var(--c) 30%,transparent)}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:14px}
+.list>*{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;padding:13px 4px;border-bottom:1.5px solid var(--ink);width:100%;text-align:left}
+.list>a:hover{background:#ececec}
+.src{font-size:12px;border-bottom:2px solid var(--ink)}.src.ai{border-bottom-style:dashed;color:var(--mute)}
+.code{border:2px solid var(--ink);border-radius:12px;background:var(--paper);padding:10px 0;font-size:13.5px;overflow:auto}
+.code div{display:grid;grid-template-columns:52px minmax(0,1fr);white-space:pre;padding:1px 14px 1px 0;border-left:5px solid transparent;transition:background .25s,border-color .25s,opacity .25s}
+.code div i{font-style:normal;color:#999;text-align:right;padding-right:14px}
+.code div.hl{background:#fdead9;border-left-color:var(--orange)}
+.code.focus div:not(.hl){opacity:.42}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl td,.tbl th{border:1.5px solid var(--ink);padding:8px;text-align:center;font-weight:400}
+.view{display:none}.view.on{display:block;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.seq{opacity:0;animation:pop .4s ease forwards;animation-delay:calc(var(--i)*.09s)}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* 그래프 */
+.canvas{position:relative;border:2px solid var(--ink);border-radius:14px;height:600px;overflow:hidden;background:var(--bg);touch-action:none}
+.canvas svg{width:100%;height:100%;cursor:grab;display:block}
+.canvas .viewing{position:absolute;left:18px;top:14px;font-size:20px;pointer-events:none;max-width:55%}
+.zoom{position:absolute;right:14px;top:14px;display:flex;gap:8px;align-items:center}
+.zoom .seg{display:flex;border:2px solid var(--ink);border-radius:99px;overflow:hidden;background:var(--bg)}
+.zoom .seg button{width:36px;height:30px;font-size:18px}.zoom .seg button+button{border-left:2px solid var(--ink)}
+.zoom .r{width:34px;height:34px;border:2px solid var(--ink);border-radius:50%;background:var(--bg)}
+.foot{position:absolute;left:22px;bottom:12px;pointer-events:none}
+.detail{position:absolute;right:16px;bottom:16px;width:300px;background:var(--bg);animation:rise .25s ease both}
+.nd{cursor:pointer;transition:opacity .25s}.nd circle{fill:var(--bg);stroke:#bbb;stroke-width:1.4}.nd text{font-size:11px;fill:#555}
+.nd.tagged text{display:none}
+.nd:hover circle{stroke:var(--ink);stroke-width:2}.nd:hover text{fill:var(--ink)}
+.ed{stroke:#cfcfcf;stroke-width:1;transition:opacity .25s}
+.dim .nd{opacity:.22}.dim .ed{opacity:.25}
+.dim .nd.lit,.dim .ed.lit{opacity:1}
+.ed.lit{stroke-width:2.2;stroke-dasharray:var(--len);animation:draw .5s ease both}
+.ed.lit.dash{stroke-dasharray:5 4;animation:none}
+@keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
+.tag{cursor:pointer}.tag rect{rx:4}.tag text{font-size:11px;fill:#fff}
+/* 마인드맵 */
+.mm path{fill:none;stroke-width:2;stroke-linecap:round;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:go .55s ease forwards;animation-delay:var(--d)}
+@keyframes go{to{stroke-dashoffset:0}}
+.mm .n{opacity:0;animation:fade .35s ease forwards;animation-delay:var(--d);cursor:pointer}
+@keyframes fade{to{opacity:1}}
+.mm .n:hover rect{stroke-width:3}
+/* 하단 목차 */
+.index{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;z-index:30;padding:8px 14px;display:flex;gap:10px;align-items:center;font-size:12px}
+.index .list18{display:flex;gap:4px;overflow-x:auto;flex:1;padding:2px}
+.index button{color:#fff;border:1.5px solid #555;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.index button.on{background:#fff;color:var(--ink);border-color:#fff}
+/* 화면별 */
+.drawer{border:2px solid var(--ink);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--paper)}
+.bubble{border:2px solid var(--ink);border-radius:14px;padding:10px 14px;font-size:13.5px}
+.bubble.me{align-self:flex-end;background:var(--ink);color:#fff}
+.opt{display:flex;gap:12px;align-items:center;border:2px solid var(--ink);border-radius:12px;padding:11px 14px;width:100%;text-align:left;font-size:14px}
+.opt b{width:26px;height:26px;border:2px solid currentColor;border-radius:50%;display:grid;place-items:center;font-weight:500;flex:none}
+.opt:hover{background:#ececec}.opt.sel{background:var(--ink);color:#fff}.opt.ok{border-color:var(--green);background:#e3f1e8}.opt.no{border-color:var(--red);background:#f8e4e8}
+u.m{text-decoration:none;background:linear-gradient(var(--c),var(--c)) 0 100%/0 3px no-repeat;animation:under .7s ease forwards;animation-delay:var(--d)}
+@keyframes under{to{background-size:100% 3px}}
+.bar{height:12px;border:1.5px solid var(--ink);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);transform-origin:left;animation:grow .9s ease both}
+@keyframes grow{from{transform:scaleX(0)}}
+.phone{width:375px;max-width:100%;margin:22px auto;border:3px solid var(--ink);border-radius:34px;padding:18px 16px;background:var(--bg)}
+.phone .tabs{font-size:15px;gap:6px;padding:10px 0;flex-wrap:nowrap}.phone .search{font-size:15px}
+.phone h1{font-size:22px}
+.spot{position:relative;z-index:2;box-shadow:0 0 0 4px var(--orange)}
+.coach{position:absolute;top:calc(100% + 14px);right:0;width:300px;background:var(--ink);color:#fff;border-radius:12px;padding:14px;z-index:5;font-size:13px;text-align:left}
+.coach::before{content:"";position:absolute;top:-8px;right:30px;border:8px solid transparent;border-top:0;border-bottom-color:var(--ink)}
+.buddy rect{fill:var(--ink)}
+.walk{animation:walk 1s steps(2) infinite}@keyframes walk{50%{transform:translateY(-4px)}}
+body.still *,body.still *::after{animation-duration:.001s!important;animation-delay:0s!important;transition:none!important}
+body.still .walk{animation:none!important}
+@media (max-width:900px){.wrap{padding:0 16px}.g2,.g3,.g4,.split{grid-template-columns:minmax(0,1fr)}.canvas{height:480px}.detail{left:10px;right:10px;width:auto;bottom:10px}.tabs{font-size:17px}.search,.search input{font-size:16px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+
+<header class="wrap" id="chrome">
+  <div class="top">
+    <a class="brand" href="#scr-Main">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7" fill="#111"/><path d="M8 26 L8 17 L17 17 L17 8 L26 8" stroke="#fff" stroke-width="2.4" fill="none"/><circle cx="8" cy="26" r="3.2" fill="#fff"/><circle cx="17" cy="17" r="3.2" fill="#fff"/><circle cx="26" cy="8" r="3.2" fill="#fff"/></svg>
+      왜이코드
+    </a>
+    <span class="crumb" id="crumb"></span><span class="sp"></span>
+    <a class="ico" href="#scr-Drawer" title="AI에게 묻기" aria-label="AI에게 묻기">?</a>
+    <a class="ico" href="#scr-Team" title="팀" aria-label="팀">팀</a>
+    <a class="ico" href="#scr-Dashboard" title="대시보드" aria-label="대시보드">나</a>
+  </div>
+  <nav class="tabs" id="tabs">
+    <a class="ct" data-t="main" href="#scr-Main">한눈에</a>
+    <a class="ct" data-t="map" href="#scr-Map">지도</a>
+    <a class="ct" data-t="learn" href="#scr-LearnPath">배우기</a>
+    <a class="ct" data-t="talk" href="#scr-InterviewHome">말하기</a>
+  </nav>
+  <form class="search" id="searchForm" autocomplete="off">
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="#111" stroke-width="2"/><path d="M13 13l5 5" stroke="#111" stroke-width="2"/></svg>
+    <div class="box"><input id="q" aria-label="내 코드에서 찾기"><span class="ghost" id="ghost"></span></div>
+    <button type="button" class="filters" id="filterBtn">설명 수준 ⌄</button>
+  </form>
+  <div class="fpanel" id="fpanel">
+    <button class="pill" data-lv="입문">입문</button><button class="pill on" data-lv="주니어">주니어</button><button class="pill" data-lv="숙련">숙련</button>
+    <span class="it">설명 수준은 어느 화면에서든 여기서 바꿔요</span>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ① 한눈에 -->
+<section class="view" id="scr-Main" data-t="main" data-c="studymate · 한눈에">
+  <div class="row" style="margin-top:22px"><h1>studymate</h1><span class="pill sm">main</span><span class="sp"></span><span class="src">■ 코드에서 확인</span><span class="src ai">□ AI 설명</span></div>
+  <p class="lead">스터디 모임을 만들고 참여 신청·출석을 관리하는 웹 서비스 <span class="src ai">□ AI 설명</span></p>
+  <div class="pills"><span class="pill" style="--c:var(--green)">Spring Boot 3</span><span class="pill" style="--c:var(--teal)">Vue 3</span><span class="pill" style="--c:var(--brown)">MyBatis</span><span class="pill" style="--c:var(--blue)">MySQL</span><span class="pill" style="--c:var(--purple)">JWT</span><span class="sp"></span><span>화면 8 · API 24 · 서비스 5 · 테이블 7</span></div>
+  <div class="row" style="margin:20px 0 14px"><h2>설명할 수 있는 흐름 <b data-count="1">1</b> / 5</h2><span class="sp"></span><a class="btn" href="#scr-Learn">다음: 흐름 02 따라가기 →</a></div>
+  <div class="grid g3">
+    <a class="card seq" style="--i:0;--c:var(--green)" href="#scr-Learn"><div class="h"><h3>01 로그인 (JWT)</h3><span class="pill sm fill" style="--c:var(--green)">설명 통과</span></div><hr><span class="it">POST /api/auth/login</span><div class="pills"><span class="pill sm">JWT 필터</span><span class="pill sm">BCrypt</span></div></a>
+    <a class="card seq" style="--i:1;--c:var(--orange)" href="#scr-Learn"><div class="h"><h3>02 스터디 만들기</h3><span class="pill sm fill" style="--c:var(--orange)">다음 추천</span></div><hr><span class="it">POST /api/studies · 2/4 단계</span><div class="pills"><span class="pill sm">@Transactional</span><span class="pill sm">매퍼</span><span class="pill sm">DTO 검증</span></div></a>
+    <a class="card seq" style="--i:2;--c:var(--blue)" href="#scr-Learn"><div class="h"><h3>03 참여 신청</h3><span class="pill sm">안 함</span></div><hr><span class="it">POST /api/studies/{id}/join</span><div class="pills"><span class="pill sm">동시성</span><span class="pill sm">정원 검사</span></div></a>
+    <a class="card seq" style="--i:3;--c:var(--purple)" href="#scr-Learn"><div class="h"><h3>04 댓글 달기</h3><span class="pill sm">안 함</span></div><hr><span class="it">POST /api/posts/{id}/comments</span><div class="pills"><span class="pill sm">외래 키</span></div></a>
+    <a class="card seq" style="--i:4;--c:var(--teal)" href="#scr-Learn"><div class="h"><h3>05 내 스터디 목록</h3><span class="pill sm">안 함</span></div><hr><span class="it">GET /api/me/studies</span><div class="pills"><span class="pill sm">JOIN</span><span class="pill sm">페이지네이션</span></div></a>
+    <a class="card seq" style="--i:5" href="#scr-Map"><div class="h"><h3>전체 지도 보기 →</h3></div><hr><span class="it">파일·개념·질문이 어떻게 이어지는지</span></a>
+  </div>
+</section>
+
+<!-- ② 분석 대기 -->
+<section class="view" id="scr-Wait" data-t="main" data-c="studymate · 분석 중">
+  <h1 style="margin-top:22px">studymate의 길을 찾고 있어요</h1>
+  <p class="lead">찾은 것부터 먼저 보여 드려요 · 약 2분 남음 · 화면을 닫아도 끝나면 알려 드려요</p>
+  <div class="split">
+    <div class="canvas" data-graph="grow" style="height:460px"></div>
+    <div class="col">
+      <div class="box2"><h3>✓ 스택을 찾았어요 <span class="src">■</span></h3><div class="pills" style="margin-top:8px"><span class="pill sm">Spring Boot 3</span><span class="pill sm">Vue 3</span><span class="pill sm">MyBatis</span><span class="pill sm">MySQL</span><span class="pill sm">JWT</span></div></div>
+      <div class="box2"><h3>지도가 자라는 중 <span class="it">층 → API → 흐름 순서로</span></h3><p>화면 ✓ 8개 · API 찾는 중 10… · 서비스 다음 · 흐름 마지막</p><p class="it">▸ StudyController.java 읽음<br>▸ 요청 경로 POST /api/studies 찾는 중…</p></div>
+      <div class="box2"><h3>예측해 봐요</h3><p>기다리는 동안, API는 몇 개일까요?</p><div class="pills" data-guess><button class="pill">10개 미만</button><button class="pill">10~30개</button><button class="pill">30개 넘게</button></div><p class="it" id="guessMsg">분석이 끝나면 실제 숫자와 비교해 드려요</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ③ 지도 (묶음·나무·검색 마인드맵) -->
+<section class="view" id="scr-Map" data-t="map" data-c="studymate · 지도">
+  <div class="sub" id="mapSub"><button class="ct" data-m="cluster">묶음</button><button class="ct" data-m="tree">나무</button><button class="ct" data-m="search">검색</button><a class="ct" href="#scr-MapSeq">순서</a></div>
+  <p class="lead" id="mapLead"></p>
+  <div class="row" style="margin-bottom:10px"><div class="pills" id="kinds"></div><span class="sp"></span><span id="conn"></span></div>
+  <div class="canvas" data-graph="map"></div>
+</section>
+
+<!-- ⑭ 순서도 -->
+<section class="view" id="scr-MapSeq" data-t="map" data-c="studymate · 지도 · 순서">
+  <div class="sub"><a class="ct" href="#scr-Map">묶음</a><a class="ct" href="#scr-Map">나무</a><a class="ct" href="#scr-Map">검색</a><span class="ct" data-on>순서</span></div>
+  <p class="lead">스터디는 어떻게 만들어지나요? — 흐름 02, 요청이 지나가는 순서를 위에서 아래로. ─ 부름 · ┄ 돌려줌 · 주황 = 지금 단계</p>
+  <div class="split">
+    <div class="box2" style="padding:8px"><svg id="seq" viewBox="0 0 800 500" width="100%"></svg><div class="row" style="padding:8px"><button class="btn ghosted" data-seq="-1">← 이전</button><button class="btn" data-seq="1">다음 →</button><span id="seqNo"></span><span class="sp"></span><span class="it">파일·줄이 실제로 있는 단계만 그려요</span></div></div>
+    <div class="col">
+      <div class="card" style="--c:var(--orange)"><div class="h"><h3 id="seqTitle"></h3><span class="src">■ 코드</span></div><hr><p id="seqCode"></p><span class="it" id="seqFile"></span></div>
+      <div class="box2"><h3>StudyService.create() 를</h3><p>부르는 곳: StudyController:31<br>부르는 것: insert · addMember<br>같이 쓰는 길: 03 참여 신청</p></div>
+      <div class="box2"><h3>왜 이 줄들이 한 길인가요?</h3><p>화면 제출부터 두 INSERT까지 같은 요청 하나가 지나가요. 서비스가 둘을 한 트랜잭션으로 묶어요. <span class="src ai">□ AI 설명</span></p></div>
+      <a class="btn" href="#scr-Learn">이 단계부터 배우기 →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ⑮ 흐름 길 -->
+<section class="view" id="scr-LearnPath" data-t="learn" data-c="studymate · 배우기">
+  <div class="sub"><span class="ct" data-on>흐름 길</span><a class="ct" href="#scr-Visuals">개념 카드</a><a class="ct" href="#scr-QuizFeedback">퀴즈</a></div>
+  <p class="lead">흐름 하나를 단계별로 따라가요 · 추천 순서지만 아무 흐름이나 열 수 있어요 · 흐름 하나 = 4묶음, 5~10분</p>
+  <div class="canvas" style="height:360px"><svg id="path" viewBox="0 0 1200 360"></svg></div>
+  <div class="grid g4" style="margin-top:16px">
+    <div class="box2"><h3>준비</h3><p class="it">용어 30초 · 예측 질문</p></div><div class="box2"><h3>읽기</h3><p class="it">따라가기 스텝퍼</p></div>
+    <div class="box2"><h3>확인</h3><p class="it">3문항 · 틀리면 그 단계로</p></div><div class="box2"><h3>설명·면접</h3><p class="it">내 말로 · 면접 질문 1개</p></div>
+  </div>
+  <p class="it" style="margin-top:12px">● 초록 = 설명 통과 · ● 주황 = 지금·다음 추천 · 점선 = 아직(잠금 아님) · ● 보라 = 복습 정거장 — <a class="src" href="#scr-Map">지도에서 직접 고른 코드로 단원 만들기 →</a></p>
+</section>
+
+<!-- ④ 따라가기 -->
+<section class="view" id="scr-Learn" data-t="learn" data-c="studymate · 배우기 · 02 스터디 만들기">
+  <div class="row" style="margin-top:20px"><div><span class="it">흐름 02 · 이 흐름을 끝내면 2 / 5</span><h1>스터디 만들기</h1></div><span class="sp"></span><div class="pills"><span class="pill fill" style="--c:var(--green)">✓ 준비</span><span class="pill fill" style="--c:var(--orange)">2 따라 읽기</span><a class="pill" href="#scr-QuizFeedback">3 확인 3문항</a><a class="pill" href="#scr-Talk">4 설명·면접</a></div></div>
+  <p class="lead">이 흐름의 용어: <span class="pill sm" style="--c:var(--brown)">@Transactional</span> <span class="pill sm" style="--c:var(--brown)">매퍼</span> <span class="pill sm" style="--c:var(--brown)">DTO 검증</span></p>
+  <div data-stepper></div>
+</section>
+
+<!-- ⑱ 수준 -->
+<section class="view" id="scr-LevelSwitch" data-t="learn" data-c="studymate · 배우기 · 02 · 설명 수준">
+  <div class="row" style="margin-top:20px"><div><span class="it">흐름 02 · 단계 3 / 4</span><h1>스터디 만들기</h1></div><span class="sp"></span><span class="pill fill">설명 수준 · <b class="lvName">주니어</b></span></div>
+  <p class="lead">같은 57~61줄을 수준마다 다르게 설명해요. 아래 카드를 누르면 바뀌어요.</p>
+  <div class="code focus" data-code></div>
+  <div class="grid g3" style="margin-top:16px">
+    <button class="card" style="--c:var(--green)" data-lv="입문"><div class="h"><h3>입문</h3></div><hr><p>"주문서 두 장을 한 봉투에 넣는 것처럼, 둘 다 들어가거나 둘 다 안 들어가요."</p><span class="it">비유 하나 · 용어는 괄호로 풀어 씀</span></button>
+    <button class="card" style="--c:var(--orange)" data-lv="주니어"><div class="h"><h3>주니어</h3></div><hr><p>"create()가 두 매퍼 호출을 한 @Transactional로 묶어요."</p><span class="it">클래스·메서드 이름 · 호출 순서</span></button>
+    <button class="card" style="--c:var(--purple)" data-lv="숙련"><div class="h"><h3>숙련</h3></div><hr><p>"트랜잭션 경계를 서비스에 둬서 컨트롤러가 단순해졌지만, 긴 작업이 들어오면 락이 길어져요."</p><span class="it">설계 의도 · 대안 · 위험</span></button>
+  </div>
+  <div class="box2" style="margin-top:16px"><h3>지금 설명 (<span class="lvName">주니어</span>) <span class="src ai">□ AI 설명</span></h3><p id="lvText"></p></div>
+</section>
+
+<!-- ⑤ 서랍 -->
+<section class="view" id="scr-Drawer" data-t="learn" data-c="studymate · 배우기 · 02 · 확인 문제">
+  <div class="split" style="margin-top:20px">
+    <div class="col"><span class="it">흐름 02 · 확인 문제 2 / 3</span><h1>두 테이블 저장이 함께 성공하거나 함께 취소되게 하려면?</h1>
+      <div class="col" data-quiz="1"></div>
+      <div class="row">확신 <span class="pills" data-one><button class="pill">확실</button><button class="pill on">반반</button><button class="pill">찍음</button></span><span class="sp"></span><a class="btn" href="#scr-QuizFeedback">제출하기</a></div>
+      <p class="it">근거 줄 · StudyService.java:57 — 틀리면 "03 서비스 단계 다시 보기"로 스텝퍼 그 단계가 열려요</p></div>
+    <aside class="drawer"><div class="row"><h2>AI에게 묻기</h2><span class="sp"></span><a href="#scr-Learn" aria-label="닫기">✕</a></div>
+      <div class="pills"><span class="pill sm">배우기 방 ✕</span><span class="pill sm">흐름 02 · 단계 3</span><span class="pill sm">확인 문제 2 ✕</span></div>
+      <div class="bubble me seq" style="--i:1">B가 맞는지 모르겠어요. 왜 서비스에 붙여요?</div>
+      <div class="bubble seq" style="--i:5"><span class="pill sm fill" style="--c:var(--purple)">힌트 모드 — 정답 대신 되물어요</span><br>좋은 질문이에요. 먼저 생각해 봐요: <b>두 번의 insert가 하나의 "일"이라면</b>, 그 일을 시작하고 끝내는 메서드는 어느 층에 있나요?</div>
+      <div id="hints"></div>
+      <div class="pills"><span class="pill sm">StudyService.java:57-61</span><a class="pill sm" href="#scr-Visuals">개념 카드 · @Transactional</a></div>
+      <div class="row"><button class="btn ghosted" id="hintMore">힌트 더 (<span id="hintN">1</span> / 2)</button><button class="btn ghosted" id="hintAns">답 바로 보기</button></div>
+      <span class="it">답을 보면 복습에 넣어요 · 벌점 없음</span>
+    </aside>
+  </div>
+</section>
+
+<!-- ⑯ 피드백 -->
+<section class="view" id="scr-QuizFeedback" data-t="learn" data-c="studymate · 배우기 · 확인 문제 피드백">
+  <h1 style="margin-top:22px">틀려도 벌점 없이, 정답보다 생각을 먼저</h1>
+  <p class="lead">흐름 02 · 문제 2 / 3 — 두 테이블 저장이 함께 성공하거나 함께 취소되게 하려면? (근거 줄 StudyService.java:57)</p>
+  <div class="grid g3">
+    <div class="card seq" style="--i:0;--c:var(--red)"><div class="h"><h3>① 처음 틀렸을 때</h3></div><hr><div class="opt no"><b>A</b>컨트롤러에서 두 번 저장한다</div><div class="opt"><b>B</b>서비스 메서드에 @Transactional</div><div class="opt"><b>C</b>매퍼 XML에 COMMIT</div><p>확신했는데 달랐어요. 이런 문제가 가장 오래 기억돼요. 정답은 아직 안 보여 드려요.</p><p class="it">컨트롤러에서 두 번 부르면 첫 저장만 남을 수 있어요. 두 저장을 하나로 묶는 곳은 어느 층일까요?</p><a class="src" href="#scr-Learn">힌트: 03 서비스 단계 다시 보기 →</a></div>
+    <div class="card seq" style="--i:3;--c:var(--green)"><div class="h"><h3>② 맞혔을 때</h3></div><hr><div class="opt"><b>A</b>컨트롤러에서 두 번 저장한다</div><div class="opt ok"><b>B</b>서비스 메서드에 @Transactional ✓</div><div class="opt"><b>C</b>매퍼 XML에 COMMIT</div><p>맞았어요! 업무 단위가 서비스 메서드라서, 그 메서드에 걸면 두 INSERT가 같이 취소돼요.</p><span class="it">StudyService.java:57 · 확신 "반반"이었으면 내일 한 번 더 나와요</span><button class="btn">다음 문제 →</button></div>
+    <div class="card seq" style="--i:6;--c:var(--purple)"><div class="h"><h3>③ "정답 보기"를 눌렀을 때</h3></div><hr><div class="opt"><b>A</b>컨트롤러에서 두 번 저장한다</div><div class="opt ok"><b>B</b>서비스 메서드에 @Transactional</div><div class="opt"><b>C</b>매퍼 XML에 COMMIT</div><p>정답은 B예요. 복습에 넣어 뒀어요. 벌점은 없어요.</p><a class="src" href="#scr-Learn">03 서비스 단계에서 코드 보기 →</a><a class="btn ghosted" href="#scr-Drawer">AI에게 묻기</a></div>
+  </div>
+</section>
+
+<!-- ⑦ 도식 -->
+<section class="view" id="scr-Visuals" data-t="learn" data-c="studymate · 배우기 · 개념 카드와 도식">
+  <h1 style="margin-top:22px">분석 결과의 글을 데이터 도식으로</h1>
+  <p class="lead">AI 그림 생성 대신 분석 데이터로 그려요 → 값이 코드에서 나와 "코드에서 확인"을 붙일 수 있어요</p>
+  <div class="grid g2">
+    <div class="card" style="--c:var(--blue)"><div class="h"><h3>API 한 개</h3><span class="src">■ 코드</span></div><hr><div class="row"><span class="pill fill" style="--c:var(--blue)">POST</span>/api/studies</div><div class="row seq" style="--i:2"><div class="box2">요청<br>title "알고리즘 스터디"<br>capacity 6</div>→<div class="box2">응답 201<br>id 42</div></div><span class="it">StudyController.java:31</span></div>
+    <div class="card" style="--c:var(--orange)"><div class="h"><h3>흐름 한 줄 그림</h3><span class="src">■ 코드</span></div><hr><div class="row"><span class="pill seq" style="--i:1">화면 CreateView:48</span>→<span class="pill seq" style="--i:3">API Controller:31</span>→<span class="pill fill seq" style="--i:5;--c:var(--orange)">서비스 Service:57</span>→<span class="pill seq" style="--i:7">DB Mapper.xml:12</span></div></div>
+    <div class="card" style="--c:var(--teal)"><div class="h"><h3>구조 요약</h3><span class="src">■ 코드</span></div><hr><div data-layers></div><span class="it">막대를 누르면 지도의 그 층으로</span></div>
+    <div class="card" style="--c:var(--brown)"><div class="h"><h3>@Transactional</h3><span class="pill sm fill" style="--c:var(--brown)">개념 카드</span></div><hr><div class="grid g2"><div class="box2 seq" style="--i:3">함께 성공<br>studies ✓<br>members ✓<br>→ 둘 다 저장</div><div class="box2 seq" style="--i:8">하나라도 실패<br>studies ✓<br>members ✗<br>→ 둘 다 취소</div></div></div>
+  </div>
+  <div class="box2" style="margin-top:16px"><h3>글이 필요하면</h3><p>① 3줄 이하: 무엇 · 왜 · 파일:줄 ② 용어는 칩 → 서랍 카드 ③ 4개 넘는 목록은 표·그림 ④ 사실 / AI 설명 분리 ⑤ 수준별: 줄 해설 · 빈칸 · 열린 질문</p></div>
+</section>
+
+<!-- ⑰ 면접 첫 화면 -->
+<section class="view" id="scr-InterviewHome" data-t="talk" data-c="studymate · 말하기">
+  <div class="row" style="margin-top:22px"><div><h1>면접 준비</h1><p class="it">흐름을 설명할 수 있을수록 근거를 든 답이 쉬워져요</p></div><span class="sp"></span><span class="pill fill">studymate</span><span class="pill">spring-boot-starter</span></div>
+  <div class="grid g4" style="margin:16px 0"><div class="box2">준비된 흐름<h1><span data-count="2">2</span> / 5</h1></div><div class="box2">답한 질문<h1 data-count="4">4</h1></div><div class="box2">최근 점수<h1 data-count="72">72</h1><span class="it">지난번 64</span></div><div class="box2">면접일<h1>D-3</h1></div></div>
+  <div class="split">
+    <div><h2>흐름별 준비 상태</h2><div class="list">
+      <a href="#scr-Talk"><b>01</b><span>로그인 (JWT) <span class="pill sm" style="--c:var(--green)">✓ 설명 통과</span><br><span class="it">질문 3개 · 2개 답함</span></span><span class="pill">연습하기</span></a>
+      <a href="#scr-Talk"><b>02</b><span>스터디 만들기 <span class="pill sm" style="--c:var(--green)">✓ 설명 통과</span><br><span class="it">질문 3개 · 아직 안 답함</span></span><span class="pill">연습하기</span></a>
+      <a href="#scr-Learn"><b>03</b><span>참여 신청 <span class="pill sm" style="--c:var(--orange)">진행 중 2/4</span><br><span class="it">설명을 먼저 하면 답이 쉬워져요</span></span><span class="pill">이어 배우기</span></a>
+      <a href="#scr-Learn"><b>04</b><span>댓글 달기 <span class="pill sm">안 함</span><br><span class="it">질문 3개 · 잠기지 않았어요</span></span><span class="pill">배우기부터</span></a>
+      <a href="#scr-Learn"><b>05</b><span>내 스터디 목록 <span class="pill sm">안 함</span><br><span class="it">질문 2개</span></span><span class="pill">배우기부터</span></a>
+    </div></div>
+    <div class="col"><h2>면접 직전에</h2>
+      <div class="card" style="--c:var(--blue)"><h3>1분 프로젝트 소개</h3><span class="it">흐름 5개를 1분으로 묶어 말하기</span></div>
+      <div class="card" style="--c:var(--purple)"><h3>자소서 3방향 점검</h3><span class="it">자소서 ↔ 코드 ↔ 내 답이 같은 이야기인지</span></div>
+      <div class="card" style="--c:var(--brown)"><h3>채용 공고 대조</h3><span class="it">요구 스킬 → 내 코드 근거 → 빈칸 카드</span></div>
+      <div class="card" style="--c:var(--orange)"><h3>면접일까지 복습 길</h3><span class="it">D-3 · 오늘 3장</span></div></div>
+  </div>
+</section>
+
+<!-- ⑥ 말하기 -->
+<section class="view" id="scr-Talk" data-t="talk" data-c="studymate · 말하기 · 흐름 02">
+  <div class="row" style="margin-top:20px"><h1>말하기</h1><span class="it">내 코드를 근거로 답해요</span><span class="sp"></span><span class="pill">WAY 02 · 질문 1 / 3</span></div>
+  <div class="card" style="margin-top:12px"><span class="it">면접 질문</span><h2>스터디를 만들 때 왜 서비스 메서드에 트랜잭션을 걸었나요?</h2></div>
+  <div class="split" style="margin-top:16px">
+    <div class="col">
+      <div class="box2"><span class="it">내 답 · 음성 1:12 → 받아쓴 글 (원본은 저장하지 않아요)</span><p style="font-size:17px;line-height:2.3">"<u class="m" style="--c:var(--green);--d:.3s">서비스에서 스터디와 방장을 함께 저장해서</u> ① 하나라도 실패하면 둘 다 취소되게 했어요. 그리고 <u class="m" style="--c:var(--brown);--d:1s">Redis로 스터디 목록을 캐싱해서</u> ② 빠르게 보여 줬고, <u class="m" style="--c:var(--red);--d:1.7s">컨트롤러에서 정원을 검사해요</u> ③."</p></div>
+      <div class="card seq" style="--i:5;--c:var(--green)"><div class="h"><h3>① 스터디와 방장을 함께 저장</h3><span class="pill sm fill" style="--c:var(--green)">✓ 근거 있음</span></div><span class="it">StudyService.java:57</span></div>
+      <div class="card seq" style="--i:12;--c:var(--brown)"><div class="h"><h3>② Redis로 목록 캐싱</h3><span class="pill sm fill" style="--c:var(--brown)">? 코드에서 못 찾음</span></div><span class="it">캐시 설정이 없어요</span></div>
+      <div class="card seq" style="--i:19;--c:var(--red)"><div class="h"><h3>③ 컨트롤러에서 정원 검사</h3><span class="pill sm fill" style="--c:var(--red)">≠ 코드와 다름</span></div><span class="it">JoinService.java:34</span></div>
+      <div class="box2" style="border-color:var(--orange)"><h3>꼬리 질문 <span class="it">:60</span></h3><p>addMember가 실패하면 이미 저장된 studies 행은 어떻게 되나요?</p><button class="btn">바로 답하기</button></div>
+    </div>
+    <div class="col">
+      <div class="box2"><h1><span data-count="72">72</span>점</h1><span class="it">지난번 64점 → +8</span>
+        <p>근거 일치 2.5 / 5 <span class="it">코드가 판정</span></p><div class="bar"><i style="width:50%"></i></div>
+        <p>왜 (설계 이유) 4 / 5</p><div class="bar"><i style="width:80%"></i></div>
+        <p>트레이드오프 3 / 5</p><div class="bar"><i style="width:60%"></i></div>
+        <p>전달력 4 / 5</p><div class="bar"><i style="width:80%"></i></div></div>
+      <div class="box2" style="background:var(--ink);color:#fff"><h3>다음 답에서 하나만</h3><p>② Redis 캐싱은 코드에 없어요. 빼거나 "하고 싶었던 개선"으로 말해 보세요.</p></div>
+      <details class="box2"><summary>말하기 지표 3개 보기 (브라우저에서 잼)</summary><p>말 빠르기 분당 320자 · 군말 4번 · 가장 긴 침묵 6초</p></details>
+      <div class="row"><a class="btn ghosted" href="#scr-Learn">이 흐름 다시 배우기</a><button class="btn ghosted">복습에 넣기</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑧ 가입 직후 -->
+<section class="view" id="scr-Welcome" data-bare data-c="처음 오셨나요">
+  <div style="max-width:720px;margin:0 auto;padding-top:40px" class="col">
+    <div class="row"><b>왜이코드</b><span class="sp"></span><a class="src" href="#scr-Dashboard">건너뛰기</a></div>
+    <div class="box2 seq" style="--i:0"><span class="it">✓ 1 / 3</span><h2>어떤 일을 하고 싶어요?</h2><div class="pills" data-one style="margin-top:8px"><button class="pill on">백엔드</button><button class="pill">프론트엔드</button><button class="pill">풀스택</button><button class="pill">아직 몰라요</button></div></div>
+    <div class="box2 seq" style="--i:3"><span class="it">✓ 2 / 3</span><h2>내 프로젝트가 있나요?</h2><div class="pills" data-one style="margin-top:8px"><button class="pill on">있어요 → 분석 시작</button><button class="pill">아직 → 샘플 흐름</button></div></div>
+    <div class="box2 seq" style="--i:6"><span class="it">●●◉ 3 / 3</span><h1>이 코드가 하는 일을 설명할 수 있어요?</h1><div class="code" style="margin:12px 0"><div><i>1</i>@Transactional</div><div><i>2</i>public Long create(StudyCreateRequest req) {</div><div><i>3</i>  studyMapper.insert(Study.of(req)); }</div></div>
+      <div class="grid g3" data-one><button class="opt">처음 봐요<br>→ 입문</button><button class="opt sel">대충 알아요<br>→ 주니어</button><button class="opt">설명할 수 있어요<br>→ 숙련</button></div></div>
+    <div class="row"><button class="btn ghosted">이전</button><span class="it">나중에 설정에서 바꿀 수 있어요</span><span class="sp"></span><a class="btn" href="#scr-Wait">시작하기 →</a></div>
+  </div>
+</section>
+
+<!-- ⑨ 대시보드 -->
+<section class="view" id="scr-Dashboard" data-t="" data-c="대시보드">
+  <div class="row" style="margin-top:22px"><h1>설명할 수 있는 흐름 <span data-count="2">2</span> / 5</h1><span class="sp"></span><a class="btn ghosted spot" id="newBtn" href="#scr-Wait">+ 새 분석
+    <span class="coach" id="coach"><b>여기서 분석을 시작해요</b> (1 / 4)<br>GitHub 주소만 넣으면 흐름 3~5개를 찾아 드려요<br><u>바로 해 보기</u> · <span data-coach>다음</span> · <span data-coach>그만 보기</span></span></a></div>
+  <div class="card" style="--c:var(--orange);margin-top:14px"><span class="it">다음 한 걸음</span><div class="row"><h2>02 스터디 만들기 · 확인 문제 2/3</h2><span class="sp"></span><a class="btn" href="#scr-Drawer">이어 하기 →</a></div></div>
+  <div class="grid g4" style="margin-top:16px"><div class="box2">퀴즈 정답률<h1><span data-count="78">78</span>%</h1><span class="it">14일</span></div><div class="box2">복습 유지율<h1><span data-count="64">64</span>%</h1><span class="it">14일</span></div><div class="box2">연속<h1><span data-count="6">6</span>일</h1><span class="it">이번 달 쉼 2번 남음</span></div><div class="box2">오늘의 길 · 복습 3장<p class="it">어제 틀린 "JWT 필터 순서"부터</p><a class="btn" href="#scr-QuizFeedback">복습 시작 →</a></div></div>
+  <div class="box2" style="margin-top:16px"><div class="row"><h2>첫 여정 5칸</h2><span class="sp"></span><span class="it">3 / 5 · 다 채우면 접혀요</span></div><div class="pills" style="margin-top:10px"><span class="pill fill seq" style="--i:1;--c:var(--green)">✓ 분석 시작</span>—<span class="pill fill seq" style="--i:2;--c:var(--green)">✓ 지도 보기</span>—<span class="pill fill seq" style="--i:3;--c:var(--green)">✓ 첫 흐름 읽기</span>—<span class="pill seq" style="--i:4;--c:var(--orange)">4 첫 설명 통과</span>—<span class="pill seq" style="--i:5">5 오늘의 길 복습</span></div></div>
+  <p style="margin-top:14px">그다음 추천: studymate · 03 참여 신청 · 아직 안 함 (잠기지 않았어요) <a class="src" href="#scr-LearnPath">흐름 길에서 보기 →</a></p>
+</section>
+
+<!-- ⑩ 팀 -->
+<section class="view" id="scr-Team" data-t="" data-c="팀 · 스터디메이트 · studymate">
+  <div class="row" style="margin-top:22px"><div><h1>서로의 길을 설명할 수 있을 때까지</h1><p class="it">이름 없이 모듈별로 봐요 · 순위는 없어요</p></div><span class="sp"></span><label class="pill"><input type="checkbox"> 내 상태 자세히 공유</label></div>
+  <div class="split" style="margin-top:16px">
+    <div class="col"><div class="box2"><h2>모듈 × 영역 이해 지도</h2><p class="it">칸 = 설명할 수 있는 사람 / 팀원 4 · 진할수록 많아요</p><table class="tbl" id="heat"></table></div>
+      <div class="box2"><h2>만든 사람 × 설명할 수 있는 사람</h2>
+        <div class="card" style="--c:var(--red);margin-top:10px"><div class="h"><h3>참여 신청</h3><span class="pill sm fill" style="--c:var(--red)">만든 사람만 아는 모듈</span></div><span class="it">만든 사람 1 · 설명 가능 1 · 발표 버스 팩터 1</span><div class="row"><button class="pill">이 흐름 단원 배정</button><button class="pill">만든 사람에게 질문</button></div></div>
+        <div class="card" style="--c:var(--green);margin-top:10px"><div class="h"><h3>로그인 (JWT)</h3></div><span class="it">만든 사람 1 · 설명 가능 2</span><div class="row"><button class="pill">이 흐름 단원 배정</button></div></div>
+        <p class="it" style="margin-top:8px">"누가 만들었나"는 GitHub 커밋 작성자로 초안을 채우고 팀이 확인해요</p></div></div>
+    <div class="box2"><div class="row"><h2>내 레이더</h2><span class="sp"></span><span class="pill sm">나에게만 보여요</span></div><svg id="radar" viewBox="0 0 300 280" width="100%"></svg><p class="it">■ 나 · ┄ 내 역할(BE) 요구선 · 다른 사람과 겹쳐 그리지 않아요</p></div>
+  </div>
+</section>
+
+<!-- ⑪ 375 한눈에 -->
+<section class="view" id="scr-MobileOverview" data-bare data-c="375 한눈에">
+  <div class="phone">
+    <b>왜이코드</b>
+    <nav class="tabs"><span class="ct" data-on>한눈에</span><a class="ct" href="#scr-Map">지도</a><a class="ct" href="#scr-MobileLearn">배우기</a><a class="ct" href="#scr-Talk">말하기</a></nav>
+    <div class="search">⌕ <span class="typed"></span></div>
+    <p style="margin-top:12px">설명할 수 있는 흐름 1 / 5</p><h1>studymate</h1>
+    <p>스터디 모임을 만들고 참여 신청을 관리하는 웹 서비스 <span class="src ai">□ AI</span></p>
+    <p class="it">Spring · Vue · MyBatis · MySQL<br>화면 8 · API 24 · 서비스 5 · 테이블 7 <span class="src">■ 코드</span></p>
+    <div class="row"><h3>대표 흐름 5</h3><span class="sp"></span><a class="src" href="#scr-Map">전체 지도</a></div>
+    <div class="list"><a href="#scr-MobileLearn"><b>01</b>로그인 (JWT)<span>✓</span></a><a href="#scr-MobileLearn"><b>02</b>스터디 만들기<span>2/4</span></a><a href="#scr-MobileLearn"><b>03</b>참여 신청<span class="it">안 함</span></a><a href="#scr-MobileLearn"><b>04</b>댓글 달기<span class="it">안 함</span></a><a href="#scr-MobileLearn"><b>05</b>내 스터디 목록<span class="it">안 함</span></a></div>
+    <a class="btn" style="width:100%;margin-top:14px" href="#scr-MobileLearn">다음 추천 흐름 시작 →</a>
+  </div>
+</section>
+
+<!-- ⑫ 375 배우기 -->
+<section class="view" id="scr-MobileLearn" data-bare data-c="375 배우기">
+  <div class="phone">
+    <b>왜이코드</b>
+    <nav class="tabs"><a class="ct" href="#scr-MobileOverview">한눈에</a><a class="ct" href="#scr-Map">지도</a><span class="ct" data-on>배우기</span><a class="ct" href="#scr-Talk">말하기</a></nav>
+    <p class="it" style="margin-top:10px">흐름 02 · 따라 읽기</p><h1>스터디 만들기</h1>
+    <div data-stepper="m"></div>
+    <div class="pills" style="margin-top:10px"><span class="pill sm">@Transactional</span><span class="pill sm">매퍼</span></div>
+  </div>
+</section>
+
+<!-- ⑬ 길잡이 -->
+<section class="view" id="scr-buddy" data-t="" data-c="도트 길잡이">
+  <h1 style="margin-top:22px">도트 길잡이</h1>
+  <p class="lead">점과 선의 지도 위에서 길잡이가 지금 할 일을 가리켜요. 모양은 이미 구현한 <code>components/brand/WayBuddy.vue</code>를 쓰고, 여기서는 시안 2 위에 놓이는 자리만 봐요.</p>
+  <div class="grid g3">
+    <div class="box2" style="text-align:center"><svg class="buddy walk" width="96" height="96" viewBox="0 0 12 12" data-buddy="0"></svg><h3>걷기</h3><p class="it">분석 대기 — 지도가 자라는 동안</p></div>
+    <div class="box2" style="text-align:center"><svg class="buddy" width="96" height="96" viewBox="0 0 12 12" data-buddy="1"></svg><h3>가리키기</h3><p class="it">다음 한 걸음 · 말풍선 도움말</p></div>
+    <div class="box2" style="text-align:center"><svg class="buddy walk" width="96" height="96" viewBox="0 0 12 12" data-buddy="2"></svg><h3>기뻐하기</h3><p class="it">설명 통과 · 첫 여정 완료</p></div>
+  </div>
+</section>
+</main>
+
+<div class="index">
+  <span>시안 2</span>
+  <div class="list18" id="list18"></div>
+  <button id="replay">▶ 움직임 다시</button>
+  <button id="still">동작 줄이기</button>
+</div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const el=(n,a={},t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
+let still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const SCREENS=[['Main','① 한눈에'],['Wait','② 대기'],['Map','③ 지도·검색'],['Learn','④ 따라가기'],['Drawer','⑤ 묻기'],['Talk','⑥ 말하기'],['Visuals','⑦ 도식'],['Welcome','⑧ 가입'],['Dashboard','⑨ 대시보드'],['Team','⑩ 팀'],['MobileOverview','⑪ 375 한눈에'],['MobileLearn','⑫ 375 배우기'],['buddy','⑬ 길잡이'],['MapSeq','⑭ 순서'],['LearnPath','⑮ 흐름 길'],['QuizFeedback','⑯ 피드백'],['InterviewHome','⑰ 면접 준비'],['LevelSwitch','⑱ 수준']];
+
+/* ---------- 손그림 동그라미 ---------- */
+function circle(node){
+  $$('.ct > svg',node.parentElement).forEach(s=>s.remove());
+  const s=el('svg',{viewBox:'0 0 100 40',preserveAspectRatio:'none'});
+  const p=el('path',{d:'M8 26C0 10 24 2 52 2S101 9 99 20 78 39 46 38 4 32 6 18C8 12 16 8 24 6',pathLength:'100'});
+  s.append(p);node.append(s);
+  if(!still)p.animate([{strokeDasharray:100,strokeDashoffset:100},{strokeDasharray:100,strokeDashoffset:0}],{duration:550,easing:'ease-out'});
+}
+
+/* ---------- 써졌다 지워지는 검색창 ---------- */
+const Q=['스터디는 어떻게 만들어지나요?','@Transactional','StudyService.create()','참여 신청','JWT 필터는 언제 돌아요?','정원은 어디서 검사해요?'];
+const q=$('#q'),ghost=$('#ghost');
+(function type(i=0,n=0,dir=1){
+  const full=Q[i];
+  const text=still?Q[0]:full.slice(0,n);
+  const idle=!q.value && document.activeElement!==q;
+  ghost.textContent=idle?text:''; ghost.style.display=idle?'':'none';
+  $$('.typed').forEach(t=>t.textContent=text+(still?'':'▏'));
+  let wait=dir>0?85:40; n+=dir;
+  if(n>full.length){dir=-1;n=full.length;wait=1700}
+  if(n<0){dir=1;n=0;i=(i+1)%Q.length;wait=350}
+  setTimeout(()=>type(i,n,dir),wait);
+})();
+q.addEventListener('focus',()=>ghost.style.display='none');
+$('#searchForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const term=q.value.trim()||ghost.textContent.trim()||Q[0];
+  q.value=Q.find(x=>x.startsWith(term))||term; ghost.style.display='none'; q.blur();
+  mapMode='search'; query=q.value;
+  if(location.hash==='#scr-Map')renderMap(); else location.hash='#scr-Map';
+});
+
+/* ---------- 그래프 데이터 (studymate) ---------- */
+const C={call:['부른다','#2c6db0'],save:['저장한다','#b0263f'],concept:['개념','#8a610f'],ask:['면접 질문','#5b44a6'],note:['내 기록','#2e7a48']};
+const FLOWS={auth:['LoginView','POST /auth/login','AuthController','AuthService','JwtAuthFilter','JwtProvider','UserMapper','users'],
+ study:['StudyCreateView','POST /studies','StudyController','StudyService','StudyMapper','studies','members','StudyCreateRequest'],
+ join:['StudyDetailView','POST /studies/{id}/join','JoinController','JoinService','MemberMapper','members','JoinRequest'],
+ comment:['CommentBox','POST /comments','CommentController','CommentService','CommentMapper','comments'],
+ list:['StudyListView','GET /me/studies','MeController','MyStudyService','StudyMapper','studies','PageRequest'],
+ attend:['AttendView','POST /attendance','AttendController','AttendService','AttendMapper','attendance'],
+ etc:['App.vue','router/index.js','stores/auth.js','api/client.js','SecurityConfig','CorsConfig','GlobalExceptionHandler','ErrorCode','application.yml','schema.sql','NotificationService','NotificationMapper','notifications','FileUploader','ProfileView','UserController','UserService','StudySearchDto','Study.java','Role.java','Member.java','Comment.java','User.java','PageResponse']};
+const EDGES=[];const E=(a,b,k)=>EDGES.push({a,b,k});
+for(const [f,ns] of Object.entries(FLOWS)){if(f==='etc')continue;for(let i=1;i<ns.length;i++){const b=ns[i];if(/^[a-z]+$/.test(b)){const m=ns.slice(0,i).reverse().find(x=>/Mapper/.test(x));E(m||ns[i-1],b,'save')}else if(!/Request$/.test(b)){E(ns.slice(0,i).reverse().find(x=>!/^[a-z]+$/.test(x)&&!/Request$/.test(x)),b,'call')}else E(ns[2],b,'call')}}
+[['@Transactional','StudyService'],['@Transactional','JoinService'],['JWT','JwtAuthFilter'],['JWT','JwtProvider'],['BCrypt','AuthService'],['DTO 검증','StudyCreateRequest'],['DTO 검증','JoinRequest'],['동시성','JoinService'],['매퍼 XML','StudyMapper'],['매퍼 XML','CommentMapper'],['페이지네이션','MyStudyService'],['CORS','CorsConfig'],['예외 처리','GlobalExceptionHandler'],['Pinia 스토어','stores/auth.js'],['라우터 가드','router/index.js'],['외래 키','comments'],['DI','StudyController']].forEach(([a,b])=>E(a,b,'concept'));
+[['Q. 왜 서비스에 트랜잭션?','StudyService'],['Q. 필터 순서는?','JwtAuthFilter'],['Q. 정원 초과는 어떻게?','JoinService'],['Q. 댓글 삭제 권한은?','CommentService']].forEach(([a,b])=>E(a,b,'ask'));
+[['메모: 두 저장은 한 묶음','StudyService'],['오답: JWT 필터 순서','JwtAuthFilter'],['설명 통과: 로그인','AuthService']].forEach(([a,b])=>E(a,b,'note'));
+[['App.vue','router/index.js'],['router/index.js','LoginView'],['router/index.js','StudyCreateView'],['router/index.js','StudyDetailView'],['router/index.js','StudyListView'],['router/index.js','ProfileView'],['api/client.js','stores/auth.js'],['LoginView','api/client.js'],['StudyCreateView','api/client.js'],['SecurityConfig','JwtAuthFilter'],['SecurityConfig','CorsConfig'],['GlobalExceptionHandler','ErrorCode'],['JoinService','NotificationService'],['CommentService','NotificationService'],['NotificationService','NotificationMapper'],['NotificationMapper','notifications'],['ProfileView','UserController'],['UserController','UserService'],['UserService','UserMapper'],['UserService','FileUploader'],['StudyService','Study.java'],['StudyService','Role.java'],['JoinService','Member.java'],['CommentService','Comment.java'],['UserService','User.java'],['MyStudyService','PageResponse'],['StudyListView','StudySearchDto'],['application.yml','SecurityConfig'],['schema.sql','studies']].forEach(([a,b])=>E(a,b,'call'));
+const NAMES=[...new Set(EDGES.flatMap(e=>[e.a,e.b]).concat(FLOWS.etc))];
+const INFO={StudyService:['service/StudyService.java:57-61','스터디를 저장하고 만든 사람을 방장으로 넣어요','Learn'],JoinService:['service/JoinService.java:34','정원을 검사하고 참여 신청을 저장해요','Learn'],JwtAuthFilter:['security/JwtAuthFilter.java:22','요청마다 토큰을 확인해요','Learn'],'@Transactional':['개념 카드','여러 저장을 한 묶음으로','Visuals']};
+
+/* 고정 씨앗 힘 배치 */
+function layout(names,edges,w,h){
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  const P={};names.forEach((n,i)=>{const a=i*2.399,r=Math.sqrt(i+1)*34;P[n]={x:w/2+Math.cos(a)*r+rnd(),y:h/2+Math.sin(a)*r*.7+rnd()}});
+  for(let it=0;it<260;it++){const t=1-it/260;
+    for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){const a=P[names[i]],b=P[names[j]];let dx=b.x-a.x||.1,dy=(b.y-a.y||.1)*2.6;const d=Math.hypot(dx,dy);if(d<150){const f=(150-d)/d*.09;a.x-=dx*f;b.x+=dx*f;a.y-=dy*f/2.6;b.y+=dy*f/2.6}}
+    edges.forEach(e=>{const a=P[e.a],b=P[e.b];if(!a||!b)return;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,f=(d-95)/d*.02*t;a.x+=dx*f;a.y+=dy*f;b.x-=dx*f;b.y-=dy*f});
+    names.forEach(n=>{const p=P[n];p.x+=(w/2-p.x)*.004;p.y+=(h/2-p.y)*.008});}
+  /* 끝손질: 이름표 상자가 겹치지 않게 밀고 화면 안에 둔다 */
+  const W=n=>[...n].reduce((s,c)=>s+(c>'\u3000'?11:6.7),14);
+  const clamp=()=>names.forEach(n=>{const p=P[n];p.x=Math.min(w-W(n)/2-10,Math.max(W(n)/2+10,p.x));p.y=Math.min(h-42,Math.max(58,p.y))});
+  for(let it=0;it<400;it++){
+    for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){const a=P[names[i]],b=P[names[j]];const ox=(W(names[i])+W(names[j]))/2-Math.abs(a.x-b.x),oy=31-Math.abs(a.y-b.y);
+      if(ox>0&&oy>0){if(oy<ox/2.5){const d=(a.y<b.y?-1:1)*oy*.3;a.y+=d;b.y-=d}else{const d=(a.x<b.x?-1:1)*ox*.3;a.x+=d;b.x-=d}}}
+    clamp();}
+  return P;
+}
+const POS=layout(NAMES,EDGES,1300,600);
+
+/* ---------- 캔버스 공통 (끌기·확대) ---------- */
+function makeCanvas(box,w=1300,h=600){
+  box.innerHTML='';
+  const svg=el('svg',{viewBox:`0 0 ${w} ${h}`}),g=el('g');svg.append(g);box.append(svg);
+  let k=1,x=0,y=0,drag=null;const apply=()=>g.setAttribute('transform',`translate(${x} ${y}) scale(${k})`);
+  const zoom=f=>{const n=Math.min(3,Math.max(.5,k*f));x=w/2-(w/2-x)*n/k;y=h/2-(h/2-y)*n/k;k=n;apply()};
+  const z=document.createElement('div');z.className='zoom';
+  z.innerHTML='<div class="seg"><button aria-label="축소">−</button><button aria-label="확대">+</button></div><button class="r" aria-label="처음 위치">↺</button>';
+  const [m,p,r]=$$('button',z);m.onclick=()=>zoom(1/1.25);p.onclick=()=>zoom(1.25);r.onclick=()=>{k=1;x=y=0;apply()};box.append(z);
+  svg.onpointerdown=e=>{drag={sx:e.clientX,sy:e.clientY,x,y,moved:false}};
+  svg.onpointermove=e=>{if(!drag)return;const sc=w/svg.clientWidth,dx=(e.clientX-drag.sx)*sc,dy=(e.clientY-drag.sy)*sc;if(Math.abs(dx)+Math.abs(dy)>4){drag.moved=true;x=drag.x+dx;y=drag.y+dy;apply()}};
+  svg.onpointerup=svg.onpointerleave=()=>{setTimeout(()=>drag=null)};
+  return {svg,g,moved:()=>drag&&drag.moved};
+}
+const short=(s,n=18)=>s.length>n?s.slice(0,n-1)+'…':s;
+function pillTag(g,x,y,text,color){
+  const t=el('g',{class:'tag'}),lab=el('text',{x,y,'text-anchor':'middle'},text);
+  t.append(lab);g.append(t);const w=lab.getComputedTextLength()+14;
+  t.insertBefore(el('rect',{x:x-w/2,y:y-13,width:w,height:18,fill:color,rx:4}),lab);return t;
+}
+
+/* ---------- 지도 ---------- */
+let mapMode='cluster',query='',focusNode=null,kindOn=null;
+const MAPBOX=$('[data-graph="map"]');
+function renderKinds(counts,total){
+  const k=$('#kinds');k.innerHTML='';
+  const all=document.createElement('button');all.className='pill'+(!kindOn?' on':'');all.textContent='전체';all.onclick=()=>{kindOn=null;renderMap()};k.append(all);
+  for(const [key,[name,col]] of Object.entries(C)){const b=document.createElement('button');b.className='pill'+(kindOn===key||(!kindOn)?' on':'');b.style.setProperty('--c',col);b.textContent=`${name} ${counts[key]||0}`;b.onclick=()=>{kindOn=key;renderMap()};k.append(b)}
+  $('#conn').textContent=`연결 ${total}`;
+}
+function count(es){const c={};es.forEach(e=>c[e.k]=(c[e.k]||0)+1);return c}
+function renderMap(){
+  $$('#mapSub button').forEach(b=>{if(b.dataset.m===mapMode)circle(b)});
+  $('#mapSub a > svg')?.remove();
+  if(mapMode==='search')return renderMind(query||Q[0]);
+  if(mapMode==='tree')return renderTree(focusNode||'StudyService');
+  $('#mapLead').textContent='이어진 파일·개념·질문이 한 덩어리로 모여요. 점을 누르면 그 연결만 색으로 펼쳐져요.';
+  const {svg,g}=cv=makeCanvas(MAPBOX);
+  const mine=focusNode?EDGES.filter(e=>e.a===focusNode||e.b===focusNode):[];
+  const shown=focusNode?mine:EDGES;
+  renderKinds(count(shown),shown.length);
+  const lit=new Map();
+  if(focusNode){g.classList.add('dim');mine.filter(e=>!kindOn||e.k===kindOn).forEach(e=>lit.set(e.a===focusNode?e.b:e.a,e.k))}
+  EDGES.forEach(e=>{const a=POS[e.a],b=POS[e.b];const on=focusNode?(e.a===focusNode&&lit.get(e.b)===e.k)||(e.b===focusNode&&lit.get(e.a)===e.k):kindOn===e.k;
+    const l=el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,class:'ed'+(on?' lit':'')+(on&&(e.k==='ask'||e.k==='note')?' dash':'')});
+    if(on){l.style.stroke=C[e.k][1];l.style.setProperty('--len',Math.hypot(a.x-b.x,a.y-b.y))}g.append(l)});
+  if(!focusNode&&kindOn)g.classList.add('dim');
+  const deg={};EDGES.forEach(e=>{deg[e.a]=(deg[e.a]||0)+1;deg[e.b]=(deg[e.b]||0)+1});
+  const hot=new Set(!focusNode&&kindOn?EDGES.filter(e=>e.k===kindOn).flatMap(e=>[e.a,e.b]):[]);
+  NAMES.forEach(n=>{const p=POS[n],on=n===focusNode||lit.has(n)||hot.has(n);
+    const nd=el('g',{class:'nd'+(on?' lit':'')+(focusNode&&on?' tagged':'')});nd.append(el('circle',{cx:p.x,cy:p.y,r:3+Math.min(deg[n]||1,9)}),el('text',{x:p.x,y:p.y-8-Math.min(deg[n]||1,9),'text-anchor':'middle'},n));
+    nd.onclick=()=>{if(cv.moved())return;focusNode=n===focusNode?null:n;kindOn=null;renderMap()};
+    g.append(nd)});
+  if(focusNode){
+    lit.forEach((k,n)=>{const p=POS[n];g.append(el('circle',{cx:p.x,cy:p.y,r:7,fill:C[k][1]}));pillTag(g,p.x,p.y+23,n,C[k][1]).onclick=()=>{focusNode=n;renderMap()}});
+    const p=POS[focusNode];g.append(el('circle',{cx:p.x,cy:p.y,r:15,fill:'#fff',stroke:'#111','stroke-width':2.5}),el('circle',{cx:p.x,cy:p.y,r:4,fill:'#111'}));pillTag(g,p.x,p.y+34,focusNode,'#111');
+    const v=document.createElement('div');v.className='viewing';v.textContent='보는 중: '+focusNode;MAPBOX.append(v);
+    detail(focusNode,mine.length,lit);
+  }
+  const f=document.createElement('div');f.className='foot it';f.textContent=`studymate의 파일·개념·질문 ${NAMES.length}개 · 끌어서 옮기고 −/+로 확대해요`;if(!focusNode)MAPBOX.append(f);
+}
+let cv;
+function detail(n,total,lit){
+  const [where,what,to]=INFO[n]||['studymate','이 항목과 이어진 코드와 개념을 볼 수 있어요','Learn'];
+  const d=document.createElement('div');d.className='card detail';d.style.setProperty('--c','var(--green)');
+  d.innerHTML=`<div class="h"><h3></h3><span class="src">■ 코드</span></div><hr><span class="it"></span><p></p><span>이어진 것 ${total}개</span><div class="pills"></div><a class="btn" href="#scr-${to}">이 부분 공부하기</a><a class="src" href="#scr-Drawer">AI에게 묻기</a>`;
+  $('h3',d).textContent=n;$('.it',d).textContent=where;$('p',d).textContent=what;
+  [...lit.keys()].slice(0,3).forEach(x=>{const b=document.createElement('button');b.className='pill sm';b.textContent=x;b.onclick=()=>{focusNode=x;renderMap()};$('.pills',d).append(b)});
+  MAPBOX.append(d);
+}
+function renderTree(root){
+  $('#mapLead').textContent='왼쪽은 이 코드를 부르는 쪽(뿌리), 오른쪽은 이 코드가 부르는 쪽(열매)이에요. 점을 누르면 그곳이 가운데가 돼요.';
+  const {g}=cv=makeCanvas(MAPBOX);const es=EDGES.filter(e=>(e.a===root||e.b===root)&&(!kindOn||e.k===kindOn));
+  renderKinds(count(EDGES.filter(e=>e.a===root||e.b===root)),es.length);
+  const up=es.filter(e=>e.b===root&&e.k==='call'),down=es.filter(e=>!up.includes(e));
+  g.append(el('line',{x1:650,y1:0,x2:650,y2:600,stroke:'#ddd'}),el('text',{x:630,y:575,'text-anchor':'end'},'← 뿌리 (부르는 쪽)'),el('text',{x:670,y:575},'열매 (이어지는 것) →'));
+  const side=(list,x,left)=>list.forEach((e,i)=>{const n=left?e.a:(e.a===root?e.b:e.a),y=300+(i-(list.length-1)/2)*Math.min(62,440/Math.max(list.length,1)),px=x+(i%2?(left?-60:60):0);
+    const len=Math.hypot(px-650,y-300),l=el('line',{x1:650,y1:300,x2:px,y2:y,class:'ed lit'+(e.k==='ask'||e.k==='note'?' dash':'')});l.style.stroke=C[e.k][1];l.style.setProperty('--len',len);g.append(l);
+    g.append(el('circle',{cx:px,cy:y,r:7,fill:C[e.k][1]}));pillTag(g,px,y+22,n,C[e.k][1]).onclick=()=>{focusNode=n;renderMap()};
+    EDGES.filter(f=>(f.a===n||f.b===n)&&f.a!==root&&f.b!==root).slice(0,2).forEach((f,j)=>{const m=f.a===n?f.b:f.a,fx=px+(left?-190:190),fy=y-12+j*26;g.insertBefore(el('line',{x1:px,y1:y,x2:fx,y2:fy,class:'ed'}),g.firstChild);const nd=el('g',{class:'nd'});nd.append(el('circle',{cx:fx,cy:fy,r:4}),el('text',{x:fx+(left?-8:8),y:fy+4,'text-anchor':left?'end':'start'},m));nd.onclick=()=>{focusNode=m;renderMap()};g.append(nd)});});
+  side(up,400,true);side(down,900,false);
+  g.append(el('circle',{cx:650,cy:300,r:17,fill:'#fff',stroke:'#111','stroke-width':2.5}),el('circle',{cx:650,cy:300,r:5,fill:'#111'}));pillTag(g,650,338,root,'#111');
+  const v=document.createElement('div');v.className='viewing';v.textContent='보는 중: '+root;MAPBOX.append(v);
+}
+
+/* ---------- 검색 → 마인드맵 ---------- */
+const MIND={
+ '트랜잭션':{keys:['transactional','트랜잭션','스터디는','만들어','studyservice','create'],title:'스터디 만들기',b:{
+   call:[['StudyCreateView :48','Learn'],['StudyController :31','MapSeq'],['StudyService.create() :57','Learn']],
+   save:[['studies 테이블','MapSeq'],['members 테이블 (방장)','MapSeq']],
+   concept:[['@Transactional','Visuals'],['DTO 검증','Visuals'],['매퍼 XML','Visuals']],
+   ask:[['왜 서비스에 트랜잭션?','Talk'],['addMember가 실패하면?','Talk']],
+   note:[['메모: 두 저장은 한 묶음','Learn'],['확인 문제 2/3 · 반반','QuizFeedback']]}},
+ '참여':{keys:['참여','join','정원'],title:'참여 신청',b:{
+   call:[['StudyDetailView','Learn'],['JoinController','Learn'],['JoinService :34 정원 검사','Learn']],
+   save:[['members 테이블','MapSeq']],
+   concept:[['@Transactional','Visuals'],['동시성','Visuals']],
+   ask:[['정원 초과는 어떻게?','Talk']],
+   note:[['답에서 "컨트롤러에서 검사" → 코드와 다름','Talk']]}},
+ '로그인':{keys:['jwt','로그인','login','필터','auth'],title:'로그인 (JWT)',b:{
+   call:[['LoginView','Learn'],['AuthController','Learn'],['JwtAuthFilter :22','Learn']],
+   save:[['users 테이블','Map']],
+   concept:[['JWT','Visuals'],['BCrypt','Visuals']],
+   ask:[['필터 순서는?','Talk']],
+   note:[['오답: JWT 필터 순서','QuizFeedback'],['설명 통과 ✓','Dashboard']]}}
+};
+function renderMind(term){
+  const t=term.toLowerCase();
+  const hit=Object.values(MIND).find(m=>m.keys.some(k=>t.includes(k)));
+  let data=hit;
+  if(!data){const found=NAMES.filter(n=>n.toLowerCase().includes(t));const b={};
+    found.slice(0,4).forEach(n=>EDGES.filter(e=>e.a===n||e.b===n).forEach(e=>{const o=e.a===n?e.b:e.a;(b[e.k]=b[e.k]||[]);if(b[e.k].length<3&&!b[e.k].some(x=>x[0]===o))b[e.k].push([o,'Map'])}));
+    data={title:found[0]||term,b:found.length?b:{}};}
+  const keys=Object.keys(data.b).filter(k=>!kindOn||k===kindOn);
+  const counts={};Object.entries(data.b).forEach(([k,v])=>counts[k]=v.length);
+  const total=Object.values(counts).reduce((a,b)=>a+b,0);
+  renderKinds(counts,total);
+  $('#mapLead').textContent=total?`"${term}" — 코드·저장·개념·질문·내 기록을 갈래로 펼쳤어요. 잎을 누르면 그 화면으로 가요.`:`"${term}"에 맞는 것이 studymate에 없어요. @Transactional, 참여 신청, JWT 를 넣어 보세요.`;
+  const {g}=cv=makeCanvas(MAPBOX);g.classList.add('mm');
+  const cx=650,cy=300;
+  const left=[],right=[];let lh=0,rh=0;
+  keys.slice().sort((a,b)=>data.b[b].length-data.b[a].length).forEach(k=>{const n=data.b[k].length+1;if(rh<=lh){right.push(k);rh+=n}else{left.push(k);lh+=n}});
+  let order=0;
+  const curve=(x1,y1,x2,y2,col,d,wd)=>{const mx=(x1+x2)/2,p=el('path',{d:`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`,stroke:col});g.append(p);p.style.setProperty('--len',p.getTotalLength());p.style.setProperty('--d',d+'s');if(wd)p.style.strokeWidth=wd};
+  const node=(x,y,text,col,d,fill,anchor,go)=>{const n=el('g',{class:'n'});n.style.setProperty('--d',d+'s');const tx=el('text',{x,y:y+4,'font-size':fill?14:12.5,fill:fill?'#fff':'#111'},text);n.append(tx);g.append(n);const w=tx.getComputedTextLength()+24,rx=anchor==='l'?x:anchor==='r'?x-w:x-w/2;tx.setAttribute('x',rx+12);n.insertBefore(el('rect',{x:rx,y:y-14,width:w,height:28,rx:14,fill:fill?col:'#f5f5f5',stroke:col,'stroke-width':2}),tx);if(go)n.onclick=()=>{location.hash='#scr-'+go};return {w,rx}};
+  const side=(list,dir)=>{const rows=list.reduce((s,k)=>s+data.b[k].length+.6,0),step=Math.min(42,500/Math.max(rows,1));let y=cy-(rows-.6)*step/2+step/2;
+    list.forEach(k=>{const items=data.b[k],col=C[k][1],mid=y+(items.length-1)*step/2,bx=cx+dir*195,d=.15+order++*.18;
+      curve(cx+dir*60,cy,bx-dir*55,mid,col,d,4);
+      const bn=node(bx,mid,`${C[k][0]} ${items.length}`,col,d+.3,true,'c');
+      items.forEach(([label,go],i)=>{const ly=y+i*step,lx=cx+dir*345,d2=d+.4+i*.08;curve(bx+dir*bn.w/2,mid,lx,ly,col,d2);node(lx,ly,label,col,d2+.25,false,dir>0?'l':'r',go)});
+      y+=(items.length+.6)*step;});};
+  side(right,1);side(left,-1);
+  node(cx,cy,short(data.title,20),'#111',0,true,'c');
+  const v=document.createElement('div');v.className='viewing';v.textContent='찾은 것: '+short(term,24);MAPBOX.append(v);
+}
+$$('#mapSub button').forEach(b=>b.onclick=()=>{mapMode=b.dataset.m;kindOn=null;if(mapMode!=='tree')focusNode=null;renderMap()});
+
+/* ---------- 분석 대기: 자라는 지도 ---------- */
+let growTimer;
+function grow(){
+  const box=$('[data-graph="grow"]');box.innerHTML='';clearInterval(growTimer);
+  const svg=el('svg',{viewBox:'150 0 1000 600'});box.append(svg);let i=0;
+  const add=()=>{const n=NAMES[i++];if(!n)return clearInterval(growTimer);const p=POS[n];
+    EDGES.filter(e=>(e.a===n&&NAMES.indexOf(e.b)<i)||(e.b===n&&NAMES.indexOf(e.a)<i)).forEach(e=>{const a=POS[e.a],b=POS[e.b];svg.insertBefore(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,class:'ed'}),svg.firstChild)});
+    const g=el('g',{class:'nd seq'});g.style.setProperty('--i',0);g.append(el('circle',{cx:p.x,cy:p.y,r:6}),el('text',{x:p.x,y:p.y-11,'text-anchor':'middle'},n));svg.append(g)};
+  if(still){while(i<NAMES.length)add();return}
+  growTimer=setInterval(add,130);
+}
+
+/* ---------- 순서도 ---------- */
+const LIFE=[['화면','StudyCreateView'],['API','StudyController'],['서비스','StudyService'],['매퍼','StudyMapper'],['DB','MySQL']];
+const MSG=[[0,1,'POST /api/studies','api.post("/studies", form)','StudyCreateView.vue:48'],[1,2,'create(req, me)','studyService.create(req, me.id())','StudyController.java:31'],[2,3,'insert(study)','studyMapper.insert(study)','StudyService.java:60'],[3,4,'INSERT studies','INSERT INTO studies (...)','StudyMapper.xml:12'],[2,3,'addMember(OWNER)','studyMapper.addMember(id, ownerId, Role.OWNER)','StudyService.java:61'],[3,4,'INSERT members','INSERT INTO members (...)','StudyMapper.xml:20']];
+let seqAt=2;
+function drawSeq(){
+  const s=$('#seq');s.innerHTML='';const x=i=>80+i*160;
+  LIFE.forEach(([a,b],i)=>{s.append(el('line',{x1:x(i),y1:58,x2:x(i),y2:490,stroke:'#bbb','stroke-dasharray':'3 4'}),el('rect',{x:x(i)-68,y:8,width:136,height:46,rx:10,fill:'#f5f5f5',stroke:'#111','stroke-width':2}),el('text',{x:x(i),y:27,'text-anchor':'middle','font-size':11,fill:'#666'},a),el('text',{x:x(i),y:45,'text-anchor':'middle','font-size':12},b))});
+  s.append(el('rect',{x:x(2)-20,y:150,width:560-x(2)+200,height:230,fill:'none',stroke:'#2c6db0','stroke-dasharray':'6 4',rx:8}),el('text',{x:x(2)-12,y:143,'font-size':11,fill:'#2c6db0'},'@Transactional · 함께 성공하거나 함께 취소'));
+  const all=MSG.map((m,i)=>[m[0],m[1],m[2],90+i*48,false]).concat([[2,1,'id 42',400,true],[1,0,'201 {id}',445,true]]);
+  all.forEach(([a,b,label,y,back],i)=>{const on=i===seqAt,col=on?'#c2560c':'#111',d=b>a?-1:1;
+    const g=el('g',{class:'seq'});g.style.setProperty('--i',i);
+    g.append(el('line',{x1:x(a),y1:y,x2:x(b),y2:y,stroke:col,'stroke-width':on?3.5:1.6,...(back?{'stroke-dasharray':'6 4'}:{})}),el('path',{d:`M${x(b)} ${y}l${d*10} -5v10z`,fill:col}),el('text',{x:(x(a)+x(b))/2,y:y-7,'text-anchor':'middle','font-size':12,fill:col},label));
+    s.append(g)});
+  const m=MSG[seqAt];$('#seqNo').textContent=`단계 ${seqAt+1} / ${MSG.length}`;$('#seqTitle').textContent=m[2];$('#seqCode').textContent=m[3];$('#seqFile').textContent=m[4];
+}
+$$('[data-seq]').forEach(b=>b.onclick=()=>{seqAt=(seqAt+Number(b.dataset.seq)+MSG.length)%MSG.length;drawSeq()});
+
+/* ---------- 흐름 길 ---------- */
+function drawPath(){
+  const s=$('#path');s.innerHTML='';
+  const st=[[90,230,'01 로그인','설명 통과','#2e7a48','Learn'],[310,120,'02 스터디 만들기','지금 · 확인 1/3','#c2560c','Learn'],[520,220,'복습 정거장','2문제 · 2분','#5b44a6','QuizFeedback'],[730,120,'03 참여 신청','안 함','#888','Learn'],[930,220,'04 댓글 달기','안 함','#888','Learn'],[1110,120,'05 내 목록','안 함','#888','Learn']];
+  let d=`M${st[0][0]} ${st[0][1]}`;for(let i=1;i<st.length;i++){const a=st[i-1],b=st[i],m=(a[0]+b[0])/2;d+=`C${m} ${a[1]} ${m} ${b[1]} ${b[0]} ${b[1]}`}
+  s.append(el('path',{d,fill:'none',stroke:'#bbb','stroke-width':2,'stroke-dasharray':'2 7','stroke-linecap':'round'}));
+  const done=el('path',{d:d.split('C').slice(0,2).join('C'),fill:'none',stroke:'#111','stroke-width':3});s.append(done);
+  if(!still){const l=done.getTotalLength();done.animate([{strokeDasharray:l,strokeDashoffset:l},{strokeDasharray:l,strokeDashoffset:0}],{duration:900,easing:'ease-out'})}
+  st.forEach(([x,y,n,sub,col,go],i)=>{const g=el('g',{class:'nd seq'});g.style.setProperty('--i',i*2);
+    g.append(el('circle',{cx:x,cy:y,r:i===1?30:22,style:`fill:${col==='#888'?'#f5f5f5':col};stroke:${col};stroke-width:3;${col==='#888'?'stroke-dasharray:5 5':''}`}));
+    if(col==='#2e7a48')g.append(el('text',{x,y:y+6,'text-anchor':'middle',style:'fill:#fff;font-size:18px'},'✓'));
+    g.append(el('text',{x,y:y+54,'text-anchor':'middle',style:'font-size:15px;fill:#111'},n),el('text',{x,y:y+72,'text-anchor':'middle',style:'font-size:12px'},sub));
+    g.onclick=()=>location.hash='#scr-'+go;s.append(g)});
+}
+
+/* ---------- 따라가기 스텝퍼 ---------- */
+const CODE=[[55,'private final StudyMapper studyMapper;'],[56,''],[57,'@Transactional'],[58,'public Long create(StudyCreateRequest req, Long ownerId) {'],[59,'  Study study = Study.of(req.title(), req.capacity());'],[60,'  studyMapper.insert(study);'],[61,'  studyMapper.addMember(study.getId(), ownerId, Role.OWNER);'],[62,'  return study.getId();'],[63,'}']];
+const codeHtml=hl=>CODE.map(([n,t])=>`<div class="${hl.includes(n)?'hl':''}"><i>${n}</i>${t.replace(/</g,'&lt;')||' '}</div>`).join('');
+const STEPS=[['화면','StudyCreateView',[],'화면에서 제목·정원을 보내요','버튼을 두 번 누르면 어떻게 될까요?'],['API','StudyController',[58],'요청을 받아 값을 검사해요','검사를 화면에서만 하면 안 되는 이유는?'],['서비스','StudyService',[57,58,59,60,61],'스터디를 저장하고 만든 사람을 방장으로 넣어요','두 저장 중 하나만 성공하면 어떻게 될까요?'],['DB','StudyMapper',[60,61],'두 테이블에 한 줄씩 들어가요','studies가 먼저여야 하는 이유는?']];
+function stepper(root){
+  let at=2;const m=root.dataset.stepper==='m';
+  const draw=()=>{const [layer,name,hl,what,why]=STEPS[at];
+    const way=`<div class="row" style="margin:8px 0">${STEPS.map((s,i)=>`<button class="pill ${i===at?'fill':''}" style="--c:${i<=at?'var(--orange)':'var(--ink)'}" data-i="${i}">${i<at?'✓ ':''}${s[0]}</button>`).join(m?'':'<span>—</span>')}</div>`;
+    const code=`<div class="row"><span class="it">service/StudyService.java</span><span class="sp"></span><span class="src">■ 코드</span></div><div class="code ${hl.length?'focus':''}">${codeHtml(hl)}</div>`;
+    const talk=`<div class="card" style="--c:var(--orange)"><div class="h"><h3>단계 ${at+1} / 4 · ${name}</h3></div><hr><span class="it">무엇</span><p>${what} <span class="src">■ ${hl.length?':'+hl[0]+'–'+hl.at(-1):layer}</span></p><span class="it">왜?</span><p>먼저 생각해 봐요: ${why}</p><button class="btn ghosted" data-why>생각했어요 · 설명 보기</button><p hidden>${at===2?'@Transactional이 두 저장을 한 묶음으로 만들어, 하나라도 실패하면 둘 다 취소돼요.':'다음 단계에서 이어지는 코드를 보면 이유가 보여요.'} <span class="src ai">□ AI 설명</span></p></div>`;
+    const nav=`<div class="row" style="margin-top:12px"><button class="btn ghosted" data-d="-1">이전</button>${m?'<span class="sp"></span>':'<span class="it">← → 키로도 넘겨요</span><span class="sp"></span>'}<button class="btn" data-d="1">다음 단계 →</button></div>`;
+    root.innerHTML=way+(m?code+'<div style="height:10px"></div>'+talk:`<div class="split"><div>${code}</div>${talk}</div>`)+nav;
+    $$('[data-i]',root).forEach(b=>b.onclick=()=>{at=+b.dataset.i;draw()});
+    $$('[data-d]',root).forEach(b=>b.onclick=()=>{const d=+b.dataset.d;if(at===3&&d>0){location.hash='#scr-QuizFeedback';return}at=Math.max(0,at+d);draw()});
+    $('[data-why]',root).onclick=e=>{e.target.nextElementSibling.hidden=false};};
+  root.step=d=>{at=Math.min(3,Math.max(0,at+d));draw()};draw();
+}
+$$('[data-stepper]').forEach(stepper);
+addEventListener('keydown',e=>{if(document.activeElement===q)return;if(location.hash==='#scr-Learn'&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))$('#scr-Learn [data-stepper]').step(e.key==='ArrowRight'?1:-1)});
+
+/* ---------- 작은 부품 ---------- */
+$('#scr-LevelSwitch [data-code]').innerHTML=codeHtml([57,58,59,60,61]);
+const LV={'입문':'주문서 두 장(스터디, 방장)을 한 봉투에 넣는 것과 같아요. @Transactional(묶음 표시)이 붙으면 둘 다 저장되거나 둘 다 취소돼요.','주니어':'StudyService.create()가 insert와 addMember를 한 @Transactional 안에서 불러요. 둘 중 하나라도 예외가 나면 둘 다 되돌려져요.','숙련':'트랜잭션 경계를 서비스에 둬서 컨트롤러는 단순해졌어요. 다만 외부 호출이 끼면 커넥션과 락을 오래 잡으니 경계를 좁히는 것을 검토해요.'};
+function level(v){$$('.lvName').forEach(e=>e.textContent=v);$('#lvText').textContent=LV[v];$$('#fpanel [data-lv]').forEach(b=>b.classList.toggle('on',b.dataset.lv===v))}
+level('주니어');$$('[data-lv]').forEach(b=>b.onclick=()=>level(b.dataset.lv));
+$('#filterBtn').onclick=()=>$('#fpanel').classList.toggle('on');
+$$('[data-quiz]').forEach(r=>{['컨트롤러에서 두 번 저장한다','서비스 메서드에 @Transactional을 붙인다','매퍼 XML에 COMMIT을 쓴다','DB 트리거로 처리한다'].forEach((t,i)=>{const b=document.createElement('button');b.className='opt';b.innerHTML=`<b>${'ABCD'[i]}</b>`;b.append(t);b.onclick=()=>{$$('.opt',r).forEach(o=>o.classList.remove('sel'));b.classList.add('sel')};r.append(b)})});
+$$('[data-one],[data-guess]').forEach(r=>$$('button',r).forEach(b=>b.onclick=()=>{const k=b.classList.contains('opt')?'sel':'on';$$('button',r).forEach(o=>o.classList.remove(k));b.classList.add(k);if(r.hasAttribute('data-guess'))$('#guessMsg').textContent=`고른 답: ${b.textContent} — 끝나면 "맞췄어요" 또는 "실제는 24개예요"`}));
+function bubble(t){const d=document.createElement('div');d.className='bubble seq';d.style.setProperty('--i',0);d.style.marginBottom='8px';d.textContent=t;$('#hints').append(d)}
+let hintN=1;
+$('#hintMore').onclick=()=>{if(hintN>=2)return;hintN=2;$('#hintN').textContent=2;bubble('힌트: 아래 줄에서 insert 두 개를 부르는 곳을 찾아보세요. (StudyService.java:60-61)')};
+$('#hintAns').onclick=()=>bubble('답은 B예요. 두 저장을 부르는 서비스 메서드에 걸어요. 복습에 넣어 뒀어요.');
+$$('[data-coach]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();$('#coach').hidden=true;$('#newBtn').classList.remove('spot')});
+$('[data-layers]').innerHTML=[['화면',8],['API',24],['서비스',5],['테이블',7]].map(([n,v])=>`<a href="#scr-Map" class="row" style="flex-wrap:nowrap"><span style="width:64px">${n}</span><span style="flex:1"><span class="bar" style="display:block"><i style="width:${v/24*100}%"></i></span></span><span style="width:28px">${v}</span></a>`).join('');
+const HEAT=[['로그인 (JWT)',2,1,1,2,0],['스터디 만들기',3,4,2,3,3],['참여 신청',1,1,0,1,1],['댓글',2,2,1,2,2]];
+$('#heat').innerHTML='<tr><th></th><th>FE</th><th>BE</th><th>통신</th><th>CS</th><th>DB</th></tr>'+HEAT.map((r,i)=>`<tr><th>${r[0]}</th>${r.slice(1).map((v,j)=>`<td class="seq" style="--i:${i+j};background:rgba(46,122,72,${v/4*.85});color:${v>2?'#fff':'#111'}">${v}/4</td>`).join('')}</tr>`).join('');
+(function radar(){const s=$('#radar'),ax=['FE','BE','통신','CS','DB'],pt=(i,v)=>{const a=-Math.PI/2+i*Math.PI*2/5;return `${150+Math.cos(a)*v*22},${145+Math.sin(a)*v*22}`};
+  for(let r=1;r<=5;r++)s.append(el('polygon',{points:ax.map((_,i)=>pt(i,r)).join(' '),fill:'none',stroke:'#ddd'}));
+  s.append(el('polygon',{points:[2.5,4,3.5,3,4].map((v,i)=>pt(i,v)).join(' '),fill:'none',stroke:'#c2560c','stroke-width':2,'stroke-dasharray':'6 4'}),el('polygon',{points:[3,3.5,2,2.5,3].map((v,i)=>pt(i,v)).join(' '),fill:'rgba(17,17,17,.14)',stroke:'#111','stroke-width':2}));
+  ax.forEach((n,i)=>{const [x,y]=pt(i,5.9).split(',');s.append(el('text',{x,y:+y+4,'text-anchor':'middle','font-size':13},n))})})();
+const BUDDY=['..XXXX.. .X.XX.X. .XXXXXX. ..XXXX.. ..X..X.. .X....X.','..XXXX.. .X.XX.X. .XXXXXX. ..XXXXXX ..XXXX.. ..X..X..','X.XXXX.X XX.XX.XX .XXXXXX. ..XXXX.. ..X..X.. ..X..X..'];
+$$('[data-buddy]').forEach(s=>BUDDY[s.dataset.buddy].split(' ').forEach((row,y)=>[...row].forEach((c,x)=>{if(c==='X')s.append(el('rect',{x:x+2,y:y+3,width:1.02,height:1.02}))})));
+function counters(view){$$('[data-count]',view).forEach(e=>{const to=+e.dataset.count;if(still){e.textContent=to;return}let t0;const tick=t=>{t0??=t;const p=Math.min(1,(t-t0)/700);e.textContent=Math.round(to*p);if(p<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)})}
+
+/* ---------- 화면 전환 ---------- */
+$('#list18').innerHTML=SCREENS.map(([id,n])=>`<button data-s="${id}">${n}</button>`).join('');
+$$('#list18 button').forEach(b=>b.onclick=()=>location.hash='#scr-'+b.dataset.s);
+function show(){
+  const id=(location.hash||'#scr-Main').slice(1);const v=document.getElementById(id)||$('#scr-Main');
+  $$('.view').forEach(x=>x.classList.remove('on'));void v.offsetWidth;v.classList.add('on');
+  $('#chrome').style.display=v.hasAttribute('data-bare')?'none':'';
+  $('#crumb').textContent=v.dataset.c;
+  $$('#tabs .ct > svg').forEach(s=>s.remove());
+  const tab=$(`#tabs [data-t="${v.dataset.t}"]`);if(tab)circle(tab);
+  $$('[data-on]',v).forEach(circle);
+  $$('#list18 button').forEach(b=>{const on=b.dataset.s===v.id.slice(4);b.classList.toggle('on',on);if(on)b.scrollIntoView({block:'nearest',inline:'center'})});
+  if(v.id==='scr-Map')renderMap();else{if(!q.matches(':focus'))q.value=''}
+  if(v.id==='scr-Wait')grow();
+  if(v.id==='scr-MapSeq')drawSeq();
+  if(v.id==='scr-LearnPath')drawPath();
+  counters(v);scrollTo(0,0);
+}
+addEventListener('hashchange',show);
+$('#replay').onclick=show;
+$('#still').onclick=()=>{still=!still;document.body.classList.toggle('still',still);$('#still').classList.toggle('on',still);show()};
+if(still){document.body.classList.add('still');$('#still').classList.add('on')}
+document.fonts.ready.then(show);
+</script>
+</body>
+</html>

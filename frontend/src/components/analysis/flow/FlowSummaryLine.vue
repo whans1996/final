@@ -1,6 +1,6 @@
 <script setup>
 // UX-8 AC24·AC32 흐름 진행 한 문장: "흐름 5개 중 2개를 설명할 수 있어요". 하나도 없으면 "첫 흐름부터 따라가 볼까요?".
-// ui=FLOW_UNITS일 때 분석 결과 맨 위 UX-7 학습 길 막대(JourneyBar) 자리에 온다. 비주인은 진행이 없어 흐름 수만.
+// ui=FLOW_UNITS일 때 분석 결과 맨 위 예전 UX-7 학습 길 막대 자리에 온다. 비주인은 진행이 없어 흐름 수만.
 import { computed } from 'vue'
 
 const props = defineProps({
