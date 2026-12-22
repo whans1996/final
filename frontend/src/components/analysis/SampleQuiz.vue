@@ -1,11 +1,13 @@
 <script setup>
 // 샘플 퀴즈 (WP-4 AC16·AC17). 정답·해설이 든 샘플 퀴즈를 받아 화면에서만 채점한다. 서버에 아무것도 보내지 않으므로
 // 회원의 퀴즈 기록·복습 계획에 들어가지 않는다. 끝에 가입(비회원)·분석 요청(회원)과 다른 샘플 보기를 둔다.
+// 고른 답·채점 결과는 방 메모리(useRoomMemory)에 두어 지도 방에서 코드를 보고 돌아와도 남는다 (#589).
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchSampleQuiz } from '@/api/samples'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useRoomMemory } from '@/composables/useAnalysisRoom'
 import BaseButton from '@/components/common/BaseButton.vue'
 import CodeBlock from '@/components/common/CodeBlock.vue'
 
@@ -19,8 +21,10 @@ const loading = ref(true)
 const loadError = ref('')
 // 설정한 샘플이 아닌 분석에 ?sample=1을 붙여 들어왔다 (404, 리뷰 반영)
 const notSample = ref(false)
-const answers = ref({})
-const graded = ref(false)
+const fresh = () => ({ analysisId: props.analysisId, answers: {}, graded: false })
+const memory = useRoomMemory('sampleQuiz', fresh)
+const answers = computed(() => memory.value.answers)
+const graded = computed(() => memory.value.graded)
 const latest = useLatestRequest()
 
 const allAnswered = computed(
@@ -35,12 +39,13 @@ async function load() {
   loading.value = true
   loadError.value = ''
   notSample.value = false
-  answers.value = {}
-  graded.value = false
+  // 다른 분석의 답은 버린다. 같은 분석이면 방을 다녀온 것이라 그대로 둔다
+  if (memory.value.analysisId !== props.analysisId) memory.value = fresh()
   try {
     const result = await fetchSampleQuiz(props.analysisId)
     if (!request.isCurrent()) return
     questions.value = result.questions ?? []
+    keepKnownAnswers()
   } catch (error) {
     if (!request.isCurrent()) return
     questions.value = []
@@ -51,14 +56,28 @@ async function load() {
   }
 }
 
+// 다시 받은 문항에 없는 답은 버리고, 그래서 덜 푼 상태가 되면 채점도 푼다
+function keepKnownAnswers() {
+  const known = Object.fromEntries(
+    questions.value
+      .filter((q) => answers.value[q.id] != null)
+      .map((q) => [q.id, answers.value[q.id]]),
+  )
+  const complete = questions.value.length > 0 && questions.value.every((q) => known[q.id] != null)
+  memory.value = { ...memory.value, answers: known, graded: graded.value && complete }
+}
+
 function choose(questionId, index) {
   if (graded.value) return
-  answers.value = { ...answers.value, [questionId]: index }
+  memory.value = { ...memory.value, answers: { ...answers.value, [questionId]: index } }
+}
+
+function grade() {
+  memory.value = { ...memory.value, graded: true }
 }
 
 function retry() {
-  answers.value = {}
-  graded.value = false
+  memory.value = fresh()
 }
 
 watch(() => props.analysisId, load, { immediate: true })
@@ -138,7 +157,7 @@ watch(() => props.analysisId, load, { immediate: true })
         </li>
       </ol>
       <div v-if="!graded" class="flex flex-col items-start gap-1">
-        <BaseButton :disabled="!allAnswered" data-action="grade" @click="graded = true">
+        <BaseButton :disabled="!allAnswered" data-action="grade" @click="grade">
           채점하기
         </BaseButton>
         <p v-if="!allAnswered" class="m-0 text-sm text-text-muted">모든 문제에 답을 골라 주세요</p>

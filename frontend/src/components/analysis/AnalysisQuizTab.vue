@@ -9,13 +9,16 @@
 // AX-1 AC29: 전체 파일 보강 문항(origin EXPANDED)은 "전체 파일에서 더 찾은 문항" 수로 따로 알리고, 문항 관리에서 따로 묶는다.
 // UX-7 AC59: 기본은 "한 문항씩"(QuizOneByOne, 이 탭 안에서 푼다)이고 "한 번에 보기"를 고르면 기존 풀이 화면(SC-08) 링크다.
 // 고른 방식은 localStorage vibenote.quizMode('one'·'all')에 기억한다.
-import { computed, onMounted, ref } from 'vue'
+// #589: 한 문항씩 풀기를 시작했는지는 방 메모리(useRoomMemory)에 두어, 지도 방에서 코드를 보고 돌아오면 풀던 문항에서 잇는다
+// (풀던 답·지금 문항은 QuizOneByOne이 sessionStorage에, 제출 뒤 정답 보기는 같은 방 메모리에 둔다).
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchAnalysisQuiz, regenerateQuiz } from '@/api/quizzes'
 import { fetchAnalysisStatus } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePolling } from '@/composables/usePolling'
+import { useRoomMemory } from '@/composables/useAnalysisRoom'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
@@ -196,7 +199,11 @@ function savedMode() {
 }
 const mode = ref(savedMode())
 /** 한 문항씩 풀기를 시작했는지 */
-const solving = ref(false)
+const solvingMemory = useRoomMemory(`quizSolving:${props.analysisId}`, () => false)
+const solving = ref(solvingMemory.value)
+watch(solving, (on) => {
+  solvingMemory.value = on
+})
 function setMode(value) {
   mode.value = value
   try {
@@ -369,6 +376,7 @@ const flowCount = computed(
         :key="quiz.questions.map((q) => q.id).join(',')"
         :analysis-id="analysisId"
         :quiz="quiz"
+        :result-memory-key="`quizOneResult:${analysisId}`"
         @submitted="onSubmitted"
       />
       <p v-if="moreResult" class="m-0 text-sm" role="status" data-message="more-result">

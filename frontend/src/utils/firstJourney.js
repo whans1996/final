@@ -15,7 +15,11 @@ function storage() {
 /** 지도 방을 한 번 열었다고 남긴다. 비회원(userId 없음)은 남기지 않는다 */
 export function markMapSeen(userId) {
   if (userId == null) return
-  storage()?.setItem(mapSeenKey(userId), '1')
+  try {
+    storage()?.setItem(mapSeenKey(userId), '1')
+  } catch {
+    // 저장소를 못 쓰면(가득 참·사생활 보호 모드) 칸만 채워지지 않는다. 흐름을 읽으면 채워진다
+  }
 }
 
 export function mapSeen(userId) {
