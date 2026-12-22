@@ -215,6 +215,10 @@ const sources = import.meta.glob(
     '../components/job/JobBadge.vue',
     '../components/job/CareerGoalForm.vue',
     '../components/team/TeamJobDistribution.vue',
+    '../components/team/TeamHeatmap.vue',
+    '../components/team/MyRadar.vue',
+    '../components/team/TeamAuthorsPanel.vue',
+    '../components/team/TeamMapOverlay.vue',
     // WP-7 학습 루프
     '../views/reviewplan/TodayReviewView.vue',
     '../components/reviewplan/GradeButtons.vue',
@@ -283,8 +287,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h·NU-3·AX-1·UX-4·UX-7·FR-1a·FR-1b·FR-1d·FR-1f 대상 229개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(229)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h·NU-3·AX-1·UX-4·UX-7·FR-1a·FR-1h·FR-1b·FR-1d·FR-1f 대상 233개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(233)
   })
 
   for (const [path, source] of Object.entries(sources)) {

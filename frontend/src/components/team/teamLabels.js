@@ -98,3 +98,21 @@ export function challengeStatusLabel(challenge, today = todayString()) {
 export function attemptRate(attempt) {
   return attempt.total > 0 ? Math.round((attempt.score * 100) / attempt.total) : 0
 }
+
+// ── FR-1h 히트맵·레이더 영역 ──
+
+/** 영역 이름 (BE `TeamArea.label`과 같게) */
+export const AREA_LABELS = {
+  FE: '프론트엔드',
+  BE: '백엔드',
+  NETWORK: '통신·네트워크',
+  CS: 'CS',
+  DB: '데이터베이스',
+}
+
+/** 긴 모듈 경로를 끝 두 마디로 줄인다 (전체는 title로). "/"는 루트 */
+export function moduleShortName(module) {
+  if (!module || module === '/') return '(루트)'
+  const parts = module.split('/').filter(Boolean)
+  return parts.length <= 2 ? parts.join('/') : `…/${parts.slice(-2).join('/')}`
+}

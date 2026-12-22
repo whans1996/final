@@ -12,6 +12,13 @@ vi.mock('@/api/teams', async (importOriginal) => ({
   updateMyOwnership: vi.fn(),
   joinTeamProject: vi.fn(),
   leaveTeamProject: vi.fn(),
+  fetchTeamHeatmap: vi.fn(),
+  fetchMyRadar: vi.fn(),
+  updateShareDetail: vi.fn(),
+  fetchTeamAuthors: vi.fn(),
+  syncTeamAuthors: vi.fn(),
+  saveTeamAuthors: vi.fn(),
+  updateMyGithubLogin: vi.fn(),
 }))
 vi.mock('@/api/analyses', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -657,5 +664,116 @@ describe('TeamProjectView 가장 약한 층 1줄 (NU-3 AC21)', () => {
     expect(all.find('[data-section="layers"]').exists()).toBe(true)
     expect(all.find('[data-role="members-table"]').exists()).toBe(true)
     expect(all.find('[data-section="ncs-units"]').exists()).toBe(true)
+  })
+})
+
+describe('TeamProjectView FR-1h 히트맵·레이더·자세히 공유', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    teamsApi.fetchTeamProject.mockResolvedValue(detail())
+    teamsApi.fetchTeamHeatmap.mockResolvedValue({
+      areas: ['FE', 'BE', 'NETWORK', 'CS', 'DB'],
+      cells: [
+        { module: 'backend/src/main/java/com/demo/auth', area: 'BE', understood: 3, total: 4 },
+      ],
+      contributorCount: 3,
+      hidden: false,
+    })
+    teamsApi.fetchTeamAuthors.mockResolvedValue({
+      canSync: true,
+      syncedAt: null,
+      me: { participating: true, githubLogin: null },
+      files: [],
+      modules: [],
+    })
+  })
+
+  it('AC88 팀 화면 기본으로 히트맵을 보인다 (이름 없음)', async () => {
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    expect(teamsApi.fetchTeamHeatmap).toHaveBeenCalledWith(12, 7, expect.anything())
+    const section = find(wrapper, '[data-section="heatmap"]')
+    expect(section.exists()).toBe(true)
+    expect(section.find('[data-cell="backend/src/main/java/com/demo/auth|BE"]').text()).toContain(
+      '75%',
+    )
+    expect(section.text()).not.toContain('새싹개발자')
+  })
+
+  it('AC90 내 레이더 버튼을 누르면 본인 레이더를 불러와 보인다', async () => {
+    teamsApi.fetchMyRadar.mockResolvedValue({
+      jobRole: 'BACKEND',
+      jobRoleLabel: '백엔드',
+      participating: true,
+      axes: [{ area: 'BE', label: '백엔드', mine: 50, required: 80, understood: 1, total: 2 }],
+    })
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    await find(wrapper, '[data-action="toggle-radar"]').trigger('click')
+    await flushPromises()
+    expect(teamsApi.fetchMyRadar).toHaveBeenCalledWith(12, 7, expect.anything())
+    expect(find(wrapper, '[data-axis="BE"]').text()).toContain('50%')
+    expect(find(wrapper, '[data-role="radar-below"]').text()).toContain('백엔드')
+  })
+
+  it('AC91 자세히 공유 스위치는 기본 꺼짐이고 켜면 저장 뒤 다시 불러온다', async () => {
+    teamsApi.updateShareDetail.mockResolvedValue({ enabled: true, shareLevel: 'DETAIL' })
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    const toggle = find(wrapper, '[data-action="share-detail"]')
+    expect(toggle.element.checked).toBe(false)
+    toggle.element.checked = true
+    await toggle.trigger('change')
+    await flushPromises()
+    expect(teamsApi.updateShareDetail).toHaveBeenCalledWith(12, true)
+    expect(teamsApi.fetchTeamProject).toHaveBeenCalledTimes(2)
+    expect(teamsApi.fetchTeamHeatmap).toHaveBeenCalledTimes(2)
+  })
+
+  it('AC91 자세히 공유를 바꾸면 열려 있는 내 레이더와 작성 × 이해 지도도 다시 받는다 (리뷰 P2)', async () => {
+    teamsApi.updateShareDetail.mockResolvedValue({ enabled: true, shareLevel: 'DETAIL' })
+    teamsApi.fetchMyRadar.mockResolvedValue({
+      jobRole: 'BACKEND',
+      jobRoleLabel: '백엔드',
+      participating: true,
+      axes: [{ area: 'BE', label: '백엔드', mine: 50, required: 80, understood: 1, total: 2 }],
+    })
+    const { wrapper } = await mountView()
+    await flushPromises()
+    await find(wrapper, '[data-action="toggle-radar"]').trigger('click')
+    await flushPromises()
+    expect(teamsApi.fetchMyRadar).toHaveBeenCalledTimes(1)
+    expect(teamsApi.fetchTeamAuthors).toHaveBeenCalledTimes(1)
+
+    const toggle = find(wrapper, '[data-action="share-detail"]')
+    toggle.element.checked = true
+    await toggle.trigger('change')
+    await flushPromises()
+
+    expect(teamsApi.fetchMyRadar).toHaveBeenCalledTimes(2)
+    expect(teamsApi.fetchTeamAuthors).toHaveBeenCalledTimes(2)
+  })
+
+  it('AC90 내 레이더를 닫았다 열면 앞서 받은 값 대신 새로 받는다 (리뷰 P3)', async () => {
+    teamsApi.fetchMyRadar.mockResolvedValue({
+      jobRole: null,
+      jobRoleLabel: null,
+      participating: true,
+      axes: [],
+    })
+    const { wrapper } = await mountView()
+    await flushPromises()
+    const button = find(wrapper, '[data-action="toggle-radar"]')
+    await button.trigger('click')
+    await flushPromises()
+    await button.trigger('click')
+    expect(find(wrapper, '[data-section="my-radar"]').exists()).toBe(false)
+    await button.trigger('click')
+    await flushPromises()
+
+    expect(teamsApi.fetchMyRadar).toHaveBeenCalledTimes(2)
   })
 })
