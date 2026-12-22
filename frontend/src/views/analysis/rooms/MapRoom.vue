@@ -26,6 +26,7 @@ import JobFocusNote from '@/components/job/JobFocusNote.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 import CustomUnitPicker from '@/components/analysis/flow/CustomUnitPicker.vue'
 import { keepRoomQuery, roomLink } from '@/utils/codeLink'
+import { markMapSeen } from '@/utils/firstJourney'
 
 const VIEWS = [
   { name: 'structure', label: '코드 지도' },
@@ -40,6 +41,14 @@ const router = useRouter()
 const ctx = useAnalysisRoomContext()
 const { analysis, mine, auth } = ctx
 const drawer = useRoomDrawer()
+
+// 내 분석의 지도 방을 열면 대시보드 첫 여정 "지도 보기" 칸을 채운다 (FR-1g AC84, #580).
+// 비회원과 샘플·남의 공개 분석 구경은 남기지 않는다 (첫 여정은 내 분석으로 걷는 길이다)
+watch(
+  () => (mine.value ? (auth.user?.id ?? null) : null),
+  (userId) => markMapSeen(userId),
+  { immediate: true },
+)
 
 const activeView = computed(() =>
   VIEWS.some((v) => v.name === route.query.tab) ? route.query.tab : DEFAULT_VIEW,
