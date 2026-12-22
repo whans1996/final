@@ -267,7 +267,7 @@ drawerContext = {
 | AC94 | 필수 | GitHub 호출 | 한도·실패 | 키 없이 60회/시 안에서, 실패하면 초안 없이 직접 지정 안내 (`TEAM_` 에러), 테스트는 가짜 HTTP |
 | AC95 | 필수 | 작성 × 이해 | 팀 화면 | 모듈마다 만든 사람 수·설명 가능한 사람 수, "만든 사람만 아는 모듈"·"발표 버스 팩터 1" 표시 |
 | AC96 | 필수 | 격차 | 모듈 | "이 흐름 단원 배정"(팀원에게 단원 추천)·"만든 사람에게 질문"(팀 게시판 글쓰기로 연결) 카드 |
-| AC97 | 나중 | 코드 지도 | 겹치기 | 지도 방에서 작성×이해 색 겹치기 |
+| AC97 | 나중 | 코드 지도 | 겹치기 | 지도 방에서 작성×이해 색 겹치기 (12-22 #596: 팀 프로젝트 화면 "내 코드 지도에 겹쳐 보기" → `/analyses/:id/map?team=&teamProject=`, 코드 지도 위에 모듈별 만든 사람 수·설명할 수 있는 사람 수·격차 표시를 글자로 겹친다. 그래프 노드 색칠은 하지 않는다, 10절 FR-1h 결정 ⑩) |
 | AC98 | 필수 | 팀원 GitHub 아이디 | 없을 때 | 팀 프로젝트 참여자 화면에서 본인이 입력 (`team_project_participants.github_login`) |
 
 ## 3. API 계약 요약
@@ -287,7 +287,7 @@ drawerContext = {
 | FR-1f | 기존 `GET /api/analyses/{id}/job-focus` | 스킬마다 `evidence[]`·`understood`·`cards[]`·`flowUnits[]` 추가 |
 | FR-1f | `GET /api/news?limit=` | `[{id, source, title, url, excerpt, publishedAt, concepts: [{id, name}]}]` |
 | FR-1g | 기존 `GET /api/users/me/learning-summary` | `explainableFlows`·`quizAccuracy14d`·`reviewRetention14d`·`freezesLeft`, `onboarding.flowRead·flowExplained·reviewDone` 추가 |
-| FR-1h | `GET /api/teams/{id}/projects/{projectId}/heatmap`, `GET .../me/radar`, `PUT /api/teams/{id}/me/share-detail`, `POST .../authors/sync`, `GET .../authors` | 3절 위 AC 대로 |
+| FR-1h | `GET /api/teams/{id}/projects/{projectId}/heatmap`, `GET .../me/radar`·`GET .../members/{userId}/radar`(남의 것 403 `TEAM_024`), `PUT /api/teams/{id}/me/share-detail`, `PUT .../me/github-login`(AC98), `POST .../authors/sync`, `GET·PUT .../authors` | 3절 위 AC 대로 (10절 FR-1h 결정) |
 
 ## 4. DB 변경 (번호는 0.4절대로 PR 직전에 잡는다)
 
@@ -299,7 +299,7 @@ drawerContext = {
 | FR-1e | `interview_answers`에 `source VARCHAR(8) NOT NULL DEFAULT 'TEXT'`, `claims JSON NULL`, `rubric JSON NULL`, `delivery JSON NULL` (음성 원본 칼럼 없음) |
 | FR-1f | `interview_questions`에 `cover_letter_id BIGINT NULL`, `news_items(id, source, url UNIQUE, title, excerpt, published_at, concept_keys JSON, created_at)` |
 | FR-1g | 없음 (집계 조회만) |
-| FR-1h | `team_project_participants`에 `github_login VARCHAR(39) NULL`, `share_detail BOOLEAN NOT NULL DEFAULT FALSE`, `team_file_authors(team_project_id, path, github_login, user_id NULL, commits, fetched_at, confirmed BOOLEAN)` |
+| FR-1h | `team_project_participants`에 `github_login VARCHAR(39) NULL`, `team_file_authors(id, team_project_id, path, github_login, user_id NULL, commits, fetched_at, confirmed BOOLEAN)`. "자세히 공유"는 새 칼럼 없이 기존 `team_members.share_level = 'DETAIL'` (10절 FR-1h 결정 ①) |
 
 ## 5. 프론트엔드 요점
 
@@ -330,7 +330,7 @@ drawerContext = {
 | FR-1e | `InterviewMatchServiceTest`, `TranscriptionControllerTest`(mock·크기·형식·한도), `VoiceAnswerRecorder.spec.js`(MediaRecorder 가짜) | MockMvc·단위·Vitest |
 | FR-1f | `CoverLetterInterviewTest`, `NewsCollectorTest`(가짜 HTTP), `JobFocusTest` | MockMvc·단위 |
 | FR-1g | `LearningSummaryServiceTest#AC78~`, `DashboardView.spec.js` | 단위·Vitest |
-| FR-1h | `TeamHeatmapControllerTest`(이름 없음 검사), `GitHubAuthorFetcherTest`(가짜 HTTP), 팀 화면 테스트 | MockMvc·Vitest |
+| FR-1h | `TeamHeatmapControllerTest`(이름 없음 검사), `GitHubAuthorFetcherTest`(가짜 HTTP), `TeamModulesTest`(모듈 이름 통일 #596), 팀 화면·지도 방 겹치기(`TeamMapOverlay`) 테스트 | MockMvc·Vitest |
 
 ## 9. 범위 밖
 
@@ -371,6 +371,17 @@ drawerContext = {
   - 축하(AC51): 이 화면에서 보낸 설명이 통과한 그때만. 이미 통과한 결과를 다시 열면 없다.
   - 선택 단원(AC46) 고르기는 지도 방 파일 보기에서 "지금 파일 담기"로 1~5개(분석별 sessionStorage). 만들면 배우기 방의 그 단원(`/learn/:unitId`)으로 바로 가서 PENDING이면 2초마다 기다린다 (PR 리뷰 12-22).
   - 단계 표시(AC45, PR #592 Codex): 단계 문장(`RouteNarrator`·`custom_unit`이 씀)은 "AI 설명", 파일·줄 위치와 코드는 "코드에서 확인". `grounded`는 문장 속 이름이 코드에 있는지만 보므로 문장을 사실로 표시하지 않는다 (거짓이면 "추정"도 함께).
+- 12-21 FR-1h 구현 결정 (레인 fr-1h, 사전 위임 범위 안):
+  - ① "자세히 공유"(AC91)는 4절의 `team_project_participants.share_detail` 칼럼 대신 기존 팀 공개 수준 `team_members.share_level = 'DETAIL'`로 둔다 (켜면 DETAIL, 끄면 SUMMARY, 숨김은 그대로). 같은 뜻의 설정이 둘이면 기존 팀원별 상태·상세 서랍과 어긋나고, API가 팀 단위(`/teams/{id}/me/share-detail`)라 팀 단위 값이 맞다.
+  - ② 영역(결정 16의 5칸 FE·BE·통신·네트워크·CS·DB): 문항은 개념 카드 분류(css·html·javascript·typescript·react·vue → FE, java·spring·security → BE, web → 통신·네트워크, cs·tooling → CS, database·mybatis·jpa → DB), 개념 분류가 없거나 모르면 파일 층(vue·js → FE, controller·service·domain·config → BE, mapper → DB). 흐름 단원 설명은 단계 파일의 층. 모듈은 AX-1 `module_key`, 없으면 파일의 상위 폴더. "설명할 수 있다"(AC95) = 그 모듈을 지나는 흐름 설명 통과 또는 그 모듈 문항을 1개 이상·절반 이상 맞힘. 히트맵·설명 가능 인원은 T-1a와 같이 HIDDEN을 빼고, 합계로 SUMMARY 한 명을 알아낼 수 있으면 비운다(#454 규칙).
+  - ③ 레이더 요구선(AC90)은 목표 직무(UX-7)별 고정 표(백엔드 FE30·BE80·통신60·CS60·DB70, 프론트엔드 80·30·60·50·20, 풀스택 70·70·60·50·50, 데이터 20·40·40·60·80, 아직 모름 모두 50)로 둔다. 점수가 아니라 방향 표시다 (`TeamRadarRoles`).
+  - ④ "남의 것 403"(AC90)을 확인할 수 있게 `GET .../members/{userId}/radar`를 두고 본인이 아니면 공개 수준과 관계없이 403 `TEAM_024`.
+  - ⑤ AC96 "이 흐름 단원 배정"은 보는 사람 **자신의** 기준 분석의 흐름 단원 링크(남의 분석은 열 권한이 없다), "만든 사람에게 질문"은 팀 전용 게시판이 없어 기존 팀원 질문(WP-10 피어 질문, `/teams/{id}/status?tab=questions&ask=`) 글쓰기로 잇는다.
+  - ⑥ GitHub(AC92·AC94): 키 없이 부르고 서버 전체 지난 1시간 60회 상한(넘으면 부르지 않고 503 `TEAM_027`), 파일당 기본 브랜치 최근 커밋 100개, 팀이 확정한 파일은 다시 불러오지 않는다. GitHub이 아니거나(GitLab) 흐름 단계 파일이 없으면 409 `TEAM_026`(직접 지정). 핵심 파일은 내 기준 분석 먼저·흐름 순서로 최대 30개.
+  - ⑦ 리뷰 반영(12-22): "만든 사람만 아는 모듈"(`onlyAuthorsKnow`)은 만든 사람 이름과 함께 보이므로, 본인·DETAIL·HIDDEN을 뺀 만든 사람(SUMMARY)이 한 명인데 그 사람이 설명자면 null로 숨긴다(#454 규칙을 모듈 단위로, 버스 팩터·격차 카드는 그대로). 팀 단위로 숨겨져 설명 가능 인원이 모두 null이면 패널에 이유 한 줄. 만든 사람 저장은 기준 분석들의 흐름 단계 파일·이미 저장된 경로만 받는다. 같은 팀 프로젝트에서 다른 팀원이 쓰는 GitHub 아이디는 400. GitHub 불러오기는 지난 1시간 안에 받은 초안을 다시 부르지 않고(두 번 눌러도 서버 한도를 쓰지 않음), 한 번에 전체 마감 40초.
+  - ⑧ (12-22 #596으로 해결) 모듈 이름은 팀 프로젝트에서 한 번 정한다(`TeamModules`): 팀원 기준 분석들의 `module_key`(AX-1)를 경로별로 모아 최근 분석 것을 쓰고, 키가 없는 파일은 같은 폴더 파일들이 가장 많이 쓴 키, 그것도 없으면 상위 폴더. 그래서 팀원 분석의 AX-1 여부가 달라도 같은 파일은 한 모듈로 센다. 레이더 목표 직무는 팀 Mapper가 `user_career_goal`을 직접 읽지 않고 `CareerGoalService.jobRoleOf(userId)`로 읽는다.
+  - ⑨ FR-1d(#592) 선택 단원과의 관계: 핵심 파일·"이 흐름 단원 배정" 추천은 코드가 고른 요청 경로 단원(`source = ROUTE`, `status = DONE`)만 쓴다. 선택 단원(CUSTOM)의 설명 통과는 "설명할 수 있다"에 그대로 센다.
+  - ⑩ PR 전 리뷰 반영(12-22, ⑦의 가림 규칙을 바꾼다): ⓐ "만든 사람만 아는 모듈"은 설명자를 만든 사람 쪽과 아닌 쪽으로 나눠 알려 주므로, 어느 한쪽에 값을 모르는 팀원(집계에 든 SUMMARY, 본인 제외)이 꼭 한 명이면 **그 사람이 설명자인지와 관계없이** null로 숨긴다(값이 있을 때만 숨기면 숨겼다는 사실로 값을 알 수 있다. 만든 사람이 아닌 쪽 한 명은 PR #607 Codex). 그때 격차(`gap`)도 이 값을 쓰지 않는다. ⓑ GitHub 초안은 `user_id` 없이 저장하고 읽을 때 지금 참여자의 GitHub 아이디와 짝짓는다(초안을 받은 뒤 넣거나 고친 아이디도 바로 반영, 확정 행은 저장된 팀원 그대로). ⓒ 퀴즈는 가장 최근 풀이 한 건이 아니라 **문항별 마지막 답**으로 센다(흐름 확인 3문항·오답 다시 풀기 뒤에도 앞서 푼 문항이 남는다). 개념이 없는 흐름 확인 문항은 그 단원 그 단계(`step_order`)의 파일로 모듈·영역을 정한다(PR #607 Codex). 흐름 설명은 **한 번이라도 통과**했으면 설명할 수 있는 사람이다. ⓓ GitHub 불러오기는 도중에 실패하거나 전체 마감(40초)을 넘기면 받은 파일까지 저장하고 503 `TEAM_027`(화면은 저장된 만큼 다시 보인다). 부르지 않은 몫은 서버 한도(시간당 60회)에 세지 않고, 커밋 작성자가 없는 파일도 "받았음" 표시 행(`github_login`·`user_id` NULL, `fetched_at`)을 남겨 1시간 안에는 다시 부르지 않는다. ⓔ 화면: 만든 사람 저장은 확정 파일 중 고친 것과 고른 사람이 있거나 고친 초안만(초안에서 모두 해제하면 빈 목록), 30개씩 나눠 보낸다. 불러오기 요청 제한 시간은 60초(서버 전체 마감 40초 + 저장). 격차 카드 밖 모듈도 만든 사람·설명할 수 있는 사람 수를 목록으로 보인다. 만든 사람 저장은 요청자와 넣을 회원 행을 id 순으로 잠근 뒤 팀 행을 잠근다(교착 방지)(손대지 않은 확정 파일을 다시 보내 다른 팀원의 수정을 덮어쓰지 않게). 내 분석 연결·자세히 공유를 바꾸면 히트맵·열린 내 레이더·작성 × 이해 지도를 다시 받는다. ⓕ AC97(#596): 그래프 부품(`StructureGraph`)은 다른 후속 레인(#591)이 고치므로 노드 색칠 대신 코드 지도 위 목록(`TeamMapOverlay`)으로 겹친다. 지도 방은 로그인한 내 분석에서 `?team=&teamProject=`가 양의 정수일 때만 부품을 두고, 숫자는 팀 화면과 같은 `GET …/authors`의 `modules`라 가림 규칙이 그대로 적용된다.
 - 12-22 FR-1b 구현 중 정함 (spec 범위 안의 세부):
   - 기록 API(AC26): PUT은 보낸 필드만 바꾼다(위 3절). 마친 시각은 처음 것을 지키고 `welcomeDone=false`로 지우지 않는다(AC19 "다시 묻지 않는다"). 새 에러 코드는 없다(`ONBOARD_` 접두어 안 씀, 검증 실패는 `COMMON_400`). 탈퇴하면 행을 지운다. `coachSeen`은 덮어쓰지 않고 더한다: FE는 새로 본 key만 보내고 BE가 회원 행을 잠근 뒤 이미 본 것에 더해, 다른 탭·PC가 남긴 기록("그만 보기"의 `off` 포함)이 지워지지 않고 같은 회원의 PUT 둘이 겹쳐도 교착하지 않는다. 빈 배열만 모두 지운다(AC23) (12-22 PR 전 리뷰).
   - 체험(AC15~AC17)은 `/try`(`?analysis=&unit=&stage=read|check|explain|interview`) 한 화면이다. 첫 공개 샘플의 단계가 있는 첫 흐름 단원을 연다. 흐름 단원 GET은 이미 공개 샘플이면 비회원에게 열려 있어 컨트롤러를 바꾸지 않고 테스트만 더했다. 확인 단계는 샘플 퀴즈(`SampleQuiz`, 화면 채점). 한 번 연 퀴즈는 다른 단계로 갔다 와도 그대로 두어 고른 답·채점 결과가 남는다(분석 화면의 방 메모리가 체험에는 없어서, 12-22 Codex 리뷰). "내 말로"·"면접"·"결과 저장"은 가입 뒤 같은 체험 자리로, "내 코드 넣기"는 가입 뒤 분석 요청(`/analyses/new`)으로 돌아온다. 가입한 회원이 돌아오면 가입 안내 대신 "내 코드로 해 보기"다(샘플은 남의 분석이라 설명·면접을 남길 수 없다). 랜딩 진입은 `LandingSample` "샘플 흐름 따라가 보기"와 기능 지도(`WayFeatureMap`) 비회원 "따라 읽기" 칸(FR-1-ui 10절).
