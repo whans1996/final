@@ -88,8 +88,9 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     while (left > 0) {
       await checkpoint();
       const step = Math.min(100, left);
+      const before = activeNow(controls);
       await sleep(step);
-      left -= step;
+      left -= Math.max(step, activeNow(controls) - before); // Windows 타이머는 100ms가 109ms쯤이라 횟수로 세면 4분에 10초 넘게 밀린다
     }
   }
 

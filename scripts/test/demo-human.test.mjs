@@ -318,3 +318,56 @@ test('DM1 장면 3 흐름 재생은 마지막 단계에서 다음 버튼을 누�
   assert.ok(app.clicks.some((c) => /흐름 재생 열기/.test(c)));
   assert.ok(!app.clicks.some((c) => /다음 단계/.test(c)));
 });
+
+// ── 흐름이 있는 분석(발표 조건)으로 돌려 찾은 두 가지 (12-22 QA-1) ──
+
+test('DM1 장면 3은 만들어 둔 실행 흐름이 없으면 코드 지도를 보이고 넘어간다', async () => {
+  const app = fakeApp({ url: `${BASE}/analyses/12`, onClick: routes, visible: (key) => !/흐름 재생 열기/.test(key) });
+  const waited = [];
+  const locator = app.page.locator;
+  app.page.locator = (sel, o) => {
+    const l = locator(sel, o);
+    return { ...l, first: () => ({ ...l.first(), waitFor: async () => waited.push(sel) }) };
+  };
+  await planScene(3).run(app.page, humanCtx({ loggedIn: true, analysisId: 12 }));
+  assert.ok(waited.some((s) => s.includes('[data-status=DONE]') && s.includes('[data-message=flows-empty]')), waited.join('\n'));
+  assert.equal(app.clicks.at(-1), '[data-tab=structure]');
+});
+
+test('DM1 장면 4는 코드 줄을 보고 배우기 방으로 돌아와 퀴즈 탭을 누른다', async () => {
+  let room = 'OVERVIEW';
+  const app = fakeApp({
+    url: `${BASE}/analyses/12`,
+    onClick: (key, a) => {
+      routes(key, a);
+      const r = key.match(/data-room=(\w+)/)?.[1];
+      if (r) room = r;
+      if (key === '[data-e2e=concept-lines]') room = 'MAP'; // 코드 줄은 지도 방 파일 탭에서 열린다
+      if (key === '[data-tab=quiz]') assert.equal(room, 'LEARN', '퀴즈 탭은 배우기 방에만 있다');
+    },
+  });
+  await planScene(4).run(app.page, humanCtx({ loggedIn: true, analysisId: 12 }));
+  assert.ok(app.clicks.includes('[data-tab=quiz]'));
+});
+
+test('DM1 AC5 머무름은 쉰 횟수가 아니라 실제 시계로 센다 (Windows 타이머는 100ms가 더 길다)', async () => {
+  const h = createHuman(fakePage(), { controls: createControls(), ctx: { log: () => {} }, sleep: (ms) => new Promise((r) => setTimeout(r, ms * 1.5)) });
+  const t = Date.now();
+  await h.dwell(600);
+  const took = Date.now() - t;
+  assert.ok(took >= 590 && took < 780, `600ms 머무름이 ${took}ms`); // 횟수로 세면 900ms
+});
+
+test('DM1 AC5 앞 장면이 예산을 넘기면 다음 장면이 남는 시간에서 만회한다 (한 장면에 5초까지)', async () => {
+  const run = async (lagMs) => {
+    const slept = [];
+    const ctx = { log: () => {}, controls: createControls(), timing: [], sleep: async (ms) => slept.push(ms), lagMs };
+    const [scene] = humanScenes([{ no: 2, name: '여유 있는 장면', budgetSec: 10, body: async () => {} }]);
+    await scene.run(fakePage(), ctx);
+    return slept.reduce((a, b) => a + b, 0);
+  };
+  const near = (got, want) => assert.ok(Math.abs(got - want) <= 150, `머무름 ${got}ms, 기대 ${want}ms`);
+  near(await run(0), 10_000);
+  near(await run(3_000), 7_000);
+  near(await run(20_000), 5_000);
+});

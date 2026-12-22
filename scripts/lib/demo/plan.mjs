@@ -17,6 +17,8 @@ export const TOTAL_TARGET_SEC = 240;
 export const TOTAL_RANGE_SEC = [225, 255];
 /** 예산을 이만큼 넘기면 생략 가능 단계를 건너뛴다 */
 export const OVERRUN_MS = 15_000;
+/** 앞 장면이 밀린 시간을 한 장면의 머무름에서 이만큼까지 만회한다 */
+export const CATCH_UP_MS = 5_000;
 
 const openLanding = (page, ctx) => page.goto(`${ctx.base}/`);
 
@@ -118,9 +120,14 @@ async function workspace(h, page, ctx) {
   await h.optional('지도 방 흐름 재생', async () => {
     await h.click(page.locator('[data-role=journey-rail] [data-room=MAP]'));
     await h.click(page.locator('[data-tab=flows]'));
-    await page.locator('article[data-flow] [data-status=DONE], [data-message=no-apis]').first().waitFor();
+    await page.locator('article[data-flow] [data-status=DONE], [data-message=no-apis], [data-message=flows-empty]').first().waitFor();
     const open = page.getByRole('button', { name: '흐름 재생 열기' });
-    if (!(await open.first().isVisible().catch(() => false))) return;
+    if (!(await open.first().isVisible().catch(() => false))) {
+      // 사전 분석에 미리 만든 실행 흐름이 없으면(배포 절차는 ②에만 만든다) 빈 안내 대신 코드 지도를 보인다
+      ctx.log('     ⚠️ 만들어 둔 실행 흐름이 없어 코드 지도를 보입니다 (사전 분석에서 하나 만들면 흐름 재생이 나옵니다)');
+      await h.click(page.locator('[data-tab=structure]'));
+      return;
+    }
     await h.click(open);
     const replay = page.locator('section[data-replay]');
     const next = replay.getByRole('button', { name: '다음 단계' });
@@ -153,6 +160,8 @@ async function conceptsQuiz(h, page, ctx) {
   await h.optional('퀴즈', async () => {
     const close = page.locator('[data-role=side-drawer]').getByRole('button', { name: '닫기' });
     if (await close.first().isVisible().catch(() => false)) await h.click(close);
+    // 코드 줄은 지도 방에서 열린다 → 퀴즈 탭이 있는 배우기 방으로 돌아온다
+    await h.click(page.locator('[data-role=journey-rail] [data-room=LEARN]'));
     await h.click(page.locator('[data-tab=quiz]'));
     // 한 문항씩(기본): "퀴즈 풀기"·"다시 풀기"를 누르고 두 문항을 골라 넘긴다. 한 번에 보기면 두 문항만 고른다
     const start = page.locator('[data-action=start-quiz]');
@@ -245,8 +254,10 @@ export function humanScenes(plan = HUMAN_PLAN) {
       let skipped = false;
       try {
         await s.body(h, page, ctx);
-        const left = budgetMs - (activeNow(ctx.controls) - started);
+        const left = budgetMs - Math.min(ctx.lagMs ?? 0, CATCH_UP_MS) - (activeNow(ctx.controls) - started);
         if (left > 0) await h.dwell(left);
+        // 합계를 계획에 맞춘다: 예산보다 늦으면 쌓이고, 만회하면 줄어든다 (AC5)
+        ctx.lagMs = Math.max(0, (ctx.lagMs ?? 0) + (activeNow(ctx.controls) - started) - budgetMs);
       } catch (e) {
         if (!(e instanceof SceneSkipped)) throw e;
         skipped = true;
