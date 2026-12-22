@@ -38,6 +38,8 @@ const props = defineProps({
   postingKeywords: { type: Array, default: () => [] },
   // UX-8 AC37: 흐름 단원 id → 이름. 흐름 질문(flowUnitId)에 "로그인 흐름" 칩을 붙인다 (없으면 "흐름 보기")
   flowTitles: { type: Object, default: () => ({}) },
+  // FR-1f Codex P2: 한 문제씩 보기에서 지금 보이는 질문인가 (숨겨지면 음성 녹음을 취소한다)
+  active: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['answers-change'])
@@ -190,6 +192,7 @@ function onAnswersChange(value) {
         :readonly="readonly"
         :note-id="noteId"
         :analysis-id="analysisId"
+        :active="active"
         @change="onAnswersChange"
         @state="stateKey = $event"
       />

@@ -469,6 +469,7 @@ onMounted(reload)
                   collapsible
                   :force-open="!viewAll"
                   :default-open="numberOf.get(q.id) === 1"
+                  :active="shown(q)"
                   @answers-change="onAnswersChange(q.id, $event)"
                 />
               </div>

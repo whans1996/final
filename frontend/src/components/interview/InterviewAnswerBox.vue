@@ -45,6 +45,8 @@ const props = defineProps({
   noteId: { type: String, default: null },
   /** FR-1e AC54: 대조 근거 칩을 지도 방 그 줄로 잇는다. 없으면 파일:줄 글자만 */
   analysisId: { type: Number, default: null },
+  /** FR-1f Codex P2: 한 문제씩 보기에서 지금 보이는 질문인가 (숨겨지면 음성 녹음을 취소한다) */
+  active: { type: Boolean, default: true },
 })
 
 // 이슈 460: 꼬리 답은 꼬리 질문의 포인트로 채점한다. 옛 꼬리 답(followUpKeyPoints null)은 원래 질문 포인트
@@ -400,6 +402,7 @@ onMounted(() => {
       <VoiceAnswerRecorder
         :question-id="question.id"
         :disabled="sending || pending"
+        :active="active"
         @started="onRecordStarted"
         @transcribed="onTranscribed"
       />

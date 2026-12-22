@@ -10,7 +10,7 @@ export const MAX_SECONDS = 180
 // 동의하면 녹음한다. 끝내거나 3분이 되면 받아쓰기 API로 보내고 받아쓴 글·길이·전달력(말 속도·긴 침묵·군말)을
 // `transcribed`로 부모에 넘긴다. 부모는 그 글을 고칠 수 있는 답 칸에 넣고 source=VOICE로 보낸다 (AC60).
 // 침묵은 AudioContext로 0.1초마다 소리 크기를 재서 센다(없으면 null). 녹음을 못 하는 브라우저에서는 그리지 않는다 (AC65).
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { transcribeAnswer } from '@/api/interviews'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -21,6 +21,8 @@ const props = defineProps({
   questionId: { type: Number, required: true },
   /** 부모가 답을 보내는 중이거나 피드백을 기다리는 중이면 막는다 */
   disabled: { type: Boolean, default: false },
+  /** 이 질문이 지금 보이는가. 한 문제씩 보기에서 다른 질문으로 넘어가 숨겨지면 녹음·동의 묻기를 취소한다 (FR-1f Codex P2) */
+  active: { type: Boolean, default: true },
 })
 
 // started: 녹음 버튼을 눌러 시작함(부모가 그때 답 칸을 기억해 받아쓰기 도착 때 그 사이 고친 글을 지킨다, Codex 리뷰)
@@ -192,6 +194,16 @@ async function finish() {
     state.value = 'idle'
   }
 }
+
+// FR-1f Codex P2: 카드는 v-show로 숨겨질 뿐 언마운트되지 않는다. 숨겨진 질문의 마이크가 켜진 채 3분 뒤 전송되지 않게 버린다
+watch(
+  () => props.active,
+  (active) => {
+    if (active) return
+    if (state.value === 'consent') cancelConsent()
+    else if (state.value === 'recording') discard()
+  },
+)
 
 onBeforeUnmount(() => {
   unmounted = true

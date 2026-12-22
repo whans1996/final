@@ -138,7 +138,11 @@ class CoverLetterQuestionPromptsTest {
                         "{\"questions\":[]}",
                         "{\"questions\":[{\"question\":\"q\",\"sentenceIndex\":\"1\",\"keyPoints\":[\"k\"]}]}",
                         "{\"questions\":[{\"question\":\"q\",\"sentenceIndex\":1,\"keyPoints\":\"k\"}]}",
-                        "{\"questions\":[{\"question\":\"q\",\"sentenceIndex\":5,\"keyPoints\":[\"k\"]}]}")) {
+                        "{\"questions\":[{\"question\":\"q\",\"sentenceIndex\":5,\"keyPoints\":[\"k\"]}]}",
+                        // Codex P1: 쓸 수 있는 질문이 3개가 안 되면(범위 밖 번호를 버린 뒤 2개) 일부만 저장하지 않는다
+                        "{\"questions\":[{\"question\":\"q1\",\"sentenceIndex\":1,\"keyPoints\":[\"k\"]},"
+                            + "{\"question\":\"q2\",\"sentenceIndex\":1,\"keyPoints\":[\"k\"]},"
+                            + "{\"question\":\"q3\",\"sentenceIndex\":2,\"keyPoints\":[\"k\"]}]}")) {
             assertThatThrownBy(
                             () -> CoverLetterQuestionPrompts.parse(JSON.readTree(body), 31, picked))
                     .as(body)

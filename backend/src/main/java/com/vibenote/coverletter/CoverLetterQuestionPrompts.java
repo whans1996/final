@@ -106,8 +106,8 @@ final class CoverLetterQuestionPrompts {
     }
 
     /**
-     * 응답을 검증해 면접 질문으로 바꾼다. 문장 번호가 범위 밖이거나 글·핵심 포인트가 빈 질문은 버리고, 같은 질문은 한 번만, 최대 3개. 하나도 안 남으면 형식
-     * 오류다.
+     * 응답을 검증해 면접 질문으로 바꾼다. 문장 번호가 범위 밖이거나 글·핵심 포인트가 빈 질문은 버리고, 같은 질문은 한 번만, 앞에서 3개. 쓸 수 있는 질문이 3개가
+     * 안 되면 형식 오류다 (재시도 1회 뒤 FAILED라 다시 요청할 수 있다. 일부만 저장하고 DONE이 되면 채울 길이 없다, Codex P1).
      */
     static List<CoverLetterInterviewQuestion> parse(
             JsonNode root, long checkId, List<Picked> picked) {
@@ -145,8 +145,8 @@ final class CoverLetterQuestionPrompts {
                             from.evidence(),
                             from.conceptIds()));
         }
-        if (questions.isEmpty()) {
-            throw new InvalidResponseException("쓸 수 있는 질문이 없음");
+        if (questions.size() < MAX_QUESTIONS) {
+            throw new InvalidResponseException("쓸 수 있는 질문이 3개가 아님: " + questions.size());
         }
         return List.copyOf(questions);
     }
