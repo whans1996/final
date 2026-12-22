@@ -84,6 +84,45 @@ export class SceneSkipped extends Error {
  */
 export const activeNow = (controls) => Date.now() - (controls?.pausedMs ?? 0);
 
+/**
+ * 장면 본문을 돌리면서 넘김·중지를 지켜본다. 본문이 화면을 기다리는 중(waitFor 등)이어도 바로 던진다 (Codex #620).
+ * Playwright 기다림은 취소할 수 없어 본문은 뒤에 남는다 → 본문에는 끝난 뒤 늘 던지는 scoped를 주어, 늦게 깨어나도 다음 장면 화면을 누르지 않게 한다
+ * @param {(scoped: { checkpoint: () => void, paused: boolean, pausedMs: number }) => Promise<void>} body
+ */
+export async function runInterruptible(controls, body) {
+  let ended = false;
+  const scoped = {
+    get paused() {
+      return !ended && controls.paused;
+    },
+    get pausedMs() {
+      return controls.pausedMs;
+    },
+    checkpoint() {
+      if (ended) throw new SceneSkipped();
+      controls.checkpoint();
+    },
+  };
+  let timer;
+  const interrupted = new Promise((_, reject) => {
+    timer = setInterval(() => {
+      try {
+        controls.checkpoint();
+      } catch (e) {
+        reject(e);
+      }
+    }, 100);
+  });
+  const running = Promise.resolve().then(() => body(scoped));
+  running.catch(() => {}); // 넘긴 뒤 남은 본문의 실패는 장면 결과가 아니다
+  try {
+    await Promise.race([running, interrupted]);
+  } finally {
+    ended = true;
+    clearInterval(timer);
+  }
+}
+
 export function createControls() {
   let paused = false;
   let pausedAt = 0;

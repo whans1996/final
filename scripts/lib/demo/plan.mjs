@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SceneSkipped, activeNow } from './gate.mjs';
+import { SceneSkipped, activeNow, runInterruptible } from './gate.mjs';
 import { createHuman } from './human.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -86,6 +86,7 @@ async function openAnalysis(h, page, ctx) {
   if (await link.first().isVisible().catch(() => false)) await h.click(link);
   else {
     ctx.log(`     ⚠️ 목록에 사전 분석 #${ctx.analysisId} 링크가 보이지 않아 주소로 엽니다`);
+    await h.checkpoint(); // 넘긴 뒤 늦게 깨어나면 다음 장면 화면을 옮기지 않는다
     ctx.navFallbacks = (ctx.navFallbacks || 0) + 1;
     await page.goto(`${ctx.base}/analyses/${ctx.analysisId}`);
   }
@@ -250,12 +251,14 @@ export function humanScenes(plan = HUMAN_PLAN) {
       const budgetMs = s.budgetSec * 1000;
       const started = activeNow(ctx.controls); // 멈춘 시간은 예산·실제 시간에 넣지 않는다 (AC6)
       ctx.sceneDeadline = started + budgetMs + OVERRUN_MS;
-      const h = createHuman(page, { controls: ctx.controls, ctx, pos: ctx.cursorPos, sleep: ctx.sleep });
       let skipped = false;
       try {
-        await s.body(h, page, ctx);
-        const left = budgetMs - Math.min(ctx.lagMs ?? 0, CATCH_UP_MS) - (activeNow(ctx.controls) - started);
-        if (left > 0) await h.dwell(left);
+        await runInterruptible(ctx.controls, async (controls) => {
+          const h = createHuman(page, { controls, ctx, pos: ctx.cursorPos, sleep: ctx.sleep });
+          await s.body(h, page, ctx);
+          const left = budgetMs - Math.min(ctx.lagMs ?? 0, CATCH_UP_MS) - (activeNow(ctx.controls) - started);
+          if (left > 0) await h.dwell(left);
+        });
         // 합계를 계획에 맞춘다: 예산보다 늦으면 쌓이고, 만회하면 줄어든다 (AC5)
         ctx.lagMs = Math.max(0, (ctx.lagMs ?? 0) + (activeNow(ctx.controls) - started) - budgetMs);
       } catch (e) {
