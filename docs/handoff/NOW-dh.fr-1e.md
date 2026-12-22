@@ -2,7 +2,7 @@
 
 > 레인 `fr-1e`(worktree `.claude/worktrees/fr-1e`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-22 10:32 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1e-interview-match
+갱신: 2026-12-22 10:50 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1e-interview-match
 
 ## 현재 기능
 
@@ -12,11 +12,12 @@
 - AC53~AC66 ✅. 12-22 dh-ssafy: develop(#588 FR-1g·#601·#602·#605) 병합(로드맵·WBS·간트 충돌은 FR-1e·f는 이 브랜치, FR-1g는 develop 행으로 풂)
 - 사용자 지시(12-22)로 #594 reviewer 권장도 이 PR에서 처리: 0e0bf665 — 받아쓰기 겹친 요청 `SPEECH_409`(기다리지 않음, `inFlight` 집합), `common.web.MultipartConcurrencyFilter`(multipart 동시 8개 `app.multipart.max-concurrent`, 넘치면 `COMMON_429`), `analysis.AnalysisSourceService`(interview → qa Mapper 직접 호출 제거), 테스트(409·다른 회원·실패 뒤 해제·예산 503 `LLM_001`)
 - 90d44b67 push, pre-push 전체 검증 통과(BE 커버리지 95.3%). PR 본문 갱신
-- Codex 314575c COMPLETE(6회) → 90d44b6 7회째 FINDINGS P2 1건: 받아쓰기를 기다리는 동안 고친 답 칸을 덮어씀 → `VoiceAnswerRecorder` `started` 이벤트로 녹음 시작 때 답 칸을 기억, 그 사이 고쳤으면 받아쓴 글을 아래에 붙이고 안내(`data-message="transcript-merged"`), 빈 받아쓰기는 답 칸 유지 + 테스트 2개. 8회째 재리뷰 요청 (상한은 사용자 지시로 해제)
+- Codex 314575c COMPLETE(6회) → 90d44b6 7회째 FINDINGS P2 1건: 받아쓰기를 기다리는 동안 고친 답 칸을 덮어씀 → `VoiceAnswerRecorder` `started` 이벤트로 녹음 시작 때 답 칸을 기억, 그 사이 고쳤으면 받아쓴 글을 아래에 붙이고 안내(`data-message="transcript-merged"`), 빈 받아쓰기는 답 칸 유지 + 테스트 2개 (54f3d59c)
+- **54f3d59 Codex COMPLETE(8회) · CI 필수 5개 ✅ · E2E ✅ → 사람 머지 대기**
 
 ## 바로 다음 할 일
-1. Codex 결과: `node scripts/codex-review.mjs 595` → FINDINGS면 전부 고치고 `--request --wait --status` 반복, COMPLETE까지
-2. CI 초록 확인 (`gh pr checks 595`) → 사람이 GitHub에서 Squash 머지
+1. 사람이 GitHub에서 #595 Squash 머지 (wip 커밋 dae518cb 있음). 그 전에 develop이 바뀌면 `git merge origin/develop` → push → `node scripts/codex-review.mjs 595`(문서만이면 COMPLETE 유지)
+2. 미해결 리뷰 스레드 4개는 모두 반영된 Codex 지적 — 머지 전 GitHub에서 Resolve
 3. 머지 뒤: `node scripts/lane.mjs done fr-1e`, `/clear`
 
 ## 막힌 점 / 결정 필요
