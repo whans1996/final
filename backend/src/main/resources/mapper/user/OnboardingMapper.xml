@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- FR-1b AC19·AC21~AC23·AC26 가입 직후 3질문·말풍선 도움말 기록. coach_seen JSON은 문자열로 읽고 쓴다 (OnboardingService) -->
+<mapper namespace="com.vibenote.user.onboarding.OnboardingMapper">
+
+    <resultMap id="row" type="com.vibenote.user.onboarding.OnboardingRow">
+        <constructor>
+            <arg column="user_id" javaType="_long"/>
+            <arg column="welcome_done_at" javaType="java.time.LocalDateTime"/>
+            <arg column="has_project" javaType="java.lang.Boolean"/>
+            <arg column="coach_seen" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findByUserId" resultMap="row">
+        SELECT user_id, welcome_done_at, has_project, coach_seen
+        FROM user_onboarding
+        WHERE user_id = #{userId}
+    </select>
+
+    <insert id="insertIfAbsent">
+        INSERT IGNORE INTO user_onboarding (user_id) VALUES (#{userId})
+    </insert>
+
+    <update id="markWelcomeDone">
+        UPDATE user_onboarding SET welcome_done_at = #{now}
+        WHERE user_id = #{userId} AND welcome_done_at IS NULL
+    </update>
+
+    <update id="updateHasProject">
+        UPDATE user_onboarding SET has_project = #{hasProject} WHERE user_id = #{userId}
+    </update>
+
+    <update id="updateCoachSeen">
+        UPDATE user_onboarding SET coach_seen = #{coachSeen} WHERE user_id = #{userId}
+    </update>
+
+    <delete id="deleteByUserId">
+        DELETE FROM user_onboarding WHERE user_id = #{userId}
+    </delete>
+</mapper>

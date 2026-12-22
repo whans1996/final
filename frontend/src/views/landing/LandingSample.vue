@@ -256,6 +256,10 @@ const sectionTitle = 'm-0 text-lg'
     </section>
 
     <!-- 서버에 미리 만든 샘플 분석 둘러보기 (WP-4 AC16, B3·P1) -->
+    <!-- FR-1b AC15 샘플 흐름 하나를 4단계로 따라가는 체험 (가입 없이, 저장 없음) -->
+    <RouterLink :to="{ name: 'trial' }" class="self-start font-semibold" data-action="trial">
+      샘플 흐름 따라가 보기 →
+    </RouterLink>
     <RouterLink :to="{ name: 'samples' }" class="self-start font-semibold" data-action="samples">
       샘플 분석 둘러보기 →
     </RouterLink>

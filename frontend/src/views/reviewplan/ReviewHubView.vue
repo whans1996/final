@@ -46,7 +46,8 @@ const tab = computed({
 
 <template>
   <section class="mx-auto flex max-w-[1180px] flex-col gap-2 pt-6 pb-8" data-review-hub>
-    <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">복습</h1>
+    <!-- data-coach: FR-1b AC22 이 화면을 처음 열 때 한 번 뜨는 말풍선 자리 -->
+    <h1 class="m-0 text-2xl font-black tracking-[-0.02em]" data-coach="review-today">복습</h1>
     <!-- UX-8 AC45: 한 줄 + 탭마다 한 점 -->
     <MoreText
       lead="퀴즈에서 틀린 개념은 다음 날 복습 계획에 저절로 들어가요."
