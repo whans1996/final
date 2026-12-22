@@ -231,6 +231,31 @@ describe('TeamAuthorsPanel FR-1h', () => {
     expect(teamsApi.saveTeamAuthors).toHaveBeenCalledWith(12, 7, [{ path: AUTH, userIds: [5, 3] }])
   })
 
+  it('AC93 초안에서 사람을 모두 해제하고 저장하면 빈 목록으로 보내 지운다 (PR #607 Codex)', async () => {
+    teamsApi.fetchTeamAuthors.mockResolvedValue(
+      authors({
+        files: [
+          {
+            path: AUTH,
+            module: AUTH_MODULE,
+            confirmed: false,
+            authors: [{ userId: 5, nickname: '민준', githubLogin: 'mj', commits: 4 }],
+          },
+        ],
+      }),
+    )
+    teamsApi.saveTeamAuthors.mockResolvedValue(authors())
+    const wrapper = await mountPanel()
+    await wrapper.find('[data-action="edit-authors"]').trigger('click')
+    const pick = wrapper.find(`[data-pick="${AUTH}|5"]`)
+    pick.element.checked = false
+    await pick.trigger('change')
+    await wrapper.find('[data-action="save-authors"]').trigger('click')
+    await flushPromises()
+
+    expect(teamsApi.saveTeamAuthors).toHaveBeenCalledWith(12, 7, [{ path: AUTH, userIds: [] }])
+  })
+
   it('AC93 보낼 파일이 30개를 넘으면 30개씩 나눠 저장한다 (PR #607 Codex)', async () => {
     const files = Array.from({ length: 31 }, (_, i) => ({
       path: `src/f${i}.java`,

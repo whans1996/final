@@ -157,10 +157,13 @@ function changed(path) {
 }
 
 async function save() {
-  // 확정 파일은 고친 것만, 초안은 고른 사람이 있는 것만 보낸다. 손대지 않은 확정 파일을 다시 보내면
-  // 그사이 다른 팀원이 고친 내용을 덮어쓴다. 아무도 안 고른 GitHub 초안은 그대로 둔다
+  // 확정 파일은 고친 것만, 초안은 고른 사람이 있거나 고친 것만 보낸다. 손대지 않은 확정 파일을 다시 보내면
+  // 그사이 다른 팀원이 고친 내용을 덮어쓴다. 아무도 안 고른 GitHub 초안은 그대로 두고, 초안에서 사람을
+  // 모두 해제했으면 빈 목록으로 보내 지운다 (PR #607 Codex)
   const files = authors.value.files
-    .filter((f) => (f.confirmed ? changed(f.path) : (draft.value[f.path] ?? []).length > 0))
+    .filter((f) =>
+      f.confirmed ? changed(f.path) : (draft.value[f.path] ?? []).length > 0 || changed(f.path),
+    )
     .map((f) => ({ path: f.path, userIds: draft.value[f.path] ?? [] }))
   if (files.length === 0) {
     editing.value = false
