@@ -2,7 +2,7 @@
 
 > 레인 `fr-1e`(worktree `.claude/worktrees/fr-1e`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-22 13:55 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1e-interview-match
+갱신: 2026-12-22 14:01 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1e-interview-match
 
 ## 현재 기능
 
@@ -16,6 +16,7 @@
 - 54f3d59 Codex COMPLETE(8회)·CI ✅ 뒤 추가 지시(12-22): #594 남은 mock 근거·#604(면접 링크 3곳 옛 route 이름)도 이 PR에서 → `MockLlmClient.fillMatchEvidence`(조각 붙은 주장 → 첫 조각 줄 SUPPORTED) + `EvidenceLinks` codeLink·흐름 칩·프로젝트 면접 링크 roomLink, PR 본문 `Closes #594`·`Closes #604`. push는 레인 공용 잠금(`%TEMP%/vibenote-push.lock`) 안에서 → Codex 9회째
 - 95f02607 Codex COMPLETE(9회) → develop(#606 FR-1b V84·#608·#610) 병합(ERD 충돌 양쪽 행) c3a6c6e Codex COMPLETE(10회) → CI `check-migrations` 실패(V82 ≤ develop V84) → **마이그레이션 V82 → V85** `git mv`(이름만), ERD 03 표기 수정
 - 33312fbd V85 push·2d884a1f develop(#603·#612) 병합 → **Codex COMPLETE(11회) · CI 필수 5개 ✅ · E2E ✅ → 사람 머지 대기**
+- develop에 FR-1h #607(V87) 머지 → 다시 병합(ERD 충돌 양쪽 행)·**마이그레이션 V85 → V88** (조율 세션 번호표 e=V88·c=V89·f=V90, 잠금 규칙 폐지) → push·Codex 재요청
 
 ## 바로 다음 할 일
 1. (머지 전 develop이 바뀌면) `git merge origin/develop` → 잠금 안에서 push → `node scripts/codex-review.mjs 595 --request --wait --status` → CI 확인
