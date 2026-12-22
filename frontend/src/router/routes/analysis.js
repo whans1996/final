@@ -46,7 +46,7 @@ export default [
   {
     path: '/analyses/:id(\\d+)/map',
     name: 'analysis-map',
-    component: () => import('@/design/screens/MainScreen.vue'),
+    component: () => import('@/design/screens/MapRoute.vue'),
     meta: { layout: 'bare', title: '코드 지도', room: 'MAP', navSection: 'projects' },
   },
   {
@@ -105,8 +105,8 @@ export default [
     // SC-08 퀴즈 풀이 (F-14)
     path: '/analyses/:id(\\d+)/quiz',
     name: 'analysis-quiz',
-    component: () => import('@/views/QuizView.vue'),
-    meta: { title: '퀴즈', requiresAuth: true, navSection: 'projects' },
+    component: () => import('@/design/screens/QuizScreen.vue'),
+    meta: { title: '퀴즈', layout: 'bare', requiresAuth: true, navSection: 'projects' },
   },
 ]
 

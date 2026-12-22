@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-23 01:28 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-16-retro-ui
+갱신: 2026-12-23 01:44 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-16-retro-ui
 
 ## 현재 기능
 
@@ -10,13 +10,13 @@
 - 바꾸기 전 상태 저장: 로컬 브랜치 `keep/UX-16-before-mockup-rebuild`
 
 ## 진행
-- 방식: 시안 마크업을 Vue 템플릿으로 옮기고(`d.xxx` 바인딩) 실제 API 데이터 연결. 새 화면은 `frontend/src/design/screens/`, 틀은 `design/chrome/DcShell.vue`, route `meta.layout: 'bare'`
-- ✅ 랜딩·로그인·가입·대시보드·분석 요청·분석 중·분석 결과 한눈에
-- ⬜ 내 프로젝트·프로젝트·지도(Main: 지도+읽기·확인·내 말로·말하기)·파일·퀴즈·복습·면접·팀·커뮤니티·나머지·휴대폰
+- 방식: 시안 마크업을 Vue 템플릿으로 옮기고 실제 API 데이터 연결. 새 화면은 `frontend/src/design/screens/`, 틀은 `design/chrome/DcShell.vue`, route `meta.layout: 'bare'`
+- ✅ 랜딩·로그인·가입·대시보드·분석 요청·분석 중·한눈에·내 프로젝트·프로젝트·지도/배우기·파일·퀴즈·복습 3종·면접 5종
+- ⬜ 팀 4종·커뮤니티(Explore·Post·Write)·공개·공유·피드·챌린지·소식·카드·카드 상세·내 정보·설정·알림·도움말·약관·관리자·체험·샘플·휴대폰
 
 ## 바로 다음 할 일
-1. `design/screens/`에 Projects·Project·Main 순서로 옮기고 route 연결
-2. 전부 옮긴 뒤 깨지는 테스트(색 리터럴 금지 등)·spec·문서 정리
+1. `design/screens/`에 Teams·Team·TeamStatus·TeamProject부터 옮기고 `router/routes/team.js` 연결
+2. 전부 옮긴 뒤 vitest·빌드(색 리터럴 금지 등 깨지는 테스트), spec·문서 정리
 3. 머지는 A 작업 뒤 두 사람이 확인하고 (PR `Closes #618`, `Roadmap: UX-16`, @whans1996)
 
 ## 막힌 점 / 결정 필요
