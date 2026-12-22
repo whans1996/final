@@ -2,7 +2,7 @@
 
 > 레인 `fr-1e`(worktree `.claude/worktrees/fr-1e`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-22 12:26 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1e-interview-match
+갱신: 2026-12-22 13:55 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1e-interview-match
 
 ## 현재 기능
 
@@ -15,9 +15,10 @@
 - Codex 314575c COMPLETE(6회) → 90d44b6 7회째 FINDINGS P2 1건: 받아쓰기를 기다리는 동안 고친 답 칸을 덮어씀 → `VoiceAnswerRecorder` `started` 이벤트로 녹음 시작 때 답 칸을 기억, 그 사이 고쳤으면 받아쓴 글을 아래에 붙이고 안내(`data-message="transcript-merged"`), 빈 받아쓰기는 답 칸 유지 + 테스트 2개 (54f3d59c)
 - 54f3d59 Codex COMPLETE(8회)·CI ✅ 뒤 추가 지시(12-22): #594 남은 mock 근거·#604(면접 링크 3곳 옛 route 이름)도 이 PR에서 → `MockLlmClient.fillMatchEvidence`(조각 붙은 주장 → 첫 조각 줄 SUPPORTED) + `EvidenceLinks` codeLink·흐름 칩·프로젝트 면접 링크 roomLink, PR 본문 `Closes #594`·`Closes #604`. push는 레인 공용 잠금(`%TEMP%/vibenote-push.lock`) 안에서 → Codex 9회째
 - 95f02607 Codex COMPLETE(9회) → develop(#606 FR-1b V84·#608·#610) 병합(ERD 충돌 양쪽 행) c3a6c6e Codex COMPLETE(10회) → CI `check-migrations` 실패(V82 ≤ develop V84) → **마이그레이션 V82 → V85** `git mv`(이름만), ERD 03 표기 수정
+- 33312fbd V85 push·2d884a1f develop(#603·#612) 병합 → **Codex COMPLETE(11회) · CI 필수 5개 ✅ · E2E ✅ → 사람 머지 대기**
 
 ## 바로 다음 할 일
-1. V85 push 뒤 Codex 11회째 결과 (`node scripts/codex-review.mjs 595`) → FINDINGS면 고치고 잠금 안에서 push·재요청, COMPLETE까지. CI 초록 확인
+1. (머지 전 develop이 바뀌면) `git merge origin/develop` → 잠금 안에서 push → `node scripts/codex-review.mjs 595 --request --wait --status` → CI 확인
 2. 사람이 GitHub에서 #595 Squash 머지 (wip dae518cb 있음). 미해결 리뷰 스레드는 반영된 Codex 지적이라 Resolve
 3. 머지 뒤: `node scripts/lane.mjs done fr-1e`, `/clear`
 
