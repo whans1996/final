@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SceneSkipped } from './gate.mjs';
+import { SceneSkipped, activeNow } from './gate.mjs';
 import { createHuman } from './human.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -18,9 +18,11 @@ export const TOTAL_RANGE_SEC = [225, 255];
 /** 예산을 이만큼 넘기면 생략 가능 단계를 건너뛴다 */
 export const OVERRUN_MS = 15_000;
 
+const openLanding = (page, ctx) => page.goto(`${ctx.base}/`);
+
 /** 장면 1: 랜딩 히어로의 코드 지도 투어가 스스로 넘어가는 것을 보이고 천천히 내린다 */
 async function problem(h, page, ctx) {
-  await page.goto(`${ctx.base}/`);
+  await openLanding(page, ctx);
   await page.getByRole('region', { name: '샘플 코드 지도 둘러보기' }).waitFor();
   await h.moveTo(160, 160); // 투어 영역에 커서를 두면 투어가 멈춘다 → 가장자리에 둔다
   await page.locator('[data-tour-step="2"]').waitFor({ timeout: 15_000 });
@@ -28,13 +30,25 @@ async function problem(h, page, ctx) {
   await h.optional('랜딩 내리기', () => h.scroll(900));
 }
 
-/** 장면 2: 로그인 → 분석 요청에 저장소 주소를 한 자씩 → 진행 화면을 보이고 → 내 분석 목록의 사전 분석을 연다 (1.1절 결정 2) */
-async function startAnalysis(h, page, ctx) {
-  await h.click(page.getByRole('link', { name: '로그인', exact: true }));
+/**
+ * 로그인하지 않았으면 한다. 장면 2를 로그인 도중에 넘겨도(PageDown) 뒤 장면이 이어지게 장면마다 먼저 부른다 (Codex #620).
+ * 장면 하나만 돌려(--scene 2) 빈 탭이면 첫 화면부터 연다
+ */
+async function ensureLogin(h, page, ctx) {
+  if (ctx.loggedIn) return;
+  if (page.url() === 'about:blank') await openLanding(page, ctx);
+  if (!new URL(page.url()).pathname.startsWith('/login')) await h.click(page.getByRole('link', { name: '로그인', exact: true }));
   await h.type(page.getByLabel('이메일'), ctx.account.email);
   await h.type(page.getByLabel('비밀번호'), ctx.account.password, { secret: true });
   await h.click(page.getByRole('button', { name: '로그인', exact: true }));
   await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+  ctx.loggedIn = true;
+}
+
+/** 장면 2: 로그인 → 분석 요청에 저장소 주소를 한 자씩 → 진행 화면을 보이고 → 내 분석 목록의 사전 분석을 연다 (1.1절 결정 2) */
+async function startAnalysis(h, page, ctx) {
+  ctx.analysisId = ctx.fallback; // 이 장면을 도중에 넘겨도 뒤 장면은 사전 분석을 쓴다 (Codex #620)
+  await ensureLogin(h, page, ctx);
 
   await h.nav('분석 요청', '/analyses/new');
   await h.click(page.locator('input[name=source][value=URL]'));
@@ -53,7 +67,6 @@ async function startAnalysis(h, page, ctx) {
   }
 
   // 미리 만든 사전 분석으로 넘어간다
-  ctx.analysisId = ctx.fallback;
   await openAnalysis(h, page, ctx);
 }
 
@@ -63,6 +76,11 @@ async function openAnalysis(h, page, ctx) {
   const link = page.locator(`a[href$="/analyses/${ctx.analysisId}"]`);
   // 목록을 불러온 뒤에 찾는다 (분석 카드는 data-analysis-id)
   await page.locator('a[data-analysis-id]').first().waitFor().catch(() => {});
+  // 장면 5가 열 프로젝트: 화면이 로그인한 채로 부른 상세 응답에서 읽는다. page.request로 따로 부르면 인증이 없어 project가 null이다 (Codex #620)
+  const loaded = page
+    .waitForResponse((r) => r.ok() && r.request().method() === 'GET' && new URL(r.url()).pathname === `/api/analyses/${ctx.analysisId}`)
+    .then((r) => r.json())
+    .catch(() => null);
   if (await link.first().isVisible().catch(() => false)) await h.click(link);
   else {
     ctx.log(`     ⚠️ 목록에 사전 분석 #${ctx.analysisId} 링크가 보이지 않아 주소로 엽니다`);
@@ -70,11 +88,14 @@ async function openAnalysis(h, page, ctx) {
     await page.goto(`${ctx.base}/analyses/${ctx.analysisId}`);
   }
   await page.locator('[data-status=badge]', { hasText: '분석 완료' }).first().waitFor();
+  ctx.projectId = (await loaded)?.project?.id ?? null;
 }
 
-/** 분석 화면(여정 막대)이 아니면 사전 분석을 연다 */
+/** 사전 분석 화면(여정 막대)이 아니면 연다. 장면 2를 넘기면 현장 분석이 떠 있을 수 있어 주소의 번호까지 본다 */
 async function ensureAnalysis(h, page, ctx) {
-  if (await page.locator('[data-role=journey-rail]').first().isVisible().catch(() => false)) return;
+  await ensureLogin(h, page, ctx);
+  const here = new URL(page.url()).pathname.match(/^\/analyses\/(\d+)(\/|$)/)?.[1] === String(ctx.analysisId);
+  if (here && (await page.locator('[data-role=journey-rail]').first().isVisible().catch(() => false))) return;
   await openAnalysis(h, page, ctx);
 }
 
@@ -102,9 +123,11 @@ async function workspace(h, page, ctx) {
     if (!(await open.first().isVisible().catch(() => false))) return;
     await h.click(open);
     const replay = page.locator('section[data-replay]');
+    const next = replay.getByRole('button', { name: '다음 단계' });
     for (let i = 0; i < 2; i++) {
       await h.dwell(3_000);
-      await h.click(replay.getByRole('button', { name: '다음 단계' }));
+      if (!(await next.isEnabled())) break; // 짧은 흐름은 마지막 단계에서 버튼이 꺼진다 (Codex #620)
+      await h.click(next);
     }
   });
 }
@@ -150,12 +173,14 @@ async function conceptsQuiz(h, page, ctx) {
 
 /** 장면 5: 면접 메뉴 → 그 분석의 프로젝트 → 자소서 탭 → 확인 기록 맨 위의 문장별 판정 */
 async function coverLetter(h, page, ctx) {
-  const res = await page.request.get(`${ctx.base}/api/analyses/${ctx.analysisId}`);
-  const projectId = res.ok() ? (await res.json())?.project?.id : null;
+  await ensureLogin(h, page, ctx);
+  if (ctx.projectId == null) await openAnalysis(h, page, ctx);
+  if (ctx.projectId == null) throw new Error(`분석 #${ctx.analysisId}의 프로젝트를 찾지 못했습니다`);
   await h.nav('면접 질문', '/interview');
-  const project = page.locator(projectId != null ? `a[data-project-id="${projectId}"]` : 'a[data-project-id]');
-  await h.click(project);
+  await h.click(page.locator(`a[data-project-id="${ctx.projectId}"]`));
   await page.waitForURL(/\/projects\/\d+\/interview/);
+  // 이 화면은 최신 DONE 분석을 기본으로 고른다 → 준비한 기록이 붙은 사전 분석으로 바꾼다 (Codex #620)
+  await h.select(page.locator('select[data-select=analysis]'), String(ctx.analysisId));
   await h.click(page.locator('[data-tab=cover-letter], [role=tab]:has-text("자소서")'));
   // 사전 분석에 붙은 확인 기록 맨 위를 연다 (O-1b 준비물). 없으면 시연용 자소서를 붙여 넣어 확인한다
   const history = page.locator('[data-section=history] [data-history-item]').filter({ hasText: '문장' }).filter({ hasNotText: /실패|확인 중/ });
@@ -179,7 +204,8 @@ async function coverLetter(h, page, ctx) {
 }
 
 /** 장면 6: 팀 메뉴 → 팀 현황 → 대시보드 */
-async function teamDashboard(h, page) {
+async function teamDashboard(h, page, ctx) {
+  await ensureLogin(h, page, ctx);
   await h.nav('팀', '/teams');
   await h.click(page.locator('a[data-team-card]'));
   await h.click(page.locator('[data-action=open-status]'));
@@ -213,20 +239,20 @@ export function humanScenes(plan = HUMAN_PLAN) {
     timeoutMs: (s.budgetSec + 60) * 1000,
     run: async (page, ctx) => {
       const budgetMs = s.budgetSec * 1000;
-      const started = Date.now();
+      const started = activeNow(ctx.controls); // 멈춘 시간은 예산·실제 시간에 넣지 않는다 (AC6)
       ctx.sceneDeadline = started + budgetMs + OVERRUN_MS;
       const h = createHuman(page, { controls: ctx.controls, ctx, pos: ctx.cursorPos, sleep: ctx.sleep });
       let skipped = false;
       try {
         await s.body(h, page, ctx);
-        const left = budgetMs - (Date.now() - started);
+        const left = budgetMs - (activeNow(ctx.controls) - started);
         if (left > 0) await h.dwell(left);
       } catch (e) {
         if (!(e instanceof SceneSkipped)) throw e;
         skipped = true;
         ctx.log(`     ⏭ 발표자 넘김`);
       } finally {
-        ctx.timing?.push({ no: s.no, name: s.name, budgetSec: s.budgetSec, sec: Math.round((Date.now() - started) / 100) / 10, skipped });
+        ctx.timing?.push({ no: s.no, name: s.name, budgetSec: s.budgetSec, sec: Math.round((activeNow(ctx.controls) - started) / 100) / 10, skipped });
       }
     },
   }));

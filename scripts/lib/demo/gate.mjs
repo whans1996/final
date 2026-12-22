@@ -78,18 +78,32 @@ export class SceneSkipped extends Error {
   }
 }
 
+/**
+ * 멈춘 시간을 뺀 지금 시각(ms). 장면 상한·예산·생략 판단이 모두 이 시계를 쓴다: 멈춘 동안은 흐르지 않는다 (Codex #620)
+ * @param {{ pausedMs: number }|null|undefined} controls 자동 시연이 아니면 없다 (보통 시계)
+ */
+export const activeNow = (controls) => Date.now() - (controls?.pausedMs ?? 0);
+
 export function createControls() {
   let paused = false;
+  let pausedAt = 0;
+  let pausedTotal = 0;
   let stopped = false;
   let skip = false;
   return {
     get paused() {
       return paused;
     },
+    /** 지금까지 멈춰 있던 시간 합계 (멈춘 중이면 지금까지) */
+    get pausedMs() {
+      return pausedTotal + (paused ? Date.now() - pausedAt : 0);
+    },
     get stopped() {
       return stopped;
     },
     togglePause() {
+      if (paused) pausedTotal += Date.now() - pausedAt;
+      else pausedAt = Date.now();
       paused = !paused;
       return paused;
     },
@@ -103,7 +117,7 @@ export function createControls() {
     },
     stop() {
       stopped = true;
-      paused = false;
+      if (paused) this.togglePause();
     },
     /** 사람 동작마다 부른다: 중지면 DemoStopped, 넘김이면 SceneSkipped (넘김은 한 번만) */
     checkpoint() {

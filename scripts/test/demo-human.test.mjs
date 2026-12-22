@@ -1,6 +1,7 @@
 // DM-1 자동 시연 (docs/specs/DM-1-auto-demo.md) — 브라우저 없이 확인할 수 있는 부분
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { ROOT } from '../lib/common.mjs';
@@ -8,6 +9,7 @@ import { parseDemoArgs } from '../lib/demo/args.mjs';
 import { DemoStopped, SceneSkipped, createAdvanceGate, createControls } from '../lib/demo/gate.mjs';
 import { createHuman, moveSteps, typingDelays } from '../lib/demo/human.mjs';
 import { HUMAN_PLAN, TOTAL_RANGE_SEC, TOTAL_TARGET_SEC, humanScenes, timingSummary } from '../lib/demo/plan.mjs';
+import { runScenes } from '../lib/demo/runner.mjs';
 
 const DEMO_OK = ['--demo', '--url', 'https://github.com/o/r', '--fallback', '12'];
 
@@ -137,4 +139,182 @@ test('DM1 AC7 실행 아이콘 파일: 계정은 환경변수, 인자는 저장�
   assert.match(src, /%USERPROFILE%\\\.vibenote\\demo\.args/);
   assert.match(src, /node scripts\\demo\.mjs --demo --auto --human %DEMO_ARGS%/);
   assert.doesNotMatch(src, /DEMO_PASSWORD=/);
+});
+
+// ── Codex #620 지적 6건 ──
+
+/**
+ * 가짜 화면: 선택자·이름을 한 줄 열쇠로 바꿔 누른 순서(clicks)·연 주소(gotos)를 기록한다.
+ * visible(key)·enabled(key)가 false인 것은 안 보이거나 꺼져 있다. onClick(key)로 주소를 바꾼다
+ */
+function fakeApp({ url = 'about:blank', visible = () => true, enabled = () => true, onClick = () => {}, projectId = 7 } = {}) {
+  const app = { url, clicks: [], gotos: [], typed: [], selected: [], count: () => 1 };
+  const loc = (key) => ({
+    key,
+    first: () => loc(key),
+    filter: () => loc(key),
+    locator: (sel) => loc(`${key} ${sel}`),
+    getByRole: (role, o = {}) => loc(`${key} ${role}:${o.name}`),
+    waitFor: async () => {},
+    scrollIntoViewIfNeeded: async () => {},
+    boundingBox: async () => ({ x: 10, y: 10, width: 10, height: 10 }),
+    isVisible: async () => visible(key),
+    isEnabled: async () => enabled(key),
+    isDisabled: async () => !enabled(key),
+    count: async () => (visible(key) ? 1 : 0),
+    fill: async () => {},
+    inputValue: async () => app.selectValue ?? '',
+    pressSequentially: async (c) => app.typed.push(c),
+    selectOption: async (v) => {
+      app.selected.push([key, v]);
+      app.url = `${app.url}?analysisId=${v}`;
+    },
+    click: async () => {
+      if (!enabled(key)) throw new Error(`꺼진 버튼을 누름: ${key}`);
+      app.clicks.push(key);
+      await onClick(key, app);
+    },
+  });
+  const matches = (want) => (want instanceof RegExp ? want.test(app.url) : want(new URL(app.url)));
+  app.page = {
+    mouse: { move: async () => {}, wheel: async () => {} },
+    url: () => app.url,
+    goto: async (u) => {
+      app.gotos.push(u);
+      app.url = u;
+    },
+    locator: (sel, o = {}) => loc(o.hasText ? `${sel}|${o.hasText}` : sel),
+    getByRole: (role, o = {}) => (role === 'button' && o.name === '떠나기' ? { ...loc('떠나기'), first: () => ({ waitFor: () => new Promise(() => {}) }) } : loc(`${role}:${o.name ?? ''}`)),
+    getByLabel: (l) => loc(`label:${l}`),
+    waitForURL: async (want) => {
+      if (!matches(want)) throw new Error(`주소가 바뀌지 않음: ${app.url}`);
+    },
+    waitForFunction: async () => {},
+    waitForResponse: async () => ({ json: async () => ({ project: projectId == null ? null : { id: projectId } }) }),
+    request: { get: async () => assert.fail('인증 없는 page.request로 조회하면 안 된다') },
+  };
+  return app;
+}
+
+/** 메뉴·링크를 누르면 실제 앱처럼 주소가 바뀐다 */
+const BASE = 'http://fe';
+function routes(key, app) {
+  const to = [
+    [/link:로그인$/, '/login'],
+    [/button:로그인$/, '/dashboard'],
+    [/link:분석 요청$/, '/analyses/new'],
+    [/button:분석 요청$/, '/analyses/99'],
+    [/link:내 프로젝트$/, '/analyses'],
+    [/analyses\/12"\]/, '/analyses/12'],
+    [/link:면접 질문$/, '/interview'],
+    [/data-project-id="7"/, '/projects/7/interview'],
+    [/link:팀$/, '/teams'],
+    [/link:대시보드$/, '/dashboard'],
+  ].find(([re]) => re.test(key));
+  if (to) app.url = `${BASE}${to[1]}`;
+}
+function humanCtx(extra = {}) {
+  const controls = createControls();
+  return {
+    base: BASE,
+    log: () => {},
+    controls,
+    timing: [],
+    cursorPos: { x: 0, y: 0 },
+    sleep: async () => {},
+    account: { email: 'a@b.c', password: 'pw' },
+    url: 'https://github.com/o/r',
+    fallback: 12,
+    progressSec: 0.1,
+    ...extra,
+  };
+}
+const planScene = (no) => humanScenes(HUMAN_PLAN.filter((s) => s.no === no).map((s) => ({ ...s, budgetSec: 0 })))[0];
+
+test('DM1 AC6 멈춘 동안은 장면 상한·예산 시간이 흐르지 않는다 (Codex #620)', async () => {
+  const controls = createControls();
+  const ctx = { log: () => {}, controls, timing: [], base: BASE, api: BASE };
+  let sawPause = false;
+  const [scene] = humanScenes([
+    {
+      no: 2,
+      name: '멈춘 장면',
+      budgetSec: 0,
+      body: async (h) => {
+        controls.togglePause();
+        setTimeout(() => controls.togglePause(), 400);
+        await h.dwell(20);
+        await h.optional('멈춤 뒤 단계', async () => (sawPause = true));
+      },
+    },
+  ]);
+  const page = { on: () => {}, screenshot: async () => {} };
+  const ok = await runScenes({ page, scenes: [{ ...scene, timeoutMs: 250 }], ctx, allow: [], outDir: mkdtempSync(join(tmpdir(), 'dm1-')), log: () => {}, stopOnTimeout: false });
+  assert.equal(ok, true, '멈춘 400ms가 상한 250ms에 들어가면 안 된다');
+  assert.equal(sawPause, true);
+  assert.ok(ctx.timing[0].sec < 0.25, `장면 시간 ${ctx.timing[0].sec}s에 멈춘 시간이 들어감`);
+  assert.ok(controls.pausedMs >= 350, `pausedMs ${controls.pausedMs}`);
+});
+
+test('DM1 AC6 멈추지 않은 장면은 상한을 넘으면 그대로 실패한다', async () => {
+  const ctx = { log: () => {}, controls: createControls(), timing: [], base: BASE, api: BASE };
+  const page = { on: () => {}, screenshot: async () => {} };
+  const scenes = [{ no: 1, name: '느린 장면', timeoutMs: 100, run: () => new Promise((r) => setTimeout(r, 400)) }];
+  assert.equal(await runScenes({ page, scenes, ctx, allow: [], outDir: mkdtempSync(join(tmpdir(), 'dm1-')), log: () => {}, stopOnTimeout: false }), false);
+});
+
+test('DM1 장면 5는 사전 분석의 프로젝트를 열고 기준 분석을 사전 분석으로 고른다 (Codex #620)', async () => {
+  const app = fakeApp({ url: `${BASE}/dashboard`, onClick: routes });
+  app.selectValue = '30'; // 최신 DONE은 다른 분석
+  await planScene(5).run(app.page, humanCtx({ loggedIn: true, analysisId: 12 }));
+  assert.ok(app.clicks.includes('a[data-project-id="7"]'), app.clicks.join('\n'));
+  assert.deepEqual(app.selected, [['select[data-select=analysis]', '12']]);
+});
+
+test('DM1 장면 5는 프로젝트를 찾지 못하면 아무 프로젝트나 열지 않고 실패한다 (Codex #620)', async () => {
+  const app = fakeApp({ url: `${BASE}/dashboard`, onClick: routes, projectId: null });
+  await assert.rejects(planScene(5).run(app.page, humanCtx({ loggedIn: true, analysisId: 12 })), /프로젝트를 찾지 못/);
+  assert.ok(!app.clicks.some((c) => c.includes('data-project-id')));
+});
+
+test('DM1 AC6 장면 2를 진행 화면에서 넘겨도 장면 3은 현장 분석이 아니라 사전 분석을 연다 (Codex #620)', async () => {
+  const app = fakeApp({
+    url: `${BASE}/`,
+    onClick: (key, a) => {
+      routes(key, a);
+      if (/button:분석 요청$/.test(key)) ctx.controls.requestSkip(); // 진행 화면에서 PageDown
+    },
+  });
+  const ctx = humanCtx();
+  await planScene(2).run(app.page, ctx);
+  assert.equal(ctx.timing[0].skipped, true);
+  assert.equal(app.url, `${BASE}/analyses/99`);
+  await planScene(3).run(app.page, ctx);
+  assert.ok(app.clicks.includes('a[href$="/analyses/12"]'), app.clicks.join('\n'));
+});
+
+test('DM1 AC6 로그인 도중에 장면 2를 넘기면 다음 장면이 로그인부터 한다 (Codex #620)', async () => {
+  const app = fakeApp({ url: `${BASE}/`, onClick: routes });
+  const ctx = humanCtx();
+  ctx.controls.requestSkip();
+  await planScene(2).run(app.page, ctx);
+  assert.equal(ctx.timing[0].skipped, true);
+  await planScene(6).run(app.page, ctx);
+  assert.ok(app.clicks.indexOf('button:로그인') >= 0 && app.clicks.indexOf('button:로그인') < app.clicks.findIndex((c) => /link:팀$/.test(c)), app.clicks.join('\n'));
+});
+
+test('DM1 장면 2만 돌리면 첫 화면을 먼저 연다 (Codex #620)', async () => {
+  const app = fakeApp({ onClick: routes });
+  await planScene(2).run(app.page, humanCtx());
+  assert.equal(app.gotos[0], `${BASE}/`);
+  const second = fakeApp({ url: `${BASE}/`, onClick: routes });
+  await planScene(2).run(second.page, humanCtx());
+  assert.deepEqual(second.gotos, [], '전체 실행에서는 장면 1이 연 화면을 쓴다');
+});
+
+test('DM1 장면 3 흐름 재생은 마지막 단계에서 다음 버튼을 누르지 않는다 (Codex #620)', async () => {
+  const app = fakeApp({ url: `${BASE}/analyses/12`, onClick: routes, enabled: (key) => !/다음 단계/.test(key) });
+  await planScene(3).run(app.page, humanCtx({ loggedIn: true, analysisId: 12 }));
+  assert.ok(app.clicks.some((c) => /흐름 재생 열기/.test(c)));
+  assert.ok(!app.clicks.some((c) => /다음 단계/.test(c)));
 });

@@ -535,7 +535,10 @@ export function scenesFor(mode, { waitSec = 90 } = {}) {
 /** --scene n 이 앞 장면에 기대는 상태를 만든다. ci: 3~5 분석 DONE. demo: 3~7 시연 계정 로그인, 3~5는 사전 분석 */
 export async function prepare(page, ctx, sceneNo, mode = 'ci') {
   if (mode === 'demo') {
-    if (sceneNo >= 3) await login(page, ctx, ctx.account);
+    if (sceneNo >= 3) {
+      await login(page, ctx, ctx.account);
+      ctx.loggedIn = true; // 자동 시연 장면(plan.mjs ensureLogin)이 다시 로그인하지 않게
+    }
     if ([3, 4, 5].includes(sceneNo)) ctx.analysisId = ctx.fallback;
     return;
   }

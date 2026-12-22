@@ -4,6 +4,7 @@
 // 상한을 넘은 장면의 run은 취소되지 않으므로, 그 늦은 동작이 다음 장면 화면을 건드리지 않게 페이지를 격리한다 (Codex #483).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { activeNow } from './gate.mjs';
 
 /** 허용 목록에 걸리지 않는 문제만 남긴다. allow: [{ pattern: RegExp, reason }] */
 export function unexpectedProblems(problems, allow) {
@@ -67,10 +68,18 @@ export async function runScenes({ page, scenes, ctx, allow, outDir, log = consol
       await Promise.race([
         scene.run(page, ctx),
         new Promise((_, reject) => {
-          timer = setTimeout(() => {
+          // 발표자가 멈춘 동안(PageUp)은 상한도 멈춘다: 울렸을 때 남은 시간이 있으면 그만큼 다시 기다린다 (DM-1 AC6)
+          const deadline = activeNow(ctx.controls) + scene.timeoutMs;
+          const check = () => {
+            const left = deadline - activeNow(ctx.controls);
+            if (left > 0) {
+              timer = setTimeout(check, left);
+              return;
+            }
             timedOut = true;
             reject(new Error(`상한 ${fmtSecs(scene.timeoutMs)} 초과`));
-          }, scene.timeoutMs);
+          };
+          check();
         }),
       ]);
     } catch (e) {

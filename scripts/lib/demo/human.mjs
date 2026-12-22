@@ -3,7 +3,7 @@
 // 장면 파일(scenes.mjs)의 "고정 시간 기다림 금지"(V-3 AC5)는 검사 장면 규칙이다. 시연의 머무름(dwell)은
 // 청중이 읽을 시간이라 이 파일과 plan.mjs에서만 쓴다.
 
-import { DemoStopped, SceneSkipped } from './gate.mjs';
+import { DemoStopped, SceneSkipped, activeNow } from './gate.mjs';
 
 /** 브라우저에 주입하는 커서 점. Playwright 마우스는 OS 커서를 움직이지 않아 화면에 보이는 점을 따로 그린다 */
 export function cursorInit() {
@@ -60,7 +60,7 @@ const realSleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * 장면 하나에서 쓰는 사람 동작 묶음.
  * @param {import('playwright').Page} page
  * @param {object} o
- * @param {{ checkpoint: () => void, paused: boolean }} o.controls 멈춤·넘김·중지 (gate.mjs createControls)
+ * @param {{ checkpoint: () => void, paused: boolean, pausedMs: number }} o.controls 멈춤·넘김·중지 (gate.mjs createControls)
  * @param {object} o.ctx base·log·secret(비밀번호, 오류에 남기지 않는다)
  * @param {{ x: number, y: number }} [o.pos] 마지막 커서 위치 (장면 사이에 이어 간다)
  */
@@ -123,6 +123,19 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     }
   }
 
+  /** 고르기 상자로 커서를 옮겨 값을 고른다. 이미 그 값이면 그대로 둔다 (펼친 목록은 OS 창이라 누르지 않는다) */
+  async function select(locator, value) {
+    await checkpoint();
+    const target = locator.first();
+    await target.waitFor();
+    if ((await target.inputValue()) === value) return;
+    await target.scrollIntoViewIfNeeded();
+    const box = await target.boundingBox();
+    if (box) await moveTo(box.x + box.width / 2, box.y + box.height / 2);
+    await sleep(180);
+    await target.selectOption(value);
+  }
+
   /** 마우스 휠로 천천히 내린다 */
   async function scroll(total = 600, { stepPx = 120, gap = 160 } = {}) {
     for (let done = 0; done < total; done += stepPx) {
@@ -163,12 +176,12 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
 
   /** 시간이 남을 때만 하는 단계 (AC5): 장면 예산을 15초 넘기면 건너뛴다 */
   async function optional(name, fn) {
-    if (ctx.sceneDeadline && Date.now() > ctx.sceneDeadline) {
+    if (ctx.sceneDeadline && activeNow(controls) > ctx.sceneDeadline) {
       log(`     ⏩ 시간이 넘어 "${name}" 생략`);
       return;
     }
     await fn();
   }
 
-  return { checkpoint, dwell, click, type, scroll, nav, optional, moveTo, pos };
+  return { checkpoint, dwell, click, type, select, scroll, nav, optional, moveTo, pos };
 }
