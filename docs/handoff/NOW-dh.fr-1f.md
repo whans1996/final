@@ -2,7 +2,7 @@
 
 > 레인 `fr-1f`(worktree `.claude/worktrees/fr-1f`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-22 11:22 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1f-cover-job-news
+갱신: 2026-12-22 11:23 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1f-cover-job-news
 
 ## 현재 기능
 
@@ -10,11 +10,11 @@
 
 ## 진행
 - AC67~AC76 구현·reviewer 지적 15건 반영·완료 표시(로드맵·WBS·간트 PR #609 12/22) push 끝. pre-push 전체 검증 통과(BE 커버리지 95.1%). ui-verifier /news 문제 0
-- Codex 1차 FINDINGS 2건 고치는 중(미커밋): [P1] `CoverLetterQuestionPrompts.parse`가 유효 질문 3개 미만이면 형식 오류 + `MockLlmClient.fitCoverLetterQuestions`(문장 수 안으로 sentenceIndex 맞춤, 테스트 `MockLlmClientTest` FR1f_AC67), [P2] FR-1e 녹음기: 숨겨진 질문 녹음 취소(`VoiceAnswerRecorder` `active` prop ← AnswerBox ← QuestionCard ← InterviewTab `shown(q)`, 테스트 `VoiceAnswerRecorder.hidden.spec.js`). FE 면접 188개 통과, BE 자소서·Mock 테스트(`be-p1.log`) 실행 중
+- Codex 1차 FINDINGS 2건 고침: [P1] `CoverLetterQuestionPrompts.parse` 유효 질문 3개 미만이면 형식 오류 + `MockLlmClient.fitCoverLetterQuestions`, [P2] 숨겨진 질문 녹음 취소(`VoiceAnswerRecorder` `active`, 테스트 `VoiceAnswerRecorder.hidden.spec.js`). BE 자소서·Mock 테스트·FE 면접 188개 통과, spec 10절 기록. 커밋(hook)·잠금 push·Codex 재요청을 스크래치패드 `round.sh`로 백그라운드 실행 중(결과 `round.log`)
 
 ## 바로 다음 할 일
-1. `be-p1.log` EXIT 0 확인 → `fix(FR-1f): Codex 리뷰 — 자소서 질문 3개 검증·숨긴 질문 녹음 취소` 커밋
-2. push는 공용 잠금 안에서(스크래치패드 `push.sh`) → `node scripts/codex-review.mjs 609 --request --wait --status` 백그라운드, FINDINGS면 전부 고쳐 반복(사용자 지시: follow-up으로 넘기지 않음, 5회 넘어도 계속)
+1. 스크래치패드 `round.log` 확인: `COMMIT OK` → push `EXIT 0` → `CODEX EXIT`와 판정(COMPLETE/FINDINGS)
+2. FINDINGS면 전부 고쳐 `round.sh <메시지 파일>`로 반복(사용자 지시: follow-up으로 넘기지 않음, 5회 넘어도 계속)
 3. COMPLETE + CI 초록이면 NOW 갱신·push, 보고
 
 ## 막힌 점 / 결정 필요
