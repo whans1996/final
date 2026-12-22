@@ -4,8 +4,9 @@ export default [
   {
     path: '/concepts',
     name: 'concepts',
-    component: () => import('@/views/concept/ConceptListView.vue'),
+    component: () => import('@/design/screens/explore/CardsScreen.vue'),
     meta: {
+      layout: 'bare',
       title: '개념 카드',
       // UX-8 AC41·AC44: 회원은 내 프로젝트 묶음 끝, 비회원은 윗메뉴 샘플 체험 다음
       nav: {
@@ -24,8 +25,8 @@ export default [
     // 숫자가 아닌 id는 여기 걸리지 않고 not-found로 간다 (F-10 3절)
     path: '/concepts/:id(\\d+)',
     name: 'concept-detail',
-    meta: { title: '개념 카드', navSection: 'projects' },
-    component: () => import('@/views/concept/ConceptDetailView.vue'),
+    meta: { layout: 'bare', title: '개념 카드', navSection: 'projects' },
+    component: () => import('@/design/screens/explore/CardDetailScreen.vue'),
   },
   {
     // UX-7 AC75 트랙 화면 (순서대로 읽는 카드 묶음). 공개, 메뉴에 없고 개념 카드 목록 위 트랙 줄에서 연결
@@ -45,27 +46,27 @@ export default [
     // 도움말·문의 (WP-12b AC19~AC21, SC-35). 공개, 메뉴에 없고 닉네임 메뉴·더보기 드로어·랜딩 푸터·명령창에서 연결
     path: '/help',
     name: 'help',
-    meta: { title: '도움말' },
-    component: () => import('@/views/help/HelpView.vue'),
+    meta: { layout: 'bare', title: '도움말' },
+    component: () => import('@/design/screens/me/HelpScreen.vue'),
   },
   // UX-7 AC79 도움말 문서 세 편. 공개, 메뉴에 없고 도움말 첫 화면 "처음이라면"에서 연결
   {
     path: '/help/start',
     name: 'help-start',
-    meta: { title: '처음 시작하기' },
-    component: () => import('@/views/help/HelpStartView.vue'),
+    meta: { layout: 'bare', title: '처음 시작하기' },
+    component: () => import('@/design/screens/me/HelpScreen.vue'),
   },
   {
     path: '/help/map',
     name: 'help-map',
-    meta: { title: '코드 지도 읽는 법' },
-    component: () => import('@/views/help/HelpMapView.vue'),
+    meta: { layout: 'bare', title: '코드 지도 읽는 법' },
+    component: () => import('@/design/screens/me/HelpScreen.vue'),
   },
   {
     path: '/help/glossary',
     name: 'help-glossary',
-    meta: { title: '용어 사전' },
-    component: () => import('@/views/help/HelpGlossaryView.vue'),
+    meta: { layout: 'bare', title: '용어 사전' },
+    component: () => import('@/design/screens/me/HelpScreen.vue'),
   },
 ]
 

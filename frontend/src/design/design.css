@@ -343,6 +343,8 @@
 .wc section > ol:not(.c) > li {
   flex: 1;
   display: flex;
+  /* 긴 글은 130px 상한보다 내용 높이를 우선한다 (min-height가 max-height를 이긴다) */
+  min-height: min-content;
   max-height: 130px;
 }
 .wc pre {

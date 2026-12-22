@@ -15,7 +15,7 @@ const router = useRouter()
 const id = computed(() => (route.name === 'post-edit' ? Number(route.params.id) : null))
 
 const board = ref(isBoardType(route.query.boardType) ? route.query.boardType : DEFAULT_BOARD_TYPE)
-const title = ref('')
+const title = ref(String(route.query.title ?? ''))
 const content = ref('')
 const kind = ref('none')
 const analysisId = ref(null)

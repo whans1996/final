@@ -6,7 +6,8 @@ import { fetchNotifications } from '@/api/notifications'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useLogout } from '@/components/shell/useLogout'
-import { openPalette } from '@/composables/useShellDialogs'
+import { useHotkeys } from '@/composables/useHotkeys'
+import DcMenu from './DcMenu.vue'
 import { formatRelativeTime } from '@/utils/relativeTime'
 import '../design.css'
 
@@ -115,6 +116,7 @@ async function readAll() {
 function onKey(event) {
   if (event.key === 'Escape') open.value = ''
 }
+useHotkeys({ 'Mod+k': () => (open.value = open.value === 'find' ? '' : 'find') })
 onMounted(() => {
   window.addEventListener('keydown', onKey)
   notifications.refreshCount().catch(() => {})
@@ -217,7 +219,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           border-radius: 22px;
           background: #edf2f1;
         "
-        @click="openPalette()"
+        @click="open = open === 'find' ? '' : 'find'"
       >
         <svg
           aria-hidden="true"
@@ -306,6 +308,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       style="min-width: 0; min-height: 0; overflow: auto; position: relative; order: 0"
     >
       <slot />
+      <DcMenu v-if="open === 'find'" @close="open = ''" />
     </main>
 
     <nav

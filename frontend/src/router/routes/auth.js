@@ -27,7 +27,7 @@ export default [
     // 이용 안내·개인정보 처리 방침 (WP-3 AC9). 공개, 메뉴에 없고 가입 화면·분석 요청 고지에서 연결 (랜딩 푸터 링크는 B, WP-3 spec 5.2)
     path: '/terms',
     name: 'terms',
-    meta: { title: '이용 안내' },
-    component: () => import('@/views/TermsView.vue'),
+    meta: { layout: 'bare', title: '이용 안내' },
+    component: () => import('@/design/screens/me/TermsScreen.vue'),
   },
 ]
