@@ -2,24 +2,25 @@
 
 > 레인 `fr-1e`(worktree `.claude/worktrees/fr-1e`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-22 08:37 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1e-interview-match
+갱신: 2026-12-22 10:32 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1e-interview-match
 
 ## 현재 기능
 
 **FR-1e** 말하기 방 면접 · 브랜치 `feature/FR-1e-interview-match` · 레인 `fr-1e` · PR **#595** · spec `docs/specs/FR-1-flow-redesign.md` 5절 AC53~AC66 (FR-1f는 레인 `fr-1f`로 옮겨 감 — 이 레인은 FR-1e PR 마무리만)
 
 ## 진행
-- AC53~AC66 ✅, develop(FR-1a·FR-1d) 병합 원격 반영됨. 12-22 dh-ssafy: aa4b9f1 기준 CI 필수 5개 ✅·E2E ✅
-- Codex 재리뷰 5회째(aa4b9f1) FINDINGS P2 1건: 보내는 중 고친 음성 초안의 voice가 지워져 다시 보내면 TEXT로 저장 → `InterviewAnswerBox.vue` send()에서 `draft === sent`일 때만 voice 비움 + 테스트 `AC60 AC61 #324 받아쓴 답을 보내는 중에 고친 초안은…` (76fe4e2c, push됨, pre-push FE 전체 통과)
-- 재리뷰 상한 5회 도달 → 사람 결정 대기 (6회째 요청 / Codex 없이 머지 `codex-stopped`)
+- AC53~AC66 ✅. 12-22 dh-ssafy: develop(#588 FR-1g·#601·#602·#605) 병합(로드맵·WBS·간트 충돌은 FR-1e·f는 이 브랜치, FR-1g는 develop 행으로 풂)
+- 사용자 지시(12-22)로 #594 reviewer 권장도 이 PR에서 처리: 0e0bf665 — 받아쓰기 겹친 요청 `SPEECH_409`(기다리지 않음, `inFlight` 집합), `common.web.MultipartConcurrencyFilter`(multipart 동시 8개 `app.multipart.max-concurrent`, 넘치면 `COMMON_429`), `analysis.AnalysisSourceService`(interview → qa Mapper 직접 호출 제거), 테스트(409·다른 회원·실패 뒤 해제·예산 503 `LLM_001`)
+- 90d44b67 push, pre-push 전체 검증 통과(BE 커버리지 95.3%). PR 본문 갱신
+- Codex 314575c COMPLETE(6회) → 90d44b6 7회째 FINDINGS P2 1건: 받아쓰기를 기다리는 동안 고친 답 칸을 덮어씀 → `VoiceAnswerRecorder` `started` 이벤트로 녹음 시작 때 답 칸을 기억, 그 사이 고쳤으면 받아쓴 글을 아래에 붙이고 안내(`data-message="transcript-merged"`), 빈 받아쓰기는 답 칸 유지 + 테스트 2개. 8회째 재리뷰 요청 (상한은 사용자 지시로 해제)
 
 ## 바로 다음 할 일
-1. 사람이 6회째 재리뷰를 원하면 `node scripts/codex-review.mjs 595 --request --wait --status` (백그라운드) → COMPLETE면 사람이 GitHub에서 Squash 머지
-2. 76fe4e2c CI 초록 확인 (`gh pr checks 595`)
-3. 머지 뒤: 이 레인 NOW 정리(`node scripts/lane.mjs done fr-1e`), `/clear`
+1. Codex 결과: `node scripts/codex-review.mjs 595` → FINDINGS면 전부 고치고 `--request --wait --status` 반복, COMPLETE까지
+2. CI 초록 확인 (`gh pr checks 595`) → 사람이 GitHub에서 Squash 머지
+3. 머지 뒤: `node scripts/lane.mjs done fr-1e`, `/clear`
 
 ## 막힌 점 / 결정 필요
-- Codex 재리뷰 상한(5회) 초과 요청 여부 — 사람 결정
+- 없음. #594의 남은 1건(mock 시연 근거, `MockLlmClient`는 FR-1c #593 소유)은 #593 머지 뒤
 
 ## 주의
-- 이 레인에서 FR-1f 코드를 쓰지 않는다 (레인 `fr-1f` 작업 트리가 `feature/FR-1f-cover-job-news`를 쓰는 중)
+- 이 레인에서 FR-1f 코드를 쓰지 않는다. FR-1f 레인은 이 브랜치의 0e0bf665(BE)·이번 FE 수정 커밋을 다시 병합해야 한다

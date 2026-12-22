@@ -23,7 +23,8 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['transcribed'])
+// started: 녹음 버튼을 눌러 시작함(부모가 그때 답 칸을 기억해 받아쓰기 도착 때 그 사이 고친 글을 지킨다, Codex 리뷰)
+const emit = defineEmits(['started', 'transcribed'])
 
 const SAMPLE_MS = 100
 /** 이보다 작은 소리 크기(RMS, 0~1)는 침묵으로 본다 */
@@ -87,6 +88,7 @@ function cancelConsent() {
 async function start() {
   state.value = 'recording'
   discarded = false
+  emit('started')
   const attempt = ++attempts
   try {
     const granted = await navigator.mediaDevices.getUserMedia({ audio: true })
