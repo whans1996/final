@@ -7,7 +7,7 @@ import { errorMessage } from '@/api/http'
 import DcShell from '../../chrome/DcShell.vue'
 import { addDays, daysBetween, shortDay } from './dates'
 
-const WHY = { WRONG: '오답', WISH: '저장', MANUAL: '내가 추가', INTERVIEW: '면접', NCS: '능력단위' }
+const WHY = { WRONG: '오답', WISH: '저장', MANUAL: '직접', INTERVIEW: '면접', NCS: '능력단위' }
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
 
 const router = useRouter()
@@ -202,7 +202,7 @@ onMounted(load)
                   type="button"
                   class="b ik"
                   :disabled="busy"
-                  :aria-label="`${c.plan.concept.name} 알겠어요`"
+                  :aria-label="`${c.plan.concept.name} 복습 완료`"
                   @click="ok(c)"
                 >
                   <svg
@@ -218,7 +218,7 @@ onMounted(load)
                     style="flex: none"
                   >
                     <path d="M4 12l6 6L20 6" /></svg
-                  >알겠어요
+                  >복습 완료
                 </button>
               </li>
             </ul>

@@ -54,12 +54,12 @@ const RATES = computed(() =>
   auth.level === 'BEGINNER'
     ? [
         ['다시 볼래요', 'AGAIN', '#fff'],
-        ['알겠어요', 'GOOD', '#FF5C1A'],
+        ['복습 완료', 'GOOD', '#FF5C1A'],
       ]
     : [
         ['다시', 'AGAIN', '#fff'],
         ['어려움', 'HARD', '#fff'],
-        ['알겠어요', 'GOOD', '#FF5C1A'],
+        ['복습 완료', 'GOOD', '#FF5C1A'],
         ['쉬움', 'EASY', '#fff'],
       ],
 )
