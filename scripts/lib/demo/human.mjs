@@ -103,6 +103,7 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     const box = await target.boundingBox();
     if (box) await moveTo(box.x + box.width / 2, box.y + box.height / 2);
     await sleep(pause);
+    await checkpoint(); // 기다리는 사이 넘겼으면 늦게 나타난 것을 누르지 않는다
     await target.click();
   }
 
@@ -134,6 +135,7 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     const box = await target.boundingBox();
     if (box) await moveTo(box.x + box.width / 2, box.y + box.height / 2);
     await sleep(180);
+    await checkpoint();
     await target.selectOption(value);
   }
 
@@ -157,6 +159,7 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     if (await link.first().isVisible().catch(() => false)) {
       await click(link);
     } else {
+      await checkpoint();
       log(`     ⚠️ 메뉴 "${label}"이 보이지 않아 주소 ${path}로 이동 (장면 계획의 메뉴 이름 확인)`);
       ctx.navFallbacks = (ctx.navFallbacks || 0) + 1;
       await page.goto(`${ctx.base}${path}`);

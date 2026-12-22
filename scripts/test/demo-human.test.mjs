@@ -293,6 +293,59 @@ test('DM1 AC6 장면 2를 진행 화면에서 넘겨도 장면 3은 현장 분�
   assert.ok(app.clicks.includes('a[href$="/analyses/12"]'), app.clicks.join('\n'));
 });
 
+test('DM1 AC6 화면을 기다리는 중에 넘겨도 바로 이 장면만 끝나고 뒤에 남은 동작은 하지 않는다 (Codex #620)', async () => {
+  const controls = createControls();
+  const ctx = { log: () => {}, controls, timing: [], sleep: async () => {} };
+  let arrive;
+  const slow = new Promise((r) => (arrive = r)); // 자소서 확인이 늦어지는 화면
+  let acted = 0;
+  const [waiting, next] = humanScenes([
+    {
+      no: 5,
+      name: '기다리는 장면',
+      budgetSec: 0,
+      body: async (h) => {
+        setTimeout(() => controls.next(null), 50);
+        await slow;
+        await h.checkpoint(); // 모든 사람 동작의 첫 줄
+        acted++;
+      },
+    },
+    { no: 6, name: '다음 장면', budgetSec: 0, body: async (h) => (await h.dwell(100), acted++) },
+  ]);
+  const ended = await Promise.race([waiting.run(fakePage(), ctx).then(() => 'ended'), new Promise((r) => setTimeout(() => r('stuck'), 1000))]);
+  assert.equal(ended, 'ended', '화면이 올 때까지 넘김을 무시했다');
+  await next.run(fakePage(), ctx);
+  arrive();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(ctx.timing.map((t) => t.skipped), [true, false]);
+  assert.equal(acted, 1, '넘긴 장면의 남은 동작이 다음 장면 화면을 눌렀다');
+});
+
+test('DM1 AC6 누를 것을 기다리는 중에 넘기면 나중에 나타나도 누르지 않는다 (Codex #620)', async () => {
+  const controls = createControls();
+  const ctx = { log: () => {}, controls, timing: [], sleep: async () => {} };
+  let show;
+  const shown = new Promise((r) => (show = r));
+  let clicks = 0;
+  const button = { first: () => button, waitFor: () => shown, scrollIntoViewIfNeeded: async () => {}, boundingBox: async () => null, click: async () => clicks++ };
+  const [scene] = humanScenes([{ no: 1, name: '늦은 버튼', budgetSec: 0, body: async (h) => h.click(button) }]);
+  setTimeout(() => controls.next(null), 50);
+  await scene.run(fakePage(), ctx);
+  show();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(ctx.timing[0].skipped, true);
+  assert.equal(clicks, 0);
+});
+
+test('DM1 AC6 화면을 기다리는 중에 Esc를 누르면 바로 시연이 멈춘다', async () => {
+  const controls = createControls();
+  const ctx = { log: () => {}, controls, timing: [], sleep: async () => {} };
+  const [scene] = humanScenes([{ no: 1, name: '기다림', budgetSec: 0, body: () => new Promise((r) => setTimeout(r, 1000)) }]);
+  setTimeout(() => controls.stop(), 50);
+  await assert.rejects(scene.run(fakePage(), ctx), DemoStopped);
+});
+
 test('DM1 AC6 로그인 도중에 장면 2를 넘기면 다음 장면이 로그인부터 한다 (Codex #620)', async () => {
   const app = fakeApp({ url: `${BASE}/`, onClick: routes });
   const ctx = humanCtx();
