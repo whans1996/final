@@ -20,5 +20,7 @@ public enum AiLimitKind {
     /** 코드 질문 (WP-11 AC25, {@code ai-limits.qa}, LLM 실패 제외·지운 질문 포함). */
     QA,
     /** 실행 흐름 생성·다시 시도 (#458, {@code ai-limits.flow}, 지금 FAILED인 흐름 제외·지운 흐름 포함). */
-    FLOW
+    FLOW,
+    /** 면접 음성 답 받아쓰기 (FR-1e AC62, {@code ai-limits.speech}, 공급자 실패 제외). */
+    SPEECH
 }

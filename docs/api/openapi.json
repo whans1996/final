@@ -5690,6 +5690,61 @@
         "required" : [ "lines", "newStart", "oldStart" ],
         "type" : "object"
       },
+      "InterviewAnswerClaim" : {
+        "description" : "답변 주장과 코드 대조 판정",
+        "properties" : {
+          "evidence" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InterviewEvidence"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "근거 코드 위치. SUPPORTED가 아니면 null"
+          },
+          "reason" : {
+            "description" : "판정 이유 (300자 이내)",
+            "example" : "create()가 제목이 비면 예외를 던져요.",
+            "type" : "string"
+          },
+          "text" : {
+            "description" : "답변에서 뽑은 주장",
+            "example" : "TodoService가 저장 전에 제목을 검사합니다.",
+            "type" : "string"
+          },
+          "verdict" : {
+            "description" : "SUPPORTED 근거 있음 · NOT_FOUND 코드에서 못 찾음 · CONTRADICTED 코드와 다름",
+            "enum" : [ "SUPPORTED", "NOT_FOUND", "CONTRADICTED" ],
+            "example" : "SUPPORTED",
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason", "text", "verdict" ],
+        "type" : "object"
+      },
+      "InterviewAnswerDelivery" : {
+        "description" : "음성 답의 전달력 (브라우저가 잰 값)",
+        "properties" : {
+          "fillers" : {
+            "description" : "군말 수 (음·어·그·약간·이제, 0~500)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "longPauses" : {
+            "description" : "3초 이상 침묵 수 (0~100). 못 쟀으면 null",
+            "example" : 1,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "syllablesPerMinute" : {
+            "description" : "말 속도 (음절/분, 0~1000). 못 쟀으면 null",
+            "example" : 310,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "InterviewAnswerRequest" : {
         "description" : "면접 답",
         "properties" : {
@@ -5697,6 +5752,14 @@
             "description" : "내 답. 앞뒤 공백을 뗀 뒤 10~2,000자",
             "example" : "ArticleService가 @Transactional로 글 저장과 태그 연결을 한 번에 처리합니다.",
             "type" : "string"
+          },
+          "delivery" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InterviewAnswerDelivery"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "음성 답의 전달력 (AC61). source=VOICE일 때만 보낸다"
           },
           "elapsedSeconds" : {
             "description" : "답을 쓰는 데 걸린 초 (0~3600, 타이머를 켰을 때)",
@@ -5715,6 +5778,12 @@
             "example" : 901,
             "format" : "int64",
             "type" : [ "integer", "null" ]
+          },
+          "source" : {
+            "description" : "답을 쓴 방법 (FR-1e AC60). 음성 답은 받아쓴 글을 고쳐 보낸 것. 빠지면 TEXT",
+            "enum" : [ "TEXT", "VOICE" ],
+            "example" : "VOICE",
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "answer" ],
@@ -5728,11 +5797,26 @@
             "example" : "ArticleService가 @Transactional로 글 저장과 태그 연결을 한 번에 처리합니다.",
             "type" : "string"
           },
+          "claims" : {
+            "description" : "주장별 코드 대조 (AC53~AC55, 0~5개). DONE이 아니거나 대조가 실패했으면 null",
+            "items" : {
+              "$ref" : "#/components/schemas/InterviewAnswerClaim"
+            },
+            "type" : "array"
+          },
           "createdAt" : {
             "description" : "답을 보낸 시각",
             "example" : "2026-12-03T10:12:00+09:00",
             "format" : "date-time",
             "type" : "string"
+          },
+          "delivery" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InterviewAnswerDelivery"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "음성 답의 전달력 (AC61). 글 답이면 null"
           },
           "elapsedSeconds" : {
             "description" : "답을 쓰는 데 걸린 초. 타이머를 끄고 보냈으면 null",
@@ -5802,6 +5886,20 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "rubric" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InterviewAnswerRubric"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "항목 점수 (AC56). DONE이 아니거나 대조가 실패했으면 null"
+          },
+          "source" : {
+            "description" : "답을 쓴 방법 (FR-1e AC60). 옛 답은 TEXT",
+            "enum" : [ "TEXT", "VOICE" ],
+            "example" : "VOICE",
+            "type" : "string"
+          },
           "status" : {
             "description" : "피드백 생성 상태",
             "enum" : [ "PENDING", "DONE", "FAILED" ],
@@ -5815,7 +5913,54 @@
             "type" : "integer"
           }
         },
-        "required" : [ "answer", "createdAt", "id", "questionId", "status", "version" ],
+        "required" : [ "answer", "createdAt", "id", "questionId", "source", "status", "version" ],
+        "type" : "object"
+      },
+      "InterviewAnswerRubric" : {
+        "description" : "답변 항목 점수 (0~5)와 100점 환산 합계",
+        "properties" : {
+          "delivery" : {
+            "description" : "전달력 0~5. 글 답이면 null",
+            "example" : 4,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "evidence" : {
+            "description" : "근거 일치 0~5 (소수 첫째 자리). 뽑은 주장이 없으면 null",
+            "example" : 3.8,
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "total" : {
+            "description" : "들어간 항목 합계를 100점으로 환산 (반올림). 40 미만이면 막힌 답 (AC64)",
+            "example" : 60,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tradeoff" : {
+            "description" : "트레이드오프 0~5",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tradeoffTip" : {
+            "description" : "트레이드오프 보탤 점 (200자 이내)",
+            "example" : "컨트롤러에서 검사할 때와 비교해 보세요.",
+            "type" : [ "string", "null" ]
+          },
+          "why" : {
+            "description" : "왜 그렇게 했는지 0~5",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "whyTip" : {
+            "description" : "왜 보탤 점 (200자 이내)",
+            "example" : "왜 서비스에서 검사했는지 한 문장 보태 보세요.",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "total", "tradeoff", "why" ],
         "type" : "object"
       },
       "InterviewArchivedSet" : {
@@ -5966,6 +6111,14 @@
             "description" : "꼬리 질문: 답에서 이어지는 질문 하나 (200자 이내). 없으면 null",
             "example" : "태그 연결이 실패하면 글 저장은 어떻게 되나요?",
             "type" : [ "string", "null" ]
+          },
+          "followUpEvidence" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InterviewEvidence"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "꼬리 질문이 내 코드에서 나왔으면 그 근거 줄 (FR-1e AC57). 누르면 지도 방 그 줄. 아니면 null"
           },
           "grade" : {
             "description" : "등급: GOOD 모든 포인트·개념 오류 없음, PARTIAL 일부, WEAK 짚은 포인트 없음",
@@ -6284,7 +6437,7 @@
         "properties" : {
           "kind" : {
             "description" : "종류",
-            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA", "FLOW" ],
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA", "FLOW", "SPEECH" ],
             "example" : "ANALYSIS",
             "type" : "string"
           },
@@ -14281,6 +14434,23 @@
           }
         },
         "required" : [ "items", "today", "total" ],
+        "type" : "object"
+      },
+      "TranscriptionResponse" : {
+        "description" : "받아쓰기 결과 (FR-1e)",
+        "properties" : {
+          "durationSeconds" : {
+            "description" : "녹음 길이(초). 공급자 값 우선, 없으면 브라우저가 잰 값",
+            "example" : 42.5,
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "text" : {
+            "description" : "받아쓴 글",
+            "example" : "TodoController가 요청을 받아 TodoService에 넘깁니다.",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "TransferOwnerRequest" : {
@@ -24189,6 +24359,141 @@
           }
         },
         "summary" : "면접 답 보내기",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/interview-questions/{questionId}/transcriptions" : {
+      "post" : {
+        "description" : "내 분석의 면접 질문에 녹음한 답을 글로 받아쓴다. 음성은 받아쓰기 공급자(OpenAI)에만 보내고 서버에 저장하지 않으며 응답 뒤 버린다. 받아쓴 글을 고쳐 POST /api/interview-questions/{questionId}/answers로 보내면 일반 답과 같은 피드백을 탄다. 기본 mock 프로필은 고정 글을 돌려준다. 하루 한도(ai-limits.speech)는 성공만 센다.",
+        "operationId" : "transcribe",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "questionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "브라우저가 잰 녹음 길이(초, 0 초과 180 이하). 필수, 없으면 SPEECH_400. multipart 폼 필드로 보낸다(쿼리 문자열도 받는다)",
+          "example" : 42.5,
+          "in" : "query",
+          "name" : "durationSeconds",
+          "required" : true,
+          "schema" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "audio" : {
+                    "description" : "녹음 파일 (webm·ogg·mp4·m4a, 10MB·3분 이하)",
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TranscriptionResponse"
+                }
+              }
+            },
+            "description" : "받아쓰기 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "audio 파트가 없거나 비었음, webm·ogg·mp4·m4a가 아님, durationSeconds가 0 이하·180초 초과 (SPEECH_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 질문, 다른 회원 분석의 질문, 삭제된 분석의 질문 (INTERVIEW_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "같은 회원이 앞서 보낸 받아쓰기가 아직 진행 중 (SPEECH_409)"
+          },
+          "413" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "음성 파일이 10MB 초과 (SPEECH_413, multipart 상한에 먼저 걸리면 COMMON_413)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "오늘 받아쓰기 하루 한도를 모두 씀 (SPEECH_429). 업로드가 한꺼번에 몰리면 COMMON_429와 Retry-After (MultipartConcurrencyFilter)"
+          },
+          "502" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "받아쓰기 공급자 실패·공급자 없음. 하루 한도를 차감하지 않는다 (SPEECH_502)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·서비스 전체 하루 토큰 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)"
+          }
+        },
+        "summary" : "면접 음성 답 받아쓰기",
         "tags" : [ "분석" ]
       }
     },

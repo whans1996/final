@@ -70,7 +70,24 @@ public record InterviewAnswerResponse(
                                 "저장한 꼬리 질문(질문의 followUps)에 한 답이면 그 번호 1~3 (AU-1 AC45). 아니면 null",
                         example = "1",
                         nullable = true)
-                Integer followUpNo) {
+                Integer followUpNo,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "답을 쓴 방법 (FR-1e AC60). 옛 답은 TEXT",
+                        example = "VOICE")
+                AnswerSource source,
+        @Schema(description = "음성 답의 전달력 (AC61). 글 답이면 null", nullable = true)
+                AnswerDelivery delivery,
+        @ArraySchema(
+                        arraySchema =
+                                @Schema(
+                                        description =
+                                                "주장별 코드 대조 (AC53~AC55, 0~5개). DONE이 아니거나 대조가 실패했으면"
+                                                        + " null",
+                                        nullable = true))
+                List<AnswerClaim> claims,
+        @Schema(description = "항목 점수 (AC56). DONE이 아니거나 대조가 실패했으면 null", nullable = true)
+                AnswerRubric rubric) {
 
     @Schema(name = "InterviewFeedback", description = "답 피드백")
     public record Feedback(
@@ -129,7 +146,13 @@ public record InterviewAnswerResponse(
                             nullable = true)
                     Boolean conclusionFirst,
             @Schema(description = "빠진 요소마다 한 줄 보충 예시 (AU-1 AC44). 옛 피드백은 null", nullable = true)
-                    ElementTips elementTips) {}
+                    ElementTips elementTips,
+            @Schema(
+                            description =
+                                    "꼬리 질문이 내 코드에서 나왔으면 그 근거 줄 (FR-1e AC57). 누르면 지도 방 그 줄. 아니면"
+                                            + " null",
+                            nullable = true)
+                    InterviewEvidence followUpEvidence) {}
 
     @Schema(name = "InterviewFeedbackElements", description = "답에 들어갈 3요소 (들어감 true)")
     public record Elements(

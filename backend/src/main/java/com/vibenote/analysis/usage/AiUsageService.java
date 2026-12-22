@@ -63,6 +63,7 @@ public class AiUsageService {
             case SELF_EXPLANATION -> limits.selfExplanation();
             case QA -> limits.qa();
             case FLOW -> limits.flow();
+            case SPEECH -> limits.speech();
         };
     }
 
@@ -138,6 +139,7 @@ public class AiUsageService {
             case SELF_EXPLANATION -> ErrorCode.CONCEPT_004;
             case QA -> ErrorCode.QA_429;
             case FLOW -> ErrorCode.ANALYSIS_032;
+            case SPEECH -> ErrorCode.SPEECH_429;
         };
     }
 

@@ -27,7 +27,7 @@
 | FR-1b | 체험 뒤 가입·가입 직후 3질문·말풍선 도움말 | 6·7 | AC15~AC26 | `feature/FR-1b-onboarding` | 메인 |
 | FR-1c | 챗봇 서랍 내용·RAG 넓히기·방마다 답하는 방식 | 9·10·11 | AC27~AC40 | `feature/FR-1c-chat-rag` | 레인 `fr-1c` |
 | FR-1d | 배우기 방·스텝퍼·모션 설정·선택 단원 | 23①②④ | AC41~AC52 | `feature/FR-1d-learn-room` | 메인 (FR-1a 뒤) |
-| FR-1e | 말하기 방 면접: 답변↔코드 대조·꼬리 질문·받아쓰기·항목 점수 | 12·13·14 | AC53~AC66 | `feature/FR-1e-interview-match` | 레인 `fr-1e` |
+| FR-1e | 말하기 방 면접: 답변↔코드 대조·꼬리 질문·받아쓰기·항목 점수 | 12·13·14 | AC53~AC66 | `feature/FR-1e-interview-match` | 레인 `fr-1e` · ✅ PR #595 (12/22) |
 | FR-1f | 자소서↔코드↔면접 3방향·공고 → 빈칸·IT 뉴스 | 15·18·19 | AC67~AC77 | `feature/FR-1f-cover-job-news` | 메인 (FR-1e 뒤) |
 | FR-1g | 대시보드 "설명할 수 있는 흐름 n/5"·스트릭·첫 여정 5칸 | 7(체크리스트)·20·21 | AC78~AC87 | `feature/FR-1g-dashboard` | 메인 또는 레인 |
 | FR-1h | 팀 모듈 히트맵·개인 옵트인·작성×이해 지도 | 16·17 | AC88~AC98 | `feature/FR-1h-team-authors` | 메인 또는 레인 |
@@ -213,11 +213,11 @@ drawerContext = {
 | AC55 | 필수 | `SUPPORTED` 판정 | 줄 범위가 찾은 조각 밖이면 | 코드 검사가 `NOT_FOUND`로 바꾼다 (근거 일치는 코드가 판정) |
 | AC56 | 필수 | 항목 점수 | 답변마다 | 근거 일치(코드 계산: SUPPORTED 1·NOT_FOUND 0.5·CONTRADICTED 0 평균 × 5)·왜·트레이드오프(LLM 0~5)·전달력(음성만, 0~5) 막대와 합계(100점 환산). 기존 GOOD/PARTIAL/WEAK도 유지 |
 | AC57 | 필수 | `followUp`에 근거 줄이 있으면 | 피드백 화면 | 그 코드에서 만든 꼬리 질문을 보이고 바로 답할 수 있다(기존 꼬리 질문 저장 `follow_up_of` 재사용) |
-| AC58 | 필수 | 음성으로 답하기 | 처음 누르면 | 녹음 동의·"음성이 받아쓰기를 위해 OpenAI로 보내지고 받아쓴 뒤 바로 지워집니다" 고지, 동의해야 녹음 |
-| AC59 | 필수 | 녹음 끝 | 보내면 | `POST /api/interview-questions/{questionId}/transcriptions`(multipart `audio`, webm·ogg·mp4·m4a, 10MB·3분 이하) → `{text, durationSeconds}`, 서버는 음성을 디스크에 쓰지 않고 응답 뒤 버린다 |
+| AC58 | 필수 | 음성으로 답하기 | 처음 누르면 | 녹음 동의·"음성은 받아쓰기를 위해 OpenAI로 보내져요. 왜이코드 서버에는 음성을 저장하지 않아요(OpenAI는 남용 감시로 최대 30일 보관할 수 있어요)" 고지, 동의해야 녹음 (12-22 PR 리뷰: "바로 지워진다"는 OpenAI 보관 정책과 달라 고침) |
+| AC59 | 필수 | 녹음 끝 | 보내면 | `POST /api/interview-questions/{questionId}/transcriptions`(multipart `audio`, webm·ogg·mp4·m4a, 10MB·3분 이하) → `{text, durationSeconds}`, 서버는 음성을 디스크에 쓰지 않고 응답 뒤 버린다. 3분은 브라우저가 보낸 길이가 아니라 서버가 파일에서 잰 실제 길이(Opus 패킷·AAC 샘플 수, 1초 여유)로 지키고, 잴 수 없는 파일은 `SPEECH_400` (12-22 Codex 리뷰) |
 | AC60 | 필수 | 받아쓴 글 | 화면에 | 고칠 수 있는 글 상자로 보이고 보내면 일반 답변과 같은 피드백·대조를 탄다(`source=VOICE`) |
 | AC61 | 필수 | 음성 답변 | 전달력 | 브라우저가 잰 말 속도(음절/분)·3초 이상 침묵 수·군말 수(받아쓴 글에서 "음·어·그·약간·이제" 규칙)를 답변과 함께 보내고 점수에 쓴다 |
-| AC62 | 필수 | 받아쓰기 | 하루 20회를 넘기면 | `SPEECH_429`, 형식·길이 오류 `SPEECH_400`, 크기 `SPEECH_413`(또는 공통 413), 공급자 실패 `SPEECH_502`(횟수 차감 없음) |
+| AC62 | 필수 | 받아쓰기 | 하루 20회를 넘기면 | `SPEECH_429`, 형식·길이 오류 `SPEECH_400`, 크기 `SPEECH_413`(또는 공통 413), 공급자 실패 `SPEECH_502`(횟수 차감 없음). 같은 회원의 받아쓰기가 진행 중인데 또 보내면 기다리게 하지 않고 `SPEECH_409`(한도 직전 동시 요청도 하나만 통과). 음성을 메모리에만 두므로 동시에 받는 multipart 업로드는 `app.multipart.max-concurrent`(8)개까지이고 넘치면 공통 429 `COMMON_429` |
 | AC63 | 필수 | mock | 받아쓰기 | `MockSpeechToTextClient`가 fixture 글을 돌려주고 실제 호출이 없다 |
 | AC64 | 필수 | 막힌 답(합계 40점 미만) | 피드백 아래 | "이 흐름 다시 배우기"(배우기 방 그 단원)·"복습에 넣기" 버튼 |
 | AC65 | 나중 | 마이크 없는 브라우저 | 음성 버튼 | 숨기고 글 답변만 |
@@ -282,7 +282,7 @@ drawerContext = {
 | FR-1d | `POST /api/analyses/{id}/flow-units/custom` | `{fileIds: [int] (1~5)}` 또는 `{modulePath: str}` → 202 `{unitId, status}`. 409 `ANALYSIS_033` = DONE 아님·전체 실행 끔·퀴즈 없음(확인 3문항을 담을 곳), 429 `ANALYSIS_038` |
 | FR-1d | 기존 흐름 단원 응답 | `source: "ROUTE" \| "CUSTOM"`·`status: "PENDING" \| "DONE" \| "FAILED"`(선택 단원 생성 상태, 목록은 FAILED를 뺀다) 추가. 자동 흐름이 없어도(FLOWS SKIPPED) 선택 단원이 있으면 목록 `status`는 `DONE`. 화면은 상세를 2초마다 불러 PENDING을 기다린다. 선택 단원은 `method: "CUSTOM"`, `path` = 모듈 경로나 첫 파일 경로, 번호 101부터 |
 | FR-1e | `POST /api/interview-questions/{questionId}/transcriptions` | multipart `audio` → `{text, durationSeconds}` |
-| FR-1e | 기존 `POST /api/interview-questions/{questionId}/answers` | 요청에 `source: TEXT\|VOICE`, `delivery {syllablesPerMinute, longPauses, fillers}` 추가. 답변 응답에 `claims[]`(판정·줄)·`rubric {evidence, why, tradeoff, delivery, total}`·`followUp` |
+| FR-1e | 기존 `POST /api/interview-questions/{questionId}/answers` | 요청에 `source: TEXT\|VOICE`, `delivery {syllablesPerMinute, longPauses, fillers}` 추가. 답변 응답에 `source`·`delivery`, `claims[] {text, verdict, evidence{fileId,path,startLine,endLine}?, reason}`·`rubric {evidence, why, tradeoff, delivery, total, whyTip, tradeoffTip}`(DONE이고 대조가 성공했을 때만, 아니면 null), 코드에서 나온 꼬리 질문은 기존 `feedback.followUp` 글을 바꾸고 근거 줄을 `feedback.followUpEvidence`로 (구현 12-22: 기존 꼬리 답 흐름 `follow_up_of`를 그대로 쓰려고) |
 | FR-1f | `POST /api/cover-letters/{id}/interview-questions` | 202, 질문 3개 생성 |
 | FR-1f | 기존 `GET /api/analyses/{id}/job-focus` | 스킬마다 `evidence[]`·`understood`·`cards[]`·`flowUnits[]` 추가 |
 | FR-1f | `GET /api/news?limit=` | `[{id, source, title, url, excerpt, publishedAt, concepts: [{id, name}]}]` |

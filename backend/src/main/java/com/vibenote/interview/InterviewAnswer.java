@@ -45,6 +45,18 @@ public class InterviewAnswer {
 
     private Integer elapsedSeconds;
 
+    /** 답을 쓴 방법 (FR-1e AC60). 옛 답은 TEXT. */
+    private AnswerSource source = AnswerSource.TEXT;
+
+    /** 음성 답의 전달력 (AC61). 글 답은 null. */
+    private AnswerDelivery delivery;
+
+    /** 주장별 코드 대조 (AC53~AC55). DONE이고 대조가 성공했을 때만. */
+    private AnswerClaim[] claims;
+
+    /** 항목 점수 (AC56). DONE이고 대조가 성공했을 때만. */
+    private AnswerRubric rubric;
+
     static InterviewAnswer pending(long questionId, long userId, String answer, LocalDateTime now) {
         InterviewAnswer a = new InterviewAnswer();
         a.questionId = questionId;
@@ -190,5 +202,37 @@ public class InterviewAnswer {
 
     public void setAttempt(int attempt) {
         this.attempt = attempt;
+    }
+
+    public AnswerSource getSource() {
+        return source;
+    }
+
+    public void setSource(AnswerSource source) {
+        this.source = source == null ? AnswerSource.TEXT : source;
+    }
+
+    public AnswerDelivery getDelivery() {
+        return delivery;
+    }
+
+    public void setDelivery(AnswerDelivery delivery) {
+        this.delivery = delivery;
+    }
+
+    public AnswerClaim[] getClaims() {
+        return claims;
+    }
+
+    public void setClaims(AnswerClaim[] claims) {
+        this.claims = claims;
+    }
+
+    public AnswerRubric getRubric() {
+        return rubric;
+    }
+
+    public void setRubric(AnswerRubric rubric) {
+        this.rubric = rubric;
     }
 }

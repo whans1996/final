@@ -137,6 +137,8 @@ public class MockLlmClient implements LlmClient {
             content = fillQuizChecks(content, request.prompt());
         } else if (request.stage() == LlmStage.INTERVIEW_FEEDBACK) {
             content = fillMissedConcept(content, request.prompt());
+        } else if (request.stage() == LlmStage.INTERVIEW_MATCH) {
+            content = fillMatchEvidence(content, request.prompt());
         } else if (request.stage() == LlmStage.FLOW_LEVEL) {
             content = fillFlowLevelSteps(content, request.prompt());
         } else if (request.stage() == LlmStage.COVER_LETTER) {
@@ -936,6 +938,86 @@ public class MockLlmClient implements LlmClient {
             }
         }
         return JSON.writeValueAsString(root);
+    }
+
+    /** interview_match 프롬프트의 주장 머리 ({@code InterviewMatchService.claimsBlock}). */
+    private static final Pattern MATCH_CLAIM = Pattern.compile("<<<CLAIM (\\d+)>>>");
+
+    /** interview_match 프롬프트의 조각 머리: 주장 번호·파일 id·줄 범위. */
+    private static final Pattern MATCH_CHUNK =
+            Pattern.compile(
+                    "<<<CHUNK (\\d+)\\.\\d+ fileId=(\\d+) path=[^\\n]*? lines=(\\d+)-(\\d+)>>>");
+
+    /** mock 대조 근거·꼬리 질문의 줄 수 상한 (조각 첫 줄부터). */
+    static final int MATCH_EVIDENCE_LINES = 5;
+
+    /**
+     * interview_match fixture를 프롬프트의 주장·조각에 맞춘다 (FR-1e, #594). 고정 fixture의 {@code fileId: 1}은 이번
+     * 분석의 파일이 아니라 AC55 검사에서 모두 "못 찾음"이 되므로, 조각이 붙은 주장은 그 주장 첫 조각의 파일·줄로 {@code SUPPORTED}, 조각이 없는
+     * 주장은 {@code NOT_FOUND}로 판정을 다시 쓰고, 꼬리 질문은 첫 조각 줄을 짚는다. mock 시연에서도 "근거 있음 파일:줄"과 코드 꼬리 질문이 보인다.
+     * 이유 문장은 fixture의 같은 판정 문장을 쓴다. 주장 머리가 없으면 그대로 둔다.
+     */
+    public static String fillMatchEvidence(String fixture, String prompt) {
+        String text = prompt == null ? "" : prompt;
+        List<Integer> claims = new ArrayList<>();
+        Matcher claim = MATCH_CLAIM.matcher(text);
+        while (claim.find()) {
+            claims.add(Integer.parseInt(claim.group(1)));
+        }
+        JsonNode root = JSON.readTree(fixture);
+        if (claims.isEmpty() || !(root instanceof ObjectNode obj)) {
+            return fixture;
+        }
+        Map<Integer, int[]> firstChunk = new HashMap<>();
+        int[] first = null;
+        Matcher chunk = MATCH_CHUNK.matcher(text);
+        while (chunk.find()) {
+            int start = Integer.parseInt(chunk.group(3));
+            int[] location = {
+                Integer.parseInt(chunk.group(2)),
+                start,
+                Math.min(Integer.parseInt(chunk.group(4)), start + MATCH_EVIDENCE_LINES - 1)
+            };
+            firstChunk.putIfAbsent(Integer.parseInt(chunk.group(1)), location);
+            if (first == null) {
+                first = location;
+            }
+        }
+        Map<String, String> reasons = new HashMap<>();
+        for (JsonNode v : obj.path("verdicts")) {
+            reasons.putIfAbsent(v.path("verdict").asString(""), v.path("reason").asString(""));
+        }
+        ArrayNode verdicts = JSON.createArrayNode();
+        for (int no : claims) {
+            int[] at = firstChunk.get(no);
+            String verdict = at != null ? "SUPPORTED" : "NOT_FOUND";
+            ObjectNode v = verdicts.addObject();
+            v.put("claim", no);
+            v.put("verdict", verdict);
+            if (at != null) {
+                v.put("fileId", at[0]);
+                v.put("startLine", at[1]);
+                v.put("endLine", at[2]);
+            } else {
+                v.putNull("fileId");
+                v.putNull("startLine");
+                v.putNull("endLine");
+            }
+            v.put("reason", reasons.getOrDefault(verdict, "(mock) 대조했어요."));
+        }
+        obj.set("verdicts", verdicts);
+        if (obj.path("followUp") instanceof ObjectNode followUp) {
+            if (first != null) {
+                followUp.put("fileId", first[0]);
+                followUp.put("startLine", first[1]);
+                followUp.put("endLine", first[2]);
+            } else {
+                followUp.putNull("fileId");
+                followUp.putNull("startLine");
+                followUp.putNull("endLine");
+            }
+        }
+        return JSON.writeValueAsString(obj);
     }
 
     /**

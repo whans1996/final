@@ -466,7 +466,7 @@ describe('InterviewTab 답이 있을 때 다시 만들기 (I-1b AC14)', () => {
 
     expect(wrapper.findAll('[data-section="answer"]')).toHaveLength(3)
     expect(wrapper.find('[data-evidence]').attributes('href')).toBe(
-      '/analyses/42?tab=files&file=101&lines=12-30',
+      '/analyses/42/map?tab=files&file=101&lines=12-30',
     )
   })
 })

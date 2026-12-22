@@ -117,11 +117,18 @@ public interface InterviewMapper {
     List<InterviewAnswer> findAnswersOfInterview(
             @Param("interviewId") long interviewId, @Param("archived") boolean archived);
 
-    /** PENDING을 DONE으로 (피드백·등급·feedback_at). 이미 끝났거나 지워졌으면 0 (AC5). */
+    /**
+     * PENDING을 DONE으로 (피드백·등급·feedback_at, FR-1e 대조·점수). 이미 끝났거나 지워졌으면 0 (AC5).
+     *
+     * @param claims 주장별 대조 (FR-1e AC53). 대조가 실패했으면 null
+     * @param rubric 항목 점수 (FR-1e AC56). 대조가 실패했으면 null
+     */
     int completeAnswer(
             @Param("id") long id,
             @Param("grade") FeedbackGrade grade,
             @Param("feedback") StoredFeedback feedback,
+            @Param("claims") AnswerClaim[] claims,
+            @Param("rubric") AnswerRubric rubric,
             @Param("now") LocalDateTime now,
             @Param("attempt") Integer attempt);
 

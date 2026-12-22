@@ -12,6 +12,7 @@ async function mountCard(q = question(), props = {}) {
     history: createMemoryHistory(),
     routes: [
       { path: '/analyses/:id', name: 'analysis-detail', component: { template: '<div />' } },
+      { path: '/analyses/:id/learn/:unitId', component: { template: '<div />' } },
       { path: '/concepts/:id', name: 'concept-detail', component: { template: '<div />' } },
     ],
   })
@@ -69,8 +70,8 @@ describe('InterviewQuestionCard (I-1a AC13)', () => {
     ])
     expect(chips[0].attributes('title')).toBe('src/main/java/todo/TodoController.java:12–30')
     expect(chips[0].get('[data-kind="code"]').attributes('data-grade')).toBe('CODE')
-    expect(chips[0].attributes('href')).toBe('/analyses/42?tab=files&file=101&lines=12-30')
-    expect(chips[1].attributes('href')).toBe('/analyses/42?tab=files&file=102&lines=7')
+    expect(chips[0].attributes('href')).toBe('/analyses/42/map?tab=files&file=101&lines=12-30')
+    expect(chips[1].attributes('href')).toBe('/analyses/42/map?tab=files&file=102&lines=7')
   })
 
   it('AC13 관련 카드는 카드 상세로 가고, 없으면 영역이 없다', async () => {
@@ -150,7 +151,7 @@ describe('InterviewQuestionCard (I-1a AC13)', () => {
 })
 
 describe('InterviewQuestionCard 흐름 칩 (UX-8 AC37)', () => {
-  it('AC37 flowUnitId가 있는 질문은 "로그인 흐름" 칩이 붙고 그 분석의 그 흐름(?flow=)으로 간다', async () => {
+  it('AC37 flowUnitId가 있는 질문은 "로그인 흐름" 칩이 붙고 그 분석의 그 흐름(배우기 방 /learn/:unitId, #604)으로 간다', async () => {
     const { wrapper, router } = await mountCard(question({ flowUnitId: 41 }), {
       flowTitles: { 41: '로그인' },
     })
@@ -158,7 +159,7 @@ describe('InterviewQuestionCard 흐름 칩 (UX-8 AC37)', () => {
     const chip = wrapper.get('[data-flow-chip="41"]')
     expect(chip.text()).toBe('로그인 흐름 →')
     await chip.trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/analyses/42?flow=41'))
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/analyses/42/learn/41'))
   })
 
   it('AC37 흐름 이름을 모르면 "흐름 보기", flowUnitId가 없으면 칩이 없다', async () => {

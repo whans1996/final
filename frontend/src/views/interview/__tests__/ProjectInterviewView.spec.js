@@ -118,9 +118,9 @@ describe('ProjectInterviewView (I-1b AC17)', () => {
     expect(interviewsApi.fetchInterview).toHaveBeenLastCalledWith(190, {
       signal: expect.any(AbortSignal),
     })
-    // 근거 칩은 분석 파일 탭으로 간다
+    // 근거 칩은 지도 방 파일 보기의 그 줄로 간다 (#604)
     expect(wrapper.find('[data-evidence]').attributes('href')).toBe(
-      '/analyses/190?tab=files&file=101&lines=12-30',
+      '/analyses/190/map?tab=files&file=101&lines=12-30',
     )
   })
 

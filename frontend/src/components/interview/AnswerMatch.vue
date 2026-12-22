@@ -1,0 +1,206 @@
+<script setup>
+import { roomLink } from '@/utils/codeLink'
+// 답변↔코드 대조와 항목 점수 (FR-1e AC54·AC56·AC57·AC64).
+// 주장마다 "근거 있음 파일:줄"(누르면 지도 방 그 줄) / "코드에서 못 찾음" / "코드와 다름"과 이유를 보인다.
+// 항목 막대는 근거 일치·왜·트레이드오프·전달력(음성 답만) 0~5와 100점 합계. 표시는 숫자와 글자를 함께 둔다(색만으로 구분하지 않음).
+// 꼬리 질문이 코드에서 나왔으면 그 근거 줄을 보인다(답하기 버튼은 InterviewFeedback이 그대로 쓴다).
+// 합계가 40점 밑이면 막힌 답이라 "이 흐름 다시 배우기"(배우기 방 그 단원)·"복습에 넣기"(질문의 관련 카드)를 보인다.
+import { computed, ref } from 'vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import EvidenceLinks from '@/components/interview/EvidenceLinks.vue'
+import { bulkAddReviewPlans } from '@/api/reviewPlans'
+import { lineLabel } from '@/utils/interviewFormat'
+
+const props = defineProps({
+  /** DONE 답 (claims·rubric·feedback.followUpEvidence) */
+  answer: { type: Object, required: true },
+  /** 면접 질문 (concepts·flowUnitId) */
+  question: { type: Object, required: true },
+  /** 근거 칩을 지도 방으로 잇는다. 없으면 파일:줄 글자만 */
+  analysisId: { type: Number, default: null },
+  /** 지난 묶음이면 버튼 없이 기록만 */
+  readonly: { type: Boolean, default: false },
+})
+
+/** 합계가 이 값보다 작으면 막힌 답 (BE AnswerRubric.STUCK_BELOW) */
+const STUCK_BELOW = 40
+
+const VERDICTS = {
+  SUPPORTED: { label: '근거 있음', mark: '○', tone: 'text-ok' },
+  NOT_FOUND: { label: '코드에서 못 찾음', mark: '?', tone: 'text-text-muted' },
+  CONTRADICTED: { label: '코드와 다름', mark: '✕', tone: 'text-pen' },
+}
+
+const rubric = computed(() => props.answer.rubric)
+const claims = computed(() => props.answer.claims ?? [])
+const followUpEvidence = computed(() => props.answer.feedback?.followUpEvidence ?? null)
+
+const items = computed(() => {
+  const r = rubric.value
+  if (!r) return []
+  const list = [
+    { key: 'evidence', label: '근거 일치', value: r.evidence },
+    { key: 'why', label: '왜', value: r.why, tip: r.whyTip },
+    { key: 'tradeoff', label: '트레이드오프', value: r.tradeoff, tip: r.tradeoffTip },
+    { key: 'delivery', label: '전달력', value: r.delivery },
+  ]
+  return list.filter((item) => item.value !== null && item.value !== undefined)
+})
+
+const stuck = computed(() => rubric.value && rubric.value.total < STUCK_BELOW)
+const conceptIds = computed(() => (props.question.concepts ?? []).map((c) => c.id))
+// spec 0.1절: 방 주소는 FR-1a의 roomLink로 만든다 (배우기 방 그 단원)
+const learnTo = computed(() => {
+  const unit = props.question.flowUnitId
+  if (!props.analysisId || unit == null) return null
+  return roomLink(props.analysisId, 'LEARN', { unitId: unit })
+})
+
+const adding = ref(false)
+const added = ref(false)
+const addError = ref('')
+async function addReview() {
+  adding.value = true
+  addError.value = ''
+  try {
+    await bulkAddReviewPlans(conceptIds.value)
+    added.value = true
+  } catch {
+    addError.value = '복습에 넣지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+  } finally {
+    adding.value = false
+  }
+}
+
+const percent = (value) => `${Math.round((value / 5) * 100)}%`
+const score = (value) => (Number.isInteger(value) ? String(value) : value.toFixed(1))
+</script>
+
+<template>
+  <section
+    v-if="rubric || claims.length"
+    class="flex flex-col gap-3 border-t border-dashed border-border pt-3"
+    data-section="answer-match"
+  >
+    <div v-if="rubric" class="flex flex-col gap-2" data-section="rubric">
+      <h5 class="flex items-baseline gap-2 text-sm font-semibold">
+        항목 점수
+        <span class="font-num text-base font-black" data-role="total"
+          >{{ rubric.total }}<span class="text-xs font-normal text-text-muted">/100</span></span
+        >
+      </h5>
+      <ul class="flex flex-col gap-1.5">
+        <li
+          v-for="item in items"
+          :key="item.key"
+          class="grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-2 text-sm"
+          :data-rubric="item.key"
+        >
+          <span>{{ item.label }}</span>
+          <span
+            class="h-2 overflow-hidden rounded-full bg-surface-2"
+            role="meter"
+            aria-valuemin="0"
+            aria-valuemax="5"
+            :aria-valuenow="item.value"
+            :aria-label="`${item.label} ${score(item.value)}점 (5점 만점)`"
+            ><span
+              class="block h-full rounded-full bg-primary"
+              :style="{ width: percent(item.value) }"
+          /></span>
+          <span class="text-end font-num text-text-muted">{{ score(item.value) }}/5</span>
+          <span
+            v-if="item.tip"
+            class="col-span-3 wrap-anywhere ps-2 text-xs text-text-muted"
+            data-role="rubric-tip"
+            >{{ item.tip }}</span
+          >
+        </li>
+      </ul>
+    </div>
+
+    <div v-if="claims.length" class="flex flex-col gap-2" data-section="claims">
+      <h5 class="text-sm font-semibold">내 말 ↔ 내 코드</h5>
+      <ul class="flex flex-col gap-2">
+        <li
+          v-for="(claim, index) in claims"
+          :key="index"
+          class="flex flex-col gap-1 text-sm"
+          :data-claim="index + 1"
+          :data-verdict="claim.verdict"
+        >
+          <p class="m-0 wrap-anywhere">
+            <span
+              class="me-1 font-num font-bold"
+              :class="VERDICTS[claim.verdict].tone"
+              aria-hidden="true"
+              >{{ VERDICTS[claim.verdict].mark }}</span
+            >
+            <span class="font-semibold" :class="VERDICTS[claim.verdict].tone" data-role="verdict">{{
+              VERDICTS[claim.verdict].label
+            }}</span>
+            · {{ claim.text }}
+          </p>
+          <template v-if="claim.evidence">
+            <EvidenceLinks
+              v-if="analysisId"
+              :evidence="[claim.evidence]"
+              :analysis-id="analysisId"
+              short
+            />
+            <span v-else class="font-mono text-xs" data-role="evidence-text"
+              >{{ claim.evidence.path }}:{{ lineLabel(claim.evidence) }}</span
+            >
+          </template>
+          <span class="wrap-anywhere ps-5 text-xs text-text-muted">{{ claim.reason }}</span>
+        </li>
+      </ul>
+    </div>
+
+    <div
+      v-if="followUpEvidence"
+      class="flex flex-col gap-1 text-sm"
+      data-section="follow-up-evidence"
+    >
+      <span class="text-text-muted">꼬리 질문은 이 코드에서 나왔어요</span>
+      <EvidenceLinks
+        v-if="analysisId"
+        :evidence="[followUpEvidence]"
+        :analysis-id="analysisId"
+        short
+      />
+      <span v-else class="font-mono text-xs"
+        >{{ followUpEvidence.path }}:{{ lineLabel(followUpEvidence) }}</span
+      >
+    </div>
+
+    <div v-if="stuck && !readonly" class="flex flex-col gap-2" data-section="stuck">
+      <p class="m-0 text-sm">아직 막히는 부분이 있어요. 흐름을 다시 보고 복습에 넣어 두세요.</p>
+      <div class="flex flex-wrap gap-2">
+        <BaseButton
+          v-if="learnTo"
+          :to="learnTo"
+          variant="secondary"
+          size="sm"
+          data-action="relearn"
+        >
+          이 흐름 다시 배우기
+        </BaseButton>
+        <BaseButton
+          v-if="conceptIds.length"
+          variant="secondary"
+          size="sm"
+          :loading="adding"
+          :disabled="added"
+          data-action="add-review"
+          @click="addReview"
+        >
+          {{ added ? '복습에 넣었어요' : '복습에 넣기' }}
+        </BaseButton>
+      </div>
+      <p v-if="addError" class="text-sm text-danger" role="alert" data-error="add-review">
+        {{ addError }}
+      </p>
+    </div>
+  </section>
+</template>

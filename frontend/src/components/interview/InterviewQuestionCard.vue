@@ -12,6 +12,7 @@
 import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import { roomLink } from '@/utils/codeLink'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EvidenceLinks from '@/components/interview/EvidenceLinks.vue'
 import InterviewAnswerBox from '@/components/interview/InterviewAnswerBox.vue'
@@ -74,14 +75,10 @@ function onAnswersChange(value) {
     >
       공고 키워드 · {{ matchedKeywords.join(', ') }}
     </p>
-    <!-- UX-8 AC37: 흐름 단원 면접 질문은 그 흐름으로 가는 칩 -->
+    <!-- UX-8 AC37: 흐름 단원 면접 질문은 그 흐름으로 가는 칩 (배우기 방 흐름 하나 /learn/:unitId, #604) -->
     <RouterLink
       v-if="question.flowUnitId != null"
-      :to="{
-        name: 'analysis-detail',
-        params: { id: String(analysisId) },
-        query: { flow: String(question.flowUnitId) },
-      }"
+      :to="roomLink(analysisId, 'LEARN', { unitId: question.flowUnitId })"
       class="self-start rounded-sm border border-primary px-2 py-0.5 text-xs font-semibold text-primary no-underline"
       :data-flow-chip="question.flowUnitId"
       >{{
@@ -179,6 +176,7 @@ function onAnswersChange(value) {
         :question="question"
         :readonly="readonly"
         :note-id="noteId"
+        :analysis-id="analysisId"
         @change="onAnswersChange"
         @state="stateKey = $event"
       />

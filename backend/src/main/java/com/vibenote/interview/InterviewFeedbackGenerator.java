@@ -42,6 +42,7 @@ public class InterviewFeedbackGenerator {
     private final LlmClient llm;
     private final PromptTemplates templates;
     private final InterviewFeedbackProperties properties;
+    private final InterviewMatchService matchService;
 
     public InterviewFeedbackGenerator(
             InterviewFeedbackSaveService saveService,
@@ -50,7 +51,8 @@ public class InterviewFeedbackGenerator {
             AnalysisConceptService conceptService,
             LlmClient llm,
             PromptTemplates templates,
-            InterviewFeedbackProperties properties) {
+            InterviewFeedbackProperties properties,
+            InterviewMatchService matchService) {
         this.saveService = saveService;
         this.mapper = mapper;
         this.analysisService = analysisService;
@@ -58,6 +60,7 @@ public class InterviewFeedbackGenerator {
         this.llm = llm;
         this.templates = templates;
         this.properties = properties;
+        this.matchService = matchService;
     }
 
     public void generate(long answerId) {
@@ -77,10 +80,20 @@ public class InterviewFeedbackGenerator {
                 return;
             }
             long analysisId = interview.get().getAnalysisId();
+            AnalysisDetail analysis = analysisService.findDetailForPipeline(analysisId);
+            addFollowUpEvidence(answer, question.get());
             Optional<InterviewFeedbackParser.Parsed> parsed =
-                    call(answer, question.get(), analysisId);
+                    call(answer, question.get(), analysis);
             if (parsed.isPresent()) {
-                saveService.complete(answerId, analysisId, parsed.get(), attempt);
+                // FR-1e AC53: 피드백이 끝나면 답변을 코드와 대조한다. 실패해도 피드백은 DONE으로 남긴다
+                String asked =
+                        Objects.requireNonNullElse(
+                                answer.getFollowUpQuestion(), question.get().getQuestion());
+                InterviewMatch match =
+                        matchService
+                                .match(answer, asked, analysisId, analysis.getLevel())
+                                .orElse(null);
+                saveService.complete(answerId, analysisId, parsed.get(), attempt, match);
             } else {
                 log.warn("면접 답 {}: 형식 오류가 두 번 나 FAILED", answerId);
                 markFailed(answerId, ErrorCode.LLM_502, attempt);
@@ -98,6 +111,34 @@ public class InterviewFeedbackGenerator {
             markFailed(answerId, ErrorCode.ANALYSIS_500, attempt);
             throw e;
         }
+    }
+
+    /**
+     * FR-1e AC57: 대조가 만든 꼬리 질문(원래 답 피드백의 {@code followUpEvidence})에 답했으면 그 줄을 근거 맨 앞에 더한다. 원래 질문
+     * 근거만 넣으면 꼬리 질문이 가리킨 코드를 보지 않고 채점한다 (Codex 리뷰). 질문 행은 이 생성에서만 쓰는 사본이다.
+     */
+    private void addFollowUpEvidence(InterviewAnswer answer, InterviewQuestionRow question) {
+        if (answer.getFollowUpOf() == null) {
+            return;
+        }
+        InterviewEvidence extra =
+                mapper.findAnswer(answer.getFollowUpOf())
+                        .map(InterviewAnswer::getFeedback)
+                        .map(StoredFeedback::followUpEvidence)
+                        .orElse(null);
+        if (extra == null) {
+            return;
+        }
+        List<InterviewEvidence> merged = new ArrayList<>();
+        merged.add(extra);
+        if (question.getEvidence() != null) {
+            for (InterviewEvidence e : question.getEvidence()) {
+                if (!e.equals(extra)) {
+                    merged.add(e);
+                }
+            }
+        }
+        question.setEvidence(merged.toArray(InterviewEvidence[]::new));
     }
 
     /** PENDING일 때만 바꾸므로 답을 읽기 전에 실패해도 부를 수 있다. 기록 실패는 재시작 복구(AC11)가 정리한다. */
@@ -131,8 +172,8 @@ public class InterviewFeedbackGenerator {
     }
 
     private Optional<InterviewFeedbackParser.Parsed> call(
-            InterviewAnswer answer, InterviewQuestionRow question, long analysisId) {
-        AnalysisDetail analysis = analysisService.findDetailForPipeline(analysisId);
+            InterviewAnswer answer, InterviewQuestionRow question, AnalysisDetail analysis) {
+        long analysisId = analysis.getId();
         InterviewFeedbackPrompts.Input input =
                 InterviewFeedbackPrompts.input(
                         question,
