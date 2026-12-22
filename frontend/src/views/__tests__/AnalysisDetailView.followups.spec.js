@@ -320,6 +320,52 @@ describe('방을 오가도 풀던 답이 남는다 (#589)', () => {
     expect(wrapper.find('[data-message="one-score"]').exists()).toBe(false)
     expect(wrapper.get('[data-message="one-progress"]').text()).toContain('1 / 2')
   })
+
+  it('제출 뒤 방을 다녀온 사이 문항이 늘었으면(문항 더 만들기·숨김 풀기) 예전 채점 결과를 버리고 새로 푼다 (PR #600 Codex)', async () => {
+    quizzesApi.submitQuizAttempt.mockResolvedValue({
+      attemptId: 9,
+      score: 2,
+      total: 2,
+      createdAt: '2026-12-22T10:00:00+09:00',
+      results: [21, 22].map((questionId) => ({
+        questionId,
+        no: questionId - 20,
+        question: `질문 ${questionId - 20}`,
+        choices: ['a', 'b', 'c', 'd'],
+        selectedIndex: 0,
+        answerIndex: 0,
+        correct: true,
+        explanation: '해설',
+        concept: null,
+        review: null,
+        evidence: null,
+      })),
+      reviewAdded: [],
+    })
+    const { wrapper, router } = await mountDetail('/analyses/42/learn?tab=quiz')
+    await wrapper.get('[data-action="start-quiz"]').trigger('click')
+    await pick(wrapper, 0)
+    await oneNext(wrapper)
+    await pick(wrapper, 0)
+    await oneNext(wrapper)
+    expect(wrapper.get('[data-message="one-score"]').text()).toBe('2문항 중 2문항 맞혔어요')
+
+    // 다녀온 사이 문항이 하나 늘었다: 예전 결과의 문항은 모두 남아 있지만 목록이 달라졌다
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue({
+      ...memberQuiz,
+      questions: [
+        ...memberQuiz.questions,
+        { id: 23, no: 3, question: '질문 3', choices: ['a', 'b', 'c', 'd'] },
+      ],
+    })
+    await go(router, '/analyses/42/map')
+    await go(router, '/analyses/42/learn?tab=quiz')
+
+    expect(wrapper.find('[data-message="one-score"]').exists()).toBe(false)
+    const progress = wrapper.get('[data-message="one-progress"]').text()
+    expect(progress).toContain('1 / 3')
+    expect(progress).not.toContain('정답 보기')
+  })
 })
 
 describe('지도 방 개념 링크와 방마다 사실/해석 표시 (#582, FR-1a AC7·AC9)', () => {

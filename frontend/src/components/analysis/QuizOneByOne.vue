@@ -137,6 +137,8 @@ function saveResult() {
     phase.value === 'answer' || !attempt.value
       ? null
       : {
+          // 채점했을 때의 문항 목록 (그 뒤 목록이 바뀌면 복원하지 않는다)
+          questionIds: props.quiz.questions.map((q) => q.id),
           attempt: attempt.value,
           answers: answers.value,
           confident: confident.value,
@@ -149,9 +151,11 @@ function saveResult() {
 function restoreResult() {
   const saved = resultMemory?.value
   if (!saved) return
-  const ids = new Set(props.quiz.questions.map((q) => q.id))
-  // 그 사이 문항이 바뀌었으면(숨기기·다시 만들기) 채점 결과를 버리고 새로 푼다
-  if (!(saved.attempt.results ?? []).every((r) => ids.has(r.questionId))) {
+  // 그 사이 문항 목록이 바뀌었으면(더 만들기·숨기기·다시 보이기) 채점 결과를 버리고 새로 푼다.
+  // 늘어난 문항이 채점 없이 정답 보기에 섞이면 거기서 고른 답은 제출되지 않는다 (PR #600 Codex)
+  const now = props.quiz.questions.map((q) => q.id)
+  const then = saved.questionIds ?? []
+  if (now.length !== then.length || now.some((id, i) => id !== then[i])) {
     resultMemory.value = null
     return
   }
