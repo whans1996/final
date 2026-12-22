@@ -1,6 +1,7 @@
 <script setup>
 // 랜딩 푸터 (LP-1 AC1, NU-1d 시안 Q-Landing: 1280 폭, 링크는 44px 높이 밑줄 글자). 서비스 한 줄과 공개 화면 링크(개념 카드·커뮤니티·챌린지·도움말 WP-12b AC21·참고 문서와 라이선스 #291·이용 안내 WP-13b AC6). 샘플 코드 출처는 샘플 절(LandingSample)에 있다.
 import { RouterLink } from 'vue-router'
+import ThemeToggle from '@/components/shell/ThemeToggle.vue'
 import { TAGLINE } from '@/utils/tagline'
 </script>
 
@@ -21,6 +22,7 @@ import { TAGLINE } from '@/utils/tagline'
         <RouterLink to="/licenses" class="text-text-muted">참고 문서와 라이선스</RouterLink>
         <RouterLink to="/terms" class="text-text-muted">이용 안내·개인정보 처리 방침</RouterLink>
       </nav>
+      <ThemeToggle />
     </div>
   </footer>
 </template>

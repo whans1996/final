@@ -2,7 +2,6 @@
 // UX-9 랜딩: "'왜?'에서 면접 답까지, 하나의 길". 노선(WAYPOINT 01~04) + 큰 카드 캐러셀이 6초마다 넘어간다.
 // 정거장을 누르면 그 카드로 간다. 동작 줄이기·still이면 자동으로 넘기지 않는다.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Pause, Play } from 'lucide-vue-next'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 
 const props = defineProps({ still: { type: Boolean, default: false } })
@@ -37,11 +36,10 @@ const STATIONS = [
 const reduced = useReducedMotion()
 const frozen = computed(() => reduced.value || props.still)
 const index = ref(0)
-const paused = ref(false)
 let timer = 0
 function schedule() {
   clearTimeout(timer)
-  if (frozen.value || paused.value) return
+  if (frozen.value) return
   timer = setTimeout(() => {
     index.value = (index.value + 1) % STATIONS.length
     schedule()
@@ -144,17 +142,6 @@ onBeforeUnmount(() => clearTimeout(timer))
           </div>
         </article>
       </div>
-    </div>
-    <div class="mt-6 flex justify-center">
-      <button
-        type="button"
-        class="grid size-9 place-items-center rounded-full border-[1.5px] border-ink bg-surface"
-        :aria-label="paused ? '다시 재생' : '일시 정지'"
-        @click="((paused = !paused), schedule())"
-      >
-        <Play v-if="paused" class="size-3.5" aria-hidden="true" />
-        <Pause v-else class="size-3.5" aria-hidden="true" />
-      </button>
     </div>
   </section>
 </template>

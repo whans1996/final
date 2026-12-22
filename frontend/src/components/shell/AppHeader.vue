@@ -12,7 +12,6 @@ import { Search, X } from 'lucide-vue-next'
 import QLogo from '@/components/motion/QLogo.vue'
 import CommandPaletteButton from './CommandPaletteButton.vue'
 import HeaderSearch from './HeaderSearch.vue'
-import ThemeToggle from './ThemeToggle.vue'
 
 const props = defineProps({
   /** 검색 줄을 헤더 안에 펼치기 시작하는 폭: 'sm'(640) | 'lg'(1024) */
@@ -97,7 +96,7 @@ const iconButton =
       <div v-if="search" :class="[inlineClass, 'max-w-md min-w-0 flex-1']">
         <HeaderSearch :member="member" />
       </div>
-      <div class="ml-auto flex shrink-0 items-center gap-1">
+      <div class="ml-auto flex shrink-0 items-center gap-2">
         <button
           v-if="search"
           type="button"
@@ -113,7 +112,6 @@ const iconButton =
         <!-- 명령창 (WP-12b AC9, 640 이상) -->
         <CommandPaletteButton />
         <slot name="notifications" />
-        <ThemeToggle />
         <slot name="account" />
       </div>
     </div>

@@ -242,11 +242,11 @@ onScopeDispose(() => disposeEsc?.())
       </header>
 
       <div
-        class="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_min(400px,38%)] lg:gap-7"
+        class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_min(400px,38%)] lg:gap-7"
         data-role="detail-columns"
       >
         <!-- 왼쪽: 학습. 자식 패널의 기본 위 여백(mt-*)은 열 간격(gap)으로 바꾼다 -->
-        <div class="flex min-w-0 flex-col gap-5 [&>*]:mt-0" data-column="learn">
+        <div class="flex min-w-0 flex-col gap-6 [&>*]:mt-0" data-column="learn">
           <section v-if="hasLevels" :class="SECTION" data-section="body">
             <h2 :class="SECTION_TITLE">수준별 설명</h2>
             <ConceptLevelTabs

@@ -26,7 +26,6 @@ function mountTour(props = {}, stubs = {}) {
 const root = (w) => w.get('[data-tour-step]')
 const step = (w) => root(w).attributes('data-tour-step')
 const state = (w) => root(w).attributes('data-tour-state')
-const toggle = (w) => w.get('[data-action="tour-toggle"]')
 const stations = (w) => w.findAll('[data-station]')
 
 async function advance(ms) {
@@ -113,12 +112,6 @@ describe('LandingHeroTour 패널 (WP-12b AC2)', () => {
     expect(w.get('[data-line="25"]').text()).toContain('@SpringBootApplication')
   })
 
-  it('AC4 재생·일시정지 버튼은 좁은 화면에서도 줄어들거나 꺾이지 않는다', () => {
-    expect(toggle(mountTour()).classes()).toEqual(
-      expect.arrayContaining(['shrink-0', 'whitespace-nowrap']),
-    )
-  })
-
   it('AC2 설명 한 줄은 개념 이름 + contextNote다', () => {
     const w = mountTour()
 
@@ -166,99 +159,39 @@ describe('LandingHeroTour 자동 재생 (WP-12b AC3)', () => {
 })
 
 describe('LandingHeroTour 멈춤 (WP-12b AC4)', () => {
-  it('AC4 "일시정지"를 누르면 멈추고 "재생"이 되며, 다시 누르면 이어 간다', async () => {
+  it('UX-16 멈춤 버튼 없이 계속 돈다', () => {
     const w = mountTour()
 
-    expect(toggle(w).text()).toBe('일시정지')
-    await toggle(w).trigger('click')
-    expect(state(w)).toBe('paused')
-    expect(toggle(w).text()).toBe('재생')
-    await advance(STEP_MS * 3)
-    expect(step(w)).toBe('1')
-
-    await toggle(w).trigger('click')
-    expect(state(w)).toBe('playing')
-    expect(toggle(w).text()).toBe('일시정지')
-    await advance(STEP_MS)
-    expect(step(w)).toBe('2')
+    expect(w.find('[data-action="tour-toggle"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('일시정지')
   })
 
-  it('AC4 마우스를 올리면 잠시 멈추고 벗어나면 이어 간다', async () => {
+  it('UX-16 마우스를 올리거나 포커스가 있어도 계속 돈다', async () => {
     const w = mountTour()
 
     await root(w).trigger('mouseenter')
-    expect(state(w)).toBe('paused')
-    await advance(STEP_MS * 2)
-    expect(step(w)).toBe('1')
-
-    await root(w).trigger('mouseleave')
-    expect(state(w)).toBe('playing')
-    await advance(STEP_MS)
-    expect(step(w)).toBe('2')
-  })
-
-  it('AC4 패널 안으로 포커스가 오면 잠시 멈추고, 패널 밖으로 나가면 이어 간다 (안에서 옮기면 그대로)', async () => {
-    const w = mountTour()
-    const outside = document.createElement('button')
-    document.body.appendChild(outside)
-
-    toggle(w).element.focus()
-    await nextTick()
-    expect(state(w)).toBe('paused')
-
     stations(w)[0].element.focus()
     await nextTick()
-    expect(state(w)).toBe('paused')
-
-    outside.focus()
-    await nextTick()
-    expect(state(w)).toBe('playing')
-  })
-
-  it('AC4 버튼으로 멈춘 상태면 마우스가 벗어나도 멈춘 채다', async () => {
-    const w = mountTour()
-
-    await root(w).trigger('mouseenter')
-    await toggle(w).trigger('click')
-    await root(w).trigger('mouseleave')
-
-    expect(state(w)).toBe('paused')
-    await advance(STEP_MS * 2)
-    expect(step(w)).toBe('1')
-  })
-
-  it('AC4 "재생"을 누르면 마우스·포커스가 패널 안에 있어도 바로 이어 간다', async () => {
-    const w = mountTour()
-
-    await root(w).trigger('mouseenter')
-    toggle(w).element.focus()
-    await toggle(w).trigger('click')
-    expect(state(w)).toBe('paused')
-
-    await toggle(w).trigger('click')
     expect(state(w)).toBe('playing')
     await advance(STEP_MS)
     expect(step(w)).toBe('2')
   })
 
-  it('AC4 정거장을 누르면 그 단계로 가고 멈춘다', async () => {
+  it('AC4 정거장을 누르면 그 단계로 가고 거기서부터 이어 돈다', async () => {
     const w = mountTour()
 
     await stations(w)[2].trigger('click')
     expect(step(w)).toBe('3')
-    expect(state(w)).toBe('paused')
-    expect(toggle(w).text()).toBe('재생')
-    await root(w).trigger('mouseleave')
-    await advance(STEP_MS * 2)
-    expect(step(w)).toBe('3')
+    expect(state(w)).toBe('playing')
+    await advance(STEP_MS)
+    expect(step(w)).toBe('1')
   })
 
-  it('AC4 정거장에서 →를 누르면 다음 단계로 가고 멈춘다', async () => {
+  it('AC4 정거장에서 →를 누르면 다음 단계로 간다', async () => {
     const w = mountTour()
 
     await stations(w)[0].trigger('keydown', { key: 'ArrowRight' })
     expect(step(w)).toBe('2')
-    expect(state(w)).toBe('paused')
   })
 
   it('AC4 탭이 숨겨지면 멈추고 다시 보이면 이어 간다', async () => {
@@ -309,7 +242,6 @@ describe('LandingHeroTour 움직임 끄기 (WP-12b AC5)', () => {
 
     expect(state(w)).toBe('paused')
     expect(step(w)).toBe('1')
-    expect(toggle(w).text()).toBe('재생')
     expect(w.find('.hl-sweep').exists()).toBe(false)
     expect(
       w.findAll('[data-line]').filter((l) => l.classes().includes('bg-highlight-line')),

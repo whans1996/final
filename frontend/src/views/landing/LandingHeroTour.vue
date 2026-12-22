@@ -2,7 +2,7 @@
 // 랜딩 히어로 샘플 코드 지도 자동 투어 (WP-12b AC2~AC5, 시연 장면 1). sample.json(SD-1 사전 생성, A 파일)만 읽고 서버를 부르지 않는다.
 // 단계 = concepts.items 앞 3개. 패널: ① 미니 코드 지도(샘플 파일 3개, 서로 이어진 선) ② StepRail ③ 파일 경로 + 코드 창 ④ 설명 한 줄.
 // 자동 재생: 움직임 1(선로)·2(형광펜)·3(설명 교체)이 끝난 뒤 REST_MS 쉬고 다음 단계, 마지막 뒤에는 처음으로.
-// 멈춤: 버튼(재생/일시정지, WCAG 2.2.2) > 마우스·포커스(벗어나면 이어 감) · 탭 숨김. 정거장·←→로 고르면 그 단계에서 멈춘다.
+// 멈춤 버튼은 없고 마우스·포커스가 있어도 계속 돈다(UX-16, 12-22 사용자). 탭 숨김·?motion=off에서만 멈춘다.
 // 루트의 data-tour-step(1~)·data-tour-state(playing·paused)는 WP-14 시연 스크립트가 고정 시간 대신 기다리는 값이다.
 // NU-1d AC-D2 (시안 Q-Landing 연출 2): 히어로 아래 절(#sample)로 옮겼고, 오른쪽 칸에 수준 탭(지금 파일 설명)과 지금 개념 요약을 같은 패널에 둔다.
 // 수준 탭은 설명만 바꾸고 단계·자동 재생은 그대로다. 스크롤 펴짐(--p)은 이 패널을 감싼 LandingView가 맡는다 (전역 keydown 없음).
@@ -77,9 +77,8 @@ const CHAINS = FILES.reduce((chains, file, i) => {
 </script>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTabs from '@/components/common/BaseTabs.vue'
 import StepRail from '@/components/common/StepRail.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
@@ -90,16 +89,10 @@ const props = defineProps({
 })
 
 const reduced = useReducedMotion()
-const panel = useTemplateRef('panel')
 
 const index = ref(0)
-const userPaused = ref(props.still)
-const hovering = ref(false)
-const focusWithin = ref(false)
 const hidden = ref(false)
-const playing = computed(
-  () => !userPaused.value && !hovering.value && !focusWithin.value && !hidden.value,
-)
+const playing = computed(() => !props.still && !hidden.value)
 
 const current = computed(() => STEPS[index.value])
 // AU-1 AC60: 자동 넘김 때 코드 상자 높이가 바뀌어 아래가 튀지 않게 가장 긴 단계의 줄 수만큼 높이를 잡는다
@@ -116,7 +109,7 @@ const currentFile = computed(
 const currentFileName = computed(() => fileName(current.value.filePath))
 const conceptLink = computed(() => `/concepts?keyword=${encodeURIComponent(current.value.label)}`)
 const railSteps = STEPS.map(({ key, label }) => ({ key, label }))
-// 정거장 누르기·←→(StepRail)로 고르면 그 단계에서 멈춘다
+// 정거장 누르기·←→(StepRail)로 고르면 그 단계부터 이어서 돈다
 const stepKey = computed({
   get: () => current.value.key,
   set: (key) => {
@@ -124,7 +117,6 @@ const stepKey = computed({
       0,
       STEPS.findIndex((s) => s.key === key),
     )
-    userPaused.value = true
   },
 })
 
@@ -142,21 +134,6 @@ function schedule() {
   }, STEP_MS)
 }
 watch([playing, index], schedule)
-
-// "재생"은 마우스·포커스가 패널 안에 있어도 바로 이어 간다 (다시 들어오면 그때 잠시 멈춤)
-function toggle() {
-  if (userPaused.value) {
-    userPaused.value = false
-    hovering.value = false
-    focusWithin.value = false
-  } else {
-    userPaused.value = true
-  }
-}
-
-function onFocusOut(event) {
-  focusWithin.value = Boolean(event.relatedTarget && panel.value?.contains(event.relatedTarget))
-}
 
 const onVisibility = () => {
   hidden.value = document.visibilityState === 'hidden'
@@ -178,16 +155,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    ref="panel"
     role="region"
     aria-label="샘플 코드 지도 둘러보기"
     :data-tour-step="index + 1"
     :data-tour-state="playing ? 'playing' : 'paused'"
     class="grid min-w-0 overflow-hidden rounded-md border-[1.5px] border-border bg-surface shadow-1 lg:grid-cols-[minmax(0,1fr)_420px]"
-    @mouseenter="hovering = true"
-    @mouseleave="hovering = false"
-    @focusin="focusWithin = true"
-    @focusout="onFocusOut"
   >
     <div
       class="flex min-w-0 flex-col gap-5 border-border p-4 sm:p-6 lg:border-e-[1.5px]"
@@ -197,15 +169,6 @@ onBeforeUnmount(() => {
         <p class="m-0 min-w-0 truncate text-sm text-text-muted">
           샘플 <span class="font-mono text-text">{{ sample.projectName }}</span>
         </p>
-        <BaseButton
-          variant="secondary"
-          size="sm"
-          class="shrink-0 whitespace-nowrap"
-          data-action="tour-toggle"
-          @click="toggle"
-        >
-          {{ userPaused ? '재생' : '일시정지' }}
-        </BaseButton>
       </div>
 
       <!-- ① 미니 코드 지도 (펼친 지도: 점 격자 바탕, 길 색 테두리) -->

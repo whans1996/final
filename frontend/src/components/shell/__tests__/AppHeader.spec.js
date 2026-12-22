@@ -19,13 +19,14 @@ async function mountHeader(slots = {}, props = {}) {
 }
 
 describe('AppHeader (F-29b AC2·AC9·AC12)', () => {
-  it('AC2 로고·검색·다크 토글을 그리고 계정 자리는 슬롯으로 받는다', async () => {
+  it('AC2 로고·검색을 그리고 계정 자리는 슬롯으로 받는다', async () => {
     const wrapper = await mountHeader({ account: '<span id="acc">계정</span>' })
 
     // NU-1c AC-C1: 로고 묶음에 영문 워드마크 "WayCode"가 붙었다
     expect(wrapper.find('a[href="/"]').text()).toContain('왜이코드')
     expect(wrapper.findAll('form[role="search"]')).toHaveLength(1)
-    expect(wrapper.find('button[aria-label^="테마:"]').exists()).toBe(true)
+    // UX-16: 다크 토글은 헤더가 아니라 셸 본문 맨 아래에 있다
+    expect(wrapper.find('button[aria-label^="테마:"]').exists()).toBe(false)
     expect(wrapper.find('#acc').exists()).toBe(true)
   })
 
@@ -113,22 +114,19 @@ describe('AppHeader (NU-1c AC-C1)', () => {
 
 // NU-1c: 헤더 아이콘 버튼은 모두 같은 물음길 .q-ib 모양 (보드 Q-Rules 06)
 describe('AppHeader (NU-1c 아이콘 버튼)', () => {
-  it('NU1c AC-C4 헤더의 🔍·테마 아이콘 버튼은 1.5px 선·surface·잉크 아이콘으로 같은 모양이다', async () => {
+  it('NU1c AC-C4 헤더의 🔍 아이콘 버튼은 1.5px 선·surface·잉크 아이콘 모양이다', async () => {
     const wrapper = await mountHeader({}, { member: true })
     const search = wrapper.find('button[aria-controls="mobile-search"]')
-    const theme = wrapper.find('button[aria-label^="테마:"]')
 
-    for (const b of [search, theme]) {
-      expect(b.classes()).toEqual(
-        expect.arrayContaining([
-          'size-11',
-          'border-[1.5px]',
-          'border-border-input',
-          'bg-surface',
-          'text-text',
-        ]),
-      )
-    }
+    expect(search.classes()).toEqual(
+      expect.arrayContaining([
+        'size-11',
+        'border-[1.5px]',
+        'border-border-input',
+        'bg-surface',
+        'text-text',
+      ]),
+    )
   })
 })
 

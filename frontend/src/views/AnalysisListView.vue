@@ -173,7 +173,7 @@ watch(
           type="search"
           :maxlength="KEYWORD_MAX"
           placeholder="제목·메모·프로젝트 이름"
-          class="rounded-sm border border-border bg-surface px-3 py-2 font-normal text-text"
+          class="h-12 rounded-sm border border-border bg-surface px-3 font-normal text-text"
         />
       </label>
       <label class="flex flex-col gap-1 text-sm font-semibold">
@@ -181,7 +181,7 @@ watch(
         <select
           v-model="statusInput"
           name="status"
-          class="rounded-sm border border-border bg-surface px-3 py-2 font-normal text-text"
+          class="h-12 rounded-sm border border-border bg-surface px-3 font-normal text-text"
           @change="applyFilters({ keyword: keywordInput, status: statusInput })"
         >
           <option v-for="option in STATUS_OPTIONS" :key="option.value" :value="option.value">
@@ -219,7 +219,7 @@ watch(
     </EmptyState>
 
     <template v-else>
-      <ul ref="listEl" class="m-0 flex list-none flex-col gap-3 ps-0">
+      <ul ref="listEl" class="m-0 flex list-none flex-col gap-4 ps-0">
         <li v-for="analysis in items" :key="analysis.id">
           <RouterLink
             :to="{ name: 'analysis-overview', params: { id: analysis.id } }"

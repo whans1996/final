@@ -262,7 +262,7 @@ async function onSave(body) {
 </script>
 
 <template>
-  <article class="flex flex-col gap-4 py-8">
+  <article class="flex flex-col gap-8 py-8">
     <BackLink to="/teams" data-action="back-to-list">내 팀</BackLink>
 
     <div v-if="notFound" class="flex flex-wrap items-center gap-3">

@@ -60,7 +60,7 @@ async function skip() {
 <template>
   <section
     v-if="visible"
-    class="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-surface px-5 py-5 shadow-1 sm:px-8"
+    class="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-surface p-6 shadow-1"
     data-section="start-guide"
     aria-labelledby="start-guide-title"
   >

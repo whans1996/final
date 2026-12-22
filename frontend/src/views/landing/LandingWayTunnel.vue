@@ -46,7 +46,7 @@ const tiles = [...NAMES, ...NAMES, ...NAMES, ...NAMES].map((name, i) => ({
       </div>
     </div>
     <div class="center">
-      <div>
+      <div class="border-2 border-ink bg-bg px-8 py-6">
         <span
           class="inline-block rounded-full border-2 border-ink bg-yel px-3 py-0.5 font-cute text-xs text-on-yel"
           >WAYS WALKED</span

@@ -180,7 +180,7 @@ const INPUT =
             stroke-dasharray="1 16"
           />
         </svg>
-        <WayBuddy :size="112" walking class="absolute top-[46%] left-[46%] hidden lg:block" />
+        <WayBuddy :size="112" walking class="absolute top-[64%] left-[46%] hidden lg:block" />
       </div>
 
       <div

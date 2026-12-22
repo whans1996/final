@@ -87,7 +87,7 @@ const unfoldStyle = {
         </h2>
         <p class="m-0 max-w-[40em] text-lg break-keep text-text-muted">
           공개 저장소 <span class="font-mono text-base">{{ sample.projectName }}</span>을 분석한
-          실제 결과예요. 3초마다 다음 개념으로 넘어가고, 마우스를 올리거나 정거장을 누르면 멈춰요.
+          실제 결과예요. 3초마다 다음 개념으로 넘어가고, 정거장을 누르면 그 개념부터 이어져요.
         </p>
       </div>
       <div class="[perspective:1900px] [perspective-origin:50%_0]">

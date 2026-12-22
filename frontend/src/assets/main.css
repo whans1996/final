@@ -98,10 +98,11 @@
   --vn-shadow-ink: #3a3833;
   --vn-dot: #e2dbcc;
   --vn-title-shadow: #f2cc5c;
-  --vn-title-shadow-2: #f6dd94;
 }
 
 .dark {
+  --vn-scene-code: #171613;
+  --vn-scene-code-ink: #8d877b;
   color-scheme: dark;
 
   --vn-primary: #f2cc5c;
@@ -143,7 +144,6 @@
   --vn-shadow-ink: #000000;
   --vn-dot: #24221d;
   --vn-title-shadow: #4a3f17;
-  --vn-title-shadow-2: #332d16;
 }
 
 /* 히어로 글자는 640 미만 48px, 이상 80px */
@@ -504,10 +504,14 @@
 
 /*
  * UX-16 레트로 (12-22 사용자 확정, 시안 docs/specs/app-mockup-retro.html·landing-mockup-final.html).
- * 2px 진한 테두리 · 밀린 그림자 · 각진 모서리 · 점 바탕 · 제목·버튼·이름표 Jua.
- * 레이어 밖 규칙이라 Tailwind 유틸리티보다 우선한다. 뜻이 있는 테두리 색(danger·success·primary 등)은 바꾸지 않는다.
+ * 레이어 밖 규칙이라 Tailwind 유틸리티보다 우선한다. 모양은 아래 한 가지 규칙을 따른다 (화면마다 따로 정하지 않는다).
+ * - 모서리: 라디오만 둥글고 입력칸까지 모두 2px
+ * - 테두리: 네 변 상자·입력칸은 2px 진한 선(--vn-line). 상자 안 구분선(border-t·b)은 1px 연한 선(--vn-border).
+ *   뜻이 있는 테두리 색(danger·success·primary 등)은 바꾸지 않는다
+ * - 그림자: 바깥 카드(rounded-md 상자) 4px · 노란 주 버튼 4px · 떠 있는 창(shadow-2) 6px. 그 밖(이름표·지금 메뉴·
+ *   상자 안 상자·점선 빈 상자)에는 없다
  */
-*:not(input),
+*:not(input[type='radio']),
 *::before,
 *::after {
   border-radius: 2px !important;
@@ -524,17 +528,21 @@ nav[class~='border-b'] {
   border-bottom-color: var(--vn-line);
 }
 
-/* 네 변 테두리를 가진 상자 */
+/* 네 변 테두리를 가진 상자와 입력칸 */
 :where([class~='border'], [class~='border-2'], [class~='border-[1.5px]']):not(
-  input,
-  [class*='border-l-']
+  kbd,
+  [class*='border-l-'],
+  [class~='sm:border-0'],
+  [class~='lg:border-t-0']
 ) {
   border-width: 2px;
 }
 
 :where([class~='border'], [class~='border-2'], [class~='border-[1.5px]']):not(
-  input,
+  kbd,
+  [aria-invalid='true'],
   [class*='border-l-'],
+  [class~='sm:border-0'],
   [class~='border-transparent'],
   [class~='border-ink'],
   [class~='border-primary'],
@@ -555,11 +563,70 @@ nav[class~='border-b'] {
   border-color: var(--color-evidence);
 }
 
-/* 큰 상자(rounded-md 카드)는 밀린 그림자 */
+/* 좁은 화면에서만 상자인 행(관리자 표)과, 넓은 화면에서만 상자인 표 틀 */
+@media (width < 40rem) {
+  [class~='border'][class~='sm:border-0'] {
+    border-width: 2px;
+    border-color: var(--vn-line);
+  }
+}
+
+@media (width >= 40rem) {
+  [class~='sm:border'] {
+    border-width: 2px;
+    border-color: var(--vn-line);
+    box-shadow: var(--vn-shadow-1);
+  }
+}
+
+/* 항목이 없는 목록의 틀은 그리지 않는다 (테두리만 남아 굵은 줄로 보였다) */
+ul:empty,
+ol:empty {
+  display: none;
+}
+
+/* 바깥 카드의 그림자 */
 :where([class~='border'], [class~='border-2'], [class~='border-[1.5px]'])[class~='rounded-md']:not(
+    button,
     [class*='shadow-']
   ) {
-  box-shadow: 4px 4px 0 var(--vn-shadow-ink);
+  box-shadow: var(--vn-shadow-1);
+}
+
+/* 지금 위치·선택·이름표는 노란 바탕과 테두리로만 보인다 (떠 있는 버튼·말풍선·주 버튼은 그림자 유지) */
+[class*='shadow-sticker']:not(
+    [data-variant='primary'],
+    [class~='rounded-md'],
+    [class~='fixed'],
+    .coach-bubble
+  ),
+label[class*='has-[:checked]:shadow-'],
+[class~='border-dashed'],
+/* 상자 안의 상자 */
+:is([class~='border'], [class~='border-2'], [class~='border-[1.5px]'], [class~='shadow-1'])
+  :is([class~='rounded-md'], [class~='shadow-1']):not(
+    [class~='shadow-2'],
+    [class~='fixed'],
+    [data-variant='primary'],
+    .coach-bubble
+  ) {
+  box-shadow: none;
+}
+
+kbd[class~='border'] {
+  border-color: var(--vn-border);
+}
+
+/* 개념 카드 왼쪽 막대는 올리거나 포커스할 때만 (평소에는 검은 점처럼 보였다) */
+.group:not(:hover, :focus-visible) > [data-role='path-bar'] {
+  height: 0;
+}
+
+/* 화면 맨 아래 테마 버튼은 눈에 띄지 않게 */
+[data-role='theme-footer'] button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--vn-text-muted);
 }
 
 h1,
@@ -572,17 +639,9 @@ button[class*='rounded-full'] {
   font-weight: 400 !important;
 }
 
-h1 {
+/* 밀린 글자 그림자는 화면 제목(h1) 하나에만 (작은 제목·메뉴 이름에서는 번져 보였다) */
+h1:not([class~='text-xs'], [class~='text-sm'], [class~='text-base']) {
   text-shadow: 4px 4px 0 var(--vn-title-shadow);
-}
-
-h2 {
-  text-shadow: 2px 2px 0 var(--vn-title-shadow-2);
-}
-
-.rounded-full.bg-yel.font-cute {
-  border: 2px solid var(--vn-line) !important;
-  box-shadow: 2px 2px 0 var(--vn-shadow-ink);
 }
 
 /* 낱말 중간에서 끊지 않는다. base 층이라 wrap-anywhere 같은 유틸리티가 이긴다 */
@@ -614,8 +673,7 @@ h2 {
 .wtile,
 .flip .f,
 .flip .b,
-.typing,
-.pausebtn {
+.typing {
   border: 2px solid var(--vn-line) !important;
 }
 
@@ -672,9 +730,9 @@ h2 {
 }
 
 /* 랜딩 오른쪽 직선 길(LandingWayPath)이 본문을 가리지 않게 */
-@media (width >= 1100px) and (width <= 1500px) {
+@media (width >= 1100px) and (width < 1360px) {
   [data-view='landing'] main .mx-auto[class*='max-w-'],
   [data-view='landing'] footer .mx-auto[class*='max-w-'] {
-    padding-right: 88px;
+    padding-inline: 72px;
   }
 }

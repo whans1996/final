@@ -70,7 +70,7 @@ describe('LandingView 구조 (LP-1 AC1)', () => {
   })
 
   // 메뉴 항목(개념 카드 등)은 route meta.nav에서 온다: UC-9 AC13 uc9CommonUi.spec.js가 실제 routes로 본다
-  it('AC1 윗막대에 로고·주 메뉴·다크 토글·로그인·회원가입이 있다', async () => {
+  it('AC1 윗막대에 로고·주 메뉴·로그인·회원가입이 있고 다크 토글은 맨 아래에 있다', async () => {
     const w = await mountView()
 
     const header = w.get('header')
@@ -82,7 +82,8 @@ describe('LandingView 구조 (LP-1 AC1)', () => {
     expect(header.find('nav[aria-label="주 메뉴"]').exists()).toBe(true)
     expect(header.get('a[href="/login"]').text()).toBe('로그인')
     expect(header.get('[data-action="topbar-signup"]').text()).toBe('회원가입')
-    expect(header.find('button[aria-label^="테마"]').exists()).toBe(true)
+    expect(header.find('button[aria-label^="테마"]').exists()).toBe(false)
+    expect(w.get('footer').find('button[aria-label^="테마"]').exists()).toBe(true)
   })
 })
 

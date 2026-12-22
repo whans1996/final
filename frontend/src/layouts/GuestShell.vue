@@ -1,5 +1,5 @@
 <script setup>
-// 비회원 셸 (F-29b AC6, UX-8 AC44): 옆 메뉴 없이 윗쪽 메뉴(로고·샘플 체험·개념 카드·둘러보기(커뮤니티·공개 분석·챌린지)·검색·다크 토글·로그인·회원가입).
+// 비회원 셸 (F-29b AC6, UX-8 AC44): 옆 메뉴 없이 윗쪽 메뉴(로고·샘플 체험·개념 카드·둘러보기(커뮤니티·공개 분석·챌린지)·검색·로그인·회원가입. 다크 토글은 본문 맨 아래(UX-16)).
 // 640 미만에서는 메뉴와 로그인·회원가입이 햄버거 드로어로 접힌다.
 // 메뉴는 group이 있는 meta.nav(navGroups), 로그인·회원가입은 group 없는 show: 'guest' 항목이다.
 import { computed, ref } from 'vue'
@@ -8,6 +8,7 @@ import { Menu } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
 import AppHeader from '@/components/shell/AppHeader.vue'
 import NavDrawer from '@/components/shell/NavDrawer.vue'
+import ThemeToggle from '@/components/shell/ThemeToggle.vue'
 import { useAuthStore } from '@/stores/auth'
 import { activeNavPath, navGroups, navItems } from '@/utils/navItems'
 import { hasOwnSearch } from '@/utils/searchTargets'
@@ -78,9 +79,17 @@ const drawerOpen = ref(false)
       </div>
     </template>
   </AppHeader>
-  <main id="main" tabindex="-1" class="px-4 pb-8 outline-none sm:px-6">
+  <main
+    id="main"
+    tabindex="-1"
+    class="flex min-h-[calc(100dvh-3.625rem)] flex-col px-4 pb-4 outline-none sm:px-6"
+  >
     <div :class="['mx-auto w-full', wide ? 'max-w-[1440px]' : 'max-w-[1080px]']">
       <slot />
+    </div>
+    <!-- UX-16: 테마 전환은 자주 쓰지 않아 화면 맨 아래에 둔다 -->
+    <div class="mt-auto flex justify-end pt-16" data-role="theme-footer">
+      <ThemeToggle />
     </div>
   </main>
   <NavDrawer v-model:open="drawerOpen" :groups="groups">

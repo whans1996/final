@@ -54,11 +54,11 @@ watch(() => auth.isLoggedIn, load, { immediate: true })
         다시 시도
       </button>
     </div>
-    <ul v-else class="m-0 mt-2 flex list-none gap-3 overflow-x-auto p-0 pb-1">
-      <li v-for="track in tracks" :key="track.key" class="shrink-0">
+    <ul v-else class="m-0 mt-2 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 lg:grid-cols-6">
+      <li v-for="track in tracks" :key="track.key" class="min-w-0">
         <RouterLink
           :to="`/concepts/tracks/${track.key}`"
-          class="flex min-h-11 flex-col gap-0.5 rounded-md border border-border bg-surface px-4 py-2.5 text-text no-underline transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none dark:bg-surface-raised"
+          class="flex h-full min-h-11 flex-col justify-between gap-1 rounded-md border border-border bg-surface px-4 py-2.5 text-text no-underline transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none dark:bg-surface-raised"
           :data-track="track.key"
         >
           <span class="text-sm font-bold">{{ track.name }}</span>

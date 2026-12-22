@@ -1,5 +1,5 @@
 <script setup>
-// 랜딩 전용 윗막대 (LP-1 AC1): 로고 · 주 메뉴 · 다크 토글 · 로그인 · 회원가입.
+// 랜딩 전용 윗막대 (LP-1 AC1): 로고 · 주 메뉴 · 로그인 · 회원가입.
 // 랜딩은 셸 없이(bare) 그리므로 드로어·검색은 쓰지 않는다. 메뉴는 비회원 셸과 같은 항목(navGroups)을
 // 1024px부터 보인다 (UC-9 U13, GuestShell U2와 같은 기준). 가입은 분석 요청으로 돌아오는 SIGNUP_TO
 // NU-1d (시안 Q-Landing): 72px 높이, 로고 묶음은 앱 헤더와 같은 QLogo(장식) + "왜이코드" + "WayCode"(640 이상), 바탕은 반투명 bg + 흐림
@@ -7,7 +7,6 @@ import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import QLogo from '@/components/motion/QLogo.vue'
-import ThemeToggle from '@/components/shell/ThemeToggle.vue'
 import { useAuthStore } from '@/stores/auth'
 import { navGroups } from '@/utils/navItems'
 import { SIGNUP_TO } from './links'
@@ -46,7 +45,6 @@ const links = computed(() => navGroups(router.options.routes, auth).flatMap((g) 
         </RouterLink>
       </nav>
       <div class="ml-auto flex shrink-0 items-center gap-1.5">
-        <ThemeToggle />
         <BaseButton to="/login" variant="ghost" size="sm">로그인</BaseButton>
         <BaseButton :to="SIGNUP_TO" size="sm" data-action="topbar-signup">회원가입</BaseButton>
       </div>

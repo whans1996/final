@@ -11,6 +11,7 @@ import NotificationBell from '@/components/notification/NotificationBell.vue'
 import CoachHost from '@/components/onboarding/CoachHost.vue'
 import { useCoachRestart } from '@/components/onboarding/useCoachRestart'
 import SectionTabs from '@/components/common/SectionTabs.vue'
+import ThemeToggle from '@/components/shell/ThemeToggle.vue'
 import AppBottomTabs from '@/components/shell/AppBottomTabs.vue'
 import AppHeader from '@/components/shell/AppHeader.vue'
 import AppSidebar from '@/components/shell/AppSidebar.vue'
@@ -54,11 +55,15 @@ const drawerOpen = ref(false)
     <main
       id="main"
       tabindex="-1"
-      class="min-w-0 flex-1 px-4 pb-[calc(72px+env(safe-area-inset-bottom))] outline-none sm:px-6 sm:pb-8"
+      class="flex min-w-0 flex-1 flex-col px-4 pb-[calc(72px+env(safe-area-inset-bottom))] outline-none sm:px-6 sm:pb-4"
     >
       <div :class="['mx-auto w-full', wide ? 'max-w-[1440px]' : 'max-w-[1080px]']">
         <SectionTabs v-if="sectionTabs" :section="sectionTabs" />
         <slot />
+      </div>
+      <!-- UX-16: 테마 전환은 자주 쓰지 않아 화면 맨 아래에 둔다 -->
+      <div class="mt-auto flex justify-end pt-16" data-role="theme-footer">
+        <ThemeToggle />
       </div>
     </main>
   </div>

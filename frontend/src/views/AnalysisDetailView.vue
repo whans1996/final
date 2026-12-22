@@ -154,7 +154,7 @@ function selectSampleStep(key) {
       >내 프로젝트</BackLink
     >
     <div class="mt-2 flex items-start justify-between gap-3">
-      <h1 class="m-0 min-w-0 wrap-anywhere">
+      <h1 class="m-0 min-w-0 text-lg wrap-anywhere sm:text-xl">
         {{ isDone ? title : guest ? '공개 분석' : status ? '분석 진행' : '분석' }}
       </h1>
       <button

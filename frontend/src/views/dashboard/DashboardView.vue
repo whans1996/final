@@ -164,7 +164,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
 
 <template>
   <section
-    class="mx-auto flex max-w-[960px] flex-col gap-4 py-8"
+    class="mx-auto flex max-w-[960px] flex-col gap-6 py-8"
     :data-coach-ready="learning.data.value ? '' : undefined"
   >
     <!-- FR-1b AC21 data-coach-ready: 학습 현황을 받아 말풍선 자리(분석 시작·첫 여정 칸)를 다 그렸다는 표시. CoachHost가 이 표시가 있을 때만 "자리 없는 핵심 key"를 넘긴다 -->
@@ -253,7 +253,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
         >
       </summary>
 
-      <div v-if="moreMounted" class="flex flex-col gap-4 border-t border-border p-4">
+      <div v-if="moreMounted" class="flex flex-col gap-6 border-t border-border p-4">
         <!-- UX-9 왜이코드 길: 최근 분석의 다섯 정거장 노선과 "지금 여기" (FR-1g AC85로 접힘 안으로) -->
         <WayRoute :journey="recentJourney" :title="recent?.title ?? ''" />
 

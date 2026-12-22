@@ -204,10 +204,10 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
     expect(css).toContain('@custom-variant dark (&:where(.dark, .dark *));')
   })
 
-  it('UX-16 레트로: 모서리는 각지고(입력 제외 2px), 그림자는 흐림 없는 밀린 그림자다', () => {
+  it('UX-16 레트로: 모서리는 각지고(라디오 제외 2px), 그림자는 흐림 없는 밀린 그림자다', () => {
     expect(theme['--radius-*']).toBe('initial')
     expect(css).toMatch(
-      /\*:not\(input\),\s*\*::before,\s*\*::after \{\s*border-radius: 2px !important;/,
+      /\*:not\(input\[type=.radio.\]\),\s*\*::before,\s*\*::after \{\s*border-radius: 2px !important;/,
     )
     expect(theme['--shadow-*']).toBe('initial')
     expect(theme['--shadow-1']).toBe('var(--vn-shadow-1)')

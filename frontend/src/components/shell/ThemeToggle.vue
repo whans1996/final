@@ -1,5 +1,5 @@
 <script setup>
-// 헤더 다크 토글 (F-29b AC10). 순서는 themeCycle.js, 상태는 useTheme(F-29a).
+// 다크 토글 (F-29b AC10, UX-16부터 화면 맨 아래: 셸 본문 끝·랜딩 푸터). 순서는 themeCycle.js, 상태는 useTheme(F-29a).
 // NU-1c AC-C4: 물음길 아이콘 버튼 모양(Q-Rules 06 .q-ib: 1.5px 선·surface·잉크 아이콘)만 바꿨다.
 // 동작·저장 키(useTheme)·index.html 인라인 스크립트는 그대로라 배포 CSP 해시가 바뀌지 않는다.
 import { computed } from 'vue'

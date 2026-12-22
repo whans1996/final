@@ -147,7 +147,7 @@ const FOOT_LINK =
                 :x="node.x"
                 y="365"
                 text-anchor="middle"
-                class="fill-text text-base font-semibold"
+                class="fill-night-text text-base font-semibold"
               >
                 {{ node.label }}
               </text>

@@ -30,7 +30,7 @@ function showSample() {
   router.push({ path: '/samples', query, hash: '#sample' })
 }
 
-const container = 'mx-auto w-full max-w-[1080px] px-4 sm:px-6'
+const container = 'mx-auto w-full max-w-[1280px] px-4 sm:px-8'
 </script>
 
 <template>

@@ -1,9 +1,8 @@
 <script setup>
 // UX-9 랜딩 히어로 (왜이코드 길). 어두운 바탕에 장면 4개(분석·읽기·설명·면접)가 6초마다 바뀌고,
 // 아래에서 우리 앱 화면 카드 4장이 장면에 맞춰 기울며 넘어간다 (시안 ux9-pages.html 랜딩).
-// 동작 줄이기·?motion=off(still)면 첫 장면에서 멈춘다. 일시 정지 버튼으로 사람이 멈출 수도 있다.
+// 동작 줄이기·?motion=off(still)면 첫 장면에서 멈춘다. 그 밖에는 멈춤 없이 계속 돈다(UX-16).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Pause, Play } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { TAGLINE } from '@/utils/tagline'
@@ -63,11 +62,10 @@ Promise.resolve()
 const reduced = useReducedMotion()
 const frozen = computed(() => reduced.value || props.still)
 const index = ref(0)
-const paused = ref(false)
 let timer = 0
 function schedule() {
   clearTimeout(timer)
-  if (frozen.value || paused.value) return
+  if (frozen.value) return
   timer = setTimeout(() => {
     index.value = (index.value + 1) % SCENES.length
     schedule()
@@ -75,10 +73,6 @@ function schedule() {
 }
 function go(i) {
   index.value = i
-  schedule()
-}
-function togglePause() {
-  paused.value = !paused.value
   schedule()
 }
 onMounted(schedule)
@@ -102,7 +96,7 @@ function cardStyle(i) {
   <section
     aria-labelledby="landing-title"
     class="way-hero relative -mt-px overflow-hidden bg-bg text-text"
-    :class="{ paused: paused || frozen }"
+    :class="{ paused: frozen }"
     data-role="way-hero"
   >
     <div
@@ -270,16 +264,6 @@ public Long create(...) {
         :class="{ on: i === index }"
         @click="go(i)"
       />
-      <button
-        type="button"
-        class="pausebtn"
-        :aria-label="paused ? '다시 재생' : '일시 정지'"
-        data-action="hero-pause"
-        @click="togglePause"
-      >
-        <Play v-if="paused" class="size-3.5" aria-hidden="true" />
-        <Pause v-else class="size-3.5" aria-hidden="true" />
-      </button>
     </div>
   </section>
 </template>
@@ -573,7 +557,7 @@ public Long create(...) {
   gap: 8px;
   align-items: center;
 }
-.paging button:not(.pausebtn) {
+.paging button {
   position: relative;
   width: 8px;
   height: 8px;
@@ -599,17 +583,6 @@ public Long create(...) {
 .paused .paging button.on::after {
   animation: none;
   transform: scaleX(1);
-}
-.pausebtn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1.5px solid var(--vn-ink);
-  background: var(--vn-surface);
-  color: var(--vn-text);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
 }
 .paused .scene *,
 .paused .scene {

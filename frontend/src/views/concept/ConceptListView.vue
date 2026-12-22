@@ -242,7 +242,7 @@ function resetFilters() {
 
       <template v-else>
         <ul
-          class="mt-4 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3"
+          class="mt-4 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3"
           data-role="cards"
         >
           <li v-for="concept in items" :key="concept.id">
