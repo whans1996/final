@@ -12,6 +12,7 @@ import NotificationSettingsSection from '@/components/settings/NotificationSetti
 import PasswordChangeSection from '@/components/settings/PasswordChangeSection.vue'
 import SessionSection from '@/components/settings/SessionSection.vue'
 import MotionSettingSection from '@/components/settings/MotionSettingSection.vue'
+import DcSelect from '../../chrome/DcSelect.vue'
 import DcShell from '../../chrome/DcShell.vue'
 import DcSeg from '../../chrome/DcSeg.vue'
 import { useToast } from '../../chrome/useToast'
@@ -131,15 +132,13 @@ async function leave() {
           </div>
           <div>
             <label for="s3" style="font-weight: 700">희망 직무</label><br />
-            <select
+            <DcSelect
               id="s3"
               v-model="form.desiredJob"
-              class="sel"
+              placeholder="고르지 않음"
               style="background: #edf2f1; width: 100%"
-            >
-              <option value="" disabled>고르지 않음</option>
-              <option v-for="j in jobs" :key="j.code" :value="j.code">{{ j.name }}</option>
-            </select>
+              :options="jobs.map((j) => ({ value: j.code, label: j.name }))"
+            />
           </div>
           <div>
             <label for="s4" style="font-weight: 700">면접일</label>

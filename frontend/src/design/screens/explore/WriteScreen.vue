@@ -7,6 +7,7 @@ import { fetchAnalyses } from '@/api/analyses'
 import { fetchConcepts } from '@/api/concepts'
 import { errorDetails, errorMessage } from '@/api/http'
 import { BOARD_TYPES, DEFAULT_BOARD_TYPE, isBoardType } from '@/components/community/boardTypes'
+import DcSelect from '../../chrome/DcSelect.vue'
 import DcShell from '../../chrome/DcShell.vue'
 import DcSeg from '../../chrome/DcSeg.vue'
 
@@ -154,18 +155,20 @@ async function submit() {
           </div>
           <template v-if="kind === 'analysis'">
             <label for="wa" style="font-weight: 700">분석</label>
-            <select id="wa" v-model="analysisId" class="sel">
-              <option v-for="a in analyses" :key="a.id" :value="a.id">
-                {{ a.title || a.projectName }}
-              </option>
-            </select>
+            <DcSelect
+              id="wa"
+              v-model="analysisId"
+              :options="analyses.map((a) => ({ value: a.id, label: a.title || a.projectName }))"
+            />
             <p>비공개 분석은 나만 열 수 있어요.</p>
           </template>
           <template v-else-if="kind === 'concept'">
             <label for="wc" style="font-weight: 700">카드</label>
-            <select id="wc" v-model="conceptId" class="sel">
-              <option v-for="c in concepts" :key="c.id" :value="c.id">{{ c.name }}</option>
-            </select>
+            <DcSelect
+              id="wc"
+              v-model="conceptId"
+              :options="concepts.map((c) => ({ value: c.id, label: c.name }))"
+            />
           </template>
           <button class="b or big" style="margin-top: auto" :disabled="busy">
             {{ id ? '저장' : '등록' }}

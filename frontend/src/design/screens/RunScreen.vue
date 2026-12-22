@@ -187,7 +187,9 @@ const d = computed(() => {
       bg: guess.value === g.value ? '#1F46F0' : '#EDF2F1',
       fg: guess.value === g.value ? '#fff' : '#10262E',
     })),
-    note: guess.value ? '분석이 끝나면 답을 알려 드려요.' : '고르면 분석이 끝난 뒤 답과 비교해 봐요.',
+    note: guess.value
+      ? '분석이 끝나면 답을 알려 드려요.'
+      : '고르면 분석이 끝난 뒤 답과 비교해 봐요.',
   }
 })
 </script>

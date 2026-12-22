@@ -14,6 +14,7 @@ import {
 import { errorMessage } from '@/api/http'
 import { shareLevelLabel } from '@/components/team/teamLabels'
 import { monthDay } from '../review/dates'
+import DcSelect from '../../chrome/DcSelect.vue'
 import DcShell from '../../chrome/DcShell.vue'
 import DcSeg from '../../chrome/DcSeg.vue'
 import { useToast } from '../../chrome/useToast'
@@ -339,10 +340,11 @@ async function send() {
         <form class="d c" @submit.prevent="send">
           <h2>만든 사람에게 질문</h2>
           <label for="tw" style="font-weight: 700">받는 사람</label>
-          <select id="tw" v-model="to" class="sel">
-            <option value="" disabled>고르기</option>
-            <option v-for="m in others" :key="m.userId" :value="m.userId">{{ m.nickname }}</option>
-          </select>
+          <DcSelect
+            id="tw"
+            v-model="to"
+            :options="others.map((m) => ({ value: m.userId, label: m.nickname }))"
+          />
           <label for="tf" style="font-weight: 700">폴더</label>
           <input id="tf" v-model="folder" class="in" placeholder="비워도 돼요" />
           <label class="sr" for="tq">질문</label>

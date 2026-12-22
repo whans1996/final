@@ -125,11 +125,13 @@
           </div>
           <div class="r" style="margin-top: auto">
             <label for="fo" style="font-weight: 700">중점</label
-            ><select id="fo" class="sel" style="background: #edf2f1" @change="d.onFocus($event)">
-              <option v-for="f in d.focuses" :key="f" :value="f" :selected="f === d.focus">
-                {{ f }}
-              </option></select
-            ><label class="ck"
+            ><DcSelect
+              id="fo"
+              style="background: #edf2f1"
+              :model-value="d.focus"
+              :options="d.focuses.map((f) => ({ value: f, label: f }))"
+              @update:model-value="d.onFocus"
+            /><label class="ck"
               ><input type="checkbox" :checked="d.af" @change="d.onAf($event)" />모든 파일 설명
               만들기</label
             >
@@ -181,6 +183,7 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 import { useAuthStore } from '@/stores/auth'
 import { LEVELS } from '@/utils/authValidation'
 import { isRepositoryUrl } from '@/utils/repositoryUrl'
+import DcSelect from '../chrome/DcSelect.vue'
 import DcShell from '../chrome/DcShell.vue'
 import { L } from '../links'
 
@@ -313,7 +316,7 @@ const d = computed(() => ({
   })),
   focuses: FOCUSES,
   focus: form.focus,
-  onFocus: (event) => (form.focus = event.target.value),
+  onFocus: (value) => (form.focus = value),
   af: form.full,
   onAf: (event) => (form.full = event.target.checked),
   ok: form.consent,

@@ -661,3 +661,54 @@
     flex-basis: 100%;
   }
 }
+
+/* 고르기 상자(DcSelect): 화살표는 글 바로 옆, 목록은 상자 아래 */
+.wc .dc-sel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px 0 22px;
+  cursor: pointer;
+  max-width: 100%;
+}
+.wc .dc-sel:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.wc .dc-sel-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wc .dc-sel svg {
+  flex: none;
+}
+.wc.dc-pop {
+  z-index: 70;
+  min-width: max(var(--reka-select-trigger-width), 180px);
+  max-height: min(560px, var(--reka-select-content-available-height));
+  overflow: auto;
+  padding: 10px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 16px 44px rgba(16, 38, 46, 0.18);
+}
+.wc.dc-pop .dc-opt {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+.wc.dc-pop .dc-opt[data-highlighted] {
+  background: #edf2f1;
+}
+.wc.dc-pop .dc-opt[data-state='checked'] {
+  background: #ffd9c7;
+}

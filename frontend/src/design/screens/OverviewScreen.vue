@@ -327,7 +327,13 @@ const d = computed(() => {
   const summary = (view.state === 'level' ? view.item.summary?.text : overview.summary) ?? ''
   const units = ctx.flowUnits.value
   const now = units.findIndex((u) => u.nextStage !== 'DONE')
-  const STAGE = { READ: '읽기', CHECK: '확인', EXPLAIN: '직접 설명', INTERVIEW: '면접', DONE: '완료' }
+  const STAGE = {
+    READ: '읽기',
+    CHECK: '확인',
+    EXPLAIN: '직접 설명',
+    INTERVIEW: '면접',
+    DONE: '완료',
+  }
   const next = ctx.journey.value?.next
   const action = next ? journeyAction(analysis.id, next) : null
   const prediction = comparePrediction(analysis.id, overview.apis?.length ?? 0)

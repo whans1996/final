@@ -4,13 +4,28 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchConcepts, fetchConceptTrack, fetchConceptTracks } from '@/api/concepts'
 import { errorMessage } from '@/api/http'
+import { useTypewriter } from '@/composables/useTypewriter'
 import { useAuthStore } from '@/stores/auth'
 import { CONCEPT_CATEGORIES, categoryLabel } from '@/utils/conceptCategories'
 import { learningStatusOf } from '@/utils/learningStatus'
 import { levelLabel } from '@/components/team/teamLabels'
+import DcSelect from '../../chrome/DcSelect.vue'
 import DcShell from '../../chrome/DcShell.vue'
 import DcSeg from '../../chrome/DcSeg.vue'
 
+const hint = useTypewriter('카드 찾기')
+const CATEGORY_OPTIONS = [{ value: '', label: '모든 카테고리' }, ...CONCEPT_CATEGORIES]
+const DIFFICULTY_OPTIONS = [
+  { value: '', label: '모든 난이도' },
+  { value: 'BEGINNER', label: '입문' },
+  { value: 'JUNIOR', label: '주니어' },
+  { value: 'SENIOR', label: '숙련' },
+]
+const SORT_OPTIONS = [
+  { value: '', label: '기본 순서' },
+  { value: 'POPULAR', label: '인기순' },
+  { value: 'LATEST', label: '최신순' },
+]
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
@@ -30,6 +45,11 @@ const loading = ref(true)
 const failed = ref('')
 let turn = 0
 let timer
+
+const trackOptions = computed(() => [
+  { value: '', label: '학습 트랙 전체' },
+  ...tracks.value.map((t) => ({ value: t.key, label: t.name })),
+])
 
 const SIZE = 20
 const STATUS_BG = { WRONG: '#FFD9C7', PLANNED: '#DCE4FF', LEARNED: '#D4F0DA', READ: '#EDF2F1' }
@@ -109,37 +129,20 @@ fetchConceptTracks()
             v-model="q"
             class="in"
             maxlength="50"
-            placeholder="카드 찾기"
+            :placeholder="hint"
             style="background: #fff"
           />
         </div>
       </div>
       <div class="r" style="gap: 8px">
         <label class="sr" for="c1">카테고리</label>
-        <select id="c1" v-model="category" class="sel">
-          <option value="">모든 카테고리</option>
-          <option v-for="c in CONCEPT_CATEGORIES" :key="c.value" :value="c.value">
-            {{ c.label }}
-          </option>
-        </select>
+        <DcSelect id="c1" v-model="category" :options="CATEGORY_OPTIONS" />
         <label class="sr" for="c2">난이도</label>
-        <select id="c2" v-model="difficulty" class="sel">
-          <option value="">모든 난이도</option>
-          <option value="BEGINNER">입문</option>
-          <option value="JUNIOR">주니어</option>
-          <option value="SENIOR">숙련</option>
-        </select>
+        <DcSelect id="c2" v-model="difficulty" :options="DIFFICULTY_OPTIONS" />
         <label class="sr" for="c4">학습 트랙</label>
-        <select id="c4" v-model="trackKey" class="sel" style="max-width: 260px">
-          <option value="">학습 트랙 전체</option>
-          <option v-for="t in tracks" :key="t.key" :value="t.key">{{ t.name }}</option>
-        </select>
+        <DcSelect id="c4" v-model="trackKey" :options="trackOptions" />
         <label class="sr" for="c3">정렬</label>
-        <select id="c3" v-model="sort" class="sel" :disabled="!!trackKey">
-          <option value="">기본 순서</option>
-          <option value="POPULAR">인기순</option>
-          <option value="LATEST">최신순</option>
-        </select>
+        <DcSelect id="c3" v-model="sort" :options="SORT_OPTIONS" :disabled="!!trackKey" />
         <span class="g"></span>
         <strong role="status">{{ total }}장</strong>
       </div>

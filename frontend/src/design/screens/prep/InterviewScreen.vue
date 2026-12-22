@@ -13,6 +13,7 @@ import {
   transcribeAnswer,
 } from '@/api/interviews'
 import { gradeLabel } from '@/utils/interviewFormat'
+import DcSelect from '../../chrome/DcSelect.vue'
 import DcShell from '../../chrome/DcShell.vue'
 import { useRecorder } from '../../chrome/useRecorder'
 import { useToast } from '../../chrome/useToast'
@@ -211,14 +212,12 @@ onBeforeUnmount(() => (alive = false))
             {{ all ? '한 개씩 보기' : '전체 질문 보기' }}
           </button>
           <label class="sr" for="bs">기준 분석</label>
-          <select
+          <DcSelect
             id="bs"
-            class="sel"
-            :value="analysisId"
-            @change="select(Number($event.target.value))"
-          >
-            <option v-for="v in options" :key="v.id" :value="v.id">{{ v.label }}</option>
-          </select>
+            :model-value="analysisId"
+            :options="options.map((v) => ({ value: v.id, label: v.label }))"
+            @update:model-value="(v) => select(Number(v))"
+          />
           <RouterLink class="b wt" :to="`/projects/${project.id}/interview?tab=rehearsal`"
             >모의 면접</RouterLink
           >

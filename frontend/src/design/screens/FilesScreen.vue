@@ -359,7 +359,9 @@ async function report() {
           <div class="c" style="margin-top: auto; gap: 8px">
             <div class="r" style="gap: 8px">
               <button type="button" class="b" style="flex: 1; padding: 0 12px" @click="put">
-                {{ inBag ? `추가한 파일 빼기 · ${bag.length}` : `지금 파일 추가 ${bag.length} / 5` }}
+                {{
+                  inBag ? `추가한 파일 빼기 · ${bag.length}` : `지금 파일 추가 ${bag.length} / 5`
+                }}
               </button>
               <button
                 type="button"

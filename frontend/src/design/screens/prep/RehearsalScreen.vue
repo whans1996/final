@@ -130,10 +130,13 @@ function skip() {
 }
 
 async function quit() {
-  const ok = await askConfirm('모의 면접을 그만할까요? 지금까지 보낸 답은 면접 질문에 남아 있어요.', {
-    confirmLabel: '그만하기',
-    danger: false,
-  })
+  const ok = await askConfirm(
+    '모의 면접을 그만할까요? 지금까지 보낸 답은 면접 질문에 남아 있어요.',
+    {
+      confirmLabel: '그만하기',
+      danger: false,
+    },
+  )
   if (ok) router.push(`/projects/${project.value.id}/interview`)
 }
 
