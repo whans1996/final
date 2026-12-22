@@ -89,19 +89,35 @@ async function rerun() {
   }
 }
 
-// 동작 줄이기(OS 설정·설정 "모션 끄기"·?motion=off)
-// 개요 판은 움직이지 않는다: 예전 "기운 판이 내려앉기"(NU-1e AC-E6)는 FR-1-ui 1절 원칙 3("3D 없음", 움직임 셋뿐)에 맞춰
-// 12-22 #579에서 뺐고, 대기 화면의 대표 연출은 아래 지도 자람 하나다
+// NU-1e AC-E6: 개요 판이 처음 보일 때 한 번만 기운 판에서 평평하게 내려앉는다
 const reducedMotion = useReducedMotion()
+let settled = null
+/** 이번 갱신에 판이 처음 내려앉는다 (함께 그려진 지도 노드는 조금 뒤에 나타난다, flushGrow) */
+let plateFresh = false
+function settlePreview(el) {
+  if (!el || el === settled) return
+  settled = el
+  if (reducedMotion.value || typeof el.animate !== 'function') return
+  plateFresh = true
+  el.animate(
+    [
+      { transform: 'perspective(1200px) rotateX(38deg) translateY(-16px)', opacity: 0.3 },
+      { transform: 'none', opacity: 1 },
+    ],
+    { duration: 900, easing: 'cubic-bezier(.16,1,.3,1)' },
+  )
+}
 
 // FR-1a AC13(#579) 지도가 자란다: 층 → API 순서(화면 순서)로 노드가 하나씩 나타난다.
 // 노드가 처음 그려질 때 한 번만 돌아, 나중 응답에 들어온 노드만 새로 나타난다(폴링으로 다시 그려도 이미 보인 노드는 그대로).
 // 같은 화면 갱신에서 함께 그려진 노드는 화면 위 → 아래 순서로 늦추되, 모두 "들어올 때 한 번" 길이
-// (--vn-dur-enter 1.2초, FR-1-ui 2절 토큰·1절 원칙 3) 안에 끝낸다. 동작 줄이기(OS 설정·설정 "모션 끄기"·?motion=off)거나 Web Animations가 없으면 끝 상태로 바로.
+// (--vn-dur-enter 1.2초, FR-1-ui 2절 토큰·1절 원칙 3) 안에 끝낸다. 판이 처음 내려앉는 갱신(위 settlePreview)이면
+// 판이 어느 정도 내려온 뒤부터 나타난다. 동작 줄이기(OS 설정·설정 "모션 끄기"·?motion=off)거나 Web Animations가 없으면 끝 상태로 바로.
 // 진행 중 상세는 개요가 저장될 때 한 번 받으므로 지금은 층·API가 한 응답에 함께 온다 (FR-1 spec 10절 12-22 #579).
 const GROW_ENTER_MS = 1200
 const GROW_NODE_MS = 350
 const GROW_GAP_MS = 120
+const GROW_AFTER_PLATE_MS = 300
 const grown = new WeakSet()
 /** 이번 갱신에 새로 그려진 노드. ref가 불리는 순서는 화면 순서와 다를 수 있어(중간에 끼워 넣기) 모았다가 화면 순서로 정렬한다 */
 let batch = []
@@ -115,8 +131,11 @@ function growNode(el) {
 // 화면을 칠하기 전(microtask)에 시작하므로 노드가 한 번 보였다 사라지지 않는다
 function flushGrow() {
   const nodes = batch
+  const withPlate = plateFresh
   batch = []
+  plateFresh = false
   nodes.sort((x, y) => (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+  const base = withPlate ? GROW_AFTER_PLATE_MS : 0
   nodes.forEach((el, order) => {
     el.animate(
       [
@@ -125,7 +144,7 @@ function flushGrow() {
       ],
       {
         duration: GROW_NODE_MS,
-        delay: Math.min(order * GROW_GAP_MS, GROW_ENTER_MS - GROW_NODE_MS),
+        delay: Math.min(base + order * GROW_GAP_MS, GROW_ENTER_MS - GROW_NODE_MS),
         easing: 'cubic-bezier(.16,1,.3,1)',
         // 늦추는 동안에도 처음 모양(안 보임)으로 둔다
         fill: 'backwards',
@@ -249,9 +268,10 @@ function flushGrow() {
       :status="status.status"
     />
 
-    <!-- F-28a AC9·FR-1a AC8: 저장된 것부터 먼저 (요약·스택 → 층 → API). 판은 움직이지 않고 층·API 줄만 차례로 (AC13) -->
+    <!-- F-28a AC9·FR-1a AC8: 저장된 것부터 먼저 (요약·스택 → 층 → API). 판은 한 번 내려앉는다 (NU-1e AC-E6) -->
     <section
       v-if="!isFailed && overview"
+      :ref="settlePreview"
       class="flex flex-col gap-3 rounded-md border border-border bg-surface p-5 shadow-1"
       data-section="overview-preview"
     >
