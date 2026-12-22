@@ -534,7 +534,7 @@ AI는 턴마다 대화 전체를 다시 읽으므로 비용은 대화 길이에 
 
 | 항목 | 값 |
 |---|---|
-| develop에 머지한 PR | 329개 (김동환 207 · 김준섭 122). 11-26 브랜치 보호 뒤로는 CI 필수 검사 5개 초록과 Codex COMPLETE를 거쳐 영역 오너가 머지 (예외: 문서만 바꾼 PR은 Codex 생략, P2만 남으면 follow-up으로 넘기고 `--resolve`, `docs/conventions.md` 7절). 그 전 약 109개는 CI만 보고 머지 |
+| develop에 머지한 PR | 330개 (김동환 208 · 김준섭 122). 11-26 브랜치 보호 뒤로는 CI 필수 검사 5개 초록과 Codex COMPLETE를 거쳐 영역 오너가 머지 (예외: 문서만 바꾼 PR은 Codex 생략, P2만 남으면 follow-up으로 넘기고 `--resolve`, `docs/conventions.md` 7절). 그 전 약 109개는 CI만 보고 머지 |
 | develop 커밋 | 3,534개 (머지 커밋 포함) |
 | spec 문서 | 124개 (`docs/specs/`, 템플릿 제외. DONE 111, 사람 승인 뒤 구현) |
 | 이슈 (follow-up 포함 전체) | 288개 중 263개 닫힘 (미룬 일을 이슈로 남기고 다음 spec이나 `feature/issue-*` 브랜치에서 처리) |
