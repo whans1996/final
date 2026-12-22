@@ -330,11 +330,14 @@
     </select>
 
     <!-- TR-1 AC7: 설명 속 이름 검사 -->
-    <select id="findFileLevelSummaries" resultType="string">
+    <select id="findOtherFileSummaries" resultType="string">
+        SELECT edited_text FROM explanation_notes
+        WHERE analysis_id = #{analysisId} AND target_type = 'FILE' AND target_id = #{fileId}
+          AND field = 'summary' AND edited_text IS NOT NULL
+        UNION ALL
         SELECT JSON_UNQUOTE(JSON_EXTRACT(content, '$.summary')) FROM analysis_level_explanations
         WHERE analysis_id = #{analysisId} AND target_type = 'FILE' AND target_id = #{fileId}
           AND JSON_TYPE(JSON_EXTRACT(content, '$.summary')) = 'STRING'
-        ORDER BY id
     </select>
 
     <!-- 이름 가운데 하나라도 글자가 든 파일. 낱말로 있는지(더 긴 이름의 일부가 아닌지)는 부르는 쪽이 본다 -->

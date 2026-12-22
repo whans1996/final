@@ -191,6 +191,124 @@ class PracticeDeepRulesTest {
     }
 
     @Test
+    void AS1_AC3_일반_실행기에서_부른_자기_호출은_잡고_트랜잭션_안이면_잡지_않는다() {
+        String java =
+                """
+                class OrderService {
+                    private final Executor worker;
+                    private final TransactionTemplate template;
+
+                    public void order(TransactionOperations ops) {
+                        executor.execute(() -> save());
+                        worker.execute(() -> save());
+                        executeLater(() -> save());
+                        template.execute(s -> done(save()));
+                        ops.executeWithoutResult(s -> save());
+                        new TransactionTemplate(manager).execute(s -> save());
+                        txRunner.run(() -> save());
+                        this.template.execute(s -> { worker.execute(() -> save()); return null; });
+                        transactionLog.write(save());
+                        inherited.execute(s -> save());
+                    }
+
+                    @Transactional
+                    public int save() { return 1; }
+                }
+                """;
+        assertThat(lines(Rule.TRANSACTIONAL_SELF_CALL, "src/main/java/OrderService.java", java))
+                .containsExactly(6, 7, 8, 13, 14);
+    }
+
+    @Test
+    void AS1_AC3_다른_매퍼가_부를_수_있는_SQL_조각의_달러_값은_잡지_않는다() {
+        String xml =
+                """
+                <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+                <mapper namespace="com.example.CommonMapper">
+                  <sql id="cols">${alias}.id</sql>
+                  <sql id="inner">${alias}.id</sql>
+                  <sql id="outer"><include refid="inner"/></sql>
+                  <select id="list">SELECT * FROM t ORDER BY ${sort}</select>
+                </mapper>
+                """;
+        assertThat(lines(Rule.MYBATIS_RAW_PARAM, "src/main/resources/CommonMapper.xml", xml))
+                .containsExactly(6);
+    }
+
+    @Test
+    void AS1_AC3_트랜잭션_안에서도_실행기에_넘긴_자기_호출은_잡는다() {
+        String java =
+                """
+                class OrderService {
+                    private final ExecutorService pool;
+
+                    @Transactional
+                    public void order() {
+                        save();
+                        pool.submit(() -> save());
+                        pool.submit(() -> { transactionTemplate.execute(s -> save()); });
+                        items.forEach(i -> save());
+                        executeLater(() -> save());
+                    }
+
+                    @Transactional
+                    public int save() { return 1; }
+                }
+                """;
+        assertThat(lines(Rule.TRANSACTIONAL_SELF_CALL, "src/main/java/OrderService.java", java))
+                .containsExactly(7);
+    }
+
+    @Test
+    void AS1_AC3_메서드_참조로_넘긴_자기_호출도_잡는다() {
+        String java =
+                """
+                class OrderService {
+                    public void order() {
+                        items.forEach(this::save);
+                        transactionTemplate.execute(this::save);
+                        items.forEach(this::plain);
+                        items.forEach(repo::save);
+                    }
+
+                    @Transactional
+                    public void save(Item item) {}
+
+                    public void plain(Item item) {}
+                }
+                """;
+        assertThat(lines(Rule.TRANSACTIONAL_SELF_CALL, "src/main/java/OrderService.java", java))
+                .containsExactly(3);
+    }
+
+    @Test
+    void AS1_AC3_JSX가_있어도_렌더만_하는_테스트를_잡고_던져서_확인하면_잡지_않는다() {
+        String js =
+                """
+                import { render } from '@testing-library/react'
+                it('그린다', () => {
+                  render(<Button label={text} />)
+                })
+                it('던진다', () => { if (add(1, 2) !== 3) throw new Error('합') })
+                it('정규식', () => { split({ by: /\\)/ }) })
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/Button.test.jsx", js))
+                .containsExactly(2, 6);
+    }
+
+    @Test
+    void AS1_AC3_출력만_하는_MockMvc_테스트는_잡는다() {
+        String java =
+                """
+                class ApiTest {
+                    @Test void 출력만() throws Exception { mockMvc.perform(get("/x")).andDo(print()); }
+                }
+                """;
+        assertThat(lines(Rule.TEST_WITHOUT_ASSERT, "src/test/java/ApiTest.java", java))
+                .containsExactly(2);
+    }
+
+    @Test
     void AS1_AC3_이미_새_트랜잭션인_메서드가_같은_설정의_오버로드를_부르면_잡지_않는다() {
         String java =
                 """

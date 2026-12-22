@@ -95,6 +95,35 @@ class ExplanationNameApiTest extends AnalysisTestSupport {
     }
 
     @Test
+    void TR1_AC7_주인이_고친_설명의_이름도_본다() throws Exception {
+        long u = createUser("tr1ac7e", "JUNIOR");
+        long id = doneAnalysis(u);
+        long f = insertFile(id, "A.java", "class A {}\n", "알림을 보내요.");
+        String note =
+                "INSERT INTO explanation_notes (analysis_id, level, target_type, target_id, field,"
+                        + " edited_text, updated_at) VALUES (?, 'JUNIOR', 'FILE', ?, ?, ?, NOW())";
+        jdbc.update(note, id, f, "summary", "`A`가 `sendMailTypo()`를 불러요.");
+        // 이름을 보지 않는 칸
+        jdbc.update(note, id, f, "commonMisconception", "`ghost()`는 없어요.");
+
+        file(u, id, f).andExpect(jsonPath("$.unverifiedNames").value(contains("sendMailTypo")));
+    }
+
+    @Test
+    void TR1_AC7_분석이_읽지_않는_파일_이름은_알리지_않는다() throws Exception {
+        long u = createUser("tr1ac7f", "JUNIOR");
+        long id = doneAnalysis(u);
+        long f =
+                insertFile(
+                        id,
+                        "src/main.js",
+                        "createApp(App).mount('#app')\n",
+                        "`index.html`의 `#app`에 붙이고 `theme-dark.css`와 `ghost.run()`을 써요.");
+
+        file(u, id, f).andExpect(jsonPath("$.unverifiedNames").value(contains("ghost", "run")));
+    }
+
+    @Test
     void TR1_AC7_다른_수준_설명의_이름도_본다() throws Exception {
         long u = createUser("tr1ac7c", "JUNIOR");
         long id = doneAnalysis(u);

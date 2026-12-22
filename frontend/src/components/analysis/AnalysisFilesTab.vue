@@ -145,17 +145,35 @@ const guessedNames = computed(() => {
 // 파일을 연 뒤에 만든 수준 글의 이름은 처음 받은 목록에 없다 → 글이 준비되면 목록만 다시 받는다
 watch(
   () => levelView.value.state,
-  async (now, before) => {
-    const target = file.value
-    if (before !== 'pending' || now !== 'level' || !target) return
-    try {
-      const fresh = await fetchAnalysisFile(props.analysisId, target.id)
-      if (file.value?.id === target.id) file.value.unverifiedNames = fresh?.unverifiedNames ?? []
-    } catch {
-      // 못 받으면 표시만 늦는다 (파일을 다시 열면 나온다)
-    }
+  (now, before) => {
+    if (before === 'pending' && now === 'level') refreshNames()
   },
 )
+// 같은 파일·수준에서 글이 바뀌면(주인이 고침·되돌림) 새 글의 이름으로 다시 확인받는다
+watch(
+  () => [
+    file.value?.id,
+    levelStore.shownLevel,
+    levelStore.paragraph(props.analysisId, {
+      targetType: 'FILE',
+      targetId: file.value?.id,
+      field: 'summary',
+    })?.text,
+  ],
+  ([id, level, text], [oldId, oldLevel, oldText]) => {
+    if (id === oldId && level === oldLevel && text && oldText && text !== oldText) refreshNames()
+  },
+)
+async function refreshNames() {
+  const target = file.value
+  if (!target) return
+  try {
+    const fresh = await fetchAnalysisFile(props.analysisId, target.id)
+    if (file.value?.id === target.id) file.value.unverifiedNames = fresh?.unverifiedNames ?? []
+  } catch {
+    // 못 받으면 표시만 늦는다 (파일을 다시 열면 나온다)
+  }
+}
 // 고치기·틀렸어요는 원래 글이나 그 수준 글이 보일 때만 (WP-6 AC20·AC24)
 const paragraphActive = computed(() => ['original', 'level'].includes(levelView.value.state))
 

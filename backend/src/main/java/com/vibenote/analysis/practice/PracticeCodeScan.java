@@ -7,9 +7,14 @@ import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
+import com.github.javaparser.ast.body.Parameter;
+import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.expr.AnnotationExpr;
 import com.github.javaparser.ast.expr.Expression;
+import com.github.javaparser.ast.expr.FieldAccessExpr;
+import com.github.javaparser.ast.expr.LambdaExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
+import com.github.javaparser.ast.expr.MethodReferenceExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.expr.StringLiteralExpr;
@@ -67,6 +72,12 @@ final class PracticeCodeScan {
     private static final Pattern NEW_TRANSACTION =
             Pattern.compile("REQUIRES_NEW|NOT_SUPPORTED|NESTED|NEVER");
 
+    /** 콜백을 트랜잭션 안에서 부르는 것의 타입·변수·메서드 이름 (TransactionTemplate·txRunner). */
+    private static final Pattern OPENS_TRANSACTION = Pattern.compile("[Tt]ransaction|^tx|Tx");
+
+    /** 콜백을 다른 스레드에서 부르는 것의 타입·변수 이름. */
+    private static final Pattern RUNS_ELSEWHERE = Pattern.compile("(?i)execut|pool|schedul");
+
     private static final Set<String> TEST_ANNOTATIONS =
             Set.of("Test", "ParameterizedTest", "RepeatedTest");
 
@@ -97,13 +108,15 @@ final class PracticeCodeScan {
                     "post",
                     "put",
                     "patch",
-                    "delete");
+                    "delete",
+                    "print",
+                    "log");
 
     private static final Pattern JS_TEST = Pattern.compile("(?<![\\w$.])(?:it|test)\\s{0,5}\\(");
     private static final Pattern JS_NAME = Pattern.compile("(?<![\\w$.])[A-Za-z_$][\\w$]*");
     private static final Pattern JS_CHECK =
             Pattern.compile(
-                    "(?i)expect|assert|verify|should|check|ensure|equal|(?:get|find)(?:All)?By|(?<![\\w$.])(?:cy|t)\\s{0,5}\\.");
+                    "(?i)expect|assert|verify|should|check|ensure|equal|(?:get|find)(?:All)?By|(?<![\\w$.])(?:cy|t)\\s{0,5}\\.|(?<![\\w$.])throw\\s");
     private static final Pattern NAMED = Pattern.compile("\\s*[\"'`]");
     private static final Pattern JS_LOCAL_FUNCTION =
             Pattern.compile(
@@ -177,6 +190,9 @@ final class PracticeCodeScan {
         /** 조각 이름 → 이 조각을 부르는 조각. */
         private final Map<String, Set<String>> includedBy = new HashMap<>();
 
+        /** 이 파일에서 부르는 조각 이름. */
+        private final Set<String> included = new HashSet<>();
+
         private record Region(int end, String id) {}
 
         Fragments(String code) {
@@ -197,6 +213,9 @@ final class PracticeCodeScan {
                     }
                     case "include" -> {
                         include = m.group(3).endsWith("/") ? null : name;
+                        if (name != null) {
+                            included.add(name);
+                        }
                         if (name != null && sql != null) {
                             includedBy.computeIfAbsent(name, k -> new HashSet<>()).add(sql);
                         }
@@ -216,7 +235,7 @@ final class PracticeCodeScan {
             return m.find() ? m.group(1).substring(m.group(1).lastIndexOf('.') + 1) : null;
         }
 
-        /** 이 자리의 {@code ${name}}이 부르는 쪽에서 넘긴 값인가. */
+        /** 이 자리의 {@code ${name}}이 부르는 쪽에서 넘긴 값인가. 이 파일에서 아무도 부르지 않는 조각은 다른 매퍼가 넘길 수 있어 그렇다고 본다. */
         boolean passes(String name, int at) {
             Map.Entry<Integer, Region> in = regions.floorEntry(at);
             if (in == null || at >= in.getValue().end()) {
@@ -226,7 +245,7 @@ final class PracticeCodeScan {
             Deque<String> todo = new ArrayDeque<>(seen);
             while (!todo.isEmpty()) {
                 String id = todo.pop();
-                if (passed.getOrDefault(id, Set.of()).contains(name)) {
+                if (!included.contains(id) || passed.getOrDefault(id, Set.of()).contains(name)) {
                     return true;
                 }
                 for (String by : includedBy.getOrDefault(id, Set.of())) {
@@ -287,6 +306,7 @@ final class PracticeCodeScan {
         if (cu == null) {
             return List.of();
         }
+        Map<String, String> types = declaredTypes(cu);
         Set<Integer> lines = new TreeSet<>();
         for (ClassOrInterfaceDeclaration type : cu.findAll(ClassOrInterfaceDeclaration.class)) {
             boolean typeJoined = transactional(type).isPresent();
@@ -297,6 +317,8 @@ final class PracticeCodeScan {
                                 key(m.getNameAsString(), m.getParameters().size()),
                                 k -> new Target())
                         .add(own);
+                // 메서드 참조는 매개변수 수를 알 수 없어 이름이 같은 것을 모두 본다
+                targets.computeIfAbsent(m.getNameAsString(), k -> new Target()).add(own);
             }
             for (MethodDeclaration caller : type.getMethods()) {
                 if (caller.isPrivate()) {
@@ -308,10 +330,18 @@ final class PracticeCodeScan {
                     Target target =
                             targets.get(key(call.getNameAsString(), call.getArguments().size()));
                     if (target != null
-                            && target.losesTransaction(joined, own)
                             && onSelf(call)
-                            && directlyIn(call, caller)) {
+                            && target.losesTransaction(place(call, caller, types), joined, own)) {
                         lines.add(line(call));
+                    }
+                }
+                for (MethodReferenceExpr reference : caller.findAll(MethodReferenceExpr.class)) {
+                    Target target = targets.get(reference.getIdentifier());
+                    if (target != null
+                            && reference.getScope() instanceof ThisExpr
+                            && target.losesTransaction(
+                                    place(reference, caller, types), joined, own)) {
+                        lines.add(line(reference));
                     }
                 }
             }
@@ -339,9 +369,12 @@ final class PracticeCodeScan {
         }
 
         /** 부르는 쪽이 트랜잭션 안이면 합류하지 않는 설정만. 부르는 쪽도 같은 설정이면 이미 바라던 대로다. */
-        boolean losesTransaction(boolean joined, String callerAnnotation) {
+        boolean losesTransaction(Place place, boolean joined, String callerAnnotation) {
             return allTransactional
-                    && (!joined || (allNew && !annotations.contains(callerAnnotation)));
+                    && place != Place.UNKNOWN
+                    && (place == Place.ELSEWHERE
+                            || !joined
+                            || (allNew && !annotations.contains(callerAnnotation)));
         }
     }
 
@@ -355,28 +388,87 @@ final class PracticeCodeScan {
     }
 
     /**
-     * 익명 클래스·지역 클래스 안의 호출은 다른 객체의 메서드일 수 있고, {@code transactionTemplate.execute(…)} 안은 이미 트랜잭션이라
-     * 뺀다.
+     * 익명 클래스·지역 클래스 안의 호출은 다른 객체의 메서드일 수 있고, {@code transactionTemplate.execute(…)}에 넘긴 람다 안은 이미
+     * 트랜잭션이라 뺀다. 일반 실행기({@code executor.execute(…)})에 넘긴 람다는 다른 스레드에서 돌아 트랜잭션이 없다.
      */
-    private static boolean directlyIn(Node node, MethodDeclaration method) {
+    private static Place place(Node node, MethodDeclaration method, Map<String, String> types) {
+        boolean inLambda = node instanceof MethodReferenceExpr;
         for (Node n = node.getParentNode().orElse(null);
                 n != null;
                 n = n.getParentNode().orElse(null)) {
             if (n == method) {
-                return true;
+                return Place.HERE;
             }
-            if (n instanceof MethodCallExpr c
-                    && c != node
-                    && c.getNameAsString().startsWith("execute")) {
-                return false;
+            if (n instanceof LambdaExpr) {
+                inLambda = true;
+            } else if (inLambda && n instanceof MethodCallExpr c) {
+                inLambda = false;
+                String receiver = receiver(c, types);
+                if (OPENS_TRANSACTION.matcher(receiver).find()) {
+                    return Place.UNKNOWN;
+                }
+                if (!onSelf(c) && RUNS_ELSEWHERE.matcher(receiver).find()) {
+                    return Place.ELSEWHERE;
+                }
+                if (receiver.isEmpty() && c.getNameAsString().startsWith("execute")) {
+                    return Place.UNKNOWN; // 무엇인지 알 수 없는 것의 execute: 트랜잭션 템플릿일 수 있다
+                }
             }
             if (n instanceof ClassOrInterfaceDeclaration
                     || (n instanceof ObjectCreationExpr o
                             && o.getAnonymousClassBody().isPresent())) {
-                return false;
+                return Place.UNKNOWN;
             }
         }
-        return false;
+        return Place.UNKNOWN;
+    }
+
+    /** 자기 호출이 도는 자리. */
+    private enum Place {
+        /** 부르는 메서드와 같은 흐름. */
+        HERE,
+        /** 다른 스레드: 부르는 쪽 트랜잭션이 이어지지 않는다. */
+        ELSEWHERE,
+        /** 다른 객체이거나 새로 연 트랜잭션 안이라 잡지 않는 자리. */
+        UNKNOWN
+    }
+
+    /** 이 파일에 선언된 필드·매개변수·변수의 이름 → 타입. {@code var}는 타입을 알 수 없어 뺀다. */
+    private static Map<String, String> declaredTypes(CompilationUnit cu) {
+        Map<String, String> types = new HashMap<>();
+        cu.findAll(VariableDeclarator.class)
+                .forEach(
+                        v -> types.merge(v.getNameAsString(), v.getTypeAsString(), String::concat));
+        cu.findAll(Parameter.class)
+                .forEach(
+                        p -> types.merge(p.getNameAsString(), p.getTypeAsString(), String::concat));
+        types.values().removeIf(type -> type.isEmpty() || type.equals("var"));
+        return types;
+    }
+
+    /** 콜백을 받는 쪽: 변수면 선언한 타입, 모르면 이름에서 짐작되는 것, 이 객체면 메서드 이름. 그래도 모르면 빈 문자열. */
+    private static String receiver(MethodCallExpr call, Map<String, String> types) {
+        if (onSelf(call)) {
+            return call.getNameAsString() + "()";
+        }
+        Expression scope = call.getScope().orElseThrow();
+        String name = "";
+        if (scope instanceof NameExpr n) {
+            name = n.getNameAsString();
+        } else if (scope instanceof FieldAccessExpr f) {
+            name = f.getNameAsString();
+        } else if (scope instanceof MethodCallExpr m) {
+            name = m.getNameAsString();
+        } else if (scope instanceof ObjectCreationExpr o) {
+            return o.getTypeAsString();
+        }
+        String type = types.get(name);
+        if (type != null) {
+            return type;
+        }
+        return OPENS_TRANSACTION.matcher(name).find() || RUNS_ELSEWHERE.matcher(name).find()
+                ? name
+                : "";
     }
 
     // ── 확인 없는 테스트 ──
@@ -846,7 +938,9 @@ final class PracticeCodeScan {
             } else if (c == '"' || c == '\'' || c == '`') {
                 end = quoted(s, i, c);
                 previous = c;
-            } else if (c == '/' && "(,=:[!&|?{};>".indexOf(previous) >= 0) {
+            } else if (c == '/'
+                    && "(,=:[!&|?{};>".indexOf(previous) >= 0
+                    && !(previous == '}' && s.startsWith("/>", i))) { // JSX의 <A b={c} />는 정규식이 아니다
                 end = quoted(s, i, '/');
                 previous = c;
             }

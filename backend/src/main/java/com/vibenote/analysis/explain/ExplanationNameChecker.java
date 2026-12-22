@@ -6,6 +6,7 @@ import com.vibenote.analysis.full.GroundingChecker;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,6 +19,11 @@ public class ExplanationNameChecker {
     /** 코드의 이름이 아니라 말로 쓰는 낱말. */
     private static final Set<String> NOT_NAMES =
             Set.of("GET", "POST", "PUT", "PATCH", "DELETE", "null", "true", "false", "undefined");
+
+    /** 분석이 저장하지 않는 파일의 이름({@code `index.html`}). 코드에 있는지 알 수 없어 보지 않는다. */
+    private static final Pattern UNREAD_FILE =
+            Pattern.compile(
+                    "`[\\w.$-]{1,100}\\.(?:html?|css|scss|sass|less|json|md|txt|csv|ya?ml|properties|env|lock|svg|png|jpe?g|gif|ico|py|kt|kts|jsp|svelte)`");
 
     /** 파일 하나에서 다른 파일까지 찾아볼 이름 상한. */
     private static final int MAX_NAMES = 20;
@@ -35,7 +41,8 @@ public class ExplanationNameChecker {
     }
 
     /**
-     * 원래 수준과 다른 수준 설명에 나온 이름 가운데 그 파일에도, 프로젝트의 다른 파일(경로 포함)에도 없는 것 (나온 순서). 설명이 없으면 빈 목록.
+     * 원래 수준과 다른 수준 설명, 주인이 고친 설명에 나온 이름 가운데 그 파일에도, 프로젝트의 다른 파일(경로 포함)에도 없는 것 (나온 순서). 설명이 없으면 빈
+     * 목록.
      *
      * @param file 원문이 든 파일
      */
@@ -45,7 +52,8 @@ public class ExplanationNameChecker {
         }
         List<String> texts = new ArrayList<>();
         texts.add(file.getSummary());
-        texts.addAll(mapper.findFileLevelSummaries(file.getAnalysisId(), file.getId()));
+        texts.addAll(mapper.findOtherFileSummaries(file.getAnalysisId(), file.getId()));
+        texts.replaceAll(text -> UNREAD_FILE.matcher(text).replaceAll(" "));
         Set<String> names = GroundingChecker.names(List.of(), texts.toArray(String[]::new));
         List<String> left =
                 new ArrayList<>(

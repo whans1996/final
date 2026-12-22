@@ -213,6 +213,36 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
     expect(wrapper.find('[data-badge="guess"]').exists()).toBe(false)
   })
 
+  it('TR-1 AC7 글을 고치면 고친 글로 다시 확인한 이름을 받는다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ summary: '알림을 보내요.', unverifiedNames: [] }),
+    )
+    const wrapper = await mountTab({ selectedFileId: 101 })
+    const store = useAnalysisExplanationsStore()
+    const edited = { text: '`sendMailTypo()`를 불러요.', edited: true, aiText: '알림을 보내요.' }
+    await showLevel(levelApi, store, {
+      level: 'JUNIOR',
+      levels: levelsResponse(),
+      explanations: explanationsResponse('JUNIOR', {
+        files: [fileExplanation(101, 'JUNIOR', { summary: { text: '알림을 보내요.' } })],
+      }),
+    })
+    await flushPromises()
+    const before = analysesApi.fetchAnalysisFile.mock.calls.length
+
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ unverifiedNames: ['sendMailTypo'] }))
+    levelApi.saveExplanationNote.mockResolvedValue(edited)
+    await store.saveNote(
+      { targetType: 'FILE', targetId: 101, field: 'summary' },
+      { text: edited.text },
+    )
+    await flushPromises()
+
+    expect(analysesApi.fetchAnalysisFile.mock.calls.length).toBe(before + 1)
+    expect(wrapper.get('[data-message="unverified-names"]').text()).toContain('sendMailTypo')
+  })
+
   it('TR-1 AC7 모두 코드에 있는 이름이면 "추정"이 없다', async () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
     analysesApi.fetchAnalysisFile.mockResolvedValue(file({ unverifiedNames: [] }))

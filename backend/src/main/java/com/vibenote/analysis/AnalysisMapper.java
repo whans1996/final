@@ -164,8 +164,8 @@ public interface AnalysisMapper {
     Optional<AnalysisFile> findFile(
             @Param("analysisId") long analysisId, @Param("fileId") long fileId);
 
-    /** TR-1 AC7: 그 파일의 다른 수준 설명 본문 (WP-6). */
-    List<String> findFileLevelSummaries(
+    /** TR-1 AC7: 그 파일의 주인이 고친 설명과 다른 수준 설명 본문 (WP-6). */
+    List<String> findOtherFileSummaries(
             @Param("analysisId") long analysisId, @Param("fileId") long fileId);
 
     /** TR-1 AC7: 원문이나 경로에 이 이름 가운데 하나라도 (대소문자까지 같게) 든 파일의 id·경로·원문, {@code afterId} 뒤부터. */
