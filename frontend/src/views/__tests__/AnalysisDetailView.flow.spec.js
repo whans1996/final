@@ -7,6 +7,7 @@ import * as aiUsageApi from '@/api/aiUsage'
 import { useAuthStore } from '@/stores/auth'
 import { resetJourneys } from '@/composables/useJourney'
 import { usage } from '@/components/usage/__tests__/fixtures'
+import FlowGlance from '@/components/analysis/flow/FlowGlance.vue'
 import { flowList, flowUnit } from '@/components/analysis/flow/__tests__/fixtures'
 import { apiError, mountAt, RouterViewHost } from './viewTestUtils'
 
@@ -301,6 +302,29 @@ describe('보조 도구·고르는 중 (UX-8 AC25·AC26)', () => {
     await flushPromises()
     expect(wrapper.find('[data-state="flow-picking"]').exists()).toBe(false)
     expect(wrapper.findAll('[data-flow-unit]')).toHaveLength(2)
+    wrapper.unmount()
+  })
+
+  it('AS-1 AC1 흐름이 뒤에서 완성되면 새로고침하지 않아도 스택별 깊이가 바뀐다', async () => {
+    const depth = (value) => [{ name: 'Java', files: 2, reached: 2, depth: value }]
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ stackDepths: depth('STRUCTURE') }))
+    analysesApi.fetchFlowUnits
+      .mockResolvedValueOnce(
+        flowList({ status: 'RUNNING', units: [], summary: { total: 0, explained: 0 } }),
+      )
+      .mockResolvedValue(flowList())
+    analysesApi.fetchFullRun.mockResolvedValue({ status: 'RUNNING', phases: [] })
+    const { wrapper } = await mountDetail('/analyses/42/learn')
+    // 접힌 칸 안에 있어 값만 본다
+    const shown = () => wrapper.getComponent(FlowGlance).props('analysis').stackDepths[0].depth
+    expect(shown()).toBe('STRUCTURE')
+    const before = analysesApi.fetchAnalysis.mock.calls.length
+
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ stackDepths: depth('FLOW') }))
+    await vi.advanceTimersByTimeAsync(3000)
+    await flushPromises()
+    expect(shown()).toBe('FLOW')
+    expect(analysesApi.fetchAnalysis.mock.calls.length).toBe(before + 1)
     wrapper.unmount()
   })
 
