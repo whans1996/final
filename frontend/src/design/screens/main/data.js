@@ -137,7 +137,7 @@ export function buildSteps(detail, files, concepts) {
   return (detail?.steps ?? []).map((step) => {
     const file = files[step.fileId]
     const column = columnOf(step.layer, step.path)
-    const sentence = step.sentence ?? ''
+    const sentence = (step.sentence ?? '').replaceAll('`', '')
     return {
       id: nodeId(step.fileId),
       l: LAYER_NAMES[column],
@@ -147,7 +147,7 @@ export function buildSteps(detail, files, concepts) {
       a: step.startLine,
       z: step.endLine ?? step.startLine,
       say: [sentence, sentence, sentence],
-      why: step.why ?? '',
+      why: (step.why ?? '').replaceAll('`', ''),
       card: cardFor(step, concepts),
       c: file ? codeLines(file.content, step.startLine, step.endLine) : [[step.startLine, '']],
     }
