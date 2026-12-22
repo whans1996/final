@@ -180,6 +180,14 @@ else
     warn "SAMPLE_ANALYSIS_IDS 중 DONE·공개가 아닌 분석:$missing (공개로 바꾸거나 목록에서 뺀다)"
   fi
 
+  # 비회원 체험(/try)과 시연 장면 3은 첫 분석의 흐름 단원을 따라 읽는다. UX-8 전에 만든 분석에는 없어 체험 화면이 빈다 (QA-1 12-22)
+  units="$(sql "SELECT COUNT(*) FROM analysis_flow_units WHERE analysis_id = $first_sample AND JSON_LENGTH(steps) > 0;" | head -n 1)"
+  if is_number "$units" && [ "$units" -ge 1 ]; then
+    ok "사전 분석 ①(#$first_sample) 흐름 단원 ${units}개 (/try 체험, 장면 3)"
+  else
+    warn "사전 분석 ①(#$first_sample)에 따라 읽을 흐름 단원이 없다 → /try가 빈다. 지금 버전으로 새로 분석한다 (9절 ③)"
+  fi
+
   # 장면 7 마무리(--finale = 사전 분석 ②)는 흐름을 만들지 않고 이미 있는 DONE 흐름을 코드 지도에 겹친다 (Codex 리뷰)
   finale="${sample_ids#*,}"
   finale="${finale%%,*}"

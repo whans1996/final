@@ -545,6 +545,7 @@ case "$args" in
     case "$sql" in
       *cover_letter_checks*) printf '%s\\n' "\${STUB_SQL_COVER}" ;;
       *team_members*) printf '%s\\n' "\${STUB_SQL_TEAMS}" ;;
+      *analysis_flow_units*) printf '%s\\n' "\${STUB_SQL_UNITS}" ;;
       *analysis_flows*) printf '%s\\n' "\${STUB_SQL_FLOWS}" ;;
       *"FROM analyses"*) printf '%b' "\${STUB_SQL_SAMPLES}" ;;
       *"FROM users"*) printf '%s\\n' "\${STUB_SQL_DEMO_ID}" ;;
@@ -575,6 +576,7 @@ const READY = {
   STUB_SQL_TEAMS: '1',
   STUB_SQL_COVER: '1',
   STUB_SQL_FLOWS: '1',
+  STUB_SQL_UNITS: '4',
   // 분석 ID<TAB>주인 ID
   STUB_SQL_SAMPLES: '12\\t1\\n15\\t1\\n',
 };
@@ -647,6 +649,7 @@ test('O1b AC2 준비된 서버는 항목마다 ✅ 한 줄, 끝에 ⚠️ 0개, 
     'AUTH_SIGNUP_LIMIT',
     'AUTH_REFRESH_LIMIT',
     'SAMPLE_ANALYSIS_IDS',
+    '사전 분석 ①(#12) 흐름 단원 4개',
     '마무리 사전 분석 ②(#15) DONE 실행 흐름',
     'AI_LIMITS_EXEMPT_USER_IDS',
     '팀',
@@ -679,6 +682,7 @@ test('O1b AC2 준비 안 된 항목은 ⚠️ 한 줄씩, 끝 개수가 ⚠️ �
       STUB_SQL_TEAMS: '0',
       STUB_SQL_COVER: '0',
       STUB_SQL_FLOWS: '0',
+      STUB_SQL_UNITS: '0',
     },
     { backupAgeHours: 30 },
   );
@@ -700,6 +704,8 @@ test('O1b AC2 준비 안 된 항목은 ⚠️ 한 줄씩, 끝 개수가 ⚠️ �
   has(/팀/);
   has(/사전 분석 ①\(#12\) 자소서 확인 기록 없음/);
   has(/마무리 사전 분석 ②\(#15\)에 DONE 실행 흐름이 없다/);
+  // QA-1: 흐름 단원이 없는 옛 분석을 ①로 쓰면 비회원 체험(/try)이 빈다
+  has(/사전 분석 ①\(#12\)에 따라 읽을 흐름 단원이 없다/);
   has(/최근 백업 db-[\d-]+\.sql\.gz가 24시간보다 오래됐다/);
   assert.ok(!warned.some((line) => /AUTH_SIGNUP_LIMIT|AUTH_REFRESH_LIMIT/.test(line)), '발표 값 이상인 AUTH_*는 ✅');
   // 공개 비밀번호와 같다고 알리지만 그 값은 출력하지 않는다
