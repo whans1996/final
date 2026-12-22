@@ -271,8 +271,10 @@ export function searchAnalysisCode(id, q, { signal } = {}) {
  * conversationId를 주면 그 대화의 다음 턴으로 이어 묻는다 (WP-15 AC8). 응답 conversationId는 새 대화면 이 질문 id.
  * 400 COMMON_400(대화 DONE 턴 10개면 details.conversationId), 404 ANALYSIS_404(없는·남의 대화 포함), 409 ANALYSIS_031·QA_409(같은 대화에 답을 기다리는 질문),
  * 429 QA_429, 502 QA_502(횟수 차감 없음), 503 LLM_001.
- * @param {{ question: string, conversationId?: number|null, fileId?: number|null, startLine?: number|null, endLine?: number|null, presetKey?: 'entry'|'storage'|'errors'|null }} body
- * @returns {Promise<{ id: number, conversationId: number, question: string, answer: string, found: boolean, citations: { fileId: number, path: string, startLine: number, endLine: number }[], presetKey: string|null, createdAt: string }>}
+ * FR-1c AC28: room(OVERVIEW|MAP|LEARN|TALK)·context(서랍 맥락 FR-1 0.2절)를 함께 보내고, 배우기 방 + context.quizQuestionId면 힌트·되묻기로 답한다 (AC33).
+ * 출처 kind는 CODE(파일:줄)·CARD(conceptId·ref)·NCS(ref)·RECORD(ref) (AC29·AC30).
+ * @param {{ question: string, conversationId?: number|null, fileId?: number|null, startLine?: number|null, endLine?: number|null, presetKey?: 'entry'|'storage'|'errors'|null, room?: 'OVERVIEW'|'MAP'|'LEARN'|'TALK'|null, context?: { room?: string|null, fileId?: number|null, startLine?: number|null, endLine?: number|null, nodeId?: string|null, flowUnitId?: number|null, stepOrder?: number|null, quizQuestionId?: number|null, conceptId?: number|null }|null }} body
+ * @returns {Promise<{ id: number, conversationId: number, question: string, answer: string, found: boolean, citations: { fileId: number|null, path: string|null, startLine: number|null, endLine: number|null, kind: 'CODE'|'CARD'|'NCS'|'RECORD', conceptId: number|null, ref: string|null }[], presetKey: string|null, room: string|null, context: object|null, createdAt: string }>}
  */
 export function askQuestion(id, body, { signal } = {}) {
   const token = shareTokenOf(id)

@@ -40,6 +40,9 @@ public record CodeQuestionResponse(
                         allowableValues = {"entry", "storage", "errors"},
                         nullable = true)
                 String presetKey,
+        @Schema(description = "질문을 보낸 방 (FR-1c AC28). 예전 질문은 null", nullable = true) QaRoom room,
+        @Schema(description = "질문에 붙은 서랍 맥락 (FR-1c AC28). 예전 질문은 null", nullable = true)
+                QaContext context,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "질문한 시각",
@@ -55,6 +58,8 @@ public record CodeQuestionResponse(
                 q.isFound(),
                 q.citationList(),
                 q.getPresetKey(),
+                q.getRoom(),
+                q.getContext(),
                 q.getCreatedAt() == null
                         ? null
                         : q.getCreatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime());

@@ -37,7 +37,8 @@ public class EvidenceLocator {
     public record Target(long analysisId, QuizEvidence evidence) {}
 
     /** 1-기준 줄 범위 (start ≤ end). */
-    record LineRange(int start, int end) {}
+    /** 원문의 줄 범위 (1부터, 끝 포함). */
+    public record LineRange(int start, int end) {}
 
     /**
      * @param viewerId 근거를 볼 회원. 이 회원이 열 수 없는 분석(퀴즈만 공유받은 팀 분석 등)의 근거는 누르면 ANALYSIS_404라 null로 둔다
@@ -99,7 +100,7 @@ public class EvidenceLocator {
      * <p>원문 줄마다 공백을 줄여 공백 하나로 이은 글에서 인용(공백을 줄인 것)을 찾고, 찾은 첫 글자와 끝 글자가 속한 줄을 범위로 한다. 그래서 공백만 다른 인용,
      * 여러 줄 인용, 사이에 빈 줄이 있는 인용도 원문 줄 그대로의 범위가 된다.
      */
-    static LineRange find(String content, String quote) {
+    public static LineRange find(String content, String quote) {
         if (content == null || quote == null) {
             return null;
         }

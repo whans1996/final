@@ -114,6 +114,27 @@ class MockLlmClientTest {
     }
 
     @Test
+    void FR1c_AC39_qa_coach_mock은_CODE_출처를_프롬프트_첫_조각의_파일_줄로_채우고_같은_요청에는_같은_답이다() throws Exception {
+        String prompt =
+                "<<<CHUNK 1 path=src/A.java file=42 lines=10-30>>>\n10| a\n<<<END CHUNK 1>>>\n"
+                        + "<<<CHUNK 2 path=src/B.java file=7 lines=1-3>>>\n";
+        String first = client.complete(new LlmRequest(LlmStage.QA_COACH, null, prompt)).content();
+        assertThat(client.complete(new LlmRequest(LlmStage.QA_COACH, null, prompt)).content())
+                .isEqualTo(first);
+        JsonNode code =
+                new ObjectMapper()
+                        .readTree(first)
+                        .path("citations")
+                        .valueStream()
+                        .filter(c -> "CODE".equals(c.path("kind").asString()))
+                        .findFirst()
+                        .orElseThrow();
+        assertThat(code.path("fileId").asLong()).isEqualTo(42L);
+        assertThat(code.path("startLine").asInt()).isEqualTo(10);
+        assertThat(code.path("endLine").asInt()).isEqualTo(14);
+    }
+
+    @Test
     void 같은_요청에는_항상_같은_응답() {
         LlmRequest request = new LlmRequest(LlmStage.OVERVIEW, Level.SENIOR, "prompt");
 

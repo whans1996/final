@@ -5967,11 +5967,13 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `context` | (복합 스키마) | 선택 | 서랍 맥락 (FR-1 0.2절, FR-1c AC28) | - |
 | `conversationId` | integer(int64) · null 가능 | 선택 | 이어 물을 대화 ID (WP-15 AC8). 없으면 새 대화. 내 대화·이 분석·답을 받은 턴이 있어야 한다 | `77` |
 | `endLine` | integer(int32) · null 가능 | 선택 | 붙인 줄 범위 끝 (포함, startLine 이상) | `60` |
 | `fileId` | integer(int64) · null 가능 | 선택 | 질문에 붙인 파일 ID (AC27). 그 파일을 볼 수 있어야 한다 | `4120` |
 | `presetKey` | string: entry · storage · errors · null 가능 | 선택 | 미리 정한 질문 버튼 (AC31) | - |
 | `question` | string | 필수 | 질문 (앞뒤 공백을 지운 뒤 1~500자) | `주문 저장은 어디서 트랜잭션을 거나요?` |
+| `room` | string: OVERVIEW · MAP · LEARN · TALK · null 가능 | 선택 | 질문을 보낸 방 (FR-1c AC28). 없으면 context.room, 둘 다 없으면 예전 질문처럼 다룬다 | - |
 | `startLine` | integer(int32) · null 가능 | 선택 | 붙인 줄 범위 시작 (fileId가 있을 때만, 1부터) | `30` |
 
 ### Base
@@ -6144,14 +6146,17 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 
 ### Citation
 
-답의 출처 (파일:줄 범위)
+답의 출처 (코드는 파일:줄 범위, 그 밖은 카드·NCS·내 기록)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `endLine` | integer(int32) | 필수 | 끝 줄 (포함) | `55` |
-| `fileId` | integer(int64) | 필수 | 파일 ID | `4120` |
-| `path` | string | 필수 | 경로 (파일을 넣고 빼도 남는 정본) | `src/main/java/com/shop/order/OrderService.java` |
-| `startLine` | integer(int32) | 필수 | 시작 줄 (1부터) | `41` |
+| `conceptId` | integer(int64) · null 가능 | 선택 | 개념 카드 ID (CARD만) | `15` |
+| `endLine` | integer(int32) · null 가능 | 선택 | 끝 줄 (CODE만, 포함) | `55` |
+| `fileId` | integer(int64) · null 가능 | 선택 | 파일 ID (CODE만) | `4120` |
+| `kind` | string: CODE · CARD · NCS · RECORD | 필수 | 출처 종류 (FR-1c) | - |
+| `path` | string · null 가능 | 선택 | 경로 (CODE만. 파일을 넣고 빼도 남는 정본) | `src/main/java/com/shop/order/OrderService.java` |
+| `ref` | string · null 가능 | 선택 | 보여 줄 이름 (CARD 카드 이름·NCS 능력단위 이름·RECORD 기록 요약. CODE는 null) | `트랜잭션` |
+| `startLine` | integer(int32) · null 가능 | 선택 | 시작 줄 (CODE만, 1부터) | `41` |
 
 ### CodeConversationSummary
 
@@ -6172,12 +6177,14 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 |---|---|---|---|---|
 | `answer` | string | 필수 | 답. 근거 문장 끝의 [k]는 citations의 k번째(1부터). found가 false면 안내 문구 | `OrderService.create에 붙은 @Transactional이 저장과 재고 차감을 한 트랜잭션으로 묶습니다 [1].` |
 | `citations` | [Citation](#citation)[] | 필수 | 출처 (파일:줄 범위, 최대 5개) | - |
+| `context` | (복합 스키마) | 선택 | 질문에 붙은 서랍 맥락 (FR-1c AC28). 예전 질문은 null | - |
 | `conversationId` | integer(int64) | 필수 | 대화 ID (= 그 대화 첫 질문 ID). 이어 물을 때 요청의 conversationId로 보낸다 (WP-15) | `77` |
 | `createdAt` | string(date-time) | 필수 | 질문한 시각 | `2026-12-10T14:03:11+09:00` |
 | `found` | boolean | 필수 | 코드에서 근거를 찾았는지. false면 citations가 비어 있다 | `true` |
 | `id` | integer(int64) | 필수 | 질문 ID | `77` |
 | `presetKey` | string: entry · storage · errors · null 가능 | 선택 | 미리 정한 질문 버튼 | - |
 | `question` | string | 필수 | 질문 | `주문 저장은 어디서 트랜잭션을 거나요?` |
+| `room` | string: OVERVIEW · MAP · LEARN · TALK · null 가능 | 선택 | 질문을 보낸 방 (FR-1c AC28). 예전 질문은 null | - |
 
 ### CodeSearchResponse
 
@@ -9007,6 +9014,22 @@ NCS 능력단위 요약
 |---|---|---|---|---|
 | `id` | integer(int64) | 필수 | 회원 ID | `7` |
 | `nickname` | string | 필수 | 닉네임 | `vibecoder` |
+
+### QaContext
+
+서랍 맥락 (지금 방·고른 파일·줄·노드·흐름 단계·문항·개념)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptId` | integer(int64) · null 가능 | 선택 | 서랍에 연 개념 카드 ID | `15` |
+| `endLine` | integer(int32) · null 가능 | 선택 | 고른 줄 끝 (포함) | `60` |
+| `fileId` | integer(int64) · null 가능 | 선택 | 지도에서 고른 파일 ID | `4120` |
+| `flowUnitId` | integer(int64) · null 가능 | 선택 | 배우기 방 지금 흐름 단원 ID | `12` |
+| `nodeId` | string · null 가능 | 선택 | 지도 노드 (모듈·층·API) | `module:order` |
+| `quizQuestionId` | integer(int64) · null 가능 | 선택 | 배우기 방에서 풀고 있는 문항 ID | `301` |
+| `room` | string: OVERVIEW · MAP · LEARN · TALK · null 가능 | 선택 | 지금 방 | - |
+| `startLine` | integer(int32) · null 가능 | 선택 | 고른 줄 시작 (1부터) | `42` |
+| `stepOrder` | integer(int32) · null 가능 | 선택 | 흐름 단원의 지금 단계 order (1부터) | `2` |
 
 ### Question
 

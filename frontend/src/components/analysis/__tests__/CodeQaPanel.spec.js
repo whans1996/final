@@ -3,12 +3,17 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
 import CodeQaPanel from '@/components/analysis/CodeQaPanel.vue'
+import CodeQaCitations from '@/components/analysis/CodeQaCitations.vue'
 import * as analysesApi from '@/api/analyses'
 import { fetchAiUsage } from '@/api/aiUsage'
 import { apiError } from '@/views/__tests__/viewTestUtils'
+import * as reviewPlansApi from '@/api/reviewPlans'
+import * as conceptsApi from '@/api/concepts'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/aiUsage', () => ({ fetchAiUsage: vi.fn() }))
+vi.mock('@/api/reviewPlans')
+vi.mock('@/api/concepts')
 
 function usage(remaining = 18) {
   return {
@@ -684,5 +689,346 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     expect(wrapper.find('[data-role="embedding-notice"]').text()).toContain('Google Gemini')
     // UX-7 AC27: 입문자에게 낯선 "임베딩"은 쓰지 않는다
     expect(wrapper.find('[data-role="embedding-notice"]').text()).not.toContain('임베딩')
+  })
+
+  it('FR-1c AC37 서랍 맥락이면 방 칩(고정)과 고른 것 칩을 보이고 room·context를 보내며 칩마다 ✕로 그 맥락만 뺀다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue({ id: 9, path: 'src/auth/AuthService.java' })
+    analysesApi.askQuestion.mockResolvedValue(answered)
+    const context = { room: 'MAP', fileId: 9, startLine: 42, endLine: 60, nodeId: 'module:auth' }
+    const wrapper = await mountPanel({ context })
+
+    expect(wrapper.find('[data-room]').text()).toBe('지도')
+    expect(wrapper.find('[data-context]').text()).toContain('질문에 함께 보내요')
+    expect(wrapper.find('[data-context-chip="file"]').text()).toContain('AuthService.java:L42-L60')
+    expect(wrapper.find('[data-context-chip="node"]').text()).toContain('module:auth')
+    await type(wrapper, '여기서 무엇을 검사하나요?')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion).toHaveBeenLastCalledWith(42, {
+      question: '여기서 무엇을 검사하나요?',
+      presetKey: null,
+      room: 'MAP',
+      context,
+    })
+
+    await wrapper.find('[data-action="clear-context-file"]').trigger('click')
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+    expect(wrapper.find('[data-context-chip="node"]').exists()).toBe(true)
+    await type(wrapper, '그럼 전체 구조는요?')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion.mock.lastCall[1].context).toEqual({
+      room: 'MAP',
+      nodeId: 'module:auth',
+    })
+
+    // 같은 내용의 맥락 객체를 새로 넘겨도 뺀 칩은 그대로 빠져 있다 (리뷰)
+    await wrapper.setProps({ context: { ...context } })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+
+    // 서랍이 새 맥락을 넘기면 뺀 칩이 다시 붙는다
+    await wrapper.setProps({
+      context: { room: 'LEARN', fileId: 9, flowUnitId: 3, stepOrder: 2, quizQuestionId: 5 },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-room]').text()).toBe('배우기')
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(true)
+    expect(wrapper.find('[data-context-chip="flow"]').text()).toContain('흐름 2단계')
+    expect(wrapper.find('[data-context-chip="quiz"]').text()).toContain('푸는 문항')
+
+    // 서랍에 연 카드도 칩이고 ✕로 빼면 conceptId를 보내지 않는다 (리뷰)
+    await wrapper.setProps({ context: { room: 'MAP', conceptId: 15 } })
+    await flushPromises()
+    await wrapper.find('[data-action="clear-context-card"]').trigger('click')
+    await type(wrapper, '카드 없이 물을게요')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion.mock.lastCall[1].context).toEqual({ room: 'MAP' })
+  })
+
+  it('FR-1c AC37 파일 맥락 칩을 빼면 같은 파일의 붙인 파일·줄도 보내지 않고, 주소에서 줄만 지워져도 뺀 채다 (Codex)', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue({ id: 9, path: 'src/auth/AuthService.java' })
+    analysesApi.askQuestion.mockResolvedValue(answered)
+    // 지도 방 파일 보기: 서랍이 같은 파일을 attach와 context 양쪽으로 넘긴다
+    const wrapper = await mountPanel({
+      attach: { fileId: 9, startLine: 42, endLine: 60 },
+      context: { room: 'MAP', fileId: 9, startLine: 42, endLine: 60, nodeId: 'module:auth' },
+    })
+    expect(wrapper.find('[data-attach]').exists()).toBe(true)
+
+    await wrapper.find('[data-action="clear-context-file"]').trigger('click')
+    expect(wrapper.emitted('clear-attach')).toHaveLength(1)
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+    expect(wrapper.find('[data-attach]').exists()).toBe(false)
+    // 부모가 clear-attach를 처리하기 전에 보내도 파일은 어느 길로도 가지 않는다
+    await type(wrapper, '파일 없이 물을게요')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion).toHaveBeenLastCalledWith(42, {
+      question: '파일 없이 물을게요',
+      presetKey: null,
+      room: 'MAP',
+      context: { room: 'MAP', nodeId: 'module:auth' },
+    })
+
+    // 부모(RoomLayout)가 주소의 lines만 지우고 file은 남긴다 → 맥락 내용이 바뀌어도 파일은 뺀 채, 다른 칩도 그대로
+    await wrapper.find('[data-action="clear-context-node"]').trigger('click')
+    await wrapper.setProps({
+      attach: null,
+      context: { room: 'MAP', fileId: 9, startLine: null, endLine: null, nodeId: 'module:auth' },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+    expect(wrapper.find('[data-context-chip="node"]').exists()).toBe(false)
+    await type(wrapper, '여전히 파일 없이')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion.mock.lastCall[1]).toEqual({
+      question: '여전히 파일 없이',
+      presetKey: null,
+      room: 'MAP',
+      context: { room: 'MAP' },
+    })
+
+    // 같은 파일에서 줄을 새로 고르면 다시 붙는다
+    await wrapper.setProps({
+      context: { room: 'MAP', fileId: 9, startLine: 5, endLine: 9, nodeId: 'module:auth' },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').text()).toContain('AuthService.java:L5-L9')
+    expect(wrapper.find('[data-context-chip="node"]').exists()).toBe(false)
+
+    // 다시 빼고 줄이 지워진 뒤 처음과 같은 줄(42-60)을 다시 골라도 붙는다 (새로 고른 것)
+    await wrapper.find('[data-action="clear-context-file"]').trigger('click')
+    await wrapper.setProps({
+      context: { room: 'MAP', fileId: 9, startLine: null, endLine: null, nodeId: 'module:auth' },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+    await wrapper.setProps({
+      context: { room: 'MAP', fileId: 9, startLine: 42, endLine: 60, nodeId: 'module:auth' },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').text()).toContain('AuthService.java:L42-L60')
+  })
+
+  it('FR-1c AC37 붙인 줄 범위 칩의 ✕를 누르면 맥락의 같은 파일도 보내지 않는다 (Codex)', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue({ id: 9, path: 'src/auth/AuthService.java' })
+    analysesApi.askQuestion.mockResolvedValue(answered)
+    const wrapper = await mountPanel({
+      attach: { fileId: 9, startLine: 42, endLine: 60 },
+      context: { room: 'MAP', fileId: 9, startLine: 42, endLine: 60 },
+    })
+
+    await wrapper.find('[data-action="clear-attach"]').trigger('click')
+    expect(wrapper.emitted('clear-attach')).toHaveLength(1)
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+    expect(wrapper.find('[data-attach]').exists()).toBe(false)
+    // 부모가 lines만 지운다: file은 주소에 남아 맥락에 fileId가 계속 온다
+    await wrapper.setProps({
+      attach: null,
+      context: { room: 'MAP', fileId: 9, startLine: null, endLine: null },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
+    await type(wrapper, '전체 구조는요?')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion).toHaveBeenLastCalledWith(42, {
+      question: '전체 구조는요?',
+      presetKey: null,
+      room: 'MAP',
+      context: { room: 'MAP' },
+    })
+
+    // 다른 파일을 골랐다가 돌아오면 다시 붙는다 (이 파일을 다시 고를 때까지만 뺀다)
+    await wrapper.setProps({ context: { room: 'MAP', fileId: 10, startLine: null, endLine: null } })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(true)
+    await wrapper.setProps({ context: { room: 'MAP', fileId: 9, startLine: null, endLine: null } })
+    await flushPromises()
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(true)
+    await type(wrapper, '이 파일은요?')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion.mock.lastCall[1].context).toEqual({
+      room: 'MAP',
+      fileId: 9,
+      startLine: null,
+      endLine: null,
+    })
+  })
+
+  it('AC32 맥락에 없는 파일을 붙였으면 맥락 파일 칩을 빼도 붙인 파일은 그대로 보낸다 (Codex)', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue({
+      id: 4120,
+      path: 'src/order/OrderService.java',
+    })
+    analysesApi.askQuestion.mockResolvedValue(answered)
+    const wrapper = await mountPanel({
+      attach: { fileId: 4120, startLine: 12, endLine: 30 },
+      context: { room: 'MAP', fileId: 9, startLine: null, endLine: null },
+    })
+
+    await wrapper.find('[data-action="clear-context-file"]').trigger('click')
+    expect(wrapper.emitted('clear-attach')).toBeUndefined()
+    expect(wrapper.find('[data-attach]').exists()).toBe(true)
+    await type(wrapper, '이 줄은요?')
+    await submit(wrapper)
+    expect(analysesApi.askQuestion).toHaveBeenLastCalledWith(42, {
+      question: '이 줄은요?',
+      presetKey: null,
+      fileId: 4120,
+      startLine: 12,
+      endLine: 30,
+      room: 'MAP',
+      context: { room: 'MAP' },
+    })
+  })
+
+  it('FR-1c AC33 문항을 풀며 배우기 방에서 물은 답(코치)에만 "힌트 모드 — 정답 대신 되물어요" 이름표가 붙는다', async () => {
+    analysesApi.fetchConversation.mockResolvedValue([
+      {
+        ...answered,
+        conversationId: 70,
+        room: 'LEARN',
+        context: { room: 'LEARN', quizQuestionId: 5 },
+      },
+      // 배우기 방이어도 문항 없이 물었으면(BE가 코치로 답하지 않으면 문항을 빼고 저장) 이름표 없음 (리뷰)
+      {
+        ...answered,
+        id: 80,
+        conversationId: 70,
+        room: 'LEARN',
+        context: { room: 'LEARN', flowUnitId: 3 },
+      },
+      { ...notFound, id: 79, conversationId: 70, room: 'MAP' },
+    ])
+    const wrapper = await mountPanel({ conversationId: 70 })
+
+    const badges = wrapper.findAll('[data-badge="hint-mode"]')
+    expect(badges).toHaveLength(1)
+    expect(badges[0].text()).toBe('힌트 모드 — 정답 대신 되물어요')
+  })
+
+  it('FR-1c AC29 출처는 종류별로: 코드만 번호, 카드는 카드 화면 링크, NCS·기록은 이름표', async () => {
+    analysesApi.fetchConversation.mockResolvedValue([
+      {
+        ...answered,
+        conversationId: 70,
+        citations: [
+          { ...answered.citations[0], kind: 'CODE' },
+          { kind: 'CARD', conceptId: 15, ref: '트랜잭션' },
+          { kind: 'NCS', ref: '데이터베이스 구현' },
+          { kind: 'RECORD', ref: '내 학습 기록: 틀린 문항 1개' },
+        ],
+      },
+    ])
+    const wrapper = await mountPanel({ conversationId: 70 })
+
+    const code = wrapper.findAll('[data-action="open-citation"]')
+    expect(code).toHaveLength(1)
+    expect(code[0].text()).toContain('[1]')
+    expect(wrapper.find('[data-kind="CARD"] a').attributes('href')).toBe('/concepts/15')
+    expect(wrapper.find('[data-kind="NCS"]').text()).toBe('NCS · 데이터베이스 구현')
+    expect(wrapper.find('[data-kind="RECORD"]').text()).toContain('틀린 문항 1개')
+  })
+
+  it('FR-1c AC35·AC36 카드 출처가 있으면 복습에 넣고, 카드 내 메모 뒤에 질문·답 요약을 붙인다', async () => {
+    analysesApi.fetchConversation.mockResolvedValue([
+      {
+        ...answered,
+        conversationId: 70,
+        citations: [{ kind: 'CARD', conceptId: 15, ref: '트랜잭션' }],
+      },
+    ])
+    reviewPlansApi.bulkAddReviewPlans.mockResolvedValue({
+      results: [{ conceptId: 15, action: 'ADDED', planDate: '2026-12-22' }],
+    })
+    conceptsApi.fetchConceptNote.mockResolvedValue({ content: '내 메모', updatedAt: null })
+    conceptsApi.saveConceptNote.mockResolvedValue({ content: 'x', updatedAt: 'y' })
+    const wrapper = await mountPanel({ conversationId: 70 })
+
+    await wrapper.find('[data-action="add-review"]').trigger('click')
+    await flushPromises()
+    expect(reviewPlansApi.bulkAddReviewPlans).toHaveBeenCalledWith([15])
+    expect(wrapper.text()).toContain('복습에 1장 넣었어요.')
+
+    await wrapper.find('[data-action="save-note"]').trigger('click')
+    await flushPromises()
+    const [id, content] = conceptsApi.saveConceptNote.mock.lastCall
+    expect(id).toBe(15)
+    expect(
+      content.startsWith('내 메모\n\n[AI에게 물은 것] 주문 저장은 어디서 트랜잭션을 거나요?'),
+    ).toBe(true)
+    expect(wrapper.text()).toContain('카드 내 메모에 저장했어요.')
+  })
+
+  it('FR-1c AC35·AC36 이미 있거나 공개 전인 카드는 따로 알리고, 메모가 2000자를 넘으면 자르지 않고 알린다 (계약 검사)', async () => {
+    analysesApi.fetchConversation.mockResolvedValue([
+      {
+        ...answered,
+        conversationId: 70,
+        citations: [
+          { kind: 'CARD', conceptId: 15, ref: '트랜잭션' },
+          { kind: 'CARD', conceptId: 16, ref: '격리 수준' },
+        ],
+      },
+    ])
+    reviewPlansApi.bulkAddReviewPlans.mockResolvedValue({
+      results: [
+        { conceptId: 15, action: 'ALREADY_PLANNED', planDate: null },
+        { conceptId: 16, action: 'NOT_PUBLISHED', planDate: null },
+      ],
+    })
+    conceptsApi.fetchConceptNote.mockImplementation(async (id) => ({
+      content: id === 15 ? 'x'.repeat(1990) : null,
+      updatedAt: null,
+    }))
+    conceptsApi.saveConceptNote.mockResolvedValue({ content: 'x', updatedAt: 'y' })
+    const wrapper = await mountPanel({ conversationId: 70 })
+
+    await wrapper.find('[data-action="add-review"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('1장은 이미 복습 계획에 있어요.')
+    expect(wrapper.text()).toContain('1장은 아직 공개 전이라 넣지 못했어요.')
+
+    await wrapper.find('[data-action="save-note"]').trigger('click')
+    await flushPromises()
+    expect(conceptsApi.saveConceptNote).toHaveBeenCalledTimes(1)
+    expect(conceptsApi.saveConceptNote.mock.lastCall[0]).toBe(16)
+    expect(wrapper.text()).toContain('1장은 메모가 2000자를 넘어 저장하지 못했어요.')
+  })
+  it('FR-1c AC36 같은 카드를 두 답에서 연달아 저장해도 앞 요약이 사라지지 않게 차례로 붙인다 (Codex 리뷰)', async () => {
+    let stored = '내 메모'
+    conceptsApi.fetchConceptNote.mockImplementation(async () => ({
+      content: stored,
+      updatedAt: null,
+    }))
+    conceptsApi.saveConceptNote.mockImplementation(async (id, content) => {
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      stored = content
+      return { content, updatedAt: 'y' }
+    })
+    const testRouter = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }],
+    })
+    const turn = (question) => ({
+      ...answered,
+      question,
+      citations: [{ kind: 'CARD', conceptId: 15, ref: '트랜잭션' }],
+    })
+    const a = mount(CodeQaCitations, {
+      props: { turn: turn('첫 질문') },
+      global: { plugins: [testRouter] },
+    })
+    const b = mount(CodeQaCitations, {
+      props: { turn: turn('둘째 질문') },
+      global: { plugins: [testRouter] },
+    })
+
+    await Promise.all([
+      a.find('[data-action="save-note"]').trigger('click'),
+      b.find('[data-action="save-note"]').trigger('click'),
+    ])
+    await vi.waitFor(() => expect(conceptsApi.saveConceptNote).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(stored).toContain('둘째 질문'))
+    expect(stored).toContain('[AI에게 물은 것] 첫 질문')
+    expect(stored.startsWith('내 메모')).toBe(true)
   })
 })

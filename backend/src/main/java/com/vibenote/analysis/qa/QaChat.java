@@ -18,9 +18,21 @@ final class QaChat {
     static final String USER_ID = "vibenote.qa.userId";
     static final String SELECTED_ONLY = "vibenote.qa.selectedOnly";
     static final String PRESET_KEY = "vibenote.qa.presetKey";
+
+    /** 맨 앞에 넣을 조각 목록 ({@code List<CodeChunk>}): 붙인 파일·줄(AC27), 서랍 맥락의 흐름 단계(FR-1c AC28). */
     static final String PINNED = "vibenote.qa.pinned";
+
     static final String TITLE = "vibenote.qa.title";
     static final String LEVEL = "vibenote.qa.level";
+
+    /** 프롬프트에 넣을 개념 카드·NCS 글 (FR-1c AC29, {@link ConceptCardRetriever#cardsPrompt}). */
+    static final String CARDS = "vibenote.qa.cards";
+
+    /** 프롬프트에 넣을 질문한 회원 본인의 학습 기록 글 (FR-1c AC30, {@link ConceptCardRetriever#recordPrompt}). */
+    static final String RECORD = "vibenote.qa.record";
+
+    /** 배우기 방에서 풀고 있는 문항 ({@link QaQuiz}, FR-1c AC33). 있으면 {@code QA_COACH} 단계로 답한다. */
+    static final String COACH = "vibenote.qa.coach";
 
     /** {@link QaAnswerAdvisor}가 응답 문맥에 넣는 검증 전 답 ({@link QaAnswer}). 형식 오류가 두 번이면 없다. */
     static final String ANSWER = "vibenote.qa.answer";

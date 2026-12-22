@@ -278,7 +278,7 @@ drawerContext = {
 |---|---|---|
 | FR-1b | `GET·PUT /api/users/me/onboarding` | 응답 `{welcomeDoneAt, hasProject, coachSeen: [str]}`. PUT 요청은 보낸 필드만 바꾼다 `{welcomeDone?: bool, hasProject?: bool, coachSeen?: [str]}`: `welcomeDone=true`는 처음 시각을 지키고(`false`는 그대로), `coachSeen`은 새로 본 key를 이미 본 것에 더한다(영문 소문자·숫자·`-`·`.` 40자 이하, 더한 뒤 100개 이하, 빈 배열이면 모두 지움). 400 `COMMON_400` |
 | FR-1b | 기존 `GET /api/analyses/{id}/flow-units`·`/{unitId}` | 공개 샘플 분석이면 비회원 허용 (읽음·설명·만들기는 회원만) |
-| FR-1c | 기존 `POST /api/analyses/{id}/questions` | 요청에 `room`(enum)·`context`(0.2절 객체) 추가, 응답 출처에 `kind`·`conceptId` 추가 (기존 필드 유지) |
+| FR-1c | 기존 `POST /api/analyses/{id}/questions` | 요청에 `room`(enum)·`context`(0.2절 객체) 추가, 응답에 `room`·`context`, 출처에 `kind`·`conceptId`·`ref`(카드·NCS 이름, 기록 요약) 추가 (기존 필드 유지, CODE 밖 출처는 파일·줄이 null) |
 | FR-1d | `POST /api/analyses/{id}/flow-units/custom` | `{fileIds: [int] (1~5)}` 또는 `{modulePath: str}` → 202 `{unitId, status}`. 409 `ANALYSIS_033` = DONE 아님·전체 실행 끔·퀴즈 없음(확인 3문항을 담을 곳), 429 `ANALYSIS_038` |
 | FR-1d | 기존 흐름 단원 응답 | `source: "ROUTE" \| "CUSTOM"`·`status: "PENDING" \| "DONE" \| "FAILED"`(선택 단원 생성 상태, 목록은 FAILED를 뺀다) 추가. 자동 흐름이 없어도(FLOWS SKIPPED) 선택 단원이 있으면 목록 `status`는 `DONE`. 화면은 상세를 2초마다 불러 PENDING을 기다린다. 선택 단원은 `method: "CUSTOM"`, `path` = 모듈 경로나 첫 파일 경로, 번호 101부터 |
 | FR-1e | `POST /api/interview-questions/{questionId}/transcriptions` | multipart `audio` → `{text, durationSeconds}` |
@@ -325,7 +325,7 @@ drawerContext = {
 |---|---|---|
 | FR-1a | `router/__tests__/analysisRooms.spec.js`(별칭 표), 방 View 컴포넌트 테스트, `scripts/demo.mjs --ci` | Vitest·E2E 스모크 |
 | FR-1b | `OnboardingControllerTest`, `FlowUnitIntegrationTest`(공개 샘플), `views/onboarding/__tests__`, `components/onboarding/__tests__`(`CoachMark.spec.js`·`coachSpots.spec.js`), `StartGuideCard.spec.js` | MockMvc·Vitest |
-| FR-1c | `CodeQuestionControllerTest#AC28~`, `CoachAnswerGuardTest`, `ConceptCardRetrieverTest`, `CodeQaPanel.spec.js` | MockMvc·단위·Vitest |
+| FR-1c | `CodeQuestionContextTest`(AC28)·`CodeQuestionKnowledgeTest`(AC29~31·33·34·38), `qa/CoachAnswerGuardTest`(AC34), `qa/CardEmbeddingRankTest`(AC40), `LlmSchemasTest`·`MockLlmClientTest`·`PromptTemplatesTest`(AC27·39), `CodeQaPanel.spec.js`(AC29·33·35~37) | MockMvc·단위·Vitest. 카드 고르기는 `ConceptCardRetrieverTest` 대신 통합 테스트(실제 DB의 카드·연결·NCS)로 본다 |
 | FR-1d | `FlowUnitCustomControllerTest`, `useReducedMotion.spec.js`, 배우기 방 컴포넌트 테스트 | MockMvc·Vitest |
 | FR-1e | `InterviewMatchServiceTest`, `TranscriptionControllerTest`(mock·크기·형식·한도), `VoiceAnswerRecorder.spec.js`(MediaRecorder 가짜) | MockMvc·단위·Vitest |
 | FR-1f | `CoverLetterInterviewTest`, `NewsCollectorTest`(가짜 HTTP), `JobFocusTest` | MockMvc·단위 |
@@ -345,6 +345,8 @@ drawerContext = {
 
 - 12-21 인터뷰 결정 1~24: 기획서 7.12, 결정로그 12-21.
 - 12-21 spec 정리(김동환 사전 위임): spec은 묶음별 8편 대신 **한 파일**(UX-8 방식)로 둔다 — 레인들이 같은 0절 계약을 한곳에서 본다. 마이그레이션 번호는 미리 나누지 않는다(0.4절). 예약 LLM 단계는 FR-1c 첫 커밋(0.3절).
+- 12-21 FR-1c 구현: 카드·NCS·내 기록 출처는 LLM이 아니라 코드가 검색 결과로 붙인다(지어낸 카드 ID 방지). 맥락의 파일·줄은 요청에 `fileId`가 없을 때 붙인 파일처럼 쓰고, 흐름 단계는 못 쓰면(없음·선정 밖·줄 범위 밖) 조용히 건너뛴다. 코치 답이 정답·해설과 15자 이상 이어서 겹치면 같은 질문 안에서 1회 다시 만들고 또 겹치면 고정 문구(한도는 한 번). 맥락 칩은 FR-1-ui 4.3절대로 고른 것마다 ✕. AC36 카드 메모는 기존 `/api/concepts/{id}/note`(새 API 없음). AC40(나중)은 #586으로 미룬다.
+- 12-21 FR-1c 리뷰 반영: 코치는 퀴즈를 풀 수 있는 회원(주인·팀 공유, `QuizService.canSolve`)만 쓰고, 아니면 일반 답 + 저장 맥락에서 문항을 뺀다(화면 힌트 모드 이름표는 `room=LEARN`이고 맥락에 문항이 남은 답에만). 응답 검사는 15자 겹침에 더해 정답 번호("2번"·"보기 2"·"정답은 2", "n번째"는 제외)와 4~14자 짧은 정답 보기를 통째로 옮긴 경우도 잡는다. 서랍에서 연 카드는 공개(PUBLISHED)만, 분석 연결 카드는 개념 탭과 같이 HIDDEN·주인이 숨긴 연결 제외. 맥락 칩에 "연 개념 카드"도 둔다.
 - 12-21 FR-1a 구현 중 정함 (spec 범위 안의 세부, PR #584. 후속 #579 AC13·#582 리뷰 권장·#589 방 이동 때 풀던 퀴즈 보존):
   - 예전 route 이름 `analysis-detail`은 한눈에 방과 **같은 경로**의 이름 전용 기록으로 남긴다. 다른 묶음 파일(면접·팀·대시보드)의 `{ name: 'analysis-detail', query: { tab } }` 링크가 주소는 예전처럼 깔끔하고, 누르면 0.1절 별칭대로 새 방으로 간다. 주소로 들어오면 먼저 등록한 한눈에 방이 받는다.
   - `?glance=1`·`?tab=overview`는 한눈에 방으로 가고 "프로젝트 한눈에"는 접힌 채다 (신분증·대표 흐름이 첫 화면이라 펼친 채 둘 이유가 없다).
@@ -357,6 +359,9 @@ drawerContext = {
   - 대기 화면 예측(AC8)은 API가 이미 채워져 답이 보이면 새로 묻지 않는다 (이미 고른 예측은 남긴다).
   - 서랍을 닫으면 포커스가 연 자리(누른 개념 링크, 없으면 길잡이 버튼)로 돌아온다. 640px 미만 아래 시트는 0.2절의 Reka Dialog 대신 같은 `aside`를 아래에 붙여 쓴다 (본문을 막지 않는 보조 패널이라 포커스를 가두지 않는다).
   - 서랍 맥락(0.2절)의 `nodeId`(`?node=`)·`quizQuestionId`(`?question=`)는 FR-1a가 읽기만 하고, 그 쿼리를 다는 쪽은 지도 노드를 고르는 화면(FR-1d 이후)과 배우기 방 문항(FR-1d)이다. 그 전에는 null이다.
+- 12-22 FR-1c Codex 리뷰 반영(PR #593): 코치는 질문이 코드와 안 맞아도("힌트 주세요") 답하도록 푸는 문항의 근거를 고정 후보로 넣는다(흐름 확인 문항은 그 단계 줄, 아니면 근거 인용 줄 앞뒤 5줄). 코드형 문항(CODE_BLANK·PREDICT_NEXT)은 문제에 보이는 코드도 코치 프롬프트에 넣는다(정답·해설은 계속 뺀다). 카드 출처는 분석 연결 카드도 공개(PUBLISHED)만(공개 전 카드는 링크·메모·복습이 404). "카드로 저장"은 같은 카드 메모의 읽기·붙이기·저장을 화면 안 모든 답 사이에서 차례로 한다.
+- 12-22 FR-1c Codex 재리뷰 반영(PR #593): 응답 검사의 정답 번호는 보기 번호만 본다 — "3번 줄"·"3번 라인"·"3번 단계"·"3번~7번 줄"·"줄 3번" 같은 코드 위치 안내는 정답 번호와 같아도 통과시킨다(코치 프롬프트가 파일·줄 힌트를 요구한다). 묻기 패널의 파일은 붙인 파일·줄(`fileId`)과 맥락(`context.fileId`) 두 길로 오므로, 맥락 파일 칩이나 붙인 줄 칩 어느 쪽 ✕를 눌러도 같은 파일이면 둘 다 보내지 않는다. 뺀 칩은 묶음(파일·노드·흐름·문항·카드)마다 따로 기억해 그 값이나 방이 바뀔 때만 다시 붙이고, 파일은 주소에서 줄만 지워져도 뺀 채로 두다가 줄을 새로 고르거나 다른 파일을 고르면 다시 붙인다.
+- 12-22 FR-1c AC40 구현(이슈 586, PR #593에 함께): 카드 글(이름 + 요약 + NCS 이름) 벡터는 `code_chunk_embeddings`에 글 해시 + 모델로 저장해 다시 쓴다(새 테이블 없음, 카드 글이 바뀌면 다시 임베딩, 한 질문에 새 카드 50장까지). 서랍에 연 카드는 맨 앞, 나머지는 유사도 순. 낱말이 안 겹쳐도 유사도 `qa.card-min-similarity`(0.65) 이상이면 고르고, 낱말이 걸린 카드는 남긴다. mock·키 없음·실패면 낱말 점수만 (`CardEmbeddingRanker`, `CardEmbeddingRankTest`).
 - 12-21 FR-1g 구현 해석: 주 지표 n은 통과한 흐름 단원을 한 번씩, 지운 분석의 단원은 빼고 지운 설명은 센다. 목표는 5 → 10 → 다음 10의 배수. 첫 여정 "첫 설명 통과" 칸은 지운 분석·다시 만든 단원도 센다(한 번 채운 칸이 다시 비지 않게, 이슈 466 원칙). "다 채우면 접힌다"는 체크리스트를 그리지 않는 것으로 했다. 지도 칸은 DB 없이 브라우저에 회원별로(`utils/firstJourney.js` `markMapSeen`, 부르는 곳은 FR-1a #580). 단원을 다시 만들면 n이 줄어들던 문제는 #581에서 같은 method·path의 새 단원에 설명을 다시 잇게 고쳤다(사라진 경로의 통과는 빠진다). 복습 유지율은 복습 화면 4버튼 평가 중 "다시"가 아닌 비율(체크만 한 완료와 퀴즈 정답 자동 완료(`review_counted = FALSE`)는 뺀다, PR #588 Codex).
 - 12-22 #579 AC13 지도 자람 (spec 범위 안의 세부): 대기 화면 "먼저 채워진 것"의 층 줄·API 줄이 처음 그려질 때 한 번, 화면 위 → 아래 순서로 0.12초씩 늦춰 나타난다(`AnalysisProgressPanel.vue` `growNode`, 모두 `--vn-dur-enter` 1.2초 안, 동작 줄이기면 바로). 진행 중 응답(`/status`·상세 `overview`)에는 흐름이 없어(새 BE 없음, AC8) 층·API만이다. 진행 중 상세는 개요가 저장될 때 한 번 받으므로 지금은 층·API가 한 응답에 함께 와서 한 번에 차례로 나타나고, 나중 응답으로 노드가 늘면 늘어난 것만 나타난다. 같은 구역의 기존 "판 내려앉음"(NU-1e AC-E6, 3D 기울기)은 그대로 두고 노드는 판이 0.3초 내려온 뒤부터 나타난다 — FR-1-ui 1절 원칙 3 "3D 없음"의 예외로 유지한다 (사용자 결정 12-22, 결정로그).
 - 12-22 FR-1d 구현 중 정함 (spec 범위 안의 세부, PR #592. 후속 #591 AC50·AC52 [나중]·#580 지도 방 markMapSeen):
