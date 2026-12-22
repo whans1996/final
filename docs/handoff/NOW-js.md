@@ -1,27 +1,26 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-22 09:47 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-14-mockup-2
+갱신: 2026-12-22 10:20 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-14-mockup-2
 
 ## 현재 기능
 
-**UX-14 FR-1 시안 2** · 브랜치 `feature/UX-14-mockup-2` (develop f8e77a25에서) · PR 없음 · Opus/medium · UX-13은 #601·#602 머지로 끝
+**UX-14 FR-1 시안 2** · 브랜치 `feature/UX-14-mockup-2` · PR 없음(push 전) · Opus/medium
 
 ## 진행
-- ✅ 로드맵·WBS·간트·결정로그에 UX-14 행 추가 (첫 커밋)
-- ⏳ 사용자가 레퍼런스(링크·스크린샷)를 차례로 준다 → 받는 대로 시안 2에 반영
+- ✅ 로드맵·WBS·간트·결정로그에 UX-14 행
+- ✅ 레퍼런스 1(thestoryarchive.net: 타이핑 검색창, connections 그래프)로 `docs/specs/FR-1-ui-mockup-2.html` 초안: 18장 + 검색 마인드맵·묶음·나무. 1280·375 가로 넘침 0, 콘솔 에러 0
+- ✅ 정본 `FR-1-ui.md` 시안 행, 결정로그 1행
+- ⏳ 사용자 피드백·다음 레퍼런스
 
 ## 바로 다음 할 일
-1. 레퍼런스를 받으면 `docs/specs/FR-1-ui-mockup-2.html` 새로 만들기: 시안 1 `FR-1-ui-mockup-1.html`과 같은 18장·같은 화면 id(`scr-Main`…`scr-buddy`)·같은 데이터(studymate). 모양만 레퍼런스대로 새로 짠다
-2. 움직임 재생: 시안 1 맨 아래 `<script>` 블록(`stepper`·`PLAY`·`unfold`, "▶ 움직임 다시 보기"·"동작 줄이기")을 가져와 새 모양에 맞춤. 정적 시안 금지
-3. 정본 `docs/specs/FR-1-ui.md` 머리 표 9행 "시안"에 시안 2 경로 추가
-4. 18장 넘침·콘솔 에러 확인 → `/pr-review` (Roadmap: UX-14, A 멘션)
-5. 시안 보기: `cd docs/specs && python3 -m http.server 8765` → http://127.0.0.1:8765/FR-1-ui-mockup-2.html
+1. 사용자 피드백을 시안 2에 반영 (데이터·화면 함수는 파일 아래 `<script>`: `FLOWS`·`EDGES`·`MIND`·`renderMap`·`renderMind`)
+2. 마음에 든다고 하면 `/pr-review` (Roadmap: UX-14, A 멘션) → WBS·간트 완료 표시
+3. 보기: `cd docs/specs && python3 -m http.server 8765` → http://127.0.0.1:8765/FR-1-ui-mockup-2.html (파일 더블클릭도 됨)
 
 ## 막힌 점 / 결정 필요
-- 레퍼런스 대기 (사용자, 차례로 줌)
+- 검색·마인드맵은 spec에 없는 새 기능 → 구현할지, 누가(FR-1은 A) 언제 할지 사람 결정 (12/24 발표)
 
 ## 주의
-- 시안을 바꾸면 움직임도 같이(사용자 12-22). `file://`은 스크립트가 막힘 → 로컬 서버로
-- 레퍼런스 없이 ASCII·말로 모양 제안하지 않는다(레퍼런스 기준으로 짠다)
+- 시안을 바꾸면 움직임도 같이(사용자 12-22). 숨은 브라우저 창에서는 애니메이션이 멈춰 흐리게 찍힘 → "동작 줄이기"로 확인
 - 과금 LLM 금지. 수준 이름 입문·주니어·숙련
