@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 249개 · 스키마 419개
+> WayCode API v1 · 엔드포인트 263개 · 스키마 450개
 
 ## 공통 규칙
 
@@ -49,6 +49,8 @@
 | `GET` | /api/users/me/ncs-progress | 내 능력단위별 학습 진척 | 로그인 |
 | `GET` | /api/users/me/notification-settings | 내 알림 설정 | 로그인 |
 | `PUT` | /api/users/me/notification-settings | 알림 종류 켜기·끄기 | 로그인 |
+| `GET` | /api/users/me/onboarding | 내 첫 안내 기록 | 로그인 |
+| `PUT` | /api/users/me/onboarding | 내 첫 안내 기록 바꾸기 | 로그인 |
 | `GET` | /api/users/recommendations | 추천 회원 | 로그인 |
 | `GET` | /api/users/search | 회원 검색 | 로그인 |
 | `GET` | /api/users/{id} | 공개 프로필 조회 | 공개 |
@@ -117,6 +119,7 @@
 | `GET` | /api/analyses/{id}/files/{fileId}/symbols | 파일 메서드 목록 | 공개 |
 | `GET` | /api/analyses/{id}/flow-units | 흐름 단원 목록 | 공개 |
 | `POST` | /api/analyses/{id}/flow-units | 흐름 단원 만들기 | 로그인 |
+| `POST` | /api/analyses/{id}/flow-units/custom | 선택 단원 만들기 | 로그인 |
 | `GET` | /api/analyses/{id}/flow-units/{unitId} | 흐름 단원 상세 | 공개 |
 | `PUT` | /api/analyses/{id}/flow-units/{unitId}/read | 흐름 따라 읽음 표시 | 로그인 |
 | `GET` | /api/analyses/{id}/flow-units/{unitId}/self-explanations | 흐름 내 말로 설명 목록 | 로그인 |
@@ -159,11 +162,13 @@
 | `GET` | /api/analyses/{id}/visibility/preview | 공개 전 미리보기 | 로그인 |
 | `GET` | /api/cover-letters/{id} | 자소서 검증 결과 | 로그인 |
 | `DELETE` | /api/cover-letters/{id} | 자소서 검증 지우기 | 로그인 |
+| `POST` | /api/cover-letters/{id}/interview-questions | 자소서로 면접 질문 만들기 | 로그인 |
 | `DELETE` | /api/cover-letters/{id}/original | 자소서 원문 지우기 | 로그인 |
 | `POST` | /api/cover-letters/{id}/review | 자소서 카드를 면접 전 복습에 추가 | 로그인 |
 | `GET` | /api/interview-answers/{answerId} | 면접 답·피드백 조회 | 로그인 |
 | `POST` | /api/interview-answers/{answerId}/retry | 면접 답 피드백 다시 시도 | 로그인 |
 | `POST` | /api/interview-questions/{questionId}/answers | 면접 답 보내기 | 로그인 |
+| `POST` | /api/interview-questions/{questionId}/transcriptions | 면접 음성 답 받아쓰기 | 로그인 |
 | `GET` | /api/projects | 내 프로젝트 목록 | 로그인 |
 | `GET` | /api/projects/{id} | 프로젝트 상세 | 로그인 |
 | `PATCH` | /api/projects/{id} | 프로젝트 이름 바꾸기 | 로그인 |
@@ -241,6 +246,12 @@
 | `POST` | /api/auth/signup | 회원가입 | 공개 |
 | `GET` | /api/auth/signup-options | 가입 화면 설정 | 공개 |
 
+### 뉴스
+
+| 메서드 | URL | 요약 | 권한 |
+|---|---|---|---|
+| `GET` | /api/news | 개발 뉴스 목록 | 로그인 |
+
 ### 팀
 
 | 메서드 | URL | 요약 | 권한 |
@@ -259,6 +270,7 @@
 | `POST` | /api/teams/{id}/challenges | 팀 목표 만들기 (팀장) | 로그인 |
 | `DELETE` | /api/teams/{id}/challenges/{challengeId} | 팀 목표 삭제 (팀장) | 로그인 |
 | `POST` | /api/teams/{id}/invite-code | 초대 코드 재발급 (팀장) | 로그인 |
+| `PUT` | /api/teams/{id}/me/share-detail | 자세히 공유 켜기·끄기 | 로그인 |
 | `DELETE` | /api/teams/{id}/members/me | 팀 떠나기 | 로그인 |
 | `PUT` | /api/teams/{id}/members/me/share-level | 내 팀 공개 수준 바꾸기 | 로그인 |
 | `DELETE` | /api/teams/{id}/members/{userId} | 멤버 내보내기 (팀장) | 로그인 |
@@ -272,6 +284,13 @@
 | `POST` | /api/teams/{id}/projects | 팀 프로젝트 등록 (팀장) | 로그인 |
 | `GET` | /api/teams/{id}/projects/{projectId} | 팀 프로젝트 상세·레이어별 이해도 | 로그인 |
 | `DELETE` | /api/teams/{id}/projects/{projectId} | 팀 프로젝트 삭제 (팀장) | 로그인 |
+| `GET` | /api/teams/{id}/projects/{projectId}/authors | 작성 × 이해 지도 | 로그인 |
+| `PUT` | /api/teams/{id}/projects/{projectId}/authors | 만든 사람 확인·수정 저장 | 로그인 |
+| `POST` | /api/teams/{id}/projects/{projectId}/authors/sync | 만든 사람 불러오기 (GitHub) | 로그인 |
+| `GET` | /api/teams/{id}/projects/{projectId}/heatmap | 팀 프로젝트 모듈 × 영역 히트맵 | 로그인 |
+| `PUT` | /api/teams/{id}/projects/{projectId}/me/github-login | 내 GitHub 아이디 저장 | 로그인 |
+| `GET` | /api/teams/{id}/projects/{projectId}/me/radar | 내 레이더 (본인만) | 로그인 |
+| `GET` | /api/teams/{id}/projects/{projectId}/members/{userId}/radar | 팀원 레이더 (본인 것만 허용) | 로그인 |
 | `PUT` | /api/teams/{id}/projects/{projectId}/ownership | 내 담당 폴더 바꾸기 | 로그인 |
 | `PUT` | /api/teams/{id}/projects/{projectId}/participation | 내 분석 연결 켜기 | 로그인 |
 | `DELETE` | /api/teams/{id}/projects/{projectId}/participation | 내 분석 연결 끄기 | 로그인 |
@@ -827,6 +846,35 @@ email·role을 포함한 내 정보를 준다.
 | 400 | 모르는 종류·enabled 없음 (COMMON_400, details에 필드) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
 
+#### `GET` /api/users/me/onboarding
+
+**내 첫 안내 기록** · 권한: 로그인
+
+가입 직후 3질문을 마친 시각·내 프로젝트가 있나·본 말풍선 key를 준다. 아무것도 안 했으면 welcomeDoneAt·hasProject가 null, coachSeen이 빈 배열이다 (FR-1b AC19·AC21~AC23·AC26).
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [UserOnboardingResponse](#useronboardingresponse) |
+| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/users/me/onboarding
+
+**내 첫 안내 기록 바꾸기** · 권한: 로그인
+
+보낸 필드만 바꾼다. welcomeDone=true는 처음 시각을 지킨다(다시 묻지 않음, AC19). coachSeen은 새로 본 말풍선 key를 이미 본 것에 더하고, 빈 배열이면 "도움말 다시 보기"로 모두 지운다 (AC23).
+
+**요청 본문** (`application/json`, 필수): [UserOnboardingRequest](#useronboardingrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 저장 성공. 저장된 기록 | [UserOnboardingResponse](#useronboardingresponse) |
+| 400 | 검증 실패 (COMMON_400, details.coachSeen: key 형식·100개 넘음. 더한 뒤 100개를 넘어도) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
 #### `GET` /api/users/recommendations
 
 **추천 회원** · 권한: 로그인
@@ -1247,7 +1295,7 @@ ZIP 파일(file) 또는 공개 GitHub·GitLab(gitlab.com) 저장소 주소(sourc
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `branch` | string | 선택 | 분석할 브랜치 (WP-4 AC22, 저장소 주소만). 영문·숫자·. _ / -, 100자 이하. 생략하면 기본 브랜치. 없는 브랜치면 분석이 FAILED ANALYSIS_022 (길이 ~100자) | `dev` |
-| `consent` | string: true | 선택 | SSAFY GMS를 거친 외부 AI 전송 고지 동의. true여야 한다 | - |
+| `consent` | string: true | 필수 | 외부 AI 모델(OpenAI) 전송 고지 동의. true여야 한다 | - |
 | `file` | string(binary) | 선택 | 프로젝트 ZIP (.zip, 10MB 이하). sourceUrl과 둘 중 하나만 보낸다 | - |
 | `focus` | string | 선택 | 중점 (WP-5 AC32, 선택, 200자 이하). 경로에 중점 낱말이 든 파일을 더 고르고 개요·파일 설명에 참고로 넣는다. 넘으면 COMMON_400 (길이 ~200자) | `로그인과 JWT 인증 흐름` |
 | `fullAnalysis` | string: true · false | 선택 | 모든 파일 해설 (AX-1). 없거나 true면 분석이 끝난 뒤 모든 코드 파일을 비밀·설정값을 지우고 AI로 요약한다. false면 선별한 30개만 AI에 보낸다 | - |
@@ -1979,6 +2027,31 @@ AI가 모든 파일에 쓴 역할·요약·태그·근거 줄 (AX-1 AC8). 근거
 | 409 | 분석이 DONE이 아님 (ANALYSIS_033), 전체 실행이 진행 중 (ANALYSIS_034), 흐름이 이미 DONE (ANALYSIS_035), 요청 경로가 아직 없음 (ANALYSIS_036) | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·하루 토큰 예산 소진 (LLM_001) | [ErrorResponse](#errorresponse) |
 
+#### `POST` /api/analyses/{id}/flow-units/custom
+
+**선택 단원 만들기** · 권한: 로그인
+
+지도에서 고른 파일 1~5개(fileIds) 또는 모듈 경로(modulePath, 그 아래 파일 최대 5개)로 "내가 고른 코드" 단원을 만든다 (FR-1d AC46). 202와 unitId·PENDING을 주고 뒤에서 만든다. 다 만들면 source=CUSTOM 단원이 흐름 단원 목록에 붙고 ROUTE 단원과 같은 4단계(읽기 → 확인 3문항 → 내 말로 → 면접 질문)를 쓴다. 화면은 상세 GET을 2초마다 불러 status가 DONE·FAILED가 될 때까지 기다린다. 하루 3개(KST, 실패 제외)까지다 (AC47).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 선택): [FlowUnitCustomRequest](#flowunitcustomrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 | [FlowUnitCustomResponse](#flowunitcustomresponse) |
+| 400 | 고른 파일이 0개·6개 이상, fileIds·modulePath 둘 다 없거나 둘 다 있음, 모듈 경로 아래 파일 없음 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석이거나 다른 회원의 분석 (ANALYSIS_404), 그 분석의 파일이 아님 (ANALYSIS_001) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아니거나 전체 실행(모든 파일 해설)을 끈 분석 (ANALYSIS_033) | [ErrorResponse](#errorresponse) |
+| 429 | 오늘 선택 단원 3개를 모두 만듦 (ANALYSIS_038) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·하루 토큰 예산 소진 (LLM_001) | [ErrorResponse](#errorresponse) |
+
 #### `GET` /api/analyses/{id}/flow-units/{unitId}
 
 **흐름 단원 상세** · 권한: 공개
@@ -2022,7 +2095,7 @@ AI가 모든 파일에 쓴 역할·요약·태그·근거 줄 (AX-1 AC8). 근거
 |---|---|---|
 | 200 | 표시함 | [FlowUnitReadResponse](#flowunitreadresponse) |
 | 400 | read 없음 (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 404 | 볼 수 없는 분석 (ANALYSIS_404), 없는·볼 수 없는 흐름 (ANALYSIS_037) | [ErrorResponse](#errorresponse) |
+| 404 | 볼 수 없는 분석 (ANALYSIS_404), 없는·볼 수 없는 흐름·만드는 중이거나 실패한 선택 단원 (ANALYSIS_037) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/flow-units/{unitId}/self-explanations
 
@@ -2066,7 +2139,7 @@ AI가 모든 파일에 쓴 역할·요약·태그·근거 줄 (AX-1 AC8). 근거
 | 202 | 접수됨 | [FlowSelfExplanationAcceptedResponse](#flowselfexplanationacceptedresponse) |
 | 400 | 글 길이 위반 (COMMON_400) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 분석·다른 회원의 분석 (ANALYSIS_404), 없는 흐름 (ANALYSIS_037) | [ErrorResponse](#errorresponse) |
-| 409 | 분석이 DONE이 아님 (ANALYSIS_033) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아니거나 전체 실행을 껐거나 확인 문항을 담을 퀴즈가 없음 (ANALYSIS_033) | [ErrorResponse](#errorresponse) |
 | 429 | 내 말로 설명 하루 한도 (CONCEPT_004, 카드·파일·흐름 합산) | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·하루 토큰 예산 소진 (LLM_001) | [ErrorResponse](#errorresponse) |
 
@@ -2246,7 +2319,7 @@ AI가 모든 파일에 쓴 역할·요약·태그·근거 줄 (AX-1 AC8). 근거
 
 **분석의 직무별 강조** · 권한: 공개
 
-분석 개념 카드(GET /concepts와 같은 범위) 중 카드의 NCS 능력단위가 직무 능력단위(세분류 + 환승역) 안인 개념, 그 파일, 능력단위를 준다. job이 없으면 보는 회원의 희망 직무로 보고, 비회원이거나 희망 직무가 없으면 빈 목록이다. 규칙 기반이며 LLM을 부르지 않는다 (WP-8).
+분석 개념 카드(GET /concepts와 같은 범위) 중 카드의 NCS 능력단위가 직무 능력단위(세분류 + 환승역) 안인 개념, 그 파일, 능력단위를 준다. job이 없으면 보는 회원의 희망 직무로 보고, 비회원이거나 희망 직무가 없으면 빈 목록이다. 규칙 기반이며 LLM을 부르지 않는다 (WP-8). FR-1f: 보는 회원이 목표 공고를 넣었으면(hasPosting) 공고 요구 스킬마다 이 분석의 코드 근거(파일·줄)·내 이해도(설명 통과·학습함)를 주고, 빈칸이면 개념 카드와 흐름 단원을 추천한다(skills). 공고와 이해도는 보는 회원 것이다.
 
 **파라미터**
 
@@ -2904,6 +2977,28 @@ FAILED로 끝난 내 저장소 URL 분석을 같은 주소·수준·제목·메�
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 검증, 다른 회원의 검증 (COVER_LETTER_404) | [ErrorResponse](#errorresponse) |
 
+#### `POST` /api/cover-letters/{id}/interview-questions
+
+**자소서로 면접 질문 만들기** · 권한: 로그인
+
+코드 근거 확인을 끝낸 내 자소서(CHECK·DONE)의 강조 문장(확인됨 → 일부 → 못 찾음 순, 코드와 무관한 문장 제외 최대 3개)에서 면접 질문 3개를 만들어 그 분석의 면접 목록에 붙인다. 바로 202를 주고 백그라운드에서 처리하며 GET /api/cover-letters/{id}의 questionStatus로 확인한다. 만든 질문은 GET /api/analyses/{id}/interview에 coverLetterId·coverLetterSentenceNo와 함께 나오고, 면접 질문 다시 만들기가 보관하지 않는다. 검증 하나에 한 번만 만든다 (FAILED면 다시 요청). 요청 본문은 없다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 (questionStatus PENDING) | [CoverLetterQuestionsAcceptedResponse](#coverletterquestionsacceptedresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 검증, 다른 회원의 검증 (COVER_LETTER_404) | [ErrorResponse](#errorresponse) |
+| 409 | DONE인 자소서 확인(CHECK)이 아님, 코드와 관련된 문장이 없음, 이미 만들었거나 만드는 중 (COVER_LETTER_409, 이유는 message) | [ErrorResponse](#errorresponse) |
+| 503 | LLM 비상 스위치·서비스 하루 상한 (LLM_001) | [ErrorResponse](#errorresponse) |
+
 #### `DELETE` /api/cover-letters/{id}/original
 
 **자소서 원문 지우기** · 권한: 로그인
@@ -3013,6 +3108,39 @@ FAILED 답의 피드백을 같은 답으로 다시 만든다. 202를 바로 주�
 | 409 | 질문을 다시 만드는 중이거나 그 질문에 피드백을 만드는 중인 답이 있음 (INTERVIEW_001) | [ErrorResponse](#errorresponse) |
 | 429 | 오늘 면접 답 피드백 하루 한도를 모두 씀 (INTERVIEW_002, F-28a). 409보다 뒤에 판정 | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/interview-questions/{questionId}/transcriptions
+
+**면접 음성 답 받아쓰기** · 권한: 로그인
+
+내 분석의 면접 질문에 녹음한 답을 글로 받아쓴다. 음성은 받아쓰기 공급자(OpenAI)에만 보내고 서버에 저장하지 않으며 응답 뒤 버린다. 받아쓴 글을 고쳐 POST /api/interview-questions/{questionId}/answers로 보내면 일반 답과 같은 피드백을 탄다. 기본 mock 프로필은 고정 글을 돌려준다. 하루 한도(ai-limits.speech)는 성공만 센다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `questionId` | path | 필수 | integer(int64) | - | - |
+| `durationSeconds` | query | 필수 | number(double) | 브라우저가 잰 녹음 길이(초, 0 초과 180 이하). 필수, 없으면 SPEECH_400. multipart 폼 필드로 보낸다(쿼리 문자열도 받는다) | `42.5` |
+
+**요청 본문** (`multipart/form-data`, 선택): object
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `audio` | string(binary) | 선택 | 녹음 파일 (webm·ogg·mp4·m4a, 10MB·3분 이하) | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 받아쓰기 성공 | [TranscriptionResponse](#transcriptionresponse) |
+| 400 | audio 파트가 없거나 비었음, webm·ogg·mp4·m4a가 아님, durationSeconds가 0 이하·180초 초과 (SPEECH_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 질문, 다른 회원 분석의 질문, 삭제된 분석의 질문 (INTERVIEW_404) | [ErrorResponse](#errorresponse) |
+| 409 | 같은 회원이 앞서 보낸 받아쓰기가 아직 진행 중 (SPEECH_409) | [ErrorResponse](#errorresponse) |
+| 413 | 음성 파일이 10MB 초과 (SPEECH_413, multipart 상한에 먼저 걸리면 COMMON_413) | [ErrorResponse](#errorresponse) |
+| 429 | 오늘 받아쓰기 하루 한도를 모두 씀 (SPEECH_429). 업로드가 한꺼번에 몰리면 COMMON_429와 Retry-After (MultipartConcurrencyFilter) | [ErrorResponse](#errorresponse) |
+| 502 | 받아쓰기 공급자 실패·공급자 없음. 하루 한도를 차감하지 않는다 (SPEECH_502) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·서비스 전체 하루 토큰 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/projects
 
@@ -4033,6 +4161,28 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 |---|---|---|
 | 200 | 조회 성공 | [SignupOptionsResponse](#signupoptionsresponse) |
 
+### 뉴스
+
+#### `GET` /api/news
+
+**개발 뉴스 목록** · 권한: 로그인
+
+3시간마다 모은 Hacker News·기업 기술블로그 글의 제목·원문 링크·발췌(200자)를 준다. 최신 100개 안에서 내 분석 개념과 겹치는 글(related=true)이 위, 그 안에서는 최신순. 글마다 연결된 공개 개념 카드가 있다 (FR-1f AC75). 본문은 저장하지 않고 원문으로 보낸다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `limit` | query | 선택 | integer(int32) | 가져올 글 수 (1~50, 기본 20) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 (모은 글이 없으면 빈 배열) | [NewsItemResponse](#newsitemresponse)[] |
+| 400 | limit이 1~50 밖 (COMMON_400, details.limit) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
 ### 팀
 
 #### `POST` /api/teams
@@ -4337,6 +4487,29 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
 
+#### `PUT` /api/teams/{id}/me/share-detail
+
+**자세히 공유 켜기·끄기** · 권한: 로그인
+
+팀원별 비교에 내 값이 나오게 한다 (FR-1h AC91). 켜면 팀 공개 수준 DETAIL, 끄면 SUMMARY(숨김이면 그대로)이고 기본은 꺼짐이다. 팀원별 상태·팀 프로젝트 팀원 표·상세 현황 서랍이 모두 이 설정을 따른다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**요청 본문** (`application/json`, 필수): [ShareDetailRequest](#sharedetailrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 저장 성공 | [ShareDetailResponse](#sharedetailresponse) |
+| 400 | enabled 없음 (COMMON_400, details.enabled) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀·내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
+
 #### `DELETE` /api/teams/{id}/members/me
 
 **팀 떠나기** · 권한: 로그인
@@ -4629,6 +4802,164 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 403 | 팀원이 요청 (TEAM_403) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/teams/{id}/projects/{projectId}/authors
+
+**작성 × 이해 지도** · 권한: 로그인
+
+핵심 파일(참여 팀원 기준 분석의 흐름 단계 파일, 최대 30개)의 만든 사람과 모듈마다 만든 사람 수·설명할 수 있는 사람 수, "만든 사람만 아는 모듈"·"발표 버스 팩터 1" 표시, 격차 모듈의 추천 흐름 단원 (FR-1h AC92~AC96).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `projectId` | path | 필수 | integer(int64) | 팀 프로젝트 ID | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [TeamAuthorsResponse](#teamauthorsresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/teams/{id}/projects/{projectId}/authors
+
+**만든 사람 확인·수정 저장** · 권한: 로그인
+
+보낸 파일의 만든 사람을 팀원 목록으로 통째로 바꾸고 확정한다 (FR-1h AC93). 빈 목록이면 그 파일의 지정을 지운다. 팀원 누구나 저장할 수 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `projectId` | path | 필수 | integer(int64) | 팀 프로젝트 ID | `7` |
+
+**요청 본문** (`application/json`, 필수): [SaveAuthorsRequest](#saveauthorsrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 저장 뒤의 작성 × 이해 지도 | [TeamAuthorsResponse](#teamauthorsresponse) |
+| 400 | 파일 0개·31개 이상, 경로 비었음·중복, 팀원 아닌 ID, 파일당 11명 이상 (COMMON_400, details.files) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/teams/{id}/projects/{projectId}/authors/sync
+
+**만든 사람 불러오기 (GitHub)** · 권한: 로그인
+
+핵심 파일마다 GitHub 커밋 작성자를 가져와 팀원 GitHub 아이디와 짝지은 초안을 채운다 (FR-1h AC92·AC94). 팀이 확정한 파일은 건드리지 않는다. 키 없이 부르므로 서버 전체 시간당 60회를 넘기면 부르지 않고 503이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `projectId` | path | 필수 | integer(int64) | 팀 프로젝트 ID | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 불러온 뒤의 작성 × 이해 지도 | [TeamAuthorsResponse](#teamauthorsresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+| 409 | GitHub 저장소가 아니거나 흐름 단계 파일이 없음 (TEAM_026, 직접 지정) | [ErrorResponse](#errorresponse) |
+| 503 | GitHub 호출 한도·오류 (TEAM_027, 직접 지정 안내) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/teams/{id}/projects/{projectId}/heatmap
+
+**팀 프로젝트 모듈 × 영역 히트맵** · 권한: 로그인
+
+팀 화면 기본 보기 (FR-1h AC88·AC89). 참여를 켠 팀원의 기준 분석 퀴즈 최근 풀이와 흐름 단원 설명 판정을 모듈 × 영역(FE·BE·NETWORK·CS·DB) 칸에 더한 합계만 준다. 사람 이름·아이디·순위는 없다. 공개 수준 HIDDEN은 빠지고, 합계로 합계만 공개한 팀원 한 명의 값을 알아낼 수 있으면 칸을 비우고 hidden=true다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `projectId` | path | 필수 | integer(int64) | 팀 프로젝트 ID | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [TeamHeatmapResponse](#teamheatmapresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/teams/{id}/projects/{projectId}/me/github-login
+
+**내 GitHub 아이디 저장** · 권한: 로그인
+
+이 팀 프로젝트에서 커밋 작성자와 짝지을 내 GitHub 아이디 (FR-1h AC98). 내 분석 연결을 켠 팀 프로젝트에서만 저장한다. 비우면 지운다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `projectId` | path | 필수 | integer(int64) | 팀 프로젝트 ID | `7` |
+
+**요청 본문** (`application/json`, 필수): [GithubLoginRequest](#githubloginrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 저장 성공 | [GithubLoginResponse](#githubloginresponse) |
+| 400 | 형식 오류 (COMMON_400, details.githubLogin) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+| 409 | 내 분석 연결을 켜지 않음 (TEAM_025) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/teams/{id}/projects/{projectId}/me/radar
+
+**내 레이더 (본인만)** · 권한: 로그인
+
+나 vs 내 목표 직무 요구선 (FR-1h AC90). 이 팀 프로젝트에 연결한 내 기준 분석의 퀴즈·흐름 설명으로 영역마다 이해 비율을 계산한다. 공개 수준과 관계없이 본인에게만 준다. 요구선은 설정의 목표 직무(없으면 아직 모름)를 따른다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `projectId` | path | 필수 | integer(int64) | 팀 프로젝트 ID | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [MyRadarResponse](#myradarresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/teams/{id}/projects/{projectId}/members/{userId}/radar
+
+**팀원 레이더 (본인 것만 허용)** · 권한: 로그인
+
+개인 레이더는 본인만 본다 (FR-1h AC90). userId가 내가 아니면 공개 수준과 관계없이 403 TEAM_024다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `projectId` | path | 필수 | integer(int64) | 팀 프로젝트 ID | `7` |
+| `userId` | path | 필수 | integer(int64) | 회원 ID | `3` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 내 레이더 | [MyRadarResponse](#myradarresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 남의 레이더 (TEAM_024) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀·내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
 
 #### `PUT` /api/teams/{id}/projects/{projectId}/ownership
 
@@ -6003,6 +6334,15 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `materialNo` | integer(int32) | 선택 | - | - |
 | `question` | string | 선택 | - | - |
 
+### Card
+
+추천 개념 카드
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 필수 | 카드 ID | `35` |
+| `name` | string | 필수 | 카드 이름 | `스프링 부트 자동 구성` |
+
 ### CareerCardResponse
 
 직무 트랙 카드
@@ -6532,6 +6872,15 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `id` | integer(int64) | 선택 | 검증 ID | `31` |
 | `status` | string: PENDING · DONE · FAILED | 선택 | 처리 상태 (접수 직후 PENDING) | `PENDING` |
 
+### CoverLetterQuestionsAcceptedResponse
+
+자소서 면접 질문 만들기 접수
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 필수 | 검증 ID | `31` |
+| `questionStatus` | string: PENDING · DONE · FAILED | 필수 | 질문 만들기 상태 (접수 직후 PENDING) | `PENDING` |
+
 ### CoverLetterRequest
 
 자소서 검증 요청
@@ -6561,6 +6910,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `originalSaved` | boolean | 선택 | 원문을 저장했는지 | `false` |
 | `originalText` | string · null 가능 | 선택 | 저장한 원문 (저장 안 했거나 지웠으면 null) | - |
 | `ownedPaths` | string[] | 선택 | 판정에 쓴 담당 폴더 (개인 프로젝트·담당이 유효하지 않으면 빈 배열) | - |
+| `questionStatus` | string: PENDING · DONE · FAILED · null 가능 | 선택 | 이 자소서로 면접 질문 만들기 상태 (FR-1f AC67). 만든 적 없으면 null, FAILED면 다시 요청할 수 있다. DONE이면 그 분석의 면접 목록에 coverLetterId가 이 검증인 질문이 있다 | `DONE` |
 | `questions` | [Question](#question)[] | 선택 | 예상 면접 질문 3~5개 (L2) | - |
 | `requestedAt` | string(date-time) | 선택 | 요청 시각 | `2026-12-08T10:12:00+09:00` |
 | `sentences` | [SentenceView](#sentenceview)[] | 선택 | 문장별 판정 (CHECK DONE만, 그 밖에는 빈 배열) | - |
@@ -6665,13 +7015,14 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 
 ### Evidence
 
-요약 근거 줄 범위 (실존하는 것만)
+코드 근거 자리
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `endLine` | integer(int32) | 필수 | - | `31` |
-| `startLine` | integer(int32) | 필수 | - | `18` |
-| `symbol` | string · null 가능 | 선택 | 그 범위 안의 이름 | `create` |
+| `endLine` | integer(int32) · null 가능 | 선택 | 끝 줄. startLine이 null이면 null | `30` |
+| `fileId` | integer(int64) | 필수 | 파일 ID | `41` |
+| `path` | string | 필수 | 파일 경로 | `src/main/java/com/example/TodoService.java` |
+| `startLine` | integer(int32) · null 가능 | 선택 | 첫 줄. 줄 범위가 파일 안일 때만 | `12` |
 
 ### EvidenceResponse
 
@@ -6825,6 +7176,28 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `selected` | boolean | 필수 | 선별 30개에 든 파일 | - |
 | `summarySource` | string: EXPLANATION · DIGEST · null 가능 | 선택 | 역할이 어디서 왔나: EXPLANATION(선별 파일 설명)·DIGEST(간단 해설)·null(아직 없음) | - |
 | `tags` | string[] | 필수 | - | - |
+
+### FileAuthorResponse
+
+만든 사람
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `commits` | integer(int32) | 필수 | 이 파일의 커밋 수 (직접 지정이면 GitHub에서 가져온 값이 없을 때 0) | `7` |
+| `githubLogin` | string · null 가능 | 선택 | GitHub 아이디 | `minjun-dev` |
+| `nickname` | string · null 가능 | 선택 | 팀원 닉네임 | `민준` |
+| `userId` | integer(int64) · null 가능 | 선택 | 짝지은 팀원 (짝이 없으면 null) | `12` |
+
+### FileAuthorsResponse
+
+핵심 파일의 만든 사람
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `authors` | [FileAuthorResponse](#fileauthorresponse)[] | 필수 | 커밋 많은 순 | - |
+| `confirmed` | boolean | 필수 | 팀이 확인·저장했는지 (false면 GitHub 초안이거나 아직 없음) | `false` |
+| `module` | string | 필수 | 파일이 든 모듈 | `backend/src/main/java/com/demo/auth` |
+| `path` | string | 필수 | - | `backend/src/main/java/com/demo/auth/AuthController.java` |
 
 ### FileDiffResponse
 
@@ -7083,6 +7456,15 @@ API 하나 (개요 apis의 method·path 그대로)
 | `symbol` | string · null 가능 | 선택 | 클래스.메서드 | `TodoController.create` |
 | `title` | string | 필수 | 단계 이름 | `요청 받기` |
 
+### FlowUnit
+
+추천 흐름 단원
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 필수 | 흐름 단원 ID | `41` |
+| `title` | string | 필수 | 흐름 이름 | `로그인` |
+
 ### FlowUnitCheckQuestion
 
 확인 문항 (정답 없이)
@@ -7107,6 +7489,24 @@ API 하나 (개요 apis의 method·path 그대로)
 | `questions` | [FlowUnitCheckQuestion](#flowunitcheckquestion)[] | 선택 | 문항 (퀴즈가 없거나 비주인이면 빈 배열) | - |
 | `quizId` | integer(int64) · null 가능 | 선택 | 문항이 든 퀴즈 ID (제출은 POST /api/quizzes/{quizId}/attempts) | `77` |
 
+### FlowUnitCustomRequest
+
+선택 단원 만들기 요청. fileIds(1~5개)와 modulePath 중 하나만 보낸다
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `fileIds` | integer(int64)[] · null 가능 | 선택 | 고른 파일 ID 1~5개 (같은 ID는 하나로 센다) | `[101,102,103]` |
+| `modulePath` | string · null 가능 | 선택 | 고른 모듈(폴더) 경로. 그 아래 파일을 선별·중요도 순으로 최대 5개 고른다. 파일 경로면 그 파일 하나 (길이 ~500자) | `backend/src/main/java/com/example/todo/service` |
+
+### FlowUnitCustomResponse
+
+선택 단원 만들기 접수
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `status` | string: PENDING · DONE · FAILED | 선택 | 생성 상태. 접수 직후는 PENDING | `PENDING` |
+| `unitId` | integer(int64) | 선택 | 만들 단원 ID (흐름 단원 상세 GET /api/analyses/{id}/flow-units/{unitId}) | `57` |
+
 ### FlowUnitDetailResponse
 
 흐름 단원 상세
@@ -7124,6 +7524,8 @@ API 하나 (개요 apis의 method·path 그대로)
 | `path` | string | 선택 | 요청 경로 | `/api/todos` |
 | `progress` | [FlowUnitProgress](#flowunitprogress) | 선택 | 내 진행 | - |
 | `selfExplanation` | [FlowUnitSelfExplanation](#flowunitselfexplanation) | 선택 | 내 말로 설명 | - |
+| `source` | string: ROUTE · CUSTOM | 선택 | 출처: ROUTE 코드가 고른 요청 경로 흐름, CUSTOM 내가 고른 코드 (FR-1d AC48) | - |
+| `status` | string: PENDING · DONE · FAILED | 선택 | 생성 상태 (FR-1d AC46). 선택 단원은 PENDING이면 2초마다 다시 부르고, FAILED면 단계·문항 없이 끝난 것이다 | - |
 | `steps` | [FlowUnitStep](#flowunitstep)[] | 선택 | 단계 (순서대로) | - |
 | `title` | string | 선택 | 흐름 이름 | `할 일 추가` |
 
@@ -7161,6 +7563,8 @@ API 하나 (개요 apis의 method·path 그대로)
 | `oneLine` | string · null 가능 | 선택 | 한 줄 설명 (실패하면 null) | - |
 | `path` | string | 선택 | 요청 경로 | `/api/auth/login` |
 | `progress` | [FlowUnitProgress](#flowunitprogress) | 선택 | 내 진행 | - |
+| `source` | string: ROUTE · CUSTOM | 선택 | 출처: ROUTE 코드가 고른 요청 경로 흐름, CUSTOM 내가 고른 코드로 만든 선택 단원 (FR-1d AC48). CUSTOM은 method가 CUSTOM이고 path가 고른 모듈 경로나 첫 파일 경로다 | - |
+| `status` | string: PENDING · DONE | 선택 | 생성 상태 (FR-1d AC46). 선택 단원만 PENDING(만드는 중)일 수 있고 목록은 FAILED를 빼고 준다 | - |
 | `stepCount` | integer(int32) | 선택 | 단계 수 | `5` |
 | `title` | string | 선택 | 흐름 이름 (실패하면 METHOD 경로) | `로그인` |
 
@@ -7253,7 +7657,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `explained` | integer(int32) | 선택 | 통과한 내 말로 설명이 있는 흐름 수 | `2` |
-| `total` | integer(int32) | 선택 | 흐름 수 | `5` |
+| `total` | integer(int32) | 선택 | 흐름 수 (다 만든 것만, 선택 단원 포함) | `5` |
 
 ### FlowWebLayer
 
@@ -7299,6 +7703,22 @@ API 하나 (개요 apis의 method·path 그대로)
 | `tokensUsed` | integer(int64) · null 가능 | 선택 | 쓴 토큰 (주인에게만) | `183420` |
 | `updatedAt` | string(date-time) · null 가능 | 선택 | - | `2026-12-17T10:04:40` |
 
+### GithubLoginRequest
+
+내 GitHub 아이디
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `githubLogin` | string · null 가능 | 선택 | GitHub 아이디 (영문·숫자·하이픈 1~39자). 비우면 지운다 | `minjun-dev` |
+
+### GithubLoginResponse
+
+저장한 내 GitHub 아이디
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `githubLogin` | string · null 가능 | 선택 | - | `minjun-dev` |
+
 ### GradePreviewResponse
 
 복습 평가 미리보기
@@ -7319,6 +7739,17 @@ API 하나 (개요 apis의 method·path 그대로)
 | `count` | integer(int32) | 필수 | 목록에 담은 이 폴더의 경로 수 | `120` |
 | `folder` | string | 필수 | 폴더 (앞 3단계, 루트 파일은 빈 문자열) | `backend/src/test` |
 | `paths` | string[] | 필수 | 경로 (읽는 순서) | `["backend/src/test/java/a/ATest.java"]` |
+
+### HeatmapCellResponse
+
+모듈 × 영역 히트맵 칸 (이름 없음)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `area` | string: FE · BE · NETWORK · CS · DB | 필수 | 영역 FE · BE · NETWORK(통신·네트워크) · CS · DB | `BE` |
+| `module` | string | 필수 | 모듈 (분석이 정한 폴더 묶음, 없으면 파일의 상위 폴더) | `backend/src/main/java/com/demo/auth` |
+| `total` | integer(int32) | 필수 | 전체 수 (푼 문항 + 끝난 흐름 설명) | `5` |
+| `understood` | integer(int32) | 필수 | 이해한 수 (맞힌 문항 + 통과한 흐름 설명) | `3` |
 
 ### HiddenConceptItem
 
@@ -7360,6 +7791,27 @@ API 하나 (개요 apis의 method·path 그대로)
 | `newStart` | integer(int32) | 필수 | 이번 버전 시작 줄 | `40` |
 | `oldStart` | integer(int32) | 필수 | 이전 버전 시작 줄 | `40` |
 
+### InterviewAnswerClaim
+
+답변 주장과 코드 대조 판정
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `evidence` | (복합 스키마) | 선택 | 근거 코드 위치. SUPPORTED가 아니면 null | - |
+| `reason` | string | 필수 | 판정 이유 (300자 이내) | `create()가 제목이 비면 예외를 던져요.` |
+| `text` | string | 필수 | 답변에서 뽑은 주장 | `TodoService가 저장 전에 제목을 검사합니다.` |
+| `verdict` | string: SUPPORTED · NOT_FOUND · CONTRADICTED | 필수 | SUPPORTED 근거 있음 · NOT_FOUND 코드에서 못 찾음 · CONTRADICTED 코드와 다름 | `SUPPORTED` |
+
+### InterviewAnswerDelivery
+
+음성 답의 전달력 (브라우저가 잰 값)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `fillers` | integer(int32) · null 가능 | 선택 | 군말 수 (음·어·그·약간·이제, 0~500) | `2` |
+| `longPauses` | integer(int32) · null 가능 | 선택 | 3초 이상 침묵 수 (0~100). 못 쟀으면 null | `1` |
+| `syllablesPerMinute` | integer(int32) · null 가능 | 선택 | 말 속도 (음절/분, 0~1000). 못 쟀으면 null | `310` |
+
 ### InterviewAnswerRequest
 
 면접 답
@@ -7367,9 +7819,11 @@ API 하나 (개요 apis의 method·path 그대로)
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `answer` | string | 필수 | 내 답. 앞뒤 공백을 뗀 뒤 10~2,000자 | `ArticleService가 @Transactional로 글 저장과 태그 연결을 한 번에 처리합니다.` |
+| `delivery` | (복합 스키마) | 선택 | 음성 답의 전달력 (AC61). source=VOICE일 때만 보낸다 | - |
 | `elapsedSeconds` | integer(int32) · null 가능 | 선택 | 답을 쓰는 데 걸린 초 (0~3600, 타이머를 켰을 때) | `95` |
 | `followUpNo` | integer(int32) · null 가능 | 선택 | 저장한 꼬리 질문(질문의 followUps)에 답할 때 그 번호 1~3 (AU-1 AC45). followUpOf와 함께 쓰지 않는다 | `1` |
 | `followUpOf` | integer(int64) · null 가능 | 선택 | 꼬리 질문에 답할 때 그 꼬리 질문을 낳은 내 답 ID (같은 질문의 DONE 답, 깊이 1) | `901` |
+| `source` | string: TEXT · VOICE · null 가능 | 선택 | 답을 쓴 방법 (FR-1e AC60). 음성 답은 받아쓴 글을 고쳐 보낸 것. 빠지면 TEXT | `VOICE` |
 
 ### InterviewAnswerResponse
 
@@ -7378,7 +7832,9 @@ API 하나 (개요 apis의 method·path 그대로)
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `answer` | string | 필수 | 내 답 (앞뒤 공백을 뗀 값) | `ArticleService가 @Transactional로 글 저장과 태그 연결을 한 번에 처리합니다.` |
+| `claims` | [InterviewAnswerClaim](#interviewanswerclaim)[] | 선택 | 주장별 코드 대조 (AC53~AC55, 0~5개). DONE이 아니거나 대조가 실패했으면 null | - |
 | `createdAt` | string(date-time) | 필수 | 답을 보낸 시각 | `2026-12-03T10:12:00+09:00` |
+| `delivery` | (복합 스키마) | 선택 | 음성 답의 전달력 (AC61). 글 답이면 null | - |
 | `elapsedSeconds` | integer(int32) · null 가능 | 선택 | 답을 쓰는 데 걸린 초. 타이머를 끄고 보냈으면 null | `95` |
 | `errorCode` | string: ANALYSIS_500 · LLM_502 · LLM_503 · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null | `LLM_503` |
 | `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `피드백 생성이 중단되었습니다. 다시 시도해 주세요.` |
@@ -7390,8 +7846,25 @@ API 하나 (개요 apis의 method·path 그대로)
 | `followUpQuestion` | string · null 가능 | 선택 | 꼬리 질문 답이면 그 꼬리 질문 글 | `중간에 실패하면 어떻게 되나요?` |
 | `id` | integer(int64) | 필수 | 답 ID | `901` |
 | `questionId` | integer(int64) | 필수 | 질문 ID | `301` |
+| `rubric` | (복합 스키마) | 선택 | 항목 점수 (AC56). DONE이 아니거나 대조가 실패했으면 null | - |
+| `source` | string: TEXT · VOICE | 필수 | 답을 쓴 방법 (FR-1e AC60). 옛 답은 TEXT | `VOICE` |
 | `status` | string: PENDING · DONE · FAILED | 필수 | 피드백 생성 상태 | `DONE` |
 | `version` | integer(int32) | 필수 | 버전: 그 질문의 내 답 중 만든 순 번호(1부터). 꼬리 답은 같은 원래 답의 꼬리 답끼리 센다 | `2` |
+
+### InterviewAnswerRubric
+
+답변 항목 점수 (0~5)와 100점 환산 합계
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `consistency` | string: SAME · PARTIAL · DIFFERENT · null 가능 | 선택 | 자소서 문장과 답이 같은 이야기인지 (FR-1f AC68): SAME 같은 이야기·PARTIAL 일부·DIFFERENT 다름. 자소서 질문의 답이 아니거나 판단하지 못했으면 null | `PARTIAL` |
+| `delivery` | integer(int32) · null 가능 | 선택 | 전달력 0~5. 글 답이면 null | `4` |
+| `evidence` | number(double) · null 가능 | 선택 | 근거 일치 0~5 (소수 첫째 자리). 뽑은 주장이 없으면 null | `3.8` |
+| `total` | integer(int32) | 필수 | 들어간 항목 합계를 100점으로 환산 (반올림). 40 미만이면 막힌 답 (AC64) | `60` |
+| `tradeoff` | integer(int32) | 필수 | 트레이드오프 0~5 | `2` |
+| `tradeoffTip` | string · null 가능 | 선택 | 트레이드오프 보탤 점 (200자 이내) | `컨트롤러에서 검사할 때와 비교해 보세요.` |
+| `why` | integer(int32) | 필수 | 왜 그렇게 했는지 0~5 | `3` |
+| `whyTip` | string · null 가능 | 선택 | 왜 보탤 점 (200자 이내) | `왜 서비스에서 검사했는지 한 문장 보태 보세요.` |
 
 ### InterviewArchivedSet
 
@@ -7446,6 +7919,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | `elementTips` | (복합 스키마) | 선택 | 빠진 요소마다 한 줄 보충 예시 (AU-1 AC44). 옛 피드백은 null | - |
 | `elements` | (복합 스키마) | 선택 | 답에 들어갈 3요소가 들어갔는지 (AU-1 AC44). 옛 피드백은 null | - |
 | `followUp` | string · null 가능 | 선택 | 꼬리 질문: 답에서 이어지는 질문 하나 (200자 이내). 없으면 null | `태그 연결이 실패하면 글 저장은 어떻게 되나요?` |
+| `followUpEvidence` | (복합 스키마) | 선택 | 꼬리 질문이 내 코드에서 나왔으면 그 근거 줄 (FR-1e AC57). 누르면 지도 방 그 줄. 아니면 null | - |
 | `grade` | string: GOOD · PARTIAL · WEAK | 필수 | 등급: GOOD 모든 포인트·개념 오류 없음, PARTIAL 일부, WEAK 짚은 포인트 없음 | `PARTIAL` |
 | `hint` | string · null 가능 | 선택 | 힌트: 핵심 포인트를 직접 말하지 않고 생각할 방향만 (150자 이내). 없으면 null | `글 저장과 태그 연결이 어떤 순서로 일어나는지 떠올려 보세요.` |
 | `missedPoints` | integer(int32)[] | 필수 | 빠진 핵심 포인트 번호 | - |
@@ -7490,6 +7964,8 @@ API 하나 (개요 apis의 method·path 그대로)
 | `answers` | [InterviewAnswerResponse](#interviewanswerresponse)[] | 필수 | 이 질문에 쓴 내 답과 AI 피드백 (최신순, I-1b) | - |
 | `category` | string: STRUCTURE · TECH_CHOICE · FLOW · LIMITATION · NOT_MINE | 필수 | 범주: 구조·기술 선택 이유·핵심 흐름·한계와 개선·내가 안 만든 부분(NOT_MINE, T-1b) | `STRUCTURE` |
 | `concepts` | [InterviewConceptRef](#interviewconceptref)[] | 필수 | 관련 개념 카드 (0~3개, 지금 숨김이 아닌 카드만) | - |
+| `coverLetterId` | integer(int64) · null 가능 | 선택 | 자소서에서 만든 질문이면 그 자소서 검증 ID (FR-1f AC67). 아니면 null | `31` |
+| `coverLetterSentenceNo` | integer(int32) · null 가능 | 선택 | 자소서 질문이 나온 문장 번호 (1부터, FR-1f AC69). 아니면 null | `2` |
 | `evidence` | [InterviewEvidence](#interviewevidence)[] | 필수 | 근거 코드 (1~3개) | - |
 | `flowUnitId` | integer(int64) · null 가능 | 선택 | 흐름 면접 질문이면 그 흐름 단원 ID (UX-8a AC18). 아니면 null | `42` |
 | `followUps` | [InterviewFollowUp](#interviewfollowup)[] | 필수 | 꼬리 질문 (AU-1 AC41, 0개 또는 2~3개, 왜 → 대안 → 검증 → 한계·원리 순) | - |
@@ -7551,7 +8027,7 @@ API 하나 (개요 apis의 method·path 그대로)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `kind` | string: ANALYSIS · INTERVIEW_FEEDBACK · FILE_EXPLANATION · SELF_EXPLANATION · RECOMMENDATION · COVER_LETTER · QA · FLOW | 필수 | 종류 | `ANALYSIS` |
+| `kind` | string: ANALYSIS · INTERVIEW_FEEDBACK · FILE_EXPLANATION · SELF_EXPLANATION · RECOMMENDATION · COVER_LETTER · QA · FLOW · SPEECH | 필수 | 종류 | `ANALYSIS` |
 | `limit` | integer(int32) | 필수 | 하루 한도 (시연 계정은 늘어난 값) | `5` |
 | `remaining` | integer(int64) | 필수 | 남은 횟수. max(0, limit − used) (범위 0~) | `2` |
 | `used` | integer(int64) | 필수 | 오늘 쓴 횟수 (실패한 요청 제외) | `3` |
@@ -7596,8 +8072,27 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `concepts` | [JobFocusConceptResponse](#jobfocusconceptresponse)[] | 필수 | 개념 (파일 경로 → 개념 이름 순, 파일 없는 개념은 뒤) | - |
 | `files` | [JobFocusFileResponse](#jobfocusfileresponse)[] | 필수 | 파일 (개념 수 내림차순 → 경로 순) | - |
+| `hasPosting` | boolean | 필수 | 보는 회원이 목표 공고 본문을 넣었는지 (FR-1f AC70). 비회원은 false | `true` |
 | `job` | (복합 스키마) | 선택 | 본 직무. job 파라미터도 희망 직무도 없으면 null | - |
+| `skills` | [JobFocusSkillResponse](#jobfocusskillresponse)[] | 필수 | 공고 요구 스킬 대조 (공고에 처음 나온 순서, FR-1f AC70). 공고가 없거나 찾은 키워드가 없으면 빈 배열 | - |
 | `units` | [JobFocusUnitResponse](#jobfocusunitresponse)[] | 필수 | 능력단위 (개념 수 내림차순 → 코드 순) | - |
+
+### JobFocusSkillResponse
+
+공고 요구 스킬 하나의 코드 근거·이해도·빈칸 추천
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `cards` | [Card](#card)[] | 필수 | 빈칸이면 볼 개념 카드 (빈칸이 아니면 빈 배열) | - |
+| `conceptId` | integer(int64) | 필수 | 대표 카드 ID | `35` |
+| `evidence` | [Evidence](#evidence)[] | 필수 | 이 분석 코드에서 그 개념이 쓰인 자리 (없으면 빈 배열) | - |
+| `explained` | boolean | 필수 | 근거 파일을 지나는 흐름 단원을 내 말로 설명해 통과했는지 | `false` |
+| `flowUnits` | [FlowUnit](#flowunit)[] | 필수 | 빈칸이면 배울 흐름 단원: 근거 파일을 지나고 아직 설명 통과하지 않은 단원, 번호순 최대 3개 (없으면 빈 배열) | - |
+| `gap` | boolean | 필수 | 빈칸인지 = 코드 근거가 없거나 아직 이해하지 못함 | `true` |
+| `keyword` | string | 필수 | 공고에서 찾은 말 | `Spring Boot` |
+| `learned` | boolean | 필수 | 그 카드가 학습함(퀴즈 정답·복습 완료)인지 | `false` |
+| `name` | string | 필수 | 대표 카드 이름 | `스프링 부트 자동 구성` |
+| `understood` | boolean | 필수 | 이해했는지 = explained 또는 learned | `false` |
 
 ### JobFocusUnitResponse
 
@@ -8113,6 +8608,21 @@ API 하나 (개요 apis의 method·path 그대로)
 | `name` | string · null 가능 | 선택 | AI가 붙인 이름 (아직 없으면 null) | `할 일 API` |
 | `summary` | string · null 가능 | 선택 | 한 줄 요약 | - |
 
+### ModuleAuthorshipResponse
+
+모듈 작성 × 이해
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `askUserIds` | integer(int64)[] | 필수 | 나를 뺀 만든 팀원 ID ("만든 사람에게 질문" 받는 사람 후보) | - |
+| `authorCount` | integer(int32) | 필수 | 만든 팀원 수 (짝지은 팀원 기준) | `1` |
+| `busFactorOne` | boolean | 필수 | 설명할 수 있는 사람이 한 명뿐 (발표 버스 팩터 1) | `true` |
+| `explainerCount` | integer(int32) · null 가능 | 선택 | 설명할 수 있는 팀원 수. 합계로 한 명의 값을 알아낼 수 있으면 null | `1` |
+| `gap` | boolean | 필수 | 격차 카드를 보일 모듈 (만든 사람만 앎·버스 팩터 1·아무도 설명 못 함) | `true` |
+| `module` | string | 필수 | - | `backend/src/main/java/com/demo/auth` |
+| `onlyAuthorsKnow` | boolean · null 가능 | 선택 | 설명할 수 있는 사람이 모두 만든 사람 (만든 사람만 아는 모듈). 만든 사람 이름과 함께 보면 합계만 공개한 팀원 한 명의 이해 여부가 드러나는 경우 null | `true` |
+| `suggestedFlowUnit` | (복합 스키마) | 선택 | 이 모듈을 지나는 내 흐름 단원 ("이 흐름 단원 배정") | - |
+
 ### ModuleUnderstandingResponse
 
 모듈별 팀 이해도
@@ -8213,6 +8723,17 @@ API 하나 (개요 apis의 method·path 그대로)
 | `explanation` | string · null 가능 | 선택 | 해설 (500자까지) (길이 0~500자) | `서명으로 검증하므로 저장하지 않는다.` |
 | `question` | string | 필수 | 질문 (5~300자) (길이 0~300자) | `JWT는 서버에 세션을 저장한다.` |
 | `type` | string: OX · MCQ | 필수 | 유형 (OX 선지 2, MCQ 선지 4) | `OX` |
+
+### MyRadarResponse
+
+개인 레이더 (본인만)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `axes` | [RadarAxisResponse](#radaraxisresponse)[] | 필수 | 영역 순서대로 축 5개 | - |
+| `jobRole` | string | 필수 | 요구선을 정한 목표 직무 BACKEND · FRONTEND · FULLSTACK · DATA · UNDECIDED | `BACKEND` |
+| `jobRoleLabel` | string | 필수 | 목표 직무 이름 | `백엔드` |
+| `participating` | boolean | 필수 | 내 기준 분석이 이 팀 프로젝트에 연결되어 있는지 | `true` |
 
 ### MyTeamResponse
 
@@ -8328,6 +8849,32 @@ NCS 능력단위 요약
 | `fileId` | integer(int64) · null 가능 | 선택 | 개념이 쓰인 파일 ID | `9012` |
 | `lineHint` | string · null 가능 | 선택 | 줄 범위 | `L12-L40` |
 | `name` | string | 필수 | 카드 이름 | `JWT` |
+
+### NewsConceptResponse
+
+뉴스에 연결된 개념 카드
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) · null 가능 | 선택 | 이 개념이 나온 내 최근 완료 분석 ID (그 분석 방에서 서랍 카드로 연다). 내 분석에 없으면 null | `12` |
+| `id` | integer(int64) | 필수 | 카드 ID | `12` |
+| `mine` | boolean | 필수 | 내 분석에 나온 개념인지 | `true` |
+| `name` | string | 필수 | 개념 이름 | `JWT 인증` |
+
+### NewsItemResponse
+
+개발 뉴스 한 건 (제목·원문 링크·발췌만, 본문 없음)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `concepts` | [NewsConceptResponse](#newsconceptresponse)[] | 필수 | 연결된 공개 개념 카드 (0~3개) | - |
+| `excerpt` | string · null 가능 | 선택 | 피드 요약 앞 200자. 없으면 null | - |
+| `id` | integer(int64) | 필수 | - | `31` |
+| `publishedAt` | string(date-time) · null 가능 | 선택 | 원문 발행 시각. 피드에 없으면 null | `2026-12-21T09:00:00+09:00` |
+| `related` | boolean | 필수 | 내 분석 개념과 겹치는 글인지 (겹치면 목록 위쪽) | `true` |
+| `source` | string | 필수 | 출처 이름 (Hacker News·기업 기술블로그) | `우아한형제들 기술블로그` |
+| `title` | string | 필수 | 제목 | `Spring Boot 4로 올린 이야기` |
+| `url` | string | 필수 | 원문 주소 (새 창으로 연다) | `https://techblog.woowahan.com/12345/` |
 
 ### Next
 
@@ -9207,6 +9754,19 @@ NCS 능력단위 요약
 | `stepOrder` | integer(int32) · null 가능 | 선택 | 틀리면 돌아갈 흐름 단계 순서 (UX-8a). 그 밖에는 null | `2` |
 | `type` | string: MCQ · OX · CODE_BLANK · PREDICT_NEXT | 필수 | 문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
 
+### RadarAxisResponse
+
+레이더 축 (영역)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `area` | string: FE · BE · NETWORK · CS · DB | 필수 | 영역 | `BE` |
+| `label` | string | 필수 | 영역 이름 | `백엔드` |
+| `mine` | integer(int32) · null 가능 | 선택 | 내 이해 비율 0~100. 이 영역에 푼 문항·설명이 없으면 null | `60` |
+| `required` | integer(int32) | 필수 | 내 목표 직무의 요구선 0~100 | `80` |
+| `total` | integer(int32) | 필수 | 내 전체 수 | `5` |
+| `understood` | integer(int32) | 필수 | 내 이해한 수 | `3` |
+
 ### Read
 
 읽기: 지도 투어와 읽는 순서 파일
@@ -9496,6 +10056,23 @@ NCS 능력단위 요약
 | `quizQuestionCount` | integer(int32) | 필수 | 퀴즈 문항 수 (퀴즈가 없으면 0) | `5` |
 | `title` | string | 필수 | 분석 제목 | `spring-boot-starter (MyBatis 샘플)` |
 
+### SaveAuthorsRequest
+
+만든 사람 저장 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `files` | [SaveFileAuthorsRequest](#savefileauthorsrequest)[] | 필수 | 파일 1~30개 | - |
+
+### SaveFileAuthorsRequest
+
+파일 하나의 만든 사람
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `path` | string | 필수 | - | `backend/src/main/java/com/demo/auth/AuthController.java` |
+| `userIds` | integer(int64)[] | 필수 | 만든 팀원 ID (0~10명). 비우면 이 파일의 지정을 지운다 | - |
+
 ### SelfExplanationAcceptedResponse
 
 설명 피드백 접수
@@ -9560,6 +10137,23 @@ NCS 능력단위 요약
 | `no` | integer(int32) | 선택 | 문장 번호 (1부터) | `1` |
 | `text` | string · null 가능 | 선택 | 나눈 문장 원문 (원문을 저장했을 때만) | - |
 | `warning` | (복합 스키마) | 선택 | 과장 경고 (L3) | - |
+
+### ShareDetailRequest
+
+자세히 공유 설정
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `enabled` | boolean | 필수 | true면 팀원별 비교에 내 값이 보인다 (공개 수준 DETAIL). false면 합계만(SUMMARY, 숨김이면 그대로) | `true` |
+
+### ShareDetailResponse
+
+자세히 공유 설정 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `enabled` | boolean | 필수 | - | `true` |
+| `shareLevel` | string: DETAIL · SUMMARY · HIDDEN | 필수 | 바뀐 팀 공개 수준 DETAIL · SUMMARY · HIDDEN | `DETAIL` |
 
 ### ShareLevelRequest
 
@@ -9750,6 +10344,16 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `summary` | string · null 가능 | 선택 | 파일 설명 요약 (F-06 summary, WP-5 AC4). 설명이 없으면 null | `할 일 목록·생성·삭제 API를 받습니다. 검증은 @Valid로 합니다.` |
 | `tags` | string[] | 필수 | 층 태그 자리 (WP-5 AC4, 학습설계 10.1절). 지금은 언제나 빈 배열 | `[]` |
 
+### SuggestedFlowUnitResponse
+
+추천 흐름 단원
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) | 필수 | - | `41` |
+| `flowUnitId` | integer(int64) | 필수 | - | `5` |
+| `title` | string | 필수 | - | `로그인` |
+
 ### Summary
 
 개수 요약 (파일 수는 인덱스 전체 기준, 설명 수는 선별 파일 기준)
@@ -9825,6 +10429,27 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `openContent` | boolean | 필수 | 팀원이 설명·개념·선별 파일도 읽는지 (WP-10 K5) | `false` |
 | `sharedAt` | string(date-time) | 필수 | 공유 시각 | `2026-11-25T14:20:00+09:00` |
 
+### TeamAuthorsMeResponse
+
+나의 참여·GitHub 아이디
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `githubLogin` | string · null 가능 | 선택 | - | `minjun-dev` |
+| `participating` | boolean | 필수 | - | `true` |
+
+### TeamAuthorsResponse
+
+작성 × 이해 지도
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `canSync` | boolean | 필수 | GitHub에서 만든 사람을 불러올 수 있는 저장소인지 (아니면 직접 지정만) | `true` |
+| `files` | [FileAuthorsResponse](#fileauthorsresponse)[] | 필수 | 핵심 파일(팀원 기준 분석의 흐름 단계 파일, 최대 30개)과 만든 사람 | - |
+| `me` | [TeamAuthorsMeResponse](#teamauthorsmeresponse) | 필수 | - | - |
+| `modules` | [ModuleAuthorshipResponse](#moduleauthorshipresponse)[] | 필수 | 모듈별 작성 × 이해, 격차 먼저 | - |
+| `syncedAt` | string(date-time) · null 가능 | 선택 | 마지막으로 GitHub에서 불러온 시각 | - |
+
 ### TeamChallengeMemberResponse
 
 팀 목표의 멤버별 진행
@@ -9886,6 +10511,17 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `myShareLevel` | string: DETAIL · SUMMARY · HIDDEN | 필수 | 내 팀 공개 수준 (WP-1 T1). 기본 SUMMARY | `SUMMARY` |
 | `name` | string | 필수 | 팀 이름 | `스프링 스터디` |
 | `nextOwnerId` | integer(int64) · null 가능 | 선택 | 내가 떠나면 팀장이 될 회원 ID (WP-3 AC15). 혼자이거나 팀원에게는 null | `7` |
+
+### TeamHeatmapResponse
+
+팀 프로젝트 모듈 × 영역 히트맵
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `areas` | string: FE · BE · NETWORK · CS · DB[] | 필수 | 영역 순서 (열) | - |
+| `cells` | [HeatmapCellResponse](#heatmapcellresponse)[] | 필수 | 칸 목록 (모듈 이름순 → 영역 순서). total이 0인 칸은 넣지 않는다 | - |
+| `contributorCount` | integer(int32) | 필수 | 합계에 든 팀원 수 (공개 수준 HIDDEN 제외) | `3` |
+| `hidden` | boolean | 필수 | 합계로 합계만 공개한 팀원 한 명의 값을 알아낼 수 있어 칸을 비웠는지 (#454와 같은 규칙) | `false` |
 
 ### TeamJobResponse
 
@@ -10178,6 +10814,15 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `today` | string(date) | 필수 | 오늘 (KST) | `2026-12-07` |
 | `total` | integer(int32) | 필수 | 항목 수 | `5` |
 
+### TranscriptionResponse
+
+받아쓰기 결과 (FR-1e)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `durationSeconds` | number(double) · null 가능 | 선택 | 녹음 길이(초). 공급자 값 우선, 없으면 브라우저가 잰 값 | `42.5` |
+| `text` | string | 선택 | 받아쓴 글 | `TodoController가 요청을 받아 TodoService에 넘깁니다.` |
+
 ### TransferOwnerRequest
 
 팀장 넘기기 요청
@@ -10294,6 +10939,26 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `isPublic` | boolean | 필수 | 공개 여부 | `true` |
+
+### UserOnboardingRequest
+
+가입 직후 3질문·말풍선 기록 바꾸기 (FR-1b AC26). 보낸 필드만 바꾼다
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `coachSeen` | string[] · null 가능 | 선택 | 새로 본 말풍선 key. 이미 본 것에 더한다 (겹치면 하나로, 다른 탭·PC가 남긴 것은 그대로). 영문 소문자·숫자·`-`·`.` 40자 이하, 더한 뒤 100개 이하. 빈 배열이면 모두 지운다 (AC23) (항목 0~100개) | - |
+| `hasProject` | boolean · null 가능 | 선택 | 3질문 ② 내 프로젝트가 있나 | - |
+| `welcomeDone` | boolean · null 가능 | 선택 | true면 3질문을 마친(또는 건너뛴) 것으로 남긴다. 처음 시각을 지키므로 다시 보내도 그대로다. false나 null이면 바꾸지 않는다 (마친 기록은 지우지 않는다) | - |
+
+### UserOnboardingResponse
+
+가입 직후 3질문·말풍선 도움말 기록 (FR-1b AC26). 아무것도 안 했으면 모두 비어 있다
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `coachSeen` | string[] | 선택 | 본 말풍선 key (AC21·AC22). 빈 배열이면 처음부터 다시 (AC23) | `["analyze-start","map"]` |
+| `hasProject` | boolean · null 가능 | 선택 | 3질문 ② 내 프로젝트가 있나. 답하지 않았으면 null | - |
+| `welcomeDoneAt` | string(date-time) · null 가능 | 선택 | 3질문을 마치거나 건너뛴 처음 시각. 있으면 다시 묻지 않는다 (AC19) | `2026-12-22T09:30:00` |
 
 ### UserProfileResponse
 

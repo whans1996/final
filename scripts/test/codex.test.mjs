@@ -149,6 +149,10 @@ test('Stop hook 동작: 판정별 차단·안내, 같은 (PR, head, 판정)은 �
   assert.equal(a('RUNNING head abc1234 리뷰 in_progress (재리뷰 1회)', { waiting: true }).action, 'none');
   assert.equal(a('FINDINGS head abc1234 (재리뷰 4회)').kind, 'fix');
   assert.equal(a('FINDINGS head abc1234 (재리뷰 5회)').kind, 'limit');
+  // 이슈를 닫는 PR은 상한 없이 COMPLETE까지 고친다 (결정로그 12-22)
+  assert.equal(a('FINDINGS head abc1234 (재리뷰 5회)', { branch: 'feature/issue-248-guard' }).kind, 'fix');
+  assert.equal(a('FINDINGS head abc1234 (재리뷰 9회)', { branch: 'feature/issue-248-guard' }).action, 'block');
+  assert.equal(a('FINDINGS head abc1234 (재리뷰 5회)', { branch: 'feature/F-20-issue-list' }).kind, 'limit');
   assert.equal(a('ERROR Codex 계정 미연결 (@JoonseobKim, t): u (재리뷰 0회)').kind, 'setup');
   assert.equal(a('ERROR gh pr view: not found').kind, 'error');
   assert.equal(a('COMPLETE head abc1234 지적 없음 (재리뷰 2회)').action, 'none');

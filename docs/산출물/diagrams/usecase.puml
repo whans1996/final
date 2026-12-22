@@ -9,7 +9,7 @@ skinparam actorStyle awesome
 actor "비회원" as Guest
 actor "회원" as Member
 actor "관리자" as Admin
-actor "LLM\n(Gemini / Ollama)" as LLM <<system>>
+actor "LLM\n(OpenAI / GMS / Ollama)" as LLM <<system>>
 actor "GitHub·GitLab\n(공개 저장소)" as Repo <<system>>
 
 Member -|> Guest

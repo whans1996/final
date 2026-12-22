@@ -2,7 +2,7 @@
 
 > Java 21, Spring Boot 4.1, Spring Security + JWT(jjwt), MyBatis, MySQL 8, Flyway, springdoc, Jackson 3, Gradle 9.9(wrapper), Spotless(google-java-format AOSP 1.28.0).
 > 공통 API 규칙(응답 형식, 에러 코드, 네이밍)은 `../docs/conventions.md`를 따른다.
-> F-00에서는 Boot 3.5로 시작했고, 11-18 환경 최신화 결정으로 Boot 4.1·Java 21로 올렸다 (PR #12, `docs/결정로그.md` 11-18). AI가 Boot 3 시절 코드(`spring-boot-starter-web`, `com.fasterxml.jackson.databind`, `@MockBean` 등)를 제안하면 Boot 4 방식으로 바꿔 쓴다.
+> Boot 4 방식으로 쓴다. Boot 3 시절 코드(`spring-boot-starter-web`, `com.fasterxml.jackson.databind`, `@MockBean` 등)는 이 프로젝트에서 쓰지 않는다.
 
 ## 패키지 구조
 
@@ -23,6 +23,12 @@ com.vibenote
 ├─ post            게시글(게시판 3종), 댓글 (F-17, F-18)
 ├─ challenge       학습 챌린지 관리, 참여·달성도 집계 (F-24, F-25)
 ├─ team            팀·초대 코드, 팀 분석 공유·이해도, 팀 챌린지 (F-20a~c, T-1 팀 프로젝트. 11-26 합의로 B → A 영역)
+├─ interview       면접 준비
+├─ coverletter     자소서 검증 (WP-9)
+├─ job             직무 지도, 분석별 직무 초점
+├─ news            개발 뉴스와 개념 카드 연결 (FR-1f)
+├─ notification    헤더 알림 (NT-1)
+├─ showcase        공개 분석 목록
 ├─ llm             LlmClient와 구현체(Mock, GMS·OpenAI, Ollama, Gemini), 단계 출력 스키마, 프롬프트 로더, 사용량 로그
 └─ common          예외, GlobalExceptionHandler, 페이지, JsonTypeHandler, 보안 설정, 유틸
 ```
@@ -70,7 +76,7 @@ com.vibenote
   - `name` 기준 upsert라 파일을 고치면 관리자가 화면에서 수정한 시드 카드 내용이 덮어써진다 (`status`는 검수 전 `DRAFT`일 때만 파일 값으로 바꿔 관리자가 숨긴 카드는 숨김 그대로, F-13 AC12). **카드 이름을 바꾸지 않는다** (새 카드가 생긴다). 공개 후 카드를 빼려면 DELETE 말고 `status='HIDDEN'`으로 둔다 (리뷰·찜 등이 CASCADE로 지워진다).
   - **이 파일은 생성본이다 (K-3a). 직접 고치지 않는다.** 원본은 카드별 Markdown `data/seed/concepts/<category>/<slug>.md`이고 `node scripts/seed-build.mjs`로 다시 만든다. 작은따옴표·백슬래시는 생성기가 이스케이프한다. CI가 `seed-build.mjs --check`로 원본과 같은지 확인한다.
   - 카드 검수: `node scripts/seed-check.mjs [--be] [--card <slug>]` (①형식 + ②예제 실행, 보고서 `.harness/seed-check/report.md`). java·sql·xml·yaml 예제는 `SeedExampleTest`가 javac·Testcontainers MySQL·XML·SnakeYAML로 검사하고 오류가 있으면 실패한다. 이 검사(`@Tag("seed-example")`, 평소 약 2분 30초)는 기본 `test`에서 빠져 `./gradlew seedExampleTest`·`node scripts/verify.mjs seed`로 돈다: pre-push는 카드·검사기·`build.gradle`이 바뀐 push에서만, CI는 항상 (12-01).
-  - ③출처 대조(K-3b): `LLM_PROVIDER=gms ./gradlew seedSource`(수동, GMS 크레딧, 사람 요청 시 `prompt-evaluator`)가 reference 공식 문서 단락으로 카드 문장마다 근거를 판정해 `data/seed/source-check.json`(커밋)에 남긴다. 바뀐 카드만 다시 판정하고, `-Pjudge=none`은 LLM 없이 열림만 본다. K-3d만 `-Pjudge=gemini -Pcards=…`(Gemini 결제 키, 전체 실행 막힘, 결정로그 12-03)로 판정하고 (러너는 저장된 판정 모델이 실행 모델과 다르면 다시 판정하므로, **K-3d 뒤 GMS 전체 실행은 Gemini로 판정한 110장을 모두 다시 판정한다** → GMS도 `-Pcards`로 바뀐 카드만 넘긴다), reference가 403이면 사람이 저장한 `.harness/seed-source/saved/<host>/<경로>`를 읽는다(#280). `seed-check.mjs`가 그 결과로 판정 없음·낡음·플래그를 **경고로만** 보고한다(CI 실패 아님). 코드는 `src/test/java/com/vibenote/seedsource/`.
+  - ③출처 대조(K-3b): `LLM_PROVIDER=gms ./gradlew seedSource`(수동, GMS 크레딧, 사람 요청 시 `prompt-evaluator`)가 reference 공식 문서 단락으로 카드 문장마다 근거를 판정해 `data/seed/source-check.json`(커밋)에 남긴다. 바뀐 카드만 다시 판정하고, `-Pjudge=none`은 LLM 없이 열림만 본다. K-3d부터 쓴 `-Pjudge=gemini -Pcards=…`(Gemini 결제 키, 전체 실행 막힘, 결정로그 12-03)가 GMS 키를 못 쓰는 지금의 판정 방법이고(OpenAI 판정은 #615) (러너는 저장된 판정 모델이 실행 모델과 다르면 다시 판정하므로, **K-3d 뒤 GMS 전체 실행은 Gemini로 판정한 110장을 모두 다시 판정한다** → GMS도 `-Pcards`로 바뀐 카드만 넘긴다), reference가 403이면 사람이 저장한 `.harness/seed-source/saved/<host>/<경로>`를 읽는다(#280). `seed-check.mjs`가 그 결과로 판정 없음·낡음·플래그를 **경고로만** 보고한다(CI 실패 아님). 코드는 `src/test/java/com/vibenote/seedsource/`.
   - 출처(`reference_url`)는 `data/datasets.json` DS-01 도메인만 쓴다. 형식 검사와 `SeedConceptsTest`가 검사한다.
 - Flyway 플레이스홀더 치환은 꺼 두었다 (`spring.flyway.placeholder-replacement: false`). 시드 본문의 `${}` 예제가 그대로 들어가야 하기 때문이다. 마이그레이션에서 플레이스홀더를 쓰지 않는다.
 - 두 사람이 병렬로 마이그레이션을 만들므로 새 V 파일을 만들기 전에 `git merge origin/develop` 후 `node scripts/next-migration.mjs`로 번호를 확인한다 (develop과 원격 feature 브랜치까지 본다). 그래도 상대가 같은 번호를 먼저 머지하면 CI `check-migrations`가 실패한다. 그때는 develop을 합친 뒤 develop에 없는 내 파일만 `git mv`로 다음 번호로 바꾼다 (내용은 그대로). 로컬 DB에 옛 번호로 적용된 기록이 남았으면 `flyway_schema_history`의 그 행을 지우거나 로컬 DB를 다시 만든다.
@@ -94,10 +100,10 @@ com.vibenote
 
 ## LLM
 
-- 모든 호출은 `llm.LlmClient` 인터페이스로 한다. 구현체는 `MockLlmClient`, `GmsLlmClient`(SSAFY GMS, OpenAI 호환), `OllamaLlmClient`, `GeminiLlmClient`이다.
+- 모든 호출은 `llm.LlmClient` 인터페이스로 한다. 구현체는 `MockLlmClient`, OpenAI·GMS가 함께 쓰는 `SpringAiGmsLlmClient`(기본)와 `GmsLlmClient`(`llm.openai.client`·`llm.gms.client`가 `rest`일 때), `OllamaLlmClient`, `GeminiLlmClient`이다.
 - `llm.provider=mock|gms|ollama|gemini|openai`. **기본값과 테스트는 `mock`**이다. (O-1c, 12-14) GMS 추가 발급 불가라 실호출·배포는 `openai`: 같은 모델을 OpenAI API로 직접 부르고(`llm.openai.*`, 같은 OpenAI 호환 클라이언트에 주소·키만 다름), 실패하면 GMS(키 있을 때) → Ollama. 사용량 기록 공급자는 `openai`이고 하루 상한도 센다. `gms`는 GMS가 실패(4xx·5xx·타임아웃·거부·잘림)하면 재시도 없이 Ollama(간이 모드)로 폴백하고, 분석 상세의 `liteMode`가 이를 알린다 (F-27). `gemini`는 평가 비교용으로 폴백하지 않는다.
-- 출력 형식: `src/main/resources/llm-schemas/<stage>.json`(OpenAI strict 규칙)을 GMS `response_format.json_schema`·Ollama `format`으로 보낸다. 선택 필드는 null로 오므로 파서는 null과 생략을 같게 다룬다. 프롬프트의 "출력 형식"을 바꾸면 스키마도 함께 바꾼다 (`LlmSchemasTest`). 단계별 GMS 모델은 `llm.gms.stage-models`. `format`에 스키마 객체를 넘기므로 **Ollama 0.5 이상**(구조화 출력)이 필요하다 (그 전 버전은 400으로 거절해 폴백까지 `LLM_503`이 된다).
-- 프롬프트: `src/main/resources/prompts/<stage>/<level>.md` (stage = overview, file, flow, concept, quiz, recommend / level = beginner, junior, senior). 수준별 템플릿(overview·file·flow·quiz·pitch, WP-6부터 concept·interview·interview_feedback·recommend·flow_level도)은 "독자" 절을 `{{levelGuide}}`로 두고 `PromptTemplates`가 수준 기준표 `prompts/_levels/<level>.md`(단일 출처, F-27b)로 채운다. 수준별 독자 기준은 기준표에서 고치고, 템플릿에는 그 단계에만 해당하는 지시만 둔다. 퀴즈 정답 유일 2차 점검(`quiz_check`)은 수준 없는 `prompts/quiz_check/common.md`(`PromptTemplates.render(stage, values)`)를 쓰고, Mock은 프롬프트의 문항 번호마다 fixture 판정(UNIQUE)을 채운다
+- 출력 형식: `src/main/resources/llm-schemas/<stage>.json`(OpenAI strict 규칙)을 OpenAI·GMS `response_format.json_schema`·Ollama `format`으로 보낸다. 선택 필드는 null로 오므로 파서는 null과 생략을 같게 다룬다. 프롬프트의 "출력 형식"을 바꾸면 스키마도 함께 바꾼다 (`LlmSchemasTest`). 단계별 모델은 `llm.openai.stage-models`(`module`·`route`·`concept_expand`·`flow_unit`은 `gpt-4.1`)와 `llm.gms.stage-models`. `format`에 스키마 객체를 넘기므로 **Ollama 0.5 이상**(구조화 출력)이 필요하다 (그 전 버전은 400으로 거절해 폴백까지 `LLM_503`이 된다).
+- 프롬프트: `src/main/resources/prompts/<stage>/<level>.md` (stage = `prompts/` 아래 폴더 이름, `_levels` 제외 / level = beginner, junior, senior). 수준별 템플릿(overview·file·flow·quiz·pitch, WP-6부터 concept·interview·interview_feedback·recommend·flow_level도)은 "독자" 절을 `{{levelGuide}}`로 두고 `PromptTemplates`가 수준 기준표 `prompts/_levels/<level>.md`(단일 출처, F-27b)로 채운다. 수준별 독자 기준은 기준표에서 고치고, 템플릿에는 그 단계에만 해당하는 지시만 둔다. 퀴즈 정답 유일 2차 점검(`quiz_check`)은 수준 없는 `prompts/quiz_check/common.md`(`PromptTemplates.render(stage, values)`)를 쓰고, Mock은 프롬프트의 문항 번호마다 fixture 판정(UNIQUE)을 채운다
 - Mock 응답: `src/main/resources/llm-fixtures/<stage>/<level>.json`이 있으면 그것을, 없으면 `<stage>.json`을 쓴다 (F-27b: overview·file·flow·quiz와 WP-6 flow_level은 수준별 3개, 나머지는 공통. flow_level은 Mock이 프롬프트의 단계 번호마다 단계를 채운다). 결정적이어야 하므로 랜덤을 쓰지 않는다. 테스트 classpath의 `src/test/resources/llm-fixtures/`가 같은 경로의 main fixture를 가린다 (테스트 전용 overview는 `overview/<level>.json` 3개)
 - LLM 출력은 **JSON으로 받고 파싱 실패를 항상 처리**한다 (재시도 1회 → 실패 시 단계 FAILED).
 - 모든 호출은 `llm_usage_logs`에 기록한다.

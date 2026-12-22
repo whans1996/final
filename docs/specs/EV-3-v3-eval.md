@@ -68,7 +68,7 @@ EV-2(v2, 12-02)는 D 기준표·쌍 비교가 좋아졌지만 **D 수준 구분�
 | AC | 확인 위치 | 종류 |
 |---|---|---|
 | AC1 | NOW 파일 잔여 숫자 | 사람 확인 |
-| AC2·AC7 | `promptGrade` 예상 호출 출력, 뺀 수 검사 스크립트(prompt-evaluator EV-1r 4단계) | 실행 |
+| AC2·AC7 | `promptGrade` 예상 호출 출력, 뺀 수 검사 스크립트(prompt-evaluator "eval 실행 전 확인"의 뺀 수 검사) | 실행 |
 | AC3·AC8 | `summary.md` 혼동·단계별 절, 기준선 대비 표 | 리뷰 (`reviewer`) |
 | AC4·AC5 | `PromptTemplatesTest`, `node scripts/verify.mjs be`, dev 실행 보고서 | 단위·실행 |
 | AC6 | 저장소 고르기 표(PR 본문) | 리뷰 |
