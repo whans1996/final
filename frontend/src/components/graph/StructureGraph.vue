@@ -27,6 +27,8 @@ const props = defineProps({
   // enter(노드 data), - 면 up을 낸다(zoomable). 랜딩 샘플은 둘 다 끈다
   keepIsolated: { type: Boolean, default: false },
   zoomable: { type: Boolean, default: false },
+  // 샘플 체험(UX-16): 고른 파일이 없으면 옆 패널(안내 한 줄뿐인 빈 상자)을 두지 않고 그래프 높이를 낮춘다
+  compact: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['open-file', 'enter', 'up'])
@@ -537,7 +539,8 @@ const controlClass =
     <div class="flex flex-col gap-3 lg:flex-row">
       <!-- UC-4 M11: 640px 미만은 화면 높이의 60%(최소 320px), 그 이상은 560px -->
       <div
-        class="structure-graph-box relative h-[60vh] min-h-80 min-w-0 overflow-hidden rounded-md border border-border bg-bg sm:h-[560px] lg:flex-1"
+        class="structure-graph-box relative h-[60vh] min-h-80 min-w-0 overflow-hidden rounded-md border border-border bg-bg lg:flex-1"
+        :class="compact ? 'sm:h-[420px]' : 'sm:h-[560px]'"
         role="group"
         :aria-label="groupLabel"
         data-role="graph-box"
@@ -657,6 +660,7 @@ const controlClass =
       </div>
 
       <StructureNodePanel
+        v-if="!compact || selectedNode"
         class="lg:w-72 lg:shrink-0"
         :class="selectedNode && !wide && zoomable ? sheetClass : ''"
         :node="selectedNode"

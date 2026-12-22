@@ -66,18 +66,12 @@ describe('SampleListView', () => {
     expect(wrapper.find('[data-action="sample-cta"]').attributes('href')).toBe('/signup')
   })
 
-  it('AC16 샘플이 없으면 "준비된 샘플이 없어요"', async () => {
+  it('UX-16 AC12 샘플이 없으면 빈 구역을 두지 않고 가입 버튼만 남긴다', async () => {
     samplesApi.fetchSamples.mockResolvedValue([])
     const { wrapper } = await mountList()
-    expect(wrapper.find('[data-empty]').text()).toBe('준비된 샘플이 없어요')
-  })
-
-  it('UX-1 UX-16 샘플이 없으면 위의 예시 분석 절(#sample)로 가는 버튼을 보인다', async () => {
-    samplesApi.fetchSamples.mockResolvedValue([])
-    const { wrapper } = await mountList()
-    expect(wrapper.find('[data-action="landing-sample"]').attributes('href')).toBe(
-      '/samples#sample',
-    )
+    expect(wrapper.find('[data-role="sample-list"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('미리 분석한 프로젝트')
+    expect(wrapper.find('[data-action="sample-cta"]').exists()).toBe(true)
   })
 
   it('UX-16 샘플 투어와 샘플 분석 결과 절이 목록 위에 있고, ?motion=off면 펴짐 값이 1이다', async () => {

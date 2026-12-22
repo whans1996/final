@@ -15,6 +15,8 @@ const props = defineProps({
   // WP-5 AC17 코드 지도 확대 단계 (StructureGraph 그대로 넘김, enter·up 이벤트도 그대로 올린다)
   keepIsolated: { type: Boolean, default: false },
   zoomable: { type: Boolean, default: false },
+  // StructureGraph 그대로 넘김 (샘플 체험의 좁은 모양)
+  compact: { type: Boolean, default: false },
   // 테스트에서 청크 불러오기를 바꿔 끼운다
   loader: { type: Function, default: () => import('@/components/graph/StructureGraph.vue') },
 })
@@ -74,6 +76,7 @@ async function retry() {
       :overlay="overlay"
       :keep-isolated="keepIsolated"
       :zoomable="zoomable"
+      :compact="compact"
       @open-file="emit('open-file', $event)"
       @enter="emit('enter', $event)"
       @up="emit('up')"

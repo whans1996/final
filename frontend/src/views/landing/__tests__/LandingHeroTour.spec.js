@@ -273,12 +273,13 @@ describe('LandingHeroTour 수준 탭·개념 요약 (NU-1d AC-D2)', () => {
     expect(region.get('[data-role="tour-file"]').text()).toContain('□ AI 해석')
   })
 
-  it('NU1d AC-D2 개념 요약은 지금 단계 개념의 이름·요약과 근거 위치(■ 코드로 확인), 개념 카드 링크다', () => {
+  it('NU1d AC-D2 UX-16 개념 상자는 지금 단계 개념의 이름과 근거 위치(■ 코드로 확인), 개념 카드 링크다', () => {
     const w = mountTour()
 
     const concept = w.get('[data-role="tour-concept"]')
     expect(concept.text()).toContain(concepts[0].concept.name)
-    expect(concept.text()).toContain(concepts[0].concept.summary)
+    // UX-16 AC14: 요약은 상자에 다시 쓰지 않는다 (코드 아래 설명 줄이 같은 일을 한다)
+    expect(concept.text()).not.toContain(concepts[0].concept.summary)
     expect(concept.text()).toContain('■ 코드로 확인')
     expect(concept.text()).toContain(concepts[0].lineHint)
     expect(concept.get('a').attributes('href')).toBe(

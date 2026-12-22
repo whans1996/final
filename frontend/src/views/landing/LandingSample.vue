@@ -17,7 +17,6 @@ import { layerLabel } from '@/utils/layers'
 import defaultSample from './sample.json'
 import LandingQuiz from './LandingQuiz.vue'
 import { parseLineHint } from './lineHint'
-import InlineMarkdown from '@/components/concept/InlineMarkdown'
 
 const props = defineProps({
   // 테스트에서 바꿔 끼운다 (기본은 sample.json)
@@ -83,6 +82,9 @@ function openFile(id, { reveal = true, always = false, focus = false } = {}) {
 const conceptLink = (name) => `/concepts?keyword=${encodeURIComponent(name)}`
 const generatedBy = computed(() => props.sample.source.generatedBy)
 
+// 긴 설명은 문장마다 줄을 나눠 빽빽하지 않게 보인다 (UX-16 AC14)
+const sentences = (text) => String(text ?? '').split(/(?<=\.)\s+/)
+
 const sectionTitle = 'm-0 text-lg'
 </script>
 
@@ -109,14 +111,14 @@ const sectionTitle = 'm-0 text-lg'
                 "
                 :data-file-id="f.id"
                 :aria-pressed="f.id === file.id ? 'true' : 'false'"
-                :title="f.path"
+                :title="`${f.path}\n${levelFiles.get(f.id)?.role ?? ''}`"
                 @click="openFile(f.id, { reveal: false })"
               >
                 <span class="font-mono text-sm font-semibold break-all sm:shrink-0">{{
                   fileName(f.path)
                 }}</span>
                 <BaseBadge class="shrink-0">{{ layerLabel(f.layer) }}</BaseBadge>
-                <span class="min-w-0 text-sm text-text-muted sm:truncate">
+                <span class="sr-only">
                   {{ levelFiles.get(f.id)?.role }}
                 </span>
               </button>
@@ -133,15 +135,17 @@ const sectionTitle = 'm-0 text-lg'
           />
           <details class="text-sm">
             <summary class="cursor-pointer font-semibold">이 파일 설명 보기</summary>
-            <p class="m-0 mt-2 leading-relaxed" data-role="file-summary">
-              {{ levelFiles.get(file.id)?.summary }}
+            <p class="m-0 mt-3 flex flex-col gap-3 leading-relaxed" data-role="file-summary">
+              <span v-for="line in sentences(levelFiles.get(file.id)?.summary)" :key="line">{{
+                `${line} `
+              }}</span>
             </p>
           </details>
         </section>
 
         <section class="flex flex-col gap-3" aria-labelledby="landing-order-title">
           <h3 id="landing-order-title" :class="sectionTitle">이 순서로 읽어 보세요</h3>
-          <ol class="m-0 flex list-none flex-col gap-2 p-0" data-role="reading-order">
+          <ol class="m-0 flex list-none flex-col gap-3 p-0" data-role="reading-order">
             <li
               v-for="(step, index) in overview.readingOrder"
               :key="step.fileId"
@@ -158,19 +162,17 @@ const sectionTitle = 'm-0 text-lg'
                   type="button"
                   class="self-start rounded-sm text-left font-mono font-semibold break-all text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
                   :data-file-id="step.fileId"
-                  :title="step.path"
+                  :title="`${step.path}\n${step.reason}`"
                   @click="openFile(step.fileId)"
                 >
                   <span aria-hidden="true">{{ fileName(step.path) }}</span>
                   <span class="sr-only">{{ step.path }}</span>
                 </button>
-                <span v-else class="font-mono break-all" :title="step.path">
+                <span v-else class="font-mono break-all" :title="`${step.path}\n${step.reason}`">
                   <span aria-hidden="true">{{ fileName(step.path) }}</span>
                   <span class="sr-only">{{ step.path }}</span>
                 </span>
-                <span class="line-clamp-1 text-text-muted" :title="step.reason">{{
-                  step.reason
-                }}</span>
+                <span class="sr-only">{{ step.reason }}</span>
               </span>
             </li>
           </ol>
@@ -185,7 +187,11 @@ const sectionTitle = 'm-0 text-lg'
             <BaseTabs v-model="level" :items="levelTabs" label="설명 수준">
               <template v-for="tab in levelTabs" :key="tab.value" #[tab.value]>
                 <div class="flex flex-col gap-3" data-role="overview">
-                  <p class="m-0 leading-relaxed">{{ overview.summary }}</p>
+                  <p class="m-0 flex flex-col gap-3 leading-relaxed">
+                    <span v-for="line in sentences(overview.summary)" :key="line">{{
+                      `${line} `
+                    }}</span>
+                  </p>
                   <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="기술 스택">
                     <li v-for="tech in overview.techStack" :key="tech">
                       <BaseBadge tone="primary">{{ tech }}</BaseBadge>
@@ -212,7 +218,7 @@ const sectionTitle = 'm-0 text-lg'
             <li
               v-for="(item, index) in concepts"
               :key="item.concept.name"
-              class="flex flex-col gap-2 rounded-md border p-3"
+              class="flex flex-col gap-3 rounded-md border p-4"
               :class="
                 selectedConcept === index
                   ? 'border-primary bg-primary-soft'
@@ -221,7 +227,7 @@ const sectionTitle = 'm-0 text-lg'
             >
               <button
                 type="button"
-                class="flex w-full flex-col items-start gap-1 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                class="flex w-full flex-col items-start gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 :data-concept-index="index"
                 :aria-pressed="selectedConcept === index ? 'true' : 'false'"
                 @click="pickConcept(index)"
@@ -233,9 +239,6 @@ const sectionTitle = 'm-0 text-lg'
                     >{{ fileName(item.filePath) }} {{ item.lineHint }}</BaseBadge
                   >
                 </span>
-                <span v-show="selectedConcept === index" class="text-sm text-text-muted"
-                  ><InlineMarkdown :source="item.concept.summary"
-                /></span>
               </button>
               <p
                 v-if="selectedConcept === index"
@@ -266,6 +269,7 @@ const sectionTitle = 'm-0 text-lg'
       <StructureGraphLoader
         :structure="sample.structure"
         :openable-file-ids="fileIds"
+        compact
         @open-file="openFile($event, { always: true, focus: true })"
       />
     </section>

@@ -37,7 +37,7 @@ const PALETTE = {
   surface: ['#ffffff', '#1b1a17'],
   'surface-raised': ['#ffffff', '#22201c'],
   text: ['#22211f', '#f4f1ea'],
-  'text-muted': ['#625e56', '#aaa395'],
+  'text-muted': ['#4f4b43', '#aaa395'],
   border: ['#e6e1d6', '#302d27'],
   'border-input': ['#3a3833', '#6f6a5e'],
   'code-bg': ['#f3f0e9', '#24221d'],
@@ -104,12 +104,13 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
 
   it('NU1a AC-A6 글자 크기·줄 간격·굵기·반응형 토큰이 spec 5.3절 값이다', () => {
     const TEXT = {
-      xs: ['0.8125rem', '1.5'],
-      sm: ['0.9375rem', '1.55'],
-      base: ['1.0625rem', '1.65'],
-      lg: ['1.25rem', '1.4'],
-      xl: ['1.75rem', '1.3'],
-      '2xl': ['2.5rem', '1.25'],
+      // UX-16 AC14 (12-22 사용자 "빽빽하다"): 줄 간격을 넓혔다
+      xs: ['0.8125rem', '1.7'],
+      sm: ['0.9375rem', '1.75'],
+      base: ['1.0625rem', '1.85'],
+      lg: ['1.25rem', '1.55'],
+      xl: ['1.75rem', '1.45'],
+      '2xl': ['2.5rem', '1.4'],
     }
     for (const [name, [size, lh]] of Object.entries(TEXT)) {
       expect(theme[`--text-${name}`], `--text-${name}`).toBe(size)
@@ -117,9 +118,9 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
     }
     // UX-9: 제목은 얇고 촘촘하게 (xl 700, 2xl 600)
     expect(theme['--text-xl--font-weight']).toBe('700')
-    expect(theme['--text-xl--letter-spacing']).toBe('-0.03em')
+    expect(theme['--text-xl--letter-spacing']).toBe('-0.01em')
     expect(theme['--text-2xl--font-weight']).toBe('600')
-    expect(theme['--text-2xl--letter-spacing']).toBe('-0.035em')
+    expect(theme['--text-2xl--letter-spacing']).toBe('-0.01em')
     // 히어로: 640 미만 48px, 이상 80px. 줄 1.08, 900, 자간 −0.03em
     expect(theme['--text-hero']).toBe('var(--vn-text-hero)')
     expect(light['--vn-text-hero']).toBe('3rem')
@@ -140,9 +141,9 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
     expect(theme['--breakpoint-lg']).toBe('64rem')
   })
 
-  it('NU1a AC-A6 본문은 base 17px·줄 1.65로 그린다', () => {
+  it('NU1a AC-A6 본문은 base 17px·줄 1.85로 그린다', () => {
     const body = css.slice(css.indexOf('@layer base {'))
-    expect(body).toMatch(/body \{[^}]*font-size: var\(--text-base\);[^}]*line-height: 1\.65;/)
+    expect(body).toMatch(/body \{[^}]*font-size: var\(--text-base\);[^}]*line-height: 1\.85;/)
   })
 
   it('UX-9 font-num은 Pretendard에 고정폭 숫자(tabular-nums)다', () => {

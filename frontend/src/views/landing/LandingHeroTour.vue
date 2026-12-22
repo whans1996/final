@@ -106,6 +106,8 @@ const level = ref('JUNIOR')
 const currentFile = computed(
   () => sample.levels[level.value].files.find((f) => f.id === current.value.fileId) ?? null,
 )
+// 상자에 글이 빽빽하지 않게 파일 설명은 첫 문장만 (전체는 아래 "이 파일 설명 보기", UX-16 AC14)
+const firstSentence = (text) => String(text ?? '').split(/(?<=\.)\s+/)[0]
 const currentFileName = computed(() => fileName(current.value.filePath))
 const conceptLink = computed(() => `/concepts?keyword=${encodeURIComponent(current.value.label)}`)
 const railSteps = STEPS.map(({ key, label }) => ({ key, label }))
@@ -173,7 +175,7 @@ onBeforeUnmount(() => {
 
       <!-- ① 미니 코드 지도 (펼친 지도: 점 격자 바탕, 길 색 테두리) -->
       <div
-        class="flex flex-col gap-2.5 rounded-md border-[1.5px] border-evidence/30 bg-surface-2 bg-[radial-gradient(var(--color-border-input)_1px,transparent_1.2px)] bg-size-[16px_16px] p-4"
+        class="flex flex-col gap-2.5 rounded-md border-[1.5px] border-evidence/30 bg-surface-2 p-4"
       >
         <p class="m-0 text-xs font-bold text-text-muted">
           펼친 코드 지도 · 파일 {{ FILES.length }}개
@@ -272,8 +274,8 @@ onBeforeUnmount(() => {
         <template v-for="tab in levelTabs" :key="tab.value" #[tab.value]>
           <div data-role="tour-file" class="flex flex-col gap-2.5 pt-1">
             <strong class="font-bold">{{ currentFile?.role }}</strong>
-            <p class="m-0 line-clamp-4 min-h-[6.5em] leading-relaxed break-keep">
-              {{ currentFile?.summary }}
+            <p class="m-0 line-clamp-3 min-h-[5.7em] leading-relaxed break-keep">
+              {{ firstSentence(currentFile?.summary) }}
             </p>
             <p class="m-0 text-sm text-text-muted">
               <span
@@ -287,7 +289,7 @@ onBeforeUnmount(() => {
       </BaseTabs>
       <div
         data-role="tour-concept"
-        class="flex flex-col gap-1.5 rounded-md border-[1.5px] border-border bg-surface px-4 py-3.5"
+        class="flex flex-col gap-3 rounded-md border-[1.5px] border-border bg-surface p-5"
       >
         <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
           <span
@@ -297,11 +299,6 @@ onBeforeUnmount(() => {
           <span class="font-mono">{{ currentFileName }} {{ current.lineHint }}</span>
         </p>
         <b class="font-bold">{{ current.label }}</b>
-        <p
-          class="m-0 line-clamp-2 min-h-[3.25em] text-sm leading-relaxed break-keep text-text-muted"
-        >
-          {{ current.summary }}
-        </p>
         <RouterLink :to="conceptLink" class="text-sm font-bold">개념 카드로 자세히 보기</RouterLink>
       </div>
     </div>

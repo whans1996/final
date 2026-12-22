@@ -64,70 +64,65 @@ onMounted(load)
     </div>
     <LandingSampleWay :still="still" />
 
-    <h2 class="m-0 mt-10 text-xl">미리 분석한 프로젝트</h2>
-    <RowList
-      framed
-      v-if="loading || loadError || samples.length === 0"
-      :loading="loading"
-      :error="loadError"
-      :empty="samples.length === 0"
-      empty-message="준비된 샘플이 없어요"
-      @retry="load"
-    />
-    <ul v-else class="m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
-      <li v-for="sample in samples" :key="sample.analysisId" class="min-w-0">
-        <RouterLink
-          :to="{
-            name: 'analysis-overview',
-            params: { id: sample.analysisId },
-            query: { sample: '1' },
-          }"
-          class="flex h-full flex-col overflow-hidden rounded-md border border-border bg-surface text-text no-underline shadow-1 transition-colors hover:border-evidence focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:bg-surface-raised"
-          :data-sample-id="sample.analysisId"
-          @pointerenter="activate(sample.analysisId)"
-          @pointerleave="deactivate(sample.analysisId)"
-          @focus="activate(sample.analysisId)"
-          @blur="deactivate(sample.analysisId)"
-        >
-          <span
-            class="block overflow-hidden border-b border-border bg-surface-2"
-            data-role="sample-map"
-            :data-active="active === sample.analysisId ? 'true' : undefined"
+    <!-- 미리 분석한 샘플이 없으면 빈 구역을 두지 않는다 (12-22 사용자. WP-4 AC16의 "준비된 샘플이 없어요"를 대체) -->
+    <div
+      v-if="loading || loadError || samples.length > 0"
+      class="mt-5 flex flex-col gap-4"
+      data-role="sample-list"
+    >
+      <h2 class="m-0 text-xl">미리 분석한 프로젝트</h2>
+      <RowList
+        framed
+        v-if="loading || loadError"
+        :loading="loading"
+        :error="loadError"
+        @retry="load"
+      />
+      <ul v-else class="m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+        <li v-for="sample in samples" :key="sample.analysisId" class="min-w-0">
+          <RouterLink
+            :to="{
+              name: 'analysis-overview',
+              params: { id: sample.analysisId },
+              query: { sample: '1' },
+            }"
+            class="flex h-full flex-col overflow-hidden rounded-md border border-border bg-surface text-text no-underline shadow-1 transition-colors hover:border-evidence focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:bg-surface-raised"
+            :data-sample-id="sample.analysisId"
+            @pointerenter="activate(sample.analysisId)"
+            @pointerleave="deactivate(sample.analysisId)"
+            @focus="activate(sample.analysisId)"
+            @blur="deactivate(sample.analysisId)"
           >
-            <QCodeMap3D
-              :layers="MAP_LAYERS"
-              :current="active === sample.analysisId ? AT_BOTTOM : AT_TOP"
-              :size="110"
-              :gap="24"
-            />
-          </span>
-          <span class="flex flex-col gap-1.5 px-5 pt-4 pb-5">
-            <strong class="text-lg wrap-anywhere">{{ sample.title }}</strong>
-            <span class="font-mono text-sm text-text-muted">
-              {{ levelLabel(sample.level) }} · 파일 {{ sample.fileCount }} · 개념
-              {{ sample.conceptCount }} · 퀴즈 {{ sample.quizQuestionCount }}
+            <span
+              class="block overflow-hidden border-b border-border bg-surface-2"
+              data-role="sample-map"
+              :data-active="active === sample.analysisId ? 'true' : undefined"
+            >
+              <QCodeMap3D
+                :layers="MAP_LAYERS"
+                :current="active === sample.analysisId ? AT_BOTTOM : AT_TOP"
+                :size="110"
+                :gap="24"
+              />
             </span>
-          </span>
-        </RouterLink>
-      </li>
-    </ul>
-    <div class="flex flex-wrap items-center gap-3">
-      <!-- UX-1 (배포 점검 12-18): 샘플이 아직 없으면(운영 SAMPLE_ANALYSIS_IDS 전) 빈 화면에서 끝나지 않게
-           위에 있는 예시 분석 절(#sample)로 잇는다 -->
-      <BaseButton
-        v-if="!loading && !loadError && samples.length === 0"
-        :to="{ path: '/samples', hash: '#sample' }"
-        data-action="landing-sample"
-      >
-        예시 분석 결과 둘러보기
-      </BaseButton>
-      <BaseButton
-        :to="auth.isLoggedIn ? { name: 'analysis-new' } : { name: 'signup' }"
-        variant="secondary"
-        data-action="sample-cta"
-      >
-        {{ auth.isLoggedIn ? '내 코드로 분석하기' : '가입하고 내 코드로 분석하기' }}
-      </BaseButton>
+            <span class="flex flex-col gap-1.5 px-5 pt-4 pb-5">
+              <strong class="text-lg wrap-anywhere">{{ sample.title }}</strong>
+              <span class="font-mono text-sm text-text-muted">
+                {{ levelLabel(sample.level) }} · 파일 {{ sample.fileCount }} · 개념
+                {{ sample.conceptCount }} · 퀴즈 {{ sample.quizQuestionCount }}
+              </span>
+            </span>
+          </RouterLink>
+        </li>
+      </ul>
     </div>
+    <BaseButton
+      :to="auth.isLoggedIn ? { name: 'analysis-new' } : { name: 'signup' }"
+      variant="secondary"
+      class="self-start"
+      data-action="sample-cta"
+    >
+      {{ auth.isLoggedIn ? '내 코드로 분석하기' : '가입하고 내 코드로 분석하기' }}
+    </BaseButton>
   </section>
 </template>
