@@ -1,7 +1,7 @@
 <script setup>
 // 시안(12-23) Interview: 내 코드 질문 하나씩 답하고 피드백
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { fetchAnalysisFile } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import {
@@ -22,6 +22,7 @@ import { useProject } from './useProject'
 
 const { project, loading, error, analysisId, options, select, load } = useProject()
 const { toast, say } = useToast()
+const route = useRoute()
 
 const data = ref(null)
 const index = ref(0)
@@ -83,6 +84,9 @@ async function loadInterview() {
   try {
     let result = await fetchInterview(analysisId.value)
     data.value = result
+    // ?q=질문 번호로 왔으면 그 질문부터
+    const wanted = (result.questions ?? []).findIndex((q) => q.id === Number(route.query.q))
+    if (wanted > 0) go(wanted)
     while (alive && result.status === 'PENDING') {
       await sleep(2000)
       result = await fetchInterview(analysisId.value)
