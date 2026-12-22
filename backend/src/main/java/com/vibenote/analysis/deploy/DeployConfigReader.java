@@ -58,6 +58,14 @@ public final class DeployConfigReader {
 
     private static final String HIDDEN_WORD = "‹REDACTED›";
 
+    /** 줄 끝까지 가리면서 닫는 따옴표도 함께 사라진 목록 항목 ({@code - "A=‹REDACTED›}). */
+    private static final Pattern OPEN_QUOTE =
+            Pattern.compile("(?m)^([ \\t]*+-[ \\t]++([\"'])[^\"'\\n]*‹REDACTED›)(?=\\r?$)");
+
+    private static String readable(String content) {
+        return OPEN_QUOTE.matcher(content.replace(HIDDEN, HIDDEN_WORD)).replaceAll("$1$2");
+    }
+
     private record Stage(String image, int line) {}
 
     private static List<Fact> dockerfile(String content) {
@@ -244,7 +252,7 @@ public final class DeployConfigReader {
     /** 값을 만들지 않고 구조만 읽는다 (별칭을 펼치지 않아 부풀린 파일에도 안전하다). */
     private static Node root(String content) {
         return new Yaml(new SafeConstructor(new LoaderOptions()))
-                .compose(new StringReader(content.replace(HIDDEN, HIDDEN_WORD)));
+                .compose(new StringReader(readable(content)));
     }
 
     private static Node value(Node node, String key) {

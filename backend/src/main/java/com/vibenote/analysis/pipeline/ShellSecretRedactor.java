@@ -11,14 +11,24 @@ import java.util.regex.Pattern;
  */
 final class ShellSecretRedactor {
 
+    /** Dockerfile의 줄 이음: {@code \\}와 줄바꿈, 이어서 나오는 빈 줄과 주석 줄. */
+    private static final String JOIN =
+            "\\\\[ \\t]{0,64}+\\r?\\n(?:[ \\t]*+(?:#[^\\n]*+)?+\\r?\\n){0,64}+";
+
     /**
      * 값 하나: 공백 전까지 이어진 따옴표·이스케이프·글자. {@code ;|&)}는 {@code ENV}와 YAML에서 값의 일부라 함께 가린다. 줄 끝의 {@code
-     * ]}와 뒤에 공백이 오는 쉼표만 목록의 기호로 보고 남긴다.
+     * ]}와 뒤에 공백이 오는 쉼표만 목록의 기호로 보고 남긴다. 줄 이음은 따옴표 안팎에서 다음 줄까지 값으로 보되, 따옴표 밖에서 다음 줄이 옵션·다른 이름·명령을 잇는
+     * 기호로 시작하면 거기서 끝난다.
      */
     private static final String WORD =
-            "(?:\"(?:\\\\.|[^\"\\\\\\n]){0,4096}+\"|'[^'\\n]{0,4096}+'"
-                    + "|\\$\\{\\{[^}\\n]{0,256}+}}|\\$\\{[^}\\n]{0,256}+}"
-                    + "|\\\\\\r?\\n(?=\\S)|\\\\[^\\r\\n]"
+            "(?:\"(?:"
+                    + JOIN
+                    + "|\\\\.|[^\"\\\\\\n]++){0,512}+\"|'(?:"
+                    + JOIN
+                    + "|\\\\|[^'\\\\\\n]++){0,512}+'"
+                    + "|\\$\\{\\{[^}\\n]{0,256}+}}|\\$\\{[^}\\n]{0,256}+}|"
+                    + JOIN
+                    + "[ \\t]*+(?![-&|;#]|[A-Za-z_][\\w.-]*+=)(?=\\S)|\\\\[^\\r\\n]"
                     + "|,(?!\\s)|](?!\\s{0,20}(?:\\n|$))|[^\\s\"'\\\\,\\]]){1,512}+";
 
     private static final Pattern VALUE = Pattern.compile("(?:\\\\\\r?\\n[ \\t]*+)?(" + WORD + ")");
@@ -40,7 +50,9 @@ final class ShellSecretRedactor {
     private static final Pattern ENV_SPACE =
             Pattern.compile(
                     "(?im)^([ \\t]*+(?:ENV|ARG)[ \\t]++([\\w.-]{1,128}+)"
-                            + "(?:[ \\t]|\\\\\\r?\\n)++)(?!=)(\\S.*)$");
+                            + "(?:[ \\t]|\\\\\\r?\\n)++)(?=\\S)((?:"
+                            + JOIN
+                            + "|[^\\\\\\n]++|\\\\){1,512}+)$");
 
     /** YAML 매핑의 {@code DB_PASS: x}와 따옴표 없는 목록 {@code - DB_PASS=a b}. 값은 줄 끝까지다. */
     private static final Pattern YAML_ENTRY =
@@ -78,21 +90,26 @@ final class ShellSecretRedactor {
                             + WORD
                             + ")");
 
+    /** 따옴표 안의 나머지. 줄 이음을 건너 닫는 따옴표 앞까지다. */
+    private static final String QUOTED_REST =
+            "((?:" + JOIN + "|[^\"'\\\\\\n]|\\\\.){1,2048}+)(?=[\"'])";
+
+    private static final String CURL_USER =
+            "(\\bcurl\\b" + SAME_COMMAND + "(?<![\\w-])(?:-u|--user)(?:=|" + GAP + ")?";
+
     /** {@code curl -u 이름:비밀번호}. */
     private static final Pattern USER_PASSWORD =
-            Pattern.compile(
-                    "(\\bcurl\\b"
-                            + SAME_COMMAND
-                            + "(?<![\\w-])(?:-u|--user)(?:=|"
-                            + GAP
-                            + ")?[\"']?[\\w.@-]{1,128}+:)([^\\s\"']{1,1024}+)");
+            Pattern.compile(CURL_USER + "[\\w.@-]{1,128}+:)(" + WORD + ")");
+
+    private static final Pattern QUOTED_USER_PASSWORD =
+            Pattern.compile(CURL_USER + "[\"'][\\w.@-]{1,128}+:)" + QUOTED_REST);
 
     /** 따옴표 안 HTTP 헤더 {@code 'X-Api-Key: x'}. */
     private static final Pattern HEADER =
             Pattern.compile(
-                    "(?i)([\"'](?:[\\w-]{0,64}(?:token|key|secret|password)|authorization|cookie):["
-                            + " \\t]*+(?:(?:token|bearer|basic)[ \\t]++)?+)([^\"'\\n"
-                            + "]{1,4096}+)(?=[\"'])");
+                    "(?i)([\"'](?:[\\w-]{0,64}(?:token|key|secret|password)|authorization|cookie)"
+                            + ":[ \\t]*+(?:(?:token|bearer|basic)[ \\t]++)?+)"
+                            + QUOTED_REST);
 
     /** {@code aws configure set 이름 값}·{@code npm config set 이름 값}. */
     private static final Pattern CONFIG_SET =
@@ -105,8 +122,24 @@ final class ShellSecretRedactor {
     /** {@code echo 값 | chpasswd}처럼 비밀번호를 받는 명령에 넘긴 값. */
     private static final Pattern PIPED =
             Pattern.compile(
-                    "(\\b(?:echo|printf)[ \\t]++(?:-\\w++[ \\t]++)*+)([^|\\n]{1,1024}+)"
+                    "(\\b(?:echo|printf)[ \\t]++(?:-\\w++[ \\t]++)*+)((?:"
+                            + JOIN
+                            + "|[^|\\\\\\n]|\\\\.){1,1024}+)"
                             + "(?=\\|[^\\n]{0,300}?(?:passwd|password-stdin))");
+
+    /** 명령 안 JSON의 {@code "password": "x"} (따옴표를 이스케이프한 것 포함). */
+    private static final Pattern JSON_ENTRY =
+            Pattern.compile(
+                    "(\\\\?[\"']([\\w.-]{1,128}+)\\\\?[\"'][ \\t]*+:[ \\t]*+\\\\?[\"'])"
+                            + "([^\"'\\\\\\n]{1,4096}+)(?=\\\\?[\"'])");
+
+    /** {@code .netrc}의 {@code login 이름 password 값}. */
+    private static final Pattern NETRC =
+            Pattern.compile("(\\blogin\\s++\\S{1,256}+\\s++password\\s++)([^\\s\"'\\\\]{1,1024}+)");
+
+    /** {@code https://토큰@github.com}. 짧은 것은 계정 이름일 수 있어 둔다. */
+    private static final Pattern URL_TOKEN =
+            Pattern.compile("(://)([^\\s/@:\"'$\\[]{16,1024}+)(?=@)");
 
     /** 밖에서 넣는 값만으로 된 것. */
     private static final Pattern REFERENCE =
@@ -123,6 +156,8 @@ final class ShellSecretRedactor {
             Pattern.compile(
                     "(?i)(?:^|[_.-])(?:pass|pw)$"
                         + "|(?:db|user|root|admin|sql|redis|mail|smtp|require)pass$|^masterauth$");
+
+    private static final Pattern NEWLINE = Pattern.compile("\\r?\\n[ \\t]*+");
 
     private ShellSecretRedactor() {}
 
@@ -141,8 +176,12 @@ final class ShellSecretRedactor {
         result = replace(MYSQL_PASSWORD, result, 0, 2);
         result = replace(SHORT_PASSWORD, result, 0, 2);
         result = replace(USER_PASSWORD, result, 0, 2);
+        result = replace(QUOTED_USER_PASSWORD, result, 0, 2);
         result = replace(HEADER, result, 0, 2);
         result = replace(CONFIG_SET, result, 2, 3);
+        result = replace(JSON_ENTRY, result, 2, 3);
+        result = replace(NETRC, result, 0, 2);
+        result = replace(URL_TOKEN, result, 0, 2);
         return replace(PIPED, result, 0, 2);
     }
 
@@ -173,13 +212,29 @@ final class ShellSecretRedactor {
         char before = nameStart > 0 ? content.charAt(nameStart - 1) : ' ';
         if (before == '"' || before == '\'') {
             int close = content.indexOf(before, start);
-            int newline = content.indexOf('\n', start);
+            int newline = lineEnd(content, start);
             if (close >= 0 && (newline < 0 || close < newline)) {
                 return new int[] {start, close};
             }
         }
         value.region(start, content.length());
         return value.lookingAt() ? new int[] {value.start(1), value.end(1)} : null;
+    }
+
+    /** 줄 이음을 건너뛴 줄의 끝. 없으면 -1. */
+    private static int lineEnd(String content, int start) {
+        int newline = content.indexOf('\n', start);
+        while (newline > start) {
+            int last = newline - 1;
+            while (last > start && Character.isWhitespace(content.charAt(last))) {
+                last--;
+            }
+            if (content.charAt(last) != '\\') {
+                return newline;
+            }
+            newline = content.indexOf('\n', newline + 1);
+        }
+        return newline;
     }
 
     private static String options(String content) {
@@ -199,6 +254,17 @@ final class ShellSecretRedactor {
                 && !lower.endsWith("path")
                 && !lower.endsWith("tokens")
                 && isSecret(name);
+    }
+
+    /** 다른 규칙이 비밀로 보지 않는, 비밀번호를 줄여 쓴 이름. */
+    static boolean isPassName(String name) {
+        return PASS_NAME.matcher(name).find();
+    }
+
+    /** {@code 이름=값}의 이름이 비밀인가. */
+    static boolean isSecretAssignment(String text) {
+        Matcher m = NAME_EQUALS.matcher(text);
+        return m.lookingAt() && isSecret(m.group(1));
     }
 
     private static boolean isSecret(String name) {
@@ -233,10 +299,14 @@ final class ShellSecretRedactor {
                 value.length() >= 2
                         && (value.charAt(0) == '"' || value.charAt(0) == '\'')
                         && value.charAt(value.length() - 1) == value.charAt(0);
-        // 이어 쓴 줄까지 가려도 줄 번호가 그대로이게 줄 수만큼 남긴다
-        String lines = "\\\n".repeat((int) value.chars().filter(c -> c == '\n').count());
+        // 이어 쓴 줄까지 가려도 줄 번호가 그대로이게, 줄 이음을 값 앞에 남긴다 (YAML 안에서도 읽히게 들여쓰기까지)
+        StringBuilder lines = new StringBuilder();
+        Matcher newline = NEWLINE.matcher(value);
+        while (newline.find()) {
+            lines.append('\\').append(newline.group());
+        }
         return quoted
-                ? value.charAt(0) + SecretRedactor.REDACTED + value.charAt(0) + lines
-                : SecretRedactor.REDACTED + lines;
+                ? lines.toString() + value.charAt(0) + SecretRedactor.REDACTED + value.charAt(0)
+                : lines + SecretRedactor.REDACTED;
     }
 }

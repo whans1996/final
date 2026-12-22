@@ -1197,6 +1197,13 @@ class SecretRedactorTest {
                         "RUN aws configure set aws_secret_access_key 7391",
                         "RUN npm config set //registry.npmjs.org/:_authToken 7391",
                         "RUN mongosh -u root -p 7391",
+                        "RUN echo \"7391\" \\\n  | passwd --stdin root",
+                        "RUN echo '{\"password\": \"7391\"}' > /a",
+                        "RUN echo \"machine a login b password 7391\" > ~/.netrc",
+                        "RUN git clone https://abcdefghijkl7391@github.com/a/b",
+                        "RUN curl -H 'X-Api-Key: a\\\n  7391' https://a.b",
+                        "RUN curl -u \"bot:a 7391\" https://a.b",
+                        "ENV PASSWORD = 7391",
                         "CMD [\"java\", \"--spring.datasource.password\", \"7391\"]");
         for (String line : docker) {
             assertThat(SecretRedactor.redact("Dockerfile", line + "\nEXPOSE 80"))
@@ -1210,6 +1217,7 @@ class SecretRedactorTest {
                         "    environment:\n      - DB_PASS=p 7391",
                         "    environment: [DB_PASSWORD=p7391, B=1]",
                         "    environment:\n      DB_PASS: 7391",
+                        "    environment:\n      - \"DB_PASS=p\n        7391\"",
                         "    environment:\n      DB_PW: p7391",
                         "    environment:\n      MYSQL_PWD: p7391",
                         "    healthcheck:\n"
@@ -1263,5 +1271,70 @@ class SecretRedactorTest {
                                 ".github/workflows/a.yml",
                                 "permissions:\n  id-token: write\n  contents: write\n"))
                 .contains("contents: write");
+    }
+
+    @Test
+    void AS1_AC5_줄을_이어_쓴_비밀은_끝까지_가리고_줄_번호는_그대로다() {
+        List<String> docker =
+                List.of(
+                        "ENV PASSWORD=\"first\\\n  7391\"",
+                        "ENV PASSWORD='first\\\n  7391'",
+                        "ENV PASSWORD=first\\\n  7391",
+                        "ENV PASSWORD=first\\\n# 주석\n\n  7391",
+                        "ENV PASSWORD first\\\n  7391",
+                        "ENV PASSWORD first \\  \n  7391 \\\n  7391",
+                        "ENV \"PASSWORD=first\\\n  7391\"",
+                        "RUN tool --token \"first\\\n  7391\"",
+                        "RUN tool --token first\\\n7391",
+                        "RUN mysql -uroot -p\"first\\\n  7391\"",
+                        "ENV PASSWORD=\"first\\\r\n  7391\"");
+        for (String line : docker) {
+            String redacted =
+                    SecretRedactor.redact("Dockerfile", "FROM a\n" + line + "\nEXPOSE 80\n");
+            assertThat(redacted).as(line).doesNotContain("7391", "first").endsWith("\nEXPOSE 80\n");
+            assertThat(redacted.lines().count()).as(line).isEqualTo(line.lines().count() + 2);
+        }
+        assertThat(
+                        SecretRedactor.redact(
+                                "Dockerfile", "ENV PASSWORD=first\\\n    PORT=8080\nEXPOSE 80"))
+                .isEqualTo("ENV PASSWORD=[REDACTED]\\\n    PORT=8080\nEXPOSE 80");
+        for (String entry :
+                List.of(
+                        "DB_PASS: \"first\n        7391\"",
+                        "DB_PASS: first-long\n        x7391",
+                        "DB_PASS: |\n        x7391")) {
+            assertThat(
+                            SecretRedactor.redact(
+                                    "compose.yml",
+                                    "services:\n  db:\n    environment:\n      "
+                                            + entry
+                                            + "\n  api: {}"))
+                    .as(entry)
+                    .doesNotContain("7391", "first")
+                    .endsWith("\n  api: {}");
+        }
+    }
+
+    @Test
+    void AS1_AC5_따옴표와_줄_이음이_아주_많아도_금방_끝난다() {
+        for (String text :
+                List.of(
+                        "ENV PASSWORD=" + "\\\n".repeat(20_000) + "a",
+                        "ENV PASSWORD " + "a\\\n".repeat(20_000),
+                        "RUN x --token \"" + "\\a".repeat(40_000),
+                        "RUN x --token '" + "a\\\n#\n".repeat(20_000),
+                        "curl -u \"a:".repeat(20_000),
+                        "curl -u a:".repeat(20_000),
+                        "'token: ".repeat(20_000),
+                        "\"token\": \"".repeat(20_000),
+                        "login a password ".repeat(10_000),
+                        "://" + "a".repeat(100_000),
+                        "://aaaaaaaaaaaaaaaaaaaaaaaa".repeat(5_000),
+                        "ENV PASSWORD=\"".repeat(10_000),
+                        "echo \\a".repeat(20_000))) {
+            org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(
+                    java.time.Duration.ofSeconds(8),
+                    () -> SecretRedactor.redact("Dockerfile", text));
+        }
     }
 }

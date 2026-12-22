@@ -7,14 +7,20 @@ import com.vibenote.analysis.flow.SymbolLocator;
 import com.vibenote.analysis.structure.StructureLinks;
 import com.vibenote.analysis.structure.WorkBudget;
 import com.vibenote.analysis.structure.js.JsCall;
+import com.vibenote.analysis.structure.js.JsFunction;
 import com.vibenote.analysis.structure.js.JsImport;
 import com.vibenote.analysis.structure.js.JsModule;
 import com.vibenote.analysis.structure.js.JsModuleReader;
+import com.vibenote.analysis.structure.js.JsToken;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -44,11 +50,14 @@ final class JsServerCalls {
     /** 함수 하나에서 살펴보는 서로 다른 호출 수. */
     private static final int MAX_CANDIDATES = 200;
 
+    /** 안쪽 함수를 따라 들어가는 깊이. */
+    private static final int MAX_NESTED = 50;
+
     /** 실제 일에 앞서 부르는 준비 함수 이름. */
     private static final Pattern PREPARES =
             Pattern.compile(
                     "(?i)^(?:connect|init|auth|session|get(?:server|current)?(?:session|user|auth)(?![a-z])"
-                        + "|verify|require|check|validate|assert|parse|ensure|rate|cors|log(?!in|out))");
+                        + "|with(?:auth|session|user|error)|verify|require|check|validate|assert|parse|ensure|rate|cors|log(?!in|out))");
 
     /** 찾은 함수. */
     record Target(AnalysisFile file, FileSymbol function) {}
@@ -73,11 +82,7 @@ final class JsServerCalls {
         if (module == null) {
             return null;
         }
-        List<JsCall> calls =
-                module.calls().stream()
-                        .filter(c -> at.startLine() <= c.line() && c.line() <= at.endLine())
-                        .sorted(Comparator.comparingInt(JsCall::start))
-                        .toList();
+        List<JsCall> calls = executed(from, module, at);
         Target prepares = null;
         Set<String> tried = new HashSet<>();
         for (JsCall call : calls) {
@@ -109,6 +114,153 @@ final class JsServerCalls {
             }
         }
         return prepares;
+    }
+
+    /**
+     * {@code at}이 실행되면 불리는 호출, 불리는 순서. 안에 선언만 한 함수({@code const later = () => remove()})와 객체에 담은
+     * 함수의 호출은 빼고, 그 함수를 이 안에서 부르면 부른 자리에 넣는다. 다른 호출에 바로 넘긴 함수({@code run(async () => save())})는
+     * 실행된다고 본다.
+     */
+    private static List<JsCall> executed(AnalysisFile file, JsModule module, FileSymbol at) {
+        String content = file.getContent();
+        int from = lineStart(content, at.startLine());
+        int to = lineStart(content, at.endLine() + 1);
+        List<JsFunction> functions =
+                module.functions().stream()
+                        .filter(f -> from <= f.start() && f.end() <= to)
+                        .sorted(
+                                Comparator.comparingInt(JsFunction::start)
+                                        .thenComparing(
+                                                Comparator.comparingInt(JsFunction::end)
+                                                        .reversed()))
+                        .toList();
+        List<JsCall> calls =
+                module.calls().stream()
+                        .filter(c -> from <= c.start() && c.start() < to)
+                        .sorted(Comparator.comparingInt(JsCall::start))
+                        .toList();
+        // 시작 순서로 훑으며 지금 자리를 감싼 함수를 쌓아 둔다
+        Map<JsFunction, List<JsCall>> byOwner = new IdentityHashMap<>();
+        List<JsCall> outside = new ArrayList<>();
+        List<JsFunction> outer = new ArrayList<>();
+        Deque<JsFunction> open = new ArrayDeque<>();
+        int next = 0;
+        for (JsCall call : calls) {
+            while (next < functions.size() && functions.get(next).start() <= call.start()) {
+                push(open, functions.get(next++), outer);
+            }
+            while (!open.isEmpty() && open.peek().end() <= call.start()) {
+                open.pop();
+            }
+            (open.isEmpty()
+                            ? outside
+                            : byOwner.computeIfAbsent(open.peek(), k -> new ArrayList<>()))
+                    .add(call);
+        }
+        while (next < functions.size()) {
+            push(open, functions.get(next++), outer);
+        }
+        Walk walk = new Walk(module, functions, byOwner);
+        JsFunction named =
+                outer.stream().filter(f -> at.name().equals(f.name())).findFirst().orElse(null);
+        if (named != null) {
+            walk.enter(named);
+        } else {
+            walk.visit(outside);
+            // 이름 없는 함수 하나뿐이면(객체의 메서드) 그것이 이 함수다. 한 줄에 여럿이면 어느 것인지 알 수 없다
+            if (outer.size() == 1) {
+                walk.enter(outer.getFirst());
+            }
+        }
+        return walk.out;
+    }
+
+    private static void push(Deque<JsFunction> open, JsFunction f, List<JsFunction> outer) {
+        while (!open.isEmpty() && open.peek().end() <= f.start()) {
+            open.pop();
+        }
+        if (open.isEmpty()) {
+            outer.add(f);
+        }
+        open.push(f);
+    }
+
+    /** 실행되는 함수만 따라가며 호출을 모은다. */
+    private static final class Walk {
+        private final JsModule module;
+        private final Map<JsFunction, List<JsCall>> byOwner;
+        private final Map<String, List<JsFunction>> named = new HashMap<>();
+        private final Map<Integer, JsFunction> byStart = new HashMap<>();
+        private final Set<JsFunction> entered = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final List<JsCall> out = new ArrayList<>();
+        private int depth;
+
+        Walk(JsModule module, List<JsFunction> functions, Map<JsFunction, List<JsCall>> byOwner) {
+            this.module = module;
+            this.byOwner = byOwner;
+            for (JsFunction f : functions) {
+                byStart.put(f.start(), f);
+                if (f.name() != null) {
+                    named.computeIfAbsent(f.name(), k -> new ArrayList<>()).add(f);
+                }
+            }
+        }
+
+        void enter(JsFunction f) {
+            if (depth < MAX_NESTED && entered.add(f)) {
+                depth++;
+                visit(byOwner.getOrDefault(f, List.of()));
+                depth--;
+            }
+        }
+
+        void visit(List<JsCall> calls) {
+            for (JsCall call : calls) {
+                out.add(call);
+                List<JsFunction> local = named.getOrDefault(call.receiver(), List.of());
+                if (call.member() == null
+                        && local.size() == 1
+                        && module.lookup(call.receiver(), call.start()).isPresent()) {
+                    enter(local.getFirst());
+                }
+                for (List<JsToken> arg : call.args()) {
+                    JsFunction passed = passed(arg);
+                    if (passed != null) {
+                        enter(passed);
+                    }
+                }
+            }
+        }
+
+        /** 인자가 바로 쓴 함수면 그 함수 ({@code async}·{@code function 이름} 뒤 매개변수 자리에서 찾는다). */
+        private JsFunction passed(List<JsToken> arg) {
+            for (int i = 0; i < Math.min(arg.size(), 5); i++) {
+                JsFunction f = byStart.get(arg.get(i).start());
+                if (f != null) {
+                    return f;
+                }
+                if (!arg.get(i).is("async")
+                        && !arg.get(i).is("function")
+                        && !arg.get(i).is("*")
+                        && !(i > 0 && arg.get(i - 1).is("function"))) {
+                    return null;
+                }
+            }
+            return null;
+        }
+    }
+
+    /** 줄(1부터)이 시작하는 위치. 끝을 넘으면 본문 길이. */
+    private static int lineStart(String content, int line) {
+        int at = 0;
+        for (int i = 1; i < line; i++) {
+            int newline = content.indexOf('\n', at);
+            if (newline < 0) {
+                return content.length();
+            }
+            at = newline + 1;
+        }
+        return at;
     }
 
     private FileSymbol function(AnalysisFile file, String exported, String member) {

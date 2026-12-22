@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
@@ -54,7 +55,7 @@ final class ConfigSecretValues {
      * postgres})은 본문 전체가 아니라 그 값의 자리만 가린다: 전체를 가리면 구성을 읽을 수 없다.
      */
     static Found fromDeployYaml(String content) {
-        YamlCollector collector = collect(content);
+        YamlCollector collector = collect(content, true);
         Set<String> names = new HashSet<>(Set.of("write", "read", "none", "inherit"));
         names.addAll(collector.names);
         List<Located> located = new ArrayList<>(collector.located);
@@ -70,14 +71,14 @@ final class ConfigSecretValues {
     }
 
     static Found fromYaml(String content) {
-        YamlCollector collector = collect(content);
+        YamlCollector collector = collect(content, false);
         return new Found(collector.tokens, collector.located);
     }
 
-    private static YamlCollector collect(String content) {
+    private static YamlCollector collect(String content, boolean deploy) {
         // SafeConstructor: 임의 클래스 생성 금지. LoaderOptions 기본값이 별칭 수·중첩 깊이를 제한한다 (billion laughs)
         Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
-        YamlCollector collector = new YamlCollector(content);
+        YamlCollector collector = new YamlCollector(content, deploy);
         try {
             // 값의 위치가 필요해 객체로 만들지 않고 노드 트리(compose)를 읽는다
             for (Node document : yaml.composeAll(new StringReader(content))) {
@@ -183,8 +184,12 @@ final class ConfigSecretValues {
          */
         private final Map<Context, Set<Node>> visited = new EnumMap<>(Context.class);
 
-        YamlCollector(String content) {
+        /** 실행·배포 구성: {@code DB_PASS}처럼 줄여 쓴 이름도 비밀로 본다. */
+        private final boolean deploy;
+
+        YamlCollector(String content, boolean deploy) {
             this.content = content;
+            this.deploy = deploy;
         }
 
         /** 별칭(&a ... *a)으로 같은 노드가 다시 나오거나 순환하면 문맥마다 한 번만 본다. */
@@ -206,7 +211,14 @@ final class ConfigSecretValues {
                     if (Tag.SET.equals(map.getTag())) {
                         collect(entry.getKeyNode(), context);
                     }
-                    collect(entry.getValueNode(), keyContext(entry.getKeyNode(), context));
+                    Context value = keyContext(entry.getKeyNode(), context);
+                    if (deploy
+                            && value == Context.PLAIN
+                            && entry.getKeyNode() instanceof ScalarNode key
+                            && ShellSecretRedactor.isPassName(key.getValue())) {
+                        value = Context.KEY_SUFFIX;
+                    }
+                    collect(entry.getValueNode(), value);
                 }
             } else if (node instanceof SequenceNode sequence) {
                 if (!first(sequence, context)) {
@@ -216,6 +228,18 @@ final class ConfigSecretValues {
                     collect(item, context);
                 }
             } else if (node instanceof ScalarNode scalar && Tag.STR.equals(scalar.getTag())) {
+                // 여러 줄로 쓴 NAME=값: 줄마다 보는 규칙은 다음 줄을 놓친다. 블록(| >)은 명령이라 셸 규칙이 본다
+                if (deploy
+                        && !scalar.getScalarStyle().equals(DumperOptions.ScalarStyle.LITERAL)
+                        && !scalar.getScalarStyle().equals(DumperOptions.ScalarStyle.FOLDED)
+                        && scalar.getStartMark().getLine() != scalar.getEndMark().getLine()
+                        && ShellSecretRedactor.isSecretAssignment(scalar.getValue())) {
+                    located.add(
+                            new Located(
+                                    charIndex(scalar.getStartMark().getIndex()),
+                                    charIndex(scalar.getEndMark().getIndex())));
+                    return;
+                }
                 Set<String> local = new LinkedHashSet<>();
                 Set<String> global = new LinkedHashSet<>();
                 splitTokens(scalar.getValue(), context, global, local);

@@ -170,11 +170,16 @@ class DeployConfigReaderTest {
                           mysql:
                             image: mysql:8
                             environment: [MYSQL_ROOT_PASSWORD=mysql, MYSQL_DATABASE=a]
+                          cache:
+                            image: redis:7
+                            environment:
+                              - "REDIS_PASSWORD=long secret"
                         """);
         assertThat(facts("compose.yml", stored))
                 .containsExactly(
                         new Fact("서비스 postgres", "postgres:16", 2),
-                        new Fact("서비스 mysql", "mysql:8", 6));
+                        new Fact("서비스 mysql", "mysql:8", 6),
+                        new Fact("서비스 cache", "redis:7", 9));
     }
 
     @Test

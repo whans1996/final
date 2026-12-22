@@ -267,4 +267,51 @@ class NextRouteTest {
         assertThat(java.time.Duration.ofNanos(System.nanoTime() - start))
                 .isLessThan(java.time.Duration.ofSeconds(8));
     }
+
+    @Test
+    void AC6_선언만_하고_부르지_않은_안쪽_함수의_호출로_잇지_않는다() {
+        String imports =
+                "import { insertPost } from '@/lib/db'\nimport { createPost } from '@/lib/posts'\n";
+        for (String body :
+                List.of(
+                        "  const later = () => insertPost('a')\n  return createPost('b')\n",
+                        "  function later() {\n"
+                                + "    return insertPost('a')\n"
+                                + "  }\n"
+                                + "  return createPost('b')\n",
+                        "  const o = { later: () => insertPost('a') }\n  return createPost('b')\n",
+                        "  const o = { later() { return insertPost('a') } }\n"
+                                + "  return createPost('b')\n",
+                        "  const later = () => insertPost('a')\n"
+                                + "  const r = createPost('b')\n"
+                                + "  later()\n"
+                                + "  return r\n")) {
+            for (String head :
+                    List.of(
+                            "export async function POST() {\n",
+                            "export const POST = async () => {\n")) {
+                assertThat(ids(imports + head + body + "}\n", POSTS, DB))
+                        .as(head + body)
+                        .startsWith(1L, 2L);
+            }
+        }
+        // 부른 안쪽 함수와, 다른 호출에 바로 넘긴 함수는 실행된다
+        for (String body :
+                List.of(
+                        "  const now = () => insertPost('a')\n"
+                                + "  await now()\n"
+                                + "  return createPost('b')\n",
+                        "  await db.run(async () => {\n"
+                                + "    await insertPost('a')\n"
+                                + "  })\n"
+                                + "  return createPost('b')\n",
+                        "  await db.run(async function work() {\n"
+                                + "    await insertPost('a')\n"
+                                + "  })\n"
+                                + "  return createPost('b')\n")) {
+            assertThat(ids(imports + "export async function POST() {\n" + body + "}\n", POSTS, DB))
+                    .as(body)
+                    .containsExactly(1L, 3L);
+        }
+    }
 }

@@ -448,7 +448,7 @@ public class FlowUnitService {
 
     private FlowUnitRow visibleUnit(AnalysisViewer viewer, AnalysisDetail analysis, long unitId) {
         return mapper.findUnit(analysis.getId(), unitId)
-                .filter(u -> !visible(viewer, analysis, List.of(u)).isEmpty())
+                .flatMap(u -> visible(viewer, analysis, List.of(u)).stream().findFirst())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_037));
     }
 
