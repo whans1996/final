@@ -77,6 +77,34 @@ SQL을 XML로 분리한 것은 SQL을 일급 산출물로 다루려는 선택이
 
 어느 쪽이든 팀이 일관된 방식을 정하는 것이 중요하며, 어노테이션과 XML은 서로 쉽게 옮길 수 있다.
 
+## diagram
+sequenceDiagram
+participant S as 서비스
+participant P as Mapper 인스턴스
+participant C as 등록된 매핑 구문
+participant D as DB
+S->>P: selectBlog(101) 호출
+P->>C: namespace + 메서드 이름으로 구문 찾기
+C-->>P: XML에 적은 SQL
+P->>D: 파라미터를 바인딩해 실행
+D-->>P: 결과 행
+P-->>S: resultType 객체로 매핑해 반환
+
+## practice
+- `XxxMapper.java`와 `resources/mapper/XxxMapper.xml`을 쌍으로 두고, namespace는 인터페이스 전체 이름, 구문 id는 메서드 이름과 맞춘다.
+- 메서드와 구문이 연결되지 않으면 namespace·id 오타와 XML 매퍼 위치 설정부터 확인한다.
+- 스프링에서는 MyBatis-Spring이 세션과 매퍼를 빈으로 주입해 수명 관리를 맡으므로, 서비스는 매퍼를 주입받아 쓰기만 한다.
+- 스프링 없이 직접 쓸 때는 `SqlSession`을 필드에 두지 않고 try-with-resources로 닫는다.
+- `map-underscore-to-camel-case`를 켜면 `created_at` 같은 칼럼을 별칭 없이 `createdAt` 필드에 받는다.
+
+## interview
+- **Q. Mapper 인터페이스와 XML은 어떻게 연결되나요?**
+  - XML의 namespace가 인터페이스 전체 이름, 구문 id가 메서드 이름과 같으면 메서드 호출이 그 구문을 실행한다.
+- **Q. 문자열 구문 ID로 부르는 대신 인터페이스를 쓰면 무엇이 좋나요?**
+  - 문자열에 의존하지 않고, 반환 타입을 캐스팅할 필요가 없으며, IDE 도움을 받기 쉽다.
+- **Q. SqlSession을 static 필드나 인스턴스 필드에 두면 안 되는 이유는?**
+  - 스레드에 안전하지 않아 요청이나 메서드 범위로만 써야 하기 때문이다.
+
 ## example
 
 ```java

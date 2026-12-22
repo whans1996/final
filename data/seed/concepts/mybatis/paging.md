@@ -79,6 +79,35 @@ SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 �
 - 매퍼 파일에 `<cache>`를 켜면 캐시가 그 네임스페이스에 묶여 select 결과가 캐시되고, insert·update·delete 구문이 캐시를 지운다. flushInterval을 두지 않으면 주기적으로 지우지 않고 구문이 호출될 때만 지운다. 자주 바뀌는 목록에 캐시를 붙일 때는 이 동작을 먼저 확인하기를 권한다.
 - 오래 걸리는 COUNT가 걱정되면 구문의 `timeout`으로 최대 대기 시간을 둘 수 있다. 다만 드라이버에 따라 지원되지 않을 수 있다.
 
+## diagram
+sequenceDiagram
+participant S as 서비스
+participant M as 매퍼
+participant D as DB
+S->>S: offset = (page - 1) * size 계산
+S->>M: COUNT 구문 호출 (검색 조건)
+M->>D: 공통 WHERE 조각 + COUNT
+D-->>M: 전체 개수
+M-->>S: 전체 개수
+S->>M: 목록 구문 호출 (같은 조건)
+M->>D: 같은 WHERE + ORDER BY + LIMIT·OFFSET
+D-->>M: 한 페이지 행
+M-->>S: 목록
+S->>S: 목록과 전체 개수로 페이지 응답 생성
+
+## practice
+- 게시판, 검색 결과, 관리자 표처럼 목록을 나눠 보여 주는 API에서 쓴다.
+- 목록과 COUNT 구문의 WHERE는 `<sql>` 조각 하나로 공유해 조건이 어긋나지 않게 한다.
+- 정렬 기준은 `<choose>`나 enum 허용 목록으로 고른다.
+
+## interview
+- **Q. 목록 쿼리와 COUNT 쿼리를 따로 둘 때 주의할 점은?**
+  - 두 구문이 같은 WHERE 조건을 써야 한다. 조건을 `<sql>` 조각에 두고 양쪽에서 include하면 어긋나지 않는다.
+- **Q. MyBatis가 결과 개수를 제한하려고 제공하는 수단은?**
+  - Mapper 메서드에 `RowBounds` 인스턴스를 넘길 수 있다. 이 카드는 그 대신 SQL의 LIMIT·OFFSET으로 직접 조회하는 방식을 다룬다.
+- **Q. 정렬 칼럼을 요청으로 받을 때 `${}`에 바로 넣으면 안 되는 이유는?**
+  - `${}`는 문자열을 이스케이프 없이 SQL에 넣어 주입 위험이 있다. 허용된 정렬만 choose나 enum으로 고른다.
+
 ## example
 
 ```xml
