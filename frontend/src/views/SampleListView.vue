@@ -1,11 +1,12 @@
 <script setup>
 // 샘플 체험 목록 (WP-4 AC16·AC17). 로그인 없이 미리 만든 공개 분석을 고르고, /analyses/{id}?sample=1로 간다.
 // NU-1e AC-E6 (Q-Home-Analyze 보드 "샘플"): 샘플마다 카드(640 이상 2열, 1024 이상 3열) 위에 미니 코드 지도(QCodeMap3D)를 둔다.
+// UX-16: 랜딩에 있던 샘플 투어·샘플 분석 결과(LandingSampleWay, #sample)를 목록 위에 둔다.
 // 포인터를 올리거나 포커스하면 요청 점이 맨 위 층에서 맨 아래 층으로 0.5초에 내려간다("누를 때" 연출, 반복 없음).
 // 동작 줄이기면 점이 바로 그 층에 있다(QCodeMap3D). 지도는 장식(aria-hidden)이고 읽을 글은 제목·수준·개수다.
 // 샘플 응답에 층 정보가 없어 지도는 모든 샘플이 같은 일반 층(요청이 지나는 길)을 보인다.
-import { onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { fetchSamples } from '@/api/samples'
 import { errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -13,8 +14,11 @@ import { LEVELS } from '@/utils/authValidation'
 import RowList from '@/components/common/RowList.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import QCodeMap3D from '@/components/motion/QCodeMap3D.vue'
+import LandingSampleWay from '@/views/landing/LandingSampleWay.vue'
 
 const auth = useAuthStore()
+const route = useRoute()
+const still = computed(() => route.query.motion === 'off')
 const samples = ref([])
 const loading = ref(true)
 const loadError = ref('')
@@ -61,6 +65,9 @@ onMounted(load)
         않아요.
       </p>
     </div>
+    <LandingSampleWay :still="still" />
+
+    <h2 class="m-0 mt-10 text-xl">미리 분석한 프로젝트</h2>
     <RowList
       framed
       v-if="loading || loadError || samples.length === 0"
@@ -108,10 +115,10 @@ onMounted(load)
       </li>
     </ul>
     <!-- UX-1 (배포 점검 12-18): 샘플이 아직 없으면(운영 SAMPLE_ANALYSIS_IDS 전) 빈 화면에서 끝나지 않게
-         랜딩에 넣어 둔 예시 분석으로 잇는다. 랜딩은 비회원 전용이라 비회원에게만 보인다 -->
+         위에 있는 예시 분석 절(#sample)로 잇는다 -->
     <BaseButton
-      v-if="!loading && !loadError && samples.length === 0 && !auth.isLoggedIn"
-      :to="{ path: '/', hash: '#sample' }"
+      v-if="!loading && !loadError && samples.length === 0"
+      :to="{ path: '/samples', hash: '#sample' }"
       class="self-start"
       data-action="landing-sample"
     >

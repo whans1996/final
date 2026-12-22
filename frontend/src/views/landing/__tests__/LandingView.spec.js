@@ -101,26 +101,22 @@ describe('LandingView 히어로 (LP-1 AC3, UX-9 왜이코드 길)', () => {
     expect(w.get('[data-action="show-sample"]').text()).toBe('샘플 길 먼저 걸어 보기')
   })
 
-  it('AC3 "샘플 분석 보기"는 샘플 절로 부드럽게 스크롤하고 샘플 절 제목에 포커스를 옮긴다', async () => {
+  it('AC3 UX-16 "샘플 길 먼저 걸어 보기"는 샘플 체험 화면의 샘플 절로 간다', async () => {
     const w = await mountView()
 
     await w.get('[data-action="show-sample"]').trigger('click')
+    await flushPromises()
 
-    // NU-1d: 샘플 절(#sample)은 히어로 바로 아래 투어 절이다
-    const title = w.get('#landing-sample-title')
-    expect(w.find('#sample [data-role="tour-stub"]').exists()).toBe(true)
-    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
-    expect(scrollIntoView.mock.contexts[0]).toBe(w.get('#sample').element)
-    expect(document.activeElement).toBe(title.element)
+    expect(w.vm.$router.currentRoute.value.fullPath).toBe('/samples#sample')
   })
 
-  it('AC3 reduced-motion이면 즉시 스크롤한다', async () => {
-    reduced.value = true
-    const w = await mountView()
+  it('AC3 UX-16 ?motion=off는 샘플 체험 화면으로 이어 간다', async () => {
+    const w = await mountView('/?motion=off')
 
     await w.get('[data-action="show-sample"]').trigger('click')
+    await flushPromises()
 
-    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' })
+    expect(w.vm.$router.currentRoute.value.fullPath).toBe('/samples?motion=off#sample')
   })
 })
 
@@ -153,18 +149,12 @@ describe('LandingView 네 정거장·마무리 (LP-1 AC12, UX-9)', () => {
 })
 
 describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', () => {
-  it('UX-9 히어로에는 투어가 없고, 투어는 히어로 아래 #sample 절에서 기본은 자동 재생(still 아님)이다', async () => {
+  it('UX-16 랜딩에는 투어와 샘플 분석 절이 없다 (샘플 체험 화면으로 옮김)', async () => {
     const w = await mountView()
 
-    const hero = w.get('section[aria-labelledby="landing-title"]')
-    expect(hero.find('[data-role="tour-stub"]').exists()).toBe(false)
-    expect(w.get('#sample [data-role="tour-stub"]').attributes('data-still')).toBe('false')
-  })
-
-  it('AC5 주소에 ?motion=off가 있으면 투어를 still로 그린다', async () => {
-    const w = await mountView('/?motion=off')
-
-    expect(w.get('[data-role="tour-stub"]').attributes('data-still')).toBe('true')
+    expect(w.find('[data-role="tour-stub"]').exists()).toBe(false)
+    expect(w.find('[data-role="sample-stub"]').exists()).toBe(false)
+    expect(w.find('#sample').exists()).toBe(false)
   })
 
   it('AC6 절 떠오름 표시가 없다', async () => {
@@ -174,7 +164,7 @@ describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', 
     expect(w.find('[data-reveal-item]').exists()).toBe(false)
   })
 
-  it('UX-9 UX-10 절 순서: 히어로 → 기능 지도 → 이름 → 네 정거장 → 샘플 길(#sample) → 도구 → 샘플 분석 → 카드 → 다른 길 → 마무리', async () => {
+  it('UX-9 UX-10 절 순서: 히어로 → 기능 지도 → 이름 → 네 정거장 → 도구 → 카드 → 다른 길 → 마무리', async () => {
     const w = await mountView()
 
     const titles = w.findAll('main h1, main h2').map((h) => h.text())
@@ -183,9 +173,7 @@ describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', 
       '왜이코드로 하는 일, 한눈에',
       '"왜?"라는 질문과 코드 사이에는길(Way)이 하나 있어요',
       '"왜?"에서 면접 답까지, 하나의 길',
-      '샘플 길을 한 줄씩 따라가 보세요',
       '길에서 막히면도구가 옆에 있어요',
-      '샘플 분석 결과를 직접 눌러 보세요',
       '카드',
       '왜이코드로 길을 낸 프로젝트',
       '오늘 내 저장소에서첫 번째 길을 따라가 보세요',
@@ -198,67 +186,5 @@ describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', 
     expect(readFileSync(resolve('CLAUDE.md'), 'utf8')).not.toMatch(
       /useLandingMotion|gsapImport|GSAP\(/,
     )
-  })
-})
-
-describe('LandingView 스크롤 펴짐 --p (NU-1d AC-D2·AC-D5)', () => {
-  const unfolds = (w) => w.findAll('[data-unfold]')
-  const p = (el) => el.element.style.getPropertyValue('--p')
-
-  it('NU1d AC-D2 샘플 길 투어가 펴짐 대상이고, 스크롤 진행값은 CSS 변수 --p 하나로만 전한다', async () => {
-    const w = await mountView()
-
-    expect(unfolds(w).length).toBe(1)
-    expect(w.get('#sample').find('[data-unfold]').exists()).toBe(true)
-    for (const el of unfolds(w)) expect(p(el)).not.toBe('')
-  })
-
-  it('NU1d AC-D2 화면 아래에 있는 절은 스크롤에 따라 0 → 1로 펴진다', async () => {
-    const w = await mountView()
-    const target = unfolds(w)[0]
-    let top = window.innerHeight + 100
-    target.element.getBoundingClientRect = () => ({ top, bottom: top + 600, height: 600 })
-
-    window.dispatchEvent(new Event('scroll'))
-    await vi.waitFor(() => expect(Number(p(target))).toBe(0))
-
-    top = window.innerHeight - 200
-    window.dispatchEvent(new Event('scroll'))
-    await vi.waitFor(() => {
-      const value = Number(p(target))
-      expect(value).toBeGreaterThan(0)
-      expect(value).toBeLessThan(1)
-    })
-  })
-
-  it('NU1d AC-D2 전역 keydown을 듣지 않는다', async () => {
-    const add = vi.spyOn(window, 'addEventListener')
-    const addDoc = vi.spyOn(document, 'addEventListener')
-    await mountView()
-
-    expect(add.mock.calls.some(([type]) => type === 'keydown')).toBe(false)
-    expect(addDoc.mock.calls.some(([type]) => type === 'keydown')).toBe(false)
-    add.mockRestore()
-    addDoc.mockRestore()
-  })
-
-  it('NU1d AC-D5 동작 줄이기면 절이 처음부터 펴진 상태(--p 1)이고 스크롤해도 그대로다', async () => {
-    reduced.value = true
-    const w = await mountView()
-    const target = unfolds(w)[0]
-    target.element.getBoundingClientRect = () => ({ top: 5000, bottom: 5600, height: 600 })
-
-    window.dispatchEvent(new Event('scroll'))
-    await new Promise((r) => setTimeout(r, 30))
-    for (const el of unfolds(w)) expect(p(el)).toBe('1')
-  })
-
-  it('NU1d AC-D5 ?motion=off(스크린샷)도 펴진 상태다', async () => {
-    const w = await mountView('/?motion=off')
-    unfolds(w)[0].element.getBoundingClientRect = () => ({ top: 5000, bottom: 5600, height: 600 })
-
-    window.dispatchEvent(new Event('scroll'))
-    await new Promise((r) => setTimeout(r, 30))
-    for (const el of unfolds(w)) expect(p(el)).toBe('1')
   })
 })

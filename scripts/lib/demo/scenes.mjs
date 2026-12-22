@@ -251,11 +251,12 @@ export const SCENES = [
     no: 1,
     name: '문제',
     timeoutMs: 60_000,
-    // 랜딩 히어로의 샘플 코드 지도 투어가 스스로 다음 단계로 넘어간다 (WP-12b). 영역에 마우스·포커스를 두면 멈추므로 건드리지 않는다
+    // 샘플 체험 화면(UX-16: 랜딩에서 옮김)의 코드 지도 투어가 스스로 다음 단계로 넘어간다 (WP-12b). 영역에 마우스·포커스를 두면 멈추므로 건드리지 않는다
     run: async (page, ctx) => {
       await page.goto(`${ctx.base}/`);
+      await page.getByRole('link', { name: '샘플 체험', exact: true }).first().click();
       const tour = page.getByRole('region', { name: '샘플 코드 지도 둘러보기' });
-      await tour.waitFor();
+      await tour.scrollIntoViewIfNeeded();
       await page.locator('[data-tour-step="1"][data-tour-state="playing"]').waitFor();
       await page.locator('[data-tour-step="2"]').waitFor({ timeout: 15_000 });
     },

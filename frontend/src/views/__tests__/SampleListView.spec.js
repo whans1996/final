@@ -72,13 +72,22 @@ describe('SampleListView', () => {
     expect(wrapper.find('[data-empty]').text()).toBe('준비된 샘플이 없어요')
   })
 
-  it('UX-1 샘플이 없으면 비회원에게 랜딩 예시 분석(/#sample)으로 가는 버튼을 보인다, 회원에게는 없다', async () => {
+  it('UX-1 UX-16 샘플이 없으면 위의 예시 분석 절(#sample)로 가는 버튼을 보인다', async () => {
     samplesApi.fetchSamples.mockResolvedValue([])
     const { wrapper } = await mountList()
-    expect(wrapper.find('[data-action="landing-sample"]').attributes('href')).toBe('/#sample')
+    expect(wrapper.find('[data-action="landing-sample"]').attributes('href')).toBe(
+      '/samples#sample',
+    )
+  })
 
-    const member = await mountList({ login: true })
-    expect(member.wrapper.find('[data-action="landing-sample"]').exists()).toBe(false)
+  it('UX-16 샘플 투어와 샘플 분석 결과 절이 목록 위에 있고, ?motion=off면 펴짐 값이 1이다', async () => {
+    samplesApi.fetchSamples.mockResolvedValue([])
+    const { wrapper } = await mountList()
+    expect(wrapper.find('#sample #landing-sample-title').text()).toBe(
+      '샘플 길을 한 줄씩 따라가 보세요',
+    )
+    expect(wrapper.find('#landing-sample-detail-title').exists()).toBe(true)
+    expect(wrapper.find('#sample [data-unfold]').element.style.getPropertyValue('--p')).not.toBe('')
   })
 
   it('AC16 실패하면 메시지와 다시 시도', async () => {

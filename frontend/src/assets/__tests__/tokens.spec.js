@@ -24,29 +24,29 @@ const theme = varsIn('@theme inline')
 
 // 토큰 이름 → [라이트, 다크] (NU-1 spec 5.2절 표. "NU-1a에서 정함" 값은 대비 검사를 통과하게 정해 표에 적었다)
 const PALETTE = {
-  // UX-9 (12-21) 왜이코드 길(Way) 시안 값. 정본은 main.css와 docs/specs/NU-1-new-ui-question-path.md 5.2절
-  primary: ['#1f1d2b', '#ffd84d'],
-  'primary-pressed': ['#000000', '#ffe58a'],
-  'primary-soft': ['#fff1d9', '#2a2618'],
-  accent: ['#ff7a59', '#ff8a6a'],
-  'path-glow': ['#ff9f7f', '#ffb39c'],
-  highlight: ['#ffd84d', '#3a3216'],
-  'on-highlight': ['#1f1d2b', '#ffe58a'],
-  'highlight-line': ['#ffe58a', 'rgb(255 216 77 / 0.22)'],
-  bg: ['#fffaf1', '#0b0b0e'],
-  surface: ['#ffffff', '#15161b'],
-  'surface-raised': ['#ffffff', '#1b1c22'],
-  text: ['#1f1d2b', '#f4f1ea'],
-  'text-muted': ['#6b6252', '#aaa395'],
-  border: ['#ece2cf', '#2a2a31'],
-  'border-input': ['#1f1d2b', '#4a4a53'],
-  'code-bg': ['#f7efe0', '#1d1e24'],
-  'code-text': ['#1f1d2b', '#f4f1ea'],
+  // UX-16 (12-22) 레트로·차분한 크림 값. 정본은 main.css와 docs/specs/UX-16-retro-ui.md
+  primary: ['#22211f', '#f2cc5c'],
+  'primary-pressed': ['#000000', '#f7dc8a'],
+  'primary-soft': ['#f2efe8', '#2b271b'],
+  accent: ['#bd6b45', '#d98a64'],
+  'path-glow': ['#dba98c', '#e8b597'],
+  highlight: ['#f2cc5c', '#3a3216'],
+  'on-highlight': ['#22211f', '#f7dc8a'],
+  'highlight-line': ['#faf1cf', 'rgb(242 204 92 / 0.22)'],
+  bg: ['#faf8f4', '#12110f'],
+  surface: ['#ffffff', '#1b1a17'],
+  'surface-raised': ['#ffffff', '#22201c'],
+  text: ['#22211f', '#f4f1ea'],
+  'text-muted': ['#625e56', '#aaa395'],
+  border: ['#e6e1d6', '#302d27'],
+  'border-input': ['#3a3833', '#6f6a5e'],
+  'code-bg': ['#f3f0e9', '#24221d'],
+  'code-text': ['#22211f', '#f4f1ea'],
   'on-solid': ['#ffffff', '#1f1d2b'],
   success: ['#1b7a50', '#5fd39a'],
   'success-soft': ['#ddf6ea', '#12291f'],
   warning: ['#8a5300', '#f2b65c'],
-  'warning-soft': ['#fff1d9', '#2f2513'],
+  'warning-soft': ['#f2efe8', '#2f2513'],
   info: ['#245a9e', '#9cc4ff'],
   'info-soft': ['#e4efff', '#152338'],
   danger: ['#c0335c', '#ff8fab'],
@@ -204,24 +204,21 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
     expect(css).toContain('@custom-variant dark (&:where(.dark, .dark *));')
   })
 
-  it('UX-9 반경은 sm 14·md 24·full 999, 그림자는 라이트 한 단계·스티커·다크는 선이다', () => {
+  it('UX-16 레트로: 모서리는 각지고(입력 제외 2px), 그림자는 흐림 없는 밀린 그림자다', () => {
     expect(theme['--radius-*']).toBe('initial')
-    expect(theme['--radius-sm']).toBe('14px')
-    expect(theme['--radius-md']).toBe('24px')
-    expect(theme['--radius-full']).toBe('999px')
+    expect(css).toMatch(
+      /\*:not\(input\),\s*\*::before,\s*\*::after \{\s*border-radius: 2px !important;/,
+    )
     expect(theme['--shadow-*']).toBe('initial')
     expect(theme['--shadow-1']).toBe('var(--vn-shadow-1)')
     expect(theme['--shadow-2']).toBe('var(--vn-shadow-2)')
     expect(theme['--shadow-sticker']).toBe('var(--vn-shadow-sticker)')
-    // 라이트 카드: 한 단계 (잉크 #1f1d2b), "지금"·주 버튼은 밀린 스티커 그림자
-    expect(light['--vn-shadow-1']).toBe(
-      '0 1px 0 rgb(31 29 43 / 0.06), 0 18px 40px -26px rgb(31 29 43 / 0.38)',
-    )
-    expect(light['--vn-shadow-2']).toBe('0 24px 60px -20px rgb(31 29 43 / 0.35)')
-    expect(light['--vn-shadow-sticker']).toBe('4px 4px 0 #1f1d2b')
-    // 다크 카드는 그림자 없음. Tailwind가 box-shadow를 여러 겹 목록으로 합치므로 none 대신 투명 그림자(shadow-none과 같은 값)
-    expect(dark['--vn-shadow-1']).toBe('0 0 #0000')
-    expect(dark['--vn-shadow-2']).toBe('0 0 0 1px var(--vn-border-input)')
+    expect(light['--vn-shadow-1']).toBe('4px 4px 0 var(--vn-shadow-ink)')
+    expect(light['--vn-shadow-2']).toBe('6px 6px 0 var(--vn-shadow-ink)')
+    expect(light['--vn-shadow-sticker']).toBe('4px 4px 0 var(--vn-shadow-ink)')
+    expect(light['--vn-shadow-ink']).toBe('#3a3833')
+    expect(dark['--vn-shadow-1']).toBe('4px 4px 0 var(--vn-shadow-ink)')
+    expect(dark['--vn-shadow-ink']).toBe('#000000')
   })
 
   it('NU1a AC-A3 글자/바탕 쌍이 라이트·다크 모두 WCAG AA 4.5:1을 넘는다', () => {
