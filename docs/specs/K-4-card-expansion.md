@@ -1,0 +1,59 @@
+# K-4 개념 카드 확장
+
+| 항목 | 값 |
+|---|---|
+| 상태 | DRAFT |
+| 기능 ID | K-4 |
+| 우선순위 | P1 |
+| 영역 오너 | A 김동환 (시드 카드) |
+| 관련 필수 요구사항 | ⑬, 콘텐츠 데이터 |
+| 의존 spec | K-3d, SF-1(부록 C 작성 지침), UX-7 |
+| 관련 이슈 | 없음 |
+| 승인 | (집에서 시작할 때 확인) |
+
+## 1. 목적
+
+AI로 프로젝트를 만든 지망생·주니어가 자기 코드를 근거를 들어 설명하려면, 코드에 나오는 개념과 그 바탕(CS·DB·보안·배포·AI)을 카드로 이어 배울 수 있어야 한다. 지금 280장 중 210장에는 그림·실무·면접 칸이 없고, 주력인 MyBatis 15장과 JPA 5장은 모두 비어 있다.
+
+## 2. 범위
+
+| 묶음 | 장수 | 조건 |
+|---|---|---|
+| 보강: `data/seed/concepts/mybatis/` 15장, `jpa/` 5장 | 20 | 가장 먼저 |
+| 1차 새 카드 ([목록](K-4-cards.md)) | 최대 77 | 등록된 출처 29장 → 신규 출처 48장 순서 |
+| 추가 보강: spring(`component-scan`·`configuration-bean`·`bean-lifecycle`·`transaction-propagation`·`cacheable`), web(`rest-controller`·`rest-controller-advice`·`bean-validation`·`request-binding`), security(`csrf`·`password-encoder`·`xss`), vue(`computed-watch`·`composables`·`navigation-guards`) | 15 | 1차 뒤 시간이 남으면 |
+| 2차 새 카드 | 91 | PR 세 개가 끝난 뒤 |
+| 3차 163장, 4차 83장 | 246 | **일찍 끝날 때만** (사용자 12-22) |
+
+## 3. 수용 기준 (Acceptance Criteria)
+
+| ID | 내용 |
+|---|---|
+| AC1 | 보강 20장에 `## diagram`·`## practice`·`## interview`가 있다. 형식은 `data/seed/concepts/spring/aop.md`를 따른다. 기존 요약·본문·예제는 고치지 않는다 |
+| AC2 | 새 카드마다 공통 요약·본문, 수준별 요약 3·본문 3, 예제, 그림, 실무, 면접이 모두 있다. 기존 카드와 가까운 주제는 범위를 나누고 `prereq`로 잇는다 |
+| AC3 | 쓴 에이전트와 다른 에이전트가 문장별로 공식 문서와 대조한다. 근거를 못 찾은 문장은 지우고, 핵심이 확인되지 않은 카드는 넣지 않는다 |
+| AC4 | **새 분류를 열지 않는다.** 분류를 열면 프롬프트 3종·concept 스키마·NCS 연결·FE까지 함께 바뀌어 하룻밤에 품질을 확인할 수 없다. `ai` → `tooling`(단 프롬프트 인젝션은 `security`), `design`·`testing` → `cs`, `devops` → `tooling`, `data` → `database`, `mobile`은 4차까지 가면 그때 정한다. 표에 없는 분류는 가장 가까운 기존 분류에 넣고 기록한다 |
+| AC5 | (PR 2) 카드 목록 고르기: 공개 카드 중 탐지한 스택 분류를 먼저 넣고 남은 자리를 공통 분류로 채운다. 상한은 필요한 만큼 올리고 파일 본문 예산은 줄이지 않는다. 고치기 전에 목록에 들어가던 카드가 빠지지 않는 회귀 테스트를 둔다. AI 호출 수는 늘지 않는다 |
+| AC6 | 근거가 면접 자료·표준 문서뿐인 주제에 "공고에서 요구한다", "자주 나온다"고 쓰지 않는다 (SF-1 부록 C). 모델명·요금·제품 버전은 본문에 넣지 않는다 |
+| AC7 | 평가(eval) 데이터를 쓰지 않는다 (절대 규칙 11). 면접 자료의 질문 문장을 옮기지 않는다 |
+| AC8 | `R__seed_concepts.sql`은 마지막에 한 번 만들고, 카드가 늘기 전과 후의 서버 시작 시간을 적는다 |
+
+## 4. 출처 등록 기준
+
+- 새 출처는 카드를 쓰기 전에 `data/datasets.json` DS-01과 `docs/산출물/09-데이터셋.md`에 라이선스·사용 범위를 등록한다. 조사 결과는 [K-4-sources.md](K-4-sources.md)에 있다.
+- 이용 조건이 확인된 곳만 등록한다. 링크만 되는 곳은 직접 쓴 설명과 링크만 넣는다. 조건이 불분명하면 허용되는 공식 문서로 바꾸고, 바꿀 곳이 없으면 그 카드를 뺀다.
+- **자동 접속을 금지한 곳(AWS·Redis·MongoDB·Elastic·Apple·Grafana)은 자동으로 열지 않는다.** 우회하지 않는다. 대체 문서가 없으면 카드를 뺀다. 1차에서는 BE15·BE28·DB30·DB36이 해당한다.
+- `dev.mysql.com`은 자동 요청을 막는다. 1차의 DB1·DB2·DB4·DB7·DB8은 사람이 저장한 사본이 있을 때만 쓴다.
+- OpenStax 컴퓨터과학 책은 생성형 AI 입력을 금지하므로 쓰지 않는다.
+
+## 5. 왜 상한을 고쳐야 하나 (AC5)
+
+`ConceptPrompts.java:80-111`은 공개 카드를 번호 순으로 넣고 9,000자(`application.yml:248`)에서 자른다. 12-22에 카드 번호를 세 자리로 놓고 재 보니 Spring·JPA·MyBatis·Vue를 모두 쓰는 프로젝트의 목록은 약 9,260자로 이미 넘는다. 새 카드는 번호가 뒤라 가장 먼저 빠진다. `ConceptCatalogFilter.ALWAYS`(web·security·tooling·cs·database)는 늘 들어가므로 이 분류가 늘수록 무관한 카드가 섞인다.
+
+## 6. DB·API·화면
+
+Flyway 새 버전과 API 변경은 없다. 카드 목록·상세 화면을 1440·375에서 확인한다.
+
+## 7. 결정 필요
+
+없음. 승인 범위와 시작 확인은 [실행 계획](K-4-overnight-plan.md) 2절.

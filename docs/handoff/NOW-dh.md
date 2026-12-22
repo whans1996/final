@@ -3,28 +3,29 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-22 15:27 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/FR-1-lane-prune
+갱신: 2026-12-22 17:05 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/K-4-card-expansion
 
 ## 현재 기능
 
-**FR-1 흐름 재설계 묶음 — 전부 머지 완료 (12-22 15:2x KST)** · 정리 브랜치 `feature/FR-1-lane-prune` (조율 메모 브랜치 `feature/FR-1-relay`는 PR 없이 끝) · dh-ssafy
+**K-4·TR-1·AS-1 발표 전 밤샘 묶음** · 브랜치 `feature/K-4-card-expansion` · 계획·spec 초안만 있음, 구현 시작 전 · 집 PC에서 시작
 
-## 진행 (전부 develop 머지됨)
+## 진행
 
-- [x] FR-1 본체: #576 계획 · #584 FR-1a · #592 FR-1d · #588 FR-1g · #606 FR-1b · #607 FR-1h · #595 FR-1e · #593 FR-1c · #609 FR-1f
-- [x] 후속: #600·#603(#579, 판 내려앉기 유지) · #608(#581) · #610·#612(#591) · 닫힌 이슈 #579·#581·#586·#591·#594·#604
-- [x] 마이그레이션 최종 번호: V84 b · V87 h · V88 e · V89 c · V90 f (머지 순서 때문에 두 번 다시 매김)
-- [x] 레인 정리: fr-1b·fr-1c·fr-1e·fr-1f·fr-1h·fu-fr1a·fu-fr1gd 작업 트리 해제 · 끝난 레인 NOW는 정리 PR에서 git rm
+- [x] 기능 점검·분석 범위·카드 조사, 범위 합의 (12-22 dh-ssafy)
+- [x] 실행 계획 `docs/specs/K-4-overnight-plan.md`, spec 초안 `K-4-card-expansion.md`·`TR-1-trust-fixes.md`·`AS-1-analysis-depth.md`, 카드 목록 `K-4-cards.md`, 출처 조건 `K-4-sources.md`
+- [ ] PR 1: 카드 보강 20장 + 1차 새 카드 최대 77장 + TR-1 AC1~AC5
+- [ ] PR 2: TR-1 AC6·AC7 + AS-1 AC1~AC3 + K-4 AC5
+- [ ] 최종 보고서 초안 (REL-1 브랜치, `10-최종보고서.md`는 목차뿐)
+- [ ] PR 3: AS-1 AC4~AC6 (JPA → Docker·Actions → Next.js) · 2차 카드 → 일찍 끝나면 3~4차
 
 ## 바로 다음 할 일
 
-1. 정리 PR(`feature/FR-1-lane-prune`, 끝난 레인 NOW 22개 git rm) CI·Codex COMPLETE → 사람 머지. 남은 빈 레인 폴더는 레인 세션을 닫은 뒤 지우고, 로컬 브랜치(feature/FR-1*-…)는 `git branch -d`
-2. develop CI(dfaef4c, #609 머지분) 초록 확인 → `node scripts/roadmap.mjs`로 남은 항목 확인
-3. REL-1 사람 작업: minjun 팀 분석·`DEMO_TEAM_REPOS`(O-1b), #11, 12/23 재배포·리허설 2, 12/24 발표·GitLab 제출 (브랜치 `feature/REL-1-rehearsal`·`feature/O-1b-final-deploy` 진행 있음)
+1. `docs/specs/K-4-overnight-plan.md`를 읽고 2절의 두 가지(spec·출처·구현·PR 승인, 실제 AI 분석 최대 6번·5달러)를 **한 질문으로** 묻는다. 승인받으면 spec 세 개를 `APPROVED`로 바꾸고 다시 묻지 않는다
+2. `data/seed/concepts/mybatis/` 15장과 `jpa/` 5장에 `## diagram`·`## practice`·`## interview`를 쓴다 (형식은 `spring/aop.md`), `node scripts/verify.mjs seed`
+3. TR-1 AC1부터 실패하는 테스트를 먼저 쓴다 (`CareerReadinessPanel.spec.js:64`)
 
 ## 막힌 점 · 주의
 
-- `.claude/worktrees/fu-fr1gd/`에 다른 세션이 FE 디자인 리서치(reports·research_notes, 14:23까지 수정)를 쓰고 있다 — 지우지 않는다. 앞선 사본은 메인 `.harness/reports/fe-design-research/`
-- `lane.mjs done`은 Windows "Filename too long"으로 폴더를 못 지운다 → `\\?\` 경로 Remove-Item으로 지움 (하네스 개선 후보)
-- 레인 DB 권한 `vibenote\_%` 있음(확인됨). 옛 DB `vibenote_ux_8b`·`ux_8c`·`fr_1*` 남음
-- 결정 대기: conventions 7절 "wip 섞이면 Squash" ↔ 사용자 "머지 커밋" (오늘 머지는 대부분 머지 커밋)
+- 결정 필요: 위 1번 승인. 머지·재배포는 사람이 한다. 새벽 1시 뒤에는 새 항목을 시작하지 않는다
+- 집 PC는 Docker Desktop을 켜야 FE lint가 돈다. 유료 AI는 승인 전에 부르지 않는다
+- `feature/O-1c-openai-main-docs`는 다른 세션이 PR 준비 중. 섞지 않는다 (NOW-dh.md 충돌은 나중에 합치는 쪽이 푼다). REL-1·O-1b 사람 작업(재배포·리허설 2)은 그대로 남음
