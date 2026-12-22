@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-22 23:29 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-16-retro-ui
+갱신: 2026-12-22 23:32 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UX-16-retro-ui
 
 ## 현재 기능
 
@@ -10,11 +10,11 @@
 ## 진행
 - ✅ 레트로 모양(`frontend/src/assets/main.css` 맨 아래), 랜딩 샘플 → `/samples`, 2차 지적(AC7~AC9) 반영
 - ✅ 샘플 체험 점검(AC10~AC14): 빈 상자·빈 구역 제거, 가독성(점 바탕·제목 그림자 제거, 줄 간격·여백 확대, 글 줄이기)
-- ✅ 회원가입 왼쪽 번호 두 줄 깨짐 수정(`views/SignupView.vue`, `SignupView.spec.js` 17개 통과, d4f85c7)
+- ✅ 로그인·회원가입: 번호 두 줄 깨짐, 점선 겹침 수정(AC15). `src/views`·`src/__tests__` 1580개 통과
 - ✅ 시연 장면 1 통과 · ❔ 장면 2~6은 2차 뒤로 다시 안 돌림
 
 ## 바로 다음 할 일
-1. 로그인·회원가입 점검 중, 사용자 지시 대기. 제시한 후보(미수정): `views/SignupView.vue` 점선 svg가 `ol[data-role="signup-flow"]` 글자를 가로지름, `views/LoginView.vue` 왼쪽 장식 겹침, 꺼진 "가입하기" 버튼이 흐림
+1. 다음 화면 점검: 첫 질문(`/welcome`, `views/onboarding/WelcomeView.vue`) → 대시보드(`/dashboard`). 사용자가 말한 것만 고친다
 2. 화면은 하나씩 **같이** 점검(→ 대시보드 → 분석 → 개념 카드 → 복습·면접 → 팀 → 커뮤니티 → 설정·관리자). "니가 해"라고 하기 전에는 혼자 적용하지 않기 (메모리 `ui-revision-style`)
 3. 점검 뒤 A 작업이 끝나면 `git merge origin/develop` → 시연 6장면 → push·PR(`Closes #618`, `Roadmap: UX-16`, @whans1996: 장면 1·전 화면 줄 간격 변경)
 4. #618이 요청한 시연 장면 계획(번호·시간·누르는 순서)을 12/23 정오까지 정하기

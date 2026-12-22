@@ -161,23 +161,7 @@ const FOOT_LINK =
             />
           </svg>
         </div>
-        <!-- UX-9 왜이코드 길: 밤 바탕을 지나는 발자국 길과 길잡이 (장식) -->
-        <svg
-          class="pointer-events-none absolute inset-0 hidden size-full lg:block"
-          viewBox="0 0 600 700"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path
-            d="M40 650 C 200 600 120 420 300 380 S 520 220 560 60"
-            fill="none"
-            class="stroke-way"
-            stroke-width="6"
-            stroke-linecap="round"
-            stroke-dasharray="1 16"
-          />
-        </svg>
+        <!-- 길잡이 (장식). 덧그린 점선은 물음표 길 그림과 겹쳐 뺐다 (UX-16 AC15) -->
         <WayBuddy :size="112" walking class="absolute top-[46%] left-[46%] hidden lg:block" />
       </div>
 
