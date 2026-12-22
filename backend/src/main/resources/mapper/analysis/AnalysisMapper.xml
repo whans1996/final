@@ -330,22 +330,27 @@
     </select>
 
     <!-- TR-1 AC7: 설명 속 이름 검사 -->
-    <select id="findFileLevelSummaries" resultType="string">
+    <select id="findOtherFileSummaries" resultType="string">
+        SELECT edited_text FROM explanation_notes
+        WHERE analysis_id = #{analysisId} AND target_type = 'FILE' AND target_id = #{fileId}
+          AND field = 'summary' AND edited_text IS NOT NULL
+        UNION ALL
         SELECT JSON_UNQUOTE(JSON_EXTRACT(content, '$.summary')) FROM analysis_level_explanations
         WHERE analysis_id = #{analysisId} AND target_type = 'FILE' AND target_id = #{fileId}
           AND JSON_TYPE(JSON_EXTRACT(content, '$.summary')) = 'STRING'
-        ORDER BY id
     </select>
 
-    <!-- 이름마다 프로젝트 코드·경로에 있으면 1인 JSON 배열 (이름 순서). 원문을 한 번만 훑는다 -->
-    <select id="findNamesInCode" resultType="string">
-        SELECT JSON_ARRAY(
-        <foreach collection="names" item="name" separator=",">
-            MAX(INSTR(b.content, CAST(#{name} AS BINARY)) &gt; 0 OR INSTR(f.path, CAST(#{name} AS BINARY)) &gt; 0)
-        </foreach>)
+    <!-- 이름 가운데 하나라도 글자가 든 파일. 낱말로 있는지(더 긴 이름의 일부가 아닌지)는 부르는 쪽이 본다 -->
+    <select id="findFilesMentioning" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT f.id, f.path, b.content
         FROM analysis_files f
         JOIN file_blobs b ON b.hash = f.content_hash
-        WHERE f.analysis_id = #{analysisId}
+        WHERE f.analysis_id = #{analysisId} AND f.id &gt; #{afterId} AND
+        <foreach collection="names" item="name" open="(" separator=" OR " close=")">
+            INSTR(b.content, CAST(#{name} AS BINARY)) &gt; 0 OR INSTR(f.path, CAST(#{name} AS BINARY)) &gt; 0
+        </foreach>
+        ORDER BY f.id
+        LIMIT #{limit}
     </select>
 
     <!-- F-28b: 요청 시 파일 설명 작업이 읽는다 -->

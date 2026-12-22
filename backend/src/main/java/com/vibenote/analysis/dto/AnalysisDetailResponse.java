@@ -5,6 +5,7 @@ import com.vibenote.analysis.SourceType;
 import com.vibenote.analysis.concept.ConceptStatus;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.AnalysisOverview;
+import com.vibenote.analysis.pipeline.UnsupportedFiles;
 import com.vibenote.analysis.stack.StackDepth;
 import com.vibenote.common.Level;
 import com.vibenote.common.config.ClockConfig;
@@ -12,7 +13,6 @@ import com.vibenote.quiz.QuizFailReason;
 import com.vibenote.quiz.QuizStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
-import java.util.Arrays;
 import java.util.List;
 
 /** 분석 상세 (F-06 AC9). 결과 화면(SC-07)이 DONE이 되면 한 번 불러온다. 공개 분석은 다른 회원도 본다 (F-19 AC9). */
@@ -277,7 +277,8 @@ public record AnalysisDetailResponse(
                         a.getUnsupportedFileCount(),
                         a.getUnsupportedExtensions() == null
                                 ? List.of()
-                                : Arrays.stream(a.getUnsupportedExtensions())
+                                : UnsupportedFiles.shown(List.of(a.getUnsupportedExtensions()))
+                                        .stream()
                                         .map(e -> new ExtensionCount(e.ext(), e.count()))
                                         .toList()),
                 // 이전 분석은 주인의 것(비공개일 수 있다)이라 주인에게만 준다

@@ -260,7 +260,8 @@ public class OverviewExplainer {
             return List.of();
         }
         try {
-            return List.of(JSON.readValue(json, UnsupportedFiles.Extension[].class));
+            return UnsupportedFiles.shown(
+                    List.of(JSON.readValue(json, UnsupportedFiles.Extension[].class)));
         } catch (JacksonException e) {
             log.warn("unsupported_extensions를 읽지 못함: {}", e.getOriginalMessage());
             return List.of();

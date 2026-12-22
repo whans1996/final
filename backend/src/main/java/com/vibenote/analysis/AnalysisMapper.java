@@ -11,6 +11,7 @@ import com.vibenote.analysis.stack.StackDepth;
 import com.vibenote.quiz.QuizFailReason;
 import com.vibenote.quiz.QuizStatus;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
@@ -163,13 +164,16 @@ public interface AnalysisMapper {
     Optional<AnalysisFile> findFile(
             @Param("analysisId") long analysisId, @Param("fileId") long fileId);
 
-    /** TR-1 AC7: 그 파일의 다른 수준 설명 본문 (WP-6). */
-    List<String> findFileLevelSummaries(
+    /** TR-1 AC7: 그 파일의 주인이 고친 설명과 다른 수준 설명 본문 (WP-6). */
+    List<String> findOtherFileSummaries(
             @Param("analysisId") long analysisId, @Param("fileId") long fileId);
 
-    /** TR-1 AC7: 그 분석의 파일 원문이나 경로에 이 이름이 (대소문자까지 같게) 있는지. */
-    String findNamesInCode(
-            @Param("analysisId") long analysisId, @Param("names") List<String> names);
+    /** TR-1 AC7: 원문이나 경로에 이 이름 가운데 하나라도 (대소문자까지 같게) 든 파일의 id·경로·원문, {@code afterId} 뒤부터. */
+    List<AnalysisFile> findFilesMentioning(
+            @Param("analysisId") long analysisId,
+            @Param("names") Collection<String> names,
+            @Param("afterId") long afterId,
+            @Param("limit") int limit);
 
     /**
      * 전체 실행 EXPLAIN 대상 (UX-8a AC19): 선별 밖 코드 파일(doc·test·migration 제외) 중 설명이 없고 요청 시 설명이 진행 중이 아닌
