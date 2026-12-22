@@ -184,7 +184,10 @@ function resetFilters() {
 
 <template>
   <section class="py-8">
-    <h1 class="m-0 text-xl font-black tracking-tight sm:text-2xl">개념 카드</h1>
+    <!-- data-coach: FR-1b AC22 이 화면을 처음 열 때 한 번 뜨는 말풍선 자리 -->
+    <h1 class="m-0 text-xl font-black tracking-tight sm:text-2xl" data-coach="concept-cards">
+      개념 카드
+    </h1>
 
     <ConceptTrackRow />
 

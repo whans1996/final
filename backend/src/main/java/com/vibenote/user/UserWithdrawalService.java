@@ -13,6 +13,7 @@ import com.vibenote.job.career.CareerGoalService;
 import com.vibenote.notification.NotificationService;
 import com.vibenote.team.TeamService;
 import com.vibenote.user.domain.User;
+import com.vibenote.user.onboarding.OnboardingService;
 import java.util.Map;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,7 @@ public class UserWithdrawalService {
     private final SelfExplanationService selfExplanationService;
     private final CodeQuestionService codeQuestionService;
     private final CareerGoalService careerGoalService;
+    private final OnboardingService onboardingService;
     private final DemoProperties demoProperties;
 
     public UserWithdrawalService(
@@ -54,6 +56,7 @@ public class UserWithdrawalService {
             SelfExplanationService selfExplanationService,
             CodeQuestionService codeQuestionService,
             CareerGoalService careerGoalService,
+            OnboardingService onboardingService,
             DemoProperties demoProperties) {
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
@@ -67,6 +70,7 @@ public class UserWithdrawalService {
         this.selfExplanationService = selfExplanationService;
         this.codeQuestionService = codeQuestionService;
         this.careerGoalService = careerGoalService;
+        this.onboardingService = onboardingService;
         this.demoProperties = demoProperties;
     }
 
@@ -100,5 +104,6 @@ public class UserWithdrawalService {
         selfExplanationService.removeAllOf(userId);
         codeQuestionService.removeAllOf(userId);
         careerGoalService.removeAllOf(userId);
+        onboardingService.removeAllOf(userId); // FR-1b 3질문·말풍선 기록
     }
 }

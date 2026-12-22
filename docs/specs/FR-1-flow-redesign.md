@@ -166,7 +166,7 @@ drawerContext = {
 | AC23 | 필수 | 도움말 메뉴 | "도움말 다시 보기" | 본 기록을 지우고 핵심 4개부터 다시 |
 | AC24 | 나중 | 말풍선 | 보일 때 | 길잡이 캐릭터(UX-9 시안 부품을 FR-1b가 씀)가 말풍선을 띄운다. 캐릭터가 없으면 글 말풍선만 |
 | AC25 | 필수 | 키보드·화면 읽기 | 말풍선이 뜨면 | 포커스가 말풍선으로 가고 Esc로 닫히며 `aria-describedby`로 대상과 연결된다 |
-| AC26 | 필수 | API | `GET·PUT /api/users/me/onboarding` | `{welcomeDoneAt, hasProject, coachSeen: [key]}` 읽기·쓰기 (본인만) |
+| AC26 | 필수 | API | `GET·PUT /api/users/me/onboarding` | `{welcomeDoneAt, hasProject, coachSeen: [key]}` 읽기·쓰기 (본인만. PUT 요청은 `welcomeDone`·`hasProject`·`coachSeen` 중 보낸 것만 바꾼다, 3절) |
 
 ### 2.3 FR-1c 챗봇 서랍·RAG
 
@@ -200,9 +200,9 @@ drawerContext = {
 | AC47 | 필수 | 선택 단원 | 하루 3개를 넘기면 | `ANALYSIS_038` 429, 고른 파일이 0개·6개 이상이면 400 |
 | AC48 | 필수 | 선택 단원 | 목록에 | 자동 흐름과 구분 표시("내가 고른 코드"), 설명 통과하면 n/5에 함께 센다 |
 | AC49 | 필수 | 배우기 방 하위 보기 | `?tab=concepts`·`quiz` | 개념·퀴즈 탭이 배우기 방 안에서 그대로 동작 |
-| AC50 | 나중 | 시드 개념 카드 상위 10~15개 | 서랍 카드에서 | 순서·상태를 보이는 짧은 애니메이션(시드 카드 JSON `animation` 필드), 모션 끄기면 정지 그림 |
+| AC50 | 나중 | 시드 개념 카드 상위 10~15개 | 서랍 카드에서 | 순서·상태를 보이는 짧은 애니메이션(카드 그림 데이터 `animation`), 모션 끄기면 정지 그림. 12-22 #591 구현: 그림 데이터는 카드 API·DB 대신 FE `components/analysis/room/conceptPictos.js`(시드 카드 이름 → `animation` 줄·칸, 15장)에 두고 `ConceptPicto`가 칸을 차례로 한 번 나타나게 한다(✓ 통과·✗ 막힌 곳 글자 + 줄마다 한 문장, 결정로그 12-22). 이름이 시드 카드에 있는지는 `conceptPictos.spec.js`가 원본으로 확인 |
 | AC51 | 필수 | 흐름 완료 | 설명 통과 | 축하는 이때만(결정 21), 모션 끄기면 글로만 |
-| AC52 | 나중 | 스텝퍼 | 지도 겹치기 | 배우기 방 옆에 작은 지도를 띄워 지금 노드를 보인다 |
+| AC52 | 나중 | 스텝퍼 | 지도 겹치기 | 배우기 방 옆에 작은 지도를 띄워 지금 노드를 보인다. 12-22 #591 구현: 흐름 읽기 단계 순서도 위에 `FlowMiniMap`(층 네 줄 FE·Controller·Service·DB/Mapper, 지금 층 길 주황 + "지금"·지나온 층 "지나옴", 요청 점 0.42초 한 번 이동, 1024 미만 가로 네 칸·점 없음) |
 
 ### 2.5 FR-1e 말하기 방 면접
 
@@ -276,7 +276,7 @@ drawerContext = {
 
 | 묶음 | 메서드·경로 | 요점 |
 |---|---|---|
-| FR-1b | `GET·PUT /api/users/me/onboarding` | `{welcomeDoneAt, hasProject, coachSeen: [str]}` |
+| FR-1b | `GET·PUT /api/users/me/onboarding` | 응답 `{welcomeDoneAt, hasProject, coachSeen: [str]}`. PUT 요청은 보낸 필드만 바꾼다 `{welcomeDone?: bool, hasProject?: bool, coachSeen?: [str]}`: `welcomeDone=true`는 처음 시각을 지키고(`false`는 그대로), `coachSeen`은 새로 본 key를 이미 본 것에 더한다(영문 소문자·숫자·`-`·`.` 40자 이하, 더한 뒤 100개 이하, 빈 배열이면 모두 지움). 400 `COMMON_400` |
 | FR-1b | 기존 `GET /api/analyses/{id}/flow-units`·`/{unitId}` | 공개 샘플 분석이면 비회원 허용 (읽음·설명·만들기는 회원만) |
 | FR-1c | 기존 `POST /api/analyses/{id}/questions` | 요청에 `room`(enum)·`context`(0.2절 객체) 추가, 응답에 `room`·`context`, 출처에 `kind`·`conceptId`·`ref`(카드·NCS 이름, 기록 요약) 추가 (기존 필드 유지, CODE 밖 출처는 파일·줄이 null) |
 | FR-1d | `POST /api/analyses/{id}/flow-units/custom` | `{fileIds: [int] (1~5)}` 또는 `{modulePath: str}` → 202 `{unitId, status}`. 409 `ANALYSIS_033` = DONE 아님·전체 실행 끔·퀴즈 없음(확인 3문항을 담을 곳), 429 `ANALYSIS_038` |
@@ -324,7 +324,7 @@ drawerContext = {
 | 묶음 | 위치 | 종류 |
 |---|---|---|
 | FR-1a | `router/__tests__/analysisRooms.spec.js`(별칭 표), 방 View 컴포넌트 테스트, `scripts/demo.mjs --ci` | Vitest·E2E 스모크 |
-| FR-1b | `OnboardingControllerTest`, `FlowUnitControllerTest`(공개 샘플), `views/onboarding/__tests__`, `CoachMark.spec.js` | MockMvc·Vitest |
+| FR-1b | `OnboardingControllerTest`, `FlowUnitIntegrationTest`(공개 샘플), `views/onboarding/__tests__`, `components/onboarding/__tests__`(`CoachMark.spec.js`·`coachSpots.spec.js`), `StartGuideCard.spec.js` | MockMvc·Vitest |
 | FR-1c | `CodeQuestionContextTest`(AC28)·`CodeQuestionKnowledgeTest`(AC29~31·33·34·38), `qa/CoachAnswerGuardTest`(AC34), `qa/CardEmbeddingRankTest`(AC40), `LlmSchemasTest`·`MockLlmClientTest`·`PromptTemplatesTest`(AC27·39), `CodeQaPanel.spec.js`(AC29·33·35~37) | MockMvc·단위·Vitest. 카드 고르기는 `ConceptCardRetrieverTest` 대신 통합 테스트(실제 DB의 카드·연결·NCS)로 본다 |
 | FR-1d | `FlowUnitCustomControllerTest`, `useReducedMotion.spec.js`, 배우기 방 컴포넌트 테스트 | MockMvc·Vitest |
 | FR-1e | `InterviewMatchServiceTest`, `TranscriptionControllerTest`(mock·크기·형식·한도), `VoiceAnswerRecorder.spec.js`(MediaRecorder 가짜) | MockMvc·단위·Vitest |
@@ -370,3 +370,12 @@ drawerContext = {
   - 축하(AC51): 이 화면에서 보낸 설명이 통과한 그때만. 이미 통과한 결과를 다시 열면 없다.
   - 선택 단원(AC46) 고르기는 지도 방 파일 보기에서 "지금 파일 담기"로 1~5개(분석별 sessionStorage). 만들면 배우기 방의 그 단원(`/learn/:unitId`)으로 바로 가서 PENDING이면 2초마다 기다린다 (PR 리뷰 12-22).
   - 단계 표시(AC45, PR #592 Codex): 단계 문장(`RouteNarrator`·`custom_unit`이 씀)은 "AI 설명", 파일·줄 위치와 코드는 "코드에서 확인". `grounded`는 문장 속 이름이 코드에 있는지만 보므로 문장을 사실로 표시하지 않는다 (거짓이면 "추정"도 함께).
+- 12-22 FR-1b 구현 중 정함 (spec 범위 안의 세부):
+  - 기록 API(AC26): PUT은 보낸 필드만 바꾼다(위 3절). 마친 시각은 처음 것을 지키고 `welcomeDone=false`로 지우지 않는다(AC19 "다시 묻지 않는다"). 새 에러 코드는 없다(`ONBOARD_` 접두어 안 씀, 검증 실패는 `COMMON_400`). 탈퇴하면 행을 지운다. `coachSeen`은 덮어쓰지 않고 더한다: FE는 새로 본 key만 보내고 BE가 회원 행을 잠근 뒤 이미 본 것에 더해, 다른 탭·PC가 남긴 기록("그만 보기"의 `off` 포함)이 지워지지 않고 같은 회원의 PUT 둘이 겹쳐도 교착하지 않는다. 빈 배열만 모두 지운다(AC23) (12-22 PR 전 리뷰).
+  - 체험(AC15~AC17)은 `/try`(`?analysis=&unit=&stage=read|check|explain|interview`) 한 화면이다. 첫 공개 샘플의 단계가 있는 첫 흐름 단원을 연다. 흐름 단원 GET은 이미 공개 샘플이면 비회원에게 열려 있어 컨트롤러를 바꾸지 않고 테스트만 더했다. 확인 단계는 샘플 퀴즈(`SampleQuiz`, 화면 채점). 한 번 연 퀴즈는 다른 단계로 갔다 와도 그대로 두어 고른 답·채점 결과가 남는다(분석 화면의 방 메모리가 체험에는 없어서, 12-22 Codex 리뷰). "내 말로"·"면접"·"결과 저장"은 가입 뒤 같은 체험 자리로, "내 코드 넣기"는 가입 뒤 분석 요청(`/analyses/new`)으로 돌아온다. 가입한 회원이 돌아오면 가입 안내 대신 "내 코드로 해 보기"다(샘플은 남의 분석이라 설명·면접을 남길 수 없다). 랜딩 진입은 `LandingSample` "샘플 흐름 따라가 보기"와 기능 지도(`WayFeatureMap`) 비회원 "따라 읽기" 칸(FR-1-ui 10절).
+  - 3질문(AC18·AC19): `/welcome`은 셸 없는 화면이다. ① 직무는 `CareerRolePicker`와 같은 직무 목록(`CAREER_ROLES`)을 FR-1-ui 5.2절 선택 카드(`ChoiceCards`)로 그린다(라디오 행 부품은 설정 화면 그대로. 모양 spec의 "카드 4개·아이콘"과 달리 직무 목록 그대로 5개이고 아이콘은 없다: 설정 화면과 같은 직무 집합을 써야 저장 값이 어긋나지 않는다). 이미 정한 목표가 있으면 그 직무를 골라 두고 회사·공고는 지우지 않는다. 카드를 마우스·터치로 고르면 0.35초 뒤 다음 질문으로 넘어가고(모션 끄기면 바로), 키보드(화살표)로 고를 때는 "다음"을 눌러야 넘어간다. 마지막 질문은 "시작하기"를 눌러야 저장한다. 가입 전에 가던 곳(`redirect`)이 있으면 마치든 건너뛰든 그리로 간다(AC17), 없으면 ②의 답대로(있다 → 분석 요청, 없다 → `/try`), 건너뛰면 대시보드. 가입 화면은 3질문 전까지 기본 수준 입문(`BEGINNER`)으로 가입시킨다(AC20). 자동 로그인이 실패해 로그인 화면(`?joined=1`)으로 온 회원도 로그인하면 3질문부터다.
+  - `StartGuideCard`(UX-7 AC84·AC85 대시보드 3단계 시작 안내·5문항 자가 진단)는 FR-1-ui 10절대로 3질문으로 대체했다: 3질문 기록이 없고 목표 직무도 없는 회원에게만 "세 가지 답하기"(→ `/welcome`)·"건너뛰기" 카드 하나를 보인다(가입 뒤 3질문 전에 창을 닫은 회원, FR-1b 전 회원). 건너뛰면 BE에 마친 것으로 남기고(실패하면 예전 localStorage 키), 예전 카드에서 건너뛴 회원에게는 다시 묻지 않는다. `selfDiagnosis.js`(5문항)는 지웠다. 공고 입력은 설정 화면(희망 직무 절)에 그대로 있다.
+  - 말풍선(AC21~AC23·AC25): 핵심 4개는 **대시보드에서만** 차례로 보인다(자리: 분석 시작 = 첫 홈 기능 지도의 "분석" 칸 → 없으면 "새 프로젝트 분석" 버튼·첫 여정 칸, 지도·첫 흐름 = 첫 여정 5칸의 남은 칸, 오늘의 길 = 오늘의 길 구역. 같은 key 자리가 둘이면 화면에서 먼저 나오는 곳). 앞 차례 자리가 그려질 때까지 기다린다: 대시보드가 학습 현황을 받아 자리를 다 그렸다는 표시(`data-coach-ready`)가 있는데도 없는 key(이미 끝낸 첫 여정 칸)만 바로 본 것으로 넘기고, 불러오는 중이거나 실패한 화면에서는 아무것도 저장하지 않고 기다린다(늦게 그려진 자리를 본 것으로 남기지 않게, 12-22 PR 전 리뷰). 주소의 쿼리만 바뀌면(탭·서랍) 떠 있는 말풍선은 그대로 두고, 닫힐 때 포커스는 말풍선 안에 있었을 때만 대상으로 돌려준다. "바로 해 보기"는 링크·버튼 자리면 그 화면으로 가고 구역이면 그 자리로 포커스를 옮긴다. Esc는 "이번만 닫기"라 본 것으로 남기지 않는다(FR-1-ui 5.1). "그만 보기"는 `coachSeen`에 `off`를 남겨 화면 말풍선까지 끈다. 화면 말풍선(AC22) 자리는 FR-1b가 `data-coach`만 달았다: 지도 방(`map-room`)·배우기 방(`learn-room`)·말하기 방(`talk-room`)·복습(`review-today`)·개념 카드(`concept-cards`), 글은 `components/onboarding/coachMarks.js`. 새 자리는 그 파일의 `SCREEN_COACHES`에 글을 더하거나 요소에 `data-coach-text`를 단다(`coachSpots.spec.js`가 자리와 글을 맞춰 본다). 분석 상세처럼 조회가 끝나야 방을 그리는 화면은 정한 횟수 안에 자리가 없으면 화면이 바뀔 때(DOM 추가)마다 다시 찾는다(말풍선을 띄우거나 화면을 옮기면 그만 본다). 본 key는 "도움말 다시 보기"(모두 지우기)만 빼고 늘기만 해서, 늦게 온 앞 저장의 응답이 그사이 남긴 `off`를 지우지 못하고, 모두 지우기 전에 보낸 저장의 응답과, 저장·모두 지우기보다 늦게 온 첫 조회 응답은 버린다(12-22 Codex 리뷰).
+  - "도움말 다시 보기"(AC23)는 헤더에 `?` 메뉴가 없어 닉네임 메뉴(640 미만은 더보기 서랍)의 "도움말·문의" 아래에 둔다. 3질문 기록이 없는 예전 회원도 볼 수 있게 마친 것으로 함께 남긴다. 대시보드에서 눌러도 바로 다시 시작한다.
+  - 도움말 "처음 시작하기"(`HelpStartView`)에 기능 지도를 넣었다(FR-1-ui 10절 "도움말 = 기능 지도 재사용").
+  - AC24 [나중] 길잡이 캐릭터는 넣지 않았다 (글 말풍선만, 후속 #598).

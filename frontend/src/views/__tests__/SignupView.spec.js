@@ -20,10 +20,6 @@ const SESSION = {
   user: { id: 1, nickname: '코딩초보', level: 'JUNIOR', role: 'USER' },
 }
 
-async function chooseLevel(wrapper, level) {
-  await wrapper.find(`input[name="level"][value="${level}"]`).setValue(true)
-}
-
 const TERMS_VERSION = '2026-12-07'
 const CONSENT = { agreeTerms: true, ageOver14: true, termsVersion: TERMS_VERSION }
 
@@ -43,10 +39,10 @@ describe('SignupView (F-01 AC7)', () => {
     })
   })
 
-  it('AC7 수준 3가지를 고를 수 있다', async () => {
+  it('FR-1b AC20 가입 폼에는 수준 고르기가 없다 (기본은 입문, 3질문 ③이 정한다)', async () => {
     const { wrapper } = await mountAt(SignupView, '/signup')
-    const values = wrapper.findAll('input[name="level"]').map((r) => r.element.value)
-    expect(values).toEqual(['BEGINNER', 'JUNIOR', 'SENIOR'])
+    expect(wrapper.find('input[name="level"]').exists()).toBe(false)
+    expect(wrapper.find('[data-field="level"]').exists()).toBe(false)
   })
 
   it('UC-9 AC11 동의가 빠지면 버튼 아래에 빠진 것을 한 줄로 적고 버튼이 그 줄을 가리킨다', async () => {
@@ -80,28 +76,29 @@ describe('SignupView (F-01 AC7)', () => {
     expect(wrapper.find('[data-field="nickname"] [data-error]').text()).toBe(
       '닉네임은 2~20자의 한글·영문·숫자·_만 사용할 수 있어요.',
     )
-    expect(wrapper.find('[data-error="level"]').text()).toBe('학습 수준을 선택하세요.')
+    expect(wrapper.find('[data-error="level"]').exists()).toBe(false)
   })
 
-  it('AC7 성공하면 같은 자격 증명으로 로그인하고 redirect 주소로 이동한다', async () => {
+  it('AC7 FR-1b AC18 성공하면 같은 자격 증명으로 로그인하고 3질문으로 가며 redirect를 넘긴다', async () => {
     authApi.signup.mockResolvedValue({ id: 1 })
     authApi.login.mockResolvedValue(SESSION)
     const { wrapper, router } = await mountAt(SignupView, '/signup?redirect=/analyses/new')
 
     await fill(wrapper, VALID)
-    await chooseLevel(wrapper, 'JUNIOR')
     await consent(wrapper)
     await submit(wrapper)
 
     expect(authApi.signup).toHaveBeenCalledWith({
       ...VALID,
-      level: 'JUNIOR',
+      level: 'BEGINNER',
       inviteCode: undefined,
       ...CONSENT,
     })
     expect(authApi.login).toHaveBeenCalledWith({ email: VALID.email, password: VALID.password })
     expect(useAuthStore().isLoggedIn).toBe(true)
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/analyses/new'))
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/welcome?redirect=/analyses/new'),
+    )
   })
 
   it('AC7 서버의 USER_409 details를 해당 필드 아래에 보여 준다', async () => {
@@ -115,7 +112,6 @@ describe('SignupView (F-01 AC7)', () => {
     const { wrapper, router } = await mountAt(SignupView, '/signup')
 
     await fill(wrapper, VALID)
-    await chooseLevel(wrapper, 'BEGINNER')
     await consent(wrapper)
     await submit(wrapper)
 
@@ -131,7 +127,6 @@ describe('SignupView (F-01 AC7)', () => {
     const { wrapper } = await mountAt(SignupView, '/signup')
 
     await fill(wrapper, VALID)
-    await chooseLevel(wrapper, 'SENIOR')
     await consent(wrapper)
     await submit(wrapper)
 
@@ -146,7 +141,6 @@ describe('SignupView (F-01 AC7)', () => {
     const { wrapper, router } = await mountAt(SignupView, '/signup?redirect=/analyses/new')
 
     await fill(wrapper, VALID)
-    await chooseLevel(wrapper, 'JUNIOR')
     await consent(wrapper)
     await submit(wrapper)
 
@@ -220,7 +214,6 @@ describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
     const { wrapper } = await mountWith({ inviteRequired: true, termsVersion: TERMS_VERSION })
 
     await fill(wrapper, { ...VALID, inviteCode: ' k7qm-x4rt-9pwa ' })
-    await chooseLevel(wrapper, 'BEGINNER')
     await consent(wrapper)
     await submit(wrapper)
 
@@ -240,7 +233,6 @@ describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
     const { wrapper } = await mountWith({ inviteRequired: true, termsVersion: TERMS_VERSION })
 
     await fill(wrapper, VALID)
-    await chooseLevel(wrapper, 'BEGINNER')
     await consent(wrapper)
     await submit(wrapper)
 
@@ -267,7 +259,6 @@ describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
 
     expect(wrapper.find('input[name="inviteCode"]').exists()).toBe(true)
     await fill(wrapper, { ...VALID, inviteCode: 'K7QM-X4RT-9PWA' })
-    await chooseLevel(wrapper, 'BEGINNER')
     await consent(wrapper)
     await submit(wrapper)
 
@@ -290,7 +281,7 @@ describe('SignupView 물음길 모양 (NU-1h AC-H2)', () => {
   const fills = (wrapper) =>
     wrapper.findAll('[data-role="step-fill"]').map((f) => f.classes('scale-y-100'))
 
-  it('NU1h AC-H2 셸 없는 2단(bare)이고 칸이 초대 코드→이메일→비밀번호→닉네임→수준→동의 길 위에 놓인다', async () => {
+  it('NU1h AC-H2 셸 없는 2단(bare)이고 칸이 초대 코드→이메일→비밀번호→닉네임→동의 길 위에 놓인다', async () => {
     expect(routes.find((r) => r.name === 'signup').meta.layout).toBe('bare')
     const { wrapper } = await mountAt(SignupView, '/signup')
     await flushPromises()
@@ -302,11 +293,10 @@ describe('SignupView 물음길 모양 (NU-1h AC-H2)', () => {
       'email',
       'password',
       'nickname',
-      'level',
       'consent',
     ])
     // 마지막 칸 아래에는 잇는 선이 없다. 점·선은 장식
-    expect(wrapper.findAll('[data-role="step-fill"]')).toHaveLength(5)
+    expect(wrapper.findAll('[data-role="step-fill"]')).toHaveLength(4)
     wrapper
       .findAll('[data-role="step-dot"]')
       .forEach((dot) => expect(dot.attributes('aria-hidden')).toBe('true'))
@@ -323,16 +313,17 @@ describe('SignupView 물음길 모양 (NU-1h AC-H2)', () => {
     const { wrapper } = await mountAt(SignupView, '/signup')
     await flushPromises()
 
-    expect(states(wrapper)).toEqual(['current', 'todo', 'todo', 'todo', 'todo', 'todo'])
-    expect(fills(wrapper)).toEqual([false, false, false, false, false])
+    // FR-1b AC20: 수준 칸이 빠져 다섯 칸이다
+    expect(states(wrapper)).toEqual(['current', 'todo', 'todo', 'todo', 'todo'])
+    expect(fills(wrapper)).toEqual([false, false, false, false])
 
     await wrapper.find('input[name="password"]').trigger('focusin')
-    expect(states(wrapper)).toEqual(['done', 'done', 'current', 'todo', 'todo', 'todo'])
-    expect(fills(wrapper)).toEqual([true, true, false, false, false])
+    expect(states(wrapper)).toEqual(['done', 'done', 'current', 'todo', 'todo'])
+    expect(fills(wrapper)).toEqual([true, true, false, false])
     expect(wrapper.find('[data-role="step-fill"]').classes()).toContain('transition-transform')
 
     await wrapper.find('input[name="agreeTerms"]').trigger('focusin')
-    expect(states(wrapper)).toEqual(['done', 'done', 'done', 'done', 'done', 'current'])
+    expect(states(wrapper)).toEqual(['done', 'done', 'done', 'done', 'current'])
   })
 
   it('NU1h AC-H2 동작 줄이기면 길이 움직이지 않고 끝 상태로 바로 바뀐다', async () => {
@@ -341,7 +332,7 @@ describe('SignupView 물음길 모양 (NU-1h AC-H2)', () => {
     await flushPromises()
 
     await wrapper.find('input[name="nickname"]').trigger('focusin')
-    expect(fills(wrapper)).toEqual([true, true, true, false, false])
+    expect(fills(wrapper)).toEqual([true, true, true, false])
     wrapper
       .findAll('[data-role="step-fill"]')
       .forEach((f) => expect(f.classes()).not.toContain('transition-transform'))
