@@ -144,7 +144,7 @@ public class AnalysisController {
                     @RequestPart(value = "level", required = false)
                     String level,
             @Parameter(
-                            description = "SSAFY GMS를 거친 외부 AI 전송 고지 동의. true여야 한다",
+                            description = "외부 AI 모델(OpenAI) 전송 고지 동의. true여야 한다",
                             required = true,
                             schema =
                                     @Schema(
