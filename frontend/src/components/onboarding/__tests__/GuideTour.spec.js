@@ -52,7 +52,14 @@ function makeRouter() {
       },
       { path: '/analyses/:id/learn/:unitId', name: 'analysis-learn-unit', component: unit },
       { path: '/try', component: unit },
-      { path: '/review', component: spot({ 'data-coach': 'review-today' }) },
+      {
+        path: '/review',
+        component: {
+          render() {
+            return h('section', this.$route.query.tab ? {} : { 'data-coach': 'review-today' })
+          },
+        },
+      },
       { path: '/other', component: other },
     ],
   })
@@ -233,6 +240,41 @@ describe('GuideTour 따라가는 도움말 (UX-17 AC34)', () => {
     await click('guide-resume')
     expect(router.currentRoute.value.path).toBe('/dashboard')
     expect(bubble()).not.toBeNull()
+  })
+
+  const goTo = async (key) => {
+    const guide = useGuideTour()
+    while (guide.step.value.key !== key) {
+      guide.next()
+      await settle()
+    }
+  }
+
+  it('UX-17 AC34 같은 주소에서 학습 단계만 바꿔도 멈추고, 서랍을 여는 것은 멈추지 않는다', async () => {
+    const router = await mountAt('/dashboard')
+    await click('open-guide')
+    await goTo('read')
+    await router.push({ query: { stage: 'read', drawer: 'chat' } })
+    await settle()
+    expect(bubble()).not.toBeNull()
+
+    await router.push({ query: { stage: 'interview' } })
+    await settle()
+    expect(bubble()).toBeNull()
+    expect(router.currentRoute.value.query.stage).toBe('interview')
+    await click('guide-resume')
+    expect(router.currentRoute.value.query.stage).toBe('read')
+    expect(bubble()).not.toBeNull()
+  })
+
+  it('UX-17 AC34 탭을 바꿔 짚던 칸이 없어지면 다른 화면에 옛 설명을 붙이지 않고 멈춘다', async () => {
+    const router = await mountAt('/dashboard')
+    await click('open-guide')
+    await goTo('review')
+    await router.push({ query: { tab: 'wrong' } })
+    await settle()
+    expect(bubble()).toBeNull()
+    expect(document.querySelector('[data-action="guide-resume"]')).not.toBeNull()
   })
 
   it('UX-17 AC34 멈춘 채 새로고침해도 보던 화면에서 끌어내지 않는다', async () => {

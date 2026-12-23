@@ -22,9 +22,21 @@ let found = 0
 let gone = null // 짚은 자리가 화면에서 사라지는지 본다
 let timer = null
 let moving = false // 단계의 화면으로 옮겨 가는 중
-let arrived = null // 옮겨 간 화면의 경로 (다른 화면으로 옮겨지는 주소도 있어 실제 도착한 곳을 기억한다)
+let arrived = null // 옮겨 간 화면 (다른 화면으로 옮겨지는 주소도 있어 실제 도착한 곳을 기억한다)
 let resumed = false // 새로고침 뒤나 준비 중에 옮겨 간 뒤의 첫 단계: 보던 화면에서 끌어내지 않는다
-let preparedAt = null // 도움말 준비를 시작한 화면의 경로
+let preparedAt = null // 도움말 준비를 시작한 화면
+
+/** 어느 화면인가: 경로 + 화면을 바꾸는 쿼리(학습 단계·체험하는 흐름). 서랍·줄 번호 같은 보조 쿼리는 같은 화면으로 본다 */
+const place = ({ path, query }) =>
+  [path, query.stage, query.analysis, query.unit].map((v) => v ?? '').join('|')
+
+/** 끌어오지 않고 멈춘다. "이어서 보기"를 누르면 show()가 그 단계로 간다 */
+function pause() {
+  run += 1
+  clearTimeout(timer)
+  spot.value = null
+  away.value = true
+}
 
 function find(selector) {
   for (const one of selector.split(',')) {
@@ -43,30 +55,34 @@ async function show() {
   if (!now) return
   if (resumed) {
     resumed = false
-    if (route.path !== router.resolve(now.to).path) {
-      away.value = true
-      return
-    }
+    if (place(route) !== place(router.resolve(now.to))) return pause()
   } else {
     moving = true
     await router.push(now.to).catch(() => {})
     if (id !== run) return
     moving = false
   }
-  arrived = route.path
+  arrived = place(route)
   look(id, now, props.tries)
 }
-function look(id, now, left) {
+/** 짚을 자리를 찾는다. 처음 온 화면에 끝내 없으면 본문을 짚고, 짚던 자리가 없어진 것이면(again) 멈춘다 */
+function look(id, now, left, again = false) {
   if (id !== run) return
-  const el = find(now.target) ?? (left <= 1 ? document.querySelector('#main') : null)
+  clearTimeout(timer)
+  const el = find(now.target) ?? (left <= 1 && !again ? document.querySelector('#main') : null)
   if (el) spot.value = { step: now.key, key: `${now.key}-${++found}`, el }
-  else if (left > 1) timer = setTimeout(() => look(id, now, left - 1), props.interval)
+  else {
+    spot.value = null
+    if (left > 1) timer = setTimeout(() => look(id, now, left - 1, again), props.interval)
+    else if (again) pause()
+  }
 }
+const lookAgain = () => look(run, step.value, Math.min(props.tries, 8), true)
 
 // 보여 줄 분석을 찾는 사이 다른 화면으로 갔으면 첫 단계로 끌어오지 않는다 (step을 보는 아래 watch보다 먼저 돈다)
 watch(preparing, (now) => {
-  if (now) preparedAt = route.path
-  else if (tour.value) resumed = route.path !== preparedAt
+  if (now) preparedAt = place(route)
+  else if (tour.value) resumed = place(route) !== preparedAt
 })
 watch(step, show, { flush: 'post' })
 // 짚은 칸이 다른 칸으로 바뀌면(1단계에서 프로젝트를 고르면 이어서 하기로) 새 자리를 찾는다
@@ -77,7 +93,7 @@ watch(spot, (now) => {
   gone = new MutationObserver(() => {
     if (spot.value?.el.isConnected !== false) return
     spot.value = null
-    if (step.value) look(run, step.value, props.tries)
+    if (step.value) lookAgain()
   })
   gone.observe(document.body, { childList: true, subtree: true })
 })
@@ -86,12 +102,8 @@ watch(
   () => route.fullPath,
   () => {
     if (!step.value || moving || away.value) return
-    if (route.path !== arrived) {
-      run += 1
-      clearTimeout(timer)
-      spot.value = null
-      away.value = true
-    } else look(run, step.value, props.tries)
+    if (place(route) !== arrived) pause()
+    else lookAgain()
   },
   { flush: 'post' },
 )
