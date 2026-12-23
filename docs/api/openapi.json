@@ -12439,7 +12439,7 @@
             "type" : "integer"
           },
           "choices" : {
-            "description" : "선택지 (MCQ·CODE_BLANK 4개, OX 2개)",
+            "description" : "선택지 (OX 2개, 그 밖에는 4개)",
             "items" : {
               "example" : "CityMapper.findByState",
               "type" : "string"
@@ -12447,7 +12447,7 @@
             "type" : "array"
           },
           "code" : {
-            "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null",
+            "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개), PREDICT_NEXT의 지금 코드. 그 밖에는 null",
             "type" : [ "string", "null" ]
           },
           "conceptId" : {
@@ -12492,7 +12492,7 @@
             "type" : "integer"
           },
           "questions" : {
-            "description" : "문항 (id 순)",
+            "description" : "문항 (id 순, unitId를 주면 단계 순)",
             "items" : {
               "$ref" : "#/components/schemas/SampleQuizQuestion"
             },

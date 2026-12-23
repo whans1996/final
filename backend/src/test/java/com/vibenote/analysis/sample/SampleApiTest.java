@@ -274,4 +274,41 @@ class SampleApiTest extends IntegrationTestBase {
         mockMvc.perform(get("/api/samples/900005/quiz").param("unitId", "" + login))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void UX17_AC41_끝에_붙은_엔티티만_선별_밖이면_보이는_단계의_문항을_주고_비슷한_이름은_막지_않는다() throws Exception {
+        long owner = createUser("wp4s8");
+        analysis(900001, owner, "sample", true, "DONE");
+        fill(900001);
+        for (String[] f :
+                new String[][] {
+                    {"api/index.js", "1"}, {"router/index.js", "0"},
+                    {"OrderServiceImpl.java", "1"}, {"OrderService.java", "0"}
+                }) {
+            jdbc.update(
+                    "INSERT INTO analysis_files (analysis_id, path, layer, content_hash, selected)"
+                            + " VALUES (900001, ?, 'service', SHA2(?, 256), ?)",
+                    f[0],
+                    TestBlobs.put(jdbc, "x " + f[0]),
+                    "1".equals(f[1]));
+        }
+        long unit = unit(900001, 1, "A.java");
+        jdbc.update(
+                "UPDATE analysis_flow_units SET steps = JSON_ARRAY_APPEND(steps, '$',"
+                    + " JSON_OBJECT('order', 2, 'layer', 'domain', 'fileId', (SELECT id FROM"
+                    + " analysis_files WHERE analysis_id = 900001 AND path = 'C.java'), 'table',"
+                    + " JSON_OBJECT('name', 'users'))) WHERE id = ?",
+                unit);
+        flowQuestion(900001, unit, "index.js를 부르나요", "해설");
+        flowQuestion(900001, unit, "OrderServiceImpl이 처리하나요", "해설");
+        flowQuestion(900001, unit, "OrderService가 처리하나요", "해설");
+        flowQuestion(900001, unit, "끝 단계 질문", "해설");
+        jdbc.update("UPDATE quiz_questions SET step_order = 2 WHERE question = '끝 단계 질문'");
+
+        mockMvc.perform(get("/api/samples/900001/quiz").param("unitId", "" + unit))
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.questions[*].question")
+                                .value(contains("index.js를 부르나요", "OrderServiceImpl이 처리하나요")));
+    }
 }

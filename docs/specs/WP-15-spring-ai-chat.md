@@ -188,7 +188,7 @@ UPDATE code_questions SET thread_id = id WHERE thread_id IS NULL;
 | 출력 JSON 스키마 | `llm-schemas/qa.json` 그대로 (`found`, `answer`, `citations[{chunk,startLine,endLine}]`) |
 | Mock fixture | `llm-fixtures/qa.json` 그대로 (어댑터를 지나도 단계 `qa` fixture). 테스트는 `src/test/resources/llm-fixtures/`로 후속 턴 경우를 덮어쓴다. 샘플 저장소(split `dev`·`demo`)만 쓰고 eval 데이터는 쓰지 않는다 (절대 규칙 11) |
 | 캐시·재사용 | 임베딩 재사용(WP-11) 그대로. 답은 캐시하지 않는다 |
-| 비용 | 턴 1회 = 임베딩 최대 1회 + 생성 1회 (기억·후속 검색어로 LLM을 더 부르지 않는다, 1.2절 3) |
+| 비용 | 턴 1회 = 임베딩 최대 1회(이어지는 질문은 2회, 12-23) + 생성 1회 (기억·후속 검색어로 LLM을 더 부르지 않는다, 1.2절 3) |
 | 실호출 확인 | GMS 키가 오면 사람이 요청할 때 `prompt-evaluator`로 `SpringAiGmsLlmClient` 1회 확인(QA·분석 단계 하나씩). 이 PR의 머지 조건은 아니다 (절대 규칙 6) |
 
 ## 7. 테스트 계획

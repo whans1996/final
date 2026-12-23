@@ -10100,8 +10100,8 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `answerIndex` | integer(int32) | 필수 | 정답 선택지 번호 (0부터) | `0` |
-| `choices` | string[] | 필수 | 선택지 (MCQ·CODE_BLANK 4개, OX 2개) | - |
-| `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null | - |
+| `choices` | string[] | 필수 | 선택지 (OX 2개, 그 밖에는 4개) | - |
+| `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개), PREDICT_NEXT의 지금 코드. 그 밖에는 null | - |
 | `conceptId` | integer(int64) · null 가능 | 선택 | 연결된 개념 카드 ID. 카드가 지워졌으면 null | `31` |
 | `explanation` | string · null 가능 | 선택 | 해설 | `MyBatis는 namespace + id로 매퍼 인터페이스 메서드와 연결합니다.` |
 | `id` | integer(int64) | 필수 | 문항 ID | `301` |
@@ -10115,7 +10115,7 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `7` |
-| `questions` | [SampleQuizQuestion](#samplequizquestion)[] | 필수 | 문항 (id 순) | - |
+| `questions` | [SampleQuizQuestion](#samplequizquestion)[] | 필수 | 문항 (id 순, unitId를 주면 단계 순) | - |
 
 ### SampleResponse
 

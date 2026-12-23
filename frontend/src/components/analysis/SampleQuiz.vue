@@ -20,6 +20,9 @@ const props = defineProps({
   unitId: { type: Number, default: undefined },
 })
 
+/** 코드를 보고 푸는 유형 (QuizQuestion.vue와 같다). 흐름 문항에는 다음 단계 맞히기가 온다 */
+const CODE_TYPES = ['CODE_BLANK', 'PREDICT_NEXT']
+
 const questions = ref([])
 const loading = ref(true)
 const loadError = ref('')
@@ -120,8 +123,12 @@ watch([() => props.analysisId, () => props.unitId], load, { immediate: true })
             <legend class="mb-3 text-lg font-bold wrap-anywhere">
               {{ qi + 1 }}. <InlineCode :text="q.question" />
             </legend>
-            <!-- 유형 (WP-7 AC18, #415): CODE_BLANK는 코드 상자, OX는 두 칸을 한 줄에 (QuizQuestion.vue와 같은 모양) -->
-            <CodeBlock v-if="q.type === 'CODE_BLANK' && q.code" :code="q.code" data-part="code" />
+            <!-- 유형 (WP-7 AC18, #415): CODE_BLANK·PREDICT_NEXT는 코드 상자, OX는 두 칸을 한 줄에 (QuizQuestion.vue와 같은 모양) -->
+            <CodeBlock
+              v-if="CODE_TYPES.includes(q.type) && q.code"
+              :code="q.code"
+              data-part="code"
+            />
             <div
               :class="q.type === 'OX' ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-2'"
               data-choices
