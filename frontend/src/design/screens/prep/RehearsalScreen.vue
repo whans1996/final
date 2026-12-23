@@ -89,6 +89,9 @@ function tick() {
 function ask(i, isFollow = false) {
   index.value = i
   follow.value = isFollow
+  if (isFollow) {
+    followRoot.value = log.value.findLast((r) => r.i === i && !r.follow && r.answer)?.answer
+  }
   text.value = ''
   failed.value = ''
   phase.value = 1

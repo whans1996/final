@@ -1,6 +1,6 @@
 <script setup>
 // UX-16: 시안 화면에 없는 분석 도구를 모은 곳 (틀은 DcLayout). 부품은 그대로 쓰고 여기서는 고르기와 연결만 한다
-import { computed, ref, watch } from 'vue'
+import { onBeforeUnmount, computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchAnalysis } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
@@ -23,6 +23,7 @@ import RouteList from '@/components/analysis/RouteList.vue'
 import BackLink from '@/components/common/BackLink.vue'
 import BaseTabs from '@/components/common/BaseTabs.vue'
 import { parseLines } from '@/utils/interviewFormat'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 
 const route = useRoute()
 const router = useRouter()
@@ -40,11 +41,20 @@ async function load() {
   conversationId.value = null
   try {
     const result = await fetchAnalysis(id.value)
-    if (request.isCurrent()) detail.value = result
+    if (!request.isCurrent()) return
+    detail.value = result
+    if (result.status === 'DONE') await openExplanations(result)
   } catch (e) {
     if (request.isCurrent()) failed.value = errorMessage(e)
   }
 }
+// 파일·기능 탭의 설명 고치기·메모·틀렸어요가 이 저장소를 쓴다
+const levelStore = useAnalysisExplanationsStore()
+async function openExplanations(result) {
+  await levelStore.open(result.id, { mine: result.mine === true, loggedIn: true })
+  levelStore.setCurrent(levelStore.originalLevel)
+}
+onBeforeUnmount(() => levelStore.leave())
 watch(id, load, { immediate: true })
 
 const mine = computed(() => detail.value?.mine === true)

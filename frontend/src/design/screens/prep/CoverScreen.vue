@@ -59,11 +59,14 @@ const versions = computed(() => options.value.map((o) => ({ value: o.id, label: 
 const confirmed = computed(() => rows.value.filter((r) => r.label === '확인됨').length)
 
 async function follow(id) {
+  const at = analysisId.value
   let next = await fetchCoverLetter(id)
   while (alive && next.status === 'PENDING') {
     await sleep(2000)
     next = await fetchCoverLetter(id)
   }
+  // 기다리는 동안 다른 분석을 골랐으면 버린다
+  if (analysisId.value !== at) return
   if (next.status === 'FAILED') throw new Error(next.errorMessage ?? '확인하지 못했어요')
   result.value = next
 }

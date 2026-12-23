@@ -120,9 +120,7 @@ export function cardFor(step, concepts) {
     concepts.find(
       (c) =>
         c.fileId === step?.fileId && c.startLine >= step.startLine && c.startLine <= step.endLine,
-    ) ??
-    concepts.find((c) => c.fileId === step?.fileId) ??
-    concepts[0]
+    ) ?? concepts.find((c) => c.fileId === step?.fileId)
   if (!found) return null
   const concept = found.concept
   return {
