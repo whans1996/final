@@ -168,6 +168,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 ### `GET /api/samples/{analysisId}/quiz` (PR①, AC15)
 
 - 권한: 공개
+- 쿼리 `unitId`(선택, UX-17 AC41): 그 흐름 단원의 확인 문항만. 선별 밖 파일이 단계나 문항 글에 든 것은 빼고, 남는 것이 없으면 분석 전체 문항
 - 응답 `200`
 
 ```json

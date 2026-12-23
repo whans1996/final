@@ -81,7 +81,7 @@ watch(
 
 // 확인 단계 퀴즈는 한 번 열면 단계를 오가도 그대로 둔다 (고른 답·채점 결과 유지, Codex 리뷰). 샘플 분석이 바뀌면 새로
 const quizOpened = ref(false)
-watch(analysisId, () => (quizOpened.value = stage.value === 'check'))
+watch([analysisId, () => unit.value?.id], () => (quizOpened.value = stage.value === 'check'))
 watch(
   stage,
   (key) => {
@@ -197,7 +197,12 @@ function goStage(key) {
           @done="goStage('check')"
         />
         <div v-if="quizOpened" v-show="stage === 'check'" data-trial-check>
-          <SampleQuiz :key="analysisId" :analysis-id="analysisId" :guest="!auth.isLoggedIn" />
+          <SampleQuiz
+            :key="`${analysisId}-${unit.id}`"
+            :analysis-id="analysisId"
+            :unit-id="unit.id"
+            :guest="!auth.isLoggedIn"
+          />
           <div class="flex justify-end py-4">
             <BaseButton
               class="min-h-14 px-8 text-lg"
@@ -227,7 +232,7 @@ function goStage(key) {
           <BaseButton
             v-if="!auth.isLoggedIn"
             class="min-h-14 px-8 text-lg"
-            :to="signupTo(stage)"
+            :to="{ name: 'signup', query: { redirect: '/analyses/new' } }"
             :data-action="stage === 'explain' ? 'trial-explain' : 'trial-interview'"
           >
             가입하고 내 코드로 해 보기

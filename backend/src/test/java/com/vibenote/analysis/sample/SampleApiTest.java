@@ -207,4 +207,71 @@ class SampleApiTest extends IntegrationTestBase {
         assertThat(new SampleService(null, new SampleProperties(java.util.List.of())).list())
                 .isEmpty();
     }
+
+    private long unit(long analysisId, int no, String... paths) {
+        String steps =
+                java.util.Arrays.stream(paths)
+                        .map(
+                                p ->
+                                        "{\"order\": 1, \"fileId\": "
+                                                + jdbc.queryForObject(
+                                                        "SELECT id FROM analysis_files WHERE"
+                                                                + " analysis_id = ? AND path = ?",
+                                                        Long.class,
+                                                        analysisId,
+                                                        p)
+                                                + "}")
+                        .collect(java.util.stream.Collectors.joining(",", "[", "]"));
+        jdbc.update(
+                "INSERT INTO analysis_flow_units (analysis_id, no, method, path, title, one_line,"
+                        + " steps, grounded, created_at) VALUES (?, ?, 'GET', CONCAT('/', ?), '흐름',"
+                        + " '한 줄', ?, TRUE, NOW())",
+                analysisId,
+                no,
+                no,
+                steps);
+        return jdbc.queryForObject(
+                "SELECT id FROM analysis_flow_units WHERE analysis_id = ? AND no = ?",
+                Long.class,
+                analysisId,
+                no);
+    }
+
+    private void flowQuestion(long analysisId, long unitId, String question, String explanation) {
+        jdbc.update(
+                "INSERT INTO quiz_questions (quiz_id, question, choices, answer_index, explanation,"
+                        + " type, origin, flow_unit_id, step_order) SELECT id, ?, '[\"맞다\","
+                        + " \"아니다\"]', 0, ?, 'OX', 'FLOW', ?, 1 FROM quizzes WHERE analysis_id = ?",
+                question,
+                explanation,
+                unitId,
+                analysisId);
+    }
+
+    @Test
+    void UX17_AC41_흐름을_고르면_그_흐름의_확인_문항을_주고_선별_밖_파일은_드러내지_않는다() throws Exception {
+        long owner = createUser("wp4s7");
+        analysis(900001, owner, "sample", true, "DONE");
+        fill(900001);
+        long login = unit(900001, 1, "A.java", "B.java");
+        long hidden = unit(900001, 2, "A.java", "C.java");
+        flowQuestion(900001, login, "로그인 흐름 질문", "A.java를 보세요");
+        flowQuestion(900001, login, "선별 밖을 말하는 질문", "C.java가 처리해요");
+        flowQuestion(900001, hidden, "선별 밖 단계 흐름 질문", "해설");
+
+        mockMvc.perform(get("/api/samples/900001/quiz").param("unitId", "" + login))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions[*].question").value(contains("로그인 흐름 질문")));
+        // 보여 줄 흐름 문항이 없으면(선별 밖 단계가 있는 흐름, 다른 분석의 흐름) 분석 전체 문항
+        for (long id : new long[] {hidden, 999_999_999L}) {
+            mockMvc.perform(get("/api/samples/900001/quiz").param("unitId", "" + id))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.questions[*].question").value(contains("질문0", "질문1")));
+        }
+        // 샘플이 아니면 흐름을 골라도 404
+        analysis(900005, owner, "public-not-sample", true, "DONE");
+        fill(900005);
+        mockMvc.perform(get("/api/samples/900005/quiz").param("unitId", "" + login))
+                .andExpect(status().isNotFound());
+    }
 }

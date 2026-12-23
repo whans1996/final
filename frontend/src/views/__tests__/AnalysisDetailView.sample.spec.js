@@ -121,7 +121,7 @@ describe('AnalysisDetailView 샘플 체험 (WP-4 AC16·AC17)', () => {
     expect(router.currentRoute.value.query).toMatchObject({ sample: '1', tab: 'quiz' })
     expect(tabNames(wrapper)).toContain('퀴즈')
     expect(wrapper.find('[data-section="sample-quiz"]').exists()).toBe(true)
-    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(42)
+    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(42, undefined)
 
     await wrapper.find('[data-question-id="1"] [data-choice="0"] input').trigger('change')
     await wrapper.find('[data-action="grade"]').trigger('click')

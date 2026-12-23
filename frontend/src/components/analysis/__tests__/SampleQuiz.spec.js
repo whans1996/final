@@ -67,7 +67,7 @@ describe('SampleQuiz', () => {
     const wrapper = mountQuiz({ guest: true })
     await flushPromises()
 
-    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(9)
+    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(9, undefined)
     const grade = wrapper.find('[data-action="grade"]')
     expect(grade.attributes('disabled')).toBeDefined()
     await pick(wrapper, 1, 1)

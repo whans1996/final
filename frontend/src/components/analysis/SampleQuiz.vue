@@ -16,6 +16,8 @@ import InlineCode from '@/components/common/InlineCode.vue'
 const props = defineProps({
   analysisId: { type: Number, required: true },
   guest: { type: Boolean, default: true },
+  /** 체험 중인 흐름. 주면 그 흐름의 확인 문항만 푼다 (UX-17 AC41) */
+  unitId: { type: Number, default: undefined },
 })
 
 const questions = ref([])
@@ -23,7 +25,12 @@ const loading = ref(true)
 const loadError = ref('')
 // 설정한 샘플이 아닌 분석에 ?sample=1을 붙여 들어왔다 (404, 리뷰 반영)
 const notSample = ref(false)
-const fresh = () => ({ analysisId: props.analysisId, answers: {}, graded: false })
+const fresh = () => ({
+  analysisId: props.analysisId,
+  unitId: props.unitId,
+  answers: {},
+  graded: false,
+})
 const memory = useRoomMemory('sampleQuiz', fresh)
 const answers = computed(() => memory.value.answers)
 const graded = computed(() => memory.value.graded)
@@ -41,10 +48,11 @@ async function load() {
   loading.value = true
   loadError.value = ''
   notSample.value = false
-  // 다른 분석의 답은 버린다. 같은 분석이면 방을 다녀온 것이라 그대로 둔다
-  if (memory.value.analysisId !== props.analysisId) memory.value = fresh()
+  // 다른 분석·다른 흐름의 답은 버린다. 같으면 방을 다녀온 것이라 그대로 둔다
+  if (memory.value.analysisId !== props.analysisId || memory.value.unitId !== props.unitId)
+    memory.value = fresh()
   try {
-    const result = await fetchSampleQuiz(props.analysisId)
+    const result = await fetchSampleQuiz(props.analysisId, props.unitId)
     if (!request.isCurrent()) return
     questions.value = result.questions ?? []
     keepKnownAnswers()
@@ -82,7 +90,7 @@ function retry() {
   memory.value = fresh()
 }
 
-watch(() => props.analysisId, load, { immediate: true })
+watch([() => props.analysisId, () => props.unitId], load, { immediate: true })
 </script>
 
 <template>

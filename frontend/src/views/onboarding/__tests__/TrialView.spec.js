@@ -134,7 +134,7 @@ describe('TrialView (FR-1b AC15~AC17 샘플 흐름 체험)', () => {
   it('AC16 확인 단계는 샘플 퀴즈로 화면에서 채점한다', async () => {
     const { wrapper } = await open('/try?analysis=3&unit=9&stage=check')
     expect(wrapper.find('[data-stage-panel="check"]').exists()).toBe(true)
-    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(3)
+    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(3, 9)
     // 비회원 방식(화면 채점, 서버에 제출하지 않음)으로 그린다
     const quiz = wrapper.findComponent({ name: 'SampleQuiz' })
     expect(quiz.props()).toMatchObject({ analysisId: 3, guest: true })
@@ -163,7 +163,8 @@ describe('TrialView (FR-1b AC15~AC17 샘플 흐름 체험)', () => {
     const hrefPath = (action) =>
       wrapper.find(`[data-action="${action}"]`).attributes('href').split('?')[0]
     expect(hrefPath('trial-explain')).toBe('/signup')
-    expect(redirectOf('trial-explain')).toBe('/try?analysis=3&unit=9&stage=explain')
+    // "내 코드로 해 보기"라서 가입하면 분석 요청으로 (UX-17 AC41)
+    expect(redirectOf('trial-explain')).toBe('/analyses/new')
     expect(redirectOf('trial-save')).toBe('/try?analysis=3&unit=9&stage=explain')
     expect(redirectOf('trial-my-code')).toBe('/analyses/new')
   })
