@@ -572,6 +572,32 @@ describe('AnalysisListView 목록에서 삭제 (UX-17 AC27)', () => {
     expect(wrapper.get('[data-message="deleted"]').text()).toContain('old')
   })
 
+  it('UX-17 AC27 삭제를 기다리는 사이 쪽을 옮기면 옮겨 간 쪽을 보인다', async () => {
+    const answers = []
+    analysesApi.fetchAnalyses.mockImplementation(
+      ({ page: at }) =>
+        new Promise((r) =>
+          answers.push(() => r(page([item({ id: at === 2 ? 30 : 7 })], { page: at, total: 25 }))),
+        ),
+    )
+    const { wrapper, router } = await mountList()
+    answers.shift()()
+    await flushPromises()
+    let deleted
+    analysesApi.deleteAnalysis.mockReturnValue(new Promise((r) => (deleted = r)))
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await wrapper.get('[data-action="delete-analysis"]').trigger('click')
+    await flushPromises()
+    await router.push('/analyses?page=2') // 2쪽 응답이 오기 전에 삭제가 끝난다
+    await flushPromises()
+    deleted()
+    await flushPromises()
+    answers.forEach((r) => r())
+    await flushPromises()
+    expect(wrapper.find('[data-analysis-id="30"]').exists()).toBe(true)
+    expect(wrapper.find('[data-analysis-id="7"]').exists()).toBe(false)
+  })
+
   it('UX-17 AC27 삭제에 실패하면 서버 문구를 보이고 목록은 그대로 둔다', async () => {
     analysesApi.fetchAnalyses.mockResolvedValue(page([item({ id: 7 })]))
     analysesApi.deleteAnalysis.mockRejectedValue(

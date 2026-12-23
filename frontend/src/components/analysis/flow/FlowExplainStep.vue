@@ -43,9 +43,9 @@ const VERDICT = {
 // 쓰던 글은 sessionStorage vibenote.flowExplain.{회원 id}.{분석 id}.{흐름 id}에 두어, 읽기 단계로 코드를 다시 보러 갔다 와도 남는다 (Codex P2).
 // 제출에 성공하면 지운다
 const auth = useAuthStore()
-const { text, reload: reloadDraft } = useSessionDraft(
-  () => `vibenote.flowExplain.${auth.user?.id ?? 0}.${props.analysisId}.${props.unitId}`,
-)
+const draftKey = () =>
+  `vibenote.flowExplain.${auth.user?.id ?? 0}.${props.analysisId}.${props.unitId}`
+const { text, reload: reloadDraft, discard: discardDraft } = useSessionDraft(draftKey)
 const sending = ref(false)
 const error = ref('')
 const loadError = ref('')
@@ -185,12 +185,16 @@ async function send() {
   sending.value = true
   error.value = ''
   const body = text.value.trim()
+  const sentKey = draftKey()
   try {
     const accepted = await requestFlowSelfExplanation(props.analysisId, props.unitId, body)
+    // 기다리는 사이 다른 흐름으로 옮겼거나 단계를 떠났어도 보낸 글의 초안은 지운다. 고친 글은 남긴다
+    const moved = sentKey !== draftKey()
+    if (moved || text.value.trim() === body) discardDraft(sentKey)
+    if (moved) return
     waitingId = accepted.id
     latest.value = { id: accepted.id, status: 'PENDING', text: body, result: null, passed: null }
     rewriting.value = false
-    text.value = ''
     polling.start()
   } catch (e) {
     error.value = errorMessage(e)

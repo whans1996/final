@@ -160,6 +160,21 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     expect(wrapper.find('[data-role="content-count"]').text()).toBe('5/5000')
   })
 
+  it('UX-17 AC39 등록을 기다리는 사이 떠났으면 새 글로 끌어오지 않는다', async () => {
+    let answer
+    postsApi.createPost.mockReturnValue(new Promise((r) => (answer = r)))
+    const { wrapper, router } = await mountWrite()
+    await fillForm(wrapper)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    wrapper.unmount()
+    mountedWrappers.length = 0
+    await router.push('/concepts')
+    answer({ id: 42 })
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/concepts')
+  })
+
   it('AC17 고른 첨부를 보내고 저장 중에는 버튼이 비활성이다', async () => {
     analysesApi.fetchAnalyses.mockResolvedValue({
       items: [

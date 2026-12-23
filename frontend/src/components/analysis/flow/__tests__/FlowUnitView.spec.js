@@ -525,6 +525,34 @@ describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
     expect(textarea.element.value).toBe('먼저 쓴 글\nTodoView가 보내요')
   })
 
+  it('UX-17 AC39 보내자마자 화면을 떠나도 보낸 글을 초안에서 지우고, 기다리는 사이 고친 글은 남긴다', async () => {
+    analysesApi.fetchFlowSelfExplanations.mockResolvedValue({ items: [] })
+    let answer
+    analysesApi.requestFlowSelfExplanation.mockImplementation(
+      () => new Promise((r) => (answer = r)),
+    )
+    const drafts = () => Object.keys(sessionStorage).filter((k) => k.includes('flowExplain'))
+    const sendWith = async (wrapper, text) => {
+      await wrapper.get('[data-form="flow-explain"] textarea').setValue(text)
+      await wrapper.get('[data-form="flow-explain"]').trigger('submit')
+      await flushPromises()
+    }
+    const first = await mountUnit({ stage: 'explain' })
+    await sendWith(first, '가'.repeat(40))
+    expect(drafts()).toHaveLength(1)
+    first.unmount()
+    answer({ id: 931, status: 'PENDING' })
+    await flushPromises()
+    expect(drafts()).toEqual([])
+
+    const second = await mountUnit({ stage: 'explain' })
+    await sendWith(second, '나'.repeat(40))
+    await second.get('[data-form="flow-explain"] textarea').setValue('나'.repeat(45))
+    answer({ id: 932, status: 'PENDING' })
+    await flushPromises()
+    expect(sessionStorage.getItem(drafts()[0])).toBe('나'.repeat(45))
+  })
+
   it('UX-17 AC32 녹음 중에는 보내지 못하고, 보내지 못한 녹음만 남았으면 글로 쓴 설명은 보낼 수 있다', async () => {
     analysesApi.fetchFlowSelfExplanations.mockResolvedValue({ items: [] })
     const wrapper = await mountUnit({ stage: 'explain' })

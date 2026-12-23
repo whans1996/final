@@ -87,6 +87,8 @@ watch([draft, followUp, voice], ([text, context, spoken]) =>
 )
 /** 녹음 중·받아쓰는 중이거나 보내지 못한 녹음이 있다 */
 const recording = ref(false)
+/** 녹음 중이거나 받아쓰는 중: 말한 내용이 빠진 답이 나가지 않게 보내기를 막는다 */
+const speaking = ref(false)
 // 다른 화면으로 가면 묻는다 (분석 상세 안 탭 이동은 쿼리만 바뀌어 묻지 않는다).
 // 읽기 전용(보관·다시 만드는 중) 질문은 답 칸이 없어 초안을 보거나 지울 수 없으므로 묻지 않는다 (PR #499 Codex)
 const {
@@ -166,6 +168,7 @@ const pending = computed(() => latestAnswer.value?.status === 'PENDING')
 const canSend = computed(
   () =>
     !sending.value &&
+    !speaking.value &&
     !pending.value &&
     !exhausted.value &&
     length.value >= ANSWER_MIN &&
@@ -476,6 +479,7 @@ onMounted(() => {
           @started="onRecordStarted"
           @transcribed="onTranscribed"
           @busy="recording = $event"
+          @working="speaking = $event"
         />
         <slot name="tools" />
         <div class="ms-auto flex flex-wrap items-center justify-end gap-3">

@@ -2,7 +2,7 @@
 // SC-16 글쓰기·수정 (F-17 AC17·AC18). /community/write(새 글, ?conceptId=·?analysisId=로 첨부 미리 채움,
 // ?board=로 게시판 미리 고름 WP-12b AC20)와
 // /community/:id/edit(내 글 수정)이 같은 화면을 쓴다. 로그인 필요(라우트 meta.requiresAuth).
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Code } from 'lucide-vue-next'
 import { createPost, fetchPost, updatePost } from '@/api/posts'
@@ -204,6 +204,12 @@ const {
   dialog: leaveDialog,
 } = useLeaveGuard(() => !submitted && dirty.value)
 
+// 응답을 기다리는 사이 떠났으면 새 글로 끌어오지 않는다 (UX-17 AC39)
+let left = false
+onBeforeUnmount(() => {
+  left = true
+})
+
 async function onSubmit() {
   if (!canSubmit.value) return
   saving.value = true
@@ -219,6 +225,7 @@ async function onSubmit() {
   }
   try {
     const id = isEdit ? (await updatePost(postId, body), postId) : (await createPost(body)).id
+    if (left) return
     submitted = true
     // 뒤로 가기에 빈 글쓰기 폼이 남지 않게 바꿔 쓴다 (UX-17 AC39)
     await router.replace(`/community/${id}`)

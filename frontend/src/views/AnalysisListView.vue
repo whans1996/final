@@ -145,7 +145,8 @@ async function remove(analysis) {
   try {
     await deleteAnalysis(analysis.id)
     deletedMessage.value = `'${name}' 분석을 삭제했어요.`
-    await load(page.value)
+    // 기다리는 사이 쪽·상태를 바꿨으면 바꾼 조건으로 부른다 (주소가 정본)
+    await load(filters.value.page)
   } catch (error) {
     deleteError.value = errorMessage(error)
   } finally {
