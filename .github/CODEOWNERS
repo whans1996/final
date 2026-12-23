@@ -229,6 +229,7 @@
 /frontend/src/utils/**/interviewFormat.*     @whans1996
 # 퀴즈 풀던 답 보존 (강사 리뷰 16)
 /frontend/src/utils/**/quizDraft.*           @whans1996
+/frontend/src/utils/**/techStack.*           @whans1996
 # 프로젝트 소개 자료 (I-2, BE는 interview 패키지)
 /frontend/src/api/**/pitches.*               @whans1996
 /frontend/src/utils/**/pitchFormat.*         @whans1996
