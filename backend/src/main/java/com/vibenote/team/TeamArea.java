@@ -34,7 +34,7 @@ public enum TeamArea {
 
     private static final Set<String> FE_LAYERS = Set.of("vue", "js");
     private static final Set<String> BE_LAYERS =
-            Set.of("controller", "service", "domain", "config");
+            Set.of("controller", "service", "domain", "config", "server");
 
     private final String label;
 

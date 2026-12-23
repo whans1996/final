@@ -530,6 +530,7 @@ public class MockLlmClient implements LlmClient {
             case "vue", "js" -> "화면";
             case "test" -> "테스트";
             case "migration" -> "DB 스키마";
+            case "deploy" -> "배포";
             default -> "유틸";
         };
     }

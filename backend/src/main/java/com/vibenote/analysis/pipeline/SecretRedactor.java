@@ -1,5 +1,6 @@
 package com.vibenote.analysis.pipeline;
 
+import com.vibenote.analysis.deploy.DeployConfig;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -239,9 +240,10 @@ public final class SecretRedactor {
     private static final Set<String> NON_SECRET_KEY_NAMES =
             Set.of("cachekey", "routingkey", "partitionkey", "sortkey", "foreignkey", "publickey");
 
-    /** 기본값 없는 환경변수 참조 하나: {@code ${NAME}} (따옴표 허용). */
+    /** 기본값 없는 환경변수 참조 하나: {@code ${NAME}}, GitHub Actions의 {@code ${{ secrets.NAME }}} (따옴표 허용). */
     private static final Pattern PLAIN_ENV_REF =
-            Pattern.compile("[ \\t]*['\"]?\\$\\{[^}:]+}['\"]?[ \\t]*");
+            Pattern.compile(
+                    "[ \\t]*['\"]?\\$\\{(?:[^}:]+|\\{[\\w .\\[\\]-]{0,200}})}['\"]?[ \\t]*");
 
     /** 기본값 있는 환경변수 참조 하나: group 1 앞부분, group 2 기본값, group 3 뒷부분. */
     private static final Pattern ENV_REF_WITH_DEFAULT =
@@ -256,10 +258,17 @@ public final class SecretRedactor {
         }
         String lower = path.toLowerCase(Locale.ROOT);
         boolean yaml = lower.endsWith(".yml") || lower.endsWith(".yaml");
+        if (yaml && DeployConfig.Kind.of(path) != null) {
+            result =
+                    ShellSecretRedactor.redactJoined(
+                            result, ConfigSecretValues.joinedLines(result));
+        }
         if (yaml || lower.endsWith(".properties")) {
             ConfigSecretValues.Found found =
                     yaml
-                            ? ConfigSecretValues.fromYaml(result)
+                            ? DeployConfig.Kind.of(path) != null
+                                    ? ConfigSecretValues.fromDeployYaml(result)
+                                    : ConfigSecretValues.fromYaml(result)
                             : ConfigSecretValues.fromProperties(result);
             Set<String> secrets = found.tokens();
             // 이스케이프·줄 이음으로 해석한 값이 원문 글자와 다르면 위치를 찾을 수 없으므로 파일 전체를 가린다
@@ -275,6 +284,9 @@ public final class SecretRedactor {
             }
         } else {
             result = redactCodeSecrets(result);
+        }
+        if (DeployConfig.Kind.of(path) != null) {
+            result = ShellSecretRedactor.redact(result, yaml);
         }
         return redactUrlSecrets(result);
     }

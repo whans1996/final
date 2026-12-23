@@ -1,5 +1,6 @@
 package com.vibenote.analysis;
 
+import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -154,5 +155,23 @@ class StackDepthApiTest extends AnalysisTestSupport {
         long id = insertAnalysis(me, "FETCHING", null, false, "todo");
 
         detail(me, id).andExpect(jsonPath("$.stackDepths.length()").value(0));
+    }
+
+    @Test
+    void AS1_AC5_실행_배포_구성은_주인에게만_주고_공개_분석을_보는_사람에게는_주지_않는다() throws Exception {
+        long me = createUser("as1d4", "JUNIOR");
+        long other = createUser("as1d5", "JUNIOR");
+        long id = insertAnalysis(me, "DONE", null, false, "todo");
+        jdbc.update("UPDATE analyses SET is_public = TRUE WHERE id = ?", id);
+        overview(id);
+        file(id, "Dockerfile", "deploy");
+        file(id, "compose.yml", "deploy");
+        file(id, "src/A.java", "other");
+
+        detail(me, id)
+                .andExpect(jsonPath("$.deployConfigs.length()").value(2))
+                .andExpect(jsonPath("$.deployConfigs[*].kind", hasItems("COMPOSE", "DOCKERFILE")))
+                .andExpect(jsonPath("$.deployConfigs[0].fileId").isNumber());
+        detail(other, id).andExpect(jsonPath("$.deployConfigs.length()").value(0));
     }
 }

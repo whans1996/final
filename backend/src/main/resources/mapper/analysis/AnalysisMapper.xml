@@ -357,7 +357,7 @@
     <!-- UX-8a AC19: 전체 실행 EXPLAIN 대상 (중요도 높은 순, 중요도 없으면 뒤) -->
     <select id="findExplainTargetIds" resultType="long">
         SELECT id FROM analysis_files
-        WHERE analysis_id = #{analysisId} AND selected = FALSE AND layer NOT IN ('doc', 'test', 'migration')
+        WHERE analysis_id = #{analysisId} AND selected = FALSE AND layer NOT IN ('doc', 'test', 'migration', 'deploy')
           AND summary IS NULL AND (explain_status IS NULL OR explain_status = 'FAILED')
         ORDER BY importance IS NULL, importance DESC, path
     </select>
@@ -670,6 +670,16 @@
         WHERE id = #{id} AND status NOT IN ('DONE', 'FAILED') AND deleted_at IS NULL
           <if test="before != null">AND status &lt;&gt; 'QUEUED' AND updated_at &lt; #{before}</if>
     </update>
+
+    <!-- AS-1 AC5: 실행·배포 구성 파일 -->
+    <select id="findDeployFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT analysis_files.id, path, content
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE analysis_id = #{analysisId} AND layer = 'deploy'
+        ORDER BY path
+        LIMIT #{limit}
+    </select>
 
     <!--
       AS-1 AC1: 확장자별 읽은 깊이. 흐름은 단계가 파일 두 개 이상을 지난 경로만 센다 (컨트롤러 하나뿐이면 라우트까지).

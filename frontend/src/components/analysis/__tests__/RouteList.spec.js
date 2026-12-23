@@ -141,6 +141,30 @@ describe('RouteList (AX-1 AC24·AC25)', () => {
     expect(analysesApi.fetchRoutes).toHaveBeenCalledTimes(3)
   })
 
+  it('AS-1 AC4·AC6 엔티티의 테이블은 코드에 적힌 이름만 보이고, 서버 함수를 화면이라고 하지 않는다', async () => {
+    const wrapper = mountList({
+      status: 'DONE',
+      routes: [
+        {
+          ...one,
+          steps: [
+            step({ order: 1, layer: 'server', symbol: 'listPosts' }),
+            step({ order: 2, layer: 'domain', symbol: null, table: { name: 'posts' } }),
+            step({ order: 3, layer: 'domain', symbol: null, table: { name: null } }),
+          ],
+        },
+      ],
+    })
+    await flushPromises()
+
+    const steps = wrapper.findAll('[data-route-step]').map((s) => s.text().replace(/\s+/g, ' '))
+    expect(steps[0]).toContain('1. 서버 함수')
+    expect(steps[0]).not.toContain('테이블')
+    expect(steps[1]).toContain('2. 데이터 모양')
+    expect(steps[1]).toContain('테이블 posts · 코드에 적힌 이름')
+    expect(steps[2]).toContain('테이블 이름은 코드에서 확인하지 못했어요')
+  })
+
   it('불러오지 못하면 오류와 다시 시도 버튼을 보인다', async () => {
     analysesApi.fetchRoutes.mockRejectedValue(new Error('network'))
     const wrapper = mount(RouteList, { props: { analysisId: 42 } })

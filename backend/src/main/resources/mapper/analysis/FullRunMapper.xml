@@ -74,7 +74,7 @@
         SELECT analysis_files.id, path, layer, selected, content_hash, digest_hash, content
         FROM analysis_files
         JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
-        WHERE analysis_id = #{analysisId} AND layer &lt;&gt; 'doc'
+        WHERE analysis_id = #{analysisId} AND layer NOT IN ('doc', 'deploy')
         ORDER BY path
     </select>
 
@@ -119,7 +119,7 @@
 
     <select id="findMapFiles" resultType="com.vibenote.analysis.full.MapFileRow">
         <include refid="mapFile"/>
-        WHERE f.analysis_id = #{analysisId} AND f.layer &lt;&gt; 'doc'
+        WHERE f.analysis_id = #{analysisId} AND f.layer NOT IN ('doc', 'deploy')
         ORDER BY f.path
     </select>
 

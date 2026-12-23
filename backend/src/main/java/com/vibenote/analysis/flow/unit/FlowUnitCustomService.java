@@ -107,7 +107,8 @@ public class FlowUnitCustomService {
                             null,
                             null,
                             null,
-                            true));
+                            true,
+                            null));
         }
         String path = target.modulePath() != null ? target.modulePath() : files.get(0).path();
         NewFlowUnit unit =

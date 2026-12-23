@@ -473,6 +473,9 @@ public class FullRunService {
         List<RoutesResponse.Route> routes = new ArrayList<>();
         for (RouteRow r : mapper.findRoutes(analysisId)) {
             List<RouteStep> steps = FullRunJson.routeSteps(r.steps());
+            if (!owner) {
+                steps = RouteStep.withoutHiddenTail(steps, selected);
+            }
             if (steps.isEmpty()
                     || (!owner && !steps.stream().allMatch(s -> selected.contains(s.fileId())))) {
                 continue;

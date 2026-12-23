@@ -1,5 +1,6 @@
 package com.vibenote.analysis.flow.unit;
 
+import com.vibenote.analysis.full.EntityTable;
 import com.vibenote.analysis.full.RouteStep;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -16,7 +17,9 @@ public record FlowUnitStep(
                 Integer order,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "파일 layer (vue·js·controller·service·mapper)",
+                        description =
+                                "파일 layer (vue·js·controller·service·mapper, 엔티티는 domain). 서버에서 도는"
+                                        + " JS·TS 함수는 server",
                         example = "controller")
                 String layer,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "파일 ID", example = "101")
@@ -43,7 +46,9 @@ public record FlowUnitStep(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "문장 속 이름을 코드에서 모두 찾았는가. false면 \"추정\"",
                         example = "true")
-                Boolean grounded) {
+                Boolean grounded,
+        @Schema(nullable = true, description = "JPA 엔티티 단계면 그 테이블 (AS-1 AC4). 다른 단계는 null")
+                EntityTable table) {
 
     static FlowUnitStep of(RouteStep s, String why) {
         return new FlowUnitStep(
@@ -56,7 +61,8 @@ public record FlowUnitStep(
                 s.endLine(),
                 s.sentence(),
                 why,
-                s.grounded());
+                s.grounded(),
+                s.table());
     }
 
     RouteStep asRouteStep() {
@@ -69,6 +75,7 @@ public record FlowUnitStep(
                 startLine,
                 endLine,
                 sentence,
-                grounded == null || grounded);
+                grounded == null || grounded,
+                table);
     }
 }

@@ -13,6 +13,7 @@ export const LAYER_ORDER = [
   // 분석 때 선별하지 않는 인덱스 전용 레이어 (F-26a, 선별 밖 목록 F-28b)
   'test',
   'migration',
+  'deploy',
   'doc',
 ]
 
@@ -29,6 +30,9 @@ export const LAYER_LABELS = {
   other: '기타',
   test: '테스트',
   migration: '마이그레이션',
+  deploy: '실행·배포',
+  // 요청 경로에만 나온다: 다른 서버 파일의 함수 (AS-1 AC6)
+  server: '서버 함수',
   doc: '문서',
 }
 

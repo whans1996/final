@@ -72,6 +72,12 @@ final class PracticeCodeScan {
     private static final Pattern NEW_TRANSACTION =
             Pattern.compile("REQUIRES_NEW|NOT_SUPPORTED|NESTED|NEVER");
 
+    /** 트랜잭션 없이 돌게 하는 설정 (#623). {@code SUPPORTS}는 부르는 쪽에 따라 달라 넣지 않는다. */
+    private static final Pattern NO_TRANSACTION = Pattern.compile("NOT_SUPPORTED|NEVER");
+
+    /** 트랜잭션이 없으면 없이 도는 설정: 트랜잭션 밖에서 불려도 잃는 것이 없다. */
+    private static final Pattern WORKS_WITHOUT = Pattern.compile("NOT_SUPPORTED|NEVER|SUPPORTS");
+
     /** 콜백을 트랜잭션 안에서 부르는 것의 타입·변수·메서드 이름 (TransactionTemplate·txRunner). */
     private static final Pattern OPENS_TRANSACTION = Pattern.compile("[Tt]ransaction|^tx|Tx");
 
@@ -114,9 +120,28 @@ final class PracticeCodeScan {
 
     private static final Pattern JS_TEST = Pattern.compile("(?<![\\w$.])(?:it|test)\\s{0,5}\\(");
     private static final Pattern JS_NAME = Pattern.compile("(?<![\\w$.])[A-Za-z_$][\\w$]*");
+
+    /** 단순한 값 (문자열은 {@link #maskJs}가 빈칸으로 바꿔 두 칸 이상의 빈칸이다). */
+    private static final String JS_PRIMITIVE =
+            "(?:[ \\t]{0,5}(?:-?\\d|(?:true|false|null|undefined)(?![\\w$]))|[ \\t]{2,300}+(?=[\\n"
+                    + ";,})]|$))";
+
+    /**
+     * 확인으로 보는 이름. {@code const expected = 3}·{@code { expected: 3 }}처럼 단순한 값을 정하기만 한 자리는 확인이 아니다
+     * (#622). 함수·식을 담거나 그 값을 쓰는 자리는 비교일 수 있어 확인으로 본다.
+     */
     private static final Pattern JS_CHECK =
             Pattern.compile(
-                    "(?i)expect|assert|verify|should|check|ensure|equal|(?:get|find)(?:All)?By|(?<![\\w$.])(?:cy|t)\\s{0,5}\\.|(?<![\\w$.])throw\\s");
+                    "(?i)(?<![\\w$])(?!(?<=(?:const|let|var)\\s{1,5})[\\w$]{1,200}+(?:\\s{0,5}:[\\w\\[\\]<>|"
+                        + " ]{1,60}+)?\\s{0,5}=(?:"
+                            + JS_PRIMITIVE
+                            + "|[ \\t]{0,5}[\\[{]))"
+                            + "(?!(?<![?]\\s{0,5})[\\w$]{1,200}+\\s{0,5}:"
+                            + JS_PRIMITIVE
+                            + ")[\\w$]{0,200}?"
+                            + "(?:expect|assert|verify|should|check|ensure|equal|(?:get|find)(?:All)?By)"
+                            + "|(?<![\\w$.])(?:cy|t)\\s{0,5}\\.|(?<![\\w$.])throw\\s");
+
     private static final Pattern NAMED = Pattern.compile("\\s*[\"'`]");
     private static final Pattern JS_LOCAL_FUNCTION =
             Pattern.compile(
@@ -309,7 +334,7 @@ final class PracticeCodeScan {
         Map<String, String> types = declaredTypes(cu);
         Set<Integer> lines = new TreeSet<>();
         for (ClassOrInterfaceDeclaration type : cu.findAll(ClassOrInterfaceDeclaration.class)) {
-            boolean typeJoined = transactional(type).isPresent();
+            String typeOwn = transactional(type).map(Object::toString).orElse("");
             Map<String, Target> targets = new HashMap<>();
             for (MethodDeclaration m : type.getMethods()) {
                 String own = transactional(m).map(Object::toString).orElse(null);
@@ -324,8 +349,9 @@ final class PracticeCodeScan {
                 if (caller.isPrivate()) {
                     continue;
                 }
-                String own = transactional(caller).map(Object::toString).orElse("");
-                boolean joined = typeJoined || !own.isEmpty();
+                // 메서드 설정이 클래스 설정을 덮어쓴다
+                String own = transactional(caller).map(Object::toString).orElse(typeOwn);
+                boolean joined = !own.isEmpty() && !NO_TRANSACTION.matcher(own).find();
                 for (MethodCallExpr call : caller.findAll(MethodCallExpr.class)) {
                     Target target =
                             targets.get(key(call.getNameAsString(), call.getArguments().size()));
@@ -357,6 +383,7 @@ final class PracticeCodeScan {
     private static final class Target {
         private boolean allTransactional = true;
         private boolean allNew = true;
+        private boolean allWithout = true;
         private final Set<String> annotations = new HashSet<>();
 
         void add(String annotation) {
@@ -366,15 +393,21 @@ final class PracticeCodeScan {
             }
             annotations.add(annotation);
             allNew &= NEW_TRANSACTION.matcher(annotation).find();
+            allWithout &= WORKS_WITHOUT.matcher(annotation).find();
         }
 
-        /** 부르는 쪽이 트랜잭션 안이면 합류하지 않는 설정만. 부르는 쪽도 같은 설정이면 이미 바라던 대로다. */
+        /**
+         * 부르는 쪽이 트랜잭션 안이면 합류하지 않는 설정만. 부르는 쪽도 같은 설정이면 이미 바라던 대로다. 트랜잭션 없이 돌기를 바란 메서드는 부르는 쪽에 트랜잭션이
+         * 없으면 잃는 것이 없다 (#623).
+         */
         boolean losesTransaction(Place place, boolean joined, String callerAnnotation) {
-            return allTransactional
-                    && place != Place.UNKNOWN
-                    && (place == Place.ELSEWHERE
-                            || !joined
-                            || (allNew && !annotations.contains(callerAnnotation)));
+            if (!allTransactional || place == Place.UNKNOWN) {
+                return false;
+            }
+            if (place == Place.ELSEWHERE || !joined) {
+                return !allWithout;
+            }
+            return allNew && !annotations.contains(callerAnnotation);
         }
     }
 

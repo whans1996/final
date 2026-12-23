@@ -1,5 +1,6 @@
 package com.vibenote.analysis.pipeline;
 
+import com.vibenote.analysis.deploy.DeployConfig;
 import com.vibenote.analysis.explain.JsApiRoutes;
 import java.util.List;
 import java.util.Locale;
@@ -146,6 +147,10 @@ public final class FileSelector {
         if ((MIGRATION_FILE.matcher(lower).matches() && isMigrationDir(dirs))
                 || FLYWAY_NAME.matcher(name).matches()) {
             return Layer.MIGRATION;
+        }
+
+        if (DeployConfig.Kind.of(path) != null) {
+            return Layer.DEPLOY; // AS-1 AC5
         }
 
         String code = lower.endsWith(".java") && content != null ? JavaComments.strip(content) : "";

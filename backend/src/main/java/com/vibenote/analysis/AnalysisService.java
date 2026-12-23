@@ -1,6 +1,8 @@
 package com.vibenote.analysis;
 
 import com.vibenote.analysis.concept.ConceptExtractProperties;
+import com.vibenote.analysis.deploy.DeployConfig;
+import com.vibenote.analysis.deploy.DeployConfigReader;
 import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.domain.AnalysisFile;
@@ -77,6 +79,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 public class AnalysisService {
+
+    /** 개요에 보이는 실행·배포 구성 파일 수 (AS-1 AC5). */
+    private static final int MAX_DEPLOY_FILES = 20;
 
     private static final Logger log = LoggerFactory.getLogger(AnalysisService.class);
 
@@ -700,8 +705,20 @@ public class AnalysisService {
                                                 ? List.of()
                                                 : StackDepth.of(
                                                         analysisMapper.findStackReach(analysisId),
-                                                        d.getUnsupportedExtensions())))
+                                                        d.getUnsupportedExtensions()),
+                                        deployConfigs(d, viewer)))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
+    }
+
+    /** AS-1 AC5: 실행·배포 구성. 선별 밖 파일의 내용이라 파일 목록처럼 주인에게만 준다 (WP-1 AC3). */
+    private List<DeployConfig> deployConfigs(AnalysisDetail d, AnalysisViewer viewer) {
+        if (viewer.userId() == null || !viewer.userId().equals(d.getUserId())) {
+            return List.of();
+        }
+        return analysisMapper.findDeployFiles(d.getId(), MAX_DEPLOY_FILES).stream()
+                .map(f -> DeployConfigReader.read(f.getId(), f.getPath(), f.getContent()))
+                .filter(c -> c.kind() != null)
+                .toList();
     }
 
     /** 볼 수 있는 분석의 상태·개요 (F-21a 구조 그래프). 진행 중이면 개요가 null일 수 있다. 볼 수 없으면 ANALYSIS_404. */

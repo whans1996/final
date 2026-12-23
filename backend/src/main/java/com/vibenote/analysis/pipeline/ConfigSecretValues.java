@@ -5,12 +5,15 @@ import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
@@ -47,10 +50,40 @@ final class ConfigSecretValues {
 
     private ConfigSecretValues() {}
 
+    /**
+     * 실행·배포 구성(AS-1 AC5)용. 이미지·서비스 이름처럼 이 파일에 공개로 적힌 낱말과 같은 비밀({@code POSTGRES_PASSWORD:
+     * postgres})은 본문 전체가 아니라 그 값의 자리만 가린다: 전체를 가리면 구성을 읽을 수 없다.
+     */
+    static Found fromDeployYaml(String content) {
+        YamlCollector collector = collect(content, true);
+        Set<String> names = new HashSet<>(Set.of("write", "read", "none", "inherit"));
+        names.addAll(collector.names);
+        List<Located> located = new ArrayList<>(collector.located);
+        collector.places.forEach(
+                (place, tokens) -> {
+                    if (tokens.stream().anyMatch(names::contains)) {
+                        located.add(place);
+                    }
+                });
+        Set<String> tokens = new LinkedHashSet<>(collector.tokens);
+        tokens.removeAll(names);
+        return new Found(tokens, located);
+    }
+
+    /** 여러 줄이 공백으로 이어져 한 값이 되는 문자열의 자리 ({@code >} 블록·따옴표·따옴표 없는 값). 줄마다 명령인 {@code |}는 아니다. */
+    static List<Located> joinedLines(String content) {
+        return collect(content, true).joined;
+    }
+
     static Found fromYaml(String content) {
+        YamlCollector collector = collect(content, false);
+        return new Found(collector.tokens, collector.located);
+    }
+
+    private static YamlCollector collect(String content, boolean deploy) {
         // SafeConstructor: 임의 클래스 생성 금지. LoaderOptions 기본값이 별칭 수·중첩 깊이를 제한한다 (billion laughs)
         Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
-        YamlCollector collector = new YamlCollector(content);
+        YamlCollector collector = new YamlCollector(content, deploy);
         try {
             // 값의 위치가 필요해 객체로 만들지 않고 노드 트리(compose)를 읽는다
             for (Node document : yaml.composeAll(new StringReader(content))) {
@@ -59,7 +92,7 @@ final class ConfigSecretValues {
         } catch (RuntimeException e) {
             // 해석할 수 없는 YAML: 줄 단위 결과만 쓴다
         }
-        return new Found(collector.tokens, collector.located);
+        return collector;
     }
 
     /** properties는 값이 키와 같은 줄(또는 줄 이음)에만 있어 줄 단위 1차가 원래 자리를 가린다. 그래서 짧은 토큰은 버린다. */
@@ -144,14 +177,26 @@ final class ConfigSecretValues {
         private final Set<String> tokens = new LinkedHashSet<>();
         private final List<Located> located = new ArrayList<>();
 
+        /** 본문 전체에서 가릴 토큰이 나온 자리. */
+        private final Map<Located, Set<String>> places = new LinkedHashMap<>();
+
+        private final List<Located> joined = new ArrayList<>();
+
+        /** 매핑의 키와 이미지 이름의 낱말. */
+        private final Set<String> names = new HashSet<>();
+
         /**
          * 문맥별 방문 기록. 비밀 키 밖에서 먼저 본 별칭 노드를 비밀 키 아래에서 다시 만나면 값을 모아야 하므로 문맥마다 따로 센다. 노드당 최대 문맥
          * 수(3)만큼이라 순환해도 끝난다.
          */
         private final Map<Context, Set<Node>> visited = new EnumMap<>(Context.class);
 
-        YamlCollector(String content) {
+        /** 실행·배포 구성: {@code DB_PASS}처럼 줄여 쓴 이름도 비밀로 본다. */
+        private final boolean deploy;
+
+        YamlCollector(String content, boolean deploy) {
             this.content = content;
+            this.deploy = deploy;
         }
 
         /** 별칭(&a ... *a)으로 같은 노드가 다시 나오거나 순환하면 문맥마다 한 번만 본다. */
@@ -161,27 +206,85 @@ final class ConfigSecretValues {
                     return;
                 }
                 for (NodeTuple entry : map.getValue()) {
+                    if (entry.getKeyNode() instanceof ScalarNode key) {
+                        names.add(key.getValue());
+                        if ("image".equals(key.getValue())
+                                && entry.getValueNode() instanceof ScalarNode image) {
+                            names.addAll(List.of(image.getValue().split("[/:@]")));
+                            names.add(image.getValue());
+                        }
+                    }
                     // !!set은 원소를 키(값은 null)로 담는다. loadAll 때처럼 원소를 값으로 본다 (Codex 리뷰)
                     if (Tag.SET.equals(map.getTag())) {
                         collect(entry.getKeyNode(), context);
                     }
-                    collect(entry.getValueNode(), keyContext(entry.getKeyNode(), context));
+                    Context value = keyContext(entry.getKeyNode(), context);
+                    if (deploy
+                            && value == Context.PLAIN
+                            && entry.getKeyNode() instanceof ScalarNode key
+                            && ShellSecretRedactor.isPassName(key.getValue())) {
+                        value = Context.KEY_SUFFIX;
+                    }
+                    collect(entry.getValueNode(), value);
                 }
             } else if (node instanceof SequenceNode sequence) {
                 if (!first(sequence, context)) {
                     return;
                 }
+                boolean secretNext = false;
                 for (Node item : sequence.getValue()) {
-                    collect(item, context);
+                    String text = item instanceof ScalarNode scalar ? scalar.getValue() : null;
+                    // ["--token", "x"]: 사이에 주석이나 줄바꿈이 있어도 다음 원소가 값이다
+                    if (secretNext
+                            && text != null
+                            && !ShellSecretRedactor.isOptionOrReference(text)) {
+                        located.add(
+                                new Located(
+                                        charIndex(item.getStartMark().getIndex()),
+                                        charIndex(item.getEndMark().getIndex())));
+                    } else {
+                        collect(item, context);
+                    }
+                    secretNext =
+                            deploy && text != null && ShellSecretRedactor.isSecretOptionName(text);
                 }
             } else if (node instanceof ScalarNode scalar && Tag.STR.equals(scalar.getTag())) {
-                Set<String> local = new LinkedHashSet<>();
-                splitTokens(scalar.getValue(), context, tokens, local);
-                if (!local.isEmpty()) {
+                // 여러 줄로 쓴 NAME=값: 줄마다 보는 규칙은 다음 줄을 놓친다. 블록(| >)은 명령이라 셸 규칙이 본다
+                boolean manyLines =
+                        deploy
+                                && scalar.getScalarStyle() != DumperOptions.ScalarStyle.LITERAL
+                                && scalar.getStartMark().getLine() != scalar.getEndMark().getLine();
+                if (manyLines) {
+                    joined.add(
+                            new Located(
+                                    charIndex(scalar.getStartMark().getIndex()),
+                                    charIndex(scalar.getEndMark().getIndex())));
+                }
+                if (manyLines
+                        && scalar.getScalarStyle() != DumperOptions.ScalarStyle.FOLDED
+                        && ShellSecretRedactor.isSecretAssignment(scalar.getValue())) {
                     located.add(
                             new Located(
                                     charIndex(scalar.getStartMark().getIndex()),
                                     charIndex(scalar.getEndMark().getIndex())));
+                    return;
+                }
+                Set<String> local = new LinkedHashSet<>();
+                Set<String> global = new LinkedHashSet<>();
+                splitTokens(scalar.getValue(), context, global, local);
+                tokens.addAll(global);
+                if (local.isEmpty() && global.isEmpty()) {
+                    return;
+                }
+                Located place =
+                        new Located(
+                                charIndex(scalar.getStartMark().getIndex()),
+                                charIndex(scalar.getEndMark().getIndex()));
+                if (!local.isEmpty()) {
+                    located.add(place);
+                }
+                if (!global.isEmpty()) {
+                    places.put(place, global);
                 }
             }
         }

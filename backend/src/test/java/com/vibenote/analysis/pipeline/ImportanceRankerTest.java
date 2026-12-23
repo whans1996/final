@@ -492,4 +492,29 @@ class ImportanceRankerTest {
         assertThat(selectedPaths(ranker.rank(usedAndIdleServices(), 3)))
                 .containsExactlyElementsOf(EXPECTED_WITHOUT_BUILD);
     }
+
+    @Test
+    void AS1_AC5_실행_배포_구성은_색인에만_담겨_코드_파일의_자리를_빼앗지_않는다() {
+        List<SourceFile> index =
+                new ArrayList<>(
+                        List.of(
+                                new SourceFile("compose.yml", "services: {}"),
+                                new SourceFile("Dockerfile", "FROM a"),
+                                new SourceFile(".github/workflows/ci.yml", "on: push")));
+        for (int i = 0; i < 3; i++) {
+            index.add(new SourceFile("util/U" + i + ".java", "class U" + i + " {}"));
+        }
+
+        List<RankedFile> ranked =
+                new ImportanceRanker(
+                                new SelectionProperties(
+                                        3, 50_000_000, java.time.Duration.ofSeconds(10)))
+                        .rank(index, 5);
+
+        assertThat(ranked)
+                .filteredOn(RankedFile::selected)
+                .extracting(RankedFile::path)
+                .containsExactly("util/U0.java", "util/U1.java", "util/U2.java");
+        assertThat(ranked).hasSize(6);
+    }
 }

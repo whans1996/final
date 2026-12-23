@@ -3,6 +3,7 @@ package com.vibenote.analysis.full;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.ApiDetector;
 import com.vibenote.analysis.explain.ApiEndpoint;
+import com.vibenote.analysis.explain.JsApiRoutes;
 import com.vibenote.analysis.flow.FileSymbol;
 import com.vibenote.analysis.flow.FileSymbols;
 import com.vibenote.analysis.flow.SymbolLocator;
@@ -15,10 +16,12 @@ import com.vibenote.analysis.structure.StructureEdge;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,12 +30,22 @@ import java.util.regex.Pattern;
  * API 엔드포인트마다 코드로 정적 요청 경로를 만든다 (AX-1 AC22). 순서는 FE 호출 위치(구조 그래프 HTTP 호출) → 컨트롤러 메서드 → 서비스 메서드 → 매퍼
  * 메서드 → 매퍼 XML 문장이다. 다음 단계는 앞 단계 메서드 본문의 {@code 이름.메서드(} 호출 중, 앞 파일이 코드로 참조하는(IMPORT 간선) 다음 층 파일에
  * 실제로 선언된 메서드만 잇는다. 찾지 못하면 거기서 멈춘다 (단계를 지어내지 않는다). LLM을 쓰지 않는 순수 함수다.
+ *
+ * <p>Spring Data 리포지토리는 상속한 메서드({@code save} 등)도 잇고 엔티티·테이블을 마지막 단계로 둔다 (AS-1 AC4). Next.js App
+ * Router의 {@code route.ts}는 가져온 함수를 {@link #MAX_SERVER_STEPS}개까지 따라간다 (AS-1 AC6).
  */
 public final class StaticRouteBuilder {
 
     private static final Pattern CALL =
             Pattern.compile(
                     "\\b([A-Za-z_$][\\w$]*)\\s*(\\(\\s*\\))?\\s*\\.\\s*([A-Za-z_$][\\w$]*)\\s*\\(");
+
+    /** 라우트 파일 뒤에 잇는 서버 함수 단계 수 상한. */
+    static final int MAX_SERVER_STEPS = 4;
+
+    /** 데이터를 바꾸는 리포지토리 메서드 이름. */
+    private static final Pattern WRITES =
+            Pattern.compile("^(?:save|delete|remove|insert|update|persist)");
 
     private StaticRouteBuilder() {}
 
@@ -56,7 +69,16 @@ public final class StaticRouteBuilder {
         }
         Map<Long, List<FileSymbol>> symbols = new HashMap<>();
         Map<Long, List<ApiDetector.Handler>> handlers = new HashMap<>();
-        Builder b = new Builder(byId, imports, mybatis, symbols, new HashMap<>());
+        Builder b =
+                new Builder(
+                        byId,
+                        imports,
+                        mybatis,
+                        symbols,
+                        new HashMap<>(),
+                        new HashMap<>(),
+                        new HashMap<>());
+        JsServerCalls server = new JsServerCalls(byId);
 
         List<StaticRoute> routes = new ArrayList<>();
         for (ApiEndpoint api : apis) {
@@ -68,6 +90,11 @@ public final class StaticRouteBuilder {
             RouteStep fe = b.feStep(structure.httpCalls(), api);
             if (fe != null) {
                 steps.add(fe);
+            }
+            if (JsApiRoutes.isNextAppRoute(controller.getPath())) {
+                steps.addAll(b.nextSteps(controller, api.method(), server));
+                routes.add(ordered(api, steps));
+                continue;
             }
             String handler =
                     handlers
@@ -97,7 +124,7 @@ public final class StaticRouteBuilder {
                 if (at == null || Layer.MAPPER.value().equals(from.getLayer())) {
                     break;
                 }
-                Callee callee = b.callee(from, at, layers);
+                Callee callee = b.callee(from, at, layers, !"GET".equals(api.method()));
                 if (callee == null) {
                     at = null;
                     break;
@@ -108,17 +135,22 @@ public final class StaticRouteBuilder {
             }
             if (at != null && Layer.MAPPER.value().equals(from.getLayer()) && isJava(from)) {
                 RouteStep xml = b.xmlStep(from, at.name());
-                if (xml != null) {
-                    steps.add(xml);
+                RouteStep last = xml != null ? xml : b.entityStep(from, at.name());
+                if (last != null) {
+                    steps.add(last);
                 }
             }
-            List<RouteStep> ordered = new ArrayList<>();
-            for (int i = 0; i < steps.size(); i++) {
-                ordered.add(steps.get(i).withOrder(i + 1));
-            }
-            routes.add(new StaticRoute(api.method(), api.path(), ordered));
+            routes.add(ordered(api, steps));
         }
         return routes;
+    }
+
+    private static StaticRoute ordered(ApiEndpoint api, List<RouteStep> steps) {
+        List<RouteStep> ordered = new ArrayList<>();
+        for (int i = 0; i < steps.size(); i++) {
+            ordered.add(steps.get(i).withOrder(i + 1));
+        }
+        return new StaticRoute(api.method(), api.path(), ordered);
     }
 
     private static boolean isJava(AnalysisFile f) {
@@ -132,7 +164,107 @@ public final class StaticRouteBuilder {
             Map<Long, List<StructureEdge>> imports,
             Map<Long, List<StructureEdge>> mybatis,
             Map<Long, List<FileSymbol>> symbols,
-            Map<Long, String> masks) {
+            Map<Long, String> masks,
+            Map<Long, Optional<JpaRepositories.Repository>> repositories,
+            Map<Long, Optional<JpaRepositories.Entity>> entities) {
+
+        /** Spring Data 리포지토리 인터페이스면 그 정보, 아니면 null. */
+        JpaRepositories.Repository repository(AnalysisFile f) {
+            return repositories
+                    .computeIfAbsent(
+                            f.getId(),
+                            id ->
+                                    Optional.ofNullable(
+                                            isJava(f)
+                                                    ? JpaRepositories.repository(
+                                                            f.getContent(), baseName(f.getPath()))
+                                                    : null))
+                    .orElse(null);
+        }
+
+        /** 리포지토리가 물려받은 메서드. 선언이 이 파일에 없으므로 상속 선언 줄을 근거로 둔다 (AS-1 AC4). */
+        private FileSymbol inherited(AnalysisFile f, String name) {
+            if (!Layer.MAPPER.value().equals(f.getLayer())) {
+                return null;
+            }
+            JpaRepositories.Repository repo = repository(f);
+            return repo == null || !repo.inherited().contains(name)
+                    ? null
+                    : new FileSymbol(
+                            name, FileSymbol.Kind.METHOD, repo.startLine(), repo.endLine());
+        }
+
+        /** 리포지토리가 다루는 엔티티. 쿼리를 직접 쓴 메서드는 다른 테이블을 볼 수 있어 잇지 않는다 (AS-1 AC4). */
+        RouteStep entityStep(AnalysisFile repository, String method) {
+            JpaRepositories.Repository repo = repository(repository);
+            if (repo == null || repo.custom().contains(method)) {
+                return null;
+            }
+            List<AnalysisFile> named =
+                    imports.getOrDefault(repository.getId(), List.of()).stream()
+                            .map(e -> byId.get(e.to()))
+                            .filter(Objects::nonNull)
+                            .filter(StaticRouteBuilder::isJava)
+                            .filter(f -> baseName(f.getPath()).equals(repo.entity()))
+                            .distinct()
+                            .toList();
+            if (named.size() != 1) {
+                return null;
+            }
+            AnalysisFile f = named.getFirst();
+            JpaRepositories.Entity entity =
+                    entities.computeIfAbsent(
+                                    f.getId(),
+                                    id ->
+                                            Optional.ofNullable(
+                                                    JpaRepositories.entity(
+                                                            f.getContent(), repo.entity())))
+                            .orElse(null);
+            return entity == null
+                    ? null
+                    : new RouteStep(
+                            0,
+                            f.getLayer(),
+                            f.getId(),
+                            f.getPath(),
+                            null,
+                            entity.startLine(),
+                            entity.endLine(),
+                            null,
+                            true,
+                            entity.table());
+        }
+
+        /** Next.js 라우트 함수와 거기서 이어지는 서버 함수들 (AS-1 AC6). */
+        List<RouteStep> nextSteps(AnalysisFile route, String httpMethod, JsServerCalls server) {
+            List<RouteStep> steps = new ArrayList<>();
+            FileSymbol at = method(route, httpMethod);
+            steps.add(step(route, at));
+            AnalysisFile from = route;
+            Set<String> seen = new HashSet<>();
+            seen.add(route.getId() + " " + httpMethod);
+            while (at != null && steps.size() <= MAX_SERVER_STEPS) {
+                JsServerCalls.Target target = server.next(from, at);
+                if (target == null
+                        || !seen.add(target.file().getId() + " " + target.function().name())) {
+                    break;
+                }
+                from = target.file();
+                at = target.function();
+                steps.add(
+                        new RouteStep(
+                                0,
+                                RouteStep.SERVER,
+                                from.getId(),
+                                from.getPath(),
+                                at.name(),
+                                at.startLine(),
+                                at.endLine(),
+                                null,
+                                true));
+            }
+            return steps;
+        }
 
         String masked(AnalysisFile f) {
             return masks.computeIfAbsent(
@@ -208,8 +340,11 @@ public final class StaticRouteBuilder {
         /**
          * {@code at} 본문에서 부르는 메서드 중 {@code from}이 참조하는 {@code layers} 층 파일에 선언된 첫 것. 인터페이스 대신 그 구현
          * ({@code 이름Impl} 등, 같은 층에서 인터페이스를 참조하는 파일)에 본문이 있으면 구현을 고른다.
+         *
+         * <p>쓰는 요청({@code write})이 Spring Data 리포지토리를 먼저 조회하고 나중에 저장하면 저장하는 쪽을 고른다: 글 등록 흐름이 작성자를
+         * 찾는 테이블에서 끝나지 않게 (AS-1 AC4). MyBatis 매퍼는 첫 호출 그대로다.
          */
-        Callee callee(AnalysisFile from, FileSymbol at, Set<String> layers) {
+        Callee callee(AnalysisFile from, FileSymbol at, Set<String> layers, boolean write) {
             List<AnalysisFile> targets = new ArrayList<>();
             for (StructureEdge e : imports.getOrDefault(from.getId(), List.of())) {
                 AnalysisFile to = byId.get(e.to());
@@ -225,6 +360,7 @@ public final class StaticRouteBuilder {
             // 주석·문자열 속 호출(예: `// service.delete();`)은 실제 호출이 아니다 (AC22, Codex 리뷰)
             String body = lines(masked(from), at.startLine(), at.endLine());
             Matcher m = CALL.matcher(body);
+            Callee read = null;
             while (m.find()) {
                 // 수신자(필드·인자·클래스 이름)의 타입을 알면 그 파일만 본다. 모르는데 같은 이름 메서드가 여러 파일에 있으면 확정할 수 없어
                 // 거기서 멈춘다 (AC22 "단계를 지어내지 않는다", Codex 리뷰)
@@ -238,19 +374,54 @@ public final class StaticRouteBuilder {
                     }
                     FileSymbol s = method(t, name);
                     if (s == null) {
+                        // 상속 메서드 이름은 흔해서(save·delete) 받는 쪽 타입이 확인될 때만 잇는다 (AS-1 AC4)
+                        FileSymbol base =
+                                type == null || !type.equals(soleType(from, receiver))
+                                        ? null
+                                        : inherited(t, name);
+                        if (base != null) {
+                            found.add(new Callee(t, base));
+                        }
                         continue;
                     }
                     Callee impl = s.endLine() == s.startLine() ? implementation(t, name) : null;
                     found.add(impl != null ? impl : new Callee(t, s));
                 }
                 if (found.size() == 1) {
-                    return found.get(0);
+                    Callee one = found.get(0);
+                    boolean data = write && repository(one.file()) != null;
+                    if (read == null && (!data || WRITES.matcher(name).find())) {
+                        return one;
+                    }
+                    if (read == null) {
+                        read = one;
+                    } else if (data && WRITES.matcher(name).find()) {
+                        return one;
+                    }
                 }
                 if (found.size() > 1) {
-                    return null;
+                    return read;
                 }
             }
-            return null;
+            return read;
+        }
+
+        /** 이 파일에서 그 이름으로 선언된 타입이 하나뿐일 때만 그 타입. 메서드마다 다른 타입의 변수면 null. */
+        private String soleType(AnalysisFile from, String receiver) {
+            Matcher d =
+                    Pattern.compile(
+                                    "\\b(var|[A-Z][\\w$]*)(?:<[^<>]*>)?\\s+"
+                                            + Pattern.quote(receiver)
+                                            + "\\s*[;,)=:]")
+                            .matcher(masked(from));
+            String type = null;
+            while (d.find()) {
+                if (type != null && !type.equals(d.group(1))) {
+                    return null;
+                }
+                type = d.group(1);
+            }
+            return type;
         }
 
         /**

@@ -32,6 +32,8 @@ const props = defineProps({
   stackSummary: { type: String, default: null },
   /** 스택별 읽은 깊이 [{ name, files, reached, depth: FLOW|ROUTE|STRUCTURE|NOT_READ }] (AS-1 AC1) */
   stackDepths: { type: Array, default: () => [] },
+  /** 실행·배포 구성 [{ fileId, path, kind, facts: [{ label, value, line }] }] (AS-1 AC5) */
+  deployConfigs: { type: Array, default: () => [] },
   /** 읽지 않은 지원 밖 파일 { count, extensions: [{ ext, count }] } (WP-4 AC19) */
   unsupportedFiles: { type: Object, default: null },
   /** 내 분석 (이슈 468): 주인은 선별 밖 파일도 연다 (F-28b) */
@@ -117,9 +119,22 @@ const paragraphActive = computed(() => ['original', 'level'].includes(levelView.
 // 표 칸 공통 모양 (예전 th·td 규칙)
 const CELL = 'border-b border-border p-2 text-left align-top'
 
-function fileLink(fileId) {
+const DEPLOY_KINDS = {
+  DOCKERFILE: 'Dockerfile',
+  COMPOSE: 'Docker Compose',
+  WORKFLOW: 'GitHub Actions',
+}
+
+function fileLink(fileId, line) {
   const level = typeof route.query.level === 'string' ? { level: route.query.level } : {}
-  return { query: { ...level, tab: 'files', file: String(fileId) } }
+  return {
+    query: {
+      ...level,
+      tab: 'files',
+      file: String(fileId),
+      ...(line ? { lines: String(line) } : {}),
+    },
+  }
 }
 </script>
 
@@ -227,6 +242,53 @@ function fileLink(fileId) {
           <span class="font-num text-text-muted">파일 {{ s.files }}개</span>
           <BaseBadge :tone="s.tone">{{ s.label }}</BaseBadge>
           <span class="text-text-muted">{{ s.note }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- AS-1 AC5: 설정 파일에 적힌 그대로다. AI 글이 아니라 근거 줄로 바로 간다 -->
+    <section
+      v-if="deployConfigs?.length"
+      data-section="deploy-config"
+      data-testid="deploy-config"
+      class="flex flex-col gap-2"
+    >
+      <h2 class="m-0 flex flex-wrap items-baseline gap-2 text-base">
+        실행·배포 구성
+        <EvidenceMark kind="code" class="text-sm font-normal" />
+      </h2>
+      <ul class="m-0 flex list-none flex-col gap-3 ps-0 text-sm">
+        <li
+          v-for="config in deployConfigs"
+          :key="config.fileId"
+          class="flex min-w-0 flex-col gap-1"
+          :data-deploy-kind="config.kind"
+        >
+          <p class="m-0 flex min-w-0 flex-wrap items-center gap-x-2">
+            <span class="font-semibold">{{ DEPLOY_KINDS[config.kind] ?? config.kind }}</span>
+            <RouterLink :to="fileLink(config.fileId)" class="min-w-0 font-mono wrap-anywhere"
+              ><FilePath :path="config.path"
+            /></RouterLink>
+          </p>
+          <dl v-if="config.facts.length" class="m-0 flex flex-col gap-0.5">
+            <div
+              v-for="fact in config.facts"
+              :key="`${fact.line}-${fact.label}-${fact.value}`"
+              class="flex min-w-0 flex-wrap gap-x-2"
+            >
+              <dt class="text-text-muted">{{ fact.label }}</dt>
+              <dd class="m-0 min-w-0 wrap-anywhere">
+                {{ fact.value }}
+                <RouterLink
+                  :to="fileLink(config.fileId, fact.line)"
+                  class="font-mono text-xs"
+                  :aria-label="`L${fact.line} · ${config.path} ${fact.line}번째 줄 보기`"
+                  >L{{ fact.line }}</RouterLink
+                >
+              </dd>
+            </div>
+          </dl>
+          <p v-else class="m-0 text-text-muted">파일은 읽었지만 구성을 해석하지 못했어요.</p>
         </li>
       </ul>
     </section>
