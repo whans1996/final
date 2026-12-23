@@ -2,6 +2,7 @@ package com.vibenote.interview;
 
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.concept.AnalysisConceptService;
+import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.ExplainPrompts;
 import com.vibenote.analysis.explain.LlmJsonCall;
@@ -119,28 +120,7 @@ public class InterviewGenerator {
                         changed.stream().map(ChangedPath::path).collect(Collectors.toSet()),
                         // T-1b AC5: 담당 폴더는 요청 때가 아니라 지금(생성 시점) 읽는다
                         ownershipReader.findOwnedPaths(analysis.getId()));
-        String prompt =
-                templates.render(
-                        LlmStage.INTERVIEW,
-                        analysis.getLevel(),
-                        Map.of(
-                                "stack",
-                                ExplainPrompts.stack(analysis.getStackSummary()),
-                                "projectName",
-                                ExplainPrompts.escapeDelimiters(
-                                        Objects.requireNonNullElse(analysis.getProjectName(), "")),
-                                "overview",
-                                input.overview(),
-                                "fileList",
-                                input.fileList(),
-                                "concepts",
-                                input.concepts(),
-                                "files",
-                                input.files().isEmpty() ? InterviewPrompts.NONE : input.files(),
-                                "changedFiles",
-                                InterviewPrompts.changedFiles(changed),
-                                "ownershipSection",
-                                InterviewPrompts.ownershipSection(input)));
+        String prompt = prompt(templates, analysis, input, changed);
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.INTERVIEW,
@@ -153,5 +133,34 @@ public class InterviewGenerator {
                         request,
                         root -> InterviewResponseParser.parse(root, input, properties))
                 .map(questions -> new Generated(questions, input.ownedPaths()));
+    }
+
+    /** 질문 프롬프트. 평가 러너가 앱과 같은 글로 부르게 따로 둔다 (UX-17 AC43). */
+    public static String prompt(
+            PromptTemplates templates,
+            Analysis analysis,
+            InterviewPrompts.Input input,
+            List<ChangedPath> changed) {
+        return templates.render(
+                LlmStage.INTERVIEW,
+                analysis.getLevel(),
+                Map.of(
+                        "stack",
+                        ExplainPrompts.stack(analysis.getStackSummary()),
+                        "projectName",
+                        ExplainPrompts.escapeDelimiters(
+                                Objects.requireNonNullElse(analysis.getProjectName(), "")),
+                        "overview",
+                        input.overview(),
+                        "fileList",
+                        input.fileList(),
+                        "concepts",
+                        input.concepts(),
+                        "files",
+                        input.files().isEmpty() ? InterviewPrompts.NONE : input.files(),
+                        "changedFiles",
+                        InterviewPrompts.changedFiles(changed),
+                        "ownershipSection",
+                        InterviewPrompts.ownershipSection(input)));
     }
 }

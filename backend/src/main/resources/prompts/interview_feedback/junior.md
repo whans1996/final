@@ -56,7 +56,7 @@
   "followUp": "태그 연결 중 예외가 나면 이미 저장한 글은 어떻게 되나요?",
   "followUpKeyPoints": ["@Transactional 롤백 범위", "체크 예외와 rollbackFor"],
   "elements": { "evidence": true, "alternative": false, "result": false },
-  "elementTips": { "evidence": null, "alternative": "컨트롤러에서 매퍼를 바로 부르는 방법도 있었지만 트랜잭션을 묶을 곳이 없어 서비스에 두었다고 말해 보세요.", "result": "ArticleServiceTest에서 태그 저장이 실패하면 글도 남지 않는 것을 확인했다고 덧붙여 보세요." }
+  "elementTips": { "evidence": null, "alternative": "컨트롤러에서 DB를 바로 읽고 쓰는 방법도 있었지만 트랜잭션을 묶을 곳이 없어 서비스에 두었다고 말해 보세요.", "result": "ArticleServiceTest에서 태그 저장이 실패하면 글도 남지 않는 것을 확인했다고 덧붙여 보세요." }
 }
 
 ## 질문

@@ -1,20 +1,24 @@
 package com.vibenote.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.analysis.sample.SampleFlowFiles;
 import com.vibenote.common.TestBlobs;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import java.time.LocalDateTime;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -24,6 +28,7 @@ import org.springframework.test.web.servlet.ResultActions;
  */
 class CodeQuestionContextTest extends AnalysisTestSupport {
 
+    @MockitoBean SampleFlowFiles sampleFlowFiles;
     @MockitoSpyBean LlmClient llmClient;
 
     static final String SERVICE =
@@ -170,5 +175,34 @@ class CodeQuestionContextTest extends AnalysisTestSupport {
                 .andExpect(status().isBadRequest());
         ask(me, id, "{\"question\":\"order\",\"room\":\"KITCHEN\"}")
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void UX17_AC42_공식_샘플의_흐름이_연_파일은_남도_줄을_골라_물을_수_있다() throws Exception {
+        long owner = createUser("ux17qa01", "BEGINNER");
+        long other = createUser("ux17qa02", "BEGINNER");
+        long id = insertAnalysis(owner, "DONE", null, false, "shop");
+        jdbc.update("UPDATE analyses SET is_public = TRUE WHERE id = ?", id);
+        long opened = file(id, "src/order/OrderService.java", SERVICE, false);
+        long hidden = file(id, "src/order/OrderController.java", CONTROLLER, false);
+        long unit =
+                flowUnit(
+                        id,
+                        "[{\"order\":1,\"fileId\":" + opened + ",\"startLine\":3,\"endLine\":5}]");
+        given(sampleFlowFiles.openFileIds(id)).willReturn(Set.of(opened));
+
+        ask(other, id, "{\"question\":\"zebra\",\"fileId\":" + opened + "}")
+                .andExpect(status().isCreated());
+        assertThat(lastPrompt()).contains("path=src/order/OrderService.java");
+        ask(
+                        other,
+                        id,
+                        "{\"question\":\"zebra\",\"room\":\"LEARN\",\"context\":{\"flowUnitId\":"
+                                + unit
+                                + ",\"stepOrder\":1}}")
+                .andExpect(status().isCreated());
+        assertThat(lastPrompt()).contains("path=src/order/OrderService.java lines=3-5");
+        ask(other, id, "{\"question\":\"zebra\",\"fileId\":" + hidden + "}")
+                .andExpect(status().isNotFound());
     }
 }

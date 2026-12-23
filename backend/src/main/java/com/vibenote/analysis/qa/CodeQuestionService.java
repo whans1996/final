@@ -5,6 +5,7 @@ import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.domain.Analysis;
+import com.vibenote.analysis.sample.SampleFlowFiles;
 import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,6 +57,7 @@ public class CodeQuestionService {
     private final ChatClient chatClient;
     private final ConceptCardRetriever cardRetriever;
     private final QuizService quizService;
+    private final SampleFlowFiles sampleFlowFiles;
 
     public CodeQuestionService(
             AnalysisService analysisService,
@@ -62,13 +65,15 @@ public class CodeQuestionService {
             CodeQuestionSaveService saveService,
             @Qualifier("qaChatClient") ChatClient chatClient,
             ConceptCardRetriever cardRetriever,
-            QuizService quizService) {
+            QuizService quizService,
+            SampleFlowFiles sampleFlowFiles) {
         this.analysisService = analysisService;
         this.mapper = mapper;
         this.saveService = saveService;
         this.chatClient = chatClient;
         this.cardRetriever = cardRetriever;
         this.quizService = quizService;
+        this.sampleFlowFiles = sampleFlowFiles;
     }
 
     /**
@@ -100,7 +105,7 @@ public class CodeQuestionService {
         List<CodeChunk> pinned = new ArrayList<>();
         if (fileId != null) {
             QaFile file =
-                    mapper.findFile(analysisId, fileId, selectedOnly)
+                    pinnable(analysisId, fileId, selectedOnly)
                             .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
             if (endLine != null && endLine > ChunkRetriever.lineCount(file)) {
                 throw new BusinessException(
@@ -347,13 +352,19 @@ public class CodeQuestionService {
                 .orElse(null);
     }
 
+    /** 질문에 붙일 파일. 비주인은 선별 파일과 공식 샘플의 흐름이 연 파일만 (UX-17 AC42, 파일 하나 조회와 같은 범위). */
+    private Optional<QaFile> pinnable(long analysisId, long fileId, boolean selectedOnly) {
+        boolean opened = selectedOnly && sampleFlowFiles.openFileIds(analysisId).contains(fileId);
+        return mapper.findFile(analysisId, fileId, selectedOnly && !opened);
+    }
+
     private CodeChunk stepChunk(
             long analysisId, long flowUnitId, Integer stepOrder, boolean selectedOnly) {
         int order = stepOrder == null ? 1 : stepOrder;
         return mapper.findStepRange(analysisId, flowUnitId, order)
                 .flatMap(
                         step ->
-                                mapper.findFile(analysisId, step.fileId(), selectedOnly)
+                                pinnable(analysisId, step.fileId(), selectedOnly)
                                         .filter(
                                                 f ->
                                                         step.startLine() == null

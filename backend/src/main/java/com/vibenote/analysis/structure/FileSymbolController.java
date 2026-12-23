@@ -34,8 +34,7 @@ public class FileSymbolController {
             summary = "파일 메서드 목록",
             description =
                     "파일의 함수·메서드 선언과 줄 범위 (코드 지도 메서드 단계). Java는 메서드·생성자, JS·TS·Vue <script>는 함수"
-                        + " 선언·화살표 함수·클래스 메서드, 그 밖은 빈 배열. 줄 순서로 최대 200개. 권한은 파일 하나 조회와 같다 (선별 밖 파일은"
-                        + " 주인만).")
+                            + " 선언·화살표 함수·클래스 메서드, 그 밖은 빈 배열. 줄 순서로 최대 200개. 권한은 파일 하나 조회와 같다.")
     @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(

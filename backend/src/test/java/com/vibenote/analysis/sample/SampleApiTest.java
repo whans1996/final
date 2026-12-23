@@ -2,6 +2,8 @@ package com.vibenote.analysis.sample;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -204,7 +206,7 @@ class SampleApiTest extends IntegrationTestBase {
 
     @Test
     void AC14_설정이_비었으면_빈_배열이다() {
-        assertThat(new SampleService(null, new SampleProperties(java.util.List.of())).list())
+        assertThat(new SampleService(null, null, new SampleProperties(java.util.List.of())).list())
                 .isEmpty();
     }
 
@@ -255,6 +257,8 @@ class SampleApiTest extends IntegrationTestBase {
         fill(900001);
         long login = unit(900001, 1, "A.java", "B.java");
         long hidden = unit(900001, 2, "A.java", "C.java");
+        // 주인이 고른 단원은 선별 밖 파일을 열지 않는다 (AC42)
+        jdbc.update("UPDATE analysis_flow_units SET source = 'CUSTOM' WHERE id = ?", hidden);
         flowQuestion(900001, login, "로그인 흐름 질문", "A.java를 보세요");
         flowQuestion(900001, login, "선별 밖을 말하는 질문", "C.java가 처리해요");
         flowQuestion(900001, hidden, "선별 밖 단계 흐름 질문", "해설");
@@ -299,6 +303,7 @@ class SampleApiTest extends IntegrationTestBase {
                     + " analysis_files WHERE analysis_id = 900001 AND path = 'C.java'), 'table',"
                     + " JSON_OBJECT('name', 'users'))) WHERE id = ?",
                 unit);
+        jdbc.update("UPDATE analysis_flow_units SET source = 'CUSTOM' WHERE id = ?", unit);
         flowQuestion(900001, unit, "index.js를 부르나요", "해설");
         flowQuestion(900001, unit, "OrderServiceImpl이 처리하나요", "해설");
         flowQuestion(900001, unit, "OrderService가 처리하나요", "해설");
@@ -310,5 +315,122 @@ class SampleApiTest extends IntegrationTestBase {
                 .andExpect(
                         jsonPath("$.questions[*].question")
                                 .value(contains("index.js를 부르나요", "OrderServiceImpl이 처리하나요")));
+    }
+
+    private long fileId(long analysisId, String path) {
+        return jdbc.queryForObject(
+                "SELECT id FROM analysis_files WHERE analysis_id = ? AND path = ?",
+                Long.class,
+                analysisId,
+                path);
+    }
+
+    /** 선별 밖 C.java를 지나는 흐름과, 어느 흐름도 지나지 않는 선별 밖 Deep.java가 있는 분석. */
+    private long flowThroughUnselected(long analysisId) {
+        fill(analysisId);
+        jdbc.update("UPDATE analyses SET full_analysis = TRUE WHERE id = ?", analysisId);
+        jdbc.update(
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash, selected)"
+                        + " VALUES (?, 'Deep.java', 'service', SHA2(?, 256), FALSE)",
+                analysisId,
+                TestBlobs.put(jdbc, "class Deep {}"));
+        long unit = unit(analysisId, 1, "A.java", "C.java");
+        flowQuestion(analysisId, unit, "C.java가 저장하나요", "해설");
+        flowQuestion(analysisId, unit, "Deep.java가 저장하나요", "해설");
+        return unit;
+    }
+
+    @Test
+    void UX17_AC42_공식_샘플은_흐름이_지나는_선별_밖_파일까지_비회원에게_보인다() throws Exception {
+        long owner = createUser("ux17s1");
+        analysis(900001, owner, "sample", true, "DONE");
+        long unit = flowThroughUnselected(900001);
+
+        mockMvc.perform(get("/api/analyses/900001/flow-units"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.units.length()").value(1))
+                .andExpect(jsonPath("$.units[0].stepCount").value(2));
+        mockMvc.perform(get("/api/analyses/900001/flow-units/" + unit))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.steps.length()").value(2));
+        mockMvc.perform(get("/api/analyses/900001/files/" + fileId(900001, "C.java")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.path").value("C.java"));
+        mockMvc.perform(get("/api/samples/900001/quiz").param("unitId", "" + unit))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions[*].question").value(contains("C.java가 저장하나요")));
+
+        // 흐름이 지나지 않는 선별 밖 파일은 샘플에서도 가린다
+        mockMvc.perform(get("/api/analyses/900001/files/" + fileId(900001, "Deep.java")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_001"));
+    }
+
+    @Test
+    void UX17_AC42_샘플이_아닌_공개_분석과_주인이_고른_단원은_선별_밖_파일을_열지_않는다() throws Exception {
+        long owner = createUser("ux17s2");
+        analysis(900005, owner, "public-not-sample", true, "DONE");
+        analysis(900001, owner, "sample-custom", true, "DONE");
+        for (long id : new long[] {900005, 900001}) {
+            long unit = flowThroughUnselected(id);
+            if (id == 900001) {
+                jdbc.update("UPDATE analysis_flow_units SET source = 'CUSTOM' WHERE id = ?", unit);
+            }
+            mockMvc.perform(get("/api/analyses/" + id + "/flow-units"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.units.length()").value(0));
+            mockMvc.perform(get("/api/analyses/" + id + "/flow-units/" + unit))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("ANALYSIS_037"));
+            mockMvc.perform(get("/api/analyses/" + id + "/files/" + fileId(id, "C.java")))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("ANALYSIS_001"));
+        }
+    }
+
+    @Test
+    void UX17_AC42_비공개로_되돌린_샘플은_통째로_404다() throws Exception {
+        long owner = createUser("ux17s3");
+        analysis(900001, owner, "sample", false, "DONE");
+        flowThroughUnselected(900001);
+        mockMvc.perform(get("/api/analyses/900001/files/" + fileId(900001, "C.java")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+    }
+
+    @Test
+    void UX17_AC42_대표_흐름과_같은_파일을_지나도_주인이_고른_단원은_가린다() throws Exception {
+        long owner = createUser("ux17s4");
+        analysis(900001, owner, "sample", true, "DONE");
+        long route = flowThroughUnselected(900001);
+        long custom = unit(900001, 2, "A.java", "C.java");
+        jdbc.update("UPDATE analysis_flow_units SET source = 'CUSTOM' WHERE id = ?", custom);
+        flowQuestion(900001, custom, "주인이 고른 단원의 질문", "해설");
+
+        mockMvc.perform(get("/api/analyses/900001/flow-units"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.units[*].id").value(contains((int) route)));
+        mockMvc.perform(get("/api/analyses/900001/flow-units/" + custom))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_037"));
+        mockMvc.perform(get("/api/samples/900001/quiz").param("unitId", "" + custom))
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.questions[*].question").value(not(hasItem("주인이 고른 단원의 질문"))));
+    }
+
+    @Test
+    void UX17_AC42_흐름이_연_파일과_이름이_같은_숨은_파일이_있어도_문항을_준다() throws Exception {
+        long owner = createUser("ux17s5");
+        analysis(900001, owner, "sample", true, "DONE");
+        long unit = flowThroughUnselected(900001);
+        jdbc.update(
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash, selected)"
+                        + " VALUES (900001, 'other/C.java', 'service', SHA2(?, 256), FALSE)",
+                TestBlobs.put(jdbc, "class Other {}"));
+
+        mockMvc.perform(get("/api/samples/900001/quiz").param("unitId", "" + unit))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions[*].question").value(contains("C.java가 저장하나요")));
     }
 }

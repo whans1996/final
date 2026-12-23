@@ -40,6 +40,6 @@
 
 {{overviewSummary}}
 
-## 코드 (controller → service → mapper 순)
+## 코드 (호출 순서)
 
 {{files}}

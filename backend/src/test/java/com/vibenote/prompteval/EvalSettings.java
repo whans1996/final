@@ -6,6 +6,7 @@ import com.vibenote.analysis.explain.ExplainProperties;
 import com.vibenote.analysis.flow.FlowProperties;
 import com.vibenote.analysis.pipeline.SelectionProperties;
 import com.vibenote.analysis.structure.StructureProperties;
+import com.vibenote.interview.InterviewProperties;
 import com.vibenote.quiz.QuizProperties;
 import java.util.Map;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -19,7 +20,8 @@ record EvalSettings(
         FlowProperties flow,
         ConceptExtractProperties concept,
         QuizProperties quiz,
-        StructureProperties structure) {
+        StructureProperties structure,
+        InterviewProperties interview) {
 
     static EvalSettings from(Binder binder) {
         return new EvalSettings(
@@ -29,7 +31,8 @@ record EvalSettings(
                 binder.bindOrCreate("analysis.flow", FlowProperties.class),
                 binder.bindOrCreate("analysis.concept", ConceptExtractProperties.class),
                 binder.bindOrCreate("quiz", QuizProperties.class),
-                binder.bindOrCreate("analysis.structure", StructureProperties.class));
+                binder.bindOrCreate("analysis.structure", StructureProperties.class),
+                binder.bindOrCreate("interview", InterviewProperties.class));
     }
 
     /** {@code @DefaultValue} 기본값. */

@@ -13,6 +13,7 @@ import com.vibenote.analysis.flow.unit.dto.FlowUnitListResponse;
 import com.vibenote.analysis.flow.unit.dto.FlowUnitProgress;
 import com.vibenote.analysis.full.FullRunPhase;
 import com.vibenote.analysis.full.FullRunService;
+import com.vibenote.analysis.sample.SampleFlowFiles;
 import com.vibenote.analysis.usage.AiLimitKind;
 import com.vibenote.analysis.usage.AiUsageService;
 import com.vibenote.common.exception.BusinessException;
@@ -48,6 +49,7 @@ public class FlowUnitService {
     private final FlowSelfExplanationMapper explanations;
     private final AnalysisService analysisService;
     private final FullRunService fullRunService;
+    private final SampleFlowFiles sampleFlowFiles;
     private final UserService userService;
     private final AiUsageService aiUsageService;
     private final FlowUnitProperties properties;
@@ -59,6 +61,7 @@ public class FlowUnitService {
             FlowSelfExplanationMapper explanations,
             AnalysisService analysisService,
             FullRunService fullRunService,
+            SampleFlowFiles sampleFlowFiles,
             UserService userService,
             AiUsageService aiUsageService,
             FlowUnitProperties properties,
@@ -68,6 +71,7 @@ public class FlowUnitService {
         this.explanations = explanations;
         this.analysisService = analysisService;
         this.fullRunService = fullRunService;
+        this.sampleFlowFiles = sampleFlowFiles;
         this.userService = userService;
         this.aiUsageService = aiUsageService;
         this.properties = properties;
@@ -458,10 +462,20 @@ public class FlowUnitService {
             return done;
         }
         Set<Long> selected = fullRunService.selectedFileIds(analysis.getId());
+        // UX-17 AC42: 공식 샘플의 대표 흐름은 선별 밖 파일을 지나도 보인다. 주인이 고른 단원은 같은 파일을 지나도 전처럼 가린다
+        Set<Long> withOpen = new HashSet<>(selected);
+        withOpen.addAll(sampleFlowFiles.openFileIds(analysis.getId()));
         return done.stream()
-                .map(u -> u.withoutHiddenTail(selected))
-                .filter(u -> u.stepList().stream().allMatch(s -> selected.contains(s.fileId())))
+                .map(u -> visibleTo(u, FlowUnitRow.ROUTE.equals(u.source()) ? withOpen : selected))
+                .flatMap(Optional::stream)
                 .toList();
+    }
+
+    private static Optional<FlowUnitRow> visibleTo(FlowUnitRow unit, Set<Long> shown) {
+        FlowUnitRow u = unit.withoutHiddenTail(shown);
+        return u.stepList().stream().allMatch(s -> shown.contains(s.fileId()))
+                ? Optional.of(u)
+                : Optional.empty();
     }
 
     private FlowUnitRow visibleUnit(AnalysisViewer viewer, AnalysisDetail analysis, long unitId) {

@@ -20,10 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class SampleService {
 
     private final SampleMapper mapper;
+    private final SampleFlowFiles flowFiles;
     private final List<Long> sampleIds;
 
-    public SampleService(SampleMapper mapper, SampleProperties properties) {
+    public SampleService(
+            SampleMapper mapper, SampleFlowFiles flowFiles, SampleProperties properties) {
         this.mapper = mapper;
+        this.flowFiles = flowFiles;
         this.sampleIds =
                 properties.analysisIds().stream().filter(Objects::nonNull).distinct().toList();
     }
@@ -53,7 +56,10 @@ public class SampleService {
             throw new BusinessException(ErrorCode.ANALYSIS_404);
         }
         List<SampleQuestion> questions =
-                unitId == null ? List.of() : mapper.findFlowQuestions(analysisId, unitId);
+                unitId == null
+                        ? List.of()
+                        : mapper.findFlowQuestions(
+                                analysisId, unitId, flowFiles.openFileIds(analysisId));
         if (questions.isEmpty()) {
             questions = mapper.findQuizQuestions(analysisId);
         }

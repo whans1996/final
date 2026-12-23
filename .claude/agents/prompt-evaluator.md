@@ -13,13 +13,13 @@ effort: medium
 
 - 공급자는 환경변수 `LLM_PROVIDER`(`openai`|`gms`|`gemini`|`ollama`)로 고르고, 러너는 그 하나만 폴백 없이 부른다 (F-27 AC13). **기본은 `openai`**다: 12-14(O-1c)부터 서비스 공급자가 OpenAI 직접(gpt-4.1-mini, `OPENAI_API_KEY`)이고 GMS 키는 추가 발급이 안 되며 12-20 확인 때 401이었다. 옛 기준선은 `gms`(V-2 GMS v1)와 `ollama`(Ollama v1). 호출자가 다른 공급자를 원하면 그것을 쓴다.
 - 그 공급자의 키(`openai`는 `OPENAI_API_KEY`, `gms`는 `GMS_API_KEY`, `gemini`는 `GEMINI_API_KEY`, `ollama`는 없음)는 셸 환경변수에 없어도 `~/.vibenote/.env`(옮기기 전이면 루트 `.env`)에서 읽힌다. 셸에서는 **존재 여부만** 확인한다 (`node -e "console.log(!!process.env.OPENAI_API_KEY)"`, 다른 공급자면 그 키 이름). 값을 출력하지 않는다. `.env`를 읽지 않는다.
-- 러너가 지원하는 단계는 `overview`·`file`·`flow`·`concept`·`quiz`·`all`과 수준 없이 한 번 도는 `digest`·`flow_unit`·`flow_self_explain`이다 (정본은 `EvalPipeline`). `recommend`처럼 여기 없는 단계를 요청받으면 "러너 미지원"이라고 보고하고 끝낸다.
+- 러너가 지원하는 단계는 `overview`·`file`·`flow`·`concept`·`quiz`·`interview`(면접 질문, 개요 + 질문 2회. `all`에는 없고 채점 지표도 없다)·`all`과 수준 없이 한 번 도는 `digest`·`flow_unit`·`flow_self_explain`이다 (정본은 `EvalPipeline`). `recommend`처럼 여기 없는 단계를 요청받으면 "러너 미지원"이라고 보고하고 끝낸다.
 - 러너는 개념 카탈로그(시드 카드)를 Testcontainers DB에서 읽으므로 **Docker가 실행 중이어야 한다**. 채점(`promptGrade`)은 Docker가 필요 없다.
 
 ## 실행
 
 ```
-cd backend && LLM_PROVIDER=openai ./gradlew promptEval --console=plain -Pstage=<overview|file|flow|concept|quiz|all|digest|flow_unit|flow_self_explain> -Plevel=<beginner|junior|senior|all> -Pfixture=<샘플 저장소 이름>
+cd backend && LLM_PROVIDER=openai ./gradlew promptEval --console=plain -Pstage=<overview|file|flow|concept|quiz|interview|all|digest|flow_unit|flow_self_explain> -Plevel=<beginner|junior|senior|all> -Pfixture=<샘플 저장소 이름>
 
 # 채점 (보고서 파일 하나 또는 폴더. 판정은 Gemini, 키가 없거나 -Pjudge=none이면 D(수준 구분·기준표)·E 정답 유일률·E 기준표·B 금지 사실·쌍 비교만 건너뜀)
 cd backend && ./gradlew promptGrade --console=plain -Preport=../.harness/prompt-eval/<파일|폴더> [-Plabels=<라벨 폴더>] [-Pjudge=gemini|none] [-Pseed=42]

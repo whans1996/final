@@ -397,7 +397,8 @@ public class AnalysisController {
             summary = "분석 파일 하나",
             description =
                     "내 분석 또는 공개·완료된 남의 분석의 파일 역할·설명과 코드 내용. 선별 밖 파일은 주인만 열 수 있고 남·비회원은"
-                            + " ANALYSIS_001이다 (F-28b, WP-1 AC3). 키·비밀 설정값은 [REDACTED]로 가려져 있다.")
+                            + " ANALYSIS_001이다 (F-28b, WP-1 AC3. 공식 샘플의 대표 흐름이 지나는 파일은 열린다, UX-17"
+                            + " AC42). 키·비밀 설정값은 [REDACTED]로 가려져 있다.")
     @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
