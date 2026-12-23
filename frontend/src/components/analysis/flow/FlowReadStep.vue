@@ -14,6 +14,7 @@ import InlineCode from '@/components/common/InlineCode.vue'
 import CodeViewer from '@/components/analysis/CodeViewer.vue'
 import TableNote from '@/components/analysis/TableNote.vue'
 import FlowBar from './FlowBar.vue'
+import FlowCodePointer from './FlowCodePointer.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { fileLinesLabel } from '@/utils/codeLink'
@@ -165,20 +166,8 @@ useHotkeys(
         <div
           class="relative flex min-w-0 flex-col overflow-hidden rounded-md bg-night text-night-text lg:order-1 lg:h-[clamp(17rem,calc(100dvh-25.5rem),46rem)]"
         >
-          <!-- 지금 역에서 내려온 길이 코드 왼쪽을 따라간다 (장식) -->
-          <span
-            class="absolute top-0 bottom-7 left-6 z-10 hidden w-2 bg-way lg:block"
-            aria-hidden="true"
-            ><svg
-              viewBox="0 0 24 16"
-              class="absolute -bottom-2 -left-2 w-6"
-              fill="none"
-              stroke-width="7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M4 4 12 12 20 4" class="stroke-way" /></svg
-          ></span>
+          <!-- 지금 역에서 내려온 길이 근거 줄에서 끝난다 (장식) -->
+          <FlowCodePointer :viewer="viewer" :highlight="highlight" />
           <p
             class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-3 pb-1 lg:ps-14"
             data-field="step-where"
