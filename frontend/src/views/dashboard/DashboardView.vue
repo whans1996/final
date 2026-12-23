@@ -24,7 +24,6 @@ import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
 import TodayPath from '@/components/dashboard/TodayPath.vue'
 import ExplainableFlowsCard from '@/components/dashboard/ExplainableFlowsCard.vue'
 import StreakCard from '@/components/dashboard/StreakCard.vue'
-import WayFeatureMap from '@/components/brand/WayFeatureMap.vue'
 import WayRoute from '@/components/dashboard/WayRoute.vue'
 import ProjectChooser from '@/components/dashboard/ProjectChooser.vue'
 import FilterTabs from '@/components/common/FilterTabs.vue'
@@ -340,14 +339,6 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
     <BaseCard as="section" :class="[PANEL, 'col-span-2 lg:col-span-24']" data-section="my-projects">
       <MyProjectsPanel @loaded="onProjectsLoaded" />
     </BaseCard>
-
-    <!-- UX-10: 아직 분석이 없는 첫 방문이면 할 수 있는 일을 한눈에 (기능 지도) -->
-    <WayFeatureMap
-      v-if="noAnalyses"
-      empty
-      class="col-span-2 lg:col-span-24"
-      title="처음이라면, 이 길을 따라가요"
-    />
 
     <!-- ③ 기록 더 보기: 기본 접힘, 펼칠 때 마운트 -->
     <details

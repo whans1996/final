@@ -224,6 +224,8 @@ const mode = ref(savedMode())
 /** 한 문항씩 풀기를 시작했는지 */
 const solvingMemory = useRoomMemory(`quizSolving:${props.analysisId}`, () => false)
 const solving = ref(solvingMemory.value)
+/** 한 문항씩 푸는 동안에는 안내를 한 줄로 줄여 첫 보기까지 화면 안에 들어오게 한다 (UX-17 AC33) */
+const compact = computed(() => solving.value && mode.value === 'one')
 watch(solving, (on) => {
   solvingMemory.value = on
 })
@@ -343,14 +345,19 @@ const flowCount = computed(
 
     <template v-else-if="quiz">
       <section
-        class="flex flex-col items-start gap-3 rounded-md bg-surface p-5 sm:p-7"
+        class="flex gap-3 rounded-md bg-surface"
+        :class="
+          compact
+            ? 'flex-wrap items-center justify-between px-5 py-2 sm:px-7'
+            : 'flex-col items-start p-5 sm:p-7'
+        "
         aria-label="퀴즈 풀기"
       >
-        <p class="m-0 text-xl font-bold" data-message="count">
+        <p class="m-0 font-bold" :class="compact ? '' : 'text-xl'" data-message="count">
           객관식 {{ quiz.questions.length }}문항
         </p>
         <p
-          v-if="expandedCount > 0"
+          v-if="expandedCount > 0 && !compact"
           class="m-0 text-sm text-text-muted"
           data-message="expanded-count"
         >
@@ -358,10 +365,19 @@ const flowCount = computed(
           핵심 파일 {{ quiz.questions.length - expandedCount - flowCount }}개 + 다른 파일
           {{ expandedCount }}개
         </p>
-        <p v-if="flowCount > 0" class="m-0 text-sm text-text-muted" data-message="flow-count">
+        <p
+          v-if="flowCount > 0 && !compact"
+          class="m-0 text-sm text-text-muted"
+          data-message="flow-count"
+        >
           흐름 확인 문항 {{ flowCount }}개 · 흐름 화면에서 흐름마다 따로 풀 수도 있어요
         </p>
-        <p v-if="quiz.lastAttempt" class="text-text-muted" data-message="last-attempt">
+        <p
+          v-if="quiz.lastAttempt"
+          class="m-0 text-text-muted"
+          :class="compact ? 'flex-1 text-sm' : ''"
+          data-message="last-attempt"
+        >
           지난 풀이 {{ quiz.lastAttempt.score }}/{{ quiz.lastAttempt.total }} ·
           {{ attemptTime(quiz.lastAttempt.createdAt) }}
         </p>

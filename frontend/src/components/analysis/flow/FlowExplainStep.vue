@@ -303,9 +303,11 @@ watch(
                   :tone="VERDICT[s.verdict].tone"
                   :label="VERDICT[s.verdict].label"
                   play
-                  >{{ s.text }}</RedPen><sup class="text-pen" aria-hidden="true">{{
-                  VERDICT[s.verdict].mark
-                }}</sup>
+                  >{{ s.text
+                  }}<sup class="text-pen" aria-hidden="true">{{
+                    `\u2060${VERDICT[s.verdict].mark}`
+                  }}</sup></RedPen
+                >
               </span>
               <template v-else>{{ s.text }}</template>
             </template>

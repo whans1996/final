@@ -390,7 +390,7 @@ const doneItem = (passed) => ({
     items: [
       {
         verdict: 'CORRECT',
-        quote: '@Valid로 검사한 다음',
+        quote: '서비스가 사용자 id를 붙여 저장해요',
         comment: '맞아요.',
         stepOrder: 2,
         startLine: 1,
@@ -439,7 +439,8 @@ describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
 
     const result = wrapper.get('[data-section="flow-explain-result"]')
     expect(result.get('[data-badge="explained"]').text()).toBe('설명할 수 있음')
-    expect(result.get('[data-mark="CORRECT"]').exists()).toBe(true)
+    // UX-17: 마침표까지 함께 표시해 다음 줄이 "."으로 시작하지 않는다
+    expect(result.get('[data-mark="CORRECT"]').text()).toContain('저장해요.')
     // stepOrder는 "N단계", 누르면 그 단계 읽기. 빠진 점은 빠진 것 묶음에 든다 (UX-17 시안 S-Proof)
     const missing = result.get('[data-verdict="MISSING"]')
     expect(missing.text()).toContain('3단계')
