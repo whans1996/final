@@ -23,59 +23,63 @@
             </svg>
           </button>
         </div>
-        <ol
-          class="st5"
-          style="
-            position: relative;
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            margin: 6px 0;
-          "
-        >
-          <span
-            aria-hidden="true"
-            class="wm"
+        <section data-section="today-panel" aria-label="오늘 할 일">
+          <ol
+            class="st5"
             style="
-              position: absolute;
-              left: 52px;
-              right: 52px;
-              top: 46px;
-              height: 14px;
-              background: #c0cdcf;
+              position: relative;
+              display: flex;
+              justify-content: space-between;
+              gap: 12px;
+              margin: 6px 0;
             "
-          ></span
-          ><template v-for="(k, kIndex) in d.steps" :key="kIndex"
-            ><li
-              :data-coach="['analyze-start', 'map', 'first-flow', undefined, 'today-path'][kIndex]"
-              style="
-                position: relative;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                gap: 14px;
-                width: 120px;
-                text-align: center;
-              "
-            >
-              <span
-                :style="`width:106px;height:106px;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;background:${k.bg};border:8px solid ${k.bd}`"
-                ><svg
-                  aria-hidden="true"
-                  width="38"
-                  height="38"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.4"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path :d="k.d"></path></svg></span
-              ><strong style="font-size: 18px; line-height: 1.35">{{ k.t }}</strong>
-            </li></template
           >
-        </ol>
+            <span
+              aria-hidden="true"
+              class="wm"
+              style="
+                position: absolute;
+                left: 52px;
+                right: 52px;
+                top: 46px;
+                height: 14px;
+                background: #c0cdcf;
+              "
+            ></span
+            ><template v-for="(k, kIndex) in d.steps" :key="kIndex"
+              ><li
+                :data-coach="
+                  ['analyze-start', 'map', 'first-flow', undefined, 'today-path'][kIndex]
+                "
+                style="
+                  position: relative;
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  gap: 14px;
+                  width: 120px;
+                  text-align: center;
+                "
+              >
+                <span
+                  :style="`width:106px;height:106px;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;background:${k.bg};border:8px solid ${k.bd}`"
+                  ><svg
+                    aria-hidden="true"
+                    width="38"
+                    height="38"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path :d="k.d"></path></svg></span
+                ><strong style="font-size: 18px; line-height: 1.35">{{ k.t }}</strong>
+              </li></template
+            >
+          </ol>
+        </section>
         <div
           class="cols"
           style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px"

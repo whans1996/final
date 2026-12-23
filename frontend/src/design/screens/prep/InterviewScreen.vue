@@ -175,11 +175,14 @@ function followUp() {
   voice.value = false
 }
 
-const { recording, seconds, start, stop } = useRecorder({
+const spot = () => `${question.value?.id}:${follow.value}`
+const { recording, seconds, start, stop, cancel } = useRecorder({
   onError: say,
   onBlob: async (blob, duration) => {
+    const at = spot()
     try {
       const result = await transcribeAnswer(question.value.id, blob, duration)
+      if (at !== spot()) return
       text.value = `${text.value} ${result.text}`.trim()
       voice.value = true
       say('받아썼어요. 고친 뒤 보내세요')
@@ -191,6 +194,9 @@ const { recording, seconds, start, stop } = useRecorder({
 const clock = computed(
   () => `${Math.floor(seconds.value / 60)}:${String(seconds.value % 60).padStart(2, '0')}`,
 )
+
+// 녹음 중에 다른 질문으로 옮기면 그 녹음은 버린다
+watch(spot, cancel)
 
 onBeforeUnmount(() => (alive = false))
 </script>
@@ -336,7 +342,11 @@ onBeforeUnmount(() => (alive = false))
               </template>
             </section>
             <section class="w c" aria-live="polite">
-              <FeedbackCard v-if="done" :answer="answer" />
+              <FeedbackCard
+                v-if="done"
+                :answer="answer"
+                :points="answer.followUpKeyPoints ?? question.keyPoints"
+              />
               <template v-else>
                 <h2>근거가 될 코드</h2>
                 <div v-for="e in lines" :key="e.f" class="n" style="padding: 14px 18px">

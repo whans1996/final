@@ -125,15 +125,27 @@ function showCurrentTab() {
   if (!current) return
   nav.scrollLeft = current.offsetLeft - nav.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2
 }
+// 안 읽은 알림 수는 60초마다 다시 센다. 문서가 숨겨져 있으면 건너뛰고 다시 보이면 바로 센다 (NT-1 AC13·AC14)
+let counting = null
+function recount() {
+  if (!auth.isLoggedIn || document.visibilityState === 'hidden') return
+  notifications.refreshCount().catch(() => {})
+}
 useHotkeys({ 'Mod+k': () => (open.value = open.value === 'find' ? '' : 'find') })
 onMounted(() => {
   window.addEventListener('keydown', onKey)
   nextTick(showCurrentTab)
   // 글꼴이 늦게 오면 탭 폭이 달라진다
   document.fonts?.ready.then(showCurrentTab)
-  if (auth.isLoggedIn) notifications.refreshCount().catch(() => {})
+  recount()
+  counting = setInterval(recount, 60_000)
+  document.addEventListener('visibilitychange', recount)
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  clearInterval(counting)
+  document.removeEventListener('visibilitychange', recount)
+})
 </script>
 
 <template>

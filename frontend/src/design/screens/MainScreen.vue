@@ -1526,6 +1526,8 @@ import { useDcApp } from '../chrome/useDcApp'
 import { L } from '../links'
 import '../design.css'
 import TableNote from '@/components/analysis/TableNote.vue'
+import { useReducedMotion } from '@/composables/useReducedMotion'
+import { isMakingFlows } from '@/utils/analysisStatus'
 import { codeLink } from '@/utils/codeLink'
 import { LAYER_NAMES, buildMap, buildQuestions, buildSteps, stageOf } from './main/data'
 
@@ -1603,6 +1605,7 @@ const z = reactive({
   voice: false,
 })
 const set = (patch) => Object.assign(z, patch)
+const still = useReducedMotion()
 
 async function loadUnits() {
   const res = await fetchFlowUnits(analysisId.value)
@@ -1635,8 +1638,28 @@ async function load() {
     }
     ready.value = true
     applyRoute()
+    pollMaking(list)
   } catch (e) {
     data.error = errorMessage(e)
+  }
+}
+// 고르는 중이거나 만드는 중인 단원(학습 묶음)은 끝날 때까지 3초마다 목록과 상세를 다시 읽는다
+let making = null
+function pollMaking(list) {
+  clearTimeout(making)
+  if (alive && isMakingFlows(list)) making = setTimeout(() => refreshFlows(list), 3000)
+}
+async function refreshFlows(last) {
+  const id = analysisId.value
+  try {
+    const list = await fetchFlowUnits(id)
+    const details = await Promise.all(list.units.map((u) => fetchFlowUnit(id, u.id)))
+    if (!alive || id !== analysisId.value) return
+    data.units = list.units
+    data.details = Object.fromEntries(details.map((d) => [d.id, d]))
+    pollMaking(list)
+  } catch {
+    pollMaking(last)
   }
 }
 async function loadFiles(u) {
@@ -1683,7 +1706,7 @@ const smooth = (x) => {
 }
 function go(to, ms, then, linear) {
   cancelAnimationFrame(raf)
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  if (still.value) {
     set(to)
     return then?.()
   }
@@ -2925,6 +2948,7 @@ function setRoot(el) {
 onMounted(load)
 onBeforeUnmount(() => {
   alive = false
+  clearTimeout(making)
   cancelAnimationFrame(raf)
   dropRecording()
   observer?.disconnect()

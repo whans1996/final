@@ -3,8 +3,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { createPost, fetchPost, updatePost } from '@/api/posts'
-import { fetchAnalyses } from '@/api/analyses'
-import { fetchConcepts } from '@/api/concepts'
+import { fetchAnalyses, fetchAnalysis } from '@/api/analyses'
+import { fetchConcept, fetchConcepts } from '@/api/concepts'
 import { errorDetails, errorMessage } from '@/api/http'
 import { BOARD_TYPES, DEFAULT_BOARD_TYPE, isBoardType } from '@/components/community/boardTypes'
 import DcSelect from '../../chrome/DcSelect.vue'
@@ -15,7 +15,8 @@ const route = useRoute()
 const router = useRouter()
 const id = computed(() => (route.name === 'post-edit' ? Number(route.params.id) : null))
 
-const board = ref(isBoardType(route.query.boardType) ? route.query.boardType : DEFAULT_BOARD_TYPE)
+const asked = route.query.board ?? route.query.boardType
+const board = ref(isBoardType(asked) ? asked : DEFAULT_BOARD_TYPE)
 const title = ref(String(route.query.title ?? ''))
 const content = ref('')
 const kind = ref('none')
@@ -48,8 +49,36 @@ watch(kind, async (value) => {
   }
 })
 
+// 카드 상세(?conceptId=)·분석 도구(?analysisId=)에서 오면 첨부를 미리 채운다
+async function prefill() {
+  const conceptAsked = Number(route.query.conceptId) || null
+  const analysisAsked = Number(route.query.analysisId) || null
+  try {
+    if (conceptAsked) {
+      const concept = await fetchConcept(conceptAsked)
+      const list = (await fetchConcepts({ size: 50 })).items
+      concepts.value = [concept, ...list.filter((c) => c.id !== concept.id)]
+      conceptId.value = concept.id
+      kind.value = 'concept'
+    } else if (analysisAsked) {
+      const analysis = await fetchAnalysis(analysisAsked)
+      // 서버는 내 공개 DONE 분석만 첨부를 받는다
+      if (analysis.status !== 'DONE' || !analysis.mine || !analysis.isPublic) {
+        failed.value = '공개한 내 분석만 첨부할 수 있어요.'
+        return
+      }
+      const list = (await fetchAnalyses({ page: 1, size: 50, status: 'DONE' })).items
+      analyses.value = list.some((a) => a.id === analysis.id) ? list : [analysis, ...list]
+      analysisId.value = analysis.id
+      kind.value = 'analysis'
+    }
+  } catch (e) {
+    failed.value = errorMessage(e)
+  }
+}
+
 onMounted(async () => {
-  if (!id.value) return
+  if (!id.value) return prefill()
   try {
     const post = await fetchPost(id.value, { countView: false })
     board.value = post.boardType

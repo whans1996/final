@@ -3,7 +3,12 @@
 import { computed } from 'vue'
 import { gradeLabel } from '@/utils/interviewFormat'
 
-const props = defineProps({ answer: { type: Object, required: true } })
+const props = defineProps({
+  answer: { type: Object, required: true },
+  /** 이 답의 핵심 포인트. 피드백의 coveredPoints·missedPoints는 여기의 번호(1부터)다 */
+  points: { type: Array, default: () => [] },
+})
+const pointText = (n) => props.points?.[n - 1] ?? `${n}번`
 const clean = (value) => (value ?? '').replaceAll('`', '')
 const feedback = computed(() => props.answer.feedback ?? {})
 const rubric = computed(() => props.answer.rubric ?? null)
@@ -58,11 +63,17 @@ const scores = computed(() =>
     </div>
     <div>
       <h3>잘 말한 점 {{ feedback.coveredPoints?.length ?? 0 }}</h3>
-      <p class="mono s">{{ clean(feedback.coveredPoints?.join(', ')) || '아직 없어요' }}</p>
+      <ul v-if="feedback.coveredPoints?.length">
+        <li v-for="n in feedback.coveredPoints" :key="n" class="s">{{ clean(pointText(n)) }}</li>
+      </ul>
+      <p v-else class="s">아직 없어요</p>
     </div>
     <div>
       <h3>빠진 점 {{ feedback.missedPoints?.length ?? 0 }}</h3>
-      <p class="mono s">{{ clean(feedback.missedPoints?.join(', ')) || '없어요' }}</p>
+      <ul v-if="feedback.missedPoints?.length">
+        <li v-for="n in feedback.missedPoints" :key="n" class="s">{{ clean(pointText(n)) }}</li>
+      </ul>
+      <p v-else class="s">없어요</p>
     </div>
     <div v-if="claims.length" class="c" style="gap: 8px">
       <h3>말한 것과 코드</h3>

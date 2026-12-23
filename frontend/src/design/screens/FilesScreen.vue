@@ -10,10 +10,9 @@ import {
   requestFileExplanation,
   searchAnalysisCode,
 } from '@/api/analyses'
-import { reportExplanation } from '@/api/analysisExplanations'
+import { fetchLevels, reportExplanation } from '@/api/analysisExplanations'
 import { errorMessage } from '@/api/http'
 import { useJourney } from '@/composables/useJourney'
-import { useAuthStore } from '@/stores/auth'
 import { splitSentences } from '@/utils/coverLetterLabels'
 import { layerLabel, LAYER_ORDER } from '@/utils/layers'
 import { parseLines } from '@/utils/interviewFormat'
@@ -22,7 +21,6 @@ import { useToast } from '../chrome/useToast'
 
 const route = useRoute()
 const router = useRouter()
-const auth = useAuthStore()
 const { toast, say } = useToast()
 const analysisId = computed(() => Number(route.params.id))
 const { isRead, setRead, load: loadJourney } = useJourney(analysisId)
@@ -219,8 +217,9 @@ async function nextFile() {
 
 async function report() {
   try {
+    const { originalLevel } = await fetchLevels(analysisId.value)
     await reportExplanation(analysisId.value, {
-      level: auth.user?.level,
+      level: originalLevel,
       targetType: 'FILE',
       targetId: fileId.value,
       field: 'whyThisWay',

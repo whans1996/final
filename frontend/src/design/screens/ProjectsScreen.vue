@@ -186,6 +186,15 @@
           있어요.
         </p></template
       >
+      <button
+        v-if="more && view === 0"
+        type="button"
+        class="b"
+        data-action="more"
+        @click="loadMore"
+      >
+        더 보기
+      </button>
     </div>
   </DcShell>
 </template>
@@ -209,6 +218,13 @@ const view = ref(useRoute().name === 'projects' ? 1 : 0)
 const filter = ref(0)
 const q = ref('')
 const list = ref(null)
+// 분석 목록은 50개씩. "더 보기"로 한 쪽 더 읽는다
+const pages = ref(1)
+const more = ref(false)
+function loadMore() {
+  pages.value += 1
+  polling.start()
+}
 const projects = ref(null)
 const flows = ref({}) // 분석 id → 흐름
 const error = ref('')
@@ -217,10 +233,15 @@ const running = (a) => !['DONE', 'FAILED'].includes(a.status)
 
 async function load() {
   try {
-    const res = await fetchAnalyses({ page: 1, size: 50 })
-    list.value = res.items
+    const read = []
+    for (let page = 1; page <= pages.value; page++) {
+      const res = await fetchAnalyses({ page, size: 50 })
+      read.push(...res.items)
+      more.value = read.length < res.total
+    }
+    list.value = read
     error.value = ''
-    return res.items.some(running)
+    return read.some(running)
   } catch (e) {
     error.value = errorMessage(e)
     return false
