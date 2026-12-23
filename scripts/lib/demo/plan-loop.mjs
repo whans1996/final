@@ -9,8 +9,8 @@ import { ensureLogin } from './plan.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** 발표자가 말하는 시간 상한. 지나면 녹음을 끝내고 이어 간다 */
 export const SPEAK_LIMIT_MS = 30_000;
-/** AI 채점을 기다리는 시간. 지나면 미리 받은 결과를 연다 */
-export const GRADE_LIMIT_MS = 15_000;
+/** AI 채점을 기다리는 시간. 지나면 미리 받은 결과를 연다 (배포 사이트 실측 15.7초, 12-23) */
+export const GRADE_LIMIT_MS = 25_000;
 /** 시연에 쓰는 흐름: 이름에 이 말이 든 첫 흐름, 없으면 맨 위 흐름 */
 const FLOW_WORD = '로그인';
 
@@ -171,7 +171,10 @@ async function concept(h, page, ctx) {
   await page.locator('[data-role=side-drawer] [data-section=drawer-card]').waitFor();
 }
 
-/** 장면 6: 확인 문제를 고르고 바로 반응을 본다 */
+/**
+ * 장면 6: 확인 문제를 고르고 바로 반응을 본다. --picks가 있으면 그 번호를 고른다:
+ * 문항마다 마지막 답이 맞아야 장면 7 채점 뒤 "길 완성"이 뜬다. data-choice는 섞여도 바뀌지 않는 선택지 번호(0부터)다
+ */
 async function check(h, page, ctx) {
   const panel = await openStage(h, page, ctx, 'check');
   const choice = panel.locator('[data-choice]').filter({ visible: true });
@@ -181,7 +184,8 @@ async function check(h, page, ctx) {
   await choice.first().waitFor();
   for (let i = 0; i < 2; i++) {
     await h.dwell(4_000);
-    await h.click(choice);
+    const pick = panel.locator(`[data-choice="${(ctx.picks?.[i] ?? 1) - 1}"]`).filter({ visible: true });
+    await h.click((await seen(pick)) ? pick : choice);
     await h.dwell(1_200);
     const next = panel.locator('[data-action=one-next]').filter({ visible: true });
     await h.click(next); // 확인하기
@@ -269,7 +273,8 @@ async function finish(h, page, ctx) {
   await ensureLogin(h, page, ctx);
   if (page.url().startsWith('about:')) await h.goto(`${ctx.base}/`);
   const done = page.locator('[data-role=flow-complete]');
-  if (await seen(done)) {
+  // 채점이 끝난 뒤 진행을 다시 받아야 떠서 잠깐 기다린다
+  if (await appears(done, 2_000)) {
     await done.first().scrollIntoViewIfNeeded();
     await h.dwell(5_000);
   }

@@ -102,7 +102,7 @@ try {
   page.setDefaultTimeout(30_000);
   const ctx = { base: opts.base, api: opts.api, outDir, log: console.log };
   if (demo) Object.assign(ctx, { account, url: opts.url, fallback: opts.fallback, finale: opts.finale, waitSec: opts.waitSec });
-  if (opts.human) Object.assign(ctx, { controls, timing: [], cursorPos: { x: 200, y: 200 }, progressSec: opts.progressSec, answer: opts.answer });
+  if (opts.human) Object.assign(ctx, { controls, timing: [], cursorPos: { x: 200, y: 200 }, progressSec: opts.progressSec, answer: opts.answer, picks: opts.picks });
   const all = opts.human ? humanScenes(opts.plan === 'classic' ? HUMAN_PLAN : LOOP_PLAN) : scenesFor(opts.mode, { waitSec: opts.waitSec });
   const scenes = opts.scene ? all.filter((s) => s.no === opts.scene) : all;
   const range = `장면 1~${all.length}`;
