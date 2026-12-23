@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { ROOT } from '../lib/common.mjs';
-import { missingForDemo, onceAtATime, splitArgs } from '../lib/demo/present.mjs';
+import { fillScreen, missingForDemo, onceAtATime, splitArgs } from '../lib/demo/present.mjs';
 
 const LINE = '--url https://github.com/o/r --fallback 12 --base https://a.b --api https://a.b';
 
@@ -38,6 +38,15 @@ test('UX18 AC21 설치 파일은 비밀번호를 파일에 쓰지 않고, Window
   const src = buf.toString('utf8');
   assert.match(src, /-AsSecureString/);
   for (const line of src.split('\n').filter((l) => /WriteAllText|Set-Content|Out-File/.test(l))) assert.doesNotMatch(line, /PASSWORD|\$sec|\$p\b/);
+});
+
+test('UX18 AC21 발표 창은 띄운 뒤 꽉 찬 화면으로 바꾸고, 못 바꿔도 멈추지 않는다', async () => {
+  const sent = [];
+  const cdp = { send: async (m, a) => (sent.push([m, a]), { windowId: 7 }), detach: async () => {} };
+  assert.equal(await fillScreen({ context: () => ({ newCDPSession: async () => cdp }) }), true);
+  assert.deepEqual(sent.at(-1), ['Browser.setWindowBounds', { windowId: 7, bounds: { windowState: 'fullscreen' } }]);
+  assert.equal(await fillScreen({ context: () => ({ newCDPSession: async () => { throw new Error('x'); } }) }), false);
+  assert.match(readFileSync(join(ROOT, 'scripts/present.mjs'), 'utf8'), /await fillScreen\(page\)/);
 });
 
 test('UX18 AC21 준비 점검(--check)은 창 없이 끝나고 종료 코드로 준비 여부를 알린다', async () => {

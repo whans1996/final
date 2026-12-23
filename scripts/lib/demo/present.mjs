@@ -17,6 +17,23 @@ export function missingForDemo({ env = {}, argsLine = null }) {
   return out;
 }
 
+/**
+ * 발표 창을 꽉 찬 화면으로 바꾼다. --start-fullscreen은 newContext()로 연 창에 먹지 않아 작은 창으로 뜬다 (12-24 교육장 PC에서 확인).
+ * 못 바꿔도 발표는 이어 간다 (자료에서 F)
+ * @returns {Promise<boolean>}
+ */
+export async function fillScreen(page) {
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    const { windowId } = await cdp.send('Browser.getWindowForTarget');
+    await cdp.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'fullscreen' } });
+    await cdp.detach();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** 한 번에 하나만 켠다: 도는 동안 다시 부르면 같은 약속을 돌려준다 (리모컨을 두 번 눌러도 창이 둘 뜨지 않게) */
 export function onceAtATime(run) {
   let running = null;

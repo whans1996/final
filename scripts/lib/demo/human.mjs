@@ -123,14 +123,38 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     }
   }
 
+  /**
+   * 대상을 화면 안으로 올린다. 그 순간 화면이 다시 그려져 요소가 바뀌면 Playwright가 기다리지 않고
+   * 바로 오류를 내므로, 새로 그려진 요소를 다시 찾는다 (12-24 장면 5에서 실제로 남)
+   */
+  async function reveal(locator) {
+    const target = locator.first();
+    const until = activeNow(controls) + ACT_WAIT_MS;
+    for (;;) {
+      await checkpoint();
+      try {
+        return await target.scrollIntoViewIfNeeded();
+      } catch (e) {
+        if (!/not attached to the DOM/.test(e?.message ?? '') || activeNow(controls) > until) throw e;
+        await sleep(100);
+        await target.waitFor();
+      }
+    }
+  }
+
+  /** 대상을 화면 안으로 올리고 커서를 가운데로 옮긴다 */
+  async function aim(target) {
+    await reveal(target);
+    const box = await target.boundingBox();
+    if (box) await moveTo(box.x + box.width / 2, box.y + box.height / 2);
+  }
+
   /** 커서를 대상 가운데로 옮긴 뒤 누른다 */
   async function click(locator, { pause = 180 } = {}) {
     await checkpoint();
     const target = locator.first();
     await target.waitFor();
-    await target.scrollIntoViewIfNeeded();
-    const box = await target.boundingBox();
-    if (box) await moveTo(box.x + box.width / 2, box.y + box.height / 2);
+    await aim(target);
     await sleep(pause);
     await clickable(target);
     await act(() => target.click({ timeout: ACT_LIMIT_MS })); // 기다리는 사이 넘겼으면 누르지 않는다
@@ -159,9 +183,7 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     const target = locator.first();
     await target.waitFor();
     if ((await target.inputValue()) === value) return;
-    await target.scrollIntoViewIfNeeded();
-    const box = await target.boundingBox();
-    if (box) await moveTo(box.x + box.width / 2, box.y + box.height / 2);
+    await aim(target);
     await sleep(180);
     await act(() => target.selectOption(value, { timeout: ACT_LIMIT_MS }));
   }
@@ -227,5 +249,5 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
   /** 발표자가 말하는 차례. PageDown을 누르거나 ms가 지나면 이어 간다 */
   const presenterTurn = (ms) => controls.presenterTurn(ms);
 
-  return { checkpoint, dwell, presenterTurn, click, type, paste, select, scroll, goto, nav, optional, moveTo, pos };
+  return { checkpoint, dwell, presenterTurn, click, reveal, type, paste, select, scroll, goto, nav, optional, moveTo, pos };
 }

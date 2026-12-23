@@ -504,3 +504,24 @@ test('DM1 AC5 앞 장면이 예산을 넘기면 다음 장면이 남는 시간�
   near(await run(3_000), 7_000);
   near(await run(20_000), 5_000);
 });
+
+test('UX18 AC21 스크롤하는 순간 요소가 다시 그려지면 새 요소를 찾아 누르고, 다른 오류는 그대로 던진다', async () => {
+  const make = (message, times) => {
+    const seen = { scroll: 0, clicks: 0 };
+    const target = {
+      first: () => target,
+      waitFor: async () => {},
+      scrollIntoViewIfNeeded: async () => { if (seen.scroll++ < times) throw new Error(message); },
+      boundingBox: async () => ({ x: 0, y: 0, width: 10, height: 10 }),
+      click: async (o) => { if (!o?.trial) seen.clicks++; },
+    };
+    return { target, seen };
+  };
+  const h = createHuman(fakePage(), { controls: createControls(), ctx: { log: () => {} }, sleep: async () => {} });
+  const redrawn = make('locator.scrollIntoViewIfNeeded: Element is not attached to the DOM', 2);
+  await h.click(redrawn.target);
+  assert.deepEqual(redrawn.seen, { scroll: 3, clicks: 1 });
+  const broken = make('Target page has been closed', 1);
+  await assert.rejects(h.click(broken.target), /has been closed/);
+  assert.equal(broken.seen.clicks, 0);
+});
