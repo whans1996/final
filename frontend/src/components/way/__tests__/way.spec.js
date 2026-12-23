@@ -8,7 +8,7 @@ import WayBuddy from '@/components/way/WayBuddy.vue'
 import WayRoad from '@/components/way/WayRoad.vue'
 import WaySign from '@/components/way/WaySign.vue'
 import { faceOf } from '@/components/way/face'
-import { POSES } from '@/components/way/rig'
+import { POSES, Rig } from '@/components/way/rig'
 import { fitDash, measure, roadLayout } from '@/components/way/road'
 
 const reduceMotion = () =>
@@ -31,6 +31,21 @@ describe('물음표 캐릭터 (UX-18)', () => {
     await wrapper.vm.done({ stay: true })
 
     expect(body(wrapper).startsWith(straight)).toBe(true)
+  })
+
+  it('UX18 AC3 틀린 동작이 끊기면 고개를 숙인 채로 걷지 않는다', async () => {
+    // jsdom의 그림 틀 시각은 performance.now와 기준이 달라 직접 돌린다
+    vi.stubGlobal('requestAnimationFrame', (f) => setTimeout(() => f(performance.now()), 5))
+    const rig = new Rig(document.createElementNS('http://www.w3.org/2000/svg', 'g'), {
+      still: true,
+    })
+    rig.s.pose = structuredClone(POSES.droop)
+    await rig.halt()
+    await new Promise((r) => setTimeout(r, 200))
+
+    expect(rig.s.pose.p[0]).toBeCloseTo(POSES.q.p[0])
+    expect(rig.s.pose.f).toEqual(POSES.q.f)
+    rig.destroy()
   })
 
   it('UX18 AC4 동작 줄이기면 걷지 않고 바로 끝 자리로 옮긴다', async () => {
@@ -77,6 +92,44 @@ describe('진행 길 WayBar (UX-18)', () => {
     await wrapper.setProps({ value: 3 })
     await nextTick()
     expect(wrapper.get('span').attributes('style')).toContain('width: 75%')
+  })
+})
+
+describe('걷는 중에 값이 또 바뀔 때 (UX-18)', () => {
+  // 걷기를 손으로 진행시키는 캐릭터
+  const walks = []
+  const halt = vi.fn()
+  const Buddy = {
+    template: '<i />',
+    setup(_, { expose }) {
+      expose({ halt, walk: (move) => new Promise((end) => walks.push({ move, end })) })
+    },
+  }
+  const width = (w) => w.get('span').attributes('style')
+
+  it('UX18 AC3 앞 걷기는 더 자리를 옮기지 않아 캐릭터가 튀지 않는다', async () => {
+    const wrapper = mount(WayBar, {
+      props: { value: 0, max: 4 },
+      global: { stubs: { WayBuddy: Buddy } },
+    })
+    await wrapper.setProps({ value: 1 })
+    walks[0].move(0.4)
+    await nextTick()
+    await wrapper.setProps({ value: 2 })
+    walks[0].end()
+    await nextTick()
+    await nextTick()
+    expect(width(wrapper)).toContain('width: 10%')
+    walks[1].move(1)
+    walks[0].move(0.5)
+    await nextTick()
+    expect(width(wrapper)).toContain('width: 50%')
+
+    await wrapper.setProps({ value: 1 })
+    expect(halt).toHaveBeenCalled()
+    walks[1].move(0.9)
+    await nextTick()
+    expect(width(wrapper)).toContain('width: 25%')
   })
 })
 

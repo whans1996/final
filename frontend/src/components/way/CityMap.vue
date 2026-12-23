@@ -115,6 +115,7 @@ watch(
   () => props.steps,
   () => {
     turn++
+    man.value?.halt?.()
     at.value = 0
     walking.value = null
     showWhy.value = false
@@ -143,6 +144,7 @@ async function walkTo(index, { back = false } = {}) {
       Math.min(2600, 900 + far * 3.4),
       (far * 270) / BUDDY.value,
     )
+  else man.value?.halt?.()
   if (mine === turn) walking.value = null
 }
 // ── 실패하는 길 ──
@@ -164,7 +166,7 @@ async function showFail(on) {
   failing.value = on
   at.value = on ? stuck.value.index : 0
   await nextTick()
-  if (!on) return
+  if (!on) return man.value?.halt?.()
   follow(layout.value.stopAt[at.value])
   man.value?.wrong()
 }

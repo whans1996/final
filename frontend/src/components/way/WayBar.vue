@@ -22,21 +22,25 @@ const box = useTemplateRef('box')
 const reduced = useReducedMotion()
 let alive = true
 onBeforeUnmount(() => (alive = false))
+// 걷는 중에 값이 또 바뀌면 앞 걷기는 더 쓰지 않는다 (자리가 튀지 않게)
+let walkNo = 0
 watch(target, async (to, from) => {
+  const no = ++walkNo
   const start = shown.value
   if (reduced.value || !buddyRef.value || to < from) {
+    buddyRef.value?.halt?.()
     shown.value = to
     return
   }
   const px = (to - start) * (box.value?.clientWidth || 600)
   await buddyRef.value.walk(
     (k) => {
-      if (alive) shown.value = start + (to - start) * k
+      if (alive && no === walkNo) shown.value = start + (to - start) * k
     },
     Math.min(1800, 500 + px * 4),
     (px * 270) / props.buddy,
   )
-  if (alive) shown.value = target.value
+  if (alive && no === walkNo) shown.value = target.value
 })
 defineExpose({ right: () => buddyRef.value?.right(), wrong: () => buddyRef.value?.wrong() })
 </script>

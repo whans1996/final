@@ -28,10 +28,10 @@ try {
   missing.push('시연용 브라우저');
 }
 const base = args[args.indexOf('--base') + 1];
-if (args.includes('--base')) {
-  const ok = await fetch(base, { signal: AbortSignal.timeout(8000) }).then((r) => r.status < 500, () => false);
-  if (!ok) missing.push(`인터넷 또는 배포 주소(${base})`);
-}
+// 인터넷은 켠 뒤에 돌아올 수 있으므로 DEMO 장에서 다시 본다
+const online = async (ms) => !args.includes('--base') || fetch(base, { signal: AbortSignal.timeout(ms) }).then((r) => r.status < 500, () => false);
+const setup = [...missing];
+if (!(await online(8000))) missing.push(`인터넷 또는 배포 주소(${base})`);
 if (missing.length) console.log(`⚠️ 시연 준비가 덜 됐습니다: ${missing.join(' · ')}\n   scripts\\demo-setup.cmd를 실행하세요. 발표 자료는 그대로 쓸 수 있습니다`);
 else console.log(`✅ 시연 준비 끝: ${base}`);
 if (argv.includes('--check') || !chromium) process.exit(missing.length ? 2 : 0);
@@ -41,8 +41,8 @@ const context = await browser.newContext({ viewport: null, reducedMotion: 'no-pr
 let child = null;
 const runDemo = onceAtATime(
   () =>
-    new Promise((resolve) => {
-      if (missing.length) return resolve(false);
+    new Promise(async (resolve) => {
+      if (setup.length || !(await online(4000))) return resolve(false);
       child = spawn(process.execPath, [join(ROOT, 'scripts', 'demo.mjs'), '--demo', '--auto', '--human', ...args], { cwd: ROOT, stdio: 'inherit' });
       const started = Date.now();
       child.once('error', () => resolve(false));

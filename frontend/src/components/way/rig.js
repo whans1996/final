@@ -261,6 +261,7 @@ export class Rig {
     }
     this.mood = 'idle'
     this.base = 'idle'
+    this.home = 'q' // 동작이 끊겨도 돌아올 자세
   }
   draw(cfg) {
     this.cfg = cfg
@@ -496,6 +497,8 @@ export class Rig {
       hr: 0,
       sh: 1,
     })
+    // 앞 동작이 끊겼으면(고개 숙인 채로 걷지 않게) 기본 자세부터 편다
+    this.to({ pose: this.home }, 110)
     try {
       await fn.call(this)
     } catch (e) {
@@ -613,7 +616,7 @@ export class Rig {
       this.setMood('idle')
       await this.to({ ly: -0.4, lx: 0 }, 110)
       await this.to({ pose: 'up', sy: 1.04, sx: 0.98, bd: -3, h: 0.35 }, 260, 'io')
-      await this.to({ pose: 'q', sy: 1, sx: 1, bd: 0, ly: 0, h: 0 }, 620, 'spring')
+      await this.to({ pose: this.home, sy: 1, sx: 1, bd: 0, ly: 0, h: 0 }, 620, 'spring')
     })
   }
   /** 물음표가 느낌표로 펴진다. stay면 느낌표로 남는다 */
@@ -637,13 +640,18 @@ export class Rig {
       await this.to({ bd: 0, sy: 1, sx: 1, h: 0.6 }, 700, 'spring')
       if (stay) {
         this.base = 'star'
+        this.home = 'ex'
         return
       }
       await this.pause(1000)
       this.el.fx.innerHTML = ''
       this.setMood('idle')
-      await this.to({ pose: 'q', h: 0 }, 520, 'io')
+      await this.to({ pose: this.home, h: 0 }, 520, 'io')
     })
+  }
+  /** 하던 동작을 멈추고 기본 자세로 선다 */
+  halt() {
+    return this.run(async () => this.setMood('idle'))
   }
   /** 둘러보기 */
   look() {
@@ -663,7 +671,7 @@ export class Rig {
       await this.to({ lx: 0, ly: -1 }, 100)
       await this.to({ rot: 0, bend: 0, pose: 'up', bX: 0, bd: 0 }, 330, 'io')
       await this.pause(480)
-      await this.to({ ly: 0, pose: 'q' }, 420, 'io')
+      await this.to({ ly: 0, pose: this.home }, 420, 'io')
     })
   }
   // 걷기. move(k)가 k(0~1)만큼 실제로 옮긴다. dist는 캐릭터 크기 기준 거리라서 발이 땅에서 미끄러지지 않는다.

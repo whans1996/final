@@ -27,6 +27,8 @@ import { LEAVE_QUIZ, quizDraft } from '@/utils/quizDraft'
 import { identityOrder, reshuffle } from '@/utils/quizShuffle'
 
 const props = defineProps({
+  /** 남은 초안을 잇지 않고 처음부터 푼다 (다시 풀기) */
+  fresh: { type: Boolean, default: false },
   analysisId: { type: Number, required: true },
   /** fetchAnalysisQuiz 응답 { quizId, questions } */
   quiz: { type: Object, required: true },
@@ -44,7 +46,8 @@ const props = defineProps({
 // submitted: 제출 응답과 일부만 풀었는지 (전체 풀이면 탭이 "지난 풀이"를 고친다)
 // restart: 다시 풀기 시작 (부모가 지난 채점 표시를 비운다). stale: 제출이 QUIZ_400으로 막힘 (부모가 문항을 다시 불러온다)
 // progress: { done, at, total } 채점한 문항 수·보는 문항 번호 (위쪽 진행 길)
-const emit = defineEmits(['submitted', 'restart', 'stale', 'progress'])
+// graded: instant에서 마지막 문항까지 채점이 끝났다 (결과를 열기 전에 나가도 부모가 진행을 다시 받게)
+const emit = defineEmits(['submitted', 'restart', 'stale', 'progress', 'graded'])
 
 /** 'answer' 푸는 중 · 'review' 문항마다 정답 보기 · 'done' 결과 정리 */
 const phase = ref('answer')
@@ -134,7 +137,8 @@ function restoreDraft() {
   )
   index.value = empty >= 0 ? empty : questions.value.length - 1
 }
-restoreDraft()
+if (props.fresh) draft.clear()
+else restoreDraft()
 watch([answers, confident, index, graded], saveDraft)
 
 // ── 제출 뒤 정답 보기 보존 (#589) ──
@@ -239,6 +243,7 @@ async function gradeOne() {
     justGraded.value = true
     graded.value = { ...graded.value, [id]: row }
     reviewAdded.value = [...reviewAdded.value, ...(result.reviewAdded ?? [])]
+    if (questions.value.every((q) => graded.value[q.id])) emit('graded')
     await nextTick()
     goButton.value?.$el?.focus?.({ preventScroll: true })
   } catch (error) {

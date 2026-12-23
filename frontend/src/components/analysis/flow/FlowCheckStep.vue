@@ -24,7 +24,7 @@ const props = defineProps({
   steps: { type: Array, default: () => [] },
   title: { type: String, default: '' },
 })
-const emit = defineEmits(['next', 'go-step', 'submitted', 'stale', 'progress'])
+const emit = defineEmits(['next', 'go-step', 'submitted', 'stale', 'progress', 'graded'])
 
 const LINK =
   'inline-flex min-h-11 cursor-pointer items-center rounded-sm px-2 text-sm font-bold text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary'
@@ -45,6 +45,12 @@ const allCorrectBefore = computed(
   () => questions.value.length > 0 && questions.value.every((q) => q.lastResult === 'CORRECT'),
 )
 const solving = ref(!allCorrectBefore.value)
+/** "다시 풀기"로 연 풀이: 앞서 채점까지 끝낸 초안을 잇지 않는다 */
+const allOver = ref(false)
+function solveAgain() {
+  allOver.value = true
+  solving.value = true
+}
 const attempt = ref(null)
 
 const wrong = computed(() => {
@@ -99,8 +105,10 @@ function onSubmitted({ attempt: result }) {
       instant
       :draft-scope="`flow-${unitId}`"
       :notice="staleNotice"
+      :fresh="allOver && !staleNotice"
       :class="{ 'flex-none': attempt }"
       @submitted="onSubmitted"
+      @graded="emit('graded')"
       @restart="attempt = null"
       @stale="onStale"
       @progress="emit('progress', $event)"
@@ -186,7 +194,7 @@ function onSubmitted({ attempt: result }) {
         v-if="questions.length > 0 && !solving"
         variant="ghost"
         data-action="check-again"
-        @click="solving = true"
+        @click="solveAgain"
       >
         다시 풀기
       </BaseButton>

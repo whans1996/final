@@ -305,6 +305,34 @@ describe('FlowUnitView 확인 (UX-8 AC30)', () => {
     expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledTimes(1)
   })
 
+  it('UX18 AC14 마지막 문항을 채점하면 결과를 열기 전에 나가도 진행을 다시 받는다', async () => {
+    gradeEach({ 901: true, 903: true })
+    const wrapper = await mountUnit({ stage: 'check' })
+    const grade = async () => {
+      await wrapper.get('[data-choice="0"] input').setValue(true)
+      await wrapper.get('[data-action="one-next"]').trigger('click')
+      await flushPromises()
+    }
+    await grade()
+    const loaded = analysesApi.fetchFlowUnit.mock.calls.length
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(loaded)
+    await grade()
+
+    expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(loaded + 1)
+    expect(wrapper.find('[data-section="quiz-feedback"]').exists()).toBe(true)
+    wrapper.unmount()
+
+    // 다 맞힌 흐름을 다시 풀면 채점이 끝난 초안이 아니라 첫 문항부터 푼다
+    const unit = flowUnit()
+    unit.checks.questions = unit.checks.questions.map((q) => ({ ...q, lastResult: 'CORRECT' }))
+    analysesApi.fetchFlowUnit.mockResolvedValue(unit)
+    const again = await mountUnit({ stage: 'check' })
+    await again.get('[data-action="check-again"]').trigger('click')
+    expect(again.find('[data-section="quiz-feedback"]').exists()).toBe(false)
+    expect(again.get('[data-role="step-count"]').text()).toBe('1 / 2')
+  })
+
   it('AC30 다 풀면 틀린 문항을 "N단계 다시 보기"로 그 단계 읽기에 잇는다', async () => {
     gradeEach({ 901: true, 903: false })
     const wrapper = await mountUnit({ stage: 'check' })

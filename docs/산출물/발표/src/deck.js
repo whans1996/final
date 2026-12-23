@@ -54,6 +54,7 @@ async function buddyTo(slide, walkIn) {
   const signs = $$('.sign', slide)
   const light = (x) => signs.forEach((s) => s.classList.toggle('lit', Math.abs(x - s.dataset.x) < 110))
   signs.forEach((s) => s.classList.remove('lit'))
+  rig.home = 'q'
   if (b.none && !slide.classList.contains('open')) {
     if (walkIn && at.x < W + 200) { await stroll(W + 260, at.h, 900); if (gone()) return }
     put(-260, 230); pave(0)
@@ -64,8 +65,10 @@ async function buddyTo(slide, walkIn) {
   allPaved = !!goal.paved
   const end = goal.tour ? 1800 : goal.x
   if (!walkIn) {
-    rig.tok++
-    put(end, goal.h); feel(goal, goal.act === 'done' ? 'ex' : goal.pose)
+    // 걷다가 끊겨도 두 발로 바로 선다
+    const pose = goal.act === 'done' ? 'ex' : goal.pose || 'q'
+    rig.home = pose; rig.halt()
+    put(end, goal.h); feel(goal, pose)
     if (goal.tour) signs.at(-1)?.classList.add('lit')
     return
   }
@@ -183,6 +186,8 @@ function credit(on) {
 
 /* 넘기기 */
 const stepsOf = (s) => $$('.step', s).length
+const showSteps = (s) => $$('.step', s).forEach((e, i) => e.classList.toggle('on', i < step))
+const move = (d) => { if (slides[index] === way) return void unfold(d > 0); step += d; showSteps(slides[index]) }
 function go(to, { all = false, walk = true } = {}) {
   to = Math.max(0, Math.min(slides.length - 1, to))
   if (to === index) return
@@ -191,7 +196,8 @@ function go(to, { all = false, walk = true } = {}) {
   step = all ? stepsOf(s) : 0
   slides.forEach((el, i) => { el.classList.toggle('active', i === index); el.classList.toggle('past', i < index) })
   if (s === way) { way.classList.toggle('open', step > 0); way.classList.toggle('signs-on', step > 0); curl(step > 0, false) }
-  way.classList.toggle('settled', step > 0)
+  way.classList.toggle('settled', s === way && step > 0)
+  showSteps(s)
   sky(s)
   buddyEl.classList.toggle('behind', s.matches('.hero, .cover, .center'))
   counts(s); type(s); credit(s === qa)
@@ -238,7 +244,7 @@ const next = () => {
   if (playing()) { play(false); demoDone = true; return go(index + 1) }
   if (slides[index].matches('.demo') && window.__wayDemo && !demoDone) return void runDemo()
   say('')
-  if (step < stepsOf(slides[index])) unfold(true)
+  if (step < stepsOf(slides[index])) move(1)
   else if (isBackup()) go(slides.indexOf(qa), { walk: false })
   else if (slides[index] !== qa) go(index + 1)
 }
@@ -246,7 +252,7 @@ const prev = () => {
   if (demoing) return
   if (playing()) return play(false)
   say(''); demoDone = false
-  if (step > 0) unfold(false)
+  if (step > 0) move(-1)
   else if (isBackup()) go(slides.indexOf(qa), { walk: false })
   else go(index - 1, { all: true, walk: false })
 }

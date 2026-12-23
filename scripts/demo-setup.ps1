@@ -47,9 +47,13 @@ $desk = [Environment]::GetFolderPath('Desktop')
 $shell = New-Object -ComObject WScript.Shell
 foreach ($i in @(@('발표', 'present-launch.cmd', ''), @('시연', 'demo-launch.cmd', ''), @('시연 녹화', 'demo-launch.cmd', '--record'))) {
   $l = $shell.CreateShortcut((Join-Path $desk "$($i[0]).lnk"))
-  $l.TargetPath = Join-Path $PSScriptRoot $i[1]; $l.Arguments = $i[2]; $l.WorkingDirectory = $root; $l.WindowStyle = 7
+  $l.TargetPath = Join-Path $PSScriptRoot $i[1]; $l.Arguments = $i[2]; $l.WorkingDirectory = $root; $l.WindowStyle = 1
   $l.Save()
   Write-Host "  $($i[0])"
 }
 node scripts/present.mjs --check
+if ($LASTEXITCODE) {
+  Write-Host "`n아직 끝나지 않았습니다. 위 ⚠️ 줄을 고친 뒤 이 파일을 다시 실행하세요." -ForegroundColor Yellow
+  exit 2
+}
 Write-Host "`n끝났습니다. '시연 녹화'를 한 번 눌러 예비 영상을 만들어 두세요." -ForegroundColor Green

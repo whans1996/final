@@ -38,7 +38,7 @@ const read = () => {
   const visit = (el, delay) => {
     const cs = getComputedStyle(el)
     if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return
-    const d = el.matches('.r, .sign') ? parseFloat(cs.getPropertyValue('--d')) || 0 : delay
+    const d = el.matches('.step') ? 'c' : el.matches('.r, .sign') ? parseFloat(cs.getPropertyValue('--d')) || 0 : delay
     if (el.tagName === 'svg') {
       if (el.id === 'curl') return items.push({ kind: 'curl', delay: d })
       el.dataset.pic = n
@@ -195,15 +195,19 @@ const morph = `<mc:AlternateContent ${NS}><mc:Choice Requires="p159"><p:transiti
 for (let n = 0; n < pages.length; n++) {
   const f = `ppt/slides/slide${n + 1}.xml`
   let xml = await zip.file(f).async('string')
-  const list = [...xml.matchAll(/<p:cNvPr id="(\d+)" name="@([\d.]+)@/g)].map((m) => [m[1], Math.round(m[2] * 1000)])
-  xml = xml.replace(/name="@[\d.]+@/g, 'name="')
+  const all = [...xml.matchAll(/<p:cNvPr id="(\d+)" name="@([\d.]+|c)@/g)]
+  const list = all.filter((m) => m[2] !== 'c').map((m) => [m[1], Math.round(m[2] * 1000)]), clicks = all.filter((m) => m[2] === 'c').map((m) => [m[1], 0])
+  xml = xml.replace(/name="@(?:[\d.]+|c)@/g, 'name="')
   let t = 5
-  const fx = list.map(([id, ms], i) => {
+  const enter = (items, first) => items.map(([id, ms], i) => {
     const to = `<p:tgtEl><p:spTgt spid="${id}"/></p:tgtEl>`
-    return `<p:par><p:cTn id="${t++}" presetID="42" presetClass="entr" presetSubtype="0" fill="hold" nodeType="${i ? 'withEffect' : 'afterEffect'}"><p:stCondLst><p:cond delay="${ms}"/></p:stCondLst><p:childTnLst><p:set><p:cBhvr><p:cTn id="${t++}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>${to}<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set><p:animEffect transition="in" filter="fade"><p:cBhvr><p:cTn id="${t++}" dur="450"/>${to}</p:cBhvr></p:animEffect><p:anim calcmode="lin" valueType="num"><p:cBhvr><p:cTn id="${t++}" dur="450" decel="100000" fill="hold"/>${to}<p:attrNameLst><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:strVal val="#ppt_y+.03"/></p:val></p:tav><p:tav tm="100000"><p:val><p:strVal val="#ppt_y"/></p:val></p:tav></p:tavLst></p:anim></p:childTnLst></p:cTn></p:par>`
+    return `<p:par><p:cTn id="${t++}" presetID="42" presetClass="entr" presetSubtype="0" fill="hold" nodeType="${i ? 'withEffect' : first}"><p:stCondLst><p:cond delay="${ms}"/></p:stCondLst><p:childTnLst><p:set><p:cBhvr><p:cTn id="${t++}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>${to}<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set><p:animEffect transition="in" filter="fade"><p:cBhvr><p:cTn id="${t++}" dur="450"/>${to}</p:cBhvr></p:animEffect><p:anim calcmode="lin" valueType="num"><p:cBhvr><p:cTn id="${t++}" dur="450" decel="100000" fill="hold"/>${to}<p:attrNameLst><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:strVal val="#ppt_y+.03"/></p:val></p:tav><p:tav tm="100000"><p:val><p:strVal val="#ppt_y"/></p:val></p:tav></p:tavLst></p:anim></p:childTnLst></p:cTn></p:par>`
   }).join('')
+  const fx = enter(list, 'afterEffect')
+  // 한 번 더 눌러야 나오는 글
+  const click = clicks.length ? `<p:par><p:cTn id="${t++}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="${t++}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${enter(clicks, 'clickEffect')}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>` : ''
   const timing = list.length
-    ? `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst><p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst><p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${fx}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>`
+    ? `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst><p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst><p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${fx}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>${click}</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>`
     : ''
   xml = xml.replace('</p:clrMapOvr>', `</p:clrMapOvr>${morph}${timing}`)
   zip.file(f, xml)

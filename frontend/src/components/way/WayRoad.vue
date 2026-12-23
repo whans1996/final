@@ -79,23 +79,26 @@ const here = computed(() => walking.value ?? standing.value)
 const manPos = computed(() => geo.value.at(here.value))
 const pastLength = computed(() => (props.complete ? geo.value.total : here.value))
 
+let walkNo = 0
 watch(stopAt, async (to, from) => {
+  const no = ++walkNo
   const g = geo.value
   const a = walking.value ?? g.stopLength[from]
   const b = g.stopLength[to]
   if (reduced.value || !man.value || a == null || b == null || b <= a) {
+    man.value?.halt?.()
     walking.value = null
     return
   }
   walking.value = a
   await man.value.walk(
     (k) => {
-      if (alive) walking.value = a + (b - a) * k
+      if (alive && no === walkNo) walking.value = a + (b - a) * k
     },
     Math.min(2600, 700 + (b - a) * 5),
     ((b - a) * 270) / buddySize.value,
   )
-  if (alive) walking.value = null
+  if (alive && no === walkNo) walking.value = null
 })
 
 const signs = computed(() =>

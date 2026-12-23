@@ -31,6 +31,7 @@ function apply() {
   if (!rig) return
   const p = POSES[props.pose]
   rig.s.pose = { p: [...p.p], f: [...p.f], c: [...p.c] }
+  rig.home = props.pose
   rig.base = props.mood
   rig.setMood(props.mood)
 }
@@ -47,6 +48,8 @@ defineExpose({
   /** 다 이해함: 느낌표로 펴진다. { stay: true }면 펴진 채로 남는다 */
   done: (options) => rig?.done(options),
   look: () => rig?.look(),
+  /** 걷기를 그만두고 그 자리에 선다 */
+  halt: () => rig?.halt(),
   /** move(0~1)로 실제 자리를 옮기며 걷는다. distance는 캐릭터 키 270을 기준으로 한 거리 */
   walk: (move, ms, distance) => (rig ? rig.walk(move, ms, distance) : Promise.resolve(move?.(1))),
 })

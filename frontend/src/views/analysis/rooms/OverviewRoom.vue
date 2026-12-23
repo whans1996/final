@@ -213,9 +213,9 @@ const chips = computed(() =>
             {{ ctx.flowStartError.value }}
           </p>
         </div>
-        <p v-if="topFlows.length" class="m-0 mt-3 flex flex-wrap gap-x-6">
+        <p class="m-0 mt-3 flex flex-wrap gap-x-6">
           <RouterLink
-            v-if="mine"
+            v-if="mine && topFlows.length"
             :to="roomLink(analysis.id, 'MAP', { ...keep, tab: 'files' })"
             :class="LINK"
             data-action="overview-custom"

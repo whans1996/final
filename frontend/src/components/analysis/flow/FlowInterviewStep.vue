@@ -16,6 +16,7 @@ import InterviewQuestionCard from '@/components/interview/InterviewQuestionCard.
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
+  unitId: { type: Number, default: null },
   /** 흐름 상세 interview { available, questions: [{ id, question, stepOrders, lastGrade }] } */
   interview: { type: Object, required: true },
   projectId: { type: Number, default: null },

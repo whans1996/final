@@ -399,6 +399,7 @@ const ready = computed(() => unit.value != null && !building.value && !buildFail
           :steps="steps"
           :title="title"
           @submitted="refresh"
+          @graded="refresh"
           @stale="load({ quiet: true })"
           @progress="checkProgress = $event"
           @go-step="goStep"
@@ -426,6 +427,7 @@ const ready = computed(() => unit.value != null && !building.value && !buildFail
         <FlowInterviewStep
           v-else
           :analysis-id="analysisId"
+          :unit-id="unitId"
           :interview="unit.interview"
           :project-id="projectId"
           :title="title"

@@ -10,7 +10,7 @@
 
 [서비스 소개](#서비스-소개) · [아키텍처](#아키텍처) · [실행 방법](#실행-방법) · [산출물](#산출물) · [팀원별 느낀점](#팀원별-느낀점)
 
-![왜이코드 첫 화면](docs/산출물/screens/ux-17/UX-17-landing-desktop.png)
+![왜이코드 첫 화면](docs/산출물/screens/ux-18/UX-18-landing-desktop.png)
 
 ## 서비스 소개
 
@@ -24,11 +24,11 @@
 
 | 1. 한눈에: 무엇을 만든 프로젝트인가 | 2. 지도: 파일이 어떻게 이어지는가 |
 |---|---|
-| ![한눈에 화면](docs/산출물/screens/ux-17/UX-17-glance-desktop.png) | ![지도 화면](docs/산출물/screens/ux-17/UX-17-map-feature-desktop.png) |
+| ![한눈에 화면](docs/산출물/screens/ux-18/UX-18-glance-desktop.png) | ![지도 화면](docs/산출물/screens/ux-18/UX-18-map-desktop.png) |
 | **3. 배우기: 요청 하나를 화면부터 DB까지 따라 읽기** | **4. 말하기: 내 답을 내 코드와 대조하기** |
-| ![배우기 화면](docs/산출물/screens/ux-17/UX-17-learn-desktop.png) | ![말하기 화면](docs/산출물/screens/ux-17/UX-17-interview-desktop.png) |
+| ![배우기 화면](docs/산출물/screens/ux-18/UX-18-learn-desktop.png) | ![말하기 화면](docs/산출물/screens/final-SC-31-project-interview-desktop.png) |
 
-전체 화면은 [화면 설계서](docs/산출물/06-화면설계서.md)에 있다.
+전체 화면은 [화면 설계서](docs/산출물/06-화면설계서.md)에 있다. 그림은 개발 PC에서 가짜 AI 응답으로 찍어 이름에 "(mock)"이 보인다.
 
 ## 아키텍처
 
