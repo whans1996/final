@@ -71,7 +71,7 @@
 |---|---|---|---|
 | AC9 | 분석을 볼 수 있는 사람이 | `GET /api/analyses/{id}/flow-units`를 부르면 | 3.1절 응답: `ui`(스위치), `status`(`OFF`·`PENDING`·`RUNNING`·`DONE`·`PARTIAL`·`NONE`), 흐름 목록(이름·한 줄·메서드·경로·단계 수·내 진행·다음 단계), `summary`(흐름 수·설명할 수 있는 흐름 수). 전체 실행이 꺼진(`full_analysis=0`) 분석은 `status=OFF`, 흐름 `[]` |
 | AC10 | 주인이 ROUTE가 끝났는데 흐름이 없거나 `PARTIAL`인 분석에서 | `POST /api/analyses/{id}/flow-units`를 부르면 | 202, FLOWS 단계만 따로 돈다(12/18 뒤 분석·시연 분석용). 이미 `DONE`이면 409 `ANALYSIS_035`, ROUTE 전이면 409 `ANALYSIS_036`, 비주인 404 `ANALYSIS_404` |
-| AC11 | 흐름 상세 `GET …/flow-units/{unitId}`는 | 부를 때 | 단계(순서·층·파일·줄·문장·`why`·`grounded`), 확인 문항(정답 없이, 내 마지막 결과), 면접 질문(내 마지막 등급), 내 마지막 내 말로 설명(상태·통과)을 준다. 비주인은 단계 파일이 모두 선별 파일인 흐름만 보고(AX-1 AC21과 같은 규칙), 문항·질문·설명은 `available=false` |
+| AC11 | 흐름 상세 `GET …/flow-units/{unitId}`는 | 부를 때 | 단계(순서·층·파일·줄·문장·`why`·`grounded`), 확인 문항(정답 없이, 내 마지막 결과), 면접 질문(내 마지막 등급), 내 마지막 내 말로 설명(상태·통과)을 준다. 비주인은 단계 파일이 모두 선별 파일인 흐름만(공식 샘플은 예외, UX-17 AC42) 보고(AX-1 AC21과 같은 규칙), 문항·질문·설명은 `available=false` |
 | AC12 | 로그인한 사람이 | `PUT …/flow-units/{unitId}/read` `{read:true}` | "따라 읽음"을 남긴다(본인 기준, 멱등, `false`면 지움). 공개 분석을 남이 읽어도 주인 진행에 섞이지 않는다 |
 | AC13 | 진행 계산 | 목록·상세를 부를 때 | `read` = 읽음 표시 있음, `checked` = 확인 문항마다 내 **마지막** 답이 정답(문항 0개면 true), `explained` = 그 흐름 내 말로 설명 중 통과(AC15)가 하나라도 있음, `interviewAnswered` = 그 흐름 면접 질문에 낸 답(DONE) 수. `nextStage` = `READ` → `CHECK` → `EXPLAIN` → `INTERVIEW` → `DONE` 중 처음 안 끝난 것(INTERVIEW는 답 1개 이상이면 끝) |
 | AC14 | 확인 문제 제출은 | 새 API 없이 | 기존 `POST /api/quizzes/{quizId}/attempts`(`partial=true`, 그 흐름 문항 3개)로 한다. 채점·오답 노트·복습 간격·챌린지 세기는 지금 규칙 그대로다. 응답 `results[].questionId`로 FE가 틀린 문항의 `stepOrder`를 찾는다 |
@@ -153,7 +153,7 @@
 
 ### 3.1 `GET /api/analyses/{id}/flow-units`
 
-- 권한: 분석을 볼 수 있는 사람 (비회원 공개 분석 포함, 비밀 링크는 `X-Share-Token`). 비주인은 단계 파일이 모두 선별 파일인 흐름만
+- 권한: 분석을 볼 수 있는 사람 (비회원 공개 분석 포함, 비밀 링크는 `X-Share-Token`). 비주인은 단계 파일이 모두 선별 파일인 흐름만(공식 샘플은 예외, UX-17 AC42)
 - 응답 `200`
 
 ```json

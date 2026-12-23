@@ -4,7 +4,7 @@
 
 ## 이 단계에서 수준에 맞게 쓰는 법
 
-- 단계마다 그 단계를 움직이는 어노테이션·Spring 개념을 짚는다 (예: @RequestBody, @Valid, @Transactional, MyBatis 매퍼 인터페이스와 XML의 연결).
+- 단계마다 그 단계를 움직이는 어노테이션·Spring 개념을 짚는다 (예: @RequestBody, @Valid, @Transactional, JPA 메서드 이름이 만드는 쿼리나 MyBatis 인터페이스와 XML의 연결).
 
 ## 규칙
 
@@ -35,6 +35,6 @@
 
 {{steps}}
 
-## 코드 (controller → service → mapper 순)
+## 코드 (호출 순서)
 
 {{files}}

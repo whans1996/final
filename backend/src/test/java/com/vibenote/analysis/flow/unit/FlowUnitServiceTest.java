@@ -12,6 +12,7 @@ import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.full.FullRunService;
+import com.vibenote.analysis.sample.SampleFlowFiles;
 import com.vibenote.analysis.usage.AiUsageService;
 import com.vibenote.user.UserService;
 import java.time.Clock;
@@ -33,6 +34,7 @@ class FlowUnitServiceTest {
                 mock(FlowSelfExplanationMapper.class),
                 analysisService,
                 fullRunService,
+                mock(SampleFlowFiles.class),
                 mock(UserService.class),
                 mock(AiUsageService.class),
                 new FlowUnitProperties(ui, 5, 3),

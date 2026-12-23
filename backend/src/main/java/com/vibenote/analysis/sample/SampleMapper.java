@@ -18,9 +18,16 @@ public interface SampleMapper {
     List<SampleQuestion> findQuizQuestions(long analysisId);
 
     /**
-     * 샘플의 흐름 하나의 확인 문항 (UX-17 AC41, 단계 순). 단계 파일이 모두 선별 파일인 흐름만 주고(UX-8a AC11), 글에 선별 밖 파일 이름이 든
-     * 문항은 뺀다.
+     * 샘플의 흐름 하나의 확인 문항 (UX-17 AC41, 단계 순). 단계 파일이 모두 보이는 파일(선별 파일과 openFileIds)인 흐름만 주고(UX-8a
+     * AC11), 글에 보이지 않는 파일 이름이 든 문항은 뺀다.
+     *
+     * @param openFileIds 선별 밖이지만 여는 파일 ({@link SampleFlowFiles}). 비어도 된다
      */
     List<SampleQuestion> findFlowQuestions(
-            @Param("analysisId") long analysisId, @Param("unitId") long unitId);
+            @Param("analysisId") long analysisId,
+            @Param("unitId") long unitId,
+            @Param("openFileIds") Collection<Long> openFileIds);
+
+    /** 조건을 만족하는 샘플에서 코드가 고른 다 만든 흐름이 지나는 파일 ID (UX-17 AC42). 분석이 공개·DONE이 아니면 빈 목록. */
+    List<Long> findFlowFileIds(long analysisId);
 }
