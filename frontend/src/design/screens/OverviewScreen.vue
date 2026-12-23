@@ -213,6 +213,9 @@
             ><p class="d" style="font-size: 19px; font-weight: 700">{{ d.gt }}</p></template
           >
           <StackDepth :rows="depths" />
+          <div v-if="ctx.analysis.value?.deployConfigs?.length" class="w legacy">
+            <DeployConfigs :configs="ctx.analysis.value.deployConfigs" :file-link="fileLink" />
+          </div>
           <div class="r" style="gap: 10px">
             <RouterLink class="b wt big" :to="`/analyses/${id}/quiz`" data-action="open-quiz"
               >확인 퀴즈</RouterLink
@@ -245,6 +248,7 @@ import { provideAnalysisRoom } from '@/composables/useAnalysisRoom'
 import { comparePrediction } from '@/utils/analysisPrediction'
 import { LEVELS } from '@/utils/authValidation'
 import { journeyAction } from '@/utils/journeyNext'
+import DeployConfigs from '@/components/analysis/DeployConfigs.vue'
 import DcShell from '../chrome/DcShell.vue'
 import DcArrow from '../chrome/DcArrow.vue'
 import StackDepth from '../chrome/StackDepth.vue'
@@ -257,6 +261,11 @@ const route = useRoute()
 const router = useRouter()
 const ctx = provideAnalysisRoom()
 const id = computed(() => Number(route.params.id))
+// 구성 파일과 그 줄은 분석 도구의 파일 탭에서 연다
+const fileLink = (fileId, line) => ({
+  path: `/analyses/${id.value}/tools`,
+  query: { view: 'files', file: String(fileId), ...(line ? { lines: String(line) } : {}) },
+})
 
 const conceptCount = ref(null)
 const open = ref(false)

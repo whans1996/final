@@ -640,6 +640,9 @@
               <span class="ai">AI 설명</span>
               <span v-if="d.unsure" class="t" data-badge="guess">추정</span>
             </p>
+            <div v-if="d.table" class="legacy" style="margin-top: 10px">
+              <TableNote :table="d.table" />
+            </div>
             <template v-if="d.whyOn"
               ><div
                 class="drop"
@@ -1500,6 +1503,7 @@ import { useCurls } from '../chrome/useCurls'
 import { useDcApp } from '../chrome/useDcApp'
 import { L } from '../links'
 import '../design.css'
+import TableNote from '@/components/analysis/TableNote.vue'
 import { LAYER_NAMES, buildMap, buildQuestions, buildSteps, stageOf } from './main/data'
 
 const route = useRoute()
@@ -2594,6 +2598,7 @@ function view() {
     sayFs: m ? 23 : 34,
     isRead: z.mode === 'read' && S.length > 0,
     say: S[z.step]?.say[lv],
+    table: S[z.step]?.table,
     // 코드에서 확인하지 못한 설명 (TR-1)
     unsure: S[z.step]?.grounded === false || unitOf(z.u)?.grounded === false,
     whyOn: z.why,

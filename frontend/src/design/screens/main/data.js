@@ -11,6 +11,8 @@ export function columnOf(layer, path = '') {
   if (value === 'service') return 2
   if (value === 'mapper') return /repository|mapper|dao/i.test(path) ? 3 : 2
   if (value === 'domain') return 4
+  // 다른 서버 파일의 함수 (AS-1 AC6): 확장자가 .ts여도 화면이 아니다
+  if (value === 'server') return 2
   if (/\.(vue|jsx?|tsx?)$/.test(path)) return 0
   if (/controller/i.test(path)) return 1
   if (/service/i.test(path)) return 2
@@ -140,7 +142,8 @@ export function buildSteps(detail, files, concepts) {
     const sentence = (step.sentence ?? '').replaceAll('`', '')
     return {
       id: nodeId(step.fileId),
-      l: LAYER_NAMES[column],
+      l: step.layer === 'server' ? '서버 함수' : LAYER_NAMES[column],
+      table: step.table ?? null,
       f: baseName(step.path),
       fileId: step.fileId,
       order: step.order,
