@@ -67,6 +67,8 @@ if (!beOk || !feOk) {
     );
   if (!feOk) console.log(`⏭  FE가 응답하지 않습니다: ${opts.base}\n   cd frontend && npm run dev`);
   console.log('   다른 주소면 --base·--api를 줍니다');
+  // 한쪽만 응답했으면 fetch 직후다: Windows Node 24는 바로 process.exit()를 부르면 죽어 2가 127이 된다 (present.mjs가 2로 "시연 안 함"을 가린다)
+  await new Promise((r) => setTimeout(r, 300));
   process.exit(2);
 }
 

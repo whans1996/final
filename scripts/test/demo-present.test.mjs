@@ -1,6 +1,9 @@
 // 발표 자료에서 시연 켜기 (UX-18 AC21, docs/specs/UX-18-way-map-ui.md 7절)
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { ROOT } from '../lib/common.mjs';
@@ -35,4 +38,32 @@ test('UX18 AC21 설치 파일은 비밀번호를 파일에 쓰지 않고, Window
   const src = buf.toString('utf8');
   assert.match(src, /-AsSecureString/);
   for (const line of src.split('\n').filter((l) => /WriteAllText|Set-Content|Out-File/.test(l))) assert.doesNotMatch(line, /PASSWORD|\$sec|\$p\b/);
+});
+
+test('UX18 AC21 준비 점검(--check)은 창 없이 끝나고 종료 코드로 준비 여부를 알린다', async () => {
+  // Windows Node 24: 바깥 주소로 fetch한 직후 process.exit()를 부르면 libuv 단언으로 죽는다 (로컬 서버로는 재현되지 않아 소스로 확인)
+  const src = readFileSync(join(ROOT, 'scripts', 'present.mjs'), 'utf8');
+  assert.match(src, /--check'\) \|\| !chromium\) process\.exitCode = /);
+  assert.equal(src.match(/^\s*process\.exit\(/gm).length, 1, '발표 창을 닫을 때 한 번만');
+  const server = createServer((_, res) => res.end('ok'));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const dir = mkdtempSync(join(tmpdir(), 'present-check-'));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  writeFileSync(join(dir, 'demo.args'), `--url https://github.com/o/r --fallback 12 --base ${base} --api ${base}\n`);
+  try {
+    const child = spawn(process.execPath, [join(ROOT, 'scripts', 'present.mjs'), '--check'], {
+      env: { ...process.env, DEMO_EMAIL: 'a@b.c', DEMO_PASSWORD: 'x', DEMO_ARGS_FILE: join(dir, 'demo.args') },
+    });
+    let out = '';
+    child.stdout.on('data', (d) => (out += d));
+    child.stderr.on('data', (d) => (out += d));
+    const code = await new Promise((r) => child.once('exit', r));
+    assert.doesNotMatch(out, /Assertion failed/);
+    // 시연용 브라우저가 없는 곳(CI)에서는 2, 다 갖춘 곳에서는 0. 프로세스가 죽은 코드(127 등)는 아니어야 한다
+    assert.ok(code === 0 || code === 2, `종료 코드 ${code}\n${out}`);
+    assert.equal(code === 0, /✅ 시연 준비 끝/.test(out), out);
+  } finally {
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
